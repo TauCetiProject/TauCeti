@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.NormComparison
 import TauCeti.Analysis.Analytic.Submanifold.Immersion
 import TauCeti.Analysis.Analytic.Submanifold.Transport
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 import TauCeti.Topology.Maps.DomRestrict
 
 /-!
@@ -123,18 +124,20 @@ private theorem exists_isAnalyticChart_image_tail (hψ : IsAnalyticSubmanifold d
   have hφ : AnalyticAt 𝕜 φ u₀ := hc.analyticAt_symm_firstCoords hvc hv
   have hφψ : ∀ᶠ u in 𝓝 u₀, φ u ∈ c.source ∩ ψ := hc.eventually_symm_firstCoords_mem hvc hv
   have hφu₀ : φ u₀ = v := hc.symm_firstCoords_firstCoords_apply hvc hv
-  let τ : (Fin (n + 1) → 𝕜) →L[𝕜] Fin n → 𝕜 := Pi.compRightL 𝕜 (fun _ ↦ 𝕜) Fin.succ
-  have hτ (w : Fin (n + 1) → 𝕜) : τ w = Fin.tail w :=
-    funext fun i ↦ Pi.compRightL_apply 𝕜 (fun _ ↦ 𝕜) Fin.succ w i
   set p : (Fin d → 𝕜) → Fin n → 𝕜 := fun u ↦ Fin.tail (φ u)
   have hp : AnalyticAt 𝕜 p u₀ := by
-    simpa only [p, Function.comp_def, hτ] using (τ.analyticAt _).comp hφ
+    simpa only [p, Function.comp_def, Fin.coe_compRightL_succ] using
+      ((Pi.compRightL 𝕜 (fun _ ↦ 𝕜) Fin.succ).analyticAt _).comp hφ
   -- The parametrization `φ` is an immersion, since `c ∘ φ` is the inclusion `u ↦ (u, 0)`.
   have hDφ : Function.Injective (fderiv 𝕜 φ u₀) :=
     hc.injective_fderiv_symm_firstCoords hvc hv hψ.le
   -- By the height inequality, so is its projection `p`.
   have hDp : Function.Injective (fderiv 𝕜 p u₀) :=
-    hφ.differentiableAt.injective_fderiv_finTail hDφ h (hφψ.mono fun u hu ↦ hu.2)
+    hp.differentiableAt.hasFDerivAt.injective_of_eventually_norm_sub_le
+      hφ.differentiableAt.hasFDerivAt hDφ (A := max (A : ℝ) 1) <|
+      hφψ.mono fun u hu ↦ (pi_norm_le_iff_of_nonneg (by positivity)).2 <| Fin.forall_fin_succ.2
+      ⟨le_trans (by simpa [dist_eq_norm] using h _ hu.2 _ (hφu₀ ▸ hv)) (by gcongr; simp),
+      fun j ↦ (norm_le_pi_norm (p u - p u₀) j).trans <| le_mul_of_one_le_left (by simp) (by simp)⟩
   have hd : d ≤ n := by
     simpa using LinearMap.finrank_le_finrank_of_injective (f := (fderiv 𝕜 p u₀).toLinearMap) hDp
   -- Points of `Fin.tail '' ψ` near `Fin.tail v` lift to points of `ψ` near `v`, since the

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.Homotopy.AddCircle
 
@@ -32,7 +33,13 @@ field (for the convention `ι_{X_H} ω = dH`)
 angles with the constant frequencies `∂h / ∂I_j` and fixes the actions. Its integral curves are the
 linear motions `t ↦ κ(θ + t ∇h(I), I)` on the invariant tori of constant action
 (`TauCeti.CotangentBundle.isMIntegralCurve_actionAngleCover_add_smul`); in particular the flow of
-`X_H` is complete. Only differentiability of `h` at the actions in question is needed. Over a
+`X_H` is complete. Only differentiability of `h` at the actions in question is needed. For `h` of
+class `C²` these are all the integral curves, by uniqueness of integral curves of the `C¹` field
+`X_H` (`TauCeti.CotangentBundle.eq_actionAngleCover_add_smul_of_isMIntegralCurve`,
+`TauCeti.CotangentBundle.exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve`). A linear
+motion with frequencies `a` has period `T` exactly when `T a ∈ p ℤ^ι`
+(`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`, in
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Basic`). Over a
 period `T` of such a motion each angle `θ_j` turns `T ∂h/∂I_j / p` times around its circle, so for
 `h` of class `C²` a periodic orbit that is contractible in `T*Tⁿ` has zero frequencies and is
 constant
@@ -154,6 +161,43 @@ theorem exists_isMIntegralCurve_hamiltonianVectorField_comp_torusActions {h : (�
   rw [torusActions_actionAngleCover] at hh
   exact ⟨_, by simp, isMIntegralCurve_actionAngleCover_add_smul p θ I hh⟩
 
+/-- **The orbits of a function of the actions are linear motions.** For `H = h(I)` with `h` of
+class `C²`, an integral curve of `X_H` starting at `κ(θ, I)` is the linear motion
+`t ↦ κ(θ + t ∇h(I), I)`. -/
+theorem eq_actionAngleCover_add_smul_of_isMIntegralCurve {h : (ι → ℝ) → ℝ}
+    (hh : ContDiff ℝ 2 h)
+    {γ : ℝ → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)}
+    (hγ : IsMIntegralCurve γ ((symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (ι → AddCircle p)).hamiltonianVectorField (h ∘ torusActions p)))
+    {θ I : ι → ℝ} (h0 : γ 0 = actionAngleCover p (θ, I)) :
+    γ = fun t ↦ actionAngleCover p (θ + t • fun j ↦ fderiv ℝ h I (Pi.single j 1), I) := by
+  have hω := (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+    (M := ι → AddCircle p)).isNondegenerate
+  have hF : ContMDiff ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) 𝓘(ℝ)
+      (1 + 1) (h ∘ torusActions p) :=
+    hh.contMDiff.comp ((contMDiff_torusActions p).of_le (by simp))
+  -- Both curves are integral curves of the `C¹` field `X_H` through the same point.
+  exact isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
+    (hω.contMDiff_hamiltonianVectorField (n := 1) (by norm_num) hF) hγ
+    (isMIntegralCurve_actionAngleCover_add_smul p θ I ((hh.differentiable (by norm_num)) I))
+    (by simpa using h0)
+
+/-- **The orbits of a function of the actions are linear motions**, in terms of the curve alone.
+For `H = h(I)` with `h` of class `C²`, an integral curve `γ` of `X_H` is the linear motion
+`t ↦ κ(θ + t ∇h(I), I)` for some angles `θ`, where `I` are the actions of `γ 0`. -/
+theorem exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve {h : (ι → ℝ) → ℝ}
+    (hh : ContDiff ℝ 2 h)
+    {γ : ℝ → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)}
+    (hγ : IsMIntegralCurve γ ((symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (ι → AddCircle p)).hamiltonianVectorField (h ∘ torusActions p))) :
+    ∃ θ : ι → ℝ, γ = fun t ↦ actionAngleCover p
+      (θ + t • fun j ↦ fderiv ℝ h (torusActions p (γ 0)) (Pi.single j 1),
+        torusActions p (γ 0)) := by
+  obtain ⟨⟨θ, I⟩, hz⟩ := surjective_actionAngleCover (ι := ι) p (γ 0)
+  refine ⟨θ, ?_⟩
+  rw [← hz, torusActions_actionAngleCover]
+  exact eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ hz.symm
+
 /-- **Contractible periodic orbits of a function of the actions are constant.** For `H = h(I)` with
 `h` of class `C²`, a `T`-periodic orbit of the Hamiltonian vector field, `T > 0`, whose loop
 `ℝ / Tℤ → T*Tⁿ` is null-homotopic is constant. Indeed the orbit through `κ(θ, I)` is the linear
@@ -170,28 +214,12 @@ theorem eq_of_isMIntegralCurve_hamiltonianVectorField_comp_torusActions {h : (ι
         CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)),
       g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t) (t : ℝ) :
     γ t = γ 0 := by
-  have hω := (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-    (M := ι → AddCircle p)).isNondegenerate
-  obtain ⟨⟨θ, I⟩, hz⟩ := surjective_actionAngleCover (ι := ι) p (γ 0)
-  -- The orbit through `κ(θ, I)` turns the angles with the frequencies `a = ∇h(I)`.
-  obtain ⟨a, ha⟩ : ∃ a : ι → ℝ, a = fun j ↦ fderiv ℝ h I (Pi.single j 1) := ⟨_, rfl⟩
-  have hc := isMIntegralCurve_actionAngleCover_add_smul p θ I
-    ((hh.differentiable (by norm_num)) I)
-  rw [← ha] at hc
-  have hF : ContMDiff ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) 𝓘(ℝ)
-      (1 + 1) (h ∘ torusActions p) :=
-    hh.contMDiff.comp ((contMDiff_torusActions p).of_le (by simp))
-  have hv := hω.contMDiff_hamiltonianVectorField (n := 1) (by norm_num) hF
-  have hγc := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0) hv hγ hc
-    (by simpa using hz.symm)
+  -- The orbit turns the angles with the frequencies `a = ∇h(I)` at its actions `I`.
+  obtain ⟨θ, hγc⟩ := exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve p hh hγ
+  generalize torusActions p (γ 0) = I at hγc
+  generalize (fun j ↦ fderiv ℝ h I (Pi.single j 1)) = a at hγc
   -- Over one period the angles advance by `T a ∈ p ℤ^ι`.
-  have hcT : actionAngleCover p (θ, I) = actionAngleCover p (θ + T • a, I) := by
-    have := hper 0
-    rw [zero_add, hγc] at this
-    simpa using this.symm
-  obtain ⟨-, m, hm⟩ := (actionAngleCover_eq_actionAngleCover_iff p).1 hcT
-  have hTa (j : ι) : T * a j = m j * p := by
-    simpa using congrFun hm j
+  obtain ⟨m, hTa⟩ := (periodic_actionAngleCover_add_smul_iff p θ I a T).1 (hγc ▸ hper)
   -- The `j`-th angle of `γ` is a loop of winding number `m j` in `AddCircle p`, which is
   -- null-homotopic, so `m j = 0`.
   obtain ⟨g, hg, hgγ⟩ := hnull

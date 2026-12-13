@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
+public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.LinearAlgebra.Dual.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.Contraction
+import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
@@ -50,6 +53,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   finite projective module.
 * `TauCeti.Module.Dual.baseChangeLinearMapEquiv`: the scalar extension to `A` of the dual of a
   finite projective module `M` is the module of linear maps `M →ₗ[R] A`.
+* `TauCeti.tangentCharactersEquiv`: flat scalar extension of the integral annihilator of a
+  vector gives the additive characters that vanish on it.
 * `TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap`: the underlying linear map of
   `baseChangeEvaluationEquiv` is `baseChangeEvaluation`.
 * `LinearMap.map_range_baseChange_dualMap_eq`: when the target module is finitely generated and
@@ -59,6 +64,9 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   coordinates in the base-changed basis.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
   separate vectors when the original module is projective.
+* `TauCeti.Module.Dual.ext_baseChangeEvaluation_one_tmul`: when `A` is projective over `R`,
+  elements of `A ⊗[R] Module.Dual R M` are determined by their `baseChangeEvaluation` values
+  on `1 ⊗ₜ m`.
 * `TauCeti.Module.Dual.eq_zero_of_forall_baseChange_eq_zero`: base changes to a fraction ring of
   a set of functionals separating points separate points.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
@@ -285,6 +293,22 @@ theorem baseChangeEvaluationEquiv_toLinearMap :
 
 end FiniteProjective
 
+/-- Scalar extension of the dual of a finite projective `ℤ`-module identifies it with the
+additive characters valued in the coefficient ring. -/
+noncomputable def baseChangeAddMonoidHomEquiv (A : Type*) [CommRing A]
+    {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Projective ℤ N] :
+    A ⊗[ℤ] Module.Dual ℤ N ≃ₗ[A] (N →+ A) :=
+  baseChangeLinearMapEquiv ≪≫ₗ (addMonoidHomLequivInt A).symm
+
+/-- On a pure tensor, the extended character is the coefficient times the cast of the
+integral character. -/
+@[simp]
+theorem _root_.Module.Dual.baseChangeAddMonoidHomEquiv_tmul_apply {A N : Type*} [CommRing A]
+    [AddCommGroup N] [Module.Finite ℤ N] [Module.Projective ℤ N] (a : A) (m : Module.Dual ℤ N)
+    (v : N) :
+    baseChangeAddMonoidHomEquiv A (a ⊗ₜ[ℤ] m) v = a * (m v : A) := by
+  simp [baseChangeAddMonoidHomEquiv]
+
 /-- When the target module `N` is finitely generated and projective, scalar-extended evaluation
 carries the range of the base-changed dual map onto the range of the dual of the base-changed map.
 No finiteness or projectivity hypothesis is needed on the source `M`. -/
@@ -351,7 +375,72 @@ theorem eq_zero_of_forall_baseChange_eq_zero {R M K : Type*} [CommRing R] [AddCo
   rw [hm, map_zero, Submonoid.smul_def, ← algebraMap_smul K] at hv
   exact (IsLocalization.map_units K r).smul_eq_zero.mp hv
 
+/-- When `A` is projective over `R`, elements of `A ⊗[R] Module.Dual R M` are determined by their
+values under `baseChangeEvaluation` on pure tensors `1 ⊗ₜ m`, with no finiteness hypothesis on
+`M`. -/
+theorem ext_baseChangeEvaluation_one_tmul [Module.Projective R A]
+    {x y : A ⊗[R] Module.Dual R M}
+    (h : ∀ m : M,
+      baseChangeEvaluation (R := R) (M := M) (A := A) x (1 ⊗ₜ[R] m) =
+        baseChangeEvaluation (R := R) (M := M) (A := A) y (1 ⊗ₜ[R] m)) :
+    x = y := by
+  have hcomm (z : A ⊗[R] Module.Dual R M) (ψ : Module.Dual R A) (m : M) :
+      LinearMap.tensorComponent ψ (TensorProduct.comm R A (Module.Dual R M) z) m =
+        ψ (baseChangeEvaluation (R := R) (M := M) (A := A) z (1 ⊗ₜ[R] m)) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a f =>
+      calc LinearMap.tensorComponent ψ (TensorProduct.comm R A (Module.Dual R M) (a ⊗ₜ f)) m
+          = ψ a * f m := by simp
+        _ = ψ (f m • a) := by simp [map_smul, mul_comm]
+        _ = ψ (baseChangeEvaluation (R := R) (M := M) (A := A) (a ⊗ₜ f) (1 ⊗ₜ[R] m)) := by
+          simp [Algebra.smul_def, mul_comm]
+    | add _ _ h₁ h₂ => simp [h₁, h₂]
+  apply (TensorProduct.comm R A (Module.Dual R M)).injective
+  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ LinearMap.ext fun m ↦ ?_
+  rw [hcomm, hcomm, h m]
+
 end TauCeti.Module.Dual
+
+namespace TauCeti
+
+open TauCeti.Module.Dual (baseChangeAddMonoidHomEquiv)
+
+variable {Λ : Type*} [AddCommGroup Λ] [Module.Finite ℤ Λ] [Module.Projective ℤ Λ]
+variable (R : Type*) [CommRing R]
+
+/-- Pulling the tangent characters back along scalar extension gives the base change of
+the kernel of integral evaluation at `v`. -/
+theorem comap_tangentCharacters [Module.Flat ℤ R] (v : Λ) :
+    (tangentCharacters R v).comap (baseChangeAddMonoidHomEquiv R).toLinearMap =
+      (LinearMap.ker (Module.Dual.eval ℤ Λ v)).baseChange R := by
+  let eval := Module.Dual.eval ℤ Λ v
+  have hx (x : R ⊗[ℤ] Module.Dual ℤ Λ) : baseChangeAddMonoidHomEquiv R x v =
+      TensorProduct.AlgebraTensorModule.rid ℤ R R (LinearMap.baseChange R eval x) := by
+    induction x using TensorProduct.inductionOn with
+    | tmul r m => simp [eval, ← Int.cast_smul_eq_zsmul R, mul_comm]
+    | add x y hx hy => simp [hx, hy]
+  rw [← LinearMap.ker_baseChange R]
+  ext x
+  rw [Submodule.mem_comap, mem_tangentCharacters, LinearMap.mem_ker]
+  rw [LinearEquiv.coe_toLinearMap, hx]
+  exact map_eq_zero_iff _ (TensorProduct.AlgebraTensorModule.rid ℤ R R).injective
+
+/-- Over flat coefficients, the `R`-valued characters annihilating `v` are the scalar extension
+of the integral characters annihilating `v`. In particular this applies to `ℚ`-algebras. -/
+noncomputable def tangentCharactersEquiv [Module.Flat ℤ R] (v : Λ) :
+    R ⊗[ℤ] LinearMap.ker (Module.Dual.eval ℤ Λ v) ≃ₗ[R] tangentCharacters R v :=
+  (Submodule.toBaseChange.toLinearEquiv R _).trans
+    ((LinearEquiv.ofEq _ _ (comap_tangentCharacters R v).symm).trans
+      ((baseChangeAddMonoidHomEquiv R).ofSubmodule' _))
+
+/-- The extension of a pure tensor is the coefficient times the integral character. -/
+@[simp]
+theorem tangentCharactersEquiv_tmul [Module.Flat ℤ R] (v w : Λ) (r : R)
+    (m : LinearMap.ker (Module.Dual.eval ℤ Λ v)) :
+    (tangentCharactersEquiv R v (r ⊗ₜ[ℤ] m)).val w = r * (m.val w : R) := by
+  simp [tangentCharactersEquiv]
+
+end TauCeti
 
 namespace IsBaseChange
 

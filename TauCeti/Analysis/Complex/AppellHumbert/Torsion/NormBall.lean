@@ -26,6 +26,13 @@ with `thetaNorm L v D.form g ≤ thetaNorm L v D.form f`.
   into `L`, and `f ∈ D.thetaSpace` with `thetaNorm L v D.form f ≠ ⊤`, any
   `v.valuationSubring`-module containing all dual-lattice translates of `f` contains
   `D.normBall v f`.
+* `exists_eq_smul_normBall_of_thetaNorm_lt`: for such `D` and `N`, a theta function whose
+  theta norm is strictly below that of `f` is `a • z` with `z ∈ D.normBall v f` and `v a < 1`.
+* `IsPositive.thetaNorm_lt_iff_forall_valuation_lt_one` (**coordinate detection**): let the points
+  `pt b` meet every class of `L^⊥ ⧸ L`, and let `s b` be a common divisor of the values at `pt b`
+  of all elements of `D.normBall v f`, chosen so that every scaled value `y (pt b) / s b` lies in
+  the valuation ring and at least one is a unit. Then `g ∈ D.normBall v f` has theta norm strictly
+  below that of `f` exactly when all its scaled values `g (pt b) / s b` lie in the maximal ideal.
 
 Under these conditions, dual-translate containment says that `D.normBall v f` is generated over
 `v.valuationSubring` by the dual-lattice translates of the single theta function `f`; this is the
@@ -36,10 +43,14 @@ condition on `N` this fails, for instance for a `p`-adic `v` when `p` divides th
 ## Provenance
 
 Adapted from `New.ThetaTori.HasGoodReduction.{normBall, mem_normBall, thetaShift_mem_normBall,
-normBall_pow, exists_smul_thetaNorm_eq, mem_of_mem_normBall, exists_eq_smul_normBall}` in
+normBall_pow, exists_smul_thetaNorm_eq, mem_of_mem_normBall, exists_eq_smul_normBall,
+thetaNorm_lt_iff_coords}` in
 `grh/src/Lib/Shimura/ThetaNormality/NormalGeneration.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-dropping `HasGoodReduction`, `IsAmpleType`, and `HasMultiplicativeThetaNorm`.
+dropping `HasGoodReduction`, `IsAmpleType`, and `HasMultiplicativeThetaNorm`. Coordinate detection
+is stated for an element of the ball and a normalising divisor at each point, in place of a linear
+presentation of the ball with lifted coordinates, and without the assumptions `f ≠ 0` and
+`thetaNorm L v D.form f ≠ ⊤`.
 -/
 
 public section
@@ -112,6 +123,22 @@ theorem dualSubmodule_le_torsionPoints {N : ℕ} (hN : v N = 1)
     D.riemannForm.dualSubmodule L ≤ L.torsionPoints :=
   Submodule.le_torsionPoints_of_nsmul_mem
     (Nat.cast_ne_zero.mp (v.ne_zero_iff.mp (hN ▸ one_ne_zero))) hN_kills
+
+/-- If every `y ∈ D.normBall v f` satisfies `v (y x / s) ≤ 1` and some `c ∈ D.normBall v f`
+attains `v (c x / s) = 1`, then `thetaNorm L v D.form f ≠ ⊤`. Otherwise the ball would contain
+`a • c` for any `a : ℂ`, and `v (a * c x / s) = v a ≤ 1` would force `v` to be bounded by `1`, in
+which case every theta norm is at most `1`. -/
+private theorem thetaNorm_ne_top_of_valuation_eq_one {x : V} {s : ℂ}
+    (h_int : ∀ y ∈ D.normBall v f, v (y x / s) ≤ 1) {c : V → ℂ} (hc : c ∈ D.normBall v f)
+    (hc1 : v (c x / s) = 1) : thetaNorm L v D.form f ≠ ⊤ := by
+  intro htop
+  have h_le (a : ℂ) : v a ≤ 1 := by
+    have h := h_int (a • c) ⟨D.thetaSpace.smul_mem a hc.1, htop ▸ le_top⟩
+    rwa [Pi.smul_apply, smul_eq_mul, mul_div_assoc, map_mul, hc1, mul_one] at h
+  have h1 : thetaNorm L v D.form f ≤ 1 := thetaNorm_le_iff.mpr fun t ↦ by
+    rw [thetaSize_apply]
+    exact ENNReal.coe_le_one_iff.mpr (h_le _)
+  exact ENNReal.one_ne_top (top_le_iff.mp (htop ▸ h1))
 
 section FullLattice
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
@@ -190,6 +217,77 @@ theorem exists_eq_smul_normBall (hD : D.IsPositive) {N : ℕ} (hN : v N = 1)
       thetaNorm L v D.form g = v c * thetaNorm L v D.form f :=
   exists_smul_thetaNorm_eq hD hN hN_kills hf hf₀ hg fun u hu ↦ twistedTranslate_mem_normBall
     (w := ⟨u, dualSubmodule_le_torsionPoints hN hN_kills hu⟩) hu (mem_normBall_self.mpr hf)
+
+/-- **A strict norm drop is a scalar multiple of valuation below one**: under the hypotheses of
+`exists_eq_smul_normBall` except `f ≠ 0`, a theta function `g` with
+`thetaNorm L v D.form g < thetaNorm L v D.form f` is `a • z` for some `z ∈ D.normBall v f` and
+`a : ℂ` with `v a < 1`. -/
+theorem exists_eq_smul_normBall_of_thetaNorm_lt (hD : D.IsPositive) {N : ℕ} (hN : v N = 1)
+    (hN_kills : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L) (hf : f ∈ D.thetaSpace)
+    (hg : g ∈ D.thetaSpace) (h_lt : thetaNorm L v D.form g < thetaNorm L v D.form f) :
+    ∃ a : ℂ, v a < 1 ∧ ∃ z ∈ D.normBall v f, g = a • z := by
+  rcases eq_or_ne f 0 with rfl | hf₀
+  · exact absurd (h_lt.trans_eq thetaNorm_zero) ENNReal.not_lt_zero
+  obtain ⟨a, z, hz, rfl, h_norm⟩ := exists_eq_smul_normBall hD hN hN_kills hf hf₀ hg
+  -- `1 ≤ v a` would give `thetaNorm L v D.form f ≤ v a * thetaNorm L v D.form f`.
+  refine ⟨a, not_le.mp fun ha ↦ h_lt.not_ge ?_, z, hz, rfl⟩
+  rw [h_norm]
+  exact le_mul_of_one_le_left' (ENNReal.one_le_coe_iff.mpr ha)
+
+/-- **Coordinate detection of a strict norm drop**: let `D` be positive on a full lattice `L`, with
+`N` (`v N = 1`) mapping `L^⊥` into `L`, and let `f ∈ D.thetaSpace`. Let the points `pt b` meet
+every class of `L^⊥ ⧸ L`, and let `s b` be a common divisor for the values at `pt b`, normalised
+so that `v (y (pt b) / s b) ≤ 1` for every `y ∈ D.normBall v f` (all scaled values lie in the
+valuation ring) and `v (c (pt b) / s b) = 1` for some `c ∈ D.normBall v f` (one of them is a
+unit). Then `g ∈ D.normBall v f` has `thetaNorm L v D.form g < thetaNorm L v D.form f` if and
+only if every scaled value `g (pt b) / s b` lies in the maximal ideal of the valuation ring. -/
+theorem IsPositive.thetaNorm_lt_iff_forall_valuation_lt_one (hD : D.IsPositive) {N : ℕ}
+    (hN : v N = 1) (hN_kills : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L)
+    (hf : f ∈ D.thetaSpace) {I : Sort*} {pt : I → V}
+    (hpt_cover : ∀ u ∈ D.riemannForm.dualSubmodule L, ∃ b : I, pt b - u ∈ L) {s : I → ℂ}
+    (h_int : ∀ b, ∀ y ∈ D.normBall v f, v (y (pt b) / s b) ≤ 1)
+    (h_unit : ∀ b, ∃ c ∈ D.normBall v f, v (c (pt b) / s b) = 1) (hg : g ∈ D.normBall v f) :
+    thetaNorm L v D.form g < thetaNorm L v D.form f ↔ ∀ b, v (g (pt b) / s b) < 1 := by
+  choose c hc hc1 using h_unit
+  constructor
+  · intro h_lt b
+    obtain ⟨a, ha, z, hz, rfl⟩ :=
+      exists_eq_smul_normBall_of_thetaNorm_lt hD hN hN_kills hf hg.1 h_lt
+    rw [Pi.smul_apply, smul_eq_mul, mul_div_assoc, map_mul]
+    exact mul_lt_one_of_lt_of_le ha (h_int b z hz)
+  intro h_small
+  obtain ⟨b, hb⟩ : ∃ b : I, pt b ∈ L := by simpa using hpt_cover 0 (zero_mem _)
+  by_contra h_norm
+  have h_eq : thetaNorm L v D.form g = thetaNorm L v D.form f := le_antisymm hg.2 (not_lt.mp h_norm)
+  -- The `v.valuationSubring`-module of functions whose scaled value at `pt b` is in the maximal
+  -- ideal contains every dual translate of `g`, hence all of `D.normBall v f`, including `c b`.
+  let M : Submodule v.valuationSubring (V → ℂ) :=
+    comap (((LinearMap.proj (R := ℂ) (pt b)).smulRight (s b)⁻¹).restrictScalars v.valuationSubring)
+      (v.ltSubmodule 1)
+  have h_mem_M (y : V → ℂ) : y ∈ M ↔ v (y (pt b) / s b) < 1 := by
+    rw [mem_comap, LinearMap.restrictScalars_apply, LinearMap.smulRight_apply,
+      LinearMap.proj_apply, smul_eq_mul, ← div_eq_mul_inv]
+    exact Valuation.mem_ltSubmodule_iff
+  have h_shift_mem (u : V) (hu : u ∈ D.riemannForm.dualSubmodule L) :
+      D.twistedTranslate u g ∈ M := by
+    obtain ⟨d, hd⟩ := hpt_cover (pt b + u) (add_mem (D.le_dualSubmodule hb) hu)
+    set l : L := ⟨pt d - (pt b + u), hd⟩
+    have h_quasi (y : V → ℂ) (hy : y ∈ D.thetaSpace) :
+        y (pt d) = D.factor l (pt b + u) * y (pt b + u) := by
+      simpa [l, add_sub_cancel] using apply_add_of_mem_thetaSpace hy l (pt b + u)
+    have h_cross : c d (pt d) / s d * (D.twistedTranslate u g (pt b) / s b) =
+        g (pt d) / s d * (D.twistedTranslate u (c d) (pt b) / s b) := by
+      simp only [h_quasi _ hg.1, h_quasi _ (hc d).1, twistedTranslate_apply]
+      ring
+    have h_val := congrArg v h_cross
+    rw [map_mul, map_mul, hc1, one_mul] at h_val
+    rw [h_mem_M, h_val]
+    exact mul_lt_one_of_lt_of_le (h_small d) (h_int b _ (twistedTranslate_mem_normBall
+      (w := ⟨u, dualSubmodule_le_torsionPoints hN hN_kills hu⟩) hu (hc d)))
+  have h_mem : c b ∈ M := mem_of_mem_normBall hD hN hN_kills hg.1
+    (h_eq ▸ thetaNorm_ne_top_of_valuation_eq_one (h_int b) (hc b) (hc1 b)) h_shift_mem
+    (mem_normBall.mpr ⟨(hc b).1, (hc b).2.trans h_eq.ge⟩)
+  exact ((h_mem_M _).mp h_mem).ne (hc1 b)
 
 end FullLattice
 end TauCeti.AppellHumbertData

@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Rescaling continuous linear equivalences
 
 A continuous linear equivalence `T : E ≃L[𝕜] F` over a semifield can be multiplied by a nonzero
 scalar `d`; the result is again a continuous linear equivalence, whose inverse is `d⁻¹ • T⁻¹`.
-The construction uses Mathlib's `ContinuousLinearEquiv.equivOfInverse'`.
+The construction uses Mathlib's `ContinuousLinearEquiv.ofContinuousLinearMap`.
 
 Dually, multiplying a continuous linear map by a nonzero scalar `c` is composing it with the
 scalar equivalence `ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)`, so results about
@@ -21,6 +22,10 @@ equivalence of a group element `g` is `g • id`, and its inverse is `g⁻¹ •
 (`ContinuousLinearEquiv.coe_smulLeft`, `ContinuousLinearEquiv.coe_smulLeft_symm`), for any group
 acting as `smulLeft` requires; pointwise, the inverse acts as `g⁻¹`
 (`ContinuousLinearEquiv.smulLeft_symm_apply`).
+
+For the plain linear equivalence `LinearEquiv.smulOfUnit a` of a unit `a` of a topological ring
+acting continuously on `M`, the inverse evaluated at a fixed vector depends continuously on `a`
+in the topology of the units (`LinearEquiv.continuous_smulOfUnit_symm_apply`).
 -/
 
 public section
@@ -81,3 +86,17 @@ theorem coe_smulLeft_symm (g : G) :
   rw [_root_.smul_apply, ContinuousLinearMap.id_apply, coe_coe, smulLeft_symm_apply]
 
 end ContinuousLinearEquiv
+
+namespace LinearEquiv
+
+variable {R M : Type*} [CommSemiring R] [TopologicalSpace R] [AddCommMonoid M] [Module R M]
+  [TopologicalSpace M] [ContinuousSMul R M]
+
+/-- The inverse of multiplication by a unit `a`, evaluated at a fixed vector `y`, depends
+continuously on `a`: it is `a⁻¹ • y`, and inversion is continuous on the units. -/
+theorem continuous_smulOfUnit_symm_apply (y : M) :
+    Continuous fun a : Rˣ ↦ (smulOfUnit a : M ≃ₗ[R] M).symm y := by
+  simp_rw [smulOfUnit_symm_apply]
+  exact Units.continuous_coe_inv.smul continuous_const
+
+end LinearEquiv

@@ -250,3 +250,15 @@ theorem ofIsSMulRegularFactorial_dpow_eq_iff {n : ℕ} {x y : A} (hx : x ∈ I) 
 end RegularFactorial
 
 end DividedPowers
+
+/-- **Divided-power recurrence.** If `(n ! : A)` is regular on `A` and `x ^ k = k ! * y k` for
+all `k`, then `(n + 1) * y (n + 1) = x * y n`. -/
+theorem IsSMulRegular.mul_succ_dividedPower {n : ℕ}
+    (hreg : IsSMulRegular A (n ! : A)) {x : A} {y : ℕ → A}
+    (hy : ∀ k, x ^ k = (k ! : A) * y k) :
+    ((n + 1 : ℕ) : A) * y (n + 1) = x * y n := by
+  apply hreg
+  have h₁ := hy n
+  have h₂ := hy (n + 1)
+  rw [_root_.pow_succ', h₁, Nat.factorial_succ, Nat.cast_mul] at h₂
+  simpa [mul_left_comm, mul_assoc] using h₂.symm

@@ -680,6 +680,16 @@ theorem liftToRestrict_base_apply {O : Opens Y} (hf : Set.range f.base ⊆ (O : 
   apply Subtype.ext
   exact congrArg (fun g ↦ g.base x) (f.liftToRestrict_ofRestrict hf)
 
+/-- The image of `liftToRestrict` is the preimage in `Y|_O` of the image of `f`. -/
+theorem range_liftToRestrict {O : Opens Y} (hf : Set.range f.base ⊆ (O : Set Y)) :
+    Set.range (f.liftToRestrict hf).base =
+      (Y.ofRestrict O.isOpenEmbedding).base ⁻¹' Set.range f.base := by
+  ext y
+  refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨x, (Y.ofRestrict O.isOpenEmbedding).isOpenEmbedding.injective ?_⟩⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨x, by rw [← comp_base_apply, liftToRestrict_ofRestrict]⟩
+  · rw [← comp_base_apply, liftToRestrict_ofRestrict, hx]
+
 /-- Composing `liftToRestrict` into `O` with the inclusion `liftRestrict (𝟙 Y) hOO'` for `O ≤ O'`
 recovers `liftToRestrict` into `O'`. -/
 @[reassoc (attr := simp)]

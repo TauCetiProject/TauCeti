@@ -55,10 +55,6 @@ variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-/-- `G` acts continuously on the carrier of the trivial `𝔽₂` object, which is smooth discrete. -/
-local instance continuousSMul_trivialF2 : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 omit [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
   [U.FiniteIndex] in
 /-- Over a subgroup `U`, the coefficient object of the carrier of `trivialF2 G` is `trivialF2 U`:

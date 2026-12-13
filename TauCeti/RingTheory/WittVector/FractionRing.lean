@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
-import Mathlib.RingTheory.WittVector.DiscreteValuationRing
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
 # Frobenius on the fraction field of the Witt vectors
@@ -17,10 +20,21 @@ extended from `W(k)`. The Frobenius preserves the `p`-adic valuation, so the equ
 `φ(a) p ^ n = a` with `n ≥ 1` has no solution `a ≠ 0`. This is the input needed to show that a
 monodromy operator `N` with `N Φ = p Φ N` on a finite-dimensional isocrystal is nilpotent.
 
+When `k` is a field, `W(k)` is a discrete valuation ring with uniformizer `p`, and its valuation
+`v` on `K(p, k)` is a rank-one discrete valuation with uniformizer `p` that the Frobenius
+preserves. These are the hypotheses under which the Newton slopes of a semilinear map are
+unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
+
 ## Main results
 
+* `WittVector.FractionRing.iterate_frobenius_algebraMap`: an iterate of the Frobenius of
+  `K(p, k)` commutes with `algebraMap` from `W(k)`, acting there as the Witt vector Frobenius.
+* `WittVector.FractionRing.frobenius_algebraMap`: `φ(p, k)` extends the Witt vector Frobenius.
 * `WittVector.FractionRing.eq_zero_of_frobenius_mul_p_pow_eq`: in `K(p, k)`,
   `φ(a) p ^ n = a` with `n ≥ 1` forces `a = 0`.
+* `WittVector.FractionRing.valuation_frobenius`: for a perfect field `k`, the Frobenius
+  preserves the valuation of `K(p, k)` attached to the discrete valuation ring `W(k)`.
+* `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
 -/
 
 public section
@@ -29,8 +43,33 @@ open scoped Isocrystal
 
 namespace WittVector.FractionRing
 
+section Domain
+
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k p]
   [PerfectRing k p]
+
+omit [IsDomain k] in
+variable {p k} in
+/-- An iterate of the Frobenius of `K(p, k)` on the image of `x ∈ W(k)` is the image of the same
+iterate of the Witt vector Frobenius on `x`. -/
+@[simp]
+theorem iterate_frobenius_algebraMap (m : ℕ) (x : WittVector p k) :
+    (FractionRing.frobenius p k)^[m] (algebraMap (WittVector p k) K(p, k) x) =
+      algebraMap (WittVector p k) K(p, k) (WittVector.frobenius^[m] x) := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply']
+    -- The Frobenius of `K(p, k)` is the extension of `frobeniusEquiv p k` to the fraction field.
+    simp [FractionRing.frobenius]
+
+omit [IsDomain k] in
+/-- The Frobenius `φ(p, k)` of `K(p, k)` extends the Frobenius of the Witt vectors `W(k)`. -/
+@[simp]
+theorem frobenius_algebraMap (a : WittVector p k) :
+    φ(p, k) (algebraMap (WittVector p k) K(p, k) a) =
+      algebraMap (WittVector p k) K(p, k) (WittVector.frobenius a) :=
+  iterate_frobenius_algebraMap 1 a
 
 /-- In the fraction field `K(p, k)` of the Witt vectors `W(k)` of a perfect domain `k` of
 characteristic `p` (which is `W(k)[1/p]` when `k` is a field), the equation `φ(a) p ^ n = a` with
@@ -44,10 +83,6 @@ theorem eq_zero_of_frobenius_mul_p_pow_eq {a : K(p, k)} {n : ℕ} (hn : n ≠ 0)
     rintro rfl
     simp at ha0
   have hinj := IsFractionRing.injective (WittVector p k) K(p, k)
-  have hσ (z : WittVector p k) : φ(p, k) (algebraMap (WittVector p k) K(p, k) z) =
-      algebraMap (WittVector p k) K(p, k) (WittVector.frobenius z) := by
-    -- `φ(p, k)` is the ring map underlying the extension of `frobeniusEquiv p k` to `K(p, k)`.
-    simp [FractionRing.frobeniusRingHom, FractionRing.frobenius]
   have hAy : algebraMap (WittVector p k) K(p, k) y ≠ 0 := by simpa using hinj.ne hy0
   have hAFy : algebraMap (WittVector p k) K(p, k) (WittVector.frobenius y) ≠ 0 := by
     have : WittVector.frobenius y ≠ 0 := by simpa using (frobenius_bijective p k).injective.ne hy0
@@ -56,7 +91,7 @@ theorem eq_zero_of_frobenius_mul_p_pow_eq {a : K(p, k)} {n : ℕ} (hn : n ≠ 0)
   have hW :
       WittVector.frobenius x * (p : WittVector p k) ^ n * y = x * WittVector.frobenius y := by
     apply hinj
-    rw [map_div₀, hσ, hσ] at ha
+    rw [map_div₀, frobenius_algebraMap, frobenius_algebraMap] at ha
     simp only [map_mul, map_pow, map_natCast]
     field_simp at ha
     linear_combination ha
@@ -73,5 +108,42 @@ theorem eq_zero_of_frobenius_mul_p_pow_eq {a : K(p, k)} {n : ℕ} (hn : n ≠ 0)
   simp only [map_mul, map_pow, map_natCast, CharP.cast_eq_zero, zero_pow hn, mul_zero, zero_mul,
     WittVector.constantCoeff_apply, coeff_frobenius_charP] at h0
   exact mul_ne_zero hu (pow_ne_zero _ hw) h0.symm
+
+end Domain
+
+/-! ### The `p`-adic valuation -/
+
+section Valuation
+
+open IsDedekindDomain.HeightOneSpectrum
+
+variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
+
+/-- For a perfect field `k`, the Frobenius `φ(p, k)` preserves the valuation of `K(p, k)` attached
+to the discrete valuation ring `W(k)`. -/
+@[simp]
+theorem valuation_frobenius (x : K(p, k)) :
+    (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k) (φ(p, k) x) =
+      (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k) x :=
+  -- `φ(p, k)` is the fraction-field extension of the ring automorphism `frobeniusEquiv p k`,
+  -- which maps the maximal ideal of the local ring `W(k)` to itself.
+  valuation_ringEquivOfRingEquiv (frobeniusEquiv p k)
+    (IsLocalRing.map_ringEquiv_maximalIdeal (frobeniusEquiv p k)).symm x
+
+/-- For a perfect field `k`, `p` is a uniformizer of the valuation of `K(p, k)` attached to the
+discrete valuation ring `W(k)`. -/
+theorem isUniformizer_natCast :
+    ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)).IsUniformizer
+      (p : K(p, k)) := by
+  have hp := WittVector.irreducible p (k := k)
+  have hv : (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
+      (p : K(p, k)) = WithZero.exp (-1) := by
+    rw [← map_natCast (algebraMap (WittVector p k) K(p, k)), valuation_of_algebraMap,
+      intValuation_singleton _ hp.ne_zero
+        ((TauCeti.IsDiscreteValuationRing.asIdeal_maximalIdeal _).trans hp.maximalIdeal_eq)]
+  rw [Valuation.IsUniformizer.iff,
+    Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨_, hv⟩, Units.val_mk0, hv]
+
+end Valuation
 
 end WittVector.FractionRing

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Compression
 public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 
 /-!
 # Singular homology of a pair below its connectivity, with coefficients in a module

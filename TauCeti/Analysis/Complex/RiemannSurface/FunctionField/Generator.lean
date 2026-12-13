@@ -44,7 +44,7 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(
   (β : FiniteHolomorphicMap X (OnePoint ℂ))
   [Algebra (RatFunc ℂ) (MeromorphicFunction X)]
   (h : algebraMap (RatFunc ℂ) (MeromorphicFunction X) =
-    ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
+    ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
 
 include h
 

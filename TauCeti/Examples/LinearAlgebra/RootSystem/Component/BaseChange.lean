@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.BaseChange.Rationalization
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum

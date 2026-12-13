@@ -302,6 +302,20 @@ theorem not_integrableOn_norm_sq_diracFundamentalMatrix (hq : LocallyIntegrableO
         (le_abs_self _))
     (hΘ.add hΦ)
 
+/-- The Neumann energy `∫₀ᵗ |Θ(r, z)|² dr` is monotone in `t ≥ 0`, for the Neumann solution
+`Θ = (A, C)`. -/
+theorem integral_norm_sq_diracFundamentalMatrix_mono {s : ℝ} (hq : IntegrableOn q (Icc 0 t))
+    (hs : 0 ≤ s) (hst : s ≤ t) (z : ℂ) :
+    ∫ r in (0 : ℝ)..s, (‖diracFundamentalMatrix q r z 0 0‖ ^ 2 +
+      ‖diracFundamentalMatrix q r z 1 0‖ ^ 2) ≤
+    ∫ r in (0 : ℝ)..t, (‖diracFundamentalMatrix q r z 0 0‖ ^ 2 +
+      ‖diracFundamentalMatrix q r z 1 0‖ ^ 2) := by
+  have hi := intervalIntegrable_norm_sq_diracFundamentalMatrix_mulVec hq (hs.trans hst) z
+    (Pi.single 0 1)
+  simp only [mulVec_single_one, col_apply] at hi
+  exact intervalIntegral.integral_mono_interval le_rfl hs hst
+    (Eventually.of_forall fun _ ↦ by positivity) hi
+
 /-- In the upper half-plane, `∫₀ᵗ |Θ(s, z)|² ds → ∞` as `t → ∞`, for the Neumann solution
 `Θ = (A, C)`. -/
 theorem tendsto_integral_norm_sq_diracFundamentalMatrix_atTop
@@ -314,13 +328,6 @@ theorem tendsto_integral_norm_sq_diracFundamentalMatrix_atTop
       intervalIntegrable_norm_sq_diracFundamentalMatrix_mulVec (hq.integrableOn_Icc_of_Ici T) hT z
         (Pi.single 0 1)
   -- The integral is monotone in `t ≥ 0`; if it were bounded, `Θ` would be square-integrable.
-  have hmono {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
-      ∫ r in (0 : ℝ)..s, (‖diracFundamentalMatrix q r z 0 0‖ ^ 2 +
-        ‖diracFundamentalMatrix q r z 1 0‖ ^ 2) ≤
-      ∫ r in (0 : ℝ)..t, (‖diracFundamentalMatrix q r z 0 0‖ ^ 2 +
-        ‖diracFundamentalMatrix q r z 1 0‖ ^ 2) :=
-    intervalIntegral.integral_mono_interval le_rfl hs hst
-      (Eventually.of_forall fun _ ↦ by positivity) (hi t (hs.trans hst))
   refine tendsto_atTop_atTop.2 fun B ↦ ?_
   by_contra! h
   refine not_integrableOn_norm_sq_diracFundamentalMatrix hq hz <|
@@ -329,7 +336,8 @@ theorem tendsto_integral_norm_sq_diracFundamentalMatrix_atTop
   · exact (intervalIntegrable_iff_integrableOn_Ioc_of_le n.cast_nonneg).1 (hi n n.cast_nonneg)
   · obtain ⟨t, hnt, ht⟩ := h n
     rw [intervalIntegral.integral_congr fun s _ ↦ Real.norm_of_nonneg (by positivity)]
-    exact (hmono n.cast_nonneg hnt).trans ht.le
+    exact (integral_norm_sq_diracFundamentalMatrix_mono (hq.integrableOn_Icc_of_Ici t)
+      n.cast_nonneg hnt z).trans ht.le
 
 /-- Two points of the Weyl disc `D_t(z)`, `t > 0`, `Im z > 0`, are at distance at most its diameter
 `1 / (Im z ∫₀ᵗ |Θ(s, z)|² ds)`. -/

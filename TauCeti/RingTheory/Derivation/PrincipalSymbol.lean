@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Derivation.DifferentialOperator
 public import Mathlib.LinearAlgebra.Multilinear.Curry
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.Ideal.Cotangent
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The principal symbol of a differential operator by iterated commutators
@@ -206,8 +207,8 @@ theorem commutatorSymbol_cons_mul {m : ℕ} (D : differentialOperators R A M N (
   have hPD : P (D : M →ₗ[R] N) ∈ differentialOperators R A M N 1 :=
     list_prod_smulCommutator_mem_differentialOperators (by rw [add_comm]; exact D.property) a
   have h0 : P (smulCommutator R g (smulCommutator R f (D : M →ₗ[R] N))) = 0 := by
-    rw [← mul_apply_eq_comp P, ← (commute_smulCommutator_list_prod g a).eq, mul_apply_eq_comp,
-      ← mul_apply_eq_comp P, ← (commute_smulCommutator_list_prod f a).eq, mul_apply_eq_comp,
+    rw [← (commute_smulCommutator_list_prod g a).apply_apply,
+      ← (commute_smulCommutator_list_prod f a).apply_apply,
       smulCommutator_eq_zero_of_mem_differentialOperators_zero
         (smulCommutator_mem_differentialOperators hPD f) g]
   have hP (c : A) (E : M →ₗ[R] N) : P (c • E) = c • P E := list_prod_smulCommutator_apply_smul a c E

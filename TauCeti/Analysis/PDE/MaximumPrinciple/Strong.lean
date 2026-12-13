@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Harnack
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.MeasureTheory.Integral.Average.RpowVanishing
+import TauCeti.MeasureTheory.Integral.Average.Rpow.Vanishing
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!

@@ -50,7 +50,7 @@ product of type `DA` bimodules is invariant under homotopy equivalences of its f
   `g ∘ f` with the identity. Its box tensor product with `Q` is a homomorphism whose blocks are
   `(g ∘ f) ⊠ Q`, `g ⊠ Q` and zero, between box tensor products of mapping cones whose corners are
   `f ⊠ Q` and `id ⊠ Q`. Its relation in the corner
-  (`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr`) is
+  (`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner_eq_zero`) is
   `(g ⊠ Q) ∘ (f ⊠ Q) + ((g ∘ f) ⊠ Q) ∘ id = 0`, so `(g ∘ f) ⊠ Q = (g ⊠ Q) ∘ (f ⊠ Q)`
   (`TauCeti.TypeDAHom.boxTypeDA_comp`).
 * **Homotopy invariance.** For a homotopy `H` between `g ∘ f` and the identity of `P`, the homotopy
@@ -97,11 +97,6 @@ variable {R A B C : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
   [Fintype Z] [DecidableEq Z] {P : TypeDAStructure dA dB ιB Y} {P' : TypeDAStructure dA dB ιB Y'}
   (Q : TypeDAStructure dC dA ιA Z) [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
   (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hP' : ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
-
-/-- Two properties holding from some arity on hold together from some arity on. -/
-private theorem exists_forall_ge_and {p q : ℕ → Prop} (hp : ∃ K, ∀ k, K ≤ k → p k)
-    (hq : ∃ K, ∀ k, K ≤ k → q k) : ∃ K, ∀ k, K ≤ k → p k ∧ q k :=
-  Filter.eventually_atTop.1 ((Filter.eventually_atTop.2 hp).and (Filter.eventually_atTop.2 hq))
 
 /-! ### The box tensor product of a mapping cone -/
 
@@ -312,7 +307,7 @@ theorem boxTypeDA_comp (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
   have h := congrFun (congrFun (((compConeHom hdB hι hdι g f).boxTypeDA Q hdB hc hci
     hΨ).morphismDifferential_eq_zero n c) ((Equiv.sumProdDistrib Y Y' Z).symm (.inl p)))
       ((Equiv.sumProdDistrib Y'' Y'' Z).symm (.inr q))
-  rw [TypeDAStructure.morphismDifferential_apply_inl_inr _ _ _ _ _
+  rw [TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner_eq_zero _ _ _ _ _
       (boxTypeDA_compConeHom_coeff_inl_inr (Q := Q) (hι := hι) (hdι := hdι) (hc := hc)
         (hci := hci) (hΨ := hΨ)),
     Matrix.zero_apply] at h

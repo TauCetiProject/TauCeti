@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
 # The energy identity of a two-form split along a unit vector field
@@ -111,7 +113,7 @@ theorem two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm
   let := o.fact_finrank_tangentSpace x
   have hkk : 2 + 2 = finrank ℝ (TangentSpace I x) := (o.fact_finrank_tangentSpace x).out.symm
   -- The wedge square is `⟨F, ⋆F⟩ vol`, and `σ ∧ ι_T F` is taken pointwise.
-  have hFF := wedge_self_apply_eq_alternatingFormInner_hodgeStar o even_two F x v
+  have hFF := wedge_self_apply_eq_alternatingFormInner_hodgeStar o F x v
   have hint : F.interior T x = (F x).curryLeft (T x) := interior_apply_eq_curryLeft T F x
   have hwedge : (σ.wedge (F.interior T)) x =
       (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0

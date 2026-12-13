@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Stalk
 
 /-!
@@ -34,6 +35,9 @@ same linear maps into every `T`, and the comparison is the map inducing this bij
 * `TauCeti.SheafOfModules.pullbackStalkEquiv`: the linear equivalence
   `𝒪_{Y,y} ⊗_{𝒪_{X,f(y)}} G_{f(y)} ≃ (f^* G)_y`, computed on pure tensors by
   `TauCeti.SheafOfModules.pullbackStalkEquiv_tmul_germ`;
+* `TauCeti.SheafOfModules.pullbackStalk_isBaseChange`: equivalently, the map
+  `TauCeti.SheafOfModules.toPullbackStalk`, `G_{f(y)} → (f^* G)_y`, `m_{f(y)} ↦ (η m)_y`, exhibits
+  `(f^* G)_y` as a scalar extension of `G_{f(y)}`;
 * `TauCeti.SheafOfModules.pullbackStalkEquiv_naturality`: its naturality in `G`.
 
 ## References
@@ -113,20 +117,33 @@ theorem pullbackStalkHomEquiv_apply_germ
 end HomEquiv
 
 /-- `𝒪_{X,f(y)}` acts on the stalk `(f^* G)_y` through the stalk map of `(f, φ)`. -/
-private abbrev pullbackStalkModule :
+abbrev pullbackStalkModule :
     Module ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))
       ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj G).val.presheaf y) :=
   Module.compHom _ (ringStalkMap φ y).hom
 
+/-- The actions of `𝒪_{X,f(y)}` and `𝒪_{Y,y}` on `(f^* G)_y` form a scalar tower. -/
+theorem pullbackStalk_isScalarTower :
+    letI := stalkAlgebra φ y
+    letI := pullbackStalkModule φ G y
+    IsScalarTower ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
+      ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj G).val.presheaf y) :=
+  letI := stalkAlgebra φ y
+  letI := pullbackStalkModule φ G y
+  -- Both actions of `𝒪_{X,f(y)}` are the action of `𝒪_{Y,y}` through the stalk map.
+  .of_algebraMap_smul fun _ _ ↦ rfl
+
 /-- The `𝒪_{X,f(y)}`-linear map `G_{f(y)} → (f^* G)_y`, `m_{f(y)} ↦ (η m)_y`. -/
-private def toPullbackStalk :
+def toPullbackStalk :
     letI := pullbackStalkModule φ G y
     ↑(TopCat.Presheaf.stalk G.val.presheaf (f y)) →ₗ[↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))]
       ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj G).val.presheaf y) :=
   letI := pullbackStalkModule φ G y
   pullbackStalkHomEquiv φ G y _ (fun _ _ ↦ rfl) LinearMap.id
 
-private lemma toPullbackStalk_germ (U : Opens X) (hy : f y ∈ U) (m : G.val.obj (op U)) :
+/-- The map `G_{f(y)} → (f^* G)_y` sends the germ of `m` to the germ of its image under the
+unit. -/
+theorem toPullbackStalk_germ (U : Opens X) (hy : f y ∈ U) (m : G.val.obj (op U)) :
     toPullbackStalk φ G y (TopCat.Presheaf.germ G.val.presheaf U (f y) hy m) =
       TopCat.Presheaf.germ ((_root_.SheafOfModules.pullback φ).obj G).val.presheaf
         ((Opens.map f).obj U) y hy (pullbackUnitApp φ G U m) :=
@@ -143,9 +160,7 @@ private def pullbackStalkComparison :
         ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj G).val.presheaf y) :=
   letI := stalkAlgebra φ y
   letI := pullbackStalkModule φ G y
-  haveI : IsScalarTower ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
-      ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj G).val.presheaf y) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
+  haveI := pullbackStalk_isScalarTower φ G y
   (toPullbackStalk φ G y).liftBaseChange _
 
 private lemma pullbackStalkComparison_tmul_germ (a : ↑(TopCat.Presheaf.stalk 𝒪Y.obj y))
@@ -236,6 +251,45 @@ theorem pullbackStalkEquiv_symm_germ (U : Opens X) (hy : f y ∈ U) (m : G.val.o
           (pullbackUnitApp φ G U m)) =
       1 ⊗ₜ TopCat.Presheaf.germ G.val.presheaf U (f y) hy m) :=
   ofPullbackStalk_germ φ G y U hy m
+
+/-- The map `G_{f(y)} → (f^* G)_y` is `m ↦ 1 ⊗ m` followed by the stalk equivalence. -/
+theorem toPullbackStalk_apply (m : ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))) :
+    letI := stalkAlgebra φ y
+    toPullbackStalk φ G y m = pullbackStalkEquiv φ G y (1 ⊗ₜ m) := by
+  let := stalkAlgebra φ y
+  obtain ⟨U, hy, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq G.val.presheaf m
+  -- Both sides are the germ of the image of `m` under the unit.
+  exact (toPullbackStalk_germ φ G y U hy m).trans
+    ((pullbackStalkComparison_tmul_germ φ G y 1 U hy m).trans (one_smul _ _)).symm
+
+/-- The stalk `(f^* G)_y` is the extension of scalars of `G_{f(y)}` along the stalk map
+`𝒪_{X,f(y)} → 𝒪_{Y,y}`, through `m ↦ (η m)_y` (Stacks Project, Tag 0098). -/
+theorem pullbackStalk_isBaseChange :
+    letI := stalkAlgebra φ y
+    letI := pullbackStalkModule φ G y
+    haveI := pullbackStalk_isScalarTower φ G y
+    IsBaseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) (toPullbackStalk φ G y) :=
+  letI := stalkAlgebra φ y
+  letI := pullbackStalkModule φ G y
+  haveI := pullbackStalk_isScalarTower φ G y
+  IsBaseChange.of_equiv (pullbackStalkEquiv φ G y) fun m ↦ (toPullbackStalk_apply φ G y m).symm
+
+/-- The map `G_{f(y)} → (f^* G)_y`, `m_{f(y)} ↦ (η m)_y`, as a semilinear map along the stalk
+map `𝒪_{X,f(y)} → 𝒪_{Y,y}`. -/
+def toPullbackStalkSemilinear :
+    ↑(TopCat.Presheaf.stalk G.val.presheaf (f y)) →ₛₗ[(ringStalkMap φ y).hom]
+      ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj G).val.presheaf y) :=
+  letI := pullbackStalkModule φ G y
+  { toFun := toPullbackStalk φ G y
+    map_add' := map_add _
+    -- `𝒪_{X,f(y)}` acts on `(f^* G)_y` through the stalk map, by `pullbackStalkModule`.
+    map_smul' := (toPullbackStalk φ G y).map_smul }
+
+/-- The semilinear form of `toPullbackStalk` has the same underlying function. -/
+@[simp]
+theorem toPullbackStalkSemilinear_apply (m : ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))) :
+    toPullbackStalkSemilinear φ G y m = toPullbackStalk φ G y m :=
+  (rfl)
 
 /-- The stalk equivalence is natural in the `𝒪_X`-module, on pure tensors: for `g : G ⟶ G'`, it
 sends `a ⊗ g_{f(y)}(s)` to the image under the stalk map of `f^* g` of the image of `a ⊗ s`. -/

@@ -129,21 +129,14 @@ theorem mpullback_op_smul_gaugeCurvature (hβ : ∀ a b : GroupLieAlgebra IG G, 
       SmoothForm.mapCoeff (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)
         (gaugeCurvature β A) := by
   rw [mpullback_gaugeCurvature, hA.mpullback_op_smul]
-  -- The adjoint action preserves brackets.
-  refine (mapCoeff_gaugeCurvature β β _ (fun a b ↦ ?_) A).symm
-  exact (congrArg _ (hβ a b)).trans
-    ((Lie.adjointContinuousLinearMap_lie (I := IG) g⁻¹ a b).trans (hβ _ _).symm)
+  exact (mapCoeff_gaugeCurvature β β _
+    (Lie.adjointContinuousLinearMap_apply_of_eq_lie hβ g⁻¹) A).symm
 
 end Equivariance
 
 section Horizontality
 
 variable [FiniteDimensional ℝ EG]
-
-/-- A bilinear map which is the bracket of the Lie algebra is skew-symmetric. -/
-private theorem skew_of_eq_lie (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (a b : GroupLieAlgebra IG G) : β a b = -β b a :=
-  (hβ a b).trans ((lie_skew a b).symm.trans (congrArg Neg.neg (hβ b a).symm))
 
 /-! ### Infinitesimal equivariance -/
 
@@ -207,7 +200,7 @@ theorem gaugeCurvature_apply_rightFundamentalVectorField_eq_zero [IB.Boundaryles
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) (w : TangentSpace (IB.prod IG) x) :
     (gaugeCurvature β A).val x ![rightFundamentalVectorField (IB.prod IG) ξ x, w] = 0 := by
-  rw [gaugeCurvature_val β (skew_of_eq_lie hβ) A x,
+  rw [gaugeCurvature_val β (Lie.skew_of_eq_lie hβ) A x,
     hA.mextDeriv_apply_rightFundamentalVectorField hβ, hA.apply_rightFundamentalVectorField,
     neg_add_cancel]
 
@@ -276,7 +269,7 @@ theorem gaugeCurvature_apply_eq_mextDeriv_sub [IB.Boundaryless] [IG.Boundaryless
   set vh := v - rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) (A.val x ![v]) x
   set wh := w - rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) (A.val x ![w]) x
   -- On the horizontal parts, on which `A` vanishes, the bracket term of the curvature vanishes.
-  have hF := gaugeCurvature_val β (skew_of_eq_lie hβ) A x vh wh
+  have hF := gaugeCurvature_val β (Lie.skew_of_eq_lie hβ) A x vh wh
   rw [hA.apply_sub_rightFundamentalVectorField_eq_zero x v,
     hA.apply_sub_rightFundamentalVectorField_eq_zero x w, map_zero, add_zero] at hF
   -- Removing the vertical parts does not change the curvature, which is horizontal.

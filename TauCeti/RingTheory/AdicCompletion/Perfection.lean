@@ -249,7 +249,7 @@ theorem isAdicComplete_span_singleton {ϖ : PreTilt A p} (hdvd : ϖ.untilt ∣ (
   have hc : IsAdicComplete (span {e ϖ}) (Perfection (A ⧸ J) p) :=
     Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero he0
   have hmap : (span {ϖ}).map (e : PreTilt A p →+* Perfection (A ⧸ J) p) = span {e ϖ} := by
-    rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom]
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
   exact (IsAdicComplete.congr_ringEquiv (span {ϖ}) e).mp (hmap.symm ▸ hc)
 
 /-- **`PreTilt A p` is `(ϖ)`-adically complete when a positive power of `ϖ.untilt` divides `p`.** -/
@@ -273,10 +273,7 @@ theorem isAdicComplete_span_singleton_of_dvd_untilt_pow {ϖ : PreTilt A p} {n : 
     exact mem_span_singleton.mpr hdvd
   have : IsAdicComplete (span {ϖ ^ n}) (PreTilt A p) :=
     Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero h0
-  refine .of_pow_le_of_pow_le (I := span {ϖ ^ n}) (k := n) (l := 1) ?_ ?_
-  · rw [span_singleton_pow]
-  · rw [pow_one, span_singleton_le_span_singleton]
-    exact dvd_pow_self ϖ hn
+  exact .of_span_singleton_pow_eq hn rfl
 
 end PreTilt
 

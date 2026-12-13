@@ -14,11 +14,9 @@ A square matrix `N` over a commutative semiring is *alternating modulo an ideal*
 (`Matrix.IsAltMod`) when its diagonal entries and its symmetric sums `N i j + N j i` lie in `I`.
 Then the quadratic expression `xᵀ N x` lies in `I` for every vector `x`
 (`Matrix.IsAltMod.dotProduct_mulVec_mem`), and `Pᵀ N P` is again alternating modulo `I` for every
-matrix `P`, square or not (`Matrix.IsAltMod.transpose_mul_mul`), since the quadratic expression of
-`Pᵀ N P` at `x` is that of `N` at `P x` (`Matrix.dotProduct_transpose_mul_mul_mulVec`). Over a
-commutative ring the converse holds (`Matrix.isAltMod_iff_forall_dotProduct_mulVec_mem`), and
-modulo `⊥` it says exactly that the quadratic form `x ↦ xᵀ N x` vanishes
-(`Matrix.isAltMod_bot_iff`).
+matrix `P`, square or not (`Matrix.IsAltMod.transpose_mul_mul`). Over a commutative ring the
+converse holds (`Matrix.isAltMod_iff_forall_dotProduct_mulVec_mem`), and modulo `⊥` it says
+exactly that the quadratic form `x ↦ xᵀ N x` vanishes (`Matrix.isAltMod_bot_iff`).
 
 This is the condition that cuts the orthogonal group scheme of a quadratic form out of `GLₙ` in
 every characteristic: `g` preserves the form with coefficient matrix `M` exactly when
@@ -31,7 +29,6 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
 * `Matrix.IsAltMod.sum_mul_mul_mem` and `Matrix.IsAltMod.dotProduct_mulVec_mem`: the quadratic
   expression of such a matrix lies in the ideal.
 * `Matrix.isAltMod_iff_forall_dotProduct_mulVec_mem`: the converse, over a commutative ring.
-* `Matrix.dotProduct_transpose_mul_mul_mulVec`: the quadratic expression of a framed matrix.
 * `Matrix.IsAltMod.transpose_mul_mul`: stability under framing `N ↦ Pᵀ N P`.
 * `Matrix.IsAltMod.map`: stability under a ring morphism carrying the ideal into another.
 * `Matrix.altRelationSet`: the diagonal entries and symmetric sums, which generate the smallest
@@ -46,13 +43,6 @@ public section
 open scoped Matrix
 
 namespace Matrix
-
-/-- The quadratic expression of a framed matrix `Pᵀ N P` at `x` is that of `N` at `P x`. -/
-theorem dotProduct_transpose_mul_mul_mulVec {ι κ S : Type*} [CommSemiring S] [Fintype ι]
-    [Fintype κ] (N : Matrix ι ι S) (P : Matrix ι κ S) (x : κ → S) :
-    x ⬝ᵥ ((Pᵀ * N * P) *ᵥ x) = (P *ᵥ x) ⬝ᵥ (N *ᵥ (P *ᵥ x)) := by
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
-    Matrix.vecMul_transpose]
 
 variable {ι κ S : Type*}
 
@@ -162,11 +152,11 @@ theorem mono (hIJ : I ≤ J) (hN : IsAltMod I N) : IsAltMod J N :=
 /-- A ring morphism carrying `I` into `J` carries matrices alternating modulo `I` to matrices
 alternating modulo `J`. -/
 theorem map {T F : Type*} [CommSemiring T] [FunLike F S T] [RingHomClass F S T] {J : Ideal T}
-    (hN : IsAltMod I N) (f : F) (hIJ : I.map f ≤ J) : IsAltMod J (N.map f) :=
-  of_mem (fun i => hIJ (Ideal.mem_map_of_mem f (hN.diag_mem i)))
+    (hN : IsAltMod I N) (f : F) (hIJ : I.map (f : S →+* T) ≤ J) : IsAltMod J (N.map f) :=
+  of_mem (fun i => hIJ (Ideal.mem_map_of_mem (f : S →+* T) (hN.diag_mem i)))
     fun i j => by
       rw [Matrix.map_apply, Matrix.map_apply, ← map_add]
-      exact hIJ (Ideal.mem_map_of_mem f (hN.add_transpose_mem i j))
+      exact hIJ (Ideal.mem_map_of_mem (f : S →+* T) (hN.add_transpose_mem i j))
 
 end IsAltMod
 
@@ -221,9 +211,10 @@ theorem IsAltMod.apply_mem_of_map {T F : Type*} [CommSemiring T] [FunLike F S T]
     [RingHomClass F S T] {f : F} {J : Ideal T} {N : Matrix ι ι S} (h : IsAltMod J (N.map f))
     {x : S} (hx : x ∈ N.altRelationSet) : f x ∈ J := by
   -- `N` is alternating modulo the preimage of `J`, which therefore contains every relation.
-  have hcomap : IsAltMod (J.comap f) N :=
+  have hcomap : IsAltMod (J.comap (f : S →+* T)) N :=
     IsAltMod.of_mem (fun i => Ideal.mem_comap.mpr (h.diag_mem i)) fun i j => by
-      simpa only [Ideal.mem_comap, Matrix.map_apply, map_add] using h.add_transpose_mem i j
+      simpa only [Ideal.mem_comap, RingHom.coe_coe, Matrix.map_apply, map_add] using
+        h.add_transpose_mem i j
   exact Ideal.mem_comap.mp (span_altRelationSet_le_iff.mpr hcomap (Ideal.subset_span hx))
 
 end CommSemiring

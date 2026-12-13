@@ -58,6 +58,8 @@ Lemmas 3–4).
 
 * `RootPairing.root_ne_smul_root_of_mem_positiveSystem`: distinct positive roots are not
   proportional.
+* `RootPairing.ofIdx_eq_ofIdx_iff_of_mem_positiveSystem`: distinct positive roots have distinct
+  reflections.
 * `RootPairing.root_mem_hull_simpleSystem`: every positive root lies in the cone spanned by the
   simple roots.
 * `RootPairing.root_mem_hull_simpleSystem_or_neg_mem`: every root or its negative lies there.
@@ -132,6 +134,19 @@ lemma root_ne_smul_root_of_mem_positiveSystem (hi : i ∈ P.positiveSystem f)
   have hli := IsReduced.linearIndependent P hij hneg
   rw [LinearIndependent.pair_iff] at hli
   exact fun h => one_ne_zero (hli 1 (-t) (by simp [h])).1
+
+/-- Two positive roots define the same reflection in the Weyl group exactly when they are
+equal. -/
+lemma ofIdx_eq_ofIdx_iff_of_mem_positiveSystem (hi : i ∈ P.positiveSystem f)
+    (hj : j ∈ P.positiveSystem f) : weylGroup.ofIdx P i = weylGroup.ofIdx P j ↔ i = j := by
+  refine ⟨fun h => ?_, fun h => h ▸ rfl⟩
+  by_contra hij
+  -- Applied to `αᵢ`, the two reflections give `-αᵢ = αᵢ - ⟨αᵢ, αⱼ^∨⟩ • αⱼ`.
+  have h' := congrArg (fun w => P.root (P.weylGroupToPerm w i)) h
+  simp only [weylGroupToPerm_ofIdx_apply, root_reflectionPerm, reflection_apply_self,
+    reflection_apply_root] at h'
+  refine root_ne_smul_root_of_mem_positiveSystem hj hi hij (P.pairing i j / 2) ?_
+  linear_combination (norm := module) (-(1 / 2) : R) • h'
 
 /-- The key cone computation behind the simple system. Suppose `T` is a set of positive roots
 whose cone contains every positive root. If a positive root `αᵢ` is a nonnegative combination of

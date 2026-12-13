@@ -58,6 +58,9 @@ infinity, since its integral is one over a ball of vanishing measure.
 * `ContDiffBump.setIntegral_normed_halfSpace`: integrating `f.normed μ` (for `f` centered at `0`)
   over the closed half-space `{y : E | 0 ≤ L y}` defined by any nonzero `L : E →L[ℝ] ℝ` yields
   `1 / 2`.
+* `ContDiffBump.measure_closedBall_le_ofReal_of_integral_le`: a measure `ν` with
+  `∫ f dν ≤ M ∫ f dμ`, for an additive Haar measure `μ`, gives `closedBall c f.rIn` measure at most
+  `M f.rOut ^ finrank ℝ E μ (closedBall 0 1)`.
 * `ContDiffBump.norm_normed_le`: explicit `O(f.rOut ^ (-finrank ℝ E))` pointwise bound on
   `f.normed μ` when `f.rOut ≤ K * f.rIn`.
 * `TauCeti.tsupport_normed_ballBump_subset_ball`, `TauCeti.norm_normed_ballBump_le`,
@@ -254,6 +257,18 @@ theorem norm_normed_le {c : E} (f : ContDiffBump c) (μ : Measure E) [μ.IsAddHa
     Real.rpow_natCast]
   ring
 
+/-- If `∫ f dν ≤ M ∫ f dμ` for a smooth bump `f` centred at `c` and an additive Haar measure `μ`,
+then `ν (closedBall c f.rIn) ≤ M f.rOut ^ n μ (closedBall 0 1)`, where `n = finrank ℝ E`. -/
+theorem measure_closedBall_le_ofReal_of_integral_le {c : E} (f : ContDiffBump c)
+    {ν μ : Measure E} [IsFiniteMeasureOnCompacts ν] [μ.IsAddHaarMeasure] {M : ℝ} (hM : 0 ≤ M)
+    (h : ∫ x, f x ∂ν ≤ M * ∫ x, f x ∂μ) :
+    ν (closedBall c f.rIn) ≤
+      ENNReal.ofReal (M * (f.rOut ^ finrank ℝ E * μ.real (closedBall (0 : E) 1))) := by
+  rw [← ofReal_measureReal (isCompact_closedBall c f.rIn).measure_lt_top.ne,
+    ← Measure.addHaar_real_closedBall' μ c f.rOut_pos.le]
+  exact ENNReal.ofReal_le_ofReal ((f.measure_closedBall_le_integral ν).trans
+    (h.trans (by gcongr; exact f.integral_le_measure_closedBall μ)))
+
 end AddHaar
 
 end ContDiffBump
@@ -288,7 +303,14 @@ an additive Haar measure `μ`, uniform in the center `x₀`, radius `ρ > 0`, an
 `y`. -/
 theorem norm_normed_ballBump_le [μ.IsAddHaarMeasure] (x₀ : E) {ρ : ℝ} (hρ : 0 < ρ) (y : E) :
     ‖(ballBump x₀ hρ).normed μ y‖ ≤
-      (4 ^ finrank ℝ E / μ.real (closedBall (0 : E) 1)) * ρ ^ (-(finrank ℝ E : ℝ)) := by
+      (4 ^ finrank ℝ E / μ.real (ball (0 : E) 1)) * ρ ^ (-(finrank ℝ E : ℝ)) := by
+  have hball : μ.real (closedBall (0 : E) 1) = μ.real (ball (0 : E) 1) := by
+    rcases subsingleton_or_nontrivial E with hE | hE
+    · congr 1
+      ext x
+      simp [Subsingleton.elim x 0]
+    · exact μ.addHaar_real_closedBall_eq_addHaar_real_ball 0 1
+  rw [← hball]
   refine ((ballBump x₀ hρ).norm_normed_le μ 2 (by simp; linarith) y).trans (le_of_eq ?_)
   rw [ballBump_rOut, Real.rpow_neg (by positivity), Real.rpow_neg hρ.le, Real.rpow_natCast,
     Real.rpow_natCast, div_pow, inv_div]
@@ -303,6 +325,6 @@ only on the ambient space and Haar measure `μ`, such that
 theorem exists_norm_normed_ballBump_le [μ.IsAddHaarMeasure] :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (x₀ : E) {ρ : ℝ} (hρ : 0 < ρ) (y : E),
       ‖(ballBump x₀ hρ).normed μ y‖ ≤ C * ρ ^ (-(finrank ℝ E : ℝ)) :=
-  ⟨4 ^ finrank ℝ E / μ.real (closedBall (0 : E) 1), by positivity, norm_normed_ballBump_le μ⟩
+  ⟨4 ^ finrank ℝ E / μ.real (ball (0 : E) 1), by positivity, norm_normed_ballBump_le μ⟩
 
 end TauCeti

@@ -264,9 +264,10 @@ theorem memLp_lintegral_mul_of_le [SFinite μ] [SFinite ν] {k : α → β → �
     (hA : ∀ᵐ x ∂μ, ∫⁻ y, k x y ^ (1 - (p.toReal⁻¹ - q.toReal⁻¹))⁻¹ ∂ν ≤ A)
     (hB : ∀ᵐ y ∂ν, ∫⁻ x, k x y ^ (1 - (p.toReal⁻¹ - q.toReal⁻¹))⁻¹ ∂μ ≤ B) :
     MemLp (fun x ↦ ∫⁻ y, k x y * g y ∂ν) q μ :=
-  (eLpNorm_lintegral_mul_le_of_le hk hg.aestronglyMeasurable.aemeasurable hp hpq hδ hA hB).trans_lt
-    (ENNReal.mul_lt_top (rpow_one_sub_toReal_inv_mul_rpow_toReal_inv_lt_top hp A B)
-      hg.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (hp.trans hpq)).ne').2 <|
+    (eLpNorm_lintegral_mul_le_of_le hk hg.aestronglyMeasurable.aemeasurable hp hpq hδ hA
+      hB).trans_lt (ENNReal.mul_lt_top (rpow_one_sub_toReal_inv_mul_rpow_toReal_inv_lt_top hp A B)
+        hg.eLpNorm_lt_top)
 
 /-- **Schur's test** as an `Lᵖ` bound: if the kernel `k` has row integrals `∫⁻ y, k x y ∂ν` at
 most `A` for almost every `x` and column integrals `∫⁻ x, k x y ∂μ` at most `B` for almost every
@@ -292,9 +293,10 @@ theorem memLp_lintegral_mul [SFinite μ] [SFinite ν] {k : α → β → ℝ≥0
     (hg : MemLp g p ν) (hp : 1 ≤ p) {A B : ℝ≥0} (hA : ∀ᵐ x ∂μ, ∫⁻ y, k x y ∂ν ≤ A)
     (hB : ∀ᵐ y ∂ν, ∫⁻ x, k x y ∂μ ≤ B) :
     MemLp (fun x ↦ ∫⁻ y, k x y * g y ∂ν) p μ :=
-  (eLpNorm_lintegral_mul_le hk hg.aestronglyMeasurable.aemeasurable hp hA hB).trans_lt
-    (ENNReal.mul_lt_top (rpow_one_sub_toReal_inv_mul_rpow_toReal_inv_lt_top hp A B)
-      hg.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 <|
+    (eLpNorm_lintegral_mul_le hk hg.aestronglyMeasurable.aemeasurable hp hA hB).trans_lt
+      (ENNReal.mul_lt_top (rpow_one_sub_toReal_inv_mul_rpow_toReal_inv_lt_top hp A B)
+        hg.eLpNorm_lt_top)
 
 /-- **Schur's test** for the bilinear form of a kernel: if `k` has row integrals
 `∫⁻ y, k x y ∂ν` at most `A` for almost every `x` and column integrals `∫⁻ x, k x y ∂μ` at most

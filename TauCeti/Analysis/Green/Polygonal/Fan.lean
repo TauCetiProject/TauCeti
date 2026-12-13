@@ -13,8 +13,6 @@ import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Trace
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Basic.Complex.BigOperators
-import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
 import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
@@ -65,9 +63,8 @@ theorem windingNumber_eq_sum_polygon_segments {γ : ℝ → ℂ} {a b : ℝ} {N 
   apply Finset.sum_congr rfl
   intro i _
   rw [hcast i, hsucc i]
-  have hsub := uIcc_subset_uIcc (hmem i.castSucc) (hmem i.succ)
-  exact Contour.windingNumber_eq_of_affine_cell (hs i.castSucc_lt_succ) (hsegments i)
-    fun h ↦ hz (image_mono hsub h)
+  exact Contour.windingNumber_eq_of_affine_cell (hs i.castSucc_lt_succ).ne
+    (by simpa only [uIcc_of_le (hs i.castSucc_lt_succ).le] using hsegments i)
 
 /-- Away from the polygon trace and all fan edges, the actual complex winding number of a
 closed raw polygon is the sum of the actual triangle winding numbers. -/

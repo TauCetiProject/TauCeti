@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Ring
 import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
-import TauCeti.RingTheory.PowerSeries.AdicHom
+import TauCeti.RingTheory.PowerSeries.Adic.Hom
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -177,6 +177,18 @@ theorem frobE_succ (n : ℕ) : c.frobE (n + 1) = c.frobenius (c.frobE n) := by
 theorem coe_frobE (n : ℕ) :
     (c.frobE n : WittVector p (PreTilt A p)) = WittVector.frobenius^[n] c.E := by
   simpa only [frobE, RingHom.coe_pow] using c.coe_frobenius_iterate_apply n ⟨c.E, c.E_mem_S⟩
+
+/-- Coercing `c.frobE n` to `W(A♭)` equals `(frobeniusEquiv p A♭ ^ n) c.E`. -/
+theorem coe_frobE_eq_frobeniusEquiv_pow (n : ℕ) :
+    (c.frobE n : WittVector p (PreTilt A p)) =
+      (WittVector.frobeniusEquiv p (PreTilt A p) ^ n) c.E := by
+  rw [c.coe_frobE, RingAut.coe_pow, WittVector.frobeniusEquiv_apply]
+
+/-- The `n`-fold shifted Fontaine map kills `c.frobE n`. -/
+theorem fontaineThetaShifted_frobE (n : ℕ) :
+    TauCeti.WittVector.fontaineThetaShifted A p n (c.frobE n) = 0 := by
+  rw [c.coe_frobE_eq_frobeniusEquiv_pow n]
+  exact (c.frobeniusEquiv_pow_E_dvd_iff n).mp dvd_rfl
 
 /-- Explicit formula `φⁿ(E) = z ^ (p ^ n * e) * φ^[n](A(z)) + p` in `c.S`. -/
 theorem frobE_eq (n : ℕ) :

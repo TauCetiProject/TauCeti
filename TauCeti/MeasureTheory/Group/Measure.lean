@@ -63,6 +63,8 @@ compact.
 * `Measure.measure_inter_addSubgroup_eq_zero_of_encard_le`: if `x + w j ∈ Z` holds for at most
   `D` indices `j`, for every `x`, where the translations `w j` range over infinitely many indices
   in a subgroup `H` of finite measure, then `Z ∩ H` is null.
+* `Measure.measure_sub_pair_add_measure_inter_vadd`: for a translation-invariant measure and a
+  measurable set `K`, `μ(K − {x, y}) + μ(K ∩ (K + (x − y))) = 2 μ(K)`.
 * `Measure.isProbabilityMeasure_inv`, `Measure.isProbabilityMeasure_neg`: the inverse and the
   negation of a probability measure are probability measures.
 * `Measure.map_inv_comp`, `Measure.map_neg_comp`: composing a pushforward from the inverted or
@@ -94,6 +96,8 @@ compact.
 * `Subgroup.relIndex_mul_measure_inf`, `Subgroup.measure_inf_eq_inv_relIndex`: for `K` compact and
   `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant `μ`, so
   `μ(H ∩ K) = [K : H ∩ K]⁻¹` when `μ(K) = 1`.
+* `Subgroup.isOpen_of_haar_pos_ne_top`, `AddSubgroup.isOpen_of_addHaar_pos_ne_top`: a measurable
+  subgroup of positive finite Haar measure in a locally compact group is open (Steinhaus).
 * `Measure.isMulLeftInvariant_volume_prod`, `Measure.isAddLeftInvariant_volume_prod`,
   `Measure.isMulRightInvariant_volume_prod`, `Measure.isAddRightInvariant_volume_prod`: the
   instances for the `volume` of a product of invariant measure spaces.
@@ -216,6 +220,27 @@ theorem _root_.MeasureTheory.Measure.measure_inter_addSubgroup_eq_zero_of_encard
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
+`K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
+`2 μ(K)`: inclusion–exclusion for the two translates of `K`. -/
+theorem measure_sub_pair_add_measure_inter_vadd {E : Type*}
+    [MeasurableSpace E] [AddCommGroup E] [MeasurableAdd E] (μ : Measure E)
+    [μ.IsAddLeftInvariant] {K : Set E} (hK : MeasurableSet K) (x y : E) :
+    μ (K - {x, y}) + μ (K ∩ ((x - y) +ᵥ K)) = 2 * μ K := by
+  have hpair : K - {x, y} = (-x +ᵥ K) ∪ (-y +ᵥ K) := by
+    ext z
+    simp only [Set.mem_sub, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_union,
+      Set.mem_vadd_set, vadd_eq_add]
+    constructor
+    · rintro ⟨k, hk, b, rfl | rfl, rfl⟩
+      exacts [Or.inl ⟨k, hk, by abel⟩, Or.inr ⟨k, hk, by abel⟩]
+    · rintro (⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩)
+      exacts [⟨k, hk, x, Or.inl rfl, by abel⟩, ⟨k, hk, y, Or.inr rfl, by abel⟩]
+  have hinter : (-x +ᵥ K) ∩ (-y +ᵥ K) = -x +ᵥ (K ∩ ((x - y) +ᵥ K)) := by
+    rw [Set.vadd_set_inter, vadd_vadd, show -x + (x - y) = -y by abel]
+  rw [hpair, ← measure_vadd μ (-x) (K ∩ _), ← hinter,
+    measure_union_add_inter _ (hK.const_vadd _), measure_vadd, measure_vadd, two_mul]
 
 /-- **The pullback of a left-invariant measure along a group homomorphism is left-invariant**,
 without any measurability assumption on the homomorphism: if the pullback is undefined, it is the
@@ -542,6 +567,20 @@ theorem Subgroup.measure_inf_eq_inv_relIndex (hK : IsCompact (K : Set G))
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm])
 
 end RelIndex
+
+/-- **Steinhaus theorem for subgroups.** In a locally compact group, a measurable subgroup of
+positive finite Haar measure is open: it contains `H / H`, a neighbourhood of `1`. -/
+@[to_additive /-- **Steinhaus theorem for additive subgroups.** In a locally compact additive
+group, a measurable additive subgroup of positive finite Haar measure is open: it contains `H - H`,
+a neighbourhood of `0`. -/]
+theorem Subgroup.isOpen_of_haar_pos_ne_top {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop] {H : Subgroup G}
+    (hH : MeasurableSet (H : Set G)) (hpos : 0 < μ H) (hfin : μ H ≠ ∞) : IsOpen (H : Set G) := by
+  refine H.isOpen_of_mem_nhds (g := 1) (Filter.mem_of_superset
+    (Measure.div_mem_nhds_one_of_haar_pos_ne_top μ H hH hpos hfin) ?_)
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact H.div_mem hx hy
 
 namespace MeasureTheory
 

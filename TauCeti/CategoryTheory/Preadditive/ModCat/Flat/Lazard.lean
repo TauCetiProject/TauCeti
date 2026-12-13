@@ -25,8 +25,8 @@ hypothesis on the source category.
 The finite-free factorization argument is the categorical analogue of Lazard's
 *Autour de la platitude*, Chapter I, Theorem 1.2. The category of maps to a module is
 the finite-sum version of Crawley-Boevey's category of elements in *Locally finitely
-presented additive categories*, §1.2, Lemma 1 and §1.3, Theorem. The pointwise colimit
-argument follows the method of `TauCeti.flatModuleFilteredFree` for ring modules.
+presented additive categories*, §1.2, Lemma 1 and §1.3, Theorem. The colimit is checked
+pointwise, by the elementwise criterion for filtered colimits of abelian groups.
 -/
 
 public section

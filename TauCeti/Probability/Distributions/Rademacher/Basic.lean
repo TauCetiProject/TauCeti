@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
+import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -19,9 +20,18 @@ import TauCeti.Probability.Moments.IntegrableExpMul
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
 This file gives its masses and support, cumulative distribution and quantile, natural moments,
 and moment- and characteristic-function formulas, and shows that a variable with this law is
-almost surely `±1`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
+almost surely `±1`, so it agrees with an independent almost surely `±1` variable with
+probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
 integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
-and characteristic function to random variables with this law.
+and characteristic function to random variables with this law, and record that such a variable
+takes each value `±1` with probability `1 / 2`.
+`HasKWiseIndepSigns` packages Rademacher marginals with bounded-subfamily independence,
+and `HasKWiseIndepSigns.indepFun_of_two_le` gives independence of distinct signs.
+Under `HasKWiseIndepSigns` of order `m`, `HasKWiseIndepSigns.integral_multiset_prod` computes the
+mean of any product of at most `m` signs: it is one when every index occurs an even number of
+times and zero otherwise. `HasKWiseIndepSigns.integral_mul` and
+`HasKWiseIndepSigns.integral_mul_mul_mul_of_ne` are the second and fourth mixed moments used by
+sketching estimators such as CountSketch.
 -/
 
 public section
@@ -33,7 +43,8 @@ open scoped ENNReal NNReal ProbabilityTheory unitInterval
 
 namespace TauCeti.Probability
 
-/-- The Rademacher law, assigning probability `1 / 2` to each of `-1` and `1`. -/
+/-- The Rademacher law, assigning probability `1 / 2` to each of `-1` and `1`.
+This is the zero-field Ising single-site law. -/
 noncomputable def rademacherMeasure : Measure ℝ :=
   Ber((-1 : ℝ), 1, ⟨(1 / 2 : ℝ), by constructor <;> norm_num⟩)
 
@@ -45,6 +56,14 @@ theorem rademacherMeasure_eq :
   congr 2
   · ext
     norm_num
+
+/-- The mass of a set is the sum of the half-masses of the spins it contains. -/
+@[simp low] theorem rademacherMeasure_apply {s : Set ℝ} :
+    rademacherMeasure s = s.indicator (fun _ ↦ (2 : ℝ≥0∞)⁻¹) (-1) +
+      s.indicator (fun _ ↦ (2 : ℝ≥0∞)⁻¹) 1 := by
+  rw [rademacherMeasure_eq]
+  simp only [_root_.add_apply, _root_.smul_apply, Measure.dirac_apply, ENNReal.smul_def]
+  by_cases hn : (-1 : ℝ) ∈ s <;> by_cases hp : (1 : ℝ) ∈ s <;> simp [hn, hp, one_div]
 
 /-- The Rademacher law is a probability measure. -/
 instance : IsProbabilityMeasure rademacherMeasure := by
@@ -275,6 +294,67 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
 
+/-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
+coordinates is mutually independent under `μ`. -/
+structure HasKWiseIndepSigns {Ω ι : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) (ε : Ω → ι → ℝ) (m : ℕ) : Prop where
+  /-- Each sign has law `rademacherMeasure`, regardless of the independence order `m`. -/
+  hasLaw (j : ι) : HasLaw (fun ω ↦ ε ω j) rademacherMeasure μ
+  /-- The coordinates indexed by a finite set of size at most `m` are jointly independent. -/
+  iIndepFun (s : Finset ι) (hs : s.card ≤ m) : iIndepFun (fun j : s ↦ fun ω ↦ ε ω j) μ
+
+/-- Under `HasKWiseIndepSigns` with `2 ≤ m`, distinct signs are independent. -/
+theorem HasKWiseIndepSigns.indepFun_of_two_le {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {ε : Ω → ι → ℝ} {m : ℕ} (hε : HasKWiseIndepSigns μ ε m) (hm : 2 ≤ m)
+    {j l : ι} (hjl : j ≠ l) :
+    (fun ω ↦ ε ω j) ⟂ᵢ[μ] (fun ω ↦ ε ω l) := by
+  classical
+  let s : Finset ι := {j, l}
+  let j': s := ⟨j, by simp [s]⟩
+  let l': s := ⟨l, by simp [s]⟩
+  have hs : s.card = 2 := Finset.card_pair_eq_two_iff.mpr hjl
+  have hindep : ProbabilityTheory.iIndepFun (fun i : s ↦ fun ω ↦ ε ω i) μ :=
+    hε.iIndepFun s (hs.le.trans hm)
+  exact hindep.indepFun (fun he ↦ hjl (congrArg Subtype.val he) : j' ≠ l')
+
+/-- An almost surely `±1`-valued variable `g` equals an independent Rademacher variable `d` with
+probability `1/2`. -/
+theorem measureReal_eq_of_indepFun_of_hasLaw_rademacherMeasure {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {g d : Ω → ℝ} (hind : IndepFun g d P)
+    (hg : AEMeasurable g P) (hgpm : ∀ᵐ ω ∂P, g ω = 1 ∨ g ω = -1)
+    (hd : HasLaw d rademacherMeasure P) :
+    P.real {ω | g ω = d ω} = 1 / 2 := by
+  have := hd.isProbabilityMeasure
+  -- Split `{g = d}` along the common sign.
+  have hsplit : {ω | g ω = d ω} =ᵐ[P]
+      ((g ⁻¹' {1} ∩ d ⁻¹' {1}) ∪ (g ⁻¹' {-1} ∩ d ⁻¹' {-1}) : Set Ω) := by
+    filter_upwards [hgpm, ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hd.map_eq]
+      with ω hg' hd'
+    rcases hg' with h₁ | h₁ <;> rcases hd' with h₂ | h₂ <;> simp [h₁, h₂] <;> norm_num
+  have hmul (x : ℝ) :
+      P.real (g ⁻¹' {x} ∩ d ⁻¹' {x}) = P.real (g ⁻¹' {x}) * P.real (d ⁻¹' {x}) := by
+    simp only [measureReal_def]
+    rw [hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton x)
+      (measurableSet_singleton x), ENNReal.toReal_mul]
+  have hhalf (x : ℝ) (hx : x = -1 ∨ x = 1) : P.real (d ⁻¹' {x}) = 1 / 2 := by
+    rw [measureReal_def, ← Measure.map_apply₀ hd.aemeasurable
+      (measurableSet_singleton x).nullMeasurableSet, hd.map_eq]
+    simp [hx]
+  have hdisj : Disjoint (g ⁻¹' {1}) (g ⁻¹' {-1}) :=
+    (disjoint_singleton.2 (by norm_num)).preimage g
+  -- The two sign events of `g` exhaust the probability space.
+  have hsigns : P.real (g ⁻¹' {1}) + P.real (g ⁻¹' {-1}) = 1 := by
+    have hunion : g ⁻¹' {1} ∪ g ⁻¹' {-1} =ᵐ[P] (univ : Set Ω) := by
+      filter_upwards [hgpm] with ω hω
+      simpa using hω
+    rw [← measureReal_union₀ (hg.nullMeasurable (measurableSet_singleton _))
+      hdisj.aedisjoint, measureReal_congr hunion, probReal_univ]
+  rw [measureReal_congr hsplit, measureReal_union₀
+      ((hg.nullMeasurable (measurableSet_singleton _)).inter
+        (hd.aemeasurable.nullMeasurable (measurableSet_singleton _)))
+      (hdisj.mono inter_subset_left inter_subset_left).aedisjoint,
+    hmul, hmul, hhalf 1 (Or.inr rfl), hhalf (-1) (Or.inl rfl), ← add_mul, hsigns, one_mul]
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.HasLaw
@@ -297,6 +377,33 @@ theorem integral_comp_rademacherMeasure {E : Type*} [NormedAddCommGroup E] [Norm
   rw [← Function.comp_def (f := f),
     hX.integral_comp (TauCeti.Probability.integrable_rademacherMeasure f).1,
     TauCeti.Probability.integral_rademacherMeasure]
+
+/-- A Rademacher random variable takes each of the values `±1` with probability `1 / 2`. -/
+theorem measure_preimage_singleton_of_rademacherMeasure (hX : HasLaw X rademacherMeasure P)
+    {c : ℝ} (hc : c = 1 ∨ c = -1) :
+    P (X ⁻¹' {c}) = 2⁻¹ := by
+  rw [← Measure.map_apply_of_aemeasurable hX.aemeasurable (measurableSet_singleton c),
+    hX.map_eq, TauCeti.Probability.rademacherMeasure_singleton]
+  rcases hc with rfl | rfl <;> norm_num
+
+/-- A Rademacher random variable takes one of the two values `±c` for `c = ±1`, so the parts of a
+measurable set `A` where it equals `c` and `-c` together have the measure of `A`. -/
+theorem measure_inter_add_measure_inter_neg_of_rademacherMeasure
+    (hX : HasLaw X rademacherMeasure P) {A : Set Omega} (hA : MeasurableSet A) {c : ℝ}
+    (hc : c = 1 ∨ c = -1) :
+    P (A ∩ {omega | X omega = c}) + P (A ∩ {omega | X omega = -c}) = P A := by
+  have hdisj : Disjoint (A ∩ {omega | X omega = c}) (A ∩ {omega | X omega = -c}) :=
+    Set.disjoint_left.2 fun omega h₁ h₂ ↦ by
+      have := h₁.2.symm.trans h₂.2
+      rcases hc with h | h <;> rw [h] at this <;> norm_num at this
+  have hnull : NullMeasurableSet (A ∩ {omega | X omega = -c}) P :=
+    hA.nullMeasurableSet.inter (hX.aemeasurable.nullMeasurable (measurableSet_singleton _))
+  have hpm := ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hX.map_eq
+  rw [← measure_union₀ hnull hdisj.aedisjoint,
+    ← Set.inter_union_distrib_left,
+    measure_inter_conull (measure_eq_zero_iff_ae_notMem.2 (hpm.mono fun omega hω ↦ ?_))]
+  simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_not]
+  rcases hc with rfl | rfl <;> rcases hω with h | h <;> simp [h]
 
 /-- The natural raw moments of a Rademacher random variable alternate between zero and one. -/
 theorem integral_pow_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (n : ℕ) :
@@ -336,3 +443,73 @@ theorem charFun_map_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : �
   rw [hX.map_eq, TauCeti.Probability.charFun_rademacherMeasure]
 
 end ProbabilityTheory.HasLaw
+
+namespace TauCeti.Probability
+
+variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ι → ℝ} {m : ℕ}
+
+/-- `HasKWiseIndepSigns` of order `n` implies `HasKWiseIndepSigns` of every order `m ≤ n`. -/
+theorem HasKWiseIndepSigns.mono {n : ℕ} (hε : HasKWiseIndepSigns μ ε n) (hmn : m ≤ n) :
+    HasKWiseIndepSigns μ ε m :=
+  ⟨hε.hasLaw, fun s hs ↦ hε.iIndepFun s (hs.trans hmn)⟩
+
+/-- Under `HasKWiseIndepSigns`, the random sign vector is almost everywhere measurable. -/
+theorem HasKWiseIndepSigns.aemeasurable [Countable ι] (hε : HasKWiseIndepSigns μ ε m) :
+    AEMeasurable ε μ :=
+  AEMeasurable.of_eval fun j ↦ (hε.hasLaw j).aemeasurable
+
+/-- Under `HasKWiseIndepSigns`, almost surely every sign has absolute value one. -/
+theorem HasKWiseIndepSigns.ae_forall_abs_eq_one [Countable ι] (hε : HasKWiseIndepSigns μ ε m) :
+    ∀ᵐ ω ∂μ, ∀ j, |ε ω j| = 1 :=
+  ae_all_iff.2 fun j ↦ (hε.hasLaw j).ae_norm_eq_one_of_rademacherMeasure
+
+/-- Under `HasKWiseIndepSigns` of order `m`, the mean of a product of at most `m` signs, with
+the repeated indices recorded by the multiset `M`, is one when every index occurs an even number
+of times in `M` and zero otherwise. -/
+theorem HasKWiseIndepSigns.integral_multiset_prod [DecidableEq ι]
+    (hε : HasKWiseIndepSigns μ ε m) {M : Multiset ι} (hM : Multiset.card M ≤ m) :
+    ∫ ω, (M.map (ε ω)).prod ∂μ = if ∀ j ∈ M, Even (M.count j) then 1 else 0 := by
+  have hind : ProbabilityTheory.iIndepFun (fun j : M.toFinset ↦ fun ω ↦ ε ω j) μ :=
+    hε.iIndepFun M.toFinset ((Multiset.toFinset_card_le M).trans hM)
+  calc ∫ ω, (M.map (ε ω)).prod ∂μ
+      = ∫ ω, ∏ j : M.toFinset, ε ω j ^ M.count (j : ι) ∂μ := by
+        refine integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ ?_)
+        exact (Finset.prod_multiset_map_count M (ε ω)).trans (Finset.prod_coe_sort _ _).symm
+    _ = ∏ j : M.toFinset, ∫ ω, ε ω j ^ M.count (j : ι) ∂μ :=
+        hind.integral_fun_prod_comp (X := fun (j : M.toFinset) ω ↦ ε ω j)
+          (f := fun j x ↦ x ^ M.count (j : ι)) (fun j ↦ (hε.hasLaw j).aemeasurable)
+          fun _ ↦ by fun_prop
+    _ = ∏ j : M.toFinset, if Even (M.count (j : ι)) then 1 else 0 :=
+        Finset.prod_congr rfl fun j _ ↦ (hε.hasLaw j).integral_pow_rademacherMeasure _
+    _ = _ := by
+        rw [Finset.prod_coe_sort M.toFinset fun j ↦ if Even (M.count j) then (1 : ℝ) else 0,
+          Finset.prod_boole]
+        simp only [Multiset.mem_toFinset]
+
+/-- Under `HasKWiseIndepSigns` of order at least `2`, the mean of `ε a * ε b` is one when
+`a = b` and zero otherwise. -/
+theorem HasKWiseIndepSigns.integral_mul [DecidableEq ι] (hε : HasKWiseIndepSigns μ ε m)
+    (hm : 2 ≤ m) (a b : ι) : ∫ ω, ε ω a * ε ω b ∂μ = if a = b then 1 else 0 := by
+  have h := hε.integral_multiset_prod (M := {a, b}) (by simpa using hm)
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.prod_cons, Multiset.prod_singleton] at h
+  rw [h]
+  by_cases hab : a = b
+  · subst hab; simp
+  · simp [hab, Multiset.count_cons, Ne.symm hab]
+
+/-- Under `HasKWiseIndepSigns` of order at least `4`, for `a ≠ b` and `c ≠ d` the mean of
+`ε a * ε b * (ε c * ε d)` is one when `{c, d} = {a, b}` and zero otherwise. -/
+theorem HasKWiseIndepSigns.integral_mul_mul_mul_of_ne [DecidableEq ι]
+    (hε : HasKWiseIndepSigns μ ε m) (hm : 4 ≤ m) {a b c d : ι} (hab : a ≠ b) (hcd : c ≠ d) :
+    ∫ ω, ε ω a * ε ω b * (ε ω c * ε ω d) ∂μ =
+      if (c = a ∧ d = b) ∨ (c = b ∧ d = a) then 1 else 0 := by
+  have h := hε.integral_multiset_prod (M := {a, b, c, d}) (by simpa using hm)
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.prod_cons, Multiset.prod_singleton] at h
+  simp only [mul_assoc]
+  rw [h]
+  by_cases hca : c = a <;> by_cases hdb : d = b <;> by_cases hcb : c = b <;> by_cases hda : d = a
+  all_goals subst_vars; simp_all [Multiset.count_cons]
+
+end TauCeti.Probability

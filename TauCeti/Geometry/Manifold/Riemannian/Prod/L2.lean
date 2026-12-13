@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 public import TauCeti.Analysis.InnerProductSpace.L2.TensorProduct
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Volume
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 
@@ -24,6 +27,11 @@ product `L²(M) ⊗̂ L²(N)`, through the unitary sending `f ⊗ g` to `(x, y) 
 * `TauCeti.Manifold.prodL2Equiv`: the unitary `L²(M) ⊗̂ L²(N) ≃ L²(M × N)`.
 * `TauCeti.Manifold.prodL2Equiv_coe_tmul`, `TauCeti.Manifold.prodL2Equiv_symm_cast_prodMul`: its
   values on elementary tensors, and those of its inverse on pointwise products.
+* `TauCeti.Manifold.prodL2Equiv_rTensorCompletion_symm_projection_coe_finset`,
+  `TauCeti.Manifold.prodL2Equiv_lTensorCompletion_symm_projection_coe_finset`: the amplifications
+  `S ⊗ 1` and `1 ⊗ S'`, read on `L²(M × N)`, composed with the projection onto finitely many
+  vectors `(x, y) ↦ bᵢ x * b'ⱼ y` of the product of Hilbert bases `b` and `b'` of the factors, are
+  finite sums of rank-one operators.
 
 ## References
 
@@ -36,7 +44,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory UniformSpace TensorProduct
-open scoped Manifold
+open scoped Manifold InnerProductSpace
 
 namespace TauCeti.Manifold
 
@@ -86,5 +94,48 @@ theorem prodL2Equiv_symm_cast_prodMul (f : Lp ℝ 2 (riemannianVolume I M))
       ((f ⊗ₜ[ℝ] g : Lp ℝ 2 (riemannianVolume I M) ⊗[ℝ] Lp ℝ 2 (riemannianVolume J N)) :
         Completion _) := by
   rw [← castLpₗᵢ_apply (𝕜 := ℝ), LinearIsometryEquiv.symm_apply_eq, prodL2Equiv_coe_tmul]
+
+section Amplification
+
+variable {ι κ : Type*} (b : HilbertBasis ι ℝ (Lp ℝ 2 (riemannianVolume I M)))
+  (b' : HilbertBasis κ ℝ (Lp ℝ 2 (riemannianVolume J N)))
+
+/-- **The amplification `S ⊗ 1` on a finite product-basis projection.** Let `b` and `b'` be Hilbert
+bases of `L²(M)` and `L²(N)`, and `B` the Hilbert basis of `L²(M × N)` of the products
+`(x, y) ↦ bᵢ x * b'ⱼ y`. For a bounded operator `S` on `L²(M)`, the amplification `S ⊗ 1` read on
+`L²(M × N)` and composed with the projection onto `B p`, `p ∈ s`, for a finite set `s` of pairs, is
+the finite sum of the rank-one operators `f ↦ ⟪B p, f⟫ (S bᵢ) ⊠ b'ⱼ`. -/
+theorem prodL2Equiv_rTensorCompletion_symm_projection_coe_finset
+    (S : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] Lp ℝ 2 (riemannianVolume I M)) (s : Finset (ι × κ))
+    (f : Lp ℝ 2 (riemannianVolume (I.prod J) (M × N))) :
+    prodL2Equiv I M J N (S.rTensorCompletion _ ((prodL2Equiv I M J N).symm
+        ((b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N) |>.projection s f))) =
+      ∑ p ∈ s, ⟪(b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N) p, f⟫_ℝ •
+        castLpₗᵢ (𝕜 := ℝ) riemannianVolume_prod.symm (Lp.prodMul (S (b p.1)) (b' p.2)) := by
+  simp only [HilbertBasis.projection_eq_sum, map_sum, map_smul]
+  refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
+  rw [HilbertBasis.mapₗᵢ_apply, LinearIsometryEquiv.symm_apply_apply,
+    HilbertBasis.tensorProduct_apply', ContinuousLinearMap.rTensorCompletion_tmul,
+    prodL2Equiv_coe_tmul]
+
+/-- **The amplification `1 ⊗ S'` on a finite product-basis projection.** Let `b` and `b'` be Hilbert
+bases of `L²(M)` and `L²(N)`, and `B` the Hilbert basis of `L²(M × N)` of the products
+`(x, y) ↦ bᵢ x * b'ⱼ y`. For a bounded operator `S'` on `L²(N)`, the amplification `1 ⊗ S'` read on
+`L²(M × N)` and composed with the projection onto `B p`, `p ∈ s`, for a finite set `s` of pairs, is
+the finite sum of the rank-one operators `f ↦ ⟪B p, f⟫ bᵢ ⊠ (S' b'ⱼ)`. -/
+theorem prodL2Equiv_lTensorCompletion_symm_projection_coe_finset
+    (S' : Lp ℝ 2 (riemannianVolume J N) →L[ℝ] Lp ℝ 2 (riemannianVolume J N))
+    (s : Finset (ι × κ)) (f : Lp ℝ 2 (riemannianVolume (I.prod J) (M × N))) :
+    prodL2Equiv I M J N (S'.lTensorCompletion _ ((prodL2Equiv I M J N).symm
+        ((b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N) |>.projection s f))) =
+      ∑ p ∈ s, ⟪(b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N) p, f⟫_ℝ •
+        castLpₗᵢ (𝕜 := ℝ) riemannianVolume_prod.symm (Lp.prodMul (b p.1) (S' (b' p.2))) := by
+  simp only [HilbertBasis.projection_eq_sum, map_sum, map_smul]
+  refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
+  rw [HilbertBasis.mapₗᵢ_apply, LinearIsometryEquiv.symm_apply_apply,
+    HilbertBasis.tensorProduct_apply', ContinuousLinearMap.lTensorCompletion_tmul,
+    prodL2Equiv_coe_tmul]
+
+end Amplification
 
 end TauCeti.Manifold

@@ -53,6 +53,8 @@ classes over `ℤ`.
   the coordinates in the integral basis.
 * `TauCeti.deRhamCohomology.integralLatticeBasis`: the integral basis as a `ℤ`-basis of the
   integral lattice.
+* `TauCeti.deRhamCohomology.integralPeriodBasis`: the basis of `Hom(H₁(M; ℤ), ℤ)` dual to the
+  integral homology classes, the integral lattice basis read through the periods.
 
 ## Main results
 
@@ -298,6 +300,42 @@ variable (I M) in
 theorem finrank_integralLattice :
     finrank ℤ (integralLattice I M) = finrank ℝ (deRhamCohomology I M 1) := by
   rw [finrank_eq_card_basis (integralLatticeBasis I M), Fintype.card_fin]
+
+variable (I M) in
+/-- The **integral period basis**: the basis of `Hom(H₁(M; ℤ), ℤ)` dual to the integral homology
+classes `c₁, …, c_b` (`TauCeti.deRhamCohomology.integralPeriodBasis_apply_integralHomologyClass`),
+so that the coordinates of a homomorphism are its values on them
+(`TauCeti.deRhamCohomology.integralPeriodBasis_repr_apply`). It is the integral basis of the
+integral lattice, read through the periods of its classes. -/
+def integralPeriodBasis :
+    Basis (Fin (finrank ℝ (deRhamCohomology I M 1))) ℤ
+      (((singularChains ℤ).obj (.of M)).homology 1 →+ ℤ) :=
+  (integralLatticeBasis I M).map (integralLatticeEquiv I M).symm
+
+/-- The coordinates of a homomorphism `H₁(M; ℤ) → ℤ` in the integral period basis are its values
+on the integral homology classes. -/
+@[simp]
+theorem integralPeriodBasis_repr_apply (p : ((singularChains ℤ).obj (.of M)).homology 1 →+ ℤ)
+    (j : Fin (finrank ℝ (deRhamCohomology I M 1))) :
+    (integralPeriodBasis I M).repr p j = p (integralHomologyClass I M j) := by
+  refine Int.cast_injective (α := ℝ) ?_
+  rw [integralPeriodBasis, Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
+    intCast_integralLatticeBasis_repr_apply, homologyPeriod_integralLatticeEquiv]
+
+/-- The integral period basis is dual to the integral homology classes. -/
+@[simp]
+theorem integralPeriodBasis_apply_integralHomologyClass
+    (i j : Fin (finrank ℝ (deRhamCohomology I M 1))) :
+    integralPeriodBasis I M i (integralHomologyClass I M j) = if i = j then 1 else 0 := by
+  rw [← integralPeriodBasis_repr_apply, Basis.repr_self, Finsupp.single_apply]
+
+/-- The periods of the class of the integral basis vector `θⱼ` are the values of the `j`-th
+vector of the integral period basis. -/
+theorem homologyPeriod_integralBasis (j : Fin (finrank ℝ (deRhamCohomology I M 1)))
+    (c : ((singularChains ℤ).obj (.of M)).homology 1) :
+    homologyPeriod (integralBasis I M j) c = integralPeriodBasis I M j c := by
+  rw [integralPeriodBasis, Basis.map_apply, intCast_integralLatticeEquiv_symm_apply,
+    coe_integralLatticeBasis]
 
 end Connected
 

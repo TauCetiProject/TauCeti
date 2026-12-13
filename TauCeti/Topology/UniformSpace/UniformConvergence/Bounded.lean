@@ -30,6 +30,10 @@ Along a single end, a map `g` continuous on `α × β` is eventually bounded alo
 (`IsCompact.exists_eventually_forall_norm_le_of_tendstoUniformlyOn`): the graphs converge uniformly
 to the compact graph of the limit, near which `g` is bounded.
 
+If the limit is continuous at `c` with `‖f c‖ < R`, then on one ball around `c` the limit and,
+eventually, every term of a family converging uniformly near `c` have norm at most `R`
+(`ContinuousAt.exists_ball_eventually_forall_norm_le_of_tendstoUniformlyOn`).
+
 A sequence of maps continuous on a compact set `K` and converging uniformly on `K` is uniformly
 bounded on `K` (`TendstoUniformlyOn.exists_forall_norm_le_of_isCompact`): far out, every term is
 within `2` of one fixed term, and the finitely many remaining terms are bounded.
@@ -142,6 +146,30 @@ theorem IsCompact.exists_eventually_forall_norm_le_of_tendstoUniformlyOn {ι α 
   have h₁ := hi x hx
   rw [dist_eq_norm'] at h₁
   linarith [hC _ (mem_image_of_mem _ hx), norm_le_insert' (g (x, F i x)) (g (x, f x))]
+
+/-- **Converging maps near a point.** If `F i → f` uniformly on `ball c ρ` and `f` is continuous
+at `c` with `‖f c‖ < R`, then on a smaller ball around `c` the values of `f`, and eventually those
+of every `F i`, have norm at most `R`. -/
+theorem ContinuousAt.exists_ball_eventually_forall_norm_le_of_tendstoUniformlyOn {ι X E : Type*}
+    [PseudoMetricSpace X] [SeminormedAddCommGroup E] {F : ι → X → E} {f : X → E} {p : Filter ι}
+    {c : X} {ρ R : ℝ} (hf : ContinuousAt f c) (hR : ‖f c‖ < R) (hρ : 0 < ρ)
+    (h : TendstoUniformlyOn F f p (Metric.ball c ρ)) :
+    ∃ ρ' > 0, ρ' ≤ ρ ∧ (∀ x ∈ Metric.ball c ρ', ‖f x‖ ≤ R) ∧
+      ∀ᶠ i in p, ∀ x ∈ Metric.ball c ρ', ‖F i x‖ ≤ R := by
+  set η := (R - ‖f c‖) / 2
+  have hη : 0 < η := by simp only [η]; linarith
+  have hηR : ‖f c‖ + 2 * η = R := by simp only [η]; ring
+  obtain ⟨ρ₁, hρ₁, hρ₁f⟩ := Metric.continuousAt_iff.mp hf η hη
+  have hfη : ∀ x ∈ Metric.ball c (min ρ₁ ρ), ‖f x‖ < ‖f c‖ + η := fun x hx ↦ by
+    have h₁ := hρ₁f (lt_of_lt_of_le hx (min_le_left _ _))
+    rw [dist_eq_norm] at h₁
+    linarith [norm_sub_norm_le (f x) (f c)]
+  refine ⟨min ρ₁ ρ, lt_min hρ₁ hρ, min_le_right _ _, fun x hx ↦ ?_, ?_⟩
+  · linarith [hfη x hx]
+  · filter_upwards [Metric.tendstoUniformlyOn_iff.mp h η hη] with i hi x hx
+    have h₁ := hi x (Metric.ball_subset_ball (min_le_right _ _) hx)
+    rw [dist_eq_norm] at h₁
+    linarith [hfη x hx, norm_sub_norm_le (F i x) (f x), norm_sub_rev (f x) (F i x)]
 
 /-- A sequence of maps continuous on a compact set `K` that converges uniformly on `K` is uniformly
 bounded on `K`. No continuity of the limit is needed. -/

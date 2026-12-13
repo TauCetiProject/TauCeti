@@ -46,9 +46,10 @@ norm, since the oscillation is at most twice the supremum norm.
 * **Failure of compactness at the critical order.** The operator `W^{n+l,1}(V) → C^{l,0}(V)` is not
   compact for a nonempty manifold of positive dimension and a nonzero fibre, assuming extension by
   zero from one chart at order `n + l`
-  (`TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero`), which
-  holds over surfaces (`TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL`). The
-  concentrating bumps of
+  (`TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero`). This
+  holds for smooth bundles over compact Hausdorff manifolds in every dimension
+  (`TauCeti.SobolevSection.hasExtensionByZero`), so the operator is never compact there
+  (`TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL`). The concentrating bumps of
   `TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero`
   form a bounded sequence in `W^{n+l,1}(V)` whose chart readings have pairwise uniformly separated
   `l`-th derivatives, and the `C^{l,0}` norm in the charts of `A` controls these derivatives; the
@@ -62,7 +63,8 @@ norm, since the oscillation is at most twice the supremum norm.
   `W^{k,1}(V) → C^{l,0}(V)` is compact for `n + l < k`.
 * `TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero` and
   `TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL`: the critical
-  operator `W^{n+l,1}(V) → C^{l,0}(V)` is not compact, under extension by zero and over surfaces.
+  operator `W^{n+l,1}(V) → C^{l,0}(V)` is not compact, under extension by zero and over every
+  compact Hausdorff base of positive dimension.
 
 ## References
 
@@ -173,6 +175,17 @@ theorem not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero
     exact HolderSection.norm_component_le (T (w j) - T (w j')) i
   exact (hle.trans (hbound.trans hnorm)).not_gt hlt
 
+/-- **The critical Sobolev embedding into `Cˡ` sections is not compact.** On a nonempty compact
+manifold without boundary of dimension `n ≥ 1`, given by a finite bundle atlas of a Hausdorff
+manifold, and for a nonzero model fibre, the operator `W^{n+l,1}(V) → C^{l,0}(V)` taking continuous
+representatives is not compact. -/
+theorem not_isCompactOperator_toHolderSectionL [T2Space M]
+    (h : HasContinuousRepresentatives A volume 1 (finrank ℝ E + l))
+    (hs : ∀ w : SobolevSection A volume 1 (finrank ℝ E + l),
+      B.MemHolderSection l 0 (toSection w)) :
+    ¬ IsCompactOperator (toHolderSectionL B h hs) :=
+  not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero B hasExtensionByZero h hs
+
 end SobolevSection
 
 /-! ### Surfaces -/
@@ -187,17 +200,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(
   {A : FiniteBundleAtlas ℂ M F V} (B : FiniteBundleAtlas ℂ M F V) {l : ℕ}
 
 namespace SobolevSection
-
-/-- **The critical Sobolev embedding into `Cˡ` sections over a surface is not compact.** Over a
-nonempty compact smooth surface and for a nonzero model fibre, the operator
-`W^{2+l,1}(V) → C^{l,0}(V)` taking continuous representatives is not compact. -/
-theorem not_isCompactOperator_toHolderSectionL
-    (h : HasContinuousRepresentatives A volume 1 (finrank ℝ ℂ + l))
-    (hs : ∀ w : SobolevSection A volume 1 (finrank ℝ ℂ + l),
-      B.MemHolderSection l 0 (toSection w)) :
-    ¬ IsCompactOperator (toHolderSectionL B h hs) :=
-  not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero B
-    (hasExtensionByZero_of_le (n := ∞) (by simp) (mod_cast le_top)) h hs
 
 /-- **Check.** Over a compact surface the critical embedding `W^{2,1}(V) → C⁰(V)` is a bounded
 operator that is not compact, while `W^{3,1}(V) → C⁰(V)` is compact. -/

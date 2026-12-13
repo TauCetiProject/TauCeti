@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Discriminant
 public import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.Minpoly
+import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
 # Trace lemmas for field extensions
@@ -23,15 +25,21 @@ This file collects reusable trace facts for field extensions.
   trace-vanishing statement for any field extension.
 * `TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm`: in a quadratic algebra, the
   trace-form discriminant of `{1, x}` is `tr(x)² - 4 N(x)`.
+* `Module.Basis.discr_eq_trace_sq_sub_four_mul_norm`: the same formula for a basis `1, α`
+  indexed by `Fin 2`.
 * `TauCeti.Algebra.discr_one_elem_eq_of_sq_algebraMap`: in a quadratic extension, the
   trace-form discriminant of the square-root basis `{1, x}` is `4a` when `x² = a` and
   `x ∉ F`.
 * `TauCeti.Algebra.exists_trace_mul_ne_zero`: in a finite separable extension, a nonzero `x`
   has some `y` with `Tr (x * y) ≠ 0`.
+* `TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le`: for intermediate fields `E ≤ F` of an
+  algebraic extension, the normalized trace to `E` factors through the normalized trace to `F`.
+* `TauCeti.Algebra.normalizedTrace_eq_self_of_mem`: the normalized trace to an intermediate field
+  `E` is the identity on `E`.
 
 ## Provenance
 
-Migrated from
+The results on the trace `Algebra.trace` were migrated from
 [kim-em/erdos-unit-distance](https://github.com/kim-em/erdos-unit-distance), the
 formalization of L. Alpöge's disproof of the uniform-constant Erdős unit-distance
 conjecture, where these trace facts supported square-root basis computations over number fields.
@@ -130,9 +138,46 @@ theorem exists_trace_mul_ne_zero [FiniteDimensional F L] [Algebra.IsSeparable F 
   by_contra! h
   exact hx ((traceForm_nondegenerate F L).1 x fun y ↦ by simpa using h y)
 
+/-- For intermediate fields `E ≤ F` of an algebraic extension `Ω / k` in characteristic zero, the
+normalized trace from `Ω` to `E` factors through the normalized trace from `Ω` to `F`. -/
+theorem normalizedTrace_normalizedTrace_of_le {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
+    [CharZero k] [Algebra.IsIntegral k Ω] {E F : IntermediateField k Ω} (h : E ≤ F) (x : Ω) :
+    Algebra.normalizedTrace E Ω (Algebra.normalizedTrace F Ω x) =
+      Algebra.normalizedTrace E Ω x := by
+  let _ : Algebra E F := (IntermediateField.inclusion h).toAlgebra
+  have : IsScalarTower E F Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsIntegral E F := Algebra.IsIntegral.tower_bot Ω
+  rw [← Algebra.normalizedTrace_trans_apply E F Ω x,
+    ← Algebra.normalizedTrace_algebraMap_apply E F Ω, IntermediateField.algebraMap_apply]
+
+/-- The normalized trace from an algebraic extension `Ω / k` in characteristic zero to an
+intermediate field `E` is the identity on `E`. -/
+theorem normalizedTrace_eq_self_of_mem {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
+    [CharZero k] [Algebra.IsIntegral k Ω] {E : IntermediateField k Ω} {x : Ω} (hx : x ∈ E) :
+    (Algebra.normalizedTrace E Ω x : Ω) = x := by
+  lift x to E using hx
+  rw [← IntermediateField.algebraMap_apply E x, Algebra.normalizedTrace_algebraMap_apply_eq_self,
+    IntermediateField.algebraMap_apply]
+
 end Algebra
 
 end TauCeti
+
+namespace Module.Basis
+
+/-- The discriminant of a basis `1, α` of an `R`-algebra `S`, indexed by `Fin 2`, is
+`tr(α)² - 4 N(α)`. The basis makes `S` a quadratic algebra over `R`, so this is
+`TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm` read in the basis. -/
+theorem discr_eq_trace_sq_sub_four_mul_norm {R S : Type*} [CommRing R] [Nontrivial R]
+    [CommRing S] [Algebra R S] (b : Basis (Fin 2) R S) (hb : b 0 = 1) :
+    Algebra.discr R b = Algebra.trace R S (b 1) ^ 2 - 4 * Algebra.norm R (b 1) := by
+  have := Algebra.IsQuadraticExtension.of_basis b
+  have hb' : ⇑b = ![1, b 1] := by
+    ext i
+    fin_cases i <;> simp [hb]
+  rw [congrArg (Algebra.discr R) hb', TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm]
+
+end Module.Basis
 
 namespace NumberField
 

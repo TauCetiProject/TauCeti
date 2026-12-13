@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.GlueMorphisms
 public import TauCeti.AlgebraicGeometry.FormalScheme.SectionsTopology
 
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Morphisms into `Spf A` and automatic continuity for formal schemes
@@ -19,9 +20,10 @@ type, every `f : X ⟶ ofSpf A` induces `sectionsHom f : A →+* Γ(X, ⊤)` sat
 satisfying `ContinuousOnAffines X A φ` glues across affine formal opens via `IsAffineOpen.isoSpf`,
 `ofSpfMap`, and `glueMorphisms` into a unique `X ⟶ ofSpf A` (`homSpfEquiv`; EGA I, Ch. I, 10.4.6;
 Stacks Tag 0AHY). By `continuousOnAffines_iff_residue`, `ContinuousOnAffines X A φ` holds iff `φ`
-maps an ideal of definition of `A` into the kernel of residue evaluation at every `x : X`. Out of an
-empty formal scheme `X`, there is a unique morphism `X ⟶ ofSpf A`
-(`nonempty_unique_hom_of_isEmpty`).
+maps an ideal of definition of `A` into the kernel of residue evaluation at every `x : X`. It also
+holds whenever the kernel of `φ` is open, as `φ` is then locally constant
+(`continuousOnAffines_of_isOpen_ker`). Out of an empty formal scheme `X`, there is a unique morphism
+`X ⟶ ofSpf A` (`nonempty_unique_hom_of_isEmpty`).
 -/
 
 public section
@@ -114,6 +116,18 @@ theorem ContinuousOnAffines.continuous_comp {φ : A →+* X.presheaf.obj (op ⊤
     (hφ : ContinuousOnAffines X A φ) (U : Opens X) (hU : X.IsAffineOpen U) : @Continuous _ _
       ‹TopologicalSpace A› (X.sectionsTopology U hU)
       ((X.presheaf.map (homOfLE le_top).op).hom.comp φ) := hφ U hU
+
+/-- A ring map from `A` to the global functions of a formal scheme is continuous on affine formal
+opens as soon as its kernel is open, since it is then locally constant
+(`AddMonoidHom.isLocallyConstant_of_isOpen_ker`). If `A` is an adic ring, it therefore comes from a
+morphism to `Spf A` (`homOfContinuousOnAffines`). -/
+theorem continuousOnAffines_of_isOpen_ker [SeparatelyContinuousAdd A]
+    {φ : A →+* X.presheaf.obj (op ⊤)} (h : IsOpen (RingHom.ker φ : Set A)) :
+    ContinuousOnAffines X A φ := fun U hU ↦
+  @IsLocallyConstant.continuous _ _ _ (X.sectionsTopology U hU) _
+    ((φ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker h).comp
+      (X.presheaf.map (homOfLE le_top).op).hom)
+
 variable [IsTopologicalRing A] [IsAdicRing A]
 
 /-- For every morphism `f : X ⟶ ofSpf A`, `sectionsHom f` is continuous on affine formal opens of

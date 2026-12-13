@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.CategoryTheory.Projective.Cover
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
+import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 
 /-!
 # Projective covers and local endomorphism rings
@@ -15,10 +17,16 @@ public import TauCeti.CategoryTheory.Projective.Cover
 A nonzero epimorphism from a projective object with local endomorphism ring is
 essential. For an epimorphism onto a simple object the converse also holds.
 
+A finite biproduct of projective covers is a projective cover
+(`TauCeti.isEssentialEpi_biproduct_map`): an endomorphism of the biproduct fixing the biproduct of
+the covers differs from the identity by a matrix whose entries are killed by the covers, and such
+entries lie in the radical of the category.
+
 ## References
 
 * H. Krause, *Krull-Schmidt categories and projective covers*, Expo. Math. 33 (2015),
-  535–549, Lemmas 3.4 and 3.6.
+  535–549, Lemmas 3.2, 3.4 and 3.6 (Lemma 3.2 is the statement on biproducts of essential
+  epimorphisms in an abelian category).
 -/
 
 public section
@@ -74,5 +82,25 @@ theorem IsEssentialEpi.isLocalRing_end_of_simple [HasEqualizers C] [HasImages C]
     exact Or.inr ((isUnit_iff_isIso _).2 (hπ.isIso_of_epi_end _))
   · have := hπ.epi_of_epi_comp _ (epi_of_ne_zero_to_simple h)
     exact Or.inl ((isUnit_iff_isIso _).2 (hπ.isIso_of_epi_end _))
+
+/-- **A finite biproduct of projective covers is a projective cover.** If every `h j : P j ⟶ T j`
+is an essential epimorphism from a projective object, then so is `biproduct.map h`. -/
+theorem isEssentialEpi_biproduct_map {J : Type*} [Finite J] {P T : J → C} [HasBiproduct P]
+    [HasBiproduct T] [∀ j, Projective (P j)] {h : ∀ j, P j ⟶ T j}
+    (hh : ∀ j, IsEssentialEpi (h j)) : IsEssentialEpi (biproduct.map h) := by
+  have := fun j ↦ (hh j).epi
+  have : Projective (⨁ P) := Projective.of_isColimit_cofan (biproduct.isColimit P)
+  refine (isEssentialEpi_iff_right_minimal _).2 fun u hu ↦ ?_
+  have h0 : (𝟙 (⨁ P) - u) ≫ biproduct.map h = 0 := by simp [Preadditive.sub_comp, hu]
+  -- Every component of `𝟙 - u` is killed by the corresponding cover, hence lies in the radical.
+  have hrad : 𝟙 (⨁ P) - u ∈ jacobsonRadical (⨁ P) (⨁ P) := by
+    rw [← jacobsonRadicalIdeal_hom, (jacobsonRadicalIdeal C).mem_biproduct_iff P P]
+    intro i j
+    rw [jacobsonRadicalIdeal_hom, mem_jacobsonRadical_iff_isIso_id_sub_comp_left]
+    intro g
+    have hc : (biproduct.ι P i ≫ (𝟙 (⨁ P) - u) ≫ biproduct.π P j) ≫ h j = 0 := by
+      simp only [Category.assoc, ← biproduct.map_π, reassoc_of% h0, zero_comp, comp_zero]
+    exact (hh j).isIso_of_comp_eq (hh j) (by rw [Preadditive.sub_comp, Category.assoc g, hc]; simp)
+  simpa using mem_jacobsonRadical_iff_isIso_id_sub_comp_right.1 hrad (𝟙 _)
 
 end TauCeti

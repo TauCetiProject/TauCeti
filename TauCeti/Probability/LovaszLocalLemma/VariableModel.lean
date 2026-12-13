@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Independence.DisjointBlocks
+public import TauCeti.Probability.Independence.InfinitePi
 public import TauCeti.Probability.LovaszLocalLemma.DependencyDigraph
 
 /-!
@@ -34,11 +35,15 @@ independent.
 ## Main results
 
 * `TauCeti.Probability.mem_dependencyNbhd_comm`: the variable-sharing digraph is symmetric.
+* `TauCeti.Probability.card_dependencyNbhd_eq_card_filter`: for events indexed by a finset, the
+  dependency neighbourhood counts the other members whose variable sets meet.
 * `TauCeti.Probability.isDependencyDigraph_dependencyNbhd`: for mutually independent measurable
   random variables, `dependencyNbhd vbl` is a dependency digraph for events determined by the
   variables in `vbl`.
 * `TauCeti.Probability.isDependencyDigraph_dependencyNbhd_pi`: the same for the coordinates of a
   finite product of probability measures, such as independent fair coins.
+* `TauCeti.Probability.isDependencyDigraph_dependencyNbhd_infinitePi`: the same for the
+  coordinates of a product of probability measures over an arbitrary index type.
 
 ## References
 
@@ -84,6 +89,20 @@ theorem disjoint_of_notMem_dependencyNbhd (hji : j ≠ i) (hj : j ∉ dependency
     Disjoint (vbl i) (vbl j) := by
   simpa [hji] using hj
 
+/-- For events indexed by the elements of a finset `s`, with variable sets `f a`, the dependency
+neighbourhood of `a` has as many elements as there are `b ∈ s`, `b ≠ a`, with `f b` meeting
+`f a`. -/
+theorem card_dependencyNbhd_eq_card_filter {α : Type*} [DecidableEq α] {s : Finset α}
+    (f : α → Finset V) (a : s) :
+    #(dependencyNbhd (fun b : s ↦ f b) a) =
+      #{b ∈ s | b ≠ (a : α) ∧ ¬Disjoint (f a) (f b)} := by
+  refine card_nbij Subtype.val (fun b hb ↦ ?_) Subtype.val_injective.injOn fun b hb ↦ ?_
+  · rw [mem_coe, mem_dependencyNbhd] at hb
+    exact mem_coe.2 <| mem_filter.2 ⟨b.property, Subtype.coe_injective.ne hb.1, hb.2⟩
+  · obtain ⟨hbs, hba, hab⟩ := mem_filter.1 (mem_coe.1 hb)
+    exact ⟨⟨b, hbs⟩, mem_coe.2 (mem_dependencyNbhd.2 ⟨fun h ↦ hba (congrArg Subtype.val h), hab⟩),
+      rfl⟩
+
 end dependencyNbhd
 
 variable {Ω ι V : Type*} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι] [DecidableEq V]
@@ -117,5 +136,15 @@ theorem isDependencyDigraph_dependencyNbhd_pi [Fintype V] {μ : ∀ v, Measure (
     IsDependencyDigraph (Measure.pi μ) A (dependencyNbhd vbl) :=
   isDependencyDigraph_dependencyNbhd measurable_pi_apply
     (iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id) hA
+
+/-- **The dependency digraph of an infinite product space.** Under a product of probability
+measures over an arbitrary index type the coordinates are independent, so for events `A i`
+determined by the coordinates in `vbl i`, the variable-sharing digraph `dependencyNbhd vbl` is a
+dependency digraph. -/
+theorem isDependencyDigraph_dependencyNbhd_infinitePi {μ : ∀ v, Measure (β v)}
+    [∀ v, IsProbabilityMeasure (μ v)] {vbl : ι → Finset V} {A : ι → Set (∀ v, β v)}
+    (hA : ∀ i, MeasurableSet[blockSigma (fun v (ω : ∀ v, β v) => ω v) (vbl i)] (A i)) :
+    IsDependencyDigraph (Measure.infinitePi μ) A (dependencyNbhd vbl) :=
+  isDependencyDigraph_dependencyNbhd measurable_pi_apply (iIndepFun_eval_infinitePi μ) hA
 
 end TauCeti.Probability

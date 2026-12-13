@@ -182,8 +182,7 @@ private theorem exists_similitude_intertwining_of_nontrivial [Nontrivial V]
   obtain ⟨e, heB⟩ : ∃ e, B e ≠ 0 := DFunLike.ne_iff.mp hne
   obtain ⟨w, hw⟩ : ∃ w, B e w ≠ 0 := DFunLike.ne_iff.mp heB
   have hef : B.flip e ≠ 0 := DFunLike.ne_iff.mpr ⟨w, by
-    change B w e ≠ 0
-    rwa [← hB.neg_eq e w, neg_ne_zero]⟩
+    simpa only [flip_apply, LinearMap.zero_apply, ← hB.neg_eq e w, neg_ne_zero] using hw⟩
   obtain ⟨c, d, hc, hd, hED⟩ := exists_map_transvectionGenerator_eq_smul hB hC hmd f hef
   have hdf := (flip_apply_eq_zero_iff_of_separatingRight hmd.2 _).not.mpr hd
   obtain ⟨A, hA⟩ := exists_linearEquiv_eval hB hC hef hdf f hc hED

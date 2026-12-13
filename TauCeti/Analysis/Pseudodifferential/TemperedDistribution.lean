@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.LineSpatialDeriv
 public import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.Frequency.Multiplier
 import TauCeti.Analysis.Pseudodifferential.Recovery
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
@@ -342,8 +343,7 @@ theorem IsUniform.quantizeTempered_eq_comp_besselPotential {a : Symbol n ℂ ℂ
       (TemperedDistribution.besselPotential (CoordinateSpace n) F m T) := by
   have hg : (fun ζ : CoordinateSpace n ↦
       (((1 + ‖ζ‖ ^ 2) ^ (m / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp
-      (Function.hasTemperateGrowth_one_add_norm_sq_rpow _ (m / 2))
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   have hab (x ξ : CoordinateSpace n) :
       a.coefficient (x, ξ) = (((1 + ‖(2 * Real.pi)⁻¹ • ξ‖ ^ 2) ^ (m / 2) : ℝ) : ℂ) •
         (Symbol.inclusion (add_neg_cancel m).le

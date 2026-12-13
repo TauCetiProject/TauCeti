@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
-# Product equivalences and orders for `Subgroup.pi`
+# Product subgroups
 
 For a family of subgroups `H : ∀ i, Subgroup (G i)`, Mathlib defines `Subgroup.pi Set.univ H` as
 the subgroup of `∀ i, G i` whose `i`-th coordinate lies in `H i`, and `Equiv.Set.univPi` identifies
@@ -25,10 +27,14 @@ a family of subgroups of a single group).
   `AddSubgroup.pi Set.univ H ≃+ ∀ i, H i`.
 * `Subgroup.coe_piEquiv_apply`, `Subgroup.coe_piEquiv_symm_apply` (and additive forms):
   characteristic `simp` lemmas for evaluating `piEquiv` and its inverse.
+* `TauCeti.subgroup_pi_subgroupOf_pi`, `TauCeti.addSubgroup_pi_addSubgroupOf_pi`:
+  restriction to a product subgroup is coordinatewise under `piEquiv`.
 * `Subgroup.card_pi`, `AddSubgroup.card_pi`:
   `Nat.card (Subgroup.pi Set.univ H) = ∏ i, Nat.card (H i)`.
 * `Set.subgroup_pi_univ_eq_pi`, `Set.addSubgroup_pi_univ_eq_pi`: if `H i = ⊤` for all `i ∉ I`,
   then `Subgroup.pi Set.univ H = Subgroup.pi I H`.
+* `Subgroup.comap_pi_sup_zpowers`: adjoining an element can enlarge a single coordinate of
+  a product subgroup pulled back along a homomorphism, even if the map is not surjective.
 -/
 
 public section
@@ -78,7 +84,63 @@ theorem card_pi [Fintype η] (H : ∀ i, Subgroup (f i)) :
 
 end Card
 
+/-- Adjoining `z` to the inverse image of a product of subgroups enlarges only `H i` if
+`ρ z j` belongs to `H j` at every index `j ≠ i` and `ρ z i` normalizes `H i`.
+No surjectivity of `ρ` is needed. -/
+theorem comap_pi_sup_zpowers {G I : Type*} [Group G] [DecidableEq I]
+    {A : I → Type*} [∀ j, Group (A j)] (H : ∀ j, Subgroup (A j))
+    (ρ : G →* ∀ j, A j) (i : I) (z : G)
+    (haway : ∀ j ≠ i, ρ z j ∈ H j) (hn : ρ z i ∈ normalizer (H i : Set (A i))) :
+    (pi Set.univ H).comap ρ ⊔ zpowers z =
+      (pi Set.univ (Function.update H i (H i ⊔ zpowers (ρ z i)))).comap ρ := by
+  refine le_antisymm (sup_le ?_ (zpowers_le.mpr ?_)) ?_
+  · have h : H ≤ Function.update H i (H i ⊔ zpowers (ρ z i)) :=
+      le_update_self_iff.mpr le_sup_left
+    exact comap_mono (Set.pi_mono (fun j _ ↦ h j))
+  · rw [mem_comap, mem_pi]
+    intro j _
+    rcases eq_or_ne j i with rfl | hji
+    · rw [Function.update_self]
+      exact mem_sup_right (mem_zpowers _)
+    · simpa only [Function.update_of_ne hji] using haway j hji
+  intro g hg
+  rw [mem_comap, mem_pi] at hg
+  have hi := hg i (Set.mem_univ i)
+  rw [Function.update_self] at hi
+  obtain ⟨a, ha, b, hb, hab⟩ :=
+    (mem_sup_of_right_le_normalizer_left (zpowers_le.mpr hn)).mp hi
+  obtain ⟨k, rfl⟩ := mem_zpowers_iff.mp hb
+  have hfix : g * z ^ (-k) ∈ (pi Set.univ H).comap ρ := by
+    rw [mem_comap, mem_pi]
+    intro j _
+    have hmul : ρ (g * z ^ (-k)) j = ρ g j * (ρ z j) ^ (-k) := by simp
+    rw [hmul]
+    rcases eq_or_ne j i with rfl | hji
+    · simpa [← hab, mul_assoc, ← zpow_add] using ha
+    · have hj : ρ g j ∈ H j := by
+        simpa only [Function.update_of_ne hji] using hg j (Set.mem_univ j)
+      exact mul_mem hj (zpow_mem (haway j hji) _)
+  have hproduct := mul_mem_sup hfix (zpow_mem_zpowers z k)
+  simpa [mul_assoc, ← zpow_add] using hproduct
+
 end Subgroup
+
+namespace TauCeti
+
+/-- Under `Subgroup.piEquiv K`, restriction of `Subgroup.pi s H` to the product of the `K i`
+is the product of the coordinatewise restrictions of `H i` to `K i` on `s`. -/
+@[to_additive
+/-- Under `AddSubgroup.piEquiv K`, restriction of `AddSubgroup.pi s H` to the product of the `K i`
+is the product of the coordinatewise restrictions of `H i` to `K i` on `s`. -/]
+theorem subgroup_pi_subgroupOf_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    (s : Set ι) (H K : ∀ i, Subgroup (G i)) :
+    (Subgroup.pi s H).subgroupOf (Subgroup.pi Set.univ K) =
+      (Subgroup.pi s fun i ↦ (H i).subgroupOf (K i)).comap (Subgroup.piEquiv K).toMonoidHom := by
+  ext x
+  simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, Subgroup.mem_pi,
+    MulEquiv.coe_toMonoidHom, Subgroup.coe_piEquiv_apply]
+
+end TauCeti
 
 namespace Set
 

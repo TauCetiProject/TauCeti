@@ -66,13 +66,6 @@ noncomputable def supportedCharacteristicWeightSublevel (P : PlumbingGraph V)
     Submodule PlumbingCoefficient (PlumbingChain V) :=
   Finsupp.supported PlumbingCoefficient PlumbingCoefficient (P.characteristicCubeWeightSublevel k N)
 
-private theorem supportedCharacteristicWeightSublevel_def_private (P : PlumbingGraph V)
-    (k : P.characteristicVectors) (N : ℤ) :
-    supportedCharacteristicWeightSublevel P k N =
-      Finsupp.supported PlumbingCoefficient PlumbingCoefficient
-        (P.characteristicCubeWeightSublevel k N) :=
-  rfl
-
 /-- The chain-level characteristic-weight sublevel is the submodule supported on the
 corresponding cube sublevel. -/
 theorem supportedCharacteristicWeightSublevel_def (P : PlumbingGraph V)
@@ -80,7 +73,7 @@ theorem supportedCharacteristicWeightSublevel_def (P : PlumbingGraph V)
     supportedCharacteristicWeightSublevel P k N =
       Finsupp.supported PlumbingCoefficient PlumbingCoefficient
         (P.characteristicCubeWeightSublevel k N) :=
-  supportedCharacteristicWeightSublevel_def_private P k N
+  (rfl)
 
 /-- A chain belongs to the weight sublevel exactly when every cube in its support has weight at
 most the level. -/
@@ -138,19 +131,13 @@ noncomputable def characteristicWeightDegreePart (P : PlumbingGraph V)
     Submodule PlumbingCoefficient (PlumbingChain V) :=
   degreePart V q ⊓ supportedCharacteristicWeightSublevel P k N
 
-private theorem characteristicWeightDegreePart_def_private (P : PlumbingGraph V)
-    (k : P.characteristicVectors) (N : ℤ) (q : ℕ) :
-    characteristicWeightDegreePart P k N q =
-      degreePart V q ⊓ supportedCharacteristicWeightSublevel P k N :=
-  rfl
-
 /-- The filtered degree part is the intersection of the cubical-degree part and the
 chain-level characteristic-weight sublevel. -/
 theorem characteristicWeightDegreePart_def (P : PlumbingGraph V)
     (k : P.characteristicVectors) (N : ℤ) (q : ℕ) :
     characteristicWeightDegreePart P k N q =
       degreePart V q ⊓ supportedCharacteristicWeightSublevel P k N :=
-  characteristicWeightDegreePart_def_private P k N q
+  (rfl)
 
 /-- A filtered degree part lies in the corresponding unfiltered cubical-degree part. -/
 theorem characteristicWeightDegreePart_le_degreePart (P : PlumbingGraph V)
@@ -479,18 +466,13 @@ noncomputable def latticeWeightSublevelFunctor (P : PlumbingGraph V)
   map_id N := P.latticeWeightSublevelInclusion_id k N
   map_comp f g := (P.latticeWeightSublevelInclusion_comp k (leOfHom f) (leOfHom g)).symm
 
-private theorem latticeWeightSublevelFunctor_obj_private (P : PlumbingGraph V)
-    (k : P.characteristicVectors) (N : ℤ) :
-    (P.latticeWeightSublevelFunctor k).obj N = P.latticeWeightSublevelComplex k N :=
-  rfl
-
 /-- The object at level `N` in the characteristic-weight filtration diagram is the
 corresponding weight-sublevel complex. -/
 @[simp]
 theorem latticeWeightSublevelFunctor_obj (P : PlumbingGraph V)
     (k : P.characteristicVectors) (N : ℤ) :
     (P.latticeWeightSublevelFunctor k).obj N = P.latticeWeightSublevelComplex k N :=
-  P.latticeWeightSublevelFunctor_obj_private k N
+  (rfl)
 
 -- The functor's object field is definitionally the sublevel complex; normalize the proof used by
 -- the transported map formula below without exposing the functor's implementation.

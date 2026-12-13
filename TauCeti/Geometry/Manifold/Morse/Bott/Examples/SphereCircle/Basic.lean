@@ -141,12 +141,17 @@ private theorem contMDiff_mul_sphereHeight (ε : ℝ) {m : WithTop ℕ∞} :
     ContMDiff (𝓡 1) 𝓘(ℝ) m ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) :=
   (contDiff_const.mul contDiff_id).contMDiff.comp (contMDiff_sphereHeight 1)
 
+/-- The function `(p, w) ↦ ⟪p, u⟫ + ε Re w` on `S² × S¹` is smooth. -/
+theorem contMDiff_sphereCircleHeight (u : sphere (0 : E) 1) (ε : ℝ) {m : WithTop ℕ∞} :
+    ContMDiff ((𝓡 2).prod (𝓡 1)) 𝓘(ℝ) m (sphereCircleHeight u ε) :=
+  ((contMDiff_sphereHeight u).comp contMDiff_fst).add
+    ((contMDiff_mul_sphereHeight ε).comp contMDiff_snd)
+
 /-- **The function is Morse** for `ε ≠ 0`: it is the separated sum of the height on `S²` and of
 `ε` times the height on `S¹`, both Morse functions. -/
 theorem isMorse_sphereCircleHeight (u : sphere (0 : E) 1) {ε : ℝ} (hε : ε ≠ 0) :
     IsMorse ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε) :=
-  (isMorse_sphereHeight u).comp_fst_add_comp_snd ((isMorse_sphereHeight 1).scalar_comp
-    (fun _ ↦ (contDiff_const.mul contDiff_id).contDiffAt) fun _ ↦ by simpa using hε)
+  (isMorse_sphereHeight u).comp_fst_add_comp_snd ((isMorse_sphereHeight 1).const_smul hε)
 
 /-- **The critical points of the function** are the four pairs `(±u, ±1)` of poles, for
 `ε ≠ 0`. -/
@@ -211,6 +216,18 @@ theorem sphereCircleTorusHeight_mk (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε t : ℝ)
     (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) :
     sphereCircleTorusHeight huv ε (SmoothMappingTorus.mk _ t x) = sphereCircleHeight u ε x :=
   SmoothMappingTorus.liftOfInvariant_mk _ _ t x
+
+/-- The function `TauCeti.sphereCircleTorusHeight` is the function induced on the mapping torus by
+`TauCeti.sphereCircleHeight u ε`. -/
+theorem sphereCircleTorusHeight_eq_liftOfInvariant (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε : ℝ) :
+    sphereCircleTorusHeight huv ε = SmoothMappingTorus.liftOfInvariant _ (sphereCircleHeight u ε)
+      (sphereCircleHeight_sphereCircleReflection huv ε) :=
+  (rfl)
+
+/-- The function `[t, p, w] ↦ ⟪p, u⟫ + ε Re w` on the mapping torus is smooth. -/
+theorem contMDiff_sphereCircleTorusHeight (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε : ℝ) :
+    ContMDiff (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) 𝓘(ℝ) ∞ (sphereCircleTorusHeight huv ε) :=
+  SmoothMappingTorus.contMDiff_liftOfInvariant _ le_rfl _ (contMDiff_sphereCircleHeight u ε)
 
 /-- The **critical circle** `t ↦ [t, p, w]` of the function on the mapping torus through a critical
 point `(p, w)` of `TauCeti.sphereCircleHeight u ε`: the closed orbit of the suspension flow through

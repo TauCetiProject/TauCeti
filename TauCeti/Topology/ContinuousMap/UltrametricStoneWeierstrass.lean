@@ -30,6 +30,10 @@ with `φ` on the fiber
 `{x : X | ∀ u ∈ N.leftOrder, u x = u a}`
 (`ContinuousMap.mem_topologicalClosure_of_eq_on_multiplier_fibers`).
 
+When the multipliers determine a matrix-valued map `z` with entries in a subfield `L` through an
+`L`-linearly independent family, the fibers of `z` may replace the multiplier fibers
+(`ContinuousMap.mem_topologicalClosure_of_linearIndependent_multipliers`).
+
 As immediate corollaries we obtain:
 * the submodule density theorem when `N.leftOrder` separates points and `N` vanishes
   nowhere
@@ -56,6 +60,11 @@ form a proper ideal of `B`, hence are contained in a maximal ideal `m`. On the c
 * Adapted from the formalization by L. Alpöge and L. Sernau of `New.stoneWeierstrass_ultrametric`
   in `src/Lib/GaloisRep/WeightCongruence.lean` of the `riemann-hypothesis` repository,
   <https://github.com/leanprover-community/riemann-hypothesis/tree/dba5aded4bf7>.
+* `ContinuousMap.mem_topologicalClosure_of_linearIndependent_multipliers` packages the fiber
+  comparison `z_eq` in the proof of `New.mem_uniformClosure_weylRep_coeff` in
+  `src/Lib/GaloisRep/WeightCongruence.lean` of `grh-lean`
+  (<https://github.com/lsernau/grh-lean>, commit `72fead1`, Apache 2.0, Copyright 2026
+  Anthropic, PBC).
 -/
 
 public section
@@ -139,8 +148,8 @@ private lemma exists_mul_norm_le_of_le_on_zeroSet {N : Submodule k C(X, k)}
       obtain ⟨f, hf⟩ := hx
       obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (by positivity : 0 < r / (‖g x‖ + 1)) hf
       refine ⟨f ^ n, ?_⟩
-      simp only [U, mem_preimage, mem_closedBall_zero_iff, ContinuousMap.mul_apply,
-        SubmonoidClass.coe_pow, ContinuousMap.coe_pow, Pi.pow_apply, norm_mul, norm_pow]
+      simp only [U, mem_preimage, mem_closedBall_zero_iff, mul_apply,
+        SubmonoidClass.coe_pow, FunLike.coe_pow, Pi.pow_apply, norm_mul, norm_pow]
       calc
         ‖(f : C(X, k)) x‖ ^ n * ‖g x‖ ≤ r / (‖g x‖ + 1) * ‖g x‖ :=
           mul_le_mul_of_nonneg_right hn.le (norm_nonneg _)
@@ -149,7 +158,7 @@ private lemma exists_mul_norm_le_of_le_on_zeroSet {N : Submodule k C(X, k)}
           nlinarith [norm_nonneg (g x)]
   have h_mono (e f : P) : U f ⊆ U (e * f) := fun x hx ↦ by
     simp only [U, mem_preimage, mem_closedBall_zero_iff, Submonoid.coe_mul, Subring.coe_mul,
-      ContinuousMap.coe_mul, Pi.mul_apply, mul_assoc]
+      FunLike.coe_mul, Pi.mul_apply, mul_assoc]
     rw [norm_mul]
     have he : ‖(e : C(X, k)) x‖ ≤ 1 :=
       (norm_coe_le_norm _ x).trans (mem_boundedMultipliers.1 e.val.property).2
@@ -195,12 +204,12 @@ private lemma eq_on_zeroSet_of_mem_multiplier {N : Submodule k C(X, k)}
         ⟨N.leftOrder.smul_mem
           (N.leftOrder.mul_mem (mem_boundedMultipliers.1 f.val.property).1 hv_mult) _, hw_norm⟩⟩
   have hw_mem : w ∈ m := mem_ideal_of_apply_eq_zero ha (by
-    simp only [w, v, ContinuousMap.smul_apply, ContinuousMap.mul_apply,
-      ContinuousMap.sub_apply, ContinuousMap.const_apply, sub_self, mul_zero, smul_zero])
+    simp only [w, v, smul_apply, mul_apply,
+      sub_apply, ContinuousMap.const_apply, sub_self, mul_zero, smul_zero])
   have hdiff_mem : f.val - w ∈ m := mem_ideal_of_apply_eq_zero hy (by
     have hvne : v y ≠ 0 := norm_pos_iff.1 h_pos
-    simp only [w, AddSubgroupClass.coe_sub, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-      ContinuousMap.mul_apply, smul_eq_mul]
+    simp only [w, AddSubgroupClass.coe_sub, sub_apply, smul_apply,
+      mul_apply, smul_eq_mul]
     rw [mul_comm ((f : C(X, k)) y), ← mul_assoc, inv_mul_cancel₀ hvne, one_mul, sub_self])
   exact f.property ((m.sub_mem_iff_left hw_mem).mp hdiff_mem)
 
@@ -223,7 +232,7 @@ theorem exists_mem_norm_sub_le_of_eq_on_multiplier_fibers (N : Submodule k C(X, 
       refine ⟨d, hd, fun x hx ↦ ?_⟩
       have hxa : φ x = d x :=
         hφd x fun u hu ↦ eq_on_zeroSet_of_mem_multiplier (m := m) hu hx ha
-      rw [ContinuousMap.sub_apply, hxa, sub_self, norm_zero]
+      rw [sub_apply, hxa, sub_self, norm_zero]
       exact hε.le
     · exact ⟨0, N.zero_mem, fun x hx ↦ (hZ ⟨x, hx⟩).elim⟩
   obtain ⟨d, hd, h_bound⟩ := hd_exists
@@ -244,6 +253,25 @@ theorem mem_topologicalClosure_of_eq_on_multiplier_fibers (N : Submodule k C(X, 
   refine ⟨g, hg, ?_⟩
   rw [dist_eq_norm]
   exact hle.trans_lt (half_lt_self hε)
+
+/-- **Multipliers with linearly independent coefficients.** Let `L` be a subfield of `k`,
+`v : n → k` linearly independent over `L`, and `z : X → Matrix m n L`. Suppose that for each row
+`i` some multiplier `u ∈ N.leftOrder` takes the value `∑ b, z x i b * v b` at every `x`. Then the
+multiplier fibers of `N` lie in the fibers of `z`, so `φ : C(X, k)` lies in `N.topologicalClosure`
+as soon as it agrees with an element of `N` on every fiber of `z`. -/
+theorem mem_topologicalClosure_of_linearIndependent_multipliers {L : Subfield k} {m n : Type*}
+    [Fintype n] (N : Submodule k C(X, k)) (z : X → Matrix m n L) {v : n → k}
+    (hv : LinearIndependent L v)
+    (hmul : ∀ i, ∃ u ∈ N.leftOrder, ∀ x, u x = ∑ b, (z x i b : k) * v b) (φ : C(X, k))
+    (h_fiber : ∀ a : X, ∃ d ∈ N, ∀ x, z x = z a → φ x = d x) : φ ∈ N.topologicalClosure := by
+  refine mem_topologicalClosure_of_eq_on_multiplier_fibers N φ fun a ↦ ?_
+  obtain ⟨d, hd, h⟩ := h_fiber a
+  refine ⟨d, hd, fun x hx ↦ h x (funext fun i ↦ funext fun b ↦ ?_)⟩
+  -- The multiplier of row `i` gives `∑ c, z x i c • v c = ∑ c, z a i c • v c` over `L`.
+  obtain ⟨u, hu, hux⟩ := hmul i
+  have hsum : ∑ c, z x i c • v c = ∑ c, z a i c • v c := by
+    simpa [hux, Subfield.smul_def] using hx u hu
+  exact Fintype.linearIndependent_iffₛ.mp hv _ _ hsum b
 
 /-- **Ultrametric Stone–Weierstrass theorem for modules with a subalgebra of multipliers.** If a
 subalgebra `A : Subalgebra k C(X, k)` stabilizes `N` and `φ` agrees with some element of `N` on
@@ -271,7 +299,7 @@ theorem submodule_topologicalClosure_eq_top_of_separatesPoints_ultrametric (N : 
     obtain ⟨_, ⟨u, hu, rfl⟩, hux⟩ := hsep hne
     exact hux (hx u hu)
   subst hxa
-  rw [ContinuousMap.smul_apply, smul_eq_mul, mul_assoc, inv_mul_cancel₀ hda, mul_one]
+  rw [smul_apply, smul_eq_mul, mul_assoc, inv_mul_cancel₀ hda, mul_one]
 
 /-- **Kaplansky's ultrametric Stone–Weierstrass theorem for subalgebras.** Every point-separating
 `k`-subalgebra `A` of `C(X, k)` over an ultrametric normed field `k` is dense in `C(X, k)`. -/

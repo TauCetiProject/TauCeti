@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
+public import TauCeti.Analysis.Matrix.Polar.GLSymplectic
 public import TauCeti.Analysis.Matrix.SymplecticGroup.Connected
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Adjoint.Matrix
 public import TauCeti.Topology.Algebra.SymplecticGroup
@@ -51,6 +52,29 @@ for the Cartan metric exactly when `A` is an orthogonal matrix
 global Cartan decomposition of `FiniteCartanMatrixModel` applies to `Sp(2n, ℝ)` with its
 adjoint image as matrix group, a finite central cover that is not the identity.
 
+The generic constructions of the model agree with the direct ones on `Sp(2n, ℝ)`:
+
+* **the Cartan automorphism** of the model, the lift of `h ↦ (hᵀ)⁻¹` along `Ad` fixing `K`
+  pointwise, is the symplectic inverse transpose `A ↦ (Aᵀ)⁻¹ = J A J⁻¹`
+  (`TauCeti.FiniteCartanMatrixModel.symplecticAdjoint_cartanInvolution`), by the uniqueness of
+  such lifts, since `Ad(Aᵀ)` is the transpose of `Ad(A)`;
+* **the Cartan coordinates** of the model are the polar factors of `A`. Write
+  `A = k * exp~ Y` with `k ∈ K` and `Y ∈ 𝔭_H`. The Cartan automorphism inverts
+  `F = exp~ (Y / 2)`, so the matrix `F` is symmetric and `exp~ Y = F F = Fᵀ F` is positive
+  semidefinite (`TauCeti.FiniteCartanMatrixModel.coe_coverExp_symplecticAdjoint_nonneg`). As `k`
+  is orthogonal, `A = k * exp~ Y` is the right polar decomposition of the matrix `A`: `k` is the
+  orthogonal polar factor `TauCeti.GLSymplectic.polarUnitary A`, the unitary coordinate of the
+  direct Cartan decomposition `TauCeti.GLSymplectic.cartanHomeomorph`
+  (`TauCeti.FiniteCartanMatrixModel.coe_symplecticAdjoint_cartanHomeomorph_symm_apply_fst`), and
+  `exp~ Y` is the positive polar factor `√(Aᵀ A)`, whose logarithm is the symmetric coordinate of
+  the direct decomposition (`coe_coverExp_symplecticAdjoint_cartanHomeomorph_symm_apply_snd`, in
+  the namespace `TauCeti.FiniteCartanMatrixModel`).
+
+So the adjoint model, whose covering homomorphism has the nontrivial kernel `{±1}`, recovers the
+direct polar decomposition and Cartan involution of `Sp(2n, ℝ)`, and its maximal compact subgroup
+is the realified unitary group of the direct trace-growth proof
+(`TauCeti.GLSymplectic.maximal_isCompact_unitarySubgroup`).
+
 ## Main definitions
 
 * `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint l`: the adjoint model of `Sp(2n, ℝ)`.
@@ -62,6 +86,12 @@ adjoint image as matrix group, a finite central cover that is not the identity.
   its image.
 * `TauCeti.FiniteCartanMatrixModel.compactSubgroup_symplecticAdjoint`: the compact subgroup of the
   adjoint model is `Sp(2n, ℝ) ∩ O(2n)`.
+* `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint_cartanInvolution`: the Cartan automorphism of
+  the adjoint model is the symplectic inverse transpose.
+* `TauCeti.FiniteCartanMatrixModel.coe_symplecticAdjoint_cartanHomeomorph_symm_apply_fst`,
+  `TauCeti.FiniteCartanMatrixModel.coe_coverExp_symplecticAdjoint_cartanHomeomorph_symm_apply_snd`:
+  the Cartan coordinates of `A` in the adjoint model are its orthogonal polar factor and the
+  element of `𝔭_H` whose lifted exponential is its positive polar factor `√(Aᵀ A)`.
 
 ## References
 
@@ -248,5 +278,135 @@ theorem compactSubgroup_symplecticAdjoint :
   -- The size of the model is `finrank ℝ (sp l ℝ)` and its covering homomorphism is `Ad`, by
   -- definition (`coe_π_symplecticAdjoint_apply`).
   exact Iff.rfl
+
+/-! ### Comparison with the direct Cartan decomposition -/
+
+/-- **The Cartan automorphism of the adjoint model is the symplectic inverse transpose**: the
+generic Cartan automorphism of `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint`, the lift of
+`h ↦ (hᵀ)⁻¹` along `Ad` fixing `K = Sp(2n, ℝ) ∩ O(2n)` pointwise, is
+`TauCeti.GLSymplectic.cartanInvolution`, `A ↦ (Aᵀ)⁻¹ = J A J⁻¹`. -/
+@[simp]
+theorem symplecticAdjoint_cartanInvolution :
+    (symplecticAdjoint l).cartanInvolution = GLSymplectic.cartanInvolution := by
+  refine MulEquiv.ext fun A ↦ congrFun ((symplecticAdjoint l).eq_cartanInvolution
+    (θ := GLSymplectic.cartanInvolution) ?_ (fun A ↦ ?_) (fun k hk ↦ ?_)).symm A
+  · -- `θ` is conjugation by `J`
+    have h : (GLSymplectic.cartanInvolution : GLSymplectic l ℝ → GLSymplectic l ℝ) =
+        fun A ↦ symJ l ℝ * A * (symJ l ℝ)⁻¹ :=
+      funext cartanInvolution_apply
+    rw [h]
+    fun_prop
+  · -- `Ad(θ A) = (Ad(A)ᵀ)⁻¹`, since `Ad(A)ᵀ = Ad((θ A)⁻¹)`
+    have hstar : star (adjointMatrix l A) = adjointMatrix l (GLSymplectic.cartanInvolution A)⁻¹ :=
+      Units.ext (by rw [Units.coe_star, star_eq_conjTranspose,
+        conjTranspose_eq_transpose_of_trivial, transpose_coe_adjointMatrix])
+    have h : adjointMatrix l (GLSymplectic.cartanInvolution A) = (star (adjointMatrix l A))⁻¹ := by
+      rw [hstar, map_inv, inv_inv]
+    refine Subtype.ext ?_
+    rw [Subgroup.coe_restrictStarInv_apply, coe_π_symplecticAdjoint_apply,
+      coe_π_symplecticAdjoint_apply]
+    -- `h` up to the size `(symplecticAdjoint l).N`, which is `finrank ℝ (sp l ℝ)` by definition
+    exact h
+  · -- the elements of `K` are orthogonal, so fixed by the inverse transpose
+    rw [compactSubgroup_symplecticAdjoint, Subgroup.mem_subgroupOf,
+      GLOrthogonal.mem_iff_inverseTranspose_eq] at hk
+    exact Subtype.ext ((coe_cartanInvolution k).trans hk)
+
+/-- The symplectic inverse transpose sends the lifted exponential `exp~ X` of the adjoint model to
+`(exp~ X)⁻¹`. -/
+@[simp]
+theorem cartanInvolution_coverExp_symplecticAdjoint
+    (X : (symplecticAdjoint l).H.hermitianLieSubmodule) :
+    GLSymplectic.cartanInvolution ((symplecticAdjoint l).coverExp X) =
+      ((symplecticAdjoint l).coverExp X)⁻¹ := by
+  rw [← symplecticAdjoint_cartanInvolution, cartanInvolution_coverExp]
+
+/-- The symplectic inverse transpose sends `k * exp~ X` to `k * (exp~ X)⁻¹` in the adjoint model,
+for `k ∈ K`. -/
+@[simp]
+theorem cartanInvolution_mul_coverExp_symplecticAdjoint
+    (k : (symplecticAdjoint l).compactSubgroup)
+    (X : (symplecticAdjoint l).H.hermitianLieSubmodule) :
+    GLSymplectic.cartanInvolution ((k : GLSymplectic l ℝ) * (symplecticAdjoint l).coverExp X) =
+      k * ((symplecticAdjoint l).coverExp X)⁻¹ := by
+  rw [← symplecticAdjoint_cartanInvolution, cartanInvolution_mul_coverExp]
+
+open scoped MatrixOrder in
+/-- In the adjoint model, the lifted exponential `exp~ Y` of every `Y ∈ 𝔭_H` is a positive
+semidefinite matrix. -/
+theorem coe_coverExp_symplecticAdjoint_nonneg (Y : (symplecticAdjoint l).H.hermitianLieSubmodule) :
+    0 ≤ ((((symplecticAdjoint l).coverExp Y : GLSymplectic l ℝ) : GL (l ⊕ l) ℝ) :
+      Matrix (l ⊕ l) (l ⊕ l) ℝ) := by
+  -- `exp~ Y = F F` for `F = exp~ (Y / 2)`, and `F` is symmetric because the Cartan automorphism
+  -- `A ↦ (Aᵀ)⁻¹` inverts it
+  set F := (symplecticAdjoint l).coverExp ((2 : ℝ)⁻¹ • Y) with hF
+  have hY : (symplecticAdjoint l).coverExp Y = F * F := by
+    rw [hF, ← coverExp_add_smul, ← two_mul, mul_inv_cancel₀ (two_ne_zero (α := ℝ)), one_smul]
+  -- `θ F = F⁻¹`, so `Fᵀ = ((θ F)⁻¹ : Matrix) = F`
+  have hθ : GLSymplectic.cartanInvolution F = F⁻¹ := by
+    rw [hF, cartanInvolution_coverExp_symplecticAdjoint]
+  have hFt : ((F : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ)ᵀ = (F : GL (l ⊕ l) ℝ) := by
+    rw [← coe_cartanInvolution_inv, hθ, Subgroup.coe_inv, inv_inv]
+  have hstar : star ((F : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) = (F : GL (l ⊕ l) ℝ) := by
+    rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hFt]
+  rw [hY, Subgroup.coe_mul, Units.val_mul]
+  nth_rw 1 [← hstar]
+  exact star_mul_self_nonneg _
+
+open scoped MatrixOrder in
+/-- The Cartan factorization `A = k * exp~ Y` of the adjoint model is the right polar decomposition
+of the matrix `A`: `k` is the orthogonal polar factor and `exp~ Y = √(Aᵀ A)`. -/
+private theorem symplecticAdjoint_cartanHomeomorph_symm_polar (A : GLSymplectic l ℝ) :
+    Units.polarUnitary (A : GL (l ⊕ l) ℝ) =
+        (((((symplecticAdjoint l).cartanHomeomorph.symm A).1 : GLSymplectic l ℝ) :
+          GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) ∧
+      CFC.sqrt (star ((A : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) *
+          ((A : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ)) =
+        ((((symplecticAdjoint l).coverExp ((symplecticAdjoint l).cartanHomeomorph.symm A).2 :
+          GLSymplectic l ℝ) : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) := by
+  set p := (symplecticAdjoint l).cartanHomeomorph.symm A with hp
+  -- the compact coordinate is an orthogonal matrix
+  have hk : (((p.1 : GLSymplectic l ℝ) : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) ∈
+      unitary (Matrix (l ⊕ l) (l ⊕ l) ℝ) := by
+    -- forget that `p.1` lives in `K`, so that `K` can be rewritten to `Sp(2n, ℝ) ∩ O(2n)`
+    have h := p.1.property
+    generalize (p.1 : GLSymplectic l ℝ) = k at h ⊢
+    rwa [compactSubgroup_symplecticAdjoint, Subgroup.mem_subgroupOf,
+      GLOrthogonal.eq_unitarySubgroup, mem_unitarySubgroup_iff, Units.unitary_eq,
+      Submonoid.mem_comap, Units.coeHom_apply] at h
+  have hA : (((p.1 : GLSymplectic l ℝ) : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) *
+      ((((symplecticAdjoint l).coverExp p.2 : GLSymplectic l ℝ) : GL (l ⊕ l) ℝ) :
+        Matrix (l ⊕ l) (l ⊕ l) ℝ) = ((A : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) := by
+    rw [← Units.val_mul, ← Subgroup.coe_mul, ← cartanHomeomorph_apply, hp,
+      Homeomorph.apply_symm_apply]
+  have h := (Units.mul_eq_iff_polarUnitary_eq_and_sqrt_star_mul_eq (A : GL (l ⊕ l) ℝ)
+    (coe_coverExp_symplecticAdjoint_nonneg p.2) (v := ⟨_, hk⟩)).1 hA
+  exact ⟨congrArg Subtype.val h.1, h.2⟩
+
+/-- **The compact coordinate of the adjoint model is the orthogonal polar factor**: in the Cartan
+decomposition `K × 𝔭_H ≃ₜ Sp(2n, ℝ)` of `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint`, the
+`K`-coordinate of `A` is the orthogonal polar factor `TauCeti.GLSymplectic.polarUnitary A`, the
+unitary coordinate of the direct Cartan decomposition
+(`TauCeti.GLSymplectic.unitaryGroupEquivSymplecticInfOrthogonal_cartanHomeomorph_symm_apply_fst`).
+-/
+theorem coe_symplecticAdjoint_cartanHomeomorph_symm_apply_fst (A : GLSymplectic l ℝ) :
+    (((symplecticAdjoint l).cartanHomeomorph.symm A).1 : GLSymplectic l ℝ) =
+      Subgroup.inclusion inf_le_left (polarUnitary A) :=
+  Subtype.ext (Units.ext ((symplecticAdjoint_cartanHomeomorph_symm_polar A).1.symm.trans
+    (coe_polarUnitary A).symm))
+
+open scoped MatrixOrder in
+/-- **The symmetric coordinate of the adjoint model exponentiates to the positive polar factor**:
+for the `𝔭_H`-coordinate `Y` of `A` in the Cartan decomposition of
+`TauCeti.FiniteCartanMatrixModel.symplecticAdjoint`, the lifted exponential `exp~ Y` is the positive
+polar factor `√(Aᵀ A)` of `A`, the exponential of the symmetric coordinate of the direct Cartan
+decomposition (`TauCeti.GLSymplectic.coe_cartanHomeomorph_symm_apply_snd`). -/
+theorem coe_coverExp_symplecticAdjoint_cartanHomeomorph_symm_apply_snd (A : GLSymplectic l ℝ) :
+    ((((symplecticAdjoint l).coverExp ((symplecticAdjoint l).cartanHomeomorph.symm A).2 :
+      GLSymplectic l ℝ) : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) =
+      CFC.sqrt (star ((A : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) *
+        ((A : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ)) :=
+  (symplecticAdjoint_cartanHomeomorph_symm_polar A).2.symm
+
 
 end TauCeti.FiniteCartanMatrixModel

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
-public import TauCeti.Geometry.Toric.Delzant.NormalFan
+public import TauCeti.Geometry.Toric.Delzant.NormalFan.Basic
 import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
@@ -116,6 +116,13 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `mem_isotropy_iff_forall`: `𝔤_x` is the annihilator of the two-sided directions of `Δ` at `μ(x)`.
 * `coe_stabilizer_eq_image_mulInvariantExp_setOf_forall`: `G_x` is the image under the exponential
   map of the annihilator of the two-sided directions of `Δ` at `μ(x)`.
+* `exists_forall_smul_eq_and_mem_facetFace`: every nonempty face of a compact facet presentation
+  of `Δ` contains the image of a fixed point of `G`.
+* `exists_activeSet_eq`: for a Delzant presentation, every nonempty face `F_s` contains the image
+  of a point lying on exactly the facets in `s`.
+* `exists_coe_stabilizer_eq_image_mulInvariantExp_span_image`: for a Delzant presentation, every
+  nonempty face `F_s` contains the image of a point with stabilizer `exp (span {i (u j) | j ∈ s})`.
+* `image_preimage_facetFace`: the moment map sends the preimage of every face onto it.
 
 ## References
 
@@ -432,5 +439,110 @@ theorem coe_stabilizer_eq_image_mulInvariantExp_setOf_forall [I.Boundaryless]
   congr 1
   ext ξ
   exact h.mem_isotropy_iff_forall hσ hG hdim
+
+/-! ### Points over a face -/
+
+omit [PreconnectedSpace M] in
+/-- **Every face contains the image of a fixed point.** Let a compact connected commutative Lie
+group `G` act smoothly on a compact manifold `M` without boundary with a nondegenerate two-form
+`σ`, with moment map `μ`. If the moment polytope is a compact facet polyhedron, then every nonempty
+face `F_s` contains `μ(p)` for a fixed point `p` of `G`. -/
+theorem exists_forall_smul_eq_and_mem_facetFace [PreconnectedSpace G] {s : Set ι}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsNondegenerate) (hc : IsCompact (Toric.facetPolyhedron i u c))
+    (hΔ : Toric.facetPolyhedron i u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (hs : (Toric.facetFace i u c s).Nonempty) :
+    ∃ p : M, (∀ g : G, g • p = p) ∧
+      (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) ∈ Toric.facetFace i u c s := by
+  set f : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
+  set L : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] StrongDual ℝ E :=
+    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).toLinearMap
+  -- `f` is `μ` followed by the linear equivalence `L` from `𝔤*` to its continuous dual.
+  have hfL : f = L ∘ μ := rfl
+  -- The polytope is the convex hull of the images of the fixed points, so its vertices are such
+  -- images; and the face `F_s` contains a vertex.
+  have hconv : convexHull ℝ (range f) = convexHull ℝ (f '' MulAction.fixedPoints G M) := by
+    rw [hfL, range_comp, ← LinearMap.image_convexHull,
+      h.convexHull_range_eq_convexHull_image_fixedPoints hσ, LinearMap.image_convexHull,
+      image_comp]
+  obtain ⟨y, hy⟩ := hs
+  rw [Toric.facetFace_def] at hy
+  obtain ⟨v, hv, hsub⟩ := Toric.exists_mem_extremePoints_activeSet_subset hc hy.1
+  have hvs : v ∈ Toric.facetFace i u c s := by
+    rw [Toric.facetFace_def]
+    exact ⟨extremePoints_subset hv, hy.2.trans hsub⟩
+  rw [hΔ, hconv] at hv
+  obtain ⟨p, hp, rfl⟩ := extremePoints_convexHull_subset hv
+  exact ⟨p, hp, hvs⟩
+
+omit [T2Space G] [IsTopologicalGroup G] in
+/-- **Every face contains the image of a point lying on exactly its facets.** Let a compact
+commutative Lie group `G` act smoothly on a compact connected symplectic manifold without boundary,
+preserving `σ`, with moment map `μ`. If the moment polytope is the Delzant polytope of a facet
+presentation in an integral lattice, then every nonempty face `F_s` contains `μ(y)` for a point `y`
+whose image lies on exactly the facets in `s`, that is, in the relative interior of `F_s`. -/
+theorem exists_activeSet_eq [I.Boundaryless] [Finite ι] {s : Set ι}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hi : Toric.IsIntegralLattice i) (hD : Toric.IsDelzant i u c)
+    (hΔ : Toric.facetPolyhedron i u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (hs : (Toric.facetFace i u c s).Nonempty) :
+    ∃ y : M, activeSet (Toric.facetPairing i u) c
+      (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) = s := by
+  obtain ⟨x, hx, hxs⟩ := hD.exists_activeSet_eq hi hs
+  obtain ⟨y, rfl⟩ := (h.convex_range_toContinuousLinearMap hσ hG).convexHull_eq.subset (hΔ ▸ hx)
+  exact ⟨y, hxs⟩
+
+/-- **Every face contains the image of a point with stabilizer its subtorus.** Let a compact
+commutative Lie group `G` act smoothly and effectively on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. If the
+moment polytope is the Delzant polytope of a facet presentation in an integral lattice, then every
+nonempty face `F_s` contains `μ(y)` for a point `y` whose stabilizer is the subtorus
+`exp (span {i (u j) | j ∈ s})`: any point over the relative interior of `F_s` will do. -/
+theorem exists_coe_stabilizer_eq_image_mulInvariantExp_span_image [I.Boundaryless]
+    [FaithfulSMul G M] [Finite ι] {s : Set ι}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) (hi : Toric.IsIntegralLattice i)
+    (hD : Toric.IsDelzant i u c)
+    (hΔ : Toric.facetPolyhedron i u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (hs : (Toric.facetFace i u c s).Nonempty) :
+    ∃ y : M, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ Toric.facetFace i u c s ∧
+      (MulAction.stabilizer G y : Set G) =
+        mulInvariantExp (I := I) (G := G) ''
+          (Submodule.span ℝ ((fun j ↦ i (u j)) '' s) : Set E) := by
+  obtain ⟨y, hy⟩ := h.exists_activeSet_eq hσ hG hi hD hΔ hs
+  have hyΔ : (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈
+      Toric.facetPolyhedron i u c := hΔ ▸ subset_convexHull ℝ _ (mem_range_self y)
+  exact ⟨y, hy ▸ Toric.mem_facetFace_activeSet hyΔ,
+    h.coe_stabilizer_eq_image_mulInvariantExp_span_image_of_mem_intrinsicInterior_facetFace hσ hG
+      hdim hi hD hΔ ((hD.mem_intrinsicInterior_facetFace_iff hi hs).2 ⟨hyΔ, hy⟩)⟩
+
+omit [T2Space G] [IsTopologicalGroup G] in
+/-- **The moment image of the preimage of a face is the face.** Let a compact commutative Lie group
+`G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary, preserving
+`σ`, with moment map `μ`, and suppose that the moment polytope `conv μ(M)` is cut out by the
+inequalities `c j ≤ ⟨y, i (u j)⟩`. Then `μ` maps the preimage of every face `F_s` onto `F_s`
+(`TauCeti.SmoothTwoForm.IsMomentMap.image_preimage_of_subset_convexHull`). -/
+theorem image_preimage_facetFace [I.Boundaryless]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hΔ : Toric.facetPolyhedron i u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (s : Set ι) :
+    (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ''
+        ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+          Toric.facetFace i u c s) =
+      Toric.facetFace i u c s :=
+  h.image_preimage_of_subset_convexHull hσ hG (hΔ ▸ Toric.facetFace_subset_facetPolyhedron s)
 
 end TauCeti.SmoothTwoForm.IsMomentMap

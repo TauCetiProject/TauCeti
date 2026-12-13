@@ -215,14 +215,9 @@ theorem not_nonempty_iso_trivial_sign (k : Type*) [CommRing k] [NeZero (2 : k)]
     (α : Type*) [Fintype α] [DecidableEq α] [Nontrivial α] :
     ¬ Nonempty (FDRep.ofLinearCharacter (1 : Equiv.Perm α →* kˣ) ≅
       FDRep.ofLinearCharacter (signLinearCharacter k α)) := by
-  rw [FDRep.nonempty_iso_ofLinearCharacter_iff]
-  intro h
-  obtain ⟨i, j, hij⟩ := exists_pair_ne α
-  have hswap := congrArg (fun χ : Equiv.Perm α →* kˣ => (χ (Equiv.swap i j) : k)) h
-  simp only [MonoidHom.one_apply, Units.val_one, signLinearCharacter_swap hij,
-    Units.val_neg] at hswap
-  have htwo : (2 : k) = 0 := by linear_combination hswap
-  exact NeZero.ne (2 : k) htwo
+  rw [FDRep.nonempty_iso_ofLinearCharacter_iff,
+    ← Representation.nonempty_equiv_ofLinearCharacter_iff, Representation.ofLinearCharacter_one]
+  exact not_nonempty_equiv_trivial_sign k α
 
 variable (k : Type*) [Field k] [NeZero (2 : k)]
 

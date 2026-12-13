@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.WaveFrontSet.DifferentialOperator
 import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
@@ -169,10 +170,7 @@ theorem localOperatorCLM_chartTestCLM
   let σ := ((ofCompactlySupported 𝓘(ℝ, E) F V).symm (tV.chartTestCLM c hc hV φv)).val
   have hσ : σ = (tV.chartTestSection (n := ⊤) c hc hV φv).val :=
     ContMDiffSection.ext fun y ↦ congr_fun (tV.coe_chartTestCLM c hc hV φv) y
-  have hφv : tsupport φv ⊆ tsupport φ := by
-    rw [show ⇑φv = ContinuousLinearMap.toSpanSingleton ℝ v ∘ ⇑φ from
-      TestFunction.postcompCLM_apply _ _]
-    exact tsupport_comp_subset (map_zero _) φ
+  have hφv : tsupport φv ⊆ tsupport φ := TestFunction.tsupport_postcompCLM_subset _ φ
   -- Cut off by `χ`, which is `1` on the support of `φ`, it is still `σ`.
   have hpull : c.sectionCutoffPullback he tV hV χ v f = σ := by
     ext y

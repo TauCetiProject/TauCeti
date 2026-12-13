@@ -6,8 +6,7 @@ Authors: Jon Crall, GPT-6
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
-public import Mathlib.MeasureTheory.Measure.Complex
-public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
+public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
 import TauCeti.MeasureTheory.VectorMeasure.Operations
 
 /-!
@@ -23,8 +22,9 @@ applying `P.proj B hB` in either vector argument restricts the measure to `B`
 (`polarizedComplexMeasure_proj_left`, `polarizedComplexMeasure_proj_right`). On the diagonal,
 `P.polarizedComplexMeasure ξ ξ` is `P.diag ξ` with the constant complex density `1`.
 
-The construction uses Mathlib's signed-measure and complex-measure conversions: countable
-additivity comes from the existing diagonal measures, not a second PVM construction.
+The construction is the polarization `TauCeti.polarizedMeasure` of the family of diagonal
+measures: countable additivity comes from the existing diagonal measures, not a second PVM
+construction.
 
 ## Provenance
 
@@ -48,25 +48,11 @@ namespace ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- A finite diagonal measure, embedded as a complex vector measure. -/
-noncomputable def diagComplex (P : ProjValMeasure X H) (v : H) : ComplexMeasure X :=
-  (@Measure.toSignedMeasure X _ (P.diag v) (P.diag_finite v)).toComplexMeasure 0
-
-@[simp]
-theorem diagComplex_apply (P : ProjValMeasure X H) (v : H) (B : Set X)
-    (hB : MeasurableSet B) :
-    diagComplex P v B = (((P.diag v) B).toReal : ℂ) := by
-  unfold diagComplex
-  rw [SignedMeasure.toComplexMeasure_apply,
-    Measure.toSignedMeasure_apply_measurable hB, measureReal_def]
-  rfl
-
-/-- The polarized complex measure associated to a pair of vectors. -/
+/-- The polarized complex measure associated to a pair of vectors: the polarization
+`TauCeti.polarizedMeasure` of the diagonal measures of `P`. -/
 noncomputable def polarizedComplexMeasure (P : ProjValMeasure X H) (ψ ξ : H) :
     ComplexMeasure X :=
-  (1 / 4 : ℂ) •
-    (diagComplex P (ξ + ψ) + Complex.I • diagComplex P (ξ + Complex.I • ψ) -
-      diagComplex P (ξ - ψ) - Complex.I • diagComplex P (ξ - Complex.I • ψ))
+  polarizedMeasure P.diag ψ ξ
 
 /-- Complex polarization of a matrix element of a PVM projection through the diagonal
 measures. -/
@@ -85,8 +71,8 @@ theorem inner_proj_eq_polarization (P : ProjValMeasure X H) (ψ ξ : H)
 theorem polarizedComplexMeasure_apply (P : ProjValMeasure X H) (ψ ξ : H)
     (B : Set X) (hB : MeasurableSet B) :
     P.polarizedComplexMeasure ψ ξ B = ⟪ψ, P.proj B hB ξ⟫_ℂ := by
-  simp only [P.inner_proj_eq_polarization ψ ξ B hB, polarizedComplexMeasure, _root_.smul_apply,
-    _root_.add_apply, _root_.sub_apply, diagComplex_apply _ _ B hB, measureReal_def, smul_eq_mul]
+  rw [P.inner_proj_eq_polarization ψ ξ B hB]
+  exact polarizedMeasure_apply _ ψ ξ hB
 
 /-- On the diagonal, the polarized measure recovers the PVM's positive scalar measure. -/
 theorem polarizedComplexMeasure_diag (P : ProjValMeasure X H) (ξ : H)

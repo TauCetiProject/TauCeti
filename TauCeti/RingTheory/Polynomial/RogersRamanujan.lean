@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Algebra.Ring.NegOnePow
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.LinearCombination

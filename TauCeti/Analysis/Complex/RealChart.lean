@@ -35,11 +35,13 @@ conformal matrix of `f'` (`TauCeti.Complex.fderiv_comp_realChart_apply_one_zero`
 `r ‖ξ‖² + ‖∂₁ξ‖² + ‖∂₂ξ‖²` at the image point is controlled by the `W^{1,2}` density of
 `ξ ∘ realChart f` (`TauCeti.Complex.det_fderiv_realChart_mul_le`). A map that is `C^n` over `ℂ`
 is `C^n` over `ℝ` in real coordinates (`TauCeti.Complex.contDiff_realChart`), and likewise at a
-point (`TauCeti.Complex.contDiffAt_realChart`). The inversion `w ↦ w⁻¹` in real coordinates is an
-involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the Euclidean norm
-(`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), so it carries the neighbourhoods of
-infinity to the punctured neighbourhoods of `0` (`TauCeti.Complex.tendsto_realChart_inv_cocompact`);
-away from `0` it is smooth
+point (`TauCeti.Complex.contDiffAt_realChart`); a map `C^n` over `ℝ` at a point is `C^n` in
+real coordinates there (`TauCeti.Complex.contDiffAt_realChart_of_real`). The inversion `w ↦ w⁻¹`
+in real coordinates is an involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the
+Euclidean norm (`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), so it carries the
+neighbourhoods of infinity to the punctured neighbourhoods of `0` and back
+(`TauCeti.Complex.tendsto_realChart_inv_cocompact`,
+`TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`); away from `0` it is smooth
 (`TauCeti.Complex.contDiffAt_realChart_inv`) with Jacobian determinant `|w⁻¹|⁴`
 (`TauCeti.Complex.det_fderiv_realChart_inv`). Read through the inversion, a function vanishing on
 the disc `|w| < r` vanishes on `|ζ| > r⁻¹` (`TauCeti.Complex.apply_realChart_inv_eq_zero`), and
@@ -56,11 +58,13 @@ An affine map `w ↦ c + a w` with `a ≠ 0` is inverted in real coordinates by 
 affine maps with converging coefficients converge jointly in the point, and so do their inverses
 when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
 `TauCeti.Complex.tendsto_realChart_sub_div`). The translation `w ↦ c + 1 w` by a real number
-`c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), and
+`c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), its
+inverse `w ↦ (w - c) / 1` subtracts `(c, 0)` (`TauCeti.Complex.realChart_sub_ofReal_div_one`), and
 `w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
-`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), and the point reflection `w ↦ c - w`
+`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), so the translation `w ↦ c + w` is
+`z ↦ z + (c, 0)` (`TauCeti.Complex.realChart_ofReal_add`), and the point reflection `w ↦ c - w`
 is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
 coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
 large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
@@ -212,12 +216,18 @@ theorem contDiff_realChart {f : ℂ → ℂ} {n : WithTop ℕ∞} (hf : ContDiff
   Complex.equivRealProdCLM.contDiff.comp
     ((hf.restrict_scalars ℝ).comp Complex.equivRealProdCLM.symm.contDiff)
 
+/-- A map that is `C^n` over `ℝ` at a point is `C^n` in real coordinates there. -/
+theorem contDiffAt_realChart_of_real {f : ℂ → ℂ} {n : WithTop ℕ∞} {w : ℝ × ℝ}
+    (hf : ContDiffAt ℝ n f (Complex.equivRealProdCLM.symm w)) :
+    ContDiffAt ℝ n (realChart f) w :=
+  Complex.equivRealProdCLM.contDiff.contDiffAt.comp w
+    (hf.comp w Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
+
 /-- A map that is `C^n` over `ℂ` at a point is `C^n` over `ℝ` in real coordinates there. -/
 theorem contDiffAt_realChart {f : ℂ → ℂ} {n : WithTop ℕ∞} {w : ℝ × ℝ}
     (hf : ContDiffAt ℂ n f (Complex.equivRealProdCLM.symm w)) :
     ContDiffAt ℝ n (realChart f) w :=
-  Complex.equivRealProdCLM.contDiff.contDiffAt.comp w
-    ((hf.restrict_scalars ℝ).comp w Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
+  contDiffAt_realChart_of_real (hf.restrict_scalars ℝ)
 
 /-- The inversion `w ↦ w⁻¹`, read in real coordinates, is an involution. -/
 theorem realChart_inv_involutive : Function.Involutive (realChart (·⁻¹)) := fun w ↦ by
@@ -236,6 +246,20 @@ theorem tendsto_realChart_inv_cocompact :
     refine (Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq 0).le.trans_eq ?_
     rw [ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
   exact h₂.comp (Filter.tendsto_inv₀_cobounded'.comp h₁)
+
+/-- The inversion, read in real coordinates, sends `0` to the point at infinity: along the
+punctured neighbourhoods of `0` it tends to infinity, in the cocompact filter. -/
+theorem tendsto_realChart_inv_nhdsNE_zero :
+    Filter.Tendsto (realChart (·⁻¹)) (nhdsWithin 0 {0}ᶜ) (Filter.cocompact (ℝ × ℝ)) := by
+  have h₁ : Filter.Tendsto Complex.equivRealProdCLM.symm (nhdsWithin 0 {0}ᶜ)
+      (nhdsWithin 0 {0}ᶜ) := by
+    refine (Complex.equivRealProdCLM.symm.toHomeomorph.map_punctured_nhds_eq 0).le.trans_eq ?_
+    rw [ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
+  have h₂ : Filter.Tendsto Complex.equivRealProdCLM (Bornology.cobounded ℂ)
+      (Filter.cocompact (ℝ × ℝ)) := by
+    rw [Metric.cobounded_eq_cocompact]
+    exact Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact
+  exact h₂.comp (Filter.tendsto_inv₀_nhdsNE_zero.comp h₁)
 
 /-- The inversion inverts the Euclidean norm. -/
 theorem norm_equivRealProdCLM_symm_realChart_inv (w : ℝ × ℝ) :
@@ -304,6 +328,12 @@ theorem equivRealProdCLM_symm_add_prodMk_zero (z : ℝ × ℝ) (c : ℝ) :
     Complex.equivRealProdCLM.symm (z + (c, 0)) = Complex.equivRealProdCLM.symm z + c := by
   apply Complex.ext <;> simp
 
+/-- In real coordinates, the translation `w ↦ c + w` by a real number `c` is adding `(c, 0)`. -/
+theorem realChart_ofReal_add (c : ℝ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (c : ℂ) + w) z = z + (c, 0) := by
+  apply Complex.equivRealProdCLM.symm.injective
+  rw [equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_add_prodMk_zero, add_comm]
+
 /-- The real chart of a map injective on the image of `s` in `ℂ` is injective on `s`. -/
 theorem injOn_realChart {f : ℂ → ℂ} {s : Set (ℝ × ℝ)}
     (hf : Set.InjOn f (Complex.equivRealProdCLM.symm '' s)) : Set.InjOn (realChart f) s :=
@@ -369,6 +399,13 @@ theorem realChart_ofReal_add_one_mul (c : ℝ) (z : ℝ × ℝ) :
     realChart (fun w ↦ c + 1 * w) z = z + (c, 0) := by
   apply Complex.equivRealProdCLM.symm.injective
   rw [equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_add_prodMk_zero, one_mul, add_comm]
+
+/-- The inverse translation `w ↦ (w - c) / 1` by a real `c`, read in real coordinates, subtracts
+`(c, 0)`. -/
+theorem realChart_sub_ofReal_div_one (c : ℝ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (w - c) / 1) z = z - (c, 0) := by
+  apply Complex.equivRealProdCLM.symm.injective
+  rw [equivRealProdCLM_symm_realChart, div_one, equivRealProdCLM_symm_sub_prodMk_zero]
 
 /-- The identity written as the affine map `w ↦ 0 + 1 w` is the identity in real coordinates. -/
 theorem realChart_zero_add_one_mul (z : ℝ × ℝ) : realChart (fun w ↦ 0 + 1 * w) z = z := by

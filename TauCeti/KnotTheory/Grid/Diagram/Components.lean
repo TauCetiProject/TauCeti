@@ -62,6 +62,12 @@ relabelings, as well as by diagonal reflection, half-turn rotation, and exchangi
 * `TauCeti.GridDiagram.IsKnot.traversalIndex`: on a knot grid, the number of steps of the
   component permutation from a base column to a column.
 
+## Main results
+
+* `TauCeti.GridDiagram.exists_bijOn_componentOfColumn` and
+  `TauCeti.GridDiagram.card_eq_componentCount_of_bijOn`: some set of columns contains exactly one
+  column of each link component, and every such set has `componentCount` columns.
+
 ## References
 
 The knot-versus-link distinction made here is needed by the knot invariant `τ` and by grid homology
@@ -128,9 +134,9 @@ theorem componentPerm_apply_ne_self (c : Fin n) : G.componentPerm c ≠ c := by
 
 /-- Every column belongs to the support of the component permutation. -/
 @[simp]
-theorem support_componentPerm : G.componentPerm.support = Finset.univ := by
+theorem support_componentPerm : G.componentPerm.supportFinset = Finset.univ := by
   ext c
-  simpa only [Equiv.Perm.mem_support, Finset.mem_univ, iff_true] using
+  simpa only [Equiv.Perm.mem_supportFinset_iff, Finset.mem_univ, iff_true] using
     G.componentPerm_apply_ne_self c
 
 /-- The cycle factors of the component permutation. Each factor is one component of the
@@ -143,7 +149,7 @@ permutation throughout its support. -/
 @[simp]
 theorem mem_componentCycles_iff (c : Equiv.Perm (Fin n)) :
     c ∈ G.componentCycles ↔
-      c.IsCycle ∧ ∀ a ∈ c.support, c a = G.componentPerm a := by
+      c.IsCycle ∧ ∀ a ∈ c.supportFinset, c a = G.componentPerm a := by
   rw [componentCycles, Equiv.Perm.mem_cycleFactorsFinset_iff]
 
 /-- The multiset of component sizes of the link represented by a grid diagram. -/
@@ -320,6 +326,37 @@ theorem sum_sum_componentColumns {M : Type*} [AddCommMonoid M] (f : Fin n → M)
 theorem sum_card_componentColumns : ∑ q, (G.componentColumns q).card = n := by
   simpa using G.sum_sum_componentColumns fun _ => (1 : ℕ)
 
+/-! ### One column on each link component -/
+
+/-- Some set of columns contains exactly one column of each link component. -/
+theorem exists_bijOn_componentOfColumn :
+    ∃ S : Finset (Fin n), Set.BijOn G.componentOfColumn S Set.univ := by
+  classical
+  refine ⟨Finset.univ.image fun q : G.Components => q.out, fun _ _ => Set.mem_univ _, ?_,
+    fun q _ => ⟨q.out, by simp, G.componentOfColumn_out q⟩⟩
+  rintro _ hx _ hy hxy
+  obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hx
+  obtain ⟨q', -, rfl⟩ := Finset.mem_image.mp hy
+  rw [G.componentOfColumn_out, G.componentOfColumn_out] at hxy
+  rw [hxy]
+
+/-- A set containing exactly one column of each link component has as many columns as there are
+components. -/
+theorem card_eq_componentCount_of_bijOn {S : Finset (Fin n)}
+    (hS : Set.BijOn G.componentOfColumn S Set.univ) : S.card = G.componentCount := by
+  rw [← G.card_components, ← Finset.card_univ]
+  exact Set.BijOn.finsetCard_eq _ (by rwa [Finset.coe_univ])
+
+/-- If the columns `S` meet every link component, every column lies on the component of a column
+of `S`. -/
+theorem exists_mem_sameCycle_of_surjOn {S : Finset (Fin n)}
+    (hS : Set.SurjOn G.componentOfColumn S Set.univ) (t : Fin n) :
+    ∃ i ∈ S, G.componentPerm.SameCycle t i := by
+  obtain ⟨i, hi, hit⟩ := hS (Set.mem_univ (G.componentOfColumn t))
+  exact ⟨i, hi, (G.componentOfColumn_eq_iff.mp hit).symm⟩
+
+/-! ### Knot grids -/
+
 /-- A grid diagram represents a knot when its component permutation has exactly one cycle. -/
 def IsKnot : Prop :=
   G.componentCount = 1
@@ -433,7 +470,7 @@ the transposition of the two columns. -/
 theorem isKnot_of_two (G : GridDiagram 2) : G.IsKnot := by
   rw [isKnot_iff_componentPerm_isCycle]
   apply Equiv.Perm.IsSwap.isCycle
-  rw [← Equiv.Perm.card_support_eq_two, support_componentPerm,
+  rw [← Equiv.Perm.card_supportFinset_eq_two, support_componentPerm,
     Finset.card_univ, Fintype.card_fin]
 
 /-! ### Traversing a knot -/
@@ -591,9 +628,9 @@ theorem mem_componentCycles_swapMarkings (c : Equiv.Perm (Fin n)) :
     rw [Equiv.Perm.mem_cycleFactorsFinset_iff]
     refine ⟨hc.1.inv, ?_⟩
     intro a ha
-    rw [Equiv.Perm.support_inv] at ha
-    have hga : g⁻¹ a ∈ c.support := by
-      rw [← Equiv.Perm.mem_cycleFactorsFinset_support hmem (g⁻¹ a)]
+    rw [Equiv.Perm.supportFinset_inv] at ha
+    have hga : g⁻¹ a ∈ c.supportFinset := by
+      rw [← Equiv.Perm.mem_cycleFactorsFinset_supportFinset hmem (g⁻¹ a)]
       simpa using ha
     apply c.injective
     simpa using (hc.2 (g⁻¹ a) hga).symm

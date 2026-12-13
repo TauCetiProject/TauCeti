@@ -7,25 +7,32 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Substitutions in interval integrals
+# Substitutions and integration by parts in interval integrals
 
 On an interval of nonnegative reals the map `x ↦ x²` is monotone with derivative `2 x ≥ 0`, so
-Mathlib's change of variables `intervalIntegral.integral_comp_mul_deriv_of_deriv_nonneg` applies
-to any integrand `g`, with no continuity or integrability hypothesis on `g`:
-`∫ x in a..b, g (x²) * (2 x) = ∫ u in a²..b², g u`.
+Mathlib's change of variables `intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg` applies
+to any integrand `g` with values in a real normed space, with no continuity or integrability
+hypothesis on `g`: `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u`.
 
 In an iterated interval integral whose outer variable `s` enters the integrand only through a
 monotone `C¹` change of variables `β s` and its derivative, exchanging the two integrals (Fubini)
 and substituting `σ = β s` in the new inner integral moves the substitution inside:
 `∫ s in a..b, ∫ r in c..d, β' s • K r (β s) = ∫ r in c..d, ∫ σ in β a..β b, K r σ`.
 
+Integrating by parts against the primitive `x ↦ ∫ y in a..x, f y` turns a uniform bound `B` on
+the initial integrals of `f` into a bound for the integral of `f` against a `C¹` weight `ψ`:
+`‖∫ x in a..b, ψ x • f x‖ ≤ B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖)`. This is how oscillatory-integral
+estimates such as van der Corput's lemma pass from the bare oscillatory factor to an amplitude.
+
 ## Main declarations
 
-* `TauCeti.intervalIntegral.integral_comp_sq_mul`
+* `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
+* `TauCeti.intervalIntegral.norm_integral_smul_le_of_forall_norm_integral_le`
 -/
 
 public section
@@ -38,12 +45,14 @@ namespace TauCeti
 namespace intervalIntegral
 
 /-- **Substituting `u = x²`.** For `0 ≤ a` and `0 ≤ b`,
-`∫ x in a..b, g (x²) * (2 x) = ∫ u in a²..b², g u` for every `g : ℝ → ℝ`. -/
-theorem integral_comp_sq_mul {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (g : ℝ → ℝ) :
-    ∫ x in a..b, g (x ^ 2) * (2 * x) = ∫ u in a ^ 2..b ^ 2, g u :=
-  _root_.intervalIntegral.integral_comp_mul_deriv_of_deriv_nonneg (f := fun x => x ^ 2)
-    (by fun_prop) (fun x _ => by simpa using hasDerivAt_pow 2 x) fun x hx => by
-      linarith [(le_min ha hb).trans_lt hx.1]
+`∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u` for every `g` with values in a real normed
+space. -/
+theorem integral_two_mul_smul_comp_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ}
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (g : ℝ → E) :
+    ∫ x in a..b, (2 * x) • g (x ^ 2) = ∫ u in a ^ 2..b ^ 2, g u :=
+  _root_.intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (f := fun x => x ^ 2)
+    (f' := fun x => 2 * x) (by fun_prop) (fun x _ => by simpa using hasDerivAt_pow 2 x)
+    fun x hx => by linarith [(le_min ha hb).trans_lt hx.1]
 
 /-- **Substituting in an iterated interval integral.** If `β` has a derivative `β'` at every point
 of `[a, b]`, with `β'` continuous on `[a, b]` and nonnegative on `(a, b)`, then for every `K`
@@ -82,6 +91,47 @@ theorem integral_integral_deriv_smul_comp_of_deriv_nonneg {E : Type*} [NormedAdd
   exact _root_.intervalIntegral.integral_congr fun r _ ↦
     _root_.intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (g := K r)
       (by rwa [uIcc_of_le hab]) hd hd₀
+
+/-- **Integration by parts against the primitive.** If every initial integral
+`∫ y in a..x, f y`, `x ∈ [a, b]`, has norm at most `B`, then for a weight `ψ` continuous on
+`[a, b]` with an integrable derivative `ψ'` on `(a, b)`,
+`‖∫ x in a..b, ψ x • f x‖ ≤ B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖)`. -/
+theorem norm_integral_smul_le_of_forall_norm_integral_le {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedSpace ℝ E] [CompleteSpace E] {a b B : ℝ} {f : ℝ → E} {ψ ψ' : ℝ → 𝕜} (hab : a ≤ b)
+    (hf : ContinuousOn f (Icc a b)) (hψ : ContinuousOn ψ (Icc a b))
+    (hψ' : ∀ x ∈ Ioo a b, HasDerivAt ψ (ψ' x) x) (hψ'i : IntervalIntegrable ψ' volume a b)
+    (hB : ∀ x ∈ Icc a b, ‖∫ y in a..x, f y‖ ≤ B) :
+    ‖∫ x in a..b, ψ x • f x‖ ≤ B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖) := by
+  have hfi : IntervalIntegrable f volume a b := hf.intervalIntegrable_of_Icc hab
+  have hV : ContinuousOn (fun x ↦ ∫ y in a..x, f y) (Icc a b) := by
+    simpa [uIcc_of_le hab] using
+      _root_.intervalIntegral.continuousOn_primitive_interval' hfi left_mem_uIcc
+  have hVd : ∀ x ∈ Ioo a b, HasDerivAt (fun x ↦ ∫ y in a..x, f y) (f x) x := fun x hx ↦
+    _root_.intervalIntegral.integral_hasDerivAt_right
+      (hfi.mono_set (by
+        rw [uIcc_of_le hab, uIcc_of_le hx.1.le]; exact Icc_subset_Icc le_rfl hx.2.le))
+      ((hf.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo x hx)
+      (hf.continuousAt (Icc_mem_nhds hx.1 hx.2))
+  rw [_root_.intervalIntegral.integral_smul_deriv_eq_deriv_smul_of_hasDerivAt
+    (by rwa [uIcc_of_le hab]) (by rwa [uIcc_of_le hab])
+    (by rwa [min_eq_left hab, max_eq_right hab]) (by rwa [min_eq_left hab, max_eq_right hab])
+    hψ'i hfi, _root_.intervalIntegral.integral_same, smul_zero, sub_zero]
+  have hint : ‖∫ x in a..b, ψ' x • ∫ y in a..x, f y‖ ≤ (∫ x in a..b, ‖ψ' x‖) * B := by
+    rw [← _root_.intervalIntegral.integral_mul_const]
+    refine (_root_.intervalIntegral.norm_integral_le_integral_norm hab).trans
+      (_root_.intervalIntegral.integral_mono_on hab
+        (hψ'i.smul_continuousOn (by rwa [uIcc_of_le hab])).norm (hψ'i.norm.mul_const B)
+        fun x hx ↦ ?_)
+    rw [norm_smul]
+    exact mul_le_mul_of_nonneg_left (hB x hx) (norm_nonneg _)
+  calc
+    _ ≤ ‖ψ b • ∫ y in a..b, f y‖ + ‖∫ x in a..b, ψ' x • ∫ y in a..x, f y‖ := norm_sub_le _ _
+    _ ≤ ‖ψ b‖ * B + (∫ x in a..b, ‖ψ' x‖) * B := by
+      rw [norm_smul]
+      gcongr
+      exact hB b (right_mem_Icc.2 hab)
+    _ = B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖) := by ring
 
 end intervalIntegral
 

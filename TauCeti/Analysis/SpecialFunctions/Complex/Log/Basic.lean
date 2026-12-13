@@ -36,10 +36,10 @@ coordinates, including one-sided approaches to the branch cut.
   `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
 * `Complex.eq_mul_one_add_cexp_neg_log_mul_sub_one`: scalar reconstruction
   `y = p₀ * (1 + (exp (-log p₀) * y - 1))` for `p₀ ≠ 0`.
+* `Complex.exp_neg_natCast_mul_log_mul_pow`: `exp (-(n * log z)) * z ^ n = 1` for `z ≠ 0`, the
+  cancellation of `z ^ (-n)` against `z ^ n` written through the logarithm.
 * `Complex.eventually_log_mul_one_add`: for `p₀ ∈ Complex.slitPlane` and `u → 0` along a filter,
   eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
-* `Complex.tendsto_log_ofReal_add_sub_log_ofReal`: for every `z : ℂ`,
-  `Complex.log (t + z) - Complex.log t → 0` as the real variable `t → +∞`.
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
 -/
@@ -83,6 +83,12 @@ theorem eq_mul_one_add_cexp_neg_log_mul_sub_one (p₀ : ℂ) (hp₀ : p₀ ≠ 0
   field_simp [hp₀]
   ring
 
+/-- `exp (-(n * log z)) * z ^ n = 1` for `z ≠ 0` and `n : ℕ`: `exp (-(n * log z))` is the
+inverse of `z ^ n`. -/
+theorem exp_neg_natCast_mul_log_mul_pow {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
+    exp (-(n * log z)) * z ^ n = 1 := by
+  rw [exp_neg, exp_natCast_mul, exp_log hz, inv_mul_cancel₀ (pow_ne_zero _ hz)]
+
 /-- Local branch law for the principal complex logarithm: when `p₀ ∈ Complex.slitPlane` and
 `u → 0` along `l`, eventually
 `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`. -/
@@ -107,23 +113,6 @@ theorem eventually_log_mul_one_add {α : Type*} {l : Filter α} (p₀ : ℂ)
   have hε1 : ε ≤ π - p₀.arg := min_le_left _ _
   have hε2 : ε ≤ p₀.arg + π := min_le_right _ _
   exact ⟨by linarith, by linarith⟩
-
-/-- A fixed complex shift does not change the principal logarithm at `+∞`: for every `z : ℂ`,
-`log (t + z) - log t → 0` as the real variable `t → +∞`. -/
-theorem tendsto_log_ofReal_add_sub_log_ofReal (z : ℂ) :
-    Tendsto (fun t : ℝ ↦ log ((t : ℂ) + z) - log (t : ℂ)) atTop (𝓝 0) := by
-  have h₁ : Tendsto (fun t : ℝ ↦ 1 + z * (t : ℂ)⁻¹) atTop (𝓝 1) := by
-    simpa using (tendsto_inv_atTop_zero.ofReal.const_mul z).const_add 1
-  have h₂ : Tendsto (fun t : ℝ ↦ log (1 + z * (t : ℂ)⁻¹)) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using (continuousAt_clog one_mem_slitPlane).tendsto.comp h₁
-  refine h₂.congr' ?_
-  filter_upwards [eventually_gt_atTop 0, h₁.eventually_ne one_ne_zero] with t ht hne
-  -- factor out the positive real `t`, so that `log_ofReal_mul` splits the logarithm
-  have hfac : (t : ℂ) + z = t * (1 + z * (t : ℂ)⁻¹) := by
-    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
-    field_simp
-  rw [hfac, log_ofReal_mul ht hne, ofReal_log ht.le]
-  ring
 
 open Set in
 /-- Where `log` is continuous within `S` at `z₀`, it maps `S ∖ {z₀}` near `z₀` to points near

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Induction.Conjugate
 public import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.CharacterTable.Determined
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # The inertia group of a representation of a normal subgroup
@@ -220,8 +221,7 @@ theorem mem_inertia {V : FDRep k N} [Simple V] {g : G}
     exact CategoryTheory.simple_obj _ V
   have := FDRep.isIrreducible_of_simple (conjNormalFDRep g V)
   obtain ⟨i⟩ := nonempty_fdRepIso_iff.mpr
-    ⟨IntertwiningMap.ofBijective q
-      ((_root_.Representation.IsIrreducible.bijective_or_eq_zero q).resolve_right hq)⟩
+    (_root_.Representation.IsIrreducible.nonempty_equiv_of_ne_zero q hq)
   exact mem_inertia_iff.mpr ⟨i.symm⟩
 
 /-- If an intertwiner `g : V → σ` followed by an intertwiner `p` from the conjugate of `σ` by `s⁻¹`

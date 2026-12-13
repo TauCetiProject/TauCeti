@@ -197,8 +197,7 @@ noncomputable def standard (Acrys : Type*) [CommRing Acrys]
   phiW := frobenius
   toAcrys := toAcrys
   acrysToBdRPlus := acrysToBdRPlus
-  toBdRPlus := (algebraMap (Localization.Away (p : WittVector p (PreTilt O p)))
-    (BDeRhamPlus O p)).comp (algebraMap _ _)
+  toBdRPlus := toBDeRhamPlus O p
   xi := TauCeti.WittVector.cyclotomicXi p ε
   mu := TauCeti.WittVector.cyclotomicMu p ε
 
@@ -244,9 +243,7 @@ theorem standard_acrysToBdRPlus :
 `W(O♭) → W(O♭)[1/p] → B_dR⁺` into the completion. -/
 @[simp]
 theorem standard_toBdRPlus :
-    (standard O p Acrys toAcrys acrysToBdRPlus ε).toBdRPlus =
-      (algebraMap (Localization.Away (p : WittVector p (PreTilt O p))) (BDeRhamPlus O p)).comp
-        (algebraMap _ _) := (rfl)
+    (standard O p Acrys toAcrys acrysToBdRPlus ε).toBdRPlus = toBDeRhamPlus O p := (rfl)
 
 /-- The period `ξ` of the standard dictionary is the cyclotomic period
 `TauCeti.WittVector.cyclotomicXi p ε = ∑_{j < p} [ε ^ (1 / p)] ^ j`. -/
@@ -290,9 +287,7 @@ theorem standard_isNormalized {R : Type*} [CommRing R] [UniformSpace R] [IsUnifo
     [IsAdicComplete (span {(p : O)}) O] (hO : IsRingOfIntegralElements O) {Acrys : Type*}
     [CommRing Acrys] {toAcrys : WittVector p (PreTilt O p) →+* Acrys}
     {acrysToBdRPlus : Acrys →+* BDeRhamPlus O p}
-    (hcomp : acrysToBdRPlus.comp toAcrys =
-      (algebraMap (Localization.Away (p : WittVector p (PreTilt O p))) (BDeRhamPlus O p)).comp
-        (algebraMap _ _))
+    (hcomp : acrysToBdRPlus.comp toAcrys = toBDeRhamPlus O p)
     {ε : PreTilt O p} (hε : ε.IsPrimitiveRootSystem) :
     (standard O p Acrys toAcrys acrysToBdRPlus ε).IsNormalized p where
   thetaTilde_apply x := TauCeti.WittVector.fontaineThetaShifted_one_apply x

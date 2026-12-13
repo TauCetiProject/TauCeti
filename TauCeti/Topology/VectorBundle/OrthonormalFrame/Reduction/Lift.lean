@@ -232,7 +232,9 @@ theorem ReductionFiber.frame_smul_apply {x : X} (φ : ReductionFiber S x) (g : H
     (v : Fin n → ℝ) :
     (op g • φ).val.frame (WithLp.toLp 2 v) =
       φ.val.frame (WithLp.toLp 2 ((euclideanLinearEquivHom ℝ (Fin n)).comp H.subtype g v)) := by
-  simp [← Unitary.coe_linearIsometryEquiv_apply]
+  -- `op_smul_eq_smul` would need the nonexistent instance `SMul H (ReductionFiber S x)`, and
+  -- refuting that search takes nearly the whole default instance budget.
+  simp [-op_smul_eq_smul, ← Unitary.coe_linearIsometryEquiv_apply]
 
 /-- **A locally trivial reduction of the orthonormal frame bundle modelled on `ℝⁿ` is a lift of
 the orthonormal frame bundle** along `H → O(n) → GL(ℝⁿ)`: its principal bundle is the reduction,

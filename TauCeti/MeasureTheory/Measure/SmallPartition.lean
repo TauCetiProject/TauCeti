@@ -21,12 +21,21 @@ the first ball of the cover containing it, so the atoms are the `disjointed` set
 Each atom is an intersection of a ball with complements of balls, so its frontier is null too
 (`TauCeti.null_frontier_disjointed`).
 
+The points within distance `η` of a point with a different label form an open set
+(`TauCeti.nearLabelBoundary a η`). When the atoms have null frontiers, its measure tends to `0`
+with `η` (`TauCeti.exists_measure_nearLabelBoundary_lt`).
+
 These partitions are the input to the comparison of measure entropy with topological entropy.
+
+## Main definitions
+
+* `TauCeti.nearLabelBoundary a η`: the points within distance `η` of a point with another label.
 -/
 
 public section
 
 open MeasureTheory Metric Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -37,6 +46,74 @@ theorem null_frontier_disjointed {α ι : Type*} [TopologicalSpace α] [Measurab
   refine disjointedRec (p := fun s ↦ μ (frontier s) = 0) (fun s j hs ↦ ?_) (h i)
   rw [Set.sdiff_eq]
   exact null_frontier_inter hs (by rw [frontier_compl]; exact h j)
+
+section LabelBoundary
+
+variable {X ι : Type*} [PseudoMetricSpace X] {a : X → ι}
+
+/-- The points within distance `η` of a point with a different label under `a`. -/
+def nearLabelBoundary (a : X → ι) (η : ℝ) : Set X :=
+  {z | ∃ w, dist z w < η ∧ a w ≠ a z}
+
+theorem nearLabelBoundary_def (a : X → ι) (η : ℝ) :
+    nearLabelBoundary a η = {z | ∃ w, dist z w < η ∧ a w ≠ a z} :=
+  (rfl)
+
+@[simp]
+theorem mem_nearLabelBoundary {η : ℝ} {z : X} :
+    z ∈ nearLabelBoundary a η ↔ ∃ w, dist z w < η ∧ a w ≠ a z :=
+  (Iff.rfl)
+
+/-- Outside `nearLabelBoundary a η`, points at distance less than `η` have the same label. -/
+theorem eq_of_notMem_nearLabelBoundary {η : ℝ} {z w : X} (hz : z ∉ nearLabelBoundary a η)
+    (hw : dist z w < η) : a w = a z := by
+  by_contra h
+  exact hz (mem_nearLabelBoundary.2 ⟨w, hw, h⟩)
+
+/-- `nearLabelBoundary a η` is open, for any label `a`. -/
+theorem isOpen_nearLabelBoundary (a : X → ι) (η : ℝ) : IsOpen (nearLabelBoundary a η) := by
+  refine Metric.isOpen_iff.2 fun z hz ↦ ?_
+  obtain ⟨w, hw, hne⟩ := mem_nearLabelBoundary.1 hz
+  refine ⟨η - dist z w, sub_pos.2 hw, fun z' hz' ↦ mem_nearLabelBoundary.2 ?_⟩
+  rw [mem_ball] at hz'
+  by_cases h : a z' = a z
+  · exact ⟨w, by linarith [dist_triangle z' z w], by rwa [h]⟩
+  · exact ⟨z, by linarith [dist_nonneg (x := z) (y := w)], Ne.symm h⟩
+
+theorem nearLabelBoundary_mono : Monotone (nearLabelBoundary a) :=
+  fun _ _ hη _ hz ↦ by
+    obtain ⟨w, hw, hne⟩ := mem_nearLabelBoundary.1 hz
+    exact mem_nearLabelBoundary.2 ⟨w, hw.trans_le hη, hne⟩
+
+/-- A point within every distance of a point with a different label lies on the frontier of an
+atom. -/
+theorem iInter_nearLabelBoundary_subset :
+    ⋂ j : ℕ, nearLabelBoundary a (1 / (j + 1)) ⊆ ⋃ i, frontier (a ⁻¹' {i}) := by
+  intro z hz
+  refine mem_iUnion.2 ⟨a z, subset_closure (mem_preimage.2 rfl), fun hint ↦ ?_⟩
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 isOpen_interior z hint
+  obtain ⟨j, hj⟩ := exists_nat_one_div_lt hδ
+  obtain ⟨w, hw, hne⟩ := mem_nearLabelBoundary.1 (mem_iInter.1 hz j)
+  exact hne (interior_subset (hball (mem_ball'.2 (hw.trans hj))))
+
+/-- For a finite measure and a label with countably many values whose atoms have null frontiers,
+`nearLabelBoundary a η` has arbitrarily small measure for small `η > 0`. -/
+theorem exists_measure_nearLabelBoundary_lt [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} [IsFiniteMeasure μ] [Countable ι] (hnull : ∀ i, μ (frontier (a ⁻¹' {i})) = 0)
+    {α : ℝ≥0∞} (hα : 0 < α) :
+    ∃ η > 0, μ (nearLabelBoundary a η) < α := by
+  have hmeas (j : ℕ) : NullMeasurableSet (nearLabelBoundary a (1 / (j + 1))) μ :=
+    (isOpen_nearLabelBoundary a _).measurableSet.nullMeasurableSet
+  have hanti : Antitone fun j : ℕ ↦ nearLabelBoundary a (1 / (j + 1)) := fun i j hij ↦
+    nearLabelBoundary_mono (Nat.one_div_le_one_div hij)
+  have hlim := tendsto_measure_iInter_atTop hmeas hanti ⟨0, measure_ne_top μ _⟩
+  have h0 : μ (⋂ j : ℕ, nearLabelBoundary a (1 / (j + 1))) = 0 :=
+    measure_mono_null iInter_nearLabelBoundary_subset (measure_iUnion_null hnull)
+  rw [h0] at hlim
+  obtain ⟨j, hj⟩ := ((tendsto_order.1 hlim).2 α hα).exists
+  exact ⟨1 / (j + 1), Nat.one_div_pos_of_nat, hj⟩
+
+end LabelBoundary
 
 end TauCeti
 

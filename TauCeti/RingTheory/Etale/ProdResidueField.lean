@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.RingTheory.Etale.Locus
 import TauCeti.RingTheory.Localization.LocalizationLocalization
 
 /-!
@@ -88,8 +89,7 @@ theorem isEtaleAt_prod_residueField (q : Ideal (A × ResidueField A)) [q.IsPrime
     exact Algebra.FormallyEtale.of_equiv
       ((IsLocalization.algEquiv (Submonoid.powers ((1, 0) : A × ResidueField A)) A
         (Localization.Away ((1, 0) : A × ResidueField A))).restrictScalars A)
-  exact Algebra.mem_etaleLocus_iff.mp (Algebra.basicOpen_subset_etaleLocus_iff.mpr hloc
-    ((PrimeSpectrum.mem_basicOpen _ ⟨q, inferInstance⟩).mpr (fst_one_notMem A q hq)))
+  exact Algebra.isEtaleAt_of_formallyEtale_away_of_notMem q (fst_one_notMem A q hq)
 
 /-- Every localization of `A × κ(A)` at a prime is isomorphic to a localization of `A` or of
 `κ(A)` at a prime, according to whether the prime omits `(1, 0)` or `(0, 1)`. -/

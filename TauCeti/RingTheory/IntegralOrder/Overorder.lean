@@ -23,6 +23,10 @@ Over a noetherian `R` this module is noetherian, so the overorders of `Λ` satis
 chain condition. This is the finiteness input for the existence of maximal orders containing a given
 order.
 
+When instead the integral closure of a noetherian `R` in a commutative `E` is a finite `R`-module,
+every subalgebra between an order `Λ` and the integral closure is finitely generated, so the
+overorders of `Λ` are exactly the interval `[Λ, 𝓞_E]` of subalgebras.
+
 For the integral group ring of a finite group, the group order itself is a common denominator
 for all overorders. The regular trace of the product with the inverse of a group basis element
 extracts the corresponding coefficient multiplied by the group order.
@@ -35,6 +39,11 @@ extracts the corresponding coefficient multiplied by the group order.
   every such `Γ` lies in `r⁻¹ • span R e`.
 * `TauCeti.IntegralOrder.IsOrder.wellFoundedGT_overorder`: over a noetherian integrally closed `R`,
   the orders containing a given order satisfy the ascending chain condition.
+* `TauCeti.IntegralOrder.IsOrder.isOrder_iff_le_integralClosure`: over a noetherian `R` whose
+  integral closure in `E` is a finite `R`-module, a subalgebra containing an order is an order
+  exactly when it lies in the integral closure.
+* `TauCeti.IntegralOrder.IsOrder.setOf_overorder_eq_Icc`: in that setting, the overorders of `Λ`
+  form the interval `[Λ, 𝓞_E]`.
 * `TauCeti.IntegralOrder.card_smul_mem_groupRingSubalgebra`: the group order clears denominators
   in every integral overorder of `R[G]`.
 
@@ -49,6 +58,37 @@ public section
 open Module Submodule Pointwise
 
 namespace TauCeti.IntegralOrder
+
+section Commutative
+
+variable {R F E : Type*} [CommRing R] [CommRing F] [CommRing E] [Algebra F E] [Algebra R E]
+  [IsNoetherianRing R] [Module.Finite R (integralClosure R E)]
+
+namespace IsOrder
+
+variable {Λ Γ : Subalgebra R E}
+
+/-- Over a noetherian ring `R` whose integral closure in `E` is a finite `R`-module, a subalgebra
+containing an order is an order exactly when it lies in the integral closure of `R`. -/
+theorem isOrder_iff_le_integralClosure (hΛ : IsOrder F Λ) (hle : Λ ≤ Γ) :
+    IsOrder F Γ ↔ Γ ≤ integralClosure R E := by
+  refine ⟨le_integralClosure, fun h => ?_⟩
+  have : Module.Finite R Γ := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule Γ)).2
+    ((Module.Finite.iff_fg (N := Subalgebra.toSubmodule (integralClosure R E))).1
+      inferInstance |>.of_le h)
+  exact hΛ.of_le hle
+
+/-- **Overorders form an interval.** Over a noetherian ring `R` whose integral closure in `E` is a
+finite `R`-module, the orders containing an order `Λ` are exactly the subalgebras between `Λ` and
+the integral closure of `R`. -/
+theorem setOf_overorder_eq_Icc (hΛ : IsOrder F Λ) :
+    {Γ : Subalgebra R E | Λ ≤ Γ ∧ IsOrder F Γ} = Set.Icc Λ (integralClosure R E) := by
+  ext Γ
+  exact and_congr_right fun hle => hΛ.isOrder_iff_le_integralClosure hle
+
+end IsOrder
+
+end Commutative
 
 variable {R F E : Type*} [CommRing R] [Field F] [Ring E]
   [Algebra R F] [IsFractionRing R F] [Algebra F E] [Algebra R E] [IsScalarTower R F E]

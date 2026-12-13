@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
@@ -14,6 +16,8 @@ public import TauCeti.GroupTheory.Perm.SumCongr
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
+import TauCeti.GroupTheory.GroupAction.Burnside
+import TauCeti.GroupTheory.GroupAction.DomAct
 import TauCeti.GroupTheory.Perm.Partition
 
 /-!
@@ -32,7 +36,15 @@ permutation characters of the symmetric group: an invariant colouring with presc
 multiplicities is a tabloid fixed by `π`, so these coefficients are the values of the permutation
 characters of the Young permutation modules.
 
+Summing over the elements of a group `G` of permutations counts each colouring once for each
+element of its stabilizer. The stabilizers of the colourings in one orbit have orders summing to
+`|G|`, so the sum is `|G|` times the sum of one monomial for each orbit: this is the polynomial
+identity behind Pólya's enumeration theorem.
+
 ## Main results
+
+* `TauCeti.pderiv_psum`: the partial derivative of a power sum is a power of a single
+  variable multiplied by the degree.
 
 * `TauCeti.psumPart_isSymmetric` and `TauCeti.isHomogeneous_psumPart`: a product of power sums
   over a partition of `n` is symmetric and homogeneous of degree `n`, that is, it lies in
@@ -45,6 +57,9 @@ characters of the Young permutation modules.
   is the generating function of the `π`-invariant colourings.**
 * `TauCeti.coeff_psumPart_partition`: its coefficient at `x^d` counts the `π`-invariant colourings
   with `d i` points of each colour `i`.
+* `TauCeti.sum_psumPart_partition_eq_natCard_nsmul_sum_quotient`: summed over a group `G` of
+  permutations, the power-sum products give `|G|` times the sum of the monomials `∏_a x_{f a}` of
+  one colouring `f` in each `G`-orbit.
 * `TauCeti.sum_card_smul_psumPart_partition`: **averaged over `Equiv.Perm α` against the number of
   invariant colourings with fiber sizes `r`, the power-sum products give `(card α)! • ∏ᵢ h_{r i}`.**
 
@@ -74,6 +89,17 @@ theorem psumPart_isSymmetric [Fintype σ] {n : ℕ} (μ : n.Partition) :
 /-- The power sum `p_k = ∑ᵢ xᵢ ^ k` is homogeneous of degree `k`. -/
 theorem isHomogeneous_psum [Fintype σ] (k : ℕ) : (psum σ R k).IsHomogeneous k :=
   IsHomogeneous.sum _ _ _ fun i _ => isHomogeneous_X_pow i k
+
+/-- The `i`-th partial derivative of the degree-`n` power sum is `n * X i ^ (n - 1)`. -/
+@[simp]
+theorem pderiv_psum [Fintype σ] (i : σ) (n : ℕ) :
+    pderiv i (psum σ R n) = (n : MvPolynomial σ R) * X i ^ (n - 1) := by
+  classical
+  rw [psum, map_sum, Finset.sum_eq_single i]
+  · simp only [pderiv_pow, pderiv_X_self, mul_one]
+  · intro j _ hji
+    rw [pderiv_pow, pderiv_X_of_ne hji, mul_zero]
+  · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
 
 variable {R} in
 /-- **Stability of the power sums of positive degree**: setting the last of `d + 1` variables to
@@ -186,6 +212,31 @@ theorem coeff_psumPart_partition (π : Perm α) (d : σ →₀ ℕ) :
     simp only [eq_comm]
   rw [psumPart_partition_eq_sum_prod_X, coeff_sum]
   simp only [hX, coeff_monomial, sum_boole, filter_filter, hcontent]
+
+/-- **Burnside's lemma for the power sums of a permutation group.** For a group `G` of
+permutations of `α`, acting on the colourings `f : α → σ` by precomposition, the sum of the
+power-sum products over the cycle types of the elements of `G` is `|G|` times the sum, over the
+orbits, of the monomial `∏_a x_{f a}` of one colouring `f` in each orbit:
+
+`∑_{g ∈ G} p_{ρ(g)} = |G| • ∑_{orbits} ∏_a x_{f a}`. -/
+theorem sum_psumPart_partition_eq_natCard_nsmul_sum_quotient (G : Subgroup (Perm α))
+    [Fintype G] [Fintype (_root_.MulAction.orbitRel.Quotient Gᵈᵐᵃ (α → σ))] :
+    ∑ g : G, psumPart σ R (g : Perm α).partition =
+      Nat.card G • ∑ ω : _root_.MulAction.orbitRel.Quotient Gᵈᵐᵃ (α → σ),
+        ∏ a, (X (ω.out a) : MvPolynomial σ R) := by
+  classical
+  have := Fintype.ofEquiv G (DomMulAct.mk (M := G))
+  have hX (c : Gᵈᵐᵃ) (f : α → σ) : ∏ a, (X ((c • f) a) : MvPolynomial σ R) = ∏ a, X (f a) :=
+    DomMulAct.prod_smul_apply c f X
+  rw [← Nat.card_congr (DomMulAct.mk (M := G)).symm,
+    ← sum_sum_fixedBy_eq_natCard_nsmul_sum_quotient (fun f : α → σ => ∏ a, (X (f a) :
+      MvPolynomial σ R)) hX,
+    ← Fintype.sum_equiv (DomMulAct.mk (M := G)) _ _ fun _ => rfl]
+  refine sum_congr rfl fun g _ => ?_
+  rw [psumPart_partition_eq_sum_prod_X]
+  -- A colouring is fixed by `g` exactly when it is constant along `g`.
+  refine sum_congr (Finset.ext fun f => ?_) fun _ _ => rfl
+  simp [funext_iff, DomMulAct.smul_apply, Subgroup.smul_def, Perm.smul_def]
 
 end InvariantColouring
 

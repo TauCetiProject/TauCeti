@@ -23,6 +23,9 @@ needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
 Multiplying a complex number by a natural number scales its imaginary part by that natural
 number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`).
 
+The points `n + 1 + iy` lie in the open right half-plane
+(`Complex.re_natCast_add_one_add_mul_I_pos`).
+
 Even natural powers of `I` simplify via `Complex.I_pow_two_mul`: `I ^ (2 * k) = (-1 : ℂ) ^ k`, and
 the imaginary part of `I ^ n * w` is given by `Complex.im_I_pow_two_mul_mul` (even `n`) and
 `Complex.im_I_pow_two_mul_add_one_mul` (odd `n`). For odd `n`, the Gauss-sum phase factor
@@ -60,6 +63,11 @@ theorem im_natCast_mul_pos {k : ℕ} {z : ℂ} (hk : 0 < k) (hz : 0 < z.im) :
     0 < ((k : ℂ) * z).im := by
   rw [im_natCast_mul]
   exact mul_pos (Nat.cast_pos.mpr hk) hz
+
+/-- A positive shifted natural number plus a purely imaginary number has positive real part. -/
+theorem re_natCast_add_one_add_mul_I_pos (n : ℕ) (y : ℝ) :
+    0 < ((n : ℂ) + 1 + y * I).re := by
+  simpa using (by positivity : 0 < (n : ℝ) + 1)
 
 /-- For real `t`, the complex number `1 + t ^ 2` is nonzero. -/
 theorem one_add_ofReal_sq_ne_zero (t : ℝ) : 1 + (t : ℂ) ^ 2 ≠ 0 := by

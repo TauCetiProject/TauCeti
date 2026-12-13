@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.FormalGroup.Height.Ideal
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Regular.Flat
 import Mathlib.Tactic.Algebraize
+import TauCeti.RingTheory.Regular.PrimePair
 
 /-!
 # The Hasse invariant as Landweber's `v₁` for Weierstrass formal groups
@@ -214,15 +215,9 @@ theorem isRegular_natCast_coeff_invariantDifferential (hp : p.Prime) :
   have hprime : Prime (p : MvPolynomial Coeff ℤ) := by
     rw [← map_natCast MvPolynomial.C]
     exact (MvPolynomial.prime_C_iff Coeff).mpr (Nat.prime_iff_prime_int.mp hp)
-  refine ⟨(isWeaklyRegular_cons_iff _ _ _).mpr ⟨IsSMulRegular.of_ne_zero hprime.ne_zero,
-    (isWeaklyRegular_singleton_iff _ _).mpr ?_⟩, ?_⟩
-  · -- `p ∣ A x` forces `p ∣ x`, since `p` is prime and does not divide `A`
-    rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
-    intro x hx
-    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    obtain ⟨z, hz⟩ := (hprime.dvd_or_dvd ⟨y, hy.symm⟩).resolve_left
-      (not_natCast_dvd_coeff_invariantDifferential hp)
-    exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨z, trivial, hz.symm⟩
+  -- `p` is prime and does not divide `A`
+  refine ⟨isWeaklyRegular_pair_of_prime hprime (not_natCast_dvd_coeff_invariantDifferential hp),
+    ?_⟩
   · -- the quotient by `(p, A) = I₂` is nonzero
     rw [Ideal.ofList_cons, Ideal.ofList_singleton, ← Ideal.span_insert,
       ← heightIdeal_formalGroup_two curve hp, Ideal.smul_eq_mul, Ideal.mul_top]

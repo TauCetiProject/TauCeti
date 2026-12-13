@@ -14,6 +14,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.MvPowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -75,8 +76,12 @@ series follow from the corresponding identities of linear forms.
   is a left-regular element.
 * `TauCeti.exists_lubinTate_interpolation`: **Lubin–Tate interpolation**, existence and uniqueness
   over `O` and over its fraction field.
-* `TauCeti.IsLubinTateSeries.map`: base change along a local homomorphism carries Lubin–Tate
-  series to Lubin–Tate series as soon as it carries one of them to one.
+* `TauCeti.IsLubinTateSeries.exponent_eq`: a Lubin–Tate series determines its exponent `q`.
+* `TauCeti.IsLubinTateSeries.map`: mapping coefficients along a local ring homomorphism sending
+  `π` to `π′` carries Lubin–Tate series for `π` to Lubin–Tate series for `π′`.
+* `TauCeti.IsLubinTateSeries.map_of_irreducible`: for a uniformizer of a DVR, a coefficient map
+  carrying one Lubin–Tate series to a Lubin–Tate series carries all of them, without assuming
+  that the map is local.
 * `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution.
 * `TauCeti.IsLubinTateInterpolant.unique`: uniqueness of solutions.
 
@@ -119,6 +124,12 @@ theorem IsLubinTateSeries.exponent_ne_zero {π : O} {q : ℕ} {f : O⟦X⟧}
   have h := congrArg (coeff 0) hf.map_residue
   simp [coeff_map, coeff_zero_eq_constantCoeff_apply, hf.constantCoeff_eq_zero] at h
 
+/-- A local ring admitting a Lubin–Tate series whose exponent is its residue-field cardinality
+has finite residue field. -/
+theorem IsLubinTateSeries.finite_residueField {π : O} {f : O⟦X⟧}
+    (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f) : Finite (ResidueField O) :=
+  Nat.finite_of_card_ne_zero hf.exponent_ne_zero
+
 /-- A Lubin–Tate series can be substituted into power series. -/
 theorem IsLubinTateSeries.hasSubst {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTateSeries π q f) :
     HasSubst f :=
@@ -132,21 +143,46 @@ theorem isLubinTateSeries_C_mul_X_add_X_pow {π : O} (hπ : π ∈ maximalIdeal 
   coeff_one := by simp [coeff_X_pow]; omega
   map_residue := by simp [(residue_eq_zero_iff π).mpr hπ]
 
-/-- Base change along a local homomorphism `φ` carries the Lubin–Tate series `g` for `π` and `q`
-to a Lubin–Tate series for `φ π` and `q'` once it does so for one Lubin–Tate series `f`: both
-images reduce to `X ^ q`, and so `q = q'`. -/
-theorem IsLubinTateSeries.map {O' : Type*} [CommRing O'] [IsLocalRing O'] (φ : O →+* O')
-    [hφ : IsLocalHom φ] {π : O} {q q' : ℕ} {f g : O⟦X⟧} (hg : IsLubinTateSeries π q g)
-    (hf : IsLubinTateSeries π q f) (hf' : IsLubinTateSeries (φ π) q' (f.map φ)) :
-    IsLubinTateSeries (φ π) q' (g.map φ) := by
-  have hred {p : O⟦X⟧} (hp : IsLubinTateSeries π q p) :
-      (p.map φ).map (residue O') = X ^ q := by
+/-- A Lubin–Tate series determines its reduction exponent: `X ^ q` and `X ^ q'` agree over the
+residue field only when `q = q'`. -/
+theorem IsLubinTateSeries.exponent_eq {π π' : O} {q q' : ℕ} {f : O⟦X⟧}
+    (hf : IsLubinTateSeries π q f) (hf' : IsLubinTateSeries π' q' f) : q = q' := by
+  simpa [coeff_X_pow] using congrArg (coeff q) (hf'.map_residue.symm.trans hf.map_residue)
+
+/-- Mapping the coefficients of a Lubin–Tate series along a local ring homomorphism `φ` that sends
+`π` to `π′` gives a Lubin–Tate series for `π′` with the same exponent `q`. In particular the
+condition is transported along ring isomorphisms of local rings. -/
+theorem IsLubinTateSeries.map {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTateSeries π q f)
+    {O' : Type*} [CommRing O'] [IsLocalRing O'] (φ : O →+* O') [IsLocalHom φ] {π' : O'}
+    (hπ : φ π = π') : IsLubinTateSeries π' q (f.map φ) where
+  constantCoeff_eq_zero := by rw [constantCoeff_map, hf.constantCoeff_eq_zero, map_zero]
+  coeff_one := by rw [coeff_map, hf.coeff_one, hπ]
+  map_residue := by
     rw [← RingHom.comp_apply, ← PowerSeries.map_comp, ← ResidueField.map_comp_residue,
-      PowerSeries.map_comp, RingHom.comp_apply, hp.map_residue, map_pow, map_X]
-  have hq : q = q' := by
-    simpa [coeff_X_pow] using congrArg (coeff q) (hf'.map_residue.symm.trans (hred hf))
-  refine ⟨?_, by rw [coeff_map, hg.coeff_one], hq ▸ hred hg⟩
-  rw [PowerSeries.constantCoeff_map, hg.constantCoeff_eq_zero, map_zero]
+      PowerSeries.map_comp, RingHom.comp_apply, hf.map_residue, map_pow, map_X]
+
+/-- A coefficient map from a DVR that carries one Lubin–Tate series for a uniformizer
+to a Lubin–Tate series also carries every series for that uniformizer and residue exponent. -/
+theorem IsLubinTateSeries.map_of_irreducible {R : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] {π : R} {f g : PowerSeries R} (hπ : Irreducible π)
+    {S : Type*} [CommRing S] [IsLocalRing S] {q q' : ℕ}
+    (φ : R →+* S) (hg : IsLubinTateSeries π q g) (hf₀ : IsLubinTateSeries π q f)
+    (hf₁ : IsLubinTateSeries (φ π) q' (f.map φ)) :
+    IsLubinTateSeries (φ π) q' (g.map φ) := by
+  have hres : residue S (φ π) = if 1 = q' then 1 else 0 := by
+    simpa only [PowerSeries.coeff_map, hf₁.coeff_one, PowerSeries.coeff_X_pow] using
+      congrArg (PowerSeries.coeff 1) hf₁.map_residue
+  have hzero : residue S (φ π) = 0 := by
+    split at hres
+    · have hunit : IsUnit (1 - π) := isUnit_one_sub_self_of_mem_nonunits _ hπ.not_isUnit
+      have hne : residue S (φ (1 - π)) ≠ 0 :=
+        (residue_ne_zero_iff_isUnit _).2 (hunit.map φ)
+      exact (hne (by simp only [map_sub, map_one, hres, sub_self])).elim
+    · exact hres
+  have hnonunit : ¬ IsUnit (φ π) := fun hu ↦ (residue_ne_zero_iff_isUnit _).2 hu hzero
+  have := TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hnonunit
+  obtain rfl := (hf₀.map φ rfl).exponent_eq hf₁
+  exact hg.map φ rfl
 
 /-- A *Lubin–Tate polynomial* for `π` and `q`: a monic polynomial which, as a power series, is a
 Lubin–Tate series for `π` and `q`. Its constant coefficient is `0`, its linear coefficient is
@@ -190,19 +226,11 @@ theorem of_coeff (hmonic : f.Monic) (h₀ : f.coeff 0 = 0) (h₁ : f.coeff 1 = �
 sends `π` to `π′` preserves the Lubin–Tate condition with the same exponent `q`. -/
 theorem map (hf : IsLubinTatePolynomial π q f) {O' : Type*} [CommRing O']
     [IsLocalRing O'] (e : O →+* O') [IsLocalHom e] {π' : O'} (hπ : e π = π') :
-    IsLubinTatePolynomial π' q (f.map e) := by
-  have h₀ : (f.map e).coeff 0 = 0 := by
-    rw [Polynomial.coeff_map, hf.coeff_zero, map_zero]
-  have h₁ : (f.map e).coeff 1 = π' := by
-    rw [Polynomial.coeff_map, hf.coeff_one]
-    exact hπ
-  have hred : (f.map e).map (residue O') = Polynomial.X ^ q := by
-    calc
-      (f.map e).map (residue O') =
-          (f.map (residue O)).map (ResidueField.map e) := by
-        simp only [Polynomial.map_map, ResidueField.map_comp_residue]
-      _ = Polynomial.X ^ q := by rw [hf.map_residue, Polynomial.map_pow, Polynomial.map_X]
-  exact of_coeff (hf.monic.map e) h₀ h₁ hred
+    IsLubinTatePolynomial π' q (f.map e) where
+  monic := hf.monic.map e
+  isLubinTateSeries := by
+    rw [Polynomial.polynomial_map_coe]
+    exact hf.isLubinTateSeries.map e hπ
 
 end IsLubinTatePolynomial
 
@@ -229,7 +257,8 @@ private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : c
       (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
   have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
     (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
-  have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
+  have hg := MvPowerSeries.coeff_subst_toMvPowerSeries_of_le_order he hg₀
+  simp only [toMvPowerSeries_eq_subst] at hg
   rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
     RingHom.id_apply] at hg
   rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, smul_eq_mul, ← subst_def, ← subst_def] at hf
@@ -569,7 +598,7 @@ theorem IsLubinTateSeries.existsUnique_isLubinTateInterpolant [Finite σ]
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) (a : σ → O) :
     ∃! H, IsLubinTateInterpolant f g a H := by
-  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero hf.exponent_ne_zero
+  have := hf.finite_residueField
   obtain ⟨H, h, hu, _⟩ := exists_lubinTate_interpolation hπ hf hg (FractionRing O) a
   simp only [← toMvPowerSeries_eq_subst] at h hu
   exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦

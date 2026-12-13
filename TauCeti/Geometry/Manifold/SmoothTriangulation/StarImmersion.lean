@@ -179,8 +179,7 @@ private theorem exists_coord {g : StandardSimplex σ → E}
     intro w hw
     rw [← range_standardSimplex_coe] at hw
     obtain ⟨x, rfl⟩ := hw
-    rw [← Finset.range_standardSimplex_coordinates]
-    exact ⟨x, rfl⟩
+    exact Finset.standardSimplex_coordinates_mem_range_weights x
   refine ⟨F ∘ r, fun w => (F' (r w)).comp r, fun x => hFg x,
     fun w hw => (hFd _ (hmaps hw)).comp w r.hasFDerivWithinAt hmaps, ?_⟩
   exact (hFc.comp r.continuous.continuousOn hmaps).clm_comp continuousOn_const
@@ -533,7 +532,7 @@ variable [LinearOrder ι]
 omit [Fintype ι] [LinearOrder ι] in
 /-- On every closed simplex, a star immersion is the restriction of a `C¹` map in barycentric
 coordinates. -/
-private theorem exists_contDiffOn_faceInclusion (h : IsStarImmersion n f) (hn : 1 ≤ n)
+theorem exists_contDiffOn_faceInclusion (h : IsStarImmersion n f) (hn : 1 ≤ n)
     (σ : Face K) : ∃ F : (σ.val → ℝ) → E,
       (∀ x : StandardSimplex σ.val, F (fun a => x.val a) = f (faceInclusion K σ x)) ∧
         ContDiffOn ℝ 1 F (range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights) := by
@@ -596,13 +595,10 @@ private theorem hasDerivWithinAt_lineMap_of_hasFDerivWithinAt {σ : Finset ι}
       fun a : σ => b.val a) :
     HasDerivWithinAt (IccExtend zero_le_one (g ∘ StandardSimplex.lineMap b x))
       (F' ((fun a : σ => x.val a) - fun a : σ => b.val a)) (Icc 0 1) 0 := by
-  have hmem (y : StandardSimplex σ) :
-      (fun a : σ => y.val a) ∈ range fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights := by
-    rw [← Finset.range_standardSimplex_coordinates]
-    exact mem_range_self y
   have hline := hF.comp_hasDerivWithinAt_of_eq (0 : ℝ) AffineMap.hasDerivWithinAt_lineMap
     (fun t ht => (Convexity.StdSimplex.convex_range_toFun_comp_weights ℝ σ).lineMap_mem
-      (hmem b) (hmem x) ht) (by simp)
+      (Finset.standardSimplex_coordinates_mem_range_weights b)
+      (Finset.standardSimplex_coordinates_mem_range_weights x) ht) (by simp)
   refine hline.congr_of_mem (fun t ht => ?_) (left_mem_Icc.2 zero_le_one)
   rw [IccExtend_of_mem _ _ ht, comp_apply, comp_apply, ← hFg]
   congr 1

@@ -52,6 +52,8 @@ parametrized by the unit interval: when `X` is a point, the Moore loops at it fo
   the constant loop of length zero.
 * `TauCeti.MooreLoopSpace.map`: the continuous monoid homomorphism induced by a based map.
 * `TauCeti.MooreLoopSpace.symm`: the reversal of a Moore loop, which reverses products.
+* `TauCeti.MooreLoopSpace.symmHom`: the reversal of Moore loops as a continuous anti-homomorphism
+  `MooreLoopSpace X x →ₜ* (MooreLoopSpace X x)ᵐᵒᵖ`.
 * `TauCeti.MooreLoopSpace.lengthHom`: the length, a continuous monoid homomorphism to `[0, ∞)`,
   with the constant loops `TauCeti.MooreLoopSpace.constOfLengthHom` as a section.
 
@@ -65,7 +67,8 @@ parametrized by the unit interval: when `X` is a point, the Moore loops at it fo
 * `Continuous.moorePath_trans`: concatenation is continuous.
 * `TauCeti.MoorePath.isClosed_pathsBetween`: the paths between closed subsets form a closed
   subspace.
-* `TauCeti.MooreLoopSpace.instContinuousMul`: the Moore loop space is a topological monoid.
+* `TauCeti.MooreLoopSpace.instContinuousMul`: the Moore loop space is a topological monoid; it
+  is left cancellative, and Hausdorff when `X` is.
 * `TauCeti.MooreLoopSpace.lengthHomeomorph`: the Moore loop space of a point is `[0, ∞)`.
 
 ## References
@@ -146,6 +149,10 @@ theorem isEmbedding_length_toContinuousMap :
     Topology.IsEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap) where
   eq_induced := rfl
   injective _ _ h := ext (Prod.ext_iff.1 h).1 fun t ↦ congr($((Prod.ext_iff.1 h).2) t)
+
+/-- The Moore paths in a Hausdorff space form a Hausdorff space. -/
+instance [T2Space X] : T2Space (MoorePath X) :=
+  isEmbedding_length_toContinuousMap.t2Space
 
 @[fun_prop]
 theorem continuous_length : Continuous (length : MoorePath X → ℝ≥0) :=
@@ -753,6 +760,10 @@ theorem isEmbedding_toMoorePath :
 theorem continuous_toMoorePath : Continuous (toMoorePath : MooreLoopSpace X x → MoorePath X) :=
   isEmbedding_toMoorePath.continuous
 
+/-- The Moore loop space of a Hausdorff space is Hausdorff. -/
+instance [T2Space X] : T2Space (MooreLoopSpace X x) :=
+  isEmbedding_toMoorePath.t2Space
+
 instance : One (MooreLoopSpace X x) :=
   ⟨⟨MoorePath.refl x, MoorePath.source_refl x, MoorePath.target_refl x⟩⟩
 
@@ -774,6 +785,19 @@ instance : Monoid (MooreLoopSpace X x) where
   mul_assoc γ δ ε := ext (MoorePath.trans_assoc _ _ _ _ _)
   one_mul γ := ext (MoorePath.refl_trans _ _)
   mul_one γ := ext (MoorePath.trans_refl _ _)
+
+/-- Moore loops can be cancelled on the left: the loop `δ` is read off `γ * δ` after time
+`γ.length`. -/
+instance : IsLeftCancelMul (MooreLoopSpace X x) where
+  mul_left_cancel γ δ δ' h := by
+    have h' : γ.toMoorePath.trans δ.toMoorePath (by simp) =
+        γ.toMoorePath.trans δ'.toMoorePath (by simp) := by
+      simpa only [toMoorePath_mul] using congrArg toMoorePath h
+    have hL := congrArg MoorePath.length h'
+    rw [MoorePath.length_trans, MoorePath.length_trans] at hL
+    refine ext (MoorePath.ext (add_left_cancel hL) fun t ↦ ?_)
+    rw [← MoorePath.trans_apply_length_add γ.toMoorePath δ.toMoorePath (by simp), h',
+      MoorePath.trans_apply_length_add]
 
 /-- The Moore loop space is a topological monoid. -/
 instance instContinuousMul : ContinuousMul (MooreLoopSpace X x) where
@@ -800,6 +824,12 @@ theorem toMoorePath_apply_zero (γ : MooreLoopSpace X x) : γ.toMoorePath 0 = x 
 @[simp]
 theorem toMoorePath_apply_length (γ : MooreLoopSpace X x) : γ.toMoorePath γ.length = x :=
   γ.target_eq
+
+/-- Up to the length of `γ`, the loop `γ * δ` runs through `γ`. -/
+theorem toMoorePath_mul_apply_of_le (γ δ : MooreLoopSpace X x) {t : ℝ≥0} (ht : t ≤ γ.length) :
+    (γ * δ).toMoorePath t = γ.toMoorePath t := by
+  rw [toMoorePath_mul]
+  exact MoorePath.trans_apply_of_le _ _ (by simp) ht
 
 @[simp]
 theorem length_one : (1 : MooreLoopSpace X x).length = 0 :=
@@ -995,6 +1025,18 @@ theorem symm_mul (γ δ : MooreLoopSpace X x) : (γ * δ).symm = δ.symm * γ.sy
 @[fun_prop]
 theorem continuous_symm : Continuous (symm : MooreLoopSpace X x → MooreLoopSpace X x) :=
   isEmbedding_toMoorePath.continuous_iff.2 continuous_toMoorePath.moorePath_symm
+
+/-- The **reversal of Moore loops** as a continuous anti-homomorphism of the Moore loop space,
+`γ ↦ γ.symm`. -/
+def symmHom : MooreLoopSpace X x →ₜ* (MooreLoopSpace X x)ᵐᵒᵖ where
+  toFun γ := MulOpposite.op γ.symm
+  map_one' := by simp
+  map_mul' γ δ := by simp
+  continuous_toFun := MulOpposite.continuous_op.comp continuous_symm
+
+@[simp]
+theorem symmHom_apply (γ : MooreLoopSpace X x) : symmHom γ = MulOpposite.op γ.symm :=
+  (rfl)
 
 /-- The Moore loop map of a based map commutes with reversal. -/
 @[simp]

@@ -35,6 +35,8 @@ along the differential-symbol presentation `Sₙ ⧸ Rₙ ≃ₗ[A] Ωⁿ`
 
 * `TauCeti.DeRham.freeDifferential_relations`: the free differential kills every relation.
 * `TauCeti.DeRham.d_elementary`: the value of `d` on elementary forms.
+* `TauCeti.DeRham.d_smul_of_D_eq_zero`: `d` commutes with multiplication by scalars
+  with vanishing Kähler differential.
 * `TauCeti.DeRham.d_unique`: the elementary-form rule determines `d`.
 * `TauCeti.DeRham.d_comp_d`: `d ∘ d = 0`.
 * `TauCeti.DeRham.oneEquiv_d_zeroEquiv_symm`: in degree zero, `d` is the universal derivation.
@@ -224,6 +226,14 @@ theorem d_smul (b : B) (ω : Forms A B n) :
     d A B n (b • ω) =
       TauCeti.ExteriorAlgebra.wedgeLeft (D A B b) n ω + b • d A B n ω :=
   Subtype.ext (by simp [coe_d, KaehlerDeRham.extDeriv_smul])
+
+/-- The de Rham differential commutes with multiplication by a scalar whose Kähler
+differential vanishes. -/
+theorem d_smul_of_D_eq_zero {b : B} (hb : D A B b = 0) (ω : Forms A B n) :
+    d A B n (b • ω) = b • d A B n ω := by
+  have hw : TauCeti.ExteriorAlgebra.wedgeLeft (D A B b) n ω = 0 :=
+    Subtype.ext (by simp [hb])
+  rw [d_smul, hw, zero_add]
 
 end
 

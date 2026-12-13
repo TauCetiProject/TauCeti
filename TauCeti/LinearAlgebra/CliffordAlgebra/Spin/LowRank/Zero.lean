@@ -122,7 +122,7 @@ theorem card_evenUnitaryGroup_of_subsingleton [Subsingleton V] [IsDomain K]
     (h2 : (2 : K) ≠ 0) :
     Nat.card (evenUnitaryGroup Q) = 2 := by
   rw [Nat.card_congr (evenUnitaryGroupEquivRootsOfUnityOfSubsingleton Q).toEquiv]
-  exact TauCeti.card_rootsOfUnity_two h2
+  exact TauCeti.card_rootsOfUnity_two_eq_two_iff.2 h2
 
 /-- In dimension zero, Mathlib's Lipschitz-defined Spin group has trivial image among Clifford
 units. -/
@@ -138,7 +138,7 @@ theorem range_spinGroup_toUnits_ne_evenUnitaryGroup_of_subsingleton [Subsingleto
     (spinGroup.toUnits : spinGroup Q →* (CliffordAlgebra Q)ˣ).range ≠ evenUnitaryGroup Q := by
   intro h
   have hroots : rootsOfUnity 2 K ≠ ⊥ :=
-    TauCeti.rootsOfUnity_eq_bot_iff.not.mpr (not_not.mpr ⟨-1, .neg_one_of_two_ne_zero h2⟩)
+    TauCeti.rootsOfUnity_eq_bot_iff.not.mpr (not_not.mpr ⟨-1, .neg_one_iff.2 h2⟩)
   rw [← Subgroup.nontrivial_iff_ne_bot] at hroots
   have := (evenUnitaryGroupEquivRootsOfUnityOfSubsingleton Q).toEquiv.nontrivial
   rw [Subgroup.nontrivial_iff_ne_bot, ← h] at this

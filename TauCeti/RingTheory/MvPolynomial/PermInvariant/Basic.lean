@@ -10,6 +10,9 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import Mathlib.Algebra.Algebra.Subalgebra.Tower
+import Mathlib.Algebra.MonoidAlgebra.MapDomain
+import Mathlib.RingTheory.AlgebraTower
 
 /-!
 # Invariant polynomials of a permutation group and their orbit-sum basis
@@ -29,6 +32,11 @@ of the monomials `X^f` with coefficient `1` over the orbit of `e`, is invariant.
 the distinct orbits form a basis of the invariant subalgebra over any commutative semiring
 (`TauCeti.MvPolynomial.permInvariantsBasis`).
 
+A basis of all polynomials over the `G`-invariants can be refined coefficientwise: if the
+coefficient ring `A` has a basis `c` over a subalgebra `T`, the products `C (c j) * b i` form a
+basis over the `G`-invariant polynomials with coefficients in `T`
+(`TauCeti.MvPolynomial.basisMulC`).
+
 For a variable `x`, the elementary symmetric polynomials `TauCeti.MvPolynomial.orbitEsymm R G x r`
 of the variables of the `G`-orbit of `x` are invariant as well, since every `g ∈ G` permutes that
 orbit.
@@ -46,6 +54,8 @@ the elementary symmetric polynomials of the orbits form a SAGBI basis
 * `TauCeti.MvPolynomial.orbitSum R G e`: the sum of the monomials over the `G`-orbit of `e`.
 * `TauCeti.MvPolynomial.permInvariantsBasis R G`: the orbit-sum basis of the invariant
   subalgebra, indexed by the `G`-orbits of exponent vectors.
+* `TauCeti.MvPolynomial.basisMulC c b hK`: the coefficientwise refinement of a basis `b` over
+  the `G`-invariants by a basis `c` of the coefficients.
 * `TauCeti.MvPolynomial.orbitEsymm R G x r`: the elementary symmetric polynomial of degree `r` in
   the variables of the `G`-orbit of `x`.
 
@@ -110,6 +120,13 @@ theorem mem_permInvariants_iff_forall_coeff_mapDomain :
 /-- Invariance under a larger group is a stronger condition. -/
 theorem permInvariants_anti (hGH : G ≤ H) : permInvariants R H ≤ permInvariants R G :=
   fun _ hp g hg ↦ hp g (hGH hg)
+
+/-- Renaming an invariant polynomial by two permutations in the same left coset of `G` gives the
+same polynomial. -/
+theorem rename_eq_rename_of_inv_mul_mem (hp : p ∈ permInvariants R G) {v w : Equiv.Perm σ}
+    (h : w⁻¹ * v ∈ G) : rename v p = rename w p := by
+  conv_rhs => rw [← hp _ h]
+  rw [rename_rename, ← Equiv.Perm.coe_mul, mul_inv_cancel_left]
 
 @[simp]
 theorem permInvariants_bot : permInvariants R (⊥ : Subgroup (Equiv.Perm σ)) = ⊤ := by
@@ -423,5 +440,87 @@ theorem finite_range_orbitEsymm [Finite σ] :
       ((Set.ncard_le_card _).trans_lt (Nat.lt_of_not_le hr)))
 
 end OrbitEsymm
+
+section CoefficientTower
+
+/-! ### Refining a basis over the invariants coefficientwise -/
+
+variable {k A ι κ : Type*} [CommRing k] [CommRing A] [Algebra k A] {T : Subalgebra k A}
+  {G : Subgroup (Equiv.Perm σ)} {K : Subalgebra k (MvPolynomial σ A)}
+
+/-- The `j`-th coordinate in the basis `c`, viewed in `A`. -/
+private noncomputable def coordHom (c : Module.Basis κ T A) (j : κ) : A →+ A :=
+  (T.val : T →+ A).comp (c.coord j).toAddMonoidHom
+
+private theorem coeff_map_coordHom (c : Module.Basis κ T A) (j : κ) {p : MvPolynomial σ A}
+    {e : σ →₀ ℕ} : (AddMonoidAlgebra.map (coordHom c j) p).coeff e = c.repr (p.coeff e) j := by
+  simp [coordHom]
+
+private theorem sum_C_mul_map_coordHom [Fintype κ] (c : Module.Basis κ T A)
+    {p : MvPolynomial σ A} : ∑ j, C (c j) * AddMonoidAlgebra.map (coordHom c j) p = p := by
+  ext e
+  simp only [coeff_sum, coeff_C_mul, coeff_map_coordHom]
+  conv_rhs => rw [← c.sum_repr (p.coeff e)]
+  simp [Subalgebra.smul_def, mul_comm]
+
+private theorem map_coordHom_mem (c : Module.Basis κ T A) (j : κ) {p : MvPolynomial σ A}
+    (hK : ∀ p, p ∈ K ↔ p ∈ permInvariants A G ∧ ∀ e, p.coeff e ∈ T)
+    (hp : p ∈ permInvariants A G) : AddMonoidAlgebra.map (coordHom c j) p ∈ K := by
+  refine (hK _).2 ⟨?_, fun e => by rw [coeff_map_coordHom]; exact SetLike.coe_mem _⟩
+  rw [mem_permInvariants_iff_forall_coeff_mapDomain] at hp ⊢
+  intro g hg e
+  rw [coeff_map_coordHom, coeff_map_coordHom, hp g hg e]
+
+private theorem linearIndependent_C_basis [Finite κ] (c : Module.Basis κ T A)
+    (hK : ∀ p, p ∈ K ↔ p ∈ permInvariants A G ∧ ∀ e, p.coeff e ∈ T) :
+    LinearIndependent K fun j => (C (c j) : MvPolynomial σ A) := by
+  have := Fintype.ofFinite κ
+  rw [Fintype.linearIndependent_iff]
+  intro g hsum j
+  refine Subtype.ext (MvPolynomial.ext _ _ fun e => ?_)
+  have he : ∑ i, (⟨(g i : MvPolynomial σ A).coeff e, ((hK _).1 (g i).property).2 e⟩ : T) • c i =
+      0 := by
+    have := congrArg (fun q : MvPolynomial σ A => q.coeff e) hsum
+    simp only [Subalgebra.smul_def, smul_eq_mul, coeff_sum, mul_comm _ (C _),
+      coeff_C_mul] at this
+    simpa [Subalgebra.smul_def, mul_comm] using this
+  simpa using congrArg Subtype.val (Fintype.linearIndependent_iff.1 c.linearIndependent _ he j)
+
+/-- Refine a basis `b` over the `G`-invariant polynomials by a basis `c` of the coefficient ring
+`A` over a subalgebra `T`: the products `C (c j) * b i` form a basis over the subalgebra `K` of
+`G`-invariant polynomials with coefficients in `T`. It is the tower basis
+`Module.Basis.smulTower` of `b` and the basis `C ∘ c` of the invariants over `K`. -/
+noncomputable def basisMulC [Finite κ] (c : Module.Basis κ T A)
+    (b : Module.Basis ι (permInvariants A G) (MvPolynomial σ A))
+    (hK : ∀ p, p ∈ K ↔ p ∈ permInvariants A G ∧ ∀ e, p.coeff e ∈ T) :
+    Module.Basis (κ × ι) K (MvPolynomial σ A) :=
+  have hle : K ≤ (permInvariants A G).restrictScalars k := fun p hp => ((hK p).1 hp).1
+  letI instK : Algebra K (permInvariants A G) := (Subalgebra.inclusion hle).toRingHom.toAlgebra
+  have hK' (x : K) : ((algebraMap K (permInvariants A G) x : permInvariants A G) :
+      MvPolynomial σ A) = x := by
+    rw [show algebraMap K (permInvariants A G) = (Subalgebra.inclusion hle).toRingHom from
+      RingHom.algebraMap_toAlgebra _]
+    exact Subalgebra.coe_inclusion hle x
+  haveI : IsScalarTower K (permInvariants A G) (MvPolynomial σ A) :=
+    .of_algebraMap_eq fun x => by rw [Subalgebra.algebraMap_def, Subalgebra.algebraMap_def, hK']
+  haveI := Fintype.ofFinite κ
+  let v (j : κ) : permInvariants A G := ⟨C (c j), (permInvariants A G).algebraMap_mem (c j)⟩
+  (Module.Basis.mk (v := v)
+    ((linearIndependent_C_basis c hK).of_comp
+      (IsScalarTower.toAlgHom K (permInvariants A G) (MvPolynomial σ A)).toLinearMap)
+    (fun q _ => (Submodule.mem_span_range_iff_exists_fun K).2
+      ⟨fun j => ⟨_, map_coordHom_mem c j hK q.property⟩, Subtype.ext <| by
+        simpa [v, Algebra.smul_def, hK', mul_comm] using
+          sum_C_mul_map_coordHom c (p := q.val)⟩)).smulTower b
+
+/-- The vectors of the refined basis are the products `C (c j) * b i`. -/
+@[simp]
+theorem basisMulC_apply [Finite κ] (c : Module.Basis κ T A)
+    (b : Module.Basis ι (permInvariants A G) (MvPolynomial σ A))
+    (hK : ∀ p, p ∈ K ↔ p ∈ permInvariants A G ∧ ∀ e, p.coeff e ∈ T) (x : κ × ι) :
+    basisMulC c b hK x = C (c x.1) * b x.2 := by
+  simp [basisMulC, Algebra.smul_def]
+
+end CoefficientTower
 
 end TauCeti.MvPolynomial

@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Basic
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
 import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
 
 /-!
 # Weber's equation for the even and odd solutions
@@ -34,6 +36,10 @@ the extra factor `z`, for `b = 3/2`).
 
 * `TauCeti.differentiable_parabolicCylinderEven`, `TauCeti.differentiable_parabolicCylinderOdd`:
   both solutions are entire in `z`.
+* `TauCeti.differentiable_uncurry_parabolicCylinderEven` and its odd counterpart: both solutions
+  are holomorphic in `(a, z)` jointly, hence jointly continuous.
+* `TauCeti.differentiable_parabolicCylinderEven_left` and its odd counterpart: both solutions
+  are entire in the parameter `a`.
 * `TauCeti.hasDerivAt_deriv_parabolicCylinderEven`,
   `TauCeti.hasDerivAt_deriv_parabolicCylinderOdd`: the first derivatives have derivative
   `(z²/4 + a) u`.
@@ -74,10 +80,6 @@ private theorem analyticAt_regularizedHGFun_singleton (c b w : ℂ) :
     AnalyticAt ℂ (regularizedHGFun {c} {b}) w :=
   analyticAt_regularizedHGFun_of_card_le (by simp) w
 
-/-- The chart `w = z²/2` has first derivative `z`. -/
-private theorem deriv_sq_div_two : deriv (fun z : ℂ => z ^ 2 / 2) = fun z => z :=
-  funext fun z => (hasDerivAt_sq_div_const 2 z).deriv.trans (by ring)
-
 /-- The chart `w = z²/2` is analytic. -/
 private theorem analyticAt_sq_div_two {z : ℂ} : AnalyticAt ℂ (fun w : ℂ => w ^ 2 / 2) z :=
   (analyticAt_id.pow 2).div_const
@@ -117,6 +119,46 @@ theorem differentiable_parabolicCylinderOdd (a : ℂ) :
   exact fun z => (hasDerivAt_odd_prefactor z).differentiableAt.mul
     ((analyticAt_regularizedHGFun_singleton _ _ _).differentiableAt.comp z
       (hasDerivAt_sq_div_const 2 z).differentiableAt)
+
+/-! ### Analyticity of the even and odd solutions in the parameter -/
+
+/-- The even solution `u₁(a, z)` is holomorphic in `(a, z)` jointly; in particular it is jointly
+continuous. -/
+theorem differentiable_uncurry_parabolicCylinderEven :
+    Differentiable ℂ (Function.uncurry parabolicCylinderEven) := by
+  have h : Function.uncurry parabolicCylinderEven = fun q : ℂ × ℂ => exp (-q.2 ^ 2 / 4) *
+      (Gamma (1 / 2) * regularizedHGFun {q.1 / 2 + 1 / 4} {1 / 2} (q.2 ^ 2 / 2)) :=
+    funext fun q => parabolicCylinderEven_def q.1 q.2
+  rw [h]
+  exact (by fun_prop : Differentiable ℂ fun q : ℂ × ℂ => exp (-q.2 ^ 2 / 4)).mul
+    (((by fun_prop : Differentiable ℂ fun q : ℂ × ℂ => q.1 / 2 + 1 / 4).regularizedHGFun_singleton
+      (differentiable_const _) (by fun_prop)).const_mul _)
+
+/-- The odd solution `u₂(a, z)` is holomorphic in `(a, z)` jointly; in particular it is jointly
+continuous. -/
+theorem differentiable_uncurry_parabolicCylinderOdd :
+    Differentiable ℂ (Function.uncurry parabolicCylinderOdd) := by
+  have h : Function.uncurry parabolicCylinderOdd = fun q : ℂ × ℂ => q.2 * exp (-q.2 ^ 2 / 4) *
+      (Gamma (3 / 2) * regularizedHGFun {q.1 / 2 + 3 / 4} {3 / 2} (q.2 ^ 2 / 2)) :=
+    funext fun q => parabolicCylinderOdd_def q.1 q.2
+  rw [h]
+  exact (by fun_prop : Differentiable ℂ fun q : ℂ × ℂ => q.2 * exp (-q.2 ^ 2 / 4)).mul
+    (((by fun_prop : Differentiable ℂ fun q : ℂ × ℂ => q.1 / 2 + 3 / 4).regularizedHGFun_singleton
+      (differentiable_const _) (by fun_prop)).const_mul _)
+
+/-- `a ↦ u₁(a, z)` is entire, for every `z`. -/
+theorem differentiable_parabolicCylinderEven_left (z : ℂ) :
+    Differentiable ℂ fun a => parabolicCylinderEven a z :=
+  by simpa only [Function.comp_def, Function.uncurry_apply_pair, id_eq] using
+    differentiable_uncurry_parabolicCylinderEven.comp
+      (differentiable_id.prodMk (differentiable_const z))
+
+/-- `a ↦ u₂(a, z)` is entire, for every `z`. -/
+theorem differentiable_parabolicCylinderOdd_left (z : ℂ) :
+    Differentiable ℂ fun a => parabolicCylinderOdd a z :=
+  by simpa only [Function.comp_def, Function.uncurry_apply_pair, id_eq] using
+    differentiable_uncurry_parabolicCylinderOdd.comp
+      (differentiable_id.prodMk (differentiable_const z))
 
 /-- The derivative of the even solution has derivative `(z²/4 + a) u₁(a, z)`: Weber's equation
 (DLMF 12.2.2) in `HasDerivAt` form. -/
@@ -171,6 +213,24 @@ theorem deriv_deriv_parabolicCylinderOdd (a z : ℂ) :
     deriv^[2] (parabolicCylinderOdd a) z = (z ^ 2 / 4 + a) * parabolicCylinderOdd a z := by
   rw [Function.iterate_succ_apply', Function.iterate_one]
   exact (hasDerivAt_deriv_parabolicCylinderOdd a z).deriv
+
+/-- The derivative of a linear combination `c u₁(a, ·) + d u₂(a, ·)` of the even and odd
+solutions. -/
+theorem deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd (a c d : ℂ) :
+    deriv (fun z => c * parabolicCylinderEven a z + d * parabolicCylinderOdd a z) =
+      fun z => c * deriv (parabolicCylinderEven a) z + d * deriv (parabolicCylinderOdd a) z :=
+  funext fun z => ((((differentiable_parabolicCylinderEven a) z).hasDerivAt.const_mul c).add
+    (((differentiable_parabolicCylinderOdd a) z).hasDerivAt.const_mul d)).deriv
+
+/-- **Weber's equation** (DLMF 12.2.2) for every linear combination `c u₁(a, ·) + d u₂(a, ·)` of
+the even and odd solutions. -/
+theorem deriv_deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd (a c d z : ℂ) :
+    deriv^[2] (fun z => c * parabolicCylinderEven a z + d * parabolicCylinderOdd a z) z =
+      (z ^ 2 / 4 + a) * (c * parabolicCylinderEven a z + d * parabolicCylinderOdd a z) := by
+  rw [Function.iterate_succ_apply', Function.iterate_one,
+    deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd]
+  exact (((hasDerivAt_deriv_parabolicCylinderEven a z).const_mul c).add
+    ((hasDerivAt_deriv_parabolicCylinderOdd a z).const_mul d)).deriv.trans (by ring)
 
 /-- The even solution has derivative `0` at the origin: `u₁'(a, 0) = 0`. -/
 @[simp]

@@ -178,10 +178,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-/-- `G` acts continuously on the trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- The `1`-cochain whose coboundary is the polarization defect is continuous. -/
 private theorem continuous_evensPolarizationCochain (U : Subgroup G) (s : G)
     (α β : U →* Multiplicative (ZMod 2)) (hopen : IsOpen (U : Set G)) (hα : Continuous α)

@@ -110,6 +110,11 @@ namespace AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}}
 
+/-- The spectrum of an étale `R`-algebra is étale over `Spec R`. -/
+instance etale_SpecMap_algebraMap (S : Type u) [CommRing S] [Algebra R S] [Algebra.Etale R S] :
+    Etale (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+  (HasRingHomProperty.Spec_iff (P := @Etale)).mpr (RingHom.etale_algebraMap.mpr inferInstance)
+
 /-- **The open immersions are the étale universally injective morphisms.** Stacks, Tag 025G. -/
 theorem isOpenImmersion_iff_etale_and_universallyInjective {Y : Scheme.{u}} (f : X ⟶ Y) :
     IsOpenImmersion f ↔ Etale f ∧ UniversallyInjective f := by

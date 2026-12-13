@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -200,7 +201,7 @@ theorem classicalPrincipalSymbol_pushforwardOperator [IsManifold 𝓘(ℝ, Coord
   have hchain : mvfderiv 𝓘(ℝ, CoordinateSpace n) e' x =
       (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (Φ x)).comp
         (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ x) :=
-    Φ.mvfderiv_comp_diffeomorph (by simp) e x
+    (Φ.isLocalDiffeomorph x).mvfderiv_comp (by simp) e
   have hN := coefficient_principal_eq_classicalPrincipalSymbol
     (pushforwardOperator_mem_classicalPseudodifferentialOperators Φ hP) he χ χ ha' hx η
   have hM := coefficient_principal_eq_classicalPrincipalSymbol hP he' χ χ ha hx' η

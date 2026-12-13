@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 public import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
+import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable.Complex
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
@@ -270,19 +271,13 @@ variable (μ) in
 /-- The `L²` pairing `u ↦ ∫ ⟪v, u⟫ dμ` with a smooth function `v`, on the smooth functions of a
 compact manifold. -/
 private def integralInner (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] ℂ where
-  toFun u := ∫ x, ⟪v x, u x⟫_ℂ ∂μ
-  map_add' u w := by
-    simp only [ContMDiffMap.coe_add, Pi.add_apply, inner_add_right]
-    exact integral_add (ContMDiffMap.integrable_inner (.inl (.of_compactSpace v)))
-      (ContMDiffMap.integrable_inner (.inl (.of_compactSpace v)))
-  map_smul' c u := by
-    simp [mul_assoc, integral_const_mul]
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] ℂ :=
+  ContMDiffMap.integralMulₗ μ (ContMDiffMap.conj v)
 
 omit [T2Space M] [Fintype ι] in
 private theorem integralInner_apply (v u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    integralInner μ v u = ∫ x, ⟪v x, u x⟫_ℂ ∂μ :=
-  rfl
+    integralInner μ v u = ∫ x, ⟪v x, u x⟫_ℂ ∂μ := by
+  simp [integralInner, ContMDiffMap.conj_apply, mul_comm]
 
 variable (μ) in
 /-- **The pairing of `H^s(M)` with a smooth function.** The continuous linear functional on the
@@ -318,10 +313,11 @@ pairing `∫ ⟪v, u⟫ dμ`. -/
 theorem chartSobolevPairing_toChartSobolevSpace (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
     (s : ℝ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     chartSobolevPairing μ he ψ v s (toChartSobolevSpace he ψ s u) = ∫ x, ⟪v x, u x⟫_ℂ ∂μ :=
-  LinearMap.extendOfNorm_eq (chartReading he ψ s).denseRange_toRangeClosure
+  (LinearMap.extendOfNorm_eq (chartReading he ψ s).denseRange_toRangeClosure
     (by
       obtain ⟨C, hC⟩ := exists_norm_integral_inner_le_norm_chartReading he ψ hμ hψ s v
-      exact ⟨C, fun u ↦ by rw [integralInner_apply, LinearMap.norm_toRangeClosure]; exact hC u⟩) u
+      exact ⟨C, fun u ↦ by rw [integralInner_apply, LinearMap.norm_toRangeClosure]; exact hC u⟩)
+    u).trans (integralInner_apply v u)
 
 /-- **Uniqueness of the pairing.** A continuous linear functional on `H^s(M)` that is the `L²`
 pairing `∫ ⟪v, u⟫ dμ` on smooth functions `u` is the pairing with `v`. -/

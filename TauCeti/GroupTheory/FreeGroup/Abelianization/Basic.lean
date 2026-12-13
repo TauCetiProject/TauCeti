@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.FreeAbelianGroup.Basic
-import Mathlib.GroupTheory.FreeGroup.GeneratorEquiv
+import TauCeti.GroupTheory.FreeGroup.GeneratorEquiv
 
 /-!
 # The abelianization of a free group
@@ -29,6 +29,8 @@ free group for some `n ≠ 0`, then so does `g`.
   of the abelianization as a `ℤ`-module.
 * `FreeGroup.expSum`: the exponent-sum homomorphism `F_ι →* ℤ^ι`, `g_i ↦ e_i`, which is the
   coordinate map of that basis for the standard basis of `F_ι` (`FreeGroup.expSum_eq_repr`).
+* `FreeGroup.lift_apply_eq_prod_zpow`: a homomorphism from `F_ι` to a commutative group sends `w`
+  to the product of the images of the generators raised to their exponent sums in `w`.
 * `FreeGroup.ker_expSum`: the kernel of `expSum` is the commutator subgroup.
 * `TauCeti.instModuleFreeAbelianization`: the abelianization of a free group is a free
   `ℤ`-module.
@@ -74,9 +76,7 @@ noncomputable def abelianizationBasis (b : FreeGroupBasis ι H) :
 @[simp]
 theorem abelianizationBasis_apply (b : FreeGroupBasis ι H) (i : ι) :
     b.abelianizationBasis i = .ofMul (.of (b i)) := by
-  have h : FreeAddCommGroup.basis ι i = FreeAddCommGroup.of i :=
-    (FreeAddCommGroup.basis ι).repr.injective <| by simp [FreeAddCommGroup.basis]
-  rw [abelianizationBasis, Module.Basis.map_apply, h]
+  rw [abelianizationBasis, Module.Basis.map_apply, FreeAddCommGroup.basis_apply]
   -- `FreeAddCommGroup.of i` is by definition the additive class of `FreeGroup.of i`, which the
   -- abelianized isomorphism sends to the class of `b.repr.symm (FreeGroup.of i) = b i`.
   rfl
@@ -113,6 +113,16 @@ def expSum : FreeGroup ι →* Multiplicative (ι → ℤ) :=
 theorem expSum_of (j : ι) : expSum (FreeGroup.of j) = Multiplicative.ofAdd (Pi.single j 1) := by
   simp [expSum]
 
+/-- A homomorphism from `F_ι` to a commutative group sends a word `w` to the product of the
+images of the generators raised to their exponent sums in `w`. -/
+theorem lift_apply_eq_prod_zpow [Fintype ι] {G : Type*} [CommGroup G] (f : ι → G)
+    (w : FreeGroup ι) : lift f w = ∏ i, f i ^ (expSum w).toAdd i := by
+  induction w using FreeGroup.induction_on with
+  | one => simp
+  | of j => simp [Pi.single_apply]
+  | inv_of j ih => simp [ih, Finset.prod_inv_distrib]
+  | mul x y hx hy => simp [hx, hy, _root_.zpow_add, Finset.prod_mul_distrib]
+
 /-- The exponent-sum homomorphism factors through the abelianization as the coordinate map of the
 basis of the classes of the generators. -/
 theorem expSum_eq_repr (w : FreeGroup ι) :
@@ -123,7 +133,7 @@ theorem expSum_eq_repr (w : FreeGroup ι) :
   | one => simp
   | of j =>
     rw [expSum_of, toAdd_ofAdd, ← FreeGroupBasis.abelianizationBasis_ofFreeGroup_apply,
-      Module.Basis.repr_self, Finsupp.single_eq_pi_single]
+      Module.Basis.repr_self, Finsupp.coe_single]
   | inv_of j ih =>
     simp only [_root_.map_inv, toAdd_inv, ih, ofMul_inv, _root_.map_neg, Finsupp.coe_neg]
   | mul x y hx hy =>

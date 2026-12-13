@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.PiSystem
+public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Integral.PiSystem
 
@@ -20,8 +21,11 @@ two a.e. strongly measurable functions `f` and `g` have integrable scalar evalua
 `∫ a in s, ℓ (f a) ∂μ = ∫ a in s, ℓ (g a) ∂μ` for every continuous linear functional `ℓ` and every
 member `s` of a π-system generating the σ-algebra and containing a countable cover of the space,
 then `f = g` almost everywhere (`TauCeti.ae_eq_of_forall_setIntegral_strongDual_apply_eq`). In
-particular a Pettis integrable, essentially separably valued function is determined by its
-Pettis set integrals. The measure is arbitrary.
+particular a Pettis integrable, a.e. strongly measurable function is determined by its Pettis
+integrals `TauCeti.pettisIntegral 𝕜 (μ.restrict t) f` over the members `t` of such a π-system
+(`TauCeti.PettisIntegrable.ae_eq_of_forall_pettisIntegral_restrict_eq_of_isPiSystem`), or over all
+measurable sets (`TauCeti.PettisIntegrable.ae_eq_of_forall_pettisIntegral_restrict_eq`). The
+measure is arbitrary.
 
 For a.e. strongly measurable functions this needs no integrability of `f` itself, only of its
 scalar evaluations. Each scalar evaluation is determined almost everywhere by the π-system step
@@ -69,5 +73,35 @@ theorem ae_eq_of_forall_setIntegral_strongDual_apply_eq [Countable κ]
   refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_dual_of_isSeparable 𝕜 ht (fun ℓ ↦ ?_) hft)
   filter_upwards [htest ℓ] with a ha
   simp [ha]
+
+/-- **Uniqueness of Pettis set integrals.** Let `f` and `g` be Pettis integrable and a.e. strongly
+measurable, and let `𝒞` be a π-system generating the σ-algebra whose members `s i`, for countably
+many `i`, cover the space. If `f` and `g` have the same Pettis integral over every member of `𝒞`,
+then `f = g` almost everywhere. -/
+theorem PettisIntegrable.ae_eq_of_forall_pettisIntegral_restrict_eq_of_isPiSystem [Countable κ]
+    (hf : PettisIntegrable 𝕜 f μ) (hg : PettisIntegrable 𝕜 g μ)
+    (hfm : AEStronglyMeasurable f μ) (hgm : AEStronglyMeasurable g μ)
+    {𝒞 : Set (Set α)} (hgen : mα = MeasurableSpace.generateFrom 𝒞) (hpi : IsPiSystem 𝒞)
+    (s : κ → Set α) (hs : ∀ i, s i ∈ 𝒞) (hcover : ⋃ i, s i = univ)
+    (heq : ∀ t ∈ 𝒞, pettisIntegral 𝕜 (μ.restrict t) f = pettisIntegral 𝕜 (μ.restrict t) g) :
+    f =ᵐ[μ] g :=
+  ae_eq_of_forall_setIntegral_strongDual_apply_eq hfm hgm hf.weaklyIntegrable.integrable_apply
+    hg.weaklyIntegrable.integrable_apply hgen hpi s hs hcover fun t ht ℓ ↦ by
+      have htm : MeasurableSet t := hgen ▸ MeasurableSpace.measurableSet_generateFrom ht
+      rw [← hf.strongDual_apply_pettisIntegral_restrict htm.nullMeasurableSet,
+        ← hg.strongDual_apply_pettisIntegral_restrict htm.nullMeasurableSet, heq t ht]
+
+/-- **Uniqueness of the indefinite Pettis integral.** Two Pettis integrable, a.e. strongly
+measurable functions with the same Pettis integral over every measurable set are equal almost
+everywhere. The measure is arbitrary. -/
+theorem PettisIntegrable.ae_eq_of_forall_pettisIntegral_restrict_eq
+    (hf : PettisIntegrable 𝕜 f μ) (hg : PettisIntegrable 𝕜 g μ)
+    (hfm : AEStronglyMeasurable f μ) (hgm : AEStronglyMeasurable g μ)
+    (heq : ∀ t, MeasurableSet t →
+      pettisIntegral 𝕜 (μ.restrict t) f = pettisIntegral 𝕜 (μ.restrict t) g) :
+    f =ᵐ[μ] g :=
+  hf.ae_eq_of_forall_pettisIntegral_restrict_eq_of_isPiSystem hg hfm hgm
+    MeasurableSpace.generateFrom_measurableSet.symm MeasurableSpace.isPiSystem_measurableSet
+    (fun _ : Unit ↦ univ) (fun _ ↦ MeasurableSet.univ) (iUnion_const univ) heq
 
 end TauCeti

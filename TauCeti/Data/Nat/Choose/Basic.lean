@@ -61,8 +61,10 @@ the summation index. The weighted sum is again a single binomial coefficient,
   falling factorial of the summation index.
 * `Nat.add_choose_mul_choose_mul_choose`: choosing `r` of `i` objects and `s` of `j` objects
   factors through choosing `r + s` of all `i + j` objects.
+* `Nat.add_choose_mul_mul_eq_mul_pred_mul_choose`: marking one element in each block of a partition.
 * `Nat.add_ascFactorial_mul_multichoose`: a rising factorial absorbed into a multiset
   coefficient, `(r + k)⁽ᵐ⁾ * multichoose r k = r⁽ᵐ⁾ * multichoose (r + m) k`.
+* `Nat.multichoose_mul_factorial_mul_factorial`: `(n + 1) multichoose k · n! · k! = (n + k)!`.
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
 * `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
@@ -264,6 +266,12 @@ theorem add_ascFactorial_mul_multichoose (r m k : ℕ) :
     _ = k ! * (r.ascFactorial m * (r + m).multichoose k) := by
       rw [ascFactorial_eq_factorial_mul_choose' (r + m) k, multichoose_eq]; ring
 
+/-- Multichoose numbers with factorials cleared: `(n + 1) multichoose k · n! · k! = (n + k)!`. -/
+theorem multichoose_mul_factorial_mul_factorial (n k : ℕ) :
+    (n + 1).multichoose k * (n ! * k !) = (n + k)! := by
+  rw [multichoose_eq, show n + 1 + k - 1 = n + k by omega, ← mul_assoc]
+  exact add_choose_mul_factorial_mul_factorial _ _
+
 /-- **Vandermonde's convolution weighted by a falling factorial of the summation index.**
 
 Weighting the `i`th summand of `∑ i, C(A, i) * C(B, r - i) = C(A + B, r)` by `(i)ₘ` multiplies
@@ -318,6 +326,23 @@ theorem add_choose_mul_choose_mul_choose {i j r s : ℕ} (hs : s ≤ j) :
   rw [choose_mul hr, choose_symm_of_eq_add (by omega : i + j - r = i - r + j), mul_assoc,
     choose_mul hs, ← mul_assoc, choose_mul (le_add_right r s),
     Nat.add_sub_cancel_left, Nat.sub_sub]
+
+/-- Marking one member of an `a`-element subset and one member of its `b`-element complement
+gives the same count as first choosing the two marked elements in order, then choosing the
+remaining `a - 1` members of the subset. -/
+theorem add_choose_mul_mul_eq_mul_pred_mul_choose {a b : ℕ} (ha : 0 < a) :
+    (a + b).choose a * (a * b) =
+      ((a + b) * (a + b - 1)) * (a + b - 2).choose (a - 1) := by
+  have h := add_choose_mul_choose_mul_choose (i := b) (j := a) (r := 1) (s := 1)
+    (Nat.one_le_iff_ne_zero.mpr ha.ne')
+  rw [Nat.add_comm b a, ← choose_symm_add (a := a) (b := b)] at h
+  simp only [choose_one_right] at h
+  have htwo : (a + b).choose 2 * 2 = (a + b) * (a + b - 1) := by
+    simpa [Nat.mul_comm 2] using two_mul_choose_two_add_mul (a + b) 0
+  calc
+    _ = (a + b).choose a * b * a := by ring
+    _ = ((a + b).choose 2 * 2) * (a + b - 2).choose (a - 1) := h
+    _ = _ := by rw [htwo]
 
 /-- Membership in the set of `k ≤ n` with `p ∤ n choose k` only depends on the divisibility:
 `n choose k = 0` is divisible by `p` for `k > n`. -/

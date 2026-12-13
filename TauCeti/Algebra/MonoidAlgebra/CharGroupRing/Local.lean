@@ -24,9 +24,9 @@ character group ring `R_Ψ ⊆ ∏_{ψ ∈ Ψ} O`. Following Dasgupta and Kakde 
 this file establishes when `R_Ψ` is a local ring, describes its maximal ideal, residue field, and
 adic topology, and equips it with its complete Noetherian local `O`-algebra structure:
 
-* **Units (`Set.charGroupRing.isUnit_iff`, `Set.charGroupRing.isUnit_iff_isUnit_prod`)**: when `Ψ`
-  is finite, `y ∈ R_Ψ` is a unit in `R_Ψ` (not merely in the ambient product `∏_{ψ ∈ Ψ} O`) if
-  and only if every coordinate `y(ψ)` is a unit in `O`, equivalently if and only if
+* **Units (`Set.charGroupRing.isUnit_iff`)**: when `Ψ` is finite, `y ∈ R_Ψ` is a unit in `R_Ψ`
+  (not merely in the ambient product `∏_{ψ ∈ Ψ} O`) if and only if every coordinate `y(ψ)` is a
+  unit in `O`, equivalently (`Subalgebra.isUnit_iff_isUnit_prod`) if and only if
   `∏_{ψ ∈ Ψ} y(ψ)` is a unit in `O`, obtained directly from
   `TauCeti/Algebra/Algebra/Subalgebra/Pi.lean`.
 * **Locality (`Set.charGroupRing.isLocalRing_of_residue_eq`, `Set.charGroupRing.isLocalRing`)**:
@@ -63,8 +63,8 @@ adic topology, and equips it with its complete Noetherian local `O`-algebra stru
 
 ## Main definitions and results
 
-* `Set.charGroupRing.isUnit_iff` and `Set.charGroupRing.isUnit_iff_isUnit_prod`: coordinatewise
-  and product criteria for units of `R_Ψ` when `Ψ` is finite.
+* `Set.charGroupRing.isUnit_iff`: the coordinatewise criterion for units of `R_Ψ` when `Ψ` is
+  finite (the product criterion is `Subalgebra.isUnit_iff_isUnit_prod`).
 * `Set.charGroupRing.isLocalHom_evalAlgHom_of_residue_eq` and
   `Set.charGroupRing.isLocalRing_of_residue_eq`: locality of `R_Ψ` when characters in `Ψ` agree
   modulo the maximal ideal of `O`.
@@ -97,12 +97,6 @@ in `O`. -/
 theorem isUnit_iff [Finite Ψ] {y : Ψ.charGroupRing} :
     IsUnit y ↔ ∀ ψ : Ψ, IsUnit ((y : Ψ → O) ψ) :=
   Subalgebra.isUnit_iff_forall_isUnit_apply
-
-/-- **Product criterion for units in a finite character group ring**: when `Ψ` is finite,
-`y ∈ R_Ψ` is a unit in `R_Ψ` if and only if the product `∏_{ψ ∈ Ψ} y(ψ)` is a unit in `O`. -/
-theorem isUnit_iff_isUnit_prod [Fintype Ψ] {y : Ψ.charGroupRing} :
-    IsUnit y ↔ IsUnit (∏ ψ : Ψ, (y : Ψ → O) ψ) :=
-  Subalgebra.isUnit_iff_isUnit_prod
 
 end Units
 

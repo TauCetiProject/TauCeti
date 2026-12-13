@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.Order.Filter.Ultrafilter.Basic
+public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Divisibility.Prod
 import TauCeti.Algebra.Ring.Divisibility
-import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Ring.EqLocus
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
+import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
 # Profinite rings, through ultralimits of sequences
@@ -50,12 +54,16 @@ The main results are:
 * `TauCeti.IsProfiniteRing.of_compactSpace`: a compact topological ring in which the ideals `M R`,
   `M ≠ 0`, are neighbourhoods of `0` and have intersection `0` is profinite. Finite rings and the
   `p`-adic integers `ℤ_[p]` are profinite, the latter in
-  `TauCeti.NumberTheory.Padics.PadicIntegers`.
+  `TauCeti.NumberTheory.Padics.PadicInt.Basic`.
+* `TauCeti.IsProfiniteRing.tendsto_ultralim` and `TauCeti.IsProfiniteRing.ultralim_eq_lim`: when
+  the ideals `M R` (`M ≠ 0`) form a basis of neighbourhoods of `0` in a profinite topological
+  additive group, every sequence converges along `Filter.hyperfilter ℕ` to its algebraic
+  ultralimit (matching `lim`).
 * `TauCeti.IsProfiniteRing.of_retract`: being profinite depends only on the additive group, and
   passes to additive retracts. Hence finite products of profinite rings are profinite
   (`TauCeti.IsProfiniteRing.pi`), and so is every commutative ring that is a finite free module
   over a profinite ring (`TauCeti.IsProfiniteRing.of_free_of_finite`), such as
-  `R[X] ⧸ (f)` for a monic `f`.
+  `R[X] ⧸ (f)` for a monic `f` (`Polynomial.Monic.isProfiniteRing_adjoinRoot`).
 * `TauCeti.isProfiniteRing_eqLocus`: the subring fixed by an endomorphism `σ` of finite order is
   profinite when some element has trace `1` under the powers of `σ`.
 
@@ -124,20 +132,41 @@ theorem eq_of_forall_dvd_sub [IsProfiniteRing R] {a b : R}
     (h : ∀ M : ℕ, M ≠ 0 → (M : R) ∣ a - b) : a = b :=
   sub_eq_zero.mp (eq_zero_of_forall_dvd h)
 
+/-- Existence of ultralimits along a non-principal ultrafilter on `ℕ` implies `R ⧸ M R` is
+finite for every nonzero `M : ℕ`. -/
+theorem finite_quotient_of_forall_exists_ultralim
+    {u : Ultrafilter ℕ} (hu : (u : Filter ℕ) ≤ cofinite)
+    (h : ∀ x : ℕ → R, ∃ L : R, ∀ M : ℕ, M ≠ 0 → ∀ᶠ N in (u : Filter ℕ), (M : R) ∣ x N - L)
+    {M : ℕ} (hM : M ≠ 0) : Finite (R ⧸ Ideal.span {(M : R)}) := by
+  by_contra hinf
+  rw [not_finite_iff_infinite] at hinf
+  let f := Infinite.natEmbedding (R ⧸ Ideal.span {(M : R)})
+  obtain ⟨L, hL⟩ := h fun N ↦ Function.surjInv Ideal.Quotient.mk_surjective (f N)
+  have hsub : {N : ℕ | f N = Ideal.Quotient.mk _ L}.Finite :=
+    Set.Subsingleton.finite fun _ h₁ _ h₂ ↦ f.injective (h₁.trans h₂.symm)
+  have hmem : {N : ℕ | f N = Ideal.Quotient.mk _ L} ∈ (u : Filter ℕ) :=
+    (hL M hM).mono fun N hN ↦ by
+      rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective (f N)]
+      exact Ideal.Quotient.mk_span_singleton_eq_iff_dvd.mpr hN
+  have hcofin : {N : ℕ | f N = Ideal.Quotient.mk _ L}ᶜ ∈ (u : Filter ℕ) :=
+    hu (mem_cofinite.mpr (by simpa using hsub))
+  exact Filter.empty_notMem (u : Filter ℕ) (by simpa using Filter.inter_mem hmem hcofin)
+
 /-- The quotients of a profinite ring by nonzero integers are finite. -/
 theorem finite_quotient [IsProfiniteRing R] {M : ℕ} (hM : M ≠ 0) :
-    Finite (R ⧸ Ideal.span {(M : R)}) := by
-  by_contra h
-  rw [not_finite_iff_infinite] at h
-  let f := Infinite.natEmbedding (R ⧸ Ideal.span {(M : R)})
-  let x : ℕ → R := fun N ↦ Function.surjInv Ideal.Quotient.mk_surjective (f N)
-  obtain ⟨L, hL, -⟩ := existsUnique_ultralim x
-  refine notMem_hyperfilter_of_finite
-    (Set.Subsingleton.finite (s := {N | f N = Ideal.Quotient.mk _ L})
-      fun N₁ h₁ N₂ h₂ ↦ f.injective (h₁.trans h₂.symm))
-    ((hL M hM).mono fun N hN ↦ Set.mem_ofPred.mpr ?_)
-  rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective (f N)]
-  exact Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr hN)
+    Finite (R ⧸ Ideal.span {(M : R)}) :=
+  finite_quotient_of_forall_exists_ultralim hyperfilter_le_cofinite
+    (fun x ↦ (existsUnique_ultralim x).exists) hM
+
+/-- An infinite commutative ring of nonzero characteristic `p` (such as `𝔽_p⟦t⟧`) is not
+`ℤ`-adically profinite, since `R ⧸ p R` is infinite. -/
+theorem not_isProfiniteRing_of_infinite_of_charP [Infinite R] (p : ℕ) [NeZero p] [CharP R p] :
+    ¬ IsProfiniteRing R := by
+  intro _
+  have h := finite_quotient (R := R) (NeZero.ne p)
+  rw [CharP.cast_eq_zero R p, Ideal.span_singleton_zero] at h
+  have := Finite.of_equiv _ (RingEquiv.quotientBot R).toEquiv
+  exact not_finite R
 
 /-- The **ultralimit** of a sequence in a profinite ring: the unique `L` such that, for every
 nonzero `M : ℕ`, `(M : R) ∣ x N - L` for `hyperfilter`-almost all `N`. -/
@@ -327,6 +356,31 @@ theorem of_compactSpace [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace
     exact mem_of_superset (h_tendsto (h_nhds M hM)) fun y hy ↦ Ideal.mem_span_singleton.mp hy
   exact Filter.mem_map.mp (hL h_mem)
 
+/-- In a profinite topological additive group where the ideals `M R` (`M ≠ 0`) form a basis of
+neighbourhoods of `0`, every sequence converges along `Filter.hyperfilter ℕ` to its algebraic
+ultralimit `ultralim x`. -/
+theorem tendsto_ultralim [TopologicalSpace R] [IsTopologicalAddGroup R] [IsProfiniteRing R]
+    (h : (𝓝 (0 : R)).HasBasis (fun M : ℕ ↦ M ≠ 0) fun M ↦ (Ideal.span {(M : R)} : Set R))
+    (x : ℕ → R) :
+    Tendsto x (hyperfilter ℕ) (𝓝 (ultralim x)) := by
+  rw [← tendsto_sub_nhds_zero_iff]
+  refine h.tendsto_right_iff.mpr fun M hM ↦ ?_
+  filter_upwards [dvd_sub_ultralim x hM] with N hN
+  exact Ideal.mem_span_singleton.mpr hN
+
+/-- In a profinite topological additive group where the ideals `M R` (`M ≠ 0`) form a basis of
+neighbourhoods of `0`, the algebraic ultrafilter limit `ultralim x` coincides with the topological
+limit `lim ((hyperfilter ℕ).map x)`. -/
+theorem ultralim_eq_lim [TopologicalSpace R] [IsTopologicalAddGroup R] [IsProfiniteRing R]
+    (h : (𝓝 (0 : R)).HasBasis (fun M : ℕ ↦ M ≠ 0) fun M ↦ (Ideal.span {(M : R)} : Set R))
+    (x : ℕ → R) :
+    ultralim x = lim ((hyperfilter ℕ : Filter ℕ).map x) := by
+  have : T2Space R := IsTopologicalAddGroup.t2Space_of_zero_sep fun z hz ↦ by
+    by_contra! hmem
+    exact hz (eq_zero_of_forall_dvd fun M hM ↦
+      Ideal.mem_span_singleton.mp (hmem _ (h.mem_of_mem hM)))
+  exact (lim_eq (tendsto_ultralim h x)).symm
+
 /-- Every finite commutative ring is profinite. -/
 instance of_finite [Finite R] : IsProfiniteRing R := by
   refine isProfiniteRing_iff.mpr ⟨fun x ↦ ?_, fun z hz ↦ ?_⟩
@@ -369,24 +423,20 @@ theorem of_free_of_finite [IsProfiniteRing R] [Module R S] [Module.Free R S] [Mo
 
 end IsProfiniteRing
 
+/-- For a monic polynomial `Q` over a profinite commutative ring `R`, `AdjoinRoot Q` is
+profinite. -/
+theorem _root_.Polynomial.Monic.isProfiniteRing_adjoinRoot [IsProfiniteRing R] {Q : Polynomial R}
+    (hQ : Q.Monic) : IsProfiniteRing (AdjoinRoot Q) :=
+  have := hQ.free_adjoinRoot
+  have := hQ.finite_adjoinRoot
+  IsProfiniteRing.of_free_of_finite R
+
 /-- The subring of a profinite ring fixed by a ring endomorphism `σ` with `σ ^ p = 1` is profinite,
-provided some element `e` has trace `∑ i < p, σ ^ i e = 1`. Then `x ↦ ∑ i < p, σ ^ i (e * x)` is an
+provided some element `e` has trace `∑ i < p, σ ^ i e = 1`. Then `eqLocusRetraction hσ e` is an
 additive retraction onto the fixed subring. -/
 theorem isProfiniteRing_eqLocus [IsProfiniteRing R] {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e : R}
-    (he : ∑ i ∈ Finset.range p, (σ ^ i) e = 1) : IsProfiniteRing (σ.eqLocus (RingHom.id R)) := by
-  have h_fixed (x : R) : σ (∑ i ∈ Finset.range p, (σ ^ i) (e * x)) =
-      ∑ i ∈ Finset.range p, (σ ^ i) (e * x) :=
-    Finset.map_sum_range_eq_self_of_periodic (σ : R →+ R) (fun i ↦ (σ ^ i) (e * x))
-      (by rw [hσ, pow_zero]) fun i ↦ by simp [pow_succ']
-  let r : R →+ σ.eqLocus (RingHom.id R) :=
-    { toFun x := ⟨∑ i ∈ Finset.range p, (σ ^ i) (e * x), h_fixed x⟩
-      map_zero' := by simp
-      map_add' x y := Subtype.ext (by simp [mul_add, Finset.sum_add_distrib]) }
-  refine IsProfiniteRing.of_retract (σ.eqLocus (RingHom.id R)).subtype.toAddMonoidHom r
-    fun x ↦ Subtype.ext ?_
-  -- on a fixed `x` the retraction multiplies `x` by the trace of `e`
-  have hx (i : ℕ) : σ^[i] (x : R) = x := Function.iterate_fixed x.property i
-  have he' : ∑ i ∈ Finset.range p, σ^[i] e = 1 := by simpa using he
-  simp [r, hx, ← Finset.sum_mul, he']
+    (he : ∑ i ∈ Finset.range p, (σ ^ i) e = 1) : IsProfiniteRing (σ.eqLocus (RingHom.id R)) :=
+  IsProfiniteRing.of_retract (σ.eqLocus (RingHom.id R)).subtype.toAddMonoidHom
+    (eqLocusRetraction hσ e) (eqLocusRetraction_coe hσ he)
 
 end TauCeti
