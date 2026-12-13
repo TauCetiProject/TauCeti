@@ -213,21 +213,19 @@ private theorem horizontalEvaluation_mulIso_symm_hCompIso_mulIso {a b c : B}
           (horizontalRepresentation B).mulIso f' g').hom =
       (horizontalEvaluation B a b).map ep.hom ▷ g ≫
         f' ◁ (horizontalEvaluation B b c).map eq.hom := by
+  have hpaste :
+      (horizontalEvaluation B a c).map ((leftAdjointDoubleCategory B).hCompIso ep eq).hom =
+        (horizontalEvaluation B a b).map ep.hom ▷ g ≫
+          f' ◁ (horizontalEvaluation B b c).map eq.hom := by
+    have h := horizontalEvaluation_hComp (B := B) ep.hom eq.hom
+    rw [← hCompHom_def, ← hCompIso_hom, Path.evalComp_toPath_toPath,
+      Path.evalComp_toPath_toPath] at h
+    -- `exact` unifies `Path.eval` / `horizontalEvaluation.obj` endpoints at default transparency.
+    exact h.trans ((Category.id_comp _).trans (congrArg _ (Category.comp_id _)))
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.map_comp,
-    horizontalRepresentation_mulIso_inv, horizontalRepresentation_mulIso_hom]
-  -- Expose `hCompIso_hom` and `hCompHom_def` across `horizontalRepresentation.mul`.
-  erw [hCompIso_hom, hCompHom_def, horizontalEvaluation_hComp]
-  have hc₁ : Path.evalComp f.toPath g.toPath = Iso.refl (f ≫ g) :=
-    (Path.evalComp_toPath f.toPath g).trans (Path.evalCons_cons Path.nil f g)
-  have hc₂ : Path.evalComp f'.toPath g'.toPath = Iso.refl (f' ≫ g') :=
-    (Path.evalComp_toPath f'.toPath g').trans (Path.evalCons_cons Path.nil f' g')
-  -- Expose singleton `Path.evalComp` inside `HorizontalGlobular.edge`.
-  erw [hc₁, hc₂]
-  simp only [Iso.refl_hom, Iso.refl_inv]
-  -- Reduce `HorizontalGlobular.edge` and singleton `Path.eval_toPath` in the endpoints.
-  change (𝟙 _ ≫ (𝟙 _ ≫ (horizontalEvaluation B a b).map ep.hom ▷ g ≫
-      f' ◁ (horizontalEvaluation B b c).map eq.hom ≫ 𝟙 _) ≫ 𝟙 _) = _
-  erw [Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id]
+    horizontalRepresentation_mulIso_inv, horizontalRepresentation_mulIso_hom, hpaste]
+  -- `exact` unifies `(horizontalEvaluation B a c).obj` endpoints with `f ≫ g` / `f' ≫ g'`.
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
 /-- Rebracketing adjacent formal composites is the horizontal paste of their comparisons,
 conjugated by the binary horizontal representation isomorphisms. -/
