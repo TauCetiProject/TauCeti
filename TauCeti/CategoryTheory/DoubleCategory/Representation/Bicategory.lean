@@ -276,8 +276,7 @@ theorem changeTop_associator_changeTop_repIso_triple {a b c d e i : O}
     (R.repIso (((@Quiver.Hom.toPath O H a b f).cons g).cons h))
     ((R.repIso (((@Quiver.Hom.toPath O H a b f).cons g).cons h)).symm ≪≫
       R.rightReductionIso f g h) α
-  rw [← Iso.trans_assoc, Iso.self_symm_id, Iso.refl_trans,
-    R.repIso_triple_symm_trans_rightReductionIso f g h] at htrans
+  rw [Iso.self_symm_id_assoc, R.repIso_triple_symm_trans_rightReductionIso f g h] at htrans
   exact htrans.symm
 
 /-- Changing a length-three bottom path via `repIso` and then the induced associator agrees with
@@ -295,8 +294,7 @@ theorem changeBottom_associator_changeBottom_repIso_triple {a b c d e i : O}
     (R.repIso (((@Quiver.Hom.toPath O H c d f).cons g).cons h))
     ((R.repIso (((@Quiver.Hom.toPath O H c d f).cons g).cons h)).symm ≪≫
       R.rightReductionIso f g h) α
-  rw [← Iso.trans_assoc, Iso.self_symm_id, Iso.refl_trans,
-    R.repIso_triple_symm_trans_rightReductionIso f g h] at htrans
+  rw [Iso.self_symm_id_assoc, R.repIso_triple_symm_trans_rightReductionIso f g h] at htrans
   exact htrans.symm
 
 end HorizontalRepresentation
