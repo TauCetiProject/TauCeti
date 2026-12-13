@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Integral
+import TauCeti.Order.Interval.Set.Disjoint
 
 /-!
 # The Hermite–Hadamard inequality
@@ -25,6 +26,9 @@ A convex function on `[a, b]` need not be continuous at the endpoints, but it is
 ## Main results
 
 * `TauCeti.hermite_hadamard`: the Hermite–Hadamard inequality.
+* `ConvexOn.sub_mul_le_intervalIntegral_midpoint`: the lower bound without normalization.
+* `ConvexOn.sum_mul_le_intervalIntegral_midpoint`: the lower bound summed over separated
+  centered intervals.
 
 ## Implementation notes
 
@@ -76,3 +80,53 @@ theorem hermite_hadamard (hab : a < b) (hφ : ConvexOn ℝ (Icc a b) φ) :
     nlinarith
 
 end TauCeti
+
+/-- The integral of a convex function on an ordered interval is at least the width times
+its value at the midpoint. This is the lower Hermite–Hadamard bound without normalization. -/
+theorem ConvexOn.sub_mul_le_intervalIntegral_midpoint (hφ : ConvexOn ℝ (Icc a b) φ)
+    (hab : a ≤ b) : (b - a) * φ ((a + b) / 2) ≤ ∫ x in a..b, φ x := by
+  rcases hab.lt_or_eq with hlt | rfl
+  · exact (le_inv_mul_iff₀ (sub_pos.mpr hlt)).mp (TauCeti.hermite_hadamard hlt hφ).1
+  · simp
+
+/-- The weighted sum of midpoint values of a nonnegative convex function over separated centered
+intervals is bounded by the integral over the enclosing interval `[a, b]`. Each width `r j`
+is at most the distance to every other center. Negative widths are allowed, provided the
+function is nonnegative also at their centers, which may lie outside `[a, b]`. -/
+theorem ConvexOn.sum_mul_le_intervalIntegral_midpoint {ι : Type*} {s : Finset ι}
+    {z r : ι → ℝ} (hφ : ConvexOn ℝ (Icc a b) φ) (hab : a ≤ b)
+    (hφ₀ : ∀ t ∈ Icc a b, 0 ≤ φ t) (hneg : ∀ j ∈ s, r j < 0 → 0 ≤ φ (z j))
+    (hends : ∀ j ∈ s, a ≤ z j - r j / 2 ∧ z j + r j / 2 ≤ b)
+    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → r j ≤ |z j - z k|) :
+    ∑ j ∈ s, r j * φ (z j) ≤ ∫ t in a..b, φ t := by
+  let l j := z j - r j / 2
+  let u j := z j + r j / 2
+  have hdisj : (s : Set ι).PairwiseDisjoint (fun j ↦ Ioc (l j) (u j)) := by
+    intro j hj k hk hjk
+    have hjk' := hsep j hj k hk hjk
+    have hkj' := hsep k hk j hj hjk.symm
+    rw [abs_sub_comm] at hkj'
+    exact Ioc_disjoint_Ioc_of_add_le_abs_sub (r := r j / 2) (s := r k / 2) (by linarith)
+  have hint : IntegrableOn φ (Ioc a b) := hφ.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  have hsubIoc (j) (hj : j ∈ s) : Ioc (l j) (u j) ⊆ Ioc a b :=
+    Ioc_subset_Ioc (hends j hj).1 (hends j hj).2
+  rw [intervalIntegral.integral_of_le hab]
+  calc
+    _ ≤ ∑ j ∈ s, ∫ t in Ioc (l j) (u j), φ t := by
+      refine Finset.sum_le_sum fun j hj ↦ ?_
+      have hw : u j - l j = r j := by dsimp only [u, l]; ring
+      rcases le_or_gt (l j) (u j) with hlu | hlu
+      · have hsub : Icc (l j) (u j) ⊆ Icc a b :=
+          Icc_subset_Icc (hends j hj).1 (hends j hj).2
+        have hz : (l j + u j) / 2 = z j := by dsimp only [u, l]; ring
+        simpa only [hw, hz, intervalIntegral.integral_of_le hlu] using
+          (hφ.subset hsub (convex_Icc _ _)).sub_mul_le_intervalIntegral_midpoint hlu
+      · rw [Ioc_eq_empty (not_lt_of_gt hlu), setIntegral_empty]
+        have hr : r j < 0 := hw ▸ sub_neg.mpr hlu
+        exact mul_nonpos_of_nonpos_of_nonneg hr.le (hneg j hj hr)
+    _ = ∫ t in ⋃ j ∈ s, Ioc (l j) (u j), φ t :=
+      (integral_biUnion_finset s (fun _ _ ↦ measurableSet_Ioc) hdisj fun j hj ↦
+        hint.mono_set (hsubIoc j hj)).symm
+    _ ≤ _ := setIntegral_mono_set hint
+      (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ hφ₀ t (Ioc_subset_Icc_self ht))
+      (.of_forall fun _ ht ↦ iUnion₂_subset hsubIoc ht)

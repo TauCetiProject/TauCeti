@@ -148,20 +148,27 @@ theorem _root_.Finsupp.linearCombination_eq_sum_coe_of_support_subset {v : ι �
   exact Finsupp.linearCombination_apply_of_mem_supported R
     ((Finsupp.mem_supported R a).2 (Finset.coe_subset.2 h))
 
+/-- A submodule over `S` contains every `R`-linear combination of vectors lying in it on the
+support of the coefficients, for scalars `R` acting on `M` through `S`. -/
+theorem _root_.Submodule.linearCombination_mem_of_forall_mem_support {S : Type*} [Semiring S]
+    [Module S M] [SMul R S] [IsScalarTower R S M] (p : Submodule S M) {v : ι → M} {l : ι →₀ R}
+    (hv : ∀ i ∈ l.support, v i ∈ p) : Finsupp.linearCombination R v l ∈ p :=
+  p.finsuppSum_mem _ _ _ fun i hi ↦ p.smul_of_tower_mem _ (hv i (Finsupp.mem_support_iff.2 hi))
+
 /-- A submodule over `S` contains every `R`-linear combination of its members, for scalars `R`
 acting on `M` through `S`. -/
 theorem _root_.Submodule.linearCombination_mem {S : Type*} [Semiring S] [Module S M] [SMul R S]
     [IsScalarTower R S M] (p : Submodule S M) {v : ι → M} (hv : ∀ i, v i ∈ p) (l : ι →₀ R) :
     Finsupp.linearCombination R v l ∈ p :=
-  p.finsuppSum_mem _ _ _ fun i _ ↦ p.smul_of_tower_mem _ (hv i)
+  p.linearCombination_mem_of_forall_mem_support fun i _ ↦ hv i
 
-/-- A linear combination of functions, evaluated at a point, is the linear combination of their
-values at that point. -/
+/-- A linear combination of functions, evaluated at a point `y`, is the linear combination of
+their values at `y`; the functions may be dependent, with values at `y` in a module `N y`. -/
 @[simp]
-theorem _root_.Finsupp.linearCombination_pi_apply {Y : Type*} (v : ι → Y → M) (l : ι →₀ R)
-    (y : Y) :
+theorem _root_.Finsupp.linearCombination_pi_apply {Y : Type*} {N : Y → Type*}
+    [∀ y, AddCommMonoid (N y)] [∀ y, Module R (N y)] (v : ι → ∀ y, N y) (l : ι →₀ R) (y : Y) :
     Finsupp.linearCombination R v l y = Finsupp.linearCombination R (fun i ↦ v i y) l :=
-  Finsupp.apply_linearCombination R (LinearMap.proj (φ := fun _ : Y ↦ M) y) v l
+  Finsupp.apply_linearCombination R (LinearMap.proj (φ := N) y) v l
 
 /-- A submodule of functions `Y → N` that contains the families `x ↦ F x (v x i)`, for linear maps
 `F x : M → N`, contains the family `x ↦ F x (∑ᵢ lᵢ • v x i)` of every `R`-linear combination. -/

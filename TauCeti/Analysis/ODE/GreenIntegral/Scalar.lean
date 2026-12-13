@@ -197,12 +197,12 @@ theorem one_le_of_scalarGrowth (hpos : ∀ s, 0 < g s)
   rw [sub_self, mul_zero, Real.exp_zero, mul_one] at h
   exact (le_mul_iff_one_le_left (hpos 0)).1 h
 
-/-- Under the growth bound, `1 / g` lies in every `Lᵖ` of a half-line `(c, ∞)`. -/
+/-- Under the growth bound, `1 / g` lies in every `Lᵖ`, `p ≠ 0`, of a half-line `(c, ∞)`. -/
 private theorem memLp_inv_Ioi (hg : AEMeasurable g) (hpos : ∀ s, 0 < g s)
     (hK : ∀ s t, s ≤ t → g s ≤ K * Real.exp (-α * (t - s)) * g t) (hα : 0 < α) (c : ℝ)
-    (q : ℝ≥0∞) : MemLp (fun t ↦ (g t)⁻¹) q (volume.restrict (Ioi c)) := by
+    (q : ℝ≥0∞) (hq : q ≠ 0) : MemLp (fun t ↦ (g t)⁻¹) q (volume.restrict (Ioi c)) := by
   have hK0 : 0 ≤ K := zero_le_one.trans (one_le_of_scalarGrowth hpos hK)
-  refine ((memLp_exp_neg_mul_Ioi hα c q).const_mul (K * Real.exp (α * c) * (g c)⁻¹)).of_le
+  refine ((memLp_exp_neg_mul_Ioi hα c q hq).const_mul (K * Real.exp (α * c) * (g c)⁻¹)).of_le
     hg.inv.aestronglyMeasurable.restrict ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
   have := hpos c
@@ -219,7 +219,8 @@ theorem integrableOn_inv_smul_Ioi (hg : AEMeasurable g) (hpos : ∀ s, 0 < g s)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] {c : ℝ} (hf : MemLp f p (volume.restrict (Ioi c))) :
     IntegrableOn (fun t ↦ (g t)⁻¹ • f t) (Ioi c) :=
   memLp_one_iff_integrable.1 <|
-    (memLp_inv_Ioi hg hpos hK hα c (ENNReal.conjExponent p)).smul hf (r := 1)
+    (memLp_inv_Ioi hg hpos hK hα c (ENNReal.conjExponent p)
+      (by simp [ENNReal.conjExponent])).smul hf (r := 1)
 
 /-- **The Green integral solves the forced equation.** If `g` is a positive solution of
 `v' = b v` with `g s ≤ K exp (-α (t - s)) g t` for `s ≤ t` and `α > 0`, then for a continuous

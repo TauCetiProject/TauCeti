@@ -181,7 +181,8 @@ private theorem algebraMap_sub_algebraMap_mem_map_pow {n : ℕ} {x : AdicComplet
 variable {J M} in
 /-- The localization map `S → T` sends the ideal `J S` into `J T`. -/
 private theorem le_comap_toLocalization {K : Ideal S} (hK : J.map (algebraMap R S) = K) :
-    K ≤ (J.map (algebraMap R (LocalizedCompletion J M))).comap (toLocalization J M) := by
+    K ≤ (J.map (algebraMap R (LocalizedCompletion J M))).comap
+      (toLocalization (S := S) J M : S →+* LocalizedCompletion J M) := by
   rw [← hK, ← Ideal.map_le_iff_le_comap, Ideal.map_map_algebraMap]
 
 /-- Modulo `J ^ n`, the localization of `R` and the localization `T` of its completion agree: the
