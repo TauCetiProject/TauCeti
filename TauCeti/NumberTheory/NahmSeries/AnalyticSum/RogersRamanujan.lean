@@ -60,7 +60,8 @@ private theorem analyticNahmSum_eq_cexp_mul_tsum (D : NahmDatum ℝ (Fin 1)) (hA
   rw [nahmSummand_def, hQ, mul_div_assoc', ← Complex.exp_natCast_mul, ← Complex.exp_add]
   simp only [Fin.prod_univ_one, Equiv.funUnique_symm_apply, uniqueElim_const]
   push_cast
-  ring_nf
+  congr 2
+  ring
 
 /-- **The first Rogers–Ramanujan identity as a Nahm sum.** For `A = 2` and `B = 0`, with
 `q = e(τ)` and `0 < im τ`, `f_{2,0,C}(τ) = e(C τ) / ∏_{j ≥ 0} (1 - q^(5j+1)) (1 - q^(5j+4))`. -/

@@ -52,8 +52,8 @@ the sum, and the sum of a block diagonal datum is the product of the sums of the
 
 * `TauCeti.summable_exp_neg_quadraticExponent`: for positive definite `A`, the Gaussian series
   `∑_{n ∈ ℕ^ι} e^{-Q(n)}` converges, whatever `B` and `C`.
-* `TauCeti.summable_norm_nahmSummand`, `TauCeti.hasSum_nahmSummand`: the Nahm sum converges
-  absolutely on the upper half-plane.
+* `TauCeti.summable_norm_nahmSummand`, `TauCeti.summable_nahmSummand`,
+  `TauCeti.hasSum_nahmSummand`: the Nahm sum converges absolutely on the upper half-plane.
 * `TauCeti.exists_summable_forall_norm_nahmSummand_le_of_isCompact`: it converges normally on
   every compact subset of the upper half-plane.
 * `TauCeti.hasSumLocallyUniformlyOn_nahmSummand`, `TauCeti.differentiableOn_analyticNahmSum`: it
@@ -121,18 +121,6 @@ theorem summable_exp_neg_quadraticExponent {A : Matrix ι ι ℝ} (hA : A.PosDef
   simp only [x] at hx' ⊢
   nlinarith
 
-/-- Scaling a quadratic exponent by `c` and subtracting `b` times the coordinate sum gives a
-quadratic exponent again. -/
-private theorem mul_quadraticExponent_sub_mul_sum (A : Matrix ι ι ℝ) (B : ι → ℝ) (C c b : ℝ)
-    (x : ι → ℝ) :
-    c * quadraticExponent A B C x - b * ∑ i, x i =
-      quadraticExponent (c • A) (c • B - fun _ ↦ b) (c * C) x := by
-  rw [quadraticExponent_def, quadraticExponent_def, Matrix.smul_mulVec, dotProduct_smul,
-    sub_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul]
-  have : (fun _ : ι ↦ b) ⬝ᵥ x = b * ∑ i, x i := by simp [dotProduct, Finset.mul_sum]
-  rw [this]
-  ring
-
 /-! ### The Nahm summand -/
 
 /-- The term of index `n` of the analytic Nahm sum of `D`: `e(Q(n) τ) / ∏ i, (q; q)_{n i}` with
@@ -165,7 +153,8 @@ theorem norm_nahmSummand (D : NahmDatum ℝ ι) (n : ι → ℕ) (τ : ℂ) :
         ∏ i, ‖qPochhammer (cexp (2 * π * I * τ)) (cexp (2 * π * I * τ)) (n i)‖ := by
   rw [nahmSummand_def, norm_div, Complex.norm_exp, norm_prod]
   simp only [mul_re, mul_im, re_ofNat, im_ofNat, ofReal_re, ofReal_im, I_re, I_im]
-  ring_nf
+  congr 2
+  ring
 
 /-- **A summable majorant on horizontal strips.** For `0 < y₀`, the Nahm summands are dominated,
 uniformly for `y₀ ≤ im τ ≤ y₁`, by a summable family. -/
@@ -190,7 +179,8 @@ theorem exists_summable_forall_norm_nahmSummand_le (D : NahmDatum ℝ ι) {y₀ 
       exact Finset.prod_congr rfl fun i _ ↦ by rw [Real.exp_natCast_mul, Real.exp_log hρ]
     rw [hden, ← Real.exp_sub, ← mul_quadraticExponent_sub_mul_sum]
     simp only [Q]
-    ring_nf
+    congr 1
+    ring
   set y₂ := max y₀ y₁
   refine ⟨fun n ↦ (Real.exp (-(2 * π * y₀) * Q n) + Real.exp (-(2 * π * y₂) * Q n)) /
     ∏ i, (1 - ρ) ^ n i, ?_, fun n τ h₀ h₁ ↦ ?_⟩
@@ -234,10 +224,15 @@ theorem summable_norm_nahmSummand (D : NahmDatum ℝ ι) {τ : ℂ} (hτ : 0 < �
   obtain ⟨u, hu, hle⟩ := exists_summable_forall_norm_nahmSummand_le D hτ τ.im
   exact hu.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ hle n τ le_rfl le_rfl
 
+/-- On the upper half-plane the Nahm summands are summable. -/
+theorem summable_nahmSummand (D : NahmDatum ℝ ι) {τ : ℂ} (hτ : 0 < τ.im) :
+    Summable fun n ↦ nahmSummand D n τ :=
+  (summable_norm_nahmSummand D hτ).of_norm
+
 /-- On the upper half-plane the Nahm summands sum to the Nahm sum. -/
 theorem hasSum_nahmSummand (D : NahmDatum ℝ ι) {τ : ℂ} (hτ : 0 < τ.im) :
     HasSum (fun n ↦ nahmSummand D n τ) (analyticNahmSum D τ) :=
-  (summable_norm_nahmSummand D hτ).of_norm.hasSum
+  (summable_nahmSummand D hτ).hasSum
 
 /-- **The Nahm sum converges locally uniformly** on the upper half-plane. -/
 theorem hasSumLocallyUniformlyOn_nahmSummand (D : NahmDatum ℝ ι) :
@@ -250,7 +245,7 @@ theorem hasSumLocallyUniformlyOn_nahmSummand (D : NahmDatum ℝ ι) :
   exact tendstoUniformlyOn_tsum hu fun n τ hτ ↦ hle n τ hτ
 
 /-- Each Nahm summand is holomorphic on the upper half-plane, where `‖q‖ < 1`. -/
-private theorem differentiableOn_nahmSummand (D : NahmDatum ℝ ι) (n : ι → ℕ) :
+theorem differentiableOn_nahmSummand (D : NahmDatum ℝ ι) (n : ι → ℕ) :
     DifferentiableOn ℂ (nahmSummand D n) upperHalfPlaneSet := by
   rw [funext (nahmSummand_def D n)]
   refine DifferentiableOn.div (by fun_prop) (by fun_prop) fun τ hτ ↦ ?_
@@ -274,7 +269,8 @@ theorem nahmSummand_mk_eq_cexp_mul (A : Matrix ι ι ℝ) (B : ι → ℝ) (C : 
   rw [nahmSummand_def, nahmSummand_def, mul_div_assoc', ← Complex.exp_add,
     quadraticExponent_def, quadraticExponent_def]
   push_cast
-  ring_nf
+  congr 2
+  ring
 
 /-- **The constant-shift formula** `f_{A,B,C}(τ) = e(C τ) f_{A,B,0}(τ)`. -/
 theorem analyticNahmSum_mk_eq_cexp_mul (A : Matrix ι ι ℝ) (B : ι → ℝ) (C : ℝ) (hA : A.PosDef)
@@ -290,25 +286,21 @@ theorem analyticNahmSum_of_isEmpty [IsEmpty ι] (D : NahmDatum ℝ ι) (τ : ℂ
   rw [analyticNahmSum_def, tsum_eq_single default fun n hn ↦ (hn (Subsingleton.elim _ _)).elim]
   simp [nahmSummand_def]
 
-/-- Simultaneous permutation of the coordinates of `D` and `n` does not change the summand. -/
+/-- Permuting the coordinates of `D` amounts to permuting the coordinates of the index `n`. -/
 @[simp]
-theorem nahmSummand_reindex (e : ι ≃ κ) (D : NahmDatum ℝ ι) (n : ι → ℕ) (τ : ℂ) :
-    nahmSummand (D.reindex e) (n ∘ e.symm) τ = nahmSummand D n τ := by
-  have hQ := D.quadraticExponent_reindex e fun i ↦ (n i : ℝ)
-  simp only [Function.comp_def] at hQ
+theorem nahmSummand_reindex (e : ι ≃ κ) (D : NahmDatum ℝ ι) (n : κ → ℕ) (τ : ℂ) :
+    nahmSummand (D.reindex e) n τ = nahmSummand D (n ∘ e) τ := by
+  have hQ := D.quadraticExponent_reindex e fun i ↦ (n (e i) : ℝ)
+  simp only [Function.comp_def, Equiv.apply_symm_apply] at hQ
   simp only [nahmSummand_def, Function.comp_apply, hQ,
-    e.symm.prod_comp fun i ↦ qPochhammer (cexp (2 * π * I * τ)) (cexp (2 * π * I * τ)) (n i)]
+    e.prod_comp fun k ↦ qPochhammer (cexp (2 * π * I * τ)) (cexp (2 * π * I * τ)) (n k)]
 
 /-- Simultaneous permutation of the coordinates does not change the Nahm sum. -/
 @[simp]
 theorem analyticNahmSum_reindex (e : ι ≃ κ) (D : NahmDatum ℝ ι) (τ : ℂ) :
     analyticNahmSum (D.reindex e) τ = analyticNahmSum D τ := by
-  rw [analyticNahmSum_def, analyticNahmSum_def, ← (e.arrowCongr (.refl ℕ)).tsum_eq]
-  refine tsum_congr fun n ↦ ?_
-  have h : e.arrowCongr (.refl ℕ) n = n ∘ e.symm := by
-    ext
-    simp
-  rw [h, nahmSummand_reindex]
+  simp only [analyticNahmSum_def, nahmSummand_reindex]
+  exact (e.symm.arrowCongr (.refl ℕ)).tsum_eq (nahmSummand D · τ)
 
 /-- The summand of a block diagonal datum is the product of the summands of the blocks. -/
 theorem nahmSummand_blockSum (D : NahmDatum ℝ ι) (D' : NahmDatum ℝ κ) (n : ι → ℕ) (n' : κ → ℕ)
@@ -322,7 +314,8 @@ theorem nahmSummand_blockSum (D : NahmDatum ℝ ι) (D' : NahmDatum ℝ κ) (n :
     Fintype.prod_sum_type, div_mul_div_comm, ← Complex.exp_add]
   simp only [Sum.elim_inl, Sum.elim_inr]
   push_cast
-  ring_nf
+  congr 2
+  ring
 
 /-- **The Nahm sum of a block diagonal datum** is the product of the Nahm sums of the blocks. -/
 theorem analyticNahmSum_blockSum (D : NahmDatum ℝ ι) (D' : NahmDatum ℝ κ) {τ : ℂ}
