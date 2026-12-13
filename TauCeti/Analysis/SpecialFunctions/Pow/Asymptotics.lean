@@ -33,7 +33,8 @@ On a seminormed group, as `‖s‖ → ∞`:
   every `a < c`;
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
-  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
+  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0` (so
+  does every `O(‖s‖ ^ a)` function, `TauCeti.tendsto_zero_of_isBigO_norm_rpow_neg`), and
   `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
   and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
@@ -72,7 +73,8 @@ every `c ≤ a`.
 
 Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real variable `t` is
 `O(t ^ Re w)`, so a bound by `t ^ w` is a bound by the real power `t ^ Re w`
-(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). For natural `n ≠ 0`,
+(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). Likewise, along any filter on `ℂ`, a bound by
+`z ^ (-α)` is a bound by `‖z‖ ^ (-Re α)` (`TauCeti.isBigO_norm_rpow_neg_re`). For natural `n ≠ 0`,
 `‖ρ ^ n * n ^ α‖ = ‖ρ‖ ^ n * n ^ Re α` and
 `‖ρ ^ n * n ^ α * n⁻ᴹ‖ = ‖ρ‖ ^ n * n ^ (Re α - M)`. As `n → ∞`, `ρ ^ n * n ^ α = o(r ^ n)` whenever
 `‖ρ‖ < r`, `r ^ n = o(ρ ^ n * n ^ α)` whenever `‖r‖ < ‖ρ‖`, `ρ ^ n * n ^ α` is eventually nonzero
@@ -232,6 +234,18 @@ theorem tendsto_rpow_div_const_nhds_zero {θ : ℝ} (hθ : 0 < θ) (a : ℝ) :
 theorem isTheta_ofReal_cpow_rpow {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t) (w : ℂ) :
     (fun t : ℝ ↦ (t : ℂ) ^ w) =Θ[l] fun t ↦ t ^ w.re :=
   IsTheta.of_norm_eventuallyEq <| hl.mono fun _ ht ↦ Complex.norm_cpow_eq_rpow_re_of_pos ht _
+
+/-- A bound by the complex power `z ^ (-α)` gives the bound `O(‖z‖ ^ (-Re α))`. -/
+theorem isBigO_norm_rpow_neg_re {F : Type*} [Norm F] {f : ℂ → F} {l : Filter ℂ} {α : ℂ}
+    (h : f =O[l] fun z ↦ z ^ (-α)) : f =O[l] fun z ↦ ‖z‖ ^ (-α.re) := by
+  have h' := h.trans (Complex.isBigO_cpow_rpow isBoundedUnder_const)
+  rwa [Complex.neg_re] at h'
+
+/-- A bound by the complex power `z ^ (-α - 1)` gives the bound `O(‖z‖ ^ (-(Re α + 1)))`. -/
+theorem isBigO_norm_rpow_neg_re_add_one {F : Type*} [Norm F] {f : ℂ → F} {l : Filter ℂ} {α : ℂ}
+    (h : f =O[l] fun z ↦ z ^ (-α - 1)) : f =O[l] fun z ↦ ‖z‖ ^ (-(α.re + 1)) := by
+  have h' := isBigO_norm_rpow_neg_re (α := α + 1) (by simpa only [neg_add'] using h)
+  rwa [Complex.add_re, Complex.one_re] at h'
 
 /-- For `ν ≠ -1` the real power `x ^ (Re ν + 1)` is `O(x ^ (ν + 1) / (ν + 1))` at `+∞`. -/
 theorem isBigO_rpow_ofReal_cpow_div {ν : ℂ} (hn : ν + 1 ≠ 0) :
@@ -483,6 +497,14 @@ theorem tendsto_norm_rpow_cobounded {a : ℝ} (ha : a < 0) :
     Tendsto (fun s : E ↦ ‖s‖ ^ a) (cobounded E) (𝓝 0) :=
   (Asymptotics.isLittleO_one_iff ℝ).1
     ((isLittleO_norm_rpow_norm_rpow_cobounded ha).congr_right fun _ ↦ Real.rpow_zero _)
+
+/-- A function that is `O(‖s‖ ^ (-a))` with `a > 0` along a filter finer than `cobounded E`
+tends to `0` along it. -/
+theorem tendsto_zero_of_isBigO_norm_rpow_neg {F : Type*} [SeminormedAddCommGroup F] {f : E → F}
+    {l : Filter E} {a : ℝ} (hl : l ≤ cobounded E) (ha : 0 < a)
+    (hf : f =O[l] fun s ↦ ‖s‖ ^ (-a)) : Tendsto f l (𝓝 0) :=
+  (isLittleO_one_iff ℝ).1 <| hf.trans_isLittleO <|
+    (isLittleO_one_iff ℝ).2 ((tendsto_norm_rpow_cobounded (neg_neg_of_pos ha)).mono_left hl)
 
 /-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then `ψ s` goes off to infinity as well. -/
 theorem tendsto_cobounded_of_isBigO_id {F : Type*} [SeminormedAddCommGroup F] {ψ : E → F}

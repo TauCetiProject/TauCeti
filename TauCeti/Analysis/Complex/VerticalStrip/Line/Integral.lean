@@ -22,6 +22,9 @@ along vertical lines `Re z = σ` of functions with power decay at infinity.
 
 ## Main results
 
+* `Complex.norm_add_mul_I_rpow_eq`, `Complex.norm_add_mul_I_abs`,
+  `Complex.norm_one_add_mul_I_rpow`: the scaling of `‖σ + iy‖^{-a}` in `σ > 0`, its dependence on
+  `σ` through `|σ|` only, and its value `(1 + y²)^{-a/2}` on the line `σ = 1`.
 * `Complex.integrable_norm_add_mul_I_rpow_neg`: integrability of `y ↦ ‖σ + iy‖^{-a}`, and
   `Complex.integrable_norm_add_mul_I_rpow_neg_iff`: it holds exactly when `a > 1` and `σ ≠ 0`.
 * `Complex.integral_norm_add_mul_I_rpow_neg`: the scaling of its integral in `σ`.
@@ -39,7 +42,7 @@ open MeasureTheory Set
 namespace Complex
 
 /-- The norm of `σ + iy` for `σ > 0` is `σ` times the norm of `1 + i (y / σ)`. -/
-private theorem norm_add_mul_I_rpow_eq {σ : ℝ} (hσ : 0 < σ) (a y : ℝ) :
+theorem norm_add_mul_I_rpow_eq {σ : ℝ} (hσ : 0 < σ) (a y : ℝ) :
     ‖(σ : ℂ) + y * I‖ ^ (-a) = σ ^ (-a) * ‖(1 : ℂ) + (y / σ : ℝ) * I‖ ^ (-a) := by
   have hz : (σ : ℂ) + y * I = (σ : ℂ) * (1 + (y / σ : ℝ) * I) := by
     push_cast
@@ -47,12 +50,12 @@ private theorem norm_add_mul_I_rpow_eq {σ : ℝ} (hσ : 0 < σ) (a y : ℝ) :
   rw [hz, norm_mul, norm_real, Real.norm_of_nonneg hσ.le, Real.mul_rpow hσ.le (norm_nonneg _)]
 
 /-- The norm of `σ + iy` depends on `σ` only through `|σ|`. -/
-private theorem norm_add_mul_I_abs (σ y : ℝ) : ‖(σ : ℂ) + y * I‖ = ‖((|σ| : ℝ) : ℂ) + y * I‖ := by
+theorem norm_add_mul_I_abs (σ y : ℝ) : ‖(σ : ℂ) + y * I‖ = ‖((|σ| : ℝ) : ℂ) + y * I‖ := by
   rw [norm_add_mul_I, norm_add_mul_I, sq_abs]
 
 /-- On the line `Re z = 1`, the power `‖1 + iy‖^{-a}` is the Japanese bracket
 `(1 + ‖y‖²)^{-a/2}`. -/
-private theorem norm_one_add_mul_I_rpow (a y : ℝ) :
+theorem norm_one_add_mul_I_rpow (a y : ℝ) :
     ‖(1 : ℂ) + y * I‖ ^ (-a) = (1 + ‖y‖ ^ 2) ^ (-a / 2) := by
   rw [← ofReal_one, norm_add_mul_I, Real.sqrt_eq_rpow, ← Real.rpow_mul (by positivity),
     Real.norm_eq_abs, sq_abs, one_pow]

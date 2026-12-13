@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import TauCeti.Analysis.Complex.VerticalStrip.Line
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.Contour.ConnectorLimit
 import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic

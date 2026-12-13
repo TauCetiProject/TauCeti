@@ -11,12 +11,13 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.Complex.VerticalStrip.Line
-import TauCeti.Analysis.Complex.VerticalStrip.LineIntegral
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Integral
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Dini
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
@@ -245,13 +246,6 @@ private theorem integrable_and_norm_integral_le {R : ℂ → ℂ} {σ C t a : �
   refine (norm_integral_le_of_norm_le hi (.of_forall hb')).trans_eq ?_
   rw [integral_const_mul, integral_norm_add_mul_I_rpow_neg, abs_of_pos hσ]
 
-/-- A function that is `O(‖z‖^{-a})` with `a > 0` along a filter finer than `cobounded ℂ` tends
-to `0` along it. -/
-private theorem tendsto_zero_of_isBigO_norm_rpow_neg {R : ℂ → ℂ} {l : Filter ℂ} {a : ℝ}
-    (hl : l ≤ Bornology.cobounded ℂ) (ha : 0 < a) (hR : R =O[l] fun z => ‖z‖ ^ (-a)) :
-    Tendsto R l (𝓝 0) :=
-  hR.trans_tendsto ((tendsto_rpow_neg_atTop ha).comp (tendsto_norm_cobounded_atTop.mono_left hl))
-
 /-- **Inverse Laplace transforms of absolutely integrable decay.** Let `R` be holomorphic on the
 closed half-plane `c ≤ Re z` with `R(z) = O(‖z‖^{-a})` at infinity there, for some `a > 1`. Then
 the Bromwich integral `q(t)` of `R` exists for every `t > 0` and does not depend on the line
@@ -424,18 +418,6 @@ private theorem tendsto_inverseLaplace_cpow_neg_mul {α b : ℂ} (hα : 0 < α.r
   congr 2
   funext y
   ring
-
-/-- A bound `O(z^{-α})` at infinity gives the bound `O(‖z‖^{-Re α})`. -/
-private theorem isBigO_norm_rpow_neg_re {f : ℂ → ℂ} {l : Filter ℂ} {α : ℂ}
-    (h : f =O[l] fun z => z ^ (-α)) : f =O[l] fun z => ‖z‖ ^ (-α.re) := by
-  have h' := h.trans (isBigO_cpow_rpow isBoundedUnder_const)
-  rwa [neg_re] at h'
-
-/-- A bound `O(z^{-α-1})` at infinity gives the bound `O(‖z‖^{-(Re α + 1)})`. -/
-private theorem isBigO_norm_rpow_neg_re_add_one {f : ℂ → ℂ} {l : Filter ℂ} {α : ℂ}
-    (h : f =O[l] fun z => z ^ (-α - 1)) : f =O[l] fun z => ‖z‖ ^ (-(α.re + 1)) := by
-  have h' := isBigO_norm_rpow_neg_re (α := α + 1) (by simpa only [neg_add'] using h)
-  rwa [add_re, one_re] at h'
 
 /-- The remainder after `N` terms of an expansion `∑ Γ(α_s) a_s z^{-α_s}`, on a half-plane
 `c ≤ Re z` with `c > 0`, has a Bromwich integral of order `t^{Re α_N - 1}` as `t → 0+`. -/
