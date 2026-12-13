@@ -21,7 +21,7 @@ Over the Siegel upper half space `H_g` (`TauCeti.SiegelUpperHalfSpace`), the per
 `TauCeti.SiegelFamily g` is the corresponding family of complex tori
 `(H_g × ℂ^g)/ℤ^{2g} → H_g`, the orbit space of the period translation action
 `l +ᵥ (Ω, z) = (Ω, z + Π_Ω l)` (`TauCeti.periodAddAction`). Its fibre over `Ω` is the complex torus
-`X_Ω = ℂ^g/(ℤ^g + Ω ℤ^g)` (`TauCeti.SiegelFamily.fibreHomeomorph`).
+`X_Ω = ℂ^g/(ℤ^g + Ω ℤ^g)` (`TauCeti.SiegelFamily.fiberHomeomorph`).
 
 The integral symplectic group `Sp_{2g}(ℤ)` acts on it: `M = [[A, B], [C, D]]` sends the class of
 `(Ω, z)` to the class of `(M · Ω, (C Ω + D)⁻ᵀ z)`, where `M · Ω = (A Ω + B)(C Ω + D)⁻¹`. The fibre
@@ -38,7 +38,7 @@ the linear constructor `TauCeti.torusFamilyLinearMulAction`, which gives the act
 * `TauCeti.siegelLatticeRepresentation`: the representation `M ↦ M⁻ᵀ` of `Sp_{2g}(ℤ)` on `ℤ^{2g}`.
 * `TauCeti.siegelFiberCocycle`: the fibre maps `z ↦ (C Ω + D)⁻ᵀ z`.
 * `TauCeti.SiegelFamily`: the family of complex tori `(H_g × ℂ^g)/ℤ^{2g}`.
-* `TauCeti.SiegelFamily.fibre`: the complex torus `ℂ^g/(ℤ^g + Ω ℤ^g)`.
+* `TauCeti.SiegelFamily.fiber`: the complex torus `ℂ^g/(ℤ^g + Ω ℤ^g)`.
 * `TauCeti.SiegelFamily.symplecticAction`: the action of `Sp_{2g}(ℤ)` on the family.
 
 ## Main results
@@ -152,7 +152,7 @@ theorem contMDiff_siegelPeriod {n : ℕ∞ω} (v : Fin g ⊕ Fin g → ℤ) :
     (fun _ ↦ AnalyticAt.contDiffAt <| analyticAt_pi_iff.2 <| AnalyticAt.matrix_mulVec_apply
       (fun i j ↦ by
         rcases j with j | j
-        · simpa [siegelPeriodMatrix_def] using analyticAt_ofUpperEntries_apply analyticAt_id i j
+        · simpa [siegelPeriodMatrix_def] using analyticAt_id.matrix_ofUpperEntries_apply i j
         · simpa [siegelPeriodMatrix_def] using analyticAt_const)
       fun _ ↦ analyticAt_const)
     fun Ω ↦ by rw [siegelPeriod_apply, ofUpperEntries_upperEntries_coe]
@@ -294,20 +294,27 @@ theorem contMDiff_mk_zero :
 
 /-- The **fibre** of the Siegel family over `Ω`: the complex torus `ℂ^g/(ℤ^g + Ω ℤ^g)`, the
 quotient of `ℂ^g` by the period lattice. -/
-abbrev fibre (Ω : SiegelUpperHalfSpace g) : Type :=
+abbrev fiber (Ω : SiegelUpperHalfSpace g) : Type :=
   AddAction.orbitRel.Quotient (LinearMap.range (siegelPeriod Ω)) (Fin g → ℂ)
 
 /-- The torus `ℂ^g/(ℤ^g + Ω ℤ^g)` is homeomorphic to the fibre of the Siegel family over `Ω`, by
 `[z] ↦ [Ω, z]`. -/
-def fibreHomeomorph (Ω : SiegelUpperHalfSpace g) :
-    fibre Ω ≃ₜ {x : SiegelFamily g | torusFamilyProjection siegelPeriod x = Ω} :=
+def fiberHomeomorph (Ω : SiegelUpperHalfSpace g) :
+    fiber Ω ≃ₜ {x : SiegelFamily g | torusFamilyProjection siegelPeriod x = Ω} :=
   torusFamilyFiberHomeomorph siegelPeriod Ω continuous_siegelPeriod
 
 @[simp]
-theorem fibreHomeomorph_mk (Ω : SiegelUpperHalfSpace g) (z : Fin g → ℂ) :
-    fibreHomeomorph Ω (Quotient.mk _ z) =
+theorem fiberHomeomorph_mk (Ω : SiegelUpperHalfSpace g) (z : Fin g → ℂ) :
+    fiberHomeomorph Ω (Quotient.mk _ z) =
       ⟨Quotient.mk _ (Ω, z), torusFamilyProjection_mk siegelPeriod (Ω, z)⟩ :=
   torusFamilyFiberHomeomorph_mk siegelPeriod Ω continuous_siegelPeriod z
+
+@[simp]
+theorem fiberHomeomorph_symm_mk (Ω : SiegelUpperHalfSpace g) (z : Fin g → ℂ) :
+    (fiberHomeomorph Ω).symm
+        ⟨Quotient.mk _ (Ω, z), torusFamilyProjection_mk siegelPeriod (Ω, z)⟩ =
+      Quotient.mk _ z :=
+  torusFamilyFiberHomeomorph_symm_mk siegelPeriod Ω continuous_siegelPeriod z
 
 /-! ### The action of `Sp_{2g}(ℤ)` -/
 

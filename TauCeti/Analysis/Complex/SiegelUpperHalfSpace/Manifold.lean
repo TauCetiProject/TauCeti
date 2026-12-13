@@ -9,7 +9,8 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace
-public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Basic
+public import TauCeti.LinearAlgebra.Matrix.UpperEntries
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Topology
 import TauCeti.Analysis.Matrix.PosDef
 
@@ -31,10 +32,10 @@ upper half plane (`UpperHalfPlane`'s `ChartedSpace ℂ ℍ` instance), and prove
 * `TauCeti.SiegelUpperHalfSpace.contMDiff_upperEntries` and
   `TauCeti.SiegelUpperHalfSpace.contMDiff_of_contMDiff_upperEntries`: a map into `H_g` is
   holomorphic exactly when its upper-triangular entries are.
-* `TauCeti.SiegelUpperHalfSpace.analyticAt_ofUpperEntries_apply` and
-  `TauCeti.SiegelUpperHalfSpace.analyticAt_ofUpperEntries`: the entries of the symmetric
-  matrix with analytic upper-triangular entries are analytic; together with the chart this is how
-  holomorphy of maps out of `H_g` is checked.
+* `TauCeti.SiegelUpperHalfSpace.contMDiff_of_contDiffAt`: a map out of `H_g` is holomorphic
+  when it is given in coordinates by a holomorphic map; combined with the analyticity of
+  `Matrix.ofUpperEntries` (`Matrix.analyticAt_ofUpperEntries`) this is how holomorphy of maps out
+  of `H_g` is checked.
 * The `ContMDiffConstSMul` instance: the integral symplectic group `Sp_{2g}(ℤ)` acts on `H_g` by
   holomorphic maps `Ω ↦ (A Ω + B)(C Ω + D)⁻¹`.
 
@@ -66,21 +67,6 @@ abbrev Coordinates (g : ℕ) : Type := upperTriangle g → ℂ
 theorem ofUpperEntries_upperEntries_coe (Ω : SiegelUpperHalfSpace g) :
     ofUpperEntries (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)) = Ω :=
   ofUpperEntries_upperEntries (transpose_eq Ω.property)
-
-/-- If the upper-triangular entries of a family of matrices are analytic, then so are all the
-entries of the symmetric matrices they determine. -/
-theorem analyticAt_ofUpperEntries_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f : E → Coordinates g} {x : E} (hf : AnalyticAt ℂ f x) (i j : Fin g) :
-    AnalyticAt ℂ (fun y ↦ ofUpperEntries (f y) i j) x := by
-  simp only [ofUpperEntries_apply]
-  split_ifs <;> exact (ContinuousLinearMap.proj (R := ℂ) _).analyticAt _ |>.comp hf
-
-open scoped Matrix.Norms.Elementwise in
-/-- The map `ofUpperEntries`, filling in a symmetric matrix from its upper-triangular entries, is
-analytic (for the entrywise sup norm on matrices). -/
-theorem analyticAt_ofUpperEntries (u : Coordinates g) :
-    AnalyticAt ℂ (ofUpperEntries (R := ℂ) (p := g)) u :=
-  AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦ analyticAt_ofUpperEntries_apply analyticAt_id i j
 
 /-- At the upper-triangular coordinates of a point `Ω` of `H_g`, the automorphy factor
 `C Ω + D` of `M ∈ Sp_{2g}(ℤ)` is invertible; this is the form in which holomorphy of the action
@@ -129,15 +115,10 @@ theorem isOpenEmbedding_upperEntries :
   have hc : Continuous fun Ω : SiegelUpperHalfSpace g ↦
       upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ) :=
     continuous_upperEntries.comp continuous_subtypeVal
-  have hind : IsInducing fun Ω : SiegelUpperHalfSpace g ↦
-      upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ) :=
-    .of_comp hc continuous_ofUpperEntries <| by
-      convert (IsInducing.subtypeVal : IsInducing (Subtype.val : SiegelUpperHalfSpace g → _))
-        using 1
-      exact funext ofUpperEntries_upperEntries_coe
-  ⟨⟨hind, fun Ω Ω' h ↦ Subtype.ext <| by
-    rw [← ofUpperEntries_upperEntries_coe Ω, ← ofUpperEntries_upperEntries_coe Ω']
-    exact congrArg ofUpperEntries h⟩, isOpen_range_upperEntries⟩
+  ⟨.of_comp hc continuous_ofUpperEntries <| by
+    convert (IsEmbedding.subtypeVal : IsEmbedding (Subtype.val : SiegelUpperHalfSpace g → _))
+      using 1
+    exact funext ofUpperEntries_upperEntries_coe, isOpen_range_upperEntries⟩
 
 /-- The Siegel upper half space is locally compact, being homeomorphic to an open subset of
 `ℂ^{g(g+1)/2}`. -/

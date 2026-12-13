@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
+public import TauCeti.LinearAlgebra.Matrix.UpperEntries
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 
@@ -24,7 +26,9 @@ entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Math
 (`AnalyticAt.matrix_det`). Likewise analytic entries give analytic entries of products
 (`AnalyticAt.matrix_mul_apply`) and matrix-vector products (`AnalyticAt.matrix_mulVec_apply`), of
 adjugates (`AnalyticAt.matrix_adjugate`) and, where the determinant does not vanish, of inverses
-over a normed field (`AnalyticAt.matrix_inv_apply`).
+over a normed field (`AnalyticAt.matrix_inv_apply`). Filling in a symmetric matrix from its
+upper-triangular entries is analytic (`AnalyticAt.matrix_ofUpperEntries_apply`,
+`Matrix.analyticAt_ofUpperEntries`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -145,6 +149,23 @@ theorem AnalyticAt.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlg
     (hdet : (M x).det ≠ 0) (i j : ι) : AnalyticAt 𝕜 (fun y ↦ (M y)⁻¹ i j) x := by
   simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
   exact ((AnalyticAt.matrix_det hM).inv hdet).mul (AnalyticAt.matrix_adjugate hM i j)
+
+/-- If the upper-triangular entries of a family of matrices are analytic at a point, then so are
+all the entries of the symmetric matrices they determine. -/
+theorem AnalyticAt.matrix_ofUpperEntries_apply {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {p : ℕ} {f : E → TauCeti.upperTriangle p → F} {x : E}
+    (hf : AnalyticAt 𝕜 f x) (i j : Fin p) :
+    AnalyticAt 𝕜 (fun y ↦ Matrix.ofUpperEntries (f y) i j) x := by
+  simp only [Matrix.ofUpperEntries_apply]
+  split_ifs <;> exact (ContinuousLinearMap.proj (R := 𝕜) _).analyticAt _ |>.comp hf
+
+open scoped Matrix.Norms.Elementwise in
+/-- The map `Matrix.ofUpperEntries`, filling in a symmetric matrix from its upper-triangular
+entries, is analytic (for the entrywise sup norm on matrices). -/
+theorem Matrix.analyticAt_ofUpperEntries {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {p : ℕ} (u : TauCeti.upperTriangle p → F) :
+    AnalyticAt 𝕜 (Matrix.ofUpperEntries (R := F) (p := p)) u :=
+  AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦ analyticAt_id.matrix_ofUpperEntries_apply i j
 
 namespace TauCeti
 
