@@ -68,6 +68,10 @@ radical, and the Bruhat decomposition of the fixed-point group are not construct
   `TauCeti.ReeF4LieIndex.fixedEndWeylRepresentative_eq_fixedEndRankOne`: the diagonal matrices
   give torus elements and the standard Weyl element of `SL₂` gives the end-node Weyl
   representative.
+* `TauCeti.ReeF4LieIndex.fixedTorus_conj_fixedEndRankOne_upper_transvection` and
+  `TauCeti.ReeF4LieIndex.fixedTorus_conj_fixedEndRankOne_lower_transvection`: the torus element
+  of parameters `(a, b)` scales the twisted root group at the orbit `{α₀, α₃}` by `a² / b` and
+  the negative one by `b / a²`.
 
 ## References
 
@@ -315,6 +319,37 @@ theorem fixedEndRankOne_diag2nUnit (u : d.val.fixedFieldˣ) :
   apply congrArg (weightTorusPoints d.val.Closure)
   funext i
   fin_cases i <;> simp [Units.ext_iff, iterateFrobenius_def]
+
+/-- **The torus of the Ree group `²F₄(q)` acts on the twisted root group at the orbit
+`{α₀, α₃}`**: the torus element of parameters `(a, b)` sends the upper unitriangular matrix of
+entry `t` of the rank-one subgroup to the one of entry `a² / b · t`, the value of the root `α₀`
+times `t`. -/
+@[simp]
+theorem fixedTorus_conj_fixedEndRankOne_upper_transvection
+    (h : d.val.fixedFieldˣ × d.val.fixedFieldˣ) (t : d.val.fixedField) :
+    d.fixedTorus h * d.fixedEndRankOne (transvection (by decide : (0 : Fin 2) ≠ 1) t) *
+        (d.fixedTorus h)⁻¹ =
+      d.fixedEndRankOne (transvection (by decide : (0 : Fin 2) ≠ 1) (↑(h.1 ^ 2 / h.2) * t)) := by
+  apply Subtype.ext
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus,
+    coe_fixedEndRankOne_upper_transvection, coe_fixedEndRankOne_upper_transvection, ← conj_mul,
+    weightTorusPoints_conj_rootSubgroupPoints_inl, weightTorusPoints_conj_rootSubgroupPoints_inl]
+  simp [mul_pow, div_pow, ← pow_mul, mul_comm]
+
+/-- The torus element of parameters `(a, b)` of the Ree group `²F₄(q)` sends the lower
+unitriangular matrix of entry `t` of the rank-one subgroup to the one of entry `b / a² · t`: it
+scales the negative twisted root group at the orbit `{α₀, α₃}` by the inverse factor. -/
+@[simp]
+theorem fixedTorus_conj_fixedEndRankOne_lower_transvection
+    (h : d.val.fixedFieldˣ × d.val.fixedFieldˣ) (t : d.val.fixedField) :
+    d.fixedTorus h * d.fixedEndRankOne (transvection (by decide : (1 : Fin 2) ≠ 0) t) *
+        (d.fixedTorus h)⁻¹ =
+      d.fixedEndRankOne (transvection (by decide : (1 : Fin 2) ≠ 0) (↑(h.2 / h.1 ^ 2) * t)) := by
+  apply Subtype.ext
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus,
+    coe_fixedEndRankOne_lower_transvection, coe_fixedEndRankOne_lower_transvection, ← conj_mul,
+    weightTorusPoints_conj_rootSubgroupPoints_inr, weightTorusPoints_conj_rootSubgroupPoints_inr]
+  simp [mul_pow, div_pow, ← pow_mul, mul_comm]
 
 /-- **The end-node Weyl representative of the Ree group is the image of the standard Weyl element
 of `SL₂`**, the product of an upper, a lower and an upper elementary matrix with entries `1`,

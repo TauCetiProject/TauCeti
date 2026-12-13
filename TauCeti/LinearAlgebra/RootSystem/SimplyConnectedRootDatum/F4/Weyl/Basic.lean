@@ -15,7 +15,10 @@ to `Fin 4`, evaluate Weyl transport using the explicit forty-eight-root F₄ ref
 They use the generic Weyl-word equations and the pinned F₄ simple-root and reflection indices.
 
 `TauCeti.DynkinType.geckSimpleReflectionTorusPoint_F4` writes the action of a simple reflection
-on a torus point in the four fundamental-weight coordinates.
+on a torus point in the four fundamental-weight coordinates, and
+`TauCeti.DynkinType.torusCharacter_rootGeneratorWeight_inl_F4` and
+`TauCeti.DynkinType.torusCharacter_rootGeneratorWeight_inr_F4` write the values of the simple
+roots and of their negatives on a torus point in the same coordinates.
 -/
 
 public section
@@ -57,5 +60,31 @@ theorem geckSimpleReflectionTorusPoint_F4 {A : Type*} [CommRing A] (i : Fin 4)
     fin_cases j <;> apply Additive.ofMul.injective <;>
       simp [cartanMatrix_F4, CartanMatrix.F₄, ofMul_mul, ofMul_inv, ofMul_pow] <;> abel
   · rw [weylReflectTorusPoint_apply_of_ne _ hj, Function.update_of_ne hj]
+
+/-- **The simple roots of `F₄` as characters of the torus.** In fundamental-weight coordinates
+the positive simple root at the node `i` takes the value `sᵢ²` divided by the neighbouring
+coordinates, the neighbour `s₂` of the node `1` across the double bond counted twice. -/
+theorem torusCharacter_rootGeneratorWeight_inl_F4 {A : Type*} [CommRing A] (i : Fin 4)
+    (s : Fin 4 → Aˣ) :
+    torusCharacter s (F4.rootGeneratorWeight valid_F4 (.inl i)) =
+      s i ^ 2 / ![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i := by
+  rw [F4.rootGeneratorWeight_inl_eq_root_simpleIndex valid_F4 i, F4.root_simpleIndex valid_F4 i]
+  -- Normalize `F4.rank` to `4` inside the instance arguments of the character as well.
+  dsimp (config := { instances := true }) only [rank] at i s ⊢
+  rw [torusCharacter_def, Fin.prod_univ_four]
+  -- Each node gives an identity in the commutative group of units, proved additively.
+  fin_cases i <;> apply Additive.ofMul.injective <;>
+    simp [cartanMatrix_F4, CartanMatrix.F₄, ofMul_mul, ofMul_inv, ofMul_pow, ofMul_div] <;> abel
+
+/-- The negative simple root of `F₄` at the node `i` takes on a torus point the inverse of the
+value of the positive one. -/
+theorem torusCharacter_rootGeneratorWeight_inr_F4 {A : Type*} [CommRing A] (i : Fin 4)
+    (s : Fin 4 → Aˣ) :
+    torusCharacter s (F4.rootGeneratorWeight valid_F4 (.inr i)) =
+      ![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i / s i ^ 2 := by
+  rw [F4.rootGeneratorWeight_inr_eq_neg_root_simpleIndex valid_F4 i,
+    ← F4.rootGeneratorWeight_inl_eq_root_simpleIndex valid_F4 i]
+  refine (torusCharacter_neg s _).trans ?_
+  rw [torusCharacter_rootGeneratorWeight_inl_F4, inv_div]
 
 end TauCeti.DynkinType

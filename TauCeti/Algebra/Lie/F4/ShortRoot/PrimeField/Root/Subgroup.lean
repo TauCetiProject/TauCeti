@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Weyl.Basic
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.ClosedGenerators
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Weyl.RootSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Weyl.Basic
 
 /-!
 # Closed root subgroups of the short-root F₄ carrier over 𝔽₂
@@ -33,6 +34,9 @@ full adjoint root space, or identification with the pinned simply connected grou
 * `rootSubgroupCoordinateMapAt` and `coordinatePointsEquiv_rootSubgroupCoordinateMapAt`:
   their coordinate maps and matrix-valued points.
 * `weightTorusPoints_conj_rootSubgroupPointsAt`: the root character at every index.
+* `weightTorusPoints_conj_rootSubgroupPoints_inl`, `weightTorusPoints_conj_rootSubgroupPoints_inr`
+  and `weightTorusPoints_conj_weylRootSubgroupPoints_of_conj`: the torus action on the simple
+  root subgroups and on their Weyl transports in fundamental-weight coordinates.
 
 ## References
 
@@ -120,6 +124,44 @@ theorem weightTorusPoints_conj_weylRootSubgroupPoints (l : List (Fin 4)) (i : Fi
   simpa only [Subgroup.coe_mul, Subgroup.coe_inv, coe_weightTorusPoints,
     coe_weylRootSubgroupPoints] using congrArg Subtype.val
       (F4ShortRoot.weightTorusPoints_conj_weylRootSubgroupPoints l i A s u)
+
+/-- **The torus action on a positive simple root subgroup in fundamental-weight coordinates**: the
+torus point with coordinates `s` scales the root subgroup at the node `i` by `sᵢ²` divided by the
+neighbouring coordinates, the neighbour `s₂` of the node `1` across the double bond counted
+twice. -/
+theorem weightTorusPoints_conj_rootSubgroupPoints_inl (i : Fin 4) (A : Type v) [CommRing A]
+    [Algebra (ZMod 2) A] (s : Fin 4 → Aˣ) (u : Multiplicative A) :
+    weightTorusPoints A s * rootSubgroupPoints (.inl i) A u * (weightTorusPoints A s)⁻¹ =
+      rootSubgroupPoints (.inl i) A (Multiplicative.ofAdd
+        (((s i ^ 2 / ![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i : Aˣ) : A) * u.toAdd)) :=
+  (weightTorusPoints_conj_rootSubgroupPoints (.inl i) A s u).trans
+    (congrArg (fun χ : Aˣ ↦ rootSubgroupPoints (.inl i) A (.ofAdd ((χ : A) * u.toAdd)))
+      (torusCharacter_rootGeneratorWeight_inl_F4 i s))
+
+/-- The torus point with fundamental-weight coordinates `s` scales the negative simple root
+subgroup at the node `i` by the inverse of the factor of the positive one. -/
+theorem weightTorusPoints_conj_rootSubgroupPoints_inr (i : Fin 4) (A : Type v) [CommRing A]
+    [Algebra (ZMod 2) A] (s : Fin 4 → Aˣ) (u : Multiplicative A) :
+    weightTorusPoints A s * rootSubgroupPoints (.inr i) A u * (weightTorusPoints A s)⁻¹ =
+      rootSubgroupPoints (.inr i) A (Multiplicative.ofAdd
+        (((![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i / s i ^ 2 : Aˣ) : A) * u.toAdd)) :=
+  (weightTorusPoints_conj_rootSubgroupPoints (.inr i) A s u).trans
+    (congrArg (fun χ : Aˣ ↦ rootSubgroupPoints (.inr i) A (.ofAdd ((χ : A) * u.toAdd)))
+      (torusCharacter_rootGeneratorWeight_inr_F4 i s))
+
+/-- **The torus action on a Weyl-transported root subgroup, read off before the transport.** If
+the Weyl word `l` carries the torus point `s'` to `s`, then `s` scales the transport along `l`
+of the simple root subgroup at the node `i` by the value at `s'` of the simple root at `i`. -/
+theorem weightTorusPoints_conj_weylRootSubgroupPoints_of_conj (l : List (Fin 4)) (i : Fin 4)
+    (A : Type v) [CommRing A] [Algebra (ZMod 2) A] {s s' : Fin 4 → Aˣ}
+    (h : weylWordPoint l A * weightTorusPoints A s' * (weylWordPoint l A)⁻¹ =
+      weightTorusPoints A s) (u : Multiplicative A) :
+    weightTorusPoints A s * weylRootSubgroupPoints l i A u * (weightTorusPoints A s)⁻¹ =
+      weylRootSubgroupPoints l i A (Multiplicative.ofAdd
+        (((s' i ^ 2 / ![s' 1, s' 0 * s' 2 ^ 2, s' 1 * s' 3, s' 2] i : Aˣ) : A) * u.toAdd)) := by
+  rw [← h, weylRootSubgroupPoints_apply, weylRootSubgroupPoints_apply,
+    ← weightTorusPoints_conj_rootSubgroupPoints_inl]
+  group
 
 /-- Pullback of the Weyl-transported root subgroup, obtained by inner conjugation in the
 prime-field carrier followed by its numbered root-coordinate map. -/
