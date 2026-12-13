@@ -40,8 +40,10 @@ descend smoothly (`Subgroup.contMDiff_quotientGroup_lift`). These results apply 
 normal subgroups, including finite central kernels of representations.
 
 The covering input is Mathlib's `Subgroup.isQuotientCoveringMap`. The charts and local
-diffeomorphism use `IsLocalHomeomorph.isManifold_chartedSpaceOfRightInverse` and
-`IsLocalHomeomorph.isLocalDiffeomorph_chartedSpaceOfRightInverse`. The Lie group structure
+diffeomorphism use `IsLocalHomeomorph.isManifold_of_rightInverse` and
+`IsLocalHomeomorph.isLocalDiffeomorph_chartedSpaceOfRightInverse`, with the transition condition
+`MulAction.contMDiffTransitions_quotientMk` for the action of `N.op` on `G` by right
+multiplication, whose orbit space is `G ⧸ N`. The Lie group structure
 and smooth descent criterion use `IsLocalDiffeomorph.lieGroup` and
 `IsLocalDiffeomorph.contMDiff_comp_iff`, respectively.
 
@@ -72,7 +74,7 @@ Let `L` be a discrete submodule of a locally compact normed space `E` over a non
 field `𝕜`. The translation action of `L` on `E` is free and properly discontinuous
 (`Submodule.properlyDiscontinuousVAdd_of_discreteTopology`) and acts by `C^n` maps
 (`SetLike.contMDiffConstVAdd`), so its standard orbit space `AddAction.orbitRel.Quotient L E` is a
-`C^n` manifold (`TauCeti.instIsManifoldAddQuotient`) and the orbit projection
+`C^n` manifold (`AddAction.instIsManifoldQuotient`) and the orbit projection
 `E → AddAction.orbitRel.Quotient L E` is a `C^n` local diffeomorphism
 (`TauCeti.isLocalDiffeomorph_addQuotientMk`). This file proves that the quotient, with the
 additive group structure of `E ⧸ L` (`Submodule.orbitRelQuotientAddEquiv`), is a `C^n` additive
@@ -224,24 +226,13 @@ instance instChartedSpaceDiscreteQuotient : ChartedSpace H (G ⧸ N) :=
 
 variable [LieGroup I n G]
 
-omit [IsTopologicalGroup G] [DiscreteTopology N] in
-/-- Right multiplication by a subgroup element is a smooth deck transformation. -/
-@[to_additive /-- Translation by a subgroup element is a smooth deck transformation. -/]
-private theorem quotientMk_smooth_deck (z w : G)
-    (h : (QuotientGroup.mk z : G ⧸ N) = QuotientGroup.mk w) :
-    ∃ φ : G → G, ContMDiffAt I I n φ z ∧ φ z = w ∧
-      QuotientGroup.mk (s := N) ∘ φ =ᶠ[nhds z] QuotientGroup.mk (s := N) := by
-  have hn : z⁻¹ * w ∈ N := QuotientGroup.eq.mp h
-  refine ⟨fun x ↦ x * (z⁻¹ * w), (contMDiff_id.mul contMDiff_const).contMDiffAt,
-    by simp, Filter.Eventually.of_forall fun x ↦ ?_⟩
-  exact QuotientGroup.eq.mpr (by simpa using N.inv_mem hn)
-
 /-- A discrete subgroup's native coset space is a manifold, with the same model as the group. -/
 @[to_additive /-- A discrete additive subgroup's native coset space is a manifold, with the same
 model as the additive group. -/]
 instance instIsManifoldDiscreteQuotient : IsManifold I n (G ⧸ N) :=
-  (isLocalHomeomorph_quotientMk N).isManifold_chartedSpaceOfRightInverse (I := I) (n := n)
-    QuotientGroup.mk_surjective.hasRightInverse.choose_spec (quotientMk_smooth_deck N)
+  (isLocalHomeomorph_quotientMk N).isManifold_of_rightInverse
+    QuotientGroup.mk_surjective.hasRightInverse.choose_spec
+      (MulAction.contMDiffTransitions_quotientMk (G := N.op) (M := G))
 
 /-- The native coset projection is a local diffeomorphism for the pushed-forward charts. -/
 @[to_additive /-- The native additive coset projection is a local diffeomorphism for the
@@ -249,7 +240,8 @@ pushed-forward charts. -/]
 theorem isLocalDiffeomorph_quotientMk :
     IsLocalDiffeomorph I I n (QuotientGroup.mk (s := N)) :=
   (isLocalHomeomorph_quotientMk N).isLocalDiffeomorph_chartedSpaceOfRightInverse (I := I) (n := n)
-    QuotientGroup.mk_surjective.hasRightInverse.choose_spec (quotientMk_smooth_deck N)
+    QuotientGroup.mk_surjective.hasRightInverse.choose_spec
+      (MulAction.contMDiffTransitions_quotientMk (G := N.op) (M := G))
 
 /-- **The projection between quotients by nested discrete subgroups is a local diffeomorphism.**
 For discrete subgroups `N ≤ N'`, the projection `G ⧸ N → G ⧸ N'` is a `C^n` local diffeomorphism:

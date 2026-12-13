@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Topology
+public import Mathlib.RingTheory.AdicCompletion.Algebra
+
+import Mathlib.RingTheory.AdicCompletion.LocalRing
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.DvdPow
 
@@ -26,6 +30,12 @@ Over a nonzero ring the full Habiro ring `R[q]^{n > 0}` is never adic, since a r
 has characteristic `0` or a prime `p`, and infinitely many positive orders are prime to `p`. In
 particular it is neither the `q`-adic nor the `(q - 1)`-adic completion of `R[q]`.
 
+Independently of topology, over every nonzero ring `R`, if some `Φ_n` with `n ∈ S` positive is a
+unit modulo a finitely generated ideal `I` of `R[q]`, then no ring homomorphism from the `I`-adic
+completion of `R[q]` to `R[q]^S` restricts to the polynomial map: it would send the unit `Φ_n` to a
+nonunit. This applies to `I = (q)` when `1 ∈ S`, since `q - 1 = Φ_1` is a unit in `R[[q]]`, and to
+`I = (q - 1)` when `6 ∈ S`, since `Φ_6 = 1 + q (q - 1)`.
+
 ## Main results
 
 * `TauCeti.CycloCompletion.not_isAdic`, `TauCeti.CycloCompletion.not_isAdic_setOf_pos`: `R[q]^S`
@@ -34,6 +44,12 @@ particular it is neither the `q`-adic nor the `(q - 1)`-adic completion of `R[q]
 * `TauCeti.CycloCompletion.adicTopology_ne_induced_fromPoly`,
   `TauCeti.CycloCompletion.adicTopology_ne_induced_fromPoly_setOf_pos`: in the same two cases, no
   ideal-adic topology on `R[q]` is the topology induced from `R[q]^S`.
+* `TauCeti.CycloCompletion.exists_isAdic_iff_finite`: over a characteristic-zero domain, `R[q]^S`
+  is adic for some ideal exactly when `S` is finite.
+* `TauCeti.CycloCompletion.ringHom_comp_algebraMap_ne_fromPoly`: the unit criterion for finitely
+  generated ideals, with the cases
+  `TauCeti.CycloCompletion.ringHom_comp_algebraMap_ne_fromPoly_span_X` and
+  `TauCeti.CycloCompletion.ringHom_comp_algebraMap_ne_fromPoly_span_X_sub_one`.
 
 ## Implementation notes
 
@@ -121,5 +137,61 @@ theorem adicTopology_ne_induced_fromPoly_setOf_pos [Nontrivial R] (I : Ideal R[X
     I.adicTopology ≠ .induced (fromPoly R {n | 0 < n}) inferInstance := by
   obtain ⟨M, hM⟩ := Ideal.exists_maximal R
   exact adicTopology_ne_induced_fromPoly (K := R ⧸ M) (infinite_setOf_pos_natCast_ne_zero (R ⧸ M)) I
+
+/-- Over a characteristic-zero domain, the topology of `R[q]^S` is `J`-adic for some ideal `J`
+exactly when `S` is finite. -/
+theorem exists_isAdic_iff_finite [IsDomain R] [CharZero R] :
+    (∃ J : Ideal (CycloCompletion R S), IsAdic J) ↔ S.Finite := by
+  refine ⟨fun ⟨J, hJ⟩ ↦ Set.not_infinite.mp fun hS ↦ not_isAdic (K := R) ?_ J hJ,
+    fun hS ↦ ⟨_, isAdic_span_cycloProd hS⟩⟩
+  exact Set.Infinite.mono (s := S \ {0}) (fun _ hm ↦ ⟨hm.1, Nat.cast_ne_zero.2 hm.2⟩)
+    (hS.sdiff (Set.finite_singleton 0))
+
+/-! ### Adic completions in which a cyclotomic polynomial becomes a unit -/
+
+/-- If `Φ_n`, for a positive order `n ∈ S`, is a unit modulo a finitely generated ideal `I` of
+`R[q]`, then no ring homomorphism from the `I`-adic completion of `R[q]` to `R[q]^S` restricts to
+the polynomial map on `R[q]`: `Φ_n` is a unit in the completion, but not in `R[q]^S`. -/
+theorem ringHom_comp_algebraMap_ne_fromPoly [Nontrivial R] {I : Ideal R[X]} (hI : I.FG)
+    {n : ℕ} (hn : n ∈ S) (hpos : 0 < n) (hsup : I ⊔ Ideal.span {cyclotomic n R} = ⊤)
+    (ψ : AdicCompletion I R[X] →+* CycloCompletion R S) :
+    ψ.comp (algebraMap R[X] (AdicCompletion I R[X])) ≠ (fromPoly R S).toRingHom := by
+  intro hψ
+  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top (x := (1 : R[X])))
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hb
+  have := AdicCompletion.isAdicComplete_self I hI
+  -- `c Φ_n = 1 - a` with `a ∈ I` becomes a unit in the completion, where `I` is in the radical.
+  have hunit : IsUnit (algebraMap R[X] (AdicCompletion I R[X]) (c * cyclotomic n R)) := by
+    refine Ideal.isUnit_of_sub_one_mem_jacobson _ ?_
+    rw [← map_one (algebraMap R[X] (AdicCompletion I R[X])), ← map_sub,
+      show c * cyclotomic n R - 1 = -a by rw [← hab]; ring, map_neg, neg_mem_iff]
+    exact IsAdicComplete.le_jacobson _ (Ideal.mem_map_of_mem _ ha)
+  have h := hunit.map ψ
+  rw [← RingHom.comp_apply, hψ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_mul] at h
+  exact not_isUnit_fromPoly_cyclotomic hn hpos (isUnit_of_mul_isUnit_right h)
+
+/-- If `1 ∈ S` and `R` is nonzero, no ring homomorphism from the `q`-adic completion of `R[q]` to
+`R[q]^S` restricts to the polynomial map, since `q - 1 = Φ_1` is a unit in the former. -/
+theorem ringHom_comp_algebraMap_ne_fromPoly_span_X [Nontrivial R] (h1 : 1 ∈ S)
+    (ψ : AdicCompletion (Ideal.span {(X : R[X])}) R[X] →+* CycloCompletion R S) :
+    ψ.comp (algebraMap R[X] _) ≠ (fromPoly R S).toRingHom := by
+  refine ringHom_comp_algebraMap_ne_fromPoly (Submodule.fg_span_singleton _) h1 one_pos ?_ ψ
+  rw [Ideal.eq_top_iff_one, Submodule.mem_sup]
+  refine ⟨X, Ideal.mem_span_singleton_self _, -(X - 1), ?_, by ring⟩
+  rw [neg_mem_iff, ← cyclotomic_one]
+  exact Ideal.mem_span_singleton_self _
+
+/-- If `6 ∈ S` and `R` is nonzero, no ring homomorphism from the `(q - 1)`-adic completion of
+`R[q]` to `R[q]^S` restricts to the polynomial map, since `Φ_6 = 1 + q (q - 1)` is a unit in the
+former. -/
+theorem ringHom_comp_algebraMap_ne_fromPoly_span_X_sub_one [Nontrivial R] (h6 : 6 ∈ S)
+    (ψ : AdicCompletion (Ideal.span {(X - 1 : R[X])}) R[X] →+* CycloCompletion R S) :
+    ψ.comp (algebraMap R[X] _) ≠ (fromPoly R S).toRingHom := by
+  refine ringHom_comp_algebraMap_ne_fromPoly (Submodule.fg_span_singleton _) h6 (by norm_num) ?_ ψ
+  rw [Ideal.eq_top_iff_one, Submodule.mem_sup]
+  refine ⟨-(X * (X - 1)), ?_, cyclotomic 6 R, Ideal.mem_span_singleton_self _, ?_⟩
+  · exact neg_mem (Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _))
+  · rw [cyclotomic_six]
+    ring
 
 end TauCeti.CycloCompletion

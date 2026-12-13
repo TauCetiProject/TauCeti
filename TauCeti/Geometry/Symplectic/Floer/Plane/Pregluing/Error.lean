@@ -185,7 +185,8 @@ private theorem memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image {F : ℝ × ℝ 
     refine hlint.trans ?_
     rw [← ENNReal.ofReal_pow (by linarith)]
     exact ENNReal.ofReal_le_ofReal (by nlinarith)
-  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by linarith) hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hle.trans_lt ENNReal.ofReal_lt_top),
+    ENNReal.toReal_le_of_le_ofReal (by linarith) hle⟩
 
 /-! ### Floer data agreeing with the end data on the end
 

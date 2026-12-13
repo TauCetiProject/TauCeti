@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 public import TauCeti.CategoryTheory.Simple.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Dimension.DivisionRing
+public import Mathlib.CategoryTheory.Preadditive.Schur
 
 /-!
 # Simple quotients of finite graded modules
@@ -17,6 +18,12 @@ A nonzero graded module finite-dimensional over its scalar field admits a graded
 onto a simple object. No finite-dimensionality or positivity assumption on the algebra is
 needed. These quotients detect nonzero finite graded modules, in particular the degree
 quotients of terms of minimal resolutions.
+
+A finite-dimensional graded module `X` also has only finitely many simple quotients up to
+isomorphism: there is a finite family of finite-dimensional simple graded modules such that every
+simple graded module receiving a nonzero morphism from `X` is isomorphic to a member
+(`TauCeti.GradedModuleCat.exists_fin_family_iso_of_ne_zero_to_simple`). This bounds the simple
+graded modules of an algebra by those of a finite-dimensional quotient.
 
 ## References
 
@@ -116,5 +123,35 @@ theorem exists_simple_quotient (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M
     have : Epi f := hf
     have : Epi (cokernelπ i) := (epi_iff_surjective _).mpr (Submodule.mkQ_surjective _)
     exact ⟨N, cokernelπ i ≫ f, hN, hsN, inferInstance⟩
+
+/-- **A finite-dimensional graded module has finitely many simple targets.** For `X`
+finite-dimensional over the field `k`, there is a finite family of finite-dimensional simple graded
+modules such that every simple graded module receiving a nonzero morphism from `X`, that is,
+every simple quotient of `X`, is isomorphic to a member of the family. (The proof collects the
+composition factors of `X`, but the statement only records this coverage of simple quotients.)
+No shifts are involved, and nothing is assumed about the algebra. -/
+theorem exists_fin_family_iso_of_ne_zero_to_simple (X : GradedModuleCat.{v} 𝒜)
+    [Module.Finite k X] :
+    ∃ (r : ℕ) (S : Fin r → GradedModuleCat.{v} 𝒜), (∀ i, Module.Finite k (S i) ∧ Simple (S i)) ∧
+      ∀ (N : GradedModuleCat.{v} 𝒜) [Simple N] (f : X ⟶ N), f ≠ 0 → ∃ i, Nonempty (N ≅ S i) := by
+  refine finite_induction X (fun X ↦ ∃ (r : ℕ) (S : Fin r → GradedModuleCat.{v} 𝒜),
+      (∀ i, Module.Finite k (S i) ∧ Simple (S i)) ∧
+        ∀ (N : GradedModuleCat.{v} 𝒜) [Simple N] (f : X ⟶ N), f ≠ 0 → ∃ i, Nonempty (N ≅ S i))
+    (fun M hM ↦ ⟨0, Fin.elim0, Fin.rec0, fun _ _ f hf ↦ (hf (hM.eq_of_src f 0)).elim⟩)
+    (fun M hfin hM ↦ ⟨1, fun _ ↦ M, fun _ ↦ ⟨hfin, hM⟩, fun _ _ f hf ↦
+      have := isIso_of_hom_simple hf
+      ⟨0, ⟨(asIso f).symm⟩⟩⟩) ?_
+  rintro S - - hS ⟨r₁, S₁, h₁, H₁⟩ ⟨r₂, S₂, h₂, H₂⟩
+  refine ⟨r₁ + r₂, Fin.append S₁ S₂, Fin.addCases
+    (fun i ↦ by rw [Fin.append_left]; exact h₁ i) (fun i ↦ by rw [Fin.append_right]; exact h₂ i),
+    fun N _ f hf ↦ ?_⟩
+  by_cases h : S.f ≫ f = 0
+  · -- `f` vanishes on the subobject, so it factors through the quotient `S.X₃`.
+    have := hS.epi_g
+    obtain ⟨i, hi⟩ := H₂ N (hS.exact.desc f h) fun h' ↦ hf (by rw [← hS.exact.g_desc f h, h',
+      Limits.comp_zero])
+    exact ⟨Fin.natAdd r₁ i, by simpa using hi⟩
+  · obtain ⟨i, hi⟩ := H₁ N (S.f ≫ f) h
+    exact ⟨Fin.castAdd r₂ i, by simpa using hi⟩
 
 end TauCeti.GradedModuleCat

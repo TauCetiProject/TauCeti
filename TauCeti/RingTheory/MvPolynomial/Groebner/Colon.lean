@@ -61,17 +61,19 @@ variable {σ R : Type*} [CommRing R] {m : MonomialOrder (Option σ)} {m' : Monom
 saturation of `I` by `f`. Only the given remainder, not its existence, is needed, so this
 equivalence requires no unit leading coefficients. -/
 theorem IsGroebnerBasis.remainder_eq_zero_iff_exists_pow_mul_mem
-    (h : m.IsGroebnerBasis G (I.map (rename some) ⊔ Ideal.span {rename some f * X none - 1}))
+    (h : m.IsGroebnerBasis G
+      (I.map (rename (R := R) (σ := σ) some) ⊔ Ideal.span {rename some f * X none - 1}))
     (hr : m.IsRemainder (rename some g) G r) :
     r = 0 ↔ ∃ n : ℕ, f ^ n * g ∈ I := by
-  rw [h.remainder_eq_zero_iff_mem hr, ← Ideal.mem_comap,
-    Ideal.mem_comap_rename_some_map_rename_some_sup_span_iff]
+  rw [h.remainder_eq_zero_iff_mem hr]
+  exact Ideal.mem_comap_rename_some_map_rename_some_sup_span_iff
 
 /-- **Saturation by elimination.** For an elimination order eliminating `X none`, the members
 free of `X none` of a Gröbner basis of `I + (f X_none - 1)` form a Gröbner basis of the
 saturation of `I` by `f`, the contraction of `I` from the localization `S` away from `f`. -/
 theorem IsGroebnerBasis.comap_map_algebraMap_away
-    (h : m.IsGroebnerBasis G (I.map (rename some) ⊔ Ideal.span {rename some f * X none - 1}))
+    (h : m.IsGroebnerBasis G
+      (I.map (rename (R := R) (σ := σ) some) ⊔ Ideal.span {rename some f * X none - 1}))
     (hm : ∀ a b : σ →₀ ℕ, a ≼[m'] b ↔ a.mapDomain some ≼[m] b.mapDomain some)
     (helim : ∀ a b : Option σ →₀ ℕ, a ≼[m] b → ↑b.support ⊆ Set.range (some : σ → Option σ) →
       ↑a.support ⊆ Set.range (some : σ → Option σ))

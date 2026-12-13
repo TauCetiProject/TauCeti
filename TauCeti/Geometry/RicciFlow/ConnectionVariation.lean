@@ -34,6 +34,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   (g : ContMDiffNondegenerateMetricFamily I M 𝓘(ℝ) ℝ)
+
+/-- The Ricci-flow metric equation at a fixed point, with velocity expressed as a
+continuous bilinear map. -/
+theorem hasDerivAt_metric_apply_apply_of_ricciFlow
+    {cov₀ : CovariantDerivative I E (TangentSpace I : M → Type _)}
+    [ContMDiffCovariantDerivative cov₀ ∞] {t : ℝ} (x : M) (u v : TangentSpace I x)
+    (hflow : HasDerivAt (fun s ↦ g (s, x) u v) (-2 * cov₀.ricciTensor x u v) t) :
+    HasDerivAt (fun s ↦ g.metric s x u v)
+      (((-2 : ℝ) • (cov₀.ricciTensor x).toContinuousBilinearMap) u v) t := by
+  simpa only [g.metric_apply, _root_.smul_apply, LinearMap.toContinuousBilinearMap_apply,
+    smul_eq_mul] using hflow
+
+variable
   {cov : ℝ → CovariantDerivative I E (TangentSpace I : M → Type _)} {t : ℝ}
   [CovariantDerivative.ContMDiffCovariantDerivative (cov t) ∞]
 
@@ -46,7 +59,9 @@ theorem variation_eq_neg_two_smul_ricciTensor
   funext y
   ext u v
   have hn := g.hasDerivAt_apply_apply_comp (c := id) (t := t) mdifferentiableAt_id y u v
-  simpa using hn.unique (hflow y u v)
+  have hd := g.hasDerivAt_metric_apply_apply_of_ricciFlow y u v (hflow y u v)
+  simp only [g.metric_apply] at hd
+  simpa only [id_eq, mfderiv_id, ContinuousLinearMap.id_apply, Pi.smul_apply] using hn.unique hd
 
 /-- The actual Levi-Civita connection velocity under Ricci flow is given by the three
 covariant derivatives of Ricci in the Koszul variation formula. -/
