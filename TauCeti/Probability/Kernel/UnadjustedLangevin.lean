@@ -55,8 +55,10 @@ Iterating this bound with the triangle inequality controls the chain after `k` s
 
 (`TauCeti.wassersteinEDist_ulaKernel_pow_le`): the law of the chain approaches `ν` geometrically
 up to the *one-step defect* `W_p (ulaKernel g h ∘ₘ ν, ν)` of `ν` divided by `h * m`. For an
-invariant probability measure `π` the defect vanishes, so the chain converges to `π` at the rate
-`(1 - h * m) ^ k` (`TauCeti.wassersteinEDist_ulaKernel_pow_le_of_invariant`). Conversely, when
+invariant probability measure `π` the defect vanishes, which gives
+`W_p (ulaKernel g h ^ k ∘ₘ μ, π) ≤ (1 - h * m) ^ k * W_p (μ, π)` with no condition on `m`
+(`TauCeti.wassersteinEDist_ulaKernel_pow_le_of_invariant`): when `0 < h * m` and `W_p (μ, π) < ∞`,
+the chain converges to `π` at the rate `(1 - h * m) ^ k`. Conversely, when
 `0 < m` and `0 < h`, the distance from an invariant probability measure `π` to any probability
 measure `ν` at finite distance from it is at most the one-step defect of `ν` divided by `h * m`
 (`TauCeti.wassersteinEDist_le_of_invariant_ulaKernel`): the bias of the invariant law against,
@@ -81,8 +83,9 @@ deterministic; for `h = 0` it is the identity kernel whatever `g` is
   convex potential with `L`-Lipschitz gradient, a contraction when `0 < h * m`.
 * `TauCeti.wassersteinEDist_ulaKernel_pow_le`: the distance after `k` steps to any probability
   measure, in terms of the initial distance and the one-step defect.
-* `TauCeti.wassersteinEDist_ulaKernel_pow_le_of_invariant`: geometric convergence to an invariant
-  probability measure.
+* `TauCeti.wassersteinEDist_ulaKernel_pow_le_of_invariant`: the distance after `k` steps to an
+  invariant probability measure is at most `(1 - h * m) ^ k` times the initial distance, which is
+  geometric convergence when `0 < h * m` and the initial distance is finite.
 * `TauCeti.wassersteinEDist_le_of_invariant_ulaKernel`: the distance from an invariant probability
   measure is at most the one-step defect divided by `h * m`.
 
@@ -251,7 +254,9 @@ theorem wassersteinEDist_ulaKernel_pow_le {U : E → ℝ} {m : ℝ} {L : ℝ≥0
 /-- **Convergence to an invariant law.** Let `U` be `m`-strongly convex with gradient `g`, let `g`
 be `L`-Lipschitz, and let `0 ≤ h` with `h * (m + L) ≤ 2`. If the probability measure `π` is
 invariant under the unadjusted Langevin kernel, then for `1 ≤ p`, every probability measure `μ`
-and every `k`, the law after `k` steps from `μ` is within `(1 - h * m) ^ k * W_p (μ, π)` of `π`. -/
+and every `k`, the law after `k` steps from `μ` is within `(1 - h * m) ^ k * W_p (μ, π)` of `π`.
+This is geometric convergence to `π` when `0 < h * m` and `W_p (μ, π) < ∞`; no sign condition on
+`m` is needed for the bound itself. -/
 theorem wassersteinEDist_ulaKernel_pow_le_of_invariant {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
     (hU : StrongConvexOn univ m U) (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x)
     (hg : LipschitzWith L g) (hh : 0 ≤ h) (hhmL : h * (m + L) ≤ 2) {p : ℝ≥0∞}
