@@ -385,11 +385,13 @@ private theorem gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_app
       (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
         k (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)) (t a) •
         gradedRestrictionInclusion P Λ β _ M x := by
-  change Subtype.val (smulTopPiLinearEquiv (S := k) hg htg hgt ht
+  -- `restrictionAddEquivPi` only typechecks after unfolding `gradedDividedPowerRestriction`
+  -- to the idempotent image, so rewriting with `AddEquiv.trans_apply` produces an ill-typed
+  -- motive; instead chain the two application lemmas, which hold up to that unfolding.
+  exact (coe_smulTopPiLinearEquiv_apply (S := k) hg htg hgt ht
     (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m)
-    (gradedRestrictionObjAddEquivSmulTop P Λ β _ M x) a) = _
-  rw [coe_smulTopPiLinearEquiv_apply, coe_gradedRestrictionObjAddEquivSmulTop_apply]
-  rfl
+    (gradedRestrictionObjAddEquivSmulTop P Λ β _ M x) a).trans
+      (congrArg _ (coe_gradedRestrictionObjAddEquivSmulTop_apply P Λ β _ M x))
 
 private theorem gradedRestrictionInclusion_restrictionAddEquivPi_symm_apply
     (y : ι → (gradedDividedPowerRestriction P Λ β i m).obj M) :
@@ -397,12 +399,11 @@ private theorem gradedRestrictionInclusion_restrictionAddEquivPi_symm_apply
       ∑ a, (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
         k (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)) (g a) •
           gradedDividedPowerRestrictionInclusion P Λ β i m M (y a) := by
-  change gradedRestrictionInclusion P Λ β _ M ((gradedRestrictionObjAddEquivSmulTop P Λ β _ M).symm
-    ((smulTopPiLinearEquiv (S := k) hg htg hgt ht
-      (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m)).symm y)) = _
-  rw [gradedRestrictionInclusion_gradedRestrictionObjAddEquivSmulTop_symm_apply]
-  exact coe_smulTopPiLinearEquiv_symm_apply (S := k) hg htg hgt ht
-    (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m) y
+  -- As above, chain the application lemmas of the two composed equivalences rather than
+  -- rewriting `AddEquiv.symm_trans_apply`, whose motive is ill-typed before unfolding.
+  exact (gradedRestrictionInclusion_gradedRestrictionObjAddEquivSmulTop_symm_apply
+    P Λ β _ M _).trans (coe_smulTopPiLinearEquiv_symm_apply (S := k) hg htg hgt ht
+      (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m) y)
 
 include hcomm in
 /-- `restrictionAddEquivPi` is linear over `R^Λ(β)`, because each `tₐ` intertwines the two
