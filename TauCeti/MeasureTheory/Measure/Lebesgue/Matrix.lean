@@ -62,22 +62,16 @@ theorem volume_preserving_fromBlocksFinSucc {α : Type u} [MeasureSpace α]
     MeasurePreserving
       (fun p : α × (Fin n → α) × (Fin m → α) × Matrix (Fin m) (Fin n) α ↦
         fromBlocksFinSucc p.1 p.2.1 p.2.2.1 p.2.2.2) volume volume := by
-  have hcons (β : Type u) [MeasureSpace β] [SigmaFinite (volume : Measure β)] (k : ℕ) :
-      MeasurePreserving (fun p : β × (Fin k → β) ↦ (Fin.cons p.1 p.2 : Fin (k + 1) → β))
-        volume volume := by
-    simp only [Measure.volume_eq_prod, volume_pi]
-    convert Measure.measurePreserving_finCons (α := fun _ ↦ β) volume fun _ ↦ volume using 2
-    funext i
-    cases i using Fin.cases <;> rfl
-  have htail := (volume_preserving_pi fun _ : Fin m ↦ hcons α n).comp <|
+  have htail := (volume_preserving_pi fun _ : Fin m ↦ volume_preserving_finCons α n).comp <|
     (volume_measurePreserving_arrowProdEquivProdArrow α (Fin n → α) (Fin m)).symm _ |>.comp
       ((MeasurePreserving.id (volume : Measure (Fin m → α))).prod
         ((Matrix.volume_preserving_ofMeasurableEquiv (Fin m) (Fin n) α).symm _))
   -- The composed map assembles each row with `Fin.cons`, then prepends the first row.
   simp only [fromBlocksFinSucc_def]
   exact (Matrix.volume_preserving_ofMeasurableEquiv _ _ _).comp <|
-    (hcons (Fin (n + 1) → α) m).comp <| ((hcons α n).prod htail).comp
-      ((measurePreserving_prodAssoc volume volume volume).symm _)
+    (volume_preserving_finCons (Fin (n + 1) → α) m).comp <|
+      ((volume_preserving_finCons α n).prod htail).comp
+        ((measurePreserving_prodAssoc volume volume volume).symm _)
 
 open scoped ENNReal in
 /-- Lower integration against product matrix volume splits into integrals over the corner,
