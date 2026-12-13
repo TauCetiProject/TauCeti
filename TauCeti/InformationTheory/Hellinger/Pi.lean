@@ -21,7 +21,7 @@ laws of `n` independent observations from `P` and from `Q` the affinity is there
 power, and the squared Hellinger distance is `2 (1 - (1 - sqHellinger P Q / 2) ^ n)`: this is the
 form used in lower bounds for samples of size `n`.
 
-The affinity is the real part of the Hellinger integral of order `1/2`
+The affinity is the `toReal` value of the Hellinger integral of order `1/2`
 (`TauCeti.hellingerAffinity_eq_toReal_hellingerIntegral`), and the first two identities follow
 from the multiplicativity of the Hellinger integral (`TauCeti.hellingerIntegral_prod`,
 `TauCeti.hellingerIntegral_pi`).

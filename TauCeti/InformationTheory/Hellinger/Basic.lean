@@ -37,7 +37,7 @@ laws, which is why it is used in lower bounds involving many independent observa
 ## Main results
 
 * `TauCeti.hellingerAffinity_eq_toReal_hellingerIntegral`, `TauCeti.hellingerIntegral_one_half`:
-  for σ-finite measures the affinity is the real part of the Hellinger integral of order `1/2`,
+  for σ-finite measures the affinity is the `toReal` value of the Hellinger integral of order `1/2`,
   and for finite measures that integral is the affinity.
 * `TauCeti.hellingerAffinity_eq_integral`: for σ-finite `P` and `Q`, the affinity may be computed
   from the densities with respect to any σ-finite measure dominating both measures.
@@ -118,7 +118,7 @@ theorem sqHellinger_le_two : sqHellinger P Q ≤ 2 := by
 
 end Basic
 
-/-- The real part of `∫⁻ f^(1/2) g^(1/2) dμ` is `∫ √(f g) dμ`, for densities `f`, `g` that are
+/-- The `toReal` value of `∫⁻ f^(1/2) g^(1/2) dμ` is `∫ √(f g) dμ`, for densities `f`, `g` that are
 finite almost everywhere. -/
 private lemma toReal_lintegral_rpow_half_mul {μ : Measure X} {f g : X → ℝ≥0∞}
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (hf' : ∀ᵐ x ∂μ, f x < ∞)
@@ -136,8 +136,8 @@ private lemma toReal_lintegral_rpow_half_mul {μ : Measure X} {f g : X → ℝ�
     ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num),
     ENNReal.ofReal_toReal hp.ne, ENNReal.ofReal_toReal hq.ne]
 
-/-- The Hellinger affinity of σ-finite measures is the real part of their Hellinger integral of
-order `1/2`. -/
+/-- The Hellinger affinity of σ-finite measures is the `toReal` value of their Hellinger integral
+of order `1/2`. -/
 theorem hellingerAffinity_eq_toReal_hellingerIntegral (P Q : Measure X) [SigmaFinite P]
     [SigmaFinite Q] : hellingerAffinity P Q = (hellingerIntegral (1 / 2) P Q).toReal := by
   rw [hellingerAffinity_def, hellingerIntegral_def, toReal_lintegral_rpow_half_mul

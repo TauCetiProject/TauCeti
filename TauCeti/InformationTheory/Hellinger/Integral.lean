@@ -120,8 +120,8 @@ theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [Sig
 
 /-- The Hellinger integral of σ-finite measures with densities `f` and `g` relative to a
 σ-finite measure `μ`, both almost everywhere measurable with respect to `μ`, is
-`∫⁻ f^α g^(1-α) dμ`. The proof adapts that of
-`hellingerAffinity_eq_integral_of_eq_withDensity` to the Hellinger integral. -/
+`∫⁻ f^α g^(1-α) dμ`. The proof is the former direct proof of
+`hellingerAffinity_eq_integral_of_eq_withDensity`, which is derived from this lemma. -/
 theorem hellingerIntegral_eq_lintegral_of_eq_withDensity {P Q μ : Measure X} [SigmaFinite P]
     [SigmaFinite Q] [SigmaFinite μ] {f g : X → ℝ≥0∞} (hP : P = μ.withDensity f)
     (hQ : Q = μ.withDensity g) (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (α : ℝ) :
