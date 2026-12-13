@@ -584,6 +584,24 @@ noncomputable def mappingSpaceFreeIso (n : ℕ) (K : PointedSSet.{0}) :
     (((CategoryTheory.ihom.adjunction K).comp (freeEvaluationAdjunction n)).ofNatIsoLeft
       (levelSmashFreeIso n K).symm)
 
+/-- The free mapping-space comparison takes a parametrized spectrum map to the curry
+of its transpose under the free-evaluation adjunction. -/
+@[reassoc]
+lemma homEquiv_comp_mappingSpaceFreeIso_hom_app_eq_curry (n : ℕ) (K L : PointedSSet.{0})
+    (E : SymmetricSpectrum) (f : (levelSmash ((free n).obj K)).obj L ⟶ E) :
+    (levelSmashMappingSpaceAdjunction ((free n).obj K)).homEquiv L E f ≫
+        (mappingSpaceFreeIso n K).hom.app E =
+      MonoidalClosed.curry ((freeEvaluationAdjunction n).homEquiv (K ⊗ L) E
+        ((levelSmashFreeIso n K).inv.app L ≫ f)) := by
+  let adj2 := ((CategoryTheory.ihom.adjunction K).comp (freeEvaluationAdjunction n)).ofNatIsoLeft
+    (levelSmashFreeIso n K).symm
+  rw [mappingSpaceFreeIso, Adjunction.homEquiv_comp_rightAdjointUniq_hom_app _ adj2]
+  dsimp only [adj2]
+  rw [Adjunction.homEquiv_ofNatIsoLeft_apply, Adjunction.comp_homEquiv]
+  simp only [Equiv.trans_apply, Iso.symm_hom]
+  dsimp only [MonoidalCategory.curriedTensor_obj_obj]
+  rw [MonoidalClosed.homEquiv_apply_eq]
+
 /-- Under `mappingSpaceFreeIso n K`, the adjunction bijection of `f : F_n K ∧ L ⟶ E` takes the
 level-`n` component of `f`, restricts it along the generator `freeι n K` and `tensorFreeZeroι`, and
 curries the resulting `K ∧ L ⟶ E_n`. -/
@@ -594,16 +612,10 @@ lemma homEquiv_comp_mappingSpaceFreeIso_hom_app (n : ℕ) (K L : PointedSSet.{0}
         (mappingSpaceFreeIso n K).hom.app E =
       MonoidalClosed.curry (freeι n K ▷ L ≫
         SymmetricSequence.tensorFreeZeroι ((free n).obj K).X L n ≫ (evaluation n).map f) := by
-  let adj2 := ((CategoryTheory.ihom.adjunction K).comp (freeEvaluationAdjunction n)).ofNatIsoLeft
-    (levelSmashFreeIso n K).symm
-  rw [mappingSpaceFreeIso, Adjunction.homEquiv_comp_rightAdjointUniq_hom_app _ adj2]
-  dsimp only [adj2]
-  rw [Adjunction.homEquiv_ofNatIsoLeft_apply, Adjunction.comp_homEquiv]
-  simp only [Equiv.trans_apply, Iso.symm_hom]
-  dsimp only [MonoidalCategory.curriedTensor_obj_obj]
-  rw [Adjunction.homEquiv_unit (freeEvaluationAdjunction n), freeEvaluationAdjunction_unit_app,
+  rw [homEquiv_comp_mappingSpaceFreeIso_hom_app_eq_curry,
+    Adjunction.homEquiv_unit (freeEvaluationAdjunction n), freeEvaluationAdjunction_unit_app,
     Functor.map_comp, ← Category.assoc, freeι_comp_evaluation_map_levelSmashFreeIso_inv_app,
-    MonoidalClosed.homEquiv_apply_eq, Category.assoc]
+    Category.assoc]
 
 /-- Uncurrying `(mappingSpaceFreeIso n K).hom.app E` yields restriction of the counit evaluation
 along the generator `freeι n K` and `tensorFreeZeroι`. -/
