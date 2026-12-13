@@ -82,43 +82,36 @@ private theorem ofConjointLeft_comparison_vcomp (F : OplaxDoubleFunctor D E) {a 
         (by rw [← F.map_comp, Category.id_comp]) (by rw [← F.map_comp, Category.id_comp]) :=
     F.mapCell_vcomp (leftUnitorInv m) (hcomp Cf.unit (cellId m))
       (Category.id_comp f) (Category.id_comp (𝟙 b))
-  have h0 : vcomp (F.mapCell (Extension.ofConjointLeft Cf m).cell)
-      (Globular.comp (F.mapComp Cf.loose m)
-        (Globular.whiskerRight (conjointMap F Cf Cf') (F.mapLoose m)))
-      (Category.comp_id (F.map f)) (by rw [F.map_id, Category.comp_id]) =
-      vcomp (vcomp (F.mapCell (leftUnitorInv m)) (F.mapCell (hcomp Cf.unit (cellId m)))
-          (by rw [← F.map_comp, Category.id_comp]) (by rw [← F.map_comp, Category.id_comp]))
-        (Globular.comp (F.mapComp Cf.loose m)
-          (Globular.whiskerRight (conjointMap F Cf Cf') (F.mapLoose m)))
-        (Category.comp_id (F.map f)) (by rw [F.map_id, Category.comp_id]) := by
-    rw [hcell]
-    rfl
-  refine h0.trans ?_
-  rw [Extension.ofConjointLeft_cell, Globular.comp_def,
-    PseudoDoubleCategory.vcomp_assoc (F.mapCell (leftUnitorInv m))
-      (F.mapCell (hcomp Cf.unit (cellId m))) _
-      (f₂₃ := F.map f) (g₂₃ := F.map (𝟙 b)),
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (hcomp Cf.unit (cellId m)))
-      (F.mapComp Cf.loose m) _
-      (f₁₂ := F.map f) (g₁₂ := F.map (𝟙 b)),
-    F.mapComp_naturality Cf.unit (cellId m),
-    PseudoDoubleCategory.vcomp_assoc (F.mapComp (looseId a) m)
-      (hcomp (F.mapCell Cf.unit) (F.mapCell (cellId m))) _
-      (f₁₂ := F.map f) (g₁₂ := F.map (𝟙 b)) (f₂₃ := F.map f) (g₂₃ := F.map (𝟙 b)),
-    unit_vcomp_conjointMap_whiskerRight,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapComp (looseId a) m)
-      (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m)) _
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 b)),
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (leftUnitorInv m))
-      (vcomp (F.mapComp (looseId a) m)
-        (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m)) _ _)
-      (hcomp Cf'.unit (cellId (F.mapLoose m)))
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 b)),
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (leftUnitorInv m))
-      (F.mapComp (looseId a) m) (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m))
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 b))
-      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map (𝟙 b)),
-    mapCell_leftUnitorInv_vcomp_mapUnit, PseudoDoubleCategory.vcomp_cast_left]
+  refine (congrArg (fun α ↦ vcomp α
+    (Globular.comp (F.mapComp Cf.loose m)
+      (Globular.whiskerRight (conjointMap F Cf Cf') (F.mapLoose m)))
+    (Category.comp_id (F.map f)) (by simp)) hcell).trans ?_
+  calc
+    _ = vcomp (F.mapCell (leftUnitorInv m))
+        (vcomp (F.mapComp (looseId a) m)
+          (vcomp (hcomp (F.mapCell Cf.unit) (F.mapCell (cellId m)))
+            (Globular.whiskerRight (conjointMap F Cf Cf') (F.mapLoose m))
+            (Category.comp_id (F.map f)) (Category.comp_id (F.map (𝟙 b))))
+          (Category.id_comp (F.map f)) (Category.id_comp (F.map (𝟙 b))))
+        (by simp) (by simp) := by
+      -- Naturality moves the comparison past the mapped unit.
+      rw [Globular.comp_def,
+        PseudoDoubleCategory.vcomp_assoc (F.mapCell (leftUnitorInv m))
+          (F.mapCell (hcomp Cf.unit (cellId m))) _
+          (f₂₃ := F.map f) (g₂₃ := F.map (𝟙 b)),
+        ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (hcomp Cf.unit (cellId m)))
+          (F.mapComp Cf.loose m) _
+          (f₁₂ := F.map f) (g₁₂ := F.map (𝟙 b)),
+        F.mapComp_naturality Cf.unit (cellId m),
+        PseudoDoubleCategory.vcomp_assoc (F.mapComp (looseId a) m)
+          (hcomp (F.mapCell Cf.unit) (F.mapCell (cellId m))) _
+          (f₁₂ := F.map f) (g₁₂ := F.map (𝟙 b)) (f₂₃ := F.map f) (g₂₃ := F.map (𝟙 b))]
+    _ = _ := by
+      -- The companion/conjoint equation leaves just inverse-unitor coherence.
+      rw [unit_vcomp_conjointMap_whiskerRight]
+      simp only [PseudoDoubleCategory.vcomp_assoc_globular_middle]
+      simp only [mapCell_leftUnitorInv_vcomp_mapUnit, PseudoDoubleCategory.vcomp_cast_left,
+        Extension.ofConjointLeft_cell]
 
 private theorem ofConjointLeft_comparison_vcomp_desc_aux (F : OplaxDoubleFunctor D E)
     {a b c : D} {f : a ⟶ c} (Cf : Conjoint f) (Cf' : Conjoint (F.map f)) (m : Loose a b) :
@@ -275,43 +268,36 @@ private theorem ofCompanionRight_comparison_vcomp (F : OplaxDoubleFunctor D E) {
         (by rw [← F.map_comp, Category.id_comp]) (by rw [← F.map_comp, Category.id_comp]) :=
     F.mapCell_vcomp (rightUnitorInv m) (hcomp (cellId m) Cg.unit)
       (Category.id_comp (𝟙 a)) (Category.id_comp g)
-  have h0 : vcomp (F.mapCell (Extension.ofCompanionRight m Cg).cell)
-      (Globular.comp (F.mapComp m Cg.loose)
-        (Globular.whiskerLeft (F.mapLoose m) (companionMap F Cg Cg')))
-      (by rw [F.map_id, Category.comp_id]) (Category.comp_id (F.map g)) =
-      vcomp (vcomp (F.mapCell (rightUnitorInv m)) (F.mapCell (hcomp (cellId m) Cg.unit))
-          (by rw [← F.map_comp, Category.id_comp]) (by rw [← F.map_comp, Category.id_comp]))
-        (Globular.comp (F.mapComp m Cg.loose)
-          (Globular.whiskerLeft (F.mapLoose m) (companionMap F Cg Cg')))
-        (by rw [F.map_id, Category.comp_id]) (Category.comp_id (F.map g)) := by
-    rw [hcell]
-    rfl
-  refine h0.trans ?_
-  rw [Extension.ofCompanionRight_cell, Globular.comp_def,
-    PseudoDoubleCategory.vcomp_assoc (F.mapCell (rightUnitorInv m))
-      (F.mapCell (hcomp (cellId m) Cg.unit)) _
-      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g),
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (hcomp (cellId m) Cg.unit))
-      (F.mapComp m Cg.loose) _
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map g),
-    F.mapComp_naturality (cellId m) Cg.unit,
-    PseudoDoubleCategory.vcomp_assoc (F.mapComp m (looseId b))
-      (hcomp (F.mapCell (cellId m)) (F.mapCell Cg.unit)) _
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map g) (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g),
-    unit_vcomp_companionMap_whiskerLeft,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapComp m (looseId b))
-      (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b)) _
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 b)),
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (rightUnitorInv m))
-      (vcomp (F.mapComp m (looseId b))
-        (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b)) _ _)
-      (hcomp (cellId (F.mapLoose m)) Cg'.unit)
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 b)),
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (rightUnitorInv m))
-      (F.mapComp m (looseId b)) (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 b))
-      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map (𝟙 b)),
-    mapCell_rightUnitorInv_vcomp_mapUnit, PseudoDoubleCategory.vcomp_cast_left]
+  refine (congrArg (fun α ↦ vcomp α
+    (Globular.comp (F.mapComp m Cg.loose)
+      (Globular.whiskerLeft (F.mapLoose m) (companionMap F Cg Cg')))
+    (by simp) (Category.comp_id (F.map g))) hcell).trans ?_
+  calc
+    _ = vcomp (F.mapCell (rightUnitorInv m))
+        (vcomp (F.mapComp m (looseId b))
+          (vcomp (hcomp (F.mapCell (cellId m)) (F.mapCell Cg.unit))
+            (Globular.whiskerLeft (F.mapLoose m) (companionMap F Cg Cg'))
+            (Category.comp_id (F.map (𝟙 a))) (Category.comp_id (F.map g)))
+          (Category.id_comp (F.map (𝟙 a))) (Category.id_comp (F.map g)))
+        (by simp) (by simp) := by
+      -- Naturality moves the comparison past the mapped unit.
+      rw [Globular.comp_def,
+        PseudoDoubleCategory.vcomp_assoc (F.mapCell (rightUnitorInv m))
+          (F.mapCell (hcomp (cellId m) Cg.unit)) _
+          (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g),
+        ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (hcomp (cellId m) Cg.unit))
+          (F.mapComp m Cg.loose) _
+          (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map g),
+        F.mapComp_naturality (cellId m) Cg.unit,
+        PseudoDoubleCategory.vcomp_assoc (F.mapComp m (looseId b))
+          (hcomp (F.mapCell (cellId m)) (F.mapCell Cg.unit)) _
+          (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map g) (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g)]
+    _ = _ := by
+      -- The companion/conjoint equation leaves just inverse-unitor coherence.
+      rw [unit_vcomp_companionMap_whiskerLeft]
+      simp only [PseudoDoubleCategory.vcomp_assoc_globular_middle]
+      simp only [mapCell_rightUnitorInv_vcomp_mapUnit, PseudoDoubleCategory.vcomp_cast_left,
+        Extension.ofCompanionRight_cell]
 
 private theorem ofCompanionRight_comparison_vcomp_desc_aux (F : OplaxDoubleFunctor D E)
     {a b d : D} {g : b ⟶ d} (m : Loose a b) (Cg : Companion g) (Cg' : Companion (F.map g)) :
@@ -615,20 +601,19 @@ theorem extendIso_naturality (F : OplaxDoubleFunctor D E) {a b c d : D}
         (IsEquipment.extendMap (F.map f) (F.map g) (F.mapGlobular α)) := by
   refine IsOpcartesianCell.vcomp_ext (F.mapCell (IsEquipment.extendCell f m g))
     (Category.comp_id (F.map f)) (Category.comp_id (F.map g)) ?_
-  rw [Globular.comp_def, Globular.comp_def,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (IsEquipment.extendCell f m g)) _ _
-      (f₁₂ := F.map f) (g₁₂ := F.map g),
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (IsEquipment.extendCell f m g)) _ _
-      (f₁₂ := F.map f) (g₁₂ := F.map g),
-    mapCell_vcomp_extendIso_hom, IsEquipment.extendCell_vcomp_extendMap,
-    PrelaxDoubleFunctor.mapGlobular_def, PseudoDoubleCategory.vcomp_cast_right,
-    ← F.mapCell_vcomp (hf := Category.comp_id f) (hg := Category.comp_id g),
-    IsEquipment.extendCell_vcomp_extendMap, F.mapCell_vcomp,
-    PseudoDoubleCategory.vcomp_assoc (F.mapCell α)
-      (F.mapCell (IsEquipment.extendCell f m' g)) (F.extendIso f m' g).hom
-      (f₂₃ := F.map f) (g₂₃ := F.map g),
-    mapCell_vcomp_extendIso_hom, F.mapCell_globular α,
-    PseudoDoubleCategory.vcomp_cast_left]
+  simp only [Globular.comp_def]
+  trans vcomp (F.mapGlobular α)
+    (IsEquipment.extendCell (F.map f) (F.mapLoose m') (F.map g))
+    (Category.id_comp _) (Category.id_comp _)
+  · -- Map the source naturality square, then apply the comparison equation.
+    rw [PseudoDoubleCategory.vcomp_assoc_globular_middle,
+      F.vcomp_mapGlobular, IsEquipment.extendCell_vcomp_extendMap]
+    rw [F.mapCell_vcomp, PseudoDoubleCategory.vcomp_assoc_right_globular_right,
+      mapCell_vcomp_extendIso_hom, F.mapCell_globular α]
+    simp only [PseudoDoubleCategory.vcomp_cast_left]
+  · -- The target naturality square has the same composite.
+    rw [PseudoDoubleCategory.vcomp_assoc_globular_middle,
+      mapCell_vcomp_extendIso_hom, IsEquipment.extendCell_vcomp_extendMap]
 
 /-- Compatibility of `extendIso` with `IsEquipment.extendCompIso` for composable frames. -/
 theorem extendIso_comp (F : OplaxDoubleFunctor D E) {a c e b d e' : D}
@@ -661,20 +646,15 @@ theorem extendIso_comp (F : OplaxDoubleFunctor D E) {a c e b d e' : D}
       IsEquipment.extendCell_vcomp_eqToIso_extend_hom (F.map_comp f h) (F.map_comp g k)]
     exact IsEquipment.extendCell_vcomp_extendCompIso_hom_cast (F.map f) (F.map h) (F.mapLoose m)
       (F.map g) (F.map k) _ _
+  -- Normalize the source pasting and map its universal-cell equation.
   simp only [Globular.comp_def]
-  rw [← PseudoDoubleCategory.vcomp_assoc (F.mapCell (IsEquipment.extendCell (f ≫ h) m (g ≫ k))) _ _
-      (f₁₂ := F.map (f ≫ h)) (g₁₂ := F.map (g ≫ k)),
-    PrelaxDoubleFunctor.mapGlobular_def, PseudoDoubleCategory.vcomp_cast_right,
-    ← F.mapCell_vcomp (hf := Category.comp_id (f ≫ h)) (hg := Category.comp_id (g ≫ k)),
-    IsEquipment.extendCell_vcomp_extendCompIso_hom, F.mapCell_vcomp,
-    PseudoDoubleCategory.vcomp_assoc (F.mapCell (IsEquipment.extendCell f m g))
-      (F.mapCell (IsEquipment.extendCell h (IsEquipment.extend f m g) k)) _
-      (f₂₃ := F.map h) (g₂₃ := F.map k),
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (IsEquipment.extendCell h _ k))
-      (F.extendIso h _ k).hom _ (f₁₂ := F.map h) (g₁₂ := F.map k),
+  rw [PseudoDoubleCategory.vcomp_assoc_globular_middle,
+    F.vcomp_mapGlobular, IsEquipment.extendCell_vcomp_extendCompIso_hom, F.mapCell_vcomp]
+  -- Each comparison then acts on its own universal cell.
+  rw [PseudoDoubleCategory.vcomp_assoc_right_globular_right,
+    PseudoDoubleCategory.vcomp_assoc_globular_middle,
     mapCell_vcomp_extendIso_hom, IsEquipment.extendCell_vcomp_extendMap,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell (IsEquipment.extendCell f m g))
-      (F.extendIso f m g).hom _ (f₁₂ := F.map f) (g₁₂ := F.map g),
+    PseudoDoubleCategory.vcomp_assoc_globular_middle,
     mapCell_vcomp_extendIso_hom]
   simpa only [Globular.comp_def] using hr.symm
 
@@ -700,36 +680,25 @@ theorem extendIso_looseComp (F : OplaxDoubleFunctor D E) {a b c d e : D}
     (hcomp (IsEquipment.extendCell (F.map f) (F.mapLoose m) (𝟙 (F.obj e)))
       (IsEquipment.extendCell (𝟙 (F.obj e)) (F.mapLoose n) (F.map g)))
     (Category.id_comp (F.map f)) (Category.id_comp (F.map g))
-  · -- The left composite reduces by naturality and the two one-sided comparisons.
-    rw [← PseudoDoubleCategory.vcomp_assoc (F.mapCell (IsEquipment.extendCell f (m ⊙ n) g)) _ _
-        (f₁₂ := F.map f) (g₁₂ := F.map g),
-      PrelaxDoubleFunctor.mapGlobular_def, PseudoDoubleCategory.vcomp_cast_right,
-      ← F.mapCell_vcomp (hf := Category.comp_id f) (hg := Category.comp_id g),
-      IsEquipment.extendCell_vcomp_extendLooseCompIso_hom,
-      ← PseudoDoubleCategory.vcomp_assoc
-        (F.mapCell (hcomp (IsEquipment.extendCell f m (𝟙 e)) (IsEquipment.extendCell (𝟙 e) n g)))
-        (F.mapComp (IsEquipment.extend f m (𝟙 e)) (IsEquipment.extend (𝟙 e) n g)) _
-        (f₁₂ := F.map f) (g₁₂ := F.map g),
-      F.mapComp_naturality,
-      PseudoDoubleCategory.vcomp_assoc (F.mapComp m n) (hcomp _ _) (hcomp _ _)
-        (f₂₃ := F.map f) (g₂₃ := F.map g),
+  · -- Normalize source pasting before using the loose-composition equation.
+    rw [PseudoDoubleCategory.vcomp_assoc_globular_middle,
+      F.vcomp_mapGlobular, IsEquipment.extendCell_vcomp_extendLooseCompIso_hom,
+      PseudoDoubleCategory.vcomp_assoc_globular_middle, F.mapComp_naturality]
+    -- Interchange separates the two one-sided comparisons, including their frame casts.
+    rw [PseudoDoubleCategory.vcomp_assoc_right_globular_right,
       ← PseudoDoubleCategory.interchange (hf := Category.comp_id (F.map f))
-        (hg := by rw [F.map_id, Category.comp_id]) (hh := Category.comp_id (F.map g)),
-      mapCell_extendCell_vcomp_extendIso_eqToIso_right,
+        (hg := by rw [F.map_id, Category.comp_id]) (hh := Category.comp_id (F.map g))]
+    simp only [mapCell_extendCell_vcomp_extendIso_eqToIso_right,
       mapCell_extendCell_vcomp_extendIso_eqToIso_left]
-  · -- The right composite reduces by the extension universal cell equations.
+  · -- Normalize target pasting, then apply extension naturality.
     symm
-    rw [← PseudoDoubleCategory.vcomp_assoc (F.mapCell (IsEquipment.extendCell f (m ⊙ n) g)) _ _
-        (f₁₂ := F.map f) (g₁₂ := F.map g),
-      mapCell_vcomp_extendIso_hom,
-      ← PseudoDoubleCategory.vcomp_assoc (IsEquipment.extendCell _ _ _)
-        (IsEquipment.extendMap _ _ _) _ (f₁₂ := F.map f) (g₁₂ := F.map g),
+    rw [PseudoDoubleCategory.vcomp_assoc_globular_middle, mapCell_vcomp_extendIso_hom,
+      PseudoDoubleCategory.vcomp_assoc_globular_middle,
       IsEquipment.extendCell_vcomp_extendMap,
-      PseudoDoubleCategory.vcomp_assoc (F.mapComp m n)
-        (IsEquipment.extendCell (F.map f) (F.mapLoose m ⊙ F.mapLoose n) (F.map g)) _
-        (f₂₃ := F.map f) (g₂₃ := F.map g),
+      PseudoDoubleCategory.vcomp_assoc_right_globular_left,
       IsEquipment.extendCell_vcomp_extendLooseCompIso_hom]
 
+/-- The extension comparison of the identity double functor is the identity isomorphism. -/
 @[simp]
 theorem id_extendIso (D : Type u₁) [Category.{v₁} D]
     [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] [IsEquipment D] {a b c d : D}
@@ -741,6 +710,8 @@ theorem id_extendIso (D : Type u₁) [Category.{v₁} D]
   dsimp only [OplaxDoubleFunctor.id, PrelaxDoubleFunctor.id, Functor.id] at h ⊢
   rw [h, CellIso.refl_hom, PseudoDoubleCategory.vcomp_id]
 
+/-- The extension comparison of a composite double functor factors as the second functor
+applied to the first comparison, followed by the second functor's comparison. -/
 theorem comp_extendIso_hom (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K)
     {a b c d : D} (f : a ⟶ c) (m : Loose a b) (g : b ⟶ d) :
     ((F.comp G).extendIso f m g).hom =

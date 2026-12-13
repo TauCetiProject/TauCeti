@@ -202,6 +202,7 @@ theorem restrictIso_looseComp (F : PseudoDoubleFunctor D E) {a b c d e : D}
           (IsEquipment.restrictMap (F.map f) (F.map g) (F.mapComp m n).hom)) :=
   F.toLax.restrictIso_looseComp f m n g
 
+/-- The restriction comparison of the identity double functor is the identity isomorphism. -/
 @[simp]
 theorem id_restrictIso (D : Type u₁) [Category.{v₁} D]
     [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] [IsEquipment D] {a b c d : D}
@@ -213,6 +214,8 @@ theorem id_restrictIso (D : Type u₁) [Category.{v₁} D]
       HEq (H.restrictIso f n g) (CellIso.refl (IsEquipment.restrict f n g)))
     (id_toLax (D := D))).mpr (heq_of_eq (LaxDoubleFunctor.id_restrictIso D f n g)))
 
+/-- The restriction comparison of a composite double functor factors as the second functor
+applied to the first comparison, followed by the second functor's comparison. -/
 theorem comp_restrictIso_hom (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K)
     {a b c d : D} (f : a ⟶ c) (n : Loose c d) (g : b ⟶ d) :
     ((F.comp G).restrictIso f n g).hom =
@@ -286,6 +289,7 @@ theorem extendIso_looseComp (F : PseudoDoubleFunctor D E) {a b c d e : D}
             (F.map g)).hom) :=
   F.toOplax.extendIso_looseComp f m n g
 
+/-- The extension comparison of the identity double functor is the identity isomorphism. -/
 @[simp]
 theorem id_extendIso (D : Type u₁) [Category.{v₁} D]
     [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] [IsEquipment D] {a b c d : D}
@@ -297,6 +301,8 @@ theorem id_extendIso (D : Type u₁) [Category.{v₁} D]
       HEq (H.extendIso f m g) (CellIso.refl (IsEquipment.extend f m g)))
     (id_toOplax (D := D))).mpr (heq_of_eq (OplaxDoubleFunctor.id_extendIso D f m g)))
 
+/-- The extension comparison of a composite double functor factors as the second functor
+applied to the first comparison, followed by the second functor's comparison. -/
 theorem comp_extendIso_hom (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K)
     {a b c d : D} (f : a ⟶ c) (m : Loose a b) (g : b ⟶ d) :
     ((F.comp G).extendIso f m g).hom =
