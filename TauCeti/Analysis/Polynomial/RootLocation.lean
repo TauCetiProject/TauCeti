@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Analysis.Normed.Monoid.MulUnit
+import TauCeti.Analysis.Normed.Ring.Multiset
 
 /-!
 # Locating a root of a split polynomial
@@ -22,15 +23,14 @@ them. Consequently, if `p` is small at `u` compared with its leading coefficient
 within `r` of `u`. Equivalently, if every root of `p` lies at distance at least `d ≥ 0` from `u`,
 then `‖p.leadingCoeff‖ * d ^ p.natDegree ≤ ‖p.eval u‖`.
 
-In the opposite direction, for a monic split polynomial `p` of positive degree over any seminormed
-commutative domain (only submultiplicativity is needed), the root `b` farthest from `u` satisfies
-`‖p.eval u‖ ≤ ‖u - b‖ ^ p.natDegree`
-(`Polynomial.Monic.exists_mem_roots_norm_eval_le_norm_sub_pow`). At `u = 0`, if `1 ≤ ‖p.coeff 0‖`
-then `p` has a root of norm at least one (`Polynomial.Monic.exists_mem_roots_one_le_norm`).
+Conversely, for each point `u` some root `b` satisfies
+`‖p.eval u‖ ≤ ‖p.leadingCoeff‖ * ‖u - b‖ ^ p.natDegree`
+(`Polynomial.Splits.exists_mem_roots_norm_eval_le_norm_mul_pow`). This upper bound needs only
+submultiplicativity. For monic `p` we can omit the leading coefficient even when `‖1‖ ≠ 1`.
+In particular, if `1 ≤ ‖p.coeff 0‖`, some root has norm at least one.
 
-This is the pointwise step of root approximation for polynomial families, used in
-`TauCeti.Analysis.Polynomial.ContinuityOfRoots.Approximation`, and of the outer-root
-irreducibility criterion in `TauCeti.Analysis.Polynomial.Irreducible`.
+The lower bound is used in `TauCeti.Analysis.Polynomial.ContinuityOfRoots.Approximation`,
+the upper bound in `TauCeti.Analysis.Polynomial.Irreducible.Basic`.
 -/
 
 public section
@@ -94,44 +94,74 @@ theorem norm_leadingCoeff_mul_pow_le_norm_eval {R : Type*} [SeminormedCommRing R
   obtain ⟨b, hb, hub⟩ := hp.exists_mem_roots_norm_sub_lt hd hlt
   exact (h b hb).not_gt hub
 
+variable {R : Type*} [SeminormedCommRing R] [IsDomain R] {p : R[X]}
+
+private theorem norm_prod_sub_roots_le_pow (hp : p.Splits) (hn : p.natDegree ≠ 0)
+    {u : R} {r : ℝ} (h : ∀ b ∈ p.roots, ‖u - b‖ ≤ r) :
+    ‖(p.roots.map fun b ↦ u - b).prod‖ ≤ r ^ p.natDegree := by
+  let s := p.roots.map fun b ↦ u - b
+  have hs : s ≠ 0 := Multiset.map_eq_zero.not.mpr (hp.roots_ne_zero hn)
+  have hcard : s.card = p.natDegree := (Multiset.card_map _ _).trans hp.natDegree_eq_card_roots.symm
+  rw [← hcard]
+  refine (s.norm_prod_le' hs).trans ?_
+  exact Multiset.prod_map_le_pow_card (f := normAddGroupSeminorm R) (t := s)
+    (fun _ _ ↦ norm_nonneg _) (by simpa [s] using h)
+
+/-- For each point `u`, some root `b` of a nonconstant split polynomial `p` satisfies
+`‖p.eval u‖ ≤ ‖p.leadingCoeff‖ * ‖u - b‖ ^ p.natDegree`. The proof chooses a farthest root
+and bounds each factor in the product for `p.eval u` by its distance from `u`. -/
+theorem exists_mem_roots_norm_eval_le_norm_mul_pow (hp : p.Splits) (hn : p.natDegree ≠ 0)
+    (u : R) : ∃ b ∈ p.roots, ‖p.eval u‖ ≤ ‖p.leadingCoeff‖ * ‖u - b‖ ^ p.natDegree := by
+  obtain ⟨b, hb, hmax⟩ := Multiset.exists_max_image (fun b ↦ ‖u - b‖) (hp.roots_ne_zero hn)
+  refine ⟨b, hb, ?_⟩
+  rw [hp.eval_eq_prod_roots]
+  exact (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (hp.norm_prod_sub_roots_le_pow hn hmax) (norm_nonneg _))
+
+/-- A nonconstant split polynomial has a root outside the open unit disc if its constant
+coefficient has norm at least that of its leading coefficient and the latter is positive.
+This generalizes the root-product step of Prasolov, *Polynomials*, §7.2, Theorem 7.2(a). -/
+theorem exists_mem_roots_one_le_norm (hp : p.Splits) (hn : p.natDegree ≠ 0)
+    (hlc : 0 < ‖p.leadingCoeff‖) (hzero : ‖p.leadingCoeff‖ ≤ ‖p.coeff 0‖) :
+    ∃ b ∈ p.roots, 1 ≤ ‖b‖ := by
+  obtain ⟨b, hb, hle⟩ := hp.exists_mem_roots_norm_eval_le_norm_mul_pow hn 0
+  rw [← coeff_zero_eq_eval_zero, zero_sub, norm_neg] at hle
+  refine ⟨b, hb, le_of_pow_le_pow_left₀ hn (norm_nonneg _) ?_⟩
+  apply le_of_mul_le_mul_left _ hlc
+  simpa using hzero.trans hle
+
 end Polynomial.Splits
 
 namespace Polynomial.Monic
 
-/-- **A root far from every point.** If a monic split polynomial `p` over a seminormed commutative
-domain has positive degree `n`, then for every point `u` the farthest root `b` of `p` satisfies
-`‖p.eval u‖ ≤ ‖u - b‖ ^ n`, since `p.eval u` is the product of `u - b` over the `n` roots of `p`,
-counted with multiplicity. Only submultiplicativity of the seminorm is needed. -/
-theorem exists_mem_roots_norm_eval_le_norm_sub_pow {R : Type*} [SeminormedCommRing R] [IsDomain R]
-    {p : R[X]} (hm : p.Monic) (hp : p.Splits) (hn : p.natDegree ≠ 0) (u : R) :
-    ∃ b ∈ p.roots, ‖p.eval u‖ ≤ ‖u - b‖ ^ p.natDegree := by
-  classical
-  have hne : p.roots.toFinset.Nonempty := by
-    rw [Multiset.toFinset_nonempty, ← Multiset.card_pos, ← hp.natDegree_eq_card_roots]
-    exact Nat.pos_of_ne_zero hn
-  obtain ⟨b, hb, hmax⟩ := p.roots.toFinset.exists_max_image (fun b ↦ ‖u - b‖) hne
-  refine ⟨b, Multiset.mem_toFinset.1 hb, ?_⟩
-  have hroots : p.roots ≠ 0 := Multiset.toFinset_nonempty.1 hne
-  rw [hp.eval_eq_prod_roots_of_monic hm, hp.natDegree_eq_card_roots]
-  calc ‖(p.roots.map fun a ↦ u - a).prod‖
-      ≤ (p.roots.map fun a ↦ ‖u - a‖).prod := by
-        obtain ⟨l, hl⟩ := Quotient.exists_rep p.roots
-        have hne_l : l.map (fun a ↦ u - a) ≠ [] := by
-          simpa [← hl] using hroots
-        simpa [← hl, Function.comp_def] using List.norm_prod_le' hne_l
-    _ ≤ (p.roots.map fun _ ↦ ‖u - b‖).prod :=
-        Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ norm_nonneg _)
-          fun c hc ↦ hmax c (Multiset.mem_toFinset.2 hc)
-    _ = ‖u - b‖ ^ p.roots.card := by simp
+variable {R : Type*} [SeminormedCommRing R] [IsDomain R] {p : R[X]}
 
-/-- A nonconstant monic split polynomial over a seminormed commutative domain whose constant
-coefficient has norm at least one has a root of norm at least one. -/
-theorem exists_mem_roots_one_le_norm {R : Type*} [SeminormedCommRing R] [IsDomain R]
-    {p : R[X]} (hm : p.Monic) (hp : p.Splits) (hn : p.natDegree ≠ 0)
-    (hzero : 1 ≤ ‖p.coeff 0‖) :
-    ∃ b ∈ p.roots, 1 ≤ ‖b‖ := by
-  obtain ⟨b, hb, hle⟩ := hm.exists_mem_roots_norm_eval_le_norm_sub_pow hp hn 0
-  rw [← coeff_zero_eq_eval_zero, zero_sub, norm_neg] at hle
+/-- If every root of a nonconstant monic split polynomial lies within distance `r` of `u`,
+then `‖p.eval u‖ ≤ r ^ p.natDegree`. The positive degree ensures that the product is nonempty,
+so no normalization of the seminorm at one is needed. -/
+theorem norm_eval_le_pow_of_forall_mem_roots (hm : p.Monic) (hp : p.Splits)
+    (hn : p.natDegree ≠ 0) {u : R} {r : ℝ} (h : ∀ b ∈ p.roots, ‖u - b‖ ≤ r) :
+    ‖p.eval u‖ ≤ r ^ p.natDegree := by
+  rw [hp.eval_eq_prod_roots_of_monic hm]
+  exact hp.norm_prod_sub_roots_le_pow hn h
+
+/-- If `‖p.eval u‖` exceeds `r ^ p.natDegree` for a nonconstant monic split polynomial,
+some root lies at distance strictly greater than `r` from `u`. -/
+theorem exists_mem_roots_lt_norm_sub (hm : p.Monic) (hp : p.Splits) (hn : p.natDegree ≠ 0)
+    {u : R} {r : ℝ} (h : r ^ p.natDegree < ‖p.eval u‖) :
+    ∃ b ∈ p.roots, r < ‖u - b‖ := by
+  by_contra! hall
+  exact h.not_ge (hm.norm_eval_le_pow_of_forall_mem_roots hp hn hall)
+
+/-- A nonconstant monic split polynomial whose constant coefficient has norm at least one
+has a root of norm at least one, even when `‖1‖ > 1`. This generalizes the root-product step
+of Prasolov, *Polynomials*, §7.2, Theorem 7.2(a). -/
+theorem exists_mem_roots_one_le_norm (hm : p.Monic) (hp : p.Splits) (hn : p.natDegree ≠ 0)
+    (hzero : 1 ≤ ‖p.coeff 0‖) : ∃ b ∈ p.roots, 1 ≤ ‖b‖ := by
+  obtain ⟨b, hb, hmax⟩ := Multiset.exists_max_image norm (hp.roots_ne_zero hn)
+  have hle := hm.norm_eval_le_pow_of_forall_mem_roots hp hn (u := 0) (r := ‖b‖)
+    (by simpa using hmax)
+  rw [← coeff_zero_eq_eval_zero] at hle
   exact ⟨b, hb, le_of_pow_le_pow_left₀ hn (norm_nonneg b) (by simpa using hzero.trans hle)⟩
 
 end Polynomial.Monic
