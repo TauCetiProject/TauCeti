@@ -9,7 +9,7 @@ public import Mathlib.Data.Finset.Powerset
 public import TauCeti.Combinatorics.SetFamily.SetPairs
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Finset.Slice
+import TauCeti.Data.Finset.Powerset
 
 /-!
 # Examples of set pairs
@@ -21,7 +21,7 @@ linearly ordered index type).
 
 * The splittings of a set `U` of `a + b` elements: the pairs `(S, U \ S)` with `S` an
   `a`-element subset of `U`. Two distinct `a`-element subsets `S`, `T` of `U` satisfy
-  `S ∩ (U \ T) ≠ ∅` (`TauCeti.Examples.SetPairs.inter_sdiff_nonempty_of_mem_powersetCard`), so the
+  `S ∩ (U \ T) ≠ ∅` (`Finset.inter_sdiff_nonempty_of_mem_powersetCard`), so the
   splittings satisfy the hypotheses of Bollobás's inequality, with equality: they are
   `C(a + b, a)` pairs, each of weight `1 / C(a + b, a)`. Listed in any linear order they satisfy
   those of the skew theorem as well, and attain its bound `C(a + b, a)`.
@@ -59,13 +59,6 @@ section Splittings
 
 variable {U : Finset β} {a b : ℕ}
 
-/-- Two distinct subsets of `U` with the same number of elements are not contained in one
-another, so the first meets the complement of the second in `U`. -/
-theorem inter_sdiff_nonempty_of_mem_powersetCard {S T : Finset β} (hS : S ∈ powersetCard a U)
-    (hT : T ∈ powersetCard a U) (hST : S ≠ T) : (S ∩ (U \ T)).Nonempty := by
-  obtain ⟨x, hxS, hxT⟩ := not_subset.mp ((Set.sized_powersetCard U a).isAntichain hS hT hST)
-  exact ⟨x, mem_inter.mpr ⟨hxS, mem_sdiff.mpr ⟨(mem_powersetCard.mp hS).1 hxS, hxT⟩⟩⟩
-
 -- The splittings `(S, U \ S)` of a set `U` of `a + b` elements satisfy the hypotheses of
 -- Bollobás's inequality, and their weights add up to exactly `1`: the inequality is attained.
 example {𝕜 : Type*} [Semifield 𝕜] [CharZero 𝕜] (hU : #U = a + b) :
@@ -74,22 +67,17 @@ example {𝕜 : Type*} [Semifield 𝕜] [CharZero 𝕜] (hU : #U = a + b) :
       ∑ S ∈ powersetCard a U, ((#S + #(U \ S)).choose #S : 𝕜)⁻¹ = 1 := by
   refine ⟨fun S _ ↦ disjoint_sdiff, fun S hS T hT ↦ inter_sdiff_nonempty_of_mem_powersetCard hS hT,
     ?_⟩
-  have h : ∀ S ∈ powersetCard a U, ((#S + #(U \ S)).choose #S : 𝕜)⁻¹ = ((a + b).choose a : 𝕜)⁻¹ :=
-    fun S hS ↦ by
-      rw [mem_powersetCard] at hS
-      rw [card_sdiff_of_subset hS.1, hS.2, hU, Nat.add_sub_cancel_left]
-  rw [sum_congr rfl h, sum_const, card_powersetCard, hU, nsmul_eq_mul,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.choose_pos (by omega)).ne')]
+  rw [sum_congr rfl fun S hS ↦ by
+    rw [card_sdiff_of_mem_powersetCard hU hS, (mem_powersetCard.mp hS).2]]
+  simp [card_powersetCard, hU, (Nat.choose_pos (Nat.le_add_right a b)).ne']
 
 -- There are `C(a + b, a)` splittings, with sides of `a` and `b` elements: they attain the bound of
 -- `Finset.card_le_choose_of_card_le`.
 example (hU : #U = a + b) :
     (∀ S ∈ powersetCard a U, #S ≤ a) ∧ (∀ S ∈ powersetCard a U, #(U \ S) ≤ b) ∧
       #(powersetCard a U) = (a + b).choose a := by
-  refine ⟨fun S hS ↦ (mem_powersetCard.mp hS).2.le, fun S hS ↦ ?_, by rw [card_powersetCard, hU]⟩
-  rw [mem_powersetCard] at hS
-  rw [card_sdiff_of_subset hS.1, hS.2]
-  omega
+  refine ⟨fun S hS ↦ (mem_powersetCard.mp hS).2.le,
+    fun S hS ↦ (card_sdiff_of_mem_powersetCard hU hS).le, by rw [card_powersetCard, hU]⟩
 
 -- Listed in any linear order, by an equivalence `e` of a finite linearly ordered type `ι` with the
 -- `k`-element subsets of a set `U` of `k + l` elements, the splittings satisfy the hypotheses of
@@ -100,13 +88,11 @@ example {ι : Type*} [Fintype ι] [LinearOrder ι] {k l : ℕ} (hU : #U = k + l)
       (∀ i, Disjoint (e i : Finset β) (U \ e i)) ∧
       (∀ i j, i < j → ((e i : Finset β) ∩ (U \ e j)).Nonempty) ∧
       Fintype.card ι = (k + l).choose k := by
-  refine ⟨fun i ↦ (mem_powersetCard.mp (e i).property).2.le, fun i ↦ ?_, fun i ↦ disjoint_sdiff,
+  refine ⟨fun i ↦ (mem_powersetCard.mp (e i).property).2.le,
+    fun i ↦ (card_sdiff_of_mem_powersetCard hU (e i).property).le, fun i ↦ disjoint_sdiff,
     fun i j hij ↦ inter_sdiff_nonempty_of_mem_powersetCard (e i).property (e j).property
       (Subtype.coe_ne_coe.mpr (e.injective.ne hij.ne)), ?_⟩
-  · have hi := mem_powersetCard.mp (e i).property
-    rw [card_sdiff_of_subset hi.1, hi.2]
-    omega
-  · rw [Fintype.card_congr e, Fintype.card_coe, card_powersetCard, hU]
+  rw [Fintype.card_congr e, Fintype.card_coe, card_powersetCard, hU]
 
 end Splittings
 
