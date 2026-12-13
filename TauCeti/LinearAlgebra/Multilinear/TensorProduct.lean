@@ -52,8 +52,8 @@ multilinear map `F` of `n` arguments in `A` with values in linear maps `M → N`
 multilinear map of `n` arguments in `A ⊗ B` with values in linear maps `B ⊗ M → B ⊗ N` sending
 `(a₁ ⊗ b₁, …, aₙ ⊗ bₙ)` to `b₀ ⊗ m ↦ b₀ b₁ ⋯ bₙ ⊗ F (a₁, …, aₙ) m`
 (`MultilinearMap.lTensorMul`, `MultilinearMap.lTensorMul_tmul_tmul`). Its values are `B`-linear for
-left multiplication on the factor `B` (`MultilinearMap.lTensorMul_smul`). Applied to the operations
-of an `A∞` module over `A` it gives the operations of `B ⊗ M` over `A ⊗ B`
+left multiplication on the factor `B` (`MultilinearMap.lTensorMul_apply_smul`). Applied to the
+operations of an `A∞` module over `A` it gives the operations of `B ⊗ M` over `A ⊗ B`
 (`TauCeti.UngradedAInfinityRightModule.lTensor`), and applied to the components of morphisms and
 homotopies those of `B ⊗ −` on morphisms and homotopies.
 -/
@@ -249,7 +249,7 @@ theorem lTensorMul_tmul_tmul {n : ℕ}
   simp [lTensorMul, lTensorMulEval_tmul_tmul, MultilinearMap.mkPiAlgebraFin_apply]
 
 /-- **The values of `F.lTensorMul B` are `B`-linear** for left multiplication on the factor `B`. -/
-theorem lTensorMul_smul {n : ℕ}
+theorem lTensorMul_apply_smul {n : ℕ}
     (F : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)) (x : Fin n → A ⊗[R] B)
     (b : B) (y : B ⊗[R] M) : F.lTensorMul B x (b • y) = b • F.lTensorMul B x y :=
   lTensorMulEval_smul _ b y

@@ -19,7 +19,8 @@ tensor product of the `A∞` module `B ⊗ M` over `A ⊗ B`
 `B ⊗ (M ⊠ N)` of the type `D` structure `M ⊠ N` over `B`
 (`TauCeti.LowDimTopology.Bordered.TypeA.TypeDD`): its elements are the row vectors
 `φ : Y → B ⊗ M`. This file shows that morphisms and homotopies of type `A` modules act on it
-`B`-linearly, and that homotopy equivalent modules give homotopy equivalent complexes.
+`B`-linearly, and that `T_{B ⊗ g} ∘ T_{B ⊗ f}` is homotopic to the identity when `g ∘ f` is
+homotopic to the identity of `M`.
 
 A morphism `f : M → M'` of `A∞` modules gives the morphism `B ⊗ f : B ⊗ M → B ⊗ M'` over `A ⊗ B`
 (`TauCeti.UngradedAInfinityRightModuleHom.lTensor`), and hence the map
@@ -36,9 +37,9 @@ A morphism `f : M → M'` of `A∞` modules gives the morphism `B ⊗ f : B ⊗ 
   for the homotopy `T_{B ⊗ H}` induced by a homotopy `H` of morphisms
   (`TauCeti.TypeDStructure.typeABoxHomotopy_lTensor_smul_of_isBounded`,
   `TauCeti.TypeDStructure.typeABoxHomotopy_lTensor_smul_of_act_eq_zero`).
-* **Homotopy invariance.** Let `f : M → M'` and `g : M' → M` be morphisms with a homotopy `H`
-  between `g ∘ f` and the identity of `M`. Since `B ⊗ −` preserves composites and identities
-  (`TauCeti.UngradedAInfinityRightModuleHom.lTensor_comp`,
+* **One-sided homotopy invariance.** Let `f : M → M'` and `g : M' → M` be morphisms with a
+  homotopy `H` between `g ∘ f` and the identity of `M`. Since `B ⊗ −` preserves composites and
+  identities (`TauCeti.UngradedAInfinityRightModuleHom.lTensor_comp`,
   `TauCeti.UngradedAInfinityRightModuleHom.lTensor_id`), the homotopy invariance of the type `A`
   box tensor product (`TauCeti.LowDimTopology.Bordered.TypeA.Invariance`) gives
 
@@ -62,7 +63,8 @@ unitality (`TauCeti.UngradedAInfinityRightModuleHom.IsStrictlyUnital.lTensor`,
   `TauCeti.TypeDStructure.typeABoxHomotopy_lTensor_smul_of_act_eq_zero`: the maps and homotopies
   induced on `B ⊗ (M ⊠ N)` are `B`-linear, here for bounded modules, morphisms and homotopies.
 * `TauCeti.TypeDStructure.typeABoxMapOfHom_lTensor_typeABoxMapOfHom_lTensor_add_of_act_eq_zero`:
-  homotopy invariance of `B ⊗ (M ⊠ N)` in the type `A` module.
+  `T_{B ⊗ g} ∘ T_{B ⊗ f}` is homotopic to the identity of `B ⊗ (M ⊠ N)` when `g ∘ f` is homotopic
+  to the identity of `M`.
 
 ## References
 
@@ -98,7 +100,7 @@ private theorem typeABoxMapOfHom_lTensor_smul_of_bound (f : UngradedAInfinityRig
     N.typeABoxMapOfHom (f.lTensor hB) (b • φ) = b • N.typeABoxMapOfHom (f.lTensor hB) φ := by
   funext z
   simp only [Pi.smul_apply, N.typeABoxMapOfHom_apply_eq_sum _ hK, smul_sum, smul_ite, smul_zero,
-    lTensor_map, MultilinearMap.lTensorMul_smul]
+    lTensor_map, MultilinearMap.lTensorMul_apply_smul]
 
 /-- **The map induced by `B ⊗ f` on `B ⊗ (M ⊠ N)` is `B`-linear**, for a bounded type `DD`
 structure: `T_{B ⊗ f} (b • φ) = b • T_{B ⊗ f} φ` on the row vectors `Y → B ⊗ M`. -/
@@ -128,7 +130,7 @@ private theorem typeABoxHomotopy_lTensor_smul_of_bound
     N.typeABoxHomotopy (H.lTensor hB) (b • φ) = b • N.typeABoxHomotopy (H.lTensor hB) φ := by
   funext z
   simp only [Pi.smul_apply, N.typeABoxHomotopy_apply_eq_sum _ hK, smul_sum, smul_ite, smul_zero,
-    Homotopy.lTensor_map, MultilinearMap.lTensorMul_smul]
+    Homotopy.lTensor_map, MultilinearMap.lTensorMul_apply_smul]
 
 /-- **The homotopy induced by `B ⊗ H` on `B ⊗ (M ⊠ N)` is `B`-linear**, for a bounded type `DD`
 structure: `T_{B ⊗ H} (b • φ) = b • T_{B ⊗ H} φ`. -/
@@ -161,12 +163,12 @@ theorem typeABoxHomotopy_lTensor_smul_of_act_eq_zero
   exact typeABoxHomotopy_lTensor_smul_of_bound hB N H
     (N.cone_matrixAct_eq_zero_of_act_eq_zero hM₁ hcone hΦ) b φ
 
-/-! ### Homotopy invariance -/
+/-! ### One-sided homotopy invariance -/
 
-/-- **Homotopy invariance of `B ⊗ (M ⊠ N)` in the type `A` module, for a bounded type `DD`
-structure.** Over a ring of characteristic two, let `H` be a homotopy between the composite of
-morphisms `f : M → M'` and `g : M' → M` and the identity of `M`. Then on the row vectors
-`Y → B ⊗ M`, `T_{B ⊗ g} ∘ T_{B ⊗ f} + id = ∂ ∘ T_{B ⊗ H} + T_{B ⊗ H} ∘ ∂`. -/
+/-- **`T_{B ⊗ g} ∘ T_{B ⊗ f}` is homotopic to the identity, for a bounded type `DD` structure.**
+Over a ring of characteristic two, let `H` be a homotopy between the composite of morphisms
+`f : M → M'` and `g : M' → M` and the identity of `M`. Then on the row vectors `Y → B ⊗ M`,
+`T_{B ⊗ g} ∘ T_{B ⊗ f} + id = ∂ ∘ T_{B ⊗ H} + T_{B ⊗ H} ∘ ∂`. -/
 theorem typeABoxMapOfHom_lTensor_typeABoxMapOfHom_lTensor_add_of_isBounded (hN : N.IsBounded)
     {f : UngradedAInfinityRightModuleHom Mm Mm'} {g : UngradedAInfinityRightModuleHom Mm' Mm}
     (H : Homotopy (g.comp f) (UngradedAInfinityRightModuleHom.id Mm)) (φ : Y → B ⊗[R] M) :
@@ -186,7 +188,7 @@ theorem typeABoxMapOfHom_lTensor_typeABoxMapOfHom_lTensor_add_of_isBounded (hN :
   have h := N.typeABoxMapOfHom_add_typeABoxMapOfHom_of_isBounded hN (H.lTensor hB) φ
   rwa [hcomp, hid, LinearMap.comp_apply, LinearMap.id_apply] at h
 
-/-- **Homotopy invariance of `B ⊗ (M ⊠ N)` in the type `A` module, for bounded modules.** Over a
+/-- **`T_{B ⊗ g} ∘ T_{B ⊗ f}` is homotopic to the identity, for bounded modules.** Over a
 ring of characteristic two, let the operations of `M` and `M'`, the components of morphisms
 `f : M → M'` and `g : M' → M`, and those of a homotopy `H` between `g ∘ f` and the identity of
 `M` vanish from arity `K` on. Then on the row vectors `Y → B ⊗ M`, whatever the type `DD` structure,

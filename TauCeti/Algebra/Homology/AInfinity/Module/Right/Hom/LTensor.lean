@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.LTensor
+import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Data.Fin.Basic
-import TauCeti.LinearAlgebra.Multilinear.Comp.Split
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -26,7 +27,7 @@ same way: a morphism `f : M → M'` gives the morphism `B ⊗ f : B ⊗ M → B 
 with no correction in arity one, and a homotopy `H` between `f` and `g` gives the homotopy
 `B ⊗ H` between `B ⊗ f` and `B ⊗ g` (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.lTensor`),
 with components given by the same formula. The components are `B`-linear for left multiplication
-on the factor `B` (`MultilinearMap.lTensorMul_smul`).
+on the factor `B` (`MultilinearMap.lTensorMul_apply_smul`).
 
 **The relations.** On pure tensors, the left-hand side of the relation of length `n` of the family
 `B ⊗ F`, for any family `F` of maps `M → M'`, is `b₀ b₁ ⋯ bₙ` tensored with that of `F`. Three
@@ -34,9 +35,9 @@ further terms carry `d_B` and are tensored with `F_{n+1}(m, a₁, …, aₙ)`: `
 `m₁` of `B ⊗ M`, `d_B (b₀ b₁ ⋯ bₙ)` from `m₁` of `B ⊗ M'`, and `b₀ · d_B (b₁ ⋯ bₙ)` from the
 differential terms. By the Leibniz rule they add up to twice `d_B (b₀ ⋯ bₙ)`, which vanishes in
 characteristic two. Since the left-hand side is multilinear in the algebra inputs and linear in
-the module input, the relation of `B ⊗ F` is `B ⊗` the relation of `F`
-(`MultilinearMap.lTensorMul`). For a morphism this is `0`, and for a homotopy it is
-`B ⊗ (f + g) = B ⊗ f + B ⊗ g`.
+the module input (`TauCeti.UngradedAInfinityRightModuleHom.relation`), the relation of `B ⊗ F` is
+`B ⊗` the relation of `F` (`MultilinearMap.lTensorMul`). For a morphism this is `0`, and for a
+homotopy it is `B ⊗ (f + g) = B ⊗ f + B ⊗ g`.
 
 `B ⊗ −` is a functor: it preserves identities, composites and sums
 (`TauCeti.UngradedAInfinityRightModuleHom.lTensor_id`,
@@ -81,55 +82,6 @@ namespace TauCeti
 
 namespace UngradedAInfinityRightModuleHom
 
-/-! ### The relation of a family of components -/
-
-section Relation
-
-variable {R A P P' : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup P] [Module R P]
-  [AddCommGroup P'] [Module R P'] {d : A →ₗ[R] A}
-
-variable (Pm : UngradedAInfinityRightModule d P) (Pm' : UngradedAInfinityRightModule d P') in
-/-- The left-hand side of the relation of length `n` of a family `F` of components, as in the field
-`TauCeti.UngradedAInfinityRightModuleHom.stasheff`, as a multilinear map in the algebra inputs. -/
-private noncomputable def relation
-    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (P →ₗ[R] P')) (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (P →ₗ[R] P') :=
-  ∑ k : Fin (n + 1), (F (n - k)).compSplit (Pm.act k) (by have := k.isLt; omega) +
-    ∑ k : Fin (n + 1), (Pm'.act (n - k)).compSplit (F k) (by have := k.isLt; omega) +
-    ungradedStasheffDiffMultilinear F d n + ungradedStasheffMulMultilinear F n
-
-variable {Pm : UngradedAInfinityRightModule d P} {Pm' : UngradedAInfinityRightModule d P'}
-
-variable (Pm Pm') in
-private theorem relation_apply
-    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (P →ₗ[R] P')) (n : ℕ)
-    (a : Fin n → A) (p : P) :
-    relation Pm Pm' F n a p =
-      ∑ k : Fin (n + 1), F (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
-          (Pm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) p) +
-        ∑ k : Fin (n + 1), Pm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
-          (F k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) p) +
-        ungradedStasheffDiff F d n a p + ungradedStasheffMul F n a p := by
-  simp only [relation, _root_.add_apply, LinearMap.add_apply, _root_.sum_apply,
-    LinearMap.sum_apply, MultilinearMap.compSplit_apply, ungradedStasheffDiffMultilinear_apply,
-    ungradedStasheffMulMultilinear_apply]
-
-/-- The relation of a morphism vanishes. -/
-private theorem relation_eq_zero (f : UngradedAInfinityRightModuleHom Pm Pm') (n : ℕ) :
-    relation Pm Pm' f.map n = 0 :=
-  MultilinearMap.ext fun a => LinearMap.ext fun p => by
-    rw [relation_apply]
-    exact f.stasheff n a p
-
-/-- The relation of a homotopy between `f` and `g` is `f + g`. -/
-private theorem Homotopy.relation_eq {f g : UngradedAInfinityRightModuleHom Pm Pm'}
-    (H : Homotopy f g) (n : ℕ) : relation Pm Pm' H.map n = f.map n + g.map n :=
-  MultilinearMap.ext fun a => LinearMap.ext fun p => by
-    rw [relation_apply]
-    exact H.stasheff n a p
-
-end Relation
-
 /-! ### The relation of a family extended along `B` -/
 
 variable {R A M M' B : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
@@ -156,12 +108,10 @@ private theorem lTensorMul_lTensor_act_tmul
     MultilinearMap.lTensorMul_tmul_tmul, mul_assoc, hπ]
   congr 1
   split_ifs with h
-  · -- When `k = 0` the block before `k` is empty, and the block after it is all of `a`.
-    have h1 : (List.ofFn fun l : Fin k => b ⟨l, by omega⟩).prod = 1 := by
-      rw [List.ofFn_eq_nil_iff.2 h, List.prod_nil]
+  · -- When `k = 0` the block after `k` is all of `a`.
     have hF : F (n - k) (fun l => a ⟨k + l, by omega⟩) = F n a :=
       multilinearFamily_congr F (by omega) fun l => congrArg a (Fin.ext (by simp [h]))
-    rw [MultilinearMap.lTensorMul_tmul_tmul, ← hπ, h1, one_mul, hF]
+    rw [MultilinearMap.lTensorMul_tmul_tmul, hF, Fin.ofFn_drop_eq_drop_ofFn, h, List.drop_zero]
   · exact LinearMap.map_zero _
 
 /-- The composite terms with the operation of `B ⊗ M'` outermost, on pure tensors: `m₁` of
@@ -182,11 +132,10 @@ private theorem lTensor_act_lTensorMul_tmul
   congr 1
   simp only [show (n - k = 0) = ((k : ℕ) = n) from propext (by omega)]
   split_ifs with h
-  · -- When `k = n` the block after `k` is empty, and the block before it is all of `a`.
-    have h1 : (List.ofFn fun l : Fin (n - k) => b ⟨k + l, by omega⟩).prod = 1 := by
-      rw [List.ofFn_eq_nil_iff.2 (by omega), List.prod_nil]
+  · -- When `k = n` the block before `k` is all of `a`.
     have hF : F k (fun l => a ⟨l, by omega⟩) = F n a := multilinearFamily_congr F h fun _ => rfl
-    rw [← hπ, h1, mul_one, hF]
+    rw [hF, show List.ofFn (fun l : Fin k => b ⟨l, by omega⟩) = (List.ofFn b).take k from
+        Fin.ofFn_take_eq_take_ofFn (by omega) b, List.take_of_length_le (by simp [h])]
   · rfl
 
 /-- **The relation of `B ⊗ F` is `B ⊗` the relation of `F`.** On pure tensors the terms carrying
@@ -209,13 +158,17 @@ private theorem relation_lTensor
     TensorProduct.tmul_add, TensorProduct.tmul_add, TensorProduct.tmul_add]
   -- By the Leibniz rule the three terms carrying `d_B` are twice `d_B c ⊗ F_{n+1}(m, a…)`.
   have hL := hB.map_mul b₀ (List.ofFn b).prod
+  set X := F n a m
   set c := b₀ * (List.ofFn b).prod
-  have hX : (dB b₀ * (List.ofFn b).prod) ⊗ₜ[R] F n a m +
-      (b₀ * dB (List.ofFn b).prod) ⊗ₜ[R] F n a m = dB c ⊗ₜ[R] F n a m := by
-    rw [hL, TensorProduct.add_tmul]
-  have h2 : dB c ⊗ₜ[R] F n a m + dB c ⊗ₜ[R] F n a m = 0 := add_self_eq_zero_of_charTwo R _
-  rw [← sub_eq_zero, ← h2, ← hX]
-  abel
+  calc _ = c ⊗ₜ[R] (∑ k : Fin (n + 1), F (n - k) (fun l => a ⟨k + l, by omega⟩)
+          (Mm.act k (fun l => a ⟨l, by omega⟩) m)) +
+        c ⊗ₜ[R] (∑ k : Fin (n + 1), Mm'.act (n - k) (fun l => a ⟨k + l, by omega⟩)
+          (F k (fun l => a ⟨l, by omega⟩) m)) +
+        c ⊗ₜ[R] ungradedStasheffDiff F d n a m + c ⊗ₜ[R] ungradedStasheffMul F n a m +
+        (dB c ⊗ₜ[R] X + dB c ⊗ₜ[R] X) := by
+          rw [hL, TensorProduct.add_tmul]
+          abel
+    _ = _ := by rw [add_self_eq_zero_of_charTwo R, add_zero]
 
 end LTensorRelation
 
@@ -233,8 +186,8 @@ noncomputable def lTensor (f : UngradedAInfinityRightModuleHom Mm Mm') :
     UngradedAInfinityRightModuleHom (Mm.lTensor hB) (Mm'.lTensor hB) where
   map k := (f.map k).lTensorMul B
   stasheff n x y := (relation_apply (Mm.lTensor hB) (Mm'.lTensor hB) _ n x y).symm.trans <| by
-    rw [relation_lTensor hB, relation_eq_zero, MultilinearMap.lTensorMul_zero]
-    rfl
+    rw [relation_lTensor hB, relation_eq_zero, MultilinearMap.lTensorMul_zero, zero_apply,
+      LinearMap.zero_apply]
 
 @[simp]
 theorem lTensor_map (f : UngradedAInfinityRightModuleHom Mm Mm') (n : ℕ) :
@@ -303,8 +256,9 @@ and `g`, over a ring of characteristic two: its components are
 noncomputable def lTensor (H : Homotopy f g) : Homotopy (f.lTensor hB) (g.lTensor hB) where
   map k := (H.map k).lTensorMul B
   stasheff n x y := (relation_apply (Mm.lTensor hB) (Mm'.lTensor hB) _ n x y).symm.trans <| by
-    rw [relation_lTensor hB, H.relation_eq, MultilinearMap.lTensorMul_add]
-    rfl
+    rw [relation_lTensor hB, H.relation_eq, MultilinearMap.lTensorMul_add, add_apply,
+      LinearMap.add_apply, UngradedAInfinityRightModuleHom.lTensor_map,
+      UngradedAInfinityRightModuleHom.lTensor_map]
 
 @[simp]
 theorem lTensor_map (H : Homotopy f g) (n : ℕ) : (H.lTensor hB).map n = (H.map n).lTensorMul B :=
