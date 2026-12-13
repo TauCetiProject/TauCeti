@@ -381,11 +381,7 @@ theorem toL2Form_mem_orthogonal_ker_weakCodifferential_of_mem_exactForms
         (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ) ∈
       (L2Form.weakCodifferential 𝓘(ℝ, CoordinateSpace n) M k).kerᗮ := by
   obtain ⟨α, rfl⟩ := (exactForms_succ _ k).le hφ
-  have h : ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-      (mextDerivₗ 𝓘(ℝ, CoordinateSpace n) k α) = compactlySupportedForms.mextDerivₗ _ M k
-        (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α) :=
-    Subtype.ext (by simp)
-  rw [h]
+  rw [← compactlySupportedForms.mextDerivₗ_ofCompactSpace]
   exact L2Form.toL2Form_mextDerivₗ_mem_orthogonal_ker_weakCodifferential _
 
 end TauCeti

@@ -15,8 +15,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 # The `L²` Hodge Laplacian is the realization of the complexified Hodge Laplacian
 
 Let `M` be a compact oriented manifold of dimension `m`, modelled on `ℝⁿ`, with a smooth
-Riemannian metric and its Riemannian volume. The Hodge Laplacian `Δ = d d* + d* d` of real
-`(k + 1)`-forms, `0 < k + 1 < m`, has two self-adjoint realizations:
+Riemannian metric and its Riemannian volume. This file concerns real `(k + 1)`-forms with
+`0 < k + 1 ≤ m`; the top degree `m = k + 1` is treated at the end. For `0 < k + 1 < m`, the Hodge
+Laplacian `Δ = d d* + d* d` of real `(k + 1)`-forms has two self-adjoint realizations:
 
 * the **Hilbert-complex realization** `TauCeti.L2Form.hodgeLaplacian` on the real space
   `L²Ωᵏ⁺¹(M)` of square-integrable forms, the Laplacian `(d*_w)† d*_w + (d_w)† d_w` of the

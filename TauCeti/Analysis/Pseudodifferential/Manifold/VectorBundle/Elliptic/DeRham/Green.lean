@@ -73,7 +73,9 @@ coclosed forms (`TauCeti.L2Form.ker_adjointComp_weakCodifferential`). The same t
 * `1 ⊗ φ` lies in `ker A` exactly when the smooth top form `φ` is harmonic
   (`TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff_top`).
 
-Degree `0` is not covered: the Hodge theory of real forms has no Green operator of functions.
+Degree `0` is not treated in this file: the comparison of `Π_A` and `G_A` with the harmonic
+projection and the Green operator of smooth functions (`TauCeti.greenOperatorZero`), through the
+`L²` realization `(d_w)† d_w`, is not done here.
 
 The complexified fibres `ℂ ⊗ Λᵏ T*M` carry the Hermitian structure of the complexified Gram
 metric through local instances of this file, the instances that the `letI`s of
