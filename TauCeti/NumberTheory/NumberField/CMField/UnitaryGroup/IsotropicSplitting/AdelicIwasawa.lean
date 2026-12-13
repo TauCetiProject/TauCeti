@@ -118,19 +118,18 @@ theorem exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi {ζ₄ ζ₇
   obtain ⟨κf, hκf, bf, hbf, cf, zf, gf, hf⟩ :=
     D.finiteSplitting.exists_mem_integralAdelicUnitaryGroup_mul_eq_unipotent_mul_levi h₄ h₇
       (Units.star_coe_map_eq_neg algebraMap_star_comm hj) wt (adelicUnitaryGroup.finitePart E s g)
-  -- The finite core element `g_f`, read in `G_f` and back in the unitary group of `1_{n₀}`.
-  have hgf : MulEquiv.subgroupCongr unitaryGroupOf_one.symm
-      (MulEquiv.subgroupCongr unitaryGroupOf_one gf) = gf :=
-    Subtype.ext (by simp only [MulEquiv.subgroupCongr_apply])
+  -- The finite core element `g_f` is read in `G_f` by the inverse of the identification that
+  -- `adelicLevi_snd` applies, so `MulEquiv.apply_symm_apply` reads it back.
   refine ⟨_, ((adelicUnitaryGroup.maxCompactEquiv E s).symm (⟨κi, hκi⟩, ⟨κf, hκf⟩)).property,
     (bi, bf), hbi, hbf, (ci, cf), (zi, zf),
-    (adelicUnitaryGroup.prodEquiv E s₀).symm (gi, MulEquiv.subgroupCongr unitaryGroupOf_one gf),
+    (adelicUnitaryGroup.prodEquiv E s₀).symm
+      (gi, (MulEquiv.subgroupCongr unitaryGroupOf_one.symm).symm gf),
     Subtype.ext (Prod.ext ?_ ?_)⟩
   · simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicUnitaryGroup.coe_maxCompactEquiv_symm,
       adelicUnitaryGroup.coe_infinitePart, adelicUnipotent_fst, adelicLevi_fst,
       adelicUnitaryGroup.infinitePart_prodEquiv_symm] using congrArg Subtype.val hi
   · simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicUnitaryGroup.coe_maxCompactEquiv_symm,
       adelicUnitaryGroup.coe_finitePart, adelicUnipotent_snd, adelicLevi_snd,
-      adelicUnitaryGroup.finitePart_prodEquiv_symm, hgf] using hf
+      adelicUnitaryGroup.finitePart_prodEquiv_symm, MulEquiv.apply_symm_apply] using hf
 
 end TauCeti.IsotropicSplitting
