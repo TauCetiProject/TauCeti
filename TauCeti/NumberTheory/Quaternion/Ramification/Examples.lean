@@ -19,8 +19,7 @@ import TauCeti.NumberTheory.Quaternion.Ramification.Prime
 This file checks the ramification predicates of `TauCeti.NumberTheory.Quaternion.Ramification.Basic`
 on classical examples, together with the definiteness criteria of
 `TauCeti.NumberTheory.Quaternion.Definite`, and computes the discriminant `D` of a list of symbol
-algebras over `ℚ`. These are the algebras whose orders, class numbers and Shimura curves serve as
-test cases later on: definite algebras of discriminant `2, 3, 5, 7, 11` and indefinite division
+algebras over `ℚ`: definite algebras of discriminant `2, 3, 5, 7, 11` and indefinite division
 algebras of discriminant `6, 10, 15`.
 
 **Hamilton's quaternions.** Over every number field, `ℍ[F,-1,-1]` is ramified at every real
@@ -147,15 +146,24 @@ discriminant. -/
 example : ramificationBound (-1 : ℚˣ) (-1) = 2 := by
   norm_num [ramificationBound_def]
 
-/-! ### Definite algebras of prime discriminant -/
-
-/-- The definite algebra `ℍ[ℚ,-1,-3]` has discriminant `D = 3`. -/
-theorem discNat_neg_one_neg_three : discNat (-1) (Units.mk0 (-3 : ℚ) (by norm_num)) = 3 := by
+/-- Reduces a goal `discNat a b = n`, for explicit `a`, `b` and `n`, to the primes `p` dividing the
+ramification bound `2 · num(a) · den(a) · num(b) · den(b)`: it checks that `n` is squarefree and
+divides the bound, applies `TauCeti.QuaternionAlgebra.discNat_eq_of_forall_dvd_ramificationBound`,
+and leaves the goal `p = p₁ ∨ … ∨ p = pₖ → (p ∣ n ↔ IsRamifiedAtPrime a b p)` over the prime
+factors `p₁, …, pₖ` of the bound. -/
+local macro "reduce_discNat_to_primes" : tactic => `(tactic| (
   refine discNat_eq_of_forall_dvd_ramificationBound
     (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
     fun p hp _ ↦ ?_
   norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl
+  revert hp))
+
+/-! ### Definite algebras of prime discriminant -/
+
+/-- The definite algebra `ℍ[ℚ,-1,-3]` has discriminant `D = 3`. -/
+theorem discNat_neg_one_neg_three : discNat (-1) (Units.mk0 (-3 : ℚ) (by norm_num)) = 3 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -3) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide
@@ -166,11 +174,8 @@ theorem discNat_neg_one_neg_three : discNat (-1) (Units.mk0 (-3 : ℚ) (by norm_
 /-- The definite algebra `ℍ[ℚ,-2,-5]` has discriminant `D = 5`. -/
 theorem discNat_neg_two_neg_five :
     discNat (Units.mk0 (-2 : ℚ) (by norm_num)) (Units.mk0 (-5 : ℚ) (by norm_num)) = 5 := by
-  refine discNat_eq_of_forall_dvd_ramificationBound
-    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
-    fun p hp _ ↦ ?_
-  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 1) (β := 0) (m := -1) (n := -5) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide
@@ -180,11 +185,8 @@ theorem discNat_neg_two_neg_five :
 
 /-- The definite algebra `ℍ[ℚ,-1,-7]` has discriminant `D = 7`. -/
 theorem discNat_neg_one_neg_seven : discNat (-1) (Units.mk0 (-7 : ℚ) (by norm_num)) = 7 := by
-  refine discNat_eq_of_forall_dvd_ramificationBound
-    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
-    fun p hp _ ↦ ?_
-  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -7) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide
@@ -194,11 +196,8 @@ theorem discNat_neg_one_neg_seven : discNat (-1) (Units.mk0 (-7 : ℚ) (by norm_
 
 /-- The definite algebra `ℍ[ℚ,-1,-11]` has discriminant `D = 11`. -/
 theorem discNat_neg_one_neg_eleven : discNat (-1) (Units.mk0 (-11 : ℚ) (by norm_num)) = 11 := by
-  refine discNat_eq_of_forall_dvd_ramificationBound
-    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
-    fun p hp _ ↦ ?_
-  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -11) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide
@@ -209,11 +208,8 @@ theorem discNat_neg_one_neg_eleven : discNat (-1) (Units.mk0 (-11 : ℚ) (by nor
 /-- The definite algebra `ℍ[ℚ,-1,-13]` has discriminant `D = 2`, not `13`: `-1` is a square
 modulo `13`, so the algebra is split at `13`, and it is ramified at `2` instead. -/
 theorem discNat_neg_one_neg_thirteen : discNat (-1) (Units.mk0 (-13 : ℚ) (by norm_num)) = 2 := by
-  refine discNat_eq_of_forall_dvd_ramificationBound
-    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
-    fun p hp _ ↦ ?_
-  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -13) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide
@@ -225,11 +221,8 @@ theorem discNat_neg_one_neg_thirteen : discNat (-1) (Units.mk0 (-13 : ℚ) (by n
 
 /-- The indefinite algebra `ℍ[ℚ,3,-1]` has discriminant `D = 6`. -/
 theorem discNat_three_neg_one : discNat (Units.mk0 (3 : ℚ) (by norm_num)) (-1) = 6 := by
-  refine discNat_eq_of_forall_dvd_ramificationBound
-    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
-    fun p hp _ ↦ ?_
-  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := 3) (n := -1) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide
@@ -240,11 +233,8 @@ theorem discNat_three_neg_one : discNat (Units.mk0 (3 : ℚ) (by norm_num)) (-1)
 /-- The indefinite algebra `ℍ[ℚ,-2,5]` has discriminant `D = 10`. -/
 theorem discNat_neg_two_five :
     discNat (Units.mk0 (-2 : ℚ) (by norm_num)) (Units.mk0 (5 : ℚ) (by norm_num)) = 10 := by
-  refine discNat_eq_of_forall_dvd_ramificationBound
-    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
-    fun p hp _ ↦ ?_
-  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 1) (β := 0) (m := -1) (n := 5) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide
@@ -255,11 +245,8 @@ theorem discNat_neg_two_five :
 /-- The indefinite algebra `ℍ[ℚ,-3,5]` has discriminant `D = 15`. -/
 theorem discNat_neg_three_five :
     discNat (Units.mk0 (-3 : ℚ) (by norm_num)) (Units.mk0 (5 : ℚ) (by norm_num)) = 15 := by
-  refine discNat_eq_of_forall_dvd_ramificationBound
-    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
-    fun p hp _ ↦ ?_
-  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl | rfl
+  reduce_discNat_to_primes
+  rintro (rfl | rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -3) (n := 5) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide
@@ -311,11 +298,8 @@ example : ramificationBound 1 (Units.mk0 (7 : ℚ) (by norm_num)) = 14 ∧
 its ramification bound is `50`. -/
 theorem discNat_five_five :
     discNat (Units.mk0 (5 : ℚ) (by norm_num)) (Units.mk0 (5 : ℚ) (by norm_num)) = 1 := by
-  refine discNat_eq_of_forall_dvd_ramificationBound
-    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
-    fun p hp _ ↦ ?_
-  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
-  rcases hp with rfl | rfl
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
   · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := 5) (n := 5) (by decide)
       (by decide) (by norm_num) (by norm_num)]
     decide

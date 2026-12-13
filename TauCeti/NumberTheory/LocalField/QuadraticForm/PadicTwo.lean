@@ -215,9 +215,8 @@ theorem hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast {a b : ℚ_[2]ˣ} {α 
     serreEps_eq_intCast_of_coe_eq_intCast hum.unit_spec,
     serreEps_eq_intCast_of_coe_eq_intCast hun.unit_spec,
     serreOmega_eq_intCast_of_coe_eq_intCast hum.unit_spec,
-    serreOmega_eq_intCast_of_coe_eq_intCast hun.unit_spec]
-  push_cast
-  rfl
+    serreOmega_eq_intCast_of_coe_eq_intCast hun.unit_spec, Int.cast_add, Int.cast_add,
+    Int.cast_mul, Int.cast_mul, Int.cast_mul]
 
 /-- **The Hilbert symbol of two odd natural numbers over `ℚ_2`**: `(m, n) = (-1) ^ ((m - 1)/2 ·
 (n - 1)/2)`, which is `-1` exactly when `m ≡ n ≡ 3 (mod 4)`. This is the dyadic factor of the
@@ -225,12 +224,12 @@ product formula behind quadratic reciprocity. -/
 theorem hilbertSymbol_natCast_natCast_padicTwo {m n : ℕ} (hm : Odd m) (hn : Odd n) :
     hilbertSymbol (Units.mk0 (m : ℚ_[2]) (Nat.cast_ne_zero.2 hm.pos.ne'))
       (Units.mk0 (n : ℚ_[2]) (Nat.cast_ne_zero.2 hn.pos.ne')) = (-1) ^ (m / 2 * (n / 2)) := by
-  have hum := PadicInt.isUnit_natCast_of_coprime (p := 2) (Nat.coprime_two_left.2 hm)
-  have hun := PadicInt.isUnit_natCast_of_coprime (p := 2) (Nat.coprime_two_left.2 hn)
-  rw [hilbertSymbol_padicTwo (α := 0) (β := 0) (u := hum.unit) (v := hun.unit) (by simp)
-    (by simp), serreEps_eq_natCast_div_two_of_coe_eq_natCast hum.unit_spec,
-    serreEps_eq_natCast_div_two_of_coe_eq_natCast hun.unit_spec]
-  simp only [Int.cast_zero, zero_mul, add_zero, ← Nat.cast_mul, uzpow_natCast]
+  have hm2 := Nat.odd_iff.1 hm
+  have hn2 := Nat.odd_iff.1 hn
+  rw [hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast (α := 0) (β := 0) (m := m) (n := n)
+    hm.natCast hn.natCast (by simp) (by simp), show ((m : ℤ) - 1) / 2 = ((m / 2 : ℕ) : ℤ) by omega,
+    show ((n : ℤ) - 1) / 2 = ((n / 2 : ℕ) : ℤ) by omega]
+  simp only [zero_mul, add_zero, ← Nat.cast_mul, Int.cast_natCast, uzpow_natCast]
 
 /-- **The Hilbert symbol of `-1` and an odd natural number over `ℚ_2`**: `(-1, n) = χ₄(n)`, which is
 `-1` exactly when `n ≡ 3 (mod 4)`. This is the dyadic factor of the product formula behind the

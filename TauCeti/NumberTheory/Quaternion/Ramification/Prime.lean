@@ -25,7 +25,7 @@ symbol over `ℚ_p` turn this into a finite computation with integers:
 
 With the bound `TauCeti.QuaternionAlgebra.discNat_eq_of_forall_dvd_ramificationBound`, which only
 asks about the primes dividing `2 · num(a) · den(a) · num(b) · den(b)`, this computes the
-discriminant `D` of any explicit symbol algebra over `ℚ`.
+discriminant `D` of any explicit symbol algebra `ℍ[ℚ,a,b]` with integers `a` and `b`.
 
 ## Main results
 
