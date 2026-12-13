@@ -362,19 +362,14 @@ theorem intervalIntegral_fourier_smul_eq_two_smul_of_symm {h : ℝ → E}
     rw [intervalIntegral.integral_comp_sub_left, sub_zero, show 2 * π - π = π by ring]
   -- `e_n(t) + e_n(2π - t) = 2 cos (n t)`.
   have hsum (t : ℝ) : F t + F (2 * π - t) = (2 * Real.cos (n * t)) • h t := by
-    simp only [hFdef, hh, ← add_smul, AddCircle.fourier_coe_apply]
-    rw [← Complex.coe_smul]
-    congr 1
-    have hexp : Complex.exp (2 * π * Complex.I * n * ((2 * π - t : ℝ) : ℂ) / (2 * π : ℝ)) =
-        Complex.exp (-(n * t * Complex.I)) := by
-      rw [show 2 * π * Complex.I * n * ((2 * π - t : ℝ) : ℂ) / (2 * π : ℝ) =
-          -(n * t * Complex.I) + n * (2 * π * Complex.I) by push_cast; field_simp; ring,
-        Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-    rw [hexp, show 2 * π * Complex.I * n * (t : ℂ) / (2 * π : ℝ) = n * t * Complex.I by
-      push_cast; field_simp]
-    rw [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_cos, Complex.two_cos]
-    push_cast
-    rw [neg_mul]
+    have hneg : AddCircle.fourier n (↑(2 * π - t) : AddCircle (2 * π)) =
+        AddCircle.fourier (-n) (t : AddCircle (2 * π)) := by
+      rw [AddCircle.coe_sub, AddCircle.coe_period, zero_sub, AddCircle.fourier_apply,
+        smul_neg, ← neg_smul, ← AddCircle.fourier_apply]
+    simp only [hFdef, hh, ← add_smul, hneg]
+    rw [← Complex.coe_smul, fourier_coe_apply_eq_cos_add_sin,
+      fourier_neg_coe_apply_eq_cos_sub_sin, show 2 * π * n * t / (2 * π) = n * t by field_simp,
+      Complex.ofReal_mul, Complex.ofReal_ofNat, two_mul, add_assoc, add_sub_cancel]
   have hF' : IntervalIntegrable (fun t ↦ F (2 * π - t)) volume 0 π := by
     have := ((hi'.fourier_smul (2 * π) n).comp_sub_left (2 * π)).symm
     simpa only [sub_self, show 2 * π - π = π by ring] using this

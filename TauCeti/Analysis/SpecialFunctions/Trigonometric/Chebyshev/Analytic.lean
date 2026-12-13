@@ -6,22 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import TauCeti.Analysis.Complex.Approximation.BernsteinEllipse
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 /-!
-# Chebyshev coefficients of functions analytic on a Bernstein ellipse
+# Chebyshev coefficients via Fourier coefficients
 
-If `f` is analytic on the open Bernstein ellipse `E_ρ` and bounded there by `M`, its Chebyshev
-coefficients decay geometrically: `‖a₀‖ ≤ M` and `‖a_k‖ ≤ 2 M ρ⁻ᵏ` for `k ≥ 1`
-(`TauCeti.norm_chebyshevCoeff_le_of_analyticOnEllipse`). The function `θ ↦ f (cos θ)` extends
-to the strip `|Im θ| < log ρ`, which the cosine maps into `E_ρ`
-(`TauCeti.cos_mem_bernsteinEllipse`), and the Chebyshev coefficients of `f` are, up to the factor
-`c_k`, the Fourier coefficients of this `2π`-periodic function, which decay like `e^{-k δ}` for
-every `δ < log ρ` (`TauCeti.norm_fourierCoeff_le_of_differentiableOn_strip`); letting `δ` tend to
-`log ρ` gives the bound.
+The Chebyshev coefficients of `f` are, up to a factor `c_k`, the Fourier coefficients of the
+`2π`-periodic function `θ ↦ f (cos θ)`. If this composition is holomorphic and bounded by `M`
+on the closed strip `|Im θ| ≤ δ`, the Fourier strip estimate gives `‖a_k‖ ≤ c_k M e^{-k δ}`.
+For a function analytic and bounded on the Bernstein ellipse `E_ρ`, the cosine maps every such
+strip with `δ < log ρ` into `E_ρ`, so this estimate applies up to that limiting width.
 
 ## Main statements
 
@@ -29,8 +25,6 @@ every `δ < log ρ` (`TauCeti.norm_fourierCoeff_le_of_differentiableOn_strip`); 
   `c_k` times the `k`-th Fourier coefficient of `θ ↦ f (cos θ)` on the circle of length `2π`.
 * `TauCeti.norm_chebyshevCoeff_le_of_differentiableOn_strip`: the coefficient bound
   `c_k M e^{-k δ}` from a bound on the closed strip `|Im z| ≤ δ`.
-* `TauCeti.norm_chebyshevCoeff_le_of_analyticOnEllipse`: geometric decay of the Chebyshev
-  coefficients of a function analytic and bounded on a Bernstein ellipse.
 
 ## References
 
@@ -45,7 +39,7 @@ bound for Fourier coefficients and the Chebyshev coefficients of Tau Ceti.
 
 public section
 
-open Real Filter Topology Set MeasureTheory
+open Real MeasureTheory
 
 namespace TauCeti
 
@@ -102,43 +96,5 @@ theorem norm_chebyshevCoeff_le_of_differentiableOn_strip {f : ℂ → ℂ} {δ M
     norm_smul]
   gcongr
   split_ifs <;> simp
-
-/-- **Chebyshev coefficients of a function analytic on a Bernstein ellipse** (Trefethen,
-Theorem 8.1). If `f` is analytic on the open Bernstein ellipse `E_ρ`, `ρ > 1`, and bounded there by
-`M`, then its Chebyshev coefficients on `[-1, 1]` satisfy `‖a₀‖ ≤ M` and `‖a_k‖ ≤ 2 M / ρᵏ` for
-`k ≥ 1`. -/
-theorem norm_chebyshevCoeff_le_of_analyticOnEllipse {f : ℂ → ℂ} {ρ M : ℝ} (hρ : 1 < ρ)
-    (hf : AnalyticOnNhd ℂ f (bernsteinEllipse ρ))
-    (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M) :
-    ‖chebyshevCoeff (fun x : ℝ => f x) 0‖ ≤ M ∧
-      ∀ k, 1 ≤ k → ‖chebyshevCoeff (fun x : ℝ => f x) k‖ ≤ 2 * M / ρ ^ k := by
-  have hρ0 : 0 < ρ := one_pos.trans hρ
-  have hlog : 0 < Real.log ρ := Real.log_pos hρ
-  -- For `0 ≤ δ < log ρ` the closed strip `|Im z| ≤ δ` is mapped by the cosine into `E_ρ`.
-  have hδ (k : ℕ) {δ : ℝ} (hδ : δ ∈ Ico 0 (Real.log ρ)) :
-      ‖chebyshevCoeff (fun x : ℝ ↦ f x) k‖ ≤
-        (if k = 0 then 1 else 2) * (M * Real.exp (-(k * δ))) := by
-    have hmem (z : ℂ) (hz : |z.im| ≤ δ) : Complex.cos z ∈ bernsteinEllipse ρ :=
-      cos_mem_bernsteinEllipse hρ0 (hz.trans_lt hδ.2)
-    exact norm_chebyshevCoeff_le_of_differentiableOn_strip hδ.1
-      (hf.differentiableOn.comp Complex.differentiable_cos.differentiableOn fun z hz ↦
-        hmem z hz) (fun z hz ↦ hM _ (hmem z hz)) k
-  -- Let `δ` tend to `log ρ` from below.
-  have hlim (k : ℕ) : ‖chebyshevCoeff (fun x : ℝ ↦ f x) k‖ ≤
-      (if k = 0 then 1 else 2) * (M * (ρ ^ k)⁻¹) := by
-    have hcont : Continuous fun δ : ℝ ↦ (if k = 0 then 1 else 2) * (M * Real.exp (-(k * δ))) := by
-      fun_prop
-    have ht : Tendsto (fun δ : ℝ ↦ (if k = 0 then 1 else 2) * (M * Real.exp (-(k * δ))))
-        (𝓝[<] Real.log ρ) (𝓝 ((if k = 0 then 1 else 2) * (M * Real.exp (-(k * Real.log ρ))))) :=
-      (hcont.tendsto _).mono_left nhdsWithin_le_nhds
-    have hpow : (ρ ^ k)⁻¹ = Real.exp (-(k * Real.log ρ)) := by
-      rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hρ0]
-    rw [hpow]
-    refine ge_of_tendsto ht ?_
-    filter_upwards [Ico_mem_nhdsLT hlog] with δ hδ' using hδ k hδ'
-  refine ⟨by simpa using hlim 0, fun k hk ↦ ?_⟩
-  have := hlim k
-  simp only [show k ≠ 0 by omega, ↓reduceIte] at this
-  rwa [mul_div_assoc, div_eq_mul_inv]
 
 end TauCeti
