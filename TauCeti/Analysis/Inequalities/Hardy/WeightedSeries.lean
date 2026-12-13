@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Analysis.MeanInequalities
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
 
 /-!
@@ -53,13 +54,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- A weighted mean `(∑_{k < m} w k a k) / ∑_{k < m} w k` of nonnegative values with nonnegative
-weights is nonnegative. -/
-private theorem weighted_mean_nonneg {w a : ℕ → ℝ} {m : ℕ} (hw : ∀ k < m, 0 ≤ w k)
-    (ha : ∀ k < m, 0 ≤ a k) : 0 ≤ (∑ k ∈ range m, w k * a k) / ∑ k ∈ range m, w k :=
-  div_nonneg (sum_nonneg fun k hk ↦ mul_nonneg (hw k (mem_range.1 hk)) (ha k (mem_range.1 hk)))
-    (sum_nonneg fun k hk ↦ hw k (mem_range.1 hk))
-
 /-- Elliott's step with weights. With `Wₙ = ∑_{k < n} w k`, `βₙ = (∑_{k < n} w k a k) / Wₙ`,
 `p ≥ 1`, nonnegative weights and nonnegative `a k` for `k ≤ n`,
 `(p - 1) wₙ βₙ₊₁ ^ p - p wₙ aₙ βₙ₊₁ ^ (p - 1) ≤ Wₙ βₙ ^ p - Wₙ₊₁ βₙ₊₁ ^ p`. -/
@@ -73,10 +67,10 @@ private theorem weighted_hardy_step {p : ℝ} (hp : 1 ≤ p) {w a : ℕ → ℝ}
   have hw' : ∀ k ∈ range (n + 1), 0 ≤ w k := fun k hk ↦ hw k (Nat.lt_succ_iff.1 (mem_range.1 hk))
   have hV : 0 ≤ ∑ k ∈ range n, w k := sum_nonneg fun k hk ↦ hw' k (range_mono n.le_succ hk)
   have hx0 : 0 ≤ (∑ k ∈ range (n + 1), w k * a k) / ∑ k ∈ range (n + 1), w k :=
-    weighted_mean_nonneg (fun k hk ↦ hw k (Nat.lt_succ_iff.1 hk))
-      fun k hk ↦ ha k (Nat.lt_succ_iff.1 hk)
+    sum_mul_div_sum_nonneg hw' fun k hk ↦ ha k (Nat.lt_succ_iff.1 (mem_range.1 hk))
   have hy0 : 0 ≤ (∑ k ∈ range n, w k * a k) / ∑ k ∈ range n, w k :=
-    weighted_mean_nonneg (fun k hk ↦ hw k hk.le) fun k hk ↦ ha k hk.le
+    sum_mul_div_sum_nonneg (fun k hk ↦ hw k (mem_range.1 hk).le)
+      fun k hk ↦ ha k (mem_range.1 hk).le
   -- `Wₘ βₘ = ∑_{k < m} w k a k` for `m ≤ n + 1`, also when `Wₘ = 0`.
   have hW : ∀ m ≤ n + 1, (∑ k ∈ range m, w k) * ((∑ k ∈ range m, w k * a k) /
       ∑ k ∈ range m, w k) = ∑ k ∈ range m, w k * a k := fun m hm ↦
@@ -97,7 +91,7 @@ private theorem weighted_hardy_step {p : ℝ} (hp : 1 ≤ p) {w a : ℕ → ℝ}
   have hpq : p.HolderConjugate (p / (p - 1)) :=
     (Real.holderConjugate_iff_eq_conjExponent hp).2 rfl
   have hyoung := Real.young_inequality_of_nonneg hy0 (Real.rpow_nonneg hx0 (p - 1)) hpq
-  rw [← Real.rpow_mul hx0, mul_div_cancel₀ _ (sub_pos.2 hp).ne'] at hyoung
+  rw [← Real.rpow_mul hx0, hpq.sub_one_mul_conj] at hyoung
   have hsplit : x ^ p = x ^ (p - 1) * x := by
     rw [← Real.rpow_add_one' hx0 (by linarith), sub_add_cancel]
   have hp0 : 0 < p := by linarith
@@ -124,8 +118,8 @@ theorem sum_range_hardy_weighted_rpow_le_mul_sum {p : ℝ} (hp : 0 ≤ p) {w a :
         w n * a n * ((∑ k ∈ range (n + 1), w k * a k) / ∑ k ∈ range (n + 1), w k) ^ (p - 1) := by
   have hα0 : ∀ n ∈ range N,
       0 ≤ (∑ k ∈ range (n + 1), w k * a k) / ∑ k ∈ range (n + 1), w k := fun n hn ↦
-    weighted_mean_nonneg (fun k hk ↦ hw k (mem_range.2 (hk.trans_le (mem_range.1 hn))))
-      fun k hk ↦ ha k (mem_range.2 (hk.trans_le (mem_range.1 hn)))
+    sum_mul_div_sum_nonneg (fun k hk ↦ hw k (range_mono (mem_range.1 hn) hk))
+      fun k hk ↦ ha k (range_mono (mem_range.1 hn) hk)
   -- For `p ≤ 1` the left side is `≤ 0` and the right side is `≥ 0`.
   rcases le_or_gt p 1 with hp1 | hp
   · have hL := sum_nonneg fun n hn ↦ mul_nonneg (hw n hn) (Real.rpow_nonneg (hα0 n hn) p)
@@ -139,8 +133,7 @@ theorem sum_range_hardy_weighted_rpow_le_mul_sum {p : ℝ} (hp : 0 ≤ p) {w a :
   rw [sum_range_sub' (fun n ↦ (∑ k ∈ range n, w k) *
     ((∑ k ∈ range n, w k * a k) / ∑ k ∈ range n, w k) ^ p) N] at hsum
   have hrem : 0 ≤ (∑ k ∈ range N, w k) * ((∑ k ∈ range N, w k * a k) / ∑ k ∈ range N, w k) ^ p :=
-    mul_nonneg (sum_nonneg hw) (Real.rpow_nonneg
-      (weighted_mean_nonneg (fun k hk ↦ hw k (mem_range.2 hk)) fun k hk ↦ ha k (mem_range.2 hk)) p)
+    mul_nonneg (sum_nonneg hw) (Real.rpow_nonneg (sum_mul_div_sum_nonneg hw ha) p)
   simp only [sum_range_zero, zero_mul, zero_sub] at hsum
   rw [sum_sub_distrib, ← mul_sum, ← mul_sum] at hsum
   linarith
@@ -157,8 +150,8 @@ theorem sum_range_hardy_weighted_le {p : ℝ} (hp : 1 < p) {w a : ℕ → ℝ} {
   have hp1 : 0 < p - 1 := by linarith
   have hα0 : ∀ n ∈ range N,
       0 ≤ (∑ k ∈ range (n + 1), w k * a k) / ∑ k ∈ range (n + 1), w k := fun n hn ↦
-    weighted_mean_nonneg (fun k hk ↦ hw k (mem_range.2 (hk.trans_le (mem_range.1 hn))))
-      fun k hk ↦ ha k (mem_range.2 (hk.trans_le (mem_range.1 hn)))
+    sum_mul_div_sum_nonneg (fun k hk ↦ hw k (range_mono (mem_range.1 hn) hk))
+      fun k hk ↦ ha k (range_mono (mem_range.1 hn) hk)
   have htel := sum_range_hardy_weighted_rpow_le_mul_sum hp0.le hw ha
   -- Hölder's inequality with the exponents `p` and `p / (p - 1)`, for the factors
   -- `wₙ ^ (1 / p) aₙ` and `wₙ ^ (1 - 1 / p) αₙ ^ (p - 1)`.
@@ -184,10 +177,9 @@ theorem sum_range_hardy_weighted_le {p : ℝ} (hp : 1 < p) {w a : ℕ → ℝ} {
       w n * ((∑ k ∈ range (n + 1), w k * a k) / ∑ k ∈ range (n + 1), w k) ^ p := fun n hn ↦ by
     rw [Real.mul_rpow (Real.rpow_nonneg (hw n hn) _) (Real.rpow_nonneg (hα0 n hn) _),
       ← Real.rpow_mul (hw n hn), ← Real.rpow_mul (hα0 n hn),
-      show (1 - p⁻¹) * (p / (p - 1)) = 1 by field_simp, Real.rpow_one,
-      show (p - 1) * (p / (p - 1)) = p by field_simp]
+      hpq.one_sub_inv, inv_mul_cancel₀ hpq.symm.ne_zero, Real.rpow_one, hpq.sub_one_mul_conj]
   rw [sum_congr rfl hfg, sum_congr rfl hf, sum_congr rfl hg,
-    show 1 / (p / (p - 1)) = 1 - p⁻¹ by field_simp, one_div] at hhold
+    one_div, one_div, ← hpq.one_sub_inv] at hhold
   -- Divide by `p - 1`, then absorb the factor `(∑ wₙ αₙ ^ p) ^ (1 - 1 / p)`.
   refine Real.le_rpow_mul_of_le_mul_rpow_mul_rpow hp0 (by positivity)
     (sum_nonneg fun n hn ↦ mul_nonneg (hw n hn) (Real.rpow_nonneg (ha n hn) p)) ?_
@@ -222,7 +214,7 @@ private theorem weighted_hardy_term_le {p : ℝ} (hp : 0 < p) {w a : ℕ → ℝ
       simp
     · rw [hA, hW', ENNReal.ofReal_div_of_pos h0]
   rw [hdiv, ← ENNReal.ofReal_toReal (hw n (self_mem_range_succ n)),
-    ENNReal.ofReal_rpow_of_nonneg (weighted_mean_nonneg (fun k _ ↦ ENNReal.toReal_nonneg)
+    ENNReal.ofReal_rpow_of_nonneg (sum_mul_div_sum_nonneg (fun k _ ↦ ENNReal.toReal_nonneg)
       fun k _ ↦ ENNReal.toReal_nonneg) hp.le,
     ← ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
 
@@ -239,8 +231,7 @@ theorem tsum_hardy_weighted_le {p : ℝ} (hp : 1 < p) (w a : ℕ → ℝ≥0∞)
   rcases eq_or_ne (∑' n, w n * a n ^ p) ⊤ with h | h
   · rw [h, ENNReal.mul_top (ENNReal.ofReal_pos.2 hC).ne']
     exact le_top
-  have hfin : ∀ n, w n * a n ^ p ≠ ⊤ := fun n ↦
-    ne_top_of_le_ne_top h (le_tsum (fun n ↦ w n * a n ^ p) n)
+  have hfin : ∀ n, w n * a n ^ p ≠ ⊤ := ne_top_of_tsum_ne_top h
   -- A finite term `w n * a n ^ p` forces a finite product `w n * a n`.
   have hwa : ∀ n, w n * a n ≠ ⊤ := fun n hn ↦ by
     rcases ENNReal.mul_eq_top.1 hn with ⟨h0, ht⟩ | ⟨ht, h0⟩
@@ -256,7 +247,7 @@ theorem tsum_hardy_weighted_le {p : ℝ} (hp : 1 < p) (w a : ℕ → ℝ≥0∞)
         sum_le_sum fun n _ ↦ weighted_hardy_term_le hp0 fun k _ ↦ hwa k
     _ ≤ ENNReal.ofReal ((p / (p - 1)) ^ p * ∑ n ∈ range N, (w n).toReal * (a n).toReal ^ p) := by
         rw [← ENNReal.ofReal_sum_of_nonneg fun n _ ↦ mul_nonneg ENNReal.toReal_nonneg
-          (Real.rpow_nonneg (weighted_mean_nonneg (fun k _ ↦ ENNReal.toReal_nonneg)
+          (Real.rpow_nonneg (sum_mul_div_sum_nonneg (fun k _ ↦ ENNReal.toReal_nonneg)
             fun k _ ↦ ENNReal.toReal_nonneg) p)]
         exact ENNReal.ofReal_le_ofReal hreal
     _ = ENNReal.ofReal ((p / (p - 1)) ^ p) * ∑ n ∈ range N, w n * a n ^ p := by

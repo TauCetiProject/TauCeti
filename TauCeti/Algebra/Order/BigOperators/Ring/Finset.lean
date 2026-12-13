@@ -173,6 +173,13 @@ theorem sum_div_sub_lt_sum_div_sub {ι K : Type*} [Field K] [LinearOrder K] [IsS
   · exact (key h hi).le
   · simp [← h]
 
+/-- A weighted mean of nonnegative values with nonnegative weights is nonnegative,
+including when the weights sum to zero. -/
+theorem sum_mul_div_sum_nonneg {ι K : Type*} [DivisionSemiring K] [LinearOrder K]
+    [IsStrictOrderedRing K] {s : Finset ι} {w a : ι → K} (hw : ∀ i ∈ s, 0 ≤ w i)
+    (ha : ∀ i ∈ s, 0 ≤ a i) : 0 ≤ (∑ i ∈ s, w i * a i) / ∑ i ∈ s, w i :=
+  div_nonneg (sum_nonneg fun i hi ↦ mul_nonneg (hw i hi) (ha i hi)) (sum_nonneg hw)
+
 end Finset
 
 namespace TauCeti

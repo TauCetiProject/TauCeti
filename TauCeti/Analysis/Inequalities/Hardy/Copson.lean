@@ -65,21 +65,6 @@ private theorem tsum_mul_tail_le {p q : ℝ} (hpq : p.HolderConjugate q) (u a : 
   rw [mul_comm (_ + 1) (a m), mul_assoc, ENNReal.mul_div_cancel (by positivity) (by simp),
     mul_comm]
 
-/-- Strict Hardy inequality in norm form for the conjugate exponent `q` of `p`: for `u ≠ 0` with
-`∑ₙ uₙ ^ q < ∞`, the Hardy averages satisfy `‖H u‖_q < p ‖u‖_q`. -/
-private theorem rpow_tsum_hardy_lt {p q : ℝ} (hpq : p.HolderConjugate q) {u : ℕ → ℝ≥0∞}
-    (hu0 : u ≠ 0) (hu : ∑' n, u n ^ q ≠ ⊤) :
-    (∑' n : ℕ, ((∑ k ∈ range (n + 1), u k) / ((n : ℝ≥0∞) + 1)) ^ q) ^ (1 / q) <
-      ENNReal.ofReal p * (∑' n, u n ^ q) ^ (1 / q) := by
-  have hq0 : 0 < 1 / q := hpq.symm.one_div_pos
-  have h := tsum_hardy_lt hpq.symm.lt hu0 hu
-  rw [← hpq.symm.conjugate_eq] at h
-  calc _ < (ENNReal.ofReal (p ^ q) * ∑' n, u n ^ q) ^ (1 / q) := ENNReal.rpow_lt_rpow h hq0
-    _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hq0.le, ENNReal.ofReal_rpow_of_nonneg
-          (Real.rpow_nonneg hpq.nonneg q) hq0.le, one_div,
-          Real.rpow_rpow_inv hpq.nonneg hpq.symm.ne_zero]
-
 /-- **Copson's inequality.** For `p ≥ 1` and every sequence `a` in `ℝ≥0∞`, the tails satisfy
 `∑ₙ (∑_{k ≥ n} a k) ^ p ≤ p ^ p ∑ₙ ((n + 1) aₙ) ^ p`. -/
 theorem tsum_copson_le {p : ℝ} (hp : 1 ≤ p) (a : ℕ → ℝ≥0∞) :
@@ -109,8 +94,8 @@ theorem tsum_copson_le {p : ℝ} (hp : 1 ≤ p) (a : ℕ → ℝ≥0∞) :
           gcongr
           exact (rpow_tsum_hardy_lt hpq hg0 hg).le
       _ = _ := by rw [one_div, one_div, ← mul_assoc, mul_comm (C ^ p⁻¹)]
-  rwa [ENNReal.rpow_inv_le_iff hp0, ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul,
-    inv_mul_cancel₀ hp0.ne', ENNReal.rpow_one, ENNReal.ofReal_rpow_of_nonneg hp0.le hp0.le] at h
+  rwa [ENNReal.rpow_inv_le_iff hp0, ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
+    ENNReal.rpow_inv_rpow hp0.ne', ENNReal.ofReal_rpow_of_nonneg hp0.le hp0.le] at h
 
 /-- **Copson's inequality, strict form.** For `p > 1` and a nonzero sequence `a` in `ℝ≥0∞` with
 `∑ₙ ((n + 1) aₙ) ^ p < ∞`, `∑ₙ (∑_{k ≥ n} a k) ^ p < p ^ p ∑ₙ ((n + 1) aₙ) ^ p`. -/
@@ -132,11 +117,8 @@ theorem tsum_copson_lt {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ≥0∞}
   let u := fun n ↦ (∑' k, a (n + k)) ^ (p - 1)
   have hu : ∑' n, u n ^ q = S := tsum_congr fun n ↦ by
     simp only [u, ← ENNReal.rpow_mul, hpq.sub_one_mul_conj]
-  have hTn' : ∑' k, a (n + k) ≠ ⊤ := fun h ↦ hS (top_le_iff.1
-    (by simpa only [h, ENNReal.top_rpow_of_pos hp0] using
-      le_tsum (fun n ↦ (∑' k, a (n + k)) ^ p) n))
-  have hu0 : u ≠ 0 := Function.ne_iff.2 ⟨n, by
-    simp [u, ENNReal.rpow_eq_zero_iff, hTn, hTn', hpq.sub_one_pos]⟩
+  have hu0 : u ≠ 0 := Function.ne_iff.2
+    ⟨n, fun h ↦ hTn ((ENNReal.rpow_eq_zero_iff_of_pos hpq.sub_one_pos).mp h)⟩
   have hC0 : C ≠ 0 := by
     refine fun h ↦ ?_
     have := tsum_eq_zero_iff.1 h n

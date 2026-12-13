@@ -581,5 +581,5 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
   refine tsum_congr fun m ↦ ?_
   rw [tsum_eq_sum (s := Finset.range (m + 1)) fun n hn ↦ by
     simp only [Finset.mem_range, not_lt] at hn
-    simp [show ¬n ≤ m by omega], Finset.sum_mul]
+    exact ite_eq_right (by omega), Finset.sum_mul]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]

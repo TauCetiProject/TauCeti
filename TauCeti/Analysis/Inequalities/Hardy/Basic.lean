@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Inequalities.Hardy.WeightedSeries
@@ -37,6 +38,7 @@ That the constant `(p / (p - 1)) ^ p` is best possible is proved in
 * `TauCeti.tsum_hardy_lt_real`: summability and the strict Hardy bound for real series.
 * `TauCeti.tsum_hardy_lt`: strict Hardy inequality for nonzero sequences in `ℝ≥0∞` whose
   `p`-th powers have finite sum.
+* `TauCeti.rpow_tsum_hardy_lt`: strict Hardy inequality in norm form for conjugate exponents.
 * `TauCeti.tsum_hardy_le`: Hardy's inequality for every sequence in `ℝ≥0∞`.
 
 ## Proof route
@@ -173,6 +175,21 @@ theorem tsum_hardy_lt {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ≥0∞} (hne : a �
     ← ENNReal.ofReal_mul (Real.rpow_nonneg (by positivity) _)]
   exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (tsum_nonneg fun n ↦
     Real.rpow_nonneg (hα n) _)).2 hlt
+
+/-- Strict Hardy inequality in norm form for the conjugate exponent `q` of `p`: for `u ≠ 0` with
+`∑ₙ uₙ ^ q < ∞`, the Hardy averages satisfy `‖H u‖_q < p ‖u‖_q`. -/
+theorem rpow_tsum_hardy_lt {p q : ℝ} (hpq : p.HolderConjugate q) {u : ℕ → ℝ≥0∞}
+    (hu0 : u ≠ 0) (hu : ∑' n, u n ^ q ≠ ⊤) :
+    (∑' n : ℕ, ((∑ k ∈ range (n + 1), u k) / ((n : ℝ≥0∞) + 1)) ^ q) ^ (1 / q) <
+      ENNReal.ofReal p * (∑' n, u n ^ q) ^ (1 / q) := by
+  have hq0 : 0 < 1 / q := hpq.symm.one_div_pos
+  have h := tsum_hardy_lt hpq.symm.lt hu0 hu
+  rw [← hpq.symm.conjugate_eq] at h
+  calc _ < (ENNReal.ofReal (p ^ q) * ∑' n, u n ^ q) ^ (1 / q) := ENNReal.rpow_lt_rpow h hq0
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hq0.le, ENNReal.ofReal_rpow_of_nonneg
+          (Real.rpow_nonneg hpq.nonneg q) hq0.le, one_div,
+          Real.rpow_rpow_inv hpq.nonneg hpq.symm.ne_zero]
 
 /-- **Hardy's inequality for series.** For `p > 1` and every sequence in `ℝ≥0∞`,
 `∑ₙ ((a₀ + ⋯ + aₙ) / (n + 1)) ^ p ≤ (p / (p - 1)) ^ p ∑ₙ aₙ ^ p`. -/

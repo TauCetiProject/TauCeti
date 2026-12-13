@@ -74,7 +74,6 @@ theorem lt_rpow_mul_of_lt_mul_rpow_mul_rpow {p : ℝ} (hp : 0 < p) {C A S : ℝ�
   have hroot : S ^ p⁻¹ < C * A ^ p⁻¹ := by
     refine lt_of_mul_lt_mul_right (a := S ^ (1 - p⁻¹)) ?_ zero_le
     rwa [hsplit, mul_assoc]
-  rwa [rpow_inv_lt_iff hp, mul_rpow_of_nonneg _ _ hp.le, ← rpow_mul,
-    inv_mul_cancel₀ hp.ne', rpow_one] at hroot
+  rwa [rpow_inv_lt_iff hp, mul_rpow_of_nonneg _ _ hp.le, rpow_inv_rpow hp.ne'] at hroot
 
 end ENNReal
