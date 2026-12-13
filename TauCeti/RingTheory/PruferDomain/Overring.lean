@@ -21,7 +21,8 @@ import TauCeti.RingTheory.Valuation.ValuationRing.Overring
 An *overring* of a domain `R` with fraction field `K` is a ring between `R` and `K`, that is, an
 `R`-subalgebra of `K`. This file shows that a domain is a Prüfer domain exactly when all its
 overrings are Prüfer domains, exactly when all its overrings are integrally closed, and that the
-integral closure of a Prüfer domain in a field is a Prüfer domain (Krull).
+integral closure of a Prüfer domain in a field into which it maps injectively is a Prüfer domain
+(Krull).
 
 Both results reduce to valuation rings through the local criterion
 `TauCeti.IsPruferDomain.of_valuationRing_localization`. For an overring `T` and a maximal ideal
