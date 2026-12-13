@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.RealSymplectic
+import TauCeti.Data.Matrix.Block
 
 /-!
 # `SL(2, ℝ)` inside `U(1, 1)` through the Cayley matrix
@@ -218,18 +219,6 @@ theorem ker_mk_comp_cayleyHom :
   ext M
   rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
     QuotientGroup.eq_one_iff, cayleyHom_mem_center_iff]
-
-/-- A matrix on `Fin (1 + 1)`, read on `Fin 1 ⊕ Fin 1` through `finSumFinEquiv`, is the block
-matrix of its four entries. -/
-theorem _root_.Matrix.reindex_finSumFinEquiv_symm_eq_fromBlocks {α : Type*} [Semiring α]
-    (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) α) :
-    reindex finSumFinEquiv.symm finSumFinEquiv.symm M =
-      fromBlocks (scalar (Fin 1) (M 0 0)) (scalar (Fin 1) (M 0 1)) (scalar (Fin 1) (M 1 0))
-        (scalar (Fin 1) (M 1 1)) := by
-  ext (i | i) (j | j) <;>
-    simp only [reindex_apply, Equiv.symm_symm, submatrix_apply, finSumFinEquiv_apply_left,
-      finSumFinEquiv_apply_right] <;>
-    simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
 
 /-- The image under `cayleyHom` of `[[0, -1], [1, 0]]` is `i • diag(1, -1)`. -/
 theorem coe_cayleyHom_eq_I_smul_indefiniteDiagonal {M : SL(2, ℝ)}

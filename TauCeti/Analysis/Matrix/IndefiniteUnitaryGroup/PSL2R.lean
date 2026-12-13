@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Data.Matrix.Block
 
 /-!
 # `PSL(2, ℝ) ≃ₜ* PU(1, 1)` through the Cayley transform
