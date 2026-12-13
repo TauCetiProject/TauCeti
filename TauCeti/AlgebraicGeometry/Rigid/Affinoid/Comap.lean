@@ -23,7 +23,7 @@ inclusions. Hence the restriction is injective on classical points when `Sp B �
 conversely injectivity on classical points is local on the target
 (`AlgHom.maximalSpectrumComap_injective_of_forall_comapSections`). If `φ` is surjective, then so
 is pullback of functions (`TauCeti.AffinoidSubdomain.comapSections_surjective`): closed immersions
-restrict over affinoid subdomains.
+restrict over affinoid subdomains ([Bosch, §4.2, Remark 2]).
 
 Only algebraic affinoidness is assumed: no norms on `A` or `B` are selected. The coordinate
 algebras retain nilpotents. This constructs morphisms of sites and their coordinate presheaves,
@@ -32,6 +32,8 @@ not a sheaf condition or a local-ringed-space structure.
 ## References
 
 * Bosch, Güntzer, Remmert, *Non-Archimedean Analysis*, §§7.2.2 and 9.1.4.
+* S. Bosch, *Lectures on Formal and Rigid Geometry*, Lecture Notes in Mathematics 2105,
+  Springer, 2014, §4.2, Remark 2.
 -/
 
 public section
@@ -164,7 +166,7 @@ theorem maximalSpectrumComap_comapSections_injective (U : AffinoidSubdomain K A)
       ← maximalSpectrumComap_toSections_comapSections, hy]
 
 /-- **Closed immersions restrict over affinoid subdomains.** If `φ : A → B` is surjective, then
-so is pullback of functions `𝒪(U) → 𝒪(U.comap φ)`. -/
+so is pullback of functions `𝒪(U) → 𝒪(U.comap φ)` ([Bosch, §4.2, Remark 2]). -/
 theorem comapSections_surjective (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B)
     (hφ : Function.Surjective φ) :
     Function.Surjective (U.comapSections φ) := by
@@ -174,9 +176,8 @@ theorem comapSections_surjective (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B
   -- `B = A ⧸ ker φ` maps to `𝒪(U) ⧸ I`, and this map represents `U.comap φ`.
   let θ : B →ₐ[K] U.sections ⧸ I := φ.liftOfSurjective hφ
     ((Ideal.Quotient.mkₐ K I).comp U.toSections) fun a ha ↦ by
-      rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply,
-        Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.mem_map_of_mem U.toSections ha
+      simpa [Ideal.Quotient.eq_zero_iff_mem] using
+        (Ideal.mem_map_of_mem U.toSections ha : U.toSections a ∈ I)
   have hθ : θ.comp φ = (Ideal.Quotient.mkₐ K I).comp U.toSections :=
     AlgHom.liftOfSurjective_comp _ _ _ _
   have hrep : IsAffinoidSubdomainMap θ (U.comap φ : Set (MaximalSpectrum B)) := by
@@ -185,8 +186,7 @@ theorem comapSections_surjective (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B
     -- `β` kills `I`, so it factors through `𝒪(U) ⧸ I`, uniquely; the factorisation extends `γ`
     -- because both agree on the image of `φ`, which is all of `B`.
     have hI : I ≤ RingHom.ker β := Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by
-      rw [Ideal.mem_comap, RingHom.mem_ker, ← AlgHom.comp_apply, hβγ, AlgHom.comp_apply,
-        RingHom.mem_ker.mp ha, map_zero]
+      simp [← AlgHom.comp_apply, hβγ, RingHom.mem_ker.mp ha]
     refine ⟨Ideal.Quotient.liftₐ I β fun _ hs ↦ RingHom.mem_ker.mp (hI hs),
       ⟨Ideal.Quotient.liftₐ_comp _ _ _, ?_⟩, fun δ ⟨hδ, _⟩ ↦ Ideal.Quotient.algHom_ext K
         (hδ.trans (Ideal.Quotient.liftₐ_comp _ _ _).symm)⟩
