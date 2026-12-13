@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Topology.Semicontinuity.Approximation
 
 /-!
 # Lipschitz approximation of real bounded continuous functions from below
 
 On a pseudometric space `E`, every real bounded continuous function `f` is the pointwise limit of
-a sequence of Lipschitz functions lying below it: the inf-convolutions
-
-  `f_n x = ⨅ y, (f y + n · dist x y)`
-
+a sequence of Lipschitz functions lying below it. Shifting by `‖f‖` makes the function nonnegative,
+so we can apply the truncated inf-convolutions `TauCeti.lscApproxAux`. After shifting back, these
 are `n`-Lipschitz, lie between `-‖f‖` and `f`, and converge to `f` pointwise as `n → ∞`
 (`BoundedContinuousFunction.exists_seq_lipschitzWith_le_tendsto`). Applied to `-f`, this gives
 Lipschitz approximations from above. Integrals against bounded Lipschitz functions therefore
@@ -26,7 +25,7 @@ public section
 
 noncomputable section
 
-open Filter Topology
+open Filter Topology TauCeti
 open scoped NNReal
 
 namespace BoundedContinuousFunction
@@ -39,50 +38,34 @@ pseudometric space is the pointwise limit of bounded continuous functions `g n` 
 theorem exists_seq_lipschitzWith_le_tendsto (f : E →ᵇ ℝ) :
     ∃ g : ℕ → E →ᵇ ℝ, (∀ n : ℕ, LipschitzWith n (g n)) ∧ (∀ n x, g n x ≤ f x) ∧
       (∀ n x, -‖f‖ ≤ g n x) ∧ ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
-  have hf (y : E) : -‖f‖ ≤ f y := f.neg_norm_le_apply y
-  -- the inf-convolution with the cone `n · dist`
-  set h : ℕ → E → ℝ := fun n x ↦ ⨅ y, (f y + n * dist x y) with hh
-  have hb (n : ℕ) (x : E) : BddBelow (Set.range fun y ↦ f y + n * dist x y) :=
-    ⟨-‖f‖, Set.forall_mem_range.2 fun y ↦ by nlinarith [hf y, dist_nonneg (x := x) (y := y)]⟩
+  let F := fun x ↦ ENNReal.ofReal (f x + ‖f‖)
+  have hF : Continuous F := ENNReal.continuous_ofReal.comp (f.continuous.add continuous_const)
+  have hreal (x : E) : (F x).toReal = f x + ‖f‖ :=
+    ENNReal.toReal_ofReal (neg_le_iff_add_nonneg.mp (f.neg_norm_le_apply x))
+  let h := fun n x ↦ lscApproxAux F n x - ‖f‖
   have hle (n : ℕ) (x : E) : h n x ≤ f x := by
-    simpa using ciInf_le (hb n x) x
+    refine sub_le_iff_le_add.mpr ?_
+    rw [← hreal]
+    exact (lscApproxAux_le_toReal_inf F n x).trans (ENNReal.toReal_mono ENNReal.ofReal_ne_top
+      inf_le_left)
   have hlow (n : ℕ) (x : E) : -‖f‖ ≤ h n x :=
-    have : Nonempty E := ⟨x⟩
-    le_ciInf fun y ↦ by nlinarith [hf y, dist_nonneg (x := x) (y := y)]
+    neg_le_sub_iff_le_add.mpr (by simpa using lscApproxAux_nonneg F n x)
   have hlip (n : ℕ) : LipschitzWith n (h n) := by
-    refine LipschitzWith.of_le_add_mul _ fun x x' ↦ ?_
-    have : Nonempty E := ⟨x⟩
-    refine sub_le_iff_le_add.1 (le_ciInf fun y ↦ ?_)
-    have := ciInf_le (hb n x) y
-    have := dist_triangle x x' y
-    simp only [hh, NNReal.coe_natCast] at this ⊢
-    nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+    refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+    simp only [h, dist_sub_right]
+    exact (lipschitzWith_lscApproxAux F n).dist_le_mul x y
   have hbound (n : ℕ) (x : E) : ‖h n x‖ ≤ ‖f‖ := by
     rw [Real.norm_eq_abs, abs_le]
     exact ⟨hlow n x, (hle n x).trans (f.apply_le_norm x)⟩
   refine ⟨fun n ↦ ofNormedAddCommGroup (h n) (hlip n).continuous ‖f‖ (hbound n), hlip,
     hle, hlow, fun x ↦ ?_⟩
-  simp only [coe_ofNormedAddCommGroup]
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ .of_forall fun n ↦ (hle n x).trans_lt ha⟩
-  -- near `x` the values of `f` exceed `a`; far from `x` the cone term wins for large `n`
-  obtain ⟨δ, hδ, hfδ⟩ := Metric.continuousAt_iff.1 f.continuous.continuousAt ((f x - a) / 2)
-    (by linarith)
-  obtain ⟨N, hN⟩ := exists_nat_ge (2 * ‖f‖ / δ)
-  filter_upwards [eventually_ge_atTop (N + 1)] with n hn
-  have hn' : 2 * ‖f‖ < n * δ := by
-    have : (N : ℝ) + 1 ≤ n := by exact_mod_cast hn
-    rw [div_le_iff₀ hδ] at hN
-    nlinarith [norm_nonneg f]
-  have hpos : a < f x - ((f x - a) / 2) := by linarith
-  have : Nonempty E := ⟨x⟩
-  refine hpos.trans_le (le_ciInf fun y ↦ ?_)
-  rcases lt_or_ge (dist y x) δ with hy | hy
-  · have := hfδ hy
-    rw [Real.dist_eq, abs_lt] at this
-    nlinarith [dist_nonneg (x := x) (y := y), (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  · rw [dist_comm] at hy
-    have := mul_le_mul_of_nonneg_left hy (Nat.cast_nonneg n : (0 : ℝ) ≤ n)
-    have := f.apply_le_norm x
-    nlinarith [hf y]
+  have ht : Tendsto (fun n ↦ ENNReal.ofReal (lscApproxAux F n x)) atTop (𝓝 (F x)) := by
+    rw [← iSup_ofReal_lscApproxAux (hF.lowerSemicontinuous x)]
+    exact tendsto_atTop_iSup (fun _ _ hmn ↦
+      ENNReal.ofReal_le_ofReal (monotone_lscApproxAux F x hmn))
+  have ht' := (ENNReal.tendsto_toReal (a := F x) ENNReal.ofReal_ne_top).comp ht
+  simpa only [coe_ofNormedAddCommGroup, h, Function.comp_apply,
+    ENNReal.toReal_ofReal (lscApproxAux_nonneg F _ x), hreal, add_sub_cancel_right]
+    using ht'.sub_const ‖f‖
 
 end BoundedContinuousFunction

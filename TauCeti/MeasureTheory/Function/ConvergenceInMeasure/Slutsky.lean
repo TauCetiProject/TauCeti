@@ -7,9 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
 
 /-!
 # Slutsky's lemma on varying probability spaces
@@ -32,8 +30,6 @@ bounded continuous function is approximated from below and above by bounded Lips
 
 ## Main results
 
-* `MeasureTheory.TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto`: convergence in
-  distribution on varying spaces, along any filter, from bounded Lipschitz test functions.
 * `MeasureTheory.TendstoInDistribution.of_tendstoInProbability_dist`: Slutsky's lemma on varying
   spaces.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability`: the joint form with a
@@ -113,40 +109,6 @@ private theorem tendsto_integral_sub_integral_of_lipschitzWith
           rw [hηdef, div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) (by positivity)]
           nlinarith [norm_nonneg g]
         nlinarith [mul_le_mul_of_nonneg_right hmass (by positivity : (0 : ℝ) ≤ 2 * ‖g‖)]
-
-/-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
-varying spaces. If the integrals of every bounded Lipschitz function along `Y i` converge to its
-integral along `Z`, then `Y i → Z` in distribution. -/
-theorem TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto {Y : ∀ i, Ω i → E}
-    {Z : Ω' → E} (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hZ : AEMeasurable Z μ')
-    (h : ∀ (g : E →ᵇ ℝ) (K : ℝ≥0), LipschitzWith K g →
-      Tendsto (fun i ↦ ∫ ω, g (Y i ω) ∂μ i) l (𝓝 (∫ ω, g (Z ω) ∂μ'))) :
-    TendstoInDistribution Y l Z μ μ' := by
-  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hY hZ]
-  -- the lower bound, through Lipschitz approximations from below
-  have key (f : E →ᵇ ℝ) (ε : ℝ) (hε : 0 < ε) :
-      ∀ᶠ i in l, ∫ ω, f (Z ω) ∂μ' - ε < ∫ ω, f (Y i ω) ∂μ i := by
-    obtain ⟨g, hglip, hgf, hglow, hgt⟩ := f.exists_seq_lipschitzWith_le_tendsto
-    have hconv : Tendsto (fun n ↦ ∫ ω, g n (Z ω) ∂μ') atTop (𝓝 (∫ ω, f (Z ω) ∂μ')) :=
-      tendsto_integral_of_dominated_convergence (fun _ ↦ ‖f‖)
-        (fun n ↦ ((g n).continuous.measurable.comp_aemeasurable hZ).aestronglyMeasurable)
-        (integrable_const _) (fun n ↦ ae_of_all _ fun ω ↦ by
-          rw [Real.norm_eq_abs]
-          exact abs_le.2 ⟨hglow n _, (hgf n _).trans (f.apply_le_norm _)⟩)
-        (ae_of_all _ fun ω ↦ hgt (Z ω))
-    obtain ⟨n, hn⟩ := (hconv.eventually (lt_mem_nhds (sub_lt_self _ (half_pos hε)))).exists
-    filter_upwards [(h (g n) _ (hglip n)).eventually
-      (lt_mem_nhds (sub_lt_self _ (half_pos hε)))] with i hi
-    have : ∫ ω, g n (Y i ω) ∂μ i ≤ ∫ ω, f (Y i ω) ∂μ i :=
-      integral_mono ((g n).integrable _ |>.comp_aemeasurable (hY i))
-        ((f.integrable _).comp_aemeasurable (hY i)) fun ω ↦ hgf n _
-    linarith
-  refine fun f ↦ tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-  · filter_upwards [key f _ (sub_pos.2 ha)] with i hi
-    linarith
-  · filter_upwards [key (-f) _ (sub_pos.2 ha)] with i hi
-    simp only [FunLike.coe_neg, Pi.neg_apply, integral_neg] at hi
-    linarith
 
 /-- **Slutsky's lemma on varying spaces** (van der Vaart, Theorem 2.7 (iv)). If `X i → Z` in
 distribution and `dist (Y i) (X i) → 0` in probability along any filter, with every `Y i` almost
