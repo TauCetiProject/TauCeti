@@ -66,7 +66,8 @@ homomorphism of Conway, Theorem 2, which uses `(2 on d, 0 elsewhere)` for every 
 * J. H. Conway, *A simple construction for the Fischer–Griess monster group*, Invent. Math.
   **79** (1985), 513–540, Theorem 2.
 * M. Seysen, *A computer-friendly construction of the monster*, arXiv:2002.10921, Theorem 6.1.
-* G. Höhn and M. Seysen, *Simplicity of the Monster*, arXiv:2508.01037, §2.1.
+* G. Höhn and M. Seysen, *The order of the Monster finite simple group*, arXiv:2508.01037,
+  §2.1.
 -/
 
 public section
@@ -134,25 +135,39 @@ theorem norm_leechCoordinateVector (i : Fin 24) :
 
 /-! ### The vectors `λ_d` -/
 
+/-- An integer vector that reduces modulo two to a Golay codeword plus a constant reduces to a
+Golay codeword, because the all-ones word is a codeword. -/
+private theorem intCast_mem_code_of_eq_add {c : Fin 24 → ZMod 2} (hc : c ∈ BinaryGolay.code)
+    (a : ZMod 2) (b : Fin 24 → ℤ) (h : ∀ k, (b k : ZMod 2) = c k + a) :
+    (fun k ↦ (b k : ZMod 2)) ∈ BinaryGolay.code := by
+  have hb : (fun k ↦ (b k : ZMod 2)) = c + a • 1 := by
+    funext k
+    simp [h]
+  rw [hb]
+  exact BinaryGolay.code.add_mem hc
+    (BinaryGolay.code.smul_mem _ (one_mem_of_isSelfDual BinaryGolay.isSelfDual_code))
+
+/-- The weight of a Golay codeword `d` is `4 n` for the quotient `n = |d| / 4` that occurs in the
+vector `λ_d`. -/
+private theorem exists_hammingNorm_eq_four_mul (d : BinaryGolay.code) :
+    ∃ n, hammingNorm (d : Fin 24 → ZMod 2) = 4 * n ∧
+      hammingNorm (d : Fin 24 → ZMod 2) / 4 = n :=
+  ⟨_, (Nat.mul_div_cancel'
+    (isDoublyEven_iff.mp BinaryGolay.isDoublyEven_code d d.property)).symm, rfl⟩
+
 /-- The vector with coordinates `1` on a Golay codeword `d` and `0` elsewhere, shifted by
 `|d| / 4` times the all-ones vector, lies in the Leech lattice. -/
 private theorem golayVector_mem (d : BinaryGolay.code) :
     (fun k ↦ (((d : Fin 24 → ZMod 2) k).val : ℚ) +
       (hammingNorm (d : Fin 24 → ZMod 2) / 4 : ℕ)) ∈ leechLattice.carrier := by
-  obtain ⟨n, hn⟩ := isDoublyEven_iff.mp BinaryGolay.isDoublyEven_code d d.property
-  rw [hn, Nat.mul_div_cancel_left n (by decide)]
+  obtain ⟨n, hn, hdiv⟩ := exists_hammingNorm_eq_four_mul d
+  rw [hdiv]
   -- The integer vector `d + n (1, …, 1)` reduces to a codeword and has coordinate sum `28 n`.
   have hmem := (ConstructionB.intCast_mem_lattice BinaryGolay.code
     fun k ↦ (((d : Fin 24 → ZMod 2) k).val : ℤ) + n).mpr ⟨?_, ?_⟩
   · refine constructionBLattice_carrier_le_leechLattice_carrier (constructionBLattice_carrier ▸ ?_)
     simpa using hmem
-  · have h : (fun k ↦ (((((d : Fin 24 → ZMod 2) k).val : ℤ) + n : ℤ) : ZMod 2)) =
-        (d : Fin 24 → ZMod 2) + (n : ZMod 2) • 1 := by
-      funext k
-      simp
-    rw [h]
-    exact BinaryGolay.code.add_mem d.property
-      (BinaryGolay.code.smul_mem _ (one_mem_of_isSelfDual BinaryGolay.isSelfDual_code))
+  · exact intCast_mem_code_of_eq_add d.property n _ fun k ↦ by simp
   · simp only [Finset.sum_add_distrib, ← Nat.cast_sum, sum_val_eq_hammingNorm, hn,
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     omega
@@ -244,9 +259,8 @@ theorem reduceModTwo_mk_leechGolayVector (d : BinaryGolay.code) :
     (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
       (Submodule.Quotient.mk (leechGolayVector d)) =
         ((hammingNorm (d : Fin 24 → ZMod 2) / 4 : ℕ) : ZMod 2) := by
-  obtain ⟨n, hn⟩ := isDoublyEven_iff.mp isDoublyEven_code d d.property
-  rw [reduceModTwo_mk_of_dotProduct_eq (N := n + 8 * n ^ 2), hn,
-    Nat.mul_div_cancel_left n (by decide)]
+  obtain ⟨n, hn, hdiv⟩ := exists_hammingNorm_eq_four_mul d
+  rw [reduceModTwo_mk_of_dotProduct_eq (N := n + 8 * n ^ 2), hdiv]
   · have h8 : (8 : ZMod 2) = 0 := by decide
     simp [h8]
   · -- The coordinates are `0` or `1` shifted by `n`, and `4 n` of them are shifted ones.
@@ -257,7 +271,7 @@ theorem reduceModTwo_mk_leechGolayVector (d : BinaryGolay.code) :
       have h : ((((d : Fin 24 → ZMod 2) k).val : ℚ)) * (((d : Fin 24 → ZMod 2) k).val : ℚ) =
           (((d : Fin 24 → ZMod 2) k).val : ℚ) :=
         mod_cast (by decide : ∀ a : ZMod 2, a.val * a.val = a.val) _
-      rw [leechGolayVector_apply, hn, Nat.mul_div_cancel_left n (by decide)]
+      rw [leechGolayVector_apply, hdiv]
       linear_combination h
     simp only [dotProduct, hsq, Finset.sum_add_distrib, ← Finset.mul_sum, ← Nat.cast_sum,
       sum_val_eq_hammingNorm, hn, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
@@ -271,14 +285,14 @@ private theorem polar_reduceModTwo_mk_leechGolayVector_mk_leechCoordinateVector
     QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
       (Submodule.Quotient.mk (leechGolayVector d))
       (Submodule.Quotient.mk (leechCoordinateVector i)) = (d : Fin 24 → ZMod 2) i := by
-  obtain ⟨n, hn⟩ := isDoublyEven_iff.mp isDoublyEven_code d d.property
+  obtain ⟨n, hn, hdiv⟩ := exists_hammingNorm_eq_four_mul d
   rw [polar_reduceModTwo_mk_of_dotProduct_eq (N := 6 * n - ((d : Fin 24 → ZMod 2) i).val)]
   · have h6 : (6 : ZMod 2) = 0 := by decide
     simp [h6]
   · rw [dotProduct_leechCoordinateVector]
-    simp only [leechGolayVector_apply, Finset.sum_add_distrib, ← Nat.cast_sum,
-      sum_val_eq_hammingNorm, hn, Nat.mul_div_cancel_left n (show 0 < 4 by decide),
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    simp only [leechGolayVector_apply, hdiv, Finset.sum_add_distrib, ← Nat.cast_sum,
+      sum_val_eq_hammingNorm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [hn]
     push_cast
     ring
 
@@ -323,12 +337,7 @@ private theorem coordinateMap_eq_zero_of_mem {c : Fin 24 → ZMod 2} (hc : c ∈
   rw [coordinateMap_eq_mk, ← Submodule.Quotient.mk_zero]
   -- Half the sum is the integer vector `n (1, …, 1) - c`, of coordinate sum `20 n`.
   refine mk_eq_mk_of_sub_eq (fun k ↦ (n : ℤ) - (c k).val) ?_ ?_ fun k ↦ ?_
-  · have h : (fun k ↦ (((n : ℤ) - (c k).val : ℤ) : ZMod 2)) = (n : ZMod 2) • 1 - c := by
-      funext k
-      simp
-    rw [h]
-    exact BinaryGolay.code.sub_mem
-      (BinaryGolay.code.smul_mem _ (one_mem_of_isSelfDual isSelfDual_code)) hc
+  · exact intCast_mem_code_of_eq_add hc n _ fun k ↦ by simp [CharTwo.sub_eq_add, add_comm]
   · simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       ← Nat.cast_sum, sum_val_eq_hammingNorm, hn, nsmul_eq_mul]
     omega
@@ -427,17 +436,17 @@ theorem mk_leechGolayVector_add (d e : BinaryGolay.code) :
   have hform : associatorForm BinaryGolay.code d e = Submodule.dotProductDual BinaryGolay.code
       ((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) :=
     LinearMap.ext fun f ↦ by rw [associatorForm_apply, Submodule.dotProductDual_apply]
-  obtain ⟨a, ha⟩ := isDoublyEven_iff.mp isDoublyEven_code d d.property
-  obtain ⟨b, hb⟩ := isDoublyEven_iff.mp isDoublyEven_code e e.property
-  obtain ⟨c, hc⟩ := isDoublyEven_iff.mp isDoublyEven_code _ (d + e).property
-  rw [Submodule.coe_add] at hc
+  obtain ⟨a, ha, ha'⟩ := exists_hammingNorm_eq_four_mul d
+  obtain ⟨b, hb, hb'⟩ := exists_hammingNorm_eq_four_mul e
+  obtain ⟨c, hc, hc'⟩ := exists_hammingNorm_eq_four_mul (d + e)
+  rw [Submodule.coe_add] at hc hc'
+  have hval : ∀ s t : ZMod 2, (s + t).val + 2 * (s * t).val = s.val + t.val := by decide
   -- The supports of `d` and `e` meet in `2 m` coordinates, with `a + b = c + m`.
   have hw : hammingNorm ((d : Fin 24 → ZMod 2) + (e : Fin 24 → ZMod 2)) +
       2 * hammingNorm ((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) =
         hammingNorm (d : Fin 24 → ZMod 2) + hammingNorm (e : Fin 24 → ZMod 2) := by
     simp only [← sum_val_eq_hammingNorm, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun k _ ↦
-      (by decide : ∀ s t : ZMod 2, (s + t).val + 2 * (s * t).val = s.val + t.val) _ _
+    exact Finset.sum_congr rfl fun k _ ↦ hval _ _
   obtain ⟨m, hm, habc⟩ : ∃ m,
       hammingNorm ((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) = 2 * m ∧ a + b = c + m :=
     ⟨a + b - c, by omega, by omega⟩
@@ -446,19 +455,14 @@ theorem mk_leechGolayVector_add (d e : BinaryGolay.code) :
     ← Submodule.Quotient.mk_add, ← Submodule.Quotient.mk_add]
   -- The two sides differ by twice the constant vector `-m (1, …, 1)`.
   refine mk_eq_mk_of_sub_eq (fun _ ↦ -(m : ℤ)) ?_ ?_ fun k ↦ ?_
-  · have h : (fun _ : Fin 24 ↦ ((-(m : ℤ) : ℤ) : ZMod 2)) = (-(m : ZMod 2)) • 1 := by
-      funext k
-      simp
-    rw [h]
-    exact BinaryGolay.code.smul_mem _ (one_mem_of_isSelfDual isSelfDual_code)
+  · exact intCast_mem_code_of_eq_add BinaryGolay.code.zero_mem (-(m : ZMod 2)) _ fun k ↦ by simp
   · exact ⟨-(6 * m), by simp; ring⟩
   · have hadd : ((((d : Fin 24 → ZMod 2) k + (e : Fin 24 → ZMod 2) k).val : ℕ) : ℚ) +
         2 * (((d : Fin 24 → ZMod 2) k * (e : Fin 24 → ZMod 2) k).val : ℕ) =
           ((d : Fin 24 → ZMod 2) k).val + ((e : Fin 24 → ZMod 2) k).val :=
-      mod_cast (by decide : ∀ s t : ZMod 2, (s + t).val + 2 * (s * t).val = s.val + t.val) _ _
+      mod_cast hval _ _
     simp only [Submodule.coe_add, Pi.add_apply, leechGolayVector_apply,
-      sum_val_smul_leechCoordinateVector_apply, ha, hb, hc, hm,
-      Nat.mul_div_cancel_left _ (show 0 < 4 by decide)]
+      sum_val_smul_leechCoordinateVector_apply, ha', hb', hc', hm]
     rw [Pi.mul_apply]
     push_cast
     linear_combination hadd - habc'
