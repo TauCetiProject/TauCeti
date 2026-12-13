@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
-import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Logic.Equiv.Sum
 
 /-!
@@ -49,10 +49,12 @@ Splitting at a single coordinate `e` averages it out: if `G` does not see the va
 sum of `a (f e) * G f` over a finite box (`Fintype.sum_piFinset_apply_mul_eq_zero`) or over all
 maps `f` (`Fintype.sum_apply_mul_eq_zero`) vanishes as soon as `a` sums to zero. Second-moment
 computations over uniformly random colorings use this to discard every term containing a coordinate
-that occurs only once. The label deviation `Fintype.labelDev p i v`, the deviation of the
-indicator of `v = i` from its mean `1 / |ι|`, switched off unless `p` holds
-(`Fintype.labelDev_eq`), is such an `a`: it sums to zero over the labels `v`
-(`Fintype.sum_labelDev`) and has absolute value at most one (`Fintype.abs_labelDev_le_one`).
+that occurs only once.
+
+When `p` holds, `Fintype.labelDev p i v` is the indicator of `v = i` minus `1 / |ι|`. Otherwise
+it is zero (`Fintype.labelDev_eq`). If the label count casts to a nonzero element of the division
+ring, the deviations sum to zero over `v` (`Fintype.sum_labelDev`). In a linearly ordered division
+ring each deviation has absolute value at most one (`Fintype.abs_labelDev_le_one`).
 Quasirandom splitting arguments average it over all labellings.
 
 A product or sum over maps that agree with a fixed map `f` away from `i` reduces to a product
@@ -162,17 +164,12 @@ theorem prod_piFinset_apply_apply {ι : Type*} {κ : ι → Type*} {M : Type*} [
       (by grind [Pi.cons_same, Pi.cons_ne])]
     congr 1
     grind [Pi.cons_same, Pi.cons_ne]
-  rw [← prod_fiberwise_of_maps_to (g := fun g : ∀ m, κ m ↦ (g i, g j)) (t := s i ×ˢ s j)
-    fun g hg ↦ mem_product.2 ⟨mem_piFinset.1 hg i, mem_piFinset.1 hg j⟩]
-  calc ∏ p ∈ s i ×ˢ s j, ∏ g ∈ piFinset s with (g i, g j) = p, F (g i) (g j)
-      = ∏ p ∈ s i ×ˢ s j, F p.1 p.2 ^ ∏ k ∈ univ \ {i, j}, #(s k) := by
-        refine Finset.prod_congr rfl fun p hp ↦ ?_
-        rw [← hfib p hp, ← prod_const]
-        exact Finset.prod_congr rfl fun g hg ↦ by
-          obtain ⟨h₁, h₂⟩ := Prod.mk.inj (mem_filter.1 hg).2
-          rw [h₁, h₂]
-    _ = (∏ x ∈ s i, ∏ y ∈ s j, F x y) ^ ∏ k ∈ univ \ {i, j}, #(s k) := by
-        rw [prod_pow, prod_product]
+  refine (TauCeti.prod_pow_card_filter_eq_prod_comp (s := piFinset s) (t := s i ×ˢ s j)
+    (g := fun g ↦ (g i, g j))
+    (fun g hg ↦ mem_product.2 ⟨mem_piFinset.1 hg i, mem_piFinset.1 hg j⟩)
+    (fun p ↦ F p.1 p.2)).symm.trans ?_
+  rw [← prod_product', ← prod_pow]
+  exact Finset.prod_congr rfl fun p hp ↦ by rw [hfib p hp]
 
 /-- A product over a finite box splits at one coordinate `i`: for a value `a ∈ s i`, each map in
 the box arises exactly once by overwriting the `i`th value of a map in the box taking the value `a`
@@ -219,7 +216,10 @@ theorem prod_piFinset_eq_prod_filter_prod_prod_update {ι : Type*} {κ : ι → 
     ∏ g ∈ piFinset s, F g =
       ∏ h ∈ piFinset s with h i = a ∧ h j = b, ∏ x ∈ s i, ∏ y ∈ s j,
         F (Function.update (Function.update h i x) j y) := by
-  have hfib : piFinset (Function.update s j {b}) = {h ∈ piFinset s | h j = b} := by grind
+  have hfib : piFinset (Function.update s j {b}) = {h ∈ piFinset s | h j = b} := by
+    classical
+    exact (piFinset_update_singleton_eq_filter_piFinset_eq s j hb).trans
+      (filter_congr_decidable _ _ _)
   rw [prod_piFinset_eq_prod_filter_prod_update s j hb, ← hfib,
     prod_piFinset_eq_prod_filter_prod_update _ i (a := a) (by simpa [hij]),
     hfib, filter_filter, Function.update_of_ne hij]
@@ -240,7 +240,10 @@ theorem prod_piFinset_eq_prod_filter_prod_prod_prod_update {ι : Type*} {κ : ι
     ∏ g ∈ piFinset s, F g =
       ∏ h ∈ piFinset s with h i = a ∧ h j = b ∧ h l = c, ∏ x ∈ s i, ∏ y ∈ s j, ∏ z ∈ s l,
         F (Function.update (Function.update (Function.update h i x) j y) l z) := by
-  have hfib : piFinset (Function.update s l {c}) = {h ∈ piFinset s | h l = c} := by grind
+  have hfib : piFinset (Function.update s l {c}) = {h ∈ piFinset s | h l = c} := by
+    classical
+    exact (piFinset_update_singleton_eq_filter_piFinset_eq s l hc).trans
+      (filter_congr_decidable _ _ _)
   rw [prod_piFinset_eq_prod_filter_prod_update s l hc, ← hfib,
     prod_piFinset_eq_prod_filter_prod_prod_update hij _ (a := a) (b := b)
       (by simpa [hil]) (by simpa [hjl]),
@@ -358,7 +361,8 @@ theorem labelDev_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [DivisionRing R
       (if p ∧ v = i then 1 else 0) - (if p then 1 else 0) / (Fintype.card ι : R) := by
   by_cases hp : p <;> simp [hp, div_eq_mul_inv]
 
-/-- The label deviation has mean zero over the labels. -/
+/-- If the label count has nonzero cast, the label deviations sum to zero over the labels. -/
+@[simp]
 theorem sum_labelDev {ι R : Type*} [Fintype ι] [DecidableEq ι] [DivisionRing R]
     [NeZero (Fintype.card ι : R)] (p : Prop) [Decidable p] (i : ι) :
     ∑ v, labelDev (R := R) p i v = 0 := by
@@ -545,8 +549,7 @@ theorem sum_sum_sum_smul_eq_zero_of_cyclic {ι R W : Type*} [Fintype ι] [Semiri
     calc ∑ i, ∑ k, ∑ l, c i k l • y k l i = ∑ i, ∑ k, ∑ l, c k l i • y k l i :=
           Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦
             Finset.sum_congr rfl fun l _ ↦ by rw [hc i k l]
-      _ = ∑ k, ∑ i, ∑ l, c k l i • y k l i := Finset.sum_comm
-      _ = ∑ k, ∑ l, ∑ i, c k l i • y k l i := Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+      _ = ∑ k, ∑ l, ∑ i, c k l i • y k l i := Finset.sum_comm_cycle.symm
   apply (smul_eq_zero_iff_right (NeZero.ne (3 : R))).mp
   have h : ∑ i, ∑ k, ∑ l, c i k l • (x i k l + x k l i + x l i k) = 0 := by simp [hx]
   simpa only [ofNat_smul_eq_nsmul, three_nsmul, add_assoc, smul_add, Finset.sum_add_distrib,
