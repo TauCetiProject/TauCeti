@@ -68,7 +68,7 @@ theorem intertwines_of_comp_eq_of_isResolventAt
 /-- At a common resolvent point, intertwining the operators is equivalent to
 intertwining their bounded resolvents. A single such point suffices. -/
 theorem intertwines_iff_comp_resolvent_eq
-    (hA : z ∈ A.resolventSet) (hB : z ∈ B.resolventSet) :
+    (hA : z ∈ A.continuousResolventSet) (hB : z ∈ B.continuousResolventSet) :
     A.Intertwines B X ↔ X ∘L A.resolvent z = B.resolvent z ∘L X :=
   ⟨fun h => h.comp_eq_of_isResolventAt (LinearPMap.isResolventAt_resolvent hA)
       (LinearPMap.isResolventAt_resolvent hB),
@@ -78,7 +78,7 @@ theorem intertwines_iff_comp_resolvent_eq
 /-- At one actual resolvent point, a continuous endomorphism intertwines a partial
 operator with itself exactly when it commutes with that resolvent. -/
 theorem intertwines_self_iff_commute_resolvent {X : E →L[𝕜] E}
-    (hz : z ∈ A.resolventSet) : A.Intertwines A X ↔ Commute X (A.resolvent z) := by
+    (hz : z ∈ A.continuousResolventSet) : A.Intertwines A X ↔ Commute X (A.resolvent z) := by
   simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
     (intertwines_iff_comp_resolvent_eq (X := X) hz hz)
 

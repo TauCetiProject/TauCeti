@@ -162,16 +162,16 @@ theorem map_connectedComponentIdeal [LocallyConnectedSpace (PrimeSpectrum S)]
     (e : R ≃+* S) (x : PrimeSpectrum R) :
     Ideal.map e (connectedComponentIdeal x) =
       connectedComponentIdeal (comap (e.symm : S →+* R) x) := by
-  simp only [connectedComponentIdeal, Ideal.map_span, Set.image_singleton, map_sub, map_one,
-    map_connectedComponentIdempotent]
+  simp only [connectedComponentIdeal, Ideal.map_span, Set.image_singleton, RingHom.coe_coe, map_sub,
+    map_one, map_connectedComponentIdempotent]
 
 /-- A ring automorphism whose induced map on the prime spectrum fixes `x` also fixes the ideal
 cutting out the connected component of `x`. -/
 theorem map_connectedComponentIdeal_eq_self (e : R ≃+* R) (x : PrimeSpectrum R)
     (hx : comap (e : R →+* R) x = x) :
     Ideal.map e (connectedComponentIdeal x) = connectedComponentIdeal x := by
-  simp only [connectedComponentIdeal, Ideal.map_span, Set.image_singleton, map_sub, map_one,
-    map_connectedComponentIdempotent_eq_self e x hx]
+  simp only [connectedComponentIdeal, Ideal.map_span, Set.image_singleton, RingHom.coe_coe, map_sub,
+    map_one, map_connectedComponentIdempotent_eq_self e x hx]
 
 /-- Applying a ring equivalence transports membership to the component ideal at the inverse
 image of the point. -/

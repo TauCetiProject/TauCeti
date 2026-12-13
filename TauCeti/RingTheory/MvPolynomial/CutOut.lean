@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.Data.Finsupp.UpperSet
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.CofactorForm
 public import TauCeti.RingTheory.MvPolynomial.Groebner.ReducedNormalForm
@@ -53,6 +54,8 @@ leading exponents in `TauCeti.RingTheory.MvPolynomial.Groebner.ReducedNormalForm
 ## Main declarations
 
 * `TauCeti.IsCutOut`: an ideal cut out in a chart by points, with prescribed ranks.
+* `TauCeti.chartIdeal`: the ideal of a set of vectors in a chart, the vanishing ideal of the
+  vectors `v / v c` with `v c ≠ 0`.
 * `TauCeti.IsCutOut.det_eq_zero_iff`: monomials of degree `r ^ j`, `j ≤ i`, are dependent modulo
   such an ideal iff all their minors at the points vanish.
 * `TauCeti.IsCutOut.map_cofactorForm_mem`: the cofactor forms at the points lie in the ideal.
@@ -97,6 +100,28 @@ structure IsCutOut (r i : ℕ) (n : ℕ → ℕ) (c : σ) (p : ι → σ → k)
   /-- For `j ≤ i`, a form of degree `r ^ j` lies in `I` iff it vanishes at all the points. -/
   mem_iff_forall_eval_eq_zero (j : ℕ) (hj : j ≤ i) (f : MvPolynomial σ k)
     (hf : f ∈ homogeneousSubmodule σ k (r ^ j)) : f ∈ I ↔ ∀ a : ι, eval (p a) f = 0
+
+/-- The ideal of a set `Z ⊆ k ^ σ` in the chart `c`: the vanishing ideal of the vectors `v / v c`,
+`v ∈ Z` with `v c ≠ 0`. -/
+def chartIdeal (Z : Set (σ → k)) (c : σ) : Ideal (MvPolynomial σ k) :=
+  vanishingIdeal k ((fun v j ↦ v j / v c) '' {v ∈ Z | v c ≠ 0})
+
+/-- A polynomial lies in the ideal of `Z` in the chart `c` iff it vanishes at `v / v c` for every
+`v ∈ Z` with `v c ≠ 0`. -/
+@[simp]
+theorem mem_chartIdeal {Z : Set (σ → k)} {c : σ} {f : MvPolynomial σ k} :
+    f ∈ chartIdeal Z c ↔ ∀ v ∈ Z, v c ≠ 0 → eval (fun j ↦ v j / v c) f = 0 := by
+  simp only [chartIdeal, mem_vanishingIdeal_iff, Set.forall_mem_image, Set.mem_sep_iff, and_imp,
+    aeval_eq_eval]
+
+/-- The ideal of a set in the chart `c` contains `X c - 1`. -/
+theorem X_sub_one_mem_chartIdeal {Z : Set (σ → k)} {c : σ} : X c - 1 ∈ chartIdeal Z c :=
+  mem_chartIdeal.2 fun v _ hv ↦ by simp [div_self hv]
+
+/-- The ideal of a set in a chart is antitone in the set. -/
+theorem chartIdeal_anti_mono {Z Z' : Set (σ → k)} {c : σ} (h : Z ⊆ Z') :
+    chartIdeal Z' c ≤ chartIdeal Z c :=
+  vanishingIdeal_anti_mono (Set.image_mono fun _ hv ↦ ⟨h hv.1, hv.2⟩)
 
 /-- Let `I` be cut out in the chart `c` by the points `p a`, with ranks `n` up to `i`. Monomials
 `μ b`, `b < q`, of a degree `r ^ j` with `j ≤ i` are dependent modulo `I` iff the `q × q`

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
+public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 
 /-!
@@ -31,10 +32,17 @@ the cusps and `0` elsewhere, so the divisor `D_2 - C` is `div ω`
 (`Subgroup.CompactifiedQuotient.automorphyDivisor_one_sub_cuspDivisor`), a canonical divisor:
 the sections of weight `2` vanishing at the cusps are the holomorphic `1`-forms on `X(Γ)`.
 
+In odd weight the role of `C` is played by the divisor `C_reg` of the regular cusps
+(`Subgroup.CompactifiedQuotient.regularCuspDivisor`).
+
 ## Main declarations
 
 * `Subgroup.CompactifiedQuotient.cuspDivisor`: the cusp divisor `C`, of degree the number of
   cusps (`Subgroup.CompactifiedQuotient.degree_cuspDivisor`).
+* `Subgroup.CompactifiedQuotient.regularCuspDivisor`: the divisor `C_reg` of the cusps that are
+  regular for a subgroup `Γ'` of `SL(2, ℝ)` (`Subgroup.CuspOrbit.IsRegular`), supported on the
+  regular cusps (`Subgroup.CompactifiedQuotient.support_regularCuspDivisor`), of degree the
+  number of regular cusps (`Subgroup.CompactifiedQuotient.degree_regularCuspDivisor`).
 * `Subgroup.CompactifiedQuotient.isZeroAt_iff_le_order_ofCusp`: vanishing at a cusp in terms of
   the order of `F / f ^ n`.
 * `Subgroup.CompactifiedQuotient.forall_isZeroAt_iff`: the global sections of weight `2 n`
@@ -91,6 +99,67 @@ theorem degree_cuspDivisor : WeilDivisor.degree (cuspDivisor Γ) = Nat.card Γ.C
 
 end CuspDivisor
 
+/-! ### The regular cusp divisor -/
+
+section RegularCuspDivisor
+
+variable [Finite Γ.CuspOrbit] {Γ' : _root_.Subgroup SL(2, ℝ)}
+
+variable (Γ') in
+/-- **The regular cusp divisor** `C_reg = Σ_c [c]` of `X(Γ)`, the sum of the cusps that are
+regular for `Γ'` (`Subgroup.CuspOrbit.IsRegular`). -/
+def regularCuspDivisor : WeilDivisor Γ.CompactifiedQuotient :=
+  WeilDivisor.ofFinset (Set.toFinite (ofCusp '' {C : Γ.CuspOrbit | C.IsRegular Γ'})).toFinset
+
+/-- The regular cusp divisor vanishes at the points of `Γ \ ℍ`. -/
+@[simp]
+theorem regularCuspDivisor_ofQuotient (q : orbitRel.Quotient Γ ℍ) :
+    regularCuspDivisor Γ' (ofQuotient q) = 0 := by
+  classical
+  simp [regularCuspDivisor, ← WeilDivisor.coeff_eq_apply]
+
+/-- The regular cusp divisor is `1` at a regular cusp. -/
+@[simp]
+theorem regularCuspDivisor_ofCusp_of_isRegular {C : Γ.CuspOrbit} (hC : C.IsRegular Γ') :
+    regularCuspDivisor Γ' (ofCusp C) = 1 := by
+  classical
+  simp [regularCuspDivisor, ← WeilDivisor.coeff_eq_apply, hC]
+
+/-- The regular cusp divisor is `0` at an irregular cusp. -/
+@[simp]
+theorem regularCuspDivisor_ofCusp_of_not_isRegular {C : Γ.CuspOrbit} (hC : ¬C.IsRegular Γ') :
+    regularCuspDivisor Γ' (ofCusp C) = 0 := by
+  classical
+  simp [regularCuspDivisor, ← WeilDivisor.coeff_eq_apply, hC]
+
+/-- The support of the regular cusp divisor is the set of regular cusps. -/
+@[simp]
+theorem support_regularCuspDivisor :
+    (regularCuspDivisor Γ' (Γ := Γ)).support =
+      (Set.toFinite (ofCusp '' {C : Γ.CuspOrbit | C.IsRegular Γ'})).toFinset :=
+  WeilDivisor.support_ofFinset _
+
+/-- A point is in the support of the regular cusp divisor exactly when it is a regular cusp.
+`simp` reaches this through `support_regularCuspDivisor`; this form is not a simp lemma, as simp
+normal form reads membership in a support as a nonzero coefficient. -/
+theorem mem_support_regularCuspDivisor {x : Γ.CompactifiedQuotient} :
+    x ∈ (regularCuspDivisor Γ').support ↔ ∃ C : Γ.CuspOrbit, C.IsRegular Γ' ∧ ofCusp C = x := by
+  simp
+
+/-- The regular cusp divisor is effective. -/
+theorem regularCuspDivisor_nonneg : 0 ≤ regularCuspDivisor Γ' (Γ := Γ) :=
+  WeilDivisor.ofFinset_nonneg _
+
+/-- The degree of the regular cusp divisor is the number of regular cusps. -/
+theorem degree_regularCuspDivisor :
+    WeilDivisor.degree (regularCuspDivisor Γ' (Γ := Γ)) =
+      Nat.card {C : Γ.CuspOrbit // C.IsRegular Γ'} := by
+  rw [regularCuspDivisor, WeilDivisor.degree_ofFinset,
+    ← Set.ncard_eq_toFinset_card _ (Set.toFinite _),
+    Set.ncard_image_of_injective _ fun _ _ h ↦ ofCusp.inj h, ← Nat.card_coe_set_eq, Set.coe_ofPred]
+
+end RegularCuspDivisor
+
 variable [DiscreteTopology Γ] [CompactSpace Γ.CompactifiedQuotient]
 
 -- a compact `X(Γ)` has finitely many cusps, so its cusp divisor is defined
@@ -131,7 +200,7 @@ theorem isZeroAt_iff_le_order_ofCusp
           (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) := by
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
   have hG := analyticAt_automorphyDescent_zero_of_automorphySections hΓ F D hs
-  obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
+  obtain ⟨g, hgΓ', hg⟩ := D.exists_mem_coe_eq_generator hΓ
   have hF := isAutomorphySection_coe F
   have hk := TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n
   set G := TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F

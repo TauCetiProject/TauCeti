@@ -76,9 +76,10 @@ theorem hyperbolicLevi_injective : Function.Injective (hyperbolicLevi σ (ι := 
 /-- A diagonal Levi element scales the two isotropic coordinates by mutually dual units.
 This is the diagonal torus used in hyperbolic coordinates. -/
 theorem hyperbolicLevi_diagGL_apply (d : ι → Rˣ) (x : (ι → R) × (ι → R)) :
-    hyperbolicLevi σ (diagGL d) x =
+    hyperbolicLevi σ (GeneralLinearGroup.diagonal d) x =
       ((fun i ↦ σ ((d i)⁻¹ : Rˣ) * x.1 i), (fun i ↦ (d i : R) * x.2 i)) := by
-  ext i <;> simp [hyperbolicLevi_apply, diagGL_coe, ← map_inv, diagonal_map, mulVec_diagonal]
+  ext i <;> simp [hyperbolicLevi_apply, GeneralLinearGroup.coe_diagonal_apply, ← map_inv,
+      diagonal_map, mulVec_diagonal]
 
 /-- The determinant of a Levi element is the determinant of its prescribed action divided
 by its `σ`-conjugate, written using the inverse matrix to work over any commutative ring. -/
