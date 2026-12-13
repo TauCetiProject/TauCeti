@@ -52,8 +52,7 @@ instance (priority := 100) flat_of_isPruferDomain [IsPruferDomain R] {M : Type*}
   (Module.Flat.flat_iff_torsion_eq_bot_of_valuationRing_localization_isMaximal
     fun _ _ => inferInstance).2 (Submodule.isTorsionFree_iff_torsion_eq_bot.1 ‹_›)
 
-/-- If every ideal of `R` with two generators is flat, then `R` is a Prüfer domain. The extension
-of a flat ideal to a localization is flat by Mathlib's `Algebra.idealMap_isLocalizedModule`. -/
+/-- If every ideal of `R` with two generators is flat, then `R` is a Prüfer domain. -/
 theorem IsPruferDomain.of_forall_flat_span_pair
     (h : ∀ a b : R, Module.Flat R (Ideal.span ({a, b} : Set R))) : IsPruferDomain R := by
   refine IsPruferDomain.of_valuationRing_localization fun P _ => ?_
@@ -75,6 +74,8 @@ theorem IsPruferDomain.of_forall_flat_span_pair
         (IsLocalization.mk'_mem_iff (y := t)).1 (Ideal.subset_span (by simp))⟩
   rw [hab]
   have := h a b
+  -- Mathlib's `Algebra.idealMap_isLocalizedModule` makes the extended ideal a localization of
+  -- `(a, b)`, so `Module.Flat.of_isLocalizedModule` gives its flatness.
   have := Module.Flat.of_isLocalizedModule (Localization P.primeCompl) P.primeCompl
     (Algebra.idealMap (Localization P.primeCompl) (Ideal.span ({a, b} : Set R)))
   have hfg : (Ideal.span ({a, b} : Set R)).FG := Submodule.fg_span (Set.toFinite _)

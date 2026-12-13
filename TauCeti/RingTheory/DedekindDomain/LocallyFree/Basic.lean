@@ -38,8 +38,8 @@ height-one primes, so the completion condition is vacuous there.
 For the monoid algebra `Λ = A[G]`, local freeness of rank one says that every completion has a
 normal basis: an `𝒪_v`-basis indexed by `G` whose elements are the translates `g • b₁` of one
 element. Over `Λ = A`, a nonzero ideal of `A` is locally free of rank one, since its completions
-are nonzero ideals of the discrete valuation rings `𝒪_v`; a nonprincipal ideal is not free, so
-local freeness does not imply freeness.
+are nonzero ideals of the discrete valuation rings `𝒪_v`; a nonprincipal ideal is not free
+(`Ideal.isPrincipal_of_free`), so local freeness does not imply freeness.
 
 ## Main definitions
 
