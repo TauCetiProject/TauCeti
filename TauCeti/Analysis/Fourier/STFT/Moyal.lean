@@ -10,6 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
@@ -53,7 +55,8 @@ private theorem memLp_kernel (g f : H) : MemLp (kernel g f) 2 := by
 theorem memLp_stft (g f : H) : MemLp (stft g f) 2 := by
   have hm := (continuous_stft g f).aestronglyMeasurable (μ := volume)
   have hk := memLp_kernel g f
-  apply memLp_iff.mpr
+  rw [hm.memLp_two_iff_lintegral_enorm_sq_lt_top, ← eLpNorm_two_sq_eq_lintegral hm]
+  apply ENNReal.pow_lt_top
   refine lt_of_eq_of_lt ?_ hk.eLpNorm_lt_top
   rw [Measure.volume_eq_prod E E, eLpNorm_prod_eq_eLpNorm_eLpNorm hm,
     eLpNorm_prod_eq_eLpNorm_eLpNorm hk.aestronglyMeasurable]
