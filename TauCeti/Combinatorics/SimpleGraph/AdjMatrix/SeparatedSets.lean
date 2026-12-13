@@ -53,7 +53,8 @@ private theorem exists_separated_compression
     ∃ S : Matrix V ι ℝ, Sᴴ * S = 1 ∧
       Sᴴ * G.adjMatrix ℝ * S = diagonal (fun j ↦ (G.induce (s j)).largestEigenvalue) := by
   choose x hunit hx using fun j : ι ↦
-    (G.induce (s j)).exists_unit_mulVec_eq_adjEigenvalues_smul ⟨0, Fintype.card_pos⟩
+    (G.induce (s j)).exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul
+      ⟨0, Fintype.card_pos⟩
   let S : Matrix V ι ℝ := of fun v j ↦ Function.extend Subtype.val (x j) 0 v
   have hcol (j : ι) : S.col j = Function.extend Subtype.val (x j) 0 := by
     simp only [col_apply', S, of_apply]
