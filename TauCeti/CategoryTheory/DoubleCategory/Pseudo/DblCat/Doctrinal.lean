@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Adjunction.Doctrinal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Adjunction.Pseudo
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Doctrinal adjunction in `DblCat`
@@ -20,14 +19,17 @@ categories, pseudo double functors, and tight transformations:
   oplax–lax adjunctions `OplaxLaxAdjunction F.toOplax G.toLax` (Grandis–Paré [GP04, §4.1]).
 * `TauCeti.DblCat.adjunctionOfLaxRightAdjoint`, `TauCeti.DblCat.exists_adjunction_iff_isIso_mates`,
   and `TauCeti.DblCat.exists_adjunction_ofLooseArrow_iff_isIso_mates`: doctrinal adjunction in
-  `DblCat`, upgrading a prelax left adjoint of `G : E ⟶ D` to a `DblCat` adjunction precisely
-  when both inverse-mate comparison natural transformations are isomorphisms (Grandis–Paré
-  [GP04, Theorem 4.3]).
+  `DblCat`, building on the colax–lax doctrinal adjunction construction in
+  `TauCeti.CategoryTheory.DoubleCategory.Pseudo.Adjunction.Doctrinal` ([GP04, §3.3(a)] and the
+  dual of [GP04, Theorem 3.6]) to upgrade a prelax left adjoint of `G : E ⟶ D` to a `DblCat`
+  adjunction precisely when both inverse-mate comparison natural transformations are isomorphisms
+  (Grandis–Paré [GP04, §4.1 and Theorem 4.3]).
 
 ## References
 
 * M. Grandis and R. Paré, *Adjoint for double categories*, Cahiers de Topologie et Géométrie
-  Différentielle Catégoriques **45** (2004), no. 3, 193–240, §4.1 and Theorem 4.3.
+  Différentielle Catégoriques **45** (2004), no. 3, 193–240, §3.3(a), Theorem 3.6, §4.1, and
+  Theorem 4.3.
 -/
 
 public section
@@ -102,9 +104,8 @@ def toOplaxLax {F : D ⟶ E} {G : E ⟶ D} (adj : Bicategory.Adjunction F G) :
         simpa using adj.toDoubleAdjunctionData.looseArrow_counit_app_right Y }
   OplaxLaxAdjunction.ofPseudoUnit padj adj.unit <| by
     apply (PrelaxTightTrans.mapLooseArrowFunctor D D).map_injective
-    change adj.unit.toPrelaxTightTrans.toLooseArrowNatTrans = padj.unit.toLooseArrowNatTrans
-    rw [padj.unit_toLooseArrowNatTrans]
-    exact adj.toLooseArrow_unit.symm
+    dsimp only [PrelaxTightTrans.mapLooseArrowFunctor]
+    exact adj.toLooseArrow_unit.symm.trans padj.unit_toLooseArrowNatTrans.symm
 
 @[simp]
 theorem toOplaxLax_adj₀ {F : D ⟶ E} {G : E ⟶ D} (adj : Bicategory.Adjunction F G) :
@@ -121,8 +122,7 @@ theorem toOplaxLax_pseudoUnit {F : D ⟶ E} {G : E ⟶ D} (adj : Bicategory.Adju
     adj.toOplaxLax.pseudoUnit = adj.unit := by
   apply LaxTightTrans.ext_toPrelax
   apply (PrelaxTightTrans.mapLooseArrowFunctor D D).map_injective
-  change adj.toOplaxLax.pseudoUnit.toPrelaxTightTrans.toLooseArrowNatTrans =
-    adj.unit.toPrelaxTightTrans.toLooseArrowNatTrans
+  dsimp only [PrelaxTightTrans.mapLooseArrowFunctor]
   rw [OplaxLaxAdjunction.pseudoUnit_toLooseArrowNatTrans, toOplaxLax_adj₁]
   exact adj.toLooseArrow_unit
 
@@ -131,8 +131,7 @@ theorem toOplaxLax_pseudoCounit {F : D ⟶ E} {G : E ⟶ D} (adj : Bicategory.Ad
     adj.toOplaxLax.pseudoCounit = adj.counit := by
   apply LaxTightTrans.ext_toPrelax
   apply (PrelaxTightTrans.mapLooseArrowFunctor E E).map_injective
-  change adj.toOplaxLax.pseudoCounit.toPrelaxTightTrans.toLooseArrowNatTrans =
-    adj.counit.toPrelaxTightTrans.toLooseArrowNatTrans
+  dsimp only [PrelaxTightTrans.mapLooseArrowFunctor]
   rw [OplaxLaxAdjunction.pseudoCounit_toLooseArrowNatTrans, toOplaxLax_adj₁]
   exact adj.toLooseArrow_counit
 
@@ -172,39 +171,6 @@ theorem oplaxLaxAdjunctionEquiv_symm_apply {F : D ⟶ E} {G : E ⟶ D}
     (oplaxLaxAdjunctionEquiv F G).symm adj = adj.toOplaxLax :=
   (rfl)
 
-private theorem toTight_adjunctionOfOplaxLax_cast {Fp : D ⟶ E} {G : E ⟶ D}
-    {Fo : OplaxDoubleFunctor D E} (h : Fo = Fp.toOplax) (adj : OplaxLaxAdjunction Fo G.toLax) :
-    HEq (adjunctionOfOplaxLax
-      (cast (congrArg (fun X => OplaxLaxAdjunction X G.toLax) h) adj)).toTight adj.adj₀ := by
-  cases h
-  exact heq_of_eq (toTight_adjunctionOfOplaxLax adj)
-
-private theorem toLooseArrow_adjunctionOfOplaxLax_cast {Fp : D ⟶ E} {G : E ⟶ D}
-    {Fo : OplaxDoubleFunctor D E} (h : Fo = Fp.toOplax) (adj : OplaxLaxAdjunction Fo G.toLax) :
-    HEq (adjunctionOfOplaxLax
-      (cast (congrArg (fun X => OplaxLaxAdjunction X G.toLax) h) adj)).toLooseArrow
-      adj.adj₁ := by
-  cases h
-  exact heq_of_eq (toLooseArrow_adjunctionOfOplaxLax adj)
-
-private theorem unit_adjunctionOfOplaxLax_cast {Fp : D ⟶ E} {G : E ⟶ D}
-    {Fo : OplaxDoubleFunctor D E} (h : Fo = Fp.toOplax) (adj : OplaxLaxAdjunction Fo G.toLax) :
-    HEq (adjunctionOfOplaxLax
-      (cast (congrArg (fun X => OplaxLaxAdjunction X G.toLax) h) adj)).unit.toPrelaxTightTrans
-      adj.toPrelaxAdjunction.unit := by
-  cases h
-  rw [cast_eq, adjunctionOfOplaxLax_unit, OplaxLaxAdjunction.pseudoUnit_toPrelaxTightTrans]
-  exact HEq.refl _
-
-private theorem counit_adjunctionOfOplaxLax_cast {Fp : D ⟶ E} {G : E ⟶ D}
-    {Fo : OplaxDoubleFunctor D E} (h : Fo = Fp.toOplax) (adj : OplaxLaxAdjunction Fo G.toLax) :
-    HEq (adjunctionOfOplaxLax
-      (cast (congrArg (fun X => OplaxLaxAdjunction X G.toLax) h) adj)).counit.toPrelaxTightTrans
-      adj.toPrelaxAdjunction.counit := by
-  cases h
-  rw [cast_eq, adjunctionOfOplaxLax_counit, OplaxLaxAdjunction.pseudoCounit_toPrelaxTightTrans]
-  exact HEq.refl _
-
 /-- Doctrinal adjunction in `DblCat`: when both inverse-mate comparison natural transformations
 are invertible, a prelax left adjoint of `G : E ⟶ D` upgrades to a pseudo double functor
 `PseudoDoubleFunctor.ofLaxRightAdjoint G.toLax adj` left adjoint to `G` in `DblCat`. -/
@@ -221,65 +187,79 @@ noncomputable def adjunctionOfLaxRightAdjoint {F : PrelaxDoubleFunctor D E} (G :
         (hUnit := hUnit) (hComp := hComp)).symm)
     (OplaxLaxAdjunction.ofLaxRightAdjoint G.toLax adj'))
 
+private theorem adjunctionOfLaxRightAdjoint_proj_heq {F : PrelaxDoubleFunctor D E} (G : E ⟶ D)
+    (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
+    [hUnit : IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
+    [hComp : IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)]
+    {β : PrelaxDoubleFunctor D E → Sort*}
+    (f : ∀ {Fp : D ⟶ E}, Bicategory.Adjunction Fp G → β Fp.toPrelaxDoubleFunctor)
+    (g : ∀ {F' : PrelaxDoubleFunctor D E},
+      PrelaxAdjunction F' G.toLax.toPrelaxDoubleFunctor → β F')
+    (hfg : ∀ {Fp : D ⟶ E} (A : OplaxLaxAdjunction Fp.toOplax G.toLax),
+      f (adjunctionOfOplaxLax A) = g A.toPrelaxAdjunction) :
+    HEq (f (adjunctionOfLaxRightAdjoint G adj)) (g adj) := by
+  let adj' : PrelaxAdjunction F G.toLax.toPrelaxDoubleFunctor := adj
+  have key : ∀ {Fp : D ⟶ E} {Fo : OplaxDoubleFunctor D E} (h : Fo = Fp.toOplax)
+      (A : OplaxLaxAdjunction Fo G.toLax),
+      HEq (f (adjunctionOfOplaxLax
+        (cast (congrArg (fun X => OplaxLaxAdjunction X G.toLax) h) A)))
+        (g A.toPrelaxAdjunction) := by
+    rintro Fp _ rfl A
+    exact heq_of_eq (hfg A)
+  rw [adjunctionOfLaxRightAdjoint]
+  exact (key (PseudoDoubleFunctor.ofLaxRightAdjoint_toOplax G.toLax adj'
+    (hUnit := hUnit) (hComp := hComp)).symm
+    (OplaxLaxAdjunction.ofLaxRightAdjoint G.toLax adj')).trans
+    (heq_of_eq (congrArg g
+      (OplaxLaxAdjunction.ofLaxRightAdjoint_toPrelaxAdjunction G.toLax adj')))
+
+/-- The tight adjunction underlying `adjunctionOfLaxRightAdjoint G adj` is `adj.adj₀`, up to
+heterogeneous equality across the cast of the left adjoint. -/
 theorem toTight_adjunctionOfLaxRightAdjoint {F : PrelaxDoubleFunctor D E} (G : E ⟶ D)
     (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
-    [hUnit : IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
-    [hComp : IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)] :
-    (adjunctionOfLaxRightAdjoint G adj).toTight ≍ adj.adj₀ := by
-  rw [adjunctionOfLaxRightAdjoint]
-  dsimp only
-  have h := toTight_adjunctionOfOplaxLax_cast
-    (PseudoDoubleFunctor.ofLaxRightAdjoint_toOplax G.toLax
-      (adj : PrelaxAdjunction F G.toLax.toPrelaxDoubleFunctor)
-      (hUnit := hUnit) (hComp := hComp)).symm
-    (OplaxLaxAdjunction.ofLaxRightAdjoint G.toLax adj)
-  exact h.trans (heq_of_eq (congrArg PrelaxAdjunction.adj₀
-    (OplaxLaxAdjunction.ofLaxRightAdjoint_toPrelaxAdjunction G.toLax adj)))
+    [IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
+    [IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)] :
+    (adjunctionOfLaxRightAdjoint G adj).toTight ≍ adj.adj₀ :=
+  adjunctionOfLaxRightAdjoint_proj_heq G adj
+    (β := fun F' => F'.toFunctor ⊣ G.toFunctor)
+    (fun A => A.toTight) (fun A => A.adj₀) (fun A => toTight_adjunctionOfOplaxLax A)
 
+/-- The loose-arrow adjunction underlying `adjunctionOfLaxRightAdjoint G adj` is `adj.adj₁`, up to
+heterogeneous equality across the cast of the left adjoint. -/
 theorem toLooseArrow_adjunctionOfLaxRightAdjoint {F : PrelaxDoubleFunctor D E} (G : E ⟶ D)
     (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
-    [hUnit : IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
-    [hComp : IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)] :
-    (adjunctionOfLaxRightAdjoint G adj).toLooseArrow ≍ adj.adj₁ := by
-  rw [adjunctionOfLaxRightAdjoint]
-  dsimp only
-  have h := toLooseArrow_adjunctionOfOplaxLax_cast
-    (PseudoDoubleFunctor.ofLaxRightAdjoint_toOplax G.toLax
-      (adj : PrelaxAdjunction F G.toLax.toPrelaxDoubleFunctor)
-      (hUnit := hUnit) (hComp := hComp)).symm
-    (OplaxLaxAdjunction.ofLaxRightAdjoint G.toLax adj)
-  exact h.trans (heq_of_eq (congrArg PrelaxAdjunction.adj₁
-    (OplaxLaxAdjunction.ofLaxRightAdjoint_toPrelaxAdjunction G.toLax adj)))
+    [IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
+    [IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)] :
+    (adjunctionOfLaxRightAdjoint G adj).toLooseArrow ≍ adj.adj₁ :=
+  adjunctionOfLaxRightAdjoint_proj_heq G adj
+    (β := fun F' => F'.mapLooseArrow ⊣ G.toPrelaxDoubleFunctor.mapLooseArrow)
+    (fun A => A.toLooseArrow) (fun A => A.adj₁) (fun A => toLooseArrow_adjunctionOfOplaxLax A)
 
+/-- The prelax unit underlying `adjunctionOfLaxRightAdjoint G adj` is `adj.unit`, up to
+heterogeneous equality across the cast of the left adjoint. -/
 theorem adjunctionOfLaxRightAdjoint_unit_toPrelaxTightTrans {F : PrelaxDoubleFunctor D E}
     (G : E ⟶ D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
-    [hUnit : IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
-    [hComp : IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)] :
-    (adjunctionOfLaxRightAdjoint G adj).unit.toPrelaxTightTrans ≍ adj.unit := by
-  rw [adjunctionOfLaxRightAdjoint]
-  dsimp only
-  have h := unit_adjunctionOfOplaxLax_cast
-    (PseudoDoubleFunctor.ofLaxRightAdjoint_toOplax G.toLax
-      (adj : PrelaxAdjunction F G.toLax.toPrelaxDoubleFunctor)
-      (hUnit := hUnit) (hComp := hComp)).symm
-    (OplaxLaxAdjunction.ofLaxRightAdjoint G.toLax adj)
-  exact h.trans (heq_of_eq (congrArg PrelaxAdjunction.unit
-    (OplaxLaxAdjunction.ofLaxRightAdjoint_toPrelaxAdjunction G.toLax adj)))
+    [IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
+    [IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)] :
+    (adjunctionOfLaxRightAdjoint G adj).unit.toPrelaxTightTrans ≍ adj.unit :=
+  adjunctionOfLaxRightAdjoint_proj_heq G adj
+    (β := fun F' => PrelaxDoubleFunctor.id D ⟶ F'.comp G.toPrelaxDoubleFunctor)
+    (fun A => A.unit.toPrelaxTightTrans) (fun A => A.unit)
+    (fun A => (congrArg (·.toPrelaxTightTrans) (adjunctionOfOplaxLax_unit A)).trans
+      (OplaxLaxAdjunction.pseudoUnit_toPrelaxTightTrans A))
 
+/-- The prelax counit underlying `adjunctionOfLaxRightAdjoint G adj` is `adj.counit`, up to
+heterogeneous equality across the cast of the left adjoint. -/
 theorem adjunctionOfLaxRightAdjoint_counit_toPrelaxTightTrans {F : PrelaxDoubleFunctor D E}
     (G : E ⟶ D) (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
-    [hUnit : IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
-    [hComp : IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)] :
-    (adjunctionOfLaxRightAdjoint G adj).counit.toPrelaxTightTrans ≍ adj.counit := by
-  rw [adjunctionOfLaxRightAdjoint]
-  dsimp only
-  have h := counit_adjunctionOfOplaxLax_cast
-    (PseudoDoubleFunctor.ofLaxRightAdjoint_toOplax G.toLax
-      (adj : PrelaxAdjunction F G.toLax.toPrelaxDoubleFunctor)
-      (hUnit := hUnit) (hComp := hComp)).symm
-    (OplaxLaxAdjunction.ofLaxRightAdjoint G.toLax adj)
-  exact h.trans (heq_of_eq (congrArg PrelaxAdjunction.counit
-    (OplaxLaxAdjunction.ofLaxRightAdjoint_toPrelaxAdjunction G.toLax adj)))
+    [IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm G.toLax.mapUnitNatTrans)]
+    [IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.toLax.mapCompNatTrans)] :
+    (adjunctionOfLaxRightAdjoint G adj).counit.toPrelaxTightTrans ≍ adj.counit :=
+  adjunctionOfLaxRightAdjoint_proj_heq G adj
+    (β := fun F' => G.toPrelaxDoubleFunctor.comp F' ⟶ PrelaxDoubleFunctor.id E)
+    (fun A => A.counit.toPrelaxTightTrans) (fun A => A.counit)
+    (fun A => (congrArg (·.toPrelaxTightTrans) (adjunctionOfOplaxLax_counit A)).trans
+      (OplaxLaxAdjunction.pseudoCounit_toPrelaxTightTrans A))
 
 /-- A prelax adjunction `adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor` upgrades to a `DblCat`
 adjunction with right adjoint `G` iff both inverse-mate comparison transformations are
