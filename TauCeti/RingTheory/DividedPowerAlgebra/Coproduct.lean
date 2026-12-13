@@ -200,11 +200,8 @@ theorem symmetricTensorsCoproduct_comp_mapSymmetricTensors (a b : ℕ) (f : M �
   obtain ⟨z, rfl⟩ := (symmetricTensorMap_bijective (a + b)).surjective x
   have h := LinearMap.congr_fun (homogeneousCoproduct_comp_mapHomogeneousSubmodule a b f) z
   simp only [LinearMap.comp_apply] at h
-  have hmap (d : ℕ) (v : homogeneousSubmodule (R := R) (M := M) d) :
-      mapSymmetricTensors f d (symmetricTensorMap R M d v) =
-        symmetricTensorMap R N d (mapHomogeneousSubmodule f d v) :=
-    (LinearMap.congr_fun (symmetricTensorMap_comp_mapHomogeneousSubmodule d f) v).symm
-  simp only [LinearMap.comp_apply, hmap, symmetricTensorsCoproduct_symmetricTensorMap, h,
-    TensorProduct.map_map, symmetricTensorMap_comp_mapHomogeneousSubmodule]
+  simp only [LinearMap.comp_apply, mapSymmetricTensors_symmetricTensorMap,
+    symmetricTensorsCoproduct_symmetricTensorMap, h, TensorProduct.map_map,
+    symmetricTensorMap_comp_mapHomogeneousSubmodule]
 
 end TauCeti.TensorPower

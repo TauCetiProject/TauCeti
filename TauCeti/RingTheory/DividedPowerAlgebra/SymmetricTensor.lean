@@ -131,6 +131,16 @@ theorem symmetricTensorMap_comp_mapHomogeneousSubmodule {N : Type*} [AddCommMono
   ext x
   simpa using congr($(toTensorPower_comp_mapHomogeneousSubmodule d f) x)
 
+/-- The symmetric-tensor comparison sends the divided-power action of a linear map
+to its action on symmetric tensors. -/
+@[simp]
+theorem mapSymmetricTensors_symmetricTensorMap {N : Type*} [AddCommMonoid N]
+    [Module R N] (d : ℕ) (f : M →ₗ[R] N)
+    (v : homogeneousSubmodule (R := R) (M := M) d) :
+    TensorPower.mapSymmetricTensors f d (symmetricTensorMap R M d v) =
+      symmetricTensorMap R N d (mapHomogeneousSubmodule f d v) :=
+  (LinearMap.congr_fun (symmetricTensorMap_comp_mapHomogeneousSubmodule d f) v).symm
+
 /-! ### Free modules -/
 
 section Free
