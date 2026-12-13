@@ -62,10 +62,12 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   Sobolev inequality.
 * `TauCeti.toReal_inv_add_inv_eq_inv`: the exponent relation `1/p⋆ + 1/n = 1/p` of `W^{1,p}`
   read in `ℝ`, with converse `TauCeti.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv`. The
-  relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`), `n ≥ 2`
-  when `p ≥ 1` and `p⋆` is finite (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `p ≠ ∞`
-  (`TauCeti.ne_top_of_inv_add_inv_eq_inv`), and
-  multiplying by `n` gives `n/p⋆ + 1 = n/p`
+  relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`) and `p ≠ ∞`
+  (`TauCeti.ne_top_of_inv_add_inv_eq_inv`). For finite `p⋆` it gives `p < n`
+  (`TauCeti.lt_of_inv_add_inv_eq_inv`), hence `n ≥ 2` when `p ≥ 1`
+  (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `n > 2` when `p = 2`
+  (`TauCeti.two_lt_of_inv_add_inv_eq_inv_two`).
+  Multiplying by `n` gives `n/p⋆ + 1 = n/p`
   (`TauCeti.natCast_div_toReal_add_one_of_inv_add_inv_eq_inv`), so that the conditions
   `(s - 1) p > -n` and `s p⋆ > -n` agree when `p⋆` is finite
   (`TauCeti.neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv`); a space of dimension `n`
@@ -366,6 +368,11 @@ theorem lt_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hpstar : pstar ≠ �
   rw [← ENNReal.inv_lt_inv, ← hexp]
   exact ENNReal.inv_lt_inv_add_inv_of_le le_rfl
     (Nat.cast_ne_zero.2 (ne_zero_of_inv_add_inv_eq_inv hp hexp)) hpstar
+
+/-- A finite Sobolev conjugate of `2` exists only in dimension greater than two. -/
+theorem two_lt_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNReal} (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = 2⁻¹) : 2 < n := by
+  exact_mod_cast lt_of_inv_add_inv_eq_inv two_ne_zero hpstar hexp
 
 variable {p : ENNReal} [Fact (1 ≤ p)] {pstar : ENNReal} in
 /-- A finite Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` and `p ≥ 1` exists only in dimension

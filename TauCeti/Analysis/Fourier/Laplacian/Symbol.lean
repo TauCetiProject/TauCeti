@@ -39,10 +39,16 @@ symbol identity `(2π ‖ξ‖)² = -(-4π² ‖ξ‖²)` (`TauCeti.sq_sqrtNegLa
 * `TauCeti.hasTemperateGrowth_laplacianSymbol`: it has temperate growth.
 * `TauCeti.sqrtNegLaplacianSymbol`: the symbol `2π ‖ξ‖` of `√(-Δ)`.
 * `TauCeti.sq_sqrtNegLaplacianSymbol`: its square is the symbol of `-Δ`.
+* `TauCeti.ae_sqrtNegLaplacianSymbol_ne_zero` shows that the symbol of `D` is nonzero almost
+  everywhere in positive dimension.
 * `SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul`: multiplying a Schwartz map by the symbol of
   `D` yields an `L²` function.
 * `SchwartzMap.sqrtNegLaplacianFourierToLp` and `SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp`:
   the linear map sending Schwartz data to `D f̂` in `L²`, and its almost-everywhere formula.
+* `SchwartzMap.continuous_sqrtNegLaplacianFourierToLp` proves continuity of the weighted Fourier
+  transform from Schwartz space to `L²` for any complex normed target.
+* `SchwartzMap.denseRange_sqrtNegLaplacianFourierToLp` proves that its range is dense in `L²`
+  in positive dimension for any complex Hilbert target.
 * `TauCeti.laplacian_fourier` and `TauCeti.laplacian_fourierInv`: the Laplacian of the Fourier
   integral `𝓕 h`, or `𝓕⁻ h`, of a function `h` with integrable moments of order at most two is the
   Fourier integral of `-4π² ‖ξ‖² h`. No smoothness of `h` is needed.

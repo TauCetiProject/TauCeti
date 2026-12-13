@@ -75,8 +75,9 @@ theorem norm_sqrtNegLaplacianFourierToLp_toSchwartzMapCLM (φ : 𝓓((⊤ : Open
   have hre := (Complex.reCLM.comp_hasFDerivAt hd).fderiv
   have him := (Complex.imCLM.comp_hasFDerivAt hd).fderiv
   simp only [Function.comp_def, Complex.reCLM_apply, Complex.imCLM_apply] at hre him
-  simp [inner_gradient_left, hre, him, SchwartzMap.lineDerivOp_apply_eq_fderiv,
-    Complex.sq_norm, Complex.normSq_apply]
+  simp only [SchwartzMap.lineDerivOp_apply_eq_fderiv, TestFunction.coe_toSchwartzMapCLM,
+    Complex.sq_norm, Complex.normSq_apply, inner_gradient_left, hre, him,
+    ContinuousLinearMap.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply]
   ring
 
 variable [Nontrivial E]
@@ -220,7 +221,8 @@ private theorem exists_inner_fourierRep (hd : 2 < finrank ℝ E) (ψ : 𝓢(E, �
   refine ⟨hw.star.toLp _, fun f ↦ ?_⟩
   filter_upwards [hw.star.coeFn_toLp] with ξ hξ
   rw [hξ]
-  simp [RCLike.inner_apply, fourierRep_apply, Complex.real_smul, map_ofNat]
+  simp only [Pi.star_apply, RCLike.inner_apply, starRingEnd_apply, star_star, fourierRep_apply,
+    Complex.real_smul, smul_eq_mul]
   ring
 
 /-- The Fourier representative pairs absolutely integrably with every Schwartz function. -/
@@ -247,8 +249,7 @@ theorem fourier_sobolevEmbeddingL_apply (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (f : HomogeneousH1 E) (ψ : 𝓢(E, ℂ)) :
     letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
     𝓕 (sobolevEmbeddingL hexp f : 𝓢'(E, ℂ)) ψ = ∫ ξ, ψ ξ • fourierRep f ξ := by
-  have hd : 2 < finrank ℝ E := by
-    exact_mod_cast lt_of_inv_add_inv_eq_inv two_ne_zero hq hexp
+  have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   have hc : Continuous fun u : HomogeneousH1 E ↦ 𝓕 (sobolevEmbeddingL hexp u : 𝓢'(E, ℂ)) ψ := by
     simp_rw [TemperedDistribution.fourier_apply, ← Lp.toTemperedDistributionCLM_apply]
@@ -273,8 +274,7 @@ theorem mem_range_sobolevEmbeddingL_iff_exists_fourier (hq : q ≠ ∞)
       ∃ g : E → ℂ, LocallyIntegrable g volume ∧
         MemLp (fun ξ ↦ sqrtNegLaplacianSymbol ξ • g ξ) 2 volume ∧
         ∀ ψ : 𝓢(E, ℂ), 𝓕 (F : 𝓢'(E, ℂ)) ψ = ∫ ξ, ψ ξ • g ξ := by
-  have hd : 2 < finrank ℝ E := by
-    exact_mod_cast lt_of_inv_add_inv_eq_inv two_ne_zero hq hexp
+  have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   let _ := nontrivial_of_inv_add_inv_eq_inv two_ne_zero hexp
   constructor
@@ -293,14 +293,13 @@ theorem mem_range_sobolevEmbeddingL_iff_exists_fourier (hq : q ≠ ∞)
     rw [fourierEquiv_apply, fourierEquiv_apply, hg, fourier_sobolevEmbeddingL_apply hq hexp]
     exact integral_congr_ae (hf.mono fun ξ hξ ↦ congrArg (ψ ξ • ·) hξ)
 
-/-- For an `L²` function the energy-space representative of its transform agrees almost
-everywhere with its Plancherel transform, and this property determines the function. -/
+/-- The Sobolev realization of `f` equals the `L²` function `F` almost everywhere if and only if
+`fourierRep f` equals the Plancherel transform `𝓕 F` almost everywhere. -/
 theorem sobolevEmbeddingL_ae_eq_iff_fourierRep (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (f : HomogeneousH1 E)
     (F : Lp ℂ 2 (volume : Measure E)) :
     sobolevEmbeddingL hexp f =ᵐ[volume] F ↔ fourierRep f =ᵐ[volume] (𝓕 F : Lp ℂ 2 volume) := by
-  have hd : 2 < finrank ℝ E := by
-    exact_mod_cast lt_of_inv_add_inv_eq_inv two_ne_zero hq hexp
+  have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   rw [← Lp.toTemperedDistribution_eq_toTemperedDistribution_iff,
     ← (fourierEquiv ℂ 𝓢'(E, ℂ)).injective.eq_iff, fourierEquiv_apply, fourierEquiv_apply,
