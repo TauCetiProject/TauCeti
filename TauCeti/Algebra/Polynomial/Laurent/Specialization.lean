@@ -56,7 +56,7 @@ variable {R : Type*} [CommRing R] (ε : Rˣ)
 evaluation at `ε` acting on `N`.  It is the base change of `N` along
 `TauCeti.laurentEval ε : R[q,q⁻¹] → R`, and `q` acts on it as `ε`. -/
 abbrev LaurentSpecialization (N : Type*) [AddCommGroup N] [Module R[T;T⁻¹] N] :=
-  N ⧸ (RingHom.ker (laurentEval (R := R) ε) • ⊤ : Submodule R[T;T⁻¹] N)
+  N ⧸ (RingHom.ker (laurentEval (R := R) ε : R[T;T⁻¹] →+* R) • ⊤ : Submodule R[T;T⁻¹] N)
 
 namespace LaurentSpecialization
 
@@ -82,9 +82,10 @@ variable [Module R N] [IsScalarTower R R[T;T⁻¹] N]
 theorem mk_smul (p : R[T;T⁻¹]) (x : N) : p • mk ε x = laurentEval ε p • mk ε x := by
   rw [← map_smul]
   have hp :
-      p - algebraMap R R[T;T⁻¹] (laurentEval ε p) ∈ RingHom.ker (laurentEval (R := R) ε) := by
-    rw [RingHom.mem_ker, map_sub, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply,
-      sub_self]
+      p - algebraMap R R[T;T⁻¹] (laurentEval ε p) ∈
+        RingHom.ker (laurentEval (R := R) ε : R[T;T⁻¹] →+* R) := by
+    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply, sub_self]
   have hmem :=
     Submodule.smul_mem_smul (N := (⊤ : Submodule R[T;T⁻¹] N)) hp (Submodule.mem_top (x := x))
   rw [sub_smul, algebraMap_smul] at hmem
@@ -97,12 +98,13 @@ variable {A : Type*} [AddCommGroup A] [Module R A]
 turns multiplication by `q` into multiplication by `ε` factors through `N_ε`. -/
 noncomputable def lift (f : N →ₗ[R] A) (hf : ∀ x, f ((T 1 : R[T;T⁻¹]) • x) = (ε : R) • f x) :
     LaurentSpecialization ε N →ₗ[R] A :=
-  (((RingHom.ker (laurentEval (R := R) ε) • ⊤ : Submodule R[T;T⁻¹] N).restrictScalars R).liftQ f
+  (((RingHom.ker (laurentEval (R := R) ε : R[T;T⁻¹] →+* R) • ⊤ :
+      Submodule R[T;T⁻¹] N).restrictScalars R).liftQ f
     fun z hz => by
       rw [Submodule.restrictScalars_mem] at hz
       refine Submodule.smul_induction_on hz (fun p hp x _ => ?_) fun x y hx hy => add_mem hx hy
-      rw [LinearMap.mem_ker, map_smul_eq_laurentEval_smul ε f hf, RingHom.mem_ker.mp hp,
-        zero_smul]) ∘ₗ
+      rw [RingHom.mem_ker, RingHom.coe_coe] at hp
+      rw [LinearMap.mem_ker, map_smul_eq_laurentEval_smul ε f hf, hp, zero_smul]) ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv R _).symm.toLinearMap
 
 /-- The map induced on the specialization agrees with the original map on specialized elements. -/
@@ -118,8 +120,8 @@ variable {M : Type*} [AddCommGroup M] [Module R[T;T⁻¹] M] [Module R M]
 /-- A Laurent-linear map induces an `R`-linear map between specializations at the same unit. -/
 noncomputable def map (f : N →ₗ[R[T;T⁻¹]] M) :
     LaurentSpecialization ε N →ₗ[R] LaurentSpecialization ε M :=
-  ((RingHom.ker (laurentEval (R := R) ε) • ⊤ : Submodule R[T;T⁻¹] N).mapQ
-    (RingHom.ker (laurentEval (R := R) ε) • ⊤) f
+  ((RingHom.ker (laurentEval (R := R) ε : R[T;T⁻¹] →+* R) • ⊤ : Submodule R[T;T⁻¹] N).mapQ
+    (RingHom.ker (laurentEval (R := R) ε : R[T;T⁻¹] →+* R) • ⊤) f
     (Submodule.smul_top_le_comap_smul_top _ f)).restrictScalars R
 
 /-- Specializing a Laurent-linear map commutes with taking quotient classes. -/

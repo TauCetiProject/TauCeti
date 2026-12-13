@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Category
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Classification
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.ProjectiveEmbedding
+import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!
 # Regular proper and projective curves are anti-equivalent to algebraic function fields
@@ -432,14 +433,9 @@ lemma equivFunctionFieldCat_unitIso_hom_app_hom (X : RegularProjectiveCurveCat k
       (RegularProperCurveCat.idIsoFunctionFieldFunctorCompTwoChartModelFunctor k).hom.app
         ((toRegularProperCurveCat k).obj X) := by
   dsimp only [equivFunctionFieldCat]
-  rw [Equivalence.trans_unitIso, Iso.trans_hom, NatTrans.comp_app, InducedCategory.comp_hom]
-  simp only [Functor.id_obj, Equivalence.trans_functor, Equivalence.trans_inverse, Functor.comp_obj,
-    equivRegularProperCurveCat_unitIso, Iso.refl_hom, NatTrans.id_app,
-    RegularProperCurveCat.equivFunctionFieldCat_unitIso, Functor.isoWhiskerRight_trans,
-    Iso.trans_assoc, Iso.trans_hom, Functor.isoWhiskerRight_hom, Iso.symm_hom, NatTrans.comp_app,
-    Functor.whiskerRight_app, Functor.rightUnitor_inv_app, CategoryTheory.Functor.map_id,
-    Functor.associator_inv_app, Functor.associator_hom_app, Category.comp_id, Category.id_comp,
-    equivRegularProperCurveCat_inverse_map_hom]
+  rw [Equivalence.trans_unit_app, InducedCategory.comp_hom]
+  simp only [Equivalence.unit, equivRegularProperCurveCat_unitIso, Iso.refl_hom, NatTrans.id_app,
+    RegularProperCurveCat.equivFunctionFieldCat_unitIso, equivRegularProperCurveCat_inverse_map_hom]
   exact Category.id_comp _
 
 /-- The inverse of the unit of the anti-equivalence at `X` is the isomorphism of the two-chart
@@ -450,14 +446,9 @@ lemma equivFunctionFieldCat_unitIso_inv_app_hom (X : RegularProjectiveCurveCat k
       (RegularProperCurveCat.idIsoFunctionFieldFunctorCompTwoChartModelFunctor k).inv.app
         ((toRegularProperCurveCat k).obj X) := by
   dsimp only [equivFunctionFieldCat]
-  rw [Equivalence.trans_unitIso, Iso.trans_inv, NatTrans.comp_app, InducedCategory.comp_hom]
-  simp only [Equivalence.trans_functor, Equivalence.trans_inverse, Functor.comp_obj, Functor.id_obj,
-    RegularProperCurveCat.equivFunctionFieldCat_unitIso, Functor.isoWhiskerRight_trans,
-    Iso.trans_assoc, Iso.trans_inv, Functor.isoWhiskerRight_inv, Iso.symm_inv, Category.assoc,
-    NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerRight_app,
-    Functor.associator_hom_app, CategoryTheory.Functor.map_id, Functor.rightUnitor_hom_app,
-    Category.comp_id, Category.id_comp, equivRegularProperCurveCat_inverse_map_hom,
-    equivRegularProperCurveCat_unitIso, Iso.refl_inv, NatTrans.id_app]
+  rw [Equivalence.trans_unitInv_app, InducedCategory.comp_hom]
+  simp only [Equivalence.unitInv, equivRegularProperCurveCat_unitIso, Iso.refl_inv, NatTrans.id_app,
+    RegularProperCurveCat.equivFunctionFieldCat_unitIso, equivRegularProperCurveCat_inverse_map_hom]
   exact Category.comp_id _
 
 /-- The counit of the anti-equivalence at `F` identifies the function field of the two-chart model
@@ -467,13 +458,11 @@ lemma equivFunctionFieldCat_counitIso_hom_app (F : (FunctionFieldCat k)ᵒᵖ) :
     (equivFunctionFieldCat k).counitIso.hom.app F =
       (RegularProperCurveCat.twoChartModelFunctorCompFunctionFieldFunctorIso k).hom.app F := by
   dsimp only [equivFunctionFieldCat]
-  rw [Equivalence.trans_counitIso, Iso.trans_hom, NatTrans.comp_app, Iso.trans_hom,
-    NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app]
+  rw [Equivalence.trans_counit_app]
   -- The two sides have the same type only up to structure eta for the two-chart model, so `simp`
-  -- cannot rewrite the goal; the remaining factors are identities, removed one at a time.
-  refine (Category.id_comp _).trans ((congrArg (· ≫ _) ?_).trans (Category.id_comp _))
-  refine (congrArg _ ?_).trans (CategoryTheory.Functor.map_id _ _)
-  rfl
+  -- cannot rewrite the goal; the first factor is an identity map.
+  refine (congrArg (· ≫ _) ?_).trans (Category.id_comp _)
+  exact CategoryTheory.Functor.map_id _ _
 
 /-- The inverse of the counit of the anti-equivalence at `F` identifies `F` with the function
 field of the two-chart model of `F`. -/

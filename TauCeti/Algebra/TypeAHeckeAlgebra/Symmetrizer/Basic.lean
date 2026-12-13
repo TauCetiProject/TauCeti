@@ -237,6 +237,16 @@ theorem parabolicEigenSum_mul_Tw {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a
     rw [parabolicEigenSum_mul_T cs J ha (hJ i (by simp)), smul_mul_assoc,
       ih (fun j hj ↦ hJ j (by simp [hj])), smul_smul, pow_succ, mul_comm a]
 
+/-- The parameter sign change negates the weight of every parabolic sum. -/
+@[simp]
+theorem negEquiv_parabolicEigenSum (a : R) :
+    negEquiv R q n (parabolicEigenSum (q := q) cs J a) =
+      parabolicEigenSum (q := -q) cs J (-a) := by
+  classical
+  let := Fintype.ofFinite (cs.parabolic J)
+  simp only [parabolicEigenSum_eq_sum, map_sum, map_smul, negEquiv_Tw,
+    smul_smul, ← mul_pow, mul_neg_one]
+
 end Finite
 
 section Fintype

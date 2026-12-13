@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Path
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # The unit circle as a loop of the plane, and its radial contraction

@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Diffeomorphism.HomologyAction
 public import TauCeti.Geometry.Diffeomorphism.LieGroup
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.PSLAction
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Rotation
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.Prod.Stabilizer
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Stabilizer
@@ -30,7 +32,9 @@ rotations and the factor swap inside the symplectomorphism group, and places the
 **Product Möbius transformations.** A pair `(g, h)` of Möbius transformations acts on `S² × S²`
 by `(x, y) ↦ (g • x, h • y)`. This is a continuous homomorphism
 `TauCeti.moebiusProdHom : PSL(2, ℂ) × PSL(2, ℂ) →ₜ* Diff(S² × S²)` for the weak Whitney topology,
-since the action is jointly smooth (`Diffeomorph.prodSMulContinuousMonoidHom`).
+since the action is jointly smooth (`Diffeomorph.prodSMulContinuousMonoidHom`). Being holomorphic
+in each factor, these maps preserve the product complex structure `J₀ = i × i`
+(`TauCeti.pullback_moebiusProdHom_ofComplexManifold_prod`).
 
 **Product rotations.** For nonzero `a` and `b`, the diffeomorphism of `(g, h)` preserves `ω_{a, b}`
 exactly when `g` and `h` lie in `PSU(2)`, the image of `SU(2)` in `PSL(2, ℂ)`
@@ -61,6 +65,8 @@ Conjugating a product rotation by the swap exchanges its two factors
 
 ## Main results
 
+* `TauCeti.pullback_moebiusProdHom_ofComplexManifold_prod`: the product Möbius transformations
+  preserve the product complex structure `J₀ = i × i`.
 * `TauCeti.moebiusProdHom_mem_diffeomorphStabilizer_iff`: the product Möbius transformations
   preserving `ω_{a, b}` (`a, b ≠ 0`) are the product rotations.
 * `TauCeti.moebiusProdHom_mem_homologicallyTrivialStabilizer`: the product rotations lie in `G₀`
@@ -108,6 +114,29 @@ theorem moebiusProdHom_apply (g : PSL(2, ℂ) × PSL(2, ℂ)) :
 theorem moebiusProdHom_apply_apply (g : PSL(2, ℂ) × PSL(2, ℂ)) (x : OnePoint ℂ × OnePoint ℂ) :
     moebiusProdHom g x = (g.1 • x.1, g.2 • x.2) :=
   Diffeomorph.prodSMulContinuousMonoidHom_apply_apply g x
+
+/-- **The product Möbius transformations preserve the product complex structure.** Pulling the
+product `J₀ = i × i` of the complex structures of the two Riemann spheres back along the product
+Möbius transformation of `g` gives `J₀` again. -/
+theorem pullback_moebiusProdHom_ofComplexManifold_prod (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))).pullback
+          (moebiusProdHom g) =
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) := by
+  refine ((SmoothAlmostComplexStructure.eq_pullback_iff_isPseudoholomorphic _ _).2 ?_).symm
+  -- Each component `(x, y) ↦ g.i • pr_i (x, y)` is a Möbius transformation after a holomorphic
+  -- projection.
+  have hcomp (i : PSL(2, ℂ)) : IsPseudoholomorphic
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) (i • · : OnePoint ℂ → _) :=
+    isPseudoholomorphic_ofComplexManifold_iff.2
+      ((contMDiff_const_smul (I := 𝓘(ℂ)) (n := ω) i).mdifferentiable (by simp))
+  have h₁ : Prod.fst ∘ moebiusProdHom g = (g.1 • ·) ∘ Prod.fst := funext fun _ ↦ by simp
+  have h₂ : Prod.snd ∘ moebiusProdHom g = (g.2 • ·) ∘ Prod.snd := funext fun _ ↦ by simp
+  rw [SmoothAlmostComplexStructure.isPseudoholomorphic_prod_iff, h₁, h₂]
+  exact ⟨(hcomp g.1).comp SmoothAlmostComplexStructure.isPseudoholomorphic_fst_prod,
+    (hcomp g.2).comp SmoothAlmostComplexStructure.isPseudoholomorphic_snd_prod⟩
 
 /-- **The product Möbius transformations preserving a split form are the product rotations.** For
 nonzero `a` and `b`, the diffeomorphism `(x, y) ↦ (g • x, h • y)` of `S² × S²` preserves the split

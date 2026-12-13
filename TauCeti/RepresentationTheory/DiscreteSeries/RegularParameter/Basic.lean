@@ -53,6 +53,9 @@ the box bound is summed over the places (`TauCeti.sum_boxesBelow_le`).
   Harish-Chandra parameter.
 * `TauCeti.IsDoubledHCParameter`: `l` lists the doubled parameter of `(κ, e)`, and
   `TauCeti.isDoubledHCParameter_doubledHCParameter`: the doubled parameter listed by position.
+* `TauCeti.IsDoubledHCParameter.image_univ_eq`: the entries of a doubled parameter are those of
+  the standard sequence, and `TauCeti.IsDoubledHCParameter.even_add_card_sub_one`: they have the
+  parity of `n - 1`.
 * `TauCeti.boxesBelow`: the number of boxes in the columns of height below `n`.
 * `TauCeti.exists_isDoubledHCParameter_of_le`, `TauCeti.exists_isDoubledHCParameter`: every vector
   with distinct entries of the parity of `n - 1` is a doubled parameter.
@@ -239,6 +242,22 @@ theorem exists_eq (h : IsDoubledHCParameter κ e l) {p : ℕ} (hp : p < Fintype.
     ∃ i, l i = doubledHCParameter (Fintype.card ι) κ e p := by
   obtain ⟨σ, hσ⟩ := h.exists_equiv
   exact ⟨σ.symm ⟨p, hp⟩, by simpa only [Equiv.apply_symm_apply] using hσ (σ.symm ⟨p, hp⟩)⟩
+
+/-- A doubled parameter has the same entries as the standard decreasing sequence at the positions
+`p < card ι`. -/
+theorem image_univ_eq (h : IsDoubledHCParameter κ e l) :
+    univ.image l = (range (Fintype.card ι)).image (doubledHCParameter (Fintype.card ι) κ e) := by
+  ext y
+  simp only [mem_image, mem_univ, true_and, mem_range]
+  exact ⟨fun ⟨i, hi⟩ ↦ (h.exists_lt_eq i).imp fun _ ⟨hp, he⟩ ↦ ⟨hp, he ▸ hi⟩,
+    fun ⟨_, hp, hy⟩ ↦ (h.exists_eq hp).imp fun _ hi ↦ hi.trans hy⟩
+
+/-- The entries of a doubled parameter have the parity of `card ι - 1`. -/
+theorem even_add_card_sub_one (h : IsDoubledHCParameter κ e l) (i : ι) :
+    Even (l i + Fintype.card ι - 1) := by
+  obtain ⟨p, -, hi⟩ := h.exists_lt_eq i
+  rw [hi, doubledHCParameter_def]
+  exact ⟨columnHighestWeight (Fintype.card ι) κ e p + Fintype.card ι - 1 - p, by omega⟩
 
 /-- A bound `β` on the entries of `l` bounds every entry of the doubled parameter of `(κ, e)`. -/
 theorem abs_doubledHCParameter_le (h : IsDoubledHCParameter κ e l) {β : ℤ}

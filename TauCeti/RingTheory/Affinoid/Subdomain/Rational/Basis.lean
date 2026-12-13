@@ -258,7 +258,8 @@ theorem preimage {B : Type*} [CommRing B] [Algebra K B] (hB : IsAffinoidAlgebra 
   obtain ⟨m, g, f, h, rfl⟩ := hU
   rw [hB.preimage_maximalSpectrumComap_rationalDomain]
   refine isRationalDomain_rationalDomain ?_
-  rw [Set.range_comp, ← Set.image_insert_eq, ← Ideal.map_span, h, Ideal.map_top]
+  rw [Set.range_comp, ← Set.image_insert_eq, ← RingHom.coe_coe φ, ← Ideal.map_span, h,
+    Ideal.map_top]
 
 /-- **Rational domains are affinoid subdomains.** Every rational domain `U` of an affinoid
 algebra `A` with a complete ultrametric algebra norm is represented as an affinoid subdomain by

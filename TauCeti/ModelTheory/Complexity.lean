@@ -50,11 +50,11 @@ existential normal forms of the preservation theorems. Substituting terms for th
 variables (`FirstOrder.Language.BoundedFormula.subst`), restricting to the free variables that
 occur (`FirstOrder.Language.BoundedFormula.restrictFreeVar`), or turning its bound positions into
 free variables (`FirstOrder.Language.BoundedFormula.toFormula`), keeps a formula atomic or
-quantifier-free. So does mapping its terms and relation symbols
-(`FirstOrder.Language.BoundedFormula.mapTermRel`); in particular a formula of `L[[γ]]` is
-quantifier-free exactly when the formula of `L` obtained by turning its constants from `γ` into
-free variables is (`FirstOrder.Language.BoundedFormula.isQF_constantsVarsEquiv_iff`). This is how
-formulas with parameters are reduced to formulas of the base language.
+quantifier-free; the first and last also keep it equality-free. So does mapping its terms and
+relation symbols (`FirstOrder.Language.BoundedFormula.mapTermRel`); in particular a formula of
+`L[[γ]]` is quantifier-free exactly when the formula of `L` obtained by turning its constants from
+`γ` into free variables is (`FirstOrder.Language.BoundedFormula.isQF_constantsVarsEquiv_iff`). This
+is how formulas with parameters are reduced to formulas of the base language.
 
 Along an embedding, universal sentences and formulas pass from the target to the source and
 existential ones from the source to the target, and so do formulas equivalent to them over a theory
@@ -377,6 +377,15 @@ theorem IsQF.toFormula (h : φ.IsQF) : φ.toFormula.IsQF := by
   | falsum => exact IsQF.falsum
   | of_isAtomic h => exact h.toFormula.isQF
   | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
+
+/-- Turning the bound positions of an equality-free formula into free variables gives an
+equality-free formula. -/
+theorem IsEqualityFree.toFormula (h : φ.IsEqualityFree) : φ.toFormula.IsEqualityFree := by
+  induction h with
+  | falsum => exact IsEqualityFree.falsum
+  | rel R ts => exact IsEqualityFree.rel _ _
+  | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
+  | all _ ih => exact (ih.relabel _).all
 
 /-- Mapping the terms and relation symbols of an atomic formula gives an atomic formula. -/
 theorem IsAtomic.mapTermRel {β : Type*} {g : ℕ → ℕ}

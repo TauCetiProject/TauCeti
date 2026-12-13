@@ -101,6 +101,8 @@ inequality of arithmetic and geometric means.
   `0 < θ < 1` and finite `a` and `b`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
+* `TauCeti.sq_tsum_le_tsum_inv_mul_tsum_mul_sq`: the weighted Cauchy–Schwarz inequality
+  `(∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2` for weights `w i ≠ 0, ∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
 * `ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum`: conversely, for `0 < ρ ≤ 1`,
   `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`.
@@ -482,6 +484,46 @@ theorem inner_le_Lp_mul_Lq_tsum {ι : Type*} (f g : ι → ℝ≥0∞) {p q : �
   · exact one_div_nonneg.2 hpq.symm.nonneg
   · exact _root_.sum_le_tsum s
 
+end ENNReal
+
+namespace TauCeti
+
+open scoped ENNReal
+
+open ENNReal
+
+/-- **The weighted Cauchy–Schwarz inequality** for unconditional sums in `ℝ≥0∞`: for weights
+`w i` that are neither `0` nor `∞`,
+`(∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2`.
+The sum of `a` is finite when both the weighted sum of squares and the sum of reciprocal
+weights are finite.
+No summability hypotheses are needed; both sides may be infinite. -/
+theorem sq_tsum_le_tsum_inv_mul_tsum_mul_sq {ι : Type*} (a w : ι → ℝ≥0∞) (hw0 : ∀ i, w i ≠ 0)
+    (hw : ∀ i, w i ≠ ∞) :
+    (∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2 := by
+  -- Hölder's inequality for the factors `w i ^ (-1 / 2)` and `w i ^ (1 / 2) * a i`.
+  have h := inner_le_Lp_mul_Lq_tsum (fun i ↦ (w i) ^ (-(1 / 2 : ℝ)))
+    (fun i ↦ (w i) ^ (1 / 2 : ℝ) * a i) Real.HolderConjugate.two_two
+  have h1 (i : ι) : (w i) ^ (-(1 / 2 : ℝ)) * ((w i) ^ (1 / 2 : ℝ) * a i) = a i := by
+    rw [← mul_assoc, ← rpow_add _ _ (hw0 i) (hw i)]
+    simp
+  have h2 (i : ι) : ((w i) ^ (-(1 / 2 : ℝ))) ^ (2 : ℝ) = (w i)⁻¹ := by
+    rw [← rpow_mul]
+    norm_num [rpow_neg_one]
+  have hhalf (v : ℝ≥0∞) : (v ^ (1 / 2 : ℝ)) ^ 2 = v := by
+    simpa only [one_div, Nat.cast_ofNat] using rpow_inv_natCast_pow (by decide : 2 ≠ 0) v
+  have h3 (i : ι) : ((w i) ^ (1 / 2 : ℝ) * a i) ^ (2 : ℝ) = w i * a i ^ 2 := by
+    rw [mul_rpow_of_nonneg _ _ zero_le_two, rpow_two, rpow_two]
+    rw [hhalf]
+  simp only [h1, h2, h3] at h
+  rw [← rpow_two, ← le_rpow_inv_iff (by norm_num : (0 : ℝ) < 2),
+    mul_rpow_of_nonneg _ _ (by positivity)]
+  simpa only [one_div] using h
+
+end TauCeti
+
+namespace ENNReal
+
 /-- The `ℓᵖ` norms of an `ℝ≥0∞`-valued family decrease as the exponent grows: for `0 < p ≤ q`,
 `(∑' i, f i ^ q) ^ (1 / q) ≤ (∑' i, f i ^ p) ^ (1 / p)`. No summability hypotheses are needed;
 both sides may be infinite. This is the unconditional-sum form of `ENNReal.rpow_add_rpow_le`. -/
@@ -751,14 +793,14 @@ theorem esymm_div_choose_rpow_le_rpow_of_nonneg {k l : ℕ} (hk : 1 ≤ k) (hkl 
     (hs : ∀ a ∈ s, 0 ≤ a) :
     (s.esymm l / (card s).choose l) ^ (1 / (l : ℝ)) ≤
       (s.esymm k / (card s).choose k) ^ (1 / (k : ℝ)) := by
-  by_cases hpos : ∀ j ∈ Finset.Icc 1 l, 0 < s.esymm j
-  · exact s.esymm_div_choose_rpow_le_rpow hk hkl hpos
-  push Not at hpos
-  obtain ⟨j, hj, hj₀⟩ := hpos
-  have hl : s.esymm l = 0 :=
-    esymm_eq_zero_of_le hs (hj₀.antisymm (esymm_nonneg hs j)) (Finset.mem_Icc.mp hj).2
-  have hlR : (1 / (l : ℝ)) ≠ 0 := one_div_ne_zero (by have := hk.trans hkl; positivity)
-  rw [hl, zero_div, Real.zero_rpow hlR]
-  exact Real.rpow_nonneg (div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg _)) _
+  have hk₀ := div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg ((card s).choose k))
+  have hl₀ := div_nonneg (esymm_nonneg hs l) (Nat.cast_nonneg ((card s).choose l))
+  have hlR : (0 : ℝ) < l := by exact_mod_cast hk.trans hkl
+  -- Take the `(k l)`-th root of `S_l^k ≤ S_k^l`.
+  have hroot := Real.rpow_le_rpow (pow_nonneg hl₀ k)
+    (s.esymm_div_choose_pow_le_pow_of_nonneg hkl hs) (by positivity : 0 ≤ 1 / ((k : ℝ) * l))
+  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hl₀,
+    ← Real.rpow_mul hk₀] at hroot
+  convert hroot using 2 <;> field_simp
 
 end Multiset

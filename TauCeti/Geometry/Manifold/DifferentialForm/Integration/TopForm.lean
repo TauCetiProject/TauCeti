@@ -241,20 +241,6 @@ private theorem signed_changeChart [FiniteDimensional ℝ E] [IsManifold I 1 M]
   simpa only [Manifold.OrientationLift.signAt_of_mem _ hα,
     Manifold.OrientationLift.signAt_of_mem _ hβ] using l.sign_mul_det α β x hα hβ
 
-private theorem integral_chart_piece_refine [FiniteDimensional ℝ E]
-    (l : Manifold.OrientationLift I M (Fin k)) (φ : RoughForm I M ℝ k)
-    (hi : IntegrableTopForm φ) (b : Module.Basis (Fin k) ℝ E) (α : M)
-    {s : Set M} (c : ChartCover (I := I) s) (hc : (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ) ⊆ s)
-    {u : Set M} (hu : IsChartMeasurable I u) (hus : u ⊆ (extChartAt I α).source) :
-    (∫ y in (extChartAt I α) '' u, φ.signedInChartAt b α (fun x ↦ l.signAt α x) y ∂b.addHaar) =
-      ∑ i, ∫ y in (extChartAt I α) '' (u ∩ c.piece i),
-        φ.signedInChartAt b α (fun x ↦ l.signAt α x) y ∂b.addHaar := by
-  simpa only [ChartCover.piece_def] using setIntegral_image_extChartAt_eq_sum_disjointed α
-    (signed_coefficient_integrable l hi b α).integrableOn hu hus
-    (fun j ↦ (c.isOpen_domain j).isChartMeasurable) fun _ hx hn ↦
-      φ.signedInChartAt_eq_zero_of_notMem_tsupport b α (fun x ↦ l.signAt α x) (hus hx)
-        fun ht ↦ hn (c.covers (hc ht))
-
 private theorem coverIntegral_eq [FiniteDimensional ℝ E] [IsManifold I 1 M]
     (l : Manifold.OrientationLift I M (Fin k)) (φ : RoughForm I M ℝ k)
     (hi : IntegrableTopForm φ) (b : Module.Basis (Fin k) ℝ E) {s t : Set M}

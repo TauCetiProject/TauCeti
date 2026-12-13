@@ -222,6 +222,22 @@ theorem cappedCylinderComponent_exchangeEndData (hH : Periodic (H inf) 1) (hL : 
   rw [cappedExchangePerturbation_one hH hL, one_sub_cylindricalEndLift_one, hd,
     cappedCylinderComponent_def, exchangeEndData_one, neg_apply, neg_mul, map_neg, neg_neg]
 
+/-- **The end member of the family read on the cylinder.** For `L ≥ 2`, the pullback along the
+positive end chart `φ'_1` of the input end at `1` of the member `c = 1` of the input-exchange family
+capped at `0`, in real coordinates, is the datum `TauCeti.Floer.cappedCylinderComponent` of the
+pair of pants with exchanged inputs capped at `1`. -/
+theorem perturbationPullback_positiveEndChart_one_cappedExchangePerturbation_one
+    (hH : Periodic (H inf) 1) (hL : 2 ≤ L) (v : ℝ × ℝ) :
+    perturbationPullback (positiveEndChart one)
+        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
+        v =
+      cappedCylinderComponent (exchangeEndData H) L (Complex.equivRealProdCLM.symm v) := by
+  rw [positiveEndChart_of_endSign_eq_one endSign_one,
+    perturbationPullback_endChart_eq_cylindricalEndLift]
+  funext z x
+  rw [cappedCylinderComponent_exchangeEndData hH hL]
+
 /-- **The family on the remaining input end.** For `L ≥ 0` and `0 ≤ c ≤ 1`, on the part `s ≥ 2`
 of the input end at `1`, the pullback of the capped datum along the end lift `φ_1` sends a tangent
 vector `v` of the cylinder to `Im v · H_1(Im z)`. -/
