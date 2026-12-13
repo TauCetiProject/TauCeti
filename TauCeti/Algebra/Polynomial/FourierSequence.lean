@@ -113,10 +113,10 @@ theorem fourierSequence_map {S : Type*} [Semiring S] (f : R[X]) {φ : R →+* S}
 
 end Semiring
 
-/-- A strictly monotone ring homomorphism into a linearly ordered field preserves the variations
-of the Fourier sequence. -/
+/-- A strictly monotone ring homomorphism between linearly ordered semirings preserves the
+variations of the Fourier sequence. -/
 theorem signVariationsAt_fourierSequence_map {K R : Type*}
-    [Field K] [LinearOrder K] [Field R] [LinearOrder R]
+    [Semiring K] [LinearOrder K] [Semiring R] [LinearOrder R]
     (f : K[X]) {ι : K →+* R} (hι : StrictMono ι) (x : K) :
     signVariationsAt (fourierSequence (f.map ι)) (ι x) =
       signVariationsAt (fourierSequence f) x := by

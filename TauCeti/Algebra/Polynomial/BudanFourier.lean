@@ -151,7 +151,7 @@ theorem countP_roots_Ioc_add_signVariationsAt_le (f : K[X]) {a b : K} (hab : a �
       signVariationsAt (fourierSequence f) a := by
   obtain ⟨R, _, _, _, _, ι, hι, -⟩ := TauCeti.RealClosure.exists_realClosure K
   obtain ⟨k, hk⟩ := budan_fourier (f.map ι) (hι.monotone hab)
-  have hc := countP_roots_comp_le f (ι := ι) fun y => ι a < y ∧ y ≤ ι b
+  have hc := countP_roots_comp_le f hι.injective fun y => ι a < y ∧ y ≤ ι b
   simp only [hι.lt_iff_lt, hι.le_iff_le] at hc
   rw [signVariationsAt_fourierSequence_map f hι, signVariationsAt_fourierSequence_map f hι] at hk
   omega
@@ -163,7 +163,7 @@ theorem countP_roots_Ioi_le_signVariationsAt (f : K[X]) (a : K) :
     f.roots.countP (a < ·) ≤ signVariationsAt (fourierSequence f) a := by
   obtain ⟨R, _, _, _, _, ι, hι, -⟩ := TauCeti.RealClosure.exists_realClosure K
   obtain ⟨k, hk⟩ := budan_fourier_atTop (f.map ι) (ι a)
-  have hc := countP_roots_comp_le f (ι := ι) (ι a < ·)
+  have hc := countP_roots_comp_le f hι.injective (ι a < ·)
   simp only [hι.lt_iff_lt] at hc
   rw [signVariationsAt_fourierSequence_map f hι] at hk
   omega
@@ -176,7 +176,7 @@ theorem countP_roots_Iic_add_signVariationsAt_le (f : K[X]) (b : K) :
       signVariationsAtBot (fourierSequence f) := by
   obtain ⟨R, _, _, _, _, ι, hι, -⟩ := TauCeti.RealClosure.exists_realClosure K
   obtain ⟨k, hk⟩ := budan_fourier_atBot (f.map ι) (ι b)
-  have hc := countP_roots_comp_le f (ι := ι) (· ≤ ι b)
+  have hc := countP_roots_comp_le f hι.injective (· ≤ ι b)
   simp only [hι.le_iff_le] at hc
   rw [signVariationsAt_fourierSequence_map f hι, signVariationsAtBot_fourierSequence,
     natDegree_map_eq_of_injective hι.injective] at hk
