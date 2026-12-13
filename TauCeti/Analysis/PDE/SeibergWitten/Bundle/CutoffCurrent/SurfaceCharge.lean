@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent.Pullback
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.SurfaceIntegral
-import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+import TauCeti.Geometry.Manifold.DeRham.Integration.Exact
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 
 /-!
@@ -24,10 +24,10 @@ by `oN`, this file computes the charge `(2π)⁻¹ ∫_N g^* Θ`:
 `integralTopForm_mpullback_cutoffCurrent_eq_two_pi_mul_evalFundamentalClass_eulerClass`), where
 `e(V)` is the Euler class of `V` oriented as a complex line, its first Chern class, and
 `⟨e(V), g_*[N]⟩` its Kronecker pairing with the image of the fundamental class of `N`. The
-pullback `g^* Θ` is the cutoff current of the pulled-back line and section
-(`CovariantDerivative.IsHermitianLine.cutoffCurrent_pullback`), which differs from minus its
-curvature form by the exact form `d(χ(|α ∘ g|²) g^* τ)`. On the closed surface `N` that form
-integrates to zero, and the curvature integral is the Chern–Weil integral
+cutoff current differs from minus the curvature form `f` by the exact form `d(χ(|α|²) τ)`, whose
+pullback integrates to zero on the closed surface `N`, so `∫_N g^* Θ = -∫_N g^* f`
+(`CovariantDerivative.IsHermitianLine.integralTopForm_mpullback_cutoffCurrent_eq_neg`). The
+curvature integral is the Chern–Weil integral
 `∫_N g^* f = -2π ⟨e(V), g_*[N]⟩`
 (`CovariantDerivative.IsHermitianLine.`
 `integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass`).
@@ -47,6 +47,8 @@ of the framed charge of a disc with boundary where `α` does not vanish
 
 ## Main results
 
+* `CovariantDerivative.IsHermitianLine.integralTopForm_mpullback_cutoffCurrent_eq_neg`:
+  `∫_N g^* Θ = -∫_N g^* f` for a smooth map `g` from a closed oriented surface.
 * `CovariantDerivative.IsHermitianLine.`
   `integralTopForm_mpullback_cutoffCurrent_eq_two_pi_mul_evalFundamentalClass_eulerClass`:
   `∫_N g^* Θ = 2π ⟨e(V), g_*[N]⟩`.
@@ -83,6 +85,37 @@ variable {X : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDime
   {cov : CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
   {J : Π x : M, V x →L[ℝ] V x}
 
+/-- **The cutoff current and the curvature form have opposite integrals on a closed surface.**
+Let `(V, J, ∇)` be a Hermitian line over `M` with curvature form `f`, `α` a smooth section, `χ` a
+smooth cutoff vanishing near `0` and `Θ` the cutoff current. For a smooth map `g` from a closed
+surface oriented by `oN`, `∫_N g^* Θ = -∫_N g^* f`: the form `Θ + f = d(χ(|α|²) τ)` is exact on
+`M`, so its pullback integrates to zero on `N`. -/
+theorem integralTopForm_mpullback_cutoffCurrent_eq_neg
+    (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2)) (hL : cov.IsHermitianLine J)
+    {α : Π x : M, V x} (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) {g : N → M} (hg : ContMDiff 𝓘(ℝ, X) I ∞ g) :
+    integralTopForm oN (mpullback 𝓘(ℝ, X) I g (cov.cutoffCurrent J χ α)) =
+      -integralTopForm oN (mpullback 𝓘(ℝ, X) I g (cov.lineCurvatureForm J)) := by
+  let Θ : SmoothForm I M ℝ 2 :=
+    ⟨_, (hL.isSmoothForm_cutoffCurrent hα hχ hχ₀).mem_smoothBundleForms⟩
+  let f : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
+  let τ : SmoothForm I M ℝ 1 :=
+    ⟨_, (isSmoothForm_cutoffPhaseForm (cov := cov) hL.contMDiff hα hχ hχ₀).mem_smoothBundleForms⟩
+  -- `Θ + f = d(χ(|α|²) τ)` is exact.
+  have hexact : Θ + f ∈ exactForms I M 2 := by
+    rw [exactForms_succ]
+    refine ⟨τ, Subtype.ext ?_⟩
+    simp only [Θ, f, τ, mextDerivₗ_apply, Submodule.coe_add]
+    funext x
+    rw [Pi.add_apply, CovariantDerivative.cutoffCurrent_apply, sub_add_cancel]
+  have h := integralTopForm_mpullback_eq_zero_of_mem_exactForms oN hg hexact
+  have hΘ : IsSmoothForm 𝓘(ℝ, X) 0 (mpullback 𝓘(ℝ, X) I g (Θ : RoughForm I M ℝ 2)) :=
+    SmoothForm.coe_mpullback g hg Θ ▸ (SmoothForm.mpullback g hg Θ).isSmoothForm.of_le bot_le
+  have hf : IsSmoothForm 𝓘(ℝ, X) 0 (mpullback 𝓘(ℝ, X) I g (f : RoughForm I M ℝ 2)) :=
+    SmoothForm.coe_mpullback g hg f ▸ (SmoothForm.mpullback g hg f).isSmoothForm.of_le bot_le
+  rw [Submodule.coe_add, map_add, integralTopForm_add_of_compactSpace oN hΘ hf] at h
+  exact eq_neg_of_add_eq_zero_left h
+
 /-- **The charge of the cutoff current on a closed surface is the degree of the line.** Let
 `(V, J, ∇)` be a Hermitian line over `M`, oriented by `o` as a complex line, `α` a smooth section,
 `χ` a smooth cutoff vanishing near `0` and `Θ` the cutoff current. For a smooth map `g` from a
@@ -98,35 +131,7 @@ theorem integralTopForm_mpullback_cutoffCurrent_eq_two_pi_mul_evalFundamentalCla
       2 * π * ((oN.toHomologicalOrientation hX).evalFundamentalClass hX
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g)
           (o.eulerClass hL.finrank_eq_two)).down := by
-  -- On `N`, the cutoff current `Θ` and the curvature form `f` of the pulled-back line and section
-  -- add up to the exact form `dτ`, with `τ` the cutoff phase form.
-  have hLg := hL.pullback g
-  let αg : Π y, (ContinuousMap.ofClass g *ᵖ V) y := fun y ↦ α (g y)
-  have hαg : ContMDiff 𝓘(ℝ, X) (𝓘(ℝ, X).prod 𝓘(ℝ, F)) ∞
-      (fun y ↦ TotalSpace.mk' F (E := ContinuousMap.ofClass g *ᵖ V) y (αg y)) :=
-    (Bundle.Pullback.contMDiff_mk_iff (ContinuousMap.ofClass g) g.contMDiff).2
-      (hα.comp g.contMDiff)
-  let Θ : SmoothForm 𝓘(ℝ, X) N ℝ 2 :=
-    ⟨_, (hLg.isSmoothForm_cutoffCurrent hαg hχ hχ₀).mem_smoothBundleForms⟩
-  let f : SmoothForm 𝓘(ℝ, X) N ℝ 2 := ⟨_, hLg.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
-  let τ : SmoothForm 𝓘(ℝ, X) N ℝ 1 :=
-    ⟨_, (isSmoothForm_cutoffPhaseForm (cov := cov.pullback (J := 𝓘(ℝ, X)) (ContinuousMap.ofClass g))
-      hLg.contMDiff hαg hχ hχ₀).mem_smoothBundleForms⟩
-  have hexact : Θ + f ∈ exactForms 𝓘(ℝ, X) N 2 := by
-    rw [exactForms_succ]
-    refine ⟨τ, Subtype.ext ?_⟩
-    simp only [Θ, f, τ, mextDerivₗ_apply, Submodule.coe_add]
-    funext y
-    -- `rw` cannot rewrite the cutoff current here: its motive retypes the fibres of the pullback
-    -- bundle, which are those of `V` only by definition.
-    exact ((congrArg (· + _) (CovariantDerivative.cutoffCurrent_apply _ _ y)).trans
-      (sub_add_cancel _ _)).symm
-  have hf : (f : RoughForm 𝓘(ℝ, X) N ℝ 2) = mpullback 𝓘(ℝ, X) I g (cov.lineCurvatureForm J) :=
-    hL.lineCurvatureForm_pullback g
-  have h := integralTopForm_eq_zero_of_mem_exactForms oN hexact
-  rw [Submodule.coe_add, integralTopForm_add_of_compactSpace oN (Θ.isSmoothForm.of_le bot_le)
-    (f.isSmoothForm.of_le bot_le)] at h
-  rw [← hL.cutoffCurrent_pullback hα hχ hχ₀ g, eq_neg_of_add_eq_zero_left h, hf,
+  rw [integralTopForm_mpullback_cutoffCurrent_eq_neg oN hL hα hχ hχ₀ g.contMDiff,
     integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
       hX oN hL o hJo g, neg_neg]
 
