@@ -72,10 +72,15 @@ instance isProbabilityMeasure_isingGibbs [MeasurableSpace (V → Bool)] (β : �
     IsProbabilityMeasure (G.isingGibbs β) :=
   isProbabilityMeasure_gibbs _ _
 
-/-- The Ising law gives every configuration positive mass. -/
-theorem isingGibbs_singleton_pos [MeasurableSpace (V → Bool)]
-    [MeasurableSingletonClass (V → Bool)] (β : ℝ) (x : V → Bool) : 0 < G.isingGibbs β {x} :=
-  gibbs_singleton_pos _ _ _
+/-- The Ising law gives every configuration positive mass, for every σ-algebra. -/
+theorem isingGibbs_singleton_pos [MeasurableSpace (V → Bool)] (β : ℝ) (x : V → Bool) :
+    0 < G.isingGibbs β {x} := by
+  classical
+  -- the atom at `x` alone gives `{x}` a positive mass
+  rw [isingGibbs_def, gibbs_eq_sum_smul_dirac, FunLike.coe_sum, Finset.sum_apply]
+  refine lt_of_lt_of_le ?_ (single_le_sum (fun _ _ ↦ zero_le) (mem_univ x))
+  rw [_root_.smul_apply, smul_eq_mul, Measure.dirac_apply_of_mem (Set.mem_singleton x), mul_one]
+  exact ENNReal.ofReal_pos.2 (div_pos (exp_pos _) (sum_pos (fun _ _ ↦ exp_pos _) ⟨x, mem_univ x⟩))
 
 /-! ### The sum of the spins of the neighbours -/
 
