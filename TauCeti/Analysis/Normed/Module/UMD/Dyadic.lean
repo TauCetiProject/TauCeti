@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.PaleyWalsh.Refinement
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteModel
+import TauCeti.Probability.Independence.FairBits
 
 /-!
 # Cube bounds on finite binary models and dyadic filtrations

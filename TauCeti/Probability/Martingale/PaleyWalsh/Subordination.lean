@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.PaleyWalsh.Cube
 import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Probability.Martingale.Subordination.Simple
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Independence.FairBits
 
 /-!
 # Differential subordination on Hilbert-valued binary cubes
