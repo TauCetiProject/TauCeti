@@ -175,27 +175,17 @@ theorem sum_glueEulerChar_mul (χ₁ : Region₁ → ℤ) (χ₂ : Region₂ →
           ∑ i : Fin n, (D (glueRegionLeft H₁ H₂ (H₁.borderRegion i.castSucc)) : ℚ) := by
   -- The sums over the fibres of the two gluing maps, weighted by the values of `D` on the
   -- fibres, regroup into sums over the regions of `H₁` and of `H₂`.
-  have h₁ : ∑ ρ, (∑ r with glueRegionLeft H₁ H₂ r = ρ, (χ₁ r : ℚ)) * D ρ =
-      ∑ r, (χ₁ r : ℚ) * D (glueRegionLeft H₁ H₂ r) := by
-    rw [← sum_fiberwise univ (glueRegionLeft H₁ H₂) fun r =>
-      (χ₁ r : ℚ) * D (glueRegionLeft H₁ H₂ r)]
-    refine sum_congr rfl fun ρ _ => ?_
-    rw [sum_mul]
-    exact sum_congr rfl fun r hr => by rw [(mem_filter.1 hr).2]
-  have h₂ : ∑ ρ, (∑ r with glueRegionRight H₁ H₂ r = ρ, (χ₂ r : ℚ)) * D ρ =
-      ∑ r, (χ₂ r : ℚ) * D (glueRegionRight H₁ H₂ r) := by
-    rw [← sum_fiberwise univ (glueRegionRight H₁ H₂) fun r =>
-      (χ₂ r : ℚ) * D (glueRegionRight H₁ H₂ r)]
-    refine sum_congr rfl fun ρ _ => ?_
-    rw [sum_mul]
-    exact sum_congr rfl fun r hr => by rw [(mem_filter.1 hr).2]
+  have hleft := sum_sum_filter_mul_eq_sum_mul_comp (s := univ) (t := univ)
+    (g := glueRegionLeft H₁ H₂) (fun _ _ => mem_univ _) (fun r => (χ₁ r : ℚ)) fun ρ => (D ρ : ℚ)
+  have hright := sum_sum_filter_mul_eq_sum_mul_comp (s := univ) (t := univ)
+    (g := glueRegionRight H₁ H₂) (fun _ _ => mem_univ _) (fun r => (χ₂ r : ℚ)) fun ρ => (D ρ : ℚ)
   have hcount : ∑ ρ, (#{i : Fin n | glueRegionLeft H₁ H₂ (H₁.borderRegion i.castSucc) = ρ} : ℚ) *
       D ρ = ∑ i : Fin n, (D (glueRegionLeft H₁ H₂ (H₁.borderRegion i.castSucc)) : ℚ) := by
     simpa only [nsmul_eq_mul] using sum_card_filter_nsmul_eq_sum_comp (s := univ) (t := univ)
       (g := fun i : Fin n => glueRegionLeft H₁ H₂ (H₁.borderRegion i.castSucc))
       (fun _ _ => mem_univ _) fun ρ => (D ρ : ℚ)
   simp only [glueEulerChar_apply, Int.cast_sub, Int.cast_add, Int.cast_sum, Int.cast_natCast,
-    sub_mul, add_mul, sum_sub_distrib, sum_add_distrib, h₁, h₂, hcount]
+    sub_mul, add_mul, sum_sub_distrib, sum_add_distrib, hleft, hright, hcount]
 
 omit [Fintype Point₁] [Fintype Point₂] [Fintype Region₁] [Fintype Region₂] in
 /-- The multiplicities of a glued domain along the arcs of the gluing, read in `H₂`: the interval
