@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Analysis.MeanInequalities.LogSum
 
 /-!
 # Baum–Eagon growth transforms of polynomials on products of simplices
@@ -115,172 +119,6 @@ theorem growthTransform_eq_div_of_blockTotal_ne_zero {P : MvPolynomial σ ℝ} {
 
 end Definitions
 
-section PolynomialHelpers
-
-variable {σ : Type*}
-
-/-- Evaluating a polynomial with nonnegative coefficients at a nonnegative vector yields a
-nonnegative value. -/
-theorem eval_nonneg_of_coeff_nonneg {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
-    {x : σ → ℝ} (hx : ∀ j, 0 ≤ x j) : 0 ≤ MvPolynomial.eval x P := by
-  rw [MvPolynomial.eval_eq]
-  exact Finset.sum_nonneg fun m _ ↦
-    mul_nonneg (hP m) (Finset.prod_nonneg fun k _ ↦ pow_nonneg (hx k) _)
-
-/-- Every partial derivative of a polynomial with nonnegative coefficients has nonnegative
-coefficients. -/
-theorem coeff_pderiv_nonneg {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m) (j : σ)
-    (m : σ →₀ ℕ) : 0 ≤ (MvPolynomial.pderiv j P).coeff m := by
-  rw [MvPolynomial.coeff_pderiv]
-  exact mul_nonneg (hP _) (by positivity)
-
-/-- Evaluating a partial derivative of a polynomial with nonnegative coefficients at a nonnegative
-vector yields a nonnegative value. -/
-theorem eval_pderiv_nonneg_of_coeff_nonneg {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
-    {x : σ → ℝ} (hx : ∀ k, 0 ≤ x k) (j : σ) :
-    0 ≤ MvPolynomial.eval x (MvPolynomial.pderiv j P) :=
-  eval_nonneg_of_coeff_nonneg (coeff_pderiv_nonneg hP j) hx
-
-/-- Expansion of `x j * (∂P/∂X_j)(x)` over the monomials of `P`. -/
-theorem mul_eval_pderiv_eq_sum (P : MvPolynomial σ ℝ) (x : σ → ℝ) (j : σ) :
-    x j * MvPolynomial.eval x (MvPolynomial.pderiv j P) =
-      ∑ m ∈ P.support, P.coeff m * (m j : ℝ) * ∏ k ∈ m.support, x k ^ m k := by
-  have h : MvPolynomial.X j * MvPolynomial.pderiv j P =
-      ∑ m ∈ P.support, m j • MvPolynomial.monomial m (P.coeff m) := by
-    conv_lhs => rw [P.as_sum]
-    rw [map_sum, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun m _ ↦ MvPolynomial.X_mul_pderiv_monomial
-  have hev := congrArg (MvPolynomial.eval x) h
-  simp only [map_mul, MvPolynomial.eval_X, map_sum, nsmul_eq_mul, map_natCast,
-    MvPolynomial.eval_monomial, Finsupp.prod] at hev
-  rw [hev]
-  exact Finset.sum_congr rfl fun m _ ↦ by ring
-
-end PolynomialHelpers
-
-section Gibbs
-
-private lemma gibbs_jensen_setup {α : Type*} (s : Finset α)
-    {w y : α → ℝ} (hw : ∀ k ∈ s, 0 ≤ w k) (hW : 0 < ∑ k ∈ s, w k)
-    (hy : ∀ k ∈ s, 0 ≤ y k) (hysum : ∑ k ∈ s, y k ≤ 1)
-    (hypos : ∀ k ∈ s, 0 < w k → 0 < y k) :
-    let W := ∑ j ∈ s, w j
-    let t := s.filter fun k ↦ 0 < w k
-    (∑ k ∈ t, w k / W = 1) ∧
-    (∑ k ∈ t, (w k / W) • (y k * W / w k) = ∑ k ∈ t, y k) ∧
-    (0 < ∑ k ∈ t, y k) ∧
-    (∑ k ∈ t, y k ≤ 1) ∧
-    (∑ k ∈ t, w k * (Real.log (w k / W) - Real.log (y k)) =
-      -(W * ∑ k ∈ t, (w k / W) * Real.log (y k * W / w k))) := by
-  intro W t
-  have hwt : ∑ k ∈ t, w k = W := by
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun k hks hkt ↦ ?_
-    exact le_antisymm (not_lt.mp (by simpa [t, hks] using hkt)) (hw k hks)
-  have hp_sum : ∑ k ∈ t, w k / W = 1 := by
-    simp_rw [div_eq_mul_inv]
-    rw [← Finset.sum_mul, hwt, mul_inv_cancel₀ hW.ne']
-  have hlin : ∑ k ∈ t, (w k / W) • (y k * W / w k) = ∑ k ∈ t, y k := by
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hwk : 0 < w k := (Finset.mem_filter.mp hk).2
-    simp only [smul_eq_mul]
-    rw [div_mul_div_comm, mul_comm (w k), mul_div_mul_right _ _ hwk.ne',
-      mul_div_cancel_right₀ _ hW.ne']
-  have hyt_pos : 0 < ∑ k ∈ t, y k := by
-    have hne : t.Nonempty := by
-      by_contra hempty
-      rw [Finset.not_nonempty_iff_eq_empty] at hempty
-      rw [hempty, Finset.sum_empty] at hwt; linarith
-    exact Finset.sum_pos (fun k hk ↦ hypos k (Finset.mem_of_mem_filter k hk)
-      (Finset.mem_filter.mp hk).2) hne
-  have hyt_le : ∑ k ∈ t, y k ≤ 1 :=
-    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-      fun k hks _ ↦ hy k hks).trans hysum
-  have hrew : ∑ k ∈ t, w k * (Real.log (w k / W) - Real.log (y k)) =
-      -(W * ∑ k ∈ t, (w k / W) * Real.log (y k * W / w k)) := by
-    rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hwk : 0 < w k := (Finset.mem_filter.mp hk).2
-    have hyk : 0 < y k := hypos k (Finset.mem_of_mem_filter k hk) hwk
-    have h1 : y k * W / w k = y k / (w k / W) := by field_simp [hW.ne', hwk.ne']
-    rw [h1, Real.log_div hyk.ne' (div_pos hwk hW).ne', ← mul_assoc, mul_div_cancel₀ _ hW.ne']
-    ring
-  exact ⟨hp_sum, hlin, hyt_pos, hyt_le, hrew⟩
-
-/-- Discrete Gibbs inequality: for nonnegative weights `w` on `s` with positive total
-`W = ∑ k ∈ s, w k` and nonnegative `y` with `∑ k ∈ s, y k ≤ 1` and `y k > 0` whenever `w k > 0`,
-`∑_{k ∈ s, w k > 0} w k * (log (w k / W) - log (y k)) ≥ 0`. -/
-theorem sum_mul_log_div_sub_log_nonneg {α : Type*} (s : Finset α)
-    {w y : α → ℝ} (hw : ∀ k ∈ s, 0 ≤ w k) (hW : 0 < ∑ k ∈ s, w k)
-    (hy : ∀ k ∈ s, 0 ≤ y k) (hysum : ∑ k ∈ s, y k ≤ 1)
-    (hypos : ∀ k ∈ s, 0 < w k → 0 < y k) :
-    0 ≤ ∑ k ∈ s with 0 < w k, w k * (Real.log (w k / ∑ j ∈ s, w j) - Real.log (y k)) := by
-  set W := ∑ j ∈ s, w j
-  set t := s.filter fun k ↦ 0 < w k
-  obtain ⟨hp_sum, hlin, hyt_pos, hyt_le, hrew⟩ := gibbs_jensen_setup s hw hW hy hysum hypos
-  have hJ := strictConcaveOn_log_Ioi.concaveOn.le_map_sum (t := t)
-    (w := fun k ↦ w k / W) (p := fun k ↦ y k * W / w k)
-    (fun k hk ↦ div_nonneg (hw k (Finset.mem_of_mem_filter k hk)) hW.le) hp_sum
-    (fun k hk ↦ Set.mem_Ioi.mpr (div_pos (mul_pos (hypos k (Finset.mem_of_mem_filter k hk)
-      (Finset.mem_filter.mp hk).2) hW) (Finset.mem_filter.mp hk).2))
-  rw [hlin] at hJ
-  have hlog_le : ∑ k ∈ t, (w k / W) * Real.log (y k * W / w k) ≤ 0 := by
-    calc ∑ k ∈ t, (w k / W) * Real.log (y k * W / w k)
-        ≤ Real.log (∑ k ∈ t, y k) := by simpa only [smul_eq_mul] using hJ
-      _ ≤ Real.log 1 := Real.log_le_log hyt_pos hyt_le
-      _ = 0 := Real.log_one
-  rw [hrew]
-  nlinarith
-
-/-- Equality case of the discrete Gibbs inequality: when `∑ k ∈ s, y k = 1` and the Gibbs sum
-vanishes, `y k = w k / ∑ j ∈ s, w j` for every `k ∈ s`. -/
-theorem eq_div_sum_of_sum_mul_log_div_sub_log_eq_zero {α : Type*} (s : Finset α)
-    {w y : α → ℝ} (hw : ∀ k ∈ s, 0 ≤ w k) (hW : 0 < ∑ k ∈ s, w k)
-    (hy : ∀ k ∈ s, 0 ≤ y k) (hysum : ∑ k ∈ s, y k = 1)
-    (hypos : ∀ k ∈ s, 0 < w k → 0 < y k)
-    (heq : ∑ k ∈ s with 0 < w k, w k * (Real.log (w k / ∑ j ∈ s, w j) - Real.log (y k)) = 0) :
-    ∀ k ∈ s, y k = w k / ∑ j ∈ s, w j := by
-  classical
-  set W := ∑ j ∈ s, w j
-  set t := s.filter fun k ↦ 0 < w k
-  obtain ⟨hp_sum, hlin, hyt_pos, hyt_le, hrew⟩ := gibbs_jensen_setup s hw hW hy hysum.le hypos
-  have hsum_zero : ∑ k ∈ t, (w k / W) * Real.log (y k * W / w k) = 0 := by
-    rw [hrew] at heq; nlinarith
-  have hmem : ∀ k ∈ t, y k * W / w k ∈ Set.Ioi (0 : ℝ) := fun k hk ↦
-    Set.mem_Ioi.mpr (div_pos (mul_pos (hypos k (Finset.mem_of_mem_filter k hk)
-      (Finset.mem_filter.mp hk).2) hW) (Finset.mem_filter.mp hk).2)
-  have hJ := strictConcaveOn_log_Ioi.concaveOn.le_map_sum (t := t)
-    (w := fun k ↦ w k / W) (p := fun k ↦ y k * W / w k)
-    (fun k hk ↦ div_nonneg (hw k (Finset.mem_of_mem_filter k hk)) hW.le) hp_sum hmem
-  rw [hlin] at hJ
-  have hlog_eq : Real.log (∑ k ∈ t, y k) = 0 := by
-    have hle : Real.log (∑ k ∈ t, y k) ≤ 0 :=
-      (Real.log_le_log hyt_pos hyt_le).trans Real.log_one.le
-    have hge : 0 ≤ Real.log (∑ k ∈ t, y k) := by simpa only [smul_eq_mul, hsum_zero] using hJ
-    linarith
-  have hyt_eq : ∑ k ∈ t, y k = 1 := by
-    have := congrArg Real.exp hlog_eq
-    rwa [Real.exp_log hyt_pos, Real.exp_zero] at this
-  have hJeq : Real.log (∑ k ∈ t, (w k / W) • (y k * W / w k)) =
-      ∑ k ∈ t, (w k / W) • Real.log (y k * W / w k) := by
-    rw [hlin, hlog_eq]; simpa only [smul_eq_mul] using hsum_zero.symm
-  have hconst := (strictConcaveOn_log_Ioi.map_sum_eq_iff
-    (fun k hk ↦ div_pos (Finset.mem_filter.mp hk).2 hW) hp_sum hmem).mp hJeq
-  intro k hks
-  by_cases hwk : 0 < w k
-  · have hck := hconst k (Finset.mem_filter.mpr ⟨hks, hwk⟩)
-    rw [hlin, hyt_eq] at hck
-    field_simp [hW.ne', hwk.ne'] at hck ⊢; linarith
-  · have hw0 : w k = 0 := le_antisymm (not_lt.mp hwk) (hw k hks)
-    have hcompl : ∑ j ∈ s \ t, y j = 0 := by
-      have hadd := Finset.sum_sdiff (Finset.filter_subset (fun j ↦ 0 < w j) s) (f := y)
-      linarith
-    have hy0 : y k = 0 := (Finset.sum_eq_zero_iff_of_nonneg
-      (fun j hj ↦ hy j (Finset.mem_sdiff.mp hj).1)).mp hcompl k
-        (Finset.mem_sdiff.mpr ⟨hks, by simpa [t, hks] using hwk⟩)
-    simp [hw0, hy0]
-
-end Gibbs
-
 section GrowthTransform
 
 variable {σ ι : Type*} [Fintype σ] [DecidableEq ι]
@@ -290,7 +128,8 @@ is nonnegative. -/
 theorem blockTotal_nonneg {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
     (b : σ → ι) {x : σ → ℝ} (hx : ∀ k, 0 ≤ x k) (j : σ) :
     0 ≤ blockTotal P b x j :=
-  Finset.sum_nonneg fun k _ ↦ mul_nonneg (hx k) (eval_pderiv_nonneg_of_coeff_nonneg hP hx k)
+  Finset.sum_nonneg fun k _ ↦
+    mul_nonneg (hx k) (MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg hP hx k)
 
 /-- The Baum–Eagon growth transform maps `ProdSimplex b` into itself whenever `P` has nonnegative
 coefficients. -/
@@ -301,7 +140,8 @@ theorem growthTransform_mem_prodSimplex (P : MvPolynomial σ ℝ) (hP : ∀ m, 0
   · rw [growthTransform_apply]
     split_ifs
     · exact hx.1 j
-    · exact div_nonneg (mul_nonneg (hx.1 j) (eval_pderiv_nonneg_of_coeff_nonneg hP hx.1 j))
+    · exact div_nonneg
+        (mul_nonneg (hx.1 j) (MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg hP hx.1 j))
         (blockTotal_nonneg hP b hx.1 j)
   · by_cases hW : blockTotal P b x j = 0
     · calc ∑ k with b k = b j, growthTransform P b x k
@@ -330,10 +170,10 @@ theorem growthTransform_eq_self_of_eval_eq_zero {P : MvPolynomial σ ℝ} (hP : 
   have hterm : ∀ m ∈ P.support, P.coeff m * ∏ k ∈ m.support, x k ^ m k = 0 := by
     rw [MvPolynomial.eval_eq] at h0
     exact (Finset.sum_eq_zero_iff_of_nonneg fun m _ ↦
-      mul_nonneg (hP m) (Finset.prod_nonneg fun k _ ↦ pow_nonneg (hx k) _)).mp h0
+      MvPolynomial.coeff_mul_prod_pow_nonneg hP hx m).mp h0
   have hw0 : ∀ j, x j * MvPolynomial.eval x (MvPolynomial.pderiv j P) = 0 := by
     intro j
-    rw [mul_eval_pderiv_eq_sum]
+    rw [P.mul_eval_pderiv_eq_sum]
     refine Finset.sum_eq_zero fun m hm ↦ ?_
     have htm := hterm m hm
     calc P.coeff m * (m j : ℝ) * ∏ k ∈ m.support, x k ^ m k
@@ -343,34 +183,38 @@ theorem growthTransform_eq_self_of_eval_eq_zero {P : MvPolynomial σ ℝ} (hP : 
   apply growthTransform_eq_self_of_blockTotal_eq_zero
   simp [blockTotal_def, hw0]
 
+omit [Fintype σ] in
+private lemma pos_of_mul_eval_pderiv_pos {P : MvPolynomial σ ℝ} {x : σ → ℝ} (hx : ∀ j, 0 ≤ x j)
+    {j : σ} (hw : 0 < x j * MvPolynomial.eval x (MvPolynomial.pderiv j P)) : 0 < x j := by
+  by_contra hx0
+  have : x j = 0 := le_antisymm (not_lt.mp hx0) (hx j)
+  simp [this] at hw
+
 private lemma pos_of_mem_active_monomial {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
     (b : σ → ι) {x : σ → ℝ} (hx : x ∈ ProdSimplex b) {m : σ →₀ ℕ} (hm : m ∈ P.support)
     (htm : 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k) {j : σ} (hj : j ∈ m.support) :
     0 < x j ∧ 0 < x j * MvPolynomial.eval x (MvPolynomial.pderiv j P) ∧
       0 < growthTransform P b x j := by
-  set w : σ → ℝ := fun k ↦ x k * MvPolynomial.eval x (MvPolynomial.pderiv k P)
-  have hw_nn : ∀ k, 0 ≤ w k := fun k ↦
-    mul_nonneg (hx.1 k) (eval_pderiv_nonneg_of_coeff_nonneg hP hx.1 k)
+  have hw_nn : ∀ k, 0 ≤ x k * MvPolynomial.eval x (MvPolynomial.pderiv k P) := fun k ↦
+    mul_nonneg (hx.1 k) (MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg hP hx.1 k)
   have hmj : (0 : ℝ) < (m j : ℝ) :=
     Nat.cast_pos.mpr (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj))
-  have hwj : 0 < w j := by
-    rw [show w j = ∑ n ∈ P.support, P.coeff n * (n j : ℝ) * ∏ k ∈ n.support, x k ^ n k from
-      mul_eval_pderiv_eq_sum P x j]
+  have hwj : 0 < x j * MvPolynomial.eval x (MvPolynomial.pderiv j P) := by
+    rw [P.mul_eval_pderiv_eq_sum]
     have hterm_j : 0 < P.coeff m * (m j : ℝ) * ∏ k ∈ m.support, x k ^ m k := by
       have : P.coeff m * (m j : ℝ) * ∏ k ∈ m.support, x k ^ m k =
           (m j : ℝ) * (P.coeff m * ∏ k ∈ m.support, x k ^ m k) := by ring
       rw [this]; exact mul_pos hmj htm
     exact lt_of_lt_of_le hterm_j (Finset.single_le_sum
       (f := fun n ↦ P.coeff n * (n j : ℝ) * ∏ k ∈ n.support, x k ^ n k)
-      (fun n _ ↦ mul_nonneg (mul_nonneg (hP n) (Nat.cast_nonneg _))
-        (Finset.prod_nonneg fun k _ ↦ pow_nonneg (hx.1 k) _)) hm)
-  have hxj : 0 < x j := by
-    by_contra hx0
-    have : x j = 0 := le_antisymm (not_lt.mp hx0) (hx.1 j)
-    simp [w, this] at hwj
+      (fun n _ ↦ by
+        rw [mul_right_comm]
+        exact mul_nonneg (MvPolynomial.coeff_mul_prod_pow_nonneg hP hx.1 n) (Nat.cast_nonneg _)) hm)
+  have hxj : 0 < x j := pos_of_mul_eval_pderiv_pos hx.1 hwj
   have hW : 0 < blockTotal P b x j := by
     rw [blockTotal_def]
-    exact lt_of_lt_of_le hwj (Finset.single_le_sum (f := w)
+    exact lt_of_lt_of_le hwj (Finset.single_le_sum
+      (f := fun k ↦ x k * MvPolynomial.eval x (MvPolynomial.pderiv k P))
       (s := Finset.univ.filter fun k ↦ b k = b j)
       (fun k _ ↦ hw_nn k) (Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩))
   have hTj : 0 < growthTransform P b x j := by
@@ -378,22 +222,35 @@ private lemma pos_of_mem_active_monomial {P : MvPolynomial σ ℝ} (hP : ∀ m, 
     exact div_pos hwj hW
   exact ⟨hxj, hwj, hTj⟩
 
+private lemma active_monomial_prod_pos {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
+    (b : σ → ι) {x : σ → ℝ} (hx : x ∈ ProdSimplex b) {m : σ →₀ ℕ} (hm : m ∈ P.support)
+    (htm : 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k) :
+    (∀ j ∈ m.support, 0 < x j ∧ 0 < growthTransform P b x j) ∧
+      0 < ∏ k ∈ m.support, x k ^ m k ∧
+      0 < ∏ k ∈ m.support, growthTransform P b x k ^ m k := by
+  have hm_pos : ∀ j ∈ m.support, 0 < x j ∧ 0 < growthTransform P b x j := fun j hj ↦
+    let h := pos_of_mem_active_monomial hP b hx hm htm hj
+    ⟨h.1, h.2.2⟩
+  exact ⟨hm_pos, Finset.prod_pos fun k hk ↦ pow_pos (hm_pos k hk).1 _,
+    Finset.prod_pos fun k hk ↦ pow_pos (hm_pos k hk).2 _⟩
+
 private lemma sum_weight_log_eq_sum_monomial_log {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
     {x T : σ → ℝ} (hx : ∀ j, 0 ≤ x j) :
-    let w : σ → ℝ := fun j ↦ x j * MvPolynomial.eval x (MvPolynomial.pderiv j P)
-    let term : (σ →₀ ℕ) → ℝ := fun m ↦ P.coeff m * ∏ k ∈ m.support, x k ^ m k
-    let A := P.support.filter fun m ↦ 0 < term m
-    ∑ j with 0 < w j, w j * (Real.log (T j) - Real.log (x j)) =
-      ∑ m ∈ A, term m * ∑ j ∈ m.support, (m j : ℝ) * (Real.log (T j) - Real.log (x j)) := by
+    ∑ j with 0 < x j * MvPolynomial.eval x (MvPolynomial.pderiv j P),
+      (x j * MvPolynomial.eval x (MvPolynomial.pderiv j P)) * (Real.log (T j) - Real.log (x j)) =
+      ∑ m ∈ P.support.filter (fun m ↦ 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k),
+        (P.coeff m * ∏ k ∈ m.support, x k ^ m k) *
+          ∑ j ∈ m.support, (m j : ℝ) * (Real.log (T j) - Real.log (x j)) := by
   classical
-  intro w term A
-  have hterm_nn : ∀ m, 0 ≤ term m := fun m ↦
-    mul_nonneg (hP m) (Finset.prod_nonneg fun k _ ↦ pow_nonneg (hx k) _)
+  set w : σ → ℝ := fun j ↦ x j * MvPolynomial.eval x (MvPolynomial.pderiv j P) with hw
+  set term : (σ →₀ ℕ) → ℝ := fun m ↦ P.coeff m * ∏ k ∈ m.support, x k ^ m k
+  set A := P.support.filter fun m ↦ 0 < term m
+  have hterm_nn : ∀ m, 0 ≤ term m := fun m ↦ MvPolynomial.coeff_mul_prod_pow_nonneg hP hx m
   have hw_nn : ∀ j, 0 ≤ w j := fun j ↦
-    mul_nonneg (hx j) (eval_pderiv_nonneg_of_coeff_nonneg hP hx j)
+    mul_nonneg (hx j) (MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg hP hx j)
   have hwA : ∀ j : σ, w j = ∑ m ∈ A, term m * (m j : ℝ) := fun j ↦ by
-    rw [show w j = ∑ m ∈ P.support, P.coeff m * (m j : ℝ) * ∏ k ∈ m.support, x k ^ m k from
-      mul_eval_pderiv_eq_sum P x j]
+    simp only [hw]
+    rw [P.mul_eval_pderiv_eq_sum]
     symm
     refine (Finset.sum_subset (Finset.filter_subset _ _) fun m hm hmA ↦ ?_).trans
       (Finset.sum_congr rfl fun m _ ↦ by simp only [term]; ring)
@@ -417,32 +274,28 @@ private lemma sum_weight_log_eq_sum_monomial_log {P : MvPolynomial σ ℝ} (hP :
 
 private lemma active_monomial_ratio_sum_bounds {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
     (b : σ → ι) {x : σ → ℝ} (hx : x ∈ ProdSimplex b) (hPx : 0 < MvPolynomial.eval x P) :
-    let T := growthTransform P b x
-    let term : (σ →₀ ℕ) → ℝ := fun m ↦ P.coeff m * ∏ k ∈ m.support, x k ^ m k
-    let A := P.support.filter fun m ↦ 0 < term m
-    (∑ m ∈ A, term m = MvPolynomial.eval x P) ∧
-    (0 < ∑ m ∈ A, (term m / MvPolynomial.eval x P) *
-      ((∏ k ∈ m.support, T k ^ m k) / ∏ k ∈ m.support, x k ^ m k)) ∧
-    (∑ m ∈ A, (term m / MvPolynomial.eval x P) *
-      ((∏ k ∈ m.support, T k ^ m k) / ∏ k ∈ m.support, x k ^ m k) ≤
-      MvPolynomial.eval T P / MvPolynomial.eval x P) := by
+    (∑ m ∈ P.support.filter (fun m ↦ 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k),
+      P.coeff m * ∏ k ∈ m.support, x k ^ m k = MvPolynomial.eval x P) ∧
+    (0 < ∑ m ∈ P.support.filter (fun m ↦ 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k),
+      ((P.coeff m * ∏ k ∈ m.support, x k ^ m k) / MvPolynomial.eval x P) *
+        ((∏ k ∈ m.support, growthTransform P b x k ^ m k) / ∏ k ∈ m.support, x k ^ m k)) ∧
+    (∑ m ∈ P.support.filter (fun m ↦ 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k),
+      ((P.coeff m * ∏ k ∈ m.support, x k ^ m k) / MvPolynomial.eval x P) *
+        ((∏ k ∈ m.support, growthTransform P b x k ^ m k) / ∏ k ∈ m.support, x k ^ m k) ≤
+      MvPolynomial.eval (growthTransform P b x) P / MvPolynomial.eval x P) := by
   classical
-  intro T term A
+  set T := growthTransform P b x
+  set term : (σ →₀ ℕ) → ℝ := fun m ↦ P.coeff m * ∏ k ∈ m.support, x k ^ m k
+  set A := P.support.filter fun m ↦ 0 < term m
   have hTmem : T ∈ ProdSimplex b := growthTransform_mem_prodSimplex P hP b hx
-  have hterm_nn : ∀ m, 0 ≤ term m := fun m ↦
-    mul_nonneg (hP m) (Finset.prod_nonneg fun k _ ↦ pow_nonneg (hx.1 k) _)
   have hsumA : ∑ m ∈ A, term m = MvPolynomial.eval x P := by
     rw [MvPolynomial.eval_eq]
     refine Finset.sum_subset (Finset.filter_subset _ _) fun m hm hmA ↦ ?_
-    exact le_antisymm (not_lt.mp (by simpa [A, hm] using hmA)) (hterm_nn m)
-  have hm_pos : ∀ m ∈ A, ∀ j ∈ m.support, 0 < x j ∧ 0 < T j := fun m hm j hj ↦
-    let h := pos_of_mem_active_monomial hP b hx (Finset.mem_of_mem_filter m hm)
-      (Finset.mem_filter.mp hm).2 hj
-    ⟨h.1, h.2.2⟩
-  have hTprod_pos : ∀ m ∈ A, 0 < ∏ k ∈ m.support, T k ^ m k := fun m hm ↦
-    Finset.prod_pos fun k hk ↦ pow_pos (hm_pos m hm k hk).2 _
-  have hxprod_pos : ∀ m ∈ A, 0 < ∏ k ∈ m.support, x k ^ m k := fun m hm ↦
-    Finset.prod_pos fun k hk ↦ pow_pos (hm_pos m hm k hk).1 _
+    exact le_antisymm (not_lt.mp (by simpa [A, hm] using hmA))
+      (MvPolynomial.coeff_mul_prod_pow_nonneg hP hx.1 m)
+  have hprod_pos : ∀ m ∈ A, 0 < ∏ k ∈ m.support, x k ^ m k ∧ 0 < ∏ k ∈ m.support, T k ^ m k :=
+    fun m hm ↦ (active_monomial_prod_pos hP b hx (Finset.mem_of_mem_filter m hm)
+      (Finset.mem_filter.mp hm).2).2
   have hA_ne : A.Nonempty := by
     by_contra hempty
     rw [Finset.not_nonempty_iff_eq_empty] at hempty
@@ -450,7 +303,7 @@ private lemma active_monomial_ratio_sum_bounds {P : MvPolynomial σ ℝ} (hP : �
   have hsum_ratio_pos : 0 < ∑ m ∈ A, (term m / MvPolynomial.eval x P) *
       ((∏ k ∈ m.support, T k ^ m k) / ∏ k ∈ m.support, x k ^ m k) :=
     Finset.sum_pos (fun m hm ↦ mul_pos (div_pos (Finset.mem_filter.mp hm).2 hPx)
-      (div_pos (hTprod_pos m hm) (hxprod_pos m hm))) hA_ne
+      (div_pos (hprod_pos m hm).2 (hprod_pos m hm).1)) hA_ne
   have hPT_ge : ∑ m ∈ A, (term m / MvPolynomial.eval x P) *
       ((∏ k ∈ m.support, T k ^ m k) / ∏ k ∈ m.support, x k ^ m k) ≤
       MvPolynomial.eval T P / MvPolynomial.eval x P := by
@@ -463,24 +316,25 @@ private lemma active_monomial_ratio_sum_bounds {P : MvPolynomial σ ℝ} (hP : �
       _ = (∑ m ∈ A, P.coeff m * ∏ k ∈ m.support, T k ^ m k) / MvPolynomial.eval x P := by
           congr 1
           exact Finset.sum_congr rfl fun m hm ↦ by
-            have hxp := (hxprod_pos m hm).ne'; simp only [term]; field_simp [hxp]
+            have hxp := (hprod_pos m hm).1.ne'; simp only [term]; field_simp [hxp]
       _ ≤ MvPolynomial.eval T P / MvPolynomial.eval x P := by
           rw [MvPolynomial.eval_eq]
           exact div_le_div_of_nonneg_right
             (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun m _ _ ↦
-              mul_nonneg (hP m) (Finset.prod_nonneg fun k _ ↦ pow_nonneg (hTmem.1 k) _)) hPx.le
+              MvPolynomial.coeff_mul_prod_pow_nonneg hP hTmem.1 m) hPx.le
   exact ⟨hsumA, hsum_ratio_pos, hPT_ge⟩
 
 private lemma sum_weight_log_ratio_le {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
     (b : σ → ι) {x : σ → ℝ} (hx : x ∈ ProdSimplex b) (hPx : 0 < MvPolynomial.eval x P) :
-    let w : σ → ℝ := fun j ↦ x j * MvPolynomial.eval x (MvPolynomial.pderiv j P)
-    let T := growthTransform P b x
-    0 < MvPolynomial.eval T P ∧
-      ∑ j with 0 < w j, w j * (Real.log (T j) - Real.log (x j)) ≤
-        MvPolynomial.eval x P * (Real.log (MvPolynomial.eval T P) -
-          Real.log (MvPolynomial.eval x P)) := by
+    0 < MvPolynomial.eval (growthTransform P b x) P ∧
+      ∑ j with 0 < x j * MvPolynomial.eval x (MvPolynomial.pderiv j P),
+        (x j * MvPolynomial.eval x (MvPolynomial.pderiv j P)) *
+          (Real.log (growthTransform P b x j) - Real.log (x j)) ≤
+        MvPolynomial.eval x P *
+          (Real.log (MvPolynomial.eval (growthTransform P b x) P) -
+            Real.log (MvPolynomial.eval x P)) := by
   classical
-  intro w T
+  set T := growthTransform P b x
   set term : (σ →₀ ℕ) → ℝ := fun m ↦ P.coeff m * ∏ k ∈ m.support, x k ^ m k
   set A := P.support.filter fun m ↦ 0 < term m
   obtain ⟨hsumA, hsum_ratio_pos, hPT_ge⟩ := active_monomial_ratio_sum_bounds hP b hx hPx
@@ -489,14 +343,8 @@ private lemma sum_weight_log_ratio_le {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 �
     rwa [div_pos_iff_of_pos_right hPx] at this
   refine ⟨hPT_pos, ?_⟩
   rw [sum_weight_log_eq_sum_monomial_log hP hx.1]
-  have hm_pos : ∀ m ∈ A, ∀ j ∈ m.support, 0 < x j ∧ 0 < T j := fun m hm j hj ↦
-    let h := pos_of_mem_active_monomial hP b hx (Finset.mem_of_mem_filter m hm)
-      (Finset.mem_filter.mp hm).2 hj
-    ⟨h.1, h.2.2⟩
-  have hTprod_pos : ∀ m ∈ A, 0 < ∏ k ∈ m.support, T k ^ m k := fun m hm ↦
-    Finset.prod_pos fun k hk ↦ pow_pos (hm_pos m hm k hk).2 _
-  have hxprod_pos : ∀ m ∈ A, 0 < ∏ k ∈ m.support, x k ^ m k := fun m hm ↦
-    Finset.prod_pos fun k hk ↦ pow_pos (hm_pos m hm k hk).1 _
+  have hact (m : σ →₀ ℕ) (hm : m ∈ A) :=
+    active_monomial_prod_pos hP b hx (Finset.mem_of_mem_filter m hm) (Finset.mem_filter.mp hm).2
   have hp_sum : ∑ m ∈ A, term m / MvPolynomial.eval x P = 1 := by
     simp_rw [div_eq_mul_inv]
     rw [← Finset.sum_mul, hsumA, mul_inv_cancel₀ hPx.ne']
@@ -504,7 +352,7 @@ private lemma sum_weight_log_ratio_le {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 �
     (w := fun m ↦ term m / MvPolynomial.eval x P)
     (p := fun m ↦ (∏ k ∈ m.support, T k ^ m k) / ∏ k ∈ m.support, x k ^ m k)
     (fun m hm ↦ div_nonneg (Finset.mem_filter.mp hm).2.le hPx.le) hp_sum
-    (fun m hm ↦ Set.mem_Ioi.mpr (div_pos (hTprod_pos m hm) (hxprod_pos m hm)))
+    (fun m hm ↦ Set.mem_Ioi.mpr (div_pos (hact m hm).2.2 (hact m hm).2.1))
   have hle1 : ∑ m ∈ A, (term m / MvPolynomial.eval x P) *
       Real.log ((∏ k ∈ m.support, T k ^ m k) / ∏ k ∈ m.support, x k ^ m k) ≤
       Real.log (MvPolynomial.eval T P) - Real.log (MvPolynomial.eval x P) := by
@@ -521,45 +369,47 @@ private lemma sum_weight_log_ratio_le {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 �
   refine Finset.sum_congr rfl fun m hm ↦ ?_
   have hlogm : Real.log ((∏ k ∈ m.support, T k ^ m k) / ∏ k ∈ m.support, x k ^ m k) =
       ∑ j ∈ m.support, (m j : ℝ) * (Real.log (T j) - Real.log (x j)) := by
-    rw [Real.log_div (hTprod_pos m hm).ne' (hxprod_pos m hm).ne',
-      Real.log_prod (fun k hk ↦ (pow_pos (hm_pos m hm k hk).2 _).ne'),
-      Real.log_prod (fun k hk ↦ (pow_pos (hm_pos m hm k hk).1 _).ne'),
+    rw [Real.log_div (hact m hm).2.2.ne' (hact m hm).2.1.ne',
+      Real.log_prod (fun k hk ↦ (pow_pos ((hact m hm).1 k hk).2 _).ne'),
+      Real.log_prod (fun k hk ↦ (pow_pos ((hact m hm).1 k hk).1 _).ne'),
       ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [Real.log_pow, Real.log_pow]; ring
   rw [hlogm, ← mul_assoc, mul_div_cancel₀ _ hPx.ne']
 
 private lemma block_contrib_nonneg_and_eq {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
     (b : σ → ι) {x : σ → ℝ} (hx : x ∈ ProdSimplex b) (j₀ : σ) :
-    let w : σ → ℝ := fun j ↦ x j * MvPolynomial.eval x (MvPolynomial.pderiv j P)
-    let T := growthTransform P b x
-    let blk := Finset.univ.filter fun k ↦ b k = b j₀
-    let contrib := ∑ k ∈ blk with 0 < w k, w k * (Real.log (T k) - Real.log (x k))
-    0 ≤ contrib ∧ (contrib = 0 → T j₀ = x j₀) := by
+    0 ≤ ∑ k ∈ (Finset.univ.filter fun l ↦ b l = b j₀) with
+        0 < x k * MvPolynomial.eval x (MvPolynomial.pderiv k P),
+        (x k * MvPolynomial.eval x (MvPolynomial.pderiv k P)) *
+          (Real.log (growthTransform P b x k) - Real.log (x k)) ∧
+      (∑ k ∈ (Finset.univ.filter fun l ↦ b l = b j₀) with
+        0 < x k * MvPolynomial.eval x (MvPolynomial.pderiv k P),
+        (x k * MvPolynomial.eval x (MvPolynomial.pderiv k P)) *
+          (Real.log (growthTransform P b x k) - Real.log (x k)) = 0 →
+        growthTransform P b x j₀ = x j₀) := by
   classical
-  intro w T blk contrib
+  set w : σ → ℝ := fun j ↦ x j * MvPolynomial.eval x (MvPolynomial.pderiv j P) with hw
+  set blk := Finset.univ.filter fun k ↦ b k = b j₀
   have hw_nn : ∀ k, 0 ≤ w k := fun k ↦
-    mul_nonneg (hx.1 k) (eval_pderiv_nonneg_of_coeff_nonneg hP hx.1 k)
-  have hw_pos_x : ∀ k, 0 < w k → 0 < x k := fun k hwk ↦ by
-    by_contra hx0
-    have : x k = 0 := le_antisymm (not_lt.mp hx0) (hx.1 k)
-    simp [w, this] at hwk
+    mul_nonneg (hx.1 k) (MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg hP hx.1 k)
   by_cases hW : 0 < ∑ k ∈ blk, w k
   · have hW_eq : ∀ k ∈ blk, blockTotal P b x k = ∑ l ∈ blk, w l := fun k hk ↦ by
       have hbk : b k = b j₀ := (Finset.mem_filter.mp hk).2
       simp only [blockTotal_def, w, blk, hbk]
-    have hT_eq : contrib = ∑ k ∈ blk with 0 < w k,
-        w k * (Real.log (w k / ∑ l ∈ blk, w l) - Real.log (x k)) := by
+    have hT_eq :
+        ∑ k ∈ blk with 0 < w k, w k * (Real.log (growthTransform P b x k) - Real.log (x k)) =
+        ∑ k ∈ blk with 0 < w k, w k * (Real.log (w k / ∑ l ∈ blk, w l) - Real.log (x k)) := by
       refine Finset.sum_congr rfl fun k hk ↦ ?_
       have hWk := hW_eq k (Finset.mem_of_mem_filter k hk)
-      rw [show T k = w k / blockTotal P b x k from
-        growthTransform_eq_div_of_blockTotal_ne_zero (hWk ▸ hW.ne'), hWk]
+      rw [growthTransform_eq_div_of_blockTotal_ne_zero (hWk ▸ hW.ne'), hWk, ← hw]
     refine ⟨hT_eq ▸ sum_mul_log_div_sub_log_nonneg blk (fun k _ ↦ hw_nn k) hW
-      (fun k _ ↦ hx.1 k) (hx.2 j₀).le (fun k _ hwk ↦ hw_pos_x k hwk), fun h0 ↦ ?_⟩
+      (fun k _ ↦ hx.1 k) (hx.2 j₀).le (fun k _ hwk ↦ pos_of_mul_eval_pderiv_pos hx.1 hwk),
+      fun h0 ↦ ?_⟩
     have hj₀ : j₀ ∈ blk := Finset.mem_filter.mpr ⟨Finset.mem_univ j₀, rfl⟩
     have hxj := eq_div_sum_of_sum_mul_log_div_sub_log_eq_zero blk (fun k _ ↦ hw_nn k) hW
-      (fun k _ ↦ hx.1 k) (hx.2 j₀) (fun k _ hwk ↦ hw_pos_x k hwk) (hT_eq ▸ h0) j₀ hj₀
+      (fun k _ ↦ hx.1 k) (hx.2 j₀) (fun k _ hwk ↦ pos_of_mul_eval_pderiv_pos hx.1 hwk)
+      (hT_eq ▸ h0) j₀ hj₀
     have hWj := hW_eq j₀ hj₀
-    dsimp only [T]
     rw [growthTransform_eq_div_of_blockTotal_ne_zero (hWj ▸ hW.ne'), hWj]
     exact hxj.symm
   · have hW0 : blockTotal P b x j₀ = 0 :=
@@ -569,7 +419,7 @@ private lemma block_contrib_nonneg_and_eq {P : MvPolynomial σ ℝ} (hP : ∀ m,
     have hempty : blk.filter (fun k ↦ 0 < w k) = ∅ := by
       ext k; simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and, not_lt]
       intro hk; rw [hzero k hk]
-    exact ⟨by simp [contrib, hempty], fun _ ↦ growthTransform_eq_self_of_blockTotal_eq_zero hW0⟩
+    exact ⟨by rw [hempty]; simp, fun _ ↦ growthTransform_eq_self_of_blockTotal_eq_zero hW0⟩
 
 /-- **The Baum–Eagon–Sell growth inequality**: for a polynomial `P` with nonnegative coefficients
 and a point `x ∈ ProdSimplex b`, the growth transform maps `x` into `ProdSimplex b`, does not
@@ -582,7 +432,7 @@ theorem eval_le_eval_growthTransform (P : MvPolynomial σ ℝ) (hP : ∀ m, 0 �
         growthTransform P b x = x) := by
   classical
   refine ⟨growthTransform_mem_prodSimplex P hP b hx, ?_⟩
-  rcases (eval_nonneg_of_coeff_nonneg hP hx.1).eq_or_lt with hPx0 | hPx
+  rcases (MvPolynomial.eval_nonneg_of_coeff_nonneg hP hx.1).eq_or_lt with hPx0 | hPx
   · have hfix := growthTransform_eq_self_of_eval_eq_zero hP b hx.1 hPx0.symm
     exact ⟨by rw [hfix], fun _ ↦ hfix⟩
   · set w : σ → ℝ := fun j ↦ x j * MvPolynomial.eval x (MvPolynomial.pderiv j P)
@@ -620,48 +470,17 @@ theorem eval_le_eval_growthTransform (P : MvPolynomial σ ℝ) (hP : ∀ m, 0 �
     exact (block_contrib_nonneg_and_eq hP b hx j).2
       (hcontrib_zero (b j) (Finset.mem_image_of_mem b (Finset.mem_univ j)))
 
-/-- A vector `g : σ → ℝ` is orthogonal to every direction whose block sums vanish if and only if
-`g` is constant on each block of `b`. -/
-theorem sum_mul_eq_zero_iff_const_on_blocks (b : σ → ι) (g : σ → ℝ) :
-    (∀ d : σ → ℝ, (∀ j, ∑ k with b k = b j, d k = 0) → ∑ j, d j * g j = 0) ↔
-      ∀ j k, b j = b k → g j = g k := by
-  classical
-  constructor
-  · intro h j k hjk
-    by_cases hne : j = k
-    · rw [hne]
-    · set d : σ → ℝ := fun l ↦ (if l = j then (1 : ℝ) else 0) - (if l = k then 1 else 0)
-      have hd : ∀ l, ∑ m with b m = b l, d m = 0 := by
-        intro l
-        simp only [d, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_filter,
-          Finset.mem_univ, true_and, hjk]
-        split_ifs <;> ring
-      have hsum := h d hd
-      simp only [d, sub_mul, one_mul, zero_mul, ite_mul, Finset.sum_sub_distrib,
-        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hsum
-      linarith
-  · intro hconst d hd
-    rw [← Finset.sum_fiberwise_of_maps_to (g := b)
-      (fun j _ ↦ Finset.mem_image_of_mem b (Finset.mem_univ j))]
-    refine Finset.sum_eq_zero fun c hc ↦ ?_
-    obtain ⟨j₀, -, rfl⟩ := Finset.mem_image.mp hc
-    calc ∑ k with b k = b j₀, d k * g k
-        = ∑ k with b k = b j₀, d k * g j₀ :=
-          Finset.sum_congr rfl fun k hk ↦ by rw [hconst k j₀ (Finset.mem_filter.mp hk).2]
-      _ = (∑ k with b k = b j₀, d k) * g j₀ := by rw [← Finset.sum_mul]
-      _ = 0 := by rw [hd j₀, zero_mul]
-
-/-- At an interior point of `ProdSimplex b` (all coordinates positive), the Baum–Eagon growth
-transform fixes `x` if and only if the gradient of `P` at `x` vanishes along every direction whose
-block sums are `0`. -/
+/-- For a polynomial `P` with nonnegative coefficients, at an interior point of `ProdSimplex b` (all
+coordinates positive), the Baum–Eagon growth transform fixes `x` if and only if the gradient of `P`
+at `x` vanishes along every direction whose block sums are `0`. -/
 theorem growthTransform_eq_self_iff (P : MvPolynomial σ ℝ) (hP : ∀ m, 0 ≤ P.coeff m)
     (b : σ → ι) {x : σ → ℝ} (hx : x ∈ ProdSimplex b) (hpos : ∀ j, 0 < x j) :
     growthTransform P b x = x ↔
       ∀ d : σ → ℝ, (∀ j, ∑ k with b k = b j, d k = 0) →
         ∑ j, d j * MvPolynomial.eval x (MvPolynomial.pderiv j P) = 0 := by
-  rw [sum_mul_eq_zero_iff_const_on_blocks]
+  rw [sum_mul_eq_zero_iff_const_on_fibers]
   set g : σ → ℝ := fun j ↦ MvPolynomial.eval x (MvPolynomial.pderiv j P)
-  have hg_nn : ∀ j, 0 ≤ g j := fun j ↦ eval_pderiv_nonneg_of_coeff_nonneg hP hx.1 j
+  have hg_nn : ∀ j, 0 ≤ g j := fun j ↦ MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg hP hx.1 j
   constructor
   · intro hfix j k hjk
     have hW_eq : blockTotal P b x k = blockTotal P b x j := blockTotal_congr_of_eq P b x hjk.symm

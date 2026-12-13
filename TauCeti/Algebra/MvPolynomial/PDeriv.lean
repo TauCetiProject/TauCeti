@@ -83,6 +83,11 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
 * `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
+* `MvPolynomial.mul_eval_pderiv_eq_sum`: expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of
+  `P`.
+* `MvPolynomial.coeff_pderiv_nonneg`, `MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg`: partial
+  derivatives of a polynomial with nonnegative coefficients have nonnegative coefficients and
+  nonnegative values at nonnegative points.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
 * `MvPolynomial.degreeOf_iterate_pderiv_le`: the `k`-th iterated partial derivative along `Xᵢ` has
@@ -254,6 +259,20 @@ theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
   rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
   simp
 
+/-- Expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of `P`. -/
+theorem mul_eval_pderiv_eq_sum (P : MvPolynomial σ R) (x : σ → R) (j : σ) :
+    x j * eval x (pderiv j P) =
+      ∑ m ∈ P.support, P.coeff m * (m j : R) * ∏ k ∈ m.support, x k ^ m k := by
+  have h : X j * pderiv j P = ∑ m ∈ P.support, m j • monomial m (P.coeff m) := by
+    conv_lhs => rw [P.as_sum]
+    rw [map_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun m _ ↦ X_mul_pderiv_monomial
+  have hev := congrArg (eval x) h
+  simp only [map_mul, eval_X, map_sum, nsmul_eq_mul, map_natCast, eval_monomial,
+    Finsupp.prod] at hev
+  rw [hev]
+  exact Finset.sum_congr rfl fun m _ ↦ by rw [mul_left_comm, mul_assoc]
+
 /-- Partial differentiation lowers the total degree by at least one. -/
 theorem totalDegree_pderiv_le (i : σ) (p : MvPolynomial σ R) :
     (pderiv i p).totalDegree ≤ p.totalDegree - 1 := by
@@ -397,6 +416,25 @@ theorem pderiv_surjective [Algebra ℚ≥0 R] (i : σ) : Function.Surjective (pd
     simp
 
 end CommSemiring
+
+section OrderedCommSemiring
+
+variable {R σ : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+
+/-- Every partial derivative of a polynomial with nonnegative coefficients has nonnegative
+coefficients. -/
+theorem coeff_pderiv_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m) (j : σ)
+    (m : σ →₀ ℕ) : 0 ≤ (pderiv j P).coeff m := by
+  rw [coeff_pderiv]
+  exact mul_nonneg (hP _) (add_nonneg (Nat.cast_nonneg _) zero_le_one)
+
+/-- Evaluating a partial derivative of a polynomial with nonnegative coefficients at a nonnegative
+vector yields a nonnegative value. -/
+theorem eval_pderiv_nonneg_of_coeff_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m)
+    {x : σ → R} (hx : ∀ k, 0 ≤ x k) (j : σ) : 0 ≤ eval x (pderiv j P) :=
+  eval_nonneg_of_coeff_nonneg (coeff_pderiv_nonneg hP j) hx
+
+end OrderedCommSemiring
 
 section CommRing
 
