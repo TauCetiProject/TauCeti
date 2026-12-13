@@ -104,7 +104,7 @@ theorem enorm_upperHalfPlanePoissonIntegralFun_sub_le {h : ℝ → ℂ}
         exact lintegral_add_left' (hg.mul
           (measurable_upperHalfPlanePoissonKernel z).ennreal_ofReal.aemeasurable) _
     _ ≤ _ := add_le_add hnear
-        (lintegral_indicator_compl_mul_upperHalfPlanePoissonKernel_le hmeas fun s hs =>
+        (lintegral_indicator_compl_mul_upperHalfPlanePoissonKernel_le fun s hs =>
           hc s (by simpa [Real.dist_eq] using hs))
 
 /-- **Fatou's theorem at a Lebesgue point.** Let `h ∈ L¹(Π)` and let `x` be a Lebesgue point of

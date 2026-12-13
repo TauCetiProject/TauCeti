@@ -171,8 +171,9 @@ is acyclic, then the compact-cover Čech hypercohomology of `F` vanishes in ever
 theorem isZero_compactCoverCechHypercohomology_obj_of_forall_acyclic_singleton
     {F : KPresheaf (CochainComplex (ModuleCat.{u} R) ℤ) X} (b : ℤ)
     (hb : ∀ K q, q < b → IsZero ((F.obj K).X q)) (hbot : (F.obj (op ⊥)).Acyclic)
-    (hcolim : ∀ K : Compacts X, ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F))
-      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    (hcolim : ∀ K : Compacts X,
+      ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
+        QuasiIso (hc.desc (F.coconeOfCompacts K)))
     (hstalk : ∀ x : X, (F.obj (op {x})).Acyclic) (n : ℤ) :
     IsZero ((compactCoverCechHypercohomology X (ModuleCat.{u} R) n).obj F) := by
   -- the cohomology presheaves of `F` satisfy the hypotheses of the K-presheaf case
@@ -191,10 +192,12 @@ empty set, then it induces isomorphisms on compact-cover Čech hypercohomology i
 theorem isIso_compactCoverCechHypercohomology_map_of_forall_quasiIso_app_singleton
     {F G : KPresheaf (CochainComplex (ModuleCat.{u} R) ℤ) X} (τ : F ⟶ G) (b : ℤ)
     (hF : ∀ K q, q < b → IsZero ((F.obj K).X q)) (hG : ∀ K q, q < b → IsZero ((G.obj K).X q))
-    (hFcolim : ∀ K : Compacts X, ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F))
-      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K)))
-    (hGcolim : ∀ K : Compacts X, ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ G))
-      (hc : IsColimit c), QuasiIso (hc.desc (G.coconeOfCompacts K)))
+    (hFcolim : ∀ K : Compacts X,
+      ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
+        QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    (hGcolim : ∀ K : Compacts X,
+      ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ G)) (hc : IsColimit c),
+        QuasiIso (hc.desc (G.coconeOfCompacts K)))
     (hbot : QuasiIso (τ.app (op ⊥))) (hstalk : ∀ x : X, QuasiIso (τ.app (op {x}))) (n : ℤ) :
     IsIso ((compactCoverCechHypercohomology X (ModuleCat.{u} R) n).map τ) :=
   -- the mapping cone of `τ` is bounded below by `b - 1` and acyclic at `∅` and on every stalk

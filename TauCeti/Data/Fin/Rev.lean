@@ -64,6 +64,12 @@ theorem natCast_val_rev {R : Type*} [AddCommGroupWithOne R] {n : ℕ} (i : Fin n
   push_cast
   abel
 
+/-- An index is at most its reversal exactly when it lies in the first `(n + 1) / 2` indices,
+including the middle index when `n` is odd. -/
+theorem le_rev_iff_val_lt {n : ℕ} (i : Fin n) : i ≤ i.rev ↔ (i : ℕ) < (n + 1) / 2 := by
+  simp only [le_iff_val_le_val, val_rev]
+  omega
+
 /-- The transposition of `a` and `rev a` commutes with `rev`. -/
 theorem rev_swap_rev_apply {n : ℕ} (a i : Fin n) :
     (Equiv.swap a a.rev i).rev = Equiv.swap a a.rev i.rev := by
