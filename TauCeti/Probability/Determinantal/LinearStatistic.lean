@@ -8,9 +8,7 @@ module
 public import TauCeti.Probability.Determinantal.Correlation
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Data.Fin.Tuple.Embedding
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Linear statistics of finite determinantal ensembles
@@ -27,21 +25,15 @@ statistics in terms of the kernel:
 
 for real `f, g` that are square-integrable with respect to the intensity `K x x μ(dx)`.
 
-These follow from the correlation functions. The sum over the injective choices `a` of `k`
-labels of the laws of `x ∘ a` is the measure `det [K (yᵢ, yⱼ)] μ^⊗k(dy)`, the `k`-th factorial
-moment measure of the ensemble; integrating against it gives
-`𝔼 ∑ₐ F (x ∘ a) = ∫ F(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)` for every `F` that is integrable against the
-right side. The case `k = 1` is the mean, and the case `k = 2`, with the two-point determinant
-`K x x K y y - ‖K x y‖²`, gives the off-diagonal part `∑_{i ≠ j} f (xᵢ) g (xⱼ)` of the product of
-two linear statistics.
+These follow from the correlation functions, through the identity
+`𝔼 ∑ₐ F (x ∘ a) = ∫ F(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)` over the injective choices `a` of `k` labels
+(`TauCeti.integral_sum_embedding_comp_determinantalEnsemble`). The case `k = 1` is the mean, and
+the case `k = 2`, with the two-point determinant `K x x K y y - ‖K x y‖²`
+(`TauCeti.re_det_submatrix_finiteRankKernel_fin_two`), gives the off-diagonal part
+`∑_{i ≠ j} f (xᵢ) g (xⱼ)` of the product of two linear statistics.
 
 ## Main statements
 
-* `TauCeti.sum_map_comp_determinantalEnsemble`: the `k`-th factorial moment measure of the
-  ensemble is `det [K (yᵢ, yⱼ)] μ^⊗k(dy)`.
-* `TauCeti.integral_sum_embedding_comp_determinantalEnsemble`: the Bochner integral form of the
-  `k`-point correlation identity, with `TauCeti.integrable_comp_determinantalEnsemble` for the
-  integrability of each term.
 * `TauCeti.integral_sum_apply_determinantalEnsemble`: the mean of a linear statistic.
 * `TauCeti.memLp_sum_apply_determinantalEnsemble`: a linear statistic of a function that is
   square-integrable against the intensity is square-integrable.
@@ -68,89 +60,6 @@ namespace TauCeti
 
 variable {ι E 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] [MeasurableSpace E]
   {μ : Measure E} [SigmaFinite μ] {φ : ι → E → 𝕜}
-
-section Correlation
-
-variable {k : ℕ} {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-omit [DecidableEq ι] in
-private theorem aemeasurable_re_det_submatrix (hφ : ∀ i, MemLp (φ i) 2 μ) :
-    AEMeasurable (fun y : Fin k → E ↦
-      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) (Measure.pi fun _ ↦ μ) :=
-  RCLike.continuous_re.measurable.comp_aemeasurable
-    (aemeasurable_det_submatrix_finiteRankKernel (x := fun y ↦ y) fun p i ↦
-      (hφ i).aemeasurable.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval _ p))
-
-omit [Fintype ι] [DecidableEq ι] [SigmaFinite μ] in
-private theorem measurable_comp_embedding (a : Fin k ↪ ι) :
-    Measurable fun x : ι → E ↦ x ∘ a :=
-  measurable_pi_iff.2 fun p ↦ measurable_pi_apply (a p)
-
-/-- **The factorial moment measures of a finite determinantal ensemble.** For an orthonormal
-family `φ` of square-integrable functions, the sum over the injective choices `a` of `k` labels of
-the laws of the particles `x ∘ a` is the measure `det [K (yᵢ, yⱼ)] μ^⊗k(dy)`, where
-`K = finiteRankKernel φ`. For `k` larger than the number of particles both sides vanish. -/
-theorem sum_map_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
-    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0) (k : ℕ) :
-    ∑ a : Fin k ↪ ι, (determinantalEnsemble μ φ).map (fun x ↦ x ∘ a) =
-      (Measure.pi fun _ ↦ μ).withDensity fun y ↦
-        ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) := by
-  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-  rw [lintegral_finsetSum_measure, lintegral_withDensity_eq_lintegral_mul₀
-    (aemeasurable_re_det_submatrix hφ).ennreal_ofReal hf.aemeasurable]
-  simp_rw [lintegral_map hf (measurable_comp_embedding _)]
-  rw [← lintegral_finsetSum (f := fun (a : Fin k ↪ ι) (x : ι → E) ↦ f (x ∘ a)) _
-      fun a _ ↦ hf.comp (measurable_comp_embedding a),
-    lintegral_sum_embedding_comp_determinantalEnsemble hφ horth hf]
-  exact lintegral_congr fun y ↦ by rw [Pi.mul_apply, mul_comm]
-
-private theorem integrable_sum_map_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
-    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
-    {F : (Fin k → E) → G} (hF : Integrable (fun y ↦
-      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • F y)
-        (Measure.pi fun _ ↦ μ)) (a : Fin k ↪ ι) :
-    Integrable F ((determinantalEnsemble μ φ).map (fun x ↦ x ∘ a)) := by
-  have hFs : Integrable F (∑ a : Fin k ↪ ι, (determinantalEnsemble μ φ).map (fun x ↦ x ∘ a)) := by
-    rwa [sum_map_comp_determinantalEnsemble hφ horth,
-      MeasureTheory.integrable_withDensity_ofReal_iff
-      (aemeasurable_re_det_submatrix hφ)
-      (.of_forall fun y ↦ (posSemidef_finiteRankKernel φ y).re_det_nonneg)]
-  exact integrable_finsetSum_measure.1 hFs a (mem_univ a)
-
-/-- A function of `k` labelled particles of a finite determinantal ensemble is integrable as soon
-as it is integrable against the `k`-point correlation function `det [K (yᵢ, yⱼ)]`. -/
-theorem integrable_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
-    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
-    {F : (Fin k → E) → G} (hF : Integrable (fun y ↦
-      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • F y)
-        (Measure.pi fun _ ↦ μ)) (a : Fin k ↪ ι) :
-    Integrable (fun x ↦ F (x ∘ a)) (determinantalEnsemble μ φ) := by
-  have hFa := integrable_sum_map_comp_determinantalEnsemble hφ horth hF a
-  exact (integrable_map_measure hFa.aestronglyMeasurable
-    (measurable_comp_embedding a).aemeasurable).1 hFa
-
-/-- **The `k`-point correlation identity for integrable functions.** For an orthonormal family
-`φ` of square-integrable functions and `K = finiteRankKernel φ`,
-`𝔼 ∑ₐ F (x ∘ a) = ∫ F(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)`, the sum running over the injective choices
-`a` of `k` labels, for every `F` integrable against the kernel determinant. -/
-theorem integral_sum_embedding_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
-    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
-    {F : (Fin k → E) → G} (hF : Integrable (fun y ↦
-      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • F y)
-        (Measure.pi fun _ ↦ μ)) :
-    ∫ x, ∑ a : Fin k ↪ ι, F (x ∘ a) ∂determinantalEnsemble μ φ =
-      ∫ y, RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • F y
-        ∂Measure.pi fun _ ↦ μ := by
-  rw [integral_finsetSum _ fun a _ ↦ integrable_comp_determinantalEnsemble hφ horth hF a,
-    ← MeasureTheory.integral_withDensity_ofReal (aemeasurable_re_det_submatrix hφ)
-      (.of_forall fun y ↦ (posSemidef_finiteRankKernel φ y).re_det_nonneg),
-    ← sum_map_comp_determinantalEnsemble hφ horth k, integral_finsetSum_measure fun a _ ↦
-      integrable_sum_map_comp_determinantalEnsemble hφ horth hF a]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [integral_map (measurable_comp_embedding a).aemeasurable
-    (integrable_sum_map_comp_determinantalEnsemble hφ horth hF a).aestronglyMeasurable]
-
-end Correlation
 
 section LinearStatistic
 
@@ -188,17 +97,6 @@ theorem integral_sum_apply_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ
   rw [integral_sum_embedding_comp_determinantalEnsemble hφ horth (integrable_one_point hf),
     ← (measurePreserving_piUnique fun _ : Fin 1 ↦ μ).integral_comp']
   simp [Matrix.det_unique]
-
-omit [DecidableEq ι] [MeasurableSpace E] in
-private theorem re_det_submatrix_fin_two (φ : ι → E → 𝕜) (y : Fin 2 → E) :
-    RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det =
-      RCLike.re (finiteRankKernel φ (y 0) (y 0)) * RCLike.re (finiteRankKernel φ (y 1) (y 1)) -
-        ‖finiteRankKernel φ (y 0) (y 1)‖ ^ 2 := by
-  have h := (posSemidef_finiteRankKernel φ y).isHermitian.det_fin_two
-  simp only [Matrix.of_apply] at h
-  rw [show (Matrix.of (finiteRankKernel φ)).submatrix y y =
-      Matrix.of fun i j ↦ finiteRankKernel φ (y i) (y j) from
-    Matrix.ext fun p q ↦ by simp only [submatrix_apply, of_apply], h, RCLike.ofReal_re]
 
 omit [DecidableEq ι] [SigmaFinite μ] in
 /-- A function that is square-integrable against the intensity is integrable against it. -/
@@ -240,7 +138,7 @@ private theorem integrable_two_point {f g : E → ℝ}
         (Measure.pi fun _ ↦ μ) := by
   refine (((measurePreserving_piFinTwo fun _ : Fin 2 ↦ μ).integrable_comp_emb
     (MeasurableEquiv.measurableEmbedding _)).2 hfg).congr (.of_forall fun y ↦ ?_)
-  simp [re_det_submatrix_fin_two]
+  simp [re_det_submatrix_finiteRankKernel_fin_two]
 
 /-- The two-point identity for products: the expected off-diagonal sum `∑_{i ≠ j} f (xᵢ) g (xⱼ)` is
 `∫ f(p.1) g(p.2) (K x x K y y - ‖K x y‖²) d(μ ⊗ μ)(p)`. -/
@@ -256,7 +154,7 @@ private theorem integral_sum_embedding_two_determinantalEnsemble (hφ : ∀ i, M
     (integrable_two_point (φ := φ) hfg)
   simp only [Function.comp_apply] at h
   rw [h, ← (measurePreserving_piFinTwo fun _ : Fin 2 ↦ μ).integral_comp']
-  simp [re_det_submatrix_fin_two]
+  simp [re_det_submatrix_finiteRankKernel_fin_two]
 
 /-- A linear statistic `∑ᵢ f (xᵢ)` of a finite determinantal ensemble is square-integrable as soon
 as `f` is square-integrable against the intensity `K x x μ(dx)`. -/
