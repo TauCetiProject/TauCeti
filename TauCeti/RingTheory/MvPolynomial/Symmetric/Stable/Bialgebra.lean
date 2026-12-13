@@ -27,11 +27,19 @@ specializations jointly determine an element of `Λ_R ⊗ Λ_R`, so the alphabet
 for `h_n` and `p_n` compute their coproducts: `Δ(h_n) = ∑_{i + j = n} h_i ⊗ h_j`, and the power
 sums are primitive.
 
+The same holds for three tensor factors: specializing them to the alphabets `Fin d`, `Fin e` and
+`Fin f` jointly determines an element of `Λ_R ⊗ (Λ_R ⊗ Λ_R)`, and comultiplying either the first
+or the last factor of `Λ_R ⊗ Λ_R` splits the corresponding alphabet into two. Identities between
+maps `Λ_R → Λ_R ⊗ (Λ_R ⊗ Λ_R)`, such as coassociativity laws, can therefore be checked on three
+finite alphabets.
+
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.instBialgebra`: the bialgebra structure on `Λ_R`.
 * `TauCeti.SymmetricFunction.splitSpecialization R d e`: the specialization of `Λ_R ⊗ Λ_R` to the
   two disjoint alphabets `Fin d` and `Fin e`.
+* `TauCeti.SymmetricFunction.splitSpecialization₃ R d e f`: the specialization of
+  `Λ_R ⊗ (Λ_R ⊗ Λ_R)` to the three disjoint alphabets `Fin d`, `Fin e` and `Fin f`.
 
 ## Main results
 
@@ -40,8 +48,13 @@ sums are primitive.
   is the specialization to the empty alphabet, and vanishes in positive degree.
 * `TauCeti.SymmetricFunction.instIsCocomm`: the comultiplication is cocommutative.
 * `TauCeti.SymmetricFunction.splitSpecialization_comul`: the comultiplication splits the alphabet.
+* `TauCeti.SymmetricFunction.ext_splitSpecialization₃`: the specializations to
+  `Fin d ⊕ (Fin d ⊕ Fin d)` determine an element of `Λ_R ⊗ (Λ_R ⊗ Λ_R)`.
 * `TauCeti.SymmetricFunction.ext_splitSpecialization`: the split specializations to `Fin d ⊕ Fin d`
   determine an element of `Λ_R ⊗ Λ_R`.
+* `TauCeti.SymmetricFunction.splitSpecialization₃_lTensor_comul`,
+  `TauCeti.SymmetricFunction.splitSpecialization₃_assoc_rTensor_comul`: comultiplying the last or
+  the first factor of `Λ_R ⊗ Λ_R` splits its alphabet.
 * `TauCeti.SymmetricFunction.comul_of_stableHsymm`: `Δ(h_n) = ∑_{i + j = n} h_i ⊗ h_j`.
 * `TauCeti.SymmetricFunction.comul_of_stablePsum`: `Δ(p_n) = p_n ⊗ 1 + 1 ⊗ p_n`.
 
@@ -206,30 +219,139 @@ private theorem splitSpecialization_comp_esymmTensorEquiv (d : ℕ) :
       rw [AlgEquiv.symm_apply_eq, tensorEquivSum_one_tmul_X]
     simp [esymmTensorEquiv, hX]
 
+/-- **The specialization of `Λ_R ⊗ (Λ_R ⊗ Λ_R)` to three disjoint alphabets**: the three tensor
+factors are specialized to the alphabets `Fin d`, `Fin e` and `Fin f`, all read in the polynomials
+on `Fin d ⊕ (Fin e ⊕ Fin f)`. -/
+noncomputable def splitSpecialization₃ (d e f : ℕ) :
+    SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R) →ₐ[R]
+      MvPolynomial (Fin d ⊕ (Fin e ⊕ Fin f)) R :=
+  Algebra.TensorProduct.productMap ((rename Sum.inl).comp (specialization R d))
+    ((rename Sum.inr).comp (splitSpecialization R e f))
+
+/-- The three-alphabet specialization of a pure tensor `x ⊗ y` is the product of `x` in the first
+alphabet and the split specialization of `y` in the last two. -/
+@[simp]
+theorem splitSpecialization₃_tmul (d e f : ℕ) (x : SymmetricFunction R)
+    (y : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    splitSpecialization₃ R d e f (x ⊗ₜ y) =
+      rename Sum.inl (specialization R d x) * rename Sum.inr (splitSpecialization R e f y) := by
+  simp [splitSpecialization₃]
+
+/-- **The comultiplication of the last factor splits its alphabet**: specializing
+`(id ⊗ Δ)(z)` to the alphabets `Fin d`, `Fin e` and `Fin f` gives `z` specialized to the alphabets
+`Fin d` and `Fin e ⊕ Fin f ≃ Fin (e + f)`. -/
+theorem splitSpecialization₃_lTensor_comul (d e f : ℕ)
+    (z : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    splitSpecialization₃ R d e f
+        ((Coalgebra.comul (R := R) (A := SymmetricFunction R)).lTensor _ z) =
+      rename (Sum.map id finSumFinEquiv.symm) (splitSpecialization R d (e + f) z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x y =>
+    simp [splitSpecialization_comul, rename_rename, Function.comp_def]
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+
+/-- **The comultiplication of the first factor splits its alphabet**: specializing
+`(Δ ⊗ id)(z)`, reassociated, to the alphabets `Fin d`, `Fin e` and `Fin f` gives `z` specialized
+to the alphabets `Fin d ⊕ Fin e ≃ Fin (d + e)` and `Fin f`. -/
+theorem splitSpecialization₃_assoc_rTensor_comul (d e f : ℕ)
+    (z : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    splitSpecialization₃ R d e f (TensorProduct.assoc R _ _ _
+        ((Coalgebra.comul (R := R) (A := SymmetricFunction R)).rTensor _ z)) =
+      rename (Equiv.sumAssoc _ _ _ ∘ Sum.map finSumFinEquiv.symm id)
+        (splitSpecialization R (d + e) f z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x y =>
+    -- the reassociated specialization of `w ⊗ y`, for `w` in the first two factors
+    have key (w : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+        splitSpecialization₃ R d e f (TensorProduct.assoc R _ _ _ (w ⊗ₜ y)) =
+          rename (Equiv.sumAssoc _ _ _ ∘ Sum.inl) (splitSpecialization R d e w) *
+            rename (Sum.inr ∘ Sum.inr) (specialization R f y) := by
+      induction w using TensorProduct.inductionOn with
+      | tmul u v => simp [rename_rename, Function.comp_def, mul_assoc]
+      | add w w' hw hw' => simp only [TensorProduct.add_tmul, map_add, hw, hw', add_mul]
+    simp [key, splitSpecialization_comul, rename_rename, Function.comp_def]
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+
+/-- The polynomials in the elementary symmetric functions of the three tensor factors, as
+polynomials in the variables `ℕ ⊕ (ℕ ⊕ ℕ)`. -/
+private noncomputable def esymmTensorEquiv₃ :
+    MvPolynomial (ℕ ⊕ (ℕ ⊕ ℕ)) R ≃ₐ[R]
+      SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
+  (tensorEquivSum R ℕ (ℕ ⊕ ℕ) R).symm.trans
+    (Algebra.TensorProduct.congr (esymmAlgEquiv R) (esymmTensorEquiv R))
+
+/-- The three-alphabet specialization to `Fin d ⊕ (Fin d ⊕ Fin d)`, read on polynomials in the
+elementary symmetric functions of the three tensor factors, substitutes the elementary symmetric
+polynomials of the three alphabets. -/
+private theorem splitSpecialization₃_comp_esymmTensorEquiv₃ (d : ℕ) :
+    (splitSpecialization₃ R d d d).comp (esymmTensorEquiv₃ R).toAlgHom =
+      aeval (Sum.elim (fun r : ℕ => rename Sum.inl (esymm (Fin d) R (r + 1)))
+        (rename Sum.inr ∘ Sum.elim (fun r : ℕ => rename Sum.inl (esymm (Fin d) R (r + 1)))
+          (fun r : ℕ => rename Sum.inr (esymm (Fin d) R (r + 1))))) := by
+  refine MvPolynomial.algHom_ext fun k => ?_
+  cases k with
+  | inl r =>
+    have hX : (tensorEquivSum R ℕ (ℕ ⊕ ℕ) R).symm (X (Sum.inl r)) = X r ⊗ₜ 1 := by
+      rw [AlgEquiv.symm_apply_eq, tensorEquivSum_X_tmul_one]
+    simp [esymmTensorEquiv₃, hX]
+  | inr k =>
+    have hX : (tensorEquivSum R ℕ (ℕ ⊕ ℕ) R).symm (X (Sum.inr k)) = 1 ⊗ₜ X k := by
+      rw [AlgEquiv.symm_apply_eq, tensorEquivSum_one_tmul_X]
+    have h := congr($(splitSpecialization_comp_esymmTensorEquiv R d) (X k))
+    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, aeval_X] at h
+    simp [esymmTensorEquiv₃, hX, h]
+
+/-- **The three-alphabet specializations determine an element of `Λ_R ⊗ (Λ_R ⊗ Λ_R)`**: two
+elements agreeing on the alphabets `Fin d ⊕ (Fin d ⊕ Fin d)` for every `d` are equal. -/
+theorem ext_splitSpecialization₃
+    {x y : SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R)}
+    (h : ∀ d, splitSpecialization₃ R d d d x = splitSpecialization₃ R d d d y) : x = y := by
+  obtain ⟨q, hq⟩ := (esymmTensorEquiv₃ R).surjective (x - y)
+  rw [← sub_eq_zero, ← hq]
+  -- every variable of `q` lies in `Fin N ⊕ (Fin N ⊕ Fin N)`, for `N` past all of them
+  obtain ⟨N, hN⟩ : ∃ N, ∀ k ∈ q.vars,
+      k ∈ Set.range (Sum.map (Fin.val : Fin N → ℕ)
+        (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ))) :=
+    ⟨q.vars.sup (Sum.elim id (Sum.elim id id)) + 1, fun k hk => by
+      have hle := Finset.le_sup (f := Sum.elim id (Sum.elim id id)) hk
+      rcases k with r | r | r
+      · exact ⟨Sum.inl ⟨r, Nat.lt_succ_of_le hle⟩, rfl⟩
+      · exact ⟨Sum.inr (Sum.inl ⟨r, Nat.lt_succ_of_le hle⟩), rfl⟩
+      · exact ⟨Sum.inr (Sum.inr ⟨r, Nat.lt_succ_of_le hle⟩), rfl⟩⟩
+  obtain ⟨q', rfl⟩ := exists_rename_eq_of_vars_subset_range q _
+    (Sum.map_injective.mpr ⟨Fin.val_injective,
+      Sum.map_injective.mpr ⟨Fin.val_injective, Fin.val_injective⟩⟩) hN
+  have hN := congr($(splitSpecialization₃_comp_esymmTensorEquiv₃ R N)
+    (rename (Sum.map (Fin.val : Fin N → ℕ)
+      (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ))) q'))
+  -- the specializations of `x` and `y` agree, so `q'` vanishes at the elementary symmetric
+  -- polynomials of the three alphabets `Fin N`
+  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hq, map_sub, h N, sub_self] at hN
+  rw [aeval_rename, Sum.elim_comp_map, Function.comp_assoc, Sum.elim_comp_map] at hN
+  -- the elementary symmetric polynomials of the three alphabets are algebraically independent
+  have hind := (algebraicIndependent_esymm_sum_type R (σ := Fin N) (τ := Fin N) (m := N) (n := N)
+    (by simp) (by simp)).esymm_sumElim (σ := Fin N) (m := N) (by simp)
+  rw [(injective_iff_map_eq_zero _).mp (algebraicIndependent_iff_injective_aeval.mp hind) q'
+    hN.symm, map_zero, map_zero]
+
 /-- **The split specializations determine an element of `Λ_R ⊗ Λ_R`**: two elements agreeing on
 the alphabets `Fin d ⊕ Fin d` for every `d` are equal. -/
 theorem ext_splitSpecialization {x y : SymmetricFunction R ⊗[R] SymmetricFunction R}
     (h : ∀ d, splitSpecialization R d d x = splitSpecialization R d d y) : x = y := by
-  obtain ⟨q, hq⟩ := (esymmTensorEquiv R).surjective (x - y)
-  rw [← sub_eq_zero, ← hq]
-  -- every variable of `q` lies in `Fin N ⊕ Fin N`, for `N` past all of them
-  obtain ⟨N, hN⟩ : ∃ N, ∀ k ∈ q.vars,
-      k ∈ Set.range (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ)) :=
-    ⟨q.vars.sup (Sum.elim id id) + 1, fun k hk => by
-      have hle := Finset.le_sup (f := Sum.elim id id) hk
-      cases k with
-      | inl r => exact ⟨Sum.inl ⟨r, Nat.lt_succ_of_le hle⟩, rfl⟩
-      | inr r => exact ⟨Sum.inr ⟨r, Nat.lt_succ_of_le hle⟩, rfl⟩⟩
-  obtain ⟨q', rfl⟩ := exists_rename_eq_of_vars_subset_range q _
-    (Sum.map_injective.mpr ⟨Fin.val_injective, Fin.val_injective⟩) hN
-  have hN := congr($(splitSpecialization_comp_esymmTensorEquiv R N)
-    (rename (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ)) q'))
-  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hq, map_sub, h N, sub_self, aeval_rename,
-    Sum.elim_comp_map] at hN
-  rw [(injective_iff_map_eq_zero _).mp
-    (algebraicIndependent_iff_injective_aeval.mp
-      (algebraicIndependent_esymm_sum_type R (by simp) (by simp))) q'
-    hN.symm, map_zero, map_zero]
+  -- `x ↦ 1 ⊗ x` is injective, with left inverse `ε ⊗ id`, and moves `x` to the last two of three
+  -- alphabets
+  let ι : SymmetricFunction R ⊗[R] SymmetricFunction R →ₐ[R]
+      SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
+    Algebra.TensorProduct.includeRight
+  let π : SymmetricFunction R ⊗[R] (SymmetricFunction R ⊗[R] SymmetricFunction R) →ₐ[R]
+      SymmetricFunction R ⊗[R] SymmetricFunction R :=
+    (Algebra.TensorProduct.lid R _).toAlgHom.comp
+      (Algebra.TensorProduct.map (Bialgebra.counitAlgHom R _) (AlgHom.id R _))
+  have hπ (z : SymmetricFunction R ⊗[R] SymmetricFunction R) : π (ι z) = z := by
+    simp [π, ι]
+  have hι := congrArg π
+    (ext_splitSpecialization₃ R (x := ι x) (y := ι y) fun d => by simp [ι, h d])
+  rwa [hπ, hπ] at hι
 
 /-- **The coproduct of a complete homogeneous symmetric function**:
 `Δ(h_n) = ∑_{i + j = n} h_i ⊗ h_j`. -/
