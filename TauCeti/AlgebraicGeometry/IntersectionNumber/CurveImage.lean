@@ -62,9 +62,6 @@ theorem intersectionNumber_eq_finrank_mul_of_not_subsingleton_image [C.IsCurveOv
       Module.finrank i.toImage.functionFieldMap.hom.fieldRange C.functionField *
         intersectionNumber k i.imageι a := by
   have : i.image.IsCurveOver k := i.isCurveOver_image_of_not_subsingleton hi
-  have : i.toImage.IsOver (Spec (.of k)) := ⟨by
-    rw [Scheme.IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc, i.toImage_imageι,
-      comp_over]⟩
   have : IsFinite i.toImage := i.toImage.isFinite_of_isDominant_of_isCurveOver (k := k)
   have : RelativeDimensionLE 1 (i.image ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
