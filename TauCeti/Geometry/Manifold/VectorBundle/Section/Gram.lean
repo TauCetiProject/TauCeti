@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+public import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
 import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -21,8 +22,12 @@ with `ℂʳ` give a frame `a ↦ tₓ⁻¹ (L⁻¹ a)` of the fibres over the ba
 `K(x)` on `ℂʳ` (`TauCeti.gramOperator`), with `⟪a, K(x) b⟫ = ⟪tₓ⁻¹ (L⁻¹ a), tₓ⁻¹ (L⁻¹ b)⟫`,
 depends `C^n` on `x` (`Bundle.Trivialization.exists_contMDiffOn_gram`): its matrix entries are the
 Hermitian inner products of the frame sections, which are `C^n` since the metric is
-(`ContMDiffOn.extendRCLike_innerₗ_bundle`). For the real metric of a tangent bundle, the Gram
-matrix in the frame of a chart is `Riemannian.Tensor.chartGramMatrix`.
+(`ContMDiffOn.extendRCLike_innerₗ_bundle`). At a point `x` of the base set, `K(x)` is the Gram
+operator `(T⁻¹)† T⁻¹` of the inverse of the frame `T = L ∘ tₓ : E_x ≃ ℂʳ`
+(`Bundle.Trivialization.gram_symm_continuousLinearEquivAt_trans`), so it reads the Hermitian
+structure of the fibre in the frame. For the real metric
+of a tangent bundle, the Gram matrix in the frame of a chart is
+`Riemannian.Tensor.chartGramMatrix`.
 -/
 
 public section
@@ -79,5 +84,21 @@ theorem exists_contMDiffOn_gram
     conv_rhs => rw [← Bs.sum_repr' c]
     simp [v, Bs, EuclideanSpace.inner_single_left, ← t.symmL_apply (R := ℂ) hx]
   rw [LinearMap.coe_toContinuousLinearMap', TauCeti.inner_gramOperator_right, hv, hv]
+
+omit [VectorBundle ℝ F E] in
+/-- **The Gram operator of a frame at a point.** At a point `x` of the base set of a trivialization
+`t`, an operator `K` on `ℂʳ` whose matrix entries are the inner products of the frame vectors
+`tₓ⁻¹ (L⁻¹ a)`, as provided by `Bundle.Trivialization.exists_contMDiffOn_gram`, is the Gram
+operator `(T⁻¹)† T⁻¹` of the inverse of the frame `T = L ∘ tₓ : E_x ≃ ℂʳ`. -/
+theorem gram_symm_continuousLinearEquivAt_trans (t : Trivialization F (π F E))
+    [MemTrivializationAtlas t] {x : B} (hx : x ∈ t.baseSet) {r : ℕ}
+    (L : F ≃L[ℂ] EuclideanSpace ℂ (Fin r)) [CompleteSpace (E x)]
+    {K : EuclideanSpace ℂ (Fin r) →L[ℂ] EuclideanSpace ℂ (Fin r)}
+    (hK : ∀ a b, ⟪a, K b⟫_ℂ = ⟪t.symm x (L.symm a), t.symm x (L.symm b)⟫_ℂ) :
+    ((t.continuousLinearEquivAt ℂ x hx).trans L).symm.gram = K := by
+  ext1 b
+  refine ext_inner_left ℂ fun c ↦ ?_
+  rw [hK, ContinuousLinearEquiv.inner_gram_apply]
+  simp
 
 end Bundle.Trivialization

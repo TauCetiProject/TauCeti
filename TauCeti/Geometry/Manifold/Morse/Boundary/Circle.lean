@@ -894,16 +894,6 @@ private theorem eq_single_add_single_circleCosTwoMaxEquiv {R : Type*} [Ring R] (
   obtain ⟨j, rfl⟩ := (circleCosTwoMaxEquiv hδ r).surjective p
   fin_cases j <;> simp [(circleCosTwoMaxEquiv hδ r).injective.eq_iff]
 
-/-- A chain of index `0` is the sum of its terms at the two minima. -/
-private theorem eq_single_add_single_circleCosTwoMinEquiv {R : Type*} [Ring R] (hδ : 0 < δ)
-    (c : {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 0} →₀ R) :
-    c = Finsupp.single (circleCosTwoMinEquiv hδ r 0) (c (circleCosTwoMinEquiv hδ r 0)) +
-      Finsupp.single (circleCosTwoMinEquiv hδ r 1) (c (circleCosTwoMinEquiv hδ r 1)) := by
-  ext p
-  obtain ⟨j, rfl⟩ := (circleCosTwoMinEquiv hδ r).surjective p
-  fin_cases j <;> simp [(circleCosTwoMinEquiv hδ r).injective.eq_iff]
-
 section Homology
 
 variable {R : Type*} [Ring R] {hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X}

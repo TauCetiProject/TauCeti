@@ -98,7 +98,8 @@ private theorem ringClassArtinEquiv_picClass_smul_of_isPrime
   obtain ⟨Q, _, _⟩ :=
     (inferInstance : Nonempty ((J : Ideal (𝓞 K)).primesOver (𝓞 (ringClassField O))))
   -- The prime `τ Q` lies over `σ J`, which does not divide the conductor.
-  let Q' := Q.comap (RingOfIntegers.mapRingEquiv τ).symm
+  let Q' := Q.comap ((RingOfIntegers.mapRingEquiv τ).symm :
+    𝓞 (ringClassField O) →+* 𝓞 (ringClassField O))
   have : Q'.LiesOver (J' : Ideal (𝓞 K)) :=
     ⟨by rw [hJ', RingEquiv.under_comap_mapRingEquiv_symm (σ : K ≃+* K) τ hτ,
       ← Ideal.over_def Q (J : Ideal (𝓞 K))]⟩
