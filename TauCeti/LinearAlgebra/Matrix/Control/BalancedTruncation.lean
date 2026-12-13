@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Square-root balanced truncation
@@ -49,11 +50,6 @@ noncomputable def balancingBasis (U Z : Matrix n n ℝ) (η : n → ℝ) (e : r 
 theorem balancingBasis_def (U Z : Matrix n n ℝ) (η : n → ℝ) (e : r → n) :
     balancingBasis U Z η e =
       U * Z.submatrix id e * diagonal fun i => (√(η (e i)))⁻¹ := (rfl)
-
-private theorem mul_submatrix_id_left {ι κ ρ σ α : Type*} [Fintype κ] [Mul α] [AddCommMonoid α]
-    (X : Matrix ι κ α) (T : Matrix κ ρ α) (e : σ → ρ) :
-    X * T.submatrix id e = (X * T).submatrix id e := by
-  rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
 
 @[simp]
 theorem balancingBasis_apply (U Z : Matrix n n ℝ) (η : n → ℝ) (e : r → n) (i : n) (j : r) :
