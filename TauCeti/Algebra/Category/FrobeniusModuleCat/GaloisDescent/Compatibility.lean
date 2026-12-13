@@ -813,9 +813,10 @@ theorem twist_intertwines
     (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
     (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
     (algebraMap K L).comp (σ : K →+* K) = (τ' : L →+* L).comp (algebraMap K L) := by
-  ext c
-  have hc := RingHom.congr_fun h c
-  simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom] at hc ⊢
+  apply RingHom.ext
+  intro c
+  change algebraMap K L (σ c) = τ' (algebraMap K L c)
+  have hc : algebraMap K L (σ c) = τ (algebraMap K L c) := RingHom.congr_fun h c
   rw [hτ', ← hc]
   exact (smul_algebraMap g₀ (σ c)).symm
 

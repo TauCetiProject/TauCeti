@@ -56,6 +56,8 @@ bounds.
   equal to the class.
 * `MeasureTheory.Lp.eNorm_rpow_eq_lintegral` and `MeasureTheory.Lp.eNorm_rpow_two_eq_lintegral`:
   the same identities for the extended norm and the lower integral of an `Lᵖ` function.
+* `MeasureTheory.Lp.eLpNorm_rpow_eq_lintegral_lintegral`: for an `Lᵖ`-valued function `g`, the
+  `p`-th power of its `Lᵖ` seminorm is the iterated lower integral of `‖g x y‖ₑ ^ p`.
 * `MeasureTheory.Lp.integral_norm_mul_norm_le`: Cauchy–Schwarz, `∫ ‖f‖ ‖g‖ ≤ ‖f‖₂ ‖g‖₂` for
   `L²` functions.
 * `MeasureTheory.MemLp.norm_toLp_sq`: the same for the class of a square-integrable function.
@@ -590,6 +592,18 @@ theorem Lp.eNorm_rpow_eq_lintegral {alpha F : Type*} [MeasurableSpace alpha]
     (f : Lp F p m) :
     ‖f‖ₑ ^ p.toReal = ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂m := by
   rw [Lp.eNorm_def, lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (Lp.aestronglyMeasurable f)]
+
+/-- For `1 ≤ p < ∞`, the `p`-th power of the `Lᵖ` seminorm of an almost everywhere strongly
+measurable function `g` with values in `Lᵖ(β; F)` is the iterated lower integral of the `p`-th
+power of the pointwise extended norm of the representatives. -/
+theorem Lp.eLpNorm_rpow_eq_lintegral_lintegral {alpha beta F : Type*} [MeasurableSpace alpha]
+    [MeasurableSpace beta] {ν : Measure alpha} {m : Measure beta} [NormedAddCommGroup F]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {g : alpha → Lp F p m}
+    (hg : AEStronglyMeasurable g ν) :
+    eLpNorm g p ν ^ p.toReal = ∫⁻ x, ∫⁻ y, ‖(g x : beta → F) y‖ₑ ^ p.toReal ∂m ∂ν := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hg]
+  exact lintegral_congr fun x ↦ Lp.eNorm_rpow_eq_lintegral hp0 hp (g x)
 
 /-- The squared extended norm of an `L²` function is the lower integral of its squared pointwise
 extended norm. -/

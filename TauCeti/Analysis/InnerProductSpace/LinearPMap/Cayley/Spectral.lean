@@ -46,7 +46,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 its Cayley transform is normal, as for self-adjoint `A` (`IsSelfAdjoint.isStarNormal_cayley`),
 the spectral projection of the Cayley transform at the point `1` is zero. -/
 @[simp]
-theorem spectralPVM_cayley_proj_preimage_singleton_one_eq_zero (h : -I ∈ A.resolventSet) :
+theorem spectralPVM_cayley_proj_preimage_singleton_one_eq_zero (h : -I ∈ A.continuousResolventSet) :
     A.cayley.spectralPVM.proj (Subtype.val ⁻¹' {1})
       (measurable_subtypeVal (measurableSet_singleton 1)) = 0 :=
   A.cayley.spectralPVM_proj_preimage_singleton_eq_zero (not_hasEigenvalue_cayley_one h)
@@ -55,7 +55,8 @@ theorem spectralPVM_cayley_proj_preimage_singleton_one_eq_zero (h : -I ∈ A.res
 Cayley transform is normal, as for self-adjoint `A` (`IsSelfAdjoint.isStarNormal_cayley`), every
 diagonal measure of the spectral measure of the Cayley transform assigns mass zero to `{1}`. -/
 @[simp]
-theorem diagMeasure_cayley_preimage_singleton_one_eq_zero (h : -I ∈ A.resolventSet) (ξ : H) :
+theorem diagMeasure_cayley_preimage_singleton_one_eq_zero (h : -I ∈ A.continuousResolventSet)
+    (ξ : H) :
     A.cayley.diagMeasure ξ (Subtype.val ⁻¹' {1}) = 0 :=
   A.cayley.diagMeasure_preimage_singleton_eq_zero (not_hasEigenvalue_cayley_one h) ξ
 

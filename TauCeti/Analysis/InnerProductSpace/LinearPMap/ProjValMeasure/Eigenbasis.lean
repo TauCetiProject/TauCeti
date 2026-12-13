@@ -50,7 +50,7 @@ private theorem spectralPVM_diag_eq_smul_dirac (hA : IsSelfAdjoint A) (x : A.dom
     (A.spectralPVM hA).diag (x : H) = ENNReal.ofReal (‖(x : H)‖ ^ 2) • Measure.dirac r := by
   have : IsFiniteMeasure (ENNReal.ofReal (‖(x : H)‖ ^ 2) • Measure.dirac r) := ⟨by simp⟩
   refine Measure.ext_of_resolventTransform fun z hz ↦ ?_
-  have hzA : z ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero hz.ne'
+  have hzA : z ∈ A.continuousResolventSet := hA.mem_continuousResolventSet_of_im_ne_zero hz.ne'
   have hkernel (μ : Measure ℝ) :
       MeasureTheory.resolventTransform μ z = -∫ s : ℝ, (z - s)⁻¹ ∂μ := by
     rw [MeasureTheory.resolventTransform_apply, ← MeasureTheory.integral_neg]

@@ -185,8 +185,8 @@ theorem mem_primitivePart_iff {a : ℤ} {z : GradedPiece F a} :
 @[simp]
 theorem mk_mem_primitivePart_iff {a : ℤ} (x : F a) :
     Submodule.Quotient.mk x ∈ N.primitivePart hF a ↔ N x ∈ F (a - 3) := by
-  rw [mem_primitivePart_iff, gradedPieceMap_mk, GradedPiece.mk_eq_zero_iff,
-    show a - 2 - 1 = a - 3 by ring]
+  have ha : a - 2 - 1 = a - 3 := by omega
+  rw [mem_primitivePart_iff, gradedPieceMap_mk, Submodule.Subquotient.mk_eq_zero_iff, ha]
 
 end GradedPiece
 
@@ -393,7 +393,7 @@ theorem primitivePart_eq_bot_of_lt (hF : N.IsMonodromyFiltration c F) {a : ℤ} 
   refine eq_bot_iff.2 fun z hz => ?_
   induction z using Submodule.Quotient.induction_on with | _ x
   rw [mk_mem_primitivePart_iff] at hz
-  rw [mem_bot, GradedPiece.mk_eq_zero_iff, ← hF.inf_comap_of_lt ha]
+  rw [mem_bot, Submodule.Subquotient.mk_eq_zero_iff, ← hF.inf_comap_of_lt ha]
   exact ⟨x.property, hz⟩
 
 open TauCeti in
@@ -421,16 +421,18 @@ private theorem range_gradedPiece_mapOfLE_id_eq_primitivePart
   constructor
   · rintro ⟨w, hw⟩
     induction w using Submodule.Quotient.induction_on with | _ x
-    rw [GradedPiece.mapOfLE_mk, GradedPiece.mk_eq_mk_iff, Subtype.coe_mk, LinearMap.id_apply] at hw
+    rw [GradedPiece.mapOfLE_mk, Submodule.Subquotient.mk_eq_mk_iff, Subtype.coe_mk,
+      LinearMap.id_apply] at hw
     have hx := mem_comap.1 (mem_inf.1
       ((hF.ker_inf_sup a).le (mem_sup_left x.property))).2
-    rw [show (y : V) = x - (x - y) by abel, map_sub]
+    have hy : (y : V) = x - (x - y) := by abel
+    rw [hy, map_sub]
     exact sub_mem hx (hF.apply_mem (by omega) hw)
   · intro hNy
     obtain ⟨x, hx, w, hw, hxw⟩ :=
       mem_sup.1 ((hF.ker_inf_sup a).ge ⟨y.property, hNy⟩)
     refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
-    rw [GradedPiece.mapOfLE_mk, GradedPiece.mk_eq_mk_iff, ← hxw]
+    rw [GradedPiece.mapOfLE_mk, Submodule.Subquotient.mk_eq_mk_iff, ← hxw]
     simpa using hw
 
 open TauCeti in
