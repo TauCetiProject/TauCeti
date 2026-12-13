@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Composition
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Transformation
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Doctrinal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Oplax
 public import Mathlib.CategoryTheory.Adjunction.Limits
-public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 public import Mathlib.CategoryTheory.Bicategory.InducedBicategory
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 import TauCeti.CategoryTheory.Category.Cat
@@ -175,20 +173,6 @@ section OplaxLax
 
 variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C]
   {D : Type u₂} [Category.{v₂} D] [HasPullbacks D]
-
-private theorem prelax_eqToHom_app_hom
-    {A : Type*} [Category A] [HasPullbacks A] {B : Type*} [Category B] [HasPullbacks B]
-    {F G : PrelaxDoubleFunctor (SpanDbl A) (SpanDbl B)} (h : F = G) (a : SpanDbl A) :
-    ((eqToHom h).app a).hom = eqToHom (congrArg (fun K ↦ (K.obj a).of) h) := by
-  subst h; rfl
-
-private theorem prelax_eqToHom_appLoose_hom
-    {A : Type*} [Category A] [HasPullbacks A] {B : Type*} [Category B] [HasPullbacks B]
-    {F G : PrelaxDoubleFunctor (SpanDbl A) (SpanDbl B)} (h : F = G)
-    {a b : SpanDbl A} (m : Loose a b) :
-    FramedHom.hom ((eqToHom h).appLoose m) =
-      eqToHom (congrArg (fun K ↦ (K.mapLoose m).apex) h) := by
-  subst h; rfl
 
 private noncomputable def mapPrelaxUnit {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
     PrelaxDoubleFunctor.id (SpanDbl C) ⟶ (mapPrelax L).comp (mapPrelax R) :=
@@ -368,6 +352,16 @@ theorem mapPrelaxAdjunction_counit {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
     (mapPrelax_right_triangle₀ adj) (mapPrelax_left_triangle₁ adj)
     (mapPrelax_right_triangle₁ adj)
 
+omit [HasPullbacks C] [HasPullbacks D] in
+private theorem map_comp_counit_comp_eq_map {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    {W X : C} {Y : D} (k : W ⟶ R.obj Y) (p : Y ⟶ L.obj X) (q : W ⟶ X)
+    (h : k ≫ R.map p = q ≫ adj.unit.app X) :
+    L.map k ≫ adj.counit.app Y ≫ p = L.map q := by
+  have hnat : adj.counit.app Y ≫ p = L.map (R.map p) ≫ adj.counit.app (L.obj X) :=
+    (adj.counit.naturality p).symm
+  rw [hnat, ← L.map_comp_assoc, h, L.map_comp_assoc, adj.left_triangle_components,
+    Category.comp_id]
+
 private theorem mate_mapComp_left_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     [PreservesLimitsOfShape WalkingCospan R]
     {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) :
@@ -380,39 +374,13 @@ private theorem mate_mapComp_left_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R
       SpanBicat.πₗ (X := ⟨L.obj a.of⟩) (Y := ⟨L.obj b.of⟩) (Z := ⟨L.obj c.of⟩)
         ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n) =
       L.map (SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) := by
-  have h1 :
-      FramedHom.hom ((mapPseudo R).mapComp ((mapOplax L).mapLoose m)
-          ((mapOplax L).mapLoose n)).hom ≫
-        R.map (SpanBicat.πₗ (X := ⟨L.obj a.of⟩) (Y := ⟨L.obj b.of⟩) (Z := ⟨L.obj c.of⟩)
-          ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n)) =
-      SpanBicat.πₗ (X := ⟨R.obj (L.obj a.of)⟩) (Y := ⟨R.obj (L.obj b.of)⟩)
-        (Z := ⟨R.obj (L.obj c.of)⟩)
-        (((mapPrelax L).comp (mapPrelax R)).mapLoose m)
-        (((mapPrelax L).comp (mapPrelax R)).mapLoose n) :=
-    mapPseudo_mapComp_hom_hom_πₗ R ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n)
-  have h2 :
-      FramedHom.hom (hcomp ((mapPrelaxAdjunction adj).unit.appLoose m)
-          ((mapPrelaxAdjunction adj).unit.appLoose n)) ≫
-        SpanBicat.πₗ (X := ⟨R.obj (L.obj a.of)⟩) (Y := ⟨R.obj (L.obj b.of)⟩)
-          (Z := ⟨R.obj (L.obj c.of)⟩)
-          (((mapPrelax L).comp (mapPrelax R)).mapLoose m)
-          (((mapPrelax L).comp (mapPrelax R)).mapLoose n) =
-      SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n ≫
-        adj.unit.app m.apex := by
-    erw [hcomp_hom_πₗ, PrelaxAdjunction.unit_appLoose, cell_cast_hom,
-      mapPrelaxAdjunction_adj₁_unit_app_cell_hom]
-    rfl
-  have hnat :
-      adj.counit.app ((mapOplax L).mapLoose m ⊙ (mapOplax L).mapLoose n).apex ≫
-        SpanBicat.πₗ (X := ⟨L.obj a.of⟩) (Y := ⟨L.obj b.of⟩) (Z := ⟨L.obj c.of⟩)
-          ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n) =
-      L.map (R.map (SpanBicat.πₗ (X := ⟨L.obj a.of⟩) (Y := ⟨L.obj b.of⟩) (Z := ⟨L.obj c.of⟩)
-        ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n))) ≫
-      adj.counit.app ((mapOplax L).mapLoose m).apex :=
-    (adj.counit.naturality _).symm
-  erw [hnat]
-  erw [← Category.assoc, ← L.map_comp, Category.assoc, h1, h2, L.map_comp, Category.assoc,
-    adj.left_triangle_components, Category.comp_id]
+  refine map_comp_counit_comp_eq_map adj _ _ _ ?_
+  refine (Category.assoc _ _ _).trans <|
+    (congrArg _ (mapPseudo_mapComp_hom_hom_πₗ R ((mapOplax L).mapLoose m)
+      ((mapOplax L).mapLoose n))).trans <|
+    (hcomp_hom_πₗ ((mapPrelaxAdjunction adj).unit.appLoose m)
+      ((mapPrelaxAdjunction adj).unit.appLoose n)).trans ?_
+  erw [PrelaxAdjunction.unit_appLoose, cell_cast_hom, mapPrelaxAdjunction_adj₁_unit_app_cell_hom]
   rfl
 
 private theorem mate_mapComp_right_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
@@ -427,39 +395,13 @@ private theorem mate_mapComp_right_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ 
       SpanBicat.πᵣ (X := ⟨L.obj a.of⟩) (Y := ⟨L.obj b.of⟩) (Z := ⟨L.obj c.of⟩)
         ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n) =
       L.map (SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) := by
-  have h1 :
-      FramedHom.hom ((mapPseudo R).mapComp ((mapOplax L).mapLoose m)
-          ((mapOplax L).mapLoose n)).hom ≫
-        R.map (SpanBicat.πᵣ (X := ⟨L.obj a.of⟩) (Y := ⟨L.obj b.of⟩) (Z := ⟨L.obj c.of⟩)
-          ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n)) =
-      SpanBicat.πᵣ (X := ⟨R.obj (L.obj a.of)⟩) (Y := ⟨R.obj (L.obj b.of)⟩)
-        (Z := ⟨R.obj (L.obj c.of)⟩)
-        (((mapPrelax L).comp (mapPrelax R)).mapLoose m)
-        (((mapPrelax L).comp (mapPrelax R)).mapLoose n) :=
-    mapPseudo_mapComp_hom_hom_πᵣ R ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n)
-  have h2 :
-      FramedHom.hom (hcomp ((mapPrelaxAdjunction adj).unit.appLoose m)
-          ((mapPrelaxAdjunction adj).unit.appLoose n)) ≫
-        SpanBicat.πᵣ (X := ⟨R.obj (L.obj a.of)⟩) (Y := ⟨R.obj (L.obj b.of)⟩)
-          (Z := ⟨R.obj (L.obj c.of)⟩)
-          (((mapPrelax L).comp (mapPrelax R)).mapLoose m)
-          (((mapPrelax L).comp (mapPrelax R)).mapLoose n) =
-      SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n ≫
-        adj.unit.app n.apex := by
-    erw [hcomp_hom_πᵣ, PrelaxAdjunction.unit_appLoose, cell_cast_hom,
-      mapPrelaxAdjunction_adj₁_unit_app_cell_hom]
-    rfl
-  have hnat :
-      adj.counit.app ((mapOplax L).mapLoose m ⊙ (mapOplax L).mapLoose n).apex ≫
-        SpanBicat.πᵣ (X := ⟨L.obj a.of⟩) (Y := ⟨L.obj b.of⟩) (Z := ⟨L.obj c.of⟩)
-          ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n) =
-      L.map (R.map (SpanBicat.πᵣ (X := ⟨L.obj a.of⟩) (Y := ⟨L.obj b.of⟩) (Z := ⟨L.obj c.of⟩)
-        ((mapOplax L).mapLoose m) ((mapOplax L).mapLoose n))) ≫
-      adj.counit.app ((mapOplax L).mapLoose n).apex :=
-    (adj.counit.naturality _).symm
-  erw [hnat]
-  erw [← Category.assoc, ← L.map_comp, Category.assoc, h1, h2, L.map_comp, Category.assoc,
-    adj.left_triangle_components, Category.comp_id]
+  refine map_comp_counit_comp_eq_map adj _ _ _ ?_
+  refine (Category.assoc _ _ _).trans <|
+    (congrArg _ (mapPseudo_mapComp_hom_hom_πᵣ R ((mapOplax L).mapLoose m)
+      ((mapOplax L).mapLoose n))).trans <|
+    (hcomp_hom_πᵣ ((mapPrelaxAdjunction adj).unit.appLoose m)
+      ((mapPrelaxAdjunction adj).unit.appLoose n)).trans ?_
+  erw [PrelaxAdjunction.unit_appLoose, cell_cast_hom, mapPrelaxAdjunction_adj₁_unit_app_cell_hom]
   rfl
 
 private theorem mateEquiv_symm_app_cell_hom {A B : Type*} [Category A] [Category B]
@@ -598,19 +540,18 @@ section PseudoAdjunction
 
 variable {C D : Type u} [Category.{v} C] [Category.{v} D] [HasPullbacks C] [HasPullbacks D]
 
-private theorem mapPseudo_unit_toLooseArrow {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+private theorem mapPseudo_unit_toPrelax {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     [PreservesLimitsOfShape WalkingCospan L] :
     let : PreservesLimitsOfShape WalkingCospan R :=
       adj.rightAdjoint_preservesLimits.preservesLimitsOfShape
     (eqToHom (mapPseudo_id (C := C)).symm ≫ mapPseudoNatTrans adj.unit ≫
-        eqToHom (mapPseudo_comp L R)).toPrelaxTightTrans.toLooseArrowNatTrans =
-      (mapPrelaxAdjunction adj).adj₁.unit := by
+        eqToHom (mapPseudo_comp L R)).toPrelaxTightTrans =
+      (mapPrelaxAdjunction adj).unit := by
   let : PreservesLimitsOfShape WalkingCospan R :=
     adj.rightAdjoint_preservesLimits.preservesLimitsOfShape
-  rw [← (mapPrelaxAdjunction adj).unit_toLooseArrowNatTrans, mapPrelaxAdjunction_unit]
-  congr 1
   simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
-    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans, mapPseudoNatTrans_toPrelaxTightTrans]
+    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans, mapPseudoNatTrans_toPrelaxTightTrans,
+    mapPrelaxAdjunction_unit]
   exact (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
     _ _ (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)).trans
     (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
@@ -650,7 +591,8 @@ noncomputable def mapPseudoAdjunction {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R
     (eqToHom (mapPseudo_comp R L).symm ≫ mapPseudoNatTrans adj.counit ≫
       eqToHom (mapPseudo_id (C := D)))
     (mapPrelaxAdjunction adj).adj₁
-    (mapPseudo_unit_toLooseArrow adj)
+    ((congrArg PrelaxTightTrans.toLooseArrowNatTrans (mapPseudo_unit_toPrelax adj)).trans
+      (mapPrelaxAdjunction adj).unit_toLooseArrowNatTrans)
     (mapPseudo_counit_toLooseArrow adj)
 
 @[simp]
@@ -681,15 +623,8 @@ theorem toTight_mapPseudoAdjunction {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     adj.rightAdjoint_preservesLimits.preservesLimitsOfShape
   apply CategoryTheory.Adjunction.ext
   rw [Bicategory.Adjunction.toTight_unit, mapPseudoAdjunction_unit]
-  refine (congrArg PrelaxTightTrans.toNatTrans ?_).trans
+  exact (congrArg PrelaxTightTrans.toNatTrans (mapPseudo_unit_toPrelax adj)).trans
     (mapPrelaxAdjunction adj).unit_toNatTrans
-  simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
-    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans, mapPseudoNatTrans_toPrelaxTightTrans,
-    mapPrelaxAdjunction_unit]
-  exact (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
-    _ _ (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)).trans
-    (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
-      _ _ (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)).symm
 
 @[simp]
 theorem toLooseArrow_mapPseudoAdjunction {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
@@ -716,20 +651,6 @@ theorem toOplaxLax_mapPseudoAdjunction_heq {L : C ⥤ D} {R : D ⥤ C} (adj : L 
   · rw [Bicategory.Adjunction.toOplaxLax_adj₁, toLooseArrow_mapPseudoAdjunction,
       mapOplaxLaxAdjunction_toPrelaxAdjunction]
 
-private theorem tightTransToOplax_mapPseudoNatTrans_heq {A B : Type u} [Category.{v} A]
-    [Category.{v} B] [HasPullbacks A] [HasPullbacks B] {F G : A ⥤ B}
-    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
-    (α : F ⟶ G) :
-    HEq (PseudoDoubleFunctor.tightTransToOplax (mapPseudoNatTrans α)) (mapNatTrans α) := by
-  have hHeq : ∀ {F₁ F₂ G₁ G₂ : OplaxDoubleFunctor (SpanDbl A) (SpanDbl B)}
-      (_ : F₁ = F₂) (_ : G₁ = G₂) {τ : OplaxTightTrans F₁ G₁} {σ : OplaxTightTrans F₂ G₂},
-      HEq τ.toPrelaxTightTrans σ.toPrelaxTightTrans → HEq τ σ := by
-    rintro _ _ _ _ rfl rfl τ σ h
-    exact heq_of_eq (OplaxTightTrans.ext_toPrelax (eq_of_heq h))
-  exact hHeq (mapPseudo_toOplax F) (mapPseudo_toOplax G)
-    (heq_of_eq ((PseudoDoubleFunctor.tightTransToOplax_toPrelaxTightTrans _).trans
-      (mapPseudoNatTrans_toPrelaxTightTrans α)))
-
 /-- Viewing `mapPseudoAdjunction adj` in `DblCatOplax` via `DblCat.toOplax` agrees
 heterogeneously with `mapOplaxAdjunction adj`. -/
 theorem toOplax_mapAdjunction_mapPseudoAdjunction_heq {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
@@ -738,41 +659,32 @@ theorem toOplax_mapAdjunction_mapPseudoAdjunction_heq {L : C ⥤ D} {R : D ⥤ C
       (mapOplaxAdjunction adj) := by
   let : PreservesLimitsOfShape WalkingCospan R :=
     adj.rightAdjoint_preservesLimits.preservesLimitsOfShape
-  have hL : (mapPseudo L).toOplax = mapOplax L := mapPseudo_toOplax L
-  have hR : (mapPseudo R).toOplax = mapOplax R := mapPseudo_toOplax R
+  have hAdj : ∀ {f₁ f₂ : DblCatOplax.of (SpanDbl C) ⟶ DblCatOplax.of (SpanDbl D)}
+      {g₁ g₂ : DblCatOplax.of (SpanDbl D) ⟶ DblCatOplax.of (SpanDbl C)}
+      (_ : f₁ = f₂) (_ : g₁ = g₂)
+      {A₁ : Bicategory.Adjunction f₁ g₁} {A₂ : Bicategory.Adjunction f₂ g₂},
+      HEq A₁.unit A₂.unit → HEq A₁ A₂ := by
+    rintro _ _ _ _ rfl rfl A₁ A₂ hu
+    exact heq_of_eq (Bicategory.Adjunction.ext_of_unit (eq_of_heq hu))
   have hToOplax : ∀ {D' E' : DblCat.{u, v, max u v, v}} {F₁ F₂ G₁ G₂ : D' ⟶ E'}
       (_ : F₁ = F₂) (_ : G₁ = G₂) {τ : F₁ ⟶ G₁} {σ : F₂ ⟶ G₂},
       HEq τ σ → HEq (PseudoDoubleFunctor.tightTransToOplax τ)
         (PseudoDoubleFunctor.tightTransToOplax σ) := by
     rintro D' E' _ _ _ _ rfl rfl τ σ h; cases eq_of_heq h; exact HEq.rfl
-  refine (Bicategory.Adjunction.heq_iff_unit_counit rfl rfl (heq_of_eq hL) (heq_of_eq hR) _ _).2 ?_
-  constructor
-  · have h1 : HEq (DblCat.toOplax.mapAdjunction (mapPseudoAdjunction adj)).unit
-        (PseudoDoubleFunctor.tightTransToOplax (mapPseudoAdjunction adj).unit) := by
-      rw [StrictPseudofunctor.mapAdjunction_unit', DblCat.toOplax_map₂]
-      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
-    have h2 : HEq (mapPseudoAdjunction adj).unit (mapPseudoNatTrans adj.unit) := by
-      rw [mapPseudoAdjunction_unit]
-      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
-    have h4 : HEq (mapNatTrans adj.unit) (mapOplaxAdjunction adj).unit := by
-      rw [mapOplaxAdjunction_unit]
-      exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
-    exact h1.trans <|
-      (hToOplax (mapPseudo_id (C := C)).symm (mapPseudo_comp L R).symm h2).trans <|
-      (tightTransToOplax_mapPseudoNatTrans_heq adj.unit).trans h4
-  · have h1 : HEq (DblCat.toOplax.mapAdjunction (mapPseudoAdjunction adj)).counit
-        (PseudoDoubleFunctor.tightTransToOplax (mapPseudoAdjunction adj).counit) := by
-      rw [StrictPseudofunctor.mapAdjunction_counit', DblCat.toOplax_map₂]
-      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
-    have h2 : HEq (mapPseudoAdjunction adj).counit (mapPseudoNatTrans adj.counit) := by
-      rw [mapPseudoAdjunction_counit]
-      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
-    have h4 : HEq (mapNatTrans adj.counit) (mapOplaxAdjunction adj).counit := by
-      rw [mapOplaxAdjunction_counit]
-      exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
-    exact h1.trans <|
-      (hToOplax (mapPseudo_comp R L).symm (mapPseudo_id (C := D)).symm h2).trans <|
-      (tightTransToOplax_mapPseudoNatTrans_heq adj.counit).trans h4
+  refine hAdj (mapPseudo_toOplax L) (mapPseudo_toOplax R) ?_
+  have h1 : HEq (DblCat.toOplax.mapAdjunction (mapPseudoAdjunction adj)).unit
+      (PseudoDoubleFunctor.tightTransToOplax (mapPseudoAdjunction adj).unit) := by
+    rw [StrictPseudofunctor.mapAdjunction_unit', DblCat.toOplax_map₂]
+    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+  have h2 : HEq (mapPseudoAdjunction adj).unit (mapPseudoNatTrans adj.unit) := by
+    rw [mapPseudoAdjunction_unit]
+    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+  have h4 : HEq (mapNatTrans adj.unit) (mapOplaxAdjunction adj).unit := by
+    rw [mapOplaxAdjunction_unit]
+    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
+  exact h1.trans <|
+    (hToOplax (mapPseudo_id (C := C)).symm (mapPseudo_comp L R).symm h2).trans <|
+    (tightTransToOplax_mapPseudoNatTrans_heq adj.unit).trans h4
 
 end PseudoAdjunction
 

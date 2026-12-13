@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Composition
-public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.TightTrans.Pseudo
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
@@ -143,6 +142,15 @@ theorem mapPseudoNatTrans_toPrelaxTightTrans {F G : C ⥤ D}
     OplaxTightTrans.comp_toPrelaxTightTrans, OplaxTightTrans.eqToHom_toPrelaxTightTrans]
   exact PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
+/-- Viewing `mapPseudoNatTrans α` as an oplax tight transformation agrees heterogeneously with
+`mapNatTrans α`. -/
+theorem tightTransToOplax_mapPseudoNatTrans_heq {F G : C ⥤ D}
+    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
+    (α : F ⟶ G) :
+    HEq (PseudoDoubleFunctor.tightTransToOplax (mapPseudoNatTrans α)) (mapNatTrans α) := by
+  rw [mapPseudoNatTrans, PseudoDoubleFunctor.tightTransToOplax_tightTransOfOplax]
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
 @[simp]
 theorem mapPseudoNatTrans_id (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F] :
     mapPseudoNatTrans (𝟙 F) = 𝟙 (mapPseudo F) := by
@@ -255,6 +263,21 @@ instance : (mapPseudoFunctor (C := C) (D := D)).Full :=
 
 instance : (mapPseudoFunctor (C := C) (D := D)).Faithful :=
   fullyFaithfulMapPseudoFunctor.faithful
+
+/-- The tight component of an equality tight transformation between prelax span double functors
+has the induced equality morphism as its underlying arrow. -/
+theorem prelax_eqToHom_app_hom {F G : PrelaxDoubleFunctor (SpanDbl C) (SpanDbl D)}
+    (h : F = G) (a : SpanDbl C) :
+    ((eqToHom h).app a).hom = eqToHom (congrArg (fun K ↦ (K.obj a).of) h) := by
+  subst h; rfl
+
+/-- The loose component of an equality tight transformation between prelax span double functors
+has the induced equality morphism on span apices as its underlying arrow. -/
+theorem prelax_eqToHom_appLoose_hom {F G : PrelaxDoubleFunctor (SpanDbl C) (SpanDbl D)}
+    (h : F = G) {a b : SpanDbl C} (m : Loose a b) :
+    FramedHom.hom ((eqToHom h).appLoose m) =
+      eqToHom (congrArg (fun K ↦ (K.mapLoose m).apex) h) := by
+  subst h; rfl
 
 section Whiskering
 
