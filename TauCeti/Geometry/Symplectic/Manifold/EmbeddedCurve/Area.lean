@@ -11,10 +11,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 public import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.Perfect
 
@@ -33,8 +31,7 @@ function. This file supplies that area for the actual embedded curves.
 * **Regularity.** The parametrization of an embedded pseudoholomorphic curve is only assumed to be
   a `C¹` immersion; by elliptic regularity it is smooth
   (`TauCeti.EmbeddedPseudoholomorphicCurve.contMDiff`), so it is a smooth embedding
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.toSmoothEmbedding`). Its parametrizing Riemann surface,
-  a compact surface, has finite CW type.
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.toSmoothEmbedding`).
 * **The area integral is positive.** Since the frames `(e, i e)` of `Σ` are positive for its
   complex orientation, and `u^* σ(e, i e) = σ(du e, J du e) > 0` because `u` is a
   `J`-holomorphic immersion, the integral `∫_Σ u^* σ` over the complex-oriented surface is
@@ -132,12 +129,6 @@ theorem isPseudoholomorphic_toSmoothEmbedding :
   C.isPseudoholomorphic
 
 end SmoothEmbedding
-
-/-- The parametrizing Riemann surface of an embedded curve, a compact surface, has finite CW type,
-so its genus is defined. -/
-instance (C : EmbeddedPseudoholomorphicCurve J) : FiniteCWType C.carrier :=
-  haveI := IsManifold.restrictScalars ℝ C.isManifold
-  FiniteCWType.of_isManifold (I := 𝓘(ℝ, ℂ)) C.carrier
 
 /-- **The area integral of an embedded curve is positive.** If the two-form `σ` tames `J`, the
 integral `∫_Σ u^* σ` of its pullback along an embedded pseudoholomorphic curve `u : Σ → X`, over

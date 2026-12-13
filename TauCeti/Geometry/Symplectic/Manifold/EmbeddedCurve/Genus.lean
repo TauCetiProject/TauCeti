@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Finiteness
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.Adjunction
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
+public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Topology.VectorBundle.Thom.IntegralCoefficients
 
 /-!
