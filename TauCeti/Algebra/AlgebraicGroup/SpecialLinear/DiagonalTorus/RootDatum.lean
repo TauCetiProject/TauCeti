@@ -47,6 +47,8 @@ exactly the character through which the diagonal torus rescales the root subgrou
 * `TauCeti.SpecialLinear.diagonalRootDatum_root_apply` and
   `TauCeti.SpecialLinear.diagonalRootDatum_coroot_apply`: the roots `ε_a - ε_b` and coroots
   `e_a - e_b` in coordinates.
+* `TauCeti.SpecialLinear.dotPairing_diagonalTorusWeight_coroot`: the standard weight `ε_k` pairs
+  with the coroot `e_a - e_b` to `[k = a] - [k = b]`.
 * `TauCeti.SpecialLinear.diagonalRootDatum_pairing_apply`: the Cartan integers.
 * `TauCeti.SpecialLinear.diagonalRootDatum_reflectionPerm`: reflections act on root indices by
   transposing matrix indices.
@@ -219,6 +221,26 @@ theorem diagonalRootDatum_coroot_apply (p : SplitTorus.CoordinateRootIndex (Fin 
       (if p.val.1 ≤ i.down.castSucc then 1 else 0) - (if p.val.2 ≤ i.down.castSucc then 1 else 0)
           := by
   rw [diagonalRootDatum_coroot_eq, cocharacterEquiv_apply, coroot_typeAIndexEquiv]
+
+/-- **The standard weights pair with the coroots as coordinate functions.** The pairing of the
+standard weight `ε_k` with the coroot `e_a - e_b` is `[k = a] - [k = b]`. -/
+theorem dotPairing_diagonalTorusWeight_coroot (k : Fin (r + 1))
+    (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
+    SplitTorus.dotPairing (Finsupp.equivFunOnFinite.symm (diagonalTorusWeight.{u} r k))
+        ((diagonalRootDatum.{u} r).coroot p) =
+      (if k = p.val.1 then 1 else 0) - (if k = p.val.2 then 1 else 0) := by
+  rw [SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ => zero_mul _,
+    ← Equiv.sum_comp Equiv.ulift.symm]
+  simp only [Equiv.ulift_symm_apply, Finsupp.equivFunOnFinite_symm_apply_apply,
+    diagonalTorusWeight_apply, SlStd.weight_def, diagonalRootDatum_coroot_apply, sub_mul,
+    ite_mul, one_mul, zero_mul, Finset.sum_sub_distrib, Fin.ext_iff, Fin.val_castSucc,
+    Fin.val_succ, Fin.le_def]
+  rw [sum_ite_eq_val, sum_ite_val_add]
+  dsimp only
+  have hk := k.isLt
+  have ha := p.val.1.isLt
+  have hb := p.val.2.isLt
+  split_ifs <;> omega
 
 /-- The pairing of `diagonalRootDatum` is the pinned type `A_r` pairing, read on ordered pairs. -/
 private lemma diagonalRootDatum_pairing_eq (p q : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :

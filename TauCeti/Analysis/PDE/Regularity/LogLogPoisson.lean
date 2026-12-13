@@ -242,10 +242,10 @@ private theorem hasWeakFDerivOn_logLogGradient (hd : 3 ≤ Fintype.card ι) :
     countable_empty (fun x hx ↦ (hderiv x hx).continuousAt.continuousWithinAt)
     (hD.mono_set sdiff_subset |>.locallyIntegrableOn) fun x hx ↦ hderiv x hx.1
   exact hpunct.of_diff_singleton subset_rfl hV.locallyIntegrableOn hD.locallyIntegrableOn
-    (tendsto_inv_mul_integral_norm_ball_of_norm_le_rpow (C := 1) (s := -1) (by linarith) one_pos
-      fun x hx ↦ by
-        rw [one_mul]
-        exact norm_logLogGradient_le (mem_ball_zero_iff.1 hx).le)
+    (tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow (C := 1) (s := -1)
+      (by linarith) 0 one_pos (ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦ by
+        rw [one_mul, zero_sub, norm_neg]
+        exact norm_logLogGradient_le (mem_ball_zero_iff.1 hx).le))
 
 /-! ### The datum -/
 

@@ -8,12 +8,16 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.Riemannian.ArcLength.SpeedBound
+import TauCeti.Geometry.Manifold.Riemannian.Prod.Length
 
 /-!
 # Intrinsic distance in a Riemannian product
 
 The two projections decrease extended distance, and a slice with one coordinate fixed
 preserves the distance of the other factor.
+For continuous factor metrics, the squared product distance is the sum of the squared
+factor distances, including across different path components.
 
 ## References
 
@@ -23,8 +27,8 @@ preserves the distance of the other factor.
 
 public section
 
-open Bundle Manifold
-open scoped ContDiff ENNReal Manifold NNReal TauCeti
+open Bundle Filter Manifold MeasureTheory Set
+open scoped ContDiff ENNReal Manifold NNReal TauCeti Topology
 
 namespace TauCeti.Manifold
 
@@ -100,5 +104,101 @@ theorem riemannianEDist_prod_le_add (p q : M × N) :
   obtain ⟨x, y⟩ := p
   obtain ⟨x', y'⟩ := q
   simpa only [riemannianEDist_prod_same_right, riemannianEDist_prod_same_left] using h
+
+variable [IsManifold I 1 M] [IsManifold J 1 N]
+  [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
+  [IsContinuousRiemannianBundle F (TangentSpace J : N → Type _)]
+
+/-- The norm bound for product paths gives the lower bound by the sum of the factor squares. -/
+private theorem riemannianEDist_prod_sq_ge (p q : M × N) :
+    riemannianEDist I p.1 q.1 ^ 2 + riemannianEDist J p.2 q.2 ^ 2 ≤
+      riemannianEDist (I.prod J) p q ^ 2 := by
+  have hrpow (d : ℝ≥0∞) : (d ^ (2 : ℕ)) ^ (1 / 2 : ℝ) = d := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+    norm_num
+  apply (ENNReal.rpow_le_rpow_iff (by norm_num : (0 : ℝ) < 1 / 2)).mp
+  rw [hrpow]
+  refine le_riemannianEDist_of_forall_le_pathELength fun γ h₀ h₁ hγ ↦ ?_
+  rw [← hrpow (pathELength (I.prod J) γ 0 1)]
+  apply (ENNReal.rpow_le_rpow_iff (by norm_num : (0 : ℝ) < 1 / 2)).mpr
+  have hfst := contMDiff_fst.comp_contMDiffOn hγ
+  have hsnd := contMDiff_snd.comp_contMDiffOn hγ
+  have hd₁ := riemannianEDist_le_pathELength hfst (congrArg Prod.fst h₀)
+    (congrArg Prod.fst h₁) zero_le_one
+  have hd₂ := riemannianEDist_le_pathELength hsnd (congrArg Prod.snd h₀)
+    (congrArg Prod.snd h₁) zero_le_one
+  exact (add_le_add (pow_le_pow_left hd₁ 2) (pow_le_pow_left hd₂ 2)).trans
+    (pathELength_prod_sq_ge hfst hsnd)
+
+/-- Approximate factor length bounds give a product path with uniformly bounded speed. -/
+private theorem riemannianEDist_prod_sq_le_of_lt (p q : M × N) {u v : ℝ}
+    (hu : riemannianEDist I p.1 q.1 < ENNReal.ofReal u)
+    (hv : riemannianEDist J p.2 q.2 < ENNReal.ofReal v) :
+    riemannianEDist (I.prod J) p q ^ 2 ≤ ENNReal.ofReal (u ^ 2 + v ^ 2) := by
+  obtain ⟨α, hα₀, hα₁, hα, hlenα⟩ := exists_lt_of_riemannianEDist_lt hu
+  obtain ⟨β, hβ₀, hβ₁, hβ, hlenβ⟩ := exists_lt_of_riemannianEDist_lt hv
+  obtain ⟨φ, -, hφ, hφmap, hφ₀, hφ₁, hspeedα⟩ :=
+    exists_reparametrization_norm_curveVelocityWithin_le hα hlenα
+  obtain ⟨ψ, -, hψ, hψmap, hψ₀, hψ₁, hspeedβ⟩ :=
+    exists_reparametrization_norm_curveVelocityWithin_le hβ hlenβ
+  have hα' := hα.comp (contMDiffOn_iff_contDiffOn.mpr hφ.contDiffOn) hφmap
+  have hβ' := hβ.comp (contMDiffOn_iff_contDiffOn.mpr hψ.contDiffOn) hψmap
+  let γ (t : ℝ) := (α (φ t), β (ψ t))
+  have hγ : ContMDiffOn 𝓘(ℝ) (I.prod J) 1 γ (Icc 0 1) := hα'.prodMk hβ'
+  have hspeed (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
+      ‖curveVelocityWithin (I.prod J) γ (Icc 0 1) t‖ ≤ Real.sqrt (u ^ 2 + v ^ 2) := by
+    apply (sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp
+    rw [Real.sq_sqrt (by positivity)]
+    exact (norm_curveVelocityWithin_prod_sq (hα'.mdifferentiableOn one_ne_zero _ ht)
+      (hβ'.mdifferentiableOn one_ne_zero _ ht)).le.trans
+      (add_le_add (pow_le_pow_left₀ (norm_nonneg _) (hspeedα t ht) 2)
+        (pow_le_pow_left₀ (norm_nonneg _) (hspeedβ t ht) 2))
+  have hlen : pathELength (I.prod J) γ 0 1 ≤ ENNReal.ofReal (Real.sqrt (u ^ 2 + v ^ 2)) := by
+    rw [hγ.pathELength_eq_ofReal_integral_norm_curveVelocityWithin Subset.rfl]
+    apply ENNReal.ofReal_le_ofReal
+    have hcont := hγ.continuousOn_norm_curveVelocityWithin
+      (uniqueDiffOn_Icc (zero_lt_one : (0 : ℝ) < 1)).uniqueMDiffOn
+    have hint := hcont.intervalIntegrable_of_Icc (μ := volume) zero_le_one
+    simpa only [intervalIntegral.integral_const, sub_zero, one_smul] using
+      intervalIntegral.integral_mono_on zero_le_one hint intervalIntegrable_const hspeed
+  have hdist := riemannianEDist_le_pathELength hγ
+    (show γ 0 = p by simp [γ, hφ₀, hψ₀, hα₀, hβ₀])
+    (show γ 1 = q by simp [γ, hφ₁, hψ₁, hα₁, hβ₁]) zero_le_one
+  exact (pow_le_pow_left (hdist.trans hlen) 2).trans_eq (by
+    rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _) 2, Real.sq_sqrt (by positivity)])
+
+/-- In the product Riemannian metric, the squared intrinsic extended distance is the sum of
+the squared intrinsic extended distances in the factors. -/
+theorem riemannianEDist_prod_sq (p q : M × N) :
+    riemannianEDist (I.prod J) p q ^ 2 =
+      riemannianEDist I p.1 q.1 ^ 2 + riemannianEDist J p.2 q.2 ^ 2 := by
+  apply le_antisymm _ (riemannianEDist_prod_sq_ge p q)
+  let d₁ := riemannianEDist I p.1 q.1
+  let d₂ := riemannianEDist J p.2 q.2
+  -- Use the local factor distances to isolate the infinite cases before converting to real values.
+  change _ ≤ d₁ ^ 2 + d₂ ^ 2
+  by_cases h₁ : d₁ = ⊤
+  · simp [h₁]
+  by_cases h₂ : d₂ = ⊤
+  · simp [h₂]
+  let f (ε : ℝ) := ENNReal.ofReal ((d₁.toReal + ε) ^ 2 + (d₂.toReal + ε) ^ 2)
+  have hf : Continuous f :=
+    ENNReal.continuous_ofReal.comp
+      (((continuous_const.add continuous_id).pow 2).add
+        ((continuous_const.add continuous_id).pow 2))
+  have hzero : f 0 = d₁ ^ 2 + d₂ ^ 2 := by
+    dsimp [f]
+    rw [add_zero, add_zero, ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _),
+      ENNReal.ofReal_pow ENNReal.toReal_nonneg 2, ENNReal.ofReal_pow ENNReal.toReal_nonneg 2,
+      ENNReal.ofReal_toReal h₁, ENNReal.ofReal_toReal h₂]
+  rw [← hzero]
+  refine ge_of_tendsto (hf.continuousAt.continuousWithinAt (s := Ioi 0)) ?_
+  filter_upwards [self_mem_nhdsWithin (s := Ioi (0 : ℝ))] with ε hε
+  have happrox (d : ℝ≥0∞) (hd : d ≠ ⊤) :
+      d < ENNReal.ofReal (d.toReal + ε) := by
+    conv_lhs => rw [← ENNReal.ofReal_toReal hd]
+    exact ENNReal.ofReal_lt_ofReal_iff (add_pos_of_nonneg_of_pos ENNReal.toReal_nonneg hε) |>.mpr
+      (lt_add_of_pos_right _ hε)
+  exact riemannianEDist_prod_sq_le_of_lt p q (happrox d₁ h₁) (happrox d₂ h₂)
 
 end TauCeti.Manifold
