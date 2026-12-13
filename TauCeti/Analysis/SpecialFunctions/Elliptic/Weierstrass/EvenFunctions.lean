@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 import Mathlib.Algebra.Polynomial.Degree.Operations
+import TauCeti.Analysis.Meromorphic.NormalForm
 import TauCeti.Analysis.Meromorphic.TrailingCoefficient
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 
@@ -22,6 +24,12 @@ at removable singularities on the lattice are not used in the representation.
 Each step subtracts a multiple of `℘ ^ (n + 1)` to cancel the leading pole; the parity of the
 order (`TauCeti.even_of_meromorphicOrderAt_eq_of_even`) keeps the bound even, and a function with
 no pole is constant (`PeriodPair.exists_eqOn_const_of_periodic`).
+
+For an elliptic function in the sense of `PeriodPair.IsEllipticFunction`, whose values at
+removable singularities are arbitrary, the conclusion holds off a discrete set
+(`PeriodPair.IsEllipticFunction.exists_eventuallyEq_eval_weierstrassP_of_even`): the meromorphic
+normal form of the function, which agrees with it off a discrete set, is analytic off the lattice
+and periodic (`Function.Periodic.toMeromorphicNFOn_univ`).
 
 Adapted from Tau Ceti PR #50388 by sqrt-of-2.
 
@@ -122,5 +130,47 @@ theorem exists_eval_weierstrassP_of_even {f : ℂ → ℂ}
     · simp only [eval_add, eval_mul, eval_C, eval_pow, eval_X]
       have h := hp hz
       exact (sub_eq_iff_eq_add).mp h
+
+namespace IsEllipticFunction
+
+variable {L}
+
+/-- An elliptic function whose germ at `0` is even and which has no poles off the lattice agrees
+off a discrete set with a polynomial in `℘`. -/
+theorem exists_eventuallyEq_eval_weierstrassP_of_even {f : ℂ → ℂ} (hf : L.IsEllipticFunction f)
+    (he : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f (-z) = f z)
+    (hpole : ∀ z ∉ L.lattice, 0 ≤ meromorphicOrderAt f z) :
+    ∃ P : ℂ[X], f =ᶠ[codiscrete ℂ] fun z ↦ P.eval (L.weierstrassP z) := by
+  have hmo : MeromorphicOn f Set.univ := meromorphicOn_univ.2 hf.meromorphic
+  -- the normal form `F` of `f` is analytic off the lattice and periodic
+  set F := toMeromorphicNFOn f Set.univ
+  have hfF : f =ᶠ[codiscrete ℂ] F := toMeromorphicNFOn_eqOn_codiscrete hmo
+  have hnf (z : ℂ) : MeromorphicNFAt F z :=
+    meromorphicNFOn_toMeromorphicNFOn f Set.univ (Set.mem_univ z)
+  have hord (z : ℂ) : meromorphicOrderAt F z = meromorphicOrderAt f z :=
+    meromorphicOrderAt_toMeromorphicNFOn hmo (Set.mem_univ z)
+  have ha : AnalyticOnNhd ℂ F (L.lattice : Set ℂ)ᶜ := fun z hz ↦
+    (hnf z).meromorphicOrderAt_nonneg_iff_analyticAt.1 ((hord z).symm ▸ hpole z hz)
+  have hper (l : L.lattice) : Set.EqOn (fun z ↦ F (z + l)) F (L.lattice : Set ℂ)ᶜ := fun z _ ↦
+    (hf.periodic l l.property).toMeromorphicNFOn_univ z
+  -- the germ of `F` at `0` is even, since that of `f` is and `f` agrees with `F` near `0`
+  have h₀ : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f z = F z := nhdsNE_le_codiscrete 0 hfF
+  have hneg : Tendsto (fun z : ℂ ↦ -z) (𝓝[≠] 0) (𝓝[≠] 0) := by
+    have h := ((Homeomorph.neg ℂ).map_punctured_nhds_eq 0).le
+    rw [Homeomorph.coe_neg, neg_zero] at h
+    exact h
+  have he' : ∀ᶠ z in 𝓝[≠] (0 : ℂ), F (-z) = F z := by
+    filter_upwards [h₀, hneg.eventually h₀, he] with z hz hz' hze
+    rw [← hz', hze, hz]
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, (↑(-2 * (n : ℤ)) : WithTop ℤ) ≤ meromorphicOrderAt F 0 := by
+    cases meromorphicOrderAt F 0 with
+    | top => exact ⟨0, le_top⟩
+    | coe k => exact ⟨k.natAbs, WithTop.coe_le_coe.2 (by omega)⟩
+  obtain ⟨P, -, hP⟩ := L.exists_eval_weierstrassP_of_even ha (hnf 0).meromorphicAt hper he' hn
+  refine ⟨P, hfF.trans ?_⟩
+  filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.2 L.eventually_notMem_lattice] with z hz
+    using hP hz
+
+end IsEllipticFunction
 
 end PeriodPair

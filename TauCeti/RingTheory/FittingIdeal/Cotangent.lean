@@ -62,7 +62,7 @@ namespace AlgHom
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (s : A →ₐ[R] R)
 
 /-- The isomorphism `A ⧸ ker s ≃ R` induced by a section `s`, as a ring isomorphism. -/
-private noncomputable abbrev quotientKerRingEquiv : (A ⧸ RingHom.ker s) ≃+* R :=
+private noncomputable abbrev quotientKerRingEquiv : (A ⧸ RingHom.ker (s : A →+* R)) ≃+* R :=
   (Ideal.quotientKerAlgEquivOfSurjective s.augmentation_surjective).toRingEquiv
 
 private theorem quotientKerRingEquiv_mk (a : A) :
@@ -74,27 +74,29 @@ over `R`, related by the identity map, semilinear over `A ⧸ ker s ≃ R`. -/
 private noncomputable def cotangentKerSemilinearEquiv :
     letI := RingHomInvPair.of_ringEquiv s.quotientKerRingEquiv
     letI := RingHomInvPair.of_ringEquiv_symm s.quotientKerRingEquiv
-    (RingHom.ker s).Cotangent ≃ₛₗ[(s.quotientKerRingEquiv : (A ⧸ RingHom.ker s) →+* R)]
-      (RingHom.ker s).Cotangent :=
+    (RingHom.ker (s : A →+* R)).Cotangent
+      ≃ₛₗ[(s.quotientKerRingEquiv : (A ⧸ RingHom.ker (s : A →+* R)) →+* R)]
+      (RingHom.ker (s : A →+* R)).Cotangent :=
   letI := RingHomInvPair.of_ringEquiv s.quotientKerRingEquiv
   letI := RingHomInvPair.of_ringEquiv_symm s.quotientKerRingEquiv
-  { LinearEquiv.refl ℤ (RingHom.ker s).Cotangent with
+  { LinearEquiv.refl ℤ (RingHom.ker (s : A →+* R)).Cotangent with
     map_smul' q x := by
       obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
       rw [RingHom.coe_coe, quotientKerRingEquiv_mk, ← s.smul_cotangent_ker,
         ← Ideal.Quotient.algebraMap_eq]
-      exact algebraMap_smul (A ⧸ RingHom.ker s) a x }
+      exact algebraMap_smul (A ⧸ RingHom.ker (s : A →+* R)) a x }
 
 /-- **Fitting ideals of the cotangent module at a section.** For a section `s : A →ₐ[R] R` with
 finitely generated kernel, the Fitting ideals of `ker s ⧸ (ker s)²` over `R` are the images under
 `s` of the Fitting ideals of `ker s` over `A`. -/
-theorem fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker [Module.Finite A (RingHom.ker s)]
-    (k : ℕ) :
-    fittingIdeal R (RingHom.ker s).Cotangent k = (fittingIdeal A (RingHom.ker s) k).map s := by
+theorem fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker
+    [Module.Finite A (RingHom.ker (s : A →+* R))] (k : ℕ) :
+    fittingIdeal R (RingHom.ker (s : A →+* R)).Cotangent k =
+      (fittingIdeal A (RingHom.ker (s : A →+* R)) k).map (s : A →+* R) := by
   let := RingHomInvPair.of_ringEquiv s.quotientKerRingEquiv
   let := RingHomInvPair.of_ringEquiv_symm s.quotientKerRingEquiv
   rw [fittingIdeal_eq_map_of_semilinearEquiv s.cotangentKerSemilinearEquiv,
-    Ideal.fittingIdeal_cotangent, Ideal.map_map, ← Ideal.map_coe s]
+    Ideal.fittingIdeal_cotangent, Ideal.map_map]
   exact congrArg (Ideal.map · _) (RingHom.ext (quotientKerRingEquiv_mk s))
 
 end AlgHom

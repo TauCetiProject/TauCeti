@@ -203,13 +203,6 @@ private theorem endChart_mem_preimage_truncationAt {R : Puncture → ℝ} (hR : 
       (by rwa [re_endCoord_endChart])
     linarith [hR r]
 
-/-- The end chart sends the part `0 < ±s ≤ R` of the end `q`, at every angle, into the truncation
-`S_R`. -/
-private theorem endChart_mem_preimage_truncation {q : Puncture} {R : ℝ} {z : ℝ × ℝ}
-    (hz₀ : 0 < q.endSign * z.1) (hzR : q.endSign * z.1 ≤ R) :
-    endChart q z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation R :=
-  truncationAt_const R ▸ endChart_mem_preimage_truncationAt (fun _ ↦ hz₀.le.trans hzR) hz₀ hzR
-
 /-- For nonnegative heights `R`, the end piece of `q` up to the height `R q` lies in the truncation
 at heights `R`. -/
 private theorem image_endPiece_subset {R : Puncture → ℝ} (hR : ∀ r, 0 ≤ R r) (q : Puncture) :

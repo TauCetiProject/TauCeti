@@ -133,7 +133,7 @@ theorem convolution_compactOpenIndicator_singleton_one_left (c : A)
       simp [hP]
     · simp [hP, hy]
   rw [h, CompactOpensAddContent.integral_compactOpenIndicator]
-  simp only [smul_eq_mul, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply]
+  simp only [smul_eq_mul, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply]
   ring
 
 /-- On a discrete group, convolving on the right with the multiple `c • 1_{{1}}` of the point mass
@@ -159,7 +159,7 @@ theorem convolution_compactOpenIndicator_singleton_one_right (c : A)
     · have hy' : y⁻¹ * x ≠ 1 := fun h ↦ hy (inv_mul_eq_one.1 h)
       simp [hP, hy', hy]
   rw [h, CompactOpensAddContent.integral_compactOpenIndicator, apply_smul]
-  simp only [smul_eq_mul, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply]
+  simp only [smul_eq_mul, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply]
   ring
 
 end PointMass

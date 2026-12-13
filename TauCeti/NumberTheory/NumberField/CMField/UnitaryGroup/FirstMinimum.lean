@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
-import Mathlib.NumberTheory.NumberField.House
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
@@ -157,27 +156,6 @@ theorem firstMinimum_eq_one_iff : V.firstMinimum = 1 ↔
     ∀ y ∈ V.lattice, y ≠ 0 → 1 ≤ V.vectorLength y := by
   rw [le_antisymm_iff, and_iff_right V.firstMinimum_le_one, V.le_firstMinimum_iff,
     and_iff_right le_rfl]
-
-/-- The standard framed space has truncated first minimum one: a nonzero integral coordinate
-has absolute value at least one at some infinite place. -/
-@[simp]
-theorem firstMinimum_standard : (standard E ι).firstMinimum = 1 := by
-  refine (firstMinimum_eq_one_iff _).2 fun y hy hy₀ ↦ ?_
-  obtain ⟨i, hi⟩ : ∃ i, y i ≠ 0 := by
-    by_contra! h
-    exact hy₀ (funext h)
-  obtain ⟨z, hz⟩ := mem_lattice_standard_iff.mp hy i
-  rw [← RingOfIntegers.coe_eq_algebraMap] at hz
-  have hz₀ : z ≠ 0 := fun hzero ↦ hi (by simpa [hzero] using hz.symm)
-  obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm hz₀
-  let w := InfinitePlace.mk σ
-  have hw : 1 ≤ w (y i) := by
-    rw [← hz, InfinitePlace.apply]
-    exact hσ
-  refine hw.trans ?_
-  simpa only [frame_standard, Prod.fst_one, inv_one, Units.val_one, one_mulVec,
-    Function.comp_apply, InfiniteAdeleRing.norm_algebraMap_apply] using
-    (standard E ι).norm_inv_frame_mulVec_apply_le_vectorLength y i w
 
 /-- A lattice vector shorter than the first minimum must be zero; zero is always shorter. -/
 @[simp]

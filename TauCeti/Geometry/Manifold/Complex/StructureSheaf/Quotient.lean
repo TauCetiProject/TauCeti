@@ -134,7 +134,7 @@ private theorem quotientPresheaf_isSheaf : (quotientPresheaf I s).IsSheaf := by
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx
     have hj : Quotient.mk s y ∈ U i := Quotient.sound hxy ▸ hi
     have hgi : (holomorphicStructureSheaf I X).obj.map
-        ((Opens.map (TopCat.quotientMk s)).map (Opens.leSupr U i)).op g = (f i).val := hg i
+        ((Opens.map (TopCat.quotientMk s)).map (Opens.leISup U i)).op g = (f i).val := hg i
     have hxi := congrArg (fun t ↦ t ⟨x, hi⟩) hgi
     have hyi := congrArg (fun t ↦ t ⟨y, hj⟩) hgi
     simp only [map_apply] at hxi hyi
