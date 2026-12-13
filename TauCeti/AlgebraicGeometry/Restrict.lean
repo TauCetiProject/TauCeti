@@ -199,14 +199,6 @@ theorem Scheme.Hom.isPullback_ι_resLE_isoSpec {U : Y.Opens} (hU : IsAffineOpen 
   (f.isPullback_resLE_of_eq U rfl).flip.of_iso (Iso.refl _) (Iso.refl _) hU.isoSpec (Iso.refl _)
     (by simp) (by simp) (by simp) (by simp [IsAffineOpen.isoSpec_hom_fromSpec])
 
-/-- For an open `U` of `T` lying over an open `V` of `S`, the preimage of `U` in `T ×_S X` lies over
-the preimage of `V` in `X`. -/
-theorem Scheme.Hom.pullback_fst_preimage_le_pullback_snd_preimage {T S Z : Scheme.{u}}
-    (g : T ⟶ S) (h : Z ⟶ S) {U : T.Opens} {V : S.Opens} (hUV : U ≤ g ⁻¹ᵁ V) :
-    Limits.pullback.fst g h ⁻¹ᵁ U ≤ Limits.pullback.snd g h ⁻¹ᵁ (h ⁻¹ᵁ V) := by
-  rw [← Scheme.Hom.comp_preimage, ← Limits.pullback.condition, Scheme.Hom.comp_preimage]
-  exact (Limits.pullback.fst g h).preimage_mono hUV
-
 /-- Let `U` be an open of the target of `f : X ⟶ Y` and `r : T ⟶ U` a morphism. The base change
 of `r` along the restriction `f ⁻¹ᵁ U ⟶ U` of `f` maps into `T` with image the part of `T` over
 the range of `f`. -/
