@@ -152,7 +152,7 @@ theorem shiftFactor_mul_serreDerivative_shiftedGaugeFunction (h : ℕ+) (k : ℤ
   have hshift : shiftFactor h (-r) τ * shiftFactor h r τ = 1 := by
     simp only [shiftFactor, ← Complex.exp_add]
     convert Complex.exp_zero using 1
-    ring
+    ring_nf
   rw [Derivative.serreDerivative_apply, normalizedDeriv_shiftedGaugeFunction h r τ hg]
   simp only [shiftedGaugeFunction]
   calc
@@ -194,7 +194,8 @@ theorem differentiableOn_shiftedLaurentSum_of_summable_norm (h : ℕ+) (r : ℂ)
     (hmaj : ∀ j z, z ∈ U → ‖shiftedLaurentTerm h r n₀ a j z‖ ≤ u j) :
     DifferentiableOn ℂ (shiftedLaurentSum h r n₀ a) U := by
   apply Complex.differentiableOn_tsum_of_summable_norm hu _ hU hmaj
-  exact fun j z _ ↦ (hasDerivAt_shiftedLaurentTerm h r n₀ a j z).differentiableAt.differentiableWithinAt
+  exact fun j z _ ↦
+    (hasDerivAt_shiftedLaurentTerm h r n₀ a j z).differentiableAt.differentiableWithinAt
 
 /-- Termwise differentiation of the actual normally convergent shifted Laurent tail. -/
 theorem hasSum_deriv_shiftedLaurentTerm_of_summable_norm (h : ℕ+) (r : ℂ) (n₀ : ℤ)
@@ -283,9 +284,6 @@ theorem neg_weight_mul_e2Term_mul_shiftedLaurentTerm_reindex (h : ℕ+) (k : ℤ
   have hmul : (h : ℕ) * m ≤ t := by
     have := (Nat.le_div_iff_mul_le (show 0 < (h : ℕ) by positivity)).1 hm
     simpa [Nat.mul_comm] using this
-  have hsub : (t - (h : ℕ) * m) + (h : ℕ) * m = t := Nat.sub_add_cancel hmul
-  have hsubz : ((t - (h : ℕ) * m : ℕ) : ℤ) + (((h : ℕ) * m : ℕ) : ℤ) = (t : ℤ) := by
-    exact_mod_cast hsub
   have hindex : n₀ + ((t - (h : ℕ) * m : ℕ) : ℤ) =
       n₀ + (t : ℤ) - ((h : ℕ) * m : ℕ) := by
     omega
@@ -310,12 +308,12 @@ theorem hasSum_e2Term_mul_shiftedLaurentTerm (h : ℕ+) (r : ℂ) (n₀ : ℤ) (
 nonnegative `E₂` mode `m`. -/
 private def widthFiberEquiv (h : ℕ+) (t : ℕ) :
     {p : ℕ × ℕ // (h : ℕ) * p.1 + p.2 = t} ≃ Fin (t / (h : ℕ) + 1) where
-  toFun p := ⟨p.1.1, by
-    have hp : (h : ℕ) * p.1.1 + p.1.2 = t := p.2
-    have hmul' : (h : ℕ) * p.1.1 ≤ t :=
-      (Nat.le_add_right ((h : ℕ) * p.1.1) p.1.2).trans_eq hp
-    have hmul : p.1.1 * (h : ℕ) ≤ t := by simpa [Nat.mul_comm] using hmul'
-    have hm : p.1.1 ≤ t / (h : ℕ) :=
+  toFun p := ⟨p.val.fst, by
+    have hp : (h : ℕ) * p.val.fst + p.val.snd = t := p.property
+    have hmul' : (h : ℕ) * p.val.fst ≤ t :=
+      (Nat.le_add_right ((h : ℕ) * p.val.fst) p.val.snd).trans_eq hp
+    have hmul : p.val.fst * (h : ℕ) ≤ t := by simpa [Nat.mul_comm] using hmul'
+    have hm : p.val.fst ≤ t / (h : ℕ) :=
       (Nat.le_div_iff_mul_le (show 0 < (h : ℕ) by positivity)).2 hmul
     omega⟩
   invFun m := ⟨(m, t - (h : ℕ) * m), by
@@ -328,12 +326,12 @@ private def widthFiberEquiv (h : ℕ+) (t : ℕ) :
     apply Subtype.ext
     apply Prod.ext
     · rfl
-    · have hp : (h : ℕ) * p.1.1 + p.1.2 = t := p.2
-      change t - (h : ℕ) * p.1.1 = p.1.2
+    · have hp : (h : ℕ) * p.val.fst + p.val.snd = t := p.property
+      change t - (h : ℕ) * p.val.fst = p.val.snd
       calc
-        t - (h : ℕ) * p.1.1 =
-            ((h : ℕ) * p.1.1 + p.1.2) - (h : ℕ) * p.1.1 := by rw [hp]
-        _ = p.1.2 := Nat.add_sub_cancel_left _ _
+        t - (h : ℕ) * p.val.fst =
+            ((h : ℕ) * p.val.fst + p.val.snd) - (h : ℕ) * p.val.fst := by rw [hp]
+        _ = p.val.snd := Nat.add_sub_cancel_left _ _
   right_inv m := Fin.ext rfl
 
 /-- Regroup the normally convergent `E₂`--Laurent product by its actual output exponent.
@@ -654,7 +652,7 @@ theorem serreLaurentCoeff_mul_exp_eq_normalizedTerm_add_e2Fiber (h : ℕ+) (k : 
     simp
   rw [hindex]
   push_cast
-  ring
+  ring_nf
 
 /-- Under the same normal-convergence majorants used for the native derivative and product,
 the explicit shifted Serre coefficients are the actual coefficients of the native Serre
