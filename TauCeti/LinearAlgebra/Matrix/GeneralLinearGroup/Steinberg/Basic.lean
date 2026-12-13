@@ -84,6 +84,9 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
   identity, `Function.Embedding.extendGL`.
 * `TauCeti.SteinbergGroup.directLimitEquiv`: `St(R)` is isomorphic to the direct limit of
   `Stₙ(R)` over `n : ℕ`.
+* `TauCeti.SteinbergGroup.exists_ofFin_of_mem_iSup_map`: for subgroups of the `Stₙ(R)` that the
+  stabilization maps carry into each other, an element of the union of their images in `St(R)`
+  comes from one of them, in arbitrarily large rank.
 * `TauCeti.SteinbergGroup.range_toStableGL`: the image of `toStableGL R` in `GL_∞(R)` is
   `TauCeti.StableGeneralLinearGroup.elementarySubgroup R`.
 * `TauCeti.SteinbergGroup.exists_toStableGL_eq_of`: an elementary matrix lifts to `St(R)`.
@@ -820,6 +823,11 @@ theorem ofFin_x {n : ℕ} {i j : Fin n} (hij : i ≠ j) (a : R) :
       IndexedSteinbergGroup.x (Fin.val_ne_of_ne hij) a :=
   IndexedSteinbergGroup.mapIndex_x Fin.valEmbedding hij a
 
+/-- `TauCeti.SteinbergGroup.ofFin` is reindexing along `Fin.valEmbedding`. -/
+theorem ofFin_eq_mapIndex (n : ℕ) :
+    ofFin R n = IndexedSteinbergGroup.mapIndex Fin.valEmbedding :=
+  (rfl)
+
 @[simp]
 theorem ofFin_stabilize {m n : ℕ} (h : m ≤ n) (u : IndexedSteinbergGroup (Fin m) R) :
     ofFin R n (stabilize h u) = ofFin R m u := by
@@ -830,25 +838,35 @@ theorem ofFin_comp_stabilize {m n : ℕ} (h : m ≤ n) :
     (ofFin R n).comp (stabilize h) = ofFin R m :=
   MonoidHom.ext (ofFin_stabilize h)
 
-/-- The images of `Stₙ(R)` in `St(R)` increase monotonically with `n`. -/
-private theorem monotone_range_ofFin : Monotone fun n ↦ (ofFin R n).range := by
-  intro m n h
-  dsimp only
-  rw [← ofFin_comp_stabilize h, MonoidHom.range_comp]
-  exact Subgroup.map_le_range _ _
+/-- **Lifting to finite rank.** Let `F n` be subgroups of the `Stₙ(R)` that the stabilization maps
+carry into each other. Every element of the union of their images in `St(R)` is the image of an
+element of `F n`, for some `n` above any given bound `N`. -/
+theorem exists_ofFin_of_mem_iSup_map {F : ∀ n, Subgroup (IndexedSteinbergGroup (Fin n) R)}
+    (hF : ∀ ⦃m n : ℕ⦄ (h : m ≤ n), (F m).map (stabilize h) ≤ F n) (N : ℕ)
+    {x : SteinbergGroup R} (hx : x ∈ ⨆ n, (F n).map (ofFin R n)) :
+    ∃ n, N ≤ n ∧ ∃ g ∈ F n, ofFin R n g = x := by
+  -- The images increase with `n`, so `x` lies in one of them, and stabilizing raises `n`.
+  have hmono : Monotone fun n ↦ (F n).map (ofFin R n) := fun m n hmn ↦ by
+    dsimp only
+    rw [← ofFin_comp_stabilize hmn, ← Subgroup.map_map]
+    exact Subgroup.map_mono (hF hmn)
+  obtain ⟨n, g, hg, rfl⟩ := (Subgroup.mem_iSup_of_directed hmono.directed_le).1 hx
+  exact ⟨n + N, by omega, stabilize (by omega) g, hF _ ⟨g, hg, rfl⟩, ofFin_stabilize _ g⟩
 
 /-- Every element of the stable Steinberg group `St(R)` lies in the image of `Stₙ(R)` for some
 finite `n`. -/
 theorem exists_ofFin (z : SteinbergGroup R) : ∃ n u, ofFin R n u = z := by
-  have htop : (⨆ n, (ofFin R n).range) = ⊤ := by
+  have htop : (⨆ n, (⊤ : Subgroup (IndexedSteinbergGroup (Fin n) R)).map (ofFin R n)) = ⊤ := by
+    simp only [← MonoidHom.range_eq_map]
     rw [IndexedSteinbergGroup.subgroup_eq_top_iff]
     intro i j hij a
     refine Subgroup.mem_iSup_of_mem (max i j + 1) ?_
     refine ⟨IndexedSteinbergGroup.x (i := ⟨i, by omega⟩) (j := ⟨j, by omega⟩)
       (fun h ↦ hij (congrArg Fin.val h)) a, ?_⟩
     exact ofFin_x _ a
-  have hz : z ∈ ⨆ n, (ofFin R n).range := htop ▸ Subgroup.mem_top z
-  rwa [Subgroup.mem_iSup_of_directed monotone_range_ofFin.directed_le] at hz
+  obtain ⟨n, -, u, -, hu⟩ :=
+    exists_ofFin_of_mem_iSup_map (fun _ _ _ ↦ le_top) 0 (htop ▸ Subgroup.mem_top z)
+  exact ⟨n, u, hu⟩
 
 /-- Homomorphisms out of `St(R)` agree when their restrictions along `ofFin R n` agree for all
 `n`. -/
