@@ -215,9 +215,7 @@ theorem divByCharmatrixRight_map_C (M B : Matrix n n R) :
   have hlt : (C M).degree < (X - C B).degree := by
     rw [degree_X_sub_C]
     exact lt_of_le_of_lt degree_C_le (WithBot.coe_lt_coe.mpr Nat.zero_lt_one)
-  have hu := (div_modByMonicRight_unique (p := C M) (0 : (Matrix n n R)[X]) (C M)
-    (monic_X_sub_C B) ⟨by simp, hlt⟩).1
-  simpa [divByCharmatrixRight] using hu.symm
+  simpa [divByCharmatrixRight] using (divByMonicRight_eq_zero_iff (monic_X_sub_C B)).mpr hlt
 
 /-- Left multiplication by a constant matrix commutes with right division by `charmatrix B`. -/
 @[simp]

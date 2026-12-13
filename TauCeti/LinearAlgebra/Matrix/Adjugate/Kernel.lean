@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.LinearAlgebra.Matrix.Determinant.ZeroRowSum
+import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!

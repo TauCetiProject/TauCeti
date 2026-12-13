@@ -298,6 +298,15 @@ theorem degree_modByMonicRight_lt [Nontrivial R] (p : R[X]) {q : R[X]} (hq : q.M
   rwa [← opRingEquiv_op_modByMonicRight, degree_opRingEquiv, degree_opRingEquiv,
     unop_op, unop_op] at hlt
 
+/-- Over a nontrivial ring, the right quotient by a monic polynomial vanishes exactly when the
+dividend has strictly smaller degree than the divisor. -/
+theorem divByMonicRight_eq_zero_iff [Nontrivial R] {p q : R[X]} (hq : q.Monic) :
+    p.divByMonicRight q = 0 ↔ p.degree < q.degree := by
+  rw [← ((opRingEquiv R).injective.comp op_injective).eq_iff]
+  simpa only [Function.comp_apply, opRingEquiv_op_divByMonicRight, op_zero, map_zero,
+    degree_opRingEquiv, unop_op] using
+    (divByMonic_eq_zero_iff (p := opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq))
+
 /-- Uniqueness of right Euclidean division by a monic polynomial. -/
 theorem div_modByMonicRight_unique {p q : R[X]} (Q r : R[X]) (hq : q.Monic)
     (h : r + Q * q = p ∧ r.degree < q.degree) :
@@ -378,31 +387,28 @@ theorem sub_modByMonicRight (p₁ p₂ q : R[X]) :
     (p₁ - p₂).modByMonicRight q = p₁.modByMonicRight q - p₂.modByMonicRight q := by
   simp [sub_eq_add_neg, add_modByMonicRight, neg_modByMonicRight]
 
-/-- Left multiplication by a constant polynomial `C c` commutes with `divByMonicRight`. -/
-theorem C_mul_divByMonicRight (c : R) (p q : R[X]) :
-    (C c * p).divByMonicRight q = C c * p.divByMonicRight q := by
+private theorem C_mul_divByMonicRight_modByMonicRight (c : R) (p q : R[X]) :
+    (C c * p).divByMonicRight q = C c * p.divByMonicRight q ∧
+      (C c * p).modByMonicRight q = C c * p.modByMonicRight q := by
   by_cases hq : q.Monic
   · rcases subsingleton_or_nontrivial R with _ | _
-    · exact Subsingleton.elim _ _
-    refine (div_modByMonicRight_unique (C c * p.divByMonicRight q)
-      (C c * p.modByMonicRight q) hq ⟨?_, ?_⟩).1.symm
-    · rw [mul_assoc, ← mul_add, modByMonicRight_add_div]
-    · exact ((degree_smul_le c _).trans_lt (degree_modByMonicRight_lt p hq)).trans_eq'
-        (by rw [smul_eq_C_mul])
-  · simp [divByMonicRight_eq_of_not_monic _ hq]
+    · simp [eq_iff_true_of_subsingleton]
+    · exact (div_modByMonicRight_unique (C c * p.divByMonicRight q)
+        (C c * p.modByMonicRight q) hq ⟨by
+          rw [mul_assoc, ← mul_add, modByMonicRight_add_div],
+          ((degree_smul_le c _).trans_lt (degree_modByMonicRight_lt p hq)).trans_eq'
+            (by rw [smul_eq_C_mul])⟩).imp Eq.symm Eq.symm
+  · simp [divByMonicRight_eq_of_not_monic _ hq, modByMonicRight_eq_of_not_monic _ hq]
+
+/-- Left multiplication by a constant polynomial `C c` commutes with `divByMonicRight`. -/
+theorem C_mul_divByMonicRight (c : R) (p q : R[X]) :
+    (C c * p).divByMonicRight q = C c * p.divByMonicRight q :=
+  (C_mul_divByMonicRight_modByMonicRight c p q).1
 
 /-- Left multiplication by a constant polynomial `C c` commutes with `modByMonicRight`. -/
 theorem C_mul_modByMonicRight (c : R) (p q : R[X]) :
-    (C c * p).modByMonicRight q = C c * p.modByMonicRight q := by
-  by_cases hq : q.Monic
-  · rcases subsingleton_or_nontrivial R with _ | _
-    · exact Subsingleton.elim _ _
-    refine (div_modByMonicRight_unique (C c * p.divByMonicRight q)
-      (C c * p.modByMonicRight q) hq ⟨?_, ?_⟩).2.symm
-    · rw [mul_assoc, ← mul_add, modByMonicRight_add_div]
-    · exact ((degree_smul_le c _).trans_lt (degree_modByMonicRight_lt p hq)).trans_eq'
-        (by rw [smul_eq_C_mul])
-  · simp [modByMonicRight_eq_of_not_monic _ hq]
+    (C c * p).modByMonicRight q = C c * p.modByMonicRight q :=
+  (C_mul_divByMonicRight_modByMonicRight c p q).2
 
 /-- The natural degree of `p.divByMonicRight q` for monic `q` is `p.natDegree - q.natDegree`. -/
 theorem natDegree_divByMonicRight (p : R[X]) {q : R[X]} (hq : q.Monic) :
@@ -427,14 +433,8 @@ coefficient. -/
 theorem leadingCoeff_divByMonicRight_of_monic {p q : R[X]} (hq : q.Monic)
     (h : q.degree ≤ p.degree) : (p.divByMonicRight q).leadingCoeff = p.leadingCoeff := by
   nontriviality R
-  have hdiv0 : p.divByMonicRight q ≠ 0 := by
-    intro h0
-    have hlt : p.degree < q.degree := by
-      have := congrArg degree (modByMonicRight_add_div p q)
-      rw [h0, zero_mul, add_zero] at this
-      rw [← this]
-      exact degree_modByMonicRight_lt p hq
-    exact hlt.not_ge h
+  have hdiv0 : p.divByMonicRight q ≠ 0 :=
+    fun h0 => ((divByMonicRight_eq_zero_iff hq).mp h0).not_ge h
   have hlc : (p.divByMonicRight q).leadingCoeff * q.leadingCoeff ≠ 0 := by
     rwa [hq.leadingCoeff, mul_one, Ne, leadingCoeff_eq_zero]
   have hmod : (p.modByMonicRight q).degree < (p.divByMonicRight q * q).degree := by
