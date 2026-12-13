@@ -45,9 +45,9 @@ family of equivalences of cell types preserving identity cells and pastings.
   `TauCeti.StrictDoubleIso.transpose` and `TauCeti.StrictDoubleIso.ofCellEquiv`.
 -/
 
-@[expose] public section
-
 universe s₁ s₂ s₃ s₄ u₁ u₂ u₃ u₄ h₁ h₂ h₃ h₄ v₁ v₂ v₃ v₄
+
+@[expose] public section
 
 namespace TauCeti
 
@@ -568,36 +568,6 @@ theorem self_trans_symm (e : StrictDoubleIso D₁ D₂) : e.trans e.symm = refl 
 theorem symm_trans_self (e : StrictDoubleIso D₁ D₂) : e.symm.trans e = refl D₂ :=
   ext e.inv_hom_id
 
-/-- Transpose a double isomorphism, exchanging the horizontal and vertical edge functors. -/
-@[simps hom inv]
-def transpose (e : StrictDoubleIso D₁ D₂) : StrictDoubleIso D₁.transpose D₂.transpose where
-  hom := e.hom.transpose
-  inv := e.inv.transpose
-  hom_inv_id := by
-    rw [← StrictDoubleFunctor.transpose_comp, e.hom_inv_id, StrictDoubleFunctor.transpose_id]
-  inv_hom_id := by
-    rw [← StrictDoubleFunctor.transpose_comp, e.inv_hom_id, StrictDoubleFunctor.transpose_id]
-
-@[simp]
-theorem transpose_refl : (refl D₁).transpose = refl D₁.transpose := by
-  apply ext
-  exact StrictDoubleFunctor.transpose_id
-
-@[simp]
-theorem transpose_symm (e : StrictDoubleIso D₁ D₂) : e.symm.transpose = e.transpose.symm :=
-  rfl
-
-@[simp]
-theorem transpose_trans (e : StrictDoubleIso D₁ D₂) (e' : StrictDoubleIso D₂ D₃) :
-    (e.trans e').transpose = e.transpose.trans e'.transpose := by
-  apply ext
-  exact StrictDoubleFunctor.transpose_comp e.hom e'.hom
-
-@[simp]
-theorem transpose_transpose (e : StrictDoubleIso D₁ D₂) : e.transpose.transpose = e := by
-  apply ext
-  exact StrictDoubleFunctor.transpose_transpose e.hom
-
 @[simp]
 theorem hom_hFunctor_comp_inv_hFunctor (e : StrictDoubleIso D₁ D₂) :
     @Functor.comp O₁ H₁ O₂ H₂ O₁ H₁ e.hom.hFunctor e.inv.hFunctor = @Functor.id O₁ H₁ := by
@@ -900,6 +870,68 @@ theorem ofCellEquiv_inv_map_vComp {a b c d e f : O₁} {p : Edge H₁ a b} {q : 
     (congrArg₂ D'.vComp (φ.apply_symm_apply α) (φ.apply_symm_apply β))).symm
 
 end OfCellEquiv
+
+end StrictDoubleIso
+
+end TauCeti
+
+end
+
+/-! ### Transposing double isomorphisms
+
+`StrictDoubleIso.transpose` is not exposed: its components are computed by
+`StrictDoubleIso.transpose_hom` and `StrictDoubleIso.transpose_inv`. -/
+
+public section
+
+namespace TauCeti
+
+open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
+
+namespace StrictDoubleIso
+
+variable {O₁ : Type u₁} {H₁ : Category.{h₁} O₁} {V₁ : Category.{v₁} O₁}
+  {O₂ : Type u₂} {H₂ : Category.{h₂} O₂} {V₂ : Category.{v₂} O₂}
+  {O₃ : Type u₃} {H₃ : Category.{h₃} O₃} {V₃ : Category.{v₃} O₃}
+  {D₁ : StrictDoubleCategory.{s₁} O₁ H₁ V₁} {D₂ : StrictDoubleCategory.{s₂} O₂ H₂ V₂}
+  {D₃ : StrictDoubleCategory.{s₃} O₃ H₃ V₃}
+
+/-- Transpose a double isomorphism, exchanging the horizontal and vertical edge functors. -/
+def transpose (e : StrictDoubleIso D₁ D₂) : StrictDoubleIso D₁.transpose D₂.transpose where
+  hom := e.hom.transpose
+  inv := e.inv.transpose
+  hom_inv_id := by
+    rw [← StrictDoubleFunctor.transpose_comp, e.hom_inv_id, StrictDoubleFunctor.transpose_id]
+  inv_hom_id := by
+    rw [← StrictDoubleFunctor.transpose_comp, e.inv_hom_id, StrictDoubleFunctor.transpose_id]
+
+@[simp]
+theorem transpose_hom (e : StrictDoubleIso D₁ D₂) : e.transpose.hom = e.hom.transpose :=
+  (rfl)
+
+@[simp]
+theorem transpose_inv (e : StrictDoubleIso D₁ D₂) : e.transpose.inv = e.inv.transpose :=
+  (rfl)
+
+@[simp]
+theorem transpose_refl : (refl D₁).transpose = refl D₁.transpose := by
+  apply ext
+  exact StrictDoubleFunctor.transpose_id
+
+@[simp]
+theorem transpose_symm (e : StrictDoubleIso D₁ D₂) : e.symm.transpose = e.transpose.symm :=
+  (rfl)
+
+@[simp]
+theorem transpose_trans (e : StrictDoubleIso D₁ D₂) (e' : StrictDoubleIso D₂ D₃) :
+    (e.trans e').transpose = e.transpose.trans e'.transpose := by
+  apply ext
+  exact StrictDoubleFunctor.transpose_comp e.hom e'.hom
+
+@[simp]
+theorem transpose_transpose (e : StrictDoubleIso D₁ D₂) : e.transpose.transpose = e := by
+  apply ext
+  exact StrictDoubleFunctor.transpose_transpose e.hom
 
 end StrictDoubleIso
 
