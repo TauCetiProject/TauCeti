@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.TangentCone.Chart
 import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -389,12 +390,8 @@ theorem contDiffAt_ringInverse_fderiv_symm_trans [CompleteSpace E] {m : WithTop 
     rintro rfl
     simp at hmn
   obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans hn hq hq' hz
-  -- `A` is a unit of the ring `E →L[𝕜] E`: its image under `unitsEquiv.symm` coerces back to `A`
-  -- by definition.
-  have h1 : ContDiffAt 𝕜 m Ring.inverse (A : E →L[𝕜] E) :=
-    contDiffAt_ringInverse 𝕜 ((ContinuousLinearEquiv.unitsEquiv 𝕜 E).symm A)
-  rw [← hA.fderiv] at h1
-  exact h1.comp z ((contDiffAt_symm_trans_of_mem_maximalAtlas hq hq' hz).fderiv_right hmn)
+  exact ((contDiffAt_symm_trans_of_mem_maximalAtlas hq hq' hz).fderiv_right hmn).inverse
+    (hA.fderiv ▸ ((ContinuousLinearEquiv.unitsEquiv 𝕜 E).symm A).isUnit)
 
 /-- The derivative of the transition map `q.symm.trans q'` between two charts of the `C^n` maximal
 atlas, `n ≠ 0`, has nonzero determinant at each point of its source. -/
