@@ -90,11 +90,6 @@ private theorem pair_component (a b c : I) :
       Matrix.cons_val]
   · simp only [hab, ↓reduceIte, mul_assoc, hgp]
 
-private theorem sameColorIdempotent_three_eq_diagonal (r : Fin 2) :
-    sameColorIdempotent (n := 3) P r =
-    diagonal (fun i => if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) := by
-  simp [sameColorIdempotent_def, diagonal_def, ite_smul]
-
 private theorem psi_zero_mul_y_zero_assoc (z : QuiverHeckeAlgebra P 3) :
     psi 0 * (y 0 * z) = y 1 * (psi 0 * z) - sameColorIdempotent P 0 * z := by
   apply eq_sub_of_add_eq
@@ -115,7 +110,7 @@ private theorem psi_zero_mul_y_two_assoc (z : QuiverHeckeAlgebra P 3) :
 local macro "normalize_resolution_dots" p:term : tactic => `(tactic| (
   simp [sub_mul, mul_sub, add_mul, mul_add, pow_two, mul_assoc,
     psi_zero_mul_y_zero_assoc, psi_zero_mul_y_one_assoc, psi_zero_mul_y_two_assoc,
-    sameColorIdempotent_three_eq_diagonal, diagonal_mul_y_assoc, diagonal_mul_psi_assoc,
+    sameColorIdempotent_eq_diagonal, diagonal_mul_y_assoc, diagonal_mul_psi_assoc,
     diagonal_mul_e,
     Function.comp_apply, Equiv.swap_apply_def]
   noncomm_ring [(commute_y (P := $p) (n := 3) 1 0).left_comm,

@@ -18,13 +18,14 @@ class labels. Missing or stale picker outputs cannot send staging into another p
 The staging picker, finalizer, and isolated publisher retain their reserved queue-control
 slots. Publisher and sandbox must use distinct fresh runners.
 
-Ordinary non-staging picker jobs and the CI label dispatcher (`full-lint-label.yml`)
-run on the Fleet PR pool when `FLEET_CI_ENABLED` is `true` so GitHub-hosted backlogs
-cannot starve runner selection. The API docs build (`api-docs.yml`) uses the same pool, so
-its hours-long re-analysis after a pin bump does not hold a GitHub-hosted runner. Setting
-`PICKER_GITHUB_FALLBACK` to `true` returns all three to GitHub-hosted `ubuntu-24.04`
-without a source PR. None of them receives
-`APP_PRIVATE_KEY`.
+Ordinary non-staging picker jobs run on the Fleet PR pool when `FLEET_CI_ENABLED` is
+`true` so GitHub-hosted backlogs cannot starve runner selection. The API docs build
+(`api-docs.yml`) uses the same pool, so its hours-long re-analysis after a pin bump does not
+hold a GitHub-hosted runner. Setting `PICKER_GITHUB_FALLBACK` to `true` returns both to
+GitHub-hosted `ubuntu-24.04` without a source PR. The CI label dispatcher
+(`full-lint-label.yml`) always runs on GitHub-hosted `ubuntu-24.04`: it only dispatches
+`pr-build` with the workflow token, so it must not wait in the Fleet PR queue behind the
+builds it replaces. None of them receives `APP_PRIVATE_KEY`.
 
 Native Actions concurrency groups cap GitHub-hosted bulk builds across workflows at
 `HOSTED_RUNNER_BUDGET` (default `12`, clamped to `1..19`), reserving the remaining
