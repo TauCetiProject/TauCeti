@@ -65,12 +65,16 @@ instance : MorphismProperty.IsSmall.{u} markedCofibrationGenerators.{u} := by
   rw [h]
   exact isSmall_ofHoms _
 
+/-- A marked map is monic exactly when its underlying simplicial map is monic. -/
+lemma monomorphisms_iff_hom (i : X ⟶ Y) :
+    monomorphisms _ i ↔ monomorphisms SSet i.hom := by
+  exact (forget.mono_map_iff_mono i).symm
+
 /-- The generating cofibrations are monomorphisms. -/
 lemma markedCofibrationGenerators_le_monomorphisms :
     markedCofibrationGenerators.{u} ≤ monomorphisms _ := by
   intro _ _ i hi
-  apply (forget.mono_map_iff_mono i).1
-  rw [forget_map]
+  rw [monomorphisms_iff_hom]
   cases hi with
   | boundary n => rw [flat_map_hom]; exact inferInstanceAs (Mono ∂Δ[n].ι)
   | marking => rw [flatToSharp_app_hom]; exact inferInstanceAs (Mono (𝟙 Δ[1]))
@@ -82,8 +86,11 @@ theorem hasLiftingProperty_marking_iff (p : X ⟶ Y) :
   refine (hasLiftingProperty_iff_of_hom_eq_id _ (flatToSharp_app_hom _) p).trans ?_
   refine ⟨fun H e he ↦ ?_, fun H a ha z ↦ H _ (ha z)⟩
   let a := fromFlat (Y := X) (SSet.yonedaEquiv.symm e)
+  -- Identify the domain of the underlying map out of the flat simplex with Δ[1].
+  have ha_app (z : Δ[1] _⦋1⦌) : a.hom.app _ z = (SSet.yonedaEquiv.symm e).app _ z :=
+    congrArg (fun f ↦ f.app _ z) (fromFlat_hom (Y := X) (SSet.yonedaEquiv.symm e))
   have ha (z : Δ[1] _⦋1⦌) : p.hom.app _ (a.hom.app _ z) ∈ Y.marked := by
-    erw [fromFlat_hom, ← NatTrans.comp_app_apply, SSet.yonedaEquiv_symm_comp,
+    rw [ha_app, ← NatTrans.comp_app_apply, SSet.yonedaEquiv_symm_comp,
       SSet.yonedaEquiv_symm_app]
     obtain ⟨k, hk⟩ | hk := SimplexCategory.eq_of_one_to_one (SSet.stdSimplex.objEquiv z)
     · have hconst : ⦋1⦌.const ⦋1⦌ k = SimplexCategory.σ 0 ≫ ⦋0⦌.const ⦋1⦌ k := by
@@ -93,9 +100,9 @@ theorem hasLiftingProperty_marking_iff (p : X ⟶ Y) :
       exact Y.σ_mem_marked _
     · rw [hk, op_id, CategoryTheory.Functor.map_id]
       exact he
-  have h := H a ha (SSet.yonedaEquiv (𝟙 Δ[1]))
-  erw [fromFlat_hom, ← SSet.yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply] at h
-  exact h
+  have h := ha_app (SSet.yonedaEquiv (𝟙 Δ[1]))
+  rw [← SSet.yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply] at h
+  exact h ▸ H a ha (SSet.yonedaEquiv (𝟙 Δ[1]))
 
 /-- The generating right lifting conditions detect the underlying trivial fibrations
 whose markings are pulled back from the target. -/
@@ -136,9 +143,8 @@ theorem llp_rlp_markedCofibrationGenerators :
     markedCofibrationGenerators.{u}.rlp.llp = monomorphisms _ := by
   refine le_antisymm ?_ (by rw [← rlp_monomorphisms]; exact le_llp_rlp _)
   intro _ _ i hi
-  apply (forget.mono_map_iff_mono _).1
-  change monomorphisms SSet.{u} i.hom
-  rw [← SSet.modelCategoryQuillen.llp_rlp_I, ← SSet.rlp_monomorphisms]
+  rw [monomorphisms_iff_hom, ← SSet.modelCategoryQuillen.llp_rlp_I,
+    ← SSet.rlp_monomorphisms]
   intro A B p hp
   refine (forgetSharpAdj.hasLiftingProperty_iff i p).2 (hi _ ?_)
   rw [rlp_markedCofibrationGenerators_iff]
@@ -146,6 +152,8 @@ theorem llp_rlp_markedCofibrationGenerators :
 
 /-- Lift the simplicial factorization functorially by marking exactly the inverse
 image of the markings of the target on its middle object. -/
+-- The types of the projection lemmas below require the middle object's underlying
+-- simplicial set to agree definitionally with that of the given factorization.
 @[expose]
 def markedFactorization
     (d : FunctorialFactorizationData (monomorphisms SSet.{u}) SSet.modelCategoryQuillen.I.rlp) :
@@ -158,6 +166,8 @@ def markedFactorization
       map {f g} u :=
         ⟨d.Z.map (forget.mapArrow.map u), by
           intro e he
+          -- Unpack the preimage marking on the middle object, whose target is
+          -- written as `Arrow.rightFunc.obj (forget.mapArrow.obj g)` in `d.p`.
           change (d.p.app (forget.mapArrow.obj g)).app _
             ((d.Z.map (forget.mapArrow.map u)).app _ e) ∈ g.right.marked
           rw [← NatTrans.comp_app_apply, d.p.naturality, NatTrans.comp_app_apply]
@@ -167,6 +177,8 @@ def markedFactorization
   i :=
     { app f := ⟨d.i.app (forget.mapArrow.obj f), by
         intro e he
+        -- The preimage marking is along `d.p`, with endpoints obtained by
+        -- applying `forget.mapArrow` to the original marked arrow.
         change (d.p.app (forget.mapArrow.obj f)).app _
           ((d.i.app (forget.mapArrow.obj f)).app _ e) ∈ f.right.marked
         erw [← NatTrans.comp_app_apply, d.fac_app]
@@ -181,6 +193,39 @@ def markedFactorization
     refine (rlp_markedCofibrationGenerators_iff _).2 ⟨?_, fun _ he ↦ he⟩
     rw [SSet.rlp_monomorphisms]
     exact d.hp (forget.mapArrow.obj f)
+
+section
+
+variable (d : FunctorialFactorizationData (monomorphisms SSet.{u}) SSet.modelCategoryQuillen.I.rlp)
+  (f : Arrow MarkedSSet.{u})
+
+@[simp]
+lemma markedFactorization_Z_obj_toSSet :
+    ((markedFactorization d).Z.obj f).toSSet = d.Z.obj (forget.mapArrow.obj f) :=
+  (rfl)
+
+@[simp]
+lemma mem_markedFactorization_Z_obj_marked_iff (e : d.Z.obj (forget.mapArrow.obj f) _⦋1⦌) :
+    e ∈ ((markedFactorization d).Z.obj f).marked ↔
+      (d.p.app (forget.mapArrow.obj f)).app _ e ∈ f.right.marked :=
+  Iff.rfl
+
+@[simp]
+lemma markedFactorization_Z_map_hom {f g : Arrow MarkedSSet.{u}} (u : f ⟶ g) :
+    ((markedFactorization d).Z.map u).hom = d.Z.map (forget.mapArrow.map u) :=
+  (rfl)
+
+@[simp]
+lemma markedFactorization_i_app_hom :
+    ((markedFactorization d).i.app f).hom = d.i.app (forget.mapArrow.obj f) :=
+  (rfl)
+
+@[simp]
+lemma markedFactorization_p_app_hom :
+    ((markedFactorization d).p.app f).hom = d.p.app (forget.mapArrow.obj f) :=
+  (rfl)
+
+end
 
 /-- Every marked map factors functorially into a monomorphism followed by a map
 lifting against the flat boundaries and the marking map. -/
@@ -202,8 +247,7 @@ theorem markedAnodyneExtensions_le_monomorphisms :
   rw [← rlp_monomorphisms]
   apply antitone_rlp
   intro _ _ i hi
-  apply (forget.mono_map_iff_mono i).1
-  rw [forget_map]
+  rw [monomorphisms_iff_hom]
   cases hi with
   | innerHorn i h₀ hn => rw [flat_map_hom]; exact inferInstanceAs (Mono Λ[_, i].ι)
   | lastEdgeHorn n =>
