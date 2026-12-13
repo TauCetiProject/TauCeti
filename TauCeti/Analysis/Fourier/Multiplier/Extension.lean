@@ -91,6 +91,10 @@ def toLp : fourierInvLpDomain V X p →ₗ[ℂ] Lp X p (volume : Measure V) wher
 theorem toLp_ae (a : fourierInvLpDomain V X p) :
     (toLp a : V → X) =ᵐ[volume] 𝓕⁻ (a : V → X) := (memLp a).coeFn_toLp
 
+/-- The inverse Fourier domain map sends a datum to the `Lᵖ` class of its inverse transform. -/
+theorem toLp_def (a : fourierInvLpDomain V X p) :
+    toLp a = (memLp a).toLp (𝓕⁻ (a : V → X)) := (rfl)
+
 /-- For a finite exponent, the inverse Fourier image of integrable frequency data is dense
 in Bochner `Lᵖ`. -/
 theorem denseRange_toLp [CompleteSpace X] [Fact (1 ≤ p)] (hp : p ≠ ∞) :
