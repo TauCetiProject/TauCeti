@@ -68,8 +68,9 @@ variable {O T : Type*} [CommRing O] [CommRing T] [Algebra O T] (δ : T →ₐ[O]
 
 /-- **The zeroth Fitting ideal of the cotangent space lies in the congruence ideal.** For an
 augmentation `δ : T →ₐ[O] O` with finitely generated kernel `I`, `Fitt₀(I ⧸ I²) ≤ δ (Ann_T I)`. -/
-theorem fittingIdeal_cotangent_ker_zero_le_congruenceIdeal [Module.Finite T (RingHom.ker δ)] :
-    fittingIdeal O (RingHom.ker δ).Cotangent 0 ≤ δ.congruenceIdeal := by
+theorem fittingIdeal_cotangent_ker_zero_le_congruenceIdeal
+    [Module.Finite T (RingHom.ker (δ : T →+* O))] :
+    fittingIdeal O (RingHom.ker (δ : T →+* O)).Cotangent 0 ≤ δ.congruenceIdeal := by
   rw [δ.fittingIdeal_cotangent_ker_eq_map_fittingIdeal_ker, congruenceIdeal_def]
   exact Ideal.map_mono fittingIdeal_zero_le_annihilator
 
@@ -78,8 +79,9 @@ variable [IsDomain O] [IsDiscreteValuationRing O]
 /-- **Wiles' inequality.** For an augmentation `δ : T →ₐ[O] O` over a discrete valuation ring,
 with finitely generated kernel `I`, the congruence module `O ⧸ η_δ` has length at most that of the
 cotangent space `I ⧸ I²`. Both lengths are in `ℕ∞`. -/
-theorem length_quotient_congruenceIdeal_le_length_cotangent_ker [Module.Finite T (RingHom.ker δ)] :
-    length O (O ⧸ δ.congruenceIdeal) ≤ length O (RingHom.ker δ).Cotangent :=
+theorem length_quotient_congruenceIdeal_le_length_cotangent_ker
+    [Module.Finite T (RingHom.ker (δ : T →+* O))] :
+    length O (O ⧸ δ.congruenceIdeal) ≤ length O (RingHom.ker (δ : T →+* O)).Cotangent :=
   length_quotient_le_length_of_fittingIdeal_zero_le
     δ.fittingIdeal_cotangent_ker_zero_le_congruenceIdeal
 
@@ -89,16 +91,18 @@ theorem length_quotient_congruenceIdeal_le_length_cotangent_ker [Module.Finite T
 congruence module `O ⧸ η_δ` of `T` has length at most that of the cotangent space
 `ker ε ⧸ (ker ε)²` of `R`. -/
 theorem length_quotient_congruenceIdeal_le_length_cotangent_ker_of_surjective
-    [Module.Finite T (RingHom.ker δ)] {R : Type*} [CommRing R] [Algebra O R] {ε : R →ₐ[O] O}
+    [Module.Finite T (RingHom.ker (δ : T →+* O))] {R : Type*} [CommRing R] [Algebra O R]
+    {ε : R →ₐ[O] O}
     (r : R →ₐ[O] T) (hr : Function.Surjective r) (hε : δ.comp r = ε) :
-    length O (O ⧸ δ.congruenceIdeal) ≤ length O (RingHom.ker ε).Cotangent := by
+    length O (O ⧸ δ.congruenceIdeal) ≤ length O (RingHom.ker (ε : R →+* O)).Cotangent := by
   subst hε
   refine δ.length_quotient_congruenceIdeal_le_length_cotangent_ker.trans
     (length_le_of_surjective
       (g := Ideal.mapCotangent _ _ r fun _ hx ↦ by simpa [RingHom.mem_ker] using hx) ?_)
   intro y
-  obtain ⟨⟨t, ht⟩, rfl⟩ := (RingHom.ker δ).toCotangent_surjective y
+  obtain ⟨⟨t, ht⟩, rfl⟩ := (RingHom.ker (δ : T →+* O)).toCotangent_surjective y
   obtain ⟨x, rfl⟩ := hr t
-  exact ⟨(RingHom.ker (δ.comp r)).toCotangent ⟨x, ht⟩, Ideal.mapCotangent_toCotangent ..⟩
+  exact ⟨(RingHom.ker ((δ.comp r : R →ₐ[O] O) : R →+* O)).toCotangent ⟨x, ht⟩,
+    Ideal.mapCotangent_toCotangent ..⟩
 
 end AlgHom

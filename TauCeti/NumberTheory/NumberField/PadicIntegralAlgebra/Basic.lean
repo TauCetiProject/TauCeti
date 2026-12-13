@@ -279,9 +279,7 @@ theorem algebraMap_norm_eq_prod_embeddings {E : Type*} [Field E] [CharZero E] [A
     algebraMap ℤ_[p] E (Algebra.norm ℤ_[p] x) =
       ∏ σ : K →+* E, liftEquiv K p E (σ.comp (algebraMap (𝓞 K) K)) x := by
   classical
-  -- After base change to `E`, each embedding gives a character of `A = E ⊗ O_p`; there are
-  -- `[K : ℚ] = dim_E A` of them, so `A` is the algebra of functions on its characters, and the norm
-  -- of `1 ⊗ x` is the product of its values at the characters.
+  -- After base change to `E`, the characters indexed by embeddings identify `A` with a product.
   let A := E ⊗[ℤ_[p]] PadicIntegralAlgebra K p
   let χ : (K →+* E) → (A →ₐ[E] E) := fun σ ↦
     Algebra.TensorProduct.liftEquivRight ℤ_[p] E _ E
@@ -291,19 +289,12 @@ theorem algebraMap_norm_eq_prod_embeddings {E : Type*} [Field E] [CharZero E] [A
       IsLocalization.ringHom_ext (nonZeroDivisors (𝓞 K)) h
   have hdim : Module.finrank E A = Module.finrank ℚ K := by
     rw [Module.finrank_baseChange, finrank_eq]
-  have := Fintype.ofFinite (A →ₐ[E] E)
-  have hle : Fintype.card (K →+* E) ≤ Fintype.card (A →ₐ[E] E) :=
-    Fintype.card_le_of_injective χ hχ
-  let e := AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card
-    (hdim.trans_le (hE.trans (hle.trans_eq Nat.card_eq_fintype_card.symm))))
-  have hcard : Fintype.card (A →ₐ[E] E) = Fintype.card (K →+* E) :=
-    le_antisymm ((Nat.card_eq_fintype_card.symm.trans_le
-      (card_algHom_le_finrank E A E)).trans (hdim.trans_le hE)) hle
-  have hχbij : Function.Bijective χ :=
-    (Fintype.bijective_iff_injective_and_card χ).mpr ⟨hχ, hcard.symm⟩
+  have hrank : Module.finrank E A ≤ Nat.card (K →+* E) := by
+    simpa only [hdim, Nat.card_eq_fintype_card] using hE
+  let e := AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_bijective_of_finrank_le_natCard χ hχ hrank)
   rw [← TauCeti.Algebra.norm_baseChange_tmul (A := E), ← Algebra.norm_eq_of_algEquiv e,
     TauCeti.Algebra.norm_pi]
-  refine (Fintype.prod_bijective χ hχbij _ _ fun σ ↦ ?_).symm
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
   -- The character `χ σ` is `Algebra.TensorProduct.lift (Algebra.ofId E E) (liftEquiv K p E σ)`,
   -- so it sends `1 ⊗ x` to `1 * liftEquiv K p E σ x`.
   rw [AlgEquiv.ofBijective_apply, AlgHom.pi_apply, Algebra.norm_self, MonoidHom.id_apply]

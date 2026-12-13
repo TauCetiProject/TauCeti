@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.NonUnital
+public import TauCeti.RingTheory.GradedAlgebra.AlgHom
 
 /-!
 # Morphisms of differential graded algebras
@@ -19,12 +19,16 @@ on top of it in `TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology`.
 For unital DG algebras, forgetting preservation of the unit gives a nonunital DG algebra morphism.
 This forgetful operation preserves identities and composition.
 
+DG algebra laws descend along surjective graded algebra maps commuting with the specified
+differentials, since each homogeneous target element has a homogeneous preimage.
+
 ## Main definitions
 
 * `TauCeti.DGAlgHom`: a graded algebra homomorphism commuting with the differentials.
 * `TauCeti.DGAlgHom.id` and `TauCeti.DGAlgHom.comp`: the identity morphism and the composition of
   two morphisms of differential graded algebras.
 * `TauCeti.DGAlgHom.toNonUnitalDGAlgHom`: forget that a DG algebra morphism preserves units.
+* `TauCeti.IsDGAlgebra.of_surjective`: descent of the DG laws along a surjective graded map.
 
 ## References
 
@@ -51,6 +55,27 @@ structure DGAlgHom (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB)
     extends 𝒜 →ₐᵍ[R] ℬ where
   /-- A DG algebra morphism commutes with the differentials. -/
   map_d' (a : A) : dB (toGradedAlgHom a) = toGradedAlgHom (dA a)
+
+namespace IsDGAlgebra
+
+/-- DG algebra laws descend along a surjective graded algebra map commuting with the
+specified differentials. No separate surjectivity hypothesis on the graded pieces is needed. -/
+theorem of_surjective (h : IsDGAlgebra 𝒜 dA) (φ : 𝒜 →ₐᵍ[R] ℬ)
+    (hφ : Function.Surjective φ) (hd : ∀ a, dB (φ a) = φ (dA a)) : IsDGAlgebra ℬ dB where
+  map_mem {p} {b} hb := by
+    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
+    rw [hd]
+    exact φ.map_mem (h.map_mem ha)
+  sq_zero b := by
+    obtain ⟨a, rfl⟩ := hφ b
+    rw [hd, hd, h.sq_zero, map_zero]
+  leibniz {p} {b} hb c := by
+    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
+    obtain ⟨c, rfl⟩ := hφ c
+    rw [← map_mul, hd, h.leibniz ha]
+    simp only [map_add, map_mul, Units.smul_def, map_zsmul, ← hd]
+
+end IsDGAlgebra
 
 namespace DGAlgHom
 
