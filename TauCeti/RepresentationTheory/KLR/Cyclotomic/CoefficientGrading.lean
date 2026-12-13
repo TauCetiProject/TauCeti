@@ -208,10 +208,9 @@ theorem liftGradedRingHom_comp_mkGradedRingHom
 the graded quotient map. -/
 theorem liftGradedRingHom_unique (f : QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n →+*ᵍ 𝒞)
     (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) (g : totalGradedPiece P 𝓑 n Λ →+*ᵍ 𝒞)
-    (hg : g.comp (mkGradedRingHom Λ) = f) : g = liftGradedRingHom f hf := by
-  ext z
-  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
-  exact (GradedRingHom.congr_fun hg z).trans (liftGradedRingHom_mkAlgHom f hf z).symm
+    (hg : g.comp (mkGradedRingHom Λ) = f) : g = liftGradedRingHom f hf :=
+  (GradedRingHom.cancel_right (f := mkGradedRingHom Λ) mkAlgHom_surjective).mp
+    (hg.trans (liftGradedRingHom_comp_mkGradedRingHom f hf).symm)
 
 end GradedLift
 
