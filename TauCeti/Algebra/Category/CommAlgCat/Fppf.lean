@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Sites.InducedTopology
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology
+import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
 import Mathlib.CategoryTheory.Sites.SheafOfTypes
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.FinitePresentation
@@ -29,6 +30,8 @@ Since relative spectra are cover-dense, a scheme over `Spec R` is determined by 
 affine points: the functor of points is fully faithful, so morphisms between sheaves represented
 by schemes, such as homogeneous quotients, are morphisms of schemes. A morphism whose map of
 points is fppf locally surjective is surjective, because fppf covers are jointly surjective.
+Conversely, a flat, surjective morphism locally of finite presentation induces a locally
+surjective map of sheaves of points: it is a single-morphism fppf cover.
 
 ## Main declarations
 
@@ -410,6 +413,38 @@ theorem surjective_of_isLocallySurjective_pointsSheafFunctor_map
   refine ⟨t.left (h.left z), ?_⟩
   rw [← Scheme.Hom.comp_apply, ← Over.comp_left, ht', Over.comp_left, Scheme.Hom.comp_apply]
   exact Scheme.fromSpecResidueField_apply _ _
+
+variable {R} in
+/-- **fppf covers induce locally surjective maps of points.** A flat, surjective morphism of
+schemes over `Spec R` that is locally of finite presentation induces an fppf locally surjective
+map of sheaves of points: every `A`-valued point of the target lifts to the source after an fppf
+cover of `Spec A`. This is the converse of
+`surjective_of_isLocallySurjective_pointsSheafFunctor_map` for flat morphisms locally of finite
+presentation. -/
+instance isLocallySurjective_pointsSheafFunctor_map_of_flat
+    {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y) [Flat f.left]
+    [LocallyOfFinitePresentation f.left] [Surjective f.left] :
+    Sheaf.IsLocallySurjective ((pointsSheafFunctor R).map f) := by
+  -- The single arrow `f` is an fppf cover of `Y`, so the induced map of represented sheaves on
+  -- all schemes over `Spec R` is locally surjective; restrict it to affine schemes.
+  have hmem : Sieve.ofArrows (fun _ : PUnit.{u + 2} ↦ X) (fun _ ↦ f) ∈
+      Scheme.fppfTopology.over (Spec (CommRingCat.of R)) Y := by
+    rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
+    refine Precoverage.generate_mem_toGrothendieck ?_
+    rw [Presieve.ofArrows_pUnit]
+    exact f.left.singleton_mem_fppfPrecoverage
+  rw [GrothendieckTopology.ofArrows_mem_iff_isLocallySurjective_sigmaDesc_uliftYoneda_map.{u + 1}]
+    at hmem
+  have hfac : (Limits.Sigma.desc fun _ : PUnit.{u + 2} ↦ 𝟙 (uliftYoneda.{u + 1}.obj X)) ≫
+      uliftYoneda.{u + 1}.map f = Limits.Sigma.desc fun _ ↦ uliftYoneda.{u + 1}.map f :=
+    Limits.Sigma.hom_ext _ _ fun _ ↦ by simp
+  have := Presheaf.isLocallySurjective_of_isLocallySurjective_fac
+    (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) hfac
+  have : Presheaf.IsLocallySurjective (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))
+      ((sheafToPresheaf _ _).map ((GrothendieckTopology.uliftYoneda.{u + 1}
+        (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))).map f)) := this
+  exact Presheaf.isLocallySurjective_whisker (fppfTopology R)
+    (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) (algSpec (CommRingCat.of R)) _
 
 variable {R}
 
