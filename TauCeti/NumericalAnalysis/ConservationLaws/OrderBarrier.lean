@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Analysis.Calculus.FDeriv.Monotone
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Order barriers for monotone and positive schemes
@@ -126,19 +127,10 @@ theorem hasFDerivAt_schemeMap {α : Fin (p + q + 2) → ℝ} {D₁ D₂ : (Fin (
     (h₁ : HasFDerivAt F D₁ fun i ↦ α i.succ) (h₂ : HasFDerivAt F D₂ fun i ↦ α i.castSucc) :
     HasFDerivAt (schemeMap p q F μ)
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) ⟨p + 1, by omega⟩ - μ •
-        (D₁.comp (ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.proj i.succ) -
-          D₂.comp (ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.proj i.castSucc))) α := by
-  have hs : HasFDerivAt (fun α : Fin (p + q + 2) → ℝ ↦ fun i ↦ α i.succ)
-      (ContinuousLinearMap.pi fun i : Fin (p + q + 1) ↦
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i.succ) α :=
-    (ContinuousLinearMap.pi fun i : Fin (p + q + 1) ↦
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i.succ).hasFDerivAt
-  have hc : HasFDerivAt (fun α : Fin (p + q + 2) → ℝ ↦ fun i ↦ α i.castSucc)
-      (ContinuousLinearMap.pi fun i : Fin (p + q + 1) ↦
-        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i.castSucc) α :=
-    (ContinuousLinearMap.pi fun i : Fin (p + q + 1) ↦
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i.castSucc).hasFDerivAt
-  exact (hasFDerivAt_apply _ α).sub (((h₁.comp α hs).sub (h₂.comp α hc)).const_smul μ)
+        (D₁.comp (Pi.compRightL ℝ (fun _ ↦ ℝ) Fin.succ) -
+          D₂.comp (Pi.compRightL ℝ (fun _ ↦ ℝ) Fin.castSucc))) α :=
+  (hasFDerivAt_apply _ α).sub (((h₁.comp α (Pi.compRightL ℝ _ Fin.succ).hasFDerivAt).sub
+    (h₂.comp α (Pi.compRightL ℝ _ Fin.castSucc).hasFDerivAt)).const_smul μ)
 
 /-- The derivative of the scheme map at a constant state `u` at which `F` is differentiable:
 `v ↦ v (p + 1) - μ D (v ∘ succ - v ∘ castSucc)` with `D` the derivative of `F` at `(u, …, u)`. -/
@@ -159,7 +151,8 @@ theorem IsConsistentFlux.hasDerivAt {ι : Type*} [Finite ι] {F : (ι → ℝ) �
   have hdiag : HasDerivAt (fun t : ℝ ↦ fun _ : ι ↦ t) (fun _ ↦ 1) u :=
     hasDerivAt_pi.2 fun _ ↦ hasDerivAt_id u
   have h := HasFDerivAt.comp_hasDerivAt (x := u) hF.hasFDerivAt hdiag
-  rwa [show (F ∘ fun t ↦ fun _ ↦ t) = f from funext (isConsistentFlux_iff.1 hcons)] at h
+  have heq : (F ∘ fun t ↦ fun _ ↦ t) = f := funext (isConsistentFlux_iff.1 hcons)
+  rwa [heq] at h
 
 /-- At a constant state, the partial derivatives of the scheme map sum to `1`. -/
 theorem sum_fderiv_schemeMap_const {u : ℝ} (hF : DifferentiableAt ℝ F fun _ ↦ u) :
@@ -178,10 +171,7 @@ theorem sum_offset_mul_fderiv_schemeMap_const (hcons : IsConsistentFlux F f) {u 
   have h : ∀ i : Fin (p + q + 2), ((i : ℝ) - (p + 1)) *
       fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) =
         fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i ((i : ℝ) - (p + 1))) := fun i ↦ by
-    rw [← smul_eq_mul, ← map_smul]
-    congr 1
-    ext j
-    by_cases hj : j = i <;> simp [hj]
+    rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul', smul_eq_mul, mul_one]
   rw [Finset.sum_congr rfl fun i _ ↦ h i, ← map_sum,
     Finset.univ_sum_single (fun i : Fin (p + q + 2) ↦ (i : ℝ) - (p + 1)),
     fderiv_schemeMap_const_apply hF, (hcons.hasDerivAt hF).deriv]
@@ -263,28 +253,13 @@ private theorem integer_mul_deriv_const_of_hhlBeta_eq_zero (hcons : IsConsistent
     have h := (hJ.interior.image_deriv fun u hu ↦ ((hcons.hasDerivAt (hF u hu))).differentiableAt
       ).smul μ
     rwa [← Set.image_smul, Set.image_image] at h
+  -- A preconnected set of integers has at most one point.
+  have hsub : ((fun u ↦ μ * deriv f u) '' interior J).Subsingleton :=
+    hconv.isPreconnected.isDiscrete_iff_subsingleton.1
+      (Real.isClosedEmbedding_intCast.isInducing.isDiscrete_range.mono
+        fun _ ⟨u, hu, h⟩ ↦ (hint u hu).imp fun _ hk ↦ hk.symm.trans h)
   obtain ⟨k, hk⟩ := hint u₁ hu₁
-  refine ⟨k, fun u hu ↦ ?_⟩
-  obtain ⟨m, hm⟩ := hint u hu
-  rw [hm]
-  -- Two distinct integers in a convex set would force a half-integer into it.
-  by_contra hne
-  have hne' : m ≠ k := fun h ↦ hne (by rw [h])
-  have hhalf : ∀ a b : ℤ, a < b → (a : ℝ) ∈ (fun u ↦ μ * deriv f u) '' interior J →
-      (b : ℝ) ∈ (fun u ↦ μ * deriv f u) '' interior J → False := fun a b hab ha hb ↦ by
-    have hab' : (a : ℝ) + 1 ≤ b := by exact_mod_cast hab
-    have hmem : (a : ℝ) + 2⁻¹ ∈ Icc (a : ℝ) b := ⟨by linarith, by linarith⟩
-    obtain ⟨v, hv, hv'⟩ := hconv.ordConnected.out ha hb hmem
-    obtain ⟨j, hj⟩ := hint v hv
-    have h' : (j : ℝ) = a + 2⁻¹ := hj ▸ hv'
-    have hcast : ((2 * j : ℤ) : ℝ) = ((2 * a + 1 : ℤ) : ℝ) := by
-      push_cast
-      linarith [h']
-    have : 2 * j = 2 * a + 1 := by exact_mod_cast hcast
-    omega
-  rcases lt_or_gt_of_ne hne' with h | h
-  · exact hhalf m k h ⟨u, hu, hm⟩ ⟨u₁, hu₁, hk⟩
-  · exact hhalf k m h ⟨u₁, hu₁, hk⟩ ⟨u, hu, hm⟩
+  exact ⟨k, fun u hu ↦ (hsub ⟨u, hu, rfl⟩ ⟨u₁, hu₁, rfl⟩).trans hk⟩
 
 /-- **Harten–Hyman–Lax, the translation case.** Let `F` be a numerical flux consistent with `f`,
 differentiable at `(u, …, u)` for every `u` in an interval `J ⊆ I`, whose scheme map is monotone
@@ -299,37 +274,23 @@ theorem affine_of_hhlBeta_eq_zero (hcons : IsConsistentFlux F f) {I J : Set ℝ}
   have hdf : ∀ u ∈ J, HasDerivAt f _ u := fun u hu ↦ hcons.hasDerivAt (hF u hu)
   rcases (interior J).eq_empty_or_nonempty with hK | ⟨u₁, hu₁⟩
   · -- An interval with empty interior has at most one point.
-    have hsub : J.Subsingleton :=
-      Set.not_nontrivial_iff.1 fun h ↦ (hJ.nontrivial_iff_nonempty_interior.1 h).ne_empty hK
+    have hsub : J.Subsingleton := hJc.subsingleton_of_interior_eq_empty hK
     rcases J.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
     · exact ⟨0, 0, fun u hu ↦ hu.elim⟩
     · exact ⟨0, f u₀, fun u hu ↦ by simp [hsub hu hu₀]⟩
   obtain ⟨k, hk⟩ := integer_mul_deriv_const_of_hhlBeta_eq_zero hcons hmono hJ hJI
     (fun u hu ↦ hF u (interior_subset hu)) (fun u hu ↦ hβ u (interior_subset hu))
-  -- `f - (k / μ) id` has derivative zero on the interior of `J`, hence is constant there.
-  set g : ℝ → ℝ := fun u ↦ f u - k / μ * u with hg
-  have hdg : ∀ u ∈ J, HasDerivAt g (deriv f u - k / μ) u := fun u hu ↦ by
-    have h := (hdf u hu).sub ((hasDerivAt_id u).const_mul ((k : ℝ) / μ))
-    rw [mul_one] at h
-    rw [(hdf u hu).deriv]
-    exact h
-  obtain ⟨b, hb⟩ := isOpen_interior.exists_is_const_of_deriv_eq_zero
-    hJ.interior.isPreconnected (fun u hu ↦ (hdg u (interior_subset hu)).differentiableAt
-      |>.differentiableWithinAt) fun u hu ↦ by
-        rw [(hdg u (interior_subset hu)).deriv, ← hk u hu, mul_div_cancel_left₀ _ hμ, sub_self,
-          Pi.zero_apply]
-  -- Every point of `J` is a limit of interior points, and `g` is continuous there.
-  refine ⟨k, b, fun u hu ↦ ?_⟩
-  have hcl : u ∈ closure (interior J) := by
-    rw [hJ.closure_interior_eq_closure_of_nonempty_interior ⟨u₁, hu₁⟩]
-    exact subset_closure hu
-  have hgu := (hdg u hu).continuousAt.continuousWithinAt.mem_closure_image hcl
-  have himg : g '' interior J ⊆ {b} := by
-    rintro _ ⟨v, hv, rfl⟩
-    exact hb v hv
-  have := closure_mono himg hgu
-  rw [closure_singleton, mem_singleton_iff, hg] at this
-  linarith
+  -- `f` and `u ↦ (k / μ) u` have the same derivative on the interior of `J`, so they differ by a
+  -- constant there, and by continuity on all of `J`.
+  obtain ⟨b, hb⟩ := isOpen_interior.exists_eq_add_of_deriv_eq (g := fun u ↦ k / μ * u)
+    hJ.interior.isPreconnected
+    (fun u hu ↦ (hdf u (interior_subset hu)).differentiableAt.differentiableWithinAt)
+    (by fun_prop) fun u hu ↦ by
+      rw [((hasDerivAt_id' u).const_mul _).deriv, mul_one, eq_div_iff hμ, mul_comm, hk u hu]
+  refine ⟨k, b, hb.of_subset_closure (fun u hu ↦ (hdf u hu).continuousAt.continuousWithinAt)
+    (by fun_prop) interior_subset fun u hu ↦ ?_⟩
+  rw [hJ.closure_interior_eq_closure_of_nonempty_interior ⟨u₁, hu₁⟩]
+  exact subset_closure hu
 
 end SchemeMap
 
