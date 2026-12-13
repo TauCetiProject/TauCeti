@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Haar
 public import TauCeti.MeasureTheory.Measure.Haar.Prod.Splitting
+import TauCeti.Algebra.Module.ZLattice.Basic
 
 /-!
 # Covolumes and the determinant of a splitting
@@ -26,17 +27,7 @@ public section
 
 open MeasureTheory Module Submodule ZSpan
 
-variable {ι κ E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
-
-/-- The half-open fundamental domain of a product basis is the product of the two
-half-open fundamental domains. -/
-@[simp] theorem ZSpan.fundamentalDomain_prod {K : Type*} [NormedField K] [LinearOrder K]
-    [NormedSpace K E] [NormedSpace K F] (b : Basis ι K E) (c : Basis κ K F) :
-    fundamentalDomain (b.prod c) = fundamentalDomain b ×ˢ fundamentalDomain c := by
-  ext
-  simp [Sum.forall]
-
-variable [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+variable {ι κ E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 namespace ZLattice
 
