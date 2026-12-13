@@ -379,8 +379,9 @@ theorem mem_cycleCenters_iff_exists_periodicCenter {c : ℤ} :
   · rintro ⟨⟨k, p⟩, hc⟩
     exact ⟨k, k.isLt, p, by simpa only [periodicCenter_def] using hc⟩
 
+-- Simplify indexed centres before `mem_cycleCenters_iff` introduces existential witnesses.
 /-- Every indexed periodic centre belongs to the set of cycle centres. -/
-@[simp]
+@[simp high]
 theorem periodicCenter_mem_cycleCenters (i : Fin n.length × ℤ) :
     periodicCenter n i ∈ cycleCenters n :=
   mem_cycleCenters_iff_exists_periodicCenter.mpr ⟨i, rfl⟩
