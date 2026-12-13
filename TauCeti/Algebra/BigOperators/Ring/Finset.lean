@@ -63,6 +63,10 @@ antisymmetric kernel, expressing it as the negative pairing of its row sums with
 `Finset.mul_prod_add_eq_of_mul_eq_zero`: if `a * e = 0`, then
 `a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`.
 
+`Finset.prod_add_eq_of_mul_eq_zero`: if `f i * g j = 0` for all `i, j ∈ s` and `s` is nonempty,
+then `∏ i ∈ s, (f i + g i) = ∏ i ∈ s, f i + ∏ i ∈ s, g i`: every mixed term of the expansion
+vanishes.
+
 ## Products of `±1`
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
@@ -208,6 +212,22 @@ theorem mul_prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {a e : R}
           rw [prod_insert hl, mul_left_comm, ih]
       _ = g l * (a * ∏ l ∈ s, g l) + a * e * ∏ l ∈ s, g l := by ring
       _ = a * ∏ l ∈ insert l s, g l := by rw [h, zero_mul, add_zero, prod_insert hl, mul_left_comm]
+
+/-- If `f i * g j = 0` for all `i, j ∈ s`, the product of the `f i + g i` over a nonempty `s` is
+`∏ i ∈ s, f i + ∏ i ∈ s, g i`: every term of the expansion mixing an `f` and a `g` vanishes. For
+an empty `s` the left-hand side is `1` and the right-hand side is `2`. -/
+theorem prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {s : Finset ι} (hs : s.Nonempty)
+    {f g : ι → R} (h : ∀ i ∈ s, ∀ j ∈ s, f i * g j = 0) :
+    ∏ i ∈ s, (f i + g i) = ∏ i ∈ s, f i + ∏ i ∈ s, g i := by
+  classical
+  rw [prod_add, sum_eq_add_of_mem s ∅ (mem_powerset_self s) (empty_mem_powerset s) hs.ne_empty]
+  · simp
+  rintro t ht ⟨hts, ht'⟩
+  rw [mem_powerset] at ht
+  obtain ⟨i, hi⟩ := nonempty_of_ne_empty ht'
+  obtain ⟨j, hj⟩ := sdiff_nonempty.mpr fun h ↦ hts (ht.antisymm h)
+  rw [← mul_prod_erase t f hi, ← mul_prod_erase _ g hj, mul_mul_mul_comm,
+    h i (ht hi) j (mem_sdiff.mp hj).1, zero_mul]
 
 /-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
 theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
