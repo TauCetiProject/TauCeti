@@ -109,6 +109,9 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
   equivalence preserves the image of the vanishing-derivative locus.
 * `ContinuousLinearEquiv.det_fderiv_symm_comp_comp`: conjugation by a continuous linear
   equivalence preserves the Jacobian determinant, `det D(e⁻¹ ∘ Φ ∘ e)(x) = det DΦ(e x)`.
+* `ContinuousLinearEquiv.fderiv_comp_comp_symm_sub`: transporting a map along an affine change
+  of variables `x ↦ e₁ x + c` and a linear equivalence `e₂` of the target conjugates its
+  derivative, `D(e₂ ∘ u ∘ e₁⁻¹(· - c))(e₁ x + c) = e₂ ∘ Du(x) ∘ e₁⁻¹`.
 
 Precomposition by a continuous linear equivalence preserves the image of the vanishing-derivative
 locus, with no differentiability premise. This follows the totalized derivative calculation in
@@ -621,6 +624,20 @@ theorem ContinuousLinearEquiv.det_fderiv_symm_comp_comp {𝕜 : Type*} [Nontrivi
     (fderiv 𝕜 (e.symm ∘ Φ ∘ e) x).det = (fderiv 𝕜 Φ (e x)).det := by
   rw [e.symm.comp_fderiv, e.comp_right_fderiv]
   exact LinearMap.det_conj (fderiv 𝕜 Φ (e x) : F →ₗ[𝕜] F) e.symm.toLinearEquiv
+
+/-- Transporting a map `u` along the affine map `x ↦ e₁ x + c` of its source and the continuous
+linear equivalence `e₂` of its target conjugates its derivative: the derivative of
+`y ↦ e₂ (u (e₁⁻¹ (y - c)))` at `e₁ x + c` is `e₂ ∘ Du(x) ∘ e₁⁻¹`. No differentiability hypothesis
+is needed. -/
+theorem ContinuousLinearEquiv.fderiv_comp_comp_symm_sub {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F G H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup H]
+    [NormedSpace 𝕜 H] (e₁ : E ≃L[𝕜] F) (e₂ : G ≃L[𝕜] H) (u : E → G) (c : F) (x : E) :
+    fderiv 𝕜 (fun y => e₂ (u (e₁.symm (y - c)))) (e₁ x + c) =
+      (e₂ : G →L[𝕜] H) ∘L fderiv 𝕜 u x ∘L (e₁.symm : F →L[𝕜] E) := by
+  have h : (fun y => e₂ (u (e₁.symm (y - c)))) = fun y => (e₂ ∘ u ∘ e₁.symm) (y - c) := rfl
+  rw [h, fderiv_comp_sub, e₂.comp_fderiv, e₁.symm.comp_right_fderiv, add_sub_cancel_right,
+    e₁.symm_apply_apply]
 
 /-- **A compact part of a fibre of regular points is finite.** If every point of `s ∩ f⁻¹(y)` is a
 point where `f` has an antilipschitz derivative, for instance an invertible derivative between
