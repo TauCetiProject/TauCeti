@@ -82,6 +82,10 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.cocycles₁.affinePerm`: the affine action `v ↦ ρ g v + f g` of a one-cocycle
   `f`, as a homomorphism to the permutations of the representation, and
   `groupCohomology.d₀₁ToCocycles₁`, the coboundary of a vector as a one-cocycle.
+* `groupCohomology.H1π_d₀₁ToCocycles₁` and `groupCohomology.H1π_sub_d₀₁ToCocycles₁`: a coboundary
+  has class `0`, so subtracting one does not change the class of a cocycle;
+  `groupCohomology.H1π_eq_zero_iff_exists_forall`: a cocycle has class `0` exactly when it is
+  `g ↦ ρ g v - v` for some `v`.
 
 Continuous cohomology uses the conjugation identity in the five-term sequence and in
 transgression, and the cyclic-group facts in its first and second cohomology computations.
@@ -343,6 +347,24 @@ theorem coe_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : ⇑(d₀₁ToCocycl
 theorem d₀₁ToCocycles₁_apply {A : Rep.{u} k G} (v : A) (g : G) :
     d₀₁ToCocycles₁ A v g = A.ρ g v - v :=
   (rfl)
+
+/-- The class of the coboundary `g ↦ ρ g v - v` is `0`. -/
+@[simp]
+theorem H1π_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : H1π A (d₀₁ToCocycles₁ A v) = 0 :=
+  (H1π_eq_zero_iff _).2 ⟨v, (coe_d₀₁ToCocycles₁ v).symm⟩
+
+/-- A one-cocycle `c` has class `0` exactly when `c g = ρ g v - v` for one `v` and every `g`. -/
+theorem H1π_eq_zero_iff_exists_forall {A : Rep.{u} k G} (c : cocycles₁ A) :
+    H1π A c = 0 ↔ ∃ v : A, ∀ g, A.ρ g v - v = c g := by
+  refine ⟨fun h ↦ ?_, fun ⟨v, hv⟩ ↦
+    (H1π_eq_zero_iff c).2 ⟨v, funext fun g ↦ (d₀₁_hom_apply A v g).trans (hv g)⟩⟩
+  obtain ⟨v, hv⟩ := (H1π_eq_zero_iff c).1 h
+  exact ⟨v, fun g ↦ (d₀₁_hom_apply A v g).symm.trans (congrFun hv g)⟩
+
+/-- Subtracting a coboundary does not change the class of a cocycle. -/
+theorem H1π_sub_d₀₁ToCocycles₁ {A : Rep.{u} k G} (c : cocycles₁ A) (v : A) :
+    H1π A (c - d₀₁ToCocycles₁ A v) = H1π A c := by
+  rw [map_sub, H1π_d₀₁ToCocycles₁, sub_zero]
 
 /-- **A one-cocycle is determined by its values on a generating set.** -/
 theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤)

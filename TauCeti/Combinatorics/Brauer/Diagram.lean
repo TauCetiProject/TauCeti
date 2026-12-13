@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Sum
-public import TauCeti.Combinatorics.Enumerative.PerfectMatching
+public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Bipartite
 
 /-!
 # Brauer diagrams
@@ -234,8 +234,7 @@ end BrauerDiagram
 
 /-- The **permutation diagram** of `σ`, joining the bottom point `i` to the top point `σ i`. -/
 def permToBrauer {k : ℕ} (σ : Equiv.Perm (Fin k)) : BrauerDiagram k :=
-  .mk ((Equiv.sumComm (Fin k) (Fin k)).trans (Equiv.sumCongr σ.symm σ))
-    (fun x => by rcases x with i | i <;> simp) fun x => by rcases x with i | i <;> simp
+  PerfectMatching.ofEquiv σ
 
 namespace BrauerDiagram
 
@@ -243,11 +242,13 @@ variable {k : ℕ}
 
 @[simp]
 theorem permToBrauer_val_inl (σ : Equiv.Perm (Fin k)) (i : Fin k) :
-    (permToBrauer σ).val (Sum.inl i) = Sum.inr (σ i) := by simp [permToBrauer]
+    (permToBrauer σ).val (Sum.inl i) = Sum.inr (σ i) :=
+  PerfectMatching.ofEquiv_apply_inl σ i
 
 @[simp]
 theorem permToBrauer_val_inr (σ : Equiv.Perm (Fin k)) (j : Fin k) :
-    (permToBrauer σ).val (Sum.inr j) = Sum.inl (σ.symm j) := by simp [permToBrauer]
+    (permToBrauer σ).val (Sum.inr j) = Sum.inl (σ.symm j) :=
+  PerfectMatching.ofEquiv_apply_inr σ j
 
 /-- The underlying involution of the identity diagram is `Sum.swap`. -/
 @[simp]
@@ -277,41 +278,31 @@ theorem isLeft_val_inr {j : Fin k} (hj : D.IsThrough (Sum.inr j)) : (D.val (Sum.
 
 /-- The permutation read off a Brauer diagram all of whose arcs go through: it sends the
 bottom point `i` to the top point matched with it. -/
-noncomputable def throughPerm (D : BrauerDiagram k) (hD : ∀ x, D.IsThrough x) :
+def throughPerm (D : BrauerDiagram k) (hD : ∀ x, D.IsThrough x) :
     Equiv.Perm (Fin k) :=
-  Equiv.ofBijective (fun i => (D.val (Sum.inl i)).getRight (isRight_val_inl (hD (Sum.inl i))))
-    (Finite.injective_iff_bijective.mp fun i i' h => by
-      have h₁ : D.val (Sum.inl i) = D.val (Sum.inl i') := by
-        rw [← Sum.inr_getRight _ (isRight_val_inl (hD (Sum.inl i))),
-          ← Sum.inr_getRight _ (isRight_val_inl (hD (Sum.inl i'))), h]
-      simpa using D.val.injective h₁)
-
-@[simp]
-theorem throughPerm_apply (hD : ∀ x, D.IsThrough x) (i : Fin k) :
-    throughPerm D hD i = (D.val (Sum.inl i)).getRight (isRight_val_inl (hD (Sum.inl i))) := (rfl)
+  D.toEquiv (fun i => isRight_val_inl (hD (.inl i))) (fun j => isLeft_val_inr (hD (.inr j)))
 
 /-- The diagram of the permutation read off a through diagram is the diagram itself. -/
 @[simp]
 theorem permToBrauer_throughPerm (hD : ∀ x, D.IsThrough x) :
-    permToBrauer (throughPerm D hD) = D := by
-  ext x
-  rcases x with i | j
-  · rw [permToBrauer_val_inl, throughPerm_apply, Sum.inr_getRight]
-  · obtain ⟨m, hm⟩ : ∃ m, D.val (Sum.inr j) = Sum.inl m :=
-      ⟨_, (Sum.inl_getLeft _ (isLeft_val_inr (hD (Sum.inr j)))).symm⟩
-    rw [permToBrauer_val_inr, hm, Sum.inl.injEq, Equiv.symm_apply_eq, throughPerm_apply]
-    exact ((Sum.getRight_eq_iff _).mpr (by rw [← hm, D.apply_apply])).symm
+    permToBrauer (throughPerm D hD) = D :=
+  PerfectMatching.ofEquiv_toEquiv D _ _
+
+@[simp]
+theorem throughPerm_apply (hD : ∀ x, D.IsThrough x) (i : Fin k) :
+    throughPerm D hD i = (D.val (Sum.inl i)).getRight (isRight_val_inl (hD (Sum.inl i))) :=
+  PerfectMatching.toEquiv_apply D _ _ i
 
 /-- The permutation read off the diagram of `σ` is `σ`. -/
 @[simp]
 theorem throughPerm_permToBrauer (σ : Equiv.Perm (Fin k)) :
     throughPerm (permToBrauer σ) (isThrough_permToBrauer σ) = σ :=
-  Equiv.ext fun i => (Sum.getRight_eq_iff _).mpr (permToBrauer_val_inl σ i)
+  PerfectMatching.toEquiv_ofEquiv σ
 
 end BrauerDiagram
 
 /-- **Permutations are exactly the Brauer diagrams with no horizontal arc.** -/
-noncomputable def permToBrauerEquiv (k : ℕ) :
+def permToBrauerEquiv (k : ℕ) :
     Equiv.Perm (Fin k) ≃ {D : BrauerDiagram k // ∀ x, D.IsThrough x} where
   toFun σ := ⟨permToBrauer σ, BrauerDiagram.isThrough_permToBrauer σ⟩
   invFun D := BrauerDiagram.throughPerm D.val D.property
@@ -333,7 +324,7 @@ theorem card_brauerDiagram_forall_isThrough (k : ℕ) :
 
 /-- The permutation diagram determines the permutation. -/
 theorem permToBrauer_injective (k : ℕ) : Function.Injective (permToBrauer (k := k)) :=
-  fun _ _ h => (permToBrauerEquiv k).injective (Subtype.ext h)
+  PerfectMatching.ofEquiv_injective
 
 /-- **The cap-cup diagram** on the pair `{a, b}`: the Brauer diagram whose only horizontal arcs
 are the cap joining the bottom points `a` and `b` and the cup joining the top points `a` and `b`.
