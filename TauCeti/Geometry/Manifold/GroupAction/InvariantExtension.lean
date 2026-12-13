@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Cutoff
+import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
 # Invariant extension of invariant functions for proper group actions
@@ -34,9 +35,10 @@ integrated against a right Haar measure of `G`. Here `β ≥ 0` is a smooth func
 nonzero somewhere on every orbit and whose support meets the preimage of each compact set of
 orbits in a compact set (`TauCeti.exists_contMDiff_nonneg_isCompact_tsupport_inter_preimage`;
 the orbit space is Hausdorff because the action is proper). Properness then makes
-`a ↦ β (a • x)` vanish outside a fixed compact set of `G` for all `x` near a given point, so both
-integrals are `C^k` by differentiation under the integral sign
-(`IsCompact.contMDiffAt_parametric_integral`), and the denominator is positive. Both are
+`a ↦ β (a • x)` vanish outside a fixed compact set of `G` for all `x` near a given point
+(`ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero`), so both integrals are `C^k` by
+differentiation under the integral sign (`TauCeti.contMDiff_integral_smul_smul`, through
+`IsCompact.contMDiffAt_parametric_integral`), and the denominator is positive. Both are
 invariant by right invariance of the measure. On the image of `i`, every translate `a • i s` is a
 point `i s'` at which `F₀` takes the value `f s`, so the numerator is `f s` times the
 denominator.
@@ -59,6 +61,42 @@ noncomputable section
 open Set Filter MeasureTheory MulAction
 open scoped Manifold ContDiff Topology Pointwise
 
+namespace TauCeti
+
+variable {E' EG V H' HG M G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ∞}
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace H'] [TopologicalSpace HG]
+  {J : ModelWithCorners ℝ E' H'} {IG : ModelWithCorners ℝ EG HG}
+  [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [IsManifold IG ∞ G] [MulAction G M]
+  [ContMDiffSMul IG J ∞ G M] [ProperSMul G M]
+  [T2Space G] [MeasurableSpace G] [OpensMeasurableSpace G] (ν : Measure G)
+  [IsFiniteMeasureOnCompacts ν]
+
+include IG in
+/-- **Bruhat-weighted orbit averages are smooth.** For a smooth proper action, an average
+`x ↦ ∫ β (a • x) • φ (a • x) da` of a `C^k` map `φ` along the orbits, weighted by a smooth `β` whose
+support meets the preimage of every compact set of orbits in a compact set, is `C^k`. -/
+theorem contMDiff_integral_smul_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(ℝ) ∞ β)
+    (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
+      IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L))
+    {φ : M → V} (hφ : ContMDiff J 𝓘(ℝ, V) k φ) :
+    ContMDiff J 𝓘(ℝ, V) k fun x ↦ ∫ a, β (a • x) • φ (a • x) ∂ν := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional J
+  have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
+  have : IsManifold J k M := .of_le hk
+  have : IsManifold IG k G := .of_le hk
+  have hsmul : ContMDiff (J.prod IG) J ∞ fun p : M × G ↦ p.2 • p.1 :=
+    (contMDiff_smul (I := IG) (I' := J)).comp (contMDiff_snd.prodMk contMDiff_fst)
+  intro x₀
+  obtain ⟨K, hK, hKx⟩ := ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero hβ x₀
+  refine hK.contMDiffAt_parametric_integral hK.measure_lt_top.ne
+    (fun a _ ↦ (((hβs.comp hsmul).of_le hk).smul (hφ.comp (hsmul.of_le hk))).contMDiffAt) ?_
+  filter_upwards [hKx] with x hx a ha
+  simp [hx a ha]
+
+end TauCeti
+
 namespace Manifold.IsSmoothEmbedding
 
 variable {E E' EG V H H' HG S M G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ∞}
@@ -71,53 +109,6 @@ variable {E E' EG V H H' HG S M G : Type*} [NormedAddCommGroup V] [NormedSpace �
   [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
   [Group G] [TopologicalSpace G] [ChartedSpace HG G] [IsManifold IG ∞ G] [MulAction G M]
   [ContMDiffSMul IG J ∞ G M] [ProperSMul G M]
-
-/-- If the support of `β` meets the preimage of every compact set of orbits in a compact set, then
-near each point `x₀` the functions `a ↦ β (a • x)` all vanish outside one compact set of `G`. -/
-private theorem exists_isCompact_eventually_forall_notMem_eq_zero [LocallyCompactSpace M]
-    {β : M → ℝ}
-    (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
-      IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L)) (x₀ : M) :
-    ∃ K : Set G, IsCompact K ∧ ∀ᶠ x in 𝓝 x₀, ∀ a ∉ K, β (a • x) = 0 := by
-  let π := Quotient.mk (orbitRel G M)
-  obtain ⟨U, hUc, hU⟩ := exists_compact_mem_nhds x₀
-  -- A translate `a • x` with `x ∈ U` and `β (a • x) ≠ 0` lies in `a • U` and in the compact part
-  -- of the support of `β` over `π '' U`, so `a` lies in a compact set by properness.
-  refine ⟨{a : G | (a • U ∩ (tsupport β ∩ π ⁻¹' (π '' U))).Nonempty},
-    ProperSMul.isCompact_setOfPred_inter_nonempty hUc
-      (hβ (hUc.image continuous_quotient_mk')), ?_⟩
-  filter_upwards [hU] with x hx a ha
-  by_contra hne
-  exact ha ⟨a • x, smul_mem_smul_set hx, subset_tsupport _ hne, x, hx,
-    (Quotient.sound ⟨a, rfl⟩ : π (a • x) = π x).symm⟩
-
-section Average
-
-variable [T2Space G] [MeasurableSpace G] [OpensMeasurableSpace G] (ν : Measure G)
-  [IsFiniteMeasureOnCompacts ν]
-
-include IG in
-/-- An average `x ↦ ∫ β (a • x) • φ (a • x) da` of a `C^k` map `φ`, weighted by a smooth `β`
-whose support meets the preimage of every compact set of orbits in a compact set, is `C^k`. -/
-private theorem contMDiff_integral_smul_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(ℝ) ∞ β)
-    (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
-      IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L))
-    {φ : M → V} (hφ : ContMDiff J 𝓘(ℝ, V) k φ) :
-    ContMDiff J 𝓘(ℝ, V) k fun x ↦ ∫ a, β (a • x) • φ (a • x) ∂ν := by
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional J
-  have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
-  have : IsManifold J k M := .of_le hk
-  have : IsManifold IG k G := .of_le hk
-  have hsmul : ContMDiff (J.prod IG) J ∞ fun p : M × G ↦ p.2 • p.1 :=
-    (contMDiff_smul (I := IG) (I' := J)).comp (contMDiff_snd.prodMk contMDiff_fst)
-  intro x₀
-  obtain ⟨K, hK, hKx⟩ := exists_isCompact_eventually_forall_notMem_eq_zero hβ x₀
-  refine hK.contMDiffAt_parametric_integral hK.measure_lt_top.ne
-    (fun a _ ↦ (((hβs.comp hsmul).of_le hk).smul (hφ.comp (hsmul.of_le hk))).contMDiffAt) ?_
-  filter_upwards [hKx] with x hx a ha
-  simp [hx a ha]
-
-end Average
 
 variable [CompleteSpace V] [FiniteDimensional ℝ EG] [SigmaCompactSpace M] [IsTopologicalGroup G]
   [T2Space G]
@@ -148,17 +139,18 @@ theorem exists_contMDiff_smul_invariant_comp_eq {i : S → M} (hi : IsSmoothEmbe
   set ν : Measure G := (Measure.haar : Measure G).inv
   set D : M → ℝ := fun x ↦ ∫ a, β (a • x) ∂ν
   have hD : ContMDiff J 𝓘(ℝ) k D := by
-    simpa [D] using contMDiff_integral_smul_smul (IG := IG) ν hβs hβK
+    simpa [D] using TauCeti.contMDiff_integral_smul_smul (IG := IG) ν hβs hβK
       (contMDiff_const (c := (1 : ℝ)))
   have hDpos (x : M) : 0 < D x := by
     obtain ⟨z, hz, hβz⟩ := hβpos x
     obtain ⟨a, rfl⟩ : z ∈ orbit G x := Quotient.exact hz
-    obtain ⟨K, hK, hKx⟩ := exists_isCompact_eventually_forall_notMem_eq_zero hβK x
+    obtain ⟨K, hK, hKx⟩ := ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero hβK x
     exact (hβs.continuous.comp (continuous_id.smul continuous_const))
       |>.integral_pos_of_hasCompactSupport_nonneg_ne_zero
         (HasCompactSupport.intro hK hKx.self_of_nhds) (fun a ↦ hβ0 _) hβz
   refine ⟨fun x ↦ (D x)⁻¹ • ∫ a, β (a • x) • F₀ (a • x) ∂ν,
-    (hD.inv₀ fun x ↦ (hDpos x).ne').smul (contMDiff_integral_smul_smul (IG := IG) ν hβs hβK hF₀),
+    (hD.inv₀ fun x ↦ (hDpos x).ne').smul
+      (TauCeti.contMDiff_integral_smul_smul (IG := IG) ν hβs hβK hF₀),
     fun b x ↦ ?_, funext fun s ↦ ?_⟩
   · -- Right invariance of the Haar measure `ν`.
     have hDb : D (b • x) = D x := by

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LieAlgebra.Invariant
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Dynamics
 
+import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
@@ -353,16 +354,6 @@ private theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_li
   rw [hψ f₀ z, LinearEquiv.apply_symm_apply]
   exact congrFun hfF z
 
-/-- A surjective Lie algebra homomorphism with kernel `J` identifies the quotient by `J` with its
-target. -/
-private theorem nonempty_lieEquiv_quotient_of_ker_eq {L L' : Type*} [LieRing L] [LieAlgebra ℝ L]
-    [LieRing L'] [LieAlgebra ℝ L'] {J : LieIdeal ℝ L} (ψ : L →ₗ⁅ℝ⁆ L') (hker : ψ.ker = J)
-    (hsurj : Function.Surjective ψ) : Nonempty ((L ⧸ J) ≃ₗ⁅ℝ⁆ L') := by
-  subst hker
-  exact ⟨ψ.quotKerEquivRange.trans
-    ((LieEquiv.ofEq _ _ (congrArg SetLike.coe (ψ.range_eq_top.2 hsurj))).trans
-      LieSubalgebra.topEquiv)⟩
-
 /-- **For a compact group the reduction of invariant functions is onto.** Let moreover `G` be
 compact and `M` σ-compact. Then the reduction homomorphism of
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal` is also
@@ -421,7 +412,8 @@ theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal [I.Boundaryless] [Comp
   intro η hη hpi
   obtain ⟨ψ, hker, hsurj, -⟩ :=
     h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective hreg hn d hσ hσG η hη hpi
-  exact nonempty_lieEquiv_quotient_of_ker_eq ψ hker hsurj
+  rw [← hker]
+  exact ⟨ψ.quotKerEquivOfSurjective hsurj⟩
 
 /-- **For a proper action the reduction of invariant functions is onto at coadjoint-fixed
 values.** Let `M` be σ-compact and let `c` be fixed by the coadjoint action of `G`, as is every
@@ -488,7 +480,8 @@ theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal_of_forall [T2Space G]
   obtain ⟨ψ, hker, hsurj, -⟩ :=
     h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_forall hreg hn d hc hσ hσG η
       hη hpi
-  exact nonempty_lieEquiv_quotient_of_ker_eq ψ hker hsurj
+  rw [← hker]
+  exact ⟨ψ.quotKerEquivOfSurjective hsurj⟩
 
 end IsEquivariantMomentMap
 
