@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
+public import TauCeti.Algebra.Category.GradedModuleCat.FiniteLength
+public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 public import TauCeti.CategoryTheory.Simple.Basic
 
 /-!
@@ -22,6 +24,12 @@ of nonzero degree acts on a bounded-below simple graded module by zero
 shifts when every simple finite graded module is isomorphic to a shift of a member. This property
 is used both to classify simple modules and to construct their classes in the graded Grothendieck
 group.
+
+Over a field, if a homogeneous left ideal `J` of finite codimension acts by zero on every simple
+finite graded module, then a finite exhaustive family exists: every simple finite graded module
+is a shift of a simple quotient of `A ⧸ J`, and finitely many of those exist up to isomorphism
+(`Ideal.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`). For quiver Hecke
+algebras, high powers of the dots generate such an ideal.
 -/
 
 public section
@@ -235,3 +243,71 @@ theorem IsExhaustiveGradedSimpleFamily.prop_on_pairs
 end Pairs
 
 end TauCeti
+
+namespace Ideal
+
+open CategoryTheory TauCeti
+
+section Quotient
+
+variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
+
+/-- **Finitely many simple graded modules up to shift.** Let `J` be a homogeneous left ideal of a
+graded algebra over a field, with `A ⧸ J` finite-dimensional, which acts by zero on every simple
+finite graded module. Then a finite family of simple finite graded modules is exhaustive up to
+internal shifts: every simple finite graded module is a shift of a simple quotient of `A ⧸ J`,
+and the family covers these simple quotients up to isomorphism. -/
+theorem exists_isExhaustiveGradedSimpleFamily_of_finite_quotient (J : Ideal A)
+    (hJ : J.IsHomogeneous 𝒜) [Module.Finite k (A ⧸ J)]
+    (hann : ∀ M : (gradedFiniteModules 𝒜).FullSubcategory, Simple M.obj →
+      ∀ a ∈ J, ∀ x : M.obj, a • x = 0) :
+    ∃ (r : ℕ) (S : Fin r → (gradedFiniteModules 𝒜).FullSubcategory),
+      (∀ i, Simple (S i).obj) ∧ IsExhaustiveGradedSimpleFamily S := by
+  -- The quotient `A ⧸ J` is the cokernel `X` of the inclusion of graded modules `J ⟶ A`.
+  let ι : GradedModuleCat.ofIdeal 𝒜 J hJ ⟶ GradedModuleCat.regular :=
+    GradedModuleCat.ofHom J.subtype <| LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
+      rw [GradedModuleCat.regular_grading_piece, add_zero]
+      exact (GradedModuleCat.mem_ofIdeal_piece_iff hJ).1 hx
+  let X := (GradedModuleCat.cokernelCocone ι).pt
+  have : Module.Finite k (A ⧸ LinearMap.range ι.hom) := Module.Finite.equiv
+    ((Submodule.quotEquivOfEq J _ (by simp [ι])).restrictScalars k)
+  -- The carrier of the cokernel is, by definition, the quotient by the range.
+  have : Module.Finite k X := this
+  obtain ⟨r, S, hS, H⟩ := X.exists_fin_family_iso_of_ne_zero_to_simple
+  refine ⟨r, fun i ↦ ⟨S i, ?_⟩, fun i ↦ (hS i).2,
+    (isExhaustiveGradedSimpleFamily_iff _).2 fun M hM ↦ ?_⟩
+  · have := (hS i).1
+    exact gradedFiniteModules_iff.2 (Module.Finite.of_restrictScalars_finite k A (S i))
+  have : Nontrivial M.obj := by
+    by_contra h
+    rw [not_nontrivial_iff_subsingleton] at h
+    exact Simple.not_isZero M.obj (GradedModuleCat.isZero_of_subsingleton M.obj)
+  obtain ⟨d, m, hm, hne⟩ := GradedModuleCat.exists_ne_zero_mem_piece M.obj
+  -- The vector `m` has degree zero in `M{-d}`, so `a ↦ a • m` is a graded map `A ⟶ M{-d}`; it
+  -- kills `J`, hence descends to a nonzero map `X ⟶ M{-d}` onto a simple module.
+  let φ : GradedModuleCat.regular ⟶ M.obj.shiftObj (-d) :=
+    GradedModuleCat.ofHom (LinearMap.toSpanSingleton A M.obj m) <|
+      LinearMap.isHomogeneous_def.2 fun p a ha ↦ by
+        rw [GradedModuleCat.regular_grading_piece] at ha
+        rw [GradedModuleCat.mem_shiftObj_piece_iff]
+        simpa using SetLike.GradedSMul.smul_mem (B := M.obj.grading.piece) ha hm
+  have hφ : ι ≫ φ = 0 := GradedModuleCat.hom_ext <| LinearMap.ext fun x ↦ hann M hM x x.property m
+  obtain ⟨g, hg⟩ := Limits.CokernelCofork.IsColimit.desc'
+    (GradedModuleCat.cokernelIsColimit ι) φ hφ
+  have : Simple (((GradedModuleCat.shift 𝒜) ^ (-d)).functor.obj M.obj) := simple_obj _ _
+  have : Simple (M.obj.shiftObj (-d)) :=
+    Simple.of_iso ((GradedModuleCat.shiftPowIso 𝒜 (-d)).app M.obj).symm
+  obtain ⟨i, ⟨e⟩⟩ := H _ g fun h ↦ hne <| by
+    have h0 : φ = 0 := by
+      subst h
+      rw [← hg, Limits.comp_zero]
+    simpa [φ] using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h0) 1
+  have e' : (M.obj.shiftObj (-d)).shiftObj d ≅ (S i).shiftObj d :=
+    (GradedModuleCat.shiftFunctor d).mapIso e
+  exact ⟨i, d, ⟨GradedModuleCat.isoMk (N := (M.obj.shiftObj (-d)).shiftObj d)
+    (LinearEquiv.refl A M.obj) (fun p x ↦ by simp) ≪≫ e'⟩⟩
+
+end Quotient
+
+end Ideal

@@ -61,7 +61,8 @@ a differential graded algebra be a module over itself with no twist.
   of a cycle are cycles and those of a boundary are boundaries.
 * `TauCeti.IsDGLeftModule.exists_mem_of_forall_exists`: if every relative cycle of a degree-zero
   map of differential graded left modules is a relative boundary, then a homogeneous relative cycle
-  is the relative boundary of homogeneous elements of the matching degrees.
+  is the relative boundary of homogeneous elements of the matching degrees; in homogeneous
+  submodules, `TauCeti.IsDGLeftModule.exists_mem_of_forall_exists_of_isHomogeneous`.
   Conversely (`TauCeti.IsDGLeftModule.exists_of_forall_mem_exists`), if every homogeneous
   relative cycle is a relative boundary, then so is every relative cycle.
 * `TauCeti.IsDGLeftModule.leibniz_of_map_eq_zero`: the Leibniz rule for an arbitrary scalar against
@@ -128,6 +129,29 @@ theorem map_decompose (hM : IsDGLeftModule h ℳ dM) (p : ℤ) (x : M) :
   DirectSum.map_decompose_shift ℳ ℳ dM.toAddMonoidHom (· + 1) (add_left_injective 1)
     (fun _ _ hy ↦ hM.isHomogeneous.map_mem hy) p x
 
+/-- **Homogeneous relative boundaries in homogeneous submodules.** Let `M₀ ⊆ M` and `N₀ ⊆ N` be
+homogeneous submodules, and let `f` be a degree-zero map such that every relative cycle `(c, w)`
+with `c ∈ M₀` and `w ∈ N₀`, `dM c = 0` and `f c = dN w`, is a relative boundary
+`(dM u, f u + dN v)` with `u ∈ M₀` and `v ∈ N₀`. Then a homogeneous such relative cycle is the
+relative boundary of homogeneous elements of `M₀` and `N₀` of the matching degrees: take
+homogeneous components. -/
+theorem exists_mem_of_forall_exists_of_isHomogeneous {N : Type*} [AddCommGroup N] [Module R N]
+    [Module A N] [IsScalarTower R A N] {𝒩 : ℤ → Submodule R N} [SetLike.GradedSMul 𝒜 𝒩]
+    [DirectSum.Decomposition 𝒩] {dN : N →ₗ[R] N} (hM : IsDGLeftModule h ℳ dM)
+    (hN : IsDGLeftModule h 𝒩 dN) {f : M →ₗ[A] N} (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0)
+    {M₀ : Submodule A M} {N₀ : Submodule A N} (hM₀ : SetLike.IsHomogeneous ℳ M₀)
+    (hN₀ : SetLike.IsHomogeneous 𝒩 N₀)
+    (hrel : ∀ c w, c ∈ M₀ → w ∈ N₀ → dM c = 0 → f c = dN w →
+      ∃ u v, u ∈ M₀ ∧ v ∈ N₀ ∧ dM u = c ∧ f u + dN v = w)
+    {n : ℤ} {c : M} {w : N} (hc : c ∈ ℳ n) (hc₀ : c ∈ M₀) (hw : w ∈ 𝒩 (n - 1)) (hw₀ : w ∈ N₀)
+    (hdc : dM c = 0) (hcw : f c = dN w) :
+    ∃ u v, u ∈ ℳ (n - 1) ∧ u ∈ M₀ ∧ v ∈ 𝒩 (n - 1 - 1) ∧ v ∈ N₀ ∧ dM u = c ∧ f u + dN v = w := by
+  obtain ⟨u, v, hu₀, hv₀, hu, huv⟩ := hrel c w hc₀ hw₀ hdc hcw
+  exact ⟨_, _, SetLike.coe_mem _, hM₀ _ hu₀, SetLike.coe_mem _, hN₀ _ hv₀,
+    map_decompose_eq_and_add_map_decompose_eq hM.isHomogeneous hN.isHomogeneous
+      (Φ := f.restrictScalars R) (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ hf.map_mem hx)
+      (by rwa [sub_add_cancel]) hw hu huv⟩
+
 /-- If every relative cycle `(c, w)` of a degree-zero map `f`, with `dM c = 0` and `f c = dN w`, is
 a relative boundary `(dM u, f u + dN v)`, then a homogeneous relative cycle is the relative
 boundary of homogeneous elements of the matching degrees: take homogeneous components, as in
@@ -140,10 +164,12 @@ theorem exists_mem_of_forall_exists {N : Type*} [AddCommGroup N] [Module R N] [M
     {n : ℤ} {c : M} {w : N} (hc : c ∈ ℳ n) (hw : w ∈ 𝒩 (n - 1)) (hdc : dM c = 0)
     (hcw : f c = dN w) :
     ∃ u v, u ∈ ℳ (n - 1) ∧ v ∈ 𝒩 (n - 1 - 1) ∧ dM u = c ∧ f u + dN v = w := by
-  obtain ⟨u, hu, v, hv, huv⟩ := exists_mem_relative_boundary_of_forall_exists
-    hM.isHomogeneous hN.isHomogeneous (Φ := f.restrictScalars R)
-    (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ hf.map_mem hx) hrel
-    (by rwa [sub_add_cancel]) hw hdc hcw
+  obtain ⟨u, v, hu, -, hv, -, huv⟩ := hM.exists_mem_of_forall_exists_of_isHomogeneous hN hf
+    (M₀ := ⊤) (N₀ := ⊤) (fun _ _ _ ↦ Submodule.mem_top) (fun _ _ _ ↦ Submodule.mem_top)
+    (fun c w _ _ hdc hcw ↦ by
+      obtain ⟨u, v, huv⟩ := hrel c w hdc hcw
+      exact ⟨u, v, Submodule.mem_top, Submodule.mem_top, huv⟩)
+    hc Submodule.mem_top hw Submodule.mem_top hdc hcw
   exact ⟨u, v, hu, hv, huv⟩
 
 /-- Every homogeneous projection of a boundary is again a boundary. -/

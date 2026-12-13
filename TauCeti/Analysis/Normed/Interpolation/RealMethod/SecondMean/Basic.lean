@@ -1246,6 +1246,15 @@ theorem mk_toSumₗ (x : C.MeanSpace θ p₀ p₁) : mk (toSumₗ x) (toSumₗ_m
 theorem toSumₗ_injective : Function.Injective (toSumₗ : C.MeanSpace θ p₀ p₁ → C.SumSpace) :=
   Subtype.val_injective
 
+/-- If the intersection of the couple is trivial, then so is its second mean space. -/
+theorem subsingleton_of_subsingleton_inter [Subsingleton C.inter] :
+    Subsingleton (C.MeanSpace θ p₀ p₁) := by
+  have hz (x : C.MeanSpace θ p₀ p₁) : toSumₗ x = 0 := by
+    obtain ⟨u, hu, _⟩ := C.exists_isMeanRepresentation_max_lt
+      (C.mem_secondMeanDomain_iff.mp (toSumₗ_mem x))
+    exact hu.eq_zero_of_ae_eq_zero (.of_forall fun t ↦ Subsingleton.elim (u t) 0)
+  exact ⟨fun x y ↦ toSumₗ_injective ((hz x).trans (hz y).symm)⟩
+
 @[ext]
 theorem ext {x y : C.MeanSpace θ p₀ p₁} (h : toSumₗ x = toSumₗ y) : x = y :=
   toSumₗ_injective h

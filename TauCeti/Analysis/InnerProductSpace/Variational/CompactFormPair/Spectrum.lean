@@ -34,7 +34,7 @@ describes `A` in the coordinates `⟪b k, x⟫` of `H`.
   smaller than the range of `j`, which is described by the weaker condition
   `∑ λ k |⟪b k, x⟫|² < ∞` (`TauCeti.CompactFormPair.mem_range_inclusion_iff_summable`).
 * **The spectrum.** When `V` is complete, `z - A` has a bounded inverse exactly when `z` is none
-  of the `λ k` (`TauCeti.CompactFormPair.mem_resolventSet_iff`), so the
+  of the `λ k` (`TauCeti.CompactFormPair.mem_continuousResolventSet_iff`), so the
   spectrum of `A` is exactly the set of the eigenvalues `λ k`
   (`TauCeti.CompactFormPair.spectrum_closedFormOperator`). A diagonal operator has the closure of
   its coefficients as spectrum, and here no other point is in that closure, because only
@@ -174,7 +174,7 @@ of the `λ k` the resolvent `(z - A)⁻¹` multiplies the `k`-th coordinate by `
 theorem inner_resolvent_closedFormOperator {z : 𝕜} (hz : ∀ k, z ≠ lam k) (x : H) (k : ι) :
     ⟪b k, (ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange
         P.form).resolvent z x⟫_𝕜 = (z - lam k)⁻¹ * ⟪b k, x⟫_𝕜 := by
-  have hz' := (mem_resolventSet_iff hb heq).2 hz
+  have hz' := (mem_continuousResolventSet_iff hb heq).2 hz
   rw [closedFormOperator_eq_diagonalPMap hb heq] at hz' ⊢
   exact b.inner_resolvent_diagonalPMap _ hz' x k
 
