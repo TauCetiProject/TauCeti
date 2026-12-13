@@ -154,25 +154,6 @@ theorem norm_re_add_le_and_rpow_le_mul {z : ι → ℂ} (hz : ‖fun i ↦ (z i)
   · -- Peetre's inequality moves the weight from `z` to `z + a`.
     simpa [norm_neg] using one_add_norm_add_rpow_le_mul r (-a) (z + a)
 
-/-- **Translation.** Translating by `a` widens the strip by `‖Re a‖` and costs the factor
-`(1 + ‖a‖) ^ |r|`: `p_{M,r}(μ(· + a)) ≤ (1 + ‖a‖) ^ |r| p_{M + ‖Re a‖, r}(μ)`. A purely imaginary
-`a` does not widen the strip. -/
-theorem eVerticalStripSeminorm_comp_add_le (M r : ℝ) (μ : (ι → ℂ) → ℂ) (a : ι → ℂ) :
-    eVerticalStripSeminorm M r (fun z ↦ μ (z + a)) ≤
-      ENNReal.ofReal ((1 + ‖a‖) ^ |r|) *
-        eVerticalStripSeminorm (M + ‖fun i ↦ (a i).re‖) r μ :=
-  eVerticalStripSeminorm_le_iff.2 fun z hz ↦ by
-    obtain ⟨hre, hw⟩ := norm_re_add_le_and_rpow_le_mul hz a r
-    calc ENNReal.ofReal (‖μ (z + a)‖ * (1 + ‖z‖) ^ r)
-        ≤ ENNReal.ofReal ((1 + ‖a‖) ^ |r| * (‖μ (z + a)‖ * (1 + ‖z + a‖) ^ r)) :=
-          ENNReal.ofReal_le_ofReal (by
-            rw [mul_left_comm]
-            exact mul_le_mul_of_nonneg_left hw (norm_nonneg _))
-      _ ≤ _ := by
-          rw [ENNReal.ofReal_mul (by positivity)]
-          gcongr
-          exact ofReal_le_eVerticalStripSeminorm hre
-
 /-- **Pullback.** Let `f` map the strip of width `M` into the strip of width `M'`, and let the
 weights `1 + ‖z‖` and `1 + ‖f z‖` agree up to a factor `K` on the strip of width `M`, in both
 directions. Then `p_{M,r}(μ ∘ f) ≤ K ^ |r| p_{M',r}(μ)` for every real exponent `r`. -/
@@ -205,5 +186,16 @@ theorem eVerticalStripSeminorm_comp_le {κ : Type*} [Fintype κ] {f : (ι → �
           rw [ENNReal.ofReal_mul (by positivity)]
           gcongr
           exact ofReal_le_eVerticalStripSeminorm (hf z hz)
+
+/-- **Translation.** Translating by `a` widens the strip by `‖Re a‖` and costs the factor
+`(1 + ‖a‖) ^ |r|`: `p_{M,r}(μ(· + a)) ≤ (1 + ‖a‖) ^ |r| p_{M + ‖Re a‖, r}(μ)`. A purely imaginary
+`a` does not widen the strip. -/
+theorem eVerticalStripSeminorm_comp_add_le (M r : ℝ) (μ : (ι → ℂ) → ℂ) (a : ι → ℂ) :
+    eVerticalStripSeminorm M r (fun z ↦ μ (z + a)) ≤
+      ENNReal.ofReal ((1 + ‖a‖) ^ |r|) *
+        eVerticalStripSeminorm (M + ‖fun i ↦ (a i).re‖) r μ :=
+  eVerticalStripSeminorm_comp_le (fun z hz ↦ (norm_re_add_le_and_rpow_le_mul hz a r).1)
+    (fun z _ ↦ by nlinarith [norm_le_add_norm_add z a, norm_nonneg a, norm_nonneg (z + a)])
+    (fun z _ ↦ by nlinarith [norm_add_le z a, norm_nonneg a, norm_nonneg z]) r μ
 
 end TauCeti
