@@ -18,6 +18,7 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 
 /-!
 # Continuous matrix actions and block maps over a topological module
@@ -306,11 +307,12 @@ variable [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul 
 `(ι → n → R) →L[R] (κ → n → R)`. -/
 def mulLeftCLM (A : Matrix κ ι R) (n : Type*) : (ι → n → R) →L[R] (κ → n → R) where
   toLinearMap :=
-    { toFun := fun X ↦ of.symm (A * of X)
-      map_add' := fun X Y ↦ by ext i j; simp [Matrix.mul_apply, mul_add, Finset.sum_add_distrib]
-      map_smul' := fun c X ↦ by ext i j; simp [Matrix.mul_apply, mul_left_comm, Finset.mul_sum] }
+    (ofLinearEquiv R).symm.toLinearMap ∘ₗ mulLeftLinearMap n R A ∘ₗ
+      (ofLinearEquiv R).toLinearMap
   cont := continuous_pi fun i ↦ continuous_pi fun j ↦ by
-    simp only [of_symm_apply, Matrix.mul_apply, of_apply]
+    simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, Function.comp_apply,
+      LinearEquiv.coe_toLinearMap, coe_ofLinearEquiv, coe_ofLinearEquiv_symm,
+      mulLeftLinearMap_apply, of_symm_apply, Matrix.mul_apply, of_apply]
     fun_prop
 
 /-- Applying `A.mulLeftCLM n` to `X` computes left multiplication `of.symm (A * of X)`. -/
@@ -323,17 +325,16 @@ theorem mulLeftCLM_apply (A : Matrix κ ι R) (n : Type*) (X : ι → n → R) :
 @[simp]
 theorem mulLeftCLM_one [DecidableEq ι] (n : Type*) :
     (1 : Matrix ι ι R).mulLeftCLM n = ContinuousLinearMap.id R (ι → n → R) := by
-  ext X i j
-  simp
+  apply ContinuousLinearMap.coe_injective
+  simp [mulLeftCLM, mulLeftLinearMap_one]
 
 /-- Left multiplication by a product of matrices is the composition of the induced continuous
 linear maps. -/
 @[simp]
 theorem mulLeftCLM_mul [Fintype κ] (A : Matrix μ κ R) (B : Matrix κ ι R) (n : Type*) :
     (A * B).mulLeftCLM n = (A.mulLeftCLM n).comp (B.mulLeftCLM n) := by
-  ext X
-  simp only [ContinuousLinearMap.comp_apply, mulLeftCLM_apply, of.apply_symm_apply,
-    Matrix.mul_assoc]
+  apply ContinuousLinearMap.coe_injective
+  simp [mulLeftCLM, mulLeftLinearMap_mul, LinearMap.comp_assoc]
 
 /-- Left multiplication by a unit matrix is a unit in the endomorphism ring of continuous linear
 maps. -/
@@ -355,11 +356,12 @@ variable [Semiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R]
 `(l → ι → R) →L[R] (l → κ → R)`. -/
 def mulRightCLM (B : Matrix ι κ R) (l : Type*) : (l → ι → R) →L[R] (l → κ → R) where
   toLinearMap :=
-    { toFun := fun X ↦ of.symm (of X * B)
-      map_add' := fun X Y ↦ by ext i j; simp [Matrix.mul_apply, add_mul, Finset.sum_add_distrib]
-      map_smul' := fun c X ↦ by ext i j; simp [Matrix.mul_apply, mul_assoc, Finset.mul_sum] }
+    (ofLinearEquiv R).symm.toLinearMap ∘ₗ mulRightLinearMap l R B ∘ₗ
+      (ofLinearEquiv R).toLinearMap
   cont := continuous_pi fun i ↦ continuous_pi fun j ↦ by
-    simp only [of_symm_apply, Matrix.mul_apply, of_apply]
+    simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, Function.comp_apply,
+      LinearEquiv.coe_toLinearMap, coe_ofLinearEquiv, coe_ofLinearEquiv_symm,
+      mulRightLinearMap_apply, of_symm_apply, Matrix.mul_apply, of_apply]
     fun_prop
 
 /-- Applying `B.mulRightCLM l` to `X` computes right multiplication `of.symm (of X * B)`. -/
@@ -372,17 +374,16 @@ theorem mulRightCLM_apply (B : Matrix ι κ R) (l : Type*) (X : l → ι → R) 
 @[simp]
 theorem mulRightCLM_one [DecidableEq ι] (l : Type*) :
     (1 : Matrix ι ι R).mulRightCLM l = ContinuousLinearMap.id R (l → ι → R) := by
-  ext X i j
-  simp
+  apply ContinuousLinearMap.coe_injective
+  simp [mulRightCLM, mulRightLinearMap_one]
 
 /-- Right multiplication by a product of matrices is the reverse composition of the induced
 continuous linear maps. -/
 @[simp]
 theorem mulRightCLM_mul [Fintype κ] (A : Matrix ι κ R) (B : Matrix κ μ R) (l : Type*) :
     (A * B).mulRightCLM l = (B.mulRightCLM l).comp (A.mulRightCLM l) := by
-  ext X
-  simp only [ContinuousLinearMap.comp_apply, mulRightCLM_apply, of.apply_symm_apply,
-    Matrix.mul_assoc]
+  apply ContinuousLinearMap.coe_injective
+  simp [mulRightCLM, mulRightLinearMap_mul, LinearMap.comp_assoc]
 
 /-- Right multiplication by a unit matrix is a unit in the endomorphism ring of continuous linear
 maps. -/

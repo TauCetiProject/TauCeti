@@ -110,6 +110,29 @@ private theorem exists_bound_ringInverse_blockCoeffCLM {m n : Type*} [Fintype m]
   · exact (hMneg j).trans
       ((mul_le_of_le_one_right hMneg0 (pow_le_one₀ (norm_nonneg _) hq.le)).trans (le_max_right _ _))
 
+private theorem hasLaurentSeries_tsum_ringInverse_blockCoeffCLM {m n : Type*} [Fintype m]
+    [Fintype n] [DecidableEq m] [DecidableEq n] {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1)
+    {A : Matrix m m ℂ} (hA : IsUnit A) {B : Matrix n n ℂ} (hB : IsUnit B)
+    {Y : ℂ → (m → n → ℂ)} {y : ℤ → (m → n → ℂ)} (hY : HasLaurentSeriesOnAnnulus Y y 0 0 ⊤) :
+    HasLaurentSeriesOnAnnulus
+      (fun z ↦ ∑' k : ℤ, z ^ k • Ring.inverse (blockCoeffCLM q A B k) (y k))
+      (fun k ↦ Ring.inverse (blockCoeffCLM q A B k) (y k)) 0 0 ⊤ := by
+  obtain ⟨M, _, hM⟩ := exists_bound_ringInverse_blockCoeffCLM (m := m) (n := n) hq hA hB
+  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ ?_
+  have hnorm : Summable fun k : ℤ ↦ ‖y k‖ * ‖z‖ ^ k := by
+    simpa using hY.summable_norm_mul_zpow (ρ := ‖z‖) (norm_pos_iff.mpr hz) (by simp)
+  simpa only [sub_zero] using (Summable.of_norm_bounded (hnorm.mul_left M) fun k ↦ by
+    rw [norm_smul, norm_zpow]
+    calc
+      ‖z‖ ^ k * ‖Ring.inverse (blockCoeffCLM q A B k) (y k)‖
+          ≤ ‖z‖ ^ k * (‖Ring.inverse (blockCoeffCLM q A B k)‖ * ‖y k‖) :=
+        mul_le_mul_of_nonneg_left ((Ring.inverse (blockCoeffCLM q A B k)).le_opNorm (y k))
+          (by positivity)
+      _ ≤ ‖z‖ ^ k * (M * ‖y k‖) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hM k) (norm_nonneg _))
+          (by positivity)
+      _ = M * (‖y k‖ * ‖z‖ ^ k) := by ring).hasSum
+
 private theorem hasLaurentSeries_rescale_mul_sub_mul {m n : Type*} [Fintype m] [Fintype n]
     (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ) (X : ℂ → (m → n → ℂ))
     (a : ℤ → (m → n → ℂ)) (hX : HasLaurentSeriesOnAnnulus X a 0 0 ⊤) :
@@ -203,23 +226,9 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
   have hYL := hYf_diff.hasLaurentSeriesOnAnnulus_compl_singleton (ρ := 1) zero_lt_one
   let y := circleLaurentCoeff Yf 0 1
   let x (k : ℤ) : (m → n → ℂ) := Ring.inverse (blockCoeffCLM q A B k) (y k)
-  obtain ⟨M, _, hM⟩ := exists_bound_ringInverse_blockCoeffCLM (m := m) (n := n) hq hA hB
   let X (z : ℂ) : (m → n → ℂ) := ∑' k : ℤ, z ^ k • x k
-  have hX_sum {z : ℂ} (hz : z ≠ 0) : HasSum (fun k : ℤ ↦ z ^ k • x k) (X z) := by
-    have hnorm : Summable fun k : ℤ ↦ ‖y k‖ * ‖z‖ ^ k := by
-      simpa using hYL.summable_norm_mul_zpow (ρ := ‖z‖) (norm_pos_iff.mpr hz) (by simp)
-    refine Summable.hasSum <| Summable.of_norm_bounded (hnorm.mul_left M) fun k ↦ ?_
-    rw [norm_smul, norm_zpow]
-    calc
-      ‖z‖ ^ k * ‖x k‖ ≤ ‖z‖ ^ k * (‖Ring.inverse (blockCoeffCLM q A B k)‖ * ‖y k‖) :=
-        mul_le_mul_of_nonneg_left ((Ring.inverse (blockCoeffCLM q A B k)).le_opNorm (y k))
-          (by positivity)
-      _ ≤ ‖z‖ ^ k * (M * ‖y k‖) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hM k) (norm_nonneg _))
-          (by positivity)
-      _ = M * (‖y k‖ * ‖z‖ ^ k) := by ring
   have hXL : HasLaurentSeriesOnAnnulus X x 0 0 ⊤ :=
-    hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ by simpa only [sub_zero] using hX_sum hz
+    hasLaurentSeries_tsum_ringInverse_blockCoeffCLM (m := m) (n := n) hq hA hB hYL
   have hXL_diff : DifferentiableOn ℂ X {0}ᶜ := by
     simpa only [eball_top, closedBall_zero, ← compl_eq_univ_sdiff] using hXL.differentiableOn
   refine ⟨fun z ↦ Matrix.of (X z),

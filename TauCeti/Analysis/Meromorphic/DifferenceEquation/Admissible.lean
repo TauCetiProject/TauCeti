@@ -83,17 +83,28 @@ theorem isAdmissibleDirection_iff_of_quotientGroup_mk_eq
     fun h i j hij α hα β hβ k heq ↦
       h i j hij α hα β hβ _ ((hshift k i j α β).mp heq)⟩
 
+open scoped Pointwise in
+private theorem isAdmissibleDirection_iff_forall_nonresonant
+    [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
+    {q : Kˣ} {μ : ι → ℤ} {C : ∀ i, Matrix (r i) (r i) K} {c : Kˣ} :
+    IsAdmissibleDirection q μ C c ↔
+      ∀ i j, μ i < μ j → ∀ α ∈ spectrum K ((c : K) ^ (μ j - μ i) • C i),
+        ∀ β ∈ spectrum K (C j), ∀ k : ℤ, (q : K) ^ k * β ≠ α := by
+  have hspec (i j : ι) :
+      spectrum K ((c : K) ^ (μ j - μ i) • C i) = (c ^ (μ j - μ i) : Kˣ) • spectrum K (C i) := by
+    rw [← Units.val_zpow_eq_zpow_val, ← Units.smul_def, spectrum.unit_smul_eq_smul]
+  simp only [isAdmissibleDirection_iff, hspec, Set.mem_smul_set, Units.smul_def,
+    Units.val_zpow_eq_zpow_val, smul_eq_mul, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, ne_comm]
+
 /-- An admissible direction yields spectral nonresonance between `(c^(μ j - μ i) • C i)` and
 `C j` at every positive slope gap `μ i < μ j`. -/
 theorem IsAdmissibleDirection.nonresonant [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
     {q : Kˣ} {μ : ι → ℤ} {C : ∀ i, Matrix (r i) (r i) K} {c : Kˣ}
     (hc : IsAdmissibleDirection q μ C c) {i j : ι} (hij : μ i < μ j) :
     ∀ α ∈ spectrum K ((c : K) ^ (μ j - μ i) • C i), ∀ β ∈ spectrum K (C j), ∀ k : ℤ,
-      (q : K) ^ k * β ≠ α := by
-  rw [← Units.val_zpow_eq_zpow_val, ← Units.smul_def, spectrum.unit_smul_eq_smul]
-  rintro _ ⟨α, hα, rfl⟩ β hβ k heq
-  simp only [Units.val_zpow_eq_zpow_val, smul_eq_mul] at heq
-  exact hc i j hij α hα β hβ k heq.symm
+      (q : K) ^ k * β ≠ α :=
+  isAdmissibleDirection_iff_forall_nonresonant.mp hc i j hij
 
 /-- Over an algebraically closed field, a direction `c : Kˣ` is admissible if and only if for
 every positive slope gap `μ i < μ j` and every `k : ℤ`, the shifted block operator
@@ -105,12 +116,11 @@ theorem isAdmissibleDirection_iff_forall_bijective_neg_sylvesterMap
       ∀ i j, μ i < μ j → ∀ k : ℤ,
         Function.Bijective
           (-Matrix.sylvesterMap ((c : K) ^ (μ j - μ i) • C i) ((q : K) ^ k • C j)) := by
+  rw [isAdmissibleDirection_iff_forall_nonresonant]
   simp_rw [← Units.val_zpow_eq_zpow_val q, Matrix.bijective_neg_sylvesterMap_smul_iff,
     Units.val_zpow_eq_zpow_val]
-  refine ⟨fun hc i j hij k α hα β hβ ↦ hc.nonresonant hij α hα β hβ k,
-    fun h i j hij α hα β hβ k heq ↦ h i j hij k _ ?_ β hβ heq.symm⟩
-  rw [← Units.val_zpow_eq_zpow_val, ← Units.smul_def, spectrum.unit_smul_eq_smul]
-  exact ⟨α, hα, by simp⟩
+  exact ⟨fun h i j hij k α hα β hβ ↦ h i j hij α hα β hβ k,
+    fun h i j hij α hα β hβ k ↦ h i j hij k α hα β hβ⟩
 
 /-- The set of non-admissible directions in the quotient `Kˣ / q^ℤ` (the elliptic quotient when
 `K = ℂ` and `0 < ‖q‖ < 1`). -/
@@ -137,53 +147,52 @@ theorem mk_notMem_forbiddenDirections_iff [∀ i, Fintype (r i)] [∀ i, Decidab
   rw [mk_mem_forbiddenDirections_iff, not_not]
 
 private theorem finite_pair_forbidden [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
-    (q : Kˣ) (μ : ι → ℤ) {C : ∀ i, Matrix (r i) (r i) K} (hC : ∀ i, IsUnit (C i)) (i j : ι) :
+    (q : Kˣ) (μ : ι → ℤ) {C : ∀ i, Matrix (r i) (r i) K} (hC : ∀ i, IsUnit (C i))
+    {i j : ι} (hij : μ i < μ j) :
     {x : Kˣ ⧸ Subgroup.zpowers q | ∃ c : Kˣ, QuotientGroup.mk c = x ∧
       ∃ α ∈ spectrum K (C i), ∃ β ∈ spectrum K (C j), ∃ k : ℤ,
-        μ i < μ j ∧ (c : K) ^ (μ j - μ i) * α = (q : K) ^ k * β}.Finite := by
-  by_cases hij : μ i < μ j
-  · let d : ℕ := (μ j - μ i).toNat
-    have hd : d ≠ 0 := by omega
-    have hdz : (d : ℤ) = μ j - μ i := Int.toNat_of_nonneg (by omega)
-    have hroot : {u : Kˣ | u ^ d = 1}.Finite := by
-      have := NeZero.mk hd
-      have hset : {u : Kˣ | u ^ d = 1} = (rootsOfUnity d K : Set Kˣ) := by
-        ext u
-        simp [mem_rootsOfUnity]
-      rw [hset]
-      exact Set.finite_coe_iff.mpr (inferInstance : Finite (rootsOfUnity d K))
-    have hfib (α β : K) (hα : α ≠ 0) (hβ : β ≠ 0) :
-        {x : Kˣ ⧸ Subgroup.zpowers q | ∃ c : Kˣ, QuotientGroup.mk c = x ∧
-          ∃ k : ℤ, (c : K) ^ (μ j - μ i) * α = (q : K) ^ k * β}.Finite := by
-      refine (QuotientGroup.finite_preimage_powMonoidHom_quotient_zpowers q hroot
-        (QuotientGroup.mk (Units.mk0 (β / α) (div_ne_zero hβ hα)))).subset ?_
-      rintro x ⟨c, rfl, k, hk⟩
-      rw [Set.mem_ofPred_eq, ← QuotientGroup.mk_pow, QuotientGroup.mk_eq_mk_zpowers_iff]
-      refine ⟨k, Units.ext ?_⟩
-      simp only [Units.val_pow_eq_pow_val, Units.val_mul, Units.val_zpow_eq_zpow_val,
-        Units.val_mk0]
-      rw [← zpow_natCast, hdz, mul_div_assoc', ← hk, mul_div_cancel_right₀ _ hα]
-    refine (((Matrix.finite_spectrum (C i)).biUnion fun α hα ↦
-      (Matrix.finite_spectrum (C j)).biUnion fun β hβ ↦
-        hfib α β (fun h0 ↦ spectrum.zero_notMem K (hC i) (h0 ▸ hα))
-          (fun h0 ↦ spectrum.zero_notMem K (hC j) (h0 ▸ hβ)))).subset ?_
-    rintro x ⟨c, rfl, α, hα, β, hβ, k, _, hk⟩
-    exact Set.mem_biUnion hα (Set.mem_biUnion hβ ⟨c, rfl, k, hk⟩)
-  · exact Set.finite_empty.subset fun x ⟨_, _, _, _, _, _, _, hij', _⟩ ↦ hij hij'
+        (c : K) ^ (μ j - μ i) * α = (q : K) ^ k * β}.Finite := by
+  let d : ℕ := (μ j - μ i).toNat
+  have hd : d ≠ 0 := by omega
+  have hdz : (d : ℤ) = μ j - μ i := Int.toNat_of_nonneg (by omega)
+  have hroot : {u : Kˣ | u ^ d = 1}.Finite := by
+    have := NeZero.mk hd
+    have hset : {u : Kˣ | u ^ d = 1} = (rootsOfUnity d K : Set Kˣ) := by
+      ext u
+      simp [mem_rootsOfUnity]
+    rw [hset]
+    exact Set.finite_coe_iff.mpr (inferInstance : Finite (rootsOfUnity d K))
+  have hfib (α β : K) (hα : α ≠ 0) (hβ : β ≠ 0) :
+      {x : Kˣ ⧸ Subgroup.zpowers q | ∃ c : Kˣ, QuotientGroup.mk c = x ∧
+        ∃ k : ℤ, (c : K) ^ (μ j - μ i) * α = (q : K) ^ k * β}.Finite := by
+    refine (QuotientGroup.finite_preimage_powMonoidHom_quotient_zpowers q hroot
+      (QuotientGroup.mk (Units.mk0 (β / α) (div_ne_zero hβ hα)))).subset ?_
+    rintro x ⟨c, rfl, k, hk⟩
+    rw [Set.mem_ofPred_eq, ← QuotientGroup.mk_pow, QuotientGroup.mk_eq_mk_zpowers_iff]
+    refine ⟨k, Units.ext ?_⟩
+    simp only [Units.val_pow_eq_pow_val, Units.val_mul, Units.val_zpow_eq_zpow_val,
+      Units.val_mk0]
+    rw [← zpow_natCast, hdz, mul_div_assoc', ← hk, mul_div_cancel_right₀ _ hα]
+  refine (((Matrix.finite_spectrum (C i)).biUnion fun α hα ↦
+    (Matrix.finite_spectrum (C j)).biUnion fun β hβ ↦
+      hfib α β (fun h0 ↦ spectrum.zero_notMem K (hC i) (h0 ▸ hα))
+        (fun h0 ↦ spectrum.zero_notMem K (hC j) (h0 ▸ hβ)))).subset ?_
+  rintro x ⟨c, rfl, α, hα, β, hβ, k, hk⟩
+  exact Set.mem_biUnion hα (Set.mem_biUnion hβ ⟨c, rfl, k, hk⟩)
 
 /-- When every `C i` is invertible and `ι` is finite, there are only finitely many forbidden
 directions in `Kˣ ⧸ Subgroup.zpowers q`. -/
 theorem finite_forbiddenDirections [Finite ι] [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
     (q : Kˣ) (μ : ι → ℤ) {C : ∀ i, Matrix (r i) (r i) K} (hC : ∀ i, IsUnit (C i)) :
     (forbiddenDirections q μ C).Finite := by
-  have := Fintype.ofFinite ι
-  refine ((Set.finite_univ.biUnion fun i _ ↦ Set.finite_univ.biUnion fun j _ ↦
-    finite_pair_forbidden q μ hC i j)).subset ?_
+  refine ((Set.finite_univ.biUnion fun i _ ↦
+    (Set.toFinite {j : ι | μ i < μ j}).biUnion fun j hij ↦
+      finite_pair_forbidden q μ hC hij)).subset ?_
   rintro x ⟨c, rfl, hc⟩
   simp only [isAdmissibleDirection_iff, not_forall, not_ne_iff] at hc
   obtain ⟨i, j, hij, α, hα, β, hβ, k, hk⟩ := hc
   exact Set.mem_biUnion (Set.mem_univ i)
-    (Set.mem_biUnion (Set.mem_univ j) ⟨c, rfl, α, hα, β, hβ, k, hij, hk⟩)
+    (Set.mem_biUnion hij ⟨c, rfl, α, hα, β, hβ, k, hk⟩)
 
 end Admissible
 
