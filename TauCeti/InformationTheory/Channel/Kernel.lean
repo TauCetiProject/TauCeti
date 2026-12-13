@@ -19,6 +19,11 @@ A channel from `A` to a finite alphabet `B` is the matrix of a Markov kernel, re
 * `TauCeti.isChannel_toMatrix`: the real singleton masses of a Markov kernel form a channel.
 * `TauCeti.isChannel_iff_exists_toMatrix`: on a discrete input space, a matrix is a channel
   exactly when it is the matrix of a Markov kernel.
+
+## References
+
+* Yury Polyanskiy and Yihong Wu, *Information Theory: From Coding to Learning*, prepublication
+  version of 16 August 2024.
 -/
 
 public section
