@@ -7,23 +7,28 @@ module
 
 public import Mathlib.CategoryTheory.CodiscreteCategory
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Equivalence
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Terminal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Strict
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Instances
 
 /-!
-# An equivalence that does not preserve the equipment property
+# Counterexamples for equivalences of non-equipments
 
-`NonEquipment.TwoObjects` has two objects and exactly one tight arrow between each pair.
-Its only loose arrows are identities, and every admissible boundary has a unique cell.
-The double category is strict.
-Collapsing both objects to the terminal double category is an equivalence in `DblCat`.
-Nevertheless the tight isomorphism between the two distinct objects has no companion or
-conjoint, so `TwoObjects` is not an equipment.
+This module constructs two sharpness counterexamples for equivalences of pseudo double categories
+when the equipment / isofibration assumption is omitted (Shulman [Sh, §7, Theorem 7.8 and
+Corollary 7.9]):
 
-This example explains the hypothesis about companions of tight isomorphisms in transport
-of the equipment property along an equivalence: an equivalence need not supply loose arrows
-between distinct, isomorphic objects.
+1. `NonEquipment.TwoObjects` has two objects and a unique tight arrow between each pair, with only
+   identity loose arrows and singleton cells. Collapsing both objects to the terminal double
+   category `Discrete PUnit` is an equivalence in `DblCat`, yet `TwoObjects` is not an equipment
+   (nor is `srcTgt TwoObjects` an isofibration), and the equivalence fails to induce an equivalence
+   on the empty hom-category `LooseHom left right`.
+2. `NonEquipment.ExtraLoose` modifies `TwoObjects` by adding one non-identity loose arrow on `right`
+   with no cells to or from the identity loose arrow. The inclusion `ExtraLoose.fromTerminal` of
+   the terminal double category at `left` is an equivalence on tight categories and on every
+   globular hom-category `LooseHom a b`, yet does not extend to an equivalence in `DblCat`
+   because `ExtraLoose` is not an equipment (`srcTgt ExtraLoose` is not an isofibration).
 
 ## References
 
@@ -212,5 +217,220 @@ theorem exists_equivalence_not_isEquipment :
       Nonempty (Bicategory.Equivalence D E) ∧ ¬ IsEquipment D ∧ IsEquipment E :=
   ⟨DblCat.of TwoObjects, DblCat.terminal, ⟨terminalEquivalence⟩, not_isEquipment,
     isEquipment_discretePUnit⟩
+
+/-- The source–target functor of `TwoObjects` is not an isofibration, since `crossing` has no
+companion. -/
+theorem not_isIsofibration_srcTgt :
+    ¬ (PseudoDoubleCategory.srcTgt TwoObjects).IsIsofibration := by
+  rw [isIsofibration_srcTgt_iff_nonempty_companion_iso]
+  intro h
+  obtain ⟨F⟩ := h crossing
+  exact isEmpty_companion_crossing.false F
+
+/-- Without the equipment / isofibration hypothesis on the source, an equivalence in `DblCat`
+need not induce equivalences on all globular hom-categories (`LooseHom left right` is empty). -/
+theorem not_isEquivalence_toTerminal_mapHomFunctor :
+    ¬ ((StrictPseudoDoubleFunctor.toTerminal.{0, 0, 0, 0, 0, 0, 0} TwoObjects).toPseudoDoubleFunctor
+        |>.toPrelaxDoubleFunctor.mapHomFunctor left right).IsEquivalence := by
+  intro h
+  let F :=
+    (StrictPseudoDoubleFunctor.toTerminal.{0, 0, 0, 0, 0, 0, 0} TwoObjects).toPseudoDoubleFunctor
+      |>.toPrelaxDoubleFunctor.mapHomFunctor left right
+  let _ : F.IsEquivalence := h
+  let x : Loose.{0, 0, 0, 0} left right := F.objPreimage PUnit.unit
+  exact left_ne_right x.down
+
+/-- Forward failure of Shulman's Corollary 7.9 without the equipment assumption: there is an
+equivalence in `DblCat` whose forward functor fails to be an equivalence on a globular
+hom-category. -/
+theorem exists_equivalence_not_isEquivalence_mapHomFunctor :
+    ∃ (D E : DblCat.{0, 0, 0, 0}) (e : Bicategory.Equivalence D E) (a b : D),
+      ¬ (e.hom.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence :=
+  ⟨DblCat.of TwoObjects, DblCat.terminal, terminalEquivalence, left, right,
+    not_isEquivalence_toTerminal_mapHomFunctor⟩
+
+/-! ### Second counterexample: tight and hom-wise equivalence that is not a double equivalence -/
+
+/-- Two objects with a unique tight arrow between every pair, carrying identity loose arrows
+plus one extra non-identity loose arrow on `ExtraLoose.right`. -/
+-- Exposed to reuse the codiscrete category and its object constructors.
+@[expose]
+def ExtraLoose := Codiscrete Bool
+
+namespace ExtraLoose
+
+instance : Category ExtraLoose := Codiscrete.instCategory Bool
+
+instance (a b : ExtraLoose) : Unique (a ⟶ b) :=
+  Codiscrete.uniqueHom a b
+
+/-- One of the two distinct objects of `ExtraLoose`. -/
+def left : ExtraLoose := Codiscrete.mk false
+
+/-- The other object of `ExtraLoose`, which carries an extra non-identity loose arrow. -/
+def right : ExtraLoose := Codiscrete.mk true
+
+theorem left_ne_right : left ≠ right := by
+  intro h
+  have := congrArg Codiscrete.as h
+  cases this
+
+/-- Loose arrows exist only between equal objects; `right` carries an additional `true` loose
+arrow, and cells witness equality of the Boolean tags. -/
+instance : PseudoDoubleCategoryStruct ExtraLoose where
+  Loose a b := { p : Bool // a = b ∧ (p = true → a = right) }
+  Cell m n _ _ := PLift (m.val = n.val)
+  looseId a := ⟨false, rfl, by simp⟩
+  looseComp m n := ⟨m.val || n.val, m.property.1.trans n.property.1, fun h => by
+    rcases Bool.or_eq_true_iff.mp h with hm | hn
+    · exact m.property.2 hm
+    · exact m.property.1.trans (n.property.2 hn)⟩
+  cellId _ := ⟨rfl⟩
+  vcomp α β _ _ := ⟨α.down.trans β.down⟩
+  unitCell _ := ⟨rfl⟩
+  hcomp α β := ⟨congrArg₂ (· || ·) α.down β.down⟩
+  leftUnitor _ := ⟨Bool.false_or _⟩
+  leftUnitorInv _ := ⟨(Bool.false_or _).symm⟩
+  rightUnitor _ := ⟨Bool.or_false _⟩
+  rightUnitorInv _ := ⟨(Bool.or_false _).symm⟩
+  associator _ _ _ := ⟨Bool.or_assoc _ _ _⟩
+  associatorInv _ _ _ := ⟨(Bool.or_assoc _ _ _).symm⟩
+
+instance {a b c d : ExtraLoose} (m : Loose a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d) :
+    Subsingleton (Cell m n f g) :=
+  ⟨fun ⟨_⟩ ⟨_⟩ => rfl⟩
+
+/-- `ExtraLoose` is a pseudo double category. -/
+instance : PseudoDoubleCategory ExtraLoose where
+  id_vcomp _ := Subsingleton.elim _ _
+  vcomp_id _ := Subsingleton.elim _ _
+  vcomp_assoc _ _ _ _ _ _ _ _ _ _ _ := Subsingleton.elim _ _
+  unitCell_id _ := Subsingleton.elim _ _
+  unitCell_comp _ _ _ := Subsingleton.elim _ _
+  hcomp_cellId _ _ := Subsingleton.elim _ _
+  interchange _ _ _ _ _ _ _ := Subsingleton.elim _ _
+  leftUnitor_vcomp_inv _ := Subsingleton.elim _ _
+  leftUnitorInv_vcomp _ := Subsingleton.elim _ _
+  rightUnitor_vcomp_inv _ := Subsingleton.elim _ _
+  rightUnitorInv_vcomp _ := Subsingleton.elim _ _
+  associator_vcomp_inv _ _ _ := Subsingleton.elim _ _
+  associatorInv_vcomp _ _ _ := Subsingleton.elim _ _
+  leftUnitor_naturality _ := Subsingleton.elim _ _
+  rightUnitor_naturality _ := Subsingleton.elim _ _
+  associator_naturality _ _ _ := Subsingleton.elim _ _
+  pentagon _ _ _ _ := Subsingleton.elim _ _
+  triangle _ _ := Subsingleton.elim _ _
+
+/-- Include the terminal pseudo double category into `ExtraLoose` at `left`. -/
+-- Exposed so `obj`, `mapLoose`, and `mapCell` reduce in the counterexample proofs.
+@[expose]
+def fromTerminal :
+    PseudoDoubleFunctor.{0, 0, 0, 0, 0, 0, 0, 0} (Discrete PUnit.{1}) ExtraLoose where
+  toFunctor := Functor.fromPUnit left
+  mapLoose _ := looseId left
+  mapCell _ := ⟨rfl⟩
+  mapCell_id _ := Subsingleton.elim _ _
+  mapCell_vcomp _ _ _ _ := Subsingleton.elim _ _
+  mapUnit _ := CellIso.refl _
+  mapComp _ _ := CellIso.refl _
+  mapUnit_naturality _ := Subsingleton.elim _ _
+  mapComp_naturality _ _ := Subsingleton.elim _ _
+  mapComp_assoc _ _ _ := Subsingleton.elim _ _
+  mapUnit_left _ := Subsingleton.elim _ _
+  mapUnit_right _ := Subsingleton.elim _ _
+
+@[simp]
+theorem fromTerminal_toFunctor : fromTerminal.toFunctor = Functor.fromPUnit left := (rfl)
+
+theorem fromTerminal_obj (a : Discrete PUnit.{1}) : fromTerminal.obj a = left := (rfl)
+
+@[simp]
+theorem fromTerminal_mapLoose {a b : Discrete PUnit.{1}} (m : Loose a b) :
+    fromTerminal.mapLoose m = looseId left := (rfl)
+
+/-- The tight functor of `ExtraLoose.fromTerminal` is an equivalence of categories. -/
+theorem isEquivalence_fromTerminal_toFunctor : fromTerminal.toFunctor.IsEquivalence :=
+  (CategoryTheory.Equivalence.mk fromTerminal.toFunctor
+    ((Functor.const ExtraLoose).obj (⟨()⟩ : Discrete PUnit.{1}))
+    (NatIso.ofComponents (fun _ => eqToIso (Subsingleton.elim _ _))
+      (fun _ => Subsingleton.elim _ _))
+    (NatIso.ofComponents (fun _ => Codiscrete.iso _ _)
+      (fun _ => Subsingleton.elim _ _))).isEquivalence_functor
+
+private theorem loose_left_val (m : Loose left left) : m.val = false := by
+  by_contra h
+  have ht : m.val = true := Bool.eq_true_of_not_eq_false h
+  exact left_ne_right (m.property.2 ht)
+
+/-- Every globular hom-category functor induced by `ExtraLoose.fromTerminal` is an
+equivalence. -/
+theorem isEquivalence_fromTerminal_mapHomFunctor (a b : Discrete PUnit.{1}) :
+    (fromTerminal.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
+  let F := fromTerminal.toPrelaxDoubleFunctor.mapHomFunctor a b
+  let G : LooseHom (fromTerminal.obj a) (fromTerminal.obj b) ⥤ LooseHom a b :=
+    { obj _ := PUnit.unit
+      map _ := PUnit.unit
+      map_id _ := rfl
+      map_comp _ _ := rfl }
+  let η : 𝟭 (LooseHom a b) ≅ F ⋙ G :=
+    NatIso.ofComponents (fun _ =>
+      { hom := PUnit.unit
+        inv := PUnit.unit
+        hom_inv_id := rfl
+        inv_hom_id := rfl })
+      (fun _ => rfl)
+  let ε : G ⋙ F ≅ 𝟭 (LooseHom (fromTerminal.obj a) (fromTerminal.obj b)) :=
+    NatIso.ofComponents (fun m =>
+      { hom := ⟨(loose_left_val m).symm⟩
+        inv := ⟨loose_left_val m⟩
+        hom_inv_id := @Subsingleton.elim (Cell _ _ (𝟙 _) (𝟙 _)) inferInstance _ _
+        inv_hom_id := @Subsingleton.elim (Cell _ _ (𝟙 _) (𝟙 _)) inferInstance _ _ })
+      (fun _ => @Subsingleton.elim (Cell _ _ (𝟙 _) (𝟙 _)) inferInstance _ _)
+  exact (CategoryTheory.Equivalence.mk F G η ε).isEquivalence_functor
+
+/-- `ExtraLoose.fromTerminal` does not extend to an equivalence in `DblCat`, since the extra
+loose arrow on `right` is not isomorphic to any loose arrow in the essential image of
+`fromTerminal.mapLooseArrow`. -/
+theorem not_exists_equivalence_fromTerminal :
+    ¬ ∃ e : Bicategory.Equivalence DblCat.terminal.{0, 0, 0} (DblCat.of ExtraLoose),
+      e.hom = fromTerminal := by
+  rintro ⟨e, he⟩
+  let Y : LooseArrow ExtraLoose := ⟨right, right, ⟨true, rfl, fun _ => rfl⟩⟩
+  let X : LooseArrow (Discrete PUnit.{1}) := e.toLooseArrow.functor.objPreimage Y
+  let φ : e.toLooseArrow.functor.obj X ≅ Y := e.toLooseArrow.functor.objObjPreimageIso Y
+  have hX : (e.toLooseArrow.functor.obj X).loose.val = false := by
+    rw [e.toLooseArrow_functor, he]
+    rfl
+  have hval : (e.toLooseArrow.functor.obj X).loose.val = Y.loose.val := by
+    simpa using φ.hom.cell.down
+  rw [hX] at hval
+  exact Bool.false_ne_true hval
+
+/-- `ExtraLoose` has no companion for the crossing isomorphism `left ≅ right`. -/
+theorem not_isIsofibration_srcTgt : ¬ (PseudoDoubleCategory.srcTgt ExtraLoose).IsIsofibration := by
+  rw [isIsofibration_srcTgt_iff_nonempty_companion_iso]
+  intro h
+  obtain ⟨F⟩ := h (Codiscrete.iso left right)
+  exact left_ne_right F.loose.property.1
+
+/-- `ExtraLoose` is not an equipment. -/
+theorem not_isEquipment : ¬ IsEquipment ExtraLoose := by
+  intro h
+  exact not_isIsofibration_srcTgt inferInstance
+
+end ExtraLoose
+
+/-- Converse failure of Shulman's Corollary 7.9 without the equipment assumption: a pseudo double
+functor that is an equivalence on tight categories and on every globular hom-category `LooseHom a b`
+need not be part of an equivalence in `DblCat`. -/
+theorem exists_tight_and_hom_isEquivalence_not_doubleEquivalence :
+    ∃ (D E : DblCat.{0, 0, 0, 0}) (F : D ⟶ E),
+      F.toFunctor.IsEquivalence ∧
+        (∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence) ∧
+        ¬ ∃ e : Bicategory.Equivalence D E, e.hom = F :=
+  ⟨DblCat.terminal, DblCat.of ExtraLoose, ExtraLoose.fromTerminal,
+    ExtraLoose.isEquivalence_fromTerminal_toFunctor,
+    ExtraLoose.isEquivalence_fromTerminal_mapHomFunctor,
+    ExtraLoose.not_exists_equivalence_fromTerminal⟩
 
 end TauCeti.NonEquipment
