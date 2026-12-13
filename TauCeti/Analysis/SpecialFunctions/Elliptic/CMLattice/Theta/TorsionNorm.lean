@@ -313,13 +313,16 @@ theorem norm_twistedTranslate_reducedSigma_div_two_pow
 /-! ### Translated coordinates at torsion and halving points -/
 
 omit [IsUltrametricDist K] in
-private theorem add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one
-    (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K) {u : ℂ}
+/-- If the theta torsion value `T_u θ 0` has norm `1` under `ι`, then `u + t ∉ Λ`: otherwise
+`θ` vanishes at `u`, since `σ(u + t) = 0`. -/
+theorem _root_.PeriodPair.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one
+    (ι : ℂ →+* K) {u : ℂ}
     (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
     u + t ∉ L.lattice := by
   intro hu
   have h0 : (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0 = 0 := by
-    simp [AppellHumbertData.twistedTranslate_apply, L.translatedTheta_eq_zero_iff h.notMem, hu]
+    simp [AppellHumbertData.twistedTranslate_apply, L.translatedTheta_def,
+      L.reducedSigma_eq_zero_iff.mpr hu]
   simp [h0] at hθ
 
 /-- At any torsion point `u` where `‖ι (T_u θ 0)‖ = 1`, the translated `x`-coordinate
@@ -328,7 +331,7 @@ theorem norm_translatedX_le_one (h : L.IsNormalizedPointed t a₁) (ι : ℂ →
     (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice)
     (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
     ‖ι (L.translatedX t u)‖ ≤ 1 := by
-  have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
+  have hut := L.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
   have heq := congrArg (fun z ↦ ‖ι z‖)
     (h.twistedTranslate_reducedSigma_zero_sq_eq_mul_translatedX hut)
   simp only [map_mul, map_pow, norm_mul, norm_pow, hθ, one_pow, one_mul] at heq
@@ -343,7 +346,7 @@ theorem norm_translatedY_le_one (h : L.IsNormalizedPointed t a₁) (ι : ℂ →
     (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
     ‖ι (L.translatedY t a₁ u)‖ ≤ 1 := by
   let v := NormedField.valuation (K := K)
-  have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
+  have hut := L.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
   have ha₁ : ‖ι a₁‖ ≤ 1 := IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero
     hdisc.le (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
   let a₁' : v.valuationSubring := ⟨ι a₁, by
@@ -380,7 +383,7 @@ theorem norm_translatedX_div_two_pow_succ_sub (h : L.IsNormalizedPointed t a₁)
     simp only [θsq, norm_pow, h.norm_twistedTranslate_translatedTheta_div_two_pow_succ ι hdisc k,
       one_pow]
   have hσ (k : ℕ) : σsq k = θsq k * ι (L.translatedX t (t / 2 ^ (k + 1))) := by
-    have hk := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι
+    have hk := L.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι
       (h.norm_twistedTranslate_translatedTheta_div_two_pow_succ ι hdisc k)
     simpa only [θsq, σsq, map_mul, map_pow] using
       congrArg ι (h.twistedTranslate_reducedSigma_zero_sq_eq_mul_translatedX hk)
@@ -404,7 +407,7 @@ theorem norm_deriv_translatedX_div_two_pow_succ (h : L.IsNormalizedPointed t a�
     (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) (i : ℕ) :
     ‖ι (deriv (L.translatedX t) (t / 2 ^ (i + 1)))‖ = 1 := by
   have hθ := h.norm_twistedTranslate_translatedTheta_div_two_pow_succ ι hdisc i
-  have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
+  have hut := L.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
   have h2 : 2 * (t / 2 ^ (i + 1)) = t / 2 ^ i := by rw [pow_succ]; field_simp
   have heq := congrArg (fun z ↦ ‖ι z‖)
     (h.twistedTranslate_reducedSigma_two_mul_zero_sq_eq_mul_deriv_translatedX_sq hut)

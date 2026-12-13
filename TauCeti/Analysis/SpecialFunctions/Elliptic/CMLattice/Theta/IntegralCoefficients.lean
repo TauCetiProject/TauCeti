@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.TorsionNorm
 import TauCeti.Analysis.Polynomial.PairedInterpolation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.NormalForm
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.TranslateCongruence
 
 /-!
 # Integral coefficients of theta functions with integral torsion values
@@ -45,15 +44,21 @@ At the halving points `vᵢ = t / 2 ^ (i + 1)` the theta torsion values are unit
 interpolation (`Polynomial.forall_norm_coeff_le_iff_norm_paired_eval_le`) makes the coefficients
 integral.
 
-## Provenance
+## References
 
-Adapted from `New.CMLattice.norm_coeff_le_one_of_hasIntegralValues`,
-`New.CMLattice.mem_span_monomialSection` and `New.CMLattice.exists_polynomial_of_even` (the source
-of `PeriodPair.IsNormalizedPointed.exists_integral_expansion_of_even`) in
-`grh/src/Lib/CM/Integrality/IntegralSections.lean` of `grh-lean`
-(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-generalized from CM lattices and `ℂ_[p]` to normalised pointed lattices with
-`‖ι a₁ ^ 4 - 64‖ = 1` and any ultrametric normed field.
+* K. Bannai and S. Kobayashi, *Algebraic theta functions and the p-adic interpolation of
+  Eisenstein–Kronecker numbers*, Duke Math. J. **153** (2010), 229–295: the informal origin of the
+  integrality principle (the Origin of §3.3 of the roadmap
+  `ShortGRH/ThetaFunctionsAndUnitsOfCMLattices`). They expand theta functions of CM elliptic curves
+  integrally at ordinary primes `p ≥ 5`; here the principle holds for any normalised pointed lattice
+  and any ultrametric place `ι` with `‖ι a₁ ^ 4 - 64‖ = 1`, ordinary or not.
+* The statements and proofs are adapted from `New.CMLattice.norm_coeff_le_one_of_hasIntegralValues`,
+  `New.CMLattice.mem_span_monomialSection` and `New.CMLattice.exists_polynomial_of_even` (the
+  source of `PeriodPair.IsNormalizedPointed.exists_integral_expansion_of_even`) in
+  `grh/src/Lib/CM/Integrality/IntegralSections.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC), generalized from CM lattices and `ℂ_[p]` to normalised pointed lattices with
+  `‖ι a₁ ^ 4 - 64‖ = 1` and any ultrametric normed field.
 -/
 
 public section
@@ -66,9 +71,10 @@ namespace PeriodPair.IsNormalizedPointed
 variable {L : PeriodPair} {t a₁ : ℂ} {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 omit [IsUltrametricDist K] in
-/-- Where the theta torsion value at `u` is a unit, the factor `P₀(x) + y P₁(x)` of
-`f = θ ^ m (P₀(x) + y P₁(x))` has an integral value at `u`. -/
-private theorem norm_eval_add_mul_eval_le_one (ht : t ∉ L.lattice) (ι : ℂ →+* K) {f : ℂ → ℂ}
+/-- Let `f = θ ^ m (P₀(x) + y P₁(x))` off `t + Λ` have integral torsion values in degree `m`.
+At a torsion point `u` where the theta torsion value is a unit, the factor `P₀(x) + y P₁(x)` has
+an integral value at `u`. -/
+private theorem norm_eval_add_mul_eval_le_one (ι : ℂ →+* K) {f : ℂ → ℂ}
     {m : ℕ} {P₀ P₁ : ℂ[X]}
     (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m *
       (P₀.eval (L.translatedX t z) + L.translatedY t a₁ z * P₁.eval (L.translatedX t z)))
@@ -82,9 +88,8 @@ private theorem norm_eval_add_mul_eval_le_one (ht : t ∉ L.lattice) (ι : ℂ �
       ‖ι (L.translatedTheta t u)‖ = 1 := by
     simpa [AppellHumbertData.torsionValue_eq] using hθu
   have hval := h_int u k hk hku
-  have hut : u + t ∉ L.lattice := fun hu ↦ by
-    simp [(L.twistedTranslate_translatedTheta_apply_eq_zero_iff ht 0).2 (by simpa using hu)] at hθu
-  rw [AppellHumbertData.torsionValue_nsmul, h_eq u hut] at hval
+  rw [AppellHumbertData.torsionValue_nsmul,
+    h_eq u (L.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθu)] at hval
   simpa [← mul_assoc, ← mul_pow, hθu'] using hval
 
 /-- **Integral coefficients.** If `‖ι a₁ ^ 4 - 64‖ = 1`, `f = θ ^ m (P₀(x) + y P₁(x))` off
@@ -113,10 +118,6 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
     rw [h2, hθ]
   have htor (i : Fin N) := L.two_pow_succ_mul_div_two_pow_mem h.two_mul_mem ((i : ℕ) + 1)
   have hpos : ∀ i : Fin N, 2 ^ ((i : ℕ) + 1 + 1) ≠ 0 := fun _ ↦ by positivity
-  have hvt (i : Fin N) : v i + t ∉ L.lattice := fun hu ↦ by
-    have h0 : D.twistedTranslate (v i) θ 0 = 0 :=
-      (L.twistedTranslate_translatedTheta_apply_eq_zero_iff h.notMem 0).2 (by simpa using hu)
-    simpa [h0] using hθ i
   have hdeg (P : ℂ[X]) (hP : P.natDegree < N) : (P.map ι).degree < Fintype.card (Fin N) := by
     rw [Fintype.card_fin]
     exact (Polynomial.degree_map_le).trans_lt
@@ -129,12 +130,13 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
     (fun i j hij ↦ (h.norm_translatedX_div_two_pow_succ_sub ι hdisc
       (Fin.val_injective.ne hij)).ge)
     (fun i ↦ by
-      rw [← map_sub, L.translatedY_sub_translatedY_neg a₁ h.two_mul_mem (hvt i)]
+      rw [← map_sub, L.translatedY_sub_translatedY_neg a₁ h.two_mul_mem
+        (L.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι (hθ i))]
       exact h.norm_deriv_translatedX_div_two_pow_succ ι hdisc i) 1).mpr (fun i ↦ ?_) n
   · simpa only [Polynomial.coeff_map, NNReal.coe_one] using key
   simp only [Polynomial.eval_map, Polynomial.eval₂_hom, ← map_mul, ← map_add, NNReal.coe_one]
-  refine ⟨norm_eval_add_mul_eval_le_one h.notMem ι h_eq h_int (hpos i) (htor i) (hθ i), ?_⟩
-  have h2 := norm_eval_add_mul_eval_le_one h.notMem ι h_eq h_int (hpos i)
+  refine ⟨norm_eval_add_mul_eval_le_one ι h_eq h_int (hpos i) (htor i) (hθ i), ?_⟩
+  have h2 := norm_eval_add_mul_eval_le_one ι h_eq h_int (hpos i)
     (by simpa using neg_mem (htor i)) (hθneg i)
   -- `x` is even, so the sample at `-vᵢ` uses the same node `x(vᵢ)`.
   rwa [L.translatedX_neg h.two_mul_mem (v i)] at h2
