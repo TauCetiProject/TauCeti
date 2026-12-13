@@ -101,19 +101,6 @@ lemma baseChangePointsIso_inv_app_apply (G : Over S) [GrpObj G]
       (Over.mapPullbackAdj p).homEquiv V.unop.left G x :=
   (rfl)
 
-/-- Transposition along `Over.map p ⊣ Over.pullback p` turns the base change
-`μ ≫ (Over.pullback p).map e` of a pairing `e : A ⊗ A ⟶ M`, evaluated on the transposes of two
-points `a` and `b`, into `e` evaluated on `a` and `b`. -/
-lemma mapPullbackAdj_homEquiv_symm_lift_comp_baseChange {T : Over S'} {A M : Over S}
-    (e : A ⊗ A ⟶ M) (a b : (Over.map p).obj T ⟶ A) :
-    ((Over.mapPullbackAdj p).homEquiv _ _).symm
-      (lift ((Over.mapPullbackAdj p).homEquiv _ _ a) ((Over.mapPullbackAdj p).homEquiv _ _ b) ≫
-        Functor.LaxMonoidal.μ (Over.pullback p) A A ≫ (Over.pullback p).map e) =
-      lift a b ≫ e := by
-  rw [← Category.assoc, Adjunction.homEquiv_naturality_right_symm,
-    Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ, Equiv.symm_apply_apply,
-    Equiv.symm_apply_apply]
-
 end Points
 
 variable {J : GrothendieckTopology C} {A M : Over S} [GrpObj A] [GrpObj M]
@@ -167,10 +154,10 @@ of `e`. Its sections over `V ⟶ U ×_S S'` are the sections of the original ext
     -- By definition (`baseChangePointsIso_hom_app_apply`, `baseChangePointsIso_inv_app_apply`),
     -- the structure maps of the base change are those of `W` composed with transposition along
     -- `Over.map p ⊣ Over.pullback p`, which turns the base-changed pairing of two transposed
-    -- points into `e` (`mapPullbackAdj_homEquiv_symm_lift_comp_baseChange`).
+    -- points into `e` (`Over.mapPullbackAdj_homEquiv_symm_lift_comp_baseChange`).
     rw [W.commutatorElement_eq]
     exact congrArg (W.inl.app _).hom
-      (mapPullbackAdj_homEquiv_symm_lift_comp_baseChange p e _ _).symm
+      (Over.mapPullbackAdj_homEquiv_symm_lift_comp_baseChange p e _ _).symm
 
 /-- The sections of the base-changed extension over `V ⟶ U ×_S S'` are the sections of the
 original extension over the composite `V ⟶ U`. -/
