@@ -16,7 +16,9 @@ transformations. Componentwise identities also imply the modification conditions
 unit-shaped and counit-shaped components, independently of any equivalence construction,
 as well as identity, composition, and modification coherence equations. Components respect
 heterogeneous equality of cells and points, so changing functor boundaries by equality
-leaves components heterogeneously equal.
+leaves components heterogeneously equal. Heterogeneous equality of 2-morphisms over equal
+functors is equivalent to heterogeneous equality of their underlying natural transformations
+(`Cat.Hom₂.heq_iff_toNatTrans_heq`).
 
 ## Main results
 
@@ -48,6 +50,15 @@ open CategoryTheory Bicategory
 namespace CategoryTheory.Cat
 
 namespace Hom₂
+
+/-- Heterogeneous equality of 2-morphisms in `Cat` over equal source and target functors is
+equivalent to heterogeneous equality of their underlying natural transformations. -/
+theorem heq_iff_toNatTrans_heq {C D : Cat.{v, w}} {F₁ F₂ G₁ G₂ : C ⟶ D}
+    (hF : F₁ = F₂) (hG : G₁ = G₂) {α : F₁ ⟶ G₁} {β : F₂ ⟶ G₂} :
+    α ≍ β ↔ α.toNatTrans ≍ β.toNatTrans := by
+  subst hF hG
+  simp only [heq_eq_eq]
+  exact ⟨congrArg Hom₂.toNatTrans, Hom₂.ext⟩
 
 /-- Components respect heterogeneous equality of cells, including equalities of their
 endpoint categories and of the points at which they are evaluated. -/

@@ -241,13 +241,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 theorem hasPDF_of_hasLaw_chiMeasure (hk : 0 < k)
     (hX : HasLaw X (chiMeasure k s) P) : HasPDF X P := by
   rw [chiMeasure_eq_withDensity hk] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_chiPDF k s).aemeasurable hX
+  exact hX.hasPDF (measurable_chiPDF k s).aemeasurable
 
 /-- The canonical density of a chi variable agrees almost everywhere with `chiPDF`. -/
 theorem pdf_eq_chiPDF_of_hasLaw_chiMeasure (hk : 0 < k)
     (hX : HasLaw X (chiMeasure k s) P) : pdf X P =ᵐ[volume] chiPDF k s := by
   rw [chiMeasure_eq_withDensity hk] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_chiPDF k s).aemeasurable hX
+  exact hX.pdf_eq (measurable_chiPDF k s).aemeasurable
 
 /-- The Radon–Nikodym derivative of a positive-degree chi law is its named density. -/
 theorem rnDeriv_chiMeasure (hk : 0 < k) :
