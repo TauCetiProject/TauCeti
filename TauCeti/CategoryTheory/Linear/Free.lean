@@ -79,12 +79,16 @@ instance subsingleton_hom_of_isEmpty {X Y : C} [IsEmpty (X ⟶ Y)] :
     Subsingleton ((embedding R C).obj X ⟶ (embedding R C).obj Y) :=
   inferInstanceAs (Subsingleton ((X ⟶ Y) →₀ R))
 
+/-- In the linearization of a preorder, the morphisms `X ⟶ Y` vanish unless `X ≤ Y`. -/
+theorem eq_zero_of_not_le {β : Type*} [Preorder β] {X Y : β} (h : ¬X ≤ Y)
+    (f : (embedding R β).obj X ⟶ (embedding R β).obj Y) : f = 0 :=
+  have : IsEmpty (X ⟶ Y) := ⟨fun g ↦ h g.le⟩
+  Subsingleton.elim _ _
+
 /-- A nonzero morphism `X ⟶ Y` of the linearization of a preorder forces `X ≤ Y`. -/
 theorem le_of_ne_zero {β : Type*} [Preorder β] {X Y : β}
-    {f : (embedding R β).obj X ⟶ (embedding R β).obj Y} (hf : f ≠ 0) : X ≤ Y := by
-  by_contra h
-  have : IsEmpty (X ⟶ Y) := ⟨fun g ↦ h g.le⟩
-  exact hf (Subsingleton.elim _ _)
+    {f : (embedding R β).obj X ⟶ (embedding R β).obj Y} (hf : f ≠ 0) : X ≤ Y :=
+  not_not.1 fun h ↦ hf (eq_zero_of_not_le R h f)
 
 variable [Quiver.IsThin C]
 
@@ -119,5 +123,70 @@ noncomputable def endAlgEquiv (X : C) : R ≃ₐ[R] End ((embedding R C).obj X) 
 @[simp]
 theorem endAlgEquiv_apply (X : C) (r : R) : endAlgEquiv R X r = algebraMap R _ r :=
   (rfl)
+
+end CategoryTheory.Free
+
+/-! ### Finitely many objects and the augmentation -/
+
+namespace CategoryTheory.Free
+
+variable (R : Type*) {C : Type u}
+
+/-- The linearization of a category with finitely many objects has finitely many objects. -/
+instance [Finite C] : Finite (Free R C) :=
+  inferInstanceAs (Finite C)
+
+variable [CommRing R] [Category.{v} C]
+
+/-- The *augmentation* of a morphism of `Free R C`, a finitely supported formal combination of
+morphisms of `C`, is the sum of its coefficients. It sends every embedded morphism to `1`
+(`CategoryTheory.Free.augmentation_embedding_map`) and composites to products
+(`CategoryTheory.Free.augmentation_comp`). -/
+noncomputable def augmentation {X Y : Free R C} : (X ⟶ Y) →ₗ[R] R :=
+  -- The morphisms `X ⟶ Y` of `Free R C` are by definition the finitely supported functions
+  -- `(X ⟶ Y) →₀ R` on the morphisms of `C`.
+  Finsupp.linearCombination R fun _ ↦ (1 : R)
+
+theorem augmentation_embedding_map {X Y : C} (g : X ⟶ Y) :
+    augmentation R ((embedding R C).map g) = 1 := by
+  rw [augmentation, embedding_map]
+  exact (Finsupp.linearCombination_single R 1 g).trans (one_smul R 1)
+
+/-- The morphism of `Free R C` with the single coefficient `r` at `g` is `r • g`. -/
+theorem single_eq_smul_embedding_map {X Y : C} (g : X ⟶ Y) (r : R) :
+    (Finsupp.single g r : (embedding R C).obj X ⟶ (embedding R C).obj Y) =
+      r • (embedding R C).map g := by
+  rw [embedding_map]
+  exact (Finsupp.smul_single_one g r).symm
+
+/-- The augmentation of the morphism of `Free R C` with the single coefficient `r` is `r`. -/
+@[simp]
+theorem augmentation_single {X Y : C} (g : X ⟶ Y) (r : R) :
+    augmentation R (Finsupp.single g r : (embedding R C).obj X ⟶ (embedding R C).obj Y) = r := by
+  rw [single_eq_smul_embedding_map, map_smul, augmentation_embedding_map, smul_eq_mul, mul_one]
+
+@[simp]
+theorem augmentation_id (X : Free R C) : augmentation R (𝟙 X) = 1 :=
+  -- The identity of `X` in `Free R C` is the embedded identity of `X` in `C`.
+  augmentation_embedding_map R (@CategoryStruct.id C _ X)
+
+/-- The augmentation is multiplicative: the coefficient sum of a composite is the product of the
+coefficient sums. -/
+@[simp]
+theorem augmentation_comp {X Y Z : Free R C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    augmentation R (f ≫ g) = augmentation R f * augmentation R g := by
+  -- Both sides are additive in `f` and `g`, so it suffices to treat single coefficients, where
+  -- `Free.single_comp_single` computes the composite.
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f₁ f₂ h₁ h₂ => rw [Preadditive.add_comp, map_add, map_add, h₁, h₂, add_mul]
+  | single f' r =>
+    induction g using Finsupp.induction_linear with
+    | zero => simp
+    | add g₁ g₂ h₁ h₂ => rw [Preadditive.comp_add, map_add, map_add, h₁, h₂, mul_add]
+    | single g' s =>
+      exact (congrArg (augmentation R) (single_comp_single R C f' g' r s)).trans <|
+        (augmentation_single R (f' ≫ g') (r * s)).trans <|
+          congrArg₂ (· * ·) (augmentation_single R f' r).symm (augmentation_single R g' s).symm
 
 end CategoryTheory.Free

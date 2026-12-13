@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.CategoryTheory.Preadditive.CategoryAlgebra
+public import TauCeti.CategoryTheory.Preadditive.CategoryAlgebra.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.Data.Finite.Opposite
 public import TauCeti.RingTheory.Idempotents.Module
