@@ -8,13 +8,47 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNorm
 
 /-!
-# The `p`-adic norm of a rational prime product
+# The `p`-adic norm of rational numbers
+
+The norms of the reduced numerator and denominator are the truncated norm and
+the reciprocal local height respectively. These formulas translate conditions on
+a reduced fraction into separate conditions on its numerator and denominator.
 
 For a product of distinct primes with integer exponents, the norm at `p` reads off
 only the exponent at `p`, even when the product has a denominator.
 -/
 
 public section
+
+namespace padicNorm
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+/-- A prime cannot divide both terms of a reduced fraction, so at least one of their
+p-adic norms is `1`. -/
+theorem num_eq_one_or_den_eq_one (x : ℚ) :
+    padicNorm p x.num = 1 ∨ padicNorm p x.den = 1 := by
+  rw [int_eq_one_iff, nat_eq_one_iff, Int.natCast_dvd]
+  exact or_iff_not_imp_left.mpr fun h hden ↦ hp.out.not_dvd_one
+    (x.reduced.gcd_eq_one ▸ Nat.dvd_gcd (not_not.mp h) hden)
+
+/-- The p-adic norm of the reduced denominator is the reciprocal local height. -/
+theorem den_eq_inv_max_one (x : ℚ) :
+    padicNorm p x.den = (max 1 (padicNorm p x))⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [mul_max_of_nonneg _ _ (padicNorm.nonneg _), mul_one, ← padicNorm.mul, mul_comm,
+    Rat.mul_den_eq_num]
+  rcases num_eq_one_or_den_eq_one (p := p) x with h | h
+  · rw [h, max_eq_right (of_nat _)]
+  · rw [h, max_eq_left (padicNorm.of_int _)]
+
+/-- The p-adic norm of the reduced numerator is the distance to zero truncated at one. -/
+theorem num_eq_min_one (x : ℚ) :
+    padicNorm p x.num = min 1 (padicNorm p x) := by
+  rw [← Rat.mul_den_eq_num, padicNorm.mul, den_eq_inv_max_one, ← div_eq_mul_inv,
+    div_eq_iff (by positivity), min_mul_max, one_mul]
+
+end padicNorm
 
 namespace Nat.Primes
 
