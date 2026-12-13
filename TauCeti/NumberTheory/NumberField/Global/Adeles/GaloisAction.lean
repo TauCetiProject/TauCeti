@@ -563,6 +563,15 @@ theorem adeleGaloisAction_adeleExtension [NumberField K] (σ : L ≃ₐ[K] L) (a
   · simp only [adeleGaloisAction_apply, adeleEquiv_snd, adeleExtension_snd]
     exact RingHom.congr_fun hf a.2
 
+/-- The Galois action fixes every finite adele extended from the base field. -/
+theorem finiteAdeleGaloisAction_finiteAdeleExtension [NumberField K] (σ : L ≃ₐ[K] L)
+    (a : FiniteAdeleRing (𝓞 K) K) :
+    finiteAdeleGaloisAction K L σ (finiteAdeleExtension (𝓞 K) K (𝓞 L) L a) =
+      finiteAdeleExtension (𝓞 K) K (𝓞 L) L a := by
+  -- The finite component of `adeleGaloisAction_adeleExtension`.
+  simpa only [adeleGaloisAction_snd, adeleExtension_snd] using
+    congrArg Prod.snd (adeleGaloisAction_adeleExtension K L σ (0, a))
+
 /-- Every automorphism acts continuously on full adeles. -/
 @[continuity, fun_prop]
 theorem continuous_adeleGaloisAction (σ : L ≃ₐ[K] L) :

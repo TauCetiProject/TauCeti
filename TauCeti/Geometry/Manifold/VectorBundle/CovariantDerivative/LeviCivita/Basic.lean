@@ -613,12 +613,7 @@ theorem leviCivita_extend_swap [IsManifold I 2 M] [FiniteDimensional ℝ E]
     (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I)
     (mdifferentiableAt_extend I E (x := x) v)
     (mdifferentiableAt_extend I E (x := x) w)
-  have hb : VectorField.mlieBracket I ((extend E v)) ((extend E w)) x = 0 := by
-    rw [TauCeti.Manifold.extend_eq_trivializationAt_symm v,
-      TauCeti.Manifold.extend_eq_trivializationAt_symm w]
-    exact TauCeti.Manifold.mlieBracket_symm_trivializationAt (I := I) x
-      (mem_extChartAt_source x) v w
-  rw [hb, extend_apply_self, extend_apply_self] at ht
+  rw [TauCeti.Manifold.mlieBracket_extend_extend_self, extend_apply_self, extend_apply_self] at ht
   exact sub_eq_zero.mp ht
 
 variable

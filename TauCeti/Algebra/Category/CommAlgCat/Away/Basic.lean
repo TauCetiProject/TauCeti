@@ -121,6 +121,14 @@ noncomputable def awayMap {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (f : A) :
     of R (Localization.Away f) ⟶ of R (Localization.Away (φ f)) :=
   ofHom (IsLocalization.Away.mapₐ (Localization.Away f) (Localization.Away (φ f)) φ.hom f)
 
+/-- The ring homomorphism underlying `awayMap φ f` is the localization of `φ` at `f`. -/
+@[simp]
+theorem awayMap_hom_toRingHom {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (f : A) :
+    ((awayMap φ f).hom : Localization.Away f →+* Localization.Away (φ f)) =
+      Localization.awayMap φ.hom.toRingHom f :=
+  RingHom.ext (IsLocalization.Away.mapₐ_apply (Localization.Away f)
+    (Localization.Away (φ f)) φ.hom f)
+
 /-- `awayMap φ f` acts as `φ` on elements of `A`. -/
 @[simp]
 theorem awayMap_algebraMap {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (f a : A) :
