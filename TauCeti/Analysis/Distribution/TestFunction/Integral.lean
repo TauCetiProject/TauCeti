@@ -11,13 +11,13 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Geometry.Manifold.Measure.PeakFunction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -29,13 +29,14 @@ a compactly supported continuous function on the subspace `Ω`, with topological
 support of `φ` and its preimage `K' = ((↑) : Ω → E) ⁻¹' K` has finite measure, then
 `‖∫ φ dν‖ ≤ ν(K') ‖φ‖_∞`.
 
-This is the estimate showing that integration against a measure finite on compact sets is a
-distribution of order zero. A test function pairs integrably with any locally integrable
-function on `Ω` through a continuous bilinear or sesquilinear map.
+The integrability, normalization, positivity and determination results assume that open sets
+in `E` are measurable. Under this assumption, integration against a measure finite on compact
+sets gives a distribution of order zero by the estimate above. A test function pairs integrably
+with any locally integrable function on `Ω` through a continuous bilinear or sesquilinear map.
 
 In finite dimensions every nonempty open subset of the domain contains a nonnegative integral-one
-test for any measure finite on compact sets and positive on nonempty open sets. We divide the
-bump from Mathlib's `exists_contDiff_tsupport_subset` by its positive integral. These tests
+test for any measure finite on compact sets and positive on nonempty open sets. We use the smooth
+peak from `TauCeti.exists_contMDiff_nonneg_tsupport_subset_integral_eq_one`. These tests
 recover the coefficient of a constant distribution on arbitrarily small neighborhoods. For such
 a measure, every nonzero test function has positive squared-norm integral over `Ω`.
 
@@ -44,9 +45,9 @@ Against a left-invariant Borel measure, the directional derivative of a `C^n` te
 integration by parts against the constant function `1` applies.
 
 On a finite-dimensional space, against a measure finite on compact sets and positive on nonempty
-open sets, a function continuous on an open set is determined there by its integrals against smooth
-compactly supported functions, by Mathlib's fundamental lemma of the calculus of variations.
-In particular a test function on any normed space is determined by these integrals.
+open sets, a continuous Banach-valued function on an open set is determined there by its integrals
+against smooth compactly supported functions, by Mathlib's fundamental lemma of the calculus of
+variations. These integrals determine Banach-valued test functions on any real normed space.
 
 ## Main definitions
 
@@ -80,10 +81,10 @@ In particular a test function on any normed space is determined by these integra
 * `TestFunction.setIntegral_norm_sq_pos`: `0 < ∫_Ω ‖φ‖²` for a nonzero test function `φ`.
 * `TestFunction.integral_lineDeriv_eq_zero`: `∫ ∂_w φ dμ = 0` for any `C^n` test function with
   `1 ≤ n` and any left-invariant Borel measure `μ`.
-* `IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero`: a function continuous on an open set `U`
-  whose integrals against smooth functions compactly supported in `U` vanish is zero on `U`.
-* `TestFunction.ext_of_forall_integral_smul_eq`: a test function is determined by its integrals
-  against smooth compactly supported functions.
+* `IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero`: a continuous Banach-valued function on
+  an open set `U` vanishes there if its integrals against smooth tests supported in `U` vanish.
+* `TestFunction.ext_of_forall_integral_smul_eq`: a Banach-valued test function is determined by
+  its integrals against smooth compactly supported functions.
 -/
 
 public section
@@ -279,23 +280,21 @@ bounded by the mass of the measure `|v| m` on `U`. -/
 theorem enorm_integral_inner_le_withDensity {U : Set E} {φ : 𝓓^{n}(Ω, G)}
     (hφU : Function.support φ ⊆ U) (hφ : ∀ x, ‖φ x‖ ≤ 1) (m : Measure Ω) (v : Ω → G) :
     ‖∫ x : Ω, ⟪φ x, v x⟫_𝕜 ∂m‖ₑ ≤ m.withDensity (fun x => ‖v x‖ₑ) ((↑) ⁻¹' U) := by
-  rw [measure_eq_iInf]
-  refine le_iInf₂ fun t ht => le_iInf fun htm => ?_
-  rw [withDensity_apply _ htm, ← lintegral_indicator htm]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x => ?_)
-  by_cases hx : x ∈ t
-  · rw [Set.indicator_of_mem hx, ← ofReal_norm, ← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal ((norm_inner_le_norm _ _).trans
-      (mul_le_of_le_one_left (norm_nonneg _) (hφ x)))
-  · have hzero : φ x = 0 := Function.notMem_support.1 fun hx' => hx (ht (hφU hx'))
-    simp [hx, hzero]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ((↑) : Ω → E) ⁻¹' U)
+    (f := fun x : Ω ↦ ⟪φ x, v x⟫_𝕜) fun x hx ↦ by
+      have hzero : φ x = 0 := Function.notMem_support.1 fun h ↦ hx (hφU h)
+      rw [hzero, inner_zero_left]]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans
+    ((lintegral_mono fun x ↦ ?_).trans (withDensity_apply_le _ _))
+  rw [← ofReal_norm, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal ((norm_inner_le_norm _ _).trans
+    (mul_le_of_le_one_left (norm_nonneg _) (hφ x)))
 
 end InnerPairing
 
 section IntegralOne
 
-open Set
-open scoped Topology
+open scoped Manifold
 
 variable [FiniteDimensional ℝ E] [OpensMeasurableSpace E] {μ : Measure E}
   [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
@@ -306,19 +305,9 @@ theorem exists_nonneg_integral_eq_one {U : Set E} (hU : IsOpen U) (hne : U.Nonem
     (hUΩ : U ⊆ Ω) :
     ∃ φ : 𝓓^{n}(Ω, ℝ), tsupport φ ⊆ U ∧ (∀ x, 0 ≤ φ x) ∧ ∫ x, φ x ∂μ = 1 := by
   obtain ⟨x, hx⟩ := hne
-  obtain ⟨f, hfs, hfc, hfd, hf01, hfx⟩ :=
-    exists_contDiff_tsupport_subset (n := n) (hU.mem_nhds hx)
-  have hf0 : ∀ y, 0 ≤ f y := fun y ↦ (hf01 (mem_range_self y)).1
-  have hpos : 0 < ∫ y, f y ∂μ :=
-    hfd.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := x) hfc hf0
-      (by rw [hfx]; exact one_ne_zero)
-  let φ : 𝓓^{n}(Ω, ℝ) := ⟨f, hfd, hfc, hfs.trans hUΩ⟩
-  refine ⟨(∫ y, f y ∂μ)⁻¹ • φ, ?_, ?_, ?_⟩
-  · simpa only [FunLike.coe_smul, Pi.smul_def, φ, coe_mk] using
-      (tsupport_smul_subset_right (fun _ : E ↦ (∫ y, f y ∂μ)⁻¹) f).trans hfs
-  · exact fun y ↦ mul_nonneg (inv_nonneg.mpr hpos.le) (hf0 y)
-  · simp only [_root_.smul_apply, smul_eq_mul, φ, coe_mk, integral_const_mul]
-    exact inv_mul_cancel₀ hpos.ne'
+  obtain ⟨f, hf, hfc, hf0, hfs, hint⟩ :=
+    TauCeti.exists_contMDiff_nonneg_tsupport_subset_integral_eq_one 𝓘(ℝ, E) μ (hU.mem_nhds hx)
+  exact ⟨⟨f, hf.contDiff.of_le (by simp), hfc, hfs.trans hUΩ⟩, hfs, hf0, hint⟩
 
 /-- Every vector of a Banach space is the integral of a test function supported in any nonempty
 open subset of the domain: a nonnegative test function of integral one times the vector. -/
@@ -389,9 +378,10 @@ open scoped ContDiff
 variable [OpensMeasurableSpace E] [CompleteSpace F] {μ : Measure E}
   [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
 
-/-- **Fundamental lemma of the calculus of variations for continuous functions.** A function
-continuous on an open set `U` whose integrals against all smooth functions compactly supported in
-`U` vanish is zero on `U`. -/
+/-- **Fundamental lemma of the calculus of variations for continuous functions.** A Banach-valued
+function continuous on an open set `U` in a finite-dimensional space is zero there if its integrals
+against all smooth functions compactly supported in `U` vanish. The measure is finite on compact
+sets and positive on nonempty open sets. -/
 theorem _root_.IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero [FiniteDimensional ℝ E]
     {U : Set E} (hU : IsOpen U) {d : E → F} (hd : ContinuousOn d U)
     (h : ∀ g : E → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ U →
@@ -416,8 +406,9 @@ theorem _root_.IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero [FiniteDimensi
   exact (integral_trim hm (hc.stronglyMeasurable_of_hasCompactSupport hgc.smul_right)).symm.trans
     (h g hg hgc hgU)
 
-/-- A test function on `Ω` is determined by its integrals against smooth functions compactly
-supported in `Ω`. -/
+/-- A Banach-valued test function on `Ω` is determined by its integrals against smooth functions
+compactly supported in `Ω` for a measure finite on compact sets and positive on nonempty open
+sets. -/
 theorem ext_of_forall_integral_smul_eq {φ ψ : 𝓓^{n}(Ω, F)}
     (h : ∀ g : E → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ω →
       ∫ x, g x • φ x ∂μ = ∫ x, g x • ψ x ∂μ) :
