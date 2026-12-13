@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Bicategory.Adj.Hom
 public import TauCeti.CategoryTheory.Bicategory.Adj.Mate
 public import TauCeti.CategoryTheory.Bicategory.Path.Eval
 import TauCeti.CategoryTheory.Bicategory.Path.Map
+import TauCeti.CategoryTheory.Bicategory.Path.Functor
+import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 
 /-!
 # Evaluation of paths of specified adjunctions
@@ -261,26 +263,34 @@ theorem evalAdjunctionComp_assoc_hom (p : @Path B (adjunctionQuiver B) a b)
       (evalAdjunctionComp (@comp B (adjunctionQuiver B) _ _ _ p q) r).hom ≫
         (evalAdjunctionComp p q).hom ▷ r.evalAdjunction ≫
           (α_ p.evalAdjunction q.evalAdjunction r.evalAdjunction).hom := by
-  have hcongr {x y z : Adj B} {p₁ p₂ : Path x y} {q₁ q₂ : Path y z}
-      (hp : p₁ = p₂) (hq : q₁ = q₂) :
-      (evalComp p₁ q₁).hom = eqToHom (congrArg eval (congrArg₂ Path.comp hp hq)) ≫
-        (evalComp p₂ q₂).hom ≫
-          eqToHom (congrArg₂ (· ≫ ·) (congrArg eval hp.symm) (congrArg eval hq.symm)) := by
-    subst hp hq; simp
   let mp := @Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance adjunctionInclusion
-  dsimp only [evalAdjunctionComp, evalAdjunction]
-  simp only [Iso.trans_hom, eqToIso.hom, whiskerLeft_comp, comp_whiskerRight, Category.assoc]
-  rw [hcongr (@Prefunctor.mapPath_comp B (adjunctionQuiver B) (Adj B) inferInstance
-      adjunctionInclusion _ _ p _ q) rfl,
-    hcongr rfl (@Prefunctor.mapPath_comp B (adjunctionQuiver B) (Adj B) inferInstance
-      adjunctionInclusion _ _ q _ r)]
-  simp only [eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans_assoc, Category.assoc]
   let pq := @comp B (adjunctionQuiver B) _ _ _ p q
-  have h : (mp (@comp B (adjunctionQuiver B) _ _ _ pq r)).eval =
-      (((mp p).comp (mp q)).comp (mp r)).eval :=
-    congrArg eval (by simp only [mp, pq, Prefunctor.mapPath_comp])
-  simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] using
-    congrArg (eqToHom h ≫ ·) (evalComp_assoc_hom (mp p) (mp q) (mp r)).symm
+  let qr := @comp B (adjunctionQuiver B) _ _ _ q r
+  let pqr := @comp B (adjunctionQuiver B) _ _ _ pq r
+  let f₀₁ : (⟨⟨a⟩⟩ : TauCeti.Bicategory.Paths (Adj B)) ⟶ ⟨⟨b⟩⟩ := mp p
+  let f₁₂ : (⟨⟨b⟩⟩ : TauCeti.Bicategory.Paths (Adj B)) ⟶ ⟨⟨c⟩⟩ := mp q
+  let f₂₃ : (⟨⟨c⟩⟩ : TauCeti.Bicategory.Paths (Adj B)) ⟶ ⟨⟨d⟩⟩ := mp r
+  let f₀₂ : (⟨⟨a⟩⟩ : TauCeti.Bicategory.Paths (Adj B)) ⟶ ⟨⟨c⟩⟩ := mp pq
+  let f₁₃ : (⟨⟨b⟩⟩ : TauCeti.Bicategory.Paths (Adj B)) ⟶ ⟨⟨d⟩⟩ := mp qr
+  let f : (⟨⟨a⟩⟩ : TauCeti.Bicategory.Paths (Adj B)) ⟶ ⟨⟨d⟩⟩ := mp pqr
+  have h₀₂ : f₀₁ ≫ f₁₂ = f₀₂ :=
+    (@Prefunctor.mapPath_comp B (adjunctionQuiver B) (Adj B) inferInstance
+      adjunctionInclusion _ _ p _ q).symm
+  have h₁₃ : f₁₂ ≫ f₂₃ = f₁₃ :=
+    (@Prefunctor.mapPath_comp B (adjunctionQuiver B) (Adj B) inferInstance
+      adjunctionInclusion _ _ q _ r).symm
+  have hf : f₀₁ ≫ f₁₃ = f :=
+    (@Prefunctor.mapPath_comp B (adjunctionQuiver B) (Adj B) inferInstance
+      adjunctionInclusion _ _ p _ qr).symm.trans
+      (congrArg (mp (a := a) (b := d)) (@comp_assoc B (adjunctionQuiver B) _ _ _ _ p q r).symm)
+  have h :=
+    (TauCeti.Bicategory.Paths.evaluation (Adj B)).mapComp'₀₁₃_hom_comp_whiskerLeft_mapComp'_hom
+      f₀₁ f₁₂ f₂₃ f₀₂ f₁₃ f h₀₂ h₁₃ hf
+  dsimp only [f₀₁, f₁₂, f₂₃, f₀₂, f₁₃, f, mp, pq, qr, pqr,
+    TauCeti.Bicategory.Paths.evaluation] at h
+  simpa only [Pseudofunctor.mapComp', Iso.trans_hom, PrelaxFunctor.map₂Iso_eqToIso,
+    eqToIso.hom, whiskerLeft_comp, comp_whiskerRight, eqToHom_whiskerRight, whiskerLeft_eqToHom,
+    eqToHom_trans_assoc, evalAdjunctionComp, evalAdjunction, Category.assoc] using h
 
 /-- Comparing a singleton with a two-generator path gives the adjunction associator. -/
 @[simp]
