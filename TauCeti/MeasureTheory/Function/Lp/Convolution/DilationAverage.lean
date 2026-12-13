@@ -102,7 +102,7 @@ omit [IsScalarTower ℝ 𝕜 F] in
 /-- Joint measurability of classical convolutions with dilated kernels against a measure
 on positive scales. Neither the kernel nor the `Lᵖ` representative needs pointwise
 measurability: almost-everywhere strong measurability suffices. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.convolution_comp_inv_smul
+theorem _root_.MeasureTheory.AEStronglyMeasurable.convolution_inv_pow_finrank_smul_comp_inv_smul
     (hk : AEStronglyMeasurable k μ)
     (hν : ∀ᵐ r ∂ν, 0 < r) {f : E → F} (hf : AEStronglyMeasurable f μ) :
     AEStronglyMeasurable (fun z : ℝ × E ↦
@@ -129,14 +129,16 @@ variable [IsFiniteMeasure ν]
 
 /-- For almost every spatial point, the classical dilated convolution is integrable in
 scale against any finite measure on positive scales. -/
-theorem ae_integrable_convolution_comp_inv_smul (hk : Integrable k μ) (hp : p ≠ ∞)
+theorem ae_integrable_convolution_inv_pow_finrank_smul_comp_inv_smul (hk : Integrable k μ)
+    (hp : p ≠ ∞)
     (hν : ∀ᵐ r ∂ν, 0 < r) {f : E → F} (hf : MemLp f p μ) :
     ∀ᵐ x ∂μ, Integrable (fun r : ℝ ↦
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x) ν := by
   apply (hk.integrable_addConvolutionL_comp_inv_smul hp hν (hf.toLp f)).ae_integrable_of_ae_eq_Lp
     (X := fun r x ↦
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x)
-    (hk.aestronglyMeasurable.convolution_comp_inv_smul hν hf.aestronglyMeasurable)
+    (hk.aestronglyMeasurable.convolution_inv_pow_finrank_smul_comp_inv_smul
+      hν hf.aestronglyMeasurable)
   exact ae_of_all _ fun r ↦ Lp.coeFn_addConvolutionL_toL1_toLp
     (hk.inv_pow_finrank_smul_comp_inv_smul r) hf
 
@@ -153,15 +155,16 @@ theorem coeFn_integral_addConvolutionL_comp_inv_smul (hk : Integrable k μ) (hp 
   apply (hk.integrable_addConvolutionL_comp_inv_smul hp hν (hf.toLp f)).coeFn_integral_Lp
     (X := fun r x ↦
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x)
-    (hk.aestronglyMeasurable.convolution_comp_inv_smul hν hf.aestronglyMeasurable)
+    (hk.aestronglyMeasurable.convolution_inv_pow_finrank_smul_comp_inv_smul
+      hν hf.aestronglyMeasurable)
   exact ae_of_all _ fun r ↦ Lp.coeFn_addConvolutionL_toL1_toLp
     (hk.inv_pow_finrank_smul_comp_inv_smul r) hf
 
 /-- Averaging dilated convolutions preserves `Lᵖ`. Its bound is the mass of the finite
 scale measure times the `L¹` norm of the kernel and the `Lᵖ` norm of the input. In particular
 averaging against any probability on `[1, 2)` costs no additional factor. -/
-theorem memLp_and_eLpNorm_integral_convolution_comp_inv_smul_le (hk : Integrable k μ)
-    (hp : p ≠ ∞) (hν : ∀ᵐ r ∂ν, 0 < r) {f : E → F} (hf : MemLp f p μ) :
+theorem memLp_and_eLpNorm_integral_convolution_inv_pow_finrank_smul_comp_inv_smul_le
+    (hk : Integrable k μ) (hp : p ≠ ∞) (hν : ∀ᵐ r ∂ν, 0 < r) {f : E → F} (hf : MemLp f p μ) :
     MemLp (fun x ↦ ∫ r : ℝ,
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x ∂ν) p μ ∧
     eLpNorm (fun x ↦ ∫ r : ℝ,
@@ -169,16 +172,16 @@ theorem memLp_and_eLpNorm_integral_convolution_comp_inv_smul_le (hk : Integrable
       ν Set.univ * eLpNorm k 1 μ * eLpNorm f p μ := by
   have heq := hk.coeFn_integral_addConvolutionL_comp_inv_smul hp hν hf
   refine ⟨(memLp_congr_ae heq).mp (Lp.memLp _), ?_⟩
-  rw [← eLpNorm_congr_ae heq, ← Lp.eNorm_def, ← ofReal_norm]
-  have hb := norm_integral_le_of_norm_le_const (μ := ν)
-    (ae_of_all _ fun r ↦ hk.norm_addConvolutionL_comp_inv_smul_apply_le r (hf.toLp f))
-  refine (ENNReal.ofReal_le_ofReal hb).trans_eq ?_
-  rw [ENNReal.ofReal_mul (mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) (norm_nonneg _)),
-    ENNReal.ofReal_mul (integral_nonneg fun _ ↦ norm_nonneg _),
-    ofReal_integral_norm_eq_lintegral_eNorm hk,
-    ← eLpNorm_one_eq_lintegral_eNorm hk.aestronglyMeasurable,
-    ofReal_norm, Lp.eNorm_def, eLpNorm_congr_ae hf.coeFn_toLp,
-    Measure.real, ENNReal.ofReal_toReal (measure_ne_top ν Set.univ)]
-  ring
+  rw [← eLpNorm_congr_ae heq, ← Lp.eNorm_def]
+  have hb (r : ℝ) :
+      ‖Lp.addConvolutionL μ p ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _)
+        (hf.toLp f)‖ₑ ≤ eLpNorm k 1 μ * eLpNorm f p μ := by
+    simpa only [ENNReal.ofReal_mul (integral_nonneg fun _ ↦ norm_nonneg _),
+      ofReal_integral_norm_eq_lintegral_eNorm hk,
+      ← eLpNorm_one_eq_lintegral_eNorm hk.aestronglyMeasurable,
+      ofReal_norm, Lp.eNorm_toLp] using
+        ENNReal.ofReal_le_ofReal (hk.norm_addConvolutionL_comp_inv_smul_apply_le r (hf.toLp f))
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_mono hb).trans_eq ?_)
+  simp [mul_comm, mul_assoc]
 
 end MeasureTheory.Integrable
