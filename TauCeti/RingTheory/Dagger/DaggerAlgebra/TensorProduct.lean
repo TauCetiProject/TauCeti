@@ -134,7 +134,7 @@ private theorem liftW_eq_zero_of_mem_relIdeal (π₁ : W σ₁ →ₐ[K] A₁) (
     (h : ∀ b : B, u₁ (algebraMap B A₁ b) = u₂ (algebraMap B A₂ b))
     {p : W (σ₁ ⊕ σ₂)} (hp : p ∈ DaggerTensorProduct.relIdeal B π₁ π₂) :
     liftW π₁ π₂ u₁ u₂ p = 0 := by
-  refine Ideal.span_le (I := RingHom.ker (liftW π₁ π₂ u₁ u₂)).mpr ?_ hp
+  refine Ideal.span_le (I := RingHom.ker (liftW π₁ π₂ u₁ u₂ : W (σ₁ ⊕ σ₂) →+* C)).mpr ?_ hp
   rintro _ ⟨f, g, b, hf, hg, rfl⟩
   simp [liftW_rename_inl, liftW_rename_inr, hf, hg, h]
 

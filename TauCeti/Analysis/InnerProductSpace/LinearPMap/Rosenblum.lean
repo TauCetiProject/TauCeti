@@ -63,8 +63,8 @@ with disjoint spectra is zero. -/
 theorem Intertwines.eq_zero_of_disjoint_spectrum {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F}
     {X : E →L[ℂ] F} (h : A.Intertwines B X) (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
     (hAB : Disjoint A.spectrum B.spectrum) : X = 0 := by
-  have hA' : -I ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero (by simp)
-  have hB' : -I ∈ B.resolventSet := hB.mem_resolventSet_of_im_ne_zero (by simp)
+  have hA' : -I ∈ A.continuousResolventSet := hA.mem_continuousResolventSet_of_im_ne_zero (by simp)
+  have hB' : -I ∈ B.continuousResolventSet := hB.mem_continuousResolventSet_of_im_ne_zero (by simp)
   have := hA.isStarNormal_cayley
   -- The spectra of the Cayley transforms meet at most in `1`.
   have hsep : ∀ z ∈ _root_.spectrum ℂ A.cayley, z ∈ _root_.spectrum ℂ B.cayley → z = 1 := by

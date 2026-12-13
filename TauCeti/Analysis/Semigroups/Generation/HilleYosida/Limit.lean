@@ -70,7 +70,7 @@ variable {A : X →ₗ.[ℝ] X} {M : ℝ}
 section
 
 variable (hM : 1 ≤ M)
-variable (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A)
+variable (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
 variable (hpow : ∀ n : ℕ, 1 ≤ n → ∀ lambda : ℝ, 0 < lambda →
   ‖LinearPMap.resolvent A lambda ^ n‖ ≤ M / lambda ^ n)
 variable (hdense : Dense (A.domain : Set X))

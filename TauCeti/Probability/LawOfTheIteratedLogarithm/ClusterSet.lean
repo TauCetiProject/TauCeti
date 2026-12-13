@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.SpecificLimits.QuotientIncrements
-import TauCeti.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.Real.ClusterPt
 

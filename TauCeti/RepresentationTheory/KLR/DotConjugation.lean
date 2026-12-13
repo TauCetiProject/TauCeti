@@ -120,6 +120,20 @@ theorem reflection_mul_y_swap {r : Fin (n - 1)} {i : Fin n → I}
         (((commute_y _ _).sub_left (commute_y _ _)).mul_left hd)).mul_left
           (commute_y_e _ i).symm).eq
 
+/-- On an equal-colour sequence, the crossing times the dot difference, cut by the sequence
+idempotent, is the sequence idempotent plus the reflection:
+`ψᵣ (yᵣ₊₁ - yᵣ) e(i) = e(i) + (1 + (yᵣ - yᵣ₊₁) ψᵣ) e(i)`.
+This is the equal-colour identity in Kang–Kashiwara, Remark 4.11. -/
+theorem psi_mul_y_sub_mul_e {r : Fin (n - 1)} {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * (y ⟨r + 1, by omega⟩ - y ⟨r, by omega⟩) * e i =
+      e i + reflection r i := by
+  have h₁ := psi_mul_y (P := P) r i
+  have h₂ := y_mul_psi (P := P) r i
+  simp only [h, ↓reduceIte, add_mul, one_mul] at h₁ h₂
+  rw [reflection_def]
+  noncomm_ring [h₁, h₂]
+
 /-- On an equal-colour sequence, a polynomial in the right dot is the reflection conjugate of
 the same polynomial in the left dot. -/
 theorem aeval_y_succ_mul_e {r : Fin (n - 1)} {i : Fin n → I}
