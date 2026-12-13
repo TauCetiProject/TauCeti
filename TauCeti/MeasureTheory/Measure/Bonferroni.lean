@@ -17,15 +17,6 @@ sets. The proof applies the union bound to the complements.
 ## Main statements
 
 * `MeasureTheory.sum_measureReal_sub_le_measureReal_iInter`: the first Bonferroni lower bound.
-
-## References
-
-* P. Embrechts, F. Lindskog and A. McNeil, *Modelling dependence with copulas and applications
-  to risk management*, preprint, ETH Zürich, 10 September 2001
-  (people.math.ethz.ch/~embrecht/ftp/copchapter.pdf); published in *Handbook of Heavy Tailed
-  Distributions in Finance*, Elsevier, 2003, pp. 329-384, doi:10.1016/B978-044450896-6.50010-8.
-  Thm 2.3, p. 5 (preprint): the lower Fréchet-Hoeffding bound, which this inequality gives for
-  the half-spaces of a law on `ι → ℝ`.
 -/
 
 public section

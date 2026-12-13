@@ -11,21 +11,21 @@ public import TauCeti.Probability.Copula.Basic
 /-!
 # The comonotone law of two laws is the monotone quantile coupling
 
-In two coordinates the comonotone law `ProbabilityTheory.comonotoneLaw ![μ, ν]` on `Fin 2 → ℝ`
+In two coordinates the comonotone law `TauCeti.comonotoneLaw ![μ, ν]` on `Fin 2 → ℝ`
 and the monotone coupling `MeasureTheory.Measure.quantileCoupling μ ν` on `ℝ × ℝ` are the same
 law, read through the identification of `Fin 2 → ℝ` with `ℝ × ℝ`.
 
 ## Main statements
 
-* `ProbabilityTheory.map_comonotoneLaw_fin_two`: the image of `comonotoneLaw ![μ, ν]` under
+* `TauCeti.map_comonotoneLaw_fin_two`: the image of `comonotoneLaw ![μ, ν]` under
   `y ↦ (y 0, y 1)` is `μ.quantileCoupling ν`.
 -/
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set
 
-namespace ProbabilityTheory
+namespace TauCeti
 
 /-- The image of the comonotone law of `μ` and `ν` under `y ↦ (y 0, y 1)` is the monotone
 quantile coupling of `μ` and `ν`. -/
@@ -35,4 +35,4 @@ theorem map_comonotoneLaw_fin_two (μ ν : Measure ℝ) :
     (Measurable.of_eval fun i ↦ (![μ, ν] i).measurable_quantile), Measure.quantileCoupling_def]
   simp only [Function.comp_def, Matrix.cons_val_zero, Matrix.cons_val_one]
 
-end ProbabilityTheory
+end TauCeti

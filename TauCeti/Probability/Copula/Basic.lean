@@ -19,26 +19,26 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
 
 ## Main definitions
 
-* `ProbabilityTheory.IsCopula`: a probability measure on `ι → ℝ` whose margins are all the
+* `TauCeti.IsCopula`: a probability measure on `ι → ℝ` whose margins are all the
   uniform law on `[0, 1]`;
-* `ProbabilityTheory.IsCopulaOf`: a copula of a law `ν` in the sense of Sklar's identity;
-* `ProbabilityTheory.comonotoneLaw`: the joint law of the quantile functions of the laws `μ i`
+* `TauCeti.IsCopulaOf`: a copula of a law `ν` in the sense of Sklar's identity;
+* `TauCeti.comonotoneLaw`: the joint law of the quantile functions of the laws `μ i`
   read off one uniform variable on the open unit interval;
-* `ProbabilityTheory.frechetLower`: the lower Fréchet-Hoeffding bound
+* `TauCeti.frechetLower`: the lower Fréchet-Hoeffding bound
   `max (∑ i, u i - (d - 1)) 0` with `d = Fintype.card ι`.
 
 ## Main statements
 
-* `ProbabilityTheory.measureReal_Iic_le_cdf_map`,
-  `ProbabilityTheory.frechetLower_le_measureReal_Iic` and their conjunction
-  `ProbabilityTheory.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
+* `TauCeti.measureReal_Iic_le_cdf_map`,
+  `TauCeti.frechetLower_le_measureReal_Iic` and their conjunction
+  `TauCeti.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
-* `ProbabilityTheory.map_eval_comonotoneLaw` and
-  `ProbabilityTheory.measureReal_comonotoneLaw_Iic`: the comonotone law has margins `μ i` and
+* `TauCeti.map_eval_comonotoneLaw` and
+  `TauCeti.measureReal_comonotoneLaw_Iic`: the comonotone law has margins `μ i` and
   joint distribution function `x ↦ min_i cdf (μ i) (x i)`;
-* `ProbabilityTheory.measureReal_map_quantile_one_sub_Iic`: the joint law of the quantiles of
+* `TauCeti.measureReal_map_quantile_one_sub_Iic`: the joint law of the quantiles of
   `U` and `1 - U` has joint distribution function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`;
-* `ProbabilityTheory.frechetHoeffding_attained`: the conjunction of the three attainment
+* `TauCeti.frechetHoeffding_attained`: the conjunction of the three attainment
   statements.
 
 ## References
@@ -58,9 +58,9 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set
 
-namespace ProbabilityTheory
+namespace TauCeti
 
 variable {ι : Type*}
 
@@ -72,7 +72,7 @@ the Dirac measure at the unique point the only copula. -/
 def IsCopula (C : Measure (ι → ℝ)) : Prop :=
   IsProbabilityMeasure C ∧ ∀ i, C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1)
 
-/-- Unfolding lemma for `ProbabilityTheory.IsCopula`. -/
+/-- Unfolding lemma for `TauCeti.IsCopula`. -/
 theorem isCopula_iff {C : Measure (ι → ℝ)} :
     IsCopula C ↔
       IsProbabilityMeasure C ∧ ∀ i, C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1) :=
@@ -95,7 +95,7 @@ def IsCopulaOf (C ν : Measure (ι → ℝ)) : Prop :=
   IsCopula C ∧ ∀ x : ι → ℝ,
     ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i))
 
-/-- Unfolding lemma for `ProbabilityTheory.IsCopulaOf`. -/
+/-- Unfolding lemma for `TauCeti.IsCopulaOf`. -/
 theorem isCopulaOf_iff {C ν : Measure (ι → ℝ)} :
     IsCopulaOf C ν ↔ IsCopula C ∧ ∀ x : ι → ℝ,
       ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) :=
@@ -116,7 +116,7 @@ probability measures `μ i` its margins are the `μ i` (`map_eval_comonotoneLaw`
 def comonotoneLaw (μ : ι → Measure ℝ) : Measure (ι → ℝ) :=
   (volume.restrict (Ioo (0 : ℝ) 1)).map fun t i ↦ (μ i).quantile t
 
-/-- Unfolding lemma for `ProbabilityTheory.comonotoneLaw`. -/
+/-- Unfolding lemma for `TauCeti.comonotoneLaw`. -/
 theorem comonotoneLaw_def (μ : ι → Measure ℝ) :
     comonotoneLaw μ = (volume.restrict (Ioo (0 : ℝ) 1)).map fun t i ↦ (μ i).quantile t :=
   (rfl)
@@ -147,7 +147,7 @@ theorem isCopula_comonotoneLaw_uniform :
 def frechetLower [Fintype ι] (u : ι → ℝ) : ℝ :=
   max (∑ i, u i - ((Fintype.card ι : ℝ) - 1)) 0
 
-/-- Unfolding lemma for `ProbabilityTheory.frechetLower`. -/
+/-- Unfolding lemma for `TauCeti.frechetLower`. -/
 theorem frechetLower_def [Fintype ι] (u : ι → ℝ) :
     frechetLower u = max (∑ i, u i - ((Fintype.card ι : ℝ) - 1)) 0 :=
   (rfl)
@@ -263,4 +263,4 @@ theorem frechetHoeffding_attained [Nonempty ι] (μ : ι → Measure ℝ)
   ⟨⟨fun i ↦ map_eval_comonotoneLaw μ i, measureReal_comonotoneLaw_Iic μ⟩,
     measureReal_map_quantile_one_sub_Iic μ₁ μ₂⟩
 
-end ProbabilityTheory
+end TauCeti
