@@ -94,29 +94,15 @@ parameters over `B[T, T⁻¹]` by the dot scales `T^(2dᵢ)` and the crossing sc
 theorem IsHomogeneousOver.rescale_map_algebraMap_eq_map (hP : P.IsHomogeneousOver 𝓑) :
     (P.map (algebraMap B B[T;T⁻¹])).rescale (degreeDotScale A B) (degreeCrossingScale A B) =
       P.map (decomposeLaurentRingHom 𝓑) := by
-  have hd (i j : I) : ((A.symmetrizer j * edgeDegree A j i : ℕ) : ℤ) =
-      ((A.symmetrizer i * edgeDegree A i j : ℕ) : ℤ) := by
-    rw [symmetrizer_mul_edgeDegree]
-  -- Collect the monomials `T` of the rescaled coefficients into a single monomial.
-  have hT (a b e : ℤ) (c : B) : (T a * T b * C c * T e : B[T;T⁻¹]) = C c * T (a + b + e) := by
-    rw [T_add, T_add]
-    ring
-  have hT' (a b e f : ℤ) (c : B) :
-      (T a * T b * C c * T e * T f : B[T;T⁻¹]) = C c * T (a + b + e + f) := by
-    rw [T_add, T_add, T_add]
-    ring
   refine Parameters.ext (funext fun i => funext fun j => funext fun h => Units.ext ?_)
     (funext fun i => funext fun j => funext fun h => funext fun p => funext fun q => ?_)
-  · simp only [rescale_t, map_t, Units.val_mul, Units.val_pow_eq_pow_val, val_inv_degreeDotScale,
-      val_degreeCrossingScale, Units.coe_map, RingHom.coe_toMonoidHom]
-    rw [← C_eq_algebraMap, coe_decomposeLaurentRingHom,
-      decomposeLaurent_of_mem 𝓑 (hP.t_mem i j h), T_pow, hT, hd i j]
-    congr 2
-    push_cast
-    ring
-  · simp only [rescale_s, map_s, val_inv_degreeDotScale, val_degreeCrossingScale]
-    rw [← C_eq_algebraMap, coe_decomposeLaurentRingHom,
-      decomposeLaurent_of_mem 𝓑 (hP.s_mem i j h p q), T_pow, T_pow, hT', hd i j]
+  -- Collect the monomials `T` of each rescaled coefficient into a single monomial.
+  all_goals
+    simp only [rescale_t, rescale_s, map_t, map_s, Units.val_mul, Units.val_pow_eq_pow_val,
+      val_inv_degreeDotScale, val_degreeCrossingScale, Units.coe_map, RingHom.coe_toMonoidHom,
+      ← C_eq_algebraMap, coe_decomposeLaurentRingHom, decomposeLaurent_of_mem 𝓑 (hP.t_mem _ _ _),
+      decomposeLaurent_of_mem 𝓑 (hP.s_mem _ _ _ _ _), T_pow, mul_right_comm _ (C _), ← T_add]
+    rw [mul_comm, symmetrizer_mul_edgeDegree A j i]
     congr 2
     push_cast
     ring
@@ -142,6 +128,25 @@ def totalGradedPiece (d : ℤ) : AddSubgroup (QuiverHeckeAlgebra P n) :=
   AddSubgroup.closure {x | ∃ a, ∃ b ∈ 𝓑 a, ∃ l : List (Generator I n × (Fin n → I)),
     a + (l.map (generatorDegree A n)).sum = d ∧ b • (l.map (coloredGenerator P)).prod = x}
 
+variable (P 𝓑 n) in
+/-- A total-degree piece is the additive span of the homogeneous coefficients times words in
+coloured generators of that total degree. -/
+theorem totalGradedPiece_def (d : ℤ) :
+    totalGradedPiece P 𝓑 n d =
+      AddSubgroup.closure {x | ∃ a, ∃ b ∈ 𝓑 a, ∃ l : List (Generator I n × (Fin n → I)),
+        a + (l.map (generatorDegree A n)).sum = d ∧ b • (l.map (coloredGenerator P)).prod = x} :=
+  (rfl)
+
+/-- A total-degree piece lies in an additive subgroup exactly when every homogeneous coefficient
+times a word in coloured generators of that total degree does. -/
+theorem totalGradedPiece_le_iff (d : ℤ) (H : AddSubgroup (QuiverHeckeAlgebra P n)) :
+    totalGradedPiece P 𝓑 n d ≤ H ↔
+      ∀ a, ∀ b ∈ 𝓑 a, ∀ l : List (Generator I n × (Fin n → I)),
+        a + (l.map (generatorDegree A n)).sum = d → b • (l.map (coloredGenerator P)).prod ∈ H := by
+  rw [totalGradedPiece_def, AddSubgroup.closure_le]
+  exact ⟨fun h a b hb l hl => h ⟨a, b, hb, l, hl, rfl⟩,
+    fun h _ ⟨a, b, hb, l, hl, hx⟩ => hx ▸ h a b hb l hl⟩
+
 /-- A homogeneous coefficient times a word in coloured generators lies in the piece of its total
 degree. -/
 theorem smul_prod_mem_totalGradedPiece {a d : ℤ} {b : B} (hb : b ∈ 𝓑 a)
@@ -162,6 +167,10 @@ theorem smul_mem_totalGradedPiece [SetLike.GradedMul 𝓑] {a d : ℤ} {b : B} (
   | zero => simp
   | add x y _ _ hx hy => simpa only [smul_add] using add_mem hx hy
   | neg x _ hx => simpa only [smul_neg] using neg_mem hx
+
+/-- The coefficient ring acts on the total-degree pieces by a graded action. -/
+instance [SetLike.GradedMul 𝓑] : SetLike.GradedSMul 𝓑 (totalGradedPiece P 𝓑 n) :=
+  ⟨fun _ _ _ _ hb hx => smul_mem_totalGradedPiece hb hx⟩
 
 /-- The total-degree pieces are closed under multiplication and contain `1` in degree `0`. -/
 instance [SetLike.GradedMonoid 𝓑] : SetLike.GradedMonoid (totalGradedPiece P 𝓑 n) where
@@ -199,24 +208,12 @@ theorem toAddSubgroup_gradedPiece (h𝓑 : ∀ a (b : B), b ∈ 𝓑 a ↔ a = 0
     (gradedPiece P n d).toAddSubgroup = totalGradedPiece P 𝓑 n d := by
   refine le_antisymm (fun x hx => ?_) ((AddSubgroup.closure_le _).mpr ?_)
   · rw [Submodule.mem_toAddSubgroup, gradedPiece_def, TauCeti.GradedAlgebra.wordSpan_def] at hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨l, hl, rfl⟩ := hx
-      simpa using smul_prod_mem_totalGradedPiece (P := P) ((h𝓑 0 1).mpr (.inl rfl))
-        (by rw [hl, zero_add])
+    induction hx using Submodule.closure_induction with
     | zero => exact zero_mem _
     | add x y _ _ hx hy => exact add_mem hx hy
-    | smul c x hxs hx =>
-      clear hxs
-      induction hx using AddSubgroup.closure_induction with
-      | mem x hx =>
-        obtain ⟨a, b, hb, l, hl, rfl⟩ := hx
-        rw [smul_smul]
-        refine smul_prod_mem_totalGradedPiece ((h𝓑 a _).mpr ?_) hl
-        exact ((h𝓑 a b).mp hb).imp id fun h => by rw [h, mul_zero]
-      | zero => simp
-      | add x y _ _ hx hy => simpa only [smul_add] using add_mem hx hy
-      | neg x _ hx => simpa only [smul_neg] using neg_mem hx
+    | smul_mem c x hx =>
+      obtain ⟨l, hl, rfl⟩ := hx
+      exact smul_prod_mem_totalGradedPiece ((h𝓑 0 c).mpr (.inl rfl)) (by rw [hl, zero_add])
   · rintro _ ⟨a, b, hb, l, hl, rfl⟩
     rcases (h𝓑 a b).mp hb with rfl | rfl
     · exact Submodule.smul_mem _ b (word_mem_gradedPiece P (by rw [← hl, zero_add]))
@@ -285,11 +282,13 @@ theorem degreeCoaction_coloredGenerator (s : Generator I n × (Fin n → I)) :
     simp only [coloredGenerator_idempotent, map_mul, map_e, rescaleAlgHom_e,
       generatorDegree_idempotent, T_zero, one_smul]
   | dot r =>
-    rw [coloredGenerator_dot, map_mul (map (decomposeLaurentRingHom 𝓑) rfl), map_y, map_e,
-      rescaleAlgHom_y_mul_e, map_mul, map_y, map_e, generatorDegree_dot, val_degreeDotScale]
+    simp only [coloredGenerator_dot, map_mul (map (decomposeLaurentRingHom 𝓑) rfl), map_y, map_e,
+      rescaleAlgHom_y_mul_e, map_mul (map (algebraMap B B[T;T⁻¹]) rfl), generatorDegree_dot,
+      val_degreeDotScale]
   | crossing r =>
-    rw [coloredGenerator_crossing, map_mul (map (decomposeLaurentRingHom 𝓑) rfl), map_psi, map_e,
-      rescaleAlgHom_psi_mul_e, map_mul, map_psi, map_e, generatorDegree_crossing]
+    simp only [coloredGenerator_crossing, map_mul (map (decomposeLaurentRingHom 𝓑) rfl), map_psi,
+      map_e, rescaleAlgHom_psi_mul_e, map_mul (map (algebraMap B B[T;T⁻¹]) rfl),
+      generatorDegree_crossing]
     congr 1
     by_cases h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩
     · rw [h, crossingScale_self, val_inv_degreeDotScale, SymmetrizableDatum.crossingDegree_self,
