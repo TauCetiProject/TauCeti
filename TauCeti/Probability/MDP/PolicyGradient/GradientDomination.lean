@@ -158,10 +158,8 @@ theorem exists_isPolicy_objective_sub_objective_le_fderiv (hγ : γ < 1) {μ ρ 
       simpa using hπ.sum_eq_one s
     exact Finite.exists_max (M.advantage γ π s)
   choose d hd using hmax
-  have hdet : IsPolicy fun s ↦ (Pi.single (d s) 1 : A → ℝ) :=
-    ⟨fun s a ↦ by by_cases h : a = d s <;> simp [h], fun s ↦ by simp⟩
-  refine ⟨_, hdet, objective_sub_objective_le_fderiv hγ hρ hπ hπ' hdet.sum_eq_one
-    (fun s a ↦ ?_) hC⟩
+  refine ⟨_, isPolicy_single d, objective_sub_objective_le_fderiv hγ hρ hπ hπ'
+    (isPolicy_single d).sum_eq_one (fun s a ↦ ?_) hC⟩
   simpa [Pi.single_apply] using hd s a
 
 end TauCeti.MDP
