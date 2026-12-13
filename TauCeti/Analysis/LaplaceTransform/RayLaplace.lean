@@ -102,6 +102,7 @@ the exponential kernel decays faster than `e^{-σ|t|}` along it, so it beats gro
 def rayLaplaceDomain (σ θ : ℝ) : Set ℂ :=
   {ζ | |ζ.im + θ| < π / 2 ∧ σ < (cexp (ζ + θ * I)).re}
 
+@[simp]
 theorem mem_rayLaplaceDomain {σ θ : ℝ} {ζ : ℂ} :
     ζ ∈ rayLaplaceDomain σ θ ↔ |ζ.im + θ| < π / 2 ∧ σ < (cexp (ζ + θ * I)).re := by
   rw [rayLaplaceDomain, mem_ofPred_eq]
