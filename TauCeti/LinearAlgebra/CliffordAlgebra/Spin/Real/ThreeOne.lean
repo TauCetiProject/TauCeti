@@ -133,15 +133,6 @@ private def realCliffordThreeOneVectorEven :
   -(CliffordAlgebra.rightIotaEven realCliffordFormThreeOne
     realCliffordThreeOneLastVector)
 
-private theorem coe_realCliffordThreeOneVectorEven (v : Fin 4 → ℝ) :
-    (realCliffordThreeOneVectorEven v : CliffordAlgebra realCliffordFormThreeOne) =
-      -(CliffordAlgebra.ι realCliffordFormThreeOne v *
-        CliffordAlgebra.ι realCliffordFormThreeOne realCliffordThreeOneLastVector) :=
-  by
-    rw [realCliffordThreeOneVectorEven, LinearMap.neg_apply]
-    exact congrArg Neg.neg (CliffordAlgebra.coe_rightIotaEven realCliffordFormThreeOne
-      realCliffordThreeOneLastVector v)
-
 private theorem realCliffordThreeOneEvenEquivComplexMatrix_vectorEven (v : Fin 4 → ℝ) :
     realCliffordThreeOneEvenEquivComplexMatrix (realCliffordThreeOneVectorEven v) =
       (realCliffordThreeOneVectorEquivHermitian v : Matrix (Fin 2) (Fin 2) ℂ) := by

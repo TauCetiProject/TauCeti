@@ -78,6 +78,16 @@ theorem inv_finiteWeilIdele_apply (β : R) (hc : c ≠ 0) (w : HeightOneSpectrum
   rw [hcoe]
   split_ifs <;> simp only [inv_inv, inv_one]
 
+/-- When the selector is the inverted integer itself, the inverse finite Weil idele has the
+valuation of `c` at every finite place. -/
+theorem valued_inv_finiteWeilIdele_self (hc : c ≠ 0) (w : HeightOneSpectrum R) :
+    Valued.v ((↑((finiteWeilIdele K c hc)⁻¹) : 𝔸ᶠ[R, K]) w) = w.intValuation c := by
+  classical
+  rw [inv_finiteWeilIdele_apply]
+  split_ifs with h
+  · rw [valuedAdicCompletion_eq_valuation', valuation_of_algebraMap]
+  · rw [map_one, intValuation_eq_one_iff.mpr h]
+
 /-- The inverse of the finite Weil idele is integral at every finite place. -/
 theorem inv_finiteWeilIdele_mem_integralAdeles (β : R) (hc : c ≠ 0) :
     (↑((finiteWeilIdele K β hc)⁻¹) : 𝔸ᶠ[R, K]) ∈ integralAdeles R K := by

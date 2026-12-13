@@ -45,7 +45,7 @@ theorem isTrace_pointTrace (x₀ : X) : IsTrace (pointTrace x₀) where
   map_add_of_nonneg f g hf hg := by
     have hf₀ : 0 ≤ f x₀ := hf x₀
     have hg₀ : 0 ≤ g x₀ := hg x₀
-    simp only [pointTrace_apply, ContinuousMap.add_apply, add_eq_zero_iff_of_nonneg hf₀ hg₀]
+    simp only [pointTrace_apply, add_apply, add_eq_zero_iff_of_nonneg hf₀ hg₀]
     by_cases h₁ : f x₀ = 0 <;> by_cases h₂ : g x₀ = 0 <;> simp [h₁, h₂]
   map_nnreal_smul_of_nonneg c f _ := by
     rcases eq_or_ne c 0 with rfl | hc

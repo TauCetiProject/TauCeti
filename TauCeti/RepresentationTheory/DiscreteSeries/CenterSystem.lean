@@ -248,6 +248,14 @@ variable (K) in
 /-- Definitional unfolding of `TauCeti.DiscreteSeries.CenterSystem.sign`. -/
 theorem sign_def (B : Finset C) (y : ℤ) : K.sign B y = (-1) ^ #{c ∈ Bᶜ | K.Flips c y} := by rfl
 
+/-- The sign of `y` is `(-1) ^ #S` for the set `S` of the centers outside `B` that flip `y`. -/
+theorem sign_eq_neg_one_pow_card {B : Finset C} {y : ℤ} (S : Finset C)
+    (hS : ∀ c, c ∈ S ↔ c ∉ B ∧ K.Flips c y) : K.sign B y = (-1) ^ #S := by
+  rw [sign_def]
+  congr 2
+  ext c
+  rw [hS, mem_filter, mem_compl]
+
 variable (K) in
 /-- With the blocks of all centers, every entry has sign `1`. -/
 @[simp] theorem sign_univ (y : ℤ) : K.sign univ y = 1 := by simp [sign_def]

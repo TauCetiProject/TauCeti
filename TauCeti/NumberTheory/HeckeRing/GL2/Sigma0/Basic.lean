@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+public import TauCeti.NumberTheory.ModularForms.SlashActionRat
 
 import Mathlib.Data.ZMod.Units
 
@@ -69,8 +70,11 @@ positive-determinant part of `Σ₀(N)`.
   conjugation by `ι` negates the off-diagonal entries; on `Γ₀(N)` it is
   `Matrix.SpecialLinearGroup.conjJ` (`HeckeRing.GL2.Sigma0.coe_iota_mul_gamma0ToSigma0_mul_iota`),
   so `ι γ = conjJ γ ι` (`HeckeRing.GL2.Sigma0.iota_mul_gamma0ToSigma0`).
-* `HeckeRing.GL2.Sigma0.toGL_iota_smul_infty`, `HeckeRing.GL2.Sigma0.toGL_iota_smul_coe`: `ι`
-  fixes `∞` and acts on the rational cusps by `x ↦ -x`.
+* `HeckeRing.GL2.Sigma0.toGL_iota`: the image of `ι` in `GL₂(ℚ)` is the rational reflection
+  `TauCeti.UpperHalfPlane.ratJ`, the lift of `UpperHalfPlane.J` by which the slash of a form is
+  its conjugate form, and so (`HeckeRing.GL2.Sigma0.toGL_iota_smul_infty`,
+  `HeckeRing.GL2.Sigma0.toGL_iota_smul_coe`) `ι` fixes `∞` and acts on the rational cusps by
+  `x ↦ -x`.
 * `HeckeRing.GL2.Sigma0.commute_iota_scale`, `HeckeRing.GL2.Sigma0.exists_upperTri_mul_iota_eq`:
   `ι` commutes with `!![p, 0; 0, 1]`, and `!![1, b; 0, p] ι` lies in the right coset of `Γ₀(N)` of
   `ι !![1, -b; 0, p]`, so conjugation by `ι` permutes the right cosets of the Hecke operators.
@@ -336,19 +340,25 @@ theorem iota_mul_gamma0ToSigma0 (γ : Gamma0 N) :
   congr 1
   exact Subtype.ext <| by rw [coe_iota_mul_gamma0ToSigma0_mul_iota, coe_gamma0ToSigma0]
 
+/-- The image of `ι` in `GL₂(ℚ)` is the rational reflection `TauCeti.UpperHalfPlane.ratJ`, the
+lift of `UpperHalfPlane.J`: so `ι` acts on `ℍ` by `τ ↦ -conj τ`, and the slash by it is the
+conjugate form (`TauCeti.UpperHalfPlane.slash_ratJ_apply`). -/
+theorem toGL_iota : toGL N (iota N) = TauCeti.UpperHalfPlane.ratJ :=
+  TauCeti.UpperHalfPlane.eq_ratJ_iff.mpr <| by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+
 /-- `ι` fixes the cusp `∞`. -/
 @[simp]
 theorem toGL_iota_smul_infty :
     toGL N (iota N) • (OnePoint.infty : OnePoint ℚ) = OnePoint.infty := by
-  rw [OnePoint.smul_infty_eq_self_iff, coe_toGL]
-  simp
+  rw [toGL_iota, TauCeti.UpperHalfPlane.ratJ_smul_infty]
 
 /-- `ι` acts on the rational cusps by `x ↦ -x`. -/
 @[simp]
 theorem toGL_iota_smul_coe (x : ℚ) :
     toGL N (iota N) • (x : OnePoint ℚ) = ((-x : ℚ) : OnePoint ℚ) := by
-  rw [OnePoint.smul_some_eq_ite, coe_toGL]
-  simp
+  rw [toGL_iota, TauCeti.UpperHalfPlane.ratJ_smul_coe]
 
 /-- `ι` commutes with the diagonal matrix `!![p, 0; 0, 1]`. -/
 theorem commute_iota_scale (p : ℕ) (hp : 0 < p) (hpN : p.Coprime N) :

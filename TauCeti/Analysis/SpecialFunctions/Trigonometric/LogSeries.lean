@@ -12,7 +12,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Fourier.AbsSin
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 import TauCeti.NumberTheory.Harmonic.Remainder
 

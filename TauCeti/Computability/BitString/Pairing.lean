@@ -38,6 +38,13 @@ theorem delim_eq_flatMap (x : List Bool) :
     delim x = (x.flatMap fun b => [true, b]) ++ [false] :=
   encodeList_eq_flatMap (fun b => [b]) x
 
+/-- Delimiting a unary string writes two one bits per digit and a closing zero. -/
+theorem delim_replicate_true (n : ℕ) :
+    delim (List.replicate n true) = List.replicate (n + n) true ++ [false] := by
+  have pair : [true, true] = List.replicate 2 true := rfl
+  simp only [delim_eq_flatMap, List.flatMap_replicate, pair, List.flatten_replicate_replicate,
+    Nat.mul_two]
+
 @[simp]
 theorem length_delim (x : List Bool) : (delim x).length = 2 * x.length + 1 := by
   rw [delim_eq_flatMap]
