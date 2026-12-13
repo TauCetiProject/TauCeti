@@ -172,6 +172,7 @@ theorem representation_ofLoop_ofSign (a : ZMod 2) (f : C → R) :
   simp
 
 /-- **The central element `x_{-1}` of the diagonal extension acts by `-1`.** -/
+@[simp]
 theorem representation_ofLoop_neg_one (f : C → R) :
     representation R θ (ofLoop (-1)) f = -f := by
   simp [← CodeLoop.ofSign_one]
@@ -186,6 +187,7 @@ theorem representation_dotProduct_representation [Fintype C] (g : DiagonalExtens
 
 /-- The trace of a sign `x_{±1}` of the diagonal extension on the functions on the code is plus
 or minus the number of codewords. -/
+@[simp]
 theorem trace_representation_ofLoop_ofSign (a : ZMod 2) :
     LinearMap.trace R (C → R) (representation R θ (ofLoop (CodeLoop.ofSign a))) =
       (-1 : ℤˣ) ^ a • (Nat.card C : R) := by
@@ -197,6 +199,7 @@ theorem trace_representation_ofLoop_ofSign (a : ZMod 2) :
 
 /-- The trace of the central element `x_{-1}` of the diagonal extension on the functions on the
 code is minus the number of codewords. -/
+@[simp]
 theorem trace_representation_ofLoop_neg_one :
     LinearMap.trace R (C → R) (representation R θ (ofLoop (-1))) = -(Nat.card C : R) := by
   simp [← CodeLoop.ofSign_one, trace_representation_ofLoop_ofSign]
