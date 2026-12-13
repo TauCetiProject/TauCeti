@@ -38,6 +38,20 @@ lemma lift_curry_ihom_ev_app {A W Y Z : C} [Closed A] (a : W ⟶ A) (b : W ⟶ Y
     (f : A ⊗ Y ⟶ Z) : lift a (b ≫ curry f) ≫ (ihom.ev A).app Z = lift a b ≫ f := by
   rw [← lift_whiskerLeft, Category.assoc, whiskerLeft_curry_ihom_ev_app]
 
+/-- The identity family evaluates to the first projection. -/
+@[simp]
+lemma uncurry_id_eq_fst (A : C) [Closed A] :
+    uncurry (id A) = fst A (𝟙_ C) := by
+  rw [id_eq, uncurry_curry, rightUnitor_hom]
+
+/-- Composing a family with the constant identity family on its source leaves it unchanged. -/
+@[reassoc (attr := simp)]
+lemma lift_toUnit_id_comp {A B P : C} [Closed A] (f : P ⟶ (ihom A).obj B) :
+    lift (toUnit P ≫ id A) f ≫ comp A A B = f := by
+  have pair : lift (toUnit P ≫ id A) f = f ≫ (λ_ _).inv ≫ id A ▷ _ := by
+    apply CartesianMonoidalCategory.hom_ext <;> simp
+  rw [pair, Category.assoc, Category.assoc, id_comp, Category.comp_id]
+
 /-- Composition of two internal families uses the same parameter in both evaluations. -/
 lemma uncurry_lift_comp {A B D P : C} [Closed A] [Closed B]
     (f : P ⟶ (ihom A).obj B) (g : P ⟶ (ihom B).obj D) :
@@ -50,5 +64,13 @@ lemma uncurry_lift_comp {A B D P : C} [Closed A] [Closed B]
     · simp
   rw [← Category.assoc, h, lift_whiskerRight_assoc]
   simp [uncurry_eq, lift_whiskerLeft_assoc]
+
+/-- The uncurried composition map evaluates the two projections successively. -/
+lemma uncurry_comp_eq_lift (A B D : C) [Closed A] [Closed B] :
+    uncurry (comp A B D) =
+      lift (uncurry (fst ((ihom A).obj B) ((ihom B).obj D))) (snd A _) ≫
+        uncurry (snd ((ihom A).obj B) ((ihom B).obj D)) := by
+  simpa only [lift_fst_snd, Category.id_comp] using
+    uncurry_lift_comp (fst ((ihom A).obj B) ((ihom B).obj D)) (snd _ _)
 
 end CategoryTheory.MonoidalClosed

@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
 For a map `p : X ⟶ B`, the isomorphism `SSet.ihomOver.fstIso` identifies maps over `B` from
 `X` to `B ⊗ Z` with maps from `X` to `Z`. Its inverse sends a map to its graph over `p`.
 This file proves naturality in both variables for families with arbitrary simplicial
-parameters. Equivalently, the total space and the constant family form an enriched adjunction.
+parameters.
 
 The graph of the identity is the universal map from `X` over `B` to a constant family.
 For a left fibration this supplies the total-space side of the colimit comparison
@@ -29,11 +29,6 @@ universe u
 namespace SSet.ihomOver
 
 variable {B X Y Z P : SSet.{u}} {p : X ⟶ B} {q : Y ⟶ B}
-
-/-- The comparison forgets the first component of a family of maps into a product. -/
-lemma uncurry_comp_fstIso_hom (f : P ⟶ ihomOver (fst B Y) p) :
-    uncurry (f ≫ (fstIso p Y).hom) = (homEquiv f).val ≫ snd B Y := by
-  rw [fstIso_hom, ← Category.assoc, uncurry_natural_right, homEquiv_apply_coe]
 
 /-- Enriched naturality of the graph correspondence in the source over the base. -/
 lemma compHom_fstIso_hom (f : P ⟶ ihomOver q p) (g : P ⟶ ihomOver (fst B Z) q) :
@@ -54,6 +49,17 @@ lemma constMap_fstIso_hom (B Y Z : SSet.{u}) :
     constMap B Y Z ≫ (fstIso (fst B Y) Z).hom = (MonoidalClosed.pre (snd B Y)).app Z := by
   simp only [constMap, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
+/-- A family of constant-family maps preserves the base coordinate and acts on the second
+coordinate by the original family. -/
+@[simp]
+lemma homEquiv_comp_constMap_coe (B : SSet.{u}) (g : P ⟶ (ihom Y).obj Z) :
+    (homEquiv (g ≫ constMap B Y Z)).val =
+      lift (fst (B ⊗ Y) P ≫ fst B Y) (snd B Y ▷ P ≫ uncurry g) := by
+  apply CartesianMonoidalCategory.hom_ext
+  · rw [(homEquiv _).property, lift_fst]
+  · rw [← uncurry_comp_fstIso_hom, Category.assoc, constMap_fstIso_hom,
+      uncurry_pre_app, lift_snd]
+
 /-- Enriched naturality of the graph correspondence in the target. -/
 lemma compHom_constMap_fstIso_hom (f : P ⟶ ihomOver (fst B Y) p) (g : P ⟶ (ihom Y).obj Z) :
     compHom f (g ≫ constMap B Y Z) ≫ (fstIso p Z).hom =
@@ -64,14 +70,13 @@ lemma compHom_constMap_fstIso_hom (f : P ⟶ ihomOver (fst B Y) p) (g : P ⟶ (i
     uncurry_comp_fstIso_hom, homEquiv_apply_coe]
 
 /-- The constant family functor preserves enriched identities. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma id_constMap (B Y : SSet.{u}) :
     MonoidalClosed.id Y ≫ constMap B Y Y = id (fst B Y) := by
   rw [← cancel_mono (fstIso (fst B Y) Y).hom, Category.assoc, constMap_fstIso_hom]
   apply uncurry_injective
-  rw [uncurry_pre_app, MonoidalClosed.id_eq, uncurry_curry, rightUnitor_hom,
-    whiskerRight_fst, uncurry_comp_fstIso_hom, homEquiv_apply_coe,
-    id_ι, MonoidalClosed.id_eq, uncurry_curry, rightUnitor_hom]
+  rw [uncurry_pre_app, uncurry_comp_fstIso_hom, homEquiv_apply_coe]
+  simp [rightUnitor_hom]
 
 /-- The constant family functor preserves enriched composition. -/
 @[reassoc]
@@ -83,17 +88,7 @@ lemma comp_constMap (B X Y Z : SSet.{u}) :
     Category.assoc, constMap_fstIso_hom]
   apply uncurry_injective
   rw [uncurry_pre_app, uncurry_lift_comp, uncurry_pre_app]
-  have h := uncurry_lift_comp (fst ((ihom X).obj Y) ((ihom Y).obj Z)) (snd _ _)
-  rw [lift_fst_snd, Category.id_comp] at h
-  rw [h, comp_lift_assoc, whiskerRight_snd]
-
-/-- The graph of the identity is the map over the base with components `p` and `𝟙 X`. -/
-lemma homEquiv_id_fstIso_inv_coe (p : X ⟶ B) :
-    (homEquiv (MonoidalClosed.id X ≫ (fstIso p X).inv)).val =
-      fst X _ ≫ lift p (𝟙 X) := by
-  rw [homEquiv_comp_coe, homEquiv_fstIso_inv_coe, comp_lift,
-    whiskerLeft_fst_assoc, ← uncurry_eq, MonoidalClosed.id_eq, uncurry_curry,
-    rightUnitor_hom, comp_lift, Category.comp_id]
+  rw [uncurry_comp_eq_lift, comp_lift_assoc, whiskerRight_snd]
 
 /-- Every parametrized map to a constant family factors through the graph of the identity.
 The unique factor is obtained by projecting onto the second component. -/
@@ -103,10 +98,6 @@ lemma compHom_id_fstIso_inv_constMap_iff (f : P ⟶ (ihom X).obj Z)
       f = g ≫ (fstIso p Z).hom := by
   rw [← cancel_mono (fstIso p Z).hom, compHom_constMap_fstIso_hom,
     Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  have h : lift (toUnit P ≫ MonoidalClosed.id X) f ≫ MonoidalClosed.comp X X Z = f := by
-    apply uncurry_injective
-    rw [uncurry_lift_comp, uncurry_natural_left, MonoidalClosed.id_eq, uncurry_curry,
-      rightUnitor_hom, whiskerLeft_fst, lift_fst_snd, Category.id_comp]
-  rw [h]
+  rw [lift_toUnit_id_comp]
 
 end SSet.ihomOver
