@@ -30,10 +30,10 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   mass it is at most the larger of the two diameters (`TauCeti.ghpEDist_le_max_ediam`,
   `TauCeti.ghpEDist_le_max_diam`), so it is finite when both spaces are moreover bounded
   (`TauCeti.ghpEDist_ne_top`).
-* It only depends on the measured-isometry classes of the two spaces
-  (`TauCeti.ghpEDist_congr`): measured-isometric spaces are at distance `0`
-  (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`), and the triangle inequality transports the
-  distance along such identifications.
+* For metric spaces whose open sets are measurable, it only depends on the measured-isometry
+  classes of the two spaces (`TauCeti.ghpEDist_congr`): measured-isometric spaces are at distance
+  `0` (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`), and the triangle inequality transports
+  the distance along such identifications.
 
 ## Main definitions
 
