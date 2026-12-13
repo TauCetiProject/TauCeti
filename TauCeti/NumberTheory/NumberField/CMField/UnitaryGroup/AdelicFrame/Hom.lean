@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The space of maps between two hermitian spaces with an adelic frame
@@ -38,6 +39,7 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 
 * `TauCeti.adelicUnitaryGroup.coe_onHom_fst`, `TauCeti.adelicUnitaryGroup.coe_onHom_snd`: the
   components of `onHom (g, h)` are `h_∞ ⊗ (g_∞⁻¹)ᵀ` and `h_f ⊗ (g_f⁻¹)ᵀ`.
+* `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
 * `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_fst`,
   `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_snd`: on matrices read as vectors
   indexed by `n′ × n`, these components act as `X ↦ h X g⁻¹`.
@@ -190,6 +192,47 @@ theorem coe_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
       ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) ⊗ₖ
         (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)ᵀ := by
   rw [coe_onHom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+
+/-- The homomorphism `(g, h) ↦ (x ↦ h x g⁻¹)` from `G(s) × G(s′)` to `G(pairSigns s′ s)` is
+continuous. -/
+@[fun_prop]
+theorem continuous_onHom : Continuous (onHom E s s') := by
+  -- The components of `onHom p` are Kronecker products of components of `p` and of their
+  -- inverses; those of `(onHom p)⁻¹ = onHom p⁻¹` follow by composing with inversion.
+  have h₁ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_fst
+  have h₂ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_snd
+  have hval : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      ((((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).1 :
+          GL (n' × n) (InfiniteAdeleRing E)) : Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)),
+        (((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).2 :
+          GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E])) := by
+    simp only [coe_onHom_fst, coe_onHom_snd]
+    exact ((Units.continuous_val.comp h₂.fst).matrix_kronecker
+        (Units.continuous_coe_inv.comp h₁.fst).matrix_transpose).prodMk
+      ((Units.continuous_val.comp h₂.snd).matrix_kronecker
+        (Units.continuous_coe_inv.comp h₁.snd).matrix_transpose)
+  -- `(onHom p)⁻¹ = onHom p⁻¹`, whose components are Kronecker products of `h⁻¹` and `gᵀ`.
+  have hinv : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      ((((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).1⁻¹ :
+          GL (n' × n) (InfiniteAdeleRing E)) : Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)),
+        (((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).2⁻¹ :
+          GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E])) := by
+    have h (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+        (onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E])⁻¹ =
+          onHom E s s' p⁻¹ := by
+      rw [map_inv, Subgroup.coe_inv]
+    simp only [← Prod.fst_inv (G := GL (n' × n) (InfiniteAdeleRing E)) (H := GL (n' × n) 𝔸ᶠ[E]),
+      ← Prod.snd_inv (G := GL (n' × n) (InfiniteAdeleRing E)) (H := GL (n' × n) 𝔸ᶠ[E]), h,
+      coe_onHom_fst, coe_onHom_snd, Prod.fst_inv, Prod.snd_inv, Subgroup.coe_inv, inv_inv]
+    exact ((Units.continuous_coe_inv.comp h₂.fst).matrix_kronecker
+        (Units.continuous_val.comp h₁.fst).matrix_transpose).prodMk
+      ((Units.continuous_coe_inv.comp h₂.snd).matrix_kronecker
+        (Units.continuous_val.comp h₁.snd).matrix_transpose)
+  refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _ <;>
+    refine Units.continuous_iff.2 ⟨?_, ?_⟩
+  exacts [hval.fst, hinv.fst, hval.snd, hinv.snd]
 
 /-- At the infinite places, `onHom (g, h)` acts on an `n′ × n` matrix `X`, read as the vector
 `(i, j) ↦ X i j`, as `X ↦ h_∞ X g_∞⁻¹`. -/
