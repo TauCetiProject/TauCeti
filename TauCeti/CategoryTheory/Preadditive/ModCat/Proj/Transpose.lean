@@ -59,26 +59,10 @@ section Functor
 variable (C) in
 /-- The Auslander–Bridger transpose as a contravariant functor of the presentation: a morphism
 `a : g ⟶ f` of presentations dualizes to a morphism of the dual presentations (`projDualArrow`),
-and so induces a map `Tr f ⟶ Tr g` of their cokernels (`presentationCokernel`). The object
-function is spelled `transpose` so that the values unfold reducibly to cokernels. -/
-abbrev transposeFunctor : (Arrow (proj C).FullSubcategory)ᵒᵖ ⥤ ModCat.{v} Cᵒᵖ where
-  obj f := transpose f.unop.hom
-  map a := (ofFinitelyPresented Cᵒᵖ).map ((presentationCokernel Cᵒᵖ).map ((projDualArrow C).map a))
-  map_id f := (projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ).map_id f
-  map_comp a b :=
-    (projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ).map_comp a b
-
-instance : (transposeFunctor C).Additive :=
-  inferInstanceAs (projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ).Additive
-
-/-- The map of transposes induced by a morphism of presentations is induced on cokernels by the
-dual of the source component. -/
-@[reassoc]
-theorem π_transposeFunctor_map {f g : (Arrow (proj C).FullSubcategory)ᵒᵖ} (a : f ⟶ g) :
-    cokernel.π ((projDualFunctor C).map f.unop.hom.op).hom ≫ (transposeFunctor C).map a =
-      ((projDualFunctor C).map a.unop.left.op).hom ≫
-        cokernel.π ((projDualFunctor C).map g.unop.hom.op).hom :=
-  cokernel.π_desc _ _ _
+and so induces a map `Tr f ⟶ Tr g` of their cokernels (`presentationCokernel`). Its value at `f`
+unfolds to `transpose f.unop.hom`. -/
+abbrev transposeFunctor : (Arrow (proj C).FullSubcategory)ᵒᵖ ⥤ ModCat.{v} Cᵒᵖ :=
+  projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ
 
 end Functor
 
@@ -165,15 +149,23 @@ theorem transposeTensorObjAddEquiv_tensor_map_transposeFunctor_map_symm_mk
     transposeTensorObjAddEquiv g.hom M ((tensor.map ((transposeFunctor C).map a.op)).app M
         ((transposeTensorObjAddEquiv f.hom M).symm φ)) =
       (a.left.hom ≫ φ : (g.left.obj ⟶ M) ⧸ (Preadditive.leftComp M g.hom.hom).range) := by
+  -- The square `π_f ≫ Tr a = (a.left)^∨ ≫ π_g` of right modules, tensored with `M`.
+  have hsq : (tensor.map (cokernel.π ((projDualFunctor C).map f.hom.op).hom)).app M ≫
+      (tensor.map ((transposeFunctor C).map a.op)).app M =
+      (tensor.map ((projDualFunctor C).map a.left.op).hom).app M ≫
+        (tensor.map (cokernel.π ((projDualFunctor C).map g.hom.op).hom)).app M := by
+    have e := π_ofFinitelyPresented_map_presentationCokernel_map ((projDualArrow C).map a.op)
+    exact congrArg (fun t ↦ NatTrans.app t M)
+      ((tensor.map_comp _ _).symm.trans ((congrArg tensor.map e).trans (tensor.map_comp _ _)))
+  -- The square evaluated at the chosen element, with both sides spelled through the cokernels
+  -- so that it rewrites the goal.
   have h : (tensor.map ((transposeFunctor C).map a.op)).app M
       ((tensor.map (cokernel.π ((projDualFunctor C).map f.hom.op).hom)).app M
         ((tensorObjProjDualAddEquiv f.left M).symm φ)) =
       (tensor.map (cokernel.π ((projDualFunctor C).map g.hom.op).hom)).app M
         ((tensor.map ((projDualFunctor C).map a.left.op).hom).app M
-          ((tensorObjProjDualAddEquiv f.left M).symm φ)) := by
-    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-      ← NatTrans.comp_app, ← Functor.map_comp, ← Functor.map_comp, π_transposeFunctor_map,
-      Quiver.Hom.unop_op]
+          ((tensorObjProjDualAddEquiv f.left M).symm φ)) :=
+    ConcreteCategory.congr_hom hsq _
   rw [transposeTensorObjAddEquiv_symm_mk, h, transposeTensorObjAddEquiv_tensor_map_π,
     tensorObjProjDualAddEquiv_naturality_left, AddEquiv.apply_symm_apply]
 

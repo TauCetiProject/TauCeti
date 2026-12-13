@@ -128,6 +128,13 @@ theorem factorIdeal_le_comap {D : Type u'} [Category.{v'} D] [Preadditive D]
     rw [TauCeti.MorphismIdeal.mem_comap_hom, F.map_comp]
     exact comp_mem_factorIdeal (hF _ hZ) _ _
 
+/-- An additive functor vanishing on the `P`-objects kills every morphism of `factorIdeal P`, so
+it factors through the quotient by that ideal. -/
+theorem factorIdeal_le_kerIdeal {D : Type u'} [Category.{v'} D] [Preadditive D] (F : C ⥤ D)
+    [F.Additive] (hF : ∀ Z, P Z → IsZero (F.obj Z)) : factorIdeal P ≤ F.kerIdeal :=
+  factorIdeal_le_iff.2 fun hZ i p ↦ by
+    rw [Functor.mem_kerIdeal_hom, F.map_comp, (hF _ hZ).eq_of_tgt (F.map i) 0, zero_comp]
+
 /-- If `P` is nonempty and closed under binary products, every member of `factorIdeal P` is a
 single morphism factoring through a `P`-object. -/
 theorem factorsThrough_of_mem_factorIdeal [HasBinaryBiproducts C] [P.Nonempty]

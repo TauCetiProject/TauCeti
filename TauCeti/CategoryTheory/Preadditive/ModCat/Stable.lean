@@ -213,40 +213,6 @@ instance : (ofPresentationFunctor C).Additive := by
   rw [ofPresentationFunctor_eq]
   infer_instance
 
-variable (C) in
-/-- In the projective stable category of all modules, the class of the cokernel of a presentation
-is the stable class of the cokernel, naturally in the presentation. -/
-def ofPresentationFunctorCompStableFPToProjectiveStableIso :
-    ofPresentationFunctor C ⋙ stableFPToProjectiveStable C ≅
-      presentationCokernel C ⋙ ofFinitelyPresented C ⋙
-        (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor :=
-  eqToIso (by
-    rw [ofPresentationFunctor_eq, Functor.assoc, stableFPFunctor_comp_stableFPToProjectiveStable])
-
-/-- A stable map `u : coker g ⟶ coker f` between cokernels of presentations, as a map in the
-projective stable category of all modules. -/
-def cokernelProjectiveStableMap {f g : Arrow (proj C).FullSubcategory}
-    (u : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f) :
-    (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel g.hom.hom) ⟶
-      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom) :=
-  (ofPresentationFunctorCompStableFPToProjectiveStableIso C).inv.app g ≫
-    (stableFPToProjectiveStable C).map u ≫
-      (ofPresentationFunctorCompStableFPToProjectiveStableIso C).hom.app f
-
-/-- The stable class of a morphism `a` of presentations is the stable class of the induced map
-of cokernels. -/
-@[simp]
-theorem cokernelProjectiveStableMap_ofPresentationFunctor_map
-    {f g : Arrow (proj C).FullSubcategory} (a : g ⟶ f) :
-    cokernelProjectiveStableMap ((ofPresentationFunctor C).map a) =
-      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
-        ((ofFinitelyPresented C).map ((presentationCokernel C).map a)) := by
-  have h := (ofPresentationFunctorCompStableFPToProjectiveStableIso C).hom.naturality a
-  dsimp only [Functor.comp_map] at h
-  -- The objects of the two composites agree only up to unfolding the functors, so the
-  -- naturality square is applied by unification rather than by rewriting.
-  exact (congrArg (_ ≫ ·) h).trans (Iso.inv_hom_id_app_assoc _ _ _)
-
 /-- The functor `ofPresentationFunctor` takes a presentation to the class of its cokernel. -/
 @[simp]
 theorem ofPresentationFunctor_obj (f : Arrow (proj C).FullSubcategory) :
@@ -334,6 +300,86 @@ theorem ofPresentationFunctor_map_eq_zero_iff {f g : Arrow (proj C).FullSubcateg
       simp [m, ψ, Preadditive.sub_comp]
     exact ObjectProperty.hom_ext _
       (congrArg (fun φ : cokernel f.hom.hom ⟶ cokernel g.hom.hom ↦ φ.hom) h)
+
+variable (C) in
+/-- In the projective stable category of all modules, the class of the cokernel of a presentation
+is the stable class of the cokernel, naturally in the presentation. -/
+def ofPresentationFunctorCompStableFPToProjectiveStableIso :
+    ofPresentationFunctor C ⋙ stableFPToProjectiveStable C ≅
+      presentationCokernel C ⋙ ofFinitelyPresented C ⋙
+        (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor :=
+  eqToIso (by
+    rw [ofPresentationFunctor_eq, Functor.assoc, stableFPFunctor_comp_stableFPToProjectiveStable])
+
+/-- A stable map `u : coker g ⟶ coker f` between cokernels of presentations, as a map in the
+projective stable category of all modules. -/
+def cokernelProjectiveStableMap {f g : Arrow (proj C).FullSubcategory}
+    (u : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f) :
+    (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel g.hom.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom) :=
+  (ofPresentationFunctorCompStableFPToProjectiveStableIso C).inv.app g ≫
+    (stableFPToProjectiveStable C).map u ≫
+      (ofPresentationFunctorCompStableFPToProjectiveStableIso C).hom.app f
+
+/-- The stable class of a morphism `a` of presentations is the stable class of the induced map
+of cokernels. -/
+@[simp]
+theorem cokernelProjectiveStableMap_ofPresentationFunctor_map
+    {f g : Arrow (proj C).FullSubcategory} (a : g ⟶ f) :
+    cokernelProjectiveStableMap ((ofPresentationFunctor C).map a) =
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
+        ((ofFinitelyPresented C).map ((presentationCokernel C).map a)) := by
+  have h := (ofPresentationFunctorCompStableFPToProjectiveStableIso C).hom.naturality a
+  dsimp only [Functor.comp_map] at h
+  -- The objects of the two composites agree only up to unfolding the functors, so the
+  -- naturality square is applied by unification rather than by rewriting.
+  exact (congrArg (_ ≫ ·) h).trans (Iso.inv_hom_id_app_assoc _ _ _)
+
+/-- The cokernel stable map of the identity is the identity. -/
+@[simp]
+theorem cokernelProjectiveStableMap_id (f : Arrow (proj C).FullSubcategory) :
+    cokernelProjectiveStableMap (𝟙 ((ofPresentationFunctor C).obj f)) = 𝟙 _ := by
+  rw [← (ofPresentationFunctor C).map_id, cokernelProjectiveStableMap_ofPresentationFunctor_map]
+  simp only [CategoryTheory.Functor.map_id]
+  rfl
+
+/-- The cokernel stable map preserves composition. -/
+@[simp]
+theorem cokernelProjectiveStableMap_comp {f g h : Arrow (proj C).FullSubcategory}
+    (u : (ofPresentationFunctor C).obj h ⟶ (ofPresentationFunctor C).obj g)
+    (u' : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f) :
+    cokernelProjectiveStableMap (u ≫ u') =
+      cokernelProjectiveStableMap u ≫ cokernelProjectiveStableMap u' := by
+  obtain ⟨a, rfl⟩ := (ofPresentationFunctor C).map_surjective u
+  obtain ⟨a', rfl⟩ := (ofPresentationFunctor C).map_surjective u'
+  rw [← Functor.map_comp, cokernelProjectiveStableMap_ofPresentationFunctor_map,
+    cokernelProjectiveStableMap_ofPresentationFunctor_map,
+    cokernelProjectiveStableMap_ofPresentationFunctor_map]
+  simp only [Functor.map_comp]
+  rfl
+
+/-- The cokernel stable map of zero is zero. -/
+@[simp]
+theorem cokernelProjectiveStableMap_zero (f g : Arrow (proj C).FullSubcategory) :
+    cokernelProjectiveStableMap
+        (0 : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f) = 0 := by
+  rw [← (ofPresentationFunctor C).map_zero, cokernelProjectiveStableMap_ofPresentationFunctor_map]
+  simp only [Functor.map_zero]
+  rfl
+
+/-- The cokernel stable map preserves addition. -/
+@[simp]
+theorem cokernelProjectiveStableMap_add {f g : Arrow (proj C).FullSubcategory}
+    (u u' : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f) :
+    cokernelProjectiveStableMap (u + u') =
+      cokernelProjectiveStableMap u + cokernelProjectiveStableMap u' := by
+  obtain ⟨a, rfl⟩ := (ofPresentationFunctor C).map_surjective u
+  obtain ⟨a', rfl⟩ := (ofPresentationFunctor C).map_surjective u'
+  rw [← Functor.map_add, cokernelProjectiveStableMap_ofPresentationFunctor_map,
+    cokernelProjectiveStableMap_ofPresentationFunctor_map,
+    cokernelProjectiveStableMap_ofPresentationFunctor_map]
+  simp only [Functor.map_add]
+  rfl
 
 end StableFP
 

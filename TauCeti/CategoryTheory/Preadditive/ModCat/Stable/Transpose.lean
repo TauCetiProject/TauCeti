@@ -194,17 +194,20 @@ theorem transposeProjectiveStableMap_ofPresentationFunctor_map (a : g ⟶ f) :
     transposeProjectiveStableMap ((ofPresentationFunctor C).map a) =
       (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map
         ((transposeFunctor C).map a.op) := by
-  have h := (stableTransposeProjectiveStableIso C).inv.naturality a.op
+  have h := (stableTransposeProjectiveStableIso C).hom.naturality a.op
   dsimp only [Functor.comp_map, Functor.op_map] at h
   rw [Quiver.Hom.unop_op] at h
-  rw [transposeProjectiveStableMap, ← Category.assoc, ← h, Category.assoc, Iso.inv_hom_id_app,
-    Category.comp_id]
+  -- The objects of the two composites agree only up to unfolding `transposeFunctor`, so the
+  -- naturality square is applied by unification rather than by rewriting.
+  exact (congrArg (_ ≫ ·) h).trans (Iso.inv_hom_id_app_assoc _ _ _)
 
 /-- The transpose of the identity is the identity. -/
 @[simp]
 theorem transposeProjectiveStableMap_id (f : Arrow (proj C).FullSubcategory) :
     transposeProjectiveStableMap (𝟙 ((ofPresentationFunctor C).obj f)) = 𝟙 _ := by
-  simp [transposeProjectiveStableMap]
+  rw [← (ofPresentationFunctor C).map_id, transposeProjectiveStableMap_ofPresentationFunctor_map]
+  simp only [op_id, CategoryTheory.Functor.map_id]
+  rfl
 
 /-- The transpose reverses composition. -/
 @[simp]
@@ -213,7 +216,36 @@ theorem transposeProjectiveStableMap_comp
     (u' : (ofPresentationFunctor C).obj h ⟶ (ofPresentationFunctor C).obj g) :
     transposeProjectiveStableMap (u' ≫ u) =
       transposeProjectiveStableMap u ≫ transposeProjectiveStableMap u' := by
-  simp [transposeProjectiveStableMap]
+  obtain ⟨a, rfl⟩ := (ofPresentationFunctor C).map_surjective u
+  obtain ⟨a', rfl⟩ := (ofPresentationFunctor C).map_surjective u'
+  rw [← Functor.map_comp, transposeProjectiveStableMap_ofPresentationFunctor_map,
+    transposeProjectiveStableMap_ofPresentationFunctor_map,
+    transposeProjectiveStableMap_ofPresentationFunctor_map]
+  simp only [op_comp, Functor.map_comp]
+  rfl
+
+/-- The transpose of zero is zero. -/
+@[simp]
+theorem transposeProjectiveStableMap_zero (f g : Arrow (proj C).FullSubcategory) :
+    transposeProjectiveStableMap
+        (0 : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f) = 0 := by
+  rw [← (ofPresentationFunctor C).map_zero, transposeProjectiveStableMap_ofPresentationFunctor_map]
+  simp only [op_zero, Functor.map_zero]
+  rfl
+
+/-- The transpose preserves addition. -/
+@[simp]
+theorem transposeProjectiveStableMap_add
+    (u u' : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f) :
+    transposeProjectiveStableMap (u + u') =
+      transposeProjectiveStableMap u + transposeProjectiveStableMap u' := by
+  obtain ⟨a, rfl⟩ := (ofPresentationFunctor C).map_surjective u
+  obtain ⟨a', rfl⟩ := (ofPresentationFunctor C).map_surjective u'
+  rw [← Functor.map_add, transposeProjectiveStableMap_ofPresentationFunctor_map,
+    transposeProjectiveStableMap_ofPresentationFunctor_map,
+    transposeProjectiveStableMap_ofPresentationFunctor_map]
+  simp only [op_add, Functor.map_add]
+  rfl
 
 end ProjectiveStable
 
