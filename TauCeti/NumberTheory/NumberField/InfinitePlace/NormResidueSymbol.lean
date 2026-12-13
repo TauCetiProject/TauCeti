@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.InfinitePlace
+import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
@@ -110,20 +111,18 @@ private theorem radical_pow (b : Kˣ) :
   (IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure v.Completion) (b : K))
     (NeZero.pos n)).choose_spec
 
-omit [HasEnoughRootsOfUnity K n] in
-/-- A `K_v`-automorphism of the algebraic closure moves an `n`-th root of an element of `K` by an
-`n`-th root of unity. -/
-private theorem apply_div_self_pow_eq_one (σ : Gal(AlgebraicClosure v.Completion/v.Completion))
-    {β : AlgebraicClosure v.Completion}
-    (hβ : β ^ n = algebraMap K (AlgebraicClosure v.Completion) (b : K)) (hb : (b : K) ≠ 0) :
-    (σ β / β) ^ n = 1 := by
-  have hβ0 : β ≠ 0 := by
-    rintro rfl
-    rw [zero_pow (NeZero.ne n), eq_comm, map_eq_zero] at hβ
-    exact hb hβ
-  rw [div_pow, ← map_pow, hβ,
-    IsScalarTower.algebraMap_apply K v.Completion (AlgebraicClosure v.Completion),
-    AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply, ← hβ, div_self (pow_ne_zero n hβ0)]
+omit [NeZero n] [HasEnoughRootsOfUnity K n] in
+/-- Roots of unity of `K` are compared in the algebraic closure of `K_v`. -/
+private theorem rootsOfUnity_ext_iff {ζ ζ' : rootsOfUnity n K} :
+    ζ = ζ' ↔ algebraMap K (AlgebraicClosure v.Completion) ((ζ : Kˣ) : K) =
+      algebraMap K (AlgebraicClosure v.Completion) ((ζ' : Kˣ) : K) :=
+  ⟨fun h ↦ h ▸ rfl, fun h ↦ Subtype.ext (Units.ext ((algebraMap K _).injective h))⟩
+
+omit [NeZero n] [HasEnoughRootsOfUnity K n] in
+/-- A root of unity of `K` is trivial when it is trivial in the algebraic closure of `K_v`. -/
+private theorem rootsOfUnity_eq_one_iff {ζ : rootsOfUnity n K} :
+    ζ = 1 ↔ algebraMap K (AlgebraicClosure v.Completion) ((ζ : Kˣ) : K) = 1 := by
+  rw [v.rootsOfUnity_ext_iff, OneMemClass.coe_one, Units.val_one, map_one]
 
 variable (n) in
 /-- The **degree-`n` norm-residue symbol at the infinite place `v`**, with values in the roots of
@@ -133,7 +132,9 @@ of `b`. The first argument enters the Artin map, as for
 def normResidueSymbol (a b : Kˣ) : rootsOfUnity n K :=
   (rootsEquiv v).symm (rootsOfUnity.mkOfPowEq
     (v.artinRep a (radical v n b) / radical v n b)
-    (apply_div_self_pow_eq_one v _ (radical_pow v b) b.ne_zero))
+    (apply_div_pow_eq_one (ne_zero_of_pow_eq_algebraMap (radical_pow v b))
+      (by rw [radical_pow, IsScalarTower.algebraMap_apply K v.Completion, AlgEquiv.commutes,
+        ← IsScalarTower.algebraMap_apply])))
 
 /-- The norm-residue symbol at `v`, read in the algebraic closure of `K_v`, is `σ β / β` for the
 representative `σ` of the Artin symbol of `a` and every `n`-th root `β` of `b`. -/
@@ -183,13 +184,7 @@ theorem normResidueSymbol_spec_of_infiniteLocalArtinAt {L : Type} [Field L] [Alg
   have hab : Group.Abelianization.of σ = Group.Abelianization.of σ' := by
     rw [hσ, infiniteLocalArtinAt_eq_of_mk_eq_infiniteArtinAt v τ hτ j σ'
       (fun y ↦ j.restrictNormalHom_commutes (AlgEquiv.restrictScalarsHom K τ) y)]
-  -- The action on the radical factors through the abelianization via its Kummer character.
-  have hβ₀ := ne_zero_of_pow_eq_algebraMap hβ
-  let χ : Gal(L/K) →* Lˣ :=
-    MonoidHom.mk' (fun g ↦ Units.mk0 (g β / β) (div_ne_zero (by simpa using hβ₀) hβ₀))
-      (fun g h ↦ Units.ext (g.mul_apply_div_self_of_pow_eq h hβ))
-  have hχ : χ σ = χ σ' := congrArg (Group.Abelianization.lift χ) hab
-  have hact : σ β = σ' β := (div_left_inj₀ hβ₀).mp (congrArg Units.val hχ)
+  have hact : σ β = σ' β := AlgEquiv.apply_eq_of_abelianization_of_eq hβ hab
   have hjβ : j β ^ n = algebraMap K (AlgebraicClosure v.Completion) (b : K) := by
     rw [← map_pow, hβ, AlgHom.commutes]
   have key : j (σ β) = j (algebraMap K L ((v.normResidueSymbol n a b : Kˣ) : K) * β) := by
@@ -201,21 +196,16 @@ theorem normResidueSymbol_spec_of_infiniteLocalArtinAt {L : Type} [Field L] [Alg
 theorem normResidueSymbol_mul_left (a a' b : Kˣ) :
     v.normResidueSymbol n (a * a') b = v.normResidueSymbol n a b * v.normResidueSymbol n a' b := by
   obtain ⟨σ, hσ⟩ :=
-    QuotientGroup.mk_surjective (α := Gal(AlgebraicClosure v.Completion/v.Completion))
+    QuotientGroup.mk_surjective
       (infiniteArtinAt v (Units.map (algebraMap K v.Completion).toMonoidHom a))
   obtain ⟨σ', hσ'⟩ :=
-    QuotientGroup.mk_surjective (α := Gal(AlgebraicClosure v.Completion/v.Completion))
+    QuotientGroup.mk_surjective
       (infiniteArtinAt v (Units.map (algebraMap K v.Completion).toMonoidHom a'))
-  apply Subtype.ext
-  apply Units.ext
-  apply (algebraMap K (AlgebraicClosure v.Completion)).injective
-  -- `Field.absoluteGaloisGroupAbelianization K_v` is by definition the quotient of
-  -- `Gal(AlgebraicClosure K_v/K_v)` used here, so the two multiplications on it agree by `rfl`.
-  have hσσ' : ((σ * σ' : Gal(AlgebraicClosure v.Completion/v.Completion)) :
-      TopologicalAbelianization Gal(AlgebraicClosure v.Completion/v.Completion)) =
+  rw [v.rootsOfUnity_ext_iff]
+  have hσσ' : ((σ * σ' : Field.absoluteGaloisGroup v.Completion) :
+      Field.absoluteGaloisGroupAbelianization v.Completion) =
         infiniteArtinAt v (Units.map (algebraMap K v.Completion).toMonoidHom (a * a')) := by
     rw [map_mul, map_mul, ← hσ, ← hσ', QuotientGroup.mk_mul]
-    rfl
   simp only [Subgroup.coe_mul, Units.val_mul, map_mul]
   rw [v.algebraMap_normResidueSymbol (a * a') b (σ * σ') hσσ' (radical_pow v b),
     v.algebraMap_normResidueSymbol a b σ hσ (radical_pow v b),
@@ -229,9 +219,7 @@ theorem normResidueSymbol_mul_right (a b b' : Kˣ) :
   obtain ⟨σ, hσ⟩ :=
     QuotientGroup.mk_surjective (α := Gal(AlgebraicClosure v.Completion/v.Completion))
       (infiniteArtinAt v (Units.map (algebraMap K v.Completion).toMonoidHom a))
-  apply Subtype.ext
-  apply Units.ext
-  apply (algebraMap K (AlgebraicClosure v.Completion)).injective
+  rw [v.rootsOfUnity_ext_iff]
   simp only [Subgroup.coe_mul, Units.val_mul, map_mul]
   rw [v.algebraMap_normResidueSymbol a (b * b') σ hσ (β := radical v n b * radical v n b')
       (by rw [mul_pow, radical_pow, radical_pow, Units.val_mul, map_mul]),
@@ -253,14 +241,12 @@ argument is trivial. -/
 theorem normResidueSymbol_eq_one_of_infiniteArtinAt_eq_one {a : Kˣ}
     (ha : infiniteArtinAt v (Units.map (algebraMap K v.Completion).toMonoidHom a) = 1) (b : Kˣ) :
     v.normResidueSymbol n a b = 1 := by
-  apply Subtype.ext
-  apply Units.ext
-  apply (algebraMap K (AlgebraicClosure v.Completion)).injective
-  -- As in `normResidueSymbol_mul_left`, the two identities of `G_{K_v}^ab` agree by `rfl`.
-  rw [v.algebraMap_normResidueSymbol a b 1 (by rw [ha, QuotientGroup.mk_one]; rfl)
-      (radical_pow v b),
+  have h1 : ((1 : Field.absoluteGaloisGroup v.Completion) :
+      Field.absoluteGaloisGroupAbelianization v.Completion) =
+        infiniteArtinAt v (Units.map (algebraMap K v.Completion).toMonoidHom a) := by
+    rw [ha, QuotientGroup.mk_one]
+  rw [v.rootsOfUnity_eq_one_iff, v.algebraMap_normResidueSymbol a b 1 h1 (radical_pow v b),
     AlgEquiv.one_apply, div_self (ne_zero_of_pow_eq_algebraMap (radical_pow v b))]
-  rw [OneMemClass.coe_one, Units.val_one, map_one]
 
 /-- **The norm-residue symbol is trivial at a complex place**: the absolute Galois group of
 `K_v ≅ ℂ` is trivial. -/
@@ -288,13 +274,20 @@ section Real
 variable {v} (hv : v.IsReal)
 include hv
 
+/-- The image in `ℝ` of a unit of `K`, read through `K_v`, is its image under the real embedding. -/
+private theorem extensionEmbeddingOfIsReal_unitsMap (x : Kˣ) :
+    Completion.extensionEmbeddingOfIsReal hv
+      ((Units.map (algebraMap K v.Completion).toMonoidHom x : v.Completionˣ) : v.Completion) =
+        embedding_of_isReal hv (x : K) := by
+  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    Completion.extensionEmbeddingOfIsReal_algebraMap]
+
 /-- At a real place the symbol is trivial when the Artin argument is positive there. -/
 theorem normResidueSymbol_eq_one_of_pos_left {a : Kˣ} (ha : 0 < embedding_of_isReal hv (a : K))
     (b : Kˣ) : v.normResidueSymbol n a b = 1 :=
   v.normResidueSymbol_eq_one_of_infiniteArtinAt_eq_one
     ((infiniteArtinAt_eq_one_iff_of_isReal v hv _).mpr
-      (by rwa [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-        Completion.extensionEmbeddingOfIsReal_algebraMap]))
+      (by rwa [extensionEmbeddingOfIsReal_unitsMap]))
     b
 
 /-- At a real place the symbol is trivial when the radical argument is positive there: it then
@@ -314,12 +307,8 @@ theorem normResidueSymbol_eq_one_of_pos_right (a : Kˣ) {b : Kˣ}
   have hβ : algebraMap v.Completion (AlgebraicClosure v.Completion) r ^ n =
       algebraMap K (AlgebraicClosure v.Completion) (b : K) := by
     rw [← map_pow, hrn, ← IsScalarTower.algebraMap_apply]
-  apply Subtype.ext
-  apply Units.ext
-  apply (algebraMap K (AlgebraicClosure v.Completion)).injective
-  rw [v.algebraMap_normResidueSymbol a b σ hσ hβ, AlgEquiv.commutes,
+  rw [v.rootsOfUnity_eq_one_iff, v.algebraMap_normResidueSymbol a b σ hσ hβ, AlgEquiv.commutes,
     div_self (ne_zero_of_pow_eq_algebraMap hβ)]
-  rw [OneMemClass.coe_one, Units.val_one, map_one]
 
 /-- **The real symbol of two negative elements.** At a real place, if `a` and `b` are both
 negative there, then `(a, b)_v = -1` for `n = 2`: the Artin symbol of `a` is complex
@@ -327,20 +316,15 @@ conjugation, which negates the imaginary square root of `b`. -/
 theorem coe_normResidueSymbol_two_eq_neg_one [HasEnoughRootsOfUnity K 2] {a b : Kˣ}
     (ha : embedding_of_isReal hv (a : K) < 0) (hb : embedding_of_isReal hv (b : K) < 0) :
     ((v.normResidueSymbol 2 a b : Kˣ) : K) = -1 := by
-  have hext (x : Kˣ) : Completion.extensionEmbeddingOfIsReal hv
-      ((Units.map (algebraMap K v.Completion).toMonoidHom x : v.Completionˣ) : v.Completion) =
-        embedding_of_isReal hv (x : K) := by
-    rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      Completion.extensionEmbeddingOfIsReal_algebraMap]
   obtain ⟨σ, hσ⟩ :=
     QuotientGroup.mk_surjective (α := Gal(AlgebraicClosure v.Completion/v.Completion))
       (infiniteArtinAt v (Units.map (algebraMap K v.Completion).toMonoidHom a))
   have hσ1 : σ ≠ 1 := by
     rintro rfl
-    -- The class of `1` is the identity of `G_{K_v}^ab` by `rfl`, as in
-    -- `normResidueSymbol_mul_left`.
-    have h1 := (infiniteArtinAt_eq_one_iff_of_isReal v hv _).mp (hσ.symm.trans rfl)
-    rw [hext] at h1
+    have h1 := (infiniteArtinAt_eq_one_iff_of_isReal v hv _).mp
+      (hσ.symm.trans (QuotientGroup.mk_one
+        (commutator (Field.absoluteGaloisGroup v.Completion)).topologicalClosure))
+    rw [extensionEmbeddingOfIsReal_unitsMap] at h1
     exact h1.not_gt ha
   set β := radical v 2 b
   have hβ := radical_pow v (n := 2) b
