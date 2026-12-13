@@ -68,9 +68,13 @@ proves:
   `New.CMLattice.mul_theta_mem_span_monomialSection`,
   `New.CMLattice.sections_le_span_monomialSection`, and
   `New.CMLattice.taylorAtZero_monomialSection_eq` in `Lib/CM/Sigma/ThetaSections.lean`, and
-  `New.CMLattice.theta_pow_mul_eval_eq_sum` in `Lib/CM/Integrality/IntegralSections.lean`, of the
-  folder `grh` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207 (Apache 2.0, Copyright 2026 Anthropic, PBC).
+  `New.CMLattice.theta_pow_mul_eval_eq_sum`, `New.CMLattice.mem_span_monomialSection` (its
+  subring-span step is `PeriodPair.IsNormalizedPointed.mem_span_monomialSection_of_coeff_mem`)
+  and `New.CMLattice.exists_polynomial_of_even` (its sum expansion is
+  `PeriodPair.IsNormalizedPointed.eq_sum_monomialSection_of_eq_translatedTheta_pow_mul_eval`) in
+  `Lib/CM/Integrality/IntegralSections.lean`, of the folder `grh` of
+  https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207
+  (Apache 2.0, Copyright 2026 Anthropic, PBC).
 * The Wronskian proof of `PeriodPair.cubicSection_mem_thetaSpace`, and the hypothesis `2 t ∈ Λ` of
   it and of `PeriodPair.monomialSection_mem_thetaSpace`, are adapted from the closed Tau Ceti pull
   request https://github.com/TauCetiProject/TauCeti/pull/48472.
