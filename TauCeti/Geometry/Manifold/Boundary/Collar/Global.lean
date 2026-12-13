@@ -288,10 +288,14 @@ theorem _root_.IsOpen.exists_isCollar_of_homeomorph {B O : Set M} (hO : IsOpen O
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
   have hcol := (hc'.isOpenEmbedding_comp hO.isOpenEmbedding_subtypeVal).comp_homeomorph e
-  refine ⟨_, hcol, fun q ⟨b, hb⟩ ↦ (hc'.apply_mem_range_iff (p := (e q.1, q.2))).1 ⟨⟨_, ?_⟩, rfl⟩⟩
+  -- `e` only repackages subtype proofs, so both inclusions of `B ∩ O` into `M` agree.
+  have hincl : (Subtype.val ∘ Subtype.val) ∘ e =
+      (Subtype.val : B → M) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B) := funext fun _ ↦ rfl
+  refine ⟨_, hincl ▸ hcol, fun q ⟨b, hb⟩ ↦
+    (hc'.apply_mem_range_iff (p := Prod.map e id q)).1 ⟨⟨_, ?_⟩, rfl⟩⟩
   -- A point of the collar on `B` lies in `B` inside `O`, so it has depth `0`.
-  have hb' : (c' (e q.1, q.2) : M) = b := hb.symm
-  rw [mem_ofPred_eq, hb']
+  simp only [Function.comp_apply] at hb
+  rw [mem_ofPred_eq, ← hb]
   exact b.property
 
 /-- A locally collared map is continuous. -/
