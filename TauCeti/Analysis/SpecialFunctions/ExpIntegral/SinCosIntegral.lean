@@ -70,7 +70,6 @@ inequality, which gives DLMF 6.2.11 as an improper integral. The limit `Ci(x) �
   `Ci(−z) = Ci(z) ∓ πi` and `Chi(−z) = Chi(z) ∓ πi` when `ph(−z) = ph z ∓ π`.
 * `TauCeti.coshIntegral_eq_cosIntegral_I_mul`: `Chi(z) = Ci(iz) − πi/2` for `z ≠ 0` with
   `ph z ≤ π/2` (DLMF 6.5.4).
-* `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
 
 ## References
 
@@ -489,10 +488,10 @@ private theorem norm_sinIntegral_add_sub_le (z : ℂ) {t : ℝ} (ht : ‖z‖ < 
     rw [add_sub_cancel_left]
     refine ⟨?_, ?_⟩
     · have h := norm_sub_norm_le (t : ℂ) (-(θ • z))
-      rw [sub_neg_eq_add, norm_neg, norm_smul, Real.norm_of_nonneg h0, Complex.norm_real,
-        Real.norm_of_nonneg (by linarith [norm_nonneg z])] at h
+      simp only [sub_neg_eq_add, norm_neg, norm_smul, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_nonneg h0, abs_of_nonneg (by linarith [norm_nonneg z] : 0 ≤ t)] at h
       nlinarith [norm_nonneg z]
-    · rw [add_im, ofReal_im, zero_add, smul_im, smul_eq_mul, abs_mul, abs_of_nonneg h0]
+    · simp only [add_im, ofReal_im, zero_add, smul_im, smul_eq_mul, abs_mul, abs_of_nonneg h0]
       nlinarith [abs_nonneg z.im, abs_im_le_norm z]
   have hpos : 0 < t - ‖z‖ := sub_pos.2 ht
   have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := sinIntegral)
@@ -530,16 +529,16 @@ private theorem integral_sin_div_add (z : ℂ) (T : ℝ) :
   -- On the real axis the integrand is real, and the real sine integral applies.
   have hzr : z = (z.re : ℂ) := Complex.ext rfl (by simpa using not_not.1 him)
   have h := intervalIntegral.integral_comp_add_left (fun t ↦ Real.sin t / t) z.re (a := 0) (b := T)
-  rw [add_zero] at h
-  rw [hzr, ← Complex.ofReal_add, sinIntegral_ofReal, sinIntegral_ofReal, ← Complex.ofReal_sub,
-    ← Real.integral_sin_div_eq_sub, ← h, ← intervalIntegral.integral_ofReal]
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  simp only [Complex.ofReal_div, Complex.ofReal_sin, Complex.ofReal_add]
+  rw [add_zero, Real.integral_sin_div_eq_sub] at h
+  have h' := congrArg ((↑) : ℝ → ℂ) h
+  rw [← intervalIntegral.integral_ofReal] at h'
+  push_cast at h'
+  rw [hzr, h', ← Complex.ofReal_add, sinIntegral_ofReal, sinIntegral_ofReal]
 
 /-- **DLMF 6.2.11**: `si(z) = −∫_z^∞ sin t / t dt`, the integral taken along the horizontal ray
 from `z` as an improper integral. For `z ∈ slitPlane` the ray avoids `0`; on the closed negative
-real axis the integrand has a removable singularity, taking the value `0` there, which does not
-change the integrals. -/
+real axis the integrand has a removable singularity at `0` (with value `1`); Lean's division
+gives it the junk value `0` at that single point, which does not change the integrals. -/
 theorem tendsto_integral_sin_div_add_atTop (z : ℂ) :
     Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, Complex.sin (z + t) / (z + t)) atTop
       (𝓝 (-sinIntegralTail z)) := by
@@ -683,6 +682,6 @@ theorem tendsto_cosIntegral_ofReal_atTop :
   refine (Complex.abs_re_le_norm _).trans ?_
   rw [norm_neg]
   refine (norm_expIntegralE_one_le (by simp)).trans_eq ?_
-  rw [norm_mul, norm_I, one_mul, Complex.norm_real, Real.norm_of_nonneg hx.le]
+  simp [abs_of_pos hx]
 
 end TauCeti
