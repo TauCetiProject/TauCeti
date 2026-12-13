@@ -43,7 +43,7 @@ place by place.
   `TauCeti.WeilData.innerSL_dataVacuum_dataWeilRep_dataVacuum`,
   `TauCeti.WeilData.norm_dataWeilRep_le`, `TauCeti.WeilData.norm_dataWeilRep_le_prod`: the laws of
   `ω_V`.
-* `TauCeti.WeilData.ext_of_dataWeilRep`: two bounded maps out of `𝒮(V)` that agree on all
+* `TauCeti.WeilData.hom_ext_dataWeilRep`: two bounded maps out of `𝒮(V)` that agree on all
   `ω_V(g) ϱ(y) vac` are equal.
 * `TauCeti.WeilData.dataWeilRep_realIntegrated`,
   `TauCeti.WeilData.dataWeilRep_realIntegrated_piTensor`: `ω_V(g)(v ⊗ f) = ω(g_∞) v ⊗ ω_V(g_f) f`,
@@ -161,7 +161,7 @@ theorem norm_dataWeilRep_le_prod (g : adelicUnitaryGroup E s) :
 
 /-- **Bounded maps are determined on the moved translates of the vacuum**: two bounded maps out
 of `𝒮(V)` that agree on `ω_V(g) ϱ(y) vac` for one `g ∈ G(s)` and all `y ∈ 𝔸^ι` are equal. -/
-theorem ext_of_dataWeilRep {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+theorem hom_ext_dataWeilRep {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
     {L L' : W.spaceOfData s →L[ℂ] X} (g : adelicUnitaryGroup E s)
     (h : ∀ y, L (W.dataWeilRep s h₄ h₇ g (W.dataHeisenbergRep s y (W.dataVacuum s))) =
       L' (W.dataWeilRep s h₄ h₇ g (W.dataHeisenbergRep s y (W.dataVacuum s)))) :
