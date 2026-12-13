@@ -132,6 +132,10 @@ private lemma localHomologyRestriction_comp_extendOfIso {U : Set M} (hU : IsOpen
         ((TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N k).inv =
       ((TopPair.ofSubset (Tᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N k).inv ≫
         ((constantFunctor (TopCat.of M)).obj N).twistedHomologyComplRestriction h k := by
+    -- `rw` and `simp` cannot rewrite here: the map of pairs `ofSubsetMap (𝟙 _)` in `h₂` takes an
+    -- inclusion `Tᶜ ⊆ Sᶜ` where a `MapsTo` along `𝟙 _` is expected, so the goal is not type-correct
+    -- at the transparency `rw` checks it at. The chain is `Category.assoc`, `h₂`,
+    -- `Iso.inv_hom_id_assoc`, composed by hand.
     refine (Iso.comp_inv_eq _).2 ?_
     exact ((Category.assoc _ _ _).trans ((congrArg _ h₂).trans (Iso.inv_hom_id_assoc _ _))).symm
   have h₃' : ((constantFunctor (TopCat.of M)).obj N).twistedHomologyComplRestriction h k ≫
@@ -142,6 +146,7 @@ private lemma localHomologyRestriction_comp_extendOfIso {U : Set M} (hU : IsOpen
       Category.comp_id]
   rw [localHomologyRestriction_def]
   simp only [extendOfIso, Category.assoc]
+  -- Paste the squares `h₁`, `h₂'` and `h₃'`; by hand, for the same reason as in `h₂'`.
   exact ((reassoc_of% h₁) _).trans
     (congrArg (_ ≫ ·) (((reassoc_of% h₂') _).trans (congrArg (_ ≫ ·) h₃')))
 
@@ -179,11 +184,19 @@ private lemma extendOfIso_trans_constant {W : Set M} (hW : IsOpen W) {N N' : Mod
   have hc' : (P.twistedHomologyConstantIso N k).inv ≫
       P.twistedHomologyCoefficientMap ((constantFunctor (TopCat.of M)).map c.inv) k =
       P.singularHomologyCoefficientMap c.inv k ≫ (P.twistedHomologyConstantIso N' k).inv :=
+    -- `rw` cannot rewrite here: the twisted homology of `P` takes a system on `P.fst`, which is
+    -- `M` only after unfolding `TopPair.ofSubset`, so the goal is not type-correct at the
+    -- transparency `rw` checks it at. This moves the isomorphisms of the naturality square of
+    -- `twistedHomologyConstantIso` to the other sides.
     (Iso.inv_comp_eq _).2 (((Iso.eq_comp_inv _).2
       (P.twistedHomologyConstantIso_hom_naturality c.inv k)).trans (Category.assoc _ _ _))
   simp only [extendOfIso]
   rw [TopPair.twistedHomologyComplIsoOfRestrictIso_trans, Iso.trans_inv, hJ, ← uliftIntHom_comp,
     TopPair.singularHomologyCoefficientMap_comp, Category.assoc]
+  -- Substitute `hc'` and cancel `c.hom ≫ c.inv` by hand, for the same reason: the goal mentions
+  -- twisted homology of `P` with the constant system on `M`. The chain is `reassoc_of% hc'`,
+  -- `singularHomologyCoefficientMap_comp_assoc`, `Iso.hom_inv_id`,
+  -- `singularHomologyCoefficientMap_id` and `Category.id_comp`.
   refine congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) ((reassoc_of% hc') _)).trans ?_)
   exact (congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans <|
     (TopPair.singularHomologyCoefficientMap_comp_assoc c.hom c.inv P k _).symm.trans <|
@@ -223,8 +236,8 @@ private lemma extendOfIso_eq_of_subset {U W : Set M} (hU : IsOpen U) (hW : IsOpe
     refine (cancel_epi (L.map (Path.Homotopic.Quotient.mk γ :
       FundamentalGroupoid.mk (X := TopCat.of M) x ⟶ FundamentalGroupoid.mk y.val))).1 ?_
     refine Eq.trans ?_ h₁.symm
-    -- The component of the composite at `y` is that of `e'` followed by `c`.
-    change _ ≫ e'.hom.app _ ≫ c.hom = _
+    simp only [Iso.trans_hom, NatTrans.comp_app, Functor.mapIso_hom, pullback_map_app,
+      constantFunctor_map_app]
     exact ((reassoc_of% h₂) c.hom).trans
       (Iso.hom_inv_id_assoc (e'.app (FundamentalGroupoid.mk ⟨x, hxW⟩)) _)
   have hu : e.hom.app (FundamentalGroupoid.mk ⟨x, hWU hxW⟩) ℓ =
