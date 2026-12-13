@@ -28,11 +28,11 @@ constant system are the singular cochain complex `Hom_R(C_*(X; R), M)` of
 (`TauCeti.LocalCoefficientSystem.cohomologyConstantIso`): cohomology with values in a constant
 system is ordinary singular cohomology. The comparison is natural in the space, after identifying
 the pullback of a constant system with the constant system on the source
-(`TauCeti.LocalCoefficientSystem.cochainComplexConstantIso_hom_naturality`,
-`TauCeti.LocalCoefficientSystem.cohomologyConstantIso_hom_naturality`), and in the fibre, which acts
-on singular cochains by postcomposition
-(`TauCeti.LocalCoefficientSystem.cochainComplexConstantIso_hom_naturality_coefficient`,
-`TauCeti.LocalCoefficientSystem.cohomologyConstantIso_hom_naturality_coefficient`).
+(`TauCeti.LocalCoefficientSystem.cochainComplexConstantIso_hom_space_naturality`,
+`TauCeti.LocalCoefficientSystem.cohomologyConstantIso_hom_space_naturality`), and in the fibre,
+which acts on singular cochains by postcomposition
+(`TauCeti.LocalCoefficientSystem.cochainComplexConstantIso_hom_coefficient_naturality`,
+`TauCeti.LocalCoefficientSystem.cohomologyConstantIso_hom_coefficient_naturality`).
 
 This is the counterpart, for cochains with values in the local system itself, of
 `TauCeti.LocalCoefficientSystem.twistedCohomologyConstantIso`, which compares the complexes of
@@ -184,7 +184,7 @@ variable {X} in
 /-- The constant-system comparison commutes with pullback along a continuous map, after
 identifying the pullback of a constant system with the constant system on the source. -/
 @[reassoc]
-lemma cochainComplexConstantIso_hom_naturality {Y : TopCat.{u}} (f : Y ⟶ X) :
+lemma cochainComplexConstantIso_hom_space_naturality {Y : TopCat.{u}} (f : Y ⟶ X) :
     cochainComplexPullback f ((constantFunctor X).obj M) ≫
         cochainComplexCoefficientMap (pullbackConstantIso f.hom M).hom ≫
           (cochainComplexConstantIso Y M).hom =
@@ -208,7 +208,7 @@ variable {M} in
 /-- The constant-system comparison commutes with a morphism of fibres, acting on cochains with
 values in the constant systems and by postcomposition on singular cochains. -/
 @[reassoc]
-lemma cochainComplexConstantIso_hom_naturality_coefficient {M' : ModuleCat.{u} R} (g : M ⟶ M') :
+lemma cochainComplexConstantIso_hom_coefficient_naturality {M' : ModuleCat.{u} R} (g : M ⟶ M') :
     cochainComplexCoefficientMap ((constantFunctor X).map g) ≫
         (cochainComplexConstantIso X M').hom =
       (cochainComplexConstantIso X M).hom ≫
@@ -233,25 +233,25 @@ lemma cochainComplexConstantIso_hom_naturality_coefficient {M' : ModuleCat.{u} R
 variable {X} in
 /-- The constant-system comparison on cohomology commutes with pullback along a continuous map. -/
 @[reassoc]
-lemma cohomologyConstantIso_hom_naturality {Y : TopCat.{u}} (f : Y ⟶ X) (n : ℕ) :
+lemma cohomologyConstantIso_hom_space_naturality {Y : TopCat.{u}} (f : Y ⟶ X) (n : ℕ) :
     cohomologyPullback f ((constantFunctor X).obj M) n ≫
         cohomologyCoefficientMap (pullbackConstantIso f.hom M).hom n ≫
           (cohomologyConstantIso Y M n).hom =
       (cohomologyConstantIso X M n).hom ≫ TopCat.singularCohomologyMap f n := by
   simp only [cohomologyPullback_eq, cohomologyCoefficientMap_eq, cohomologyConstantIso_hom,
     TopCat.singularCohomologyMap, ← HomologicalComplex.homologyMap_comp,
-    cochainComplexConstantIso_hom_naturality]
+    cochainComplexConstantIso_hom_space_naturality]
 
 variable {M} in
 /-- The constant-system comparison on cohomology commutes with a morphism of fibres, acting on
 singular cohomology by the change of cochain values. -/
 @[reassoc]
-lemma cohomologyConstantIso_hom_naturality_coefficient {M' : ModuleCat.{u} R} (g : M ⟶ M')
+lemma cohomologyConstantIso_hom_coefficient_naturality {M' : ModuleCat.{u} R} (g : M ⟶ M')
     (n : ℕ) :
     cohomologyCoefficientMap ((constantFunctor X).map g) n ≫ (cohomologyConstantIso X M' n).hom =
       (cohomologyConstantIso X M n).hom ≫ X.singularCohomologyValueMap R g n := by
   simp only [cohomologyCoefficientMap_eq, cohomologyConstantIso_hom,
     TopCat.singularCohomologyValueMap, ← HomologicalComplex.homologyMap_comp,
-    cochainComplexConstantIso_hom_naturality_coefficient]
+    cochainComplexConstantIso_hom_coefficient_naturality]
 
 end TauCeti.LocalCoefficientSystem
