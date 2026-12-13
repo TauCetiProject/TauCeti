@@ -150,6 +150,7 @@ theorem globalDepth_eq_half {x : M}
   · exact c.globalDepth_eq_half_of_notMem h
 
 /-- The global depth vanishes exactly on the boundary. -/
+@[simp]
 theorem globalDepth_eq_zero_iff {x : M} : c.globalDepth x = 0 ↔ x ∈ B := by
   by_cases h : x ∈ c.opensRange
   · rw [c.globalDepth_eq_depthProfile_of_mem h, ← c.depth_eq_zero_iff ⟨x, h⟩]
@@ -171,6 +172,7 @@ theorem globalDepth_nonneg (x : M) : 0 ≤ c.globalDepth x := by
     norm_num
 
 /-- The global depth is positive exactly off the boundary. -/
+@[simp]
 theorem globalDepth_pos_iff {x : M} : 0 < c.globalDepth x ↔ x ∉ B := by
   rw [← c.globalDepth_eq_zero_iff, (c.globalDepth_nonneg x).lt_iff_ne', ne_eq]
 

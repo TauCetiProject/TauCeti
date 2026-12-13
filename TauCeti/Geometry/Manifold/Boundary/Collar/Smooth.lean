@@ -406,6 +406,7 @@ theorem depth_lt_one (x : c.opensRange) : c.depth x < 1 :=
   mem_normalIioOpens.1 (c.diffeomorphOpensRange.symm x).2.property
 
 /-- The depth vanishes exactly on the boundary. -/
+@[simp]
 theorem depth_eq_zero_iff (x : c.opensRange) :
     c.depth x = 0 ↔ (x : M) ∈ (𝓡∂ (n + 1)).boundary M := by
   have h := c.apply_mem_interior_iff (c.diffeomorphOpensRange.symm x)
