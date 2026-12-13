@@ -59,9 +59,11 @@ private def coendBifunctor (B : BranchComplex.{u}) (W : FinInj ⥤ Type v) :
     { obj := fun p ↦ B.obj p.1 × W.obj p.2
       map := fun f ↦ TypeCat.ofHom (Prod.map (B.map f.1) (W.map f.2))
       map_id := fun x ↦ TypeCat.homEquiv.injective (funext fun p ↦ by
+        -- Evaluate the bundled product map so functoriality applies to its two components.
         change (B.map (𝟙 x.1) p.1, W.map (𝟙 x.2) p.2) = p
         simp)
       map_comp := fun f g ↦ TypeCat.homEquiv.injective (funext fun p ↦ by
+        -- Evaluate composition componentwise in the product category and in types.
         change (B.map (f.1 ≫ g.1) p.1, W.map (f.2 ≫ g.2) p.2) =
           (B.map g.1 (B.map f.1 p.1), W.map g.2 (W.map f.2 p.2))
         simp) }
@@ -312,7 +314,7 @@ private def supportSetoid :
     ⟨fun x ↦ ⟨Equiv.refl _, B.restrict_id _, rfl⟩,
      by
       rintro x y ⟨e, hc, hw⟩
-      refine ⟨e.symm, hc ▸ map_equiv_symm_map_equiv e y.2.1, ?_⟩
+      refine ⟨e.symm, hc ▸ restrict_equiv_symm_restrict_equiv e y.2.1, ?_⟩
       ext j; simpa using (congrFun hw (e.symm j)).symm,
      by
       rintro x y z ⟨e₁, hc₁, hw₁⟩ ⟨e₂, hc₂, hw₂⟩
@@ -354,17 +356,12 @@ private noncomputable def supportReduce (x : Σ (n : ℕ) (_ : B.cell n), (Fin n
 
 private theorem supportReduce_rel {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M) :
     supportReduce B M ⟨m, B.restrict f c, w⟩ = supportReduce B M ⟨n, c, Function.extend f w 0⟩ := by
-  classical
-  have hS₂ : supportFinset M (Function.extend f w 0) = (supportFinset M w).image f := by
-    ext j; simp only [mem_supportFinset, Finset.mem_image]
-    by_cases hj : ∃ i, f i = j
-    · obtain ⟨i, rfl⟩ := hj; rw [f.injective.extend_apply]
-      exact ⟨fun hi ↦ ⟨i, hi, rfl⟩, fun ⟨i', hi', h⟩ ↦ f.injective h ▸ hi'⟩
-    · rw [Function.extend_apply' _ _ _ hj]
-      exact ⟨fun h ↦ absurd rfl h, fun ⟨i, _, hi⟩ ↦ absurd hi (fun h ↦ hj ⟨i, h⟩)⟩
+  have hS₂ : (↑(supportFinset M (Function.extend f w 0)) : Set (Fin n)) =
+      f '' ↑(supportFinset M w) := by
+    simpa only [supportFinset, Finset.coe_filter_univ, Function.support] using
+      (Function.support_extend_zero (g := w) f.injective)
   let φ : supportFinset M w ≃ supportFinset M (Function.extend f w 0) :=
-    (Equiv.Set.image f (↑(supportFinset M w)) f.injective).trans
-      (Set.equivOfEq (by rw [hS₂, Finset.coe_image]))
+    (Equiv.Set.image f (↑(supportFinset M w)) f.injective).trans (Set.equivOfEq hS₂.symm)
   let σ : Fin (supportFinset M w).card ≃ Fin (supportFinset M (Function.extend f w 0)).card :=
     ((supportEquiv M w).trans φ).trans (supportEquiv M (Function.extend f w 0)).symm
   have hσ : σ.toEmbedding.trans (supportEmb M (Function.extend f w 0)) =
@@ -392,13 +389,12 @@ theorem exists_ne_zero_rep (p : WeightedQuot B M) :
   let S := supportFinset M w; let e := supportEmb M w
   refine ⟨S.card, B.restrict e c, w ∘ e,
     fun i ↦ (mem_supportFinset M w _).mp (S.orderEmbOfFin_mem rfl i), ?_⟩
-  rw [ι_map]; congr 1; ext j
-  by_cases hj : ∃ i, e i = j
-  · obtain ⟨i, rfl⟩ := hj; simp [e.injective.extend_apply]
-  · rw [Function.extend_apply' _ _ _ hj]
-    by_contra hwj
-    have hjS : j ∈ S := (mem_supportFinset M w j).mpr fun h ↦ hwj h.symm
-    exact hj ⟨(supportEquiv M w).symm ⟨j, hjS⟩, supportEmb_apply_supportEquiv_symm M w ⟨j, hjS⟩⟩
+  rw [ι_map]
+  congr 1
+  refine Function.extend_comp_eq_of_forall_notMem_range fun j hj ↦ ?_
+  have hr : Set.range e = (S : Set (Fin n)) := S.range_orderEmbOfFin rfl
+  rw [hr] at hj
+  exact not_not.mp (fun h ↦ hj ((mem_supportFinset M w j).mpr h))
 
 private theorem toSupportQuot_ι_of_ne_zero {n : ℕ} (c : B.cell n) {w : Fin n → M}
     (hw : ∀ i, w i ≠ 0) : toSupportQuot B M (ι B M n c w) = Quot.mk _ ⟨n, c, ⟨w, hw⟩⟩ := by

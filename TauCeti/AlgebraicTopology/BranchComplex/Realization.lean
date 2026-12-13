@@ -296,23 +296,33 @@ private noncomputable def toOptionDual : ConeComplex B → Option (DualComplex B
     fun m n f c w ↦ by
       have hsum : ∑ j, Function.extend f w 0 j = ∑ i, w i :=
         Finset.sum_extend_zero_of_injective w f.injective fun _ ↦ Finset.mem_univ _
+      -- Expose the chart's zero extension so both branches can use the same total weight.
+      dsimp only [weightFunctor, TypeCat.ofHom_apply]
       by_cases hs : ∑ i, w i = 0
-      · simp [weightFunctor, hs, hsum]
+      · simp only [hs, hsum, dite_true]
       · have hs' : ∑ j, Function.extend f w 0 j ≠ 0 := hsum ▸ hs
-        simp [weightFunctor, simplexFunctor, hs, hs',
+        rw [dite_eq_right hs, dite_eq_right hs', DualComplex.ι_map,
           StdSimplex.map_normalizeNNReal_extend f.injective]
+
+private theorem toOptionDual_ι (n : ℕ) (c : B.cell n) (w : Fin n → NNReal) :
+    toOptionDual B (WeightedQuot.ι B NNReal n c w) =
+      if hs : ∑ i, w i = 0 then none
+      else some (DualComplex.ι B n c (StdSimplex.normalizeNNReal w hs)) := by
+  simp only [toOptionDual, Coend.lift_ι]
 
 private theorem isSome_toOptionDual {p : ConeComplex B} (hp : totalWeight B p ≠ 0) :
     (toOptionDual B p).isSome := by
   obtain ⟨n, c, w, rfl⟩ := WeightedQuot.ι_jointly_surjective B NNReal p
-  simpa [toOptionDual] using (by simpa using hp : ∑ i, w i ≠ 0)
+  rw [totalWeight_ι] at hp
+  simp only [toOptionDual_ι, dite_eq_right hp, Option.isSome_some]
 
 private noncomputable def posConeToDual (p : {p : ConeComplex B // totalWeight B p ≠ 0}) :
     DualComplex B := (toOptionDual B p.val).get (isSome_toOptionDual B p.property)
 
 private theorem posConeToDual_ι {n : ℕ} (c : B.cell n) (w : Fin n → NNReal) (hs : ∑ i, w i ≠ 0) :
     posConeToDual B ⟨WeightedQuot.ι B NNReal n c w, by simpa using hs⟩ =
-      DualComplex.ι B n c (StdSimplex.normalizeNNReal w hs) := by simp [posConeToDual, toOptionDual]
+      DualComplex.ι B n c (StdSimplex.normalizeNNReal w hs) := by
+  simp only [posConeToDual, toOptionDual_ι, dite_eq_right hs, Option.get_some]
 
 private theorem continuous_posConeToDual : Continuous (posConeToDual B) := by
   let U : Set (ConeComplex B) := {p | totalWeight B p ≠ 0}
@@ -386,22 +396,6 @@ noncomputable def posHomeomorph :
     ((continuous_subtypeVal.comp continuous_snd).smul
       ((DualComplex.toConeComplex B).continuous.comp continuous_fst)) _
 
-/-- **Unit-weight link homeomorphism.** `𝒟(B)` is homeomorphic to the unit-weight slice
-`{p : ConeComplex B // p.totalWeight = 1}`. -/
-noncomputable def unitWeightHomeomorph :
-    DualComplex B ≃ₜ {p : ConeComplex B // totalWeight B p = 1} where
-  toFun q := ⟨DualComplex.toConeComplex B q, DualComplex.totalWeight_toConeComplex B q⟩
-  invFun p := (posHomeomorph B ⟨p.val, ne_of_eq_of_ne p.property one_ne_zero⟩).1
-  left_inv q := by
-    simpa [posHomeomorph, one_smul] using posHomeomorph_right_inv B (q, ⟨1, one_pos⟩)
-  right_inv p := by
-    apply Subtype.ext
-    have h := posHomeomorph_left_inv B ⟨p.val, ne_of_eq_of_ne p.property one_ne_zero⟩
-    simpa [posHomeomorph, p.property, one_smul] using h
-  continuous_toFun := (DualComplex.toConeComplex B).continuous.subtype_mk _
-  continuous_invFun := continuous_fst.comp
-    ((posHomeomorph B).continuous.comp (continuous_subtypeVal.subtype_mk _))
-
 /-- Second coordinate of `posHomeomorph` is the total weight. -/
 @[simp] theorem posHomeomorph_apply_snd (p : {p : ConeComplex B // totalWeight B p ≠ 0}) :
     (posHomeomorph B p).2.val = totalWeight B p.val := by rfl
@@ -416,6 +410,28 @@ noncomputable def unitWeightHomeomorph :
 /-- Inverse of `posHomeomorph` scales the embedded dual complex by the positive radial height. -/
 @[simp] theorem posHomeomorph_symm_apply (qr : DualComplex B × {r : NNReal // 0 < r}) :
     ((posHomeomorph B).symm qr).val = qr.2.val • DualComplex.toConeComplex B qr.1 := by rfl
+
+/-- **Unit-weight link homeomorphism.** `𝒟(B)` is homeomorphic to the unit-weight slice
+`{p : ConeComplex B // p.totalWeight = 1}`. -/
+noncomputable def unitWeightHomeomorph :
+    DualComplex B ≃ₜ {p : ConeComplex B // totalWeight B p = 1} where
+  toFun q := ⟨DualComplex.toConeComplex B q, DualComplex.totalWeight_toConeComplex B q⟩
+  invFun p := (posHomeomorph B ⟨p.val, ne_of_eq_of_ne p.property one_ne_zero⟩).1
+  left_inv q := by
+    have h : (posHomeomorph B).symm (q, ⟨1, one_pos⟩) =
+        ⟨DualComplex.toConeComplex B q,
+          ne_of_eq_of_ne (DualComplex.totalWeight_toConeComplex B q) one_ne_zero⟩ :=
+      Subtype.ext (by rw [posHomeomorph_symm_apply, one_smul])
+    simpa only [h] using congrArg Prod.fst ((posHomeomorph B).apply_symm_apply (q, ⟨1, one_pos⟩))
+  right_inv p := by
+    apply Subtype.ext
+    let p' : {p : ConeComplex B // totalWeight B p ≠ 0} :=
+      ⟨p.val, ne_of_eq_of_ne p.property one_ne_zero⟩
+    have h := congrArg Subtype.val ((posHomeomorph B).symm_apply_apply p')
+    simpa only [posHomeomorph_symm_apply, posHomeomorph_apply_snd, p', p.property, one_smul] using h
+  continuous_toFun := (DualComplex.toConeComplex B).continuous.subtype_mk _
+  continuous_invFun := continuous_fst.comp
+    ((posHomeomorph B).continuous.comp (continuous_subtypeVal.subtype_mk _))
 
 /-- `unitWeightHomeomorph` acts via `DualComplex.toConeComplex`. -/
 @[simp] theorem unitWeightHomeomorph_apply (q : DualComplex B) :
@@ -473,8 +489,7 @@ private theorem continuous_coneInv : Continuous (coneInv B) := by
       have hι : Coend.ι B (weightFunctor NNReal) (k + 1) c
             (fun i ↦ r * Real.toNNReal (w.weights i)) =
           r • DualComplex.toConeComplex B (DualComplex.ι B (k + 1) c w) := by
-        rw [DualComplex.toConeComplex_ι, WeightedQuot.smul_ι]
-        rfl
+        simp only [DualComplex.toConeComplex_ι, WeightedQuot.smul_ι, smul_eq_mul]
       rw [hι, coneInv_smul]
     rw [← hcomp]
     exact (ClosedCone.continuous_mk (DualComplex B)).comp

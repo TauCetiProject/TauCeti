@@ -32,9 +32,6 @@ probability distributions, or mixed strategies, over `ι`.
 * `TauCeti.normalizeWeights_mem_simplex`: dividing nonnegative weights by their nonzero
   total puts them in the simplex; `TauCeti.normalizeWeights_mem_simplex_of_pos` is the case of
   positive weights on a nonempty type.
-* `TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero` handles zero totals,
-  `TauCeti.normalizeWeights_const_mul` gives scaling invariance, and
-  `TauCeti.continuousAt_normalizeWeights` gives continuity at nonzero totals.
 -/
 
 public section

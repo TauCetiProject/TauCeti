@@ -96,7 +96,7 @@ variable {B : BranchComplex.{u}}
 
 /-- Restricting along an equivalence and its inverse recovers the original cell. -/
 @[simp]
-theorem map_equiv_symm_map_equiv {m n : ℕ} (e : Fin m ≃ Fin n) (c : B.cell n) :
+theorem restrict_equiv_symm_restrict_equiv {m n : ℕ} (e : Fin m ≃ Fin n) (c : B.cell n) :
     B.restrict e.symm.toEmbedding (B.restrict e.toEmbedding c) = c := by
   rw [← B.restrict_comp]
   have h : e.symm.toEmbedding.trans e.toEmbedding = Function.Embedding.refl (Fin n) := by
@@ -105,9 +105,9 @@ theorem map_equiv_symm_map_equiv {m n : ℕ} (e : Fin m ≃ Fin n) (c : B.cell n
 
 /-- Restricting along an inverse equivalence and the equivalence recovers the original cell. -/
 @[simp]
-theorem map_equiv_map_equiv_symm {m n : ℕ} (e : Fin m ≃ Fin n) (c : B.cell m) :
+theorem restrict_equiv_restrict_equiv_symm {m n : ℕ} (e : Fin m ≃ Fin n) (c : B.cell m) :
     B.restrict e.toEmbedding (B.restrict e.symm.toEmbedding c) = c :=
-  map_equiv_symm_map_equiv e.symm c
+  restrict_equiv_symm_restrict_equiv e.symm c
 
 /-- Permutations act on cells by restriction along the inverse permutation. -/
 instance (B : BranchComplex.{u}) (n : ℕ) : MulAction (Equiv.Perm (Fin n)) (B.cell n) where
@@ -116,9 +116,15 @@ instance (B : BranchComplex.{u}) (n : ℕ) : MulAction (Equiv.Perm (Fin n)) (B.c
   mul_smul σ τ c := by
     have h : ((σ * τ)⁻¹ : Equiv.Perm (Fin n)).toEmbedding =
         (σ⁻¹).toEmbedding.trans (τ⁻¹).toEmbedding := by ext i; rfl
+    -- Unfold the action being defined so the two restrictions can be compared using composition.
     change B.restrict ((σ * τ)⁻¹ : Equiv.Perm (Fin n)).toEmbedding c =
       B.restrict (σ⁻¹).toEmbedding (B.restrict (τ⁻¹).toEmbedding c)
     rw [h, B.restrict_comp]
+
+/-- A permutation acts on a cell by restriction along its inverse. -/
+@[simp]
+theorem smul_def {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n) :
+    σ • c = B.restrict (σ⁻¹).toEmbedding c := rfl
 
 /-- The stabilizer subgroup in `Equiv.Perm (Fin n)` of an `n`-cell `c`. -/
 def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) :
@@ -129,14 +135,13 @@ def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) :
 @[simp]
 theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
     σ ∈ B.stabilizer c ↔ B.restrict σ.toEmbedding c = c := by
-  rw [stabilizer, MulAction.mem_stabilizer_iff]
-  change B.restrict σ.symm.toEmbedding c = c ↔ _
+  rw [stabilizer, MulAction.mem_stabilizer_iff, smul_def, Equiv.Perm.inv_def]
   constructor
   · intro h
-    simpa only [map_equiv_map_equiv_symm] using
+    simpa only [restrict_equiv_restrict_equiv_symm] using
       (congrArg (B.restrict σ.toEmbedding) h).symm
   · intro h
-    simpa only [map_equiv_symm_map_equiv] using
+    simpa only [restrict_equiv_symm_restrict_equiv] using
       (congrArg (B.restrict σ.symm.toEmbedding) h).symm
 
 /-- A morphism of branch complexes is a natural family of cell maps, allowing the two complexes

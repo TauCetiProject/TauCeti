@@ -47,6 +47,8 @@ continuous surjections onto it from compact spaces are quotient maps. Over a fin
 standard simplex over a (pseudo)metrizable ring is (pseudo)metrizable
 (`Convexity.StdSimplex.pseudoMetrizableSpace`). Normalization `Convexity.StdSimplex.normalize` is
 continuous on nonzero nonnegative weight vectors (`Convexity.StdSimplex.continuous_normalize`).
+`TauCeti.continuousAt_normalizeWeights` gives continuity of weight normalization at any vector
+with nonzero total.
 -/
 
 public section

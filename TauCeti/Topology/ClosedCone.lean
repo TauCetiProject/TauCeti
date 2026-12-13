@@ -65,11 +65,11 @@ def lift {Z : Sort*} (z₀ : Z) (g : X → NNReal → Z) (hg : ∀ q, g q 0 = z�
     cases h with
     | zero q => exact hg q
 
-/-- Evaluating `Cone.lift` at the apex. -/
+/-- Evaluating `ClosedCone.lift` at the apex. -/
 @[simp] theorem lift_apex {Z : Sort*} (z₀ : Z) (g : X → NNReal → Z)
     (hg : ∀ q, g q 0 = z₀) : lift X z₀ g hg (apex X) = z₀ := by rfl
 
-/-- Evaluating `Cone.lift` on a cone ray `mk q r`. -/
+/-- Evaluating `ClosedCone.lift` on a cone ray `mk q r`. -/
 @[simp] theorem lift_mk {Z : Sort*} (z₀ : Z) (g : X → NNReal → Z)
     (hg : ∀ q, g q 0 = z₀) (q : X) (r : NNReal) :
     lift X z₀ g hg (mk X q r) = g q r := by rfl
@@ -142,12 +142,12 @@ noncomputable def desc {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
   toFun := lift X z₀ (fun q r ↦ g (q, r)) hg
   continuous_toFun := (continuous_iff X).mpr g.continuous
 
-/-- Evaluating `Cone.desc` at the apex. -/
+/-- Evaluating `ClosedCone.desc` at the apex. -/
 @[simp] theorem desc_apex {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
     (g : C(X × NNReal, Z)) (hg : ∀ q, g (q, 0) = z₀) :
     desc X z₀ g hg (apex X) = z₀ := by rfl
 
-/-- Evaluating `Cone.desc` on a cone ray `mk q r`. -/
+/-- Evaluating `ClosedCone.desc` on a cone ray `mk q r`. -/
 @[simp] theorem desc_mk {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
     (g : C(X × NNReal, Z)) (hg : ∀ q, g (q, 0) = z₀) (q : X)
     (r : NNReal) : desc X z₀ g hg (mk X q r) = g (q, r) := by rfl

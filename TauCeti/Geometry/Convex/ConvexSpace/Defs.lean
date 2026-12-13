@@ -55,7 +55,11 @@ nowhere-vanishing coordinates (`StdSimplex.exists_strictMono_map_eq`,
 `StdSimplex.equivOfInjectiveMapEq`, `StdSimplex.eq_of_strictMono_map_eq`), and monotone maps out of
 a linear order are determined by the pushforward of any interior point
 (`StdSimplex.eq_of_monotone_map_eq_of_weights_ne_zero`).
-Normalization `StdSimplex.normalize` rescales a finite nonzero nonnegative weight vector into
+`TauCeti.normalizeWeights` divides each weight by the total, returning zero when the total
+vanishes (`TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero`). It is invariant under nonzero
+scaling (`TauCeti.normalizeWeights_const_mul`) and gives weights of sum one when the total is
+nonzero (`TauCeti.sum_normalizeWeights`). Normalization `StdSimplex.normalize` packages
+nonnegative weights with nonzero total as a point of
 `StdSimplex R ι` and commutes with zero extension along injections
 (`StdSimplex.map_normalize_extend`).
 -/
