@@ -29,9 +29,10 @@ The first part of the file shows that, for `n ≥ 2`, `N` contains the elementar
 `e_{i,j}(c)` off the first column and the last row, that is with `j ≠ 0` and `i ≠ n`, for any
 `c ∈ A`. These include the elementary generators used by Bass, Milnor and Serre in the proof of
 their Lemma 9.4; its diagonal generators are not treated here. Except at the corner `e_{0,n}(c)`,
-a commutator of two others, conjugation carries a standard form to a standard form with the same
-value. For the first-row and last-column elementary matrices this uses that `κ` kills the
-elementary matrices at level `I`, which follows from the hypotheses on `κ`
+an explicit formula carries a standard form to a standard form of the conjugate with the same value.
+The corner is a commutator of two others, and its case follows by composing their conjugations. For
+the first-row and last-column elementary matrices the formulas use that `κ` kills the elementary
+matrices at level `I`, which follows from the hypotheses on `κ`
 (`Ideal.map_eq_one_of_coe_eq_transvectionUnit`).
 
 The second part concerns `H`. The value function is multiplicative on `GL_{n+1}(A, I)` exactly
@@ -301,9 +302,10 @@ theorem StandardForm.exists_value_eq_transvectionUnit_last_conj
 include hrel hconj in
 /-- **Elementary matrices off the first column and the last row preserve the values**
 (Bass–Milnor–Serre, Lemma 9.4): for `n ≥ 2`, conjugation by `e_{i,j}(c)`, for `j ≠ 0`, `i ≠ n`
-and any `c ∈ A`, preserves the values of the value function. Conjugation carries standard forms to
-standard forms with the same value, except for the corner `e_{0,n}(c)`, the commutator of
-`e_{0,1}(c)` with `e_{1,n}(1)`. -/
+and any `c ∈ A`, preserves the values of the value function. Except at the corner `e_{0,n}(c)`,
+an explicit formula carries each standard form to a standard form of the conjugate with the same
+value. The corner is the commutator of `e_{0,1}(c)` with `e_{1,n}(1)`, so its case follows by
+composing their conjugations. -/
 theorem transvectionUnit_mem_conjStabilizer (hn : 2 ≤ n) {i j : Fin (n + 1)} (hij : i ≠ j)
     (hj₀ : j ≠ 0) (hi : i ≠ Fin.last n) (c : A) :
     transvectionUnit hij c ∈ conjStabilizer (I.standardFormValue κ) := by
