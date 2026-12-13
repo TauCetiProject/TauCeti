@@ -676,7 +676,8 @@ theorem exists_abs_halfSpacePoissonIntegral_sub_le (v : U) {α : ℝ≥0} (hα0 
     calc halfSpacePoissonKernel n v x y * |g y - g p|
         ≤ halfSpacePoissonKernel n v x y *
             (K * (‖y - foot v x‖ ^ (α : ℝ) + d ^ (α : ℝ))) :=
-          mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left h2 K.val_nonneg)) (hK0 y).le
+          mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left h2 K.val_nonneg))
+            (hK0 y).le
       _ = _ := by ring
   have hgp : Integrable fun y : (ℝ ∙ (v : E))ᗮ ↦ halfSpacePoissonKernel n v x y * (g y - g p) :=
     integrable_halfSpacePoissonKernel_mul v (hgm.sub aestronglyMeasurable_const)

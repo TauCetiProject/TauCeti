@@ -458,7 +458,8 @@ private theorem apply_le_and_edist_le_rpow_of_forall_mem_moreauYosidaResolvent
     refine (edist_sq_le_of_forall_mem_moreauYosidaResolvent hu hτ hττ' hA hE _).trans
       (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_
         (mul_nonneg (by positivity) hEA)))
-    have := one_add_mul_pow_ceil_div_le_exp (a := 8 / τ') (by positivity) (add_nonneg ht τ.val_nonneg)
+    have := one_add_mul_pow_ceil_div_le_exp (a := 8 / τ') (by positivity)
+      (add_nonneg ht τ.val_nonneg)
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div] at this
     exact this.trans hB
 

@@ -151,7 +151,8 @@ theorem holderOnWith_of_norm_fderiv_le_mul_rpow (hv : ‖v‖ = 1) {α : ℝ≥0
         · rw [dist_eq_norm]
           exact hb x hx
         · exact (hH.dist_le hx'H hy'H).trans
-            (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg hx'y' α.val_nonneg) K.val_nonneg)
+            (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg hx'y' α.val_nonneg)
+                K.val_nonneg)
         · rw [dist_eq_norm, norm_sub_rev]
           exact hb y hy
     _ ≤ K * (2 * d ^ (α : ℝ)) + K * d ^ (α : ℝ) + K * (2 * d ^ (α : ℝ)) := by
