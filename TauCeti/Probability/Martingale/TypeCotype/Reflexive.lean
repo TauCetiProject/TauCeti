@@ -59,17 +59,14 @@ theorem MartingaleCotypeBound.surjective_inclusionInDoubleDual {q r : ℝ} {C : 
     let μ : Measure (Fin (2 ^ n)) := uniformOn univ
     let a : ℝ≥0∞ := ((n : ℝ≥0∞) * ENNReal.ofReal θ ^ q) ^ (1 / q)
     have hlow : a ≤ eLpNorm (jumpNorm f n q) (.ofReal r) μ := by
-      calc
-        a = eLpNorm (fun _ : Fin (2 ^ n) ↦ a) (.ofReal r) μ := by
-          simp [eLpNorm_const _ hr0 (NeZero.ne _)]
-        _ ≤ _ := eLpNorm_mono_eNorm aestronglyMeasurable_const fun ω ↦ by
+      simpa using le_eLpNorm_of_bddBelow' (f := jumpNorm f n q) (μ := μ)
+        hr0 ENNReal.ofReal_ne_top a (s := univ)
+        (Filter.Eventually.of_forall fun ω _ ↦ by
           simpa only [eNorm_eq_self] using rpow_le_jumpNorm_of_le_jumps f n hq ω
-            (fun j hj ↦ by simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal (hfj j hj ω))
+            (fun j hj ↦ by simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal (hfj j hj ω)))
     have hup : eLpNorm (f n) (.ofReal r) μ ≤ 1 := by
-      calc
-        _ ≤ eLpNorm (fun _ : Fin (2 ^ n) ↦ (1 : ℝ)) (.ofReal r) μ :=
-          eLpNorm_mono .of_discrete fun ω ↦ by simpa using hfn n ω
-        _ = 1 := by simp [eLpNorm_const _ hr0 (NeZero.ne _)]
+      simpa using eLpNorm_le_of_ae_bound (p := ENNReal.ofReal r) (μ := μ)
+        (.of_discrete : AEStronglyMeasurable (f n) μ) (Filter.Eventually.of_forall (hfn n))
     have ha : a ≤ C := hlow.trans ((h.eLpNorm_jumpNorm_le hfm n).trans
       ((mul_le_mul_right hup (C : ℝ≥0∞)).trans_eq (mul_one _)))
     simpa only [a, one_div, ENNReal.rpow_inv_rpow hq.ne'] using ENNReal.rpow_le_rpow ha hq.le

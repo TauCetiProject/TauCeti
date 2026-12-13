@@ -169,11 +169,11 @@ theorem rpow_le_jumpNorm_of_le_jumps (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} 
     ((N : ℝ≥0∞) * δ ^ s) ^ (1 / s) ≤ jumpNorm f N s ω := by
   rw [jumpNorm_def]
   apply ENNReal.rpow_le_rpow _ (by positivity)
-  calc
-    (N : ℝ≥0∞) * δ ^ s = ∑ _j ∈ range N, δ ^ s := by simp
-    _ ≤ ∑ j ∈ range N, ‖f (j + 1) ω - f j ω‖ₑ ^ s :=
-      sum_le_sum fun j hj ↦ ENNReal.rpow_le_rpow (hδ j (mem_range.mp hj)) hs.le
-    _ ≤ _ := le_add_self
+  have hsum := (range N).card_nsmul_le_sum
+    (fun j ↦ ‖f (j + 1) ω - f j ω‖ₑ ^ s) (δ ^ s)
+    (fun j hj ↦ ENNReal.rpow_le_rpow (hδ j (mem_range.mp hj)) hs.le)
+  refine le_trans ?_ le_add_self
+  simpa only [card_range, nsmul_eq_mul] using hsum
 
 /-- With exponent `1` the jump norm is the sum of the norms of the initial value and of the
 differences. -/
