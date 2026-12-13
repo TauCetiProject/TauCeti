@@ -46,8 +46,13 @@ theta constants, with Jacobi's identity `θ₁′(0|τ) = θ₂(0|τ) θ₃(0|τ
 
 ## Main results
 
-* `TauCeti.nevilleTheta_add_mul_nevilleTheta_n_sub`: the four products `θ_p(u + v) θ_n(u - v)`.
-* `TauCeti.nevilleTheta_add_mul_nevilleTheta_sub`: the products `θ_p(u + v) θ_p(u - v)` for
+* `TauCeti.nevilleTheta_s_add_mul_nevilleTheta_n_sub`,
+  `TauCeti.nevilleTheta_c_add_mul_nevilleTheta_n_sub`,
+  `TauCeti.nevilleTheta_d_add_mul_nevilleTheta_n_sub`,
+  `TauCeti.nevilleTheta_n_add_mul_nevilleTheta_n_sub`: the four products `θ_p(u + v) θ_n(u - v)`.
+* `TauCeti.nevilleTheta_s_add_mul_nevilleTheta_s_sub`,
+  `TauCeti.nevilleTheta_c_add_mul_nevilleTheta_c_sub`,
+  `TauCeti.nevilleTheta_d_add_mul_nevilleTheta_d_sub`: the products `θ_p(u + v) θ_p(u - v)` for
   `p = s, c, d`.
 * `TauCeti.jacobiSnTau_add`, `TauCeti.jacobiCnTau_add`, `TauCeti.jacobiDnTau_add`: the addition
   theorems.
@@ -75,14 +80,10 @@ namespace TauCeti
 
 /-! ### Products of Neville's theta functions -/
 
-/-- **The mixed products of Neville's theta functions**: for all `u`, `v` and `τ`, with
-`k = thetaModulus τ`,
-`θ_s(u + v) θ_n(u - v) = θ_s(u) θ_n(u) θ_c(v) θ_d(v) + θ_c(u) θ_d(u) θ_s(v) θ_n(v)`,
-`θ_c(u + v) θ_n(u - v) = θ_c(u) θ_n(u) θ_c(v) θ_n(v) - θ_s(u) θ_d(u) θ_s(v) θ_d(v)`,
-`θ_d(u + v) θ_n(u - v) = θ_d(u) θ_n(u) θ_d(v) θ_n(v) - k² θ_s(u) θ_c(u) θ_s(v) θ_c(v)` and
-`θ_n(u + v) θ_n(u - v) = θ_n²(u) θ_n²(v) - k² θ_s²(u) θ_s²(v)`. For `τ.im ≤ 0` all of these
-are `0`. -/
-theorem nevilleTheta_add_mul_nevilleTheta_n_sub (τ u v : ℂ) :
+/-- The four products `θ_p(u + v) θ_n(u - v)`, proved together because they share the reduction
+to the mixed theta addition formulas at `ζ = u/θ₃²(0|τ)` and `η = v/θ₃²(0|τ)`; the public
+statements are the per-letter theorems below. -/
+private theorem nevilleTheta_add_mul_nevilleTheta_n_sub (τ u v : ℂ) :
     nevilleTheta .s τ (u + v) * nevilleTheta .n τ (u - v) =
         nevilleTheta .s τ u * nevilleTheta .n τ u * nevilleTheta .c τ v * nevilleTheta .d τ v +
           nevilleTheta .c τ u * nevilleTheta .d τ u * nevilleTheta .s τ v *
@@ -115,13 +116,10 @@ theorem nevilleTheta_add_mul_nevilleTheta_n_sub (τ u v : ℂ) :
   · linear_combination jacobiThetaThree_add_mul_jacobiThetaFour_sub ζ η τ
   · linear_combination jacobiThetaFour_add_mul_jacobiThetaFour_sub' ζ η τ
 
-/-- **The products `θ_p(u + v) θ_p(u - v)` of Neville's theta functions**: for all `u`, `v` and
-`τ`, with `k = thetaModulus τ`,
-`θ_s(u + v) θ_s(u - v) = θ_s²(u) θ_n²(v) - θ_n²(u) θ_s²(v)`,
-`θ_c(u + v) θ_c(u - v) = θ_c²(u) θ_n²(v) - θ_d²(u) θ_s²(v)` and
-`θ_d(u + v) θ_d(u - v) = θ_d²(u) θ_n²(v) - k² θ_c²(u) θ_s²(v)`. For `τ.im ≤ 0` all of these are
-`0`. -/
-theorem nevilleTheta_add_mul_nevilleTheta_sub (τ u v : ℂ) :
+/-- The three products `θ_p(u + v) θ_p(u - v)` for `p = s, c, d`, proved together because they
+share the reduction to the theta addition formulas at `ζ = u/θ₃²(0|τ)` and `η = v/θ₃²(0|τ)`;
+the public statements are the per-letter theorems below. -/
+private theorem nevilleTheta_add_mul_nevilleTheta_sub (τ u v : ℂ) :
     nevilleTheta .s τ (u + v) * nevilleTheta .s τ (u - v) =
         nevilleTheta .s τ u ^ 2 * nevilleTheta .n τ v ^ 2 -
           nevilleTheta .n τ u ^ 2 * nevilleTheta .s τ v ^ 2 ∧
@@ -147,13 +145,78 @@ theorem nevilleTheta_add_mul_nevilleTheta_sub (τ u v : ℂ) :
   · linear_combination jacobiThetaTwo_add_mul_jacobiThetaTwo_sub' ζ η τ
   · linear_combination jacobiThetaThree_add_mul_jacobiThetaThree_sub' ζ η τ
 
+/-- **A mixed product of Neville's theta functions**: for all `u`, `v` and `τ`,
+`θ_s(u + v) θ_n(u - v) = θ_s(u) θ_n(u) θ_c(v) θ_d(v) + θ_c(u) θ_d(u) θ_s(v) θ_n(v)`. For
+`τ.im ≤ 0` both sides are `0`. -/
+theorem nevilleTheta_s_add_mul_nevilleTheta_n_sub (τ u v : ℂ) :
+    nevilleTheta .s τ (u + v) * nevilleTheta .n τ (u - v) =
+      nevilleTheta .s τ u * nevilleTheta .n τ u * nevilleTheta .c τ v * nevilleTheta .d τ v +
+        nevilleTheta .c τ u * nevilleTheta .d τ u * nevilleTheta .s τ v * nevilleTheta .n τ v :=
+  (nevilleTheta_add_mul_nevilleTheta_n_sub τ u v).1
+
+/-- **A mixed product of Neville's theta functions**: for all `u`, `v` and `τ`,
+`θ_c(u + v) θ_n(u - v) = θ_c(u) θ_n(u) θ_c(v) θ_n(v) - θ_s(u) θ_d(u) θ_s(v) θ_d(v)`. For
+`τ.im ≤ 0` both sides are `0`. -/
+theorem nevilleTheta_c_add_mul_nevilleTheta_n_sub (τ u v : ℂ) :
+    nevilleTheta .c τ (u + v) * nevilleTheta .n τ (u - v) =
+      nevilleTheta .c τ u * nevilleTheta .n τ u * nevilleTheta .c τ v * nevilleTheta .n τ v -
+        nevilleTheta .s τ u * nevilleTheta .d τ u * nevilleTheta .s τ v * nevilleTheta .d τ v :=
+  (nevilleTheta_add_mul_nevilleTheta_n_sub τ u v).2.1
+
+/-- **A mixed product of Neville's theta functions**: for all `u`, `v` and `τ`, with
+`k = thetaModulus τ`,
+`θ_d(u + v) θ_n(u - v) = θ_d(u) θ_n(u) θ_d(v) θ_n(v) - k² θ_s(u) θ_c(u) θ_s(v) θ_c(v)`. For
+`τ.im ≤ 0` both sides are `0`. -/
+theorem nevilleTheta_d_add_mul_nevilleTheta_n_sub (τ u v : ℂ) :
+    nevilleTheta .d τ (u + v) * nevilleTheta .n τ (u - v) =
+      nevilleTheta .d τ u * nevilleTheta .n τ u * nevilleTheta .d τ v * nevilleTheta .n τ v -
+        thetaModulus τ ^ 2 * nevilleTheta .s τ u * nevilleTheta .c τ u * nevilleTheta .s τ v *
+          nevilleTheta .c τ v :=
+  (nevilleTheta_add_mul_nevilleTheta_n_sub τ u v).2.2.1
+
+/-- **The product `θ_n(u + v) θ_n(u - v)` of Neville's theta functions**: for all `u`, `v` and
+`τ`, with `k = thetaModulus τ`, `θ_n(u + v) θ_n(u - v) = θ_n²(u) θ_n²(v) - k² θ_s²(u) θ_s²(v)`.
+For `τ.im ≤ 0` both sides are `0`. -/
+theorem nevilleTheta_n_add_mul_nevilleTheta_n_sub (τ u v : ℂ) :
+    nevilleTheta .n τ (u + v) * nevilleTheta .n τ (u - v) =
+      nevilleTheta .n τ u ^ 2 * nevilleTheta .n τ v ^ 2 -
+        thetaModulus τ ^ 2 * nevilleTheta .s τ u ^ 2 * nevilleTheta .s τ v ^ 2 :=
+  (nevilleTheta_add_mul_nevilleTheta_n_sub τ u v).2.2.2
+
+/-- **The product `θ_s(u + v) θ_s(u - v)` of Neville's theta functions**: for all `u`, `v` and
+`τ`, `θ_s(u + v) θ_s(u - v) = θ_s²(u) θ_n²(v) - θ_n²(u) θ_s²(v)`. For `τ.im ≤ 0` both sides
+are `0`. -/
+theorem nevilleTheta_s_add_mul_nevilleTheta_s_sub (τ u v : ℂ) :
+    nevilleTheta .s τ (u + v) * nevilleTheta .s τ (u - v) =
+      nevilleTheta .s τ u ^ 2 * nevilleTheta .n τ v ^ 2 -
+        nevilleTheta .n τ u ^ 2 * nevilleTheta .s τ v ^ 2 :=
+  (nevilleTheta_add_mul_nevilleTheta_sub τ u v).1
+
+/-- **The product `θ_c(u + v) θ_c(u - v)` of Neville's theta functions**: for all `u`, `v` and
+`τ`, `θ_c(u + v) θ_c(u - v) = θ_c²(u) θ_n²(v) - θ_d²(u) θ_s²(v)`. For `τ.im ≤ 0` both sides
+are `0`. -/
+theorem nevilleTheta_c_add_mul_nevilleTheta_c_sub (τ u v : ℂ) :
+    nevilleTheta .c τ (u + v) * nevilleTheta .c τ (u - v) =
+      nevilleTheta .c τ u ^ 2 * nevilleTheta .n τ v ^ 2 -
+        nevilleTheta .d τ u ^ 2 * nevilleTheta .s τ v ^ 2 :=
+  (nevilleTheta_add_mul_nevilleTheta_sub τ u v).2.1
+
+/-- **The product `θ_d(u + v) θ_d(u - v)` of Neville's theta functions**: for all `u`, `v` and
+`τ`, with `k = thetaModulus τ`, `θ_d(u + v) θ_d(u - v) = θ_d²(u) θ_n²(v) - k² θ_c²(u) θ_s²(v)`.
+For `τ.im ≤ 0` both sides are `0`. -/
+theorem nevilleTheta_d_add_mul_nevilleTheta_d_sub (τ u v : ℂ) :
+    nevilleTheta .d τ (u + v) * nevilleTheta .d τ (u - v) =
+      nevilleTheta .d τ u ^ 2 * nevilleTheta .n τ v ^ 2 -
+        thetaModulus τ ^ 2 * nevilleTheta .c τ u ^ 2 * nevilleTheta .s τ v ^ 2 :=
+  (nevilleTheta_add_mul_nevilleTheta_sub τ u v).2.2
+
 /-- Where `θ_n(u)`, `θ_n(v)` and `D = 1 - k² sn²u sn²v` do not vanish, `θ_n(u + v)` and
 `θ_n(u - v)` do not vanish either, since their product is `θ_n²(u) θ_n²(v) D`. -/
 private theorem nevilleTheta_n_add_mul_sub_ne_zero {τ u v : ℂ} (hu : nevilleTheta .n τ u ≠ 0)
     (hv : nevilleTheta .n τ v ≠ 0)
     (hD : 1 - thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 * jacobiSnTau τ v ^ 2 ≠ 0) :
     nevilleTheta .n τ (u + v) * nevilleTheta .n τ (u - v) ≠ 0 := by
-  rw [(nevilleTheta_add_mul_nevilleTheta_n_sub τ u v).2.2.2]
+  rw [nevilleTheta_n_add_mul_nevilleTheta_n_sub]
   convert mul_ne_zero (mul_ne_zero (pow_ne_zero 2 hu) (pow_ne_zero 2 hv)) hD using 1
   simp only [jacobiGlaisherTau_def]
   field_simp
@@ -170,9 +233,9 @@ theorem jacobiSnTau_add {τ u v : ℂ} (hu : nevilleTheta .n τ u ≠ 0)
         jacobiSnTau τ v * jacobiCnTau τ u * jacobiDnTau τ u) /
       (1 - thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 * jacobiSnTau τ v ^ 2) := by
   have hne := nevilleTheta_n_add_mul_sub_ne_zero hu hv hD
-  obtain ⟨h, -, -, hn⟩ := nevilleTheta_add_mul_nevilleTheta_n_sub τ u v
   simp only [jacobiGlaisherTau_def] at hD ⊢
-  rw [← mul_div_mul_right _ _ (right_ne_zero_of_mul hne), h, hn]
+  rw [← mul_div_mul_right _ _ (right_ne_zero_of_mul hne), nevilleTheta_s_add_mul_nevilleTheta_n_sub,
+    nevilleTheta_n_add_mul_nevilleTheta_n_sub]
   field_simp
 
 /-- **The addition theorem for `cn`** (DLMF 22.8.2): with `k = thetaModulus τ` and
@@ -185,9 +248,9 @@ theorem jacobiCnTau_add {τ u v : ℂ} (hu : nevilleTheta .n τ u ≠ 0)
         jacobiSnTau τ u * jacobiDnTau τ u * jacobiSnTau τ v * jacobiDnTau τ v) /
       (1 - thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 * jacobiSnTau τ v ^ 2) := by
   have hne := nevilleTheta_n_add_mul_sub_ne_zero hu hv hD
-  obtain ⟨-, h, -, hn⟩ := nevilleTheta_add_mul_nevilleTheta_n_sub τ u v
   simp only [jacobiGlaisherTau_def] at hD ⊢
-  rw [← mul_div_mul_right _ _ (right_ne_zero_of_mul hne), h, hn]
+  rw [← mul_div_mul_right _ _ (right_ne_zero_of_mul hne), nevilleTheta_c_add_mul_nevilleTheta_n_sub,
+    nevilleTheta_n_add_mul_nevilleTheta_n_sub]
   field_simp
 
 /-- **The addition theorem for `dn`** (DLMF 22.8.3): with `k = thetaModulus τ` and
@@ -200,9 +263,9 @@ theorem jacobiDnTau_add {τ u v : ℂ} (hu : nevilleTheta .n τ u ≠ 0)
         jacobiSnTau τ u * jacobiCnTau τ u * jacobiSnTau τ v * jacobiCnTau τ v) /
       (1 - thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 * jacobiSnTau τ v ^ 2) := by
   have hne := nevilleTheta_n_add_mul_sub_ne_zero hu hv hD
-  obtain ⟨-, -, h, hn⟩ := nevilleTheta_add_mul_nevilleTheta_n_sub τ u v
   simp only [jacobiGlaisherTau_def] at hD ⊢
-  rw [← mul_div_mul_right _ _ (right_ne_zero_of_mul hne), h, hn]
+  rw [← mul_div_mul_right _ _ (right_ne_zero_of_mul hne), nevilleTheta_d_add_mul_nevilleTheta_n_sub,
+    nevilleTheta_n_add_mul_nevilleTheta_n_sub]
   field_simp
 
 /-! ### The product formulas -/
@@ -217,8 +280,8 @@ theorem jacobiSnTau_add_mul_jacobiSnTau_sub {τ u v : ℂ} (hu : nevilleTheta .n
         (1 - thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 * jacobiSnTau τ v ^ 2) := by
   have hN := mul_ne_zero (pow_ne_zero 2 hu) (pow_ne_zero 2 hv)
   simp only [jacobiGlaisherTau_def]
-  rw [div_mul_div_comm, (nevilleTheta_add_mul_nevilleTheta_sub τ u v).1,
-    (nevilleTheta_add_mul_nevilleTheta_n_sub τ u v).2.2.2]
+  rw [div_mul_div_comm, nevilleTheta_s_add_mul_nevilleTheta_s_sub,
+    nevilleTheta_n_add_mul_nevilleTheta_n_sub]
   conv_rhs => rw [← mul_div_mul_right _ _ hN]
   congr 1 <;> field_simp
 
@@ -232,8 +295,8 @@ theorem jacobiCnTau_add_mul_jacobiCnTau_sub {τ u v : ℂ} (hu : nevilleTheta .n
         (1 - thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 * jacobiSnTau τ v ^ 2) := by
   have hN := mul_ne_zero (pow_ne_zero 2 hu) (pow_ne_zero 2 hv)
   simp only [jacobiGlaisherTau_def]
-  rw [div_mul_div_comm, (nevilleTheta_add_mul_nevilleTheta_sub τ u v).2.1,
-    (nevilleTheta_add_mul_nevilleTheta_n_sub τ u v).2.2.2]
+  rw [div_mul_div_comm, nevilleTheta_c_add_mul_nevilleTheta_c_sub,
+    nevilleTheta_n_add_mul_nevilleTheta_n_sub]
   conv_rhs => rw [← mul_div_mul_right _ _ hN]
   congr 1 <;> field_simp
 
@@ -247,8 +310,8 @@ theorem jacobiDnTau_add_mul_jacobiDnTau_sub {τ u v : ℂ} (hu : nevilleTheta .n
         (1 - thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 * jacobiSnTau τ v ^ 2) := by
   have hN := mul_ne_zero (pow_ne_zero 2 hu) (pow_ne_zero 2 hv)
   simp only [jacobiGlaisherTau_def]
-  rw [div_mul_div_comm, (nevilleTheta_add_mul_nevilleTheta_sub τ u v).2.2,
-    (nevilleTheta_add_mul_nevilleTheta_n_sub τ u v).2.2.2]
+  rw [div_mul_div_comm, nevilleTheta_d_add_mul_nevilleTheta_d_sub,
+    nevilleTheta_n_add_mul_nevilleTheta_n_sub]
   conv_rhs => rw [← mul_div_mul_right _ _ hN]
   congr 1 <;> field_simp
 
