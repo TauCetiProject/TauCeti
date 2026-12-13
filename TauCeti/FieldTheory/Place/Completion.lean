@@ -24,8 +24,8 @@ The dense embedding is the algebra map, with `AbsoluteValue.Completion.denseRang
 and `AbsoluteValue.Completion.isUniformEmbedding_algebraMap` applied to `v.rep`.
 
 * `TauCeti.Field.Place.Completion.map` extends field homomorphisms to completions at
-  compatible places. It is a closed embedding even when the norms do not agree on `K`.
-* `TauCeti.Field.Place.denseRange_pi` is the Artin–Whaples weak approximation theorem.
+  compatible places. It is a uniform embedding even when the norms do not agree on `K`.
+* `TauCeti.Field.Place.denseRange_algebraMap_pi` is the Artin–Whaples weak approximation theorem.
   The passage from Mathlib's `AbsoluteValue.denseRange_algebraMap_pi` to completions follows
   `NumberField.InfiniteAdeleRing.denseRange_algebraMap`.
 * At a nonarchimedean place, `TauCeti.Field.Place.closure_image_valuationSubring`
@@ -123,9 +123,7 @@ theorem map_id (v : Place K) :
 @[simp]
 theorem map_map {τ : L →+* M} {hτ : (u.rep.comp τ.injective).IsNontrivial}
     (h' : u.comap τ hτ = w) (x : v.Completion) :
-    map τ h' (map σ h x) = map (τ.comp σ)
-      (hσ := (isNontrivial_comp_comp_iff h' σ).mpr hσ)
-      (by subst w; rw [← comap_comap _ _ _ hτ hσ]; exact h) x := by
+    map τ h' (map σ h x) = map (τ.comp σ) (comap_comp_eq h' h) x := by
   exact congrFun (eq_map_of_continuous _ ((continuous_map h').comp (continuous_map h))
     (by simp)) x
 
@@ -133,7 +131,8 @@ end Completion
 
 /-- **Weak approximation.** The diagonal image of the field is dense in a finite product
 of its completions at distinct places. -/
-theorem denseRange_pi {ι : Type*} [Finite ι] (v : ι → Place K) (hv : Function.Injective v) :
+theorem denseRange_algebraMap_pi {ι : Type*} [Finite ι] (v : ι → Place K)
+    (hv : Function.Injective v) :
     DenseRange fun x : K ↦ fun i ↦ algebraMap K (v i).Completion x := by
   have hd := AbsoluteValue.denseRange_algebraMap_pi (v := fun i ↦ (v i).rep)
     (fun i ↦ (v i).isNontrivial_rep) (fun _ _ hij he ↦ hij (hv (eq_iff_isEquiv_rep.mpr he)))
@@ -148,16 +147,11 @@ theorem exists_apply_sub_one_lt_and_forall_ne_lt {ι : Type*} [Finite ι] (v : �
     (ha : ∀ i, (v i).rep.IsEquiv (a i)) (i : ι) {ε : ℝ} (hε : 0 < ε) :
     ∃ x : K, a i (x - 1) < ε ∧ ∀ j ≠ i, a j x < ε := by
   classical
-  let := Fintype.ofFinite ι
-  have hd := (DenseRange.piMap fun j ↦ (ha j).completionEquiv.surjective.denseRange).comp
-    (denseRange_pi v hv) (.piMap fun j ↦ (ha j).completionEquiv.continuous)
-  obtain ⟨x, hx⟩ := hd.exists_dist_lt (Pi.single i 1) hε
-  have h := (dist_pi_lt_iff hε).mp hx
-  refine ⟨x, ?_, fun j hj ↦ ?_⟩
-  · simpa only [Pi.single_eq_same, Function.comp_apply, Pi.map_apply, AlgHomClass.commutes,
-      dist_comm, dist_eq_norm, ← map_one (algebraMap K (a i).Completion), ← map_sub,
-      AbsoluteValue.Completion.norm_algebraMap] using h i
-  · simpa [Pi.single_eq_of_ne hj, AlgHomClass.commutes] using h j
+  have hne : Pairwise fun j k ↦ ¬ (a j).IsEquiv (a k) :=
+    fun j k hjk he ↦ hjk (hv (eq_iff_isEquiv_rep.mpr ((ha j).trans (he.trans (ha k).symm))))
+  obtain ⟨x, hx⟩ := AbsoluteValue.exists_forall_apply_sub_lt
+    (fun j ↦ (ha j).isNontrivial (v j).isNontrivial_rep) hne (Pi.single i 1) hε
+  exact ⟨x, by simpa using hx i, fun j hj ↦ by simpa [Pi.single_eq_of_ne hj] using hx j⟩
 
 /-! ### The valuation ring and residue field of a nonarchimedean completion -/
 
@@ -182,13 +176,14 @@ noncomputable def completionValuationSubring (v : Place K) (hv : ¬ v.IsArchimed
 @[simp]
 theorem mem_completionValuationSubring_iff {x : v.Completion} :
     x ∈ v.completionValuationSubring hv ↔ ‖x‖ ≤ 1 := by
-  rw [completionValuationSubring, AbsoluteValue.mem_valuationSubring_iff]
-  exact Iff.rfl
+  rw [completionValuationSubring, AbsoluteValue.mem_valuationSubring_iff,
+    NormedField.toAbsoluteValue_apply]
 
 /-- The maximal ideal of the completed valuation ring is the open unit ball. -/
 theorem mem_maximalIdeal_completionValuationSubring_iff {x : v.completionValuationSubring hv} :
     x ∈ maximalIdeal (v.completionValuationSubring hv) ↔ ‖(x : v.Completion)‖ < 1 := by
-  exact AbsoluteValue.mem_maximalIdeal_valuationSubring_iff _
+  unfold completionValuationSubring at x ⊢
+  rw [AbsoluteValue.mem_maximalIdeal_valuationSubring_iff, NormedField.toAbsoluteValue_apply]
 
 /-- The valuation ring of the completion is open and closed. -/
 theorem isClopen_completionValuationSubring :

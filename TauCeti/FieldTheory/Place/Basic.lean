@@ -306,6 +306,15 @@ theorem comap_comap {M : Type*} [Field M] (w : Place L) (σ : K →+* L) (τ : M
   (comap_mk τ h').trans
     (mk_eq_mk.2 fun _ _ ↦ by simp only [AbsoluteValue.comp_apply, RingHom.comp_apply])
 
+/-- If `u` restricts to `w` and `w` to `v`, then `u` restricts to `v` along the composite. -/
+theorem comap_comp_eq {M : Type*} [Field M] {u : Place M} {w : Place L} {v : Place K}
+    {τ : L →+* M} {σ : K →+* L} {hτ : (u.rep.comp τ.injective).IsNontrivial}
+    {hσ : (w.rep.comp σ.injective).IsNontrivial} (h' : u.comap τ hτ = w) (h : w.comap σ hσ = v) :
+    u.comap (τ.comp σ) ((isNontrivial_comp_comp_iff h' σ).mpr hσ) = v := by
+  subst w
+  rw [← comap_comap _ _ _ hτ hσ]
+  exact h
+
 end Comap
 
 section Under

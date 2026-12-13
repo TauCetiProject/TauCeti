@@ -12,7 +12,7 @@ public import Mathlib.Topology.UniformSpace.AbsoluteValue
 public import TauCeti.Analysis.Normed.Field.WithAbs
 
 /-!
-# Completions at equivalent absolute values
+# Completions at equivalent absolute values and weak approximation
 
 Equivalent real absolute values on a field give the same uniform structure, even though the
 norms on their completions can differ. We relate Mathlib's `AbsoluteValue.uniformSpace` on the
@@ -22,6 +22,9 @@ topological algebras over the field. Its uniqueness lets us compare different ch
 representative for a place. The uniformity comparison uses
 `AbsoluteValue.IsEquiv.isEmbedding_equivWithAbs`. For the converse we use the powers
 criterion as in Mathlib's `AbsoluteValue.isEquiv_iff_isHomeomorph`.
+
+For pairwise inequivalent absolute values, `AbsoluteValue.exists_forall_apply_sub_lt`
+gives the ε-form of Mathlib's `AbsoluteValue.denseRange_algebraMap_pi` for indexed targets.
 -/
 
 public section
@@ -179,8 +182,10 @@ theorem existsUnique_extension (h : v.IsEquiv w) :
       b.uniformSpace = (inferInstance : UniformSpace v.Completion) ∧
       ∀ x : K, b (algebraMap K v.Completion x) = w x := by
   let e := h.completionEquiv
-  let a := (NormedField.toAbsoluteValue w.Completion).comp e.injective
-  have ha : ∀ x, a x = ‖e x‖ := fun _ ↦ Eq.refl _
+  let f := e.toAlgEquiv.toRingEquiv.toRingHom
+  let a := (NormedField.toAbsoluteValue w.Completion).comp f.injective
+  have ha : ∀ x, a x = ‖e x‖ := by
+    simp [a, AbsoluteValue.comp_apply, f]
   have hK : ∀ x, a (algebraMap K v.Completion x) = w x := by
     intro x
     rw [ha, AlgHomClass.commutes, Completion.norm_algebraMap]
@@ -199,5 +204,19 @@ theorem existsUnique_extension (h : v.IsEquiv w) :
       (funext fun x ↦ (hbK x).trans (hK x).symm))
 
 end IsEquiv
+
+/-- **Weak approximation.** A single field element approximates arbitrary targets for a finite
+family of pairwise inequivalent nontrivial absolute values. -/
+theorem exists_forall_apply_sub_lt {ι : Type*} [Finite ι] {a : ι → AbsoluteValue K ℝ}
+    (ha : ∀ i, (a i).IsNontrivial) (hne : Pairwise fun i j ↦ ¬ (a i).IsEquiv (a j))
+    (z : ι → K) {ε : ℝ} (hε : 0 < ε) :
+    ∃ x : K, ∀ i, a i (x - z i) < ε := by
+  let := Fintype.ofFinite ι
+  obtain ⟨x, hx⟩ := (denseRange_algebraMap_pi ha hne).exists_dist_lt
+    (fun i ↦ algebraMap K (WithAbs (a i)) (z i)) hε
+  refine ⟨x, fun i ↦ ?_⟩
+  have hi := (dist_pi_lt_iff hε).mp hx i
+  rwa [dist_comm, dist_eq_norm, Pi.algebraMap_apply, ← map_sub, WithAbs.algebraMap_right_apply,
+    Algebra.algebraMap_self_apply, WithAbs.norm_toAbs_eq] at hi
 
 end AbsoluteValue
