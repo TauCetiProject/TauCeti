@@ -108,7 +108,7 @@ theorem discr_mem_span_singleton_of_mem_span {v x : Fin 4 → ℍ[K,c₁,c₂,c�
     (hx : ∀ i, x i ∈ span R (Set.range v)) : discr x ∈ span R {discr v} := by
   choose p hp using fun i => (mem_span_range_iff_exists_fun R).1 (hx i)
   have hxP : x = fun j => ∑ i, Matrix.of (fun i j => p j i) i j • v i :=
-    funext fun j => (hp j).symm
+    funext fun j => by simp only [Matrix.of_apply, hp]
   rw [hxP, discr_sum_smul, mem_span_singleton]
   exact ⟨_ ^ 2, by rw [Algebra.smul_def, map_pow]⟩
 
@@ -142,8 +142,8 @@ by `(4ab)²`. -/
 theorem latticeDiscr_standardOrder_symbol {a b : K} (ha : a ∈ (algebraMap R K).range)
     (hb : b ∈ (algebraMap R K).range) :
     latticeDiscr (Subalgebra.toSubmodule (standardOrder R a 0 b)) = span R {(4 * a * b) ^ 2} := by
-  rw [latticeDiscr_standardOrder ha (zero_mem _) hb, QuadraticAlgebra.discr_def]
-  ring_nf
+  rw [toSubmodule_standardOrder ha (zero_mem _) hb, latticeDiscr_span, discr_basisOneIJK_symbol,
+    ← span_neg, Set.neg_singleton, neg_neg]
 
 /-- **Algebra equivalences preserve trace discriminants**, in characteristic other than two. -/
 theorem latticeDiscr_map_algEquiv {d₁ d₂ d₃ : K} (h2 : (2 : K) ≠ 0)
@@ -153,11 +153,15 @@ theorem latticeDiscr_map_algEquiv {d₁ d₂ d₃ : K} (h2 : (2 : K) ≠ 0)
   refine le_antisymm (latticeDiscr_le_iff.2 fun x hx => ?_)
     (latticeDiscr_le_iff.2 fun x hx => ?_)
   · choose y hy hyx using fun i => mem_map.1 (hx i)
-    have hxy : x = f ∘ y := funext fun i => (hyx i).symm
+    simp only [LinearMap.coe_restrictScalars, AlgEquiv.toLinearMap_apply] at hyx
+    have hxy : x = f ∘ y := funext fun i => by rw [Function.comp_apply, hyx]
     rw [hxy, discr_comp_algEquiv h2' f]
     exact discr_mem_latticeDiscr hy
   · rw [← discr_comp_algEquiv h2' f]
-    exact discr_mem_latticeDiscr fun i => mem_map_of_mem (hx i)
+    refine discr_mem_latticeDiscr fun i => ?_
+    rw [Function.comp_apply, ← AlgEquiv.toLinearMap_apply,
+      ← LinearMap.restrictScalars_apply (R := R)]
+    exact mem_map_of_mem (hx i)
 
 section Localization
 
