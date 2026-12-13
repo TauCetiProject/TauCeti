@@ -29,7 +29,9 @@ For `p : Y ⟶ S` locally of finite type and a closed point `y` of `Y`, the map 
 locally quasi-finite
 (`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed`), so the
 fibre over `y` of a base change `Y ×_S Z ⟶ Y` is locally quasi-finite over `Z`
-(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`).
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`). Hence no nontrivial
+irreducible scheme mapping injectively into that fibre is mapped to a single point of `Z`
+(`AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_fiberι_comp_pullbackSnd`).
 
 ## References
 
@@ -162,5 +164,27 @@ theorem locallyQuasiFinite_fiberι_comp_pullbackSnd (p : Y ⟶ S) (q : Z ⟶ S)
   exact MorphismProperty.of_isPullback
     ((IsPullback.of_hasPullback (pullback.fst p q) (Y.fromSpecResidueField y)).paste_horiz
       (IsPullback.of_hasPullback p q).flip).flip this
+
+/-- For `p : Y ⟶ S` locally of finite type, `q : Z ⟶ S` and a closed point `y` of `Y`, a
+nontrivial irreducible scheme mapping injectively to the fibre of `Y ×_S Z ⟶ Y` over `y` is not
+mapped to a single point of `Z`, since that fibre is locally quasi-finite over `Z`. -/
+theorem not_subsingleton_range_comp_fiberι_comp_pullbackSnd {p : Y ⟶ S} {q : Z ⟶ S}
+    [LocallyOfFiniteType p] {y : Y} (hy : IsClosed ({y} : Set Y)) {C : Scheme.{u}}
+    [IrreducibleSpace C] [Nontrivial C]
+    (e : C ⟶ (pullback.fst p q).fiber y) (he : Function.Injective e) :
+    ¬ (Set.range (e ≫ (pullback.fst p q).fiberι y ≫ pullback.snd p q)).Subsingleton := by
+  intro hsub
+  let r := (pullback.fst p q).fiberι y ≫ pullback.snd p q
+  have := locallyQuasiFinite_fiberι_comp_pullbackSnd p q hy
+  obtain ⟨c₀⟩ : Nonempty C := inferInstance
+  have hz : Set.range e ⊆ r ⁻¹' {r (e c₀)} := by
+    rintro _ ⟨x, rfl⟩
+    simpa [r] using hsub ⟨x, rfl⟩ ⟨c₀, rfl⟩
+  have hirr : IsPreirreducible (Set.range e) := Set.image_univ (f := e) ▸
+    ((IrreducibleSpace.isIrreducible_univ C).image e e.continuous.continuousOn).isPreirreducible
+  have hrange : (Set.range e).Subsingleton :=
+    ((r.isDiscrete_preimage_singleton _).mono hz).subsingleton_of_isPreirreducible hirr
+  obtain ⟨a, b, hab⟩ := exists_pair_ne C
+  exact hab (he (hrange ⟨a, rfl⟩ ⟨b, rfl⟩))
 
 end AlgebraicGeometry.Scheme.Hom
