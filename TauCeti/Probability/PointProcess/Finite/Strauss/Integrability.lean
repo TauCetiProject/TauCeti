@@ -269,9 +269,7 @@ theorem strauss_lintegral_eq_top [MetricSpace S] [TopologicalSpace.SeparableSpac
   have htend : Tendsto (fun n : ℕ => ((ENNReal.expNeg (μ W) * ((β * m) ^ n * γ ^ n.choose 2 /
       n.factorial) : ℝ≥0) : ℝ≥0∞)) atTop (𝓝 ∞) := by
     refine ENNReal.tendsto_coe_nhds_top.2 (Tendsto.const_mul_atTop ?_ ?_)
-    · rw [pos_iff_ne_zero, ← ENNReal.coe_ne_zero]
-      intro h0
-      simpa [h0] using ENNReal.ofReal_exp_toReal_mul_expNeg_self hW
+    · exact pos_iff_ne_zero.2 (ENNReal.expNeg_eq_zero_iff.not.2 hW)
     · rw [← NNReal.tendsto_coe_atTop]
       simpa using tendsto_pow_mul_pow_choose_two_div_factorial_atTop
         (mul_pos (NNReal.coe_pos.2 hβ) (NNReal.coe_pos.2 hm0)) (NNReal.one_lt_coe.2 hγ)
