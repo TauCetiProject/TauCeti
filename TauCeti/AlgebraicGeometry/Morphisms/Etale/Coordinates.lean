@@ -125,8 +125,7 @@ theorem IsEtaleCoordinates.existsUnique_lift {f : X ⟶ S} {U : X.Opens} {z : n 
     (t : Spec C ⟶ S) (ht : y' ≫ f = Spec.map ψ ≫ t) (hy' : y' ⁻¹ᵁ U = ⊤) (c : n → C)
     (hc : ∀ i, ψ (c i) = y'.sectionValue (z i)) :
     ∃! y : Spec C ⟶ X, Spec.map ψ ≫ y = y' ∧ y ≫ f = t ∧ ∀ i, y.sectionValue (z i) = c i := by
-  have : TauCeti.AlgebraicGeometry.IsFirstOrderThickening (Spec.map ψ) :=
-    (TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_iff ψ hψ).2 (by rwa [← pow_two])
+  have := TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hψ hker
   obtain ⟨w', rfl⟩ := y'.exists_comp_ι_eq_of_preimage_eq_top hy'
   have hsq : w' ≫ AffineSpace.homOfVector (U.ι ≫ f) (fun i ↦ U.topIso.inv (z i)) =
       Spec.map ψ ≫ AffineSpace.homOfVector t (fun i ↦ (Scheme.ΓSpecIso C).inv (c i)) := by

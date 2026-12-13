@@ -23,7 +23,7 @@ terminal chamber map on the selected output piece reflects vanishing. Applying
 the same theorem to prefixes retains all nonzero intermediate decorations, as
 needed when lifting coefficient histories.
 
-The proof uses `GradedCorrespondence.transferNatTrans` and the identification
+The proof uses `GradedCorrespondence.transferFunctor_naturality_apply` and the identification
 `GradedCorrespondence.transferFunctor_map_hom_eq_homogeneousHistory`. The
 whole-component interpretation follows Gross–Hacking–Siebert, *Theta functions
 on varieties with effective anti-canonical class*, Definitions 3.1–3.3
@@ -36,12 +36,10 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 
 public noncomputable section
 
-universe v
-
 namespace TauCeti.GradedCorrespondence
 
 variable {R Q : Type*} [Semiring R] [Quiver Q]
-  {M N : Q → Type v} [∀ q, AddCommMonoid (M q)] [∀ q, Module R (M q)]
+  {M N : Q → Type*} [∀ q, AddCommMonoid (M q)] [∀ q, Module R (M q)]
   [∀ q, AddCommMonoid (N q)] [∀ q, Module R (N q)]
   {ι κ : Q → Type*} [∀ q, DecidableEq (ι q)] [∀ q, DecidableEq (κ q)]
   (ℳ : ∀ q, ι q → Submodule R (M q)) [∀ q, DirectSum.Decomposition (ℳ q)]
@@ -81,16 +79,14 @@ theorem map_homogeneousHistory_totalTransfer_of_admissible {a b : Q}
       (ℳ a (s a)).subtype) =
     (p.homogeneousHistory U 𝓝 (p.degreesOfVertices s')).comp
       ((𝓝 a (s' a)).subtype.comp ((r a).restrict (hr a (s a)))) := by
-  let η := transferNatTrans ℳ C s hs 𝓝 D r σ hr hσ F hleft hright
-  have hnat := congrArg SemimoduleCat.Hom.hom (η.naturality p)
-  simp only [η, SemimoduleCat.hom_comp, transferNatTrans_app_hom] at hnat
   ext x
   have hsource := LinearMap.congr_fun
     (transferFunctor_map_hom_eq_homogeneousHistory ℳ C s hs p) x
   have htarget := LinearMap.congr_fun
     (transferFunctor_map_hom_eq_homogeneousHistory 𝓝 D s'
       (fun {_ _} e => (F e).admissible_left (hs e)) p) ((r a).restrict (hr a (s a)) x)
-  have he := congrArg Subtype.val (LinearMap.congr_fun hnat x)
+  have he := congrArg Subtype.val
+    (transferFunctor_naturality_apply ℳ C s hs 𝓝 D r σ hr hσ F hleft hright p x)
   simp only [LinearMap.comp_apply, LinearMap.restrict_apply, Submodule.subtype_apply]
     at hsource htarget he ⊢
   exact (congrArg (r b) hsource).symm.trans (he.trans htarget)

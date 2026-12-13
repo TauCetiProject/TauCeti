@@ -34,6 +34,15 @@ A finite family of signs with product `1` has an even number of signs `-1`. A si
 
 public section
 
+open SignType in
+/-- Multiplying by `(-1) ^ n` keeps the sign for even `n` and flips it for odd `n`. -/
+theorem sign_neg_one_pow_mul {α : Type*} [Ring α] [Preorder α] [DecidableLT α]
+    [AddLeftStrictMono α] (n : ℕ) (a : α) :
+    sign ((-1) ^ n * a) = (-1) ^ n * sign a := by
+  rcases n.even_or_odd with hn | hn
+  · simp [hn.neg_one_pow]
+  · simp [hn.neg_one_pow, Left.sign_neg]
+
 namespace SignType
 
 /-- A finite family of signs with product `1` has an even number of signs `-1`: no sign is `0`,
