@@ -63,13 +63,14 @@ namespace TauCeti
 
 /-! ### The theta constants on the imaginary axis -/
 
-/-- `θ₃(0|it) = ∑_{n ∈ ℤ} e^{-π n² t}` is Mathlib's even Hurwitz kernel `evenKernel 0 t`. -/
+/-- `θ₃(0|it)` is Mathlib's even Hurwitz kernel `evenKernel 0 t`; for `0 < t` both equal
+`∑_{n ∈ ℤ} e^{-π n² t}`. -/
 theorem jacobiThetaThree_zero_I_mul_ofReal (t : ℝ) :
     jacobiThetaThree 0 (I * t) = evenKernel 0 t := by
   simpa [jacobiThetaThree_def] using (evenKernel_def 0 t).symm
 
-/-- `θ₂(0|it) = ∑_{n ∈ ℤ} e^{-π (n + 1/2)² t}` is Mathlib's even Hurwitz kernel
-`evenKernel (1/2) t`. -/
+/-- `θ₂(0|it)` is Mathlib's even Hurwitz kernel `evenKernel (1/2) t`; for `0 < t` both equal
+`∑_{n ∈ ℤ} e^{-π (n + 1/2)² t}`. -/
 theorem jacobiThetaTwo_zero_I_mul_ofReal (t : ℝ) :
     jacobiThetaTwo 0 (I * t) = evenKernel (1 / 2 : ℝ) t := by
   rw [evenKernel_def, jacobiThetaTwo_def, thetaMultiplier_def]
@@ -81,21 +82,14 @@ theorem jacobiThetaTwo_zero_I_mul_ofReal (t : ℝ) :
     push_cast
     ring
 
-/-- `θ₄(0|it) = ∑_{n ∈ ℤ} (-1)ⁿ e^{-π n² t}` is Mathlib's cosine Hurwitz kernel
-`cosKernel (1/2) t`. -/
+/-- `θ₄(0|it)` is Mathlib's cosine Hurwitz kernel `cosKernel (1/2) t`; for `0 < t` both equal
+`∑_{n ∈ ℤ} (-1)ⁿ e^{-π n² t}`. -/
 theorem jacobiThetaFour_zero_I_mul_ofReal (t : ℝ) :
     jacobiThetaFour 0 (I * t) = cosKernel (1 / 2 : ℝ) t := by
   rw [cosKernel_def, jacobiThetaFour_def, zero_div, zero_add]
   simp only [ofReal_div, ofReal_one, ofReal_ofNat]
 
 /-! ### `θ₂` and `θ₃` -/
-
-/-- For `Re s > 1`, the point `s / 2` lies to the right of the parameter `k = 1/2` of the even
-Hurwitz pair. -/
-private theorem hurwitzEvenFEPair_k_lt_re (a : UnitAddCircle) {s : ℂ} (hs : 1 < s.re) :
-    (hurwitzEvenFEPair a).k < (s / 2).re := by
-  rw [hurwitzEvenFEPair_k, div_ofNat_re]
-  exact div_lt_div_of_pos_right hs zero_lt_two
 
 /-- **The Mellin transform of `θ₃ - 1`** (DLMF 20.10.2): for `Re s > 1`, the integral
 `∫₀^∞ x^{s-1} (θ₃(0|ix²) - 1) dx` converges absolutely and equals `π^{-s/2} Γ(s/2) ζ(s)`. -/
@@ -207,7 +201,8 @@ theorem hasMellin_one_sub_jacobiThetaFour {s : ℂ} (hs : 0 < s.re) :
     dsimp only
     rw [hfun, mellin_const_smul, hP.2, completedCosZeta, smul_eq_mul]
     ring
-  have hM := (show HasMellin F (s / 2) (mellin F (s / 2)) from ⟨hconv (hre hs), rfl⟩).comp_sq
+  have hF : HasMellin F (s / 2) (mellin F (s / 2)) := ⟨hconv (hre hs), rfl⟩
+  have hM := hF.comp_sq
   have hfun : (fun x : ℝ ↦ F (x ^ 2)) = fun x : ℝ ↦ 1 - jacobiThetaFour 0 (I * x ^ 2) := by
     funext x
     rw [← ofReal_pow, jacobiThetaFour_zero_I_mul_ofReal]

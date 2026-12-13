@@ -30,6 +30,13 @@ namespace HurwitzZeta
 @[simp] theorem hurwitzEvenFEPair_k (a : UnitAddCircle) :
     (hurwitzEvenFEPair a).k = 1 / 2 := rfl
 
+/-- For `1 < Re s`, the point `s / 2` lies to the right of the weight `k = 1 / 2` of the even
+Hurwitz functional-equation pair. -/
+theorem hurwitzEvenFEPair_k_lt_re (a : UnitAddCircle) {s : ℂ} (hs : 1 < s.re) :
+    (hurwitzEvenFEPair a).k < (s / 2).re := by
+  rw [hurwitzEvenFEPair_k, Complex.div_ofNat_re]
+  exact div_lt_div_of_pos_right hs zero_lt_two
+
 /-- Below `1`, the modified even Hurwitz kernel subtracts `x ^ (-1 / 2)` independently of the
 residue class. -/
 theorem hurwitzEvenFEPair_f_modif_of_mem_Ioo (a : UnitAddCircle) {x : ℝ} (hx : x ∈ Ioo 0 1) :

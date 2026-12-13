@@ -57,8 +57,8 @@ theorem hurwitzZetaEven_one_half {s : ℂ} (hs : s ≠ 1) :
         (differentiableAt_riemannZeta hz)).differentiableWithinAt) isOpen_compl_singleton)
     (isConnected_compl_singleton_of_one_lt_rank (by simp) (1 : ℂ)).isPreconnected
     (z₀ := 2) (by norm_num) ?_ hs
-  filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds
-    (show (1 : ℝ) < (2 : ℂ).re by norm_num)] with s hs
+  have h2re : (1 : ℝ) < (2 : ℂ).re := by norm_num
+  filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds h2re] with s hs
   -- for `Re s > 1`, compare the Dirichlet series
   have h2 : (2 : ℂ) ^ s ≠ 0 := cpow_ne_zero_iff_of_exponent_ne_zero (by
     rintro rfl; norm_num at hs) |>.2 two_ne_zero
@@ -68,7 +68,8 @@ theorem hurwitzZetaEven_one_half {s : ℂ} (hs : s ≠ 1) :
   · -- both absolute values are `(2 n + 1) / 2`
     have e : ∀ x : ℝ, x = n + 1 / 2 → (((|x| : ℝ) : ℂ) ^ s) = (2 ^ s)⁻¹ * (2 * n + 1) ^ s := by
       rintro x rfl
-      rw [abs_of_nonneg (by positivity), show (n : ℝ) + 1 / 2 = 2⁻¹ * (2 * n + 1) by ring,
+      have hx : (n : ℝ) + 1 / 2 = 2⁻¹ * (2 * n + 1) := by ring
+      rw [abs_of_nonneg (by positivity), hx,
         ofReal_mul, ofReal_mul_cpow (by norm_num), ofReal_inv,
         inv_cpow_ofReal_nonneg (by norm_num)]
       norm_cast
@@ -92,15 +93,16 @@ theorem cosZeta_one_half {s : ℂ} (hs : s ≠ 1) :
       isOpen_compl_singleton)
     (isConnected_compl_singleton_of_one_lt_rank (by simp) (1 : ℂ)).isPreconnected
     (z₀ := 2) (by norm_num) ?_ hs
-  filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds
-    (show (1 : ℝ) < (2 : ℂ).re by norm_num)] with s hs
+  have h2re : (1 : ℝ) < (2 : ℂ).re := by norm_num
+  filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds h2re] with s hs
   -- for `Re s > 1`, compare the Dirichlet series
   have hs0 : s ≠ 0 := by rintro rfl; norm_num at hs
   rw [← TauCeti.LSeries_neg_one_pow_add_one_eq_mul_riemannZeta hs, LSeries, ← tsum_neg]
   refine (hasSum_nat_cosZeta _ hs).tsum_eq.symm.trans (tsum_congr fun n ↦ ?_)
   rcases eq_or_ne n 0 with rfl | hn
   · simp [zero_cpow hs0]
-  · rw [LSeries.term_of_ne_zero hn, show 2 * π * (1 / 2) * n = n * π by ring,
+  · have harg : 2 * π * (1 / 2) * n = n * π := by ring
+    rw [LSeries.term_of_ne_zero hn, harg,
       Real.cos_nat_mul_pi, pow_succ]
     push_cast
     ring
