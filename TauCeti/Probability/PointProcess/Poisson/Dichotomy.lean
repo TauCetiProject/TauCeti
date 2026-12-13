@@ -25,9 +25,11 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
 
 ## Main statements
 
-* `TauCeti.Probability.IsPoissonRandomMeasure.ae_lintegral_lt_top`: for a measurable
-  `g : X → ℝ≥0` with `∫ min (g, 1) dΛ < ∞`, almost surely `∫ g dN < ∞`.
-* `TauCeti.Probability.IsPoissonRandomMeasure.ae_lintegral_eq_top`: for a measurable
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_ae_of_ae`: a property that holds
+  `Λ`-almost everywhere holds `N ω`-almost everywhere for almost every `ω`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_lintegral_lt_top`: for an almost everywhere
+  measurable `g : X → ℝ≥0` with `∫ min (g, 1) dΛ < ∞`, almost surely `∫ g dN < ∞`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_lintegral_eq_top`: for any
   `g : X → ℝ≥0∞` with `∫ min (g, 1) dΛ = ∞`, almost surely `∫ g dN = ∞`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integrable_dichotomy`: the integrability
   dichotomy for an almost everywhere strongly measurable `f`.
@@ -35,7 +37,8 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
 ## References
 
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, IMS Textbooks, Cambridge University
-  Press, 2017, Proposition 12.1 (stated there for an s-finite intensity).
+  Press, 2017; authors' version of 21 August 2017 (open PDF on the authors' pages).
+  Proposition 12.1 (p. 111), stated there for an s-finite intensity.
 -/
 
 public section
@@ -57,11 +60,11 @@ private theorem IsPoissonRandomMeasure.lintegral_expNeg_mul_lintegral
   rw [Measure.laplaceFunctional_def] at hlap
   simpa only [lintegral_const_mul u hg] using hlap
 
-/-- Functions that agree `Λ`-almost everywhere agree `N ω`-almost everywhere for almost every
-`ω`: the set where they differ has intensity zero, so it almost surely receives no point. -/
-theorem IsPoissonRandomMeasure.ae_eventuallyEq {Y : Type*} (h : IsPoissonRandomMeasure P N Λ)
-    {f g : X → Y} (hfg : f =ᵐ[Λ] g) : ∀ᵐ ω ∂P, f =ᵐ[N ω] g := by
-  filter_upwards [h.ae_eq_zero (ae_iff.mp hfg)] with ω hω using ae_iff.mpr hω
+/-- A property that holds `Λ`-almost everywhere holds `N ω`-almost everywhere for almost every
+`ω`: the set where it fails has intensity zero, so it almost surely receives no point. -/
+theorem IsPoissonRandomMeasure.ae_ae_of_ae (h : IsPoissonRandomMeasure P N Λ) {p : X → Prop}
+    (hp : ∀ᵐ x ∂Λ, p x) : ∀ᵐ ω ∂P, ∀ᵐ x ∂N ω, p x := by
+  filter_upwards [h.ae_eq_zero (ae_iff.mp hp)] with ω hω using ae_iff.mpr hω
 
 /-- The finite case of `IsPoissonRandomMeasure.ae_lintegral_lt_top` for a measurable test. -/
 private theorem IsPoissonRandomMeasure.ae_lintegral_lt_top_of_measurable
@@ -119,7 +122,7 @@ theorem IsPoissonRandomMeasure.ae_lintegral_lt_top (h : IsPoissonRandomMeasure P
   obtain ⟨g', hg', hgg'⟩ := hg
   have hΛ : ∫⁻ x, min (g x : ℝ≥0∞) 1 ∂Λ = ∫⁻ x, min (g' x : ℝ≥0∞) 1 ∂Λ :=
     lintegral_congr_ae (hgg'.mono fun x hx => by simp only [hx])
-  filter_upwards [h.ae_eventuallyEq hgg',
+  filter_upwards [h.ae_ae_of_ae hgg',
     h.ae_lintegral_lt_top_of_measurable hg' (hΛ.symm.trans_lt hfin)] with ω hω hlt
   have hN : ∫⁻ x, g x ∂N ω = ∫⁻ x, g' x ∂N ω :=
     lintegral_congr_ae (hω.mono fun x hx => by simp only [hx])
@@ -142,19 +145,21 @@ private theorem IsPoissonRandomMeasure.ae_lintegral_eq_top_of_measurable
   filter_upwards [hzero] with ω hω
   simpa using hω
 
-/-- If the truncated intensity integral `∫ min (g, 1) dΛ` of an almost everywhere measurable
-`g : X → ℝ≥0∞` is infinite, then `∫ g dN` is almost surely infinite. -/
+/-- If the truncated intensity integral `∫ min (g, 1) dΛ` of a function `g : X → ℝ≥0∞` is
+infinite, then `∫ g dN` is almost surely infinite. No measurability of `g` is needed, as both
+integrals are lower Lebesgue integrals. -/
 theorem IsPoissonRandomMeasure.ae_lintegral_eq_top (h : IsPoissonRandomMeasure P N Λ)
-    {g : X → ℝ≥0∞} (hg : AEMeasurable g Λ) (hinf : ∫⁻ x, min (g x) 1 ∂Λ = ∞) :
+    {g : X → ℝ≥0∞} (hinf : ∫⁻ x, min (g x) 1 ∂Λ = ∞) :
     ∀ᵐ ω ∂P, ∫⁻ x, g x ∂N ω = ∞ := by
-  obtain ⟨g', hg', hgg'⟩ := hg
-  have hΛ : ∫⁻ x, min (g x) 1 ∂Λ = ∫⁻ x, min (g' x) 1 ∂Λ :=
-    lintegral_congr_ae (hgg'.mono fun x hx => by simp only [hx])
-  filter_upwards [h.ae_eventuallyEq hgg',
-    h.ae_lintegral_eq_top_of_measurable hg' (hΛ.symm.trans hinf)] with ω hω htop
-  rwa [lintegral_congr_ae hω]
+  obtain ⟨g', hg', hle, heq⟩ := exists_measurable_le_lintegral_eq Λ fun x => min (g x) 1
+  have hmin : (fun x => min (g' x) 1) = g' :=
+    funext fun x => min_eq_left ((hle x).trans (min_le_right _ _))
+  have hinf' : ∫⁻ x, min (g' x) 1 ∂Λ = ∞ := by rw [hmin, ← heq, hinf]
+  filter_upwards [h.ae_lintegral_eq_top_of_measurable hg' hinf'] with ω hω
+  rw [← top_le_iff, ← hω]
+  exact lintegral_mono fun x => (hle x).trans (min_le_left _ _)
 
-variable {E : Type*} [SeminormedAddCommGroup E]
+variable {E : Type*} [SeminormedAddGroup E]
 
 /-- **Integrability dichotomy.** For a Poisson random measure `N` with intensity `Λ` and an
 almost everywhere strongly measurable `f`, if `∫ min (‖f‖, 1) dΛ < ∞`, then `f` is almost surely
@@ -165,14 +170,17 @@ theorem IsPoissonRandomMeasure.integrable_dichotomy (h : IsPoissonRandomMeasure 
       (∫⁻ x, min ‖f x‖ₑ 1 ∂Λ = ∞ → ∀ᵐ ω ∂P, ¬ Integrable f (N ω)) := by
   -- `f` agrees `N ω`-almost everywhere with a strongly measurable function, almost surely
   have hint : ∀ᵐ ω ∂P, Integrable f (N ω) ↔ ∫⁻ x, ‖f x‖ₑ ∂N ω < ∞ := by
-    filter_upwards [h.ae_eventuallyEq hf.ae_eq_mk] with ω hω
+    filter_upwards [h.ae_ae_of_ae hf.ae_eq_mk] with ω hω
+    have hω : f =ᵐ[N ω] hf.mk f := hω
     rw [Integrable, and_iff_right (hf.stronglyMeasurable_mk.aestronglyMeasurable.congr hω.symm),
       hasFiniteIntegral_iff_eNorm]
   refine ⟨fun hfin => ?_, fun hinf => ?_⟩
-  · simp only [eNorm_eq_nnNorm] at hfin hint
-    filter_upwards [hint, h.ae_lintegral_lt_top hf.nnNorm.aemeasurable hfin] with ω hω hlt
+  · have hm : AEMeasurable (fun x => ‖f x‖₊) Λ := by
+      simpa only [toNNReal_eNorm] using hf.eNorm.ennreal_toNNReal
+    simp only [eNorm_eq_nnNorm] at hfin hint
+    filter_upwards [hint, h.ae_lintegral_lt_top hm hfin] with ω hω hlt
     exact hω.mpr hlt
-  · filter_upwards [hint, h.ae_lintegral_eq_top hf.eNorm hinf] with ω hω htop
+  · filter_upwards [hint, h.ae_lintegral_eq_top hinf] with ω hω htop
     rw [hω, htop]
     exact lt_irrefl _
 
