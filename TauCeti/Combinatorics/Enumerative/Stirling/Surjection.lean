@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Order.Partition.Surjection
 
@@ -15,12 +16,14 @@ import TauCeti.Order.Partition.Surjection
 
 The surjections from an `n`-element type onto a `k`-element type number `k! S(n, k)`, where
 `S(n, k) = Nat.stirlingSecond n k` is Mathlib's recursively defined Stirling number of the second
-kind (`TauCeti.card_surjective_eq_factorial_mul_stirlingSecond`).
+kind (`TauCeti.card_surjective_eq_factorial_mul_stirlingSecond`). By inclusion–exclusion they
+also number `∑_{j ≤ k} (-1)^j C(k, j) (k - j)^n` (`TauCeti.card_surjective_eq_sum_choose`).
 
 A surjection `α → β` is a partition of `α` into blocks together with a bijection from its blocks
 to `β` (`Finpartition.labelledEquivSurjective`). A partition into `#β` blocks has `#β!` such
 labellings and any other partition has none, and there are `S(#α, #β)` partitions of `α` into
-`#β` blocks (`Finset.card_finpartition_filter_card_parts`).
+`#β` blocks (`Finset.card_finpartition_filter_card_parts`). The alternating sum is the `k`-th
+forward difference of `t ↦ t ^ n` at `0`, which is `k! S(n, k)` (`fwdDiff_iter_pow_apply_zero`).
 
 ## References
 
@@ -52,5 +55,19 @@ theorem card_surjective_eq_factorial_mul_stirlingSecond (α β : Type*) [Fintype
   rw [← Nat.card_congr Finpartition.labelledEquivSurjective, Nat.card_sigma,
     Fintype.sum_congr _ _ h, ← sum_filter, sum_const, smul_eq_mul, mul_comm,
     card_finpartition_filter_card_parts, card_univ]
+
+/-- **Counting surjections by inclusion–exclusion** (Stanley, §1.9, the Twelvefold Way,
+entry 3). The surjections from an `n`-element type onto a `k`-element type number
+`∑_{j ≤ k} (-1)^j C(k, j) (k - j)^n`. -/
+theorem card_surjective_eq_sum_choose (α β : Type*) [Fintype α] [Fintype β] :
+    (Nat.card {f : α → β // Function.Surjective f} : ℤ) =
+      ∑ j ∈ range (Fintype.card β + 1),
+        (-1) ^ j * (Fintype.card β).choose j * ((Fintype.card β : ℤ) - j) ^ Fintype.card α := by
+  rw [card_surjective_eq_factorial_mul_stirlingSecond, Nat.cast_mul,
+    ← fwdDiff_iter_pow_apply_zero, fwdDiff_iter_eq_sum_shift, ← sum_range_reflect]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj : j ≤ Fintype.card β := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  rw [add_tsub_cancel_right, Nat.sub_sub_self hj, Nat.choose_symm hj, zero_add, nsmul_one,
+    Nat.cast_sub hj, smul_eq_mul, mul_assoc]
 
 end TauCeti
