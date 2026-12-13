@@ -45,6 +45,9 @@ over `Finset.univ.erase i`, and their trailing versions after `k` stages as sums
 
 ## Main results
 
+* `Matrix.le_growthFactor`: every stage bounds the growth factor from below.
+* `Matrix.norm_gaussStep_apply_le`: one stage changes an entry by at most the multiplier of its
+  row times the pivot row entry.
 * `Matrix.norm_gaussReduced_apply_le`: an entry of a reduced matrix is bounded by the same entry
   at the stage `min m (min i j)`, where it still lies in the trailing part.
 * `Matrix.growthFactor_le_two_of_diagDominant`: elimination without pivoting keeps the trailing
@@ -161,6 +164,15 @@ theorem growthFactor_eq_one {A : Matrix (Fin n) (Fin n) α}
   exact le_antisymm (Finset.sup_le fun k _ ↦ h k)
     (h0 ▸ Finset.le_sup (f := fun k ↦ entryMax (B k)) (Finset.mem_univ 0))
 
+/-- Every stage bounds the growth factor from below:
+`entryMax (B k) / entryMax A ≤ growthFactor A B` (both sides are `0` when `entryMax A = 0`). -/
+theorem le_growthFactor (A : Matrix (Fin n) (Fin n) α)
+    (B : Fin (n + 1) → Matrix (Fin n) (Fin n) α) (k : Fin (n + 1)) :
+    entryMax (B k) / entryMax A ≤ growthFactor A B := by
+  rw [growthFactor_def]
+  gcongr
+  exact Finset.le_sup (f := fun k ↦ entryMax (B k)) (Finset.mem_univ k)
+
 end GrowthFactor
 
 /-! ### Entries of the reduced matrices -/
@@ -168,6 +180,15 @@ end GrowthFactor
 section Reduced
 
 variable {K : Type*} [NormedDivisionRing K] {n : ℕ}
+
+/-- A stage changes an entry by at most the multiplier of its row times the pivot row entry:
+`‖c_ij‖ ≤ ‖b_ij‖ + ‖b_ik / b_kk‖ ‖b_kj‖`. -/
+theorem norm_gaussStep_apply_le (B : Matrix (Fin n) (Fin n) K) (k i j : Fin n) :
+    ‖gaussStep B k i j‖ ≤ ‖B i j‖ + ‖B i k / B k k‖ * ‖B k j‖ := by
+  rw [gaussStep_apply, ← norm_mul]
+  split_ifs
+  · exact norm_sub_le _ _
+  · exact le_add_of_nonneg_right (norm_nonneg _)
 
 /-- An entry of a reduced matrix is bounded by the same entry at the stage `min m (min i j)`: the
 rows above the current stage and the columns to its left are final, except that a stage clears
@@ -211,15 +232,6 @@ private theorem mem_trail {n k : ℕ} {j : Fin n} : j ∈ trail n k ↔ k ≤ j 
 
 private theorem trail_succ_subset {n k : ℕ} : trail n (k + 1) ⊆ trail n k :=
   fun _ hj ↦ mem_trail.2 (Nat.le_of_succ_le (mem_trail.1 hj))
-
-/-- A stage changes an entry by at most the multiplier of its row times the pivot row entry:
-`‖c_ij‖ ≤ ‖b_ij‖ + ‖b_ik / b_kk‖ ‖b_kj‖`. -/
-private theorem norm_gaussStep_apply_le (B : Matrix (Fin n) (Fin n) K) (k i j : Fin n) :
-    ‖gaussStep B k i j‖ ≤ ‖B i j‖ + ‖B i k / B k k‖ * ‖B k j‖ := by
-  rw [gaussStep_apply, ← norm_mul]
-  split_ifs
-  · exact norm_sub_le _ _
-  · exact le_add_of_nonneg_right (norm_nonneg _)
 
 /-- One stage of elimination on a trailing part dominant by rows: the next trailing part is
 dominant by rows, and no trailing row sum increases. -/
