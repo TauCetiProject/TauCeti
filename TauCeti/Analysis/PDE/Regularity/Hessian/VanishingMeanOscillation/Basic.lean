@@ -475,6 +475,16 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt_of_sum_mul_inner_ad
     (hstep hloc hell hη hR u hgm (heq'.mono fun x hx => by rw [Matrix.contraction_apply, hx]) hs
       hst htR) (hgt htR)
 
+omit [Fact (1 ≤ p)] in
+/-- The `Lᵖ` norm on the ball `B(x₀, σ)` of an `Lᵖ` function on a set `Ω ⊇ B(x₀, R)` is at most
+its `Lᵖ` norm on `B(x₀, R)` when `σ ≤ R`. -/
+private theorem lpNorm_restrict_ball_le_of_le {X E : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [NormedAddCommGroup E] {μ : Measure X} {Ω : Set X} {x₀ : X} {R σ : ℝ}
+    (hR : ball x₀ R ⊆ Ω) (w : Lp E p (μ.restrict Ω)) (hσ : σ ≤ R) :
+    lpNorm w p (μ.restrict (ball x₀ σ)) ≤ lpNorm w p (μ.restrict (ball x₀ R)) :=
+  lpNorm_mono_measure ((Lp.memLp w).mono_measure (Measure.restrict_mono hR le_rfl))
+    (Measure.restrict_mono (ball_subset_ball hσ) le_rfl)
+
 /-- **The interior Calderón–Zygmund estimate with lower-order terms for coefficients of vanishing
 mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`,
 depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient
@@ -553,11 +563,6 @@ theorem
   have hw : 0 ≤ β * R + γ * R ^ 2 := by positivity
   -- Absorption: the weighted interior seminorms of `D²u`, `∇u` and `u`
   -- (`TauCeti.sq_mul_le_of_forall_le`) bound `(R - r)² ‖D²u‖_{B_r}`.
-  have hmono : ∀ {E' : Type} [NormedAddCommGroup E']
-      (w : Lp E' p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) {σ : ℝ},
-      σ ≤ R → lpNorm w p (volume.restrict (ball x₀ σ)) ≤ lpNorm w p (volume.restrict (ball x₀ R)) :=
-    fun w σ hσ => lpNorm_mono_measure ((Lp.memLp w).mono_measure (Measure.restrict_mono hR le_rfl))
-      (Measure.restrict_mono (ball_subset_ball hσ) le_rfl)
   have hΦ := sq_mul_le_of_forall_le
     (k := fun σ => lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ σ)))
     (h := fun σ => lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
@@ -567,7 +572,9 @@ theorem
     (by linarith [mul_nonneg (NNReal.coe_nonneg C) hw] : 1 ≤ K + C * (β * R + γ * R ^ 2))
     (by linarith : 0 ≤ cA + 1) hcB
     (by positivity : (0 : ℝ) ≤ N) (fun _ => lpNorm_nonneg) (fun _ => lpNorm_nonneg)
-    (fun σ hσ => hmono _ hσ.2.le) (fun σ hσ => hmono _ hσ.2.le) (fun σ hσ => hmono _ hσ.2.le)
+    (fun σ hσ => lpNorm_restrict_ball_le_of_le hR _ hσ.2.le)
+    (fun σ hσ => lpNorm_restrict_ball_le_of_le hR _ hσ.2.le)
+    (fun σ hσ => lpNorm_restrict_ball_le_of_le hR _ hσ.2.le)
     (fun {s t} hs hst htR => by
       have h := hstep hloc hell hη hb hbβ hc hcγ hR u f heq hs hst htR
       rwa [hKΛ] at h)
