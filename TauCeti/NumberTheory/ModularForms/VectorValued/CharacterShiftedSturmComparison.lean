@@ -246,7 +246,15 @@ theorem uniformClearingExponent_spec (k : ℤ) (N pmax : ℕ) (hN : 0 < N) :
       have hkmul : ((12 * (((-k).toNat + 12 - 1) / 12) : ℕ) : ℤ) ≤
           12 * (uniformClearingExponent k N pmax : ℤ) := by
         exact_mod_cast Nat.mul_le_mul_left 12 hkmax
-      omega
+      have hkceilInt : ((-k).toNat : ℤ) ≤
+          ((12 * (((-k).toNat + 12 - 1) / 12) : ℕ) : ℤ) := by
+        exact_mod_cast hkceil
+      calc
+        0 = k + ((-k).toNat : ℤ) := by rw [hkcast]; ring
+        _ ≤ k + ((12 * (((-k).toNat + 12 - 1) / 12) : ℕ) : ℤ) :=
+          add_le_add_right hkceilInt k
+        _ ≤ k + 12 * (uniformClearingExponent k N pmax : ℤ) :=
+          add_le_add_right hkmul k
 
 /-- A coordinate after the fixed invertible change of basis. -/
 def mixedComponent {d : ℕ} (P : GL (Fin d) ℂ) (F : ℍ → Fin d → ℂ)
@@ -308,7 +316,7 @@ theorem characterGauge_periodic_of_vadd
           2 * Real.pi * Complex.I * (r j : ℂ) =
         -2 * Real.pi * Complex.I * ((r j / (w : ℝ) : ℝ) : ℂ) * (τ : ℂ) := by
     push_cast [div_eq_mul_inv]
-    field_simp
+    field_simp [hw]
     ring
   apply UpperHalfPlane.periodic_comp_ofComplex
   intro τ
@@ -479,6 +487,86 @@ private theorem mixedComponent_isWeakForm
   funext τ
   simp [mixedComponent, Matrix.mulVec_apply, dotProduct, smul_eq_mul]
 
+/-- The exact Laurent pole bounds imply all-cusp boundedness after multiplying by the supplied
+power of the discriminant.  This is the analytic clearing stage of the shifted comparison. -/
+private theorem discriminant_pow_mul_bounded_of_pole_bounds
+    {N : ℕ} [NeZero N] (k : ℤ) (m : ℕ) (f g : ℍ → ℂ)
+    (hfg : IsWeakForm (Gamma N) k (f - g))
+    (p : SL(2, ℤ) → ℕ)
+    (hpole : ∀ γ, ((-(p γ : ℤ) : ℤ) : WithTop ℤ) ≤
+      (UpperHalfPlane.laurentQExpansion (N : ℝ) ((f - g) ∣[k] γ)).orderTop)
+    (hclear : ∀ γ, p γ ≤ m * N) :
+    ∀ γ : SL(2, ℤ), IsBoundedAtImInfty
+      ((((f - g) * discriminant ^ m : ℍ → ℂ) ∣[k + 12 * (m : ℤ)] γ)) := by
+  have hNpos : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
+  have hΔm := isWeakForm_discriminant.pow m
+  have hweight : k + 12 * (m : ℤ) = k + (m : ℤ) * 12 := by ring
+  intro γ
+  rw [hweight, mul_slash_SL2, hΔm.slash_eq γ (Subgroup.mem_top γ)]
+  have hper : Periodic ((((f - g) ∣[k] γ : ℍ → ℂ)) ∘ ofComplex) (N : ℝ) := by
+    simpa [CongruenceSubgroup.strictLevel_Gamma] using
+      periodic_slash_comp_ofComplex hfg.slash_eq γ
+  have hmer : MeromorphicAt (cuspFunction (N : ℝ) ((f - g) ∣[k] γ)) 0 := by
+    simpa only [CongruenceSubgroup.strictLevel_Gamma] using
+      hfg.meromorphicAt_cuspFunction_slash γ
+  let Np : ℕ+ := ⟨N, hNpos⟩
+  have hΔ : IsWeakForm (Gamma 1) 12 discriminant :=
+    isWeakForm_discriminant.mono le_top
+  have hΔper1 : Periodic (discriminant ∘ ofComplex) (1 : ℝ) := by
+    simpa using hΔ.periodic_level
+  have hΔmer1 : MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 := by
+    convert hΔ.meromorphicAt_cuspFunction_level using 1
+    norm_num
+  have hΔmer : MeromorphicAt (cuspFunction (N : ℝ) discriminant) 0 := by
+    simpa [Np] using UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul one_pos
+      hΔper1 hΔmer1 Np
+  have hΔper : Periodic (discriminant ∘ ofComplex) (N : ℝ) := by
+    convert hΔper1.nsmul N using 1
+    norm_num [nsmul_eq_mul]
+  have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
+    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+      one_mem_strictPeriods_SL
+  have hΔorder :
+      (UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant).orderTop =
+        ((N : ℤ) : WithTop ℤ) := by
+    rw [show (N : ℝ) = (Np : ℕ) * (1 : ℝ) by simp [Np],
+      UpperHalfPlane.laurentQExpansion_pnat_mul hΔper1 hΔmer1 Np,
+      LaurentSeries.orderTop_expand,
+      UpperHalfPlane.laurentQExpansion_of_analyticAt hΔan,
+      PowerSeries.orderTop_coe, ModularForm.discriminant_qExpansion_order]
+    simp [Np]
+  let A := UpperHalfPlane.laurentQExpansion (N : ℝ) ((f - g) ∣[k] γ)
+  let D := UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant
+  have hseries : UpperHalfPlane.laurentQExpansion (N : ℝ)
+      (((f - g) ∣[k] γ) * discriminant ^ m) = A * D ^ m := by
+    dsimp [A, D]
+    rw [UpperHalfPlane.laurentQExpansion_mul hmer
+      (UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔmer m),
+      UpperHalfPlane.laurentQExpansion_pow hΔmer m]
+  have hnonneg : 0 ≤ (UpperHalfPlane.laurentQExpansion (N : ℝ)
+      (((f - g) ∣[k] γ) * discriminant ^ m)).orderTop := by
+    rw [hseries, HahnSeries.orderTop_mul, HahnSeries.orderTop_pow, hΔorder]
+    cases hA : A.orderTop using WithTop.recTopCoe with
+    | top => simp
+    | coe a =>
+        have hp := hpole γ
+        have hc := hclear γ
+        change ((-(p γ : ℤ) : ℤ) : WithTop ℤ) ≤ A.orderTop at hp
+        rw [hA] at hp
+        norm_cast at hp ⊢
+        simp only [nsmul_eq_mul] at *
+        omega
+  have hprodper : Periodic
+      (((((f - g) ∣[k] γ) * discriminant ^ m : ℍ → ℂ) ∘ ofComplex)) (N : ℝ) := by
+    intro z
+    exact congrArg₂ (· * ·) (hper z) (congrArg (· ^ m) (hΔper z))
+  have hprodmer : MeromorphicAt
+      (cuspFunction (N : ℝ) (((f - g) ∣[k] γ) * discriminant ^ m)) 0 :=
+    UpperHalfPlane.meromorphicAt_cuspFunction_mul hmer
+      (UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔmer m)
+  exact Tendsto.isBigO_one ℝ (UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero
+    (by exact_mod_cast hNpos) hprodper hprodmer hnonneg)
+
 /-- End-to-end finite-window comparison once the analytically derived width-change identities
 have identified each actual mixed component with its shifted Laurent series.  The pole hypotheses
 are on the actual cusp slashes and are converted to boundedness inside the proof. -/
@@ -514,74 +602,8 @@ theorem eq_of_character_shifted_coefficients
     have hfg : IsWeakForm (Gamma N) k (f - g) := hf.sub hg
     have hbounded : ∀ γ : SL(2, ℤ), IsBoundedAtImInfty
         ((((f - g) * discriminant ^ m : ℍ → ℂ) ∣[k + 12 * (m : ℤ)] γ)) := by
-      have hNpos : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
-      have hΔm := isWeakForm_discriminant.pow m
-      have hweight : k + 12 * (m : ℤ) = k + (m : ℤ) * 12 := by ring
-      intro γ
-      rw [hweight, mul_slash_SL2, hΔm.slash_eq γ (Subgroup.mem_top γ)]
-      have hper : Periodic ((((f - g) ∣[k] γ : ℍ → ℂ)) ∘ ofComplex) (N : ℝ) := by
-        simpa [CongruenceSubgroup.strictLevel_Gamma] using
-          periodic_slash_comp_ofComplex hfg.slash_eq γ
-      have hmer : MeromorphicAt (cuspFunction (N : ℝ) ((f - g) ∣[k] γ)) 0 := by
-        simpa only [CongruenceSubgroup.strictLevel_Gamma] using
-          hfg.meromorphicAt_cuspFunction_slash γ
-      let Np : ℕ+ := ⟨N, hNpos⟩
-      have hΔ : IsWeakForm (Gamma 1) 12 discriminant :=
-        isWeakForm_discriminant.mono le_top
-      have hΔper1 : Periodic (discriminant ∘ ofComplex) (1 : ℝ) := by
-        simpa using hΔ.periodic_level
-      have hΔmer1 : MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 := by
-        convert hΔ.meromorphicAt_cuspFunction_level using 1
-        norm_num
-      have hΔmer : MeromorphicAt (cuspFunction (N : ℝ) discriminant) 0 := by
-        simpa [Np] using UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul one_pos
-          hΔper1 hΔmer1 Np
-      have hΔper : Periodic (discriminant ∘ ofComplex) (N : ℝ) := by
-        convert hΔper1.nsmul N using 1
-        norm_num [nsmul_eq_mul]
-      have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
-        ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-          one_mem_strictPeriods_SL
-      have hΔorder :
-          (UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant).orderTop =
-            ((N : ℤ) : WithTop ℤ) := by
-        rw [show (N : ℝ) = (Np : ℕ) * (1 : ℝ) by simp [Np],
-          UpperHalfPlane.laurentQExpansion_pnat_mul hΔper1 hΔmer1 Np,
-          LaurentSeries.orderTop_expand,
-          UpperHalfPlane.laurentQExpansion_of_analyticAt hΔan,
-          PowerSeries.orderTop_coe, ModularForm.discriminant_qExpansion_order]
-        simp [Np]
-      let A := UpperHalfPlane.laurentQExpansion (N : ℝ) ((f - g) ∣[k] γ)
-      let D := UpperHalfPlane.laurentQExpansion (N : ℝ) discriminant
-      have hseries : UpperHalfPlane.laurentQExpansion (N : ℝ)
-          (((f - g) ∣[k] γ) * discriminant ^ m) = A * D ^ m := by
-        dsimp [A, D]
-        rw [UpperHalfPlane.laurentQExpansion_mul hmer
-          (UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔmer m),
-          UpperHalfPlane.laurentQExpansion_pow hΔmer m]
-      have hnonneg : 0 ≤ (UpperHalfPlane.laurentQExpansion (N : ℝ)
-          (((f - g) ∣[k] γ) * discriminant ^ m)).orderTop := by
-        rw [hseries, HahnSeries.orderTop_mul, HahnSeries.orderTop_pow, hΔorder]
-        cases hA : A.orderTop using WithTop.recTopCoe with
-        | top => simp
-        | coe a =>
-            have hp := hpole j γ
-            have hc := hclear j γ
-            change ((-(p j γ : ℤ) : ℤ) : WithTop ℤ) ≤ A.orderTop at hp
-            rw [hA] at hp
-            norm_cast at hp ⊢
-            simp only [nsmul_eq_mul] at *
-            omega
-      have hprodper : Periodic
-          (((((f - g) ∣[k] γ) * discriminant ^ m : ℍ → ℂ) ∘ ofComplex)) (N : ℝ) := by
-        intro z
-        exact congrArg₂ (· * ·) (hper z) (congrArg (· ^ m) (hΔper z))
-      have hprodmer : MeromorphicAt
-          (cuspFunction (N : ℝ) (((f - g) ∣[k] γ) * discriminant ^ m)) 0 :=
-        UpperHalfPlane.meromorphicAt_cuspFunction_mul hmer
-          (UpperHalfPlane.meromorphicAt_cuspFunction_pow hΔmer m)
-      exact Tendsto.isBigO_one ℝ (UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero
-        (by exact_mod_cast hNpos) hprodper hprodmer hnonneg)
+      exact discriminant_pow_mul_bounded_of_pole_bounds k m f g hfg (p j)
+        (hpole j) (hclear j)
     have hΔw : IsWeakForm (Gamma N) 12 discriminant :=
       isWeakForm_discriminant.mono le_top
     have hprodw : IsWeakForm (Gamma N) (k + 12 * (m : ℤ))
