@@ -18,6 +18,9 @@ continuously differentiable fixed-coefficient form. The pointwise and on-set for
 local hypotheses needed by later constructions, while the global theorem is the cochain-map law
 used by de Rham cohomology; in particular pullback preserves closed forms
 (`TauCeti.IsSmoothForm.mextDeriv_mpullback_eq_zero`).
+If a map pulls a one-form `θ` back to the differential `dp` of a function, it pulls `-θ` back to
+`d(-p)` (`TauCeti.mpullback_neg_eq_mextDeriv_ofFunction_neg`), as when the primitive of a
+symplectic form `σ = -dθ` is taken to be `-θ`.
 
 For a map from a subset `s` of a normed space, such as a cylinder `s ×ˢ Icc 0 1` or a simplex,
 the within-set pullback commutes with the flat exterior derivative within `s`
@@ -73,6 +76,14 @@ theorem mpullback_mextDeriv_ofFunction {f : M → M'} (hf : MDifferentiable I I'
       mextDeriv (RoughForm.ofFunction I (g ∘ f)) := by
   ext x : 1
   exact mpullback_mextDeriv_ofFunction_apply (hf x) (hg _)
+
+/-- If a map pulls a one-form `θ` back to the differential `dp` of a function, it pulls `-θ` back
+to `d(-p)`: pullback is linear, and `d(-p) = -dp`. -/
+theorem mpullback_neg_eq_mextDeriv_ofFunction_neg [IsManifold I' 1 M'] {θ : SmoothForm I' M' F 1}
+    {f : M → M'} {p : M → F}
+    (h : mpullback I I' f θ.val = mextDeriv (RoughForm.ofFunction I p)) :
+    mpullback I I' f (-θ).val = mextDeriv (RoughForm.ofFunction I fun x ↦ -p x) := by
+  rw [Submodule.coe_neg, map_neg, h, ← mextDeriv_neg, ← RoughForm.ofFunction_neg, Pi.neg_def]
 
 /-- The pullback of the coordinate one-form `dz` of the real line along a real function `h` is
 the differential `dh`. -/

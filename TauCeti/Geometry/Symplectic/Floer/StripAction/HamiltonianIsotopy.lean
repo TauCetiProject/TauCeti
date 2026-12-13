@@ -185,14 +185,6 @@ variable [FiniteDimensional ℝ E]
   {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀] [TopologicalSpace H₀]
   {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
 
-omit [FiniteDimensional ℝ E] in
-/-- If a map pulls `θ` back to `d p`, it pulls the primitive `-θ` back to `d (-p)`: the pullback
-is linear, and `d (-p) = -d p`. -/
-private theorem mpullback_neg_eq_mextDeriv_neg {i : N₀ → M} {p : N₀ → ℝ}
-    (hL : mpullback I₀ I i θ.val = mextDeriv (RoughForm.ofFunction I₀ p)) :
-    mpullback I₀ I i (-θ).val = mextDeriv (RoughForm.ofFunction I₀ fun y ↦ -p y) := by
-  rw [Submodule.coe_neg, map_neg, hL, ← mextDeriv_neg, ← RoughForm.ofFunction_neg, Pi.neg_def]
-
 /-- **The energy identity of a continuation strip with boundary on a Hamiltonian isotopy.** Let
 `σ = -dθ` be nondegenerate on a finite-dimensional manifold, `H` a `C¹` family of Hamiltonians
 `H(s, t, x)` and `u` a `C²` map. Let `L₀` be the image of a differentiable map `i₀` with
@@ -244,8 +236,8 @@ theorem
   have key := hσ.integral_floerEnergyDensity_eq_lagrangianPathAction_sub_sub_integral_add hα hH hu
     (i₀ := fun _ ↦ i₀) (f₀ := fun _ y ↦ -h₀ y) (i₁ := fun s y ↦ Φ (β s, f₁ y))
     (f₁ := fun s y ↦ -k (y, β s)) (hi₀.comp mdifferentiable_snd) (hh₀.neg.comp contMDiff_snd)
-    (fun _ ↦ mpullback_neg_eq_mextDeriv_neg hL₀) hc₀ hi₁ hk₁
-    (fun s ↦ mpullback_neg_eq_mextDeriv_neg (hkL (β s))) hc₁ hab hu₀ hu₁
+    (fun _ ↦ mpullback_neg_eq_mextDeriv_ofFunction_neg hL₀) hc₀ hi₁ hk₁
+    (fun s ↦ mpullback_neg_eq_mextDeriv_ofFunction_neg (hkL (β s))) hc₁ hab hu₀ hu₁
   rw [key, Submodule.coe_neg]
   -- The first Lagrangian is fixed, and the second has the moving-primitive terms `hK`.
   simp only [movingPrimitiveTerm_const, intervalIntegral.integral_zero, hK,
@@ -489,8 +481,8 @@ theorem lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_movingPr
       (contMDiff_uncurry_comp_snd hH) hu
       (i₀ := fun _ ↦ i₀) (f₀ := fun _ y ↦ -h₀ y) (i₁ := fun s y ↦ Φ (β s, f₁ y))
       (f₁ := fun s y ↦ -k (y, β s)) (hi₀.comp mdifferentiable_snd) (hh₀.neg.comp contMDiff_snd)
-      (fun _ ↦ mpullback_neg_eq_mextDeriv_neg hL₀) hc₀ hi₁ hk₁
-      (fun s ↦ mpullback_neg_eq_mextDeriv_neg (hkL (β s))) hc₁ hu₀ hu₁ Jz hJ hfloer
+      (fun _ ↦ mpullback_neg_eq_mextDeriv_ofFunction_neg hL₀) hc₀ hi₁ hk₁
+      (fun s ↦ mpullback_neg_eq_mextDeriv_ofFunction_neg (hkL (β s))) hc₁ hu₀ hu₁ Jz hJ hfloer
       (by simp [fderiv_cylindrical_apply_stdComplexLineReal]) (by simp)
       (by simp only [Submodule.coe_neg, hK]; exact hint.neg)
       (tendsto_lagrangianPathAction_of_eventually_eq hH.continuous (hu.of_le one_le_two)
@@ -528,7 +520,7 @@ private theorem intervalIntegrable_iSup_and_le_iSup_and_integral_eq_hoferPlus (h
       0 1, fun y t ↦ ?_, ?_⟩
   · rw [projIcc_val]
     exact (hF.comp (continuous_id.prodMk continuous_const)).le_ciSup_of_compactSpace y
-  · rw [hoferPlus_def, integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le zero_le_one]
+  · exact (hoferPlus_eq_intervalIntegral _).symm
 
 /-- **The action shift of a Floer strip with boundary on a Hamiltonian isotopy is at most `E⁺`.**
 Under the hypotheses of
