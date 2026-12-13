@@ -12,9 +12,7 @@ public import TauCeti.AlgebraicTopology.Spectra.Limits
 public import TauCeti.AlgebraicTopology.Spectra.Suspension
 public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 public import Mathlib.CategoryTheory.LiftingProperties.Over
-public import Mathlib.CategoryTheory.Presentable.Finite
-
-import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
+public import TauCeti.CategoryTheory.Presentable.SmallObjectArgument
 
 /-!
 # The level projective weak factorization systems of symmetric spectra
@@ -30,11 +28,9 @@ pointed simplicial set in level `n` and `K₊` for `K` with a disjoint basepoint
 right lifting property against `F_n (i₊)` exactly when its level `n` has the right lifting
 property against `i` (`SymmetricSpectrum.rlp_freeCells`). Taking for `i` the boundary inclusions
 `∂Δ[m] ⟶ Δ[m]`, respectively the horn inclusions `Λ[m, k] ⟶ Δ[m]`, recovers the level trivial
-fibrations, respectively the level fibrations. The domains of these free cells are finitely
-presentable, since `F_n (K₊)` is the image of a finite simplicial set under a left adjoint whose
-right adjoint preserves filtered colimits, so both families admit the small object argument. This
-gives the two weak factorization systems of the level projective model structure of Hovey,
-Shipley and Smith:
+fibrations, respectively the level fibrations. Both families are small, so local finite
+presentability of symmetric spectra supplies both small object arguments. This gives the two weak
+factorization systems of the level projective model structure of Hovey, Shipley and Smith:
 
 * projective cofibrations and level trivial fibrations;
 * the maps lifting against level fibrations, and level fibrations.
@@ -158,45 +154,13 @@ instance (T : MorphismProperty SSet.{0}) [IsSmall.{0} T] : IsSmall.{0} (freeCell
   dsimp only [freeCells]
   infer_instance
 
-section SmallObject
-
-attribute [local instance] Cardinal.fact_isRegular_aleph0
-  Cardinal.orderBotAleph0OrdToType
-
-/-- Free cells on maps with finitely presentable domains admit the small object argument with
-countable cell attachments. -/
-lemma isCardinalForSmallObjectArgument_freeCells (T : MorphismProperty SSet.{0}) [IsSmall.{0} T]
-    (hT : ∀ ⦃A B : SSet.{0}⦄ (i : A ⟶ B), T i → IsFinitelyPresentable.{0} A) :
-    IsCardinalForSmallObjectArgument (freeCells T) Cardinal.aleph0.{0} where
-  preservesColimit {A B X Y} i hi f hf := by
-    have : IsFinitelyPresentable.{0} A := by
-      obtain ⟨n, ⟨hT'⟩⟩ := (freeCells_iff _).1 hi
-      have := hT _ hT'
-      exact isFinitelyPresentable_free_obj_addBasepoint n _
-    infer_instance
-
-/-- Free cells on maps with finitely presentable domains admit the small object argument. -/
-lemma hasSmallObjectArgument_freeCells (T : MorphismProperty SSet.{0}) [IsSmall.{0} T]
-    (hT : ∀ ⦃A B : SSet.{0}⦄ (i : A ⟶ B), T i → IsFinitelyPresentable.{0} A) :
-    HasSmallObjectArgument.{0} (freeCells T) :=
-  have := isCardinalForSmallObjectArgument_freeCells T hT
-  ⟨.aleph0, inferInstance, inferInstance, inferInstance⟩
-
 /-- The free cells on the boundary inclusions admit the small object argument. -/
 instance hasSmallObjectArgument_freeCells_I : HasSmallObjectArgument.{0} (freeCells I.{0}) :=
-  hasSmallObjectArgument_freeCells _ (by
-    rintro _ _ _ ⟨n⟩
-    infer_instance)
+  hasSmallObjectArgument_of_isSmall _
 
 /-- The free cells on the horn inclusions admit the small object argument. -/
 instance hasSmallObjectArgument_freeCells_J : HasSmallObjectArgument.{0} (freeCells J.{0}) :=
-  hasSmallObjectArgument_freeCells _ (by
-    intro A B i hi
-    simp only [J, iSup_iff] at hi
-    obtain ⟨n, ⟨i⟩⟩ := hi
-    infer_instance)
-
-end SmallObject
+  hasSmallObjectArgument_of_isSmall _
 
 /-- Level fibrations: the maps whose underlying map in every level is a Kan fibration. -/
 def levelFibrations : MorphismProperty SymmetricSpectrum :=

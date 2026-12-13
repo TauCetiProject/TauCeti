@@ -42,6 +42,9 @@ per-level Kan complexes, that smashing with a pointed simplicial set preserves p
 cofibrations and maps in `levelFibrations.llp`, and that `Map(X, E)` is a Kan complex whenever `X`
 is projectively cofibrant and every level of `E` is a Kan complex.
 
+For maps between projectively cofibrant spectra, smashing the source with a based interval
+gives the cylinder factorization `projectiveMappingCylinder`.
+
 No identification of arbitrary weak equivalences with anodyne extensions and no full model-category
 structure is assumed here: every statement is proved directly from the levelwise pointed
 pullback-hom theorems, using Mathlib's `PullbackObjObj` and `PushoutObjObj` corner-map calculus by
@@ -397,6 +400,52 @@ lemma llp_levelFibrations_levelSmash_map_of_anodyne {X : SymmetricSpectrum}
     levelFibrations.llp ((levelSmash X).map j) :=
   llp_levelFibrations_levelSmashBifunctor_pushoutObjObjι_of_anodyne hX hj
     (Functor.PushoutObjObj.ofIsInitialLeft levelSmashBifunctor (initial.to X) j initialIsInitial)
+
+/-- Between projectively cofibrant spectra there is a mapping cylinder factorization into
+a projective cofibration and a projection admitting a section in the left class against
+level fibrations. -/
+noncomputable def projectiveMappingCylinder {X Y : SymmetricSpectrum} (f : X ⟶ Y)
+    (hX : projectiveCofibrations (initial.to X)) (hY : projectiveCofibrations (initial.to Y)) :
+    MapFactorizationData projectiveCofibrations
+      (fun {A B} (p : A ⟶ B) ↦ ∃ s : B ⟶ A, s ≫ p = 𝟙 B ∧ levelFibrations.llp s) f := by
+  apply Classical.choice
+  obtain ⟨K, j, p, w, hm, ha⟩ := exists_smashUnit_interval.{0}
+  let U := 𝟙_ PointedSSet.{0}
+  let F := levelSmash X
+  let e := levelSmashUnitIso X
+  let g : F.obj U ⟶ Y := e.hom ≫ f
+  let a := coprodComparison F U U ≫ F.map j
+  let b := coprod.map g (𝟙 (F.obj U))
+  have hab : a ≫ F.map p ≫ g = b ≫ coprod.desc (𝟙 Y) g := by
+    apply coprod.hom_ext <;>
+      simp only [a, b, Category.assoc, inl_coprodComparison_assoc, inr_coprodComparison_assoc,
+        ← F.map_comp_assoc, w, coprod.inl_map_assoc, coprod.inr_map_assoc, coprod.inl_desc,
+        coprod.inr_desc, Category.id_comp, Category.comp_id] <;>
+      rw [F.map_id, Category.id_comp]
+  have sq := IsPushout.of_hasPushout a b
+  refine ⟨{ Z := pushout a b
+            i := e.inv ≫ coprod.inr ≫ pushout.inr a b
+            p := pushout.desc _ _ hab
+            fac := by
+              rw [Category.assoc, Category.assoc, pushout.inr_desc, coprod.inr_desc]
+              exact e.inv_hom_id_assoc f
+            hi := ?_
+            hp := ?_ }⟩
+  · have h₁ : projectiveCofibrations (coprod.inr : F.obj U ⟶ Y ⨿ F.obj U) :=
+      projectiveCofibrations.of_isPushout (IsPushout.of_hasBinaryCoproduct' Y (F.obj U)).flip hY
+    have h₂ : projectiveCofibrations a :=
+      projectiveCofibrations.comp_mem _ _ ((projectiveCofibrations_iff _).2
+        (levelTrivialFibrations.llp.of_isIso _))
+        (projectiveCofibrations_levelSmash_map hX j)
+    exact projectiveCofibrations.comp_mem _ _ ((projectiveCofibrations_iff _).2
+        (levelTrivialFibrations.llp.of_isIso _))
+      (projectiveCofibrations.comp_mem _ _ h₁ (projectiveCofibrations.of_isPushout sq.flip h₂))
+  · refine ⟨coprod.inl ≫ pushout.inr a b, by simp, ?_⟩
+    refine levelFibrations.llp.of_isPushout
+      (((IsPushout.of_coprod_inl_with_id g (F.obj U)).paste_horiz sq).flip) ?_
+    dsimp only [a]
+    rw [inl_coprodComparison_assoc, ← Functor.map_comp]
+    exact llp_levelFibrations_levelSmash_map_of_anodyne hX ha
 
 /-! ### Pullback-hom corners for mapping spaces -/
 
