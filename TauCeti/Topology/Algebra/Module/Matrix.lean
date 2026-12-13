@@ -310,7 +310,7 @@ def mulLeftCLM (A : Matrix κ ι R) (n : Type*) : (ι → n → R) →L[R] (κ �
       map_add' := fun X Y ↦ by ext i j; simp [Matrix.mul_apply, mul_add, Finset.sum_add_distrib]
       map_smul' := fun c X ↦ by ext i j; simp [Matrix.mul_apply, mul_left_comm, Finset.mul_sum] }
   cont := continuous_pi fun i ↦ continuous_pi fun j ↦ by
-    change Continuous fun X : ι → n → R ↦ ∑ k, A i k * X k j
+    simp only [of_symm_apply, Matrix.mul_apply, of_apply]
     fun_prop
 
 /-- Applying `A.mulLeftCLM n` to `X` computes left multiplication `of.symm (A * of X)`. -/
@@ -359,7 +359,7 @@ def mulRightCLM (B : Matrix ι κ R) (l : Type*) : (l → ι → R) →L[R] (l �
       map_add' := fun X Y ↦ by ext i j; simp [Matrix.mul_apply, add_mul, Finset.sum_add_distrib]
       map_smul' := fun c X ↦ by ext i j; simp [Matrix.mul_apply, mul_assoc, Finset.mul_sum] }
   cont := continuous_pi fun i ↦ continuous_pi fun j ↦ by
-    change Continuous fun X : l → ι → R ↦ ∑ k, X i k * B k j
+    simp only [of_symm_apply, Matrix.mul_apply, of_apply]
     fun_prop
 
 /-- Applying `B.mulRightCLM l` to `X` computes right multiplication `of.symm (of X * B)`. -/
