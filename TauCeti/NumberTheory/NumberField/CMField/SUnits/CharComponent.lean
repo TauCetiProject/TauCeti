@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.SUnitsMinusPart
-public import TauCeti.RepresentationTheory.LinearCharacter.Permutation
+public import TauCeti.Algebra.Algebra.NatCast
+public import TauCeti.NumberTheory.NumberField.CMField.SUnits.MinusPart
+public import TauCeti.RepresentationTheory.OfMulAction.CharEigenspace
 
 /-!
 # Character components of the S-units of a CM field
@@ -47,6 +48,8 @@ in `L`. With `S` the primes above `p` and `χ` replaced by `χ⁻¹`, this is th
   induced by `R ⊗ o`, for a character with `χ(c) = -1`.
 * `TauCeti.ClassFieldTheory.finrank_charEigenspace_sUnits`: over a domain, `(R ⊗ U)^χ` has rank the
   number of orbits of primes above `S` whose decomposition groups lie in `ker χ`.
+* `TauCeti.ClassFieldTheory.isUnit_det_coeff_sUnitsValuation`: the valuation matrix of a basis of
+  `(R ⊗ U)^χ`, at one chosen prime in each of those orbits, has unit determinant.
 
 ## References
 
@@ -69,24 +72,6 @@ variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algeb
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R] [IsCMField L] {c : L ≃ₐ[K] L}
 
-omit [NumberField K] [NumberField L] [IsCMField L] in
-/-- Multiplication by `χ(c) - 1 = -2` is injective on any `R`-module, when `χ(c) = -1`. -/
-private theorem injective_smul_of_map_eq_neg_one {V : Type*} [AddCommGroup V] [Module R V]
-    {χ : (L ≃ₐ[K] L) →* Rˣ} (hχ : χ c = -1) :
-    Function.Injective fun v : V ↦ ((χ c : R) - 1) • v := by
-  have h2 : IsUnit (2 : R) := by
-    rw [← map_ofNat (algebraMap ℚ R) 2]
-    exact (isUnit_iff_ne_zero.2 two_ne_zero).map _
-  intro v w h
-  rw [hχ, Units.val_neg, Units.val_one, ← neg_add', one_add_one_eq_two] at h
-  exact h2.neg.smul_left_cancel.1 h
-
-omit [IsCMField L] in
-/-- The order of `Aut(L/K)` is a unit of any `ℚ`-algebra. -/
-private theorem isUnit_natCard_algEquiv : IsUnit (Nat.card (L ≃ₐ[K] L) : R) := by
-  rw [← map_natCast (algebraMap ℚ R)]
-  exact (isUnit_iff_ne_zero.2 (Nat.cast_ne_zero.2 Nat.card_pos.ne')).map _
-
 /-- **The valuation isomorphism on `χ`-components.** Let `L` be a CM field, `c ∈ Aut(L/K)` its
 complex conjugation and `χ : Aut(L/K) →* Rˣ` a linear character with `χ(c) = -1`, with values in
 a `ℚ`-algebra `R`. Then the valuation of `S`-units, tensored with `R`, restricts to an isomorphism
@@ -105,10 +90,15 @@ def sUnitsValuationCharEquiv (hc : ∀ x, c x = IsCMField.complexConj L x)
           ← IntertwiningMap.coe_charEigenspaceMap_apply, hv, Submodule.coe_zero]
       have hker := ker_baseChange_sUnitsValuation_le S R hc hv
       rw [mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at hker
+      -- Multiplication by `χ(c) - 1 = -2` is injective, as `2` is a unit of `R`.
+      have h2 : IsUnit ((χ c : R) - 1) := by
+        rw [hχ, Units.val_neg, Units.val_one, ← neg_add', one_add_one_eq_two, ← Nat.cast_ofNat]
+        exact (isUnit_natCast_of_ne_zero ℚ (A := R) two_ne_zero).neg
       exact eq_zero_of_mem_charEigenspace_of_apply_eq_self _ χ
-        (injective_smul_of_map_eq_neg_one R hχ) v.property
+        (fun _ _ h ↦ h2.smul_left_cancel.1 h) v.property
         (by rw [baseChange_apply]; exact hker.symm),
-    IntertwiningMap.charEigenspaceMap_surjective χ (isUnit_natCard_algEquiv R) <| by
+    IntertwiningMap.charEigenspaceMap_surjective χ
+      (isUnit_natCast_of_ne_zero ℚ Nat.card_pos.ne') <| by
       rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange]
       exact baseChange_sUnitsValuation_surjective S R⟩
 
@@ -132,8 +122,7 @@ rank of the `χ`-component of `R ⊗ X`. -/
 theorem finrank_charEigenspace_sUnits [IsDomain R] (hc : ∀ x, c x = IsCMField.complexConj L x)
     (χ : (L ≃ₐ[K] L) →* Rˣ) (hχ : χ c = -1) :
     Module.finrank R (((sUnitsRep (K := K) L ↑S).ρ.baseChange R).charEigenspace χ) =
-      Nat.card {ω : orbitRel.Quotient (L ≃ₐ[K] L) (primesAbove (𝓞 K) (𝓞 L) ↑S) //
-        ∀ w ∈ ω.orbit, stabilizer (L ≃ₐ[K] L) w ≤ χ.ker} := by
+      Nat.card (charTrivialOrbits (primesAbove (𝓞 K) (𝓞 L) ↑S) χ) := by
   have := (primesAbove_finite (𝓞 K) (𝓞 L) S.finite_toSet).to_subtype
   rw [(sUnitsValuationCharEquiv S R hc χ hχ).finrank_eq,
     TauCeti.finrank_charEigenspace_baseChange_ofMulAction]
@@ -147,34 +136,32 @@ whose `(ω, j)` entry is the `𝔓 ω`-coordinate of the valuation vector `(R �
 `O = (ord_{𝔓_i}(u_j))` of Gross's regulator, has unit determinant. -/
 theorem isUnit_det_coeff_sUnitsValuation [NoZeroDivisors R]
     (hc : ∀ x, c x = IsCMField.complexConj L x) (χ : (L ≃ₐ[K] L) →* Rˣ) (hχ : χ c = -1)
-    [Fintype {ω : orbitRel.Quotient (L ≃ₐ[K] L) (primesAbove (𝓞 K) (𝓞 L) ↑S) //
-      ∀ w ∈ ω.orbit, stabilizer (L ≃ₐ[K] L) w ≤ χ.ker}]
-    [DecidableEq {ω : orbitRel.Quotient (L ≃ₐ[K] L) (primesAbove (𝓞 K) (𝓞 L) ↑S) //
-      ∀ w ∈ ω.orbit, stabilizer (L ≃ₐ[K] L) w ≤ χ.ker}]
-    (b : Module.Basis {ω : orbitRel.Quotient (L ≃ₐ[K] L) (primesAbove (𝓞 K) (𝓞 L) ↑S) //
-      ∀ w ∈ ω.orbit, stabilizer (L ≃ₐ[K] L) w ≤ χ.ker} R
+    [Fintype (charTrivialOrbits (primesAbove (𝓞 K) (𝓞 L) ↑S) χ)]
+    [DecidableEq (charTrivialOrbits (primesAbove (𝓞 K) (𝓞 L) ↑S) χ)]
+    (b : Module.Basis (charTrivialOrbits (primesAbove (𝓞 K) (𝓞 L) ↑S) χ) R
         (((sUnitsRep (K := K) L ↑S).ρ.baseChange R).charEigenspace χ))
-    (𝔓 : {ω : orbitRel.Quotient (L ≃ₐ[K] L) (primesAbove (𝓞 K) (𝓞 L) ↑S) //
-      ∀ w ∈ ω.orbit, stabilizer (L ≃ₐ[K] L) w ≤ χ.ker} → primesAbove (𝓞 K) (𝓞 L) ↑S)
+    (𝔓 : (charTrivialOrbits (primesAbove (𝓞 K) (𝓞 L) ↑S) χ) → primesAbove (𝓞 K) (𝓞 L) ↑S)
     (h𝔓 : ∀ ω, 𝔓 ω ∈ ω.val.orbit) :
     IsUnit (Matrix.of fun ω j ↦ (TauCeti.baseChangeOfMulActionEquiv ℤ R (L ≃ₐ[K] L) _
       ((sUnitsValuation S).hom.toLinearMap.baseChange R (b j : R ⊗[ℤ] _))).coeff (𝔓 ω)).det := by
   have := (primesAbove_finite (𝓞 K) (𝓞 L) S.finite_toSet).to_subtype
   -- The coordinates at the representatives `ω.out` form an isomorphism `f`; the coordinates at
   -- the chosen primes `𝔓 ω = g ω • ω.out` differ from them by the units `χ(g ω)⁻¹`.
-  let f := ((sUnitsValuationCharEquiv S R hc χ hχ).trans
-    ((TauCeti.baseChangeOfMulActionEquiv ℤ R _ _).charEigenspaceEquiv χ)).trans
-      (TauCeti.charEigenspaceOfMulActionBasis R _ _ χ).equivFun
-  choose g hg using fun ω ↦ (Quotient.exact' ((orbitRel.Quotient.mem_orbit.1 (h𝔓 ω)).trans
-    (Quotient.out_eq' ω.val).symm) : 𝔓 ω ∈ orbit (L ≃ₐ[K] L) ω.val.out)
+  let e := (sUnitsValuationCharEquiv S R hc χ hχ).trans
+    ((TauCeti.baseChangeOfMulActionEquiv ℤ R _ _).charEigenspaceEquiv χ)
+  let f := e.trans (TauCeti.charEigenspaceOfMulActionBasis R _ _ χ).equivFun
+  have he (u : ((sUnitsRep (K := K) L ↑S).ρ.baseChange R).charEigenspace χ) :
+      (e u : MonoidAlgebra R _) = TauCeti.baseChangeOfMulActionEquiv ℤ R (L ≃ₐ[K] L) _
+        ((sUnitsValuation S).hom.toLinearMap.baseChange R u.val) := by
+    simp [e]
+  choose g hg using fun ω : charTrivialOrbits _ χ ↦
+    TauCeti.MulAction.exists_smul_out_eq (orbitRel.Quotient.mem_orbit.1 (h𝔓 ω))
   have hM : Matrix.of (fun ω j ↦ (TauCeti.baseChangeOfMulActionEquiv ℤ R (L ≃ₐ[K] L) _
       ((sUnitsValuation S).hom.toLinearMap.baseChange R (b j : R ⊗[ℤ] _))).coeff (𝔓 ω)) =
       Matrix.diagonal (fun ω ↦ (χ (g ω)⁻¹ : R)) * LinearMap.toMatrix b (Pi.basisFun R _) f := by
     ext ω j
-    rw [Matrix.diagonal_mul, LinearMap.toMatrix_apply, Pi.basisFun_repr, Matrix.of_apply, ← hg ω,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Module.Basis.equivFun_apply,
-      ← TauCeti.coeff_smul_out_eq_mul_repr, LinearEquiv.trans_apply,
-      Representation.Equiv.coe_charEigenspaceEquiv_apply, coe_sUnitsValuationCharEquiv_apply]
+    rw [Matrix.of_apply, ← hg ω, ← he, TauCeti.coeff_smul_out_eq_mul_repr]
+    simp [Matrix.diagonal_mul, LinearMap.toMatrix_apply, f]
   have hf : IsUnit (LinearMap.toMatrix b (Pi.basisFun R _) f).det :=
     Matrix.isUnit_det_of_left_inverse (B := LinearMap.toMatrix (Pi.basisFun R _) b f.symm) <| by
       rw [← LinearMap.toMatrix_comp, LinearEquiv.symm_comp, LinearMap.toMatrix_id]
