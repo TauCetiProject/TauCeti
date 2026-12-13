@@ -5,6 +5,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 
 /-!
@@ -81,7 +82,7 @@ theorem dotProduct_mulVec_eq_sum (hT : T.IsHermitian) (x y : Fin n → ℝ) :
   have hxy := hT.dotProduct_pow_mulVec_eq 1 (x + y)
   have hx := hT.dotProduct_pow_mulVec_eq 1 x
   have hy := hT.dotProduct_pow_mulVec_eq 1 y
-  simp only [pow_one, Matrix.pow_one] at hxy hx hy
+  simp only [pow_one] at hxy hx hy
   have hexp : (x + y) ⬝ᵥ (T *ᵥ (x + y)) =
       x ⬝ᵥ (T *ᵥ x) + 2 * (x ⬝ᵥ (T *ᵥ y)) + y ⬝ᵥ (T *ᵥ y) := by
     rw [Matrix.mulVec_add, Matrix.add_dotProduct,
@@ -119,7 +120,7 @@ private theorem sq_norm_eq_sum (hT : T.IsHermitian) (x : Fin n → ℝ) :
     Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)]
   simp only [Matrix.dotProduct]
   exact Finset.sum_congr rfl fun i _ ↦ by
-    simp [pow_two, Real.norm_eq_abs, sq_abs]
+    simp [pow_two, Real.norm_eq_abs]
 
 /-- **Squared bilinear spectral bound.** If `|μ_j| ≤ β` for every `j ≠ i₀` and
 `x, y` are orthogonal to the `i₀`-th basis vector, then
