@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -26,7 +28,8 @@ general `e` differs from that one by conjugation with a permutation matrix, whic
 `TauCeti.hermitianLebesgue`.
 
 This is the change of variables between the Gram matrix of a tuple of vectors and the Gram matrices
-of two subtuples together with their mutual products.
+of two subtuples together with their mutual products
+(`Matrix.IsHermitian.gram_submatrix_fromCols`).
 
 ## Main declarations
 
@@ -35,6 +38,8 @@ of two subtuples together with their mutual products.
   components and `TauCeti.coe_hermitianBlockEquiv_symm_apply` for its inverse.
 * `TauCeti.measurePreserving_hermitianBlockEquiv`,
   `TauCeti.measurePreserving_hermitianBlockEquiv_symm`.
+* `Matrix.IsHermitian.gram_submatrix_fromCols`: the Gram matrix of the columns of two matrices is
+  assembled by `TauCeti.hermitianBlockEquiv` from their Gram matrices and mutual products.
 -/
 
 public section
@@ -249,3 +254,23 @@ theorem measurePreserving_hermitianBlockEquiv_symm :
     (hermitianBlockEquiv e).toHomeomorph.toMeasurableEquiv
 
 end TauCeti
+
+/-! ### Gram matrices of two blocks of columns -/
+
+namespace Matrix
+
+/-- The Gram matrix of the columns of `X₁` and `X₂`, in the order given by
+`e : Fin a ⊕ Fin b ≃ Fin c`, is assembled by `TauCeti.hermitianBlockEquiv e` from the Gram matrices
+of `X₁` and `X₂` and from the products `X₁ᴴ J X₂`. -/
+theorem IsHermitian.gram_submatrix_fromCols {n : Type*} [Fintype n] {J : Matrix n n ℂ}
+    (hJ : J.IsHermitian) {a b c : ℕ} (e : Fin a ⊕ Fin b ≃ Fin c) (X₁ : Matrix n (Fin a) ℂ)
+    (X₂ : Matrix n (Fin b) ℂ) :
+    hJ.gram ((fromCols X₁ X₂).submatrix id e.symm) =
+      (TauCeti.hermitianBlockEquiv e).symm (hJ.gram X₁, X₁ᴴ * J * X₂, hJ.gram X₂) := by
+  apply Subtype.ext
+  rw [hJ.coe_gram, TauCeti.coe_hermitianBlockEquiv_symm_apply, hJ.coe_gram, hJ.coe_gram,
+    ← hJ.conjTranspose_fromCols_mul_mul_fromCols X₁ X₂]
+  -- Both sides are `(Fᴴ J F) (e.symm i) (e.symm j)` entrywise, for `F = fromCols X₁ X₂`.
+  rfl
+
+end Matrix

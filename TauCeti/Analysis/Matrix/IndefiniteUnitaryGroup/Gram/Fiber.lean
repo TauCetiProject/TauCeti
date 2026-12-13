@@ -17,7 +17,6 @@ import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Metrizable.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
-import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -46,8 +45,9 @@ measure of `U(A)` and assemble them column by column.
   `E₁`, while the law of `g E₂` under `m'` is below the fiber measure of `Y ↦ (E₁ᴴ A Y, Yᴴ A Y)`,
   then `m ∗ m'` is below the Gram fiber at every `E` whose columns are those of `E₁` and `E₂` in
   some order. The Gram matrix of `E` is assembled from those of `E₁` and `E₂` and from `E₁ᴴ A E₂`
-  by `TauCeti.hermitianBlockEquiv`, which preserves Lebesgue measure. The case of one vector, and
-  of tuples of standard basis vectors indexed by a set and that set with one more index, follow.
+  by `TauCeti.hermitianBlockEquiv` (`Matrix.IsHermitian.gram_submatrix_fromCols`), which
+  preserves Lebesgue measure. The case of one vector, and of tuples of standard basis vectors
+  indexed by a set and that set with one more index, follow.
 
 ## Main results
 
@@ -82,19 +82,6 @@ open scoped Matrix ENNReal Pointwise
 namespace Matrix
 
 variable {n m k : Type*} [Fintype n]
-
-/-- The Gram matrix of the columns of `X₁` and `X₂`, in the order given by
-`e : Fin a ⊕ Fin b ≃ Fin c`, is assembled by `TauCeti.hermitianBlockEquiv e` from the Gram matrices
-of `X₁` and `X₂` and from the products `X₁ᴴ J X₂`. -/
-theorem IsHermitian.gram_submatrix_fromCols {J : Matrix n n ℂ} (hJ : J.IsHermitian) {a b c : ℕ}
-    (e : Fin a ⊕ Fin b ≃ Fin c) (X₁ : Matrix n (Fin a) ℂ) (X₂ : Matrix n (Fin b) ℂ) :
-    hJ.gram ((fromCols X₁ X₂).submatrix id e.symm) =
-      (hermitianBlockEquiv e).symm (hJ.gram X₁, X₁ᴴ * J * X₂, hJ.gram X₂) := by
-  apply Subtype.ext
-  rw [hJ.coe_gram, coe_hermitianBlockEquiv_symm_apply, hJ.coe_gram, hJ.coe_gram,
-    ← hJ.conjTranspose_fromCols_mul_mul_fromCols X₁ X₂]
-  -- Both sides are `(Fᴴ J F) (e.symm i) (e.symm j)` entrywise, for `F = fromCols X₁ X₂`.
-  rfl
 
 namespace unitaryGroupOf
 
