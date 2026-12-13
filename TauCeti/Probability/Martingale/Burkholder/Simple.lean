@@ -173,8 +173,9 @@ theorem eLpNorm_simple_martingale_transform_restrict_le (hU : ZigzagConcave 𝕂
 /-- A zigzag-concave power majorant bounds a simple predictable phase transform on the
 whole space with respect to μ, assuming sigma-finiteness of μ trimmed to the earlier
 observation level, with the same constant as its power obstacle. No global
-integrability or Lᵖ membership of either path is assumed. The initial observable may be
-any nonpositive function, in particular the constant `U 0 0` for zero-start paths. -/
+integrability or Lᵖ membership of either path is assumed. The initial observable
+`U (f a) (g a)` need only be a.e. nonpositive. For paths starting at zero,
+`U 0 0 ≤ 0` suffices. -/
 theorem eLpNorm_simple_martingale_transform_le (hU : ZigzagConcave 𝕂 U)
     {p : ℝ≥0∞} (hp : p ≠ ∞) (C : ℝ≥0)
     (hmajorant : ∀ x y, ‖y‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖x‖ ^ p.toReal ≤ U x y)

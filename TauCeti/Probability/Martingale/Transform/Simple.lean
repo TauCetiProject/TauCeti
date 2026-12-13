@@ -10,7 +10,7 @@ public import TauCeti.Probability.Martingale.Transform.Basic
 /-!
 # Bundled simple scalar transforms
 
-`MeasureTheory.SimpleFunc.scalarTransform` constructs an adapted simple path from an
+`MeasureTheory.SimpleFunc.predictableTransform` constructs an adapted simple path from an
 arbitrary simple initial value and predictable simple coefficients. Its successor law
 lets estimates for bundled simple paths apply to the usual `TauCeti.scalarTransform`.
 The coefficient indexed by `n` multiplies the increment from `n` to `n + 1`.
@@ -25,48 +25,48 @@ variable {Ω E 𝕂 : Type*} [AddCommGroup E] [SMul 𝕂 E]
 
 /-- The adapted simple scalar transform with initial value `g₀`. The coefficient `c n`
 is measurable at time `n` and multiplies the next increment of `f`. -/
-def scalarTransform (g₀ : @SimpleFunc Ω (F 0) E)
+def predictableTransform (g₀ : @SimpleFunc Ω (F 0) E)
     (f : (n : ℕ) → @SimpleFunc Ω (F n) E)
     (c : (n : ℕ) → @SimpleFunc Ω (F n) 𝕂) : (n : ℕ) → @SimpleFunc Ω (F n) E
   | 0 => g₀
-  | n + 1 => (scalarTransform g₀ f c n).toLargerSpace (F.mono n.le_succ) +
+  | n + 1 => (predictableTransform g₀ f c n).toLargerSpace (F.mono n.le_succ) +
       @SimpleFunc.map Ω (𝕂 × E) E (F (n + 1)) (fun z ↦ z.1 • z.2)
         (@SimpleFunc.pair Ω 𝕂 E (F (n + 1))
           ((c n).toLargerSpace (F.mono n.le_succ))
           (f (n + 1) - (f n).toLargerSpace (F.mono n.le_succ)))
 
 @[simp]
-theorem scalarTransform_zero (g₀ : @SimpleFunc Ω (F 0) E)
+theorem predictableTransform_zero (g₀ : @SimpleFunc Ω (F 0) E)
     (f : (n : ℕ) → @SimpleFunc Ω (F n) E)
-    (c : (n : ℕ) → @SimpleFunc Ω (F n) 𝕂) : scalarTransform g₀ f c 0 = g₀ :=
+    (c : (n : ℕ) → @SimpleFunc Ω (F n) 𝕂) : predictableTransform g₀ f c 0 = g₀ :=
   (rfl)
 
 /-- The next simple transform value adds the predictable multiple of the next increment. -/
-theorem scalarTransform_succ_apply (g₀ : @SimpleFunc Ω (F 0) E)
+theorem predictableTransform_succ_apply (g₀ : @SimpleFunc Ω (F 0) E)
     (f : (n : ℕ) → @SimpleFunc Ω (F n) E)
     (c : (n : ℕ) → @SimpleFunc Ω (F n) 𝕂) (n : ℕ) (ω : Ω) :
-    scalarTransform g₀ f c (n + 1) ω =
-      scalarTransform g₀ f c n ω + c n ω • (f (n + 1) ω - f n ω) := by
-  simp only [scalarTransform, _root_.add_apply, map_apply, pair_apply,
+    predictableTransform g₀ f c (n + 1) ω =
+      predictableTransform g₀ f c n ω + c n ω • (f (n + 1) ω - f n ω) := by
+  simp only [predictableTransform, _root_.add_apply, map_apply, pair_apply,
     _root_.sub_apply, coe_toLargerSpace_eq]
 
 /-- Standard initialization identifies the bundled path with `TauCeti.scalarTransform`.
-Its coefficient at zero is `v₀`, and its coefficient at `n + 1` is `c n`. -/
-@[simp]
-theorem coe_scalarTransform (v₀ : @SimpleFunc Ω (F 0) 𝕂)
+Its coefficient at zero is `v₀`, and its coefficient at `n + 1` is `c n`.
+Use this bridge explicitly with `rw`. -/
+theorem coe_predictableTransform (v₀ : @SimpleFunc Ω (F 0) 𝕂)
     (f : (n : ℕ) → @SimpleFunc Ω (F n) E)
     (c : (n : ℕ) → @SimpleFunc Ω (F n) 𝕂) (n : ℕ) :
-    ⇑(scalarTransform (@SimpleFunc.map Ω (𝕂 × E) E (F 0) (fun z ↦ z.1 • z.2)
+    ⇑(predictableTransform (@SimpleFunc.map Ω (𝕂 × E) E (F 0) (fun z ↦ z.1 • z.2)
       (@SimpleFunc.pair Ω 𝕂 E (F 0) v₀ (f 0))) f c n) =
       TauCeti.scalarTransform (fun j ↦ Nat.casesOn j (⇑v₀) (fun k ↦ ⇑(c k)))
         (fun j ↦ ⇑(f j)) n := by
   induction n with
   | zero =>
     ext ω
-    simp only [scalarTransform_zero, map_apply, pair_apply, TauCeti.scalarTransform_zero]
+    simp only [predictableTransform_zero, map_apply, pair_apply, TauCeti.scalarTransform_zero]
     rfl
   | succ n ih =>
     ext ω
-    rw [scalarTransform_succ_apply, TauCeti.scalarTransform_succ, ih]
+    rw [predictableTransform_succ_apply, TauCeti.scalarTransform_succ, ih]
 
 end MeasureTheory.SimpleFunc
