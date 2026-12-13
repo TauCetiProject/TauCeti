@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Complex.Liouville
+public import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Complex.UniformLimit
 
 /-!
@@ -16,7 +17,9 @@ On each smaller concentric disc, the coefficients of a holomorphic function sati
 geometric upper bound, which can be compared with the contribution of an isolated pole.
 If the function is bounded on the entire open disc, then
 `DifferentiableOn.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le` gives the Cauchy estimate
-at the full radius without assuming continuity at the boundary.
+at the full radius without assuming continuity at the boundary, and
+`DifferentiableOn.norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le` gives the corresponding
+bound for `TauCeti.taylorSeries` coefficients.
 
 In several variables, `TauCeti.exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball` gives Cauchy
 estimates for all iterated derivatives at once: on concentric balls `closedBall c r ⊆ ball c R`
@@ -50,6 +53,23 @@ theorem DifferentiableOn.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le
     hC z (sphere_subset_ball hr.2 hz)
   exact (le_div_iff₀ (pow_pos hr.1 n)).mp
     (Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hr.1 hd hbound)
+
+/-- **Cauchy's estimate for Taylor coefficients on an open disc.** If `f : ℂ → A` into a complete
+normed `ℂ`-algebra is holomorphic on `ball c R` with `R > 0` and `‖f z‖ ≤ M` throughout that
+disc, then `‖PowerSeries.coeff n (TauCeti.taylorSeries f c)‖ ≤ M / R ^ n`. -/
+theorem DifferentiableOn.norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le
+    {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+    {f : ℂ → A} {c : ℂ} {R M : ℝ} (hf : DifferentiableOn ℂ f (ball c R)) (hR : 0 < R)
+    (hM : ∀ z ∈ ball c R, ‖f z‖ ≤ M) (n : ℕ) :
+    ‖PowerSeries.coeff n (TauCeti.taylorSeries f c)‖ ≤ M / R ^ n := by
+  have ha : AnalyticAt ℂ f c := hf.analyticAt (ball_mem_nhds c hR)
+  have hle := hf.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le hR hM n
+  rw [ha.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv, norm_smul, norm_inv,
+    Complex.norm_natCast]
+  calc
+    (n.factorial : ℝ)⁻¹ * ‖iteratedDeriv n f c‖
+      ≤ (n.factorial : ℝ)⁻¹ * (n.factorial * M / R ^ n) := by gcongr
+    _ = M / R ^ n := by field_simp
 
 /-- The norm of the `k`-th Taylor coefficient at the centre of a holomorphic disc is bounded by
 `M / r ^ k` at every strictly smaller positive radius `r`, with one `M` for all `k`. -/
