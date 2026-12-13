@@ -225,22 +225,6 @@ theorem rebracketHorizontalIso_trans {a b : FreeBicategory B} {f f' f'' : a ⟶ 
       ((Prefunctor.rebracketIso_trans (Prefunctor.id B) hf hf').trans
         (horizontalEvaluation_rebracketHorizontalIso (hf.trans hf')).symm))
 
-private theorem horizontalEvaluation_map_hCompIso_rebracketHorizontalIso_hom
-    {a b c : FreeBicategory B} {f f' : a ⟶ b} {g g' : b ⟶ c}
-    (hf : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil f')
-    (hg : FreeBicategory.normalizeAux Path.nil g = FreeBicategory.normalizeAux Path.nil g') :
-    (horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj c)).map
-        ((leftAdjointDoubleCategory B).hCompIso
-          (rebracketHorizontalIso hf) (rebracketHorizontalIso hg)).hom =
-      (Prefunctor.rebracketIso (Prefunctor.id B) hf).hom ▷
-          FreeBicategory.liftHom (Prefunctor.id B) g ≫
-        FreeBicategory.liftHom (Prefunctor.id B) f' ◁
-          (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom := by
-  rw [hCompIso_hom, horizontalEvaluation_hCompHom_toPath,
-    horizontalEvaluation_map_rebracketHorizontalIso_hom,
-    horizontalEvaluation_map_rebracketHorizontalIso_hom]
-  rfl
-
 /-- Horizontal rebracketing of adjacent formal composites is the horizontal paste of their
 comparisons, conjugated by the binary horizontal representation isomorphisms. -/
 theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
@@ -257,19 +241,15 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
       (horizontalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id B) f')
         (FreeBicategory.liftHom (Prefunctor.id B) g') := by
-  apply Iso.ext
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
-    ((Prefunctor.id B).obj c)).map_injective
-  rw [horizontalEvaluation_map_rebracketHorizontalIso_hom,
-    congrArg Iso.hom (Prefunctor.rebracketIso_comp (Prefunctor.id B) hf hg)]
-  -- `horizontalRepresentation.mul` and `horizontalEvaluation.obj` are semireducible,
-  -- so `erw` aligns the composed globular morphisms and identity endpoints.
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.map_comp, Functor.map_comp,
-    horizontalRepresentation_mulIso_inv, horizontalRepresentation_mulIso_hom,
-    horizontalEvaluation_map_hCompIso_rebracketHorizontalIso_hom]
-  simp only [whiskerRightIso_hom, whiskerLeftIso_hom]
-  erw [Category.id_comp, Category.comp_id]
-  rfl
+    ((Prefunctor.id B).obj c)).mapIso_injective
+  exact (horizontalEvaluation_rebracketHorizontalIso _).trans
+    ((Prefunctor.rebracketIso_comp (Prefunctor.id B) hf hg).trans
+      ((congrArg₂ (fun x y ↦ whiskerRightIso x _ ≪≫ whiskerLeftIso _ y)
+          (horizontalEvaluation_rebracketHorizontalIso hf).symm
+          (horizontalEvaluation_rebracketHorizontalIso hg).symm).trans
+        (horizontalEvaluation_mapIso_mulIso_symm_hCompIso_mulIso
+          (rebracketHorizontalIso hf) (rebracketHorizontalIso hg)).symm))
 
 /-- Every formal coherence isomorphism lifts to the singleton image of its evaluated
 `2`-isomorphism. -/
@@ -552,12 +532,9 @@ theorem mates_inv_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso
     ((matesDoubleIso B).inv.horizontalGlobularFunctor
         ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).mapIso
       (rebracketHorizontalIso hf) =
-      leftAdjointDoubleCategory.rebracketHorizontalIso hf := by
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  exact (DoubleCategoryStruct.Cell.cast_rfl _).trans
-    ((congrArg (matesDoubleIso B).inv.map (DoubleCategoryStruct.Cell.cast_rfl _)).trans
-      (mates_inv_map_map (leftAdjointDoubleCategory.rebracketHorizontalIso hf).hom.cell))
+      leftAdjointDoubleCategory.rebracketHorizontalIso hf :=
+  mates_inv_horizontalGlobularFunctor_mapIso_hom
+    (leftAdjointDoubleCategory.rebracketHorizontalIso hf)
 
 /-- Evaluating a right-adjoint horizontal rebracketing isomorphism recovers
 `Prefunctor.rebracketIso`. -/

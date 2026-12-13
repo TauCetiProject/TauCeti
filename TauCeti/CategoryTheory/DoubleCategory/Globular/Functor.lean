@@ -187,6 +187,29 @@ theorem verticalGlobularFunctor_mapIso_hCompIso_heq (F : StrictDoubleFunctor D�
         ((F.verticalGlobularFunctor b c).mapIso er)) :=
   F.transpose.horizontalGlobularFunctor_mapIso_hCompIso_heq el er
 
+/-- Mapping a horizontal globular isomorphism along two strict double functors whose composite
+is the identity recovers the original isomorphism up to heterogeneous equality of endpoints. -/
+theorem horizontalGlobularFunctor_mapIso_cancel_heq (F : StrictDoubleFunctor D₁ D₂)
+    (G : StrictDoubleFunctor D₂ D₁) (h : F.comp G = StrictDoubleFunctor.id D₁)
+    {a b : O₁} {p q : Edge H₁ a b} (α : D₁.HorizontalIso p q) :
+    HEq ((G.horizontalGlobularFunctor (F.obj a) (F.obj b)).mapIso
+        ((F.horizontalGlobularFunctor a b).mapIso α)) α := by
+  have hcomp : HEq (((F.comp G).horizontalGlobularFunctor a b).mapIso α)
+      (((StrictDoubleFunctor.id D₁).horizontalGlobularFunctor a b).mapIso α) := by
+    rw [h]
+  exact (congr_arg_heq (fun H ↦ H.mapIso α)
+    (comp_horizontalGlobularFunctor F G a b).symm).trans hcomp
+
+/-- Mapping a vertical globular isomorphism along two strict double functors whose composite
+is the identity recovers the original isomorphism up to heterogeneous equality of endpoints. -/
+theorem verticalGlobularFunctor_mapIso_cancel_heq (F : StrictDoubleFunctor D₁ D₂)
+    (G : StrictDoubleFunctor D₂ D₁) (h : F.comp G = StrictDoubleFunctor.id D₁)
+    {a b : O₁} {l r : Edge V₁ a b} (α : D₁.VerticalIso l r) :
+    HEq ((G.verticalGlobularFunctor (F.obj a) (F.obj b)).mapIso
+        ((F.verticalGlobularFunctor a b).mapIso α)) α :=
+  horizontalGlobularFunctor_mapIso_cancel_heq F.transpose G.transpose
+    ((transpose_comp F G).symm.trans ((congrArg transpose h).trans transpose_id)) α
+
 section BoundaryChange
 
 variable (F : StrictDoubleFunctor D₁ D₂) {a b c d : O₁}

@@ -327,6 +327,16 @@ theorem mates_horizontalGlobularFunctor_mapIso_hCompIso {a b c : B}
         (((matesDoubleIso B).hom.horizontalGlobularFunctor b c).mapIso eq) :=
   eq_of_heq ((matesDoubleIso B).hom.horizontalGlobularFunctor_mapIso_hCompIso_heq ep eq)
 
+/-- Mapping a horizontal globular isomorphism forward and back through `matesDoubleIso` recovers
+the original isomorphism. -/
+@[simp]
+theorem mates_inv_horizontalGlobularFunctor_mapIso_hom {a b : B} {p q : Path a b}
+    (e : (leftAdjointDoubleCategory B).HorizontalIso p q) :
+    ((matesDoubleIso B).inv.horizontalGlobularFunctor a b).mapIso
+        (((matesDoubleIso B).hom.horizontalGlobularFunctor a b).mapIso e) = e :=
+  eq_of_heq (StrictDoubleFunctor.horizontalGlobularFunctor_mapIso_cancel_heq
+    (matesDoubleIso B).hom (matesDoubleIso B).inv (matesDoubleIso B).hom_inv_id e)
+
 end Horizontal
 
 section Vertical
@@ -550,6 +560,18 @@ theorem mates_verticalGlobularFunctor_mapIso_hCompIso {a b c : B}
         (((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso el)
         (((matesDoubleIso B).hom.verticalGlobularFunctor b c).mapIso er) :=
   eq_of_heq ((matesDoubleIso B).hom.verticalGlobularFunctor_mapIso_hCompIso_heq el er)
+
+variable {B} in
+/-- Mapping a vertical globular isomorphism forward and back through `matesDoubleIso` recovers
+the original isomorphism. -/
+@[simp]
+theorem mates_inv_verticalGlobularFunctor_mapIso_hom {a b : B}
+    {l r : @Path B (adjunctionQuiver B) a b}
+    (e : (leftAdjointDoubleCategory B).VerticalIso l r) :
+    ((matesDoubleIso B).inv.verticalGlobularFunctor a b).mapIso
+        (((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso e) = e :=
+  eq_of_heq (StrictDoubleFunctor.verticalGlobularFunctor_mapIso_cancel_heq
+    (matesDoubleIso B).hom (matesDoubleIso B).inv (matesDoubleIso B).hom_inv_id e)
 
 end Vertical
 

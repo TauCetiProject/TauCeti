@@ -428,8 +428,9 @@ theorem changeTop_eq (e : (rightAdjointDoubleCategory B).HorizontalIso p p')
     (β : (rightAdjointDoubleCategory B).Cell p q l r) :
     (rightAdjointDoubleCategory B).changeTop e β =
       l.evalAdjunction.r ◁ (horizontalEvaluation B a b).map e.inv ≫ β := by
-  rw [changeTop_eq_prependTop, prependTop_eq, ← horizontalEvaluation_map_eq_unitors]
-  rfl
+  rw [changeTop_eq_prependTop, prependTop_eq]
+  exact congrArg (l.evalAdjunction.r ◁ · ≫ β)
+    (horizontalEvaluation_map_eq_unitors e.inv).symm
 
 /-- Changing the bottom path of a right-adjoint square along a horizontal globular isomorphism
 postcomposes by the forward comparison's evaluated `2`-cell, whiskered on the right by the
@@ -439,8 +440,9 @@ theorem changeBottom_eq (e : (rightAdjointDoubleCategory B).HorizontalIso q q')
     (β : (rightAdjointDoubleCategory B).Cell p q l r) :
     (rightAdjointDoubleCategory B).changeBottom e β =
       β ≫ (horizontalEvaluation B c d).map e.hom ▷ r.evalAdjunction.r := by
-  rw [changeBottom_eq_appendBottom, appendBottom_eq, ← horizontalEvaluation_map_eq_unitors]
-  rfl
+  rw [changeBottom_eq_appendBottom, appendBottom_eq]
+  exact congrArg (β ≫ · ▷ r.evalAdjunction.r)
+    (horizontalEvaluation_map_eq_unitors e.hom).symm
 
 /-- Changing the left adjunction path of a right-adjoint square along a vertical globular
 isomorphism precomposes by the inverse comparison's right component whiskered on the top path. -/
@@ -560,9 +562,9 @@ theorem cellEquiv_mates_inv_map_changeTop
         ((rightAdjointDoubleCategory B).changeTop e β)) =
       (horizontalEvaluation B a b).map e.inv ▷ r.evalAdjunction.l ≫
         cellEquiv p q l r ((matesDoubleIso B).inv.map β) := by
-  rw [changeTop_eq_prependTop, cellEquiv_mates_inv_map_prependTop,
-    ← horizontalEvaluation_map_eq_unitors]
-  rfl
+  rw [changeTop_eq_prependTop, cellEquiv_mates_inv_map_prependTop]
+  exact congrArg (· ▷ r.evalAdjunction.l ≫ _)
+    (horizontalEvaluation_map_eq_unitors e.inv).symm
 
 /-- The inverse mates functor commutes with changing the bottom path of a right-adjoint square. -/
 theorem cellEquiv_mates_inv_map_changeBottom
@@ -572,9 +574,9 @@ theorem cellEquiv_mates_inv_map_changeBottom
         ((rightAdjointDoubleCategory B).changeBottom e β)) =
       cellEquiv p q l r ((matesDoubleIso B).inv.map β) ≫
         l.evalAdjunction.l ◁ (horizontalEvaluation B c d).map e.hom := by
-  rw [changeBottom_eq_appendBottom, cellEquiv_mates_inv_map_appendBottom,
-    ← horizontalEvaluation_map_eq_unitors]
-  rfl
+  rw [changeBottom_eq_appendBottom, cellEquiv_mates_inv_map_appendBottom]
+  exact congrArg (_ ≫ l.evalAdjunction.l ◁ ·)
+    (horizontalEvaluation_map_eq_unitors e.hom).symm
 
 /-- The inverse mates functor commutes with changing the left adjunction path of a right-adjoint
 square, acting by the inverse comparison's conjugate left component. -/

@@ -316,6 +316,33 @@ theorem horizontalEvaluation_hCompHom_toPath {B : Type u} [Bicategory.{w, v} B]
   simp only [horizontalPathEvaluation, Iso.refl_hom, Iso.refl_inv, Quiver.Path.eval_toPath]
   exact (Category.id_comp _).trans (congrArg₂ (· ≫ ·) rfl (Category.comp_id _))
 
+/-- Evaluating the horizontal pasting of two horizontal globular isomorphisms between singleton
+paths, conjugated by the binary horizontal representation isomorphisms, yields the horizontal
+composition of their evaluated `2`-isomorphisms. -/
+theorem horizontalEvaluation_mapIso_mulIso_symm_hCompIso_mulIso {B : Type u} [Bicategory.{w, v} B]
+    {a b c : B} {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (ef : (leftAdjointDoubleCategory B).HorizontalIso f.toPath f'.toPath)
+    (eg : (leftAdjointDoubleCategory B).HorizontalIso g.toPath g'.toPath) :
+    (horizontalEvaluation B a c).mapIso
+        (((horizontalRepresentation B).mulIso f g).symm ≪≫
+          (leftAdjointDoubleCategory B).hCompIso ef eg ≪≫
+          (horizontalRepresentation B).mulIso f' g') =
+      CategoryTheory.Bicategory.whiskerRightIso ((horizontalEvaluation B a b).mapIso ef) g ≪≫
+        CategoryTheory.Bicategory.whiskerLeftIso f' ((horizontalEvaluation B b c).mapIso eg) := by
+  apply Iso.ext
+  simp only [Functor.mapIso_hom, Iso.trans_hom, Iso.symm_hom, Functor.map_comp,
+    horizontalRepresentation_mulIso_inv, horizontalRepresentation_mulIso_hom, hCompIso_hom,
+    horizontalEvaluation_hCompHom_toPath]
+  -- Unfold `horizontalEvaluation.obj` and `horizontalRepresentation.mul` to align endpoints.
+  change 𝟙 (f ≫ g) ≫
+      ((horizontalEvaluation B a b).map ef.hom ▷ g ≫
+        f' ◁ (horizontalEvaluation B b c).map eg.hom) ≫
+      𝟙 (f' ≫ g') =
+    (horizontalEvaluation B a b).map ef.hom ▷ g ≫
+      f' ◁ (horizontalEvaluation B b c).map eg.hom
+  simp only [Category.id_comp]
+  exact Category.comp_id _
+
 /-- Evaluating the recursive horizontal representation isomorphism gives the equality
 isomorphism identifying the evaluated path with its representative. -/
 @[simp]
