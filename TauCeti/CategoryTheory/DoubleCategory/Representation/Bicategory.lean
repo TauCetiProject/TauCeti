@@ -211,6 +211,8 @@ theorem singletonFunctor_mapIso_associator {a b c d : O}
   -- `HorizontalBicategory.homCategory` is definitionally `D.instCategoryHorizontalGlobular`.
   erw [HorizontalGlobular.eqToHom_cell]
 
+variable (R)
+
 /-- Reducing the left-identity path `[] ++ [f]` through the nullary and binary comparisons
 equals the inverse of the induced left unitor on generators. -/
 theorem hWhiskerRight_unitIso_trans_mulIso {a b : O} (f : @Quiver.Hom O H a b) :
@@ -218,19 +220,14 @@ theorem hWhiskerRight_unitIso_trans_mulIso {a b : O} (f : @Quiver.Hom O H a b) :
         R.mulIso (R.unit a) f =
       (D.singletonFunctor a b).mapIso
         (@Bicategory.leftUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).symm := by
-  have h := congrArg (fun e ↦ HorizontalGlobular.Hom.cell e.inv)
-    (R.singletonFunctor_mapIso_leftUnitor f)
-  simp only [Iso.trans_inv, eqToIso.inv, Category.assoc] at h
-  simp only [HorizontalGlobular.eqToHom_comp_cell] at h
-  simp only [Iso.symm_inv, HorizontalGlobular.comp_cell, hCompIso_inv_cell, Iso.refl_inv,
-    HorizontalGlobular.id_cell] at h
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  -- `hWhiskerRight.obj` computes to `edgeComp` at default transparency.
-  erw [Iso.trans_hom, Functor.mapIso_hom, HorizontalGlobular.comp_cell, D.hWhiskerRight_map_cell]
-  exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
-    ((DoubleCategoryStruct.Cell.cast_heq ..).symm.trans
-      ((DoubleCategoryStruct.Cell.cast_heq ..).symm.trans (heq_of_eq h.symm))))
+  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
+  erw [Functor.mapIso_symm]
+  rw [R.singletonFunctor_mapIso_leftUnitor]
+  -- `hWhiskerRight.obj` and `Category.id_comp` on singleton paths reduce at default transparency.
+  erw [eqToIso_refl, Iso.trans_refl, D.hCompIso_refl_right, Functor.mapIso_symm,
+    Iso.trans_symm, Iso.symm_symm_eq, Iso.symm_symm_eq]
+  -- Both sides agree definitionally up to `hWhiskerRight.obj` reduction.
+  rfl
 
 /-- Reducing the right-identity path `[f] ++ []` through the nullary and binary comparisons
 equals the inverse of the induced right unitor on generators. -/
@@ -239,19 +236,14 @@ theorem hWhiskerLeft_unitIso_trans_mulIso {a b : O} (f : @Quiver.Hom O H a b) :
         R.mulIso f (R.unit b) =
       (D.singletonFunctor a b).mapIso
         (@Bicategory.rightUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).symm := by
-  have h := congrArg (fun e ↦ HorizontalGlobular.Hom.cell e.inv)
-    (R.singletonFunctor_mapIso_rightUnitor f)
-  simp only [Iso.trans_inv, eqToIso.inv, Category.assoc] at h
-  simp only [HorizontalGlobular.eqToHom_comp_cell] at h
-  simp only [Iso.symm_inv, HorizontalGlobular.comp_cell, hCompIso_inv_cell, Iso.refl_inv,
-    HorizontalGlobular.id_cell] at h
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  -- `hWhiskerLeft.obj` computes to `edgeComp` at default transparency.
-  erw [Iso.trans_hom, Functor.mapIso_hom, HorizontalGlobular.comp_cell, D.hWhiskerLeft_map_cell]
-  exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
-    ((DoubleCategoryStruct.Cell.cast_heq ..).symm.trans
-      ((DoubleCategoryStruct.Cell.cast_heq ..).symm.trans (heq_of_eq h.symm))))
+  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
+  erw [Functor.mapIso_symm]
+  rw [R.singletonFunctor_mapIso_rightUnitor]
+  -- `hWhiskerLeft.obj` and `Category.comp_id` on singleton paths reduce at default transparency.
+  erw [eqToIso_refl, Iso.trans_refl, D.hCompIso_refl_left, Functor.mapIso_symm,
+    Iso.trans_symm, Iso.symm_symm_eq, Iso.symm_symm_eq]
+  -- Both sides agree definitionally up to `hWhiskerLeft.obj` reduction.
+  rfl
 
 /-- Comparing the left-associated and right-associated binary reductions of `[f, g, h]`
 recovers the induced associator of `R.GeneratorBicategory`. -/

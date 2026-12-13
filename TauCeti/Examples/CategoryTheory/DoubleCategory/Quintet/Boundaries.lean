@@ -473,7 +473,8 @@ example :
         (@Bicategory.associator
           (quintet Cat).expandRepresentation.horizontal.GeneratorBicategory _
           ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ cubing cubing cubing) :=
-  HorizontalRepresentation.repIso_triple_symm_trans_rightReductionIso cubing cubing cubing
+  (quintet Cat).expandRepresentation.horizontal.repIso_triple_symm_trans_rightReductionIso
+    cubing cubing cubing
 
 -- The explicit binary reductions of `[cubing, cubing, cubing]` agree with the vertical generator
 -- associator in `(quintet Cat).expand`.
@@ -509,7 +510,7 @@ example :
       (quintet Cat).expand.changeTop
         ((quintet Cat).expandRepresentation.horizontal.rightReductionIso cubing cubing cubing)
         expandedTripleRow :=
-  HorizontalRepresentation.changeTop_associator_changeTop_repIso_triple
+  (quintet Cat).expandRepresentation.horizontal.changeTop_associator_changeTop_repIso_triple
     cubing cubing cubing expandedTripleRow
 
 end TripleReductionChecks
