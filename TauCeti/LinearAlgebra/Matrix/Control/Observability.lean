@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
-import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -225,10 +222,10 @@ theorem IsControllable.isUnit_of_lyapunov [LinearOrder K] [IsStrictOrderedRing K
     {m : Type*} [Fintype m] {A : Matrix n n K} {B : Matrix n m K}
     (hc : IsControllable A B) {P : Matrix n n K}
     (hs : P.IsSymm) (hP : A * P + P * Aᵀ + B * Bᵀ = 0) : IsUnit P := by
-  rw [← mulVec_injective_iff_isUnit, ← coe_mulVecLin, ← LinearMap.ker_eq_bot,
-    ker_mulVecLin_eq_bot_iff]
-  have step (z : n → K) (hz : P *ᵥ z = 0) :
-      Bᵀ *ᵥ z = 0 ∧ P *ᵥ (Aᵀ *ᵥ z) = 0 := by
+  rw [← mulVec_injective_iff_isUnit, ← coe_mulVecLin, ← LinearMap.ker_eq_bot]
+  have step (z : n → K) (hz : z ∈ LinearMap.ker P.mulVecLin) :
+      Bᵀ *ᵥ z = 0 ∧ Aᵀ *ᵥ z ∈ LinearMap.ker P.mulVecLin := by
+    simp only [LinearMap.mem_ker, mulVecLin_apply] at hz ⊢
     have eq := congrArg (fun M => M *ᵥ z) hP
     simp only [add_mulVec, ← mulVec_mulVec, hz, mulVec_zero, zero_add, zero_mulVec] at eq
     have hrow : z ᵥ* P = 0 := by rw [← mulVec_transpose, hs.eq, hz]
@@ -240,16 +237,12 @@ theorem IsControllable.isUnit_of_lyapunov [LinearOrder K] [IsStrictOrderedRing K
         _ = 0 := by rw [eq, dotProduct_zero]
     have hB := dotProduct_self_eq_zero.mp hsq
     exact ⟨hB, by simpa only [hB, mulVec_zero, add_zero] using eq⟩
-  intro x hx
-  apply (isControllable_iff_forall_vecMul_pow_mul_eq_zero A B).mp hc x
-  intro k
-  rw [← vecMul_vecMul, ← mulVec_transpose, ← mulVec_transpose, transpose_pow]
-  refine (step _ ?_).1
-  induction k with
-  | zero => simpa using hx
-  | succ k ih =>
-    rw [pow_succ', ← mulVec_mulVec]
-    exact (step _ ih).2
+  have ho : IsObservable Aᵀ Bᵀ := by
+    rw [isObservable_iff_isControllable_transpose, transpose_transpose, transpose_transpose]
+    exact hc
+  apply eq_bot_iff.mpr
+  rw [← (isObservable_iff _ _).mp ho]
+  exact le_unobservableSubspace (fun z hz => (step z hz).1) (fun z hz => (step z hz).2)
 
 end Field
 
