@@ -35,9 +35,11 @@ elements orthogonal to the smooth kernel `ker P`: there is `C` with
 `‖u‖_{W^{k,p}} ≤ C ‖P_k u‖_{W^{l,p}}` if `∫ ⟪v, s⟫ dμ = 0` for every `v ∈ ker P`,
 
 `s` a section representing `u`. The kernel of `P_k` is the image of the smooth kernel: every
-solution `u ∈ W^{k,p}(E)` of `P_k u = 0` is a smooth section. This statement involves neither `μ`
-nor the metric, and holds without them: its proof chooses both, as they always exist on a compact
-manifold.
+solution `u ∈ W^{k,p}(E)` of `P_k u = 0` is a smooth section. The range of `P_k` is closed: by the
+estimate `P_k` is antilipschitz on the closed subspace of elements orthogonal to `ker P`, which
+together with the kernel of `P_k` spans `W^{k,p}(E)` (`Submodule.map_eq_range_iff`). These two
+statements involve neither `μ` nor the metric, and hold without them: their proofs choose both, as
+they always exist on a compact manifold.
 
 The estimate is first proved for smooth sections, in the stronger form
 `‖u‖_{W^{k,p}} ≤ C ‖P u‖_{W^{l,p}}` whenever `k ≤ l + m`. It is the estimate
@@ -81,6 +83,8 @@ nonlinear expression in `u` whose regularity improves with that of `u`.
   `u ∈ W^{k,p}(E)` orthogonal to the kernel, when `l + m = k`.
 * `TauCeti.IsSectionClassicalElliptic.ker_sectionWkpExtension`: the kernel of `P_k` is the image of
   the smooth kernel `ker P`, with no measure or metric assumed.
+* `TauCeti.IsSectionClassicalElliptic.isClosed_range_sectionWkpExtension`: the range of `P_k` is
+  closed, with no measure or metric assumed.
 * `exists_lowerOrdersL_eq_of_sectionWkpExtension_eq_lowerOrdersL` and
   `exists_lowerOrderL_eq_of_sectionWkpExtension_eq_lowerOrderL`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`: if `P_k u ∈ W^{l+d,p}(F)`, then `u ∈ W^{k+d,p}(E)`.
@@ -250,6 +254,46 @@ theorem exists_norm_le_mul_norm_sectionWkpExtension_of_integralInnerL_eq_zero
     (Submodule.mem_iInf _ |>.2 fun v ↦ hu v v.property)
   simpa [hπ] using hC u
 
+/-- The range of `P_k` is closed, given a measure and a fibre metric on `E`: it is the image of
+the elements orthogonal to the smooth kernel of `P`, on which the elliptic estimate holds without
+lower-order term. -/
+private theorem isClosed_range_sectionWkpExtension_of_metric
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
+    IsClosed ((sectionWkpExtension (p := p) A B P k l).range :
+      Set (SobolevSection B volume p l)) := by
+  have hT := isTopCompl_map_ker_ofContMDiffSection_comp_ofLE (A := A) (μ := volume) (p := p)
+    (k := k) hμ.isPositiveDensityMeasure hP hPe
+  obtain ⟨C, hC⟩ :=
+    exists_norm_le_mul_norm_sectionWkpExtension_of_integralInnerL_eq_zero A B hμ hE hP hPe hp hp_top
+      hkl
+  -- The elements `N` of `W^{k,p}(E)` orthogonal to the smooth kernel form a closed subspace.
+  set N := ⨅ v : (LinearMap.ker P).restrictScalars ℝ,
+    (SobolevSection.integralInnerL A volume p k hμ.isPositiveDensityMeasure
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)).ker
+  have : CompleteSpace N := hT.isClosed'.completeSpace_coe
+  -- `P_k` is antilipschitz on `N`.
+  set L := (sectionWkpExtension (p := p) A B P k l).domRestrict N
+  have hL : AntilipschitzWith C.toNNReal L := by
+    refine AddMonoidHomClass.antilipschitz_of_bound L fun u ↦ ?_
+    have hu := hC u fun v hv ↦ LinearMap.mem_ker.1 ((Submodule.mem_iInf _).1 u.property ⟨v, hv⟩)
+    exact hu.trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _))
+  -- Its image is the range of `P_k`, since `N` and the smooth kernel, which `P_k` kills, span
+  -- `W^{k,p}(E)`.
+  have hrange : (L : N →ₗ[ℝ] SobolevSection B volume p l).range =
+      (sectionWkpExtension (p := p) A B P k l).range := by
+    rw [ContinuousLinearMap.toLinearMap_domRestrict, LinearMap.range_domRestrict,
+      Submodule.map_eq_range_iff]
+    refine hT.isCompl.codisjoint.symm.mono_right ?_
+    rintro _ ⟨v, hv, rfl⟩
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, LinearMap.comp_apply,
+      sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl.le,
+      LinearMap.mem_ker.1 (Submodule.restrictScalars_mem ℝ _ _ |>.1 hv)]
+    simp
+  rw [← hrange, LinearMap.coe_range, ContinuousLinearMap.coe_coe]
+  exact hL.isClosed_range
+    ((sectionWkpExtension A B P k l).uniformContinuous.comp uniformContinuous_subtypeVal)
+
 end Metric
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -314,6 +358,38 @@ theorem ker_sectionWkpExtension
       sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl.le,
       LinearMap.mem_ker.1 (Submodule.restrictScalars_mem ℝ _ _ |>.1 hv)]
     simp
+
+/-- **The range of `P_k` is closed.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic
+classical pseudodifferential operator of order `m`, and let `1 < p < ∞`. For natural numbers `k`,
+`l` with `l + m = k`, the range of the extension `P_k : W^{k,p}(E) → W^{l,p}(F)` of `P`
+(`TauCeti.sectionWkpExtension`) is closed: it is the image of the elements orthogonal to the smooth
+kernel of `P`, on which the elliptic estimate holds without lower-order term. No measure on `M` or
+metric on `E` is assumed: the proof chooses a finite measure with a smooth positive density and a
+smooth Hermitian metric on `E`. -/
+theorem isClosed_range_sectionWkpExtension
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
+    IsClosed ((sectionWkpExtension (p := p) A B P k l).range :
+      Set (SobolevSection B volume p l)) := by
+  have := A.compactSpace
+  -- A finite measure with a smooth positive density.
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  obtain ⟨μ, hμ, _⟩ := exists_hasSmoothPositiveDensity (E := CoordinateSpace n) (M := M)
+  -- A smooth real fibre metric on `E` invariant under multiplication by `i`, the real part of a
+  -- smooth Hermitian metric.
+  let : ∀ x, IsTopologicalAddGroup (E x) := VectorBundle.isTopologicalAddGroup ℝ V E
+  let : ∀ x, ContinuousSMul ℝ (E x) := VectorBundle.continuousSMul ℝ V E
+  let : ∀ x, ContinuousSMul ℂ (E x) := VectorBundle.continuousSMul ℂ V E
+  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  have : IsContinuousRiemannianBundle V E :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
+  exact isClosed_range_sectionWkpExtension_of_metric A B hμ hg hP hPe hp hp_top hkl
 
 
 /-- **The parametrix identity on `W^{k,p}`.** Let `Q : Γ(F) → Γ(E)` be a classical
