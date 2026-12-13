@@ -182,6 +182,18 @@ theorem rulingLeafPair_snd_apply (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2
     (rulingLeafPair p₀ g).2 w = (g.1 • p₀, g.2 • w) :=
   (rfl)
 
+/-- The horizontal sphere of `TauCeti.rulingLeafPair p₀ (a, b)` is the map
+`z ↦ (a • z, b • p₀)`. -/
+theorem coe_rulingLeafPair_fst (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    ⇑(rulingLeafPair p₀ g).1 = fun z ↦ (g.1 • z, g.2 • p₀) :=
+  funext (rulingLeafPair_fst_apply p₀ g)
+
+/-- The vertical sphere of `TauCeti.rulingLeafPair p₀ (a, b)` is the map
+`w ↦ (a • p₀, b • w)`. -/
+theorem coe_rulingLeafPair_snd (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    ⇑(rulingLeafPair p₀ g).2 = fun w ↦ (g.1 • p₀, g.2 • w) :=
+  funext (rulingLeafPair_snd_apply p₀ g)
+
 /-- **The parametrization is injective**, since `PSL(2, ℂ)` acts faithfully on the Riemann
 sphere: the first sphere determines `a`, and the second determines `b`. -/
 theorem rulingLeafPair_injective (p₀ : OnePoint ℂ) : Injective (rulingLeafPair p₀) := by

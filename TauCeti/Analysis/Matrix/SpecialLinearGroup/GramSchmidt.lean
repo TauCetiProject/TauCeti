@@ -406,34 +406,38 @@ theorem jetNormalizationHomotopy_mul_toSL (k : specialUnitaryGroup (Fin 2) ℂ)
   obtain ⟨ha, hc⟩ := eq_conj_of_sq_norm_add_sq_norm_eq_one_fin_two hN hκ
   have hb : (toSL k : SL(2, ℂ)) 0 1 = 0 := by rw [coe_toSL]; exact hk
   set B := toSL k
-  rw [hb, norm_zero, sq, zero_mul, zero_add] at hN
-  rw [hb, map_zero, neg_zero] at hc
+  -- `B = !![conj d, 0; 0, d]` with `|d| = 1`.
+  have hd₁ : ‖B 1 1‖ = 1 := by simpa [hb, pow_eq_one_iff_of_nonneg] using hN
+  have hc₀ : B 1 0 = 0 := by simpa [hb] using hc
   have hd : B 1 1 * conj (B 1 1) = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hN, Complex.ofReal_one]
-  have hNd : ‖B 1 1‖ = 1 := by nlinarith [norm_nonneg (B 1 1)]
+    simp [Complex.mul_conj, Complex.normSq_eq_norm_sq, hd₁]
   have e00 : (A * B) 0 0 = A 0 0 * conj (B 1 1) := by
-    simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, ha, hc]
+    simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, ha, hc₀]
   have e01 : (A * B) 0 1 = A 0 1 * B 1 1 := by
     simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, hb]
   have e10 : (A * B) 1 0 = A 1 0 * conj (B 1 1) := by
-    simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, ha, hc]
+    simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, ha, hc₀]
   have e11 : (A * B) 1 1 = A 1 1 * B 1 1 := by
     simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, hb]
-  have hNAB : ‖(A * B) 0 1‖ ^ 2 + ‖(A * B) 1 1‖ ^ 2 = ‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 := by
-    rw [e01, e11, norm_mul, norm_mul, hNd, mul_one, mul_one]
+  -- Right multiplication by `B` keeps the norm of the second column, hence the scale `λ`, and
+  -- multiplies the shear coefficient `μ` by `conj d ^ 2`.
+  have hNAB : colNormSq (A * B) = colNormSq A := by
+    rw [colNormSq, colNormSq, e01, e11, norm_mul, norm_mul, hd₁, mul_one, mul_one]
+  have hS : colScale t (A * B) = colScale t A := by rw [colScale, colScale, hNAB]
+  have hM : colShear t (A * B) = colShear t A * conj (B 1 1) ^ 2 := by
+    rw [colShear, colShear, hS, hNAB, colInner, colInner, e00, e01, e10, e11]
+    simp only [map_mul]
+    ring
   refine Subtype.ext ?_
-  rw [coe_mul, coe_jetNormalizationHomotopy_apply, coe_jetNormalizationHomotopy_apply, hNAB,
-    e00, e01, e10, e11]
+  rw [coe_mul, coe_jetNormalizationHomotopy_eq_normalizationMatrix,
+    coe_jetNormalizationHomotopy_eq_normalizationMatrix, normalizationMatrix, normalizationMatrix,
+    hNAB, hS, hM, e01, e11]
   ext i j
-  -- With `B = !![conj d, 0; 0, d]` and `d conj d = 1`, the shear coefficient `μ` of `A B` is that
-  -- of `A` times `conj d ^ 2`, and the entries of the two sides agree.
-  set μ : ℂ := (1 - ((t : ℝ) : ℂ)) * ((√(‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2) ^ (-(t : ℝ)) : ℝ) : ℂ) ^ 3 *
-    (A 0 0 * conj (A 0 1) + A 1 0 * conj (A 1 1)) / ((‖A 0 1‖ : ℂ) ^ 2 + (‖A 1 1‖ : ℂ) ^ 2)
   fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hc, hb]
-  · linear_combination μ * A 0 1 * conj (B 1 1) * hd
+    simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hc₀, hb]
+  · linear_combination colShear t A * A 0 1 * conj (B 1 1) * hd
   · ring
-  · linear_combination μ * A 1 1 * conj (B 1 1) * hd
+  · linear_combination colShear t A * A 1 1 * conj (B 1 1) * hd
   · ring
 
 end Matrix.SpecialLinearGroup

@@ -32,8 +32,11 @@ incidence fibre it therefore
 * keeps the image of each sphere, the horizontal leaf `S² × {b • p₀}` and the vertical leaf
   `{a • p₀} × S²`, and only changes their parametrizations
   (`TauCeti.range_coe_rulingIncidenceJetNormalization_fst`);
-* ends at a rotated pair with the same incidence point and the same leaves;
-* fixes the rotated pairs throughout.
+* ends at a rotated pair with the same incidence point and the same leaves
+  (`TauCeti.coe_rulingIncidenceJetNormalizationRetraction_fst_apply_self`,
+  `TauCeti.range_coe_rulingIncidenceJetNormalizationRetraction_fst`);
+* fixes the rotated pairs throughout
+  (`TauCeti.rulingIncidenceJetNormalizationRetraction_of_mem`).
 
 So `rulingIncidenceJetNormalization p₀` is a strong deformation retraction of the fibre over `J₀`
 onto `SO(3) × SO(3)`, relative to the rotated pairs and preserving the incidence point. The polar
@@ -59,8 +62,13 @@ leaves.
 * `TauCeti.coe_rulingIncidenceJetNormalization_fst_apply_self`: it keeps the incidence point.
 * `TauCeti.range_coe_rulingIncidenceJetNormalization_fst`,
   `TauCeti.range_coe_rulingIncidenceJetNormalization_snd`: it keeps the images of the two spheres.
-* `TauCeti.rulingIncidenceJetNormalizationRetraction_mem_rulingIncidenceRotations`: the retraction
-  lands in the rotated pairs.
+* `TauCeti.rulingIncidenceJetNormalizationRetraction_mem_rulingIncidenceRotations`,
+  `TauCeti.rulingIncidenceJetNormalizationRetraction_of_mem`: the retraction lands in the rotated
+  pairs and fixes them.
+* `TauCeti.coe_rulingIncidenceJetNormalizationRetraction_fst_apply_self`,
+  `TauCeti.range_coe_rulingIncidenceJetNormalizationRetraction_fst`,
+  `TauCeti.range_coe_rulingIncidenceJetNormalizationRetraction_snd`: the retraction keeps the
+  incidence point and the images of the two spheres.
 
 ## References
 
@@ -139,8 +147,15 @@ theorem coe_rulingIncidenceRotationsHomeomorph_symm_apply
         rulingIncidence ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
           (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))) p₀) =
       pslProdHomeomorphRulingIncidence p₀
-        ((SU2.psuEquivSO3.symm R : PSL(2, ℂ)), (SU2.psuEquivSO3.symm S : PSL(2, ℂ))) :=
-  (rfl)
+        ((SU2.psuEquivSO3.symm R : PSL(2, ℂ)), (SU2.psuEquivSO3.symm S : PSL(2, ℂ))) := by
+  -- `rulingIncidenceRotations p₀` is the image set of `Homeomorph.image`; unfolding it lets the
+  -- inverse be computed through the lemmas of each wrapper.
+  unfold rulingIncidenceRotationsHomeomorph rulingIncidenceRotations
+  rw [Homeomorph.symm_trans_apply, Homeomorph.symm_trans_apply,
+    Homeomorph.symm_symm, Homeomorph.image_apply_coe, Homeomorph.prodCongr_symm,
+    Homeomorph.coe_prodCongr, ContinuousMulEquiv.symm_toHomeomorph,
+    ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass,
+    Homeomorph.Set.prod_symm_apply_coe, Prod.map_fst, Prod.map_snd]
 
 /-! ### The deformation onto the rotated pairs -/
 
@@ -238,17 +253,19 @@ theorem coe_rulingIncidenceJetNormalization_fst_apply_self (t : I)
   obtain ⟨g, rfl⟩ := (pslProdHomeomorphRulingIncidence p₀).surjective e
   simp
 
-/-- The image of a horizontal sphere `z ↦ (a • z, c)` is the leaf `S² × {c}`, whatever the Möbius
-transformation `a`. -/
-private theorem range_smul_prodMk_const (a : PSL(2, ℂ)) (c : OnePoint ℂ) :
-    range (fun z : OnePoint ℂ ↦ (a • z, c)) = range (fun z : OnePoint ℂ ↦ (z, c)) :=
-  (MulAction.surjective a).range_comp fun z ↦ (z, c)
+/-- The image of the horizontal sphere `z ↦ (a • z, b • p₀)` of `TauCeti.rulingLeafPair p₀ (a, b)`
+is the leaf `S² × {b • p₀}`, whatever `a`. -/
+private theorem range_coe_rulingLeafPair_fst (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    range (rulingLeafPair p₀ g).1 = range fun z : OnePoint ℂ ↦ (z, g.2 • p₀) := by
+  rw [coe_rulingLeafPair_fst]
+  exact (MulAction.surjective g.1).range_comp fun z ↦ (z, g.2 • p₀)
 
-/-- The image of a vertical sphere `w ↦ (c, b • w)` is the leaf `{c} × S²`, whatever the Möbius
-transformation `b`. -/
-private theorem range_const_prodMk_smul (b : PSL(2, ℂ)) (c : OnePoint ℂ) :
-    range (fun w : OnePoint ℂ ↦ (c, b • w)) = range (fun w : OnePoint ℂ ↦ (c, w)) :=
-  (MulAction.surjective b).range_comp fun w ↦ (c, w)
+/-- The image of the vertical sphere `w ↦ (a • p₀, b • w)` of `TauCeti.rulingLeafPair p₀ (a, b)`
+is the leaf `{a • p₀} × S²`, whatever `b`. -/
+private theorem range_coe_rulingLeafPair_snd (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    range (rulingLeafPair p₀ g).2 = range fun w : OnePoint ℂ ↦ (g.1 • p₀, w) := by
+  rw [coe_rulingLeafPair_snd]
+  exact (MulAction.surjective g.2).range_comp fun w ↦ (g.1 • p₀, w)
 
 /-- **The jet normalization of the incidence fibre keeps the image of the first sphere**, the
 horizontal leaf through the incidence point: it only reparametrizes the sphere. -/
@@ -261,15 +278,9 @@ theorem range_coe_rulingIncidenceJetNormalization_fst (t : I)
       range (e : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) ×
         C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).1 := by
   obtain ⟨g, rfl⟩ := (pslProdHomeomorphRulingIncidence p₀).surjective e
-  simp only [rulingIncidenceJetNormalization_pslProdHomeomorphRulingIncidence,
-    coe_pslProdHomeomorphRulingIncidence_apply]
-  have h₁ : ⇑(rulingLeafPair p₀ (jetNormalizationHomotopyAt p₀ (t, g.1),
-      jetNormalizationHomotopyAt p₀ (t, g.2))).1 =
-      fun z ↦ (jetNormalizationHomotopyAt p₀ (t, g.1) • z, g.2 • p₀) := by
-    ext z <;> simp
-  have h₂ : ⇑(rulingLeafPair p₀ g).1 = fun z ↦ (g.1 • z, g.2 • p₀) := by
-    ext z <;> simp
-  rw [h₁, h₂, range_smul_prodMk_const, range_smul_prodMk_const]
+  rw [rulingIncidenceJetNormalization_pslProdHomeomorphRulingIncidence,
+    coe_pslProdHomeomorphRulingIncidence_apply, coe_pslProdHomeomorphRulingIncidence_apply,
+    range_coe_rulingLeafPair_fst, range_coe_rulingLeafPair_fst, jetNormalizationHomotopyAt_smul]
 
 /-- **The jet normalization of the incidence fibre keeps the image of the second sphere**, the
 vertical leaf through the incidence point: it only reparametrizes the sphere. -/
@@ -282,14 +293,56 @@ theorem range_coe_rulingIncidenceJetNormalization_snd (t : I)
       range (e : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) ×
         C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).2 := by
   obtain ⟨g, rfl⟩ := (pslProdHomeomorphRulingIncidence p₀).surjective e
-  simp only [rulingIncidenceJetNormalization_pslProdHomeomorphRulingIncidence,
-    coe_pslProdHomeomorphRulingIncidence_apply]
-  have h₁ : ⇑(rulingLeafPair p₀ (jetNormalizationHomotopyAt p₀ (t, g.1),
-      jetNormalizationHomotopyAt p₀ (t, g.2))).2 =
-      fun w ↦ (g.1 • p₀, jetNormalizationHomotopyAt p₀ (t, g.2) • w) := by
-    ext w <;> simp
-  have h₂ : ⇑(rulingLeafPair p₀ g).2 = fun w ↦ (g.1 • p₀, g.2 • w) := by
-    ext w <;> simp
-  rw [h₁, h₂, range_const_prodMk_smul, range_const_prodMk_smul]
+  rw [rulingIncidenceJetNormalization_pslProdHomeomorphRulingIncidence,
+    coe_pslProdHomeomorphRulingIncidence_apply, coe_pslProdHomeomorphRulingIncidence_apply,
+    range_coe_rulingLeafPair_snd, range_coe_rulingLeafPair_snd, jetNormalizationHomotopyAt_smul]
+
+/-! ### The retraction onto the rotated pairs -/
+
+/-- **The jet normalization retraction of the incidence fibre fixes the rotated pairs.** -/
+theorem rulingIncidenceJetNormalizationRetraction_of_mem
+    {e : rulingIncidence ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))) p₀}
+    (he : e ∈ rulingIncidenceRotations p₀) :
+    rulingIncidenceJetNormalizationRetraction p₀ e = e :=
+  ((rulingIncidenceJetNormalization p₀).fst_eq_snd he).symm
+
+/-- **The jet normalization retraction of the incidence fibre keeps the incidence point.** -/
+@[simp]
+theorem coe_rulingIncidenceJetNormalizationRetraction_fst_apply_self
+    (e : rulingIncidence ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))) p₀) :
+    (rulingIncidenceJetNormalizationRetraction p₀ e :
+        C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) × C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).1 p₀ =
+      (e : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) ×
+        C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).1 p₀ := by
+  have h := coe_rulingIncidenceJetNormalization_fst_apply_self p₀ 1 e
+  rwa [ContinuousMap.HomotopyWith.apply_one] at h
+
+/-- **The jet normalization retraction of the incidence fibre keeps the image of the first
+sphere**, the horizontal leaf through the incidence point. -/
+@[simp]
+theorem range_coe_rulingIncidenceJetNormalizationRetraction_fst
+    (e : rulingIncidence ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))) p₀) :
+    range (rulingIncidenceJetNormalizationRetraction p₀ e :
+        C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) × C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).1 =
+      range (e : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) ×
+        C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).1 := by
+  have h := range_coe_rulingIncidenceJetNormalization_fst p₀ 1 e
+  rwa [ContinuousMap.HomotopyWith.apply_one] at h
+
+/-- **The jet normalization retraction of the incidence fibre keeps the image of the second
+sphere**, the vertical leaf through the incidence point. -/
+@[simp]
+theorem range_coe_rulingIncidenceJetNormalizationRetraction_snd
+    (e : rulingIncidence ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))) p₀) :
+    range (rulingIncidenceJetNormalizationRetraction p₀ e :
+        C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) × C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).2 =
+      range (e : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) ×
+        C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).2 := by
+  have h := range_coe_rulingIncidenceJetNormalization_snd p₀ 1 e
+  rwa [ContinuousMap.HomotopyWith.apply_one] at h
 
 end TauCeti

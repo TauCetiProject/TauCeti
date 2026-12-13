@@ -367,6 +367,14 @@ theorem coe_jetNormalizationRetractionAt_apply (p : OnePoint ℂ) {k : PSL(2, �
   have h := jetNormalizationHomotopyAt_apply p hk hkp 1 g
   rwa [ContinuousMap.HomotopyWith.apply_one, ContinuousMap.HomotopyWith.apply_one] at h
 
+/-- At `0` the jet normalization retraction at a point is the jet normalization retraction. -/
+@[simp]
+theorem jetNormalizationRetractionAt_coe_zero (g : PSL(2, ℂ)) :
+    (jetNormalizationRetractionAt ((0 : ℂ) : OnePoint ℂ) g : PSL(2, ℂ)) =
+      jetNormalizationRetraction g := by
+  rw [coe_jetNormalizationRetractionAt_apply _ (one_mem _) (one_smul _ _), mul_one, inv_one,
+    mul_one]
+
 /-- **The jet normalization retraction at `p` keeps the image of `p`.** -/
 @[simp]
 theorem jetNormalizationRetractionAt_smul (p : OnePoint ℂ) (g : PSL(2, ℂ)) :
