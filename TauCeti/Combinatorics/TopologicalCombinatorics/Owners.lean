@@ -62,7 +62,7 @@ open scoped Fin.CommRing in
 
 /-- Every owner occurs exactly once in a Kuhn staircase, even when the staircase is not
 contained in a simplex grid. -/
-theorem bijective_kuhnOwner_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ)
+theorem kuhnOwner_kuhnVertex_bijective {n : ℕ} (v : Fin (n + 1) → ℤ)
     (σ : Equiv.Perm (Fin n)) : Function.Bijective (fun t => kuhnOwner (kuhnVertex v σ t)) := by
   simpa only [kuhnOwner_kuhnVertex, Equiv.coe_addLeft] using
     (Equiv.addLeft (kuhnOwner v)).bijective
@@ -121,13 +121,13 @@ theorem kuhnVertexByOwner_injective {n : ℕ} (v : Fin (n + 1) → ℤ)
 /-- Reading a family of labellings at the vertex belonging to each owner is bijective
 exactly when the owner-dependent labelling is bijective in the staircase order.
 This converts a fully labelled staircase into an assignment with distinct labels. -/
-theorem bijective_labels_kuhnVertexByOwner_iff {α : Type*} {n : ℕ} (v : Fin (n + 1) → ℤ)
+theorem labels_kuhnVertexByOwner_bijective_iff {α : Type*} {n : ℕ} (v : Fin (n + 1) → ℤ)
     (σ : Equiv.Perm (Fin n)) (L : Fin (n + 1) → (Fin (n + 1) → ℤ) → α) :
     Function.Bijective (fun p => L p (kuhnVertexByOwner v σ p)) ↔
       Function.Bijective (fun t =>
         L (kuhnOwner (kuhnVertex v σ t)) (kuhnVertex v σ t)) := by
   simpa only [Function.comp_def, kuhnOwner_kuhnVertex, kuhnVertexByOwner_add] using
-    (bijective_kuhnOwner_kuhnVertex v σ).of_comp_iff
+    (kuhnOwner_kuhnVertex_bijective v σ).of_comp_iff
       (fun p => L p (kuhnVertexByOwner v σ p)) |>.symm
 
 end TauCeti.TopologicalCombinatorics
