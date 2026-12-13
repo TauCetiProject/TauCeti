@@ -98,6 +98,34 @@ theorem mul_disjoint_blockMap_mem_blockCyclotomicRelations {x : QuiverHeckeAlgeb
     exact Submodule.smul_mem _ _ (blockMap_mem_blockCyclotomicRelations P Λ a n m h hw)
   exact hp hx
 
+/-- Right multiplication by a dot preserves the partial relations. -/
+theorem mul_y_mem_blockCyclotomicRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRelations P Λ a n m h) (s : Fin m) :
+    x * y s ∈ blockCyclotomicRelations P Λ a n m h := by
+  by_cases hs : a ≤ (s : ℕ) ∧ (s : ℕ) < a + n
+  · have hy := mul_blockMap_mem_blockCyclotomicRelations P Λ a n m h hx (y ⟨s - a, by omega⟩)
+    have hs' : (⟨a + (s - a), by omega⟩ : Fin m) = s := Fin.ext (by simp; omega)
+    rwa [blockMap_y, hs'] at hy
+  · have hy := mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ a n m h hx (b := s)
+      (l := 1) (by omega) (by omega) (y 0)
+    have hs' : (⟨s + (0 : Fin 1), by omega⟩ : Fin m) = s := Fin.ext (by simp)
+    rwa [blockMap_y, hs'] at hy
+
+/-- Right multiplication by a polynomial in the dots preserves the partial relations. -/
+theorem mul_orderedProdEval_y_mem_blockCyclotomicRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRelations P Λ a n m h) (p : MvPolynomial (Fin m) k) :
+    x * orderedProdEval y p ∈ blockCyclotomicRelations P Λ a n m h := by
+  induction p using MvPolynomial.induction_on with
+  | C c =>
+    rw [orderedProdEval_C, ← Algebra.commutes]
+    exact Submodule.smul_mem _ _ hx
+  | add p q hp hq =>
+    rw [map_add, mul_add]
+    exact add_mem hp hq
+  | mul_X p s hp =>
+    rw [orderedProdEval_y_mul, orderedProdEval_X, ← mul_assoc]
+    exact mul_y_mem_blockCyclotomicRelations P Λ a n m h hp s
+
 /-- The initial-block relations are killed by the full cyclotomic quotient. -/
 theorem mkAlgHom_eq_zero_of_mem_blockCyclotomicRelations {n m : ℕ} (h : 0 + n ≤ m)
     {x : QuiverHeckeAlgebra P m} (hx : x ∈ blockCyclotomicRelations P Λ 0 n m h) :

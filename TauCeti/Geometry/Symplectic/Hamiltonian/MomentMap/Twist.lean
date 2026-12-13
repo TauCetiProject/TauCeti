@@ -12,9 +12,12 @@ import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.SimplyConnected
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
 
 /-!
 # Moment twists of Hamiltonian torus actions
@@ -75,6 +78,22 @@ uniqueness half of Delzant's classification, local equivariant symplectomorphism
 manifolds over the faces of the polytope are glued, and over the interior two of them differ by
 such an automorphism.
 
+**Near the fixed points of a symplectic toric manifold.** The same holds near a fixed point `p`,
+where the action is not free: if `Φ` is smooth, preserves `σ`, commutes with the action and
+preserves `μ` near `p`, and fixes `p`, then near `p` it is the moment twist by the gradient of a
+smooth function on a neighbourhood of `μ p`
+(`exists_hasFDerivAt_eventually_eq_momentTwist_of_mem_fixedPoints`, in the namespace
+`TauCeti.SmoothTwoForm.IsMomentMap`). In a weight chart at `p`
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`) the torus acts by rotating the
+coordinates of `ℂⁿ` by its characters, the form is the standard one and `μ = μ p + μ_α` for the
+moment map `μ_α` of the weight model, whose weights `α` form a basis of `𝔤*`
+(`TauCeti.bijective_pi_of_mfderiv_eq`). Read in this chart, `Φ` is an automorphism of the weight
+model, hence a rotation by the gradient of a smooth function of `μ_α`
+(`TauCeti.exists_hasFDerivAt_eq_weightRotation_weightMomentMap`), and rotations in the chart are
+the action of `exp` of the corresponding element of `𝔤`. These are the automorphisms of the local
+models at the vertices of the moment polytope, which govern the comparison of local isomorphisms
+of toric manifolds near the vertices.
+
 Unqualified names above are in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
 
 ## Main definitions
@@ -99,6 +118,10 @@ Unqualified names above are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 * `exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range`, in the namespace
   `TauCeti.SmoothTwoForm.HamiltonianTorusData`: on a symplectic toric manifold, this holds over
   every open star-convex subset of the interior of the moment polytope.
+* `exists_hasFDerivAt_eventually_eq_momentTwist_of_mem_fixedPoints`, in the namespace
+  `TauCeti.SmoothTwoForm.IsMomentMap`: near a fixed point of a symplectic toric manifold,
+  equivariant symplectomorphisms preserving the moment map and fixing the point are moment twists
+  by gradients.
 
 ## References
 
@@ -851,5 +874,198 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range
 end Toric
 
 end SmoothTwoForm.HamiltonianTorusData
+
+/-! ### Local classification at the fixed points of symplectic toric manifolds -/
+
+namespace SmoothTwoForm.IsMomentMap
+
+variable {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {n : ℕ}
+  {chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) M
+    (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞} {Φ : M → M}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [T2Space G]
+  [FiniteDimensional ℝ E'] [ContMDiffSMul I I' ∞ G M] in
+/-- A map `Φ` preserving `σ` at `chart⁻¹ z`, read in a chart pulling the standard symplectic form
+back to `σ`, preserves the standard symplectic form at `z`. -/
+private theorem stdSymplecticForm_fderiv_comp_symm
+    (hform : ∀ x ∈ chart.source, ∀ v w : TangentSpace I' x, SmoothBundleForm.eval₂ σ x v w =
+      stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
+    {z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)} (hz : z ∈ chart.target)
+    (hΦz : Φ (chart.symm z) ∈ chart.source) (hΦd : MDifferentiableAt I' I' Φ (chart.symm z))
+    (hΦσ : ∀ v w : TangentSpace I' (chart.symm z), SmoothBundleForm.eval₂ σ (Φ (chart.symm z))
+      (mfderiv I' I' Φ (chart.symm z) v) (mfderiv I' I' Φ (chart.symm z) w) =
+        SmoothBundleForm.eval₂ σ (chart.symm z) v w)
+    (v w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
+    stdSymplecticForm (fderiv ℝ ((chart ∘ Φ) ∘ chart.symm) z v)
+      (fderiv ℝ ((chart ∘ Φ) ∘ chart.symm) z w) = stdSymplecticForm v w := by
+  have hy : chart.symm z ∈ chart.source := chart.map_target hz
+  have hcd := chart.mdifferentiableAt (by simp) hΦz
+  have hsd := chart.symm.mdifferentiableAt (by simp) hz
+  -- The differential of `chart ∘ Φ ∘ chart⁻¹` is `d chart ∘ dΦ ∘ d chart⁻¹`.
+  have hd (u : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
+      fderiv ℝ ((chart ∘ Φ) ∘ chart.symm) z u = mvfderiv I' chart (Φ (chart.symm z))
+        (mfderiv I' I' Φ (chart.symm z) (mfderiv _ I' chart.symm z u)) :=
+    (mvfderiv_eq_fderiv_apply _ z u).symm.trans
+      ((mvfderiv_comp_apply z (hcd.comp _ hΦd) hsd u).trans (mvfderiv_comp_apply _ hcd hΦd _))
+  -- `d chart ∘ d chart⁻¹` is the identity.
+  have hid (u : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
+      mvfderiv I' chart (chart.symm z) (mfderiv 𝓘(ℝ, _) I' chart.symm z u) = u :=
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans
+        (chart.mfderiv_apply_mfderiv_symm_apply (by simp) hz u)
+  rw [hd, hd, ← hform _ hΦz, hΦσ, hform _ hy, hid, hid]
+
+omit [FiniteDimensional ℝ E'] [ContMDiffSMul I I' ∞ G M] in
+/-- **Automorphisms read in a weight chart.** Let `chart` be a chart of `M` with values in `ℂⁿ`,
+for weights `α` mapping `𝔤` onto `ℝⁿ`, in which `exp ξ` acts by the rotation by the angles
+`α_k(ξ)`, which pulls the standard symplectic form back to `σ`, and in which `μ = c₀ + μ_α` for
+the moment map `μ_α` of the weight model. Let `U ∋ 0` be open, and at the points `chart⁻¹ z` for
+`z ∈ μ_α⁻¹ U` let `Φ` be smooth, preserve `σ` and `μ`, commute with the action, and stay in the
+chart. Then there are an open set `V ∋ 0` and a smooth `k = ∇F` on `V` such that
+`Φ x = exp (k (μ_α (chart x))) • x` at the points `x` of the chart with `μ_α (chart x) ∈ V`. -/
+private theorem exists_hasFDerivAt_eq_smul_of_weightChart {α : Fin n → StrongDual ℝ E}
+    (hα : Function.Surjective (LinearMap.pi fun j ↦ (α j : E →ₗ[ℝ] ℝ))) {c₀ : StrongDual ℝ E}
+    (hrot : ∀ (ξ : E), ∀ y ∈ chart.source, mulInvariantExp (I := I) (G := G) ξ • y ∈ chart.source ∧
+      chart (mulInvariantExp (I := I) (G := G) ξ • y) = weightRotation (fun k ↦ α k ξ) (chart y))
+    (hμc : ∀ x ∈ chart.source,
+      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = c₀ + weightMomentMap α (chart x))
+    (hform : ∀ x ∈ chart.source, ∀ v w : TangentSpace I' x, SmoothBundleForm.eval₂ σ x v w =
+      stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
+    {U : Set (StrongDual ℝ E)} (hU : IsOpen U) (hU0 : 0 ∈ U)
+    (hUt : weightMomentMap α ⁻¹' U ⊆ chart.target)
+    (hB : ∀ y ∈ chart.source, weightMomentMap α (chart y) ∈ U → Φ y ∈ chart.source ∧
+      ContMDiffAt I' I' ∞ Φ y ∧
+      (∀ v w : TangentSpace I' y, SmoothBundleForm.eval₂ σ (Φ y)
+        (mfderiv I' I' Φ y v) (mfderiv I' I' Φ y w) = SmoothBundleForm.eval₂ σ y v w) ∧
+      (∀ g : G, Φ (g • y) = g • Φ y) ∧ μ (Φ y) = μ y) :
+    ∃ (V : Set (StrongDual ℝ E)) (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ), IsOpen V ∧
+      0 ∈ V ∧ ContDiffOn ℝ ∞ k V ∧ ContDiffOn ℝ ∞ F V ∧
+      (∀ c ∈ V, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) ∧
+      ∀ x ∈ chart.source, weightMomentMap α (chart x) ∈ V →
+        Φ x = mulInvariantExp (I := I) (G := G) (k (weightMomentMap α (chart x))) • x := by
+  -- `chart⁻¹` below is read as the inverse of the underlying partial equivalence, through
+  -- `PartialDiffeomorph.symm_toPartialEquiv`, the form of `PartialEquiv.left_inv` and `right_inv`.
+  replace hB (z) (hz : z ∈ weightMomentMap α ⁻¹' U) :=
+    (⟨hUt hz, hB _ (chart.map_target (hUt hz)) (by rw [chart.right_inv (hUt hz)]; exact hz)⟩ :
+      z ∈ chart.target ∧ _)
+  -- Read in the chart, `Φ` is an automorphism of the weight model over `U`.
+  have hcd : ContDiffOn ℝ ∞ ((chart ∘ Φ) ∘ chart.symm) (weightMomentMap α ⁻¹' U) := fun z hz ↦ by
+    obtain ⟨hzt, hΦs, hcm, -⟩ := hB z hz
+    exact (contMDiffAt_iff_contDiffAt.1 (((chart.contMDiffOn.contMDiffAt
+      (chart.open_source.mem_nhds hΦs)).comp _ hcm).comp z
+        (chart.symm.contMDiffOn.contMDiffAt (chart.open_target.mem_nhds hzt)))).contDiffWithinAt
+  have hcrot (ξ : E) (z) (hz : z ∈ weightMomentMap α ⁻¹' U) :
+      ((chart ∘ Φ) ∘ chart.symm) (weightRotation (fun k ↦ α k ξ) z) =
+        weightRotation (fun k ↦ α k ξ) (((chart ∘ Φ) ∘ chart.symm) z) := by
+    obtain ⟨hzt, hΦs, -, -, hg, -⟩ := hB z hz
+    have hys := chart.map_target hzt
+    have hRz : weightRotation (fun k ↦ α k ξ) z =
+        chart (mulInvariantExp (I := I) (G := G) ξ • chart.toPartialEquiv.symm z) := by
+      rw [(hrot ξ _ hys).2, chart.right_inv hzt]
+    simp only [Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv]
+    rw [hRz, chart.left_inv (hrot ξ _ hys).1, hg, (hrot ξ _ hΦs).2]
+  have hcμ (z) (hz : z ∈ weightMomentMap α ⁻¹' U) :
+      weightMomentMap α (((chart ∘ Φ) ∘ chart.symm) z) = weightMomentMap α z := by
+    obtain ⟨hzt, hΦs, -, -, -, hμy⟩ := hB z hz
+    have h' := hμc _ hΦs
+    rw [hμy, hμc _ (chart.map_target hzt), chart.right_inv hzt] at h'
+    simp only [Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv]
+    exact (add_left_cancel h').symm
+  obtain ⟨V, k, F, hV, h0V, hVU, hk, hF, hkF, hΦk⟩ :=
+    exists_hasFDerivAt_eq_weightRotation_weightMomentMap hα hU hcd hcrot hcμ
+      (fun z hz v w ↦ by
+        obtain ⟨hzt, hΦs, hcm, hσy, -⟩ := hB z hz
+        exact stdSymplecticForm_fderiv_comp_symm hform hzt hΦs (hcm.mdifferentiableAt (by simp))
+          hσy v w) (show (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ _ by simpa)
+  refine ⟨V, k, F, hV, by simpa using h0V, hk, hF, hkF, fun x hx hxV ↦ ?_⟩
+  -- `Φ` and `exp (k (μ_α (chart x)))` have the same image `chart (Φ x)` in the chart.
+  obtain ⟨-, hΦs, -⟩ := hB (chart x) (hVU hxV)
+  have key := hΦk (chart x) hxV
+  simp only [Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv, chart.left_inv hx]
+    at key hΦs
+  have hR := hrot (k (weightMomentMap α (chart x))) x hx
+  rw [← hR.2] at key
+  exact chart.toPartialEquiv.injOn hΦs hR.1 key
+
+variable [IsTopologicalGroup G] [CompactSpace G] [I'.Boundaryless] [T2Space M]
+  [PreconnectedSpace M] [FaithfulSMul G M]
+
+/-- **Equivariant symplectomorphisms preserving the moment map are moment twists by gradients near
+the fixed points of a symplectic toric manifold.** Let a compact commutative Lie group `G` act
+smoothly and effectively on a connected symplectic manifold `(M, σ)` without boundary, preserving
+`σ`, with moment map `μ`, and with `dim M = 2 dim G`, and let `p` be a fixed point. Let `Φ` be
+smooth near `p`, preserve `σ`, commute with the action and preserve the moment map near `p`, and
+fix `p`. Then there are an open set `V ∋ μ p` of `𝔤*` and a smooth function `F` on `V` with
+differential `dF_c = (b ↦ b (k c))` for a smooth `k : 𝔤* → 𝔤`, such that near `p`
+
+`Φ x = exp (k (μ x)) • x`,
+
+the moment twist by the gradient of `F`. -/
+theorem exists_hasFDerivAt_eventually_eq_momentTwist_of_mem_fixedPoints
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' = 2 * finrank ℝ E) {p : M} (hp : p ∈ MulAction.fixedPoints G M)
+    (hΦ : ∀ᶠ x in 𝓝 p, ContMDiffAt I' I' ∞ Φ x)
+    (hΦσ : ∀ᶠ x in 𝓝 p, ∀ v w : TangentSpace I' x, SmoothBundleForm.eval₂ σ (Φ x)
+      (mfderiv I' I' Φ x v) (mfderiv I' I' Φ x w) = SmoothBundleForm.eval₂ σ x v w)
+    (hΦg : ∀ᶠ x in 𝓝 p, ∀ g : G, Φ (g • x) = g • Φ x)
+    (hμΦ : ∀ᶠ x in 𝓝 p, μ (Φ x) = μ x) (hΦp : Φ p = p) :
+    ∃ V : Set (StrongDual ℝ E), IsOpen V ∧
+      (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) ∈ V ∧
+      ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ), ContDiffOn ℝ ∞ k V ∧
+        ContDiffOn ℝ ∞ F V ∧
+        (∀ c ∈ V, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) ∧
+        ∀ᶠ x in 𝓝 p, Φ x = momentTwist I G μ k x := by
+  obtain ⟨n, χ, α, chart, -, hχ, -, hpc, hcp, -, -, hequiv, hform, hgen, hμc⟩ :=
+    h.exists_weightModelChart hσ hG (MulAction.mem_fixedPoints.1 hp)
+  set c₀ : StrongDual ℝ E := LinearMap.toContinuousLinearMap (μ p)
+  -- In the chart, `exp ξ` acts by the rotation by the angles `α_k(ξ)`, and `μ = c₀ + μ_α`.
+  have hrot (ξ : GroupLieAlgebra I G) (y : M) (hy : y ∈ chart.source) :
+      mulInvariantExp (I := I) ξ • y ∈ chart.source ∧ chart (mulInvariantExp (I := I) ξ • y) =
+        weightRotation (fun k ↦ α k ξ) (chart y) := by
+    refine ⟨(hequiv _ y hy).1, (hequiv _ y hy).2.trans ?_⟩
+    simp only [hχ, weightRotation_arg_circleExp]
+  have hμc' (x : M) (hx : x ∈ chart.source) :
+      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = c₀ + weightMomentMap α (chart x) :=
+    ContinuousLinearMap.ext fun ξ ↦ hμc x hx ξ
+  -- Near `p` the hypotheses on `Φ` hold and `Φ` stays in the chart; so they hold at `chart⁻¹ z`
+  -- for `z` in the preimage under `μ_α` of an open set `U ∋ 0`.
+  have hgood : ∀ᶠ y in 𝓝 p, Φ y ∈ chart.source ∧ ContMDiffAt I' I' ∞ Φ y ∧
+      (∀ v w : TangentSpace I' y, SmoothBundleForm.eval₂ σ (Φ y)
+        (mfderiv I' I' Φ y v) (mfderiv I' I' Φ y w) = SmoothBundleForm.eval₂ σ y v w) ∧
+      (∀ g : G, Φ (g • y) = g • Φ y) ∧ μ (Φ y) = μ y := by
+    filter_upwards [hΦ.self_of_nhds.continuousAt.preimage_mem_nhds
+      (hΦp ▸ chart.open_source.mem_nhds hpc), hΦ, hΦσ, hΦg, hμΦ] with y h1 h2 h3 h4 h5
+      using ⟨h1, h2, h3, h4, h5⟩
+  have h0t : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
+    hcp ▸ chart.map_source hpc
+  have h0 : chart.symm 0 = p := hcp ▸ chart.left_inv hpc
+  -- The weights `α` span `𝔤*`: `ξ ↦ (α_k(ξ))_k` maps `𝔤` onto `ℝⁿ`.
+  have hα := (bijective_pi_of_mfderiv_eq hgen hpc hdim).2
+  obtain ⟨U, hU, hU0, hUN⟩ := exists_isOpen_preimage_weightMomentMap_subset (𝔱 := E)
+    hα (inter_mem (chart.open_target.mem_nhds h0t)
+      ((chart.symm.contMDiffOn.contMDiffAt (chart.open_target.mem_nhds h0t)).continuousAt
+        |>.preimage_mem_nhds (h0 ▸ hgood)))
+  obtain ⟨V, k, F, hV, h0V, hk, hF, hkF, hΦk⟩ :=
+    exists_hasFDerivAt_eq_smul_of_weightChart (E := E) hα hrot hμc' hform hU hU0
+      (fun z hz ↦ (hUN hz).1) fun y hy hyU ↦ by
+        simpa only [Set.mem_preimage, Set.mem_ofPred_eq, PartialDiffeomorph.symm_toPartialEquiv,
+          chart.left_inv hy] using (hUN hyU).2
+  -- Translate from `μ_α = μ - c₀` back to `μ`.
+  refine ⟨(fun c ↦ c - c₀) ⁻¹' V, hV.preimage (continuous_id.sub continuous_const),
+    by simpa using h0V, fun c ↦ k (c - c₀), fun c ↦ F (c - c₀),
+    hk.comp (contDiff_id.sub contDiff_const).contDiffOn fun _ hc ↦ hc,
+    hF.comp (contDiff_id.sub contDiff_const).contDiffOn fun _ hc ↦ hc,
+    fun c hc ↦ (hkF _ hc).comp c ((hasFDerivAt_id c).sub_const c₀) |>.congr_fderiv (by simp), ?_⟩
+  have hcont : ContinuousAt (fun x ↦ weightMomentMap α (chart x)) p :=
+    (continuous_weightMomentMap α).continuousAt.comp
+      (chart.contMDiffOn.contMDiffAt (chart.open_source.mem_nhds hpc)).continuousAt
+  filter_upwards [chart.open_source.mem_nhds hpc, hcont.preimage_mem_nhds
+    (hV.mem_nhds (by simpa [hcp] using h0V))] with x hx hxV
+  rw [momentTwist_apply, hμc' x hx, add_sub_cancel_left]
+  exact hΦk x hx hxV
+
+end SmoothTwoForm.IsMomentMap
 
 end TauCeti

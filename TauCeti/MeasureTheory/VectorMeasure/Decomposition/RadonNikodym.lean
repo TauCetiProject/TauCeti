@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.VectorMeasure.ScalarIntegral
+import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 public import Mathlib.MeasureTheory.VectorMeasure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 
@@ -20,7 +21,8 @@ the real and imaginary parts and agrees with the native derivatives over `ℝ` a
 The variation has density `‖scalarRNDeriv μ ν‖ₑ`. In particular, relative to its own
 variation every scalar measure has a density of norm one almost everywhere. This polar
 decomposition supplies the phase used to recover total variation from integration pairings.
-No topology or regularity assumption on the underlying measurable space is needed.
+Integration through a continuous bilinear pairing reduces to Bochner integration against this
+density. No topology or regularity assumption on the underlying measurable space is needed.
 
 ## References
 
@@ -121,6 +123,19 @@ theorem withDensityᵥ_scalarRNDeriv (μ : VectorMeasure X 𝕜) (ν : Measure X
       rw [← scalarMeasureOfReal_withDensityᵥ, ← scalarMeasureOfReal_withDensityᵥ,
         hre, him, scalarMeasureOfReal_realPart_add_I_smul_imagPart]
 
+/-- Integration against a scalar measure reduces to Bochner integration against its
+Radon–Nikodym density, through any continuous real bilinear pairing. -/
+theorem integral_eq_integral_scalarRNDeriv {E G : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (μ : VectorMeasure X 𝕜) (ν : Measure X) [SigmaFinite ν]
+    (hμν : μ.variation ≪ ν) (B : E →L[ℝ] 𝕜 →L[ℝ] G) {f : X → E}
+    (hf : μ.Integrable f) :
+    ∫ᵛ x, f x ∂[B; μ] = ∫ x, B (f x) (scalarRNDeriv μ ν x) ∂ν := by
+  have hμ := withDensityᵥ_scalarRNDeriv μ ν hμν
+  calc
+    _ = ∫ᵛ x, f x ∂[B; ν.withDensityᵥ (scalarRNDeriv μ ν)] := by rw [hμ]
+    _ = _ := integral_withDensityᵥ B (integrable_scalarRNDeriv μ ν) (by rwa [hμ])
+
 /-- The variation of a scalar measure is obtained by taking the pointwise norm of its
 Radon–Nikodym density. -/
 theorem variation_eq_withDensity_enorm_scalarRNDeriv (μ : VectorMeasure X 𝕜) (ν : Measure X)
@@ -128,6 +143,15 @@ theorem variation_eq_withDensity_enorm_scalarRNDeriv (μ : VectorMeasure X 𝕜)
     μ.variation = ν.withDensity (fun x ↦ ‖scalarRNDeriv μ ν x‖ₑ) := by
   rw [← Measure.variation_withDensityᵥ (integrable_scalarRNDeriv μ ν),
     withDensityᵥ_scalarRNDeriv μ ν hμν]
+
+/-- The integral of the norm of a scalar Radon–Nikodym density is the total variation
+of the scalar measure, when its variation is absolutely continuous with respect to the
+sigma-finite reference measure. -/
+theorem lintegral_enorm_scalarRNDeriv (μ : VectorMeasure X 𝕜) (ν : Measure X)
+    [SigmaFinite ν] (hμν : μ.variation ≪ ν) :
+    ∫⁻ x, ‖scalarRNDeriv μ ν x‖ₑ ∂ν = μ.variation Set.univ := by
+  conv_rhs => rw [variation_eq_withDensity_enorm_scalarRNDeriv μ ν hμν]
+  simp [MeasureTheory.withDensity_apply _ MeasurableSet.univ]
 
 /-- An integrable function represents a scalar measure exactly when it agrees almost
 everywhere with its scalar Radon–Nikodym density. -/

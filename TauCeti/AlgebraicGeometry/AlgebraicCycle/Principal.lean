@@ -44,29 +44,20 @@ namespace Scheme
 
 /-- The orders of a nonzero rational function on a locally Noetherian integral scheme have locally
 finite support. The function is a unit on a nonempty open `U`, where its orders vanish, and a
-Noetherian open `V` contains only finitely many codimension-one points outside `U`
-(`CodimensionOnePoint.finite_setOfPred_notMem`). -/
+neighbourhood `V` of the point contains only finitely many codimension-one points outside `U`
+(`CodimensionOnePoint.exists_mem_finite_notMem`). -/
 lemma exists_mem_nhds_finite_inter_support_ord (r : W.functionFieldˣ) (z : W) :
     ∃ t ∈ 𝓝 z, (t ∩ Function.support fun x ↦ W.ord (r : W.functionField) x).Finite := by
   obtain ⟨U, -, f, hU, hfr, hf⟩ := exists_isUnit_germ_eq W (r : W.functionField) r.ne_zero
-  obtain ⟨_, ⟨V, hV, rfl⟩, hzV, -⟩ :=
-    W.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ z) isOpen_univ
-  have : IsNoetherianRing Γ(W, V) := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
-  have : NoetherianSpace (Scheme.Opens.toScheme V) := noetherianSpace_of_isAffineOpen V hV
-  have : Nonempty V := ⟨⟨z, hzV⟩⟩
-  have : Nonempty ((Scheme.Opens.ι V) ⁻¹ᵁ U) := by
-    obtain ⟨x, hxU, hxV⟩ := nonempty_preirreducible_inter U.isOpen V.isOpen
-      (Set.nonempty_coe_sort.mp hU) ⟨z, hzV⟩
-    exact ⟨⟨⟨x, hxV⟩, hxU⟩⟩
-  refine ⟨V, V.isOpen.mem_nhds hzV, ((CodimensionOnePoint.finite_setOfPred_notMem
-    ((Scheme.Opens.ι V) ⁻¹ᵁ U)).image fun x ↦ (Scheme.Opens.ι V) x.val).subset ?_⟩
+  have : Nonempty U := hU
+  obtain ⟨V, hzV, hfin⟩ := CodimensionOnePoint.exists_mem_finite_notMem U z
+  refine ⟨V, V.isOpen.mem_nhds hzV, (hfin.image Subtype.val).subset ?_⟩
   rintro x ⟨hxV, hx⟩
   have hx1 : coheight x = 1 := by
     by_contra h
     exact hx (W.ord_eq_zero_of_coheight_neq_one h _)
   have hxU : x ∉ U := fun hxU ↦ hx (by rw [← hfr]; exact W.ord_of_isUnit hf hxU)
-  obtain ⟨y, rfl⟩ : x ∈ Set.range (Scheme.Opens.ι V) := by rwa [Scheme.Opens.range_ι]
-  exact ⟨⟨y, (coheight_eq_of_isOpenImmersion (Scheme.Opens.ι V)).symm.trans hx1⟩, hxU, rfl⟩
+  exact ⟨⟨x, hx1⟩, ⟨hxV, hxU⟩, rfl⟩
 
 /-- A point lies in the closure of a set of points at which a rational function has nonzero
 order exactly when it specializes from one of them. -/
