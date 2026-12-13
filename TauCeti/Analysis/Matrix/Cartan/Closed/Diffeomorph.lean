@@ -62,7 +62,7 @@ noncomputable section
 
 open Matrix Matrix.GeneralLinearGroup Manifold
 
-open scoped ContDiff Manifold MatrixOrder Matrix.Norms.L2Operator
+open scoped ContDiff Manifold MatrixOrder ComplexOrder Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 

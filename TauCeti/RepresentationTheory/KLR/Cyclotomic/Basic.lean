@@ -248,6 +248,39 @@ theorem lift_unique (f : QuiverHeckeAlgebra P n →ₐ[k] B)
 
 end UniversalProperty
 
+section RingLift
+
+variable {B : Type*} [Semiring B]
+
+/-- A ring homomorphism killing the cyclotomic ideal descends to the cyclotomic quotient.
+Unlike `lift`, this does not require a coefficient algebra structure on the target. -/
+def liftRingHom (f : QuiverHeckeAlgebra P n →+* B)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) :
+    CyclotomicQuiverHeckeAlgebra P n Λ →+* B :=
+  (cyclotomicIdeal P n Λ).ringCon.lift f fun x y hxy => by
+    rw [RingCon.ker_apply]
+    calc
+      f x = f (x - y + y) := congrArg f (sub_add_cancel x y).symm
+      _ = f (x - y) + f y := map_add f _ _
+      _ = f y := by rw [hf _ (((cyclotomicIdeal P n Λ).rel_iff x y).mp hxy), zero_add]
+
+@[simp]
+theorem liftRingHom_mkAlgHom (f : QuiverHeckeAlgebra P n →+* B)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) (z : QuiverHeckeAlgebra P n) :
+    liftRingHom f hf (mkAlgHom z) = f z := (rfl)
+
+/-- A ring map from the cyclotomic quotient is determined by its composite with the
+quotient projection. -/
+theorem liftRingHom_unique (f : QuiverHeckeAlgebra P n →+* B)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0)
+    (g : CyclotomicQuiverHeckeAlgebra P n Λ →+* B)
+    (hg : g.comp mkAlgHom.toRingHom = f) : g = liftRingHom f hf := by
+  ext z
+  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
+  exact (RingHom.congr_fun hg z).trans (liftRingHom_mkAlgHom f hf z).symm
+
+end RingLift
+
 /-- Two ring homomorphisms out of a cyclotomic quotient agree when they agree on scalars and on
 the images of sequence idempotents, dots and crossings. -/
 theorem ringHom_ext {B : Type*} [Semiring B] {g g' : CyclotomicQuiverHeckeAlgebra P n Λ →+* B}

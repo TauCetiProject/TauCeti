@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Coset
 import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Analysis.ExteriorPower.Nonarchimedean
-import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Pi
 
 /-!
 # Integral representatives of frames over nonarchimedean fields
@@ -93,21 +93,11 @@ theorem existsUnique_unimodularFrames_coset {X : Matrix n (Fin p) (∀ w, K w)}
   let O := fun w ↦ Subring.unitClosedBall (K w)
   let f : (∀ w, O w) →+* (∀ w, K w) :=
     RingHom.pi fun w ↦ (O w).subtype.comp (Pi.evalRingHom (fun v ↦ ↥(O v)) w)
-  obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp hX
-  have hcol (w : ι) : LinearIndependent (K w) (X.map (Pi.evalRingHom K w)).col := by
-    let ev := Pi.evalRingHom K w
-    apply Matrix.mulVec_injective_iff.mp
-    refine Function.LeftInverse.injective (g := (L.map ev).mulVec) fun v ↦ ?_
-    rw [Matrix.mulVec_mulVec, L.map_mul_map_eq_one ev hL, Matrix.one_mulVec]
+  have hcol (w : ι) : LinearIndependent (K w) (X.map (Pi.evalRingHom K w)).col :=
+    Matrix.mulVec_injective_iff.mp
+      (mem_unimodularFrames_iff_injective_mulVecLin.mp (mem_unimodularFrames_pi_iff.mp hX w))
   choose a A hA ha using fun w ↦ exists_mul_eq_map_unimodularFrames (hcol w)
-  choose B hB using fun w ↦ mem_unimodularFrames_iff.mp (hA w)
   let U : Matrix n (Fin p) (∀ w, O w) := Matrix.piEquiv.symm A
-  let V : Matrix (Fin p) n (∀ w, O w) := Matrix.piEquiv.symm B
-  have hVU : V * U = 1 := by
-    refine Matrix.ext fun i j ↦ funext fun w ↦ ?_
-    by_cases h : i = j <;>
-      simpa [U, V, Matrix.mul_apply, Finset.sum_apply, Matrix.one_apply, h] using
-        congrFun₂ (hB w) i j
   let g := (GeneralLinearGroup.piEquiv K).symm a
   have hg : X * (g : Matrix (Fin p) (Fin p) (∀ w, K w)) = U.map f := by
     refine Matrix.ext fun i j ↦ funext fun w ↦ ?_
@@ -116,7 +106,7 @@ theorem existsUnique_unimodularFrames_coset {X : Matrix n (Fin p) (∀ w, K w)}
     intro u v huv
     funext w
     exact Subtype.ext (congrFun huv w)
-  have hU : U ∈ unimodularFrames (∀ w, O w) n (Fin p) := ⟨V, hVU⟩
+  have hU : U ∈ unimodularFrames (∀ w, O w) n (Fin p) := piEquiv_symm_mem_unimodularFrames hA
   refine ⟨g, fun g' ↦ (exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk
     hf hU (g' := g') hg).symm, ?_⟩
   rintro q hq

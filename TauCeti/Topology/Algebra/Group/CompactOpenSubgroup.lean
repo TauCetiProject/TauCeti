@@ -336,8 +336,8 @@ compact open subgroups: every compact open subgroup `V` contains `V ⊓ K₀`. -
 @[to_additive /-- The compact open additive subgroups contained in a fixed one form an initial
 subcategory of all compact open additive subgroups. -/]
 instance initial_functor_coe_Iic [SeparatelyContinuousMul G] (K₀ : CompactOpenSubgroup G) :
-    (Subtype.mono_coe (· ∈ Set.Iic K₀)).functor.Initial :=
-  (Subtype.mono_coe _).initial_functor_iff.2 fun V ↦
+    (Subtype.val_monotone (· ∈ Set.Iic K₀)).functor.Initial :=
+  (Subtype.val_monotone _).initial_functor_iff.2 fun V ↦
     ⟨⟨V ⊓ K₀, Set.mem_Iic.2 inf_le_right⟩, inf_le_left⟩
 
 end Initial

@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.CategoryTheory.Bicategory.Span.Adjunction
 public import Mathlib.CategoryTheory.Limits.EpiMono
-import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Inclusion
 
 /-!
 # Span equipment properties: companions, restrictions, extensions, and checks
@@ -26,8 +26,9 @@ characterizations of an equipment of spans:
 * `TauCeti.SpanDbl.nonempty_adjunction_iff`, `TauCeti.SpanDbl.mateEquiv_commSqCompIso`, and
   `TauCeti.SpanDbl.isIso_commSqComparison_iff_isPullback`: classification of loose adjunctions and
   the Beck–Chevalley characterization of pullback squares;
-* inclusion/cover checks (`isIso_companionAdjunction_unit_iff_mono`,
-  `isIso_companionAdjunction_counit_iff_isIso`, `isStronglyCartesian_unitCell_iff_mono`,
+* `hasCompanions`, `hasConjoints`, `isEquipment`, and inclusion/cover checks
+  (`isIso_companionAdjunction_unit_iff_mono`, `isIso_companionAdjunction_counit_iff_isIso`,
+  `isInclusion_iff_mono`, `isCover_iff_isIso`, `isStronglyCartesian_unitCell_iff_mono`,
   `isStronglyCocartesian_unitCell_iff_isIso`).
 
 ## References
@@ -788,142 +789,42 @@ theorem isIso_companionAdjunction_counit_iff_isIso {a b : SpanDbl C} (f : a ⟶ 
       (conjoint f) (companion f)).isIso_fst_of_isIso
   exact isIso_comp_left_iff _ _
 
-private theorem isStronglyCartesian_unitCell_of_mono {a b : SpanDbl C} (f : a ⟶ b) [Mono f.hom] :
-    (PseudoDoubleCategory.srcTgt (SpanDbl C)).IsStronglyCartesian
-      (CategoryTheory.Prod.mkHom f f) ((PseudoDoubleCategory.unit (SpanDbl C)).map f) := by
-  have : (PseudoDoubleCategory.srcTgt (SpanDbl C)).IsHomLift
-      (CategoryTheory.Prod.mkHom f f) ((PseudoDoubleCategory.unit (SpanDbl C)).map f) :=
-    (LooseArrow.isHomLift_srcTgt_iff f f ((PseudoDoubleCategory.unit (SpanDbl C)).map f)).mpr
-      ⟨rfl, rfl⟩
-  refine ⟨fun {X} hk φ' hlift => ?_⟩
-  rcases X with ⟨x₁, x₂, mX⟩
-  let h₁ : x₁ ⟶ a := hk.1
-  let h₂ : x₂ ⟶ a := hk.2
-  have ⟨hφl, hφr⟩ : φ'.left = h₁ ≫ f ∧ φ'.right = h₂ ≫ f :=
-    (LooseArrow.isHomLift_srcTgt_iff (D := SpanDbl C) (h₁ ≫ f) (h₂ ≫ f) φ').mp hlift
-  have hl := FramedHom.hom_l φ'.cell
-  have hr := FramedHom.hom_r φ'.cell
-  dsimp only [PseudoDoubleCategory.unit, looseId] at hl hr
-  simp only [Span.id_l, Span.id_r] at hl hr
-  have hl1 : FramedHom.hom φ'.cell = mX.l ≫ φ'.left.hom := (Category.comp_id _).symm.trans hl
-  have hr1 : FramedHom.hom φ'.cell = mX.r ≫ φ'.right.hom := (Category.comp_id _).symm.trans hr
-  have hcomp : mX.l ≫ h₁.hom ≫ f.hom = mX.r ≫ h₂.hom ≫ f.hom :=
-    (congrArg (fun u : _ ⟶ b => mX.l ≫ u.hom) hφl).symm.trans
-      ((hl1.symm.trans hr1).trans (congrArg (fun u : _ ⟶ b => mX.r ≫ u.hom) hφr))
-  have heq : mX.l ≫ h₁.hom = mX.r ≫ h₂.hom :=
-    (cancel_mono f.hom).mp (by simpa only [← Category.assoc] using hcomp)
-  let ψ : (⟨x₁, x₂, mX⟩ : LooseArrow (SpanDbl C)) ⟶ (PseudoDoubleCategory.unit (SpanDbl C)).obj a :=
-    ⟨h₁, h₂, ⟨mX.l ≫ h₁.hom, by dsimp [PseudoDoubleCategory.unit, looseId]; simp,
-      by dsimp [PseudoDoubleCategory.unit, looseId]; simp [heq]⟩⟩
-  have : (PseudoDoubleCategory.srcTgt (SpanDbl C)).IsHomLift hk ψ :=
-    (Functor.isHomLift_iff_map_eq (p := PseudoDoubleCategory.srcTgt (SpanDbl C))).mpr
-      (Prod.ext rfl rfl)
-  refine ⟨ψ, ⟨inferInstance, ?_⟩, ?_⟩
-  · refine LooseArrow.Hom.ext hφl.symm hφr.symm ?_
-    apply cell_ext
-    rw [LooseArrow.comp_cell]
-    refine (cell_cast_hom _ _ _).trans ?_
-    rw [vcomp_hom]
-    dsimp only [PseudoDoubleCategory.unit, ψ]
-    rw [unitCell_hom, Category.assoc]
-    exact (congrArg (fun u : _ ⟶ b => mX.l ≫ u.hom) hφl.symm).trans
-      (hl.symm.trans (Category.comp_id _))
-  · rintro χ ⟨hχ₁, _⟩
-    have ⟨hχl, hχr⟩ : χ.left = h₁ ∧ χ.right = h₂ := Prod.mk.inj
-      ((Functor.isHomLift_iff_map_eq (p := PseudoDoubleCategory.srcTgt (SpanDbl C))).mp hχ₁)
-    refine LooseArrow.Hom.ext hχl hχr ?_
-    apply cell_ext
-    have hχl' := FramedHom.hom_l χ.cell
-    dsimp only [PseudoDoubleCategory.unit, looseId] at hχl'
-    simp only [hχl, Span.id_l] at hχl'
-    rw [cell_cast_hom]
-    exact (Category.comp_id _).symm.trans hχl'
+instance hasCompanions : HasCompanions (SpanDbl C) :=
+  HasCompanions.mk fun f => ⟨companionData f⟩
+
+instance hasConjoints : HasConjoints (SpanDbl C) :=
+  HasConjoints.mk fun f => ⟨conjointData f⟩
+
+instance isEquipment : IsEquipment (SpanDbl C) := ⟨⟩
+
+/-- A tight arrow `f` in `SpanDbl C` is an equipment inclusion iff it is a monomorphism. -/
+theorem isInclusion_iff_mono {a b : SpanDbl C} (f : a ⟶ b) :
+    IsInclusion f ↔ Mono f :=
+  (TauCeti.isInclusion_iff_isIso_adjunction_unit (companionData f) (conjointData f)).trans
+    (isIso_companionAdjunction_unit_iff_mono f)
+
+/-- A tight arrow `f` in `SpanDbl C` is an equipment cover iff it is an isomorphism. -/
+theorem isCover_iff_isIso {a b : SpanDbl C} (f : a ⟶ b) :
+    IsCover f ↔ IsIso f :=
+  (TauCeti.isCover_iff_isIso_adjunction_counit (companionData f) (conjointData f)).trans
+    (isIso_companionAdjunction_counit_iff_isIso f)
 
 /-- The unit cell of a tight arrow `f` in `SpanDbl C` is strongly cartesian iff `f` is a
 monomorphism. -/
 theorem isStronglyCartesian_unitCell_iff_mono {a b : SpanDbl C} (f : a ⟶ b) :
     (PseudoDoubleCategory.srcTgt (SpanDbl C)).IsStronglyCartesian
-      (CategoryTheory.Prod.mkHom f f) ((PseudoDoubleCategory.unit (SpanDbl C)).map f) ↔ Mono f := by
-  rw [mono_iff]
-  refine ⟨fun hcart => ⟨fun {z} g₁ g₂ h => ?_⟩, fun _ => isStronglyCartesian_unitCell_of_mono f⟩
-  let p := PseudoDoubleCategory.srcTgt (SpanDbl C)
-  let Z : LooseArrow (SpanDbl C) := ⟨⟨z⟩, ⟨z⟩, Span.id z⟩
-  let g₁' : (⟨z⟩ : SpanDbl C) ⟶ a := InducedCategory.homMk (F := SpanDbl.of) g₁
-  let g₂' : (⟨z⟩ : SpanDbl C) ⟶ a := InducedCategory.homMk (F := SpanDbl.of) g₂
-  let φ' : Z ⟶ (PseudoDoubleCategory.unit (SpanDbl C)).obj b := ⟨g₁' ≫ f, g₂' ≫ f,
-    ⟨g₁ ≫ f.hom, by
-        dsimp [PseudoDoubleCategory.unit, Z, looseId]
-        simp [g₁', InducedCategory.comp_hom (F := SpanDbl.of)], by
-        dsimp [PseudoDoubleCategory.unit, Z, looseId]
-        simpa [g₂', InducedCategory.comp_hom (F := SpanDbl.of)] using h⟩⟩
-  have hl : p.IsHomLift
-      (CategoryTheory.Prod.mkHom g₁' g₂' ≫ CategoryTheory.Prod.mkHom f f) φ' :=
-    (LooseArrow.isHomLift_srcTgt_iff _ _ φ').mpr ⟨rfl, rfl⟩
-  let χ := Functor.IsStronglyCartesian.map p (CategoryTheory.Prod.mkHom f f)
-    ((PseudoDoubleCategory.unit (SpanDbl C)).map f)
-    (g := CategoryTheory.Prod.mkHom g₁' g₂') rfl φ'
-  have ⟨hχl, hχr⟩ := (LooseArrow.isHomLift_srcTgt_iff (D := SpanDbl C) g₁' g₂' χ).mp
-    (Functor.IsStronglyCartesian.map_isHomLift p (CategoryTheory.Prod.mkHom f f)
-      ((PseudoDoubleCategory.unit (SpanDbl C)).map f)
-      (g := CategoryTheory.Prod.mkHom g₁' g₂') rfl φ')
-  have hl1 : FramedHom.hom χ.cell = g₁ := by
-    have hl' := FramedHom.hom_l χ.cell
-    dsimp only [PseudoDoubleCategory.unit, looseId, Z] at hl'
-    simp only [hχl, Span.id_l] at hl'
-    exact (Category.comp_id _).symm.trans
-      (hl'.trans ((Category.id_comp _).trans (InducedCategory.homMk_hom (F := SpanDbl.of) g₁)))
-  have hl2 : FramedHom.hom χ.cell = g₂ := by
-    have hr' := FramedHom.hom_r χ.cell
-    dsimp only [PseudoDoubleCategory.unit, looseId, Z] at hr'
-    simp only [hχr, Span.id_r] at hr'
-    exact (Category.comp_id _).symm.trans
-      (hr'.trans ((Category.id_comp _).trans (InducedCategory.homMk_hom (F := SpanDbl.of) g₂)))
-  exact hl1.symm.trans hl2
+      (CategoryTheory.Prod.mkHom f f) ((PseudoDoubleCategory.unit (SpanDbl C)).map f) ↔ Mono f :=
+  (isCartesianCell_iff_isStronglyCartesian (unitCell f)).symm.trans
+    ((isInclusion_iff_isCartesianCell_unitCell f).symm.trans (isInclusion_iff_mono f))
 
 /-- The unit cell of a tight arrow `f` in `SpanDbl C` is strongly cocartesian iff `f` is an
 isomorphism. -/
 theorem isStronglyCocartesian_unitCell_iff_isIso {a b : SpanDbl C} (f : a ⟶ b) :
     (PseudoDoubleCategory.srcTgt (SpanDbl C)).IsStronglyCocartesian
       (CategoryTheory.Prod.mkHom f f) ((PseudoDoubleCategory.unit (SpanDbl C)).map f) ↔
-      IsIso f := by
-  constructor
-  · intro hcocart
-    let p := PseudoDoubleCategory.srcTgt (SpanDbl C)
-    let ff := CategoryTheory.Prod.mkHom f f
-    let u := (PseudoDoubleCategory.unit (SpanDbl C)).map f
-    let idb := CategoryTheory.Prod.mkHom (𝟙 b) (𝟙 b)
-    let Y : LooseArrow (SpanDbl C) := ⟨b, b, extend f (looseId a) f⟩
-    let φ' : (PseudoDoubleCategory.unit (SpanDbl C)).obj a ⟶ Y := extendHom f (looseId a) f
-    have hl : p.IsHomLift (ff ≫ idb) φ' :=
-      (LooseArrow.isHomLift_srcTgt_iff _ _ φ').mpr
-        ⟨(Category.comp_id f).symm, (Category.comp_id f).symm⟩
-    let χ := Functor.IsStronglyCocartesian.map p ff u (g := idb) rfl φ'
-    have hχl : χ.left = 𝟙 b :=
-      ((LooseArrow.isHomLift_srcTgt_iff (D := SpanDbl C) (𝟙 b) (𝟙 b) χ).mp
-        (Functor.IsStronglyCocartesian.map_isHomLift p ff u (g := idb) rfl φ')).1
-    have hinv_hom : f.hom ≫ FramedHom.hom χ.cell = 𝟙 a.of := by
-      have hf := congrArg (fun w : _ ⟶ Y => FramedHom.hom w.cell)
-        (Functor.IsStronglyCocartesian.fac p ff u (g := idb) rfl φ')
-      rw [LooseArrow.comp_cell, vcomp_hom] at hf
-      dsimp only [PseudoDoubleCategory.unit, φ', extendHom, looseId, Y, extend] at hf
-      simp only [extendCell_hom] at hf
-      exact hf
-    have hhom_inv : FramedHom.hom χ.cell ≫ f.hom = 𝟙 b.of := by
-      have hl' := FramedHom.hom_l χ.cell
-      dsimp only [PseudoDoubleCategory.unit, looseId, Y, extend] at hl'
-      simp only [hχl, Span.postcomp_l, Span.id_l] at hl'
-      exact (congrArg (FramedHom.hom χ.cell ≫ ·) (Category.id_comp f.hom)).symm.trans
-        (hl'.trans (Category.id_comp _))
-    have : IsIso f.hom := ⟨⟨FramedHom.hom χ.cell, hinv_hom, hhom_inv⟩⟩
-    exact isIso_of_isIso_hom f
-  · intro _
-    have : (PseudoDoubleCategory.srcTgt (SpanDbl C)).IsHomLift (CategoryTheory.Prod.mkHom f f)
-        ((PseudoDoubleCategory.unit (SpanDbl C)).map f) :=
-      (LooseArrow.isHomLift_srcTgt_iff f f ((PseudoDoubleCategory.unit (SpanDbl C)).map f)).mpr
-        ⟨rfl, rfl⟩
-    have : IsIso ((PseudoDoubleCategory.unit (SpanDbl C)).map f) :=
-      (PseudoDoubleCategory.unit (SpanDbl C)).map_isIso f
-    infer_instance
+      IsIso f :=
+  (isOpcartesianCell_iff_isStronglyCocartesian (unitCell f)).symm.trans
+    ((isCover_iff_isOpcartesianCell_unitCell f).symm.trans (isCover_iff_isIso f))
 
 end InclusionCover
 

@@ -33,8 +33,9 @@ norms tending to zero.
 
 * **The differences lie in `W^{1,p}_0(S)`.** Although `ξ_k` need not vanish near the punctures,
   the class of its jet is an element of `W^{1,p}_0(S)`
-  (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_cylindricalWeight`), whose norm, the `Lᵖ` norm of
-  the jet, tends to zero.
+  (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal`), whose norm, the `Lᵖ`
+  norm of the jet, tends to zero, so it is eventually at most any given `δ > 0`
+  (`TauCeti.Floer.eventually_exists_ae_eq_orthonormalJet_and_norm_le`).
 * **The pairs of pants are weak solutions near `w_{R_k}`.** Each `w_k` is a classical solution, so
   `w_{R_k} + ξ_k` solves the Floer equation in the orthonormal frame
   (`TauCeti.SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero`).
@@ -292,22 +293,27 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   obtain ⟨b, hb0, hb⟩ := exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
     ω hx hxp (hu.of_le one_le_two) (hv.of_le one_le_two) hvp hκ hux hdux hvx huB hvB p hJc hJ'c
     hG'c hJC hJ hJ'K hG hG'K hKs hKt
-  -- The differences `w_k - w_{R_k}`, `C²` on `S` once `R_k ≥ 1`, give elements `ξ_k` of
-  -- `W^{1,p}_0(S)` whose norms tend to zero.
   have hx2 : ContDiff ℝ 2 x :=
     ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
       (contDiff_uncurry_positiveEndHamiltonian hHs) hx
   have hR1 := hR.eventually (eventually_ge_atTop 1)
-  obtain ⟨ξ, hξ0, hξae⟩ := exists_tendsto_norm_and_eventually_ae_eq_orthonormalJet hpt
-    (hR1.mono fun k hk ↦ (hw k).sub (contDiffOn_preglueEnd hx2 hxp hu hv hvp hk)) hwj hwlim
+  have hmax : ∀ᶠ k in l, max 1 (R k) = R k := hR1.mono fun k hk ↦ max_eq_right hk
   refine ⟨r, hr, fun ε hε ↦ ?_⟩
   -- Choose `k` so large that `‖ξ_k‖ ≤ δ`, where `δ (1 + max C₁ 0 b) ≤ ε` and `δ ≤ r`.
   set c := 1 + max C₁ 0 * b with hc
   have hc1 : 1 ≤ c := by rw [hc]; nlinarith [le_max_right C₁ 0]
   set δ := min r (ε / c)
   have hδ : 0 < δ := lt_min hr (div_pos hε (by linarith))
-  filter_upwards [hξ0.eventually (eventually_le_nhds hδ), hξae, hR1, hR.eventually hev,
-    hR.eventually hb] with k hk hkae hkR ⟨Q, hQR, hQn, hinj, _⟩ hbk
+  -- The differences `w_k - w_{R_k}`, `C²` on `S` once `R_k ≥ 1`, eventually give elements `ξ_k`
+  -- of `W^{1,p}_0(S)` of norm at most `δ`.
+  have hsmall := eventually_exists_ae_eq_orthonormalJet_and_norm_le hpt
+    (f := fun k ↦ w k - preglueEnd q x u v (max 1 (R k)))
+    (fun k ↦ (hw k).sub (contDiffOn_preglueEnd hx2 hxp hu hv hvp (le_max_left _ _)))
+    ((hwj.and hmax).mono fun k ⟨h, hk⟩ ↦ by simpa only [hk] using h)
+    (hwlim.congr' (hmax.mono fun k hk ↦ by simp only [hk])) hδ
+  filter_upwards [hsmall, hmax, hR1, hR.eventually hev, hR.eventually hb] with k
+    ⟨ξk, hkae, hk⟩ hkm hkR ⟨Q, hQR, hQn, hinj, _⟩ hbk
+  simp only [hkm] at hkae
   have hδc : δ * c ≤ ε := (mul_le_mul_of_nonneg_right (min_le_right _ _) (by linarith)).trans
     (div_mul_cancel₀ ε (by linarith)).le
   -- `w_k` is the solution `w_{R_k} + ξ_k` in the orthonormal frame.
@@ -317,20 +323,20 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   have hξF := ae_floerConformal_add_of_floerOperator_eq_zero hasBoundedGeometry_cylindricalWeight
     hp hpt (fun z hz ↦ hwd z hz _ (contDiffOn_preglueEnd hx2 hxp hu hv hvp hkR))
     (fun z hz ↦ hwd z hz _ (hw k)) (hwF k) hkae
-  have hkr : ‖ξ k‖ ≤ r := hk.trans (min_le_left _ _)
-  refine ⟨Q, hQR, hQn, ξ k, hkae, ?_, ?_, hξF, fun η hη hηF hηk ↦ ?_⟩
+  have hkr : ‖ξk‖ ≤ r := hk.trans (min_le_left _ _)
+  refine ⟨Q, hQR, hQn, ξk, hkae, ?_, ?_, hξF, fun η hη hηF hηk ↦ ?_⟩
   · exact hk.trans ((min_le_right _ _).trans (div_le_self hε.le hc1))
   · -- The kernel component is at most `(1 + ‖Q‖ b) ‖ξ_k‖ ≤ c δ ≤ ε`.
     have hQ₁ : ‖Q‖ ≤ max C₁ 0 := hQn.trans (le_max_left _ _)
-    calc _ ≤ ‖ξ k‖ + ‖Q‖ * (b * ‖ξ k‖) := (norm_sub_le _ _).trans (add_le_add_right
+    calc _ ≤ ‖ξk‖ + ‖Q‖ * (b * ‖ξk‖) := (norm_sub_le _ _).trans (add_le_add_right
             ((le_opNorm _ _).trans (mul_le_mul_of_nonneg_left (hbk _) (norm_nonneg _))) _)
-      _ ≤ ‖ξ k‖ + max C₁ 0 * (b * ‖ξ k‖) :=
+      _ ≤ ‖ξk‖ + max C₁ 0 * (b * ‖ξk‖) :=
         add_le_add_right (mul_le_mul_of_nonneg_right hQ₁ (mul_nonneg hb0 (norm_nonneg _))) _
-      _ = ‖ξ k‖ * c := by rw [hc]; ring
+      _ = ‖ξk‖ * c := by rw [hc]; ring
       _ ≤ δ * c := mul_le_mul_of_nonneg_right hk (by linarith)
       _ ≤ ε := hδc
   · -- Two solutions in the ball of radius `r` with equal kernel components agree.
-    have hle := hinj η (ξ k) hη hkr hηF hξF
+    have hle := hinj η ξk hη hkr hηF hξF
     rw [hηk, sub_self, norm_zero, mul_zero] at hle
     exact sub_eq_zero.1 (norm_le_zero_iff.1 hle)
 

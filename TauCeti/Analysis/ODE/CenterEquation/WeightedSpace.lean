@@ -162,11 +162,11 @@ theorem contDiff_weight : ContDiff ℝ ∞ w.weight := by
 
 /-- Multiplication of test functions by the square root `σ^{1/2}` of the weight. -/
 def sqrtWeightSMul : 𝓓ℝ →L[ℝ] 𝓓ℝ :=
-  TestFunction.smulLeftCLM w.contDiff_sqrt_weight
+  TestFunction.smulLeftCLM _ _ _ fun s ↦ √(w.weight s)
 
 /-- Multiplication of test functions by the weight `σ`. -/
 def weightSMul : 𝓓ℝ →L[ℝ] 𝓓ℝ :=
-  TestFunction.smulLeftCLM w.contDiff_weight
+  TestFunction.smulLeftCLM _ _ _ w.weight
 
 /-- Pointwise application of the operator family, `ξ ↦ P ξ`. -/
 def projApply : 𝓓ℝ →L[ℝ] 𝓓ℝ :=
@@ -175,12 +175,12 @@ def projApply : 𝓓ℝ →L[ℝ] 𝓓ℝ :=
 /-- The value of `σ^{1/2} ξ`. -/
 @[simp]
 theorem sqrtWeightSMul_apply (ξ : 𝓓ℝ) (s : ℝ) : w.sqrtWeightSMul ξ s = √(w.weight s) • ξ s :=
-  TestFunction.smulLeftCLM_apply _ _ _
+  TestFunction.smulLeftCLM_apply_apply w.contDiff_sqrt_weight _ _
 
 /-- The value of `σ ξ`. -/
 @[simp]
 theorem weightSMul_apply (ξ : 𝓓ℝ) (s : ℝ) : w.weightSMul ξ s = w.weight s • ξ s :=
-  TestFunction.smulLeftCLM_apply _ _ _
+  TestFunction.smulLeftCLM_apply_apply w.contDiff_weight _ _
 
 /-- The value of `P ξ`. -/
 @[simp]
@@ -412,7 +412,8 @@ private theorem nonneg_of_abs_deriv_sqrt_weight_le {K : ℝ}
 /-- The product rule `σ^{1/2} ξ' = (σ^{1/2} ξ)' - (σ^{1/2})' ξ`. -/
 private theorem sqrtWeightSMul_lineDerivOp (hρ' : ContDiff ℝ ∞ (deriv fun s ↦ √(w.weight s)))
     (ξ : 𝓓ℝ) :
-    w.sqrtWeightSMul (∂ₛ ξ) = ∂ₛ (w.sqrtWeightSMul ξ) - TestFunction.smulLeftCLM hρ' ξ := by
+    w.sqrtWeightSMul (∂ₛ ξ) =
+      ∂ₛ (w.sqrtWeightSMul ξ) - TestFunction.smulLeftCLM _ _ _ (deriv fun s ↦ √(w.weight s)) ξ := by
   ext s
   have hd : HasDerivAt (fun s ↦ √(w.weight s) • ξ s)
       (√(w.weight s) • deriv ξ s + deriv (fun s ↦ √(w.weight s)) s • ξ s) s :=
@@ -420,7 +421,7 @@ private theorem sqrtWeightSMul_lineDerivOp (hρ' : ContDiff ℝ ∞ (deriv fun s
       (ξ.contDiff.differentiable (by simp) s).hasDerivAt
   rw [IsSubApply.sub_apply, sqrtWeightSMul_apply, lineDerivOpCLM_apply, lineDerivOpCLM_apply,
     TestFunction.lineDerivOp_one_apply_eq_deriv, TestFunction.lineDerivOp_one_apply_eq_deriv,
-    coe_sqrtWeightSMul, hd.deriv, TestFunction.smulLeftCLM_apply, add_sub_cancel_right]
+    coe_sqrtWeightSMul, hd.deriv, TestFunction.smulLeftCLM_apply_apply hρ', add_sub_cancel_right]
 
 /-- The product rule `σ P ξ' = σ (P ξ)' - σ P' ξ`. -/
 private theorem weightSMul_projApply_lineDerivOp (hP' : ContDiff ℝ ∞ (deriv w.proj)) (ξ : 𝓓ℝ) :
@@ -447,9 +448,10 @@ theorem norm_weightedLpEmbedding_lineDerivOp_le {K : ℝ}
     w.contDiff_sqrt_weight.iterate_deriv 1
   have hP' : ContDiff ℝ ∞ (deriv w.proj) := w.contDiff_proj.iterate_deriv 1
   -- the correction terms `(σ^{1/2})' ξ` and `σ P' ξ` are bounded by `K σ^{1/2} ‖ξ‖`
-  have ha : ‖toLpℝ q (TestFunction.smulLeftCLM hρ' ξ)‖ ≤ K * ‖toLpℝ q (w.sqrtWeightSMul ξ)‖ :=
+  have ha : ‖toLpℝ q (TestFunction.smulLeftCLM _ _ _ (deriv fun s ↦ √(w.weight s)) ξ)‖ ≤
+      K * ‖toLpℝ q (w.sqrtWeightSMul ξ)‖ :=
     TestFunction.norm_ambientToLp_le_mul fun s ↦ by
-      rw [TestFunction.smulLeftCLM_apply, sqrtWeightSMul_apply, norm_smul, norm_smul,
+      rw [TestFunction.smulLeftCLM_apply_apply hρ', sqrtWeightSMul_apply, norm_smul, norm_smul,
         Real.norm_eq_abs, Real.norm_of_nonneg (w.sqrt_weight_pos s).le, ← mul_assoc]
       exact mul_le_mul_of_nonneg_right (hρ s) (norm_nonneg _)
   have hb : ‖toLpℝ q (w.weightSMul (TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hP'
@@ -469,7 +471,7 @@ theorem norm_weightedLpEmbedding_lineDerivOp_le {K : ℝ}
     Fin.sum_univ_three, weightedSobolevEmbedding_apply_zero, weightedSobolevEmbedding_apply_one,
     weightedSobolevEmbedding_apply_two]
   have h₁ := norm_sub_le (toLpℝ q (∂ₛ (w.sqrtWeightSMul ξ)))
-    (toLpℝ q (TestFunction.smulLeftCLM hρ' ξ))
+    (toLpℝ q (TestFunction.smulLeftCLM _ _ _ (deriv fun s ↦ √(w.weight s)) ξ))
   have h₂ := norm_sub_le (toLpℝ q (w.weightSMul (∂ₛ (w.projApply ξ))))
     (toLpℝ q (w.weightSMul (TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hP' ξ)))
   nlinarith [norm_nonneg (toLpℝ q (w.sqrtWeightSMul ξ)),
