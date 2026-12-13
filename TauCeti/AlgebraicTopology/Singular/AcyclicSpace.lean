@@ -20,7 +20,7 @@ Equivalently again, the map from the space to a point induces an isomorphism on 
 in every degree (`TauCeti.isAcyclicSpace_iff_isIso_singularHomologyMap`).
 
 Contractible spaces are acyclic (`TauCeti.IsAcyclicSpace.of_contractibleSpace`), and acyclicity is
-invariant under homotopy equivalence (`TauCeti.IsAcyclicSpace.of_homotopyEquiv`).
+invariant under homotopy equivalence (`ContinuousMap.HomotopyEquiv.isAcyclicSpace`).
 
 Integral homology is taken with coefficients in the ring `ULift ℤ` of the universe of the space,
 so that the homology of a space in `Type u` is an object of `ModuleCat.{u}`.
@@ -36,7 +36,7 @@ so that the homology of a space in `Type u` is an object of `ModuleCat.{u}`.
 * `TauCeti.isAcyclicSpace_iff_isIso_singularHomologyMap`: a space is acyclic exactly when its map
   to a point induces an isomorphism on integral homology in every degree.
 * `TauCeti.IsAcyclicSpace.of_contractibleSpace`: contractible spaces are acyclic.
-* `TauCeti.IsAcyclicSpace.of_homotopyEquiv`, `TauCeti.isAcyclicSpace_iff_of_homotopyEquiv`:
+* `ContinuousMap.HomotopyEquiv.isAcyclicSpace`, `ContinuousMap.HomotopyEquiv.isAcyclicSpace_iff`:
   acyclicity is invariant under homotopy equivalence.
 
 ## References
@@ -92,12 +92,10 @@ theorem isAcyclicSpace_iff_isIso_singularHomologyMap :
   have : IsIso ((TopCat.of X).singularHomology₀ε (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))) := by
     rw [← singularHomologyMap_singularHomology₀ε _ (TopCat.isTerminalPUnit.from _)]
     infer_instance
-  have : Nonempty X := by
-    by_contra hX
-    have := not_nonempty_iff.mp hX
-    exact not_subsingleton (ULift.{u} ℤ) <| ModuleCat.subsingleton_of_isZero <|
-      (isZero_singularHomology_of_isEmpty (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) (TopCat.of X)
-        0).of_iso (asIso ((TopCat.of X).singularHomology₀ε _)).symm
+  have : Nonempty X := nonempty_of_not_isZero_singularHomology (n := 0) fun h₀ ↦
+    not_subsingleton (ULift.{u} ℤ) <| ModuleCat.subsingleton_of_isZero <|
+      h₀.of_iso (asIso ((TopCat.of X).singularHomology₀ε
+        (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)))).symm
   have := pathConnectedSpace_of_isZero_reducedSingularHomologyFunctor_zero (K := ULift.{u} ℤ)
     (X := TopCat.of X) (by
       rw [reducedSingularHomologyFunctor_zero_obj]
@@ -113,15 +111,15 @@ instance (priority := 100) IsAcyclicSpace.of_contractibleSpace [ContractibleSpac
     isZero_singularHomologyFunctor_of_contractibleSpace _ (TopCat.of X) n.succ_ne_zero
 
 /-- **Acyclicity is invariant under homotopy equivalence.** -/
-theorem IsAcyclicSpace.of_homotopyEquiv [h : IsAcyclicSpace X]
+theorem _root_.ContinuousMap.HomotopyEquiv.isAcyclicSpace [h : IsAcyclicSpace X]
     (e : ContinuousMap.HomotopyEquiv X Y) : IsAcyclicSpace Y := by
   rw [isAcyclicSpace_iff_isZero_reducedSingularHomology] at h ⊢
   obtain ⟨⟨x⟩, h⟩ := h
   exact ⟨⟨e.toFun x⟩, fun n ↦ (h n).of_iso (e.reducedSingularHomologyIso _ n).symm⟩
 
 /-- Homotopy equivalent spaces are acyclic together. -/
-theorem isAcyclicSpace_iff_of_homotopyEquiv (e : ContinuousMap.HomotopyEquiv X Y) :
-    IsAcyclicSpace X ↔ IsAcyclicSpace Y :=
-  ⟨fun _ ↦ .of_homotopyEquiv e, fun _ ↦ .of_homotopyEquiv e.symm⟩
+theorem _root_.ContinuousMap.HomotopyEquiv.isAcyclicSpace_iff
+    (e : ContinuousMap.HomotopyEquiv X Y) : IsAcyclicSpace X ↔ IsAcyclicSpace Y :=
+  ⟨fun _ ↦ e.isAcyclicSpace, fun _ ↦ e.symm.isAcyclicSpace⟩
 
 end TauCeti
