@@ -126,11 +126,16 @@ theorem catalan_add_mul_prod_range {K : Type*} [Field K] [NeZero (2 : K)] (α j 
     linear_combination h - 2 * catalan k * h2
   have h := TauCeti.prod_range_mul_eq_prod_range_mul (a := fun k : ℕ ↦ (k : K) + 2)
     (b := fun k : ℕ ↦ 4 * ((k : K) + 1 / 2)) (t := fun k ↦ (catalan k : K)) hrec α j
-  simp only [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, Nat.cast_add] at h
-  rw [Finset.prod_range_succ', ← succ_mul_catalan_eq_centralBinom]
-  push_cast
-  simp only [add_assoc] at h ⊢
-  norm_num at h ⊢
+  have hA : ∏ i ∈ Finset.range j, ((↑(α + i) : K) + 2) =
+      ∏ m ∈ Finset.range j, ((α : K) + ((↑(m + 1) : K) + 1)) :=
+    Finset.prod_congr rfl fun _ _ ↦ by push_cast; ring
+  have hB : ∏ i ∈ Finset.range j, 4 * ((↑(α + i) : K) + 1 / 2) =
+      4 ^ j * ∏ m ∈ Finset.range j, ((α : K) + ((m : K) + 1 / 2)) := by
+    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+    exact congrArg _ (Finset.prod_congr rfl fun _ _ ↦ by push_cast; ring)
+  rw [hA, hB] at h
+  rw [Finset.prod_range_succ', ← succ_mul_catalan_eq_centralBinom, Nat.cast_mul, Nat.cast_succ,
+    Nat.cast_zero]
   linear_combination ((α : K) + 1) * h
 
 end Nat
