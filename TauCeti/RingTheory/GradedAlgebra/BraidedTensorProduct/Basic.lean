@@ -973,16 +973,16 @@ variable {R : Type uR} {G₁ : Type uG₁} {G₂ : Type uG₂}
 `GradedAlgHom`s `f` and `g` is `ker f ⊗ B + A ⊗ ker g`. -/
 theorem restrictScalars_ker_map {f : 𝒜 →ₐᵍ[R] 𝒜'} {g : ℬ →ₐᵍ[R] ℬ'}
     (hf : Function.Surjective f) (hg : Function.Surjective g) :
-    (RingHom.ker (map χ f g)).restrictScalars R =
+    (RingHom.ker (map χ f g : _ →+* BraidedTensorProduct R 𝒜' ℬ' χ)).restrictScalars R =
       Submodule.map₂ (tmulBilinear 𝒜 ℬ χ) (LinearMap.ker f.toAlgHom.toLinearMap) ⊤ ⊔
         Submodule.map₂ (tmulBilinear 𝒜 ℬ χ) ⊤ (LinearMap.ker g.toAlgHom.toLinearMap) := by
-  have hker : (RingHom.ker (map χ f g)).restrictScalars R =
+  have hker : (RingHom.ker (map χ f g : _ →+* BraidedTensorProduct R 𝒜' ℬ' χ)).restrictScalars R =
       (LinearMap.ker (TensorProduct.map f.toAlgHom.toLinearMap g.toAlgHom.toLinearMap)).map
         (ofLinearEquiv 𝒜 ℬ χ : A ⊗[R] B →ₗ[R] BraidedTensorProduct R 𝒜 ℬ χ) := by
     ext x
     simp only [Submodule.restrictScalars_mem, RingHom.mem_ker,
       ← (ofLinearEquiv 𝒜' ℬ' χ).symm.map_eq_zero_iff, Submodule.mem_map_equiv,
-      ofLinearEquiv_symm_apply, toTensorProduct_map, LinearMap.mem_ker]
+      ofLinearEquiv_symm_apply, RingHom.coe_coe, toTensorProduct_map, LinearMap.mem_ker]
   rw [hker, TensorProduct.map_ker f.toAlgHom.toLinearMap.exact_subtype_ker_map hf
     g.toAlgHom.toLinearMap.exact_subtype_ker_map hg, Submodule.map_sup, sup_comm]
   simp only [LinearMap.rTensor_def, LinearMap.lTensor_def, TensorProduct.range_map,

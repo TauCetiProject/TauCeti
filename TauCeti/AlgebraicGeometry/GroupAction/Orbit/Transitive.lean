@@ -1,0 +1,130 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
+
+/-!
+# Transitive actions and orbit covers
+
+Let `G` be a group scheme of finite type over an algebraically closed field acting on a
+scheme `X` locally of finite type. Transitivity on rational points makes the geometric orbit
+of a rational point the whole ambient scheme. If `X` is moreover reduced and of finite type,
+its orbit immersion is an isomorphism. The orbit map to the original scheme is then a
+faithfully flat morphism locally of finite presentation, and is smooth exactly when the
+scheme-theoretic stabilizer is smooth. The acting group need not be reduced.
+
+These statements transfer the orbit projection's scheme-theoretic properties to a homogeneous
+variety. In particular they provide the cover needed to descend morphisms from the group to
+the variety; a bijection on rational points alone would not provide such descent.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), §7.c, Proposition 7.4, and §7.e,
+  Propositions 7.11 and 7.15.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory AlgebraicGeometry
+
+namespace TauCeti.SchemeAction
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k]
+  (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
+  [LocallyOfFiniteType G.hom] [CompactSpace G.left] [LocallyOfFiniteType X.hom]
+  (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+
+/-- For a finite-type group acting on a scheme locally of finite type, the full geometric orbit
+is the whole scheme exactly when every rational point is a translate of the chosen point by a
+rational group point. No reducedness is required. -/
+theorem orbit_eq_univ_iff :
+    orbit G x = Set.univ ↔
+      ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+        ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y := by
+  constructor
+  · exact fun h y ↦
+      (left_apply_mem_orbit_iff G x y (IsLocalRing.closedPoint k)).mp (h ▸ Set.mem_univ _)
+  · intro h
+    have : IsLocallyNoetherian X.left :=
+      LocallyOfFiniteType.isLocallyNoetherian X.hom
+    have hf : LocallyOfFiniteType ((orbitMap G x).left ≫ X.hom) := by
+      rw [Over.w]
+      infer_instance
+    rw [orbit_def, Set.range_eq_univ,
+      (orbitMap G x).left.surjective_iff_forall_rationalPoint X.hom]
+    intro y hy
+    obtain ⟨g, hg⟩ := h (Over.homMk y (by simpa using hy))
+    exact ⟨g.left, (left_comp_orbitMap_left G x g).trans (congrArg Over.Hom.left hg)⟩
+
+/-- For a finite-type group acting on a scheme locally of finite type, rational transitivity
+makes the orbit morphism surjective on all scheme points, including nonclosed points. -/
+theorem surjective_orbitMap_of_transitive
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Surjective (orbitMap G x).left := by
+  exact ⟨Set.range_eq_univ.mp (by rw [← orbit_def, (orbit_eq_univ_iff G x).mpr h])⟩
+
+variable [CompactSpace X.left]
+
+omit [IsAlgClosed k] in
+/-- For a finite-type group acting on a reduced finite-type scheme with a full geometric orbit,
+the actual orbit immersion is an isomorphism of schemes. -/
+theorem isIso_orbitι_of_orbit_eq_univ [IsReduced X.left] (h : orbit G x = Set.univ) :
+    IsIso (orbitι G x) := by
+  have : Surjective (orbitι G x) := ⟨Set.range_eq_univ.mp ((range_orbitι G x).trans h)⟩
+  have : IsClosedImmersion (orbitι G x) :=
+    IsClosedImmersion.of_isPreimmersion _ (by rw [range_orbitι, h]; exact isClosed_univ)
+  exact isIso_of_isClosedImmersion_of_surjective _
+
+/-- For a transitive action of a finite-type group on a reduced finite-type scheme, the orbit
+immersion of a rational point is an isomorphism of schemes. -/
+theorem isIso_orbitι_of_transitive [IsReduced X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    IsIso (orbitι G x) :=
+  isIso_orbitι_of_orbit_eq_univ G x ((orbit_eq_univ_iff G x).mpr h)
+
+/-- For a transitive action of a finite-type group on a reduced finite-type scheme, the
+projection from the group onto the orbit scheme is flat, even for a nonreduced acting group. -/
+theorem flat_toOrbit_of_transitive [IsReduced X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Flat (toOrbit G x) := by
+  have := isIso_orbitι_of_transitive G x h
+  have : IsReduced (orbitScheme G x) := isReduced_of_isOpenImmersion (orbitι G x)
+  exact flat_toOrbit_of_isAlgClosed G x
+
+/-- For a transitive action of a finite-type group, the orbit map onto a reduced finite-type
+scheme is flat, even for a nonreduced acting group. Combined with surjectivity, this gives
+faithful flatness. -/
+theorem flat_orbitMap_of_transitive [IsReduced X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Flat (orbitMap G x).left := by
+  have := isIso_orbitι_of_transitive G x h
+  have := flat_toOrbit_of_transitive G x h
+  rw [← toOrbit_ι]
+  infer_instance
+
+/-- For a transitive action of a finite-type group on a reduced finite-type scheme, smoothness
+of the orbit map is equivalent to smoothness of the scheme-theoretic stabilizer, in every
+characteristic. -/
+theorem smooth_orbitMap_iff_of_transitive [IsReduced X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Smooth (orbitMap G x).left ↔ Smooth (stabilizer G x).hom := by
+  have := isIso_orbitι_of_transitive G x h
+  have := flat_toOrbit_of_transitive G x h
+  rw [← toOrbit_ι, ← smooth_toOrbit_iff G x]
+  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  simpa only [Category.assoc, IsIso.hom_inv_id, Category.comp_id] using
+    (inferInstance : Smooth ((toOrbit G x ≫ orbitι G x) ≫ inv (orbitι G x)))
+
+end TauCeti.SchemeAction

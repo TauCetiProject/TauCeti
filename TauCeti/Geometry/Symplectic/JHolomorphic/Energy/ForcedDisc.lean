@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.HomologyPeriod
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Disc
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Integral
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Geometry.Symplectic.Area.PuncturedDisc
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Duality

@@ -71,6 +71,9 @@ All in the namespace `TauCeti.AlgebraicGeometry`:
 * `isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison`: if extension of scalars
   preserves the kernel of the Čech differential from degree zero to degree one, then pulling back
   global sections identifies `R' ⊗_R Γ(X, M)` with `Γ(Y, g^* M)`.
+* `epi_kernelComparison_of_epi_sectionsPullbackExtend_app_top`: if the map from
+  `R' ⊗_R Γ(X, M)` onto `Γ(Y, g^* M)` given by pulling back global sections is surjective, then
+  the comparison map of extension of scalars on that kernel is an epimorphism.
 
 ## References
 
@@ -219,17 +222,17 @@ theorem map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero [Finite
   exact (A.naturality_assoc _ _).trans <| congrArg (A.app (op ⊤) ≫ ·) <|
     (Q.map_comp _ _).symm.trans (Q.congr_map (Subsingleton.elim _ _))
 
-/-- If extension of scalars along `R → R'` preserves the kernel of the Čech differential of `M`
-from degree zero to degree one, then global sections commute with the base change: the component
-at `⊤` of `sectionsPullbackExtend` is an isomorphism. Both global sections are identified with
-these kernels by the degree-zero augmentations, compatibly with `cechComplexBaseChangeIso`. -/
-theorem isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison [Finite ι]
-    (U : ι → X.Opens) (M : X.Modules) [M.IsQuasicoherent]
-    (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
-    [IsIso (kernelComparison (((cechComplexFunctor U).obj
-      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
-      (ModuleCat.extendScalars (algebraMap R R')))] :
-    IsIso ((sectionsPullbackExtend H.toCommSq M).app (op ⊤)) := by
+/-- Pulling back global sections along the base change, extended to `R' ⊗_R Γ(X, M)`, is
+isomorphic as an arrow to the comparison map of extension of scalars on the kernel of the Čech
+differential of `M` from degree zero to degree one. Both global sections are identified with these
+kernels by the degree-zero augmentations, compatibly with `cechComplexBaseChangeIso`. -/
+private noncomputable def sectionsPullbackExtendAppTopArrowIso [Finite ι] (U : ι → X.Opens)
+    (M : X.Modules) [M.IsQuasicoherent]
+    (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤) :
+    Arrow.mk ((sectionsPullbackExtend H.toCommSq M).app (op ⊤)) ≅
+      Arrow.mk (kernelComparison (((cechComplexFunctor U).obj
+        ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+        (ModuleCat.extendScalars (algebraMap R R'))) := by
   let P := (sectionsBasePresheafFunctor R).obj M
   let Q := (sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M)
   let F := ModuleCat.extendScalars.{u, u, u} (algebraMap R R')
@@ -242,9 +245,9 @@ theorem isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison [Finite �
   -- The two augmentations exhibit global sections as the kernels.
   let i := kernel.lift (C.d 0 1) _ (cechAugmentation₀_comp_d U isTerminalTop P)
   let j := kernel.lift (D.d 0 1) _ (cechAugmentation₀_comp_d V isTerminalTop Q)
-  have : IsIso i := isIso_kernelLift_cechAugmentation₀_of_coversTop U isTerminalTop
+  have hi : IsIso i := isIso_kernelLift_cechAugmentation₀_of_coversTop U isTerminalTop
     ((Opens.coversTop_iff X U).2 hcover) ⟨P, isSheaf_sectionsBasePresheafFunctor_obj R M⟩
-  have : IsIso j := isIso_kernelLift_cechAugmentation₀_of_coversTop V isTerminalTop
+  have hj : IsIso j := isIso_kernelLift_cechAugmentation₀_of_coversTop V isTerminalTop
     ((Opens.coversTop_iff Y V).2 hV) ⟨Q, isSheaf_sectionsBasePresheafFunctor_obj R' _⟩
   let k := kernel.mapIso (F.map (C.d 0 1)) (D.d 0 1) (asIso (e.hom.f 0))
     (asIso (e.hom.f 1)) ((e.hom.comm 0 1).symm)
@@ -253,8 +256,41 @@ theorem isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison [Finite �
     simp only [i, k, map_lift_kernelComparison_assoc, kernel.mapIso_hom, asIso_hom]
     exact (kernel.lift_map _ _ _ _ _ (cechAugmentation₀_comp_d V isTerminalTop Q) _ _ _
       (map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero H U M hU) _).symm
-  have : IsIso (F.map i ≫ kernelComparison (C.d 0 1) F ≫ k.hom) := inferInstance
-  exact (isIso_comp_right_iff _ j).1 (hcomm ▸ this)
+  have hsq : F.map i ≫ kernelComparison (C.d 0 1) F =
+      (sectionsPullbackExtend H.toCommSq M).app (op ⊤) ≫ j ≫ k.inv := by
+    have h := hcomm =≫ k.inv
+    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h
+    exact h.symm
+  -- The square required by `Arrow.isoMk` is `hsq` after reducing its projections `Arrow.mk_hom`,
+  -- `Functor.mapIso_hom`, `asIso_hom`, `Iso.trans_hom` and `Iso.symm_hom`.
+  exact Arrow.isoMk (F.mapIso (@asIso _ _ _ _ i hi)) (@asIso _ _ _ _ j hj ≪≫ k.symm) hsq
+
+/-- If extension of scalars along `R → R'` preserves the kernel of the Čech differential of `M`
+from degree zero to degree one, then global sections commute with the base change: the component
+at `⊤` of `sectionsPullbackExtend` is an isomorphism. Both global sections are identified with
+these kernels by the degree-zero augmentations, compatibly with `cechComplexBaseChangeIso`. -/
+theorem isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison [Finite ι]
+    (U : ι → X.Opens) (M : X.Modules) [M.IsQuasicoherent]
+    (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
+    [IsIso (kernelComparison (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+      (ModuleCat.extendScalars (algebraMap R R')))] :
+    IsIso ((sectionsPullbackExtend H.toCommSq M).app (op ⊤)) :=
+  ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff
+    (sectionsPullbackExtendAppTopArrowIso H U M hU hcover)).2 ‹_›
+
+/-- If pulling back global sections along the base change, extended to `R' ⊗_R Γ(X, M)`, is
+surjective onto `Γ(Y, g^* M)`, then extension of scalars along `R → R'` preserves the kernel of
+the Čech differential of `M` from degree zero to degree one up to an epimorphism. -/
+theorem epi_kernelComparison_of_epi_sectionsPullbackExtend_app_top [Finite ι]
+    (U : ι → X.Opens) (M : X.Modules) [M.IsQuasicoherent]
+    (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
+    [Epi ((sectionsPullbackExtend H.toCommSq M).app (op ⊤))] :
+    Epi (kernelComparison (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+      (ModuleCat.extendScalars (algebraMap R R'))) :=
+  ((MorphismProperty.epimorphisms _).arrow_mk_iso_iff
+    (sectionsPullbackExtendAppTopArrowIso H U M hU hcover)).1 ‹_›
 
 include H in
 /-- **The Čech complex computes the cohomology of every base change.** Let `X` be a scheme over

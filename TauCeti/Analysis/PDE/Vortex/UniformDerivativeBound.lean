@@ -38,8 +38,8 @@ the section `α`; but in a suitable framed gauge the section has uniformly bound
 * the energy density `|F_a|² + |d_a α|² + (1 - |α|²)²` is at most `K`
   (`TauCeti.Vortex.exists_energyDensity_le`);
 * for every order `n`, `‖Dⁿ |α|²‖ ≤ K` (`TauCeti.Vortex.exists_norm_iteratedFDeriv_normSq_le`);
-* for every order `n`, some framed gauge transform `g • x` has `‖Dⁱ α_{g • x}‖ ≤ K` for `i ≤ n`
-  (`TauCeti.Vortex.exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le`).
+* some framed gauge transform `g • x` has `‖Dⁿ α_{g • x}‖ ≤ Kₙ` for every order `n`, one gauge for
+  all orders (`TauCeti.Vortex.exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le`).
 
 Away from the zeros these bounds also follow from the exponential decay of
 `TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay`, which holds at a fixed distance from the
@@ -108,9 +108,9 @@ for every smooth plane vortex `x` with the degree-`m` end framing and every poin
 * `exists_energyDensity_le`: the energy density at `z` is at most `K`.
 * `exists_norm_iteratedFDeriv_normSq_le`: for every order `n`, `‖Dⁿ |α|²‖ (z) ≤ K`, with `K`
   depending only on `m` and `n`.
-* `exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le`: for every order `n`, some
-  smooth framed gauge transform `g • x` has `‖Dⁱ α_{g • x}‖ (z) ≤ K` for all `i ≤ n` and all `z`,
-  with `K` depending only on `m` and `n`.
+* `exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le`: some smooth framed gauge
+  transform `g • x` has `‖Dⁿ α_{g • x}‖ (z) ≤ Kₙ` for every order `n` and all `z`, with `Kₙ`
+  depending only on `m` and `n` and the gauge `g` independent of `n`.
 
 The disc bound behind them is public as well: `abs_add_log_norm_prod_sub_le` bounds the absorbed
 amplitude `U` on the disc of radius `3 R` by a constant depending only on `card D` and `R`.
@@ -1011,26 +1011,29 @@ private theorem exists_norm_iteratedFDeriv_exp_mul_prod_sub_le_of_annulus (m n :
     hB i hi
 
 /-- **Uniform bounds on the derivatives of the section, in a suitable gauge.** For every degree `m`
-and order `n` there is a constant `K ≥ 0` such that every smooth plane vortex `x` with the
-degree-`m` end framing has a smooth framed gauge transform `g • x` whose section has all its
-derivatives of order at most `n` bounded by `K` on the whole plane. No such bound holds in every
-gauge, since a framed gauge `g` multiplies the section by `g`, whose derivatives are arbitrary. -/
-theorem exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le (m n : ℕ) :
-    ∃ K, 0 ≤ K ∧ ∀ x : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ x →
+there are constants `K n ≥ 0`, one for each order `n`, such that every smooth plane vortex `x` with
+the degree-`m` end framing has a smooth framed gauge transform `g • x` whose section has its
+derivatives of every order `n` bounded by `K n` on the whole plane. One gauge serves all orders at
+once: it is the gauge of the amplitude form `α = exp u · ∏_{a ∈ D} (w - a)`. No such bound holds in
+every gauge, since a framed gauge `g` multiplies the section by `g`, whose derivatives are
+arbitrary. -/
+theorem exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le (m : ℕ) :
+    ∃ K : ℕ → ℝ, (∀ n, 0 ≤ K n) ∧ ∀ x : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ x →
       (∀ z, equation x z = 0) →
       Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
-      ∃ g : framedGaugeGroup, ∀ i ≤ n, ∀ z,
-        ‖iteratedFDeriv ℝ i (sectionValue (g • x)) z‖ ≤ K := by
-  have h (k : ℕ) := exists_norm_iteratedFDeriv_exp_mul_prod_sub_le_of_annulus m n
+      ∃ g : framedGaugeGroup, ∀ n z,
+        ‖iteratedFDeriv ℝ n (sectionValue (g • x)) z‖ ≤ K n := by
+  have h (k n : ℕ) := exists_norm_iteratedFDeriv_exp_mul_prod_sub_le_of_annulus m n
     (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 4) : (1 : ℝ) ≤ 4 ^ k)
   choose B hB₀ hB using h
-  refine ⟨∑ k ∈ Finset.range (m + 1), B k, Finset.sum_nonneg fun k _ ↦ hB₀ k,
-    fun x hx hsol hframe ↦ ?_⟩
+  refine ⟨fun n ↦ ∑ k ∈ Finset.range (m + 1), B k n,
+    fun n ↦ Finset.sum_nonneg fun k _ ↦ hB₀ k n, fun x hx hsol hframe ↦ ?_⟩
   obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, -, -, g, hg⟩ := exists_amplitude_of_framed hx hsol hframe
-  refine ⟨g⁻¹, fun i hi z ↦ ?_⟩
+  refine ⟨g⁻¹, fun n z ↦ ?_⟩
   obtain ⟨k, hk, hann⟩ := exists_le_card_forall_not_annulus D z
   rw [← hg, inv_smul_smul, funext (sectionValue_amplitudeField u _)]
-  exact (hB k D u z rfl hu hΔ hbc hle hann i hi).trans (Finset.single_le_sum (f := B)
-    (fun j _ ↦ hB₀ j) (Finset.mem_range.2 (Nat.lt_succ_of_le hk)))
+  exact (hB k n D u z rfl hu hΔ hbc hle hann n le_rfl).trans
+    (Finset.single_le_sum (f := fun j ↦ B j n) (fun j _ ↦ hB₀ j n)
+      (Finset.mem_range.2 (Nat.lt_succ_of_le hk)))
 
 end TauCeti.Vortex
