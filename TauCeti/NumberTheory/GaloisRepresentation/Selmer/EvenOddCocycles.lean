@@ -16,12 +16,12 @@ import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
-# Even and odd classes in the Tate twists of a CM field
+# Even and odd cocycles in the Tate twists of a CM field
 
 Let `E` be a CM field inside a field `Ω`, `G_E = Gal(Ω/E)`, `ℓ` a prime and `cyc` the `ℓ`-adic
 cyclotomic character of `G_E` (Mathlib's `cyclotomicCharacter Ω ℓ`). Mathlib defines `cyc` for
 every field, as the trivial character when `Ω` lacks the roots of unity of some `ℓ`-power order, so
-the Tate twists, the local set above `ℓ` and the classes below assume that `Ω` contains all of them
+the Tate twists, the local set above `ℓ` and the cocycles below assume that `Ω` contains all of them
 (`∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)`), as an algebraically closed `Ω` does, its characteristic
 being `0`. Let `c` be a ring automorphism of `Ω` restricting to the complex conjugation of `E`, for
 instance a complex conjugation of `Ω`; then `g ↦ g^c = c g c⁻¹` is an automorphism of the
@@ -31,16 +31,17 @@ by `RingEquiv.continuous_algAutCongr`), and `cyc(g^c) = cyc(g)`. For a `ℤ_ℓ`
 (`TauCeti.GaloisRep.tateTwistChar`). A place `v` of `E` *lies above* `ℓ` when `ℓ ∈ v`, and
 `conj S` is the set of conjugates of a set `S` of finite places.
 
-* The **even classes** `Ev_e(O, S, ν)` (`TauCeti.GaloisRep.evenClasses`) are the locally constant
-  cocycles `z : G_E → (O/ℓ^ν)(−e)` unramified outside the places above `ℓ` and `S ∪ conj S`,
-  vanishing on the elements of the decomposition groups above `ℓ` with `cyc = 1`
-  (`TauCeti.GaloisRep.cyclotomicKerAbove`), with `z(g^c) = z(g)`.
-* The **odd classes** `Sha_e(O, ν)` (`TauCeti.GaloisRep.shaOdd`) are the locally constant cocycles
-  in `(O/ℓ^ν)(−e)` unramified outside `ℓ`, vanishing on the local set above `ℓ` (the inertia groups
+* The **even cocycles** `Ev_e^{coc}(O, S, ν)` (`TauCeti.GaloisRep.evenCocycles`) are the locally
+  constant cocycles `z : G_E → (O/ℓ^ν)(−e)` unramified outside the places above `ℓ` and
+  `S ∪ conj S`, vanishing on the elements of the decomposition groups above `ℓ` with `cyc = 1`
+  (`TauCeti.GaloisRep.cyclotomicKerAbove`), with `z(g^c) = z(g)`. Coboundaries included, they are
+  the cocycle forms of the even classes `Ev_e(O, S, ν)`.
+* The **odd cocycles** (`TauCeti.GaloisRep.oddCocycles`) are the locally constant cocycles in
+  `(O/ℓ^ν)(−e)` unramified outside `ℓ`, vanishing on the local set above `ℓ` (the inertia groups
   above `ℓ` if `e = 0`, the elements of the decomposition groups above `ℓ` with `cyc = 1`
   otherwise) and, if `e ≠ 0`, with `z(g^c) = −z(g)`. For `e = 0` they are the everywhere
-  unramified homomorphisms `G_E → O/ℓ^ν`. This is the odd module of the Tate twists of the CM
-  field `E`, for any `ℤ_ℓ`-algebra `O`.
+  unramified homomorphisms `G_E → O/ℓ^ν`. They stand for the odd classes `Sha_e(O, ν)`, the odd
+  Selmer group of the Tate twists of the CM field `E`, for any `ℤ_ℓ`-algebra `O`.
 
 Both are modules of cocycles, not of classes modulo coboundaries, and both are Selmer modules of
 cocycles (`TauCeti.cocycleSelmerModule`): the parity conditions are the eigen-relations
@@ -48,14 +49,14 @@ cocycles (`TauCeti.cocycleSelmerModule`): the parity conditions are the eigen-re
 modules, such as functoriality in the coefficients and the comparison of the coefficients `O/a` and
 `K/O`, applies to them.
 
-Let `z` be a cocycle with the local conditions of the even classes and `c` an involution. Its even
-part `z + z ∘ (g ↦ g^c)` is an even class, and its odd part `z − z ∘ (g ↦ g^c)` is an odd class
+Let `z` be a cocycle with the local conditions of the even cocycles and `c` an involution. Its even
+part `z + z ∘ (g ↦ g^c)` is an even cocycle, and its odd part `z − z ∘ (g ↦ g^c)` is an odd cocycle
 when `S = ∅` and `e ≠ 0`. The two parts add up to `2 • z`, not to `z`: only when `2` is invertible
 on the coefficients, for instance when `ℓ` is odd, do their halves split `z` into an even and an odd
 cocycle. Finally, the additive maps `u : O/ℓ^ν → ℤ_ℓ/ℓ^ν`, where `ℤ_ℓ/ℓ^ν` is `ℤ/ℓ^ν`, separate
 the points of `O/ℓ^ν`, and each of them commutes with the action of `ℤ_ℓ`, so composition with it
-is a map `u_* : Ev_e(O, S, ν) → Ev_e(ℤ_ℓ, S, ν)`, with `(u_* z)(g) = u(z(g))`. This reduces
-statements about the values of even classes to the coefficients `ℤ_ℓ`.
+is a map `u_* : Ev_e^{coc}(O, S, ν) → Ev_e^{coc}(ℤ_ℓ, S, ν)`, with `(u_* z)(g) = u(z(g))`. This
+reduces statements about the values of even cocycles to the coefficients `ℤ_ℓ`.
 
 ## Main definitions
 
@@ -64,27 +65,27 @@ statements about the values of even classes to the coefficients `ℤ_ℓ`.
   `ℓ`-power order.
 * `TauCeti.GaloisRep.cyclotomicKerAbove ℓ E Ω`: the elements of the decomposition groups at the
   places of `Ω` above `ℓ` with trivial cyclotomic character.
-* `TauCeti.GaloisRep.evenClasses ℓ hc O e ν S`: the even classes `Ev_e(O, S, ν)`, where `hc`
-  says that `c` restricts to the complex conjugation of `E`.
-* `TauCeti.GaloisRep.shaOdd ℓ hc O e ν`: the odd classes `Sha_e(O, ν)`.
+* `TauCeti.GaloisRep.evenCocycles ℓ hc O e ν S`: the even cocycles `Ev_e^{coc}(O, S, ν)`, where
+  `hc` says that `c` restricts to the complex conjugation of `E`.
+* `TauCeti.GaloisRep.oddCocycles ℓ hc O e ν`: the odd cocycles.
 
 ## Main results
 
 * `TauCeti.GaloisRep.tateTwistChar_algAutCongr`: conjugation preserves the Tate twists.
 * `TauCeti.GaloisRep.algAutCongr_mem_cyclotomicKerAbove`: conjugation preserves the local set
   above `ℓ`.
-* `TauCeti.GaloisRep.mem_evenClasses_iff`, `TauCeti.GaloisRep.evenClasses_mono`: the defining
-  conditions of the even classes, and monotonicity in `S`.
-* `TauCeti.GaloisRep.mem_shaOdd_zero_iff`, `TauCeti.GaloisRep.mem_shaOdd_iff_of_ne_zero`: the
-  defining conditions of the odd classes; for `e = 0` they are the everywhere unramified
-  homomorphisms.
-* `TauCeti.GaloisRep.add_comp_algAutCongr_mem_evenClasses`: the even part of a cocycle with the
-  local conditions of `Ev_e(O, S, ν)` is an even class.
-* `TauCeti.GaloisRep.sub_comp_algAutCongr_mem_shaOdd`: for `e ≠ 0`, the odd part of a cocycle
-  unramified outside `ℓ` with the local condition above `ℓ` is an odd class.
-* `TauCeti.GaloisRep.comp_mem_evenClasses`: for `ℤ_ℓ`-algebras `O`, `O'`, composition with an
-  additive map `u : O/ℓ^ν → O'/ℓ^ν` maps `Ev_e(O, S, ν)` to `Ev_e(O', S, ν)`; for `O' = ℤ_ℓ` this
-  is the map `u_*`.
+* `TauCeti.GaloisRep.mem_evenCocycles_iff`, `TauCeti.GaloisRep.evenCocycles_mono`: the defining
+  conditions of the even cocycles, and monotonicity in `S`.
+* `TauCeti.GaloisRep.mem_oddCocycles_zero_iff`,
+  `TauCeti.GaloisRep.mem_oddCocycles_iff_of_ne_zero`: the defining conditions of the odd cocycles;
+  for `e = 0` they are the everywhere unramified homomorphisms.
+* `TauCeti.GaloisRep.add_comp_algAutCongr_mem_evenCocycles`: the even part of a cocycle with the
+  local conditions of `Ev_e^{coc}(O, S, ν)` is an even cocycle.
+* `TauCeti.GaloisRep.sub_comp_algAutCongr_mem_oddCocycles`: for `e ≠ 0`, the odd part of a cocycle
+  unramified outside `ℓ` with the local condition above `ℓ` is an odd cocycle.
+* `TauCeti.GaloisRep.comp_mem_evenCocycles`: for `ℤ_ℓ`-algebras `O`, `O'`, composition with an
+  additive map `u : O/ℓ^ν → O'/ℓ^ν` maps `Ev_e^{coc}(O, S, ν)` to `Ev_e^{coc}(O', S, ν)`; for
+  `O' = ℤ_ℓ` this is the map `u_*`.
 * `TauCeti.GaloisRep.eq_zero_of_forall_addMonoidHom_apply_eq_zero`: the additive maps
   `u : O/ℓ^ν → ℤ_ℓ/ℓ^ν` separate the points of `O/ℓ^ν`.
 
@@ -107,9 +108,10 @@ The definitions and the even part follow the statements of `New.Selmer.evenClass
 Apache 2.0, Copyright 2026 Anthropic, PBC). **Adapted, not copied**: here `Ω` is any field
 containing `E` and the roots of unity of `ℓ`-power order, `c` any ring automorphism of `Ω`
 restricting to the conjugation of `E`, `O` any `ℤ_ℓ`-algebra, the parity conditions are relations
-of a Selmer module of cocycles, the even part needs no condition on `e`, and the detection
-statement is split into the separation of points by the additive maps `u` and the maps `u_*` they
-induce on the even classes.
+of a Selmer module of cocycles, the modules are named for the cocycles they consist of
+(grh-lean's `evenClasses` and `shaOdd` are `evenCocycles` and `oddCocycles` here), the even part
+needs no condition on `e`, and the detection statement is split into the separation of points by
+the additive maps `u` and the maps `u_*` they induce on the even cocycles.
 -/
 
 public section
@@ -156,7 +158,7 @@ variable (ℓ : ℕ) [Fact ℓ.Prime] (E Ω : Type*) [Field E] [Field Ω] [Algeb
 
 /-- **The local set above `ℓ`**: the elements of the decomposition groups at the places of `Ω`
 above `ℓ` with trivial `ℓ`-adic cyclotomic character. Vanishing on it is the local condition above
-`ℓ` of the even classes, and of the odd classes of nonzero exponent. The field `Ω` contains the
+`ℓ` of the even cocycles, and of the odd cocycles of nonzero exponent. The field `Ω` contains the
 roots of unity of `ℓ`-power order, without which Mathlib's cyclotomic character is trivial and the
 set is the whole of the decomposition groups. -/
 noncomputable def cyclotomicKerAbove [_hΩ : ∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] :
@@ -186,14 +188,14 @@ theorem algAutCongr_mem_cyclotomicKerAbove {c : Ω ≃+* Ω} {τ : E ≃+* E}
 
 end LocalSet
 
-section Classes
+section Cocycles
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [NumberField E] [IsCMField E] [Field Ω]
   [Algebra E Ω] [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] {c : Ω ≃+* Ω}
 
 variable (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (complexConj E x))
 
-/-- **Conjugation preserves the vanishing set of the even classes**: `g ↦ g^c` maps the inertia
+/-- **Conjugation preserves the vanishing set of the even cocycles**: `g ↦ g^c` maps the inertia
 outside `ℓ`, `S` and `conj S`, together with the local set above `ℓ`, into itself. -/
 private theorem mapsTo_algAutCongr (S : Set (HeightOneSpectrum (𝓞 E))) :
     Set.MapsTo ((complexConj E).toRingEquiv.algAutCongr c hc)
@@ -217,26 +219,29 @@ private theorem mapsTo_algAutCongr (S : Set (HeightOneSpectrum (𝓞 E))) :
 
 variable (ℓ) (O : Type*) [CommRing O] [Algebra ℤ_[ℓ] O]
 
-/-- **The even classes** `Ev_e(O, S, ν)`, for a `ℤ_ℓ`-algebra `O`: the locally constant cocycles
-`z : Gal(Ω/E) → (O/ℓ^ν)(−e)` that are unramified outside the places above `ℓ` and `S ∪ conj S`,
-vanish on the elements of the decomposition groups above `ℓ` with trivial cyclotomic character, and
-are even under conjugation by `c`: `z(g^c) = z(g)`. Here `c` is a ring automorphism of `Ω`
-restricting to the complex conjugation of the CM field `E`. It is the Selmer module of cocycles for
-these vanishing conditions and the eigen-relations of `g ↦ g^c` for `1`. -/
-noncomputable def evenClasses (e ν : ℕ) (S : Set (HeightOneSpectrum (𝓞 E))) :
+/-- **The even cocycles** `Ev_e^{coc}(O, S, ν)`, for a `ℤ_ℓ`-algebra `O`: the locally constant
+cocycles `z : Gal(Ω/E) → (O/ℓ^ν)(−e)` that are unramified outside the places above `ℓ` and
+`S ∪ conj S`, vanish on the elements of the decomposition groups above `ℓ` with trivial cyclotomic
+character, and are even under conjugation by `c`: `z(g^c) = z(g)`. Here `c` is a ring automorphism
+of `Ω` restricting to the complex conjugation of the CM field `E`. It is the Selmer module of
+cocycles for these vanishing conditions and the eigen-relations of `g ↦ g^c` for `1`. These are
+cocycles, coboundaries included, not the even classes `Ev_e(O, S, ν)` they represent. -/
+noncomputable def evenCocycles (e ν : ℕ) (S : Set (HeightOneSpectrum (𝓞 E))) :
     Submodule O ((Ω ≃ₐ[E] Ω) → O ⧸ Ideal.span {(ℓ : O) ^ ν}) :=
   cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
     (inertiaAbove E Ω ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ ∪
       cyclotomicKerAbove ℓ E Ω)
     (cocycleEigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) 1)
 
-/-- **The odd classes** `Sha_e(O, ν)`, for a `ℤ_ℓ`-algebra `O`: the locally constant cocycles
+/-- **The odd cocycles**, for a `ℤ_ℓ`-algebra `O`: the locally constant cocycles
 `z : Gal(Ω/E) → (O/ℓ^ν)(−e)` that are unramified outside the places above `ℓ` and vanish on the
 local set above `ℓ`, which is the inertia groups above `ℓ` if `e = 0` and the elements of the
 decomposition groups above `ℓ` with trivial cyclotomic character if `e ≠ 0`, and that, if `e ≠ 0`,
 are odd under conjugation by `c`: `z(g^c) = −z(g)`. For `e = 0` these are the everywhere
-unramified homomorphisms `Gal(Ω/E) → O/ℓ^ν` (`TauCeti.GaloisRep.mem_shaOdd_zero_iff`). -/
-noncomputable def shaOdd (e ν : ℕ) : Submodule O ((Ω ≃ₐ[E] Ω) → O ⧸ Ideal.span {(ℓ : O) ^ ν}) :=
+unramified homomorphisms `Gal(Ω/E) → O/ℓ^ν` (`TauCeti.GaloisRep.mem_oddCocycles_zero_iff`). They
+are cocycles, not the odd classes `Sha_e(O, ν)` for which they stand. -/
+noncomputable def oddCocycles (e ν : ℕ) :
+    Submodule O ((Ω ≃ₐ[E] Ω) → O ⧸ Ideal.span {(ℓ : O) ^ ν}) :=
   cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
     (inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal}ᶜ ∪
       if e = 0 then inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal} else cyclotomicKerAbove ℓ E Ω)
@@ -245,20 +250,20 @@ noncomputable def shaOdd (e ν : ℕ) : Submodule O ((Ω ≃ₐ[E] Ω) → O ⧸
 variable {ℓ O} {e ν : ℕ} {S : Set (HeightOneSpectrum (𝓞 E))}
   {z : (Ω ≃ₐ[E] Ω) → O ⧸ Ideal.span {(ℓ : O) ^ ν}}
 
-/-- The even classes are the Selmer module of cocycles for their vanishing conditions and the
+/-- The even cocycles are the Selmer module of cocycles for their vanishing conditions and the
 eigen-relations of conjugation for `1`. -/
-theorem evenClasses_def :
-    evenClasses ℓ hc O e ν S =
+theorem evenCocycles_def :
+    evenCocycles ℓ hc O e ν S =
       cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
         (inertiaAbove E Ω ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ ∪
           cyclotomicKerAbove ℓ E Ω)
         (cocycleEigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) 1) :=
   (rfl)
 
-/-- The odd classes are the Selmer module of cocycles for their vanishing conditions and, if
+/-- The odd cocycles are the Selmer module of cocycles for their vanishing conditions and, if
 `e ≠ 0`, the eigen-relations of conjugation for `-1`. -/
-theorem shaOdd_def :
-    shaOdd ℓ hc O e ν =
+theorem oddCocycles_def :
+    oddCocycles ℓ hc O e ν =
       cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
         (inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal}ᶜ ∪
           if e = 0 then inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal}
@@ -267,63 +272,64 @@ theorem shaOdd_def :
           else cocycleEigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) (-1)) :=
   (rfl)
 
-/-- **The even classes, elementwise**: `z` is an even class exactly when it is a locally constant
-cocycle for `cyc^{−e}`, unramified outside `ℓ`, `S` and `conj S`, vanishing on the local set above
-`ℓ`, and invariant under conjugation by `c`. -/
-theorem mem_evenClasses_iff :
-    z ∈ evenClasses ℓ hc O e ν S ↔ IsLocallyConstant z ∧
+/-- **The even cocycles, elementwise**: `z` is an even cocycle exactly when it is a locally
+constant cocycle for `cyc^{−e}`, unramified outside `ℓ`, `S` and `conj S`, vanishing on the local
+set above `ℓ`, and invariant under conjugation by `c`. -/
+theorem mem_evenCocycles_iff :
+    z ∈ evenCocycles ℓ hc O e ν S ↔ IsLocallyConstant z ∧
       (∀ g h, z (g * h) = z g + tateTwistChar ℓ E Ω O e g • z h) ∧
       (∀ g ∈ inertiaAbove E Ω ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪
         HeightOneSpectrum.conjPlace '' S)ᶜ, z g = 0) ∧
       (∀ g ∈ cyclotomicKerAbove ℓ E Ω, z g = 0) ∧
       ∀ g, z ((complexConj E).toRingEquiv.algAutCongr c hc g) = z g := by
-  rw [evenClasses_def, mem_cocycleSelmerModule_cocycleEigenRelations_iff]
+  rw [evenCocycles_def, mem_cocycleSelmerModule_cocycleEigenRelations_iff]
   simp only [mem_cocycleSelmerModule_iff, Set.mem_union, or_imp, forall_and, one_smul,
     Set.mem_empty_iff_false, IsEmpty.forall_iff, implies_true, and_true, and_assoc]
 
-/-- **Monotonicity in `S`**: allowing ramification at more places enlarges the even classes. -/
-theorem evenClasses_mono {S' : Set (HeightOneSpectrum (𝓞 E))} (hS : S ⊆ S') :
-    evenClasses ℓ hc O e ν S ≤ evenClasses ℓ hc O e ν S' :=
+/-- **Monotonicity in `S`**: allowing ramification at more places enlarges the even cocycles. -/
+theorem evenCocycles_mono {S' : Set (HeightOneSpectrum (𝓞 E))} (hS : S ⊆ S') :
+    evenCocycles ℓ hc O e ν S ≤ evenCocycles ℓ hc O e ν S' :=
   cocycleSelmerModule_anti (Set.union_subset_union_left _ <| inertiaAbove_mono <|
     Set.compl_subset_compl.mpr <| Set.union_subset_union (Set.union_subset_union_right _ hS)
       (Set.image_mono hS)) le_rfl
 
-/-- **Change of coefficients of the even classes.** For `ℤ_ℓ`-algebras `O` and `O'`, an additive
+/-- **Change of coefficients of the even cocycles.** For `ℤ_ℓ`-algebras `O` and `O'`, an additive
 map `u : O/ℓ^ν → O'/ℓ^ν` commutes with the action of `ℤ_ℓ`, both sides being killed by `ℓ^ν`
-(`PadicInt.map_smul_of_pow_smul_eq_zero`), so composition with `u` maps `Ev_e(O, S, ν)` to
-`Ev_e(O', S, ν)`. For `O' = ℤ_ℓ`, whose `ℤ_ℓ/ℓ^ν` is `ℤ/ℓ^ν` (`PadicInt.quotientSpanPowEquivZMod`),
-this is the map `u_* : Ev_e(O, S, ν) → Ev_e(ℤ_ℓ, S, ν)` with `(u_* z)(g) = u(z(g))`. -/
-theorem comp_mem_evenClasses {O' : Type*} [CommRing O'] [Algebra ℤ_[ℓ] O']
+(`PadicInt.map_smul_of_pow_smul_eq_zero`), so composition with `u` maps `Ev_e^{coc}(O, S, ν)` to
+`Ev_e^{coc}(O', S, ν)`. For `O' = ℤ_ℓ`, whose `ℤ_ℓ/ℓ^ν` is `ℤ/ℓ^ν`
+(`PadicInt.quotientSpanPowEquivZMod`), this is the map
+`u_* : Ev_e^{coc}(O, S, ν) → Ev_e^{coc}(ℤ_ℓ, S, ν)` with `(u_* z)(g) = u(z(g))`. -/
+theorem comp_mem_evenCocycles {O' : Type*} [CommRing O'] [Algebra ℤ_[ℓ] O']
     (u : (O ⧸ Ideal.span {(ℓ : O) ^ ν}) →+ O' ⧸ Ideal.span {(ℓ : O') ^ ν})
-    (hz : z ∈ evenClasses ℓ hc O e ν S) : u ∘ z ∈ evenClasses ℓ hc O' e ν S := by
-  obtain ⟨hlc, hcoc, hI, hK, hconj⟩ := (mem_evenClasses_iff hc).mp hz
-  refine (mem_evenClasses_iff hc).mpr ⟨hlc.comp u, fun g h ↦ ?_, fun g hg ↦ by simp [hI g hg],
+    (hz : z ∈ evenCocycles ℓ hc O e ν S) : u ∘ z ∈ evenCocycles ℓ hc O' e ν S := by
+  obtain ⟨hlc, hcoc, hI, hK, hconj⟩ := (mem_evenCocycles_iff hc).mp hz
+  refine (mem_evenCocycles_iff hc).mpr ⟨hlc.comp u, fun g h ↦ ?_, fun g hg ↦ by simp [hI g hg],
     fun g hg ↦ by simp [hK g hg], fun g ↦ by simp [hconj g]⟩
   have hkill (x : O ⧸ Ideal.span {(ℓ : O) ^ ν}) : (ℓ : ℤ_[ℓ]) ^ ν • x = 0 :=
     Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (by simp) x
   simp only [Function.comp_apply, hcoc, map_add, tateTwistChar_apply, algebraMap_smul]
   rw [PadicInt.map_smul_of_pow_smul_eq_zero u _ (hkill _)]
 
-/-- **The odd classes of exponent `0`** are the everywhere unramified homomorphisms: the locally
+/-- **The odd cocycles of exponent `0`** are the everywhere unramified homomorphisms: the locally
 constant additive maps `z` with `z (g * h) = z g + z h` vanishing on the inertia groups at all the
 finite places. -/
-theorem mem_shaOdd_zero_iff :
-    z ∈ shaOdd ℓ hc O 0 ν ↔ IsLocallyConstant z ∧ (∀ g h, z (g * h) = z g + z h) ∧
+theorem mem_oddCocycles_zero_iff :
+    z ∈ oddCocycles ℓ hc O 0 ν ↔ IsLocallyConstant z ∧ (∀ g h, z (g * h) = z g + z h) ∧
       ∀ g ∈ inertiaAbove E Ω Set.univ, z g = 0 := by
-  simp only [shaOdd, mem_cocycleSelmerModule_iff, ↓reduceIte, ← inertiaAbove_union,
+  simp only [oddCocycles, mem_cocycleSelmerModule_iff, ↓reduceIte, ← inertiaAbove_union,
     Set.compl_union_self, tateTwistChar_apply, pow_zero, Units.val_one, map_one, one_smul,
     Set.mem_empty_iff_false, IsEmpty.forall_iff, implies_true, and_true]
 
-/-- **The odd classes of nonzero exponent, elementwise**: for `e ≠ 0`, `z` is an odd class exactly
-when it is a locally constant cocycle for `cyc^{−e}`, unramified outside `ℓ`, vanishing on the
-local set above `ℓ`, and negated by conjugation by `c`. -/
-theorem mem_shaOdd_iff_of_ne_zero (he : e ≠ 0) :
-    z ∈ shaOdd ℓ hc O e ν ↔ IsLocallyConstant z ∧
+/-- **The odd cocycles of nonzero exponent, elementwise**: for `e ≠ 0`, `z` is an odd cocycle
+exactly when it is a locally constant cocycle for `cyc^{−e}`, unramified outside `ℓ`, vanishing on
+the local set above `ℓ`, and negated by conjugation by `c`. -/
+theorem mem_oddCocycles_iff_of_ne_zero (he : e ≠ 0) :
+    z ∈ oddCocycles ℓ hc O e ν ↔ IsLocallyConstant z ∧
       (∀ g h, z (g * h) = z g + tateTwistChar ℓ E Ω O e g • z h) ∧
       (∀ g ∈ inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal}ᶜ, z g = 0) ∧
       (∀ g ∈ cyclotomicKerAbove ℓ E Ω, z g = 0) ∧
       ∀ g, z ((complexConj E).toRingEquiv.algAutCongr c hc g) = -z g := by
-  simp only [shaOdd, he, ↓reduceIte]
+  simp only [oddCocycles, he, ↓reduceIte]
   rw [mem_cocycleSelmerModule_cocycleEigenRelations_iff]
   simp only [mem_cocycleSelmerModule_iff, Set.mem_union, or_imp, forall_and, neg_smul, one_smul,
     Set.mem_empty_iff_false, IsEmpty.forall_iff, implies_true, and_true, and_assoc]
@@ -331,37 +337,37 @@ theorem mem_shaOdd_iff_of_ne_zero (he : e ≠ 0) :
 variable (hcc : ∀ x, c (c x) = x)
 include hcc
 
-/-- **The even part of a cocycle is an even class.** Let `c` be an involution of `Ω` restricting to
-the complex conjugation of `E`. If `z` is a locally constant cocycle in `(O/ℓ^ν)(−e)`, unramified
-outside the places above `ℓ` and `S ∪ conj S` and vanishing on the elements of the decomposition
-groups above `ℓ` with trivial cyclotomic character, then `z + z ∘ (g ↦ g^c)` lies in
-`Ev_e(O, S, ν)`. -/
-theorem add_comp_algAutCongr_mem_evenClasses
+/-- **The even part of a cocycle is an even cocycle.** Let `c` be an involution of `Ω` restricting
+to the complex conjugation of `E`. If `z` is a locally constant cocycle in `(O/ℓ^ν)(−e)`,
+unramified outside the places above `ℓ` and `S ∪ conj S` and vanishing on the elements of the
+decomposition groups above `ℓ` with trivial cyclotomic character, then `z + z ∘ (g ↦ g^c)` lies in
+`Ev_e^{coc}(O, S, ν)`. -/
+theorem add_comp_algAutCongr_mem_evenCocycles
     (hz : z ∈ cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
       (inertiaAbove E Ω ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ ∪
         cyclotomicKerAbove ℓ E Ω) ∅) :
-    z + z ∘ (complexConj E).toRingEquiv.algAutCongr c hc ∈ evenClasses ℓ hc O e ν S :=
+    z + z ∘ (complexConj E).toRingEquiv.algAutCongr c hc ∈ evenCocycles ℓ hc O e ν S :=
   add_comp_mem_cocycleSelmerModule_cocycleEigenRelations_one (map_mul _)
     (RingEquiv.continuous_algAutCongr _ c hc) (RingEquiv.algAutCongr_algAutCongr _ c hc hcc)
     (tateTwistChar_algAutCongr hc e) (mapsTo_algAutCongr hc S) hz
 
-/-- **The odd part of a cocycle is an odd class.** Let `c` be an involution of `Ω` restricting to
+/-- **The odd part of a cocycle is an odd cocycle.** Let `c` be an involution of `Ω` restricting to
 the complex conjugation of `E`, and `e ≠ 0`. If `z` is a locally constant cocycle in
 `(O/ℓ^ν)(−e)`, unramified outside the places above `ℓ` and vanishing on the elements of the
-decomposition groups above `ℓ` with trivial cyclotomic character, then `z − z ∘ (g ↦ g^c)` lies in
-`Sha_e(O, ν)`. -/
-theorem sub_comp_algAutCongr_mem_shaOdd (he : e ≠ 0)
+decomposition groups above `ℓ` with trivial cyclotomic character, then `z − z ∘ (g ↦ g^c)` is an
+odd cocycle. -/
+theorem sub_comp_algAutCongr_mem_oddCocycles (he : e ≠ 0)
     (hz : z ∈ cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
       (inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal}ᶜ ∪ cyclotomicKerAbove ℓ E Ω) ∅) :
-    z - z ∘ (complexConj E).toRingEquiv.algAutCongr c hc ∈ shaOdd ℓ hc O e ν := by
+    z - z ∘ (complexConj E).toRingEquiv.algAutCongr c hc ∈ oddCocycles ℓ hc O e ν := by
   have hX := mapsTo_algAutCongr (ℓ := ℓ) hc ∅
   simp only [Set.union_empty, Set.image_empty] at hX
-  simp only [shaOdd, he, ↓reduceIte]
+  simp only [oddCocycles, he, ↓reduceIte]
   exact sub_comp_mem_cocycleSelmerModule_cocycleEigenRelations_neg_one (map_mul _)
     (RingEquiv.continuous_algAutCongr _ c hc) (RingEquiv.algAutCongr_algAutCongr _ c hc hcc)
     (tateTwistChar_algAutCongr hc e) hX hz
 
-end Classes
+end Cocycles
 
 section Detection
 
@@ -371,7 +377,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[ℓ
 element of `O/ℓ^ν` killed by every additive `u : O/ℓ^ν → ℤ_ℓ/ℓ^ν` is `0`. Here `ℤ_ℓ/ℓ^ν` is
 `ℤ/ℓ^ν` (`PadicInt.quotientSpanPowEquivZMod`), and the additive maps to `ℤ/ℓ^ν` separate the points
 of a group killed by `ℓ^ν` (`TauCeti.exists_addMonoidHom_zmod_apply_ne_zero`). These `u` induce
-the maps `u_*` of even classes (`TauCeti.GaloisRep.comp_mem_evenClasses`). -/
+the maps `u_*` of even cocycles (`TauCeti.GaloisRep.comp_mem_evenCocycles`). -/
 theorem eq_zero_of_forall_addMonoidHom_apply_eq_zero {b : O ⧸ Ideal.span {(ℓ : O) ^ ν}}
     (hb : ∀ u : (O ⧸ Ideal.span {(ℓ : O) ^ ν}) →+ ℤ_[ℓ] ⧸ Ideal.span {(ℓ : ℤ_[ℓ]) ^ ν},
       u b = 0) :
