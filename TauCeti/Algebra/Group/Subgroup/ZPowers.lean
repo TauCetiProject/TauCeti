@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Data.ZMod.QuotientGroup
+import Mathlib.GroupTheory.NoncommCoprod
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
@@ -46,6 +48,10 @@ but does not name a generator, which is what a transport along an isomorphism ou
 needs. Through it, two elements of the same order, possibly in different groups, generate
 isomorphic cyclic subgroups, by an isomorphism sending one to the other.
 
+Inside a cyclic subgroup `⟨g⟩` a finite subgroup is determined by its order. Two commuting
+elements whose cyclic subgroups meet trivially generate the direct product of those cyclic groups;
+this is how a subgroup `ℤ/n × ℤ/n` is exhibited from two commuting elements of order `n`.
+
 Two generators of the same cyclic group differ by a power whose exponent is coprime to the
 group's cardinality. In a finite group that exponent can be chosen to be a natural number, and
 when the cardinality is a prime power `p ^ k` it can be chosen coprime to `p`.
@@ -70,6 +76,11 @@ over its subgroup of squares when `-1 ≠ 1`.
 * `Subgroup.zpowersMulEquivOfOrderOfEq`, with its additive form
   `AddSubgroup.zmultiplesAddEquivOfAddOrderOfEq`: `⟨a⟩ ≃* ⟨b⟩`, `a ↦ b`, for `a` and `b` of the
   same order
+* `Subgroup.eq_iff_card_eq_of_le_zpowers`, with its additive form
+  `AddSubgroup.eq_iff_card_eq_of_le_zmultiples`: two subgroups of `⟨g⟩`, one of them finite, are
+  equal exactly when they have the same cardinality
+* `Commute.nonempty_mulEquiv_zpowers_sup_zpowers`: commuting `a` and `b` with `⟨a⟩ ∩ ⟨b⟩ = 1`
+  generate a subgroup isomorphic to `ℤ/(orderOf a) × ℤ/(orderOf b)`
 * `Subgroup.exists_coprime_zpow_of_generators`, and its additive form
   `AddSubgroup.exists_coprime_zsmul_of_generators`: two generators differ by an integer power or
   multiple coprime to the group's cardinality.
@@ -205,6 +216,22 @@ theorem zpowersMulEquivOfOrderOfEq_mk_self {G G' : Type*} [Group G] [Group G'] {
     zpowersMulEquivOfOrderOfEq h ⟨a, mem_zpowers a⟩ = ⟨b, mem_zpowers b⟩ :=
   mulEquivOfOrderOfEq_apply_gen ..
 
+/-- **Subgroups of a cyclic subgroup are determined by their order**: two subgroups of `⟨g⟩`, one
+of them finite, are equal exactly when they have the same cardinality. -/
+@[to_additive
+  /-- **Subgroups of a cyclic additive subgroup are determined by their order**: two subgroups of
+  `⟨g⟩`, one of them finite, are equal exactly when they have the same cardinality. -/]
+theorem eq_iff_card_eq_of_le_zpowers {G : Type*} [Group G] {g : G} {H K : Subgroup G} [Finite H]
+    (hH : H ≤ zpowers g) (hK : K ≤ zpowers g) : H = K ↔ Nat.card H = Nat.card K := by
+  refine ⟨fun h => h ▸ rfl, fun hcard => ?_⟩
+  have : Finite K := Nat.finite_of_card_ne_zero (hcard ▸ Nat.card_pos.ne')
+  have : Finite (H.subgroupOf (zpowers g)) := .of_equiv _ (subgroupOfEquivOfLe hH).toEquiv.symm
+  have : Finite (K.subgroupOf (zpowers g)) := .of_equiv _ (subgroupOfEquivOfLe hK).toEquiv.symm
+  rw [← inf_of_le_left hH, ← inf_of_le_left hK, ← subgroupOf_inj,
+    IsCyclic.subgroup_eq_iff_card_eq, Nat.card_congr (subgroupOfEquivOfLe hH).toEquiv,
+    Nat.card_congr (subgroupOfEquivOfLe hK).toEquiv]
+  exact hcard
+
 /-- If `q` and `r` both generate a group, then `r` is an integer power of `q` with exponent
 coprime to the cardinality of the group. This includes infinite cyclic groups, whose
 `Nat.card` is zero. -/
@@ -312,3 +339,36 @@ theorem relIndex_map_powMonoidHom_two_zpowers_neg_one {G : Type*} [CommGroup G] 
   exact orderOf_eq_prime neg_one_sq h
 
 end Subgroup
+
+namespace Commute
+
+open Subgroup
+
+/-- **Commuting elements with independent cyclic subgroups generate their direct product**: if
+`a` and `b` commute and `⟨a⟩ ∩ ⟨b⟩ = 1`, then `⟨a⟩ ⊔ ⟨b⟩ ≅ ℤ/(orderOf a) × ℤ/(orderOf b)`. An
+element of infinite order contributes a factor `ZMod 0 = ℤ`. -/
+theorem nonempty_mulEquiv_zpowers_sup_zpowers {G : Type*} [Group G] {a b : G}
+    (hab : Commute a b) (hd : Disjoint (zpowers a) (zpowers b)) :
+    Nonempty ((zpowers a ⊔ zpowers b : Subgroup G) ≃*
+      Multiplicative (ZMod (orderOf a)) × Multiplicative (ZMod (orderOf b))) := by
+  -- Each cyclic factor is the range of an injective homomorphism out of `ℤ / orderOf`.
+  have key (g : G) : ∃ f : Multiplicative (ZMod (orderOf g)) →* G,
+      Function.Injective f ∧ f.range = zpowers g := by
+    have e := zmodCyclicMulEquiv (inferInstance : IsCyclic (zpowers g))
+    rw [Nat.card_zpowers] at e
+    refine ⟨(zpowers g).subtype.comp e.toMonoidHom, Subtype.val_injective.comp e.injective, ?_⟩
+    rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr e.surjective, ← MonoidHom.range_eq_map,
+      range_subtype]
+  obtain ⟨f, hf, hfr⟩ := key a
+  obtain ⟨g, hg, hgr⟩ := key b
+  have comm (m n) : Commute (f m) (g n) := by
+    obtain ⟨i, hi⟩ := mem_zpowers_iff.mp (hfr ▸ MonoidHom.mem_range.mpr ⟨m, rfl⟩ : f m ∈ zpowers a)
+    obtain ⟨j, hj⟩ := mem_zpowers_iff.mp (hgr ▸ MonoidHom.mem_range.mpr ⟨n, rfl⟩ : g n ∈ zpowers b)
+    rw [← hi, ← hj]
+    exact hab.zpow_zpow i j
+  have hinj := (MonoidHom.noncommCoprod_injective f g comm).mpr ⟨hf, hg, hfr ▸ hgr ▸ hd⟩
+  have hrange := MonoidHom.noncommCoprod_range f g comm
+  rw [hfr, hgr] at hrange
+  exact ⟨((MonoidHom.ofInjective hinj).trans (MulEquiv.subgroupCongr hrange)).symm⟩
+
+end Commute
