@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Neuromanifold.Convolution.Composition
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Polynomial.OfFn
 
 /-!
 # A linear convolutional network is one convolution
@@ -51,19 +52,6 @@ namespace TauCeti.Neuromanifold
 
 variable {K : Type*} [CommSemiring K] [DecidableEq K]
 
-/-- The coefficients of `v(X) · w(X^s)`: coefficient `q` collects the products `w j * v i` with
-`s * j + i = q`. -/
-private theorem coeff_ofFn_mul_ofFn_comp_X_pow {k l : ℕ} (v : Fin k → K) (w : Fin l → K)
-    (s q : ℕ) :
-    (ofFn k v * (ofFn l w).comp (X ^ s)).coeff q =
-      ∑ j : Fin l, ∑ i : Fin k, if s * j + i = q then w j * v i else 0 := by
-  simp only [ofFn_eq_sum_monomial, sum_comp, monomial_comp, Finset.sum_mul_sum, ← pow_mul,
-    C_mul_X_pow_eq_monomial, monomial_mul_monomial, finsetSum_coeff, coeff_monomial,
-    Finsupp.single_apply]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-  rw [mul_comm (v i), add_comm (i : ℕ)]
-
 /-- Composing two valid convolutions gives a valid convolution: stride `s` with filter `v`
 followed by stride `t` with filter `w` is stride `s * t` with filter polynomial `v(X) · w(X^s)`
 (Kohn–Merkh–Montúfar–Trager, Proposition 2.2 and Remark 2.8). Any length equation `h` for the
@@ -91,7 +79,7 @@ theorem convolution_comp_convolution {n m p k l s t r : ℕ} (h₁ : n = s * (m 
     omega
   rw [Finset.sum_eq_single (⟨s * j + i, hlt⟩ : Fin r)
     (fun q _ hq => ite_eq_right fun hq' => hq (Fin.ext hq'.symm)) (by simp), ite_eq_left rfl,
-    ← mul_assoc]
+    mul_comm (v i) (w j), ← mul_assoc]
   congr 2
   ext
   simp only [convolutionIndex_val]
@@ -150,7 +138,8 @@ theorem width_zero_eq_compositeLength (A : ConvolutionSpec R L)
     omega
   | succ L ih =>
     have h₀ := A.length_eq 0
-    have h₁ := ih A.tail (fun i => hk i.succ) hm
+    have h₁ := ih A.tail (fun i => hk i.succ)
+      (by simpa only [toMLPSpec_tail, MLPSpec.tail_width, Fin.succ_last] using hm)
     have hk₀ := hk 0
     have hr := A.tail.compositeLength_pos
     simp only [toMLPSpec_tail, MLPSpec.tail_width, Fin.succ_zero_eq_one, Fin.succ_last,
@@ -247,14 +236,16 @@ theorem realizeWeights_eq_convolution (A : ConvolutionSpec K L) (hact : ∀ j, A
       rw [coeff_one, ite_eq_right fun h => hj (Fin.ext h), zero_mul]
   | succ L ih =>
     have h₁ := A.length_eq 0
-    have h₂ := A.tail.width_zero_eq_compositeLength (fun i => hk i.succ) hm
+    have hm' : 0 < A.tail.width (Fin.last L) := by
+      simpa only [toMLPSpec_tail, MLPSpec.tail_width, Fin.succ_last] using hm
+    have h₂ := A.tail.width_zero_eq_compositeLength (fun i => hk i.succ) hm'
     have h : A.width 0 = (A.stride 0 * ∏ i, A.tail.stride i) * (A.tail.width (Fin.last L) - 1) +
-        A.compositeLength :=
-      -- After splitting off `s_0`, the strides and output width of `A.tail` are those of `A`
-      -- from layer `1` on, by definition of `ConvolutionSpec.tail`.
-      (A.width_zero_eq_compositeLength hk hm).trans (by rw [Fin.prod_univ_succ]; rfl)
+        A.compositeLength := by
+      simp only [A.width_zero_eq_compositeLength hk hm, Fin.prod_univ_succ, tail_stride,
+        toMLPSpec_tail, MLPSpec.tail_width, Fin.succ_last]
     rw [realizeWeights_eq_tail_comp,
-      ih A.tail (fun j => hact _) (fun i => hk i.succ) hm (Fin.tail w),
+      ih A.tail (fun j => (MLPSpec.tail_activation _ j).trans (hact _)) (fun i => hk i.succ) hm'
+        (Fin.tail w),
       A.toMLPSpec.layerActivation_eq_id_of_activation_eq_id hact, activation_id,
       Function.id_comp]
     have hP : ofFn (A.filterLength 0) (w 0) * (ofFn A.tail.compositeLength
@@ -263,6 +254,9 @@ theorem realizeWeights_eq_convolution (A : ConvolutionSpec K L) (hact : ∀ j, A
       (congrArg (fun P => ofFn _ (w 0) * P.comp (X ^ A.stride 0))
         (ofFn_comp_toFn_eq_id_of_natDegree_lt (A.tail.natDegree_compositeFilterPoly_lt _))).trans
           (A.compositeFilterPoly_succ w).symm
+    -- `h₁` ends at width `A.width (Fin.succ 0)` and `h₂` starts at `A.tail.width 0`, which are
+    -- equal by definition of `ConvolutionSpec.tail`; `realizeWeights_eq_tail_comp` already
+    -- composes the two layers at this width.
     refine (convolution_comp_convolution h₁ h₂ h _ _).trans ?_
     rw [hP]
     -- The two convolutions differ only in how the stride `Π_i s_i` is written.
