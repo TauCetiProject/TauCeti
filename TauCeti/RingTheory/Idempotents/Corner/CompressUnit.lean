@@ -31,8 +31,17 @@ diagonal matrix unit and `f = 1`, the compression `e f e = e` is the identity of
 The two unit conditions pass along a chain. Let `g` be a third element with `e f g = e g` and
 `g f e = g e`. The elements `e f` and `f w` give an isomorphism of corner rings `fAf ≃+* eAe`,
 `d ↦ e f d f w`, and `e g e` is the product of the image of `f g f` with `e f e`. So `e g e` is a
-unit of `eAe` as soon as `f g f` is a unit of `fAf`. When moreover `g` is idempotent, the
-isomorphism `Ae ≃ Ag` is the composite of `Ae ≃ Af` and `Af ≃ Ag`.
+unit of `eAe` as soon as `f g f` is a unit of `fAf`.
+
+This alone does not make `Ae` and `Ag` isomorphic: with `e = f` a diagonal matrix unit of
+`M₂(k)` and `g = 1`, every hypothesis above holds. Suppose moreover that `g` is idempotent and
+that the compression `g f g` of `f` is a unit of the corner `gAg`. Then `Af ≃ Ag` is defined,
+and the statement above for the reversed chain `g`, `f`, `e`, whose two equations are the same
+`g f e = g e` and `e f g = e g`, shows that `g e g` is a unit of `gAg`. So `Ae ≃ Ag` is defined
+too, and it is the composite of `Ae ≃ Af` and `Af ≃ Ag`.
+
+The identities and the unit statements in the corners use no identity of `A`, and are stated for
+a non-unital semiring. The left ideals `Ae` and `Af` are taken in a semiring.
 
 The motivating case is the group algebra `A` of a finite group of Lie type, with `e` and `f` the
 averaging idempotents of the unipotent radicals of two parabolic subgroups with the same Levi
@@ -55,7 +64,7 @@ subgroup.
 * `IsIdempotentElem.spanSingletonLinearEquivOfIsUnitCompress`: the isomorphism `Ae ≃ₗ[A] Af`
   given by right multiplication by `f`, when `e f e` and `f e f` are units of their corners.
 * `IsIdempotentElem.spanSingletonLinearEquivOfIsUnitCompress_trans`: these isomorphisms compose
-  along a chain with `e f g = e g`.
+  along a chain of idempotents with `e f g = e g`, when all three are defined.
 
 ## References
 
@@ -72,7 +81,9 @@ namespace IsIdempotentElem
 
 open TauCeti
 
-variable {A : Type*} [Semiring A] {e f : A}
+section NonUnitalSemiring
+
+variable {A : Type*} [NonUnitalSemiring A] {e f : A}
 
 /-- If the compression `e f e` is a unit of the corner `eAe`, with inverse `w` there, then
 `e f w = e`. -/
@@ -163,6 +174,12 @@ theorem isUnit_compress_of_mul_mul_eq {g : A} (he : IsIdempotentElem e) (hf : Is
   rw [← key]
   exact (hfg.map _).mul hef
 
+end NonUnitalSemiring
+
+section Semiring
+
+variable {A : Type*} [Semiring A] {e f : A}
+
 /-- **Idempotents with unit compressions have isomorphic left ideals.** If the compressions
 `e f e` and `f e f` of two idempotents are units of the corners `eAe` and `fAf`, then right
 multiplication by `f` is an isomorphism of left ideals `Ae ≃ₗ[A] Af`. Its inverse is right
@@ -192,9 +209,10 @@ theorem coe_spanSingletonLinearEquivOfIsUnitCompress_symm_apply (he : IsIdempote
     coe_spanSingletonLinearEquivOfMulEq_apply, ← mul_assoc,
     (mem_span_singleton_iff_mul_eq_self hf).1 y.property]
 
-/-- **The isomorphisms of left ideals compose along a chain.** For idempotents `e`, `f` and `g`
-with `e f g = e g`, the isomorphism `Ae ≃ₗ[A] Af` followed by the isomorphism `Af ≃ₗ[A] Ag` is
-the isomorphism `Ae ≃ₗ[A] Ag`. -/
+/-- **The isomorphisms of left ideals compose along a chain.** Let `e`, `f` and `g` be
+idempotents with `e f g = e g`, each pair of which has unit compressions to each other's corners.
+Then the isomorphism `Ae ≃ₗ[A] Af` followed by the isomorphism `Af ≃ₗ[A] Ag` is the isomorphism
+`Ae ≃ₗ[A] Ag`. -/
 theorem spanSingletonLinearEquivOfIsUnitCompress_trans {g : A} (he : IsIdempotentElem e)
     (hf : IsIdempotentElem f) (hg : IsIdempotentElem g) (hef : IsUnit (he.compress f))
     (hfe : IsUnit (hf.compress e)) (hfg : IsUnit (hf.compress g)) (hgf : IsUnit (hg.compress f))
@@ -208,5 +226,7 @@ theorem spanSingletonLinearEquivOfIsUnitCompress_trans {g : A} (he : IsIdempoten
       coe_spanSingletonLinearEquivOfIsUnitCompress_apply,
       ← (mem_span_singleton_iff_mul_eq_self he).1 x.property, mul_assoc, mul_assoc, ← mul_assoc e,
       h, mul_assoc]
+
+end Semiring
 
 end IsIdempotentElem

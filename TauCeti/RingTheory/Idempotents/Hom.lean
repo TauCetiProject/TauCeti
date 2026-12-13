@@ -53,7 +53,8 @@ distinguished family of idempotents, since the corner inherits the grading of `A
   `Ae ≅ Af` exactly when such elements exist
   (`IsIdempotentElem.nonempty_linearEquiv_span_singleton_iff_exists_mul_eq`).
 * `IsIdempotentElem.cornerRingEquivOfMulEq`: such elements also give the isomorphism of corner
-  rings `eAe ≃+* fAf`, `c ↦ b c a`.
+  rings `eAe ≃+* fAf`, `c ↦ b c a`. This needs no identity in `A`, so it is stated for a
+  non-unital semiring.
 * `IsIdempotentElem.nonempty_linearEquiv_span_singleton_iff_exists_smul_ne_zero`: when `Ae` is
   simple, a simple module is isomorphic to `Ae` exactly when `e` does not act on it by zero.
 
@@ -318,6 +319,12 @@ theorem nonempty_linearEquiv_span_singleton_iff_exists_mul_eq (he : IsIdempotent
   · rintro ⟨a, b, hab, hba⟩
     exact ⟨he.spanSingletonLinearEquivOfMulEq hf hab hba⟩
 
+end Semiring
+
+section NonUnitalSemiring
+
+variable {A : Type*} [NonUnitalSemiring A] {e f : A}
+
 /-- When `a * b = e` and `b * a = f`, the element `b c a` lies in the corner `fAf` for every `c`
 in the corner `eAe`. -/
 private theorem mul_val_mul_mem_corner (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
@@ -367,7 +374,7 @@ theorem symm_cornerRingEquivOfMulEq (he : IsIdempotentElem e) (hf : IsIdempotent
     (he.cornerRingEquivOfMulEq hf hab hba).symm = hf.cornerRingEquivOfMulEq he hba hab :=
   (rfl)
 
-end Semiring
+end NonUnitalSemiring
 
 section Ring
 
