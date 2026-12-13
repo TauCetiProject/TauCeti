@@ -28,8 +28,8 @@ where `M` bounds the `h i` (`TauCeti.Potential.measure_le_abs_sum_le_of_isGibbs`
 sets whose size tends to infinity, the averages `#Λ⁻¹ ∑_{i ∈ Λ} h i` tend to `0` in probability
 under every Gibbs measure (`TauCeti.Potential.tendstoInMeasure_codingAverage`). No uniqueness of
 the Gibbs measure and no ergodicity is needed. This weak law is what makes the coding contrasts of
-Besag's coding estimator converge: the centred log-likelihood ratios of the coding sites are such
-functions `h i`.
+Besag's coding estimator converge: when they are bounded, the centred log-likelihood ratios of the
+coding sites are such functions `h i`.
 
 The reason is conditional independence. By the coding lemma
 (`TauCeti.Potential.gibbsDistributionWith_eq_map_pi_of_isIndepSet`), given the configuration `ω` off
