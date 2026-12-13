@@ -283,6 +283,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
   (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
 
+/-- In dimension two the Ricci tensor is half of scalar curvature times the metric. -/
+theorem ricciTensor_eq_scalarCurvature_div_two_mul_inner_of_finrank_eq_two
+    (hdim : Module.finrank ℝ E = 2) (x : M) (u v : TangentSpace I x) :
+    g.ricciTensor x u v = g.scalarCurvature x / 2 * g.inner x u v := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _) :=
+    ⟨g.inner, g.contMDiff, g.inner_eq⟩
+  have hRic := CovariantDerivative.ricciTensor_eq_scalarCurvature_div_two_smul
+    (CovariantDerivative.leviCivitaConnection I M)
+    (CovariantDerivative.isMetricCompatible_leviCivitaConnection I) (x := x)
+    (by rw [TauCeti.finrank_tangentSpace, hdim])
+  rw [g.ricciTensor_def, g.scalarCurvature_def, hRic]
+  simp only [LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul, g.inner_eq]
+
 /-- **Constant curvature on a surface.** A smooth metric on a surface has constant curvature `κ`,
 in the tensor form `R(w, u)v = κ (⟨u, v⟩ w - ⟨w, v⟩ u)`, exactly when its scalar curvature is the
 constant `2 κ`. In particular it has constant curvature `-1` exactly when its scalar curvature
