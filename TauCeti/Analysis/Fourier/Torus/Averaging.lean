@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.Normed.Group.Bounded
@@ -42,38 +43,38 @@ open _root_.UnitAddTorus
 variable {d E : Type*} [Fintype d]
   [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-private theorem integrable_periodic_smul {k : EuclideanSpace ℝ d → E} (hk : Integrable k)
-    (g : C(UnitAddTorus d, ℂ)) (R : ℝ) :
-    Integrable fun x ↦ g (fun i ↦ ((R • x) i : UnitAddCircle)) • k x := by
-  apply hk.bdd_smul ‖g‖
-  · exact (g.continuous.comp (continuous_euclidean_coe.comp
-      (continuous_const_smul R))).aestronglyMeasurable
-  · exact .of_forall fun x ↦ g.norm_coe_le_norm _
-
 private def periodicAverage {k : EuclideanSpace ℝ d → E} (hk : Integrable k) (R : ℝ) :
     C(UnitAddTorus d, ℂ) →L[ℂ] E :=
-  LinearMap.mkContinuous
-    { toFun g := ∫ x, g (fun i ↦ ((R • x) i : UnitAddCircle)) • k x
-      map_add' g h := by
-        simp only [add_apply, add_smul]
-        exact integral_add (integrable_periodic_smul hk g R) (integrable_periodic_smul hk h R)
-      map_smul' c g := by
-        simp only [smul_apply, RingHom.id_apply, smul_assoc]
-        exact integral_smul c _ }
-    (∫ x, ‖k x‖) fun g ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk]
-      calc
-        _ ≤ ∫ x, ‖g (fun i ↦ ((R • x) i : UnitAddCircle)) • k x‖ := norm_integral_le_integral_norm _
-        _ ≤ ∫ x, ‖g‖ * ‖k x‖ := by
-          apply integral_mono (integrable_periodic_smul hk g R).norm (hk.norm.const_mul _)
-          intro x
-          simp only [norm_smul]
-          exact mul_le_mul_of_nonneg_right (g.norm_coe_le_norm _) (norm_nonneg _)
-        _ = _ := by rw [integral_const_mul, mul_comm]
+  ((ContinuousLinearMap.lsmul ℂ ℂ).boundedContinuousFunctionIntegralCLM hk).comp
+    ((BoundedContinuousFunction.compContinuousCLM ℂ ℂ
+      ⟨fun x ↦ fun i ↦ ((R • x) i : UnitAddCircle),
+        continuous_euclidean_coe.comp (continuous_const_smul R)⟩).comp
+      (ContinuousMap.linearIsometryBoundedOfCompact
+        (UnitAddTorus d) ℂ ℂ).toLinearIsometry.toContinuousLinearMap)
 
 private theorem periodicAverage_apply {k : EuclideanSpace ℝ d → E} (hk : Integrable k)
     (R : ℝ) (g : C(UnitAddTorus d, ℂ)) :
-    periodicAverage hk R g = ∫ x, g (fun i ↦ ((R • x) i : UnitAddCircle)) • k x := (rfl)
+    periodicAverage hk R g = ∫ x, g (fun i ↦ ((R • x) i : UnitAddCircle)) • k x := by
+  simp [periodicAverage]
+
+private theorem norm_periodicAverage_le {k : EuclideanSpace ℝ d → E} (hk : Integrable k)
+    (R : ℝ) : ‖periodicAverage hk R‖ ≤ ∫ x, ‖k x‖ := by
+  have hcomp := BoundedContinuousFunction.norm_compContinuousCLM_le_one (β := ℂ) (𝕜 := ℂ)
+    (⟨fun x : EuclideanSpace ℝ d ↦ fun i ↦ ((R • x) i : UnitAddCircle),
+      continuous_euclidean_coe.comp (continuous_const_smul R)⟩)
+  have hnorm := (ContinuousMap.linearIsometryBoundedOfCompact
+    (UnitAddTorus d) ℂ ℂ).toLinearIsometry.norm_toContinuousLinearMap_le
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  have hle := (ContinuousLinearMap.lsmul ℂ ℂ (E := E)).norm_boundedContinuousFunctionIntegralCLM_le
+    hk
+  calc
+    _ ≤ (1 * ∫ x, ‖k x‖) * (1 * 1) := by
+      gcongr
+      · exact hle.trans (mul_le_mul_of_nonneg_right
+          ContinuousLinearMap.opNorm_lsmul_le (integral_nonneg fun x ↦ norm_nonneg _))
+      · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hcomp hnorm
+          (norm_nonneg _) zero_le_one)
+    _ = _ := by ring
 
 private theorem tendsto_periodicAverage_mFourier {k : EuclideanSpace ℝ d → E}
     (hk : Integrable k) (n : d → ℤ) :
@@ -121,8 +122,7 @@ theorem tendsto_integral_periodic_smul {k : EuclideanSpace ℝ d → E} (hk : In
     (ContinuousLinearMap.smulRight (mFourierCoeffContinuousMapCLM 0) (∫ x, k x))
   have hB (g : C(UnitAddTorus d, ℂ)) : B g = (∫ z, g z) • ∫ x, k x := by
     simp [B, mFourierCoeff_zero_eq_integral]
-  have hbound (R : ℝ) : ‖A R‖ ≤ ∫ x, ‖k x‖ :=
-    LinearMap.mkContinuous_norm_le _ (integral_nonneg fun x ↦ norm_nonneg _) _
+  have hbound (R : ℝ) : ‖A R‖ ≤ ∫ x, ‖k x‖ := norm_periodicAverage_le hk R
   have hEq : Equicontinuous (fun R g ↦ A R g) :=
     (LipschitzWith.uniformEquicontinuous _ (Real.toNNReal (∫ x, ‖k x‖)) fun R ↦
       (A R).lipschitzWith.weaken (by
@@ -143,8 +143,9 @@ theorem tendsto_integral_periodic_smul {k : EuclideanSpace ℝ d → E} (hk : In
   have htop : (⊤ : Submodule ℂ C(UnitAddTorus d, ℂ)) ≤ S := by
     rw [← span_mFourier_closure_eq_top]
     exact Submodule.topologicalClosure_minimal _ hspan hclosed
-  have h := htop (Submodule.mem_top : g ∈ ⊤)
-  exact (hB g) ▸ h
+  have h : Tendsto (fun R ↦ A R g) atTop (𝓝 (B g)) :=
+    htop (Submodule.mem_top : g ∈ ⊤)
+  simpa only [A, periodicAverage_apply, hB] using h
 
 /-- Real-valued periodic averaging against an arbitrary integrable real window. -/
 theorem tendsto_integral_periodic_mul {k : EuclideanSpace ℝ d → ℝ} (hk : Integrable k)
