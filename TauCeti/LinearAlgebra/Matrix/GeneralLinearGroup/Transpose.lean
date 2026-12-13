@@ -11,8 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 # Transposition on the general linear group
 
 Mathlib's transpose equivalence identifies a general linear group with its opposite group.
-This file records that applying the equivalence twice recovers the original invertible matrix, and
-that transposition preserves the positive-determinant subgroup `Matrix.GLPos`.
+This file records that applying the equivalence twice recovers the original invertible matrix,
+that transposition preserves the positive-determinant subgroup `Matrix.GLPos`, and that it commutes
+with applying a ring homomorphism entrywise.
 
 It also records how an invertible matrix `g` acts by congruence `X ↦ g X gᵀ` on square matrices:
 congruence by `g⁻¹` undoes it, so it is injective, and it intertwines conjugation by `g`, in that
@@ -28,6 +29,8 @@ congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g 
   a congruate `g C gᵀ` is the congruate of `N C Nᵀ`.
 * `Matrix.GeneralLinearGroup.mul_mul_transpose_eq_iff_transpose_mul_mul_eq`: for `C B = 1`,
   `g C gᵀ = C` exactly when `gᵀ B g = B`.
+* `RingHom.map_unop_transposeMulEquiv`: applying a ring homomorphism entrywise commutes with
+  transposition.
 -/
 
 public section
@@ -107,3 +110,19 @@ theorem mul_mul_transpose_eq_iff_transpose_mul_mul_eq {B C : Matrix n n R} (hCB 
   rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose] at this
 
 end Matrix.GeneralLinearGroup
+
+namespace RingHom
+
+open Matrix
+
+variable {m A B : Type*} [Fintype m] [DecidableEq m] [CommRing A] [CommRing B]
+
+/-- Applying a ring homomorphism entrywise commutes with transposition. -/
+theorem map_unop_transposeMulEquiv (f : A →+* B) (g : GL m A) :
+    GeneralLinearGroup.map f (GeneralLinearGroup.transposeMulEquiv m g).unop =
+      (GeneralLinearGroup.transposeMulEquiv m (GeneralLinearGroup.map f g)).unop :=
+  Units.ext <| Matrix.ext fun _ _ ↦ by
+    simp only [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_unop_transposeMulEquiv,
+      Matrix.transpose_apply]
+
+end RingHom

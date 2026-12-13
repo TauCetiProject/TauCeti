@@ -21,6 +21,8 @@ is an anti-involution of the matrix ring and of the special linear group.
 * `Matrix.antitranspose`: the reflection of a square matrix in its antidiagonal.
 * `Matrix.antitranspose_one`, `Matrix.antitranspose_add`: the antitranspose fixes `1` and is
   additive.
+* `Matrix.antitranspose_single`: the antitranspose sends the matrix unit at `(i, j)` to the
+  matrix unit at `(rev j, rev i)`.
 * `Matrix.antitranspose_mul`: the antitranspose reverses products.
 * `Matrix.det_antitranspose`: the antitranspose preserves determinants.
 * `Matrix.antitranspose_fin_two`: the antitranspose of `(a b; c d)` is `(d b; c a)`.
@@ -82,6 +84,14 @@ theorem antitranspose_smul {β : Type*} [SMul β α] (c : β) (A : Matrix (Fin m
     (c • A).antitranspose = c • A.antitranspose := by
   ext i j
   simp
+
+/-- The antitranspose sends the matrix unit at `(i, j)` to the matrix unit at `(rev j, rev i)`. -/
+@[simp]
+theorem antitranspose_single [Zero α] (i j : Fin m) (a : α) :
+    (single i j a).antitranspose = single j.rev i.rev a := by
+  unfold antitranspose
+  rw [transpose_single]
+  exact submatrix_single_equiv Fin.revPerm Fin.revPerm j i a
 
 /-- The antitranspose reverses products. -/
 theorem antitranspose_mul [AddCommMonoid α] [CommMagma α] (A B : Matrix (Fin m) (Fin m) α) :
