@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Sextet
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Basic
 import TauCeti.Data.Int.Digits
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Primitive
 
 /-!
@@ -47,7 +48,7 @@ between `-4` and `3`, stored in a table. That the image of the vector of the
 point `k` is, up to sign, the vector of the image of `k` is then a statement about integer
 vectors, and the kernel checks it for all `k` after packing each vector `c` into the single
 integer `∑ i, c i * 4096 ^ i`; signed digits of absolute value below `4096` determine the integer
-(`Int.eq_zero_of_sum_mul_pow_eq_zero`).
+(`Int.sum_mul_eq_mul_of_sum_mul_sum_range_mul_pow_eq`).
 
 That vectors of distinct points are neither equal nor opposite needs no computation beyond one
 coordinate: being equal or opposite is an equivalence relation on the points that the generators
@@ -100,50 +101,18 @@ theorem coe_fixedVector :
 
 /-- The fixed vector has norm `4`: it is a minimal vector of the Leech lattice. -/
 theorem fixedVector_mem_vectorsOfNorm : fixedVector ∈ leechLattice.vectorsOfNorm 4 := by
-  obtain ⟨v, hv, hve⟩ :=
-    leechPairVector_mem_image_vectorsOfNorm (show (0 : Fin 24) ≠ 1 by decide) 1 1
-  rwa [show fixedVector = v from Subtype.ext hve.symm]
+  have h01 : (0 : Fin 24) ≠ 1 := by decide
+  obtain ⟨v, hv, hve⟩ := leechPairVector_mem_image_vectorsOfNorm h01 1 1
+  have hfv : fixedVector = v := by
+    rw [fixedVector]
+    exact Subtype.ext hve.symm
+  rwa [hfv]
 
 /-! ### Integer vectors as signed digits -/
-
-/-- The fields of width `3` of the tables below hold integers between `-4` and `3`, plus `4`. -/
-private theorem abs_readField_three_sub_four_le (M i : ℕ) :
-    |(Nat.readField 3 M i : ℤ) - 4| ≤ 4 := by
-  have h := Nat.bitField_lt 3 M i
-  rw [Nat.readField_eq_bitField, abs_le]
-  omega
 
 /-- The integer with the signed digits `x 0, …, x 23` in base `4096`. -/
 private def pack (x : ℕ → ℤ) : ℤ :=
   ∑ i ∈ Finset.range 24, x i * 4096 ^ i
-
-/-- A product of a matrix and a vector with small entries can be compared with a multiple of a
-vector with small entries after packing: the coordinates are signed digits of absolute value
-below `4096`. -/
-private theorem sum_mul_eq_of_sum_mul_pack_eq {m : ℕ → ℕ → ℤ} {x y : ℕ → ℤ} {s : ℤ}
-    (hm : ∀ j i, |m j i| ≤ 4) (hx : ∀ j, |x j| ≤ 4) (hy : ∀ i, |y i| ≤ 4) (hs : |s| ≤ 4)
-    (h : ∑ j ∈ Finset.range 24, x j * pack (m j) = s * pack y) (i : Fin 24) :
-    ∑ j ∈ Finset.range 24, x j * m j i = s * y i := by
-  have hc (i : Fin 24) : |∑ j ∈ Finset.range 24, x j * m j i - s * y i| < 4096 := by
-    have h1 : |∑ j ∈ Finset.range 24, x j * m j i| ≤ ∑ _j ∈ Finset.range 24, (16 : ℤ) :=
-      (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ by
-        rw [abs_mul]
-        exact mul_le_mul (hx j) (hm j i) (abs_nonneg _) (by norm_num))
-    have h2 : |s * y i| ≤ 16 := by
-      rw [abs_mul]
-      exact mul_le_mul hs (hy i) (abs_nonneg _) (by norm_num)
-    have h3 := abs_sub (∑ j ∈ Finset.range 24, x j * m j i) (s * y i)
-    rw [Finset.sum_const, Finset.card_range] at h1
-    norm_num at h1
-    linarith
-  have hz := Int.eq_zero_of_sum_mul_pow_eq_zero hc (by
-    rw [Fin.sum_univ_eq_sum_range
-      (fun i ↦ (∑ j ∈ Finset.range 24, x j * m j i - s * y i) * 4096 ^ i) 24]
-    simp only [pack, Finset.mul_sum] at h
-    simp only [sub_mul, Finset.sum_sub_distrib, Finset.sum_mul]
-    rw [Finset.sum_comm, sub_eq_zero]
-    simpa only [mul_assoc] using h)
-  exact sub_eq_zero.mp (congrFun hz i)
 
 /-- An isometry `g` of the Leech lattice for which `4 g` has the integer matrix `m` maps an
 integer vector `x` to `s / 4` times an integer vector `y` as soon as the packed product of `m`
@@ -154,7 +123,11 @@ private theorem apply_intCast_eq_of_sum_mul_pack_eq {g : Co0} {m : ℕ → ℕ �
     (h : ∑ j ∈ Finset.range 24, x j * pack (m j) = s * pack y) :
     g (fun i : Fin 24 ↦ (x i : ℚ)) = fun i : Fin 24 ↦ (s : ℚ) / 4 * (y i : ℚ) := by
   funext i
-  have hi := congrArg (Int.cast (R := ℚ)) (sum_mul_eq_of_sum_mul_pack_eq hm hx hy hs h i)
+  -- The coordinates are signed digits in base `4096` of the packed vectors.
+  simp only [pack] at h
+  have hi := congrArg (Int.cast (R := ℚ))
+    (Int.sum_mul_eq_mul_of_sum_mul_sum_range_mul_pow_eq (B := 4) (fun j _ i _ ↦ hm j i)
+      (fun j _ ↦ hx j) (fun i _ ↦ hy i) hs (by norm_num) h i.isLt)
   rw [← Fin.sum_univ_eq_sum_range (fun j ↦ x j * m j i) 24] at hi
   push_cast at hi
   -- By linearity, `g x` is the combination of the images of the coordinate vectors.
@@ -229,8 +202,9 @@ private def matrixA (j i : ℕ) : ℤ :=
   (Nat.readField 3 matrixATable (24 * j + i) : ℤ) - 4
 
 /-- The entries of `matrixA` have absolute value at most `4`. -/
-private theorem abs_matrixA_le (j i : ℕ) : |matrixA j i| ≤ 4 :=
-  abs_readField_three_sub_four_le _ _
+private theorem abs_matrixA_le (j i : ℕ) : |matrixA j i| ≤ 4 := by
+  rw [matrixA, Nat.readField_eq_bitField]
+  exact Nat.abs_bitField_sub_le (by norm_num) _ _
 
 /-- The kernel evaluates the four factors of `leechIsometryA` on the coordinate vectors. -/
 private theorem leechIsometryA_apply_single (j i : Fin 24) :
@@ -241,6 +215,7 @@ private theorem leechIsometryA_apply_single (j i : Fin 24) :
   decide +kernel
 
 /-- The isometry `Co2.leechIsometryA` fixes the minimal vector `(2, 2, 0, …, 0)`. -/
+@[simp]
 theorem leechIsometryA_apply_fixedVector :
     leechIsometryA (fixedVector : Fin 24 → ℚ) = fixedVector := by
   rw [coe_fixedVector]
@@ -314,8 +289,9 @@ private def matrixB (j i : ℕ) : ℤ :=
   (Nat.readField 3 matrixBTable (24 * j + i) : ℤ) - 4
 
 /-- The entries of `matrixB` have absolute value at most `4`. -/
-private theorem abs_matrixB_le (j i : ℕ) : |matrixB j i| ≤ 4 :=
-  abs_readField_three_sub_four_le _ _
+private theorem abs_matrixB_le (j i : ℕ) : |matrixB j i| ≤ 4 := by
+  rw [matrixB, Nat.readField_eq_bitField]
+  exact Nat.abs_bitField_sub_le (by norm_num) _ _
 
 /-- The kernel evaluates the four factors of `leechIsometryB` on the coordinate vectors. -/
 private theorem leechIsometryB_apply_single (j i : Fin 24) :
@@ -326,6 +302,7 @@ private theorem leechIsometryB_apply_single (j i : Fin 24) :
   decide +kernel
 
 /-- The isometry `Co2.leechIsometryB` fixes the minimal vector `(2, 2, 0, …, 0)`. -/
+@[simp]
 theorem leechIsometryB_apply_fixedVector :
     leechIsometryB (fixedVector : Fin 24 → ℚ) = fixedVector := by
   rw [coe_fixedVector]
@@ -808,8 +785,9 @@ private def entry (k i : ℕ) : ℤ :=
   (Nat.readField 3 (Nat.readField 72 vectorTable k) i : ℤ) - 4
 
 /-- The coordinates of the vectors have absolute value at most `4`. -/
-private theorem abs_entry_le (k i : ℕ) : |entry k i| ≤ 4 :=
-  abs_readField_three_sub_four_le _ _
+private theorem abs_entry_le (k i : ℕ) : |entry k i| ≤ 4 := by
+  rw [entry, Nat.readField_eq_bitField]
+  exact Nat.abs_bitField_sub_le (by norm_num) _ _
 
 /-- **The vectors permuted by the model of `Co₂`**: a family of `2300` integer vectors of the
 ambient space of the Leech lattice, indexed by the points of the model `Co2`. The isometries
@@ -942,22 +920,16 @@ theorem leechVector_eq_or_eq_neg_iff {k l : Fin 2300} :
     leechVector k = leechVector l ∨ leechVector k = -leechVector l ↔ k = l := by
   refine ⟨fun h ↦ ?_, fun h ↦ Or.inl (h ▸ rfl)⟩
   rw [← pairSet_eq_iff] at h
-  -- The points whose pair is that of the point `0` form a block.
-  have hB : MulAction.IsBlock Co2 {x | pairSet x = pairSet 0} := by
-    rw [MulAction.isBlock_iff_smul_eq_of_nonempty]
-    rintro ρ ⟨x, hx, hx0⟩
-    rw [Set.mem_smul_set_iff_inv_smul_mem, Set.mem_ofPred_eq] at hx
-    have h0 : pairSet (ρ • (0 : Fin 2300)) = pairSet 0 := by
-      rw [← hx0, ← (pairSet_smul_eq_iff ρ (ρ⁻¹ • x) 0).mpr hx, smul_inv_smul]
-    ext y
-    rw [Set.mem_smul_set_iff_inv_smul_mem, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-      ← pairSet_smul_eq_iff ρ, smul_inv_smul, h0]
+  -- The points whose pair is that of the point `0` form a block: a fibre of an invariant map.
+  have hB : MulAction.IsBlock Co2 (pairSet ⁻¹' {pairSet 0}) :=
+    MulAction.isBlock_preimage_singleton
+      (fun ρ x z hxz ↦ (pairSet_smul_eq_iff ρ x z).mpr hxz) (pairSet 0)
   rcases MulAction.IsPreprimitive.isTrivialBlock_of_isBlock hB with hsub | huniv
   · obtain ⟨ρ, rfl⟩ := MulAction.exists_smul_eq Co2 (0 : Fin 2300) k
-    have hl : ρ⁻¹ • l ∈ {x | pairSet x = pairSet 0} := by
-      rw [Set.mem_ofPred_eq, ← pairSet_smul_eq_iff ρ, smul_inv_smul, ← h]
-    exact eq_inv_smul_iff.mp (hsub rfl hl)
-  · have h1 : pairSet 1 = pairSet 0 := huniv.ge (Set.mem_univ 1)
+    have hl : ρ⁻¹ • l ∈ pairSet ⁻¹' {pairSet 0} := by
+      rw [Set.mem_preimage, Set.mem_singleton_iff, ← pairSet_smul_eq_iff ρ, smul_inv_smul, ← h]
+    exact eq_inv_smul_iff.mp (hsub (Set.mem_singleton (pairSet 0)) hl)
+  · have h1 : pairSet 1 = pairSet 0 := Set.mem_singleton_iff.mp (huniv.ge (Set.mem_univ 1))
     rcases pairSet_eq_iff.mp h1 with h1 | h1
     · exact absurd (congrFun h1 0) leechVector_one_apply_zero_ne.1
     · exact absurd (congrFun h1 0) leechVector_one_apply_zero_ne.2

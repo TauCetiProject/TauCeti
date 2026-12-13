@@ -259,6 +259,7 @@ theorem Co1.stabilizerFixedClassEquiv_apply_leechVector (s : stabilizer Co1 Co2.
     · exact Or.inl (neg_injective hk)
 
 /-- The isomorphism sends the class of `Co2.leechIsometryA` to the generator `Co2.a`. -/
+@[simp]
 theorem Co1.stabilizerFixedClassEquiv_mk_leechIsometryA :
     Co1.stabilizerFixedClassEquiv ⟨(Co2.leechIsometryA : Co1),
         Co1.mk_mem_stabilizer_fixedClass Co2.leechIsometryA_apply_fixedVector⟩ =
@@ -267,6 +268,7 @@ theorem Co1.stabilizerFixedClassEquiv_mk_leechIsometryA :
     ⟨(Co2.leechIsometryA, Co2.a), Subgroup.subset_closure (Set.mem_insert _ _)⟩
 
 /-- The isomorphism sends the class of `Co2.leechIsometryB` to the generator `Co2.b`. -/
+@[simp]
 theorem Co1.stabilizerFixedClassEquiv_mk_leechIsometryB :
     Co1.stabilizerFixedClassEquiv ⟨(Co2.leechIsometryB : Co1),
         Co1.mk_mem_stabilizer_fixedClass Co2.leechIsometryB_apply_fixedVector⟩ =
