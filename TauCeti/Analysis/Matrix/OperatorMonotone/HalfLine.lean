@@ -91,7 +91,7 @@ theorem IsOperatorMonotoneOn.isOperatorConcaveOn (hf : IsOperatorMonotoneOn f (I
     (hc : ContinuousOn f (Ici 0)) : IsOperatorConcaveOn f (Ici 0) := by
   rw [isOperatorConcaveOn_iff, isOperatorConvexOn_iff_forall_cfc_conjTranspose_mul_mul_le]
   intro m n _ _ _ _ A hA hAI V hV
-  rw [cfc_neg, cfc_neg, Matrix.mul_neg, Matrix.neg_mul, neg_le_neg_iff]
+  simp only [cfc_neg, Matrix.mul_neg, Matrix.neg_mul, neg_le_neg_iff]
   have hC : (Vᴴ * A * V).IsHermitian := isHermitian_conjTranspose_mul_mul V hA
   have hA0 : 0 ≤ A := (StarOrderedRing.nonneg_iff_spectrum_nonneg A hA.isSelfAdjoint).2 hAI
   have hC0 : 0 ≤ Vᴴ * A * V := by

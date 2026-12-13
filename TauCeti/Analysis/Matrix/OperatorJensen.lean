@@ -299,7 +299,7 @@ theorem IsOperatorConcaveOn.conjTranspose_mul_cfc_mul_le_cfc_of_conjTranspose_mu
     Kᴴ * cfc f A * K ≤ cfc f (Kᴴ * A * K) := by
   have h := (isOperatorConcaveOn_iff.1 hf
     ).cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_self_le_one h0 (neg_nonpos.2 hf0) hA hAI hK
-  rwa [cfc_neg, cfc_neg, Matrix.mul_neg, Matrix.neg_mul, neg_le_neg_iff] at h
+  simpa [cfc_neg] using h
 
 /-- For a spectral set containing zero, operator convexity with `f 0 ≤ 0` is equivalent to
 `cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K` for all rectangular `K` with `Kᴴ * K ≤ 1` and
