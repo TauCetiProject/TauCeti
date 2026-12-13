@@ -33,7 +33,8 @@ weighted exponential integrand is integrable at every parameter
 `TauCeti.integrable_exp_inner`), and the integral may be differentiated under the integral sign
 (`TauCeti.hasFDerivAt_integral_exp_inner_smul`). For a measure that is not finite the
 exponential is bounded below by a positive constant, so its integral is the junk value `0`
-(`TauCeti.integral_exp_inner_eq_zero_of_not_isFiniteMeasure`).
+(`TauCeti.integral_exp_inner_eq_zero_of_not_isFiniteMeasure`); in particular this holds for the
+integral over a set of infinite measure (`TauCeti.integral_exp_inner_eq_zero_of_measure_eq_top`).
 
 ## References
 
@@ -307,6 +308,14 @@ theorem integral_exp_inner_eq_zero_of_not_isFiniteMeasure (hK : ∀ᵐ x ∂ν, 
   rw [norm_of_nonneg (exp_pos _).le, norm_of_nonneg (exp_pos _).le, exp_le_exp, neg_le]
   exact (neg_le_abs _).trans ((abs_real_inner_le_norm η (T x)).trans
     (mul_le_mul_of_nonneg_left hx (norm_nonneg η)))
+
+/-- For a statistic `T` that is a.e. bounded on a set `s` of infinite measure, the exponential
+`x ↦ e^{⟪η, T x⟫}` is not integrable on `s`, so its Bochner integral over `s` is `0`. -/
+theorem integral_exp_inner_eq_zero_of_measure_eq_top {s : Set X}
+    (hK : ∀ᵐ x ∂ν.restrict s, ‖T x‖ ≤ K) (hs : ν s = ∞) (η : E) :
+    ∫ x in s, exp ⟪η, T x⟫ ∂ν = 0 :=
+  integral_exp_inner_eq_zero_of_not_isFiniteMeasure hK
+    (fun _ ↦ measure_ne_top (ν.restrict s) Set.univ (by rwa [Measure.restrict_apply_univ])) η
 
 end Bounded
 

@@ -32,8 +32,6 @@ of the score is minus the Fisher information `∫_W e^{⟪θ, C u⟫} C u C uᵀ
 
 * `TauCeti.logLinearFisher_apply`: for a bounded covariate on a window of finite measure, the
   Fisher information applied to `v` is `∫_W e^{⟪θ, C u⟫} ⟪C u, v⟫ C u dμ`.
-* `TauCeti.integral_exp_inner_eq_zero_of_measure_eq_top`: for a bounded covariate on a window of
-  infinite measure, the intensity is not integrable and `∫_W e^{⟪θ, C u⟫} dμ = 0`.
 * `TauCeti.poissonConfigDensity_logLinear`: `poissonConfigDensity μ W λ_θ x = e^{ℓ(θ)}`.
 * `TauCeti.concaveOn_logLinearLogLik`: the log-likelihood is concave in `θ`.
 * `TauCeti.hasGradientAt_logLinearLogLik`: the gradient of the log-likelihood is the score and
@@ -95,15 +93,6 @@ theorem logLinearFisher_def (μ : Measure S) (W : Set S) (C : S → E) (θ : E) 
   (rfl)
 
 variable {W : Set S} {C : S → E} {K : ℝ}
-
-/-- For a covariate that is a.e. bounded on a window of infinite measure, the intensity
-`u ↦ e^{⟪θ, C u⟫}` is bounded below by a positive constant on `W`, so it is not integrable there
-and its Bochner integral over `W` is `0`. -/
-theorem integral_exp_inner_eq_zero_of_measure_eq_top {μ : Measure S}
-    (hK : ∀ᵐ u ∂μ.restrict W, ‖C u‖ ≤ K) (hW : μ W = ∞) (θ : E) :
-    ∫ u in W, exp ⟪θ, C u⟫ ∂μ = 0 :=
-  integral_exp_inner_eq_zero_of_not_isFiniteMeasure hK
-    (fun _ ↦ measure_ne_top (μ.restrict W) univ (by rwa [Measure.restrict_apply_univ])) θ
 
 /-- Applied to a vector `v`, the Fisher information of a covariate that is a.e. bounded on a
 window of finite measure is `∫_W e^{⟪θ, C u⟫} ⟪C u, v⟫ C u dμ`. -/
@@ -194,7 +183,10 @@ theorem hasGradientAt_logLinearLogLik [CompleteSpace E] (μ : Measure S) (hW : �
       -- The right side is `⟪e^{⟪θ, C u⟫} • C u, w⟫`; `innerSL_apply_apply` does not fire there
       -- because the `ℝ`-module structure on `ℝ` comes from a different instance path.
       exact (real_inner_smul_left _ _ _).symm
-    have h := (hlin.sub (by simpa [hD] using hZ)).add_const (μ W).toReal
+    have hZ' : HasFDerivAt (fun ζ ↦ ∫ u in W, exp ⟪ζ, C u⟫ ∂μ)
+        (innerSL ℝ (∫ u in W, exp ⟪θ, C u⟫ • C u ∂μ)) θ := by
+      simpa only [smul_eq_mul, mul_one, hD] using hZ
+    have h := (hlin.sub hZ').add_const (μ W).toReal
     rw [← map_sub] at h
     refine (h.congr_of_eventuallyEq (.of_forall (logLinearLogLik_def μ W C x))).congr_fderiv ?_
     ext w
