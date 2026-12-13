@@ -26,9 +26,6 @@ the Weyl coordinates of its values at the class representatives are integral.
 
 ## Main results
 
-* `TauCeti.DualWeylModule.posDef_map_prodGramMatrix` and
-  `TauCeti.DualWeylModule.algebraMap_prodGramMatrix_mem`: the rational Gram matrix is positive
-  definite over `ℂ` and its entries are integral at every embedding `ℂ → ℂ_ℓ`.
 * `TauCeti.FramedHermitianSpace.weylTwistedLatticeOfLevelForms_gram`: the archimedean Gram matrix
   is `1 ⊗ₖ prodGramMatrix ℚ N μ`.
 * `TauCeti.FramedHermitianSpace.mem_integral_weylTwistedLatticeOfLevelForms_iff`: integrality
@@ -55,22 +52,6 @@ namespace TauCeti
 
 variable {Φ : Type*} [Fintype Φ] (N : Φ → ℕ) (μ : Φ → YoungDiagram)
 
-namespace DualWeylModule
-
-/-- The rational Gram matrix of the Weyl coordinates, mapped to `ℂ`, is positive definite. -/
-theorem posDef_map_prodGramMatrix : ((prodGramMatrix ℚ N μ).map (algebraMap ℚ ℂ)).PosDef := by
-  rw [prodGramMatrix_map]
-  exact posDef_prodGramMatrix_complex μ
-
-/-- The entries of the rational Gram matrix of the Weyl coordinates are integral at every
-embedding `ℂ → ℂ_ℓ`. -/
-theorem algebraMap_prodGramMatrix_mem (v : PrimePadicIso) (A B : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
-    algebraMap ℚ ℂ (prodGramMatrix ℚ N μ A B) ∈ v.integers := by
-  rw [← map_apply (M := prodGramMatrix ℚ N μ) (f := algebraMap ℚ ℂ), prodGramMatrix_map]
-  exact prodGramMatrix_apply_mem v.integers μ A B
-
-end DualWeylModule
-
 namespace FramedHermitianSpace
 
 variable [DecidableEq Φ] {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*}
@@ -95,8 +76,8 @@ def weylTwistedLatticeOfLevelForms (lift : ∀ t, U →ₗ[ℂ] Forms[t])
     letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
     TwistedLattice (fun t ↦ Forms[t]) (Classes[1] × ∀ τ, BoundedSSYT (N τ) (μ τ)) U :=
   V.twistedLatticeOfLevelForms ρ K χ lift allowed (WeylCoord.toCoords N μ).toLinearMap
-    (prodGramMatrix ℚ N μ) (posDef_map_prodGramMatrix N μ) WeylCoord.inner_eq_map_rat
-    fun _ v _ ↦ algebraMap_prodGramMatrix_mem N μ v
+    (prodGramMatrix ℚ N μ) (posDef_map_prodGramMatrix μ) WeylCoord.inner_eq_map_rat
+    fun _ v _ ↦ algebraMap_prodGramMatrix_mem v.integers μ
 
 variable (lift : ∀ t, U →ₗ[ℂ] V.algebraicModularFormsOfLevel ρ (K t) (χ t))
   (allowed : T → Nat.Primes → Prop)
@@ -122,8 +103,8 @@ coordinates of its values at the class representatives are integral. -/
   simpa only [L, weylTwistedLatticeOfLevelForms, LinearEquiv.coe_toLinearMap,
     WeylCoord.toCoords_apply] using
     mem_integral_twistedLatticeOfLevelForms_iff V ρ K χ lift allowed _ _
-      (posDef_map_prodGramMatrix N μ) WeylCoord.inner_eq_map_rat
-      (fun _ v _ ↦ algebraMap_prodGramMatrix_mem N μ v) t v ht (f := f)
+      (posDef_map_prodGramMatrix μ) WeylCoord.inner_eq_map_rat
+      (fun _ v _ ↦ algebraMap_prodGramMatrix_mem v.integers μ) t v ht (f := f)
 
 /-- The conjugate squared norm in the Weyl target lattice is the sum over the classes of the Gram
 norms of the conjugated Weyl coordinates of the values of the distinguished lift. -/
@@ -137,8 +118,8 @@ theorem weylTwistedLatticeOfLevelForms_normSqAt (σ : ℂ ≃+* ℂ) (u : U) :
   simpa only [weylTwistedLatticeOfLevelForms, prodGramMatrix_map, LinearEquiv.coe_toLinearMap,
     WeylCoord.toCoords_apply] using
     twistedLatticeOfLevelForms_normSqAt V ρ K χ lift allowed
-    (WeylCoord.toCoords N μ).toLinearMap (prodGramMatrix ℚ N μ) (posDef_map_prodGramMatrix N μ)
-    WeylCoord.inner_eq_map_rat (fun _ v _ ↦ algebraMap_prodGramMatrix_mem N μ v) σ u
+    (WeylCoord.toCoords N μ).toLinearMap (prodGramMatrix ℚ N μ) (posDef_map_prodGramMatrix μ)
+    WeylCoord.inner_eq_map_rat (fun _ v _ ↦ algebraMap_prodGramMatrix_mem v.integers μ) σ u
 
 end FramedHermitianSpace
 

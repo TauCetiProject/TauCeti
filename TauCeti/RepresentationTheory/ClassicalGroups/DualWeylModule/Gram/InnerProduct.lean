@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 
 /-!
 # The Weyl module as a Hermitian inner product space
@@ -16,16 +16,7 @@ product over `τ : Φ` of the Weyl modules of `GL_{N τ}` of highest weight `μ 
 families of semistandard tableaux `∀ τ, BoundedSSYT (N τ) (μ τ)`. In these minor-product
 coordinates, the contravariant (normalised Fischer) form of the Weyl lattice has the integer Gram
 matrix `TauCeti.DualWeylModule.prodGramMatrix`, which is positive definite. Its complexification
-makes the Weyl module a Hermitian inner product space. A family `u` of unitary matrices acts on it
-by the isometry `TauCeti.DualWeylModule.WeylCoord.schurAction e u`, the Kronecker product of the
-determinant-twisted Schur representations.
-
-The inner product is the core of Mathlib's `Matrix.toInnerProductSpace` of
-`G = prodGramMatrix ℂ N μ`, pulled back along the coordinates of the one-field structure
-`WeylCoord N μ` (as for `WithLp`), so that it does not clash with the sup norm of the function
-space. A type synonym would need `@[expose]` for the instances to unfold, and
-`InnerProductSpace.induced` does not unify with an induced norm here, since the check needs
-definitions that are not exposed.
+makes the Weyl module a Hermitian inner product space.
 
 ## Main definitions
 
@@ -34,8 +25,6 @@ definitions that are not exposed.
 * `TauCeti.DualWeylModule.WeylCoord.toCoords`: the coordinates of a point of `WeylCoord N μ`, a
   linear equivalence with the function space.
 * `TauCeti.DualWeylModule.WeylCoord.innerCore`: the pulled-back inner product core.
-* `TauCeti.DualWeylModule.WeylCoord.schurAction e u`: the linear isometry given by the Kronecker
-  product of the Schur representations `schurRep (μ τ) (e τ) (u τ)` of unitary matrices `u τ`.
 
 ## Main results
 
@@ -43,7 +32,15 @@ definitions that are not exposed.
   `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` and `‖x‖ ^ 2 = re (star x ⬝ᵥ (G *ᵥ x))` in coordinates.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq_map_rat`: the same with `G` the rational Gram matrix
   mapped to `ℂ`.
-* `TauCeti.DualWeylModule.WeylCoord.toCoords_schurAction`: `schurAction e u` in coordinates.
+
+## Implementation notes
+
+The inner product is the core of Mathlib's `Matrix.toInnerProductSpace` of
+`G = prodGramMatrix ℂ N μ`, pulled back along the coordinates of the one-field structure
+`WeylCoord N μ` (as for `WithLp`), so that it does not clash with the sup norm of the function
+space. A type synonym would need `@[expose]` for the instances to unfold, and
+`InnerProductSpace.induced` does not unify with an induced norm here, since the check needs
+definitions that are not exposed.
 
 ## Provenance
 
@@ -155,30 +152,6 @@ theorem inner_eq_map_rat (x y : WeylCoord N μ) :
 theorem norm_sq_eq (x : WeylCoord N μ) :
     ‖x‖ ^ 2 = (star (toCoords N μ x) ⬝ᵥ (prodGramMatrix ℂ N μ *ᵥ toCoords N μ x)).re := by
   rw [← inner_eq, ← RCLike.re_to_complex, inner_self_eq_norm_sq]
-
-variable [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
-
-/-- The action of a family `u` of unitary matrices, twisted by `e : Φ → ℤ`, on `WeylCoord N μ`: the
-Kronecker product of the Schur representations `schurRep (μ τ) (e τ) (u τ)` acting on coordinates,
-a linear isometry. -/
-noncomputable def schurAction (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) :
-    WeylCoord N μ →ₗᵢ[ℂ] WeylCoord N μ :=
-  ((toCoords N μ).symm.toLinearMap ∘ₗ (kroneckerPi fun τ ↦
-      (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ ℂ)).mulVecLin ∘ₗ
-    (toCoords N μ).toLinearMap).isometryOfInner fun x y ↦ by
-    simpa only [inner_eq, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply, mulVecLin_apply] using
-      star_dotProduct_prodGramMatrix_mulVec_schurRep (μ := μ) e u _ _
-
-/-- In coordinates, `schurAction e u` is multiplication by the Kronecker product of the Schur
-representations `schurRep (μ τ) (e τ) (u τ)`. -/
-@[simp]
-theorem toCoords_schurAction (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ)
-    (x : WeylCoord N μ) :
-    toCoords N μ (schurAction e u x) = (kroneckerPi fun τ ↦
-      (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ ℂ)) *ᵥ toCoords N μ x := by
-  simp only [schurAction, LinearMap.coe_isometryOfInner, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, mulVecLin_apply, LinearEquiv.apply_symm_apply]
 
 end WeylCoord
 
