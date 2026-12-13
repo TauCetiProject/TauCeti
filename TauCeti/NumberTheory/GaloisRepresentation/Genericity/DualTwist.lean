@@ -38,8 +38,9 @@ local condition there, but the global existential conditions do not see this. Ev
 `Gal(L/F)` is unramified above each of the cofinitely many rational primes unramified in `L`, and
 in positive coefficient characteristic a representation with one decomposed generic prime has
 infinitely many (ACC+ Lemma 4.3.2), hence one at which `χ` is unramified. So `r` is decomposed
-generic exactly when `χ ⊗ r` is, and similarly `r` has a completely split strongly generic prime
-exactly when `χ ⊗ r` has one.
+generic exactly when `χ ⊗ r` is. In every coefficient characteristic, one completely split
+strongly generic prime already gives infinitely many, so `r` has a completely split strongly
+generic prime exactly when `χ ⊗ r` has one.
 
 ## Main results
 
@@ -58,10 +59,11 @@ exactly when `χ ⊗ r` has one.
   `MonoidHom.isCompletelySplitStronglyGenericPrime_charTwist_iff_of_notMem_ramifiedPrimes`: at a
   rational prime unramified in `L`, twisting by any character preserves and reflects both
   conditions.
-* `MonoidHom.isDecomposedGeneric_charTwist_iff`,
-  `MonoidHom.exists_isCompletelySplitStronglyGenericPrime_charTwist_iff`: in positive coefficient
-  characteristic, decomposed genericity and the existence of a completely split strongly generic
-  prime are invariant under twisting by an arbitrary character.
+* `MonoidHom.isDecomposedGeneric_charTwist_iff`: in positive coefficient characteristic,
+  decomposed genericity is invariant under twisting by an arbitrary character.
+* `MonoidHom.exists_isCompletelySplitStronglyGenericPrime_charTwist_iff`: in every coefficient
+  characteristic, the existence of a completely split strongly generic prime is invariant under
+  twisting by an arbitrary character.
 
 ## References
 
