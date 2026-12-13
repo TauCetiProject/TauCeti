@@ -10,8 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
@@ -55,15 +53,14 @@ private theorem memLp_kernel (g f : H) : MemLp (kernel g f) 2 := by
 theorem memLp_stft (g f : H) : MemLp (stft g f) 2 := by
   have hm := (continuous_stft g f).aestronglyMeasurable (μ := volume)
   have hk := memLp_kernel g f
-  rw [hm.memLp_two_iff_lintegral_enorm_sq_lt_top, ← eLpNorm_two_sq_eq_lintegral hm]
-  apply ENNReal.pow_lt_top
-  refine lt_of_eq_of_lt ?_ hk.eLpNorm_lt_top
-  rw [Measure.volume_eq_prod E E, eLpNorm_prod_eq_eLpNorm_eLpNorm hm,
-    eLpNorm_prod_eq_eLpNorm_eLpNorm hk.aestronglyMeasurable]
-  apply eLpNorm_congr_ae
-  filter_upwards [hk.ae_memLp_prod_right] with x hx
-  simp_rw [stft_eq_fourier]
-  exact (integrable_mul_conj_comp_sub g f x).eLpNorm_fourier_two_eq hx
+  have heq : eLpNorm (stft g f) 2 volume = eLpNorm (kernel g f) 2 volume := by
+    rw [Measure.volume_eq_prod E E, eLpNorm_prod_eq_eLpNorm_eLpNorm hm,
+      eLpNorm_prod_eq_eLpNorm_eLpNorm hk.aestronglyMeasurable]
+    apply eLpNorm_congr_ae
+    filter_upwards [hk.ae_memLp_prod_right] with x hx
+    simp_rw [stft_eq_fourier]
+    exact (integrable_mul_conj_comp_sub g f x).eLpNorm_fourier_two_eq hx
+  simpa only [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two, heq] using hk
 
 private theorem integral_inner_stft_eq_kernel (h k g f : H) :
     ∫ z, ⟪stft h k z, stft g f z⟫_ℂ = ∫ z, ⟪kernel h k z, kernel g f z⟫_ℂ := by
@@ -82,18 +79,14 @@ theorem integral_inner_stft (h k g f : H) :
     ∫ z, ⟪stft h k z, stft g f z⟫_ℂ = ⟪k, f⟫_ℂ * ⟪g, h⟫_ℂ := by
   rw [integral_inner_stft_eq_kernel]
   let F (z : E × E) := ⟪k z.1, f z.1⟫_ℂ * ⟪g (-z.2), h (-z.2)⟫_ℂ
-  have hF : Integrable F := ((Lp.memLp k).integrable_inner (𝕜 := ℂ) (Lp.memLp f)).mul_prod
-    (volume.measurePreserving_neg.integrable_comp_of_integrable
-      ((Lp.memLp g).integrable_inner (𝕜 := ℂ) (Lp.memLp h)))
   have hm : MeasurePreserving (fun z : E × E ↦ (z.2, z.1 - z.2)) volume volume :=
     measurePreserving_prod_sub_swap volume volume
   calc
     _ = ∫ z : E × E, F (z.2, z.1 - z.2) := by
       apply integral_congr_ae
       exact .of_forall fun z ↦ by simp [F, kernel, RCLike.inner_apply]; ring
-    _ = ∫ z, F z := by
-      have hmeas : AEStronglyMeasurable F _ := hm.map_eq.symm ▸ hF.1
-      rw [← integral_map hm.measurable.aemeasurable hmeas, hm.map_eq]
+    _ = ∫ z, F z := hm.integral_comp
+      (MeasurableEquiv.prodComm.trans (MeasurableEquiv.shearSubRight E)).measurableEmbedding F
     _ = _ := by
       rw [L2.inner_def, L2.inner_def]
       rw [← integral_neg_eq_self (fun t ↦ ⟪g t, h t⟫_ℂ) volume]
@@ -125,9 +118,13 @@ def analysis (g : H) : H →L[ℂ] K :=
         exact .of_forall fun z ↦ by simp }
     ‖g‖ fun f ↦ (norm_toLp_stft g f).le
 
+private theorem analysis_apply (g f : H) : analysis g f = (memLp_stft g f).toLp _ := by
+  simp only [analysis, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
+
 /-- The analysis map is represented by the continuous pointwise coefficient. -/
-theorem coeFn_analysis (g f : H) : ⇑(analysis g f) =ᵐ[volume] stft g f :=
-  (memLp_stft g f).coeFn_toLp
+theorem coeFn_analysis (g f : H) : ⇑(analysis g f) =ᵐ[volume] stft g f := by
+  rw [analysis_apply]
+  exact (memLp_stft g f).coeFn_toLp
 
 /-- Analysis is additive in its window. -/
 theorem analysis_add (g h : H) : analysis (g + h) = analysis g + analysis h := by
@@ -147,7 +144,8 @@ theorem analysis_add (g h : H) : analysis (g + h) = analysis g + analysis h := b
     stft_smul_left]
 
 /-- Analysis scales the signal norm by the window norm. -/
-@[simp] theorem norm_analysis (g f : H) : ‖analysis g f‖ = ‖g‖ * ‖f‖ := norm_toLp_stft g f
+@[simp] theorem norm_analysis (g f : H) : ‖analysis g f‖ = ‖g‖ * ‖f‖ := by
+  rw [analysis_apply, norm_toLp_stft]
 
 /-- A unit window gives an isometric analysis operator. -/
 theorem isometry_analysis {g : H} (hg : ‖g‖ = 1) : Isometry (analysis g) :=
@@ -159,12 +157,13 @@ theorem isometry_analysis {g : H} (hg : ‖g‖ = 1) : Isometry (analysis g) :=
 
 /-- Moyal orthogonality for the bundled analysis operators. -/
 theorem inner_analysis (h k g f : H) :
-    ⟪analysis h k, analysis g f⟫_ℂ = ⟪k, f⟫_ℂ * ⟪g, h⟫_ℂ := inner_toLp_stft h k g f
+    ⟪analysis h k, analysis g f⟫_ℂ = ⟪k, f⟫_ℂ * ⟪g, h⟫_ℂ := by
+  rw [analysis_apply, analysis_apply, inner_toLp_stft]
 
 /-- Weak synthesis against an arbitrary test signal. -/
 theorem inner_adjoint_analysis (g k : H) (F : K) :
     ⟪k, (analysis g).adjoint F⟫_ℂ = ∫ z, ⟪stft g k z, F z⟫_ℂ := by
-  rw [ContinuousLinearMap.adjoint_inner_right]
+  rw [ContinuousLinearMap.adjoint_inner_right, analysis_apply]
   exact L2.toLp_inner_of_ae_eq (memLp_stft g k) (Filter.EventuallyEq.refl _ ⇑F)
 
 /-- Mixed-window reconstruction by synthesis after analysis. -/
