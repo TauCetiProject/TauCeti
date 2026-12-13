@@ -45,9 +45,8 @@ theorem partialSum_succ (p : FormalMultilinearSeries 𝕜 E F) (n : ℕ) (x : E)
 @[simp]
 theorem partialSum_apply_zero_of_pos (p : FormalMultilinearSeries 𝕜 E F)
     {n : ℕ} (hn : 0 < n) : p.partialSum n 0 = p 0 fun _ ↦ 0 := by
-  rw [partialSum, Finset.sum_eq_single 0]
-  · exact fun k _ hk ↦ (p k).map_coord_zero ⟨0, Nat.pos_of_ne_zero hk⟩ rfl
-  · simp [hn]
+  rw [partialSum, Finset.sum_eq_single_of_mem 0 (Finset.mem_range.2 hn)]
+  exact fun k _ hk ↦ (p k).map_coord_zero ⟨0, Nat.pos_of_ne_zero hk⟩ rfl
 
 end FormalMultilinearSeries
 
@@ -74,24 +73,18 @@ variable {𝕜 𝕜' E E' F F' : Type*} [NontriviallyNormedField 𝕜]
 /-- If `‖q n‖ = O(c ^ n * ‖p n‖)` as `n → ∞`, then the convergence radius of `q` is at least
 `p.radius / c`. The series may have different scalar fields and different source and target
 spaces. -/
-theorem radius_div_le_radius_of_isBigO {p : FormalMultilinearSeries 𝕜 E F}
+theorem div_le_radius_of_isBigO {p : FormalMultilinearSeries 𝕜 E F}
     {q : FormalMultilinearSeries 𝕜' E' F'} {c : ℝ≥0}
     (h : (fun n ↦ ‖q n‖) =O[atTop] fun n ↦ (c : ℝ) ^ n * ‖p n‖) :
     p.radius / c ≤ q.radius := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · suffices q.radius = ⊤ by simp [this]
-    refine q.radius_eq_top_of_eventually_eq_zero ?_
-    obtain ⟨C, hC⟩ := h.bound
-    filter_upwards [hC, eventually_ne_atTop 0] with n hn hn0
-    exact norm_le_zero_iff.1 (by simpa [zero_pow hn0] using hn)
-  · have hc' : (c : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hc
-    rw [ENNReal.div_le_iff hc' ENNReal.coe_ne_top]
-    refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
-    rw [← ENNReal.div_le_iff hc' ENNReal.coe_ne_top, ← ENNReal.coe_div hc]
-    refine q.le_radius_of_isBigO ?_
-    refine (h.mul (Asymptotics.isBigO_refl (fun n ↦ ((r / c : ℝ≥0) : ℝ) ^ n) atTop)).trans ?_
-    refine ((p.isLittleO_one_of_lt_radius hr).isBigO).congr_left fun n ↦ ?_
-    rw [NNReal.coe_div, mul_right_comm, ← mul_pow, mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hc),
-      mul_comm]
+  refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
+  have hcr : ((c * r : ℝ≥0) : ℝ≥0∞) < p.radius := by
+    rw [ENNReal.coe_mul]
+    exact ENNReal.mul_lt_of_lt_div' hr
+  refine q.le_radius_of_isBigO ?_
+  refine (h.mul (Asymptotics.isBigO_refl (fun n ↦ (r : ℝ) ^ n) atTop)).trans ?_
+  refine (p.isLittleO_one_of_lt_radius hcr).isBigO.congr_left fun n ↦ ?_
+  simp only [NNReal.coe_mul, mul_pow]
+  ac_rfl
 
 end FormalMultilinearSeries
