@@ -171,6 +171,12 @@ theorem globalDepth_nonneg (x : M) : 0 ≤ c.globalDepth x := by
   · rw [c.globalDepth_eq_half_of_notMem h]
     norm_num
 
+/-- The global depth is at most `1 / 2`. -/
+theorem globalDepth_le_half (x : M) : c.globalDepth x ≤ 1 / 2 := by
+  by_cases h : x ∈ c.opensRange
+  · exact c.globalDepth_eq_depthProfile_of_mem h ▸ depthProfile_le_half _
+  · exact (c.globalDepth_eq_half_of_notMem h).le
+
 /-- The global depth is positive exactly off the boundary. -/
 @[simp]
 theorem globalDepth_pos_iff {x : M} : 0 < c.globalDepth x ↔ x ∉ B := by

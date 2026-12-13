@@ -428,6 +428,27 @@ theorem contMDiff_depth : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.depth :=
 theorem contMDiff_retraction : ContMDiff (𝓡∂ (n + 1)) (𝓡 n) k c.retraction :=
   contMDiff_fst.comp c.diffeomorphOpensRange.symm.contMDiff
 
+section Comparison
+
+variable {N : Type*} [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
+  (d : SmoothCollar n k N)
+  (e : (𝓡∂ (n + 1)).boundary M ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ (𝓡∂ (n + 1)).boundary N)
+
+/-- The comparison of two collar images preserves the depth. -/
+@[simp]
+theorem depth_opensRangeCongr (x : c.opensRange) :
+    d.depth (c.opensRangeCongr d e x) = c.depth x := by
+  simp [depth, opensRangeCongr]
+
+/-- The comparison of two collar images intertwines the retractions with the boundary
+diffeomorphism. -/
+@[simp]
+theorem retraction_opensRangeCongr (x : c.opensRange) :
+    d.retraction (c.opensRangeCongr d e x) = e (c.retraction x) := by
+  simp [retraction, opensRangeCongr]
+
+end Comparison
+
 end DepthRetraction
 
 section Empty
