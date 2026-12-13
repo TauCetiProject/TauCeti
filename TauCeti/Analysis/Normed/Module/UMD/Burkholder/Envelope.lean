@@ -61,16 +61,6 @@ private theorem obstacle_mem_payoffs (V : E → E → ℝ) (x y : E) :
   refine ⟨0, fun _ _ ↦ 0, fun _ ↦ 1, fun _ ↦ norm_one, ?_⟩
   simp
 
-private theorem integral_payoff_eq_cube {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} {r : ℕ → Ω → Bool} (hr : ∀ i, Measurable (r i))
-    (n : ℕ) (hlaw : μ.map (bitPrefix r n) = uniformOn univ)
-    (V : E → E → ℝ) (x y : E) (v w : (k : ℕ) → (Fin k → Bool) → E) :
-    (∫ ω, V (paleyWalshProcess r x v n ω) (paleyWalshProcess r y w n ω) ∂μ) =
-      ∫ e, V (paleyWalshCube x v n e) (paleyWalshCube y w n e) ∂uniformOn univ := by
-  simp only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast, Function.comp_apply]
-  rw [← hlaw, integral_map (measurable_bitPrefix (fun i ↦ hr i)).aemeasurable
-    (StronglyMeasurable.of_discrete.aestronglyMeasurable)]
-
 private theorem payoff_splice {V : E → E → ℝ} (x y z : E) {c : 𝕜} (hc : ‖c‖ = 1)
     {a b : ℝ} (ha : a ∈ payoffs (𝕜 := 𝕜) V (x + z) (y + c • z))
     (hb : b ∈ payoffs (𝕜 := 𝕜) V (x - z) (y - c • z)) :
@@ -99,19 +89,18 @@ private theorem payoff_splice {V : E → E → ℝ} (x y z : E) {c : 𝕜} (hc :
     all_goals
       intro e
       simp only [r, s, μ, ν]
-      have hprefix (j : ℕ) : bitPrefix (finiteWordBits j) j = id :=
-        funext (bitPrefix_finiteWordBits j)
-      simp [hprefix, uniformOn_univ, Fintype.card_pi, div_eq_mul_inv, ENNReal.inv_pow]
+      simp [bitPrefix_finiteWordBits_self, uniformOn_univ, Fintype.card_pi,
+        div_eq_mul_inv, ENNReal.inv_pow]
   refine ⟨n + m + 1, u, d, hd, ?_⟩
-  rw [← integral_payoff_eq_cube ht _ hlaw V x y u (fun k e ↦ d k • u k e)]
+  rw [← integral_paleyWalshProcess_eq_cube V x y u (fun k e ↦ d k • u k e) _
+    (measurable_bitPrefix (fun i ↦ ht i)).aemeasurable hlaw]
   dsimp only [ρ, μ, ν]
   rw [integral_prod _ Integrable.of_finite]
   simp_rw [integral_prod _ Integrable.of_finite, Probability.integral_uniformOn_univ_eq_expect]
   have hsplice := expect_paleyWalshProcess_splice n m r s x y z v w c α β V
   simp_rw [expect_prod_type] at hsplice
   rw [hsplice]
-  simp_rw [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast, Function.comp_apply,
-    r, s, bitPrefix_finiteWordBits]
+  simp_rw [r, s, paleyWalshProcess_finiteWordBits]
 
 private theorem payoff_bddAbove [NormedSpace ℝ E] {V : E → E → ℝ}
     (hzero : ∀ a ∈ payoffs (𝕜 := 𝕜) V 0 0, a ≤ 0) (x y : E) :
@@ -129,6 +118,7 @@ private theorem payoff_bddAbove [NormedSpace ℝ E] {V : E → E → ℝ}
   have h := hzero _ h₂
   linarith
 
+variable (𝕜) in
 /-- The supremum of expected terminal power differences over all finite binary trees
 with deterministic unimodular phases. Its finiteness and majorant properties are
 asserted under `CubeBound` below. -/
@@ -137,7 +127,7 @@ def burkholderEnvelope (p : ℝ) (C : ℝ≥0) (x y : E) : ℝ :=
 
 /-- The finite-tree supremum defining the envelope. -/
 theorem burkholderEnvelope_def (p : ℝ) (C : ℝ≥0) (x y : E) :
-    burkholderEnvelope (𝕜 := 𝕜) p C x y =
+    burkholderEnvelope 𝕜 p C x y =
       sSup {a : ℝ | ∃ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕜),
         (∀ k, ‖c k‖ = 1) ∧ a = ∫ e,
           (‖paleyWalshCube y (fun k a ↦ c k • v k a) n e‖ ^ p -
@@ -168,15 +158,14 @@ an admissible bound, the envelope is the least such majorant. -/
 theorem burkholderEnvelope_le_of_zigzagConcave {p : ℝ} (C : ℝ≥0) {U : E → E → ℝ}
     (hU : ZigzagConcave 𝕜 U)
     (hmajorant : ∀ x y, ‖y‖ ^ p - (C : ℝ) ^ p * ‖x‖ ^ p ≤ U x y) (x y : E) :
-    burkholderEnvelope (𝕜 := 𝕜) p C x y ≤ U x y := by
+    burkholderEnvelope 𝕜 p C x y ≤ U x y := by
   apply csSup_le ⟨_, obstacle_mem_payoffs _ x y⟩
   rintro a ⟨n, v, c, hc, rfl⟩
   have h := hU.integral_paleyWalshProcess_le
     (r := finiteWordBits n) (fun _ ↦ .of_discrete) (iIndepFun_finiteWordBits n)
     (fun i ↦ uniformOn_finiteWordBits_preimage_singleton i.isLt)
     x y v (fun k _ ↦ c k) (fun k _ _ ↦ hc k)
-  simp only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
-    Function.comp_apply, bitPrefix_finiteWordBits] at h
+  simp only [paleyWalshProcess_finiteWordBits] at h
   exact (integral_mono Integrable.of_finite Integrable.of_finite (fun e ↦ hmajorant _ _)).trans h
 
 variable [Module ℝ E] in
@@ -193,9 +182,7 @@ theorem _root_.TauCeti.ZigzagConcave.cubeBound {U : E → E → ℝ} (hU : Zigza
     (r := finiteWordBits n) (fun _ ↦ .of_discrete) (iIndepFun_finiteWordBits n)
     (fun i ↦ uniformOn_finiteWordBits_preimage_singleton i.isLt)
     v (fun k _ ↦ c k) (fun k _ _ ↦ hc k)
-  have hprefix : bitPrefix (finiteWordBits n) n = id := funext (bitPrefix_finiteWordBits n)
-  simpa only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
-    hprefix, Function.comp_id] using h
+  simpa only [paleyWalshProcess_finiteWordBits] using h
 
 variable [NormedSpace ℝ E]
 
@@ -207,53 +194,50 @@ theorem CubeBound.integral_le_burkholderEnvelope {p : ℝ} (hp : 0 < p) {C : ℝ
     (hc : ∀ k, ‖c k‖ = 1) :
     (∫ e, (‖paleyWalshCube y (fun k a ↦ c k • v k a) n e‖ ^ p -
       (C : ℝ) ^ p * ‖paleyWalshCube x v n e‖ ^ p) ∂uniformOn univ) ≤
-        burkholderEnvelope (𝕜 := 𝕜) p C x y := by
+        burkholderEnvelope 𝕜 p C x y := by
   exact le_csSup (payoff_bddAbove (payoff_nonpos_at_zero hp hC) x y)
     ⟨n, v, c, hc, rfl⟩
 
 /-- The envelope majorizes the power difference, by the depth-zero tree. -/
 theorem CubeBound.le_burkholderEnvelope {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
     (hC : CubeBound 𝕜 E (.ofReal p) C) (x y : E) :
-    ‖y‖ ^ p - (C : ℝ) ^ p * ‖x‖ ^ p ≤ burkholderEnvelope (𝕜 := 𝕜) p C x y :=
+    ‖y‖ ^ p - (C : ℝ) ^ p * ‖x‖ ^ p ≤ burkholderEnvelope 𝕜 p C x y :=
   le_csSup (payoff_bddAbove (payoff_nonpos_at_zero hp hC) x y)
     (obstacle_mem_payoffs _ x y)
 
 /-- The finite-tree envelope of an admissible cube bound is zero at the origin. -/
 @[simp]
 theorem CubeBound.burkholderEnvelope_zero {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
-    (hC : CubeBound 𝕜 E (.ofReal p) C) : burkholderEnvelope (𝕜 := 𝕜) p C (0 : E) 0 = 0 := by
+    (hC : CubeBound 𝕜 E (.ofReal p) C) : burkholderEnvelope 𝕜 p C (0 : E) 0 = 0 := by
   apply le_antisymm
   · exact csSup_le ⟨_, obstacle_mem_payoffs _ 0 0⟩ (payoff_nonpos_at_zero hp hC)
   · simpa [Real.zero_rpow hp.ne'] using hC.le_burkholderEnvelope hp 0 0
 
 private theorem envelope_midpoint {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
     (hC : CubeBound 𝕜 E (.ofReal p) C) (x y z : E) {c : 𝕜} (hc : ‖c‖ = 1) :
-    (burkholderEnvelope (𝕜 := 𝕜) p C (x + z) (y + c • z) +
-      burkholderEnvelope (𝕜 := 𝕜) p C (x - z) (y - c • z)) / 2 ≤
-        burkholderEnvelope (𝕜 := 𝕜) p C x y := by
+    (burkholderEnvelope 𝕜 p C (x + z) (y + c • z) +
+      burkholderEnvelope 𝕜 p C (x - z) (y - c • z)) / 2 ≤
+        burkholderEnvelope 𝕜 p C x y := by
   let V : E → E → ℝ := fun x y ↦ ‖y‖ ^ p - (C : ℝ) ^ p * ‖x‖ ^ p
   have hbd := payoff_bddAbove (payoff_nonpos_at_zero hp hC)
   have hne (x y : E) : (payoffs (𝕜 := 𝕜) V x y).Nonempty :=
     ⟨_, obstacle_mem_payoffs V x y⟩
   have h : sSup (payoffs (𝕜 := 𝕜) V (x + z) (y + c • z) +
       payoffs (𝕜 := 𝕜) V (x - z) (y - c • z)) ≤
-        2 * burkholderEnvelope (𝕜 := 𝕜) p C x y := by
+        2 * burkholderEnvelope 𝕜 p C x y := by
     apply csSup_le ((hne _ _).add (hne _ _))
     rintro _ ⟨a, ha, b, hb, rfl⟩
-    have h : (a + b) / 2 ≤ burkholderEnvelope (𝕜 := 𝕜) p C x y :=
+    have h : (a + b) / 2 ≤ burkholderEnvelope 𝕜 p C x y :=
       le_csSup (hbd x y) (payoff_splice x y z hc ha hb)
     linarith
   rw [csSup_add (hne _ _) (hbd _ _) (hne _ _) (hbd _ _)] at h
-  have hsum : burkholderEnvelope (𝕜 := 𝕜) p C (x + z) (y + c • z) +
-      burkholderEnvelope (𝕜 := 𝕜) p C (x - z) (y - c • z) ≤
-        2 * burkholderEnvelope (𝕜 := 𝕜) p C x y := h
+  simp only [burkholderEnvelope, V] at h ⊢
   linarith
 
-/-- The finite-tree envelope of a cube bound is zigzag-concave. The local lower obstacle
-provides the regularity needed to pass from midpoint concavity to full concavity. -/
+/-- The finite-tree envelope of an admissible cube bound is zigzag-concave. -/
 theorem CubeBound.zigzagConcave_burkholderEnvelope {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
     (hC : CubeBound 𝕜 E (.ofReal p) C) :
-    ZigzagConcave 𝕜 (burkholderEnvelope (𝕜 := 𝕜) p C : E → E → ℝ) := by
+    ZigzagConcave 𝕜 (burkholderEnvelope 𝕜 p C : E → E → ℝ) := by
   rw [zigzagConcave_iff]
   intro x y c hc
   apply concaveOn_univ_of_midpoint_of_locally_boundedBelow
@@ -282,8 +266,8 @@ theorem CubeBound.zigzagConcave_burkholderEnvelope {p : ℝ} (hp : 0 < p) {C : �
 
 private theorem envelope_smul_le {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
     (hC : CubeBound 𝕜 E (.ofReal p) C) {a b : 𝕜} (ha : a ≠ 0) (hba : ‖b‖ = ‖a‖)
-    (x y : E) : burkholderEnvelope (𝕜 := 𝕜) p C (a • x) (b • y) ≤
-      ‖a‖ ^ p * burkholderEnvelope (𝕜 := 𝕜) p C x y := by
+    (x y : E) : burkholderEnvelope 𝕜 p C (a • x) (b • y) ≤
+      ‖a‖ ^ p * burkholderEnvelope 𝕜 p C x y := by
   have hb : b ≠ 0 := norm_ne_zero_iff.mp (by simpa [hba] using norm_ne_zero_iff.mpr ha)
   apply csSup_le ⟨_, obstacle_mem_payoffs _ (a • x) (b • y)⟩
   rintro t ⟨n, v, c, hc, rfl⟩
@@ -323,8 +307,8 @@ private theorem envelope_smul_le {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
 by their common modulus to the power `p`, including when both scalars vanish. -/
 theorem CubeBound.burkholderEnvelope_smul_of_norm_eq {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
     (hC : CubeBound 𝕜 E (.ofReal p) C) {a b : 𝕜} (hba : ‖b‖ = ‖a‖)
-    (x y : E) : burkholderEnvelope (𝕜 := 𝕜) p C (a • x) (b • y) =
-      ‖a‖ ^ p * burkholderEnvelope (𝕜 := 𝕜) p C x y := by
+    (x y : E) : burkholderEnvelope 𝕜 p C (a • x) (b • y) =
+      ‖a‖ ^ p * burkholderEnvelope 𝕜 p C x y := by
   by_cases ha : a = 0
   · have hb : b = 0 := norm_eq_zero.mp (by simpa only [ha, norm_zero] using hba)
     simp [ha, hb, hC.burkholderEnvelope_zero hp, Real.zero_rpow hp.ne']
@@ -340,15 +324,15 @@ theorem CubeBound.burkholderEnvelope_smul_of_norm_eq {p : ℝ} (hp : 0 < p) {C :
 including multiplication by zero. -/
 theorem CubeBound.burkholderEnvelope_smul {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
     (hC : CubeBound 𝕜 E (.ofReal p) C) (a : 𝕜) (x y : E) :
-    burkholderEnvelope (𝕜 := 𝕜) p C (a • x) (a • y) =
-      ‖a‖ ^ p * burkholderEnvelope (𝕜 := 𝕜) p C x y :=
+    burkholderEnvelope 𝕜 p C (a • x) (a • y) =
+      ‖a‖ ^ p * burkholderEnvelope 𝕜 p C x y :=
   hC.burkholderEnvelope_smul_of_norm_eq hp rfl x y
 
 /-- Separate unimodular phases in the two variables leave the envelope unchanged. -/
 theorem CubeBound.burkholderEnvelope_phase {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
     (hC : CubeBound 𝕜 E (.ofReal p) C) {a b : 𝕜} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1)
-    (x y : E) : burkholderEnvelope (𝕜 := 𝕜) p C (a • x) (b • y) =
-      burkholderEnvelope (𝕜 := 𝕜) p C x y := by
+    (x y : E) : burkholderEnvelope 𝕜 p C (a • x) (b • y) =
+      burkholderEnvelope 𝕜 p C x y := by
   simpa only [ha, Real.one_rpow, one_mul] using
     hC.burkholderEnvelope_smul_of_norm_eq hp (hb.trans ha.symm) x y
 

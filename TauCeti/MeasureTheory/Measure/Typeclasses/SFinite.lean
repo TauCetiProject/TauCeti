@@ -219,7 +219,7 @@ theorem measure_eq_zero_or_top_of_subset {α : Type*} [MeasurableSpace α] {μ :
 
 /-- A measurable set all of whose measurable subsets have measure zero or infinity meets every set
 on which the measure restricts to a σ-finite measure in a null set. -/
-theorem measure_inter_eq_zero_of_forall_measure_eq_zero_or_top {α : Type*} [MeasurableSpace α]
+theorem measure_inter_eq_zero_of_forall_measure_eq_zero_or_top {α : Type*} {mα : MeasurableSpace α}
     {μ : Measure α} {S₀ t : Set α} (hS₀ : MeasurableSet S₀)
     (h₀ : ∀ u ⊆ S₀, MeasurableSet u → μ u = 0 ∨ μ u = ∞) [SigmaFinite (μ.restrict t)] :
     μ (S₀ ∩ t) = 0 := by

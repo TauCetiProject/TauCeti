@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -110,6 +110,25 @@ theorem denseRange_toLp [CompleteSpace X] [Fact (1 ≤ p)] (hp : p ≠ ∞) :
     exact (φ.coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume).symm
 
 end fourierInvLpDomain
+
+/-- A realization on integrable frequency data agrees with the Fourier multiplier formula
+on Schwartz inputs. This requires neither a bound on the symbol nor a finite exponent. -/
+theorem fourierMultiplier_apply_schwartz_of_frequency [CompleteSpace X] [Fact (1 ≤ p)]
+    {m : V → X →L[ℂ] Y}
+    {T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)}
+    (hT : ∀ (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      (T (hap.toLp (𝓕⁻ a)) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ (a ξ)))
+    (f : 𝓢(V, X)) :
+    (T (f.toLp p volume) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ (𝓕 (f : V → X) ξ)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hF : 𝓕⁻ (𝓕 (f : V → X)) = (f : V → X) := by
+    rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe, fourierInv_fourier_eq]
+  have hf : MemLp (𝓕⁻ (𝓕 (f : V → X))) p volume := by
+    rw [hF]
+    exact f.memLp p hp0 volume
+  have h := hT (𝓕 (f : V → X)) (by
+    simpa only [SchwartzMap.fourier_coe] using (𝓕 f).integrable) hf
+  simpa only [hF, ← SchwartzMap.toLp_of_ne_zero f hp0] using h
 
 section Extension
 
