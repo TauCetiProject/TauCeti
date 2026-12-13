@@ -34,11 +34,11 @@ Gromov–Witten forms of `CPⁿ` and its Poincaré pairing, `e_d = x^(n - d)` is
   `TauCeti.ComplexProjectiveSpace.apply_apply_apply_eq_ite_single_of_zmultiples_eq_top`.
 * **The relation in the Morse ring of counts.** Take these structure constants as the counts `M`
   of the Morse quantum product of `TauCeti.Geometry.Symplectic.Floer.Cap.MultiplicativePSS`, on
-  capped Morse generators indexed by `Fin (n + 1)` with zero differential, and let the generator
-  `0` have cochain degree `0`. In the cohomology ring of these counts
-  (`TauCeti.Floer.cohomologyGRingOfCounts`) the class of the generator `0` is the unit, the powers
-  of the class `[x]` of the generator `1` are the classes `[x^k]` of the generators `k ≤ n`
-  (`TauCeti.ComplexProjectiveSpace.of_mk_pow_eq_of_le`), and
+  capped Morse generators indexed by `Fin (n + 1)` with zero differential; the degree condition
+  on `M_(0, 0, 0) = 1` makes the generator `0` of cochain degree `0`. In the cohomology ring of
+  these counts (`TauCeti.Floer.cohomologyGRingOfCounts`) the class of the generator `0` is the
+  unit, the powers of the class `[x]` of the generator `1` are the classes `[x^k]` of the
+  generators `k ≤ n` (`TauCeti.ComplexProjectiveSpace.of_mk_pow_eq_of_le`), and
   `[x]^(n+1) = [e^(-q L) N x^0]` with `N = Ω_L(x, x^n, e_0)` the line count `⟨x, x^n, x^n⟩_L`
   (`TauCeti.ComplexProjectiveSpace.of_mk_pow_succ_eq`). In the period group the class `L`
   becomes the monomial `e^(-q L)` of the coefficient comparison `q^A ↦ e^(-q A)`, of cochain
@@ -199,8 +199,7 @@ private theorem kernelMap_eq_zero (a : NovikovModule R FM) :
   rw [mapKernelOfMatrix_apply (M := fun s t => coefficientComparison q hq (DM s t)), hDM, map_zero,
     NovikovSeries.coeff_zero, mul_zero]
 
-variable (hν0 : ν ⟨0, rM 0⟩ = n)
-  (hM : ∀ s t l, ∀ A ∈ (Mc s t l).support,
+variable (hM : ∀ s t l, ∀ A ∈ (Mc s t l).support,
     ν ⟨l, rM l⟩ - degree ω c (q A) = ν ⟨s, rM s⟩ + ν ⟨t, rM t⟩ - n)
   (hLM : ∀ s t l, ∑ k, Mc s t k * DM k l =
     ∑ k, DM s k * Mc k t l + negOnePowCast R (n - ν ⟨s, rM s⟩) • ∑ k, DM t k * Mc s k l)
@@ -223,11 +222,22 @@ variable (hν0 : ν ⟨0, rM 0⟩ = n)
         negOnePowCast R (n - ν ⟨s, rM s⟩) • ∑ m, DM t m * K s m u l +
         negOnePowCast R (n - ν ⟨s, rM s⟩ + (n - ν ⟨t, rM t⟩)) • ∑ m, DM u m * K s t m l)
 
-include hDM hν0 in
-/-- The generator `x^0` is a cocycle of cochain degree zero. -/
+include hL hcL hdeg hpt hMc hDM hM in
+/-- The generator `x^0` is a cocycle of cochain degree zero: its degree is forced to be `0` by
+the degree condition `hM` on the structure constant `M_(0, 0, 0) = 1`. -/
 private theorem basis_zero_mem_cocycles :
     basis hFM rM 0 ∈ (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
       (gradeBy R FM fun p => n - ν p) 0 := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · rw [Subsingleton.elim (basis hFM rM 0) 0]
+    exact zero_mem _
+  have hν0 : ν ⟨0, rM 0⟩ = n := by
+    classical
+    have h := hM 0 0 0 0 (by
+      rw [hMc, trilinearProductMatrix_leftDualBasis_eq_ite p hL hcL hdeg hpt]
+      simp)
+    simp only [map_zero, sub_zero] at h
+    omega
   refine LinearMap.mem_cocycles_iff.2 ⟨kernelMap_eq_zero q hq rM hFM hDM _, ?_⟩
   simpa only [hν0, sub_self] using basis_mem_gradeBy (d := fun p => (n : ℤ) - ν p) hFM rM 0
 
@@ -253,7 +263,7 @@ theorem of_mk_eq_one
   refine of_eq_of_gradedMonoid_eq (LinearMap.gradedMonoid_mk_cohomology_mk_eq (add_zero 0) ?_)
   simp [hx₀, kernelProduct_basis_zero q hq p bV bW e Ω hL hcL hdeg hpt rM hFM Mc hnM hMc]
 
-include hν hDM hν0 hM hLM in
+include hL hcL hdeg hpt hMc hν hDM hM hLM in
 /-- If the generator `x = x^1` is a cocycle of cochain degree `2`, its left powers
 `x ⋆ (x ⋆ (⋯ ⋆ x^0))` under the Morse product are cocycles of cochain degree `2k`. -/
 private theorem kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles
@@ -266,9 +276,9 @@ private theorem kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles
   exact LinearMap.pow_apply_mem_cocycles (kernelProduct hnM (kernelOfMatrix_mem hFM rM rM rM _))
     (kernelProduct_coefficientComparison_mem_cochain_gradeBy q hq rM hFM hν n Mc hnM hM)
     (kernelMap_kernelProduct_coefficientComparison_self_eq_add q hq rM hFM hν n DM hδM Mc hnM hLM)
-    h1 (basis_zero_mem_cocycles q hq rM hFM DM hδM hDM hν0) k
+    h1 (basis_zero_mem_cocycles q hq p bV bW e Ω hL hcL hdeg hpt rM hFM DM hδM hDM Mc hMc hM) k
 
-include hL hcL hdeg hpt hMc hDM hν0 in
+include hL hcL hdeg hpt hMc hDM in
 /-- In the cohomology ring of the Morse counts given by the structure constants of `CPⁿ`, with
 zero differential, the `k`-th power of the class of the generator `x = x^1` is the class of the
 left power `x ⋆ (x ⋆ (⋯ ⋆ x^0))` of chains. -/
@@ -281,13 +291,14 @@ private theorem of_mk_pow_eq_of_mk_pow_apply
     of (fun k => (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cohomology
         (gradeBy R FM fun p => n - ν p) k) 2 (Submodule.Quotient.mk x) ^ k =
       of _ (2 * (k : ℤ)) (Submodule.Quotient.mk ⟨_,
-        kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles q hq rM hFM hν DM hδM hDM Mc hnM
-          hν0 hM hLM (hx ▸ x.property) k⟩) := by
+        kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles q hq p bV bW e Ω hL hcL hdeg hpt
+          rM hFM hν DM hδM hDM Mc hnM hMc hM hLM (hx ▸ x.property) k⟩) := by
   let := cohomologyGRingOfCounts q hq rM hFM hν n DM hδM Mc hnM hM hLM Z hZ hZD hone_mulM
     hmul_oneM hassocM
   let x₀ : (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
       (gradeBy R FM fun p => n - ν p) 0 :=
-    ⟨basis hFM rM 0, basis_zero_mem_cocycles q hq rM hFM DM hδM hDM hν0⟩
+    ⟨basis hFM rM 0, basis_zero_mem_cocycles q hq p bV bW e Ω hL hcL hdeg hpt rM hFM DM hδM hDM Mc
+      hMc hM⟩
   refine (mul_one (M := ⨁ k, (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cohomology
     (gradeBy R FM fun p => n - ν p) k) _).symm.trans ?_
   rw [← of_mk_eq_one q hq p bV bW e Ω hL hcL hdeg hpt rM hFM hν DM hδM Mc hnM hMc hM hLM Z hZ hZD
@@ -307,7 +318,7 @@ private theorem of_mk_pow_eq_of_mk_pow_apply
   refine of_eq_of_gradedMonoid_eq (LinearMap.gradedMonoid_mk_cohomology_mk_eq (by ring) ?_)
   simp [hx, x₀]
 
-include hL hcL hdeg hpt hMc hDM hν0 in
+include hL hcL hdeg hpt hMc hDM in
 /-- **The powers of the hyperplane class below the top degree.** In the cohomology ring of the
 Morse counts given by the structure constants of `CPⁿ`, with zero differential, the `k`-th power
 of the class of the generator `x = x^1` is the class of the generator `x^k`, for `k ≤ n`. -/
@@ -324,12 +335,12 @@ theorem of_mk_pow_eq_of_le
         (gradeBy R FM fun p => n - ν p) k) 2 (Submodule.Quotient.mk x) ^ k =
       of _ (2 * (k : ℤ)) (Submodule.Quotient.mk y) := by
   rw [of_mk_pow_eq_of_mk_pow_apply q hq p bV bW e Ω hL hcL hdeg hpt rM hFM hν DM hδM hDM Mc hnM hMc
-    hν0 hM hLM Z hZ hZD hone_mulM hmul_oneM hassocM x hx k]
+    hM hLM Z hZ hZD hone_mulM hmul_oneM hassocM x hx k]
   refine of_eq_of_gradedMonoid_eq (LinearMap.gradedMonoid_mk_cohomology_mk_eq rfl ?_)
   simp [hy, kernelProduct_basis_one_pow_apply_basis_zero q hq p bV bW e Ω hL hcL hdeg hpt rM hFM Mc
     hnM hMc hk]
 
-include hL hcL hdeg hpt hMc hDM hν0 in
+include hL hcL hdeg hpt hMc hDM in
 /-- **The quantum relation of `CPⁿ` in the Morse ring of counts.** In the cohomology ring of the
 Morse counts given by the structure constants of `CPⁿ`, with zero differential, the `(n+1)`-st
 power of the class of the generator `x = x^1` is the class of `e^(-q L) N x^0`, where
@@ -350,7 +361,7 @@ theorem of_mk_pow_succ_eq (hn : n ≠ 0)
         (gradeBy R FM fun p => n - ν p) k) 2 (Submodule.Quotient.mk x) ^ (n + 1) =
       of _ (2 * ((n : ℤ) + 1)) (Submodule.Quotient.mk y) := by
   rw [of_mk_pow_eq_of_mk_pow_apply q hq p bV bW e Ω hL hcL hdeg hpt rM hFM hν DM hδM hDM Mc hnM hMc
-    hν0 hM hLM Z hZ hZD hone_mulM hmul_oneM hassocM x hx (n + 1)]
+    hM hLM Z hZ hZD hone_mulM hmul_oneM hassocM x hx (n + 1)]
   refine of_eq_of_gradedMonoid_eq (LinearMap.gradedMonoid_mk_cohomology_mk_eq (by push_cast; ring)
     ?_)
   simp [hy, kernelProduct_basis_one_pow_succ_apply_basis_zero q hq p bV bW e Ω hL hcL hdeg hpt rM
@@ -412,7 +423,7 @@ variable {ι : Type*} [Fintype ι] {P : ι → Type*} [∀ i, AddTorsor (PeriodG
     ∀ s l, ∑ i, Φ s i * Ψ i l - (if s = l then 1 else 0) =
       ∑ m, Y s m * DM m l + ∑ m, DM s m * Y m l)
 
-include hL hcL hdeg hpt hMc hDM hν0 in
+include hL hcL hdeg hpt hMc hDM in
 /-- **The quantum relation of `CPⁿ` in the Floer ring of counts.** Let the Morse counts be given
 by the structure constants of `CPⁿ` with zero differential, and let the Floer counts of a
 Hamiltonian and the PSS counts `Φ`, `Ψ` satisfy the hypotheses of multiplicative PSS
@@ -453,10 +464,10 @@ theorem pssAlgEquivOfCounts_of_mk_pow_succ_eq (hn : n ≠ 0)
           (gradeBy R FM fun p => n - ν p) (2 * ((n : ℤ) + 1)) := by
     rw [← kernelProduct_basis_one_pow_succ_apply_basis_zero q hq p bV bW e Ω hL hcL hdeg hpt rM hFM
       Mc hnM hMc hn, ← Nat.cast_add_one]
-    exact kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles q hq rM hFM hν DM hδM hDM Mc hnM
-      hν0 hM hLM (hx ▸ x.property) (n + 1)
+    exact kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles q hq p bV bW e Ω hL hcL hdeg
+      hpt rM hFM hν DM hδM hDM Mc hnM hMc hM hLM (hx ▸ x.property) (n + 1)
   rw [← map_pow, of_mk_pow_succ_eq q hq p bV bW e Ω hL hcL hdeg hpt rM hFM hν DM hδM hDM Mc hnM hMc
-      hν0 hM hLM Z hZ hZD hone_mulM hmul_oneM hassocM hn x hx ⟨_, hy⟩ rfl]
+      hM hLM Z hZ hZD hone_mulM hmul_oneM hassocM hn x hx ⟨_, hy⟩ rfl]
   exact pssAlgEquivOfCounts_of_mk q hq rM r hFM hF hν hμ n DM D hδM hδ Φ Ψ Mc Q hnM hnQ hQ hLF hΦ
     hΦD hC hΦΨ Z E hZ hE hZD hED hone_mulM hmul_one hΨ hΨD hM hLM hmul_oneM hassocM hone_mul hassoc
     hΨΦ _ b hb.symm
