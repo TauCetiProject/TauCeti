@@ -420,6 +420,51 @@ theorem appendRight_eq
     ((leftAdjointDoubleCategory.mateCellEquiv B).apply_symm_apply β)
     (rightAdjointDoubleCategory.verticalEvaluation_map_τr τ)
 
+/-- Changing the top path of a right-adjoint square evaluates the inverse comparison and
+whiskers it on the left by the evaluated left right-adjoint. -/
+@[simp]
+theorem changeTop_eq
+    (e : (rightAdjointDoubleCategory B).HorizontalIso p p')
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory B).changeTop e β =
+      l.evalAdjunction.r ◁
+        (rightAdjointDoubleCategory.horizontalEvaluation B a b).map e.inv ≫ β := by
+  rw [changeTop_eq_prependTop, prependTop_eq, horizontalEvaluation_map, horizontalCellEquiv_apply]
+  rfl
+
+/-- Changing the bottom path of a right-adjoint square evaluates the forward comparison and
+whiskers it on the right by the evaluated right right-adjoint. -/
+@[simp]
+theorem changeBottom_eq
+    (e : (rightAdjointDoubleCategory B).HorizontalIso q q')
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory B).changeBottom e β =
+      β ≫
+        (rightAdjointDoubleCategory.horizontalEvaluation B c d).map e.hom ▷ r.evalAdjunction.r := by
+  rw [changeBottom_eq_appendBottom, appendBottom_eq, horizontalEvaluation_map,
+    horizontalCellEquiv_apply]
+  rfl
+
+/-- Changing the left adjunction path of a right-adjoint square precomposes by the right
+component of the inverse comparison whiskered on the top path. -/
+@[simp]
+theorem changeLeft_eq
+    (e : (rightAdjointDoubleCategory B).VerticalIso l l')
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory B).changeLeft e β =
+      rightAdjointDoubleCategory.verticalCellEquiv l' l e.inv.cell ▷ p.eval ≫ β := by
+  rw [changeLeft_eq_prependLeft, prependLeft_eq]
+
+/-- Changing the right adjunction path of a right-adjoint square postcomposes by the right
+component of the forward comparison whiskered on the bottom path. -/
+@[simp]
+theorem changeRight_eq
+    (e : (rightAdjointDoubleCategory B).VerticalIso r r')
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory B).changeRight e β =
+      β ≫ q.eval ◁ rightAdjointDoubleCategory.verticalCellEquiv r r' e.hom.cell := by
+  rw [changeRight_eq_appendRight, appendRight_eq]
+
 /-- The inverse mates functor commutes with prepending a horizontal globular cell on the top. -/
 theorem cellEquiv_mates_inv_map_prependTop
     (σ : (⟨p'⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨p⟩)
@@ -510,5 +555,53 @@ theorem mates_map_changeRight (e : (leftAdjointDoubleCategory B).VerticalIso r r
       (matesDoubleIso B).hom.map α ≫
         q.eval ◁ ((leftAdjointDoubleCategory.verticalEvaluation B b d).map e.hom).unop.τr := by
   rw [changeRight_eq_appendRight, mates_map_appendRight]
+
+/-- The inverse mates functor commutes with changing the top path: the inverse horizontal
+comparison is whiskered on the right by the evaluated left adjoint of the right boundary. -/
+theorem cellEquiv_mates_inv_map_changeTop
+    (e : (rightAdjointDoubleCategory B).HorizontalIso p p')
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p' q l r ((matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).changeTop e β)) =
+      (rightAdjointDoubleCategory.horizontalEvaluation B a b).map e.inv ▷ r.evalAdjunction.l ≫
+        cellEquiv p q l r ((matesDoubleIso B).inv.map β) := by
+  rw [changeTop_eq_prependTop, cellEquiv_mates_inv_map_prependTop, horizontalEvaluation_map,
+    horizontalCellEquiv_apply]
+  rfl
+
+/-- The inverse mates functor commutes with changing the bottom path: the forward horizontal
+comparison is whiskered on the left by the evaluated left adjoint of the left boundary. -/
+theorem cellEquiv_mates_inv_map_changeBottom
+    (e : (rightAdjointDoubleCategory B).HorizontalIso q q')
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q' l r ((matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).changeBottom e β)) =
+      cellEquiv p q l r ((matesDoubleIso B).inv.map β) ≫
+        l.evalAdjunction.l ◁ (rightAdjointDoubleCategory.horizontalEvaluation B c d).map e.hom := by
+  rw [changeBottom_eq_appendBottom, cellEquiv_mates_inv_map_appendBottom, horizontalEvaluation_map,
+    horizontalCellEquiv_apply]
+  rfl
+
+/-- Changing the left adjunction path and taking the inverse mate acts by the reversed left
+component of the inverse conjugate comparison, including its specified unit and counit. -/
+theorem cellEquiv_mates_inv_map_changeLeft
+    (e : (rightAdjointDoubleCategory B).VerticalIso l l')
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q l' r ((matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).changeLeft e β)) =
+      cellEquiv p q l r ((matesDoubleIso B).inv.map β) ≫
+        ((rightAdjointDoubleCategory.verticalEvaluation B a c).map e.inv).unop.τl ▷ q.eval := by
+  rw [changeLeft_eq_prependLeft, cellEquiv_mates_inv_map_prependLeft]
+
+/-- Changing the right adjunction path and taking the inverse mate acts by the reversed left
+component of the forward conjugate comparison. -/
+theorem cellEquiv_mates_inv_map_changeRight
+    (e : (rightAdjointDoubleCategory B).VerticalIso r r')
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q l r' ((matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).changeRight e β)) =
+      p.eval ◁ ((rightAdjointDoubleCategory.verticalEvaluation B b d).map e.hom).unop.τl ≫
+        cellEquiv p q l r ((matesDoubleIso B).inv.map β) := by
+  rw [changeRight_eq_appendRight, cellEquiv_mates_inv_map_appendRight]
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory
