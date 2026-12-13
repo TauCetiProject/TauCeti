@@ -118,6 +118,11 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
 * `MeasureTheory.Measure.lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm`: the
   `K`-functional formula for `(L¹, L∞)`.
 
+* `MeasureTheory.Measure.setLIntegral_decreasingRearrangement_tsub`: integration after
+  truncation at a fixed level.
+* `MeasureTheory.Measure.lintegral_tsub_le_of_affine_rearrangement_bound`: an affine bound
+  controls the integral of the part above its slope.
+
 ## References
 
 * P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup`, `GM.rearr_comp` and
@@ -826,8 +831,8 @@ private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
       rw [← ENNReal.ofReal_mul' hl, mul_comm m l, ← ENNReal.ofReal_sub _ (mul_nonneg hl hm.le),
         add_sub_cancel_right]
 
-/-- An affine upper bound on the integrated rearrangement bounds the integral above
-the slope of the affine function.
+/-- If `∫₀ˢ f* ≤ a + l s` for every `s > 0`, then `∫ (f - l) dμ ≤ a`. The intercept bounds
+the integral of the part of `f` above level `l`.
 Adapted from the affine-bound argument in `GM.lintegral_rearr_add_le_of_disjoint`. -/
 theorem lintegral_tsub_le_of_affine_rearrangement_bound
     (hf : AEMeasurable f μ) {a l : ℝ} (hl : 0 ≤ l)

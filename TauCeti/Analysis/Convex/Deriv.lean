@@ -27,6 +27,10 @@ A differentiable strictly convex function on `[l, u]`, positive at both ends and
 interior point, has exactly two zeros in `(l, u)`, with negative derivative at the first and
 positive derivative at the second.
 
+A concave function has a supporting line at each interior point of its domain. On the positive
+half-line, a nonnegative concave function has a supporting line with nonnegative slope and
+intercept.
+
 ## Main statements
 
 * `ConvexOn.rightDeriv_le_rightDeriv_of_slope_le` compares right derivatives from
@@ -47,6 +51,9 @@ positive derivative at the second.
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, §24
   (one-sided derivatives of convex functions).
+* `ConcaveOn.exists_supporting_slope` and `ConcaveOn.exists_nonneg_supporting_slope`:
+  supporting lines at interior points and nonnegative slopes for nonnegative concave functions
+  on the positive half-line.
 -/
 
 public section
