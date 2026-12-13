@@ -304,9 +304,9 @@ example : (𝟙 point ≫ loop : point ⟶ point) ≠ loop :=
 example : (loop ≫ 𝟙 point : point ⟶ point) ≠ loop :=
   FreeBicategory.Hom.comp_id_ne loop
 
-/-- Taking mates carries the horizontal left unitor cell of `loop` in `L(FreeLoop)` to that of
-`R(FreeLoop)`. -/
-theorem freeLoop_horizontalLeftUnitor_mates :
+-- Taking mates carries the horizontal left unitor cell of `loop` in `L(FreeLoop)` to that of
+-- `R(FreeLoop)`.
+example :
     (representedMatesDoubleIso FreeLoop).hom.map
         (((leftAdjointDoubleCategory FreeLoop).singletonFunctor point point).map
           (@CategoryTheory.Bicategory.leftUnitor
@@ -318,9 +318,9 @@ theorem freeLoop_horizontalLeftUnitor_mates :
           ⟨point⟩ ⟨point⟩ loop).hom).cell :=
   rightAdjointDoubleCategory.mates_map_horizontalLeftUnitor_hom loop
 
-/-- Taking mates carries the horizontal right unitor cell of `loop` in `L(FreeLoop)` to that of
-`R(FreeLoop)`. -/
-theorem freeLoop_horizontalRightUnitor_mates :
+-- Taking mates carries the horizontal right unitor cell of `loop` in `L(FreeLoop)` to that of
+-- `R(FreeLoop)`.
+example :
     (representedMatesDoubleIso FreeLoop).hom.map
         (((leftAdjointDoubleCategory FreeLoop).singletonFunctor point point).map
           (@CategoryTheory.Bicategory.rightUnitor
@@ -332,9 +332,9 @@ theorem freeLoop_horizontalRightUnitor_mates :
           ⟨point⟩ ⟨point⟩ loop).hom).cell :=
   rightAdjointDoubleCategory.mates_map_horizontalRightUnitor_hom loop
 
-/-- Taking mates carries the vertical left unitor cell of `idAdj` in `L(FreeLoop)` to that of
-`R(FreeLoop)`. -/
-theorem freeLoop_verticalLeftUnitor_mates :
+-- Taking mates carries the vertical left unitor cell of `idAdj` in `L(FreeLoop)` to that of
+-- `R(FreeLoop)`.
+example :
     (representedMatesDoubleIso FreeLoop).hom.map
         (((leftAdjointDoubleCategory FreeLoop).transpose.singletonFunctor point point).map
           (@CategoryTheory.Bicategory.leftUnitor
@@ -346,9 +346,9 @@ theorem freeLoop_verticalLeftUnitor_mates :
           ⟨point⟩ ⟨point⟩ idAdj).hom).cell :=
   rightAdjointDoubleCategory.mates_map_verticalLeftUnitor_hom idAdj
 
-/-- Taking mates carries the vertical right unitor cell of `idAdj` in `L(FreeLoop)` to that of
-`R(FreeLoop)`. -/
-theorem freeLoop_verticalRightUnitor_mates :
+-- Taking mates carries the vertical right unitor cell of `idAdj` in `L(FreeLoop)` to that of
+-- `R(FreeLoop)`.
+example :
     (representedMatesDoubleIso FreeLoop).hom.map
         (((leftAdjointDoubleCategory FreeLoop).transpose.singletonFunctor point point).map
           (@CategoryTheory.Bicategory.rightUnitor
@@ -459,20 +459,12 @@ theorem freeLoop_tripleHComp_mates
         ((representedMatesDoubleIso FreeLoop).hom.map α)
         ((rightAdjointDoubleCategory FreeLoop).hComp
           ((representedMatesDoubleIso FreeLoop).hom.map β)
-          ((representedMatesDoubleIso FreeLoop).hom.map γ)) := by
-  have ha := (leftAdjointDoubleCategory FreeLoop).hComp_assoc α β γ
-  have hc :
-      (((leftAdjointDoubleCategory FreeLoop).hComp
-        ((leftAdjointDoubleCategory FreeLoop).hComp α β) γ).cast
-        (Quiver.Path.comp_assoc _ _ _) (Quiver.Path.comp_assoc _ _ _) rfl rfl) =
-      (leftAdjointDoubleCategory FreeLoop).hComp α
-        ((leftAdjointDoubleCategory FreeLoop).hComp β γ) :=
-    eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
-      ((heq_of_eq ha).trans (DoubleCategoryStruct.Cell.cast_heq ..)))
-  simp only [representedMatesDoubleIso_hom_map]
-  rw [hc, rightAdjointDoubleCategory.mates_map_hComp, rightAdjointDoubleCategory.mates_map_hComp]
-  -- `representedMatesDoubleIso` and `matesDoubleIso` share the same boundary maps definitionally.
-  rfl
+          ((representedMatesDoubleIso FreeLoop).hom.map γ)) :=
+  (rightAdjointDoubleCategory.mates_map_hComp_hComp_cast_assoc α β γ).trans
+    (rightAdjointDoubleCategory.hComp_hComp_right
+      ((matesDoubleIso FreeLoop).hom.map α)
+      ((matesDoubleIso FreeLoop).hom.map β)
+      ((matesDoubleIso FreeLoop).hom.map γ)).symm
 
 /-- A `2 × 2` middle-four interchange grid of squares on `loop` and `idAdj` commutes with taking
 mates in the non-strict bicategory `FreeLoop`. -/
@@ -628,9 +620,9 @@ example
         ((representedMatesDoubleIso FreeLoop).hom.map α) :=
   rightAdjointDoubleCategory.mates_map_reduceCellEquiv_heq α
 
-/-- Applying the inverse represented mates functor after the forward one fixes a cell with
-length-three non-strict horizontal and vertical boundaries in `FreeLoop`. -/
-theorem freeLoop_triple_inv_hom
+-- Applying the inverse represented mates functor after the forward one fixes a cell with
+-- length-three non-strict horizontal and vertical boundaries in `FreeLoop`.
+example
     (α : (leftAdjointDoubleCategory FreeLoop).Cell
       (loop.toPath.comp (loop.toPath.cons loop))
       (loop.toPath.comp (loop.toPath.cons loop))
@@ -646,9 +638,9 @@ theorem freeLoop_triple_inv_hom
         ((representedMatesDoubleIso FreeLoop).hom.map α) = α :=
   rightAdjointDoubleCategory.mates_inv_map_map α
 
-/-- Applying the forward represented mates functor after its inverse fixes a right-adjoint cell
-with length-three non-strict horizontal and vertical boundaries in `FreeLoop`. -/
-theorem freeLoop_triple_hom_inv
+-- Applying the forward represented mates functor after its inverse fixes a right-adjoint cell
+-- with length-three non-strict horizontal and vertical boundaries in `FreeLoop`.
+example
     (β : (rightAdjointDoubleCategory FreeLoop).Cell
       (loop.toPath.comp (loop.toPath.cons loop))
       (loop.toPath.comp (loop.toPath.cons loop))
