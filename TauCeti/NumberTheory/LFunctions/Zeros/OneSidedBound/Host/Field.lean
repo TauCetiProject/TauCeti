@@ -10,9 +10,9 @@ public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import Mathlib.NumberTheory.RamificationInertia.Inertia
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
-public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
@@ -45,6 +45,7 @@ public section
 noncomputable section
 
 open IntermediateField Complex NumberField
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -119,7 +120,7 @@ theorem adjoin_baseRoot_eq_top : Algebra.adjoin ℚ {P.baseRoot} = ⊤ :=
 /-- The discriminant character of the quadratic base is the Legendre symbol modulo `d`. -/
 theorem fundamentalDiscriminantChar_discr_baseField_eq_legendreSym (n : ℤ) :
     Multiquadratic.fundamentalDiscriminantChar (discr P.baseField)
-      (Multiquadratic.isFundamentalDiscr_discr P.finrank_baseField) n = legendreSym P.d n := by
+      (@isFundamentalDiscr_discr P.baseField _ _ ⟨P.finrank_baseField⟩) n = legendreSym P.d n := by
   let : Fact P.d.Prime := ⟨P.prime_d⟩
   have hd₄ : P.d % 4 = 3 := by have := P.d_mod_eight; omega
   exact Multiquadratic.fundamentalDiscriminantChar_discr_eq_legendreSym hd₄
@@ -263,6 +264,18 @@ instance instIsAbelianGaloisHostField (s : ℕ) : IsAbelianGalois P.baseField (P
 /-- The cyclotomic host is CM, being a totally complex abelian extension of `ℚ`. -/
 instance instIsCMFieldHostField (s : ℕ) : IsCMField (P.hostField s) :=
   IsCMField.of_isAbelianGalois (P.hostField s)
+
+/-- An automorphism of the host that fixes the image of `P.baseRoot` is not complex conjugation,
+which negates it. -/
+theorem ne_complexConj_of_apply_baseRoot (s : ℕ) {σ : P.hostField s ≃ₐ[ℚ] P.hostField s}
+    (hσ : σ (algebraMap P.baseField _ P.baseRoot) = algebraMap P.baseField _ P.baseRoot) :
+    σ ≠ (IsCMField.complexConj (P.hostField s)).restrictScalars ℚ := by
+  rintro rfl
+  have hneg : ((IsCMField.complexConj (P.hostField s)).restrictScalars ℚ)
+      (algebraMap P.baseField _ P.baseRoot) = -algebraMap P.baseField _ P.baseRoot := by
+    simp [IsCMField.complexConj_algebraMap]
+  rw [hneg, CharZero.neg_eq_self_iff, map_eq_zero] at hσ
+  exact P.coe_baseRoot_ne_zero (by simp [hσ])
 
 /-- Integral points of the host of norm one to its maximal real subfield are powers of
 its chosen cyclotomic generator. -/

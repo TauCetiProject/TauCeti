@@ -251,7 +251,7 @@ private theorem isLocalDiffeomorph_torusFamilyAffineQuotient_mk_and_isManifold :
   have := isManifold_torusFamily P hinj hP
   have := contMDiffConstSMul_torusFamilyAffineMulAction P hinj hP R ρ hequiv b hb hone hmul
     hbmul hR hbc
-  exact ⟨isLocalDiffeomorph_quotientMk, instIsManifoldQuotient⟩
+  exact ⟨isLocalDiffeomorph_quotientMk, inferInstance⟩
 
 /-- **The quotient by a free affine action is a manifold.** Let `Γ` act properly discontinuously
 on `Y`, and freely on the family of tori `X = (Y × E)/Λ` of a `C^n` family of full lattices by an

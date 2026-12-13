@@ -84,6 +84,8 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
   `circleMap 0 1 θ` for the period `2π`.
 * `TauCeti.mem_span_fourier_iff_exists_polynomial`: the trigonometric polynomials on
   `AddCircle T` are exactly the functions `x ↦ fourier (-N) x * P.eval (fourier 1 x)`.
+* `ContinuousMap.eNorm_sub_sum_fourierCoeff_smul_fourier_le_tsum_compl`: the uniform error
+  of a finite Fourier sum is bounded by the sum of the extended norms of the omitted coefficients.
 * `ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero`: a continuous function on the circle is
   the zero function exactly when all of its Fourier coefficients vanish.
 * `AddChar.exists_fourierAddChar_eq`: **every continuous additive character of the circle is a
@@ -116,6 +118,10 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
   `TauCeti.eLpNorm_sum_fourier_smul_top_le`: a trigonometric polynomial `∑_{n ∈ s} c n e_n` is
   continuous, with Fourier coefficients `c` on `s` and `0` elsewhere, and its `L^∞` norm is at
   most the `ℓ¹` norm of `c`.
+* `Finset.eLpNorm_sum_fourier_add_smul`: modulation preserves the `Lᵖ` seminorm of a
+  vector-valued trigonometric polynomial. Uniform symmetric partial-sum bounds also bound its
+  nonpositive-frequency projection
+  (`TauCeti.eLpNorm_sum_fourier_nonpos_smul_le_of_symmetric_bound`).
 * `MeasureTheory.MemLp.eLpNorm_fourierCoeff_two_eq`: **Parseval's identity**
   `‖f̂‖_{ℓ²(ℤ)} = ‖f‖_{L²}` for the counting measure on `ℤ`.
 * `TauCeti.fourierCoeff_fourier_mul_conj`: twisting by `fourier k` and conjugating sends the
@@ -146,7 +152,7 @@ Fourier, additive circle, character, Pontryagin dual
 public section
 
 open MeasureTheory AddCircle
-open scoped ENNReal InnerProductSpace
+open scoped ENNReal NNReal InnerProductSpace
 
 variable {T : ℝ}
 
@@ -382,6 +388,67 @@ theorem continuous_sum_fourier_smul {E : Type*} [AddCommMonoid E] [TopologicalSp
 
 end TauCeti
 
+namespace Finset
+
+open TauCeti
+
+/-- Modulating a vector-valued trigonometric polynomial preserves every `Lᵖ` seminorm. -/
+theorem eLpNorm_sum_fourier_add_smul {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] {μ : Measure (AddCircle T)} (s : Finset ℤ) (c : ℤ → E) (k : ℤ) (p : ℝ≥0∞) :
+    eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier (n + k) x • c n)
+        p μ =
+      eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n)
+        p μ := by
+  apply eLpNorm_congr_eNorm_ae (by fun_prop) (continuous_sum_fourier_smul s c).aestronglyMeasurable
+  apply Filter.Eventually.of_forall
+  intro x
+  have he : (∑ n ∈ s, AddCircle.fourier (n + k) x • c n) =
+      AddCircle.fourier k x • ∑ n ∈ s, AddCircle.fourier n x • c n := by
+    simp only [AddCircle.fourier_add, Finset.smul_sum, smul_smul]
+    exact Finset.sum_congr rfl fun n _ ↦ by rw [mul_comm]
+  rw [he, eNorm_fourier_smul]
+
+end Finset
+
+namespace TauCeti
+
+/-- A uniform bound for symmetric Fourier partial sums also bounds projection onto the
+nonpositive frequencies of every vector-valued trigonometric polynomial. -/
+theorem eLpNorm_sum_fourier_nonpos_smul_le_of_symmetric_bound
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {μ : Measure (AddCircle T)} {p : ℝ≥0∞} {C : ℝ≥0}
+    (h : ∀ (N : ℕ) (s : Finset ℤ) (c : ℤ → E),
+      eLpNorm (fun x : AddCircle T ↦
+        ∑ n ∈ s.filter (fun n ↦ -(N : ℤ) ≤ n ∧ n ≤ N), AddCircle.fourier n x • c n)
+          p μ ≤
+        C * eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n)
+          p μ)
+    (s : Finset ℤ) (c : ℤ → E) :
+    eLpNorm (fun x : AddCircle T ↦
+      ∑ n ∈ s, AddCircle.fourier n x • (if n ≤ 0 then c n else 0)) p μ ≤
+      C * eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n)
+        p μ := by
+  let N := s.sup fun n ↦ (-n).toNat
+  have hN (n : ℤ) (hn : n ∈ s) : -(N : ℤ) ≤ n := by
+    have hb : (-n).toNat ≤ N := Finset.le_sup (f := fun n : ℤ ↦ (-n).toNat) hn
+    have hc := Int.self_le_toNat (-n)
+    omega
+  have hb := h N (s.image (fun n ↦ n + N)) (fun n ↦ c (n - N))
+  simp only [Finset.sum_filter, Finset.sum_image
+    (fun _ _ _ _ hab ↦ add_right_cancel hab), add_sub_cancel_right] at hb
+  have he (x : AddCircle T) :
+      (∑ n ∈ s, if -(N : ℤ) ≤ n + N ∧ n + N ≤ N then
+        AddCircle.fourier (n + N) x • c n else 0) =
+      ∑ n ∈ s, AddCircle.fourier (n + N) x • (if n ≤ 0 then c n else 0) := by
+    refine Finset.sum_congr rfl fun n hn ↦ ?_
+    have hn' := hN n hn
+    have hi : (-(N : ℤ) ≤ n + N ∧ n + N ≤ N) ↔ n ≤ 0 := by omega
+    simp only [hi, smul_ite, smul_zero]
+  simp only [he, Finset.eLpNorm_sum_fourier_add_smul] at hb
+  exact hb
+
+end TauCeti
+
 open TauCeti
 
 variable [Fact (0 < T)]
@@ -401,6 +468,38 @@ theorem eq_zero_iff_forall_fourierCoeff_eq_zero (F : C(AddCircle T, ℂ)) :
   ext n
   rw [AddCircle.fourierBasis_repr, AddCircle.fourierCoeff_toLp, h n]
   rfl
+
+/-- **A partial sum of a Fourier series misses at most the remaining coefficients.** For a
+continuous function `u` on the circle and a finite set `s` of frequencies,
+`‖u - ∑_{k ∈ s} û_k e_k‖ ≤ ∑_{k ∉ s} |û_k|` in the continuous-map norm. No summability is assumed:
+the right side may be infinite. -/
+theorem eNorm_sub_sum_fourierCoeff_smul_fourier_le_tsum_compl (u : C(AddCircle T, ℂ))
+    (s : Finset ℤ) :
+    ‖u - ∑ k ∈ s, AddCircle.fourierCoeff u k • AddCircle.fourier k‖ₑ ≤
+      ∑' k : {k : ℤ // k ∉ s}, ‖AddCircle.fourierCoeff u k‖ₑ := by
+  by_cases htop : ∑' k : {k : ℤ // k ∉ s}, ‖AddCircle.fourierCoeff u k‖ₑ = ∞
+  · rw [htop]
+    exact le_top
+  have hs := tsum_eNorm_ne_top_iff_summable_norm.mp htop
+  rw [ContinuousMap.eNorm_eq_iSup_eNorm]
+  refine iSup_le fun x ↦ ?_
+  simp only [_root_.sub_apply, _root_.sum_apply, _root_.smul_apply]
+  have hsum : HasSum (fun k : ℤ ↦ AddCircle.fourierCoeff u k • AddCircle.fourier k x) (u x) :=
+    AddCircle.hasSum_fourier_series_apply_of_summable
+      (((Finset.summable_compl_iff (f := fun k : ℤ ↦ ‖AddCircle.fourierCoeff u k‖) s).1
+        hs).of_norm) x
+  have htail : HasSum
+      (fun k : {k : ℤ // k ∉ s} ↦ AddCircle.fourierCoeff u k • AddCircle.fourier k x)
+      (u x - ∑ k ∈ s, AddCircle.fourierCoeff u k • AddCircle.fourier k x) :=
+    (Finset.hasSum_compl_iff (f := fun k : ℤ ↦ AddCircle.fourierCoeff u k •
+      AddCircle.fourier k x) s).2 (by rwa [sub_add_cancel])
+  have hnorm (k : ℤ) :
+      ‖AddCircle.fourierCoeff u k • AddCircle.fourier k x‖ = ‖AddCircle.fourierCoeff u k‖ := by
+    simp only [norm_smul, TauCeti.norm_fourier_apply, mul_one]
+  rw [← htail.tsum_eq]
+  simpa only [← ofReal_norm, hnorm] using
+    (eNorm_tsum_le_tsum_eNorm (f := fun k : {k : ℤ // k ∉ s} ↦
+      AddCircle.fourierCoeff u k • AddCircle.fourier k x))
 
 end ContinuousMap
 
@@ -524,6 +623,21 @@ theorem eNorm_fourierCoeff_le_eLpNorm_one {E : Type*} [NormedAddCommGroup E] [No
   rw [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
   refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun t ↦ ?_)
   rw [eNorm_fourier_smul]
+
+/-- Each Fourier mode reconstructed from a coefficient is bounded in `Lᵖ` by the
+original function, for `1 ≤ p`, with respect to normalized Haar measure. -/
+theorem eLpNorm_fourier_smul_fourierCoeff_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {p : ℝ≥0∞} (hp : 1 ≤ p) (f : AddCircle T → E) (n : ℤ) :
+    eLpNorm (fun x : AddCircle T ↦ AddCircle.fourier n x • AddCircle.fourierCoeff f n)
+        p haarAddCircle ≤ eLpNorm f p haarAddCircle := by
+  have hc := (eNorm_fourierCoeff_le_eLpNorm_one f n).trans
+    (eLpNorm_le_eLpNorm_of_exponent_le hp)
+  simpa only [Pi.smul_def, measure_univ, ENNReal.one_rpow,
+    ENNReal.smul_def, smul_eq_mul, mul_one] using
+    eLpNorm_le_of_ae_eNorm_bound (p := p) (μ := (haarAddCircle : Measure (AddCircle T)))
+      (f := fun x : AddCircle T ↦ AddCircle.fourier n x • AddCircle.fourierCoeff f n)
+      ((AddCircle.fourier n).continuous.smul continuous_const).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x ↦ (eNorm_fourier_smul n x _).le.trans hc)
 
 /-- **The `ℓ^∞` bound for Fourier coefficients**: `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}` on the circle. -/
 theorem eLpNorm_fourierCoeff_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]

@@ -107,7 +107,7 @@ theorem norm_complexShiftMonomial (h : ℝ) (s τ : ℂ) :
   simp only [Complex.norm_exp, div_ofReal_re, mul_re, re_ofNat, ofReal_re, im_ofNat,
     ofReal_im, mul_zero, sub_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one,
     sub_self, zero_sub, neg_mul]
-  ring
+  ring_nf
 
 /-- The imaginary axis goes to infinity inside the standard period strip.  It is the test path
 used for the necessary directions of the cusp criteria. -/
@@ -372,7 +372,7 @@ theorem HasExactLaurentLeading.eventuallyEq_shiftedUnit {g : ℂ → ℂ} {n₀ 
   rw [complexShiftCuspPullback, hτ, Periodic.qParam, ← Complex.exp_intCast_mul,
     ← mul_assoc, ← Complex.exp_add]
   congr 1
-  ring
+  ring_nf
 
 /-- **Exact boundedness criterion.** A nonzero shifted Laurent germ is bounded at the cusp on a
 closed period strip exactly when the real part of its actual exponent `n₀ + r` is nonnegative. -/
@@ -381,7 +381,7 @@ theorem HasExactLaurentLeading.boundedAtFilter_complexShiftCuspPullback_iff
     {h : ℝ} (hh : 0 < h) (r : ℂ) :
     BoundedAtFilter (atImInftyInStrip h) (complexShiftCuspPullback h r g) ↔
       0 ≤ shiftedLaurentRate n₀ r := by
-  rcases hg.eventuallyEq_shiftedUnit hh r with ⟨u, hu, hua₀, hut, heq⟩
+  rcases hg.eventuallyEq_shiftedUnit hh r with ⟨u, hu, hua₀, _, heq⟩
   have hu0 : u 0 ≠ 0 := by simpa [hua₀] using hg.coeff_ne_zero
   have hq : Tendsto (Periodic.qParam h) (atImInftyInStrip h) (𝓝 0) :=
     ((Periodic.qParam_tendsto hh).mono_left inf_le_left).mono_right nhdsWithin_le_nhds
