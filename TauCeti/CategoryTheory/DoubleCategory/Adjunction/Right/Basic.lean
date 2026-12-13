@@ -288,9 +288,8 @@ theorem hComp_def {a b c d e f : B} {p : Path a b} {q : Path b c}
         rightAdjointSquare.vcomp α β ≫ (Path.evalComp r t).inv ▷ n.evalAdjunction.r := by
   obtain ⟨α, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective α
   obtain ⟨β, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective β
-  have h := (matesDoubleIso B).hom.map_hComp α β
+  have h := mates_map_hComp α β
   erw [mates_map, leftAdjointDoubleCategory.cellEquiv_hComp] at h
-  erw [DoubleCategoryStruct.Cell.cast_rfl] at h
   exact h.symm.trans (Path.mateEquiv_evalComp p q r t
     l.evalAdjunction m.evalAdjunction n.evalAdjunction
     (leftAdjointDoubleCategory.cellEquiv p r l m α)
@@ -311,9 +310,8 @@ theorem vComp_def {a b c d e f : B} {p : Path a b} {q : Path c d}
           r.eval ◁ (Adj.rIso (Path.evalAdjunctionComp m t)).inv := by
   obtain ⟨α, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective α
   obtain ⟨β, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective β
-  have h := (matesDoubleIso B).hom.map_vComp α β
+  have h := mates_map_vComp α β
   erw [mates_map, leftAdjointDoubleCategory.cellEquiv_vComp] at h
-  erw [DoubleCategoryStruct.Cell.cast_rfl] at h
   exact h.symm.trans (Path.mateEquiv_evalAdjunctionComp l m n t
     (leftAdjointDoubleCategory.cellEquiv p q l m α)
     (leftAdjointDoubleCategory.cellEquiv q r n t β))
