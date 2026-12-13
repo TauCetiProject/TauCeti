@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.EqToHom
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
 public import Mathlib.CategoryTheory.Bicategory.Basic
+import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Invertible cells and unit coherence in pseudo double categories
@@ -17,7 +18,8 @@ coherence cells, and coherence properties derived from invertibility:
 
 * `TauCeti.CellIso` and `TauCeti.GlobularIso`: bundled invertible cells over tight isomorphisms
   (and identity frames, respectively), with identity, inverse and composition operations,
-  `leftUnitorIso`, `rightUnitorIso`, `associatorIso`, and `gatherSidesIso`.
+  `leftUnitorIso`, `rightUnitorIso`, `associatorIso`, and `gatherSidesIso` (along with its
+  naturality and unitor coherence laws).
 * `TauCeti.IsIsoCell` and `TauCeti.invCell`: unbundled invertibility predicate for cells over
   tight `IsIso` frames, uniqueness of inverses (`TauCeti.eq_of_vcomp_eq_id`), and cancellation
   laws for tight composition.
@@ -1310,6 +1312,144 @@ theorem associator_vcomp_whiskerLeft_rightUnitor {a b c : D}
     ← interchange (hf := Category.id_comp (𝟙 a)) (hg := Category.id_comp (𝟙 b))
       (hh := Category.id_comp (𝟙 c)), id_vcomp, rightUnitorInv_vcomp,
     hcomp_cellId, rightUnitorInv_vcomp]
+
+/-- If two tight composites on the left of a horizontal composition agree, then horizontally
+composing them with a cell `δ` on the right and `cellId` preserves equality. -/
+theorem vcomp_hcomp_cellId_eq_of_vcomp_eq {v₀ v₀' v₄ v₄' v₅ v₅' : D}
+    {f : v₀ ⟶ v₀'} {k : v₄ ⟶ v₄'} {g : v₅ ⟶ v₅'}
+    {u₁ u₂ : Loose v₀ v₄} {u₁' : Loose v₀' v₄'} {u₃ : Loose v₀' v₄'}
+    {X : Cell u₁ u₁' f k} {Y : Globular u₁' u₃}
+    {X' : Globular u₁ u₂} {Y' : Cell u₂ u₃ f k}
+    {d : Loose v₄ v₅} {d' : Loose v₄' v₅'} (δ : Cell d d' k g)
+    (h : vcomp X Y (Category.comp_id f) (Category.comp_id k) =
+      vcomp X' Y' (Category.id_comp f) (Category.id_comp k)) :
+    vcomp (hcomp X δ) (hcomp Y (cellId d')) (Category.comp_id f) (Category.comp_id g) =
+      vcomp (hcomp X' (cellId d)) (hcomp Y' δ) (Category.id_comp f) (Category.id_comp g) := by
+  rw [← PseudoDoubleCategory.interchange X Y δ (cellId d') (Category.comp_id f)
+      (Category.comp_id k) (Category.comp_id g),
+    ← PseudoDoubleCategory.interchange X' Y' (cellId d) δ (Category.id_comp f)
+      (Category.id_comp k) (Category.id_comp g),
+    PseudoDoubleCategory.vcomp_id δ, PseudoDoubleCategory.id_vcomp δ, h]
+
+/-- Naturality of `(gatherSidesIso a b m c d).hom` with respect to outer cells `α` and `δ`. -/
+theorem hcomp_vcomp_gatherSidesIso_hom {v₀ v₀' v₁ v₂ v₃ v₄ v₅ v₅' : D}
+    {f : v₀ ⟶ v₀'} {g : v₅ ⟶ v₅'}
+    {a : Loose v₀ v₁} {a' : Loose v₀' v₁} (α : Cell a a' f (𝟙 v₁))
+    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄)
+    {d : Loose v₄ v₅} {d' : Loose v₄ v₅'} (δ : Cell d d' (𝟙 v₄) g) :
+    vcomp (hcomp (hcomp α (cellId ((b ⊙ m) ⊙ c))) δ)
+        (gatherSidesIso a' b m c d').hom (Category.comp_id f) (Category.comp_id g) =
+      vcomp (gatherSidesIso a b m c d).hom
+        (hcomp (hcomp (hcomp α (cellId b)) (cellId m)) (hcomp (cellId c) δ))
+        (Category.id_comp f) (Category.id_comp g) := by
+  -- Slide `α` and `δ` past the three associators of `gatherSidesIso.hom`:
+  -- first `associatorInv a' (b ⊙ m) c`, then `associatorInv a' b m`, then `associator _ c d'`.
+  have h₁ :
+      vcomp (hcomp (hcomp α (cellId ((b ⊙ m) ⊙ c))) δ)
+          (hcomp (associatorInv a' (b ⊙ m) c) (cellId d'))
+          (Category.comp_id f) (Category.comp_id g) =
+        vcomp (hcomp (associatorInv a (b ⊙ m) c) (cellId d))
+          (hcomp (hcomp (hcomp α (cellId (b ⊙ m))) (cellId c)) δ)
+          (Category.id_comp f) (Category.id_comp g) :=
+    vcomp_hcomp_cellId_eq_of_vcomp_eq δ (by
+      rw [← PseudoDoubleCategory.hcomp_cellId (b ⊙ m) c]
+      exact PseudoDoubleCategory.associatorInv_naturality α (cellId (b ⊙ m)) (cellId c))
+  have h₂ :
+      vcomp (hcomp (hcomp (hcomp α (cellId (b ⊙ m))) (cellId c)) δ)
+          (hcomp (hcomp (associatorInv a' b m) (cellId c)) (cellId d'))
+          (Category.comp_id f) (Category.comp_id g) =
+        vcomp (hcomp (hcomp (associatorInv a b m) (cellId c)) (cellId d))
+          (hcomp (hcomp (hcomp (hcomp α (cellId b)) (cellId m)) (cellId c)) δ)
+          (Category.id_comp f) (Category.id_comp g) :=
+    vcomp_hcomp_cellId_eq_of_vcomp_eq δ (vcomp_hcomp_cellId_eq_of_vcomp_eq (cellId c) (by
+      rw [← PseudoDoubleCategory.hcomp_cellId b m]
+      exact PseudoDoubleCategory.associatorInv_naturality α (cellId b) (cellId m)))
+  rw [gatherSidesIso_hom, gatherSidesIso_hom,
+    ← PseudoDoubleCategory.vcomp_vcomp_globular (hcomp (hcomp α (cellId ((b ⊙ m) ⊙ c))) δ), h₁,
+    PseudoDoubleCategory.globular_vcomp_vcomp (hcomp (associatorInv a (b ⊙ m) c) (cellId d)),
+    ← PseudoDoubleCategory.vcomp_vcomp_globular
+      (hcomp (hcomp (hcomp α (cellId (b ⊙ m))) (cellId c)) δ), h₂,
+    PseudoDoubleCategory.globular_vcomp_vcomp
+      (hcomp (hcomp (associatorInv a b m) (cellId c)) (cellId d)),
+    PseudoDoubleCategory.associator_naturality (hcomp (hcomp α (cellId b)) (cellId m)) (cellId c) δ,
+    ← PseudoDoubleCategory.globular_vcomp_vcomp
+      (hcomp (hcomp (associatorInv a b m) (cellId c)) (cellId d)),
+    ← PseudoDoubleCategory.globular_vcomp_vcomp (hcomp (associatorInv a (b ⊙ m) c) (cellId d))]
+
+/-- Naturality of `(gatherSidesIso a b m c d).inv` with respect to outer cells `α` and `δ`. -/
+theorem gatherSidesIso_inv_vcomp_hcomp {v₀ v₀' v₁ v₂ v₃ v₄ v₅ v₅' : D}
+    {f : v₀ ⟶ v₀'} {g : v₅ ⟶ v₅'}
+    {a : Loose v₀ v₁} {a' : Loose v₀' v₁} (α : Cell a a' f (𝟙 v₁))
+    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄)
+    {d : Loose v₄ v₅} {d' : Loose v₄ v₅'} (δ : Cell d d' (𝟙 v₄) g) :
+    vcomp (gatherSidesIso a b m c d).inv
+        (hcomp (hcomp α (cellId ((b ⊙ m) ⊙ c))) δ)
+        (Category.id_comp f) (Category.id_comp g) =
+      vcomp (hcomp (hcomp (hcomp α (cellId b)) (cellId m)) (hcomp (cellId c) δ))
+        (gatherSidesIso a' b m c d').inv
+        (Category.comp_id f) (Category.comp_id g) :=
+  (GlobularIso.inv_naturality (gatherSidesIso a b m c d) (gatherSidesIso a' b m c d')
+    _ _ (hcomp_vcomp_gatherSidesIso_hom α b m c δ)).symm
+
+/-- When the outer factors of `gatherSidesIso` are loose identities, composing its inverse with
+the outer unitors reduces to the inner left and right unitors on `b` and `c`. -/
+theorem gatherSidesIso_symm_trans_unitor {v₁ v₂ v₃ v₄ : D}
+    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄) :
+    ((gatherSidesIso (looseId v₁) b m c (looseId v₄)).symm.trans
+        ((rightUnitorIso (looseId v₁ ⊙ ((b ⊙ m) ⊙ c))).trans (leftUnitorIso ((b ⊙ m) ⊙ c)) :
+          GlobularIso _ _) : GlobularIso _ _) =
+      (((leftUnitorIso b).hcomp (CellIso.refl m) : GlobularIso _ _).hcomp (rightUnitorIso c) :
+        GlobularIso _ _) := by
+  apply CellIso.ext_hom
+  let v₁' : LooseBicat D := ⟨v₁⟩; let v₂' : LooseBicat D := ⟨v₂⟩
+  let v₃' : LooseBicat D := ⟨v₃⟩; let v₄' : LooseBicat D := ⟨v₄⟩
+  let b' : v₁' ⟶ v₂' := b; let m' : v₂' ⟶ v₃' := m; let c' : v₃' ⟶ v₄' := c
+  have hbicat :
+      ((α_ ((𝟙 v₁' ≫ b') ≫ m') c' (𝟙 v₄')).inv ≫
+          ((((α_ (𝟙 v₁') b' m').hom ▷ c') ▷ (𝟙 v₄')) ≫
+            ((α_ (𝟙 v₁') (b' ≫ m') c').hom ▷ (𝟙 v₄')))) ≫
+        ((ρ_ (𝟙 v₁' ≫ ((b' ≫ m') ≫ c'))).hom ≫ (λ_ ((b' ≫ m') ≫ c')).hom) =
+      ((((𝟙 v₁' ≫ b') ≫ m') ◁ (ρ_ c').hom) ≫
+        ((((𝟙 v₁' ≫ b') ◁ 𝟙 m') ≫ ((λ_ b').hom ▷ m')) ▷ c')) := by
+    bicategory
+  simp only [CellIso.trans_hom, CellIso.symm_hom, CellIso.hcomp_hom, CellIso.refl_hom,
+    leftUnitorIso_hom, rightUnitorIso_hom, gatherSidesIso_inv]
+  rw [Globular.hcomp_eq_whiskerLeft_comp_whiskerRight (hcomp (leftUnitor b) (cellId m))
+      (rightUnitor c),
+    Globular.hcomp_eq_whiskerLeft_comp_whiskerRight (leftUnitor b) (cellId m)]
+  simp only [LooseBicat.hom_comp_def, LooseBicat.associator_hom, LooseBicat.associator_inv,
+    LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom, LooseBicat.whiskerLeft_def,
+    LooseBicat.whiskerRight_def, LooseBicat.hom_id_def, Globular.comp_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def, v₁', v₂', v₃', v₄', b', m', c']
+    at hbicat ⊢
+  exact hbicat
+
+/-- Composing the outer inverse unitors with `(gatherSidesIso (looseId v₁) b m c (looseId v₄)).hom`
+yields the horizontal composite of `leftUnitorInv b`, `cellId m`, and `rightUnitorInv c`. -/
+theorem unitorInv_vcomp_gatherSidesIso_hom {v₁ v₂ v₃ v₄ : D}
+    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄) :
+    vcomp
+        (vcomp (leftUnitorInv ((b ⊙ m) ⊙ c)) (rightUnitorInv (looseId v₁ ⊙ ((b ⊙ m) ⊙ c)))
+          (Category.id_comp _) (Category.id_comp _))
+        (gatherSidesIso (looseId v₁) b m c (looseId v₄)).hom
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (hcomp (leftUnitorInv b) (cellId m)) (rightUnitorInv c) := by
+  simpa only [CellIso.trans_inv, CellIso.symm_inv, CellIso.hcomp_inv, CellIso.refl_inv,
+    leftUnitorIso_inv, rightUnitorIso_inv] using
+    congrArg CellIso.inv (gatherSidesIso_symm_trans_unitor b m c)
+
+/-- Composing `(gatherSidesIso (looseId v₁) b m c (looseId v₄)).inv` with the outer unitors
+yields the horizontal composite of `leftUnitor b`, `cellId m`, and `rightUnitor c`. -/
+theorem gatherSidesIso_inv_vcomp_unitor {v₁ v₂ v₃ v₄ : D}
+    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄) :
+    vcomp (gatherSidesIso (looseId v₁) b m c (looseId v₄)).inv
+        (vcomp (rightUnitor (looseId v₁ ⊙ ((b ⊙ m) ⊙ c))) (leftUnitor ((b ⊙ m) ⊙ c))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (hcomp (leftUnitor b) (cellId m)) (rightUnitor c) := by
+  simpa only [CellIso.trans_hom, CellIso.symm_hom, CellIso.hcomp_hom, CellIso.refl_hom,
+    leftUnitorIso_hom, rightUnitorIso_hom] using
+    congrArg CellIso.hom (gatherSidesIso_symm_trans_unitor b m c)
 
 end PseudoDoubleCategory
 

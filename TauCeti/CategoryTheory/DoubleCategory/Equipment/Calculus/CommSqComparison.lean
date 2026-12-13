@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.BeckChevalley
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Pseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
-import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Adjunction
 
 /-!
@@ -538,138 +537,6 @@ theorem ofCompanionRight_cell_vcomp_commSqComparison_flip_vcomp_ofConjointRight_
 
 end ChoiceFree
 
-section FiveFactorCoherence
-
-private theorem gatherSidesIso_symm_trans_unitor {v₁ v₂ v₃ v₄ : D}
-    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄) :
-    ((gatherSidesIso (looseId v₁) b m c (looseId v₄)).symm.trans
-        ((rightUnitorIso (looseId v₁ ⊙ ((b ⊙ m) ⊙ c))).trans (leftUnitorIso ((b ⊙ m) ⊙ c)) :
-          GlobularIso _ _) : GlobularIso _ _) =
-      (((leftUnitorIso b).hcomp (CellIso.refl m) : GlobularIso _ _).hcomp (rightUnitorIso c) :
-        GlobularIso _ _) := by
-  apply CellIso.ext_hom
-  let v₁' : LooseBicat D := ⟨v₁⟩; let v₂' : LooseBicat D := ⟨v₂⟩
-  let v₃' : LooseBicat D := ⟨v₃⟩; let v₄' : LooseBicat D := ⟨v₄⟩
-  let b' : v₁' ⟶ v₂' := b; let m' : v₂' ⟶ v₃' := m; let c' : v₃' ⟶ v₄' := c
-  have hbicat :
-      ((α_ ((𝟙 v₁' ≫ b') ≫ m') c' (𝟙 v₄')).inv ≫
-          ((((α_ (𝟙 v₁') b' m').hom ▷ c') ▷ (𝟙 v₄')) ≫
-            ((α_ (𝟙 v₁') (b' ≫ m') c').hom ▷ (𝟙 v₄')))) ≫
-        ((ρ_ (𝟙 v₁' ≫ ((b' ≫ m') ≫ c'))).hom ≫ (λ_ ((b' ≫ m') ≫ c')).hom) =
-      ((((𝟙 v₁' ≫ b') ≫ m') ◁ (ρ_ c').hom) ≫
-        ((((𝟙 v₁' ≫ b') ◁ 𝟙 m') ≫ ((λ_ b').hom ▷ m')) ▷ c')) := by
-    bicategory
-  simp only [CellIso.trans_hom, CellIso.symm_hom, CellIso.hcomp_hom, CellIso.refl_hom,
-    leftUnitorIso_hom, rightUnitorIso_hom, gatherSidesIso_inv]
-  rw [Globular.hcomp_eq_whiskerLeft_comp_whiskerRight (hcomp (leftUnitor b) (cellId m))
-      (rightUnitor c),
-    Globular.hcomp_eq_whiskerLeft_comp_whiskerRight (leftUnitor b) (cellId m)]
-  simp only [LooseBicat.hom_comp_def, LooseBicat.associator_hom, LooseBicat.associator_inv,
-    LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, LooseBicat.hom_id_def, Globular.comp_def,
-    Globular.whiskerLeft_def, Globular.whiskerRight_def, v₁', v₂', v₃', v₄', b', m', c']
-    at hbicat ⊢
-  exact hbicat
-
-private theorem unitorInv_vcomp_gatherSidesIso_hom {v₁ v₂ v₃ v₄ : D}
-    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄) :
-    vcomp
-        (vcomp (leftUnitorInv ((b ⊙ m) ⊙ c)) (rightUnitorInv (looseId v₁ ⊙ ((b ⊙ m) ⊙ c)))
-          (Category.id_comp _) (Category.id_comp _))
-        (gatherSidesIso (looseId v₁) b m c (looseId v₄)).hom
-        (Category.id_comp _) (Category.id_comp _) =
-      hcomp (hcomp (leftUnitorInv b) (cellId m)) (rightUnitorInv c) := by
-  simpa only [CellIso.trans_inv, CellIso.symm_inv, CellIso.hcomp_inv, CellIso.refl_inv,
-    leftUnitorIso_inv, rightUnitorIso_inv] using
-    congrArg CellIso.inv (gatherSidesIso_symm_trans_unitor b m c)
-
-private theorem gatherSidesIso_inv_vcomp_unitor {v₁ v₂ v₃ v₄ : D}
-    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄) :
-    vcomp (gatherSidesIso (looseId v₁) b m c (looseId v₄)).inv
-        (vcomp (rightUnitor (looseId v₁ ⊙ ((b ⊙ m) ⊙ c))) (leftUnitor ((b ⊙ m) ⊙ c))
-          (Category.id_comp _) (Category.id_comp _))
-        (Category.id_comp _) (Category.id_comp _) =
-      hcomp (hcomp (leftUnitor b) (cellId m)) (rightUnitor c) := by
-  simpa only [CellIso.trans_hom, CellIso.symm_hom, CellIso.hcomp_hom, CellIso.refl_hom,
-    leftUnitorIso_hom, rightUnitorIso_hom] using
-    congrArg CellIso.hom (gatherSidesIso_symm_trans_unitor b m c)
-
-private theorem vcomp_hcomp_cellId_eq_of_vcomp_eq {v₀ v₀' v₄ v₅ v₅' : D}
-    {f : v₀ ⟶ v₀'} {g : v₅ ⟶ v₅'}
-    {u₁ u₂ : Loose v₀ v₄} {u₁' u₃ : Loose v₀' v₄}
-    {X : Cell u₁ u₁' f (𝟙 v₄)} {Y : Cell u₁' u₃ (𝟙 v₀') (𝟙 v₄)}
-    {X' : Globular u₁ u₂} {Y' : Cell u₂ u₃ f (𝟙 v₄)}
-    {d : Loose v₄ v₅} {d' : Loose v₄ v₅'} (δ : Cell d d' (𝟙 v₄) g)
-    (h : vcomp X Y (Category.comp_id f) (Category.comp_id (𝟙 v₄)) =
-      vcomp X' Y' (Category.id_comp f) (Category.id_comp (𝟙 v₄))) :
-    vcomp (hcomp X δ) (hcomp Y (cellId d')) (Category.comp_id f) (Category.comp_id g) =
-      vcomp (hcomp X' (cellId d)) (hcomp Y' δ) (Category.id_comp f) (Category.id_comp g) := by
-  rw [← PseudoDoubleCategory.interchange X Y δ (cellId d') (Category.comp_id f)
-      (Category.comp_id (𝟙 v₄)) (Category.comp_id g),
-    ← PseudoDoubleCategory.interchange X' Y' (cellId d) δ (Category.id_comp f)
-      (Category.id_comp (𝟙 v₄)) (Category.id_comp g),
-    PseudoDoubleCategory.vcomp_id δ, PseudoDoubleCategory.id_vcomp δ, h]
-
-private theorem hcomp_vcomp_gatherSidesIso_hom {v₀ v₀' v₁ v₂ v₃ v₄ v₅ v₅' : D}
-    {f : v₀ ⟶ v₀'} {g : v₅ ⟶ v₅'}
-    {a : Loose v₀ v₁} {a' : Loose v₀' v₁} (α : Cell a a' f (𝟙 v₁))
-    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄)
-    {d : Loose v₄ v₅} {d' : Loose v₄ v₅'} (δ : Cell d d' (𝟙 v₄) g) :
-    vcomp (hcomp (hcomp α (cellId ((b ⊙ m) ⊙ c))) δ)
-        (gatherSidesIso a' b m c d').hom (Category.comp_id f) (Category.comp_id g) =
-      vcomp (gatherSidesIso a b m c d).hom
-        (hcomp (hcomp (hcomp α (cellId b)) (cellId m)) (hcomp (cellId c) δ))
-        (Category.id_comp f) (Category.id_comp g) := by
-  -- Slide `α` and `δ` past the three associators of `gatherSidesIso.hom`:
-  -- first `associatorInv a' (b ⊙ m) c`, then `associatorInv a' b m`, then `associator _ c d'`.
-  have h₁ :
-      vcomp (hcomp (hcomp α (cellId ((b ⊙ m) ⊙ c))) δ)
-          (hcomp (associatorInv a' (b ⊙ m) c) (cellId d'))
-          (Category.comp_id f) (Category.comp_id g) =
-        vcomp (hcomp (associatorInv a (b ⊙ m) c) (cellId d))
-          (hcomp (hcomp (hcomp α (cellId (b ⊙ m))) (cellId c)) δ)
-          (Category.id_comp f) (Category.id_comp g) :=
-    vcomp_hcomp_cellId_eq_of_vcomp_eq δ (by
-      rw [← PseudoDoubleCategory.hcomp_cellId (b ⊙ m) c]
-      exact PseudoDoubleCategory.associatorInv_naturality α (cellId (b ⊙ m)) (cellId c))
-  have h₂ :
-      vcomp (hcomp (hcomp (hcomp α (cellId (b ⊙ m))) (cellId c)) δ)
-          (hcomp (hcomp (associatorInv a' b m) (cellId c)) (cellId d'))
-          (Category.comp_id f) (Category.comp_id g) =
-        vcomp (hcomp (hcomp (associatorInv a b m) (cellId c)) (cellId d))
-          (hcomp (hcomp (hcomp (hcomp α (cellId b)) (cellId m)) (cellId c)) δ)
-          (Category.id_comp f) (Category.id_comp g) :=
-    vcomp_hcomp_cellId_eq_of_vcomp_eq δ (vcomp_hcomp_cellId_eq_of_vcomp_eq (cellId c) (by
-      rw [← PseudoDoubleCategory.hcomp_cellId b m]
-      exact PseudoDoubleCategory.associatorInv_naturality α (cellId b) (cellId m)))
-  rw [gatherSidesIso_hom, gatherSidesIso_hom,
-    ← PseudoDoubleCategory.vcomp_vcomp_globular (hcomp (hcomp α (cellId ((b ⊙ m) ⊙ c))) δ), h₁,
-    PseudoDoubleCategory.globular_vcomp_vcomp (hcomp (associatorInv a (b ⊙ m) c) (cellId d)),
-    ← PseudoDoubleCategory.vcomp_vcomp_globular
-      (hcomp (hcomp (hcomp α (cellId (b ⊙ m))) (cellId c)) δ), h₂,
-    PseudoDoubleCategory.globular_vcomp_vcomp
-      (hcomp (hcomp (associatorInv a b m) (cellId c)) (cellId d)),
-    PseudoDoubleCategory.associator_naturality (hcomp (hcomp α (cellId b)) (cellId m)) (cellId c) δ,
-    ← PseudoDoubleCategory.globular_vcomp_vcomp
-      (hcomp (hcomp (associatorInv a b m) (cellId c)) (cellId d)),
-    ← PseudoDoubleCategory.globular_vcomp_vcomp (hcomp (associatorInv a (b ⊙ m) c) (cellId d))]
-
-private theorem gatherSidesIso_inv_vcomp_hcomp {v₀ v₀' v₁ v₂ v₃ v₄ v₅ v₅' : D}
-    {f : v₀ ⟶ v₀'} {g : v₅ ⟶ v₅'}
-    {a : Loose v₀ v₁} {a' : Loose v₀' v₁} (α : Cell a a' f (𝟙 v₁))
-    (b : Loose v₁ v₂) (m : Loose v₂ v₃) (c : Loose v₃ v₄)
-    {d : Loose v₄ v₅} {d' : Loose v₄ v₅'} (δ : Cell d d' (𝟙 v₄) g) :
-    vcomp (gatherSidesIso a b m c d).inv
-        (hcomp (hcomp α (cellId ((b ⊙ m) ⊙ c))) δ)
-        (Category.id_comp f) (Category.id_comp g) =
-      vcomp (hcomp (hcomp (hcomp α (cellId b)) (cellId m)) (hcomp (cellId c) δ))
-        (gatherSidesIso a' b m c d').inv
-        (Category.comp_id f) (Category.comp_id g) :=
-  (GlobularIso.inv_naturality (gatherSidesIso a b m c d) (gatherSidesIso a' b m c d')
-    _ _ (hcomp_vcomp_gatherSidesIso_hom α b m c δ)).symm
-
-end FiveFactorCoherence
-
 namespace IsEquipment
 
 variable [IsEquipment D]
@@ -687,6 +554,25 @@ noncomputable def commSqComparison (s : CommSq h f p u) :
       ((Companion.choose u).loose ⊙ (Conjoint.choose p).loose) :=
   TauCeti.commSqComparison s (Companion.choose h) (Conjoint.choose f)
     (Conjoint.choose p) (Companion.choose u)
+
+/-- Unfolding `IsEquipment.commSqComparison` to the choice-free `TauCeti.commSqComparison`
+applied to the chosen companions and conjoints. -/
+theorem commSqComparison_eq (s : CommSq h f p u) :
+    commSqComparison s =
+      TauCeti.commSqComparison s (Companion.choose h) (Conjoint.choose f)
+        (Conjoint.choose p) (Companion.choose u) :=
+  (rfl)
+
+/-- `IsEquipment.commSqComparison s` is the bicategorical mate in `LooseBicat D` of the
+companion composition isomorphism `Companion.commSqCompIso` on the chosen companions. -/
+theorem commSqComparison_eq_mateEquiv (s : CommSq h f p u) :
+    commSqComparison s =
+      Bicategory.mateEquiv (B := LooseBicat D)
+        ((Companion.choose f).adjunction (Conjoint.choose f))
+        ((Companion.choose p).adjunction (Conjoint.choose p))
+        (Companion.commSqCompIso s (Companion.choose h) (Companion.choose f)
+          (Companion.choose p) (Companion.choose u)).hom :=
+  TauCeti.commSqComparison_eq_mateEquiv s _ _ _ _ _ _
 
 /-- Package the chosen Beck–Chevalley comparisons for commutative squares `s` and `t` into a
 natural transformation `restrictFunctor h k ⋙ extendFunctor f g ⟶`
@@ -753,27 +639,6 @@ theorem mateEquiv_beckChevalleyNatTrans (s : CommSq h f p u) (t : CommSq k g q v
   exact (mateEquiv_beckChevalleyNatTrans_aux s t n
     ((extensionRestrictionAdjunction p q).counit.app n)
     (extendCell_vcomp_extensionRestrictionAdjunction_counit_app p q n)).symm
-
-private theorem extendCell_vcomp_extendCommSqIso_inv_app
-    (s : CommSq h f p u) (t : CommSq k g q v) (m : LooseHom a' b') :
-    vcomp (vcomp (extendCell f m g) (extendCell u (extend f m g) v) rfl rfl)
-        ((extendCommSqIso s t).inv.app m) (Category.comp_id _) (Category.comp_id _) =
-      (vcomp (extendCell h m k) (extendCell p (extend h m k) q) rfl rfl).cast s.w t.w := by
-  have hi : ((extendCommSqIso s t).hom.app m) ≫ ((extendCommSqIso s t).inv.app m) = 𝟙 _ := by
-    rw [← NatTrans.comp_app, Iso.hom_inv_id, NatTrans.id_app]
-  have hc := congrArg
-    (vcomp · ((extendCommSqIso s t).inv.app m) (Category.comp_id _) (Category.comp_id _))
-    (extendCell_vcomp_extendCommSqIso_hom_app s t m)
-  -- `erw` unfolds `Functor.comp_obj`, `LooseHom.comp_def`, and `LooseHom.id_def` across
-  -- the globular composition.
-  erw [vcomp_vcomp_globular, ← LooseHom.comp_def, hi, LooseHom.id_def,
-    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.vcomp_cast_left] at hc
-  apply (Cell.cast_inj s.w.symm t.w.symm).mp
-  refine (PseudoDoubleCategory.cast_vcomp
-      (vcomp (extendCell f m g) (extendCell u (extend f m g) v) rfl rfl)
-      ((extendCommSqIso s t).inv.app m) (Category.comp_id _) (Category.comp_id _)
-      s.w.symm t.w.symm).trans ?_
-  exact hc.symm.trans ((Cell.cast_cast _ _ _ _ _).trans (Cell.cast_rfl _)).symm
 
 private theorem mateEquiv_extendCommSqIso_inv_tail
     (h : a' ⟶ a) (k : b' ⟶ b) (p : a ⟶ x) (q : b ⟶ y) (m : LooseHom a b)

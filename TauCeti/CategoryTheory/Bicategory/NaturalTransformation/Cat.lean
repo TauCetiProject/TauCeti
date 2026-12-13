@@ -42,7 +42,9 @@ and the unit condition of a strong transformation at a `1`-morphism equal to an 
 of essential images under the target functors (`Pseudofunctor.StrongTrans.map_obj_mem_essImage`),
 conjugates pullbacks of morphisms by the naturality isomorphisms of a strong transformation,
 and computes the image of a morphism between pullbacks along an identity transported back along
-`mapId'` (`Pseudofunctor.StrongTrans.map_mapId'_inv_comp_comp_mapId'_hom`). When the values of
+`mapId'` (`Pseudofunctor.StrongTrans.map_mapId'_inv_comp_comp_mapId'_hom`). It also provides
+`Pseudofunctor.StrongTrans.mkOfEq`, constructing a strong transformation between `Cat`-valued
+pseudofunctors out of a locally discrete bicategory from object-level equalities. When the values of
 the target pseudofunctor are groupoids, every modification between strong transformations into it
 is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An invertible modification
 into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
@@ -374,6 +376,134 @@ theorem eq_of_iso_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
   apply Cat.Hom₂.ext
   ext
   apply Subsingleton.elim
+
+/-- Construct a strong transformation between `Cat`-valued pseudofunctors out of a locally discrete
+bicategory when the naturality squares commute strictly on objects. -/
+-- Exposed so `(mkOfEq ...).app R` reduces to `app R`, which is needed to typecheck
+-- `mkOfEq_naturality` and its componentwise `eqToHom` formulas.
+@[expose]
+def mkOfEq {B : Type u₁} [Bicategory.{w₁, v₁} B] [IsLocallyDiscrete B]
+    {F G : B ⥤ᵖ Cat.{v, w}}
+    (app : ∀ R : B, F.obj R ⟶ G.obj R)
+    (hobj : ∀ {R S : B} (f : R ⟶ S) (X : F.obj R),
+      (app S).toFunctor.obj ((F.map f).toFunctor.obj X) =
+        (G.map f).toFunctor.obj ((app R).toFunctor.obj X))
+    (hmap : ∀ {R S : B} (f : R ⟶ S) {X Y : F.obj R} (α : X ⟶ Y),
+      (app S).toFunctor.map ((F.map f).toFunctor.map α) ≫ eqToHom (hobj f Y) =
+        eqToHom (hobj f X) ≫ (G.map f).toFunctor.map ((app R).toFunctor.map α))
+    (hid : ∀ (R : B) (X : F.obj R),
+      eqToHom (hobj (𝟙 R) X) ≫ (G.mapId R).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app R).toFunctor.map ((F.mapId R).hom.toNatTrans.app X))
+    (hcomp : ∀ {R S T : B} (f : R ⟶ S) (g : S ⟶ T) (X : F.obj R),
+      eqToHom (hobj (f ≫ g) X) ≫ (G.mapComp f g).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app T).toFunctor.map ((F.mapComp f g).hom.toNatTrans.app X) ≫
+          eqToHom (hobj g ((F.map f).toFunctor.obj X)) ≫
+          (G.map g).toFunctor.map (eqToHom (hobj f X))) :
+    F ⟶ G where
+  app := app
+  naturality {R S} f :=
+    Cat.Hom.isoMk (NatIso.ofComponents (fun X => eqToIso (hobj f X)) (fun α => hmap f α))
+  naturality_naturality {R S f g} η :=
+    Pseudofunctor.naturality_naturality_of_locallyDiscrete F G app
+      (fun f => Cat.Hom.isoMk (NatIso.ofComponents (fun X => eqToIso (hobj f X))
+        (fun α => hmap f α))) η
+  naturality_id R :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _
+      (fun X => by
+        rw [Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans]
+        exact hid R X)
+  naturality_comp {R S T} f g :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _
+      (fun X => by
+        rw [Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans]
+        exact hcomp f g X)
+
+@[simp]
+lemma mkOfEq_app {B : Type u₁} [Bicategory.{w₁, v₁} B] [IsLocallyDiscrete B]
+    {F G : B ⥤ᵖ Cat.{v, w}}
+    (app : ∀ R : B, F.obj R ⟶ G.obj R)
+    (hobj : ∀ {R S : B} (f : R ⟶ S) (X : F.obj R),
+      (app S).toFunctor.obj ((F.map f).toFunctor.obj X) =
+        (G.map f).toFunctor.obj ((app R).toFunctor.obj X))
+    (hmap : ∀ {R S : B} (f : R ⟶ S) {X Y : F.obj R} (α : X ⟶ Y),
+      (app S).toFunctor.map ((F.map f).toFunctor.map α) ≫ eqToHom (hobj f Y) =
+        eqToHom (hobj f X) ≫ (G.map f).toFunctor.map ((app R).toFunctor.map α))
+    (hid : ∀ (R : B) (X : F.obj R),
+      eqToHom (hobj (𝟙 R) X) ≫ (G.mapId R).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app R).toFunctor.map ((F.mapId R).hom.toNatTrans.app X))
+    (hcomp : ∀ {R S T : B} (f : R ⟶ S) (g : S ⟶ T) (X : F.obj R),
+      eqToHom (hobj (f ≫ g) X) ≫ (G.mapComp f g).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app T).toFunctor.map ((F.mapComp f g).hom.toNatTrans.app X) ≫
+          eqToHom (hobj g ((F.map f).toFunctor.obj X)) ≫
+          (G.map g).toFunctor.map (eqToHom (hobj f X)))
+    (R : B) :
+    (mkOfEq app hobj hmap hid hcomp).app R = app R := (rfl)
+
+@[simp]
+lemma mkOfEq_naturality {B : Type u₁} [Bicategory.{w₁, v₁} B] [IsLocallyDiscrete B]
+    {F G : B ⥤ᵖ Cat.{v, w}}
+    (app : ∀ R : B, F.obj R ⟶ G.obj R)
+    (hobj : ∀ {R S : B} (f : R ⟶ S) (X : F.obj R),
+      (app S).toFunctor.obj ((F.map f).toFunctor.obj X) =
+        (G.map f).toFunctor.obj ((app R).toFunctor.obj X))
+    (hmap : ∀ {R S : B} (f : R ⟶ S) {X Y : F.obj R} (α : X ⟶ Y),
+      (app S).toFunctor.map ((F.map f).toFunctor.map α) ≫ eqToHom (hobj f Y) =
+        eqToHom (hobj f X) ≫ (G.map f).toFunctor.map ((app R).toFunctor.map α))
+    (hid : ∀ (R : B) (X : F.obj R),
+      eqToHom (hobj (𝟙 R) X) ≫ (G.mapId R).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app R).toFunctor.map ((F.mapId R).hom.toNatTrans.app X))
+    (hcomp : ∀ {R S T : B} (f : R ⟶ S) (g : S ⟶ T) (X : F.obj R),
+      eqToHom (hobj (f ≫ g) X) ≫ (G.mapComp f g).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app T).toFunctor.map ((F.mapComp f g).hom.toNatTrans.app X) ≫
+          eqToHom (hobj g ((F.map f).toFunctor.obj X)) ≫
+          (G.map g).toFunctor.map (eqToHom (hobj f X)))
+    {R S : B} (f : R ⟶ S) :
+    (mkOfEq app hobj hmap hid hcomp).naturality f =
+      Cat.Hom.isoMk (NatIso.ofComponents (fun X => eqToIso (hobj f X)) (fun α => hmap f α)) :=
+  (rfl)
+
+lemma mkOfEq_naturality_hom_toNatTrans_app {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    [IsLocallyDiscrete B] {F G : B ⥤ᵖ Cat.{v, w}}
+    (app : ∀ R : B, F.obj R ⟶ G.obj R)
+    (hobj : ∀ {R S : B} (f : R ⟶ S) (X : F.obj R),
+      (app S).toFunctor.obj ((F.map f).toFunctor.obj X) =
+        (G.map f).toFunctor.obj ((app R).toFunctor.obj X))
+    (hmap : ∀ {R S : B} (f : R ⟶ S) {X Y : F.obj R} (α : X ⟶ Y),
+      (app S).toFunctor.map ((F.map f).toFunctor.map α) ≫ eqToHom (hobj f Y) =
+        eqToHom (hobj f X) ≫ (G.map f).toFunctor.map ((app R).toFunctor.map α))
+    (hid : ∀ (R : B) (X : F.obj R),
+      eqToHom (hobj (𝟙 R) X) ≫ (G.mapId R).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app R).toFunctor.map ((F.mapId R).hom.toNatTrans.app X))
+    (hcomp : ∀ {R S T : B} (f : R ⟶ S) (g : S ⟶ T) (X : F.obj R),
+      eqToHom (hobj (f ≫ g) X) ≫ (G.mapComp f g).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app T).toFunctor.map ((F.mapComp f g).hom.toNatTrans.app X) ≫
+          eqToHom (hobj g ((F.map f).toFunctor.obj X)) ≫
+          (G.map g).toFunctor.map (eqToHom (hobj f X)))
+    {R S : B} (f : R ⟶ S) (X : F.obj R) :
+    ((mkOfEq app hobj hmap hid hcomp).naturality f).hom.toNatTrans.app X = eqToHom (hobj f X) :=
+  (rfl)
+
+lemma mkOfEq_naturality_inv_toNatTrans_app {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    [IsLocallyDiscrete B] {F G : B ⥤ᵖ Cat.{v, w}}
+    (app : ∀ R : B, F.obj R ⟶ G.obj R)
+    (hobj : ∀ {R S : B} (f : R ⟶ S) (X : F.obj R),
+      (app S).toFunctor.obj ((F.map f).toFunctor.obj X) =
+        (G.map f).toFunctor.obj ((app R).toFunctor.obj X))
+    (hmap : ∀ {R S : B} (f : R ⟶ S) {X Y : F.obj R} (α : X ⟶ Y),
+      (app S).toFunctor.map ((F.map f).toFunctor.map α) ≫ eqToHom (hobj f Y) =
+        eqToHom (hobj f X) ≫ (G.map f).toFunctor.map ((app R).toFunctor.map α))
+    (hid : ∀ (R : B) (X : F.obj R),
+      eqToHom (hobj (𝟙 R) X) ≫ (G.mapId R).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app R).toFunctor.map ((F.mapId R).hom.toNatTrans.app X))
+    (hcomp : ∀ {R S T : B} (f : R ⟶ S) (g : S ⟶ T) (X : F.obj R),
+      eqToHom (hobj (f ≫ g) X) ≫ (G.mapComp f g).hom.toNatTrans.app ((app R).toFunctor.obj X) =
+        (app T).toFunctor.map ((F.mapComp f g).hom.toNatTrans.app X) ≫
+          eqToHom (hobj g ((F.map f).toFunctor.obj X)) ≫
+          (G.map g).toFunctor.map (eqToHom (hobj f X)))
+    {R S : B} (f : R ⟶ S) (X : F.obj R) :
+    ((mkOfEq app hobj hmap hid hcomp).naturality f).inv.toNatTrans.app X =
+      eqToHom (hobj f X).symm :=
+  (rfl)
 
 
 end Pseudofunctor.StrongTrans

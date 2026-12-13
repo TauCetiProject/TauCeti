@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
+public import Mathlib.CategoryTheory.Category.Cat
+import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 
 /-!
 # Pasting the commutative-square isomorphisms of a pseudofunctor
@@ -31,7 +33,10 @@ those strong transformations to depend functorially on `α`
   isomorphisms are compatible with identity and composite top and bottom edges;
 * `CategoryTheory.Pseudofunctor.isoMapOfCommSq_hom_whiskerRight_mapId'` and
   `CategoryTheory.Pseudofunctor.isoMapOfCommSq_hom_whiskerRight_mapComp'`: the square
-  isomorphisms are compatible with identity and composite left and right edges.
+  isomorphisms are compatible with identity and composite left and right edges;
+* `CategoryTheory.Pseudofunctor.isoMapOfCommSq_hom_toNatTrans_app` and
+  `CategoryTheory.Pseudofunctor.isoMapOfCommSq_inv_toNatTrans_app`: the object-level
+  components of `F.isoMapOfCommSq sq` for a `Cat`-valued pseudofunctor `F`.
 -/
 
 public section
@@ -133,5 +138,45 @@ lemma isoMapOfCommSq_hom_whiskerRight_mapComp' {X₁ Y₁ X₂ Y₂ X₃ Y₃ : 
   rw [F.mapComp'₀₂₃_hom_comp_mapComp'_hom_whiskerRight_assoc l₁ m r₂ (l₁ ≫ m) (l₂ ≫ b) _ rfl
       sq₂.w he]
   simp
+
+section Cat
+
+universe v w
+
+/-- On objects, the forward component of `F.isoMapOfCommSq sq` for a `Cat`-valued pseudofunctor
+`F` on a strict bicategory factors as the inverse composition comparison along `t` and `r`, an
+`eqToHom` along `sq.w`, and the forward composition comparison along `l` and `b`. -/
+lemma isoMapOfCommSq_hom_toNatTrans_app
+    {B₀ : Type*} [Bicategory B₀] [Strict B₀]
+    (F : B₀ ⥤ᵖ Cat.{v, w}) {X₁ X₂ Y₁ Y₂ : B₀}
+    {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂} {b : X₂ ⟶ Y₂}
+    (sq : CommSq t l r b) (x : F.obj X₁) :
+    (F.isoMapOfCommSq sq).hom.toNatTrans.app x =
+      (F.mapComp t r).inv.toNatTrans.app x ≫
+        eqToHom (by rw [sq.w]) ≫
+        (F.mapComp l b).hom.toNatTrans.app x := by
+  dsimp only [Pseudofunctor.isoMapOfCommSq, Pseudofunctor.mapComp']
+  rw [PrelaxFunctor.map₂Iso_eqToIso]
+  simp only [Iso.trans_hom, Iso.symm_hom, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    eqToIso.hom, Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app]
+
+/-- On objects, the inverse component of `F.isoMapOfCommSq sq` for a `Cat`-valued pseudofunctor
+`F` on a strict bicategory factors as the inverse composition comparison along `l` and `b`, an
+`eqToHom` along `sq.w.symm`, and the forward composition comparison along `t` and `r`. -/
+lemma isoMapOfCommSq_inv_toNatTrans_app
+    {B₀ : Type*} [Bicategory B₀] [Strict B₀]
+    (F : B₀ ⥤ᵖ Cat.{v, w}) {X₁ X₂ Y₁ Y₂ : B₀}
+    {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂} {b : X₂ ⟶ Y₂}
+    (sq : CommSq t l r b) (x : F.obj X₁) :
+    (F.isoMapOfCommSq sq).inv.toNatTrans.app x =
+      (F.mapComp l b).inv.toNatTrans.app x ≫
+        eqToHom (by rw [sq.w]) ≫
+        (F.mapComp t r).hom.toNatTrans.app x := by
+  dsimp only [Pseudofunctor.isoMapOfCommSq, Pseudofunctor.mapComp']
+  rw [PrelaxFunctor.map₂Iso_eqToIso]
+  simp only [Iso.trans_inv, Iso.symm_inv, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    eqToIso.inv, Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app, Category.assoc]
+
+end Cat
 
 end CategoryTheory.Pseudofunctor
