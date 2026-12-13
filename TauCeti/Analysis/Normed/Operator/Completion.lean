@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Normed.Group.ControlledClosure
 public import Mathlib.Analysis.Normed.Group.HomCompletion
 public import Mathlib.Analysis.Normed.Module.Completion
@@ -69,6 +70,8 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 
 * `ContinuousLinearMap.norm_completion`: `‖f.completion‖ = ‖f‖`.
 * `ContinuousLinearMap.norm_fromCompletion`: `‖f.fromCompletion‖ = ‖f‖`.
+* `ContinuousLinearMap.pow_completion_apply_coe`, `ContinuousLinearMap.aeval_completion_apply_coe`:
+  on `E`, powers of and polynomials in `f.completion` act as those of `f`.
 * `ContinuousLinearMap.kerToCompletion`: the linear isometry induced by completion coercion
   on `ker f`; it is injective when the source is separated, and has dense range when `f` has
   uniformly bounded lifts on its range.
@@ -259,6 +262,31 @@ theorem exists_norm_le_and_mul_norm_le_norm_apply_of_completion
       _ ≤ R * ‖T (A₀ u)‖ := by gcongr
 
 end Coercive
+
+section Polynomial
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- On `E`, the powers of the extension of an operator to the completion act as those of the
+operator. -/
+@[simp]
+theorem pow_completion_apply_coe (f : E →L[𝕜] E) (n : ℕ) (x : E) :
+    (f.completion ^ n) (x : Completion E) = ((f ^ n) x : E) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, ih, completion_apply_coe, pow_succ', mul_apply_eq_comp]
+
+/-- On `E`, a polynomial in the extension of an operator to the completion acts as the same
+polynomial in the operator. -/
+@[simp]
+theorem aeval_completion_apply_coe (f : E →L[𝕜] E) (p : Polynomial 𝕜) (x : E) :
+    Polynomial.aeval f.completion p (x : Completion E) = (Polynomial.aeval f p x : E) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq, Completion.coe_add]
+  | monomial n a => simp [Algebra.algebraMap_eq_smul_one, Completion.coe_smul]
+
+end Polynomial
 
 end ContinuousLinearMap
 

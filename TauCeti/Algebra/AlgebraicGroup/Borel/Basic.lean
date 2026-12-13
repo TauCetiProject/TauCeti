@@ -288,9 +288,8 @@ private theorem minimal_borelQuotientProperty_comapOfIso
         (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) I).comapOfSurjective
           (FiniteTypeCommHopfAlgCat.toBialgHom eK.hom)
           (ConcreteCategory.bijective_of_isIso eK.hom).2 :=
-    CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso (K := AlgebraicClosure k) I
-      ((forget₂ (FiniteTypeCommHopfAlgCat.{u, v} k)
-        (_root_.CommHopfAlgCat.{v} k)).mapIso e)
+    CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective (K := AlgebraicClosure k) I
+      e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2
   rw [hbaseChange]
   exact htransport
 

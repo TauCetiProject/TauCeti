@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Cokernel
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Green
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
 public import TauCeti.LinearAlgebra.End.GroupInverse
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Complex
@@ -31,7 +32,16 @@ The **Green operator** of the complex is the group inverse `G = Δ^#` of `Δ` fo
 
 so `f = Π f + P (P' (G f)) + Q' (Q (G f))` for every smooth section `f` of `F`: this is the smooth
 Hodge decomposition, with explicit components. If the kernel of `Δ` is everything, then `G = 0`
-(`LinearMap.groupInverse_eq_zero_iff`). This file proves two properties of `G`.
+(`LinearMap.groupInverse_eq_zero_iff`). This file proves three properties of `G`.
+
+* **`G` is pseudodifferential.** On a manifold of positive dimension, `G` is a classical
+  pseudodifferential operator of order `-2m`
+  (`groupInverse_comp_add_comp_mem_sectionClassicalPseudodifferentialOperators`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`), the case of the Laplacian of
+  `TauCeti.IsSectionClassicalElliptic.groupInverse_mem_sectionClassicalPseudodifferentialOperators`,
+  which also gives its principal symbol `σ_{2m}(Δ)⁻¹` and shows that `Π` has order `-∞`. So every
+  term of `f = Π f + P (P' (G f)) + Q' (Q (G f))` is given by a classical pseudodifferential
+  operator applied to `f`.
 
 * **`P' G` chooses primitives.** If `Q ∘ P = 0` and `Q f = 0`, then `P (P' (G f)) = f - Π f`
   (`TauCeti.apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero`), and if `f` lies in the range
@@ -62,6 +72,9 @@ Hodge decomposition, with explicit components. If the kernel of `Δ` is everythi
 
 * `TauCeti.IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker`: the smooth sections are the
   direct sum of the range and the kernel of the Laplacian of an elliptic complex.
+* `groupInverse_comp_add_comp_mem_sectionClassicalPseudodifferentialOperators`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: the Green operator of an elliptic complex is classical of
+  order `-2m`.
 * `TauCeti.apply_apply_groupInverse_comp_add_comp_of_apply_eq_zero`,
   `TauCeti.apply_apply_groupInverse_comp_add_comp_of_mem_range`,
   `TauCeti.apply_groupInverse_comp_add_comp_apply_of_mem_range`: `P' G` chooses the unique
@@ -218,6 +231,40 @@ theorem IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker
   isCompl_range_ker hμ hF hF
     (comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ') hΔ
     (forall_integral_inner_comp_add_comp_eq hPP' hQQ')
+
+namespace IsSectionClassicalElliptic
+
+omit [ContinuousFiberNorm V E] [ContinuousFiberNorm X G] in
+include hμ in
+/-- **The Green operator of an elliptic complex is pseudodifferential.** On a compact manifold of
+positive dimension, under the hypotheses of
+`TauCeti.IsSectionClassicalElliptic.isCompl_range_comp_add_comp_ker`, the Green operator
+`G = Δ^#` of the Laplacian `Δ = P P' + Q' Q` of order `2m` is a classical pseudodifferential
+operator of order `-2m`. Its principal symbol is `σ_{2m}(Δ)⁻¹`
+(`sectionClassicalPrincipalSymbol_groupInverse_comp_eq_id_and_comp_eq_id` in the namespace
+`TauCeti.IsSectionClassicalElliptic`), and the harmonic projection `Π` has order `-∞`
+(`TauCeti.IsSectionClassicalElliptic.projection_mem_sectionSmoothingPseudodifferentialOperators`).
+So in the smooth Hodge decomposition `f = Π f + P (P' (G f)) + Q' (Q (G f))`, composing with `G`
+(`TauCeti.comp_mem_sectionClassicalPseudodifferentialOperators`) makes `P P' G` and `Q' Q G`
+classical of order `0`, and `P' G`, which chooses the primitives of the sections in the range of
+`P`, classical of order `-m`. -/
+theorem groupInverse_comp_add_comp_mem_sectionClassicalPseudodifferentialOperators
+    [NeZero n] (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ)
+    (h : IsCompl (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) (LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q))) :
+    (P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h ∈ sectionClassicalPseudodifferentialOperators (-(2 * m)) :=
+  hΔ.groupInverse_mem_sectionClassicalPseudodifferentialOperators hμ hF
+    (comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ')
+    (forall_integral_inner_comp_add_comp_eq hPP' hQQ') h
+
+end IsSectionClassicalElliptic
 
 /-! ### Comparison with the Green operator of the `L²` Hilbert complex -/
 

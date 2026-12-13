@@ -48,7 +48,8 @@ avoiding `s`.
 
 * `SimpleGraph.Copy.map_neighborFinset_subset` and `SimpleGraph.Copy.sum_neighborFinset_comp_le`:
   neighbours map to neighbours along a copy, and the resulting bound on neighbour sums of a
-  weight that is nonnegative at the extra neighbours.
+  weight that is nonnegative at the extra neighbours; `SimpleGraph.Copy.sum_neighborFinset_comp_lt`
+  makes it strict when the weight is positive at one extra neighbour.
 * `SimpleGraph.Copy.extendByZero_apply_apply`: along the copy, the extension is the original
   family on edges of `H` and zero elsewhere.
 * `SimpleGraph.Copy.extendByZero_ne_zero_iff`: the extension is nonzero at an ordered pair of
@@ -65,6 +66,8 @@ avoiding `s`.
 * `SimpleGraph.Copy.sum_extendByZero_mul_extendByZero`: for locally finite `H`, the local sums
   of the extension vanish at every vertex of `G` with finitely many neighbours when those of the
   original family vanish at every vertex of `H`.
+* `SimpleGraph.Copy.exists_iso_of_card_le`: a copy of `H` in a finite graph with at most as many
+  vertices and at most as many edges as `H` is an isomorphism.
 * `SimpleGraph.labelledCopyCount_deleteEdges` and `SimpleGraph.copyCount_deleteEdges`: the copies
   of `F` in `G.deleteEdges s` are the copies of `F` in `G` with no edge in `s`.
 -/
@@ -76,6 +79,16 @@ namespace SimpleGraph.Copy
 variable {V W M : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 section neighborFinset
+
+/-- The embedding underlying a copy has the copy as its function. -/
+@[simp]
+theorem coe_toEmbedding (f : H.Copy G) : ⇑f.toEmbedding = f := rfl
+
+/-- Along a copy `f`, the image `f b` lies in the image of the neighbours of `a` exactly when `b`
+is a neighbour of `a`. -/
+theorem mem_map_neighborFinset_iff (f : H.Copy G) {a b : W} [Fintype (H.neighborSet a)] :
+    f b ∈ (H.neighborFinset a).map f.toEmbedding ↔ H.Adj a b :=
+  (Finset.mem_map' f.toEmbedding).trans (mem_neighborFinset _ _ _)
 
 /-- Along a copy `f`, not necessarily induced, the neighbours of `x` map to neighbours of `f x`. -/
 theorem map_neighborFinset_subset (f : H.Copy G) (x : W) [Fintype (G.neighborSet (f x))]
@@ -95,6 +108,19 @@ theorem sum_neighborFinset_comp_le [AddCommMonoid M] [Preorder M] [AddLeftMono M
     (ha0 : ∀ w ∈ G.neighborFinset (f x), w ∉ (H.neighborFinset x).map f.toEmbedding → 0 ≤ a w) :
     ∑ y ∈ H.neighborFinset x, a (f y) ≤ ∑ w ∈ G.neighborFinset (f x), a w := by
   have h := Finset.sum_le_sum_of_subset_of_nonneg (f.map_neighborFinset_subset x) ha0
+  rwa [Finset.sum_map] at h
+
+/-- Along a copy `f`, a weight on `G` that is nonnegative at the neighbours of `f x` outside the
+image of those of `x`, and positive at one such neighbour `w`, sums to strictly more over the
+neighbours of `f x` than over the images of the neighbours of `x`. -/
+theorem sum_neighborFinset_comp_lt [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedCancelAddMonoid M] (f : H.Copy G) {a : V → M} {x : W} {w : V}
+    [Fintype (G.neighborSet (f x))] [Fintype (H.neighborSet x)]
+    (hw : w ∈ G.neighborFinset (f x)) (hw' : w ∉ (H.neighborFinset x).map f.toEmbedding)
+    (hwpos : 0 < a w)
+    (ha0 : ∀ v ∈ G.neighborFinset (f x), v ∉ (H.neighborFinset x).map f.toEmbedding → 0 ≤ a v) :
+    ∑ y ∈ H.neighborFinset x, a (f y) < ∑ v ∈ G.neighborFinset (f x), a v := by
+  have h := Finset.sum_lt_sum_of_subset (f.map_neighborFinset_subset x) hw hw' hwpos ha0
   rwa [Finset.sum_map] at h
 
 end neighborFinset
@@ -242,20 +268,19 @@ theorem sum_extendByZero_mul_extendByZero_apply (hmul : (0 : M) * 0 = 0) (x : W)
     [Fintype (G.neighborSet (f x))] [Fintype (H.neighborSet x)] :
     ∑ w ∈ G.neighborFinset (f x), f.extendByZero β w (f x) * f.extendByZero β (f x) w =
       ∑ y ∈ H.neighborFinset x, β y x * β x y := by
-  have hemb : ⇑f.toEmbedding = f := rfl
   -- Only the images of the neighbours of `x` in `H` contribute, and they contribute the sum of
   -- `H` at `x`.
   rw [Finset.sum_congr rfl fun w _ => extendByZero_mul_extendByZero f β hmul (f x) w,
     ← Finset.sum_subset (f.map_neighborFinset_subset x), Finset.sum_map]
   · refine Finset.sum_congr rfl fun y hy => ?_
-    rw [hemb]
+    rw [coe_toEmbedding]
     exact extendByZero_apply_apply_of_adj f _ ((mem_neighborFinset _ _ _).1 hy)
   · -- Off the image of the neighbours of `x`, the extended product vanishes.
     intro w _ hw
     refine extendByZero_eq_zero_of_forall_not_adj f _ fun a b ha hb hab => hw ?_
     rw [f.injective ha] at hab
-    rw [← hb, ← hemb]
-    exact Finset.mem_map_of_mem _ ((mem_neighborFinset _ _ _).2 hab)
+    rw [← hb]
+    exact f.mem_map_neighborFinset_iff.2 hab
 
 /-- **Local relations extend by zero along a copy**: for locally finite `H`, if the sums
 `∑_{y ∼ x} β y x * β x y` over the neighbours in `H` vanish at every vertex of `H`, then so do the
@@ -274,6 +299,33 @@ theorem sum_extendByZero_mul_extendByZero [H.LocallyFinite] (hmul : (0 : M) * 0 
         extendByZero_eq_zero_of_notMem_range_left f β hv, hmul]
 
 end Mul
+
+section Card
+
+/-- **A copy that misses no vertex and no edge is an isomorphism.** If `f` is a copy of `H` in a
+finite graph `G`, not necessarily induced, and `G` has at most as many vertices and at most as many
+edges as `H`, then `f` is a graph isomorphism.
+
+So a copy of `H` in a graph with more vertices or more edges than `H` is proper: it misses a
+vertex or an edge. -/
+theorem exists_iso_of_card_le [Fintype V] [Fintype W] [Fintype G.edgeSet] [Fintype H.edgeSet]
+    (f : H.Copy G) (hV : Fintype.card V ≤ Fintype.card W)
+    (hE : G.edgeFinset.card ≤ H.edgeFinset.card) : ∃ e : H ≃g G, ⇑e = f := by
+  have hbij : Function.Bijective f :=
+    (Fintype.bijective_iff_injective_and_card f).mpr
+      ⟨f.injective, (Fintype.card_le_of_injective f f.injective).antisymm hV⟩
+  -- An injection between the edge sets is onto, since the target has no more elements.
+  have hsurj : Function.Surjective f.mapEdgeSet :=
+    ((Fintype.bijective_iff_injective_and_card f.mapEdgeSet).mpr
+      ⟨f.mapEdgeSet.injective, (Fintype.card_le_of_injective _ f.mapEdgeSet.injective).antisymm
+        (by simpa only [← edgeFinset_card] using hE)⟩).2
+  refine ⟨⟨Equiv.ofBijective f hbij, fun {a b} ↦ ⟨fun h ↦ ?_, fun h ↦ f.toHom.map_adj h⟩⟩, rfl⟩
+  -- The edge `f a ∼ f b` of `G` is the image of an edge of `H`, which is then `a ∼ b`.
+  obtain ⟨⟨e, he⟩, hfe⟩ := hsurj ⟨s(f a, f b), h⟩
+  have hmap : Sym2.map f e = Sym2.map f s(a, b) := congrArg Subtype.val hfe
+  rwa [Sym2.map.injective f.injective hmap] at he
+
+end Card
 
 end SimpleGraph.Copy
 

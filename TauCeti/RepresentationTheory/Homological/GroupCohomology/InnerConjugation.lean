@@ -228,4 +228,38 @@ theorem map_subtype_comp_conjNormalMap (g : G) (n : ℕ) :
 
 end Normal
 
+section ConjugationRestriction
+
+variable {B : Type u} [Group B] (M : Rep k G) (A : Subgroup G)
+  (β : B →* G) (g : G) (h : ∀ b, g⁻¹ * β b * g ∈ A)
+
+/-- Multiplying the conjugating element on the right by an element of `A` does not change
+conjugation and restriction: the additional inner conjugation acts trivially on `Hⁿ(A, M)`.
+This holds for arbitrary coefficient representations and for homomorphisms with a kernel. -/
+public theorem conjRes_mul_of_mem (a : A) (n : ℕ) :
+    conjRes M A β (g * a)
+        (fun b ↦ by
+          simpa [mul_assoc] using A.mul_mem (A.mul_mem (A.inv_mem a.property) (h b)) a.property) n =
+      conjRes M A β g h n := by
+  let α := (MulAut.conj a⁻¹).toMonoidHom
+  have hα : ∀ x : A, α x = a⁻¹ * x * a := by intro x; simp [α]
+  let ι := innerConjCoeff a α hα (res A.subtype M)
+  have hi : map α ι n = 𝟙 _ :=
+    map_eq_id_of_inner a α hα (res A.subtype M) ι (fun _ ↦ rfl) n
+  calc
+    _ = map α ι n ≫ conjRes M A β g h n := by
+      rw [conjRes_def, conjRes_def, ← map_comp]
+      refine map_congr (MonoidHom.ext fun b ↦ Subtype.ext (by simp [α, mul_assoc]))
+        ?_ n
+      ext x
+      simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
+        conjResCoeff_hom_toLinearMap, LinearMap.comp_apply]
+      dsimp only [ι]
+      rw [Representation.IntertwiningMap.toLinearMap_apply, innerConjCoeff_hom_apply]
+      simp only [map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply]
+      rfl
+    _ = _ := by rw [hi, Category.id_comp]
+
+end ConjugationRestriction
+
 end TauCeti.groupCohomology

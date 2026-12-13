@@ -177,6 +177,70 @@ theorem matrixMutationLeft_mulVec_apply (v : I → ℤ) (i : I) :
     Matrix.replicateCol_mulVec, matrixMutationLeft_mul_apply]
   simp only [Matrix.replicateCol_apply]
 
+omit [DecidableEq K] [Fintype K] in
+/-- The left mutation factor fixes vectors whose selected entry is zero. -/
+theorem matrixMutationLeft_mulVec_of_zero {v : I → ℤ} (hv : v (row k) = 0) :
+    matrixMutationLeft row B k ε *ᵥ v = v := by
+  funext i
+  by_cases hi : i = row k <;> simp [matrixMutationLeft_mulVec_apply, hi, hv]
+
+omit [DecidableEq K] [Fintype K] in
+/-- The left mutation factor is its own inverse, for every integer parameter. -/
+@[simp]
+theorem matrixMutationLeft_mul_self :
+    matrixMutationLeft row B k ε * matrixMutationLeft row B k ε = 1 := by
+  ext i j
+  rw [matrixMutationLeft_mul_apply]
+  by_cases hi : i = row k <;> by_cases hj : j = row k <;>
+    simp [matrixMutationLeft_apply, hi, hj, Matrix.one_apply, eq_comm]
+
+section Lattice
+
+omit [DecidableEq K] [Fintype K]
+
+/-- The signed left mutation factor acting on the lattice of Laurent exponents. -/
+noncomputable def latticeMutation : (I →₀ ℤ) →ₗ[ℤ] (I →₀ ℤ) :=
+  Matrix.toLin Finsupp.basisSingleOne Finsupp.basisSingleOne (matrixMutationLeft row B k ε)
+
+/-- In the standard basis, signed lattice mutation has matrix `matrixMutationLeft`. -/
+theorem toMatrix_latticeMutation :
+    LinearMap.toMatrix Finsupp.basisSingleOne Finsupp.basisSingleOne
+        (latticeMutation row B k ε) = matrixMutationLeft row B k ε := by
+  rw [latticeMutation, LinearMap.toMatrix_toLin]
+
+/-- Signed lattice mutation negates the selected coordinate and adds a multiple of it to each
+other coordinate. -/
+theorem latticeMutation_apply (a : I →₀ ℤ) (i : I) :
+    latticeMutation row B k ε a i =
+      if i = row k then -a (row k) else a i + a (row k) * (-ε * B i k)⁺ := by
+  have h := congrFun (Matrix.repr_toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
+    (matrixMutationLeft row B k ε) a) i
+  simp only [Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply] at h
+  have hcol := congrArg (fun M : Matrix I Unit ℤ ↦ M i ())
+    (Matrix.replicateCol_mulVec (ι := Unit) (matrixMutationLeft row B k ε) (a : I → ℤ))
+  simp only [Matrix.replicateCol_apply] at hcol
+  rw [latticeMutation, h, hcol, matrixMutationLeft_mul_apply]
+  simp +contextual [mul_comm]
+
+/-- Signed lattice mutation negates the selected coordinate. -/
+@[simp]
+theorem latticeMutation_apply_row (a : I →₀ ℤ) :
+    latticeMutation row B k ε a (row k) = -a (row k) := by
+  simp [latticeMutation_apply]
+
+/-- Applying the same signed lattice mutation twice recovers the original exponent. -/
+@[simp]
+theorem latticeMutation_latticeMutation (a : I →₀ ℤ) :
+    latticeMutation row B k ε (latticeMutation row B k ε a) = a := by
+  rw [latticeMutation, ← Matrix.toLin_mul_apply, matrixMutationLeft_mul_self, Matrix.toLin_one,
+    LinearMap.id_apply]
+
+/-- The signed lattice map is an involution for every integer parameter. -/
+theorem latticeMutation_involutive : Function.Involutive (latticeMutation row B k ε) :=
+  latticeMutation_latticeMutation row B k ε
+
+end Lattice
+
 omit [DecidableEq I] [Fintype I] in
 /-- Right multiplication by `Fε` negates the selected column and adds a multiple of that
 column to every other column. -/
@@ -190,16 +254,6 @@ theorem mul_matrixMutationRight_apply {J : Type*} (A : Matrix J K ℤ) (i : J) (
         (1 : Matrix K K ℤ) l j + if l = k then (ε * B (row k) j)⁺ else 0 := by
       by_cases hl : l = k <;> simp_all [Matrix.one_apply, eq_comm]
     simp [Matrix.mul_apply, hcol, mul_add, Finset.sum_add_distrib, mul_ite, hj, Matrix.one_apply]
-
-omit [DecidableEq K] [Fintype K] in
-/-- The left mutation factor is its own inverse, for every integer parameter. -/
-@[simp]
-theorem matrixMutationLeft_mul_self :
-    matrixMutationLeft row B k ε * matrixMutationLeft row B k ε = 1 := by
-  ext i j
-  rw [matrixMutationLeft_mul_apply]
-  by_cases hi : i = row k <;> by_cases hj : j = row k <;>
-    simp [matrixMutationLeft_apply, hi, hj, Matrix.one_apply, eq_comm]
 
 omit [DecidableEq I] [Fintype I] in
 /-- The right mutation factor is its own inverse, for every integer parameter. -/

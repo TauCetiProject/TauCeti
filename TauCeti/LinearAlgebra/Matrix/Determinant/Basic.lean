@@ -46,6 +46,9 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `v k`.
 * `Matrix.det_eq_add_of_row_eq_add`: additivity of the determinant in one row, for matrices that
   agree in every other row.
+* `Matrix.det_mul_offDiag_row_eq_det_mul_offDiag_col`: multiplying the off-diagonal entries of
+  row `r` by `x` gives the same determinant as multiplying the off-diagonal entries of column `r`
+  by `x`.
 * `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
   the formula also valid for singular `G` using totalized inversion and division.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
@@ -199,6 +202,37 @@ theorem det_eq_add_of_row_eq_add {m R : Type*} [Fintype m] [DecidableEq m] [Comm
     ext j k
     by_cases hj : j = i <;> simp [updateRow_apply, hj, hX]
   conv_lhs => rw [← updateRow_eq_self A i, h_row, det_updateRow_add, h_update B hB, h_update C hC]
+
+/-- **Moving a scalar from a row to a column.** Multiplying the off-diagonal entries of row `r` by
+`x` gives the same determinant as multiplying the off-diagonal entries of column `r` by `x`. -/
+theorem det_mul_offDiag_row_eq_det_mul_offDiag_col {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] (M : Matrix n n R) (r : n) (x : R) :
+    det (of fun i j ↦ if i = r ∧ j ≠ r then x * M i j else M i j) =
+      det (of fun i j ↦ if j = r ∧ i ≠ r then x * M i j else M i j) := by
+  -- For a unit `x` the two matrices are conjugate by a diagonal matrix. In general the
+  -- conjugation is carried out over `R[X]`, where `X` is regular, and evaluated at `x`.
+  let K : Matrix n n (Polynomial R) := of fun i j ↦
+    if i = r ∧ j ≠ r then Polynomial.X * Polynomial.C (M i j) else Polynomial.C (M i j)
+  let H : Matrix n n (Polynomial R) := of fun i j ↦
+    if j = r ∧ i ≠ r then Polynomial.X * Polynomial.C (M i j) else Polynomial.C (M i j)
+  let D : Matrix n n (Polynomial R) := diagonal fun i ↦ if i = r then Polynomial.X else 1
+  have hKD : K * D = D * H := by
+    ext i j
+    rw [mul_diagonal, diagonal_mul]
+    by_cases hi : i = r <;> by_cases hj : j = r <;> simp [K, H, hi, hj, Polynomial.X_mul]
+  have hdet : K.det = H.det := by
+    have h := congrArg det hKD
+    simp only [det_mul, D, det_diagonal, Finset.prod_ite_eq', Finset.mem_univ, ite_true] at h
+    exact Polynomial.monic_X.isRegular.left ((mul_comm _ _).trans h)
+  have hK : (Polynomial.evalRingHom x).mapMatrix K =
+      of fun i j ↦ if i = r ∧ j ≠ r then x * M i j else M i j := by
+    ext i j
+    by_cases h : i = r ∧ j ≠ r <;> simp [K, h, mul_comm x]
+  have hH : (Polynomial.evalRingHom x).mapMatrix H =
+      of fun i j ↦ if j = r ∧ i ≠ r then x * M i j else M i j := by
+    ext i j
+    by_cases h : j = r ∧ i ≠ r <;> simp [H, h, mul_comm x]
+  rw [← hK, ← hH, ← RingHom.map_det, ← RingHom.map_det, hdet]
 
 /-- **A nonzero minor lifts along a ring homomorphism.** If the minor of `A.map f` on rows `r` and
 columns `c` is nonzero, so is the minor of `A` on the same rows and columns. No injectivity of `f`

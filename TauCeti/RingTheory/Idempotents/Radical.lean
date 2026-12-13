@@ -9,10 +9,13 @@ public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.Topology.Algebra.Ring.Basic
+public import TauCeti.Algebra.Group.Submonoid.Units
+public import TauCeti.Algebra.Ring.Idempotent.Units
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Group.Idempotent
 import TauCeti.Algebra.Polynomial.Semiconj
 
 /-!
@@ -33,6 +36,12 @@ If `A` is a `k`-algebra and a polynomial `p(g)` in `g : A` is a projection onto 
 unipotent unit `he.radicalHom (ofAdd (aeval x p - aeval g p))`
 (`IsIdempotentElem.semiconjBy_radicalHom_aeval_sub`).
 
+The units commuting with an idempotent `e` of a ring, `(Submonoid.centralizer {e}).units` (for a
+coordinate projector of matrices, the block diagonal invertible matrices), normalise the range `N`
+of `he.radicalHom`. For `h` in the centralizer and `u ∈ N` the diagonal blocks
+`e (h u) e + (1 - e) (h u) (1 - e)` recover `h`, so if `h u` lies in a subring containing `e`, so
+does `h`.
+
 ## Main definitions
 
 * `TauCeti.upperBlocks`: the submodule `{z | e * z = z ∧ z * e = 0}` of upper-right blocks.
@@ -50,12 +59,29 @@ unipotent unit `he.radicalHom (ofAdd (aeval x p - aeval g p))`
   then `aeval x p - aeval g p ∈ upperBlocks k e` for every polynomial `p`.
 * `TauCeti.semiconjBy_one_add_aeval_sub` and `IsIdempotentElem.semiconjBy_radicalHom_aeval_sub`:
   every translate of `g` by the unipotent radical is conjugate to `g` within the unipotent radical.
+* `IsIdempotentElem.units_centralizer_le_normalizer`: the units commuting with `e` normalise the
+  range of `radicalHom`.
+* `IsIdempotentElem.mul_mul_add_mul_mul_of_mem_range` and `IsIdempotentElem.val_mem_of_mul_mem`:
+  the diagonal blocks of `h u` recover `h`, so `h u ∈ S` implies `h ∈ S` for a subring `S`
+  containing `e`.
+* `IsIdempotentElem.radicalHom_sub_eq_idempotentConjUnit` and
+  `IsIdempotentElem.semiconjBy_radicalHom_sub`: if the idempotents `e` and `f` have the same image
+  (`e f = f`, `f e = e`), then the unit `1 + e - f` of `TauCeti.idempotentConjUnit` lies in the
+  range of `radicalHom` and conjugates `e` to `f`.
+* `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom`: if `2` is invertible, every element
+  of the range of `radicalHom` is conjugate to its square.
 
 ## References
 
 * L. Alpöge, `New.upperBlocks`, `New.radicalHom`, and `New.semiconjBy_radicalHom_aeval_sub` in
   `src/Lib/General/LinearAlgebra/IdempotentRadical.lean`,
   <https://github.com/leanprover-community/riemann-hypothesis/tree/dba5aded4bf7>.
+* The centralizer results follow `New.blockDiagonalGroup`, `New.conj_mem_range_radicalHom`,
+  `New.semiconjBy_radicalHom_sub` and `New.isConj_mul_self_of_mem_range_radicalHom` in
+  `src/Lib/Adelic/TraceFormula/CoprimeFactors.lean` of the community Riemann hypothesis repository
+  (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
+  descended from grh-lean, https://github.com/lsernau/grh-lean). Here the unipotent conjugator is
+  Tau Ceti's `TauCeti.idempotentConjUnit`.
 -/
 
 public section
@@ -292,5 +318,91 @@ theorem semiconjBy_radicalHom_aeval_sub {k A : Type*} [CommSemiring k] [Ring A] 
   rw [← SemiconjBy.units_val_iff,
     he.coe_radicalHom_of_mem (aeval_sub_aeval_mem_upperBlocks hg h_mem p)]
   exact semiconjBy_one_add_aeval_sub h_range h_fix h_mem
+
+section Centralizer
+
+variable {A : Type*} [Ring A] {e : A}
+
+/-- **The centralizer normalises the radical.** The units commuting with the idempotent `e`
+normalise the range of `he.radicalHom`. -/
+theorem units_centralizer_le_normalizer (he : IsIdempotentElem e) :
+    (Submonoid.centralizer {e}).units ≤ Subgroup.normalizer (he.radicalHom.range : Set Aˣ) := by
+  have h_conj {h u : Aˣ} (hh : h ∈ (Submonoid.centralizer {e}).units)
+      (hu : u ∈ he.radicalHom.range) :
+      h * u * h⁻¹ ∈ he.radicalHom.range := by
+    rw [he.mem_range_radicalHom_iff (k := ℕ)] at hu ⊢
+    have h_eq : ((h * u * h⁻¹ : Aˣ) : A) - 1 = h * ((u : A) - 1) * (h⁻¹ : Aˣ) := by
+      simp [mul_sub, sub_mul]
+    rw [h_eq]
+    exact mul_mem_upperBlocks_right (he.mul_mul_eq_mul_of_commute
+        (Submonoid.mem_units_centralizer_singleton_iff.1 (inv_mem hh)))
+      (mul_mem_upperBlocks_left
+        (he.mul_mul_eq_mul_of_commute (Submonoid.mem_units_centralizer_singleton_iff.1 hh)) hu)
+  refine fun h hh ↦ Subgroup.mem_normalizer_iff.2 fun u ↦ ⟨h_conj hh, fun hu ↦ ?_⟩
+  simpa [mul_assoc] using h_conj (inv_mem hh) hu
+
+/-- For `h` commuting with the idempotent `e` and `u` in the range of `he.radicalHom`, the two
+diagonal blocks of `h u` add up to `h`. -/
+theorem mul_mul_add_mul_mul_of_mem_range (he : IsIdempotentElem e) {h u : Aˣ}
+    (hh : h ∈ (Submonoid.centralizer {e}).units) (hu : u ∈ he.radicalHom.range) :
+    e * ((h * u : Aˣ) : A) * e + (1 - e) * ((h * u : Aˣ) : A) * (1 - e) = h := by
+  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp ((he.mem_range_radicalHom_iff (k := ℕ)).1 hu)
+  have h_comm : (h : A) * e = e * h := (Submonoid.mem_units_centralizer_singleton_iff.1 hh).eq
+  have h_fix : (u : A) * e = e := by linear_combination (norm := noncomm_ring) h_right
+  have h_first : e * ((h : A) * u) * e = h * e := by
+    rw [mul_assoc, mul_assoc, h_fix, h_comm, ← mul_assoc, he.eq]
+  have h_second : (1 - e) * ((h : A) * u) = h * (1 - e) := by
+    linear_combination (norm := noncomm_ring) h_comm * (u : A) - (h : A) * h_left
+  rw [Units.val_mul, h_first, h_second, mul_assoc, he.one_sub.eq, ← mul_add, add_sub_cancel,
+    mul_one]
+
+/-- Let `S` be a subring containing the idempotent `e`, `h` a unit commuting with `e` and `u` in the
+range of `he.radicalHom`. If `h u` lies in `S`, so does `h`. -/
+theorem val_mem_of_mul_mem (he : IsIdempotentElem e) {S : Subring A} (heS : e ∈ S) {h u : Aˣ}
+    (hh : h ∈ (Submonoid.centralizer {e}).units) (hu : u ∈ he.radicalHom.range)
+    (hhu : ((h * u : Aˣ) : A) ∈ S) : (h : A) ∈ S := by
+  have h_compl : 1 - e ∈ S := sub_mem (one_mem S) heS
+  rw [← he.mul_mul_add_mul_mul_of_mem_range hh hu]
+  apply_rules [add_mem, mul_mem]
+
+/-- If the idempotents `e` and `f` have the same image (`e f = f` and `f e = e`), then
+`he.radicalHom (ofAdd (e - f))` is the unit `1 + e - f` of `TauCeti.idempotentConjUnit`. -/
+theorem radicalHom_sub_eq_idempotentConjUnit (he : IsIdempotentElem e) {f : A} (hef : e * f = f)
+    (hfe : f * e = e) : he.radicalHom (ofAdd (e - f)) = idempotentConjUnit e f hef hfe := by
+  have h_mem : e - f ∈ upperBlocks ℕ e :=
+    mem_upperBlocks_iff.2 ⟨by rw [mul_sub, he.eq, hef], by rw [sub_mul, he.eq, hfe, sub_self]⟩
+  ext
+  rw [he.coe_radicalHom_of_mem h_mem, coe_idempotentConjUnit, add_sub_assoc]
+
+/-- If the idempotents `e` and `f` have the same image (`e f = f` and `f e = e`), then the element
+`he.radicalHom (ofAdd (e - f))` of the radical of `e` conjugates `e` to `f`. -/
+theorem semiconjBy_radicalHom_sub (he : IsIdempotentElem e) {f : A} (hef : e * f = f)
+    (hfe : f * e = e) : SemiconjBy (he.radicalHom (ofAdd (e - f)) : A) e f := by
+  rw [SemiconjBy, he.radicalHom_sub_eq_idempotentConjUnit hef hfe, ← Units.mul_inv_eq_iff_eq_mul]
+  exact idempotentConjUnit_mul_mul_inv e f hef hfe
+
+/-- If `2` is invertible, every element `m` of the range of `he.radicalHom` is conjugate to `m * m`,
+by the unit `1 + e`. -/
+theorem isConj_mul_self_of_mem_range_radicalHom [Invertible (2 : A)] (he : IsIdempotentElem e)
+    {m : Aˣ} (hm : m ∈ he.radicalHom.range) : IsConj m (m * m) := by
+  set c : A := ⅟2
+  have h_two : e * c = c * e := ((Commute.ofNat_left 2 e).invOf_left).eq.symm
+  have h_half : c + c = 1 := by rw [← mul_two]; exact invOf_mul_self 2
+  have h_idem : e * e = e := he.eq
+  have h_mem : (m : A) - 1 ∈ upperBlocks ℕ e := (he.mem_range_radicalHom_iff (k := ℕ)).1 hm
+  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
+  have h_sq : ((m : A) - 1) * ((m : A) - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left
+  -- `1 + e` has the inverse `1 - e / 2`, and with `m = 1 + z` both `(1 + e) m` and `m² (1 + e)`
+  -- equal `1 + e + 2 z`.
+  have h_inv : (1 + e) * (1 - c * e) = 1 := by
+    linear_combination (norm := noncomm_ring) -(h_two * e) - c * h_idem - h_half * e
+  have h_inv' : (1 - c * e) * (1 + e) = 1 := by
+    linear_combination (norm := noncomm_ring) -(c * h_idem) - h_half * e
+  have h_semiconj : (1 + e) * (m : A) = m * m * (1 + e) := by
+    linear_combination (norm := noncomm_ring) h_left - h_sq - ((m : A) + 1) * h_right
+  exact isConj_iff.2 ⟨⟨1 + e, 1 - c * e, h_inv, h_inv'⟩,
+    mul_inv_eq_iff_eq_mul.2 (Units.ext h_semiconj)⟩
+
+end Centralizer
 
 end IsIdempotentElem

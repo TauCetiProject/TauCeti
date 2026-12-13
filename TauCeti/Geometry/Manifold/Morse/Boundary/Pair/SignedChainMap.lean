@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.CrossingTime
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.Boundary.EndpointCoordinate
+import TauCeti.Topology.Closure
 
 /-!
 # The integral pair map is a chain map
@@ -127,48 +128,22 @@ private theorem pairRecords_facts :
     ∀ q : pairRecordClosure hX₀ hX₁ p r c₀ c₁,
       ∀ᶠ w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ in 𝓝[≠] q,
         (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r := by
-  set S := hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r
-  set P := hX₀.pairRecord hX₁ c₀ c₁ '' S
-  have hcl := h.closure_pairRecords_subset h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
+  refine isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset
+    (π := fun w : M × M × M ↦ w.2.1) (fun _ _ ↦ by simp)
+    (h.closure_pairRecords_subset h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁) (fun w hw hwS ↦ ?_)
+    (h.finite_brokenRecords h₀ h₁ hf₀ hf₁ hc₀ hgap₀ hc₁ hgap₁)
   -- Records of broken configurations do not have their middle component in `S`.
-  have hB : ∀ w : closure P, (w : M × M × M) ∈ hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪
-      hX₀.targetBrokenRecords hX₁ p r c₀ c₁ ↔ (w : M × M × M).2.1 ∉ S := by
-    intro w
-    refine ⟨fun hw hwS ↦ ?_, fun hw ↦ ?_⟩
-    · rcases hw with hw | hw
-      · rw [hX₀.sourceBrokenRecords_eq_image hX₁ hc₀ hgap₀] at hw
-        obtain ⟨x, hx, hxw⟩ := hw
-        obtain ⟨hpa, -, -, hy⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx
-        exact (Flow.disjoint_unstableSet (x := (p : M)) (y := x.1)
-          (fun hpa' ↦ by rw [hpa'] at hpa; omega)).notMem_of_mem_left hwS.1 (hxw ▸ hy.1)
-      · rw [hX₀.targetBrokenRecords_eq_image hX₁ hc₁ hgap₁] at hw
-        obtain ⟨x, hx, hxw⟩ := hw
-        obtain ⟨-, hbr, hy, -⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx
-        exact (Flow.disjoint_stableSet (x := (x.1 : M)) (y := r)
-          (fun hbr' ↦ by rw [hbr'] at hbr; omega)).notMem_of_mem_left (hxw ▸ hy.2) hwS.2
-    · rcases hcl w.property with ⟨x, hx, hxw⟩ | hw'
-      · exact absurd (by rw [← hxw, pairRecord_apply]; exact hx) hw
-      · exact hw'
-  have hfin : ((↑) ⁻¹' (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪
-      hX₀.targetBrokenRecords hX₁ p r c₀ c₁) : Set (closure P)).Finite :=
-    (h.finite_brokenRecords h₀ h₁ hf₀ hf₁ hc₀ hgap₀ hc₁ hgap₁).preimage
-      Subtype.val_injective.injOn
-  refine ⟨?_, fun w hw ↦ ?_, hB, fun q ↦ ?_⟩
-  · have : {w : closure P | (w : M × M × M).2.1 ∈ S} = ((↑) ⁻¹' (hX₀.sourceBrokenRecords hX₁ p r c₀
-        c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁))ᶜ := by
-      ext w
-      exact ((not_congr (hB w)).trans not_not).symm
-    rw [this]
-    exact hfin.isClosed.isOpen_compl
-  · rcases hcl w.property with ⟨x, -, hxw⟩ | hw'
-    · rw [← hxw]
-      simp only [pairRecord_apply]
-    · exact absurd hw ((hB w).1 hw')
-  · -- The other endpoints are finitely many, so they avoid a neighbourhood of `q`.
-    have hBq := (hfin.sdiff (t := {q})).isClosed.isOpen_compl.mem_nhds fun hq ↦ hq.2 rfl
-    filter_upwards [nhdsWithin_le_nhds hBq, self_mem_nhdsWithin] with w hw hwq
-    by_contra hwS
-    exact hw ⟨(hB w).2 hwS, hwq⟩
+  rcases hw with hw | hw
+  · rw [hX₀.sourceBrokenRecords_eq_image hX₁ hc₀ hgap₀] at hw
+    obtain ⟨x, hx, rfl⟩ := hw
+    obtain ⟨hpa, -, -, hy⟩ := (hX₀.mem_morseSourceBrokenPairSet hX₁).1 hx
+    exact (Flow.disjoint_unstableSet (x := (p : M)) (y := x.1)
+      (fun hpa' ↦ by rw [hpa'] at hpa; omega)).notMem_of_mem_left hwS.1 hy.1
+  · rw [hX₀.targetBrokenRecords_eq_image hX₁ hc₁ hgap₁] at hw
+    obtain ⟨x, hx, rfl⟩ := hw
+    obtain ⟨-, hbr, hy, -⟩ := (hX₀.mem_morseTargetBrokenPairSet hX₁).1 hx
+    exact (Flow.disjoint_stableSet (x := (x.1 : M)) (y := r)
+      (fun hbr' ↦ by rw [hbr'] at hbr; omega)).notMem_of_mem_left hy.2 hwS.2
 
 /-- Coordinates of the records near the records of points of `S = W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, read
 through functions `g z` on `M`: for each such record `z`, the function `w ↦ g z.2.1 w.2.1` is
@@ -177,14 +152,8 @@ continuous and injective on an open neighbourhood `Uref z` of `z` made of record
 private abbrev IsRecordCoordinates (g : M → M → ℝ)
     (Uref : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁)) :
     Prop :=
-  ∀ z ∈ {w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ |
-      (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r},
-    IsOpen (Uref z) ∧ z ∈ Uref z ∧
-      Uref z ⊆ {w | (w : M × M × M).2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r} ∧
-      ContinuousOn (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z) ∧
-      InjOn (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦
-        g (z : M × M × M).2.1 (w : M × M × M).2.1) (Uref z)
+  IsPullbackCoordinates (fun w : pairRecordClosure hX₀ hX₁ p r c₀ c₁ ↦ (w : M × M × M).2.1)
+    (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) g Uref
 
 include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- **Coordinates at the endpoints of the compactified intersection.** Let `g z` be functions
@@ -306,26 +275,14 @@ private theorem exists_isOrientingCoordinates_pairRecordClosure :
         (hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c = 1 → IsLocalMax (φ x) x) ∧
           (hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c = -1 → IsLocalMin (φ x) x)) := by
   obtain ⟨hP'o, hrec, -, -⟩ := pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
-  -- The orienting coordinates of the intersection, extended by `0` off it.
+  -- The orienting coordinates of the intersection, to be extended by `0` off it.
   obtain ⟨US, g, hg, hgp⟩ := exists_isOrientingCoordinates (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart r) h hf₀ (𝔬₀.orientation p) (𝔬₁.orientation r)
     (hind.trans (add_comm _ _))
-  classical
-  set G : M → M → ℝ := fun z ↦
-    if hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r then g ⟨z, hz⟩ else fun _ ↦ 0
-    with hG_def
-  have hG (z : M) (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) : G z = g ⟨z, hz⟩ := by
-    rw [hG_def]
-    dsimp only
-    split_ifs
-    rfl
-  have hgG : IsOrientingCoordinates US fun x z ↦ G x z := by
-    convert hg using 3 with x z
-    rw [hG x x.property]
   -- Read on the records, and completed by the coordinates at the endpoints.
-  obtain ⟨Uref, hUref, hcoh⟩ := exists_pullback_orientingCoordinates
-    (Y := pairRecordClosure hX₀ hX₁ p r c₀ c₁) (π := fun w ↦ (w : M × M × M).2.1) hgG
-    (fun x z hz ↦ by rw [hG x x.property]; exact (hgp x z hz).1.continuousAt)
+  obtain ⟨G, Uref, hG, hUref, hcoh⟩ := exists_extend_pullback_orientingCoordinates
+    (Y := pairRecordClosure hX₀ hX₁ p r c₀ c₁) (π := fun w ↦ (w : M × M × M).2.1) hg
+    (fun x z hz ↦ (hgp x z hz).1.continuousAt)
     ((continuous_fst.comp continuous_snd).comp continuous_subtypeVal) hP'o
     fun w hw w' hw' hww' ↦ by
       -- `hww'` equates the middle components of `w` and `w'`, applied as functions.

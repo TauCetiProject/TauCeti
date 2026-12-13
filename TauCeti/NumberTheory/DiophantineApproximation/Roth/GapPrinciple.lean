@@ -130,19 +130,11 @@ private theorem max_approxFactor_le {N : ℕ} {κ : ℝ} (hκ : 0 ≤ κ) {β β
     (hle : mulHeight₁ β ≤ mulHeight₁ β') (a : Sinf ⊕ Sfin) :
     max (approxFactor Sinf Sfin w α β a) (approxFactor Sinf Sfin w α β' a) ≤
       (mulHeight₁ β ^ (-κ)) ^ ((approxClass Sinf Sfin w α N β a : ℝ) / N) := by
-  have hexp : 0 ≤ (approxClass Sinf Sfin w α N β a : ℝ) / N := by positivity
-  have h₀ (γ : K) : 0 ≤ ∏ b, approxFactor Sinf Sfin w α γ b :=
-    prod_nonneg fun b _ ↦ approxFactor_nonneg w α γ b
-  refine max_le ?_ ?_
-  · refine (TauCeti.le_rpow_profileClass_div N (approxFactor_nonneg w α β)
-      (approxFactor_le_one w α β) a).trans ?_
-    rw [← approxClass_def]
-    exact rpow_le_rpow (h₀ β) hβ hexp
-  · refine (TauCeti.le_rpow_profileClass_div N (approxFactor_nonneg w α β')
-      (approxFactor_le_one w α β') a).trans ?_
-    rw [← approxClass_def, ← hclass]
-    refine (rpow_le_rpow (h₀ β') hβ' hexp).trans (rpow_le_rpow (by positivity) ?_ hexp)
-    exact rpow_le_rpow_of_nonpos (mulHeight₁_pos β) hle (neg_nonpos.mpr hκ)
+  refine max_le (approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div w α N hβ a) ?_
+  refine (approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div w α N hβ' a).trans ?_
+  rw [← hclass]
+  exact rpow_le_rpow (by positivity)
+    (rpow_le_rpow_of_nonpos (mulHeight₁_pos β) hle (neg_nonpos.mpr hκ)) (by positivity)
 
 /-- The product over the places of the bounds of `max_approxFactor_le` is at most
 `H(β) ^ (-(1 - |S| / N) κ)`, by (6.10). -/
@@ -161,8 +153,7 @@ private theorem prod_rpow_approxClass_le {N : ℕ} (hN : 0 < N) {κ : ℝ} (hκ 
   refine mul_le_mul_of_nonneg_left (le_of_lt ?_) hκ.le
   have hprod : ∏ a, approxFactor Sinf Sfin w α β a < 1 :=
     hβ.trans_lt (rpow_lt_one_of_one_lt_of_neg hH1 (neg_neg_of_pos hκ))
-  simpa only [Fintype.card_sum, Fintype.card_coe, Nat.cast_add, approxClass_def] using
-    TauCeti.one_sub_card_div_lt_sum_profileClass_div hN (approxFactor_nonneg w α β) hprod
+  exact one_sub_card_div_lt_sum_approxClass_div w α hN hprod
 
 /-- The fundamental inequality for `β - β'` under the hypotheses of the gap principle: the
 local factors of `β - β'` at the places of `Sinf` and `Sfin` are bounded by those of `β` and

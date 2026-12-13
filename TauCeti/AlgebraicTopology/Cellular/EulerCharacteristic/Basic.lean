@@ -29,13 +29,14 @@ draws the numerical and finiteness consequences.
   (`TauCeti.eulerChar_cellularChainComplex`).
 * Over a noetherian ring, the cellular homology in degree `n` of a complex with finitely many
   `n`-cells is finitely generated when `M` is (`TauCeti.finite_cellularHomology`).
-* **Euler--Poincaré.**  Over a division ring, for a finite-dimensional coefficient module `M` and
-  a complex with finitely many cells through degree `n`, the alternating sum of the dimensions of
-  the cellular homology up to degree `n`, when there are no `(n + 1)`-cells, equals `dim M` times
-  the alternating count of the cells of dimension at most `n`
-  (`TauCeti.sum_range_finrank_cellularHomology`).  For a finite complex this is the equality of
-  the homology Euler characteristic of the cellular chain complex with `dim M` times the
-  alternating count of all cells, `dim M · cwEulerChar C`
+* **Euler--Poincaré.**  Over a ring with rank--nullity and the strong rank condition, such as a
+  division ring or `ℤ`, for a finitely generated coefficient module `M` and a complex with
+  finitely many cells through degree `n`, the alternating sum of the ranks of the cellular
+  homology up to degree `n`, when there are no `(n + 1)`-cells, equals `rank M` times the
+  alternating count of the cells of dimension at most `n`
+  (`TauCeti.sum_range_finrank_cellularHomology`).  Over a division ring, for a finite complex
+  this is the equality of the homology Euler characteristic of the cellular chain complex with
+  `dim M` times the alternating count of all cells, `dim M · cwEulerChar C`
   (`TauCeti.homologyEulerChar_cellularChainComplex`).
 
 The statements concern the cellular chain complex itself; its identification with singular
@@ -99,6 +100,13 @@ instance finite_cellularChainGroup [Module.Finite k M] (n : ℕ) [Finite (cell C
     Module.Finite k (cellularChainGroup C M n : ModuleCat k) :=
   .equiv (cellularChainGroupLinearEquiv C M n).symm
 
+/-- With finitely generated coefficients, the degree-`i` term of the cellular chain complex is
+finitely generated when there are finitely many `i`-cells. -/
+theorem finite_cellularChainComplex_X [Module.Finite k M] (i : ℕ) [Finite (cell C i)] :
+    Module.Finite k ((cellularChainComplex C M).X i) := by
+  rw [cellularChainComplex_X]
+  infer_instance
+
 /-- For free coefficients `M`, the cellular chain group in degree `n` satisfies
 `finrank = Nat.card (cell C n) * finrank k M`. No finiteness is assumed: if there are infinitely
 many `n`-cells or `M` is not finitely generated, both sides are `0` by the conventions for
@@ -115,6 +123,16 @@ many `i`-cells or `M` is not finitely generated, both sides are `0`. -/
 theorem finrank_cellularChainComplex_X [StrongRankCondition k] [Module.Free k M] (i : ℕ) :
     finrank k ((cellularChainComplex C M).X i) = Nat.card (cell C i) * finrank k M := by
   rw [cellularChainComplex_X, finrank_cellularChainGroup]
+
+/-- Over a ring with rank--nullity and the strong rank condition, such as `ℤ`, the degree-`i` term
+of the cellular chain complex with finitely generated coefficients `M` satisfies
+`finrank = Nat.card (cell C i) * finrank k M` when there are finitely many `i`-cells. Unlike
+`TauCeti.finrank_cellularChainComplex_X`, `M` need not be free. -/
+theorem finrank_cellularChainComplex_X_of_hasRankNullity [StrongRankCondition k]
+    [HasRankNullity.{w} k] [Module.Finite k M] (i : ℕ) [Finite (cell C i)] :
+    finrank k ((cellularChainComplex C M).X i) = Nat.card (cell C i) * finrank k M := by
+  rw [cellularChainComplex_X]
+  exact ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const (cellularChainGroupIso C M i)
 
 /-- For free coefficients `M`, the Euler characteristic `∑ᶠ i, (-1)ⁱ · finrank k (Cᵢ)` of the
 cellular chain complex is `finrank k M · cwEulerChar C`. No finiteness is assumed: both sides are
@@ -139,40 +157,34 @@ theorem finite_cellularHomology [IsNoetherianRing k] [Module.Finite k M] (n : �
     infer_instance
   ((cellularChainComplex C M).sc n).finite_homology
 
-end Ring
-
-variable {k : Type w} [DivisionRing k] (M : ModuleCat.{w} k) [Module.Finite k M]
-
-/-- The degree-`i` term of the cellular chain complex is finite-dimensional when there are finitely
-many `i`-cells. -/
-theorem finite_cellularChainComplex_X (i : ℕ) [Finite (cell C i)] :
-    Module.Finite k ((cellularChainComplex C M).X i) := by
-  rw [cellularChainComplex_X]
-  infer_instance
-
-/-- **Euler--Poincaré for cellular chains.**  For a relative CW complex with finitely many cells
-through degree `n` and a finite-dimensional coefficient module `M`, if there are no `(n + 1)`-cells,
-then the alternating sum of the dimensions of the cellular homology groups in degrees at most `n`
-is `dim M` times the alternating count of the cells of dimension at most `n`. -/
-theorem sum_range_finrank_cellularHomology {n : ℕ}
-    (hfinite : ∀ i ≤ n, Finite (cell C i)) (hn : IsEmpty (cell C (n + 1))) :
+/-- **Euler--Poincaré for cellular chains.**  Over a ring with rank--nullity and the strong rank
+condition, such as a division ring or `ℤ`, for a relative CW complex with finitely many cells
+through degree `n` and a finitely generated coefficient module `M`, if there are no `(n + 1)`-cells,
+then the alternating sum of the ranks of the cellular homology groups in degrees at most `n` is
+`rank M` times the alternating count of the cells of dimension at most `n`. -/
+theorem sum_range_finrank_cellularHomology [StrongRankCondition k] [HasRankNullity.{w} k]
+    [Module.Finite k M] {n : ℕ} (hfinite : ∀ i ≤ n, Finite (cell C i))
+    (hn : IsEmpty (cell C (n + 1))) :
     ∑ i ∈ Finset.range (n + 1),
         (-1 : ℤ) ^ i * finrank k ((cellularChainComplex C M).homology i) =
       finrank k M * ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * Nat.card (cell C i) := by
-  have hfinite' : ∀ i ≤ n, Module.Finite k ((cellularChainComplex C M).X i) := by
-    intro i hi
-    let _ := hfinite i hi
-    rw [cellularChainComplex_X]
-    infer_instance
   have hX : IsZero ((cellularChainComplex C M).X (n + 1)) := by
     rw [cellularChainComplex_X]
     exact isZero_cellularChainGroup C (n + 1) M
-  rw [← (cellularChainComplex C M).sum_range_finrank_X_eq_sum_range_finrank_homology hfinite'
+  rw [← (cellularChainComplex C M).sum_range_finrank_X_eq_sum_range_finrank_homology
+      (fun i hi ↦
+        have := hfinite i hi
+        finite_cellularChainComplex_X C M i)
       (hX.eq_of_src _ 0), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [finrank_cellularChainComplex_X]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have := hfinite i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
+  rw [finrank_cellularChainComplex_X_of_hasRankNullity]
   push_cast
   ring
+
+end Ring
+
+variable {k : Type w} [DivisionRing k] (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **Euler--Poincaré for a finite relative CW complex.**  The alternating sum of the dimensions
 of the cellular homology groups of a finite relative CW complex, with coefficients in a

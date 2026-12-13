@@ -118,6 +118,20 @@ theorem collapsedMonomialBidegree_zero (x : GridState n) :
   rw [collapsedMonomialBidegree]
   simp
 
+/-- Multiplying the basis element `V^e · x` by the squarefree monomial `∏_{c ∈ S} V_c` and passing
+to the state `y` lowers the collapsed bidegree by `δ` when the `O`-Maslov and collapsed Alexander
+gradings of `y`, charged `-2` and `-1` per variable, lie `δ` below those of `x`. -/
+theorem collapsedMonomialBidegree_add_sum_eq_sub (δ : ℤ × ℤ) {S : Finset (Fin n)}
+    (hM : G.maslovOℤ y - 2 * (S.card : ℤ) = G.maslovOℤ x - δ.fst)
+    (hA : G.collapsedAlexander y - (S.card : ℤ) = G.collapsedAlexander x - δ.snd)
+    (e : Fin n →₀ ℕ) :
+    G.collapsedMonomialBidegree y (e + ∑ c ∈ S, Finsupp.single c 1) =
+      G.collapsedMonomialBidegree x e - δ := by
+  rw [← collapsedBidegree_fst, ← collapsedBidegree_fst] at hM
+  rw [← collapsedBidegree_snd, ← collapsedBidegree_snd] at hA
+  simpa only [collapsedMonomialBidegree] using
+    GridChainMinus.sub_two_mul_degree_add_sum_single δ hM hA e
+
 /-- Multiplying the basis element `V^e · x` by the weight of a rectangle counted by `∂⁻` and
 passing to the rectangle's target lowers the collapsed bidegree by `(1, 0)`. This is the whole
 content of the statement that `∂⁻` has collapsed bidegree `(-1, 0)`. -/
@@ -128,10 +142,7 @@ theorem collapsedMonomialBidegree_add_of_mem_unblockedRectangles
       G.collapsedMonomialBidegree x e - (1, 0) := by
   have hM := G.maslovOℤ_sub_two_mul_card_OColumns (G.isEmpty_of_mem_unblockedRectangles hr)
   have hA := G.collapsedAlexander_sub_card_OColumns (G.disjoint_XSet_of_mem_unblockedRectangles hr)
-  rw [← collapsedBidegree_fst, ← collapsedBidegree_fst] at hM
-  rw [← collapsedBidegree_snd, ← collapsedBidegree_snd] at hA
-  simpa only [collapsedMonomialBidegree] using
-    GridChainMinus.sub_two_mul_degree_add_sum_single hM hA e
+  exact G.collapsedMonomialBidegree_add_sum_eq_sub (1, 0) hM (hA.trans (sub_zero _).symm) e
 
 /-- Only finitely many monomial generators `V^e · x` have a given collapsed bidegree: the state
 ranges over a finite set, and the collapsed Alexander component fixes the total degree of `e`. -/
@@ -270,6 +281,12 @@ theorem isInternal_collapsedBigradedChainMinusPiece (R : Type*) [CommRing R] :
 noncomputable def collapsedBigradedChainMinusGrading (R : Type*) [CommRing R] :
     InternalGrading R (GridChainMinus R n) (ℤ × ℤ) :=
   GridChainMinus.monomialDegreeGrading R G.collapsedMonomialBidegree
+
+/-- The collapsed grading of `GC⁻` is the grading by the collapsed bidegree of monomials. -/
+theorem collapsedBigradedChainMinusGrading_eq_monomialDegreeGrading (R : Type*) [CommRing R] :
+    G.collapsedBigradedChainMinusGrading R =
+      GridChainMinus.monomialDegreeGrading R G.collapsedMonomialBidegree :=
+  (rfl)
 
 /-- The pieces of the bundled collapsed grading are the collapsed homogeneous pieces. -/
 @[simp]

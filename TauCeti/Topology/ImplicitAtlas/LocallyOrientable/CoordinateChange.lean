@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.ImplicitAtlas.LocalHomeomorph
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Basic
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice
 import TauCeti.RepresentationTheory.Continuous.Intertwining
@@ -19,7 +20,8 @@ coordinate change at `x` compares the local orientation line `Hₙ(X_J, X_J ∖ 
 `n = d + dim E_J`, with that of `X_I` at `ψ_IJ x`, and it has two factors: the footprint map
 `ψ_IJ : Z_IJ → X_I` relates the line of `Z_IJ` at `x` to that of `X_I`, and the normal directions
 `E_(J ∖ I)` relate the line of `X_J` to that of `Z_IJ`. This file treats the second factor, for the
-action of the stabilizer of `x`.
+action of the stabilizer of `x`, and combines it with the first, which is in
+`TauCeti.Topology.ImplicitAtlas.LocalHomeomorph`.
 
 Over the regular locus, `s_(J ∖ I)` is locally a product projection
 (`TauCeti.ImplicitAtlas.exists_openPartialHomeomorph`), so `Z_IJ` is a slice of `X_J` cut out by
@@ -38,11 +40,19 @@ acts on the line of `Z_IJ` at `x` by the sign of the determinant of its restrict
 orientation lines: the stabilizer acts on `o_x(X_J) ⊗ o(E_J)^∨` as on `o_x(Z_IJ) ⊗ o(E_I)^∨`. This
 is the normal-direction ingredient of the compatibility, with coordinate changes, of the
 identifications `ψ_∅I^* o_X ≅ o_(X_I^reg) ⊗ o(E_I)^∨` used to build the virtual orientation sheaf
-`o_X`; neither `o_X` nor those identifications are constructed here, and the footprint factor
-`ψ_IJ` is treated separately.
+`o_X`; neither `o_X` nor those identifications are constructed here. In it, the action of `g` on
+`Z_IJ` is any continuous self-map `k` of `Z_IJ` agreeing with `g`.
 
-The action of `g` on `Z_IJ` is any continuous self-map `k` of `Z_IJ` agreeing with `g`, and the
-thickenings are taken in `Type`, as in `TauCeti.localHomologyMap_uliftInt_slice_eq_smul`.
+Over the regular locus of `X_I` the footprint map is a local homeomorphism, equivariant for `Γ_J`
+acting on `Z_IJ` and on `X_I` through the restriction `Γ_J → Γ_I`, so `g` acts on the line of
+`Z_IJ` at `x` as its restriction acts on the line of `X_I` at `ψ_IJ x`
+(`TauCeti.ImplicitAtlas.Core.localHomologyMap_zeroSetAct_eq_zsmul_id_iff`). Together, the
+condition of local orientability passes along the coordinate change: if the restriction of `g` to
+`Γ_I` acts on the line of `X_I` at `ψ_IJ x` by the sign of its determinant on `E_I`, then `g` acts
+on the line of `X_J` at `x` by the sign of its determinant on `E_J`
+(`TauCeti.ImplicitAtlas.localHomologyMap_act_eq_sign_det_smul_of_footprintMap`).
+
+The thickenings are taken in `Type`, as in `TauCeti.localHomologyMap_uliftInt_slice_eq_smul`.
 
 ## References
 
@@ -162,5 +172,34 @@ theorem localHomologyMap_act_eq_sign_det_smul_of_kuranishiZeroSet
     simpa [Finset.restrict₂] using hprod J subset_rfl
   rw [hprod _ Finset.sdiff_subset, hprod I hIJ, hJ, ← Finset.prod_sdiff hIJ, sign_mul,
     SignType.coe_mul]
+
+/-- **Local orientability passes along a coordinate change.** Let `I ⊆ J`, let `x` be a point of
+the zero set `Z_IJ` whose footprint `ψ_IJ x` is regular, and let `g` in `Γ_J` fix `x`, so that its
+restriction `g|_I` to `Γ_I` fixes `ψ_IJ x`. If `g|_I` acts on the local orientation line
+`Hₘ(X_I, X_I ∖ {ψ_IJ x}; ℤ)`, `m = d + dim E_I`, by the sign of the determinant of its action on
+`E_I`, then `g` acts on the local orientation line `Hₙ(X_J, X_J ∖ {x}; ℤ)`, `n = d + dim E_J`, by
+the sign of the determinant of its action on `E_J`. -/
+theorem localHomologyMap_act_eq_sign_det_smul_of_footprintMap
+    (𝒜 : ImplicitAtlas Γ E ρ T act X d) {I J : Finset A} (hIJ : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) (hx : 𝒜.footprintMap hIJ x ∈ 𝒜.regLocus I)
+    {g : (α : J) → Γ α} (hg : act J g x = x) {m n : ℕ}
+    (hm : (m : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ))
+    (hn : (n : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ))
+    (hε : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (act I (Finset.restrict₂ (π := Γ) hIJ g)).toContinuousMap
+        (act_preimage_singleton_subset (𝒜.act_footprintMap_eq_of_act_eq hIJ hg)) m =
+      (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α)
+        (Finset.restrict₂ (π := Γ) hIJ g))) : ℤ) • 𝟙 _) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (act J g).toContinuousMap
+        (act_preimage_singleton_subset hg) n =
+      (SignType.sign (LinearMap.det (Representation.externalPi (fun α : J ↦ ρ α) g)) : ℤ) •
+        𝟙 _ :=
+  -- The footprint factor moves the hypothesis from `X_I` to `Z_IJ`, where `g` acts through
+  -- `zeroSetAct`; the normal factor then moves it to `X_J`.
+  have hgx : 𝒜.zeroSetAct I g x = x := Subtype.ext ((𝒜.coe_zeroSetAct_apply I g x).trans hg)
+  𝒜.localHomologyMap_act_eq_sign_det_smul_of_kuranishiZeroSet hIJ x hx hg
+    (k := (𝒜.zeroSetAct I g).toContinuousMap) (𝒜.coe_zeroSetAct_apply I g)
+    (𝒜.zeroSetAct_preimage_singleton_subset I g hgx) hm hn
+    ((𝒜.localHomologyMap_zeroSetAct_eq_zsmul_id_iff _ hIJ g hgx hx m _).2 hε)
 
 end TauCeti.ImplicitAtlas

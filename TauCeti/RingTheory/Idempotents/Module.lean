@@ -454,6 +454,12 @@ instance instModuleCornerSmulTop : Module he.Corner ↥(e • (⊤ : Submodule S
   add_smul b c x := Subtype.ext (add_smul b.val c.val x.val)
   zero_smul x := Subtype.ext (zero_smul A x.val)
 
+/-- Scalars compatible with the actions of `A` act compatibly with the corner ring on the piece
+`e • M`. -/
+instance instIsScalarTowerCornerSmulTop [SMul S A] [SMulCommClass S A A] [IsScalarTower S A A]
+    [IsScalarTower S A M] : IsScalarTower S he.Corner ↥(e • (⊤ : Submodule S M)) :=
+  ⟨fun c b x ↦ Subtype.ext (smul_assoc c b.val (x : M))⟩
+
 /-- On the piece `e • M`, the scalar `r • e` of the corner ring acts as `r` does on `M`. -/
 theorem coe_algebraMap_corner_smul {R : Type*} [CommSemiring R] [Algebra R A] (r : R)
     (x : ↥(e • (⊤ : Submodule S M))) :

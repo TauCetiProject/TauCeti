@@ -121,107 +121,82 @@ variable {𝔬' : MorseOrientation (-f) (-X)}
         ∑ᶠ q, (hX.twistedMorseBoundaryMap 𝔬 L (Set.equivOfEq criticalPoints_neg p)
           (Set.equivOfEq criticalPoints_neg q)).dualMap (e q (c q)))
 
-include htr in
-/-- The transposition hypothesis, evaluated at an element of the fibre of `L`. -/
-private theorem apply_twistedMorseBoundary_neg_apply_of_dual [Fintype (criticalPoints 𝓘(ℝ, E) (-f))]
-    (c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M)))
-    (p : criticalPoints 𝓘(ℝ, E) (-f)) (a : L.obj (FundamentalGroupoid.mk (p : M))) :
-    e p ((hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg c p) a =
-      ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) •
-        ∑ q, e q (c q) (hX.twistedMorseBoundaryMap 𝔬 L (Set.equivOfEq criticalPoints_neg p)
-          (Set.equivOfEq criticalPoints_neg q) a) := by
-  have key (V : ModuleCat.{max uM uE} S) (s : ℤ) (φ : criticalPoints 𝓘(ℝ, E) (-f) → Dual S V)
-      (v : V) : (s • ∑ᶠ q, φ q) v = s • ∑ q, φ q v := by
-    rw [finsum_eq_sum_of_fintype, LinearMap.smul_apply, LinearMap.sum_apply]
-  rw [htr]
-  exact key _ _ _ _
-
 /-- The pairing of a chain `c` of `-f` with coefficients in `N` with a chain `x` of `f` with
-coefficients in `L`: the sum over the critical points `q` of the forms `e q (c q)` evaluated at
-`x q`. -/
+coefficients in `L`: the pairing `TauCeti.twistedMorseDualPairing` of the forms `e q (c q)`, read at
+the critical points of `f`, with `x`. -/
 private noncomputable def chainPairing
     (c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M)))
     (x : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) : S :=
-  ∑ᶠ q, e q (c q) (x (Set.equivOfEq criticalPoints_neg q))
+  twistedMorseDualPairing (fun p ↦ e ((Set.equivOfEq criticalPoints_neg).symm p)
+    (c ((Set.equivOfEq criticalPoints_neg).symm p))) x
 
-include htr in
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The pairing is nondegenerate in its first argument: chains of `-f` with the same pairings with
+all chains of `f` are equal. -/
+private theorem chainPairing_ext
+    {c c' : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))}
+    (h : ∀ x, chainPairing e c x = chainPairing e c' x) : c = c' := by
+  have hcc' := twistedMorseDualPairing_ext h
+  funext q
+  -- Read at `q` as a critical point of `f`, the forms of `c` and `c'` are `e q (c q)` and
+  -- `e q (c' q)`.
+  exact (e q).injective (congrFun hcc' (Set.equivOfEq criticalPoints_neg q))
+
+section DualChain
+
+variable (hMS : hX.IsMorseSmale)
+
+include htr hMS in
 /-- **The boundary of `-f` is adjoint to the boundary of `f`**, up to the parity sign: pairing
 `∂ c` with `x` is pairing `c` with `∂ (σ x)`, where `σ` multiplies the value at `p` by
-`(-1) ^ ind_f p`. -/
+`(-1) ^ ind_f p`. Read at the critical points of `f`, the forms of `∂ c` are the coboundary with
+values in `L^∨` of the forms of `c`, up to the parity sign, and the coboundary is adjoint to the
+boundary (`IsMorseSmale.twistedMorseDualPairing_twistedMorseCoboundary`). -/
 private theorem chainPairing_twistedMorseBoundary_neg
     (c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M)))
     (x : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
     chainPairing e ((hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg c) x =
       chainPairing e c (hX.twistedMorseBoundary 𝔬 L hf
         fun p ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p • x p) := by
-  have := hf.finite_criticalPoints.to_subtype
-  have := hf.neg.finite_criticalPoints.to_subtype
-  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
-  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) (-f))
-  have key (V : criticalPoints 𝓘(ℝ, E) (-f) → ModuleCat.{max uM uE} S) (φ : ∀ q, Dual S (V q))
-      (D : ∀ p q, V p →ₗ[S] V q) (y : ∀ p, V p) (s : criticalPoints 𝓘(ℝ, E) (-f) → ℤ) :
-      ∑ p, s p • ∑ q, φ q (D p q (y p)) = ∑ q, φ q (∑ p, D p q (s p • y p)) := by
-    simp only [map_sum, map_zsmul, Finset.smul_sum]
-    exact Finset.sum_comm
-  rw [chainPairing, chainPairing, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  refine (Finset.sum_congr rfl fun p _ ↦
-    apply_twistedMorseBoundary_neg_apply_of_dual hf e htr c p _).trans ((key _ _ _ _ _).trans
-      (Finset.sum_congr rfl fun q _ ↦ congrArg (e q (c q)) ?_))
-  rw [twistedMorseBoundary_apply, finsum_eq_sum_of_fintype]
-  exact Fintype.sum_equiv (Set.equivOfEq criticalPoints_neg) _ _ fun p ↦ rfl
-
-include hf in
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The pairing is nondegenerate in its first argument: chains of `-f` with the same pairings with
-all chains of `f` are equal. -/
-private theorem chainPairing_ext
-    {c c' : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))}
-    (h : ∀ x, chainPairing e c x = chainPairing e c' x) : c = c' := by
-  classical
-  have := hf.neg.finite_criticalPoints.to_subtype
-  -- Pairing with the chain `a` at the single critical point `q` reads off the form at `q`.
-  have key (c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M)))
-      (q : criticalPoints 𝓘(ℝ, E) (-f)) (a : L.obj (FundamentalGroupoid.mk (q : M))) :
-      chainPairing e c (Pi.single (Set.equivOfEq criticalPoints_neg q) a) = e q (c q) a :=
-    (finsum_eq_single _ q fun r hr ↦ (congrArg (e r (c r)) (Pi.single_eq_of_ne
-      (M := fun p : criticalPoints 𝓘(ℝ, E) f ↦ L.obj (FundamentalGroupoid.mk (p : M)))
-        ((Set.equivOfEq criticalPoints_neg).injective.ne hr) _)).trans (map_zero _)).trans
-      (congrArg (e q (c q)) (Pi.single_eq_same
-        (M := fun p : criticalPoints 𝓘(ℝ, E) f ↦ L.obj (FundamentalGroupoid.mk (p : M)))
-        (Set.equivOfEq criticalPoints_neg q) a :))
-  funext q
-  exact (e q).injective (LinearMap.ext fun a ↦ (key c q a).symm.trans ((h _).trans (key c' q a)))
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-private theorem chainPairing_zero_right
-    (c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) :
-    chainPairing e c 0 = 0 :=
-  finsum_eq_zero_of_forall_eq_zero fun q ↦ map_zero (e q (c q))
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-private theorem chainPairing_zero_left
-    (x : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
-    chainPairing e 0 x = 0 :=
-  finsum_eq_zero_of_forall_eq_zero fun q ↦ LinearMap.congr_fun (map_zero (e q)) _
-
-section DualChain
-
-variable (hMS : hX.IsMorseSmale)
+  set a : (p : criticalPoints 𝓘(ℝ, E) f) → Dual S (L.obj (FundamentalGroupoid.mk (p : M))) :=
+    fun p ↦ e ((Set.equivOfEq criticalPoints_neg).symm p)
+      (c ((Set.equivOfEq criticalPoints_neg).symm p))
+  have hc : (fun p ↦ e ((Set.equivOfEq criticalPoints_neg).symm p)
+      ((hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg c
+        ((Set.equivOfEq criticalPoints_neg).symm p)) :
+      (p : criticalPoints 𝓘(ℝ, E) f) → Dual S (L.obj (FundamentalGroupoid.mk (p : M)))) =
+      fun p : criticalPoints 𝓘(ℝ, E) f ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p •
+        hX.twistedMorseCoboundary 𝔬 L.dual hf a p :=
+    funext fun p ↦ (htr c ((Set.equivOfEq criticalPoints_neg).symm p)).trans
+      (congrArg _ ((finsum_comp_equiv (Set.equivOfEq criticalPoints_neg)
+        (f := fun r ↦ (hX.twistedMorseBoundaryMap 𝔬 L p r).dualMap (a r))).trans
+          (hMS.twistedMorseCoboundary_dual_apply 𝔬 hf a p).symm))
+  exact (congrArg (twistedMorseDualPairing · x) hc).trans
+    ((twistedMorseDualPairing_zsmul_left _ _ x).trans
+      (hMS.twistedMorseDualPairing_twistedMorseCoboundary 𝔬 hf a _))
 
 variable (𝔬) in
-open scoped Classical in
 /-- **A form on the chains of `f` of index `i` read as a chain of `-f`.** The value at a critical
 point `q` of the chain associated with a form `α` on the term of degree `-i` of the Morse complex of
 `f` with coefficients in `L`, the chains supported on the critical points of index `i`, is the
 element of the fibre of `N` at `q` corresponding under `e q` to the restriction of `α` to the fibre
-of `L` at `q`. It vanishes unless `q` has index `i` for `f`. -/
+of `L` at `q` (`IsMorseSmale.twistedMorseDualRestriction`). It vanishes unless `q` has index `i`
+for `f`. -/
 noncomputable def twistedMorseDualToNegChain (i : ℤ) :
     Dual S ((hMS.twistedMorseComplex hf 𝔬 L).X (-i)) →ₗ[S]
       ((q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) :=
   LinearMap.pi fun q ↦ (e q).symm.toLinearMap ∘ₗ
-    (hMS.twistedMorseComplexOfChains hf 𝔬 L (-i) ∘ₗ
-      LinearMap.single S (fun p : criticalPoints 𝓘(ℝ, E) f ↦ L.obj (FundamentalGroupoid.mk (p : M)))
-        (Set.equivOfEq criticalPoints_neg q)).dualMap
+    LinearMap.proj (φ := fun p : criticalPoints 𝓘(ℝ, E) f ↦
+      Dual S (L.obj (FundamentalGroupoid.mk (p : M)))) (Set.equivOfEq criticalPoints_neg q) ∘ₗ
+      hMS.twistedMorseDualRestriction hf 𝔬 L i
+
+/-- The value at `q` of the chain of `-f` associated with a form `α` corresponds under `e q` to the
+restriction of `α` to the fibre of `L` at `q`. -/
+private theorem apply_twistedMorseDualToNegChain (i : ℤ)
+    (α : Dual S ((hMS.twistedMorseComplex hf 𝔬 L).X (-i))) (q : criticalPoints 𝓘(ℝ, E) (-f)) :
+    e q (twistedMorseDualToNegChain 𝔬 hf e hMS i α q) =
+      hMS.twistedMorseDualRestriction hf 𝔬 L i α (Set.equivOfEq criticalPoints_neg q) :=
+  (e q).apply_symm_apply _
 
 /-- Under `e q`, the value at `q` of the chain of `-f` associated with a form `α` is the form
 `a ↦ α (a)` on the fibre of `L` at `q`, where `a` is read as a chain supported at `q`. -/
@@ -231,17 +206,9 @@ theorem apply_twistedMorseDualToNegChain_apply [DecidableEq (criticalPoints 𝓘
     (a : L.obj (FundamentalGroupoid.mk (q : M))) :
     e q (twistedMorseDualToNegChain 𝔬 hf e hMS i α q) a =
       α (hMS.twistedMorseComplexOfChains hf 𝔬 L (-i)
-        (Pi.single (Set.equivOfEq criticalPoints_neg q) a)) := by
-  -- `twistedMorseDualToNegChain` uses the classical `DecidableEq` instance.
-  obtain rfl : ‹DecidableEq (criticalPoints 𝓘(ℝ, E) f)› =
-      @Subtype.instDecidableEq _ _ fun a b ↦ Classical.propDecidable (a = b) :=
-    Subsingleton.elim _ _
-  -- By definition (`LinearMap.pi_apply`, `LinearMap.comp_apply`, `LinearMap.dualMap_apply` and
-  -- `LinearMap.coe_single`), the value at `q` is `(e q).symm` applied to `α` composed with the
-  -- inclusion of the fibre of `L` at `q`. These rewrites cannot be performed one by one: the
-  -- fibre of `L` at `Set.equivOfEq criticalPoints_neg q` agrees with the fibre at `q` only by
-  -- unfolding `Set.equivOfEq`, so the intermediate terms are not type correct syntactically.
-  exact LinearMap.congr_fun ((e q).apply_symm_apply _) a
+        (Pi.single (Set.equivOfEq criticalPoints_neg q) a)) :=
+  (LinearMap.congr_fun (apply_twistedMorseDualToNegChain hf e hMS i α q) a).trans
+    (hMS.twistedMorseDualRestriction_apply_apply i α (Set.equivOfEq criticalPoints_neg q) a)
 
 /-- Pairing the chain of `-f` associated with a form `α` with a chain `x` of `f` evaluates `α` on
 the part of `x` of index `i`. -/
@@ -250,18 +217,14 @@ private theorem chainPairing_twistedMorseDualToNegChain (i : ℤ)
     (x : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
     chainPairing e (twistedMorseDualToNegChain 𝔬 hf e hMS i α) x =
       α (hMS.twistedMorseComplexOfChains hf 𝔬 L (-i) x) := by
-  classical
-  have := hf.finite_criticalPoints.to_subtype
-  have := hf.neg.finite_criticalPoints.to_subtype
-  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
-  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) (-f))
-  rw [chainPairing, finsum_eq_sum_of_fintype]
-  refine (Finset.sum_congr rfl fun q _ ↦
-    apply_twistedMorseDualToNegChain_apply hf e hMS i α q _).trans ?_
-  rw [← map_sum, ← map_sum]
-  refine congrArg (α ∘ hMS.twistedMorseComplexOfChains hf 𝔬 L (-i)) ((Fintype.sum_equiv
-    (Set.equivOfEq criticalPoints_neg) _ (fun p ↦ Pi.single p (x p)) fun q ↦ rfl).trans ?_)
-  exact LinearMap.sum_single_apply _ x
+  -- Read at the critical points of `f`, the forms of the chain of `α` are the restrictions of `α`.
+  have hα : (fun p ↦ e ((Set.equivOfEq criticalPoints_neg).symm p)
+      (twistedMorseDualToNegChain 𝔬 hf e hMS i α ((Set.equivOfEq criticalPoints_neg).symm p)) :
+      (p : criticalPoints 𝓘(ℝ, E) f) → Dual S (L.obj (FundamentalGroupoid.mk (p : M)))) =
+      hMS.twistedMorseDualRestriction hf 𝔬 L i α :=
+    funext fun p ↦ apply_twistedMorseDualToNegChain hf e hMS i α _
+  exact (congrArg (twistedMorseDualPairing · x) hα).trans
+    (hMS.twistedMorseDualPairing_twistedMorseDualRestriction i α x)
 
 include hf in
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
@@ -302,8 +265,8 @@ theorem twistedMorseBoundary_neg_twistedMorseDualToNegChain (i : ℤ)
         ((i + 1).negOnePow •
           α ∘ₗ ((hMS.twistedMorseComplex hf 𝔬 L).d (-(i + 1)) (-i)).hom) := by
   classical
-  refine chainPairing_ext hf e fun x ↦ ?_
-  rw [chainPairing_twistedMorseBoundary_neg hf e htr, chainPairing_twistedMorseDualToNegChain,
+  refine chainPairing_ext e fun x ↦ ?_
+  rw [chainPairing_twistedMorseBoundary_neg hf e htr hMS, chainPairing_twistedMorseDualToNegChain,
     chainPairing_twistedMorseDualToNegChain, Units.smul_def, LinearMap.smul_apply,
     LinearMap.comp_apply, hMS.twistedMorseComplex_d_twistedMorseComplexOfChains (by ring)]
   -- The parity sign anticommutes with the boundary, and is `(-1) ^ i` in degree `-i`.
@@ -319,11 +282,11 @@ theorem twistedMorseBoundary_neg_twistedMorseDualToNegChain (i : ℤ)
 
 /-- Reading forms on the chains of `f` of index `i` as chains of `-f` is injective. -/
 theorem twistedMorseDualToNegChain_injective (i : ℤ) :
-    Function.Injective (twistedMorseDualToNegChain 𝔬 hf e hMS i) := by
-  intro α β h
-  refine LinearMap.ext fun y ↦ ?_
-  rw [← hMS.twistedMorseComplexOfChains_toChains (n := -i) y,
-    ← chainPairing_twistedMorseDualToNegChain, ← chainPairing_twistedMorseDualToNegChain, h]
+    Function.Injective (twistedMorseDualToNegChain 𝔬 hf e hMS i) := fun α β h ↦
+  hMS.twistedMorseDualRestriction_injective i (funext fun p ↦
+    (apply_twistedMorseDualToNegChain hf e hMS i α _).symm.trans
+      ((congrArg (e _) (congrFun h ((Set.equivOfEq criticalPoints_neg).symm p))).trans
+        (apply_twistedMorseDualToNegChain hf e hMS i β _)))
 
 /-- **Every chain of `-f` of index `n - i` comes from a form on the chains of `f` of index `i`**,
 where `i + (-n) = j`. -/
@@ -331,28 +294,20 @@ theorem exists_twistedMorseDualToNegChain_eq {i j : ℤ} (hij : i + -(finrank �
     {c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))}
     (hc : c ∈ twistedMorseGrading (-f) N j) :
     ∃ α, twistedMorseDualToNegChain 𝔬 hf e hMS i α = c := by
-  classical
-  have := hf.neg.finite_criticalPoints.to_subtype
-  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) (-f))
-  -- The form pairing a chain of degree `-i` with `c`.
-  refine ⟨∑ q, (e q (c q)) ∘ₗ (LinearMap.proj (Set.equivOfEq criticalPoints_neg q) ∘ₗ
-    hMS.twistedMorseComplexToChains hf 𝔬 L (-i)), chainPairing_ext hf e fun x ↦ ?_⟩
-  rw [chainPairing_twistedMorseDualToNegChain, LinearMap.sum_apply, chainPairing,
-    finsum_eq_sum_of_fintype]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  by_cases hq : (manifoldMorseIndex 𝓘(ℝ, E) (-f) q : ℤ) = -j
-  · have h : (LinearMap.proj (Set.equivOfEq criticalPoints_neg q) ∘ₗ
-        hMS.twistedMorseComplexToChains hf 𝔬 L (-i))
-          (hMS.twistedMorseComplexOfChains hf 𝔬 L (-i) x) =
-          x (Set.equivOfEq criticalPoints_neg q) := by
-      rw [LinearMap.comp_apply, hMS.twistedMorseComplexToChains_ofChains, LinearMap.proj_apply,
-        homogeneousComponent_twistedMorseGrading_apply]
-      simp only [(morseIndex_eq_iff_neg_eq hf hij q).2 hq, ↓reduceIte]
-    exact congrArg (e q (c q)) h
-  · have hcq : c q = 0 := mem_twistedMorseGrading_iff.1 hc q hq
-    simp only [hcq, map_zero, LinearMap.zero_comp, LinearMap.zero_apply]
-    -- `simp` leaves the zero form of `Dual` evaluated at the value of `x`.
-    exact (LinearMap.zero_apply _).symm
+  -- The forms `e q (c q)`, read at the critical points of `f`, are supported on index `i`, so they
+  -- are the restrictions of a form `α`.
+  have ha : (fun p ↦ e ((Set.equivOfEq criticalPoints_neg).symm p)
+      (c ((Set.equivOfEq criticalPoints_neg).symm p)) :
+      (p : criticalPoints 𝓘(ℝ, E) f) → Dual S (L.obj (FundamentalGroupoid.mk (p : M)))) ∈
+      twistedMorseCochainGrading f L.dual i := by
+    refine mem_twistedMorseCochainGrading_iff.2 fun p hp ↦ ?_
+    have hp' : (manifoldMorseIndex 𝓘(ℝ, E) (-f) ((Set.equivOfEq criticalPoints_neg).symm p) : ℤ) ≠
+        -j := fun h' ↦ hp (((morseIndex_eq_iff_neg_eq hf hij _).2 h').trans (neg_neg i))
+    exact (congrArg (e _) (mem_twistedMorseGrading_iff.1 hc _ hp')).trans (map_zero _)
+  obtain ⟨α, hα⟩ := hMS.exists_twistedMorseDualRestriction_eq (hf := hf) (𝔬 := 𝔬) ha
+  refine ⟨α, funext fun q ↦ (e q).injective ?_⟩
+  exact (apply_twistedMorseDualToNegChain hf e hMS i α q).trans
+    (congrFun hα (Set.equivOfEq criticalPoints_neg q))
 
 end DualChain
 
