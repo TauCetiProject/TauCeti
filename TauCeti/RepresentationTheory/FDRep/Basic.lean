@@ -229,6 +229,7 @@ map of the original morphism, with its layers of bundling by morphisms of `FGMod
 and of `ModuleCat R` stripped away. This is the evaluation form in which consumers of the
 forgetful functor, such as the dualisation constructions of
 `TauCeti.RepresentationTheory.FDRep.Dual`, meet it. -/
+@[simp]
 theorem forget₂_map_hom_apply {R : Type u} {G : Type v} [CommRing R] [Monoid G]
     {X Y : FDRep R G} (h : X ⟶ Y) (v : X) :
     ((forget₂ (FDRep R G) (Rep R G)).map h).hom v = h.hom.hom.hom v :=
@@ -670,9 +671,9 @@ theorem _root_.LinearEquiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v} [Com
 /-- A representation equivalence `e : Representation.Equiv ρV ρW`, as an isomorphism
 `FDRep.of ρV ≅ FDRep.of ρW` of finite-dimensional representations. -/
 noncomputable def _root_.Representation.Equiv.toFDRepIso {R : Type u} {G : Type v}
-    [Field R] [Monoid G] {V W : Type u}
-    [AddCommGroup V] [Module R V] [FiniteDimensional R V]
-    [AddCommGroup W] [Module R W] [FiniteDimensional R W]
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
     {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
     (e : _root_.Representation.Equiv ρV ρW) : FDRep.of ρV ≅ FDRep.of ρW :=
   e.toLinearEquiv.toFDRepIso fun g x ↦
@@ -682,9 +683,9 @@ noncomputable def _root_.Representation.Equiv.toFDRepIso {R : Type u} {G : Type 
 vectors. -/
 @[simp]
 theorem _root_.Representation.Equiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v}
-    [Field R] [Monoid G] {V W : Type u}
-    [AddCommGroup V] [Module R V] [FiniteDimensional R V]
-    [AddCommGroup W] [Module R W] [FiniteDimensional R W]
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
     {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
     (e : _root_.Representation.Equiv ρV ρW) (x : V) :
     e.toFDRepIso.hom.hom.hom x = e x :=
