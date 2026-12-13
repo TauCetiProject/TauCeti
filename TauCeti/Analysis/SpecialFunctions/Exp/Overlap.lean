@@ -38,6 +38,11 @@ decays at rate `b` in the distance to a finite multiset `S` of points and `g` in
   `K L exp (-(c δ)) ∑_{a ∈ S} exp (-((b - c) ‖z - a‖))`.
 * `TauCeti.mul_le_mul_mul_card_mul_exp_of_forall_le_norm_sub`: hence at most
   `K L |S| exp (-(c δ))`, uniformly in `z`.
+
+A decay estimate often holds only at distance at least `R` from the centres, while the function is
+merely bounded nearer to them; such a function decays at the same rate at every distance, with a
+larger constant (`TauCeti.le_mul_exp_of_forall_le_norm_sub`), which puts it in the form these
+overlap bounds take.
 -/
 
 public section
@@ -184,5 +189,25 @@ theorem mul_le_mul_mul_card_mul_exp_of_forall_le_norm_sub {f g : E → ℝ} {S T
   calc _ ≤ _ := mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub hc hcb hf₀ hg₀ hf hg hST z
     _ ≤ K * L * Real.exp (-(c * δ)) * S.card := by gcongr
     _ = K * L * S.card * Real.exp (-(c * δ)) := by ring
+
+/-- **Decay at every distance from decay far from the centres.** A function bounded by `B`
+everywhere and by `K exp (-(b ρ))` at distance at least `ρ ≥ R` from every point of `S` is at
+most `(K + max B 0 exp (b R)) exp (-(b ρ))` at distance at least `ρ` from every point of `S`, for
+every `ρ`. -/
+theorem le_mul_exp_of_forall_le_norm_sub {f : E → ℝ} {S : Multiset E} {R B b : ℝ} (hb : 0 ≤ b)
+    (hK : 0 ≤ K) (hf : ∀ z ρ, R ≤ ρ → (∀ a ∈ S, ρ ≤ ‖z - a‖) → f z ≤ K * Real.exp (-(b * ρ)))
+    (hB : ∀ z, f z ≤ B) (z : E) (ρ : ℝ) (hρ : ∀ a ∈ S, ρ ≤ ‖z - a‖) :
+    f z ≤ (K + max B 0 * Real.exp (b * R)) * Real.exp (-(b * ρ)) := by
+  rcases le_or_gt R ρ with hRρ | hρR
+  · exact (hf z ρ hRρ hρ).trans
+      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (by positivity)) (Real.exp_pos _).le)
+  · calc f z ≤ max B 0 := (hB z).trans (le_max_left B 0)
+      _ ≤ max B 0 * Real.exp (b * (R - ρ)) :=
+        le_mul_of_one_le_right (le_max_right B 0) (Real.one_le_exp (mul_nonneg hb (by linarith)))
+      _ = max B 0 * Real.exp (b * R) * Real.exp (-(b * ρ)) := by
+        rw [mul_assoc, ← Real.exp_add]
+        congr 2
+        ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hK) (Real.exp_pos _).le
 
 end TauCeti

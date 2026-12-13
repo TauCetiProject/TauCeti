@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.BigOperators.Field
 
 /-!
 # Jordan's totient function
@@ -34,6 +35,9 @@ inverted along the divisor lattice.
   `J_k n = n ^ k * ∏_{p ∣ n} (1 - (p ^ k)⁻¹)`.
 * `ArithmeticFunction.jordanTotient_one_apply`: `J_1 = φ`.
 * `ArithmeticFunction.jordanTotient_pos`: `J_k n > 0` for `k ≠ 0` and `n ≠ 0`.
+* `ArithmeticFunction.one_half_le_prod_primeFactors_one_sub_inv_pow`: for `k ≥ 2` the Euler
+  product `∏_{p ∣ n} (1 - p⁻ᵏ)` is at least `1 / 2`.
+* `ArithmeticFunction.pow_le_two_mul_jordanTotient`: `n ^ k ≤ 2 * J_k n` for `k ≥ 2`.
 
 ## References
 
@@ -152,5 +156,50 @@ theorem jordanTotient_pos {k : ℕ} (hk : k ≠ 0) {n : ℕ} (hn : n ≠ 0) : 0 
     rw [sub_pos]
     exact inv_lt_one_of_one_lt₀ hp1
   exact_mod_cast h ▸ hpos
+
+/-- For `k ≥ 2` the Euler product `∏_{p ∣ n} (1 - p⁻ᵏ)` is at least `1 / 2`: for `n ≠ 0` it
+dominates the telescoping product `∏_{2 ≤ m ≤ n} (1 - m⁻²) = (n + 1) / (2 n)`, and for `n = 0`
+it is the empty product. -/
+theorem one_half_le_prod_primeFactors_one_sub_inv_pow {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
+    (1 / 2 : K) ≤ ∏ p ∈ n.primeFactors, (1 - ((p : K) ^ k)⁻¹) := by
+  rcases n with _ | M
+  · norm_num
+  -- the factors `1 - m⁻²` for `2 ≤ m ≤ M + 1` lie in `[0, 1]`
+  have hfac {m : ℕ} (hm : m ∈ Finset.Icc 2 (M + 1)) :
+      0 ≤ 1 - ((m : K) ^ 2)⁻¹ ∧ 1 - ((m : K) ^ 2)⁻¹ ≤ 1 := by
+    have : (1 : K) ≤ (m : K) ^ 2 :=
+      one_le_pow₀ (by exact_mod_cast (one_le_two.trans (Finset.mem_Icc.1 hm).1))
+    exact ⟨sub_nonneg.2 (inv_le_one_of_one_le₀ this),
+      sub_le_self _ (inv_nonneg.2 (zero_le_one.trans this))⟩
+  have hsub : (M + 1).primeFactors ⊆ Finset.Icc 2 (M + 1) := fun p hp ↦
+    Finset.mem_Icc.2 ⟨(Nat.prime_of_mem_primeFactors hp).two_le,
+      Nat.le_of_dvd M.succ_pos (Nat.dvd_of_mem_primeFactors hp)⟩
+  calc (1 / 2 : K) ≤ ∏ m ∈ Finset.Icc 2 (M + 1), (1 - ((m : K) ^ 2)⁻¹) := by
+        rw [Finset.prod_Icc_one_sub_inv_sq, div_le_div_iff₀ (by norm_num) (by positivity)]
+        linarith
+    _ ≤ ∏ p ∈ (M + 1).primeFactors, (1 - ((p : K) ^ 2)⁻¹) := by
+        rw [← Finset.prod_sdiff hsub]
+        exact mul_le_of_le_one_left (Finset.prod_nonneg fun p hp ↦ (hfac (hsub hp)).1)
+          (Finset.prod_le_one₀ (fun m hm ↦ (hfac (Finset.mem_sdiff.1 hm).1).1)
+            fun m hm ↦ (hfac (Finset.mem_sdiff.1 hm).1).2)
+    _ ≤ ∏ p ∈ (M + 1).primeFactors, (1 - ((p : K) ^ k)⁻¹) := by
+        refine Finset.prod_le_prod₀ (fun p hp ↦ (hfac (hsub hp)).1) fun p hp ↦ ?_
+        have hp1 : (1 : K) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).one_lt.le
+        exact sub_le_sub_left (inv_anti₀ (pow_pos (zero_lt_one.trans_le hp1) 2)
+          (pow_le_pow_right₀ hp1 hk)) 1
+
+/-- For `k ≥ 2`, Jordan's totient function `J_k n` is at least half of `n ^ k`; equivalently, the
+Euler product `∏_{p ∣ n} (1 - p⁻ᵏ)` is at least `1 / 2`
+(`ArithmeticFunction.one_half_le_prod_primeFactors_one_sub_inv_pow`). -/
+theorem pow_le_two_mul_jordanTotient {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
+    (n : ℤ) ^ k ≤ 2 * jordanTotient k n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [zero_pow (by omega : k ≠ 0)]
+  have hq : (n : ℚ) ^ k ≤ 2 * (jordanTotient k n : ℚ) := by
+    rw [jordanTotient_eq_prod k hn]
+    nlinarith [one_half_le_prod_primeFactors_one_sub_inv_pow (K := ℚ) hk n,
+      pow_nonneg (Nat.cast_nonneg (α := ℚ) n) k]
+  exact_mod_cast hq
 
 end ArithmeticFunction

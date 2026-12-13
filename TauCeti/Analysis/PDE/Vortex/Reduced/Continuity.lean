@@ -545,7 +545,9 @@ private theorem exists_eventually_coefficient_bounds {ι : Type*} {l : Filter ι
       ∀ᶠ i in l, CoefficientBounds (P i) Q (δ i) R := by
   have hQ0 : Q ≠ 0 := by rintro rfl; simp at hQ
   obtain ⟨δ, hδ0, hδ, hab⟩ :=
-    Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le hQ hdeg hcoeff
+    Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le hdeg
+      (hdeg.mono fun i hi ↦ by
+        simpa only [Polynomial.natDegree_derivative] using Nat.sub_le_sub_right hi 1) hcoeff
   -- `‖Q‖ ≥ 3` outside a closed disc.
   obtain ⟨R, hR⟩ := Polynomial.exists_forall_le_norm_eval hQ 3
   refine ⟨δ, R, hδ, fun z hz ↦ le_trans (by norm_num) (hR z hz), ?_⟩
