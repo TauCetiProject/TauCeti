@@ -14,7 +14,9 @@ public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 # Convolution masses on the natural numbers
 
 Convolution on `ℕ` is a finite discrete convolution at every singleton. This formula
-allows renewal equations on integer time to be solved recursively.
+allows renewal equations on integer time to be solved recursively. It also shows that exponential
+tilting, replacing the masses `ν{k}` by multiples of `t ^ k ν{k}`, commutes with convolution
+powers; this is the computation behind the duality principle for Galton–Watson processes.
 
 Weighting a measure on `ℕ` by the state, `μ ↦ μ.withDensity (fun n => n)` (size-biasing up to
 normalisation), obeys a Leibniz rule for convolution. For convolution powers this gives the
@@ -54,6 +56,30 @@ theorem conv_apply_singleton_nat (μ ν : Measure ℕ) [SFinite ν] (n : ℕ) :
     simp [this])]
   exact Finset.sum_congr rfl fun j hj ↦ by
     simp [Nat.le_of_lt_succ (Finset.mem_range.1 hj), mul_comm]
+
+/-- **Exponential tilting commutes with convolution powers.** If `t ν'{k} = t ^ k ν{k}` for every
+`k`, so that for `0 < t < ∞` the measure `ν'` has masses `t ^ (k - 1) ν{k}`, then
+`t ^ n ν'^{*n}{k} = t ^ k ν^{*n}{k}` for all `n` and `k`: the masses of `ν'^{*n}` are
+`t ^ (k - n) ν^{*n}{k}`. -/
+theorem pow_mul_convolutionPower_singleton {ν ν' : Measure ℕ} [SFinite ν] [SFinite ν']
+    {t : ℝ≥0∞} (h : ∀ k, t * ν' {k} = t ^ k * ν {k}) (n k : ℕ) :
+    t ^ n * ν'.convolutionPower n {k} = t ^ k * ν.convolutionPower n {k} := by
+  induction n generalizing k with
+  | zero =>
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    · simp [dirac_apply', hk]
+  | succ n ih =>
+    rw [convolutionPower_succ, convolutionPower_succ, conv_apply_singleton_nat,
+      conv_apply_singleton_nat, Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    have hjk : j + (k - j) = k := Nat.add_sub_cancel' (Nat.le_of_lt_succ (Finset.mem_range.1 hj))
+    calc t ^ (n + 1) * (ν'.convolutionPower n {j} * ν' {k - j})
+        = t ^ n * ν'.convolutionPower n {j} * (t * ν' {k - j}) := by ring
+      _ = t ^ j * ν.convolutionPower n {j} * (t ^ (k - j) * ν {k - j}) := by rw [ih, h]
+      _ = t ^ k * (ν.convolutionPower n {j} * ν {k - j}) := by
+        rw [← hjk, pow_add, Nat.add_sub_cancel_left]
+        ring
 
 /-- The **Leibniz rule** for size-biasing: weighting the convolution of two measures on `ℕ` by the
 state is the sum of the two convolutions in which one factor is weighted. -/
