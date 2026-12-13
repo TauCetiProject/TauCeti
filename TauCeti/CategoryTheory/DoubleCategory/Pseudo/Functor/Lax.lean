@@ -187,15 +187,7 @@ theorem mapUnit_left_cell (F : LaxDoubleFunctor D E) {c d : D} (n : Loose c d) :
         (Category.id_comp (F.map (𝟙 c))) (Category.id_comp (F.map (𝟙 d))))
       (Category.id_comp (F.map (𝟙 c))) (Category.id_comp (F.map (𝟙 d))) =
       Cell.cast (leftUnitor (F.mapLoose n)) (F.map_id c).symm (F.map_id d).symm := by
-  rw [F.mapCell_globular (leftUnitor n), PseudoDoubleCategory.vcomp_cast_right,
-    ← PseudoDoubleCategory.cast_vcomp (α := F.mapComp (looseId c) n)
-      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
-      (hf₂ := (F.map_id c).symm) (hg₂ := (F.map_id d).symm),
-    PseudoDoubleCategory.vcomp_cast_right,
-    ← PseudoDoubleCategory.cast_vcomp (α := Globular.whiskerRight (F.mapUnit c) (F.mapLoose n))
-      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
-      (hf₂ := (F.map_id c).symm) (hg₂ := (F.map_id d).symm),
-    ← Globular.comp_def, ← Globular.comp_def, F.mapUnit_left n]
+  rw [F.mapCell_globular, Globular.vcomp_cast_right, Globular.vcomp_cast_right, F.mapUnit_left]
 
 /-- Right unitor coherence: composing the lax unit and composition comparisons with the mapped
 right unitor gives `rightUnitor (F.mapLoose m)`, cast to the frames
@@ -206,16 +198,7 @@ theorem mapUnit_right_cell (F : LaxDoubleFunctor D E) {a d : D} (m : Loose a d) 
         (Category.id_comp (F.map (𝟙 a))) (Category.id_comp (F.map (𝟙 d))))
       (Category.id_comp (F.map (𝟙 a))) (Category.id_comp (F.map (𝟙 d))) =
       Cell.cast (rightUnitor (F.mapLoose m)) (F.map_id a).symm (F.map_id d).symm := by
-  rw [F.mapCell_globular (rightUnitor m), PseudoDoubleCategory.vcomp_cast_right,
-    ← PseudoDoubleCategory.cast_vcomp (α := F.mapComp m (looseId d))
-      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
-      (hf₂ := (F.map_id a).symm) (hg₂ := (F.map_id d).symm),
-    PseudoDoubleCategory.vcomp_cast_right,
-    ← PseudoDoubleCategory.cast_vcomp
-      (α := Globular.whiskerLeft (F.mapLoose m) (F.mapUnit d))
-      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
-      (hf₂ := (F.map_id a).symm) (hg₂ := (F.map_id d).symm),
-    ← Globular.comp_def, ← Globular.comp_def, F.mapUnit_right m]
+  rw [F.mapCell_globular, Globular.vcomp_cast_right, Globular.vcomp_cast_right, F.mapUnit_right]
 
 /-- The lax functor between loose bicategories induced by a lax double functor. -/
 -- The body is exposed so `obj`, `map`, `mapId`, and `mapComp` compute definitionally.
