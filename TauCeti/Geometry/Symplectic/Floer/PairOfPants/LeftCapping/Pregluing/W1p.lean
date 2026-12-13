@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluin
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p.Convergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Gluing.W1p
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
@@ -138,46 +137,30 @@ private theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (w R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
   obtain ⟨B, hglued⟩ := hglued
-  obtain ⟨hRot, hRot', hFv⟩ :=
+  obtain ⟨hRot, -, hFv⟩ :=
     memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω one hHv hJ₁ hv hvB
   have hNB := norm_endModelRotation_comp_floerJetCoeff_le ω (q := one) hvB
   have hac := ConformalSobolev.areaMeasure_absolutelyContinuous (U := cappedDomain)
     (ρ := cappedCylindricalWeight)
   have hlim := tendsto_cappedBandChart_scale_mul_sqrt_cappedCylindricalWeight
   -- Read through the `W^{1,p}` jet coefficient, the cylinder piece is `l` times the rotated field.
-  set l := (2 * π) ^ (2 / p.toReal - 1) with hl_def
-  have hl : 0 < l := by positivity
+  set l := (2 * π) ^ (2 / p.toReal - 1)
   -- The limit `G` is bounded on `[0, 1]`, as a uniform limit of the bounded rotated field.
-  have hGB : ∀ t ∈ Icc (0 : ℝ) 1, ‖G t‖ ≤ (1 + Bv) * Bv + 1 := fun t ht ↦ by
-    obtain ⟨s, hs⟩ := (Metric.tendstoUniformlyOn_iff.1 hNG 1 one_pos).exists
-    have h := hs t ht
-    rw [dist_eq_norm] at h
-    exact ((norm_le_norm_sub_add _ _).trans (add_le_add h.le (hNB (s, t)))).trans_eq
-      (add_comm _ _)
+  have hGB (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := le_of_tendsto
+    ((continuous_norm.tendsto _).comp (hNG.tendsto_at ht)) (.of_forall fun s ↦ hNB (s, t))
   have hMG' := cappedBandChart.tendstoUniformlyOn_comp_areaTransferCoeff (p := p) two_pi_pos hlim
     hGB (by simpa only [cappedBandChart_chart] using hMG)
   simp only [cappedBandChart_chart] at hMG'
-  have hNG' : TendstoUniformlyOn (Function.curry fun ζ ↦
-      (l • endModelRotation one (fun t ↦ J₁ t (v (ζ.1, t))) ζ).comp
-        (ω.floerJetCoeff (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)) (fun t ↦ l • G t) atBot (Icc 0 1) :=
-    ((uniformContinuous_const_smul l).comp_tendstoUniformlyOn hNG).congr
-      (.of_forall fun s t _ ↦ by simp [ContinuousLinearMap.smul_comp])
-  have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (l • endModelRotation one (fun t ↦ J₁ t (v (ζ.1, t))) ζ).comp
-        (l⁻¹ • endModelRotation one (fun t ↦ -J₁ t (v (ζ.1, t))) ζ) =
-          ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ by
-      rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, smul_smul,
-        mul_inv_cancel₀ hl.ne', one_smul, endModelRotation_comp_endModelRotation_neg]
   -- The linear gluing estimate on `W^{1,p}`, with the right inverse of `D_v` after the inverse of
   -- the rescaled rotation.
+  obtain ⟨Q₂, hQ₂⟩ := exists_jetOperator_smul_endModelRotation_comp_floerJetCoeff_comp_eq_id ω one
+    hHv hJ₁ hv hvB (by positivity : l ≠ 0) hQv
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ :=
     Floer.exists_forall_ge_exists_rightInverse_jetOperator_cappedEndGluing_w1p hp hpt
-      (hM.mono_ac_top hac) ((hRot.const_smul l).clm_comp ∞ hFv) hMG' hNG'
-      (Q₁ := Qu) (by rwa [floerConformalW1pOperator_def] at hQu)
-      (jetOperator_comp_comp_operatorMultiplication_eq_id (hRot.const_smul l)
-        (hRot'.const_smul l⁻¹) hFv hGG' (by rwa [floerSobolevOperator_def] at hQv)) B
+      (hM.mono_ac_top hac) ((hRot.const_smul l).clm_comp ∞ hFv) hMG'
+      (((uniformContinuous_const_smul l).comp_tendstoUniformlyOn hNG).congr
+        (.of_forall fun s t _ ↦ by simp [ContinuousLinearMap.smul_comp]))
+      (Q₁ := Qu) (by rwa [floerConformalW1pOperator_def] at hQu) hQ₂ B
   -- Far out, fields within `η` of the rotated field through the `W^{1,2}` jet coefficient are
   -- within `δ` of `l` times it through the `W^{1,p}` jet coefficient.
   obtain ⟨η, hη, S, hS⟩ :=

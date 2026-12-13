@@ -96,6 +96,11 @@ theorem mem_cappedDomain {z : ℝ × ℝ} :
     z ∈ cappedDomain ↔ Complex.equivRealProdCLM.symm z ≠ 1 :=
   Iff.rfl
 
+/-- The capped surface as the set `{z | z ≠ 1}` of real coordinates, the form in which the
+statements on `ℂ ∖ {1}` written before `cappedDomain` are phrased. -/
+theorem cappedDomain_eq_setOf : cappedDomain = {z | Complex.equivRealProdCLM.symm z ≠ 1} :=
+  Set.ext fun _ ↦ mem_cappedDomain
+
 /-- The capped surface is open. -/
 theorem isOpen_cappedDomain : IsOpen cappedDomain :=
   isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const
