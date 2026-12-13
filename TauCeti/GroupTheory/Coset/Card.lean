@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Cardinality of coset spaces
@@ -149,10 +150,10 @@ cosets of `K`: a left coset of `K` meeting `K'` is the image of a left coset of 
 theorem finite_support_indicator_of_isFiniteRelIndex [K.IsFiniteRelIndex K'] :
     (Function.support fun q : G ⧸ K ↦ (K' : Set G).indicator (1 : G → A) q.out).Finite := by
   refine (Set.finite_range fun q : K' ⧸ K.subgroupOf K' ↦ ((q.out : G) : G ⧸ K)).subset
-    fun q hq ↦ ⟨QuotientGroup.mk ⟨q.out, Set.mem_of_indicator_ne_zero hq⟩, ?_⟩
-  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf K')
-    ⟨q.out, Set.mem_of_indicator_ne_zero hq⟩
-  simp only [hh, Subgroup.coe_mul, QuotientGroup.mk_mul_of_mem _
-    (Subgroup.mem_subgroupOf.mp h.property), QuotientGroup.out_eq']
+    fun q hq ↦ ?_
+  -- `q.out = q.out * 1 ∈ K' K` lies in the coset of the representative of a coset of `K` in `K'`
+  obtain ⟨w, hw⟩ := QuotientGroup.exists_out_inv_mul_mem (H := K)
+    (Set.mem_mul.mpr ⟨q.out, Set.mem_of_indicator_ne_zero hq, 1, K.one_mem, mul_one _⟩)
+  exact ⟨w, by rw [← QuotientGroup.out_eq' q, QuotientGroup.eq]; exact hw⟩
 
 end QuotientGroup

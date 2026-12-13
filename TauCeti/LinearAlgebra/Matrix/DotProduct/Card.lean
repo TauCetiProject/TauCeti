@@ -10,18 +10,20 @@ public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Counting vectors on an affine slice by a dot product
 
 Let `k` be a division ring with `q` elements and `ι` a finite type with `n` elements. Fix
 `i ∈ ι` and `x ∈ k`. The affine slice `{w : ι → k | w i = x}` has `q^{n-1}` elements
-(`TauCeti.natCard_apply_eq`). For `v : ι → k` the number of `w` in the slice with `w ⬝ᵥ v ≠ 0`
-is:
+(`TauCeti.natCard_apply_eq`, in `TauCeti.SetTheory.Cardinal.Finite`). For `v : ι → k` the number
+of `w` in the slice with `w ⬝ᵥ v ≠ 0` is:
 
 * `q^{n-1} - q^{n-2}` if `v` is not a multiple of `eᵢ`, since then `w ↦ (w i, w ⬝ᵥ v)` maps
   `ι → k` onto `k²` and its fibre over `(x, 0)` has `q^{n-2}` elements
-  (`TauCeti.natCard_apply_eq_dotProduct_ne_zero`);
+  (`TauCeti.natCard_apply_eq_dotProduct_ne_zero`); over any infinite ring there are infinitely
+  many such `w` (`TauCeti.infinite_apply_eq_dotProduct_ne_zero`);
 * `q^{n-1}` if `v` is a nonzero multiple of `eᵢ` and `x ≠ 0`, since then `w ⬝ᵥ v = x vᵢ`
   (`TauCeti.natCard_apply_eq_dotProduct_ne_zero_of_forall`).
 
@@ -44,34 +46,34 @@ namespace TauCeti
 
 variable {ι k : Type*} [Fintype ι]
 
-/-- **The affine slice `w i = x`** of `ι → k` has `|k|^{|ι| - 1}` elements: a vector in it is
-determined by its coordinates off `i`. As an identity of `Nat.card`s it holds for every `k`. -/
-theorem natCard_apply_eq (i : ι) (x : k) :
-    Nat.card {w : ι → k // w i = x} = Nat.card k ^ (Fintype.card ι - 1) := by
-  classical
-  rw [Nat.card_congr ((Equiv.funSplitAt i k).subtypeEquiv (p := fun w ↦ w i = x)
-      (q := fun p ↦ p.fst = x) fun _ ↦ Iff.rfl),
-    Nat.card_congr (Equiv.prodSubtypeFstEquivSubtypeProd (p := fun y : k ↦ y = x)),
-    Nat.card_prod, Nat.card_unique, one_mul, Nat.card_fun,
-    Nat.card_eq_fintype_card (α := {j // j ≠ i}), Fintype.card_subtype_compl,
-    Fintype.card_subtype_eq]
-
-/-- Over an infinite division ring, if `vₐ ≠ 0` for some `a ≠ i`, infinitely many `w` with
-`w i = x` satisfy `w ⬝ᵥ v ≠ 0`: the vectors `x eᵢ + s eₐ` with `x vᵢ + s vₐ ≠ 0`. -/
-private theorem infinite_apply_eq_dotProduct_ne_zero [DivisionRing k] [Infinite k] {i a : ι}
-    {v : ι → k} (ha : a ≠ i) (hva : v a ≠ 0) (x : k) :
+/-- **Infinitely many vectors on an affine slice are not orthogonal to `v`.** Over an infinite
+ring, if `v : ι → k` is not a multiple of `eᵢ`, then for every `x` infinitely many `w` with
+`w i = x` satisfy `w ⬝ᵥ v ≠ 0`: for `vₐ ≠ 0` with `a ≠ i`, the vectors `x eᵢ + s eₐ` with
+`x vᵢ + s vₐ ≠ 0`, which are all but finitely many, since two zeros `s` and `s + 1` would give
+`vₐ = 0`. This distinguishes the count `TauCeti.natCard_apply_eq_dotProduct_ne_zero`, whose
+`Nat.card` is then `0`, from an empty set. -/
+theorem infinite_apply_eq_dotProduct_ne_zero [Ring k] [Infinite k] {i : ι} {v : ι → k}
+    (hv : ∃ a, a ≠ i ∧ v a ≠ 0) (x : k) :
     Infinite {w : ι → k // w i = x ∧ w ⬝ᵥ v ≠ 0} := by
   classical
+  obtain ⟨a, ha, hva⟩ := hv
   have hdot (s : k) : (Pi.single i x + Pi.single a s) ⬝ᵥ v = x * v i + s * v a := by
     rw [add_dotProduct, single_dotProduct, single_dotProduct]
-  set S : Set k := {-(x * v i) * (v a)⁻¹}ᶜ
-  have hs (s : k) (hs : s ∈ S) : x * v i + s * v a ≠ 0 :=
-    fun h ↦ hs ((eq_mul_inv_iff_mul_eq₀ hva).mpr (eq_neg_of_add_eq_zero_right h))
-  have : Infinite S := (Set.finite_singleton _).infinite_compl.to_subtype
-  exact Infinite.of_injective (fun s : S ↦ ⟨Pi.single i x + Pi.single a s,
-    by rw [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne (Ne.symm ha), add_zero],
-    by rw [hdot]; exact hs s s.property⟩) fun s s' h ↦ Subtype.ext <| by
-      simpa [Pi.single_eq_of_ne ha] using congrFun (congrArg Subtype.val h) a
+  have hS : {s : k | x * v i + s * v a ≠ 0}.Infinite := fun hS ↦ by
+    -- otherwise some `s` and `s + 1` are both zeros of `s ↦ x vᵢ + s vₐ`
+    obtain ⟨s, hs⟩ :=
+      (hS.union (hS.preimage (add_left_injective 1).injOn)).infinite_compl.nonempty
+    simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, Set.mem_preimage, not_or,
+      not_not] at hs
+    have h := hs.2
+    rw [add_mul, one_mul, ← add_assoc, hs.1, zero_add] at h
+    exact hva h
+  have := hS.to_subtype
+  exact Infinite.of_injective (fun s : {s : k | x * v i + s * v a ≠ 0} ↦
+    ⟨Pi.single i x + Pi.single a s,
+      by rw [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne (Ne.symm ha), add_zero],
+      by rw [hdot]; exact s.property⟩) fun s s' h ↦ Subtype.ext <| by
+        simpa [Pi.single_eq_of_ne ha] using congrFun (congrArg Subtype.val h) a
 
 /-- **Vectors on an affine slice not orthogonal to `v`.** Over a finite division ring `k` with `q`
 elements, if `v : ι → k` is not a multiple of `eᵢ`, then for every `x` exactly `q^{n-1} - q^{n-2}`
@@ -89,7 +91,7 @@ theorem natCard_apply_eq_dotProduct_ne_zero [DivisionRing k] {i : ι} {v : ι �
     omega
   cases finite_or_infinite k with
   | inr hk =>
-    have := infinite_apply_eq_dotProduct_ne_zero ha hva x
+    have := infinite_apply_eq_dotProduct_ne_zero ⟨a, ha, hva⟩ x
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite (α := k), hn,
       zero_pow (Nat.succ_ne_zero _), zero_tsub]
   | inl hk =>

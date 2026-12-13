@@ -45,6 +45,8 @@ translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
 (`Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem`), and it is `0` if there are
 infinitely many of them (`Representation.doubleCosetOperator_eq_zero_of_relIndex_eq_zero`); when `K`
 is compact and open there are finitely many (`QuotientGroup.finite_support_indicator_doubleCoset`).
+So an additive map invariant under `K` sends `[K g K] v` to `[K : K ∩ g K g⁻¹]` times the image of
+`ρ(g) v` (`Representation.map_doubleCosetOperator_apply`).
 On `W^K` the operator of the indicator of a subgroup `K' ⊇ K` of finite index is the sum
 `∑_{h ∈ K' / K} ρ(h)` (`Representation.heckeOperator_indicator_apply`). Composing two double coset
 operators is the operator of the convolution of their indicators, read off a coset system of the
@@ -378,6 +380,26 @@ theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*
   exact fun k ↦ (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) k k.property
 
 open Pointwise in
+/-- **A `K`-invariant additive map of a double coset operator.** For an additive map `φ` with
+`φ (ρ k w) = φ w` for `k ∈ K` and a `K`-invariant vector `v`,
+`φ ([K g K] v) = [K : K ∩ g K g⁻¹] • φ (g v)`: each of the translates `ρ(q g) v`, `q ∈ K`, making up
+`[K g K] v` has the same image `φ (g v)`, and when there are infinitely many both sides are `0`.
+For instance `φ` can be the pairing with a `K`-invariant vector under a `ρ`-invariant form, as in
+`TauCeti.RepresentationTheory.HeckeOperator.Adjoint`, or a projection onto coinvariants. -/
+theorem map_doubleCosetOperator_apply {M : Type*} [AddCommMonoid M] (φ : W →+ M)
+    (hφ : ∀ k ∈ K, ∀ w, φ (ρ k w) = φ w) (g : G) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    φ (ρ.doubleCosetOperator K g v) = (ConjAct.toConjAct g • K).relIndex K • φ (ρ g v) := by
+  by_cases hfin : (ConjAct.toConjAct g • K).relIndex K = 0
+  · simp [ρ.doubleCosetOperator_eq_zero_of_relIndex_eq_zero hfin, hfin]
+  have hcard := (Subgroup.isCosetSystem_out_mul K K g).natCard_eq_relIndex
+  have : Finite (DoubleCoset.DecompQuotient K K g) := Nat.finite_of_card_ne_zero (hcard ▸ hfin)
+  have := Fintype.ofFinite (DoubleCoset.DecompQuotient K K g)
+  rw [doubleCosetOperator_apply_eq_finsum g hv, finsum_eq_sum_of_fintype, map_sum, ← hcard,
+    Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.sum_const]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [map_mul, mul_apply_eq_comp, hφ _ q.out.property]
+
+open Pointwise in
 /-- The double coset operator `[K g K]` preserves `W^K`. If `[K : K ∩ g K g⁻¹]` is infinite the
 operator is `0`; otherwise the indicator of `K g K` is `K`-bi-invariant and supported on finitely
 many left cosets of `K`, for instance when `K` is compact and open. -/
@@ -411,10 +433,8 @@ theorem heckeOperator_indicator_apply {K' : Subgroup G} (hKK' : K ≤ K')
     · simp
     have hne (x : G) : ρ x v ≠ 0 := fun h0 ↦ hv0 (by simpa [h0] using (ρ.inv_self_apply x v).symm)
     -- the cosets `q K`, `q ∈ K'`, are distinct cosets of `K` on which the indicator is `1`
-    have hinj : Injective fun q : K' ⧸ K.subgroupOf K' ↦ ((q.out : G) : G ⧸ K) := fun q q' h ↦ by
-      rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q', QuotientGroup.eq,
-        Subgroup.mem_subgroupOf]
-      simpa using QuotientGroup.eq.mp h
+    have hinj : Injective fun q : K' ⧸ K.subgroupOf K' ↦ ((q.out : G) : G ⧸ K) := fun q q' h ↦
+      QuotientGroup.eq_of_out_inv_mul_out_mem (QuotientGroup.eq.mp h)
     rw [finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ hne _), heckeOperator_def,
       finsum_of_infinite_support ((Set.infinite_range_of_injective hinj).mono ?_),
       LinearMap.zero_apply]
@@ -432,15 +452,11 @@ theorem heckeOperator_indicator_apply {K' : Subgroup G} (hKK' : K ≤ K')
     (fun q _ q' _ h ↦ ?_) fun g hg ↦ ?_]
   · simp
   · simp only [Set.indicator_apply, SetLike.mem_coe, mul_mem_cancel_right (hKK' hk), Pi.one_apply]
-  · rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q', QuotientGroup.eq,
-      Subgroup.mem_subgroupOf]
-    simpa using QuotientGroup.eq.mp h
-  · -- the representative of the coset of `g` in `K'` differs from `g` by an element of `K`
-    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf K')
-      ⟨g, Set.mem_of_indicator_ne_zero hg⟩
-    refine ⟨QuotientGroup.mk ⟨g, Set.mem_of_indicator_ne_zero hg⟩, Finset.mem_univ _,
-      QuotientGroup.eq.mpr ?_⟩
-    simpa [hh] using K.inv_mem (Subgroup.mem_subgroupOf.mp h.property)
+  · exact QuotientGroup.eq_of_out_inv_mul_out_mem (QuotientGroup.eq.mp h)
+  · -- `g = g * 1 ∈ K' K` lies in the coset of the representative of some coset of `K` in `K'`
+    obtain ⟨q, hq⟩ := QuotientGroup.exists_out_inv_mul_mem (H := K)
+      (Set.mem_mul.mpr ⟨g, Set.mem_of_indicator_ne_zero hg, 1, K.one_mem, mul_one g⟩)
+    exact ⟨q, Finset.mem_univ q, QuotientGroup.eq.mpr hq⟩
 
 /-- On `K`-invariant vectors, the Hecke operator of the indicator of `K` is the identity: the case
 `K' = K` of `Representation.heckeOperator_indicator_apply`. -/

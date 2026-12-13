@@ -33,17 +33,18 @@ vectors onto the vectors fixed by `GL_ι(R)` and is the identity on the latter
 (`Representation.doubleCosetOperator_doubleCosetOperator_inv_lineParahoric_eq_mean`).
 
 For a `ρ`-invariant sesquilinear form, in particular for the inner product of a unitary
-representation, `T⁺` and `T⁻` are adjoint on the `J`-invariant vectors
-(`Representation.sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv`), since `J t J`
-and `J t⁻¹ J` consist of the same number of left cosets of `J`.
+representation, `T⁺` and `T⁻` are adjoint on the `J`-invariant vectors, and so are `[J d J]` and
+`[J d⁻¹ J]` for every invertible diagonal matrix `d`
+(`Representation.sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv`), since `J d J`
+and `J d⁻¹ J` consist of the same number of left cosets of `J`.
 
 ## Main results
 
 * `Representation.doubleCosetOperator_doubleCosetOperator_inv_lineParahoric`,
   `Representation.doubleCosetOperator_doubleCosetOperator_inv_lineParahoric_eq_mean`: the
   quadratic relation for `T⁺ T⁻`.
-* `Representation.sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv`: `T⁺` and `T⁻`
-  are adjoint.
+* `Representation.sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv`: `[J d J]` and
+  `[J d⁻¹ J]` are adjoint for every invertible diagonal `d`, in particular `T⁺` and `T⁻`.
 
 ## References
 
@@ -121,21 +122,20 @@ theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric [Finite (Resid
   rw [heckeOperator_indicator_self_apply hy, heckeOperator_indicator_apply hJK hy,
     Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, smul_add, mul_smul]
 
-/-- **Adjointness of the Hecke operators of the stabiliser of a line.** For a `ρ`-invariant
-sesquilinear form `B`, in particular for the inner product of a unitary representation, the
-operators `T⁺ = [J t J]` and `T⁻ = [J t⁻¹ J]` are adjoint on the `J`-invariant vectors:
-`B (T⁺ x) y = B x (T⁻ y)`. -/
+/-- **Adjointness of the Hecke operators of the stabiliser of a line.** For an invertible diagonal
+matrix `d` and a `ρ`-invariant sesquilinear form `B`, in particular for the inner product of a
+unitary representation, the operators `[J d J]` and `[J d⁻¹ J]` are adjoint on the `J`-invariant
+vectors: `B ([J d J] x) y = B x ([J d⁻¹ J] y)`. For `d = t` these are `T⁺` and `T⁻`. The
+uniformizer `ϖ` mapping to `π` identifies the inverse transpose of `J` with `t J t⁻¹`. -/
 theorem sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv [StarRing A]
     {B : W →ₗ⋆[A] W →ₗ[A] A} (hB : ρ.IsInvariantSesqForm B) (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π) {x y : W}
+    (hπ : algebraMap R K ϖ = π) (d : ι → Kˣ) {x y : W}
     (hx : x ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1)
     (hy : y ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1) :
-    B (ρ.doubleCosetOperator (lineParahoric R K i)
-        (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) x) y =
-      B x (ρ.doubleCosetOperator (lineParahoric R K i)
-        (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ y) :=
+    B (ρ.doubleCosetOperator (lineParahoric R K i) (GeneralLinearGroup.diagonal d) x) y =
+      B x (ρ.doubleCosetOperator (lineParahoric R K i) (GeneralLinearGroup.diagonal d)⁻¹ y) :=
   ρ.sesqForm_doubleCosetOperator_left_eq_right_inv hB
-    (relIndex_conjAct_inv_lineParahoric_eq hϖ hπ) hx hy
+    (relIndex_conjAct_inv_lineParahoric_eq hϖ hπ d) hx hy
 
 /-- **The quadratic relation with the spherical mean.** Let `u` be a unit of the coefficient
 semiring `A` whose value is the index `[GL_ι(R) : J]`, which exists for instance over a field of

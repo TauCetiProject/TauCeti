@@ -185,19 +185,11 @@ theorem mem_hyperplaneStabilizer_iff {g : GL n K} {i : n} :
 
 /-! ### Diagonal entries -/
 
-/-- An element of the stabilizer of the line `K ∙ eᵢ` has a nonzero `(i, i)` entry. -/
+/-- An element of the stabilizer of the line `K ∙ eᵢ` has a nonzero `(i, i)` entry: the `(i, i)`
+entry `1` of `g⁻¹ g` is `(g⁻¹)ᵢᵢ gᵢᵢ` (`TauCeti.coe_mul_apply_of_mem_lineStabilizer`). -/
 theorem apply_self_ne_zero_of_mem_lineStabilizer {g : GL n K} {i : n}
-    (hg : g ∈ lineStabilizer K i) : (g : Matrix n n K) i i ≠ 0 := by
-  intro h
-  have h0 : (g : Matrix n n K) *ᵥ Pi.single i 1 = 0 := by
-    ext a
-    rw [mulVec_single_one, col_apply, Pi.zero_apply]
-    by_cases ha : a = i
-    · rwa [ha]
-    · exact mem_lineStabilizer_iff.mp hg a ha
-  have h1 : (Pi.single i 1 : n → K) = 0 := by
-    rw [← one_mulVec (Pi.single i 1), ← Units.inv_mul g, ← mulVec_mulVec, h0, mulVec_zero]
-  simpa using congrFun h1 i
+    (hg : g ∈ lineStabilizer K i) : (g : Matrix n n K) i i ≠ 0 := fun h ↦ by
+  simpa [h] using coe_mul_apply_of_mem_lineStabilizer g⁻¹ hg i
 
 /-- The `i`th row of a matrix stabilizing the hyperplane `{v | v i = 0}` is a multiple of `eᵢ`. -/
 theorem single_vecMul_eq_of_mem_hyperplaneStabilizer {g : GL n K} {i : n}

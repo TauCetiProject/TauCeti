@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The stabiliser of a line modulo the maximal ideal
@@ -41,6 +42,7 @@ given coset, which is the product `1_{J t J} ⋆ 1_{J t⁻¹ J}` in the Hecke al
 The conjugate `t J t⁻¹` is the preimage of the stabiliser `TauCeti.hyperplaneStabilizer k i` of the
 hyperplane `xᵢ = 0`, and inverse transpose exchanges it with `J`, as it exchanges the two
 stabilisers over `k` (`TauCeti.map_inverseTranspose_lineStabilizer`); hence
+`[J : J ∩ d J d⁻¹] = [J : J ∩ d⁻¹ J d]` for every invertible diagonal matrix `d`, and
 `[J : J ∩ t J t⁻¹] = [J : J ∩ t⁻¹ J t] = |k|^{n-1}`. The left cosets in `J t J` are the `u t J`
 for the matrices `u` that are the identity off the `i`th row, whose `i`th row is a vector `w` of
 residues with `wᵢ = 1`. A coset `t⁻¹ z` lies in `J t⁻¹ J` exactly when `z ∈ GL_ι(R)` and its
@@ -77,6 +79,8 @@ counts.
   subgroup for the reverse labelling, the set of `g ∈ GL_ι(R)` with `g_{i b}` in the maximal ideal
   for `b ≠ i`.
 * `HeckeRing.GLn.map_inverseTranspose_lineParahoric`: inverse transpose carries `J` to `t J t⁻¹`.
+* `HeckeRing.GLn.relIndex_conjAct_inv_lineParahoric_eq`: for every invertible diagonal matrix
+  `d`, `[J : J ∩ d⁻¹ J d] = [J : J ∩ d J d⁻¹]`.
 * `HeckeRing.GLn.relIndex_conjAct_lineParahoric`,
   `HeckeRing.GLn.relIndex_conjAct_inv_lineParahoric`: `[J : J ∩ t J t⁻¹] = [J : J ∩ t⁻¹ J t]` is
   `|k|^{n-1}`; for `k` finite with `q` elements, `J t J` and `J t⁻¹ J` are unions of `q^{n-1}` left
@@ -283,6 +287,7 @@ private theorem ker_map_le_parahoricSubgroup :
 /-- **Membership of an integral matrix in `J`**: the image of `γ ∈ GL_ι(R)` lies in `J` exactly
 when the entries `γ_{a i}` with `a ≠ i` lie in the maximal ideal. The map `R → K` need not be
 injective: its kernel lies in the maximal ideal. -/
+@[simp]
 theorem map_mem_lineParahoric_iff (γ : GL ι R) :
     GeneralLinearGroup.map (algebraMap R K) γ ∈ lineParahoric R K i ↔
       ∀ a, a ≠ i → (γ : Matrix ι ι R) a i ∈ maximalIdeal R := by
@@ -338,8 +343,7 @@ private theorem inv_mul_map_mul_mem_lineParahoric (hϖ : Irreducible ϖ)
     (hrow : ∀ b, b ≠ i → (γ : Matrix ι ι R) i b ∈ maximalIdeal R) :
     (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
       GeneralLinearGroup.diagonal (Pi.mulSingle i π) ∈ lineParahoric R K i := by
-  have hinj := IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ
-    (hπ ▸ π.ne_zero)
+  have hinj := IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ
   have hint : (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ *
       GeneralLinearGroup.map (algebraMap R K) γ * GeneralLinearGroup.diagonal (Pi.mulSingle i π) ∈
         integralGL R K ι := by
@@ -367,32 +371,25 @@ private theorem exists_map_eq_mul_map_mul_inv (hϖ : Irreducible ϖ) (hπ : alge
       GeneralLinearGroup.diagonal (Pi.mulSingle i π) * GeneralLinearGroup.map (algebraMap R K) γ *
         (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ ∧
       ∀ b, b ≠ i → (γ' : Matrix ι ι R) i b ∈ maximalIdeal R := by
-  have hinj := IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ
-    (hπ ▸ π.ne_zero)
-  have hconj : GeneralLinearGroup.diagonal (Pi.mulSingle i π) *
-      GeneralLinearGroup.map (algebraMap R K) γ *
-      (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ =
-        (GeneralLinearGroup.diagonal fun a ↦ if a ≠ i then π else 1)⁻¹ *
-          GeneralLinearGroup.map (algebraMap R K) γ *
-            GeneralLinearGroup.diagonal (fun a ↦ if a ≠ i then π else 1) := by
-    ext a b
-    rw [diagGL_mul_mul_inv_apply, diagGL_inv_mul_mul_apply]
-    by_cases ha : a = i <;> by_cases hb : b = i
-    · subst ha hb
-      simp only [Pi.mulSingle_eq_same, ne_eq, not_true_eq_false, ↓reduceIte, inv_one,
-        Units.val_one, one_mul, mul_one, Units.val_inv_eq_inv_val]
-      field_simp
-    · subst ha
-      simp [hb, mul_comm]
-    · subst hb
-      simp [ha, mul_comm]
-    · simp only [Pi.mulSingle_eq_of_ne ha, Pi.mulSingle_eq_of_ne hb, ne_eq, ha, hb,
-        not_false_eq_true, ↓reduceIte, inv_one, Units.val_one, one_mul, mul_one,
-        Units.val_inv_eq_inv_val]
-      field_simp
-  have hint : GeneralLinearGroup.diagonal (Pi.mulSingle i π) *
-      GeneralLinearGroup.map (algebraMap R K) γ *
-        (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ ∈ integralGL R K ι := by
+  have hinj := IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ
+  set t := GeneralLinearGroup.diagonal (Pi.mulSingle i π) with ht
+  -- the diagonal matrix that is `1` at `i` and `π` elsewhere is the scalar `π` times `t⁻¹`
+  have hs : GeneralLinearGroup.diagonal (fun a ↦ if a ≠ i then π else 1) =
+      GeneralLinearGroup.scalar ι π * t⁻¹ := by
+    rw [← map_inv, ← diagGL_const_mul]
+    congr 1
+    funext a
+    by_cases ha : a = i <;> simp [ha]
+  -- so conjugating by it is conjugating by `t⁻¹`, as the scalar is central
+  have hconj : t * GeneralLinearGroup.map (algebraMap R K) γ * t⁻¹ =
+      (GeneralLinearGroup.diagonal fun a ↦ if a ≠ i then π else 1)⁻¹ *
+        GeneralLinearGroup.map (algebraMap R K) γ *
+          GeneralLinearGroup.diagonal (fun a ↦ if a ≠ i then π else 1) := by
+    rw [hs, _root_.mul_inv_rev, inv_inv]
+    simp only [mul_assoc]
+    rw [← mul_assoc _ (GeneralLinearGroup.scalar ι π), ← GeneralLinearGroup.scalar_commute,
+      mul_assoc, inv_mul_cancel_left]
+  have hint : t * GeneralLinearGroup.map (algebraMap R K) γ * t⁻¹ ∈ integralGL R K ι := by
     rw [hconj]
     exact diagGL_inv_mul_map_mul_mem_integralGL hϖ hπ (· ≠ i) fun a b ha hb ↦ by
       rw [not_not] at hb
@@ -402,7 +399,7 @@ private theorem exists_map_eq_mul_map_mul_inv (hϖ : Irreducible ϖ) (hπ : alge
   refine ⟨γ', hγ', fun b hb ↦ ?_⟩
   -- the entry `(i, b)` of `t γ t⁻¹` is `π γ_{i b}`
   have h := congrArg (fun g : GL ι K ↦ (g : Matrix ι ι K) i b) hγ'
-  simp only [GeneralLinearGroup.map_apply, diagGL_mul_mul_inv_apply, Pi.mulSingle_eq_same,
+  simp only [ht, GeneralLinearGroup.map_apply, diagGL_mul_mul_inv_apply, Pi.mulSingle_eq_same,
     Pi.mulSingle_eq_of_ne hb, inv_one, Units.val_one, mul_one, ← hπ, ← map_mul] at h
   rw [hinj h]
   exact Ideal.mul_mem_right _ _ (hϖ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self ϖ)
@@ -444,8 +441,7 @@ theorem map_mem_conjAct_lineParahoric_iff (hϖ : Irreducible ϖ) (hπ : algebraM
         ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) • lineParahoric R K i ↔
       ∀ b, b ≠ i → (γ : Matrix ι ι R) i b ∈ maximalIdeal R := by
   rw [conjAct_smul_lineParahoric hϖ hπ, Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective
-    (IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero))),
-    mem_parahoricSubgroup_row]
+    (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)), mem_parahoricSubgroup_row]
 
 /-- Inverse transpose carries the stabiliser of the line `k eᵢ` modulo the maximal ideal onto its
 conjugate `t J t⁻¹`, the stabiliser of the hyperplane `xᵢ = 0`. -/
@@ -480,26 +476,42 @@ theorem map_inverseTranspose_lineParahoric (hϖ : Irreducible ϖ) (hπ : algebra
     rw [← hPQ, Subgroup.mem_map_equiv, GeneralLinearGroup.inverseTranspose_symm] at hQ
     rwa [hred]
 
-/-- **`J t J` and `J t⁻¹ J` have the same degree**: `[J : J ∩ t⁻¹ J t] = [J : J ∩ t J t⁻¹]`.
-Conjugating by `t` turns the first index into `[t J t⁻¹ : J ∩ t J t⁻¹]`, and inverse transpose
-exchanges `J` and `t J t⁻¹`. -/
+/-- **`J d J` and `J d⁻¹ J` have the same degree** for every invertible diagonal matrix `d`:
+`[J : J ∩ d⁻¹ J d] = [J : J ∩ d J d⁻¹]`. Inverse transpose sends `d` to `d⁻¹` and `J` to `t J t⁻¹`
+(`HeckeRing.GLn.map_inverseTranspose_lineParahoric`), so it carries `[J : J ∩ d J d⁻¹]` to
+`[t J t⁻¹ : t J t⁻¹ ∩ d⁻¹ t J t⁻¹ d]`, which is `[J : J ∩ d⁻¹ J d]` after conjugating by `t⁻¹`, as
+`t` commutes with `d`. The uniformizer enters only through `t`; for `d = t` this is the equality of
+the degrees of `J t J` and `J t⁻¹ J`. -/
 theorem relIndex_conjAct_inv_lineParahoric_eq (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ •
+    (hπ : algebraMap R K ϖ = π) (d : ι → Kˣ) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal d)⁻¹ •
         lineParahoric R K i).relIndex (lineParahoric R K i) =
-      (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) •
+      (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) •
           lineParahoric R K i).relIndex (lineParahoric R K i) := by
-  set J := lineParahoric R K i
-  set t := GeneralLinearGroup.diagonal (Pi.mulSingle i π)
-  set σ := (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom
-  have hσJ : J.map σ = ConjAct.toConjAct t • J := map_inverseTranspose_lineParahoric hϖ hπ
-  have hσσ : (J.map σ).map σ = J := by
+  have hσJ := map_inverseTranspose_lineParahoric (i := i) hϖ hπ
+  -- inverse transpose carries `d J d⁻¹` to `d⁻¹ (t J t⁻¹) d`
+  have hσ : (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • lineParahoric R K i).map
+        (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom =
+      ConjAct.toConjAct (GeneralLinearGroup.diagonal d)⁻¹ •
+        ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) •
+          lineParahoric R K i := by
+    have hd : GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.diagonal d) =
+        (GeneralLinearGroup.diagonal d)⁻¹ := by
+      rw [inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
     ext g
-    simp [σ]
-  rw [← Subgroup.relIndex_pointwise_smul (ConjAct.toConjAct t), smul_smul, ← map_mul,
-    mul_inv_cancel, map_one, one_smul, ← hσJ,
-    ← Subgroup.relIndex_map_map_of_injective (f := σ) J (J.map σ)
-      (GeneralLinearGroup.inverseTranspose (n := ι) (A := K)).injective, hσσ]
+    rw [← hσJ, Subgroup.mem_map_equiv, Subgroup.mem_conjAct_smul_iff,
+      Subgroup.mem_conjAct_smul_iff, Subgroup.mem_map_equiv,
+      GeneralLinearGroup.inverseTranspose_symm, inv_inv, map_mul, map_mul, map_inv, hd, inv_inv]
+  -- `t` commutes with `d`
+  have hcomm : (GeneralLinearGroup.diagonal d)⁻¹ * GeneralLinearGroup.diagonal (Pi.mulSingle i π) =
+      GeneralLinearGroup.diagonal (Pi.mulSingle i π) * (GeneralLinearGroup.diagonal d)⁻¹ := by
+    rw [← map_inv, ← map_mul, ← map_mul, mul_comm]
+  rw [← Subgroup.relIndex_map_map_of_injective
+      (f := (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom)
+      (ConjAct.toConjAct (GeneralLinearGroup.diagonal d) • lineParahoric R K i)
+      (lineParahoric R K i) (GeneralLinearGroup.inverseTranspose (n := ι) (A := K)).injective,
+    hσ, hσJ, smul_smul, ← ConjAct.toConjAct_mul, hcomm, ConjAct.toConjAct_mul, ← smul_smul,
+    Subgroup.relIndex_pointwise_smul]
 
 variable (R) in
 /-- A lift to `GL_ι(R)` of an element of `GL_ι(k)`. -/
@@ -640,7 +652,7 @@ private theorem cosetRep_inv_mul_mem_iff (hϖ : Irreducible ϖ) (hπ : algebraMa
       ((w : ι → ResidueField R) ⬝ᵥ fun a ↦ residue R ((ξ₀ : Matrix ι ι R) a i)) ≠ 0 := by
   have hinj : Injective (GeneralLinearGroup.map (n := ι) (algebraMap R K)) :=
     GeneralLinearGroup.map_injective
-      (IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero))
+      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
   -- `(u t)⁻¹ x = t⁻¹ (u⁻¹ x)` with `u⁻¹ x ∈ GL_ι(R)`, whose reduction is `rowUnipotent w * x`
   have hred : GeneralLinearGroup.map (residue R) ((liftGL R (rowUnipotent w)⁻¹)⁻¹ * ξ₀) =
       rowUnipotent w * GeneralLinearGroup.map (residue R) ξ₀ := by

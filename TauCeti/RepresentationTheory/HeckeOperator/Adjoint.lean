@@ -16,11 +16,12 @@ involution, `K` a subgroup of `G` and `B` a `ρ`-invariant sesquilinear form on 
 `K`-invariant vectors `x`, `y`, pairing the double coset operator `[K g K]` with `B` in either
 variable gives `[K : K ∩ g K g⁻¹]` times the pairing with the translate by `g`
 (`Representation.sesqForm_doubleCosetOperator_left`,
-`Representation.sesqForm_doubleCosetOperator_right`). Hence `[K g K]` and `[K g⁻¹ K]` are adjoint
-on `W^K` when `[K : K ∩ g K g⁻¹]` and `[K : K ∩ g⁻¹ K g]` are equal: when `K g K` and `K g⁻¹ K` are
-unions of the same finite number of left cosets of `K`, or both of infinitely many
-(`Representation.sesqForm_doubleCosetOperator_left_eq_right_inv`). For a unitary representation
-`B` is the inner product.
+`Representation.sesqForm_doubleCosetOperator_right`), as pairing with a `K`-invariant vector is a
+`K`-invariant additive map (`Representation.map_doubleCosetOperator_apply`). Hence `[K g K]` and
+`[K g⁻¹ K]` are adjoint on `W^K` when `[K : K ∩ g K g⁻¹]` and `[K : K ∩ g⁻¹ K g]` are equal: when
+`K g K` and `K g⁻¹ K` are unions of the same finite number of left cosets of `K`, or both of
+infinitely many (`Representation.sesqForm_doubleCosetOperator_left_eq_right_inv`). For a unitary
+representation `B` is the inner product.
 
 ## Main results
 
@@ -47,22 +48,6 @@ namespace Representation
 variable {A G W : Type*} [CommSemiring A] [Group G] [AddCommMonoid W] [Module A W]
   {ρ : Representation A G W} {K : Subgroup G} {g : G}
 
-/-- For an additive map `φ` with `φ (ρ k w) = φ w` for `k ∈ K` and a `K`-invariant vector `x`,
-`φ ([K g K] x) = [K : K ∩ g K g⁻¹] • φ (g x)`: each of the translates `ρ(q g) x`, `q ∈ K`, making up
-`[K g K] x` has the same image `φ (g x)`, and when there are infinitely many both sides are `0`. -/
-private theorem map_doubleCosetOperator_apply {M : Type*} [AddCommMonoid M] (φ : W →+ M)
-    (hφ : ∀ k ∈ K, ∀ w, φ (ρ k w) = φ w) {x : W} (hx : x ∈ weightSpace (ρ.comp K.subtype) 1) :
-    φ (ρ.doubleCosetOperator K g x) = (ConjAct.toConjAct g • K).relIndex K • φ (ρ g x) := by
-  by_cases hfin : (ConjAct.toConjAct g • K).relIndex K = 0
-  · simp [ρ.doubleCosetOperator_eq_zero_of_relIndex_eq_zero hfin, hfin]
-  have hcard := (Subgroup.isCosetSystem_out_mul K K g).natCard_eq_relIndex
-  have : Finite (DoubleCoset.DecompQuotient K K g) := Nat.finite_of_card_ne_zero (hcard ▸ hfin)
-  have := Fintype.ofFinite (DoubleCoset.DecompQuotient K K g)
-  rw [doubleCosetOperator_apply_eq_finsum g hx, finsum_eq_sum_of_fintype, map_sum, ← hcard,
-    Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.sum_const]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [map_mul, mul_apply_eq_comp, hφ _ q.out.property]
-
 variable [StarRing A] {B : W →ₗ⋆[A] W →ₗ[A] A}
 
 /-- For a `ρ`-invariant sesquilinear form `B` and `K`-invariant vectors `x`, `y`, pairing the
@@ -71,7 +56,7 @@ double coset operator `[K g K]` in the first variable:
 theorem sesqForm_doubleCosetOperator_left (hB : ρ.IsInvariantSesqForm B) {x y : W}
     (hx : x ∈ weightSpace (ρ.comp K.subtype) 1) (hy : y ∈ weightSpace (ρ.comp K.subtype) 1) :
     B (ρ.doubleCosetOperator K g x) y = (ConjAct.toConjAct g • K).relIndex K • B (ρ g x) y := by
-  refine map_doubleCosetOperator_apply (B.flip y).toAddMonoidHom (fun k hk w ↦ ?_) hx
+  refine map_doubleCosetOperator_apply (B.flip y).toAddMonoidHom (fun k hk w ↦ ?_) g hx
   have hyk : ρ k y = y := by simpa using mem_weightSpace.1 hy ⟨k, hk⟩
   simpa [hyk] using hB.apply k w y
 
@@ -81,7 +66,7 @@ double coset operator `[K g K]` in the second variable:
 theorem sesqForm_doubleCosetOperator_right (hB : ρ.IsInvariantSesqForm B) {x y : W}
     (hx : x ∈ weightSpace (ρ.comp K.subtype) 1) (hy : y ∈ weightSpace (ρ.comp K.subtype) 1) :
     B x (ρ.doubleCosetOperator K g y) = (ConjAct.toConjAct g • K).relIndex K • B x (ρ g y) := by
-  refine map_doubleCosetOperator_apply (B x).toAddMonoidHom (fun k hk w ↦ ?_) hy
+  refine map_doubleCosetOperator_apply (B x).toAddMonoidHom (fun k hk w ↦ ?_) g hy
   have hxk : ρ k x = x := by simpa using mem_weightSpace.1 hx ⟨k, hk⟩
   simpa [hxk] using hB.apply k x w
 
