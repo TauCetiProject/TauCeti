@@ -173,10 +173,10 @@ private theorem semiconjBy_inv_π_invBraidHom {i : ℕ} (hi : i + 1 ≤ n) :
   semiconjBy_map_prodSigmaIco d.invBraidHom
     (fun i j h ↦ by simpa using (d.semiconjBy_inv_π_T (i := i) (j := j) h).inv_right) (by omega)
 
-/-- `T (n - 1) * π⁻² = π⁻² * T 0`. -/
-private theorem T_last_mul_inv_π_sq {i j : Fin n} (hi : (i : ℕ) + 1 = n) (hj : (j : ℕ) = 0) :
-    d.T i * d.π⁻¹ ^ 2 = d.π⁻¹ ^ 2 * d.T j := by
-  rw [← d.wrap i j hi hj]
+/-- `π⁻² * T 0 = T (n - 1) * π⁻²`. -/
+private theorem semiconjBy_inv_π_sq_T {i j : Fin n} (hi : (i : ℕ) + 1 = n) (hj : (j : ℕ) = 0) :
+    SemiconjBy (d.π⁻¹ ^ 2) (d.T j) (d.T i) := by
+  rw [SemiconjBy, ← d.wrap i j hi hj]
   group
 
 /-- `T j` commutes with `(T 0)⁻¹ ⋯ (T (i - 1))⁻¹` when `i < j`. -/
@@ -207,72 +207,53 @@ theorem Y_succ (i : Fin n) : d.Y i.succ = (d.T i)⁻¹ * d.Y i.castSucc * (d.T i
 /-- `T j` commutes with `Y i` unless `j + 1 = i` or `j = i`. -/
 theorem commute_T_Y {i : Fin (n + 1)} {j : Fin n} (h : (j : ℕ) + 1 < i ∨ (i : ℕ) < j) :
     Commute (d.T j) (d.Y i) := by
-  rw [Commute, SemiconjBy, Y_def]
+  refine Commute.symm ?_
+  rw [Commute, Y_def]
   rcases h with h | h
-  · -- `T j` commutes with `T i ⋯ T (n - 1)`, is carried by `π⁻¹` to `T (j + 1)`, and the braid
-    -- relations carry `T (j + 1)` across `(T 0)⁻¹ ⋯ (T (i - 1))⁻¹` to `T j`.
+  · -- `(T 0)⁻¹ ⋯ (T (i - 1))⁻¹` carries `T j` to `T (j + 1)`, `π⁻¹` carries it back to `T j`, and
+    -- `T i ⋯ T (n - 1)` commutes with `T j`.
     let j' : Fin n := ⟨j + 1, by omega⟩
-    have hA : Commute (d.T j) (d.braidHom (prodSigmaIco i n)) := by
+    have hA : Commute (d.braidHom (prodSigmaIco i n)) (d.T j) := by
       have := (commute_sigma_prodSigmaIco (n := n + 1) (a := i) (b := n) (j := j)
         (Or.inl (by omega))).map d.braidHom
-      rwa [braidHom_sigma] at this
-    have hB := congrArg d.invBraidHom (prodSigmaIco_mul_sigma (n := n + 1) (a := 0) (b := i)
-      (c := j) (d := j') rfl (Nat.zero_le _) (by omega) (by omega))
-    simp only [map_mul, invBraidHom_sigma] at hB
-    have hB' : d.T j' * d.invBraidHom (prodSigmaIco 0 i) =
-        d.invBraidHom (prodSigmaIco 0 i) * d.T j := by
-      have := mul_inv_eq_iff_eq_mul.1 hB
-      rw [mul_assoc] at this
-      exact eq_inv_mul_iff_mul_eq.1 this
-    have hπ := d.semiconjBy_inv_π_T (i := j) (j := j') rfl
-    set A := d.braidHom (prodSigmaIco i n)
-    set B := d.invBraidHom (prodSigmaIco 0 i)
-    calc d.T j * (A * d.π⁻¹ * B) = d.T j * A * d.π⁻¹ * B := by simp only [mul_assoc]
-      _ = A * (d.T j * d.π⁻¹) * B := by rw [hA.eq]; simp only [mul_assoc]
-      _ = A * (d.π⁻¹ * d.T j') * B := by rw [hπ.eq]
-      _ = A * d.π⁻¹ * (d.T j' * B) := by simp only [mul_assoc]
-      _ = A * d.π⁻¹ * B * d.T j := by rw [hB']; simp only [mul_assoc]
-  · -- `T j` commutes with `(T 0)⁻¹ ⋯ (T (i - 1))⁻¹`, is carried by `π⁻¹` to `T (j - 1)`, and the
-    -- braid relations carry `T (j - 1)` across `T i ⋯ T (n - 1)` to `T j`.
+      rw [braidHom_sigma] at this
+      exact this.symm
+    have hB : SemiconjBy (d.invBraidHom (prodSigmaIco 0 i)) (d.T j) (d.T j') := by
+      have := SemiconjBy.map (prodSigmaIco_mul_sigma (n := n + 1) (a := 0) (b := i) (c := j)
+        (d := j') rfl (Nat.zero_le _) (by omega) (by omega)) d.invBraidHom
+      rwa [invBraidHom_sigma, invBraidHom_sigma, SemiconjBy.inv_right_iff] at this
+    exact (SemiconjBy.mul_left hA (d.semiconjBy_inv_π_T (i := j) (j := j') rfl)).mul_left hB
+  · -- `(T 0)⁻¹ ⋯ (T (i - 1))⁻¹` commutes with `T j`, `π⁻¹` carries it to `T (j - 1)`, and the
+    -- braid relations carry `T (j - 1)` across `T i ⋯ T (n - 1)` back to `T j`.
     let j' : Fin n := ⟨j - 1, by omega⟩
-    have hA := congrArg d.braidHom (prodSigmaIco_mul_sigma (n := n + 1) (a := i) (b := n)
-      (c := j') (d := j) (by simp only [j']; omega) (by simp only [j']; omega)
-      (by simp only [j']; omega) (by omega))
-    simp only [map_mul, braidHom_sigma] at hA
+    have hA : SemiconjBy (d.braidHom (prodSigmaIco i n)) (d.T j') (d.T j) := by
+      have := SemiconjBy.map (prodSigmaIco_mul_sigma (n := n + 1) (a := i) (b := n) (c := j')
+        (d := j) (by simp only [j']; omega) (by simp only [j']; omega)
+        (by simp only [j']; omega) (by omega)) d.braidHom
+      rwa [braidHom_sigma, braidHom_sigma] at this
     have hπ := d.semiconjBy_inv_π_T (i := j') (j := j) (by simp only [j']; omega)
-    have hB := d.commute_T_invBraidHom h
-    set A := d.braidHom (prodSigmaIco i n)
-    set B := d.invBraidHom (prodSigmaIco 0 i)
-    calc d.T j * (A * d.π⁻¹ * B) = d.T j * A * d.π⁻¹ * B := by simp only [mul_assoc]
-      _ = A * (d.T j' * d.π⁻¹) * B := by rw [← hA]; simp only [mul_assoc]
-      _ = A * (d.π⁻¹ * d.T j) * B := by rw [hπ.eq]
-      _ = A * d.π⁻¹ * (d.T j * B) := by simp only [mul_assoc]
-      _ = A * d.π⁻¹ * B * d.T j := by rw [hB.eq]; simp only [mul_assoc]
+    exact (hA.mul_left hπ).mul_left (d.commute_T_invBraidHom h).symm
 
 /-! ### Commutation of the `Y`-elements -/
 
-/-- `T i * P = P * T (n - 1)` for `P = (T i ⋯ T (n - 1)) * (T i ⋯ T (n - 2))`. -/
-private theorem T_mul_braidHom_mul_braidHom (i : Fin n) :
-    d.T i * (d.braidHom (prodSigmaIco i n) * d.braidHom (prodSigmaIco i (n - 1))) =
-      d.braidHom (prodSigmaIco i n) * d.braidHom (prodSigmaIco i (n - 1)) *
-        d.T ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩ := by
+/-- `P * T (n - 1) = T i * P` for `P = (T i ⋯ T (n - 1)) * (T i ⋯ T (n - 2))`. -/
+private theorem semiconjBy_braidHom_mul_braidHom (i : Fin n) :
+    SemiconjBy (d.braidHom (prodSigmaIco i n) * d.braidHom (prodSigmaIco i (n - 1)))
+      (d.T ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩) (d.T i) := by
   have hn : 1 ≤ n := i.pos
   have h₁ := prodSigmaIco_mul_prodSigmaIco (n := n + 1) (a := i) (b := n) (c := i) (d := n - 1)
     le_rfl (by omega) (by omega)
   have h₂ := prodSigmaIco_succ (n := n + 1) (a := i) (b := n - 1) (by omega) (by omega)
   rw [Nat.sub_add_cancel hn] at h₁ h₂
-  have key : sigma (n := n + 1) i * (prodSigmaIco i n * prodSigmaIco i (n - 1)) =
-      prodSigmaIco i n * prodSigmaIco i (n - 1) *
-        sigma (n := n + 1) ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩ := by
-    conv_lhs => rw [h₁, ← mul_assoc, sigma_mul_prodSigmaIco i.isLt (by omega)]
-    rw [mul_assoc, ← h₂]
-  simpa only [map_mul, braidHom_sigma] using congrArg d.braidHom key
+  have key : SemiconjBy (prodSigmaIco i n * prodSigmaIco i (n - 1))
+      (sigma (n := n + 1) ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩) (sigma (n := n + 1) i) := by
+    rw [SemiconjBy, mul_assoc, ← h₂, h₁, ← mul_assoc, sigma_mul_prodSigmaIco i.isLt (by omega)]
+  simpa only [map_mul, braidHom_sigma] using key.map d.braidHom
 
 /-- `R * T i = T 0 * R` for `R = ((T 1)⁻¹ ⋯ (T i)⁻¹) * ((T 0)⁻¹ ⋯ (T (i - 1))⁻¹)`. -/
-private theorem invBraidHom_mul_invBraidHom_mul_T (i : Fin n) :
-    d.invBraidHom (prodSigmaIco 1 (i + 1)) * d.invBraidHom (prodSigmaIco 0 i) * d.T i =
-      d.T ⟨0, i.pos⟩ *
-        (d.invBraidHom (prodSigmaIco 1 (i + 1)) * d.invBraidHom (prodSigmaIco 0 i)) := by
+private theorem semiconjBy_invBraidHom_mul_invBraidHom (i : Fin n) :
+    SemiconjBy (d.invBraidHom (prodSigmaIco 1 (i + 1)) * d.invBraidHom (prodSigmaIco 0 i))
+      (d.T i) (d.T ⟨0, i.pos⟩) := by
   have h₁ := prodSigmaIco_mul_prodSigmaIco (n := n + 1) (a := 0) (b := i + 1) (c := 0) (d := i)
     le_rfl (by omega) (by omega)
   have h₂ := sigma_mul_prodSigmaIco (n := n + 1) (c := ⟨0, i.pos⟩) (b := i + 1) (by simp)
@@ -280,15 +261,11 @@ private theorem invBraidHom_mul_invBraidHom_mul_T (i : Fin n) :
   have h₃ := prodSigmaIco_succ (n := n + 1) (a := 0) (b := i) (Nat.zero_le _) (by omega)
   simp only [zero_add] at h₁ h₂
   simp only [Fin.eta] at h₃
-  -- In the braid group, `σ 0 * (P(1, i + 1) * P(0, i)) = P(1, i + 1) * P(0, i) * σ i`.
-  have key : sigma (n := n + 1) ⟨0, i.pos⟩ * (prodSigmaIco 1 (i + 1) * prodSigmaIco 0 i) =
-      prodSigmaIco 1 (i + 1) * prodSigmaIco 0 i * sigma (n := n + 1) i := by
-    rw [← mul_assoc, h₂, h₁, mul_assoc, ← h₃]
-  have key' := congrArg d.invBraidHom key
-  simp only [map_mul, invBraidHom_sigma] at key'
-  set R := d.invBraidHom (prodSigmaIco 1 (i + 1)) * d.invBraidHom (prodSigmaIco 0 i)
-  calc R * d.T i = d.T ⟨0, i.pos⟩ * ((d.T ⟨0, i.pos⟩)⁻¹ * R) * (d.T i)⁻¹⁻¹ := by group
-    _ = _ := by rw [key']; group
+  -- In the braid group, `P(1, i + 1) * P(0, i) * σ i = σ 0 * (P(1, i + 1) * P(0, i))`.
+  have key : SemiconjBy (prodSigmaIco 1 (i + 1) * prodSigmaIco 0 i) (sigma (n := n + 1) i)
+      (sigma (n := n + 1) ⟨0, i.pos⟩) := by
+    rw [SemiconjBy, mul_assoc, ← h₃, ← h₁, ← mul_assoc, h₂]
+  simpa only [map_mul, invBraidHom_sigma, SemiconjBy.inv_right_iff] using key.map d.invBraidHom
 
 /-- Moving `π⁻¹` to the middle: `Y i * (T i)⁻¹ * Y i = P * π⁻² * R`, with
 `P = (T i ⋯ T (n - 1)) * (T i ⋯ T (n - 2))` and
@@ -315,18 +292,13 @@ private theorem Y_mul_inv_T_mul_Y (i : Fin n) :
 /-- `T i` commutes with `Y i * (T i)⁻¹ * Y i`. -/
 private theorem commute_T_Y_mul_inv_mul_Y (i : Fin n) :
     Commute (d.T i) (d.Y i.castSucc * (d.T i)⁻¹ * d.Y i.castSucc) := by
-  have hP := d.T_mul_braidHom_mul_braidHom i
-  have hR := d.invBraidHom_mul_invBraidHom_mul_T i
-  have hW := d.T_last_mul_inv_π_sq (i := ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩) (j := ⟨0, i.pos⟩)
-    (Nat.sub_add_cancel i.pos) rfl
-  rw [d.Y_mul_inv_T_mul_Y i, Commute, SemiconjBy]
-  set P := d.braidHom (prodSigmaIco i n) * d.braidHom (prodSigmaIco i (n - 1))
-  set R := d.invBraidHom (prodSigmaIco 1 (i + 1)) * d.invBraidHom (prodSigmaIco 0 i)
-  calc d.T i * (P * d.π⁻¹ ^ 2 * R) = d.T i * P * d.π⁻¹ ^ 2 * R := by simp only [mul_assoc]
-    _ = P * (d.T ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩ * d.π⁻¹ ^ 2) * R := by
-      rw [hP]; simp only [mul_assoc]
-    _ = P * d.π⁻¹ ^ 2 * (d.T ⟨0, i.pos⟩ * R) := by rw [hW]; simp only [mul_assoc]
-    _ = P * d.π⁻¹ ^ 2 * R * d.T i := by rw [← hR]; simp only [mul_assoc]
+  -- `R` carries `T i` to `T 0`, `π⁻²` carries `T 0` to `T (n - 1)`, and `P` carries `T (n - 1)`
+  -- back to `T i`.
+  have hW := d.semiconjBy_inv_π_sq_T (i := ⟨n - 1, Nat.sub_lt i.pos Nat.one_pos⟩)
+    (j := ⟨0, i.pos⟩) (Nat.sub_add_cancel i.pos) rfl
+  rw [d.Y_mul_inv_T_mul_Y i]
+  exact (((d.semiconjBy_braidHom_mul_braidHom i).mul_left hW).mul_left
+    (d.semiconjBy_invBraidHom_mul_invBraidHom i)).symm
 
 /-- Adjacent elements `Y i` and `Y (i + 1)` commute. -/
 theorem commute_Y_castSucc_Y_succ (i : Fin n) : Commute (d.Y i.castSucc) (d.Y i.succ) := by
