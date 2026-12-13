@@ -70,14 +70,40 @@ theorem runMin_def (k : ℝ≥0 → ℝ) (t : ℝ≥0) :
     runMin k t = ⨅ r : Iic t, k r.val := by
   rfl
 
-/-- For a continuous path `k`, the values of `k` on `[0, t]` are bounded below. -/
-theorem bddBelow_range_comp_Iic {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
-    BddBelow (range fun r : Iic t ↦ k r.val) := by
-  have hIic : Iic t = Icc 0 t := by ext x; simp
-  have hcomp : IsCompact (k '' Iic t) := (hIic ▸ isCompact_Icc).image hk
-  refine hcomp.bddBelow.mono ?_
+private lemma Iic_eq_Icc_zero (t : ℝ≥0) : Iic t = Icc 0 t := by
+  ext x; simp
+
+private lemma bddBelow_range_comp_Icc {k : ℝ≥0 → ℝ} (hk : Continuous k) (a b : ℝ≥0) :
+    BddBelow (range fun r : Icc a b ↦ k r.val) := by
+  refine ((isCompact_Icc (a := a) (b := b)).image hk).bddBelow.mono ?_
   rintro _ ⟨r, rfl⟩
   exact ⟨r.val, r.property, rfl⟩
+
+private lemma bddBelow_range_comp_Iic {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
+    BddBelow (range fun r : Iic t ↦ k r.val) := by
+  refine ((Iic_eq_Icc_zero t ▸ isCompact_Icc).image hk).bddBelow.mono ?_
+  rintro _ ⟨r, rfl⟩
+  exact ⟨r.val, r.property, rfl⟩
+
+private lemma continuous_past (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) :
+    Continuous (fun r : ℝ≥0 ↦ g (s - r)) :=
+  g.continuous.comp (continuous_const.sub continuous_id)
+
+private lemma continuous_future (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) :
+    Continuous (fun r : ℝ≥0 ↦ g (s + r)) :=
+  g.continuous.comp (continuous_const.add continuous_id)
+
+private lemma toNNReal_coe_add (a : ℝ≥0) {v : ℝ} (hv : 0 ≤ v) :
+    ((a : ℝ) + v).toNNReal = a + v.toNNReal := by
+  rw [Real.toNNReal_add a.coe_nonneg hv, Real.toNNReal_coe]
+
+private lemma lt_toNNReal_of_coe_lt {a : ℝ≥0} {r : ℝ} (hr : 0 ≤ r) (h : (a : ℝ) < r) :
+    a < r.toNNReal :=
+  NNReal.coe_lt_coe.mp (by rwa [Real.coe_toNNReal r hr])
+
+private lemma toNNReal_lt_of_lt_coe {b : ℝ≥0} {r : ℝ} (hr : 0 ≤ r) (h : r < (b : ℝ)) :
+    r.toNNReal < b :=
+  NNReal.coe_lt_coe.mp (by rwa [Real.coe_toNNReal r hr])
 
 /-- `runMin k t ≤ k r` for every `r ≤ t` when `k` is continuous. -/
 theorem runMin_le {k : ℝ≥0 → ℝ} (hk : Continuous k) {r t : ℝ≥0} (hrt : r ≤ t) :
@@ -97,13 +123,13 @@ theorem le_runMin {k : ℝ≥0 → ℝ} {t : ℝ≥0} {c : ℝ} (hc : ∀ r ≤ 
 /-- A continuous path attains its running minimum on `[0, t]`. -/
 theorem exists_eq_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
     ∃ r ≤ t, k r = runMin k t := by
-  have hIic : Iic t = Icc 0 t := by ext x; simp
   obtain ⟨r, hr, hmin⟩ :=
-    (hIic ▸ isCompact_Icc).exists_isMinOn ⟨0, by simp⟩ hk.continuousOn
+    (Iic_eq_Icc_zero t ▸ isCompact_Icc).exists_isMinOn ⟨0, by simp⟩ hk.continuousOn
   refine ⟨r, hr, le_antisymm ?_ (runMin_le hk hr)⟩
   exact le_runMin fun x hx ↦ hmin hx
 
 /-- `runMin k 0 = k 0`. -/
+@[simp]
 theorem runMin_zero (k : ℝ≥0 → ℝ) : runMin k 0 = k 0 := by
   rw [runMin_def]
   let : Unique (Iic (0 : ℝ≥0)) :=
@@ -148,6 +174,7 @@ theorem branchHeight_symm (g : C(ℝ≥0, ℝ)) (s u : ℝ≥0) :
   rw [branchHeight_def, branchHeight_def, min_comm, max_comm]
 
 /-- `branchHeight g s s = g s`. -/
+@[simp]
 theorem branchHeight_self (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) :
     branchHeight g s s = g s := by
   rw [branchHeight_def]
@@ -163,15 +190,9 @@ theorem branchHeight_eq_runMin_sub (g : C(ℝ≥0, ℝ)) {s u : ℝ≥0} (hus : 
   rw [branchHeight_def, runMin_def]
   have hmin : min s u = u := min_eq_right hus
   have hmax : max s u = s := max_eq_left hus
-  have hcont : Continuous (fun r : ℝ≥0 ↦ g (s - r)) :=
-    g.continuous.comp (continuous_const.sub continuous_id)
   have : Nonempty (Icc (min s u) (max s u)) := ⟨⟨min s u, le_rfl, min_le_max⟩⟩
-  have hb1 : BddBelow (range fun r : Icc (min s u) (max s u) ↦ g r.val) := by
-    refine ((isCompact_Icc (a := min s u) (b := max s u)).image g.continuous).bddBelow.mono ?_
-    rintro _ ⟨r, rfl⟩
-    exact ⟨r.val, r.property, rfl⟩
-  have hb2 : BddBelow (range fun r : Iic (s - u) ↦ g (s - r.val)) :=
-    bddBelow_range_comp_Iic hcont (s - u)
+  have hb1 := bddBelow_range_comp_Icc g.continuous (min s u) (max s u)
+  have hb2 := bddBelow_range_comp_Iic (continuous_past g s) (s - u)
   refine le_antisymm (le_ciInf fun r ↦ ?_) (le_ciInf fun r ↦ ?_)
   · have hmem : s - r.val ∈ Icc (min s u) (max s u) := by
       rw [hmin, hmax]
@@ -191,15 +212,9 @@ theorem branchHeight_eq_runMin_add (g : C(ℝ≥0, ℝ)) {s u : ℝ≥0} (hsu : 
   rw [branchHeight_def, runMin_def]
   have hmin : min s u = s := min_eq_left hsu
   have hmax : max s u = u := max_eq_right hsu
-  have hcont : Continuous (fun r : ℝ≥0 ↦ g (s + r)) :=
-    g.continuous.comp (continuous_const.add continuous_id)
   have : Nonempty (Icc (min s u) (max s u)) := ⟨⟨min s u, le_rfl, min_le_max⟩⟩
-  have hb1 : BddBelow (range fun r : Icc (min s u) (max s u) ↦ g r.val) := by
-    refine ((isCompact_Icc (a := min s u) (b := max s u)).image g.continuous).bddBelow.mono ?_
-    rintro _ ⟨r, rfl⟩
-    exact ⟨r.val, r.property, rfl⟩
-  have hb2 : BddBelow (range fun r : Iic (u - s) ↦ g (s + r.val)) :=
-    bddBelow_range_comp_Iic hcont (u - s)
+  have hb1 := bddBelow_range_comp_Icc g.continuous (min s u) (max s u)
+  have hb2 := bddBelow_range_comp_Iic (continuous_future g s) (u - s)
   refine le_antisymm (le_ciInf fun r ↦ ?_) (le_ciInf fun r ↦ ?_)
   · have hmem : s + r.val ∈ Icc (min s u) (max s u) := by
       rw [hmin, hmax]
@@ -216,23 +231,17 @@ theorem branchHeight_le_right (g : C(ℝ≥0, ℝ)) (s u : ℝ≥0) :
     branchHeight g s u ≤ g u := by
   rcases le_total u s with hus | hsu
   · rw [branchHeight_eq_runMin_sub g hus]
-    have hcont : Continuous (fun r : ℝ≥0 ↦ g (s - r)) :=
-      g.continuous.comp (continuous_const.sub continuous_id)
-    simpa [tsub_tsub_cancel_of_le hus] using runMin_le_self hcont (s - u)
+    simpa [tsub_tsub_cancel_of_le hus] using runMin_le_self (continuous_past g s) (s - u)
   · rw [branchHeight_eq_runMin_add g hsu]
-    have hcont : Continuous (fun r : ℝ≥0 ↦ g (s + r)) :=
-      g.continuous.comp (continuous_const.add continuous_id)
-    simpa [add_tsub_cancel_of_le hsu] using runMin_le_self hcont (u - s)
+    simpa [add_tsub_cancel_of_le hsu] using runMin_le_self (continuous_future g s) (u - s)
 
 /-- `u ↦ branchHeight g s u` is continuous. -/
 theorem continuous_branchHeight_right (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) :
     Continuous (branchHeight g s) := by
   have h1 : Continuous (fun u : ℝ≥0 ↦ runMin (fun r ↦ g (s - r)) (s - u)) :=
-    (continuous_runMin (g.continuous.comp (continuous_const.sub continuous_id))).comp
-      (continuous_const.sub continuous_id)
+    (continuous_runMin (continuous_past g s)).comp (continuous_const.sub continuous_id)
   have h2 : Continuous (fun u : ℝ≥0 ↦ runMin (fun r ↦ g (s + r)) (u - s)) :=
-    (continuous_runMin (g.continuous.comp (continuous_const.add continuous_id))).comp
-      (continuous_id.sub continuous_const)
+    (continuous_runMin (continuous_future g s)).comp (continuous_id.sub continuous_const)
   have heq : branchHeight g s = fun u ↦
       if u ≤ s then runMin (fun r ↦ g (s - r)) (s - u)
       else runMin (fun r ↦ g (s + r)) (u - s) := by
@@ -242,20 +251,33 @@ theorem continuous_branchHeight_right (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) :
     · exact branchHeight_eq_runMin_add g (le_of_not_ge h)
   rw [heq]
   exact Continuous.if_le h1 h2 continuous_id continuous_const fun u hu ↦ by
-    simp [hu, runMin_zero]
+    simp [hu]
+
+private lemma measurableSet_branchHeight_lt (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) :
+    MeasurableSet {u : ℝ | branchHeight g s u.toNNReal < g u.toNNReal} :=
+  (isOpen_lt ((continuous_branchHeight_right g s).comp continuous_real_toNNReal)
+    (g.continuous.comp continuous_real_toNNReal)).measurableSet
 
 /-! ### Excursion intervals and excursions above the running minimum -/
 
 /-- `(a, b)` is an excursion interval of `k` above its running minimum. -/
-def IsExcursionInterval (k : ℝ≥0 → ℝ) (a b : ℝ≥0) : Prop :=
-  a < b ∧ k a = runMin k a ∧ k b = runMin k b ∧ ∀ u : ℝ≥0, a < u → u < b → runMin k u < k u
+structure IsExcursionInterval (k : ℝ≥0 → ℝ) (a b : ℝ≥0) : Prop where
+  /-- The interval is nonempty (`a < b`). -/
+  lt : a < b
+  /-- `k` attains its running minimum at the left endpoint `a`. -/
+  left_eq : k a = runMin k a
+  /-- `k` attains its running minimum at the right endpoint `b`. -/
+  right_eq : k b = runMin k b
+  /-- `k` lies strictly above its running minimum on the open interval `(a, b)`. -/
+  runMin_lt : ∀ u : ℝ≥0, a < u → u < b → runMin k u < k u
 
 /-- Defining equivalence for `IsExcursionInterval`. -/
 theorem isExcursionInterval_iff (k : ℝ≥0 → ℝ) (a b : ℝ≥0) :
     IsExcursionInterval k a b ↔
       a < b ∧ k a = runMin k a ∧ k b = runMin k b ∧
-        ∀ u : ℝ≥0, a < u → u < b → runMin k u < k u := by
-  rfl
+        ∀ u : ℝ≥0, a < u → u < b → runMin k u < k u :=
+  ⟨fun h ↦ ⟨h.lt, h.left_eq, h.right_eq, h.runMin_lt⟩,
+    fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- On an excursion interval `[a, b]` of a continuous path `k`, the running minimum is constant
 and equal to `k a`. -/
@@ -264,31 +286,31 @@ theorem IsExcursionInterval.runMin_eq {k : ℝ≥0 → ℝ} (hk : Continuous k) 
     runMin k u = k a := by
   have hlt : ∀ v, a ≤ v → v < b → runMin k v = k a := by
     intro v hav hvb
-    refine le_antisymm (h.2.1 ▸ antitone_runMin hk hav) ?_
+    refine le_antisymm (h.left_eq ▸ antitone_runMin hk hav) ?_
     by_contra hcontr
     push Not at hcontr
     obtain ⟨r, hrv, hkr⟩ := exists_eq_runMin hk v
     have har : a < r := by
       by_contra hra
       have hle : runMin k a ≤ k r := runMin_le hk (not_lt.mp hra)
-      linarith [h.2.1]
+      linarith [h.left_eq]
     have hrb : r < b := lt_of_le_of_lt hrv hvb
-    have hstrict := h.2.2.2 r har hrb
+    have hstrict := h.runMin_lt r har hrb
     linarith [antitone_runMin hk hrv, hkr]
   rcases lt_or_eq_of_le hub with hlt' | rfl
   · exact hlt u hau hlt'
-  · have : (𝓝[<] u).NeBot := nhdsLT_neBot_of_exists_lt ⟨a, h.1⟩
+  · have : (𝓝[<] u).NeBot := nhdsLT_neBot_of_exists_lt ⟨a, h.lt⟩
     have htend : Tendsto (runMin k) (𝓝[<] u) (𝓝 (runMin k u)) :=
       (continuous_runMin hk).continuousAt.mono_left nhdsWithin_le_nhds
     have hev : (fun v ↦ runMin k v) =ᶠ[𝓝[<] u] fun _ ↦ k a := by
-      filter_upwards [Ioo_mem_nhdsLT h.1] with v hv
+      filter_upwards [Ioo_mem_nhdsLT h.lt] with v hv
       exact hlt v (le_of_lt hv.1) hv.2
     exact tendsto_nhds_unique htend (tendsto_const_nhds.congr' hev.symm)
 
 /-- At the right endpoint of an excursion interval of a continuous path, `k b = k a`. -/
 theorem IsExcursionInterval.apply_right {k : ℝ≥0 → ℝ} (hk : Continuous k) {a b : ℝ≥0}
     (h : IsExcursionInterval k a b) : k b = k a :=
-  h.2.2.1.trans (h.runMin_eq hk (le_of_lt h.1) le_rfl)
+  h.right_eq.trans (h.runMin_eq hk (le_of_lt h.lt) le_rfl)
 
 /-- Two distinct excursion intervals of `k` have disjoint open interiors. -/
 theorem IsExcursionInterval.disjoint {k : ℝ≥0 → ℝ} {a b a' b' : ℝ≥0}
@@ -301,21 +323,21 @@ theorem IsExcursionInterval.disjoint {k : ℝ≥0 → ℝ} {a b a' b' : ℝ≥0}
   have ha'b : a' < b := by exact_mod_cast hx'.1.trans hx.2
   have ha : a = a' := by
     rcases lt_trichotomy a a' with hlt | heq | hgt
-    · exact absurd h'.2.1 (ne_of_gt (h.2.2.2 a' hlt ha'b))
+    · exact absurd h'.left_eq (ne_of_gt (h.runMin_lt a' hlt ha'b))
     · exact heq
-    · exact absurd h.2.1 (ne_of_gt (h'.2.2.2 a hgt hab'))
+    · exact absurd h.left_eq (ne_of_gt (h'.runMin_lt a hgt hab'))
   have hb : b = b' := by
     rcases lt_trichotomy b b' with hlt | heq | hgt
-    · exact absurd h.2.2.1 (ne_of_gt (h'.2.2.2 b (ha ▸ h.1) hlt))
+    · exact absurd h.right_eq (ne_of_gt (h'.runMin_lt b (ha ▸ h.lt) hlt))
     · exact heq
-    · exact absurd h'.2.2.1 (ne_of_gt (h.2.2.2 b' (ha ▸ h'.1) hgt))
+    · exact absurd h'.right_eq (ne_of_gt (h.runMin_lt b' (ha ▸ h'.lt) hgt))
   exact hne (Prod.ext ha hb)
 
 /-- The set of excursion intervals of any path `k : ℝ≥0 → ℝ` is countable. -/
 theorem countable_isExcursionInterval (k : ℝ≥0 → ℝ) :
     Countable {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} := by
   choose q hq using fun p : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} ↦
-    exists_rat_btwn (show (p.val.1 : ℝ) < (p.val.2 : ℝ) from p.property.1)
+    exists_rat_btwn (show (p.val.1 : ℝ) < (p.val.2 : ℝ) from p.property.lt)
   refine Function.Injective.countable (f := q) fun p₁ p₂ hqeq ↦ ?_
   by_contra hne
   have hdisj := p₁.property.disjoint p₂.property (fun h ↦ hne (Subtype.ext h))
@@ -357,15 +379,10 @@ theorem IsExcursionInterval.right_le {k : ℝ≥0 → ℝ} {T : ℝ≥0}
   by_contra hTb
   have hlt : T < b := not_le.mp hTb
   by_cases haT : a < T
-  · exact absurd (hT T le_rfl) (ne_of_gt (h.2.2.2 T haT hlt))
-  · have hab : (a : ℝ) < (b : ℝ) := h.1
-    have hmid_coe : (((a + b) / 2 : ℝ≥0) : ℝ) = ((a : ℝ) + (b : ℝ)) / 2 := by push_cast; rfl
-    have hmid1 : a < (a + b) / 2 := by
-      exact_mod_cast (by rw [hmid_coe]; linarith : (a : ℝ) < (((a + b) / 2 : ℝ≥0) : ℝ))
-    have hmid2 : (a + b) / 2 < b := by
-      exact_mod_cast (by rw [hmid_coe]; linarith : (((a + b) / 2 : ℝ≥0) : ℝ) < (b : ℝ))
-    have hTmid : T ≤ (a + b) / 2 := (not_lt.mp haT).trans (le_of_lt hmid1)
-    exact absurd (hT _ hTmid) (ne_of_gt (h.2.2.2 _ hmid1 hmid2))
+  · exact absurd (hT T le_rfl) (ne_of_gt (h.runMin_lt T haT hlt))
+  · obtain ⟨m, ham, hmb⟩ := exists_between h.lt
+    have hTm : T ≤ m := (not_lt.mp haT).trans (le_of_lt ham)
+    exact absurd (hT m hTm) (ne_of_gt (h.runMin_lt m ham hmb))
 
 /-- The open excursion intervals of a continuous path `k` with `k = runMin k` on `[T, ∞)` union
 to `{r ∈ (0, T) | runMin k r < k r}`. -/
@@ -380,13 +397,8 @@ theorem iUnion_isExcursionInterval {k : ℝ≥0 → ℝ} (hk : Continuous k)
   · rintro ⟨⟨⟨a, b⟩, hi⟩, har, hrb⟩
     have hr0 : 0 < r := lt_of_le_of_lt a.coe_nonneg har
     have hrT : r < (T : ℝ) := lt_of_lt_of_le hrb (hi.right_le hT)
-    have ha_lt : a < r.toNNReal := by
-      exact_mod_cast (by simpa [Real.coe_toNNReal r (le_of_lt hr0)] using har :
-        (a : ℝ) < r.toNNReal)
-    have hr_lt : r.toNNReal < b := by
-      exact_mod_cast (by simpa [Real.coe_toNNReal r (le_of_lt hr0)] using hrb :
-        r.toNNReal < (b : ℝ))
-    exact ⟨⟨hr0, hrT⟩, hi.2.2.2 _ ha_lt hr_lt⟩
+    exact ⟨⟨hr0, hrT⟩, hi.runMin_lt _ (lt_toNNReal_of_coe_lt hr0.le har)
+      (toNNReal_lt_of_lt_coe hr0.le hrb)⟩
   · rintro ⟨⟨hr0, _⟩, hlt⟩
     obtain ⟨a, b, hi, ⟨har, hrb⟩, _⟩ := exists_isExcursionInterval_of_lt hk hT hlt
     refine ⟨⟨⟨a, b⟩, hi⟩, ?_, ?_⟩
@@ -410,8 +422,8 @@ theorem excursionAbove_apply_of_continuous {k : ℝ≥0 → ℝ} (hk : Continuou
 
 /-- On an excursion interval `(a, b)` of a continuous path `k`, the excursion `excursionAbove k a b`
 is strictly positive on `ℝ≥0` (read via `Real.toNNReal`) precisely on `(0, b - a)`. -/
-theorem excursionAbove_pos_set {k : ℝ≥0 → ℝ} (hk : Continuous k) {a b : ℝ≥0}
-    (h : IsExcursionInterval k a b) :
+theorem IsExcursionInterval.setOf_excursionAbove_pos_eq_Ioo {k : ℝ≥0 → ℝ} (hk : Continuous k)
+    {a b : ℝ≥0} (h : IsExcursionInterval k a b) :
     {v : ℝ | 0 ≤ v ∧ 0 < excursionAbove k a b v.toNNReal} = Ioo (0 : ℝ) ((b : ℝ) - (a : ℝ)) := by
   ext v
   simp only [mem_ofPred_eq, mem_Ioo, excursionAbove_apply_of_continuous hk, sub_pos]
@@ -420,30 +432,27 @@ theorem excursionAbove_pos_set {k : ℝ≥0 → ℝ} (hk : Continuous k) {a b : 
     have hv_pos : 0 < v := by
       refine lt_of_le_of_ne hv0 ?_
       rintro rfl
-      simp [min_eq_left (le_of_lt h.1)] at hgt
+      simp [min_eq_left (le_of_lt h.lt)] at hgt
     have hv_lt : v < (b : ℝ) - (a : ℝ) := by
       by_contra hge
-      have hmin : min (a + v.toNNReal) b = b := min_eq_right (by
-        have : (b : ℝ) ≤ (a : ℝ) + v := by linarith
-        exact_mod_cast (by simpa [Real.coe_toNNReal v hv0] using this :
-          (b : ℝ) ≤ (a : ℝ) + v.toNNReal))
+      have hmin : min (a + v.toNNReal) b = b := min_eq_right <|
+        NNReal.coe_le_coe.mp (by rw [NNReal.coe_add, Real.coe_toNNReal v hv0]; linarith)
       rw [hmin, h.apply_right hk] at hgt
       exact lt_irrefl _ hgt
     exact ⟨hv_pos, hv_lt⟩
   · rintro ⟨hv0, hvlt⟩
     refine ⟨le_of_lt hv0, ?_⟩
     have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv0)
-    have havb : a + v.toNNReal < b := by
-      have : (a : ℝ) + v < (b : ℝ) := by linarith
-      exact_mod_cast (by simpa [Real.coe_toNNReal v (le_of_lt hv0)] using this :
-        (a : ℝ) + v.toNNReal < (b : ℝ))
+    have havb : a + v.toNNReal < b :=
+      NNReal.coe_lt_coe.mp (by rw [NNReal.coe_add, Real.coe_toNNReal v hv0.le]; linarith)
     rw [min_eq_left (le_of_lt havb), ← h.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
-    exact h.2.2.2 _ hav havb
+    exact h.runMin_lt _ hav havb
 
 /-! ### Graft point measure and spine-plus-grafts decomposition -/
 
 /-- The point measure `P^k = ∑ δ_{(k a, excursionAbove k a b)}` on `ℝ × C(ℝ≥0, ℝ)` over the
-excursion intervals `(a, b)` of `k` above its running minimum (Duquesne–Le Gall 2005, p. 28). -/
+excursion intervals `(a, b)` of `k` above its running minimum (Duquesne–Le Gall 2005, §4.2,
+(31)). -/
 def graftPointMeasure (k : ℝ≥0 → ℝ) : Measure (ℝ × C(ℝ≥0, ℝ)) :=
   Measure.sum fun i : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} ↦
     Measure.dirac (k i.val.1, excursionAbove k i.val.1 i.val.2)
@@ -493,18 +502,16 @@ theorem lintegral_graftPointMeasure_excursion {k : ℝ≥0 → ℝ} (hk : Contin
       ∫⁻ r in Ioo (i.val.1 : ℝ) (i.val.2 : ℝ),
         G (runMin k r.toNNReal, k r.toNNReal - runMin k r.toNNReal) := by
     intro ⟨⟨a, b⟩, hi⟩
-    rw [excursionAbove_pos_set hk hi, ← lintegral_indicator measurableSet_Ioo,
+    rw [hi.setOf_excursionAbove_pos_eq_Ioo hk, ← lintegral_indicator measurableSet_Ioo,
       ← lintegral_indicator measurableSet_Ioo]
     conv_rhs => rw [← lintegral_add_left_eq_self _ (a : ℝ)]
     refine lintegral_congr fun v ↦ ?_
     by_cases hv : v ∈ Ioo (0 : ℝ) ((b : ℝ) - (a : ℝ))
     · have hmem : (a : ℝ) + v ∈ Ioo (a : ℝ) (b : ℝ) := ⟨by linarith [hv.1], by linarith [hv.2]⟩
-      have hnn : ((a : ℝ) + v).toNNReal = a + v.toNNReal := by
-        rw [Real.toNNReal_add a.coe_nonneg (le_of_lt hv.1), Real.toNNReal_coe]
+      have hnn := toNNReal_coe_add a hv.1.le
       have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv.1)
-      have havb : a + v.toNNReal < b := by
-        exact_mod_cast (by simpa [Real.coe_toNNReal v (le_of_lt hv.1)] using hmem.2 :
-          (a : ℝ) + v.toNNReal < (b : ℝ))
+      have havb : a + v.toNNReal < b :=
+        NNReal.coe_lt_coe.mp (by rw [NNReal.coe_add, Real.coe_toNNReal v hv.1.le]; exact hmem.2)
       simp only [indicator_of_mem hv, indicator_of_mem hmem,
         excursionAbove_apply_of_continuous hk, min_eq_left (le_of_lt havb), hnn,
         hi.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
@@ -527,7 +534,7 @@ theorem lintegral_graftPointMeasure_past {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} 
           branchHeight g s u.toNNReal < g u.toNNReal},
         G (branchHeight g s u.toNNReal, g u.toNNReal - branchHeight g s u.toNNReal) := by
   let kL : ℝ≥0 → ℝ := fun r ↦ g (s - r)
-  have hkL : Continuous kL := g.continuous.comp (continuous_const.sub continuous_id)
+  have hkL : Continuous kL := continuous_past g s
   have hTL : ∀ r, s ≤ r → kL r = runMin kL r := fun r hr ↦
     le_antisymm (by simp only [kL, tsub_eq_zero_of_le hr, hg0]; exact le_runMin fun _ _ ↦ hnn _)
       (runMin_le_self hkL r)
@@ -538,9 +545,7 @@ theorem lintegral_graftPointMeasure_past {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} 
   have hmeas1 : MeasurableSet S₁ := measurableSet_Ioo.inter (isOpen_lt
     ((continuous_runMin hkL).comp continuous_real_toNNReal)
     (hkL.comp continuous_real_toNNReal)).measurableSet
-  have hmeas2 : MeasurableSet S₂ := measurableSet_Ioo.inter (isOpen_lt
-    ((continuous_branchHeight_right g s).comp continuous_real_toNNReal)
-    (g.continuous.comp continuous_real_toNNReal)).measurableSet
+  have hmeas2 : MeasurableSet S₂ := measurableSet_Ioo.inter (measurableSet_branchHeight_lt g s)
   rw [← lintegral_indicator hmeas1, ← lintegral_indicator hmeas2]
   conv_lhs => rw [← lintegral_sub_left_eq_self _ (s : ℝ)]
   refine lintegral_congr fun u ↦ ?_
@@ -586,7 +591,7 @@ theorem lintegral_graftPointMeasure_future {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0
       ∫⁻ u in {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧ branchHeight g s u.toNNReal < g u.toNNReal},
         G (branchHeight g s u.toNNReal, g u.toNNReal - branchHeight g s u.toNNReal) := by
   let kR : ℝ≥0 → ℝ := fun r ↦ g (s + r)
-  have hkR : Continuous kR := g.continuous.comp (continuous_const.add continuous_id)
+  have hkR : Continuous kR := continuous_future g s
   have hTR : ∀ r, ζ - s ≤ r → kR r = runMin kR r := fun r hr ↦ by
     have h0 : kR r = 0 := hζ (s + r) (by
       rcases le_total s ζ with hs | hs
@@ -600,9 +605,7 @@ theorem lintegral_graftPointMeasure_future {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0
       (hkR.comp continuous_real_toNNReal)).measurableSet
   have hmeas2 : MeasurableSet
       {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧ branchHeight g s u.toNNReal < g u.toNNReal} :=
-    measurableSet_Ioo.inter (isOpen_lt
-      ((continuous_branchHeight_right g s).comp continuous_real_toNNReal)
-      (g.continuous.comp continuous_real_toNNReal)).measurableSet
+    measurableSet_Ioo.inter (measurableSet_branchHeight_lt g s)
   rw [← lintegral_indicator hmeas1, ← lintegral_indicator hmeas2]
   conv_rhs => rw [← lintegral_add_left_eq_self _ (s : ℝ)]
   refine lintegral_congr fun r ↦ ?_
@@ -614,8 +617,7 @@ theorem lintegral_graftPointMeasure_future {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0
     have hsr : (s : ℝ) + r < (ζ : ℝ) := by
       have : r < (ζ : ℝ) - (s : ℝ) := by simpa [NNReal.coe_sub hsζ] using hr.1.2
       linarith
-    have hadd : ((s : ℝ) + r).toNNReal = s + r.toNNReal := by
-      rw [Real.toNNReal_add s.coe_nonneg (le_of_lt hr.1.1), Real.toNNReal_coe]
+    have hadd := toNNReal_coe_add s hr.1.1.le
     have hmem : (s : ℝ) + r ∈ {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧
         branchHeight g s u.toNNReal < g u.toNNReal} := by
       refine ⟨⟨by linarith [hr.1.1], hsr⟩, ?_⟩
@@ -629,13 +631,12 @@ theorem lintegral_graftPointMeasure_future {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0
       have hr0 : 0 < r := by linarith
       have hsζ : s ≤ ζ := by exact_mod_cast (by linarith : (s : ℝ) ≤ (ζ : ℝ))
       have hrζ : r < ((ζ - s : ℝ≥0) : ℝ) := by rw [NNReal.coe_sub hsζ]; linarith
-      have hadd : ((s : ℝ) + r).toNNReal = s + r.toNNReal := by
-        rw [Real.toNNReal_add s.coe_nonneg (le_of_lt hr0), Real.toNNReal_coe]
+      have hadd := toNNReal_coe_add s hr0.le
       rw [hadd, branchHeight_eq_runMin_add g le_self_add, add_tsub_cancel_left] at hlt
       exact hr ⟨⟨hr0, hrζ⟩, hlt⟩
     rw [indicator_of_notMem hr, indicator_of_notMem hnot]
 
-/-- **The grafted subtrees are the excursions of the two marked paths** (Duquesne–Le Gall 2005,
+/-- **Spine-plus-grafts decomposition of the Lebesgue integral** (Duquesne–Le Gall 2005, §4.2,
 (31)): for a continuous nonnegative height path `g` with `g 0 = 0` and `g = 0` on `[ζ, ∞)`, the
 integral of `G (branchHeight g s u, g u - branchHeight g s u)` over `(0, ζ)` decomposes into the
 integral over the ancestral spine `{u ∈ (0, ζ) | g u = branchHeight g s u}` plus the sum over the
@@ -655,9 +656,7 @@ theorem lintegral_branchHeight_eq {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} (hg0 : 
   let B := {u : ℝ | u ∈ Ioo (0 : ℝ) (min (s : ℝ) (ζ : ℝ)) ∧
     branchHeight g s u.toNNReal < g u.toNNReal}
   let C := {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧ branchHeight g s u.toNNReal < g u.toNNReal}
-  have hltMeas : MeasurableSet {u : ℝ | branchHeight g s u.toNNReal < g u.toNNReal} :=
-    (isOpen_lt ((continuous_branchHeight_right g s).comp continuous_real_toNNReal)
-      (g.continuous.comp continuous_real_toNNReal)).measurableSet
+  have hltMeas := measurableSet_branchHeight_lt g s
   have hmeasB : MeasurableSet B := measurableSet_Ioo.inter hltMeas
   have hmeasC : MeasurableSet C := measurableSet_Ioo.inter hltMeas
   have hdisjBC : Disjoint B C := Set.disjoint_left.mpr fun u hB hC ↦ by
@@ -675,7 +674,7 @@ theorem lintegral_branchHeight_eq {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} (hg0 : 
       · right
         rcases lt_trichotomy u (s : ℝ) with hus | rfl | hsu
         · exact Or.inl ⟨⟨hu0, lt_min hus huζ⟩, hlt⟩
-        · simp [Real.toNNReal_coe, branchHeight_self] at hlt
+        · simp [Real.toNNReal_coe] at hlt
         · exact Or.inr ⟨⟨hsu, huζ⟩, hlt⟩
       · exact Or.inl ⟨⟨hu0, huζ⟩, heq.symm⟩
     · rintro (⟨h, _⟩ | ⟨⟨h1, h2⟩, _⟩ | ⟨⟨h1, h2⟩, _⟩)
