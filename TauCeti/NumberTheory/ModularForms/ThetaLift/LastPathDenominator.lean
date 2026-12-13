@@ -75,7 +75,7 @@ theorem log_lastPathEdgeDenominator_le (D : AdmissibleData P vacuumBound x) {f n
   have hb : 1 ≤ (D.b : ℝ) := by exact_mod_cast D.b_pos
   have hd : log (P.d : ℝ) ≤ x := calc
     _ ≤ P.constantBound vacuumBound := P.log_d_le_constantBound vacuumBound
-    _ ≤ log (D.b : ℝ) := P.constantBound_le_log vacuumBound D.constant_le
+    _ ≤ log (D.b : ℝ) := D.constantBound_le_log_b
     _ ≤ x := hlog
   have hp₀ : (D.p₀ : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr D.prime_p₀.ne_zero
   have hp₁ : (D.p₁ : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr D.prime_p₁.ne_zero

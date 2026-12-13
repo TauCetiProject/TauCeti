@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Polynomial.XPow.SubC
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.FieldTheory.SeparableDegree
 import TauCeti.FieldTheory.Minpoly
+import TauCeti.FieldTheory.Minpoly.DegreeBound
 
 /-!
 # Binomial extensions and valuative irreducibility
@@ -28,6 +29,8 @@ binomial extensions. Elementary root-set and splitting facts are in
 
 * `IntermediateField.adjoin_rootSet_X_pow_two_sub_C`: a square root of `a` generates the root-set
   adjunction of `X ^ 2 - C a`.
+* `TauCeti.finiteDimensional_of_pow_eq_of_adjoin_eq_top`: a root of `X ^ n - C a` with `n ≠ 0`
+  generates a finite extension.
 * `TauCeti.isSeparable_of_pow_eq_of_adjoin_eq_top`: a root of `X ^ n - C a` with `n` invertible
   generates a separable extension.
 * `TauCeti.natCast_ne_zero_of_pow_eq_of_finrank_eq`: conversely, if a root of `X ^ n - C a`
@@ -75,6 +78,15 @@ theorem _root_.IntermediateField.adjoin_rootSet_X_pow_two_sub_C
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hx'.trans hδ.symm) with h | h
   · exact h ▸ IntermediateField.mem_adjoin_simple_self F δ
   · exact h ▸ neg_mem (IntermediateField.mem_adjoin_simple_self F δ)
+
+/-- **A radical extension is finite**: if `y` generates `E` over `F` with `y ^ n = a` for some
+`n ≠ 0`, then `E / F` is finite, since `y` is integral as a root of `X ^ n - C a`. -/
+theorem finiteDimensional_of_pow_eq_of_adjoin_eq_top {y : E} {n : ℕ} (hn : n ≠ 0)
+    (hy : y ^ n = algebraMap F E a) (hgen : F⟮y⟯ = ⊤) : FiniteDimensional F E := by
+  have hint : IsIntegral F y := .of_pow (Nat.pos_of_ne_zero hn) (hy ▸ isIntegral_algebraMap)
+  refine Module.finite_of_finrank_pos ?_
+  rw [← IntermediateField.finrank_top', ← hgen, IntermediateField.adjoin.finrank hint]
+  exact minpoly.natDegree_pos hint
 
 /-- **A radical extension with invertible exponent is separable**: if `y` generates `E` over `F`
 with `y ^ n = a`, and `n` is invertible in `F`, then `E / F` is separable, since `y` is a root of
@@ -129,18 +141,15 @@ theorem _root_.Valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one (v : Valuatio
     Irreducible (X ^ n - C a) := by
   have hpos : 0 < n := Nat.pos_of_ne_zero hn
   have hne : X ^ n - C a ≠ 0 := X_pow_sub_C_ne_zero hpos a
-  have hnu : ¬IsUnit (X ^ n - C a) := by
-    rw [Polynomial.isUnit_iff_degree_eq_zero, degree_X_pow_sub_C hpos, Nat.cast_eq_zero]
-    exact hn
-  obtain ⟨g, hg, hg'⟩ := WfDvdMonoid.exists_irreducible_factor hnu hne
-  suffices natDegree g = n from (associated_of_dvd_of_natDegree_le hg' hne
-    (this.trans (natDegree_X_pow_sub_C a).symm).ge).irreducible hg
+  apply irreducible_of_finrank_adjoinRoot ((natDegree_X_pow_sub_C a).symm ▸ hpos)
+  intro g hg hg'
+  have hdim : Module.finrank F (AdjoinRoot g) = g.natDegree := finrank_quotient_span_eq_natDegree
+  rw [natDegree_X_pow_sub_C, hdim]
   -- The norm `N` of a root of `g` satisfies `N ^ n = a ^ deg g`.
   have key : (Algebra.norm F (AdjoinRoot.root g)) ^ n = a ^ g.natDegree := by
     have := eval₂_eq_zero_of_dvd_of_eval₂_eq_zero _ _ hg' (AdjoinRoot.eval₂_root g)
     rw [eval₂_sub, eval₂_pow, eval₂_C, eval₂_X, sub_eq_zero] at this
-    rw [← map_pow, this, ← AdjoinRoot.algebraMap_eq, Algebra.norm_algebraMap,
-      (AdjoinRoot.powerBasis hg.ne_zero).finrank, AdjoinRoot.powerBasis_dim hg.ne_zero]
+    rw [← map_pow, this, ← AdjoinRoot.algebraMap_eq, Algebra.norm_algebraMap, hdim]
   -- Taking orders, `n` divides `deg g · ord_v a`, hence `deg g`.
   have hord : (n : ℤ) * v.ord (Algebra.norm F (AdjoinRoot.root g)) =
       g.natDegree * v.ord a := by

@@ -155,7 +155,7 @@ where `ρ(σ)` is the cycle type of `σ`. -/
 theorem char_weylRepOfShape_ofPartition_diagonal_eq_sum_spechtChar {d : ℕ} (μ : d.Partition)
     (x : Fin n → kˣ) :
     Representation.character (V := (weylModuleOfShape k n (ofPartition μ)).toSubmodule)
-        (weylRepOfShape k n (ofPartition μ)) (diagGL x) =
+        (weylRepOfShape k n (ofPartition μ)) (Matrix.GeneralLinearGroup.diagonal x) =
       (d.factorial : k)⁻¹ * eval (fun i => (x i : k))
         (∑ σ : Equiv.Perm (Fin d), spechtChar μ σ • psumPart (Fin n) k σ.partition) := by
   simp_rw [char_weylRepOfShape_ofPartition_eq_sum_spechtChar,
@@ -166,7 +166,7 @@ Frobenius-characteristic expression in the power sums: the `FDRep` form of
 `TauCeti.char_weylRepOfShape_ofPartition_diagonal_eq_sum_spechtChar`. -/
 theorem char_weylFDRepOfShape_ofPartition_diagonal_eq_sum_spechtChar {d : ℕ} (μ : d.Partition)
     (x : Fin n → kˣ) :
-    (weylFDRepOfShape k n (ofPartition μ)).character (diagGL x) =
+    (weylFDRepOfShape k n (ofPartition μ)).character (Matrix.GeneralLinearGroup.diagonal x) =
       (d.factorial : k)⁻¹ * eval (fun i => (x i : k))
         (∑ σ : Equiv.Perm (Fin d), spechtChar μ σ • psumPart (Fin n) k σ.partition) :=
   char_weylRepOfShape_ofPartition_diagonal_eq_sum_spechtChar μ x
@@ -214,8 +214,9 @@ dimension of the Specht module `S^μ`. -/
 theorem sum_finrank_spechtModule_mul_finrank_weylModuleOfShape (n d : ℕ) :
     ∑ μ : d.Partition, finrank ℚ (spechtModule (R := ℚ) μ) *
         finrank k (weylModuleOfShape k n (ofPartition μ)).toSubmodule = n ^ d := by
-  have h := sum_finrank_spechtModule_mul_char_weylRepOfShape_ofPartition (k := k) (n := n) d 1
-  simp only [Representation.char_one, finrank_tensorPower] at h
-  exact_mod_cast h
+  have h := sum_finrank_spechtModule_mul_char_weylFDRepOfShape_ofPartition (k := k) (n := n) d 1
+  simp only [FDRep.char_one] at h
+  rw [← finrank_tensorPower (R := k)]
+  exact Nat.cast_injective (R := k) (by push_cast; exact h)
 
 end TauCeti

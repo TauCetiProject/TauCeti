@@ -537,7 +537,7 @@ theorem eq_zero_of_cohomologyMap_subtypeVal_eq_zero_of_isClopen {U : Set X} (hU 
       0 := by
     have : (1 - LocallyConstant.charFn Λ hU).comap (ContinuousMap.subtypeVal U) = 0 := by
       ext z
-      simp [LocallyConstant.sub_apply, LocallyConstant.coe_charFn]
+      simp [LocallyConstant.coe_charFn]
     rw [← cohomologyZeroIso_inv_one (R := R), ← map_sub, cohomologyMap_cohomologyZeroIso_inv_apply,
       this, map_zero]
   -- So `c = c ⌣ χ + c ⌣ (1 - χ)` is a sum of two cup products vanishing on `U ∪ Uᶜ`.

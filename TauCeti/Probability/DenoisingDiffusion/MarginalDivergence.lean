@@ -8,7 +8,6 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.DenoisingDiffusion.ForwardChain
 
-import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.Gaussian
 
@@ -22,8 +21,8 @@ and the cumulative signal level. For an initial law with finite second moment, t
 marginals converge in Kullback–Leibler divergence to the standard Gaussian as the cumulative
 signal tends to zero.
 
-The bound uses `InformationTheory.klDiv_map_le` on the joint law of the input and noised output,
-`TauCeti.klDiv_compProd_right` to average the conditional divergences, and
+The bound uses `TauCeti.klDiv_comp_le_lintegral` to bound the divergence of the mixture by the
+average of the divergences of its components, and
 `TauCeti.klDiv_multivariateGaussian_smul_one` to evaluate them.
 
 ## References
@@ -64,12 +63,9 @@ theorem klDiv_noiseKernel_comp_le (μ : Measure (EuclideanSpace ℝ ι)) [IsProb
     (hint : Integrable (fun x ↦ ‖x‖ ^ 2) μ) :
     klDiv (noiseKernel a ∘ₘ μ) (stdGaussian (EuclideanSpace ℝ ι)) ≤
       ENNReal.ofReal ((a * M - Fintype.card ι * a - Fintype.card ι * Real.log (1 - a)) / 2) := by
-  let ν := stdGaussian (EuclideanSpace ℝ ι)
-  have hν : (μ ⊗ₘ Kernel.const _ ν).map Prod.snd = ν := by
-    simp [Measure.compProd_const]
-  have hdata := klDiv_map_le (μ ⊗ₘ noiseKernel a) (μ ⊗ₘ Kernel.const _ ν) measurable_snd
-  rw [hν, ← Measure.snd, Measure.snd_compProd, klDiv_compProd_right] at hdata
-  simp only [Kernel.const_apply, ν, klDiv_noiseKernel_stdGaussian ha₀ ha₁] at hdata
+  have hdata := klDiv_comp_le_lintegral (κ := noiseKernel a) (μ := μ)
+    (stdGaussian (EuclideanSpace ℝ ι))
+  simp only [klDiv_noiseKernel_stdGaussian ha₀ ha₁] at hdata
   refine hdata.trans ?_
   set d := (Fintype.card ι : ℝ)
   let c := d * (-a - Real.log (1 - a))

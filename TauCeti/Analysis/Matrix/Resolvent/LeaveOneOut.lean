@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # Leave-one-out formula for Hermitian resolvents

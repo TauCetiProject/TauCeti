@@ -49,6 +49,8 @@ the tangent map of multiplication, it is differentiable wherever `V` is.
   smooth.
 * `contMDiff_mulInvariantVectorField_modelSpace`: the invariant vector field is jointly `C^m` in
   its model-space generator and group argument when multiplication is `C^n` and `m + 1 ≤ n`.
+* `TauCeti.mfderiv_one_inv_mul_apply`: at the identity, translating back to the identity is the
+  identity map.
 * `TauCeti.mfderiv_inv_mul_mulInvariantVectorField`,
   `TauCeti.mulInvariantVectorField_mfderiv_inv_mul`: translating to the identity and the invariant
   vector field construction are inverse to each other at each point; hence every tangent vector is
@@ -298,6 +300,16 @@ section Translation
 
 variable [ContMDiffMul I 1 G]
 
+omit [ContMDiffMul I 1 G] in
+/-- At the identity, translating back to the identity is the identity map of `T₁G`. -/
+theorem mfderiv_one_inv_mul_apply (u : TangentSpace I (1 : G)) :
+    mfderiv I I ((1 : G)⁻¹ * ·) 1 u = u := by
+  rw [show ((1 : G)⁻¹ * ·) = id from funext fun _ ↦ by simp, mfderiv_id]
+  -- The identity of `T₁G` now acts on `u` with target fibre `TangentSpace I (id 1)`, so
+  -- `ContinuousLinearMap.id_apply` does not rewrite syntactically; both fibres unfold to the
+  -- model space `E`, and `exact` checks the statement up to that unfolding.
+  exact ContinuousLinearMap.id_apply u
+
 /-- Translating the value at `g` of an invariant vector field back to the identity recovers its
 generator. -/
 theorem mfderiv_inv_mul_mulInvariantVectorField (w : GroupLieAlgebra I G) (g : G) :
@@ -426,7 +438,7 @@ theorem _root_.MDifferentiableAt.leftMaurerCartanEval [LieGroup I 2 G]
     simp only [map_zero, zero_add]
     rw [inv_mul_cancel]
     rfl
-  refine ((mdifferentiableAt_totalSpace I F).mp hF).2.congr_of_eventuallyEq
+  refine ((mdifferentiableAt_totalSpace_iff I F).mp hF).2.congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun g ↦ ?_)
   -- In the trivialization at `1`, the fibre coordinate of a vector over `1` is the vector itself.
   have h := Trivialization.continuousLinearMapAt_apply_of_mem 𝕜

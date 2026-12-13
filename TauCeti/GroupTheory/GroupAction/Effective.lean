@@ -19,7 +19,8 @@ need not imply effectiveness of every local germ.
 
 The quotient action uses Mathlib's `QuotientGroup.kerLift` and `MulAction.compHom`. We also record
 `MulAction.orderOf_toPerm` (for a faithful action, an element has the same order as its induced
-permutation) and `FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a
+permutation), `MulAction.mem_ker_toPermHom_iff` (the action kernel consists of the elements fixing
+every point) and `FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a
 faithfully acting type that are compatible with the same injective map are equal.
 
 ## References
@@ -73,6 +74,12 @@ theorem _root_.FaithfulSMul.eq_of_smul_eq_smul_of_injective {Γ Γ' Ω Ω' : Typ
 /-- The action kernel is the intersection of all point stabilizers. -/
 theorem ker_toPermHom_eq_iInf_stabilizer : (toPermHom G X).ker = ⨅ x : X, stabilizer G x := by
   ext
+  simp [Equiv.ext_iff]
+
+variable {G X} in
+/-- An element lies in the action kernel exactly when it fixes every point. -/
+theorem _root_.MulAction.mem_ker_toPermHom_iff {g : G} :
+    g ∈ (toPermHom G X).ker ↔ ∀ x : X, g • x = x := by
   simp [Equiv.ext_iff]
 
 /-- Dividing out the action kernel does not change the orbit relation. -/

@@ -948,12 +948,12 @@ theorem locIdealImage_congr (P : PairOfDefinition A) (T T' : Set A) (s s' : A)
   have hc : ((RingEquiv.subringCongr h : _ →+* _).comp (toLocSubring P T' s' S))
       = toLocSubring P T s S :=
     RingHom.ext fun a ↦ Subtype.ext <| by
-      rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.coe_subringCongr_apply,
+      rw [RingHom.comp_apply, RingHom.coe_coe, RingEquiv.coe_subringCongr_apply,
         toLocSubring_apply, toLocSubring_apply]
   have hc' : (((RingEquiv.subringCongr h).symm : _ →+* _).comp (toLocSubring P T s S))
       = toLocSubring P T' s' S :=
     RingHom.ext fun a ↦ Subtype.ext <| by
-      rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.subringCongr_symm,
+      rw [RingHom.comp_apply, RingHom.coe_coe, RingEquiv.subringCongr_symm,
         RingEquiv.coe_subringCongr_apply, toLocSubring_apply, toLocSubring_apply]
   have hmap : Ideal.map (RingEquiv.subringCongr h : _ →+* _) (locIdeal P T' s' S)
       = locIdeal P T s S := by

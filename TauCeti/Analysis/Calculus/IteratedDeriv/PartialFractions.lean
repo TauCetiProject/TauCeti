@@ -50,8 +50,7 @@ theorem iteratedDeriv_sum_div_sub (S : Finset 𝕜) (m : 𝕜 → 𝕜) (c : �
   rw [iteratedDeriv_fun_sum ha, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro ρ _
-  rw [congrFun (iteratedDeriv_comp_sub_const (n := k) (f := fun y ↦ m ρ / y) (s := ρ)) c,
-    TauCeti.iteratedDeriv_const_div]
+  rw [TauCeti.iteratedDeriv_const_div_sub]
   ring
 
 end Finset

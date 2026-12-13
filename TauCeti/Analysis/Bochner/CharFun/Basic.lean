@@ -18,22 +18,29 @@ linear in the measure: it scales with the measure (`TauCeti.charFun_smul_measure
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
 the characteristic functions. On a real inner product space whose open sets are measurable
 (`[OpensMeasurableSpace E]`), the characteristic function of every measure is continuous
-(`TauCeti.continuous_charFun_of_opensMeasurableSpace`). There, the integral of `cos ⟪x, t⟫`
-against a finite measure is the real part of its characteristic function at `t`
-(`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line, this reads
-`∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`), and the
-integral of `cos (t * (x - v))` is the real part of the characteristic function at `t` after
-rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`). These facts
-support integral manipulations in characteristic-function formulas and positive-definiteness
-proofs. Since the characteristic function of a nonzero finite measure on `ℝ` does not vanish near
-the origin, such a measure is not invariant under a nontrivial translation
-(`MeasureTheory.Measure.eq_of_map_add_const_eq`).
+(`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one characteristic
+function with the conjugate of another, and the squared distance between two characteristic
+functions, are integrable against every finite measure
+(`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`).
+There, the integral of `cos ⟪x, t⟫` against a finite measure is the real part of its
+characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
+this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
+and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
+after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+Since `cos x ≥ 1 - x ^ 2 / 2`, a measure carried by `[-a, a]` has
+`(1 - (t * a) ^ 2 / 2) * μ(ℝ) ≤ Re (charFun μ t)` (`TauCeti.one_sub_sq_div_two_mul_le_re_charFun`).
+These facts support integral manipulations in characteristic-function formulas and
+positive-definiteness proofs. Since the characteristic function of a nonzero finite measure on
+`ℝ` does not vanish near the origin, such a measure is not invariant under a nontrivial
+translation (`MeasureTheory.Measure.eq_of_map_add_const_eq`). If a finite measure `P` dominates a
+measure `ν`, then `‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`
+(`MeasureTheory.Measure.norm_charFun_le_of_le`).
 -/
 
 public section
 
 open MeasureTheory BoundedContinuousFunction RealInnerProductSpace Complex
-open scoped ENNReal NNReal
+open scoped ComplexConjugate ENNReal NNReal
 
 namespace TauCeti
 
@@ -63,6 +70,40 @@ theorem charFun_smul_nnreal_measure (c : ℝ≥0) (t : E) :
     charFun (c • μ) t = (c : ℝ) * charFun μ t := by
   simp [charFun_apply, NNReal.smul_def, Complex.real_smul]
 
+/-- If a finite measure `P` dominates a measure `ν`, then the characteristic function of `P` is
+bounded by the mass of `P - ν` plus the modulus of the characteristic function of `ν`:
+`‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`. -/
+theorem _root_.MeasureTheory.Measure.norm_charFun_le_of_le {P ν : Measure E} [IsFiniteMeasure P]
+    (hle : ν ≤ P) (t : E) :
+    ‖charFun P t‖ ≤ P.real Set.univ - ν.real Set.univ + ‖charFun ν t‖ := by
+  have : IsFiniteMeasure ν := isFiniteMeasure_of_le P hle
+  have hP : P - ν + ν = P := Measure.sub_add_cancel_of_le hle
+  -- If the kernel is not measurable for `P`, then `charFun P t` is the junk value `0`.
+  by_cases hk : AEStronglyMeasurable (fun x ↦ cexp (inner ℝ x t * I)) P
+  swap
+  · rw [charFun_apply, integral_undef fun h ↦ hk h.1, norm_zero]
+    have : ν.real Set.univ ≤ P.real Set.univ :=
+      ENNReal.toReal_mono (measure_ne_top P _) (hle Set.univ)
+    rw [← sub_nonneg] at this
+    positivity
+  have hint : Integrable (fun x ↦ cexp (inner ℝ x t * I)) P :=
+    .of_bound hk 1 (.of_forall fun x ↦ (norm_exp_ofReal_mul_I _).le)
+  have hadd : charFun P t = charFun (P - ν) t + charFun ν t := by
+    conv_lhs => rw [← hP]
+    simp only [charFun_apply]
+    exact integral_add_measure (hint.mono_measure Measure.sub_le) (hint.mono_measure hle)
+  have hsub : ‖charFun (P - ν) t‖ ≤ (P - ν).real Set.univ := by
+    rw [charFun_apply]
+    simpa using norm_integral_le_of_norm_le_const (μ := P - ν) (C := 1)
+      (.of_forall fun x ↦ (norm_exp_ofReal_mul_I _).le)
+  have hmass : P.real Set.univ = (P - ν).real Set.univ + ν.real Set.univ := by
+    conv_lhs => rw [← hP]
+    exact measureReal_add_apply
+  calc ‖charFun P t‖ ≤ (P - ν).real Set.univ + ‖charFun ν t‖ := by
+        rw [hadd]
+        exact (norm_add_le _ _).trans (by gcongr)
+    _ = P.real Set.univ - ν.real Set.univ + ‖charFun ν t‖ := by rw [hmass, add_sub_cancel_right]
+
 end Inner
 
 section InnerProductSpace
@@ -87,6 +128,31 @@ theorem continuous_charFun_of_opensMeasurableSpace : Continuous (charFun μ) := 
     · fun_prop
   · rw [charFun_of_not_isFiniteMeasure hμ]
     exact continuous_zero
+
+/-- The product of a characteristic function with the conjugate of another is integrable against
+every finite measure: it is continuous and bounded by `μ(E) ν(E)`. Neither `μ` nor `ν` needs to
+be finite. -/
+theorem integrable_charFun_mul_conj_charFun (μ ν ρ : Measure E) [IsFiniteMeasure ρ] :
+    Integrable (fun t ↦ charFun μ t * conj (charFun ν t)) ρ := by
+  refine (integrable_const (μ.real Set.univ * ν.real Set.univ)).mono'
+    (continuous_charFun_of_opensMeasurableSpace.mul
+      (continuous_conj.comp continuous_charFun_of_opensMeasurableSpace)).aestronglyMeasurable
+    (.of_forall fun t ↦ ?_)
+  rw [norm_mul, Complex.norm_conj]
+  exact mul_le_mul (norm_charFun_le t) (norm_charFun_le t) (norm_nonneg _) measureReal_nonneg
+
+/-- The squared distance between two characteristic functions is integrable against every finite
+measure: it is continuous and bounded by `(μ(E) + ν(E))²`. Neither `μ` nor `ν` needs to be
+finite. -/
+theorem integrable_norm_charFun_sub_sq (μ ν ρ : Measure E) [IsFiniteMeasure ρ] :
+    Integrable (fun t ↦ ‖charFun μ t - charFun ν t‖ ^ 2) ρ := by
+  refine (integrable_const ((μ.real Set.univ + ν.real Set.univ) ^ 2)).mono'
+    ((continuous_charFun_of_opensMeasurableSpace.sub
+      continuous_charFun_of_opensMeasurableSpace).norm.pow 2).aestronglyMeasurable
+    (.of_forall fun t ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+  exact pow_le_pow_left₀ (norm_nonneg _)
+    ((norm_sub_le _ _).trans (add_le_add (norm_charFun_le t) (norm_charFun_le t))) 2
 
 variable [IsFiniteMeasure μ]
 
@@ -133,6 +199,26 @@ theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
     simp [sub_eq_add_neg]
   rw [hmap, integral_cos_mul_eq_re_charFun t, charFun_map_add_const]
   simp [mul_comm]
+
+omit [IsFiniteMeasure μ] in
+/-- A measure `μ` on `ℝ` carried by `[-a, a]` has
+`(1 - (t * a) ^ 2 / 2) * μ(ℝ) ≤ Re (charFun μ t)`, since `cos x ≥ 1 - x ^ 2 / 2`. For an infinite
+measure both sides are `0`. -/
+theorem one_sub_sq_div_two_mul_le_re_charFun {a : ℝ} (h : ∀ᵐ x ∂μ, |x| ≤ a) (t : ℝ) :
+    (1 - (t * a) ^ 2 / 2) * μ.real Set.univ ≤ (charFun μ t).re := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · simp [charFun_of_not_isFiniteMeasure hμ, measureReal_def, not_isFiniteMeasure_iff.1 hμ]
+  rw [← integral_cos_mul_eq_re_charFun, mul_comm, ← smul_eq_mul, ← integral_const]
+  refine integral_mono_ae (integrable_const _) (Integrable.of_bound (by fun_prop) 1
+    (ae_of_all _ fun x ↦ by simpa using Real.abs_cos_le_one (t * x))) ?_
+  filter_upwards [h] with x hx
+  have hxa : x ^ 2 ≤ a ^ 2 := by
+    simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg x) hx 2
+  have htx : (t * x) ^ 2 ≤ (t * a) ^ 2 := by
+    rw [mul_pow, mul_pow]
+    exact mul_le_mul_of_nonneg_left hxa (sq_nonneg t)
+  linarith [Real.one_sub_sq_div_two_le_cos (x := t * x)]
 
 end Real
 
