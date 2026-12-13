@@ -9,7 +9,6 @@ public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
-import Mathlib.Tactic.NormNum.LegendreSymbol
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
@@ -19,6 +18,7 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+import Mathlib.Tactic.NormNum.LegendreSymbol
 
 /-!
 # Checks for multiplication by the discriminant
