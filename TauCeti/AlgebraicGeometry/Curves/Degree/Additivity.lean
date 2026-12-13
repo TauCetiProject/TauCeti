@@ -102,9 +102,11 @@ theorem eulerDegree_eq_finsum_intersectionNumber [IsReduced X] (hX : topological
   refine eulerDegree_eq_sum_intersectionNumber_vanishingIdeal hs.toFinset ⟨C x, hC x⟩ ?_
     (fun Z hZ W hW hZW ↦ ?_) (fun Z _ L i _ ↦ ?_) a
   · -- The components cover `X`.
-    refine SetLike.coe_injective (Set.eq_univ_of_forall fun y ↦ ?_)
-    rw [Closeds.coe_finset_sup]
-    exact Finset.le_sup (f := SetLike.coe ∘ id) (hC y) mem_irreducibleComponent
+    refine SetLike.coe_injective ?_
+    rw [Closeds.coe_finset_sup, Finset.sup_set_eq_biUnion, Closeds.coe_top]
+    refine Set.eq_univ_of_forall fun y ↦ Set.mem_iUnion₂.mpr ⟨C y, hC y, ?_⟩
+    rw [Function.comp_apply, id_eq, Closeds.coe_mk]
+    exact mem_irreducibleComponent
   · -- Distinct components meet in finitely many points.
     rw [Closeds.coe_inf]
     exact finite_inter_of_mem_irreducibleComponents hX (hs.mem_toFinset.mp hZ)

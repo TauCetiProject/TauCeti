@@ -67,7 +67,11 @@ theorem finite_inter_of_mem_irreducibleComponents (hX : topologicalKrullDim X �
   have hdim : topologicalKrullDim (Z ∩ W : Set X) + 1 ≤ 1 :=
     (hZ.1.topologicalKrullDim_add_one_le hclosed hlt).trans
       ((topologicalKrullDim_subspace_le X Z).trans hX)
+  -- Rewrite `hdim` with `0 + ↑1` on the right, to cancel the `+ 1` on both sides.
+  have hdim' :
+      topologicalKrullDim (Z ∩ W : Set X) + ((1 : ℕ) : WithBot ℕ∞) ≤ 0 + ((1 : ℕ) : _) := by
+    simpa only [Nat.cast_one, zero_add] using hdim
   exact finite_coe_iff.mp
-    (finite_of_topologicalKrullDim_le_zero (ENat.WithBot.add_le_add_natCast_right_iff.mp hdim))
+    (finite_of_topologicalKrullDim_le_zero (ENat.WithBot.add_le_add_natCast_right_iff.mp hdim'))
 
 end TauCeti
