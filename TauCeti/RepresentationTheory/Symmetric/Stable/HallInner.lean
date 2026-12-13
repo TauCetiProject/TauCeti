@@ -32,6 +32,11 @@ then expands every symmetric function in the power sums, `f = ∑_μ z_μ⁻¹ �
 For single power sums the orthogonality reads `⟨p_m, p_n⟩ = n δ_(mn)`. The power sums are
 primitive, so the commutator of the skewing operator `p_m^⊥` (`TauCeti.SymmetricFunction.skew`)
 with multiplication by `p_n` is multiplication by `n δ_(mn)`, over every commutative ring.
+Being primitive, `p_n` also makes `p_n^⊥` a derivation, which sends `p_m` to `n δ_(mn)`. Hence, for
+a polynomial `q` in variables `X r` standing for `p_(r + 1)`,
+`p_n^⊥ q(p₁, p₂, …) = n (∂q/∂X_(n - 1))(p₁, p₂, …)`, over every commutative ring. Over a
+`ℚ`-algebra, where the power sums are free generators
+(`TauCeti.SymmetricFunction.psumAlgEquiv`), this says that `p_n^⊥` is `n ∂/∂X_(n - 1)`.
 
 The pairing of a power sum with a Schur function is a character value, `⟨p_ρ, s_μ⟩ = χ^μ(ρ)`
 (Frobenius's formula). Since `hₙ = s_((n))` and `eₙ = s_((1ⁿ))` are the Schur functions of the
@@ -50,6 +55,9 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew`: the commutator
   `p_m^⊥ ∘ p_n - p_n ∘ p_m^⊥` of the skewing operator `p_m^⊥` with multiplication by `p_n` is
   multiplication by `n δ_(mn)`.
+* `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_psumAlgHom`,
+  `TauCeti.SymmetricFunction.psumAlgEquiv_symm_skew_of_stablePsum_apply`: `p_n^⊥` is
+  `n ∂/∂X_(n - 1)` in the power sums.
 * `TauCeti.eq_sum_smul_stablePsumPart`: over a `ℚ`-algebra, `f = ∑_μ z_μ⁻¹ ⟨f, p_μ⟩ p_μ`.
 * `TauCeti.stableHallInner_stablePsumPart_stableSchur`: Frobenius's formula `⟨p_ρ, s_μ⟩ = χ^μ(ρ)`.
 * `TauCeti.stableHallInner_stableHsymm_stablePsumPart`,
@@ -64,8 +72,8 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 2: the expansions (2.14) and (2.14') of `hₙ` and `eₙ` in the power sums; Section 4: the
   orthogonality (4.7) of the power sums, and the power-sum forms (4.1) and (4.1′) of the Cauchy
-  kernel and the dual Cauchy kernel; Section 5, Example 3: the adjoints `p_n^⊥`; Section 7:
-  Frobenius's formula (7.8).
+  kernel and the dual Cauchy kernel; Section 5, Example 3: the adjoints `p_n^⊥`, and
+  `p_n^⊥ = n ∂/∂p_n` over `ℚ`; Section 7: Frobenius's formula (7.8).
 -/
 
 public section
@@ -195,6 +203,44 @@ theorem skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew {m : ℕ} (hm : m 
       (if m = n then (n : R) else 0) • LinearMap.id := by
   rw [skew_comp_mulLeft_sub_mulLeft_comp_skew (isPrimitiveElem_of_stablePsum R hm)
     (isPrimitiveElem_of_stablePsum R hn), hallInner_of_stablePsum_of_stablePsum]
+
+/-- **Skewing by `p_n` differentiates in the power sums**: for `n ≥ 1` and a polynomial `q` in
+the variables `X r`, with `X r` standing for the power sum `p_(r + 1)`,
+`p_n^⊥ q(p₁, p₂, …) = n (∂q/∂X_(n - 1))(p₁, p₂, …)`, over every commutative ring. -/
+theorem skew_of_stablePsum_apply_psumAlgHom (hn : n ≠ 0) (q : MvPolynomial ℕ R) :
+    skew R (of _ n (stablePsum R hn)) (psumAlgHom R q) = n • psumAlgHom R (pderiv (n - 1) q) := by
+  induction q using MvPolynomial.induction_on with
+  | C a =>
+    have h1 : skew R (of _ n (stablePsum R hn)) 1 = 0 := by
+      simpa using skew_of_stablePsum_apply_mul hn (1 : SymmetricFunction R) 1
+    simp [Algebra.algebraMap_eq_smul_one, h1]
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p r hp =>
+    have hX : skew R (of _ n (stablePsum R hn)) (of _ (r + 1) (stablePsum R r.succ_ne_zero)) =
+        if n = r + 1 then (n : SymmetricFunction R) else 0 := by
+      rw [skew_apply_of_isPrimitiveElem _ (isPrimitiveElem_of_stablePsum R _),
+        (isPrimitiveElem_of_stablePsum R hn).counit_eq_zero, hallInner_of_stablePsum_of_stablePsum]
+      split_ifs with h <;> simp [Algebra.smul_def, h]
+    rw [map_mul, skew_of_stablePsum_apply_mul, hp, psumAlgHom_X, hX, Derivation.leibniz, pderiv_X,
+      Pi.single_apply]
+    by_cases h : n = r + 1
+    · subst h
+      simp [psumAlgHom_X, nsmul_eq_mul]
+      ring
+    · simp [h, show r ≠ n - 1 by omega, psumAlgHom_X, nsmul_eq_mul]
+      ring
+
+/-- **Over a `ℚ`-algebra, `p_n^⊥` is `n ∂/∂X_(n - 1)` in the power-sum presentation**: under
+`TauCeti.SymmetricFunction.psumAlgEquiv`, which identifies `Λ_R` with the polynomials in the
+variables `X r` standing for `p_(r + 1)`, the skewing operator `p_n^⊥` for `n ≥ 1` is `n` times the
+partial derivative in `X_(n - 1)`. -/
+theorem psumAlgEquiv_symm_skew_of_stablePsum_apply [Algebra ℚ R] (hn : n ≠ 0)
+    (x : SymmetricFunction R) :
+    (psumAlgEquiv R).symm (skew R (of _ n (stablePsum R hn)) x) =
+      n • pderiv (n - 1) ((psumAlgEquiv R).symm x) := by
+  obtain ⟨q, rfl⟩ := psumAlgHom_surjective R x
+  rw [skew_of_stablePsum_apply_psumAlgHom, map_nsmul, psumAlgEquiv_symm_psumAlgHom,
+    psumAlgEquiv_symm_psumAlgHom]
 
 end SymmetricFunction
 

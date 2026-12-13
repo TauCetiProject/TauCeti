@@ -161,14 +161,15 @@ finite group `G` in characteristic `p`, the kernel of `Br_P : R[G]^P → R[C_G(P
 the relative trace ideals `R[G]^P_Q` over the proper subgroups `Q < P`. -/
 theorem ker_brauerHom [Finite G] {p : ℕ} [Fact p.Prime] [CharP R p] {P : Subgroup G}
     (hP : IsPGroup p P) :
-    RingHom.ker (brauerHom (R := R) hP) =
+    RingHom.ker (brauerHom (R := R) hP :
+        conjInvariants R P →+* MonoidAlgebra R (Subgroup.centralizer (P : Set G))) =
       ⨆ (Q : Subgroup G) (hQ : Q < P), relTraceIdeal R hQ.le := by
   refine le_antisymm (fun x hx => ?_) (iSup_le fun Q => iSup_le fun hQ => ?_)
-  · rw [RingHom.mem_ker, brauerHom_apply] at hx
+  · rw [RingHom.mem_ker, RingHom.coe_coe, brauerHom_apply] at hx
     exact mem_iSup_relTraceIdeal_of_brauerProjection_eq_zero x hx
   · intro y hy
     obtain ⟨a, rfl⟩ := (mem_relTraceIdeal_iff hQ.le).1 hy
-    rw [RingHom.mem_ker, brauerHom_apply]
+    rw [RingHom.mem_ker, RingHom.coe_coe, brauerHom_apply]
     exact brauerProjection_relTrace_eq_zero hP hQ a
 
 /-! ### Augmentations -/

@@ -861,12 +861,12 @@ theorem hasCompactResolvent_sectionChartSobolevRealization_iff
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm.le).HasCompactResolvent ↔
       (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).resolventSet.Nonempty := by
-  refine ⟨LinearPMap.HasCompactResolvent.nonempty_resolventSet, fun ⟨z, hz⟩ ↦ ?_⟩
+        hm.le).continuousResolventSet.Nonempty := by
+  refine ⟨LinearPMap.HasCompactResolvent.nonempty_continuousResolventSet, fun ⟨z, hz⟩ ↦ ?_⟩
   rw [sectionChartSobolevRealization_def] at hz ⊢
   exact ContinuousLinearMap.hasCompactResolvent_domainOperator
     (isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hm)
-    (ContinuousLinearMap.mem_resolventSet_domainOperator_iff.1 hz)
+    (ContinuousLinearMap.mem_continuousResolventSet_domainOperator_iff.1 hz)
 
 /-- **The spectrum of a realization of positive order is discrete.** For `m > 0`, if the
 realization in `L²(E, μ)` of an operator `P : Γ(E) → Γ(E)` with domain `H^m(M; E)` has a resolvent
@@ -875,7 +875,7 @@ theorem finite_inter_spectrum_sectionChartSobolevRealization
     (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
     (hm : 0 < m)
     (h₀ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-      hm.le).resolventSet.Nonempty) {s : Set ℂ} (hs : Bornology.IsBounded s) :
+      hm.le).continuousResolventSet.Nonempty) {s : Set ℂ} (hs : Bornology.IsBounded s) :
     (s ∩ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm.le).spectrum).Finite := by
   rw [sectionChartSobolevRealization_def] at h₀ ⊢
@@ -898,7 +898,7 @@ theorem IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealiz
       hm.le).HasCompactResolvent :=
   (hasCompactResolvent_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ P hm).2
     ⟨_, (hPe.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hm.le hE hP
-      hPP).I_mem_resolventSet⟩
+      hPP).I_mem_continuousResolventSet⟩
 
 end CompactResolvent
 

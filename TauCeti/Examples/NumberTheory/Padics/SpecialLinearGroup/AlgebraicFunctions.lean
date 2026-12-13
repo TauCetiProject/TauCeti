@@ -67,7 +67,7 @@ example :
     (X (0, 0) - 1 : MvPolynomial (Fin 2 × Fin 2) K) ∉
       Ideal.span {(mvPolynomialX (Fin 2) (Fin 2) K).det - 1} := by
   rw [← ker_polynomialRestriction_fin_two K (isOpen_firstCongruenceSubgroup (Fin 2) p),
-    RingHom.mem_ker]
+    RingHom.mem_ker, RingHom.coe_coe]
   intro h
   -- The product of the two elementary transvections with coefficient `p` lies in `G₁` and has
   -- upper left entry `1 + p²`.
@@ -83,7 +83,7 @@ example :
       Matrix.one_apply, Matrix.single_apply]
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   have hentry := congr($h ⟨_, mul_mem hu hl⟩)
-  rw [polynomialRestriction_apply, ContinuousMap.zero_apply] at hentry
+  rw [polynomialRestriction_apply, zero_apply] at hentry
   simp only [map_sub, eval_X, map_one, SpecialLinearGroup.coe_mul] at hentry
   rw [he] at hentry
   exact (Fact.out : p.Prime).ne_zero (by simpa using hentry)
