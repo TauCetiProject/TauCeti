@@ -123,6 +123,11 @@ theorem bitPrefix_finiteWordBits (n : ℕ) (w : Fin n → Bool) :
   ext i
   simp [bitPrefix_apply, i.isLt]
 
+/-- Taking the full prefix of finite-word bits is the identity on words. -/
+@[simp]
+theorem bitPrefix_finiteWordBits_self (n : ℕ) : bitPrefix (finiteWordBits n) n = id :=
+  funext (bitPrefix_finiteWordBits n)
+
 /-- The atom of a word `e` of length `n`: the points whose bits `r i`, `i < n`, are `e i`. -/
 theorem bitPrefix_preimage_singleton (r : ℕ → Ω → Bool) (n : ℕ) (e : Fin n → Bool) :
     bitPrefix r n ⁻¹' {e} = {ω | ∀ i : Fin n, r i ω = e i} := by
@@ -621,6 +626,16 @@ theorem paleyWalshProcess_eq_comp_bitPrefix {E : Type*} [AddCommMonoid E] [Neg E
     funext fun _ ↦ by simp
   simp only [paleyWalshIncrement_apply, bitPrefix_apply, hk]
 
+/-- At the length of a finite bit word, the process driven by its coordinates equals
+its cube evaluation. -/
+@[simp]
+theorem paleyWalshProcess_finiteWordBits {E : Type*} [AddCommMonoid E] [Neg E]
+    (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) :
+    paleyWalshProcess (finiteWordBits n) x v n = paleyWalshCube x v n := by
+  ext e
+  simp only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
+    Function.comp_def, bitPrefix_finiteWordBits]
+
 /-- A zero-start cube with scalar-multiplied amplitudes is the sum of its coordinate
 increments with those scalar coefficients. -/
 theorem paleyWalshCube_zero_smul_eq_sum {S E : Type*} [AddCommGroup E] [DistribSMul S E]
@@ -632,6 +647,14 @@ theorem paleyWalshCube_zero_smul_eq_sum {S E : Type*} [AddCommGroup E] [DistribS
   simpa only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
     Function.comp_def, bitPrefix_finiteWordBits, Finset.sum_apply, Pi.smul_apply] using
     congrFun h ω
+
+/-- A Paley–Walsh process has finite range at every integer time. -/
+theorem finite_range_paleyWalshProcess {E : Type*} [AddCommMonoid E] [Neg E]
+    (r : ℕ → Ω → Bool) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :
+    (Set.range (paleyWalshProcess r x v j)).Finite := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix]
+  exact (Set.finite_range _).subset (Set.range_comp_subset_range _ _)
 
 /-- At natural time `n`, a Paley–Walsh process factors through its first `n` bits. -/
 theorem exists_paleyWalshProcess_natCast_eq_comp_bitPrefix {E : Type*}
