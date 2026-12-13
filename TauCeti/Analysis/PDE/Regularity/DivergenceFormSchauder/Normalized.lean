@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ZeroOrder
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -104,33 +105,13 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M �
           lam := by
   have hlam := h.pos
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
-  refine ⟨?_, ?_, ?_, fun x hx => ?_, hKG.smul lam⁻¹, hf.const_smul lam⁻¹, fun φ => ?_, ?_⟩
-  · have hell := h.const_smul (inv_pos.2 hlam)
-    rw [inv_mul_cancel₀ hlam.ne'] at hell
-    exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ hlam).2 (by linarith))
-  -- The bilinear forms of `λ⁻¹ a` are those of `a` scaled by `λ⁻¹`, bounded through the operator
-  -- norm, since the generic scalar-multiplication classes on bilinear maps are slow to infer.
-  · refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-    have hxy := hKa.dist_le hx hy
-    rw [dist_eq_norm, ← matrixBilinearForm_sub] at hxy
-    calc _ = ‖lam⁻¹ • matrixBilinearForm (a x - a y)‖ := by
-          rw [dist_eq_norm, Pi.smul_apply, Pi.smul_apply, ← matrixBilinearForm_sub, ← smul_sub,
-            matrixBilinearForm_smul]
-      _ ≤ ‖lam⁻¹‖ * ‖matrixBilinearForm (a x - a y)‖ := ContinuousLinearMap.opNorm_smul_le _ _
-      _ ≤ ‖lam⁻¹‖ * (Ka * dist x y ^ (α : ℝ)) := by
-          gcongr
-      _ = ((Ka * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
-          rw [NNReal.coe_mul, coe_nnNorm]
-          ring
+  refine ⟨h.inv_smul_of_le_mul hratio, hKa.matrixBilinearForm_const_smul lam⁻¹, ?_,
+    fun x hx => ?_, hKG.smul lam⁻¹, hf.const_smul lam⁻¹,
+    fun φ => energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ), ?_⟩
   · rw [NNReal.coe_mul, coe_nnNorm, hnorm, ← div_eq_mul_inv, div_le_iff₀ hlam]
     exact hKaM
   · rw [Pi.smul_apply, smul_eq_mul, norm_mul, hnorm, inv_mul_le_iff₀ hlam, mul_comm]
     exact hcΓ x hx
-  · have hscale := energyFormH1_smul_coefficients a 0 c lam⁻¹ u (W1p.ofTestFunctionₗ volume Ω 2 φ)
-    rw [smul_zero] at hscale
-    rw [hscale, hu φ]
-    simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-      mul_add]
   · rw [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, NNReal.coe_mul, coe_nnNorm, hnorm]
     field_simp
 

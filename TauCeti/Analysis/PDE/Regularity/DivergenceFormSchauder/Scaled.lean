@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Function.EssSup.Basic
@@ -80,6 +81,8 @@ All in the `TauCeti.PDE` namespace.
   bounds the scaled `L²` term `r^{-d/2} ‖u‖_{L²(B(x₀, 2r))}` by a dimensional multiple of `M_u`.
 * `holderOnWith_and_mul_norm_le_of_le_mul`: such a bound turns the conclusions of the `L²` form
   of the estimate into those of the `sup |u|` form.
+* `energyFormH1_smul_coefficients_eq_of_eq`: multiplying the coefficients and the data of the
+  weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` by a scalar preserves its weak solutions.
 
 ## References
 
@@ -824,6 +827,26 @@ not change the weak solutions, and turns the ellipticity constants `λ`, `Λ` in
 scaled estimates therefore hold with constants depending on `λ` and `Λ` only through the ratio
 `Λ / λ`, once the data and the Hölder constant of `a` are measured relative to `λ`. -/
 
+/-- Multiplying the coefficients `a`, `c` and the data `f`, `G` of the weak equation
+`-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` by the same scalar `t` preserves its weak solutions. -/
+theorem energyFormH1_smul_coefficients_eq_of_eq {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    {u : W1p volume Omega 2}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {c f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {φ : 𝓓(Omega, ℝ)}
+    (t : ℝ)
+    (hu : energyFormH1 a 0 c u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+      (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+        ∫ x in Omega, f x * φ x) :
+    energyFormH1 (t • a) 0 (t • c) u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+      (∫ x in Omega, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+        ∫ x in Omega, (t • f) x * φ x := by
+  have hscale := energyFormH1_smul_coefficients a 0 c t u (W1p.ofTestFunctionₗ volume Omega 2 φ)
+  rw [smul_zero] at hscale
+  rw [hscale, hu]
+  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
+    mul_add]
+
 /-- The hypotheses of the scaled interior Schauder estimate for `(a, f, G)` with ellipticity
 constants `λ ≤ Λ ≤ ratio · λ` give those for `(λ⁻¹ a, λ⁻¹ f, λ⁻¹ G)` with constants `1` and
 `ratio`, and the data terms of the estimate for the normalized equation are those of the original
@@ -853,31 +876,11 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
         (A * (eLpNorm f q (volume.restrict s)).toReal + B * KG) / lam := by
   have hlam := h.pos
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
-  refine ⟨?_, ?_, hGK.smul lam⁻¹, ?_, hf.const_smul lam⁻¹, fun φ => ?_, fun A B => ?_⟩
-  · have hell := h.const_smul (inv_pos.2 hlam)
-    rw [inv_mul_cancel₀ hlam.ne'] at hell
-    exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ hlam).2 (by linarith))
-  -- The bilinear forms of `λ⁻¹ a` are those of `a` scaled by `λ⁻¹`, bounded through the operator
-  -- norm, since the generic scalar-multiplication classes on bilinear maps are slow to infer.
-  · refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-    have hxy := haK.dist_le hx hy
-    rw [dist_eq_norm, ← matrixBilinearForm_sub] at hxy
-    calc _ = ‖lam⁻¹ • matrixBilinearForm (a x - a y)‖ := by
-          rw [dist_eq_norm, Pi.smul_apply, Pi.smul_apply, ← matrixBilinearForm_sub, ← smul_sub,
-            matrixBilinearForm_smul]
-      _ ≤ ‖lam⁻¹‖ * ‖matrixBilinearForm (a x - a y)‖ := ContinuousLinearMap.opNorm_smul_le _ _
-      _ ≤ ‖lam⁻¹‖ * (Ka * dist x y ^ (α : ℝ)) := by gcongr
-      _ = ((Ka * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
-          rw [NNReal.coe_mul, coe_nnNorm]
-          ring
+  refine ⟨h.inv_smul_of_le_mul hratio, haK.matrixBilinearForm_const_smul lam⁻¹, hGK.smul lam⁻¹, ?_,
+    hf.const_smul lam⁻¹, fun φ => ?_, fun A B => ?_⟩
   · rw [NNReal.coe_mul, coe_nnNorm, hnorm, mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ hlam]
     exact hM
-  · have hscale :=
-      energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (W1p.ofTestFunctionₗ volume Omega 2 φ)
-    rw [smul_zero, smul_zero] at hscale
-    rw [hscale, hu φ]
-    simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-      mul_add]
+  · simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ)
   · rw [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, NNReal.coe_mul, coe_nnNorm, hnorm]
     field_simp
 
