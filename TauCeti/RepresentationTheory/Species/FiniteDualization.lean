@@ -13,8 +13,8 @@ public import TauCeti.RepresentationTheory.Species.BimoduleDual
 
 For an arrow with a positive semilinear left-dual period, finite right dimension
 throughout one period implies finite dimension on both sides of all iterated
-duals. The right dual iterate at index `k` is semilinearly isomorphic to the
-left dual iterate at any index congruent to `-k` modulo the period.
+duals. Under these hypotheses, for a period of length `m`, the `k`th right dual
+is semilinearly isomorphic to the `(m - 1) * k`th left dual.
 
 ## References
 
@@ -23,7 +23,7 @@ D. Simson, *Hereditary artinian rings of finite representation type*,
 LNM 832 (1980), §1, pp. 232–233.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.Species.Arrow
 
@@ -36,6 +36,41 @@ def HasFiniteDualization (X : Arrow.{u}) : Prop :=
     (∀ k : ℕ, (rightDual^[k] X).FiniteLeft ∧ (rightDual^[k] X).FiniteRight)
 
 variable {X : Arrow.{u}} {m : ℕ}
+
+/-- Finite dualization is finiteness on both sides throughout both dual orbits. -/
+theorem hasFiniteDualization_def (X : Arrow.{u}) : X.HasFiniteDualization ↔
+    (∀ k : ℕ, (leftDual^[k] X).FiniteLeft ∧ (leftDual^[k] X).FiniteRight) ∧
+      (∀ k : ℕ, (rightDual^[k] X).FiniteLeft ∧ (rightDual^[k] X).FiniteRight) := Iff.rfl
+
+/-- Finiteness on both sides of every dual iterate gives finite dualization. -/
+theorem HasFiniteDualization.intro
+    (hL : ∀ k : ℕ, (leftDual^[k] X).FiniteLeft ∧ (leftDual^[k] X).FiniteRight)
+    (hR : ∀ k : ℕ, (rightDual^[k] X).FiniteLeft ∧ (rightDual^[k] X).FiniteRight) :
+    X.HasFiniteDualization := (hasFiniteDualization_def X).mpr ⟨hL, hR⟩
+
+/-- Each left dual iterate of an arrow with finite dualization is left finite. -/
+theorem HasFiniteDualization.finiteLeft_leftDualIterate (h : X.HasFiniteDualization) (k : ℕ) :
+    (leftDual^[k] X).FiniteLeft := ((hasFiniteDualization_def X).mp h |>.1 k).1
+
+/-- Each left dual iterate of an arrow with finite dualization is right finite. -/
+theorem HasFiniteDualization.finiteRight_leftDualIterate (h : X.HasFiniteDualization) (k : ℕ) :
+    (leftDual^[k] X).FiniteRight := ((hasFiniteDualization_def X).mp h |>.1 k).2
+
+/-- Each right dual iterate of an arrow with finite dualization is left finite. -/
+theorem HasFiniteDualization.finiteLeft_rightDualIterate (h : X.HasFiniteDualization) (k : ℕ) :
+    (rightDual^[k] X).FiniteLeft := ((hasFiniteDualization_def X).mp h |>.2 k).1
+
+/-- Each right dual iterate of an arrow with finite dualization is right finite. -/
+theorem HasFiniteDualization.finiteRight_rightDualIterate (h : X.HasFiniteDualization) (k : ℕ) :
+    (rightDual^[k] X).FiniteRight := ((hasFiniteDualization_def X).mp h |>.2 k).2
+
+/-- An arrow with finite dualization is left finite. -/
+theorem HasFiniteDualization.finiteLeft (h : X.HasFiniteDualization) : X.FiniteLeft := by
+  simpa only [Function.iterate_zero_apply] using h.finiteLeft_leftDualIterate 0
+
+/-- An arrow with finite dualization is right finite. -/
+theorem HasFiniteDualization.finiteRight (h : X.HasFiniteDualization) : X.FiniteRight := by
+  simpa only [Function.iterate_zero_apply] using h.finiteRight_leftDualIterate 0
 
 /-- A left-dual period isomorphism induces a period isomorphism at every
 position in the left-dual orbit. -/
@@ -95,12 +130,12 @@ theorem hasFiniteDualization_iff_of_leftDualPeriod (hm : 0 < m)
     X.HasFiniteDualization ↔ ∀ i < m, (leftDual^[i] X).FiniteRight := by
   constructor
   · intro h i _
-    exact (h.1 i).2
+    exact h.finiteRight_leftDualIterate i
   · intro h
     have both (i : ℕ) : (leftDual^[i] X).FiniteLeft ∧ (leftDual^[i] X).FiniteRight :=
       ⟨(finiteLeft_leftDualIterate_iff e i).mpr (h _ (Nat.mod_lt _ hm)),
         (leftDualIterateModIso e i).finiteRight_iff.mpr (h _ (Nat.mod_lt i hm))⟩
-    refine ⟨both, fun k ↦ ?_⟩
+    refine HasFiniteDualization.intro both fun k ↦ ?_
     -- Take a left-dual index congruent to -k modulo m.
     have hd : m ∣ k + m.pred * k := by
       rw [Nat.add_comm, ← Nat.succ_mul, Nat.succ_pred_eq_of_pos hm]
@@ -117,7 +152,7 @@ open MulOpposite
 variable (D : Type u) [DivisionRing D]
 
 /-- The regular bimodule as an arrow between two copies of the same division ring. -/
-def regular : Arrow.{u} where
+abbrev regular : Arrow.{u} where
   left := D
   right := D
   carrier := D
@@ -128,11 +163,24 @@ def regularLeftDualIso : (regular D).leftDual.Iso (regular D) where
   right := .refl D
   map := (LinearMap.ringLmapEquivSelf D Dᵐᵒᵖ D).toAddEquiv
   map_left b φ := by
-    change D at b
-    change D →ₗ[D] D at φ
-    change φ (1 * b) = b * φ 1
-    simpa using φ.map_smul b 1
+    have map_op_smul_one (a : D) (f : D →ₗ[D] D) : f (op a • (1 : D)) = a • f 1 := by
+      rw [op_smul_eq_mul, one_mul]
+      simpa only [smul_eq_mul, mul_one] using f.map_smul a 1
+    exact ((regular D).leftDual_smul_apply b φ (1 : D)).trans (map_op_smul_one b φ)
   map_right b := (LinearMap.ringLmapEquivSelf D Dᵐᵒᵖ D).map_smul (op b)
+
+/-- The left endpoint map of the regular left-dual isomorphism is the identity. -/
+@[simp]
+theorem regularLeftDualIso_left : (regularLeftDualIso D).left = RingEquiv.refl D := (rfl)
+
+/-- The right endpoint map of the regular left-dual isomorphism is the identity. -/
+@[simp]
+theorem regularLeftDualIso_right : (regularLeftDualIso D).right = RingEquiv.refl D := (rfl)
+
+/-- The regular left-dual isomorphism sends a linear form to its value at one. -/
+@[simp↓]
+theorem regularLeftDualIso_map_apply (φ : D →ₗ[D] D) :
+    (regularLeftDualIso D).map φ = φ 1 := (rfl)
 
 /-- The regular arrow has finite dualization, witnessed by its period one. -/
 theorem hasFiniteDualization_regular : (regular D).HasFiniteDualization := by
@@ -142,6 +190,6 @@ theorem hasFiniteDualization_regular : (regular D).HasFiniteDualization := by
   obtain rfl := Nat.lt_one_iff.mp hi
   apply (regularLeftDualIso D).finiteRight_iff.mp
   apply ((regular D).finiteRight_leftDual_iff).mpr
-  exact inferInstanceAs (Module.Finite D D)
+  exact (finiteLeft_def (regular D)).mpr (inferInstanceAs (Module.Finite D D))
 
 end TauCeti.Species.Arrow
