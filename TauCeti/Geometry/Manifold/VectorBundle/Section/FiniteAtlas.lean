@@ -205,7 +205,7 @@ theorem finiteAtlasSeminorm_sub_le_iff (k : ℕ) (hk : k ≤ n) (s t : Cₛ^n⟮
   rw [finiteAtlasSeminorm_le_iff e U hU c K k hk (t - s) hr]
   refine forall_congr' fun i ↦ forall_congr' fun m ↦ forall_congr' fun hm ↦
     forall₂_congr fun z _ ↦ ?_
-  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply]
 
 /-- Membership in a finite-atlas `C^k` seminorm ball is uniform proximity of all frame-coordinate
 derivatives through order `k` on every compact piece. -/
@@ -220,7 +220,7 @@ theorem mem_ball_finiteAtlasSeminorm_iff (k : ℕ) (hk : k ≤ n) (s t : Cₛ^n�
   rw [Seminorm.mem_ball, finiteAtlasSeminorm_lt_iff e U hU c K k hk (t - s) hr]
   refine forall_congr' fun i ↦ forall_congr' fun m ↦ forall_congr' fun hm ↦
     forall₂_congr fun z _ ↦ ?_
-  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply]
 
 /-- Raising the derivative order increases the finite-atlas `C^k` seminorm. -/
 theorem finiteAtlasSeminorm_le_of_le {k l : ℕ} (hkl : k ≤ l) (hl : l ≤ n) :
@@ -258,7 +258,7 @@ theorem tendsto_chartIteratedFDeriv_of_tendsto_finiteAtlasSeminorm {k : ℕ} {hk
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun p ↦ ?_) h
   have hb := (finiteAtlasSeminorm_le_iff e U hU c K k hk (u p - s) (apply_nonneg _ _)).mp
     le_rfl i m hm z hz
-  rwa [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply] at hb
+  rwa [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply] at hb
 
 end
 

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOsc
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
-import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -719,9 +719,7 @@ theorem exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph {p : ℝ�
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C₀, hC₀⟩ := hglob hr₀
   obtain ⟨D, -, hD⟩ := exists_norm_le_of_norm_iteratedGradient_succ_le_add_of_isCompactOperator
-    (isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
-      (W1p.isCompactOperator_value_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
-    C₀
+    (isCompactOperator_lowerOrderL_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ 1) C₀
   exact ⟨D, fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq =>
     hD u ‖f‖ (norm_nonneg f) (hC₀ hAm hAΛ hell hη hb hbβ hc hcκ u f hu0 heq)⟩
 

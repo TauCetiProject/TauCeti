@@ -236,6 +236,14 @@ theorem not_disjoint_of_under_lt {𝔪 : Ideal S} [𝔪.IsMaximal] {Q : Ideal R}
   refine h.ne ?_
   rw [heq, IsLocalization.under_map_of_isPrime_disjoint M S ‹_› hdisj]
 
+/-- In the localization at `M`, the image of `a` divides the image of `b` if and only if `a`
+divides `m * b` for some `m ∈ M`. -/
+theorem algebraMap_dvd_algebraMap_iff {a b : R} :
+    algebraMap R S a ∣ algebraMap R S b ↔ ∃ m ∈ M, a ∣ m * b := by
+  rw [← Ideal.mem_span_singleton, ← Set.image_singleton, ← Ideal.map_span,
+    algebraMap_mem_map_algebraMap_iff M]
+  simp_rw [Ideal.mem_span_singleton]
+
 end IsLocalization
 
 namespace IsLocalization.Away
@@ -249,6 +257,12 @@ theorem algebraMap_mem_map_algebraMap_iff (I : Ideal R) (x : R) :
     algebraMap R S x ∈ I.map (algebraMap R S) ↔ ∃ n : ℕ, r ^ n * x ∈ I := by
   simp [IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers r),
     Submonoid.mem_powers_iff]
+
+/-- In the localization away from `r`, the image of `a` divides the image of `b` if and only if `a`
+divides `r ^ n * b` for some `n`. -/
+theorem algebraMap_dvd_algebraMap_iff {a b : R} :
+    algebraMap R S a ∣ algebraMap R S b ↔ ∃ n : ℕ, a ∣ r ^ n * b := by
+  simp [IsLocalization.algebraMap_dvd_algebraMap_iff (Submonoid.powers r), Submonoid.mem_powers_iff]
 
 /-- A prime of `R` strictly containing the contraction of a maximal ideal of the localization away
 from `r` contains `r`: the contraction is maximal among the primes not containing `r`. -/

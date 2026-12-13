@@ -64,8 +64,9 @@ constant `1`. Evaluating at `t = 1` gives the identity.
 The rational exponential series converges entrywise over any complete normed rational-algebra
 coefficient ring. In particular, two matrices have the same indicated entry in their
 exponentials whenever all their powers agree at those entries. A rectangular intertwiner also
-intertwines the exponentials, and a row or column vector killed by a matrix is fixed by its
-exponential.
+intertwines the exponentials, a row or column vector killed by a matrix is fixed by its
+exponential, and over commutative entries the exponential acts on an eigenvector by the
+exponential of its eigenvalue.
 
 ## Main results
 
@@ -85,6 +86,8 @@ exponential.
   being fixed by all nonnegative-time exponentials.
 * `Matrix.exp_mulVec_eq_self_of_mulVec_eq_zero`: a column vector killed by a matrix is fixed by its
   exponential.
+* `Matrix.exp_mulVec_of_mulVec_eq_smul`: the exponential of a matrix acts on an eigenvector by
+  the exponential of its eigenvalue.
 * `Matrix.IsUpperTriangular.exp_apply_diag`: diagonal entries of a triangular exponential.
 * `Matrix.IsUpperTriangular.exp_apply_diag_pos`: real diagonal entries exponentiate to positive
   real diagonal entries.
@@ -200,6 +203,20 @@ theorem exp_mulVec_eq_self_of_mulVec_eq_zero {l : Type*} [Fintype l] [DecidableE
     rw [Matrix.mul_zero, ← replicateCol_mulVec, hM, replicateCol_zero]
   simpa only [exp_zero, Matrix.mul_one, ← replicateCol_mulVec, replicateCol_inj] using
     exp_mul_eq_mul_exp_of_mul_eq_mul h
+
+/-- The exponential of a matrix acts on an eigenvector by the exponential of its eigenvalue: if
+`M *ᵥ v = μ • v`, then `exp M *ᵥ v = exp μ • v`. The statement also covers `v = 0`. -/
+theorem exp_mulVec_of_mulVec_eq_smul {𝔸 l : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℚ 𝔸]
+    [CompleteSpace 𝔸] [Fintype l] [DecidableEq l] {M : Matrix l l 𝔸} {v : l → 𝔸} {μ : 𝔸}
+    (hM : M *ᵥ v = μ • v) : exp M *ᵥ v = exp μ • v := by
+  have h : M * replicateCol (Fin 1) v = replicateCol (Fin 1) v * diagonal fun _ ↦ μ := by
+    rw [← replicateCol_mulVec, hM]
+    ext i j
+    simp [mul_diagonal, mul_comm]
+  have he := exp_mul_eq_mul_exp_of_mul_eq_mul h
+  rw [exp_diagonal, ← replicateCol_mulVec] at he
+  ext i
+  simpa [mul_diagonal, Pi.coe_exp, mul_comm] using congr_fun₂ he i 0
 
 /-- A row vector killed by a matrix on its right is fixed by its exponential on the right. -/
 theorem vecMul_exp_eq_self_of_vecMul_eq_zero {n : Type*} [Fintype n] [DecidableEq n]

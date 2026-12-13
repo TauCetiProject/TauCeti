@@ -32,27 +32,6 @@ variable {X : TopCat.{u}} {A : Type u'} [Category.{v'} A] [Preadditive A]
   [HasColimitsOfShape (PointOpenCover X) A]
   (P : (Opens X)ᵒᵖ ⥤ CochainComplex A ℤ) (n : ℤ)
 
-private lemma augmentation_comp_structure_eq (U V : PointOpenCover X) :
-    HomologicalComplex.homologyMap
-        (cechTotalComplexAugmentation U.opens isTerminalTop P) n ≫
-      (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n U).app P =
-    HomologicalComplex.homologyMap
-        (cechTotalComplexAugmentation V.opens isTerminalTop P) n ≫
-      (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n V).app P := by
-  suffices ∀ U W : PointOpenCover X, U ≤ W →
-      HomologicalComplex.homologyMap
-          (cechTotalComplexAugmentation U.opens isTerminalTop P) n ≫
-        (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n U).app P =
-      HomologicalComplex.homologyMap
-          (cechTotalComplexAugmentation W.opens isTerminalTop P) n ≫
-        (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n W).app P by
-    exact (this U (U.inter V) (U.le_inter_left V)).trans
-      (this V (U.inter V) (U.le_inter_right V)).symm
-  intro U W h
-  rw [← cechTotalComplexAugmentation_refinement W.opens isTerminalTop P h.some,
-    HomologicalComplex.homologyMap_comp, Category.assoc,
-    homologyMap_cechTotalComplexMap_comp_cechHypercohomologyι_app _ _ _ h h.some P]
-
 /-- Global-section cohomology maps canonically to the existing cover-colimit
 Čech hypercohomology. No boundedness or sheaf condition is required. -/
 def cechHypercohomologyAugmentation :
@@ -69,7 +48,8 @@ lemma homologyMap_cechTotalComplexAugmentation_comp_ι (W : PointOpenCover X) :
         (cechTotalComplexAugmentation W.opens isTerminalTop P) n ≫
       (cechHypercohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n W).app P =
     cechHypercohomologyAugmentation P n :=
-  augmentation_comp_structure_eq P n W default
+  homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_eq
+    (E := PointOpenCover.toFormalCoproduct) (hE := fun _ _ h ↦ h) isTerminalTop P W default
 
 /-- The global-section comparison is natural in the presheaf of complexes. -/
 @[reassoc]
@@ -79,9 +59,9 @@ lemma cechHypercohomologyAugmentation_naturality
       HomologicalComplex.homologyMap (α.app (op ⊤)) n ≫
         cechHypercohomologyAugmentation Q n := by
   unfold cechHypercohomologyAugmentation
-  rw [Category.assoc, cechHypercohomologyι_naturality, ← Category.assoc,
-    ← HomologicalComplex.homologyMap_comp, cechTotalComplexAugmentation_naturality,
-    HomologicalComplex.homologyMap_comp, Category.assoc]
+  rw [Category.assoc]
+  exact homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_naturality
+    (E := PointOpenCover.toFormalCoproduct) (hE := fun _ _ h ↦ h) isTerminalTop P default α
 
 omit [HasColimitsOfShape (PointOpenCover X) A] in
 private lemma isIso_augmentation_finiteRange
@@ -120,32 +100,10 @@ theorem isIso_cechHypercohomologyAugmentation_of_finite [CompactSpace X]
       IsIso (HomologicalComplex.homologyMap
         (cechTotalComplexAugmentation U isTerminalTop P) n)) :
     IsIso (cechHypercohomologyAugmentation P n) := by
-  let F := finiteRangePointCover.inclusion (X := X)
-  let D := (cechHypercohomologyDiagram A
-    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n).flip.obj P
   let W : finiteRangePointCover X := Classical.arbitrary _
-  have haug (V : finiteRangePointCover X) := isIso_augmentation_finiteRange P n hfinite V
-  have heventual : (F ⋙ D).IsEventuallyConstantFrom W := by
-    intro V f
-    dsimp only [Functor.comp_map, D, Functor.flip_obj_map]
-    rw [cechHypercohomologyDiagram_map _ _ _ _ (F.map f) (leOfHom f).some,
-      cechTotalComplexHomologyMap_app]
-    have h := cechTotalComplexAugmentation_refinement V.val.opens isTerminalTop P
-      (leOfHom f).some
-    have hf := congrArg (fun a ↦ HomologicalComplex.homologyMap a n) h
-    rw [HomologicalComplex.homologyMap_comp] at hf
-    have := haug V
-    have := haug W
-    exact IsIso.of_isIso_fac_left hf
-  have hi : IsIso (colimit.ι (F ⋙ D) W) :=
-    heventual.isIso_ι_of_isColimit (colimit.isColimit (F ⋙ D))
-  have hι : IsIso (colimit.ι D W.val) := by
-    have hi' := IsIso.comp_isIso' hi (inferInstance : IsIso (colimit.pre D F))
-    rw [colimit.ι_pre] at hi'
-    simpa only [F, finiteRangePointCover.inclusion, Monotone.functor_obj] using hi'
   rw [← homologyMap_cechTotalComplexAugmentation_comp_ι P n W.val]
-  rw [cechHypercohomologyι_app]
-  have := haug W
-  exact IsIso.comp_isIso' (haug W) hι
+  exact isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_of_final
+    (E := PointOpenCover.toFormalCoproduct) (hE := fun _ _ h ↦ h) isTerminalTop P
+    finiteRangePointCover.inclusion W fun V _ ↦ isIso_augmentation_finiteRange P n hfinite V
 
 end TauCeti.Topology

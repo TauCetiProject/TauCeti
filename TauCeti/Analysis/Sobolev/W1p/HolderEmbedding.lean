@@ -30,6 +30,12 @@ including the points of a slit, and its Hölder constant on the whole space is c
 `‖∇u‖_{Lᵖ(Ω)}` alone. This is the zero-boundary form of Morrey's embedding, in which classical
 boundary values of weak solutions of the Dirichlet problem are read off.
 
+On an open set `Ω` with a bounded linear extension operator `T : W^{1,p}(Ω) → W^{1,p}(ℝⁿ)`, the
+whole-space embedding gives a Hölder representative on `closure Ω`, through a bounded linear map
+of norm at most `‖T‖` times that of the whole-space embedding. The constant of Morrey's embedding
+of `W^{1,p}(Ω)` thus depends on `Ω` only through the extension constant `‖T‖`, and that of
+`W^{1,p}_0(Ω)` does not depend on `Ω` at all.
+
 ## Main declarations
 
 * `TauCeti.W1p.morreyEmbedding`: Morrey's embedding as a continuous linear map into
@@ -37,9 +43,13 @@ boundary values of weak solutions of the Dirichlet problem are read off.
 * `TauCeti.W1p.norm_morreyRepresentative_le_norm_morreyEmbedding`,
   `TauCeti.W1p.memLp_top_morreyRepresentative`: the canonical continuous representative is
   bounded by the norm of its Morrey embedding, hence essentially bounded.
+* `TauCeti.W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id`: Morrey's embedding
+  `W^{1,p}(Ω) →L[ℝ] C^{0,1-n/p}(closure Ω)` for an extension operator `T`, of norm at most
+  `‖T‖` times that of `TauCeti.W1p.morreyEmbedding`.
 * `TauCeti.W1p0.morreyEmbedding`: Morrey's embedding of `W^{1,p}_0(Ω)`, through the extension by
-  zero, with `TauCeti.W1p0.value_ae_eq_morreyEmbedding` (it represents `u` on `Ω`) and
-  `TauCeti.W1p0.morreyEmbedding_injective`.
+  zero, with `TauCeti.W1p0.value_ae_eq_morreyEmbedding` (it represents `u` on `Ω`),
+  `TauCeti.W1p0.morreyEmbedding_injective` and `TauCeti.W1p0.opNorm_morreyEmbedding_le` (its norm
+  is at most that of the whole-space embedding).
 * `TauCeti.W1p0.morreyEmbedding_apply_of_notMem`: it vanishes at every point outside `Ω`.
 * `TauCeti.W1p0.exists_holderWith_morreyEmbedding` and
   `TauCeti.W1p0.exists_norm_morreyEmbedding_apply_le`: its Hölder constant is a multiple of
@@ -247,6 +257,38 @@ theorem W1p.memLp_top_morreyRepresentative (hp : (finrank ℝ E : ℝ≥0) < p)
   rw [HolderSpace.toBoundedContinuousFunction_apply,
     W1p.morreyEmbedding_apply_apply]
 
+/-! ### Extension domains -/
+
+/-- **Morrey's embedding on an extension domain.** Let `T : W^{1,p}(Ω) → W^{1,p}(E)` be a bounded
+linear extension operator, a right inverse of restriction to the open set `Ω`, and let
+`n < p < ∞`. Then every `u ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with a function on
+`closure Ω` that is Hölder of exponent `1 - n / p`, through a bounded linear map
+`S : W^{1,p}(Ω) → C^{0,1-n/p}(closure Ω)` with `‖S‖ ≤ C ‖T‖`, where `C` is the norm of the
+whole-space embedding `TauCeti.W1p.morreyEmbedding`. So `C` depends only on the dimension, `p`
+and `mu`, and `Ω` enters only through the extension constant `‖T‖`. -/
+theorem W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id {Omega : Opens E}
+    (hp : (finrank ℝ E : ℝ≥0) < p) {T : W1p mu Omega (p : ℝ≥0∞) →L[ℝ] W1p mu ⊤ (p : ℝ≥0∞)}
+    (hT : (W1p.restrictL le_top).comp T = ContinuousLinearMap.id ℝ (W1p mu Omega (p : ℝ≥0∞))) :
+    ∃ S : W1p mu Omega (p : ℝ≥0∞) →L[ℝ]
+        HolderSpace (1 - finrank ℝ E / p) (closure (Omega : Set E)) ℝ,
+      ‖S‖ ≤ ‖W1p.morreyEmbedding (mu := mu) hp‖ * ‖T‖ ∧
+        ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Omega, S u ⟨x, subset_closure hx⟩ = W1p.value u x := by
+  let R := HolderSpace.compLipschitzL (α := 1 - finrank ℝ E / p) (Y := ℝ)
+    (Subtype.val : closure (Omega : Set E) → E) (LipschitzWith.subtypeVal _)
+  refine ⟨R.comp ((W1p.morreyEmbedding hp).comp T), ?_, fun u => ?_⟩
+  · calc ‖R.comp ((W1p.morreyEmbedding hp).comp T)‖
+        ≤ ‖R‖ * (‖W1p.morreyEmbedding (mu := mu) hp‖ * ‖T‖) :=
+          (R.opNorm_comp_le _).trans (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+      _ ≤ 1 * (‖W1p.morreyEmbedding (mu := mu) hp‖ * ‖T‖) := by
+          gcongr
+          exact HolderSpace.norm_compLipschitzL_le_one _
+      _ = ‖W1p.morreyEmbedding (mu := mu) hp‖ * ‖T‖ := one_mul _
+  · filter_upwards [(ae_restrict_iff' Omega.isOpen.measurableSet).1
+        (W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hT u),
+      W1p.value_ae_eq_morreyEmbedding (mu := mu) hp (T u)] with x hx₁ hx₂ hx
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      HolderSpace.compLipschitzL_apply, ← hx₁ hx, hx₂]
+
 /-! ### Zero boundary values -/
 
 section Zero
@@ -270,6 +312,20 @@ theorem W1p0.morreyEmbedding_apply (hp : (finrank ℝ E : ℝ≥0) < p)
     W1p0.morreyEmbedding hp u =
       W1p.morreyEmbedding hp (W1p0.extendByZeroL le_top u : W1p mu ⊤ (p : ℝ≥0∞)) :=
   (rfl)
+
+/-- **The constant of Morrey's embedding for `W^{1,p}_0(Ω)`.** Its norm is at most that of the
+whole-space embedding `TauCeti.W1p.morreyEmbedding`, for every open set `Ω`: the constant depends
+only on the dimension, `p` and `mu`. -/
+theorem W1p0.opNorm_morreyEmbedding_le (hp : (finrank ℝ E : ℝ≥0) < p) :
+    ‖W1p0.morreyEmbedding (mu := mu) (Omega := Omega) hp‖ ≤
+      ‖W1p.morreyEmbedding (mu := mu) hp‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (ContinuousLinearMap.opNorm_nonneg _) fun u => ?_
+  rw [W1p0.morreyEmbedding_apply]
+  calc _ ≤ ‖W1p.morreyEmbedding (mu := mu) hp‖ *
+        ‖(W1p0.extendByZeroL le_top u : W1p mu ⊤ (p : ℝ≥0∞))‖ :=
+        ContinuousLinearMap.le_opNorm _ _
+    _ = ‖W1p.morreyEmbedding (mu := mu) hp‖ * ‖u‖ := by
+        rw [← W1p0.norm_extendByZeroL le_top u, Submodule.norm_coe]
 
 /-- The Hölder function produced by Morrey's embedding represents `u ∈ W^{1,p}_0(Ω)` on `Ω`. -/
 theorem W1p0.value_ae_eq_morreyEmbedding (hp : (finrank ℝ E : ℝ≥0) < p)

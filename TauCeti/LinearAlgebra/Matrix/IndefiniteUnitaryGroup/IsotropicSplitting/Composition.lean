@@ -195,7 +195,7 @@ def hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpty n₀] (A₀ : Ma
   k := fromRows 0 1
   l := fromRows 1 0
   ι := 0
-  isHermitian := isHermitian_JD p R
+  isHermitian := isHermitian_JD
   isUnit_core := isUnit_of_subsingleton A₀
   gram_kk := by
     simp [JD, conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
@@ -235,7 +235,7 @@ def removePlanes (q : Type*) [Fintype q] [DecidableEq q] (hA₀ : A₀.IsHermiti
   l := fromRows (fromRows 1 0) 0
   ι := fromRows 0 1
   isHermitian := by
-    rw [IsHermitian, fromBlocks_conjTranspose, (isHermitian_JD q R).eq, hA₀.eq]
+    rw [IsHermitian, fromBlocks_conjTranspose, isHermitian_JD.eq, hA₀.eq]
     simp
   isUnit_core := hu
   gram_kk := by
@@ -290,7 +290,7 @@ def splitOff : IsotropicSplitting A (fromBlocks (JD q R) 0 0 A₀) p where
   isHermitian := D.isHermitian
   isUnit_core := by
     rw [isUnit_fromBlocks_zero₂₁]
-    exact ⟨isUnit_JD q R, D.isUnit_core⟩
+    exact ⟨isUnit_JD, D.isUnit_core⟩
   gram_kk := by
     rw [conjTranspose_submatrix, submatrix_mul_mul_submatrix, D.gram_kk]
     simp

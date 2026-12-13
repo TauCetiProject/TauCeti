@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
-public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup.Topology
+public import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.Algebra.BigOperators.RightInverse
 
 /-!

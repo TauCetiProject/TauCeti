@@ -15,9 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 For a tuple `x = (A₁, B₁, …, A_g, B_g)` of pairs in any type, the tuple `TauCeti.reverseSwap x` is
 `(B_g, A_g, …, B₁, A₁)`: its `j`-th pair is the `(g + 1 - j)`-th pair of `x` with its two entries
 exchanged. In a group, since `⁅B, A⁆ = ⁅A, B⁆⁻¹`, the ordered commutator product of
-`reverseSwap x` is the inverse of that of `x` (`TauCeti.prod_ofFn_commutatorElement_reverseSwap`,
-and `TauCeti.commutatorProduct_reverseSwap` in `SU(r)`). Hence `reverseSwap` maps the
-twisted relation set `relationSet r ζ g` onto `relationSet r ζ⁻¹ g`
+`reverseSwap x` is the inverse of that of `x` (`TauCeti.commutatorProduct_reverseSwap`). Hence
+`reverseSwap` maps the twisted relation set `relationSet r ζ g` onto `relationSet r ζ⁻¹ g`
 (`TauCeti.reverseSwap_mem_relationSet_inv_iff`), for every `ζ : ℂ` and with no hypothesis on `ζ`:
 a scalar matrix `ζ • 1` lying in `SU(r)` with `r ≥ 1` has `ζ ≠ 0`, and for `r = 0` all matrices
 coincide. It commutes with simultaneous conjugation (`TauCeti.reverseSwap_conjAct_smul`) and is an
@@ -37,8 +36,7 @@ the induced homeomorphisms of relation sets and of their quotients by conjugatio
 
 ## Main results
 
-* `TauCeti.prod_ofFn_commutatorElement_reverseSwap`, `TauCeti.commutatorProduct_reverseSwap`:
-  `reverseSwap` inverts the ordered commutator product.
+* `TauCeti.commutatorProduct_reverseSwap`: `reverseSwap` inverts the ordered commutator product.
 * `TauCeti.reverseSwap_conjAct_smul`: `reverseSwap` commutes with simultaneous conjugation.
 * `TauCeti.reverseSwap_mem_relationSet_inv_iff`, `TauCeti.reverseSwap_mem_relationSet_iff`:
   `reverseSwap` exchanges `relationSet r ζ g` and `relationSet r ζ⁻¹ g`.
@@ -62,7 +60,7 @@ variable {α : Type*} {g : ℕ}
 
 /-- The reversal `(A₁, B₁, …, A_g, B_g) ↦ (B_g, A_g, …, B₁, A₁)` of a tuple of pairs: the `j`-th
 pair of `reverseSwap x` is the `(g + 1 - j)`-th pair of `x` with its entries exchanged. In a group
-it inverts the ordered commutator product (`TauCeti.prod_ofFn_commutatorElement_reverseSwap`), and
+it inverts the ordered commutator product (`TauCeti.commutatorProduct_reverseSwap`), and
 in `SU(r)` it relates the holonomy descriptions of a surface and of the same surface with the
 opposite orientation. -/
 def reverseSwap (x : Fin g → α × α) : Fin g → α × α :=
@@ -83,10 +81,10 @@ theorem reverseSwap_involutive : Function.Involutive (reverseSwap : (Fin g → �
 
 /-- **Reversal inverts the ordered commutator product** in any group:
 `⁅B_g, A_g⁆ ⋯ ⁅B₁, A₁⁆ = (⁅A₁, B₁⁆ ⋯ ⁅A_g, B_g⁆)⁻¹`. -/
-theorem prod_ofFn_commutatorElement_reverseSwap {G : Type*} [Group G] (x : Fin g → G × G) :
-    (List.ofFn fun j => ⁅(reverseSwap x j).1, (reverseSwap x j).2⁆).prod =
-      (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod⁻¹ := by
-  simp [List.inv_prod_ofFn, commutatorElement_inv]
+@[simp]
+theorem commutatorProduct_reverseSwap {G : Type*} [Group G] (x : Fin g → G × G) :
+    commutatorProduct g (reverseSwap x) = (commutatorProduct g x)⁻¹ := by
+  simp [commutatorProduct_apply, List.inv_prod_ofFn, commutatorElement_inv]
 
 /-- `reverseSwap` commutes with simultaneous conjugation in any group. -/
 @[simp]
@@ -95,14 +93,6 @@ theorem reverseSwap_conjAct_smul {G : Type*} [Group G] (u : ConjAct G) (x : Fin 
   (rfl)
 
 end General
-
-/-- **Reversal inverts the ordered commutator product** in `SU(r)`. -/
-@[simp]
-theorem commutatorProduct_reverseSwap {r g : ℕ}
-    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    commutatorProduct r g (reverseSwap x) = (commutatorProduct r g x)⁻¹ := by
-  simp only [commutatorProduct_apply]
-  exact prod_ofFn_commutatorElement_reverseSwap x
 
 /-- `reverseSwap` maps `relationSet r ζ g` into `relationSet r ζ⁻¹ g`. -/
 theorem reverseSwap_mem_relationSet_inv {r : ℕ} {ζ : ℂ} {g : ℕ}

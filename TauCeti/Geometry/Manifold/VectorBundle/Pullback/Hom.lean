@@ -23,7 +23,9 @@ fibrewise identification is a `C^n` diffeomorphism of total spaces
 coordinates, by `Bundle.Pullback.eventually_inCoordinates_pullback_eq`.
 
 A smooth covector field `ε` of a real vector bundle `V` of finite rank pulls back along a smooth
-map `f` to the smooth covector field `x ↦ ε (f x)` of `f*V` (`Bundle.Pullback.contMDiff_dual_comp`).
+map `f` to the smooth covector field `x ↦ ε (f x)` of `f*V` (`Bundle.Pullback.contMDiff_dual_comp`),
+and a smooth bundle map `A : V → W` pulls back to the smooth bundle map `x ↦ A (f x)` from `f*V`
+to `f*W` (`Bundle.Pullback.contMDiff_hom_comp`).
 
 The fibres of the pullback `id*V` along the identity are those of `V`
 (`Bundle.Pullback.idEquiv`), and for smooth maps `f : X → Y` and `g : Y → Z` the fibres of the
@@ -172,6 +174,31 @@ theorem contMDiff_dual_comp [FiniteDimensional ℝ E] [T2Space X] (f : C^∞⟮I
     ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1 hσ).2
   exact (Bundle.Trivial.contMDiff_mk_iff.1
     ((hε.comp f.contMDiff).clm_bundle_apply hσ')).2
+
+/-- **A bundle map pulled back along a smooth map.** If `A` is a smooth section of the Hom bundle
+`Hom(V, W)` of two vector bundles over `Y` and `f : X → Y` is smooth, then `x ↦ A (f x)` is a
+smooth section of the Hom bundle `Hom(f*V, f*W)` of their pullbacks. -/
+theorem contMDiff_hom_comp [FiniteDimensional ℝ E] [T2Space X] (f : C^∞⟮I, X; J, Y⟯)
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {W : Y → Type*} [TopologicalSpace (TotalSpace G W)]
+    [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
+    [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
+    [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W J]
+    {A : ∀ y, V y →L[ℝ] W y}
+    (hA : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun y ↦ V y →L[ℝ] W y) y (A y))) :
+    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G)
+        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ W) x)
+        x (A (f x))) := by
+  refine (TauCeti.Manifold.contMDiff_hom_iff (V := (ContinuousMap.ofClass f) *ᵖ V)
+    (W := (ContinuousMap.ofClass f) *ᵖ W) _).2 fun σ hσ ↦ ?_
+  -- Read in `V` and `W`, the sections `σ` of `f*V` and `x ↦ A (f x) (σ x)` of `f*W` are smooth
+  -- maps along `f`.
+  have hσ' : ContMDiff I (J.prod 𝓘(ℝ, F)) ∞ (fun x ↦ TotalSpace.mk' F (E := V) (f x) (σ x)) :=
+    ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1 hσ).2
+  exact (contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).2
+    ⟨contMDiff_id, (hA.comp f.contMDiff).clm_bundle_apply hσ'⟩
 
 variable (V) in
 /-- The fibre `(id*V) y` of the pullback of `V` along the identity of `Y` is `V y`. -/

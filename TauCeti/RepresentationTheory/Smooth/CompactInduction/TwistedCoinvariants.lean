@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.RepresentationTheory.Coinvariants
-import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup.Topology
+import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import TauCeti.Topology.ContinuousMap.CocompactMap
@@ -233,7 +233,7 @@ private theorem mem_cosetStabilizer_iff (x : G) (u : H) :
 include hK in
 private theorem isCompact_cosetStabilizer (hH : IsClosed (H : Set G)) (x : G) :
     IsCompact ((cosetStabilizer (H := H) K x : OpenSubgroup H) : Set H) :=
-  (K : Subgroup G).isCompact_mackeySubgroup_subgroupOf H hK hH x
+  (K : Subgroup G).isCompact_mackeySubgroup_subgroupOf H hH hK x
 
 variable (θ) in
 /-- Translating the coset by `h ∈ H` multiplies its indicator by `θ(h)⁻¹` modulo
