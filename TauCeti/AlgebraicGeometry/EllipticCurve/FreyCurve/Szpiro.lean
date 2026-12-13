@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Radical.NatInt
+import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Szpiro
 public import TauCeti.NumberTheory.AsymptoticFermat
 import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Abc
