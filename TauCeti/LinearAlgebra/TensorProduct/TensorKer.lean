@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
 # When the kernel of a linear map commutes with a base change
@@ -166,18 +167,14 @@ theorem exact_lTensor_iff_injective_lTensor_liftQ (h : range d₁ ≤ ker d₂) 
 
 /-- **Split exact complexes stay exact after base change.** If `K₁ → K₂ → K₃` is exact at `K₂`
 and the image of `d₂` has a complement in `K₃`, then the complex tensored with any module `P` is
-exact at `P ⊗ K₂`: the map `K₂ ⧸ range d₁ → K₃` induced by `d₂` is then a split injection. -/
+exact at `P ⊗ K₂`: the map `K₂ ⧸ range d₁ → K₃` induced by `d₂` is then a split injection, which
+stays injective after tensoring (`LinearMap.lTensor_injective_of_isComplemented`). -/
 theorem exact_lTensor_of_isComplemented_range (hd : Function.Exact d₁ d₂)
     (hC : IsComplemented (range d₂)) : Function.Exact (d₁.lTensor P) (d₂.lTensor P) := by
-  obtain ⟨C, hC⟩ := hC
   have h : range d₁ ≤ ker d₂ := (hd · |>.mpr)
-  have hinj := injective_range_liftQ_of_exact hd
-  have hC' : IsCompl (range ((range d₁).liftQ d₂ h)) C := by rwa [Submodule.range_liftQ]
-  have hr : linearProjOfIsCompl C _ hinj hC' ∘ₗ (range d₁).liftQ d₂ h = id :=
-    LinearMap.ext fun x ↦ linearProjOfIsCompl_apply_left C _ hinj hC' x
   refine (exact_lTensor_iff_injective_lTensor_liftQ P h).mpr <|
-    injective_of_comp_eq_id _ ((linearProjOfIsCompl C _ hinj hC').lTensor P) ?_
-  rw [← lTensor_comp, hr, lTensor_id]
+    lTensor_injective_of_isComplemented _ (injective_range_liftQ_of_exact hd) ?_
+  rwa [Submodule.range_liftQ]
 
 end Homology
 
