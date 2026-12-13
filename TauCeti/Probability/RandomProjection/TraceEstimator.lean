@@ -96,11 +96,11 @@ theorem measureReal_lt_abs_sum_dotProduct_mulVec_sub_trace_le (hA : A.PosSemidef
   rw [two_mul]
   exact add_le_add
     (measureReal_one_add_mul_ge_le_exp_of_mgf_le hk.le hτ
-      (fun _ ↦ mem_integrableExpSet_sum_dotProduct_mulVec_pi_gaussianReal hA)
-      (fun _ ↦ mgf_sum_dotProduct_mulVec_pi_gaussianReal_le hA) hε)
+      (fun _ _ ↦ mem_integrableExpSet_sum_dotProduct_mulVec_pi_gaussianReal hA)
+      (fun _ _ ↦ mgf_sum_dotProduct_mulVec_pi_gaussianReal_le hA) hε)
     (measureReal_lt_one_sub_mul_le_exp_of_mgf_le hk.le hτ
-      (fun _ ↦ mem_integrableExpSet_sum_dotProduct_mulVec_pi_gaussianReal hA)
-      (fun _ ↦ mgf_sum_dotProduct_mulVec_pi_gaussianReal_le hA) hX0 hε)
+      (fun _ ht ↦ mem_integrableExpSet_sum_dotProduct_mulVec_pi_gaussianReal hA (by nlinarith))
+      (fun _ ht ↦ mgf_sum_dotProduct_mulVec_pi_gaussianReal_le hA (by nlinarith)) hX0 hε)
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Z : Ω → m → n → ℝ}
 
