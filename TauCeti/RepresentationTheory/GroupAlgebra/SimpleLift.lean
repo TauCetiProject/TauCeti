@@ -106,7 +106,10 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
   · rw [← Representation.irreducible_iff_isSimpleModule_asModule]
     exact Representation.isIrreducible_baseChange_of_isFractionRing K _ hϖ
       (TauCeti.le_or_sup_eq_top_of_reduction hfker')
-  · exact (TauCeti.Representation.asModuleLinearEquivOfEquiv
+  · letI : Module O T := Module.compHom T (algebraMap O (IsLocalRing.ResidueField O))
+    haveI : IsScalarTower O (IsLocalRing.ResidueField O) T :=
+      IsScalarTower.of_compHom _ _ _
+    exact (TauCeti.Representation.asModuleLinearEquivOfEquiv
       (TauCeti.baseChangeEquivOfReduction hf hfker'
         ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit))).trans
       (TauCeti.Representation.ofModule'AsModuleEquiv T)

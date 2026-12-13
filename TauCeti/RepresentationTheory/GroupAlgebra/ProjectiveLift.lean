@@ -207,32 +207,31 @@ include hf hfker in
 /-- **The reduction of the lattice is `T`.** The base change `k ⊗_O X` of the representation read
 off `X` is equivalent to the representation read off `T`, through the map
 `a ⊗ x ↦ a • f x`. -/
-noncomputable def baseChangeEquivOfReduction (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O) :
+noncomputable def baseChangeEquivOfReduction [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T]
+    (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O) :
     (Representation.baseChange (IsLocalRing.ResidueField O)
       (Representation.ofModule' (k := O) (G := H) X)).Equiv
       (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) :=
-  letI : Module O T := Module.compHom T (algebraMap O (IsLocalRing.ResidueField O))
-  haveI : IsScalarTower O (IsLocalRing.ResidueField O) T := IsScalarTower.of_compHom _ _ _
   have hfO := (LinearMap.isIntertwiningMap_liftBaseChange_iff
     (Representation.ofModule' (k := O) (G := H) X)
     (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T)
-    (reductionLinearMap f)).mpr
+    (reductionLinearMap (instM := instM) (instT := instT) f)).mpr
     fun g x ↦ LinearMap.map_single_one_smul f g x
-  .mk (LinearEquiv.ofBijective ((reductionLinearMap f).liftBaseChange _)
+  .mk (LinearEquiv.ofBijective ((reductionLinearMap (instM := instM) (instT := instT)
+        f).liftBaseChange _)
       (bijective_liftBaseChange_reductionLinearMap hf hfker hϖ))
     fun g ↦ LinearMap.ext (hfO.isIntertwining g)
 
 /-- The reduction equivalence `TauCeti.baseChangeEquivOfReduction` sends a pure tensor
 `a ⊗ x` to `a • f x`. -/
 @[simp]
-theorem baseChangeEquivOfReduction_tmul (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O)
+theorem baseChangeEquivOfReduction_tmul [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T]
+    (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O)
     (a : IsLocalRing.ResidueField O) (x : X) :
     baseChangeEquivOfReduction hf hfker hϖ (a ⊗ₜ[O] x) = a • f x := by
-  let : Module O T := Module.compHom T (algebraMap O (IsLocalRing.ResidueField O))
-  have : IsScalarTower O (IsLocalRing.ResidueField O) T := IsScalarTower.of_compHom _ _ _
-  change (reductionLinearMap f).liftBaseChange (IsLocalRing.ResidueField O) (a ⊗ₜ[O] x) =
-    a • f x
-  rw [LinearMap.liftBaseChange_tmul, reductionLinearMap_apply]
+  simp [baseChangeEquivOfReduction, LinearEquiv.ofBijective_apply]
 
 include hfker in
 /-- An `H`-stable submodule of a lattice `X` whose reduction `X ⧸ ϖ X ≃ T` is simple reduces to
