@@ -179,8 +179,7 @@ private theorem dickson_one_eq_sum_dicksonTerm (a : R) {n : ℕ} (hn : n ≠ 0) 
   induction n using Nat.twoStepInduction with
   | zero => exact absurd rfl hn
   | one =>
-    rw [sum_range_succ, sum_range_one, dicksonTerm_zero_right a one_ne_zero,
-      dicksonTerm_eq_zero a (by norm_num), dickson_one, pow_one, add_zero]
+    simp [sum_range_succ, dicksonTerm_zero_right, dicksonTerm_eq_zero]
   | more n ih₁ ih₂ =>
     rcases eq_or_ne n 0 with rfl | hn₀
     · have h₂₁ : dicksonCoeff 2 1 = 2 := by simpa using dicksonCoeff_eq_choose_add_choose 0 0
