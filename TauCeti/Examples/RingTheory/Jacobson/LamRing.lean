@@ -347,13 +347,8 @@ theorem isUnit_iff_constantCoeff_ne_zero {f : lamRing k} : IsUnit f ↔ constant
   (isUnit_map_iff (constantCoeff k) f).symm.trans isUnit_iff_ne_zero
 
 /-- **Lam's ring is local.** -/
-instance isLocalRing_lamRing : IsLocalRing (lamRing k) := by
-  have : Nontrivial (lamRing k) :=
-    nontrivial_of_ne 0 1 fun h ↦ by simpa using congrArg (constantCoeff k) h
-  refine IsLocalRing.of_isUnit_or_isUnit_one_sub_self (R := lamRing k) fun f ↦ ?_
-  simp only [isUnit_iff_constantCoeff_ne_zero, map_sub, map_one]
-  by_contra! h
-  simp [h.1] at h
+instance isLocalRing_lamRing : IsLocalRing (lamRing k) :=
+  (constantCoeff k : lamRing k →+* k).domain_isLocalRing
 
 /-- **The Jacobson radical of Lam's ring** is the kernel of the scalar part, which consists of the
 infinite matrices with finitely many nonzero entries, all above the diagonal
