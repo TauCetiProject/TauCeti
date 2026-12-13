@@ -16,10 +16,14 @@ public import Mathlib.CategoryTheory.Linear.Basic
 For a split short complex `X₁ ⟶ X₂ ⟶ X₃` with retraction `r` and section `s`, a morphism out of
 `X₂` which vanishes on `X₁` factors through the projection `g` via the section `s`, and dually a
 morphism into `X₂` which vanishes after `g` factors through the inclusion `f` via the retraction
-`r`. Both are immediate from the identity `r ≫ f + g ≫ s = 𝟙`, as is the fact that in an `R`-linear
-category a scalar `r` kills the middle term (`r • 𝟙 X₂ = 0`) if and only if it kills both outer
-terms (in particular, for natural and integer multiples in any preadditive category).
+`r`. Both factorizations follow from the splitting identity `r ≫ f + g ≫ s = 𝟙 X₂`.
 The canonical biproduct comparison sends the inclusion `f` to `biprod.inl`.
+
+In an `R`-linear category, if a scalar `a` kills both outer terms, the splitting identity gives
+`a • 𝟙 X₂ = 0`. Conversely, if `a` kills the middle term, the identities `f ≫ r = 𝟙 X₁` and
+`s ≫ g = 𝟙 X₃` show that it kills both outer terms. This equivalence applies to natural and
+integer multiples in any preadditive category.
+
 For a split short complex of homological complexes, the homology of the outer terms is a retract
 of that of the middle term, so the outer terms are exact wherever the middle term is (assuming
 only that the relevant outer homology exists).
@@ -48,8 +52,8 @@ to `Q` shifted by one and to `P` (see `TauCeti.Algebra.Homology.HomotopyCategory
   `k ≫ s.r ≫ S.f = k`.
 * `CategoryTheory.ShortComplex.Splitting.smul_id_X₂_eq_zero_iff`: in an `R`-linear category, a
   scalar kills the middle term if and only if it kills both outer terms.
-* `CategoryTheory.ShortComplex.Splitting.comp_s_hom_comp_g_hom_of_comp_f_hom_eq_zero`: the first
-  statement for linear maps out of a split short complex of modules into an arbitrary module.
+* `CategoryTheory.ShortComplex.Splitting.comp_s_hom_comp_g_hom_of_comp_f_hom_eq_zero`: a linear
+  map out of the middle module that vanishes on the first factors through the projection.
 * `CategoryTheory.ShortComplex.Splitting.exactAt_X₁`,
   `CategoryTheory.ShortComplex.Splitting.exactAt_X₃`,
   `CategoryTheory.ShortComplex.Splitting.acyclic_X₁` and
