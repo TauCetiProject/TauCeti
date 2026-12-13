@@ -131,6 +131,69 @@ theorem verticalCompComparison_inv_app (F : StrictDoubleFunctor D₁ D₂) {a b 
       eqToHom (HorizontalGlobular.ext (F.vMap_comp p.edge q.edge)).symm := (rfl)
 
 /-- Applying a strict double functor's horizontal globular action to a pasted horizontal
+globular cell equals pasting the mapped cells, conjugated by `horizontalCompComparison`. -/
+theorem horizontalGlobularFunctor_map_hCompHom (F : StrictDoubleFunctor D₁ D₂)
+    {a b c : O₁} {p p' : Edge H₁ a b} {q q' : Edge H₁ b c}
+    (σp : (⟨p⟩ : D₁.HorizontalGlobular a b) ⟶ ⟨p'⟩)
+    (σq : (⟨q⟩ : D₁.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
+    (F.horizontalGlobularFunctor a c).map (D₁.hCompHom σp σq) =
+      (F.horizontalCompComparison a b c).hom.app (⟨p⟩, ⟨q⟩) ≫
+        D₂.hCompHom ((F.horizontalGlobularFunctor a b).map σp)
+          ((F.horizontalGlobularFunctor b c).map σq) ≫
+        (F.horizontalCompComparison a b c).inv.app (⟨p'⟩, ⟨q'⟩) := by
+  refine (congrArg (F.horizontalGlobularFunctor a c).map (D₁.hCompHom_def σp σq)).trans ?_
+  refine (NatIso.naturality_2 (F.horizontalCompComparison a b c)
+    ((σp, σq) : (⟨p⟩, ⟨q⟩) ⟶ (⟨p'⟩, ⟨q'⟩))).symm.trans ?_
+  -- `hCompFunctor.map` of a pair is `hCompHom` (`hCompHom` is not `@[expose]`).
+  exact congrArg (fun f ↦ (F.horizontalCompComparison a b c).hom.app (⟨p⟩, ⟨q⟩) ≫
+    f ≫ (F.horizontalCompComparison a b c).inv.app (⟨p'⟩, ⟨q'⟩))
+    (D₂.hCompHom_def ((F.horizontalGlobularFunctor a b).map σp)
+      ((F.horizontalGlobularFunctor b c).map σq)).symm
+
+/-- Applying a strict double functor's vertical globular action to a pasted vertical globular
+cell equals pasting the mapped cells, conjugated by `verticalCompComparison`. -/
+theorem verticalGlobularFunctor_map_hCompHom (F : StrictDoubleFunctor D₁ D₂)
+    {a b c : O₁} {l l' : Edge V₁ a b} {r r' : Edge V₁ b c}
+    (σl : (⟨l⟩ : D₁.VerticalGlobular a b) ⟶ ⟨l'⟩)
+    (σr : (⟨r⟩ : D₁.VerticalGlobular b c) ⟶ ⟨r'⟩) :
+    (F.verticalGlobularFunctor a c).map (D₁.transpose.hCompHom σl σr) =
+      (F.verticalCompComparison a b c).hom.app (⟨l⟩, ⟨r⟩) ≫
+        D₂.transpose.hCompHom ((F.verticalGlobularFunctor a b).map σl)
+          ((F.verticalGlobularFunctor b c).map σr) ≫
+        (F.verticalCompComparison a b c).inv.app (⟨l'⟩, ⟨r'⟩) :=
+  F.transpose.horizontalGlobularFunctor_map_hCompHom σl σr
+
+/-- Applying a strict double functor's horizontal globular action to a pasted horizontal
+globular cell is heterogeneously equal to pasting the mapped cells. -/
+theorem horizontalGlobularFunctor_map_hCompHom_heq (F : StrictDoubleFunctor D₁ D₂)
+    {a b c : O₁} {p p' : Edge H₁ a b} {q q' : Edge H₁ b c}
+    (σp : (⟨p⟩ : D₁.HorizontalGlobular a b) ⟶ ⟨p'⟩)
+    (σq : (⟨q⟩ : D₁.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
+    HEq ((F.horizontalGlobularFunctor a c).map (D₁.hCompHom σp σq))
+      (D₂.hCompHom ((F.horizontalGlobularFunctor a b).map σp)
+        ((F.horizontalGlobularFunctor b c).map σq)) := by
+  rw [F.horizontalGlobularFunctor_map_hCompHom σp σq]
+  -- Reduce the comparison endpoints to `eqToHom` before cancelling by heterogeneous equality.
+  change eqToHom (HorizontalGlobular.ext (F.hMap_comp p q)) ≫
+      D₂.hCompHom ((F.horizontalGlobularFunctor a b).map σp)
+        ((F.horizontalGlobularFunctor b c).map σq) ≫
+      eqToHom (HorizontalGlobular.ext (F.hMap_comp p' q')).symm ≍
+    D₂.hCompHom ((F.horizontalGlobularFunctor a b).map σp)
+      ((F.horizontalGlobularFunctor b c).map σq)
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- Applying a strict double functor's vertical globular action to a pasted vertical globular
+cell is heterogeneously equal to pasting the mapped cells. -/
+theorem verticalGlobularFunctor_map_hCompHom_heq (F : StrictDoubleFunctor D₁ D₂)
+    {a b c : O₁} {l l' : Edge V₁ a b} {r r' : Edge V₁ b c}
+    (σl : (⟨l⟩ : D₁.VerticalGlobular a b) ⟶ ⟨l'⟩)
+    (σr : (⟨r⟩ : D₁.VerticalGlobular b c) ⟶ ⟨r'⟩) :
+    HEq ((F.verticalGlobularFunctor a c).map (D₁.transpose.hCompHom σl σr))
+      (D₂.transpose.hCompHom ((F.verticalGlobularFunctor a b).map σl)
+        ((F.verticalGlobularFunctor b c).map σr)) :=
+  F.transpose.horizontalGlobularFunctor_map_hCompHom_heq σl σr
+
+/-- Applying a strict double functor's horizontal globular action to a pasted horizontal
 globular isomorphism equals pasting the mapped isomorphisms, conjugated by
 `horizontalCompComparison`. -/
 theorem horizontalGlobularFunctor_mapIso_hCompIso (F : StrictDoubleFunctor D₁ D₂)
@@ -142,18 +205,15 @@ theorem horizontalGlobularFunctor_mapIso_hCompIso (F : StrictDoubleFunctor D₁ 
           ((F.horizontalGlobularFunctor b c).mapIso eq) ≪≫
         ((F.horizontalCompComparison a b c).app (⟨p'⟩, ⟨q'⟩)).symm := by
   apply Iso.ext
-  apply HorizontalGlobular.hom_ext
   let ep' : D₂.HorizontalIso (F.hMap p) (F.hMap p') := (F.horizontalGlobularFunctor a b).mapIso ep
   let eq' : D₂.HorizontalIso (F.hMap q) (F.hMap q') := (F.horizontalGlobularFunctor b c).mapIso eq
-  -- Align the mapped globular isomorphism endpoints with `F.hMap` before rewriting on cells.
-  change ((F.horizontalGlobularFunctor a c).map (D₁.hCompIso ep eq).hom).cell =
-    (eqToHom (HorizontalGlobular.ext (F.hMap_comp p q)) ≫
+  -- Align the mapped globular isomorphism endpoints with `F.hMap` before rewriting `hCompIso`.
+  change (F.horizontalGlobularFunctor a c).map (D₁.hCompIso ep eq).hom =
+    (F.horizontalCompComparison a b c).hom.app (⟨p⟩, ⟨q⟩) ≫
       (D₂.hCompIso ep' eq').hom ≫
-      eqToHom (HorizontalGlobular.ext (F.hMap_comp p' q')).symm).cell
-  rw [HorizontalGlobular.eqToHom_comp_eqToHom_cell, D₂.hCompIso_hom_cell]
-  simp only [ep', eq', horizontalGlobularFunctor_map_cell, hCompIso_hom_cell, Functor.mapIso_hom,
-    map_hComp, hComp_cast_cast, Cell.cast_cast]
-  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)
+      (F.horizontalCompComparison a b c).inv.app (⟨p'⟩, ⟨q'⟩)
+  rw [hCompIso_hom, hCompIso_hom]
+  exact F.horizontalGlobularFunctor_map_hCompHom ep.hom eq.hom
 
 /-- Applying a strict double functor's vertical globular action to a pasted vertical globular
 isomorphism equals pasting the mapped isomorphisms, conjugated by `verticalCompComparison`. -/
@@ -175,17 +235,15 @@ theorem horizontalGlobularFunctor_mapIso_hCompIso_heq (F : StrictDoubleFunctor D
     HEq ((F.horizontalGlobularFunctor a c).mapIso (D₁.hCompIso ep eq))
       (D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
         ((F.horizontalGlobularFunctor b c).mapIso eq)) := by
-  rw [F.horizontalGlobularFunctor_mapIso_hCompIso ep eq]
   refine Iso.hext _ _ (HorizontalGlobular.ext (F.hMap_comp p q))
     (HorizontalGlobular.ext (F.hMap_comp p' q')) ?_
-  -- Reduce the comparison endpoints to `eqToHom` before cancelling by heterogeneous equality.
-  change eqToHom (HorizontalGlobular.ext (F.hMap_comp p q)) ≫
-      (D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
-        ((F.horizontalGlobularFunctor b c).mapIso eq)).hom ≫
-      eqToHom (HorizontalGlobular.ext (F.hMap_comp p' q')).symm ≍
-    (D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
-      ((F.horizontalGlobularFunctor b c).mapIso eq)).hom
-  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+  let ep' : D₂.HorizontalIso (F.hMap p) (F.hMap p') := (F.horizontalGlobularFunctor a b).mapIso ep
+  let eq' : D₂.HorizontalIso (F.hMap q) (F.hMap q') := (F.horizontalGlobularFunctor b c).mapIso eq
+  -- Align the mapped globular isomorphism endpoints with `F.hMap` before rewriting `hCompIso`.
+  change HEq ((F.horizontalGlobularFunctor a c).map (D₁.hCompIso ep eq).hom)
+    (D₂.hCompIso ep' eq').hom
+  rw [hCompIso_hom, hCompIso_hom]
+  exact F.horizontalGlobularFunctor_map_hCompHom_heq ep.hom eq.hom
 
 /-- Applying a strict double functor's vertical globular action to a pasted vertical globular
 isomorphism is heterogeneously equal to pasting the mapped isomorphisms. -/
@@ -197,6 +255,29 @@ theorem verticalGlobularFunctor_mapIso_hCompIso_heq (F : StrictDoubleFunctor D�
         ((F.verticalGlobularFunctor b c).mapIso er)) :=
   F.transpose.horizontalGlobularFunctor_mapIso_hCompIso_heq el er
 
+/-- Mapping a horizontal globular cell along two strict double functors whose composite
+is the identity recovers the original cell up to heterogeneous equality of endpoints. -/
+theorem horizontalGlobularFunctor_map_cancel_heq (F : StrictDoubleFunctor D₁ D₂)
+    (G : StrictDoubleFunctor D₂ D₁) (h : F.comp G = StrictDoubleFunctor.id D₁)
+    {a b : O₁} {p q : D₁.HorizontalGlobular a b} (σ : p ⟶ q) :
+    HEq ((G.horizontalGlobularFunctor (F.obj a) (F.obj b)).map
+        ((F.horizontalGlobularFunctor a b).map σ)) σ := by
+  have hcomp : HEq (((F.comp G).horizontalGlobularFunctor a b).map σ)
+      (((StrictDoubleFunctor.id D₁).horizontalGlobularFunctor a b).map σ) := by
+    rw [h]
+  exact (congr_arg_heq (fun H ↦ H.map σ)
+    (comp_horizontalGlobularFunctor F G a b).symm).trans hcomp
+
+/-- Mapping a vertical globular cell along two strict double functors whose composite
+is the identity recovers the original cell up to heterogeneous equality of endpoints. -/
+theorem verticalGlobularFunctor_map_cancel_heq (F : StrictDoubleFunctor D₁ D₂)
+    (G : StrictDoubleFunctor D₂ D₁) (h : F.comp G = StrictDoubleFunctor.id D₁)
+    {a b : O₁} {l r : D₁.VerticalGlobular a b} (τ : l ⟶ r) :
+    HEq ((G.verticalGlobularFunctor (F.obj a) (F.obj b)).map
+        ((F.verticalGlobularFunctor a b).map τ)) τ :=
+  horizontalGlobularFunctor_map_cancel_heq F.transpose G.transpose
+    ((transpose_comp F G).symm.trans ((congrArg transpose h).trans transpose_id)) τ
+
 /-- Mapping a horizontal globular isomorphism along two strict double functors whose composite
 is the identity recovers the original isomorphism up to heterogeneous equality of endpoints. -/
 theorem horizontalGlobularFunctor_mapIso_cancel_heq (F : StrictDoubleFunctor D₁ D₂)
@@ -204,11 +285,15 @@ theorem horizontalGlobularFunctor_mapIso_cancel_heq (F : StrictDoubleFunctor D�
     {a b : O₁} {p q : Edge H₁ a b} (α : D₁.HorizontalIso p q) :
     HEq ((G.horizontalGlobularFunctor (F.obj a) (F.obj b)).mapIso
         ((F.horizontalGlobularFunctor a b).mapIso α)) α := by
-  have hcomp : HEq (((F.comp G).horizontalGlobularFunctor a b).mapIso α)
-      (((StrictDoubleFunctor.id D₁).horizontalGlobularFunctor a b).mapIso α) := by
-    rw [h]
-  exact (congr_arg_heq (fun H ↦ H.mapIso α)
-    (comp_horizontalGlobularFunctor F G a b).symm).trans hcomp
+  have aux : ∀ {a' b' : O₁} {x' y' : D₁.HorizontalGlobular a' b'}
+      {x y : D₁.HorizontalGlobular a b} (e' : x' ≅ y') (e : x ≅ y),
+      a' = a → b' = b → HEq x' x → HEq y' y → HEq e'.hom e.hom → HEq e' e := by
+    rintro a' b' x' y' x y e' e rfl rfl hx hy hhom
+    exact Iso.hext e' e (eq_of_heq hx) (eq_of_heq hy) hhom
+  exact aux _ α (congrArg (fun H ↦ H.obj a) h) (congrArg (fun H ↦ H.obj b) h)
+    (congr_arg_heq (fun H ↦ (H.horizontalGlobularFunctor a b).obj ⟨p⟩) h)
+    (congr_arg_heq (fun H ↦ (H.horizontalGlobularFunctor a b).obj ⟨q⟩) h)
+    (horizontalGlobularFunctor_map_cancel_heq F G h α.hom)
 
 /-- Mapping a vertical globular isomorphism along two strict double functors whose composite
 is the identity recovers the original isomorphism up to heterogeneous equality of endpoints. -/
