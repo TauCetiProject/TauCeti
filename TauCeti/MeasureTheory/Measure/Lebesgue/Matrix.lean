@@ -142,6 +142,7 @@ theorem volume_preserving_submatrix {r' s' : Type*} [Fintype r'] [Fintype s'] (e
   convert (volume_preserving_ofMeasurableEquiv r' s' A).comp (h.comp h_of) using 1
   funext M
   ext i j
+  -- Both sides unfold to the entry `M (e₁ i) (e₂ j)`.
   rfl
 
 /-- Placing the columns of two matrices side by side preserves product volume. -/
@@ -157,6 +158,7 @@ theorem volume_preserving_fromCols {s₁ s₂ : Type*} [Fintype s₁] [Fintype s
   convert (volume_preserving_ofMeasurableEquiv r (s₁ ⊕ s₂) A).comp (h₂.comp (h₁.comp h₀))
     using 1
   funext M
+  -- Both sides unfold to the entry `M.1 i j` or `M.2 i j` of the corresponding block.
   ext i (j | j) <;> rfl
 
 /-- Reading a vector as a matrix with a single column preserves product volume. -/
@@ -170,6 +172,7 @@ theorem volume_preserving_replicateCol (ι : Type*) [Fintype ι] [Unique ι] :
   convert (volume_preserving_ofMeasurableEquiv r ι A).comp h using 1
   funext w
   ext i j
+  -- Both sides unfold to `w i`.
   rfl
 
 end Matrix

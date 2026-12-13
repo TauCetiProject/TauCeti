@@ -56,7 +56,7 @@ with `Xᴴ J X ∈ S`. -/
 theorem preimage_gram (S : Set (selfAdjoint.submodule ℝ (Matrix m m ℂ))) :
     (hJ.gram : Matrix l m ℂ → _) ⁻¹' S = (fun X ↦ Xᴴ * J * X) ⁻¹' ((↑) '' S) := by
   conv_lhs => rw [← Set.preimage_image_eq S Subtype.coe_injective, ← Set.preimage_comp]
-  rfl
+  simp only [Function.comp_def, hJ.coe_gram]
 
 /-- The Gram map is invariant under left multiplication by a matrix `g` preserving the form,
 `star g * J * g = J`. -/

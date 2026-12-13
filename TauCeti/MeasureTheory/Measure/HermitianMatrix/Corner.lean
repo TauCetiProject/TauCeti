@@ -66,12 +66,24 @@ private theorem hermitianCornerEquiv_apply
       hermitianFinOneEquiv (hermitianBlockEquiv finSumFinEquiv T).2.2) :=
   rfl
 
+/-- `finSumFinEquiv` sends `Sum.inl a` to `a.castSucc`. -/
+private theorem finSumFinEquiv_inl (a : Fin k) :
+    (finSumFinEquiv (Sum.inl a) : Fin (k + 1)) = a.castSucc :=
+  finSumFinEquiv.eq_symm_apply.1 (finSumFinEquiv_symm_apply_castSucc a).symm
+
+/-- `finSumFinEquiv` sends the index of `Fin 1` to `Fin.last k`. -/
+private theorem finSumFinEquiv_inr_zero :
+    (finSumFinEquiv (Sum.inr (0 : Fin 1)) : Fin (k + 1)) = Fin.last k :=
+  finSumFinEquiv.eq_symm_apply.1 finSumFinEquiv_symm_last.symm
+
 /-- The first component of `hermitianCornerEquiv k T` is the upper left block of `T`. -/
 @[simp] theorem coe_hermitianCornerEquiv_fst
     (T : selfAdjoint.submodule ℝ (Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)) :
     ((hermitianCornerEquiv k T).1 : Matrix (Fin k) (Fin k) ℂ) =
-      (T : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ).submatrix Fin.castSucc Fin.castSucc :=
-  coe_hermitianBlockEquiv_fst finSumFinEquiv T
+      (T : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ).submatrix Fin.castSucc Fin.castSucc := by
+  ext i j
+  simp only [hermitianCornerEquiv_apply, coe_hermitianBlockEquiv_fst, submatrix_apply,
+    Function.comp_apply, finSumFinEquiv_inl]
 
 /-- The second component of `hermitianCornerEquiv k T` is the last column of `T` above the
 diagonal. -/
@@ -79,16 +91,17 @@ diagonal. -/
     (T : selfAdjoint.submodule ℝ (Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)) :
     (hermitianCornerEquiv k T).2.1 =
       fun a ↦ (T : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) a.castSucc (Fin.last k) := by
-  rw [hermitianCornerEquiv_apply, hermitianBlockEquiv_snd_fst]
-  rfl
+  funext a
+  simp only [hermitianCornerEquiv_apply, hermitianBlockEquiv_snd_fst, submatrix_apply,
+    Function.comp_apply, finSumFinEquiv_inl, finSumFinEquiv_inr_zero]
 
 /-- The third component of `hermitianCornerEquiv k T` is the corner entry of `T`. -/
 @[simp] theorem hermitianCornerEquiv_snd_snd
     (T : selfAdjoint.submodule ℝ (Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)) :
     (hermitianCornerEquiv k T).2.2 =
       ((T : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) (Fin.last k) (Fin.last k)).re := by
-  rw [hermitianCornerEquiv_apply, hermitianFinOneEquiv_apply, coe_hermitianBlockEquiv_snd_snd]
-  rfl
+  simp only [hermitianCornerEquiv_apply, hermitianFinOneEquiv_apply,
+    coe_hermitianBlockEquiv_snd_snd, submatrix_apply, Function.comp_apply, finSumFinEquiv_inr_zero]
 
 /-- The inverse of `hermitianCornerEquiv` assembles the Hermitian matrix with upper left block
 `B`, last column `w` above the diagonal, last row `star w` left of the diagonal and corner `r`. -/

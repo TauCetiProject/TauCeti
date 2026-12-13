@@ -376,8 +376,7 @@ theorem isLeFiberMeasure_gram_mconv {a b c : ℕ} {J : Matrix n n ℂ} (hJ : J.I
       (continuous_val.matrix_mul continuous_const)).measurable
   rw [hψ.map_eq, Measure.map_map hψ.measurable hval] at h'
   convert h' using 2
-  · rw [hE', hJ.gram_submatrix_fromCols]
-    rfl
+  · rw [hE', hJ.gram_submatrix_fromCols, ContinuousLinearEquiv.coe_toHomeomorph]
   · funext g
     simp only [Function.comp_apply, ψ, hE', ← mul_fromCols]
     -- Both sides are `(g * fromCols E₁ E₂) i (e.symm j)` entrywise.

@@ -175,21 +175,6 @@ private theorem hermitianBlockCoordinates_apply (x : Fin (a + b) × Fin (a + b) 
     MeasurableEquiv.coe_sumPiEquivProdPi, MeasurableEquiv.piCongrLeft, MeasurableEquiv.symm_mk,
     MeasurableEquiv.coe_mk, Equiv.piCongrLeft_symm_apply, Matrix.coe_ofMeasurableEquiv]
 
-/-- The coordinates of the diagonal block of a Hermitian matrix along a strictly monotone map of
-indices are coordinates of the matrix. -/
-private theorem hermitianCoordinates_submatrix {p q : ℕ} {f : Fin p → Fin q} (hf : StrictMono f)
-    (T : selfAdjoint.submodule ℝ (Matrix (Fin q) (Fin q) ℂ)) (ij : Fin p × Fin p) :
-    hermitianCoordinates p ⟨(T : Matrix (Fin q) (Fin q) ℂ).submatrix f f,
-      T.property.isHermitian.submatrix f⟩ ij =
-      hermitianCoordinates q T (f ij.1, f ij.2) := by
-  obtain ⟨i, j⟩ := ij
-  rcases le_or_gt i j with h | h
-  · rw [hermitianCoordinates_apply_of_le _ _ h,
-      hermitianCoordinates_apply_of_le _ _ (hf.monotone h)]
-    rfl
-  · rw [hermitianCoordinates_apply_of_gt _ _ h, hermitianCoordinates_apply_of_gt _ _ (hf h)]
-    rfl
-
 /-- In coordinates, the splitting along `finSumFinEquiv` is `hermitianBlockCoordinates`. -/
 private theorem hermitianBlockEquiv_finSumFinEquiv_eq :
     ⇑(hermitianBlockEquiv (finSumFinEquiv (m := a) (n := b))) =
