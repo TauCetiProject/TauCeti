@@ -51,6 +51,8 @@ monic quadratic factors, in the domain itself.
 * `Polynomial.ncard_monicIrreduciblesOfDegree_one_sdiff_singleton_X`: over a finite domain with `q`
   elements there are `q - 1` monic irreducible polynomials of degree one other than `X`; over an
   infinite domain both sides of this `ncard` identity are `0` by convention.
+* `Polynomial.ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite`: over an infinite domain the
+  monic irreducibles of each degree form an empty or infinite set, so their `ncard` is `0`.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_three`: a monic cubic over an integrally
   closed domain with no root in it is irreducible over the fraction field.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_four`: a monic quartic over an integrally
@@ -170,6 +172,29 @@ both sides are `0` by convention (`ncard` of an infinite set and `Nat.card R` ar
   rw [Set.ncard_sdiff_singleton_of_mem
     (mem_monicIrreduciblesOfDegree_iff.mpr ⟨monic_X, irreducible_X, natDegree_X⟩),
     ncard_monicIrreduciblesOfDegree_one R]
+
+/-- Over an infinite domain `R`, the set of monic irreducible polynomials of degree `d` is empty
+or infinite, so its `ncard` is `0`. -/
+theorem ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite [Infinite R] (d : ℕ) :
+    (monicIrreduciblesOfDegree R d).ncard = 0 := by
+  rcases (monicIrreduciblesOfDegree R d).eq_empty_or_nonempty with h | ⟨f, hf⟩
+  · simp [h]
+  obtain ⟨hm, hi, hd⟩ := mem_monicIrreduciblesOfDegree_iff.mp hf
+  refine Set.Infinite.ncard fun hfin ↦ ?_
+  -- The translates `f(X + a)` lie in the set, and their constant terms are the values `f(a)`.
+  have hsub : Set.range f.eval ⊆ eval 0 '' monicIrreduciblesOfDegree R d := by
+    rintro _ ⟨a, rfl⟩
+    refine ⟨taylor a f, mem_monicIrreduciblesOfDegree_iff.mpr
+      ⟨(leadingCoeff_taylor ..).trans hm, (MulEquiv.irreducible_iff (f := taylorEquiv a)).mpr hi,
+        (natDegree_taylor f a).trans hd⟩, by simp [taylor_eval]⟩
+  have := ((hfin.image _).subset hsub).to_subtype
+  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber (Set.rangeFactorization f.eval)
+  have hfc := eq_of_infinite_eval_eq f (C c.val) (by
+    simpa [Set.infinite_coe_iff, Set.preimage, Subtype.ext_iff, Set.rangeFactorization] using hc)
+  -- A monic constant is `1`, which is not irreducible.
+  rw [hfc, Monic, leadingCoeff_C] at hm
+  rw [hfc, hm, C_1] at hi
+  exact not_irreducible_one hi
 
 end Domain
 
