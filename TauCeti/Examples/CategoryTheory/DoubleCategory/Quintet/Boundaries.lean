@@ -473,7 +473,7 @@ example :
         (@Bicategory.associator
           (quintet Cat).expandRepresentation.horizontal.GeneratorBicategory _
           ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ cubing cubing cubing) :=
-  HorizontalRepresentation.repIso_triple_symm_trans_rightReductionIso _ cubing cubing cubing
+  HorizontalRepresentation.repIso_triple_symm_trans_rightReductionIso cubing cubing cubing
 
 -- The explicit binary reductions of `[cubing, cubing, cubing]` agree with the vertical generator
 -- associator in `(quintet Cat).expand`.
@@ -489,8 +489,11 @@ example :
       ((quintet Cat).expand.transpose.singletonFunctor natCategory natCategory).mapIso
         (@Bicategory.associator
           (quintet Cat).expandRepresentation.vertical.GeneratorBicategory _
-          ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ cubing cubing cubing) :=
-  HorizontalRepresentation.binaryReductions_associator _ cubing cubing cubing
+          ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ cubing cubing cubing) := by
+  have h := (quintet Cat).expandRepresentation.vertical.repIso_triple_symm_trans_rightReductionIso
+    cubing cubing cubing
+  rw [HorizontalRepresentation.repIso_triple, HorizontalRepresentation.rightReductionIso_def] at h
+  exact h
 
 -- Changing the length-three top path `cubingTriplePath` on `expandedTripleRow` via `repIso` and
 -- the induced associator agrees with changing it directly via `rightReductionIso`.
@@ -506,7 +509,7 @@ example :
       (quintet Cat).expand.changeTop
         ((quintet Cat).expandRepresentation.horizontal.rightReductionIso cubing cubing cubing)
         expandedTripleRow :=
-  HorizontalRepresentation.changeTop_associator_changeTop_repIso_triple _
+  HorizontalRepresentation.changeTop_associator_changeTop_repIso_triple
     cubing cubing cubing expandedTripleRow
 
 end TripleReductionChecks
