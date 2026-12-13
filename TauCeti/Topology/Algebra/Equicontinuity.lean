@@ -16,9 +16,9 @@ This file records consequences of equicontinuity at `0` for families of maps tha
 
 It also shows that uniform equicontinuity on a set is preserved by the pointwise operations of a
 uniform group: pointwise products (`UniformEquicontinuousOn.mul`) and finite products
-(`uniformEquicontinuousOn_finsetProd`), their additive versions, and multiplication by a constant
-scalar (`UniformEquicontinuousOn.const_smul`). A family is uniformly equicontinuous on `S` exactly
-when the map `S → (ι →ᵤ G)` it defines is uniformly continuous
+(`TauCeti.uniformEquicontinuousOn_finsetProd`), their additive versions, and multiplication by a
+constant scalar (`UniformEquicontinuousOn.const_smul`). A family is uniformly equicontinuous on `S`
+exactly when the map `S → (ι →ᵤ G)` it defines is uniformly continuous
 (`uniformEquicontinuousOn_iff_uniformContinuousOn`), and the operations of the uniform group
 `ι →ᵤ G` are uniformly continuous.
 -/
@@ -61,6 +61,8 @@ theorem UniformEquicontinuousOn.const_smul {M : Type*} [SMul M G] [UniformContin
   rw [uniformEquicontinuousOn_iff_uniformContinuousOn, uniformContinuousOn_iff_restrict] at h ⊢
   exact h.const_smul c
 
+namespace TauCeti
+
 /-- A finite product of families of maps into a commutative uniform group, each uniformly
 equicontinuous on a set, is uniformly equicontinuous on that set. -/
 @[to_additive /-- A finite sum of families of maps into a commutative uniform additive group, each
@@ -77,5 +79,7 @@ theorem uniformEquicontinuousOn_finsetProd [CommGroup G] [IsUniformGroup G] {F :
   | insert k s hk ih =>
     simp only [Finset.prod_insert hk]
     exact (h k (s.mem_insert_self k)).mul (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+
+end TauCeti
 
 end UniformGroup

@@ -314,7 +314,7 @@ variable {V : ℝ → F → F} {Y : ι → ℝ → F → F}
 omit [CompleteSpace F] in
 /-- The perturbed field `V + ∑ lᵢ Yᵢ` is Lipschitz on every closed ball around `0`, uniformly in
 time, when `V` and the `Yᵢ` are. -/
-private theorem exists_lipschitzOnWith_closedBall_add_sum_smul
+theorem exists_lipschitzOnWith_closedBall_add_sum_smul
     (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
     (hY : ∀ i R, ∃ K, ∀ t, LipschitzOnWith K (Y i t) (closedBall 0 R)) (l : ι → ℝ) (R : ℝ) :
     ∃ K, ∀ t, LipschitzOnWith K (fun x ↦ V t x + ∑ i, l i • Y i t x) (closedBall 0 R) := by
@@ -326,7 +326,7 @@ private theorem exists_lipschitzOnWith_closedBall_add_sum_smul
 
 omit [CompleteSpace F] in
 /-- The perturbed field `V + ∑ lᵢ Yᵢ` is jointly continuous when `V` and the `Yᵢ` are. -/
-private theorem continuous_uncurry_add_sum_smul (hVc : Continuous (uncurry V))
+theorem continuous_uncurry_add_sum_smul (hVc : Continuous (uncurry V))
     (hYc : ∀ i, Continuous (uncurry (Y i))) (l : ι → ℝ) :
     Continuous (uncurry fun t x ↦ V t x + ∑ i, l i • Y i t x) :=
   hVc.add (continuous_finsetSum _ fun i _ ↦ (hYc i).const_smul (l i))
@@ -768,23 +768,15 @@ section Autonomous
 
 variable [ProperSpace F] {V : F → F} {Y : ι → F → F}
 
-omit [CompleteSpace F] [ProperSpace F] in
-/-- At each point `x`, a `C¹` field `W` has derivative `fderiv ℝ W x`, read at any time `t` in
-its derivative bundled as a family of bounded continuous functions constant in time. -/
-private theorem hasFDerivAt_constCLM_fderiv {W : F → F} (hW : ContDiff ℝ 1 W) (t : ℝ) (x : F) :
-    HasFDerivAt W (BoundedContinuousFunction.constCLM ℝ ℝ (fderiv ℝ W x) t) x := by
-  simpa using (hW.differentiable one_ne_zero x).hasFDerivAt
-
-omit [CompleteSpace F] in
-/-- On a proper space, the derivative of a `C^{m+1}` field, bundled as a family of bounded
-continuous functions constant in time, is uniformly `Cᵐ` on every closed ball. -/
-private theorem uniformContDiffOn_constCLM_fderiv {W : F → F} {m : ℕ}
-    (hW : ContDiff ℝ (m + 1) W) (R : ℝ) :
-    UniformContDiffOn ℝ m
-      (fun x ↦ BoundedContinuousFunction.constCLM ℝ ℝ (fderiv ℝ W x) : F → ℝ →ᵇ (F →L[ℝ] F))
-      (closedBall 0 R) :=
-  ((hW.fderiv_right le_rfl).contDiffOn.uniformContDiffOn univ_mem
-    (isCompact_closedBall 0 R)).continuousLinearMap_comp _
+omit [NormedSpace ℝ F] [CompleteSpace F] in
+/-- A locally Lipschitz field on a proper space, seen as a family constant in time, satisfies the
+hypotheses of the time-dependent sections: it is Lipschitz on every closed ball around `0`,
+uniformly in time, and jointly continuous. -/
+private theorem exists_lipschitzOnWith_and_continuous_const {W : F → F}
+    (hW : LocallyLipschitz W) :
+    (∀ R, ∃ K, ∀ _ : ℝ, LipschitzOnWith K W (closedBall 0 R)) ∧
+      Continuous (uncurry fun _ : ℝ ↦ W) :=
+  ⟨exists_lipschitzOnWith_closedBall_of_locallyLipschitz hW, hW.continuous.comp continuous_snd⟩
 
 /-- **The parametric trajectory section** of a locally Lipschitz field `V` and finitely many
 variations `Yᵢ`, independent of time, on a proper space, around a reference path `γ` with bounded
@@ -816,7 +808,6 @@ theorem parametricTrajectorySection_def (hV : LocallyLipschitz V)
 /-- For a field and variations independent of time, the parametric time-dependent trajectory
 section is the parametric trajectory section
 `TauCeti.WeakDerivStep.parametricTrajectorySection`. -/
-@[simp]
 theorem parametricTimeDependentTrajectorySection_const (hV : LocallyLipschitz V)
     (hV' : ∀ R, ∃ K, ∀ _ : ℝ, LipschitzOnWith K V (closedBall 0 R))
     (hVc : Continuous (uncurry fun _ : ℝ ↦ V)) (hγ : AEStronglyMeasurable γ volume)
@@ -833,8 +824,8 @@ private theorem parametricTrajectorySection_eq_parametricTimeDependentTrajectory
     (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) :
     parametricTrajectorySection V Y γ hV hγ hb hp =
       parametricTimeDependentTrajectorySection (fun _ ↦ V) (fun i _ ↦ Y i) γ
-        (exists_lipschitzOnWith_closedBall_of_locallyLipschitz hV)
-        (hV.continuous.comp continuous_snd) hγ hb hp :=
+        (exists_lipschitzOnWith_and_continuous_const hV).1
+        (exists_lipschitzOnWith_and_continuous_const hV).2 hγ hb hp :=
   (parametricTimeDependentTrajectorySection_const hV _ _ hγ hb hp).symm
 
 /-- At the parameter `0` the parametric trajectory section is the trajectory section of `V`. -/
@@ -867,12 +858,12 @@ theorem parametricTrajectorySection_apply_ae (hV : LocallyLipschitz V)
     parametricTrajectorySection V Y γ hV hγ hb hp y =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun t ↦ weakFDeriv _ y.1 t 1 - (V (γ t + toZeroAtInfty (F := F) hp y.1 t) +
         ∑ i, y.2 i • Y i (γ t + toZeroAtInfty (F := F) hp y.1 t) - V (γ t)) := by
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
   rw [parametricTrajectorySection_eq_parametricTimeDependentTrajectorySection]
   exact parametricTimeDependentTrajectorySection_apply_ae
     (V := fun _ ↦ V) (Y := fun i _ ↦ Y i)
     _ _ hγ hb hp
-    (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-    (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ y
+    hY' hYc hYγ y
 
 /-- **The parametric trajectory section is a shifted trajectory section.** For locally Lipschitz
 variations `Yᵢ` with `Yᵢ ∘ γ` in `Lᵖ`, at `(ξ, l)` the parametric trajectory section is the
@@ -889,12 +880,12 @@ theorem parametricTrajectorySection_eq (hV : LocallyLipschitz V)
       boundedTrajectorySection (fun x ↦ V x + ∑ i, l i • Y i x) γ
         (hV.add (.fun_sum fun i _ ↦ (lipschitzWith_smul (l i)).locallyLipschitz.comp (hY i)))
         hγ hb hp ξ - ∑ i, l i • (hYγ i).toLp _ := by
-  refine Lp.ext ?_
-  filter_upwards [parametricTrajectorySection_apply_ae hV hγ hb hp hY hYγ (ξ, l),
-    boundedTrajectorySection_apply_ae _ hγ hb hp ξ, Lp.coeFn_sub _ (∑ i, l i • (hYγ i).toLp _),
-    Lp.coeFn_finsetSum_smul_toLp hYγ l] with t h₁ h₂ h₃ h₄
-  rw [h₁, h₃, Pi.sub_apply, h₂, h₄]
-  abel
+  obtain ⟨hV', hVc⟩ := exists_lipschitzOnWith_and_continuous_const hV
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
+  rw [parametricTrajectorySection_eq_parametricTimeDependentTrajectorySection,
+    parametricTimeDependentTrajectorySection_eq (V := fun _ ↦ V) (Y := fun i _ ↦ Y i) _ _ hγ hb
+      hp hY' hYc hYγ ξ l (exists_lipschitzOnWith_closedBall_add_sum_smul hV' hY' l)
+      (continuous_uncurry_add_sum_smul hVc hYc l), boundedTimeDependentTrajectorySection_const]
 
 /-- **Level sets of the parametric trajectory section are trajectories of the perturbed fields.**
 Let `γ` be a reference path with bounded range and continuous derivative `γ'`, let the variations
@@ -914,12 +905,12 @@ theorem parametricTrajectorySection_eq_iff_isIntegralCurve (hV : LocallyLipschit
     parametricTrajectorySection V Y γ hV hγ hb hp (ξ, l) = c ↔
       IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := F) hp ξ))
         fun _ x ↦ V x + ∑ i, l i • Y i x := by
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
   rw [parametricTrajectorySection_eq_parametricTimeDependentTrajectorySection]
   exact parametricTimeDependentTrajectorySection_eq_iff_isIntegralCurve
     (V := fun _ ↦ V) (Y := fun i _ ↦ Y i)
     _ _ hγ hb hp
-    (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-    (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ hγ' hγ'c hc ξ l
+    hY' hYc hYγ hγ' hγ'c hc ξ l
 
 /-- **Zeros of the parametric trajectory section are trajectories of the perturbed fields.** Let
 `γ` be an integral curve of `V` with bounded range, and let the variations `Yᵢ` be locally
@@ -937,12 +928,12 @@ theorem parametricTrajectorySection_eq_zero_iff (hV : LocallyLipschitz V)
     parametricTrajectorySection V Y γ hV hγ hb hp (ξ, l) = 0 ↔
       IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := F) hp ξ))
         fun _ x ↦ V x + ∑ i, l i • Y i x := by
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
   rw [parametricTrajectorySection_eq_parametricTimeDependentTrajectorySection]
   exact parametricTimeDependentTrajectorySection_eq_zero_iff
     (V := fun _ ↦ V) (Y := fun i _ ↦ Y i)
     _ _ hγ hb hp
-    (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-    (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ hγV ξ l
+    hY' hYc hYγ hγV ξ l
 
 /-- **The parametric trajectory section is `Cⁿ`** when the field `V` and the variations `Yᵢ` are
 locally Lipschitz and `Cⁿ`, the `Yᵢ ∘ γ` lie in `Lᵖ`, and the reference path `γ` is continuous with
@@ -954,19 +945,17 @@ theorem contDiff_parametricTrajectorySection (hV : LocallyLipschitz V) (hγ : Co
     ContDiff ℝ n (parametricTrajectorySection V Y γ hV hγ.aestronglyMeasurable hb hp) := by
   -- Continuity holds for locally Lipschitz fields. For `m + 1 ≤ n`, the derivatives of the
   -- fields, bundled as families constant in time, are uniformly `Cᵐ` on the closed balls.
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
   rw [parametricTrajectorySection_eq_parametricTimeDependentTrajectorySection]
   refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
   rcases m with _ | m
   · exact contDiff_zero.2 (continuous_parametricTimeDependentTrajectorySection (V := fun _ ↦ V)
-      (Y := fun i _ ↦ Y i) _ _ _ hb hp
-      (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-      (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ)
+      (Y := fun i _ ↦ Y i) _ _ _ hb hp hY' hYc hYγ)
   have hVm : ContDiff ℝ (m + 1) V := hVn.of_le (by exact_mod_cast hm)
   have hYm (i : ι) : ContDiff ℝ (m + 1) (Y i) := (hYn i).of_le (by exact_mod_cast hm)
   exact contDiff_parametricTimeDependentTrajectorySection
     (V := fun _ ↦ V) (Y := fun i _ ↦ Y i)
-    _ _ hγ hb hp (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-    (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ
+    _ _ hγ hb hp hY' hYc hYγ
     (hasFDerivAt_constCLM_fderiv (hVm.of_le (by simp))) (uniformContDiffOn_constCLM_fderiv hVm)
     (fun i ↦ hasFDerivAt_constCLM_fderiv ((hYm i).of_le (by simp)))
     fun i ↦ uniformContDiffOn_constCLM_fderiv (hYm i)
@@ -995,13 +984,13 @@ theorem hasStrictFDerivAt_parametricTrajectorySection_mk (hV : LocallyLipschitz 
       UniformEquicontinuousOn (fun (_ : ℝ) x ↦ fderiv ℝ W x) (closedBall 0 R) :=
     BoundedContinuousFunction.uniformEquicontinuousOn_of_uniformContinuousOn
       (F := fun x ↦ BoundedContinuousFunction.constCLM ℝ ℝ (fderiv ℝ W x)) (fun _ _ ↦ by simp)
-      (uniformContDiffOn_constCLM_fderiv (m := 0) (by simpa using hW) R).uniformContinuousOn
+      (uniformContinuousOn_constCLM_fderiv hW R)
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
   rw [parametricTrajectorySection_eq_parametricTimeDependentTrajectorySection]
   exact hasStrictFDerivAt_parametricTimeDependentTrajectorySection_mk
     (V := fun _ ↦ V) (Y := fun i _ ↦ Y i)
     _ _ hγ hb hp
-    (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-    (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ
+    hY' hYc hYγ
     (fun _ x ↦ (hV₁.differentiable one_ne_zero x).hasFDerivAt) (he hV₁)
     (fun i _ x ↦ ((hY₁ i).differentiable one_ne_zero x).hasFDerivAt) (fun i ↦ he (hY₁ i)) hAL
 
@@ -1026,17 +1015,14 @@ theorem hasStrictFDerivAt_parametricTrajectorySection (hV : LocallyLipschitz V)
         fun i ↦ trajectoryVariationTerm (fun _ ↦ Y i) γ hp ξ₀).toContinuousLinearMap)
       (ξ₀, l₀) := by
   have hY (i : ι) : LocallyLipschitz (Y i) := (hY₁ i).locallyLipschitz
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
   rw [parametricTrajectorySection_eq_parametricTimeDependentTrajectorySection]
   exact hasStrictFDerivAt_parametricTimeDependentTrajectorySection
     (V := fun _ ↦ V) (Y := fun i _ ↦ Y i)
     _ _ hγ hb hp
-    (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-    (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ (hasFDerivAt_constCLM_fderiv hV₁)
-    (fun R ↦
-      (uniformContDiffOn_constCLM_fderiv (m := 0) (by simpa using hV₁) R).uniformContinuousOn)
-    (fun i ↦ hasFDerivAt_constCLM_fderiv (hY₁ i))
-    (fun i R ↦
-      (uniformContDiffOn_constCLM_fderiv (m := 0) (by simpa using hY₁ i) R).uniformContinuousOn)
+    hY' hYc hYγ (hasFDerivAt_constCLM_fderiv hV₁)
+    (uniformContinuousOn_constCLM_fderiv hV₁) (fun i ↦ hasFDerivAt_constCLM_fderiv (hY₁ i))
+    (fun i ↦ uniformContinuousOn_constCLM_fderiv (hY₁ i))
     (by filter_upwards [hAL] with t ht; simpa using ht)
 
 /-- The Fréchet derivative of the parametric trajectory section, under the hypotheses of
@@ -1071,17 +1057,14 @@ theorem surjective_fderiv_parametricTrajectorySection_zero_iff (hV : LocallyLips
       (trajectoryOperator (p := p) AL).range ⊔
         Submodule.span ℝ (range fun i ↦ (hYγ i).toLp _) = ⊤ := by
   have hY (i : ι) : LocallyLipschitz (Y i) := (hY₁ i).locallyLipschitz
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
   rw [parametricTrajectorySection_eq_parametricTimeDependentTrajectorySection]
   exact surjective_fderiv_parametricTimeDependentTrajectorySection_zero_iff
     (V := fun _ ↦ V) (Y := fun i _ ↦ Y i)
     _ _ hγ hb hp
-    (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-    (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ (hasFDerivAt_constCLM_fderiv hV₁)
-    (fun R ↦
-      (uniformContDiffOn_constCLM_fderiv (m := 0) (by simpa using hV₁) R).uniformContinuousOn)
-    (fun i ↦ hasFDerivAt_constCLM_fderiv (hY₁ i))
-    (fun i R ↦
-      (uniformContDiffOn_constCLM_fderiv (m := 0) (by simpa using hY₁ i) R).uniformContinuousOn)
+    hY' hYc hYγ (hasFDerivAt_constCLM_fderiv hV₁)
+    (uniformContinuousOn_constCLM_fderiv hV₁) (fun i ↦ hasFDerivAt_constCLM_fderiv (hY₁ i))
+    (fun i ↦ uniformContinuousOn_constCLM_fderiv (hY₁ i))
     (by filter_upwards [hAL] with t ht; simpa using ht)
 
 /-- **Local parametric transversality for trajectories.** Let `γ` be an integral curve of a
@@ -1121,13 +1104,12 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator
   have hYm (i : ι) : ContDiff ℝ (m + 1) (Y i) := (hYn i).of_le (by exact_mod_cast hindex)
   have hV : LocallyLipschitz V := (hVm.of_le (by simp)).locallyLipschitz
   have hY (i : ι) : LocallyLipschitz (Y i) := ((hYm i).of_le (by simp)).locallyLipschitz
+  obtain ⟨hY', hYc⟩ := forall_and.1 fun i ↦ exists_lipschitzOnWith_and_continuous_const (hY i)
   obtain ⟨Q, hQ, B, hB, hQB⟩ :=
     exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_of_uniformContDiffOn
       (V := fun _ ↦ V) (Y := fun i _ ↦ Y i)
-      (exists_lipschitzOnWith_closedBall_of_locallyLipschitz hV)
-      (hV.continuous.comp continuous_snd) hγ hb hp hγV
-      (fun i ↦ exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hY i))
-      (fun i ↦ (hY i).continuous.comp continuous_snd) hYγ
+      (exists_lipschitzOnWith_and_continuous_const hV).1
+      (exists_lipschitzOnWith_and_continuous_const hV).2 hγ hb hp hγV hY' hYc hYγ
       (hasFDerivAt_constCLM_fderiv (hVm.of_le (by simp))) (uniformContDiffOn_constCLM_fderiv hVm)
       (fun i ↦ hasFDerivAt_constCLM_fderiv ((hYm i).of_le (by simp)))
       (fun i ↦ uniformContDiffOn_constCLM_fderiv (hYm i))
