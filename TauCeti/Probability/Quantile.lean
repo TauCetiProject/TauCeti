@@ -378,12 +378,9 @@ theorem tendsto_quantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
   constructor
   · intro x hx
     obtain ⟨z, hzD, hxz, hzq⟩ := hD.exists_between hx
-    have hF : cdf ν z < u := by
-      by_contra h
-      exact (not_le_of_gt hzq) ((Measure.quantile_le_iff ν hu.1 hu.2).2 (le_of_not_gt h))
+    have hF : cdf ν z < u := (lt_quantile_iff ν hu.1 hu.2).mp hzq
     filter_upwards [(hcdf z hzD).eventually (gt_mem_nhds hF)] with i hi
-    apply hxz.trans
-    exact lt_of_not_ge fun h ↦ (not_le_of_gt hi) ((Measure.quantile_le_iff (μ i) hu.1 hu.2).1 h)
+    exact hxz.trans ((lt_quantile_iff (μ i) hu.1 hu.2).mpr hi)
   · intro y hy
     obtain ⟨z, hzD, hqz, hzy⟩ := hD.exists_between hy
     have ht : Tendsto ν.quantile (𝓝[>] u) (𝓝 (ν.quantile u)) :=

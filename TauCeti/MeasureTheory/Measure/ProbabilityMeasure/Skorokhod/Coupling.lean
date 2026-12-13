@@ -68,13 +68,11 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
     hrange Q (Measure.measurable_quantile _).aemeasurable (Measure.map_quantile_volume_Ioo _)
   filter_upwards [hq, hUr, hVr] with u hu hUu hVu
   have hXeq (n : ℕ) : g (hg.invFun (((P n).map g : Measure ℝ).quantile u)) =
-      ((P n).map g : Measure ℝ).quantile u := by
-    obtain ⟨x, hx⟩ := hUu n
-    rw [← hx, hg.leftInverse_invFun x]
+      ((P n).map g : Measure ℝ).quantile u :=
+    hg.leftInverse_invFun.rightInvOn_range (hUu n)
   have hYeq : g (hg.invFun ((Q.map g : Measure ℝ).quantile u)) =
-      (Q.map g : Measure ℝ).quantile u := by
-    obtain ⟨x, hx⟩ := hVu
-    rw [← hx, hg.leftInverse_invFun x]
+      (Q.map g : Measure ℝ).quantile u :=
+    hg.leftInverse_invFun.rightInvOn_range hVu
   apply hreflect
   simpa only [hXeq, hYeq] using hu
 

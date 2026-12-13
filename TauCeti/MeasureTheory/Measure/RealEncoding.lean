@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
+import Mathlib.Topology.Algebra.Indicator
 import Mathlib.Topology.Instances.CantorSet
 import TauCeti.MeasureTheory.Measure.Portmanteau
-import TauCeti.Topology.Frontier.Membership
 
 /-!
 # Almost-everywhere continuous real encoding
@@ -117,10 +117,11 @@ theorem exists_ae_continuous_real_encoding {S : Type*} [MetricSpace S]
       apply ae_all_iff.mpr
       intro k
       exact ae_iff.mpr (by simpa using hnull m k)
+    let _ : Zero Bool := ⟨false⟩
     filter_upwards [hgood] with x hx
     have hCx : ContinuousAt C x :=
       continuousAt_pi.mpr fun m => continuousAt_pi.mpr fun k =>
-        Set.continuousAt_ite_mem_of_notMem_frontier (Metric.ball (d k) (r m)) (hx m k)
+        (continuousOn_const : ContinuousOn (fun _ : S => true) _).continuousAt_indicator (hx m k)
     exact he.continuous.continuousAt.comp hCx
 
 end MeasureTheory.Measure
