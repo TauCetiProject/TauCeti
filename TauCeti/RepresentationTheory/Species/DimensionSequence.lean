@@ -55,6 +55,14 @@ inductive IsDimensionSequence : List ℕ → Prop
 def step (p q : ℤ × ℤ) (a : ℕ) : ℤ × ℤ :=
   (a * q.1 - p.1, a * q.2 - p.2)
 
+/-- The first coordinate of the next branch vector. -/
+@[simp] theorem step_fst (p q : ℤ × ℤ) (a : ℕ) :
+    (step p q a).1 = a * q.1 - p.1 := (rfl)
+
+/-- The second coordinate of the next branch vector. -/
+@[simp] theorem step_snd (p q : ℤ × ℤ) (a : ℕ) :
+    (step p q a).2 = a * q.2 - p.2 := (rfl)
+
 /-- `Valid p q l` means that every listed branch is nonnegative in the product order
 and the recurrence starting at `(p, q)` with coefficients `l` ends at `((1, 0), (0, -1))`. -/
 def Valid (p q : ℤ × ℤ) : List ℕ → Prop
@@ -84,17 +92,20 @@ def branches (p q : ℤ × ℤ) : List ℕ → List (ℤ × ℤ)
 /-- The determinant of an ordered pair of branch vectors. -/
 def det (p q : ℤ × ℤ) : ℤ := p.1 * q.2 - p.2 * q.1
 
+/-- The determinant in terms of the coordinates of the two branch vectors. -/
+theorem det_def (p q : ℤ × ℤ) : det p q = p.1 * q.2 - p.2 * q.1 := (rfl)
+
 /-- Increasing a coefficient inserts the sum of the two neighboring vectors. -/
 theorem step_succ (p q : ℤ × ℤ) (a : ℕ) :
     step p q (a + 1) = q + step p q a := by
-  ext <;> simp [step] <;> ring
+  ext <;> simp <;> ring
 
 private theorem step_sum_one (q v : ℤ × ℤ) : step q (q + v) 1 = v := by
-  ext <;> simp [step]
+  ext <;> simp
 
 private theorem step_sum_succ (q v : ℤ × ℤ) (b : ℕ) :
     step (q + v) v (b + 1) = step q v b := by
-  ext <;> simp [step] <;> ring
+  ext <;> simp <;> ring
 
 /-- Inserting a unit between two incremented coefficients rejoins the original
 recurrence after those coefficients. -/
@@ -120,7 +131,7 @@ theorem valid_insert_iff (p q : ℤ × ℤ) (s t : List ℕ) (a b : ℕ) :
 theorem IsDimensionSequence.valid {l : List ℕ} (h : IsDimensionSequence l) :
     Valid (-1, 0) (0, 1) l := by
   induction h with
-  | base => norm_num [step, Prod.le_def]
+  | base => norm_num [Prod.le_def, Prod.ext_iff]
   | insert s t a b _ ih => exact (valid_insert_iff _ _ s t a b).2 ih
 
 /-- There is one branch vector per coefficient. -/
@@ -139,8 +150,7 @@ def branchSystem (l : List ℕ) : Finset (ℤ × ℤ) :=
 
 /-- A recurrence step preserves the determinant of the ordered pair. -/
 @[simp] theorem det_step (p q : ℤ × ℤ) (a : ℕ) : det q (step p q a) = det p q := by
-  unfold det step
-  dsimp
+  simp only [det_def, step_fst, step_snd]
   ring
 
 /-- The terminal values of valid data fix the determinant at minus one. -/
@@ -148,7 +158,7 @@ theorem Valid.det_eq {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q l) : det p
   induction l generalizing p q with
   | nil =>
     rcases h with ⟨rfl, rfl⟩
-    decide
+    simp [det_def]
   | cons a l ih => exact (det_step p q a).symm.trans (ih h.2)
 
 /-- Every listed branch of valid data lies in the first quadrant. -/
@@ -167,10 +177,10 @@ private theorem det_neg_trans {p q r : ℤ × ℤ} (hp : 0 ≤ p.1) (hq : 0 ≤ 
   have hr₁ : 0 < r.1 := by
     by_contra! hn
     have hz : r.1 = 0 := le_antisymm hn hr.1
-    rw [det, hz, mul_zero, sub_zero] at hqr
+    rw [det_def, hz, mul_zero, sub_zero] at hqr
     exact (not_lt_of_ge (mul_nonneg hq hr.2)) hqr
   have hdet : q.1 * det p r = r.1 * det p q + p.1 * det q r := by
-    unfold det
+    simp only [det_def]
     ring
   by_contra! hpr
   have h₁ := mul_nonneg hq hpr
@@ -206,7 +216,7 @@ theorem Valid.nodup {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q l) :
   apply h.pairwise_det.imp
   intro x y hxy heq
   subst y
-  simp [det, mul_comm x.1 x.2] at hxy
+  simp [det_def, mul_comm x.1 x.2] at hxy
 
 /-- A branch vector of a valid recurrence cannot vanish. -/
 theorem Valid.ne_zero {p q v : ℤ × ℤ} {l : List ℕ} (h : Valid p q l)
@@ -217,15 +227,14 @@ theorem Valid.ne_zero {p q v : ℤ × ℤ} {l : List ℕ} (h : Valid p q l)
     rw [branches_cons, List.mem_cons] at hv
     rcases hv with rfl | hv
     · intro he
-      simpa [he, det] using h.det_eq
+      simpa [he, det_def] using h.det_eq
     · exact ih h.2 hv
 
 private def ht (v : ℤ × ℤ) : ℤ := v.1 + v.2
 
 private theorem ht_step (p q : ℤ × ℤ) (a : ℕ) :
     ht (step p q a) = a * ht q - ht p := by
-  unfold ht step
-  dsimp
+  simp only [ht, step_fst, step_snd]
   ring
 
 /-- A zero between positive heights is possible only at the terminal pair of unit heights. -/
@@ -290,12 +299,12 @@ flanked by two positive coefficients. -/
 theorem Valid.decompose {l : List ℕ} (h : Valid (-1, 0) (0, 1) l) :
     l = [0, 0] ∨ ∃ (s t : List ℕ) (a b : ℕ), l = s ++ (a + 1) :: 1 :: (b + 1) :: t := by
   match l with
-  | [] | [0] | 0 :: b :: c :: t => simp [Prod.le_def, step] at h
+  | [] | [0] | 0 :: b :: c :: t => simp [Prod.le_def, Prod.ext_iff] at h
   | [0, b] =>
     suffices b = 0 by simp [this]
-    simpa [Prod.le_def, step] using h
+    simpa [Prod.le_def, Prod.ext_iff] using h
   | (a + 1) :: t =>
-    exact Or.inr (h.scan (by simp [ht, step]))
+    exact Or.inr (h.scan (by simp [ht]))
 
 /-- The recurrence with the two boundary pairs characterizes dimension sequences. -/
 theorem isDimensionSequence_iff (l : List ℕ) :
@@ -316,7 +325,7 @@ theorem Valid.isChain_det {p q : ℤ × ℤ} {l : List ℕ} (h : Valid p q l) :
   induction l generalizing p q with
   | nil =>
     rw [valid_nil_iff] at h
-    simp [h.1, det]
+    simp [h.1, det_def]
   | cons a l ih =>
     rw [branches_cons, List.cons_append, List.isChain_cons_cons]
     exact ⟨h.det_eq, ih h.2⟩
