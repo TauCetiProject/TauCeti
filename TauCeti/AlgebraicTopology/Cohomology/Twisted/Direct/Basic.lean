@@ -404,6 +404,10 @@ instance : (cochainComplexFunctor.{u, v, w} R X).Additive where
 
 variable {R X}
 
+/-- An isomorphism of local coefficient systems induces an isomorphism of direct cochains. -/
+instance (η : L ⟶ K) [IsIso η] : IsIso (cochainComplexCoefficientMap η) :=
+  (cochainComplexFunctor R X).map_isIso η
+
 variable (L)
 
 /-- Singular cohomology with values in `L`. -/

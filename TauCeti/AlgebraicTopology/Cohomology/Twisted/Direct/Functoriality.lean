@@ -251,8 +251,6 @@ lemma directCochainComplexMap_comp :
     directCochainComplexMap_comp_directCochainComplexι,
     directCochainComplexMap_comp_directCochainComplexι_assoc]
   congr 1
-  have : IsIso (cochainComplexCoefficientMap (fstPullbackCompIso f g K).hom) :=
-    Functor.map_isIso (cochainComplexFunctor R _) _
   rw [← cancel_mono (cochainComplexCoefficientMap (fstPullbackCompIso f g K).hom),
     Category.assoc, Category.assoc, ← cochainComplexCoefficientMap_comp, Iso.inv_hom_id,
     cochainComplexCoefficientMap_id, Category.comp_id, fstPullbackCompIso_hom]
@@ -277,8 +275,6 @@ lemma quasiIso_directCochainComplexMap_of_quasiIso
     [QuasiIso (cochainComplexPullback (Hom.fst f) L)]
     [QuasiIso (cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L))] :
     QuasiIso (directCochainComplexMap f L) := by
-  have : IsIso (cochainComplexCoefficientMap (subspaceSystemPullbackIso f L).inv) :=
-    Functor.map_isIso (cochainComplexFunctor R _) (subspaceSystemPullbackIso f L).inv
   have : QuasiIso (directSubspaceCochainComplexMap f L) := by
     rw [directSubspaceCochainComplexMap_def]
     infer_instance
@@ -313,8 +309,6 @@ theorem directCochainComplexMap_eq_zero_of_fac (g : P.fst ⟶ Q.snd) (hg : g ≫
     directCochainComplexMap_comp_directCochainComplexι]
   generalize Hom.fst f = φ at hg ⊢
   subst hg
-  have : IsIso (cochainComplexCoefficientMap ((pullbackCompIso g.hom Q.map.hom).hom.app L)) :=
-    Functor.map_isIso (cochainComplexFunctor R _) _
   rw [← cancel_mono (cochainComplexCoefficientMap ((pullbackCompIso g.hom Q.map.hom).hom.app L)),
     Category.assoc, cochainComplexPullback_comp,
     directCochainComplexι_comp_cochainComplexPullback_assoc, zero_comp, zero_comp]
