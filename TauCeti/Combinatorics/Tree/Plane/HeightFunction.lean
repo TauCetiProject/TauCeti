@@ -130,7 +130,7 @@ theorem heights_eq_map_length_vertices (t : PlaneTree α) :
 theorem count_heights (t : PlaneTree α) (h : ℕ) : t.heights.count h = t.generationSize h := by
   rw [heights_eq_map_length_vertices, List.count_eq_countP, List.countP_map,
     generationSize_eq_countP]
-  congr 1
+  simp only [Function.comp_def, beq_eq_decide]
 
 /-- The height of a tree is the largest term of its height function. -/
 theorem foldr_max_heights (t : PlaneTree α) : t.heights.foldr max 0 = t.height := by
