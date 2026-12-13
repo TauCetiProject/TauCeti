@@ -199,6 +199,25 @@ theorem integral_dilate_petermichlCorrelation_eq_petermichlTruncationError_sub {
       field_simp
       ring
 
+/-- As the cutoffs tend independently to zero and infinity, the continuous scale average
+plus the annular Hilbert kernel eventually equals the difference of the two dilated errors. -/
+theorem eventually_integral_dilate_petermichlCorrelation_add_eq :
+    ∀ᶠ ab : ℝ × ℝ in (𝓝[>] 0) ×ˢ atTop,
+      (fun y ↦ (∫ t in ab.1..ab.2, petermichlCorrelation (y / t) / t ^ 2) +
+        if ab.1 ≤ |y| ∧ |y| < ab.2 then 1 / (8 * y) else 0) =
+      (fun y ↦ ab.1⁻¹ * petermichlTruncationError (ab.1⁻¹ * y)) -
+        (fun y ↦ ab.2⁻¹ * petermichlTruncationError (ab.2⁻¹ * y)) := by
+  have hpos : ∀ᶠ a : ℝ in 𝓝[>] 0, 0 < a := self_mem_nhdsWithin
+  have hs : ∀ᶠ a : ℝ in 𝓝[>] 0, 0 < a ∧ a < 1 :=
+    hpos.and
+      ((eventually_lt_nhds (zero_lt_one : (0 : ℝ) < 1)).filter_mono inf_le_left)
+  filter_upwards [hs.prod_mk (eventually_ge_atTop (1 : ℝ))] with ab hab
+  have ha := hab.1.1
+  have hab' : ab.1 ≤ ab.2 := hab.1.2.le.trans hab.2
+  ext y
+  rw [integral_dilate_petermichlCorrelation_eq_petermichlTruncationError_sub ha hab']
+  simp only [Pi.sub_apply, div_eq_mul_inv, mul_comm y, sub_add_cancel]
+
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   {p : ℝ≥0∞}
 
@@ -233,21 +252,7 @@ theorem tendsto_eLpNorm_convolution_integral_dilate_petermichlCorrelation_add
         if ab.1 ≤ |y| ∧ |y| < ab.2 then 1 / (8 * y) else 0) ⋆[lsmul ℝ ℝ] f) p volume)
       ((𝓝[>] 0) ×ˢ atTop) (𝓝 0) := by
   apply (tendsto_eLpNorm_convolution_petermichlTruncationError_sub hp hp_top hf).congr'
-  have hpos : ∀ᶠ a : ℝ in 𝓝[>] 0, 0 < a := self_mem_nhdsWithin
-  have hs : ∀ᶠ a : ℝ in 𝓝[>] 0, 0 < a ∧ a < 1 :=
-    hpos.and
-      ((eventually_lt_nhds (show (0 : ℝ) < 1 by norm_num)).filter_mono inf_le_left)
-  filter_upwards [hs.prod_mk (eventually_ge_atTop (1 : ℝ))] with ab hab
-  have ha := hab.1.1
-  have hab' : ab.1 ≤ ab.2 := hab.1.2.le.trans hab.2
-  have hk : (fun y ↦ (∫ t in ab.1..ab.2, petermichlCorrelation (y / t) / t ^ 2) +
-      if ab.1 ≤ |y| ∧ |y| < ab.2 then 1 / (8 * y) else 0) =
-      (fun y ↦ ab.1⁻¹ * petermichlTruncationError (ab.1⁻¹ * y)) -
-        (fun y ↦ ab.2⁻¹ * petermichlTruncationError (ab.2⁻¹ * y)) := by
-    ext y
-    rw [integral_dilate_petermichlCorrelation_eq_petermichlTruncationError_sub ha hab']
-    simp only [Pi.sub_apply, div_eq_mul_inv, mul_comm y]
-    ring
+  filter_upwards [eventually_integral_dilate_petermichlCorrelation_add_eq] with ab hk
   rw [hk]
   apply eLpNorm_congr_ae
   have hi (r : ℝ) : Integrable (fun y ↦ r⁻¹ * petermichlTruncationError (r⁻¹ * y)) := by

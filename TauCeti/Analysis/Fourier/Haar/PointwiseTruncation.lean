@@ -99,20 +99,12 @@ theorem tendsto_convolution_integral_dilate_petermichlCorrelation_add
   simp only [sub_zero] at hlim
   apply hlim.congr'
   have hpos : ∀ᶠ a : ℝ in 𝓝[>] 0, 0 < a := self_mem_nhdsWithin
-  have hsmall : ∀ᶠ a : ℝ in 𝓝[>] 0, 0 < a ∧ a < 1 :=
-    hpos.and
-      ((eventually_lt_nhds (show (0 : ℝ) < 1 by norm_num)).filter_mono inf_le_left)
-  filter_upwards [hsmall.prod_mk (eventually_ge_atTop (1 : ℝ))] with ab hab
-  have ha := hab.1.1
-  have hb : 0 < ab.2 := one_pos.trans_le hab.2
-  have hab' : ab.1 ≤ ab.2 := hab.1.2.le.trans hab.2
-  simp only [Function.comp_apply, convolution_def, lsmul_apply]
-  rw [← integral_sub (integrable_dilate_error_smul hp hf ha.ne' x)
-      (integrable_dilate_error_smul hp hf hb.ne' x)]
-  apply integral_congr_ae
-  filter_upwards with y
-  rw [integral_dilate_petermichlCorrelation_eq_petermichlTruncationError_sub ha hab']
-  simp only [sub_add_cancel, sub_smul, div_eq_mul_inv, mul_comm y]
+  filter_upwards [eventually_integral_dilate_petermichlCorrelation_add_eq,
+    hpos.prod_mk (eventually_gt_atTop (0 : ℝ))] with ab hk hab
+  rw [hk]
+  simp only [Function.comp_apply, Pi.sub_apply, convolution_def, lsmul_apply, sub_smul]
+  exact (integral_sub (integrable_dilate_error_smul hp hf hab.1.ne' x)
+    (integrable_dilate_error_smul hp hf hab.2.ne' x)).symm
 
 /-- For every finite-exponent Bochner `Lᵖ` input, the convolved continuous and spatial cutoff
 errors vanish almost everywhere as the two cutoffs tend independently to their endpoints. -/
