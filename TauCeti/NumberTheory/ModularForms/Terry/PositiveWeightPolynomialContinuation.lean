@@ -38,17 +38,13 @@ open Complex Polynomial UpperHalfPlane
   fun i j ↦ (polynomialRow k γ i).coeff j
 /-- The entries of the continuation matrix have the coefficient formula from the roadmap. -/
 theorem continuationMatrix_apply (k : ℕ) (γ : SL(2, ℤ)) (i j : Fin (k + 1)) :
-    continuationMatrix k γ i j =
-      ((C (γ 0 0 : ℂ) * X + C (γ 0 1 : ℂ)) ^ (i : ℕ) *
-        (C (γ 1 0 : ℂ) * X + C (γ 1 1 : ℂ)) ^ (k - (i : ℕ))).coeff j :=
-  rfl
+    continuationMatrix k γ i j = ((C (γ 0 0 : ℂ) * X + C (γ 0 1 : ℂ)) ^ (i : ℕ) *
+        (C (γ 1 0 : ℂ) * X + C (γ 1 1 : ℂ)) ^ (k - (i : ℕ))).coeff j := rfl
 /-- The actual component `τ^i h(τ)` attached to a function on the upper half-plane. -/
-def continuationFunction (h : ℍ → ℂ) (i : ℕ) : ℍ → ℂ :=
-  fun τ ↦ (τ : ℂ) ^ i * h τ
+def continuationFunction (h : ℍ → ℂ) (i : ℕ) : ℍ → ℂ := fun τ ↦ (τ : ℂ) ^ i * h τ
 /-- Evaluation of a polynomial row gives its defining two linear factors. -/
 theorem eval_polynomialRow (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) (z : ℂ) :
-    (polynomialRow k γ i).eval z =
-      ((γ 0 0 : ℂ) * z + (γ 0 1 : ℂ)) ^ (i : ℕ) *
+    (polynomialRow k γ i).eval z = ((γ 0 0 : ℂ) * z + (γ 0 1 : ℂ)) ^ (i : ℕ) *
         ((γ 1 0 : ℂ) * z + (γ 1 1 : ℂ)) ^ (k - (i : ℕ)) := by
   simp [polynomialRow]
 /-- A polynomial row has degree at most `k`. -/
@@ -80,11 +76,9 @@ theorem eval_polynomialRow_eq_sum (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) 
 /-- The polynomial power vector transforms by the coefficient matrix after multiplication by
 the weight-`k` denominator. -/
 theorem powerVector_transform (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) (τ : ℍ) :
-    ((γ • τ : ℍ) : ℂ) ^ (i : ℕ) *
-        UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k =
+    ((γ • τ : ℍ) : ℂ) ^ (i : ℕ) * UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k =
       ∑ j : Fin (k + 1), continuationMatrix k γ i j * (τ : ℂ) ^ (j : ℕ) := by
-  rw [← eval_polynomialRow_eq_sum, eval_polynomialRow,
-    UpperHalfPlane.coe_specialLinearGroup_apply]
+  rw [← eval_polynomialRow_eq_sum, eval_polynomialRow, UpperHalfPlane.coe_specialLinearGroup_apply]
   have hi : (i : ℕ) ≤ k := Nat.lt_succ_iff.mp (by simpa using i.isLt)
   let A : ℂ := (γ 0 0 : ℂ) * τ + (γ 0 1 : ℂ)
   let D : ℂ := (γ 1 0 : ℂ) * τ + (γ 1 1 : ℂ)
@@ -98,8 +92,7 @@ theorem powerVector_transform (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) (τ 
   simpa [A, D, UpperHalfPlane.denom, Matrix.SpecialLinearGroup.mapGL, mul_assoc,
     mul_left_comm, mul_comm] using hpow
 /-- The monomial power vector evaluated at a point of the upper half-plane. -/
-def powerVector (k : ℕ) (τ : ℍ) : Fin (k + 1) → ℂ :=
-  fun i ↦ (τ : ℂ) ^ (i : ℕ)
+def powerVector (k : ℕ) (τ : ℍ) : Fin (k + 1) → ℂ := fun i ↦ (τ : ℂ) ^ (i : ℕ)
 /-- Matrix form of the transformation law for the monomial power vector. -/
 theorem continuationMatrix_mulVec_powerVector (k : ℕ) (γ : SL(2, ℤ)) (τ : ℍ) :
     continuationMatrix k γ *ᵥ powerVector k τ =
@@ -131,8 +124,7 @@ theorem continuationMatrix_mul_mulVec_powerVector (k : ℕ) (γ δ : SL(2, ℤ))
   simp [MulAction.compHom_smul_def, smul_smul, mul_comm]
 /-- The polynomial whose coefficients are a specified matrix row. -/
 def rowPolynomial (k : ℕ) (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)
-    (i : Fin (k + 1)) : ℂ[X] :=
-  ∑ j : Fin (k + 1), monomial (j : ℕ) (M i j)
+    (i : Fin (k + 1)) : ℂ[X] := ∑ j : Fin (k + 1), monomial (j : ℕ) (M i j)
 /-- A row polynomial has degree at most `k`. -/
 theorem natDegree_rowPolynomial_le (k : ℕ)
     (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) (i : Fin (k + 1)) :
@@ -221,8 +213,7 @@ theorem continuationMatrix_pow (k n : ℕ) (γ : SL(2, ℤ)) :
 @[simp]
 theorem continuationRepresentation_apply (k : ℕ) (γ : SL(2, ℤ)) :
     (continuationRepresentation k γ : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) =
-      continuationMatrix k γ :=
-  rfl
+      continuationMatrix k γ := rfl
 /-- The central element acts on each polynomial row by the weight sign. -/
 theorem polynomialRow_neg_one (k : ℕ) (i : Fin (k + 1)) :
     polynomialRow k (-1) i = C ((-1 : ℂ) ^ k) * X ^ (i : ℕ) := by
@@ -347,8 +338,7 @@ theorem continuationMatrix_T_zpow_sub_one_pow_apply_last_zero (k : ℕ) (w : ℤ
         simpa [smul_eq_mul, mul_comm, mul_left_comm, mul_assoc] using hfd
       simp_rw [mul_pow]
       calc
-        _ = (∑ c ∈ Finset.range (k + 1),
-            ((-1 : ℂ) ^ (k - c) * (k.choose c : ℂ)) * (c : ℂ) ^ k) *
+        _ = (∑ c ∈ Finset.range (k + 1), ((-1 : ℂ) ^ (k - c) * (k.choose c : ℂ)) * (c : ℂ) ^ k) *
               (w : ℂ) ^ k := by
           rw [Finset.sum_mul]
           apply Finset.sum_congr rfl
@@ -370,8 +360,7 @@ theorem continuationMatrix_T_zpow_sub_one_pow_ne_zero (k : ℕ) (w : ℤ) (hw : 
 theorem continuationMatrix_T_zpow_exact_nilpotent_index (k : ℕ) (w : ℤ) (hw : w ≠ 0) :
     (continuationMatrix k (ModularGroup.T ^ w) - 1) ^ (k + 1) = 0 ∧
       (continuationMatrix k (ModularGroup.T ^ w) - 1) ^ k ≠ 0 :=
-  ⟨continuationMatrix_T_zpow_sub_one_pow k w,
-    continuationMatrix_T_zpow_sub_one_pow_ne_zero k w hw⟩
+  ⟨continuationMatrix_T_zpow_sub_one_pow k w, continuationMatrix_T_zpow_sub_one_pow_ne_zero k w hw⟩
 /-- Every positive natural power of nonzero-width translation monodromy is nonidentity. -/
 theorem continuationMatrix_T_zpow_pow_ne_one (k : ℕ) (hk : 0 < k) (w : ℤ)
     (hw : w ≠ 0) (n : ℕ) (hn : 0 < n) :
@@ -403,15 +392,13 @@ private theorem conjugateMatrix_pow {n : ℕ} {A B N : Matrix (Fin n) (Fin n) �
         _ = A * (N ^ m * N) * B := by rw [hBA]; simp [Matrix.mul_assoc]
 /-- Subtracting the identity commutes with cusp transport. -/
 theorem continuationMatrix_conjugate_T_zpow_sub_one (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
-    continuationMatrix k (g * ModularGroup.T ^ w * g⁻¹) - 1 =
-      continuationMatrix k g *
+    continuationMatrix k (g * ModularGroup.T ^ w * g⁻¹) - 1 = continuationMatrix k g *
         (continuationMatrix k (ModularGroup.T ^ w) - 1) * continuationMatrix k g⁻¹ := by
   let A := continuationMatrix k g
   let B := continuationMatrix k g⁻¹
   let M := continuationMatrix k (ModularGroup.T ^ w)
   have hAB : A * B = 1 := by
-    rw [show A * B = continuationMatrix k (g * g⁻¹) from
-      (continuationMatrix_mul k g g⁻¹).symm]
+    rw [show A * B = continuationMatrix k (g * g⁻¹) from (continuationMatrix_mul k g g⁻¹).symm]
     simp
   rw [continuationMatrix_conjugate_T_zpow]
   change A * M * B - 1 = A * (M - 1) * B
@@ -426,12 +413,10 @@ theorem continuationMatrix_conjugate_T_zpow_sub_one_pow
   let B := continuationMatrix k g⁻¹
   let N := continuationMatrix k (ModularGroup.T ^ w) - 1
   have hAB : A * B = 1 := by
-    rw [show A * B = continuationMatrix k (g * g⁻¹) from
-      (continuationMatrix_mul k g g⁻¹).symm]
+    rw [show A * B = continuationMatrix k (g * g⁻¹) from (continuationMatrix_mul k g g⁻¹).symm]
     simp
   have hBA : B * A = 1 := by
-    rw [show B * A = continuationMatrix k (g⁻¹ * g) from
-      (continuationMatrix_mul k g⁻¹ g).symm]
+    rw [show B * A = continuationMatrix k (g⁻¹ * g) from (continuationMatrix_mul k g⁻¹ g).symm]
     simp
   rw [continuationMatrix_conjugate_T_zpow_sub_one]
   change (A * N * B) ^ (k + 1) = 0
@@ -446,12 +431,10 @@ theorem continuationMatrix_conjugate_T_zpow_exact_nilpotent_index
   let B := continuationMatrix k g⁻¹
   let N := continuationMatrix k (ModularGroup.T ^ w) - 1
   have hAB : A * B = 1 := by
-    rw [show A * B = continuationMatrix k (g * g⁻¹) from
-      (continuationMatrix_mul k g g⁻¹).symm]
+    rw [show A * B = continuationMatrix k (g * g⁻¹) from (continuationMatrix_mul k g g⁻¹).symm]
     simp
   have hBA : B * A = 1 := by
-    rw [show B * A = continuationMatrix k (g⁻¹ * g) from
-      (continuationMatrix_mul k g⁻¹ g).symm]
+    rw [show B * A = continuationMatrix k (g⁻¹ * g) from (continuationMatrix_mul k g⁻¹ g).symm]
     simp
   rw [continuationMatrix_conjugate_T_zpow_sub_one]
   change (A * N * B) ^ (k + 1) = 0 ∧ (A * N * B) ^ k ≠ 0
@@ -469,12 +452,10 @@ theorem continuationMatrix_conjugate_T_zpow_exact_nilpotent_index
 /-- An irregular signed cusp contributes exactly the central sign `(-1)^k` to the conjugate
 translation monodromy. -/
 theorem continuationMatrix_neg_conjugate_T_zpow (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
-    continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) =
-      ((-1 : ℂ) ^ k) •
+    continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) = ((-1 : ℂ) ^ k) •
         (continuationMatrix k g * continuationMatrix k (ModularGroup.T ^ w) *
           continuationMatrix k g⁻¹) := by
-  rw [continuationMatrix_mul, continuationMatrix_neg_one,
-    continuationMatrix_conjugate_T_zpow]
+  rw [continuationMatrix_mul, continuationMatrix_neg_one, continuationMatrix_conjugate_T_zpow]
   ext i j
   simp
 /-- Squaring signed cusp monodromy removes the central sign and doubles the width. -/
@@ -486,12 +467,10 @@ theorem continuationMatrix_neg_conjugate_T_zpow_sq (k : ℕ) (g : SL(2, ℤ)) (w
   let M := continuationMatrix k (ModularGroup.T ^ w)
   let s : ℂ := (-1 : ℂ) ^ k
   have hAB : A * B = 1 := by
-    rw [show A * B = continuationMatrix k (g * g⁻¹) from
-      (continuationMatrix_mul k g g⁻¹).symm]
+    rw [show A * B = continuationMatrix k (g * g⁻¹) from (continuationMatrix_mul k g g⁻¹).symm]
     simp
   have hBA : B * A = 1 := by
-    rw [show B * A = continuationMatrix k (g⁻¹ * g) from
-      (continuationMatrix_mul k g⁻¹ g).symm]
+    rw [show B * A = continuationMatrix k (g⁻¹ * g) from (continuationMatrix_mul k g⁻¹ g).symm]
     simp
   have hs : s ^ 2 = 1 := by simp [s, ← pow_mul]
   rw [continuationMatrix_neg_conjugate_T_zpow]
@@ -552,8 +531,7 @@ private theorem scalar_translation_eq_one_of_pow_sub_one_eq_zero
     exact pow_ne_zero (k + 1) hne hentry
   exact sub_eq_zero.mp this
 private theorem signedCuspMatrix_sub_one_eq_conjugate (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
-    continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) - 1 =
-      continuationMatrix k g *
+    continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) - 1 = continuationMatrix k g *
         (((-1 : ℂ) ^ k) • continuationMatrix k (ModularGroup.T ^ w) - 1) *
           continuationMatrix k g⁻¹ := by
   have hAB : continuationMatrix k g * continuationMatrix k g⁻¹ = 1 := by
@@ -562,12 +540,9 @@ private theorem signedCuspMatrix_sub_one_eq_conjugate (k : ℕ) (g : SL(2, ℤ))
     simp
   rw [continuationMatrix_neg_conjugate_T_zpow]
   calc
-    ((-1 : ℂ) ^ k) •
-          (continuationMatrix k g * continuationMatrix k (ModularGroup.T ^ w) *
-            continuationMatrix k g⁻¹) - 1 =
-        continuationMatrix k g *
-          (((-1 : ℂ) ^ k) • continuationMatrix k (ModularGroup.T ^ w)) *
-            continuationMatrix k g⁻¹ -
+    ((-1 : ℂ) ^ k) • (continuationMatrix k g * continuationMatrix k (ModularGroup.T ^ w) *
+            continuationMatrix k g⁻¹) - 1 = continuationMatrix k g *
+          (((-1 : ℂ) ^ k) • continuationMatrix k (ModularGroup.T ^ w)) * continuationMatrix k g⁻¹ -
           continuationMatrix k g * continuationMatrix k g⁻¹ := by
       rw [hAB, Matrix.mul_smul, Matrix.smul_mul]
     _ = _ := by noncomm_ring
@@ -582,12 +557,10 @@ theorem continuationMatrix_neg_conjugate_T_zpow_sub_one_pow_eq_zero_iff
   let M := continuationMatrix k (ModularGroup.T ^ w)
   let s : ℂ := (-1 : ℂ) ^ k
   have hAB : A * B = 1 := by
-    rw [show A * B = continuationMatrix k (g * g⁻¹) from
-      (continuationMatrix_mul k g g⁻¹).symm]
+    rw [show A * B = continuationMatrix k (g * g⁻¹) from (continuationMatrix_mul k g g⁻¹).symm]
     simp
   have hBA : B * A = 1 := by
-    rw [show B * A = continuationMatrix k (g⁻¹ * g) from
-      (continuationMatrix_mul k g⁻¹ g).symm]
+    rw [show B * A = continuationMatrix k (g⁻¹ * g) from (continuationMatrix_mul k g⁻¹ g).symm]
     simp
   have hsub :
       continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) - 1 =
@@ -614,8 +587,7 @@ theorem continuationMatrix_neg_conjugate_T_zpow_sub_one_pow_ne_zero_of_odd
     (continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) - 1) ^
         (k + 1) ≠ 0 := by
   intro hzero
-  have hsign :=
-    (continuationMatrix_neg_conjugate_T_zpow_sub_one_pow_eq_zero_iff k g w).mp hzero
+  have hsign := (continuationMatrix_neg_conjugate_T_zpow_sub_one_pow_eq_zero_iff k g w).mp hzero
   rw [hk.neg_one_pow] at hsign
   norm_num at hsign
 /-- The degree-one model records the nontrivial irregular central sign explicitly. -/
@@ -650,8 +622,7 @@ theorem hasSum_continuationFunction_qExpansion
     (h : ModularForm Γ (k : ℤ)) (width : ℝ) (hwidth : 0 < width)
     (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) (τ : ℍ) :
     HasSum
-      (fun n ↦ (τ : ℂ) ^ i *
-        ((qExpansion width h).coeff n * Function.Periodic.qParam width τ ^ n))
+      (fun n ↦ (τ : ℂ) ^ i * ((qExpansion width h).coeff n * Function.Periodic.qParam width τ ^ n))
       (continuationFunction h i τ) := by
   have hsum := ModularForm.hasSum_qExpansion (f := h) hwidth hΓ τ
   simpa [continuationFunction, mul_assoc] using hsum.mul_left ((τ : ℂ) ^ i)
@@ -661,8 +632,7 @@ theorem tendstoLocallyUniformly_qExpansionPartialSum
     (h : ModularForm Γ (k : ℤ)) (width : ℝ) (hwidth : 0 < width)
     (hΓ : width ∈ Γ.strictPeriods) :
     TendstoLocallyUniformly (qExpansionPartialSum width h) h Filter.atTop := by
-  have hsum : ∀ τ : ℍ,
-      HasSum (fun n ↦ (qExpansion width h).coeff n •
+  have hsum : ∀ τ : ℍ, HasSum (fun n ↦ (qExpansion width h).coeff n •
         Function.Periodic.qParam width τ ^ n) (h τ) := by
     intro τ
     simpa [smul_eq_mul] using ModularForm.hasSum_qExpansion (f := h) hwidth hΓ τ
@@ -679,8 +649,7 @@ theorem tendstoLocallyUniformly_qExpansionPartialSum
     (fun τ : ℍ ↦ Function.Periodic.qParam width τ) hqmaps
     (by fun_prop : ContinuousOn (fun τ : ℍ ↦ Function.Periodic.qParam width τ) Set.univ)
   have hcomp' := tendstoLocallyUniformlyOn_univ.mp hcomp
-  have hcusp : ∀ τ : ℍ,
-      ((fun y ↦ cuspFunction width h (0 + y)) ∘
+  have hcusp : ∀ τ : ℍ, ((fun y ↦ cuspFunction width h (0 + y)) ∘
         fun z : ℍ ↦ Function.Periodic.qParam width z) τ = h τ := by
     intro τ
     simpa [Function.comp_def] using
@@ -791,8 +760,7 @@ theorem coe_conjugate_T_pow (n : ℕ) :
     ((ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹) ^ n : SL(2, ℤ)) =
       !![1, 0; -(n : ℤ), 1] := by
   rw [conj_pow]
-  have hT : ModularGroup.T ^ n = ModularGroup.T ^ (n : ℤ) :=
-    (zpow_natCast ModularGroup.T n).symm
+  have hT : ModularGroup.T ^ n = ModularGroup.T ^ (n : ℤ) := (zpow_natCast ModularGroup.T n).symm
   rw [show ModularGroup.S⁻¹ = -ModularGroup.S from ModularGroup.S_inv, hT]
   change (↑ModularGroup.S : Matrix (Fin 2) (Fin 2) ℤ) *
       (↑(ModularGroup.T ^ (n : ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) *
@@ -808,8 +776,7 @@ theorem coeff_C_mul_X_add_one_pow (v : ℂ) (k j : ℕ) :
   rw [comp_C_mul_X_coeff, coeff_X_add_one_pow]
 /-- The coefficient matrix of `(1 + a(r+1)X)^k`, indexed by `0 ≤ r ≤ k`. -/
 def affinePowerCoefficientMatrix (k : ℕ) (a : ℂ) :
-    Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ :=
-  fun r j ↦ ((C (a * ((r : ℕ) + 1)) * X + 1) ^ k).coeff j
+    Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ := fun r j ↦ ((C (a * ((r : ℕ) + 1)) * X + 1) ^ k).coeff j
 /-- The affine-power coefficient matrix is a Vandermonde matrix followed by the diagonal
 matrix of binomial coefficients. -/
 theorem affinePowerCoefficientMatrix_eq (k : ℕ) (a : ℂ) :
@@ -830,8 +797,7 @@ theorem det_affinePowerCoefficientMatrix_ne_zero (k : ℕ) {a : ℂ} (ha : a ≠
     have hrs₀ : a * ((((r : ℕ) + 1 : ℕ) : ℂ)) =
         a * ((((s : ℕ) + 1 : ℕ) : ℂ)) := by
       simpa [Nat.cast_add, Nat.cast_one] using hrs
-    have hrs' : (((r : ℕ) + 1 : ℕ) : ℂ) = ((s : ℕ) + 1 : ℕ) :=
-      mul_left_cancel₀ ha hrs₀
+    have hrs' : (((r : ℕ) + 1 : ℕ) : ℂ) = ((s : ℕ) + 1 : ℕ) := mul_left_cancel₀ ha hrs₀
     have hrsNat : (r : ℕ) + 1 = (s : ℕ) + 1 := by
       exact_mod_cast hrs'
     apply Fin.ext
@@ -840,8 +806,7 @@ theorem det_affinePowerCoefficientMatrix_ne_zero (k : ℕ) {a : ℂ} (ha : a ≠
     intro j hj
     exact_mod_cast Nat.choose_ne_zero (Nat.lt_succ_iff.mp j.isLt)
 /-- The actual automorphy translate of a function by an element of the modular group. -/
-def automorphyTranslate (h : ℍ → ℂ) (γ : SL(2, ℤ)) : ℍ → ℂ :=
-  fun τ ↦ h (γ • τ)
+def automorphyTranslate (h : ℍ → ℂ) (γ : SL(2, ℤ)) : ℍ → ℂ := fun τ ↦ h (γ • τ)
 /-- The concrete `(k + 1)`-dimensional candidate continuation space generated by `τⁱ h(τ)`. -/
 def continuationSpace (k : ℕ) (h : ℍ → ℂ) : Submodule ℂ (ℍ → ℂ) :=
   Submodule.span ℂ (Set.range fun i : Fin (k + 1) ↦ continuationFunction h i)
@@ -852,11 +817,9 @@ def automorphyTranslateSpace (Γ : Subgroup SL(2, ℤ)) (h : ℍ → ℂ) : Subm
 theorem continuationFunction_transform {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
     (h : ModularForm Γ (k : ℤ)) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ)
     (i : Fin (k + 1)) (τ : ℍ) :
-    continuationFunction h i (γ • τ) =
-      ∑ j : Fin (k + 1),
+    continuationFunction h i (γ • τ) = ∑ j : Fin (k + 1),
         continuationMatrix k γ i j * continuationFunction h j τ := by
-  rw [continuationFunction,
-    SlashInvariantForm.slash_action_eqn_SL'' h hγ τ]
+  rw [continuationFunction, SlashInvariantForm.slash_action_eqn_SL'' h hγ τ]
   simp_rw [continuationFunction]
   simp_rw [← mul_assoc]
   rw [← Finset.sum_mul, ← eval_polynomialRow_eq_sum, eval_polynomialRow,
@@ -974,8 +937,7 @@ theorem automorphyTranslateSpace_eq_continuationSpace {Γ : Subgroup SL(2, ℤ)}
   rw [← hW_eq]
   exact hW_le_translate
 /-- A function on the upper half-plane, viewed in the ordinary complex coordinate. -/
-def ordinaryLift (f : ℍ → ℂ) : ℂ → ℂ :=
-  fun z ↦ f (ofComplex z)
+def ordinaryLift (f : ℍ → ℂ) : ℂ → ℂ := fun z ↦ f (ofComplex z)
 /-- The monic order-`k + 1` ordinary differential operator attached to a weight-`k` form:
 `y ↦ h · D^(k+1)(y / h)`. -/
 def positiveWeightOperator (k : ℕ) (h y : ℍ → ℂ) (z : ℂ) : ℂ :=
@@ -983,8 +945,7 @@ def positiveWeightOperator (k : ℕ) (h y : ℍ → ℂ) (z : ℂ) : ℂ :=
     (fun w ↦ ordinaryLift y w / ordinaryLift h w) z
 /-- The explicit coefficient of the `r`-th derivative in `h · D^n(y / h)`. -/
 def positiveWeightOperatorCoefficient (n r : ℕ) (h : ℍ → ℂ) (z : ℂ) : ℂ :=
-  ordinaryLift h z * (n.choose r : ℂ) *
-    iteratedDeriv (n - r) (fun w ↦ (ordinaryLift h w)⁻¹) z
+  ordinaryLift h z * (n.choose r : ℂ) * iteratedDeriv (n - r) (fun w ↦ (ordinaryLift h w)⁻¹) z
 /-- The operator coefficients are the ordinary Leibniz coefficients of the reciprocal of `h`. -/
 theorem positiveWeightOperator_eq_sum (k : ℕ) (h y : ℍ → ℂ) (z : ℂ)
     (hy : ContDiffAt ℂ (k + 1) (ordinaryLift y) z)
@@ -1048,8 +1009,7 @@ theorem positiveWeightOperator_continuationFunction {Γ : Subgroup SL(2, ℤ)} (
       (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
   have hh' : ordinaryLift h (τ : ℂ) ≠ 0 := by
     simpa [ordinaryLift, ofComplex_apply] using hh
-  have hne : ∀ᶠ z in 𝓝 (τ : ℂ), ordinaryLift h z ≠ 0 :=
-    hdiff.continuousAt.eventually_ne hh'
+  have hne : ∀ᶠ z in 𝓝 (τ : ℂ), ordinaryLift h z ≠ 0 := hdiff.continuousAt.eventually_ne hh'
   have hquot :
       (fun z ↦ ordinaryLift (continuationFunction h i) z / ordinaryLift h z) =ᶠ[𝓝 (τ : ℂ)]
         fun z ↦ z ^ (i : ℕ) := by
@@ -1058,8 +1018,7 @@ theorem positiveWeightOperator_continuationFunction {Γ : Subgroup SL(2, ℤ)} (
       simpa [ordinaryLift, ofComplex_apply_of_im_pos him] using hz
     simp [ordinaryLift, continuationFunction, ofComplex_apply_of_im_pos him, hz']
   rw [positiveWeightOperator, hquot.iteratedDeriv_eq (k + 1)]
-  have hfactorial : (i : ℕ).descFactorial (k + 1) = 0 :=
-    Nat.descFactorial_eq_zero_iff_lt.mpr i.isLt
+  have hfactorial : (i : ℕ).descFactorial (k + 1) = 0 := Nat.descFactorial_eq_zero_iff_lt.mpr i.isLt
   rw [iteratedDeriv_pow, hfactorial]
   simp
 /-- The jet matrix of the monomials `1, z, ..., zᵏ`. -/
@@ -1081,8 +1040,7 @@ theorem det_monomialJetMatrix (k : ℕ) (z : ℂ) :
   simp [monomialJetMatrix, Nat.descFactorial_self]
 /-- The lower-triangular matrix implementing the Leibniz rule for multiplication by `H`. -/
 def multiplicationJetMatrix (k : ℕ) (H : ℂ → ℂ) (z : ℂ) :
-    Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ :=
-  fun r s ↦ if (s : ℕ) ≤ (r : ℕ) then
+    Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ := fun r s ↦ if (s : ℕ) ≤ (r : ℕ) then
     ((r : ℕ).choose (s : ℕ) : ℂ) * iteratedDeriv ((r : ℕ) - (s : ℕ)) H z else 0
 /-- The multiplication jet matrix is lower triangular. -/
 theorem multiplicationJetMatrix_isLowerTriangular (k : ℕ) (H : ℂ → ℂ) (z : ℂ) :
@@ -1114,12 +1072,10 @@ theorem polynomialMultipleJetMatrix_eq_mul (k : ℕ) (H : ℂ → ℂ) (z : ℂ)
   rw [hfun, iteratedDeriv_mul hp hHr]
   simp only [multiplicationJetMatrix, monomialJetMatrix]
   rw [Fin.sum_univ_eq_sum_range (fun s : ℕ ↦
-    (if s ≤ (r : ℕ) then ((r : ℕ).choose s : ℂ) *
-      iteratedDeriv ((r : ℕ) - s) H z else 0) *
+    (if s ≤ (r : ℕ) then ((r : ℕ).choose s : ℂ) * iteratedDeriv ((r : ℕ) - s) H z else 0) *
         (((i : ℕ).descFactorial s : ℂ) * z ^ ((i : ℕ) - s))) (k + 1)]
   calc
-    _ = ∑ s ∈ Finset.range ((r : ℕ) + 1),
-        (if s ≤ (r : ℕ) then ((r : ℕ).choose s : ℂ) *
+    _ = ∑ s ∈ Finset.range ((r : ℕ) + 1), (if s ≤ (r : ℕ) then ((r : ℕ).choose s : ℂ) *
           iteratedDeriv ((r : ℕ) - s) H z else 0) *
             (((i : ℕ).descFactorial s : ℂ) * z ^ ((i : ℕ) - s)) := by
       apply Finset.sum_congr rfl
@@ -1143,8 +1099,7 @@ theorem det_polynomialMultipleJetMatrix (k : ℕ) (H : ℂ → ℂ) (z : ℂ)
     det_multiplicationJetMatrix, det_monomialJetMatrix]
   ring
 /-- The actual ordinary Wronskian of `h, τh, ..., τᵏh`. -/
-def continuationWronskian (k : ℕ) (h : ℍ → ℂ) (τ : ℍ) : ℂ :=
-  (Matrix.of fun r i : Fin (k + 1) ↦
+def continuationWronskian (k : ℕ) (h : ℍ → ℂ) (τ : ℍ) : ℂ := (Matrix.of fun r i : Fin (k + 1) ↦
     iteratedDeriv (r : ℕ) (ordinaryLift (continuationFunction h i)) (τ : ℂ)).det
 /-- On the upper half-plane, the actual continuation jet matrix is the polynomial-multiple
 jet matrix of the ordinary lift of `h`. -/
@@ -1181,8 +1136,7 @@ theorem continuationWronskian_eq_zero_iff {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
   simp [hfactorial]
 /-- A pointwise scalar differential expression with derivatives of order at most `k`. -/
 def pointwiseDifferentialExpression (k : ℕ) (a : Fin (k + 1) → ℂ) (y : ℂ → ℂ)
-    (z : ℂ) : ℂ :=
-  ∑ r : Fin (k + 1), a r * iteratedDeriv (r : ℕ) y z
+    (z : ℂ) : ℂ := ∑ r : Fin (k + 1), a r * iteratedDeriv (r : ℕ) y z
 /-- Away from the zeros of `h`, no nonzero scalar differential expression of order at most
 `k` annihilates all `k + 1` continuation components.  Thus the order-`k + 1` ordinary
 operator constructed above is minimal. -/
@@ -1192,8 +1146,7 @@ theorem pointwiseDifferentialExpression_coefficients_eq_zero
     (ha : ∀ i : Fin (k + 1), pointwiseDifferentialExpression k a
       (ordinaryLift (continuationFunction h i)) (τ : ℂ) = 0) :
     a = 0 := by
-  let M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ :=
-    Matrix.of fun r i ↦
+  let M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ := Matrix.of fun r i ↦
       iteratedDeriv (r : ℕ) (ordinaryLift (continuationFunction h i)) (τ : ℂ)
   have hdet : M.det ≠ 0 := by
     change continuationWronskian k h τ ≠ 0
@@ -1213,8 +1166,7 @@ private theorem exists_eq_sum_pow_of_iteratedDeriv_eq_zero (k : ℕ) {s : Set �
   | succ k ih =>
       have hdf : ContDiffOn ℂ ⊤ (deriv f) s := hf.deriv_of_isOpen hs (by simp)
       obtain ⟨b, hb⟩ := ih (deriv f) hdf (by simpa only [← iteratedDeriv_succ'] using hzero)
-      let g : ℂ → ℂ := fun z ↦ ∑ i : Fin (k + 1),
-        b i / ((i : ℕ) + 1 : ℂ) * z ^ ((i : ℕ) + 1)
+      let g : ℂ → ℂ := fun z ↦ ∑ i : Fin (k + 1), b i / ((i : ℕ) + 1 : ℂ) * z ^ ((i : ℕ) + 1)
       have hg : DifferentiableOn ℂ g s := by fun_prop
       have hdg : s.EqOn (deriv f) (deriv g) := by
         intro z hz
