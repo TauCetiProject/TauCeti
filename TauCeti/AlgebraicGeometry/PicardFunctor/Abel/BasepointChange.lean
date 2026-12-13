@@ -65,28 +65,23 @@ theorem abelJacobiMapOfDegreeToPicZeroFppf_app_change_basePoint (d : ℕ)
           ((abelJacobiMapToPicZeroFppf f hx₀).app T)
           (ULift.up (basePoint hx₁ T.unop)) := by
   let c (z : (relativePicardDegreeZeroSubfunctor f).obj T) :=
-    relativePicardDegreeZeroFunctor.mk f z.val z.property
-  let ψ := ((relativePicardDegreeZeroToFppfSheaf f).app T).hom.comp
-    (relativePicardDegreeZeroAddPresheafAddEquiv f T).toAddMonoidHom
+    (relativePicardDegreeZeroSubfunctorIsoFunctor f).hom.app T z
   have h : c ((abelJacobiMapOfDegreeToPicZero f hx₁ d).app T (ULift.up D)) =
       c ((abelJacobiMapOfDegreeToPicZero f hx₀ d).app T (ULift.up D)) /
         c ((abelJacobiMapToPicZero f hx₀).app T
           (ULift.up (basePoint hx₁ T.unop))) ^ d := by
     apply relativePicardDegreeZeroFunctorι_app_injective f T
-    simp only [c, map_div, map_pow, relativePicardDegreeZeroFunctorι_app_mk]
-    calc
-      _ = (abelJacobiMapOfDegree f hx₁ d).app T (ULift.up D) :=
-        abelJacobiMapOfDegreeToPicZero_app_apply_val f hx₁ d (ULift.up D)
-      _ = _ := abelJacobiMapOfDegree_app_change_basePoint f hx₀ hx₁ d D
-      _ = _ := congrArg₂ (fun a b ↦ a / b ^ d)
-        (abelJacobiMapOfDegreeToPicZero_app_apply_val f hx₀ d (ULift.up D)).symm
-        (abelJacobiMapToPicZero_app_apply_val f hx₀
-          (ULift.up (basePoint hx₁ T.unop))).symm
-  simp only [abelJacobiMapOfDegreeToPicZeroFppf_app_apply,
-    abelJacobiMapToPicZeroFppf_app_apply]
-  have h' := congrArg (fun z ↦ ψ (Additive.ofMul z)) h
-  rw [ofMul_div, ofMul_pow, map_sub, map_nsmul] at h'
-  exact h'
+    simp only [map_div, map_pow, c]
+    rw [relativePicardDegreeZeroFunctorι_app_abelJacobiMapOfDegreeToPicZero f hx₁ d D,
+      relativePicardDegreeZeroFunctorι_app_abelJacobiMapOfDegreeToPicZero f hx₀ d D,
+      relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app,
+      relativePicardDegreeZeroFunctorι_app_mk, abelJacobiMapToPicZero_app_apply_val]
+    exact abelJacobiMapOfDegree_app_change_basePoint f hx₀ hx₁ d D
+  rw [← relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapOfDegreeToPicZero f hx₁ d D,
+    ← relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapOfDegreeToPicZero f hx₀ d D,
+    ← relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapToPicZero f hx₀]
+  simpa only [ofMul_div, ofMul_pow, map_sub, map_nsmul] using
+    congrArg (fun z ↦ relativePicardDegreeZeroToFppfSheafAddHom f T (Additive.ofMul z)) h
 
 /-- In the degree-zero Picard fppf sheaf, changing the Abel–Jacobi base point subtracts the
 class of `x₁ - x₀`. -/
@@ -106,15 +101,7 @@ theorem abelJacobiMapToPicZeroFppf_app_change_basePoint {T : (Over S)ᵒᵖ}
         ((abelJacobiMapToPicZeroFppf f hx₀).app T) (ULift.up (basePoint hx₁ T.unop)) := by
   have h := abelJacobiMapOfDegreeToPicZeroFppf_app_change_basePoint f hx₀ hx₁ 1
     ((graphDivisorDegreeOne f).app T x)
-  have hcomp {z : S ⟶ X} (hz : z ≫ f = 𝟙 S) :
-      (abelJacobiMapOfDegreeToPicZeroFppf f hz 1).app T
-          (ULift.up ((graphDivisorDegreeOne f).app T x)) =
-        (abelJacobiMapToPicZeroFppf f hz).app T (ULift.up x) :=
-    ConcreteCategory.congr_hom (C := Type (u + 1))
-      (NatTrans.congr_app
-        (whiskerRight_graphDivisorDegreeOne_comp_abelJacobiMapOfDegreeToPicZeroFppf_one f hz) T)
-      (ULift.up x : (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj T)
-  simpa only [one_nsmul, hcomp] using h
+  simpa only [one_nsmul, abelJacobiMapOfDegreeToPicZeroFppf_one_app_graphDivisorDegreeOne] using h
 
 end Proper
 

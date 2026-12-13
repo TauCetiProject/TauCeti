@@ -30,7 +30,12 @@ maps induced by the corresponding morphisms of schemes.
 * `whiskerRight_graphDivisorDegreeOne_comp_abelJacobiMapOfDegreeToPicZeroFppf_one`:
   its expression as the degree-one map composed with the graph construction;
 * `TauCeti.AlgebraicGeometry.abelJacobiMapToPicZeroFppf_app_basePoint`: the base point maps to
-  zero.
+  zero;
+* `abelJacobiMapOfDegreeToPicZeroFppf_app_prod` and
+  `abelJacobiMapOfDegreeToPicZeroFppf_app_mul` evaluate the normalized map on finite products
+  and on a product of two divisors;
+* `abelJacobiMapOfDegreeToPicZeroFppf_app_prod_graphDivisor` evaluates the normalized map on
+  the sum of the graph divisors of an ordered family of sections.
 
 ## References
 
@@ -42,7 +47,8 @@ maps induced by the corresponding morphisms of schemes.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
+open scoped BigOperators
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -88,6 +94,60 @@ lemma abelJacobiMapOfDegreeToPicZeroFppf_app_apply (d : ℕ) {T : (Over S)ᵒᵖ
     rw [relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app,
       relativePicardDegreeZeroToFppfSheafOfMul_app_apply]
 
+/-- Sheafifying the group-valued normalized Abel–Jacobi class gives the value of the
+degree-`d` Abel map into the Picard fppf sheaf. -/
+lemma relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapOfDegreeToPicZero
+    (d : ℕ) {T : (Over S)ᵒᵖ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T) :
+    relativePicardDegreeZeroToFppfSheafAddHom f T (Additive.ofMul
+      ((relativePicardDegreeZeroSubfunctorIsoFunctor f).hom.app T
+        ((abelJacobiMapOfDegreeToPicZero f hx₀ d).app T (ULift.up D)))) =
+      (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app T (ULift.up D) := by
+  rw [relativePicardDegreeZeroToFppfSheafAddHom_apply,
+    relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app]
+  exact (abelJacobiMapOfDegreeToPicZeroFppf_app_apply f hx₀ d (ULift.up D)).symm
+
+/-- The value of the normalized Abel map depends only on the degree and the underlying divisor. -/
+lemma abelJacobiMapOfDegreeToPicZeroFppf_app_congr {d e : ℕ} (h : d = e) {T : (Over S)ᵒᵖ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T)
+    (E : (relativeEffectiveCartierDegreeSubfunctor f e).toFunctor.obj T) (hDE : D.val = E.val) :
+    (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app T (ULift.up D) =
+      (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ e).app T (ULift.up E) := by
+  subst e
+  have hDE' : D = E := Subtype.ext hDE
+  rw [hDE']
+
+/-- The normalized class of a finite sum of divisors is the sum of their normalized classes
+in the degree-zero Picard fppf sheaf. -/
+theorem abelJacobiMapOfDegreeToPicZeroFppf_app_prod {ι : Type*} (s : Finset ι) {d : ι → ℕ}
+    {T : (Over S)ᵒᵖ}
+    (D : ∀ i, (relativeEffectiveCartierDegreeSubfunctor f (d i)).toFunctor.obj T) :
+    (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ (∑ i ∈ s, d i)).app T
+        (ULift.up ⟨∏ i ∈ s, (D i).val,
+          prod_mem_relativeEffectiveCartierDegreeSubfunctor_obj f s
+            (fun i _ ↦ (D i).property)⟩) =
+      ∑ i ∈ s, (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ (d i)).app T (ULift.up (D i)) := by
+  simp_rw [← relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapOfDegreeToPicZero]
+  rw [← map_sum, ← ofMul_prod]
+  apply relativePicardDegreeZeroToFppfSheafAddHom_eq_of_ι_eq
+  simpa only [map_prod, relativePicardDegreeZeroFunctorι_app_abelJacobiMapOfDegreeToPicZero] using
+    abelJacobiMapOfDegree_app_prod f hx₀ s D
+
+/-- Addition of two divisors corresponds to addition in the degree-zero Picard fppf sheaf. -/
+theorem abelJacobiMapOfDegreeToPicZeroFppf_app_mul {d e : ℕ} {T : (Over S)ᵒᵖ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T)
+    (E : (relativeEffectiveCartierDegreeSubfunctor f e).toFunctor.obj T) :
+    (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ (d + e)).app T
+        (ULift.up ⟨D.val * E.val,
+          mul_mem_relativeEffectiveCartierDegreeSubfunctor_obj f D.property E.property⟩) =
+      (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app T (ULift.up D) +
+        (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ e).app T (ULift.up E) := by
+  simp_rw [← relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapOfDegreeToPicZero]
+  rw [← map_add, ← ofMul_mul]
+  apply relativePicardDegreeZeroToFppfSheafAddHom_eq_of_ι_eq
+  simpa only [map_mul, relativePicardDegreeZeroFunctorι_app_abelJacobiMapOfDegreeToPicZero] using
+    abelJacobiMapOfDegree_app_mul f hx₀ D E
+
 /-- **The Abel–Jacobi map into the degree-zero Picard fppf sheaf.** It sends an `S`-point
 `x : T ⟶ X` to the fppf-local class of `𝒪(Γₓ - x₀,T)`. -/
 def abelJacobiMapToPicZeroFppf :
@@ -102,6 +162,40 @@ theorem whiskerRight_graphDivisorDegreeOne_comp_abelJacobiMapOfDegreeToPicZeroFp
     Functor.whiskerRight (graphDivisorDegreeOne f) uliftFunctor.{u + 1} ≫
       abelJacobiMapOfDegreeToPicZeroFppf f hx₀ 1 = abelJacobiMapToPicZeroFppf f hx₀ := by
   rw [abelJacobiMapToPicZeroFppf]
+
+/-- The degree-one Abel map on the graph divisor of a point is its Abel–Jacobi class. -/
+-- Compute the graph value before the general degree-map formula expands its sheafification.
+@[simp↓]
+lemma abelJacobiMapOfDegreeToPicZeroFppf_one_app_graphDivisorDegreeOne
+    {T : (Over S)ᵒᵖ} (x : T.unop ⟶ Over.mk f) :
+    ConcreteCategory.hom (C := Type (u + 1))
+        (X := ULift.{u + 1} ((relativeEffectiveCartierDegreeSubfunctor f 1).obj T))
+        (Y := ToType ((relativePicardDegreeZeroFppfSheaf f).obj.obj T))
+        ((abelJacobiMapOfDegreeToPicZeroFppf f hx₀ 1).app T)
+        (ULift.up ((graphDivisorDegreeOne f).app T x)) =
+      (abelJacobiMapToPicZeroFppf f hx₀).app T (ULift.up x) :=
+  ConcreteCategory.congr_hom (C := Type (u + 1))
+    (NatTrans.congr_app
+      (whiskerRight_graphDivisorDegreeOne_comp_abelJacobiMapOfDegreeToPicZeroFppf_one f hx₀) T)
+    (ULift.up x : (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj T)
+
+/-- The degree-zero Picard fppf class of `𝒪((∑ i ∈ s, Γₓᵢ) - s.card • x₀_T)` equals the sum
+of the Abel–Jacobi classes of the points. Here `x₀_T` is the marked divisor on the test family. -/
+theorem abelJacobiMapOfDegreeToPicZeroFppf_app_prod_graphDivisor {ι : Type*} (s : Finset ι)
+    {T : (Over S)ᵒᵖ} (x : ι → (T.unop ⟶ Over.mk f)) :
+    (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ s.card).app T
+        (ULift.up ⟨∏ i ∈ s, (graphDivisor f).app T (x i),
+          prod_graphDivisor_mem_relativeEffectiveCartierDegreeSubfunctor_obj f s x⟩) =
+      ∑ i ∈ s, (abelJacobiMapToPicZeroFppf f hx₀).app T (ULift.up (x i)) := by
+  let D (i : ι) := (graphDivisorDegreeOne f).app T (x i)
+  let E : (relativeEffectiveCartierDegreeSubfunctor f (∑ _ ∈ s, 1)).toFunctor.obj T :=
+    ⟨∏ i ∈ s, (D i).val, prod_mem_relativeEffectiveCartierDegreeSubfunctor_obj f s
+      (fun i _ ↦ (D i).property)⟩
+  refine (abelJacobiMapOfDegreeToPicZeroFppf_app_congr f hx₀ (Finset.card_eq_sum_ones s) _ E
+    (Finset.prod_congr rfl fun i _ ↦ (graphDivisorDegreeOne_app_apply_val f (x i)).symm)).trans ?_
+  refine (abelJacobiMapOfDegreeToPicZeroFppf_app_prod f hx₀ s (d := fun _ ↦ 1) D).trans ?_
+  exact Finset.sum_congr rfl
+    (fun i _ ↦ abelJacobiMapOfDegreeToPicZeroFppf_one_app_graphDivisorDegreeOne f hx₀ (x i))
 
 /-- The Abel–Jacobi map into the degree-zero Picard fppf sheaf is the existing degree-zero
 Abel–Jacobi class followed by the comparison with the group-valued functor and sheafification. -/
@@ -131,6 +225,17 @@ lemma abelJacobiMapToPicZeroFppf_app_apply {T : (Over S)ᵒᵖ}
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
   rw [relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app,
     relativePicardDegreeZeroToFppfSheafOfMul_app_apply]
+
+/-- Sheafifying the group-valued degree-zero class of a point gives its Abel–Jacobi value. -/
+lemma relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapToPicZero
+    {T : (Over S)ᵒᵖ} (x : T.unop ⟶ Over.mk f) :
+    relativePicardDegreeZeroToFppfSheafAddHom f T (Additive.ofMul
+      ((relativePicardDegreeZeroSubfunctorIsoFunctor f).hom.app T
+        ((abelJacobiMapToPicZero f hx₀).app T (ULift.up x)))) =
+      (abelJacobiMapToPicZeroFppf f hx₀).app T (ULift.up x) := by
+  rw [relativePicardDegreeZeroToFppfSheafAddHom_apply,
+    relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app]
+  exact (abelJacobiMapToPicZeroFppf_app_apply f hx₀ (ULift.up x)).symm
 
 /-- **The Abel–Jacobi map into the degree-zero Picard fppf sheaf sends the base point to zero.** -/
 -- Use the base-point value before the general section formula expands the sheafification map.
