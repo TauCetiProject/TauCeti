@@ -28,8 +28,8 @@ Glauber dynamics is the average over the sites of these conditional laws.
 
 ## References
 
-* D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov chains and mixing times*,
-  second edition, American Mathematical Society, 2017, Section 3.3.5.
+* D. A. Levin and Y. Peres, *Markov chains and mixing times*, second edition, American
+  Mathematical Society (2017), Section 3.3.2.
 -/
 
 public section
