@@ -81,6 +81,47 @@ theorem mem_invariantPolynomialFamilies {f : (σ → I) → MvPolynomial σ k} :
     f ∈ invariantPolynomialFamilies I σ k ↔
       ∀ (w : Equiv.Perm σ) (i : σ → I), f (i ∘ ⇑w⁻¹) = rename w (f i) := Iff.rfl
 
+/-- A colour-dependent product in an extra indeterminate. Each bivariate factor is
+evaluated with the indeterminate first and the strand variable second. -/
+def colorPolynomialProduct [Fintype σ] (F : I → MvPolynomial (Fin 2) k)
+    (i : σ → I) : Polynomial (MvPolynomial σ k) :=
+  ∏ r, eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X r)] (F (i r))
+
+/-- The defining strandwise product, before assembling sequence components. -/
+theorem colorPolynomialProduct_def [Fintype σ] (F : I → MvPolynomial (Fin 2) k)
+    (i : σ → I) :
+    colorPolynomialProduct F i =
+      ∏ r, eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X r)] (F (i r)) := (rfl)
+
+/-- Permuting the sequence and the dot variables has the same effect on a colour product;
+the extra polynomial indeterminate is fixed. -/
+theorem colorPolynomialProduct_comp [Fintype σ] (F : I → MvPolynomial (Fin 2) k)
+    (w : Equiv.Perm σ) (i : σ → I) :
+    colorPolynomialProduct F (i ∘ ⇑w⁻¹) =
+      (colorPolynomialProduct F i).map (rename (R := k) w).toRingHom := by
+  have hr (p : MvPolynomial (Fin 2) k) (r : σ) :
+      Polynomial.map (rename (R := k) w).toRingHom
+          (eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X r)] p) =
+        eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X (w r))] p := by
+    rw [← Polynomial.coe_mapRingHom, MvPolynomial.eval₂_comp_left]
+    congr 1
+    · ext a
+      simp
+    · funext j
+      fin_cases j <;> simp
+  simp only [colorPolynomialProduct, Polynomial.map_prod, hr]
+  exact Fintype.prod_equiv w.symm _ _ (fun r => by simp)
+
+/-- Every coefficient of a colour product is an invariant polynomial family. -/
+theorem coeff_colorPolynomialProduct_mem_invariantPolynomialFamilies [Fintype σ]
+    (F : I → MvPolynomial (Fin 2) k) (m : ℕ) :
+    (fun i : σ → I => (colorPolynomialProduct F i).coeff m) ∈
+      invariantPolynomialFamilies I σ k := by
+  rw [mem_invariantPolynomialFamilies]
+  intro w i
+  simpa only [Polynomial.coeff_map, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
+    congrArg (fun p => p.coeff m) (colorPolynomialProduct_comp F w i)
+
 /-- Symmetric polynomials give invariant constant families. -/
 def constantSymmetricFamily : symmetricSubalgebra σ k →ₐ[k]
     invariantPolynomialFamilies I σ k :=
@@ -93,6 +134,18 @@ def constantSymmetricFamily : symmetricSubalgebra σ k →ₐ[k]
 @[simp]
 theorem constantSymmetricFamily_apply (p : symmetricSubalgebra σ k) (i : σ → I) :
     (constantSymmetricFamily (I := I) p : (σ → I) → MvPolynomial σ k) i = p := (rfl)
+
+/-- Invariant families form an algebra over the symmetric polynomials, through the constant
+families. -/
+instance : Algebra (symmetricSubalgebra σ k) (invariantPolynomialFamilies I σ k) :=
+  (constantSymmetricFamily (I := I)).toRingHom.toAlgebra
+
+/-- A symmetric polynomial acts on invariant families as its constant family. -/
+@[simp]
+theorem algebraMap_symmetricSubalgebra_invariantPolynomialFamilies
+    (p : symmetricSubalgebra σ k) :
+    algebraMap (symmetricSubalgebra σ k) (invariantPolynomialFamilies I σ k) p =
+      constantSymmetricFamily p := (rfl)
 
 /-- It suffices to check adjacent swaps to establish simultaneous invariance. -/
 theorem mem_invariantPolynomialFamilies_iff_adjacent {n : ℕ}

@@ -227,11 +227,10 @@ theorem hasDerivAt_cotTerm (n : ℕ) {z : ℂ} (hsub : z - (n + 1) ≠ 0)
 private theorem pi_mul_cot_sub_inv_hasDerivAt {z : ℂ} (hz : z ∈ integerComplement) :
     HasDerivAt (fun w : ℂ ↦ π * cot (π * w) - 1 / w)
       (-π ^ 2 / sin (π * z) ^ 2 + 1 / z ^ 2) z := by
-  have hcot := ((Complex.hasDerivAt_cot (sin_pi_mul_ne_zero hz)).comp z
-    ((hasDerivAt_id' z).const_mul (π : ℂ))).const_mul (π : ℂ)
+  have hcot := (Complex.hasDerivAt_cot_pi_mul (sin_pi_mul_ne_zero hz)).const_mul (π : ℂ)
   have hinv := hasDerivAt_inv (integerComplement.ne_zero hz)
   convert hcot.sub hinv using 1
-  · simp only [one_div, Pi.sub_def, Function.comp_def]
+  · simp only [one_div, Pi.sub_def]
   · ring
 
 /-- The series of squared reciprocals with poles at the integers converges locally uniformly

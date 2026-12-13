@@ -107,6 +107,15 @@ theorem bochnerUpperEndpoint_top : bochnerUpperEndpoint 𝕜 X ∞ μ = linftySi
   ext f
   simp
 
+/-- On a σ-finite measure space the upper endpoint of the Bochner couple is all of `Lᵖ`, also for
+`p = ∞`. -/
+@[simp]
+theorem bochnerUpperEndpoint_eq_top_of_sigmaFinite [SigmaFinite μ] :
+    bochnerUpperEndpoint 𝕜 X p μ = ⊤ := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · rw [bochnerUpperEndpoint_top, linftySigma_eq_top]
+  · exact bochnerUpperEndpoint_eq_top hp
+
 theorem isClosed_bochnerUpperEndpoint [Fact (1 ≤ p)] :
     IsClosed (bochnerUpperEndpoint 𝕜 X p μ : Set (Lp X p μ)) := by
   rcases eq_or_ne p ∞ with rfl | hp

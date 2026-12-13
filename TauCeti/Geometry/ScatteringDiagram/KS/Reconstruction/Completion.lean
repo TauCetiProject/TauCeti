@@ -36,17 +36,15 @@ namespace TauCeti.PositiveDegrees
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
   (s : KSSpace h) (d : PositiveDegrees N) (ℒ : N → Submodule R L)
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
 
-local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
-
 /-- The completed diagram obtained by labelling each bounded-degree arrangement by the middle
 factors of the corresponding projection of the completed BCH element. -/
-def reconstruct (g : d.completedBCHGroup ℒℚ) : CompletedDiagram s d ℒ where
+def reconstruct (g : d.completedBCHGroup ℒ) : CompletedDiagram s d ℒ where
   complex k := d.arrangementComplex h k
   level k := d.reconstructFinite s ℒ (projection k g)
   compatible k x y x' y' p q hpq := by
@@ -62,25 +60,25 @@ def reconstruct (g : d.completedBCHGroup ℒℚ) : CompletedDiagram s d ℒ wher
 
 /-- At each cutoff, reconstruction uses the arrangement of the retained degrees. -/
 @[simp]
-theorem reconstruct_complex (g : d.completedBCHGroup ℒℚ) (k : ℕ) :
+theorem reconstruct_complex (g : d.completedBCHGroup ℒ) (k : ℕ) :
     (d.reconstruct s ℒ g).complex k = d.arrangementComplex h k := (rfl)
 
 /-- At each cutoff, the reconstructed level is the finite reconstruction of the projected
 group element. -/
 @[simp]
-theorem reconstruct_level (g : d.completedBCHGroup ℒℚ) (k : ℕ) :
+theorem reconstruct_level (g : d.completedBCHGroup ℒ) (k : ℕ) :
     cast (congrArg (fun C => KSComplex s d ℒ C k) (d.reconstruct_complex s ℒ g k))
       ((d.reconstruct s ℒ g).level k) = d.reconstructFinite s ℒ (projection k g) := (rfl)
 
 /-- The reconstructed diagram is consistent at every order. -/
-theorem isConsistent_reconstruct (g : d.completedBCHGroup ℒℚ) :
+theorem isConsistent_reconstruct (g : d.completedBCHGroup ℒ) :
     (d.reconstruct s ℒ g).IsConsistent := by
   refine (CompletedDiagram.isConsistent_iff _).mpr fun k => ?_
   exact d.isConsistent_reconstructFinite s ℒ (projection k g)
 
 /-- Transport from an allowed positive chamber point to an allowed negative chamber point
 recovers the original element. -/
-theorem transport_reconstruct_of_pos_of_neg (g : d.completedBCHGroup ℒℚ)
+theorem transport_reconstruct_of_pos_of_neg (g : d.completedBCHGroup ℒ)
     {x y : (d.reconstruct s ℒ g).Point}
     (hx : ∀ n ∈ d.monoid, n ≠ 0 → 0 < s.evaluation x.val n)
     (hy : ∀ n ∈ d.monoid, n ≠ 0 → s.evaluation y.val n < 0) :
@@ -96,7 +94,7 @@ theorem transport_reconstruct_of_pos_of_neg (g : d.completedBCHGroup ℒℚ)
 
 /-- The two distinguished degree points recover the reconstructed element by transport. -/
 @[simp]
-theorem transport_reconstruct (g : d.completedBCHGroup ℒℚ) :
+theorem transport_reconstruct (g : d.completedBCHGroup ℒ) :
     (d.isConsistent_reconstruct s ℒ g).transport
       (d.reconstruct s ℒ g).degreePoint (d.reconstruct s ℒ g).negDegreePoint = g := by
   apply d.transport_reconstruct_of_pos_of_neg s ℒ g
