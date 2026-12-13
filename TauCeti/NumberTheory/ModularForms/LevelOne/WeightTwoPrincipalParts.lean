@@ -28,6 +28,21 @@ constant Laurent coefficients vanish.
 open UpperHalfPlane MatrixGroups Filter Topology Function
 open scoped Manifold ModularForm
 
+namespace ModularForm
+
+private theorem isWeakForm_levelOne {k : ℤ} (f : _root_.ModularForm 𝒮ℒ k) :
+    _root_.TauCeti.IsWeakForm ⊤ k ⇑f := by
+  have hmap : Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ)
+      (⊤ : Subgroup (SL(2, ℤ))) = 𝒮ℒ := Subgroup.map_top _
+  let hclass : ModularFormClass (_root_.ModularForm 𝒮ℒ k)
+      (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) ⊤) k := by
+    rw [hmap]
+    infer_instance
+  exact @ModularFormClass.isWeakForm (⊤ : Subgroup (SL(2, ℤ))) k
+    (_root_.ModularForm 𝒮ℒ k) inferInstance hclass inferInstance f
+
+end ModularForm
+
 namespace TauCeti.ModularForm
 
 private theorem cuspFunction_normalizedDerivOfComplex_eventuallyEq {f : ℍ → ℂ}
@@ -209,17 +224,6 @@ private theorem laurentQExpansion_coeff_zero_normalizedDerivOfComplex {f : ℍ �
   rw [hqeq, map_sub, PowerSeries.coeff_X_mul_derivative, PowerSeries.coeff_C_mul]
   simp
 
-private theorem isWeakForm_levelOne {k : ℤ} (f : _root_.ModularForm 𝒮ℒ k) :
-    IsWeakForm ⊤ k ⇑f := by
-  have hmap : Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ)
-      (⊤ : Subgroup (SL(2, ℤ))) = 𝒮ℒ := Subgroup.map_top _
-  let hclass : ModularFormClass (_root_.ModularForm 𝒮ℒ k)
-      (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) ⊤) k := by
-    rw [hmap]
-    infer_instance
-  exact @ModularFormClass.isWeakForm (⊤ : Subgroup (SL(2, ℤ))) k
-    (_root_.ModularForm 𝒮ℒ k) inferInstance hclass inferInstance f
-
 /-- The canonical weight-two weak form `E₄² E₆ / Δ`. -/
 def weightTwoSeed : ℍ → ℂ :=
   ⇑(_root_.ModularForm.E₄) ^ 2 * ⇑(_root_.ModularForm.E₆) *
@@ -227,13 +231,16 @@ def weightTwoSeed : ℍ → ℂ :=
 
 /-- The canonical seed is an actual weak modular form of weight two. -/
 theorem isWeakForm_weightTwoSeed : IsWeakForm ⊤ 2 weightTwoSeed := by
-  have h4 : IsWeakForm ⊤ 4 ⇑(_root_.ModularForm.E₄) := isWeakForm_levelOne _
-  have h6 : IsWeakForm ⊤ 6 ⇑(_root_.ModularForm.E₆) := isWeakForm_levelOne _
+  have h4 : IsWeakForm ⊤ 4 ⇑(_root_.ModularForm.E₄) :=
+    _root_.ModularForm.isWeakForm_levelOne _
+  have h6 : IsWeakForm ⊤ 6 ⇑(_root_.ModularForm.E₆) :=
+    _root_.ModularForm.isWeakForm_levelOne _
   simpa [weightTwoSeed] using ((h4.pow 2).mul h6).mul isWeakForm_inv_discriminant
 
 /-- The modular invariant, regarded as a function, is an actual weak modular form of weight zero. -/
 theorem isWeakForm_j : IsWeakForm ⊤ 0 j := by
-  have h4 : IsWeakForm ⊤ 4 ⇑(_root_.ModularForm.E₄) := isWeakForm_levelOne _
+  have h4 : IsWeakForm ⊤ 4 ⇑(_root_.ModularForm.E₄) :=
+    _root_.ModularForm.isWeakForm_levelOne _
   have h := (h4.pow 3).mul isWeakForm_inv_discriminant
   have hj : j = ⇑(_root_.ModularForm.E₄) ^ 3 *
       _root_.ModularForm.discriminant⁻¹ := by
