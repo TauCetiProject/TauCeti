@@ -54,22 +54,19 @@ private theorem RandomBound.finite_range [IsFiniteMeasure μ]
   · simp
   obtain ⟨N, π, ν, G, g, hν, hg, hgf, k, hk0, hk, hE, -⟩ :=
     hf.exists_fin_probability_factor_of_finite_range hμ hfin p
-  have hgL (j : ℕ) : MemLp (g j) p ν :=
-    memLp_iff_eLpNorm_of_isFiniteMeasure.2 (eLpNorm_lt_top_of_finite .of_discrete)
+  have hgL (j : ℕ) : MemLp (g j) p ν := .of_discrete
   have htest := (randomBound_iff upper p C).mp h N ν G n _
     (hg.lpDifferences (fun j _ ↦ hgL j))
   have hsum : (fun ω ↦ ∑ i : Fin n, (g (i + 1) - g i) ω) = g n - g 0 := by
-    ext ω
-    simp only [Pi.sub_apply]
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ g (i + 1) ω - g i ω)]
-    exact sum_range_sub (fun i ↦ g i ω) n
+    rw [← Finset.sum_fn, Fin.sum_univ_eq_sum_range (fun i ↦ g (i + 1) - g i),
+      sum_range_sub]
   have hplain : eLpNorm (g n - g 0) p ν = k * eLpNorm (f n - f 0) p μ := by
     rw [hE]
     congr 2
     ext ω
     simp only [Function.comp_apply, Pi.sub_apply]
-    rw [← congrFun (hgf n le_rfl) ω, ← congrFun (hgf 0 (Nat.zero_le n)) ω]
-    rfl
+    simp only [← congrFun (hgf n le_rfl) ω, ← congrFun (hgf 0 (Nat.zero_le n)) ω,
+      Function.comp_apply]
   have hrandom : rademacherELpNorm (fun i : Fin n ↦ g (i + 1) - g i) p ν =
       k * rademacherELpNorm (fun i : Fin n ↦ f (i + 1) - f i) p μ := by
     simp only [rademacherELpNorm_def]
@@ -80,9 +77,8 @@ private theorem RandomBound.finite_range [IsFiniteMeasure μ]
       apply Finset.sum_congr rfl
       intro i _
       simp only [Pi.sub_apply]
-      rw [← congrFun (hgf (i + 1) i.isLt) ω,
-        ← congrFun (hgf i (Nat.le_of_lt i.isLt)) ω]
-      rfl
+      simp only [← congrFun (hgf (i + 1) i.isLt) ω,
+        ← congrFun (hgf i (Nat.le_of_lt i.isLt)) ω, Function.comp_apply]
     simp_rw [hE, hcomp]
     exact eLpNorm_const_mul_ennreal .of_discrete
   simp only [hsum, hplain, hrandom] at htest
@@ -166,7 +162,7 @@ private theorem RandomBound.approx_norms [SigmaFinite (μ.trim (F.le 0))]
 /-- A finite-probability randomized bound holds, with the same constant and independently
 of the opposite bound, for martingales on a cover with terminal value in Lᵖ, `1 ≤ p < ∞`, when the
 initial filtration level is sigma-finite. The unrandomized norm excludes the initial value. -/
-theorem RandomBound.martingaleOnCover [SigmaFinite (μ.trim (F.le 0))]
+theorem RandomBound.le_of_martingaleOnCover [SigmaFinite (μ.trim (F.le 0))]
     (h : RandomBound E upper p C) (hf : MartingaleOnCover f F μ)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hfn : MemLp (f n) p μ) :
     let R := rademacherELpNorm (fun i : Fin n ↦ f (i + 1) - f i) p μ
@@ -184,8 +180,17 @@ theorem RandomBound.martingaleOnCover [SigmaFinite (μ.trim (F.le 0))]
       (C : ℝ≥0∞) * ((2 * n) * δ) + 2 * δ ≤ ε := by
     have hsmall : ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ ≤ ε := by
       rw [mul_comm _ (δ : ℝ≥0∞)]; exact hδε.le
-    constructor <;> refine le_trans ?_ hsmall <;> ring_nf <;>
-      gcongr <;> rw [add_assoc] <;> exact le_self_add
+    constructor
+    · calc
+        _ ≤ (C : ℝ≥0∞) * (2 * δ) + (2 * n) * δ + (C * ((2 * n) * δ) + 2 * δ) :=
+          le_self_add
+        _ = ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ := by ring
+        _ ≤ ε := hsmall
+    · calc
+        _ ≤ (C : ℝ≥0∞) * ((2 * n) * δ) + 2 * δ + (C * (2 * δ) + (2 * n) * δ) :=
+          le_self_add
+        _ = ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ := by ring
+        _ ≤ ε := hsmall
   cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at htest ⊢
   · calc
       _ ≤ D + 2 * δ := hD
@@ -205,7 +210,7 @@ theorem RandomBound.martingaleOnCover [SigmaFinite (μ.trim (F.le 0))]
 /-- Each randomized bound on finite probability filtrations holds with the same constant
 for every finite Lᵖ difference sequence on a sigma-finite filtration, `1 ≤ p < ∞`.
 The differences need not be globally integrable and the ambient measure may be infinite. -/
-theorem RandomBound.lpDifferences {d : Fin n → Ω → E}
+theorem RandomBound.le_of_lpDifferences {d : Fin n → Ω → E}
     (h : RandomBound E upper p C) (hd : LpDifferences μ F p d)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
     (if upper then rademacherELpNorm d p μ else eLpNorm (fun ω ↦ ∑ i, d i ω) p μ) ≤
@@ -215,14 +220,12 @@ theorem RandomBound.lpDifferences {d : Fin n → Ω → E}
   have hrandom := rademacherELpNorm_congr_ae
     (fun i : Fin n ↦ f (i + 1) - f i) p μ hdf
   have hsum : (fun ω ↦ ∑ i : Fin n, (f (i + 1) - f i) ω) = f n - f 0 := by
-    ext ω
-    simp only [Pi.sub_apply]
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ f (i + 1) ω - f i ω)]
-    exact sum_range_sub (fun i ↦ f i ω) n
+    rw [← Finset.sum_fn, Fin.sum_univ_eq_sum_range (fun i ↦ f (i + 1) - f i),
+      sum_range_sub]
   have hplain : eLpNorm (f n - f 0) p μ = eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
     rw [← hsum]
     apply eLpNorm_congr_ae
     simpa only [Finset.sum_fn] using eventuallyEq_sum (s := Finset.univ) fun i _ ↦ hdf i
-  simpa only [hrandom, hplain] using h.martingaleOnCover hf hp hp_top (hL n)
+  simpa only [hrandom, hplain] using h.le_of_martingaleOnCover hf hp hp_top (hL n)
 
 end TauCeti.UMD
