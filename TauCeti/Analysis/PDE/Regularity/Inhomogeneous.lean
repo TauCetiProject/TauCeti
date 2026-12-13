@@ -82,6 +82,8 @@ All in the namespace `TauCeti.PDE`.
   and `n < q`.
 * `exists_pos_lt_and_lt_two_sub_div` and `exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div`:
   a positive exponent below a given one and the Morrey gain `2 - n/r`, or both Morrey gains.
+* `exists_le_one_sub_div`: for `0 < α < 1`, an exponent `q > max 2 n` whose Morrey gain `1 - n/q`
+  is at least `α`.
 * `exists_forall_energyFormH1_eq_ae_abs_le_divergence`: the Dirichlet problem with datum `∂ᵢFⁱ`
   on an open set of finite measure has a weak solution in `H¹₀` bounded by Stampacchia's estimate.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le` and
@@ -628,6 +630,21 @@ theorem exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div {n α₀ : ℝ} {r q
   refine ⟨α.toNNReal, Real.toNNReal_pos.2 hα, ?_⟩
   rw [Real.coe_toNNReal _ hα.le]
   simpa only [lt_min_iff] using hαm
+
+/-- For `0 < α < 1` some exponent `q > max 2 n` has Morrey gain `1 - n/q ≥ α`, namely
+`q = (n + 2) / (1 - α)`. -/
+theorem exists_le_one_sub_div {n α : ℝ} (hn : 0 ≤ n) (hα : 0 < α) (hα1 : α < 1) :
+    ∃ q : ℝ≥0, 2 < (q : ℝ) ∧ n < q ∧ α ≤ 1 - n / q := by
+  have h1α : 0 < 1 - α := sub_pos.2 hα1
+  refine ⟨((n + 2) / (1 - α)).toNNReal, ?_⟩
+  rw [Real.coe_toNNReal _ (by positivity)]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [lt_div_iff₀ h1α]
+    nlinarith
+  · rw [lt_div_iff₀ h1α]
+    nlinarith
+  · rw [div_div_eq_mul_div, le_sub_comm, div_le_iff₀ (by positivity)]
+    nlinarith
 
 /-- **Splitting off a scalar datum.** Let `n ≥ 1` be the dimension and let `r > 1` with
 `n (2 - r) < 2 r`, that is `r > 2n/(n+2)`, the range in which `v ↦ ∫_Ω f v` is continuous on

@@ -71,13 +71,15 @@ The data are reflected too. A zeroth-order coefficient `c` is reflected to `c(ρ
 hyperplane, which keeps the bound `|c| ≤ γ` and the sign `c ≥ 0`
 (`TauCeti.PDE.norm_reflectDensity_le`, `TauCeti.PDE.reflectDensity_nonneg`). A right-hand side
 `f` is reflected oddly: `w` solves the reflected equation on `U` with right-hand side
-`x ↦ 1_H f x - 1_H f (ρ x)`, whose `Lʳ(U)` norm is at most `2 ‖f‖_{Lʳ(U ∩ H)}`. A divergence
+`x ↦ 1_H f x - 1_H f (ρ x)`
+(`energyFormH1_reflectPrincipal_sub_compHyperplaneReflectionL_eq_setIntegral_sub_setIntegral`),
+whose `Lʳ(U)` norm is at most `2 ‖f‖_{Lʳ(U ∩ H)}`. A divergence
 datum `F` is reflected to the field equal to `F` on `H` and to `-R F(ρ x)` on the other side,
 where `R` is the linear part of `ρ`: testing `F` against the gradient of `φ - φ ∘ ρ` on `U ∩ H`
 is testing this field against the gradient of `φ` on `U`
 (`TauCeti.W1p0.setIntegral_inner_gradient_restrictSubCompHyperplaneReflectionL`). Its `L^q(U)`
 norm is at most `2 ‖F‖_{L^q(U ∩ H)}`, since `R` is an isometry
-(`energyFormH1_reflectPrincipal_sub_compHyperplaneReflectionL_eq_setIntegral_sub_setIntegral`).
+(`TauCeti.memLp_indicator_sub_indicator_linearIsometry_comp_hyperplaneReflection`).
 De Giorgi's interior theorem with lower-order terms and the datum `f + ∂ᵢFⁱ`
 (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`)
 then applies to `w` on `U`, with the same exponents.
@@ -210,29 +212,6 @@ private theorem toReal_eLpNorm_indicator_sub_indicator_comp_le {E : Type*}
   rw [← ENNReal.toReal_ofNat, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hf.eLpNorm_ne_top) h
 
-omit [DecidableEq ι] in
-/-- The reflected divergence datum: the field equal to `F` on `H` and to `-R F(ρ x)` on the other
-side, where `R = (ℝ ∙ ν)ᗮ.reflection` is the linear part of the reflection `ρ`, lies in `L^q(U)`
-with norm at most `2 ‖F‖_{L^q(U ∩ H)}`, since `R` is an isometry. -/
-private theorem memLp_and_toReal_eLpNorm_indicator_sub_indicator_reflection_comp_le
-    {U H : Opens (EuclideanSpace ℝ ι)} {ν : EuclideanSpace ℝ ι} {c₀ : ℝ}
-    (hU : MapsTo (hyperplaneReflection ν c₀) U U) {q : ENNReal} (hq : 1 ≤ q)
-    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hF : MemLp F q (mu.restrict (U ⊓ H))) :
-    MemLp (fun x => (H : Set (EuclideanSpace ℝ ι)).indicator F x -
-      (H : Set (EuclideanSpace ℝ ι)).indicator (fun y => (ℝ ∙ ν)ᗮ.reflection (F y))
-        (hyperplaneReflection ν c₀ x)) q (mu.restrict U) ∧
-    (eLpNorm (fun x => (H : Set (EuclideanSpace ℝ ι)).indicator F x -
-      (H : Set (EuclideanSpace ℝ ι)).indicator (fun y => (ℝ ∙ ν)ᗮ.reflection (F y))
-        (hyperplaneReflection ν c₀ x)) q (mu.restrict U)).toReal ≤
-      2 * (eLpNorm F q (mu.restrict (U ⊓ H))).toReal := by
-  have hTF : MemLp (fun y => (ℝ ∙ ν)ᗮ.reflection (F y)) q (mu.restrict (U ⊓ H)) :=
-    ((ℝ ∙ ν)ᗮ.reflection : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι).comp_memLp' hF
-  exact ⟨memLp_indicator_sub_indicator_comp_hyperplaneReflection H.isOpen.measurableSet
-      U.isOpen.measurableSet hU hF hTF,
-    toReal_eLpNorm_indicator_sub_indicator_comp_le hU hq hF
-      (eLpNorm_congr_norm_ae hTF.aestronglyMeasurable hF.aestronglyMeasurable
-        (ae_of_all _ fun y => LinearIsometryEquiv.norm_map _ (F y)))⟩
-
 /-- Absorbing the reflected data into the constant of a Hölder estimate: if `s ≤ 2 s'`, then
 `K L M (A + s / λ) ≤ 2 K L M (A + s' / λ)` for `K L M ≥ 0`, `A ≥ 0` and `λ > 0`. -/
 private theorem mul_mul_mul_add_div_le_two_mul_mul_mul_mul_add_div {K L M A s s' lam : ℝ}
@@ -317,9 +296,7 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_
     hb hc hc0 hf2 hfr hF2 hFq hu0 hu hR hRK hβR => ?_⟩
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩
   · exact holderOnWith_empty _ _ _
-  have ha' : UniformlyEllipticOn (U : Set (EuclideanSpace ℝ ι)) (reflectPrincipal ν c₀ a) lam
-      Lam := ha.reflectPrincipal hν hU
-  have hlam := ha'.pos
+  have hlam := (ha.reflectPrincipal hν hU).pos
   -- The bound `γ` is nonnegative, since it bounds the reflected coefficient at a point of `K`.
   have hgamma : 0 ≤ gamma := (norm_nonneg _).trans
     (norm_reflectDensity_le hν hc hU (hRK (Metric.self_subset_cthickening K hx₁)))
@@ -331,11 +308,13 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_
     (H : Set (EuclideanSpace ℝ ι)).indicator F x -
       (H : Set (EuclideanSpace ℝ ι)).indicator (fun y => (ℝ ∙ ν)ᗮ.reflection (F y))
         (hyperplaneReflection ν c₀ x)
-  have hgf : (eLpNorm g r (mu.restrict U)).toReal ≤
-      2 * (eLpNorm f r (mu.restrict (U ⊓ H))).toReal :=
-    toReal_eLpNorm_indicator_sub_indicator_comp_le hU (by exact_mod_cast hr.le) hfr rfl
-  obtain ⟨hGm, hGF⟩ := memLp_and_toReal_eLpNorm_indicator_sub_indicator_reflection_comp_le hU
-    (by exact_mod_cast (one_lt_two.trans hq).le) hFq
+  have hgf := toReal_eLpNorm_indicator_sub_indicator_comp_le hU (by exact_mod_cast hr.le) hfr
+    (g := f) rfl
+  obtain ⟨hGm, hGF'⟩ := memLp_indicator_sub_indicator_linearIsometry_comp_hyperplaneReflection
+    (μ := mu) (by exact_mod_cast (one_lt_two.trans hq).le) H.isOpen.measurableSet
+    U.isOpen.measurableSet hU (ℝ ∙ ν)ᗮ.reflection.toLinearIsometry hFq
+  have hGF := (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hFq.eLpNorm_ne_top)
+    hGF').trans_eq (by rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat])
   -- The odd reflection solves the reflected equation on all of `U`.
   have hw : ∀ v : W1p0 mu U 2,
       energyFormH1 (reflectPrincipal ν c₀ a) (reflectDrift ν c₀ b) (reflectDensity ν c₀ c)
@@ -346,7 +325,7 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_
       hν hH hU (memLp_energyIntegrand_reflectPrincipal hν hH hU ha ham hbm hcm hb hc) hu0 hf2
       hF2 hu
   -- The constant: the reflected data have at most twice the norms of `f` and `F`.
-  refine (hhol ha' (aestronglyMeasurable_reflectPrincipal hν hH hU ham)
+  refine (hhol (ha.reflectPrincipal hν hU) (aestronglyMeasurable_reflectPrincipal hν hH hU ham)
     (aestronglyMeasurable_reflectDrift hν hH hU hbm)
     (aestronglyMeasurable_reflectDensity hν hH hU hcm)
     (fun x hx => norm_reflectDrift_le hν hb hU hx) (fun x hx => norm_reflectDensity_le hν hc hU hx)
@@ -471,20 +450,11 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_
     exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence
       (mu := mu) (lam := lam) (Lam := Lam)
   refine ⟨α₀, hα₀, hα₀1, fun {r} hr hrn {α} hα hαα₀ hαr => ?_⟩
-  -- The case `F = 0` of the theorem with both data, for the divergence exponent
-  -- `q = (n + 3) / (1 - α)`, whose Morrey gain `1 - n/q` is at least `α` since `α < 1`.
-  have h1α : 0 < 1 - (α : ℝ) := by linarith
-  let q : ℝ≥0 := ⟨(Fintype.card ι + 3) / (1 - α), div_nonneg (by positivity) h1α.le⟩
-  have hqα : (q : ℝ) * (1 - α) = Fintype.card ι + 3 := div_mul_cancel₀ _ h1α.ne'
-  have hnq : (Fintype.card ι : ℝ) + 3 ≤ q := by
-    nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ q) α.coe_nonneg]
-  have hq2 : 2 < (q : ℝ) := by
-    linarith [(Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ Fintype.card ι)]
-  have hq0 : (0 : ℝ) < q := by linarith
-  have hαq : (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q := by
-    have : (Fintype.card ι : ℝ) / q ≤ 1 - α := (div_le_iff₀ hq0).2 (by linarith)
-    linarith
-  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq2 (by linarith) hα hαα₀ hαr hαq
+  -- The case `F = 0` of the theorem with both data, for a divergence exponent `q` whose Morrey
+  -- gain `1 - n/q` is at least `α`, which exists since `α < 1`.
+  obtain ⟨q, hq2, hqn, hαq⟩ := exists_le_one_sub_div (Nat.cast_nonneg (Fintype.card ι))
+    (NNReal.coe_pos.2 hα) (by linarith)
+  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq2 hqn hα hαα₀ hαr hαq
   refine ⟨C, hC, fun hν hH hU ha ham hf2 hfr hu0 hu hR hRK => ?_⟩
   simpa only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero] using
     hhol (F := 0) hν hH hU ha ham hf2 hfr MemLp.zero MemLp.zero hu0
