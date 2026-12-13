@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Mumford
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme
 
 /-!
@@ -67,43 +66,6 @@ noncomputable section
 attribute [local instance] baseChangeMonObj
 
 variable {S : Scheme.{u}} {G : Over S} [MonObj G]
-
-/-- Restricting `φ_L(a)` along a point `x` of `G_T` gives the pairing of `L` at `a` and the
-point of `G` underlying `x`. -/
-private theorem pullback_left_toLineBundleClass_mumfordPicardMap_app (L : InvertibleSheaf G.left)
-    {T : Over S} (a : T ⟶ G) {U : Over T.left} (x : U ⟶ Over.mk (pullback.fst T.hom G.hom)) :
-    LineBundleClass.pullback x.left (RigidifiedLineBundleClass.toLineBundleClass
-      ((mumfordPicardMap L).app (op T) ⟨a⟩)) =
-      LineBundleClass.pairing (LineBundleClass.mk L)
-        ((Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T) ≫ a)
-        (baseChangePointToBase G.hom T.hom x) := by
-  let X : (Over.map T.hom).obj U ⟶ T ⊗ G := Over.homMk x.left (by
-    rw [Over.tensorObj_hom, Over.map_obj_hom, ← Category.assoc]
-    exact congrArg (· ≫ T.hom) x.w)
-  have hX : X ≫ fst T G = Over.homMk U.hom := by
-    ext
-    exact x.w
-  have hX' : X ≫ snd T G = baseChangePointToBase G.hom T.hom x := by
-    ext
-    simp only [Over.comp_left, Over.homMk_left, Over.snd_left, baseChangePointToBase_left, X]
-  rw [toLineBundleClass_mumfordPicardMap_app_eq_pairing]
-  refine (LineBundleClass.pullback_pairing _ X _ _).trans ?_
-  rw [← Category.assoc, hX, hX']
-
-/-- **`φ_L(a)` is translation invariant over `T`.** If the cube class of `L` is trivial, then for
-every point `a : T ⟶ G` the underlying class of `φ_L(a)` on `G_T` has trivial Mumford class on
-`G_T ×_T G_T`. -/
-theorem mumfordClass_toLineBundleClass_mumfordPicardMap_app_eq_one
-    {L : InvertibleSheaf G.left}
-    (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a : T ⟶ G) :
-    mumfordClass (Over.mk (pullback.fst T.hom G.hom))
-      (RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩)) = 1 := by
-  refine mem_ker_mumfordClass_iff_forall_pairing_eq_one.mpr fun U x y ↦ ?_
-  rw [LineBundleClass.pairing_def]
-  simp only [pullback_left_toLineBundleClass_mumfordPicardMap_app, baseChangePointToBase_mul,
-    baseChangePointToBase_one, LineBundleClass.pairing_mul_right_of_cubeClass_eq_one hc,
-    LineBundleClass.pairing_one_right, mul_inv_cancel_comm, mul_inv_cancel]
-  exact mul_one _
 
 /-- **The Mumford family lands in `Pic⁰`.** If the cube class of `L` is trivial, then `φ_L(a)` is
 a section of `Pic⁰` for every point `a : T ⟶ G`. -/
@@ -174,8 +136,9 @@ theorem rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom {L : InvertibleShea
     (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T T' : Over S} (g : T' ⟶ T)
     (a : T ⟶ G) :
     (rigidifiedPicardZeroFunctor G).map g.op (mumfordPicardZeroHom hc T a) =
-      mumfordPicardZeroHom hc T' (g ≫ a) :=
-  (types_congr_hom ((mumfordPicardZeroMap hc).naturality g.op) ⟨a⟩).symm
+      mumfordPicardZeroHom hc T' (g ≫ a) := by
+  simp only [mumfordPicardZeroHom_apply]
+  exact (types_congr_hom ((mumfordPicardZeroMap hc).naturality g.op) ⟨a⟩).symm
 
 /-- **The kernel of `φ_L : G ⟶ Pic⁰` is `K(L)`.** On a group scheme, for a line bundle `L` with
 trivial cube class, the kernel of the Mumford homomorphism to `Pic⁰(T)` is the kernel of the
