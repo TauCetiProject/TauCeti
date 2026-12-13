@@ -17,7 +17,7 @@ compare lexicographically. This is the step that compares Macaulay expansions te
 
 ## Main statements
 
-* `Nat.choose_add_lt_succ_choose_iff`: the number `m.choose (d + 1) + a` is below
+* `Nat.choose_add_lt_choose_succ_iff`: the number `m.choose (d + 1) + a` is below
   `(m + 1).choose (d + 1)` exactly when `a < m.choose d`.
 * `Nat.choose_add_lt_choose_add_iff`: the lexicographic comparison.
 -/
@@ -28,7 +28,7 @@ namespace Nat
 
 /-- The number `m.choose (d + 1) + a` is below the next binomial coefficient
 `(m + 1).choose (d + 1)` exactly when `a < m.choose d`. -/
-theorem choose_add_lt_succ_choose_iff {d m a : ℕ} :
+theorem choose_add_lt_choose_succ_iff {d m a : ℕ} :
     m.choose (d + 1) + a < (m + 1).choose (d + 1) ↔ a < m.choose d := by
   rw [Nat.choose_succ_succ']
   omega
@@ -38,17 +38,19 @@ theorem choose_add_lt_succ_choose_iff {d m a : ℕ} :
 theorem choose_add_lt_choose_add_iff {d m l a b : ℕ} (ha : a < m.choose d)
     (hb : b < l.choose d) :
     m.choose (d + 1) + a < l.choose (d + 1) + b ↔ m < l ∨ m = l ∧ a < b := by
-  have hA := choose_add_lt_succ_choose_iff.mpr ha
-  have hB := choose_add_lt_succ_choose_iff.mpr hb
+  have hA := choose_add_lt_choose_succ_iff.mpr ha
+  have hB := choose_add_lt_choose_succ_iff.mpr hb
   constructor
   · intro h
     rcases lt_trichotomy m l with hml | rfl | hml
     · exact Or.inl hml
     · exact Or.inr ⟨rfl, by omega⟩
-    · have := Nat.choose_le_choose (d + 1) (show l + 1 ≤ m from hml)
+    · have hlm : l + 1 ≤ m := Nat.succ_le_of_lt hml
+      have := Nat.choose_le_choose (d + 1) hlm
       omega
   · rintro (hml | ⟨rfl, hab⟩)
-    · have := Nat.choose_le_choose (d + 1) (show m + 1 ≤ l from hml)
+    · have hml' : m + 1 ≤ l := Nat.succ_le_of_lt hml
+      have := Nat.choose_le_choose (d + 1) hml'
       omega
     · omega
 
