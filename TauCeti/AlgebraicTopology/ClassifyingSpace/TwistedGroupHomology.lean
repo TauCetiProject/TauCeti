@@ -349,8 +349,7 @@ theorem twistedCohomologyIsoGroupCohomology_inv_naturality_left (f : A ⟶ A') (
     reassoc_of% hBG, twistedCohomologyMap_naturality_assoc, Category.assoc, Category.assoc,
     ← twistedCohomologyCoefficientMap_comp, ← twistedCohomologyCoefficientMap_comp,
     ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality]
-  -- The two sides differ only in writing the pullback along `(TopCat.ofHom c).hom` or along `c`.
-  rfl
+  simp only [TopCat.hom_ofHom]
 
 /-- **The cohomology isomorphism is natural in the representation**: for a morphism of
 representations `f : A ⟶ A'`, the isomorphisms `Hⁿ(X; L_{A'}, N) ≅ Hⁿ(G, Homₖ(A', N))` and
@@ -395,26 +394,18 @@ theorem twistedCohomologyIsoGroupCohomology_inv_naturality_right (g : N →ₗ[k
     rw [Iso.comp_inv_eq, Category.assoc,
       classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_right]
     exact (Iso.inv_hom_id_assoc _ _).symm
-  -- Postcomposing cochains with `g` commutes with precomposing them with any chain map, here the
-  -- map induced by `c` and the change of coefficients along the identification of local systems.
-  have hY {C C' : ChainComplex (ModuleCat.{u} k) ℕ} (β : C ⟶ C') :
-      HomologicalComplex.homologyMap (C'.linearYonedaObjMap k (ModuleCat.ofHom g)) n ≫
-          HomologicalComplex.homologyMap
-            ((ChainComplex.linearYonedaFunctor k (ModuleCat.of k N')).map β.op) n =
-        HomologicalComplex.homologyMap
-            ((ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).map β.op) n ≫
-          HomologicalComplex.homologyMap (C.linearYonedaObjMap k (ModuleCat.ofHom g)) n :=
-    (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
-      ((congrArg (HomologicalComplex.homologyMap · n)
-        (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k β
-          (ModuleCat.ofHom g))).trans
-        (HomologicalComplex.homologyMap_comp _ _ n))
   rw [twistedCohomologyIsoGroupCohomology_inv, twistedCohomologyIsoGroupCohomology_inv,
     reassoc_of% hBG, Category.assoc, Category.assoc]
+  -- Postcomposing cochains with `g` commutes with precomposing them with any chain map, here the
+  -- map induced by `c` and the change of coefficients along the identification of local systems.
   exact congrArg (_ ≫ ·)
-    ((reassoc_of% (hY (twistedChainComplexMap (TopCat.ofHom c) (classifyingSpaceLocalSystem k A))))
-      _ |>.trans (congrArg (_ ≫ ·) (hY (twistedChainComplexCoefficientMap
-        (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ hc hcΨ A).hom))))
+    ((ChainComplex.homologyMap_linearYonedaObjMap_comp_homologyMap_linearYonedaFunctor_map_assoc
+      k (twistedChainComplexMap (TopCat.ofHom c) (classifyingSpaceLocalSystem k A))
+      (ModuleCat.ofHom g) n _).trans (congrArg (_ ≫ ·)
+        (ChainComplex.homologyMap_linearYonedaObjMap_comp_homologyMap_linearYonedaFunctor_map k
+          (twistedChainComplexCoefficientMap
+            (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ hc hcΨ A).hom)
+          (ModuleCat.ofHom g) n)))
 
 /-- **The cohomology isomorphism is natural in the module of values**: for a `k`-linear map
 `g : N →ₗ[k] N'`, the isomorphisms `Hⁿ(X; L_A, N) ≅ Hⁿ(G, Homₖ(A, N))` and

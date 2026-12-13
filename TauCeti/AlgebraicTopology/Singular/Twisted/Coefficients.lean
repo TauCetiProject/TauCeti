@@ -402,7 +402,7 @@ lemma twistedHomologyδ_comp_twistedHomologyMap
       (hcomm S.f S'.f η₁ η₂ h₁₂).symm (hcomm S.g S'.g η₂ η₃ h₂₃).symm)
     (hS.map_of_exact _) (hS'.map_of_exact _) n m h
   rw [HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp] at hδ
-  -- `hδ` is the claim with `twistedHomologyδ` and the induced maps on homology unfolded.
+  rw [twistedHomologyδ_eq_δ, twistedHomologyδ_eq_δ]
   exact hδ
 
 end Map
