@@ -293,9 +293,8 @@ theorem IsSpecial.lambda_mul_of_isLine (h : Λ.IsSpecial) {l : R} (hl : Λ.IsLin
   have hl' : (fun r => Λ.lambda (r + 1) l) = fun r => ({l} : Multiset R).esymm (r + 1) :=
     funext fun r => by
       rcases r with _ | r
-      · simp [Multiset.esymm, Multiset.powersetCard_one]
-      · rw [hl.lambda_eq_zero (by omega), Multiset.esymm,
-          Multiset.powersetCard_eq_empty _ (by simp), Multiset.map_zero, Multiset.sum_zero]
+      · simp [Multiset.esymm_one]
+      · rw [hl.lambda_eq_zero (by omega), Multiset.esymm_of_card_lt (by simp)]
   rw [h.lambda_mul, hl', aeval_lambdaProductPoly_esymm_singleton]
 
 /-- In a special λ-ring, multiplying by a line element `l` rescales the total operation:

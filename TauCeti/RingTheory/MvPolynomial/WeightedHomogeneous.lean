@@ -389,20 +389,6 @@ theorem isWeightedHomogeneous_of_aeval_C_pow_mul_X_eq [IsCancelMulZero R] {t : R
   rw [coeff_aeval_C_pow_mul_X, coeff_C_mul] at hd'
   exact ht (mul_right_cancel₀ hd hd')
 
-/-- **Weighted homogeneity from homogeneity of a substitution.** If `g i` is homogeneous of
-degree `w i` for every variable `i` and substitution of the `g i` is injective, then a polynomial
-whose substitution is homogeneous of degree `m` is weighted homogeneous of weight `m`. -/
-theorem isWeightedHomogeneous_of_isHomogeneous_aeval {w : σ → ℕ} {g : σ → MvPolynomial τ R}
-    (hg : ∀ i, (g i).IsHomogeneous (w i)) (hinj : Function.Injective (aeval (R := R) g))
-    {φ : MvPolynomial σ R} {m : ℕ} (h : (aeval g φ).IsHomogeneous m) :
-    φ.IsWeightedHomogeneous w m := by
-  -- The degree-`m` part of the substitution of `φ` is the substitution of its weight-`m`
-  -- component.
-  have key : aeval g φ = aeval g (weightedHomogeneousComponent w m φ) :=
-    (homogeneousComponent_eq_self h).symm.trans (weightedHomogeneousComponent_aeval hg φ m)
-  rw [hinj key]
-  exact weightedHomogeneousComponent_isWeightedHomogeneous m φ
-
 /-- **Weighted homogeneity from a graded evaluation.** If `g i` lies in the graded piece
 `𝒜 (w i)` of a graded ring for every variable `i` and evaluation at `g` is injective, then a
 polynomial whose evaluation at `g` lies in `𝒜 m` is weighted homogeneous of weight `m`. -/
@@ -417,6 +403,18 @@ theorem isWeightedHomogeneous_of_aeval_mem {M A S : Type*} [AddCommMonoid M] [Co
     rw [aeval_weightedHomogeneousComponent 𝒜 hg, DirectSum.decompose_of_mem_same 𝒜 h]
   rw [← hinj key]
   exact weightedHomogeneousComponent_isWeightedHomogeneous m φ
+
+/-- **Weighted homogeneity from homogeneity of a substitution.** If `g i` is homogeneous of
+degree `w i` for every variable `i` and substitution of the `g i` is injective, then a polynomial
+whose substitution is homogeneous of degree `m` is weighted homogeneous of weight `m`. This is the
+case of `isWeightedHomogeneous_of_aeval_mem` for the grading by total degree. -/
+theorem isWeightedHomogeneous_of_isHomogeneous_aeval {w : σ → ℕ} {g : σ → MvPolynomial τ R}
+    (hg : ∀ i, (g i).IsHomogeneous (w i)) (hinj : Function.Injective (aeval (R := R) g))
+    {φ : MvPolynomial σ R} {m : ℕ} (h : (aeval g φ).IsHomogeneous m) :
+    φ.IsWeightedHomogeneous w m :=
+  letI := MvPolynomial.gradedAlgebra (σ := τ) (R := R)
+  isWeightedHomogeneous_of_aeval_mem (homogeneousSubmodule τ R)
+    (fun i ↦ (mem_homogeneousSubmodule _ _).2 (hg i)) hinj ((mem_homogeneousSubmodule _ _).2 h)
 
 /-- **Weighted homogeneity under scaling.** Multiplying each coordinate `x i` by `c ^ w i`
 multiplies the value of a polynomial that is weighted homogeneous of weight `m` by `c ^ m`. -/
