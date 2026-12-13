@@ -24,15 +24,6 @@ namespace Matrix
 
 variable {R b a : Type*} [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
 
-/-- The last rows of `k⁻¹` annihilate the first columns of `k`. -/
-@[simp]
-theorem GeneralLinearGroup.toRows₂_inv_mul_toCols₁ [Semiring R] (k : GL (b ⊕ a) R) :
-    k⁻¹.val.toRows₂ * k.val.toCols₁ = 0 := by
-  calc
-    _ = (k⁻¹.val * k.val).toBlocks₂₁ :=
-      submatrix_mul_equiv _ _ Sum.inr (Equiv.refl _) Sum.inl
-    _ = 0 := by rw [Units.inv_mul, toBlocks₂₁_one]
-
 variable [CommRing R]
 
 /-- A split column frame and a split row frame that annihilates it have a common invertible

@@ -334,8 +334,7 @@ theorem IsTopAlgIndependent.algebraicIndependent (hs : IsTopAlgIndependent K s) 
 /-- For the discrete topology, topological algebraic independence is algebraic independence. -/
 theorem isTopAlgIndependent_iff_algebraicIndependent [DiscreteTopology L] :
     IsTopAlgIndependent K s ↔ AlgebraicIndependent K ((↑) : s → L) := by
-  simp [isTopAlgIndependent_iff, algebraicIndependent_iff_forall_transcendental_adjoin,
-    Transcendental]
+  simp [isTopAlgIndependent_iff, algebraicIndependent_iff_forall_transcendental_adjoin]
 
 variable (K L) in
 /-- Temkin's topological independence degree of `L` over `K`: the supremum in `ℕ∞` of the

@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Straightening
 The polytabloid `e_t` of a `μ`-tableau `t` is the signed sum, over the column group of `t`, of the
 tabloids `{q t}`, and the Specht module `S^μ` is the span of all of them.  This file proves that
 the polytabloids of the **standard** tableaux -- those increasing along rows and down columns --
-are a basis of `S^μ`, so that its dimension is the number `f^μ` of standard Young tableaux of
+are a basis of `S^μ` over `ℚ`, so its dimension is the number `f^μ` of standard Young tableaux of
 shape `μ`.
 
 ## Linear independence
@@ -56,7 +56,8 @@ definition, so the standard ones already do.
 * `TauCeti.YoungTableau.TabloidDominates.antisymm`: dominance both ways is equality of tabloids.
 * `TauCeti.YoungTableau.tabloidDominates_relabel_of_mem_colSubgroup`: a column permutation of a
   standard tableau lowers its tabloid.
-* `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent.
+* `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent over
+  any commutative ring.
 * `TauCeti.spechtSubrepresentation_eq_span_standard`: the standard polytabloids span the Specht
   module.
 * `TauCeti.standardPolytabloidBasis`: **the standard basis** of the Specht module, with
@@ -211,11 +212,9 @@ end YoungTableau
 
 open YoungTableau
 
-/-- **The standard polytabloids are linearly independent.**  Among the standard tableaux carrying
-a nonzero coefficient, one of largest weight has a tabloid that no other standard polytabloid of
-the combination reaches, so its coefficient is read off the combination. -/
-theorem linearIndependent_polytabloid (μ : YoungDiagram) :
-    LinearIndependent ℚ fun T : StandardYoungTableau μ ↦ polytabloid (R := ℚ) T.toTableau := by
+/-- **The standard polytabloids are linearly independent over any commutative ring.** -/
+theorem linearIndependent_polytabloid {R : Type*} [CommRing R] (μ : YoungDiagram) :
+    LinearIndependent R fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau := by
   classical
   rw [linearIndependent_iff']
   intro s g hsum T₁ hT₁
@@ -225,11 +224,11 @@ theorem linearIndependent_polytabloid (μ : YoungDiagram) :
   obtain ⟨hT₀s, hg₀⟩ := Finset.mem_filter.mp hT₀
   -- no other standard polytabloid of the combination reaches the tabloid of `T₀`
   have hzero : ∀ T ∈ s, T ≠ T₀ →
-      (g T • polytabloid (R := ℚ) T.toTableau).coeff (tabloid T₀.toTableau) = 0 := by
+      (g T • polytabloid (R := R) T.toTableau).coeff (tabloid T₀.toTableau) = 0 := by
     intro T hTs hTne
     rcases eq_or_ne (g T) 0 with h0 | h0
     · simp [h0]
-    have hvanish : (polytabloid (R := ℚ) T.toTableau).coeff (tabloid T₀.toTableau) = 0 := by
+    have hvanish : (polytabloid (R := R) T.toTableau).coeff (tabloid T₀.toTableau) = 0 := by
       refine polytabloid_coeff_eq_zero_of_forall_ne _ fun q hq hcontra ↦ hTne ?_
       have hdom : TabloidDominates T.toTableau (relabel q T.toTableau) :=
         tabloidDominates_relabel_of_mem_colSubgroup T hq
@@ -242,7 +241,7 @@ theorem linearIndependent_polytabloid (μ : YoungDiagram) :
         ((rowIndex_eq_of_tabloidDominates hdom hw).symm.trans hrow)
     simp [hvanish]
   -- so the coefficient of that tabloid in the combination is the coefficient of `T₀`
-  have hcoeff : (∑ T ∈ s, g T • polytabloid (R := ℚ) T.toTableau).coeff (tabloid T₀.toTableau) =
+  have hcoeff : (∑ T ∈ s, g T • polytabloid (R := R) T.toTableau).coeff (tabloid T₀.toTableau) =
     0 := by
     rw [hsum]
     simp
@@ -278,7 +277,7 @@ the Specht module `S^μ`: they are linearly independent by
 `TauCeti.spechtSubrepresentation_eq_span_standard`. -/
 noncomputable def standardPolytabloidBasis (μ : YoungDiagram) :
     Module.Basis (StandardYoungTableau μ) ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule :=
-  (Module.Basis.span (linearIndependent_polytabloid μ)).map
+  (Module.Basis.span (linearIndependent_polytabloid (R := ℚ) μ)).map
     (LinearEquiv.ofEq _ _ (spechtSubrepresentation_eq_span_standard μ).symm)
 
 -- The `simp` lemmas below state their left-hand sides through `dsimp% only` (#8315): the carrier

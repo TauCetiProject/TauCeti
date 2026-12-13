@@ -61,8 +61,7 @@ variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R}
 augmentation ideal of `O(Q)`, in the form used by the bialgebra cotangent lemmas. -/
 theorem kernelHopfIdeal_toIdeal_eq_map_augmentationIdeal (p : Q ⟶ G) :
     (kernelHopfIdeal p).toIdeal = (Bialgebra.AugmentationIdeal R Q).map p.hom := by
-  rw [kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, Ideal.map_coe,
-    Bialgebra.AugmentationIdeal, RingHom.ker_coe_toRingHom]
+  rw [kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal]
 
 /-- The conormal space at the identity of the kernel of `G → Q`, cut out by the kernel Hopf ideal
 of `p : O(Q) ⟶ O(G)`, is the image of the cotangent map `ω_Q → ω_G`. -/

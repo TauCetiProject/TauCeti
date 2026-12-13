@@ -280,6 +280,21 @@ theorem moduleCatEquivModCatSelfIso_inv_hom_app_hom_apply (X : (SingleObj Aᵐ�
       MulOpposite.unop a :=
   (rfl)
 
+/-- Under `moduleCatEquivModCatSelfIso A`, right multiplication by `b` on `A` becomes
+postcomposition with `op b` on the representable module `Hom(-, ∗)`. -/
+@[reassoc]
+theorem moduleCatEquivModCat_functor_map_toSpanSingleton_comp_moduleCatEquivModCatSelfIso_hom
+    (b : A) :
+    (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom (LinearMap.toSpanSingleton A A b)) ≫
+        (moduleCatEquivModCatSelfIso A).hom =
+      (moduleCatEquivModCatSelfIso A).hom ≫
+        (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).map (MulOpposite.op b : Aᵐᵒᵖ) := by
+  -- On elements, `moduleCatEquivModCatSelfIso A` is `MulOpposite.op` by definition, so the left
+  -- side sends `x` to `op (x * b)` and the right side to the composite `op x ≫ op b`, which is
+  -- `op b * op x` in `SingleObj Aᵐᵒᵖ`.
+  ext X x
+  exact MulOpposite.op_mul (α := A) x b
+
 /-- **Right `A`-modules are covariant additive functors on `SingleObj Aᵐᵒᵖ`**: a right
 `A`-module, that is, a left `Aᵐᵒᵖ`-module, is a module over `SingleObj Aᵐᵒᵖᵐᵒᵖ` by
 `moduleCatEquivModCat Aᵐᵒᵖ`, and `SingleObj Aᵐᵒᵖᵐᵒᵖ ≌ (SingleObj Aᵐᵒᵖ)ᵒᵖ`. -/

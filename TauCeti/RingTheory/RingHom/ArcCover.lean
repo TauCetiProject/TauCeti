@@ -44,6 +44,13 @@ becomes a v-cover. For a prime `p` of a valuation domain `V`, the Milnor square
 `V, V ⧸ p, V_p, κ(p)` gives the arc-cover `V →+* V ⧸ p × V_p`; when `p` is neither zero nor
 maximal, as for the middle prime of a valuation domain of rank two, it is not a v-cover.
 
+Arc-covers are detected by purity. Out of a valuation domain `V` of rank at most one, a
+homomorphism is an arc-cover exactly when it is pure, that is, universally injective as a map of
+`V`-modules. Hence `f : A →+* B` is an arc-cover exactly when every base change
+`V →+* V ⊗[A] B` to a valuation domain of rank at most one is pure. Plain injectivity does not
+suffice: for a nonfield `V` of rank one, `V →+* Frac V` is injective but neither pure nor an
+arc-cover.
+
 ## Main definitions
 
 * `RingHom.IsArcCover`: the rank-at-most-one valuative lifting property of a ring homomorphism.
@@ -68,6 +75,10 @@ maximal, as for the middle prime of a valuation domain of rank two, it is not a 
 * `RingHom.isArcCover_iff_exists_isPrime_le_of_valuationRing`: out of a valuation domain of rank
   at most one, a homomorphism is an arc-cover if and only if the generic-to-closed specialization
   lifts.
+* `RingHom.isArcCover_iff_isPure`: out of a valuation domain of rank at most one, a homomorphism
+  is an arc-cover if and only if it is pure.
+* `RingHom.isArcCover_iff_forall_isPure`: a homomorphism is an arc-cover if and only if its base
+  change to every valuation domain of rank at most one is pure.
 * `TauCeti.ValuationRing.isArcCover_quotientMk_prod_algebraMap` and
   `TauCeti.ValuationRing.not_isVCover_quotientMk_prod_algebraMap`: the prime-splitting cover of a
   valuation domain is an arc-cover, and not a v-cover when the prime is neither zero nor maximal.
@@ -75,8 +86,8 @@ maximal, as for the middle prime of a valuation domain of rank two, it is not a 
 ## References
 
 * B. Bhatt and A. Mathew, *The arc-topology*, Forum Math. Pi 9 (2021), Definition 1.2,
-  Example 1.3, Proposition 2.1, Lemma 2.3, Lemma 2.4, Corollary 2.5, Lemma 2.7 and
-  Corollary 2.9.
+  Example 1.3, Proposition 2.1, Lemma 2.3, Lemma 2.4, Corollary 2.5, Lemma 2.7,
+  Corollary 2.9 and Proposition 2.11.
 -/
 
 public section
@@ -324,6 +335,71 @@ theorem IsArcCover.isVCover_algebraMap_tensorProduct [Algebra A B]
   (IsArcCover.isStableUnderBaseChange.tensorProduct V hf).isVCover
 
 end VCover
+
+section Pure
+
+open scoped TensorProduct
+
+variable [IsDomain A] [ValuationRing A] [Ring.KrullDimLE 1 A]
+
+/-- A pure homomorphism out of a valuation domain of rank at most one is an arc-cover. -/
+theorem IsPure.isArcCover {f : A →+* B} (hf : f.IsPure) : f.IsArcCover := by
+  rw [isArcCover_iff_exists_isPrime_le_of_valuationRing]
+  by_cases hm : IsLocalRing.maximalIdeal A = ⊥
+  · -- `A` is a field and `B` is nonzero, so any maximal ideal of `B` serves as both primes.
+    have : Nontrivial B := ⟨⟨1, 0, by simpa using hf.injective.ne one_ne_zero⟩⟩
+    obtain ⟨Q, hQ⟩ := Ideal.exists_maximal B
+    have hQ' : Q.comap f = ⊥ :=
+      le_bot_iff.mp (hm ▸ IsLocalRing.le_maximalIdeal (Ideal.comap_ne_top f hQ.ne_top))
+    exact ⟨Q, Q, hQ.isPrime, hQ.isPrime, le_rfl, hQ', hQ'.trans hm.symm⟩
+  · -- Otherwise a nonzero `t` of the maximal ideal separates the two points of `Spec A`: a prime
+    -- of `A` contains `t` exactly when it is maximal.
+    obtain ⟨t, ht, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hm
+    obtain ⟨P, Q, _, _, hPQ, htP, htQ⟩ :=
+      hf.exists_isPrime_le_of_not_isUnit ((IsLocalRing.mem_maximalIdeal t).mp ht) ht0
+    refine ⟨P, Q, ‹_›, ‹_›, hPQ, ?_, ?_⟩
+    · by_contra hP
+      have hPm := IsLocalRing.eq_maximalIdeal ((P.comap f).isMaximal_of_isPrime_of_ne_bot hP)
+      exact htP (Ideal.mem_comap.mp (hPm ▸ ht))
+    · refine IsLocalRing.eq_maximalIdeal ((Q.comap f).isMaximal_of_isPrime_of_ne_bot fun hQ ↦ ?_)
+      exact ht0 ((Submodule.mem_bot A).mp (hQ ▸ Ideal.mem_comap.mpr htQ))
+
+/-- Out of a valuation domain of rank at most one, a homomorphism is an arc-cover if and only if
+it is pure: universally injective as a map of modules. -/
+theorem isArcCover_iff_isPure (f : A →+* B) : f.IsArcCover ↔ f.IsPure :=
+  ⟨fun hf ↦ hf.isVCover.isPure, IsPure.isArcCover⟩
+
+omit [IsDomain A] [ValuationRing A] [Ring.KrullDimLE 1 A] in
+/-- **Affine arc-cover criterion.** A homomorphism `f : A →+* B` is an arc-cover if and only if,
+for every homomorphism `A →+* V` to a valuation domain of rank at most one, the base change
+`V →+* V ⊗[A] B` is pure: for every `V`-module `M`, the map `M → M ⊗[V] (V ⊗[A] B)` is
+injective. -/
+theorem isArcCover_iff_forall_isPure (f : A →+* B) :
+    f.IsArcCover ↔ ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V]
+      [Ring.KrullDimLE 1 V] (φ : A →+* V),
+      letI := φ.toAlgebra
+      letI := f.toAlgebra
+      (algebraMap V (V ⊗[A] B)).IsPure := by
+  refine ⟨fun hf V _ _ _ _ φ ↦ ?_, fun h V _ _ _ _ φ ↦ ?_⟩
+  · let := φ.toAlgebra
+    let := f.toAlgebra
+    rw [← isArcCover_iff_isPure]
+    exact IsArcCover.isStableUnderBaseChange.tensorProduct V (by rwa [algebraMap_toAlgebra])
+  · -- Lift the identity of `V` along `V →+* V ⊗[A] B` and restrict the lift to `B`.
+    let := φ.toAlgebra
+    let := f.toAlgebra
+    obtain ⟨W, i₁, i₂, i₃, i₄, e, ψ, he, he', hψ⟩ := (h V φ).isArcCover V (RingHom.id V)
+    refine ⟨W, i₁, i₂, i₃, i₄, e, ψ.comp Algebra.TensorProduct.includeRight.toRingHom, he, he',
+      RingHom.ext fun a ↦ ?_⟩
+    have := RingHom.congr_fun hψ (φ a)
+    simp only [RingHom.comp_apply, RingHom.id_apply] at this ⊢
+    rw [← this]
+    congr 1
+    -- The structure maps of `f.toAlgebra` and `φ.toAlgebra` are `f` and `φ`.
+    exact (Algebra.TensorProduct.includeRight.commutes a).trans
+      (IsScalarTower.algebraMap_apply A V (V ⊗[A] B) a)
+
+end Pure
 
 end RingHom
 

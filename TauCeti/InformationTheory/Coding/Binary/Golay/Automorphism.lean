@@ -40,12 +40,16 @@ This bounds the basic-orbit lengths of `AdditiveCode.permutationAut code.toAddSu
 
 * `TauCeti.BinaryGolay.mem_permutationAut_code_iff`: Gram-matrix criterion for coordinate
   permutation automorphisms of `code`.
+* `TauCeti.BinaryGolay.instFaithfulSMulPermutationAutCode`: the permutation automorphisms of
+  `code` act faithfully on its codewords.
 * `TauCeti.BinaryGolay.apply_perm_eq_of_mem_permutationAut_of_hammingNorm_eq_eight`: an
   automorphism fixing five coordinates of an octad preserves that octad along every orbit.
 * `TauCeti.BinaryGolay.base`: the chosen seven-point base `0, 1, 2, 3, 4, 17, 5` of the
   permutation automorphism group.
 * `TauCeti.BinaryGolay.stabilizerChain_permutationAut_seven`: the pointwise stabilizer of
   `0, 1, 2, 3, 4, 17, 5` in `AdditiveCode.permutationAut code.toAddSubgroup` is trivial.
+* `TauCeti.BinaryGolay.ncard_orbit_stabilizerChain_permutationAut_le`: the basic orbits along this
+  base have at most `24, 23, 22, 21, 20, 3, 16` points.
 * `TauCeti.BinaryGolay.natCard_permutationAut_code_toAddSubgroup_le`: the coordinate permutation
   automorphism group of `code` has order at most `244823040`.
 
@@ -115,6 +119,11 @@ instance instDecidableMemPermutationAutCode (e : Equiv.Perm (Fin 24)) :
     (by
       have hb : blockFun = b := by ext i j; rfl
       rw [mem_permutationAut_code_iff, generator_def, block_eq_blockFun, hb])
+
+/-- The coordinate permutations preserving the extended binary Golay code act faithfully on its
+codewords: the codewords separate the coordinates. -/
+instance instFaithfulSMulPermutationAutCode : FaithfulSMul (TauCeti.permutationAut code) code :=
+  faithfulSMul_permutationAut fun _ _ ↦ eq_of_forall_mem_code_apply_eq
 
 /-! ### Octad rigidity -/
 
@@ -345,33 +354,36 @@ theorem stabilizerChain_permutationAut_seven :
   refine (eq_of_forall_mem_code_apply_eq fun c hc ↦ ?_).symm
   simpa using congrFun (hfix_codewords c hc) (σ j)
 
+/-- **The basic-orbit lengths of the Golay automorphism group** along the base
+`0, 1, 2, 3, 4, 17, 5` are at most `24, 23, 22, 21, 20, 3, 16`. -/
+theorem ncard_orbit_stabilizerChain_permutationAut_le (i : Fin 7) :
+    (orbit ((AdditiveCode.permutationAut code.toAddSubgroup).stabilizerChain base i.val)
+      (base i.val)).ncard ≤ ![24, 23, 22, 21, 20, 3, 16] i := by
+  by_cases hi5 : i.val < 5
+  · refine (Set.ncard_le_ncard (orbit_stabilizerChain_subset_compl_of_lt_seven i.isLt)).trans ?_
+    rw [ncard_compl_image_base_Iio i.isLt]
+    fin_cases i <;> simp at hi5 ⊢
+  · fin_cases i <;> simp at hi5
+    · refine (Set.ncard_le_ncard orbit_stabilizerChain_five_subset).trans ?_
+      rw [Set.ncard_coe_finset]
+      decide
+    · refine (Set.ncard_le_ncard orbit_stabilizerChain_six_subset).trans ?_
+      rw [Set.ncard_coe_finset]
+      decide
+
 /-- The coordinate permutation automorphism group of `BinaryGolay.code` has order at most
 `244823040`. -/
 theorem natCard_permutationAut_code_toAddSubgroup_le :
     Nat.card (AdditiveCode.permutationAut code.toAddSubgroup) ≤ 244823040 := by
   let A := AdditiveCode.permutationAut code.toAddSubgroup
   rw [← A.prod_ncard_orbit_stabilizerChain_eq_card base stabilizerChain_permutationAut_seven]
-  have hle : ∀ i : Fin 7, (orbit (A.stabilizerChain base i.val) (base i.val)).ncard ≤
-      ![24, 23, 22, 21, 20, 3, 16] i := by
-    intro i
-    by_cases hi5 : i.val < 5
-    · refine (Set.ncard_le_ncard (orbit_stabilizerChain_subset_compl_of_lt_seven i.isLt)).trans ?_
-      rw [ncard_compl_image_base_Iio i.isLt]
-      fin_cases i <;> simp at hi5 ⊢
-    · fin_cases i <;> simp at hi5
-      · refine (Set.ncard_le_ncard orbit_stabilizerChain_five_subset).trans ?_
-        rw [Set.ncard_coe_finset]
-        decide
-      · refine (Set.ncard_le_ncard orbit_stabilizerChain_six_subset).trans ?_
-        rw [Set.ncard_coe_finset]
-        decide
   calc
     ∏ i ∈ Finset.range 7, (orbit (A.stabilizerChain base i) (base i)).ncard =
         ∏ i : Fin 7, (orbit (A.stabilizerChain base i.val) (base i.val)).ncard :=
       (Fin.prod_univ_eq_prod_range
         (fun i ↦ (orbit (A.stabilizerChain base i) (base i)).ncard) 7).symm
     _ ≤ ∏ i : Fin 7, ![24, 23, 22, 21, 20, 3, 16] i :=
-      Finset.prod_le_prod fun i _ ↦ hle i
+      Finset.prod_le_prod fun i _ ↦ ncard_orbit_stabilizerChain_permutationAut_le i
     _ = 244823040 := by decide
 
 end TauCeti.BinaryGolay

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # Representation by quadratic forms
@@ -29,7 +30,10 @@ on a nonzero space is isotropic, the two summands therefore share a nonzero oppo
 nondegenerate summands, the first with some unit value and the second on a nonzero space, isotropy
 of the sum is equivalent to such a shared opposite unit value. These results provide the basic
 bridge from value questions to isotropy questions, following Lam, *Introduction to Quadratic Forms
-over Fields*, I.2.3 and I.3.5.
+over Fields*, I.2.3 and I.3.5. When the polar form is nondegenerate, the isotropic partner of an
+isotropic vector `u` can moreover be chosen orthogonal to a given vector that is orthogonal to `u`
+and linearly independent of it
+(`QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`).
 
 An injective isometry identifies its source with the restriction of the target to its image.
 In equal finite dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq`
@@ -429,6 +433,22 @@ theorem exists_isotropic_polar_eq_one_of_radical_eq_bot
   · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add, Q.map_smul, hxQ,
       polar_smul_right, polar_comm Q z x, hxz, smul_eq_mul]
   · simp [polar_sub_right, polar_smul_right, polar_self, hxQ, hxz]
+
+/-- **A singular partner orthogonal to a given vector.** Let the polar form `B` of `Q` be
+nondegenerate, let `u` be singular, and let `x` be orthogonal to `u` and linearly independent of
+it. Then some singular vector `s` satisfies `B u s = 1` and `B x s = 0`. -/
+theorem exists_isotropic_polar_eq_one_and_polar_eq_zero {Q : QuadraticForm K V}
+    (hQ : (polarBilin Q).Nondegenerate) {u x : V} (hu : Q u = 0) (hux : polar Q u x = 0)
+    (hli : LinearIndependent K ![u, x]) :
+    ∃ s, Q s = 0 ∧ polar Q u s = 1 ∧ polar Q x s = 0 := by
+  -- Make a vector `w` with `B u w = 1` and `B x w = 0` singular by subtracting a multiple of `u`.
+  obtain ⟨w, hw₁, hw₂⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 0
+  rw [polarBilin_apply_apply] at hw₁ hw₂
+  refine ⟨w - Q w • u, ?_, ?_, ?_⟩
+  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hu,
+      polar_smul_right, polar_comm Q w u, hw₁]
+  · simp [polar_sub_right, polar_smul_right, polar_self, hu, hw₁]
+  · simp [polar_sub_right, polar_smul_right, polar_comm Q x u, hux, hw₂]
 
 /-- An isotropic quadratic form with trivial radical contains two isotropic vectors whose polar
 pairing is one. -/

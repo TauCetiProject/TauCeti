@@ -86,19 +86,14 @@ abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 `a - ε(a)` in the augmentation ideal modulo its square. -/
 noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
   ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
-    (((LinearEquiv.ofEq (RingHom.ker (_root_.Bialgebra.counitAlgHom R A))
-      (AugmentationIdeal R A)
-      (RingHom.ker_coe_toRingHom (_root_.Bialgebra.counitAlgHom R A)).symm).restrictScalars
-        R).toLinearMap.comp
-      (_root_.Bialgebra.counitAlgHom R A).augmentationProjection)
+    (_root_.Bialgebra.counitAlgHom R A).augmentationProjection
 
 /-- The cotangent map is the class of the displacement from the counit. -/
 lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
+  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
   ext
   simp
@@ -332,7 +327,7 @@ theorem range_cotangentSpaceMap (φ : A →ₐc[R] A') :
     induction ha using Submodule.span_induction with
     | mem x hx =>
       obtain ⟨b, -, rfl⟩ := hx
-      rw [Submodule.mem_comap, ← cotangentSpaceMap_cotangentMap]
+      rw [Submodule.mem_comap, RingHom.coe_coe, ← cotangentSpaceMap_cotangentMap]
       exact LinearMap.mem_range_self _ _
     | zero => simp
     | add x y _ _ hx hy => simpa only [Submodule.mem_comap, map_add] using add_mem hx hy
@@ -357,7 +352,7 @@ coordinate map of a closed immersion of affine groups, consists of the cotangent
 `A`-algebra through `ψ`. -/
 theorem ker_cotangentSpaceMap_of_surjective {ψ : A →ₐc[R] A'} (hψ : Function.Surjective ψ) :
     LinearMap.ker (cotangentSpaceMap ψ) =
-      ((RingHom.ker ψ).restrictScalars R).map (cotangentMap R A) := by
+      ((RingHom.ker (ψ : A →+* A')).restrictScalars R).map (cotangentMap R A) := by
   let _ := (ψ : A →+* A').toAlgebra
   have hker : RingHom.ker (algebraMap A A') ≤ AugmentationIdeal R A := fun a ha ↦
     ψ.comap_augmentationIdeal.le (Ideal.mem_comap.mpr ((RingHom.mem_ker.mp ha).symm ▸ zero_mem _))
@@ -387,7 +382,7 @@ exact sequence `ω_{A''} → ω_A → ω_{A'}`, whose second map is surjective b
 `cotangentSpaceMap_surjective`. The first map need not be injective. -/
 theorem exact_cotangentSpaceMap {A'' : Type*} [CommRing A''] [Bialgebra R A'']
     {φ : A'' →ₐc[R] A} {ψ : A →ₐc[R] A'} (hψ : Function.Surjective ψ)
-    (hker : RingHom.ker ψ = (AugmentationIdeal R A'').map φ) :
+    (hker : RingHom.ker (ψ : A →+* A') = (AugmentationIdeal R A'').map (φ : A'' →+* A)) :
     Function.Exact (cotangentSpaceMap φ) (cotangentSpaceMap ψ) := by
   rw [LinearMap.exact_iff, ker_cotangentSpaceMap_of_surjective hψ, hker, range_cotangentSpaceMap]
 
