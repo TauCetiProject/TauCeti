@@ -132,6 +132,14 @@ theorem baseChange_j_snd (C : Compactification f) (g : T ⟶ S) :
     (C.baseChange g).j ≫ pullback.snd C.p g = pullback.snd f g :=
   baseChangeJ_snd C g
 
+/-- A morphism between base changes of compactifications commutes with the projections of the
+ambient schemes to the new base. -/
+@[reassoc (attr := simp)]
+theorem baseChange_hom_h_snd {C D : Compactification f} {g : T ⟶ S}
+    (φ : C.baseChange g ⟶ D.baseChange g) :
+    φ.hom.h ≫ pullback.snd D.p g = pullback.snd C.p g := by
+  simpa only [baseChange_p] using φ.hom.h_π
+
 /-- The square relating the original and pulled-back interiors is cartesian. -/
 theorem isPullback_baseChange (C : Compactification f) (g : T ⟶ S) :
     IsPullback (pullback.fst f g) (C.baseChange g).j C.j (pullback.fst C.p g) :=

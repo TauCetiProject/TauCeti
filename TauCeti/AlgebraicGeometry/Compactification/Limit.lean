@@ -224,8 +224,6 @@ private theorem exists_comp_eq_of_isLimit (hc : IsLimit c) {C C' : Compactificat
       pullback.map C.p (c.π.app i₀) C.p (D.map t) (𝟙 _) (c.π.app i) (𝟙 _) (by simp) (by simp) ≫
         g = φ.hom.h ≫ pullback.fst C'.p (c.π.app i₀) := by
   have := C.quasiCompact
-  have hφ : φ.hom.h ≫ pullback.snd C'.p (c.π.app i₀) = pullback.snd C.p (c.π.app i₀) :=
-    φ.hom.h_π
   -- The base changes `Dⱼ ×_{D₀} C.Xbar` and `Dⱼ ×_{D₀} X₀` of the members over `D₀`, as diagrams
   -- over `D₀` with limits `S ×_{D₀} C.Xbar` and `S ×_{D₀} X₀`.
   let tE : D.pullbackOver C.p ⟶ (Functor.const (Over i₀)).obj (D.obj i₀) :=
@@ -239,7 +237,7 @@ private theorem exists_comp_eq_of_isLimit (hc : IsLimit c) {C C' : Compactificat
     (D.pullbackOver C.p) tE C'.p _ (hc.pullbackOver C.p)
     ((pullbackSymmetry C.p (c.π.app i₀)).inv ≫ φ.hom.h ≫ pullback.fst C'.p (c.π.app i₀)) (by
       ext j
-      simp [tE, reassoc_of% hφ, pullback.condition])
+      simp [tE, pullback.condition])
   -- Its restriction to the interior agrees with `C'.j` over the limit, hence over some `Dₖ`.
   have hj : (c.pullbackOver f₀).π.app j ≫
         pullback.map _ _ _ _ (𝟙 _) C.j (𝟙 _) (by simp) (by simp) =
@@ -279,14 +277,12 @@ theorem exists_pullbackMap_comp_eq_of_isLimit (hc : IsLimit c) {C C' : Compactif
         ψ.hom.h = φ.hom.h ≫ pullback.map C'.p (c.π.app i₀) C'.p (D.map t) (𝟙 _) (c.π.app i)
           (𝟙 _) (by simp) (by simp) := by
   obtain ⟨i, t, g, hg₁, hg₂, hg₃⟩ := exists_comp_eq_of_isLimit hc φ
-  have hφ : φ.hom.h ≫ pullback.snd C'.p (c.π.app i₀) = pullback.snd C.p (c.π.app i₀) :=
-    φ.hom.h_π
   let ψ : C.baseChange (D.map t) ⟶ C'.baseChange (D.map t) := ObjectProperty.homMk
     { h := pullback.lift g (pullback.snd _ _) (by rw [hg₁, pullback.condition])
       ι_h := by apply pullback.hom_ext <;> simp [hg₂]
-      h_π := pullback.lift_snd _ _ _ }
+      h_π := by simpa only [baseChange_p] using pullback.lift_snd _ _ _ }
   refine ⟨i, t, ψ, ?_⟩
-  apply pullback.hom_ext <;> simp [ψ, hg₃, reassoc_of% hφ]
+  apply pullback.hom_ext <;> simp [ψ, hg₃]
 
 omit [∀ i, QuasiSeparatedSpace (D.obj i)] in
 /-- **Uniqueness of descended morphisms of compactifications.** Two morphisms `ψ₁ ψ₂` between the
@@ -308,8 +304,9 @@ theorem exists_baseChangeMap_eq_of_pullbackMap_comp_eq (hc : IsLimit c)
   -- The projection from `S ×_{Dᵢ} (Dᵢ ×_{D₀} C.Xbar)` to `Dᵢ ×_{D₀} C.Xbar` factors through
   -- `S ×_{D₀} C.Xbar`.
   have hcond : pullback.fst (C.baseChange (D.map t)).p (c.π.app i) ≫ pullback.snd C.p (D.map t) =
-      pullback.snd _ _ ≫ c.π.app i :=
-    pullback.condition
+      pullback.snd _ _ ≫ c.π.app i := by
+    rw [← baseChange_p]
+    exact pullback.condition
   obtain ⟨e, he⟩ : ∃ e, pullback.fst (C.baseChange (D.map t)).p (c.π.app i) =
       e ≫ pullback.map C.p (c.π.app i₀) C.p (D.map t) (𝟙 _) (c.π.app i) (𝟙 _) (by simp)
         (by simp) :=
