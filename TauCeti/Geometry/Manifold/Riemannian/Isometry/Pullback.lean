@@ -17,7 +17,10 @@ induces on `M` (`TauCeti.immersionMetric`, which for a smooth `g` is the smooth 
 `Bundle.ContMDiffRiemannianMetric.pullback` by
 `Bundle.ContMDiffRiemannianMetric.immersionMetric_eq_pullback`) is the metric for which `Φ`
 becomes a Riemannian isometry `(M, Φ^* g) → (N, g)`. Conversely a Riemannian isometry, or a local
-Riemannian isometry, induces the metric its source already has. Every curvature quantity is
+Riemannian isometry, induces the metric its source already has. These statements need no
+regularity of `g`.
+
+Now let `g` be smooth, so that `Φ^* g` is the smooth pullback. Every curvature quantity is
 natural under Riemannian isometries, so the curvature of `Φ^* g` at `x` is the curvature of `g` at
 `Φ x`. In particular the scalar curvature satisfies `Scal(Φ^* g) = Scal(g) ∘ Φ`; this is the
 diffeomorphism-invariance used for positive scalar curvature metrics, and the sectional curvature
