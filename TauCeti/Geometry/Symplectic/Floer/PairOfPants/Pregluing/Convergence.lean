@@ -85,31 +85,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 section Strip
 
-/-- The jet of a map that is `C¹` on the half-plane `s > T₀` is, beyond the height `T₀`, almost
-everywhere strongly measurable on the strip. -/
-private theorem aestronglyMeasurable_indicator_jet {f : ℝ × ℝ → V} {T₀ : ℝ}
-    (hf : ContDiffOn ℝ 1 f {ζ : ℝ × ℝ | T₀ < ζ.1}) :
-    AEStronglyMeasurable ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet f)) stripMeasure := by
-  have ho : IsOpen {ζ : ℝ × ℝ | T₀ < ζ.1} := isOpen_lt continuous_const continuous_fst
-  exact (aestronglyMeasurable_indicator_iff ho.measurableSet).2
-    ((continuousOn_jet ho hf).aestronglyMeasurable ho.measurableSet)
-
-/-- The bound of `norm_jet_sub_preglue_sub_le` on the windows: a jet within `ε` at a point
-`(s, t)` with `|s| ≤ T` or `|s - 2R| ≤ T` satisfies it. -/
-private theorem le_mul_add_of_le_of_abs_le {J ε C κ B R T s : ℝ} (hκ : 0 ≤ κ) (hC : 0 ≤ C)
-    (hε : 0 ≤ ε) (hB : 0 ≤ B) (h : J ≤ ε) (hs : |s| ≤ T ∨ |s - 2 * R| ≤ T) :
-    J ≤ (ε * exp (κ / 2 * T) + (2 + B) * C * exp (-(κ / 2 * T))) *
-      (exp (-(κ / 2 * |s|)) + exp (-(κ / 2 * |s - 2 * R|))) := by
-  have hE₁ : 0 ≤ exp (-(κ / 2 * |s|)) := (exp_pos _).le
-  have hE₂ : 0 ≤ exp (-(κ / 2 * |s - 2 * R|)) := (exp_pos _).le
-  have hK₁ : 0 ≤ ε * exp (κ / 2 * T) := mul_nonneg hε (exp_pos _).le
-  have hK₂ : 0 ≤ (2 + B) * C * exp (-(κ / 2 * T)) := by positivity
-  rcases hs with hs | hs
-  · have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_le hκ hs) hε
-    nlinarith [mul_nonneg hK₂ (add_nonneg hE₁ hE₂), mul_nonneg hK₁ hE₂]
-  · have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_le hκ hs) hε
-    nlinarith [mul_nonneg hK₂ (add_nonneg hE₁ hE₂), mul_nonneg hK₁ hE₁]
-
 /-- The bound of `norm_jet_sub_preglue_sub_le` on the neck `T ≤ s ≤ 2R - T`, from the neck bound
 `C e^{-κ (R - |s - R|)}` and the end bounds `C e^{-κ s}` and `C e^{κ (s - 2R)}` of the levels. -/
 private theorem le_mul_add_of_neck {J a P Q ε C κ B R T s : ℝ} (hκ : 0 ≤ κ) (hC : 0 ≤ C)
@@ -224,7 +199,8 @@ private theorem norm_jet_sub_preglue_sub_le {x xp : ℝ → V} {U v W : ℝ × �
     have h := norm_jet_sub_preglue_le_of_lt_neg_one (x := x) (v := v) hUd hwd
       (by rw [hz1]; linarith) (U (s, t)) (fderiv ℝ U (s, t))
     rw [hwz, hfw, hzR, sub_self, sub_self, norm_zero, norm_zero, add_zero, add_zero] at h
-    exact le_mul_add_of_le_of_abs_le hκ hC hε hB0 (h.trans (hUW (s, t) ⟨⟨hζ.le, hsT.le⟩, ht⟩))
+    exact le_mul_add_of_le_of_abs_le hκ hε (by positivity)
+      (h.trans (hUW (s, t) ⟨⟨hζ.le, hsT.le⟩, ht⟩))
       (.inl ((abs_of_nonneg (hT₀.trans hζ.le)).trans_le hsT.le))
   rcases le_or_gt s (2 * R - T) with hsN | hsN
   · -- On the neck, `W`, `U` and `v` are all close to the stationary cylinder over `x`.
@@ -242,7 +218,7 @@ private theorem norm_jet_sub_preglue_sub_le {x xp : ℝ → V} {U v W : ℝ × �
     rw [hwz, hfw, hzR', sub_self, sub_self, norm_zero, norm_zero, add_zero, add_zero] at h
     have hε' := hvW (s - 2 * R, t) ⟨⟨by linarith, by linarith⟩, ht⟩
     rw [Prod.mk_add_mk, sub_add_cancel, add_zero] at hε'
-    exact le_mul_add_of_le_of_abs_le hκ hC hε hB0 (h.trans hε')
+    exact le_mul_add_of_le_of_abs_le hκ hε (by positivity) (h.trans hε')
       (.inr (abs_le.2 ⟨by linarith, by linarith⟩))
   · -- Far out, both `W` and the translate of `v` are close to the orbit `x₊`.
     have h := norm_jet_sub_preglue_le_of_one_lt (x := x) (u := U) (z := z) (R := R)
@@ -260,7 +236,7 @@ locally uniformly, and let `W_k`, `U` and `v` obey the exponential bounds of
 Then beyond the height `T₀` the jets of `W_k` minus the pre-glued maps
 `ζ ↦ preglue x U v R_k (ζ - (R_k, 0))` tend to zero in `Lᵖ` of the strip. -/
 private theorem tendsto_eLpNorm_indicator_jet_sub_preglue {ι : Type*} {l : Filter ι}
-    {x xp : ℝ → V} {U v : ℝ × ℝ → V} {W : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ T₀ : ℝ}
+    {x xp : ℝ → V} {U v : ℝ × ℝ → V} {W : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ T₁ T₀ : ℝ}
     (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ) (hT₀ : 0 ≤ T₀) (hR : Tendsto R l atTop)
     (hx : Differentiable ℝ x)
     (hU : ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → DifferentiableAt ℝ U ζ) (hv : Differentiable ℝ v)
@@ -278,10 +254,10 @@ private theorem tendsto_eLpNorm_indicator_jet_sub_preglue {ι : Type*} {l : Filt
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤ C * exp (κ * s))
     (hvp : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ +
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤ C * exp (-(κ * s)))
-    (hWx : ∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1, ‖W k (s, t) - x t‖ +
+    (hWx : ∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - T₁ → ∀ t ∈ Icc (0 : ℝ) 1, ‖W k (s, t) - x t‖ +
       ‖fderiv ℝ (W k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤
         C * exp (-(κ * (R k - |s - R k|))))
-    (hWp : ∀ᶠ k in l, ∀ s, 2 * R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖W k (s, t) - xp t‖ +
+    (hWp : ∀ᶠ k in l, ∀ s, 2 * R k + T₁ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖W k (s, t) - xp t‖ +
       ‖fderiv ℝ (W k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤
         C * exp (-(κ * (s - 2 * R k)))) :
     Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator
@@ -303,17 +279,11 @@ private theorem tendsto_eLpNorm_indicator_jet_sub_preglue {ι : Type*} {l : Filt
   obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 hux
   obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 hvx
   obtain ⟨s₃, hs₃⟩ := eventually_atTop.1 hvp
-  -- Choose the window size `T` so large that the exponential tails contribute at most `δ / 2`.
-  have htail : Tendsto (fun T ↦ (2 + B) * C' * exp (-(κ / 2 * T))) atTop (𝓝 0) := by
-    simpa using ((tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-      (tendsto_id.const_mul_atTop (half_pos hκ)))).const_mul ((2 + B) * C'))
-  obtain ⟨T, hTδ, hT⟩ := ((htail.eventually (ge_mem_nhds (half_pos hδ))).and
-    (eventually_ge_atTop (max (max ρ 0) (max (max s₁ s₃) (-s₂))))).exists
+  -- Choose the window size `T` so large that the exponential tails contribute at most `δ / 2`,
+  -- and then `k` so large that on the windows `W_k` is `ε`-close to the levels.
+  obtain ⟨T, hT, hTδ, ε, hε, hεT⟩ := exists_le_and_mul_exp_neg_le (half_pos hκ) (half_pos hδ)
+    ((2 + B) * C') (max (max T₁ 0) (max (max s₁ s₃) (-s₂)))
   simp only [sup_le_iff] at hT
-  -- Then choose `k` so large that on the windows `W_k` is `ε`-close to the levels.
-  set ε := δ / 2 / exp (κ / 2 * T)
-  have hε : 0 < ε := by positivity
-  have hεT : ε * exp (κ / 2 * T) = δ / 2 := div_mul_cancel₀ _ (exp_pos _).ne'
   have hK := (isCompact_Icc (a := -T) (b := T)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1))
   filter_upwards [hWU T ε hε, hWv.eventually_forall_norm_sub_add_norm_sub_le hdWv hK hε,
     hR.eventually (eventually_ge_atTop (T + 1)), hWx, hWp] with k hkU hkv hRk hkx hkp z hz
@@ -337,11 +307,11 @@ private theorem tendsto_eLpNorm_indicator_jet_sub_preglue {ι : Type*} {l : Filt
 
 /-- **On an end that does not break, the jets of `w_k - u` tend to zero in `Lᵖ` of the strip.**
 Read in the positive end chart of an end, let `W_k` converge to `U` in `C¹` on every window
-`[T₀, T]`, and let `W_k` and `U` be within `C e^{-κ s}` of the orbit `y` beyond a height `ρ`, with
-constants independent of `k`. Then beyond the height `T₀` the jets of `W_k - U` tend to zero in
+`[T₀, T]`, and let `W_k` and `U` be within `C e^{-κ s}` of the orbit `y` beyond a height `T₁`,
+with constants independent of `k`. Then beyond the height `T₀` the jets of `W_k - U` tend to zero in
 `Lᵖ` of the strip. -/
 private theorem tendsto_eLpNorm_indicator_jet_sub {ι : Type*} {l : Filter ι} {y : ℝ → V}
-    {U : ℝ × ℝ → V} {W : ι → ℝ × ℝ → V} {C κ ρ T₀ : ℝ} (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ)
+    {U : ℝ × ℝ → V} {W : ι → ℝ × ℝ → V} {C κ T₁ T₀ : ℝ} (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ)
     (hT₀ : 0 ≤ T₀) (hU : ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → DifferentiableAt ℝ U ζ)
     (hW : ∀ k, ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → DifferentiableAt ℝ (W k) ζ)
     (hm : ∀ᶠ k in l, AEStronglyMeasurable
@@ -350,7 +320,7 @@ private theorem tendsto_eLpNorm_indicator_jet_sub {ι : Type*} {l : Filter ι} {
       ‖W k ζ - U ζ‖ + ‖fderiv ℝ (W k) ζ - fderiv ℝ U ζ‖ ≤ ε)
     (hUy : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖U (s, t) - y t‖ +
       ‖fderiv ℝ U (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤ C * exp (-(κ * s)))
-    (hWy : ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖W k (s, t) - y t‖ +
+    (hWy : ∀ᶠ k in l, ∀ s, T₁ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖W k (s, t) - y t‖ +
       ‖fderiv ℝ (W k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤ C * exp (-(κ * s))) :
     Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet (W k - U))) p stripMeasure)
       l (𝓝 0) := by
@@ -360,15 +330,9 @@ private theorem tendsto_eLpNorm_indicator_jet_sub {ι : Type*} {l : Filter ι} {
   have hC (e : ℝ) : C * exp e ≤ C' * exp e :=
     mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
   obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 hUy
-  have htail : Tendsto (fun T ↦ 2 * C' * exp (-(κ / 2 * T))) atTop (𝓝 0) := by
-    simpa using ((tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-      (tendsto_id.const_mul_atTop (half_pos hκ)))).const_mul (2 * C'))
-  obtain ⟨T, hTδ, hT⟩ := ((htail.eventually (ge_mem_nhds (half_pos hδ))).and
-    (eventually_ge_atTop (max (max ρ s₁) T₀))).exists
+  obtain ⟨T, hT, hTδ, ε, hε, hεT⟩ := exists_le_and_mul_exp_neg_le (half_pos hκ) (half_pos hδ)
+    (2 * C') (max (max T₁ s₁) T₀)
   simp only [sup_le_iff] at hT
-  set ε := δ / 2 / exp (κ / 2 * T)
-  have hε : 0 < ε := by positivity
-  have hεT : ε * exp (κ / 2 * T) = δ / 2 := div_mul_cancel₀ _ (exp_pos _).ne'
   filter_upwards [hWU T ε hε, hWy] with k hkU hky z hz
   simp only [add_zero, sub_zero]
   have hw0 : 0 ≤ exp (-(κ / 2 * |z.1|)) := (exp_pos _).le
@@ -529,7 +493,7 @@ end by `tendsto_eLpNorm_indicator_jet_sub_preglue`, and on the other ends, where
 of pants is `u`, by `tendsto_eLpNorm_indicator_jet_sub`. -/
 private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Puncture) {ι : Type*}
     {l : Filter ι} {q : Puncture} {x xp : ℝ → V} {y : Puncture → ℝ → V} {u v : ℝ × ℝ → V}
-    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ : ℝ} (p : ℝ≥0∞) (hp : p ≠ 0)
+    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ T₁ : ℝ} (p : ℝ≥0∞) (hp : p ≠ 0)
     (hκ : 0 < κ) (hR : Tendsto R l atTop) (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1)
     (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 1 v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
@@ -552,15 +516,15 @@ private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Punctur
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤ C * exp (κ * s))
     (hvxp : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ +
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤ C * exp (-(κ * s)))
-    (hwx : ∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1,
+    (hwx : ∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - T₁ → ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(w k ∘ positiveEndChart q) (s, t) - x t‖ +
         ‖fderiv ℝ (w k ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤
           C * exp (-(κ * (R k - |s - R k|))))
-    (hwxp : ∀ᶠ k in l, ∀ s, 2 * R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+    (hwxp : ∀ᶠ k in l, ∀ s, 2 * R k + T₁ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(w k ∘ positiveEndChart q) (s, t) - xp t‖ +
         ‖fderiv ℝ (w k ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤
           C * exp (-(κ * (s - 2 * R k))))
-    (hwy : ∀ r ≠ q, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+    (hwy : ∀ r ≠ q, ∀ᶠ k in l, ∀ s, T₁ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(w k ∘ positiveEndChart r) (s, t) - y r t‖ +
         ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv (y r) t)‖ ≤
           C * exp (-(κ * s))) :
@@ -575,6 +539,7 @@ private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Punctur
   have hfφ : ∀ᶠ k in l, AEStronglyMeasurable ({ζ : ℝ × ℝ | 1 < ζ.1}.indicator
       (jet ((w k - preglueEnd q x u v (R k)) ∘ positiveEndChart r))) stripMeasure :=
     hR1.mono fun k hk ↦ aestronglyMeasurable_indicator_jet
+      (isOpen_lt continuous_const continuous_fst)
       (((hw k).sub (contDiffOn_preglueEnd hx hxp hu hv hvp hk)).comp
         (contDiff_positiveEndChart r 1).contDiffOn
         fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (one_pos.trans hζ))
@@ -586,7 +551,9 @@ private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Punctur
     have he : ∀ᶠ k in l, (w k - preglueEnd r x u v (R k)) ∘ positiveEndChart r =
         (w k ∘ positiveEndChart r) -
           fun z ↦ preglue x (u ∘ positiveEndChart r) v (R k) (z - (R k, 0)) :=
-      hR1.mono fun k hk ↦ by rw [← preglueEnd_comp_positiveEndChart hxp hvp hk]; rfl
+      hR1.mono fun k hk ↦ by
+        funext ζ
+        simp only [comp_apply, Pi.sub_apply, ← preglueEnd_comp_positiveEndChart hxp hvp hk]
     refine (tendsto_eLpNorm_indicator_jet_sub_preglue p hp hκ zero_le_one hR
       (hx.differentiable one_ne_zero) (fun ζ hζ ↦ hdφ hu ζ hζ)
       (hv.differentiable one_ne_zero) (fun k ζ hζ ↦ hdφ (hw k) ζ hζ)
@@ -634,11 +601,7 @@ private theorem eLpNorm_le_indicator_truncation_add_sum {E : Type*} [NormedAddCo
     by_cases hzK : z ∈ K
     · rw [indicator_of_mem hzK]
       exact le_add_of_nonneg_right (Finset.sum_nonneg fun r _ ↦ norm_nonneg _)
-    · obtain ⟨r, hr⟩ : ∃ r, T < (positiveEndCoord r z).1 := by
-        by_contra! h
-        exact hzK (mem_truncation.2 ⟨(mem_thricePuncturedSphereReal_iff.1 hz).1,
-          (mem_thricePuncturedSphereReal_iff.1 hz).2, fun r ↦ by
-            rw [← fst_positiveEndCoord]; exact h r⟩)
+    · obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
       have hle := Finset.single_le_sum (f := fun r ↦ ‖(D r).indicator F z‖)
         (fun r _ ↦ norm_nonneg _) (Finset.mem_univ r)
       rw [indicator_of_mem (show z ∈ D r from hr)] at hle
@@ -663,10 +626,10 @@ converging exponentially to `x` as `s → -∞` and to a loop `x₊` as `s → �
 * **the levels converge**: `w_k → u` in `C¹` locally uniformly on `S`, and read in `φ'_q`, the
   translates `w_k(φ'_q(s + 2R_k, t))` converge to `v` in `C¹` locally uniformly;
 * **the neck is exponentially thin**: read in `φ'_q`, `w_k` is within
-  `C e^{-κ (R_k - |s - R_k|)}` of the stationary cylinder over `x` for `|s - R_k| ≤ R_k - ρ`;
+  `C e^{-κ (R_k - |s - R_k|)}` of the stationary cylinder over `x` for `|s - R_k| ≤ R_k - T₁`;
 * **the ends are exponentially thin**: read in `φ'_q`, `w_k` is within `C e^{-κ (s - 2R_k)}` of
-  the stationary cylinder over `x₊` for `s ≥ 2R_k + ρ`, and read in `φ'_r` for every other end
-  `r`, within `C e^{-κ s}` of that over `y r` for `s ≥ ρ`,
+  the stationary cylinder over `x₊` for `s ≥ 2R_k + T₁`, and read in `φ'_r` for every other end
+  `r`, within `C e^{-κ s}` of that over `y r` for `s ≥ T₁`,
 
 all in `C¹` and with constants independent of `k`. Then for `1 ≤ p < ∞` the orthonormal jets of
 `w_k - w_{R_k}`, for the pre-glued pairs of pants `w_{R_k} = preglueEnd q x u v R_k`, eventually
@@ -674,7 +637,7 @@ lie in `Lᵖ(S, ρ ds dt)` for the cylindrical weight `ρ`, and their `Lᵖ` nor
 bounds are only required for `t ∈ [0, 1]`. -/
 theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι : Type*}
     {l : Filter ι} {q : Puncture} {x xp : ℝ → V} {y : Puncture → ℝ → V} {u v : ℝ × ℝ → V}
-    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ T₁ : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (hκ : 0 < κ) (hR : Tendsto R l atTop) (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1)
     (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 1 v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
@@ -697,15 +660,15 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤ C * exp (κ * s))
     (hvxp : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ +
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤ C * exp (-(κ * s)))
-    (hwx : ∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1,
+    (hwx : ∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - T₁ → ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(w k ∘ positiveEndChart q) (s, t) - x t‖ +
         ‖fderiv ℝ (w k ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤
           C * exp (-(κ * (R k - |s - R k|))))
-    (hwxp : ∀ᶠ k in l, ∀ s, 2 * R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+    (hwxp : ∀ᶠ k in l, ∀ s, 2 * R k + T₁ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(w k ∘ positiveEndChart q) (s, t) - xp t‖ +
         ‖fderiv ℝ (w k ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤
           C * exp (-(κ * (s - 2 * R k))))
-    (hwy : ∀ r ≠ q, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+    (hwy : ∀ r ≠ q, ∀ᶠ k in l, ∀ s, T₁ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(w k ∘ positiveEndChart r) (s, t) - y r t‖ +
         ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv (y r) t)‖ ≤
           C * exp (-(κ * s))) :

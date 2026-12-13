@@ -234,6 +234,14 @@ theorem continuousOn_jet {s : Set (ℝ × ℝ)} (hs : IsOpen s) (hξ : ContDiffO
   exact (hξ.continuousOn.prodMk ((hd.clm_apply continuousOn_const).prodMk
     (hd.clm_apply continuousOn_const))).congr fun z _ ↦ jet_apply ξ z
 
+/-- The jet of a map that is `C¹` on an open set `s`, extended by zero off `s`, is almost
+everywhere strongly measurable for every measure. -/
+theorem aestronglyMeasurable_indicator_jet {s : Set (ℝ × ℝ)} (hs : IsOpen s)
+    (hξ : ContDiffOn ℝ 1 ξ s) {μ : Measure (ℝ × ℝ)} :
+    AEStronglyMeasurable (s.indicator (jet ξ)) μ :=
+  (aestronglyMeasurable_indicator_iff hs.measurableSet).2
+    ((continuousOn_jet hs hξ).aestronglyMeasurable hs.measurableSet)
+
 /-- The jet is additive on differentiable maps. -/
 theorem jet_add (hξ : Differentiable ℝ ξ) (hη : Differentiable ℝ η) :
     jet (ξ + η) = jet ξ + jet η := by

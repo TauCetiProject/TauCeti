@@ -21,6 +21,13 @@ the two bumps `e^{-a |s + R_k|} + e^{-a |s - R_k|}` eventually lie in `Lᵖ` and
 however the centres `±R_k` move (`TauCeti.StripSobolev.eventually_memLp_and_tendsto_eLpNorm_of_le`).
 This is how pointwise exponential bounds near a broken trajectory, whose two levels sit at
 `s = ∓R_k`, become `Lᵖ` bounds.
+
+The file closes with the elementary inequalities used to produce such pointwise bounds: on a
+window `|a| ≤ T` an `ε`-bound is a bound by `ε e^{κ T / 2} e^{-κ |a| / 2}`
+(`TauCeti.StripSobolev.le_mul_add_of_le_of_abs_le`), beyond it `e^{-κ a}` gains the factor
+`e^{-κ T / 2}` (`TauCeti.StripSobolev.exp_neg_mul_le_of_le`), and the window size `T` can be chosen
+so that this factor beats any constant
+(`TauCeti.StripSobolev.exists_le_and_mul_exp_neg_le`).
 -/
 
 public section
@@ -90,5 +97,55 @@ theorem eventually_memLp_and_tendsto_eLpNorm_of_le {E ι : Type*} [NormedAddComm
         rw [ENNReal.ofReal_toReal hc1]
         exact mul_le_mul' (min_le_left _ _) (hGn _)
     _ ≤ ε := hcε.le
+
+/-! ### Elementary inequalities for exponential weights -/
+
+/-- Beyond distance `T`, the weight `e^{-κ a}` is at most `e^{-κ T / 2}` times `e^{-κ a / 2}`. -/
+theorem exp_neg_mul_le_of_le {κ T a : ℝ} (hκ : 0 ≤ κ) (ha : T ≤ a) :
+    exp (-(κ * a)) ≤ exp (-(κ / 2 * T)) * exp (-(κ / 2 * a)) := by
+  rw [← exp_add, exp_le_exp]
+  nlinarith
+
+/-- Within distance `T`, the weight `e^{-κ a / 2}` is at least `e^{-κ T / 2}`. -/
+theorem one_le_exp_mul_exp_neg_of_le {κ T a : ℝ} (hκ : 0 ≤ κ) (ha : a ≤ T) :
+    1 ≤ exp (κ / 2 * T) * exp (-(κ / 2 * a)) := by
+  rw [← exp_add]
+  exact one_le_exp (by nlinarith)
+
+/-- On the neck, `e^{-κ (R - |s|)}` is the larger of `e^{-κ (s + R)}` and `e^{-κ (R - s)}`. -/
+theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
+    C * exp (-(κ * (R - |s|))) ≤ C * exp (-(κ * (s + R))) + C * exp (-(κ * (R - s))) := by
+  rcases abs_cases s with ⟨hs, -⟩ | ⟨hs, -⟩
+  · rw [hs]
+    linarith [mul_nonneg hC (exp_pos (-(κ * (s + R)))).le]
+  · rw [hs, sub_neg_eq_add, add_comm R]
+    linarith [mul_nonneg hC (exp_pos (-(κ * (R - s)))).le]
+
+/-- **The weight bound on the windows.** If `J ≤ ε` and `|a| ≤ T` or `|b| ≤ T`, then `J` is at
+most `(ε e^{κ T / 2} + K e^{-κ T / 2}) (e^{-κ |a| / 2} + e^{-κ |b| / 2})` for `κ, ε, K ≥ 0`. -/
+theorem le_mul_add_of_le_of_abs_le {J ε K κ T a b : ℝ} (hκ : 0 ≤ κ) (hε : 0 ≤ ε) (hK : 0 ≤ K)
+    (h : J ≤ ε) (hab : |a| ≤ T ∨ |b| ≤ T) :
+    J ≤ (ε * exp (κ / 2 * T) + K * exp (-(κ / 2 * T))) *
+      (exp (-(κ / 2 * |a|)) + exp (-(κ / 2 * |b|))) := by
+  have hEa : 0 ≤ exp (-(κ / 2 * |a|)) := (exp_pos _).le
+  have hEb : 0 ≤ exp (-(κ / 2 * |b|)) := (exp_pos _).le
+  have hK₁ : 0 ≤ ε * exp (κ / 2 * T) := mul_nonneg hε (exp_pos _).le
+  have hK₂ : 0 ≤ K * exp (-(κ / 2 * T)) := mul_nonneg hK (exp_pos _).le
+  rcases hab with hab | hab
+  · have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_le hκ hab) hε
+    nlinarith [mul_nonneg hK₂ (add_nonneg hEa hEb), mul_nonneg hK₁ hEb]
+  · have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_le hκ hab) hε
+    nlinarith [mul_nonneg hK₂ (add_nonneg hEa hEb), mul_nonneg hK₁ hEa]
+
+/-- **Choosing the window size.** For `κ, δ > 0`, every constant `A` and every bound `M`, there
+is a window size `T ≥ M` whose exponential tail `A e^{-κ T}` is at most `δ`, together with the
+`ε > 0` for which `ε e^{κ T} = δ`. -/
+theorem exists_le_and_mul_exp_neg_le {κ δ : ℝ} (hκ : 0 < κ) (hδ : 0 < δ) (A M : ℝ) :
+    ∃ T, M ≤ T ∧ A * exp (-(κ * T)) ≤ δ ∧ ∃ ε > 0, ε * exp (κ * T) = δ := by
+  have htail : Tendsto (fun T ↦ A * exp (-(κ * T))) atTop (𝓝 0) := by
+    simpa using ((tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
+      (tendsto_id.const_mul_atTop hκ))).const_mul A)
+  obtain ⟨T, hTδ, hT⟩ := ((htail.eventually (ge_mem_nhds hδ)).and (eventually_ge_atTop M)).exists
+  exact ⟨T, hT, hTδ, δ / exp (κ * T), by positivity, div_mul_cancel₀ _ (exp_pos _).ne'⟩
 
 end TauCeti.StripSobolev
