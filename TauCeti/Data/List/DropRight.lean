@@ -19,7 +19,7 @@ public section
 
 namespace List
 
-variable {α : Type*} {l l₁ l₂ : List α} {n : ℕ}
+variable {α : Type*} {l₁ l₂ : List α} {n : ℕ}
 
 /-- The last `n` entries of `l` form a suffix of `l`. -/
 theorem rtake_suffix (l : List α) (n : ℕ) : l.rtake n <:+ l :=
