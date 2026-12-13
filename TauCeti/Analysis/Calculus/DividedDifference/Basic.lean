@@ -38,6 +38,9 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
 * `TauCeti.dividedDifference_eq_sum_nodalWeight`: the explicit formula on distinct nodes.
 * `TauCeti.dividedDifference_eq_coeff_interpolate`: on distinct nodes, the divided difference is
   the coefficient of `Xⁿ` of the Lagrange interpolant.
+* `TauCeti.dividedDifference_of_forall_eq`, `TauCeti.dividedDifference_tail_sub_init`: on equal
+  nodes the divided difference is the normalized derivative, and on nondecreasing real nodes the
+  recurrence holds in multiplied-out form also when all nodes are equal.
 
 ## References
 
@@ -162,5 +165,26 @@ theorem dividedDifference_eq_coeff_interpolate (n : ℕ) {x : Fin (n + 1) → �
     dividedDifference f n x = (Lagrange.interpolate univ x fun i ↦ f (x i)).coeff n := by
   rw [dividedDifference_eq_sum_nodalWeight f n hx, ← Lagrange.coeff_interpolate_card_sub_one,
     card_univ, Fintype.card_fin, Nat.add_sub_cancel]
+
+/-- A divided difference on equal nodes is the normalized derivative at the node. -/
+theorem dividedDifference_of_forall_eq {n : ℕ} {τ : Fin (n + 1) → 𝕜} (h : ∀ j, τ j = τ 0) :
+    dividedDifference f n τ = iteratedDeriv n f (τ 0) / n.factorial := by
+  cases n with
+  | zero => simp
+  | succ n => exact dividedDifference_succ_of_eq f (h _).symm
+
+/-- For nondecreasing nodes, the recurrence of divided differences multiplied out:
+`[x₁, …, x_{n+1}] f − [x₀, …, xₙ] f = (x_{n+1} − x₀) [x₀, …, x_{n+1}] f`, also when all nodes are
+equal. -/
+theorem dividedDifference_tail_sub_init (f : ℝ → ℝ) {n : ℕ} {τ : Fin (n + 2) → ℝ}
+    (hτ : Monotone τ) :
+    dividedDifference f n (Fin.tail τ) - dividedDifference f n (Fin.init τ) =
+      (τ (Fin.last (n + 1)) - τ 0) * dividedDifference f (n + 1) τ := by
+  by_cases h : τ 0 = τ (Fin.last (n + 1))
+  · have hc (j : Fin (n + 2)) : τ j = τ 0 :=
+      le_antisymm (h ▸ hτ (Fin.le_last j)) (hτ (Fin.zero_le j))
+    have : Fin.tail τ = Fin.init τ := funext fun j ↦ (hc _).trans (hc _).symm
+    rw [this, sub_self, h, sub_self, zero_mul]
+  · rw [dividedDifference_succ_of_ne f h, mul_div_cancel₀ _ (sub_ne_zero.mpr (Ne.symm h))]
 
 end TauCeti
