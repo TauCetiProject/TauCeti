@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.CayleyDickson.Quaternion
 public import TauCeti.Analysis.CayleyDickson.Quaternion
-import Mathlib.Topology.Homotopy.HSpaces
+public import Mathlib.Topology.Homotopy.HSpaces
 
 /-!
 # The unit octonions are an H-space
@@ -39,6 +39,8 @@ that are H-spaces. This file provides the **reverse direction** at n = 7.
 
 open scoped Quaternion
 
+public section
+
 namespace TauCeti
 
 namespace DivisionOctonionReal
@@ -66,14 +68,14 @@ instance : One unitSphere := ⟨⟨1, one_mem⟩⟩
 theorem val_one : (1 : unitSphere).val = 1 := rfl
 
 instance : Mul unitSphere where
-  mul x y := ⟨x.1 * y.1, mul_mem x.2 y.2⟩
+  mul x y := ⟨x.val * y.val, mul_mem x.property y.property⟩
 
 @[simp]
 theorem val_mul (x y : unitSphere) : (x * y).val = x.val * y.val := rfl
 
 instance instMulOneClass : MulOneClass unitSphere where
-  one_mul x := Subtype.ext (one_mul x.1)
-  mul_one x := Subtype.ext (mul_one x.1)
+  one_mul x := Subtype.ext (one_mul x.val)
+  mul_one x := Subtype.ext (mul_one x.val)
 
 instance instContinuousMul : ContinuousMul unitSphere := by
   constructor
