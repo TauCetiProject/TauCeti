@@ -176,7 +176,15 @@ theorem tendsto_quarticWellSumFlow_atBot_iff {y : ι → ℝ} (hy : y ∈ Icc (-
     have h₁ := hy.1 i
     have h₂ := hy.2 i
     simp only [Pi.neg_apply, Pi.one_apply] at h₁ h₂
-    cases σ i <;> by_cases h : y i ∈ Ioo (-1) 1 <;> simp_all [mem_Ioo] <;> grind
+    rcases σ i with _ | _ | _
+    · simp only [SignType.zero_eq_zero, SignType.coe_zero, ↓reduceIte]
+      grind
+    · simp only [SignType.neg_eq_neg_one, SignType.coe_neg_one,
+        show (-1 : SignType) ≠ 0 by decide, ↓reduceIte, mem_singleton_iff]
+      grind
+    · simp only [SignType.pos_eq_one, SignType.coe_one, one_ne_zero, ↓reduceIte,
+        mem_singleton_iff]
+      grind
   constructor
   · intro h i
     exact (hcoord i).1 (congrFun (tendsto_nhds_unique hlim h) i)

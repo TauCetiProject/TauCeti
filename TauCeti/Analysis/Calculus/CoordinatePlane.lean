@@ -22,7 +22,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.LinearAlgebra.ExtendByZero
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.FinsetSplitAt
 
 /-!
 # Calculus on affine coordinate planes
@@ -39,11 +39,12 @@ For an injective index map `e : κ → ι` and a point `p` of `ℝ^ι`, the map
   `C¹` function, in a direction of the plane, is integrable over the plane
   (`TauCeti.integrable_fderiv_add_extendByZero_apply_single`) and integrates to zero
   (`TauCeti.integral_fderiv_add_extendByZero_apply_single_eq_zero`).
-* **Stokes' theorem on a coordinate cube**: for a finset `s` of coordinates and `i ∈ s`, the
-  integral of `∂ᵢ g` over the cube `p + [-1, 1]^s` is the difference of the integrals of `g` over
-  its two faces `p ± eᵢ + [-1, 1]^{s.erase i}` orthogonal to `eᵢ`
+* **Stokes' theorem on a coordinate box**: for a finset `s` of coordinates and `i ∈ s`, the
+  integral of `∂ᵢ g` over the box `p + ∏_{j ∈ s} [aⱼ, bⱼ]` is the difference of the integrals of
+  `g` over its two faces `p + bᵢ eᵢ + ∏_{j ∈ s.erase i} [aⱼ, bⱼ]` and
+  `p + aᵢ eᵢ + ∏_{j ∈ s.erase i} [aⱼ, bⱼ]` orthogonal to `eᵢ`
   (`TauCeti.integral_Icc_fderiv_add_extendByZero_apply_single`). Splitting off the coordinate `i`
-  (`MeasurableEquiv.piSplitAt`) reduces it to the fundamental theorem of calculus in `i` and
+  (`MeasurableEquiv.piFinsetSplitAt`) reduces it to the fundamental theorem of calculus in `i` and
   Fubini's theorem.
 -/
 
@@ -120,104 +121,70 @@ theorem integral_fderiv_add_extendByZero_apply_single_eq_zero [DecidableEq ι] (
   exact integral_congr_ae (Eventually.of_forall fun y ↦
     (fderiv_comp_add_extendByZero_apply_single he p i (hg.differentiable one_ne_zero _)).symm)
 
-section Cube
+section Box
 
-variable [DecidableEq ι]
-
-/-- The coordinates of `s.erase i` are the coordinates of `s` other than `i`. -/
-private def finsetEraseEquiv (s : Finset ι) {i : ι} (hi : i ∈ s) :
-    (s.erase i) ≃ {j : s // j ≠ (⟨i, hi⟩ : s)} where
-  toFun x := ⟨⟨x, Finset.mem_of_mem_erase x.property⟩, fun h ↦
-    Finset.ne_of_mem_erase x.property (congrArg Subtype.val h)⟩
-  invFun j := ⟨j.val.val, Finset.mem_erase.2 ⟨fun h ↦ j.property (Subtype.ext h), j.val.property⟩⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- Splitting off the coordinate `i ∈ s` of `ℝ^s`: the point with coordinate `r` at `i` and
-coordinates `z` on `s.erase i`. -/
-private noncomputable def finsetEraseProdEquiv (s : Finset ι) {i : ι} (hi : i ∈ s) :
-    ℝ × ((s.erase i) → ℝ) ≃ᵐ (s → ℝ) :=
-  ((MeasurableEquiv.refl ℝ).prodCongr
-    (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) (finsetEraseEquiv s hi))).trans
-    (MeasurableEquiv.piSplitAt (⟨i, hi⟩ : s) fun _ ↦ ℝ).symm
-
-omit [Fintype ι] in
-private theorem finsetEraseProdEquiv_apply (s : Finset ι) {i : ι} (hi : i ∈ s) (r : ℝ)
-    (z : (s.erase i) → ℝ) (j : s) :
-    finsetEraseProdEquiv s hi (r, z) j =
-      if h : (j : ι) = i then r else z ⟨j, Finset.mem_erase.2 ⟨h, j.property⟩⟩ := by
-  unfold finsetEraseProdEquiv
-  split_ifs with h
-  · obtain rfl : j = ⟨i, hi⟩ := Subtype.ext h
-    simp [MeasurableEquiv.prodCongr]
-  · have hj : j ≠ ⟨i, hi⟩ := fun h' ↦ h (congrArg Subtype.val h')
-    simp [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j hj, MeasurableEquiv.prodCongr,
-      MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast, finsetEraseEquiv]
-
-omit [Fintype ι] in
-private theorem measurePreserving_finsetEraseProdEquiv (s : Finset ι) {i : ι} (hi : i ∈ s) :
-    MeasurePreserving (finsetEraseProdEquiv s hi) := by
-  have h : MeasurePreserving (Prod.map (MeasurableEquiv.refl ℝ)
-      (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) (finsetEraseEquiv s hi))) :=
-    (MeasurePreserving.id volume).prod (volume_measurePreserving_piCongrLeft _ _)
-  have h' := (measurePreserving_piSplitAt (fun _ : s ↦ (volume : Measure ℝ)) ⟨i, hi⟩).symm
-  rw [← volume_pi, ← volume_pi, ← Measure.volume_eq_prod] at h'
-  exact h.trans h'
+variable [DecidableEq ι] {s : Finset ι} {i : ι}
 
 omit [Fintype ι] in
 /-- In the splitting off the coordinate `i ∈ s`, the point of the coordinate plane `p + ℝ^s`
 with coordinate `r` at `i` and coordinates `z` on `s.erase i` is `p + z + r eᵢ`. -/
-private theorem add_extendByZero_finsetEraseProdEquiv (p : ι → ℝ) (s : Finset ι) {i : ι}
-    (hi : i ∈ s) (x : ℝ × ((s.erase i) → ℝ)) :
-    p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) (finsetEraseProdEquiv s hi x) =
+private theorem add_extendByZero_piFinsetSplitAt_symm (p : ι → ℝ) (hi : i ∈ s)
+    (x : ℝ × ((s.erase i) → ℝ)) :
+    p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι)
+        ((MeasurableEquiv.piFinsetSplitAt hi fun _ ↦ ℝ).symm x) =
       p + ExtendByZero.linearMap ℝ ℝ ((↑) : s.erase i → ι) x.2 + x.1 • Pi.single i 1 := by
-  obtain ⟨r, z⟩ := x
   ext k
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ExtendByZero.linearMap_apply]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ExtendByZero.linearMap_val_apply]
   by_cases hk : k = i
   · subst hk
-    rw [Function.extend_val_apply (by simpa using hi), Function.extend_val_apply' (by simp)]
-    simp [finsetEraseProdEquiv_apply]
+    simp [hi]
   · by_cases hks : k ∈ s
-    · rw [Function.extend_val_apply (by simpa using hks),
-        Function.extend_val_apply (by simpa using Finset.mem_erase.2 ⟨hk, hks⟩)]
-      simp [finsetEraseProdEquiv_apply, hk]
-    · rw [Function.extend_val_apply' (by simpa using hks),
-        Function.extend_val_apply' (by simp [hks])]
-      simp [hk]
+    · have hke : k ∈ s.erase i := Finset.mem_erase.2 ⟨hk, hks⟩
+      simp [hk, hks, hke,
+        MeasurableEquiv.piFinsetSplitAt_symm_apply_of_mem_erase (α := fun _ ↦ ℝ) hi x ⟨k, hke⟩]
+    · simp [hk, hks]
 
 omit [Fintype ι] in
-/-- The splitting off the coordinate `i ∈ s` identifies the cube `[-1, 1]^s` with
-`[-1, 1]^{s.erase i} × [-1, 1]`. -/
-private theorem finsetEraseProdEquiv_preimage_Icc (s : Finset ι) {i : ι} (hi : i ∈ s) :
-    finsetEraseProdEquiv s hi ⁻¹' Icc (-1) 1 = Icc (-1) 1 ×ˢ Icc (-1) 1 := by
-  ext ⟨r, z⟩
-  simp only [mem_preimage, mem_prod, mem_Icc, Pi.le_def, Pi.neg_apply, Pi.one_apply,
-    finsetEraseProdEquiv_apply]
+/-- The splitting off the coordinate `i ∈ s` identifies the box `∏_{j ∈ s} [aⱼ, bⱼ]` with
+`[aᵢ, bᵢ] × ∏_{j ∈ s.erase i} [aⱼ, bⱼ]`. -/
+private theorem piFinsetSplitAt_symm_preimage_Icc (hi : i ∈ s) (a b : s → ℝ) :
+    (MeasurableEquiv.piFinsetSplitAt hi fun _ ↦ ℝ).symm ⁻¹' Icc a b =
+      Icc (a ⟨i, hi⟩) (b ⟨i, hi⟩) ×ˢ
+        Icc (fun j : s.erase i ↦ a ⟨j, Finset.mem_of_mem_erase j.property⟩)
+          (fun j ↦ b ⟨j, Finset.mem_of_mem_erase j.property⟩) := by
+  ext x
+  obtain ⟨y, rfl⟩ := (MeasurableEquiv.piFinsetSplitAt hi fun _ ↦ ℝ).surjective x
+  rw [mem_preimage, MeasurableEquiv.symm_apply_apply]
+  simp only [mem_prod, mem_Icc, Pi.le_def, MeasurableEquiv.piFinsetSplitAt_apply]
   constructor
   · rintro ⟨h₁, h₂⟩
-    refine ⟨⟨?_, ?_⟩, fun j ↦ ?_, fun j ↦ ?_⟩
-    · simpa using h₁ ⟨i, hi⟩
-    · simpa using h₂ ⟨i, hi⟩
-    · simpa [Finset.ne_of_mem_erase j.property] using h₁ ⟨j, Finset.mem_of_mem_erase j.property⟩
-    · simpa [Finset.ne_of_mem_erase j.property] using h₂ ⟨j, Finset.mem_of_mem_erase j.property⟩
+    exact ⟨⟨h₁ _, h₂ _⟩, fun j ↦ h₁ _, fun j ↦ h₂ _⟩
   · rintro ⟨⟨h₁, h₂⟩, h₃, h₄⟩
-    refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩ <;> split_ifs
-    exacts [h₁, h₃ _, h₂, h₄ _]
+    refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩ <;> by_cases hj : (j : ι) = i
+    · obtain rfl : j = ⟨i, hi⟩ := Subtype.ext hj
+      exact h₁
+    · exact h₃ ⟨j, Finset.mem_erase.2 ⟨hj, j.property⟩⟩
+    · obtain rfl : j = ⟨i, hi⟩ := Subtype.ext hj
+      exact h₂
+    · exact h₄ ⟨j, Finset.mem_erase.2 ⟨hj, j.property⟩⟩
 
 variable [CompleteSpace V]
 
-/-- **Stokes' theorem on a coordinate cube**: the integral of a partial derivative `∂ᵢ g` of a
-`C¹` function over the cube `p + [-1, 1]^s`, in a direction `i ∈ s` of the cube, is the
-difference of the integrals of `g` over the two faces `p ± eᵢ + [-1, 1]^{s.erase i}` of the cube
+/-- **Stokes' theorem on a coordinate box**: the integral of a partial derivative `∂ᵢ g` of a
+`C¹` function over the box `p + ∏_{j ∈ s} [aⱼ, bⱼ]`, in a direction `i ∈ s` of the box with
+`aᵢ ≤ bᵢ`, is the difference of the integrals of `g` over the two faces
+`p + bᵢ eᵢ + ∏_{j ∈ s.erase i} [aⱼ, bⱼ]` and `p + aᵢ eᵢ + ∏_{j ∈ s.erase i} [aⱼ, bⱼ]` of the box
 orthogonal to `eᵢ`. -/
 theorem integral_Icc_fderiv_add_extendByZero_apply_single (hg : ContDiff ℝ 1 g) (p : ι → ℝ)
-    {s : Finset ι} {i : ι} (hi : i ∈ s) :
-    ∫ y in Icc (-1 : s → ℝ) 1,
+    (hi : i ∈ s) {a b : s → ℝ} (hab : a ⟨i, hi⟩ ≤ b ⟨i, hi⟩) :
+    ∫ y in Icc a b,
         fderiv ℝ g (p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y) (Pi.single i 1) =
-      ∫ z in Icc (-1 : s.erase i → ℝ) 1,
-        (g (p + Pi.single i 1 + ExtendByZero.linearMap ℝ ℝ ((↑) : s.erase i → ι) z) -
-          g (p - Pi.single i 1 + ExtendByZero.linearMap ℝ ℝ ((↑) : s.erase i → ι) z)) := by
+      ∫ z in Icc (fun j : s.erase i ↦ a ⟨j, Finset.mem_of_mem_erase j.property⟩)
+          (fun j ↦ b ⟨j, Finset.mem_of_mem_erase j.property⟩),
+        (g (p + b ⟨i, hi⟩ • Pi.single i 1 +
+            ExtendByZero.linearMap ℝ ℝ ((↑) : s.erase i → ι) z) -
+          g (p + a ⟨i, hi⟩ • Pi.single i 1 +
+            ExtendByZero.linearMap ℝ ℝ ((↑) : s.erase i → ι) z)) := by
   set E := ExtendByZero.linearMap ℝ ℝ ((↑) : s.erase i → ι)
   set v : ι → ℝ := Pi.single i 1
   have hcont : Continuous fun x : ι → ℝ ↦ fderiv ℝ g x v :=
@@ -225,29 +192,30 @@ theorem integral_Icc_fderiv_add_extendByZero_apply_single (hg : ContDiff ℝ 1 g
   have hE : Continuous fun z : s.erase i → ℝ ↦ E z :=
     LinearMap.continuous_of_finiteDimensional _
   -- Along the coordinate `i`, the fundamental theorem of calculus integrates `∂ᵢ g`.
-  have hline : ∀ q : ι → ℝ, ∫ r in Icc (-1 : ℝ) 1, fderiv ℝ g (q + r • v) v =
-      g (q + v) - g (q - v) := by
+  have hline : ∀ q : ι → ℝ, ∫ r in Icc (a ⟨i, hi⟩) (b ⟨i, hi⟩), fderiv ℝ g (q + r • v) v =
+      g (q + b ⟨i, hi⟩ • v) - g (q + a ⟨i, hi⟩ • v) := by
     intro q
-    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num),
+    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab,
       intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun r : ℝ ↦ g (q + r • v))]
-    · simp [sub_eq_add_neg]
     · intro r _
       have h := ((hg.differentiable one_ne_zero) (q + r • v)).hasFDerivAt.comp_hasDerivAt r
         (((hasDerivAt_id r).smul_const v).const_add q)
       simpa [Function.comp_def] using h
     · exact Continuous.intervalIntegrable
         (hcont.comp (continuous_const.add (continuous_id.smul continuous_const))) _ _
-  rw [← (measurePreserving_finsetEraseProdEquiv s hi).setIntegral_preimage_emb
-    (MeasurableEquiv.measurableEmbedding _), finsetEraseProdEquiv_preimage_Icc]
-  simp_rw [add_extendByZero_finsetEraseProdEquiv]
+  have hmp := (measurePreserving_piFinsetSplitAt (fun _ : ι ↦ (volume : Measure ℝ)) hi).symm
+  rw [← volume_pi, ← volume_pi, ← Measure.volume_eq_prod] at hmp
+  rw [← hmp.setIntegral_preimage_emb (MeasurableEquiv.measurableEmbedding _),
+    piFinsetSplitAt_symm_preimage_Icc]
+  simp_rw [add_extendByZero_piFinsetSplitAt_symm]
   rw [Measure.volume_eq_prod, ← setIntegral_prod_swap, setIntegral_prod]
   · refine setIntegral_congr_fun measurableSet_Icc fun z _ ↦ ?_
-    refine (hline (p + E z)).trans ?_
-    rw [add_right_comm, add_sub_right_comm]
+    simp only [Prod.fst_swap, Prod.snd_swap]
+    rw [hline (p + E z), add_right_comm, add_right_comm p (a ⟨i, hi⟩ • v)]
   · refine ContinuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc) ?_
     exact (hcont.comp ((continuous_const.add (hE.comp continuous_fst)).add
       (continuous_snd.smul continuous_const))).continuousOn
 
-end Cube
+end Box
 
 end TauCeti

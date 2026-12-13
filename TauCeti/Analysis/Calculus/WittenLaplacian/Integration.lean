@@ -46,7 +46,7 @@ the plane `p + ℝ^{s₀}` spanned by the directions `s₀ = {i | aᵢ < 0}`, of
   Morse coboundary of a single critical point vanishes.
 * **The cochain identity on a cube.** Over the cube `p + [-1, 1]^s` instead of the plane, the
   integral `TauCeti.euclideanWittenCubeIntegral` of `e^{tf} d_t φ` is, by Stokes' theorem on a
-  coordinate cube (`TauCeti.integral_Icc_fderiv_add_extendByZero_apply_single`), the signed sum
+  coordinate box (`TauCeti.integral_Icc_fderiv_add_extendByZero_apply_single`), the signed sum
   of the integrals of `e^{tf} φ` over the faces `p ± eᵢ + [-1, 1]^{s ∖ {i}}`, `i ∈ s`, with the
   incidences of the boundary orientation
   (`TauCeti.euclideanWittenCubeIntegral_euclideanWittenExtDeriv`). For the Euclidean quartic these
@@ -232,28 +232,6 @@ theorem euclideanWittenCubeIntegral_empty (f : (ι → ℝ) → ℝ) (t : ℝ) (
 
 variable [Fintype ι] [LinearOrder ι]
 
-/-- The weighted Witten differential is exact: `e^{tf} d_t φ = d (e^{tf} φ)`, so the
-`dx^s`-coefficient of `e^{tf} d_t φ` is the signed sum over `i ∈ s` of the partial derivatives
-`∂ᵢ` of the `dx^{s ∖ {i}}`-coefficients of `e^{tf} φ`. -/
-theorem exp_mul_euclideanWittenExtDeriv_apply {f : (ι → ℝ) → ℝ} {φ : (ι → ℝ) → Finset ι → ℝ}
-    {x : ι → ℝ} (hf : DifferentiableAt ℝ f x) (hφ : DifferentiableAt ℝ φ x) (t : ℝ)
-    (s : Finset ι) :
-    Real.exp (t * f x) * euclideanWittenExtDeriv f t φ x s =
-      ∑ i ∈ s, ((ExteriorAlgebra.basisEraseSign i s : ℤ) : ℝ) *
-        fderiv ℝ (fun y ↦ Real.exp (t * f y) * φ y (s.erase i)) x (Pi.single i 1) := by
-  set G : (ι → ℝ) → Finset ι → ℝ := fun y ↦ Real.exp (t * f y) • φ y
-  have hG : DifferentiableAt ℝ G x := ((hf.const_mul t).exp).smul hφ
-  rw [euclideanWittenExtDeriv_apply_eq_exp_smul hf hφ]
-  simp only [euclideanWittenExtDeriv_zero_apply, Pi.smul_apply, smul_eq_mul, ← mul_assoc,
-    ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul, Finset.sum_apply]
-  rw [← Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by
-    simp [Module.Basis.exteriorCreation_apply, hi]]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  have h := fderiv_apply hG (s.erase i)
-  simp only [G, Pi.smul_apply, smul_eq_mul] at h
-  simp only [Module.Basis.exteriorCreation_apply, hi, ↓reduceIte, Units.smul_def, zsmul_eq_mul, h,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-
 /-- **The cochain identity of the Witten integration map.** For `f` and `φ` of class `C¹` with `φ`
 compactly supported, `I_t(d_t φ) = ∫_{p + ℝ^s} e^{tf} d_t φ = 0`: the integrand is the
 `dx^s`-coefficient of the exact form `d (e^{tf} φ)`, a signed sum of derivatives in the
@@ -302,8 +280,12 @@ theorem euclideanWittenCubeIntegral_euclideanWittenExtDeriv {f : (ι → ℝ) �
     ((hf.differentiable one_ne_zero) _) ((hφ.differentiable one_ne_zero) _)]
   rw [integral_finsetSum]
   · refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [integral_const_mul, integral_Icc_fderiv_add_extendByZero_apply_single (hGu _) p hi,
-      integral_sub (hint _ _ _ (hGu _).continuous) (hint _ _ _ (hGu _).continuous)]
+    rw [integral_const_mul, integral_Icc_fderiv_add_extendByZero_apply_single (hGu _) p hi
+      (a := -1) (b := 1) (by norm_num),
+      ← integral_sub (hint _ _ _ (hGu _).continuous) (hint _ _ _ (hGu _).continuous)]
+    -- The faces of the unit cube are unit cubes.
+    simp only [Pi.one_apply, Pi.neg_apply, one_smul, neg_smul, ← sub_eq_add_neg]
+    rfl
   · intro i _
     exact (hint _ _ _ (((hGu _).continuous_fderiv one_ne_zero).clm_apply
       continuous_const)).const_mul _

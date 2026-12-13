@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Faces
 public import TauCeti.Analysis.Calculus.WittenLaplacian.Integration
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Data.Finset.FilterUpdate
+import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
 # The Witten integration map of the Euclidean quartic
@@ -36,13 +38,14 @@ cube integral `TauCeti.euclideanWittenCubeIntegral`.
 
 **The coboundary.** The critical points of index one less joined to `σ` by a trajectory are the
 points `σ[i ↦ ±1]` with `σ i = 0` (`TauCeti.quarticDescends_update`,
-`TauCeti.card_filter_update_eq_zero_add_one`, `TauCeti.exists_eq_update_of_quarticDescends`):
-the centres of the codimension-one faces of the face of `σ`. The coboundary
-`TauCeti.quarticCoboundary` weights `σ[i ↦ ±1]` by `±ε(i, σ⁻¹(0))`, with `ε(i, s)` the shuffle sign
-`ExteriorAlgebra.basisEraseSign i s` of `dx^s = ε(i, s) dxᵢ ∧ dx^{s ∖ {i}}`. This is the
-incidence of the face in the boundary of the cube with its outward-normal-first orientation, the
-outward normal at `σ[i ↦ ±1]` being `±eᵢ`. It squares to zero
-(`TauCeti.quarticCoboundary_comp_quarticCoboundary`): the cellular cochain complex of the cube.
+`TauCeti.card_filter_update_eq_zero_add_one` and `TauCeti.exists_eq_update_of_quarticDescends`,
+in `TauCeti.Analysis.Calculus.Morse.Quartic.Faces`): the centres of the codimension-one faces of
+the face of `σ`. The coboundary `TauCeti.quarticCoboundary` weights `σ[i ↦ ±1]` by
+`±ε(i, σ⁻¹(0))`, with `ε(i, s)` the shuffle sign `ExteriorAlgebra.basisEraseSign i s` of
+`dx^s = ε(i, s) dxᵢ ∧ dx^{s ∖ {i}}`. This is the incidence of the face in the boundary of the cube
+with its outward-normal-first orientation, the outward normal at `σ[i ↦ ±1]` being `±eᵢ`. It
+squares to zero (`TauCeti.quarticCoboundary_comp_quarticCoboundary`): the cellular cochain complex
+of the cube.
 
 **The cochain identity.** For a `C¹` form `φ`, `I_t(d_t φ) = δ (I_t φ)`
 (`TauCeti.quarticWittenIntegral_euclideanWittenExtDeriv`). Since `e^{tf} d_t φ = d (e^{tf} φ)`,
@@ -93,15 +96,6 @@ private theorem coe_update_of_eq_zero [DecidableEq ι] {σ : ι → SignType} {i
     simp [hσ]
   · simp [hk]
 
-private theorem filter_update_eq_zero [Fintype ι] [DecidableEq ι] {σ : ι → SignType} {i : ι}
-    {a : SignType} (ha : a ≠ 0) :
-    ({j | update σ i a j = 0} : Finset ι) = ({j | σ j = 0} : Finset ι).erase i := by
-  ext j
-  by_cases hj : j = i
-  · subst hj
-    simp [ha]
-  · simp [hj]
-
 /-! ### The descending cells -/
 
 /-- The cube `σ + [-1, 1]^{σ⁻¹(0)}` through a critical point `σ` of the Euclidean quartic is the
@@ -111,28 +105,27 @@ private theorem image_add_extendByZero_Icc [Fintype ι] (σ : ι → SignType) :
     (fun z : ({i | σ i = 0} : Finset ι) → ℝ ↦
         (fun i ↦ (σ i : ℝ)) + ExtendByZero.linearMap ℝ ℝ ((↑) : _ → ι) z) '' Set.Icc (-1) 1 =
       Set.univ.pi fun i ↦ if σ i = 0 then Set.Icc (-1) 1 else {(σ i : ℝ)} := by
+  classical
   ext y
   simp only [Set.mem_image, Set.mem_pi, Set.mem_univ, true_implies]
   constructor
   · rintro ⟨z, hz, rfl⟩ i
+    rw [Pi.add_apply, ExtendByZero.linearMap_val_apply]
     by_cases hσ : σ i = 0
     · have hi : i ∈ ({i | σ i = 0} : Finset ι) := by simpa using hσ
-      simp only [hσ, ↓reduceIte, Pi.add_apply, ExtendByZero.linearMap_apply,
-        Function.extend_val_apply hi, SignType.coe_zero, zero_add]
-      exact ⟨hz.1 _, hz.2 _⟩
-    · simp [hσ, ExtendByZero.linearMap_apply]
+      simpa [hσ, hi] using And.intro (hz.1 ⟨i, hi⟩) (hz.2 ⟨i, hi⟩)
+    · simp [hσ]
   · intro hy
     have hz : ∀ j : ({i | σ i = 0} : Finset ι), y j ∈ Set.Icc (-1) 1 := fun j ↦ by
       have h := hy j
       simpa [(Finset.mem_filter.1 j.property).2] using h
     refine ⟨fun j ↦ y j, ⟨fun j ↦ (hz j).1, fun j ↦ (hz j).2⟩, funext fun i ↦ ?_⟩
+    rw [Pi.add_apply, ExtendByZero.linearMap_val_apply]
     by_cases hσ : σ i = 0
-    · have hi : i ∈ ({i | σ i = 0} : Finset ι) := by simpa using hσ
-      simp [hσ, ExtendByZero.linearMap_apply, Function.extend_val_apply hi]
-    · have hi : i ∉ ({i | σ i = 0} : Finset ι) := by simpa using hσ
-      have h := hy i
+    · simp [hσ]
+    · have h := hy i
       simp only [hσ, ↓reduceIte, Set.mem_singleton_iff] at h
-      simp [ExtendByZero.linearMap_apply, Function.extend_val_apply' hi, h]
+      simp [hσ, h]
 
 /-- **The descending cells of the Euclidean quartic.** The closure of the descending manifold of a
 critical point `σ ∈ {-1, 0, 1}^ι` in the cube `[-1, 1]^ι` is the cube `σ + [-1, 1]^{σ⁻¹(0)}`,
@@ -162,56 +155,6 @@ theorem closure_setOf_tendsto_quarticWellSumFlow_atBot [Fintype ι] (σ : ι →
   split_ifs
   · exact closure_Ioo (by norm_num)
   · exact closure_singleton
-
-/-! ### Critical points of index one less -/
-
-/-- Replacing a zero coordinate of a critical point `σ` of the Euclidean quartic by `±1` gives a
-critical point joined to `σ` by a trajectory. -/
-theorem quarticDescends_update [DecidableEq ι] {σ : ι → SignType} {i : ι} (hσ : σ i = 0)
-    {a : SignType} (ha : a ≠ 0) : QuarticDescends σ (update σ i a) := by
-  refine quarticDescends_iff_ne_and_signSpecializes.2
-    ⟨fun h ↦ ha ?_, signSpecializes_iff.2 fun j ↦ ?_⟩
-  · simpa [hσ] using (congrFun h i).symm
-  · by_cases hj : j = i
-    · exact Or.inl (hj ▸ hσ)
-    · exact Or.inr (by simp [hj])
-
-/-- Replacing a zero coordinate of a critical point of the Euclidean quartic by `±1` lowers its
-Morse index, the number of its zero coordinates, by one. -/
-theorem card_filter_update_eq_zero_add_one [Fintype ι] [DecidableEq ι] {σ : ι → SignType}
-    {i : ι} (hσ : σ i = 0) {a : SignType} (ha : a ≠ 0) :
-    #{j | update σ i a j = 0} + 1 = #{j | σ j = 0} := by
-  rw [filter_update_eq_zero ha, Finset.card_erase_add_one (by simpa using hσ)]
-
-/-- Conversely, a critical point `ρ` of the Euclidean quartic joined to `σ` by a trajectory, of
-Morse index one less, is obtained from `σ` by replacing one zero coordinate by `±1`. -/
-theorem exists_eq_update_of_quarticDescends [Fintype ι] [DecidableEq ι] {σ ρ : ι → SignType}
-    (h : QuarticDescends σ ρ) (hcard : #{j | ρ j = 0} + 1 = #{j | σ j = 0}) :
-    ∃ i, σ i = 0 ∧ ρ i ≠ 0 ∧ ρ = update σ i (ρ i) := by
-  have hsub : ({j | ρ j = 0} : Finset ι) ⊆ ({j | σ j = 0} : Finset ι) := fun j hj ↦ by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-    rcases signSpecializes_iff.1 h.signSpecializes j with h' | h'
-    · exact h'
-    · exact h'.trans hj
-  have hsdiff : #(({j | σ j = 0} : Finset ι) \ ({j | ρ j = 0} : Finset ι)) = 1 := by
-    have := Finset.card_sdiff_add_card_eq_card hsub
-    omega
-  obtain ⟨i, hi⟩ := Finset.card_eq_one.1 hsdiff
-  have hmem : ∀ j, j ∈ ({j | σ j = 0} : Finset ι) \ ({j | ρ j = 0} : Finset ι) ↔ j = i := fun j ↦ by
-    rw [hi, Finset.mem_singleton]
-  simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-  obtain ⟨hσi, hρi⟩ := (hmem i).2 rfl
-  refine ⟨i, hσi, hρi, funext fun j ↦ ?_⟩
-  by_cases hj : j = i
-  · subst hj
-    simp
-  · rw [update_of_ne hj]
-    by_cases hσj : σ j = 0
-    · have : ρ j = 0 := by
-        by_contra hρj
-        exact hj ((hmem j).1 ⟨hσj, hρj⟩)
-      rw [this, hσj]
-    · exact h.apply_eq hσj
 
 /-! ### The integration map and the cochain identity -/
 
@@ -273,9 +216,10 @@ theorem quarticCoboundary_comp_quarticCoboundary :
       (c (update (update σ i (-1)) j 1) - c (update (update σ i (-1)) j (-1)))
   calc _ = ∑ i ∈ Z, ∑ j ∈ Z.erase i, ε i Z * ε j (Z.erase i) * T i j := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [quarticCoboundary_apply, quarticCoboundary_apply, filter_update_eq_zero one_ne_zero,
-          filter_update_eq_zero (show (-1 : SignType) ≠ 0 by decide), ← Finset.sum_sub_distrib,
-          Finset.mul_sum]
+        rw [quarticCoboundary_apply, quarticCoboundary_apply,
+          Finset.filter_update_eq_zero _ _ _ one_ne_zero,
+          Finset.filter_update_eq_zero _ _ _ (show (-1 : SignType) ≠ 0 by decide),
+          ← Finset.sum_sub_distrib, Finset.mul_sum]
         exact Finset.sum_congr rfl fun j _ ↦ by ring
     _ = 0 := by
         refine Finset.sum_sum_erase_eq_zero Z fun i hi j hj hij ↦ ?_
@@ -303,8 +247,8 @@ theorem quarticWittenIntegral_euclideanWittenExtDeriv {φ : (ι → ℝ) → Fin
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hσ : σ i = 0 := (Finset.mem_filter.1 hi).2
   rw [quarticWittenIntegral_def, quarticWittenIntegral_def, coe_update_of_eq_zero hσ,
-    coe_update_of_eq_zero hσ, filter_update_eq_zero one_ne_zero,
-    filter_update_eq_zero (show (-1 : SignType) ≠ 0 by decide)]
+    coe_update_of_eq_zero hσ, Finset.filter_update_eq_zero _ _ _ one_ne_zero,
+    Finset.filter_update_eq_zero _ _ _ (show (-1 : SignType) ≠ 0 by decide)]
   simp [sub_eq_add_neg, Pi.single_neg]
 
 end TauCeti
