@@ -55,13 +55,13 @@ lie in `H`, so `H` is the whole group.
 
 ## Main results
 
-* `Ideal.map_eq_one_of_coe_eq_transvectionUnit`: `κ` kills the elementary matrices at level `I`.
 * `Ideal.transvectionUnit_mem_conjStabilizer`: for `n ≥ 2`, the elementary matrices off the first
   column and the last row lie in `N` (cases of Lemma 9.4).
 * `Ideal.leftCornerGL_mem_leftMultipliers`, `Ideal.mem_leftMultipliers_of_forall_apply_last`,
   `Ideal.leftCornerGL_mem_leftMultipliers_of_map_eq_one`: the left corner matrices at level `I`
   are left multipliers (Lemma 9.1 a)).
-* `Ideal.mul_mul_inv_mem_leftMultipliers`: `N` normalizes `H` (Lemma 9.1 b)).
+* `Ideal.mul_mul_inv_mem_leftMultipliers`: `N` normalizes `H` (Lemma 9.1 b)), by
+  `OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype`.
 * `Ideal.leftMultipliers_standardFormValueOneHom_eq_top`: if every matrix of `GL_{n+1}(A, I)`
   has a standard form and `N` contains the signed cyclic permutation matrix, then `H` is the whole
   group (Lemma 9.2).
@@ -151,7 +151,8 @@ theorem StandardForm.exists_value_eq_transvectionUnit_conj {i j : Fin (n + 1)} (
       (transvectionUnit hij r)⁻¹ = leftCornerGL (transvectionUnit h₁ r * (s.a : GL (Fin n) A) *
         (transvectionUnit h₁ r)⁻¹)
         ((transvectionUnit h₁ r : Matrix (Fin n) (Fin n) A) *ᵥ s.y) := by
-    rw [transvectionUnit_castSucc_eq_leftCornerGL h₁, leftCornerGL_mul_leftCornerGL_mul_inv]
+    rw [transvectionUnit_congr hij ((Fin.castLE_injective n.le_succ).ne h₁) rfl rfl,
+      ← stabilizeGL_transvectionUnit, ← leftCornerGL_zero, leftCornerGL_mul_leftCornerGL_mul_inv]
   have eR : transvectionUnit hij r * rightCornerGL (s.b : GL (Fin n) A) s.p *
       (transvectionUnit hij r)⁻¹ = rightCornerGL (transvectionUnit h₂ r * (s.b : GL (Fin n) A) *
         (transvectionUnit h₂ r)⁻¹) (s.p ᵥ* (((transvectionUnit h₂ r)⁻¹ : GL (Fin n) A) :
@@ -173,82 +174,6 @@ theorem StandardForm.exists_value_eq_transvectionUnit_conj {i j : Fin (n + 1)} (
   · rw [StandardForm.value_def, StandardForm.value_def]
     exact congr_arg₂ (· * ·) (hconj _ (transvectionUnit_mem_elementarySubgroup h₁ r) _ _ rfl)
       (hconj _ (transvectionUnit_mem_elementarySubgroup h₂ r) _ _ rfl)
-
-include hrel in
-/-- `κ` kills the elementary matrices of the first row at level `I`: for `t = 0` the oriented
-relation at the first index relates `e_{0,j}(c)` to the identity. -/
-theorem map_eq_one_of_coe_eq_transvectionUnit_row_zero {j : Fin n} (hj : 0 ≠ j) {c : A}
-    (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin n) A) = transvectionUnit hj c) : κ x = 1 := by
-  refine (hrel 0 I.zero_mem x 1 <| orientedRel_def.2 ⟨Matrix.single 0 j c,
-    by rw [Matrix.single_apply_of_col_ne _ _ hj.symm]; exact I.zero_mem, ?_, ?_⟩).trans (map_one κ)
-  · rw [hx, coe_transvectionUnit_eq_one_add_single]
-    ext k l
-    simp only [Matrix.add_apply, Matrix.mul_diagonal, Matrix.single_apply]
-    split_ifs with h
-    · rw [Pi.mulSingle_eq_of_ne (h.2 ▸ hj.symm), mul_one]
-    · rw [zero_mul]
-  · ext k l
-    simp only [Matrix.add_apply, Matrix.diagonal_mul, OneMemClass.coe_one, Units.val_one,
-      add_eq_left]
-    rcases eq_or_ne k 0 with rfl | hk
-    · rw [Pi.mulSingle_eq_same, zero_mul]
-    · rw [Matrix.single_apply_of_row_ne hk.symm, mul_zero]
-
-include hrel in
-/-- `κ` kills the elementary matrices of the first column at level `I`: for `t = 0` the oriented
-relation at the first index relates the identity to `e_{i,0}(c)`. -/
-theorem map_eq_one_of_coe_eq_transvectionUnit_col_zero {i : Fin n} (hi : i ≠ 0) {c : A}
-    (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin n) A) = transvectionUnit hi c) : κ x = 1 := by
-  refine ((hrel 0 I.zero_mem 1 x <| orientedRel_def.2 ⟨Matrix.single i 0 c,
-    by rw [Matrix.single_apply_of_row_ne hi]; exact I.zero_mem, ?_, ?_⟩).symm.trans (map_one κ))
-  · ext k l
-    simp only [Matrix.add_apply, Matrix.mul_diagonal, OneMemClass.coe_one, Units.val_one,
-      add_eq_left]
-    rcases eq_or_ne l 0 with rfl | hl
-    · rw [Pi.mulSingle_eq_same, mul_zero]
-    · rw [Matrix.single_apply_of_col_ne _ _ hl.symm, zero_mul]
-  · rw [hx, coe_transvectionUnit_eq_one_add_single]
-    ext k l
-    simp only [Matrix.add_apply, Matrix.diagonal_mul, Matrix.single_apply]
-    split_ifs with h
-    · rw [Pi.mulSingle_eq_of_ne (h.1 ▸ hi), one_mul]
-    · rw [mul_zero]
-
-include hrel hconj in
-/-- **`κ` kills the elementary matrices at level `I`.** The elementary matrices of the first row
-and column are killed by `Ideal.map_eq_one_of_coe_eq_transvectionUnit_row_zero` and
-`Ideal.map_eq_one_of_coe_eq_transvectionUnit_col_zero`, and every other elementary matrix
-`e_{i,j}(c)` is the commutator of `e_{i,0}(c)` with `e_{0,j}(1)`, on which `κ` is trivial by its
-invariance under conjugation. -/
-theorem map_eq_one_of_coe_eq_transvectionUnit {i j : Fin n} (hij : i ≠ j) {c : A}
-    (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin n) A) = transvectionUnit hij c) : κ x = 1 := by
-  rcases eq_or_ne i 0 with rfl | hi
-  · exact map_eq_one_of_coe_eq_transvectionUnit_row_zero hrel hij x hx
-  rcases eq_or_ne j 0 with rfl | hj
-  · exact map_eq_one_of_coe_eq_transvectionUnit_col_zero hrel hij x hx
-  have hc : c ∈ I := by
-    have := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 x.property i j
-    rwa [hx, coe_transvectionUnit_apply_same, Matrix.one_apply_ne hij, sub_zero] at this
-  have hX : transvectionUnit hi c ∈
-      (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker := by
-    rw [MonoidHom.mem_ker, map_transvectionUnit, Ideal.Quotient.eq_zero_iff_mem.2 hc,
-      transvectionUnit_zero]
-  have hY := (MonoidHom.normal_ker _).conj_mem _ (inv_mem hX) (transvectionUnit hj.symm 1)
-  have hcomm := commutatorElement_transvectionUnit hi hj.symm hij c 1
-  rw [mul_one] at hcomm
-  have hxXY : x = ⟨_, hX⟩ * ⟨_, hY⟩ := Subtype.ext <| by
-    rw [hx, ← hcomm, commutatorElement_def]
-    simp only [Subgroup.coe_mul, mul_assoc]
-  have hX₁ := map_eq_one_of_coe_eq_transvectionUnit_col_zero hrel hi ⟨_, hX⟩ rfl
-  rw [hxXY, map_mul, hX₁, one_mul,
-    hconj _ (transvectionUnit_mem_elementarySubgroup hj.symm 1) ⟨_, inv_mem hX⟩ ⟨_, hY⟩ rfl]
-  calc κ ⟨_, inv_mem hX⟩ = κ ⟨_, inv_mem hX⟩ * κ ⟨_, hX⟩ := by rw [hX₁, mul_one]
-    _ = 1 := by
-      rw [← map_mul, ← map_one κ]
-      exact congr_arg κ (Subtype.ext (inv_mul_cancel _))
 
 include hconj in
 /-- If `κ` kills the elementary matrices at level `I`, conjugation by the first-row elementary
@@ -278,8 +203,9 @@ theorem StandardForm.exists_value_eq_transvectionUnit_zero_conj
       (transvectionUnit hj₀ r)⁻¹ = leftCornerGL (transvectionUnit h₁ r * (s.a : GL (Fin n) A) *
         (transvectionUnit h₁ r)⁻¹)
         ((transvectionUnit h₁ r : Matrix (Fin n) (Fin n) A) *ᵥ s.y) := by
-    rw [transvectionUnit_congr hj₀ ((Fin.castSucc_injective n).ne h₁) Fin.castSucc_zero.symm rfl,
-      transvectionUnit_castSucc_eq_leftCornerGL h₁, leftCornerGL_mul_leftCornerGL_mul_inv]
+    rw [transvectionUnit_congr hj₀ ((Fin.castLE_injective n.le_succ).ne h₁)
+        Fin.castSucc_zero.symm rfl, ← stabilizeGL_transvectionUnit, ← leftCornerGL_zero,
+      leftCornerGL_mul_leftCornerGL_mul_inv]
   have eR : transvectionUnit hj₀ r * rightCornerGL (s.b : GL (Fin n) A) s.p *
       (transvectionUnit hj₀ r)⁻¹ = rightCornerGL (s.b : GL (Fin n) A) (s.p + Pi.single j₂ r ᵥ*
         ((s.b : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) - Pi.single j₂ r) := by
@@ -352,8 +278,8 @@ theorem StandardForm.exists_value_eq_transvectionUnit_last_conj
       (transvectionUnit hi r)⁻¹ = leftCornerGL (transvectionUnit h₁ (r * s.t)) 0 *
         transvectionUnit Fin.last_pos'.ne' s.t := by
     rw [mul_inv_eq_iff_eq_mul.1 (commutatorElement_transvectionUnit hi Fin.last_pos'.ne' hi₀ r s.t),
-      transvectionUnit_congr hi₀ ((Fin.castSucc_injective n).ne h₁) rfl Fin.castSucc_zero.symm,
-      transvectionUnit_castSucc_eq_leftCornerGL h₁]
+      transvectionUnit_congr hi₀ ((Fin.castLE_injective n.le_succ).ne h₁) rfl
+        Fin.castSucc_zero.symm, ← stabilizeGL_transvectionUnit, ← leftCornerGL_zero]
   refine ⟨⟨s.a * ⟨_, hkI⟩,
     s.y + Pi.single i₁ r - ((s.a : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ Pi.single i₁ r,
     s.t, ⟨_, (MonoidHom.normal_ker _).conj_mem _ s.b.property (transvectionUnit h₂ r)⟩,
@@ -476,26 +402,16 @@ theorem mem_leftMultipliers_of_forall_apply_last
 
 /-- **The conjugation stabilizer normalizes the left multipliers** (Bass–Milnor–Serre,
 Lemma 9.1 b)): conjugating a left multiplier by a matrix of `GL_{n+1}(A)` that preserves every
-value of the value function gives a left multiplier. -/
+value of the value function gives a left multiplier. This is
+`OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype` for the normal subgroup `GL_{n+1}(A, I)`. -/
 theorem mul_mul_inv_mem_leftMultipliers {g : GL (Fin (n + 1)) A}
     (hg : g ∈ conjStabilizer (I.standardFormValue κ))
     {h : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker}
     (hh : h ∈ (I.standardFormValueOneHom κ hrel hconj).leftMultipliers) :
     ⟨g * h * g⁻¹, (MonoidHom.normal_ker _).conj_mem _ h.property g⟩ ∈
-      (I.standardFormValueOneHom κ hrel hconj).leftMultipliers := by
-  refine OneHom.mem_leftMultipliers_iff.2 fun x ↦ ?_
-  have hginv := (conjStabilizer (I.standardFormValue κ)).inv_mem hg
-  have hx : g⁻¹ * (x : GL (Fin (n + 1)) A) * g⁻¹⁻¹ ∈
-      (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker :=
-    (MonoidHom.normal_ker _).conj_mem _ x.property g⁻¹
-  have key := OneHom.mem_leftMultipliers_iff.1 hh ⟨_, hx⟩
-  simp only [standardFormValueOneHom_apply, Subgroup.coe_mul] at key ⊢
-  calc I.standardFormValue κ (g * h * g⁻¹ * x)
-      = I.standardFormValue κ (g * (h * (g⁻¹ * x * g⁻¹⁻¹)) * g⁻¹) := by congr 1; group
-    _ = I.standardFormValue κ h * I.standardFormValue κ x := by
-      rw [mem_conjStabilizer_iff.1 hg, key, mem_conjStabilizer_iff.1 hginv]
-    _ = I.standardFormValue κ (g * h * g⁻¹) * I.standardFormValue κ x := by
-      rw [mem_conjStabilizer_iff.1 hg]
+      (I.standardFormValueOneHom κ hrel hconj).leftMultipliers :=
+  OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype
+    ⟨I.standardFormValue κ, standardFormValue_one κ hrel hconj⟩ hg hh
 
 /-- If conjugation by the signed cyclic permutation matrix `σ` preserves the values of the value
 function, then a lower left elementary matrix `e_{n,0}(t)` of `GL_{n+1}(A, I)` is a left
@@ -533,8 +449,8 @@ theorem transvectionUnit_mem_leftMultipliers
           transvectionUnit_zero]
       convert leftCornerGL_mem_leftMultipliers_of_map_eq_one hrel hconj ⟨_, hkI⟩
         (fun _ ↦ I.zero_mem) (map_eq_one_of_coe_eq_transvectionUnit hrel hconj h0k _ rfl) using 2
-      rw [transvectionUnit_congr _ ((Fin.castSucc_injective n).ne h0k) Fin.castSucc_zero.symm
-        hk.symm, transvectionUnit_castSucc_eq_leftCornerGL h0k]
+      rw [transvectionUnit_congr _ ((Fin.castLE_injective n.le_succ).ne h0k)
+        Fin.castSucc_zero.symm hk.symm, ← stabilizeGL_transvectionUnit, ← leftCornerGL_zero]
       rfl
   convert mul_mul_inv_mem_leftMultipliers hrel hconj hσ hL using 2
   dsimp only

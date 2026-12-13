@@ -17,10 +17,11 @@ corner matrix `R(b, p) = [[1, p], [0, b]]` in `GL (n + 1) A` are the matrices wh
 respectively first column, is the standard one. This file records how they behave under the
 conjugations used to compare standard forms (Bass–Milnor–Serre, §9):
 
-* an elementary matrix of size `n + 1` whose two indices avoid the last index is the left corner
-  matrix `L(e, 0)` of an elementary matrix `e` of size `n`, and one whose two indices avoid `0`
-  is a right corner matrix `R(e, 0)`; an elementary matrix `e_{i,n}(t)` of the last column is
-  `L(1, y)`, and one `e_{0,j}(t)` of the first row is `R(1, p)`;
+* an elementary matrix of size `n + 1` whose two indices avoid `0` is the right corner matrix
+  `R(e, 0)` of an elementary matrix `e` of size `n`; an elementary matrix `e_{i,n}(t)` of the
+  last column is `L(1, y)`, and one `e_{0,j}(t)` of the first row is `R(1, p)`. One whose two
+  indices avoid the last index is the left corner matrix `L(e, 0)`, the stabilization of `e`
+  (`TauCeti.leftCornerGL_zero` and `TauCeti.stabilizeGL_transvectionUnit`);
 * for the elementary signed cyclic permutation matrix `σ = TauCeti.signedCycleGL n`, the
   conjugation `x ↦ σ⁻¹ x σ` carries `L(a, 0)` to `R(a, 0)` and the lower left elementary matrix
   `e_{n,0}(t)` to `e_{0,1}(-t)`;
@@ -42,16 +43,6 @@ namespace TauCeti
 variable {A : Type*} [Ring A] {n : ℕ}
 
 /-! ### Elementary matrices as corner matrices -/
-
-/-- An elementary matrix at two of the first `n` indices is the left corner matrix of the
-elementary matrix of size `n` at those indices. -/
-theorem transvectionUnit_castSucc_eq_leftCornerGL {i j : Fin n} (hij : i ≠ j) (t : A) :
-    transvectionUnit (Fin.castSucc_injective n |>.ne hij) t =
-      leftCornerGL (transvectionUnit hij t) 0 := by
-  ext k l
-  induction k using Fin.lastCases <;> induction l using Fin.lastCases <;>
-    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
-      Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
 
 /-- An elementary matrix at two of the last `n` indices is the right corner matrix of the
 elementary matrix of size `n` at those indices. -/
