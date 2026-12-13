@@ -142,7 +142,7 @@ theorem isSmoothMorphism_iff_smallExtensions (η : F ⟶ G) :
       Function.Surjective (relativeLiftingMap η f) := by
   refine ⟨fun h _ _ f hf ↦ h f hf.surjective, ?_⟩
   intro h B A f hf
-  by_cases hker : RingHom.ker f.hom.left.hom = ⊥
+  by_cases hker : RingHom.ker (f.hom.left.hom : B.obj.left →+* A.obj.left) = ⊥
   · have := ArtinLocalAlg.isIso_of_bijective f ⟨(RingHom.injective_iff_ker_eq_bot _).mpr hker, hf⟩
     exact relativeLiftingMap_surjective_of_isIso η f
   · have hfactor := multiplicativeClosure_smallExtension f hf hker

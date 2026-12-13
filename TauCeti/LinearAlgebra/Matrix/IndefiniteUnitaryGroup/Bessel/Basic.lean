@@ -49,6 +49,8 @@ products of the frame with its image under `γ`.
   block is invertible, and `middleGram N` is invertible for a unit `N`.
 * `TauCeti.splitGram_middleGram_one_mul_self`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is an involution.
+* `TauCeti.splitGram_middleGram_one_mem_unitary`: the split form with middle Gram matrix
+  `diag(1_κ, -1)` is unitary.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `Matrix.frameColumns_gram`, `Matrix.frameColumns_gram_self`: the frame Gram matrices as
   pairings of selected columns of the identity and their translates.
@@ -85,7 +87,8 @@ products of the frame with its image under `γ`.
   an isometry fixing `e*_a`, respectively `e_a`, has the row `e_a`, respectively `e*_a`, of `1`;
   `TauCeti.apply_inl_row_of_mem_floorFixingSubgroup`,
   `TauCeti.apply_eStar_of_mem_floorFixingSubgroup`: the rows at `e_a` and `e*_a` of an element of
-  `H_l` are those of `1` for `a < l`.
+  `H_l` are those of `1` for `a < l`; `TauCeti.apply_row_of_mem_floorFixingSubgroup`: for
+  `l ≤ ϱ`, so are all its rows of floor below `l`.
 * `TauCeti.mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)`, the entry
   at `(z, e*_b)` of a frame-fixing isometry is killed by `N`, and is `0` when `N` is not a zero
@@ -159,6 +162,16 @@ variable {ϱ} (T : Matrix μ μ R)
 
 end SplitGram
 
+/-- Mapping a split Gram matrix maps its middle block and leaves the hyperbolic pairs unchanged. -/
+@[simp]
+theorem map_splitGram {R A F : Type*} [Zero R] [One R] [Zero A] [One A] [FunLike F R A]
+    [ZeroHomClass F R A] [OneHomClass F R A] (f : F) (ϱ : ℕ) {μ : Type*}
+    (T : Matrix μ μ R) : (splitGram ϱ T).map f = splitGram ϱ (T.map f) := by
+  have h (a b : Fin ϱ) : f ((1 : Matrix (Fin ϱ) (Fin ϱ) R) a b) =
+      (1 : Matrix (Fin ϱ) (Fin ϱ) A) a b :=
+    congrFun₂ (Matrix.map_one f (map_zero f) (map_one f)) a b
+  ext (a | i | a) (b | j | b) <;> simp [Matrix.map_apply, h]
+
 /-- The split form of a hermitian matrix is hermitian. -/
 theorem isHermitian_splitGram {R : Type*} [NonAssocSemiring R] [StarRing R] {ϱ : ℕ} {μ : Type*}
     {T : Matrix μ μ R} (hT : T.IsHermitian) : (splitGram ϱ T).IsHermitian := by
@@ -223,6 +236,15 @@ theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : 
   rw [splitGram_mul_splitGram]
   ext (a | (k | u) | a) (b | (l | v) | b) <;>
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- The split form of `diag(1_κ, -1)` is unitary: it is hermitian and squares to `1`. -/
+theorem splitGram_middleGram_one_mem_unitary {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
+    {κ : Type*} [Fintype κ] [DecidableEq κ] :
+    splitGram ϱ (middleGram (κ := κ) (1 : R)) ∈
+      unitary (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
+  rw [Unitary.mem_iff, star_eq_conjTranspose,
+    (isHermitian_splitGram (isHermitian_middleGram (κ := κ) (star_one R))).eq]
+  exact ⟨splitGram_middleGram_one_mul_self, splitGram_middleGram_one_mul_self⟩
 
 section LevelFloorFrame
 
@@ -870,6 +892,18 @@ theorem apply_inl_row_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a) k :=
   apply_inl_row_of_forall_apply_eStar
     (fun m ↦ (mem_floorFixingSubgroup ϱ T).1 hs m _ (by simpa using ha)) k
+
+/-- For `l ≤ ϱ`, the rows of floor below `l` of an element of `H_l` are those of `1`. -/
+theorem apply_row_of_mem_floorFixingSubgroup {l : ℕ} (hl : l ≤ ϱ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
+    {k : BesselIndex ϱ κ} (hk : besselFloor k < l) (j : BesselIndex ϱ κ) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j := by
+  rcases k with c | (r | ⟨⟩) | c
+  · exact apply_inl_row_of_mem_floorFixingSubgroup hs (by simpa using hk) j
+  · simp only [besselFloor_x] at hk; omega
+  · simp only [besselFloor_z] at hk; omega
+  · exact apply_eStar_of_mem_floorFixingSubgroup hs (by simpa using hk) j
 
 end Entries
 

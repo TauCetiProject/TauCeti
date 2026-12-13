@@ -63,7 +63,7 @@ def normOneAutomorphicCharacters :
   carrier := {ν | ∀ x : normOneIdeles (maximalRealSubfield E) E,
     x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1}
   mul_mem' {ν ν'} hν hν' x hx := by
-    rw [ContinuousMonoidHom.mul_apply, hν x hx, hν' x hx, mul_one]
+    rw [mul_apply, hν x hx, hν' x hx, mul_one]
   one_mem' _ _ := rfl
   inv_mem' {ν} hν x hx := by simp [hν x hx]
 

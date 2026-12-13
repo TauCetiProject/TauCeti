@@ -43,6 +43,35 @@ open scoped ENNReal NNReal lp
 
 namespace TauCeti.ProjectionFamily
 
+section General
+
+variable {ι 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] (D : ProjectionFamily ι 𝕜 E)
+
+/-- A closed-unit-ball coefficient bound controls finite integer-unit sign transforms with
+exactly the same constant. -/
+theorem norm_sum_units_smul_component_le_of_coefficient_bound {C : ℝ≥0}
+    (hC : ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
+      ‖∑ i ∈ s, a i • D.component i x‖ ≤ C * ‖D.partialSum s x‖)
+    (s : Finset ι) (x : E) (ε : s → ℤˣ) :
+    ‖∑ i : s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
+  classical
+  let a : ι → 𝕜 := fun i ↦ if hi : i ∈ s then ((ε ⟨i, hi⟩ : ℤ) : 𝕜) else 1
+  have ha (i : ι) : ‖a i‖ ≤ 1 := by
+    dsimp only [a]
+    split_ifs with hi
+    · rcases Int.units_eq_one_or (ε ⟨i, hi⟩) with h | h <;> simp [h]
+    · simp
+  have heq : ∑ i : s, ε i • D.component i x = ∑ i ∈ s, a i • D.component i x := by
+    rw [← s.sum_coe_sort]
+    apply Finset.sum_congr rfl
+    intro i _
+    simp [a, i.property, Units.smul_def, Int.cast_smul_eq_zsmul]
+  rw [heq]
+  exact hC s x a ha
+
+end General
+
 variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   (D : ProjectionFamily ι 𝕜 E)
 
@@ -54,6 +83,28 @@ theorem norm_sum_smul_le_of_partialSum_bound {C : ℝ}
   have h := norm_sum_smul_le_four_mul
     (fun t _ ↦ by simpa using (D.partialSum t).le_of_opNorm_le (hC t) x) hM ha
   exact h.trans_eq (by ring)
+
+/-- A bound on all finite projections controls the operator norms of finite signed sums. -/
+theorem norm_sum_units_smul_component_le_of_partialSum_bound {C : ℝ}
+    (hC : ∀ s : Finset ι, ‖D.partialSum s‖ ≤ C) (s : Finset ι) (ε : s → ℤˣ) :
+    ‖∑ i : s, ε i • D.component i‖ ≤ 4 * C := by
+  classical
+  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC ∅)
+  let a : ι → 𝕜 := fun i ↦ if hi : i ∈ s then ((ε ⟨i, hi⟩ : ℤ) : 𝕜) else 0
+  have ha (i : ι) (hi : i ∈ s) : ‖a i‖ ≤ 1 := by
+    rcases Int.units_eq_one_or (ε ⟨i, hi⟩) with h | h <;> simp [a, hi, h]
+  have heq : ∑ i : s, ε i • D.component i = ∑ i ∈ s, a i • D.component i := by
+    calc
+      _ = ∑ i : s, a i • D.component i := by
+        apply Finset.sum_congr rfl
+        intro i _
+        simp [a, i.property, Units.smul_def, Int.cast_smul_eq_zsmul]
+      _ = _ := Finset.sum_coe_sort s (fun i ↦ a i • D.component i)
+  rw [heq]
+  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+  intro x
+  simpa only [sum_apply, smul_apply, mul_one] using
+    D.norm_sum_smul_le_of_partialSum_bound hC s zero_le_one ha x
 
 /-- Density and a finite closed-unit-ball coefficient bound imply unconditionality, without
 completeness. The denominator is the norm of the unweighted sum over the same finite set. -/

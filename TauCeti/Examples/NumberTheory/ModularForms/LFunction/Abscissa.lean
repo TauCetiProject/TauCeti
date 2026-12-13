@@ -12,6 +12,8 @@ import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Complex
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.Divisor.PowerSum
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import TauCeti.NumberTheory.ModularForms.LFunction.Abscissa
+import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 
 /-!
 # Checks for the abscissa of convergence
@@ -23,6 +25,14 @@ absolute convergence is `4`: the bound `k` of
 weight `4`. As real `x ↓ 4`, `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3`, where `L(E₄, x)` is
 Mathlib's `LSeries` of the coefficients. `E₄` is not a cusp form: its constant coefficient
 is `1`.
+
+* For `Δ` the cusp bound `(k + 1) / 2 = 13 / 2` (`CuspForm.abscissaOfAbsConv_qExpansion_coeff_le`)
+  gives the safe bound `7`, and the bound `k = 12` of
+  `TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` also holds. The
+  abscissa of `Δ` is not `12`: that bound is not attained, and it does not replace the cusp bound.
+* In weight one the bound is `1`.
+* The zero form, and every form of weight `0`, has abscissa `⊥ = -∞`, which satisfies every upper
+  bound.
 -/
 
 public section
@@ -91,3 +101,39 @@ example (f : CuspForm 𝒮ℒ 4) : ⇑f ≠ ⇑E₄ := fun h ↦ by
   exact one_ne_zero h0
 
 end TauCeti.Examples.EisensteinAbscissa
+
+namespace TauCeti.Examples.CuspAbscissa
+
+open CongruenceSubgroup Matrix.SpecialLinearGroup _root_.LSeries
+
+/-- For `Δ` the cusp bound gives abscissa at most `13 / 2 ≤ 7`, the bound `k = 12` holds as well,
+and the abscissa is not `12`. -/
+example : abscissaOfAbsConv (fun n ↦ (qExpansion 1 CuspForm.discriminant).coeff n) ≤
+      ((7 : ℝ) : EReal) ∧
+    abscissaOfAbsConv (fun n ↦ (qExpansion 1 CuspForm.discriminant).coeff n) ≤
+      ((12 : ℝ) : EReal) ∧
+    abscissaOfAbsConv (fun n ↦ (qExpansion 1 CuspForm.discriminant).coeff n) ≠
+      ((12 : ℝ) : EReal) := by
+  have h := CuspForm.abscissaOfAbsConv_qExpansion_coeff_le CuspForm.discriminant
+  rw [Subgroup.strictWidthInfty_SL2Z] at h
+  have h₁₂ := TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le (N := 1)
+    (Subgroup.map_le_range _ _) CuspForm.discriminant
+  refine ⟨h.trans (EReal.coe_le_coe_iff.mpr (by norm_num)), by simpa using h₁₂,
+    (h.trans_lt (EReal.coe_lt_coe_iff.mpr (by norm_num))).ne⟩
+
+/-- In weight one the bound is `1`. -/
+example {N : ℕ} [NeZero N] (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) 1) :
+    abscissaOfAbsConv (fun n ↦ (qExpansion 1 f).coeff n) ≤ ((1 : ℝ) : EReal) := by
+  simpa using TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le le_rfl f
+
+/-- The zero form, and every form of weight `0`, has abscissa `⊥`. -/
+example {N : ℕ} [NeZero N] {k : ℤ} (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) 0) :
+    abscissaOfAbsConv
+        (fun n ↦ (qExpansion 1 (0 : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff n) = ⊥ ∧
+      abscissaOfAbsConv (fun n ↦ (qExpansion 1 f).coeff n) = ⊥ := by
+  refine ⟨?_, ModularForm.abscissaOfAbsConv_qExpansion_coeff_eq_bot_of_weight_nonpos le_rfl f⟩
+  simp only [FunLike.coe_zero, qExpansion_zero, map_zero]
+  exact eq_bot_iff.mpr (abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable' fun _ _ ↦
+    LSeriesSummable_zero)
+
+end TauCeti.Examples.CuspAbscissa

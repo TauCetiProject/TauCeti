@@ -116,6 +116,12 @@ def signMatrix : Matrix ι ι ℂ := diagonal fun i ↦ ((ε i : ℤ) : ℂ)
 omit [Fintype ι] in
 theorem signMatrix_eq_diagonal : signMatrix ε = diagonal fun i ↦ ((ε i : ℤ) : ℂ) := (rfl)
 
+omit [Fintype ι] in
+/-- The sign matrix of the constant sign vector `1` is the identity matrix. -/
+@[simp]
+theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
+  simp [signMatrix_eq_diagonal]
+
 /-- The unitary group `U(ε)` of the hermitian form `star x ⬝ᵥ diag(ε) *ᵥ y` on `ι → ℂ`. -/
 abbrev unitaryGroup : Subgroup (GL ι ℂ) := Matrix.unitaryGroupOf (signMatrix ε)
 
@@ -200,11 +206,9 @@ theorem diagonal_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ) (d : ι → ℂ
 matrix `diag 1` is the identity, which commutes with every matrix. -/
 @[simp]
 theorem blockDiagonalSubalgebra_one : blockDiagonalSubalgebra (1 : ι → ℤˣ) = ⊤ := by
-  have h1 : signMatrix (1 : ι → ℤˣ) = 1 := by
-    simp [signMatrix_eq_diagonal]
   rw [eq_top_iff]
   intro x _
-  rw [mem_blockDiagonalSubalgebra, h1]
+  rw [mem_blockDiagonalSubalgebra, signMatrix_one]
   exact Commute.one_right x
 
 /-- The diagonal matrix `diag t` preserves the form `diag ε`: on each diagonal entry,

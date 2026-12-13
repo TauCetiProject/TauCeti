@@ -72,6 +72,14 @@ theorem component_component [DecidableEq ι] (i j : ι) (x : E) :
   rw [← mul_apply_eq_comp, D.orthogonal.mul_eq]
   split_ifs <;> rfl
 
+/-- Applying a continuous linear map to a finite projection pairs each component with itself. -/
+theorem apply_partialSum_eq_sum {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (f : E →L[𝕜] F) (s : Finset ι) (x : E) :
+    f (D.partialSum s x) = ∑ i : s, (f.comp (D.component i)) (D.component i x) := by
+  classical
+  simp only [ContinuousLinearMap.comp_apply, D.component_component, ite_true, ← map_sum]
+  rw [Finset.sum_coe_sort s (fun i ↦ D.component i x), partialSum_apply]
+
 /-- A component of a finite projection is retained exactly when its index is present. -/
 theorem component_partialSum [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
     D.component i (D.partialSum s x) = if i ∈ s then D.component i x else 0 := by
@@ -96,6 +104,30 @@ theorem partialSum_component [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
       ContinuousLinearMap.comp_apply] using h
   · simpa only [Finset.inter_singleton, ite_eq_right hi, partialSum_singleton, partialSum_empty,
       ContinuousLinearMap.comp_apply, zero_apply] using h
+
+/-- A component of a finite weighted component sum is its weighted component when present. -/
+theorem component_sum_smul_component [DecidableEq ι] (s : Finset ι) (a : ι → 𝕜)
+    (i : ι) (x : E) :
+    D.component i (∑ j ∈ s, a j • D.component j x) =
+      if i ∈ s then a i • D.component i x else 0 := by
+  simp only [map_sum, map_smul, D.component_component, smul_ite, smul_zero]
+  simp [Finset.sum_ite_eq]
+
+/-- A finite projection fixes every scalar-weighted sum of its components. -/
+theorem partialSum_sum_smul_component (s : Finset ι) (a : ι → 𝕜) (x : E) :
+    D.partialSum s (∑ i ∈ s, a i • D.component i x) =
+      ∑ i ∈ s, a i • D.component i x := by
+  classical
+  simp [map_sum, D.partialSum_component]
+
+/-- Finite component transforms compose by multiplying their scalar coefficients. -/
+theorem sum_smul_component_sum_smul_component (s : Finset ι) (a b : ι → 𝕜) (x : E) :
+    ∑ i ∈ s, a i • D.component i (∑ j ∈ s, b j • D.component j x) =
+      ∑ i ∈ s, (a i * b i) • D.component i x := by
+  classical
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [D.component_sum_smul_component, ite_eq_left hi, smul_smul]
 
 /-- The finite sums of ranges, represented as ranges of finite projections. -/
 def finiteSumsOfRanges : Set E := {x | ∃ s : Finset ι, ∃ y : E, x = D.partialSum s y}
@@ -184,6 +216,19 @@ theorem unconditional_of_dense_of_bound (hd : Dense D.finiteSumsOfRanges) {C : �
       ((D.eventually_partialSum_eq hy).mono fun _ hs ↦ hs.symm)) x
   simpa only [HasSum, SummationFilter.unconditional_filter, partialSum_apply,
     ContinuousLinearMap.id_apply] using h
+
+/-- Density of finite component sums and two-sided bounds through a common real-valued
+quantity imply unconditionality. Completeness is not needed. -/
+theorem unconditional_of_dense_of_two_sided_bound
+    (hd : Dense D.finiteSumsOfRanges) {m : Finset ι → E → ℝ} {A B : ℝ≥0}
+    (hA : ∀ s x, m s x ≤ A * ‖x‖)
+    (hB : ∀ s x, ‖D.partialSum s x‖ ≤ B * m s x) : D.Unconditional := by
+  apply D.unconditional_of_dense_of_bound hd (C := B * A)
+  intro s
+  apply (D.partialSum s).opNorm_le_bound (by positivity)
+  intro x
+  exact (hB s x).trans
+    ((mul_le_mul_of_nonneg_left (hA s x) B.coe_nonneg).trans_eq (by ring))
 
 /-- If finite sums of components are dense, a finite coefficient bound controls the norms of
 the finite projections. -/
