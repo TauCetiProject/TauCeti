@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
@@ -60,6 +61,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   `complexConj E • w.asIdeal`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_asIdeal_conjPlace`: a finite place and its conjugate
   have the same absolute norm.
+* `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_asIdeal_conjPlace`: a finite place and its
+  conjugate have residue fields of the same cardinality.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield`:
   for any CM field `K`, every prime of `𝓞 K` above `u ∩ 𝓞 K⁺` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.under_conjPlace`,
@@ -68,7 +71,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`: when `[K : ℚ] = 2`,
   every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver`: complex conjugation of
-  finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields.
+  finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields, with `under`
+  (`IsDedekindDomain.HeightOneSpectrum.under_conjPlace_eq_conjPlace_under`) and with `primesAbove`
+  (`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_primesAbove`).
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_liesOver`: a finite place of `E` lying over
   a split finite place of a CM subfield `K` is split.
 * `IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair`: when `u` is the unique finite
@@ -90,9 +95,13 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, commit
 `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
-`IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair` is adapted from
-`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
-of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, commit
+`IsDedekindDomain.HeightOneSpectrum.under_conjPlace_eq_conjPlace_under` (from `New.below_star` in
+`grh/src/Lib/Adelic/Adeles/Basic.lean`) and, from
+`src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`,
+`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_primesAbove` (`New.star_mem_placesAbove`) and
+`IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair`
+(`New.isLocalRetraction_ofSplitPlace`) are adapted from `lsernau/grh-lean`
+(https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -200,6 +209,11 @@ theorem absNorm_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
     Ideal.absNorm w.conjPlace.asIdeal = Ideal.absNorm w.asIdeal := by
   rw [asIdeal_conjPlace, Ideal.absNorm_smul]
 
+/-- The residue fields at a finite place and at its conjugate have the same cardinality. -/
+theorem natCard_quotient_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
+    Nat.card (𝓞 E ⧸ w.conjPlace.asIdeal) = Nat.card (𝓞 E ⧸ w.asIdeal) := by
+  rw [← Ideal.absNorm_eq_natCard, ← Ideal.absNorm_eq_natCard, absNorm_asIdeal_conjPlace]
+
 /-- `|conj x|_w = |x|_{conj w}`: the valuation at `w` of a conjugate is the valuation at the
 conjugate place. -/
 theorem valuation_complexConj (w : HeightOneSpectrum (𝓞 E)) (x : E) :
@@ -241,13 +255,9 @@ place: every residue class is the class of an integer, which conjugation fixes. 
 theorem sub_ringOfIntegersComplexConj_mem_of_prime_absNorm (w : HeightOneSpectrum (𝓞 E))
     (hprime : (Ideal.absNorm w.asIdeal).Prime) (hw : w.conjPlace = w) (y : 𝓞 E) :
     y - ringOfIntegersComplexConj E y ∈ w.asIdeal := by
-  have : Fact (Ideal.absNorm w.asIdeal).Prime := ⟨hprime⟩
-  have hcard : Nat.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
-    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
-    mem_zmultiples_of_prime_card hcard one_ne_zero
-  have hmem : y - (n : 𝓞 E) ∈ w.asIdeal :=
-    Ideal.Quotient.eq.mp (by simpa [zsmul_eq_mul] using hn.symm)
+  obtain ⟨n, hn⟩ :=
+    Ideal.exists_sub_intCast_mul_mem_of_prime_absNorm hprime w.isPrime.one_notMem y
+  have hmem : y - (n : 𝓞 E) ∈ w.asIdeal := by simpa using hn
   have hconj_mem : ringOfIntegersComplexConj E (y - (n : 𝓞 E)) ∈ w.asIdeal :=
     (w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw _).mpr hmem
   have hdiff : y - ringOfIntegersComplexConj E y =
@@ -339,6 +349,19 @@ instance liesOver_conjPlace_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
     v.conjPlace.asIdeal.LiesOver u.conjPlace.asIdeal := by
   rw [Ideal.liesOver_iff, asIdeal_conjPlace v, asIdeal_conjPlace u, under_complexConj_smul,
     ← Ideal.over_def v.asIdeal u.asIdeal]
+
+/-- For CM fields `K ⊆ E`, the place of `K` below the conjugate of a finite place `v` of `E` is the
+conjugate of the place below `v`. -/
+theorem under_conjPlace_eq_conjPlace_under (v : HeightOneSpectrum (𝓞 E)) :
+    v.conjPlace.under (𝓞 K) = (v.under (𝓞 K)).conjPlace :=
+  HeightOneSpectrum.ext
+    (Ideal.over_def v.conjPlace.asIdeal (v.under (𝓞 K)).conjPlace.asIdeal).symm
+
+/-- The conjugates of the places above `S` are the places above the conjugates of `S`. -/
+@[simp]
+theorem preimage_conjPlace_primesAbove (S : Set (HeightOneSpectrum (𝓞 K))) :
+    conjPlace ⁻¹' primesAbove (𝓞 K) (𝓞 E) S = primesAbove (𝓞 K) (𝓞 E) (conjPlace ⁻¹' S) :=
+  Set.ext fun _ ↦ by simp [under_conjPlace_eq_conjPlace_under]
 
 /-- **Splitting lifts from a CM subfield.** For CM fields `K ⊆ E`, any finite place `v` of `E`
 lying over a split finite place `u` of `K` (`conj u ≠ u`) is itself split (`conj v ≠ v`). -/

@@ -46,10 +46,14 @@ namespace TauCeti
 /-- Finite semisimple translation data at a cusp of positive width.  The linear equivalence is
 the chosen eigenbasis `P`; `eigenbasis_monodromy` is the diagonalization identity. -/
 structure SemisimpleCuspData (ι : Type*) [Fintype ι] where
+  /-- The positive translation width of the cusp. -/
   width : ℝ
   width_pos : 0 < width
+  /-- The translation monodromy acting on vector-valued functions. -/
   monodromy : (ι → ℂ) ≃ₗ[ℂ] (ι → ℂ)
+  /-- A chosen linear eigenbasis for the monodromy. -/
   eigenbasis : (ι → ℂ) ≃ₗ[ℂ] (ι → ℂ)
+  /-- The normalized complex logarithmic shift of each eigenvalue. -/
   shift : ι → ℂ
   shift_re_nonneg : ∀ j, 0 ≤ (shift j).re
   shift_re_lt_one : ∀ j, (shift j).re < 1
@@ -132,7 +136,7 @@ theorem isBigO_exp_of_isExpBoundedOnStrip {f : ℍ → ℂ}
     (hper : Periodic (f ∘ ofComplex) D.width) {C : ℝ}
     (hbound : D.IsExpBoundedOnStrip f C) :
     f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  rcases hbound with ⟨A, Y, hA, hbound⟩
+  rcases hbound with ⟨A, Y, _, hbound⟩
   refine IsBigO.of_bound A ((atImInfty_mem _).mpr ⟨Y, fun τ hτ ↦ ?_⟩)
   let φ : ℝ → ℂ := fun x ↦ f (ofComplex ((x : ℂ) + τ.im * Complex.I))
   have hφ : Periodic φ D.width := by

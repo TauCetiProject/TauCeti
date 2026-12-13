@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Factorization.Basic
+import TauCeti.Algebra.Group.Pow
 
 /-!
 # Basic facts about local rings
@@ -39,6 +40,8 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   of the other weights is not.
 * `TauCeti.IsLocalRing.sq_add_self_eq_zero_iff`: in characteristic two, `t² + t = 0` exactly
   when `t = 0` or `t = 1`.
+* `TauCeti.IsLocalRing.pow_eq_self_iff`: `x ^ n = x` with `n ≠ 0` exactly when `x = 0` or
+  `x ^ (n - 1) = 1`.
 * `TauCeti.IsLocalRing.mul_self_eq_one_iff`: when `2` is a unit, `z * z = 1` exactly when
   `z = 1` or `z = -1`.
 * `Nat.Coprime.isUnit_natCast`: if a natural number is not a unit, every coprime natural
@@ -183,6 +186,29 @@ theorem IsLocalRing.sq_add_self_eq_zero_iff {R : Type*} [Ring R] [IsLocalRing R]
   constructor
   · exact IsIdempotentElem.eq_zero_or_eq_one_of_isLocalRing
   · rintro (rfl | rfl) <;> simp
+
+/-- Over a local ring, `x ^ n = x` with `n ≠ 0` holds exactly when `x = 0` or `x ^ (n - 1) = 1`.
+For `n > 1` this says that `x` is `0` or a root of unity of order dividing `n - 1`; for `n = 1`
+both sides always hold. -/
+theorem IsLocalRing.pow_eq_self_iff {R : Type*} [Ring R] [IsLocalRing R] {n : ℕ} (hn : n ≠ 0)
+    {x : R} : x ^ n = x ↔ x = 0 ∨ x ^ (n - 1) = 1 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    rw [Nat.succ_sub_one]
+    rcases m with _ | m
+    · exact Or.inr (pow_zero x)
+    -- `x ^ (m + 1)` is idempotent: its square contains the factor `x ^ (m + 2) = x`.
+    have hexp : m + 1 + (m + 1) = m + 1 + 1 + m := by omega
+    have he : IsIdempotentElem (x ^ (m + 1)) := by
+      rw [IsIdempotentElem]
+      calc x ^ (m + 1) * x ^ (m + 1) = x ^ (m + 1 + 1) * x ^ m := by
+            rw [← pow_add, ← pow_add, hexp]
+        _ = x ^ (m + 1) := by rw [h, ← pow_succ']
+    refine he.eq_zero_or_eq_one_of_isLocalRing.imp_left fun h0 ↦ ?_
+    rw [← h, pow_succ, h0, zero_mul]
+  · rintro (rfl | h)
+    · exact zero_pow hn
+    · exact pow_eq_self_of_pow_sub_one_eq_one hn h
 
 /-- Over a local ring in which `2` is a unit, the square roots of `1` are `1` and `-1`. -/
 theorem IsLocalRing.mul_self_eq_one_iff {R : Type*} [Ring R] [IsLocalRing R]
