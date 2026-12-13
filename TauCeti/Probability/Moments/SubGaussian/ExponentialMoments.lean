@@ -11,6 +11,7 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Probability.Moments.SubGaussian.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
@@ -143,23 +144,6 @@ theorem integral_pow_four_le (h : HasSubgaussianMGF X c μ) :
     _ ≤ 2 / s ^ 2 * √2 := mul_le_mul_of_nonneg_left hexp (by positivity)
     _ = 32 * √2 * (c : ℝ) ^ 2 := by simp only [s]; field_simp; ring
 
-/-- For `0 ≤ s ≤ 1/8`, `(1 - 2 s) ^ (-1/2) ≤ 1 + s + 3 s ^ 2 / 2 + 5 s ^ 3`: the expansion of
-`(1 - 2 s) ^ (-1/2)` to second order, with a cubic remainder. -/
-private theorem one_sub_two_mul_rpow_neg_half_le {s : ℝ} (hs0 : 0 ≤ s) (hs : s ≤ 1 / 8) :
-    (1 - 2 * s) ^ (-1 / 2 : ℝ) ≤ 1 + s + 3 * s ^ 2 / 2 + 5 * s ^ 3 := by
-  set p := 1 + s + 3 * s ^ 2 / 2 + 5 * s ^ 3
-  have hp : 0 < p := by positivity
-  have hrem : 0 ≤ s ^ 3 * (5 - 55 / 4 * s - 19 / 2 * s ^ 2 - 5 * s ^ 3 - 50 * s ^ 4) :=
-    mul_nonneg (by positivity) (by nlinarith [pow_nonneg hs0 2, pow_nonneg hs0 3, pow_nonneg hs0 4])
-  have hid : (1 - 2 * s) * p ^ 2 - 1 =
-      s ^ 3 * (5 - 55 / 4 * s - 19 / 2 * s ^ 2 - 5 * s ^ 3 - 50 * s ^ 4) := by
-    simp only [p]
-    ring
-  rw [neg_div, Real.rpow_neg (by linarith), ← Real.sqrt_eq_rpow]
-  refine inv_le_of_inv_le₀ hp (Real.le_sqrt_of_sq_le ?_)
-  rw [inv_pow, ← one_div, div_le_iff₀ (by positivity)]
-  linarith [hid, hrem]
-
 /-- **Fourth moment of a sub-Gaussian variable with maximal variance.** If `X` is
 `c`-sub-Gaussian under a probability measure and `E X ^ 2 ≥ c`, then `E X ^ 4 ≤ 3 c ^ 2`, the
 fourth moment of a centred Gaussian variable with variance `c`. -/
@@ -189,7 +173,7 @@ theorem integral_pow_four_le_three_mul_sq [IsProbabilityMeasure μ] (h : HasSubg
     rw [e1, e2, integral_const_mul, integral_const_mul, integral_const, probReal_univ,
       one_smul] at hlow
     have := (hlow.trans hexp).trans
-      (one_sub_two_mul_rpow_neg_half_le (mul_nonneg hc hs0.le) hs)
+      (Real.one_sub_two_mul_rpow_neg_half_le (mul_nonneg hc hs0.le) hs)
     have hs2 : 0 < s ^ 2 := by positivity
     nlinarith [mul_le_mul_of_nonneg_left h2 hs0.le]
   -- Let `s` tend to `0`.

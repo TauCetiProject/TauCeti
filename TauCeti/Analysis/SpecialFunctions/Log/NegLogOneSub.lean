@@ -41,6 +41,8 @@ together with its exact domain of summability and truncated power-series remaind
   `Real.neg_log_one_sub_inv_sub_sum_Icc_nonneg`, and `Real.neg_log_one_sub_inv_sub_sum_Icc_le`:
   nonnegativity and geometric upper bounds for the truncated power-series remainder of
   `-log (1 - x)` and `-log (1 - x⁻¹)`.
+* `Real.div_two_mul_one_sub_add_log_le`: for `ε ≥ 0`,
+  `ε (1 - ε) / 2 + log (1 - ε / 2 + 3 ε ^ 2 / 8) ≤ -(ε ^ 2 / 2 - ε ^ 3 / 3) / 2`.
 * `TauCeti.abs_log_mul_one_sub_sub_le`: scaled Taylor remainder bound for `log (c * (1 - u))` when
   `c > 0` and `|u| < 1`.
 * `Complex.norm_neg_log_one_sub_sub_le`: for complex `z` with `‖z‖ ≤ 1/2`, the remainder
@@ -197,6 +199,34 @@ theorem neg_log_one_sub_sub_sum_Icc_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 
   have habs : |x| < 1 := by rwa [abs_of_nonneg hx0]
   rw [← (hasSum_pow_div_natCast habs).tsum_eq, sub_nonneg]
   exact (hasSum_pow_div_natCast habs).summable.sum_le_tsum _ fun _ _ ↦ by positivity
+
+/-- For `ε ≥ 0`,
+`ε (1 - ε) / 2 + log (1 - ε / 2 + 3 ε ^ 2 / 8) ≤ -(ε ^ 2 / 2 - ε ^ 3 / 3) / 2`: the exponent of
+the lower Chernoff tail of a sum of squares at the rate `ε / 2`. -/
+theorem div_two_mul_one_sub_add_log_le {ε : ℝ} (hε0 : 0 ≤ ε) :
+    ε / 2 * (1 - ε) + log (1 - ε / 2 + 3 * ε ^ 2 / 8) ≤ -(ε ^ 2 / 2 - ε ^ 3 / 3) / 2 := by
+  rcases le_or_gt ε 1 with hε1 | hε1
+  · -- `1 - ε / 2 + 3 ε ^ 2 / 8 = 1 - x` with `0 ≤ x < 1`, and
+    -- `log (1 - x) ≤ -x - x ^ 2 / 2 - x ^ 3 / 3`.
+    set x := ε / 2 - 3 * ε ^ 2 / 8 with hx
+    have hx0 : 0 ≤ x := by nlinarith
+    have hx1 : x < 1 := by nlinarith
+    have hlog := neg_log_one_sub_sub_sum_Icc_nonneg hx0 hx1 3
+    norm_num [Finset.sum_Icc_succ_top] at hlog
+    have hq : 1 - ε / 2 + 3 * ε ^ 2 / 8 = 1 - x := by rw [hx]; ring
+    rw [hq]
+    -- The remaining polynomial inequality is `ε ^ 3 p(ε) ≤ 0` with `p` negative on `[0, 1]`.
+    have hp : -1 / 48 + 3 * ε / 128 - 9 * ε ^ 2 / 128 + 9 * ε ^ 3 / 512 ≤ 0 := by
+      nlinarith [sq_nonneg (ε - 2 / 9), pow_le_pow_of_le_one hε0 hε1 (by norm_num : 2 ≤ 3)]
+    have hpoly : ε / 2 * (1 - ε) + (-x - x ^ 2 / 2 - x ^ 3 / 3) + (ε ^ 2 / 2 - ε ^ 3 / 3) / 2 =
+        ε ^ 3 * (-1 / 48 + 3 * ε / 128 - 9 * ε ^ 2 / 128 + 9 * ε ^ 3 / 512) := by
+      rw [hx]; ring
+    nlinarith [mul_nonpos_of_nonneg_of_nonpos (pow_nonneg hε0 3) hp]
+  · -- For `ε > 1`, `log q ≤ q - 1` bounds the left side by `-ε ^ 2 / 8`.
+    have hq : 0 < 1 - ε / 2 + 3 * ε ^ 2 / 8 := by nlinarith
+    have := log_le_sub_one_of_pos hq
+    have hε8 : (1 : ℝ) / 8 ≤ ε / 6 := by linarith
+    nlinarith [mul_le_mul_of_nonneg_left hε8 (sq_nonneg ε)]
 
 /-- For `|x| ≤ 1 / 2`, the truncated power-series remainder of `-log (1 - x)` has absolute value at
 most `2 |x| ^ (n + 1)`. -/
