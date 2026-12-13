@@ -14,9 +14,10 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Peetre.Section
 Let `V` be a smooth real vector bundle of finite rank over a finite-dimensional Hausdorff
 boundaryless manifold `M`, let `W` be a real vector bundle over `M`, and let `P` be a linear map
 from the smooth sections `Γ(V)` to the sections of `W` which is *local* on an open set `U`:
-`(P s) x = 0` whenever `x ∈ U` and `s` vanishes near `x`. No continuity of `P` is assumed. Peetre's
-theorem (`LinearMap.exists_apply_eq_apply_of_sub_mem_smoothVanishingIdeal_pow_smul_top`) bounds
-the order of `P` over every compact `K ⊆ U`. This file states the conclusion through the bundle
+`(P s) x = 0` whenever `x ∈ U` and `s` vanishes near `x`. Suppose also that every value `P s` is
+continuous on `U`; no continuity of `P` itself, as an operator, is assumed. Peetre's theorem
+(`LinearMap.exists_apply_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top`) bounds the order of
+`P` over every compact `K ⊆ U`. This file states the conclusion through the bundle
 `JᵣV` of `r`-jets of sections (`TauCeti.JetBundle`) and the `r`-jet `jʳs(x)` of a section at a
 point:
 
@@ -97,9 +98,10 @@ theorem exists_apply_eq_apply_of_jet_eq
     (hK : IsCompact K) (hKU : K ⊆ U) :
     ∃ r : ℕ, ∀ x ∈ K, ∀ s t : Cₛ^∞⟮I; F, V⟯, jet I F r s x = jet I F r t x → P s x = P t x := by
   obtain ⟨r, hr⟩ :=
-    exists_apply_eq_apply_of_sub_mem_smoothVanishingIdeal_pow_smul_top P hU hloc hcont hK hKU
-  exact ⟨r, fun x hx s t hst ↦
-    hr x hx s t ((jet_eq_jet_iff_sub_mem_smoothVanishingIdeal_pow_smul_top s t).1 hst)⟩
+    exists_apply_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top P hU hloc hcont hK hKU
+  refine ⟨r, fun x hx s t hst ↦ ?_⟩
+  have h := hr x hx _ ((jet_eq_jet_iff_sub_mem_smoothVanishingIdeal_pow_smul_top s t).1 hst)
+  rwa [map_sub, Pi.sub_apply, sub_eq_zero] at h
 
 /-- **Peetre's theorem** for sections, as a fibrewise factorization through jets. Let `P` be a
 linear map from the smooth sections of `V` to the sections of `W` which is local on an open set `U`
