@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import TauCeti.Geometry.Manifold.Morse.Cell.Homology
 public import TauCeti.Geometry.Manifold.Morse.Projectivization.Cell.Chart
 
@@ -131,12 +131,6 @@ theorem projectiveMomentFunction_homeomorphProjectivization_cellMap (m : Fin (n 
 
 /-! ### The interpolation between the Morse cell and the standard cell -/
 
-/-- The interleaved real coordinates `ℝ²ᵐ → ℂᵐ`, `w ↦ (w₂ⱼ + w₂ⱼ₊₁ i)ⱼ`: the inverse of the
-coordinates in the real orthonormal basis `(e₀, i e₀, e₁, i e₁, …)` of `ℂᵐ`. -/
-private abbrev momentCellInterleave (m : ℕ) :
-    EuclideanSpace ℝ (Fin (2 * m)) ≃ₗᵢ[ℝ] EuclideanSpace ℂ (Fin m) :=
-  ((EuclideanSpace.basisFun (Fin m) ℂ).complexToReal.reindex (complexRealIndexEquiv m)).repr.symm
-
 /-- The interpolating coefficient `(1 - t) √(ε / (m - j)) + t` of the coordinate `j`. -/
 private def momentCellCoeff (ε : ℝ) (m : ℕ) (t : ℝ) (j : Fin m) : ℝ :=
   (1 - t) * √(ε / (m - j)) + t
@@ -146,13 +140,15 @@ private def momentCellCoeff (ε : ℝ) (m : ℕ) (t : ℝ) (j : Fin m) : ℝ :=
 `t = 0` and the interleaved coordinates at `t = 1`. -/
 private def momentCellPath (ε : ℝ) (m : ℕ) (t : ℝ) (w : EuclideanSpace ℝ (Fin (2 * m))) :
     EuclideanSpace ℂ (Fin m) :=
-  WithLp.toLp 2 fun j ↦ (momentCellCoeff ε m t j : ℂ) * momentCellInterleave m w j
+  WithLp.toLp 2 fun j ↦
+    (momentCellCoeff ε m t j : ℂ) * (complexEuclideanRealLinearIsometryEquiv m).symm w j
 
 private theorem continuous_momentCellPath (ε : ℝ) (m : ℕ) :
     Continuous fun p : ℝ × EuclideanSpace ℝ (Fin (2 * m)) ↦ momentCellPath ε m p.1 p.2 := by
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦ ?_)
   refine (Complex.continuous_ofReal.comp ?_).mul
-    ((PiLp.continuous_apply 2 _ j).comp ((momentCellInterleave m).continuous.comp continuous_snd))
+    ((PiLp.continuous_apply 2 _ j).comp
+      ((complexEuclideanRealLinearIsometryEquiv m).symm.continuous.comp continuous_snd))
   unfold momentCellCoeff
   fun_prop
 
@@ -160,10 +156,11 @@ private theorem momentCellPath_zero (ε : ℝ) (m : ℕ) (w : EuclideanSpace ℝ
     momentCellPath ε m 0 w = projectiveMomentCellScaling ε m w := by
   ext j
   simp [momentCellPath, momentCellCoeff, projectiveMomentCellScaling_apply,
-    complexRealIndexEquiv_apply_zero, complexRealIndexEquiv_apply_one]
+    ← complexRealIndexEquiv_apply, complexRealIndexEquiv_apply_zero,
+    complexRealIndexEquiv_apply_one]
 
 private theorem momentCellPath_one (ε : ℝ) (m : ℕ) (w : EuclideanSpace ℝ (Fin (2 * m))) :
-    momentCellPath ε m 1 w = momentCellInterleave m w := by
+    momentCellPath ε m 1 w = (complexEuclideanRealLinearIsometryEquiv m).symm w := by
   ext j
   simp [momentCellPath, momentCellCoeff]
 
@@ -182,7 +179,8 @@ private theorem sqrt_le_momentCellCoeff_and_momentCellCoeff_le_one {ε : ℝ} (h
 private theorem norm_momentCellPath_apply_sq (ε : ℝ) (m : ℕ) (t : ℝ)
     (w : EuclideanSpace ℝ (Fin (2 * m))) (j : Fin m) :
     ‖momentCellPath ε m t w j‖ ^ 2 =
-      momentCellCoeff ε m t j ^ 2 * ‖momentCellInterleave m w j‖ ^ 2 := by
+      momentCellCoeff ε m t j ^ 2 *
+        ‖(complexEuclideanRealLinearIsometryEquiv m).symm w j‖ ^ 2 := by
   rw [momentCellPath, PiLp.toLp_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow,
     sq_abs]
 
@@ -191,7 +189,8 @@ private theorem norm_momentCellPath_le {ε : ℝ} (hε₁ : ε ≤ 1) {m : ℕ} 
     (ht : t ∈ Icc (0 : ℝ) 1) (w : EuclideanSpace ℝ (Fin (2 * m))) :
     ‖momentCellPath ε m t w‖ ≤ ‖w‖ := by
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-  rw [EuclideanSpace.norm_sq_eq, ← (momentCellInterleave m).norm_map w, EuclideanSpace.norm_sq_eq]
+  rw [EuclideanSpace.norm_sq_eq, ← (complexEuclideanRealLinearIsometryEquiv m).symm.norm_map w,
+    EuclideanSpace.norm_sq_eq]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   obtain ⟨h₀, h₁⟩ := sqrt_le_momentCellCoeff_and_momentCellCoeff_le_one hε₁ ht j
   rw [norm_momentCellPath_apply_sq]
@@ -202,7 +201,8 @@ private theorem norm_momentCellPath_le {ε : ℝ} (hε₁ : ε ≤ 1) {m : ℕ} 
 private theorem mul_norm_sq_le_sum_mul_norm_momentCellPath_sq {ε : ℝ} (hε : 0 ≤ ε) (hε₁ : ε ≤ 1)
     {m : ℕ} {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (w : EuclideanSpace ℝ (Fin (2 * m))) :
     ε * ‖w‖ ^ 2 ≤ ∑ j : Fin m, ((m : ℝ) - j) * ‖momentCellPath ε m t w j‖ ^ 2 := by
-  rw [← (momentCellInterleave m).norm_map w, EuclideanSpace.norm_sq_eq, Finset.mul_sum]
+  rw [← (complexEuclideanRealLinearIsometryEquiv m).symm.norm_map w, EuclideanSpace.norm_sq_eq,
+    Finset.mul_sum]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   have hj : (0 : ℝ) < m - j := sub_pos.2 (by exact_mod_cast j.isLt)
   obtain ⟨h₀, -⟩ := sqrt_le_momentCellCoeff_and_momentCellCoeff_le_one hε₁ ht j
@@ -332,8 +332,7 @@ theorem coe_projectiveMomentCellPairMap_fst_apply (m : Fin (n + 1)) {ε : ℝ} (
     (TopPair.Hom.fst (projectiveMomentCellPairMap m hε hε₁) w).val =
       ComplexProjectiveSpace.homeomorphProjectivization n (ComplexProjectiveSpace.cellMap m rfl
         ((complexEuclideanRealCoords rfl).unitBallHomeomorph
-          (((EuclideanSpace.basisFun (Fin m) ℂ).complexToReal.reindex
-            (complexRealIndexEquiv m)).repr.symm w.down))) :=
+          ((complexEuclideanRealLinearIsometryEquiv m).symm w.down))) :=
   congrArg (standardCellPoint m) (momentCellPath_one ε m w.down)
 
 /-- On the boundary sphere, `TauCeti.projectiveMomentCellPairMap` is the attaching map of the
@@ -344,8 +343,7 @@ theorem coe_projectiveMomentCellPairMap_snd_apply (m : Fin (n + 1)) {ε : ℝ} (
     (TopPair.Hom.snd (projectiveMomentCellPairMap m hε hε₁) s).val =
       ComplexProjectiveSpace.homeomorphProjectivization n (ComplexProjectiveSpace.cellMap m rfl
         ((complexEuclideanRealCoords rfl).unitBallHomeomorph
-          (((EuclideanSpace.basisFun (Fin m) ℂ).complexToReal.reindex
-            (complexRealIndexEquiv m)).repr.symm s.down))) :=
+          ((complexEuclideanRealLinearIsometryEquiv m).symm s.down))) :=
   congrArg (standardCellPoint m) (momentCellPath_one ε m s.down)
 
 /-! ### The homotopy and relative homology -/
@@ -409,8 +407,7 @@ theorem coe_projectiveMomentCellPairHomotopy_fst_apply (m : Fin (n + 1)) {ε : �
       ComplexProjectiveSpace.homeomorphProjectivization n (ComplexProjectiveSpace.cellMap m rfl
         ((complexEuclideanRealCoords rfl).unitBallHomeomorph (WithLp.toLp 2 fun j : Fin m ↦
           (((1 - t) * √(ε / (m - j)) + t : ℝ) : ℂ) *
-            ((EuclideanSpace.basisFun (Fin m) ℂ).complexToReal.reindex
-              (complexRealIndexEquiv m)).repr.symm w.down j))) :=
+            (complexEuclideanRealLinearIsometryEquiv m).symm w.down j))) :=
   (rfl)
 
 /-- On the boundary sphere, the homotopy `TauCeti.projectiveMomentCellPairHomotopy` is given by the
@@ -423,8 +420,7 @@ theorem coe_projectiveMomentCellPairHomotopy_snd_apply (m : Fin (n + 1)) {ε : �
       ComplexProjectiveSpace.homeomorphProjectivization n (ComplexProjectiveSpace.cellMap m rfl
         ((complexEuclideanRealCoords rfl).unitBallHomeomorph (WithLp.toLp 2 fun j : Fin m ↦
           (((1 - t) * √(ε / (m - j)) + t : ℝ) : ℂ) *
-            ((EuclideanSpace.basisFun (Fin m) ℂ).complexToReal.reindex
-              (complexRealIndexEquiv m)).repr.symm s.down j))) :=
+            (complexEuclideanRealLinearIsometryEquiv m).symm s.down j))) :=
   (rfl)
 
 /-- The Morse characteristic map of `TauCeti.projectiveMomentCellChart m` and the characteristic
