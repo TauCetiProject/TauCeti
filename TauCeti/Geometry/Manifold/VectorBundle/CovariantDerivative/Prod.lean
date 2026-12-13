@@ -19,7 +19,9 @@ Let `V₁` and `V₂` be vector bundles over `M` with connections `∇¹` and `�
 `(∇¹ ⊕ ∇²)_v (σ₁, σ₂) = (∇¹_v σ₁, ∇²_v σ₂)`.
 
 It is a connection because a section of the direct sum is differentiable exactly when both of its
-components are (`Bundle.mdifferentiableAt_section_prod_iff`).
+components are (`Bundle.mdifferentiableAt_section_prod_iff`). The connection axioms are proved
+first for covariant derivatives on a set `s` (`IsCovariantDerivativeOn.prod`), as Mathlib does for
+its constructions of connections.
 
 * **Curvature.** The curvature of the direct sum is the direct sum of the curvatures,
   `R^{∇¹ ⊕ ∇²}(X, Y) (σ₁, σ₂) = (R^{∇¹}(X, Y) σ₁, R^{∇²}(X, Y) σ₂)`
@@ -50,8 +52,6 @@ open scoped Manifold ContDiff
 
 noncomputable section
 
-namespace CovariantDerivative
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
@@ -66,7 +66,35 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [∀ x, AddCommGroup (V₂ x)] [∀ x, Module 𝕜 (V₂ x)]
   [∀ x, TopologicalSpace (V₂ x)] [∀ x, IsTopologicalAddGroup (V₂ x)]
   [∀ x, ContinuousSMul 𝕜 (V₂ x)] [FiberBundle F₂ V₂]
-  (cov₁ : CovariantDerivative I F₁ V₁) (cov₂ : CovariantDerivative I F₂ V₂)
+
+/-- **The direct sum of covariant derivatives on a set** `s` is a covariant derivative on `s`: the
+operator `σ ↦ (∇¹ σ₁, ∇² σ₂)` on sections of `V₁ ×ᵇ V₂` is additive and satisfies the Leibniz rule
+at the points of `s`, because a section of the direct sum is differentiable exactly when both of
+its components are. -/
+theorem IsCovariantDerivativeOn.prod
+    {cov₁ : (Π x : M, V₁ x) → Π x : M, TangentSpace I x →L[𝕜] V₁ x}
+    {cov₂ : (Π x : M, V₂ x) → Π x : M, TangentSpace I x →L[𝕜] V₂ x} {s : Set M}
+    (h₁ : IsCovariantDerivativeOn F₁ cov₁ s) (h₂ : IsCovariantDerivativeOn F₂ cov₂ s) :
+    IsCovariantDerivativeOn (F₁ × F₂)
+      (fun σ x ↦ (cov₁ (fun y ↦ (σ y).1) x).prod (cov₂ (fun y ↦ (σ y).2) x)) s where
+  add {σ σ' _} hσ hσ' hx := by
+    rw [Bundle.mdifferentiableAt_section_prod_iff] at hσ hσ'
+    have e₁ := h₁.add hσ.1 hσ'.1 hx
+    have e₂ := h₂.add hσ.2 hσ'.2 hx
+    rw [Pi.add_def] at e₁ e₂
+    simp only [Pi.add_apply, Prod.fst_add, Prod.snd_add, e₁, e₂]
+    ext v <;> simp
+  leibniz {σ g x} hσ hg hx := by
+    rw [Bundle.mdifferentiableAt_section_prod_iff] at hσ
+    have e₁ := h₁.leibniz hσ.1 hg hx
+    have e₂ := h₂.leibniz hσ.2 hg hx
+    rw [Pi.smul_def'] at e₁ e₂
+    simp only [Pi.smul_apply', Prod.smul_fst, Prod.smul_snd, e₁, e₂]
+    ext v <;> simp [-mvfderiv_apply_eq_mfderiv_apply]
+
+namespace CovariantDerivative
+
+variable (cov₁ : CovariantDerivative I F₁ V₁) (cov₂ : CovariantDerivative I F₂ V₂)
 
 /-- The **direct-sum connection** `∇¹ ⊕ ∇²` on `V₁ ×ᵇ V₂`, which differentiates the two
 components of a section separately: `(∇¹ ⊕ ∇²)_v σ = (∇¹_v σ₁, ∇²_v σ₂)`
@@ -74,20 +102,7 @@ components of a section separately: `(∇¹ ⊕ ∇²)_v σ = (∇¹_v σ₁, �
 def prod : CovariantDerivative I (F₁ × F₂) (V₁ ×ᵇ V₂) where
   toFun σ x := (cov₁ (fun y ↦ (σ y).1) x).prod (cov₂ (fun y ↦ (σ y).2) x)
   isCovariantDerivativeOnUniv :=
-    { add := fun {σ σ' _} hσ hσ' _ ↦ by
-        rw [Bundle.mdifferentiableAt_section_prod_iff] at hσ hσ'
-        have h₁ := cov₁.isCovariantDerivativeOnUniv.add hσ.1 hσ'.1
-        have h₂ := cov₂.isCovariantDerivativeOnUniv.add hσ.2 hσ'.2
-        rw [Pi.add_def] at h₁ h₂
-        simp only [Pi.add_apply, Prod.fst_add, Prod.snd_add, h₁, h₂]
-        ext v <;> simp
-      leibniz := fun {σ g x} hσ hg _ ↦ by
-        rw [Bundle.mdifferentiableAt_section_prod_iff] at hσ
-        have h₁ := cov₁.isCovariantDerivativeOnUniv.leibniz hσ.1 hg
-        have h₂ := cov₂.isCovariantDerivativeOnUniv.leibniz hσ.2 hg
-        rw [Pi.smul_def'] at h₁ h₂
-        simp only [Pi.smul_apply', Prod.smul_fst, Prod.smul_snd, h₁, h₂]
-        ext v <;> simp [-mvfderiv_apply_eq_mfderiv_apply] }
+    cov₁.isCovariantDerivativeOnUniv.prod cov₂.isCovariantDerivativeOnUniv
 
 /-- **The direct-sum connection in components**: `(∇¹ ⊕ ∇²)_v σ = (∇¹_v σ₁, ∇²_v σ₂)`. -/
 @[simp]
