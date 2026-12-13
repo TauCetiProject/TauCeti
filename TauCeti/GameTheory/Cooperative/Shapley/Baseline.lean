@@ -30,8 +30,8 @@ difference `f x - f x₀` to the coordinates.
 * `TauCeti.shapleyValue_baselineGame_of_additive`: for `f z = c + ∑ j, g j (z j)`, the Shapley
   value of the coordinate `i` is `g i (x i) - g i (x₀ i)`.
 * `TauCeti.shapleyValue_baselineGame_eq_zero_of_eq` and
-  `TauCeti.shapleyValue_baselineGame_eq_zero_of_dependsOn`: a coordinate where the input equals
-  the baseline, or on which `f` does not depend, has Shapley value zero.
+  `DependsOn.shapleyValue_baselineGame_eq_zero`: a coordinate where the input equals the
+  baseline, or on which `f` does not depend, has Shapley value zero.
 * `TauCeti.shapleyValue_baselineGame_symm`: the exchange of the input and the baseline negates
   the Shapley values.
 * `TauCeti.shapleyValue_baselineGame_of_pair`: the Shapley value for two coordinates.
@@ -39,7 +39,8 @@ difference `f x - f x₀` to the coordinates.
 ## References
 
 * M. Sundararajan and A. Najmi, *The many Shapley values for model explanation*, ICML 2020,
-  arXiv:1908.08474.
+  arXiv:1908.08474, Section 2.3, equation (3). The set function there is
+  `S ↦ f (S.piecewise x x₀)`, which has the same marginal contributions as `baselineGame f x x₀`.
 -/
 
 public noncomputable section
@@ -142,14 +143,12 @@ theorem shapleyValue_baselineGame_eq_zero_of_eq (f : (∀ i, α i) → ℝ) {x x
 
 /-- If `f` depends only on the coordinates in `s`, a coordinate outside `s` has Shapley value
 zero in the baseline game. -/
-theorem shapleyValue_baselineGame_eq_zero_of_dependsOn {f : (∀ i, α i) → ℝ} {s : Set ι}
+theorem _root_.DependsOn.shapleyValue_baselineGame_eq_zero {f : (∀ i, α i) → ℝ} {s : Set ι}
     (hf : DependsOn f s) (x x₀ : ∀ i, α i) {i : ι} (hi : i ∉ s) :
     shapleyValue (baselineGame f x x₀) i = 0 := by
   refine shapleyValue_eq_zero_of_forall_insert_eq fun S _ ↦ ?_
-  have hne (j : ι) (hj : j ∈ s) : j ≠ i := by
-    rintro rfl
-    exact hi hj
-  rw [baselineGame_insert, baselineGame_apply, hf fun j hj ↦ update_of_ne (hne j hj) _ _]
+  rw [baselineGame_insert, baselineGame_apply,
+    hf fun j hj ↦ update_of_ne (hj.ne_of_notMem hi) _ _]
 
 /-- **Exchange**: exchanging the input and the baseline negates the Shapley values of the
 baseline game. -/
