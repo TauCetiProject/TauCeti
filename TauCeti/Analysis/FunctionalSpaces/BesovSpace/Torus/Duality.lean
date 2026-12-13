@@ -187,7 +187,7 @@ private theorem norm_enlargedWeightedBlocks_le [Fact (1 ≤ q)] (w : BesovSpace 
       (φ.littlewoodPaleyOverlap φ)
   calc ‖enlargedWeightedBlocks w‖ ≤ ‖(2 ^ (|s| * φ.littlewoodPaleyOverlap φ) : ℝ) • b‖ :=
         lp.norm_mono hq fun k ↦ by
-          rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, enlargedWeightedBlocks_apply, hb,
+          rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, enlargedWeightedBlocks_apply, hb,
             Real.norm_of_nonneg (mul_nonneg (by positivity) (Finset.sum_nonneg fun j _ ↦ by
               rw [lp.normSeq_apply]; positivity))]
           simp only [lp.normSeq_apply, norm_weightedBlocks_apply]
@@ -207,10 +207,10 @@ private def enlargedWeightedBlocksL [Fact (1 ≤ q)] :
     { toFun := enlargedWeightedBlocks
       map_add' v w := lp.ext <| funext fun k ↦ by
         simp only [enlargedWeightedBlocks_apply, enlargedBlockLp, coeff_add, map_add,
-          Finset.sum_add_distrib, smul_add, lp.coeFn_add, Pi.add_apply]
+          Finset.sum_add_distrib, smul_add, FunLike.coe_add, Pi.add_apply]
       map_smul' c w := lp.ext <| funext fun k ↦ by
         simp only [enlargedWeightedBlocks_apply, enlargedBlockLp, coeff_smul, map_smul,
-          ← Finset.smul_sum, smul_comm _ c, lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply] }
+          ← Finset.smul_sum, smul_comm _ c, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply] }
     (2 * φ.littlewoodPaleyOverlap φ * 2 ^ (|s| * φ.littlewoodPaleyOverlap φ))
     norm_enlargedWeightedBlocks_le
 

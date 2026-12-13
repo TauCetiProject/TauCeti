@@ -109,18 +109,18 @@ theorem maxQ_eq_of_forall_eq {q : BoundedFn (S × A)} {v : BoundedFn S}
 /-- The supremum over the actions of the zero Q-function is zero. -/
 @[simp]
 theorem maxQ_zero : maxQ (0 : BoundedFn (S × A)) = 0 :=
-  maxQ_eq_of_forall_eq fun _ _ ↦ by simp only [lp.coeFn_zero, Pi.zero_apply]
+  maxQ_eq_of_forall_eq fun _ _ ↦ by simp only [FunLike.coe_zero, Pi.zero_apply]
 
 /-- The supremum over the actions of the constant Q-function `c` is the constant `c`. -/
 @[simp]
 theorem maxQ_smul_one (c : ℝ) : maxQ (c • 1 : BoundedFn (S × A)) = c • 1 :=
   maxQ_eq_of_forall_eq fun _ _ ↦ by
-    simp only [lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply]
+    simp only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply]
 
 /-- The supremum over the actions of the constant Q-function `1` is the constant `1`. -/
 @[simp]
 theorem maxQ_one : maxQ (1 : BoundedFn (S × A)) = 1 :=
-  maxQ_eq_of_forall_eq fun _ _ ↦ by simp only [lp.infty_coeFn_one, Pi.one_apply]
+  maxQ_eq_of_forall_eq fun _ _ ↦ by simp only [FunLike.coe_one, Pi.one_apply]
 
 /-- The supremum over the actions does not increase the sup norm. -/
 theorem norm_maxQ_le (q : BoundedFn (S × A)) : ‖maxQ q‖ ≤ ‖q‖ :=

@@ -229,7 +229,8 @@ variable (B b R) in
 `TauCeti.cycleCellCocycle R n x`: the augmentation of the coefficient of the generator
 `e₀ = Sum.inl ()` of index zero. -/
 def loopCellAugmentation : (Unit ⊕ Unit →₀ loopChainAlgebra B b R) →ₗ[R] R :=
-  (loopChainAugmentation B b R).toAlgHom.toLinearMap ∘ₗ FunLike.evalLinearMap _ _ (Sum.inl ())
+  (loopChainAugmentation B b R).toAlgHom.toLinearMap ∘ₗ
+    FunLike.evalLinearMap R (Unit ⊕ Unit →₀ loopChainAlgebra B b R) (Sum.inl ())
 
 theorem loopCellAugmentation_apply (u : Unit ⊕ Unit →₀ loopChainAlgebra B b R) :
     loopCellAugmentation B b R u = loopChainAugmentation B b R (u (Sum.inl ())) :=

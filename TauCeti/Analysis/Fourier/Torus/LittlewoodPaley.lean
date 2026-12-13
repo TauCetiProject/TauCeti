@@ -319,7 +319,7 @@ theorem sum_littlewoodPaleyBlock_littlewoodPaleyBlock
   have hsym : (∑ k ∈ Finset.Ico (j + 1 - L) (j + L), littlewoodPaleySymbol φ k) *
       littlewoodPaleySymbol φ j = littlewoodPaleySymbol φ j := by
     ext n
-    simp only [lp.infty_coeFn_mul, Pi.mul_apply, FunLike.coe_sum, Finset.sum_apply,
+    simp only [FunLike.coe_mul, Pi.mul_apply, FunLike.coe_sum, Finset.sum_apply,
       littlewoodPaleySymbol_apply, ← Complex.ofReal_sum, ← Complex.ofReal_mul,
       ← φ.enlargedLittlewoodPaley_apply,
       φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley hL]

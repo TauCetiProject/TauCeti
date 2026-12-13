@@ -321,7 +321,7 @@ private theorem exists_decomposition (hs : s = (1 - θ) * s₀ + θ * s₁) {t :
       Memℓp f q' :=
     (memℓp_gen (p := 1) (by simpa using hf)).of_exponent_ge Fact.out
   refine ⟨⟨f₀, hmem hf₀⟩, ⟨f₁, hmem hf₁⟩, funext fun j ↦ ?_, ?_⟩
-  · simp only [Pi.add_apply, weightedLp_embed₀_apply, weightedLp_embed₁_apply, f₀, f₁]
+  · simp only [Pi.add_apply, weightedLp_embed₀_apply, weightedLp_embed₁_apply, lp.coe_mk, f₀, f₁]
     split_ifs <;> simp [inv_smul_smul₀ (weight_ne_zero (𝕜 := 𝕜) _)]
   · calc ‖(⟨f₀, hmem hf₀⟩ : lp (fun _ : ℕ ↦ A) q₀)‖ + t * ‖(⟨f₁, hmem hf₁⟩ : lp _ q₁)‖
         ≤ ∑' j, ‖f₀ j‖ + t * ∑' j, ‖f₁ j‖ := by

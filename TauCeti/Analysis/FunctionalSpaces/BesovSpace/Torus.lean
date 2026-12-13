@@ -784,7 +784,7 @@ theorem weightedBlocks_smul (a : ℂ) (u : BesovSpace φ s p q) :
     (a • u).weightedBlocks = a • u.weightedBlocks := by
   ext1
   funext j
-  simp only [weightedBlocks_apply, coeff_smul, map_smul, lp.coeFn_smul, Pi.smul_apply]
+  simp only [weightedBlocks_apply, coeff_smul, map_smul, FunLike.coe_smul, Pi.smul_apply]
   exact smul_comm _ _ _
 
 /-- An element of a periodic Besov space is determined by its weighted blocks. -/
@@ -862,7 +862,7 @@ theorem norm_le_mul_norm_of_forall_rpow_mul_norm_le {s' B : ℝ} (hB : 0 ≤ B)
     ‖v‖ ≤ B * ‖u‖ := by
   rw [← norm_weightedBlocks, ← norm_weightedBlocks, ← Complex.norm_of_nonneg hB, ← norm_smul]
   refine lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
-  rw [lp.coeFn_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg hB,
+  rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg hB,
     norm_weightedBlocks_apply, norm_weightedBlocks_apply]
   exact h j
 
@@ -953,7 +953,7 @@ theorem norm_le_of_forall_rpow_mul_norm_le_sum_Ico {K : ℝ} (hK : 0 ≤ K) {L :
   rw [← norm_weightedBlocks]
   calc ‖v.weightedBlocks‖ ≤ ‖K • w‖ :=
         lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ by
-          rw [norm_weightedBlocks_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hw]
+          rw [norm_weightedBlocks_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
           simp only [lp.normSeq_apply]
           exact (h j).trans (Real.le_norm_self _)
     _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
@@ -1101,7 +1101,7 @@ private theorem exists_norm_le_of_coeff_eq_of_exponent_le (hpr : p ≤ r) :
         lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
     _ = C * ‖u.weightedBlocks‖ := by
         rw [lp.norm_const_smul (zero_lt_one.trans_le Fact.out).ne', Complex.norm_of_nonneg hC]
-  rw [norm_weightedBlocks_apply, lp.coeFn_smul, Pi.smul_apply, norm_smul,
+  rw [norm_weightedBlocks_apply, FunLike.coe_smul, Pi.smul_apply, norm_smul,
     Complex.norm_of_nonneg hC, norm_weightedBlocks_apply, ← h]
   exact hB s p r hpr j u.coeff
 

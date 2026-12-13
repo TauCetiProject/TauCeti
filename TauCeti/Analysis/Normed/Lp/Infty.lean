@@ -65,7 +65,7 @@ variable {ι : Type*}
 theorem infty_coeFn_add_smul_one (v : lp (fun _ : ι ↦ ℝ) ∞) (c : ℝ) :
     ⇑(v + c • 1) = fun i ↦ v i + c := by
   ext i
-  simp only [lp.coeFn_add, lp.coeFn_smul, lp.infty_coeFn_one, Pi.add_apply, Pi.smul_apply,
+  simp only [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_one, Pi.add_apply, Pi.smul_apply,
     Pi.one_apply, smul_eq_mul, mul_one]
 
 /-- The absolute value of each value of a bounded real function is at most its sup norm. -/
@@ -229,7 +229,7 @@ theorem exists_countable_eNorm_eq_iSup_of_isSeparable {S : Set (BoundedFn T)}
   refine le_antisymm ?_ hge
   -- Both `z` and `0` lie in the set normed by `T₀`, and `|z t| ≤ c` for `t ∈ T₀`.
   have h := hnorm z (Or.inl hz) 0 (Or.inr rfl) c.toReal ENNReal.toReal_nonneg fun t ht ↦ by
-    rw [lp.coeFn_zero, Pi.zero_apply, sub_zero, ← Real.norm_eq_abs, ← toReal_eNorm]
+    rw [FunLike.coe_zero, Pi.zero_apply, sub_zero, ← Real.norm_eq_abs, ← toReal_eNorm]
     exact ENNReal.toReal_mono hc (le_iSup (fun t : T₀ ↦ ‖z t‖ₑ) ⟨t, ht⟩)
   rw [sub_zero] at h
   rw [← ofReal_norm, ← ENNReal.ofReal_toReal hc]
@@ -269,7 +269,7 @@ noncomputable def iSupAbs (x : κ → BoundedFn ι) : BoundedFn ι :=
 @[simp]
 theorem iSupAbs_apply {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) (i : ι) :
     iSupAbs x i = ⨆ k, |x k i| := by
-  simp only [iSupAbs, hx, ↓reduceDIte]
+  simp only [iSupAbs, hx, ↓reduceDIte, lp.coe_mk]
 
 /-- A family with unbounded norms has coordinatewise supremum of absolute values `0`. -/
 theorem iSupAbs_of_not_bddAbove {x : κ → BoundedFn ι} (hx : ¬BddAbove (range fun k ↦ ‖x k‖)) :
