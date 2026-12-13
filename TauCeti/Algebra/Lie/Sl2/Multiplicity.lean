@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.Character
 public import TauCeti.Algebra.Lie.Sl2.HighestWeight
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
+import TauCeti.LinearAlgebra.Eigenspace.Finite
 
 /-!
 # The multiplicity of `V(n)` from the eigenspaces of `h`
@@ -94,9 +94,9 @@ private theorem finrank_eigenspace_eq_sum_add_finrank_eigenspace (n N : ℕ) :
   induction N with
   | zero => simp
   | succ N ih =>
+    have hcast : ((n + 2 * N : ℕ) : K) + 2 = ((n + 2 * (N + 1) : ℕ) : K) := by push_cast; ring
     rw [ih, Finset.sum_range_succ, add_assoc,
-      ← isotypicMultiplicity_add_finrank_eigenspace (n + 2 * N),
-      show ((n + 2 * N : ℕ) : K) + 2 = ((n + 2 * (N + 1) : ℕ) : K) by push_cast; ring]
+      ← isotypicMultiplicity_add_finrank_eigenspace (n + 2 * N), hcast]
 
 /-- **The eigenspace dimensions from the multiplicities.** In a finite-dimensional
 `sl (Fin 2) K`-module, the dimension of the eigenspace of `h = E₀₀ - E₁₁` at an integer `i` is the
@@ -113,23 +113,25 @@ theorem finrank_eigenspace_eq_finsum_isotypicMultiplicity (i : ℤ) :
         finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
           (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (i.natAbs : K)) := by
     rcases Int.natAbs_eq i with h | h
-    · rw [show (i : K) = (i.natAbs : K) by rw [← Int.cast_natCast]; exact congrArg _ h]
-    · rw [show (i : K) = -(i.natAbs : K) by
-          rw [← Int.cast_natCast, ← Int.cast_neg]; exact congrArg _ h,
+    · have hK : (i : K) = (i.natAbs : K) := by
+        rw [congrArg (Int.cast : ℤ → K) h, Int.cast_natCast]
+      rw [hK]
+    · have hK : (i : K) = -(i.natAbs : K) := by
+        rw [congrArg (Int.cast : ℤ → K) h, Int.cast_neg, Int.cast_natCast]
+      rw [hK,
         ← finrank_eigenspace_toEnd_neg (isSl2Triple_single (R := K) (zero_ne_one' (Fin 2)))]
   rw [hi]
   -- `h` has finitely many eigenvalues, so `d_j = 0` for all large natural numbers `j`.
-  obtain ⟨B, hB⟩ := ((toEnd K (SpecialLinear.sl (Fin 2) K) M
-    (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).finite_hasEigenvalue.preimage
-      (Nat.cast_injective (R := K)).injOn).bddAbove
-  replace hB (j : ℕ) (hj : B < j) : finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
+  obtain ⟨B, hB⟩ := Filter.eventually_atTop.mp <| Nat.cofinite_eq_atTop ▸
+    (toEnd K (SpecialLinear.sl (Fin 2) K) M
+      (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eventually_cofinite_eigenspace_eq_bot
+        (Nat.cast_injective (R := K))
+  replace hB (j : ℕ) (hj : B ≤ j) : finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
       (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (j : K)) = 0 := by
-    by_contra hne
-    have : j ≤ B := hB <| Module.End.hasEigenvalue_iff.mpr fun h0 ↦ hne (by rw [h0, finrank_bot])
-    omega
+    rw [hB j hj, finrank_bot]
   -- Telescope `m_n + d_(n+2) = d_n` along `n, n + 2, …` until `d` vanishes.
-  rw [finsum_eq_sum_of_support_subset (s := Finset.range (B + 1)),
-    finrank_eigenspace_eq_sum_add_finrank_eigenspace i.natAbs (B + 1), hB _ (by omega), add_zero]
+  rw [finsum_eq_sum_of_support_subset (s := Finset.range B),
+    finrank_eigenspace_eq_sum_add_finrank_eigenspace i.natAbs B, hB _ (by omega), add_zero]
   intro k hk
   rw [Function.mem_support] at hk
   rw [Finset.coe_range, Set.mem_Iio]

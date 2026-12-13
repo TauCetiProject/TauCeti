@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.Multiplicity
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
+import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
 
 /-!
 # The graded multiplicities of a module restricted along a triple
@@ -100,8 +101,7 @@ theorem isotypicMultiplicity_of_h_eq_zero (t : IsSl2TripleOrZero h e f) (hh : h 
   have := LieModule.compLieHom (R := K) M (t.toLieHom K)
   -- With `h = 0`, the eigenspace of `h` at `0` is `M` and every other eigenspace is `0`.
   have hbot (μ : K) (hμ : μ ≠ 0) : (toEnd K L M h).eigenspace μ = ⊥ := by
-    ext x
-    simp [hh, eq_comm (a := (0 : M)), hμ]
+    rw [hh, map_zero, Module.End.zero_eigenspace_eq_bot hμ]
   have key := t.isotypicMultiplicity_add_finrank_eigenspace (K := K) (M := M) n
   rw [hbot _ (by norm_cast), finrank_bot, add_zero] at key
   rw [key]
