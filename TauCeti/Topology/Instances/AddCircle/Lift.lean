@@ -28,7 +28,8 @@ with `F (x + p) = F x + d * q` and `d ≠ 0` is surjective
 if in addition `F` is injective, then `φ` is bijective (`AddCircle.bijective_of_lift_of_degree`,
 and `AddCircle.bijective_of_lift` for degree one) and a homeomorphism
 (`AddCircle.homeomorphOfLiftOfDegree`, and `AddCircle.homeomorphOfLift` for degree one), with its
-inverse lifted by `F⁻¹`.
+inverse lifted by any right inverse of `F` (`AddCircle.homeomorphOfLiftOfDegree_symm_coe`
+and `AddCircle.homeomorphOfLift_symm_coe`).
 
 Conversely, every continuous map `AddCircle p → AddCircle q` has a continuous lift, by the lifting
 property of the universal covering `ℝ → AddCircle q` (`AddCircle.exists_continuous_lift`), and two
@@ -263,6 +264,12 @@ theorem bijective_of_lift (hq : q ≠ 0) (hF : Function.Injective F) (hFc : Cont
     (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x) : Function.Bijective φ :=
   bijective_of_lift_of_degree hq (d := 1) rfl hF hFc (fun x ↦ by simpa using hper x) hφ
 
+/-- A right inverse of the lift induces the inverse on the quotient. -/
+private theorem equiv_symm_coe_of_lift (e : AddCircle p ≃ AddCircle q)
+    (he : ∀ x : ℝ, e x = F x) {G : ℝ → ℝ} (hG : Function.RightInverse G F) (y : ℝ) :
+    e.symm y = G y :=
+  e.symm_apply_eq.2 (by rw [he, hG y])
+
 /-- The inverse of `Equiv.ofBijective φ (bijective_of_lift_of_degree ...)` is continuous, because
 it is lifted by the continuous inverse of `F`. -/
 private theorem continuous_symm_of_lift (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
@@ -271,11 +278,8 @@ private theorem continuous_symm_of_lift (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1
     Continuous (Equiv.ofBijective φ (bijective_of_lift_of_degree hq hd hF hFc hper hφ)).symm := by
   let eF : ℝ ≃ ℝ :=
     Equiv.ofBijective F ⟨hF, surjective_of_lift hq (left_ne_zero_of_mul_eq_one hd) hFc hper⟩
-  exact continuous_of_lift (Continuous.continuous_symm_of_orderTopology (e := eF) hFc) fun y ↦
-    (Equiv.ofBijective φ (bijective_of_lift_of_degree hq hd hF hFc hper hφ)).symm_apply_eq.2
-      (by
-        have hy : F (eF.symm y) = y := eF.apply_symm_apply y
-        rw [Equiv.ofBijective_apply, hφ, hy])
+  exact continuous_of_lift (Continuous.continuous_symm_of_orderTopology (e := eF) hFc)
+    (equiv_symm_coe_of_lift _ hφ eF.rightInverse_symm)
 
 /-- The homeomorphism `AddCircle p ≃ₜ AddCircle q` (`q ≠ 0`) given by a continuous injective lift
 `F` of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`). -/
@@ -292,6 +296,14 @@ theorem coe_homeomorphOfLiftOfDegree (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
     (hφ : ∀ x : ℝ, φ x = F x) :
     ⇑(homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ) = φ :=
   (rfl)
+
+/-- For a lift of degree `±1`, compute the inverse homeomorphism on a real representative
+by applying a right inverse of the lift. -/
+theorem homeomorphOfLiftOfDegree_symm_coe (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
+    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
+    (hφ : ∀ x : ℝ, φ x = F x) {G : ℝ → ℝ} (hG : Function.RightInverse G F) (y : ℝ) :
+    (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm y = G y :=
+  equiv_symm_coe_of_lift (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).toEquiv hφ hG y
 
 @[simp]
 theorem homeomorphOfLiftOfDegree_symm_apply_apply (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
@@ -338,6 +350,14 @@ theorem coe_homeomorphOfLift (hq : q ≠ 0) (hF : Function.Injective F) (hFc : C
     (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x) :
     ⇑(homeomorphOfLift φ hq hF hFc hper hφ) = φ :=
   (rfl)
+
+/-- For a degree-one lift, compute the inverse homeomorphism on a real representative
+by applying a right inverse of the lift. -/
+theorem homeomorphOfLift_symm_coe (hq : q ≠ 0) (hF : Function.Injective F) (hFc : Continuous F)
+    (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x)
+    {G : ℝ → ℝ} (hG : Function.RightInverse G F) (y : ℝ) :
+    (homeomorphOfLift φ hq hF hFc hper hφ).symm y = G y :=
+  equiv_symm_coe_of_lift (homeomorphOfLift φ hq hF hFc hper hφ).toEquiv hφ hG y
 
 @[simp]
 theorem homeomorphOfLift_symm_apply_apply (hq : q ≠ 0) (hF : Function.Injective F)

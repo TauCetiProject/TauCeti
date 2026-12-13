@@ -16,7 +16,6 @@ import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Order.Hom.Set
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
@@ -28,10 +27,10 @@ import TauCeti.Topology.Order.IntermediateValue
 
 A map of the circle `AddCircle T` of degree one is described by a lift `F : ℝ → ℝ` with
 `F (x + T) = F x + T` (see `TauCeti.Topology.Instances.AddCircle.Lift`). The derivative of a
-differentiable lift is `T`-periodic, so a lift with continuous positive derivative, the lift of an
-orientation-preserving `C¹` diffeomorphism, has derivative bounded between two positive
-constants, and its inverse is again a lift, with derivative the reciprocal of `F'`. A bound on
-the derivative of a lift is a Lipschitz constant of the circle map for the quotient metric.
+differentiable lift is `T`-periodic, so for `T ≠ 0` a lift with continuous positive derivative has
+derivative bounded between two positive constants. Its inverse is again a lift, with derivative
+the reciprocal of `F'`. A bound on the derivative of a lift is a Lipschitz constant of the circle
+map for the quotient metric.
 
 ## Main declarations
 
@@ -46,8 +45,8 @@ the derivative of a lift is a Lipschitz constant of the circle map for the quoti
   with `F' > 0` (again a lift, `AddCircle.add_mul_sub_add_period`) has positive derivative.
 * `AddCircle.exists_pos_le_deriv_le_of_lift`: a lift with continuous positive derivative has
   derivative in some interval `[c, M]` with `0 < c`.
-* `AddCircle.exists_lift_inverse`: a lift with positive derivative has an inverse `G`, which is
-  again a lift, with derivative `G' y = (F' (G y))⁻¹`.
+* `AddCircle.exists_lift_inverse`: a lift with nonzero increment and nowhere vanishing derivative
+  has an inverse lift `G` with derivative `G' y = (F' (G y))⁻¹`.
 * `AddCircle.exists_inverse_of_lift`: the inverse map of a circle map whose lift has derivative
   in `[c, M]`, `0 < c`, with a lift whose derivative lies in `[M⁻¹, c⁻¹]`.
 * `AddCircle.lipschitzWith_of_lift`: a lift with derivative bounded by `C` in norm gives a
@@ -134,62 +133,87 @@ theorem one_sub_add_mul_pos {c f' : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hf
   · exact add_pos_of_pos_of_nonneg (by linarith) (mul_nonneg hc₀ hf'.le)
   · simpa using hf'
 
-variable [hT : Fact (0 < T)]
-
-/-- A lift with continuous positive derivative has derivative bounded above and below by
-positive constants: a `C¹` lift of an orientation-preserving diffeomorphism of the circle has
-derivative in some `[c, M]` with `0 < c`. -/
-theorem exists_pos_le_deriv_le_of_lift (hF : ∀ x, HasDerivAt F (F' x) x)
+/-- For a nonzero period, a lift with continuous positive derivative has derivative bounded
+above and below by positive constants. -/
+theorem exists_pos_le_deriv_le_of_lift (hT : T ≠ 0) (hF : ∀ x, HasDerivAt F (F' x) x)
     (hper : ∀ x, F (x + T) = F x + T) (hF' : Continuous F') (hpos : ∀ x, 0 < F' x) :
     ∃ c M : ℝ, 0 < c ∧ (∀ x, c ≤ F' x) ∧ ∀ x, F' x ≤ M := by
-  have hK := (periodic_of_hasDerivAt_of_lift hF hper).compact_of_continuous hT.out.ne' hF'
+  have hK := (periodic_of_hasDerivAt_of_lift hF hper).compact_of_continuous hT hF'
   obtain ⟨_, ⟨x₀, rfl⟩, hmin⟩ := hK.exists_isLeast (Set.range_nonempty F')
   obtain ⟨M, hM⟩ := hK.isBounded.bddAbove
   exact ⟨F' x₀, M, hpos x₀, fun x ↦ hmin ⟨x, rfl⟩, fun x ↦ hM ⟨x, rfl⟩⟩
 
-omit hT in
-/-- **The inverse of a lift.** For `T ≠ 0`, a lift `F` with `F (x + T) = F x + T` and positive
-derivative `F'` is a bijection of `ℝ`. Its inverse `G` satisfies `G (y + T) = G y + T` and is
-differentiable with `G' y = (F' (G y))⁻¹`. So the inverse of an orientation-preserving
-diffeomorphism of the circle with lift `F` has the lift `G`. -/
-theorem exists_lift_inverse (hT₀ : T ≠ 0) (hF : ∀ x, HasDerivAt F (F' x) x)
-    (hper : ∀ x, F (x + T) = F x + T) (hpos : ∀ x, 0 < F' x) :
+/-- Rolle's theorem gives injectivity in either orientation. The inverse of a surjective
+lift then exchanges the source and target shifts. -/
+private theorem exists_lift_inverse_of_surjective {p q : ℝ} (hF : ∀ x, HasDerivAt F (F' x) x)
+    (hper : ∀ x, F (x + p) = F x + q) (hne : ∀ x, F' x ≠ 0) (hs : Function.Surjective F) :
     ∃ G : ℝ → ℝ, Function.LeftInverse G F ∧ Function.RightInverse G F ∧
-      (∀ y, G (y + T) = G y + T) ∧ ∀ y, HasDerivAt G (F' (G y))⁻¹ y := by
+      (∀ y, G (y + q) = G y + p) ∧ ∀ y, HasDerivAt G (F' (G y))⁻¹ y := by
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
-  have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF hpos
-  set e := StrictMono.orderIsoOfSurjective F hmono (hFc.surjective_of_forall_add_eq_add hT₀ hper)
-  have hFG (y : ℝ) : F (e.symm y) = y := by
-    simpa only [e, StrictMono.coe_orderIsoOfSurjective] using e.apply_symm_apply y
-  refine ⟨e.symm, fun x ↦ StrictMono.orderIsoOfSurjective_symm_apply_self F hmono _ x, hFG,
-    fun y ↦ hmono.injective ?_, fun y ↦ ?_⟩
-  · rw [hFG, hper, hFG]
-  · exact HasDerivAt.of_local_left_inverse e.symm.continuous.continuousAt (hF _) (hpos _).ne'
-      (Filter.Eventually.of_forall hFG)
+  have hsep {x y : ℝ} (hlt : x < y) (hxy : F x = F y) : False := by
+    obtain ⟨z, -, hz⟩ := exists_hasDerivAt_eq_zero hlt hFc.continuousOn hxy (fun z _ ↦ hF z)
+    exact hne z hz
+  have hinj : Function.Injective F := fun _ _ hxy ↦
+    le_antisymm (le_of_not_gt fun h ↦ hsep h hxy.symm) (le_of_not_gt fun h ↦ hsep h hxy)
+  let e := Equiv.ofBijective F ⟨hinj, hs⟩
+  have hFG : Function.RightInverse e.symm F := e.rightInverse_symm
+  refine ⟨e.symm, e.leftInverse_symm, hFG, fun y ↦ hinj ?_, fun y ↦ ?_⟩
+  · rw [hFG _, hper, hFG _]
+  · exact HasDerivAt.of_local_left_inverse
+      (Continuous.continuous_symm_of_orderTopology (e := e) hFc).continuousAt
+      (hF _) (hne _) (Filter.Eventually.of_forall hFG)
 
-/-- **The inverse of a circle map with a lift.** Let `φ` have the lift `F`, `φ x = F x` with
-`F (x + T) = F x + T`, and derivative `0 < c ≤ F' ≤ M`. Then `φ` has a left inverse `ψ` with the
-lift `G`, the inverse of `F` (`AddCircle.exists_lift_inverse`). The derivative
-`G' = (F' ∘ G)⁻¹` lies between `M⁻¹` and `c⁻¹`. -/
-theorem exists_inverse_of_lift {φ : AddCircle T → AddCircle T} {c M : ℝ}
-    (hF : ∀ x, HasDerivAt F (F' x) x) (hper : ∀ x, F (x + T) = F x + T)
+/-- **The inverse of a lift.** If `F (x + p) = F x + q` with `q ≠ 0` and `F'` never vanishes,
+then `F` is a bijection of `ℝ`. Its inverse `G` satisfies `G (y + q) = G y + p` and has derivative
+`G' y = (F' (G y))⁻¹`. -/
+theorem exists_lift_inverse {p q : ℝ} (hq : q ≠ 0) (hF : ∀ x, HasDerivAt F (F' x) x)
+    (hper : ∀ x, F (x + p) = F x + q) (hne : ∀ x, F' x ≠ 0) :
+    ∃ G : ℝ → ℝ, Function.LeftInverse G F ∧ Function.RightInverse G F ∧
+      (∀ y, G (y + q) = G y + p) ∧ ∀ y, HasDerivAt G (F' (G y))⁻¹ y := by
+  have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
+  exact exists_lift_inverse_of_surjective hF hper hne (hFc.surjective_of_forall_add_eq_add hq hper)
+
+/-- **The inverse of a circle map with a lift.** Suppose `φ` has a lift `F` with
+`F (x + p) = F x + q` and derivative `0 < c ≤ F' ≤ M`. Then `φ` has a left inverse `ψ` lifted by
+the inverse `G` of `F`. Its derivative `G' = (F' ∘ G)⁻¹` lies between `M⁻¹` and `c⁻¹`.
+The uniform lower bound ensures surjectivity of `F` even when both periods vanish. -/
+theorem exists_inverse_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {c M : ℝ}
+    (hF : ∀ x, HasDerivAt F (F' x) x) (hper : ∀ x, F (x + p) = F x + q)
     (hφ : ∀ x : ℝ, φ x = F x) (hc : 0 < c) (hcF : ∀ x, c ≤ F' x) (hMF : ∀ x, F' x ≤ M) :
-    ∃ (ψ : AddCircle T → AddCircle T) (G : ℝ → ℝ), Function.LeftInverse ψ φ ∧
-      Function.LeftInverse G F ∧ Function.RightInverse G F ∧ (∀ y, G (y + T) = G y + T) ∧
+    ∃ (ψ : AddCircle q → AddCircle p) (G : ℝ → ℝ), Function.LeftInverse ψ φ ∧
+      Function.LeftInverse G F ∧ Function.RightInverse G F ∧ (∀ y, G (y + q) = G y + p) ∧
       (∀ y : ℝ, ψ y = G y) ∧ (∀ y, HasDerivAt G (F' (G y))⁻¹ y) ∧
       (∀ y, M⁻¹ ≤ (F' (G y))⁻¹) ∧ ∀ y, (F' (G y))⁻¹ ≤ c⁻¹ := by
   have hpos (x : ℝ) : 0 < F' x := hc.trans_le (hcF x)
-  have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
-  obtain ⟨G, hGF, hFG, hperG, hG⟩ := exists_lift_inverse hT.out.ne' hF hper hpos
-  set e := homeomorphOfLift φ hT.out.ne' hGF.injective hFc hper hφ
-  have hψφ : Function.LeftInverse e.symm φ :=
-    homeomorphOfLift_symm_apply_apply hT.out.ne' hGF.injective hFc hper hφ
-  refine ⟨e.symm, G, hψφ, hGF, hFG, hperG, fun y ↦ ?_, hG, fun y ↦ inv_anti₀ (hpos _) (hMF _),
+  have hd : Differentiable ℝ F := fun x ↦ (hF x).differentiableAt
+  have hs : Function.Surjective F := by
+    intro y
+    have hbound := mul_sub_le_image_sub_of_le_deriv hd (C := c)
+      (fun x ↦ by rw [(hF x).deriv]; exact hcF x)
+    let r := |y - F 0| / c
+    have hr : 0 ≤ r := by unfold r; positivity
+    have he : c * r = |y - F 0| := mul_div_cancel₀ _ hc.ne'
+    refine intermediate_value_univ (-r) r hd.continuous ?_
+    constructor
+    · linarith [hbound (neg_nonpos.2 hr), neg_abs_le (y - F 0)]
+    · linarith [hbound hr, le_abs_self (y - F 0)]
+  obtain ⟨G, hGF, hFG, hperG, hG⟩ :=
+    exists_lift_inverse_of_surjective hF hper (fun x ↦ (hpos x).ne') hs
+  obtain ⟨ψ, hψφ, hψ⟩ : ∃ ψ : AddCircle q → AddCircle p,
+      Function.LeftInverse ψ φ ∧ ∀ y : ℝ, ψ y = G y := by
+    rcases eq_or_ne q 0 with rfl | hq
+    · have h := Function.periodic_with_period_zero (fun y ↦ (G y : AddCircle p))
+      refine ⟨h.lift, ?_, fun _ ↦ rfl⟩
+      intro x
+      obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
+      rw [hφ]
+      exact congrArg (fun z : ℝ ↦ (z : AddCircle p)) (hGF x)
+    · exact ⟨(homeomorphOfLift φ hq hGF.injective hd.continuous hper hφ).symm,
+        homeomorphOfLift_symm_apply_apply hq hGF.injective hd.continuous hper hφ,
+        homeomorphOfLift_symm_coe hq hGF.injective hd.continuous hper hφ hFG⟩
+  exact ⟨ψ, G, hψφ, hGF, hFG, hperG, hψ, hG, fun y ↦ inv_anti₀ (hpos _) (hMF _),
     fun y ↦ inv_anti₀ hc (hcF _)⟩
-  calc e.symm y = e.symm (φ (G y)) := by rw [hφ, hFG y]
-    _ = G y := hψφ _
 
-omit hT in
 /-- **A bound on the derivative of a lift is a Lipschitz constant.** If the lift `F` of `φ`,
 `φ x = F x`, has derivative bounded by `C` in norm, then `φ` is `C`-Lipschitz for the quotient
 metric of the circle. -/
@@ -215,7 +239,6 @@ theorem lipschitzWith_of_lift {φ : AddCircle T → AddCircle T} (hF : ∀ x, Ha
         simpa only [dist_eq_norm, Real.norm_eq_abs] using hL.dist_le_mul x (y + k * T)
     _ = C * dist (x : AddCircle T) y := by rw [hdist]
 
-omit hT in
 /-- A map of the circle with lift `F`, `φ x = F x`, and derivative `0 ≤ F' ≤ M` is
 `M`-Lipschitz for the quotient metric of the circle. -/
 theorem lipschitzWith_toNNReal_of_lift {φ : AddCircle T → AddCircle T} {M : ℝ}

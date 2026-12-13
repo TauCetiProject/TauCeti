@@ -10,13 +10,12 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import Mathlib.Geometry.Manifold.Algebra.Structures
-import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.Deriv.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.SinSqWeight
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Parametric
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 import TauCeti.Topology.Instances.AddCircle.Lift
@@ -103,43 +102,49 @@ section Plane
 variable (hL : ContDiff ℝ n L) (hn : n ≠ 0) (hper : ∀ s x, L (s, x + T) = L (s, x) + T)
   (hpos : ∀ s x, 0 < deriv (fun y ↦ L (s, y)) x)
 
-include hL hn in
+include hpos in
 private theorem hasDerivAt_slice (s x : ℝ) :
     HasDerivAt (fun y ↦ L (s, y)) (deriv (fun y ↦ L (s, y)) x) x :=
-  (TauCeti.hasDerivAt_slice_right ((hL.differentiable hn) (s, x))).differentiableAt.hasDerivAt
+  (differentiableAt_of_deriv_ne_zero (hpos s x).ne').hasDerivAt
 
-include hL hn hper hpos in
+omit [Fact (0 < T)] in
+include hper hpos in
 /-- Each slice `L (s, ·)` is a lift with positive derivative, hence a bijection of `ℝ`. -/
-private theorem bijective_slice (s : ℝ) : Bijective fun x ↦ L (s, x) := by
+private theorem bijective_slice (hT : T ≠ 0) (s : ℝ) : Bijective fun x ↦ L (s, x) := by
   obtain ⟨G, hl, hr, -⟩ :=
-    exists_lift_inverse (Fact.out : 0 < T).ne' (hasDerivAt_slice hL hn s) (hper s) (hpos s)
+    exists_lift_inverse hT (hasDerivAt_slice hpos s) (hper s) (fun x ↦ (hpos s x).ne')
   exact ⟨hl.injective, hr.surjective⟩
 
 variable (L) in
 /-- The inverse family of lifts: `L (s, invLift s y) = y`. -/
 private def invLift (q : ℝ × ℝ) : ℝ := invFun (fun x ↦ L (q.1, x)) q.2
 
-include hL hn hper hpos in
-private theorem apply_invLift (s y : ℝ) : L (s, invLift L (s, y)) = y :=
-  rightInverse_invFun (bijective_slice hL hn hper hpos s).2 y
+omit [Fact (0 < T)] in
+include hper hpos in
+private theorem apply_invLift (hT : T ≠ 0) (s y : ℝ) : L (s, invLift L (s, y)) = y :=
+  rightInverse_invFun (bijective_slice hper hpos hT s).2 y
 
-include hL hn hper hpos in
+include hpos in
 private theorem invLift_apply (s x : ℝ) : invLift L (s, L (s, x)) = x :=
-  leftInverse_invFun (bijective_slice hL hn hper hpos s).1 x
+  leftInverse_invFun (strictMono_of_deriv_pos (hpos s)).injective x
 
-include hL hn hper hpos in
+omit [Fact (0 < T)] in
+include hper hpos in
 private theorem invLift_add_period (s y : ℝ) : invLift L (s, y + T) = invLift L (s, y) + T := by
-  conv_lhs => rw [← apply_invLift hL hn hper hpos s y, ← hper]
-  exact invLift_apply hL hn hper hpos s _
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp
+  conv_lhs => rw [← apply_invLift hper hpos hT s y, ← hper]
+  exact invLift_apply hpos s _
 
 include hL hn hper hpos in
 /-- The inverse family of lifts is `C^n`, by the inverse function theorem for smooth families of
 diffeomorphisms. -/
 private theorem contDiff_invLift : ContDiff ℝ n (invLift L) := by
   have h := (hL.contDiffOn (s := univ ×ˢ univ)).parametric_invFun_of_injective_fderiv
-    isOpen_univ (ENat.one_le_iff_ne_zero_withTop.2 hn) (fun s _ ↦ bijective_slice hL hn hper hpos s)
+    isOpen_univ (ENat.one_le_iff_ne_zero_withTop.2 hn)
+    (fun s _ ↦ bijective_slice hper hpos (Fact.out : 0 < T).ne' s)
     (fun s _ x u v huv ↦ by
-      rw [(hasDerivAt_slice hL hn s x).hasFDerivAt.fderiv] at huv
+      rw [(hasDerivAt_slice hpos s x).hasFDerivAt.fderiv] at huv
       simpa [(hpos s x).ne'] using huv) rfl
   rwa [univ_prod_univ, contDiffOn_univ] at h
 
@@ -183,17 +188,17 @@ def prodDiffeomorphOfLift :
     (N × AddCircle T) ≃ₘ^n⟮I'.prod 𝓘(ℝ), I'.prod 𝓘(ℝ)⟯ N × AddCircle T where
   toFun := descend (fun p ↦ L (κ p.1, p.2)) fun _ _ ↦ hper _ _
   invFun := descend (fun p ↦ invLift L (κ p.1, p.2))
-    fun _ _ ↦ invLift_add_period hL hn hper hpos _ _
+    fun _ _ ↦ invLift_add_period hper hpos _ _
   left_inv := fun ⟨a, θ⟩ ↦ by
     induction θ using QuotientAddGroup.induction_on with
-    | H x => rw [descend_coe, descend_coe, invLift_apply hL hn hper hpos]
+    | H x => rw [descend_coe, descend_coe, invLift_apply hpos]
   right_inv := fun ⟨a, θ⟩ ↦ by
     induction θ using QuotientAddGroup.induction_on with
-    | H y => rw [descend_coe, descend_coe, apply_invLift hL hn hper hpos]
+    | H y => rw [descend_coe, descend_coe, apply_invLift hper hpos (Fact.out : 0 < T).ne']
   contMDiff_toFun := contMDiff_descend (M := fun p ↦ L (κ p.1, p.2)) (fun _ _ ↦ hper _ _)
     (hL.contMDiff.comp ((hκ.comp contMDiff_fst).prodMk_space contMDiff_snd))
   contMDiff_invFun := contMDiff_descend (M := fun p ↦ invLift L (κ p.1, p.2))
-    (fun _ _ ↦ invLift_add_period hL hn hper hpos _ _)
+    (fun _ _ ↦ invLift_add_period hper hpos _ _)
     ((contDiff_invLift hL hn hper hpos).contMDiff.comp
       ((hκ.comp contMDiff_fst).prodMk_space contMDiff_snd))
 
