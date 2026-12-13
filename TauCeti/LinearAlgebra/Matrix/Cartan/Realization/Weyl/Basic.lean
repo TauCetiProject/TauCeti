@@ -205,6 +205,16 @@ noncomputable def weylSimple (i : I) : R.weylGroup hA :=
 theorem coe_weylSimple (i : I) :
     (R.weylSimple hA i : Dual K H ≃ₗ[K] Dual K H) = R.simpleReflection hA i := (rfl)
 
+/-- An element of the Weyl group acts on `Dual K H` through its underlying linear equivalence. -/
+theorem weylGroup_smul_def (w : R.weylGroup hA) (lam : Dual K H) :
+    w • lam = (w : Dual K H ≃ₗ[K] Dual K H) lam := by
+  rw [Subgroup.smul_def, LinearEquiv.smul_def]
+
+/-- The simple reflection `sᵢ` acts on a weight by `λ ↦ λ - λ(hᵢ) αᵢ`. -/
+theorem weylSimple_smul (i : I) (lam : Dual K H) :
+    R.weylSimple hA i • lam = lam - lam (R.coroot i) • R.root i := by
+  rw [weylGroup_smul_def, coe_weylSimple, simpleReflection_apply]
+
 /-- The difference between the actions of `v` and `v * sᵢ` on a weight `lam` is the translated
 simple root scaled by the value of `lam` on the simple coroot. -/
 theorem smul_sub_mul_weylSimple_smul (v : R.weylGroup hA) (i : I) (lam : Dual K H) :
@@ -214,7 +224,7 @@ theorem smul_sub_mul_weylSimple_smul (v : R.weylGroup hA) (i : I) (lam : Dual K 
 /-- The simple reflection `sᵢ` sends `αᵢ` to `-αᵢ`. -/
 @[simp]
 theorem weylSimple_smul_root_self (i : I) : R.weylSimple hA i • R.root i = -R.root i := by
-  rw [Subgroup.smul_def, coe_weylSimple, LinearEquiv.smul_def, simpleReflection_root_self]
+  simp [weylSimple_smul, root_coroot, hA, two_smul]
 
 @[simp]
 theorem weylSimple_mul_self (i : I) :

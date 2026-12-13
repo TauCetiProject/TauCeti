@@ -193,7 +193,7 @@ include hoff hzero in
 theorem mem_posRootCone_or_neg_mem_posRootCone_of_mem_realRoots {β : Dual K H} (hβ : β ∈ Φ) :
     β ∈ R.posRootCone ∨ -β ∈ R.posRootCone := by
   obtain ⟨w, i, rfl⟩ := hβ
-  simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using
+  simpa only [weylGroup_smul_def] using
     R.apply_root_mem_posRootCone_or_neg_mem_posRootCone hdiag hoff hzero w i
 
 include hoff hzero in
@@ -208,8 +208,7 @@ theorem weylSimple_smul_mem_posRootCone_of_mem_realRoots {β : Dual K H} (hβ : 
   -- `β(hᵢ) αᵢ`, so `cₖ = 0` for `k ≠ i`, and `β = cᵢ αᵢ` with `cᵢ = 1` by primitivity.
   obtain ⟨c, hc⟩ := R.exists_linearCombination_natCast_eq hpos
   obtain ⟨d, hd⟩ := R.exists_linearCombination_natCast_eq hneg
-  have hs : s i • β = β - β (R.coroot i) • R.root i := by
-    rw [Subgroup.smul_def, coe_weylSimple, LinearEquiv.smul_def, simpleReflection_apply]
+  have hs : s i • β = β - β (R.coroot i) • R.root i := R.weylSimple_smul _ i β
   have hsum := R.root_linearIndependent (a₁ := c.mapRange (Nat.cast : ℕ → K) Nat.cast_zero +
       d.mapRange (Nat.cast : ℕ → K) Nat.cast_zero) (a₂ := Finsupp.single i (β (R.coroot i))) (by
     rw [map_add, hc, hd, hs, Finsupp.linearCombination_single]
@@ -237,7 +236,7 @@ theorem root_mem_inversionSet_iff {w : W} {i : I} :
       R.weylLength (diag_map_intCast hdiag) (w * s i) <
         R.weylLength (diag_map_intCast hdiag) w := by
   rw [R.weylLength_mul_weylSimple_lt_iff hdiag hoff hzero, mem_inversionSet_iff,
-    Subgroup.smul_def, LinearEquiv.smul_def]
+    weylGroup_smul_def]
   simp only [root_mem_realRoots, root_mem_posRootCone, true_and]
 
 include hoff hzero in
@@ -294,8 +293,8 @@ private theorem finite_inversionSet_and_ncard_eq (w : W) :
     have hvw : v * s i = w := by simp [v, mul_assoc]
     have hv : v • R.root i ∈ R.posRootCone := by
       have := (R.weylLength_mul_weylSimple_lt_iff hdiag hoff hzero w i).mp hi
-      rwa [hv_def, mul_smul, weylSimple_smul_root_self, smul_neg, Subgroup.smul_def,
-        LinearEquiv.smul_def]
+      rwa [hv_def, mul_smul, weylSimple_smul_root_self, smul_neg,
+        weylGroup_smul_def]
     have hlen : R.weylLength (diag_map_intCast hdiag) w =
         R.weylLength (diag_map_intCast hdiag) v + 1 := by
       rw [← hvw]
@@ -355,7 +354,7 @@ theorem inversionSet_inv_prod {l : List I}
       simp [weylSimple_inv]
     -- `ℓ(u⁻¹ sᵢ) = ℓ(u⁻¹) + 1` for `u = s_{i₂} ⋯ s_{iₖ}`, so `u⁻¹(αᵢ) ∈ Q₊`.
     have hu : (l.map s).prod⁻¹ • R.root i ∈ R.posRootCone := by
-      rw [Subgroup.smul_def, LinearEquiv.smul_def]
+      rw [weylGroup_smul_def]
       refine (R.weylLength_mul_weylSimple_eq_add_one_iff hdiag hoff hzero _ i).mp ?_
       simp only [← hprod, weylLength, Group.Generators.wordLength_inv] at hl hl' ⊢
       rw [hl, hl', List.length_cons]
