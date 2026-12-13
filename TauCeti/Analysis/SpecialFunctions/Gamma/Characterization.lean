@@ -132,7 +132,8 @@ private theorem exists_differentiable_eqOn_of_add_one_eq_mul {g : ℂ → ℂ} {
   -- Both sides of the recurrence are entire and agree near `1`, where the continuation is `g`.
   have hagree : (fun z ↦ recExt g ⌈-(z + 1).re⌉₊ (z + 1)) =ᶠ[𝓝 1]
       fun z ↦ z * recExt g ⌈-z.re⌉₊ z := by
-    filter_upwards [hopen.mem_nhds (show a < (1 : ℂ).re by simp; linarith)] with w (hw : a < w.re)
+    have ha₁ : a < (1 : ℂ).re := by simp; linarith
+    filter_upwards [hopen.mem_nhds ha₁] with w (hw : a < w.re)
     rw [hVg w hw, hVg (w + 1) (by simp; linarith), hrec w hw]
   exact congrFun (AnalyticOnNhd.eq_of_eventuallyEq
     (fun w _ ↦ (hdiff.comp (differentiable_id.add_const 1)).analyticAt w)
@@ -147,8 +148,9 @@ private theorem eq_zero_of_add_one_eq_mul {V : ℂ → ℂ} (hV : Differentiable
   have hudiff : Differentiable ℂ u :=
     hV.mul (hV.comp ((differentiable_const 1).sub differentiable_id))
   have hanti (z : ℂ) : u (z + 1) = -u z := by
-    simp only [hu, show (1 : ℂ) - (z + 1) = -z by ring, show (1 : ℂ) - z = -z + 1 by ring,
-      hrec z, hrec (-z)]
+    have e₁ : (1 : ℂ) - (z + 1) = -z := by ring
+    have e₂ : (1 : ℂ) - z = -z + 1 := by ring
+    simp only [hu, e₁, e₂, hrec z, hrec (-z)]
     ring
   have hper : Function.Periodic (fun z ↦ ‖u z‖) 1 := fun z ↦ by simp [hanti z]
   -- By antiperiodicity, the bound on the strip `0 ≤ Re z ≤ 1` bounds `u` everywhere.
