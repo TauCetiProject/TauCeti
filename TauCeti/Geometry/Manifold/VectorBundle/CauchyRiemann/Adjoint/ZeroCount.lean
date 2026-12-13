@@ -350,7 +350,6 @@ theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
     (fun z _ _ hy ↦ exists_eventually_chartBound_le hD cov hDs hJ hV A _ hy)
     (fun z _ ↦ (chartTriv_reading hD cov hJ A hη hmem _).2)
 
-open VectorBundleOrientation in
 include hD hDs hJ hV in
 /-- **A solution of the adjoint equation vanishing at more than `-(c₁(L)[M] + χ(M))` points
 vanishes identically.** On a compact connected Riemann surface `M`, let `D` be a smooth real
@@ -364,33 +363,14 @@ theorem eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerCha
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) < S.ncard) :
     η = 0 := by
-  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := L)
-  obtain ⟨hηs, hη01, -⟩ := (hD.mem_kerFormalAdjoint cov).1 hη
-  have hmem (x : M) : η x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
-    ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2 (hη01 x)
-  choose idx hidx using A.exists_mem_dom
-  have hs : Continuous fun x ↦ TotalSpace.mk' ℂ x (⟨η x, hmem x⟩ : Fib L x) :=
-    isInducing_fib.continuous_iff.2
-      ((isEmbedding_totalSpace_subbundle (ℂ →L[ℝ] ℂ) Model _).continuous_iff.2 hηs.continuous)
-  have : ∀ z, (chartTriv A (idx z)).IsLinear ℂ := fun z ↦ instIsLinearChartTriv A (idx z)
-  have : ∀ z, (chartTriv A (idx z)).IsLinear ℝ := fun z ↦ instIsLinearRealChartTriv A (idx z)
-  rw [← evalFundamentalClass_complexEulerClass_fib, complexEulerClass_def] at hlt
-  funext x
-  have hx := eq_zero_of_neg_evalFundamentalClass_eulerClass_lt_ncard_of_norm_wirtingerDeriv_le _
-    Complex.finrank_real_complex _ hs (fun z ↦ A.chart (idx z)) (fun z ↦ chartTriv A (idx z))
-    (fun _ ↦ Complex.orientation) (fun z ↦ A.dom_subset_chart_source _ (hidx z))
-    (fun z ↦ A.image (idx z)) (fun z ↦ chartBound hD cov A (idx z))
-    (fun z ↦ (chartTriv_baseSet A _).symm ▸ A.tangentHom.dom_subset_baseSet _ (hidx z))
-    (fun z ↦ Eventually.of_forall fun x hx ↦
-      VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ _ hx)
-    (fun z ↦ localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas
-      (IsManifold.chart_mem_maximalAtlas (n := 1) _) (A.dom_subset_chart_source _ (hidx z)))
-    (fun z ↦ (A.image _).isOpen) (fun z ↦ A.mem_image.2 ⟨z, hidx z, rfl⟩)
-    (fun z ↦ (chartTriv_reading hD cov hJ A hη hmem _).1)
-    (fun z _ hy ↦ exists_eventually_chartBound_le hD cov hDs hJ hV A _ hy)
-    (fun z ↦ (chartTriv_reading hD cov hJ A hη hmem _).2)
-    (fun y hy ↦ Submodule.mk_eq_zero _ _ |>.2 (hS y hy)) hlt x
-  exact (Submodule.mk_eq_zero _ _).1 hx
+  -- A nonzero kernel element has finitely many zeros, at most `-(c₁(L)[M] + χ(M))` of them.
+  by_contra hne
+  obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
+  have hZ := hD.finite_setOf_eq_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη ⟨x, hx⟩
+  have h1 := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint hD cov hDs hJ
+    hV hη hZ
+  have h2 : S.ncard ≤ {x | η x = 0}.ncard := Set.ncard_le_ncard hS hZ
+  omega
 
 include hD hDs hJ hV in
 /-- **Vanishing of the kernel of the formal adjoint in large degree.** On a compact connected
