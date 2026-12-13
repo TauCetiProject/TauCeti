@@ -33,10 +33,14 @@ on a nonzero space is isotropic, the two summands therefore share a nonzero oppo
 nondegenerate summands, the first with some unit value and the second on a nonzero space, isotropy
 of the sum is equivalent to such a shared opposite unit value. These results provide the basic
 bridge from value questions to isotropy questions, following Lam, *Introduction to Quadratic Forms
-over Fields*, I.2.3 and I.3.5. When the polar form is nondegenerate, the isotropic partner of an
-isotropic vector `u` can moreover be chosen orthogonal to a given vector that is orthogonal to `u`
-and linearly independent of it
-(`QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`).
+over Fields*, I.2.3 and I.3.5.
+
+A nonzero polar form admits a pair `e, f` with `Q e ≠ 0` and `polar Q e f = 1`
+(`QuadraticMap.exists_apply_ne_zero_and_polar_eq_one`). For a nondegenerate polar form,
+`QuadraticMap.exists_isotropic_forall_polar_eq` constructs an isotropic vector with prescribed
+pairings against a finite independent family. The family must contain an isotropic member
+orthogonal to the whole family whose prescribed pairing is nonzero. Taking the values `1, 0`
+gives `QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`.
 
 An injective isometry identifies its source with the restriction of the target to its image.
 In equal finite dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq`
@@ -437,6 +441,35 @@ theorem exists_isotropic_polar_eq_one_of_radical_eq_bot
       polar_smul_right, polar_comm Q z x, hxz, smul_eq_mul]
   · simp [polar_sub_right, polar_smul_right, polar_self, hxQ, hxz]
 
+/-- A quadratic form with nonzero polar form has a vector of nonzero norm pairing to one
+with some vector. -/
+theorem exists_apply_ne_zero_and_polar_eq_one {Q : QuadraticForm K V} (hB : Q.polarBilin ≠ 0) :
+    ∃ e f : V, Q e ≠ 0 ∧ polar Q e f = 1 := by
+  obtain ⟨x, hx⟩ : ∃ x, Q.polarBilin x ≠ 0 := DFunLike.ne_iff.mp hB
+  obtain ⟨y, hxy⟩ := surjective_of_ne_zero_of_finrank_eq_one (Module.finrank_self K) hx 1
+  rw [polarBilin_apply_apply] at hxy
+  by_cases hQx : Q x = 0
+  · by_cases hQy : Q y = 0
+    · refine ⟨x + y, y, by rw [QuadraticMap.map_add (⇑Q), hQx, hQy, hxy]; simp, ?_⟩
+      rw [polar_add_left, hxy, polar_self, hQy, smul_zero, add_zero]
+    · exact ⟨y, x, hQy, by rw [polar_comm, hxy]⟩
+  · exact ⟨x, y, hQx, hxy⟩
+
+/-- **Prescribed polar pairings for an isotropic vector.** Suppose the polar form is
+nondegenerate and `v` is a finite independent family. If `v i` is isotropic and orthogonal to
+the family, any prescribed pairings that are nonzero at `i` are realized by an isotropic vector. -/
+theorem exists_isotropic_forall_polar_eq {Q : QuadraticForm K V} (hB : Q.polarBilin.Nondegenerate)
+    {ι : Type*} [Finite ι] {v : ι → V} (hv : LinearIndependent K v) (i : ι) (hi : Q (v i) = 0)
+    (hp : ∀ j, polar Q (v j) (v i) = 0) (c : ι → K) (hc : c i ≠ 0) :
+    ∃ w, Q w = 0 ∧ ∀ j, polar Q (v j) w = c j := by
+  obtain ⟨t, ht⟩ := hB.1.exists_forall_apply_eq hv c
+  simp only [polarBilin_apply_apply] at ht
+  -- Translating along `v i` preserves all pairings and changes the norm with slope `c i`.
+  refine ⟨t - (Q t / c i) • v i, ?_, fun j ↦ ?_⟩
+  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul,
+      hi, polar_smul_right, polar_comm Q t (v i), ht, div_mul_cancel₀ _ hc]
+  · simp [polar_sub_right, polar_smul_right, hp, ht]
+
 /-- **A singular partner orthogonal to a given vector.** Let the polar form `B` of `Q` be
 nondegenerate, let `u` be singular, and let `x` be orthogonal to `u` and linearly independent of
 it. Then some singular vector `s` satisfies `B u s = 1` and `B x s = 0`. -/
@@ -444,15 +477,10 @@ theorem exists_isotropic_polar_eq_one_and_polar_eq_zero {Q : QuadraticForm K V}
     (hQ : (polarBilin Q).Nondegenerate) {u x : V} (hu : Q u = 0) (hux : polar Q u x = 0)
     (hli : LinearIndependent K ![u, x]) :
     ∃ s, Q s = 0 ∧ polar Q u s = 1 ∧ polar Q x s = 0 := by
-  -- Make a vector `w` with `B u w = 1` and `B x w = 0` singular by subtracting a multiple of `u`.
-  obtain ⟨w, hw⟩ := hQ.1.exists_forall_apply_eq hli ![1, 0]
-  have hw₁ : polar Q u w = 1 := hw 0
-  have hw₂ : polar Q x w = 0 := hw 1
-  refine ⟨w - Q w • u, ?_, ?_, ?_⟩
-  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hu,
-      polar_smul_right, polar_comm Q w u, hw₁]
-  · simp [polar_sub_right, polar_smul_right, polar_self, hu, hw₁]
-  · simp [polar_sub_right, polar_smul_right, polar_comm Q x u, hux, hw₂]
+  obtain ⟨s, hs, h⟩ := exists_isotropic_forall_polar_eq hQ hli 0 hu (by
+    intro j
+    fin_cases j <;> simp [polar_self, hu, polar_comm Q x u, hux]) ![1, 0] one_ne_zero
+  exact ⟨s, hs, h 0, h 1⟩
 
 /-- An isotropic quadratic form with trivial radical contains two isotropic vectors whose polar
 pairing is one. -/

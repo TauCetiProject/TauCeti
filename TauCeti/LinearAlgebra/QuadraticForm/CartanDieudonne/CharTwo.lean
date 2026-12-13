@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
@@ -174,22 +175,6 @@ end Transvection
 section Nondegenerate
 
 variable {Q : QuadraticForm K V}
-
-/-- A nonzero nondegenerate quadratic space has a vector `e` of nonzero norm and a vector `f`
-with `polar Q e f = 1`. -/
-private theorem exists_frame [Nontrivial V] (hB : Q.polarBilin.Nondegenerate) :
-    ∃ e f : V, Q e ≠ 0 ∧ polar Q e f = 1 := by
-  obtain ⟨x, hx⟩ := exists_ne (0 : V)
-  obtain ⟨u, hu⟩ := hB.1.exists_apply_ne_zero hx
-  rw [polarBilin_apply_apply] at hu
-  set y := (polar Q x u)⁻¹ • u
-  have hxy : polar Q x y = 1 := by rw [polar_smul_right, smul_eq_mul, inv_mul_cancel₀ hu]
-  by_cases hQx : Q x = 0
-  · by_cases hQy : Q y = 0
-    · refine ⟨x + y, y, by rw [QuadraticMap.map_add (⇑Q), hQx, hQy, hxy]; simp, ?_⟩
-      rw [polar_add_left, hxy, polar_self, hQy, smul_zero, add_zero]
-    · exact ⟨y, x, hQy, by rw [polar_comm, hxy]⟩
-  · exact ⟨x, y, hQx, hxy⟩
 
 /-- The exceptional quadratic spaces: the orthogonal sums of two hyperbolic planes over a field of
 two elements, in the form of four-dimensional spaces with a two-dimensional totally isotropic
@@ -408,22 +393,6 @@ private theorem eq_zero_and_eq_zero_of_natCard_eq_two (hcard : Nat.card K = 2) {
     simp at h
 
 omit [CharP K 2] in
-/-- A singular member `v i₀` of a linearly independent family, polar orthogonal to the whole
-family, has a singular partner pairing to one with `v i₀` and to zero with the rest. -/
-private theorem exists_hyperbolic_partner
-    {Q : QuadraticForm K V} (hB : Q.polarBilin.Nondegenerate) {ι : Type*} [Finite ι]
-    [DecidableEq ι] {v : ι → V} (hv : LinearIndependent K v) (i₀ : ι) (hQ : Q (v i₀) = 0)
-    (hp : ∀ j, polar Q (v j) (v i₀) = 0) :
-    ∃ w, Q w = 0 ∧ ∀ j, polar Q (v j) w = if j = i₀ then 1 else 0 := by
-  obtain ⟨t, ht⟩ := hB.2.exists_forall_apply_eq hv fun j ↦ if j = i₀ then 1 else 0
-  simp only [polarBilin_apply_apply] at ht
-  refine ⟨t - Q t • v i₀, ?_, fun j ↦ ?_⟩
-  · have h : polar Q t (v i₀) = 1 := by simpa using ht i₀
-    simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hQ,
-      polar_smul_right, h]
-  · rw [polar_sub_right, polar_smul_right, hp j, smul_zero, sub_zero, polar_comm, ht j]
-
-omit [CharP K 2] in
 /-- Expansion in a symplectic family `x i, y i` spanning the space. -/
 private theorem eq_sum_polar_smul_add_polar_smul [FiniteDimensional K V]
     {Q : QuadraticForm K V} {m : ℕ} {x y : Fin m → V}
@@ -575,11 +544,16 @@ private theorem exists_hyperbolic_partners {Q : QuadraticForm K V}
     ∃ s₁' s₂' : V, Q s₁' = 0 ∧ Q s₂' = 0 ∧ polar Q e s₁' = 0 ∧ polar Q f s₁' = 0 ∧
       polar Q e s₂' = 0 ∧ polar Q f s₂' = 0 ∧ polar Q s₁ s₁' = 1 ∧ polar Q s₂ s₁' = 0 ∧
       polar Q s₁ s₂' = 0 ∧ polar Q s₂ s₂' = 1 ∧ polar Q s₁' s₂' = 0 := by
-  obtain ⟨s₁', hQs₁', hs₁'⟩ := exists_hyperbolic_partner hB hli 2 hQs₁ fun j ↦ by
-    fin_cases j <;> simp [hes₁, hfs₁, polar_self, hQs₁,
-      polar_comm (⇑Q) s₂ s₁, hs₁s₂]
-  obtain ⟨t, hQt, ht⟩ := exists_hyperbolic_partner hB hli 3 hQs₂ fun j ↦ by
-    fin_cases j <;> simp [hes₂, hfs₂, polar_self, hQs₂, hs₁s₂]
+  obtain ⟨s₁', hQs₁', hs₁'⟩ :=
+    exists_isotropic_forall_polar_eq hB hli 2 hQs₁ (by
+      intro j
+      fin_cases j <;> simp [hes₁, hfs₁, polar_self, hQs₁,
+        polar_comm (⇑Q) s₂ s₁, hs₁s₂]) ![0, 0, 1, 0] one_ne_zero
+  obtain ⟨t, hQt, ht⟩ :=
+    exists_isotropic_forall_polar_eq hB hli 3 hQs₂ (by
+      intro j
+      fin_cases j <;> simp [hes₂, hfs₂, polar_self, hQs₂, hs₁s₂])
+      ![0, 0, 0, 1] one_ne_zero
   have hes₁' : polar Q e s₁' = 0 := by simpa using hs₁' 0
   have hfs₁' : polar Q f s₁' = 0 := by simpa using hs₁' 1
   have hs₁s₁' : polar Q s₁ s₁' = 1 := by simpa using hs₁' 2
@@ -645,7 +619,7 @@ private theorem exists_frame_not_exc [Nontrivial V]
     ∃ e f : V, Q e ≠ 0 ∧ polar Q e f = 1 ∧
       ¬ Exc (Q.restrict
         (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {e, f}))) := by
-  obtain ⟨e, f, he, hef⟩ := exists_frame hB
+  obtain ⟨e, f, he, hef⟩ := exists_apply_ne_zero_and_polar_eq_one hB.1.ne_zero
   by_cases hexc : Exc (Q.restrict
       (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {e, f})))
   · exact exists_frame_not_exc_of_exc hB he hef hexc
