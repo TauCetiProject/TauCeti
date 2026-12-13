@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Data.ZMod.IntUnitsPower
 import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The degenerate twists of the normal operator of an orbit torus
@@ -641,12 +642,6 @@ private theorem im_coe_addEquiv {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
     he₂] at h
   simp [h, mul_assoc]
 
-/-- `e^(-j π i)` is the sign `(-1) ^ (j mod 2)`. -/
-private theorem cexp_intCast_mul_neg_pi_mul_I (j : ℤ) :
-    cexp (j * -(Real.pi * I)) = (((-1 : ℤˣ) ^ (j : ZMod 2) : ℤˣ) : ℂ) := by
-  rw [Complex.exp_intCast_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one,
-    uzpow_intCast_eq_negOnePow, Int.cast_negOnePow]
-
 omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- **The lift of a rotated twist.** On the cover with periods `e (1, 0) = q ℓ` and
 `e (0, 1) = a ℓ + n d i` of the orbit torus, if the real linear form `c` lifts the sign character
@@ -666,15 +661,16 @@ private theorem cexp_sub_intCast_smul_imCLM {e : ℤ × ℤ ≃+ Λ} {q n : ℕ}
   have hexp : 2 * Real.pi * I *
       ((c - (k : ℝ) • ((2 * d)⁻¹ • Complex.imCLM)) (Λ.subtype (e (m, n'))) : ℂ) =
         2 * Real.pi * I * c (Λ.subtype (e (m, n'))) +
-          ((k * n * n' : ℤ) : ℂ) * -(Real.pi * I) := by
+          ((-(k * n * n') : ℤ) : ℂ) * (Real.pi * I) := by
     have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
     simp only [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
       Complex.imCLM_apply, smul_eq_mul, AddSubgroup.subtype_apply, im_coe_addEquiv he₁ he₂]
     push_cast
     field_simp
     ring
-  rw [hexp, Complex.exp_add, hc, cexp_intCast_mul_neg_pi_mul_I, AddMonoidHom.add_apply, hι,
-    uzpow_add]
+  rw [hexp, Complex.exp_add, hc, ← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I,
+    ← Int.cast_negOnePow, Int.negOnePow_neg, ← uzpow_intCast_eq_negOnePow, AddMonoidHom.add_apply,
+    hι, uzpow_add]
   push_cast
   rfl
 
@@ -761,20 +757,6 @@ private theorem apply_cexp_mul_of_rotate (hd : d ≠ 0) (k : ℤ) {ν' μ' : ℂ
   push_cast at hkey ⊢
   linear_combination (2 * μ (t * I : ℂ) * conj w) * hkey
 
-/-- **The signs prescribed by a return map times a sign.** The return map `(-1) ^ j Q`
-prescribes on `ψ` the sign that `Q` prescribes on `ψ + j ι`, for the character `ι` nontrivial on
-the orbit only: only the parity of `j` matters (`Int.cast_smul_eq_zsmul`), and for odd `j` this is
-`TauCeti.orbitTorusTwistSign_neg`. -/
-private theorem orbitTorusTwistSign_negOnePow_smul (Q : Matrix (Fin 2) (Fin 2) ℝ) (j : ℤ)
-    (ψ : ℤ × ℤ →+ ZMod 2) :
-    orbitTorusTwistSign (((-1 : ℝ) ^ j) • Q) ψ =
-      orbitTorusTwistSign Q (ψ + j • prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) := by
-  rw [← Int.cast_smul_eq_zsmul (ZMod 2)]
-  rcases j.even_or_odd with hj | hj
-  · rw [hj.neg_one_zpow, one_smul, ZMod.intCast_eq_zero_iff_even.2 hj, zero_smul, add_zero]
-  · rw [hj.neg_one_zpow, neg_one_smul, orbitTorusTwistSign_neg,
-      ZMod.intCast_eq_one_iff_odd.2 hj, one_smul]
-
 /-- **The signs prescribed by a power of a return map times `e^(k π i)`.** If `f' = e^(k π i) f`,
 which is `(-1) ^ k f`, then `f' ^ n` prescribes on `ψ` the sign that `f ^ n` prescribes on
 `ψ + k n ι`, for the character `ι` nontrivial on the orbit only. -/
@@ -786,12 +768,12 @@ private theorem orbitTorusTwistSign_pow_add_zsmul_of_eq_cexp_mul {f f' : ℂ →
   -- `f' = (-1) ^ k f`, so `f' ^ n = (-1) ^ (k n) f ^ n`.
   have hf' : (f' : ℂ →ₗ[ℝ] ℂ) = ((-1 : ℝ) ^ k) • (f : ℂ →ₗ[ℝ] ℂ) := by
     refine LinearMap.ext fun z ↦ ?_
-    rw [ContinuousLinearMap.coe_coe, hf, Complex.exp_intCast_mul, Complex.exp_pi_mul_I,
+    rw [ContinuousLinearMap.coe_coe, hf, ← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I,
       LinearMap.smul_apply, ContinuousLinearMap.coe_coe, Complex.real_smul]
     push_cast
     rfl
-  rw [hf', map_smul, smul_pow, ← zpow_natCast ((-1 : ℝ) ^ k) n, ← zpow_mul,
-    orbitTorusTwistSign_negOnePow_smul]
+  rw [hf', map_smul, smul_pow, ← zpow_natCast ((-1 : ℝ) ^ k) n, ← zpow_mul, ← Int.cast_negOnePow,
+    Int.cast_smul_eq_zsmul, ← Units.smul_def, orbitTorusTwistSign_negOnePow_smul]
 
 /-- **The identification of the twisted signs with the return map survives rotating the frame.**
 Let `ℂ ⧸ Λ` be the cover with periods `e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i` of the orbit
