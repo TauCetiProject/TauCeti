@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.Moser.Path
 public import TauCeti.Geometry.Symplectic.Manifold.Volume
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.TopDegree
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
+import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure.Integral
+import TauCeti.Geometry.Symplectic.Manifold.Surface
 
 /-!
 # Moser's theorem for area forms on closed surfaces
@@ -96,19 +97,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] {σ₀ σ₁ : SmoothTwoForm I M}
 
-/-- On a surface, two nondegenerate two-forms with the same symplectic orientation are positive
-on the same tangent bases. -/
-private theorem pos_apply_iff_of_volumeOrientation_eq (hn : finrank ℝ E = 2)
-    (h₀ : σ₀.IsNondegenerate) (h₁ : σ₁.IsNondegenerate)
-    (ho : h₁.volumeOrientation (n := 1) hn = h₀.volumeOrientation (n := 1) hn) {x : M}
-    (b : Basis (Fin 2) ℝ (TangentSpace I x)) :
-    0 < σ₀.val x b ↔ 0 < σ₁.val x b := by
-  have e₀ := h₀.orientation_eq_orientationAt_volumeOrientation_iff (n := 1) hn b
-  have e₁ := h₁.orientation_eq_orientationAt_volumeOrientation_iff (n := 1) hn b
-  rw [ho] at e₁
-  rw [volumeForm_one] at e₀ e₁
-  exact e₀.symm.trans e₁
-
 /-- **The segment between two area forms is nondegenerate.** On a surface, if `σ₀` and `σ₁` are
 nondegenerate two-forms with the same symplectic orientation, then every form
 `σ₀ + s (σ₁ - σ₀)` with `s ∈ [0, 1]` is nondegenerate. -/
@@ -116,21 +104,20 @@ theorem isNondegenerate_add_smul_sub_of_volumeOrientation_eq (hn : finrank ℝ E
     (h₀ : σ₀.IsNondegenerate) (h₁ : σ₁.IsNondegenerate)
     (ho : h₁.volumeOrientation (n := 1) hn = h₀.volumeOrientation (n := 1) hn) {s : ℝ}
     (hs : s ∈ Icc (0 : ℝ) 1) : (σ₀ + s • (σ₁ - σ₀)).IsNondegenerate := by
-  rw [isNondegenerate_iff_volumeForm_apply_ne_zero (n := 1) hn]
+  rw [isNondegenerate_iff_forall_ne_zero_of_finrank_eq_two hn]
   intro x
-  rw [volumeForm_one]
   -- On a tangent basis `b`, the values of `σ₀` and `σ₁` are nonzero and of the same sign, so the
   -- value `(1 - s) σ₀(b) + s σ₁(b)` of the segment is nonzero.
   let b : Basis (Fin 2) ℝ (TangentSpace I x) := Module.finBasisOfFinrankEq ℝ E hn
-  have hne (σ : SmoothTwoForm I M) (h : σ.IsNondegenerate) : σ.val x b ≠ 0 := by
-    have h' := h.volumeForm_apply_ne_zero (n := 1) hn x
-    rw [volumeForm_one] at h'
-    exact ((σ.val x).map_basis_ne_zero_iff b).mpr h'
+  have hne (σ : SmoothTwoForm I M) (h : σ.IsNondegenerate) : σ.val x b ≠ 0 :=
+    ((σ.val x).map_basis_ne_zero_iff b).mpr
+      ((isNondegenerate_iff_forall_ne_zero_of_finrank_eq_two hn).1 h x)
   have h₀b := hne σ₀ h₀
   have h₁b := hne σ₁ h₁
-  have hsign := pos_apply_iff_of_volumeOrientation_eq hn h₀ h₁ ho b
+  have hsign := h₀.volumeForm_apply_pos_iff_of_volumeOrientation_eq (n := 1) h₁ hn ho b
+  rw [volumeForm_one, volumeForm_one] at hsign
   intro h
-  have hb : (σ₀ + s • (σ₁ - σ₀)).val x b = 0 := by rw [h]; rfl
+  have hb : (σ₀ + s • (σ₁ - σ₀)).val x b = 0 := by rw [h, zero_apply]
   simp only [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_sub, Pi.add_apply,
     Pi.smul_apply, Pi.sub_apply, add_apply, smul_apply, sub_apply, smul_eq_mul] at hb
   -- The value `a + s (c - a)` lies between `a = σ₀(b)` and `c = σ₁(b)`.
@@ -154,20 +141,8 @@ theorem isSymplectic_add_smul_sub_of_volumeOrientation_eq (hn : finrank ℝ E = 
     (h₀ : σ₀.IsNondegenerate) (h₁ : σ₁.IsNondegenerate)
     (ho : h₁.volumeOrientation (n := 1) hn = h₀.volumeOrientation (n := 1) hn) {s : ℝ}
     (hs : s ∈ Icc (0 : ℝ) 1) : (σ₀ + s • (σ₁ - σ₀)).IsSymplectic :=
-  ⟨SmoothForm.mem_closedForms_iff_isClosed.1 (mem_closedForms_of_finrank_le I hn.le _),
+  ⟨SmoothForm.isClosed_of_finrank_le hn.le _,
     isNondegenerate_add_smul_sub_of_volumeOrientation_eq hn h₀ h₁ ho hs⟩
-
-/-- **A nondegenerate two-form on a compact surface has positive area** for its symplectic
-orientation. -/
-private theorem IsNondegenerate.integralTopForm_volumeOrientation_pos [CompactSpace M] [Nonempty M]
-    (hn : finrank ℝ E = 2) (h : σ₀.IsNondegenerate) :
-    0 < integralTopForm (h.volumeOrientation (n := 1) hn) σ₀.val := by
-  -- The symplectic orientation is the orientation of the volume form `σ₀¹ / 1! = σ₀`.
-  rw [h.volumeOrientation_eq_ofTopForm (n := 1) hn]
-  have : NeZero (2 * 1) := ⟨by norm_num⟩
-  convert integralTopForm_ofTopForm_pos (k := 2 * 1) hn
-    ((σ₀.volumeForm 1).isSmoothForm.of_le bot_le) (h.volumeForm_apply_ne_zero (n := 1) hn) using 2
-  exact (congrArg Subtype.val (volumeForm_one σ₀)).symm
 
 /-- **Area forms with equal areas induce the same orientation.** On a compact connected surface,
 two nondegenerate two-forms with the same integral, for any orientation `o` of the surface, have
@@ -181,8 +156,9 @@ theorem IsNondegenerate.volumeOrientation_eq_of_integralTopForm_eq [CompactSpace
   · exact Manifold.Orientation.ext fun x ↦ isEmptyElim x
   -- Both forms have positive area for their own orientations, and the orientations agree up to
   -- sign; the sign is fixed by the equality of the integrals for `o`.
-  have p₀ := h₀.integralTopForm_volumeOrientation_pos hn
-  have p₁ := h₁.integralTopForm_volumeOrientation_pos hn
+  have p₀ := h₀.integralTopForm_volumeForm_pos (n := 1) hn
+  have p₁ := h₁.integralTopForm_volumeForm_pos (n := 1) hn
+  rw [volumeForm_one] at p₀ p₁
   refine ((h₁.volumeOrientation (n := 1) hn).eq_or_eq_neg _).resolve_right fun hneg ↦ ?_
   have hneg' : h₀.volumeOrientation (n := 1) hn = -h₁.volumeOrientation (n := 1) hn := by
     rw [hneg, neg_neg]
