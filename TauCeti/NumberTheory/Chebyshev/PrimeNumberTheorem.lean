@@ -106,8 +106,9 @@ theorem tendsto_psiAP_div_atTop {q : ℕ} {a : ZMod q} (ha : IsUnit a) :
     squeeze_zero_norm' ?_ ((tendsto_const_nhds (x := C)).div_atTop tendsto_log_atTop)
   filter_upwards [eventually_ge_atTop 3] with x hx
   have hx₀ : 0 < x := by linarith
-  rw [norm_norm, Real.norm_eq_abs, ← one_div, ← div_self hx₀.ne', div_right_comm, ← sub_div,
-    abs_div, abs_of_pos hx₀, div_le_iff₀ hx₀]
+  have hsub : psiAP q a x / x - (q.totient : ℝ)⁻¹ = (psiAP q a x - x / q.totient) / x := by
+    field_simp
+  rw [norm_norm, Real.norm_eq_abs, hsub, abs_div, abs_of_pos hx₀, div_le_iff₀ hx₀]
   calc
     _ ≤ C * x / log x ^ 1 := hC a ha x hx
     _ = C / log x * x := by ring

@@ -70,6 +70,9 @@ the expression tends to `-∞` and the value is junk. -/
 noncomputable def mertensProgressionConstant (q : ℕ) (a : ZMod q) : ℝ :=
   limUnder atTop fun x : ℝ ↦ logPsiAP q a x - Real.log x / q.totient
 
+private theorem rpow_neg_one_sub_one (y : ℝ) : y ^ (-1 - 1 : ℝ) = (y ^ 2)⁻¹ := by
+  rw [show (-1 - 1 : ℝ) = -2 by norm_num, Real.rpow_neg_ofNat, zpow_neg, zpow_ofNat]
+
 /-- In a reduced class, the progression error `ψ(t; q, a) - t / φ(q)` is integrable against
 `dt / t²` above one. -/
 theorem integrableOn_psiAP_sub_div_totient_div_sq (ha : IsUnit a) :
@@ -80,9 +83,7 @@ theorem integrableOn_psiAP_sub_div_totient_div_sq (ha : IsUnit a) :
   have htail : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioi 3) := by
     have h := TauCeti.integrableOn_Ioi_inv_sq_smul_of_log_rpow (x := 3) (b := 1) (C := C)
       (by norm_num) one_pos hmeas.aestronglyMeasurable fun t ht ↦ by
-        have hl : 0 ≤ Real.log t := Real.log_nonneg (by linarith [mem_Ioi.mp ht])
-        rw [Real.norm_eq_abs, show (-1 - 1 : ℝ) = -2 by norm_num, Real.rpow_neg hl,
-          Real.rpow_two, ← div_eq_mul_inv]
+        rw [Real.norm_eq_abs, rpow_neg_one_sub_one, ← div_eq_mul_inv]
         exact hC a ha t (mem_Ioi.mp ht).le
     simpa only [smul_eq_mul, inv_mul_eq_div] using h
   have hloc : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioc 1 3) := by
@@ -96,12 +97,15 @@ theorem integrableOn_psiAP_sub_div_totient_div_sq (ha : IsUnit a) :
   rw [← Ioc_union_Ioi_eq_Ioi (by norm_num : (1 : ℝ) ≤ 3)]
   exact hloc.union htail
 
+private theorem integrableOn_psiAP_sub_inv_mul_div_sq (ha : IsUnit a) :
+    IntegrableOn (fun t : ℝ ↦ (psiAP q a t - (q.totient : ℝ)⁻¹ * t) / t ^ 2) (Ioi 1) := by
+  simpa only [inv_mul_eq_div] using integrableOn_psiAP_sub_div_totient_div_sq ha
+
 private theorem tendsto_logPsiAP_sub_log_div_totient_inv_add_integral (ha : IsUnit a) :
     Tendsto (fun x : ℝ ↦ logPsiAP q a x - Real.log x / q.totient) atTop
       (𝓝 ((q.totient : ℝ)⁻¹ +
         ∫ t in Ioi (1 : ℝ), (psiAP q a t - t / q.totient) / t ^ 2)) := by
-  have h := tendsto_logPsiAP_sub_mul_log_sub (c := (q.totient : ℝ)⁻¹)
-    (by simpa only [inv_mul_eq_div] using integrableOn_psiAP_sub_div_totient_div_sq ha)
+  have h := tendsto_logPsiAP_sub_mul_log_sub (integrableOn_psiAP_sub_inv_mul_div_sq ha)
   simp only [inv_mul_eq_div] at h
   simpa using h.add ((tendsto_psiAP_div_atTop ha).sub_const (q.totient : ℝ)⁻¹)
 
@@ -128,8 +132,7 @@ theorem logPsiAP_sub_log_div_sub_mertensProgressionConstant_eq (ha : IsUnit a) {
     logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a =
       (psiAP q a x - x / q.totient) / x -
         ∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2 := by
-  have h := logPsiAP_eq_mul_log_add_sub_integral (c := (q.totient : ℝ)⁻¹) hx
-    (by simpa only [inv_mul_eq_div] using integrableOn_psiAP_sub_div_totient_div_sq ha)
+  have h := logPsiAP_eq_mul_log_add_sub_integral hx (integrableOn_psiAP_sub_inv_mul_div_sq ha)
   simp only [inv_mul_eq_div] at h
   rw [mertensProgressionConstant_eq_inv_add_integral ha, h]
   ring
@@ -162,22 +165,14 @@ theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_of_log_sq (ha
     (hE : ∀ t ∈ Ioi x, |psiAP q a t - t / q.totient| ≤ η * t / (q.totient * Real.log t ^ 2)) :
     |logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a| ≤
       |psiAP q a x - x / q.totient| / x + η / (q.totient * Real.log x) := by
-  have hb : (-2 : ℝ) < -1 := by norm_num
-  have hcongr : EqOn (fun t ↦ η / Real.log t ^ 2 / t)
-      (fun t ↦ η * (t⁻¹ * Real.log t ^ (-2 : ℝ))) (Ioi x) := fun t ht ↦ by
-    have hl : 0 ≤ Real.log t := Real.log_nonneg (hx.trans (mem_Ioi.mp ht)).le
-    simp only [Real.rpow_neg hl, Real.rpow_two]
-    ring
-  have hint : IntegrableOn (fun t ↦ η / Real.log t ^ 2 / t) (Ioi x) :=
-    IntegrableOn.congr_fun ((TauCeti.integrableOn_Ioi_inv_mul_log_rpow hx hb).const_mul η)
-      hcongr.symm measurableSet_Ioi
-  have hval : ∫ t in Ioi x, η / Real.log t ^ 2 / t = η / Real.log x := by
-    rw [setIntegral_congr_fun measurableSet_Ioi hcongr, integral_const_mul,
-      TauCeti.integral_Ioi_inv_mul_log_rpow hx hb]
-    norm_num [Real.rpow_neg_one, div_eq_mul_inv]
-  have h := abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le ha
-    (zero_lt_one.trans hx) hint fun t ht ↦ (hE t ht).trans_eq (by ring)
-  rw [hval] at h
+  have hx₀ : 0 < x := zero_lt_one.trans hx
+  rw [logPsiAP_sub_log_div_sub_mertensProgressionConstant_eq ha hx₀]
+  refine (abs_sub _ _).trans (add_le_add (by rw [abs_div, abs_of_pos hx₀]) ?_)
+  have h := TauCeti.norm_integral_Ioi_inv_sq_smul_le_of_log_rpow
+    (f := fun t ↦ psiAP q a t - t / q.totient) (C := η / q.totient) hx one_pos fun t ht ↦ by
+      rw [Real.norm_eq_abs, rpow_neg_one_sub_one]
+      exact (hE t ht).trans_eq (by ring)
+  simp only [smul_eq_mul, inv_mul_eq_div, Real.norm_eq_abs, div_one, Real.rpow_neg_one] at h
   exact h.trans_eq (by ring)
 
 /-- The Mertens constants of the reduced classes modulo `q` add up to
@@ -201,17 +196,16 @@ theorem sum_mertensProgressionConstant [NeZero q] :
 theorem mertensProgressionConstant_one (a : ZMod 1) :
     mertensProgressionConstant 1 a = -Real.eulerMascheroniConstant := by
   have h := sum_mertensProgressionConstant (q := 1)
-  rw [Subsingleton.elim a 0]
-  rwa [Nat.primeFactors_one, sum_empty, sub_zero,
-    sum_eq_single_of_mem 0 (mem_filter.mpr ⟨mem_univ _, isUnit_of_subsingleton _⟩)
-      fun b _ hb ↦ (hb (Subsingleton.elim b 0)).elim] at h
+  rw [sum_eq_single_of_mem a (mem_filter.mpr ⟨mem_univ _, isUnit_of_subsingleton _⟩)
+    fun b _ hb ↦ (hb (Subsingleton.elim b a)).elim] at h
+  simpa using h
 
 /-- The odd integers have Mertens constant `-γ - log 2`. -/
 theorem mertensProgressionConstant_two_one :
     mertensProgressionConstant 2 1 = -Real.eulerMascheroniConstant - Real.log 2 := by
   have h := sum_mertensProgressionConstant (q := 2)
-  rwa [Nat.Prime.primeFactors Nat.prime_two, sum_singleton, Nat.cast_ofNat,
-    show (2 : ℝ) - 1 = 1 by norm_num, div_one,
-    sum_eq_single_of_mem 1 (by simp) fun b hb hb1 ↦ (hb1 (by simpa using hb)).elim] at h
+  rw [sum_eq_single_of_mem 1 (by simp) fun b hb hb1 ↦ (hb1 (by simpa using hb)).elim] at h
+  norm_num [Nat.prime_two.primeFactors] at h
+  exact h
 
 end Chebyshev
