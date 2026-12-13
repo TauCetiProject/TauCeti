@@ -46,10 +46,10 @@ variable {R G : Type u} [CommRing R] [Monoid G]
 underlying graded module, and hence its support and all its homogeneous components. -/
 -- Expose the identity carrier so the scalar tensorator has its concrete graded source and target.
 @[expose]
-def gaugeFunctor (_g : GradedObject.TwistingCocycle.Gauge c d) :
-    VecTwisted R G c ⥤ VecTwisted R G d where
-  obj X := ⟨X.obj, (objects_iff d X.obj).mpr ((objects_iff c X.obj).mp X.property)⟩
-  map f := ObjectProperty.homMk f.hom
+def gaugeFunctor (g : GradedObject.TwistingCocycle.Gauge c d) :
+    VecTwisted R G c ⥤ VecTwisted R G d :=
+  (objects R G d).lift (forget c ⋙ g.functor (ModuleCat R)) fun X ↦
+    (objects_iff d _).mpr ((objects_iff c _).mp X.property)
 
 /-- Changing the associator leaves the underlying graded module unchanged. -/
 @[simp]
@@ -123,26 +123,31 @@ theorem gaugeEquivalence_counitIso_inv_app_hom (g : GradedObject.TwistingCocycle
     (X : VecTwisted R G d) : ((gaugeEquivalence g).counitIso.inv.app X).hom =
       eqToHom (by simp) := (rfl)
 
-/-- A one-cochain acts degreewise as a natural isomorphism between gauge functors. A coboundary
-comparison makes it monoidal, as proved in `gaugeNatIso_isMonoidal`. -/
-def gaugeNatIso (g h : GradedObject.TwistingCocycle.Gauge c d) (t : Additive G → Rˣ) :
-    gaugeFunctor g ≅ gaugeFunctor h :=
-  NatIso.ofComponents (fun X ↦ ObjectProperty.isoMk _
+private def gaugeComponent (g h : GradedObject.TwistingCocycle.Gauge c d)
+    (t : Additive G → Rˣ) (X : VecTwisted R G c) :
+    (gaugeFunctor g).obj X ≅ (gaugeFunctor h).obj X :=
+  ObjectProperty.isoMk _
     (CategoryTheory.GradedObject.isoMk X.obj X.obj fun n ↦
       { hom := (t n : R) • 𝟙 (X.obj n)
         inv := (((t n)⁻¹ : Rˣ) : R) • 𝟙 (X.obj n)
         hom_inv_id := by simp [Linear.comp_smul, smul_smul, ← Units.val_mul]
-        inv_hom_id := by simp [Linear.comp_smul, smul_smul, ← Units.val_mul] }))
-    (by
-      intro X Y f
-      apply ObjectProperty.hom_ext
-      apply CategoryTheory.GradedObject.hom_ext
-      intro n
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        TwistedGradedObject.comp_apply, TwistedGradedObject.comp_apply]
-      dsimp only [ObjectProperty.isoMk, ObjectProperty.homMk, CategoryTheory.GradedObject.isoMk,
-        gaugeFunctor_map_hom]
-      erw [Linear.comp_smul, Linear.smul_comp, Category.comp_id])
+        inv_hom_id := by simp [Linear.comp_smul, smul_smul, ← Units.val_mul] })
+
+private theorem gaugeComponent_hom (g h : GradedObject.TwistingCocycle.Gauge c d)
+    (t : Additive G → Rˣ) (X : VecTwisted R G c) (n : Additive G) :
+    (gaugeComponent g h t X).hom.hom n = (t n : R) • 𝟙 (X.obj n) := (rfl)
+
+/-- A one-cochain acts degreewise as a natural isomorphism between gauge functors. A coboundary
+comparison makes it monoidal, as proved in `gaugeNatIso_isMonoidal`. -/
+def gaugeNatIso (g h : GradedObject.TwistingCocycle.Gauge c d) (t : Additive G → Rˣ) :
+    gaugeFunctor g ≅ gaugeFunctor h :=
+  NatIso.ofComponents (gaugeComponent g h t) fun {X Y} f ↦ by
+    refine ObjectProperty.hom_ext _ (CategoryTheory.GradedObject.hom_ext _ _ fun n ↦ ?_)
+    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+      TwistedGradedObject.comp_apply, TwistedGradedObject.comp_apply]
+    rw [gaugeFunctor_map_hom, gaugeFunctor_map_hom, gaugeComponent_hom, gaugeComponent_hom]
+    -- The endpoints of the compositions are gauge images, definitionally the original modules.
+    erw [Linear.comp_smul, Linear.smul_comp, Category.comp_id]
 
 /-- The natural gauge comparison multiplies the degree `n` component by the one-cochain. -/
 @[simp]
@@ -258,12 +263,12 @@ instance gaugeEquivalenceIsMonoidal (g : GradedObject.TwistingCocycle.Gauge c d)
             (ObjectProperty.homMk (𝟙 X.obj) ⊗ₘ ObjectProperty.homMk (𝟙 Y.obj)))
     apply ObjectProperty.hom_ext
     simp only [ObjectProperty.FullSubcategory.comp_hom, gaugeFunctor_map_hom,
-      gaugeFunctor_μ_hom, gaugeFunctor_δ_hom, ObjectProperty.tensorHom_def,
+      gaugeFunctor_μ_hom, gaugeFunctor_δ_hom, tensorHom_hom, ObjectProperty.homMk_hom,
       GradedObject.TwistingCocycle.Gauge.symm_u]
-    dsimp only [ObjectProperty.homMk]
-    erw [Category.id_comp, TwistedGradedObject.tensorHom_eq,
-      CategoryTheory.GradedObject.Monoidal.id_tensorHom_id X.obj Y.obj, Category.comp_id]
-    rfl
+    -- The gauge images in the tensor factors reduce to X.obj and Y.obj only after unfolding
+    -- the lifted functor, so match the graded identity at those original objects.
+    erw [Category.id_comp, CategoryTheory.GradedObject.Monoidal.id_tensorHom_id X.obj Y.obj]
+    exact (Category.comp_id _).symm
 
 /-- A one-cochain relating the two tensorators gives a monoidal natural
 isomorphism. The equation is `g(i,j) t(i+j) = t(i) t(j) h(i,j)`, fixing the coboundary
@@ -275,9 +280,7 @@ theorem gaugeNatIso_isMonoidal (g h : GradedObject.TwistingCocycle.Gauge c d)
   NatTrans.IsMonoidal.of_tensor _ fun X Y ↦ by
     apply ObjectProperty.hom_ext
     rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-      gaugeFunctor_μ_hom, gaugeFunctor_μ_hom, ObjectProperty.tensorHom_def,
-      ObjectProperty.homMk_hom]
-    erw [TwistedGradedObject.tensorHom_eq]
+      gaugeFunctor_μ_hom, gaugeFunctor_μ_hom, tensorHom_hom]
     have hs (Z : VecTwisted R G c) : ((gaugeNatIso g h t).hom.app Z).hom =
         (fun n ↦ (t n : R) • 𝟙 (Z.obj n)) :=
       funext (gaugeNatIso_hom_app_hom g h t Z)
