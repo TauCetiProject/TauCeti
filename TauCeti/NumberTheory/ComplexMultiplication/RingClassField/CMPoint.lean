@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ComplexMultiplication
 public import TauCeti.NumberTheory.ComplexMultiplication.RingClassField.Generation
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
+import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.ClassNumberOne
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.MaximalRealSubfield
 
@@ -25,8 +26,8 @@ theorem for singular moduli of invertible ideal classes then gives, for `K ⊆ �
   is `K(j(τ_D))`, under every `K`-algebra embedding into `ℂ`;
 * `[K(j(f τ_D)) : K] = #Pic(O_f)`, and `[K(j(τ_D)) : K] = h(K)`;
 * if `Pic(O_f)` is trivial, `j(f τ_D)` is a rational integer, because it is a real algebraic
-  integer lying in `K`. In particular `j(τ_D) ∈ ℤ` for every imaginary quadratic field of class
-  number one, whether or not it is given as a subfield of `ℂ`.
+  integer lying in `K`; this also holds for `K` not given as a subfield of `ℂ`. In particular
+  `j(τ_D) ∈ ℤ` for every imaginary quadratic field of class number one.
 
 ## Main results
 
@@ -38,6 +39,7 @@ theorem for singular moduli of invertible ideal classes then gives, for `K ⊆ �
 * `TauCeti.ClassFieldTheory.finrank_adjoin_j_cmPointOfIndex`,
   `TauCeti.ClassFieldTheory.finrank_adjoin_j_cmPoint`: their degrees over `K`.
 * `TauCeti.ClassFieldTheory.exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one`,
+  `TauCeti.NumberField.exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one`,
   `TauCeti.NumberField.exists_intCast_eq_j_cmPoint_of_classNumber_eq_one`: integrality of the
   singular modulus when the Picard group, respectively the class group, is trivial.
 
@@ -51,7 +53,23 @@ public section
 open scoped IntermediateField
 open NumberField Module TauCeti.BinaryQuadraticForm TauCeti.GlobalNumberFields
 
-namespace TauCeti.GlobalNumberFields.IdealClassMonoid
+namespace TauCeti.GlobalNumberFields
+
+/-- The image of the unit fractional ideal of an order `O` under a ring homomorphism `σ` is the
+image `σ(O)` of the order. -/
+theorem NumberFieldOrder.image_one_fractionalIdeal_eq_map {K : Type*} [Field K] [NumberField K]
+    (O : NumberFieldOrder K) {A : Type*} [Ring A] (σ : K →+* A) :
+    σ '' ((1 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) : Set K) =
+      O.toSubalgebra.map σ.toIntAlgHom := by
+  ext z
+  simp only [SetLike.mem_coe, Subalgebra.mem_map, Set.mem_image, FractionalIdeal.mem_one_iff]
+  constructor
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨x, x.property, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨x, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
+
+namespace IdealClassMonoid
 
 variable {K : Type*} [Field K] [NumberField K] [IsTotallyComplex K]
 
@@ -66,19 +84,14 @@ theorem picJInvariant_one_intAddMulOrder (hK : finrank ℚ K = 2) (σ : K →+* 
   have hL : ((cmPointOfIndex (discr K) (IsTotallyComplex.discr_lt_zero hK) f).periodPair.lattice :
       Set ℂ) = σ '' ((1 : O.nonzeroFractionalIdeals) :
         FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) := by
-    rw [← toSubmodule_map_toSubalgebra_intAddMulOrder_eq_lattice_periodPair_cmPointOfIndex hK _ f σ]
-    ext z
-    simp only [SetLike.mem_coe, Subalgebra.mem_toSubmodule, Subalgebra.mem_map, Set.mem_image,
-      Submonoid.coe_one, FractionalIdeal.mem_one_iff]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨x, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
-    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-      exact ⟨x, x.property, rfl⟩
+    rw [← toSubmodule_map_toSubalgebra_intAddMulOrder_eq_lattice_periodPair_cmPointOfIndex hK _ f σ,
+      Submonoid.coe_one, O.image_one_fractionalIdeal_eq_map, Subalgebra.coe_toSubmodule]
   rw [picJInvariant_def, map_one, Units.val_one, ← map_one (mk O), jInvariant_mk,
     O.jInvariant_eq hK _ 1 hL, UpperHalfPlane.weierstrassCurve_j_periodPair]
 
-end TauCeti.GlobalNumberFields.IdealClassMonoid
+end IdealClassMonoid
+
+end TauCeti.GlobalNumberFields
 
 namespace TauCeti.ClassFieldTheory
 
@@ -98,6 +111,8 @@ theorem adjoin_j_cmPointOfIndex_eq_ringClassField_fieldRange (f : ℕ) [NeZero f
 discriminant `D`, under every `K`-algebra embedding into `ℂ`. -/
 theorem adjoin_j_cmPoint_eq_hilbertClassField_fieldRange (e : hilbertClassField K →ₐ[K] ℂ) :
     K⟮ModularForm.j (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK))⟯ = e.fieldRange := by
+  -- The type of `e` mentions the field, so `ringClassField (intAddMulOrder K 1)` cannot be
+  -- rewritten to `hilbertClassField K` in place; generalize over the field and substitute instead.
   have key : ∀ L, ringClassField (intAddMulOrder K 1) = L → ∀ e : L →ₐ[K] ℂ,
       K⟮ModularForm.j (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK))⟯ = e.fieldRange := by
     rintro L rfl e
@@ -111,10 +126,8 @@ theorem adjoin_j_cmPoint_eq_hilbertClassField_fieldRange (e : hilbertClassField 
 theorem finrank_adjoin_j_cmPointOfIndex (f : ℕ) [NeZero f] :
     finrank K K⟮ModularForm.j (cmPointOfIndex (discr K) (IsTotallyComplex.discr_lt_zero hK) f)⟯ =
       Nat.card (Pic (intAddMulOrder K f)) := by
-  let e : ringClassField (intAddMulOrder K f) →ₐ[K] ℂ :=
-    (IsSepClosed.lift : SeparableClosure K →ₐ[K] ℂ).comp (ringClassField _).val
-  rw [adjoin_j_cmPointOfIndex_eq_ringClassField_fieldRange hK f e, ← finrank_ringClassField]
-  exact (AlgEquiv.ofInjectiveField e).toLinearEquiv.finrank_eq.symm
+  rw [← IdealClassMonoid.picJInvariant_one_intAddMulOrder hK K.val.toRingHom f]
+  exact finrank_adjoin_picJInvariant _ hK 1
 
 /-- **The degree of `j(τ_D)` over `K` is the class number of `K`** for an imaginary quadratic field
 `K ⊆ ℂ` of discriminant `D`. -/
@@ -156,11 +169,13 @@ end TauCeti.ClassFieldTheory
 
 namespace TauCeti.NumberField
 
-/-- **`j(τ_D)` is a rational integer for an imaginary quadratic field of class number one** of
-discriminant `D`. -/
-theorem exists_intCast_eq_j_cmPoint_of_classNumber_eq_one {K : Type*} [Field K] [NumberField K]
-    [IsTotallyComplex K] (hK : finrank ℚ K = 2) (h : classNumber K = 1) :
-    ∃ n : ℤ, ModularForm.j (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) = n := by
+/-- **`j(f τ_D)` is a rational integer when `Pic(ℤ + f 𝓞_K)` is trivial**, for an imaginary
+quadratic field `K` of discriminant `D`. -/
+theorem exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one {K : Type*} [Field K]
+    [NumberField K] [IsTotallyComplex K] (hK : finrank ℚ K = 2) (f : ℕ) [NeZero f]
+    (h : Nat.card (Pic (intAddMulOrder K f)) = 1) :
+    ∃ n : ℤ,
+      ModularForm.j (cmPointOfIndex (discr K) (IsTotallyComplex.discr_lt_zero hK) f) = n := by
   -- Transport to the image of `K` under a complex embedding, a subfield of `ℂ`.
   let σ : K →+* ℂ := Classical.arbitrary _
   let L : IntermediateField ℚ ℂ := σ.toRatAlgHom.fieldRange
@@ -171,13 +186,24 @@ theorem exists_intCast_eq_j_cmPoint_of_classNumber_eq_one {K : Type*} [Field K] 
   have hD : discr L = discr K := (discr_eq_discr_of_algEquiv K e).symm
   have : IsTotallyComplex L :=
     .of_discr_lt_zero (hD ▸ IsTotallyComplex.discr_lt_zero hK) hL
-  obtain ⟨n, hn⟩ := ClassFieldTheory.exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one
-    hL 1 (by
-      rw [NumberFieldOrder.card_pic_intAddMulOrder_one, Nat.card_eq_fintype_card]
-      exact e.toRingEquiv.classNumber_eq.symm.trans h)
+  -- Triviality of the Picard group depends only on the class number and the discriminant.
+  have hcl : Nat.card (ClassGroup (𝓞 L)) = Nat.card (ClassGroup (𝓞 K)) := by
+    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← classNumber, ← classNumber,
+      e.toRingEquiv.classNumber_eq]
+  obtain ⟨n, hn⟩ := ClassFieldTheory.exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one hL f
+    (by rwa [NumberFieldOrder.card_pic_intAddMulOrder_eq_one_iff hL, hcl, hD,
+      ← NumberFieldOrder.card_pic_intAddMulOrder_eq_one_iff hK])
   refine ⟨n, Eq.trans ?_ hn⟩
-  rw [cmPointOfIndex_one]
   congr 2
   exact hD.symm
+
+/-- **`j(τ_D)` is a rational integer for an imaginary quadratic field of class number one** of
+discriminant `D`. -/
+theorem exists_intCast_eq_j_cmPoint_of_classNumber_eq_one {K : Type*} [Field K] [NumberField K]
+    [IsTotallyComplex K] (hK : finrank ℚ K = 2) (h : classNumber K = 1) :
+    ∃ n : ℤ, ModularForm.j (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) = n := by
+  rw [← cmPointOfIndex_one]
+  exact exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one hK 1 (by
+    rwa [NumberFieldOrder.card_pic_intAddMulOrder_one, Nat.card_eq_fintype_card])
 
 end TauCeti.NumberField
