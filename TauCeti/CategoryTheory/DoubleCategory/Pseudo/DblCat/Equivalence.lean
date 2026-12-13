@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Adjunction
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
-import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Equivalences of pseudo double categories
@@ -366,3 +366,72 @@ theorem exists_equivalence_hom_eq_iff (F : D ⟶ E) :
     exact ⟨A.toEquivalence, A.toEquivalence_hom⟩
 
 end TauCeti.DblCat
+
+namespace TauCeti.PseudoDoubleIso
+
+open CategoryTheory Bicategory
+
+/-- A strict isomorphism of pseudo double categories induces an adjoint equivalence in
+`DblCat`. -/
+-- Exposed so `hom` and `inv` reduce definitionally in adjunction types.
+@[expose]
+def toDoubleEquivalence {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
+    Bicategory.Equivalence D E where
+  hom := e.hom.toPseudoDoubleFunctor
+  inv := e.inv.toPseudoDoubleFunctor
+  unit := eqToIso <| StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor.symm.trans
+    ((congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor e.hom_inv_id).symm.trans
+      (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor e.hom e.inv))
+  counit := eqToIso <| (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor e.inv e.hom).symm.trans
+    ((congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor e.inv_hom_id).trans
+      StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor)
+  left_triangle := by
+    ext
+    simp [Bicategory.leftZigzag, bicategoricalComp, Bicategory.Strict.leftUnitor_eqToIso,
+      Bicategory.Strict.rightUnitor_eqToIso, Bicategory.Strict.associator_eqToIso,
+      Bicategory.whiskerLeft_eqToHom, Bicategory.eqToHom_whiskerRight]
+
+@[simp]
+theorem toDoubleEquivalence_hom {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
+    e.toDoubleEquivalence.hom = e.hom.toPseudoDoubleFunctor :=
+  (rfl)
+
+@[simp]
+theorem toDoubleEquivalence_inv {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
+    e.toDoubleEquivalence.inv = e.inv.toPseudoDoubleFunctor :=
+  (rfl)
+
+@[simp]
+theorem toDoubleEquivalence_unit {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
+    e.toDoubleEquivalence.unit = eqToIso
+      (StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor.symm.trans
+        ((congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor e.hom_inv_id).symm.trans
+          (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor e.hom e.inv))) :=
+  (rfl)
+
+@[simp]
+theorem toDoubleEquivalence_counit {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
+    e.toDoubleEquivalence.counit = eqToIso
+      ((StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor e.inv e.hom).symm.trans
+        ((congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor e.inv_hom_id).trans
+          StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor)) :=
+  (rfl)
+
+@[simp]
+theorem symm_toDoubleEquivalence {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
+    e.symm.toDoubleEquivalence = e.toDoubleEquivalence.symm := by
+  have iso_heq : ∀ {C : Type _} [Category C] {X Y₁ Y₂ : C} (_ : Y₁ = Y₂)
+      (h₁ : X = Y₁) (h₂ : Y₂ = X), HEq (eqToIso h₁) (eqToIso h₂).symm := by
+    rintro _ _ _ _ _ rfl _ _; rfl
+  have iso_heq' : ∀ {C : Type _} [Category C] {X₁ X₂ Y : C} (_ : X₁ = X₂)
+      (h₁ : X₁ = Y) (h₂ : Y = X₂), HEq (eqToIso h₁) (eqToIso h₂).symm := by
+    rintro _ _ _ _ _ rfl _ _; rfl
+  apply Bicategory.Equivalence.ext (by simp) (by simp)
+  · rw [Bicategory.Equivalence.symm_unit]
+    refine iso_heq ?_ _ _
+    simp
+  · rw [Bicategory.Equivalence.symm_counit]
+    refine iso_heq' ?_ _ _
+    simp
+
+end TauCeti.PseudoDoubleIso
