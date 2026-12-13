@@ -365,8 +365,9 @@ end Int
 
 section Ring
 
-variable {ι R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+variable {ι R M : Type*} [Ring R]
 
+variable [AddCommGroup M] [Module R M] in
 /-- **No basis vector is the negative of a basis vector** over a ring in which `2 ≠ 0`. The
 hypothesis is needed: when `2 = 0`, every vector is its own negative. -/
 theorem ne_neg (b : Basis ι R M) (h2 : (2 : R) ≠ 0) (i j : ι) : b i ≠ -b j := by
@@ -386,7 +387,8 @@ pivot index `k₀` (outside the range of an injection `j : ι → κ`) is invert
 coordinate of `y : M` in `e` is recovered from the coordinates of `f y` in `b` as
 `b.repr (f y) (j r) - b.repr (f y) k₀ * ⅟(b.repr v k₀) * b.repr v (j r)`. This multiplication
 order holds over any (possibly noncommutative) ring `R`. -/
-theorem repr_eq_sub_mul_invOf_mul {κ N F : Type*} [AddCommGroup N] [Module R N]
+theorem repr_eq_sub_mul_invOf_mul [AddCommMonoid M] [Module R M] {κ N F : Type*}
+    [AddCommGroup N] [Module R N]
     [FunLike F M N] [LinearMapClass F R M N]
     (e : Basis ι R M) (b : Basis κ R N) (f : F) {j : ι → κ}
     (hj : Function.Injective j) {k₀ : κ} (hk₀ : ∀ l, j l ≠ k₀) {v : N}
