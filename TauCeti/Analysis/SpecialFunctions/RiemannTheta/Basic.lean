@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Bounds
-import Mathlib.Analysis.Complex.LocallyUniformLimit
-import Mathlib.Analysis.Calculus.FDeriv.Pi
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
@@ -34,9 +32,11 @@ via the uniform positivity `Matrix.PosDef.exists_pos_mul_sum_sq_le`. For such `�
 function is entire in `z` (`TauCeti.differentiable_riemannThetaChar`), by Osgood's lemma: the series
 converges uniformly on every slab `|Im zᵢ| < S`.
 
-For symmetric `Ω` (for instance `Ω` in the Siegel upper half space, by
-`TauCeti.SiegelUpperHalfSpace.transpose_eq`) the theta functions are quasi-periodic for the
-lattice `ℤ^g + Ωℤ^g` (`TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`).
+For symmetric `Ω` the theta functions are quasi-periodic under translation by the subgroup
+`ℤ^g + Ωℤ^g` (`TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`). For
+`Ω` in the Siegel upper half space, which is symmetric by
+`TauCeti.SiegelUpperHalfSpace.transpose_eq`, this subgroup is a lattice.
+
 In genus one the Riemann theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four
 half-integer characteristics give `θ₃`, `θ₄`, `θ₂` and `−θ₁` at `πz`.
 
@@ -244,44 +244,28 @@ private theorem abs_im_lt_one_add_sum (z : ι → ℂ) (i : ι) :
     |(z i).im| < 1 + ∑ j, |(z j).im| := by
   linarith [abs_im_le_sum z i]
 
-/-- The theta function with characteristic is continuous in `z` for `Im Ω` positive definite. -/
-theorem continuous_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
-    (hΩ : (Ω.map Complex.im).PosDef) :
-    Continuous fun z ↦ riemannThetaChar a b z Ω := by
-  obtain ⟨c, hc, hY⟩ := PosDef.exists_pos_mul_sum_sq_le hΩ
-  refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
-  set S := 1 + ∑ i, |(z₀ i).im|
-  have hU : IsOpen {z : ι → ℂ | ∀ i, |(z i).im| < S} := by
-    rw [Set.ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
-  exact (continuousOn_tsum (fun n ↦ (differentiable_riemannThetaCharTerm a b Ω n).continuous
-    |>.continuousOn) (summable_majorant hc S a) (fun n z hz ↦
-      norm_riemannThetaCharTerm_le_majorant hY (fun i ↦ (hz i).le) n)).continuousAt
-    (hU.mem_nhds (abs_im_lt_one_add_sum z₀))
-
 /-- The theta function with characteristic is **entire** in `z` for `Im Ω` positive definite
 (Mumford, Ch. II, Prop. 1.1). -/
 theorem differentiable_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
     (hΩ : (Ω.map Complex.im).PosDef) :
     Differentiable ℂ fun z ↦ riemannThetaChar a b z Ω := by
-  classical
   obtain ⟨c, hc, hY⟩ := PosDef.exists_pos_mul_sum_sq_le hΩ
-  refine fun z ↦ ((continuous_riemannThetaChar a b hΩ).continuousOn
-    |>.analyticAt_of_differentiableAt_update univ_mem fun y _ i ↦ ?_).differentiableAt
-  set S := 1 + ∑ j, |(y j).im|
-  have hS (j : ι) : |(y j).im| < S := abs_im_lt_one_add_sum y j
-  have hU : IsOpen {w : ℂ | |w.im| < S} := isOpen_lt (by fun_prop) continuous_const
-  have hD : DifferentiableOn ℂ (fun w ↦ riemannThetaChar a b (Function.update y i w) Ω)
-      {w : ℂ | |w.im| < S} := by
-    refine differentiableOn_tsum_of_summable_norm (summable_majorant hc S a)
-      (fun n ↦ ((differentiable_riemannThetaCharTerm a b Ω n).comp
-        fun w ↦ (hasFDerivAt_update y w).differentiableAt).differentiableOn) hU
-      (fun n w hw ↦ norm_riemannThetaCharTerm_le_majorant hY (fun j ↦ ?_) n)
-    rcases eq_or_ne j i with rfl | hj
-    · rw [Set.mem_ofPred_eq] at hw
-      simpa using hw.le
-    · simpa [hj] using (hS j).le
-  exact hD.differentiableAt (hU.mem_nhds (hS i))
+  intro z₀
+  -- The series is dominated by the summable majorant on the open slab `|Im zᵢ| < S` around `z₀`.
+  set S := 1 + ∑ i, |(z₀ i).im|
+  have hU : IsOpen {z : ι → ℂ | ∀ i, |(z i).im| < S} := by
+    rw [Set.ofPred_forall]
+    exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
+  exact (analyticOnNhd_tsum_of_summable_norm (summable_majorant hc S a)
+    (fun n ↦ (differentiable_riemannThetaCharTerm a b Ω n).differentiableOn) hU
+    (fun n z hz ↦ norm_riemannThetaCharTerm_le_majorant hY (fun i ↦ (hz i).le) n) z₀
+    (abs_im_lt_one_add_sum z₀)).differentiableAt
+
+/-- The theta function with characteristic is continuous in `z` for `Im Ω` positive definite. -/
+theorem continuous_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
+    (hΩ : (Ω.map Complex.im).PosDef) :
+    Continuous fun z ↦ riemannThetaChar a b z Ω :=
+  (differentiable_riemannThetaChar a b hΩ).continuous
 
 /-! ### Quasi-periodicity -/
 
