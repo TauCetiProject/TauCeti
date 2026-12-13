@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Fintype.Order
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
+public import TauCeti.Combinatorics.Discrepancy.Basic
 
 /-!
 # The discrepancy of a family of sets
@@ -27,6 +28,10 @@ When `V` is finite there are finitely many colourings, so the infimum is attaine
 discrepancy is at most `c ≥ 0` exactly when some colouring has imbalance at most `c` on every set.
 With no sets the largest imbalance is `0`, so the empty family has discrepancy `0`.
 
+For finite `V`, the discrepancy of the family is the discrepancy `Matrix.discrepancy` of its `0/1`
+incidence matrix, the matrix with rows indexed by `ι`, columns by `V`, and entry `1` at `(i, v)`
+exactly when `v ∈ S i`.
+
 ## Main definitions
 
 * `TauCeti.setSystemDisc S`: the discrepancy of a family of finite sets `S : ι → Finset V`.
@@ -39,6 +44,8 @@ With no sets the largest imbalance is `0`, so the empty family has discrepancy `
 * `TauCeti.setSystemDisc_le_iff`, `TauCeti.le_setSystemDisc_iff`: upper and lower bounds in terms
   of colourings and imbalances.
 * `TauCeti.setSystemDisc_of_isEmpty`: the empty family has discrepancy `0`.
+* `TauCeti.setSystemDisc_eq_discrepancy`: the discrepancy of a family is that of its incidence
+  matrix.
 
 ## References
 
@@ -99,6 +106,19 @@ theorem le_setSystemDisc_iff [Finite ι] [Nonempty ι] (S : ι → Finset V) {c 
     refine le_ciInf fun x ↦ ?_
     obtain ⟨i, hi⟩ := h x
     exact hi.trans (Finite.le_ciSup (fun i ↦ |∑ v ∈ S i, ((x v : ℤ) : ℝ)|) i)
+
+section Incidence
+
+variable [Fintype V] [DecidableEq V]
+
+/-- The discrepancy of a family of sets is the discrepancy of its `0/1` incidence matrix, whose
+entry at `(i, v)` is `1` when `v ∈ S i` and `0` otherwise. -/
+theorem setSystemDisc_eq_discrepancy (S : ι → Finset V) :
+    setSystemDisc S = (Matrix.of fun i v ↦ if v ∈ S i then (1 : ℝ) else 0).discrepancy := by
+  simp only [setSystemDisc_def, Matrix.discrepancy_def, Matrix.of_apply, ite_mul, one_mul,
+    zero_mul, sum_ite_mem, univ_inter]
+
+end Incidence
 
 variable [Finite V]
 
