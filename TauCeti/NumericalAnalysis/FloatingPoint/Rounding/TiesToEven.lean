@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Basic
-import Mathlib.Data.Set.Finite.Lemmas
-import TauCeti.Basic.Order.Nearest
+import TauCeti.Order.Interval.Set.UnorderedInterval
 import TauCeti.NumericalAnalysis.FloatingPoint.Spacing
 
 /-!
@@ -100,14 +99,13 @@ theorem existsUnique_isTiesToEven : ∃! rnd : ℝ → ℝ, F.IsTiesToEven rnd :
   -- The nearest numbers to `x`.
   let N (x : ℝ) : Set ℝ := {t ∈ F.numbers | ∀ s ∈ F.numbers, |t - x| ≤ |s - x|}
   -- A nearest number that is even whenever some nearest number is even.
+  obtain ⟨r, hr⟩ := F.exists_isRoundToNearest
   have hchoose (x : ℝ) : ∃ t ∈ N x, (∃ s ∈ N x, Even (F.integralSignificand s)) →
       Even (F.integralSignificand t) := by
     by_cases h : ∃ s ∈ N x, Even (F.integralSignificand s)
     · obtain ⟨s, hs, he⟩ := h
       exact ⟨s, hs, fun _ ↦ he⟩
-    · obtain ⟨t, ht, hmin⟩ := Set.exists_min_image F.numbers (fun t ↦ |t - x|)
-        F.finite_numbers ⟨0, F.zero_mem_numbers⟩
-      exact ⟨t, ⟨ht, hmin⟩, fun h' ↦ absurd h' h⟩
+    · exact ⟨r x, F.isRoundToNearest_iff.1 hr x, fun h' ↦ absurd h' h⟩
   choose rnd hrnd hev using hchoose
   have hte : F.IsTiesToEven rnd := by
     refine isTiesToEven_iff.2
