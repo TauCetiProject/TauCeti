@@ -33,11 +33,11 @@ variable {S : Type*}
 /-- The time by which the path `ω` has visited every state in `A`, counting time zero.
 It is zero for the empty set and infinite if any state of `A` is never visited. -/
 noncomputable def coverTime (A : Finset S) (ω : ℕ → S) : WithTop ℕ :=
-  A.sup fun y => hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω
+  A.sup fun y => Function.hittingAfter ω {y} 0
 
 /-- The `coverTime` is the finite supremum of singleton hitting times. -/
 theorem coverTime_eq_sup (A : Finset S) (ω : ℕ → S) :
-    coverTime A ω = A.sup fun y => hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω :=
+    coverTime A ω = A.sup fun y => Function.hittingAfter ω {y} 0 :=
   (rfl)
 
 /-- The `coverTime` of the empty set is zero along every path. -/
@@ -46,27 +46,27 @@ theorem coverTime_eq_sup (A : Finset S) (ω : ℕ → S) :
 
 /-- Covering a singleton takes exactly the first hitting time of its state. -/
 @[simp] theorem coverTime_singleton (y : S) (ω : ℕ → S) :
-    coverTime {y} ω = hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω := by
+    coverTime {y} ω = Function.hittingAfter ω {y} 0 := by
   rw [coverTime_eq_sup, Finset.sup_singleton]
 
 /-- Covering an enlarged target takes the maximum of the old cover time and the
 first hitting time of the inserted state. -/
 @[simp] theorem coverTime_insert [DecidableEq S] (A : Finset S) (y : S) (ω : ℕ → S) :
     coverTime (insert y A) ω =
-      max (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω) (coverTime A ω) := by
+      max (Function.hittingAfter ω {y} 0) (coverTime A ω) := by
   simp only [coverTime_eq_sup, Finset.sup_insert]
 
 /-- A path covers the target by a given time exactly when it hits each target state by then. -/
 @[simp] theorem coverTime_le_iff {A : Finset S} {ω : ℕ → S} {t : WithTop ℕ} :
     coverTime A ω ≤ t ↔
-      ∀ y ∈ A, hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω ≤ t := by
+      ∀ y ∈ A, Function.hittingAfter ω {y} 0 ≤ t := by
   rw [coverTime_eq_sup, Finset.sup_le_iff]
 
 /-- The cover time is infinite exactly when the path never visits some target state. -/
 @[simp] theorem coverTime_eq_top_iff {A : Finset S} {ω : ℕ → S} :
     coverTime A ω = ⊤ ↔ ∃ y ∈ A, ∀ n, ω n ≠ y := by
   rw [coverTime_eq_sup, Finset.sup_eq_top_iff]
-  simp only [hittingAfter_eq_top_iff, zero_le, true_implies, Set.mem_singleton_iff]
+  simp only [Function.hittingAfter_eq_top_iff, zero_le, true_implies, Set.mem_singleton_iff]
 
 /-- The cover time is finite exactly when the path visits every target state. -/
 @[simp] theorem coverTime_lt_top_iff {A : Finset S} {ω : ℕ → S} :
@@ -89,7 +89,7 @@ theorem coverTime_mono {A B : Finset S} (hAB : A ⊆ B) (ω : ℕ → S) :
 
 /-- Every state `y ∈ A` is first hit no later than the `coverTime` of `A`. -/
 theorem hittingAfter_le_coverTime {A : Finset S} {y : S} (hy : y ∈ A) (ω : ℕ → S) :
-    hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω ≤ coverTime A ω :=
+    Function.hittingAfter ω {y} 0 ≤ coverTime A ω :=
   coverTime_le_iff.mp le_rfl y hy
 
 end Finset

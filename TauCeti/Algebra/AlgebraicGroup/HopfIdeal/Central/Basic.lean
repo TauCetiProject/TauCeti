@@ -237,8 +237,8 @@ private theorem isCentral_of_isCentralPoint (H : _root_.CommHopfAlgCat.{v} R)
   have hmem : HopfAlgebra.conjugationAlgHom (R := R) (H := ↥H) x -
       Algebra.TensorProduct.includeRight x ∈
       RingHom.ker (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I.toIdeal)
-        (AlgHom.id R ↥H)) := by
-    rw [← hproduct, RingHom.mem_ker, map_sub, sub_eq_zero,
+        (AlgHom.id R ↥H) : ↥H ⊗[R] ↥H →+* (↥H ⧸ I.toIdeal) ⊗[R] ↥H) := by
+    rw [← hproduct, RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero,
       Algebra.TensorProduct.includeRight_apply,
       Algebra.TensorProduct.productMap_right_apply, ← AlgHom.comp_apply, heval, hcomm]
   rwa [Ideal.ker_tensorProduct_map_quotient_id I.toIdeal] at hmem
@@ -401,7 +401,7 @@ theorem IsCentral.comap_of_injective {I : HopfIdeal k K} (hI : I.IsCentral)
     (I.comap f).IsCentral := by
   let q : K →ₐ[k] K ⧸ I.toIdeal := Ideal.Quotient.mkₐ k I.toIdeal
   let g : H →ₐ[k] K ⧸ I.toIdeal := q.comp f.toAlgHom
-  have hgker : RingHom.ker g = (I.comap f).toIdeal := by
+  have hgker : RingHom.ker (g : H →+* K ⧸ I.toIdeal) = (I.comap f).toIdeal := by
     ext x
     simp [g, q, comap_toIdeal, Ideal.Quotient.eq_zero_iff_mem]
   have hmaps :
@@ -409,23 +409,23 @@ theorem IsCentral.comap_of_injective {I : HopfIdeal k K} (hI : I.IsCentral)
           (Algebra.TensorProduct.map f.toAlgHom f.toAlgHom) =
         Algebra.TensorProduct.map g f.toAlgHom := by
     rw [← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
-  have : Module.Flat k (H ⧸ RingHom.ker f.toAlgHom) := by
-    rw [(RingHom.injective_iff_ker_eq_bot f.toAlgHom).mp hf]
+  have : Module.Flat k (H ⧸ RingHom.ker (f.toAlgHom : H →+* K)) := by
+    rw [(RingHom.injective_iff_ker_eq_bot (f.toAlgHom : H →+* K)).mp hf]
     exact Module.Flat.of_linearEquiv (AlgEquiv.quotientBot k H).toLinearEquiv
-  have hker : RingHom.ker (Algebra.TensorProduct.map g f.toAlgHom) =
+  have hker : RingHom.ker (Algebra.TensorProduct.map g f.toAlgHom :
+      H ⊗[k] H →+* (K ⧸ I.toIdeal) ⊗[k] K) =
       Ideal.leftTensorIdeal (R := k) (B := H) (I.comap f).toIdeal := by
     rw [Algebra.TensorProduct.map_ker_of_flat_flat,
-      (RingHom.injective_iff_ker_eq_bot f.toAlgHom).mp hf,
+      (RingHom.injective_iff_ker_eq_bot (f.toAlgHom : H →+* K)).mp hf,
       Ideal.map_bot, sup_bot_eq, hgker, Ideal.leftTensorIdeal_def,
-      AlgHom.toRingHom_eq_coe, Ideal.map_coe]
+      AlgHom.toRingHom_eq_coe]
   rw [isCentral_iff_conjugation_sub_mem]
   intro x
-  rw [← hker, RingHom.mem_ker]
+  rw [← hker, RingHom.mem_ker, RingHom.coe_coe]
   have hzero : Algebra.TensorProduct.map q (AlgHom.id k K)
       (HopfAlgebra.conjugationAlgHom (R := k) (H := K) (f x) -
         Algebra.TensorProduct.includeRight (f x)) = 0 := by
-    rw [← RingHom.mem_ker, Ideal.ker_tensorProduct_map_quotient_id]
-    exact hI (f x)
+    exact RingHom.mem_ker.mp ((Ideal.ker_tensorProduct_map_quotient_id I.toIdeal).ge (hI (f x)))
   -- Naturality transports the conjugation defect to the source subgroup's quotient.
   have hnatural := AlgHom.congr_fun (HopfAlgebra.tensorProduct_map_comp_conjugationAlgHom f) x
   simp only [AlgHom.comp_apply] at hnatural

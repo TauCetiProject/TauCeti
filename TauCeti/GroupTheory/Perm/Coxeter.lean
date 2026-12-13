@@ -425,11 +425,11 @@ theorem isCycle_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
   exact hL ▸ List.isCycle_formPerm hLnd (by rw [hLlen]; exact hn)
 
 /-- A Coxeter element of `S_n`, for `n ≥ 2`, moves every letter. -/
-theorem support_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
+theorem supportFinset_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
     (hω : ω.Perm (List.finRange (n - 1))) (hn : 2 ≤ n) :
-    ((permCoxeterSystem n).wordProd ω).support = Finset.univ := by
+    ((permCoxeterSystem n).wordProd ω).supportFinset = Finset.univ := by
   obtain ⟨L, hLnd, hLlen, hL⟩ := exists_formPerm_eq_wordProd_permCoxeterSystem hω (by omega)
-  rw [hL, List.support_formPerm_of_nodup L hLnd fun x hx ↦ by simp [hx] at hLlen; omega]
+  rw [hL, List.supportFinset_formPerm_of_nodup L hLnd fun x hx ↦ by simp [hx] at hLlen; omega]
   refine Finset.eq_univ_of_card _ ?_
   rw [List.toFinset_card_of_nodup hLnd, hLlen, Fintype.card_fin]
 
@@ -438,7 +438,7 @@ theorem cycleType_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
     (hω : ω.Perm (List.finRange (n - 1))) (hn : 2 ≤ n) :
     ((permCoxeterSystem n).wordProd ω).cycleType = {n} := by
   rw [(isCycle_wordProd_permCoxeterSystem hω hn).cycleType,
-    support_wordProd_permCoxeterSystem hω hn, Finset.card_univ, Fintype.card_fin]
+    supportFinset_wordProd_permCoxeterSystem hω hn, Finset.card_univ, Fintype.card_fin]
 
 /-- Any two letters lie in the same cycle of a Coxeter element of `S_n`. -/
 theorem sameCycle_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
@@ -447,10 +447,10 @@ theorem sameCycle_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
   rcases lt_or_ge n 2 with hn | hn
   · obtain rfl : x = y := Fin.ext (by omega)
     exact Equiv.Perm.SameCycle.refl _ _
-  · have hsupp := support_wordProd_permCoxeterSystem hω hn
+  · have hsupp := supportFinset_wordProd_permCoxeterSystem hω hn
     exact (isCycle_wordProd_permCoxeterSystem hω hn).sameCycle
-      (Equiv.Perm.mem_support.mp (hsupp ▸ Finset.mem_univ x))
-      (Equiv.Perm.mem_support.mp (hsupp ▸ Finset.mem_univ y))
+      (Equiv.Perm.mem_supportFinset_iff.mp (hsupp ▸ Finset.mem_univ x))
+      (Equiv.Perm.mem_supportFinset_iff.mp (hsupp ▸ Finset.mem_univ y))
 
 /-- **The Coxeter number of type `A_{n-1}` is `n`.** Every Coxeter element of `S_n`, a product of
 all the adjacent transpositions each taken once in any order, has order `n`. -/
@@ -461,7 +461,7 @@ theorem orderOf_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
   · obtain rfl : n = 1 := by omega
     rw [Subsingleton.elim ((permCoxeterSystem 1).wordProd ω) 1, orderOf_one]
   · rw [(isCycle_wordProd_permCoxeterSystem hω hn').orderOf,
-      support_wordProd_permCoxeterSystem hω hn', Finset.card_univ, Fintype.card_fin]
+      supportFinset_wordProd_permCoxeterSystem hω hn', Finset.card_univ, Fintype.card_fin]
 
 /-- The product `s 0 * ⋯ * s (k - 1)` of the first `k` adjacent transpositions is the cycle
 `(0 1 ⋯ k)`. -/
@@ -492,6 +492,45 @@ theorem permCoxeterSystem_wordProd_finRange :
   rw [permCoxeterSystem_wordProd, h, coe_finRotate]
   simp only [Fin.ext_iff, Fin.val_last]
   split_ifs <;> omega
+
+/-- Reversing the natural word of adjacent transpositions gives the inverse cyclic rotation. -/
+theorem permCoxeterSystem_wordProd_reverse_finRange :
+    (permCoxeterSystem n).wordProd (List.finRange (n - 1)).reverse = (finRotate n)⁻¹ := by
+  rw [CoxeterSystem.wordProd_reverse, permCoxeterSystem_wordProd_finRange]
+
+/-- The rotation `finRotate n` has Coxeter length `n - 1`: its inversions are the pairs formed
+by a letter before the last one and the last letter. -/
+theorem permCoxeterSystem_length_finRotate :
+    (permCoxeterSystem n).length (finRotate n) = n - 1 := by
+  rcases n with _ | m
+  · rw [Subsingleton.elim (finRotate 0) 1, CoxeterSystem.length_one]
+  rw [permCoxeterSystem_length_eq_card_inversion]
+  have hs : (Finset.univ.filter fun p : Fin (m + 1) × Fin (m + 1) =>
+      p.1 < p.2 ∧ finRotate (m + 1) p.2 < finRotate (m + 1) p.1) =
+        (Finset.univ : Finset (Fin m)).map
+          ⟨fun x => (x.castSucc, Fin.last m), fun a b h => by simpa using h⟩ := by
+    ext ⟨a, b⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
+    constructor
+    · rintro ⟨hab, hrot⟩
+      have hab' := Fin.lt_def.mp hab
+      have hb : b = Fin.last m := by
+        by_contra hb
+        have ha : a ≠ Fin.last m := ne_of_lt (lt_of_lt_of_le hab (Fin.le_last b))
+        simp only [Fin.lt_def, coe_finRotate, hb, ha, ↓reduceIte] at hrot
+        omega
+      subst hb
+      exact ⟨⟨a, by simpa using hab'⟩, rfl⟩
+    · rintro ⟨x, hx⟩
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hx
+      exact ⟨Fin.castSucc_lt_last x, by simp [Fin.lt_def]⟩
+  rw [hs, Finset.card_map, Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel]
+
+/-- The natural word `s 0 * s 1 * ⋯ * s (n - 2)` of the Coxeter cycle is reduced. -/
+theorem permCoxeterSystem_isReduced_finRange :
+    (permCoxeterSystem n).IsReduced (List.finRange (n - 1)) := by
+  rw [CoxeterSystem.IsReduced, permCoxeterSystem_wordProd_finRange,
+    permCoxeterSystem_length_finRotate, List.length_finRange]
 
 end TauCeti
 

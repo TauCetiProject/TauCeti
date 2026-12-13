@@ -116,7 +116,7 @@ theorem star_eq_self_of_mem_centralIdempotents [StarRing R] [IsProperStar R] {e 
     rwa [mul_sub, mul_one, sub_eq_zero] at this
   have hee := isIdempotentElem_of_mem_centralIdempotents he
   have h₁ := key e hee hcs
-  have h₂ := key (star e) (IsIdempotentElem.star_iff.mpr hee) (by simpa using hc)
+  have h₂ := key (star e) (isIdempotentElem_star_iff.mpr hee) (by simpa using hc)
   rw [star_star, hcs e] at h₂
   rw [h₂, ← h₁]
 

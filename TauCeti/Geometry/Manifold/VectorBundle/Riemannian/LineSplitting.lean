@@ -60,11 +60,12 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, X)]
 
 namespace Bundle.ContMDiffRiemannianMetric
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- **Orthonormal smooth sections.** Let `V` be a smooth Hermitian bundle with
 `finrank ℂ F = k + r` (hence of finite complex rank `k + r` whenever `k > 0`) over a compact
 Hausdorff boundaryless manifold of real dimension less than `2 (r + 1)`. Then `V` has `k`
 smooth sections that are orthonormal at every point. -/
-theorem exists_orthonormal_contMDiffSection_of_finrank_lt
+theorem exists_orthonormal_contMDiffSection_of_finrank_lt [∀ x, ContinuousConstSMul ℂ (V x)]
     (g : ContMDiffRiemannianMetric 𝓘(ℝ, X) ∞ F V)
     (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
     {k r : ℕ} (hk : finrank ℂ F = k + r) (hdim : finrank ℝ X < 2 * (r + 1)) :
