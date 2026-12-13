@@ -61,7 +61,7 @@ summands are totally isotropic.
   Definitions 2.1 and 2.4 and §2.2.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits Opposite
 
@@ -133,7 +133,7 @@ abbrev homMk {V W : SymmetricSpace F η} (f : V.carrier ⟶ W.carrier)
 
 variable (F η) in
 /-- The underlying object of a symmetric space. -/
-@[simps]
+@[expose, simps]
 def forget : SymmetricSpace F η ⥤ C where
   obj V := V.carrier
   map f := f.hom
@@ -143,7 +143,7 @@ instance : (forget F η).Faithful where
 
 /-- An isometry from an isomorphism of the underlying objects that preserves the forms. Its
 inverse preserves the forms automatically. -/
-@[simps]
+@[expose, simps]
 def isoMk {V W : SymmetricSpace F η} (e : V.carrier ≅ W.carrier)
     (he : e.hom ≫ W.form.hom ≫ F.map e.hom.op = V.form.hom) : V ≅ W where
   hom := ⟨e.hom, he⟩
@@ -191,7 +191,7 @@ instance : InvolutiveNeg (SymmetricSpace F η) where
     exact mk_eq_mk_iff.2 (neg_neg φ.hom)
 
 /-- Negation of forms as a functor: a form-preserving map also preserves the negated forms. -/
-@[simps]
+@[expose, simps]
 def negFunctor : SymmetricSpace F η ⥤ SymmetricSpace F η where
   obj V := -V
   map f := homMk f.hom (by simp)
@@ -270,11 +270,8 @@ noncomputable abbrev orthogonalSum (V W : SymmetricSpace F η) : SymmetricSpace 
   app_comp_map_form := by
     -- Restricted to either summand in the second variable, the form is the projection to that
     -- summand followed by its form, so symmetry reduces to the symmetry of the summands.
-    refine biprod.hom_ext' _ _ ?_ ?_
-    · rw [Functor.comp_app_comp_map, desc_comp_map_inl, biprod.inl_desc, op_comp, F.map_comp,
-        app_comp_map_form_assoc]
-    · rw [Functor.comp_app_comp_map, desc_comp_map_inr, biprod.inr_desc, op_comp, F.map_comp,
-        app_comp_map_form_assoc]
+    refine biprod.hom_ext' _ _ ?_ ?_ <;>
+      simp [Functor.comp_app_comp_map, desc_comp_map_inl, desc_comp_map_inr]
 
 variable (V W : SymmetricSpace F η)
 
@@ -351,7 +348,7 @@ theorem orthogonalSumMap_comp {V' W' V'' W'' : SymmetricSpace F η} (f : V ⟶ V
   apply biprod.hom_ext <;> simp
 
 /-- The orthogonal sum of two isometries is an isometry. -/
-@[simps]
+@[expose, simps]
 noncomputable def orthogonalSumMapIso {V' W' : SymmetricSpace F η} (e : V ≅ V') (e' : W ≅ W') :
     V.orthogonalSum W ≅ V'.orthogonalSum W' where
   hom := orthogonalSumMap e.hom e'.hom
