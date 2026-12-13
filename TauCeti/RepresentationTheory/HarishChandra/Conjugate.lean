@@ -65,18 +65,6 @@ open scoped Pointwise
 
 universe w u v v'
 
-namespace TauCeti
-
-/-- For a subgroup `P` of a group `G`, a surjective homomorphism `π : P →* L` and `s : G`, the
-conjugate projection `sPs⁻¹ →* L`, `x ↦ π (s⁻¹xs)`, is surjective. -/
-theorem surjective_comp_conjSubgroupEquiv {G : Type*} [Group G] {P : Subgroup G} {L : Type*}
-    [Group L] {π : P →* L} (hπ : Function.Surjective π) (s : G) :
-    Function.Surjective (π.comp (conjSubgroupEquiv s P).toMonoidHom) := by
-  rw [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
-  exact hπ.comp (conjSubgroupEquiv s P).surjective
-
-end TauCeti
-
 namespace Rep
 
 variable (k : Type u) [CommRing k] {G : Type v} [Group G] (P : Subgroup G)
@@ -141,6 +129,7 @@ theorem harishChandraIndResAdjunction_homEquiv_comp_harishChandraResConjIso_hom_
 
 /-- The isomorphism `Rep.harishChandraResConjIso` sends a vector `v` fixed by the kernel of the
 conjugate projection to `s⁻¹ • v`. -/
+@[simp↓]
 theorem coe_harishChandraResConjIso_hom_app_hom_apply (N : Rep.{max w u v} k G)
     (v : Representation.invariants ((res (MulAut.conj s • P : Subgroup G).subtype N).ρ.comp
       (π.comp (conjSubgroupEquiv s P).toMonoidHom).ker.subtype)) :
@@ -163,6 +152,7 @@ theorem coe_harishChandraResConjIso_hom_app_hom_apply (N : Rep.{max w u v} k G)
 
 /-- The inverse of `Rep.harishChandraResConjIso` sends a vector `v` fixed by the kernel of `π` to
 `s • v`. -/
+@[simp↓]
 theorem coe_harishChandraResConjIso_inv_app_hom_apply (N : Rep.{max w u v} k G)
     (v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :
     Subtype.val (((harishChandraResConjIso.{w} k P π hπ s).inv.app N).hom v) = N.ρ s v := by
