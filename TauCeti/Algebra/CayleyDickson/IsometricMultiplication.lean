@@ -36,6 +36,8 @@ multiplicativity of the norm by a linear combination.
 
 open scoped Quaternion
 
+public section
+
 namespace TauCeti.CayleyDickson
 
 variable {R : Type*} [CommRing R] (x y z a : CayleyDickson ℍ[R])
