@@ -63,7 +63,7 @@ theorem eq_id_of_forall_generalLinearToPoint_eq (σ : K →+* K)
   -- `T ↦ diag(1, …, T, …, 1)` for a diagonal entry, and the transvection `1 + T Eᵢⱼ` otherwise.
   obtain ⟨γ, hγ⟩ : ∃ γ : GL (Fin n) K[T;T⁻¹], γ i j = T 1 := by
     rcases eq_or_ne i j with rfl | hij
-    · exact ⟨TauCeti.diagGL (Pi.mulSingle i (isUnit_T 1).unit), by simp⟩
+    · exact ⟨Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i (isUnit_T 1).unit), by simp⟩
     · exact ⟨TauCeti.transvectionUnit hij (T 1), by simp⟩
   -- Restricting `f` along this point gives a Laurent polynomial whose value at every unit `u` is
   -- `σ u`, which forces `σ = id`.
