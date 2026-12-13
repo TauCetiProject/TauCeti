@@ -335,16 +335,8 @@ theorem blockFrame_mul_switchMonodromyWord {R : Type*} [CommRing R] (σ τ : R) 
   have hL (s : R) :
       (s • cyclicLaplacian m R) *ᵥ ⇑ψ = (s * (2 - ψ 1 - ψ (-1))) • ⇑ψ := by
     rw [smul_mulVec, cyclicLaplacian_mulVec_addChar, smul_smul]
-  have hb : ∀ j : ℕ, blockFrame ⇑ψ * transvection (1 : Fin 2) 0 (τ * (2 - ψ 1 - ψ (-1))) ^ j =
-      fromBlocks 1 0 (τ • cyclicLaplacian m R) 1 ^ j * blockFrame ⇑ψ := by
-    intro j
-    induction j with
-    | zero => rw [pow_zero, pow_zero, Matrix.mul_one, Matrix.one_mul]
-    | succ j ih =>
-      rw [pow_succ, ← Matrix.mul_assoc, ih, Matrix.mul_assoc,
-        blockFrame_mul_transvection_one_zero (hL τ), ← Matrix.mul_assoc, ← pow_succ]
   rw [switchMonodromyWord_def, ← Matrix.mul_assoc, blockFrame_mul_transvection_zero_one (hL σ),
-    Matrix.mul_assoc, hb, Matrix.mul_assoc]
+    Matrix.mul_assoc, blockFrame_mul_transvection_one_zero_pow (hL τ), Matrix.mul_assoc]
 
 /-- **The switch monodromy word on a character part, over a field**: the word
 `[[1, σ L], [0, 1]] [[1, 0], [τ L, 1]]ᵏ` in the cyclic Laplacian `L` of `ℤ/m` maps the span of

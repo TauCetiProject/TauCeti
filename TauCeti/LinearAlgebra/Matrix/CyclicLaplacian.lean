@@ -96,8 +96,7 @@ theorem cyclicLaplacian_transpose : (cyclicLaplacian m R)ᵀ = cyclicLaplacian m
 theorem cyclicLaplacian_one : cyclicLaplacian 1 R = 0 := by
   ext i j
   obtain rfl : i = j := Subsingleton.elim _ _
-  simp [cyclicLaplacian_apply, Subsingleton.elim (i + 1) i, Subsingleton.elim (i - 1) i]
-  norm_num
+  norm_num [cyclicLaplacian_apply, Subsingleton.elim (i + 1) i, Subsingleton.elim (i - 1) i]
 
 variable [NeZero m]
 
