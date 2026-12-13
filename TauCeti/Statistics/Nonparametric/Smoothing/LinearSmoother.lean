@@ -52,13 +52,13 @@ gets the weight `K((x i - t)/h)` at the point `t`.
 * `TauCeti.localPolynomialCriterion_add`: the exact quadratic expansion of the criterion.
 * `TauCeti.localPolynomialCoeff_eq_iff`: for an invertible `Xᵀ W X`, `β̂(t)` is the unique
   solution of the normal equations `Xᵀ W (Y - X β) = 0`, the zeros of the gradient.
-* `TauCeti.localPolynomialGram_posDef`: for an invertible `Xᵀ W X` and nonnegative weights,
+* `TauCeti.posDef_localPolynomialGram`: for an invertible `Xᵀ W X` and nonnegative weights,
   `Xᵀ W X` is positive definite.
 * `TauCeti.localPolynomialCriterion_lt`: for an invertible `Xᵀ W X` and nonnegative weights,
   `β̂(t)` is the unique minimizer of the criterion.
 * `TauCeti.localPolynomialCoeff_eval`: reproduction of polynomials of degree at most `p`.
 * `TauCeti.localPolynomialCoeff_zero_eq_nadarayaWatson`: the case `p = 0` is Nadaraya–Watson.
-* `TauCeti.leaveOneOut_eq`, `TauCeti.sum_sq_leaveOneOut_eq`: the leave-one-out identity for a
+* `Matrix.leaveOneOut_eq`, `Matrix.sum_sq_leaveOneOut_eq`: the leave-one-out identity for a
   linear smoother.
 * `TauCeti.nadarayaWatson_leaveOneOut`: the leave-one-out prediction of Nadaraya–Watson is the
   estimator without the observation.
@@ -145,12 +145,14 @@ theorem nadarayaWatsonWeight_of_sum_eq_zero {t : ℝ}
 
 variable {K h x} in
 /-- The Nadaraya–Watson weights sum to `1` when the kernel values do not sum to `0`. -/
+@[simp]
 theorem sum_nadarayaWatsonWeight {t : ℝ} (hK : ∑ j, K ((x j - t) / h) ≠ 0) :
     ∑ i, nadarayaWatsonWeight K h x t i = 1 := by
   rw [Fintype.sum_congr _ _ (nadarayaWatsonWeight_def K h x t), ← sum_div, div_self hK]
 
 variable {K h x} in
 /-- The Nadaraya–Watson estimator is `0` when the kernel values sum to `0`. -/
+@[simp]
 theorem nadarayaWatson_of_sum_eq_zero {t : ℝ} (hK : ∑ j, K ((x j - t) / h) = 0) (Y : ι → ℝ) :
     nadarayaWatson K h x Y t = 0 := by
   rw [nadarayaWatson_eq_div, hK, div_zero]
@@ -301,7 +303,7 @@ theorem localPolynomialCoeff_eq_iff {t : ℝ} (hG : IsUnit (localPolynomialGram 
 variable {K h p x} in
 /-- For nonnegative weights and an invertible `Xᵀ W X`, the matrix `Xᵀ W X` is positive
 definite. -/
-theorem localPolynomialGram_posDef {t : ℝ} (hK : ∀ i, 0 ≤ K ((x i - t) / h))
+theorem posDef_localPolynomialGram {t : ℝ} (hK : ∀ i, 0 ≤ K ((x i - t) / h))
     (hG : IsUnit (localPolynomialGram K h p x t).det) : (localPolynomialGram K h p x t).PosDef := by
   have hPSD := (PosSemidef.diagonal hK).conjTranspose_mul_mul_same
     (localPolynomialDesign p x t)
@@ -318,7 +320,7 @@ theorem localPolynomialCriterion_lt {t : ℝ} (hK : ∀ i, 0 ≤ K ((x i - t) / 
     localPolynomialCriterion K h p x Y t (localPolynomialCoeff K h p x Y t) <
       localPolynomialCriterion K h p x Y t β := by
   have hv : β - localPolynomialCoeff K h p x Y t ≠ 0 := sub_ne_zero.2 hβ
-  have hpos := (posDef_iff_dotProduct_mulVec.1 (localPolynomialGram_posDef hK hG)).2 hv
+  have hpos := (posDef_iff_dotProduct_mulVec.1 (posDef_localPolynomialGram hK hG)).2 hv
   rw [star_trivial] at hpos
   have h0 := (localPolynomialCoeff_eq_iff hG Y _).1 rfl
   rw [← add_sub_cancel (localPolynomialCoeff K h p x Y t) β, localPolynomialCriterion_add, h0,
@@ -358,11 +360,13 @@ theorem localPolynomialCoeff_zero_eq_nadarayaWatson (Y : ι → ℝ) (t : ℝ) :
 
 end LocalPolynomial
 
+end TauCeti
+
 /-! ### Leave-one-out -/
 
-section LeaveOneOut
+namespace Matrix
 
-variable [DecidableEq ι]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Leave-one-out identity.** For a linear smoother `L` with `L i i ≠ 1`, the residual of the
 leave-one-out prediction `∑_{j ≠ i} L i j Y j / (1 - L i i)` is
@@ -380,6 +384,12 @@ theorem sum_sq_leaveOneOut_eq (L : Matrix ι ι ℝ) (Y : ι → ℝ) (hL : ∀ 
     ∑ i, (Y i - (∑ j ∈ univ.erase i, L i j * Y j) / (1 - L i i)) ^ 2 =
       ∑ i, ((Y i - (L *ᵥ Y) i) / (1 - L i i)) ^ 2 :=
   sum_congr rfl fun i _ ↦ by rw [leaveOneOut_eq L Y (hL i)]
+
+end Matrix
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Leave-one-out for Nadaraya–Watson.** For the smoother matrix `L i j = w j(x i)` of the
 Nadaraya–Watson estimator at the design points, with the weights nonnegative at `x i`, the
@@ -404,7 +414,5 @@ theorem nadarayaWatson_leaveOneOut (K : ℝ → ℝ) (h : ℝ) (x Y : ι → ℝ
     rw [hS, div_zero, zero_div, sum_eq_zero hz, div_zero]
   · rw [hsum] at hS ⊢
     rw [one_sub_div hS, add_sub_cancel_left, div_div_div_cancel_right₀ hS]
-
-end LeaveOneOut
 
 end TauCeti
