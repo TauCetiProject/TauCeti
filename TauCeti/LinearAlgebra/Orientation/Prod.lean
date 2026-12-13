@@ -190,30 +190,6 @@ theorem prod_neg_neg (o : Orientation R E (Fin m)) (p : Orientation R F (Fin n))
   rw [prod_neg_left, prod_neg_right]
   exact neg_neg (prod o p hm hn)
 
-/-- The product orientation determines its first factor. -/
-@[simp]
-theorem prod_inj_left {o o' : Orientation R E (Fin m)} (p : Orientation R F (Fin n))
-    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
-    prod o p hm hn = prod o' p hm hn ↔ o = o' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  -- Both factors are `±` the orientation of one basis, and `prod` reverses with the factor.
-  obtain ⟨b⟩ : Nonempty (Basis (Fin m) R E) := ⟨Module.finBasisOfFinrankEq R E hm⟩
-  rcases b.orientation_eq_or_eq_neg o with rfl | rfl <;>
-    rcases b.orientation_eq_or_eq_neg o' with rfl | rfl <;>
-    simp_all [prod_neg_left, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
-
-/-- The product orientation determines its second factor. -/
-@[simp]
-theorem prod_inj_right (o : Orientation R E (Fin m)) {p p' : Orientation R F (Fin n)}
-    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
-    prod o p hm hn = prod o p' hm hn ↔ p = p' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  -- Both factors are `±` the orientation of one basis, and `prod` reverses with the factor.
-  obtain ⟨c⟩ : Nonempty (Basis (Fin n) R F) := ⟨Module.finBasisOfFinrankEq R F hn⟩
-  rcases c.orientation_eq_or_eq_neg p with rfl | rfl <;>
-    rcases c.orientation_eq_or_eq_neg p' with rfl | rfl <;>
-    simp_all [prod_neg_right, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
-
 /-- Two product orientations agree exactly when their first factors agree if and only if their
 second factors do: changing one factor reverses the product, changing both preserves it. -/
 theorem prod_eq_prod_iff {o o' : Orientation R E (Fin m)} {p p' : Orientation R F (Fin n)}
@@ -230,6 +206,20 @@ theorem prod_eq_prod_iff {o o' : Orientation R E (Fin m)} {p p' : Orientation R 
     rcases c.orientation_eq_or_eq_neg p with rfl | rfl <;>
     rcases c.orientation_eq_or_eq_neg p' with rfl | rfl <;>
     simp [hneg, hb, hc, hb.symm, hc.symm, (Module.Ray.ne_neg_self _).symm, Module.Ray.ne_neg_self]
+
+/-- The product orientation determines its first factor. -/
+@[simp]
+theorem prod_inj_left {o o' : Orientation R E (Fin m)} (p : Orientation R F (Fin n))
+    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
+    prod o p hm hn = prod o' p hm hn ↔ o = o' := by
+  simpa using prod_eq_prod_iff (o := o) (o' := o') (p := p) (p' := p) hm hn
+
+/-- The product orientation determines its second factor. -/
+@[simp]
+theorem prod_inj_right (o : Orientation R E (Fin m)) {p p' : Orientation R F (Fin n)}
+    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
+    prod o p hm hn = prod o p' hm hn ↔ p = p' := by
+  simpa using prod_eq_prod_iff (o := o) (o' := o) (p := p) (p' := p') hm hn
 
 /-- Scaling the first factor by a unit scales the product orientation. -/
 @[simp]
