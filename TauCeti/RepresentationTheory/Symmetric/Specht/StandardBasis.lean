@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Straightening
-import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -40,10 +41,12 @@ that order do the work.
   of each row in increasing order.
 
 With standard tabloids as rows and standard polytabloids as columns, an entry `(S, T)` vanishes
-unless `S ≤ T` in the dominance order on standard tableaux. Each diagonal entry is one, so this
-square minor has determinant one over any commutative ring. Applying its inverse to the standard
-tabloid coefficients of a vector recovers the coefficients of any combination of standard
-polytabloids, proving linear independence without a spanning assumption.
+unless `S ≤ T` in the dominance order on standard tableaux. Applying
+`Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le` to the transpose gives the product of the
+diagonal entries, all one, without choosing a total order. Thus the minor has determinant one over
+any commutative ring. For a combination of standard polytabloids, applying the inverse minor to its
+standard tabloid coefficients recovers the coefficients of the combination. This proves linear
+independence without a spanning assumption.
 
 ## Spanning: the straightening algorithm
 
@@ -57,11 +60,11 @@ definition, so the standard ones already do.
 
 * `TauCeti.YoungTableau.TabloidDominates.antisymm`: dominance both ways is equality of tabloids.
 * `TauCeti.YoungTableau.tabloidDominates_relabel_of_mem_colSubgroup`: a column permutation of a
-  standard tableau lowers its tabloid.
+  column-increasing tableau lowers its tabloid.
 * `TauCeti.det_standardPolytabloidMatrix`: the standard tabloid coefficient minor has determinant
   one.
-* `TauCeti.standardPolytabloidCoords`: the linear map recovering standard polytabloid coefficients
-  from the ambient tabloid module.
+* `TauCeti.standardPolytabloidCoords`: a linear map on the ambient tabloid module that recovers
+  expansion coefficients on the span of the standard polytabloids.
 * `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent over
   any commutative ring.
 * `TauCeti.spechtSubrepresentation_eq_span_standard`: the standard polytabloids span the Specht
@@ -104,7 +107,7 @@ theorem TabloidDominates.antisymm {t u : YoungTableau μ} (h : TabloidDominates 
     (rowIndex_eq_of_rowCount_eq fun m _ i _ ↦ le_antisymm (tabloidDominates_iff.mp h' m i)
       (tabloidDominates_iff.mp h m i))
 
-/-! ### A column permutation lowers the tabloid of a standard tableau -/
+/-! ### A column permutation lowers the tabloid of a column-increasing tableau -/
 
 /-- If `A` is a lower set of `S`, then no subset of `S` with at most as many members as `A` meets a
 lower set `p` in more members than `A` does: either `p` contains all of `A`, and cardinality
@@ -128,55 +131,46 @@ private theorem card_filter_le_of_isLowerSet {α : Type*} [LinearOrder α]
       · exact absurd (hp y a h hpy) hpa
     exact Finset.mem_filter.mpr ⟨hdown a ha y (hCS hyC) hlt, hpy⟩
 
-/-- **A column permutation lowers the tabloid of a standard Young tableau.**  In each column of a
-standard tableau the labels of the first rows are the smallest ones of the column, so moving them
-about inside their columns can only push labels down. -/
-theorem tabloidDominates_relabel_of_mem_colSubgroup (T : StandardYoungTableau μ)
-    {q : Equiv.Perm (Fin μ.card)} (hq : q ∈ colSubgroup T.toTableau) :
-    TabloidDominates T.toTableau (relabel q T.toTableau) := by
+/-- A column permutation lowers the tabloid of a column-increasing tableau: in each column, the
+labels of the first rows are the smallest ones of that column. -/
+theorem tabloidDominates_relabel_of_mem_colSubgroup (t : YoungTableau μ)
+    (hinc : ∀ x y : Fin μ.card, colIndex t x = colIndex t y → rowIndex t x < rowIndex t y → x < y)
+    {q : Equiv.Perm (Fin μ.card)} (hq : q ∈ colSubgroup t) :
+    TabloidDominates t (relabel q t) := by
   classical
-  have hcol : ∀ k, colIndex T.toTableau (q k) = colIndex T.toTableau k := mem_colSubgroup.mp hq
+  have hcol : ∀ k, colIndex t (q k) = colIndex t k := mem_colSubgroup.mp hq
   refine tabloidDominates_iff.mpr fun m i ↦ ?_
   -- index the labels of the relabelled tableau by their preimages
-  have hreindex : rowCount (relabel q T.toTableau) m i =
+  have hreindex : rowCount (relabel q t) m i =
       (Finset.univ.filter fun x : Fin μ.card ↦
-        ((q x : Fin μ.card) : ℕ) < m ∧ rowIndex T.toTableau x ≤ i).card := by
+        ((q x : Fin μ.card) : ℕ) < m ∧ rowIndex t x ≤ i).card := by
     rw [rowCount_def]
     refine Finset.card_equiv (q⁻¹ : Equiv.Perm (Fin μ.card)) fun k ↦ ?_
     simp [rowIndex_relabel]
-  -- both counts split over the columns of `T`
-  have hmemJ : ∀ x : Fin μ.card,
-      colIndex T.toTableau x ∈ Finset.image (colIndex T.toTableau) Finset.univ := fun x ↦
+  -- both counts split over the columns of `t`
+  have hmemJ : ∀ x : Fin μ.card, colIndex t x ∈ Finset.univ.image (colIndex t) := fun x ↦
     Finset.mem_image_of_mem _ (Finset.mem_univ x)
   rw [hreindex, rowCount_def,
-    Finset.card_eq_sum_card_fiberwise (f := colIndex T.toTableau)
-      (t := Finset.image (colIndex T.toTableau) Finset.univ) fun x _ ↦ hmemJ x,
-    Finset.card_eq_sum_card_fiberwise (f := colIndex T.toTableau)
-      (t := Finset.image (colIndex T.toTableau) Finset.univ) fun x _ ↦ hmemJ x]
+    Finset.card_eq_sum_card_fiberwise (f := colIndex t)
+      (t := Finset.univ.image (colIndex t)) fun x _ ↦ hmemJ x,
+    Finset.card_eq_sum_card_fiberwise (f := colIndex t)
+      (t := Finset.univ.image (colIndex t)) fun x _ ↦ hmemJ x]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   -- the labels of column `j` in the first `i + 1` rows, and their images under `q`
-  set A : Finset (Fin μ.card) :=
-    Finset.univ.filter fun x ↦ colIndex T.toTableau x = j ∧ rowIndex T.toTableau x ≤ i with hA
-  have hleft : ((Finset.univ.filter fun x : Fin μ.card ↦
-        ((q x : Fin μ.card) : ℕ) < m ∧ rowIndex T.toTableau x ≤ i).filter
-      fun x ↦ colIndex T.toTableau x = j) =
-      A.filter fun x ↦ ((q x : Fin μ.card) : ℕ) < m := by
+  set A := Finset.univ.filter fun x ↦ colIndex t x = j ∧ rowIndex t x ≤ i with hA
+  have hfilter (p : Fin μ.card → Prop) [DecidablePred p] :
+      ((Finset.univ.filter fun x ↦ p x ∧ rowIndex t x ≤ i).filter fun x ↦ colIndex t x = j) =
+        A.filter p := by
     ext x
     simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and]
     tauto
-  have hright : ((Finset.univ.filter fun x : Fin μ.card ↦
-        (x : ℕ) < m ∧ rowIndex T.toTableau x ≤ i).filter fun x ↦ colIndex T.toTableau x = j) =
-      A.filter fun x : Fin μ.card ↦ (x : ℕ) < m := by
-    ext x
-    simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and]
-    tauto
-  rw [hleft, hright]
+  rw [hfilter (fun x ↦ ((q x : Fin μ.card) : ℕ) < m), hfilter (fun x ↦ (x : ℕ) < m)]
   -- the image of `A` under `q` is another set of that many labels of the column
   have himage : (A.filter fun x : Fin μ.card ↦ ((q x : Fin μ.card) : ℕ) < m).card =
       ((A.image q).filter fun y : Fin μ.card ↦ (y : ℕ) < m).card := by
     rw [Finset.filter_image, Finset.card_image_of_injective _ q.injective]
   rw [himage]
-  refine card_filter_le_of_isLowerSet (S := Finset.univ.filter fun x ↦ colIndex T.toTableau x = j)
+  refine card_filter_le_of_isLowerSet (S := Finset.univ.filter fun x ↦ colIndex t x = j)
     (fun y hy ↦ ?_) (le_of_eq (Finset.card_image_of_injective _ q.injective))
     (fun x hx y hy hlt ↦ ?_) fun _ _ hxy hx ↦ (Fin.lt_def.mp hxy).trans hx
   · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
@@ -184,16 +178,18 @@ theorem tabloidDominates_relabel_of_mem_colSubgroup (T : StandardYoungTableau μ
     rw [hcol x]
     exact hx.1
   · simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy ⊢
-    refine ⟨hy, le_of_lt (lt_of_lt_of_le ?_ hx.2)⟩
-    exact (T.lt_iff_rowIndex_lt (hy.trans hx.1.symm)).mp hlt
+    refine ⟨hy, le_trans ?_ hx.2⟩
+    exact le_of_not_gt fun hxy ↦ hlt.not_gt (hinc x y (hx.1.trans hy.symm) hxy)
 
-/-- The polytabloid of a standard tableau is supported on the tabloids it dominates. -/
+/-- The polytabloid of a column-increasing tableau is supported on the tabloids it dominates. -/
 theorem polytabloid_coeff_eq_zero_of_not_tabloidDominates {R : Type*} [CommRing R]
-    (T : StandardYoungTableau μ) {u : YoungTableau μ} (h : ¬ TabloidDominates T.toTableau u) :
-    (polytabloid (R := R) T.toTableau).coeff (tabloid u) = 0 := by
+    (t : YoungTableau μ)
+    (hinc : ∀ x y : Fin μ.card, colIndex t x = colIndex t y → rowIndex t x < rowIndex t y → x < y)
+    {u : YoungTableau μ} (h : ¬ TabloidDominates t u) :
+    (polytabloid (R := R) t).coeff (tabloid u) = 0 := by
   refine polytabloid_coeff_eq_zero_of_forall_ne _ fun q hq hqu ↦ h ?_
-  exact (tabloidDominates_congr rfl ((tabloid_relabel q T.toTableau).trans hqu)).mp
-    (tabloidDominates_relabel_of_mem_colSubgroup T hq)
+  exact (tabloidDominates_congr rfl ((tabloid_relabel q t).trans hqu)).mp
+    (tabloidDominates_relabel_of_mem_colSubgroup t hinc hq)
 
 end YoungTableau
 
@@ -208,9 +204,12 @@ variable (R : Type*) [CommRing R] (μ : YoungDiagram)
 
 /-- The square minor of the polytabloid expansion with rows indexed by standard tabloids and
 columns indexed by standard polytabloids. -/
+@[expose]
 noncomputable def standardPolytabloidMatrix :
     Matrix (StandardYoungTableau μ) (StandardYoungTableau μ) R :=
-  Matrix.of fun S T ↦ (polytabloid (R := R) T.toTableau).coeff (tabloid S.toTableau)
+  ((permutationModuleBasis (R := R) (shapePartition μ)).toMatrix
+    (fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau)).submatrix
+      (fun S ↦ tabloid S.toTableau) id
 
 /-- The `(S, T)` entry is the coefficient of the tabloid of `S` in the polytabloid of `T`. -/
 @[simp]
@@ -219,6 +218,14 @@ theorem standardPolytabloidMatrix_apply (S T : StandardYoungTableau μ) :
       (tabloid S.toTableau) :=
   (rfl)
 
+/-- The `(S, T)` entry vanishes unless `T` dominates `S`. -/
+theorem standardPolytabloidMatrix_apply_eq_zero_of_not_le {S T : StandardYoungTableau μ}
+    (h : ¬ S ≤ T) : standardPolytabloidMatrix R μ S T = 0 := by
+  rw [standardPolytabloidMatrix_apply]
+  exact polytabloid_coeff_eq_zero_of_not_tabloidDominates T.toTableau
+    (fun _ _ hcol hrow ↦ T.lt_of_rowIndex_lt hcol hrow)
+    (fun hdom ↦ h (StandardYoungTableau.le_iff_tabloidDominates.mpr hdom))
+
 /-- The standard tabloid minor is unitriangular for dominance, hence has determinant one. -/
 @[simp]
 theorem det_standardPolytabloidMatrix : (standardPolytabloidMatrix R μ).det = 1 := by
@@ -226,8 +233,7 @@ theorem det_standardPolytabloidMatrix : (standardPolytabloidMatrix R μ).det = 1
   refine (Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le
     (N := (standardPolytabloidMatrix R μ)ᵀ) ?_).trans ?_
   · intro T S h
-    exact polytabloid_coeff_eq_zero_of_not_tabloidDominates T
-      (fun hdom ↦ h (StandardYoungTableau.le_iff_tabloidDominates.mpr hdom))
+    rw [Matrix.transpose_apply, standardPolytabloidMatrix_apply_eq_zero_of_not_le R μ h]
   · simp
 
 /-- Recover the coefficients of a combination of standard polytabloids by applying the inverse
@@ -243,13 +249,27 @@ theorem standardPolytabloidCoords_apply (v : (permutationModule (R := R) (shapeP
       (standardPolytabloidMatrix R μ)⁻¹ *ᵥ fun S ↦ v.coeff (tabloid S.toTableau) :=
   (rfl)
 
+/-- The recovered coordinates are the unique solution of the standard tabloid equations. -/
+theorem eq_standardPolytabloidCoords_iff (v : (permutationModule (R := R) (shapePartition μ)).V)
+    (c : StandardYoungTableau μ → R) :
+    c = standardPolytabloidCoords R μ v ↔
+      standardPolytabloidMatrix R μ *ᵥ c = fun S ↦ v.coeff (tabloid S.toTableau) := by
+  rw [standardPolytabloidCoords_apply]
+  have hdet : IsUnit (standardPolytabloidMatrix R μ).det := by simp
+  constructor
+  · rintro rfl
+    exact Matrix.mulVec_nonsing_inv_mulVec hdet _
+  · intro hc
+    rw [← hc, Matrix.nonsing_inv_mulVec_mulVec hdet]
+
 /-- The recovered coordinate vector of a standard polytabloid is the corresponding unit vector. -/
 @[simp]
 theorem standardPolytabloidCoords_polytabloid (T : StandardYoungTableau μ) :
     (dsimp% only (standardPolytabloidCoords R μ (polytabloid (R := R) T.toTableau))) =
       Pi.single T 1 := by
-  change (standardPolytabloidMatrix R μ)⁻¹ *ᵥ (standardPolytabloidMatrix R μ).col T = _
-  rw [← Matrix.mulVec_single_one, Matrix.nonsing_inv_mulVec_mulVec (by simp)]
+  refine ((eq_standardPolytabloidCoords_iff R μ _ _).2 ?_).symm
+  funext S
+  rw [Matrix.mulVec_single_one, Matrix.col_apply, standardPolytabloidMatrix_apply]
 
 end
 
