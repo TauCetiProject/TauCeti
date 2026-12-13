@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.RingTheory.Polynomial.DegreeLT
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.Polynomial.CompOneSubX
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 
@@ -520,12 +519,11 @@ and a real diagonal `bᵢ`. For `ν = n = 2m + t` the entry `c_{m+1}` vanishes, 
 degree at most `m` are invariant, and for `0 < k² < 1` the products `aᵢ₋₁ cᵢ`, `1 ≤ i ≤ m`, are
 positive. The truncated matrix is then a Jacobi matrix with `m + 1` real simple eigenvalues
 (Whittaker–Watson §23.41), and its eigenvectors are the Lamé polynomials of type `(s, c, d)`. The
-passage between the operator and its matrix follows the one for Heun polynomials in
-`TauCeti.Analysis.SpecialFunctions.Heun.Polynomial`. -/
+passage between the operator and its matrix is
+`TauCeti.eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial`. -/
 
 section Count
 
-open scoped Matrix
 
 variable {ν k : ℝ} {s c d : Bool}
 
@@ -575,7 +573,8 @@ private theorem coeff_lamePolynomialOperator_comp_one_sub_zero (R : ℝ[X]) :
   rw [lamePolynomialOperator_comp_one_sub]
   simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_pow_mul', coeff_derivative, lameDiag,
     lameSuperdiag]
-  simp
+  simp only [nonpos_iff_eq_zero, OfNat.ofNat_ne_zero, ↓reduceIte, one_ne_zero, mul_zero, mul_one,
+    sub_self, add_zero, zero_add, CharP.cast_eq_zero]
   ring
 
 /-- The coefficient of `ηⁱ⁺¹` in `lamePolynomialOperator` in the variable `η = 1 − ξ` is
@@ -588,11 +587,14 @@ private theorem coeff_lamePolynomialOperator_comp_one_sub_succ (R : ℝ[X]) (i :
   simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_pow_mul', coeff_derivative, lameDiag,
     lameSuperdiag, lameSubdiag]
   rcases i with _ | _ | i
-  · simp
+  · simp only [zero_add, Nat.not_ofNat_le_one, ↓reduceIte, le_refl, tsub_self, Nat.reduceAdd,
+      Nat.cast_one, CharP.cast_eq_zero, mul_zero]
     ring
-  · simp
+  · simp only [zero_add, Nat.reduceAdd, Nat.reduceLeDiff, ↓reduceIte, le_refl, tsub_self,
+      Nat.one_le_ofNat, Nat.add_one_sub_one, Nat.cast_one, Nat.cast_ofNat, CharP.cast_eq_zero]
     ring
-  · simp [show i + 1 + 1 + 1 - 3 = i by omega, show i + 1 + 1 + 1 - 2 = i + 1 by omega]
+  · simp only [le_add_iff_nonneg_left, zero_le, ↓reduceIte, show i + 1 + 1 + 1 - 3 = i by omega,
+      show i + 1 + 1 + 1 - 2 = i + 1 by omega, add_tsub_cancel_right, Nat.cast_add, Nat.cast_one]
     ring
 
 /-- For `ν = n = 2m + t` the entry `c_{m+1}` vanishes. -/
@@ -630,34 +632,6 @@ private theorem lameSuperdiag_mul_lameSubdiag_pos (hk₀ : k ≠ 0) (hk : k ^ 2 
   · push_cast at hu ⊢
     nlinarith [(by positivity : (0 : ℝ) ≤ lameTypeDegree s c d)]
 
-/-- On the coefficients of a polynomial `R` of degree at most `m`, the Jacobi matrix of the entries
-`aᵢ`, `bᵢ`, `cᵢ` acts as `lamePolynomialOperator` in the variable `1 − ξ`. -/
-private theorem jacobiMatrix_mulVec_coeff {m : ℕ} {R : ℝ[X]} (hR : R.natDegree ≤ m)
-    (i : Fin (m + 1)) :
-    (jacobiMatrix (lameSuperdiag k c) (lameDiag ν k s c d) (lameSubdiag ν k s c d) (m + 1) *ᵥ
-        fun j ↦ R.coeff j) i =
-      ((lamePolynomialOperator ν k s c d (R.comp (1 - X))).comp (1 - X)).coeff i := by
-  have hc : R.coeff (m + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-  obtain ⟨_ | j, hj⟩ := i
-  · rw [jacobiMatrix_mulVec_apply_zero _ _ _ hc, coeff_lamePolynomialOperator_comp_one_sub_zero]
-  · rw [jacobiMatrix_mulVec_apply_succ _ _ _ hc, coeff_lamePolynomialOperator_comp_one_sub_succ]
-
-/-- For `n = 2m + t`, `lamePolynomialOperator n k s c d` in the variable `1 − ξ` maps polynomials
-of degree at most `m` to polynomials of degree at most `m`. -/
-private theorem natDegree_lamePolynomialOperator_comp_one_sub_le {n m : ℕ}
-    (hm : 2 * m + lameTypeDegree s c d = n) {R : ℝ[X]} (hR : R.natDegree ≤ m) :
-    ((lamePolynomialOperator n k s c d (R.comp (1 - X))).comp (1 - X)).natDegree ≤ m := by
-  refine natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_
-  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-  rw [coeff_lamePolynomialOperator_comp_one_sub_succ,
-    coeff_eq_zero_of_natDegree_lt (show R.natDegree < i + 1 by omega),
-    coeff_eq_zero_of_natDegree_lt (show R.natDegree < i + 2 by omega)]
-  rcases (show i = m ∨ m < i by omega) with rfl | hi
-  · rw [lameSubdiag_eq_zero hm]
-    ring
-  · rw [coeff_eq_zero_of_natDegree_lt (show R.natDegree < i by omega)]
-    ring
-
 /-- An eigenvalue `e` of the truncated Jacobi matrix is an eigenvalue of
 `lamePolynomialOperator n k s c d` with a nonzero eigenvector of degree at most `m`. -/
 private theorem exists_lamePolynomialOperator_eq_smul {n m : ℕ}
@@ -665,31 +639,12 @@ private theorem exists_lamePolynomialOperator_eq_smul {n m : ℕ}
     (he : (jacobiMatrix (lameSuperdiag k c) (lameDiag n k s c d) (lameSubdiag n k s c d)
       (m + 1)).charpoly.eval e = 0) :
     ∃ P : ℝ[X], P ≠ 0 ∧ P.natDegree ≤ m ∧ lamePolynomialOperator n k s c d P = e • P := by
-  rw [Matrix.eval_charpoly, ← Matrix.exists_mulVec_eq_zero_iff] at he
-  obtain ⟨v, hv, hJv⟩ := he
-  set R : ℝ[X] := ∑ j : Fin (m + 1), C (v j) * X ^ (j : ℕ) with hR
-  have hdeg : R.natDegree ≤ m := by
-    rw [hR]
-    refine natDegree_sum_le_of_forall_le _ _ fun j _ ↦ (natDegree_C_mul_X_pow_le _ _).trans ?_
-    omega
-  have hcoeff : (fun j : Fin (m + 1) ↦ R.coeff j) = v :=
-    funext fun i ↦ by simp [hR, Fin.val_inj]
-  -- The eigenvector equation `J v = e v` is `E R = e R` for the operator `E` in the variable
-  -- `1 − ξ`, coefficient by coefficient.
-  have hE : (lamePolynomialOperator n k s c d (R.comp (1 - X))).comp (1 - X) = C e * R := by
-    ext i
-    rcases le_or_gt i m with hi | hi
-    · have := congrFun hJv ⟨i, by omega⟩
-      rw [Matrix.sub_mulVec, ← hcoeff, Pi.sub_apply, jacobiMatrix_mulVec_coeff hdeg] at this
-      simp only [Matrix.scalar_apply, Matrix.mulVec_diagonal, Pi.zero_apply] at this
-      rw [coeff_C_mul]
-      linear_combination -this
-    · rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt (hdeg.trans_lt hi),
-        coeff_eq_zero_of_natDegree_lt
-          ((natDegree_lamePolynomialOperator_comp_one_sub_le hm hdeg).trans_lt hi), mul_zero]
-  refine ⟨R.comp (1 - X), fun h0 ↦ hv ?_, natDegree_comp_one_sub_X.trans_le hdeg, ?_⟩
-  · rw [← hcoeff, ← comp_one_sub_X_comp_one_sub_X R, h0, zero_comp]
-    exact funext fun _ ↦ coeff_zero _
+  -- The truncated Jacobi matrix is the matrix of the operator in the variable `1 − ξ`.
+  obtain ⟨R, hR0, hdeg, hE⟩ := (eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial
+    coeff_lamePolynomialOperator_comp_one_sub_zero coeff_lamePolynomialOperator_comp_one_sub_succ
+    (lameSubdiag_eq_zero hm) e).1 he
+  refine ⟨R.comp (1 - X), fun h0 ↦ hR0 ?_, natDegree_comp_one_sub_X.trans_le hdeg, ?_⟩
+  · rw [← comp_one_sub_X_comp_one_sub_X R, h0, zero_comp]
   · rw [← comp_one_sub_X_comp_one_sub_X (lamePolynomialOperator n k s c d _), hE, mul_comp,
       C_comp, smul_eq_C_mul]
 
