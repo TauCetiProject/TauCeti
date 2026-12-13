@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -43,7 +42,8 @@ commutes with `Σ`, the network sends the data to their projections `P X`, and t
   along the line `s ↦ q + s • d` at `s = 0`.
 * `TauCeti.Neuromanifold.isLinearAutoencoderCriticalPoint_iff`: `(A, B)` is critical exactly when
   `Bᴴ (X - B A X) Xᴴ = 0` and `(X - B A X) Xᴴ Aᴴ = 0`.
-* `TauCeti.Neuromanifold.isLinearAutoencoderCriticalPoint_iff_fderiv_eq_zero`: `q` is critical
+* `TauCeti.Neuromanifold.isLinearAutoencoderCriticalPoint_iff_fderiv_eq_zero`,
+  `TauCeti.Neuromanifold.isLinearAutoencoderCriticalPoint_iff_hasFDerivAt`: `q` is critical
   exactly when the Fréchet derivative of the loss at `q` is `0`.
 * `TauCeti.Neuromanifold.IsLinearAutoencoderCriticalPoint.mul_mul_eq_rangeProj_mul`,
   `TauCeti.Neuromanifold.IsLinearAutoencoderCriticalPoint.rangeProj_mul_comm`,
@@ -188,6 +188,14 @@ theorem isLinearAutoencoderCriticalPoint_iff_fderiv_eq_zero {X : Matrix (Fin n) 
         ((hq d).unique (hasDerivAt_linearAutoencoderLoss_add_smul X q d)).symm, fun h d => ?_⟩
   exact (hasDerivAt_linearAutoencoderLoss_add_smul X q d).congr_deriv
     ((fderiv_linearAutoencoderLoss_apply X q d).symm.trans (DFunLike.congr_fun h d))
+
+/-- `q` is a critical point of the loss exactly when, under the Frobenius norm, the loss has
+Fréchet derivative `0` at `q`. -/
+theorem isLinearAutoencoderCriticalPoint_iff_hasFDerivAt {X : Matrix (Fin n) ι ℝ}
+    {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ} :
+    IsLinearAutoencoderCriticalPoint X q ↔ HasFDerivAt (𝕜 := ℝ) (linearAutoencoderLoss X) 0 q :=
+  isLinearAutoencoderCriticalPoint_iff_fderiv_eq_zero.trans
+    ⟨fun h => h ▸ hasFDerivAt_linearAutoencoderLoss X q, fun h => h.fderiv⟩
 
 /-- For a self-adjoint `S` and a star projection `P`, `P` commutes with `S` exactly when
 `(1 - P) S P = 0`. -/
