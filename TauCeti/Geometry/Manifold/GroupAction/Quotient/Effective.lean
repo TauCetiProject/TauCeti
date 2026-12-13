@@ -60,6 +60,8 @@ directions that the descent of the restricted symplectic form to the stratum tak
 
 ## References
 
+* L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J. Math.
+  181 (1997), 201–229, Section 2.
 * J. J. Duistermaat and J. A. C. Kolk, *Lie Groups*, Springer, 2000, Chapter 2 (orbit types of
   proper actions and the manifolds of orbits of a single type).
 * E. Lerman and R. Sjamaar, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
@@ -193,9 +195,7 @@ theorem ker_mfderiv_orbitRelQuotientMkOfStabilizerEq (x : M) :
   exact ker_mfderiv_eq_orbitTangent_of_isSubmersion
     𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
     (isSubmersion_orbitRelQuotientMkOfStabilizerEq (I := I) (I' := I') hst)
-    (fun _ _ ↦ by
-      rw [Quotient.eq, ← orbitRel_quotientKerToPermHom_iff, Setoid.comm', orbitRel_apply,
-        mem_orbit_iff]) x
+    (fun _ _ ↦ quotientMk_eq_quotientMk_iff_exists_quotientKerToPermHom_smul_eq) x
 
 variable (I') in
 include I' hst in
@@ -213,9 +213,7 @@ theorem finrank_quotientModelSpace_add_finrank_eq_add_of_stabilizer_eq [Nonempty
   have h := finrank_eq_add_of_isSubmersion
     (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker))
     (isSubmersion_orbitRelQuotientMkOfStabilizerEq (I := I) (I' := I') hst)
-    (fun _ _ ↦ by
-      rw [Quotient.eq, ← orbitRel_quotientKerToPermHom_iff, Setoid.comm', orbitRel_apply,
-        mem_orbit_iff])
+    (fun _ _ ↦ quotientMk_eq_quotientMk_iff_exists_quotientKerToPermHom_smul_eq)
   have hK := Subgroup.finrank_quotientModelSpace_add_finrank_lieSubalgebraOfSubgroup I
     (K := (toPermHom G M).ker) (isClosed_ker_toPermHom_of_lieGroup I G M)
   omega

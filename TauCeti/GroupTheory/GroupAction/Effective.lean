@@ -95,6 +95,13 @@ theorem orbitRel_quotientKerToPermHom_iff (x y : X) :
     quotientKerToPermHom_mk_smul]
 
 variable {G X} in
+/-- Two points lie in the same `G`-orbit exactly when one is a translate of the other by an
+element of the faithful quotient `G ⧸ K`, for the action kernel `K`. -/
+theorem quotientMk_eq_quotientMk_iff_exists_quotientKerToPermHom_smul_eq {x y : X} :
+    Quotient.mk (orbitRel G X) x = Quotient.mk _ y ↔ ∃ q : G ⧸ (toPermHom G X).ker, q • x = y := by
+  rw [Quotient.eq, ← orbitRel_quotientKerToPermHom_iff, Setoid.comm', orbitRel_apply, mem_orbit_iff]
+
+variable {G X} in
 /-- If all points have the same stabilizer, then that stabilizer is the action kernel: the kernel
 is the intersection of the stabilizers. -/
 theorem stabilizer_eq_ker_toPermHom_of_forall_stabilizer_eq
