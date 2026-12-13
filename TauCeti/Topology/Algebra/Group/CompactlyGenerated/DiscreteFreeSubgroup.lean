@@ -76,9 +76,9 @@ private theorem discreteTopology_sup_zpowers_and_eq_one {N : Subgroup G} [Discre
     -- The image `(a : G ⧸ N) ^ k` of `y * a ^ k` has finite order, so `k = 0`.
     obtain ⟨n, hn, hpow⟩ :=
       isOfFinOrder_iff_pow_eq_one.1 ((QuotientGroup.mk' N).isOfFinOrder hfin)
-    rw [map_mul, QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff y).2 hy, one_mul, map_zpow,
-      QuotientGroup.mk'_apply, ← zpow_natCast, ← zpow_mul, ← zpow_zero (a : G ⧸ N)] at hpow
-    obtain rfl : k = 0 := by simpa [hn.ne'] using ha.injective hpow
+    have : (a : G ⧸ N) ^ (k * n) = (a : G ⧸ N) ^ (0 : ℤ) := by
+      simpa [zpow_mul, (QuotientGroup.eq_one_iff y).2 hy] using hpow
+    obtain rfl : k = 0 := by simpa [hn.ne'] using ha.injective this
     rw [zpow_zero, mul_one] at hfin ⊢
     exact hN y hy hfin
 
@@ -125,8 +125,7 @@ private theorem exists_fg_discrete_subgroup_image_closure_subset_isCompact (s : 
       -- of `y`.
       obtain ⟨y, hy, k, rfl⟩ := hmem x hx
       refine ⟨y, hsK y hy, ?_⟩
-      rw [QuotientGroup.mapOfLE_mk, QuotientGroup.mk_mul, QuotientGroup.mk_zpow,
-        (QuotientGroup.eq_one_iff a).2 haN', one_zpow, mul_one]
+      simp [(QuotientGroup.eq_one_iff a).2 haN']
 
 /-- A compactly generated, weakly locally compact, `T₁` commutative group `G` has a discrete
 subgroup `N`, isomorphic to `ℤⁿ` for some `n`, such that `G ⧸ N` is compact. -/
