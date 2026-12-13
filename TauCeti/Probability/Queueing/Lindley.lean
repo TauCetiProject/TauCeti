@@ -29,7 +29,8 @@ Write `S n = ∑ i ∈ range n, ξ i` for the walk of the increments, so that `S
 ## Main statements
 
 * `TauCeti.lindley_nonneg`, `TauCeti.lindley_left_mono`, `TauCeti.add_sum_range_le_lindley`:
-  for `w ≥ 0` the recursion is nonnegative, it is monotone in `w`, and `w + S n ≤ lindley w ξ n`.
+  the recursion started at `w ≥ 0` is nonnegative, the recursion is monotone in `w`, and
+  `w + S n ≤ lindley w ξ n` for every `w`.
 * `TauCeti.lindley_eq_max_sup'`: **Lindley's pathwise identity**. For `w ≥ 0`,
   `lindley w ξ n` is the maximum of `w + S n` and of the sums `ξ k + ... + ξ (n - 1)` over
   `0 ≤ k ≤ n`. The second term is `lindley 0 ξ n` (`TauCeti.lindley_zero_left_eq_sup'`), which
