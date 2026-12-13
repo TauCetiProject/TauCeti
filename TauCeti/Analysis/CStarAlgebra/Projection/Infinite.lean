@@ -108,7 +108,7 @@ theorem IsProperlyInfiniteProjection.isInfiniteProjection {p : R}
     (h : IsProperlyInfiniteProjection p) (hp : p ≠ 0) : IsInfiniteProjection p := by
   obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := h
   refine ⟨hpp, v, hv, hvp, fun hvv ↦ hp ?_⟩
-  have hwproj := (IsPartialIsometry.of_star_mul_self_eq hpp hw).isStarProjection_mul_star_self
+  have hwproj := (IsStarPartialIsometry.of_star_mul_self_eq hpp hw).isStarProjection_mul_star_self
   have hw0 : w * star w = 0 := by
     rw [← (hwproj.le_iff_mul_eq_right hpp).mp hwp, ← hvv, hvw]
   rw [mul_star_self_eq_zero] at hw0
@@ -120,7 +120,7 @@ theorem IsProperlyInfiniteProjection.isInfiniteProjection {p : R}
 sides: `p v = v` and `v p = v`. -/
 private theorem mul_eq_self_and_mul_eq_self {p v : R} (hp : IsStarProjection p)
     (hv : star v * v = p) (hvp : v * star v ≤ p) : p * v = v ∧ v * p = v :=
-  have hvi := IsPartialIsometry.of_star_mul_self_eq hp hv
+  have hvi := IsStarPartialIsometry.of_star_mul_self_eq hp hv
   ⟨hvi.mul_eq_self_of_mul_star_self_le hp hvp, hvi.mul_eq_self_of_star_mul_self_le hp hv.le⟩
 
 /-- Conjugating a witness: if `u⋆u = p`, `uu⋆ = q`, `v⋆v = p` and `vv⋆ ≤ p`, then `w = u v u⋆`
@@ -132,7 +132,7 @@ private theorem conj_witness {p q u v : R} (hp : IsStarProjection p) (hu : star 
       u * v * star u * star (u * v * star u) ≤ q := by
   obtain ⟨hpv, hvp'⟩ := mul_eq_self_and_mul_eq_self hp hv hvp
   have hup : u * p = u :=
-    (IsPartialIsometry.of_star_mul_self_eq hp hu).mul_eq_self_of_star_mul_self_le hp hu.le
+    (IsStarPartialIsometry.of_star_mul_self_eq hp hu).mul_eq_self_of_star_mul_self_le hp hu.le
   have hqe : u * p * star u = q := by rw [hup, hu']
   have h₂ : u * v * star u * star (u * v * star u) = u * (v * star v) * star u := by
     calc _ = u * (v * (star u * u) * star v) * star u := by
@@ -152,10 +152,10 @@ theorem IsInfiniteProjection.of_star_mul_self_eq {p q u : R} (hp : IsInfinitePro
   obtain ⟨hpp, v, hv, hvp, hne⟩ := hp
   obtain ⟨h₁, h₂, h₃⟩ := conj_witness hpp hu hu' hv hvp
   have hq : IsStarProjection q :=
-    hu' ▸ (IsPartialIsometry.of_star_mul_self_eq hpp hu).isStarProjection_mul_star_self
+    hu' ▸ (IsStarPartialIsometry.of_star_mul_self_eq hpp hu).isStarProjection_mul_star_self
   refine ⟨hq, _, h₁, h₃, fun h ↦ hne ?_⟩
   -- Compress `u (vv⋆) u⋆ = q` back by `x ↦ u⋆ x u`, giving `p (vv⋆) p = p p p`.
-  have hvv := (IsPartialIsometry.of_star_mul_self_eq hpp hv).isStarProjection_mul_star_self
+  have hvv := (IsStarPartialIsometry.of_star_mul_self_eq hpp hv).isStarProjection_mul_star_self
   have e₁ : star u * (u * (v * star v) * star u) * u = v * star v := by
     calc _ = (star u * u) * (v * star v) * (star u * u) := by simp only [mul_assoc]
       _ = _ := by
@@ -175,10 +175,10 @@ theorem IsProperlyInfiniteProjection.of_star_mul_self_eq {p q u : R}
   obtain ⟨hv₁, hv₂, hv₃⟩ := conj_witness hpp hu hu' hv hvp
   obtain ⟨hw₁, hw₂, hw₃⟩ := conj_witness hpp hu hu' hw hwp
   have hq : IsStarProjection q :=
-    hu' ▸ (IsPartialIsometry.of_star_mul_self_eq hpp hu).isStarProjection_mul_star_self
+    hu' ▸ (IsStarPartialIsometry.of_star_mul_self_eq hpp hu).isStarProjection_mul_star_self
   refine ⟨hq, _, _, hv₁, hw₁, hv₃, hw₃, ?_⟩
   -- `(u (vv⋆) u⋆) (u (ww⋆) u⋆) = u (vv⋆) p (ww⋆) u⋆ = u (vv⋆) (ww⋆) u⋆ = 0`.
-  have hvv := (IsPartialIsometry.of_star_mul_self_eq hpp hv).isStarProjection_mul_star_self
+  have hvv := (IsStarPartialIsometry.of_star_mul_self_eq hpp hv).isStarProjection_mul_star_self
   have hvvp : v * star v * p = v * star v := (hvv.le_iff_mul_eq_left hpp).mp hvp
   rw [hv₂, hw₂]
   calc _ = u * (v * star v * (star u * u) * (w * star w)) * star u := by
@@ -191,7 +191,7 @@ theorem IsInfiniteProjection.exists_mul_mul_eq_self {p q : R} (hp : IsInfinitePr
     (hq : IsStarProjection q) (hpq : p ≤ q) :
     ∃ v : R, q * v * q = v ∧ star v * v = p ∧ v * star v ≤ p ∧ v * star v ≠ p := by
   obtain ⟨hpp, v, hv, hvp, hne⟩ := hp
-  exact ⟨v, (IsPartialIsometry.of_star_mul_self_eq hpp hv).mul_mul_eq_self_of_le hq
+  exact ⟨v, (IsStarPartialIsometry.of_star_mul_self_eq hpp hv).mul_mul_eq_self_of_le hq
     (hv.le.trans hpq) (hvp.trans hpq), hv, hvp, hne⟩
 
 /-- **Proper infiniteness in corners**: a properly infinite projection `p` is properly infinite in
@@ -203,9 +203,9 @@ theorem IsProperlyInfiniteProjection.exists_mul_mul_eq_self {p q : R}
       v * star v ≤ p ∧ w * star w ≤ p ∧ v * star v * (w * star w) = 0 := by
   obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := hp
   exact ⟨v, w,
-    (IsPartialIsometry.of_star_mul_self_eq hpp hv).mul_mul_eq_self_of_le hq (hv.le.trans hpq)
+    (IsStarPartialIsometry.of_star_mul_self_eq hpp hv).mul_mul_eq_self_of_le hq (hv.le.trans hpq)
       (hvp.trans hpq),
-    (IsPartialIsometry.of_star_mul_self_eq hpp hw).mul_mul_eq_self_of_le hq (hw.le.trans hpq)
+    (IsStarPartialIsometry.of_star_mul_self_eq hpp hw).mul_mul_eq_self_of_le hq (hw.le.trans hpq)
       (hwp.trans hpq), hv, hw, hvp, hwp, hvw⟩
 
 /-- **Splitting a properly infinite projection**: a properly infinite projection `p` contains a
@@ -215,8 +215,8 @@ theorem IsProperlyInfiniteProjection.exists_seq {p : R} (hp : IsProperlyInfinite
     ∃ f : ℕ → R, (∀ i, star (f i) * f i = p) ∧ (∀ i, f i * star (f i) ≤ p) ∧
       Pairwise fun i j ↦ f i * star (f i) * (f j * star (f j)) = 0 := by
   obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := hp
-  have hvi := IsPartialIsometry.of_star_mul_self_eq hpp hv
-  have hwi := IsPartialIsometry.of_star_mul_self_eq hpp hw
+  have hvi := IsStarPartialIsometry.of_star_mul_self_eq hpp hv
+  have hwi := IsStarPartialIsometry.of_star_mul_self_eq hpp hw
   obtain ⟨hpw, hwp'⟩ := mul_eq_self_and_mul_eq_self hpp hw hwp
   set f : ℕ → R := fun i ↦ (w * ·)^[i] v
   have hzero : f 0 = v := Function.iterate_zero_apply _ _

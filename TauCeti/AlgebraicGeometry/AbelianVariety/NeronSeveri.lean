@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation
 
 /-!
 # The Néron–Severi group of an abelian variety
@@ -21,8 +22,10 @@ the kernel of the normalized Mumford correspondence
 (`TauCeti.GroupScheme.mem_ker_mumfordClass_iff_forall_mumfordPicardMap_app_eq_one`). Since every
 line bundle on `Spec K` is trivial, it consists of the classes with `m^*c = p₁^*c · p₂^*c`
 (`AbelianVariety.mem_picZero_iff`). Over an algebraically closed field this is equivalent to
-Mumford's definition of `Pic⁰` by `T_x^*L ≅ L` for all closed points `x` (Mumford, §8), and these
-are the classes algebraically equivalent to zero (Mumford, §8). Over a general field the condition
+Mumford's definition of `Pic⁰` by `T_x^*L ≅ L` for all closed points `x`, which are the
+`K`-points (Mumford, §8): this is the seesaw argument of
+`AbelianVariety.mem_picZero_iff_forall_pullback_mulLeft`. These are the classes algebraically
+equivalent to zero (Mumford, §8). Over a general field the condition
 must be imposed on all `T`-points `x : T ⟶ A`, as in the characterization by `φ_L` above, not only
 on `K`-points.
 
@@ -56,7 +59,7 @@ this is the input for the finiteness of `K(L)` for ample `L` (Mumford, §6, Appl
 
 public section
 
-open CategoryTheory CartesianMonoidalCategory MonObj
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj
 open AlgebraicGeometry
 
 universe u
@@ -77,6 +80,15 @@ theorem mem_picZero_iff (A : AbelianVariety K) {c : LineBundleClass A.toScheme} 
       LineBundleClass.pullback (fst A.toOver A.toOver).left c *
         LineBundleClass.pullback (snd A.toOver A.toOver).left c :=
   GroupScheme.mem_ker_mumfordClass_iff_of_subsingleton
+
+/-- **Mumford's definition of `Pic⁰`.** Over an algebraically closed field `K`, a class `c` on an
+abelian variety `A` lies in `Pic⁰(A)` exactly when it is invariant under translation by every
+`K`-point `x` of `A`: `t_x^*c = c`, where `t_x = TauCeti.MonObj.mulLeft x`. -/
+theorem mem_picZero_iff_forall_pullback_mulLeft [IsAlgClosed K] (A : AbelianVariety K)
+    {c : LineBundleClass A.toScheme} :
+    c ∈ A.picZero ↔ ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver,
+      LineBundleClass.pullback (MonObj.mulLeft x).left c = c :=
+  GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mulLeft
 
 /-- The **Néron–Severi group** `Pic(A) / Pic⁰(A)` of an abelian variety `A`. -/
 noncomputable abbrev NeronSeveri (A : AbelianVariety K) : Type (u + 1) :=
