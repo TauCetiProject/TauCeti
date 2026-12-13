@@ -334,9 +334,7 @@ theorem primesOver_eq_primesOver_span_absNorm (v : HeightOneSpectrum (𝓞 ℚ))
 /-- Distinct height-one primes of `𝓞 ℚ` have distinct absolute norms. -/
 theorem absNorm_asIdeal_injective :
     Function.Injective fun v : HeightOneSpectrum (𝓞 ℚ) ↦ Ideal.absNorm v.asIdeal :=
-  fun v w h ↦ HeightOneSpectrum.asIdeal_injective <| by
-    simpa only [Rat.RingOfIntegers.ideal_span_absNorm_eq_self] using
-      congrArg (fun n : ℕ ↦ Ideal.span {(n : 𝓞 ℚ)}) h
+  Rat.RingOfIntegers.absNorm_injective.comp HeightOneSpectrum.asIdeal_injective
 
 /-- The multiplicity of a height-one prime `v` of `𝓞 ℚ` in an ideal `J` is the `p`-adic valuation
 of the absolute norm of `J`, where `p` is the rational prime of `v`. -/
