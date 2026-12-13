@@ -157,8 +157,10 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
   commutator `A⁻¹ B⁻¹ A B`.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_eq_two_iff_fin_two`: a commutator has trace
   `2` exactly when the additive commutator has determinant zero.
-* `Matrix.SpecialLinearGroup.trace_mul_mul_mul_trace_mul_mul_fin_two`: the three-generator Fricke
-  relation for the product `tr (A B C) * tr (A C B)` in `SL(2, R)`.
+* `Matrix.SpecialLinearGroup.trace_mul_mul_add_trace_mul_mul_fin_two`,
+  `Matrix.SpecialLinearGroup.trace_mul_mul_mul_trace_mul_mul_fin_two`: the three-generator Fricke
+  relations for the sum `tr (A B C) + tr (A C B)` and the product `tr (A B C) * tr (A C B)` in
+  `SL(2, R)`.
 * `Matrix.trace_apply_mul_of_apply_eq`, `Matrix.trace_apply_one_sub_mul_of_apply_eq`,
   `Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq`: for a ring map `ρ : S → M₂(A)` with
   `ρ(e) = diag(1, 0)`, the traces of `ρ(e u)`, `ρ((1 - e) u)` and `ρ(e y (1 - e) z)` are the
@@ -788,8 +790,12 @@ theorem trace_mul_inv_fin_two (A B : SL(2, R)) :
     ((A * B⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
       (A : Matrix (Fin 2) (Fin 2) R).trace * (B : Matrix (Fin 2) (Fin 2) R).trace -
         ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace := by
-  rw [coe_mul, trace_mul_comm, ← coe_mul, trace_inv_mul_fin_two, mul_comm, coe_mul, coe_mul,
-    trace_mul_comm]
+  -- By cyclicity of the trace, this is `trace_inv_mul_fin_two B A`.
+  have h := trace_inv_mul_fin_two B A
+  simp only [coe_mul] at h ⊢
+  rw [trace_mul_comm (B : Matrix (Fin 2) (Fin 2) R) (A : Matrix (Fin 2) (Fin 2) R)] at h
+  rw [trace_mul_comm (A : Matrix (Fin 2) (Fin 2) R) ((B⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R)]
+  linear_combination h
 
 /-- In `SL(2, R)`, `tr (A⁻¹ B⁻¹) = tr (A B)`. -/
 theorem trace_inv_mul_inv_fin_two (A B : SL(2, R)) :
@@ -830,11 +836,27 @@ theorem trace_commutatorElement_eq_two_iff_fin_two (A B : SL(2, R)) :
       ((A : Matrix (Fin 2) (Fin 2) R) * B - B * A).det = 0 := by
   rw [← sub_eq_zero, trace_commutatorElement_sub_two_fin_two, neg_eq_zero]
 
+/-- **The three-generator Fricke relation, sum**: for `A, B, C ∈ SL(2, R)`,
+`tr (A B C) + tr (A C B) = tr A tr (B C) + tr B tr (A C) + tr C tr (A B) - tr A tr B tr C`. -/
+theorem trace_mul_mul_add_trace_mul_mul_fin_two (A B C : SL(2, R)) :
+    ((A * B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace +
+        ((A * C * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
+      (A : Matrix (Fin 2) (Fin 2) R).trace *
+          ((B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace +
+        (B : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace +
+        (C : Matrix (Fin 2) (Fin 2) R).trace *
+          ((A * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace -
+        (A : Matrix (Fin 2) (Fin 2) R).trace * (B : Matrix (Fin 2) (Fin 2) R).trace *
+          (C : Matrix (Fin 2) (Fin 2) R).trace := by
+  simp only [coe_mul]
+  exact Matrix.trace_mul_mul_add_trace_mul_mul_fin_two _ _ _
+
 /-- **The three-generator Fricke relation, product**: for `A, B, C ∈ SL(2, R)`, with `x, y, z` the
 traces of `A, B, C` and `u, v, w` those of `A B, B C, A C`,
 `tr (A B C) * tr (A C B) = x² + y² + z² + u² + v² + w² - x y u - y z v - x z w + u v w - 4`.
-Together with `Matrix.trace_mul_mul_add_trace_mul_mul_fin_two`, it says that `tr (A B C)` and
-`tr (A C B)` are the two roots of a monic quadratic over the six traces. -/
+Together with `Matrix.SpecialLinearGroup.trace_mul_mul_add_trace_mul_mul_fin_two`, it says that
+`tr (A B C)` and `tr (A C B)` are the two roots of a monic quadratic over the six traces. -/
 theorem trace_mul_mul_mul_trace_mul_mul_fin_two (A B C : SL(2, R)) :
     ((A * B * C : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace *
         ((A * C * B : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace =
