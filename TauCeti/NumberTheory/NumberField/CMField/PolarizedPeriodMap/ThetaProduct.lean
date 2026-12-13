@@ -26,7 +26,14 @@ For families `a, b : K → 𝓞_E` with `Σ_k conj (a_k) a_k = r` and `Σ_k conj
 `Λ_{T[r]}` and `Σ_k conj (a_k) μ_k = t`, then `P(μ; ·)` is a theta function of the datum of degree
 `r` twisted by the character `l ↦ exp (2πi E_B (a_t, l))` of `Λ_{T[r]}`
 (`TauCeti.PolarizedPeriodMap.IsThetaTorus.thetaProduct_mem_thetaSpace`). Products with the same
-`t` thus lie in one theta space, the input of Riemann's theta relation.
+`t` thus lie in one theta space.
+
+The twisted-translation law needs no theta-torus assumption. Let `x` be any polarized period map,
+`ϑ` a theta function of `(B, χ_D)` for `Λ_0` and `Σ_k conj (a_k) a_k = m` any norm sum. For `y`
+over `s ∈ T`, the twisted translation of the `k`-th theta-coordinate factor by `a_k Q y` turns
+`P(μ)` into a phase times `P(a s + μ)`
+(`TauCeti.PolarizedPeriodMap.prod_twistedTranslate_thetaCoord`). These two results are the input
+of Riemann's theta relation.
 
 ## Main definitions and results
 
@@ -34,6 +41,8 @@ For families `a, b : K → 𝓞_E` with `Σ_k conj (a_k) a_k = r` and `Σ_k conj
 * `TauCeti.PolarizedPeriodMap.IsThetaTorus.isRiemannTuple`: the Riemann tuple `(a_k, b_k w)`.
 * `TauCeti.PolarizedPeriodMap.IsThetaTorus.thetaProduct_mem_thetaSpace`: theta products are theta
   functions of the twisted datum of degree `r`.
+* `TauCeti.PolarizedPeriodMap.prod_twistedTranslate_thetaCoord`: applying the twisted translation
+  by `a_k Q y` to the `k`-th factor turns `P(μ)` into a phase times `P(a s + μ)`.
 
 ## Attribution
 
@@ -76,34 +85,6 @@ theorem thetaProduct_def (ϑ : V → ℂ) (a b : K → 𝓞 E) (μ : K → D.dua
   (rfl)
 
 variable {x}
-
-/-- If `Σ_k conj (a_k) a_k = m`, then `Σ_k E_B (a_k u, a_k v) = m E_B (u, v)`. -/
-theorem sum_riemannForm_scalarAction {a : K → 𝓞 E} {m : ℕ}
-    (ha : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) * a k = m) (u v : V) :
-    ∑ k, x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E (a k)) u)
-      (x.scalarAction (algebraMap (𝓞 E) E (a k)) v) = m * x.form.riemannForm u v := by
-  have hm : ∑ k, star (algebraMap (𝓞 E) E (a k)) * algebraMap (𝓞 E) E (a k) = m := by
-    simpa [IsCMField.star_eq_complexConj] using congrArg (algebraMap (𝓞 E) E) ha
-  simp only [riemannForm_scalarAction_left,
-    ← mul_apply_eq_comp (x.scalarAction _) (x.scalarAction _), ← map_mul]
-  rw [← map_sum (x.form.riemannForm u), ← sum_apply, ← map_sum x.scalarAction, hm, map_natCast,
-    ContinuousLinearMap.natCast_apply, map_nsmul, nsmul_eq_mul]
-
-/-- **The twist of a theta product.** If `v` is dual to `Λ_0` and `Σ_k conj (a_k) μ_k = t`, then
-`Π_k exp (2πi E_B (a_{μ_k}, a_k v)) = exp (2πi E_B (a_t, v))`, as `Σ_k conj (a_k) a_{μ_k}` is
-congruent to `a_t` modulo `Λ_0`. -/
-theorem prod_circleExp_riemannForm_liftPoint {a : K → 𝓞 E} {μ : K → D.dualTorsion}
-    {t : n → AdeleQuotient (𝓞 E) E}
-    (ht : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) • (μ k : n → AdeleQuotient (𝓞 E) E) = t)
-    {v : V} (hv : v ∈ x.form.riemannForm.dualSubmodule x.periodLattice) :
-    ∏ k, Circle.exp (2 * π * x.form.riemannForm (x.liftPoint (μ k))
-      (x.scalarAction (algebraMap (𝓞 E) E (a k)) v)) =
-        Circle.exp (2 * π * x.form.riemannForm (x.liftPoint t) v) := by
-  rw [← x.form.circleExp_riemannForm_eq_of_sub_mem hv
-    (x.liftPoint_sum_smul_sub_mem_periodLattice _ _ ht), ← Circle.exp_sum]
-  simp only [map_sum, LinearMap.sum_apply, Finset.mul_sum, riemannForm_scalarAction_left,
-    IsCMField.star_eq_complexConj, ← RingOfIntegers.coe_eq_algebraMap,
-    ← IsCMField.coe_ringOfIntegersComplexConj, IsCMField.ringOfIntegersComplexConj_apply_apply]
 
 /-- **The Riemann tuples of a theta torus.** If `Σ_k conj (a_k) a_k = r` and
 `Σ_k conj (a_k) b_k = 0` in `𝓞_E`, then multiplication by the `a_k` and the vectors `b_k w` form a
@@ -152,17 +133,18 @@ theorem IsThetaTorus.thetaProduct_mem_thetaSpace (hx : x.IsThetaTorus) {ϑ : V �
     exact hx.isRiemannTuple ha hb w
   -- the multipliers give `χ_D (l) ^ r`, the twists give `exp (2πi E_B (a_t, l))`
   have hβ (k : K) : x.scalarAction (algebraMap (𝓞 E) E (a k)) (β l) =
-      β (x.scalarAction (algebraMap (𝓞 E) E (a k)) l) := DFunLike.congr_fun
-    ((Commute.all (algebraMap (𝓞 E) E (a k)) (algebraMap (𝓞 E) E D.rescaledBeta)).map
-      x.scalarAction).eq (l : V)
+      β (x.scalarAction (algebraMap (𝓞 E) E (a k)) l) := scalarAction_comm _ _ _
   have hχ : ∑ k, π * x.form.riemannForm (β (x.scalarAction (algebraMap (𝓞 E) E (a k)) l))
       (x.scalarAction (algebraMap (𝓞 E) E (a k)) l) =
         D.paddedNorm * (π * x.form.riemannForm (β l) l) := by
-    simp only [← hβ, ← Finset.mul_sum, sum_riemannForm_scalarAction ha, mul_left_comm]
+    simp only [← hβ, ← Finset.mul_sum, mul_left_comm, sum_riemannForm_scalarAction
+      (a := fun k ↦ algebraMap (𝓞 E) E (a k))
+      (by simpa [IsCMField.star_eq_complexConj] using congrArg (algebraMap (𝓞 E) E) ha)]
   simp only [AppellHumbertData.semichar_add, Pi.mul_apply, semichar_paddedAppellHumbertData_apply,
     AppellHumbertData.semichar_ofAddChar, AppellHumbertData.riemannChar_apply, D₀,
     semichar_appellHumbertData_apply, riemannForm_appellHumbertData, Finset.prod_mul_distrib,
-    prod_circleExp_riemannForm_liftPoint ht (x.latticeOver_le_dualSubmodule_periodLattice
+    prod_circleExp_riemannForm_liftPoint (μ := fun k ↦ (μ k : n → AdeleQuotient (𝓞 E) E)) ht
+      (x.latticeOver_le_dualSubmodule_periodLattice
       (D.rTorsion_le_lagrangian.trans D.lagrangian_le_dualTorsion) l.property)]
   simp only [β] at hχ
   rw [← Circle.exp_sum, hχ, Circle.exp_natCast_mul]
@@ -194,19 +176,20 @@ theorem prod_twistedTranslate_thetaCoord {ϑ : V → ℂ}
   set β := x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta)
   set u := x.periodPoint y
   have hβ (k : K) : β (x.scalarAction (algebraMap (𝓞 E) E (a k)) u) =
-      x.scalarAction (algebraMap (𝓞 E) E (a k)) (β u) := DFunLike.congr_fun
-    ((Commute.all (algebraMap (𝓞 E) E D.rescaledBeta) (algebraMap (𝓞 E) E (a k))).map
-      x.scalarAction).eq u
+      x.scalarAction (algebraMap (𝓞 E) E (a k)) (β u) := scalarAction_comm _ _ _
   have h₁ : ∏ k, Circle.exp (π * x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E (a k)) u)
       (x.scalarAction (algebraMap (𝓞 E) E (a k)) (β u))) =
         Circle.exp (π * x.form.riemannForm u (β u)) ^ m := by
-    rw [← Circle.exp_sum, ← Finset.mul_sum, sum_riemannForm_scalarAction ha, mul_left_comm,
-      Circle.exp_natCast_mul]
+    rw [← Circle.exp_sum, ← Finset.mul_sum, sum_riemannForm_scalarAction
+      (a := fun k ↦ algebraMap (𝓞 E) E (a k))
+      (by simpa [IsCMField.star_eq_complexConj] using congrArg (algebraMap (𝓞 E) E) ha),
+      mul_left_comm, Circle.exp_natCast_mul]
   have hu : β u ∈ x.form.riemannForm.dualSubmodule x.periodLattice := by
     rw [x.dualSubmodule_periodLattice]
     exact x.scalarAction_rescaledBeta_mem_latticeOver le_rfl (by simp [u, hy])
   rw [thetaProduct_def]
   simp only [hk, hβ, Pi.smul_apply, smul_eq_mul, Finset.prod_mul_distrib, ← Circle.coe_prod, h₁,
-    prod_circleExp_riemannForm_liftPoint ht hu, Circle.coe_mul]
+    prod_circleExp_riemannForm_liftPoint
+    (μ := fun k ↦ (μ k : n → AdeleQuotient (𝓞 E) E)) ht hu, Circle.coe_mul]
 
 end TauCeti.PolarizedPeriodMap

@@ -180,7 +180,8 @@ theorem mem_diagonalTorus_of_mem
     have hentry := congrArg
       (fun x : GL (Fin n) k ↦ (x : Matrix (Fin n) (Fin n) k) (σ ι) ι) hfactor
     rw [hzero] at hentry
-    simp only [Units.val_mul, diagGL_coe, permutationGL_coe, Matrix.diagonal_mul] at hentry
+    simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, permutationGL_coe,
+        Matrix.diagonal_mul] at hentry
     have hperm : (σ⁻¹.permMatrix k) (σ ι) ι = 1 := by
       simp [Equiv.Perm.permMatrix]
     rw [hperm, mul_one] at hentry
@@ -268,7 +269,7 @@ private theorem transvectionUnit_mul_transvectionUnit_mul_permutationGL_mem {ι 
     rw [hfac, mul_assoc, ← transvectionUnit_add, add_neg_cancel, transvectionUnit_zero, mul_one]
     exact mul_mem (transvectionUnit_mem_upperTriangularGroup hab _)
       (UpperTriangularGroup.mem_iff.mpr
-        (by rw [diagGL_coe]; exact Matrix.blockTriangular_diagonal _))
+        (by rw [GeneralLinearGroup.coe_diagonal_apply]; exact Matrix.blockTriangular_diagonal _))
   have hinv := (upperTriangularGroup ι k).inv_mem hmem
   simpa only [_root_.mul_inv_rev, transvectionUnit_inv, neg_neg, permutationGL_swap_inv,
     mul_assoc, u, inv_inv, Units.val_inv_eq_inv_val, Units.val_mk0] using hinv
@@ -338,9 +339,10 @@ theorem closure_upperTriangularGroup_union_range_permutationGL (k : Type u) [Fie
       have hD' (i : Fin m) : D i ≠ 0 := by
         rw [Matrix.det_diagonal] at hD
         exact Finset.prod_ne_zero_iff.mp hD i (Finset.mem_univ i)
-      refine ⟨diagGL fun i ↦ Units.mk0 (D i) (hD' i), hB (UpperTriangularGroup.diagonalTorus_le
+      refine ⟨GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (D i) (hD' i),
+          hB (UpperTriangularGroup.diagonalTorus_le
         (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩)), ?_⟩
-      simp [diagGL_coe]
+      simp [GeneralLinearGroup.coe_diagonal_apply]
     · intro t
       refine ⟨transvectionUnit t.hij t.c, ?_, by
         rw [coe_transvectionUnit, Matrix.TransvectionStruct.toMatrix]⟩

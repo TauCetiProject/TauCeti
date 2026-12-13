@@ -326,7 +326,6 @@ lemma forget₂Grp_map_intCast (A : AbelianVariety K) (n : ℤ) :
 
 /-- The natural number `n` of the endomorphism ring of `A`, regarded as a commutative group object
 of schemes over `K`, is multiplication by `n`. -/
-@[simp high]
 lemma natCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℕ) :
     (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom = (mulBy A n).hom := by
   rw [← Int.cast_natCast, intCast_asHom_eq_mulBy_hom]

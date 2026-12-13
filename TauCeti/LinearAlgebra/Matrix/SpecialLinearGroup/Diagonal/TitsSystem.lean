@@ -71,7 +71,7 @@ private theorem exists_toGL_mul_mem_inf (g : GL (Fin (n + 1)) k) :
       ∃ t ∈ (glTitsSystem k n).subgroupB ⊓ (glTitsSystem k n).subgroupN,
         SpecialLinearGroup.toGL x * t = g := by
   obtain ⟨x, u, hxu⟩ := g.exists_toGL_mul_eq
-  refine ⟨x, diagGL u, Subgroup.mem_inf.mpr ⟨?_, ?_⟩, hxu⟩
+  refine ⟨x, GeneralLinearGroup.diagonal u, Subgroup.mem_inf.mpr ⟨?_, ?_⟩, hxu⟩
   · rw [glTitsSystem_subgroupB]
     exact UpperTriangularGroup.diagonalTorus_le
       (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨u, rfl⟩)

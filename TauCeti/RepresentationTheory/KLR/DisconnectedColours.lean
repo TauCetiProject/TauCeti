@@ -215,7 +215,8 @@ private theorem matrixCrossing_mul_matrixCrossing_mul_matrixIdempotent (hA : A.c
     fin_cases a <;> fin_cases b <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two, algebraMap_matrix_apply, mul_comm]
   · simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
-      P.Q_of_cartan_eq_zero hcd.symm ((A.zero_comm c d).mp hA), orderedProdEval_C,
+      P.Q_of_cartan_eq_zero hcd.symm ((A.isGeneralizedCartan.zero_comm c d).mp hA),
+      orderedProdEval_C,
       ← P.t_symm c d hcd hA]
     ext a b : 1
     fin_cases a <;> fin_cases b <;> simp [(vec_ne hcd).symm, Matrix.mul_apply,
@@ -328,7 +329,8 @@ include hA in
 private theorem psi_mul_psi_mul_e_pair_swap :
     psi (P := P) 0 * (psi 0 * e ![d, c]) = (P.t c d hcd : k) • e ![d, c] := by
   rw [← mul_assoc, psi_mul_self_mul_e_of_cartan_eq_zero (P := P) (n := 2) 0 ![d, c]
-    (by simpa using hcd.symm) (by simpa using (A.zero_comm c d).mp hA), Algebra.smul_def]
+    (by simpa using hcd.symm) (by simpa using (A.isGeneralizedCartan.zero_comm c d).mp hA),
+    Algebra.smul_def]
   simp [P.t_symm c d hcd hA]
 
 include hA in

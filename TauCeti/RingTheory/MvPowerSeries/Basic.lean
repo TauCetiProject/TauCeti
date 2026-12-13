@@ -31,7 +31,9 @@ records that every coordinate variable `X s` is nonzero over a nontrivial semiri
 `support_zero`, `support_add`, `support_smul_subset`, `support_neg`, and `support_sub` relate the
 support to the additive operations and scalar multiplication, for any additive coefficients and
 any scalar semiring;
-`MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
+`MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient,
+and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
+homomorphism.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
@@ -160,5 +162,25 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+section ConstantCoeff
+
+variable (A : Type*) {σ S : Type*} [CommSemiring A] [Semiring S] [Algebra A S]
+
+/-- The constant coefficient `MvPowerSeries σ S → S`, that is, evaluation at `0`, as a
+homomorphism of `A`-algebras. -/
+noncomputable def constantCoeffAlgHom : MvPowerSeries σ S →ₐ[A] S where
+  toRingHom := constantCoeff
+  commutes' r := by rw [RingHom.toFun_eq_coe, algebraMap_apply, constantCoeff_C]
+
+variable {A}
+
+/-- `MvPowerSeries.constantCoeffAlgHom A` evaluates to the constant coefficient. -/
+@[simp]
+theorem constantCoeffAlgHom_apply (f : MvPowerSeries σ S) :
+    constantCoeffAlgHom A f = constantCoeff f :=
+  (rfl)
+
+end ConstantCoeff
 
 end MvPowerSeries

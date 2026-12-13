@@ -139,7 +139,7 @@ theorem associatedGradedEquiv_symbol (p : ℤ) (b : F p) :
 theorem symbol_eq_zero_iff {p : ℤ} (b : F p) : symbol F h1 p b = 0 ↔ (b : B) ∈ F (p - 1) := by
   rw [← (associatedGradedEquiv h1).injective.eq_iff, map_zero, associatedGradedEquiv_symbol,
     ← map_zero (DirectSum.of (GradedPiece F) p),
-    (DirectSum.of_injective (β := GradedPiece F) p).eq_iff, GradedPiece.mk_eq_zero_iff]
+    (DirectSum.of_injective (β := GradedPiece F) p).eq_iff, Submodule.Subquotient.mk_eq_zero_iff]
 
 /-- Two degree `p` symbols agree exactly when their representatives agree modulo
 `F (p - 1)`. -/
