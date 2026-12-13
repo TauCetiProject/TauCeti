@@ -12,8 +12,8 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.Iwasawa.Char.Ideal
 
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
-import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Localization.Ideal
+-- Proof-only: the instance `IsNoetherianRing O⟦X⟧` for noetherian `O`.
 import Mathlib.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -104,35 +104,7 @@ section PowerSeries
 variable {O M : Type*} [CommRing O] [AddCommGroup M] [Module O⟦X⟧ M] [Module O M]
   [IsScalarTower O O⟦X⟧ M]
 
-/-- Through `O⟦X⟧ ⧸ (X) ≅ O`, the rank of `M ⧸ X M` over `O` is its rank over `O⟦X⟧ ⧸ (X)`. -/
-private theorem rank_quotSMulTop_X_eq :
-    Module.rank O (QuotSMulTop (X : O⟦X⟧) M) =
-      Module.rank (O⟦X⟧ ⧸ Ideal.span {(X : O⟦X⟧)})
-        (M ⧸ Ideal.span {(X : O⟦X⟧)} • (⊤ : Submodule O⟦X⟧ M)) := by
-  rw [(QuotSMulTop.quotSpanSingletonSMulTopEquiv (X : O⟦X⟧) M).rank_eq]
-  refine rank_eq_of_equiv_equiv (quotientSpanXAlgEquiv O O).symm (.refl _)
-    (quotientSpanXAlgEquiv O O).symm.bijective fun a m ↦ ?_
-  induction m using Submodule.Quotient.induction_on with
-  | H m =>
-    rw [quotientSpanXAlgEquiv_symm_apply, AddEquiv.refl_apply, AddEquiv.refl_apply,
-      QuotSMulTop.mk_smul_mk, ← Submodule.Quotient.mk_smul, ← algebraMap_smul O⟦X⟧ a m,
-      algebraMap_eq]
-
-variable [IsDomain O]
-
-variable (O) in
-/-- The augmentation prime `(X)` of `O⟦X⟧`, as a point of the prime spectrum. -/
-private noncomputable def spanX : PrimeSpectrum O⟦X⟧ :=
-  ⟨Ideal.span {X}, (Ideal.span_singleton_prime X_ne_zero).mpr prime_X⟩
-
-private theorem asIdeal_spanX : (spanX O).asIdeal = Ideal.span {X} := (rfl)
-
-variable [IsNoetherianRing O] [Module.Finite O⟦X⟧ M]
-
-private theorem height_spanX : (spanX O).asIdeal.height = 1 := by
-  rw [asIdeal_spanX]
-  exact Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
-    (mem_nonZeroDivisors_of_ne_zero X_ne_zero) prime_X.not_isUnit
+variable [IsDomain O] [IsNoetherianRing O] [Module.Finite O⟦X⟧ M]
 
 /-- Let `O` be a noetherian domain and `M` a finitely generated `O⟦X⟧`-module. The quotient
 `M ⧸ X M` has positive `O`-rank exactly when `M` has positive `O⟦X⟧`-rank or the characteristic
@@ -140,8 +112,9 @@ ideal of `M` lies in `(X)`. -/
 theorem rank_quotSMulTop_X_pos_iff :
     0 < Module.rank O (QuotSMulTop (X : O⟦X⟧) M) ↔
       0 < Module.rank O⟦X⟧ M ∨ charIdeal O⟦X⟧ M ≤ Ideal.span {X} := by
-  rw [rank_quotSMulTop_X_eq, ← asIdeal_spanX]
-  exact rank_quotient_smul_top_pos_iff height_spanX
+  rw [rank_quotSMulTop_X_eq_rank_quotient]
+  exact rank_quotient_smul_top_pos_iff
+    (𝔭 := ⟨_, (Ideal.span_singleton_prime X_ne_zero).mpr prime_X⟩) height_span_X
 
 /-- Let `O` be a noetherian domain, `M` a finitely generated `O⟦X⟧`-module and `p ∈ O` nonzero. If
 the characteristic ideal of `M` lies in `(X)` after inverting `p`, then `M ⧸ X M` has positive
@@ -151,15 +124,15 @@ theorem rank_quotSMulTop_X_pos_of_map_charIdeal_le {p : O} (hp : p ≠ 0) {B : T
     (hle : (charIdeal O⟦X⟧ M).map (algebraMap O⟦X⟧ B) ≤
       (Ideal.span {X}).map (algebraMap O⟦X⟧ B)) :
     0 < Module.rank O (QuotSMulTop (X : O⟦X⟧) M) := by
-  rw [rank_quotSMulTop_X_eq]
+  rw [rank_quotSMulTop_X_eq_rank_quotient]
   -- No power `C (p ^ n)` of `C p` is divisible by `X`, since its constant coefficient is `p ^ n`.
   have hS : Disjoint (Submonoid.powers (C p) : Set O⟦X⟧) (Ideal.span {(X : O⟦X⟧)} : Set O⟦X⟧) := by
     rw [Set.disjoint_left]
     rintro _ ⟨n, rfl⟩ hmem
     rw [SetLike.mem_coe, Ideal.mem_span_singleton, X_dvd_iff] at hmem
     simp [hp] at hmem
-  rw [← asIdeal_spanX] at hS hle ⊢
-  exact rank_quotient_smul_top_pos_of_map_charIdeal_le height_spanX hS hle
+  exact rank_quotient_smul_top_pos_of_map_charIdeal_le
+    (𝔭 := ⟨_, (Ideal.span_singleton_prime X_ne_zero).mpr prime_X⟩) height_span_X hS hle
 
 end PowerSeries
 
