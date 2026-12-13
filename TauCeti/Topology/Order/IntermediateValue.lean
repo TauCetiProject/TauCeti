@@ -72,7 +72,9 @@ points, with limits `a` and `b` at its two ends, has range the open interval bet
 
 The inverse of a continuous bijection from a conditionally complete densely ordered linear order
 to a linearly ordered space with closed order relation is continuous,
-`Continuous.continuous_symm_of_orderTopology`.
+`Continuous.continuous_symm_of_orderTopology`. For a family of strictly increasing surjections,
+continuity in the parameter at each fixed input gives joint continuity of the inverses,
+`continuous_parametric_invFun_of_strictMono`.
 
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
@@ -509,6 +511,27 @@ theorem Continuous.continuous_symm_of_orderTopology.{u, v} {α : Type u} {β : T
   rcases he.strictMono_of_inj e.injective with hm | ha
   · exact inv (γ := β) ⟨e, hm.le_iff_le⟩
   · exact inv (γ := βᵒᵈ) ⟨e, ha.le_iff_ge⟩
+
+/-- The inverses of a family of strictly increasing surjections are jointly continuous in
+the parameter and the target value. For each fixed input `x`, only continuity of
+`s ↦ f s x` is required. -/
+theorem continuous_parametric_invFun_of_strictMono {P α β : Type*} [TopologicalSpace P]
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [Nonempty α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : P → α → β}
+    (hc : ∀ x, Continuous fun s ↦ f s x) (hm : ∀ s, StrictMono (f s))
+    (hs : ∀ s, Function.Surjective (f s)) :
+    Continuous fun p : P × β ↦ Function.invFun (f p.1) p.2 := by
+  refine OrderTopology.continuous_iff.2 fun a ↦ ?_
+  have ha : Continuous fun p : P × β ↦ f p.1 a := (hc a).comp continuous_fst
+  constructor
+  · convert isOpen_lt ha continuous_snd using 1
+    ext p
+    change a < Function.invFun (f p.1) p.2 ↔ f p.1 a < p.2
+    rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
+  · convert isOpen_lt continuous_snd ha using 1
+    ext p
+    change Function.invFun (f p.1) p.2 < a ↔ p.2 < f p.1 a
+    rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
 
 /-- The inverse `invFunOn f (Icc a b)` of a function continuous and strictly increasing on `[a, b]`
 is continuous on `[f a, f b]`. -/

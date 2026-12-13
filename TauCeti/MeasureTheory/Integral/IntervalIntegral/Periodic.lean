@@ -17,7 +17,6 @@ import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Annulus
-import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Pushforwards of Haar measure along circle diffeomorphisms
@@ -175,12 +174,7 @@ omit hF in
 /-- A continuous degree-one lift makes `φ` a quotient map, so any left inverse is measurable. -/
 private theorem measurable_of_lift_of_leftInverse (hFc : Continuous F)
     {ψ : AddCircle T → AddCircle T} (hψφ : Function.LeftInverse ψ φ) : Measurable ψ := by
-  have hs : Function.Surjective φ := by
-    intro y
-    obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
-    obtain ⟨x, rfl⟩ := hFc.surjective_of_forall_add_eq_add hT.out.ne' hper y
-    exact ⟨x, hφ x⟩
-  have hq := Topology.IsQuotientMap.of_surjective_continuous hs (continuous_of_lift hFc hφ)
+  have hq := isQuotientMap_of_lift hT.out.ne' hFc hper hφ
   exact (hq.continuous_iff.2 (by rw [hψφ.comp_eq_id]; exact continuous_id)).measurable
 
 /-- If the lift `F` of `φ` satisfies `0 < F' ≤ M` and `ψ` is a left inverse of `φ`, then `ψ` pushes

@@ -24,7 +24,8 @@ algebraic properties of such lifts.
 A continuous lift makes `φ` continuous (`AddCircle.continuous_of_lift`, for commutative
 additive groups with topologies). For real circles with `q ≠ 0`, a continuous lift `F`
 with `F (x + p) = F x + d * q` and `d ≠ 0` is surjective
-(`Continuous.surjective_of_forall_add_eq_add`). For `d = ±1`,
+(`Continuous.surjective_of_forall_add_eq_add`) and makes `φ` a quotient map
+(`AddCircle.isQuotientMap_of_lift`). For `d = ±1`,
 if in addition `F` is injective, then `φ` is bijective (`AddCircle.bijective_of_lift_of_degree`,
 and `AddCircle.bijective_of_lift` for degree one) and a homeomorphism
 (`AddCircle.homeomorphOfLiftOfDegree`, and `AddCircle.homeomorphOfLift` for degree one), with its
@@ -53,6 +54,8 @@ treated in `TauCeti.Analysis.Calculus.Deriv.AddCircle`.
 * `AddCircle.periodic_sub_mul_of_lift`, `AddCircle.periodic_sub_of_lift`: the displacement
   `x ↦ F x - c * x` of a map with `F (x + T) = F x + c * T` is `T`-periodic.
 * `AddCircle.continuous_of_lift`: a circle map with a continuous lift is continuous.
+* `AddCircle.isQuotientMap_of_lift`: a continuous lift with a nonzero increment over the source
+  period induces a quotient map, even when the lift is not injective.
 * `AddCircle.exists_continuousMap_lift`: every continuous map from a simply connected, locally
   path connected space to the circle has a continuous lift.
 * `AddCircle.exists_continuous_lift`: every continuous map `AddCircle p → AddCircle q` has a
@@ -65,6 +68,8 @@ treated in `TauCeti.Analysis.Calculus.Deriv.AddCircle`.
 * `Homeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse`: for a homeomorphism
   `φ : AddCircle p ≃ₜ AddCircle q`, any continuous lift `F` of `φ` has a continuous two-sided
   inverse `G` lifting `φ.symm`.
+* `AddCircle.injective_of_lift_of_degree`: an injective lift of degree `±1` induces an injective
+  map without a continuity assumption.
 * `AddCircle.bijective_of_lift_of_degree`, `AddCircle.homeomorphOfLiftOfDegree`,
   `AddCircle.bijective_of_lift`, `AddCircle.homeomorphOfLift`: a map `AddCircle p → AddCircle q`
   (`q ≠ 0`) with a continuous injective lift of degree `±1` (in particular degree one) is bijective
@@ -227,36 +232,60 @@ section Homeomorph
 
 variable {p q : ℝ} {φ : AddCircle p → AddCircle q} {F : ℝ → ℝ}
 
-/-- A continuous lift `F` of nonzero degree `d` into `AddCircle q` (`q ≠ 0`) is surjective. -/
-private theorem surjective_of_lift (hq : q ≠ 0) {d : ℤ} (hd : d ≠ 0) (hFc : Continuous F)
-    (hper : ∀ x, F (x + p) = F x + d * q) : Function.Surjective F :=
-  hFc.surjective_of_forall_add_eq_add (mul_ne_zero (Int.cast_ne_zero.2 hd) hq) hper
+/-- A continuous lift with a nonzero increment over the source period induces a quotient map.
+The increment can be any nonzero integer multiple of the target period. For a degree-one
+lift it is the target period itself. Neither period needs to be positive. -/
+theorem isQuotientMap_of_lift {a : ℝ} (ha : a ≠ 0) (hFc : Continuous F)
+    (hper : ∀ x, F (x + p) = F x + a) (hφ : ∀ x : ℝ, φ x = F x) :
+    Topology.IsQuotientMap φ := by
+  have hp : p ≠ 0 := by
+    rintro rfl
+    exact ha (by simpa using (hper 0).symm)
+  have : Fact (0 < |p|) := ⟨abs_pos.mpr hp⟩
+  have : CompactSpace (AddCircle p) := by
+    unfold AddCircle
+    rw [← zmultiples_abs p]
+    exact compactSpace |p|
+  refine .of_surjective_continuous ?_ (continuous_of_lift hFc hφ)
+  intro y
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
+  obtain ⟨x, rfl⟩ := hFc.surjective_of_forall_add_eq_add ha hper y
+  exact ⟨x, hφ x⟩
+
+/-- An injective lift satisfying the shift law for degree `±1` induces an injective map.
+This uses only the shift law, even for discontinuous lifts or zero periods. -/
+theorem injective_of_lift_of_degree {d : ℤ} (hd : d * d = 1)
+    (hF : Function.Injective F) (hper : ∀ x, F (x + p) = F x + d * q)
+    (hφ : ∀ x : ℝ, φ x = F x) : Function.Injective φ := by
+  intro x y hxy
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
+  have hxy : ((F x : ℝ) : AddCircle q) = (F y : ℝ) := by simpa only [hφ] using hxy
+  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq.1 hxy)
+  have hdd : (d : ℝ) * d = 1 := by exact_mod_cast hd
+  have hk' : F y = F (x + (k * d : ℤ) * p) := by
+    rw [lift_add_int_mul hper]
+    rw [zsmul_eq_mul] at hk
+    push_cast
+    linear_combination -hk - (k : ℝ) * q * hdd
+  rw [hF hk', AddCircle.coe_add, ← zsmul_eq_mul, AddCircle.coe_zsmul, AddCircle.coe_period,
+    smul_zero, add_zero]
+
+/-- The homeomorphism `AddCircle p ≃ₜ AddCircle q` (`q ≠ 0`) given by a continuous injective lift
+`F` of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`). -/
+def homeomorphOfLiftOfDegree (φ : AddCircle p → AddCircle q) (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
+    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
+    (hφ : ∀ x : ℝ, φ x = F x) : AddCircle p ≃ₜ AddCircle q :=
+  IsHomeomorph.homeomorph φ <| isHomeomorph_iff_isQuotientMap_injective.2
+    ⟨isQuotientMap_of_lift (mul_ne_zero (Int.cast_ne_zero.2 (left_ne_zero_of_mul_eq_one hd)) hq)
+      hFc hper hφ, injective_of_lift_of_degree hd hF hper hφ⟩
 
 /-- A circle map `φ : AddCircle p → AddCircle q` (`q ≠ 0`) with a continuous injective lift `F`
 of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`) is bijective. -/
 theorem bijective_of_lift_of_degree (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
     (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
-    (hφ : ∀ x : ℝ, φ x = F x) : Function.Bijective φ := by
-  have hFs : Function.Surjective F :=
-    surjective_of_lift hq (left_ne_zero_of_mul_eq_one hd) hFc hper
-  constructor
-  · intro x y hxy
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
-    obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
-    have hxy : ((F x : ℝ) : AddCircle q) = (F y : ℝ) := by simpa only [hφ] using hxy
-    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq.1 hxy)
-    have hdd : (d : ℝ) * d = 1 := by exact_mod_cast hd
-    have hk' : F y = F (x + (k * d : ℤ) * p) := by
-      rw [lift_add_int_mul hper]
-      rw [zsmul_eq_mul] at hk
-      push_cast
-      linear_combination -hk - (k : ℝ) * q * hdd
-    rw [hF hk', AddCircle.coe_add, ← zsmul_eq_mul, AddCircle.coe_zsmul, AddCircle.coe_period,
-      smul_zero, add_zero]
-  · intro y
-    obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
-    obtain ⟨x, rfl⟩ := hFs y
-    exact ⟨x, hφ x⟩
+    (hφ : ∀ x : ℝ, φ x = F x) : Function.Bijective φ :=
+  (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).bijective
 
 /-- A circle map `φ : AddCircle p → AddCircle q` (`q ≠ 0`) with a continuous injective lift `F`
 satisfying `F (x + p) = F x + q` is bijective. -/
@@ -269,26 +298,6 @@ private theorem equiv_symm_coe_of_lift (e : AddCircle p ≃ AddCircle q)
     (he : ∀ x : ℝ, e x = F x) {G : ℝ → ℝ} (hG : Function.RightInverse G F) (y : ℝ) :
     e.symm y = G y :=
   e.symm_apply_eq.2 (by rw [he, hG y])
-
-/-- The inverse of `Equiv.ofBijective φ (bijective_of_lift_of_degree ...)` is continuous, because
-it is lifted by the continuous inverse of `F`. -/
-private theorem continuous_symm_of_lift (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
-    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
-    (hφ : ∀ x : ℝ, φ x = F x) :
-    Continuous (Equiv.ofBijective φ (bijective_of_lift_of_degree hq hd hF hFc hper hφ)).symm := by
-  let eF : ℝ ≃ ℝ :=
-    Equiv.ofBijective F ⟨hF, surjective_of_lift hq (left_ne_zero_of_mul_eq_one hd) hFc hper⟩
-  exact continuous_of_lift (Continuous.continuous_symm_of_orderTopology (e := eF) hFc)
-    (equiv_symm_coe_of_lift _ hφ eF.rightInverse_symm)
-
-/-- The homeomorphism `AddCircle p ≃ₜ AddCircle q` (`q ≠ 0`) given by a continuous injective lift
-`F` of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`). -/
-def homeomorphOfLiftOfDegree (φ : AddCircle p → AddCircle q) (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
-    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
-    (hφ : ∀ x : ℝ, φ x = F x) : AddCircle p ≃ₜ AddCircle q where
-  toEquiv := Equiv.ofBijective φ (bijective_of_lift_of_degree hq hd hF hFc hper hφ)
-  continuous_toFun := continuous_of_lift hFc hφ
-  continuous_invFun := continuous_symm_of_lift hq hd hF hFc hper hφ
 
 @[simp]
 theorem coe_homeomorphOfLiftOfDegree (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)

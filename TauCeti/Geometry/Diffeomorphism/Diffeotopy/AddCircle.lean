@@ -41,7 +41,7 @@ smooth because the quotient map `ℝ → AddCircle T` is a local diffeomorphism.
 slice `L (s, ·)` is a bijection of `ℝ` with positive derivative, so the inverses of the slices are
 jointly `C^n` for `n ≠ 0` by the parametric inverse function theorem
 (`ContDiffOn.parametric_invFun_of_injective_fderiv`). For `n = 0`, strict monotonicity gives
-joint continuity since the inverse at `(s, y)` exceeds `a` exactly when `L (s, a) < y`.
+joint continuity by `continuous_parametric_invFun_of_strictMono`.
 In either case the inverse family descends to the circle.
 
 Every `C^n` diffeomorphism `φ` of the circle, `n ≠ 0`, has such a presentation, or the mirror
@@ -138,19 +138,9 @@ private theorem contDiff_invLift (hT : T ≠ 0) : ContDiff ℝ n (invLift L) := 
   have hbij (s : ℝ) : Bijective fun x ↦ L (s, x) :=
     ⟨(hm s).injective, (hc s).surjective_of_forall_add_eq_add hT (hper s)⟩
   rcases eq_or_ne n 0 with rfl | hn
-  · refine contDiff_zero.2 (OrderTopology.continuous_iff.2 fun a ↦ ?_)
-    have ha : Continuous fun p : ℝ × ℝ ↦ L (p.1, a) :=
-      hL.continuous.comp (continuous_fst.prodMk continuous_const)
-    have he (p : ℝ × ℝ) : L (p.1, invLift L p) = p.2 := apply_invLift hper hT _ (hc _) _
-    constructor
-    · convert isOpen_lt ha continuous_snd using 1
-      ext p
-      change a < invLift L p ↔ L (p.1, a) < p.2
-      rw [← (hm p.1).lt_iff_lt, he]
-    · convert isOpen_lt continuous_snd ha using 1
-      ext p
-      change invLift L p < a ↔ p.2 < L (p.1, a)
-      rw [← (hm p.1).lt_iff_lt, he]
+  · exact contDiff_zero.2 (continuous_parametric_invFun_of_strictMono (f := fun s x ↦ L (s, x))
+      (fun _ ↦ hL.continuous.comp (continuous_id.prodMk continuous_const)) hm
+      (fun s ↦ (hbij s).surjective))
   have h := (hL.contDiffOn (s := univ ×ˢ univ)).parametric_invFun_of_injective_fderiv
     isOpen_univ (ENat.one_le_iff_ne_zero_withTop.2 hn)
     (fun s _ ↦ hbij s)
