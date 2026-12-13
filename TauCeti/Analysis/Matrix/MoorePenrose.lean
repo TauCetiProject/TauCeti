@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
@@ -43,8 +44,14 @@ inverse-Wishart matrix.
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
 * `Matrix.moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose`: `A⁺ = (Aᴴ A)⁺ Aᴴ`.
+* `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`,
+  `Matrix.isStarProjection_mul_of_mul_mul_eq_self`: for an inner inverse `D` of `A`
+  (`A D A = A`), the product `A D` has the rank of `A`, and it is a star projection when it is
+  self-adjoint.
 * `Matrix.isStarProjection_mul_moorePenroseInverse`, `Matrix.rank_mul_moorePenroseInverse`: `A A⁺`
   is a star projection, and it has the rank of `A`.
+* `Matrix.mul_moorePenroseInverse_eq_rangeProj`: `A A⁺` is the orthogonal projector onto the
+  column space of `A`.
 * `Matrix.moorePenroseInverse_eq_conjTranspose_mul_inv` and
   `Matrix.moorePenroseInverse_eq_inv_mul_conjTranspose`: the full-row-rank and full-column-rank
   formulas.
@@ -64,6 +71,27 @@ public section
 noncomputable section
 
 namespace Matrix
+
+section InnerInverse
+
+variable {R : Type*} {m n : Type*} [Fintype m] [Fintype n]
+
+/-- If `D` is an inner inverse of `A` (`A D A = A`), then `A D` has the rank of `A`. -/
+theorem rank_mul_eq_left_of_mul_mul_eq_self [CommSemiring R] [StrongRankCondition R]
+    {A : Matrix m n R} {D : Matrix n m R} (h : A * D * A = A) : (A * D).rank = A.rank := by
+  refine (rank_mul_le_left _ _).antisymm ?_
+  conv_lhs => rw [← h]
+  exact rank_mul_le_left _ _
+
+/-- If `D` is an inner inverse of `A` (`A D A = A`) and `A D` is self-adjoint, then `A D` is a
+star projection. -/
+theorem isStarProjection_mul_of_mul_mul_eq_self [Semiring R] [StarRing R] {A : Matrix m n R}
+    {D : Matrix n m R} (h : A * D * A = A) (hAD : IsSelfAdjoint (A * D)) :
+    IsStarProjection (A * D) where
+  isIdempotentElem := by rw [IsIdempotentElem, ← Matrix.mul_assoc, h]
+  isSelfAdjoint := hAD
+
+end InnerInverse
 
 variable {𝕜 : Type*} [RCLike 𝕜] {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
   [DecidableEq n]
@@ -208,18 +236,30 @@ theorem moorePenroseInverse_eq_inv_mul_conjTranspose {A : Matrix m n 𝕜} (h : 
 
 /-- `A A⁺` is a star projection: it is Hermitian and idempotent. -/
 theorem isStarProjection_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
-    IsStarProjection (A * A.moorePenroseInverse) where
-  isIdempotentElem := by
-    rw [IsIdempotentElem, ← Matrix.mul_assoc, mul_moorePenroseInverse_mul_self]
-  isSelfAdjoint := (isHermitian_mul_moorePenroseInverse A).isSelfAdjoint
+    IsStarProjection (A * A.moorePenroseInverse) :=
+  isStarProjection_mul_of_mul_mul_eq_self (mul_moorePenroseInverse_mul_self A)
+    (isHermitian_mul_moorePenroseInverse A).isSelfAdjoint
 
 /-- The projection `A A⁺` has the rank of `A`. -/
 @[simp]
 theorem rank_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
-    (A * A.moorePenroseInverse).rank = A.rank := by
-  refine (rank_mul_le_left _ _).antisymm ?_
-  conv_lhs => rw [← mul_moorePenroseInverse_mul_self A]
-  exact rank_mul_le_left _ _
+    (A * A.moorePenroseInverse).rank = A.rank :=
+  rank_mul_eq_left_of_mul_mul_eq_self (mul_moorePenroseInverse_mul_self A)
+
+/-- `A A⁺` is the orthogonal projector `rangeProj A` onto the column space of `A`. -/
+theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
+    A * A.moorePenroseInverse = rangeProj A := by
+  obtain ⟨M, hM⟩ := exists_rangeProj_eq_mul A
+  -- `P = rangeProj A` and `Q = A A⁺` satisfy `P Q = Q` and `Q P = P`; with `Pᴴ = P` and
+  -- `Qᴴ = Q` the second equation gives `P Q = P`.
+  have hPQ : rangeProj A * (A * A.moorePenroseInverse) = A * A.moorePenroseInverse := by
+    rw [← Matrix.mul_assoc, rangeProj_mul_self]
+  have hQP : A * A.moorePenroseInverse * rangeProj A = rangeProj A := by
+    rw [hM, ← Matrix.mul_assoc, mul_moorePenroseInverse_mul_self]
+  have h := congrArg conjTranspose hQP
+  rw [conjTranspose_mul, conjTranspose_rangeProj,
+    (isHermitian_mul_moorePenroseInverse A).eq] at h
+  rw [← hPQ, h]
 
 open scoped Matrix.Norms.Frobenius in
 /-- When `A Aᴴ` is invertible, the squared Frobenius norm of the Moore–Penrose inverse of `A` is
