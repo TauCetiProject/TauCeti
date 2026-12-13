@@ -171,8 +171,8 @@ theorem IsPoissonRandomMeasure.integrable_dichotomy (h : IsPoissonRandomMeasure 
   -- `f` agrees `N ω`-almost everywhere with a strongly measurable function, almost surely
   have hint : ∀ᵐ ω ∂P, Integrable f (N ω) ↔ ∫⁻ x, ‖f x‖ₑ ∂N ω < ∞ := by
     filter_upwards [h.ae_ae_of_ae hf.ae_eq_mk] with ω hω
-    have hω : f =ᵐ[N ω] hf.mk f := hω
-    rw [Integrable, and_iff_right (hf.stronglyMeasurable_mk.aestronglyMeasurable.congr hω.symm),
+    rw [Integrable, and_iff_right (hf.stronglyMeasurable_mk.aestronglyMeasurable.congr
+      (EventuallyEq.symm hω)),
       hasFiniteIntegral_iff_eNorm]
   refine ⟨fun hfin => ?_, fun hinf => ?_⟩
   · have hm : AEMeasurable (fun x => ‖f x‖₊) Λ := by
