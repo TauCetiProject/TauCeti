@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Category.TopCat.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
+public import TauCeti.Topology.Category.TopCat.Action
+public import TauCeti.Topology.Category.TopCat.MonObj
 
 /-!
 # Continuous actions as internal actions on topological spaces
@@ -38,27 +40,11 @@ def topCatIdentityForget : HasForget₂ TopCat.{u} TopCat.{u} where
   forget₂ := 𝟭 _
   forget_comp := rfl
 
-/-- A topological monoid as an internal monoid in spaces. -/
-@[instance_reducible, expose]
-def topCatMonObj (T : Type u) [Monoid T] [TopologicalSpace T] [ContinuousMul T] :
-    MonObj (TopCat.of T) where
-  one := TopCat.ofHom (ContinuousMap.const _ 1)
-  mul := TopCat.ofHom ⟨fun z : T × T ↦ z.1 * z.2, continuous_mul⟩
-  one_mul := by
-    ext z
-    exact one_mul z.2
-  mul_one := by
-    ext z
-    exact mul_one z.1
-  mul_assoc := by
-    ext z
-    exact mul_assoc z.1.1 z.1.2 z.2
-
 /-- A topological group as an internal group in spaces. -/
 @[instance_reducible, expose]
 def topCatGrpObj (T : Type u) [Group T] [TopologicalSpace T] [IsTopologicalGroup T] :
     GrpObj (TopCat.of T) where
-  toMonObj := topCatMonObj T
+  toMonObj := TopCat.instMonObjOf T
   inv := TopCat.ofHom ⟨fun t : T ↦ t⁻¹, continuous_inv⟩
   left_inv := by
     ext t
@@ -69,7 +55,7 @@ def topCatGrpObj (T : Type u) [Group T] [TopologicalSpace T] [IsTopologicalGroup
 
 end TauCeti
 
-attribute [local instance] TauCeti.topCatIdentityForget TauCeti.topCatMonObj
+attribute [local instance] TauCeti.topCatIdentityForget
 
 namespace ContAction
 
@@ -176,20 +162,7 @@ instance : (toMod T).IsEquivalence :=
 /-- Turn an ordinary jointly continuous action into an object of the continuous action category. -/
 abbrev ofSpace (X : Type u) [TopologicalSpace X] [MulAction T X] [ContinuousSMul T X] :
     ContAction TopCat.{u} T where
-  obj :=
-    { V := TopCat.of X
-      ρ :=
-        { toFun := fun t ↦ End.of <| TopCat.ofHom
-            ⟨fun x : X ↦ t • x, continuous_const_smul _⟩
-          map_one' := by
-            apply End.ext
-            ext x
-            exact one_smul T x
-          map_mul' := by
-            intro t s
-            apply End.ext
-            ext x
-            exact mul_smul t s x } }
+  obj := (Action.functorCategoryEquivalence TopCat T).inverse.obj ((TopCat.of X).actionFunctor T)
   property := (Action.isContinuous_def _).mpr (continuous_smul (M := T) (X := X))
 
 /-- Package a continuous equivariant map as a morphism between the corresponding actions. -/
@@ -202,15 +175,6 @@ abbrev ofMap {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     exact hf t x⟩⟩
 
 variable {T} {U : Type u} [Monoid U] [TopologicalSpace U] [ContinuousMul U] (f : T →ₜ* U)
-
-/-- A continuous monoid homomorphism gives a morphism of internal monoids. -/
-instance isMonHom_ofHom : IsMonHom (TopCat.ofHom f.toContinuousMap) where
-  one_hom := by
-    ext _
-    exact map_one f
-  mul_hom := by
-    ext z
-    exact map_mul f z.1 z.2
 
 /-- Restricting the acting monoid commutes with the internal action presentation. -/
 def resToModIso :

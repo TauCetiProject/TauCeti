@@ -27,8 +27,7 @@ open CategoryTheory MonoidalCategory MonObj Limits Functor
 open scoped CategoryTheory.Obj
 open TauCeti.TopCat
 
-attribute [local instance] TauCeti.topCatIdentityForget TauCeti.topCatMonObj
-  TauCeti.topCatGrpObj
+attribute [local instance] TauCeti.topCatIdentityForget TauCeti.topCatGrpObj
 
 universe u
 
@@ -64,7 +63,8 @@ theorem simplexMap_toSSet_smul_apply (X : ContAction TopCat.{u} T)
       (X.obj.ρ (simplexMap g t)).asHom (simplexMap x t) := by
   change simplexMap (((TopCat.toSSet.mapMod (TopCat.of T)).obj
     ((toMod T).obj X)).mod.smul.app n (g, x)) t = _
-  rw [Functor.mapMod_obj_smul]
+  let := ((toMod T).obj X).mod
+  erw [TopCat.toSSet.modObjObj_smul (TopCat.of T) ((toMod T).obj X).X]
   exact congrArg (fun z : T × X.obj.V ↦ (X.obj.ρ z.1).asHom z.2)
     (simplexMap_μ_apply g x t)
 
@@ -127,18 +127,5 @@ def simplexMapMulEquiv (T : Type u) [Monoid T] [TopologicalSpace T] [ContinuousM
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' g h := ContinuousMap.ext fun t ↦ simplexMap_toSSet_mul_apply g h t
-
-/-- Simplicial operators, including faces and degeneracies, act by precomposition under the
-degreewise multiplicative equivalence. -/
-theorem simplexMapMulEquiv_map {m : SimplexCategoryᵒᵖ} (α : m ⟶ n)
-    (g : (TopCat.toSSet.obj (TopCat.of T)).obj m) :
-    simplexMapMulEquiv T n (SSet.monObjMap _ α g) =
-      (simplexMapMulEquiv T m g).comp (SimplexCategory.toTop.map α.unop).hom := rfl
-
-/-- The multiplicative equivalence is natural for continuous monoid homomorphisms. -/
-theorem simplexMapMulEquiv_app {U : Type u} [Monoid U] [TopologicalSpace U] [ContinuousMul U]
-    (f : T →ₜ* U) (g : (TopCat.toSSet.obj (TopCat.of T)).obj n) :
-    simplexMapMulEquiv U n (SSet.monObjApp (TopCat.toSSet.map (TopCat.ofHom f.toContinuousMap))
-      n g) = f.toContinuousMap.comp (simplexMapMulEquiv T n g) := rfl
 
 end TauCeti.TopCat

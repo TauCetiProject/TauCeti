@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
+public import Mathlib.CategoryTheory.Monoidal.Internal.FunctorCategory
+public import Mathlib.CategoryTheory.Monoidal.Internal.Types.Grp
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup.Fibration
 
@@ -24,7 +26,7 @@ public section
 noncomputable section
 
 open CategoryTheory MonoidalCategory MonObj ConcreteCategory HomotopicalAlgebra Simplicial
-open SSet.modelCategoryQuillen
+open SSet.modelCategoryQuillen CategoryTheory.Monoidal.MonFunctorCategoryEquivalence
 
 universe u
 
@@ -34,65 +36,45 @@ variable (M : SSet.{u}) [MonObj M]
 
 /-- The monoid of simplices in a fixed degree of an internal monoid. -/
 @[instance_reducible, expose]
-def monObjMonoid (n : SimplexCategoryᵒᵖ) : Monoid (M.obj n) where
-  one := η[M].app n PUnit.unit
-  mul x y := μ[M].app n (x, y)
-  one_mul x := by
-    have h := congr_hom (NatTrans.congr_app (MonObj.one_mul M) n)
-    exact h (PUnit.unit, x)
-  mul_one x := by
-    have h := congr_hom (NatTrans.congr_app (MonObj.mul_one M) n)
-    exact h (x, PUnit.unit)
-  mul_assoc x y z := by
-    have h := congr_hom (NatTrans.congr_app (MonObj.mul_assoc M) n)
-    exact h ((x, y), z)
+def monObjMonoid (n : SimplexCategoryᵒᵖ) : Monoid (M.obj n) :=
+  ((functorObj M ⋙ monTypeEquivalenceMon.functor).obj n).str
 
 attribute [local instance] monObjMonoid
-
-/-- All simplicial operators of an internal monoid are monoid homomorphisms. -/
-abbrev monObjMap {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) : M.obj m →* M.obj n where
-  toFun := M.map f
-  map_one' := (η[M].naturality_apply f PUnit.unit).symm
-  map_mul' x y := by
-    have h := μ[M].naturality_apply f
-    exact (h (x, y)).symm
-
-/-- A morphism of internal monoids is multiplicative in each degree. -/
-abbrev monObjApp {M N : SSet.{u}} [MonObj M] [MonObj N] (p : M ⟶ N) [IsMonHom p]
-    (n : SimplexCategoryᵒᵖ) : M.obj n →* N.obj n where
-  toFun := p.app n
-  map_one' := congr_hom (NatTrans.congr_app (IsMonHom.one_hom p) n) PUnit.unit
-  map_mul' x y := by
-    have h := congr_hom (NatTrans.congr_app (IsMonHom.mul_hom p) n)
-    exact h (x, y)
 
 variable (G : SSet.{u}) [GrpObj G]
 
 /-- The group of simplices in a fixed degree of an internal group. -/
 @[instance_reducible, expose]
-def grpObjGroup (n : SimplexCategoryᵒᵖ) : Group (G.obj n) where
-  toMonoid := monObjMonoid G n
-  inv := ι[G].app n
-  inv_mul_cancel x := congr_hom (NatTrans.congr_app (GrpObj.left_inv G) n) x
+def grpObjGroup (n : SimplexCategoryᵒᵖ) : Group (G.obj n) :=
+  letI : GrpObj (G.obj n) :=
+    { toMonObj := (functorObj G |>.obj n).mon
+      inv := ι[G].app n
+      left_inv := NatTrans.congr_app (GrpObj.left_inv G) n
+      right_inv := NatTrans.congr_app (GrpObj.right_inv G) n }
+  GrpTypeEquivalenceGrp.grpGroup (G.obj n)
 
 attribute [local instance] grpObjGroup
 
 /-- Internal group objects in simplicial sets are Kan complexes. -/
 theorem kanComplex_of_grpObj : G.KanComplex :=
-  kanComplex_of_group (X := G) fun _ _ f x y ↦ map_mul (monObjMap G f) x y
+  kanComplex_of_group (X := G) fun _ _ f x y ↦
+    map_mul ((functorObj G ⋙ monTypeEquivalenceMon.functor).map f).hom x y
 
 /-- A morphism of internal simplicial groups surjective in positive degrees is a Kan fibration. -/
 theorem fibration_of_grpObj_of_surjective {G H : SSet.{u}} [GrpObj G] [GrpObj H]
     (p : G ⟶ H) [IsMonHom p]
     (hs : ∀ n : ℕ, Function.Surjective (p.app (Opposite.op ⦋n + 1⦌))) : Fibration p :=
-  p.fibration_of_group_of_surjective (fun _ _ f x y ↦ map_mul (monObjMap G f) x y)
-    (fun n x y ↦ map_mul (monObjApp p n) x y) hs
+  let φ : Mon.mk G ⟶ Mon.mk H := Mon.Hom.mk p
+  p.fibration_of_group_of_surjective
+    (fun _ _ f x y ↦ map_mul ((functorObj G ⋙ monTypeEquivalenceMon.functor).map f).hom x y)
+    (fun n x y ↦ map_mul (monTypeEquivalenceMon.functor.map ((functor.map φ).app n)).hom x y)
+    hs
 
 /-- Bundle the degreewise groups of an internal group as a simplicial group.
 The underlying simplicial set is unchanged. -/
 abbrev simplicialGroupOfGrpObj : SimplicialObject GrpCat.{u} where
   obj n := GrpCat.of (G.obj n)
-  map f := GrpCat.ofHom (monObjMap G f)
+  map f := GrpCat.ofHom ((functorObj G ⋙ monTypeEquivalenceMon.functor).map f).hom
   map_id n := by
     ext x
     exact congr_hom (G.map_id n) x

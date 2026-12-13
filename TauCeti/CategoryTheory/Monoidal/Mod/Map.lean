@@ -42,11 +42,6 @@ abbrev mapMod : Mod C M ⥤ Mod D (F.obj M) where
 theorem mapMod_comp_forget :
     F.mapMod M ⋙ Mod.forget _ = Mod.forget M ⋙ F := rfl
 
-/-- The transported module structure is the image action preceded by the tensorator. -/
-theorem mapMod_obj_smul (X : Mod C M) :
-    ((F.mapMod M).obj X).mod.smul = LaxMonoidal.μ F M X.X ≫ F.map X.mod.smul :=
-  F.modObjObj_smul M X.X
-
 /-- Transport acts on the underlying morphism by the given functor. -/
 @[simp]
 lemma mapMod_map_hom {X Y : Mod C M} (f : X ⟶ Y) :
@@ -55,14 +50,13 @@ lemma mapMod_map_hom {X Y : Mod C M} (f : X ⟶ Y) :
 /-- Limits preserved by the given functor are also preserved on modules. -/
 instance mapMod_preservesLimitsOfSize
     [PreservesLimitsOfSize.{v₃, u₃} F] :
-    PreservesLimitsOfSize.{v₃, u₃} (F.mapMod M) where
-  preservesLimitsOfShape :=
-    have : PreservesLimitsOfSize.{v₃, u₃} (Mod.forget (D := C) M) :=
-      (TauCeti.freeModAdjunction M).rightAdjoint_preservesLimits
-    { preservesLimit := fun {_} ↦
-        { preserves := fun c ↦
-            ⟨Mod.isLimitOfForget _ _
-              (isLimitOfPreserves F (isLimitOfPreserves (Mod.forget M) c))⟩ } }
+    PreservesLimitsOfSize.{v₃, u₃} (F.mapMod M) := by
+  have : PreservesLimitsOfSize.{v₃, u₃} (Mod.forget (D := C) M) :=
+    (TauCeti.freeModAdjunction M).rightAdjoint_preservesLimits
+  have : PreservesLimitsOfSize.{v₃, u₃} (F.mapMod M ⋙ Mod.forget (F.obj M)) := by
+    rw [mapMod_comp_forget]
+    infer_instance
+  exact preservesLimits_of_reflects_of_preserves (F.mapMod M) (Mod.forget (F.obj M))
 
 variable {M} {N : C} [MonObj N] (f : M ⟶ N) [IsMonHom f]
 
@@ -72,7 +66,8 @@ def comapMapModIso :
   NatIso.ofComponents (fun X ↦
     Mod.isoOfSmulEq ((F.mapMod M).obj ((Mod.comap f).obj X)).mod
       ((Mod.comap (F.map f)).obj ((F.mapMod N).obj X)).mod (by
-        erw [mapMod_obj_smul, Mod.comap_obj_smul, Mod.comap_obj_smul, mapMod_obj_smul]
+        erw [F.modObjObj_smul M ((Mod.comap f).obj X).X, Mod.comap_obj_smul,
+          Mod.comap_obj_smul, F.modObjObj_smul N X.X]
         erw [F.map_comp]
         exact (LaxMonoidal.μ_natural_left_assoc F f X.X (F.map X.mod.smul)).symm)) (by
       intro X Y g
