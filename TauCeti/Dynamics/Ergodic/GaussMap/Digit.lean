@@ -122,12 +122,11 @@ theorem gaussDigit_pos_iff (x : ℝ) (n : ℕ) :
   rw [gaussDigit_def, Nat.floor_pos, one_le_inv_iff₀, Set.mem_Ioc]
 
 /-- For each real `v`, the partial denominator `n` of `GenContFract.of v` is `none` if the
-digit `n` of `Int.fract v` is `0`, and is `some` of this digit otherwise. The proof adapts the
-proof of `GenContFract.of_partDens_get?_eq_tail_euclidQuotients` and uses the same recurrence
-`GenContFract.of_partDens_get?_succ`. -/
+digit `n` of `Int.fract v` is `0`, and is `some` of this digit otherwise. -/
 theorem partDens_get?_eq_ite_gaussDigit (v : ℝ) (n : ℕ) :
     (of v).partDens.get? n =
       if gaussDigit (Int.fract v) n = 0 then none else some (gaussDigit (Int.fract v) n : ℝ) := by
+  -- This adapts the proof of `GenContFract.of_partDens_get?_eq_tail_euclidQuotients`.
   induction n generalizing v with
   | zero =>
     rcases eq_or_ne (Int.fract v) 0 with h | h
@@ -154,9 +153,7 @@ theorem partQuot_eq_gaussDigit_fract (v : ℝ) (n : ℕ) :
   · rw [partQuot_def, hn, Option.getD_some, Nat.floor_natCast]
 
 /-- If the continued fraction of `v` has not terminated at `n`, its partial denominator `n` is
-`some` of the digit `n` of `Int.fract v`. It is
-`Real.partDens_get?_eq_some_partQuot_of_not_terminatedAt` through
-`Real.partQuot_eq_gaussDigit_fract`. -/
+`some` of the digit `n` of `Int.fract v`. -/
 theorem partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt {v : ℝ} {n : ℕ}
     (h : ¬ (of v).TerminatedAt n) :
     (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) := by
@@ -175,8 +172,7 @@ end Real
 open Real
 
 /-- For an irrational `v`, the partial denominator `n` of `GenContFract.of v` is `some` of the
-digit `n` of `Int.fract v`. It is a case of `Real.partDens_get?_eq_ite_gaussDigit`, whose proof
-adapts the proof of `GenContFract.of_partDens_get?_eq_tail_euclidQuotients`. -/
+digit `n` of `Int.fract v`. -/
 theorem Irrational.partDens_get?_eq_some_gaussDigit_fract {v : ℝ} (hv : Irrational v)
     (n : ℕ) : (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) :=
   partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt fun h => by
@@ -190,8 +186,7 @@ theorem Irrational.partDens_get?_eq_some_gaussDigit {x : ℝ} (hx : Irrational x
   rw [hx.partDens_get?_eq_some_gaussDigit_fract,
     Int.fract_eq_self.2 ⟨h0, h1.lt_of_ne hx.ne_one⟩]
 
-/-- On an irrational `x ∈ [0, 1]`, each digit is positive. It is `Real.one_le_partQuot` through
-`Real.partQuot_eq_gaussDigit_fract`. -/
+/-- On an irrational `x ∈ [0, 1]`, each digit is positive. -/
 theorem Irrational.gaussDigit_pos {x : ℝ} (hx : Irrational x) (h0 : 0 ≤ x) (h1 : x ≤ 1)
     (n : ℕ) : 0 < gaussDigit x n := by
   have h := one_le_partQuot (hx.not_of_terminatedAt n)
