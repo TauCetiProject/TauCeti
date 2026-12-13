@@ -44,7 +44,7 @@ theorem exists_cylinder_mem_eval {O : ℕ → ℕ} {e : Code} {n y : ℕ}
     ∃ m, ∀ O' ∈ PiNat.cylinder O m, y ∈ eval (O' : ℕ →. ℕ) e n := by
   obtain ⟨k, d, hd, rfl⟩ :=
     exists_evaln_eq_some_of_mem_eval (σ := fun z => some (O z))
-      (fun z y hy => by simp [Part.mem_some_iff.1 hy]) h
+      (fun z y hy => by rw [PFun.coe_val, Part.mem_some_iff] at hy; simp [hy]) h
   -- the successful run reads only answers below its use
   refine ⟨d.use, fun O' hO' => ?_⟩
   have hd' : evaln (fun z => some (O' z)) k e n = some d :=
