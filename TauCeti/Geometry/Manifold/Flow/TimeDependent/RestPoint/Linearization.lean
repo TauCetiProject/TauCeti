@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 
 /-!
 # Smoothness of the linearization along a family of rest points
@@ -129,28 +130,6 @@ private theorem exists_contMDiffAt_comp_mfderiv_timeDependentFlowOf
       ((trivializationAt E (TangentSpace I) (g r₀.2.2)).symmL ℝ (g y))))
     (hT (hfix _ _ _) (hfix s t y))
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
-/-- The derivative in the second variable, on the diagonal, of a smooth function of two times and
-a parameter is smooth in the time and the parameter. -/
-private theorem contMDiffAt_deriv_diagonal {D : ℝ × ℝ × N → E →L[ℝ] E} {p₀ : ℝ × N}
-    (hD : ContMDiffAt (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℝ).prod J)) 𝓘(ℝ, E →L[ℝ] E) ∞ D (p₀.1, p₀.1, p₀.2)) :
-    ContMDiffAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E →L[ℝ] E) ∞
-      (fun p : ℝ × N ↦ deriv (fun τ ↦ D (p.1, τ, p.2)) p.1) p₀ := by
-  have h := ContMDiffAt.mfderiv (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, E →L[ℝ] E))
-    (f := fun (p : ℝ × N) (τ : ℝ) ↦ D (p.1, τ, p.2)) (g := fun p ↦ p.1) (x₀ := p₀) (m := ∞)
-    (n := ∞) (hD.comp (p₀, p₀.1) (f := fun z : (ℝ × N) × ℝ ↦ (z.1.1, z.2, z.1.2))
-      (contMDiffAt_fst.fst.prodMk (contMDiffAt_snd.prodMk contMDiffAt_fst.snd)))
-    contMDiffAt_fst (by simp)
-  -- `erw`: the charted-space instances of the model spaces `ℝ` and `E →L[ℝ] E` in `h` are not
-  -- syntactically those of `inTangentCoordinates_model_space`.
-  erw [inTangentCoordinates_model_space (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, E →L[ℝ] E))] at h
-  refine (h.clm_apply (contMDiffAt_const (c := (1 : ℝ)))).congr_of_eventuallyEq
-    (Eventually.of_forall fun p ↦ ?_)
-  simp only [mfderiv_eq_fderiv]
-  -- The identifications of the tangent spaces of the model spaces with the model spaces are the
-  -- identity, and `fderiv ℝ f t 1` is `deriv f t` by definition (`fderiv_apply_one_eq_deriv`).
-  rfl
-
 /-- **The linearization along a family of rest points is smooth.** Let `X` be a jointly smooth
 time-dependent vector field and `g : N → M` a smooth map with `X_u(g y) = 0` for every time `u`
 and every `y`. Then the linearization `L_u(g y)` of `X_u` at `g y`, the derivative at the chart
@@ -169,8 +148,12 @@ theorem contMDiffAt_inTangentCoordinates_fderiv_mpullbackWithin_of_forall_eq_zer
   -- `(s, t, y)`, and so is their derivative in the second time on the diagonal.
   obtain ⟨D, hD, hDeq⟩ :=
     exists_contMDiffAt_comp_mfderiv_timeDependentFlowOf hX hg hz (p₀.1, p₀.1, p₀.2)
-  refine (contMDiffAt_deriv_diagonal hD).congr_of_eventuallyEq
-    (Eventually.of_forall fun p ↦ ?_)
+  -- On the diagonal, the derivative in `t` is the derivative at `r = 0` of `r ↦ D (s, s + r, y)`.
+  have hdiag := Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry (t := 0) (x := p₀) (m := ∞)
+    (F := fun (r : ℝ) (p : ℝ × N) ↦ D (p.1, p.1 + r, p.2))
+    (hD.comp_of_eq (contMDiffAt_snd.fst.prodMk ((contMDiffAt_snd.fst.add contMDiffAt_fst).prodMk
+      contMDiffAt_snd.snd)) (by simp)) (by simp)
+  refine hdiag.congr_of_eventuallyEq (Eventually.of_forall fun p ↦ ?_)
   -- The coordinate changes depend on the point alone, so they commute with the time derivative.
   set Φ : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E :=
     (ContinuousLinearMap.compL ℝ E E E
@@ -180,13 +163,17 @@ theorem contMDiffAt_inTangentCoordinates_fderiv_mpullbackWithin_of_forall_eq_zer
   have h := Φ.hasFDerivAt.comp_hasDerivAt p.1
     (hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero (hX.of_le (by simp))
       (fun u ↦ hz u p.2) p.1)
-  -- Beta-reduce the function given by `contMDiffAt_deriv_diagonal`.
-  change _ = deriv (fun τ ↦ D (p.1, τ, p.2)) p.1
-  rw [show (fun τ ↦ D (p.1, τ, p.2)) = Φ ∘ fun τ ↦
+  -- Beta-reduce the function given by `Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry`.
+  change _ = deriv (fun r ↦ D (p.1, p.1 + r, p.2)) 0
+  rw [deriv_comp_const_add (fun τ ↦ D (p.1, τ, p.2)) p.1 0, add_zero,
+    show (fun τ ↦ D (p.1, τ, p.2)) = Φ ∘ fun τ ↦
       (mfderiv I I (timeDependentFlowOf X p.1 τ) (g p.2) : E →L[ℝ] E) from
     funext fun τ ↦ hDeq p.1 τ p.2, h.deriv]
-  -- Both sides are the linearization composed with the coordinate changes at `g p.2`, by the
-  -- definition of `inTangentCoordinates`.
+  -- Both sides are the linearization composed with the coordinate changes at `g p.2`.
+  simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates, Φ,
+    ContinuousLinearMap.coe_comp, Function.comp_apply]
+  -- What remains is `ContinuousLinearMap.compL_apply` and `ContinuousLinearMap.flip_apply`, which
+  -- `rw` cannot apply: the linearization takes values in `TangentSpace 𝓘(ℝ, E) _`, not in `E`.
   rfl
 
 end TauCeti

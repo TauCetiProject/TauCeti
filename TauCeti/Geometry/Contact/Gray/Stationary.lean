@@ -80,6 +80,10 @@ symplectic.
   there the flow of the Gray vector field pulls `α_t` back to `α_s` exactly.
 * `TauCeti.SmoothForm.kerDistribution_eq_of_forall_apply_eq_smul`: the contact hyperplane does not
   move where the slices stay nonzero multiples of each other.
+* `TauCeti.SmoothForm.ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul`,
+  `TauCeti.SmoothForm.grayVectorField_eq_zero_of_forall_apply_eq_smul`: where the slices of a
+  family of contact forms are proportional, the factors do not vanish, the contact hyperplane does
+  not move, and the Gray vector field vanishes.
 * `TauCeti.SmoothForm.grayRate_eq_deriv_div_of_forall_apply_eq_smul`,
   `TauCeti.SmoothForm.mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_smul`:
   where the slices are proportional, `(α_u)ₓ = f u • (α_0)ₓ`, the Gray rate is `f' / f` and the
@@ -202,6 +206,33 @@ theorem kerDistribution_eq_of_forall_apply_eq_smul {f : ℝ → ℝ} (hf : ∀ u
   rw [mem_kerDistribution, mem_kerDistribution, hx u, _root_.smul_apply, smul_eq_mul,
     mul_eq_zero, or_iff_right (hf u)]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- Where the values `(α_u)ₓ` of the slices of a smooth family of contact forms are the multiples
+`f u • (α_0)ₓ`, no `f u` vanishes and the contact hyperplane does not move at `x`. -/
+theorem ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul
+    (hc : ∀ t, (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).IsContactForm)
+    {f : ℝ → ℝ}
+    (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      f u • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) :
+    (∀ u, f u ≠ 0) ∧ ∀ u,
+      (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
+        (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x := by
+  have hne (u : ℝ) : f u ≠ 0 := (smul_ne_zero_iff.1
+    ((hx u).symm ▸ (isContactForm_iff_forall_isContactFormAt.1 (hc u) x).ne_zero)).1
+  exact ⟨hne, kerDistribution_eq_of_forall_apply_eq_smul hne hx⟩
+
+/-- **The Gray vector field vanishes where the slices are proportional.** If the values `(α_u)ₓ` of
+the slices of a smooth family of contact forms at `x` are the multiples `f u • (α_0)ₓ`, the Gray
+vector field vanishes at `x` at all times. -/
+theorem grayVectorField_eq_zero_of_forall_apply_eq_smul
+    (hc : ∀ t, (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).IsContactForm)
+    {f : ℝ → ℝ}
+    (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      f u • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) (u : ℝ) :
+    α.grayVectorField u x = 0 :=
+  grayVectorField_eq_zero_of_kerDistribution_eq hc
+    (ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul hc hx).2 u
+
 variable [T2Space M] in
 /-- **Gray's isotopy rescales by the ratio of the factors where the slices are proportional.** Let
 the value `(α_t)ₓ` of a smooth family of contact forms at `x` be `f t • (α_0)ₓ` for every `t`. Then
@@ -215,19 +246,18 @@ theorem mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_s
         (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x =
       (f t / f s) • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x := by
   have hc' (u : ℝ) := isContactForm_iff_forall_isContactFormAt.1 (hc u) x
-  -- `f` never vanishes, since no slice vanishes at `x`, and `f 0 = 1`.
-  have hne (u : ℝ) := (smul_ne_zero_iff.1 ((hx u).symm ▸ (hc' u).ne_zero))
-  have hf := differentiable_of_forall_apply_eq_smul (hne 0).2 hx
+  -- `f` never vanishes, and `f 0 = 1` since `(α_0)ₓ` does not vanish. The contact hyperplane at
+  -- `x` does not move, so the flow `φ_{s,t}` fixes `x`.
+  obtain ⟨hne, hK⟩ := ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul hc hx
+  have hf := differentiable_of_forall_apply_eq_smul (hc' 0).ne_zero hx
   have hf0 : f 0 = 1 :=
-    smul_left_injective ℝ (hne 0).2 ((hx 0).symm.trans (one_smul ℝ _).symm)
+    smul_left_injective ℝ (hc' 0).ne_zero ((hx 0).symm.trans (one_smul ℝ _).symm)
   -- So `f` is positive, by the intermediate value theorem; it is also differentiable.
   have hf₀ (u : ℝ) : 0 < f u := by
     by_contra! hle
     obtain ⟨v, -, hv⟩ := intermediate_value_uIcc hf.continuous.continuousOn
       (Set.mem_uIcc.2 (Or.inl ⟨hle, hf0 ▸ zero_le_one⟩) : (0 : ℝ) ∈ uIcc (f u) (f 0))
-    exact (hne v).1 hv
-  -- The contact hyperplane at `x` does not move, so the flow `φ_{s,t}` fixes `x`.
-  have hK := kerDistribution_eq_of_forall_apply_eq_smul (fun u ↦ (hne u).1) hx
+    exact hne v hv
   rw [← coe_grayPartialDiffeomorph hc,
     mpullback_grayPartialDiffeomorph_apply hc (mem_grayPartialDiffeomorph_source hc hK s t)]
   simp only [grayPartialDiffeomorph_apply_eq_self hc hK]
@@ -252,17 +282,6 @@ variable [T2Space M]
   (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
     f u • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x)
 include hc hx
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- Where the slices are the multiples `f u • (α_0)ₓ` of a contact form, no `f u` vanishes and the
-contact hyperplane does not move. -/
-private theorem ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul :
-    (∀ u, f u ≠ 0) ∧ ∀ u,
-      (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
-        (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x := by
-  have hne (u : ℝ) : f u ≠ 0 := (smul_ne_zero_iff.1
-    ((hx u).symm ▸ (isContactForm_iff_forall_isContactFormAt.1 (hc u) x).ne_zero)).1
-  exact ⟨hne, kerDistribution_eq_of_forall_apply_eq_smul hne hx⟩
 
 /-- **The differential of Gray's isotopy preserves the contact form where the slices are
 proportional.** If the values of the slices of a smooth family of contact forms at `x` are the
@@ -343,8 +362,8 @@ private theorem hasDerivAt_mfderiv_timeDependentFlowOf_grayVectorField_self (t :
       (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
         (α.grayVectorField t) (range I)) (extChartAt I x x)) t :=
   hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero
-    ((contMDiff_grayVectorField hc).of_le (by simp)) (grayVectorField_eq_zero_of_kerDistribution_eq
-      hc (ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul hc hx).2) t
+    ((contMDiff_grayVectorField hc).of_le (by simp))
+    (grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx) t
 
 /-- **The linearization of the Gray vector field takes values in the contact hyperplane where the
 slices are proportional.** If the values of the slices of a smooth family of contact forms at `x`
@@ -450,7 +469,8 @@ omit [T2Space M] in
 /-- If the value of the slices at `x` does not move, the Gray vector field vanishes at `x` at all
 times. -/
 theorem grayVectorField_eq_zero_of_forall_apply_eq (u : ℝ) : α.grayVectorField u x = 0 :=
-  grayVectorField_eq_zero_of_kerDistribution_eq hc (kerDistribution_eq_of_forall_apply_eq hx) u
+  grayVectorField_eq_zero_of_forall_apply_eq_smul hc (f := fun _ ↦ 1)
+    (fun u ↦ (hx u).trans (one_smul ℝ _).symm) u
 
 /-- **Gray's isotopy pulls the forms back exactly where the family does not move.** If the value
 `(α_u)ₓ` of a smooth family of contact forms at `x` does not depend on `u`, then the flow

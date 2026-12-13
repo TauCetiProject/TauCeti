@@ -18,7 +18,6 @@ import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint.Linearization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
@@ -230,9 +229,7 @@ private theorem exists_hasDerivAt_neg_comp_reebProj {x : M} {f : ℝ → ℝ}
   subst h₀
   have hα₀ := isContactForm_iff_forall_isContactFormAt.1 (hc 0) x
   have hz (u : ℝ) : α.grayVectorField u x = 0 :=
-    grayVectorField_eq_zero_of_kerDistribution_eq hc (kerDistribution_eq_of_forall_apply_eq_smul
-      (fun u ↦ (smul_ne_zero_iff.1 ((hx u).symm ▸
-        (isContactForm_iff_forall_isContactFormAt.1 (hc u) x).ne_zero)).1) hx) u
+    grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx u
   -- Name the projection, the linearizations and the linearized flow as operators on `E`.
   obtain ⟨P, hP⟩ : ∃ P : E →L[ℝ] E,
       P = (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).reebProj x := ⟨_, rfl⟩
@@ -307,9 +304,7 @@ theorem exists_partialDiffeomorph_mfderiv_apply_eq_mfderiv_timeDependentFlowOf_g
   have hα₀ (q : Q) := isContactForm_iff_forall_isContactFormAt.1 (hc 0) (i q)
   -- The Gray vector field `Y` vanishes along `i(Q)`, since the hyperplanes do not move there.
   have hz (u : ℝ) (q : Q) : α.grayVectorField u (i q) = 0 :=
-    grayVectorField_eq_zero_of_kerDistribution_eq hc (kerDistribution_eq_of_forall_apply_eq_smul
-      (fun u ↦ (smul_ne_zero_iff.1 ((hx q u).symm ▸
-        (isContactForm_iff_forall_isContactFormAt.1 (hc u) (i q)).ne_zero)).1) (hx q)) u
+    grayVectorField_eq_zero_of_forall_apply_eq_smul hc (hx q) u
   -- Its linearization `Λ τ q` at `i q` takes values in `ker α₀`, is infinitesimally symplectic on
   -- it, and kills the tangent space of `Q`.
   set Λ : ℝ → (q : Q) → TangentSpace I (i q) →L[ℝ] TangentSpace I (i q) := fun τ q ↦
@@ -371,12 +366,11 @@ private theorem exists_trans_grayPartialDiffeomorph (i : SmoothEmbedding J I ∞
           (f q 1 / f q 0) • α₀.val (i q)) ∧
       ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), mfderiv I I φ (i q) v = v := by
   subst h₀
-  have hK (q : Q) := kerDistribution_eq_of_forall_apply_eq_smul (fun u ↦ (smul_ne_zero_iff.1
-    ((hx q u).symm ▸ (isContactForm_iff_forall_isContactFormAt.1 (hc u) (i q)).ne_zero)).1) (hx q)
+  have hK (q : Q) := (ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul hc (hx q)).2
   have hY₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, α.grayVectorField p.1 p.2⟩ : TangentBundle I M)) :=
     (contMDiff_grayVectorField hc).of_le (by simp)
-  have hz (q : Q) := grayVectorField_eq_zero_of_kerDistribution_eq hc (hK q)
+  have hz (q : Q) := grayVectorField_eq_zero_of_forall_apply_eq_smul hc (hx q)
   set Θ := grayPartialDiffeomorph hc 0 1
   have hΘ : ⇑Θ = timeDependentFlowOf α.grayVectorField 0 1 := coe_grayPartialDiffeomorph hc 0 1
   have hΘs (q : Q) : i q ∈ Θ.source := mem_grayPartialDiffeomorph_source hc (hK q) 0 1
@@ -460,9 +454,7 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_i
       (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) F).val (i q) =
         (1 + Real.smoothTransition u * (c q - 1)) • α₀.val (i q) := by
     rw [hS]
-    simp only [Submodule.coe_add, SetLike.val_smul, AddSubgroupClass.coe_sub, Pi.add_apply,
-      Pi.smul_apply, Pi.sub_apply, hval q]
-    module
+    exact add_smul_sub_apply_of_eq_smul (hval q) _
   have hdslice (q : Q) (u : ℝ) (v : TangentSpace I (i q)) (hv : v ∈ RoughForm.ker α₀.val (i q))
       (w : TangentSpace I (i q)) (hw : w ∈ RoughForm.ker α₀.val (i q)) :
       mextDeriv (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) F).val (i q)
@@ -481,57 +473,6 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_i
   rw [← hS₁, hφi q]
   congr 1
   simp
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ E']
-  [TopologicalSpace Q] [J.Boundaryless] [IsManifold J ∞ Q] in
-/-- A partial diffeomorphism of an open subset `W` with the conclusions of
-`exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_isContactFormAt` for the
-restrictions of `α₀` and `α₁` to `W` gives one of `M` with the same conclusions for `α₀` and
-`α₁`. -/
-private theorem exists_partialDiffeomorph_of_opens {W : Opens M} (hW : Nonempty W) {iW : Q → W}
-    {c : Q → ℝ} {φ : PartialDiffeomorph I I W W ∞} (hsrc : range iW ⊆ φ.source)
-    (htgt : range iW ⊆ φ.target) (hfix : ∀ q, φ (iW q) = iW q)
-    (hφ : ∀ y ∈ φ.source, ∃ g : ℝ, 0 < g ∧
-      TauCeti.mpullback I I φ (mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₁).val y =
-        g • (mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₀).val y)
-    (hφi : ∀ q,
-      TauCeti.mpullback I I φ (mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₁).val (iW q) =
-        c q • (mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₀).val (iW q))
-    (hφd : ∀ q, ∀ v ∈ RoughForm.ker
-      (mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₀).val (iW q),
-        mfderiv I I φ (iW q) v = v) :
-    ∃ Φ : PartialDiffeomorph I I M M ∞, range (Subtype.val ∘ iW) ⊆ Φ.source ∧
-      range (Subtype.val ∘ iW) ⊆ Φ.target ∧ (∀ q, Φ (iW q) = iW q) ∧
-      (∀ x ∈ Φ.source, ∃ g : ℝ, 0 < g ∧ TauCeti.mpullback I I Φ α₁.val x = g • α₀.val x) ∧
-      (∀ q, TauCeti.mpullback I I Φ α₁.val (iW q) = c q • α₀.val (iW q)) ∧
-      ∀ q, ∀ v ∈ RoughForm.ker α₀.val (iW q), mfderiv I I Φ (iW q) v = v := by
-  -- A multiple of the restriction of `α₀` read at `y` is the same multiple of `α₀` at `y`.
-  have hread {y : W} (hy : y ∈ φ.source) {g : ℝ}
-      (h : TauCeti.mpullback I I φ (mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₁).val y =
-        g • (mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₀).val y) :
-      TauCeti.mpullback I I (φ.liftOpens hW hW) α₁.val y = g • α₀.val y := by
-    rw [mpullback_liftOpens_apply_coe φ (by simp) hW hW _ hy]
-    rw [coe_mpullback, coe_mpullback] at h
-    exact h.trans (congrArg (g • ·) (mpullback_subtype_val_apply α₀.val y))
-  refine ⟨φ.liftOpens hW hW, ?_, ?_, fun q ↦ ?_, fun x hx ↦ ?_, fun q ↦ ?_, fun q v hv ↦ ?_⟩
-  · rintro _ ⟨q, rfl⟩
-    rw [PartialDiffeomorph.liftOpens_source]
-    exact ⟨iW q, hsrc (mem_range_self q), rfl⟩
-  · rintro _ ⟨q, rfl⟩
-    rw [PartialDiffeomorph.liftOpens_target]
-    exact ⟨iW q, htgt (mem_range_self q), rfl⟩
-  · exact (φ.liftOpens_apply_coe hW hW (iW q)).trans (congrArg Subtype.val (hfix q))
-  · rw [PartialDiffeomorph.liftOpens_source] at hx
-    obtain ⟨y, hy, rfl⟩ := hx
-    obtain ⟨g, hg, hφy⟩ := hφ y hy
-    exact ⟨g, hg, hread hy hφy⟩
-  · exact hread (hsrc (mem_range_self q))
-      ((hφi q).trans (by rw [coe_mpullback_subtype_val_apply]))
-  · have hv' : (mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₀).val (iW q) ![v] = 0 :=
-      (congrArg (fun T ↦ T ![v]) (coe_mpullback_subtype_val_apply α₀ (iW q))).trans
-        (RoughForm.mem_ker.1 hv)
-    exact (φ.mfderiv_liftOpens_apply_coe hW hW (iW q) v).trans
-      (hφd q v (RoughForm.mem_ker.2 hv'))
 
 /-- **Relative Gray stability along an isotropic submanifold for contact forms agreeing to first
 order, with identity differential on the contact hyperplanes.** Let `M` be a Hausdorff, second
@@ -554,11 +495,6 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
       (∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧ TauCeti.mpullback I I φ α₁.val x = g • α₀.val x) ∧
       (∀ q, TauCeti.mpullback I I φ α₁.val (i q) = c q • α₀.val (i q)) ∧
       ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), mfderiv I I φ (i q) v = v := by
-  rcases isEmpty_or_nonempty Q with hQ | hQ
-  · -- For empty `Q`, the partial diffeomorphism with empty source will do.
-    refine ⟨(Diffeomorph.refl I M ∞).toPartialDiffeomorph.restrOpen ∅ isOpen_empty, ?_, ?_,
-      isEmptyElim, fun x hx ↦ by simp at hx, isEmptyElim, isEmptyElim⟩ <;>
-    simp [range_eq_empty]
   -- Restrict both forms to an open neighbourhood `W` of `i(Q)` on which the segment is contact.
   have hext (q : Q) : Function.extend i c 1 (i q) = c q :=
     i.isEmbedding.injective.extend_apply c 1 q
@@ -567,13 +503,12 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
     (by rintro _ ⟨q, rfl⟩; rw [hext]; exact hc q) (by rintro _ ⟨q, rfl⟩; rw [hext]; exact hval q)
     (by rintro _ ⟨q, rfl⟩ v hv w hw; rw [hext]; exact hd q v hv w hw)
   set W : Opens M := ⟨N, hN⟩
-  have hiW (q : Q) : i q ∈ W := hKN (mem_range_self q)
-  set iW := i.codRestrict W hiW
+  set iW := i.codRestrict W fun q ↦ hKN (mem_range_self q)
   -- Write `i` as the corestriction `iW` followed by the inclusion of `W`.
   have hdi (q : Q) (t : TangentSpace J q) : mfderiv J I i q t = mfderiv J I iW q t := by
     rw [← Manifold.mfderiv_subtype_val_comp_apply, SmoothEmbedding.val_comp_codRestrict]
   simp only [hdi] at hiso
-  rw [show (⇑i : Q → M) = Subtype.val ∘ iW from (SmoothEmbedding.val_comp_codRestrict i W hiW).symm]
+  rw [show (⇑i : Q → M) = Subtype.val ∘ iW from (SmoothEmbedding.val_comp_codRestrict i W _).symm]
     at hi hiso hval hd ⊢
   simp only [Function.comp_apply] at hiso hval hd ⊢
   -- On `W`, the restricted forms and the corestricted embedding satisfy the hypotheses of
@@ -589,21 +524,35 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
           mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₀)).val y := by
     rw [← map_sub, ← map_smul, ← map_add]
     exact (isContactFormAt_mpullback_subtype_val_iff _ y).2 (hcN y y.property s hs)
-  have hiWc : _root_.IsClosed (range iW) := by
-    rw [range_comp] at hi
-    convert hi.preimage continuous_subtypeVal using 1
-    exact (preimage_image_eq _ Subtype.val_injective).symm
+  have hpre : Subtype.val ⁻¹' range (Subtype.val ∘ iW) = range iW :=
+    range_comp Subtype.val iW ▸ preimage_image_eq _ Subtype.val_injective
+  have hiWc : _root_.IsClosed (range iW) := hpre ▸ hi.preimage continuous_subtypeVal
   obtain ⟨φ, hsrc, htgt, hfix, hφ, hφi, hφd⟩ :=
     exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_isContactFormAt iW hiWc
       (fun q t ↦ by rw [coe_mpullback_subtype_val_apply]; exact hiso q t) hcW (c := c)
       (fun q ↦ by
-        rw [coe_mpullback_subtype_val_apply, coe_mpullback_subtype_val_apply]
-        exact hval q)
+        rw [coe_mpullback_subtype_val_apply, coe_mpullback_subtype_val_apply]; exact hval q)
       (fun q v hv w hw ↦ by
         rw [RoughForm.mem_ker, coe_mpullback_subtype_val_apply] at hv hw
         rw [hdW, hdW]
         exact hd q v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw))
   -- Read `φ` in `M`.
-  exact exists_partialDiffeomorph_of_opens ⟨iW hQ.some⟩ hsrc htgt hfix hφ hφi hφd
+  obtain ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, hΦ⟩ := exists_partialDiffeomorph_mpullback_apply_eq_of_opens
+    (by simp) (W := W) (K := range (Subtype.val ∘ iW))
+    (by rintro _ ⟨q, rfl⟩; exact (iW q).property) φ (by rw [hpre]; exact hsrc)
+    (by rw [hpre]; exact htgt) (by rw [hpre]; rintro _ ⟨q, rfl⟩; exact hfix q)
+  -- A multiple of the restriction of `α₀`, read at `y`, is the same multiple of `α₀` at `y`.
+  simp only [coe_mpullback, mpullback_subtype_val_apply] at hφ hφi
+  refine ⟨Φ, hsrcΦ, htgtΦ, fun q ↦ hfixΦ _ (mem_range_self q), fun x hx ↦ ?_, fun q ↦ ?_,
+    fun q v hv ↦ ?_⟩
+  · obtain ⟨y, hy, rfl, hΦy, -⟩ := hΦ x hx
+    exact (hφ y hy).imp fun _ ↦ And.imp_right (hΦy α₁.val).trans
+  · obtain ⟨y, -, hy, hΦy, -⟩ := hΦ _ (hsrcΦ (mem_range_self q))
+    obtain rfl : y = iW q := Subtype.ext hy
+    exact (hΦy α₁.val).trans (hφi q)
+  · obtain ⟨y, -, hy, -, hΦd⟩ := hΦ _ (hsrcΦ (mem_range_self q))
+    obtain rfl : y = iW q := Subtype.ext hy
+    exact (hΦd v).trans (hφd q v (RoughForm.mem_ker.2 ((congrArg (fun T ↦ T ![v])
+      (coe_mpullback_subtype_val_apply α₀ (iW q))).trans (RoughForm.mem_ker.1 hv))))
 
 end TauCeti.SmoothForm
