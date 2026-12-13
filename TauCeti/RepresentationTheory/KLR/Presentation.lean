@@ -324,6 +324,13 @@ theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
     orderedProdEval (y (P := P)) (p * q) = orderedProdEval y p * orderedProdEval y q :=
   orderedProdEval_mul_of_pairwise_commute (fun a b _ => commute_y a b) p q
 
+/-- A dot multiplies a dot monomial by the corresponding variable. -/
+theorem y_mul_orderedProdEval_monomial (s : Fin n) (a : Fin n →₀ ℕ) :
+    y (P := P) s * orderedProdEval y (monomial a (1 : k)) =
+      orderedProdEval y (monomial (Finsupp.single s 1 + a) (1 : k)) := by
+  rw [← orderedProdEval_X (R := k) (y (P := P)) s, ← orderedProdEval_y_mul, X,
+    monomial_mul_monomial, one_mul]
+
 /-- A crossing commutes with dots on the other strands. -/
 theorem commute_psi_y (r : Fin (n - 1)) (s : Fin n)
       (h₀ : (s : ℕ) ≠ r) (h₁ : (s : ℕ) ≠ r + 1) :
