@@ -50,6 +50,8 @@ hypothesis on the measurable spaces.
 * `ProbabilityTheory.Kernel.measurable_klDiv`: `a ↦ klDiv (κ a) (η a)` is measurable for finite
   kernels into a countably generated space.
 * `TauCeti.klDiv_compProd_right`: `klDiv (μ ⊗ₘ κ) (μ ⊗ₘ η) = ∫⁻ a, klDiv (κ a) (η a) ∂μ`.
+* `TauCeti.klDiv_compProd_comap`: when both kernels read their input through the same map `f`,
+  `klDiv (ρ ⊗ₘ κ.comap f) (ρ ⊗ₘ η.comap f) = klDiv (ρ.map f ⊗ₘ κ) (ρ.map f ⊗ₘ η)`.
 * `TauCeti.klDiv_compProd_eq_add_lintegral`: the conditional chain rule
   `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + ∫⁻ a, klDiv (κ a) (η a) ∂μ`.
 * `TauCeti.klDiv_compProd_eq_klDiv_iff`: when `klDiv μ ν` is finite, the chain rule loses nothing
@@ -147,6 +149,16 @@ theorem klDiv_compProd_right [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFiniteK
     rw [klDiv_of_not_ac (mt Measure.absolutelyContinuous_compProd_right_iff.1 h), eq_comm]
     exact lintegral_eq_top_of_measure_eq_top_ne_zero (Kernel.measurable_klDiv κ η).aemeasurable
       fun h0 ↦ h (ae_iff.2 (measure_mono_null (fun a ha ↦ klDiv_of_not_ac ha) h0))
+
+/-- The relative entropy of two composition-products whose kernels read their input through the
+same measurable map `f` is computed on the image of the base measure under `f`. -/
+theorem klDiv_compProd_comap {γ : Type*} {mγ : MeasurableSpace γ}
+    [MeasurableSpace.CountableOrCountablyGenerated γ β] {ρ : Measure γ} [IsFiniteMeasure ρ]
+    [IsFiniteKernel κ] [IsFiniteKernel η] {f : γ → α} (hf : Measurable f) :
+    klDiv (ρ ⊗ₘ κ.comap f hf) (ρ ⊗ₘ η.comap f hf) = klDiv (ρ.map f ⊗ₘ κ) (ρ.map f ⊗ₘ η) := by
+  rw [klDiv_compProd_right, klDiv_compProd_right,
+    lintegral_map (Kernel.measurable_klDiv κ η) hf]
+  simp only [Kernel.comap_apply]
 
 /-- **Chain rule** for relative entropy, with the conditional term written as the average of the
 relative entropies of the two kernels:

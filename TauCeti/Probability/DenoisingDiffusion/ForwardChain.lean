@@ -140,6 +140,11 @@ theorem forwardPath_def (μ₀ : Measure (EuclideanSpace ℝ ι)) (β : ℕ → 
     forwardPath μ₀ β T = chainPath μ₀ (fun n ↦ noiseKernel (1 - β (n + 1))) T :=
   (rfl)
 
+instance (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ₀] (β : ℕ → ℝ) (T : ℕ) :
+    IsFiniteMeasure (forwardPath μ₀ β T) := by
+  rw [forwardPath_def]
+  infer_instance
+
 instance (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ₀] (β : ℕ → ℝ) (T : ℕ) :
     IsProbabilityMeasure (forwardPath μ₀ β T) := by
   rw [forwardPath_def]

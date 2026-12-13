@@ -19,7 +19,8 @@ The coordinate laws are the recursively defined `chainMarginal μ P t`. Restrict
 to a shorter horizon preserves its law, and the law of consecutive coordinates is the
 composition-product of the current marginal and the next transition kernel. These identities
 provide the forward joint laws needed for Bayes reversal. Constant transition families agree
-with the finite restrictions of `markovChainLaw`.
+with the finite restrictions of `markovChainLaw`. The measurable involution `reverseIndex T`
+reverses the order of time on paths through time `T`.
 -/
 
 public section
@@ -36,6 +37,30 @@ noncomputable def chainPath (μ : Measure E) (P : ℕ → Kernel E E) (T : ℕ) 
     Measure (Iic T → E) :=
   Kernel.partialTraj (X := fun _ ↦ E) (chainStep P) 0 T ∘ₘ
     μ.map (fun x (_ : Iic 0) ↦ x)
+
+/-- Reversal of time on paths indexed by `Finset.Iic T`: the reversed path is at time `i` where the
+original path is at time `T - i`. It is an involution (`reverseIndex_symm`). -/
+def reverseIndex (T : ℕ) : (Iic T → E) ≃ᵐ (Iic T → E) where
+  toFun x i := x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩
+  invFun x i := x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩
+  left_inv x := funext fun i ↦ congrArg x (Subtype.ext (Nat.sub_sub_self (mem_Iic.1 i.property)))
+  right_inv x := funext fun i ↦ congrArg x (Subtype.ext (Nat.sub_sub_self (mem_Iic.1 i.property)))
+  measurable_toFun := .of_eval fun _ ↦ measurable_pi_apply _
+  measurable_invFun := .of_eval fun _ ↦ measurable_pi_apply _
+
+/-- The reversed path at time `i` is the original path at time `T - i`. -/
+@[simp]
+theorem reverseIndex_apply (T : ℕ) (x : Iic T → E) (i : Iic T) :
+    reverseIndex T x i = x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩ := (rfl)
+
+/-- Reversing time twice gives back the path: `reverseIndex T` is its own inverse. -/
+@[simp]
+theorem reverseIndex_symm (T : ℕ) : (reverseIndex (E := E) T).symm = reverseIndex T := (rfl)
+
+/-- Evaluating the reversed path at time `t` evaluates the original path at time `T - t`. -/
+theorem pathEval_reverseIndex {T t : ℕ} (ht : t ≤ T) (x : Iic T → E) :
+    pathEval t ht (reverseIndex T x) = pathEval (T - t) (Nat.sub_le T t) x := by
+  simp only [pathEval_apply, reverseIndex_apply]
 
 /-- The finite path law is the partial trajectory kernel integrated against the initial law. -/
 theorem chainPath_def (μ : Measure E) (P : ℕ → Kernel E E) (T : ℕ) :
