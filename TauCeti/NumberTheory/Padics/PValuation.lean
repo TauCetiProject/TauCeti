@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.Valuation.PValuation.Basic
 import TauCeti.NumberTheory.Padics.ValuationSubring
