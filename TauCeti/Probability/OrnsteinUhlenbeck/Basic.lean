@@ -38,7 +38,9 @@ assume `0 ≤ t`.
 * `TauCeti.Probability.ouKernel_comp`: the kernels form a semigroup,
   `ouKernel s ∘ₖ ouKernel t = ouKernel (s + t)` for `s, t ≥ 0`, with `ouKernel 0 = Kernel.id`.
 * `TauCeti.Probability.invariant_ouKernel`: the standard Gaussian law is invariant.
-* `TauCeti.Probability.ouSemigroup_eq_integral_stdGaussian`: Mehler's form of the semigroup.
+* `TauCeti.Probability.integral_ouKernel_eq_integral_stdGaussian`,
+  `TauCeti.Probability.ouSemigroup_eq_integral_stdGaussian`: Mehler's form of integrals against
+  the kernel and of the semigroup.
 * `TauCeti.Probability.ouSemigroup_ouSemigroup`: the semigroup law on functions.
 * `TauCeti.Probability.ouSemigroup_mono`, `TauCeti.Probability.ouSemigroup_const`: the semigroup
   is positive and fixes constants.
@@ -114,6 +116,12 @@ theorem ouKernel_apply_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace �
   rw [ouKernel_apply_eq_map, hσ]
   simp [Measure.map_const]
 
+/-- Every Ornstein–Uhlenbeck law `ouKernel t x` is Gaussian; for `t ≤ 0` it is a point mass. -/
+instance (t : ℝ) (x : EuclideanSpace ℝ ι) : IsGaussian (ouKernel t x) := by
+  classical
+  rw [ouKernel_apply]
+  infer_instance
+
 /-- At time `0` the Ornstein–Uhlenbeck kernel is the identity kernel. -/
 @[simp]
 theorem ouKernel_zero : ouKernel (ι := ι) 0 = Kernel.id := by
@@ -135,19 +143,29 @@ theorem invariant_ouKernel {t : ℝ} (ht : 0 ≤ t) :
     (ouKernel (ι := ι) t).Invariant (stdGaussian (EuclideanSpace ℝ ι)) :=
   stdGaussian_bind_noiseKernel (Real.exp_pos _).le (Real.exp_le_one_iff.2 (by linarith))
 
+/-- Integrals against the Ornstein–Uhlenbeck kernel in Mehler's form: the integral of `g` against
+`ouKernel t x` is the mean of `g (e^(-t) • x + √(1 - e^(-2t)) • z)` for `z` standard Gaussian. -/
+theorem integral_ouKernel_eq_integral_stdGaussian {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (t : ℝ) (g : EuclideanSpace ℝ ι → F) (x : EuclideanSpace ℝ ι) :
+    ∫ y, g y ∂ouKernel t x = ∫ z, g (Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z)
+      ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  rw [ouKernel_apply_eq_map]
+  by_cases hσ : √(1 - Real.exp (-2 * t)) = 0
+  · rw [hσ]
+    by_cases hF : CompleteSpace F
+    · simp [Measure.map_const]
+    · simp [integral_of_not_completeSpace hF]
+  · -- With nonzero noise, the affine map `z ↦ e^(-t) • x + σ • z` is a homeomorphism.
+    exact ((Homeomorph.smulOfNeZero _ hσ).trans
+      (Homeomorph.addLeft (Real.exp (-t) • x))).measurableEmbedding.integral_map g
+
 /-- Mehler's form of the Ornstein–Uhlenbeck semigroup: `P_t f x` is the mean of
 `f (e^(-t) • x + √(1 - e^(-2t)) • z)` for `z` standard Gaussian. -/
 theorem ouSemigroup_eq_integral_stdGaussian (t : ℝ) (f : EuclideanSpace ℝ ι → ℝ)
     (x : EuclideanSpace ℝ ι) :
     ouSemigroup t f x = ∫ z, f (Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z)
-      ∂stdGaussian (EuclideanSpace ℝ ι) := by
-  rw [ouSemigroup_def, ouKernel_apply_eq_map]
-  by_cases hσ : √(1 - Real.exp (-2 * t)) = 0
-  · rw [hσ]
-    simp [Measure.map_const]
-  · -- With nonzero noise, the affine map `z ↦ e^(-t) • x + σ • z` is a homeomorphism.
-    exact ((Homeomorph.smulOfNeZero _ hσ).trans
-      (Homeomorph.addLeft (Real.exp (-t) • x))).measurableEmbedding.integral_map f
+      ∂stdGaussian (EuclideanSpace ℝ ι) :=
+  integral_ouKernel_eq_integral_stdGaussian t f x
 
 /-- For `t ≤ 0` the Ornstein–Uhlenbeck semigroup is the rescaling `f ↦ f (e^(-t) • ·)`. -/
 theorem ouSemigroup_of_nonpos {t : ℝ} (ht : t ≤ 0) (f : EuclideanSpace ℝ ι → ℝ)
