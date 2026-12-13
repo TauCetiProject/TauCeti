@@ -24,6 +24,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Convex.Cone.Basis
+import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Integral
 
 /-!
@@ -118,6 +119,8 @@ torus.
   and smooth, with derivative `(δq, δp) ↦ (q_i δq_i + p_i δp_i)_i`.
 * `TauCeti.continuous_weightMomentMap`, `TauCeti.weightMomentMap_weightRotation`,
   `TauCeti.weightMomentMap_torusRotation`: `μ` is continuous and invariant under every rotation.
+* `TauCeti.exists_isOpen_preimage_weightMomentMap_subset`: when `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto
+  `ℝ^ι`, the preimages under `μ` of the neighbourhoods of `0 ∈ 𝔱*` are small near `0 ∈ ℂ^ι`.
 * `TauCeti.contDiff_weightMomentMap`, `TauCeti.contDiff_weightMomentMap_apply`: `μ` and its
   components `μ^ξ` are smooth.
 * `TauCeti.hamiltonianVectorField_weightMomentMap`: the Hamiltonian vector field of `μ^ξ` is the
@@ -488,6 +491,26 @@ theorem weightMomentMap_smul (α : ι → StrongDual ℝ 𝔱) (c : ℝ)
 theorem continuous_weightMomentMap (α : ι → StrongDual ℝ 𝔱) : Continuous (weightMomentMap α) := by
   unfold weightMomentMap
   fun_prop
+
+open Topology in
+/-- For linearly independent weights, in the form that `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto `ℝ^ι`, the
+preimages under the moment map of the neighbourhoods of `0 ∈ 𝔱*` form a basis of neighbourhoods
+of `0 ∈ ℂ^ι`: every neighbourhood of `0` contains `μ⁻¹ U` for an open set `U ∋ 0`. -/
+theorem exists_isOpen_preimage_weightMomentMap_subset
+    {α : ι → StrongDual ℝ 𝔱} (hα : Function.Surjective (LinearMap.pi fun j ↦ (α j : 𝔱 →ₗ[ℝ] ℝ)))
+    {N : Set (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (hN : N ∈ 𝓝 0) :
+    ∃ U : Set (StrongDual ℝ 𝔱), IsOpen U ∧ 0 ∈ U ∧ weightMomentMap α ⁻¹' U ⊆ N := by
+  -- For `ξ₁` with every weight `1`, `μ^{ξ₁} = -½ (‖q‖² + ‖p‖²)`, so a half-space does it.
+  obtain ⟨ξ₁, hξ₁⟩ := hα fun _ ↦ (1 : ℝ)
+  have hwξ₁ (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+      weightMomentMap α z ξ₁ = -(1 / 2) * (‖z.1‖ ^ 2 + ‖z.2‖ ^ 2) := by
+    have h1 (k : ι) : α k ξ₁ = 1 := by simpa using congrFun hξ₁ k
+    simp [h1, EuclideanSpace.real_norm_sq_eq, Finset.sum_add_distrib]
+  obtain ⟨ε, hε, hball⟩ := exists_setOf_norm_fst_sq_add_norm_snd_sq_lt_subset hN
+  refine ⟨{c | -(ε ^ 2 / 2) < c ξ₁},
+    isOpen_lt continuous_const (ContinuousLinearMap.apply ℝ ℝ ξ₁).continuous,
+    by simp [hε], fun z (hz : -(ε ^ 2 / 2) < weightMomentMap α z ξ₁) ↦
+      hball (show ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < ε ^ 2 by rw [hwξ₁] at hz; linarith)⟩
 
 /-- The moment map of the weight model is smooth. -/
 @[fun_prop]
