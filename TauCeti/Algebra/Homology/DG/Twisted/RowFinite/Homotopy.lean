@@ -363,7 +363,7 @@ theorem coefficientHomotopy_mem_totalGrading {n : ℤ} {f : P →₀ M}
   classical
   rw [mem_rowFiniteTotalGrading_iff] at hf ⊢
   intro y
-  rw [← Finsupp.sum_single f, Finsupp.sum, map_sum, sum_apply]
+  rw [← Finsupp.sum_single f, Finsupp.sum, map_sum, _root_.sum_apply]
   simp only [coefficientHomotopy_single_apply]
   refine Submodule.sum_mem _ fun x _ ↦ ?_
   have hε : (InternalGrading.ofDecomposition ℳ).koszulTwist 1 (f x) ∈ ℳ (n + indP x) := by
@@ -438,7 +438,7 @@ def toRowFinite (η : ParametrizedCocycle ν₀ ν₁) :
     apply (RowFiniteParametrizedCocycle.parametrized_iff _ η.mem_graded x).mpr
     ext y
     simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      add_apply, sub_apply, Finsupp.sum_apply, smul_apply, smul_eq_mul]
+      _root_.add_apply, _root_.sub_apply, Finsupp.sum_apply, _root_.smul_apply, smul_eq_mul]
     rw [Finsupp.sum_fintype _ _ (by intro z; simp),
       Finsupp.sum_fintype _ _ (by intro z; simp)]
     simpa only [ContinuationCocycle.toRowFinite_ν, TwistingCocycle.toRowFinite_m,

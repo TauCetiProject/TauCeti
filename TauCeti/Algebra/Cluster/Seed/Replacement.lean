@@ -90,7 +90,7 @@ private theorem leadingExchangeTerm_pow_mul_replacementCoeff
     ext i
     obtain rfl | hi := eq_or_ne i (row k)
     · simp [hm]
-    · simp [latticeMutation_apply, Finsupp.erase_ne hi, hi, hm, add_comm, mul_comm]
+    · simp [latticeMutation_apply, Finsupp.erase_ne hi, hi, hm, add_comm]
   simp only [leadingExchangeTerm, exchangeTerm, smul_pow, s.chart.val_monomial_pow s.isAlt,
     replacementCoeff, smul_mul_assoc, mul_smul_comm, s.chart.val_monomial_mul, hm, hpair, hexp]
   rw [smul_comm ((u ^ (-(↑m * s.form _ _)) : Rˣ) : R)]
@@ -346,7 +346,7 @@ private theorem inv_leadingExchangeTerm_pow_mul_smul_monomial_mem
   rw [inv_leadingExchangeTerm_pow]
   simp only [smul_mul_assoc, mul_smul_comm, p.chart.val_monomial_mul, smul_smul]
   refine Subalgebra.smul_mem _ (p.chart.monomial_mem_subalgebra (mem_pairLattice.mpr ?_)) _
-  simp [nsmul_eq_mul, hδk, hδj, ha]
+  simp [hδk, hδj, ha]
 
 private theorem exists_replacementMultiplier (h : p.IsMutation k q)
     (hp : 0 < p.state.dividedColumn j (row k)) :
