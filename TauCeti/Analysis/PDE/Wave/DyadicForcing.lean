@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLitt
 public import TauCeti.Analysis.PDE.Wave.InhomogeneousStrichartz
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Analysis.PDE.Wave.WeakSolution
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
@@ -152,9 +153,10 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
             eLpNorm (fun s ↦ eLpNorm (G s) r₁' volume) p₁ volume) := by
   obtain ⟨L, K, hLK⟩ :=
     exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock (G := ℂ) φ
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   refine ⟨C * K * ∑ d ∈ Finset.Ioo (-(L : ℤ)) L, (((2 : ℝ) ^ d) ^ σ).toNNReal,
     fun j G hG hblock ↦ ?_⟩
   -- Only the blocks `Pₖ` with `|k - j| < L` see `G`, and each costs at most the factor `K`.
@@ -258,8 +260,8 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropagator
 /-- **The retarded wave integral of a forcing term given by its blocks, at the pairs `(∞, r)`.**
 Let `E` be nontrivial of dimension `n`, let `Pⱼ` be the homogeneous Littlewood–Paley blocks built
 from `φ`, let `2 ≤ r ≤ ∞` and `γ = n / 2 - n / r`. Let `(q₁, r₁)` be wave-admissible with
-`2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder conjugates `p₁` and `r₁'`, where `q₁ = 2` only if
-`1 + (n - 1) / r₁ = (n - 1) / 2` in dimension `n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`.
+`2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder conjugates `p₁` and `r₁'`, where `q₁ = 2` only in
+dimension `n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`.
 There is `C` such that the following holds for every family `F(s)` of tempered distributions whose
 blocks `Gⱼ(s) = Pⱼ F(s)` are `L²` functions, integrable in time, with
 `∑ⱼ 2^{j(γ + γ₁ - 1)} ‖Gⱼ‖_{L^{p₁}_t L^{r₁'}_x} < ∞`: the dyadic series
@@ -274,8 +276,7 @@ theorem exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropag
     [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ (F : ℝ → 𝓢'(E, ℂ)) (G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)),
       (∀ j s, (G j s : 𝓢'(E, ℂ)) = homogeneousLittlewoodPaleyBlock ℂ φ j (F s)) →
       (∀ j, Integrable (G j)) →
@@ -337,9 +338,10 @@ theorem integrable_waveSinPropagator_apply_of_eq_homogeneousLittlewoodPaleyBlock
     Integrable fun s ↦ waveSinPropagator ℂ s (G s) := by
   obtain ⟨L, hL⟩ :=
     exists_eq_sum_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock (G := ℂ) φ
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun k ↦ (φ.memLp_ofReal_littlewoodPaley k ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun k ↦
+    (φ.memLp_ofReal_littlewoodPaley k ∞ ENNReal.top_ne_zero).toLp _
   have hm (k : ℤ) : m k =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley k ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley k ∞ ENNReal.top_ne_zero).coeFn_toLp
   -- `D⁻¹ sin (sD) = -D⁻¹ sin ((0 - s)D)` on each block.
   have hk (k : ℤ) : Integrable fun s ↦
       waveSinPropagator ℂ s (Lp.fourierMultiplierCLM ℂ (m k) (G s)) :=

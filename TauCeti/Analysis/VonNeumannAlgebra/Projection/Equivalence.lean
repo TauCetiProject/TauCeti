@@ -20,6 +20,11 @@ operator in `M` are equivalent via its polar factor
 `VonNeumannAlgebra.parallelogram_projectionEquivalent'`):
 `ProjectionEquivalent M ((p ⊔ q : M.Projection) - p) (q - (p ⊓ q : M.Projection))`.
 
+Murray–von Neumann subequivalence `VonNeumannAlgebra.ProjectionSubequivalent M p q`, written
+`p ≼ q`, says that `p` is equivalent to a projection under `q`. It is a preorder on the
+projections of `M` that is compatible with cutting down by central projections; the comparison
+theorem in `TauCeti.Analysis.VonNeumannAlgebra.Projection.Comparison` is stated with it.
+
 ## Main declarations
 
 * `VonNeumannAlgebra.ProjectionEquivalent`, `VonNeumannAlgebra.projectionEquivalent_iff`,
@@ -31,6 +36,17 @@ operator in `M` are equivalent via its polar factor
   `VonNeumannAlgebra.ProjectionEquivalent.trans`, `VonNeumannAlgebra.ProjectionEquivalent.add`,
   `VonNeumannAlgebra.ProjectionEquivalent.centralSupport_eq`: equivalence-relation properties,
   orthogonal additivity, and central-support invariance.
+* `VonNeumannAlgebra.ProjectionEquivalent.mul_left`,
+  `VonNeumannAlgebra.ProjectionEquivalent.exists_le_projectionEquivalent_of_le`: cutting down by a
+  central projection, and restriction of an equivalence to subprojections.
+* `VonNeumannAlgebra.ProjectionSubequivalent`,
+  `VonNeumannAlgebra.projectionSubequivalent_iff_exists_projectionEquivalent`,
+  `VonNeumannAlgebra.projectionSubequivalent_iff`: Murray–von Neumann subequivalence, its
+  unfolding, and its characterization by a partial isometry.
+* `VonNeumannAlgebra.ProjectionSubequivalent.refl`,
+  `VonNeumannAlgebra.ProjectionSubequivalent.trans`,
+  `VonNeumannAlgebra.ProjectionSubequivalent.mul_left`: reflexivity, transitivity and cutting down
+  by a central projection.
 * `VonNeumannAlgebra.projectionEquivalent_orthogonal_ker_topologicalClosure_range`: equivalence of
   initial and final projections via `x.polarFactor`.
 * `VonNeumannAlgebra.parallelogram_projectionEquivalent`,
@@ -68,11 +84,13 @@ theorem of_isPartialIsometry {v : H →L[ℂ] H} (hvM : v ∈ M) (hv : v.IsParti
 
 theorem isStarProjection_left (h : ProjectionEquivalent M p q) : IsStarProjection p :=
   let ⟨_, _, hv, hvp, _⟩ := h
-  hvp ▸ (ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv).isStarProjection_star_mul_self
+  hvp ▸ (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1
+    hv).isStarProjection_star_mul_self
 
 theorem isStarProjection_right (h : ProjectionEquivalent M p q) : IsStarProjection q :=
   let ⟨_, _, hv, _, hvq⟩ := h
-  hvq ▸ (ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv).isStarProjection_mul_star_self
+  hvq ▸ (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1
+    hv).isStarProjection_mul_star_self
 
 theorem mem_left (h : ProjectionEquivalent M p q) : p ∈ M :=
   let ⟨_, hvM, _, hvp, _⟩ := h
@@ -97,7 +115,8 @@ theorem mono (hMN : M ≤ N) (h : ProjectionEquivalent M p q) : ProjectionEquiva
 
 /-- Reflexivity of Murray–von Neumann equivalence on star projections in `M`. -/
 theorem refl (hp : IsStarProjection p) (hpM : p ∈ M) : ProjectionEquivalent M p p :=
-  ⟨p, hpM, ContinuousLinearMap.isPartialIsometry_iff_starMul.2 hp.isPartialIsometry,
+  ⟨p, hpM,
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2 hp.isStarPartialIsometry,
     by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq],
     by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]⟩
 
@@ -128,8 +147,8 @@ theorem trans (hpq : ProjectionEquivalent M p q) (hqr : ProjectionEquivalent M q
       _ = w * (star w * w) * star w := by rw [hvq, ← hwq]
       _ = (w * star w) * (w * star w) := by simp only [mul_assoc]
       _ = r := by rw [hwr, hr.isIdempotentElem.eq]
-  exact ⟨w * v, mul_mem hwM hvM, ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-    (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hwvp ▸ hp)), hwvp, hwvr⟩
+  exact ⟨w * v, mul_mem hwM hvM, ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
+    (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 (hwvp ▸ hp)), hwvp, hwvr⟩
 
 /-- Equivalent projections vanish simultaneously. -/
 theorem eq_zero_iff (h : ProjectionEquivalent M p q) : p = 0 ↔ q = 0 := by
@@ -148,10 +167,10 @@ theorem add {p₁ p₂ q₁ q₂ : H →L[ℂ] H} (hp₁₂ : p₁ * p₂ = 0) (
   have hp₂ := h₂.isStarProjection_left
   obtain ⟨v₁, hv₁M, hv₁, hv₁p, hv₁q⟩ := h₁
   obtain ⟨v₂, hv₂M, hv₂, hv₂p, hv₂q⟩ := h₂
-  have hv₁' : TauCeti.IsPartialIsometry v₁ :=
-    ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv₁
-  have hv₂' : TauCeti.IsPartialIsometry v₂ :=
-    ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv₂
+  have hv₁' : IsStarPartialIsometry v₁ :=
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv₁
+  have hv₂' : IsStarPartialIsometry v₂ :=
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv₂
   have hstar_mul : star v₁ * v₂ = 0 :=
     (hv₁'.star_mul_eq_zero_iff hv₂').mpr (by rwa [hv₁q, hv₂q])
   have hortho : IsStarOrtho v₁ v₂ := by
@@ -162,9 +181,10 @@ theorem add {p₁ p₂ q₁ q₂ : H →L[ℂ] H} (hp₁₂ : p₁ * p₂ = 0) (
     rw [hortho.star_add_mul_add, hv₁p, hv₂p]
   have hadd_q : (v₁ + v₂) * star (v₁ + v₂) = q₁ + q₂ := by
     rw [hortho.add_mul_star_add, hv₁q, hv₂q]
-  exact ⟨v₁ + v₂, add_mem hv₁M hv₂M, ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-    (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2
-      (hadd_p ▸ hp₁.add hp₂ hp₁₂)), hadd_p, hadd_q⟩
+  exact ⟨v₁ + v₂, add_mem hv₁M hv₂M,
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
+      (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2
+        (hadd_p ▸ hp₁.add hp₂ hp₁₂)), hadd_p, hadd_q⟩
 
 /-- Equivalent projections in `M` have the same central support. -/
 theorem centralSupport_eq (h : ProjectionEquivalent M p q) :
@@ -180,7 +200,7 @@ theorem centralSupport_eq (h : ProjectionEquivalent M p q) :
   set z := M.centralSupport e₂
   have hqv : e₂ * v = v := by
     rw [← hv₂]
-    exact (ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hv).mul_star_mul_self
+    exact (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv).mul_star_mul_self
   have hzv : z * star v = star v * z :=
     (mem_commutant_iff.1 (M.centralSupport_mem_commutant e₂) (star v) (star_mem hvM)).symm
   calc z * e₁
@@ -190,7 +210,142 @@ theorem centralSupport_eq (h : ProjectionEquivalent M p q) :
     _ = star v * (e₂ * v) := by rw [M.centralSupport_mul_self e₂]
     _ = e₁ := by rw [hqv, hv₁]
 
+/-- An operator `u ∈ M` whose initial projection `star u * u` is a star projection is a partial
+isometry, so it implements an equivalence between its initial and final projections. -/
+theorem of_isStarProjection_star_mul_self {u : H →L[ℂ] H} (hu : u ∈ M)
+    (h : IsStarProjection (star u * u)) : ProjectionEquivalent M (star u * u) (u * star u) :=
+  ⟨u, hu, ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
+    (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 h), rfl, rfl⟩
+
+/-- Cutting down by a central projection `z` preserves Murray–von Neumann equivalence:
+`p ∼ q` implies `z * p ∼ z * q`. -/
+theorem mul_left {z : H →L[ℂ] H} (hz : M.IsCentralProjection z) (h : ProjectionEquivalent M p q) :
+    ProjectionEquivalent M (z * p) (z * q) := by
+  have hp := h.isStarProjection_left
+  have hpM := h.mem_left
+  obtain ⟨v, hvM, -, hvp, hvq⟩ := h
+  have hzz : z * z = z := hz.isStarProjection.isIdempotentElem.eq
+  have hzs : star z = z := hz.isStarProjection.isSelfAdjoint.star_eq
+  have hinit : star (z * v) * (z * v) = z * p := by
+    calc star (z * v) * (z * v)
+      _ = star v * (z * z) * v := by simp only [star_mul, hzs, mul_assoc]
+      _ = z * p := by rw [hzz, ← (hz.commute (star_mem hvM)).eq, mul_assoc, hvp]
+  have hfinal : (z * v) * star (z * v) = z * q := by
+    calc z * v * star (z * v)
+      _ = z * (v * star v) * z := by simp only [star_mul, hzs, mul_assoc]
+      _ = z * q := by
+        rw [mul_assoc, ← (hz.commute (mul_mem hvM (star_mem hvM))).eq, ← mul_assoc, hzz, hvq]
+  have hu := of_isStarProjection_star_mul_self (mul_mem hz.mem hvM)
+    (hinit ▸ hz.isStarProjection.mul hp (hz.commute hpM))
+  rwa [hinit, hfinal] at hu
+
+/-- Murray–von Neumann equivalence restricts to subprojections: if `p ∼ q` and `e ≤ p` is a
+projection of `M`, then `e` is equivalent to some projection `f ≤ q`. -/
+theorem exists_le_projectionEquivalent_of_le (h : ProjectionEquivalent M p q) {e : H →L[ℂ] H}
+    (he : IsStarProjection e) (heM : e ∈ M) (hep : e ≤ p) :
+    ∃ f, f ≤ q ∧ ProjectionEquivalent M e f := by
+  have hp := h.isStarProjection_left
+  have hq := h.isStarProjection_right
+  obtain ⟨v, hvM, hv, hvp, hvq⟩ := h
+  have hinit : star (v * e) * (v * e) = e := by
+    calc star (v * e) * (v * e)
+      _ = e * (star v * v) * e := by simp only [star_mul, he.isSelfAdjoint.star_eq, mul_assoc]
+      _ = e := by rw [hvp, (he.le_iff_mul_eq_left hp).1 hep, he.isIdempotentElem.eq]
+  have hu := of_isStarProjection_star_mul_self (mul_mem hvM heM) (hinit.symm ▸ he)
+  rw [hinit] at hu
+  refine ⟨_, ?_, hu⟩
+  have hqv : q * v = v := by
+    rw [← hvq]
+    exact (ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hv).mul_star_mul_self
+  rw [hu.isStarProjection_right.le_iff_mul_eq_right hq, ← mul_assoc, ← mul_assoc, hqv]
+
 end ProjectionEquivalent
+
+/-- Murray–von Neumann subequivalence `p ≼ q` in `M`: `q` is a projection of `M`, and `p` is
+Murray–von Neumann equivalent in `M` to a projection below `q`. -/
+def ProjectionSubequivalent (M : VonNeumannAlgebra H) (p q : H →L[ℂ] H) : Prop :=
+  IsStarProjection q ∧ q ∈ M ∧ ∃ e, e ≤ q ∧ ProjectionEquivalent M p e
+
+/-- Unfolding of `VonNeumannAlgebra.ProjectionSubequivalent`: `p` is Murray–von Neumann equivalent
+in `M` to a projection `e ≤ q`, where `q` is a projection of `M`. -/
+theorem projectionSubequivalent_iff_exists_projectionEquivalent {M : VonNeumannAlgebra H}
+    {p q : H →L[ℂ] H} :
+    ProjectionSubequivalent M p q ↔
+      IsStarProjection q ∧ q ∈ M ∧ ∃ e, e ≤ q ∧ ProjectionEquivalent M p e :=
+  Iff.rfl
+
+/-- Characterization of `VonNeumannAlgebra.ProjectionSubequivalent` by an implementing partial
+isometry `v ∈ M` with initial projection `p` and final projection below `q`. -/
+theorem projectionSubequivalent_iff {M : VonNeumannAlgebra H} {p q : H →L[ℂ] H} :
+    ProjectionSubequivalent M p q ↔ IsStarProjection q ∧ q ∈ M ∧
+      ∃ v : H →L[ℂ] H, v ∈ M ∧ v.IsPartialIsometry ∧ star v * v = p ∧ v * star v ≤ q :=
+  ⟨fun ⟨hq, hqM, _, he, v, hvM, hv, hvp, hve⟩ => ⟨hq, hqM, v, hvM, hv, hvp, hve ▸ he⟩,
+    fun ⟨hq, hqM, v, hvM, hv, hvp, hvq⟩ => ⟨hq, hqM, _, hvq, v, hvM, hv, hvp, rfl⟩⟩
+
+/-- Equivalent projections are subequivalent. -/
+theorem ProjectionEquivalent.projectionSubequivalent {M : VonNeumannAlgebra H} {p q : H →L[ℂ] H}
+    (h : ProjectionEquivalent M p q) : ProjectionSubequivalent M p q :=
+  ⟨h.isStarProjection_right, h.mem_right, q, le_rfl, h⟩
+
+/-- A projection of `M` is subequivalent to every larger projection of `M`. -/
+theorem projectionSubequivalent_of_le {M : VonNeumannAlgebra H} {p q : H →L[ℂ] H}
+    (hp : IsStarProjection p) (hpM : p ∈ M) (hq : IsStarProjection q) (hqM : q ∈ M)
+    (hpq : p ≤ q) : ProjectionSubequivalent M p q :=
+  ⟨hq, hqM, p, hpq, .refl hp hpM⟩
+
+namespace ProjectionSubequivalent
+
+variable {M N : VonNeumannAlgebra H} {p q r : H →L[ℂ] H}
+
+theorem isStarProjection_left (h : ProjectionSubequivalent M p q) : IsStarProjection p :=
+  let ⟨_, _, _, _, he⟩ := h
+  he.isStarProjection_left
+
+theorem isStarProjection_right (h : ProjectionSubequivalent M p q) : IsStarProjection q :=
+  h.1
+
+theorem mem_left (h : ProjectionSubequivalent M p q) : p ∈ M :=
+  let ⟨_, _, _, _, he⟩ := h
+  he.mem_left
+
+theorem mem_right (h : ProjectionSubequivalent M p q) : q ∈ M :=
+  h.2.1
+
+/-- Reflexivity of Murray–von Neumann subequivalence on star projections in `M`. -/
+theorem refl (hp : IsStarProjection p) (hpM : p ∈ M) : ProjectionSubequivalent M p p :=
+  (ProjectionEquivalent.refl hp hpM).projectionSubequivalent
+
+/-- Murray–von Neumann subequivalence is monotone in the ambient von Neumann algebra. -/
+theorem mono (hMN : M ≤ N) (h : ProjectionSubequivalent M p q) : ProjectionSubequivalent N p q :=
+  let ⟨hq, hqM, e, he, hpe⟩ := h
+  ⟨hq, hMN hqM, e, he, hpe.mono hMN⟩
+
+/-- Transitivity of Murray–von Neumann subequivalence. -/
+theorem trans (hpq : ProjectionSubequivalent M p q) (hqr : ProjectionSubequivalent M q r) :
+    ProjectionSubequivalent M p r := by
+  obtain ⟨-, -, e, heq, hpe⟩ := hpq
+  obtain ⟨hr, hrM, f, hfr, hqf⟩ := hqr
+  obtain ⟨g, hgf, heg⟩ :=
+    hqf.exists_le_projectionEquivalent_of_le hpe.isStarProjection_right hpe.mem_right heq
+  exact ⟨hr, hrM, g, hgf.trans hfr, hpe.trans heg⟩
+
+/-- Cutting down by a central projection `z` preserves Murray–von Neumann subequivalence:
+`p ≼ q` implies `z * p ≼ z * q`. -/
+theorem mul_left {z : H →L[ℂ] H} (hz : M.IsCentralProjection z)
+    (h : ProjectionSubequivalent M p q) : ProjectionSubequivalent M (z * p) (z * q) := by
+  obtain ⟨hq, hqM, e, heq, hpe⟩ := h
+  have he := hpe.isStarProjection_right
+  have hzq := hz.isStarProjection.mul hq (hz.commute hqM)
+  have hqe : q * e = e := (he.le_iff_mul_eq_right hq).1 heq
+  refine ⟨hzq, mul_mem hz.mem hqM, z * e, ?_, hpe.mul_left hz⟩
+  rw [(hz.isStarProjection.mul he (hz.commute hpe.mem_right)).le_iff_mul_eq_right hzq]
+  -- `z` commutes with `q`, so `z * q * (z * e) = z * z * (q * e) = z * e`.
+  calc z * q * (z * e)
+    _ = z * (q * z) * e := by simp only [mul_assoc]
+    _ = z * (z * q) * e := by rw [← (hz.commute hqM).eq]
+    _ = z * e := by rw [← mul_assoc, hz.isStarProjection.isIdempotentElem.eq, mul_assoc, hqe]
+
+end ProjectionSubequivalent
 
 /-- Characterization of Murray–von Neumann equivalence `VonNeumannAlgebra.ProjectionEquivalent` in
 terms of an implementing partial isometry in `M`. -/

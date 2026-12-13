@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import TauCeti.Analysis.Convex.Segment
+import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -23,7 +24,10 @@ manifold is a local invariant property at *every* regularity, the same character
 arbitrary `n`; this file supplies them. In a convex open subset of a normed real space, these
 characterizations show that the clamped affine segment is `C^n` on `[0, 1]` at every regularity.
 In the other direction, a map out of an open submanifold that is `C^n` at a point stays `C^n`
-there after extension to the whole manifold, as for Mathlib's `ContMDiff.extend_one`.
+there after extension to the whole manifold, as for Mathlib's `ContMDiff.extend_one`. For the same
+reason a chart of the maximal atlas of `U`, extended along the inclusion, is a chart of the maximal
+atlas of `M`, so data given in every chart of `M`, such as a density, can be read in the charts of
+`U`.
 
 ## Main results
 
@@ -44,6 +48,11 @@ there after extension to the whole manifold, as for Mathlib's `ContMDiff.extend_
   `C^n` extension by `1` (or `0`) of a `C^n` map on an open submanifold whose topological support
   lies in the submanifold, and of a `C^n` family `U × N → M'` trivial outside a closed subset of
   `U` in the first factor.
+* `OpenPartialHomeomorph.lift_openEmbedding_mem_maximalAtlas`: a chart of the maximal `C^n` atlas
+  of an open submanifold `U ⊆ M`, extended along the inclusion, lies in the maximal `C^n` atlas of
+  `M`.
+* `TopologicalSpace.Opens.contMDiffAt_retraction`: the retraction of `M` onto an open subset `U`,
+  the identity on `U` and constant off `U`, is `C^n` near every point of `U`.
 * `TopologicalSpace.Opens.contMDiffOn_convexSegment`: the affine segment in a convex open subset
   of a normed real space is smooth on `[0, 1]` at every regularity.
 
@@ -204,7 +213,50 @@ theorem ContMDiff.extend_prodMap_subtypeVal_one
 
 end Extend
 
+section Chart
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] [Nonempty H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+
+/-- **Charts of an open submanifold are charts of the manifold.** A chart `e` of the maximal `C^n`
+atlas of an open subset `U ⊆ M`, extended along the inclusion `U → M`
+(`OpenPartialHomeomorph.lift_openEmbedding`), lies in the maximal `C^n` atlas of `M`. -/
+theorem OpenPartialHomeomorph.lift_openEmbedding_mem_maximalAtlas [IsManifold I n M]
+    {U : Opens M} {e : OpenPartialHomeomorph U H} (he : e ∈ IsManifold.maximalAtlas I n U) :
+    e.lift_openEmbedding U.isOpenEmbedding' ∈ IsManifold.maximalAtlas I n M := by
+  refine e.lift_openEmbedding U.isOpenEmbedding' |>.mem_maximalAtlas_of_contMDiffOn ?_
+    (contMDiff_subtypeVal.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
+  -- On `U` the extended chart is `e`, which is `C^n` on its source.
+  rintro _ ⟨x, hx, rfl⟩
+  refine ContMDiffAt.contMDiffWithinAt ?_
+  rw [← contMDiffAt_subtype_iff]
+  exact (contMDiffAt_of_mem_maximalAtlas he hx).congr_of_eventuallyEq
+    (.of_forall fun z ↦ e.lift_openEmbedding_apply U.isOpenEmbedding')
+
+end Chart
+
 namespace TopologicalSpace.Opens
+
+section Retraction
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+
+/-- **The retraction onto an open submanifold.** Near a point of an open subset `U`, the map of `M`
+onto `U` which is the identity on `U` and sends the rest of `M` to a point `x₀` is `C^n`, at every
+regularity: near the point it is the identity of `M` read in `U`. -/
+theorem contMDiffAt_retraction (U : Opens M) [DecidablePred (· ∈ U)] (x₀ : U) {y : M}
+    (hy : y ∈ U) : ContMDiffAt I I n (fun z ↦ if hz : z ∈ U then (⟨z, hz⟩ : U) else x₀) y := by
+  refine (TauCeti.ContMDiffAt.subtypeVal_comp_iff U _ y).mp ?_
+  refine contMDiffAt_id.congr_of_eventuallyEq ?_
+  filter_upwards [U.isOpen.mem_nhds hy] with y' (hy' : y' ∈ U)
+  simp [hy']
+
+end Retraction
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 variable (U : Opens F) {n : ℕ∞ω}

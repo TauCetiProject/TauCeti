@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Analysis.Complex.Pompeiu.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Complex.CauchyKernel
+import TauCeti.Analysis.Complex.Pompeiu.Holder.Basic
 import TauCeti.Analysis.Complex.Pompeiu.Parameter
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -39,6 +41,12 @@ dependence on some of the other variables and holomorphic dependence on the rest
   compact subset of the domain of `f`.
 * `TauCeti.exists_contDiff_conjWirtingerDeriv_apply_one_eventually_eq`: a local solution of
   `bar∂ g = f` near a point of the domain of `f`.
+* `TauCeti.exists_contDiff_conjWirtingerDeriv_apply_one_eq_and_norm_le`: a solution of
+  `bar∂ g = a` on a closed disc `|z - c| ≤ r` with `‖g‖ ≤ 4 R B` there, for a source bounded by
+  `B` on a larger disc `|z - c| < R`.
+* `TauCeti.exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le`: a function
+  with `‖bar∂ F‖ ≤ ε` on the disc `|z - c| < R` is within `4 R ε` of a holomorphic function on
+  every smaller closed disc.
 * `TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_one_eventually_eq_with_param`: local
   solutions of `bar∂ u = f` depending smoothly on parameters.
 * `TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_one_eventually_eq_with_holomorphic_param`:
@@ -94,6 +102,139 @@ theorem exists_contDiff_conjWirtingerDeriv_apply_one_eventually_eq {f : ℂ → 
     (isCompact_closedBall z (r / 2)).exists_contDiff_conjWirtingerDeriv_apply_one_eq hn hU
       ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hsub) hf
   exact ⟨g, hg, eventually_of_mem (Metric.closedBall_mem_nhds z (half_pos hr)) heq⟩
+
+/-! ### Bounded solutions on discs -/
+
+section Disc
+
+open Metric Function
+
+omit [CompleteSpace W] in
+/-- A cutoff `0 ≤ ψ ≤ 1` supported in `ball c R` times a function bounded by `M ≥ 0` on
+`ball c R` is bounded by `M` everywhere. -/
+private lemma norm_smul_le_of_mem_ball {ψ : ℂ → ℝ} {D : ℂ → W} {c : ℂ} {R M : ℝ} (hM : 0 ≤ M)
+    (hψ₀ : ∀ z, 0 ≤ ψ z) (hψ₁ : ∀ z, ψ z ≤ 1) (hψR : tsupport ψ ⊆ ball c R)
+    (hD : ∀ z ∈ ball c R, ‖D z‖ ≤ M) (z : ℂ) : ‖ψ z • D z‖ ≤ M := by
+  by_cases hz : z ∈ ball c R
+  · rw [norm_smul, Real.norm_of_nonneg (hψ₀ z)]
+    simpa using mul_le_mul (hψ₁ z) (hD z hz) (norm_nonneg _) zero_le_one
+  · simpa [image_eq_zero_of_notMem_tsupport fun h ↦ hz (hψR h)] using hM
+
+omit [CompleteSpace W] in
+/-- A cutoff from the closed disc `|z - c| ≤ r` to the disc `|z - c| < R`: a bump `ψ`, equal to
+one on a closed disc of radius `ψ.rIn > r` and supported in `ball c R`, such that the Cauchy
+transform of `ψ D`, for any `D` bounded by `M` on `ball c R`, is at most `4 R M` on the smaller
+disc. -/
+private lemma exists_contDiffBump_norm_cauchyTransform_smul_le {c : ℂ} {r R : ℝ} (hr : 0 ≤ r)
+    (hrR : r < R) :
+    ∃ ψ : ContDiffBump c, r < ψ.rIn ∧ tsupport ψ ⊆ ball c R ∧
+      ∀ {D : ℂ → W} {M : ℝ}, 0 ≤ M → (∀ z ∈ ball c R, ‖D z‖ ≤ M) →
+        ∀ z ∈ closedBall c r, ‖cauchyTransform (fun y ↦ ψ y • D y) z‖ ≤ 4 * R * M := by
+  let ψ : ContDiffBump c := ⟨(2 * r + R) / 3, (r + 2 * R) / 3, by linarith, by linarith⟩
+  have hψR : tsupport ψ ⊆ ball c R := by
+    rw [ψ.tsupport_eq]
+    exact closedBall_subset_ball (by simp only [ψ]; linarith)
+  refine ⟨ψ, by simp only [ψ]; linarith, hψR, fun {D M} hM hD z hz ↦ ?_⟩
+  rw [cauchyTransform_apply]
+  calc _ ≤ 2 * (ψ.rOut + r) * M := norm_pi_inv_smul_integral_sub_inv_smul_le ψ.rOut_pos.le hr
+        (fun y hy ↦ ball_subset_closedBall (ψ.support_eq ▸ support_smul_subset_left _ _ hy))
+        (norm_smul_le_of_mem_ball hM ψ.nonneg' (fun _ ↦ ψ.le_one) hψR hD) hz
+    _ ≤ 4 * R * M := by
+        have : ψ.rOut + r ≤ 2 * R := by simp only [ψ]; linarith
+        nlinarith
+
+/-- **A bounded solution of `bar∂g = a`.** If `a` is `C¹` on the disc `|z - c| < R` and bounded
+there by `B`, then on every smaller closed disc `|z - c| ≤ r` the equation `bar∂g = a` has a
+solution `g`, `C¹` on the whole plane, with `‖g‖ ≤ 4 R B` there. It is the Cauchy transform of `a`
+cut off to the disc. -/
+theorem exists_contDiff_conjWirtingerDeriv_apply_one_eq_and_norm_le
+    {a : ℂ → W} {c : ℂ} {r R B : ℝ} (hrR : r < R) (ha : ContDiffOn ℝ 1 a (ball c R))
+    (hB : ∀ z ∈ ball c R, ‖a z‖ ≤ B) :
+    ∃ g : ℂ → W, ContDiff ℝ 1 g ∧
+      ∀ z ∈ closedBall c r, conjWirtingerDeriv g z 1 = a z ∧ ‖g z‖ ≤ 4 * R * B := by
+  rcases lt_or_ge r 0 with hr | hr
+  · exact ⟨0, contDiff_const, fun z hz ↦ absurd hz (by simp [closedBall_eq_empty.2 hr])⟩
+  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB c (mem_ball_self (hr.trans_lt hrR)))
+  obtain ⟨ψ, hrψ, hψR, hψT⟩ := exists_contDiffBump_norm_cauchyTransform_smul_le (W := W) hr hrR
+  have hu : ContDiff ℝ 1 fun z ↦ ψ z • a z :=
+    ha.contDiff_smul_of_tsupport_subset isOpen_ball ψ.contDiff.contDiffOn hψR
+  have huc : HasCompactSupport fun z ↦ ψ z • a z := ψ.hasCompactSupport.smul_right
+  refine ⟨cauchyTransform _, huc.contDiff_cauchyTransform hu, fun z hz ↦ ⟨?_, hψT hB₀ hB z hz⟩⟩
+  rw [huc.conjWirtingerDeriv_cauchyTransform hu,
+    ψ.one_of_mem_closedBall (closedBall_subset_closedBall hrψ.le hz), one_smul]
+
+omit [CompleteSpace W] in
+/-- Both terms of `bar∂(ψ F)` in `conjWirtingerDeriv_smul_apply_of_tsupport_subset` are
+continuous on the whole plane. -/
+private lemma continuous_smul_conjWirtingerDeriv_and_continuous_conjWirtingerDeriv_smul
+    {ψ : ℂ → ℝ} {F : ℂ → W} {U : Set ℂ} (hU : IsOpen U) (hψ : ContDiff ℝ 1 ψ)
+    (hψU : tsupport ψ ⊆ U) (hF : ContDiffOn ℝ 1 F U) :
+    Continuous (fun z ↦ ψ z • conjWirtingerDeriv F z 1) ∧
+      Continuous (fun z ↦ conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) z 1 • F z) := by
+  have hcont : ContinuousOn (fun z ↦ conjWirtingerDeriv F z 1) U := fun z hz ↦
+    ((hF.contDiffAt (hU.mem_nhds hz)).conjWirtingerDeriv_apply (m := 0) le_rfl
+      1).continuousAt.continuousWithinAt
+  have hφ : tsupport (fun z ↦ conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) z 1) ⊆ U := by
+    refine (closure_minimal (fun z hz ↦ ?_) (isClosed_tsupport _)).trans hψU
+    by_contra hz'
+    exact hz (by simp [conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport hz'])
+  exact ⟨((contDiffOn_zero.2 hcont).contDiff_smul_of_tsupport_subset hU
+      (hψ.of_le (by norm_num)).contDiffOn hψU).continuous,
+    ((contDiffOn_zero.2 hF.continuousOn).contDiff_smul_of_tsupport_subset (𝕜 := ℂ) hU
+      (contDiffOn_zero.2 ((ofRealCLM.contDiff.comp hψ).continuous_conjWirtingerDeriv_apply
+        1).continuousOn) hφ).continuous⟩
+
+/-- **Nearly holomorphic functions are close to holomorphic ones.** If `F` is `C¹` on the disc
+`|z - c| < R` with `‖bar∂F‖ ≤ ε` there, then on every smaller closed disc `|z - c| ≤ ρ` it is
+within `4 R ε` of a function `k` analytic on that closed disc. -/
+theorem exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le
+    {F : ℂ → W} {c : ℂ} {ρ R ε : ℝ} (hρR : ρ < R) (hF : ContDiffOn ℝ 1 F (ball c R))
+    (hε : ∀ z ∈ ball c R, ‖conjWirtingerDeriv F z 1‖ ≤ ε) :
+    ∃ k : ℂ → W, AnalyticOnNhd ℂ k (closedBall c ρ) ∧
+      ∀ z ∈ closedBall c ρ, ‖F z - k z‖ ≤ 4 * R * ε := by
+  rcases lt_or_ge ρ 0 with hρ | hρ
+  · exact ⟨0, fun z hz ↦ absurd hz (by simp [closedBall_eq_empty.2 hρ]),
+      fun z hz ↦ absurd hz (by simp [closedBall_eq_empty.2 hρ])⟩
+  have hε₀ : 0 ≤ ε := (norm_nonneg _).trans (hε c (mem_ball_self (hρ.trans_lt hρR)))
+  -- A cutoff `ψ` equal to one beyond `ρ` and supported inside `ball c R`, and the two terms
+  -- `D₁ = ψ bar∂F`, small, and `D₂ = (bar∂ψ) F`, vanishing where `ψ = 1`, of `bar∂(ψ F)`.
+  obtain ⟨ψ, hρψ, hψR, hψT⟩ := exists_contDiffBump_norm_cauchyTransform_smul_le (W := W) hρ hρR
+  set D₁ : ℂ → W := fun z ↦ ψ z • conjWirtingerDeriv F z 1
+  set D₂ : ℂ → W := fun z ↦ conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) z 1 • F z with hD₂_def
+  obtain ⟨hD₁c, hD₂c⟩ := continuous_smul_conjWirtingerDeriv_and_continuous_conjWirtingerDeriv_smul
+    isOpen_ball ψ.contDiff hψR hF
+  have hcpt {D : ℂ → W} (hD : ∀ z ∉ tsupport ψ, D z = 0) : HasCompactSupport D :=
+    HasCompactSupport.intro ψ.hasCompactSupport hD
+  have hψ₀ {z : ℂ} (hz : z ∉ tsupport ψ) : ψ z = 0 := image_eq_zero_of_notMem_tsupport hz
+  have hD₁s : HasCompactSupport D₁ := hcpt fun z hz ↦ by simp [D₁, hψ₀ hz]
+  have hD₂s : HasCompactSupport D₂ := hcpt fun z hz ↦ by
+    simp [hD₂_def, conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport hz]
+  have hu : ContDiff ℝ 1 fun z ↦ ψ z • F z :=
+    hF.contDiff_smul_of_tsupport_subset isOpen_ball ψ.contDiff.contDiffOn hψR
+  have huc : HasCompactSupport fun z ↦ ψ z • F z := hcpt fun z hz ↦ by simp [hψ₀ hz]
+  -- `D₂` vanishes on the disc where `ψ = 1`, so its Cauchy transform is holomorphic there.
+  have hsupp : ball c ψ.rIn ⊆ (tsupport D₂)ᶜ := fun z hz ↦
+    notMem_tsupport_iff_eventuallyEq.2 (by
+      filter_upwards [isOpen_ball.mem_nhds hz] with y hy
+      have hone : (fun y ↦ (ψ y : ℂ)) =ᶠ[𝓝 y] fun _ ↦ 1 := by
+        filter_upwards [isOpen_ball.mem_nhds hy] with x hx
+        rw [ψ.one_of_mem_closedBall (ball_subset_closedBall hx), ofReal_one]
+      simp [hD₂_def, hone.conjWirtingerDeriv_eq])
+  refine ⟨cauchyTransform D₂, (DifferentiableOn.analyticOnNhd
+    ((differentiableOn_cauchyTransform_compl_tsupport
+      (hD₂c.integrable_of_hasCompactSupport hD₂s)).mono hsupp) isOpen_ball).mono
+      (closedBall_subset_ball hρψ), fun z hz ↦ ?_⟩
+  -- On the disc `ψ F = F` is the Cauchy transform of `D₁ + D₂`.
+  have hT := huc.cauchyTransform_conjWirtingerDeriv hu z
+  rw [show (fun z ↦ conjWirtingerDeriv (fun z ↦ ψ z • F z) z 1) = D₁ + D₂ from
+      funext fun z ↦ conjWirtingerDeriv_smul_apply_of_tsupport_subset ψ.contDiff hψR
+        (fun x hx ↦ (hF.contDiffAt (isOpen_ball.mem_nhds hx)).differentiableAt one_ne_zero) z 1,
+    cauchyTransform_add hD₁c hD₁s hD₂c hD₂s, Pi.add_apply,
+    ψ.one_of_mem_closedBall (closedBall_subset_closedBall hρψ.le hz), one_smul] at hT
+  rw [← hT, add_sub_cancel_right]
+  exact hψT hε₀ hε z hz
+
+end Disc
 
 /-! ### Local solutions of `bar∂ u = f` with parameters -/
 

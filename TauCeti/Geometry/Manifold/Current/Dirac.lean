@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Current.DegreeZero
 public import TauCeti.Geometry.Manifold.Current.Mass
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 
 /-!
 # Mass of the point current
 
-The point current evaluates the scalar coefficient of an intrinsic test zero-form at a point.
+The point current evaluates the scalar coefficient of an intrinsic test zero-form at a point:
+`dirac x s = toFunction s x` (`TauCeti.Current.dirac_apply_eq_toFunction`), so
+`dirac x (ofFunction χ) = χ x` (`TauCeti.Current.dirac_ofFunction`).
 On a Hausdorff manifold its mass is one, and its variational local mass on a set is one
 precisely at interior points of the set. At a boundary point every smooth test supported in the
 set vanishes. This accounts for the open-set hypothesis in the mass measure formula.
@@ -52,6 +55,16 @@ theorem dirac_apply (x : M) (s : TestForm I M 0) : dirac x s = TestForm.formEqui
     ContinuousLinearEquiv.coe_coe, ContinuousAlternatingMap.apply_apply]
   rw [← TestForm.formDensityDoubleDualEquiv_formEquiv_apply s x,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The Dirac current at `x` evaluates the function of a test zero-form at `x`. -/
+theorem dirac_apply_eq_toFunction (x : M) (s : TestForm I M 0) :
+    dirac x s = TestForm.toFunction s x := by
+  rw [dirac_apply, TestForm.formEquiv_apply_apply_eq_toFunction]
+
+/-- The Dirac current at `x` evaluates a compactly supported smooth function at `x`. -/
+theorem dirac_ofFunction (x : M) (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) :
+    dirac x (TestForm.ofFunction χ hχ) = χ x := by
+  rw [dirac_apply_eq_toFunction, TestForm.toFunction_ofFunction]
 
 /-- On a Hausdorff manifold, the distributional support of the unit point current is its point. -/
 @[simp]
@@ -101,30 +114,18 @@ theorem localMass_dirac_of_mem_interior [T2Space M] (hx : x ∈ interior U) :
   obtain ⟨ρ, hρ, hone, hc, hsupp, hρ₁⟩ :=
     isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset I isOpen_interior
       (singleton_subset_iff.2 hx)
-  let χ : C^∞⟮I, M; ℝ⟯ := ⟨ρ, hρ⟩
-  let η := (SmoothForm.ofFunction (I := I) (1 : C^∞⟮I, M; ℝ⟯)).toContMDiffSection
-  let α := BundleTest.ofCompactlySupported I _ _ ⟨χ • η,
-    ContMDiffSection.smul_function_mem_compactlySupported_of_hasCompactSupport χ hc η⟩
-  let s : TestForm I M 0 := TestForm.formEquiv.symm α
-  have hα (y : M) : TestForm.formEquiv s y =
-      ρ y • ContinuousAlternatingMap.constOfIsEmpty ℝ (TangentSpace I y) (Fin 0) (1 : ℝ) := by
-    simp only [s, ContinuousLinearEquiv.apply_symm_apply, α, BundleTest.coe_ofCompactlySupported,
-      ContMDiffSection.smul_apply, η, SmoothForm.toContMDiffSection_apply,
-      SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty]
-    simp only [χ, ContMDiffMap.coeFn_mk, ContMDiffMap.coe_one, Pi.one_apply]
-  have hs : closure {y | s y ≠ 0} ⊆ U := by
-    refine (closure_minimal (t := tsupport ρ) (fun y hy ↦ ?_) (isClosed_tsupport _)).trans
+  obtain ⟨χ, rfl⟩ : ∃ χ : C^∞⟮I, M; ℝ⟯, ⇑χ = ρ := ⟨⟨ρ, hρ⟩, rfl⟩
+  have hs : closure {y | TestForm.ofFunction χ hc y ≠ 0} ⊆ U := by
+    refine (closure_minimal (t := tsupport χ) (fun y hy ↦ ?_) (isClosed_tsupport _)).trans
       (hsupp.trans interior_subset)
     by_contra hn
     exact hy (TestForm.formEquiv_apply_eq_zero_iff.1 (by
-      rw [hα, image_eq_zero_of_notMem_tsupport hn, zero_smul]))
+      rw [TestForm.formEquiv_ofFunction, image_eq_zero_of_notMem_tsupport hn, zero_smul]))
   have hb := eNorm_apply_le_localMass (T := dirac x) hs fun y ↦ by
-    rw [hα, norm_smul_of_nonneg (hρ₁ y).1
-      (ContinuousAlternatingMap.constOfIsEmpty ℝ (TangentSpace I y) (Fin 0) (1 : ℝ)),
-      ContinuousAlternatingMap.norm_constOfIsEmpty, norm_one, mul_one]
+    rw [TestForm.norm_formEquiv_ofFunction, abs_of_nonneg (hρ₁ y).1]
     exact (hρ₁ y).2
-  simpa only [dirac_apply, hα, hone.self_of_nhdsSet x (mem_singleton x), one_smul,
-    ContinuousAlternatingMap.constOfIsEmpty_apply, eNorm_one] using hb
+  simpa only [dirac_apply, TestForm.formEquiv_ofFunction_apply,
+    hone.self_of_nhdsSet x (mem_singleton x), eNorm_one] using hb
 
 /-- The unit point current has mass one. -/
 @[simp]

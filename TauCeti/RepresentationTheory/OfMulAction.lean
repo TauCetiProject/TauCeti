@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 
 /-!
 # Commuting permutation representations and invariants of permutation representations
@@ -53,6 +54,8 @@ Galois group.
   subgroup gives the permutation representation of the subgroup.
 * `Representation.IntertwiningMap.coeff_ofMulAction_single_smul`: the matrix entries of an
   intertwining map between permutation representations are invariant under the diagonal action.
+* `MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single`: on `k[X]`, `a ∈ k[G]` sends `r [x]` to
+  `∑_g r a(g) [g • x]`.
 * `TauCeti.single_mul_eq_smul_ofMulAction`: on `k[G]`, left multiplication by a monomial
   `single g c` is `c` times the left regular action of `g`.
 * `Representation.leftRegular_apply_eq_single_mul`: the left regular action of `g` is left
@@ -170,6 +173,25 @@ theorem _root_.Representation.IntertwiningMap.coeff_ofMulAction_single_smul {G Y
     (φ (MonoidAlgebra.single (g • s) 1)).coeff (g • t) =
       (φ (MonoidAlgebra.single s 1)).coeff t := by
   rw [← ofMulAction_single, φ.isIntertwining, coeff_ofMulAction, inv_smul_smul]
+
+section AsAlgebraHom
+
+variable {k G : Type*} [CommSemiring k] [Monoid G] [MulAction G X]
+
+/-- On the permutation representation of `G` on `k[X]`, `a = ∑_g a(g) g ∈ k[G]` sends `r [x]` to
+`∑_g r a(g) [g • x]`. -/
+theorem _root_.MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single (a : MonoidAlgebra k G)
+    (x : X) (r : k) :
+    ((ofMulAction k G X).asAlgebraHom a (MonoidAlgebra.single x r)).coeff =
+      r • Finsupp.mapDomain (· • x) a.coeff := by
+  induction a using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp [ha, hb, Finsupp.mapDomain_add]
+  | single g c =>
+    simp [asAlgebraHom_single, Finsupp.mapDomain_single, ofMulAction_single,
+      MonoidAlgebra.smul_single, Finsupp.smul_single, mul_comm]
+
+end AsAlgebraHom
 
 section LeftRegular
 
@@ -345,13 +367,13 @@ private noncomputable def invariantsFiniteOrbitEquiv :
       exact coeff_smul_of_forall_ofMulAction_eq v.property g _)
     (((v : k[X]).coeff.support.finite_toSet.image (Quotient.mk (orbitRel I X))).subset
       fun ω hω ↦ by
-        induction ω using Quotient.inductionOn' with
+        induction ω using Quotient.inductionOn with
         | h x => exact ⟨x, Finsupp.mem_support_iff.2 hω, rfl⟩)
   map_add' v w := Finsupp.ext fun ⟨ω, _⟩ ↦ by
-    induction ω using Quotient.inductionOn' with
+    induction ω using Quotient.inductionOn with
     | h x => simp [Finsupp.ofSupportFinite_coe, Quotient.liftOn'_mk'']
   map_smul' r v := Finsupp.ext fun ⟨ω, _⟩ ↦ by
-    induction ω using Quotient.inductionOn' with
+    induction ω using Quotient.inductionOn with
     | h x => simp [Finsupp.ofSupportFinite_coe, Quotient.liftOn'_mk'']
   invFun c := ⟨ofCoeff (Finsupp.ofSupportFinite (fun x ↦ c.extendDomain ⟦x⟧)
       ((c.support.finite_toSet.biUnion fun ω _ ↦ ω.property).subset fun x hx ↦ by
@@ -369,7 +391,7 @@ private noncomputable def invariantsFiniteOrbitEquiv :
     · simp [Finsupp.ofSupportFinite_coe, Quotient.liftOn'_mk'']
     · exact (coeff_eq_zero_of_mem_invariants_of_infinite v.property h).symm
   right_inv c := Finsupp.ext fun ⟨ω, hω⟩ ↦ by
-    induction ω using Quotient.inductionOn' with
+    induction ω using Quotient.inductionOn with
     | h x =>
       have hx : (orbit I x).Finite := hω
       simp [Finsupp.ofSupportFinite_coe, Quotient.liftOn'_mk'', hx]

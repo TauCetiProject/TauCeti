@@ -233,13 +233,13 @@ noncomputable def curvedToDGFunctor :
   EnrichedFunctor.ofDGMap CurvedDGRightModuleCat.toDG
     (fun {M N} n ↦ (toCurvedDGHomLinearEquiv M.toDG N.toDG n).symm.toLinearMap)
     (fun {M N} n f ↦ (toCurvedDGHomLinearEquiv M.toDG N.toDG (n + 1)).injective <| by
-      simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         toCurvedDGHomLinearEquiv_dgDifferential])
     (fun M ↦ (toCurvedDGHomLinearEquiv M.toDG M.toDG 0).injective <| by
-      simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         toCurvedDGHomLinearEquiv_dgId])
     (fun {M _ P _ _ n} f g hpq ↦ (toCurvedDGHomLinearEquiv M.toDG P.toDG n).injective <| by
-      simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         toCurvedDGHomLinearEquiv_dgComp])
 
 /-- The inverse differential graded functor sends a curved module of curvature zero to the same

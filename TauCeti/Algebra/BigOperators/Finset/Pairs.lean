@@ -14,6 +14,8 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Ring
+import TauCeti.Logic.Equiv.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
@@ -43,6 +45,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 
 * `TauCeti.sum_fin_product_eq_sum_antidiagonal`: a sum over the pairs of `Fin n × Fin n` with
   coordinate sum `d < n`, as a sum over the antidiagonal `antidiagonal d` in `ℕ × ℕ`.
+* `TauCeti.sum_finStrictUpper_eq_sum_range_sum_Ico`: a sum over the strictly increasing pairs of
+  `Fin n` as the iterated sum over `i < n` and `i < j < n`.
 * `TauCeti.sum_symmetric_pairs`: a symmetric double sum is its diagonal plus twice the sum
   over strictly increasing pairs.
 * `TauCeti.sum_univ_prod_eq_sum_lt_add_swap`: a sum over all ordered pairs of a function vanishing
@@ -80,6 +84,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 * `TauCeti.sum_sum_Ioi_append_of_mul`: the same for a pairing turning products into sums.
 * `TauCeti.prod_prod_Ioi_scale`: scaling all entries of a pair product for a symmetric
   bimultiplicative pairing.
+* `TauCeti.finStrictUpperSuccEquiv`: splits the strictly upper positions into the first row
+  and the trailing strictly upper positions.
 * `TauCeti.strictUpperEquivNat`: the column-order enumeration `StrictUpper ≃ ℕ`, sending `(i, j)`
   to `j.choose 2 + i`; its restriction `TauCeti.finStrictUpperEquiv` to `FinStrictUpper n` has
   range `Fin (n.choose 2)`, so `FinStrictUpper n` has `n.choose 2` elements
@@ -143,6 +149,23 @@ theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] 
   simp_rw [sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_add_distrib, sum_sum_Iio_eq_sum_sum_Ioi]
   rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => hf j i, two_nsmul]
 
+/-- Expanding `(∑ᵢ rᵢ) (∑ᵢ rᵢ²)` into its diagonal `∑ᵢ rᵢ³` and the strictly increasing pairs,
+each pair `i < j` contributing `(rᵢ + rⱼ) rᵢ rⱼ`. -/
+theorem sum_mul_sum_sq_eq_sum_pow_three_add_sum_sum_Ioi {ι R : Type*} [Fintype ι]
+    [LinearOrder ι] [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [CommSemiring R]
+    (r : ι → R) :
+    (∑ i, r i) * ∑ i, r i ^ 2 = ∑ i, r i ^ 3 + ∑ i, ∑ j ∈ Ioi i, (r i + r j) * r i * r j := by
+  have hsplit (i : ι) : ∑ j, r i * r j ^ 2 =
+      r i ^ 3 + ((∑ j ∈ Ioi i, r i * r j ^ 2) + ∑ j ∈ Iio i, r i * r j ^ 2) := by
+    rw [← add_sum_erase _ _ (mem_univ i), sum_erase_univ_eq_sum_Ioi_add_sum_Iio]
+    ring
+  rw [sum_mul_sum]
+  simp_rw [hsplit, sum_add_distrib]
+  rw [sum_sum_Iio_eq_sum_sum_Ioi fun i j ↦ r i * r j ^ 2, ← sum_add_distrib]
+  exact congrArg _ (sum_congr rfl fun i _ ↦ by
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun j _ ↦ by ring)
+
 /-- Pairing a weight `w` against the antisymmetric difference `(∑_{j > i} g i j) - ∑_{j < i} g j i`
 folds onto strictly increasing index pairs as `∑_{i < j} (w i - w j) * g i j`. -/
 theorem sum_mul_sum_Ioi_sub_sum_Iio {ι R : Type*} [Fintype ι] [Preorder ι]
@@ -161,6 +184,63 @@ open Finset
 
 /-- Strictly increasing pairs of indices in `Fin n`. -/
 abbrev FinStrictUpper (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
+
+/-- A sum over the strictly increasing pairs `i < j` of `Fin n` is the iterated sum over `i < n`
+and `i < j < n`. -/
+theorem sum_finStrictUpper_eq_sum_range_sum_Ico {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (f : ℕ → ℕ → M) :
+    ∑ p : FinStrictUpper n, f p.val.1 p.val.2 = ∑ i ∈ range n, ∑ j ∈ Ico (i + 1) n, f i j := by
+  classical
+  rw [← Finset.sum_subtype (univ.filter fun x : Fin n × Fin n ↦ x.1 < x.2)
+      (by simp) (fun x : Fin n × Fin n ↦ f x.1 x.2),
+    Finset.sum_filter, Fintype.sum_prod_type]
+  simp only [Fin.lt_def]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ ∑ j : Fin n, if i < (j : ℕ) then f i j else 0)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ if i < j then f i j else 0), ← Finset.sum_filter]
+  congr 1
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
+  omega
+
+/-- The strictly upper positions in size `n + 1` consist of the first row off the diagonal
+and the strictly upper positions in the trailing block. -/
+noncomputable def finStrictUpperSuccEquiv (n : ℕ) :
+    Fin n ⊕ FinStrictUpper n ≃ FinStrictUpper (n + 1) :=
+  Equiv.ofBijective
+    (Sum.elim (fun j ↦ ⟨(0, j.succ), Fin.succ_pos j⟩)
+      (fun p ↦ ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.mpr p.prop⟩))
+    (by
+      constructor
+      · intro x y h
+        have h₁ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.1) h
+        have h₂ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.2) h
+        cases x <;> cases y
+        · exact congrArg Sum.inl (Fin.succ_inj.mp h₂)
+        · exact ((Fin.succ_pos _).ne' h₁.symm).elim
+        · exact ((Fin.succ_pos _).ne' h₁).elim
+        · exact congrArg Sum.inr (Subtype.ext (Prod.ext (Fin.succ_inj.mp h₁) (Fin.succ_inj.mp h₂)))
+      · rintro ⟨⟨i, j⟩, h⟩
+        induction i using Fin.cases with
+        | zero =>
+          induction j using Fin.cases with
+          | zero => exact (lt_irrefl _ h).elim
+          | succ j => exact ⟨Sum.inl j, rfl⟩
+        | succ i =>
+          induction j using Fin.cases with
+          | zero => exact (Fin.not_lt_zero _ h).elim
+          | succ j => exact ⟨Sum.inr ⟨(i, j), Fin.succ_lt_succ_iff.mp h⟩, rfl⟩)
+
+@[simp]
+theorem finStrictUpperSuccEquiv_inl {n : ℕ} (j : Fin n) :
+    finStrictUpperSuccEquiv n (.inl j) = ⟨(0, j.succ), Fin.succ_pos j⟩ :=
+  (rfl)
+
+@[simp]
+theorem finStrictUpperSuccEquiv_inr {n : ℕ} (p : FinStrictUpper n) :
+    finStrictUpperSuccEquiv n (.inr p) =
+      ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.mpr p.prop⟩ :=
+  (rfl)
 
 /-- A sum over bounded pairs of indices of total degree less than the bound equals the
 antidiagonal sum, provided the summands agree under the natural-index coercions. -/
@@ -628,5 +708,37 @@ theorem sum_finStrictUpper_eq_sum_range {E : Type*} [AddCommMonoid E]
     _ = _ := Fin.sum_univ_eq_sum_range (fun k ↦ f (strictUpperEquivNat.symm k)) (n.choose 2)
 
 end StrictUpper
+
+/-- For an adjacent exchange, the products over increasing pairs before and after the exchange
+share a common product, with only the factor at the exchanged pair differing. No cancellation
+or nonvanishing assumption is needed. -/
+theorem exists_prod_lt_comp_swap {α M : Type*} [Fintype α] [LinearOrder α] [CommMonoid M]
+    (F : α → α → M) {a b : α} (hab : a ⋖ b) : ∃ R : M,
+      (∏ p : α × α, if p.1 < p.2 then F (Equiv.swap a b p.1) (Equiv.swap a b p.2)
+        else 1) = F b a * R ∧
+      (∏ p : α × α, if p.1 < p.2 then F p.1 p.2 else 1) = F a b * R := by
+  classical
+  set σ := Equiv.swap a b
+  set f : α × α → M := fun p => if p.1 < p.2 then F p.1 p.2 else 1
+  set g : α × α → M := fun p => if σ p.1 < σ p.2 then F p.1 p.2 else 1
+  set s := (Finset.univ.erase (a, b)).erase (b, a)
+  have hsplit (H : α × α → M) :
+      ∏ p, H p = H (a, b) * (H (b, a) * ∏ p ∈ s, H p) := by
+    rw [Finset.mul_prod_erase _ _ (by simp [hab.lt.ne']),
+      Finset.mul_prod_erase _ _ (Finset.mem_univ _)]
+  have hg : (∏ p : α × α, if p.1 < p.2 then F (σ p.1) (σ p.2) else 1) = ∏ p, g p := by
+    rw [← (Equiv.prodCongr σ σ).prod_comp]
+    simp only [Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, σ, Equiv.swap_apply_self, g]
+  have hfg : ∀ p ∈ s, g p = f p := fun p hp => by
+    simp only [s, Finset.mem_erase, ne_eq, Finset.mem_univ, and_true] at hp
+    simp only [f, g, σ, Equiv.swap_apply_lt_swap_apply_iff hab
+      (fun h' => hp.2 (Prod.ext h'.1 h'.2)) (fun h' => hp.1 (Prod.ext h'.1 h'.2))]
+  refine ⟨∏ p ∈ s, f p, ?_, ?_⟩
+  · rw [hg, hsplit g, Finset.prod_congr rfl hfg]
+    simp [g, σ, hab.lt, hab.lt.not_gt]
+  -- Fold the local abbreviation f to apply the common product decomposition.
+  · change (∏ p, f p) = _
+    rw [hsplit]
+    simp [f, hab.lt, hab.lt.not_gt]
 
 end TauCeti

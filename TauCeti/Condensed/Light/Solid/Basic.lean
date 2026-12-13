@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Local
 public import TauCeti.Condensed.Light.NullSequence.Basic
+public import TauCeti.Condensed.Light.NullSequence.Sections
 public import TauCeti.Condensed.Light.InternalHom.Basic
 
 import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
@@ -131,6 +132,55 @@ lemma isLightSolid_iff_bijective (M : LightCondMod R) :
     exact (h S).mp ((ConcreteCategory.isIso_iff_bijective _).mp (hs (Opposite.op S)))
   · intro hs S
     exact (ConcreteCategory.isIso_iff_bijective _).mpr ((h S.unop).mpr (hs S.unop))
+
+/-- Solidity in sections: for every light profinite family `b` of null sequences in `M`, the
+difference equation `x n - x (n + 1) = b n` has exactly one solution `x` among the families of
+null sequences. Families over `S` are sections on `ℕ∪{∞} × S` vanishing on `{∞} × S`. -/
+theorem isLightSolid_iff_existsUnique (M : LightCondMod R) :
+    IsLightSolid M ↔ ∀ (S : LightProfinite.{u}) (b : M.obj.obj (Opposite.op (liftedSequence ⊗ S))),
+      M.obj.map (inftyPoint ▷ S).op b = 0 →
+        ∃! x : M.obj.obj (Opposite.op (liftedSequence ⊗ S)),
+          M.obj.map (inftyPoint ▷ S).op x = 0 ∧ x - M.obj.map (natShift ▷ S).op x = b := by
+  rw [isLightSolid_iff_bijective]
+  refine forall_congr' fun S ↦ ?_
+  let e := nullSeqTensorFreeHomEquiv R S M
+  -- The comparison turns the difference of maps into the difference of sections.
+  have he (g : nullSeq R ⊗ (free R).obj S.toCondensed ⟶ M) :
+      (e (g - nullShift R ▷ _ ≫ g)).val = (e g).val - M.obj.map (natShift ▷ S).op (e g).val := by
+    rw [map_sub, AddSubgroup.coe_sub, nullSeqTensorFreeHomEquiv_nullShift_val]
+  have hker (x : M.obj.obj (Opposite.op (liftedSequence ⊗ S))) :
+      x ∈ (M.obj.map (inftyPoint ▷ S).op).hom.toAddMonoidHom.ker ↔
+        M.obj.map (inftyPoint ▷ S).op x = 0 := AddMonoidHom.mem_ker
+  constructor
+  · intro h b hb
+    obtain ⟨g, hg⟩ := h.2 (e.symm ⟨b, (hker b).mpr hb⟩)
+    beta_reduce at hg
+    have hgb : (e g).val - M.obj.map (natShift ▷ S).op (e g).val = b := by
+      rw [← he, hg, AddEquiv.apply_symm_apply]
+    refine ⟨(e g).val, ⟨(hker _).mp (e g).property, hgb⟩, fun y ⟨hy, hyb⟩ ↦ ?_⟩
+    have hy' : e.symm ⟨y, (hker y).mpr hy⟩ = g := h.1 <| e.injective <| Subtype.ext <| by
+      beta_reduce
+      rw [he, he, AddEquiv.apply_symm_apply, hgb, hyb]
+    rw [← hy', AddEquiv.apply_symm_apply]
+  · intro h
+    refine ⟨fun g g' hgg' ↦ e.injective (Subtype.ext ?_), fun c ↦ ?_⟩
+    · beta_reduce at hgg'
+      obtain ⟨x, -, hx⟩ := h (e (g - nullShift R ▷ _ ≫ g)).val ((hker _).mp (e _).property)
+      rw [hx _ ⟨(hker _).mp (e g).property, (he g).symm⟩,
+        hx _ ⟨(hker _).mp (e g').property, by rw [hgg', he]⟩]
+    · obtain ⟨x, ⟨hx, hxc⟩, -⟩ := h (e c).val ((hker _).mp (e c).property)
+      refine ⟨e.symm ⟨x, (hker x).mpr hx⟩, e.injective (Subtype.ext ?_)⟩
+      beta_reduce
+      rw [he, AddEquiv.apply_symm_apply, hxc]
+
+/-- In a solid module, families of null sequences are determined by their differences. -/
+lemma IsLightSolid.eq_of_sub_map_natShift_eq {M : LightCondMod R} (hM : IsLightSolid M)
+    {S : LightProfinite.{u}} {x y : M.obj.obj (Opposite.op (liftedSequence ⊗ S))}
+    (hx : M.obj.map (inftyPoint ▷ S).op x = 0) (hy : M.obj.map (inftyPoint ▷ S).op y = 0)
+    (h : x - M.obj.map (natShift ▷ S).op x = y - M.obj.map (natShift ▷ S).op y) : x = y := by
+  obtain ⟨z, -, hz⟩ := (isLightSolid_iff_existsUnique M).mp hM S
+    (y - M.obj.map (natShift ▷ S).op y) (by rw [map_sub, map_inftyPoint_map_natShift, hy, sub_zero])
+  exact (hz x ⟨hx, h⟩).trans (hz y ⟨hy, rfl⟩).symm
 
 /-- Uncurrying turns postcomposition with the internal null-sequence difference into
 precomposition with one minus the whiskered null shift. -/

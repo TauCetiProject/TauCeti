@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
+import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Convex.SchauderFixedPoint
 import TauCeti.Analysis.PDE.DirichletProblem.ContinuousDependence
@@ -427,8 +428,8 @@ theorem continuous_value_frozenSolution
   refine tendsto_of_subseq_tendsto fun ns hns => ?_
   obtain ⟨ms, -, hms⟩ := (tendstoInMeasure_of_tendsto_Lp (hv.comp hns)).exists_seq_tendsto_ae
   refine ⟨ms, ?_⟩
-  simp only [Function.comp_def, ← W1p.valueL_apply]
-  refine (W1p.valueL.continuous.tendsto _).comp (tendsto_frozenSolution (A' := fun _ => A)
+  simp only [Function.comp_def]
+  refine (W1p.value.continuous.tendsto _).comp (tendsto_frozenSolution (A' := fun _ => A)
     (g' := fun _ => g) (ℓ' := fun _ => ℓ) hA hAm hAc (fun _ => hA) (fun _ => hAm) (fun _ => hAc)
     hΩ (Lp.aestronglyMeasurable v) (fun _ => Lp.aestronglyMeasurable _) ?_ tendsto_const_nhds
     tendsto_const_nhds)
@@ -470,7 +471,7 @@ theorem isCompact_closure_range_value_frozenSolution
     exact (norm_frozenSolution_sub_le hA hAm hAc hball g ℓ (Lp.aestronglyMeasurable v)).trans_lt
       (lt_add_one _)
   refine ⟨W1p0.valueL w, subset_closure ⟨w, mem_ball_zero_iff.2 hw, rfl⟩, ?_⟩
-  rw [W1p0.valueL_apply, Submodule.coe_mk, W1p.value_sub]
+  rw [W1p0.valueL_apply, Submodule.coe_mk, map_sub]
   exact add_sub_cancel _ _
 
 /-- **Existence for the quasilinear Dirichlet problem.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set and

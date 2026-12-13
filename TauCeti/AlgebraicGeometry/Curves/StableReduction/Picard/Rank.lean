@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Picard.Basic
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Span.Primitive
 
 /-!

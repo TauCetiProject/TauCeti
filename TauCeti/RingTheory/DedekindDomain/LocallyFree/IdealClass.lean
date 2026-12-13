@@ -119,18 +119,21 @@ variable (A) in
 /-- The homomorphism `[I] ↦ [I] - [A]` from the ideal class group to projective `K₀(A)`. -/
 noncomputable def idealClassHom :
     Additive (ClassGroup A) →+ SplitK0.{u} (finiteProjectiveModules A).FullSubcategory :=
-  (QuotientGroup.lift (toPrincipalIdeal A (FractionRing A)).range
+  ((QuotientGroup.lift (toPrincipalIdeal A (FractionRing A)).range
     (fractionalIdealClassHom A (FractionRing A)) (by
       rintro _ ⟨x, rfl⟩
-      exact congrArg Multiplicative.ofAdd (classOf_toPrincipalIdeal x))).toAdditiveLeft
+      exact congrArg Multiplicative.ofAdd (classOf_toPrincipalIdeal x))).comp
+    (ClassGroup.equiv (FractionRing A)).toMonoidHom).toAdditiveLeft
 
 /-- The ideal-class homomorphism evaluated on an invertible fractional ideal. -/
 @[simp]
 theorem idealClassHom_mk (I : (FractionalIdeal A⁰ K)ˣ) :
     idealClassHom A (Additive.ofMul (ClassGroup.mk K I)) =
       classOf A (I : FractionalIdeal A⁰ K) 1 := by
-  rw [← ClassGroup.mk_canonicalEquiv (K := K) (FractionRing A) I, ← ClassGroup.Quot_mk_eq_mk]
-  refine (congrArg Multiplicative.toAdd (QuotientGroup.lift_quot_mk _ _ _)).trans ?_
+  -- Pass to the quotient over `FractionRing A` through `ClassGroup.equiv`.
+  simp only [idealClassHom, MonoidHom.toAdditiveLeft_apply_apply, toMul_ofMul,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ClassGroup.equiv_mk, QuotientGroup.mk'_apply,
+    QuotientGroup.lift_mk]
   -- Changing the fraction field is an isomorphism of `A`-modules on each fractional ideal.
   let g := IsLocalization.algEquiv A⁰ K (FractionRing A)
   refine (classOf_congr ?_ 1).symm

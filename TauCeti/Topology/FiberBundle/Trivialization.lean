@@ -11,7 +11,9 @@ public import Mathlib.Topology.FiberBundle.Basic
 # Preferred trivializations and disjoint unions of trivializations
 
 Near a point `v₀` of the total space of a fibre bundle, every point lies over the base set of the
-preferred trivialization at the base point `v₀.proj`, so it can be read in that trivialization.
+preferred trivialization at the base point `v₀.proj`, so it can be read in that trivialization;
+likewise near a point `b` of the base, every point lies in the base set of the preferred
+trivialization at `b`.
 A compact subset of the total space lies over finitely many preferred trivializing base sets.
 An arbitrary family of trivializations over pairwise disjoint open base sets glues to one
 trivialization over their union, with the same forward and inverse maps on each constituent.
@@ -32,6 +34,8 @@ fibre is a bijection onto the base.
 
 * `Bundle.TotalSpace.eventually_proj_mem_baseSet_trivializationAt`: near `v₀`, points lie over
   the base set of the trivialization at `v₀.proj`.
+* `FiberBundle.eventually_mem_baseSet_trivializationAt`: near a base point `b`, points lie in the
+  base set of the trivialization at `b`.
 * `IsCompact.exists_finset_subset_preimage_biUnion_baseSet`: a compact subset of the total
   space lies over a finite union of preferred trivializing base sets.
 * `TauCeti.continuous_of_forall_exists_trivialization`: a locally trivial map is continuous.
@@ -46,6 +50,8 @@ fibre is a bijection onto the base.
 * `Bundle.Trivialization.isOpen_preimage`: the preimage under `proj` of an open subset of
   `e.baseSet` is open.
 * `Bundle.Trivialization.eq_of_apply_eq`: a trivialization is injective over its base set.
+* `Bundle.Trivialization.eq_of_proj_eq_of_snd_eq`: two points over the base set with the same
+  projection and fibre coordinate are equal.
 * `Bundle.Trivialization.coe_restrOpen`, `Bundle.Trivialization.coe_restrOpen_symm`,
   `Bundle.Trivialization.restrOpen_baseSet`: the restriction of a trivialization to an open set of
   the base keeps its forward and inverse maps and intersects its base set with that set.
@@ -216,6 +222,13 @@ theorem eq_of_apply_eq (e : Trivialization F proj) {a b : Z} (ha : proj a ∈ e.
     (hb : proj b ∈ e.baseSet) (h : e a = e b) : a = b :=
   e.toOpenPartialHomeomorph.injOn (e.mem_source.2 ha) (e.mem_source.2 hb) h
 
+/-- Two points over `e.baseSet` with the same projection and the same fibre coordinate under a
+trivialization `e` are equal. -/
+theorem eq_of_proj_eq_of_snd_eq (e : Trivialization F proj) {a b : Z} (ha : proj a ∈ e.baseSet)
+    (hp : proj a = proj b) (hs : (e a).2 = (e b).2) : a = b := by
+  have hb : proj b ∈ e.baseSet := hp ▸ ha
+  exact e.eq_of_apply_eq ha hb <| by rw [← e.mk_proj_snd' ha, ← e.mk_proj_snd' hb, hp, hs]
+
 section Equivariant
 
 open MulOpposite
@@ -329,6 +342,12 @@ namespace FiberBundle
 
 variable {B F : Type*} [TopologicalSpace B] [TopologicalSpace F] {E : B → Type*}
   [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+
+variable (F E) in
+/-- Near a point `b` of the base, every point lies in the base set of the trivialization at `b`. -/
+theorem eventually_mem_baseSet_trivializationAt (b : B) :
+    ∀ᶠ y in 𝓝 b, y ∈ (trivializationAt F E b).baseSet :=
+  (trivializationAt F E b).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E b)
 
 variable (F E) in
 /-- The projection of a fibre bundle is locally trivial, through the trivializations at the points

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Finite-rank vector bundles: products of fibres and maps between fibres
@@ -14,12 +15,15 @@ public import Mathlib.Topology.VectorBundle.FiniteDimensional
 For a vector bundle `E` with finite-dimensional model fibre `F` and finitely many base points
 `x : ι → B`, the product `Π i, E (x i)` of the fibres is finite-dimensional
 (`VectorBundle.finiteDimensional_pi`), of dimension `Nat.card ι * finrank R F`
-(`VectorBundle.finrank_pi`).
+(`VectorBundle.finrank_pi`). The fibres are also finite-dimensional over every division ring over
+which the scalars are finite-dimensional, such as `ℝ` for a complex vector bundle
+(`VectorBundle.finiteDimensional_of_isScalarTower`).
 
 A bijective linear map between the fibres `E x → E' x` of two vector bundles forces their model
 fibres to have the same rank (`TauCeti.finrank_eq_of_bijective_fiber`), and if the zero map
 `E x → E' x` is bijective, both model fibres are zero
-(`TauCeti.subsingleton_of_bijective_zero_fiber`).
+(`TauCeti.subsingleton_of_bijective_zero_fiber`). Complementary subspaces of a fibre have ranks
+adding up to that of the model fibre (`TauCeti.finrank_add_finrank_eq_of_isCompl`).
 -/
 
 public section
@@ -52,6 +56,15 @@ protected theorem finrank_pi {ι : Type*} [Finite ι] (x : ι → B) :
   have := Fintype.ofFinite ι
   have (i : ι) : FiniteDimensional R (E (x i)) := VectorBundle.finiteDimensional R F E (x i)
   simp [Module.finrank_pi_fintype, VectorBundle.finrank_eq R F E, Nat.card_eq_fintype_card]
+
+/-- The fibres of a finite-rank vector bundle over `R` are finite-dimensional over every division
+ring `K` over which `R` is finite-dimensional, for instance over `ℝ` for a complex vector
+bundle. -/
+protected theorem finiteDimensional_of_isScalarTower (K : Type*) [DivisionRing K] [Module K R]
+    [Module.Finite K R] [(x : B) → Module K (E x)] [∀ x, IsScalarTower K R (E x)] (b : B) :
+    FiniteDimensional K (E b) :=
+  have := VectorBundle.finiteDimensional R F E b
+  Module.Finite.trans R (E b)
 
 end VectorBundle
 
@@ -87,5 +100,23 @@ theorem subsingleton_of_bijective_zero_fiber (x : B)
     simp⟩
   exact ⟨(VectorBundle.continuousLinearEquivAt R F E x).symm.toEquiv.subsingleton,
     (VectorBundle.continuousLinearEquivAt R F' E' x).symm.toEquiv.subsingleton⟩
+
+end TauCeti
+
+namespace TauCeti
+
+open Bundle Module
+
+variable {R B : Type*} (F : Type*) {E : B → Type*} [NontriviallyNormedField R] [TopologicalSpace B]
+  [NormedAddCommGroup F] [NormedSpace R F] [FiniteDimensional R F]
+  [TopologicalSpace (TotalSpace F E)] [(x : B) → TopologicalSpace (E x)] [FiberBundle F E]
+  [(x : B) → AddCommGroup (E x)] [(x : B) → Module R (E x)] [VectorBundle R F E]
+
+/-- Complementary subspaces of a fibre of a finite-rank vector bundle have ranks adding up to that
+of the model fibre. -/
+theorem finrank_add_finrank_eq_of_isCompl {y : B} {p q : Submodule R (E y)} (h : IsCompl p q) :
+    finrank R p + finrank R q = finrank R F := by
+  have := VectorBundle.finiteDimensional R F E y
+  rw [Submodule.finrank_add_eq_of_isCompl h, VectorBundle.finrank_eq R F E y]
 
 end TauCeti

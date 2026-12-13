@@ -86,7 +86,7 @@ theorem le_comap_toAlgHom_of_mem_stabilizer {A S G : Type*} [CommSemiring A] [Se
     I ≤ I.comap (MulSemiringAction.toAlgHom A S g) := by
   have hg' : g • I = I := MulAction.mem_stabilizer_iff.mp hg
   intro s hs
-  rw [mem_comap, MulSemiringAction.toAlgHom_apply, ← hg']
+  rw [mem_comap, RingHom.coe_coe, MulSemiringAction.toAlgHom_apply, ← hg']
   exact smul_mem_pointwise_smul g s I hs
 
 /-- **Contraction intertwines pointwise actions.** If `σ` acting on `A` and `δ` acting on `B` are

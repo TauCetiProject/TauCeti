@@ -97,6 +97,9 @@ bijective, by Lefschetz duality and by Poincaré duality of `∂X`; at the ends 
   of the ladder between the long exact cohomology and homology sequences of `(X, ∂X)`,
   `[X, ∂X] ⌢ δβ = i_*([∂X] ⌢ β)`, `[X, ∂X] ⌢ j^*β = j_*([X, ∂X] ⌢ β)` and
   `∂([X, ∂X] ⌢ α) = (-1)ᵖ [∂X] ⌢ α|_{∂X}`.
+* **Poincaré duality of the boundary**, capping with `[∂X] = ∂[X, ∂X]`, when the boundary is a
+  manifold, is
+  `TauCeti.HomologicalOrientation.bijective_singularCapAddHom_singularHomologyδ_fundamentalClassRel`
 * `TauCeti.HomologicalOrientation.bijective_absoluteCapFundamentalClassRel`: **Lefschetz duality
   for absolute cohomology**, when the boundary is a manifold, and
   `TauCeti.HomologicalOrientation.isIso_absoluteCapFundamentalClassRel` as an isomorphism.
@@ -613,6 +616,39 @@ private lemma surjective_absoluteCapFundamentalClassRel_of_bijective {m : ℕ} (
 
 end Absolute
 
+/-- The collared boundary `∂X = f(N)` with the charts of `N`, transported along the homeomorphism
+`N ≃ₜ ∂X` induced by the embedding `f`. -/
+private abbrev boundaryChartedSpace (F : Type) [TopologicalSpace F] [ChartedSpace F N] :
+    ChartedSpace F ↥((range ι)ᶜ : Set X) :=
+  (hf.isEmbedding.toHomeomorph.trans
+    (Homeomorph.setCongr (by rw [hιf, compl_compl]))).chartedSpace
+
+omit [T2Space X] [T2Space M] in
+include hι in
+/-- The boundary `∂X = X ∖ ι(M)` is compact, being closed in the compact space `X`. -/
+private theorem compactSpace_boundary : CompactSpace ↥((range ι)ᶜ : Set X) :=
+  isCompact_iff_compactSpace.1 hι.isOpen_range.isClosed_compl.isCompact
+
+/-- **Poincaré duality of the boundary.** Suppose that the collared boundary `∂X = f(N)` is a
+manifold, `N` being charted on a real normed space of dimension `r = n - 1`. Then the boundary
+`[∂X] = ∂[X, ∂X] ∈ H_r(∂X; ℤ)` of the relative fundamental class is a fundamental class of the
+compact manifold `∂X`, and capping with it is a bijection `Hᵖ(∂X; L) → H_q(∂X; L)` for
+`p + q = r`. -/
+theorem bijective_singularCapAddHom_singularHomologyδ_fundamentalClassRel {F : Type}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N]
+    (hF : finrank ℝ F + 1 = n) {r : ℕ} (hr : r + 1 = n) (p q : ℕ) (h : p + q = r) :
+    Function.Bijective
+      ((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).snd.singularCapAddHom ℤ (ρ_ _).inv
+        (ρ_ L).hom h ((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).singularHomologyδ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) n r hr (o.fundamentalClassRel hn hι hιf hf))) := by
+  -- The boundary `∂X = f(N)` is a compact manifold modelled on `F`.
+  let := boundaryChartedSpace hιf hf F
+  have := compactSpace_boundary hι
+  obtain rfl : r = finrank ℝ F := by omega
+  subst hr
+  exact IsFundamentalClass.bijective_singularCapAddHom (M := ↥((range ι)ᶜ : Set X)) rfl L
+    (o.isFundamentalClass_singularHomologyδ_fundamentalClassRel hn hι hιf hf) p q h
+
 /-- **Lefschetz duality for absolute cohomology.** Let `X` be a compact Hausdorff space and
 `ι : M → X` an open embedding of an oriented `n`-manifold without boundary whose complement
 `∂X = X ∖ ι(M)` is collared, the image of a collared map `f : N → X`, such as a compact oriented
@@ -623,18 +659,13 @@ theorem bijective_absoluteCapFundamentalClassRel {F : Type} [NormedAddCommGroup 
     [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N] (hF : finrank ℝ F + 1 = n)
     (p q : ℕ) (h : p + q = n) :
     Function.Bijective (o.absoluteCapFundamentalClassRel hn hι hιf hf L p q h) := by
-  obtain ⟨c, hc⟩ := isCollared_iff.1 hf
   -- The boundary `∂X = f(N)` is a compact manifold modelled on `F`.
-  have hfA : range f = (range ι)ᶜ := by rw [hιf, compl_compl]
-  let : ChartedSpace F ↥((range ι)ᶜ : Set X) :=
-    (hc.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hfA)).chartedSpace
-  have : CompactSpace ↥((range ι)ᶜ : Set X) :=
-    isCompact_iff_compactSpace.1 hι.isOpen_range.isClosed_compl.isCompact
+  let := boundaryChartedSpace hιf hf F
+  have := compactSpace_boundary hι
+  -- Capping with `[∂X] = ∂[X, ∂X]` is Poincaré duality of `∂X`.
+  have hPD := o.bijective_singularCapAddHom_singularHomologyδ_fundamentalClassRel hn hι hιf hf L
+    hF hF
   obtain rfl := hF
-  -- `[∂X] = ∂[X, ∂X]` is a fundamental class of the boundary, so capping with it is Poincaré
-  -- duality of `∂X`.
-  have hPD := IsFundamentalClass.bijective_singularCapAddHom (M := ↥((range ι)ᶜ : Set X)) rfl L
-    (o.isFundamentalClass_singularHomologyδ_fundamentalClassRel hn hι hιf hf)
   rcases q with _ | q
   · obtain rfl : p = finrank ℝ F + 1 := by omega
     -- `Hⁿ(∂X; L)` vanishes, above the dimension of `∂X`. The vanishing is stated for the

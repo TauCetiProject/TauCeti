@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.Binomial
 
 /-!
 # Formal complex powers of power series
@@ -33,9 +34,14 @@ The branch parameter `ℓ` fixes the constant term to `Complex.exp (r * ℓ)`, m
 * `PowerSeries.constantCoeff_C_cexp_neg_mul`, `PowerSeries.constantCoeff_C_cexp_neg_mul_sub_one`,
   `PowerSeries.constantCoeff_formalCpow`: rescaling and constant-term normalization for
   `formalCpow`.
+* `PowerSeries.coeff_one_formalCpow`, `PowerSeries.coeff_two_formalCpow`: the linear and
+  quadratic coefficients of `formalCpow`.
+* `Complex.exp_sub_natCast_mul`: the shift
+  `Complex.exp ((r - k) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ ^ k` used for them.
 * `PowerSeries.formalCpow_zero`, `PowerSeries.formalCpow_one`, `PowerSeries.formalCpow_add`,
-  `PowerSeries.formalCpow_natCast`, `PowerSeries.formalCpow_intCast`, `PowerSeries.formalCpow_neg`:
-  exponent laws for `formalCpow`.
+  `PowerSeries.formalCpow_natCast`, `PowerSeries.formalCpow_intCast`, `PowerSeries.formalCpow_neg`,
+  `PowerSeries.formalCpow_pow`: exponent laws for `formalCpow`.
+* `PowerSeries.mul_derivative_formalCpow`: the derivative `P (P ^ r)' = r P ^ r P'`.
 * `PowerSeries.formalCpow_C_cexp`, `PowerSeries.formalCpow_mul`: base-side rules for constant
   series and products with compatible branch parameters.
 * `PowerSeries.formalCpow_one_add_X_branch_zero`: on `1 + X` with branch `ℓ = 0`, `formalCpow`
@@ -90,6 +96,39 @@ theorem constantCoeff_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoef
     constantCoeff (P.formalCpow ℓ r) = Complex.exp (r * ℓ) := by
   rw [formalCpow_def, map_mul, constantCoeff_C,
     constantCoeff_binomialPow (constantCoeff_C_cexp_neg_mul hP), mul_one]
+
+/-- Shifting an exponent by a natural number `k` divides `Complex.exp (r * ℓ)` by
+`Complex.exp ℓ ^ k`. -/
+theorem _root_.Complex.exp_sub_natCast_mul (r ℓ : ℂ) (k : ℕ) :
+    Complex.exp ((r - k) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ ^ k := by
+  rw [sub_mul, Complex.exp_sub, Complex.exp_natCast_mul]
+
+/-- The linear coefficient of `P.formalCpow ℓ r` is `r * Complex.exp ((r - 1) * ℓ) * p₁` when
+`constantCoeff P = Complex.exp ℓ` and `p₁ = coeff 1 P`. -/
+theorem coeff_one_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P = Complex.exp ℓ)
+    (r : ℂ) :
+    coeff 1 (P.formalCpow ℓ r) = r * Complex.exp ((r - 1) * ℓ) * coeff 1 P := by
+  have h1 : Complex.exp ((r - 1) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ := by
+    simpa using Complex.exp_sub_natCast_mul r ℓ 1
+  rw [formalCpow_def, coeff_C_mul, coeff_one_binomialPow (constantCoeff_C_cexp_neg_mul hP),
+    smul_eq_mul, coeff_C_mul, h1, Complex.exp_neg]
+  ring
+
+/-- The quadratic coefficient of `P.formalCpow ℓ r` is
+`r * Complex.exp ((r - 1) * ℓ) * p₂ + r * (r - 1) / 2 * Complex.exp ((r - 2) * ℓ) * p₁ ^ 2`
+when `constantCoeff P = Complex.exp ℓ`, `p₁ = coeff 1 P` and `p₂ = coeff 2 P`. -/
+theorem coeff_two_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P = Complex.exp ℓ)
+    (r : ℂ) :
+    coeff 2 (P.formalCpow ℓ r) = r * Complex.exp ((r - 1) * ℓ) * coeff 2 P +
+      r * (r - 1) / 2 * Complex.exp ((r - 2) * ℓ) * coeff 1 P ^ 2 := by
+  have h1 : Complex.exp ((r - 1) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ := by
+    simpa using Complex.exp_sub_natCast_mul r ℓ 1
+  have h2 : Complex.exp ((r - 2) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ ^ 2 := by
+    simpa using Complex.exp_sub_natCast_mul r ℓ 2
+  rw [formalCpow_def, coeff_C_mul, coeff_two_binomialPow (constantCoeff_C_cexp_neg_mul hP),
+    smul_eq_mul, smul_eq_mul, coeff_C_mul, coeff_C_mul, TauCeti.Ring.choose_two_right, h1, h2,
+    Complex.exp_neg]
+  ring
 
 /-- The formal complex power of a constant series `C (Complex.exp ℓ)` on branch `ℓ` is
 `C (Complex.exp (r * ℓ))`. -/
@@ -150,6 +189,33 @@ theorem formalCpow_neg {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P = Comp
   · rw [constantCoeff_formalCpow hP]
     exact Complex.exp_ne_zero _
   · rw [← formalCpow_add hP (-r) r, neg_add_cancel, formalCpow_zero]
+
+/-- Natural powers of a formal complex power multiply the exponent:
+`(P ^ r) ^ n = P ^ (n * r)` on a fixed branch `ℓ`. -/
+theorem formalCpow_pow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P = Complex.exp ℓ) (r : ℂ)
+    (n : ℕ) : P.formalCpow ℓ r ^ n = P.formalCpow ℓ (n * r) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, ih, ← formalCpow_add hP]
+    push_cast
+    ring_nf
+
+/-- **Derivative of a formal complex power**, in the form `P (P ^ r)' = r P ^ r P'`, which needs
+no division by `P`. -/
+theorem mul_derivative_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P = Complex.exp ℓ)
+    (r : ℂ) : P * d⁄dX (P.formalCpow ℓ r) = r • (P.formalCpow ℓ r * d⁄dX P) := by
+  have h := mul_derivative_binomialPow (constantCoeff_C_cexp_neg_mul hP) r
+  have hc : C (Complex.exp ℓ) * C (Complex.exp (-ℓ)) = (1 : ℂ⟦X⟧) := by
+    simp [← map_mul, ← Complex.exp_add]
+  simp only [formalCpow_def, Derivation.leibniz, derivative_C, mul_zero, add_zero,
+    smul_eq_C_mul, smul_eq_mul] at h ⊢
+  -- With `F = C(e^{-ℓ}) P` and `B = F ^ r` (a binomial power), `P ^ r = C(e^{rℓ}) B` and
+  -- `h : F B′ = r B F′`. Multiplying `h` by `C(e^{rℓ}) C(e^ℓ)` gives the claim up to the factor
+  -- `C(e^ℓ) C(e^{-ℓ})`, which is `1` by `hc`; the second summand accounts for that factor.
+  linear_combination C (Complex.exp (r * ℓ)) * C (Complex.exp ℓ) * h +
+    (C r * C (Complex.exp (r * ℓ)) * (C (Complex.exp (-ℓ)) * P).binomialPow r * d⁄dX P -
+      P * C (Complex.exp (r * ℓ)) * d⁄dX ((C (Complex.exp (-ℓ)) * P).binomialPow r)) * hc
 
 /-- For a unit `u : ℂ⟦X⟧ˣ` with compatible branch `constantCoeff (u : ℂ⟦X⟧) = Complex.exp ℓ`,
 the formal complex power at an integer exponent `(z : ℂ)` agrees with the coerced unit power

@@ -359,24 +359,17 @@ private theorem eventually_volume_thickening_sdiff_le {w : E → ℝ} (hw : Cont
   have hgrad {x : E} (hx : |w x| ≤ η₁) : |‖fderiv ℝ w x‖ - 1| < ε := lt_of_not_ge (hη₁C x hx)
   obtain ⟨C, hC⟩ := (divergenceCLM ψ).continuous.bounded_above_of_compact_support
     (divergenceCLM ψ).hasCompactSupport
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  set m := min (min η₀ η₁) (ε / (C + 1))
-  have hmε : 0 < m / (1 + ε) := by positivity
-  filter_upwards [Ioo_mem_nhdsGT hmε] with r ⟨hr, hrm⟩
+  -- As `r → 0⁺`, eventually `(1 + ε) r ≤ η₀`, `(1 + ε) r ≤ η₁` and `(1 + ε) r * C ≤ ε`.
+  have ht : Tendsto (fun r ↦ (1 + ε) * r) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds ((by fun_prop : Continuous fun r : ℝ ↦ (1 + ε) * r).tendsto'
+      0 0 (mul_zero _))
+  filter_upwards [self_mem_nhdsWithin, ht.eventually (eventually_le_nhds hη₀),
+    ht.eventually (eventually_le_nhds hη₁),
+    (ht.mul_const C).eventually (eventually_le_nhds (by simpa using hε))] with r hr hη₀' hη₁' hηC
   -- Write `η = (1 + ε) r` for the width of the outer shell `S = {-η < w < 0}`.
   set η := (1 + ε) * r
-  have hη : 0 < η := by positivity
+  have hη : 0 < η := mul_pos (by linarith) hr
   have hηε : η / (1 - 2 * ε) = (1 + ε) / (1 - 2 * ε) * r := by simp only [η]; ring
-  have hηm : η ≤ m := by
-    have := (lt_div_iff₀' (by linarith : (0 : ℝ) < 1 + ε)).1 hrm
-    linarith
-  have hη₀' : η ≤ η₀ := hηm.trans ((min_le_left _ _).trans (min_le_left _ _))
-  have hη₁' : η ≤ η₁ := hηm.trans ((min_le_left _ _).trans (min_le_right _ _))
-  have hηC : η * C ≤ ε := by
-    calc η * C ≤ ε / (C + 1) * C := mul_le_mul_of_nonneg_right (hηm.trans (min_le_right _ _)) hC0
-      _ ≤ ε := by
-          rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-          nlinarith
   set S := w ⁻¹' Ioo (-η) 0
   have hband {x : E} (hx : x ∈ S) : |w x| ≤ η := abs_le.2 ⟨hx.1.le, by linarith [hx.2]⟩
   have hSK : S ⊆ {x | -δ ≤ w x} := fun x hx =>

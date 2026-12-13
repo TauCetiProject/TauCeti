@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MDP.Bellman
 public import TauCeti.Probability.MDP.PolicyGradient.Value
-public import TauCeti.Probability.Kernel.Matrix.Basic
+public import TauCeti.Probability.Kernel.Matrix.Transition
 
 /-!
 # The state kernel of a stationary policy and the matrix form of its value
@@ -23,7 +23,7 @@ actions (`MDP.integral_stationaryKernel`), so the Bellman evaluation operator of
 reward of `π` plus `γ` times integration against the kernel
 (`MDP.bellmanEval_apply_eq_meanReward_add_integral`). The real transition matrix of the kernel is
 the transition matrix `M.transMatrix` of the weight table of `π`
-(`MDP.transMatrix_toReal_eq_map_toMatrix`).
+(`MDP.transMatrix_toReal_eq_transitionMatrix`).
 
 On a finite state space the evaluation operator is therefore the affine map `v ↦ r^π + γ P^π v`
 (`MDP.coe_bellmanEval_eq_meanReward_add_mulVec`). For `γ < 1` the value of `π` is
@@ -108,14 +108,13 @@ theorem bellmanEval_apply_eq_meanReward_add_integral (γ : ℝ≥0) (π : S → 
   congr 1
   exact Finset.sum_congr rfl fun a _ ↦ by ring
 
-/-- The transition matrix of the weight table of `π` is the real coercion of the transition matrix
-of its state kernel. -/
-theorem transMatrix_toReal_eq_map_toMatrix (π : S → PMF A) :
-    M.transMatrix (fun s a ↦ (π s a).toReal) =
-      (M.stationaryKernel π).toMatrix.map ((↑) : ℝ≥0 → ℝ) := by
+/-- The transition matrix of the weight table of `π` is the real transition matrix of its state
+kernel. -/
+theorem transMatrix_toReal_eq_transitionMatrix (π : S → PMF A) :
+    M.transMatrix (fun s a ↦ (π s a).toReal) = (M.stationaryKernel π).transitionMatrix := by
   ext s s'
-  simp [transMatrix_apply, Kernel.toMatrix_apply, ENNReal.coe_toNNReal_eq_toReal,
-    ENNReal.toReal_sum, ENNReal.mul_ne_top, PMF.apply_ne_top]
+  simp [transMatrix_apply, measureReal_def, ENNReal.toReal_sum, ENNReal.mul_ne_top,
+    PMF.apply_ne_top]
 
 omit [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] in
 /-- The transition matrix of a deterministic policy `d` has the transition probabilities of the

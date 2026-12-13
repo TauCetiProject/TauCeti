@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
 public import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
 import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Invariant measures of the free flow
@@ -57,7 +58,7 @@ theorem measurePreserving_freeFlow_pi (t : ℝ)
 /-- The free time map preserves the ordinary phase volume. -/
 theorem measurePreserving_freeFlow (t : ℝ) :
     MeasurePreserving (freeFlow d X N t) volume volume := by
-  simpa only [volume_pi, Measure.volume_eq_prod X (EuclideanSpace ℝ (Fin d))] using
-    (measurePreserving_freeFlow_pi (X := X) t (fun _ : Fin N ↦ volume))
+  rw [volume_pi_prod_eq_pi]
+  exact measurePreserving_freeFlow_pi t fun _ ↦ volume
 
 end TauCeti.HardSphere

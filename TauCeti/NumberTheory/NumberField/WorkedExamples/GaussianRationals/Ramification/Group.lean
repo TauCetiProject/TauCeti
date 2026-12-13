@@ -83,6 +83,9 @@ does not occur in the membership expression, so `simp` cannot infer it to apply 
 as a global rule, regardless of priority. -/
 theorem mem_ramificationGroup_iff {i : ℕ} {σ : K ≃ₐ[ℚ] K} :
     σ ∈ 𝔭.ramificationGroup (K ≃ₐ[ℚ] K) i ↔ σ = 1 ∨ i ≤ 1 := by
+  -- Instance search does not find that the Galois action on `𝓞 K` commutes with `ℤ`.
+  have : SMulCommClass (K ≃ₐ[ℚ] K) ℤ (𝓞 K) :=
+    ⟨fun σ n x ↦ map_zsmul (DistribSMul.toAddMonoidHom (𝓞 K) σ) n x⟩
   rw [ramificationGroup_def,
     TauCeti.Ideal.mem_inertia_iff_of_adjoin_singleton_eq_top (R := ℤ) (adjoin_eq_top hmin hgen)]
   rcases smul_gen_eq_or_eq_neg (minpoly_eq_X_sq_sub_C hmin) σ with h | h

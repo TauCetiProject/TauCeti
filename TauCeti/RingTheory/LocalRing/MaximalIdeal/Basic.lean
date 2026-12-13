@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import TauCeti.RingTheory.Ideal.Span
+public import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Ideal.Basic
 import Mathlib.RingTheory.IntegralDomain
 

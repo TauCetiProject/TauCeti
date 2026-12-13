@@ -92,7 +92,7 @@ instance instMonObjOfGradedAlgebra : MonObj (ofGradedAlgebra 𝒜 ℬ) where
     apply TensorProduct.ext_threefold
     intro x y z
     simp only [hom_comp, LinearMap.comp_apply, whiskerRight_hom, whiskerLeft_hom,
-      associator_hom_hom, LinearEquiv.coe_coe]
+      associator_hom_hom, LinearEquiv.coe_toLinearMap]
     rw [LinearMap.rTensor_tmul, algebraMul_tmul, algebraMul_tmul]
     rw [TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, algebraMul_tmul, algebraMul_tmul]
     exact mul_assoc x y z

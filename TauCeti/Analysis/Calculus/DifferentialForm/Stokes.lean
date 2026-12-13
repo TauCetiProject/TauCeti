@@ -171,7 +171,7 @@ theorem integral_fderiv_sub_fderiv_Icc (hU : IsOpen U) (hfs : ContDiffOn ℝ 1 f
   have h := integral_extDeriv_prod_Icc hab hω
   rw [setIntegral_congr_fun measurableSet_Icc fun z hz ↦
     extDeriv_apply_pair_of_differentiableAt ((hω z hz).differentiableAt one_ne_zero) _ _] at h
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [add_apply, smul_apply,
     Prod.realPlaneDx_apply, Prod.realPlaneDy_apply, smul_eq_mul, mul_zero, mul_one, add_zero,
     zero_add] at h
   rw [h]
@@ -268,7 +268,7 @@ theorem integral2_slice_sub_eq_sides
   -- The difference of the top and bottom faces is the integral of `dβ`.
   have hd (s t : ℝ) : extDeriv β (s, t) ![(1, 0), (0, 1)] =
       ψ ((s, t), 1) ![((1, 0), 0), ((0, 1), 0)] - ψ ((s, t), 0) ![((1, 0), 0), ((0, 1), 0)] := by
-    rw [hdβ, ContinuousAlternatingMap.sub_apply,
+    rw [hdβ, sub_apply,
       ContinuousAlternatingMap.compContinuousLinearMap_apply,
       ContinuousAlternatingMap.compContinuousLinearMap_apply]
     congr 2 <;> funext i <;> fin_cases i <;> rfl

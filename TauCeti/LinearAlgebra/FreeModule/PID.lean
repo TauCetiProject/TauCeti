@@ -32,7 +32,7 @@ module, so every submodule of a projective module is free as well
 projective module (`Module.Free.of_injective_of_projective_of_isPrincipalIdealRing`), and any
 middle term of an exact sequence `0 → M → N → P` with `M` free and `P` projective
 (`Function.Exact.free_of_injective_of_projective_of_isPrincipalIdealRing`). Over `ℤ`, every
-subgroup of a free abelian group is free (`AddSubgroup.free_of_free`).
+subgroup of a free abelian group is free (the instance `AddSubgroup.free_of_free`).
 
 Over a commutative principal ideal ring, every submodule `N` of any module `M` also admits a
 linear functional `ϕ : M →ₗ[R] R` whose image `N.map ϕ` is greatest among all functional images
@@ -144,7 +144,7 @@ theorem of_injective_of_projective_of_isPrincipalIdealRing [Module.Projective R 
 end Module.Free
 
 /-- Every subgroup of a free abelian group is free. -/
-theorem AddSubgroup.free_of_free {G : Type*} [AddCommGroup G] [Module.Free ℤ G]
+@[instance] theorem AddSubgroup.free_of_free {G : Type*} [AddCommGroup G] [Module.Free ℤ G]
     (H : AddSubgroup G) : Module.Free ℤ H :=
   H.toIntSubmodule.free_of_isPrincipalIdealRing
 

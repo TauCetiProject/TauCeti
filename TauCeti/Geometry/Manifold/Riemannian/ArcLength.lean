@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+public import TauCeti.Geometry.Manifold.PiecewisePath
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import Mathlib.Geometry.Manifold.Riemannian.PathELength
@@ -61,9 +62,12 @@ that energy less than `(b - a) / 2` forces length less than `b - a`.
 * `TauCeti.Manifold.pathELength_le_ofReal_sqrt_energy_of_intervalIntegrable`: the length `L` and
   the energy `E` of a curve with square-integrable speed over `[a, b]` satisfy
   `L ^ 2 ≤ 2 * (b - a) * E`; `ContMDiffOn.pathELength_le_ofReal_sqrt_energy` is the `C¹` case.
-* `TauCeti.Manifold.pathELength_lt_of_energy_lt_of_intervalIntegrable` and
-  `ContMDiffOn.pathELength_lt_of_energy_lt`: energy less than `(b - a) / 2` forces length less
-  than `b - a`.
+* `TauCeti.Manifold.pathELength_lt_of_energy_lt_of_intervalIntegrable`: energy less than
+  `(b - a) * v ^ 2 / 2` forces length less than `v * (b - a)` for a nonnegative speed `v`.
+* `TauCeti.Manifold.IsPiecewiseContMDiffOn.intervalIntegrable_norm_curveVelocity_sq`,
+  `TauCeti.Manifold.IsPiecewiseContMDiffOn.pathELength_le_ofReal_sqrt_energy`, and
+  `TauCeti.Manifold.IsPiecewiseContMDiffOn.pathELength_lt_of_energy_lt` apply the speed and
+  energy estimates to piecewise `C¹` paths.
 * `TauCeti.Manifold.exists_unit_speed_reparametrization`: a regular curve, `C¹` on an open set
   containing `[a, b]`, has a `C¹`, unit-speed reparametrization on the interval from zero to its
   length.
@@ -357,22 +361,23 @@ theorem pathELength_le_ofReal_sqrt_energy_of_intervalIntegrable {γ : ℝ → M}
         ring
 
 omit [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- If the squared Riemannian speed of a curve is integrable on `[a, b]`, where `a < b`, and its
-energy over `[a, b]` is less than `(b - a) / 2`, the energy of a unit-speed curve, then its length
-over `[a, b]` is less than `b - a`. -/
-theorem pathELength_lt_of_energy_lt_of_intervalIntegrable {γ : ℝ → M} {a b : ℝ} (hab : a < b)
+/-- If the squared speed is integrable and the curve has less energy on `[a, b]` than a
+curve of constant speed `v`, its length is less than `v * (b - a)`. -/
+theorem pathELength_lt_of_energy_lt_of_intervalIntegrable {γ : ℝ → M} {a b v : ℝ} (hab : a < b)
     (hγ : IntervalIntegrable (fun t ↦ ‖curveVelocity I γ t‖ ^ 2) volume a b)
-    (hE : energy I γ a b < (b - a) / 2) :
-    Manifold.pathELength I γ a b < ENNReal.ofReal (b - a) := by
+    (hv : 0 ≤ v) (hE : energy I γ a b < (b - a) * v ^ 2 / 2) :
+    Manifold.pathELength I γ a b < ENNReal.ofReal (v * (b - a)) := by
   have hL : 0 < b - a := sub_pos.mpr hab
   have hE₀ := energy_nonneg (I := I) γ hab.le
-  have hsq : 2 * (b - a) * energy I γ a b < (b - a) ^ 2 := by
-    have hm := mul_lt_mul_of_pos_left hE (by positivity : 0 < 2 * (b - a))
-    nlinarith
+  have hsq : 2 * (b - a) * energy I γ a b < (v * (b - a)) ^ 2 := by
+    calc
+      _ < 2 * (b - a) * ((b - a) * v ^ 2 / 2) :=
+        mul_lt_mul_of_pos_left hE (by positivity)
+      _ = _ := by ring
   have hroot := Real.sqrt_lt_sqrt (by positivity : 0 ≤ 2 * (b - a) * energy I γ a b) hsq
-  rw [Real.sqrt_sq hL.le] at hroot
+  rw [Real.sqrt_sq (mul_nonneg hv hL.le)] at hroot
   exact (pathELength_le_ofReal_sqrt_energy_of_intervalIntegrable hab.le hγ).trans_lt
-    ((ENNReal.ofReal_lt_ofReal_iff hL).mpr hroot)
+    ((ENNReal.ofReal_lt_ofReal_iff ((Real.sqrt_nonneg _).trans_lt hroot)).mpr hroot)
 
 /-- **Length is controlled by energy.** The Riemannian length `L` of a `C¹` curve over a compact
 interval `[a, b]` inside its parameter set and its energy `E` satisfy `L ^ 2 ≤ 2 * (b - a) * E`.
@@ -395,9 +400,36 @@ theorem _root_.ContMDiffOn.pathELength_le_ofReal_sqrt_energy {γ : ℝ → M} {s
 theorem _root_.ContMDiffOn.pathELength_lt_of_energy_lt {γ : ℝ → M} {s : Set ℝ}
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s) (hs : UniqueMDiffOn 𝓘(ℝ, ℝ) s)
     {a b : ℝ} (hab : a < b) (hsub : Icc a b ⊆ s) (hE : energy I γ a b < (b - a) / 2) :
-    Manifold.pathELength I γ a b < ENNReal.ofReal (b - a) :=
-  pathELength_lt_of_energy_lt_of_intervalIntegrable hab
-    (hγ.intervalIntegrable_norm_curveVelocity_sq hs (by rwa [uIcc_of_le hab.le])) hE
+    Manifold.pathELength I γ a b < ENNReal.ofReal (b - a) := by
+  simpa only [one_mul] using pathELength_lt_of_energy_lt_of_intervalIntegrable (v := 1) hab
+    (hγ.intervalIntegrable_norm_curveVelocity_sq hs (by rwa [uIcc_of_le hab.le]))
+    zero_le_one (by simpa only [one_pow, mul_one] using hE)
+
+/-- The squared speed of a piecewise `C¹` path is integrable on its parameter interval. -/
+theorem IsPiecewiseContMDiffOn.intervalIntegrable_norm_curveVelocity_sq
+    {γ : ℝ → M} {a b : ℝ} (hγ : IsPiecewiseContMDiffOn I 1 γ a b) :
+    IntervalIntegrable (fun t ↦ ‖curveVelocity I γ t‖ ^ 2) volume a b :=
+  hγ.induction_on
+    (fun _ _ huv h ↦ h.intervalIntegrable_norm_curveVelocity_sq
+      (uniqueDiffOn_Icc huv).uniqueMDiffOn (by rw [uIcc_of_le huv.le]))
+    (fun _ _ _ _ _ h₁ h₂ ↦ h₁.trans h₂)
+
+/-- The length of a piecewise `C¹` path is bounded by the square root of twice its energy
+times its parameter duration. -/
+theorem IsPiecewiseContMDiffOn.pathELength_le_ofReal_sqrt_energy
+    {γ : ℝ → M} {a b : ℝ} (hγ : IsPiecewiseContMDiffOn I 1 γ a b) :
+    Manifold.pathELength I γ a b ≤ ENNReal.ofReal √(2 * (b - a) * energy I γ a b) :=
+  pathELength_le_ofReal_sqrt_energy_of_intervalIntegrable hγ.lt.le
+    hγ.intervalIntegrable_norm_curveVelocity_sq
+
+/-- A piecewise `C¹` path with energy below that of constant speed `v` has length below
+`v * (b - a)`. -/
+theorem IsPiecewiseContMDiffOn.pathELength_lt_of_energy_lt
+    {γ : ℝ → M} {a b v : ℝ} (hγ : IsPiecewiseContMDiffOn I 1 γ a b)
+    (hv : 0 ≤ v) (hE : energy I γ a b < (b - a) * v ^ 2 / 2) :
+    Manifold.pathELength I γ a b < ENNReal.ofReal (v * (b - a)) :=
+  pathELength_lt_of_energy_lt_of_intervalIntegrable hγ.lt
+    hγ.intervalIntegrable_norm_curveVelocity_sq hv hE
 
 /-! ### Unit-speed reparametrization -/
 

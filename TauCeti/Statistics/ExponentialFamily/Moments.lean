@@ -9,6 +9,7 @@ public import TauCeti.Statistics.ExponentialFamily.Basic
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pettis
 
 /-!
 # Exponential moments at interior natural parameters
@@ -26,8 +27,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Real Set
-open scoped RealInnerProductSpace NNReal
+open Filter MeasureTheory ProbabilityTheory Real Set
+open scoped RealInnerProductSpace NNReal Topology
 
 namespace TauCeti
 
@@ -51,32 +52,28 @@ theorem ball_subset_naturalParameterSpace
       exact (real_inner_le_norm _ _).trans
         (mul_le_mul_of_nonneg_right ht' (norm_nonneg _))
 
-/-- An interior natural parameter gives almost-everywhere strong measurability of the
-statistic in finite dimensions, by recovering its coordinates from the exponential weights. -/
-theorem aestronglyMeasurable_of_mem_interior_naturalParameterSpace [FiniteDimensional ℝ E]
-    (hη : η ∈ interior (naturalParameterSpace ν T)) : AEStronglyMeasurable T ν := by
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hη)
-  let b := stdOrthonormalBasis ℝ E
+/-- If `η` is an interior point of the natural parameter space and `E` is separable, the
+statistic `T` is almost everywhere strongly measurable with respect to `ν`. -/
+theorem aestronglyMeasurable_of_mem_interior_naturalParameterSpace
+    [TopologicalSpace.SeparableSpace E] (hη : η ∈ interior (naturalParameterSpace ν T)) :
+    AEStronglyMeasurable T ν := by
+  -- Each projection `⟪u, T⟫` is a difference quotient of the exponents `⟪η + ε • u, T⟫` and
+  -- `⟪η, T⟫`, a.e. measurable because their exponentials are integrable; Pettis' theorem
+  -- assembles the projections.
   have hmeas {t : E} (ht : t ∈ naturalParameterSpace ν T) :
       AEMeasurable (fun x ↦ ⟪t, T x⟫) ν :=
     aemeasurable_of_aemeasurable_exp (mem_naturalParameterSpace.mp ht).aemeasurable
-  have hcoord (i : Fin (Module.finrank ℝ E)) :
-      AEStronglyMeasurable (fun x ↦ b.repr (T x) i) ν := by
-    let c := δ / 2
-    have hc : 0 < c := half_pos hδ
-    have hpert : η + c • b i ∈ naturalParameterSpace ν T := by
-      apply hball
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left,
-        norm_smul, b.orthonormal.norm_eq_one, mul_one, Real.norm_eq_abs, abs_of_pos hc]
-      exact half_lt_self hδ
-    have hm := ((hmeas hpert).sub (hmeas (interior_subset hη))).div_const c
-    have heq (x : X) : (⟪η + c • b i, T x⟫ - ⟪η, T x⟫) / c = b.repr (T x) i := by
-      rw [inner_add_left, add_sub_cancel_left, real_inner_smul_left, mul_div_cancel_left₀ _ hc.ne',
-        b.repr_apply_apply]
-    exact (hm.congr (ae_of_all _ heq)).aestronglyMeasurable
-  simpa only [b.sum_repr] using Finset.aestronglyMeasurable_fun_sum Finset.univ
-    (f := fun i x ↦ b.repr (T x) i • b i) (fun i _ ↦
-      (hcoord i).smul (aestronglyMeasurable_const (b := b i)))
+  refine (aestronglyMeasurable_iff_forall_inner (𝕜 := ℝ)).2 fun u ↦ ?_
+  have hev : ∀ᶠ ε : ℝ in 𝓝[≠] 0, η + ε • u ∈ naturalParameterSpace ν T :=
+    nhdsWithin_le_nhds <| (Continuous.tendsto' (f := fun ε : ℝ ↦ η + ε • u) (by fun_prop) 0 η
+      (by simp)).eventually (mem_interior_iff_mem_nhds.mp hη)
+  obtain ⟨ε, hεU, hε⟩ := (hev.and self_mem_nhdsWithin).exists
+  have heq : (fun x ↦ ⟪u, T x⟫) = fun x ↦ ε⁻¹ * (⟪η + ε • u, T x⟫ - ⟪η, T x⟫) := by
+    ext x
+    rw [inner_add_left, real_inner_smul_left, add_sub_cancel_left,
+      inv_mul_cancel_left₀ (show ε ≠ 0 from hε)]
+  rw [heq]
+  exact (((hmeas hεU).sub (hmeas (interior_subset hη))).const_mul _).aestronglyMeasurable
 
 /-- At an interior natural parameter in finite dimensions, an integrable exponential weight
 dominates all the weights in a small ball, including an extra exponential factor in the norm. -/

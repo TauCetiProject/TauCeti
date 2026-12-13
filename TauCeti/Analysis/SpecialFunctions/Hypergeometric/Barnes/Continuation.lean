@@ -10,8 +10,9 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Bas
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Analyticity
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # Mellin–Barnes continuation of Euler's integral and the Gauss hypergeometric function

@@ -88,7 +88,7 @@ private theorem range_cotangentLinearEquiv_symm_comp_rootSubgroup
   apply exists_congr
   intro d
   -- Cotangent duality and the differential use quotient-indexed scalar structures.
-  erw [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← (Derivation.cotangentLinearEquiv (B := R)).injective.eq_iff,
     LinearEquiv.apply_symm_apply, derivationCompLieHom_apply]
   rfl
@@ -120,7 +120,7 @@ theorem rootDifferentialEquiv_apply_coe (root : GLSymplecticFin.RootSubgroupInde
   rw [rootDifferentialEquiv]
   -- Cotangent duality and the differential use quotient-indexed scalar structures.
   erw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.ofInjective_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearEquiv.ofInjective_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The canonical rank-one trivialization of a symplectic adjoint root space.
 Scalar one corresponds to the normalized root-subgroup tangent vector. -/

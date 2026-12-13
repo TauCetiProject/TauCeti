@@ -46,6 +46,7 @@ public section
 noncomputable section
 
 open UpperHalfPlane Set
+open _root_.UpperHalfPlane (I)
 open Matrix.SpecialLinearGroup (rotation dilation)
 open scoped MatrixGroups Pointwise
 

@@ -11,7 +11,10 @@ public import Mathlib.Algebra.Star.MonoidHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Logic.Small.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Tactic.NoncommRing
+import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # Functoriality of the forced unitization
@@ -41,6 +44,7 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `Unitization R A`.
 * `Unitization.inr_snd_of_fst_eq_zero`: an element with scalar part `0` lies in `A`.
 * `Unitization.instSmall`: the unitization of `w`-small types is `w`-small.
+* `Unitization.instModuleFinite`: the unitization of finite modules is a finite module.
 * `Unitization.instModuleMulOpposite`: `A` is a right `Unitization R A`-module, by
   `a • x = x.fst • a + a * x.snd` (`Unitization.inr_op_smul`).
 * `Unitization.conjStar`: the element `u * x * star u` of `A`, for `u` in the unitization and
@@ -57,6 +61,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `Unitization R A → Unitization S A`, `(r, a) ↦ (algebraMap R S r, a)`.
 * `Unitization.fstHom_comp_mapScalars`, `Unitization.mapScalars_map`: change of scalars lies over
   `algebraMap R S` on the augmentations and commutes with `Unitization.map`.
+* `Unitization.eq_of_fst_eq_of_mapScalars_eq`, `Unitization.exists_fst_eq_and_mapScalars_eq`:
+  `Unitization R A` is the fibre product of `R` and `Unitization S A` over `S`.
 * `Unitization.fstStarAlgHom`: the augmentation `(r, a) ↦ r` as a star algebra homomorphism.
 * `Unitization.fstAlgEquivOfSubsingleton`, `Unitization.fstStarAlgEquivOfSubsingleton`: when `A`
   is a subsingleton, the augmentation `Unitization.fstHom` upgrades to an algebra (or `⋆`-algebra)
@@ -68,8 +74,14 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   identity and the augmentation (`Unitization.fst_comp_prodAlgEquiv`,
   `Unitization.snd_comp_prodAlgEquiv`).
 * `Unitization.starLift_comp_inr`: the lift of a star homomorphism restricts to it on `A`.
+* `Unitization.mem_range_starMap_iff`: the image of `Unitization.starMap φ` consists of the
+  elements whose component in the nonunital algebra lies in the image of `φ`.
+* `Unitization.starMap_zero_apply`: the zero star homomorphism induces the scalar part
+  `(r, a) ↦ (r, 0)` on unitizations.
 * `Unitization.prodStarAlgEquiv`: for a unital star algebra `A`, the splitting
   `Unitization R A ≃⋆ₐ[R] A × R`, `(r, a) ↦ (r • 1 + a, r)`.
+* `Unitization.starMap_comp_starMap_of_comp_eq`: `Unitization.starMap` sends commutative squares
+  of star homomorphisms to commutative squares.
 * `Unitization.oneAddInrSubOne`: for unital `B`, the star monoid homomorphism
   `x ↦ 1 + (x - 1_B)` from `B` to its unitization.
 * `IsStarProjection.exists_star_mul_self_eq_of_star_mul_self_eq_unitization`: a projection `p` and
@@ -108,6 +120,12 @@ theorem inr_snd_of_fst_eq_zero {R A : Type*} [Zero R] {w : Unitization R A} (h :
 /-- The unitization `R ⊕ A` is `w`-small when `R` and `A` are. -/
 instance instSmall {R A : Type*} [Small.{w} R] [Small.{w} A] : Small.{w} (Unitization R A) :=
   small_of_injective toProd_injective
+
+/-- The unitization `R ⊕ A` is a finite `S`-module when `R` and `A` are. -/
+instance instModuleFinite {S R A : Type*} [Semiring S] [AddCommMonoid R] [AddCommMonoid A]
+    [Module S R] [Module S A] [Module.Finite S R] [Module.Finite S A] :
+    Module.Finite S (Unitization R A) :=
+  .equiv (linearEquiv S R A).symm
 
 section RightModule
 
@@ -346,6 +364,21 @@ theorem fst_mapScalars (x : Unitization R A) :
 theorem snd_mapScalars (x : Unitization R A) : (mapScalars R S A x).snd = x.snd := by
   simp [mapScalars, Algebra.algebraMap_eq_smul_one]
 
+/-- An element of the forced unitization over `R` is determined by its scalar part and its change
+of scalars to `S`, which keeps the component in `A`. -/
+theorem eq_of_fst_eq_of_mapScalars_eq {x y : Unitization R A} (hfst : x.fst = y.fst)
+    (h : mapScalars R S A x = mapScalars R S A y) : x = y :=
+  Unitization.ext hfst (by simpa using congrArg (·.snd) h)
+
+/-- An element of the forced unitization over `S` whose scalar part comes from `r : R` is the
+change of scalars of an element with scalar part `r`. With
+`Unitization.eq_of_fst_eq_of_mapScalars_eq`, this makes `Unitization R A` the fibre product of `R`
+and `Unitization S A` over `S`. -/
+theorem exists_fst_eq_and_mapScalars_eq {x : Unitization S A} {r : R}
+    (h : x.fst = algebraMap R S r) :
+    ∃ y : Unitization R A, y.fst = r ∧ mapScalars R S A y = x :=
+  ⟨inl r + inr x.snd, by simp, Unitization.ext (by simp [h]) (by simp)⟩
+
 /-- Change of scalars of forced unitizations lies over `algebraMap R S` on the augmentations. -/
 @[simp]
 theorem fstHom_comp_mapScalars :
@@ -465,7 +498,7 @@ def prodAlgEquiv : Unitization R A ≃ₐ[R] A × R where
   right_inv y := by ext <;> simp
   map_mul' x y := Prod.ext (map_mul (lift (NonUnitalAlgHom.id R A)) x y) (fst_mul x y)
   map_add' x y := Prod.ext (map_add (lift (NonUnitalAlgHom.id R A)) x y) (fst_add x y)
-  commutes' r := Prod.ext (by simp) (by simp)
+  map_smul' r x := Prod.ext (by simp) (by simp)
 
 variable {R A}
 
@@ -528,6 +561,47 @@ algebra. -/
 theorem starLift_comp_inr (φ : A →⋆ₙₐ[R] C) :
     (starLift φ).toNonUnitalStarAlgHom.comp (inrNonUnitalStarAlgHom R A) = φ := by
   rw [← starLift_symm_apply, Equiv.symm_apply_apply]
+
+end Unitization
+
+namespace Unitization
+
+variable {R A B : Type*} [CommSemiring R] [StarRing R]
+  [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+  [StarModule R B]
+
+/-- An element of `Unitization R B` lies in the image of `Unitization.starMap φ` exactly when its
+component in `B` lies in the image of `φ`. -/
+theorem mem_range_starMap_iff {φ : A →⋆ₙₐ[R] B} {x : Unitization R B} :
+    x ∈ Set.range (starMap φ) ↔ x.snd ∈ Set.range φ := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y.snd, by rw [← hy, snd_starMap]⟩, fun ⟨a, ha⟩ ↦ ?_⟩
+  exact ⟨inl x.fst + (a : Unitization R A), Unitization.ext (by simp) (by simp [ha])⟩
+
+/-- The map of unitizations induced by the zero star homomorphism keeps only the scalar part:
+it sends `(r, a)` to `(r, 0)`. -/
+theorem starMap_zero_apply (x : Unitization R A) : starMap (0 : A →⋆ₙₐ[R] B) x = inl x.fst := by
+  ext <;> simp
+
+end Unitization
+
+namespace Unitization
+
+variable {R A B C D : Type*} [CommSemiring R] [StarRing R]
+  [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+  [StarModule R B]
+  [NonUnitalSemiring C] [StarRing C] [Module R C] [IsScalarTower R C C] [SMulCommClass R C C]
+  [StarModule R C]
+  [NonUnitalSemiring D] [StarRing D] [Module R D] [IsScalarTower R D D] [SMulCommClass R D D]
+  [StarModule R D]
+
+/-- **Commutative squares of unitizations.** If star homomorphisms satisfy `ψ ∘ φ = ψ' ∘ φ'`, then
+so do the induced homomorphisms of the unitizations: `ψ⁺ ∘ φ⁺ = ψ'⁺ ∘ φ'⁺`. -/
+theorem starMap_comp_starMap_of_comp_eq {φ : A →⋆ₙₐ[R] B} {ψ : B →⋆ₙₐ[R] D}
+    {φ' : A →⋆ₙₐ[R] C} {ψ' : C →⋆ₙₐ[R] D} (h : ψ.comp φ = ψ'.comp φ') :
+    ⇑(starMap ψ) ∘ ⇑(starMap φ) = ⇑(starMap ψ') ∘ ⇑(starMap φ') := by
+  rw [← StarAlgHom.coe_comp, ← StarAlgHom.coe_comp, ← starMap_comp, ← starMap_comp, h]
 
 end Unitization
 

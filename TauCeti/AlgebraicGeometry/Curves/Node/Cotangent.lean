@@ -25,13 +25,17 @@ have larger dimension.
 
 The input from the nodal criterion is
 `AlgebraicGeometry.Scheme.formallyUnramified_quotient_singularLocus_ideal`: on an affine open `U`,
-the quotient of `Γ(X, U)` by the ideal of the singular locus is unramified over the base.
+the quotient of `Γ(X, U)` by the ideal of the singular locus is unramified over the base. Over a
+field `K`, it also shows that the singular ideal generates the maximal ideal of the local ring at
+every point of the singular locus.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.finrank_residueField_tensor_kaehlerDifferential_eq_two`: at every point
   of the singular locus of a nodal relative curve over an arbitrary affine base, the fibre of
   the relative differentials has dimension two.
+* `AlgebraicGeometry.Scheme.map_singularLocus_ideal_eq_maximalIdeal`: over a field, the singular
+  ideal generates the maximal ideal of the local ring at a prime containing it.
 
 ## References
 
@@ -73,5 +77,35 @@ theorem _root_.AlgebraicGeometry.Scheme.finrank_residueField_tensor_kaehlerDiffe
     hI ▸ X.formallyUnramified_quotient_singularLocus_ideal hnodal U
   refine le_antisymm (finrank_tensor_kaehlerDifferential_le_two (R := R)) ?_
   exact (Scheme.mem_support_singularLocus_iff (R := R) (X := X) hxU).1 hx
+
+/-- At a prime containing the singular ideal of a nodal curve over a field `K`, the singular ideal
+generates the maximal ideal of the local ring: the singular subscheme is unramified over `K`. -/
+theorem _root_.AlgebraicGeometry.Scheme.map_singularLocus_ideal_eq_maximalIdeal
+    {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) (U : X.affineOpens)
+    (q : Ideal Γ(X, U)) [q.IsPrime]
+    (hq : letI := hnodal.syntomic; (X.singularLocus K).ideal U ≤ q) :
+    letI := hnodal.syntomic
+    ((X.singularLocus K).ideal U).map (algebraMap Γ(X, U) (Localization.AtPrime q)) =
+      IsLocalRing.maximalIdeal (Localization.AtPrime q) := by
+  let := hnodal.syntomic
+  let A := Γ(X, U)
+  let : Algebra K A := ((X.baseRingToStructurePresheaf K).app (op U.val)).hom.toAlgebra
+  let R := Localization.AtPrime q
+  have : Algebra.FiniteType K A := finiteType_sections_of_locallyOfFiniteType K X U
+  have : Algebra.EssFiniteType A R := .of_isLocalization R q.primeCompl
+  have : Algebra.EssFiniteType K R := .comp K A R
+  have hfit := X.singularLocus_ideal (R := K) U
+  have : Algebra.FormallyUnramified K (A ⧸ fittingIdeal A Ω[A⁄K] 1) :=
+    hfit ▸ X.formallyUnramified_quotient_singularLocus_ideal hnodal U
+  have : Algebra.FormallyUnramified K (R ⧸ fittingIdeal R Ω[R⁄K] 1) :=
+    formallyUnramified_localization_quotient_fittingIdeal q.primeCompl
+  -- an ideal inside `q` stays proper in the localization at `q`
+  have hne : (fittingIdeal A Ω[A⁄K] 1).map (algebraMap A R) ≠ ⊤ :=
+    (IsLocalization.map_algebraMap_ne_top_iff_disjoint q.primeCompl R _).mpr
+      (Set.disjoint_left.mpr fun _ hx hxI ↦ hx (hq (by rwa [hfit])))
+  have hloc := (KaehlerDifferential.isBaseChange_of_formallyEtale K A R).fittingIdeal_eq_map 1
+  rw [hfit, ← hloc]
+  exact Ideal.eq_maximalIdeal_of_formallyUnramified_quotient K (hloc ▸ hne)
 
 end TauCeti.AlgebraicGeometry

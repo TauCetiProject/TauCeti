@@ -21,7 +21,8 @@ distinguished elements from Bhatt and Scholze, *Prisms and prismatic cohomology*
 * if `p ∈ rad(A)` then `p` is distinguished, as `δ p = 1 - p ^ (p - 1)`;
 * if `d ∈ rad(A)`, a unit multiple of a distinguished `d` is distinguished (Lemma 2.23);
 * if `f * h` is distinguished and `f ∈ rad(A)`, then `f` is distinguished, and if moreover
-  `p ∈ rad(A)` then `h` is a unit (Lemma 2.24);
+  `p ∈ rad(A)` then `h` is a unit (Lemma 2.24), so in a nonzero ring with `p ∈ rad(A)` no product
+  of two elements of `rad(A)`, such as `p ^ 2`, is distinguished;
 * if `d, p ∈ rad(A)`, then `d` is distinguished if and only if `p ∈ (d, φ d)` (Lemma 2.25);
 * if `d ∈ rad(A)`, distinguishedness only depends on the ideal `(d)` (Lemma 2.25).
 
@@ -45,6 +46,9 @@ after a completion as in the source: writing `p = a d + b φ d` gives
 * `TauCeti.DeltaRing.IsDistinguished.unit_mul`: unit multiples (Lemma 2.23).
 * `TauCeti.DeltaRing.IsDistinguished.of_mul_left` and
   `TauCeti.DeltaRing.IsDistinguished.isUnit_of_mul_right`: the factor lemma (Lemma 2.24).
+* `TauCeti.DeltaRing.not_isDistinguished_mul` and
+  `TauCeti.DeltaRing.not_isDistinguished_natCast_sq`: products of two elements of `rad(A)`, such
+  as `p ^ 2`, are not distinguished when `p ∈ rad(A)` and `A` is nonzero.
 * `TauCeti.DeltaRing.IsDistinguished.of_dvd`: divisors in the Jacobson radical.
 * `TauCeti.DeltaRing.isDistinguished_iff_natCast_mem_span_frobenius` and
   `TauCeti.DeltaRing.isDistinguished_iff_of_span_singleton_eq`: Lemma 2.25.
@@ -134,6 +138,20 @@ theorem IsDistinguished.isUnit_of_mul_right {f h : A} (hd : IsDistinguished p (f
   have hφ := isUnit_of_mul_isUnit_right ((isUnit_delta_mul_iff hfJ).1 (isDistinguished_iff.1 hd))
   rw [frobenius_apply, Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right _ _ hpJ)] at hφ
   exact (isUnit_pow_iff hp.out.ne_zero).1 hφ
+
+/-- If `p` lies in the Jacobson radical of a nonzero `δ`-ring, then a product of two elements of
+the Jacobson radical is not distinguished. -/
+theorem not_isDistinguished_mul [Nontrivial A] {f h : A} (hfJ : f ∈ Ring.jacobson A)
+    (hhJ : h ∈ Ring.jacobson A) (hpJ : (p : A) ∈ Ring.jacobson A) :
+    ¬ IsDistinguished p (f * h) := fun hd =>
+  (Ring.jacobson_lt_top A).ne (Ideal.eq_top_of_isUnit_mem _ hhJ (hd.isUnit_of_mul_right hfJ hpJ))
+
+/-- If `p` lies in the Jacobson radical of a nonzero `δ`-ring, then `p ^ 2` is not
+distinguished. -/
+theorem not_isDistinguished_natCast_sq [Nontrivial A] (hpJ : (p : A) ∈ Ring.jacobson A) :
+    ¬ IsDistinguished p ((p : A) ^ 2) := by
+  rw [sq]
+  exact not_isDistinguished_mul hpJ hpJ hpJ
 
 /-- A divisor in the Jacobson radical of a distinguished element is distinguished. -/
 theorem IsDistinguished.of_dvd {d e : A} (hd : IsDistinguished p d) (hed : e ∣ d)

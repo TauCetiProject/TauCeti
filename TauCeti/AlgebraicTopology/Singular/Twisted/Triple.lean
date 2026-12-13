@@ -206,6 +206,15 @@ instance : Epi (T.twistedChainComplexTotalToOuter L) :=
 abbrev twistedHomologyTotalToOuter (k : ℕ) :=
   HomologicalComplex.homologyMap (T.twistedChainComplexTotalToOuter L) k
 
+/-- The quotient `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` is induced by the identity of `Hₖ(X;L)`: it commutes with
+the maps from the twisted homology of `X` to the two relative groups. -/
+@[reassoc (attr := simp)]
+lemma twistedHomologyπ_comp_totalToOuter (k : ℕ) :
+    dsimp% ((totalPair.obj T).twistedHomologyπ L k ≫ T.twistedHomologyTotalToOuter L k =
+      (outerPair.obj T).twistedHomologyπ L k) :=
+  (HomologicalComplex.homologyMap_comp _ _ k).symm.trans
+    (congrArg (HomologicalComplex.homologyMap · k) (T.twistedChainComplexπ_comp_totalToOuter L))
+
 /-- The quotient on relative twisted homology commutes with change of coefficients.
 For the inner inclusion, use `TopPair.twistedHomologyMap_naturality`. -/
 @[reassoc]

@@ -205,7 +205,7 @@ theorem pathIntegral_sub_pathIntegral_hamiltonianFlowAction_eq_integral
   have hneg (z : ℝ × ℝ) :
       mextDeriv β (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
         p (κ z.1) ⬝ᵥ deriv κ z.1 := by
-    rw [hu_def, hdβ _ (hκD z.1), ContinuousAlternatingMap.neg_apply, neg_eq_iff_eq_neg,
+    rw [hu_def, hdβ _ (hκD z.1), _root_.neg_apply, neg_eq_iff_eq_neg,
       ← SmoothBundleForm.eval₂_apply]
     exact hσ.eval₂_mfderiv_hamiltonianFlowAction_smul_comp hF hcomm hc (fun r ↦ hFs _ (hκD r))
       ((hκ.differentiable (by simp)) z.1) ((hsκ z.1).mdifferentiableAt two_ne_zero)

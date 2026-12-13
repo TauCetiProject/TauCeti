@@ -8,7 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Quotient
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 
 /-!
@@ -21,6 +25,17 @@ differential, descended to the quotient by the tangent spaces of the embedded su
 The proof uses the smooth quotient presentation of the intrinsic normal bundle. On ambient
 tangent representatives, the induced map is the tangent map of the ambient map, with its base
 point identified by the commuting square.
+
+When the ambient map `v : N → N'` carries an embedding `f : M → N` to an embedding `g : M → N'` of
+the same manifold, with invertible differential along `f`, the normal maps are equivalences
+(`TauCeti.SmoothEmbedding.normalSpaceEquivOfComp`) and form a diffeomorphism of normal bundles over
+the identity of `M` (`TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfComp`). For a
+diffeomorphism `v`, a partial diffeomorphism `Θ` from the normal bundle of `g` to `N'`, such as a
+tubular map or a normal form of a function near a critical submanifold, pulls back to the partial
+diffeomorphism `v⁻¹ ∘ Θ ∘ dv` from the normal bundle of `f` to `N`
+(`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph`), which is continuous on the
+preimage under `dv` of every set on which `Θ` is continuous, also off its source
+(`TauCeti.SmoothEmbedding.continuousOn_comapNormalBundlePartialDiffeomorph`).
 
 ## References
 
@@ -133,5 +148,329 @@ theorem contMDiff_normalBundleMap
   convert hq using 1
   funext p
   exact f.normalBundleMap_normalQuotientMap g hn hn' h p
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 V] [NormedAddCommGroup P]
+  [NormedSpace 𝕜 P] [FiniteDimensional 𝕜 P] [FiniteDimensional 𝕜 E'] [FiniteDimensional 𝕜 V']
+  [NormedAddCommGroup P'] [NormedSpace 𝕜 P'] [FiniteDimensional 𝕜 P'] in
+/-- The map of normal total spaces induced by a commuting square carries the zero section over `x`
+to the zero section over `u x`. -/
+theorem normalBundleMap_zeroSection (f : SmoothEmbedding I J n M N)
+    (g : SmoothEmbedding I' J' n' M' N') (hn : n ≠ 0) (hn' : n' ≠ 0) {u : M → M'} {v : N → N'}
+    (h : v ∘ f = g ∘ u) (x : M) :
+    f.normalBundleMap (K := P) (K' := P') g hn hn' h
+        (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) =
+      zeroSection P' (fun x ↦ g.isImmersion.NormalSpace x hn') (u x) := by
+  rw [normalBundleMap_apply, zeroSection_snd, map_zero, zeroSection_proj]
+  rfl
+
+/-! ### Squares over the identity of the embedded manifold -/
+
+section OverId
+
+variable (f : SmoothEmbedding I J n M N) (g : SmoothEmbedding I J' n' M N') (hn : n ≠ 0)
+  (hn' : n' ≠ 0) {v : N → N'} (hvi : ∀ x, (mfderiv J J' v (f x)).IsInvertible) (h : v ∘ f = g)
+
+/-- **The normal equivalences of a square over the identity.** Let `f : M → N` and `g : M → N'` be
+embeddings of the same manifold and `v : N → N'` a map with `v ∘ f = g` whose differential is
+invertible at `f x`. Then the normal map induced by `dv` at `x` (`normalMap`) is an equivalence of
+normal spaces; it is `normalSpaceEquiv` for the identity of `M`. -/
+def normalSpaceEquivOfComp (x : M) (hx : (mfderiv J J' v (f x)).IsInvertible) :
+    f.isImmersion.NormalSpace x hn ≃L[𝕜] g.isImmersion.NormalSpace x hn' :=
+  f.normalSpaceEquiv g (u := fun x ↦ x) hn hn' hx surjective_mfderiv_id (.of_eq h)
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 V] [NormedAddCommGroup P]
+  [NormedSpace 𝕜 P] [FiniteDimensional 𝕜 P] [FiniteDimensional 𝕜 V'] [NormedAddCommGroup P']
+  [NormedSpace 𝕜 P'] [FiniteDimensional 𝕜 P'] in
+/-- The normal equivalence of a square over the identity has the normal map as its underlying
+continuous linear map. -/
+theorem coe_normalSpaceEquivOfComp (x : M) (hx : (mfderiv J J' v (f x)).IsInvertible) :
+    (f.normalSpaceEquivOfComp g hn hn' h x hx : f.isImmersion.NormalSpace x hn →L[𝕜]
+      g.isImmersion.NormalSpace x hn') = f.normalMap g (u := fun x ↦ x) hn hn' (.of_eq h) :=
+  normalSpaceEquiv_toContinuousLinearMap ..
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 V] [NormedAddCommGroup P]
+  [NormedSpace 𝕜 P] [FiniteDimensional 𝕜 P] [FiniteDimensional 𝕜 V'] [NormedAddCommGroup P']
+  [NormedSpace 𝕜 P'] [FiniteDimensional 𝕜 P'] in
+/-- The normal equivalence of a square over the identity applies the normal map. -/
+@[simp]
+theorem normalSpaceEquivOfComp_apply {x : M} (hx : (mfderiv J J' v (f x)).IsInvertible)
+    (w : f.isImmersion.NormalSpace x hn) :
+    f.normalSpaceEquivOfComp g hn hn' h x hx w =
+      f.normalMap g (u := fun x ↦ x) hn hn' (.of_eq h) w := by
+  rw [← coe_normalSpaceEquivOfComp, ContinuousLinearEquiv.coe_coe]
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 V] [NormedAddCommGroup P]
+  [NormedSpace 𝕜 P] [FiniteDimensional 𝕜 P] [FiniteDimensional 𝕜 V'] [NormedAddCommGroup P']
+  [NormedSpace 𝕜 P'] [FiniteDimensional 𝕜 P'] in
+include hvi in
+/-- For a square `v ∘ f = g` of embeddings of the same manifold over its identity, with `dv`
+invertible along `f`, the map of normal total spaces is surjective. -/
+theorem normalBundleMap_surjective :
+    Surjective (f.normalBundleMap (K := P) (K' := P') g hn hn' (u := fun x ↦ x) h) := fun q ↦
+  ⟨⟨q.proj, (f.normalSpaceEquivOfComp g hn hn' h q.proj (hvi q.proj)).symm q.snd⟩, by
+    rw [normalBundleMap_apply, ← normalSpaceEquivOfComp_apply f g hn hn' h (hvi q.proj),
+      ContinuousLinearEquiv.apply_symm_apply]⟩
+
+/-! ### Normal bundles along an ambient map with invertible differential -/
+
+variable {r : ℕ∞ω} [IsManifold I (r + 1) M] [IsManifold J (r + 1) N] [IsManifold J' (r + 1) N']
+  (hfn : r + 1 ≤ n) (hgn : r + 1 ≤ n')
+  (hdim : Module.finrank 𝕜 P = Module.finrank 𝕜 V - Module.finrank 𝕜 E)
+  (hdim' : Module.finrank 𝕜 P' = Module.finrank 𝕜 V' - Module.finrank 𝕜 E)
+  (hv : ContMDiff J J' (r + 1) v)
+
+include hfn hgn hv in
+/-- The normal equivalences of a square over the identity are `C^r` on total spaces. -/
+private theorem contMDiff_normalSpaceEquivOfComp :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    ContMDiff (I.prod 𝓘(𝕜, P)) (I.prod 𝓘(𝕜, P')) r
+      (fun p : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ↦
+        TotalSpace.mk' P' (E := fun x ↦ g.isImmersion.NormalSpace x hn') p.proj
+          (f.normalSpaceEquivOfComp g hn hn' h p.proj (hvi p.proj) p.snd)) := by
+  have : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+  have : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+  have : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  refine (f.contMDiff_normalBundleMap (P := P) (P' := P') g hn hn' hfn hgn hdim hdim' hv
+    (u := fun x ↦ x) h).congr fun p ↦ ?_
+  rw [normalBundleMap_apply, normalSpaceEquivOfComp_apply]
+
+/-- **The normal bundles of an embedding along an ambient map.** Let `f : M → N` and
+`g : M → N'` be smooth embeddings of the same manifold and `v : N → N'` a `C^(r + 1)` map with
+`v ∘ f = g` whose differential is invertible at every point of `f`. Then the normal maps induced by
+`dv` (`normalMap`) form a `C^r` diffeomorphism of the intrinsic normal bundles over the identity of
+`M`; as a map it is `normalBundleMap` (`coe_normalBundleDiffeomorphOfComp`). -/
+def normalBundleDiffeomorphOfComp :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^r⟮I.prod 𝓘(𝕜, P), I.prod 𝓘(𝕜, P')⟯
+      TotalSpace P' (fun x ↦ g.isImmersion.NormalSpace x hn') :=
+  haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+  haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+  haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+  letI := f.normalSpaceFiberBundle hn hdim
+  letI := f.normalSpaceVectorBundle hn hdim
+  letI := g.normalSpaceFiberBundle hn' hdim'
+  letI := g.normalSpaceVectorBundle hn' hdim'
+  bundleDiffeomorph (fun x ↦ f.normalSpaceEquivOfComp g hn hn' h x (hvi x))
+    (contMDiff_normalSpaceEquivOfComp f g hn hn' hvi h hfn hgn hdim hdim' hv)
+
+/-- The diffeomorphism of normal bundles applies the normal map induced by `dv` in each fibre. -/
+@[simp]
+theorem normalBundleDiffeomorphOfComp_apply
+    (p : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    f.normalBundleDiffeomorphOfComp g hn hn' hvi h hfn hgn hdim hdim' hv p =
+      ⟨p.proj, f.normalMap g (u := fun x ↦ x) hn hn' (.of_eq h) p.snd⟩ := by
+  have : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+  have : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+  have : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  let := g.normalSpaceVectorBundle hn' hdim'
+  rw [← normalSpaceEquivOfComp_apply f g hn hn' h (hvi p.proj)]
+  exact bundleDiffeomorph_apply _ _ p
+
+/-- The diffeomorphism of normal bundles is the map of normal total spaces `normalBundleMap`
+induced by the square `v ∘ f = g`. -/
+theorem coe_normalBundleDiffeomorphOfComp :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    ⇑(f.normalBundleDiffeomorphOfComp g hn hn' hvi h hfn hgn hdim hdim' hv) =
+      f.normalBundleMap (K := P) (K' := P') g hn hn' (u := fun x ↦ x) h := by
+  funext p
+  rw [normalBundleDiffeomorphOfComp_apply, normalBundleMap_apply]
+
+/-- The inverse of the diffeomorphism of normal bundles applies, in each fibre, the inverse of the
+normal equivalence `normalSpaceEquivOfComp` induced by `dv`. -/
+@[simp]
+theorem normalBundleDiffeomorphOfComp_symm_apply
+    (p : TotalSpace P' (fun x ↦ g.isImmersion.NormalSpace x hn')) :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    (f.normalBundleDiffeomorphOfComp g hn hn' hvi h hfn hgn hdim hdim' hv).symm p =
+      ⟨p.proj, (f.normalSpaceEquivOfComp g hn hn' h p.proj (hvi p.proj)).symm p.snd⟩ := by
+  have : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+  have : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+  have : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  let := g.normalSpaceVectorBundle hn' hdim'
+  exact bundleDiffeomorph_symm_apply _ _ p
+
+end OverId
+
+/-! ### Partial diffeomorphisms out of normal bundles along an ambient diffeomorphism -/
+
+section Comap
+
+variable {r m : ℕ∞ω} [IsManifold I (r + 1) M] [IsManifold J (r + 1) N]
+  [IsManifold J' (r + 1) N'] (f : SmoothEmbedding I J n M N) (g : SmoothEmbedding I J' n' M N')
+  (hn : n ≠ 0) (hn' : n' ≠ 0) (hfn : r + 1 ≤ n) (hgn : r + 1 ≤ n')
+  (hdim : Module.finrank 𝕜 P = Module.finrank 𝕜 V - Module.finrank 𝕜 E)
+  (hdim' : Module.finrank 𝕜 P' = Module.finrank 𝕜 V' - Module.finrank 𝕜 E)
+  (σ : N ≃ₘ^m⟮J, J'⟯ N') (hm : r + 1 ≤ m) (h : σ ∘ f = g)
+
+/-- **A partial diffeomorphism out of a normal bundle, pulled back along an ambient
+diffeomorphism.** Let `σ : N → N'` be a `C^m` diffeomorphism, `r + 1 ≤ m`, carrying an embedding
+`f : M → N` to an embedding `g = σ ∘ f` of the same manifold, and let `Θ` be a `C^r` partial
+diffeomorphism from the normal bundle of `g` to `N'`, such as a tubular map. Then
+`σ⁻¹ ∘ Θ ∘ dσ` is a `C^r` partial diffeomorphism from the normal bundle of `f` to `N`, where `dσ`
+is the diffeomorphism of normal bundles induced by `σ` (`normalBundleDiffeomorphOfComp`): it is
+defined at a normal vector exactly when `Θ` is defined at its image under `dσ`
+(`comapNormalBundlePartialDiffeomorph_source`), and `σ` carries it to `Θ ∘ dσ`
+(`apply_comapNormalBundlePartialDiffeomorph`). -/
+def comapNormalBundlePartialDiffeomorph
+    (Θ : haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+      haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+      letI := g.normalSpaceFiberBundle hn' hdim'
+      PartialDiffeomorph (I.prod 𝓘(𝕜, P')) J'
+        (TotalSpace P' (fun x ↦ g.isImmersion.NormalSpace x hn')) N' r) :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    PartialDiffeomorph (I.prod 𝓘(𝕜, P)) J
+      (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) N r :=
+  haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+  haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+  haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+  letI := f.normalSpaceFiberBundle hn hdim
+  letI := g.normalSpaceFiberBundle hn' hdim'
+  (f.normalBundleDiffeomorphOfComp g hn hn'
+    (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm)) h hfn hgn hdim hdim'
+    (σ.contMDiff.of_le hm)).toPartialDiffeomorph.trans
+      (Θ.trans (σ.symm.toPartialDiffeomorph.ofLE (le_self_add.trans hm)))
+
+variable (Θ : haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    PartialDiffeomorph (I.prod 𝓘(𝕜, P')) J'
+      (TotalSpace P' (fun x ↦ g.isImmersion.NormalSpace x hn')) N' r)
+
+/-- The pulled-back partial diffeomorphism sends a normal vector `v` at `x` to `σ⁻¹ (Θ (dσ v))`. -/
+@[simp]
+theorem comapNormalBundlePartialDiffeomorph_apply
+    (p : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) :
+    f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ p =
+      σ.symm (Θ ⟨p.proj, f.normalMap g (u := fun x ↦ x) hn hn' (.of_eq h) p.snd⟩) := by
+  simp only [comapNormalBundlePartialDiffeomorph, PartialDiffeomorph.coe_trans, Function.comp_apply]
+  simp
+
+/-- The inverse of the pulled-back partial diffeomorphism sends `y` to the normal vector of `f`
+corresponding under `dσ` to `Θ⁻¹ (σ y)`. -/
+theorem comapNormalBundlePartialDiffeomorph_symm_apply (y : N) :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ).symm y =
+      ⟨(Θ.symm (σ y)).proj, (f.normalSpaceEquivOfComp g hn hn' h (Θ.symm (σ y)).proj
+        (σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm))).symm (Θ.symm (σ y)).snd⟩ := by
+  simp only [comapNormalBundlePartialDiffeomorph, PartialDiffeomorph.coe_trans_symm,
+    Function.comp_apply]
+  simp [PartialDiffeomorph.coe_toPartialEquiv_symm]
+
+/-- `σ` carries the pulled-back partial diffeomorphism to `Θ` composed with the map of normal
+bundles induced by `σ`. -/
+theorem apply_comapNormalBundlePartialDiffeomorph
+    (p : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) :
+    σ (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ p) =
+      Θ (f.normalBundleMap (K := P) (K' := P') g hn hn' (u := fun x ↦ x) h p) := by
+  rw [comapNormalBundlePartialDiffeomorph_apply, Diffeomorph.apply_symm_apply,
+    normalBundleMap_apply]
+
+/-- The pulled-back partial diffeomorphism is defined at a normal vector exactly when `Θ` is
+defined at its image under the map of normal bundles induced by `σ`. -/
+theorem comapNormalBundlePartialDiffeomorph_source :
+    (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ).source =
+      f.normalBundleMap (K := P) (K' := P') g hn hn' (u := fun x ↦ x) h ⁻¹' Θ.source := by
+  ext p
+  simp only [comapNormalBundlePartialDiffeomorph, PartialDiffeomorph.trans_source]
+  simp
+
+/-- The image of the pulled-back partial diffeomorphism is the preimage under `σ` of the image of
+`Θ`. -/
+theorem comapNormalBundlePartialDiffeomorph_target :
+    (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ).target =
+      σ ⁻¹' Θ.target := by
+  ext y
+  simp only [comapNormalBundlePartialDiffeomorph, PartialDiffeomorph.trans_target]
+  simp
+
+/-- The pulled-back partial diffeomorphism sends the zero section over `x` to `σ⁻¹` of the image
+under `Θ` of the zero section over `x`. -/
+theorem comapNormalBundlePartialDiffeomorph_zeroSection (x : M) :
+    f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ
+        (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) =
+      σ.symm (Θ (zeroSection P' (fun x ↦ g.isImmersion.NormalSpace x hn') x)) := by
+  rw [← normalBundleMap_zeroSection (P := P) (P' := P') f g hn hn' (u := fun x ↦ x) h,
+    ← apply_comapNormalBundlePartialDiffeomorph, Diffeomorph.symm_apply_apply]
+
+/-- The zero section over `x` lies in the source of the pulled-back partial diffeomorphism exactly
+when it lies in the source of `Θ`. -/
+@[simp]
+theorem zeroSection_mem_comapNormalBundlePartialDiffeomorph_source_iff (x : M) :
+    zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x ∈
+        (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ).source ↔
+      zeroSection P' (fun x ↦ g.isImmersion.NormalSpace x hn') x ∈ Θ.source := by
+  rw [comapNormalBundlePartialDiffeomorph_source, Set.mem_preimage, normalBundleMap_zeroSection]
+
+/-- `σ` carries the image of a set `A` of normal vectors of `f` under the pulled-back partial
+diffeomorphism to the image under `Θ` of the image of `A` under the map of normal bundles induced
+by `σ`. -/
+theorem image_image_comapNormalBundlePartialDiffeomorph
+    (A : Set (TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn))) :
+    σ '' (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ '' A) =
+      Θ '' (f.normalBundleMap (K := P) (K' := P') g hn hn' (u := fun x ↦ x) h '' A) := by
+  simp only [Set.image_image, apply_comapNormalBundlePartialDiffeomorph]
+
+/-- The pulled-back partial diffeomorphism is continuous on the preimage, under the map of normal
+bundles induced by `σ`, of every set of normal vectors of `g` on which `Θ` is continuous, whether
+or not that set lies in the source of `Θ`. -/
+theorem continuousOn_comapNormalBundlePartialDiffeomorph
+    {A : Set (TotalSpace P' (fun x ↦ g.isImmersion.NormalSpace x hn'))} :
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    ContinuousOn Θ A →
+    ContinuousOn (f.comapNormalBundlePartialDiffeomorph g hn hn' hfn hgn hdim hdim' σ hm h Θ)
+      (f.normalBundleMap (K := P) (K' := P') g hn hn' (u := fun x ↦ x) h ⁻¹' A) := by
+  intro hΘ
+  have : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+  have : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+  have : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  -- The map of normal bundles is continuous, being a diffeomorphism of normal bundles.
+  have hd := (f.normalBundleDiffeomorphOfComp g hn hn'
+    (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm)) h hfn hgn hdim hdim'
+    (σ.contMDiff.of_le hm)).continuous
+  rw [coe_normalBundleDiffeomorphOfComp] at hd
+  refine (σ.symm.continuous.comp_continuousOn (hΘ.comp hd.continuousOn
+    (Set.mapsTo_preimage _ _))).congr fun p _ ↦ ?_
+  rw [comapNormalBundlePartialDiffeomorph_apply, Function.comp_apply, Function.comp_apply,
+    normalBundleMap_apply]
+
+end Comap
 
 end TauCeti.SmoothEmbedding

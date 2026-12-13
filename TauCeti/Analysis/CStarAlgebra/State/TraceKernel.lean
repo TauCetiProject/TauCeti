@@ -251,7 +251,7 @@ theorem isFaithfulTrace_iff_map_pos :
 /-- A tracial positive functional is faithful exactly when its trace kernel is zero. -/
 theorem isFaithfulTrace_iff_traceKernel_eq_bot (hτ : ∀ a b, τ (a * b) = τ (b * a)) :
     τ.IsFaithfulTrace ↔ τ.traceKernel hτ = ⊥ := by
-  simp only [eq_bot_iff, IsConcreteLE.le_iff, mem_traceKernel_iff, TwoSidedIdeal.mem_bot,
+  simp only [eq_bot_iff, IsMemLE.le_iff_mem_imp_mem, mem_traceKernel_iff, TwoSidedIdeal.mem_bot,
     isFaithfulTrace_iff]
 
 /-- A tracial positive functional is faithful exactly when its GNS representation is

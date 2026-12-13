@@ -57,6 +57,6 @@ theorem matlisDualOpHomCokernelEquiv_mk {X Y B : ModuleCat.{max v w} Aᵐᵒᵖ}
     matlisDualOpHomCokernelEquiv hE hB f (Submodule.Quotient.mk g) =
       Submodule.Quotient.mk (matlisDualOpMap R E g) := by
   simp only [matlisDualOpHomCokernelEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_coe, matlisDualOpHomLinearEquiv_apply]
+    LinearEquiv.coe_toLinearMap, matlisDualOpHomLinearEquiv_apply]
 
 end ModuleCat

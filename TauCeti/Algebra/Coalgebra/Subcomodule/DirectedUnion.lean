@@ -97,7 +97,7 @@ theorem finiteSubcomoduleLiftOfExistsMem_apply
     (N : finiteSubcomodules (R := R) (C := C) (M := M)) (m : N.val) :
     finiteSubcomoduleLiftOfExistsMem hM f hf m = f N m := by
   unfold finiteSubcomoduleLiftOfExistsMem
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply]
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
   rw [topEquiv_symm_apply]
   apply Submodule.iSupLift_mk
 

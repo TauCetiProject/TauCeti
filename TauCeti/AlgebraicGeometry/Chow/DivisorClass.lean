@@ -68,20 +68,6 @@ section Dimension
 variable [IrreducibleSpace X] {n : ℕ}
 
 include κ in
-/-- On an irreducible scheme of dimension `n` locally of finite type over a field, every point
-has finite codimension `c` and finite closure dimension `d` with `c + d = n`. -/
-private lemma exists_coheight_height (hn : topologicalKrullDim X = n) (x : X) :
-    ∃ c d : ℕ, coheight x = c ∧ height x = d ∧ c + d = n := by
-  have h' := coheight_add_height_eq_topologicalKrullDim κ x
-  rw [hn] at h'
-  have h : coheight x + height x = n := by exact_mod_cast h'
-  have hc : coheight x ≠ ⊤ := fun hc ↦ by simp [hc] at h
-  have hd : height x ≠ ⊤ := fun hd ↦ by simp [hd] at h
-  lift coheight x to ℕ using hc with c hc
-  lift height x to ℕ using hd with d hd
-  exact ⟨c, d, rfl, rfl, by exact_mod_cast h⟩
-
-include κ in
 /-- On an irreducible scheme of dimension `n` locally of finite type over a field, the points of
 codimension one are exactly the points of dimension `n - 1`. -/
 lemma coheight_eq_one_iff_mem_pointsOfDimension (hn : topologicalKrullDim X = n) {x : X} :
@@ -264,11 +250,10 @@ private lemma classGroupToChowGroup_injective (hn : topologicalKrullDim X = n) :
     rw [RatEquivFamily.component_def, AlgebraicCycle.map_height_div_of_isIso]
   refine (WeilDivisor.OrderSystem.ofScheme X).mem_principalSubgroup.mpr
     ⟨∑ j, Additive.ofMul (g j), SchemeWeilDivisor.toAlgebraicCycle_injective ?_⟩
-  rw [← WeilDivisor.OrderSystem.principalHom_apply, map_sum, map_sum,
+  rw [map_sum, map_sum,
     ← coe_weilDivisorEquivCyclesOfDimension_apply κ hn, ← hF]
   ext x
-  simp only [WeilDivisor.OrderSystem.principalHom_apply,
-    AlgebraicCycle.toAlgebraicCycle_principalDivisor,
+  simp only [AlgebraicCycle.toAlgebraicCycle_principalDivisor,
     Function.locallyFinsuppWithin.coe_sum, Finset.sum_apply, RatEquivFamily.cycle_apply,
     finsum_eq_sum_of_fintype, hcomp]
 

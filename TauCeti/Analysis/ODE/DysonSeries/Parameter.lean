@@ -42,8 +42,10 @@ return map of a linearized Hamiltonian equation moves with the Hamiltonian.
 **Against a preserved form.** When the propagator `Ψ_μ` of a family `S μ` of bounded operators
 preserves a continuous bilinear map `B`, as the propagator of a linearized Hamiltonian equation
 preserves the symplectic form, its inverse is its adjoint for `B`
-(`TauCeti.apply_dysonSeries_neg_apply`). At a fixed vector `v` of `Ψ_μ(t)` the derivative above
-then becomes `B v (∂_μ Ψ_μ(t) v) = ∫₀ᵗ B (Ψ_μ(r) v) (∂_μ S μ r (Ψ_μ(r) v)) dr`
+(`TauCeti.apply_dysonSeries_neg_apply`). Paired with the propagated vectors, the derivative above
+then becomes `B (Ψ_μ(t) u) (∂_μ Ψ_μ(t) v) = ∫₀ᵗ B (Ψ_μ(r) u) (∂_μ S μ r (Ψ_μ(r) v)) dr`
+(`TauCeti.apply_dysonSeriesLeft_apply_deriv_dysonSeriesLeft_apply_eq_integral`), and at a fixed
+vector `v` of `Ψ_μ(t)` it is `B v (∂_μ Ψ_μ(t) v) = ∫₀ᵗ B (Ψ_μ(r) v) (∂_μ S μ r (Ψ_μ(r) v)) dr`
 (`TauCeti.apply_deriv_dysonSeriesLeft_apply_eq_integral`).
 
 The holomorphic analogue for propagators of integrable coefficients is
@@ -156,8 +158,35 @@ theorem hasDerivAt_dysonSeriesLeft_parameter {p p' : ℝ → ℝ → B}
 
 /-- **The derivative of a propagator against a preserved form.** Let `S μ r` be jointly
 continuous with a jointly continuous parameter derivative `S' μ r`, and let `S μ r` be skew for a
-continuous bilinear map `B` at the parameter `μ`. If `v` is a fixed vector of the propagator
-`Ψ_μ(t) = dysonSeriesLeft (S μ) t`, then
+continuous bilinear map `B` at the parameter `μ`, so that the propagator
+`Ψ_μ(t) = dysonSeriesLeft (S μ) t` preserves `B`. Then for all `u` and `v`,
+`B (Ψ_μ(t) u) (∂_μ Ψ_μ(t) v) = ∫₀ᵗ B (Ψ_μ(r) u) (S' μ r (Ψ_μ(r) v)) dr`. -/
+theorem apply_dysonSeriesLeft_apply_deriv_dysonSeriesLeft_apply_eq_integral {X W : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] [NormedAddCommGroup W]
+    [NormedSpace ℝ W] [CompleteSpace W] {S S' : ℝ → ℝ → X →L[ℝ] X}
+    (hS : Continuous (Function.uncurry S)) (hS' : Continuous (Function.uncurry S'))
+    (hd : ∀ μ r, HasDerivAt (fun μ ↦ S μ r) (S' μ r) μ) (B : X →L[ℝ] X →L[ℝ] W) {μ t : ℝ}
+    (hskew : ∀ r u w, B (S μ r u) w + B u (S μ r w) = 0) (u v : X) :
+    B (dysonSeriesLeft (S μ) t u) (deriv (fun ν ↦ dysonSeriesLeft (S ν) t) μ v) =
+      ∫ r in 0..t, B (dysonSeriesLeft (S μ) r u) (S' μ r (dysonSeriesLeft (S μ) r v)) := by
+  have hSμ : Continuous (S μ) := hS.comp (Continuous.prodMk_right μ)
+  have hc : Continuous fun r ↦ dysonSeries (-S μ) r * S' μ r * dysonSeriesLeft (S μ) r :=
+    ((continuous_dysonSeries hSμ.neg).mul (hS'.comp (Continuous.prodMk_right μ))).mul
+      (continuous_dysonSeriesLeft hSμ)
+  -- Move the outer `Ψ_μ(t)` and the inverses `Ψ_μ(r)⁻¹` into the first slot of `B`.
+  have hrhs : (∫ r in 0..t, B (dysonSeriesLeft (S μ) r u) (S' μ r (dysonSeriesLeft (S μ) r v))) =
+      ∫ r in 0..t, B u ((dysonSeries (-S μ) r * S' μ r * dysonSeriesLeft (S μ) r) v) :=
+    integral_congr fun r _ ↦ by
+      simp only [mul_apply_eq_comp, apply_dysonSeries_neg_apply hSμ B hskew]
+  rw [(hasDerivAt_dysonSeriesLeft_parameter hS hS' hd μ t).deriv, mul_apply_eq_comp,
+    apply_dysonSeriesLeft_apply_dysonSeriesLeft hSμ B hskew, hrhs,
+    ContinuousLinearMap.intervalIntegral_apply (hc.intervalIntegrable 0 t),
+    (B u).intervalIntegral_comp_comm ((hc.clm_apply continuous_const).intervalIntegrable 0 t)]
+
+/-- **The derivative of a propagator against a preserved form, at a fixed vector.** Let `S μ r`
+be jointly continuous with a jointly continuous parameter derivative `S' μ r`, and let `S μ r` be
+skew for a continuous bilinear map `B` at the parameter `μ`. If `v` is a fixed vector of the
+propagator `Ψ_μ(t) = dysonSeriesLeft (S μ) t`, then
 `B v (∂_μ Ψ_μ(t) v) = ∫₀ᵗ B (Ψ_μ(r) v) (S' μ r (Ψ_μ(r) v)) dr`. -/
 theorem apply_deriv_dysonSeriesLeft_apply_eq_integral {X W : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] [CompleteSpace X] [NormedAddCommGroup W] [NormedSpace ℝ W]
@@ -167,22 +196,8 @@ theorem apply_deriv_dysonSeriesLeft_apply_eq_integral {X W : Type*} [NormedAddCo
     {v : X} (hv : dysonSeriesLeft (S μ) t v = v) :
     B v (deriv (fun ν ↦ dysonSeriesLeft (S ν) t) μ v) =
       ∫ r in 0..t, B (dysonSeriesLeft (S μ) r v) (S' μ r (dysonSeriesLeft (S μ) r v)) := by
-  have hSμ : Continuous (S μ) := hS.comp (Continuous.prodMk_right μ)
-  have hc : Continuous fun r ↦ dysonSeries (-S μ) r * S' μ r * dysonSeriesLeft (S μ) r :=
-    ((continuous_dysonSeries hSμ.neg).mul (hS'.comp (Continuous.prodMk_right μ))).mul
-      (continuous_dysonSeriesLeft hSμ)
-  -- Move the outer `Ψ_μ(t)` and the inverses `Ψ_μ(r)⁻¹` into the first slot of `B`.
-  have hrhs : (∫ r in 0..t, B (dysonSeriesLeft (S μ) r v) (S' μ r (dysonSeriesLeft (S μ) r v))) =
-      ∫ r in 0..t, B v ((dysonSeries (-S μ) r * S' μ r * dysonSeriesLeft (S μ) r) v) :=
-    integral_congr fun r _ ↦ by
-      simp only [mul_apply_eq_comp, apply_dysonSeries_neg_apply hSμ B hskew]
-  calc B v (deriv (fun ν ↦ dysonSeriesLeft (S ν) t) μ v)
-      = B (dysonSeriesLeft (S μ) t v) (dysonSeriesLeft (S μ) t
-          ((∫ r in 0..t, dysonSeries (-S μ) r * S' μ r * dysonSeriesLeft (S μ) r) v)) := by
-        rw [hv, (hasDerivAt_dysonSeriesLeft_parameter hS hS' hd μ t).deriv, mul_apply_eq_comp]
-    _ = _ := by
-      rw [apply_dysonSeriesLeft_apply_dysonSeriesLeft hSμ B hskew, hrhs,
-        ContinuousLinearMap.intervalIntegral_apply (hc.intervalIntegrable 0 t),
-        (B v).intervalIntegral_comp_comm ((hc.clm_apply continuous_const).intervalIntegrable 0 t)]
+  have h := apply_dysonSeriesLeft_apply_deriv_dysonSeriesLeft_apply_eq_integral hS hS' hd B
+    (t := t) hskew v v
+  rwa [hv] at h
 
 end TauCeti

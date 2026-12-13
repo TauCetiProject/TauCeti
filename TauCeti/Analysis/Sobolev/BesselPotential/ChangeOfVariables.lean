@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
+public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.Sobolev.BesselPotential.OrderInterpolation
@@ -84,6 +87,14 @@ automorphisms of `E`.
 * `BesselPotentialSpace.compCLE`: the pullback as an isomorphism of `H^{s,p}`, `s ∈ ℝ`, with
   inverse the pullback along `Φ⁻¹` (`BesselPotentialSpace.compCLE_symm`); on Schwartz functions it
   is composition with `Φ` (`BesselPotentialSpace.compCLE_toBesselPotentialSpaceCLM`).
+* `BesselPotentialSpace.compContinuousLinearEquiv`: the pullback along a continuous linear
+  automorphism of `E`, as an isomorphism of `H^{s,p}`, `s ∈ ℝ`, with its identity and composition
+  laws `BesselPotentialSpace.compContinuousLinearEquiv_refl` and
+  `BesselPotentialSpace.compContinuousLinearEquiv_trans`; for `s ≥ 0` its `Lᵖ` function is
+  composition with the automorphism
+  (`BesselPotentialSpace.coeFn_inclusionLp_compContinuousLinearEquiv`), and it satisfies the
+  chain rule `∂_v (u ∘ e) = (∂_{e v} u) ∘ e`
+  (`BesselPotentialSpace.lineDerivCLM_compContinuousLinearEquiv`).
 
 ## References
 
@@ -299,21 +310,19 @@ theorem comp_continuousLinearEquiv_mem_realSobolevFunctions (hp : 1 < p) (hp_top
     {s : ℝ} (e : E ≃L[ℝ] E) {f : E → ℝ} (hf : f ∈ realSobolevFunctions E s p) :
     (fun x ↦ f (e x)) ∈ realSobolevFunctions E s p := by
   obtain ⟨u, huf, hu⟩ := mem_realSobolevFunctions.1 hf
-  -- `e` and its inverse are linear changes of variables of every order.
-  have hcv (A : E ≃L[ℝ] E) (k : ℕ) :=
-    Wkp.IsChangeOfVariables.continuousLinearEquiv (k := k) (U := ⊤) (V := ⊤) A
-      (Set.mapsTo_univ _ _)
-  have hb (A : E ≃L[ℝ] E) (k : ℕ) :
-      ∀ n, 1 ≤ n → n ≤ k → ∃ C, ∀ x, ‖iteratedFDeriv ℝ n (A.toEquiv : E → E) x‖ ≤ C :=
-    fun n h₁ h₂ ↦ ⟨_, fun x ↦ (hcv A k).norm_iteratedFDeriv_le n h₁ h₂ x trivial⟩
+  -- `e` is a linear change of variables.
+  have hcv := Wkp.IsChangeOfVariables.continuousLinearEquiv (k := 0) (U := ⊤) (V := ⊤) e
+    (Set.mapsTo_univ _ _)
   have hΦ : (e.toEquiv : E → E).HasTemperateGrowth := (e : E →L[ℝ] E).hasTemperateGrowth
   have hΨ : (e.toEquiv.symm : E → E).HasTemperateGrowth := (e.symm : E →L[ℝ] E).hasTemperateGrowth
   -- Pull back the complexification of `u` and recover a real representative of `f ∘ e`.
   obtain ⟨v, hv, hvu, -⟩ := exists_compCLM_toTemperedDistribution_eq_and_norm_le volume hΦ hΨ
-    (hcv e 0).pos (fun x ↦ (hcv e 0).le_abs_det x trivial) (Complex.ofRealCLM.compLp u)
+    hcv.pos (fun x ↦ hcv.le_abs_det x trivial) (Complex.ofRealCLM.compLp u)
   refine mem_realSobolevFunctions_of_ae_eq_ofReal (v := v) ?_ ?_
   · rw [← hv]
-    exact hu.compCLM_of_norm_iteratedFDeriv_le_natCeil hp hp_top hΦ hΨ (hb e _) (hb e.symm _)
+    exact hu.compCLM_of_norm_iteratedFDeriv_le_natCeil hp hp_top hΦ hΨ
+      (fun _ h₁ _ ↦ ⟨_, (e : E →L[ℝ] E).norm_iteratedFDeriv_le_norm h₁⟩)
+      (fun _ h₁ _ ↦ ⟨_, (e.symm : E →L[ℝ] E).norm_iteratedFDeriv_le_norm h₁⟩)
   · have hqmp := Measure.ContinuousLinearMap.quasiMeasurePreserving (volume : Measure E) e
       e.toLinearEquiv.isUnit_det'.ne_zero
     filter_upwards [hvu, hqmp.ae_eq_comp (Complex.ofRealCLM.coeFn_compLp (p := p) u),
@@ -379,5 +388,75 @@ theorem compCLE_toBesselPotentialSpaceCLM (u : 𝓢(E, F)) :
       SchwartzMap.toBesselPotentialSpaceCLM s p
         (SchwartzMap.compCLM ℂ hΦ (hΨ.exists_norm_le_of_leftInverse Φ.left_inv) u) :=
   ext (by simp)
+
+variable (F) in
+/-- **Pullback along a continuous linear automorphism** `e` of `E`, as an isomorphism of `H^{s,p}`
+for a real order `s` and `1 < p < ∞`: the case of `BesselPotentialSpace.compCLE` where all the
+derivatives of `e` and `e⁻¹` are bounded by their operator norms. -/
+def compContinuousLinearEquiv (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) (e : E ≃L[ℝ] E) :
+    H^{s, p}(E, F) ≃L[ℂ] H^{s, p}(E, F) :=
+  compCLE F hp hp_top s e.toEquiv e.hasTemperateGrowth e.symm.hasTemperateGrowth
+    (fun _ hn _ ↦ ⟨_, (e : E →L[ℝ] E).norm_iteratedFDeriv_le_norm hn⟩)
+    (fun _ hn _ ↦ ⟨_, (e.symm : E →L[ℝ] E).norm_iteratedFDeriv_le_norm hn⟩)
+
+/-- The distribution of the pullback of `u` along `e` is the pullback of the distribution of `u`
+along `e`. -/
+@[simp]
+theorem toDistr_compContinuousLinearEquiv (e : E ≃L[ℝ] E) (u : H^{s, p}(E, F)) :
+    (compContinuousLinearEquiv F hp hp_top s e u).toDistr =
+      TemperedDistribution.compCLMOfContinuousLinearEquiv F e u.toDistr :=
+  (toDistr_compCLE u).trans (DFunLike.congr_fun (TemperedDistribution.compCLM_toEquiv _ _ _) _)
+
+/-- The inverse of the pullback along `e` is the pullback along `e⁻¹`. -/
+@[simp]
+theorem compContinuousLinearEquiv_symm (e : E ≃L[ℝ] E) :
+    (compContinuousLinearEquiv F hp hp_top s e).symm =
+      compContinuousLinearEquiv F hp hp_top s e.symm :=
+  compCLE_symm
+
+/-- On Schwartz functions the pullback along `e` is composition with `e`. -/
+@[simp]
+theorem compContinuousLinearEquiv_toBesselPotentialSpaceCLM (e : E ≃L[ℝ] E) (u : 𝓢(E, F)) :
+    compContinuousLinearEquiv F hp hp_top s e (SchwartzMap.toBesselPotentialSpaceCLM s p u) =
+      SchwartzMap.toBesselPotentialSpaceCLM s p
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e u) :=
+  (compCLE_toBesselPotentialSpaceCLM u).trans (congrArg _ (SchwartzMap.ext fun _ ↦ by simp))
+
+/-- The pullback along the identity is the identity. -/
+@[simp]
+theorem compContinuousLinearEquiv_refl :
+    compContinuousLinearEquiv F hp hp_top s (ContinuousLinearEquiv.refl ℝ E) =
+      ContinuousLinearEquiv.refl ℂ _ :=
+  ContinuousLinearEquiv.ext <| funext fun _ ↦ ext (by simp)
+
+/-- Pulling back along a composite `e₁.trans e₂` is pulling back along `e₂` and then along
+`e₁`. -/
+theorem compContinuousLinearEquiv_trans (e₁ e₂ : E ≃L[ℝ] E) :
+    compContinuousLinearEquiv F hp hp_top s (e₁.trans e₂) =
+      (compContinuousLinearEquiv F hp hp_top s e₂).trans
+        (compContinuousLinearEquiv F hp hp_top s e₁) :=
+  ContinuousLinearEquiv.ext <| funext fun _ ↦ ext <| by
+    simp [TemperedDistribution.compCLMOfContinuousLinearEquiv_trans]
+
+/-- **The `Lᵖ` function of a pullback.** For `s ≥ 0`, the `Lᵖ` function of the pullback of
+`u ∈ H^{s,p}` along `e` is almost everywhere the `Lᵖ` function of `u` composed with `e`. -/
+theorem coeFn_inclusionLp_compContinuousLinearEquiv (hs : 0 ≤ s) (e : E ≃L[ℝ] E)
+    (u : H^{s, p}(E, F)) :
+    ⇑(inclusionLp hs (compContinuousLinearEquiv F hp hp_top s e u)) =ᵐ[volume]
+      ⇑(inclusionLp hs u) ∘ e := by
+  obtain ⟨v, hv, hae, -⟩ :=
+    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq volume e
+      (inclusionLp hs u)
+  rwa [(inclusionLp_eq_iff hs).2 (by rw [← hv, toDistr_compContinuousLinearEquiv,
+    toTemperedDistribution_inclusionLp])]
+
+/-- **Derivatives of a pullback.** The derivative in the direction `v` of the pullback of
+`u ∈ H^{s+1,p}` along `e` is the pullback of the derivative of `u` in the direction `e v`:
+`∂_v (u ∘ e) = (∂_{e v} u) ∘ e`. -/
+theorem lineDerivCLM_compContinuousLinearEquiv (e : E ≃L[ℝ] E) (v : E)
+    (u : H^{s + 1, p}(E, F)) :
+    lineDerivCLM hp hp_top v (compContinuousLinearEquiv F hp hp_top (s + 1) e u) =
+      compContinuousLinearEquiv F hp hp_top s e (lineDerivCLM hp hp_top (e v) u) :=
+  ext (by simp [TemperedDistribution.lineDerivOp_compCLMOfContinuousLinearEquiv])
 
 end BesselPotentialSpace

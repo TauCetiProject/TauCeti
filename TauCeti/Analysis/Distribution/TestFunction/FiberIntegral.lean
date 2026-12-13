@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 
 /-!
 # Integration of test functions over the fibres of a submersion
@@ -40,8 +41,14 @@ the image measure of `φ μ` need not have a smooth density.
 Since the defining identity determines `f_♯ φ`, fibre integration only depends on `f` on `Ω`
 (`TestFunction.fiberIntegralCLM_congr`), it is compatible with shrinking `Ω`
 (`TestFunction.fiberIntegralCLM_monoCLM`), and it is functorial: `(g ∘ f)_♯ = g_♯ ∘ f_♯`
-(`TestFunction.fiberIntegralCLM_comp`). It is multiplicative on products: the fibre integral of
-`φ ⊗ ψ` along `k₁ × k₂` is `k₁_♯ φ ⊗ k₂_♯ ψ` (`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`).
+(`TestFunction.fiberIntegralCLM_comp`). It satisfies the projection formula
+`f_♯ ((g ∘ f) φ) = g f_♯ φ` for `g` smooth on `Ω'`
+(`TestFunction.fiberIntegralCLM_smulLeftCLMOfContDiffOn`), and it is multiplicative on products:
+the fibre integral of `φ ⊗ ψ` along `k₁ × k₂` is `k₁_♯ φ ⊗ k₂_♯ ψ`
+(`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`). Along a projection, it integrates over the
+other factor: `fst_♯ φ (x) = ∫ φ (x, y) dy` (`TestFunction.fiberIntegralCLM_fst_apply`, and
+`TestFunction.fiberIntegralCLM_apply_eq_integral_of_measurePreserving` after an identification
+with a product).
 
 ## Construction
 
@@ -404,6 +411,18 @@ theorem fiberIntegralCLM_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpac
   exact integral_fiberIntegralCLM_smul μ ν hf hfΩ hsurj φ
     (hu.continuous.comp_continuousOn hg.continuousOn)
 
+/-- **The projection formula**: integrating `(g ∘ f) φ` over the fibres of `f` is multiplying the
+fibre integral of `φ` by `g`, for `g` smooth on `Ω'`. -/
+theorem fiberIntegralCLM_smulLeftCLMOfContDiffOn {g : E' → ℝ} (hg : ContDiffOn ℝ ∞ g Ω')
+    (φ : 𝓓(Ω, ℝ)) :
+    fiberIntegralCLM μ ν f hf hfΩ hsurj (smulLeftCLMOfContDiffOn (hg.comp hf hfΩ) φ) =
+      smulLeftCLMOfContDiffOn hg (fiberIntegralCLM μ ν f hf hfΩ hsurj φ) := by
+  refine ((eq_fiberIntegralCLM_iff μ ν _ _ _).2 fun u hu _ _ ↦ ?_).symm
+  have h := integral_fiberIntegralCLM_smul μ ν hf hfΩ hsurj φ
+    (hg.continuousOn.mul hu.continuous.continuousOn)
+  simp only [smulLeftCLMOfContDiffOn_apply, smul_eq_mul, Pi.mul_apply, Function.comp_apply] at h ⊢
+  convert h using 3 <;> ring
+
 /-- A real test function times a function continuous on its domain is integrable. -/
 private theorem integrable_ofReal_mul {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {U : Opens X} (m : Measure X)
@@ -643,3 +662,90 @@ theorem TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM
   ring
 
 end Prod
+
+/-! ### Fibre integrals along projections -/
+
+section Projection
+
+open Function MeasureTheory Set TopologicalSpace TestFunction
+
+variable {E₁ E D : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
+  [MeasurableSpace E₁] [BorelSpace E₁] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup D]
+  [NormedSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
+
+/-- **Fibre integrals along a projection.** Let `e` identify `E₁` with `E × D`, carrying `μ₁` to
+`μ.prod ν`, and let `f` be the first coordinate of `e` on `Ω₁`. Then the fibre integral of a test
+function `φ` along `f` integrates `φ` over the second coordinate:
+
+`f_♯ φ (x) = ∫ y, φ (e⁻¹ (x, y)) ∂ν`. -/
+theorem TestFunction.fiberIntegralCLM_apply_eq_integral_of_measurePreserving {Ω₁ : Opens E₁}
+    {Ω : Opens E} {f : E₁ → E} (μ₁ : Measure E₁) [μ₁.IsAddHaarMeasure] (μ : Measure E)
+    [μ.IsAddHaarMeasure] (ν : Measure D) [ν.IsAddHaarMeasure] (hf : ContDiffOn ℝ ∞ f Ω₁)
+    (hfΩ : MapsTo f Ω₁ Ω)
+    (hsurj : ∀ p ∈ Ω₁, Surjective (fderiv ℝ f p)) (e : E₁ ≃ₜ E × D)
+    (he : MeasurePreserving e μ₁ (μ.prod ν)) (hfe : ∀ p ∈ Ω₁, f p = (e p).1) (φ : 𝓓(Ω₁, ℝ))
+    (x : E) :
+    fiberIntegralCLM μ₁ μ f hf hfΩ hsurj φ x = ∫ y, φ (e.symm (x, y)) ∂ν := by
+  set h : E → ℝ := fun x ↦ ∫ y, φ (e.symm (x, y)) ∂ν
+  have hφe : Continuous fun q : E × D ↦ φ (e.symm q) := φ.continuous.comp e.symm.continuous
+  have hφec : HasCompactSupport fun q : E × D ↦ φ (e.symm q) :=
+    φ.hasCompactSupport.comp_homeomorph e.symm
+  have hh : Continuous h :=
+    TauCeti.continuous_integral_of_hasCompactSupport_uncurry (f := fun x y ↦ φ (e.symm (x, y))) hφe
+      hφec
+  set ψ := fiberIntegralCLM μ₁ μ f hf hfΩ hsurj φ
+  suffices hψ : (ψ : E → ℝ) = h from congrFun hψ x
+  -- Both sides are continuous, and they integrate in the same way against smooth compactly
+  -- supported functions, by the defining identity of `f_♯` and Fubini's theorem.
+  refine (Continuous.ae_eq_iff_eq μ ψ.continuous hh).1 ?_
+  refine ae_eq_of_integral_contDiff_smul_eq ψ.continuous.locallyIntegrable hh.locallyIntegrable
+    fun g hg _ ↦ ?_
+  have hint : Integrable (fun q : E × D ↦ φ (e.symm q) * g q.1) (μ.prod ν) :=
+    (hφe.mul (hg.continuous.comp continuous_fst)).integrable_of_hasCompactSupport
+      hφec.mul_right
+  calc ∫ x, g x • ψ x ∂μ = ∫ p, φ p • g (f p) ∂μ₁ := by
+        rw [← integral_fiberIntegralCLM_smul μ₁ μ hf hfΩ hsurj φ hg.continuous.continuousOn]
+        simp only [ψ, smul_eq_mul, mul_comm]
+    _ = ∫ p, φ (e.symm (e p)) * g (e p).1 ∂μ₁ := by
+        refine integral_congr_ae (Eventually.of_forall fun p ↦ ?_)
+        by_cases hp : p ∈ Ω₁
+        · simp [hfe p hp]
+        · have h0 : φ p = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hp (φ.tsupport_subset h)
+          simp [h0]
+    _ = ∫ q, φ (e.symm q) * g q.1 ∂(μ.prod ν) :=
+        he.integral_comp e.measurableEmbedding fun q ↦ φ (e.symm q) * g q.1
+    _ = ∫ x, ∫ y, φ (e.symm (x, y)) * g x ∂ν ∂μ := integral_prod _ hint
+    _ = ∫ x, g x • h x ∂μ := by
+        refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+        simp only [h, smul_eq_mul, ← integral_const_mul, mul_comm]
+
+/-- **Fibre integrals along the first projection.** The fibre integral of a test function `φ` on
+`V ⊆ E × D` along `(x, y) ↦ x`, for the product measure `μ.prod ν`, is
+`x ↦ ∫ y, φ (x, y) ∂ν`. -/
+@[simp]
+theorem TestFunction.fiberIntegralCLM_fst_apply {V : Opens (E × D)} {Ω : Opens E}
+    (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure D) [ν.IsAddHaarMeasure]
+    {hf : ContDiffOn ℝ ∞ Prod.fst (V : Set (E × D))} {hfΩ : MapsTo Prod.fst (V : Set (E × D)) Ω}
+    {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ Prod.fst p)} (φ : 𝓓(V, ℝ)) (x : E) :
+    fiberIntegralCLM (μ.prod ν) μ Prod.fst hf hfΩ hsurj φ x = ∫ y, φ (x, y) ∂ν :=
+  fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ μ ν hf hfΩ hsurj (Homeomorph.refl _)
+    (MeasurePreserving.id _) (fun _ _ ↦ rfl) φ x
+
+/-- **Fibre integrals along the second projection.** The fibre integral of a test function `φ` on
+`V ⊆ E × D` along `(x, y) ↦ y`, for the product measure `μ.prod ν`, is
+`y ↦ ∫ x, φ (x, y) ∂μ`. -/
+@[simp]
+theorem TestFunction.fiberIntegralCLM_snd_apply {V : Opens (E × D)} {O : Opens D}
+    (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure D) [ν.IsAddHaarMeasure]
+    {hf : ContDiffOn ℝ ∞ Prod.snd (V : Set (E × D))} {hfO : MapsTo Prod.snd (V : Set (E × D)) O}
+    {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ Prod.snd p)} (φ : 𝓓(V, ℝ)) (y : D) :
+    fiberIntegralCLM (μ.prod ν) ν Prod.snd hf hfO hsurj φ y = ∫ x, φ (x, y) ∂μ := by
+  have he : MeasurePreserving (Homeomorph.prodComm E D) (μ.prod ν) (ν.prod μ) := by
+    rw [Homeomorph.coe_prodComm]
+    exact Measure.measurePreserving_swap
+  simpa [Homeomorph.prodComm_symm, Homeomorph.coe_prodComm] using
+    fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ ν μ hf hfO hsurj
+      (Homeomorph.prodComm E D) he (fun _ _ ↦ by simp [Homeomorph.coe_prodComm]) φ y
+
+end Projection

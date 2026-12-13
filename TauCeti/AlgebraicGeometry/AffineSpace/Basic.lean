@@ -32,6 +32,10 @@ For a commutative ring `R`, an `R`-algebra `A`, and a coordinate family `x : n �
 
 * `AlgebraicGeometry.AffineSpace.homOfVector_appLE_coord`: the coordinate equation for
   `homOfVector` on restrictions to arbitrary opens.
+* `AlgebraicGeometry.AffineSpace.homOfVector_inj` and
+  `AlgebraicGeometry.AffineSpace.specMap_comp_homOfVector`: a morphism `homOfVector f v` determines
+  `f` and `v`, and `Spec.map ψ` acts on ring-valued points of affine space through `ψ` on the
+  coordinates.
 * `AlgebraicGeometry.AffineSpace.homOfAlgebra`: the evaluation morphism
   `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` attached to a coordinate tuple `x : n → A`.
 -/
@@ -59,6 +63,27 @@ lemma homOfVector_appLE_coord {X S : Scheme.{u}} {ι : Type u}
   rw [Scheme.Hom.appLE, CommRingCat.comp_apply]
   exact congrArg (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op)
     (homOfVector_appTop_coord f v i)
+
+/-- Two morphisms to affine space given by a base morphism and coordinates are equal exactly when
+the base morphisms and the coordinates are equal. -/
+@[simp]
+lemma homOfVector_inj {X S : Scheme.{u}} {ι : Type u} {f g : X ⟶ S}
+    {v w : ι → Γ(X, ⊤)} : homOfVector f v = homOfVector g w ↔ f = g ∧ v = w := by
+  refine ⟨fun h ↦ ⟨by simpa using congr($h ≫ 𝔸(ι; S) ↘ S), funext fun i ↦ ?_⟩, ?_⟩
+  · simpa using congr(($h).appTop (coord S i))
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- The image under `Spec.map ψ` of the ring-valued point of affine space over `t` with
+coordinates `c` is the point over `Spec.map ψ ≫ t` with coordinates `ψ ∘ c`. -/
+lemma specMap_comp_homOfVector {S : Scheme.{u}} {ι : Type u} {C C' : CommRingCat.{u}}
+    (ψ : C ⟶ C') (t : Spec C ⟶ S) (c : ι → C) :
+    Spec.map ψ ≫ homOfVector t (fun i ↦ (Scheme.ΓSpecIso C).inv (c i)) =
+      homOfVector (Spec.map ψ ≫ t) (fun i ↦ (Scheme.ΓSpecIso C').inv (ψ (c i))) := by
+  rw [comp_homOfVector]
+  congr 1
+  funext i
+  exact congr($(Scheme.ΓSpecIso_inv_naturality ψ) (c i)).symm
 
 variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] {m n : Type u}
 

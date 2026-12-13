@@ -1,0 +1,381 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.LineBundle.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
+public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
+
+import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
+import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
+import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
+import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
+import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
+import TauCeti.CategoryTheory.Monoidal.InvertibleObject
+import TauCeti.Topology.Sets.Closeds
+
+/-!
+# Base ideals of sections of a line bundle
+
+A section of a line bundle has a zero scheme whose ideal sheaf is the image of evaluation at
+the section on the dual bundle (`InvertibleSheaf.evaluationEquiv`). The zero scheme is unchanged
+by transport along a line-bundle isomorphism (`InvertibleSheaf.zeroIdealSheaf_hom_app`) and by
+multiplication by a global unit
+(`InvertibleSheaf.zeroIdealSheaf_units_smul`). On an integral scheme, two sections have the
+same zero scheme exactly when they differ by a global unit
+(`InvertibleSheaf.zeroIdealSheaf_eq_zeroIdealSheaf_iff`). The base ideal of a family of sections
+is the sum of their zero ideals. It defines the scheme-theoretic base locus used as the centre
+of a blowup resolving a linear system.
+
+More generally, a morphism `ev : F ⟶ L` from a quasicoherent module pairs with the dual line
+bundle to a functional `F ⊗ L∨ ⟶ 𝒪_X` (`InvertibleSheaf.dualEvaluation`). The morphism `ev`
+factors through `J ⊗ L`, where `J` is the image ideal of this functional, by an epimorphism
+(`InvertibleSheaf.toImageIdealSheafTensor`). For the evaluation of a family of sections on the
+free module, `J` is the base ideal of the family.
+
+## References
+
+* The zero ideal and its comparison up to global units follow the construction and
+  `zeroDivisor_eq_iff_exists_smul` in
+  `QPainleve/AlgebraicGeometry/CartierDivisor/ZeroDivisor.lean`.
+* The pullback comparison is adapted from
+  `QPainleve/AlgebraicGeometry/VectorBundle/SectionZeroLocus.lean`, and the factorization through
+  the tensor product with the image ideal follows `exists_tensorLift_iff` in
+  `QPainleve/AlgebraicGeometry/IdealSheaf/Tensor/Product.lean`, all from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
+-/
+
+public noncomputable section
+
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits MonoidalCategory MonoidalClosed
+  TopologicalSpace
+open AlgebraicGeometry.Scheme.Modules
+
+universe u v
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+variable {X Y : Scheme.{u}} (L : InvertibleSheaf X)
+
+/-- The ideal sheaf of the zero scheme of a section: the image of evaluation at the section on
+the dual line bundle. -/
+def zeroIdealSheaf (s : Γ(L.obj, ⊤)) : X.IdealSheafData :=
+  (L.evaluationEquiv s).imageIdealSheaf
+
+/-- The zero ideal sheaf of a section is the image ideal of evaluation at the section. -/
+theorem zeroIdealSheaf_def (s : Γ(L.obj, ⊤)) :
+    L.zeroIdealSheaf s = (L.evaluationEquiv s).imageIdealSheaf :=
+  (rfl)
+
+/-- On an affine open, the zero ideal sheaf consists of functions obtained by evaluating local
+functionals at the section. -/
+theorem zeroIdealSheaf_ideal (s : Γ(L.obj, ⊤)) (U : X.affineOpens) :
+    (L.zeroIdealSheaf s).ideal U = (L.evaluationEquiv s).imageIdeal U :=
+  Hom.imageIdealSheaf_ideal _ _
+
+/-- Transporting a section along an isomorphism of line bundles does not change its zero
+scheme. -/
+@[simp]
+theorem zeroIdealSheaf_hom_app {K : InvertibleSheaf X} (e : L.obj ≅ K.obj) (s : Γ(L.obj, ⊤)) :
+    K.zeroIdealSheaf (e.hom.app ⊤ s) = L.zeroIdealSheaf s := by
+  -- Precomposition with `e` identifies the duals of `K` and `L`.
+  let d : (ihom K.obj).obj (𝟙_ X.Modules) ≅ (ihom L.obj).obj (𝟙_ X.Modules) :=
+    (MonoidalClosed.internalHom.mapIso e.op).app (𝟙_ X.Modules)
+  have he :
+      K.obj.unitHomEquivTop.symm (e.hom.app ⊤ s) = L.obj.unitHomEquivTop.symm s ≫ e.hom := by
+    rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply]
+  have h : K.evaluationEquiv (e.hom.app ⊤ s) = d.hom ≫ L.evaluationEquiv s := by
+    rw [evaluationEquiv_apply, evaluationEquiv_apply, he]
+    exact dualHomUnitEquiv_symm_comp (L.obj.unitHomEquivTop.symm s) e.hom
+  rw [zeroIdealSheaf_def, zeroIdealSheaf_def, h, Hom.imageIdealSheaf_comp_iso]
+
+/-- Multiplying a section by a global unit does not change its zero scheme. -/
+@[simp]
+theorem zeroIdealSheaf_units_smul (u : Γ(X, ⊤)ˣ) (s : Γ(L.obj, ⊤)) :
+    L.zeroIdealSheaf ((u : Γ(X, ⊤)) • s) = L.zeroIdealSheaf s := by
+  simpa only [unitsGlobalSectionsMulEquivAut_apply_hom, globalSectionsSmul_app_top_apply] using
+    L.zeroIdealSheaf_hom_app (unitsGlobalSectionsMulEquivAut L.obj u).asIso s
+
+/-- The base ideal of a family of sections is the sum of their zero ideal sheaves. -/
+def baseIdeal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) : X.IdealSheafData :=
+  ⨆ i, L.zeroIdealSheaf (s i)
+
+/-- An empty family of sections cuts out the whole scheme. -/
+@[simp]
+theorem baseIdeal_of_isEmpty {ι : Type v} [IsEmpty ι] (s : ι → Γ(L.obj, ⊤)) :
+    L.baseIdeal s = ⊥ := by simp [baseIdeal]
+
+/-- The base ideal is the least ideal containing the zero ideal sheaf of every section. -/
+theorem baseIdeal_le_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) (J : X.IdealSheafData) :
+    L.baseIdeal s ≤ J ↔ ∀ i, L.zeroIdealSheaf (s i) ≤ J :=
+  iSup_le_iff
+
+/-- On an affine open the base ideal is the sum of the images of the section functionals. -/
+theorem baseIdeal_ideal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) (U : X.affineOpens) :
+    (L.baseIdeal s).ideal U = ⨆ i, (L.evaluationEquiv (s i)).imageIdeal U := by
+  simp only [baseIdeal, Scheme.IdealSheafData.ideal_iSup, iSup_apply, zeroIdealSheaf_ideal]
+
+/-- Pulling back a section pulls back its zero scheme as a closed subscheme. -/
+theorem zeroIdealSheaf_pullbackSections (f : Y ⟶ X) (s : Γ(L.obj, ⊤)) :
+    ((InvertibleSheaf.pullback f).obj L).zeroIdealSheaf (f.pullbackSections L.obj ⊤ s) =
+      (L.zeroIdealSheaf s).comap f := by
+  let M := L.obj
+  let P := Scheme.Modules.pullback f
+  let u := Scheme.Modules.pullbackObjUnitIso f
+  let E : FiniteLocallyFreeSheaf X := ⟨M, ((toFiniteLocallyFree X).obj L).property⟩
+  let e := (FiniteLocallyFreeSheaf.pullbackIhomIso E f).app (𝟙_ X.Modules) ≪≫
+    (ihom (P.obj M)).mapIso u
+  let t : 𝟙_ X.Modules ⟶ M := M.unitHomEquivTop.symm s
+  let φ := (dualHomUnitEquiv M).symm t
+  -- Evaluation at the pulled-back section is the pullback of evaluation at `s`.
+  have he : P.map φ ≫ u.hom = e.hom ≫ (dualHomUnitEquiv (P.obj M)).symm
+      ((P.obj M).unitHomEquivTop.symm (f.pullbackSections M ⊤ s)) := by
+    rw [unitHomEquivTop_symm_pullbackSections]
+    simpa only [φ, t, e, P, u, E, M, dualHomUnitEquiv_symm_apply, Iso.trans_hom, Iso.app_hom,
+      FiniteLocallyFreeSheaf.pullbackIhomIso_hom, Functor.mapIso_hom, Category.assoc] using
+      f.pullback_map_evaluation_comp_pullbackObjUnitIso_hom M t
+  have : (P.obj ((ihom M).obj (𝟙_ X.Modules))).IsQuasicoherent :=
+    Scheme.Modules.isQuasicoherent_pullback f _
+  have hbase := φ.imageIdealSheaf_pullback f
+  rw [he, Hom.imageIdealSheaf_comp_iso] at hbase
+  -- The bundled pullback and the module pullback agree after unfolding, as do the inverse
+  -- image of the top open and the top open itself.
+  erw [zeroIdealSheaf_def, zeroIdealSheaf_def, evaluationEquiv_apply, evaluationEquiv_apply]
+  exact hbase
+
+/-- The base scheme of a pulled-back family is the inverse image of the original base
+scheme. The family on the source consists of the specified sections pulled back along the map. -/
+theorem baseIdeal_pullbackSections {ι : Type v} (f : Y ⟶ X) (s : ι → Γ(L.obj, ⊤)) :
+    ((InvertibleSheaf.pullback f).obj L).baseIdeal (fun i ↦ f.pullbackSections L.obj ⊤ (s i)) =
+      (L.baseIdeal s).comap f := by
+  simp only [baseIdeal, zeroIdealSheaf_pullbackSections, (Scheme.IdealSheafData.map_gc f).l_iSup]
+
+/-- The zero scheme is defined by the zero ideal exactly when the section is zero. -/
+@[simp]
+theorem zeroIdealSheaf_eq_bot_iff (s : Γ(L.obj, ⊤)) : L.zeroIdealSheaf s = ⊥ ↔ s = 0 := by
+  rw [zeroIdealSheaf_def, Hom.imageIdealSheaf_eq_bot_iff, ← L.evaluationEquiv_zero,
+    Equiv.apply_eq_iff_eq]
+
+/-- The zero section cuts out the whole scheme, with ideal sheaf `⊥`. -/
+@[simp]
+theorem zeroIdealSheaf_zero : L.zeroIdealSheaf 0 = ⊥ :=
+  (L.zeroIdealSheaf_eq_bot_iff 0).2 rfl
+
+section IsIntegral
+
+variable [IsIntegral X]
+
+/-- On an integral scheme, two sections of a line bundle have the same zero scheme exactly when
+they differ by a global unit. -/
+theorem zeroIdealSheaf_eq_zeroIdealSheaf_iff {s t : Γ(L.obj, ⊤)} :
+    L.zeroIdealSheaf s = L.zeroIdealSheaf t ↔ ∃ u : Γ(X, ⊤)ˣ, (u : Γ(X, ⊤)) • t = s := by
+  refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ hu ▸ L.zeroIdealSheaf_units_smul u t⟩
+  by_cases hs : s = 0
+  · subst hs
+    rw [zeroIdealSheaf_zero, eq_comm, zeroIdealSheaf_eq_bot_iff] at h
+    exact ⟨1, by rw [h, smul_zero]⟩
+  have ht : t ≠ 0 := by
+    rintro rfl
+    rw [zeroIdealSheaf_zero, zeroIdealSheaf_eq_bot_iff] at h
+    exact hs h
+  have := L.mono_evaluationEquiv hs
+  have := L.mono_evaluationEquiv ht
+  rw [zeroIdealSheaf_def, zeroIdealSheaf_def,
+    Scheme.Modules.Hom.imageIdealSheaf_eq_iff_exists_iso_comp_eq] at h
+  obtain ⟨α, hα⟩ := h
+  -- The automorphism `α` of the dual line bundle is multiplication by a global unit `u`.
+  let u := (Scheme.Modules.unitsGlobalSectionsMulEquivAut _).symm (Aut.of α)
+  refine ⟨u, L.evaluationEquiv.injective ?_⟩
+  rw [L.evaluationEquiv_smul, ← Scheme.Modules.globalSectionsSmul_naturality,
+    Scheme.Modules.globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm]
+  exact hα
+
+end IsIntegral
+
+/-- At each point, the support of the zero ideal sheaf detects vanishing in the residue
+field. -/
+@[simp]
+theorem notMem_support_zeroIdealSheaf_iff (s : Γ(L.obj, ⊤)) (x : X) :
+    x ∉ (L.zeroIdealSheaf s).support ↔ x ∈ L.obj.nonvanishingLocus s := by
+  let f := X.fromSpecResidueField x
+  let I := L.zeroIdealSheaf s
+  have hf : x ∈ I.support ↔ (I.comap f).support = ⊤ := by
+    rw [Scheme.IdealSheafData.support_comap, ← top_le_iff, IsMemLE.le_iff_mem_imp_mem]
+    simp only [← SetLike.mem_coe, Closeds.coe_top, Set.mem_univ, true_implies,
+      Closeds.coe_preimage, Set.mem_preimage, f, Scheme.fromSpecResidueField_apply]
+    exact ⟨fun h _ ↦ h, fun h ↦ @h default⟩
+  have hz : x ∈ I.support ↔ f.pullbackSections L.obj ⊤ s = 0 := by
+    rw [hf, Scheme.IdealSheafData.support_eq_top_iff]
+    exact ((L.zeroIdealSheaf_pullbackSections f s).symm ▸
+      (((InvertibleSheaf.pullback f).obj L).zeroIdealSheaf_eq_bot_iff
+        (f.pullbackSections L.obj ⊤ s)))
+  rw [Scheme.Modules.mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero _ (Opens.mem_top x),
+    Scheme.Hom.pullbackSectionsLE_top]
+  exact not_congr hz
+
+/-- The complement of the base scheme is the union of the nonvanishing loci. -/
+@[simp]
+theorem compl_support_baseIdeal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :
+    (L.baseIdeal s).support.compl = ⨆ i, L.obj.nonvanishingLocus (s i) := by
+  rw [baseIdeal, Scheme.IdealSheafData.support_iSup]
+  ext x
+  simp only [SetLike.mem_coe, Closeds.mem_compl, Closeds.mem_iInf, not_forall, Opens.mem_iSup,
+    L.notMem_support_zeroIdealSheaf_iff]
+
+/-- A family has unit base ideal exactly when its nonvanishing loci cover the scheme. -/
+theorem baseIdeal_eq_top_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :
+    L.baseIdeal s = ⊤ ↔ (⨆ i, L.obj.nonvanishingLocus (s i)) = ⊤ := by
+  rw [← L.compl_support_baseIdeal, ← Scheme.IdealSheafData.support_eq_bot_iff,
+    ← (Closeds.complOrderIso X).injective.eq_iff, map_bot]
+  rfl
+
+section Evaluation
+
+variable {F G : X.Modules}
+
+/-- A morphism `ev : F ⟶ L` paired with the dual line bundle: the functional
+`F ⊗ L∨ ⟶ L ⊗ L∨ ⟶ 𝒪_X`. -/
+def dualEvaluation (ev : F ⟶ L.obj) :
+    F ⊗ (ihom L.obj).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules :=
+  ev ▷ (ihom L.obj).obj (𝟙_ X.Modules) ≫ (ihom.ev L.obj).app (𝟙_ X.Modules)
+
+/-- The pairing of `ev : F ⟶ L` with the dual line bundle is `ev ⊗ L∨` followed by evaluation. -/
+@[reassoc]
+theorem dualEvaluation_def (ev : F ⟶ L.obj) :
+    L.dualEvaluation ev =
+      ev ▷ (ihom L.obj).obj (𝟙_ X.Modules) ≫ (ihom.ev L.obj).app (𝟙_ X.Modules) :=
+  (rfl)
+
+/-- Pairing with the dual is natural in the source. -/
+@[reassoc]
+theorem dualEvaluation_comp (f : G ⟶ F) (ev : F ⟶ L.obj) :
+    L.dualEvaluation (f ≫ ev) = f ▷ (ihom L.obj).obj (𝟙_ X.Modules) ≫ L.dualEvaluation ev := by
+  rw [dualEvaluation, dualEvaluation, comp_whiskerRight, Category.assoc]
+
+/-- The zero ideal sheaf of a section is the image ideal of the pairing of the section with the
+dual line bundle. -/
+theorem zeroIdealSheaf_eq_imageIdealSheaf_dualEvaluation (s : Γ(L.obj, ⊤)) :
+    L.zeroIdealSheaf s =
+      (L.dualEvaluation (F := 𝟙_ X.Modules) (L.obj.unitHomEquivTop.symm s)).imageIdealSheaf := by
+  let t : 𝟙_ X.Modules ⟶ L.obj := L.obj.unitHomEquivTop.symm s
+  rw [zeroIdealSheaf_def, evaluationEquiv_apply]
+  -- `unitHomEquivTop` gives a morphism out of `SheafOfModules.unit`, but
+  -- `dualHomUnitEquiv_symm_apply` is stated for the monoidal unit `𝟙_ X.Modules`; `change`
+  -- retypes the section's morphism `t` so that the rewrite applies.
+  change ((dualHomUnitEquiv L.obj).symm t).imageIdealSheaf = (L.dualEvaluation t).imageIdealSheaf
+  rw [dualHomUnitEquiv_symm_apply]
+  exact Hom.imageIdealSheaf_comp_iso (L.dualEvaluation t) (λ_ _).symm
+
+variable [F.IsQuasicoherent]
+
+/-- A morphism to a line bundle is an epimorphism exactly when the image ideal of its pairing
+with the dual line bundle is the unit ideal. -/
+theorem imageIdealSheaf_dualEvaluation_eq_top_iff (ev : F ⟶ L.obj) :
+    (L.dualEvaluation ev).imageIdealSheaf = ⊤ ↔ Epi ev := by
+  let D := (ihom L.obj).obj (𝟙_ X.Modules)
+  let e : L.obj ⊗ D ≅ 𝟙_ X.Modules := L.evaluationDualIsoSheaf
+  have he : (ihom.ev L.obj).app (𝟙_ X.Modules) = e.hom := L.evaluationDualIsoSheaf_hom.symm
+  -- `tensorRightDualEquivalence` is stated for `L.dual`, whose underlying sheaf is not
+  -- definitionally this internal-Hom dual outside its module, so tensor with `D` directly.
+  let T := tensorRightEquivalenceOfIso (β_ D L.obj ≪≫ e) e
+  rw [Hom.imageIdealSheaf_eq_top_iff, dualEvaluation, he, epi_comp_iff_of_isIso _ e.hom]
+  exact ⟨fun h ↦ T.functor.epi_of_epi_map h, fun _ ↦ T.functor.map_epi ev⟩
+
+/-- A morphism `ev : F ⟶ L` factors through `J ⊗ L`, where `J` is the image ideal of its pairing
+with the dual line bundle (`toImageIdealSheafTensor_comp`). It corresponds to the factorization
+of the pairing through `J` under `tensorRightHomEquivOfIso`. -/
+def toImageIdealSheafTensor (ev : F ⟶ L.obj) :
+    F ⟶ (L.dualEvaluation ev).imageIdealSheaf.sheaf ⊗ L.obj :=
+  (tensorRightHomEquivOfIso (β_ _ L.obj ≪≫ L.evaluationDualIsoSheaf) L.evaluationDualIsoSheaf F
+    _).symm (L.dualEvaluation ev).toImageIdealSheaf
+
+/-- Pairing the factorization of `ev` through `J ⊗ L` with the dual line bundle gives the
+factorization of the pairing of `ev` through its image ideal. -/
+private theorem toImageIdealSheafTensor_whiskerRight (ev : F ⟶ L.obj) :
+    L.toImageIdealSheafTensor ev ▷ (ihom L.obj).obj (𝟙_ X.Modules) ≫ (α_ _ L.obj _).hom ≫
+        _ ◁ L.evaluationDualIsoSheaf.hom ≫ (ρ_ _).hom =
+      (L.dualEvaluation ev).toImageIdealSheaf :=
+  (tensorRightHomEquivOfIso_apply _ _ _).symm.trans
+    ((tensorRightHomEquivOfIso (β_ _ L.obj ≪≫ L.evaluationDualIsoSheaf)
+      L.evaluationDualIsoSheaf F _).apply_symm_apply _)
+
+/-- The factorization of `ev` through `J ⊗ L`, followed by the inclusion `J ⊗ L ⟶ L`, is `ev`. -/
+@[reassoc (attr := simp)]
+theorem toImageIdealSheafTensor_comp (ev : F ⟶ L.obj) :
+    L.toImageIdealSheafTensor ev ≫
+        (L.dualEvaluation ev).imageIdealSheaf.sheafιUnit ▷ L.obj ≫ (λ_ L.obj).hom = ev := by
+  let D := (ihom L.obj).obj (𝟙_ X.Modules)
+  let e : L.obj ⊗ D ≅ 𝟙_ X.Modules := L.evaluationDualIsoSheaf
+  let J := (L.dualEvaluation ev).imageIdealSheaf
+  let q := L.toImageIdealSheafTensor ev
+  have he : (ihom.ev L.obj).app (𝟙_ X.Modules) = e.hom := L.evaluationDualIsoSheaf_hom.symm
+  have hq : q ▷ D ≫ (α_ J.sheaf L.obj D).hom ≫ J.sheaf ◁ e.hom ≫ (ρ_ J.sheaf).hom =
+      (L.dualEvaluation ev).toImageIdealSheaf := L.toImageIdealSheafTensor_whiskerRight ev
+  -- Both `q ≫ ι ▷ L` and `ev ≫ λ⁻¹` pair with the dual line bundle to the pairing of `ev`.
+  have h₁ : (q ≫ J.sheafιUnit ▷ L.obj) ▷ D ≫ (α_ _ L.obj D).hom ≫ _ ◁ e.hom ≫ (ρ_ _).hom =
+      L.dualEvaluation ev := by
+    rw [comp_whiskerRight, Category.assoc, associator_naturality_left_assoc,
+      ← whisker_exchange_assoc, rightUnitor_naturality]
+    have hp : (L.dualEvaluation ev).toImageIdealSheaf ≫ J.sheafιUnit = L.dualEvaluation ev := by
+      rw [Scheme.IdealSheafData.sheafιUnit_def, Hom.toImageIdealSheaf_ι]
+    refine Eq.trans ?_ hp
+    rw [← hq]
+    simp only [Category.assoc]
+  have h₂ : (ev ≫ (λ_ L.obj).inv) ▷ D ≫ (α_ _ L.obj D).hom ≫ _ ◁ e.hom ≫ (ρ_ _).hom =
+      L.dualEvaluation ev := by
+    rw [dualEvaluation, he, comp_whiskerRight, Category.assoc]
+    congr 1
+    monoidal
+  have h : q ≫ J.sheafιUnit ▷ L.obj = ev ≫ (λ_ L.obj).inv := by
+    apply (tensorRightHomEquivOfIso (β_ D L.obj ≪≫ e) e F (𝟙_ X.Modules)).injective
+    rw [tensorRightHomEquivOfIso_apply, tensorRightHomEquivOfIso_apply, h₁, h₂]
+  rw [← Category.assoc, h, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- The factorization of `ev` through `J ⊗ L` is an epimorphism. -/
+instance epi_toImageIdealSheafTensor (ev : F ⟶ L.obj) : Epi (L.toImageIdealSheafTensor ev) := by
+  let D := (ihom L.obj).obj (𝟙_ X.Modules)
+  let e : L.obj ⊗ D ≅ 𝟙_ X.Modules := L.evaluationDualIsoSheaf
+  let T := tensorRightEquivalenceOfIso (β_ D L.obj ≪≫ e) e
+  have hepi : Epi (L.toImageIdealSheafTensor ev ▷ D ≫ (α_ _ L.obj D).hom ≫ _ ◁ e.hom ≫
+      (ρ_ _).hom) :=
+    (L.toImageIdealSheafTensor_whiskerRight ev).symm ▸ inferInstance
+  exact T.functor.epi_of_epi_map ((@epi_comp_iff_of_isIso _ _ _ _ _ _ _
+    (α_ _ L.obj D ≪≫ whiskerLeftIso _ e ≪≫ ρ_ _).isIso_hom).mp hepi)
+
+end Evaluation
+
+/-- The base ideal of a family of sections is the image ideal of the pairing of their evaluation
+on the free module with the dual line bundle. -/
+theorem baseIdeal_eq_imageIdealSheaf_dualEvaluation {ι : Type u} (s : ι → Γ(L.obj, ⊤)) :
+    L.baseIdeal s = (L.dualEvaluation (L.obj.sectionEvaluation s)).imageIdealSheaf := by
+  let D := (ihom L.obj).obj (𝟙_ X.Modules)
+  let F : X.Modules := SheafOfModules.free (R := X.ringCatSheaf) ι
+  have hfree : IsColimit (Cofan.mk F fun i ↦ SheafOfModules.ιFree i) :=
+    SheafOfModules.isColimitFreeCofan ι
+  -- `(tensorRight D).obj 𝟙_` is `𝟙_ ⊗ D` by unfolding the abbreviation `tensorRight`, but
+  -- instance search does not unfold the functor application.
+  have : ((tensorRight D).obj (𝟙_ X.Modules)).IsQuasicoherent :=
+    inferInstanceAs ((𝟙_ X.Modules) ⊗ D).IsQuasicoherent
+  refine Eq.trans ?_ (Hom.imageIdealSheaf_eq_iSup_of_isColimit
+    (F := fun _ : ι ↦ (tensorRight D).obj (𝟙_ X.Modules))
+    (L.dualEvaluation (L.obj.sectionEvaluation s))
+    (isColimitCofanMkObjOfIsColimit (tensorRight D) _ _ hfree)).symm
+  refine iSup_congr fun i ↦ ?_
+  rw [L.zeroIdealSheaf_eq_imageIdealSheaf_dualEvaluation, ← ιFree_sectionEvaluation]
+  exact congrArg (fun φ : 𝟙_ X.Modules ⊗ D ⟶ 𝟙_ X.Modules ↦ φ.imageIdealSheaf)
+    (L.dualEvaluation_comp (SheafOfModules.ιFree i) (L.obj.sectionEvaluation s))
+
+/-- A family of sections has unit base ideal exactly when its evaluation on the free module is
+an epimorphism. -/
+theorem baseIdeal_eq_top_iff_epi_sectionEvaluation {ι : Type u} (s : ι → Γ(L.obj, ⊤)) :
+    L.baseIdeal s = ⊤ ↔ Epi (L.obj.sectionEvaluation s) := by
+  rw [baseIdeal_eq_imageIdealSheaf_dualEvaluation]
+  exact L.imageIdealSheaf_dualEvaluation_eq_top_iff _
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

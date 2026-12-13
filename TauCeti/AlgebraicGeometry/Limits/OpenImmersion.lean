@@ -25,10 +25,19 @@ isomorphism over the limit, hence is an isomorphism at a later stage by
 `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap` (Stacks, Lemma 32.8.11 (081E)), and
 the base change of `g` is this isomorphism followed by the inclusion of `V`.
 
+Combined with the descent of morphisms
+(`CategoryTheory.Limits.IsLimit.exists_pullbackMap_comp_eq`, Stacks, Lemma 32.10.1 (01ZM)), this
+descends open immersions: an open immersion over `S` between the base changes of a finitely
+presented scheme and a quasi-separated locally finitely presented scheme over `Dᵢ` is the base
+change of an open immersion over some `Dⱼ`.
+
 ## Main declarations
 
 * `CategoryTheory.Limits.IsLimit.exists_isOpenImmersion_pullbackMap`: a morphism over `Dᵢ` whose
   base change to the limit is an open immersion is an open immersion over some `Dⱼ`.
+* `CategoryTheory.Limits.IsLimit.exists_isOpenImmersion_pullbackMap_comp_eq`: an open immersion
+  over `S` between base changes of finitely presented schemes over `Dᵢ` is the base change of an
+  open immersion over some `Dⱼ`.
 -/
 
 public section
@@ -210,5 +219,54 @@ theorem exists_isOpenImmersion_pullbackMap {i : I} {X Y : Scheme.{u}} {p : X ⟶
       MorphismProperty.cancel_right_of_respectsIso (P := @IsOpenImmersion)]
     exact hj
   exact key _ (D.map_comp hjl l.hom).symm
+
+include hc in
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `X` and `Y` be schemes over a member `Dᵢ`, with `X` of finite
+presentation over `Dᵢ` and `Y` quasi-separated and locally of finite presentation over `Dᵢ`.
+Every open immersion `X ×_{Dᵢ} S ⟶ Y ×_{Dᵢ} S` over `S` is the base change of an open immersion
+`X ×_{Dᵢ} Dⱼ ⟶ Y ×_{Dᵢ} Dⱼ` over some `Dⱼ`. Stacks, Lemmas 32.10.1 (01ZM) and 32.8.12 (0EUU). -/
+theorem exists_isOpenImmersion_pullbackMap_comp_eq [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i}
+    {q : Y ⟶ D.obj i} [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation p]
+    [QuasiSeparated q] [LocallyOfFinitePresentation q]
+    (a : pullback (c.π.app i) p ⟶ pullback (c.π.app i) q) [IsOpenImmersion a]
+    (ha : a ≫ pullback.fst _ _ = pullback.fst _ _) :
+    ∃ (j : I) (hji : j ⟶ i) (b : pullback (D.map hji) p ⟶ pullback (D.map hji) q),
+      IsOpenImmersion b ∧ b ≫ pullback.fst _ _ = pullback.fst _ _ ∧
+        pullback.map (c.π.app i) p (D.map hji) p (c.π.app j) (𝟙 X) (𝟙 _) (by simp) (by simp) ≫ b =
+          a ≫ pullback.map (c.π.app i) q (D.map hji) q (c.π.app j) (𝟙 Y) (𝟙 _) (by simp)
+            (by simp) := by
+  -- The morphism `a` descends to some `Dₗ`, and this descent is an open immersion over `S`.
+  obtain ⟨l, hli, b, hb₁, hb₂⟩ := hc.exists_pullbackMap_comp_eq a ha
+  have : IsOpenImmersion (pullback.map (c.π.app l) (pullback.fst (D.map hli) p) (c.π.app l)
+      (pullback.fst (D.map hli) q) (𝟙 _) b (𝟙 _) (by simp) (by simp [hb₁])) :=
+    (MorphismProperty.pullbackMap_iff_of_pullbackMap_comp_eq @IsOpenImmersion hli ha hb₁
+      hb₂).mpr inferInstance
+  have : CompactSpace ↑(pullback (D.map hli) p) :=
+    QuasiCompact.compactSpace_of_compactSpace (pullback.fst (D.map hli) p)
+  have : QuasiSeparatedSpace ↑(pullback (D.map hli) q) :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.fst (D.map hli) q)
+  have : LocallyOfFinitePresentation b := by
+    have : LocallyOfFinitePresentation (b ≫ pullback.fst (D.map hli) q) := by
+      rw [hb₁]; infer_instance
+    exact locallyOfFinitePresentation_of_comp b (pullback.fst (D.map hli) q)
+  -- Its base change to some later `Dⱼ` is an open immersion.
+  obtain ⟨j, hjl, hj⟩ := hc.exists_isOpenImmersion_pullbackMap b hb₁
+  let e {Z : Scheme.{u}} (r : Z ⟶ D.obj i) :
+      pullback (D.map hjl) (pullback.fst (D.map hli) r) ≅ pullback (D.map (hjl ≫ hli)) r :=
+    pullbackRightPullbackFstIso _ _ _ ≪≫ pullback.congrHom (D.map_comp hjl hli).symm rfl
+  refine ⟨j, hjl ≫ hli, (e p).inv ≫ pullback.map (D.map hjl) (pullback.fst _ _) (D.map hjl)
+    (pullback.fst _ _) (𝟙 _) b (𝟙 _) (by simp) (by simp [hb₁]) ≫ (e q).hom, inferInstance,
+    by simp [e], ?_⟩
+  have h₁ : (e q).hom ≫ pullback.snd _ _ = pullback.snd _ _ ≫ pullback.snd _ _ := by simp [e]
+  have h₂ : pullback.map (c.π.app i) p (D.map (hjl ≫ hli)) p (c.π.app j) (𝟙 X) (𝟙 _)
+      (by simp) (by simp) ≫ (e p).inv ≫ pullback.snd _ _ =
+        pullback.map (c.π.app i) p (D.map hli) p (c.π.app l) (𝟙 X) (𝟙 _) (by simp) (by simp) := by
+    apply pullback.hom_ext <;> simp [e]
+  apply pullback.hom_ext
+  · simp [e, reassoc_of% ha]
+  · simp only [Category.assoc, h₁, pullback.lift_snd_assoc, reassoc_of% h₂]
+    simpa using congr($hb₂ ≫ pullback.snd _ _)
 
 end CategoryTheory.Limits.IsLimit

@@ -68,7 +68,8 @@ variable [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsManifold I 1 M]
 
 /-- **Descent along the orientation cover.** A form on the orientation double cover of `M` is
 the pullback of a form on `M` if and only if it is invariant under the deck involution. -/
-theorem exists_mpullback_proj_eq_iff {φ : RoughForm I (OrientationCover I M) F k} :
+theorem exists_mpullback_proj_eq_iff [ContinuousAdd F] [ContinuousConstSMul ℝ F]
+    {φ : RoughForm I (OrientationCover I M) F k} :
     (∃ ψ : RoughForm I M F k, mpullback I I VectorBundleOrientationCover.proj ψ = φ) ↔
       mpullback I I VectorBundleOrientationCover.deck φ = φ := by
   simpa only [forall_const] using

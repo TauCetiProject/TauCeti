@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Matrix.Frobenius
+import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Matrix.Hermitian
 
 /-!
@@ -18,6 +19,8 @@ import Mathlib.Analysis.Matrix.Hermitian
 dimension of its range. In orthonormal coordinates, the same dimension is the sum of the squared
 entry norms (`Submodule.sum_norm_sq_toMatrix_starProjection`). These identities identify the
 mean and the Frobenius parameter in quadratic-form estimates for distances to subspaces.
+`Submodule.sum_norm_sq_starProjection` gives the same dimension as the sum of the squared norms
+of the projected basis vectors, the leverage scores when `U` is the range of a design.
 The Euclidean-coordinate forms give the trace, squared Frobenius norm, and operator-norm bound
 `≤ 1` for any orthogonal projection. The orthogonal projection onto a proper subspace has
 determinant zero (`Submodule.det_starProjection_eq_zero`). The quadratic form of the
@@ -34,7 +37,7 @@ noncomputable section
 
 namespace Submodule
 
-open scoped Matrix
+open scoped InnerProductSpace Matrix
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   (U : Submodule 𝕜 E)
@@ -75,6 +78,24 @@ theorem sum_norm_sq_toMatrix_starProjection [U.HasOrthogonalProjection] [Fintype
   rw [← Matrix.re_trace_mul_conjTranspose_self, hA.eq, hAA,
     ← LinearMap.trace_eq_matrix_trace, trace_starProjection]
   simp
+
+omit [FiniteDimensional 𝕜 E] in
+/-- The squared norms of the projections of a finite orthonormal basis onto `U` sum to
+`Module.finrank 𝕜 U`. For a design range these squared norms are the leverage scores. -/
+theorem sum_norm_sq_starProjection (U : Submodule 𝕜 E) [U.HasOrthogonalProjection]
+    [Fintype ι] (b : OrthonormalBasis ι 𝕜 E) :
+    ∑ i, ‖U.starProjection (b i)‖ ^ 2 = (Module.finrank 𝕜 U : ℝ) := by
+  have : FiniteDimensional 𝕜 E := b.toBasis.finiteDimensional_of_finite
+  have htrace : ∑ i, ⟪b i, U.starProjection (b i)⟫_𝕜 =
+      (Module.finrank 𝕜 U : 𝕜) :=
+    (LinearMap.trace_eq_sum_inner U.starProjection.toLinearMap b).symm.trans
+      U.trace_starProjection
+  calc
+    ∑ i, ‖U.starProjection (b i)‖ ^ 2 = ∑ i, RCLike.re ⟪b i, U.starProjection (b i)⟫_𝕜 := by
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [inner_re_symm, U.re_inner_starProjection_eq_normSq, starProjection_apply, norm_coe]
+    _ = (Module.finrank 𝕜 U : ℝ) := by
+      simpa only [map_sum, RCLike.natCast_re] using congrArg (RCLike.re (K := 𝕜)) htrace
 
 /-- The trace of the Euclidean matrix of an orthogonal projection is its dimension. -/
 @[simp]

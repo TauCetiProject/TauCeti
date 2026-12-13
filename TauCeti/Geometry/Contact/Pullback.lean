@@ -19,12 +19,14 @@ global reflection only needs surjectivity of the map. In particular diffeomorphi
 and reflect contactness. The contact hyperplanes are the inverse images under the differential.
 
 For a contact form, the differential carries the Reeb field of the pulled-back form to the
-original Reeb field. Thus a strict contact diffeomorphism intertwines the Reeb fields, rather
-than merely preserving the contact hyperplanes. No compactness or completeness is needed for
-these statements, which concern vector fields rather than their global flows. Restricting a
-one-form to an open subset changes neither where it is contact
-(`TauCeti.SmoothForm.isContactFormAt_mpullback_subtype_val_iff`) nor its Reeb vectors
-(`TauCeti.SmoothForm.reebVectorField_mpullback_subtype_val`).
+original Reeb field. This is a pointwise statement: a map with bijective differential at `x`
+which pulls `β` back to `α` near `x` carries `R_α(x)` to `R_β(f x)`
+(`TauCeti.SmoothForm.mfderiv_reebVectorField_of_mpullback_eventuallyEq`). Thus a strict contact
+diffeomorphism intertwines the Reeb fields, rather than merely preserving the contact
+hyperplanes. No compactness or completeness is needed for these statements, which concern vector
+fields rather than their global flows. Restricting a one-form to an open subset changes neither
+where it is contact (`TauCeti.SmoothForm.isContactFormAt_mpullback_subtype_val_iff`) nor its
+Reeb vectors (`TauCeti.SmoothForm.reebVectorField_mpullback_subtype_val`).
 
 If a smooth map `f` pulls a one-form `θ` back to a contact form `α`, as for a hypersurface of
 contact type, the kernel of the form `f^* dθ = dα` is the line spanned by the Reeb vector of `α`
@@ -53,7 +55,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -90,7 +92,7 @@ theorem isContactFormAt_mpullback_iff {f : M → N} {x : M} {α : RoughForm J N 
     ext i
     fin_cases i <;> rfl
   have hzero : mpullback I J f α x = 0 ↔ α (f x) = 0 := by
-    simpa only [mpullback_zero, Pi.zero_apply] using
+    simpa only [map_zero, Pi.zero_apply] using
       (mpullback_apply_eq_mpullback_apply_iff («ω» := α) (η := 0) hdf.2)
   constructor
   · intro h
@@ -169,6 +171,26 @@ theorem mpullback_mextDerivₗ_eq_zero_of_isHorizontalMap {f : M → N}
   rw [← mextDerivₗ_mpullback, (isHorizontalMap_kerDistribution_iff_mpullback_eq_zero α hf).1 hfα,
     map_zero]
 
+omit [IsManifold I 2 M] in
+/-- A map horizontal for the kernel of a one-form `α` sends tangent vectors into the kernel of
+`α`. -/
+theorem apply_mfderiv_of_isHorizontalMap {f : M → N} {α : SmoothForm J N ℝ 1}
+    (hfα : IsHorizontalMap I α.kerDistribution f) (x : M) (v : TangentSpace I x) :
+    α.val (f x) ![mfderiv I J f x v] = 0 :=
+  mem_kerDistribution.1 (hfα.mfderiv_mem x v)
+
+/-- The tangent images of a smooth map horizontal for the kernel of a one-form `α` are isotropic
+for `dα`. -/
+theorem mextDeriv_mfderiv_mfderiv_of_isHorizontalMap {f : M → N} {α : SmoothForm J N ℝ 1}
+    (hf : ContMDiff I J ∞ f) (hfα : IsHorizontalMap I α.kerDistribution f) (x : M)
+    (v w : TangentSpace I x) :
+    mextDeriv α.val (f x) ![mfderiv I J f x v, mfderiv I J f x w] = 0 := by
+  have h := congrArg (fun φ : SmoothForm I M ℝ 2 ↦ φ.val x ![v, w])
+    (mpullback_mextDerivₗ_eq_zero_of_isHorizontalMap hf hfα)
+  simp only [coe_mpullback, TauCeti.mpullback_apply_pair, mextDerivₗ_apply] at h
+  rw [h]
+  simp
+
 /-- Pullback by a smooth map with bijective differentials preserves contactness. -/
 theorem IsContactForm.mpullback {α : SmoothForm J N ℝ 1} (hα : α.IsContactForm)
     (f : M → N) (hf : ContMDiff I J ∞ f)
@@ -221,6 +243,35 @@ theorem finiteDimensional_of_isContactForm_mpullback [FiniteDimensional ℝ F]
       ((α.contMDiff (f x)).of_le (by simp))
       (coe_mpullback f hf α ▸ isContactForm_iff_forall_isContactFormAt.1 hα x))
 
+/-- **Pullbacks carry Reeb vectors to Reeb vectors, pointwise.** Let `f : M → N` be of class `C²`
+at `x` with bijective differential there, and let it pull a one-form `β` back to `α` near `x`. If
+`β` is a contact form at `f x`, then the differential of `f` at `x` carries the Reeb vector
+`R_α(x)` to `R_β(f x)`. -/
+theorem mfderiv_reebVectorField_of_mpullback_eventuallyEq [FiniteDimensional ℝ F]
+    {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1} {f : M → N} {x : M}
+    (hf : ContMDiffAt I J 2 f x) (hdf : Function.Bijective (mfderiv I J f x))
+    (hfα : ∀ᶠ y in 𝓝 x, TauCeti.mpullback I J f β.val y = α.val y)
+    (hβ : IsContactFormAt β.val (f x)) :
+    mfderiv I J f x (α.reebVectorField x) = β.reebVectorField (f x) := by
+  have hβx : ContMDiffAt J (J.prod 𝓘(ℝ, F [⋀^Fin 1]→L[ℝ] ℝ)) 1
+      (fun y ↦ Bundle.TotalSpace.mk' (F [⋀^Fin 1]→L[ℝ] ℝ) y (β.val y)) (f x) :=
+    (β.contMDiff (f x)).of_le (by simp)
+  have : FiniteDimensional ℝ E := LinearEquiv.finiteDimensional
+    (LinearEquiv.ofBijective (mfderiv I J f x).toLinearMap hdf :
+      TangentSpace I x ≃ₗ[ℝ] TangentSpace J (f x)).symm
+  -- Near `x`, `f^* β` and `α` agree, so their exterior derivatives agree at `x`.
+  have hd : mextDeriv (TauCeti.mpullback I J f β.val) x = mextDeriv α.val x :=
+    mextDeriv_congr_of_eventuallyEq hfα
+  have hαx : IsContactFormAt α.val x :=
+    (isContactFormAt_congr hfα.self_of_nhds.symm fun v _ w _ ↦ by rw [hd]).2
+      ((isContactFormAt_mpullback_iff hf hβx hdf).2 hβ)
+  refine (eq_reebVectorField_iff_of_isContactFormAt hβ).2 ⟨?_, fun w ↦ ?_⟩
+  · rw [← TauCeti.mpullback_apply_one, hfα.self_of_nhds]
+    exact apply_reebVectorField_of_isContactFormAt hαx
+  · obtain ⟨u, rfl⟩ := hdf.2 w
+    rw [← TauCeti.mpullback_apply_pair, mpullback_mextDeriv_at hf hβx, hd]
+    exact mextDeriv_reebVectorField_left_of_isContactFormAt hαx u
+
 /-- The differential of a smooth map with bijective differentials carries the Reeb field of
 the pulled-back contact form to the original Reeb field. -/
 theorem IsContactForm.mfderiv_reebVectorField_mpullback
@@ -233,23 +284,9 @@ theorem IsContactForm.mfderiv_reebVectorField_mpullback
   have : FiniteDimensional ℝ F := LinearEquiv.finiteDimensional
     (LinearEquiv.ofBijective (mfderiv I J f x).toLinearMap (hdf x) :
       TangentSpace I x ≃ₗ[ℝ] TangentSpace J (f x))
-  have hβ := hα.mpullback f hf hdf
-  apply hα.eq_reebVectorField_iff.mpr
-  constructor
-  · have h := hβ.apply_reebVectorField x
-    rw [SmoothForm.mpullback_apply] at h
-    convert h using 2
-    ext i
-    fin_cases i
-    rfl
-  · intro w
-    obtain ⟨v, rfl⟩ := (hdf x).2 w
-    have h := hβ.mextDeriv_reebVectorField_left x v
-    have hd := eval₂_mpullback f hf (mextDerivₗ J 1 α) x
-      ((SmoothForm.mpullback f hf α).reebVectorField x) v
-    rw [← mextDerivₗ_mpullback] at hd
-    simp only [SmoothBundleForm.eval₂_apply, mextDerivₗ_apply] at hd
-    exact hd.symm.trans h
+  exact mfderiv_reebVectorField_of_mpullback_eventuallyEq ((hf x).of_le (by simp)) (hdf x)
+    (Filter.Eventually.of_forall fun y ↦ by rw [coe_mpullback])
+    (isContactForm_iff_forall_isContactFormAt.1 hα (f x))
 
 /-- **The characteristic line of a hypersurface of contact type.** If a smooth map `f` pulls a
 one-form `θ` back to a contact form `α = f^* θ`, then at every point the kernel of the form

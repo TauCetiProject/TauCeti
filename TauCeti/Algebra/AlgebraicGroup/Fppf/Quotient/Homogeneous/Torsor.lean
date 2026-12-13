@@ -139,8 +139,7 @@ theorem toSheafify_comp_fppfHomogeneousQuotientSheafProjection :
         (pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift H)) ≫
           fppfHomogeneousQuotientProjection H I := by
   rw [fppfHomogeneousQuotientProjection_def]
-  simp [fppfHomogeneousQuotientSheafProjection, Category.assoc,
-    sheafifyMap, ObjectProperty.eqToHom_hom]
+  simp [fppfHomogeneousQuotientSheafProjection, sheafifyMap, ObjectProperty.eqToHom_hom]
 
 /-- The projection to the fppf homogeneous quotient is an epimorphism of sheaves. -/
 instance epi_fppfHomogeneousQuotientSheafProjection :

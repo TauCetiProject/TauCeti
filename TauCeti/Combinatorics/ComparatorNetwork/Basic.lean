@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Bool.Basic
+public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Order.Fin.Basic
 import Mathlib.Basic.Nontrivial.Basic
 import Mathlib.Order.MinMax
@@ -107,6 +108,31 @@ theorem comparator_apply_of_ne {p : Fin n × Fin n} {k : Fin n} (h₁ : k ≠ p.
 theorem comparator_self (i : Fin n) (x : Fin n → β) : comparator (i, i) x = x := by
   simp [comparator]
 
+/-- A comparator `(i, j)` that finds its two values in order changes nothing. -/
+theorem comparator_eq_self_of_le {i j : Fin n} {x : Fin n → β} (h : x i ≤ x j) :
+    comparator (i, j) x = x := by
+  funext k
+  simp only [comparator_apply, min_eq_left h, max_eq_right h]
+  split_ifs <;> simp_all
+
+/-- A comparator `(i, j)` that finds a strictly larger value on the wire `i` than on the wire `j`
+exchanges the two values. -/
+theorem comparator_eq_comp_swap_of_lt {i j : Fin n} {x : Fin n → β} (h : x j < x i) :
+    comparator (i, j) x = x ∘ Equiv.swap i j := by
+  funext k
+  simp only [comparator_apply, min_eq_right h.le, max_eq_left h.le, Function.comp_apply,
+    Equiv.swap_apply_def]
+  split_ifs <;> simp_all
+
+/-- A comparator either keeps the input or exchanges its two wires, according to the
+comparison of their values. Equal values follow the exchange branch, which has no effect. -/
+theorem comparator_eq_ite (p : Fin n × Fin n) (x : Fin n → β) :
+    comparator p x = if x p.1 < x p.2 then x else x ∘ Equiv.swap p.1 p.2 := by
+  by_cases h : x p.1 < x p.2
+  · simp [comparator, h, min_eq_left h.le, max_eq_right h.le]
+  · simp only [h, ite_false, comparator, min_eq_right (le_of_not_gt h),
+      max_eq_left (le_of_not_gt h), Equiv.comp_swap_eq_update]
+
 /-- A monotone map commutes with every comparator. -/
 theorem comparator_comp_of_monotone {f : β → γ} (hf : Monotone f) (p : Fin n × Fin n)
     (x : Fin n → β) : comparator p (f ∘ x) = f ∘ comparator p x := by
@@ -136,6 +162,26 @@ on `x`. -/
 theorem apply_append (c c' : ComparatorNetwork n) (x : Fin n → β) :
     (c ++ c').apply x = c'.apply (c.apply x) :=
   List.foldl_append ..
+
+/-- A network rearranges its input values by a permutation of its wires. -/
+theorem exists_perm_apply (c : ComparatorNetwork n) (x : Fin n → β) :
+    ∃ π : Equiv.Perm (Fin n), c.apply x = x ∘ π := by
+  induction c generalizing x with
+  | nil => exact ⟨Equiv.refl _, by simp⟩
+  | cons p c ih =>
+    obtain ⟨π, hπ⟩ := ih (comparator p x)
+    rw [apply_cons, hπ, comparator_eq_ite]
+    split_ifs
+    · exact ⟨π, rfl⟩
+    · exact ⟨π.trans (Equiv.swap p.1 p.2), by
+        simp only [Equiv.coe_trans, Function.comp_assoc]⟩
+
+/-- A monotone network output is the unique sorted rearrangement of the input. -/
+theorem apply_eq_comp_sort_of_monotone (c : ComparatorNetwork n) (x : Fin n → β)
+    (h : Monotone (c.apply x)) : c.apply x = x ∘ Tuple.sort x := by
+  obtain ⟨π, hπ⟩ := c.exists_perm_apply x
+  rw [hπ] at h ⊢
+  exact Tuple.unique_monotone h (Tuple.monotone_sort x)
 
 /-- A monotone map commutes with every network. -/
 theorem apply_comp_of_monotone {f : β → γ} (hf : Monotone f) (c : ComparatorNetwork n)

@@ -14,7 +14,8 @@ import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Integral
 /-!
 # Examples of integration against a Haar measure with values in a ring
 
-This file tests `TauCeti.HaarMeasureWithValues.integral`:
+This file tests the integral `μ.integral` against an `A`-valued Haar measure `μ`, which is
+`TauCeti.CompactOpensAddContent.integral` for the underlying finitely additive function:
 
 * the integral of the indicator `1_U • a` is `μ(U) a`, for scalar and module coefficients;
 * a zero indicator has integral zero, and every integral vanishes over the zero coefficient ring;

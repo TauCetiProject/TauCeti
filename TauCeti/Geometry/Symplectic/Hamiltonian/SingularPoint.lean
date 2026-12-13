@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.NondegenerateRankZero
 public import TauCeti.Geometry.Symplectic.LinearReduction
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Geometry.Symplectic.Hamiltonian.Quadratic.Reduction
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -35,6 +36,13 @@ whole of `W` does (`TauCeti.SymplecticForm.polar_hessianQuadraticForm_eq_zero_of
 and the restriction of the Hessian to `U` descends to a quadratic form on the transversal space
 (`TauCeti.SymplecticForm.reducedQuadraticForm`). These transversal Hessians are the rank-zero data
 of the singular point in the directions transverse to the orbit of the local Hamiltonian action.
+Like the Hessians at a critical point, they Poisson-commute, now for the reduced symplectic form
+(`quadraticPoissonBracket_reducedQuadraticForm_hessianQuadraticForm_eq_zero`, in the namespace
+`TauCeti.SymplecticForm`): the Hessians Poisson-commute on `E`, the Hamiltonian endomorphism of
+each preserves `U` and `W` and induces that of its transversal Hessian, and reduction commutes
+with the Poisson bracket. So their Hamiltonian endomorphisms commute
+(`TauCeti.SymplecticForm.commute_hamiltonianEnd_reducedQuadraticForm_hessianQuadraticForm`), with
+no nondegeneracy assumed.
 
 Following Eliasson and Bolsinov–Fomenko, `x` is a **nondegenerate point** of `F`
 (`TauCeti.SymplecticForm.IsNondegeneratePoint`) when the transversal Hessians form a nondegenerate
@@ -89,10 +97,18 @@ rank-zero version follows
   `dim E - 2 rank dF_x`.
 * `TauCeti.SymplecticForm.polar_hessianQuadraticForm_eq_zero_of_mem_orthogonal`: the Hessians of
   critical functions `ℓ ∘ F` vanish on `(ker dF_x)^ω` for Poisson-commuting components.
+* `SymplecticForm.quadraticPoissonBracket_reducedQuadraticForm_hessianQuadraticForm_eq_zero`,
+  `TauCeti.SymplecticForm.commute_hamiltonianEnd_reducedQuadraticForm_hessianQuadraticForm`: for
+  Poisson-commuting components the transversal Hessians Poisson-commute, and their Hamiltonian
+  endomorphisms commute.
+* `TauCeti.SymplecticForm.isNondegeneratePoint_iff_forall_mem_span`: for Poisson-commuting
+  components, nondegeneracy is self-normalization of the span of the transversal Hessians.
 * `TauCeti.SymplecticForm.span_range_hessianQuadraticForm_of_fderiv_eq_zero`: at a critical point
   the Hessians of the critical functions `ℓ ∘ F` span the same space as those of all `ℓ ∘ F`.
 * `TauCeti.SymplecticForm.isNondegeneratePoint_iff_isNondegenerateRankZeroPoint`: at a critical
   point, nondegeneracy is rank-zero nondegeneracy.
+* `TauCeti.SymplecticForm.isNondegeneratePoint_quadraticForm_iff`: a critical point of a quadratic
+  form `Q` is nondegenerate exactly when the line of `Q` is a nondegenerate family.
 * `TauCeti.SymplecticForm.isNondegeneratePoint_of_two_mul_finrank_range`: regular points of
   maximal rank are nondegenerate.
 * `TauCeti.SymplecticForm.exists_isSymplectomorphism_range_reducedQuadraticForm_eq`,
@@ -439,6 +455,90 @@ theorem isNondegeneratePoint_iff_of_poissonBracket (hF : ContDiffAt ℝ 2 F x)
   ⟨fun h ↦ h.isNondegenerateQuadraticFamily, fun h ↦ ⟨hF, fun ℓ hℓ _ hw _ _ ↦
     ω.polar_hessianQuadraticForm_eq_zero_of_mem_orthogonal hF hℓ (hcomm ℓ) hw.2 _, h⟩⟩
 
+/-- **The transversal Hessians Poisson-commute.** Let the functions `ℓ ∘ F` pairwise
+Poisson-commute near `x`, and let `ℓ` and `ℓ'` vanish on the image of `dF_x`. Then the
+transversal Hessians of `ℓ ∘ F` and `ℓ' ∘ F`, their Hessians at `x` descended to the transversal
+space `U ⧸ U^ω` of `U = ker dF_x`, Poisson-commute for the reduced symplectic form. Indeed `U` is
+coisotropic, the Hessians themselves Poisson-commute on `E`
+(`TauCeti.SymplecticForm.quadraticPoissonBracket_hessianQuadraticForm_eq_zero`), and reduction
+commutes with the Poisson bracket
+(`TauCeti.SymplecticForm.quadraticPoissonBracket_reducedQuadraticForm`). No nondegeneracy is
+assumed. -/
+theorem quadraticPoissonBracket_reducedQuadraticForm_hessianQuadraticForm_eq_zero
+    (hF : ContDiffAt ℝ 2 F x)
+    (hcomm : ∀ ℓ ℓ' : G →L[ℝ] ℝ, ω.poissonBracket (ℓ' ∘ F) (ℓ ∘ F) =ᶠ[𝓝 x] 0)
+    {ℓ ℓ' : G →L[ℝ] ℝ} (hℓ : ℓ.comp (fderiv ℝ F x) = 0) (hℓ' : ℓ'.comp (fderiv ℝ F x) = 0)
+    (hQ : ∀ w ∈ (fderiv ℝ F x).ker ⊓ ω.orthogonal ((fderiv ℝ F x).ker),
+      ∀ u ∈ (fderiv ℝ F x).ker, QuadraticMap.polar (hessianQuadraticForm (ℓ ∘ F) x) w u = 0)
+    (hQ' : ∀ w ∈ (fderiv ℝ F x).ker ⊓ ω.orthogonal ((fderiv ℝ F x).ker),
+      ∀ u ∈ (fderiv ℝ F x).ker, QuadraticMap.polar (hessianQuadraticForm (ℓ' ∘ F) x) w u = 0) :
+    (ω.reduction (fderiv ℝ F x).ker).quadraticPoissonBracket
+        (ω.reducedQuadraticForm _ (hessianQuadraticForm (ℓ ∘ F) x) hQ)
+        (ω.reducedQuadraticForm _ (hessianQuadraticForm (ℓ' ∘ F) x) hQ') = 0 := by
+  have hd := hF.differentiableAt (by norm_num)
+  have hU : ω.IsCoisotropic (fderiv ℝ F x).ker :=
+    (ω.isCoisotropic_ker_fderiv_iff hd).2 fun ℓ ℓ' ↦ (hcomm ℓ' ℓ).self_of_nhds
+  have hcrit {ℓ : G →L[ℝ] ℝ} (hℓ : ℓ.comp (fderiv ℝ F x) = 0) : fderiv ℝ (ℓ ∘ F) x = 0 := by
+    rw [fderiv_comp x ℓ.differentiableAt hd, ContinuousLinearMap.fderiv, hℓ]
+  -- The Hessians at `x` themselves Poisson-commute.
+  have h := ω.quadraticPoissonBracket_hessianQuadraticForm_eq_zero
+    (ℓ.contDiff.contDiffAt.comp x hF) (ℓ'.contDiff.contDiffAt.comp x hF) (hcrit hℓ) (hcrit hℓ')
+    (hcomm ℓ' ℓ)
+  rw [quadraticPoissonBracket_smul_left, quadraticPoissonBracket_smul_right, smul_smul,
+    smul_eq_zero] at h
+  exact ω.quadraticPoissonBracket_reducedQuadraticForm_eq_zero hU hQ hQ'
+    (h.resolve_left (by norm_num))
+
+/-- **The transversal Hamiltonian endomorphisms commute.** Let the functions `ℓ ∘ F` pairwise
+Poisson-commute near `x`, and let `ℓ` and `ℓ'` vanish on the image of `dF_x`. Then the
+Hamiltonian endomorphisms of the transversal Hessians of `ℓ ∘ F` and `ℓ' ∘ F`, endomorphisms of the
+transversal space `U ⧸ U^ω` of `U = ker dF_x` lying in its symplectic Lie algebra, commute. So the
+transversal Hessians at any point of rank `r` generate an abelian subalgebra, which a
+nondegenerate point requires to be a Cartan subalgebra. -/
+theorem commute_hamiltonianEnd_reducedQuadraticForm_hessianQuadraticForm
+    (hF : ContDiffAt ℝ 2 F x)
+    (hcomm : ∀ ℓ ℓ' : G →L[ℝ] ℝ, ω.poissonBracket (ℓ' ∘ F) (ℓ ∘ F) =ᶠ[𝓝 x] 0)
+    {ℓ ℓ' : G →L[ℝ] ℝ} (hℓ : ℓ.comp (fderiv ℝ F x) = 0) (hℓ' : ℓ'.comp (fderiv ℝ F x) = 0)
+    (hQ : ∀ w ∈ (fderiv ℝ F x).ker ⊓ ω.orthogonal ((fderiv ℝ F x).ker),
+      ∀ u ∈ (fderiv ℝ F x).ker, QuadraticMap.polar (hessianQuadraticForm (ℓ ∘ F) x) w u = 0)
+    (hQ' : ∀ w ∈ (fderiv ℝ F x).ker ⊓ ω.orthogonal ((fderiv ℝ F x).ker),
+      ∀ u ∈ (fderiv ℝ F x).ker, QuadraticMap.polar (hessianQuadraticForm (ℓ' ∘ F) x) w u = 0) :
+    Commute
+      ((ω.reduction (fderiv ℝ F x).ker).hamiltonianEnd
+        (ω.reducedQuadraticForm _ (hessianQuadraticForm (ℓ ∘ F) x) hQ))
+      ((ω.reduction (fderiv ℝ F x).ker).hamiltonianEnd
+        (ω.reducedQuadraticForm _ (hessianQuadraticForm (ℓ' ∘ F) x) hQ')) :=
+  (quadraticPoissonBracket_eq_zero_iff _).1
+    (quadraticPoissonBracket_reducedQuadraticForm_hessianQuadraticForm_eq_zero hF hcomm hℓ hℓ'
+      hQ hQ')
+
+/-- **Nondegeneracy at positive rank through the normalizer.** When the functions `ℓ ∘ F`
+pairwise Poisson-commute near `x`, the transversal Hessians Poisson-commute, so the Lie
+subalgebra their Hamiltonian endomorphisms generate is their linear span. Hence `x` is a
+nondegenerate point exactly when every quadratic form `R` on the transversal space whose Poisson
+brackets with the transversal Hessians lie in their span lies in that span itself. -/
+theorem isNondegeneratePoint_iff_forall_mem_span (hF : ContDiffAt ℝ 2 F x)
+    (hcomm : ∀ ℓ ℓ' : G →L[ℝ] ℝ, ω.poissonBracket (ℓ' ∘ F) (ℓ ∘ F) =ᶠ[𝓝 x] 0) :
+    ω.IsNondegeneratePoint F x ↔
+      ∀ R : QuadraticForm ℝ (ω.ReducedSpace (fderiv ℝ F x).ker),
+        (∀ ℓ : {ℓ : G →L[ℝ] ℝ // ℓ.comp (fderiv ℝ F x) = 0},
+          (ω.reduction (fderiv ℝ F x).ker).quadraticPoissonBracket R
+              (ω.reducedQuadraticForm _ (hessianQuadraticForm (ℓ.val ∘ F) x)
+                fun _ hw _ _ ↦ ω.polar_hessianQuadraticForm_eq_zero_of_mem_orthogonal hF
+                  ℓ.property (hcomm ℓ.val) hw.2 _) ∈
+            Submodule.span ℝ (Set.range fun ℓ : {ℓ : G →L[ℝ] ℝ // ℓ.comp (fderiv ℝ F x) = 0} ↦
+              ω.reducedQuadraticForm _ (hessianQuadraticForm (ℓ.val ∘ F) x)
+                fun _ hw _ _ ↦ ω.polar_hessianQuadraticForm_eq_zero_of_mem_orthogonal hF
+                  ℓ.property (hcomm ℓ.val) hw.2 _)) →
+          R ∈ Submodule.span ℝ (Set.range fun ℓ : {ℓ : G →L[ℝ] ℝ // ℓ.comp (fderiv ℝ F x) = 0} ↦
+            ω.reducedQuadraticForm _ (hessianQuadraticForm (ℓ.val ∘ F) x)
+              fun _ hw _ _ ↦ ω.polar_hessianQuadraticForm_eq_zero_of_mem_orthogonal hF
+                ℓ.property (hcomm ℓ.val) hw.2 _) := by
+  rw [isNondegeneratePoint_iff_of_poissonBracket hF hcomm]
+  exact isNondegenerateQuadraticFamily_iff_forall_mem_span fun ℓ ℓ' ↦
+    quadraticPoissonBracket_reducedQuadraticForm_hessianQuadraticForm_eq_zero hF hcomm
+      ℓ.property ℓ'.property _ _
+
 /-- **Regular points of maximal rank are nondegenerate.** If the functions `ℓ ∘ F` Poisson-commute
 near `x` and `dF_x` has rank `n` on a `2 n`-dimensional space, the transversal space is zero and
 `x` is a nondegenerate point. -/
@@ -485,6 +585,16 @@ theorem isNondegeneratePoint_iff_isNondegenerateRankZeroPoint (h : fderiv ℝ F 
         (span_range_hessianQuadraticForm_of_fderiv_eq_zero h))
   exact ⟨fun hx ↦ ⟨hx.contDiffAt, h, key.1 hx.isNondegenerateQuadraticFamily⟩,
     fun hx ↦ ⟨hx.contDiffAt, fun ℓ _ ↦ hpolar ℓ, key.2 hx.isNondegenerateQuadraticFamily⟩⟩
+
+/-- **Quadratic forms.** A critical point `x` of a quadratic form `Q` is a nondegenerate point of
+`Q` exactly when the line of `Q` is a nondegenerate family, since the Hessian of `Q` is `2 Q` at
+every point. -/
+theorem isNondegeneratePoint_quadraticForm_iff {Q : QuadraticForm ℝ E} (h : fderiv ℝ Q x = 0) :
+    ω.IsNondegeneratePoint Q x ↔ ω.IsNondegenerateQuadraticFamily fun _ : Unit ↦ Q := by
+  rw [isNondegeneratePoint_iff_isNondegenerateRankZeroPoint h,
+    ← isNondegenerateQuadraticFamily_iff_of_span_eq
+      (span_range_hessianQuadraticForm_comp_quadraticForm Q x)]
+  exact ⟨fun hx ↦ hx.isNondegenerateQuadraticFamily, fun hQ ↦ ⟨Q.contDiff.contDiffAt, h, hQ⟩⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **Descent of the transversal Hessians under reparametrization of the values.** Let `g` be `C²`

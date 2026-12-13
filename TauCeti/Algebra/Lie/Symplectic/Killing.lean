@@ -9,14 +9,13 @@ public import Mathlib.Algebra.Lie.CartanCriterion
 public import Mathlib.Algebra.Lie.Matrix
 public import Mathlib.Algebra.Lie.Semisimple.Lemmas
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
-public import TauCeti.Algebra.Lie.Symplectic.Cartan
+public import TauCeti.Algebra.Lie.Symplectic.Cartan.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 import TauCeti.Algebra.Lie.BaseChange.Radical
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.SkewAdjoint.BaseChange
 import TauCeti.Algebra.Lie.SkewAdjoint.Killing
-import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
@@ -212,7 +211,8 @@ theorem killingForm_apply (X Y : sp l K) :
     killingForm K (sp l K) X Y =
       (2 * Fintype.card l + 2) * ((X : Matrix (l ⊕ l) (l ⊕ l) K) * Y).trace := by
   have := TauCeti.killingForm_skewAdjointMatricesLieSubalgebra_apply (J := J l K) (ε := -1)
-    (by rw [J_transpose, neg_one_smul]) (isUnit_of_mul_self_eq_neg_one (J_squared l K)) X Y
+    (by rw [J_transpose, neg_one_smul])
+    (isUnit_mul_self_iff.mp ((J_squared l K).symm ▸ isUnit_neg_one)) X Y
   refine this.trans ?_
   rw [Fintype.card_sum]
   push_cast
@@ -225,6 +225,14 @@ theorem killingForm_cartanInvolution_apply (X Y : sp l K) :
       -((2 * Fintype.card l + 2) *
         ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (Y : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace) := by
   rw [killingForm_apply, coe_cartanInvolution, mul_neg, trace_neg, mul_neg]
+
+/-- **The Cartan metric of `sp l K`**: the twisted Killing form `-κ(X, θ Y)` of the involution
+`θ Y = -Yᵀ` is `(2 n + 2) trace (X * Yᵀ)`. -/
+theorem twistedKillingForm_cartanInvolution_apply (X Y : sp l K) :
+    (cartanInvolution l K).twistedKillingForm X Y =
+      (2 * Fintype.card l + 2) *
+        ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (Y : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace := by
+  rw [LieEquiv.twistedKillingForm_apply, killingForm_cartanInvolution_apply, neg_neg]
 
 end Field
 

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Topology.Instances.RealVectorSpace
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
 # Convergence of integrals of bounded operator fields
@@ -21,6 +23,11 @@ integrable functions with eventually bounded operator fields that converge almos
 likewise gives convergence of the Bochner integrals of the pairings, along a countably generated
 filter. Separating the changes of field and function avoids a pointwise bound on the
 approximating functions, and no bound or measurability is assumed of the limit field.
+
+An operator field bounded almost everywhere sends integrable functions to integrable functions as
+soon as its fixed-vector orbits are almost everywhere strongly measurable
+(`MeasureTheory.Integrable.clm_apply_of_forall`); the field need not be measurable for the operator
+norm.
 -/
 
 public section
@@ -33,6 +40,17 @@ namespace MeasureTheory
 variable {α ι 𝕜 E F : Type*} [MeasurableSpace α] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedSpace ℝ F] {μ : Measure α} {l : Filter ι} [l.IsCountablyGenerated]
+
+omit [NormedSpace ℝ F] [l.IsCountablyGenerated] in
+/-- An operator field bounded almost everywhere, whose orbits `x ↦ ω x y` are almost everywhere
+strongly measurable, sends integrable functions to integrable functions. The field need not be
+measurable for the operator norm. -/
+theorem Integrable.clm_apply_of_forall {u : α → E} (hu : Integrable u μ) {ω : α → E →L[𝕜] F}
+    (hω : ∀ y, AEStronglyMeasurable (fun x ↦ ω x y) μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖ω x‖ ≤ C) :
+    Integrable (fun x ↦ ω x (u x)) μ := by
+  refine (hu.norm.const_mul C).mono' (hu.aestronglyMeasurable.clm_apply_of_forall hω) ?_
+  filter_upwards [hC] with x hx
+  exact (ω x).le_of_opNorm_le hx (u x)
 
 omit [l.IsCountablyGenerated] in
 /-- Pairing integrable functions tending to zero in `L¹` with operator fields that are eventually
@@ -121,14 +139,8 @@ theorem tendsto_integral_mul_of_integral_norm_sub {A : Type*} [NonUnitalNormedRi
     (hR : AEStronglyMeasurable R μ) (hbound : ∀ᵐ x ∂μ, ‖R x‖ ≤ C)
     (hconv : Tendsto (fun n ↦ ∫ x, ‖wn n x - w x‖ ∂μ) l (𝓝 0)) :
     Tendsto (fun n ↦ ∫ x, wn n x * R x ∂μ) l (𝓝 (∫ x, w x * R x ∂μ)) := by
-  -- Multiplication is additive and continuous in each argument, hence automatically
-  -- `ℝ`-bilinear; this makes right multiplication by `R x` a continuous `ℝ`-linear map.
-  have : IsScalarTower ℝ A A := ⟨fun c u r ↦ by
-    simpa only [AddMonoidHom.mulRight_apply, smul_eq_mul] using
-      map_real_smul (AddMonoidHom.mulRight r) (continuous_mul_const r) c u⟩
-  have : SMulCommClass ℝ A A := ⟨fun c u r ↦ by
-    simpa only [AddMonoidHom.coe_mulLeft, smul_eq_mul] using
-      (map_real_smul (AddMonoidHom.mulLeft u) (continuous_const_mul u) c r).symm⟩
+  have := NonUnitalNonAssocRing.isScalarTower_real A
+  have := NonUnitalNonAssocRing.smulCommClass_real A
   have hnorm (r : A) : ‖(ContinuousLinearMap.mul ℝ A).flip r‖ ≤ ‖r‖ :=
     ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg r) fun u ↦ by
       rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply', mul_comm ‖r‖]

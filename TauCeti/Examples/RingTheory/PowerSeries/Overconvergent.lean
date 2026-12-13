@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.NumberTheory.Padics.Factorial
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.Dagger.OneVariable.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
 

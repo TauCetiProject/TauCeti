@@ -113,7 +113,7 @@ theorem cliffordRestriction_map (x : ⋀[ℝ]^2 V) :
   have hf : e.toIsometry.toLinearMap = f.toLinearMap := rfl
   rw [map_bivectorExterior, hf] at h
   have hψ := h (U.symm ψ')
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hψ
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at hψ
   simp [hψ]
 
 include ho hU in
@@ -138,7 +138,7 @@ theorem cliffordRestrictionAdjoint_conjContinuousAlgEquiv (hkl : 2 + 2 = finrank
           Module.End.eigenspace (o'.hodgeStar hkl' : Module.End ℝ (⋀[ℝ]^2 V')) 1 ↔
         y ∈ Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1 := by
     subst ho
-    simp only [Module.End.mem_eigenspace_iff, one_smul, LinearEquiv.coe_coe,
+    simp only [Module.End.mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap,
       o.hodgeStar_map f hkl hkl', hinj.eq_iff]
   set τT := cliffordRestrictionAdjoint o ρ hkl T
   suffices h : cliffordRestrictionAdjoint o' ρ' hkl'

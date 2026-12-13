@@ -49,11 +49,21 @@ satisfying the generalized Riemann hypothesis is `1 / 2`.
   predicate says that no value there is `0`.
 * `TauCeti.ZeroFreeRightOf.mul`, `TauCeti.zeroFreeRightOf_mul_iff`,
   `TauCeti.zeroFreeRightOf_mul_iff_of_meromorphicOrderAt_eq_zero`,
-  `TauCeti.zeroFreeRightOf_mul_iff_of_ne_zero`: products.
+  `TauCeti.zeroFreeRightOf_mul_iff_of_ne_zero`: products of two functions.
+* `TauCeti.ZeroFreeRightOf.prod`: closure under finite products of meromorphic factors,
+  using `meromorphicOrderAt_prod`.
 * `TauCeti.zeroFreeRightOf_conj_conj_iff`, `TauCeti.zeroFreeRightOf_comp_add_const`: reflection in
   the real axis and translation.
 * `TauCeti.not_zeroFreeRightOf_zero`: the zero function is zero-free right of no `σ`.
 * `TauCeti.zeroFreeRightOf_id_sub_const`: `s ↦ s - c` is zero-free right of `re c`.
+* `TauCeti.zeroFreeRightOf_inv_sub_const`: the reciprocal of `s ↦ s - c` passes the test in
+  every half-plane, including those containing its pole.
+* `TauCeti.zeroFreeRightOf_conj`: conjugation is nowhere meromorphic, so its order defaults
+  to `0` everywhere; it passes the test in every half-plane despite vanishing at `0`.
+* `TauCeti.zeroFreeRightOf_update_iff`: changing a function at one point preserves zero-freeness.
+* `TauCeti.not_zeroFreeRightOf_id_sub_const_of_lt`,
+  `TauCeti.not_zeroFreeRightOf_update_id_sub_const_of_lt`: the test detects the zero of
+  `s ↦ s - c` when `c` lies in the half-plane, even after changing the value at `c`.
 * `TauCeti.zeroAbscissa_le_iff`, `TauCeti.zeroFreeRightOf_zeroAbscissa`,
   `TauCeti.re_le_zeroAbscissa`, `TauCeti.one_half_le_zeroAbscissa`: for a family zero-free right
   of a common `σ`, the zero abscissa is the least `σ' ≥ 1 / 2` right of which every member is
@@ -114,6 +124,12 @@ theorem zeroFreeRightOf_congr (h : ∀ s : ℂ, σ < s.re → f =ᶠ[𝓝[≠] s
     ZeroFreeRightOf σ f ↔ ZeroFreeRightOf σ g :=
   forall₂_congr fun s hs => by rw [meromorphicOrderAt_congr (h s hs)]
 
+/-- Changing a function at one point preserves zero-freeness right of `σ`. -/
+@[simp]
+theorem zeroFreeRightOf_update_iff [DecidableEq ℂ] (c v : ℂ) :
+    ZeroFreeRightOf σ (Function.update f c v) ↔ ZeroFreeRightOf σ f := by
+  simp only [zeroFreeRightOf_iff, meromorphicOrderAt_update]
+
 /-- A function analytic at every point right of `σ` is zero-free right of `σ` exactly when it
 has no zero there. This lifts `AnalyticAt.meromorphicOrderAt_nonpos_iff`. -/
 theorem zeroFreeRightOf_iff_of_analyticAt (hf : ∀ s : ℂ, σ < s.re → AnalyticAt ℂ f s) :
@@ -126,6 +142,48 @@ theorem zeroFreeRightOf_id_sub_const (c : ℂ) : ZeroFreeRightOf c.re (· - c) :
   intro s hs h
   rw [sub_eq_zero.1 h] at hs
   exact lt_irrefl _ hs
+
+/-- The reciprocal of `s ↦ s - c` is zero-free right of every `σ`, including when the pole
+at `c` lies in the half-plane. -/
+theorem zeroFreeRightOf_inv_sub_const (c : ℂ) (σ : ℝ) : ZeroFreeRightOf σ (· - c)⁻¹ := by
+  intro s _
+  by_cases hs : s = c
+  · subst s
+    rw [meromorphicOrderAt_inv, meromorphicOrderAt_id_sub_const]
+    decide
+  · have hne : s - c ≠ 0 := sub_ne_zero.mpr hs
+    have ha : AnalyticAt ℂ (fun z ↦ (z - c)⁻¹) s := by fun_prop
+    exact ha.meromorphicOrderAt_nonpos_iff.mpr (inv_ne_zero hne)
+
+/-- Complex conjugation passes `ZeroFreeRightOf` for every `σ`, even though it vanishes at `0`. -/
+theorem zeroFreeRightOf_conj (σ : ℝ) : ZeroFreeRightOf σ (fun z : ℂ ↦ conj z) := by
+  intro s _
+  rw [meromorphicOrderAt_of_not_meromorphicAt (not_meromorphicAt_conj s)]
+
+/-- The zero at `c` prevents `s ↦ s - c` from being zero-free right of `σ` when `σ < c.re`. -/
+theorem not_zeroFreeRightOf_id_sub_const_of_lt {c : ℂ} (hσ : σ < c.re) :
+    ¬ZeroFreeRightOf σ (· - c) := by
+  intro h
+  have hc : meromorphicOrderAt (· - c) c ≤ 0 := h c hσ
+  rw [meromorphicOrderAt_id_sub_const] at hc
+  exact not_le_of_gt zero_lt_one hc
+
+/-- When `c` lies right of `σ`, replacing the value of `s ↦ s - c` at `c` by any `v` cannot
+make the function zero-free right of `σ`, even if `v ≠ 0`. -/
+theorem not_zeroFreeRightOf_update_id_sub_const_of_lt [DecidableEq ℂ] {c : ℂ}
+    (hσ : σ < c.re) (v : ℂ) : ¬ZeroFreeRightOf σ (Function.update (· - c) c v) := by
+  rw [zeroFreeRightOf_update_iff]
+  exact not_zeroFreeRightOf_id_sub_const_of_lt hσ
+
+example : ZeroFreeRightOf (-1) (fun z : ℂ ↦ conj z) ∧ conj (0 : ℂ) = 0 :=
+  ⟨zeroFreeRightOf_conj _, map_zero _⟩
+
+open scoped Classical in
+example :
+    Function.update (· - (2 : ℂ)) 2 1 2 ≠ 0 ∧
+      ¬ZeroFreeRightOf (3 / 2) (Function.update (· - (2 : ℂ)) 2 1) := by
+  refine ⟨by simp, not_zeroFreeRightOf_update_id_sub_const_of_lt ?_ 1⟩
+  norm_num
 
 /-- The zero function is zero-free right of no `σ`: its order is `⊤` everywhere. -/
 @[simp]
@@ -145,6 +203,18 @@ right of `1`. This lifts `MeromorphicAt.meromorphicOrderAt_mul_nonpos`. -/
 theorem ZeroFreeRightOf.mul (hf : ZeroFreeRightOf σ f) (hg : ZeroFreeRightOf σ g)
     (hfm : ∀ s : ℂ, σ < s.re → MeromorphicAt f s) : ZeroFreeRightOf σ (f * g) :=
   fun s hs => (hfm s hs).meromorphicOrderAt_mul_nonpos (hf s hs) (hg s hs)
+
+/-- A finite product of functions meromorphic and zero-free right of `σ` is zero-free right of `σ`.
+This lifts `meromorphicOrderAt_prod`. -/
+theorem ZeroFreeRightOf.prod {ι : Type*} {t : Finset ι} {F : ι → ℂ → ℂ}
+    (hF : ∀ i ∈ t, ZeroFreeRightOf σ (F i))
+    (hFm : ∀ i ∈ t, ∀ s : ℂ, σ < s.re → MeromorphicAt (F i) s) :
+    ZeroFreeRightOf σ (∏ i ∈ t, F i) := by
+  intro s hs
+  have hm : ∀ i ∈ t, MeromorphicAt (F i) s := fun i hi => hFm i hi s hs
+  have ho : ∀ i ∈ t, meromorphicOrderAt (F i) s ≤ 0 := fun i hi => hF i hi s hs
+  rw [meromorphicOrderAt_prod hm]
+  exact Finset.sum_nonpos ho
 
 /-- Let `f` and `g` be meromorphic at every point right of `σ`, such that no pole of either
 there is a zero of the other. Then `f * g` is zero-free right of `σ` exactly when `f` and `g`

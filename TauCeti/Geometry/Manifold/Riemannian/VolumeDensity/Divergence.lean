@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Chart.Flux
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -41,6 +43,8 @@ symbol `∑ₖ Γᵏₖⱼ`, which appears when the trace of `∇X` is expanded 
 * `TauCeti.chartVolumeDensity_mul_divergence`: the coordinate formula `ρ div X = ∑ₖ ∂ₖ (ρ Xᵏ)`.
 * `TauCeti.stdChartVolumeDensity_mul_divergence`: the same formula in the standard Euclidean basis
   chart frame.
+* `TauCeti.sum_fderivWithin_chartFlux_eq_chartVolumeDensity_mul_divergence`: the flux formula
+  on the chart target using derivatives within the model range.
 
 ## References
 
@@ -52,7 +56,7 @@ symbol `∑ₖ Γᵏₖⱼ`, which appears when the trace of `∇X` is expanded 
 public section
 
 open Bundle FiberBundle Riemannian.Tensor TauCeti.Manifold
-open scoped ContDiff Manifold Matrix
+open scoped ContDiff Manifold Matrix Topology
 
 namespace TauCeti
 
@@ -146,6 +150,33 @@ theorem chartVolumeDensity_mul_divergence (α : M) {y : M}
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   ring
+
+/-- On the chart target, the divergence of the coordinate flux within the model range equals
+the Riemannian divergence multiplied by the chart density, including at boundary points. -/
+theorem sum_fderivWithin_chartFlux_eq_chartVolumeDensity_mul_divergence (α : M)
+    {X : (x : M) → TangentSpace I x} {z : E} (hz : z ∈ (extChartAt I α).target)
+    (hX : MDiffAt (T% X) ((extChartAt I α).symm z)) :
+    ∑ k, fderivWithin ℝ
+        ((Module.finBasis ℝ E).chartFlux (chartVolumeDensity (I := I) α) α X k)
+        (Set.range I) z (Module.finBasis ℝ E k) =
+      chartVolumeDensity (I := I) α ((extChartAt I α).symm z) *
+        divergence I X ((extChartAt I α).symm z) := by
+  have hy := extChartAt_symm_mem_chart_source hz
+  rw [chartVolumeDensity_mul_divergence α (by simpa using hy) hX]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [chartLocalFrame_def, (Module.finBasis ℝ E).fderivWithin_chartFlux_apply_eq_mvfderiv _ k hz]
+
+/-- In a boundaryless chart, the coordinate flux divergence equals the Riemannian
+divergence multiplied by the chart density. -/
+theorem sum_fderiv_chartFlux_eq_chartVolumeDensity_mul_divergence [I.Boundaryless] (α : M)
+    {X : (x : M) → TangentSpace I x} {z : E} (hz : z ∈ (extChartAt I α).target)
+    (hX : MDiffAt (T% X) ((extChartAt I α).symm z)) :
+    ∑ k, fderiv ℝ ((Module.finBasis ℝ E).chartFlux (chartVolumeDensity (I := I) α) α X k) z
+      (Module.finBasis ℝ E k) =
+        chartVolumeDensity (I := I) α ((extChartAt I α).symm z) *
+          divergence I X ((extChartAt I α).symm z) := by
+  simpa only [I.range_eq_univ, fderivWithin_univ] using
+    sum_fderivWithin_chartFlux_eq_chartVolumeDensity_mul_divergence α hz hX
 
 section StdChart
 

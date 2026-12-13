@@ -13,8 +13,9 @@ public import Mathlib.MeasureTheory.Measure.Real
 
 The Riemannian volume measure of a compact manifold has finite mass. Its total mass is
 therefore a real number, `TauCeti.riemannianTotalVolume`, and the integral of a constant `c` is
-`c * riemannianTotalVolume I M` (`TauCeti.integral_const_riemannianVolume`). This is the volume
-associated to the chosen Riemannian metric, and is preserved by isometries. The
+`c * riemannianTotalVolume I M` (`TauCeti.integral_const_riemannianVolume`), so a nonnegative
+function bounded by `c` has integral at most that (`TauCeti.integral_le_mul_riemannianTotalVolume`).
+This is the volume associated to the chosen Riemannian metric, and is preserved by isometries. The
 construction also applies to compact manifolds with boundary or corners.
 
 The volume is the total mass of the Riemannian density of J. M. Lee, *Introduction to
@@ -65,6 +66,12 @@ volume. -/
 theorem integral_const_riemannianVolume (c : ℝ) :
     ∫ _ : M, c ∂riemannianVolume I M = c * riemannianTotalVolume I M := by
   rw [integral_const, smul_eq_mul, mul_comm, riemannianTotalVolume_def]
+
+/-- A nonnegative function bounded by `c` has integral at most `c` times the total volume. -/
+theorem integral_le_mul_riemannianTotalVolume {f : M → ℝ} {c : ℝ} (hf0 : ∀ x, 0 ≤ f x)
+    (hf : ∀ x, f x ≤ c) : ∫ x, f x ∂riemannianVolume I M ≤ c * riemannianTotalVolume I M :=
+  (integral_mono_of_nonneg (.of_forall hf0) (integrable_const c) (.of_forall hf)).trans_eq
+    (integral_const_riemannianVolume c)
 
 /-- Total Riemannian volume is nonnegative. -/
 theorem riemannianTotalVolume_nonneg : 0 ≤ riemannianTotalVolume I M :=

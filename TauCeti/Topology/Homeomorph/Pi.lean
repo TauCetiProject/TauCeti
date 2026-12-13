@@ -12,7 +12,7 @@ public import TauCeti.Data.Finset.Sum
 /-!
 # Homeomorphisms of products of subspaces, of products of pairs and of products over sums
 
-Three equivalences are homeomorphisms for the product topologies:
+Four equivalences are homeomorphisms for the product topologies:
 
 * `Homeomorph.Set.univPi`: the subspace `Set.pi univ s` of a product is the product of the
   subspaces `s i`, upgrading `Equiv.Set.univPi`;
@@ -20,7 +20,10 @@ Three equivalences are homeomorphisms for the product topologies:
   `(∀ i, X i × Y i) ≃ₜ (∀ i, X i) × (∀ i, Y i)`, upgrading `Equiv.arrowProdEquivProdArrow`;
 * `Homeomorph.piFinsetSum`: a product over a finite `s ⊆ ι ⊕ ι'` is the pair of the products over
   its sets of left and right indices, such as `s.toLeft` and `s.toRight`, or
-  `t.toLeft \ s.toLeft` and `t.toRight \ s.toRight` for `t \ s`, upgrading `Equiv.piFinsetSum`.
+  `t.toLeft \ s.toLeft` and `t.toRight \ s.toRight` for `t \ s`, upgrading `Equiv.piFinsetSum`;
+* `Fin.consHomeomorph`: a product over `Fin (n + 1)` is the pair of its first factor and the
+  product of the remaining factors, `X 0 × (∀ i : Fin n, X i.succ) ≃ₜ ∀ i, X i`, upgrading
+  `Fin.consEquiv`.
 -/
 
 public section
@@ -140,3 +143,33 @@ theorem coe_piFinsetSum_symm :
 end piFinsetSum
 
 end Homeomorph
+
+namespace Fin
+
+variable {n : ℕ} (X : Fin (n + 1) → Type*) [∀ i, TopologicalSpace (X i)]
+
+/-- `Fin.consEquiv` as a homeomorphism: a product over `Fin (n + 1)` is homeomorphic to the pair of
+its first factor and the product of the remaining factors, by `(a, x) ↦ Fin.cons a x` with inverse
+`x ↦ (x 0, Fin.tail x)`. -/
+def consHomeomorph : X 0 × (∀ i : Fin n, X i.succ) ≃ₜ ∀ i, X i where
+  toEquiv := consEquiv X
+  continuous_toFun := by dsimp [consEquiv]; fun_prop
+  continuous_invFun := by dsimp [consEquiv]; fun_prop
+
+/-- The underlying equivalence of `Fin.consHomeomorph` is `Fin.consEquiv`. -/
+@[simp]
+theorem toEquiv_consHomeomorph : (consHomeomorph X).toEquiv = consEquiv X :=
+  (rfl)
+
+/-- `Fin.consHomeomorph` prepends the first component to the second by `Fin.cons`. -/
+@[simp]
+theorem consHomeomorph_apply (x : X 0 × ∀ i : Fin n, X i.succ) :
+    consHomeomorph X x = cons x.1 x.2 :=
+  (rfl)
+
+/-- The inverse of `Fin.consHomeomorph` splits off the first coordinate, `x ↦ (x 0, Fin.tail x)`. -/
+@[simp]
+theorem consHomeomorph_symm_apply (x : ∀ i, X i) : (consHomeomorph X).symm x = (x 0, tail x) :=
+  (rfl)
+
+end Fin

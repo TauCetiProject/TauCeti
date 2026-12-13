@@ -46,9 +46,13 @@ the total space.
 In a `k`-linear category, for a finite group `G` whose order is a unit of `k`, the averaging map
 `|G|⁻¹ • ∑_{g ∈ G} J.map g` is a cone over the action
 (`CategoryTheory.Limits.SingleObj.averageCone`), and it retracts the acted-on object onto the
-invariants, naturally in the action: the limit functor is a retract of the evaluation at the object
-of `SingleObj G` (`CategoryTheory.Limits.SingleObj.limRetract`). So every property of objects or
-morphisms that is stable under retracts passes from an action to its invariants.
+invariants (`CategoryTheory.Limits.SingleObj.π_comp_lift_averageCone`), naturally in the
+action: the limit functor is a retract of the evaluation at the object of `SingleObj G`
+(`CategoryTheory.Limits.SingleObj.limRetract`). So every property of objects or morphisms that is
+stable under retracts passes from an action to its invariants.
+In particular, a `k`-linear functor that sends the action of every element of `G` to the identity
+sends the inclusion of the invariants to an isomorphism
+(`CategoryTheory.Limits.SingleObj.isIso_map_limit_π_of_map_eq_id`).
 
 ## References
 
@@ -267,18 +271,24 @@ lemma averageCone_π_app (J : SingleObj G ⥤ C) (Y : SingleObj G) :
     (averageCone hG J).π.app Y = (↑hG.unit⁻¹ : k) • ∑ g : G, J.map g :=
   (rfl)
 
+/-- The lift of the averaging cone to a limit cone is a retraction of the inclusion of the
+invariants. -/
+@[reassoc]
+lemma π_comp_lift_averageCone {J : SingleObj G ⥤ C} {c : Cone J} (hc : IsLimit c) :
+    c.π.app (SingleObj.star G) ≫ hc.lift (averageCone hG J) = 𝟙 c.pt := by
+  refine hc.hom_ext fun Y ↦ ?_
+  obtain rfl : Y = SingleObj.star G := rfl
+  rw [Category.assoc, hc.fac, averageCone_π_app, Linear.comp_smul, Preadditive.comp_sum]
+  simp_rw [c.w]
+  simp [← Nat.cast_smul_eq_nsmul k, smul_smul]
+
 variable [HasLimitsOfShape (SingleObj G) C]
 
 /-- The lift of the averaging cone is a retraction of the inclusion of the invariants. -/
 @[reassoc (attr := simp)]
 lemma limit_π_comp_lift_averageCone (J : SingleObj G ⥤ C) :
-    limit.π J (SingleObj.star G) ≫ limit.lift J (averageCone hG J) = 𝟙 _ := by
-  refine limit.hom_ext fun Y ↦ ?_
-  obtain rfl : Y = SingleObj.star G := rfl
-  rw [Category.assoc, limit.lift_π, averageCone_π_app, Linear.comp_smul, Preadditive.comp_sum,
-    Category.id_comp]
-  simp_rw [limit.w]
-  simp [← Nat.cast_smul_eq_nsmul k, smul_smul]
+    limit.π J (SingleObj.star G) ≫ limit.lift J (averageCone hG J) = 𝟙 _ :=
+  π_comp_lift_averageCone hG (limit.isLimit J)
 
 /-- The lift of the averaging cone is natural in the action. -/
 @[reassoc]
@@ -319,6 +329,24 @@ lemma limRetract_i_app (J : SingleObj G ⥤ C) :
 lemma limRetract_r_app (J : SingleObj G ⥤ C) :
     (limRetract hG).r.app J = limit.lift J (averageCone hG J) :=
   (rfl)
+
+variable {D : Type*} [Category* D] [Preadditive D] [Linear k D] in
+include hG in
+/-- **Invariants under an action that a linear functor trivializes.** Let a finite group `G`, whose
+order is a unit of `k`, act on an object of a `k`-linear category. If a `k`-linear functor `F` sends
+the action of every element of `G` to the identity, then `F` sends the inclusion of the invariants
+to an isomorphism: its inverse is the image of the averaging retraction, since `F` sends the
+averaging map `|G|⁻¹ • ∑_{g ∈ G} J.map g` to the identity. -/
+theorem isIso_map_limit_π_of_map_eq_id (F : C ⥤ D) [F.Additive] [F.Linear k]
+    {J : SingleObj G ⥤ C}
+    (hJ : ∀ g : G, F.map (J.map (X := SingleObj.star G) (Y := SingleObj.star G) g) = 𝟙 _) :
+    IsIso (F.map (limit.π J (SingleObj.star G))) := by
+  refine ⟨F.map (limit.lift J (averageCone hG J)), ?_, ?_⟩
+  · rw [← F.map_comp, limit_π_comp_lift_averageCone, F.map_id]
+  · rw [← F.map_comp, limit.lift_π, averageCone_π_app, F.map_smul, F.map_sum]
+    simp_rw [hJ]
+    rw [Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul,
+      IsUnit.val_inv_mul, one_smul]
 
 end Average
 

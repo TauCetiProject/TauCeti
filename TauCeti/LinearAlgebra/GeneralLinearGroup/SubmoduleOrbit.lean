@@ -120,10 +120,9 @@ variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] {U Z : Submodule R
 noncomputable def blockUnit (a : (Module.End R U)ˣ) (b : (Module.End R Z)ˣ)
     (x : Z →ₗ[R] U) : (Module.End R V)ˣ :=
   LinearMap.GeneralLinearGroup.ofLinearEquiv
-    ((U.prodEquivOfIsCompl Z hUZ).symm ≪≫ₗ LinearEquiv.prodComm R U Z ≪≫ₗ
-      (LinearMap.GeneralLinearGroup.toLinearEquiv b).skewProd
-        (LinearMap.GeneralLinearGroup.toLinearEquiv a) x ≪≫ₗ
-      LinearEquiv.prodComm R Z U ≪≫ₗ U.prodEquivOfIsCompl Z hUZ)
+    ((U.prodEquivOfIsCompl Z hUZ).symm ≪≫ₗ
+      LinearMap.GeneralLinearGroup.toLinearEquiv (Module.End.blockTriangularUnit a b x) ≪≫ₗ
+      U.prodEquivOfIsCompl Z hUZ)
 
 /-- In the splitting `V ≅ U × Z`, the block automorphism acts as the block map
 `(u, z) ↦ (a u + x z, b z)`. -/
@@ -206,7 +205,7 @@ theorem isUnit_snd_comp_of_mem_stabilizer {g : (Module.End R V)ˣ}
       rw [eq_sub_iff_add_eq, ← map_add, add_comm, ← Submodule.coe_prodEquivOfIsCompl' U Z hUZ,
         LinearEquiv.apply_symm_apply]
       exact hv
-    simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.snd_apply]
     rw [h_v, map_sub, Prod.snd_sub, h_gu, sub_zero,
       Submodule.prodEquivOfIsCompl_symm_apply_right]
@@ -239,7 +238,7 @@ private theorem blockParam_surjective : Function.Surjective (blockParam hUZ) := 
   simp only [blockParam, blockUnit_apply, Submodule.coe_prodEquivOfIsCompl',
     Module.End.blockTriangular_apply, IsUnit.unit_spec, Submodule.coe_add]
   simp only [e, a₀, b₀, x₀, LinearMap.coe_restrict_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, Submodule.subtype_apply, LinearMap.fst_apply, LinearMap.snd_apply]
+    LinearEquiv.coe_toLinearMap, Submodule.subtype_apply, LinearMap.fst_apply, LinearMap.snd_apply]
   rw [add_assoc, h_split, LinearEquiv.symm_apply_apply, Submodule.coe_prodEquivOfIsCompl', map_add]
 
 /-- **The block parametrisation of the stabiliser** of `U` in `GL(V)`, for a complement `Z` of `U`:

@@ -139,7 +139,8 @@ theorem MazurFiniteness.of_surjective {H : Type*} [Group H] [TopologicalSpace H]
 /-- **`Φ_p` is invariant under topological group isomorphisms.** -/
 theorem _root_.ContinuousMulEquiv.mazurFiniteness_iff {H : Type*} [Group H] [TopologicalSpace H]
     (e : G ≃ₜ* H) : MazurFiniteness p G ↔ MazurFiniteness p H :=
-  ⟨fun h ↦ h.of_surjective e e.surjective, fun h ↦ h.of_surjective e.symm e.symm.surjective⟩
+  ⟨fun h ↦ h.of_surjective e.toContinuousMonoidHom e.surjective,
+    fun h ↦ h.of_surjective e.symm.toContinuousMonoidHom e.symm.surjective⟩
 
 section NeZero
 

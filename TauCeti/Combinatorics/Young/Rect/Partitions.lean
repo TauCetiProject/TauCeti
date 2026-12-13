@@ -66,6 +66,14 @@ def rectBetaSet (μ : Set.Iic (rect d m)) : Finset (Fin (d + m)) :=
   rw [rectBetaSet, card_image_of_injective _ (strictAnti_rectBeta μ).injective, card_univ,
     Fintype.card_fin]
 
+/-- The increasing enumeration of the beta-number subset reads the rows in reverse order. -/
+@[simp] theorem orderEmbOfFin_rectBetaSet (μ : Set.Iic (rect d m)) (i : Fin d) :
+    (rectBetaSet μ).orderEmbOfFin (card_rectBetaSet μ) i = rectBeta μ i.rev := by
+  have h := Finset.orderEmbOfFin_unique (card_rectBetaSet μ)
+    (fun j : Fin d ↦ (mem_rectBetaSet μ _).mpr ⟨j.rev, rfl⟩)
+    (fun _ _ hij ↦ strictAnti_rectBeta μ (Fin.rev_strictAnti hij))
+  exact (congrFun h i).symm
+
 /-- A rectangular diagram is determined by its beta-number subset. -/
 theorem rectBetaSet_injective : Function.Injective (rectBetaSet (d := d) (m := m)) := by
   intro μ ν h

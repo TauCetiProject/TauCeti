@@ -54,6 +54,8 @@ determined by its Araki coefficients and every family of Araki coefficients occu
   generators are free polynomial generators.
 * `TauCeti.arakiCoeff_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X`: Hazewinkel's generators
   written in Araki's.
+* `TauCeti.coeff_nsmulSeries_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X`: equality in degree
+  `k < p ^ n` with the formal-group sum of the first `n` Araki monomials.
 
 ## References
 
@@ -289,6 +291,40 @@ theorem arakiCoeff_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X (n : ℕ+)
     rw [arakiAlgEquiv, AlgEquiv.ofAlgHom_symm, ← AlgEquiv.coe_toAlgHom,
       AlgEquiv.toAlgHom_ofAlgHom, MvPolynomial.aeval_X]
   rw [hsymm, ← arakiParamEquiv_apply p hS, Equiv.apply_symm_apply]
+
+/-- **The universal `p`-series in Araki coordinates** (Ravenel, (A2.2.4)).
+Suppose every prime `q ≠ p` is invertible in `R`. In degree `k < p ^ n`, the `p`-series
+of the universal law over `R[v₁, v₂, …]` in Araki coordinates agrees with the sum in that law
+of `vⱼ X ^ (p ^ j)` for `j < n`, where `v₀ = p`. Since `p` is prime, these truncations
+determine the full series. -/
+theorem coeff_nsmulSeries_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X
+    {n k : ℕ} (hk : k < p ^ n) :
+    PowerSeries.coeff k
+        ((hazewinkelIntegralFormalGroup p
+          fun i ↦ (arakiAlgEquiv p hunit).symm (.X i)).nsmulSeries p) =
+      PowerSeries.coeff k
+        (∑ j ∈ Finset.range n,
+          (hazewinkelIntegralFormalGroup p
+              fun i ↦ (arakiAlgEquiv p hunit).symm (.X i)).monomialCurve
+            (p ^ j) (pow_ne_zero j hp.out.ne_zero)
+            (match j with
+             | 0 => (p : MvPolynomial ℕ+ R)
+             | i + 1 => MvPolynomial.X i.succPNat)).toPowerSeries := by
+  let v : ℕ+ → MvPolynomial ℕ+ R := fun i ↦ (arakiAlgEquiv p hunit).symm (.X i)
+  have htyp : (hazewinkelIntegralFormalGroup p v).IsPTypical p :=
+    isPTypical_hazewinkelIntegralFormalGroup p v
+  have hcoeff (j : ℕ) : (hazewinkelIntegralFormalGroup p v).arakiCoeff hp.out j =
+      (match j with
+       | 0 => (p : MvPolynomial ℕ+ R)
+       | i + 1 => MvPolynomial.X i.succPNat) := by
+    cases j with
+    | zero => exact FormalGroup.arakiCoeff_zero _ hp.out
+    | succ i =>
+      simpa only [Nat.succPNat_coe] using
+        arakiCoeff_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X p hunit i.succPNat
+  rw [FormalGroup.coeff_nsmulSeries_eq_sum_arakiCoeff _ hp.out htyp
+    (isUnit_natCast_mvPolynomial p hunit) hk]
+  simp only [hcoeff, v]
 
 include hunit in
 /-- **Araki's generators generate.** If every prime `q ≠ p` is invertible in `R`, the Araki

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.EdgeIntersection.Criterion
 import TauCeti.Analysis.Complex.PlaneSeparation.Segment
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Closing-side separation from vertex heights

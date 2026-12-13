@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Basic.Sign.Defs
+public import TauCeti.Data.SignType.Specializes
 public import Mathlib.Geometry.Convex.Cone.Pointed
 import Mathlib.Tactic.Linarith
 
@@ -285,30 +286,10 @@ theorem coe_weakSignCellCone (g : ι → (V →L[ℝ] ℝ)) (σ : ι → SignTyp
     (weakSignCellCone g σ : Set V) = weakSignCell (fun j => (g j).toContinuousAffineMap) σ :=
   (rfl)
 
-/-- A sign assignment specializes another by replacing some of its signs with zero. -/
-def SignSpecializes (τ σ : ι → SignType) : Prop := ∀ j, τ j = 0 ∨ τ j = σ j
-
-/-- A specialization replaces each sign with zero or retains it. -/
-theorem signSpecializes_iff {τ σ : ι → SignType} :
-    SignSpecializes τ σ ↔ ∀ j, τ j = 0 ∨ τ j = σ j := (Iff.rfl)
-
-/-- Each sign assignment specializes itself. -/
-@[refl] theorem SignSpecializes.refl {σ : ι → SignType} : SignSpecializes σ σ :=
-  fun _ => Or.inr rfl
-
-/-- Specializing twice is again a specialization. -/
-@[trans] theorem SignSpecializes.trans {ρ τ σ : ι → SignType}
-    (hρτ : SignSpecializes ρ τ) (hτσ : SignSpecializes τ σ) : SignSpecializes ρ σ := by
-  intro j
-  rcases hρτ j with hz | ht
-  · exact Or.inl hz
-  · rcases hτσ j with hz | hs
-    · exact Or.inl (ht.trans hz)
-    · exact Or.inr (ht.trans hs)
-
 /-- Weak sign conditions say exactly that the actual signs specialize the prescribed signs. -/
 theorem mem_weakSignCell_iff_specializes {g : ι → (V →ᴬ[ℝ] ℝ)} {σ : ι → SignType}
     {x : V} : x ∈ weakSignCell g σ ↔ SignSpecializes (fun j => SignType.sign (g j x)) σ := by
+  rw [signSpecializes_iff]
   apply forall_congr'
   intro j
   cases σ j with
@@ -331,9 +312,8 @@ theorem weakSignCell_eq_iUnion_signCell (g : ι → (V →ᴬ[ℝ] ℝ)) (σ : �
         mem_signCell_sign g x⟩
   · intro hx
     obtain ⟨τ, hxτ⟩ := Set.mem_iUnion.mp hx
-    apply mem_weakSignCell_iff_specializes.mpr
-    intro j
-    simpa only [hxτ j] using τ.property j
+    refine mem_weakSignCell_iff_specializes.mpr (signSpecializes_iff.mpr fun j => ?_)
+    simpa only [hxτ j] using signSpecializes_iff.mp τ.property j
 
 /-- Replacing more signs by zero restricts the corresponding weak sign cell. -/
 theorem weakSignCell_subset_of_specializes {g : ι → (V →ᴬ[ℝ] ℝ)} {σ τ : ι → SignType}
@@ -376,7 +356,7 @@ theorem isExtreme_weakSignCell_of_specializes {g : ι → (V →ᴬ[ℝ] ℝ)}
   intro x hx y hy z hz hzxy
   obtain ⟨a, b, ha, hb, hab, rfl⟩ := hzxy
   intro j
-  rcases h j with hj | hj
+  rcases signSpecializes_iff.mp h j with hj | hj
   · rw [hj]
     have hzj := hz j
     simp only [hj] at hzj
@@ -412,13 +392,13 @@ def commonSignPattern (σ τ : ι → SignType) : ι → SignType :=
 /-- The common pattern specializes the first assignment. -/
 theorem commonSignPattern_specializes_left (σ τ : ι → SignType) :
     SignSpecializes (commonSignPattern σ τ) σ := by
-  intro j
+  refine signSpecializes_iff.mpr fun j => ?_
   by_cases h : σ j = τ j <;> simp [h]
 
 /-- The common pattern specializes the second assignment. -/
 theorem commonSignPattern_specializes_right (σ τ : ι → SignType) :
     SignSpecializes (commonSignPattern σ τ) τ := by
-  intro j
+  refine signSpecializes_iff.mpr fun j => ?_
   by_cases h : σ j = τ j <;> simp [h]
 
 /-- Specializing the common pattern is equivalent to specializing both assignments. -/
@@ -429,10 +409,11 @@ theorem commonSignPattern_specializes_right (σ τ : ι → SignType) :
   · intro h
     exact ⟨h.trans (commonSignPattern_specializes_left σ τ),
       h.trans (commonSignPattern_specializes_right σ τ)⟩
-  · rintro ⟨hσ, hτ⟩ j
-    rcases hσ j with hz | hs
+  · rintro ⟨hσ, hτ⟩
+    refine signSpecializes_iff.mpr fun j => ?_
+    rcases signSpecializes_iff.mp hσ j with hz | hs
     · exact Or.inl hz
-    · rcases hτ j with hz | ht
+    · rcases signSpecializes_iff.mp hτ j with hz | ht
       · exact Or.inl hz
       · rw [commonSignPattern_apply, ite_eq_left (hs.symm.trans ht)]
         exact Or.inr hs

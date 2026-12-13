@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 public import TauCeti.Geometry.Hodge.Dual.Basic
 public import TauCeti.Geometry.Hodge.Tate.Twist
 public import TauCeti.Geometry.Hodge.TensorProduct.Basic
 public import TauCeti.Geometry.Hodge.WeilOperator
+
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Hodge structures as representations of the Deligne torus
@@ -44,6 +47,9 @@ tensor product structure carries the tensor product action).
 * `TauCeti.Hodge.HodgeStructureOn.complexDeligneAction_mu_apply_of_mem`,
   `TauCeti.Hodge.HodgeStructureOn.complexDeligneAction_weight`: `μ(z)` acts on `H^{p,n-p}` by
   `z^{-p}` and the weight `w(r)` acts by `r^n`.
+* `TauCeti.Hodge.HodgeStructureOn.weightCocharacter_mulVec_eq_complexDeligneAction_weight`:
+  in any complex basis, the weight action agrees with the complex points of the rational
+  constant-weight `TauCeti.GeneralLinear.weightCocharacter`.
 * `TauCeti.Hodge.HodgeStructureOn.deligneAction_realPointsMulEquiv_symm_apply_of_mem`: the real
   point `z` acts on `H^{p,n-p}` by `z^{-p} conj(z)^{p-n}`.
 * `TauCeti.Hodge.HodgeStructureOn.deligneAction_neg_I`: the real point `-i` acts by the Weil
@@ -67,7 +73,7 @@ tensor product structure carries the tensor product action).
 public section
 
 open TauCeti.DeligneTorus WithConv
-open scoped TensorProduct
+open scoped TensorProduct Matrix
 
 namespace TauCeti.Hodge
 
@@ -116,8 +122,9 @@ theorem complexDeligneAction_mu_apply_of_mem (hs : HodgeStructureOn W ω n) {p :
 @[simp]
 theorem complexDeligneAction_weight (hs : HodgeStructureOn W ω n) (r : ℂˣ) (x : W) :
     hs.complexDeligneAction (weight ℂ r) x = ((r ^ n : ℂˣ) : ℂ) • x := by
-  refine hs.piece_induction_on (motive := fun x ↦ hs.complexDeligneAction (weight ℂ r) x =
-    ((r ^ n : ℂˣ) : ℂ) • x) x (fun p y hy ↦ ?_) fun y z hy hz ↦ ?_
+  refine DirectSum.IsInternal.induction hs.isInternal_piece
+    (motive := fun x ↦ hs.complexDeligneAction (weight ℂ r) x = ((r ^ n : ℂˣ) : ℂ) • x)
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ ?_) x
   · have hexp : -(-p + (p - n)) = n := by ring
     rw [hs.complexDeligneAction_apply_of_mem _ hy, characterGroup_weight, hexp]
   · rw [map_add, hy, hz, smul_add]
@@ -128,10 +135,10 @@ theorem conj_complexDeligneAction (hs : HodgeStructureOn W ω n)
     (f : WithConv (DeligneTorus.S →ₐ[ℝ] ℂ)) (x : W) :
     ω.toEquiv (hs.complexDeligneAction f (ω.toEquiv x)) =
       hs.complexDeligneAction (AlgHom.mapValue Complex.conjAe.toAlgHom f) x := by
-  refine hs.piece_induction_on (motive := fun x ↦
+  refine DirectSum.IsInternal.induction hs.isInternal_piece (motive := fun x ↦
     ω.toEquiv (hs.complexDeligneAction f (ω.toEquiv x)) =
-      hs.complexDeligneAction (AlgHom.mapValue Complex.conjAe.toAlgHom f) x) x
-    (fun p y hy ↦ ?_) fun y z hy hz ↦ ?_
+      hs.complexDeligneAction (AlgHom.mapValue Complex.conjAe.toAlgHom f) x)
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ ?_) x
   · have h₁ : -(n - p) = p - n := by ring
     have h₂ : n - p - n = -p := by ring
     rw [hs.complexDeligneAction_apply_of_mem _ (hs.conj_mem_piece hy),
@@ -182,6 +189,19 @@ theorem deligneAction_weight (hs : HodgeStructureOn W ω n) (r : ℝˣ) (x : W) 
     hs.deligneAction (weight ℝ r) x = ((r ^ n : ℝˣ) : ℂ) • x := by
   rw [deligneAction_apply, mapValue_weight, hs.complexDeligneAction_weight]
   simp
+
+/-- In any complex basis `c`, the complex points of the rational
+`GeneralLinear.weightCocharacter` with constant weight `n` act as the complex Deligne action
+restricted to the inverse diagonal. In particular, one can take `c` to be a basis obtained by
+extending scalars from a rational form. -/
+theorem weightCocharacter_mulVec_eq_complexDeligneAction_weight
+    (hs : HodgeStructureOn W ω n) {N : ℕ} (c : Module.Basis (Fin N) ℂ W) (r : ℂˣ) (x : W) :
+    (GeneralLinear.pointsMulEquiv N
+      (Cocharacter.pointsHom ℂ (GeneralLinear.weightCocharacter (R := ℚ) (fun _ ↦ n)) r) :
+      Matrix (Fin N) (Fin N) ℂ) *ᵥ c.equivFun x =
+      c.equivFun (hs.complexDeligneAction (weight ℂ r) x) := by
+  rw [c.pointsMulEquiv_pointsHom_weightCocharacter_const_mulVec,
+    hs.complexDeligneAction_weight]
 
 /-- **The Weil operator is `h(-i)`**: the real point `-i` acts on `H^{p,n-p}` by
 `(-i)^{-p} i^{p-n} = i^{2p-n}`. -/
@@ -286,14 +306,14 @@ theorem tensorProduct_complexDeligneAction (hs₁ : HodgeStructureOn W₁ ω₁ 
     (hs₁.tensorProduct hs₂).complexDeligneAction f =
       TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) := by
   refine TensorProduct.ext' fun x y ↦ ?_
-  refine hs₁.piece_induction_on (motive := fun x ↦ ∀ y,
+  refine DirectSum.IsInternal.induction hs₁.isInternal_piece (motive := fun x ↦ ∀ y,
     (hs₁.tensorProduct hs₂).complexDeligneAction f (x ⊗ₜ y) =
-      TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) (x ⊗ₜ y)) x
-    (fun p x hx y ↦ ?_) (fun x x' hx hx' y ↦ ?_) y
-  · refine hs₂.piece_induction_on (motive := fun y ↦
+      TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) (x ⊗ₜ y))
+    (fun p x hx y ↦ ?_) (fun y ↦ by simp) (fun x x' hx hx' y ↦ ?_) x y
+  · refine DirectSum.IsInternal.induction hs₂.isInternal_piece (motive := fun y ↦
       (hs₁.tensorProduct hs₂).complexDeligneAction f (x ⊗ₜ y) =
-        TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) (x ⊗ₜ y)) y
-      (fun q y hy ↦ ?_) fun y y' hy hy' ↦ ?_
+        TensorProduct.map (hs₁.complexDeligneAction f) (hs₂.complexDeligneAction f) (x ⊗ₜ y))
+      (fun q y hy ↦ ?_) (by simp) (fun y y' hy hy' ↦ ?_) y
     · have hpair : (-(p + q), p + q - (n₁ + n₂)) = (-p, p - n₁) + (-q, q - n₂) := by
         ext <;> simp only [Prod.fst_add, Prod.snd_add] <;> ring
       rw [(hs₁.tensorProduct hs₂).complexDeligneAction_apply_of_mem _

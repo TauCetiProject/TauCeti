@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Quiver.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Combinatorics.Quiver.UnderlyingGraph
 public import TauCeti.Combinatorics.SimpleGraph.AdditiveFunction
@@ -27,7 +28,9 @@ the Tits form, is the numerical form used by reflection functors and Gabriel's t
 out of a vertex `i`: it is evaluation at `i`, the last-arrow recursion for path counts cancelling
 the arrow sum. `TauCeti.eulerForm_card_path_right` is the mirror statement on the right-hand
 argument, for the vector counting the paths *into* a vertex, and rests on the first-arrow recursion
-instead.
+instead. Together the two statements say that, when every pair of vertices is joined by finitely
+many paths, the Euler form is a perfect pairing over `ℤ` (`TauCeti.isPerfPair_eulerForm`): the
+two families of path-count vectors are its dual bases to the standard basis.
 
 The last section evaluates both forms on the simple dimension vectors `αᵢ = Pi.single i 1`;
 in particular `TauCeti.titsPolarForm_single_single` computes the Gram matrix of the polarized
@@ -196,6 +199,27 @@ public theorem eulerForm_card_path_right (d : Q → ℤ) (i : Q)
   rw [eulerForm_eq_sum_card, Finset.sum_congr rfl fun a _ ↦ hgroup a, ← Finset.sum_sub_distrib,
     Finset.sum_congr rfl fun a _ ↦ by rw [← mul_sub, key a]]
   simp
+
+/-- **The Euler form of a quiver with finitely many paths is a perfect pairing over `ℤ`**: both
+curried maps `(Q → ℤ) → Dual ℤ (Q → ℤ)` are bijective, so its Gram matrix `δᵢⱼ - #(i ⟶ j)` is
+unimodular. The vectors counting the paths out of the vertices form the basis dual, under the
+Euler form, to the standard basis (`TauCeti.eulerForm_card_path_left`), and the vectors counting
+the paths into the vertices do so on the other side (`TauCeti.eulerForm_card_path_right`). -/
+public instance isPerfPair_eulerForm [∀ a b : Q, Finite (Quiver.Path a b)] :
+    (eulerForm Q).IsPerfPair := by
+  classical
+  refine .of_bijective _ ⟨fun d d' h ↦ funext fun i ↦ ?_, fun φ ↦ ?_⟩
+  · simpa only [eulerForm_card_path_right] using
+      LinearMap.congr_fun h fun v ↦ (Nat.card (Quiver.Path v i) : ℤ)
+  · refine ⟨∑ i, φ (Pi.single i 1) • fun v ↦ (Nat.card (Quiver.Path i v) : ℤ), ?_⟩
+    refine LinearMap.ext fun e ↦ ?_
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
+      eulerForm_card_path_left, smul_eq_mul]
+    conv_rhs => rw [← Finset.univ_sum_single e, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [show (Pi.single i (e i) : Q → ℤ) = e i • Pi.single i 1 by ext j; simp [Pi.single_apply],
+      map_smul]
+    simp [mul_comm]
 
 /-! ### The Euler and Tits forms in the simple dimension vectors -/
 

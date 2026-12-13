@@ -144,7 +144,7 @@ private theorem comp {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^
     fun s x ξ hS ↦ by simpa [sub_sub] using hR'' _ x ξ (hR₁'' s x ξ hS)⟩
   -- The intermediate test function `D₂ φ`.
   obtain ⟨χ, hχ⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff) (hf ▸ h₂.1 f)
+    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff).contDiffOn (hf ▸ h₂.1 f)
   rw [hR φ χ f hf hχ, hR₁ χ ψ (D₂ f) hχ.symm hψ]
 
 private theorem add {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {k : ℕ}
@@ -156,9 +156,9 @@ private theorem add {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^�
   refine ⟨R₁ + R₂, fun φ ψ f hf hψ ↦ ?_, fun x ξ hS ↦ (hR₁' x ξ hS).add (hR₂' x ξ hS),
     fun s x ξ hS ↦ (hR₁'' s x ξ hS).add (hR₂'' s x ξ hS)⟩
   obtain ⟨ψ₁, hψ₁⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₁ f).contMDiff) (hf ▸ h₁.1 f)
+    (contMDiff_iff_contDiff.1 (D₁ f).contMDiff).contDiffOn (hf ▸ h₁.1 f)
   obtain ⟨ψ₂, hψ₂⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff) (hf ▸ h₂.1 f)
+    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff).contDiffOn (hf ▸ h₂.1 f)
   have hψ' : ψ = ψ₁ + ψ₂ := TestFunction.ext fun x ↦ by simp [hψ, hψ₁, hψ₂]
   simp [hR₁ φ ψ₁ f hf hψ₁, hR₂ φ ψ₂ f hf hψ₂, hψ']
 
@@ -180,8 +180,8 @@ private theorem mulLeft (c : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
   refine ⟨fun f ↦ tsupport_mul_subset_right, fun S ↦
     ⟨smulLeftCLM hc S, fun φ ψ f hf hψ ↦ ?_, fun _ _ hS ↦ hS.smulLeftCLM hc,
       fun _ _ _ hS ↦ by simpa using hS.smulLeftCLM hc⟩⟩
-  rw [smulLeftCLM_apply, show TestFunction.smulLeftCLM hc φ = ψ from
-    TestFunction.ext fun x ↦ by simp [hψ, ← hf]]
+  rw [smulLeftCLM_apply, show TestFunction.smulLeftCLM _ _ _ c φ = ψ from
+    TestFunction.ext fun x ↦ by simp [hc, hψ, ← hf]]
 
 private theorem lineDerivation (v : E) :
     HasMicrolocalTranspose Ω (TauCeti.lineDerivation ℝ v : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] _) 1 := by
@@ -279,7 +279,8 @@ theorem _root_.TestFunction.exists_coe_eq_apply_of_mem_differentialOperators
     (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
       C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
     {φ : 𝓓(Ω, ℝ)} {f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯} (hf : ⇑f = φ) : ∃ ψ : 𝓓(Ω, ℝ), ⇑ψ = D f :=
-  TestFunction.exists_coe_eq_of_tsupport_subset (contMDiff_iff_contDiff.1 (D f).contMDiff)
+  TestFunction.exists_coe_eq_of_tsupport_subset
+    (contMDiff_iff_contDiff.1 (D f).contMDiff).contDiffOn
     (hf ▸ TauCeti.tsupport_differentialOperators_apply_subset hD f)
 
 /-- **Uniqueness of transposes by differential operators.** For a differential operator `D` on
@@ -320,7 +321,7 @@ private theorem exists_apply_eq_sum_smulLeftCLM_iteratedLineDerivOp {n : ℕ} (b
         (1 : ℂ) • smulLeftCLM (contMDiff_iff_contDiff.1 (d i.2).contMDiff)
           (∂^{b ∘ TauCeti.multiIndexWord i.2 ∘ Fin.rev} S)) φ := by
   refine ⟨∑ i ∈ multiIndicesLE n m, (-1 : ℝ) ^ (∑ j, i.2 j) • ∂^{b ∘ TauCeti.multiIndexWord i.2}
-      (TestFunction.smulLeftCLM (contMDiff_iff_contDiff.1 (d i.2).contMDiff) φ), ?_, ?_⟩
+      (TestFunction.smulLeftCLM _ _ _ (d i.2) φ), ?_, ?_⟩
   · ext y
     simp only [multiIndicesLE, Finset.sum_sigma, _root_.sum_apply, LinearMap.coe_sum,
       Finset.sum_apply, ContMDiffMap.coe_sum]
@@ -333,7 +334,8 @@ private theorem exists_apply_eq_sum_smulLeftCLM_iteratedLineDerivOp {n : ℕ} (b
       ContMDiffMap.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv,
       TauCeti.multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord,
-      TestFunction.coe_smulLeftCLM, ContMDiffMap.coe_mul, hf, Pi.mul_def]
+      TestFunction.smulLeftCLM_apply (contMDiff_iff_contDiff.1 (d α).contMDiff),
+      ContMDiffMap.coe_mul, hf, Pi.mul_def]
   · simp only [map_sum, map_smul, _root_.sum_apply, one_smul, smulLeftCLM_apply,
       iteratedLineDerivOp_apply_apply, Function.comp_assoc, Fin.rev_involutive.comp_self,
       Function.comp_id]

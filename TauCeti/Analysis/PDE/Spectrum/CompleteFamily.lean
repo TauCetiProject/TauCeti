@@ -57,9 +57,9 @@ theorem inner_gradient_eq_mul_inner_value_of_mem_w1pVanishingOnSubmodule {u : W1
     ⟪W1p.gradient u, W1p.gradient v⟫_ℝ = kappa * ⟪W1p.value u, W1p.value v⟫_ℝ :=
   w1pVanishingOnSubmodule_subset_of_isClosed (s := {v | ⟪W1p.gradient u,
       W1p.gradient v⟫_ℝ = kappa * ⟪W1p.value u, W1p.value v⟫_ℝ})
-    (isClosed_eq (continuous_const.inner (W1p.gradientL.continuous.congr W1p.gradientL_apply))
+    (isClosed_eq (continuous_const.inner (W1p.gradient.continuous))
       (continuous_const.mul (continuous_const.inner
-        (W1p.valueL.continuous.congr W1p.valueL_apply)))) h hv
+        (W1p.value.continuous)))) h hv
 
 /-- **Weak mixed eigenfunctions for distinct eigenvalues are orthogonal.** If `u` and `w` in
 `H¹_Γ(Ω)` satisfy `∫ ∇u · ∇v = κ ∫ u v` and `∫ ∇w · ∇v = κ' ∫ w v` for every `v ∈ H¹_Γ(Ω)`, with

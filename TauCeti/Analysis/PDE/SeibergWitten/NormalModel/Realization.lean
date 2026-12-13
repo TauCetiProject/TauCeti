@@ -57,7 +57,14 @@ built from the realizations `TauCeti.Vortex.sobolevGaugeFixedOperator` of `L_x` 
   (`TauCeti.SeibergWitten.bijective_sobolevFrequencyNormalModel`), and its inverse
   `TauCeti.SeibergWitten.sobolevFrequencyNormalModelEquiv` satisfies
   `|ξ|² ‖(u, v)‖²_{L²} ≤ ‖f‖²` for `(u, v) = T_ξ⁻¹ f`
-  (`TauCeti.SeibergWitten.mul_norm_sq_add_norm_sq_sobolevFrequencyNormalModelEquiv_symm_le`).
+  (`TauCeti.SeibergWitten.mul_norm_sq_add_norm_sq_sobolevFrequencyNormalModelEquiv_symm_le`). So
+  `T_ξ` is invertible as a bounded operator
+  (`TauCeti.SeibergWitten.isInvertible_sobolevFrequencyNormalModel`), and
+  `ContinuousLinearMap.inverse` gives the same inverse
+  (`TauCeti.SeibergWitten.inverse_sobolevFrequencyNormalModel`).
+* **Smoothness.** `T_ξ` is affine in the `L∞` class `a` and real linear in `ξ`, so it is a smooth
+  function of the pair `(a, ξ)` in operator norm
+  (`TauCeti.SeibergWitten.contDiff_sobolevFrequencyNormalModel`).
 
 A stability inequality alone does not give surjectivity: it is the index count at `ξ = 0`, where
 the kernel of `L_x` and the cokernel of `L_x*` cancel, that makes `T_ξ` onto. Here `T_ξ` is the
@@ -309,7 +316,51 @@ theorem exists_norm_le_mul_norm_sobolevFrequencyNormalModel (hx : ContDiff ℝ 1
   exact max_le (hy₁.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
     (hy₂.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)))
 
-/-! ### Continuity in the frequency and the block sum at frequency zero -/
+/-! ### Smoothness in the coefficient and the frequency, and the block sum at frequency zero -/
+
+/-- **The realization is smooth in the coefficient and the frequency.** It is affine in the `L∞`
+class `a` and real linear in the frequency `ξ`, so it is a smooth function of the pair, in
+operator norm. -/
+theorem contDiff_sobolevFrequencyNormalModel {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun p : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ × ℂ ↦
+      sobolevFrequencyNormalModel p.1 p.2 := by
+  -- Composition `L ↦ L.compLpL 2 μ⊤` is a bounded linear map of `L`.
+  have hc := ((ContinuousLinearMap.id ℝ
+    (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))).compLpL₂ 2 μ⊤).contDiff (n := n)
+  -- The instance search for the operator space is slow; supply its topological group structure.
+  have hG : IsTopologicalAddGroup ((Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) ×
+      (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) :=
+    ContinuousLinearMap.isTopologicalAddGroup
+  have := hG.toContinuousAdd
+  have := hG.to_continuousSub
+  have h₁ : ContDiff ℝ n fun p : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ × ℂ ↦
+      (Vortex.sobolevGaugeFixedOperator p.1).comp (.fst ℝ _ _) -
+        ((normalFrequencyCoupling p.2).compLpL 2 μ⊤).comp
+          (Vortex.sobolevFieldValues.comp (.snd ℝ (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) _)) :=
+    ((Vortex.contDiff_sobolevGaugeFixedOperator.comp contDiff_fst).clm_comp contDiff_const).sub
+      (((hc.comp contDiff_normalFrequencyCoupling).comp contDiff_snd).clm_comp contDiff_const)
+  have h₂ : ContDiff ℝ n fun p : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ × ℂ ↦
+      (Vortex.sobolevGaugeFixedAdjoint p.1).comp (.snd ℝ _ _) +
+        ((pairedFrequencyCoupling p.2).compLpL 2 μ⊤).comp
+          (Vortex.sobolevFieldValues.comp (.fst ℝ _ (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2))) :=
+    ((Vortex.contDiff_sobolevGaugeFixedAdjoint.comp contDiff_fst).clm_comp contDiff_const).add
+      (((hc.comp contDiff_pairedFrequencyCoupling).comp contDiff_snd).clm_comp contDiff_const)
+  -- The realization is the sum of its two rows, placed in the two factors of the target.
+  set e := (WithLp.prodContinuousLinearEquiv 2 ℝ (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)
+    (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)).symm.toContinuousLinearMap
+  have hT : (fun p : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤ × ℂ ↦ sobolevFrequencyNormalModel p.1 p.2) =
+      fun p ↦ (e.comp (.inl ℝ _ _)).comp ((Vortex.sobolevGaugeFixedOperator p.1).comp (.fst ℝ _ _) -
+          ((normalFrequencyCoupling p.2).compLpL 2 μ⊤).comp
+            (Vortex.sobolevFieldValues.comp (.snd ℝ _ _))) +
+        (e.comp (.inr ℝ _ _)).comp ((Vortex.sobolevGaugeFixedAdjoint p.1).comp (.snd ℝ _ _) +
+          ((pairedFrequencyCoupling p.2).compLpL 2 μ⊤).comp
+            (Vortex.sobolevFieldValues.comp (.fst ℝ _ _))) := by
+    ext1 p
+    refine ContinuousLinearMap.ext fun y ↦ (WithLp.ext_iff _).2 (Prod.ext ?_ ?_)
+    · simpa [e] using fst_sobolevFrequencyNormalModel p.1 p.2 y
+    · simpa [e] using snd_sobolevFrequencyNormalModel p.1 p.2 y
+  rw [hT]
+  exact (contDiff_const.clm_comp h₁).add (contDiff_const.clm_comp h₂)
 
 /-- The realization depends continuously on the frequency, in operator norm. -/
 theorem continuous_sobolevFrequencyNormalModel : Continuous (sobolevFrequencyNormalModel a) := by
@@ -345,6 +396,18 @@ theorem sobolevFrequencyNormalModel_zero :
         ((Vortex.sobolevGaugeFixedOperator a).prodMap (Vortex.sobolevGaugeFixedAdjoint a)) := by
   refine ContinuousLinearMap.ext fun y ↦ ?_
   simp [sobolevFrequencyNormalModel, Prod.map_def]
+
+/-- At frequency zero the first row of the realization is `L_x u`. -/
+theorem fst_sobolevFrequencyNormalModel_zero
+    (y : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)) :
+    (sobolevFrequencyNormalModel a 0 y).fst = Vortex.sobolevGaugeFixedOperator a y.1 := by
+  simp [sobolevFrequencyNormalModel_zero]
+
+/-- At frequency zero the second row of the realization is `L_x* v`. -/
+theorem snd_sobolevFrequencyNormalModel_zero
+    (y : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)) :
+    (sobolevFrequencyNormalModel a 0 y).snd = Vortex.sobolevGaugeFixedAdjoint a y.2 := by
+  simp [sobolevFrequencyNormalModel_zero]
 
 /-! ### Fredholm property, index and inverse -/
 
@@ -425,6 +488,30 @@ theorem coe_sobolevFrequencyNormalModelEquiv (hξ : ξ ≠ 0) :
     ⇑(sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ) =
       sobolevFrequencyNormalModel a ξ :=
   ContinuousLinearEquiv.coeFn_ofBijective _ _ _
+
+/-- The isomorphism, as a bounded operator, is the realization. -/
+theorem toContinuousLinearMap_sobolevFrequencyNormalModelEquiv (hξ : ξ ≠ 0) :
+    (sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ :
+      (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ]
+        WithLp 2 (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ × Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)) =
+      sobolevFrequencyNormalModel a ξ :=
+  ContinuousLinearEquiv.coe_ofBijective _ _ _
+
+/-- **The realization is invertible at every nonzero frequency**, at a `C¹` vortex `x` with
+`|α| → 1` and `∇₁ α → 0` at infinity. -/
+theorem isInvertible_sobolevFrequencyNormalModel (hξ : ξ ≠ 0) :
+    (sobolevFrequencyNormalModel a ξ).IsInvertible :=
+  ⟨_, toContinuousLinearMap_sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ⟩
+
+/-- **The inverse of the realization at a nonzero frequency** is the inverse of the isomorphism
+`TauCeti.SeibergWitten.sobolevFrequencyNormalModelEquiv`. -/
+theorem inverse_sobolevFrequencyNormalModel (hξ : ξ ≠ 0) :
+    (sobolevFrequencyNormalModel a ξ).inverse =
+      ((sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm :
+        WithLp 2 (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ × Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) →L[ℝ]
+          (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)) := by
+  rw [← toContinuousLinearMap_sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ,
+    ContinuousLinearMap.inverse_equiv]
 
 /-- The realization undoes its inverse: `T_ξ (T_ξ⁻¹ f) = f`. -/
 theorem sobolevFrequencyNormalModel_sobolevFrequencyNormalModelEquiv_symm_apply (hξ : ξ ≠ 0)

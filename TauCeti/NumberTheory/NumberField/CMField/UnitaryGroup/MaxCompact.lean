@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.Topology.Algebra.Star.Unitary
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -75,26 +77,11 @@ theorem infiniteAdelicUnitaryGroup.mem_maxCompact_iff_forall_place {s : ι → �
       ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)).map
         (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) ∈
           unitary (Matrix ι ι ℂ) := by
-  let f (w : InfinitePlace E) : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp
-      (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-  have hf (w : InfinitePlace E) (x : InfiniteAdeleRing E) : f w (star x) = star (f w x) :=
-    InfiniteAdeleRing.extensionEmbedding_star_apply x w
-  -- An infinite adelic matrix is determined by its images at the infinite places.
-  have hinj {A B : Matrix ι ι (InfiniteAdeleRing E)} (h : ∀ w, A.map (f w) = B.map (f w)) :
-      A = B :=
-    Matrix.ext fun i j ↦ funext fun w ↦
-      (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-        (Matrix.ext_iff.mpr (h w) i j)
   rw [infiniteAdelicUnitaryGroup.mem_maxCompact_iff, mem_unitarySubgroup_iff,
     mem_unitary_units_iff]
-  refine ⟨fun hM w ↦ Matrix.map_mem_unitary (f w) (hf w) hM, fun h ↦ ?_⟩
-  rw [mem_unitary_iff_conjTranspose]
-  constructor <;> refine hinj fun w ↦ ?_ <;>
-    have hw := mem_unitary_iff_conjTranspose.mp (h w) <;>
-    rw [Matrix.map_mul, conjTranspose_map (f w) (hf w), Matrix.map_one _ (f w).map_zero
-      (f w).map_one]
-  exacts [hw.1, hw.2]
+  exact Matrix.mem_unitaryGroup_iff'.trans
+    ((conjTranspose_mul_self_eq_one_iff_forall_infinitePlace _).trans
+      (forall_congr' fun _ ↦ Matrix.mem_unitaryGroup_iff'.symm))
 
 variable (E) in
 /-- The identity-form unitary subgroup `U(n)(E_∞)` of `GL_n(E_∞)` is compact. -/
@@ -116,12 +103,8 @@ theorem isCompact_unitarySubgroup_GL_infiniteAdeleRing :
         (isCompact_pi_infinite fun _ ↦ isCompact_closedBall (0 : ℂ) 1)
   apply isCompact_unitarySubgroup_units_iff.mpr
   refine hB.matrix.of_isClosed_subset isClosed_unitary fun M hM i j w ↦ ?_
-  let f : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp
-      (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-  exact entry_norm_bound_of_unitary
-    (Matrix.map_mem_unitary f (fun x ↦ InfiniteAdeleRing.extensionEmbedding_star_apply x w) hM)
-    i j
+  simpa only [map_apply, infiniteAdeleToComplex_apply] using entry_norm_bound_of_unitary
+    (Matrix.map_mem_unitary (infiniteAdeleToComplex E w) (infiniteAdeleToComplex_star w ·) hM) i j
 
 /-- The infinite compact factor is closed in `G_∞(s)`. -/
 theorem infiniteAdelicUnitaryGroup.isClosed_maxCompact (s : ι → ℤˣ) :
@@ -169,6 +152,23 @@ theorem adelicUnitaryGroup.mem_maxCompact_iff {s : ι → ℤˣ} (g : adelicUnit
       adelicUnitaryGroup.infinitePart E s g ∈ infiniteAdelicUnitaryGroup.maxCompact E s ∧
       adelicUnitaryGroup.finitePart E s g ∈ integralAdelicUnitaryGroup E ι :=
   Iff.rfl
+
+/-- The infinite component of `g` lies in `K_∞(s)` exactly when the matrix of `g` at every
+infinite place is unitary for the identity form. -/
+theorem adelicUnitaryGroup.infinitePart_mem_maxCompact_iff {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.infinitePart E s g ∈ infiniteAdelicUnitaryGroup.maxCompact E s ↔
+      ∀ w : InfinitePlace E, adelicUnitaryGroup.archMatrixAt w g ∈ unitary (Matrix ι ι ℂ) := by
+  rw [infiniteAdelicUnitaryGroup.mem_maxCompact_iff_forall_place]
+  refine forall_congr' fun w ↦ ?_
+  -- `archMatrixAt w g` is the infinite component of `g` read in `ℂ` at `w`
+  have hmat : adelicUnitaryGroup.archMatrixAt w g =
+      ((adelicUnitaryGroup.infinitePart E s g : GL ι (InfiniteAdeleRing E)) :
+        Matrix ι ι (InfiniteAdeleRing E)).map
+          (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) := by
+    ext i j
+    rw [adelicUnitaryGroup.archMatrixAt_apply, map_apply, adelicUnitaryGroup.coe_infinitePart]
+  rw [hmat]
 
 /-- The standard compact subgroup is closed. -/
 theorem adelicUnitaryGroup.isClosed_maxCompact (s : ι → ℤˣ) :

@@ -178,17 +178,6 @@ theorem algebraMap_smul_mem_integralForm (a : ℤ[T;T⁻¹])
   rw [algebraMap_smul]
   exact Subalgebra.smul_mem _ hx a
 
-theorem zpow_smul_mem_integralForm (n : ℤ)
-    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
-    laurentParameter K ^ n • x ∈ integralForm D K := by
-  simpa using algebraMap_smul_mem_integralForm (T n) hx
-
-theorem pow_zpow_smul_mem_integralForm (d : ℕ) (n : ℤ)
-    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
-    (laurentParameter K ^ d) ^ n • x ∈ integralForm D K := by
-  rw [← zpow_natCast, ← zpow_mul]
-  exact zpow_smul_mem_integralForm _ hx
-
 /-- `Eᵢ` lies in `U_A` when `vᵢ ≠ vᵢ⁻¹`. -/
 theorem e_mem_integralForm {i : ι}
     (hi : laurentParameter K ^ D.symmetrizer i - (laurentParameter K ^ D.symmetrizer i)⁻¹ ≠ 0) :
@@ -220,8 +209,8 @@ theorem toralBinomial_simpleTorus_mem_integralForm (i : ι) (c m : ℕ) :
       | zero => simp
       | succ t =>
         rw [Nat.cast_succ, toralBinomial_add_one D _ (H t (by omega))]
-        exact add_mem (pow_zpow_smul_mem_integralForm _ _ (ih _ H))
-          (pow_zpow_smul_mem_integralForm _ _
+        exact add_mem (laurentParameter_pow_zpow_smul_mem _ _ (ih _ H))
+          (laurentParameter_pow_zpow_smul_mem _ _
             (mul_mem (k_mem_integralForm _) (ih _ fun s hs => H s (by omega))))
   · simp only [not_forall, not_not, exists_prop] at H
     obtain ⟨s, hs, h⟩ := H
@@ -232,7 +221,7 @@ theorem toralBinomial_simpleTorus_mem_integralForm (i : ι) (c m : ℕ) :
 theorem toralBinomial_neg_simpleTorus_mem_integralForm (i : ι) (m : ℕ) :
     toralBinomial D (laurentParameter K) (laurentParameter K ^ D.symmetrizer i)
       (-D.simpleTorus i) 0 m ∈ integralForm D K := by
-  rw [toralBinomial_neg_zero]
+  rw [toralBinomial_neg, sub_zero]
   refine mul_mem (pow_mem (neg_mem (one_mem _)) m) ?_
   cases m with
   | zero => simp
@@ -304,24 +293,11 @@ theorem counitAlgHom_toralBinomial_laurentParameter (y : Y) (c : ℤ) {m : ℕ}
     counitAlgHom D (laurentParameter K)
         (toralBinomial D (laurentParameter K) (laurentParameter K) y c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial c m) := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm₀
-  · simp
-  have hv := sub_inv_ne_zero_of_quantumFactorial_ne_zero hm₀.ne' hm
-  let u : Kˣ := Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
-  have hev (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] K p = laurentEval u p :=
-    DFunLike.congr_fun (laurentEval_unique u (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-      (laurentParameter_def K).symm) p
-  have hprod := congrArg (laurentEval u)
-    (signedLaurentQuantumBinomial_mul_laurentQuantumFactorial c m)
-  have hu : (u : K) - (u : K)⁻¹ ≠ 0 := hv
-  rw [map_mul, map_prod, laurentEval_laurentQuantumFactorial hu] at hprod
-  simp only [laurentEval_laurentQuantumInteger hu] at hprod
-  rw [counitAlgHom_toralBinomial, hev, eq_div_of_mul_eq hm hprod, quantumFactorial_def,
-    ← prod_div_distrib]
-  refine prod_congr rfl fun s _ => ?_
-  simp only [u, Units.val_mk0]
-  rw [quantumInteger_def, quantumInteger_def, div_div_div_cancel_right₀ hv,
-    div_eq_inv_mul, neg_sub]
+  have hu : Units.map ((counitAlgHom D (laurentParameter K) : _ →ₐ[K] K) : _ →* K)
+      (kUnitsHom D (laurentParameter K) (.ofAdd y)) = 1 :=
+    Units.ext (by simp)
+  rw [toralBinomial_def, ← AlgHom.comp_apply, comp_laurentEval, hu,
+    laurentEval_one_toralBinomialPolynomial_laurentParameter c hm]
 
 /-- The counit maps `U_A` into the image of `ℤ[v, v⁻¹]`. -/
 theorem counitAlgHom_mem_range_of_mem_integralForm

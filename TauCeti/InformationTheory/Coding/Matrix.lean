@@ -176,7 +176,7 @@ theorem mem_checkedBy_iff [Fintype ι] {H : Matrix ρ ι F} {x : ι → F} :
 @[simp]
 theorem le_checkedBy_iff [Fintype ι] {C : LinearCode F ι} {H : Matrix ρ ι F} :
     C ≤ H.checkedBy ↔ ∀ x ∈ C, H *ᵥ x = 0 := by
-  simp only [IsConcreteLE.le_iff, mem_checkedBy_iff]
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_checkedBy_iff]
 
 /-- Left multiplication can only enlarge the checked code. -/
 theorem checkedBy_le_mul [Fintype ι] [Fintype σ] (P : Matrix σ' σ F)

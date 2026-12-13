@@ -21,8 +21,10 @@ and Mathlib's `LinearIsometryEquiv.toMatrix_mem_unitaryGroup` to pass from Gram 
 of column families to the matrix statement.
 
 The case of a single column is `TauCeti.exists_mem_unitaryGroup_mulVec_eq`: two vectors of the
-same length differ by a unitary matrix. Its real counterpart, proved with Householder reflections,
-is `TauCeti.exists_mem_orthogonalGroup_mulVec_eq_smul_single`.
+same length differ by a unitary matrix. In particular every vector `y` is the image of `√r e_k`
+for `r = ∑ i, ‖y i‖ ^ 2` and any basis vector `e_k`
+(`TauCeti.exists_mem_unitaryGroup_mulVec_single_eq`). The real counterpart, proved with
+Householder reflections, is `TauCeti.exists_mem_orthogonalGroup_mulVec_eq_smul_single`.
 
 For the matrix Gram-factorization interpretation, see Horn and Johnson, *Matrix Analysis*,
 2nd ed., §7.2.
@@ -84,5 +86,13 @@ theorem exists_mem_unitaryGroup_mulVec_eq {x y : m → 𝕜}
   obtain ⟨U, hU⟩ := conjTranspose_mul_self_eq_iff_exists_unitary_mul.1 h_gram
   refine ⟨U, U.property, funext fun i ↦ ?_⟩
   simpa [Matrix.mul_apply, mulVec, dotProduct] using (congrFun₂ hU i ()).symm
+
+/-- Every vector `y` is the image under a unitary matrix of `√r e_k`, where `e_k` is any basis
+vector and `r = ∑ i, ‖y i‖ ^ 2` is the squared norm of `y`. -/
+theorem exists_mem_unitaryGroup_mulVec_single_eq (k : m) (y : m → 𝕜) :
+    ∃ u ∈ unitaryGroup m 𝕜, u *ᵥ Pi.single k ((√(∑ i, ‖y i‖ ^ 2) : ℝ) : 𝕜) = y := by
+  refine exists_mem_unitaryGroup_mulVec_eq ?_
+  rw [Finset.sum_eq_single k (fun i _ hi ↦ by simp [hi]) (by simp)]
+  simp [Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg ‖y i‖)]
 
 end TauCeti

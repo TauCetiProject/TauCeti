@@ -137,8 +137,8 @@ theorem exists_isOneDegenerateOrder_cartanMatrix (t : DynkinType) :
     exact ⟨List.finRange n, DynkinType.cartanMatrix_C n ▸ isOneDegenerateOrder_C n,
       List.Perm.refl _⟩
   | D n =>
-    exact ⟨List.finRange n, DynkinType.cartanMatrix_D n ▸ isOneDegenerateOrder_D n,
-      List.Perm.refl _⟩
+    exact ⟨(List.finRange n).reverse, DynkinType.cartanMatrix_D n ▸ isOneDegenerateOrder_D n,
+      List.reverse_perm _⟩
   | E6 =>
     exact ⟨_, DynkinType.cartanMatrix_E6 ▸ isOneDegenerateOrder_E6, perm_finRange_E6⟩
   | E7 =>

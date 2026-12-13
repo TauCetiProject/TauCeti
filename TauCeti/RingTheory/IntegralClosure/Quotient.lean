@@ -163,7 +163,7 @@ private theorem algebraMap_comp_quotMap (B : Subring R) (J : Ideal R) :
 
 /-- Integrality over the image subring implies integrality over `B` itself: `B` surjects onto the
 image, so a monic polynomial over the image lifts to a monic polynomial over `B`. -/
-private theorem isIntegral_of_isIntegral_map (B : Subring R) (x : R) (J : Ideal R)
+theorem isIntegral_of_isIntegral_map (B : Subring R) (x : R) (J : Ideal R)
     (h : IsIntegral (B.map (Ideal.Quotient.mk J)) (Ideal.Quotient.mk J x)) :
     IsIntegral B (Ideal.Quotient.mk J x) := by
   obtain ⟨g, hg, hgx⟩ := h

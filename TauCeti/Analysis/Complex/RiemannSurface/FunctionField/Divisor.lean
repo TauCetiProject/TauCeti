@@ -108,7 +108,7 @@ theorem order_sub_algebraMap_eq_localMultiplicity (hne : ∃ x₁ x₂, f x₁ �
     order x (f - algebraMap ℂ (MeromorphicFunction X) c) = localMultiplicity f x := by
   have h := meromorphicOrderAt_finitePart_comap (⇑f) f.mdifferentiable hne
     (coordinate - algebraMap ℂ _ c) x
-  rwa [comap_sub, comap_coordinate, comap_algebraMap, ← order_apply, ← order_apply, hx,
+  rwa [map_sub, comap_coordinate, AlgHom.commutes, ← order_apply, ← order_apply, hx,
     order_coordinate_sub_algebraMap, one_mul] at h
 
 /-- **The local multiplicity at a pole.** At a pole `x` of a nonconstant meromorphic function `f`,
@@ -163,7 +163,7 @@ theorem principalDivisor_algebraMap {c : ℂ} (hc : c ≠ 0) :
 /-- Principal divisors commute with pullback along a finite holomorphic map. -/
 theorem principalDivisor_comap (φ : FiniteHolomorphicMap X Y) (u : (MeromorphicFunction Y)ˣ) :
     (orderSystem X).principalDivisor
-        (Additive.ofMul (Units.map (comapₐ φ φ.holomorphic φ.nonconstant).toMonoidHom u)) =
+        (Additive.ofMul (Units.map (comap φ φ.holomorphic φ.nonconstant).toMonoidHom u)) =
       divisorPullback φ ((orderSystem Y).principalDivisor (Additive.ofMul u)) := by
   apply WeilDivisor.ext
   intro x
@@ -195,7 +195,7 @@ theorem degree_principalDivisor (u : Additive (MeromorphicFunction X)ˣ) :
     simp [hdiv]
   · let φ : FiniteHolomorphicMap X (OnePoint ℂ) :=
       .ofMDifferentiable f.mdifferentiable (f.exists_apply_ne_of_notMem_range_algebraMap hc)
-    have hcomp : Units.map (comapₐ φ φ.holomorphic φ.nonconstant).toMonoidHom
+    have hcomp : Units.map (comap φ φ.holomorphic φ.nonconstant).toMonoidHom
         (Units.mk0 coordinate coordinate_ne_zero) = u.toMul := by
       apply Units.ext
       apply MeromorphicFunction.ext

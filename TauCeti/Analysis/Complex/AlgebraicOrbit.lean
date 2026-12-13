@@ -7,30 +7,76 @@ module
 
 public import TauCeti.Analysis.Complex.FieldEmbedding
 
-/-!
-# Bounded automorphism orbits in the complex field
+import TauCeti.RingTheory.Algebraic.Basic
 
-A complex number with bounded images under all abstract field automorphisms of `ℂ` is
-algebraic over `ℚ`. This gives an archimedean test for algebraicity without choosing a
-nonarchimedean absolute value on `ℂ`.
+/-!
+# Algebraicity from bounded complex embeddings
+
+Let `E` be a field of characteristic zero of cardinality at most the continuum. An element of `E`
+whose images under all field embeddings `E → ℂ` are bounded in absolute value is algebraic over
+`ℚ`. When `E` is algebraically closed of cardinality exactly the continuum, it is enough to bound
+the images under the field isomorphisms `E ≃ ℂ`; for `E = ℂ` these are the abstract field
+automorphisms of `ℂ`. A transcendental element can be sent to any transcendental complex number,
+in particular to one of arbitrarily large absolute value. This gives an archimedean test for
+algebraicity without choosing a nonarchimedean absolute value, and it is how the complex
+embeddings of a coefficient field such as `AlgebraicClosure ℚ_[ℓ]` detect algebraic numbers.
+
+## Main results
+
+* `TauCeti.Complex.isAlgebraic_of_forall_norm_apply_le`: for `#E ≤ 𝔠`, bounded images under all
+  field embeddings `E → ℂ` force algebraicity over `ℚ`.
+* `TauCeti.Complex.isAlgebraic_of_forall_norm_ringEquiv_le`: for `E` algebraically closed with
+  `#E = 𝔠`, bounded images under all field isomorphisms `E ≃ ℂ` force algebraicity over `ℚ`.
+
+## References
+
+* Pierre Deligne, *La conjecture de Weil. II*, Publications Mathématiques de l'IHÉS 52 (1980),
+  Remarque (1.2.11).
 -/
 
 public section
 
+open Cardinal
+
 namespace TauCeti.Complex
 
-/-- A complex number with bounded images under all field automorphisms is algebraic over `ℚ`. -/
-theorem isAlgebraic_of_forall_norm_ringEquiv_le {z : ℂ} {B : ℝ}
-    (h : ∀ σ : ℂ ≃+* ℂ, ‖σ z‖ ≤ B) : IsAlgebraic ℚ z := by
-  by_contra hz
-  obtain ⟨n, hn⟩ := exists_nat_gt (B + ‖z‖)
-  have htrans : Transcendental ℚ (z + (n : ℂ)) := by
-    intro ha
-    exact hz (by simpa using ha.sub (isAlgebraic_natCast (R := ℚ) n))
-  obtain ⟨σ, hσ⟩ := exists_algEquiv_apply_eq (k := ℚ) Cardinal.mk_complex hz htrans
-  have hlarge := norm_sub_norm_le (n : ℂ) (-z)
-  rw [norm_neg, _root_.Complex.norm_natCast, sub_neg_eq_add, add_comm (n : ℂ) z] at hlarge
-  have hsmall : ‖z + (n : ℂ)‖ ≤ B := hσ ▸ h σ.toRingEquiv
+variable {E : Type*} [Field E] [Algebra ℚ E] {α : E} {B : ℝ}
+
+/-- A transcendental complex number has transcendental translates of arbitrarily large absolute
+value. -/
+private theorem exists_transcendental_lt_norm {z : ℂ} (hz : Transcendental ℚ z) (B : ℝ) :
+    ∃ w : ℂ, Transcendental ℚ w ∧ B < ‖w‖ := by
+  obtain ⟨m, hm⟩ := exists_nat_gt (B + ‖z‖)
+  refine ⟨z + m, by simpa using (transcendental_add_algebraMap_iff (m : ℚ)).mpr hz, ?_⟩
+  have h := norm_add_le (z + m) (-z)
+  simp at h
+  linarith
+
+/-- Let `E` be a field of characteristic zero with `#E ≤ 𝔠`. An element of `E` whose images under
+all field embeddings `E → ℂ` are bounded in absolute value is algebraic over `ℚ`. -/
+theorem isAlgebraic_of_forall_norm_apply_le (hE : #E ≤ 𝔠) (h : ∀ ι : E →+* ℂ, ‖ι α‖ ≤ B) :
+    IsAlgebraic ℚ α := by
+  by_contra hα
+  obtain ⟨ι₀, hι₀⟩ := exists_algHom_injective (k := ℚ) hE
+  obtain ⟨w, hw, hBw⟩ := exists_transcendental_lt_norm
+    ((transcendental_algHom_iff ι₀ hι₀).mpr hα) B
+  obtain ⟨ι, -, hι⟩ := exists_algHom_apply_eq (k := ℚ) hE hα hw
+  have := h ι
+  rw [RingHom.coe_coe, hι] at this
+  linarith
+
+/-- Let `E` be an algebraically closed field of characteristic zero with `#E = 𝔠`, such as `ℂ`
+or `AlgebraicClosure ℚ_[ℓ]`. An element of `E` whose images under all field isomorphisms
+`E ≃ ℂ` are bounded in absolute value is algebraic over `ℚ`. -/
+theorem isAlgebraic_of_forall_norm_ringEquiv_le [IsAlgClosed E] (hE : #E = 𝔠)
+    (h : ∀ ι : E ≃+* ℂ, ‖ι α‖ ≤ B) : IsAlgebraic ℚ α := by
+  by_contra hα
+  obtain ⟨ι₀⟩ := nonempty_algEquiv (k := ℚ) hE
+  obtain ⟨w, hw, hBw⟩ := exists_transcendental_lt_norm
+    ((transcendental_algHom_iff ι₀ ι₀.injective).mpr hα) B
+  obtain ⟨ι, hι⟩ := exists_algEquiv_apply_eq (k := ℚ) hE hα hw
+  have := h ι.toRingEquiv
+  rw [AlgEquiv.coe_toRingEquiv, hι] at this
   linarith
 
 end TauCeti.Complex

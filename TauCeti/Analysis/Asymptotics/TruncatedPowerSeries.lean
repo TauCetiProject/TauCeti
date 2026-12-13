@@ -25,7 +25,10 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
 
 ## Main results
 
-* `Polynomial.isBigO_eval_of_X_pow_dvd`: if `X ^ N ∣ p`, then `p.eval ∘ w = O(w ^ N)`.
+* `Polynomial.isBigO_eval_of_X_pow_dvd`: if `X ^ N ∣ p`, then `p.eval ∘ w = O(w ^ N)`, for
+  coefficients in any seminormed ring.
+* `Polynomial.isBigO_eval_algebraMap_of_X_pow_dvd`: if `X ^ n ∣ P` with coefficients in a normed
+  algebra over `𝕂`, then `P.eval (algebraMap 𝕂 𝔸 t) = O(t ^ n)` as `t → 0`.
 * `Polynomial.isBigO_eval_pow_of_coeff_eq_zero`: if `p` has zero coefficients below degree `N`,
   then `p.eval ∘ w = O(w ^ N)`.
 * `Polynomial.isBigO_eval_sub_eval_trunc_coe`: a polynomial has itself as expansion to every
@@ -52,12 +55,25 @@ variable {α 𝕜 : Type*} [NormedField 𝕜] {l : Filter α} {w : α → 𝕜}
 
 namespace Polynomial
 
-/-- If `X ^ N` divides `p` and `w → 0`, then `p (w) = O(w ^ N)`. -/
-theorem isBigO_eval_of_X_pow_dvd (hw : Tendsto w l (𝓝 0)) {N : ℕ} {p : 𝕜[X]}
-    (hp : X ^ N ∣ p) : (fun i ↦ p.eval (w i)) =O[l] fun i ↦ w i ^ N := by
+/-- If `X ^ N` divides `p` and `v → 0`, then `p (v) = O(v ^ N)`. The coefficient ring is any
+seminormed ring, not necessarily commutative. -/
+theorem isBigO_eval_of_X_pow_dvd {R : Type*} [SeminormedRing R] {v : α → R}
+    (hv : Tendsto v l (𝓝 0)) {N : ℕ} {p : R[X]} (hp : X ^ N ∣ p) :
+    (fun i ↦ p.eval (v i)) =O[l] fun i ↦ v i ^ N := by
   obtain ⟨q, rfl⟩ := hp
-  simpa using (isBigO_refl (fun i ↦ w i ^ N) l).mul
-    (((q.continuous.tendsto 0).comp hw).isBigO_one 𝕜)
+  have hq : (fun i ↦ q.eval (v i)) =O[l] fun _ ↦ (1 : ℝ) :=
+    ((q.continuous.tendsto 0).comp hv).isBigO_one ℝ
+  have hvN : (fun i ↦ v i ^ N) =O[l] fun i ↦ ‖v i ^ N‖ := isBigO_norm_right.2 (isBigO_refl _ _)
+  refine isBigO_norm_right.1 ((hq.mul hvN).congr (fun i ↦ ?_) fun i ↦ one_mul _)
+  rw [(commute_X_pow q N).eq, eval_mul_X_pow]
+
+/-- If `X ^ n` divides a polynomial `P` with coefficients in a normed algebra `𝔸` over a normed
+field `𝕂`, then `t ↦ P.eval (algebraMap 𝕂 𝔸 t)` is `O(t ^ n)` as `t → 0`. -/
+theorem isBigO_eval_algebraMap_of_X_pow_dvd {𝕂 𝔸 : Type*} [NormedField 𝕂] [SeminormedRing 𝔸]
+    [NormedAlgebra 𝕂 𝔸] {n : ℕ} {P : 𝔸[X]} (h : X ^ n ∣ P) :
+    (fun t : 𝕂 ↦ P.eval (algebraMap 𝕂 𝔸 t)) =O[𝓝 0] fun t ↦ t ^ n :=
+  (isBigO_eval_of_X_pow_dvd ((continuous_algebraMap 𝕂 𝔸).tendsto' 0 0 (map_zero _)) h).trans
+    (isBigO_of_le' (c := ‖(1 : 𝔸)‖) _ fun t ↦ by rw [← map_pow, norm_algebraMap, mul_comm])
 
 /-- A polynomial whose coefficients below degree `N` vanish is `O(w ^ N)` when evaluated at
 `w → 0`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Group.Quotient
+public import TauCeti.Analysis.Normed.Operator.MetricMaps
 public import TauCeti.Analysis.Normed.Operator.NormedAddGroupHom
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Operator.Banach
@@ -24,9 +24,11 @@ quotient and the annihilator of its defining submodule.
 Likewise, descending a bounded semilinear map to `SeparationQuotient E` via
 `SeparationQuotient.liftCLM` preserves its operator norm (`SeparationQuotient.norm_liftCLM`).
 The quotient projection is moreover a normed quotient map on the underlying seminormed additive
-groups (`Submodule.isQuotient_toNormedAddGroupHom_mkQL`), and precomposing a continuous semilinear
-map with any operator whose underlying bounded additive homomorphism is a normed quotient map
-preserves the operator norm (`ContinuousLinearMap.opNorm_comp_of_isQuotient`). Postcomposing a map
+groups (`Submodule.isQuotient_toNormedAddGroupHom_mkQL`) and a metric surjection
+(`Submodule.isMetricSurjection_mkQL`). For isometric scalar homomorphisms, metric surjections are
+exactly the maps whose `toNormedAddGroupHom` is a normed quotient map
+(`ContinuousLinearMap.isMetricSurjection_iff_isQuotient`); precomposition with these maps preserves
+the operator norm (`ContinuousLinearMap.opNorm_comp_of_isQuotient`). Postcomposing a map
 with the quotient projection by a larger submodule does not increase its operator norm
 (`Submodule.norm_mkQL_comp_le_of_le`). A closed-subspace
 quotient has a chosen bounded nonlinear right inverse with public bound constant two
@@ -181,22 +183,48 @@ variable {𝕜 𝕜₂ 𝕜₃ E F G : Type*}
   [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [SeminormedAddCommGroup G]
   [NormedSpace 𝕜 E] [NormedSpace 𝕜₂ F] [NormedSpace 𝕜₃ G]
   {σ₁₂ : 𝕜 →+* 𝕜₂} {σ₂₃ : 𝕜₂ →+* 𝕜₃} {σ₁₃ : 𝕜 →+* 𝕜₃}
-  [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃] [RingHomIsometric σ₁₂] [RingHomIsometric σ₂₃]
+/-- A map `q` is a metric surjection exactly when its underlying bounded additive map is a
+normed quotient map. -/
+theorem isMetricSurjection_iff_isQuotient [RingHomIsometric σ₁₂] (q : E →SL[σ₁₂] F) :
+    q.IsMetricSurjection ↔ q.toNormedAddGroupHom.IsQuotient := by
+  constructor
+  · refine fun hq ↦ .of_norm_lift
+      (NormedAddGroupHom.NormNoninc.normNoninc_iff_norm_le_one.mp ?_) ?_
+    · intro x
+      simpa only [toNormedAddGroupHom_apply] using hq.norm_le x
+    · intro ε hε y
+      simpa only [toNormedAddGroupHom_apply] using hq.norm_lift y hε
+  · refine fun hq ↦ ⟨fun x ↦ ?_, fun y {_} hε ↦ ?_⟩
+    · simpa only [toNormedAddGroupHom_apply] using hq.norm_le x
+    · simpa only [toNormedAddGroupHom_apply] using hq.norm_lift hε y
+
+variable [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃] [RingHomIsometric σ₁₂]
 
 /-- Precomposing a continuous semilinear map with a normed quotient map preserves the operator
 norm. -/
 theorem opNorm_comp_of_isQuotient (T : F →SL[σ₂₃] G) {q : E →SL[σ₁₂] F}
-    (hq : q.toNormedAddGroupHom.IsQuotient) : ‖T.comp q‖ = ‖T‖ := by
-  rw [(T.comp q).norm_eq_normedAddGroupHom (T.toNormedAddGroupHom.comp q.toNormedAddGroupHom)
-    fun _ ↦ by simp, hq.norm_comp, T.norm_toNormedAddGroupHom]
+    (hq : q.toNormedAddGroupHom.IsQuotient) : ‖T.comp q‖ = ‖T‖ :=
+  T.opNorm_comp_of_isMetricSurjection (q.isMetricSurjection_iff_isQuotient.mpr hq)
 
 /-- Precomposing a continuous semilinear map with a normed quotient map preserves the nonnegative
 operator norm. -/
-theorem opNNNorm_comp_of_isQuotient [RingHomIsometric σ₁₃] (T : F →SL[σ₂₃] G) {q : E →SL[σ₁₂] F}
+theorem opNNNorm_comp_of_isQuotient [RingHomIsometric σ₂₃]
+    [RingHomIsometric σ₁₃] (T : F →SL[σ₂₃] G) {q : E →SL[σ₁₂] F}
     (hq : q.toNormedAddGroupHom.IsQuotient) : ‖T.comp q‖₊ = ‖T‖₊ :=
   NNReal.eq (T.opNorm_comp_of_isQuotient hq)
 
 end ContinuousLinearMap
+
+namespace Submodule
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The quotient projection `S.mkQL` by any submodule is a metric surjection. -/
+theorem isMetricSurjection_mkQL (S : Submodule 𝕜 E) : S.mkQL.IsMetricSurjection :=
+  S.mkQL.isMetricSurjection_iff_isQuotient.mpr S.isQuotient_toNormedAddGroupHom_mkQL
+
+end Submodule
 
 namespace SeparationQuotient
 

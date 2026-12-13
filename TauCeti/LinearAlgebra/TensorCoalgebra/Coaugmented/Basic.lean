@@ -187,7 +187,7 @@ theorem counit_apply (x : TensorWords R M) :
 @[simp]
 theorem counit_of_zero (z : TensorPower R 0 M) :
     counit R M (of R M 0 z) = (TensorPower.algebraMap₀ (R := R) (M := M)).symm z := by
-  simp only [counit, LinearMap.comp_apply, LinearEquiv.coe_coe, component_of]
+  simp only [counit, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, component_of]
 
 /-- The counit annihilates every word of positive length. -/
 @[simp]
@@ -293,7 +293,7 @@ theorem map_component_comp_deconcatenation (p q : ℕ) :
         simp only [component_of, TensorPower.cast_refl, LinearEquiv.refl_apply]
       rw [hq (Nat.add_sub_cancel_left p q), TensorPower.cast_tprod]
       apply TensorPower.mulEquiv.injective
-      rw [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, ← TensorPower.gMul_def,
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, ← TensorPower.gMul_def,
         TensorPower.tprod_mul_tprod]
       congr 1
       funext i
@@ -485,7 +485,7 @@ theorem deconcatenation_coassoc :
       LinearMap.lTensor (TensorWords R M) (deconcatenation R M) ∘ₗ deconcatenation R M := by
   apply linearMap_ext R M
   intro k y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [of_tprod_eq_subword R y]
   exact deconcatenation_coassoc_subword R y 0 k
 

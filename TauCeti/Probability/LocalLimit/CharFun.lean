@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.LocalLimit.MaximalSpanOne
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
 
 /-!
 # The characteristic function of an integer law of maximal span one
@@ -113,22 +113,18 @@ one on every compact set of frequencies containing no integer multiple of `2π`.
 theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le (hμ : μ.HasMaximalSpanOne)
     {K : Set ℝ} (hK : IsCompact K) (hK₀ : ∀ t ∈ K, ∀ j : ℤ, t ≠ j * (2 * π)) :
     ∃ η < 1, ∀ t ∈ K, ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, zero_lt_one, by simp⟩
-  obtain ⟨t₀, ht₀, hmax⟩ := hK.exists_isMaxOn hne (by fun_prop : Continuous fun t ↦
-    ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖).continuousOn
-  exact ⟨_, hμ.norm_charFun_lt_one (hK₀ t₀ ht₀), fun t ht ↦ hmax ht⟩
+  exact hK.exists_forall_le' (α := ℝᵒᵈ) (by fun_prop)
+    fun t ht ↦ hμ.norm_charFun_lt_one (hK₀ t ht)
 
 /-- The characteristic function of a law of maximal span one on `ℤ` is bounded away from modulus
 one on `δ ≤ |t| ≤ π`, for every `δ > 0`. -/
 theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs
     (hμ : μ.HasMaximalSpanOne) {δ : ℝ} (hδ : 0 < δ) :
     ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → |t| ≤ π → ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
-  have hK : IsCompact {t : ℝ | δ ≤ |t| ∧ |t| ≤ π} :=
-    (isCompact_Icc (a := -π) (b := π)).of_isClosed_subset
-      ((isClosed_le continuous_const continuous_abs).inter
-        (isClosed_le continuous_abs continuous_const))
-      fun t ht ↦ abs_le.1 ht.2
+  have hK : IsCompact {t : ℝ | δ ≤ |t| ∧ |t| ≤ π} := by
+    convert (isCompact_closedBall (0 : ℝ) π).diff (Metric.isOpen_ball (x := 0) (ε := δ)) using 1
+    ext t
+    simp [Real.norm_eq_abs, and_comm]
   obtain ⟨η, hη, hle⟩ := hμ.exists_lt_one_forall_norm_charFun_le hK fun t ⟨hδt, htπ⟩ j hj ↦ by
     -- A nonzero multiple of `2π` has modulus at least `2π > π`.
     subst hj

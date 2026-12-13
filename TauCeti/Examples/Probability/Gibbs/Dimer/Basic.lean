@@ -85,7 +85,7 @@ theorem dimerBoltzmann_int {w : (nnGraph ℤ).edgeSet → ℝ} (hw : ∀ e, 0 < 
   have hfin : ((nnGraph ℤ).finite_dimerCompletionSet F ω).toFinset = {ω} := by
     ext ω'
     simp [dimerCompletionSet_int F hω]
-  simp [dimerBoltzmann_def, dimerPartitionFunction_def, hfin, (dimerWeight_pos hw F ω).ne']
+  simp [dimerBoltzmann_eq_sum, dimerPartitionFunction_def, hfin, (dimerWeight_pos hw F ω).ne']
 
 /-- **On the line every measure is Gibbs**: for `2ℤ` acting by translations, the kernels of the
 dimer specification are the point masses `γ^w_F(· | ω) = δ_ω`, so resampling changes nothing. In

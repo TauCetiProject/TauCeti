@@ -54,7 +54,7 @@ variable {p : ℕ} [Fact p.Prime] (A : Type*) [AddCommGroup A] [Module ℤ_[p] A
 Hausdorff topological `ℤ_[p]`-module `A` with `A`. Its inverse sends `a` to `x ↦ x • a`. -/
 noncomputable def continuousAddHomEquiv : (ℤ_[p] →ₜ+ A) ≃+ A where
   toFun φ := φ 1
-  invFun a := (ContinuousLinearMap.toSpanSingleton ℤ_[p] a : ℤ_[p] →ₜ+ A)
+  invFun a := ContinuousAddMonoidHom.ofClass (ContinuousLinearMap.toSpanSingleton ℤ_[p] a)
   left_inv φ := by
     ext x
     exact (φ.padicInt_apply_eq_smul_apply_one x).symm
@@ -97,7 +97,8 @@ noncomputable def continuousAddHomZModPowEquiv :
 @[simp↓]
 theorem continuousAddHomZModPowEquiv_symm_apply (a : ZMod (p ^ k)) (x : ℤ_[p]) :
     (continuousAddHomZModPowEquiv k).symm a x = toZModPow k x * a := by
-  simp [continuousAddHomZModPowEquiv, RingHom.toModule_smul]
+  simp [continuousAddHomZModPowEquiv]
+  rfl
 
 /-- Reduction of the coefficient of a character agrees with reducing all its values.
 In particular the evaluation descriptions are compatible for every pair of exponents,

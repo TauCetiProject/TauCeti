@@ -264,7 +264,7 @@ theorem classCoordinates_surjective : Function.Surjective (classCoordinates I M)
 on the period classes vanish. -/
 theorem classCoordinates_eq_zero_iff (α : closedForms I M 1) :
     classCoordinates I M α = 0 ↔ α.val ∈ exactForms I M 1 := by
-  rw [← mk_eq_zero_iff, classCoordinates, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [← mk_eq_zero_iff, classCoordinates, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.map_eq_zero_iff]
 
 /-- Two closed one-forms are cohomologous exactly when they have the same class coordinates. -/

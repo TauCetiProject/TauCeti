@@ -98,9 +98,9 @@ private theorem exists_sobolevEmbeddingL_two_of_ae_eq (hU : U ≤ Omega)
   have hF (u) : W1p.value (F u) = S₁ u := W1p.value_mk _ _ _
   have hG (u) : W1p.gradient (F u) = V u := W1p.gradient_mk _ _ _
   have hadd (a b : W1p mu U pstar) : W1p.value (a + b) = W1p.value a + W1p.value b := by
-    simp only [← W1p.valueL_apply, map_add]
+    simp only [map_add]
   have hsmul (c : ℝ) (a : W1p mu U pstar) : W1p.value (c • a) = c • W1p.value a := by
-    simp only [← W1p.valueL_apply, map_smul]
+    simp only [map_smul]
   let T : Wkp mu Omega p 2 →ₗ[ℝ] W1p mu U pstar :=
     { toFun := F
       map_add' := fun u v ↦ W1p.ext_value (by rw [hadd, hF, hF, hF, map_add])

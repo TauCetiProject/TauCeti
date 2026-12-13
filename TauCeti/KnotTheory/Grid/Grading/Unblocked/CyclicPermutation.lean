@@ -99,7 +99,7 @@ theorem relabelColumnsRenameEquiv_mem_bigradedChainMinusPiece_iff {g : ℤ × �
       ((GridChain.relabelColumnsRenameEquiv R (finRotate n) c)
         (x.relabelColumns (finRotate n))).support =
           (c x).support.image (Finsupp.mapDomain (finRotate n)) := by
-    rw [← LinearEquiv.coe_coe, GridChain.relabelColumnsRenameEquiv_apply,
+    rw [← LinearEquiv.coe_toLinearMap, GridChain.relabelColumnsRenameEquiv_apply,
       GridState.relabelColumns_relabelColumns, Equiv.self_trans_symm,
       GridState.relabelColumns_refl, support_rename_of_injective (finRotate n).injective]
   constructor

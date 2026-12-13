@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
 public import TauCeti.MeasureTheory.Function.Morrey
-import TauCeti.Analysis.PDE.FundamentalSolution.Divergence
+import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Topology.MetricSpace.Holder
 

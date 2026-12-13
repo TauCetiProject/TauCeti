@@ -143,7 +143,7 @@ theorem linearMapSign_eq_signBasis_mul_signBasis (o : Orientation R V ι) (o' : 
   have hLe : L = e.toLinearMap := b.ext fun i ↦ by simp [e, hL]
   have hb : Bijective L := hLe ▸ e.bijective
   have hmap : LinearEquiv.ofBijective L hb = e := LinearEquiv.ext fun v ↦ by
-    rw [LinearEquiv.ofBijective_apply, hLe, LinearEquiv.coe_coe]
+    rw [LinearEquiv.ofBijective_apply, hLe, LinearEquiv.coe_toLinearMap]
   have hbe : b.map e = b' := Basis.eq_of_apply_eq fun i ↦ by simp [e]
   have hmo : Orientation.map ι e b.orientation = b'.orientation := by
     rw [← Basis.orientation_map, hbe]

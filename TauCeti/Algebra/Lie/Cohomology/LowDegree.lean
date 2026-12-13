@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Cochain
+public import TauCeti.Algebra.Lie.Abelian
 
 /-!
 # Low-degree Lie algebra cohomology
@@ -28,6 +29,10 @@ and by normalization arguments for Lie algebra two-cocycles.
 * `TauCeti.LieModule.Cohomology.firstCohomology`: first Lie algebra cohomology.
 * `TauCeti.LieModule.Cohomology.firstCohomologyLift`: descend a linear map from cocycles to first
   cohomology.
+* `TauCeti.LieModule.Cohomology.firstCohomologyEquivOfIsLieAbelian`: identify first cohomology
+  with linear maps for an abelian Lie algebra and trivial coefficients.
+* `TauCeti.LieModule.Cohomology.firstCohomologyEquivOfRankOne`: compute first
+  cohomology with trivial coefficients by evaluation at a chosen generator.
 
 ## References
 
@@ -151,5 +156,82 @@ theorem subsingleton_firstCohomology_iff :
     Subsingleton (firstCohomology R L M) ↔
       ∀ f : oneCocycle R L M, ∃ m : M, d₀₁Cocycle R L M m = f := by
   simp only [Submodule.Quotient.subsingleton_iff, Submodule.eq_top_iff', mem_oneCoboundary_iff]
+
+/-- For trivial coefficients the submodule of one-coboundaries is zero. -/
+theorem oneCoboundary_eq_bot_of_isTrivial [LieModule.IsTrivial L M] : oneCoboundary R L M = ⊥ := by
+  rw [oneCoboundary, LinearMap.range_eq_bot]
+  refine LinearMap.ext fun m ↦ Subtype.ext ?_
+  ext x
+  simp only [d₀₁Cocycle_coe, d₀₁_apply, trivial_lie_zero, Submodule.coe_zero,
+    LinearMap.zero_apply]
+
+/-- Every linear cochain is a cocycle for an abelian Lie algebra with trivial coefficients. -/
+theorem oneCocycle_eq_top_of_isLieAbelian [IsLieAbelian L] [LieModule.IsTrivial L M] :
+    oneCocycle R L M = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun f ↦ (mem_oneCocycle_iff R L M).2 fun x y ↦ ?_
+  simp only [trivial_lie_zero, map_zero, sub_zero]
+
+/-- First cohomology of an abelian Lie algebra with trivial coefficients is the space of
+linear maps from the Lie algebra to the coefficient module. -/
+def firstCohomologyEquivOfIsLieAbelian [IsLieAbelian L] [LieModule.IsTrivial L M] :
+    firstCohomology R L M ≃ₗ[R] (L →ₗ[R] M) :=
+  (Submodule.quotEquivOfEqBot _ (oneCoboundary_eq_bot_of_isTrivial R L M)).trans
+    (LinearEquiv.ofTop _ (oneCocycle_eq_top_of_isLieAbelian R L M))
+
+variable {R L M} in
+/-- For an abelian Lie algebra with trivial coefficients, the class of a cocycle corresponds
+to its underlying linear map. -/
+@[simp]
+theorem firstCohomologyEquivOfIsLieAbelian_apply_mk [IsLieAbelian L] [LieModule.IsTrivial L M]
+    (f : oneCocycle R L M) :
+    firstCohomologyEquivOfIsLieAbelian R L M (firstCohomologyMk R L M f) = f.val := by
+  rw [firstCohomologyEquivOfIsLieAbelian, LinearEquiv.trans_apply]
+  rw [LinearEquiv.ofTop_apply, firstCohomologyMk, Submodule.mkQ_apply,
+    Submodule.quotEquivOfEqBot_apply_mk]
+
+variable {R L M} in
+/-- For an abelian Lie algebra with trivial coefficients, the inverse equivalence sends a
+linear map to its class as a cocycle. -/
+@[simp]
+theorem firstCohomologyEquivOfIsLieAbelian_symm_apply [IsLieAbelian L] [LieModule.IsTrivial L M]
+    (f : L →ₗ[R] M) :
+    (firstCohomologyEquivOfIsLieAbelian R L M).symm f =
+      firstCohomologyMk R L M
+        ⟨f, Submodule.eq_top_iff'.1 (oneCocycle_eq_top_of_isLieAbelian R L M) f⟩ := by
+  apply (firstCohomologyEquivOfIsLieAbelian R L M).injective
+  simp
+
+variable {R L} in
+/-- Over a commutative ring `R`, a linear equivalence `e : R ≃ₗ[R] L` identifies first
+cohomology with trivial coefficients `M` with `M` by evaluation at `e 1`. -/
+def firstCohomologyEquivOfRankOne [LieModule.IsTrivial L M]
+    (e : R ≃ₗ[R] L) : firstCohomology R L M ≃ₗ[R] M :=
+  letI := isLieAbelian_of_linearEquiv_self e
+  (firstCohomologyEquivOfIsLieAbelian R L M).trans
+    ((e.symm.arrowCongr (LinearEquiv.refl R M)).trans (LinearMap.ringLmapEquivSelf R R M))
+
+variable {R L M} in
+/-- The rank-one equivalence for `e : R ≃ₗ[R] L` evaluates a cocycle representative at `e 1`. -/
+@[simp]
+theorem firstCohomologyEquivOfRankOne_apply_mk [LieModule.IsTrivial L M]
+    (e : R ≃ₗ[R] L) (f : oneCocycle R L M) :
+    firstCohomologyEquivOfRankOne M e (firstCohomologyMk R L M f) = f.val (e 1) := by
+  let := isLieAbelian_of_linearEquiv_self e
+  rw [firstCohomologyEquivOfRankOne, LinearEquiv.trans_apply,
+    firstCohomologyEquivOfIsLieAbelian_apply_mk]
+  simp [LinearEquiv.arrowCongr_apply]
+
+variable {R L M} in
+/-- For `e : R ≃ₗ[R] L`, the inverse rank-one equivalence sends `m` to the class of
+`x ↦ e.symm x • m`. -/
+@[simp]
+theorem firstCohomologyEquivOfRankOne_symm_apply [LieModule.IsTrivial L M]
+    (e : R ≃ₗ[R] L) (m : M) :
+    (firstCohomologyEquivOfRankOne M e).symm m =
+      firstCohomologyMk R L M ⟨e.symm.toLinearMap.smulRight m, by
+        let := isLieAbelian_of_linearEquiv_self e
+        exact Submodule.eq_top_iff'.1 (oneCocycle_eq_top_of_isLieAbelian R L M) _⟩ := by
+  apply (firstCohomologyEquivOfRankOne M e).injective
+  simp
 
 end TauCeti.LieModule.Cohomology

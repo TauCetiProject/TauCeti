@@ -101,7 +101,7 @@ theorem isClosed_chartZeroOff :
       CkHolderSpaceOn.extend_apply]
   rw [hset]
   exact isClosed_iInter fun y ↦ isClosed_iInter fun _ ↦
-    isClosed_eq (CkHolderSpaceOn.continuous_extend_apply y.property) continuous_const
+    isClosed_eq (CkHolderSpaceOn.continuous_extend_apply _) continuous_const
 
 /-- The restriction to the image of chart `i` of a function on `E` supported in a set `K` lies in
 `chartZeroOff A k α i ((A.chart i).symm '' K)`. -/

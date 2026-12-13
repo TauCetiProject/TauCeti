@@ -74,7 +74,7 @@ noncomputable def indecProjRepArrowHom {i j : Q} (e : i ⟶ j) :
 `q`. -/
 @[simp]
 theorem indecProjRepArrowHom_app_basis {i j b : Q} (e : i ⟶ j) (q : Quiver.Path j b) :
-    (indecProjRepArrowHom k e).app ((Paths.of Q).obj b) (indecProjRepBasis k j b q)
+    (indecProjRepArrowHom k e).app b (indecProjRepBasis k j b q)
       = indecProjRepBasis k i b (e.toPath.comp q) :=
   (indecProjRepHom_app_basis j (indecProjRep k Q i) _ b q).trans
     (indecProjRep_map_basis i q e.toPath)
@@ -83,7 +83,7 @@ theorem indecProjRepArrowHom_app_basis {i j b : Q} (e : i ⟶ j) (q : Quiver.Pat
 `q ↦ e.toPath.comp q` of paths. -/
 theorem indecProjRepBasis_repr_indecProjRepArrowHom_app {i j b : Q} (e : i ⟶ j)
     (x : (indecProjRep k Q j).obj ((Paths.of Q).obj b)) :
-    (indecProjRepBasis k i b).repr ((indecProjRepArrowHom k e).app ((Paths.of Q).obj b) x)
+    (indecProjRepBasis k i b).repr ((indecProjRepArrowHom k e).app b x)
       = Finsupp.mapDomain (fun q : Quiver.Path j b ↦ e.toPath.comp q)
           ((indecProjRepBasis k j b).repr x) := by
   have key : (indecProjRepBasis k i b).repr.toLinearMap ∘ₗ
@@ -101,7 +101,7 @@ coordinate of `x` at `q`. -/
 @[simp]
 theorem indecProjRepBasis_repr_indecProjRepArrowHom_app_comp {i j b : Q} (e : i ⟶ j)
     (x : (indecProjRep k Q j).obj ((Paths.of Q).obj b)) (q : Quiver.Path j b) :
-    (indecProjRepBasis k i b).repr ((indecProjRepArrowHom k e).app ((Paths.of Q).obj b) x)
+    (indecProjRepBasis k i b).repr ((indecProjRepArrowHom k e).app b x)
         (e.toPath.comp q) = (indecProjRepBasis k j b).repr x q := by
   rw [indecProjRepBasis_repr_indecProjRepArrowHom_app]
   exact Finsupp.mapDomain_apply_of_injective (Quiver.Path.comp_injective_right _) _ q
@@ -112,7 +112,7 @@ different arrow `e'`. -/
 theorem indecProjRepBasis_repr_indecProjRepArrowHom_app_comp_of_ne {i j j' b : Q} (e : i ⟶ j)
     (e' : i ⟶ j') (h : (⟨j, e⟩ : (a : Q) × (i ⟶ a)) ≠ ⟨j', e'⟩)
     (x : (indecProjRep k Q j).obj ((Paths.of Q).obj b)) (q : Quiver.Path j' b) :
-    (indecProjRepBasis k i b).repr ((indecProjRepArrowHom k e).app ((Paths.of Q).obj b) x)
+    (indecProjRepBasis k i b).repr ((indecProjRepArrowHom k e).app b x)
         (e'.toPath.comp q) = 0 := by
   rw [indecProjRepBasis_repr_indecProjRepArrowHom_app]
   refine Finsupp.mapDomain_of_notMem_range _ _ ?_
@@ -192,8 +192,9 @@ theorem arrowSumToIndecProjRep_comp_indecProjRepToSimpleRep :
   refine biproduct.hom_ext' _ _ fun a ↦ ?_
   rw [ι_arrowSumToIndecProjRep_assoc, comp_zero]
   refine (indecProjRepHomEquiv a.1 (simpleRep k Q i)).injective ?_
-  rw [indecProjRepHomEquiv_comp, indecProjRepHomEquiv_apply, indecProjRepArrowHom_app_basis,
-    map_zero]
+  rw [indecProjRepHomEquiv_comp, indecProjRepHomEquiv_apply]
+  dsimp only [Paths.of_obj]
+  rw [indecProjRepArrowHom_app_basis, map_zero]
   exact indecProjRepToSimpleRep_app_basis_eq_zero_of_length_ne_zero k _ (by simp)
 
 /-- **The projective resolution of a vertex simple**: for a vertex `i` with finitely many arrows
@@ -223,7 +224,7 @@ theorem shortExact_arrowSumToIndecProjRep :
       obtain ⟨c, e, q, rfl, -⟩ := (Quiver.Path.length_ne_zero_iff_eq_comp p).mp fun h0 ↦ by
         obtain rfl := Quiver.Path.eq_of_length_zero p h0
         obtain rfl := Quiver.Path.eq_nil_of_length_zero p h0
-        rw [indecProjRepToSimpleRep_app_self_apply] at hx
+        replace hx := (indecProjRepToSimpleRep_app_self_apply k i x).symm.trans hx
         exact Finsupp.mem_support_iff.mp hp
           ((smul_eq_zero.mp hx).resolve_right (simpleRepGenerator_ne_zero k _))
       have h := congrArg (fun φ ↦ φ.app ((Paths.of Q).obj b) (indecProjRepBasis k c b q))

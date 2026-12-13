@@ -42,7 +42,9 @@ In the other order, a `C²` map `g` after a `C¹` map `p` with `α`-Hölder deri
 `α`-Hölder derivative on a ball (`TauCeti.exists_ball_contDiffOn_holderOnWith_fderiv_comp`): the
 derivative `Dg(p x) ∘ Dp(x)` is a bilinear expression in the factor `Dg ∘ p`, which is `C¹` and
 hence Lipschitz on a closed ball, and in the Hölder factor `Dp`. This is how a coefficient field
-built from `C^{1,α}` functions by smooth operations stays of class `C^{1,α}`.
+built from `C^{1,α}` functions by smooth operations stays of class `C^{1,α}`. Conversely, for a
+`C²` map `τ` and a `β`-Hölder field of linear maps `Φ`, the chain-rule field
+`y ↦ Φ (τ y) ∘ Dτ y` is `β`-Hölder on a ball (`TauCeti.exists_holderOnWith_comp_comp_fderiv`).
 -/
 
 public section
@@ -249,5 +251,36 @@ theorem exists_ball_contDiffOn_holderOnWith_fderiv_comp {E V W : Type*} [NormedA
   have hgx : DifferentiableAt ℝ g (p x) :=
     (hgt'.contDiffAt (isOpen_interior.mem_nhds (hball hx).2)).differentiableAt two_ne_zero
   simp [fderiv_comp x hgx hpx]
+
+/-- **The Hölder chain rule for a derivative field.** Let `τ` be `C²` at `y₀` and let `Φ` be a
+`β`-Hölder field of linear maps on a set `t`, `β ≤ 1`. If `τ` takes values in `t` near `y₀` within
+a set `S`, then `y ↦ Φ (τ y) ∘ Dτ y` is `β`-Hölder on `B(y₀, ρ) ∩ S` for some `ρ > 0`. With
+`Φ = Dg` this is the derivative of `g ∘ τ`; the field `Φ` need not be a derivative on an open
+set, which allows derivatives within a closed region. -/
+theorem exists_holderOnWith_comp_comp_fderiv {V W G : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {τ : V → W} {y₀ : V} (hτ : ContDiffAt ℝ 2 τ y₀) {Φ : W → W →L[ℝ] G}
+    {t : Set W} {C β : ℝ≥0} (hβ : β ≤ 1) (hΦ : HolderOnWith C β Φ t) {S : Set V}
+    (hS : ∀ᶠ y in 𝓝[S] y₀, τ y ∈ t) :
+    ∃ ρ > 0, ∃ K,
+      HolderOnWith K β (fun y => (Φ (τ y)).comp (fderiv ℝ τ y)) (Metric.ball y₀ ρ ∩ S) := by
+  obtain ⟨L₀, t₀, ht₀, hL₀⟩ := (hτ.of_le (by norm_num)).exists_lipschitzOnWith
+  have hDτc := hτ.fderiv_right (m := 1) (by norm_num)
+  obtain ⟨L₁, t₁, ht₁, hL₁⟩ := hDτc.exists_lipschitzOnWith
+  have hM : ∀ᶠ y in 𝓝 y₀, ‖fderiv ℝ τ y‖ < ‖fderiv ℝ τ y₀‖ + 1 :=
+    hDτc.continuousAt.norm.eventually_lt_const (lt_add_one _)
+  obtain ⟨ε, hε, hεS⟩ := Metric.mem_nhdsWithin_iff.1 hS
+  obtain ⟨ρ, hρ, hρs⟩ := Metric.mem_nhds_iff.1
+    (inter_mem (inter_mem (inter_mem ht₀ ht₁) hM) (Metric.ball_mem_nhds y₀ hε))
+  set s := Metric.ball y₀ ρ ∩ S
+  have hs₀ : s ⊆ t₀ := fun y hy => (hρs hy.1).1.1.1
+  have hs₁ : s ⊆ t₁ := fun y hy => (hρs hy.1).1.1.2
+  have hΦτ := hΦ.comp_lipschitzOnWith (hL₀.mono hs₀) fun y hy => hεS ⟨(hρs hy.1).2, hy.2⟩
+  -- On `s` the Lipschitz field `Dτ` is bounded, hence Hölder.
+  have hDτ := (hL₁.mono hs₁).holderOnWith_of_norm_le (M := (‖fderiv ℝ τ y₀‖ + 1).toNNReal)
+    (fun y hy => (le_of_lt (hρs hy.1).1.2).trans (Real.le_coe_toNNReal _)) hβ
+  obtain ⟨K, hK⟩ := (ContinuousLinearMap.compL ℝ V W G).exists_holderOnWith_comp₂_of_isBounded
+    (Metric.isBounded_ball.subset inter_subset_left) hΦτ hDτ
+  exact ⟨ρ, hρ, K, hK.congr fun y _ => by simp⟩
 
 end TauCeti

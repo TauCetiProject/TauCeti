@@ -153,7 +153,8 @@ theorem isRegular_mk : IsRegular (mk n) :=
 /-- The antipodal deck transformation is a map over `RPⁿ`, as a continuous map and against
 `coverHom`. -/
 theorem coverHom_comp_antipode :
-    ⇑(coverHom n) ∘ ⇑((antipode n).val : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, _)) =
+    ⇑(coverHom n) ∘
+        ⇑((antipode n).val.toContinuousMap : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, _)) =
       ⇑(coverHom n) := by
   funext x
   rw [Function.comp_apply, coverHom_apply, coverHom_apply]

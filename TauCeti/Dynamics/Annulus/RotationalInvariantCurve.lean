@@ -86,7 +86,7 @@ theorem not_nullhomotopic (hC : IsRotationalInvariantCurve f C) (e : C ≃ₜ Ci
   obtain ⟨g, hg⟩ := hC.exists_not_nullhomotopic
   intro h
   refine hg ?_
-  convert h.comp_left (g.symm.trans e : C(Circle, Circle)) using 1
+  convert h.comp_left (g.symm.trans e).toContinuousMap using 1
   ext1 u
   simp
 
@@ -114,13 +114,13 @@ theorem image_homeomorph (hC : IsRotationalInvariantCurve f C)
     rw [image_comp, image_comp, he, hC.image_eq]
   · have hcomp : (⟨jordanParam ((e.image C).symm.trans g), continuous_jordanParam _⟩ :
         C(Circle, AddCircle ℓ × Y)) =
-        (e : C(AddCircle ℓ × Y, AddCircle ℓ × Y)).comp
+        e.toContinuousMap.comp
           ⟨jordanParam g, continuous_jordanParam g⟩ := by
       ext1 u
       simp
     rw [hcomp] at h
     simpa [← ContinuousMap.comp_assoc] using
-      h.comp_right (e.symm : C(AddCircle ℓ × Y, AddCircle ℓ × Y))
+      h.comp_right e.symm.toContinuousMap
 
 /-- A rotational invariant curve is nonempty. -/
 theorem nonempty (hC : IsRotationalInvariantCurve f C) : C.Nonempty :=

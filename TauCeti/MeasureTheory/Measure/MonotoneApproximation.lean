@@ -47,7 +47,9 @@ theorem exists_measurableSet_measure_symmDiff_lt_of_monotone [IsFiniteMeasure μ
     ∃ n t, MeasurableSet[m n] t ∧ μ (t ∆ s) < ε := by
   have hle' : (⨆ n, m n) ≤ mX := iSup_le hle
   obtain ⟨t, htC, ht⟩ := exists_measure_symmDiff_lt_of_generateFrom_isSetRing
-    (mα := ⨆ n, m n) (μ := μ.trim hle') (isSetAlgebra_iUnion_measurableSet hm.directed_le).isSetRing
+    (mα := ⨆ n, m n) (μ := μ.trim hle')
+    (isSetAlgebra_iUnion_of_directed_le (fun n ↦ @isSetAlgebra_measurableSet X (m n))
+      (Monotone.directed_le fun _ _ h s hs ↦ hm h s hs)).isSetRing
     ⟨{Set.univ}, Set.countable_singleton _,
       Set.singleton_subset_iff.2 (Set.mem_iUnion.2 ⟨0, @MeasurableSet.univ X (m 0)⟩), by simp⟩
     (MeasurableSpace.generateFrom_iUnion_measurableSet m).symm hs hε

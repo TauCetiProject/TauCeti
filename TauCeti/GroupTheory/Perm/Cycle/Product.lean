@@ -32,6 +32,8 @@ the cycle term is unchanged by relabelling the entries.
   of the cycles of `σ`.
 * `TauCeti.cycleTerm_conj`: for `T(ab) = T(ba)`, relabelling the entries does not change the
   cycle term.
+* `Equiv.Perm.cycleProduct_comp`, `TauCeti.cycleTerm_comp`: cycle products and cycle terms are
+  compatible with monoid homomorphisms applied to the entries.
 
 ## References
 
@@ -122,6 +124,12 @@ theorem map_cycleProduct_eq_of_sameCycle {β : Type*} {T : R → β}
   | zero => simp
   | succ k ih => rw [pow_succ', mul_apply, map_cycleProduct_apply hT, ih]
 
+/-- A monoid homomorphism applied entrywise maps cycle products to cycle products. -/
+theorem cycleProduct_comp {R' F : Type*} [Monoid R'] [FunLike F R R'] [MonoidHomClass F R R']
+    (f : F) (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) :
+    σ.cycleProduct (f ∘ x) i = f (σ.cycleProduct x i) := by
+  simp [cycleProduct_def, map_list_prod, List.map_ofFn, Function.comp_def]
+
 end Equiv.Perm
 
 namespace TauCeti
@@ -182,5 +190,12 @@ theorem cycleTerm_conj {T : R → A} (hT : ∀ a b, T (a * b) = T (b * a))
     have hj : τ⁻¹ (τ j) = j := by simp
     rw [Perm.cycleProduct_conj, hj]
     exact Perm.map_cycleProduct_eq_of_sameCycle hT x (σ.sameCycle_cycleMin j)
+
+/-- Applying a monoid homomorphism `f` to the entries before taking the cycle term of `T` is
+taking the cycle term of `T ∘ f`. -/
+theorem cycleTerm_comp {R' F : Type*} [Monoid R'] [FunLike F R R'] [MonoidHomClass F R R']
+    (T : R' → A) (f : F) (σ : Perm (Fin n)) (x : Fin n → R) :
+    cycleTerm T σ (f ∘ x) = cycleTerm (T ∘ f) σ x := by
+  simp [cycleTerm_def, Perm.cycleProduct_comp]
 
 end TauCeti

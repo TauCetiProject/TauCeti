@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 /-!
 # Base change of quasicoherent sections
 
@@ -57,6 +58,11 @@ restricts to a cartesian square `UY ⟶ UX` over `W' ⟶ W ≅ Spec Γ(S, W)`
 (Mathlib's `AlgebraicGeometry.Scheme.Hom.isPullback_resLE`), which reduces these to the global
 statements.
 
+For a cartesian square `Y = X ×_R R'` over `Spec R' ⟶ Spec R`, pulling back sections and extending
+scalars gives a map of presheaves of `R'`-modules `R' ⊗_R Γ(M, -) ⟶ Γ(g^* M, g⁻¹ -)` on `X`
+(`TauCeti.AlgebraicGeometry.sectionsPullbackExtend`), an isomorphism on affine opens
+(`TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app`).
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_top`: over affine opens, the
@@ -84,6 +90,11 @@ statements.
   `AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLEBaseLinear_of_isQuasiSeparated`:
   in a cartesian square, it is a base change from `Γ(S, W)` to `Γ(S', W')` for affine `W`, `W'`,
   when the open of `X` is affine, or quasi-compact quasi-separated and `g` is flat.
+* `TauCeti.AlgebraicGeometry.sectionsPullbackExtend`: the map of presheaves of `R'`-modules
+  `R' ⊗_R Γ(M, -) ⟶ Γ(g^* M, g⁻¹ -)`, `s ⊗ m ↦ s • g^* m`, adjoint to pulling back sections
+  (`extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply`);
+  it is an isomorphism on affine opens
+  (`TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app`).
 
 ## References
 
@@ -224,6 +235,36 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_t
     (congrArg (b • ·) (g.pullbackSectionsEquiv_one_tmul M hU hV m₀))).symm⟩
 end AlgebraicGeometry.Scheme.Modules
 namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Over affine opens, a morphism out of a pulled-back module is bijective on sections if
+it sends the pullback of the source basis section to the target basis section. -/
+theorem bijective_app_of_pullback_basis {X Y : Scheme.{u}} (g : X ⟶ Y) {U : Y.Opens}
+    {M : Y.Modules} [M.IsQuasicoherent] {N : X.Modules}
+    (φ : (Scheme.Modules.pullback g).obj M ⟶ N)
+    (hU : IsAffineOpen U) (hV : IsAffineOpen (g ⁻¹ᵁ U))
+    (eM : Γ(Y, U) ≃ₗ[Γ(Y, U)] Γ(M, U))
+    (eN : Γ(X, g ⁻¹ᵁ U) ≃ₗ[Γ(X, g ⁻¹ᵁ U)] Γ(N, g ⁻¹ᵁ U))
+    (hφ : φ.app (g ⁻¹ᵁ U) (g.pullbackSections M U (eM 1)) = eN 1) :
+    Function.Bijective (φ.app (g ⁻¹ᵁ U)) := by
+  let p := g.pullbackSections M U (eM 1)
+  have hs : Submodule.span Γ(Y, U) {eM 1} = ⊤ :=
+    eq_top_iff.mpr fun m _ ↦ Submodule.mem_span_singleton.mpr ⟨eM.symm m, by
+      rw [← eM.map_smul, smul_eq_mul, mul_one, eM.apply_symm_apply]⟩
+  have hspan := g.span_singleton_pullbackSections_eq_top M hU hV hs
+  have hp (x : Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ U)) :
+      ∃ b : Γ(X, g ⁻¹ᵁ U), x = b • p := by
+    obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hspan ▸ Submodule.mem_top (x := x))
+    exact ⟨b, hb.symm⟩
+  have he (b : Γ(X, g ⁻¹ᵁ U)) : φ.app (g ⁻¹ᵁ U) (b • p) = eN b := by
+    rw [Scheme.Modules.Hom.app_smul, hφ, ← eN.map_smul, smul_eq_mul, mul_one]
+  refine ⟨fun x x' h ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨b, rfl⟩ := hp x
+    obtain ⟨b', rfl⟩ := hp x'
+    rw [he, he] at h
+    rw [eN.injective h]
+  · obtain ⟨b, rfl⟩ := eN.surjective y
+    exact ⟨b • p, he b⟩
+
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
   {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))]
   (g : Y ⟶ X) (M : X.Modules) (U : X.Opens)
@@ -780,7 +821,7 @@ private lemma isBaseChange_pullbackSectionsLEBaseLinear_aux (g' : X' ⟶ X) (M :
   obtain ⟨eN, heN⟩ := exists_linearEquiv_pullbackSectionsLE_pullback (f' := f') g' M hW' eY eY'
   have hc : UY.ι ≫ g' = g₀ ≫ UX.ι := (g'.resLE_comp_ι eY).symm
   refine (IsBaseChange.iff_of_equiv_comm eM eN (LinearMap.ext fun s ↦ ?_)).mpr key
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
   rw [pullbackSectionsBaseLinear_apply, pullbackSectionsLEBaseLinear_apply, heM, heN,
     Scheme.Hom.pullbackSectionsLE_comp_hom g' M UX UY.ι UY eY,
     Scheme.Hom.pullbackSectionsLE_congr _ M UX T _ hc,
@@ -942,10 +983,145 @@ theorem isBaseChange_app_pullbackSectionsLE_of_isIso {N : Y.Modules}
       map_smul' r s := ((g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s).trans
         (congrArg (· • _) (hA r).symm) }
   let e : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)] Γ(N, V) :=
-    LinearEquiv.ofBijective
-      { toFun := α.app V, map_add' := map_add _, map_smul' := α.app_smul }
-      (ConcreteCategory.bijective_of_isIso (α.app V))
-  exact (IsBaseChange.iff_of_equiv_comm (.refl _ _) e (LinearMap.ext hφ)).mp
+    LinearEquiv.ofBijective (α.appₗ V)
+      (by rw [Scheme.Modules.Hom.coe_appₗ]; exact ConcreteCategory.bijective_of_isIso (α.app V))
+  exact (IsBaseChange.iff_of_equiv_comm (.refl _ _) e
+    (LinearMap.ext fun s ↦ (hφ s).trans (Scheme.Modules.Hom.appₗ_apply α V _).symm)).mp
     (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA ψ fun _ ↦ rfl)
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry
+
+section SectionsPullbackExtend
+
+open CategoryTheory.Limits TopologicalSpace TensorProduct
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+  {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+  {g : Y ⟶ X}
+  (C : CommSq g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
+  (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
+
+/-- The presheaf of `R'`-modules of sections of `g^* M` over the inverse images of the opens of
+`X`. -/
+private abbrev pullbackSectionsPresheaf (g : Y ⟶ X) (M : X.Modules) :
+    X.Opensᵒᵖ ⥤ ModuleCat.{u} R' :=
+  (Opens.map g.base).op ⋙ (sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M)
+
+section SectionsPullback
+
+variable (M : X.Modules) (W : X.Opens)
+
+include C in
+/-- Pulling back sections over `W` along `g`, as an `R`-linear map: this is
+`Scheme.Hom.pullbackSectionsBaseLinear`, for the actions of `R` and `R'` on sections through
+`Scheme.baseRingToStructurePresheaf`. -/
+private def sectionsPullbackApp :
+    ((sectionsBasePresheafFunctor R).obj M).obj (op W) ⟶
+      (pullbackSectionsPresheaf (R' := R') g M ⋙
+        ModuleCat.restrictScalars (algebraMap R R')).obj (op W) := by
+  letI : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
+  letI : Algebra R' Γ(Y, g ⁻¹ᵁ W) :=
+    ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ W))).hom.toAlgebra
+  letI := sectionsBaseModule R M W
+  letI := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ W)
+  letI : Module R Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    Module.compHom _ (algebraMap R R')
+  letI : Module R ((pullbackSectionsPresheaf (R' := R') g M).obj (op W)) :=
+    Module.compHom _ (algebraMap R R')
+  haveI : IsScalarTower R Γ(X, W) Γ(M, W) := .of_algebraMap_smul fun _ _ ↦ rfl
+  haveI : IsScalarTower R' Γ(Y, g ⁻¹ᵁ W) Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  haveI : IsScalarTower R R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  exact ModuleCat.ofHom (g.pullbackSectionsBaseLinear M W C)
+
+private lemma sectionsPullbackApp_hom_apply (x : Γ(M, W)) :
+    (sectionsPullbackApp C M W).hom x = g.pullbackSections M W x := by
+  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
+  let : Algebra R' Γ(Y, g ⁻¹ᵁ W) :=
+    ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ W))).hom.toAlgebra
+  let := sectionsBaseModule R M W
+  let := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ W)
+  let : Module R Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    Module.compHom _ (algebraMap R R')
+  have : IsScalarTower R Γ(X, W) Γ(M, W) := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower R' Γ(Y, g ⁻¹ᵁ W) Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower R R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  exact g.pullbackSectionsBaseLinear_apply M W C x
+
+end SectionsPullback
+
+/-- Pulling back sections along `g`, as a morphism of presheaves of `R`-modules on `X`. -/
+private def sectionsPullback (M : X.Modules) :
+    (sectionsBasePresheafFunctor R).obj M ⟶
+      pullbackSectionsPresheaf (R' := R') g M ⋙ ModuleCat.restrictScalars (algebraMap R R') where
+  app W := sectionsPullbackApp C M W.unop
+  naturality _ _ i := by
+    ext (x : Γ(M, _))
+    exact (sectionsPullbackApp_hom_apply C M _ _).trans
+      ((g.pullbackSections_restrict M _ i.unop x).symm.trans
+        (congrArg _ (sectionsPullbackApp_hom_apply C M _ x).symm))
+
+/-- The morphism of presheaves of `R'`-modules `R' ⊗[R] Γ(M, -) ⟶ Γ(g^* M, g⁻¹ -)` on `X`,
+`s ⊗ m ↦ s • g^* m`: the adjoint, under extension and restriction of scalars along `R → R'`, of
+pulling back sections along `g` (`AlgebraicGeometry.Scheme.Hom.pullbackSectionsBaseLinear`). -/
+def sectionsPullbackExtend (M : X.Modules) :
+    (sectionsBasePresheafFunctor R).obj M ⋙ ModuleCat.extendScalars (algebraMap R R') ⟶
+      (Opens.map g.base).op ⋙
+        (sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M) where
+  app W := ((ModuleCat.extendRestrictScalarsAdj (algebraMap R R')).homEquiv _ _).symm
+    ((sectionsPullback C M).app W)
+  naturality W V i := by
+    rw [Functor.comp_map, ← Adjunction.homEquiv_naturality_left_symm,
+      (sectionsPullback C M).naturality, Functor.comp_map,
+      Adjunction.homEquiv_naturality_right_symm]
+
+/-- `sectionsPullbackExtend` is adjoint to pulling back sections along `g`: its adjoint under
+extension and restriction of scalars along `R → R'` sends a section `m` of `M` to `g^* m`. -/
+theorem extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply (M : X.Modules)
+    (W : X.Opensᵒᵖ) (m : Γ(M, W.unop)) :
+    ((ModuleCat.extendRestrictScalarsAdj (algebraMap R R')).homEquiv _ _
+      ((sectionsPullbackExtend C M).app W)).hom m = g.pullbackSections M W.unop m := by
+  dsimp only [sectionsPullbackExtend]
+  rw [Equiv.apply_symm_apply]
+  exact sectionsPullbackApp_hom_apply C M W.unop m
+
+/-- On an affine open, sections of `g^* M` are the base change of sections of `M`, so the
+adjoint of the pullback of sections is an isomorphism. -/
+theorem isIso_sectionsPullbackExtend_app (M : X.Modules) [M.IsQuasicoherent] {W : X.Opens}
+    (hW : IsAffineOpen W) : IsIso ((sectionsPullbackExtend H.toCommSq M).app (op W)) := by
+  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
+  let : Algebra R' Γ(Y, g ⁻¹ᵁ W) :=
+    ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ W))).hom.toAlgebra
+  let := sectionsBaseModule R M W
+  let := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ W)
+  let : Module R Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    Module.compHom _ (algebraMap R R')
+  have : IsScalarTower R Γ(X, W) Γ(M, W) := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower R' Γ(Y, g ⁻¹ᵁ W) Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower R R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  have h := ModuleCat.isIso_extendRestrictScalarsAdj_homEquiv_symm_of_isBaseChange
+    (g.isBaseChange_pullbackSections M W H hW)
+  have e : (sectionsPullback H.toCommSq M).app (op W) = ModuleCat.ofHom
+      (g.pullbackSectionsBaseLinear M W H.toCommSq) ≫
+        (ModuleCat.restrictScalarsAlgebraMapIso _).inv :=
+    ModuleCat.hom_ext (LinearMap.ext fun x ↦ (sectionsPullbackApp_hom_apply H.toCommSq M W x).trans
+      ((g.pullbackSectionsBaseLinear_apply M W H.toCommSq x).symm.trans
+        (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := R) (S := R')
+          Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ W) _).symm))
+  -- The component of `sectionsPullbackExtend` is the adjoint of that of `sectionsPullback`.
+  dsimp only [sectionsPullbackExtend]
+  rw [e]
+  exact h
+
+end SectionsPullbackExtend
+
+end TauCeti.AlgebraicGeometry

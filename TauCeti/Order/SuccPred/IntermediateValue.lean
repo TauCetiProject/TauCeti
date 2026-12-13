@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.SuccPred.Basic
+public import Mathlib.Data.Int.Basic
+import Mathlib.Order.Interval.Set.ProjIcc
+import Mathlib.Order.SuccPred.Int
 
 /-!
 # Discrete intermediate values
 
 A sequence in a linearly ordered successor order that increases by at most one successor at
 each step attains every value between its initial and final values. Downward jumps and repeated
-values are allowed. The step bound is needed only on the finite interval in question.
+values are allowed (`Nat.exists_mem_Icc_eq_of_le_succ`). For integer-valued functions on
+integer intervals, `TauCeti.exists_eq_of_le_add_one` gives the version for downward steps.
 
 This separates finite level crossing from the limit argument in
 `TauCeti.map_atTop_eq_of_le_add_one`: a sequence tending to infinity with eventually bounded
@@ -42,3 +46,35 @@ theorem exists_mem_Icc_eq_of_le_succ {α : Type*} [LinearOrder α] [SuccOrder α
           (Order.succ_le_of_lt (lt_of_not_ge hy))) hb⟩
 
 end Nat
+
+namespace TauCeti
+
+/-- An integer-valued function on a nonempty integer interval takes the value `k` if it
+starts at or above `k`, ends at or below `k`, and drops by at most one per step. -/
+theorem exists_eq_of_le_add_one {l u k : ℤ} (hlu : l ≤ u) (f : Set.Icc l u → ℤ)
+    (hl : k ≤ f ⟨l, le_rfl, hlu⟩) (hu : f ⟨u, hlu, le_rfl⟩ ≤ k)
+    (hstep : ∀ i j : Set.Icc l u, (j : ℤ) = i + 1 → f i ≤ f j + 1) :
+    ∃ i, f i = k := by
+  let n := (u - l).toNat
+  have hn : l + (n : ℤ) = u := by omega
+  let v (i : ℕ) := Set.projIcc l u hlu (l + (i : ℤ))
+  let g (i : ℕ) := -f (v i)
+  have hfirst : g 0 ≤ -k := by
+    simpa only [g, v, Int.natCast_zero, add_zero, Set.projIcc_left, neg_le_neg_iff] using hl
+  have hlast : -k ≤ g n := by
+    simpa only [g, v, hn, Set.projIcc_right, neg_le_neg_iff] using hu
+  have hv (i : ℕ) (hi : i ≤ n) : (v i : ℤ) = l + (i : ℤ) := by
+    have hmem : l + (i : ℤ) ∈ Set.Icc l u := ⟨by omega, by omega⟩
+    exact congrArg Subtype.val (Set.projIcc_of_mem hlu hmem)
+  have hsucc (i : ℕ) (_ : 0 ≤ i) (hi : i < n) : g (i + 1) ≤ Order.succ (g i) := by
+    have hnext : (v (i + 1) : ℤ) = (v i : ℤ) + 1 := by
+      rw [hv i (by omega), hv (i + 1) (by omega)]
+      omega
+    have h := hstep (v i) (v (i + 1)) hnext
+    rw [Order.succ_eq_add_one]
+    dsimp only [g]
+    omega
+  obtain ⟨i, _, hi⟩ := Nat.exists_mem_Icc_eq_of_le_succ (Nat.zero_le n) hsucc hfirst hlast
+  exact ⟨v i, neg_injective hi⟩
+
+end TauCeti

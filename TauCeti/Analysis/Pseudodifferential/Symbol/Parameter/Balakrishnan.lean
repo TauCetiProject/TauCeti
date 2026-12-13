@@ -17,7 +17,9 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Quantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.TruncatedParametrix
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Balakrishnan integrals of parameter-dependent symbols
@@ -54,6 +56,11 @@ and the integral of a truncated right parametrix `Bₙ` of `a` with at least one
 (`TauCeti.ParameterSymbol.exists_coefficient_balakrishnanIntegral_rightParametrix_eq_rpow_add`).
 For `m = 2` this identifies the leading term of Seeley's symbol of the power `A^{-σ}`, of order
 `-2 σ`, with the pointwise power of the full symbol wherever the latter is strictly positive.
+Where the symbol inverts a positive scalar `(q + t) • 1` along the axis, the integral is
+`q ^ (-σ) • 1` on any complex Banach space `V`, with no functional calculus
+(`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow_smul_one`,
+`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse_of_smul_one`); this covers
+matrix-valued symbols on `ℂ^ι` with its sup norm, which is not a Hilbert space.
 
 **Quantization.** Write `B_σ(b)` for the Balakrishnan integral of `b`. Its quantization is the
 integral of the quantizations, the operator form of Balakrishnan's formula with `(A + t)⁻¹`
@@ -68,7 +75,9 @@ the positions outside a compact set, as a Bochner integral of operators `H^s →
 cases of `TauCeti.ParameterSymbol.quantizeSchwartzValue_contourIntegral` and
 `TauCeti.ParameterSymbol.quantizeSobolev_contourIntegral`. The comparison of these operators with
 the spectral power of an operator, which needs the resolvent `(A + t)⁻¹` to be the quantization
-`Op(b(-t))` up to remainders decaying in `t`, is not made here.
+`Op(b(-t))` up to remainders decaying in `t`, is not made here; for operators of Laplace type on a
+compact manifold it is
+`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub`.
 For the shifted Laplacian `s - Δ`, `s > 0`, the integral of its resolvent symbol is the Fourier
 multiplier `(s + ‖ξ‖²) ^ (-σ)`
 (`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse_shiftedLaplacian`); the
@@ -91,8 +100,17 @@ axis, its principal symbol is `A ^ (-σ)`
 Applied to the formal right inverse of an expansion `a ∼ ∑ⱼ aⱼ` of orders `m - j` whose terms are
 quasi-homogeneous at large frequencies, the cut-off terms of Seeley's resolvent parametrix, this
 shows that Seeley's symbol of the negative power is classical of order `-m - 2 σ + 2`, with
-principal symbol `σ(A) ^ (-σ)`
-(`TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_expansionRightInverseTerms`).
+principal symbol the Balakrishnan integral of the inverse of the leading term
+(`TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_expansionRightInverseTerms`),
+that is `σ(A) ^ (-σ)` where `σ(A)` is strictly positive, and `q ^ (-σ) • 1` where it is a positive
+scalar `q • 1`.
+The partial sums of an asymptotic sum `b ∼ ∑ⱼ bⱼ`, such as the truncations `Bₙ = ∑_{j < N} qⱼ`
+of the formal right inverse from which resolvent parametrices are built, have Balakrishnan
+integrals equal to that of `b` up to a symbol of order `m - N - 2 σ + 2`
+(`TauCeti.ParameterSymbol.IsAsymptoticSum.exists_balakrishnanIntegral_sum_eq_sub`).
+Since the integral commutes with composition on the left by smooth functions of the position
+(`TauCeti.ParameterSymbol.balakrishnanIntegral_ofSpatial_comp`), the same holds for the
+cut-off truncations `ψ Bₙ` with `ψ(x)` multiplying both sides.
 
 ## Main declarations
 
@@ -100,16 +118,20 @@ principal symbol `σ(A) ^ (-σ)`
   `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ) b((x, ξ), -t) dt` of order `m - 2 σ + 2`, with
   `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral` for its coefficient. It is linear in
   the parameter-dependent symbol (`TauCeti.ParameterSymbol.balakrishnanIntegralₗ`) and commutes
-  with the order inclusions.
+  with the order inclusions and with composition on the left by smooth functions of the position
+  (`TauCeti.ParameterSymbol.balakrishnanIntegral_ofSpatial_comp`).
 * `TauCeti.ParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`,
   `TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`: its quantization is the
-  Balakrishnan integral of the quantizations, on Schwartz functions and on Sobolev spaces.
+  Balakrishnan integral of the quantizations, on Schwartz functions and on Sobolev spaces, with an
+  integrable integrand (`TauCeti.ParameterSymbol.integrableOn_rpow_smul_quantizeSobolev_toSymbol`).
 * `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: the integral of a left
   inverse of `A + t` along the axis is `A ^ (-σ)`.
 * `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse`: the integral of the inverse
   of a symbol `a` elliptic with parameter, equal to `A + t` along the axis, is `A ^ (-σ)`.
-* `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse_of_smul_one`: the same for a
-  scalar symbol, equal to `(q + t) • 1` along the axis, whose integral is `q ^ (-σ) • 1`.
+* `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow_smul_one`,
+  `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse_of_smul_one`: the same for a
+  scalar symbol, equal to `(q + t) • 1` along the axis, whose integral is `q ^ (-σ) • 1`, on any
+  complex Banach space.
 * `TauCeti.ParameterSymbol.exists_coefficient_balakrishnanIntegral_rightParametrix_eq_rpow_add`:
   the integral of a truncated right parametrix is `A ^ (-σ)` up to one fixed symbol of lower
   order.
@@ -119,6 +141,9 @@ principal symbol `σ(A) ^ (-σ)`
   integral of a symbol quasi-homogeneous at large frequencies is homogeneous there.
 * `TauCeti.ParameterSymbol.IsAsymptoticSum.balakrishnanIntegral`: the integral of an asymptotic
   sum is the asymptotic sum of the integrals.
+* `TauCeti.ParameterSymbol.IsAsymptoticSum.exists_balakrishnanIntegral_sum_eq_sub`: the integral
+  of a partial sum `∑_{j < N} bⱼ` is that of `b ∼ ∑ⱼ bⱼ` up to a symbol of order
+  `m - N - 2 σ + 2`.
 * `TauCeti.ParameterSymbol.classicalBalakrishnanIntegral`: the integral of a quasi-homogeneous
   expansion as a classical symbol, with its homogeneous terms
   (`TauCeti.ParameterSymbol.coefficient_term_classicalBalakrishnanIntegral`) and principal symbol
@@ -126,7 +151,8 @@ principal symbol `σ(A) ^ (-σ)`
   `TauCeti.ParameterSymbol.coefficient_principal_classicalBalakrishnanIntegral_eq_rpow`).
 * `TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_expansionRightInverseTerms`:
   the Balakrishnan integral of an asymptotic sum of the formal right inverse of an expansion that
-  is quasi-homogeneous at large frequencies is classical, with principal symbol `A ^ (-σ)`.
+  is quasi-homogeneous at large frequencies is classical, with principal symbol the integral of the
+  inverse of the leading term.
 
 ## References
 
@@ -142,6 +168,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+open scoped ContDiff
 
 namespace TauCeti
 
@@ -290,6 +317,33 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') (hm' : m' - 2 *
     simp only [coefficient_balakrishnanIntegral, coefficient_inclusion,
       Symbol.coefficient_inclusion]
 
+/-- The Balakrishnan integral commutes with composition on the left by a smooth function `f` of the
+position: `B_σ(f b)(x, ξ) = f(x) B_σ(b)(x, ξ)`. In particular it commutes with multiplication by a
+cutoff `ψ(x)`, as in the local parametrices `ψ Bₙ` of a manifold. -/
+@[simp]
+theorem balakrishnanIntegral_ofSpatial_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+    [CompleteSpace U] [CompleteSpace W]
+    (f : CoordinateSpace n → W →L[ℂ] U) (hf : ContDiff ℝ ∞ f) (b : ParameterSymbol n Λ V W m)
+    (hm' : 0 + m - 2 * σ + 2 < 0) :
+    ((ofSpatial f hf).comp b).balakrishnanIntegral hΛ hσ hm' =
+      Symbol.inclusion (le_of_eq (by ring))
+        ((Symbol.ofSpatial f hf).comp (b.balakrishnanIntegral hΛ hσ (by linarith))) :=
+  Symbol.ext <| funext fun p ↦ by
+    simp [balakrishnanIntegral, Symbol.coefficient_inclusion]
+
+/-- The Balakrishnan integral commutes with the image under a complex-linear map `Φ` of the
+coefficient spaces (`TauCeti.ParameterSymbol.map`): `B_σ(Φ ∘ b) = Φ ∘ B_σ(b)`. For instance the
+scalar entries `ℓ ∘ B_σ(b) ∘ e` are the Balakrishnan integrals of the entries of `b`. -/
+@[simp]
+theorem balakrishnanIntegral_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W] [CompleteSpace W']
+    (Φ : (V →L[ℂ] W) →L[ℂ] (V' →L[ℂ] W')) (b : ParameterSymbol n Λ V W m)
+    (hm : m - 2 * σ + 2 < 0) :
+    (b.map (Φ.restrictScalars ℝ)).balakrishnanIntegral hΛ hσ hm =
+      (b.balakrishnanIntegral hΛ hσ hm).map (Φ.restrictScalars ℝ) :=
+  Symbol.ext <| funext fun p ↦ by
+    simp [balakrishnanIntegral, Symbol.coefficient_inclusion]
+
 end Integral
 
 /-! ### Quantization -/
@@ -384,6 +438,28 @@ theorem quantizeSobolev_balakrishnanIntegral (b : ParameterSymbol n Λ V W m)
               (by linarith)) s,
         Complex.coe_smul]
 
+include hΛ hσ in
+/-- **The quantized integrand of a Balakrishnan integral is Bochner integrable.** Let `b` vanish at
+the positions outside a compact set `K`, and let `m - 2 σ + 2 < m' ≤ 0`. The operators
+`t ^ (-σ) Op(b(-t)) : H^s → H^{s - m'}` of
+`TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral` are integrable over `t > 0` in
+operator norm. -/
+theorem integrableOn_rpow_smul_quantizeSobolev_toSymbol (b : ParameterSymbol n Λ V W m)
+    (hm' : m - 2 * σ + 2 < m') (hm'0 : m' ≤ 0) (K : TopologicalSpace.Compacts (CoordinateSpace n))
+    (hb : ∀ x ∉ K, ∀ ξ z, b.coefficient ((x, ξ), z) = 0) (s : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) •
+      (Symbol.inclusion (m' := m') (by linarith) (b.toSymbol (-(t : ℂ)))).quantizeSobolev
+        ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
+          (by linarith)) s) (Ioi 0) := by
+  have hσ' : -1 < -σ := by linarith
+  have hm₂ : m + 2 * -σ + 2 < m' := by linarith
+  have h := b.integrable_smul_quantizeSobolev_toSymbol continuous_neg_abs (neg_abs_mem hΛ)
+    (aestronglyMeasurable_indicator_rpow σ) exists_one_add_abs_le_neg_abs
+    (exists_norm_indicator_rpow_le σ) hσ' hm₂ hm'0 K hb s
+  refine h.integrableOn.congr_fun (fun t ht ↦ ?_) measurableSet_Ioi
+  have ht' : -((|t| : ℝ) : ℂ) = -(t : ℂ) := by rw [abs_of_pos (mem_Ioi.1 ht)]
+  simp only [indicator_of_mem ht, ht', Complex.coe_smul]
+
 end Quantization
 
 /-! ### Homogeneous expansions -/
@@ -445,39 +521,6 @@ private theorem sub_natCast_sub_two_mul_add_two_neg (j : ℕ) : m - j - 2 * σ +
   have := Nat.cast_nonneg (α := ℝ) j
   linarith
 
-/-- The Balakrishnan integral of a term `bⱼ`, quasi-homogeneous of degree `m - j` above `R`, is
-homogeneous of degree `m - 2 σ + 2 - j` above `R` as a symbol of that order. -/
-private theorem isHomogeneousAbove_inclusion_balakrishnanIntegral {j : ℕ}
-    {b : ParameterSymbol n Λ V W (m - j)} (hR : b.IsQuasiHomogeneousAbove (m - j) R) :
-    (Symbol.inclusion (le_of_eq (by ring))
-        (b.balakrishnanIntegral hΛ hσ (sub_natCast_sub_two_mul_add_two_neg hm j)) :
-      Symbol n V W (m - 2 * σ + 2 - j)).IsHomogeneousAbove (m - 2 * σ + 2 - j) R := by
-  refine Symbol.isHomogeneousAbove_iff.2 fun x ξ hξ t ht ↦ ?_
-  rw [Symbol.coefficient_inclusion, show m - 2 * σ + 2 - j = m - j - 2 * σ + 2 by ring]
-  exact Symbol.isHomogeneousAbove_iff.1 (hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _) x ξ
-    hξ t ht
-
-/-- The Balakrishnan integral of a term `bⱼ` of a quasi-homogeneous expansion, of order
-`m - 2 σ + 2 - j`, as a classical symbol with a single homogeneous term. -/
-private def termClassical {j : ℕ} (b : ParameterSymbol n Λ V W (m - j))
-    (hb : ∃ R, b.IsQuasiHomogeneousAbove (m - j) R) :
-    ClassicalSymbol n V W (m - 2 * σ + 2 - j) :=
-  ClassicalSymbol.ofIsHomogeneousAbove _
-    (hb.imp fun _ hR ↦ isHomogeneousAbove_inclusion_balakrishnanIntegral hΛ hσ hm hR)
-
-/-- The principal symbol of the Balakrishnan integral of a term `bⱼ` agrees with that integral at
-every nonzero frequency of norm at least a radius above which `bⱼ` is quasi-homogeneous. -/
-private theorem coefficient_principal_termClassical {j : ℕ} {b : ParameterSymbol n Λ V W (m - j)}
-    (hb : ∃ R, b.IsQuasiHomogeneousAbove (m - j) R) (hR : b.IsQuasiHomogeneousAbove (m - j) R)
-    {x ξ : CoordinateSpace n} (hξ : R ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) :
-    (termClassical hΛ hσ hm b hb).principal.coefficient (x, ξ) =
-      (b.balakrishnanIntegral hΛ hσ (sub_natCast_sub_two_mul_add_two_neg hm j)).coefficient
-        (x, ξ) := by
-  rw [termClassical, ClassicalSymbol.coefficient_principal_of_isHomogeneousAbove _
-      (by rw [ClassicalSymbol.toSymbol_ofIsHomogeneousAbove]
-          exact isHomogeneousAbove_inclusion_balakrishnanIntegral hΛ hσ hm hR) hξ hξ0,
-    ClassicalSymbol.toSymbol_ofIsHomogeneousAbove, Symbol.coefficient_inclusion]
-
 /-- **The Balakrishnan integral preserves asymptotic expansions.** If `b ∼ ∑ⱼ bⱼ` with `bⱼ` of
 order `m - j`, the Balakrishnan integral of `b`, of order `m - 2 σ + 2`, is the asymptotic sum of
 the Balakrishnan integrals of the `bⱼ`, of orders `m - 2 σ + 2 - j`. -/
@@ -505,6 +548,28 @@ theorem IsAsymptoticSum.balakrishnanIntegral {b : ParameterSymbol n Λ V W m}
     Symbol.coefficient_sum, Symbol.coefficient_inclusion, Pi.add_apply, Finset.sum_apply,
     coefficient_balakrishnanIntegral, coefficient_inclusion]
 
+/-- **The Balakrishnan integral of a partial sum.** If `b ∼ ∑ⱼ bⱼ` with `bⱼ` of order `m - j`, then
+for every `N` the Balakrishnan integral of the partial sum `∑_{j < N} bⱼ` is that of `b` up to a
+symbol `d` of order `m - N - 2 σ + 2`. For the terms of the formal right inverse of an expansion,
+the partial sums are the truncated parametrices (`TauCeti.ParameterSymbol.expansionRightParametrix`)
+from which resolvent parametrices are built, while the integral of `b` is classical
+(`TauCeti.ParameterSymbol.classicalBalakrishnanIntegral`). -/
+theorem IsAsymptoticSum.exists_balakrishnanIntegral_sum_eq_sub {b : ParameterSymbol n Λ V W m}
+    {bs : ∀ j : ℕ, ParameterSymbol n Λ V W (m - j)}
+    (hb : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) b) bs) (N : ℕ) :
+    ∃ d : Symbol n V W (m - N - 2 * σ + 2),
+      (∑ j ∈ Finset.range N,
+          inclusion (sub_le_self m (Nat.cast_nonneg j)) (bs j)).balakrishnanIntegral hΛ hσ hm =
+        b.balakrishnanIntegral hΛ hσ hm -
+          Symbol.inclusion (by linarith [Nat.cast_nonneg (α := ℝ) N]) d := by
+  obtain ⟨r, hr⟩ := isAsymptoticSum_iff.1 hb N
+  refine ⟨r.balakrishnanIntegral hΛ hσ (sub_natCast_sub_two_mul_add_two_neg hm N), ?_⟩
+  -- The partial sum is `b - r`, for the remainder `r` of order `m - N` of the asymptotic sum.
+  have hbr : ∑ j ∈ Finset.range N, inclusion (sub_le_self m (Nat.cast_nonneg j)) (bs j) =
+      b - inclusion (sub_le_self m (Nat.cast_nonneg N)) r :=
+    coefficient_injective (by simp [coefficient_sum, ← hr])
+  rw [hbr, balakrishnanIntegral_sub, balakrishnanIntegral_inclusion]
+
 /-- **The Balakrishnan integral of a quasi-homogeneous expansion is classical.** Let `b` be a
 parameter-dependent symbol of order `m` with an asymptotic expansion `b ∼ ∑ⱼ bⱼ`
 (`TauCeti.ParameterSymbol.IsAsymptoticSum`) into symbols `bⱼ` of orders `m - j`, each
@@ -522,8 +587,12 @@ def classicalBalakrishnanIntegral (b : ParameterSymbol n Λ V W m)
     (hbs : ∀ j, ∃ R, (bs j).IsQuasiHomogeneousAbove (m - j) R)
     (hb : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) b) bs) :
     ClassicalSymbol n V W (m - 2 * σ + 2) :=
-  ClassicalSymbol.ofIsAsymptoticSum (fun j ↦ termClassical hΛ hσ hm (bs j) (hbs j))
-    (by simpa only [termClassical, ClassicalSymbol.toSymbol_ofIsHomogeneousAbove] using
+  ClassicalSymbol.ofIsAsymptoticSum
+    (fun j ↦ ClassicalSymbol.ofIsHomogeneousAbove (Symbol.inclusion (le_of_eq (by ring))
+      ((bs j).balakrishnanIntegral hΛ hσ (sub_natCast_sub_two_mul_add_two_neg hm j)))
+      ((hbs j).imp fun _ hR ↦
+        ((hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _).congr_degree (by ring)).inclusion _))
+    (by simpa only [ClassicalSymbol.toSymbol_ofIsHomogeneousAbove] using
       hb.balakrishnanIntegral hΛ hσ hm)
 
 variable (b : ParameterSymbol n Λ V W m) (bs : ∀ j : ℕ, ParameterSymbol n Λ V W (m - j))
@@ -545,15 +614,11 @@ theorem coefficient_term_classicalBalakrishnanIntegral (j : ℕ)
     ((classicalBalakrishnanIntegral hΛ hσ hm b bs hbs hb).term j).coefficient (x, ξ) =
       ((bs j).balakrishnanIntegral hΛ hσ
         (by linarith [Nat.cast_nonneg (α := ℝ) j])).coefficient (x, ξ) := by
-  -- Only the integral of `bⱼ` contributes: the integrals of the `bₖ`, `k < j`, have a single
-  -- homogeneous term.
-  rw [classicalBalakrishnanIntegral, ClassicalSymbol.coefficient_term_ofIsAsymptoticSum,
-    Finset.sum_range_succ, Finset.sum_eq_zero fun k hk ↦ ?_, zero_add, Nat.sub_self,
-    ← ClassicalSymbol.coefficient_principal]
-  · exact coefficient_principal_termClassical hΛ hσ hm (hbs j) hR hξ hξ0
-  rw [show j - k = j - k - 1 + 1 by have := Finset.mem_range.1 hk; omega, termClassical,
-    ClassicalSymbol.term_ofIsHomogeneousAbove_succ, HomogeneousSymbol.coefficient_zero,
-    Pi.zero_apply]
+  rw [classicalBalakrishnanIntegral,
+    ClassicalSymbol.coefficient_term_ofIsAsymptoticSum_ofIsHomogeneousAbove _ _ j
+      (((hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _).congr_degree (by ring)).inclusion _)
+      hξ hξ0,
+    Symbol.coefficient_inclusion]
 
 /-- The principal symbol of the Balakrishnan integral of an expansion `b ∼ ∑ⱼ bⱼ` is the
 Balakrishnan integral of the leading term `b₀` at every nonzero frequency of norm at least a radius
@@ -567,6 +632,100 @@ theorem coefficient_principal_classicalBalakrishnanIntegral
   exact coefficient_term_classicalBalakrishnanIntegral hΛ hσ hm b bs hbs hb 0 hR hξ hξ0
 
 end Classical
+
+/-! ### Scalar negative powers and classicality on Banach spaces -/
+
+section Scalar
+
+variable {n : ℕ} {Λ : TopologicalSpace.Opens ℂ} {V : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℂ V] [CompleteSpace V] {m σ : ℝ}
+  (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1)
+
+/-- **The Balakrishnan integral of a scalar resolvent.** Let `q > 0` and let `r` be a
+parameter-dependent symbol, with values in the operators on a complex Banach space `V`, whose value
+at `(x, ξ)` is, at each point `-t`, `t > 0`, of the negative real axis, a left inverse of
+`(q + t) • 1`. Then for `0 < σ < 1` the Balakrishnan integral of `r` at `(x, ξ)` is
+`q ^ (-σ) • 1`:
+
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ) (q + t)⁻¹ dt = q ^ (-σ)`.
+
+This is the scalar case of `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`,
+which needs a Hilbert space for the continuous functional calculus; here `V` is any complete
+space, such as `ℂ^ι` with its sup norm, on which matrix-valued symbols act. -/
+theorem coefficient_balakrishnanIntegral_eq_rpow_smul_one (hσ0 : 0 < σ) (hm : m - 2 * σ + 2 < 0)
+    (r : ParameterSymbol n Λ V V m) {p : CoordinateSpace n × CoordinateSpace n} {q : ℝ}
+    (hq : 0 < q) (hr : ∀ t : ℝ, 0 < t → r.coefficient (p, -(t : ℂ)) * ((q + t) • 1) = 1) :
+    (r.balakrishnanIntegral hΛ hσ hm).coefficient p = q ^ (-σ) • (1 : V →L[ℂ] V) := by
+  -- Along the axis, `r` is `(q + t)⁻¹ • 1`, so the integrand is a scalar multiple of `1`.
+  have hint : ∀ t ∈ Ioi (0 : ℝ), t ^ (-σ) • r.coefficient (p, -(t : ℂ)) =
+      (t ^ (-σ) / (t + q)) • (1 : V →L[ℂ] V) := fun t (ht : 0 < t) ↦ by
+    have hqt : q + t ≠ 0 := by positivity
+    have hinv : r.coefficient (p, -(t : ℂ)) = (q + t)⁻¹ • (1 : V →L[ℂ] V) := by
+      calc r.coefficient (p, -(t : ℂ))
+          = r.coefficient (p, -(t : ℂ)) * ((q + t) • 1) * ((q + t)⁻¹ • 1) := by
+            rw [mul_assoc, smul_mul_smul_comm, mul_inv_cancel₀ hqt, one_mul, one_smul, mul_one]
+        _ = (q + t)⁻¹ • 1 := by rw [hr t ht, one_mul]
+    rw [hinv, smul_smul, div_eq_mul_inv, add_comm t q]
+  have hsin : Real.sin (Real.pi * σ) ≠ 0 :=
+    (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])).ne'
+  rw [coefficient_balakrishnanIntegral, setIntegral_congr_fun measurableSet_Ioi hint,
+    integral_smul_const, integral_rpow_neg_div_add σ q hσ0 hσ hq, smul_smul]
+  congr 1
+  field_simp
+
+/-- **The Balakrishnan integral of the inverse of a scalar symbol.** Let `a` be a symbol of order
+`m` elliptic with parameter whose value at `p` along the negative real axis is the scalar
+`a(p, -t) = (q + t) • 1`, `t > 0`, for a real `q > 0`. Then for `0 < σ < 1` the Balakrishnan
+integral of the inverse symbol `a⁻¹` at `p` is `q ^ (-σ) • 1`. On a Hilbert space this is the case
+`A = q • 1` of `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse`. -/
+theorem coefficient_balakrishnanIntegral_inverse_of_smul_one (hσ0 : 0 < σ)
+    (hm : -m - 2 * σ + 2 < 0) {a : ParameterSymbol n Λ V V m} (ha : a.IsElliptic)
+    {p : CoordinateSpace n × CoordinateSpace n} {q : ℝ} (hq : 0 < q)
+    (hpq : ∀ t : ℝ, 0 < t → a.coefficient (p, -(t : ℂ)) = (q + t) • (1 : V →L[ℂ] V)) :
+    ((a.inverse ha).balakrishnanIntegral hΛ hσ hm).coefficient p =
+      q ^ (-σ) • (1 : V →L[ℂ] V) := by
+  refine coefficient_balakrishnanIntegral_eq_rpow_smul_one hΛ hσ hσ0 hm _ hq fun t ht ↦ ?_
+  have hmem : -(t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith)
+  rw [← hpq t ht]
+  exact coefficient_inverse_comp_coefficient ha p.1 p.2 hmem
+
+/-- **Seeley's symbol of a negative power is classical.** Let `a ∼ ∑ⱼ aⱼ` be an expansion into
+parameter-dependent symbols `aⱼ` of orders `m - j`, each quasi-homogeneous of degree `m - j` above
+the radius `R`, whose leading term is elliptic with parameter: for an elliptic differential
+operator `P` of order `m = 2`, the symbol of `P - λ` split into its homogeneous parts, the
+leading part modified near `(ξ, λ) = (0, 0)` so that it is invertible there. The terms of its
+formal right inverse (`TauCeti.ParameterSymbol.expansionRightInverseTerms`) are then the terms
+of Seeley's resolvent parametrix, quasi-homogeneous at large frequencies
+(`TauCeti.ParameterSymbol.isQuasiHomogeneousAbove_expansionRightInverseTerms`). They have an
+asymptotic sum `b` of order `-m`, and for `σ < 1` with `-m - 2 σ + 2 < 0` the Balakrishnan
+integral of `b` is a classical symbol `c` of order `-m - 2 σ + 2`
+(`TauCeti.ParameterSymbol.classicalBalakrishnanIntegral`). At every nonzero frequency `ξ` with
+`R < ‖ξ‖`, the principal symbol of `c` is the Balakrishnan integral of the inverse `a₀⁻¹` of the
+leading term. Where `a₀((x, ξ), -t) = A + t` along the negative real axis, for a strictly positive
+operator `A` on a Hilbert space and `0 < σ`, this is `A ^ (-σ)`
+(`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse`), and where
+`a₀((x, ξ), -t) = (q + t) • 1` for a real `q > 0`, it is `q ^ (-σ) • 1` on any Banach space
+(`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse_of_smul_one`). -/
+theorem exists_classicalSymbol_balakrishnanIntegral_expansionRightInverseTerms
+    (hm : -m - 2 * σ + 2 < 0) (a : (j : ℕ) → ParameterSymbol n Λ V V (m - j))
+    (ha : (a 0).IsElliptic) {R : ℝ} (hhom : ∀ j, (a j).IsQuasiHomogeneousAbove (m - j) R) :
+    ∃ (b : ParameterSymbol n Λ V V (-m)) (c : ClassicalSymbol n V V (-m - 2 * σ + 2)),
+      IsAsymptoticSum (m := fun j : ℕ ↦ -m - j) (inclusion (by simp) b)
+        (expansionRightInverseTerms a ha) ∧
+      c.toSymbol = b.balakrishnanIntegral hΛ hσ hm ∧
+      ∀ x ξ, R < ‖ξ‖ → ξ ≠ 0 → c.principal.coefficient (x, ξ) =
+        (((a 0).inverse ha).balakrishnanIntegral hΛ hσ (by simpa using hm)).coefficient (x, ξ) := by
+  have hbs : ∀ j, ∃ R', (expansionRightInverseTerms a ha j).IsQuasiHomogeneousAbove (-m - j) R' :=
+    fun j ↦ ⟨R + 1, isQuasiHomogeneousAbove_expansionRightInverseTerms a ha hhom (by linarith) j⟩
+  obtain ⟨b, hb⟩ := exists_asymptoticSum_sub_natCast (expansionRightInverseTerms a ha)
+  refine ⟨b, classicalBalakrishnanIntegral hΛ hσ hm b _ hbs hb, hb,
+    toSymbol_classicalBalakrishnanIntegral .., fun x ξ hξ hξ0 ↦ ?_⟩
+  -- The principal symbol is the integral of the leading term `a₀⁻¹` of the formal right inverse.
+  rw [coefficient_principal_classicalBalakrishnanIntegral hΛ hσ hm b _ hbs hb
+    (isQuasiHomogeneousAbove_expansionRightInverseTerms a ha hhom hξ 0) le_rfl hξ0]
+  simp [coefficient_expansionRightInverseTerms_zero, coefficient_inverse]
+
+end Scalar
 
 /-! ### Negative powers -/
 
@@ -632,25 +791,6 @@ theorem coefficient_balakrishnanIntegral_inverse (hσ0 : 0 < σ) (hm : -m - 2 * 
   rw [← hpA t ht]
   exact coefficient_inverse_comp_coefficient ha p.1 p.2 hmem
 
-/-- **The Balakrishnan integral of the inverse of a scalar symbol.** Let `a` be a symbol of order
-`m` elliptic with parameter whose value at `p` along the negative real axis is the scalar
-`a(p, -t) = (q + t) • 1`, `t > 0`, for a real `q > 0`. Then for `0 < σ < 1` the Balakrishnan
-integral of the inverse symbol `a⁻¹` at `p` is `q ^ (-σ) • 1`: the case `A = q • 1` of
-`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse`. -/
-theorem coefficient_balakrishnanIntegral_inverse_of_smul_one (hσ0 : 0 < σ)
-    (hm : -m - 2 * σ + 2 < 0) {a : ParameterSymbol n Λ V V m} (ha : a.IsElliptic)
-    {p : CoordinateSpace n × CoordinateSpace n} {q : ℝ} (hq : 0 < q)
-    (hpq : ∀ t : ℝ, 0 < t → a.coefficient (p, -(t : ℂ)) = (q + t) • (1 : V →L[ℂ] V)) :
-    ((a.inverse ha).balakrishnanIntegral hΛ hσ hm).coefficient p =
-      q ^ (-σ) • (1 : V →L[ℂ] V) := by
-  obtain ⟨r, hr⟩ : ∃ r : NNReal, (r : ℝ) = q := ⟨⟨_, hq.le⟩, rfl⟩
-  have hr0 : 0 < r := by rwa [← NNReal.coe_pos, hr]
-  have hmap (r : NNReal) : algebraMap NNReal (V →L[ℂ] V) r = (r : ℝ) • (1 : V →L[ℂ] V) := by
-    rw [Algebra.algebraMap_eq_smul_one, NNReal.smul_def]
-  rw [coefficient_balakrishnanIntegral_inverse hΛ hσ hσ0 hm ha (A := algebraMap NNReal _ r)
-    (isStrictlyPositive_algebraMap hr0) fun t ht ↦ by rw [hpq t ht, hmap, hr, add_smul],
-    CFC.rpow_algebraMap, hmap, NNReal.coe_rpow, hr]
-
 /-- **The principal part of Seeley's symbol of a negative power.** Let `a` be a symbol of order
 `m` elliptic with parameter, and `N : ℕ`. The Balakrishnan integral of its truncated right
 parametrix `Bₙ₊₁` (`TauCeti.ParameterSymbol.rightParametrix`) satisfies: there is one symbol `d`
@@ -675,41 +815,6 @@ theorem exists_coefficient_balakrishnanIntegral_rightParametrix_eq_rpow_add (hσ
     Pi.add_apply, coefficient_balakrishnanIntegral_inverse hΛ hσ hσ0 hm ha hA hpA,
     Symbol.coefficient_inclusion]
 
-/-- **Seeley's symbol of a negative power is classical.** Let `a ∼ ∑ⱼ aⱼ` be an expansion into
-parameter-dependent symbols `aⱼ` of orders `m - j`, each quasi-homogeneous of degree `m - j` above
-the radius `R`, whose leading term is elliptic with parameter: for an elliptic differential
-operator `P` of order `m = 2`, the symbol of `P - λ` split into its homogeneous parts, the
-leading part modified near `(ξ, λ) = (0, 0)` so that it is invertible there. The terms of its
-formal right inverse (`TauCeti.ParameterSymbol.expansionRightInverseTerms`) are then the terms
-of Seeley's resolvent parametrix, quasi-homogeneous at large frequencies
-(`TauCeti.ParameterSymbol.isQuasiHomogeneousAbove_expansionRightInverseTerms`). They have an
-asymptotic sum `b` of order `-m`, and for `0 < σ < 1` with `-m - 2 σ + 2 < 0` the Balakrishnan
-integral of `b` is a classical symbol `c` of order `-m - 2 σ + 2`
-(`TauCeti.ParameterSymbol.classicalBalakrishnanIntegral`). At every nonzero frequency `ξ` with
-`R < ‖ξ‖` where the leading term is `a₀((x, ξ), -t) = A + t` along the negative real axis, for a
-strictly positive operator `A`, the principal symbol of `c` is `A ^ (-σ)`. -/
-theorem exists_classicalSymbol_balakrishnanIntegral_expansionRightInverseTerms (hσ0 : 0 < σ)
-    (hm : -m - 2 * σ + 2 < 0) (a : (j : ℕ) → ParameterSymbol n Λ V V (m - j))
-    (ha : (a 0).IsElliptic) {R : ℝ} (hhom : ∀ j, (a j).IsQuasiHomogeneousAbove (m - j) R) :
-    ∃ (b : ParameterSymbol n Λ V V (-m)) (c : ClassicalSymbol n V V (-m - 2 * σ + 2)),
-      IsAsymptoticSum (m := fun j : ℕ ↦ -m - j) (inclusion (by simp) b)
-        (expansionRightInverseTerms a ha) ∧
-      c.toSymbol = b.balakrishnanIntegral hΛ hσ hm ∧
-      ∀ x ξ, R < ‖ξ‖ → ξ ≠ 0 → ∀ A : V →L[ℂ] V, IsStrictlyPositive A →
-        (∀ t : ℝ, 0 < t → (a 0).coefficient ((x, ξ), -(t : ℂ)) = A + t • 1) →
-          c.principal.coefficient (x, ξ) = A ^ (-σ) := by
-  have hbs : ∀ j, ∃ R', (expansionRightInverseTerms a ha j).IsQuasiHomogeneousAbove (-m - j) R' :=
-    fun j ↦ ⟨R + 1, isQuasiHomogeneousAbove_expansionRightInverseTerms a ha hhom (by linarith) j⟩
-  obtain ⟨b, hb⟩ := exists_asymptoticSum_sub_natCast (expansionRightInverseTerms a ha)
-  refine ⟨b, classicalBalakrishnanIntegral hΛ hσ hm b _ hbs hb, hb,
-    toSymbol_classicalBalakrishnanIntegral .., fun x ξ hξ hξ0 A hA hpA ↦ ?_⟩
-  refine coefficient_principal_classicalBalakrishnanIntegral_eq_rpow hΛ hσ hσ0 hm b _ hbs hb
-    (isQuasiHomogeneousAbove_expansionRightInverseTerms a ha hhom hξ 0) le_rfl hξ0 hA
-    fun t ht ↦ ?_
-  have hmem : -(t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith)
-  rw [coefficient_expansionRightInverseTerms_zero, ← coefficient_inverse _ ha, ← hpA t ht]
-  exact coefficient_inverse_comp_coefficient ha x ξ hmem
-
 end Power
 
 /-! ### The shifted Laplacian -/
@@ -723,7 +828,7 @@ variable {n : ℕ} {Λ : TopologicalSpace.Opens ℂ} {σ : ℝ}
 resolvent symbol `((s + ‖ξ‖²) - z)⁻¹` of `s - Δ` is the Fourier multiplier `(s + ‖ξ‖²) ^ (-σ)`, the
 symbol of `(s - Δ) ^ (-σ)`. -/
 theorem coefficient_balakrishnanIntegral_inverse_shiftedLaplacian {V : Type*}
-    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V] {s : ℝ} (hs : 0 < s)
+    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {s : ℝ} (hs : 0 < s)
     (h : (shiftedLaplacian V s : ParameterSymbol n Λ V V 2).IsElliptic)
     (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1) (hm : -2 - 2 * σ + 2 < 0)
     (x ξ : CoordinateSpace n) :

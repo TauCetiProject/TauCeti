@@ -24,6 +24,7 @@ numbers strictly less than `h`.
 * `TauCeti.nodup_map_exp_two_pi_I_div`: distinct natural numbers strictly below `h` map to
   distinct complex roots of unity `exp(2πi * (e / h))`.
 * `TauCeti.one_add_exp_two_pi_mul_I_div_ne_zero`: `1 + exp(2πi / l) ≠ 0` for `3 ≤ l`.
+* `TauCeti.infinite_setOf_isOfFinOrder_complex`: the complex roots of unity form an infinite set.
 -/
 
 public section
@@ -76,5 +77,15 @@ theorem one_add_exp_two_pi_mul_I_div_ne_zero {l : ℕ} (hl : 3 ≤ l) :
   have hsq : exp (2 * π * I / l) ^ 2 = 1 := by rw [hζ, neg_one_sq]
   exact (Complex.isPrimitiveRoot_exp l (by omega)).pow_ne_one_of_pos_of_lt two_ne_zero
     (by omega) hsq
+
+/-- There are infinitely many complex roots of unity, since `exp(2πi / (m + 1))` has order
+`m + 1` for each natural number `m`. -/
+theorem infinite_setOf_isOfFinOrder_complex : {z : ℂ | IsOfFinOrder z}.Infinite := by
+  let ζ (m : ℕ) := Complex.exp (2 * Real.pi * Complex.I / (m + 1 : ℕ))
+  have hp (m : ℕ) : IsPrimitiveRoot (ζ m) (m + 1) :=
+    Complex.isPrimitiveRoot_exp _ (Nat.succ_ne_zero _)
+  exact (Set.infinite_range_of_injective (f := ζ) fun m k h ↦
+    Nat.succ.inj ((hp m).eq_orderOf.trans (h ▸ (hp k).eq_orderOf.symm))).mono
+      (by rintro _ ⟨m, rfl⟩; exact (hp m).isOfFinOrder (Nat.succ_ne_zero _))
 
 end TauCeti

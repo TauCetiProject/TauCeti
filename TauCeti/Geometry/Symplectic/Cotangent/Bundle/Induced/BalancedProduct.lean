@@ -144,7 +144,7 @@ private theorem eval₂_inducedFormRT_fundamental (hf : ContMDiff IN 𝓘(ℝ, E
   set ι := K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I
   have hfn : MDifferentiableAt IN 𝓘(ℝ, E →L[ℝ] ℝ) f x.2 := (hf x.2).mdifferentiableAt (by simp)
   have hι : MDifferentiableAt 𝓘(ℝ, F) I K.subtype 1 :=
-    (K.contMDiff_subtypeVal_of_contMDiffSMul (I' := 𝓘(ℝ, F)) (n := ∞)).mdifferentiableAt
+    (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I' := 𝓘(ℝ, F)) (n := ∞) K).mdifferentiableAt
       (by simp)
   have hfv (ζ : GroupLieAlgebra I G) : mvfderiv IN f x.2 (fundamentalVectorField IN ξ x.2) ζ =
       f x.2 (⁅-ι ξ, ζ⁆ : GroupLieAlgebra I G) := by

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Sequence
-public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient
+public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.CategoryTheory.Preadditive.Basic
 

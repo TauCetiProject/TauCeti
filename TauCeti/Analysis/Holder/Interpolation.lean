@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Jet.Bounds
 
@@ -26,7 +27,9 @@ used to absorb lower-order terms in Schauder estimates, elliptic and parabolic.
 
 The basic estimate is a first-order Taylor bound: if `g` has derivative `g'` and `g'` is
 `α`-Hölder with constant `H` on a segment from `x` to `x + w`, then
-`‖g (x + w) - g x - g' x w‖ ≤ H ‖w‖^(1 + α)`. Hence
+`‖g (x + w) - g x - g' x w‖ ≤ H ‖w‖^(1 + α)`
+(`HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt`, in
+`TauCeti.Analysis.Calculus.FDeriv.Remainder`). Hence
 
 `‖g' x w‖ ≤ ‖g (x + w)‖ + ‖g x‖ + H ‖w‖^(1 + α)`.
 
@@ -71,8 +74,6 @@ linear approximation error by the difference of the Hessians.
 
 ## Main declarations
 
-* `HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt`: the first-order Taylor bound for a
-  Hölder derivative.
 * `HolderOnWith.norm_sub_fderiv_le_of_mem_ball`: the Taylor remainder on a ball for the
   derivative of a differentiable function.
 * `Differentiable.tendstoUniformly_inv_smul_comp_add_smul_sub`: difference quotients of a function
@@ -98,6 +99,9 @@ linear approximation error by the difference of the Hessians.
   its specialisation to `k = 0`, stated for a function bounded in norm.
 * `HolderOnWith.norm_image_sub_sub_sub_le_of_hasFDerivWithinAt`: the second-order Taylor bound
   for a Hölder second derivative.
+* `ContDiff.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le`: its consequence that the symmetric
+  second difference `f (x + h) + f (x - h) - 2 f x` differs from `D²f(x)(h, h)` by at most
+  `2 H ‖h‖^(2 + α)`, by adding the bounds at `±h`, whose first-order terms cancel.
 * `HolderOnWith.norm_le_of_hasFDerivWithinAt_of_closedBall_subset` and
   `HolderOnWith.norm_le_of_hasFDerivWithinAt_of_closedBall_two_mul_subset`: the local
   interpolation inequalities for the first and second derivatives on a ball.
@@ -129,28 +133,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 namespace HolderOnWith
-
-/-- **First-order Taylor bound for a Hölder derivative.** If `g` has derivative `g'` within `s`
-and `g'` is `α`-Hölder with constant `H` on `s`, then for a segment from `x` to `x + w` contained
-in `s`, the error of the linear approximation is at most `H ‖w‖^(1 + α)`. -/
-theorem norm_image_sub_sub_le_of_hasFDerivWithinAt {s : Set E} {g : E → F}
-    {g' : E → E →L[ℝ] F} {H α : ℝ≥0} (hH : HolderOnWith H α g' s)
-    (hg : ∀ y ∈ s, HasFDerivWithinAt g (g' y) s y) {x w : E}
-    (hxw : segment ℝ x (x + w) ⊆ s) :
-    ‖g (x + w) - g x - g' x w‖ ≤ H * ‖w‖ ^ (1 + (α : ℝ)) := by
-  have hx : x ∈ segment ℝ x (x + w) := left_mem_segment ℝ x (x + w)
-  -- On the segment, `g'` stays within `H ‖w‖^α` of `g' x`, so the mean value inequality for a
-  -- derivative minus a fixed linear map bounds the linear remainder from `x` to `x + w`.
-  have hbound : ∀ y ∈ segment ℝ x (x + w), ‖g' y - g' x‖ ≤ H * ‖w‖ ^ (α : ℝ) := by
-    intro y hy
-    have hyx : dist y x ≤ ‖w‖ := by
-      simpa [dist_comm] using segment_subset_closedBall_left x (x + w) hy
-    rw [← dist_eq_norm]
-    exact (hH.dist_le (hxw hy) (hxw hx)).trans (by gcongr)
-  have hmvt := (convex_segment x (x + w)).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-    (fun y hy => (hg y (hxw hy)).mono hxw) hbound hx (right_mem_segment ℝ x (x + w))
-  rw [Real.rpow_add' (norm_nonneg w) (by positivity), Real.rpow_one, mul_comm (‖w‖)]
-  simpa only [add_sub_cancel_left, mul_assoc] using hmvt
 
 /-- **Taylor remainder on a ball.** A differentiable function whose derivative is `(H, α)`-Hölder
 on a ball satisfies `‖g y - g x - Dg(x)(y - x)‖ ≤ H ‖y - x‖^α ‖y - x‖` at its centre `x`.
@@ -599,6 +581,39 @@ theorem norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_le {f : E → F} {k :
   have h := (holderWith_one.2 hlip).norm_iteratedFDeriv_succ_le_of_norm_le
     (hf.differentiable_iteratedFDeriv (by norm_cast; omega)) hM₀ hε x
   simpa [Real.coe_toNNReal _ hM₂0] using h
+
+/-- **Second-order Taylor bound for a Hölder second derivative.** If `f` is `C²` and its second
+derivative is `α`-Hölder with constant `H` on the closed ball of radius `‖h‖` about `x`, then the
+symmetric second difference `f (x + h) + f (x - h) - 2 f x` differs from `D²f(x)(h, h)` by at most
+`2 H ‖h‖^(2 + α)`. -/
+theorem norm_add_sub_two_smul_sub_iteratedFDeriv_two_le {f : E → F} {H α : ℝ≥0} {x h : E}
+    (hf : ContDiff ℝ 2 f)
+    (hH : HolderOnWith H α (iteratedFDeriv ℝ 2 f) (Metric.closedBall x ‖h‖)) :
+    ‖f (x + h) + f (x - h) - (2 : ℝ) • f x - iteratedFDeriv ℝ 2 f x ![h, h]‖ ≤
+      2 * H * ‖h‖ ^ (2 + (α : ℝ)) := by
+  have hd₁ : Differentiable ℝ f := hf.differentiable (by norm_num)
+  have hd₂ : Differentiable ℝ (fderiv ℝ f) :=
+    (hf.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)
+  -- The second-order Taylor bound at `x` along `w = ±h`.
+  have hT (w : E) (hw : ‖w‖ ≤ ‖h‖) := HolderOnWith.norm_image_sub_sub_sub_le_of_hasFDerivWithinAt
+    ((TauCeti.holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two f).2 hH)
+    (fun y _ ↦ (hd₁ y).hasFDerivAt.hasFDerivWithinAt)
+    (fun y _ ↦ (hd₂ y).hasFDerivAt.hasFDerivWithinAt)
+    ((convex_closedBall x ‖h‖).segment_subset (Metric.mem_closedBall_self (norm_nonneg h))
+      (by simpa using hw))
+  have h₁ := hT h le_rfl
+  have h₂ := hT (-h) (norm_neg h).le
+  rw [norm_neg] at h₂
+  -- Adding the two expansions, the first-order terms cancel and the second-order terms add up.
+  have heq : f (x + h) + f (x - h) - (2 : ℝ) • f x - iteratedFDeriv ℝ 2 f x ![h, h] =
+      (f (x + h) - f x - fderiv ℝ f x h - (2 : ℝ)⁻¹ • fderiv ℝ (fderiv ℝ f) x h h) +
+        (f (x + -h) - f x - fderiv ℝ f x (-h) -
+          (2 : ℝ)⁻¹ • fderiv ℝ (fderiv ℝ f) x (-h) (-h)) := by
+    simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, map_neg,
+      neg_apply, neg_neg, ← sub_eq_add_neg]
+    module
+  rw [heq, two_mul, add_mul]
+  exact (norm_add_le _ _).trans (add_le_add h₁ h₂)
 
 end ContDiff
 

@@ -98,7 +98,7 @@ theorem restrictSubgroupH1Equiv_apply
     (hV : (absoluteGaloisGroupExtend F L σ).range = V.toSubgroup)
     (x : H1 σ.fieldRange.fixingSubgroup (ZMod n)) :
     restrictSubgroupH1Equiv σ n hV x =
-      explicitMap1 _ _ _ _ (absoluteGaloisGroupRestrictSubgroupEquiv F L σ hV)
+      explicitMap1 _ _ _ _ (absoluteGaloisGroupRestrictSubgroupEquiv F L σ hV).toContinuousMonoidHom
         (AddMonoidHom.id (ZMod n)) continuous_id (fun _ _ ↦ rfl) x :=
   explicitMap1Equiv_apply _ _ _ _ _ _ _ _ _ x
 

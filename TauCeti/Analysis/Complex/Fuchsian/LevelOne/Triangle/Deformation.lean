@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import TauCeti.GroupTheory.TriangleGroup.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
@@ -349,7 +350,7 @@ theorem S_mul_slU_smul_eq_self_iff (h : 4 * Real.sin θ ^ 2 ≤ 1) (hc : 0 < Rea
   -- `w = (1 - 2 b + i √3) / (2 cos θ)` is fixed, and an elliptic element fixes only one point
   let w : ℍ := ⟨_, him⟩
   have hw : ((ModularGroup.S : SL(2, ℝ)) * slU h) • w = w := by
-    have h3 : (√3 : ℂ) ^ 2 = 3 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
+    have h3 := Complex.sq_ofReal_sqrt_three
     -- `(2 b - 1) ^ 2 = 1 - 4 sin² θ = 4 cos² θ - 3`
     have hq : (2 * (b θ : ℂ) - 1) ^ 2 = 4 * (Real.cos θ : ℂ) ^ 2 - 3 := by
       have := two_mul_b_sub_one_sq h

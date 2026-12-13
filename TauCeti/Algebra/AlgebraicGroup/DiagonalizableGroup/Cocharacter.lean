@@ -60,8 +60,7 @@ noncomputable def cocharacter (ψ : X →* Multiplicative ℤ) : H →ₐc[R] La
 of group algebras induced by `ψ`. -/
 @[simp]
 theorem toMultiplicativeBialgEquiv_comp_cocharacter (ψ : X →* Multiplicative ℤ) :
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ :
-        LaurentPolynomial R →ₐc[R] MonoidAlgebra R (Multiplicative ℤ)).comp (π.cocharacter ψ) =
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.cocharacter ψ) =
       (MonoidAlgebra.mapDomainBialgHom R ψ).comp π := by
   ext h
   simp [cocharacter]
@@ -73,8 +72,8 @@ theorem cocharacter_id_single (ψ : X →* Multiplicative ℤ) (χ : X) (r : R) 
     (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ (MonoidAlgebra.single χ r) =
       AddMonoidAlgebra.single (ψ χ).toAdd r := by
   simp only [cocharacter, BialgHom.comp_apply, BialgHom.id_apply,
-    MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_coe,
-    BialgEquiv.coe_toBialgHom, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single]
+    MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_ofClass,
+    BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single]
 
 /-- Composing a diagonalizable-group cocharacter with `π` gives the cocharacter through `π`. -/
 @[simp]
@@ -149,8 +148,8 @@ theorem cocharacter_pow (ψ : X →* Multiplicative ℤ) (n : ℤ) :
   | zero => simp
   | add x y hx hy => simp only [map_add, hx, hy, AddMonoidAlgebra.mapDomain_add]
   | single χ a =>
-    simp only [MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_coe,
-      BialgEquiv.coe_toBialgHom, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
+    simp only [MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_ofClass,
+      BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
       MonoidHom.zpow_apply, AddMonoidAlgebra.mapDomain_single,
       toAdd_zpow, smul_eq_mul]
     rw [mul_comm]

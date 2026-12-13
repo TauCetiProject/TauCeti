@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RamificationInertia.Inertia
+import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.RingTheory.Finiteness.Quotient
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.RingTheory.Ideal.LiesOver
@@ -28,6 +29,8 @@ This file provides the quotient-finite counterparts `Ideal.cardQuot_pow_inertiaD
   `S ⧸ q` is finite.
 * `Ideal.absNorm_pow_inertiaDeg_of_finite`: `p.absNorm ^ q.inertiaDeg R = q.absNorm` for nonzero
   ideals `p` and `q` when `S ⧸ q` is finite.
+* `Ideal.inertiaDeg_eq_finrank_zmod`: for a maximal ideal `P` whose residue field is a
+  `ZMod p`-algebra, `P.inertiaDeg ℤ = Module.finrank (ZMod p) (R ⧸ P)`.
 -/
 
 public section
@@ -56,5 +59,25 @@ theorem absNorm_pow_inertiaDeg_of_finite [IsDedekindDomain R] [IsDedekindDomain 
     [q.IsPrime] [q.LiesOver p] [Finite (S ⧸ q)] (hp : p ≠ ⊥) (hq : q ≠ ⊥) :
     p.absNorm ^ q.inertiaDeg R = q.absNorm := by
   rw [absNorm_of_ne_bot hp, absNorm_of_ne_bot hq, cardQuot_pow_inertiaDeg_of_finite p q]
+
+section ZMod
+
+variable {R : Type*} [CommRing R] {P : Ideal R} [hPmax : P.IsMaximal] {p : ℕ} [hp : Fact p.Prime]
+
+/-- For a maximal ideal `P` whose residue field `R ⧸ P` is a `ZMod p`-algebra for a rational prime
+`p` (so `p ∈ P`), `P.inertiaDeg ℤ` equals the `ZMod p`-dimension of `R ⧸ P`. -/
+theorem inertiaDeg_eq_finrank_zmod [Algebra (ZMod p) (R ⧸ P)] :
+    P.inertiaDeg ℤ = Module.finrank (ZMod p) (R ⧸ P) := by
+  have hP : (p : R) ∈ P := Ideal.Quotient.eq_zero_iff_mem.1 <| by
+    rw [map_natCast, ← map_natCast (algebraMap (ZMod p) (R ⧸ P)), ZMod.natCast_self, map_zero]
+  have _ : P.LiesOver (Ideal.span {(p : ℤ)}) :=
+    (Ideal.liesOver_span_iff hPmax.ne_top (Nat.prime_iff_prime_int.1 hp.out)).2 (by simpa using hP)
+  have _ : (Ideal.span {(p : ℤ)}).IsMaximal :=
+    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.1 hp.out).irreducible
+  rw [Ideal.inertiaDeg_eq_of_isMaximal (Ideal.span {(p : ℤ)}) P]
+  exact Algebra.finrank_eq_of_equiv_equiv (Int.quotientSpanNatEquivZMod p)
+    (RingEquiv.refl (R ⧸ P)) (Ideal.Quotient.ringHom_ext (RingHom.ext_int _ _))
+
+end ZMod
 
 end Ideal

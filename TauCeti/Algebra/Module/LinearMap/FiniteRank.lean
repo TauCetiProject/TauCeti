@@ -227,7 +227,7 @@ theorem HasFiniteRange.injective_equiv_add_iff_surjective {W : Type*} [AddCommGr
     Function.Injective ((e : V →ₗ[K] W) + w) ↔ Function.Surjective ((e : V →ₗ[K] W) + w) := by
   have h : (e : V →ₗ[K] W) + w = (e : V →ₗ[K] W) ∘ₗ (1 + (e.symm : W →ₗ[K] V) ∘ₗ w) := by
     ext; simp
-  rw [h, coe_comp, LinearEquiv.coe_coe, EquivLike.comp_injective, EquivLike.comp_surjective]
+  rw [h, coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_injective, EquivLike.comp_surjective]
   exact (hw.comp_left _).injective_one_add_iff_surjective
 
 end DivisionRing

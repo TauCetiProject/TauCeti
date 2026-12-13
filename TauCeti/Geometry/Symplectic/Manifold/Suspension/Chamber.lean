@@ -9,6 +9,7 @@ public import Mathlib.Basic.Sign.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.BilinearForm.Basic
@@ -53,7 +54,10 @@ Every class `x = a v + c t` (modulo torsion) also has even square `x · x = 2ac`
 (`LinearMap.BilinForm.apply_self_eq_two_mul_mul_of_isOfFinAddOrder_sub`). When `v` and `t` span
 `H²(X; ℤ)` modulo torsion, the intersection form of `X` is therefore even
 (`LinearMap.BilinForm.even_apply_self_of_isOfFinAddOrder_span`); in particular no class has
-square `-1`.
+square `-1`. On an even form the determinant class `l = 2e - κ` is characteristic, for every
+label `e`: `l · x ≡ 0 ≡ x · x` modulo `2`, since `κ · x = (2g - 2) v · x`
+(`TauCeti.SmoothMappingTorus.isCharacteristic_two_smul_sub`). This is the condition under which
+`⟨l ⌣ a ⌣ b, [X]⟩ / 2` defines the Seiberg–Witten wall class.
 
 The statements are about an arbitrary `ℤ`-valued bilinear form `B` on an abelian group `H`,
 playing the role of the intersection form on `H²(X; ℤ)`. The statements take any `Module ℤ H`
@@ -68,6 +72,8 @@ every `ℤ`-valued bilinear form annihilates.
   torsion.
 * `TauCeti.SmoothMappingTorus.apply_self_sub_apply_canonical_eq`: `d(e) = 2cq`.
 * `TauCeti.SmoothMappingTorus.apply_two_smul_sub_right_eq`: `l · t = 2q`.
+* `TauCeti.SmoothMappingTorus.isCharacteristic_two_smul_sub`: on an even form, `l` is
+  characteristic.
 * `TauCeti.SmoothMappingTorus.apply_two_smul_sub_add_mul_apply_eq`: `l · [Ω] = 2(q + L c)`.
 * `TauCeti.SmoothMappingTorus.sign_apply_two_smul_sub_add_mul_apply`: for `c ≠ 0`,
   `d(e) ≥ 0` and `L > 0`, the sign of `l · [Ω]` is the sign of `c`.
@@ -126,6 +132,17 @@ theorem apply_two_smul_sub_right_eq (ht : B t t = 0) (hvt : B v t = 1)
   rw [B.apply_eq_apply_of_isOfFinAddOrder_sub_left (isOfFinAddOrder_two_smul_sub_sub he hκ)]
   simp only [map_add, map_zsmul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, ht, hvt]
   ring
+
+/-- **The determinant class is characteristic on an even form.** If every square `x · x` is even
+and `κ = (2g - 2) v` modulo torsion, then `l = 2e - κ` is characteristic: `l · x ≡ x · x` modulo
+`2` for every `x`, whatever the label `e`. -/
+theorem isCharacteristic_two_smul_sub (heven : ∀ x, Even (B x x))
+    (hκ : IsOfFinAddOrder (κ - (2 * g - 2) • v)) : B.IsCharacteristic ((2 : ℤ) • e - κ) :=
+  BilinForm.isCharacteristic_of_isOfFinAddOrder_sub_two_smul (fun x ↦ (heven x).two_dvd)
+    (y := e - (g - 1) • v) (by
+      convert hκ.neg using 1
+      rw [two_smul, show 2 * g - 2 = (g - 1) + (g - 1) by ring, add_zsmul]
+      abel)
 
 /-- The pairing of the determinant class `l = 2e - κ` with `[Ω] = t + L v` is `2(q + L c)`,
 where `e = a v + c t`, `κ = (2g - 2) v` and `q = a + 1 - g`. The coefficient `L` lies in any

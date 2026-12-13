@@ -26,7 +26,8 @@ valuation below `1` exactly when it does not lie in `𝓂[K] ^ 2`
 has the valuation of a uniformizer.
 
 Mathlib names that valuation without choosing an element: `ValuativeRel.uniformizer K` is the
-largest value below `1`. An irreducible element of `𝒪[K]` has this valuation
+largest value below `1`, and its integer powers decrease (`TauCeti.uniformizer_zpow_anti`). An
+irreducible element of `𝒪[K]` has this valuation
 (`TauCeti.valuation_eq_uniformizer_of_irreducible`), for any valued field with a discrete value
 group. In a nonarchimedean local field the valuation of a unit `x` is therefore
 `uniformizer K ^ v_K(x)` (`TauCeti.valuation_eq_uniformizer_zpow`), and the closed balls
@@ -72,6 +73,11 @@ theorem valuation_eq_uniformizer_of_irreducible [IsDiscrete K] {ϖ : 𝒪[K]} (h
   · exact hy1.ne (hv.isUnit_iff_valuation_eq_one.1 hc)
   · have hd1 : valuation K (d : K) = 1 := hv.isUnit_iff_valuation_eq_one.1 hd'
     exact hlt.ne (by rw [hd, MulMemClass.coe_mul, map_mul, hd1, mul_one])
+
+/-- The integer powers of `ValuativeRel.uniformizer K` decrease as the exponent grows. -/
+theorem uniformizer_zpow_anti [IsDiscrete K] [IsNontrivial K] :
+    Antitone fun n : ℤ ↦ uniformizer K ^ n :=
+  zpow_right_anti₀ uniformizer_pos uniformizer_lt_one.le
 
 section LocalField
 
@@ -195,7 +201,7 @@ decrease as `n` increases. -/
 theorem leAddSubgroup_uniformizer_zpow_antitone :
     Antitone fun n : ℤ ↦ ((valuation K).leAddSubgroup (uniformizer K ^ n) : Set K) :=
   fun _ _ h ↦ SetLike.coe_subset_coe.2 <| (valuation K).leAddSubgroup_monotone <|
-    zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le h
+    uniformizer_zpow_anti h
 
 /-- Every compact subset of `K` lies in some fractional ideal `𝓂[K] ^ n`, the closed ball
 `{x | valuation K x ≤ uniformizer K ^ n}`: these balls are open, increase as `n` decreases, and

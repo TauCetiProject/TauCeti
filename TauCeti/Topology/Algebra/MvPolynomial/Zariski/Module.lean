@@ -329,6 +329,15 @@ theorem modulePolynomialTopology_eq_induced {ι : Type*} [Finite ι] (b : Module
       TopologicalSpace.induced b.equivFun (polynomialTopology ι R) := by
   rw [← modulePolynomialTopology_pi (R := R) ι, b.equivFun.induced_modulePolynomialTopology]
 
+/-- Coordinates in a finite basis give a homeomorphism from the intrinsic module polynomial
+Zariski topology to the coordinate polynomial Zariski topology. -/
+theorem isHomeomorph_equivFun_polynomialTopology {ι : Type*} [Finite ι]
+    (b : Module.Basis ι R M) :
+    @IsHomeomorph M (ι → R) (modulePolynomialTopology R M) (polynomialTopology ι R)
+      b.equivFun := by
+  have h := b.equivFun.isHomeomorph_modulePolynomialTopology
+  rwa [modulePolynomialTopology_pi] at h
+
 /-- For any finite basis of `M`, the intrinsic polynomial Zariski topology coincides with the
 topology coinduced from `TauCeti.polynomialTopology` along `b.equivFun.symm`. -/
 theorem modulePolynomialTopology_eq_coinduced {ι : Type*} [Finite ι]

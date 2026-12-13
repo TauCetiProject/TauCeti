@@ -57,7 +57,7 @@ power pulled back to the cover with lattice basis `a ω₁ + b ω₂, c ω₁ + 
 is twisted by `j (a θ₁ + b θ₂)` and `j (c θ₁ + d θ₂)`
 (`TauCeti.flatLineSections_le_intCast_mul_add`,
 `TauCeti.flatLineSections_intCast_mul_le_intCast_mul_add`). The new basis is again linearly
-independent (`TauCeti.im_conj_intCast_mul_add_mul_intCast_mul_add`), and the constant of the
+independent (`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero`), and the constant of the
 estimate stays positive (`TauCeti.pi_sq_div_two_mul_sq_abs_sub_round_div_add_pos`). So the
 estimates for `∂bar` and for `∂` hold with a positive constant on every power and finite cover:
 `TauCeti.exists_pos_mul_setIntegral_norm_sq_le_setIntegral_norm_conjWirtingerDeriv_sq_of_irrational`
@@ -645,14 +645,6 @@ end Estimate
 
 section Irrational
 
-/-- **A sublattice basis is linearly independent.** If `ω₁, ω₂` are linearly independent over `ℝ`
-and `a d - b c ≠ 0`, then so are `a ω₁ + b ω₂` and `c ω₁ + d ω₂`. -/
-theorem im_conj_intCast_mul_add_mul_intCast_mul_add_ne_zero (hω : (conj ω₁ * ω₂).im ≠ 0)
-    {a b c d : ℤ} (hdet : a * d - b * c ≠ 0) :
-    (conj (a * ω₁ + b * ω₂) * (c * ω₁ + d * ω₂)).im ≠ 0 := by
-  rw [im_conj_intCast_mul_add_mul_intCast_mul_add]
-  exact mul_ne_zero (by exact_mod_cast hdet) hω
-
 /-- **The constant of the coercivity estimates is positive** when one of the two twists is not an
 integer and both lattice vectors are nonzero. -/
 theorem pi_sq_div_two_mul_sq_abs_sub_round_div_add_pos {x y : ℝ}
@@ -678,7 +670,9 @@ private theorem im_conj_mul_ne_zero_and_pos_of_irrational (hθ : Irrational θ�
           ‖(a * ω₁ + b * ω₂ : ℂ)‖ ^ 2 +
         |(j * (c * θ₁ + d * θ₂) : ℝ) - round (j * (c * θ₁ + d * θ₂) : ℝ)| ^ 2 /
           ‖(c * ω₁ + d * ω₂ : ℂ)‖ ^ 2) := by
-  have hne := im_conj_intCast_mul_add_mul_intCast_mul_add_ne_zero hω hdet
+  have hne : (conj (a * ω₁ + b * ω₂) * (c * ω₁ + d * ω₂)).im ≠ 0 := by
+    exact_mod_cast im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero (a := a) (b := b) (c := c)
+      (d := d) hω (by exact_mod_cast hdet)
   refine ⟨hne, pi_sq_div_two_mul_sq_abs_sub_round_div_add_pos
     (notMem_range_intCast_or_notMem_range_intCast_of_irrational hθ hj hdet) ?_ ?_⟩ <;>
   · rintro h0

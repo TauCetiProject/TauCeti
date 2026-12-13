@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Summable
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Algebra.Module.ZLattice.Dual
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 
 /-!
 # Summing Schwartz functions over a lattice
@@ -98,31 +99,15 @@ theorem exists_summable_forall_norm_poisson_left_le (f : 𝓢(E, F)) (R : ℝ) :
     ∃ u : L → ℝ, Summable u ∧
       ∀ ℓ : L, ∀ x ∈ Metric.closedBall (0 : E) R, ‖f (x + ℓ)‖ ≤ u ℓ := by
   set k := finrank ℤ L + 1
-  obtain ⟨C, hC⟩ : ∃ C, ∀ y, (1 + ‖y‖) ^ k * ‖f y‖ ≤ C :=
-    ⟨_, fun y ↦ by
-      simpa using f.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (k, 0)) (k := k) (n := 0)
-        le_rfl le_rfl y⟩
-  have hsum := summable_one_add_norm_pow_inv L (r := k) (by omega)
-  refine ⟨fun ℓ ↦ C * (1 + R) ^ k * ((1 + ‖(ℓ : E)‖) ^ k)⁻¹, hsum.mul_left _, ?_⟩
-  · intro ℓ x hx
-    rw [mem_closedBall_zero_iff] at hx
-    have hy := hC (x + ℓ)
-    -- Peetre's inequality: `1 + ‖ℓ‖ ≤ (1 + R) * (1 + ‖x + ℓ‖)` for `‖x‖ ≤ R`.
-    have hℓ : 1 + ‖(ℓ : E)‖ ≤ (1 + R) * (1 + ‖x + ℓ‖) := by
-      have := norm_sub_le (x + ℓ) x
-      rw [add_sub_cancel_left] at this
-      nlinarith [norm_nonneg x, norm_nonneg (x + ℓ)]
-    have hpos : 0 < (1 + ‖(ℓ : E)‖) ^ k := by positivity
-    have hRk : 0 ≤ (1 + R) ^ k := pow_nonneg (by linarith [norm_nonneg x]) k
-    dsimp only
-    rw [← div_eq_mul_inv, le_div_iff₀ hpos]
-    calc ‖f (x + ℓ)‖ * (1 + ‖(ℓ : E)‖) ^ k
-        ≤ ‖f (x + ℓ)‖ * ((1 + R) ^ k * (1 + ‖x + ℓ‖) ^ k) := by
-          rw [← mul_pow]
-          gcongr
-      _ = (1 + R) ^ k * ((1 + ‖x + ℓ‖) ^ k * ‖f (x + ℓ)‖) := by ring
-      _ ≤ (1 + R) ^ k * C := by gcongr
-      _ = C * (1 + R) ^ k := mul_comm _ _
+  obtain ⟨C, -, hC⟩ := f.exists_norm_le_mul_one_add_norm_pow_inv (E' := E) k
+  refine ⟨fun ℓ ↦ C * (1 + R) ^ k * ((1 + ‖(ℓ : E)‖) ^ k)⁻¹,
+    (summable_one_add_norm_pow_inv L (r := k) (by omega)).mul_left _, fun ℓ x hx ↦ ?_⟩
+  rw [mem_closedBall_zero_iff] at hx
+  refine hC (1 + R) (x + ℓ) (ℓ : E) ?_
+  -- Peetre's inequality: `1 + ‖ℓ‖ ≤ (1 + R) * (1 + ‖x + ℓ‖)` for `‖x‖ ≤ R`.
+  have := norm_sub_le (x + ℓ) x
+  rw [add_sub_cancel_left] at this
+  nlinarith [norm_nonneg x, norm_nonneg (x + ℓ)]
 
 /-- The periodization `x ↦ ∑' ℓ : L, f (x + ℓ)` of a Schwartz function over a discrete subgroup
 `L` is continuous. -/

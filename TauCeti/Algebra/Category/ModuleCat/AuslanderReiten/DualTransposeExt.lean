@@ -89,7 +89,7 @@ multiplication on the right regular module. -/
 theorem rightTransposeEquivExtDual_smul (hp : Function.Injective Q.p) (a : A)
     (x : Q.rightTranspose) :
     Q.rightTransposeEquivExtDual.{u, v, w, a} R E hE hB hp (a • x) =
-      (Ext.mk₀ (ModuleCat.matlisDualOpMap R E (rightRegularEnd a).asHom)).comp
+      (Ext.mk₀ (ModuleCat.matlisDualOpMap R E (rightRegularEndRingEquiv a).asHom)).comp
         (Q.rightTransposeEquivExtDual.{u, v, w, a} R E hE hB hp x) (zero_add 1) := by
   obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   have hrep := rightTransposeRep_smul.{a, max u v} a g

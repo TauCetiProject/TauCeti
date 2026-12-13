@@ -250,7 +250,8 @@ theorem fittingIdeal_kaehlerDifferential_quotient_span_range {ι σ : Type*} [Fi
       ← Set.range_comp]
     congr 2
     funext j i
-    simp only [bA, J, J₀, LinearEquiv.coe_coe, Module.Basis.equivFun_apply, Function.comp_apply,
+    simp only [bA, J, J₀, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply,
+        Function.comp_apply,
       Algebra.TensorProduct.basis_repr_tmul, one_smul, Finsupp.mapRange_apply, Matrix.col_apply,
       Matrix.map_apply, Matrix.of_apply, Module.Basis.coord_apply]
     rw [Ideal.Quotient.algebraMap_eq]

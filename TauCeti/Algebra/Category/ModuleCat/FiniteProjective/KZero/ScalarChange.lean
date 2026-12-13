@@ -55,10 +55,6 @@ private theorem map_extendScalars_mul (f : R →+* S) :
   let : Algebra R S := f.toAlgebra
   simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.mul_apply, AddMonoidHom.compl₂_apply,
     AddMonoidHom.comp_apply, SplitK0.of_mul_of, SplitK0.map_of]
-  let e (X : (finiteProjectiveModules R).FullSubcategory) :
-      S ⊗[R] X.obj ≃ₗ[S] (f.finiteProjectiveModulesExtendScalars.obj X).obj :=
-    (BalancedExtension.tensorProductEquiv R S X.obj).symm.trans
-      (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj X)).symm.toLinearEquiv
   exact SplitK0.of_extendScalars_obj (P := P ⊗ Q)
     (Q := f.finiteProjectiveModulesExtendScalars.obj P ⊗
       f.finiteProjectiveModulesExtendScalars.obj Q) <|
@@ -66,7 +62,8 @@ private theorem map_extendScalars_mul (f : R →+* S) :
       (eqToIso (FiniteProjectiveModules.tensorObj_obj R P Q)).toLinearEquiv).trans
       ((BalancedExtension.tensorProductEquiv R S (P.obj ⊗[R] Q.obj)).trans
         ((TensorProduct.AlgebraTensorModule.distribBaseChange R S P.obj Q.obj).trans
-          ((TensorProduct.congr (e P) (e Q)).trans
+          ((TensorProduct.congr (f.finiteProjectiveModulesExtendScalarsObjEquiv P)
+              (f.finiteProjectiveModulesExtendScalarsObjEquiv Q)).trans
             (eqToIso (FiniteProjectiveModules.tensorObj_obj S _ _)).symm.toLinearEquiv)))
 
 /-- **Extension of scalars as a ring homomorphism on split `K₀`.** For commutative rings, a ring

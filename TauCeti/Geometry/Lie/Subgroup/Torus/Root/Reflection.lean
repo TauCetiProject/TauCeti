@@ -250,7 +250,7 @@ theorem IsMaximalTorus.exists_weylAdjointRepresentation_eq_reflection {T : Subgr
   · exact LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal hBp.anisotropic
       (hc'.trans hc.symm) hc'B hcB
   · refine LinearMap.ext fun X ↦ Subtype.ext ?_
-    rw [LinearEquiv.coe_coe, Module.reflection_apply,
+    rw [LinearEquiv.coe_toLinearMap, Module.reflection_apply,
       Subgroup.coe_weylAdjointRepresentation_mk_apply,
       Ad_lieExp_pi_smul_apply_of_lie_eq_smul hx hxy hα₁, hcdef]
     simp

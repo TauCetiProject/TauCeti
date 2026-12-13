@@ -89,7 +89,7 @@ noncomputable def conj (σ : k ≃+* k') (X : AlgebraicBelyiPair k) : AlgebraicB
   have hτ (x : RatFunc k) : RingEquiv.refl X (algebraMap (RatFunc k) X x) =
       algebraMap (RatFunc k') X (RatFunc.mapRingEquiv σ x) := by
     rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, ← RatFunc.mapRingEquiv_symm, RingEquiv.symm_apply_apply,
+      RingHom.coe_coe, ← RatFunc.mapRingEquiv_symm, RingEquiv.symm_apply_apply,
       RingEquiv.refl_apply]
   haveI : FiniteDimensional (RatFunc k') X :=
     .of_equiv_equiv (RatFunc.mapRingEquiv σ) (RingEquiv.refl X) (RingHom.ext fun x ↦ (hτ x).symm)
@@ -174,8 +174,8 @@ theorem conjAlgEquiv_conjRingEquiv (e : X ≃ₐ[RatFunc k] Y) (x : X) :
 two algebraic Belyi pairs, not necessarily compatible with their Belyi maps, is also an
 isomorphism over `k'` of the function fields of their conjugates along `σ`. -/
 noncomputable def conjCurveAlgEquiv (e : X ≃ₐ[k] Y) : X.conj σ ≃ₐ[k'] Y.conj σ :=
-  AlgEquiv.ofRingEquiv
-    (f := (conjRingEquiv σ X).symm.trans (e.toRingEquiv.trans (conjRingEquiv σ Y))) fun c ↦ by
+  AlgEquiv.ofCommutes
+    (e := (conjRingEquiv σ X).symm.trans (e.toRingEquiv.trans (conjRingEquiv σ Y))) fun c ↦ by
     obtain ⟨c, rfl⟩ := σ.surjective c
     rw [← conjRingEquiv_algebraMap σ X c, ← conjRingEquiv_algebraMap σ Y c]
     simp only [RingEquiv.trans_apply, RingEquiv.symm_apply_apply, AlgEquiv.coe_toRingEquiv,
@@ -190,15 +190,15 @@ variable (X)
 
 /-- Conjugating along the identity of `k` gives back an isomorphic pair. -/
 noncomputable def conjRefl : X.conj (RingEquiv.refl k) ≃ₐ[RatFunc k] X :=
-  AlgEquiv.ofRingEquiv (f := (conjRingEquiv (RingEquiv.refl k) X).symm) fun x ↦ by
+  AlgEquiv.ofCommutes (e := (conjRingEquiv (RingEquiv.refl k) X).symm) fun x ↦ by
     rw [algebraMap_conj, RingEquiv.symm_apply_apply, RingEquiv.symm_refl,
       RatFunc.mapRingEquiv_refl, RingEquiv.refl_apply]
 
 /-- Conjugating along `σ` and then along `τ` is isomorphic to conjugating along `σ.trans τ`. -/
 noncomputable def conjTrans (τ : k' ≃+* k'') :
     (X.conj σ).conj τ ≃ₐ[RatFunc k''] X.conj (σ.trans τ) :=
-  AlgEquiv.ofRingEquiv
-    (f := (conjRingEquiv τ (X.conj σ)).symm.trans
+  AlgEquiv.ofCommutes
+    (e := (conjRingEquiv τ (X.conj σ)).symm.trans
       ((conjRingEquiv σ X).symm.trans (conjRingEquiv (σ.trans τ) X))) fun x ↦ by
     simp only [RingEquiv.trans_apply, algebraMap_conj, RingEquiv.symm_apply_apply,
       RingEquiv.symm_trans, RatFunc.mapRingEquiv_trans]

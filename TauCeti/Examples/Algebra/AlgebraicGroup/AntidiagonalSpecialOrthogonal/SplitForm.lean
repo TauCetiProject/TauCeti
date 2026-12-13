@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm.Even
+
+/-!
+# Examples of `ker(det) ⊆ O(q_l)` for the split form `q_l`
+
+Checks on the determinant-one subgroup `ker(det) ⊆ O(q)`
+(`TauCeti.QuadraticOrthogonal.detKernelPointsSubgroup`) of the orthogonal group of a quadratic form,
+and on its comparison with `SO_l^J` for the standard split form `q_l`
+(`TauCeti.QuadraticForm.splitForm`).
+
+* For `l = 1`, `ker(det)` is trivial for every form, over every ring; in particular `SO(x²)` over
+  `𝔽₂` is trivial, while `O(x²) = μ₂` there.
+* For `l = 2`, `q₂ = x₀x₁`: over a ring in which `2` is invertible, the points of
+  `ker(det) ⊆ O(q₂) = SO_2^J` are the diagonal matrices `diag(t, t⁻¹)`, the points of `𝔾_m`.
+* For `l = 3`, `q₃ = x₀x₂ + x₁²`: the root map `x_{ε₁}(a) = I + 2a E₀₁ - a E₁₂ - a² E₀₂` has
+  determinant one and preserves `q₃` over every ring, and over a ring in which `2` is invertible
+  its conjugate `δ⁻¹ x_{ε₁}(a) δ` by `δ = diag(2, 1, 1)` is the matrix with rows `(1, a, -a²/2)`,
+  `(0, 1, -a)`, `(0, 0, 1)`, a point of `SO_3^J`; its entry `-a²/2` is why the comparison needs
+  `2` inverted.
+-/
+
+public section
+
+open Matrix
+open TauCeti.QuadraticForm (splitForm splitForm_apply)
+
+namespace TauCeti.AntidiagonalSpecialOrthogonal
+
+/-! ### `l = 1` -/
+
+/-- **`ker(det)` is trivial in rank one**: a `1 × 1` matrix of determinant one is the identity, for
+every quadratic form `q`, over every ring. -/
+example {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (q : _root_.QuadraticForm R (Fin 1 → R)) :
+    QuadraticOrthogonal.detKernelPointsSubgroup R 1 q A = ⊥ := by
+  refine eq_bot_iff.mpr fun g hg ↦ Subgroup.mem_bot.mpr <| Units.ext ?_
+  have hdet := ((QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff g).mp hg).2
+  rw [det_unique] at hdet
+  ext i j
+  fin_cases i; fin_cases j
+  simpa using hdet
+
+/-! ### `l = 2`: `SO(q₂) = 𝔾_m` -/
+
+/-- **The points of `ker(det) ⊆ O(q₂)` are `diag(t, t⁻¹)`**, over a ring in which `2` is
+invertible: through `SO_2^J`, `g J₂ gᵀ = J₂` and `det g = 1` force the off-diagonal entries to
+vanish. -/
+example {A : Type*} [CommRing A] [Invertible (2 : A)] (g : GL (Fin 2) A) :
+    g ∈ QuadraticOrthogonal.detKernelPointsSubgroup ℤ 2 (splitForm ℤ 2) A ↔
+      (g : Matrix (Fin 2) (Fin 2) A) 0 1 = 0 ∧ (g : Matrix (Fin 2) (Fin 2) A) 1 0 = 0 ∧
+        (g : Matrix (Fin 2) (Fin 2) A) 0 0 * (g : Matrix (Fin 2) (Fin 2) A) 1 1 = 1 := by
+  rw [mem_detKernelPointsSubgroup_splitForm_iff_of_even (R := ℤ) even_two, mem_pointsSubgroup_iff]
+  set M := (g : Matrix (Fin 2) (Fin 2) A)
+  have hJ : M * formMatrix A 2 * Mᵀ =
+      !![2 * (M 0 0 * M 0 1), M 0 0 * M 1 1 + M 0 1 * M 1 0;
+        M 0 0 * M 1 1 + M 0 1 * M 1 0, 2 * (M 1 0 * M 1 1)] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_two, formMatrix_apply] <;> ring
+  have hF : formMatrix A 2 = !![0, 1; 1, 0] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [formMatrix_apply]
+  rw [hJ, hF, det_fin_two, ← Matrix.ext_iff]
+  simp only [Fin.forall_fin_two, of_apply, cons_val', cons_val_zero, cons_val_one,
+    empty_val', cons_val_fin_one]
+  have h2 : IsUnit (2 : A) := isUnit_of_invertible 2
+  constructor
+  · rintro ⟨hdet, ⟨h00, h01⟩, -, h11⟩
+    have hab : M 0 0 * M 0 1 = 0 := (h2.mul_right_eq_zero).mp h00
+    have hcd : M 1 0 * M 1 1 = 0 := (h2.mul_right_eq_zero).mp h11
+    -- `ad + bc = 1` and `ad - bc = 1` give `2bc = 0`, so `ad = 1`.
+    have had : M 0 0 * M 1 1 = 1 := by
+      have : (2 : A) * (M 0 1 * M 1 0) = 0 := by linear_combination h01 - hdet
+      have hbc := (h2.mul_right_eq_zero).mp this
+      linear_combination hdet + hbc
+    refine ⟨?_, ?_, had⟩
+    · linear_combination M 1 1 * hab - M 0 1 * had
+    · linear_combination M 0 0 * hcd - M 1 0 * had
+  · rintro ⟨hb, hc, had⟩
+    simp [hb, hc, had]
+
+/-! ### `l = 3`: the root map `x_{ε₁}` -/
+
+/-- The root map `x_{ε₁}(a) = I + 2a E₀₁ - a E₁₂ - a² E₀₂` of `q₃`, as an invertible matrix. -/
+noncomputable def rootMapThree {A : Type*} [CommRing A] (a : A) : GL (Fin 3) A :=
+  GeneralLinearGroup.mk'' !![1, 2 * a, -a ^ 2; 0, 1, -a; 0, 0, 1] (by simp [det_fin_three])
+
+/-- The matrix of `x_{ε₁}(a)`. -/
+@[simp]
+theorem coe_rootMapThree {A : Type*} [CommRing A] (a : A) :
+    (rootMapThree a : Matrix (Fin 3) (Fin 3) A) = !![1, 2 * a, -a ^ 2; 0, 1, -a; 0, 0, 1] := by
+  simp [rootMapThree]
+
+/-- **`x_{ε₁}(a)` is a point of `ker(det) ⊆ O(q₃)`** over every commutative ring: the image of
+`(x₀, x₁, x₂)` is `(x₀ + 2a x₁ - a² x₂, x₁ - a x₂, x₂)`, and
+`(x₀ + 2a x₁ - a² x₂) x₂ + (x₁ - a x₂)² = x₀x₂ + x₁²`. -/
+theorem rootMapThree_mem_detKernelPointsSubgroup {A : Type*} [CommRing A] (a : A) :
+    rootMapThree a ∈ QuadraticOrthogonal.detKernelPointsSubgroup ℤ 3 (splitForm ℤ 3) A := by
+  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mpr ⟨?_, ?_⟩
+  · refine (QuadraticOrthogonal.mem_pointsSubgroup_iff _).mpr fun x ↦ ?_
+    simp only [TauCeti.QuadraticForm.baseChangeForm_splitForm, splitForm_apply, coe_rootMapThree,
+      Fin.sum_univ_three, show Fin.rev (0 : Fin 3) = 2 from rfl,
+      show Fin.rev (1 : Fin 3) = 1 from rfl, show Fin.rev (2 : Fin 3) = 0 from rfl]
+    simp [mulVec, dotProduct, Fin.sum_univ_three]
+    ring
+  · simp [det_fin_three]
+
+/-- **`δ⁻¹ x_{ε₁}(a) δ` has rows `(1, a, -a²/2)`, `(0, 1, -a)`, `(0, 0, 1)`**, over a ring in which
+`2` is invertible. -/
+example {A : Type*} [CommRing A] [Invertible (2 : A)] (a : A) :
+    (((splitDelta A 3)⁻¹ * rootMapThree a * splitDelta A 3 : GL (Fin 3) A) :
+        Matrix (Fin 3) (Fin 3) A) = !![1, a, -(⅟2 * a ^ 2); 0, 1, -a; 0, 0, 1] := by
+  rw [Units.val_mul, Units.val_mul, coe_splitDelta_inv, coe_splitDelta]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [splitScale_apply, Matrix.mul_apply, Fin.sum_univ_three]
+
+/-- **`δ⁻¹ x_{ε₁}(a) δ` is a point of `SO_3^J`**, over a ring in which `2` is invertible, by the
+comparison `SO_3^J ≅ ker(det) ⊆ O(q₃)`. -/
+example {A : Type*} [CommRing A] [Invertible (2 : A)] (a : A) :
+    (splitDelta A 3)⁻¹ * rootMapThree a * splitDelta A 3 ∈ pointsSubgroup 3 A :=
+  (mem_detKernelPointsSubgroup_splitForm_iff (R := ℤ) _).mp
+    (rootMapThree_mem_detKernelPointsSubgroup a)
+
+end TauCeti.AntidiagonalSpecialOrthogonal

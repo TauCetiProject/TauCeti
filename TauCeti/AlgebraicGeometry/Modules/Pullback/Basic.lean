@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalIsomorphism
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Refinement
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.CategoryTheory.Adjunction.Mates
@@ -18,6 +20,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Composition
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Pullback and restriction of modules on schemes
@@ -59,7 +62,9 @@ local data on the preimage cover.
   of the pullback pseudofunctor, on components;
 * `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq`: the comparison `t^* r^* ≅ l^* b^*`
   of composite pullbacks around a commutative square, and
-  `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId`: `f^* g^* ≅ 𝟭` for a section `f` of `g`;
+  `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId`: `f^* g^* ≅ 𝟭` for a section `f` of `g`,
+  with `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId_inv_app_comp_pullback_map_eq`
+  computing the pullback of a morphism along a composite section in two steps;
 * `AlgebraicGeometry.Scheme.Hom.pullbackIsoPushforwardInv`: along an isomorphism of schemes,
   pullback is direct image along the inverse, and
   `AlgebraicGeometry.Scheme.Modules.isEquivalence_pullback` shows it is an equivalence;
@@ -67,6 +72,8 @@ local data on the preimage cover.
   `(f ≫ g)^* ⊣ (f ≫ g)_*` through the units of `g` and `f`, and
   `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardCongr_hom_app_pushforwardId_hom_app` the
   unit along a morphism equal to the identity;
+* `pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm`: transposing along `r` and
+  then along `t` across a commutative square `t ≫ r = l ≫ b`;
 * `AlgebraicGeometry.Scheme.Modules.pushforwardToPullback`: for a section `s` of `p`, the morphism
   `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
   computing it on the unit of `p^* ⊣ p_*`;
@@ -83,6 +90,10 @@ local data on the preimage cover.
   `AlgebraicGeometry.Scheme.Modules.pullback_δ`;
 * `AlgebraicGeometry.Scheme.Modules.isIso_pullback_δ`: pullback preserves tensor products of
   arbitrary module sheaves;
+* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom`: the canonical projection morphism
+  `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`, natural in both factors, whose adjoint transpose is the tensor
+  comparison of pullback followed by the counit
+  (`AlgebraicGeometry.Scheme.Hom.homEquiv_symm_tensorPushforwardHom`);
 * `AlgebraicGeometry.Scheme.Modules.pullbackBraided`: pullback is strong symmetric monoidal on
   all module sheaves, with unit comparison computed by
   `AlgebraicGeometry.Scheme.Modules.pullback_ε`;
@@ -129,6 +140,9 @@ local data on the preimage cover.
 
 * The Stacks Project, *Sheaves of Modules*, sections *Quasi-coherent modules*, *Modules of finite
   type*, *Modules of finite presentation* and *Locally free sheaves*.
+* The canonical projection morphism is adapted from
+  [QPainleve's projection formula](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/VectorBundle/ProjectionFormula.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -302,6 +316,43 @@ lemma pullbackCompIsoId_inv_app {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 
       (pullbackId X).inv.app M ≫ (pullbackCongr h).inv.app M ≫ (pullbackComp f g).inv.app M :=
   (rfl)
 
+/-- For equal sections `s = s'` of `p`, the identifications `M ≅ s^* p^* M` and `M ≅ s'^* p^* M`
+agree through `s^* = s'^*`. -/
+@[reassoc]
+lemma pullbackCompIsoId_inv_app_pullbackCongr_hom_app {s s' : X ⟶ Y} {p : Y ⟶ X} (h : s = s')
+    (hs : s ≫ p = 𝟙 X) (hs' : s' ≫ p = 𝟙 X) (M : X.Modules) :
+    (pullbackCompIsoId hs).inv.app M ≫ (pullbackCongr h).hom.app ((pullback p).obj M) =
+      (pullbackCompIsoId hs').inv.app M := by
+  subst h
+  simp [pullbackCongr]
+
+/-- **Pulling a morphism back along a composite section.** Let `m : P ⟶ Q` be a morphism over `T`,
+with structure morphisms `p : Q ⟶ T` and `p' = m ≫ p`, and let `r` be a section of `p'`, so that
+`r ≫ m` is a section of `p`. Suppose that the pullback along `m` of `u : p^* M ⟶ O`, followed by
+`ψ`, is `p'^* φ` followed by an isomorphism `u'`, for a morphism `φ : M ⟶ N`. Then pulling `u`
+back along `r ≫ m` and following it by `r^* (ψ ≫ u'⁻¹)` gives `φ`, through the identifications
+`M ≅ (r ≫ m)^* p^* M` and `r^* p'^* N ≅ N`. -/
+lemma pullbackCompIsoId_inv_app_comp_pullback_map_eq {T P Q : Scheme.{u}} {r : T ⟶ P}
+    {m : P ⟶ Q} {p : Q ⟶ T} {p' : P ⟶ T} (hm : m ≫ p = p') (hr : r ≫ p' = 𝟙 T)
+    (hs : (r ≫ m) ≫ p = 𝟙 T) {M N : T.Modules} {O : Q.Modules} {O' : P.Modules} (φ : M ⟶ N)
+    (u : (pullback p).obj M ⟶ O) (ψ : (pullback m).obj O ⟶ O') (u' : (pullback p').obj N ⟶ O')
+    [IsIso u']
+    (hM : (pullbackComp m p).inv.app M ≫ (pullback m).map u ≫ ψ =
+      (pullbackCongr hm).hom.app M ≫ (pullback p').map φ ≫ u') :
+    (pullbackCompIsoId hs).inv.app M ≫ (pullback (r ≫ m)).map u ≫
+        (pullbackComp r m).inv.app O ≫ (pullback r).map (ψ ≫ inv u') ≫
+          (pullbackCompIsoId hr).hom.app N = φ := by
+  have h2 : (pullback m).map u ≫ ψ =
+      (pullbackComp m p).hom.app M ≫ (pullbackCongr hm).hom.app M ≫ (pullback p').map φ ≫ u' := by
+    rw [← hM, Iso.hom_inv_id_app_assoc]
+  have h1 := (pullbackComp r m).inv.naturality u
+  have h3 := (pullbackCompIsoId hr).hom.naturality φ
+  dsimp only [Functor.comp_map, Functor.id_map] at h1 h3
+  rw [reassoc_of% h1, ← Functor.map_comp_assoc, reassoc_of% h2, IsIso.hom_inv_id,
+    Category.comp_id, Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc, h3]
+  subst hm
+  simp [pullbackCongr, pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc]
+
 end Coherence
 
 section IsIso
@@ -334,11 +385,7 @@ variable {Z : Scheme.{u}}
 /-- Pullback along a morphism of schemes preserves the structure sheaf: `f^* 𝒪_Y ≅ 𝒪_X`, the
 isomorphism being Mathlib's comparison `SheafOfModules.pullbackObjUnitToUnit`. -/
 def pullbackObjUnitIso (f : X ⟶ Y) : (pullback f).obj (𝟙_ Y.Modules) ≅ 𝟙_ X.Modules :=
-  -- Instance search does not find Mathlib's `IsIso` instance for `pullbackObjUnitToUnit`, so it
-  -- is passed explicitly.
-  have : IsIso (SheafOfModules.pullbackObjUnitToUnit f.toRingCatSheafHom) :=
-    SheafOfModules.instIsIsoPullbackObjUnitToUnitOfFinal _
-  @asIso _ _ _ _ (SheafOfModules.pullbackObjUnitToUnit f.toRingCatSheafHom) this
+  TauCeti.SheafOfModules.pullbackObjUnitIso f.toRingCatSheafHom
 
 /-- The hom of `pullbackObjUnitIso` is Mathlib's structure sheaf comparison map. -/
 @[simp]
@@ -364,6 +411,37 @@ lemma unitToPushforwardObjUnit_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
   ext U
   rfl
 
+/-- The canonical restriction–pullback comparison on the structure sheaf agrees with the
+canonical identification of its restriction with the structure sheaf of the open subscheme. -/
+theorem restrictFunctorIsoPullback_unit {X Y : Scheme.{u}} (j : X ⟶ Y)
+    [IsOpenImmersion j] :
+    (Scheme.Modules.restrictFunctorIsoPullback j).hom.app
+        (𝟙_ Y.Modules) ≫ (Scheme.Modules.pullbackObjUnitIso j).hom =
+      (Scheme.Modules.restrictUnitIso j).hom := by
+  apply ((Scheme.Modules.restrictAdjunction j).homEquiv _ _).injective
+  rw [Adjunction.homEquiv_unit, Functor.map_comp, ← Category.assoc,
+    Scheme.Modules.restrictFunctorIsoPullback, Adjunction.unit_leftAdjointUniq_hom_app,
+    ← Adjunction.homEquiv_unit,
+    Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom]
+  rw [Adjunction.homEquiv_unit]
+  ext U s
+  -- Both transposes act on structure-sheaf sections by the open immersion's ring map.
+  change j.app U s = (j.appIso (j ⁻¹ᵁ U)).hom
+    (Y.presheaf.map (homOfLE (Set.image_preimage_subset j U.carrier)).op s)
+  rw [← j.app_appIso_inv U]
+  exact (Iso.inv_hom_id_apply (j.appIso (j ⁻¹ᵁ U)) (j.app U s)).symm
+
+/-- Along an open immersion `j`, transposing `x : M ⟶ j_* N` along `j^* ⊣ j_*` and reading the
+result on the restriction `M|_X ≅ j^* M` is transposing `x` along the restriction adjunction. -/
+lemma restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm {X Y : Scheme.{u}} (j : X ⟶ Y)
+    [IsOpenImmersion j] {M : Y.Modules} {N : X.Modules} (x : M ⟶ (pushforward j).obj N) :
+    (restrictFunctorIsoPullback j).hom.app M ≫
+        ((pullbackPushforwardAdjunction j).homEquiv _ _).symm x =
+      ((restrictAdjunction j).homEquiv _ _).symm x := by
+  rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, restrictFunctorIsoPullback,
+    ← Adjunction.leftAdjointUniq_hom_app_counit (restrictAdjunction j)
+      (pullbackPushforwardAdjunction j), NatTrans.naturality_assoc]
+
 /-- Along the identity, `𝟙^* 𝒪_X ≅ 𝒪_X` is the identity isomorphism of pullback. -/
 lemma pullbackObjUnitIso_id (X : Scheme.{u}) :
     (pullbackObjUnitIso (𝟙 X)).hom = (pullbackId X).hom.app _ := by
@@ -373,6 +451,23 @@ lemma pullbackObjUnitIso_id (X : Scheme.{u}) :
   -- On each open, `pushforwardId` and `(𝟙 X).toRingCatSheafHom` act as identities.
   ext U
   rfl
+
+/-- Transposing a composite through two successive pullbacks gives the composite of the
+successive adjunction transposes, followed by the pushforward composition isomorphism. -/
+lemma pullbackPushforwardAdjunction_homEquiv_comp {g : Y ⟶ Z} {f : X ⟶ Y}
+    {A : Z.Modules} {B : Y.Modules} {C D : X.Modules}
+    (a : (pullback g).obj A ⟶ B) (b : (pullback f).obj B ⟶ C) (c : C ⟶ D) :
+    (pullbackPushforwardAdjunction (f ≫ g)).homEquiv A D
+      ((pullbackComp f g).inv.app A ≫ (pullback f).map a ≫ b ≫ c) =
+      ((pullbackPushforwardAdjunction g).homEquiv A B a ≫
+        (pushforward g).map ((pullbackPushforwardAdjunction f).homEquiv B C b ≫
+          (pushforward f).map c)) ≫ (pushforwardComp f g).hom.app D := by
+  rw [← Adjunction.homEquiv_conjugateEquiv
+    ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f)),
+    conjugateEquiv_pullbackComp_inv]
+  simp only [Adjunction.comp_homEquiv, Equiv.trans_apply]
+  rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right,
+    Adjunction.homEquiv_naturality_right]
 
 /-- The isomorphism `(f ≫ g)^* 𝒪_Z ≅ 𝒪_X` is the composite of `f^* (g^* 𝒪_Z ≅ 𝒪_Y)` and
 `f^* 𝒪_Y ≅ 𝒪_X`, through the composition isomorphism of pullback. -/
@@ -414,6 +509,17 @@ lemma pullbackObjUnitIso_congr {f g : X ⟶ Y} (hf : f = g) :
   simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app,
     Category.id_comp]
 
+/-- The inverse identification of a pulled-back structure sheaf is compatible with the
+comparison of iterated pullback along `f`, `g` with pullback along `h = f ≫ g`. -/
+@[reassoc]
+lemma pullbackObjUnitIso_inv_comp_congr (f : X ⟶ Y) (g : Y ⟶ Z) {h : X ⟶ Z}
+    (w : f ≫ g = h) :
+    (pullbackObjUnitIso f).inv ≫ (pullback f).map (pullbackObjUnitIso g).inv ≫
+        (pullbackComp f g ≪≫ pullbackCongr w).hom.app (𝟙_ Z.Modules) =
+      (pullbackObjUnitIso h).inv := by
+  subst w
+  simpa [pullbackCongr] using pullbackObjUnitIso_inv_comp f g
+
 /-- Pulling back along `f : X ⟶ Y` a function `a ≫ b` on `Y`, factored through `g^* M`, is the
 composite of the pulled-back factors, after the identifications `f^* 𝒪_Y ≅ 𝒪_X` and
 `f^* g^* M ≅ h^* M` for `h = f ≫ g`. -/
@@ -449,6 +555,100 @@ lemma unit_comp_pushforward_map_pullbackComp_inv_app (f : X ⟶ Y) (g : Y ⟶ Z)
   rw [conjugateEquiv_pullbackComp_inv] at h
   rw [← h, Adjunction.comp_unit_app, Category.assoc]
   rfl
+
+/-- Transposing `x : M ⟶ f_* N`, read in `f'_* N` for `f = f'`, along `f'^* ⊣ f'_*` is transposing
+`x` along `f^* ⊣ f_*`, read on `f'^* M = f^* M`. -/
+lemma pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app {f f' : X ⟶ Y}
+    (e : f = f') {M : Y.Modules} {N : X.Modules} (x : M ⟶ (pushforward f).obj N) :
+    ((pullbackPushforwardAdjunction f').homEquiv _ _).symm (x ≫ (pushforwardCongr e).hom.app N) =
+      (pullbackCongr e).inv.app M ≫ ((pullbackPushforwardAdjunction f).homEquiv _ _).symm x := by
+  subst e
+  have : (pushforwardCongr (rfl : f = f)).hom.app N = 𝟙 _ :=
+    Scheme.Modules.hom_ext _ _ fun U ↦ by simp
+  simp [this, pullbackCongr]
+
+variable {W : Scheme.{u}} in
+/-- **Transposing across a commutative square.** Let `t ≫ r = l ≫ b`. A morphism
+`M ⟶ r_* t_* N` assembled from `x : M ⟶ b_* M'` and `y : M' ⟶ l_* N` through
+`b_* l_* = (l ≫ b)_* = (t ≫ r)_* = r_* t_*` transposes, along `r` and then along `t`, to the
+transpose of `x` pulled back along `l`, followed by the transpose of `y`, read through
+`t^* r^* ≅ (t ≫ r)^* = (l ≫ b)^* ≅ l^* b^*`. -/
+lemma pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm {t : W ⟶ X} {r : X ⟶ Z}
+    {l : W ⟶ Y} {b : Y ⟶ Z} (sq : t ≫ r = l ≫ b) {M : Z.Modules} {M' : Y.Modules}
+    {N : W.Modules} (x : M ⟶ (pushforward b).obj M') (y : M' ⟶ (pushforward l).obj N) :
+    ((pullbackPushforwardAdjunction t).homEquiv _ _).symm
+        (((pullbackPushforwardAdjunction r).homEquiv _ _).symm
+          (x ≫ (pushforward b).map y ≫ (pushforwardComp l b).hom.app N ≫
+            (pushforwardCongr sq.symm).hom.app N ≫ (pushforwardComp t r).inv.app N)) =
+      (pullbackComp t r).hom.app M ≫ (pullbackCongr sq.symm).inv.app M ≫
+        (pullbackComp l b).inv.app M ≫
+          (pullback l).map (((pullbackPushforwardAdjunction b).homEquiv _ _).symm x) ≫
+            ((pullbackPushforwardAdjunction l).homEquiv _ _).symm y := by
+  -- Transposing along `g` and then along `f` is transposing along `f ≫ g`.
+  have hcomp {A B : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ Z) {N' : A.Modules}
+      (γ : M ⟶ (pushforward g).obj ((pushforward f).obj N')) :
+      ((pullbackPushforwardAdjunction f).homEquiv _ _).symm
+          (((pullbackPushforwardAdjunction g).homEquiv _ _).symm γ) =
+        (pullbackComp f g).hom.app M ≫
+          ((pullbackPushforwardAdjunction (f ≫ g)).homEquiv _ _).symm
+            (γ ≫ (pushforwardComp f g).hom.app N') := by
+    rw [← Iso.app_hom, ← Iso.inv_comp_eq, Iso.app_inv, Equiv.eq_symm_apply,
+      TauCeti.AlgebraicGeometry.homEquiv_pullbackComp, Adjunction.comp_homEquiv,
+      Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  rw [hcomp]
+  simp only [Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
+  rw [← Category.assoc, ← Category.assoc,
+    pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app,
+    ← Iso.inv_hom_id_app_assoc (pullbackComp l b) M
+      (((pullbackPushforwardAdjunction (l ≫ b)).homEquiv _ _).symm _),
+    ← hcomp, Adjunction.homEquiv_naturality_right_symm,
+    Adjunction.homEquiv_naturality_left_symm]
+
+variable {W : Scheme.{u}} in
+/-- Let `t ≫ r = l ≫ b`. If `c : M ⟶ r_* t_* N` is assembled from `x : M ⟶ b_* M'` and
+`y : M' ⟶ l_* N` through `b_* l_* = (l ≫ b)_* = (t ≫ r)_* = r_* t_*`, and the transposes of `x` and
+`y` are isomorphisms, then so is the transpose of `c` along `r` and then along `t`. -/
+lemma isIso_homEquiv_symm_homEquiv_symm_of_comm {t : W ⟶ X} {r : X ⟶ Z}
+    {l : W ⟶ Y} {b : Y ⟶ Z} (sq : t ≫ r = l ≫ b) {M : Z.Modules} {M' : Y.Modules}
+    {N : W.Modules} {c : M ⟶ (pushforward r).obj ((pushforward t).obj N)}
+    {x : M ⟶ (pushforward b).obj M'} {y : M' ⟶ (pushforward l).obj N}
+    (hc : c = x ≫ (pushforward b).map y ≫ (pushforwardComp l b).hom.app N ≫
+        (pushforwardCongr sq.symm).hom.app N ≫ (pushforwardComp t r).inv.app N)
+    (hx : IsIso (((pullbackPushforwardAdjunction b).homEquiv _ _).symm x))
+    (hy : IsIso (((pullbackPushforwardAdjunction l).homEquiv _ _).symm y)) :
+    IsIso (((pullbackPushforwardAdjunction t).homEquiv _ _).symm
+        (((pullbackPushforwardAdjunction r).homEquiv _ _).symm c)) := by
+  subst hc
+  rw [pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm sq]
+  infer_instance
+
+/-- Over an open on which a scheme morphism is an isomorphism, its pullback unit is
+an isomorphism on sections. -/
+theorem isIso_unit_app_app_of_isIso_morphismRestrict (π : X ⟶ Y) (M : Y.Modules)
+    {U V : Y.Opens} [IsIso (π ∣_ U)] (hVU : V ≤ U) :
+    IsIso (((pullbackPushforwardAdjunction π).unit.app M).app V) := by
+  let a := (π ⁻¹ᵁ U).ι
+  have hV : V ≤ (a ≫ π).opensRange := by
+    rw [π.opensRange_preimage_ι_comp U]
+    exact hVU
+  have hq := isIso_unit_app_app_of_le_opensRange (a ≫ π) M hV
+  have ha : π ⁻¹ᵁ V ≤ a.opensRange := by simpa [a] using π.preimage_mono hVU
+  have hι := isIso_unit_app_app_of_le_opensRange a ((pullback π).obj M) ha
+  have hPullback := Hom.isIso_iff_isIso_app.mp ((pullbackComp a π).app M).isIso_inv
+    ((a ≫ π) ⁻¹ᵁ V)
+  have hPushforward := Hom.isIso_iff_isIso_app.mp
+    ((pushforwardComp a π).app ((pullback a).obj ((pullback π).obj M))).isIso_hom V
+  have hc := congrArg (fun f ↦ f.app V)
+    (unit_comp_pushforward_map_pullbackComp_inv_app a π M)
+  simp only [Hom.comp_app, pushforward_map_app] at hc
+  let unit := ((pullbackPushforwardAdjunction π).unit.app M).app V
+  let comparison :=
+    ((pushforward π).map ((pullbackPushforwardAdjunction a).unit.app ((pullback π).obj M)) ≫
+      (pushforwardComp a π).hom.app _).app V
+  have : IsIso (unit ≫ comparison) :=
+    (congrArg (fun f ↦ IsIso f) hc).mp (IsIso.comp_isIso' hq hPullback)
+  have : IsIso comparison := IsIso.comp_isIso' hι hPushforward
+  exact IsIso.of_isIso_comp_right unit comparison
 
 /-- The unit of the pullback-pushforward adjunction of a morphism `e` equal to the identity is the
 identification `M ≅ (𝟙 X)^* M = e^* M`, read through `e_* = (𝟙 X)_* = 𝟭`. -/
@@ -601,6 +801,62 @@ instance : IsIso (Functor.OplaxMonoidal.η (pullback f)) := by
 @[simp]
 lemma pullback_ε : Functor.LaxMonoidal.ε (pullback f) = (pullbackObjUnitIso f).inv :=
   SheafOfModules.pullback_ε f.toRingCatSheafHom
+
+/-- The canonical projection morphism `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`: the adjunction unit
+`M ⟶ f_* f^* M` tensored with `f_* N`, followed by the tensor comparison of `f_*`. -/
+def _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom (M : Y.Modules) (N : X.Modules) :
+    M ⊗ (pushforward f).obj N ⟶ (pushforward f).obj ((pullback f).obj M ⊗ N) :=
+  (pullbackPushforwardAdjunction f).unit.app M ▷ (pushforward f).obj N ≫
+    Functor.LaxMonoidal.μ (pushforward f) ((pullback f).obj M) N
+
+/-- The canonical projection morphism is the adjunction unit followed by the tensor comparison of
+direct image. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_def (M : Y.Modules)
+    (N : X.Modules) :
+    f.tensorPushforwardHom M N =
+      (pullbackPushforwardAdjunction f).unit.app M ▷ (pushforward f).obj N ≫
+        Functor.LaxMonoidal.μ (pushforward f) ((pullback f).obj M) N := (rfl)
+
+/-- The transpose of the projection morphism is the pullback tensor comparison followed
+by the counit on the second factor. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.homEquiv_symm_tensorPushforwardHom (M : Y.Modules)
+    (N : X.Modules) :
+    ((pullbackPushforwardAdjunction f).homEquiv _ _).symm (f.tensorPushforwardHom M N) =
+      Functor.OplaxMonoidal.δ (pullback f) M ((pushforward f).obj N) ≫
+        (pullback f).obj M ◁ (pullbackPushforwardAdjunction f).counit.app N := by
+  let adj := pullbackPushforwardAdjunction f
+  apply (adj.homEquiv _ _).injective
+  rw [Equiv.apply_symm_apply]
+  have h := adj.homEquiv_δ_comp_tensorHom_comp (𝟙 ((pullback f).obj M))
+    (adj.counit.app N) (𝟙 ((pullback f).obj M ⊗ N))
+  dsimp only [Functor.id_obj] at h
+  have hc : adj.homEquiv ((pushforward f).obj N) N (adj.counit.app N) = 𝟙 _ := by
+    rw [← adj.homEquiv_symm_id, Equiv.apply_symm_apply]
+  rw [(pushforward f).map_id, Category.comp_id] at h
+  simpa only [Scheme.Hom.tensorPushforwardHom_def, id_tensorHom, Category.comp_id,
+    adj.homEquiv_id, hc, tensorHom_id] using h.symm
+
+/-- The projection morphism is natural in the factor on the target scheme. -/
+@[reassoc]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_naturality_left
+    {M M' : Y.Modules} (a : M ⟶ M') (N : X.Modules) :
+    a ▷ (pushforward f).obj N ≫ f.tensorPushforwardHom M' N =
+      f.tensorPushforwardHom M N ≫ (pushforward f).map ((pullback f).map a ▷ N) := by
+  rw [Scheme.Hom.tensorPushforwardHom_def, Scheme.Hom.tensorPushforwardHom_def, Category.assoc,
+    ← comp_whiskerRight_assoc, ← (pullbackPushforwardAdjunction f).unit_naturality a,
+    comp_whiskerRight_assoc, Functor.LaxMonoidal.μ_natural_left]
+
+/-- The projection morphism is natural in the factor on the source scheme. -/
+@[reassoc]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_naturality_right
+    (M : Y.Modules) {N N' : X.Modules} (b : N ⟶ N') :
+    M ◁ (pushforward f).map b ≫ f.tensorPushforwardHom M N' =
+      f.tensorPushforwardHom M N ≫ (pushforward f).map ((pullback f).obj M ◁ b) := by
+  rw [Scheme.Hom.tensorPushforwardHom_def, Scheme.Hom.tensorPushforwardHom_def, Category.assoc,
+    whisker_exchange_assoc]
+  dsimp only [Functor.comp_obj]
+  rw [Functor.LaxMonoidal.μ_natural_right]
 
 variable {Z : Scheme.{u}} (g : Y ⟶ Z)
 

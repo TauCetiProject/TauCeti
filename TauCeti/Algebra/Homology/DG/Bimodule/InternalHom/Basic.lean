@@ -313,7 +313,7 @@ theorem differential_ofCochains (p : ℤ)
   have hf : (coeLM ∘ₗ (grading 𝒜 B ℳ 𝒩 p).subtype).codRestrict _ (fun g ↦ g.property)
       ⟨ofCochains 𝒜 p f, ofCochains_mem_grading p f⟩ = f :=
     Subtype.ext ((LinearMap.codRestrict_apply _ _ _).trans (coeLM_ofCochains (𝒜 := 𝒜) p f))
-  rw [differential, LinearMap.comp_apply, LinearEquiv.coe_coe, h, DirectSum.toModule_lof,
+  rw [differential, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, DirectSum.toModule_lof,
     LinearMap.comp_apply, LinearMap.comp_apply, hf]
 
 /-- The differential of the internal Hom on a homogeneous map `f` of degree `p` is the graded
@@ -465,8 +465,8 @@ noncomputable def rightMul : N →ₗ[R] InternalHom ℬ B ℬ 𝒩 :=
 lemma. -/
 theorem rightMul_coe {q : ℤ} (n : 𝒩 q) :
     rightMul ℬ 𝒩 (n : N) = ofCochains ℬ q ((dgYonedaCochainEquiv (𝒜 := ℬ) (ℳ := 𝒩) q).symm n) := by
-  rw [rightMul, LinearMap.comp_apply, LinearEquiv.coe_coe, decomposeLinearEquiv_apply_coe,
-    DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [rightMul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, decomposeLinearEquiv_apply_coe,
+    DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 @[simp]
 theorem rightMul_apply (n : N) (b : B) : rightMul ℬ 𝒩 n b = op b • n := by

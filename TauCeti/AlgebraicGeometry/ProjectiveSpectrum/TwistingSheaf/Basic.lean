@@ -538,6 +538,12 @@ theorem sectionsLinearEquivTwistingSheafZero_apply_apply (U : (Proj 𝒜).Opens)
     (x : U) : (sectionsLinearEquivTwistingSheafZero 𝒜 U a).val x = (a.val x).val :=
   (rfl)
 
+/-- The comparison of the structure sheaf with `𝒪(0)` commutes with restriction of sections. -/
+theorem sectionsLinearEquivTwistingSheafZero_res (i : V ⟶ U) (a : Γ(Proj 𝒜, U)) :
+    sectionsLinearEquivTwistingSheafZero 𝒜 V ((Proj 𝒜).presheaf.map i.op a) =
+      (twistingSheaf 𝒜 0).presheaf.map i.op (sectionsLinearEquivTwistingSheafZero 𝒜 U a) :=
+  (rfl)
+
 /-- The inverse of the degree-zero comparison preserves the value in each localization. -/
 @[simp]
 theorem sectionsLinearEquivTwistingSheafZero_symm_apply_val (U : (Proj 𝒜).Opens)

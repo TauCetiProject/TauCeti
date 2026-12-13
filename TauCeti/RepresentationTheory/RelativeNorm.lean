@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Coset
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Module.NatInt
+import TauCeti.GroupTheory.FiniteAbelian.SubgroupAverage
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Intertwining
@@ -76,6 +77,9 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   transfer commutes with a map of representations along a group isomorphism carrying `H` to `H'`.
 * `Representation.relTransfer_relTransfer_sub_relTransfer_mem`: modulo the augmentation submodule
   of `K` the relative transfer is transitive along a tower `K ≤ H ≤ G`.
+* `Representation.sum_inv_relNorm_apply`: finite Fourier inversion for representations `σ`, `τ`
+  of commutative groups commuting up to a bicharacter: conjugating the relative norm of `σ` by
+  `τ(b)` and summing over `b` recovers `[K_Q : N_Q]` times the vector.
 
 ## References
 
@@ -229,19 +233,13 @@ vector `x`, the relative norm of `H'` is `[H : H']` times the relative norm of `
 theorem relNorm_apply_eq_relIndex_nsmul_relNorm_apply {H' : Subgroup G} [Fintype (G ⧸ H')]
     (hle : H' ≤ H) {x : V} (hx : ∀ h : H, ρ h x = x) :
     relNorm ρ H' x = H'.relIndex H • relNorm ρ H x := by
-  have : H'.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  have : H.FiniteIndex := Subgroup.finiteIndex_of_le hle
   -- Let `G` act on `V` through `ρ`, so that `g • y` is `ρ g y` by definition.
   let _ : MulAction G V := MulAction.compHom V ρ
   have hsmul (g : G) (y : V) : g • y = ρ g y := rfl
   have key := Subgroup.sum_out_smul_eq_relIndex_nsmul hle (m := x) fun h hh ↦
     (hsmul h x).trans (hx ⟨h, hh⟩)
   simp only [hsmul] at key
-  -- `key` sums over the instances `Subgroup.fintypeQuotientOfFiniteIndex`; any two `Fintype`
-  -- instances on a type are equal, so replace the given ones by them.
-  have e' : ‹Fintype (G ⧸ H')› = Subgroup.fintypeQuotientOfFiniteIndex := Subsingleton.elim _ _
-  have e : ‹Fintype (G ⧸ H)› = Subgroup.fintypeQuotientOfFiniteIndex := Subsingleton.elim _ _
-  rw [relNorm_apply, relNorm_apply, e', e, key]
+  rw [relNorm_apply, relNorm_apply, key]
 
 /-- **The normalized relative norm does not depend on the subgroup.** For subgroups `H' ≤ H` with
 `[G : H']` invertible and an `H`-fixed vector `x`, dividing the relative norm by the index gives
@@ -455,5 +453,44 @@ theorem relTransfer_relTransfer_sub_relTransfer_mem {K : Subgroup G} (hKH : K �
 end Coinvariants
 
 end Ring
+
+/-! ### Finite Fourier inversion for operators commuting up to a bicharacter -/
+
+section Fourier
+
+variable {k E P Q : Type*} [Field k] [AddCommGroup E] [Module k E] [CommGroup P] [CommGroup Q]
+  {σ : Representation k P E} {τ : Representation k Q E} {c : P → Q →* k}
+  {KP NP : Subgroup P} {KQ NQ : Subgroup Q}
+  [Fintype (KP ⧸ NP.subgroupOf KP)] [Fintype (KQ ⧸ NQ.subgroupOf KQ)]
+
+/-- **Finite Fourier inversion.** Let `σ` and `τ` be representations of commutative groups `P` and
+`Q` on the same space with `σ(p) τ(q) = c (p, q) τ(q) σ(p)`. Let `N_P ≤ K_P` and `N_Q ≤ K_Q` be
+pairs of subgroups of finite index for which `c` is trivial on `N_P × K_Q` and on `K_P × N_Q`, and
+such that `N_P` is the subgroup of `K_P` orthogonal to `K_Q`. For `v` fixed by `σ(N_P)`,
+`∑_{b ∈ K_Q / N_Q} τ(b)⁻¹ ∑_{a ∈ K_P / N_P} σ(a) τ(b) v = [K_Q : N_Q] v`. -/
+theorem sum_inv_relNorm_apply
+    (hc : ∀ p q (ξ : E), σ p (τ q ξ) = c p q • τ q (σ p ξ))
+    (h₁ : ∀ p ∈ NP, ∀ q ∈ KQ, c p q = 1) (h₂ : ∀ p ∈ KP, ∀ q ∈ NQ, c p q = 1)
+    (h₃ : ∀ p ∈ KP, (∀ q ∈ KQ, c p q = 1) → p ∈ NP) {v : E} (hv : ∀ p ∈ NP, σ p v = v) :
+    ∑ b : KQ ⧸ NQ.subgroupOf KQ,
+        τ (b.out : Q)⁻¹ (relNorm (σ.comp KP.subtype) (NP.subgroupOf KP) (τ (b.out : Q) v)) =
+      Fintype.card (KQ ⧸ NQ.subgroupOf KQ) • v := by
+  classical
+  have hconj (p : P) (q : Q) : τ q⁻¹ (σ p (τ q v)) = c p q • σ p v := by
+    rw [hc, map_smul, inv_self_apply]
+  -- The trivial coset is the only one whose representative is orthogonal to `K_Q`.
+  have hone (a : KP ⧸ NP.subgroupOf KP) : (∀ q ∈ KQ, c (a.out : P) q = 1) ↔ a = 1 := by
+    conv_rhs => rw [← QuotientGroup.out_eq' a]
+    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+    exact ⟨h₃ _ a.out.property, fun h q hq ↦ h₁ _ h q hq⟩
+  simp_rw [relNorm_apply, map_sum, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+    hconj]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_smul, MonoidHom.sum_quotient_subgroupOf_out _ (h₂ _ (Subtype.prop _)),
+    hone, ite_smul, zero_smul, Finset.sum_ite_eq' Finset.univ (1 : KP ⧸ NP.subgroupOf KP),
+    Finset.mem_univ, ite_true, Nat.cast_smul_eq_nsmul]
+  rw [hv _ (h₃ _ (Subtype.prop _) ((hone 1).2 rfl))]
+
+end Fourier
 
 end Representation

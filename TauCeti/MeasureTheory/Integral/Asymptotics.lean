@@ -11,6 +11,8 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Integrability from asymptotics at infinity and at an endpoint
@@ -33,6 +35,14 @@ hypothesis of Watson's lemma `Asymptotics.hasAsymptoticExpansion_laplace`.
 A function `h` locally integrable on `(0, ∞)` with `h(τ) = O(τ^(-b))` at `+∞` gives integrable
 tails `τ ↦ (τ - u)^i h(τ)` on `(s, ∞)`, `s > 0`, whenever `i + 1 < b`
 (`TauCeti.integrableOn_Ioi_sub_pow_smul`).
+
+A locally integrable exponential weight with sufficient logarithmic growth is integrable on `ℝ`
+(`TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`).
+
+A function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on `(a, ∞)`
+whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`), while for `0 < p < ∞` a function
+bounded below by a positive constant at `+∞` lies in no such `Lᵖ`
+(`Asymptotics.IsBigO.not_memLp_Ioi`).
 -/
 
 public section
@@ -70,8 +80,34 @@ end MeasureTheory
 
 namespace TauCeti
 
-open Asymptotics Filter MeasureTheory Set
-open scoped Topology
+open Asymptotics Filter _root_.MeasureTheory Set
+open scoped Topology ENNReal
+
+/-- A locally integrable weighted factor with sufficient logarithmic growth is integrable,
+including when the exponential coefficient is zero. -/
+theorem integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth {p a c : ℝ} {V : ℝ → ℝ}
+    (ha : 0 ≤ a) (hq : p - a * c < -1)
+    (hloc : LocallyIntegrable (fun x : ℝ => (1 + |x|) ^ p * Real.exp (-a * V x)) volume)
+    (hGrowth : ∀ᶠ x in Filter.comap abs Filter.atTop, c * Real.log |x| ≤ V x) :
+    Integrable (fun x : ℝ => (1 + |x|) ^ p * Real.exp (-a * V x)) volume := by
+  let q : ℝ := p - a * c
+  have hmajor : Integrable (fun x : ℝ => (1 + |x|) ^ q) volume := by
+    have hdim : (Module.finrank ℝ ℝ : ℝ) < -q := by
+      simp only [Module.finrank_self, Nat.cast_one]
+      dsimp [q]
+      linarith
+    simpa only [Real.norm_eq_abs, neg_neg] using
+      (integrable_one_add_norm (E := ℝ) (μ := volume) hdim)
+  have hbig : (fun x : ℝ => (1 + |x|) ^ p * Real.exp (-a * V x)) =O[Filter.comap abs atTop]
+      (fun x : ℝ => (1 + |x|) ^ q) := by
+    apply Asymptotics.IsBigO.of_bound (2 ^ max (a * c) 0)
+    filter_upwards [hGrowth, Filter.tendsto_comap.eventually (Filter.eventually_ge_atTop 1)]
+      with x hxGrowth hx
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), Real.norm_eq_abs,
+      abs_of_nonneg (Real.rpow_nonneg (by positivity) q)]
+    exact one_add_abs_rpow_mul_exp_neg_le ha hx hxGrowth
+  rw [comap_abs_atTop, ← cocompact_eq_atBot_atTop] at hbig
+  exact hloc.integrable_of_isBigO_cocompact hbig (hmajor.integrableAtFilter _)
 
 /-- The two forms of the integrability hypothesis of Watson's lemma. If `q(t) = O(t^{a-1})` as
 `t → 0+` with `a > 0`, then `t ↦ e^{-σt} q(t)` is integrable on `(0, ∞)` if and only if `q` is
@@ -116,5 +152,38 @@ theorem integrableOn_Ioi_sub_pow_smul {E : Type*} [NormedAddCommGroup E] [Normed
     refine (hlin.smul hO).congr' (Eventually.of_forall fun _ ↦ rfl) ?_
     filter_upwards [eventually_gt_atTop 0] with τ hτ
     rw [smul_eq_mul, sub_eq_add_neg, Real.rpow_add hτ, Real.rpow_natCast]
+
+/-- A function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on `(a, ∞)`
+whenever `r p < -1`. This condition forces `0 < p < ∞`, since `p.toReal = 0` otherwise. -/
+theorem _root_.ContinuousOn.memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {a r : ℝ} {p : ℝ≥0∞} (hf : ContinuousOn f (Ici a))
+    (hO : f =O[atTop] fun t ↦ t ^ r) (hrp : r * p.toReal < -1) :
+    MemLp f p (volume.restrict (Ioi a)) := by
+  have hp0 : p ≠ 0 := by rintro rfl; simp at hrp; linarith
+  have hp : p ≠ ∞ := by rintro rfl; simp at hrp; linarith
+  refine (integrable_norm_rpow_iff
+    ((hf.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi) hp0 hp).1 ?_
+  refine (LocallyIntegrableOn.integrableOn_of_isBigO_atTop (g := fun t ↦ t ^ (r * p.toReal))
+    ?_ ?_ (integrableAtFilter_rpow_atTop_iff.mpr hrp)).mono_set Ioi_subset_Ici_self
+  · exact (hf.norm.rpow_const fun _ _ ↦ Or.inr ENNReal.toReal_nonneg).locallyIntegrableOn
+      measurableSet_Ici
+  · refine (hO.norm_left.rpow ENNReal.toReal_nonneg ?_).congr' (Eventually.of_forall fun _ ↦ rfl) ?_
+    · filter_upwards [eventually_ge_atTop 0] with t ht using Real.rpow_nonneg ht r
+    · filter_upwards [eventually_ge_atTop 0] with t ht using (Real.rpow_mul ht r _).symm
+
+/-- For `0 < p < ∞`, a function bounded below by a positive constant at `+∞`, in the sense that
+`1 = O(f)`, does not lie in `Lᵖ` on any half-line `(a, ∞)`. -/
+theorem _root_.Asymptotics.IsBigO.not_memLp_Ioi {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {a : ℝ} {p : ℝ≥0∞} (hO : (fun _ ↦ (1 : ℝ)) =O[atTop] f) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    ¬MemLp f p (volume.restrict (Ioi a)) := by
+  intro hf
+  obtain ⟨C, hCpos, hC⟩ := hO.exists_pos
+  refine MeasureTheory.not_integrableOn_Ioi_of_eventually_le_norm (ε := C⁻¹ ^ p.toReal)
+    (by positivity) a ?_ (hf.integrable_norm_rpow hp0 hp)
+  filter_upwards [hC.bound] with t ht
+  rw [norm_one] at ht
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  exact Real.rpow_le_rpow (by positivity) (by rwa [inv_le_iff_one_le_mul₀' hCpos])
+    ENNReal.toReal_nonneg
 
 end TauCeti

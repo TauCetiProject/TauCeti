@@ -129,7 +129,6 @@ theorem oneLoopRep_map_loop (c : k) :
   Paths.lift_toPath _ _
 
 /-- The action of the loop, read on an element of the vertex space. -/
-@[simp]
 theorem oneLoopRep_map_loop_apply (c : k) (x : k) :
     ((oneLoopRep.{u, w} k c).map (Quiver.Hom.toPath Quiver.OneLoop.loop)).hom x = c * x := by
   rw [oneLoopRep_map_loop]
@@ -141,7 +140,6 @@ def oneLoopRepScalar {c d : k} (f : oneLoopRep.{u, w} k c ⟶ oneLoopRep.{u, w} 
   (f.app (Quiver.OneLoop.vertex : Paths Quiver.OneLoop)).hom (1 : k)
 
 /-- A morphism of scalar representations acts by multiplication by its scalar. -/
-@[simp]
 theorem oneLoopRepScalar_apply {c d : k} (f : oneLoopRep.{u, w} k c ⟶ oneLoopRep.{u, w} k d)
     (x : k) :
     (f.app (Quiver.OneLoop.vertex : Paths Quiver.OneLoop)).hom x = oneLoopRepScalar f * x := by
@@ -295,7 +293,6 @@ theorem oneLoopNilpotentRep_map_loop (n : ℕ) :
   Paths.lift_toPath _ _
 
 /-- The action of the loop, read on an element of the vertex space. -/
-@[simp]
 theorem oneLoopNilpotentRep_map_loop_apply (n : ℕ) (x : AdjoinRoot ((X : k[X]) ^ (n + 1))) :
     ((oneLoopNilpotentRep.{u, w} k n).map (Quiver.Hom.toPath Quiver.OneLoop.loop)).hom x =
       AdjoinRoot.root ((X : k[X]) ^ (n + 1)) * x := by

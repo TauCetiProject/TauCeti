@@ -7,11 +7,16 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.RingTheory.Ideal.Defs
-public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.Jacobson.Radical
+public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.Tactic.NoncommRing
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.LocalRing.Residue
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -25,10 +30,12 @@ subgroup of `Kˣ`; under `ValuationSubring.unitGroupMulEquiv` it corresponds to 
 nilpotent elements of a complete linearly topologized `ℚ`-algebra, the exponential is an
 isomorphism from the additive group of `I` onto this group (`Ideal.expMulEquiv`).
 
-The principal unit group of `I` is the kernel of reduction of units modulo `I`, and when `I` lies
-in the Jacobson radical this reduction is surjective, so that `Rˣ ⧸ (1 + I) ≃ (R ⧸ I)ˣ`. For ideals
-`J' ≤ J` with `J * J ≤ J'` and `J` in the Jacobson radical, the map `1 + x ↦ x` identifies
-`(1 + J) ⧸ (1 + J')` with the additive group `J ⧸ J'`, because
+The ring `R` need not be commutative, and `I` is then a left ideal; the quotient constructions
+ask for the ideal being divided out to be two-sided. The principal unit group of a two-sided
+ideal `I` is the kernel of reduction of units modulo `I`, hence normal, and when `I` lies in the
+Jacobson radical this reduction is surjective, so that `Rˣ ⧸ (1 + I) ≃ (R ⧸ I)ˣ`. For ideals
+`J' ≤ J` with `J * J ≤ J'`, `J'` two-sided and `J` in the Jacobson radical, the map `1 + x ↦ x`
+identifies `(1 + J) ⧸ (1 + J')` with the additive group `J ⧸ J'`, because
 `(1 + x)(1 + y) = 1 + (x + y) + x y` with `x y ∈ J'`. Without `J' ≤ J`, the same map identifies
 `(1 + J) ⧸ ((1 + J) ∩ (1 + J'))` with `J ⧸ (J ∩ J')`; these are the quotients the API states, via
 `Subgroup.subgroupOf` and `Submodule.comap J.subtype J'`. Applied to the powers of an ideal `I` in
@@ -40,30 +47,34 @@ so `1 + I` is an iterated extension of additive groups.
 ## Main definitions
 
 * `Ideal.principalUnitGroup`: the units `u` with `u - 1 ∈ I`.
-* `Ideal.unitsQuotientPrincipalUnitGroupEquiv`: for `I` in the Jacobson radical,
+* `Ideal.principalUnitGroupMap`: a ring homomorphism carrying one ideal into another induces a
+  homomorphism of their principal unit groups.
+* `Ideal.unitsQuotientPrincipalUnitGroupEquiv`: for a two-sided `I` in the Jacobson radical,
   `Rˣ ⧸ (1 + I) ≃* (R ⧸ I)ˣ`.
 * `Ideal.principalUnitGroupToQuotient`: for `J * J ≤ J'`, the homomorphism `1 + x ↦ x mod J'`
   from `1 + J` to the additive group of `J ⧸ (J ∩ J')`, which is `J ⧸ J'` when `J' ≤ J`.
-* `Ideal.principalUnitGroupQuotientEquiv`: for `J * J ≤ J'` and `J` in the Jacobson radical,
-  `(1 + J) ⧸ ((1 + J) ∩ (1 + J')) ≃* J ⧸ (J ∩ J')`, which reads `(1 + J) ⧸ (1 + J') ≃* J ⧸ J'`
-  when `J' ≤ J`.
-* `Ideal.principalUnitGroupPowQuotientEquiv`: the successive quotients
-  `(1 + I ^ (n + 1)) ⧸ (1 + I ^ (n + 2)) ≃* I ^ (n + 1) ⧸ I ^ (n + 2)` of the filtration by powers.
+* `Ideal.principalUnitGroupQuotientEquiv`: for `J * J ≤ J'` with `J'` two-sided and `J` in the
+  Jacobson radical, `(1 + J) ⧸ ((1 + J) ∩ (1 + J')) ≃* J ⧸ (J ∩ J')`, which reads
+  `(1 + J) ⧸ (1 + J') ≃* J ⧸ J'` when `J' ≤ J`.
+* `Ideal.principalUnitGroupPowQuotientEquiv`: for a two-sided `I` in the Jacobson radical, the
+  successive quotients `(1 + I ^ (n + 1)) ⧸ (1 + I ^ (n + 2)) ≃* I ^ (n + 1) ⧸ I ^ (n + 2)` of the
+  filtration by powers.
 
 ## Main results
 
 * `Ideal.principalUnitGroup_ker`: the principal unit group of the kernel of a ring homomorphism
   is the kernel of the induced map on units.
-* `Ideal.unitsMap_quotientMk_surjective`: reduction of units modulo an ideal in the Jacobson
-  radical is surjective.
-* `Ideal.unitsMap_quotientMk_surjective_of_ne_top`: over a local ring, reduction of units modulo a
-  proper ideal is surjective.
+* `Ideal.normal_principalUnitGroup`: the principal unit group of a two-sided ideal is normal.
+* `Ideal.unitsMap_quotientMk_surjective`: reduction of units modulo a two-sided ideal in the
+  Jacobson radical is surjective.
+* `Ideal.unitsMap_quotientMk_surjective_of_isLocalRing`: over a local ring, which need not be
+  commutative, reduction of units modulo a two-sided ideal is surjective.
 * `Ideal.principalUnitGroup_pow_antitone`: the subgroups `1 + I ^ n` decrease with `n`.
 * `Ideal.isOpen_principalUnitGroup`: the principal unit group of an open ideal is open.
-* `Ideal.pow_pow_mem_principalUnitGroup_pow`: if the integer `n` lies in `J`, then the
-  `n ^ m`-th power of a principal unit of `J` is a principal unit of `J ^ (m + 1)`;
-  `Ideal.pow_pow_eq_one_of_mem_principalUnitGroup`: hence `1 + J` has exponent dividing `n ^ m`
-  when `J ^ (m + 1) = 0`.
+* `Ideal.pow_pow_mem_principalUnitGroup_pow`: if the natural number `n` has its image `(n : R)`
+  in `J`, then `u ^ n ^ m ∈ 1 + J ^ (m + 1)` for every `u ∈ 1 + J`;
+  `Ideal.pow_pow_eq_one_of_mem_principalUnitGroup`: hence `u ^ n ^ m = 1` for every `u ∈ 1 + J`
+  when `J ^ (m + 1) = 0`, so that for `n > 0` the group `1 + J` has exponent dividing `n ^ m`.
 
 ## References
 
@@ -106,6 +117,43 @@ theorem mem_principalUnitGroup {I : Ideal R} {u : Rˣ} :
 theorem principalUnitGroup_mono : Monotone (principalUnitGroup (R := R)) :=
   fun _ _ h _ hu ↦ h hu
 
+/-- A ring homomorphism carrying `I` into `J` sends principal units of `I` to those of `J`. -/
+def principalUnitGroupMap {S : Type*} [Ring S] (f : R →+* S) {I : Ideal R} {J : Ideal S}
+    (h : I ≤ J.comap f) : I.principalUnitGroup →* J.principalUnitGroup :=
+  ((Units.map f.toMonoidHom).comp I.principalUnitGroup.subtype).codRestrict _ fun u ↦ by
+    have hu := Ideal.mem_comap.mp (h (mem_principalUnitGroup.mp u.property))
+    simpa [map_sub] using hu
+
+@[simp]
+theorem coe_principalUnitGroupMap_apply {S : Type*} [Ring S] (f : R →+* S)
+    {I : Ideal R} {J : Ideal S} (h : I ≤ J.comap f) (u : I.principalUnitGroup) :
+    (principalUnitGroupMap f h u : Sˣ) = Units.map f.toMonoidHom (u : Rˣ) :=
+  (rfl)
+
+@[simp]
+theorem principalUnitGroupMap_id (I : Ideal R) (h : I ≤ I.comap (RingHom.id R)) :
+    principalUnitGroupMap (RingHom.id R) h = MonoidHom.id I.principalUnitGroup := by
+  apply MonoidHom.ext
+  intro u
+  apply Subtype.ext
+  apply Units.ext
+  simp only [coe_principalUnitGroupMap_apply, Units.coe_map, MonoidHom.id_apply]
+  exact RingHom.id_apply _
+
+/-- Principal-unit maps respect composition of ring homomorphisms carrying the given ideals
+into one another. -/
+@[simp ←]
+theorem principalUnitGroupMap_comp {S T : Type*} [Ring S] [Ring T]
+    (f : R →+* S) (g : S →+* T) {I : Ideal R} {J : Ideal S} {K : Ideal T}
+    (hf : I ≤ J.comap f) (hg : J ≤ K.comap g) :
+    principalUnitGroupMap (g.comp f) (fun _ hx ↦ hg (hf hx)) =
+      (principalUnitGroupMap g hg).comp (principalUnitGroupMap f hf) := by
+  apply MonoidHom.ext
+  intro u
+  apply Subtype.ext
+  simp only [MonoidHom.comp_apply, coe_principalUnitGroupMap_apply]
+  exact DFunLike.congr_fun (Units.map_comp f.toMonoidHom g.toMonoidHom) (u : Rˣ)
+
 @[simp]
 theorem principalUnitGroup_top : (⊤ : Ideal R).principalUnitGroup = ⊤ :=
   eq_top_iff.mpr fun _ _ ↦ mem_principalUnitGroup.mpr Submodule.mem_top
@@ -133,57 +181,55 @@ theorem isOpen_principalUnitGroup [TopologicalSpace R] [ContinuousSub R] {I : Id
     (hI : IsOpen (I : Set R)) : IsOpen (I.principalUnitGroup : Set Rˣ) :=
   (hI.preimage (continuous_id.sub continuous_const)).preimage Units.continuous_val
 
-section CommRing
-
-variable {R : Type*} [CommRing R]
-
-/-- The principal unit group of `I` is the kernel of reduction of units modulo `I`. -/
-theorem principalUnitGroup_eq_ker_unitsMap (I : Ideal R) :
+/-- The principal unit group of a two-sided ideal `I` is the kernel of reduction of units
+modulo `I`. -/
+theorem principalUnitGroup_eq_ker_unitsMap (I : Ideal R) [I.IsTwoSided] :
     I.principalUnitGroup = (Units.map (Quotient.mk I).toMonoidHom).ker := by
   rw [← principalUnitGroup_ker, mk_ker]
 
-/-- Reduction of units modulo an ideal contained in the Jacobson radical is surjective. -/
-theorem unitsMap_quotientMk_surjective {I : Ideal R} (hI : I ≤ Ring.jacobson R) :
-    Function.Surjective (Units.map (Quotient.mk I).toMonoidHom) :=
-  IsLocalRing.surjective_units_map_of_local_ringHom _ Quotient.mk_surjective
-    (_root_.isLocalHom_of_le_jacobson hI)
+/-- The principal unit group of a two-sided ideal is normal, being the kernel of reduction of
+units modulo the ideal. -/
+instance normal_principalUnitGroup (I : Ideal R) [I.IsTwoSided] : I.principalUnitGroup.Normal :=
+  I.principalUnitGroup_eq_ker_unitsMap ▸ inferInstance
 
-/-- Over a local ring, reduction of units modulo a proper ideal is surjective: a proper ideal lies
-in the maximal ideal, which is the Jacobson radical. -/
-theorem unitsMap_quotientMk_surjective_of_ne_top [IsLocalRing R] {I : Ideal R} (hI : I ≠ ⊤) :
-    Function.Surjective (Units.map (Quotient.mk I).toMonoidHom) :=
-  unitsMap_quotientMk_surjective ((IsLocalRing.le_maximalIdeal hI).trans_eq
-    (IsLocalRing.ringJacobson_eq_maximalIdeal R).symm)
+/-- Reduction of units modulo a two-sided ideal contained in the Jacobson radical is
+surjective. -/
+theorem unitsMap_quotientMk_surjective {I : Ideal R} [I.IsTwoSided] (hI : I ≤ Ring.jacobson R) :
+    Function.Surjective (Units.map (Quotient.mk I).toMonoidHom) := by
+  -- Reduction modulo `I` followed by reduction modulo the Jacobson radical is reduction modulo
+  -- the radical, which is a local homomorphism (`TauCeti.Ring.isLocalHom_mk_jacobson`).
+  have : IsLocalHom ((Quotient.factor hI).comp (Quotient.mk I)) := by
+    rw [Quotient.factor_comp_mk]
+    infer_instance
+  have := isLocalHom_of_comp (Quotient.mk I) (Quotient.factor hI)
+  exact IsLocalRing.surjective_units_map_of_local_ringHom _ Quotient.mk_surjective this
 
-/-- For an ideal `I` contained in the Jacobson radical, the units of `R` modulo the principal
-unit group of `I` are the units of `R ⧸ I`. -/
-noncomputable def unitsQuotientPrincipalUnitGroupEquiv {I : Ideal R} (hI : I ≤ Ring.jacobson R) :
+/-- Over a local ring, which need not be commutative, reduction of units modulo a two-sided ideal
+`I` is surjective. A proper left ideal `I` of a local ring contains no unit, so it lies in the
+Jacobson radical, which consists of the non-units; and modulo `I = ⊤` there is only one unit. -/
+theorem unitsMap_quotientMk_surjective_of_isLocalRing [IsLocalRing R] (I : Ideal R)
+    [I.IsTwoSided] : Function.Surjective (Units.map (Quotient.mk I).toMonoidHom) := by
+  rcases eq_or_ne I ⊤ with rfl | hI
+  · have : Subsingleton (R ⧸ (⊤ : Ideal R)) := Quotient.subsingleton_iff.mpr rfl
+    exact fun _ ↦ ⟨1, Subsingleton.elim _ _⟩
+  exact unitsMap_quotientMk_surjective fun x hx ↦
+    TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr fun hu ↦ hI (I.eq_top_of_isUnit_mem hx hu)
+
+/-- For a two-sided ideal `I` contained in the Jacobson radical, the units of `R` modulo the
+principal unit group of `I` are the units of `R ⧸ I`. -/
+noncomputable def unitsQuotientPrincipalUnitGroupEquiv {I : Ideal R} [I.IsTwoSided]
+    (hI : I ≤ Ring.jacobson R) :
     Rˣ ⧸ I.principalUnitGroup ≃* (R ⧸ I)ˣ :=
   (QuotientGroup.quotientMulEquivOfEq I.principalUnitGroup_eq_ker_unitsMap).trans
     (QuotientGroup.quotientKerEquivOfSurjective _ (unitsMap_quotientMk_surjective hI))
 
 @[simp]
-theorem unitsQuotientPrincipalUnitGroupEquiv_mk {I : Ideal R} (hI : I ≤ Ring.jacobson R)
-    (u : Rˣ) :
+theorem unitsQuotientPrincipalUnitGroupEquiv_mk {I : Ideal R} [I.IsTwoSided]
+    (hI : I ≤ Ring.jacobson R) (u : Rˣ) :
     unitsQuotientPrincipalUnitGroupEquiv hI u = Units.map (Quotient.mk I).toMonoidHom u := by
   simp only [unitsQuotientPrincipalUnitGroupEquiv, MulEquiv.trans_apply,
     QuotientGroup.quotientMulEquivOfEq_mk,
     TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
-
-/-- If the integer `n` lies in `J`, then the `n ^ m`-th power of a principal unit of `J` is a
-principal unit of `J ^ (m + 1)`. -/
-theorem pow_pow_mem_principalUnitGroup_pow {J : Ideal R} {n : ℕ} (hn : (n : R) ∈ J)
-    {u : Rˣ} (hu : u ∈ J.principalUnitGroup) (m : ℕ) :
-    u ^ n ^ m ∈ (J ^ (m + 1)).principalUnitGroup := by
-  rw [mem_principalUnitGroup, Units.val_pow_eq_pow_val]
-  simpa using pow_pow_sub_pow_pow_mem_pow_succ hn (mem_principalUnitGroup.mp hu) m
-
-/-- If the integer `n` lies in `J` and `J ^ (m + 1) = 0`, then every principal unit of `J` has
-order dividing `n ^ m`. For the maximal ideal of a local ring of residue characteristic `p` with
-`𝔪 ^ (m + 1) = 0`, this says that `1 + 𝔪` has exponent dividing `p ^ m`. -/
-theorem pow_pow_eq_one_of_mem_principalUnitGroup {J : Ideal R} {n m : ℕ} (hn : (n : R) ∈ J)
-    (hJ : J ^ (m + 1) = ⊥) {u : Rˣ} (hu : u ∈ J.principalUnitGroup) : u ^ n ^ m = 1 := by
-  simpa [hJ] using pow_pow_mem_principalUnitGroup_pow hn hu m
 
 /-- For ideals with `J * J ≤ J'`, the map `1 + x ↦ x mod J'` is a homomorphism from the principal
 unit group of `J` to the additive group of `J ⧸ (J ∩ J')` (written `Submodule.comap J.subtype J'`;
@@ -204,7 +250,7 @@ def principalUnitGroupToQuotient (J J' : Ideal R) (h : J * J ≤ J') :
       using 1
     simp only [Subgroup.coe_mul, Units.val_mul, Submodule.coe_sub, Submodule.subtype_apply,
       Submodule.coe_add]
-    ring
+    noncomm_ring
 
 @[simp]
 theorem principalUnitGroupToQuotient_apply {J J' : Ideal R} (h : J * J ≤ J')
@@ -227,7 +273,8 @@ theorem principalUnitGroupToQuotient_surjective {J J' : Ideal R} (h : J * J ≤ 
     (hJ : J ≤ Ring.jacobson R) : Function.Surjective (principalUnitGroupToQuotient J J' h) := by
   intro q
   obtain ⟨⟨x, hx⟩, hq⟩ := Submodule.Quotient.mk_surjective _ q.toAdd
-  have hunit : IsUnit (x * 1 + 1) := Ring.mem_jacobson_iff.mp (hJ hx) 1
+  have hunit : IsUnit (1 + x) :=
+    (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (hJ hx)).mpr isUnit_one
   refine ⟨⟨hunit.unit, ?_⟩, ?_⟩
   · simpa [mem_principalUnitGroup] using hx
   · apply Multiplicative.toAdd.injective
@@ -235,10 +282,10 @@ theorem principalUnitGroupToQuotient_surjective {J J' : Ideal R} (h : J * J ≤ 
     congr 2
     simp
 
-/-- For ideals with `J * J ≤ J'` and `J` contained in the Jacobson radical, the quotient of the
-principal unit group of `J` by its intersection with that of `J'` is the additive group
-`J ⧸ (J ∩ J')`, by `1 + x ↦ x`. When `J' ≤ J` this is `(1 + J) ⧸ (1 + J') ≃* J ⧸ J'`. -/
-noncomputable def principalUnitGroupQuotientEquiv {J J' : Ideal R} (h : J * J ≤ J')
+/-- For ideals with `J * J ≤ J'`, `J'` two-sided and `J` contained in the Jacobson radical, the
+quotient of the principal unit group of `J` by its intersection with that of `J'` is the additive
+group `J ⧸ (J ∩ J')`, by `1 + x ↦ x`. When `J' ≤ J` this is `(1 + J) ⧸ (1 + J') ≃* J ⧸ J'`. -/
+noncomputable def principalUnitGroupQuotientEquiv {J J' : Ideal R} [J'.IsTwoSided] (h : J * J ≤ J')
     (hJ : J ≤ Ring.jacobson R) :
     J.principalUnitGroup ⧸ J'.principalUnitGroup.subgroupOf J.principalUnitGroup ≃*
       Multiplicative (J ⧸ Submodule.comap J.subtype J') :=
@@ -246,31 +293,47 @@ noncomputable def principalUnitGroupQuotientEquiv {J J' : Ideal R} (h : J * J �
     (QuotientGroup.quotientKerEquivOfSurjective _ (principalUnitGroupToQuotient_surjective h hJ))
 
 @[simp]
-theorem principalUnitGroupQuotientEquiv_mk {J J' : Ideal R} (h : J * J ≤ J')
+theorem principalUnitGroupQuotientEquiv_mk {J J' : Ideal R} [J'.IsTwoSided] (h : J * J ≤ J')
     (hJ : J ≤ Ring.jacobson R) (u : J.principalUnitGroup) :
     principalUnitGroupQuotientEquiv h hJ u = principalUnitGroupToQuotient J J' h u := by
   simp only [principalUnitGroupQuotientEquiv, MulEquiv.trans_apply,
     QuotientGroup.quotientMulEquivOfEq_mk,
     TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
 
-/-- The successive quotients of the filtration of the principal unit group of an ideal `I` in the
-Jacobson radical by the principal unit groups of its powers:
+/-- The successive quotients of the filtration of the principal unit group of a two-sided ideal
+`I` in the Jacobson radical by the principal unit groups of its powers:
 `(1 + I ^ (n + 1)) ⧸ (1 + I ^ (n + 2)) ≃* I ^ (n + 1) ⧸ I ^ (n + 2)`, by `1 + x ↦ x`. -/
-noncomputable def principalUnitGroupPowQuotientEquiv {I : Ideal R} (hI : I ≤ Ring.jacobson R)
-    (n : ℕ) :
+noncomputable def principalUnitGroupPowQuotientEquiv {I : Ideal R} [I.IsTwoSided]
+    (hI : I ≤ Ring.jacobson R) (n : ℕ) :
     (I ^ (n + 1)).principalUnitGroup ⧸
         (I ^ (n + 2)).principalUnitGroup.subgroupOf (I ^ (n + 1)).principalUnitGroup ≃*
       Multiplicative (↥(I ^ (n + 1)) ⧸ Submodule.comap (I ^ (n + 1)).subtype (I ^ (n + 2))) :=
-  principalUnitGroupQuotientEquiv (by rw [← pow_add]; exact pow_le_pow_right (by omega))
+  principalUnitGroupQuotientEquiv
+    (by rw [← Submodule.pow_add _ n.succ_ne_zero]; exact pow_le_pow_right (by omega))
     ((pow_le_self n.succ_ne_zero).trans hI)
 
 @[simp]
-theorem principalUnitGroupPowQuotientEquiv_mk {I : Ideal R} (hI : I ≤ Ring.jacobson R) (n : ℕ)
-    (u : (I ^ (n + 1)).principalUnitGroup) :
+theorem principalUnitGroupPowQuotientEquiv_mk {I : Ideal R} [I.IsTwoSided]
+    (hI : I ≤ Ring.jacobson R) (n : ℕ) (u : (I ^ (n + 1)).principalUnitGroup) :
     principalUnitGroupPowQuotientEquiv hI n u =
       .ofAdd (Submodule.Quotient.mk ⟨((u : Rˣ) : R) - 1, mem_principalUnitGroup.mp u.property⟩) :=
   principalUnitGroupQuotientEquiv_mk _ _ u
 
-end CommRing
+/-- If the natural number `n` has its image `(n : R)` in `J`, then the `n ^ m`-th power of a
+principal unit of `J` is a principal unit of `J ^ (m + 1)`. -/
+theorem pow_pow_mem_principalUnitGroup_pow {J : Ideal R} {n : ℕ} (hn : (n : R) ∈ J)
+    {u : Rˣ} (hu : u ∈ J.principalUnitGroup) (m : ℕ) :
+    u ^ n ^ m ∈ (J ^ (m + 1)).principalUnitGroup := by
+  rw [mem_principalUnitGroup, Units.val_pow_eq_pow_val]
+  simpa using
+    pow_pow_sub_pow_pow_mem_pow_succ hn (Commute.one_right _) (mem_principalUnitGroup.mp hu) m
+
+/-- If the natural number `n` has its image `(n : R)` in `J` and `J ^ (m + 1) = 0`, then
+`u ^ n ^ m = 1` for every principal unit `u` of `J`. For `n > 0` this bounds the order of `u` by a
+divisor of `n ^ m`. For instance, for the maximal ideal `𝔪` of a local ring of positive residue
+characteristic `p` with `𝔪 ^ (m + 1) = 0`, the group `1 + 𝔪` has exponent dividing `p ^ m`. -/
+theorem pow_pow_eq_one_of_mem_principalUnitGroup {J : Ideal R} {n m : ℕ} (hn : (n : R) ∈ J)
+    (hJ : J ^ (m + 1) = ⊥) {u : Rˣ} (hu : u ∈ J.principalUnitGroup) : u ^ n ^ m = 1 := by
+  simpa [hJ] using pow_pow_mem_principalUnitGroup_pow hn hu m
 
 end Ideal

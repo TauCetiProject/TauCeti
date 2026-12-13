@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.NumberTheory.Padics.RingHoms

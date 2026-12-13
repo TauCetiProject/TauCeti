@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import TauCeti.Analysis.InnerProductSpace.Projection.Dimension
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.Topology.MetricSpace.SubgroupGeneration
 
 /-!
 # Spans of short lattice vectors
@@ -17,10 +18,18 @@ The vectors of a lattice of norm strictly less than `r` span a subspace whose di
 its successive minima strictly below `r`. In particular, thresholds below oppositely indexed
 minima of a lattice and its inner-product dual leave a common perpendicular to the two spans.
 Such a vector makes the Fourier phase constant on the short lattice vectors while translating the
-short dual-lattice vectors in a direction orthogonal to them.
+short dual-lattice vectors in a direction orthogonal to them. Testing coverage along a normal
+to the short-vector span also bounds the last successive minimum by twice the covering radius.
+In a real seminormed space, if every point has distance at most `r` from some point of `L`,
+then the vectors of `L` of norm less than any `s > 2r` span the real span of `L`. In particular,
+a basis of the span can be selected from these short vectors.
 
 The use of the two short-vector spans is from W. Banaszczyk, *New bounds in some transference
 theorems in the geometry of numbers*, Math. Ann. 296 (1993), proof of Theorem 2.1.
+For the classical lattice bound, see J. W. S. Cassels, *An Introduction to the Geometry of
+Numbers*, XI.3. See J. C. Lagarias, H. W. Lenstra and C.-P. Schnorr, *Korkin–Zolotarev bases and
+successive minima of a lattice and its reciprocal lattice*, Combinatorica 10 (1990), for the
+transference context.
 -/
 
 public section
@@ -81,6 +90,29 @@ theorem shortVectorSpan_smul (L : Submodule ℤ E) {c : ℝ} (hc : c ≠ 0) (r :
       refine ⟨(mem_smul_pointwise_iff_exists _ _ _).mpr ⟨y, hy, rfl⟩, ?_⟩
       simpa only [norm_smul, Real.norm_eq_abs, mul_lt_mul_iff_right₀ (abs_pos.mpr hc)] using hyr
   rw [shortVectorSpan_def, shortVectorSpan_def, hs, span_smul_eq_of_isUnit _ _ hc.isUnit]
+
+/-- If closed balls of radius `r` centered at the points of `L` cover the space, the vectors of
+`L` strictly shorter than any `s > 2r` span the real span of `L`.
+
+For the finite-dimensional Euclidean covering-to-span result, see
+[`New.span_norm_le_eq_top_of_covering`](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean#L193-L197).
+-/
+theorem shortVectorSpan_eq_span_of_exists_dist_le (L : Submodule ℤ E) {r s : ℝ}
+    (hrs : 2 * r < s) (hcover : ∀ x : E, ∃ y ∈ L, dist x y ≤ r) :
+    shortVectorSpan L s = span ℝ (L : Set E) := by
+  refine le_antisymm (shortVectorSpan_le_iff.mpr fun x hx _ ↦ subset_span hx)
+    (span_le.mpr fun x hx ↦ ?_)
+  have hr : r < s / 2 := by linarith
+  have hcover' (x : E) : ∃ y ∈ L.toAddSubgroup, dist x y < s / 2 := by
+    obtain ⟨y, hy, hyd⟩ := hcover x
+    exact ⟨y, (L.mem_toAddSubgroup).mpr hy, hyd.trans_lt hr⟩
+  have hle : AddSubgroup.closure ((L.toAddSubgroup : Set E) ∩ Metric.ball 0 s) ≤
+      (shortVectorSpan L s).toAddSubgroup := by
+    refine AddSubgroup.closure_le _ |>.mpr fun y hy ↦ ?_
+    exact ((shortVectorSpan L s).mem_toAddSubgroup).mpr
+      (mem_shortVectorSpan ((L.mem_toAddSubgroup).mp hy.1) (mem_ball_zero_iff.mp hy.2))
+  rw [L.toAddSubgroup.closure_inter_ball_eq_of_forall_exists_dist_lt hcover'] at hle
+  exact ((shortVectorSpan L s).mem_toAddSubgroup).mp (hle ((L.mem_toAddSubgroup).mpr hx))
 
 end Normed
 
@@ -156,6 +188,40 @@ theorem exists_mem_orthogonal_shortVectorSpan_dual [FiniteDimensional ℝ E]
   refine (shortVectorSpan L r).exists_mem_orthogonal_inf_norm_eq_of_finrank_add_lt _ ?_ ht
   rw [Fin.val_rev] at hD
   omega
+
+/-- If every point lies within distance `r` of a vector of `L`, then the last Euclidean
+successive minimum of `L` is at most `2 * r`. -/
+theorem successiveMin_last_le_two_mul_of_cover [FiniteDimensional ℝ E]
+    {L : Submodule ℤ E} {r : ℝ} (hn : 0 < finrank ℝ E)
+    (hcover : ∀ u : E, ∃ x ∈ L, ‖u - x‖ ≤ r) :
+    successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ ≤ 2 * r := by
+  have hr : 0 ≤ r := by
+    obtain ⟨x, _, hx⟩ := hcover 0
+    exact (norm_nonneg _).trans hx
+  apply le_of_forall_gt fun t ht ↦ ?_
+  let U := shortVectorSpan L t
+  have hU : U = ⊤ := by
+    by_contra hproper
+    have hdim : finrank ℝ U + finrank ℝ (⊥ : Submodule ℝ E) < finrank ℝ E := by
+      simpa using Submodule.finrank_lt hproper
+    have ht₀ : 0 ≤ t / 2 := by linarith
+    obtain ⟨u, hu, hun⟩ := U.exists_mem_orthogonal_inf_norm_eq_of_finrank_add_lt _ hdim ht₀
+    obtain ⟨v, hv, hvd⟩ := hcover u
+    have hvlt : ‖v‖ < t := by linarith [norm_le_norm_sub_add v u, norm_sub_rev v u]
+    have hp := (Submodule.mem_orthogonal' U u).mp hu.1 v (mem_shortVectorSpan hv hvlt)
+    have hdist : ‖u‖ ≤ ‖u - v‖ := by
+      apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+      nlinarith only [norm_sub_sq_eq_norm_sq_add_norm_sq_real hp, sq_nonneg ‖v‖]
+    linarith
+  have hspan : span ℝ (L : Set E) = ⊤ := by
+    rw [← top_le_iff, ← hU]
+    exact shortVectorSpan_le_iff.mpr fun _ hx _ ↦ subset_span hx
+  have hlt : finrank ℝ E - 1 < finrank ℝ U := by rw [hU, finrank_top]; omega
+  have hbody : ConvexBody.closedBall (0 : E) 1 zero_le_one = ConvexBody.closedUnitBall E := by
+    ext x
+    rw [ConvexBody.coe_closedBall, ConvexBody.coe_closedUnitBall]
+  rw [← hbody]
+  exact (successiveMin_closedBall_lt_iff L hspan ⟨finrank ℝ E - 1, by omega⟩ t).2 hlt
 
 end Orthogonal
 

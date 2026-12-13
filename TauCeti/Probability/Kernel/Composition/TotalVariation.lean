@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import Mathlib.Probability.Kernel.Composition.MapComap
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
@@ -18,6 +19,11 @@ Averaging two kernels against the same finite measure bounds the total variation
 the mixtures by the corresponding weighted sum of row distances. Applying this to an optimal
 coupling of two initial measures gives a contraction bound with the largest row distance as
 the factor, using half of Mathlib's total variation distance for that factor.
+
+A Markov kernel never increases the total variation distance (the data processing inequality
+`MeasureTheory.Measure.etvDist_comp_le`, and `MeasureTheory.Measure.tvDist_comp_le` for the
+real-valued distance): on the two parts of a Hahn decomposition, the excess of one mixture over
+the other on any event is at most the excess mass of one initial measure over the other.
 
 ## References
 
@@ -107,5 +113,65 @@ theorem tvDist_comp_le_mul [Finite α] (μ : Measure α) (κ : Kernel α β) [Is
       -- Optimality identifies the off-diagonal mass with half of the initial distance.
       rw [hne]
       ring
+
+section DataProcessing
+
+omit [MeasurableSingletonClass α]
+
+/-- On the part of a Hahn decomposition where `μ` exceeds `ν`, the excess of `κ ∘ₘ μ` over
+`κ ∘ₘ ν` on any measurable event is at most the excess mass `μ sᶜ - ν sᶜ`. -/
+private theorem comp_apply_le_add_of_isHahnDecomposition (κ : Kernel α β)
+    [IsZeroOrMarkovKernel κ] {μ ν : Measure α} [IsFiniteMeasure ν] {s : Set α}
+    (hs : IsHahnDecomposition μ ν s)
+    {A : Set β} (hA : MeasurableSet A) : (κ ∘ₘ μ) A ≤ (κ ∘ₘ ν) A + (μ sᶜ - ν sᶜ) := by
+  rw [Measure.bind_apply hA κ.aemeasurable, Measure.bind_apply hA κ.aemeasurable,
+    ← lintegral_add_compl _ hs.measurableSet (μ := μ),
+    ← lintegral_add_compl _ hs.measurableSet (μ := ν)]
+  have h1 : ∫⁻ x in s, κ x A ∂μ ≤ ∫⁻ x in s, κ x A ∂ν := lintegral_mono' hs.le_on le_rfl
+  have h2 : ∫⁻ x in sᶜ, κ x A ∂μ ≤ ∫⁻ x in sᶜ, κ x A ∂ν + (μ sᶜ - ν sᶜ) := by
+    conv_lhs => rw [← Measure.sub_add_cancel_of_le hs.ge_on_compl]
+    rw [lintegral_add_measure, add_comm]
+    gcongr
+    calc ∫⁻ x, κ x A ∂(μ.restrict sᶜ - ν.restrict sᶜ)
+        ≤ ∫⁻ _, 1 ∂(μ.restrict sᶜ - ν.restrict sᶜ) := lintegral_mono fun x ↦ prob_le_one
+      _ = μ sᶜ - ν sᶜ := by
+        rw [lintegral_one, Measure.sub_apply MeasurableSet.univ hs.ge_on_compl,
+          Measure.restrict_apply_univ, Measure.restrict_apply_univ]
+  calc _ ≤ ∫⁻ x in s, κ x A ∂ν + (∫⁻ x in sᶜ, κ x A ∂ν + (μ sᶜ - ν sᶜ)) := add_le_add h1 h2
+    _ = _ := (add_assoc _ _ _).symm
+
+/-- **Data processing for total variation.** A Markov kernel (or the zero kernel) does not
+increase the extended total variation distance: `etvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ etvDist μ ν`. -/
+theorem etvDist_comp_le (κ : Kernel α β) [IsZeroOrMarkovKernel κ] (μ ν : Measure α) :
+    etvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ etvDist μ ν := by
+  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  swap
+  · rw [etvDist_of_not_isFiniteMeasure hfin]
+    exact le_top
+  obtain ⟨_, _⟩ := hfin
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
+  rw [hs.etvDist_eq, add_comm]
+  refine etvDist_le_of_forall_le_add (fun A hA ↦ comp_apply_le_add_of_isHahnDecomposition κ hs hA)
+    fun A hA ↦ ?_
+  simpa only [compl_compl] using comp_apply_le_add_of_isHahnDecomposition κ hs.compl hA
+
+/-- **Data processing for total variation.** A Markov kernel (or the zero kernel) does not
+increase the total variation distance: `tvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ tvDist μ ν`. When `μ` or `ν`
+is not finite, both sides are the junk value `0`. -/
+theorem tvDist_comp_le (κ : Kernel α β) [IsZeroOrMarkovKernel κ] (μ ν : Measure α) :
+    tvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ tvDist μ ν := by
+  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := hfin
+    exact ENNReal.toReal_mono (etvDist_ne_top μ ν) (etvDist_comp_le κ μ ν)
+  rw [tvDist_of_not_isFiniteMeasure hfin]
+  rcases eq_zero_or_isMarkovKernel κ with rfl | _
+  · simp
+  refine (tvDist_of_not_isFiniteMeasure fun h ↦ hfin ⟨⟨?_⟩, ⟨?_⟩⟩).le
+  · rw [← Measure.comp_apply_univ (κ := κ)]
+    exact h.1.measure_univ_lt_top
+  · rw [← Measure.comp_apply_univ (κ := κ)]
+    exact h.2.measure_univ_lt_top
+
+end DataProcessing
 
 end MeasureTheory.Measure

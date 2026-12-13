@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Lions
+import TauCeti.Analysis.InnerProductSpace.Renorming
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
@@ -58,7 +59,10 @@ derivative is `u' = f - A u ∈ L²(a, b; V*)`
 (`TauCeti.gelfandDual_eq_of_forall_setIntegral_eq_add_inner`). For a Gelfand triple this gives
 existence of a weak solution of `u' + A(t) u = f`, `u(a) = u₀`
 (`TauCeti.exists_hasWeakLineDerivOn_gelfandDual`), which the energy estimate in
-`TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic` shows to be unique when `β ≥ 0`. Separability
+`TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic` shows to be unique when `β ≥ 0`. This
+existence theorem holds for every separable Banach space `V`: Gårding's inequality at one time
+makes `V` isomorphic to a Hilbert space (`TauCeti.exists_isCoercive_of_ae_garding`,
+`IsCoercive.exists_hilbert_continuousLinearEquiv`), so the Hilbert space case applies. Separability
 makes `t ↦ A(t) u(t)` strongly measurable as a function into `V*`
 (`MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable`, a consequence of Pettis'
 theorem), which a weak derivative in `L²(a, b; V*)` needs.
@@ -103,6 +107,7 @@ smooth and compactly supported in `(a, b)`. For the initial value, test it again
   variational formulation has weak time derivative `f - A u`.
 * `TauCeti.gelfandDual_eq_of_forall_setIntegral_eq_add_inner`: its continuous representative
   takes the initial value `u₀` modulo `(range ι)ᗮ`.
+* `TauCeti.exists_isCoercive_of_ae_garding`: Gårding's inequality gives a coercive form on `V`.
 * `TauCeti.exists_hasWeakLineDerivOn_gelfandDual`: existence of a weak solution of
   `u' + A(t) u = f`, `u(a) = u₀`, in a Gelfand triple.
 * `TauCeti.exists_hasWeakLineDerivOn_gelfandDual_of_ae_eq`: the same, with the hypotheses and the
@@ -124,6 +129,8 @@ open MeasureTheory Set
 open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
+
+section Hilbert
 
 variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {A : ℝ → V →L[ℝ] StrongDual ℝ V}
@@ -636,21 +643,10 @@ theorem gelfandDual_eq_of_forall_setIntegral_eq_add_inner [CompleteSpace V]
   rw [integral_sub (hI hθ.continuous hAu) hIQ] at h
   linarith
 
-/-- **Existence of weak solutions for linear parabolic equations.** Let `V ↪ H ↪ V*` be a Gelfand
-triple: `V` a separable Hilbert space, `H` a Hilbert space and `ι : V →L[ℝ] H` with dense range.
-Let `A(t) : V →L[ℝ] V*` be weakly measurable (`t ↦ A(t) u v` almost everywhere strongly
-measurable on `(a, b)` for all `u, v`), bounded by `Λ` and satisfy **Gårding's inequality**
-`α ‖v‖² - β ‖ι v‖² ≤ A(t) v v` with `α > 0`, for almost every `t ∈ (a, b)`. Then for every
-`f ∈ L²(a, b; V*)` and `u₀ ∈ H` there is a weak solution of
-
-`u' + A(t) u = f`, `u(a) = u₀`:
-
-a `u ∈ L²(a, b; V)` such that `u' = f - A u ∈ L²(a, b; V*)` is the weak time derivative of
-`ι.gelfandDual ∘ ι ∘ u` on `(a, b)`, and a representative `w` of `ι ∘ u` continuous on `[a, b]`
-with `w a = u₀`. For `β ≥ 0` it is unique: see `TauCeti.HasWeakLineDerivOn.eqOn_of_gelfandDual`
-and `TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual`. -/
-theorem exists_hasWeakLineDerivOn_gelfandDual [CompleteSpace V] [TopologicalSpace.SeparableSpace V]
-    [CompleteSpace H] (hι : DenseRange ι) (hab : a ≤ b)
+/-- The existence theorem `TauCeti.exists_hasWeakLineDerivOn_gelfandDual` below when `V` is a
+Hilbert space. -/
+private theorem exists_hasWeakLineDerivOn_gelfandDual_of_innerProductSpace [CompleteSpace V]
+    [TopologicalSpace.SeparableSpace V] [CompleteSpace H] (hι : DenseRange ι) (hab : a ≤ b)
     (hA : ∀ u v, AEStronglyMeasurable (fun t => A t u v) (volume.restrict (Ioo a b)))
     (hA_bound : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖A t‖ ≤ Λ) (hα : 0 < α)
     (hA_garding : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v)
@@ -671,6 +667,129 @@ theorem exists_hasWeakLineDerivOn_gelfandDual [CompleteSpace V] [TopologicalSpac
   obtain ⟨w, hw, hae⟩ := hd.exists_continuousOn_ae_eq_of_gelfandDual hu hg
   exact ⟨u, w, hu, hg, hd, hw, hae, ι.gelfandDual_injective hι
     (gelfandDual_eq_of_forall_setIntegral_eq_add_inner hab hA hA_bound hf hu hvar hw hae)⟩
+
+end WeakSolution
+
+end Hilbert
+
+section Banach
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : V →L[ℝ] H} {A : ℝ → V →L[ℝ] StrongDual ℝ V}
+  {f : ℝ → StrongDual ℝ V} {a b α β Λ : ℝ}
+
+/-- Gårding's inequality `α ‖v‖² - β ‖ι v‖² ≤ A(t) v v` remains true if `β` is replaced by a larger
+`β'`. -/
+theorem ae_garding_mono {μ : Measure ℝ} {β' : ℝ}
+    (hA : ∀ᵐ t ∂μ, ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v) (hβ : β ≤ β') :
+    ∀ᵐ t ∂μ, ∀ v, α * ‖v‖ ^ 2 - β' * ‖ι v‖ ^ 2 ≤ A t v v := by
+  filter_upwards [hA] with t ht v
+  exact (sub_le_sub_left (mul_le_mul_of_nonneg_right hβ (sq_nonneg _)) _).trans (ht v)
+
+/-- If Gårding's inequality holds almost everywhere on a nonempty interval `(a, b)`, then it holds
+at some time, so its shift is a coercive form on `V`. -/
+theorem exists_isCoercive_of_ae_garding (hab : a < b) (hα : 0 < α)
+    (hA : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v) :
+    ∃ B : V →L[ℝ] StrongDual ℝ V, IsCoercive B := by
+  have : (ae (volume.restrict (Ioo a b))).NeBot := ae_restrict_neBot.2 (by simpa using hab)
+  obtain ⟨t, ht⟩ := hA.exists
+  exact ⟨_, ι.isCoercive_add_smul_gelfandDual_comp hα ht⟩
+
+/-- The existence theorem `TauCeti.exists_hasWeakLineDerivOn_gelfandDual` below when `V` is
+isomorphic to a Hilbert space `W`. The problem is solved in `W`, and the solution is carried back
+to `V`. -/
+private theorem exists_hasWeakLineDerivOn_gelfandDual_of_continuousLinearEquiv [CompleteSpace H]
+    {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [CompleteSpace W]
+    [TopologicalSpace.SeparableSpace W] (e : W ≃L[ℝ] V) (hι : DenseRange ι) (hab : a ≤ b)
+    (hA : ∀ u v, AEStronglyMeasurable (fun t => A t u v) (volume.restrict (Ioo a b)))
+    (hA_bound : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖A t‖ ≤ Λ) (hα : 0 < α)
+    (hA_garding : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) (u₀ : H) :
+    ∃ u : ℝ → V, ∃ w : ℝ → H, MemLp u 2 (volume.restrict (Ioo a b)) ∧
+      MemLp (fun t => f t - A t (u t)) 2 (volume.restrict (Ioo a b)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t => ι.gelfandDual (ι (u t)))
+        (fun t => f t - A t (u t)) 1 ∧
+      ContinuousOn w (Icc a b) ∧ (fun t => ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w ∧
+      w a = u₀ := by
+  set T := (e : W →L[ℝ] V)
+  set S := (e.symm : V →L[ℝ] W)
+  have hST (v : W) : S (T v) = v := e.symm_apply_apply v
+  -- The transpose `φ ↦ φ ∘ T` of `e`, and its inverse.
+  set D : StrongDual ℝ V ≃L[ℝ] StrongDual ℝ W := e.symm.arrowCongr (.refl ℝ ℝ)
+  set T' : StrongDual ℝ V →L[ℝ] StrongDual ℝ W := ↑D
+  set S' : StrongDual ℝ W →L[ℝ] StrongDual ℝ V := ↑D.symm
+  have hS' (φ : StrongDual ℝ V) : S' (T' φ) = φ := D.symm_apply_apply φ
+  obtain ⟨u, w, hu, hg, hd, hw, hae, hw₀⟩ :=
+    exists_hasWeakLineDerivOn_gelfandDual_of_innerProductSpace
+      (ι := ι.comp T) (A := fun t ↦ T'.comp ((A t).comp T)) (f := fun t ↦ T' (f t))
+      (Λ := ‖T'‖ * (Λ * ‖T‖)) (α := α / (‖S‖ + 1) ^ 2) (β := β)
+      (hι.comp e.surjective.denseRange ι.continuous) hab
+      (fun u v ↦ by simpa [T', D, T] using hA (T u) (T v))
+      (by
+        filter_upwards [hA_bound] with t ht
+        grw [ContinuousLinearMap.opNorm_comp_le, ContinuousLinearMap.opNorm_comp_le, ht])
+      (by positivity)
+      (by
+        filter_upwards [hA_garding] with t ht v
+        have hv : ‖v‖ ^ 2 ≤ (‖S‖ + 1) ^ 2 * ‖T v‖ ^ 2 := by
+          rw [← mul_pow]
+          gcongr
+          calc ‖v‖ = ‖S (T v)‖ := by rw [hST]
+            _ ≤ (‖S‖ + 1) * ‖T v‖ := by grw [S.le_opNorm (T v), ← lt_add_one ‖S‖]
+        have : α / (‖S‖ + 1) ^ 2 * ‖v‖ ^ 2 ≤ α * ‖T v‖ ^ 2 := by
+          rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity), mul_assoc, mul_comm (‖T v‖ ^ 2)]
+          gcongr
+        simpa [T', D, T] using (sub_le_sub_right this _).trans (ht (T v)))
+      (T'.comp_memLp' hf) u₀
+  refine ⟨fun t ↦ T (u t), w, T.comp_memLp' hu, ?_, ?_, hw, hae, hw₀⟩
+  · simpa [Function.comp_def, hS'] using S'.comp_memLp' hg
+  · have h := hd.clm_comp S'
+    simp only [map_sub, hS', ContinuousLinearMap.comp_apply] at h
+    refine h.congr_ae (.of_forall fun t ↦ ?_)
+    ext v
+    simp [S', D, T]
+
+/-- **Existence of weak solutions for linear parabolic equations.** Let `V ↪ H ↪ V*` be a Gelfand
+triple: `V` a separable Banach space, `H` a Hilbert space and `ι : V →L[ℝ] H` with dense range.
+Let `A(t) : V →L[ℝ] V*` be weakly measurable (`t ↦ A(t) u v` almost everywhere strongly
+measurable on `(a, b)` for all `u, v`), bounded by `Λ` and satisfy **Gårding's inequality**
+`α ‖v‖² - β ‖ι v‖² ≤ A(t) v v` with `α > 0`, for almost every `t ∈ (a, b)`. Then for every
+`f ∈ L²(a, b; V*)` and `u₀ ∈ H` there is a weak solution of
+
+`u' + A(t) u = f`, `u(a) = u₀`:
+
+a `u ∈ L²(a, b; V)` such that `u' = f - A u ∈ L²(a, b; V*)` is the weak time derivative of
+`ι.gelfandDual ∘ ι ∘ u` on `(a, b)`, and a representative `w` of `ι ∘ u` continuous on `[a, b]`
+with `w a = u₀`. For `β ≥ 0` it is unique: see `TauCeti.HasWeakLineDerivOn.eqOn_of_gelfandDual`
+and `TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual`.
+
+If `a < b`, boundedness and Gårding's inequality make `V` isomorphic to a Hilbert space, so `V` need
+not have an inner product. This covers Sobolev spaces whose norm does not come from one. -/
+theorem exists_hasWeakLineDerivOn_gelfandDual [CompleteSpace V] [TopologicalSpace.SeparableSpace V]
+    [CompleteSpace H] (hι : DenseRange ι) (hab : a ≤ b)
+    (hA : ∀ u v, AEStronglyMeasurable (fun t => A t u v) (volume.restrict (Ioo a b)))
+    (hA_bound : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖A t‖ ≤ Λ) (hα : 0 < α)
+    (hA_garding : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) (u₀ : H) :
+    ∃ u : ℝ → V, ∃ w : ℝ → H, MemLp u 2 (volume.restrict (Ioo a b)) ∧
+      MemLp (fun t => f t - A t (u t)) 2 (volume.restrict (Ioo a b)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t => ι.gelfandDual (ι (u t)))
+        (fun t => f t - A t (u t)) 1 ∧
+      ContinuousOn w (Icc a b) ∧ (fun t => ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w ∧
+      w a = u₀ := by
+  rcases hab.eq_or_lt with rfl | hab'
+  · refine ⟨0, fun _ ↦ u₀, ?_, ?_, ?_, continuousOn_const, ?_, rfl⟩
+    · simp
+    · simp
+    · exact (hasWeakLineDerivOn_zero.congr_ae (by simp [Filter.EventuallyEq])).congr_ae_deriv
+        (by simp [Filter.EventuallyEq])
+    · simp [Filter.EventuallyEq]
+  -- At some time `t`, the form `A(t) + β ι* ι` is coercive, so `V` is isomorphic to a Hilbert
+  -- space `W`.
+  obtain ⟨B, hB⟩ := exists_isCoercive_of_ae_garding hab' hα hA_garding
+  obtain ⟨W, _, _, _, _, ⟨e⟩⟩ := hB.exists_hilbert_continuousLinearEquiv
+  exact exists_hasWeakLineDerivOn_gelfandDual_of_continuousLinearEquiv e hι hab hA hA_bound hα
+    hA_garding hf u₀
 
 /-- `TauCeti.exists_hasWeakLineDerivOn_gelfandDual` with the operators `A(t)` known only through a
 family of bilinear functionals `B(t)` that they agree with for almost every `t`, as in
@@ -707,6 +826,6 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_of_ae_eq [CompleteSpace V]
   filter_upwards [hAB] with t hABt v
   rw [sub_apply, ← hABt, sub_add_cancel]
 
-end WeakSolution
+end Banach
 
 end TauCeti

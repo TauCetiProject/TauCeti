@@ -27,6 +27,9 @@ componentwise. The same holds in any ring for `x` and `y` commuting with `e`.
 If `e` and `e + y` are both idempotents of a (not necessarily unital or associative) ring, expanding
 `(e + y)² = e + y` gives `e y + y e + y y = y`.
 
+For an idempotent `p` of an algebra, the elements `c • p + (1 - p)` multiply through their scalar
+coefficients, `(c • p + (1 - p)) (d • p + (1 - p)) = (c d) • p + (1 - p)`.
+
 For an idempotent `p` of any ring, `2 p - 1` squares to `1`. For a star projection this is the
 self-adjoint unitary `IsStarProjection.two_mul_sub_one_mem_unitary`. Conversely, for any element
 `u` with `u * u = 1`, `1 + u` squares to `(1 + u) + (1 + u)`, and when `v` anticommutes with `u`
@@ -56,6 +59,12 @@ operator and restricts it to a scalar.
   on the elements commuting with `p`.
 * `IsIdempotentElem.isUnit_mul_add_one_sub`: `p * u + 1 - p` is a unit for a unit `u` commuting
   with `p`.
+* `IsIdempotentElem.smul_add_smul_one_sub_mul_smul_add_smul_one_sub`: the elements
+  `a • p + b • (1 - p)` multiply coefficientwise.
+* `IsIdempotentElem.eq_of_smul_add_smul_one_sub_eq`: the coefficient `a` of `a • p + b • (1 - p)`
+  is determined when `a ↦ a • p` is injective.
+* `IsIdempotentElem.smul_add_one_sub_mul_smul_add_one_sub`: the elements `c • p + (1 - p)`
+  multiply through their scalar coefficients.
 * `IsIdempotentElem.two_mul_sub_one_mul_self`: `(2 p - 1) * (2 p - 1) = 1`.
 * `IsIdempotentElem.compress_sub_compress_mul_compress`:
   `p x p - (p y p)(p z p) = p (x - y z) p + p y (1 - p) · (1 - p) z p`.
@@ -111,6 +120,31 @@ is `IsIdempotentElem.mul_add_one_sub_mul` with second components `1`. -/
 theorem mul_add_one_sub_mul_mul_add_one_sub (hp : IsIdempotentElem p) {x : R} (hx : Commute p x)
     (y : R) : (p * x + 1 - p) * (p * y + 1 - p) = p * (x * y) + 1 - p := by
   simpa [add_sub_assoc] using hp.mul_add_one_sub_mul hx (Commute.one_right p) y 1
+
+/-- For an idempotent `p`, the elements `a • p + b • (1 - p)` multiply coefficientwise:
+`(a • p + b • (1 - p)) * (c • p + d • (1 - p)) = (a * c) • p + (b * d) • (1 - p)`. -/
+theorem smul_add_smul_one_sub_mul_smul_add_smul_one_sub {S : Type*} [CommSemiring S]
+    [Algebra S R] (hp : IsIdempotentElem p) (a b c d : S) :
+    (a • p + b • (1 - p)) * (c • p + d • (1 - p)) = (a * c) • p + (b * d) • (1 - p) := by
+  simp only [add_mul, mul_add, smul_mul_smul_comm, sub_mul, mul_sub, one_mul, mul_one, hp.eq,
+    sub_self, smul_zero, sub_zero, add_zero, zero_add]
+
+/-- For an idempotent `p` such that `a ↦ a • p` is injective, the coefficient `a` of
+`a • p + b • (1 - p)` is determined by the element: multiplying by `p` leaves `a • p`. -/
+theorem eq_of_smul_add_smul_one_sub_eq {S : Type*} [CommSemiring S] [Algebra S R]
+    (hp : IsIdempotentElem p) (hinj : Function.Injective fun a : S => a • p) {a b c d : S}
+    (h : a • p + b • (1 - p) = c • p + d • (1 - p)) : a = c := by
+  have hp' := congrArg (· * p) h
+  simp only [add_mul, smul_mul_assoc, sub_mul, one_mul, hp.eq, sub_self, smul_zero,
+    add_zero] at hp'
+  exact hinj hp'
+
+/-- For an idempotent `p`, the elements `c • p + (1 - p)` multiply through their scalar
+coefficients: `(c • p + (1 - p)) * (d • p + (1 - p)) = (c * d) • p + (1 - p)`. -/
+theorem smul_add_one_sub_mul_smul_add_one_sub {S : Type*} [CommSemiring S] [Algebra S R]
+    (hp : IsIdempotentElem p) (c d : S) :
+    (c • p + (1 - p)) * (d • p + (1 - p)) = (c * d) • p + (1 - p) := by
+  simpa using hp.smul_add_smul_one_sub_mul_smul_add_smul_one_sub c 1 d 1
 
 /-- For an idempotent `p` commuting with a unit `u`, `p * u + 1 - p` is a unit, with inverse
 `p * u⁻¹ + 1 - p`. -/

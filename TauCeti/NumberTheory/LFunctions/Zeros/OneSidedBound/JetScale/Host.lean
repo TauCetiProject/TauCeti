@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale
 
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -51,16 +51,7 @@ private theorem jetScale_hostField_bounds (P : Parameters) {vacuumBound : NNReal
   have hlog := log_le_self (log_natCast_nonneg b)
   have hlog₁ : 1 ≤ log (b : ℝ) := by linarith only [h64, hC', hlog]
   have hx₁ : 1 ≤ (x : ℝ) := (one_le_pow₀ hlog₁).trans hx
-  have hbase : max (10 ^ 12) (max (P.q₀ : ℝ) P.d) ≤ log (b : ℝ) := by
-    refine (max_le ?_ (max_le ?_ ?_)).trans hlog
-    · linarith only [hb, h64]
-    · exact ((le_max_right _ _).trans ((le_max_right _ _).trans hC)).trans hC'
-    · exact ((le_max_left _ _).trans ((le_max_right _ _).trans hC)).trans hC'
-  have hpoly : (max (10 ^ 12) (max (P.q₀ : ℝ) P.d)) ^ 4 ≤ (x : ℝ) := by
-    calc
-      _ ≤ log (b : ℝ) ^ 4 := by gcongr
-      _ ≤ log (b : ℝ) ^ 100 := pow_le_pow_right₀ hlog₁ (by decide)
-      _ ≤ (x : ℝ) := hx
+  have hpoly := P.max_pow_four_le_of_cutoffs hb hx
   have hlow : (x : ℝ) ^ 11 ≤ rootDiscr (P.hostField s) :=
     P.pow_le_rootDiscr (P.isPrimitiveRoot_hostRoot s) hm hs
   have hdiscr : (discr P.baseField).natAbs = P.d := by

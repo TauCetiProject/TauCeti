@@ -242,37 +242,15 @@ theorem exists_contMDiff_onePoint_elim_of_finite_energy (hℓ : 2 ≤ ℓ)
   have hu' : ContDiff ℝ ℓ u := contDiffOn_univ.1 <|
     contDiffOn_of_fderiv_apply_I_eq isOpen_univ hW hJ (hu.contDiffOn.of_le (by norm_num))
       (fun z _ ↦ hKW (huK z)) (fun z _ ↦ hJsq _ (huK z)) fun z _ ↦ hCR z
-  refine ⟨q, hq, fun x ↦ ?_⟩
-  induction x using OnePoint.rec with
-  | infty =>
-    -- Near `∞` the extension is the filled inverted map read in the inverted chart.
-    have hchart : ⇑(extChartAt 𝓘(ℝ, ℂ) (∞ : OnePoint ℂ)) = OnePoint.invChart := by
-      simp [OnePoint.chartAt_infty]
-    have heq : (fun x : OnePoint ℂ ↦ x.elim q u) =ᶠ[𝓝 ∞]
-        Function.update (fun w ↦ u w⁻¹) 0 q ∘ OnePoint.invChart := by
-      filter_upwards [OnePoint.invChart.open_source.mem_nhds
-        (by simp [OnePoint.invChart_source])] with x hx
-      induction x using OnePoint.rec with
-      | infty => simp [OnePoint.invChart_infty]
-      | coe z =>
-        have hz : z ≠ 0 := fun h ↦ by simp [OnePoint.invChart_source, h] at hx
-        simp [OnePoint.invChart_coe, hz]
-    refine ContMDiffAt.congr_of_eventuallyEq ?_ heq
-    refine ContMDiffAt.comp_of_eq (hv.contDiffAt (ball_mem_nhds 0 (by norm_num))).contMDiffAt
-      ?_ OnePoint.invChart_infty
-    simpa [hchart] using contMDiffAt_extChartAt (I := 𝓘(ℝ, ℂ)) (n := ℓ) (x := (∞ : OnePoint ℂ))
-  | coe z =>
-    -- Near a finite point the extension is `u` read in the affine chart.
-    have hchart : ⇑(extChartAt 𝓘(ℝ, ℂ) (z : OnePoint ℂ)) = OnePoint.affineChart := by
-      simp [OnePoint.chartAt_coe]
-    have heq : (fun x : OnePoint ℂ ↦ x.elim q u) =ᶠ[𝓝 (z : OnePoint ℂ)]
-        u ∘ OnePoint.affineChart := by
-      filter_upwards [isOpen_compl_singleton.mem_nhds (OnePoint.coe_ne_infty z)] with x hx
-      induction x using OnePoint.rec with
-      | infty => exact absurd rfl hx
-      | coe w => simp [OnePoint.affineChart_coe]
-    refine ContMDiffAt.congr_of_eventuallyEq ?_ heq
-    refine ContMDiffAt.comp_of_eq hu'.contDiffAt.contMDiffAt ?_ (OnePoint.affineChart_coe z)
-    simpa [hchart] using contMDiffAt_extChartAt (I := 𝓘(ℝ, ℂ)) (n := ℓ) (x := (z : OnePoint ℂ))
+  refine ⟨q, hq, contMDiff_onePoint_iff.2 ⟨hu'.contMDiff, ?_⟩⟩
+  -- In the inverted chart at `∞` the extension is the filled inverted map.
+  have heq : (fun x : OnePoint ℂ ↦ x.elim q u) ∘ OnePoint.invChart.symm =
+      Function.update (fun w ↦ u w⁻¹) 0 q := by
+    funext w
+    rcases eq_or_ne w 0 with rfl | hw
+    · simp [OnePoint.invChart_symm_zero]
+    · simp [OnePoint.invChart_symm_of_ne_zero hw, hw]
+  rw [heq]
+  exact (hv.contDiffAt (ball_mem_nhds 0 (by norm_num))).contMDiffAt
 
 end TauCeti.SymplecticForm

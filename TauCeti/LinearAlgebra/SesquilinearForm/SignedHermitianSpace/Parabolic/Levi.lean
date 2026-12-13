@@ -76,9 +76,10 @@ theorem hyperbolicLevi_injective : Function.Injective (hyperbolicLevi σ (ι := 
 /-- A diagonal Levi element scales the two isotropic coordinates by mutually dual units.
 This is the diagonal torus used in hyperbolic coordinates. -/
 theorem hyperbolicLevi_diagGL_apply (d : ι → Rˣ) (x : (ι → R) × (ι → R)) :
-    hyperbolicLevi σ (diagGL d) x =
+    hyperbolicLevi σ (GeneralLinearGroup.diagonal d) x =
       ((fun i ↦ σ ((d i)⁻¹ : Rˣ) * x.1 i), (fun i ↦ (d i : R) * x.2 i)) := by
-  ext i <;> simp [hyperbolicLevi_apply, diagGL_coe, ← map_inv, diagonal_map, mulVec_diagonal]
+  ext i <;> simp [hyperbolicLevi_apply, GeneralLinearGroup.coe_diagonal_apply, ← map_inv,
+      diagonal_map, mulVec_diagonal]
 
 /-- The determinant of a Levi element is the determinant of its prescribed action divided
 by its `σ`-conjugate, written using the inverse matrix to work over any commutative ring. -/
@@ -87,7 +88,8 @@ theorem det_hyperbolicLevi (a : GL ι R) :
       σ (((a⁻¹ : GL ι R) : Matrix ι ι R).det) * (a : Matrix ι ι R).det := by
   rw [hyperbolicLevi_toLinearMap, LinearMap.det_prodMap]
   rw [← Matrix.toLin'_apply', ← Matrix.toLin'_apply',
-    LinearMap.det_toLin', LinearMap.det_toLin', Matrix.det_transpose,
+    Matrix.toLin'_apply', Matrix.det_mulVecLin, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+        Matrix.det_transpose,
     RingHom.map_det, RingHom.mapMatrix_apply]
 
 variable {σ} {ε : ℤˣ} [RingHomInvPair σ σ]
@@ -190,7 +192,7 @@ theorem levi_toLinearMap (e : IsometryEquiv (hyperbolic R σ ε ι) H) (a : GL �
     ((e.levi a : V ≃ₗ[R] V) : Module.End R V) =
       e.toLinearEquiv.conj (hyperbolicLevi σ a : Module.End R ((ι → R) × (ι → R))) := by
   ext v
-  simpa only [LinearEquiv.conj_apply_apply, LinearEquiv.coe_coe,
+  simpa only [LinearEquiv.conj_apply_apply, LinearEquiv.coe_toLinearMap,
     coe_toLinearEquiv, coe_symm_toLinearEquiv] using e.levi_apply a v
 
 /-- The determinant of a Levi element is independent of the complete splitting. -/

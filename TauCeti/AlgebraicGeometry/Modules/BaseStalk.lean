@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import Mathlib.AlgebraicGeometry.AffineScheme
+import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Base-ring actions on scheme-module stalks
@@ -17,6 +20,9 @@ the section-ring action on a neighbourhood of the point.
 
 This file combines the module-stalk structures with the scheme's base-algebra
 structures without imposing the latter dependencies on `Modules.Stalk`.
+
+On a scheme flat over `Spec R`, a module stalk that is flat over the local ring is also flat
+over `R` (`AlgebraicGeometry.Scheme.Modules.flat_stalk_over_base`).
 -/
 
 public section
@@ -62,5 +68,37 @@ lemma isScalarTower_base_section_moduleStalk {U : X.Opens} (x : U) :
       (IsScalarTower.algebraMap_apply R Γ(X, U) (X.presheaf.stalk x) r).symm
 
 end Base
+
+section Flat
+
+variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules)
+
+/-- On a scheme flat over an affine base, a stalk of a module flat over the local ring is
+also flat over the base ring. -/
+theorem flat_stalk_over_base [Flat (X ↘ Spec (.of R))] (x : X)
+    [Module.Flat (X.presheaf.stalk x) (M.presheaf.stalk x)] :
+    Module.Flat R (M.presheaf.stalk x) := by
+  let f := X ↘ Spec (.of R)
+  let p : PrimeSpectrum R := f x
+  let e := Spec.stalkIso (.of R) p
+  -- The base ring maps to the stalk through the localization at `f x` and the stalk map of `f`.
+  have hmap : CommRingCat.ofHom (algebraMap R (Localization.AtPrime p.asIdeal)) ≫ e.inv ≫
+      f.stalkMap x = CommRingCat.ofHom (algebraMap R (X.presheaf.stalk x)) := by
+    refine (Spec.algebraMap_stalkIso_inv_assoc (R := .of R) p (f.stalkMap x)).trans
+      ((_ ≫= Scheme.Hom.germ_stalkMap f ⊤ x trivial).trans ?_)
+    ext r
+    simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      Scheme.algebraMap_stalk_eq_baseRingToStalk, Scheme.baseRingToStalk_apply,
+      baseRingToGlobalSections_apply]
+    rfl
+  have h₁ : (algebraMap R (Localization.AtPrime p.asIdeal)).Flat :=
+    RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat _ p.asIdeal.primeCompl)
+  have h₂ : e.inv.hom.Flat := RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso e.inv)
+  have : Module.Flat R (X.presheaf.stalk x) := by
+    rw [← RingHom.flat_algebraMap_iff, ← CommRingCat.hom_ofHom (algebraMap R _), ← hmap]
+    exact (h₁.comp h₂).comp (Flat.stalkMap f x)
+  exact Module.Flat.trans R (X.presheaf.stalk x) (M.presheaf.stalk x)
+
+end Flat
 
 end AlgebraicGeometry.Scheme.Modules

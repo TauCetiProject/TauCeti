@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Independence.Pi
 
 /-!
 # Products of standard proper complex Gaussian laws
@@ -18,7 +19,9 @@ coordinate laws. It can also be obtained by pairing independent standard real Ga
 coordinates and scaling by `1 / √2`.
 Consequently complex linear maps of independent standard coordinates have covariance `L * Lᴴ`.
 This identifies independent-entry matrix models with the multivariate Gaussian model and supplies
-their unitary invariance, including empty coordinate types and singular linear images.
+their unitary invariance, including empty coordinate types and singular linear images. In
+particular a linear combination `∑ i, a i * Z i` of independent standard coordinates is a standard
+coordinate scaled by `√(∑ i, ‖a i‖ ^ 2)`, also when stated for independent random variables.
 
 ## References
 
@@ -111,4 +114,57 @@ theorem map_mulVec_pi_properComplexGaussianScalar_of_mul_conjTranspose_eq_one
   rw [map_mulVec_pi_properComplexGaussianScalar, hL,
     properComplexGaussianMeasure_zero_one_eq_pi]
 
+omit [DecidableEq ι] in
+/-- A complex linear combination of independent standard proper complex Gaussian coordinates is a
+standard proper complex Gaussian scaled by the Euclidean norm `√(∑ i, ‖a i‖ ^ 2)` of the
+coefficients. -/
+theorem map_sum_mul_pi_properComplexGaussianScalar (a : ι → ℂ) :
+    (Measure.pi fun _ : ι ↦ properComplexGaussianScalar).map (fun z ↦ ∑ i, a i * z i) =
+      properComplexGaussianScalar.map (fun z ↦ (√(∑ i, ‖a i‖ ^ 2) : ℂ) * z) := by
+  classical
+  set c : ℂ := ((√(∑ i, ‖a i‖ ^ 2) : ℝ) : ℂ)
+  let L : Matrix Unit ι ℂ := Matrix.of fun _ i ↦ a i
+  let M : Matrix Unit Unit ℂ := Matrix.of fun _ _ ↦ c
+  -- Both sides are the coordinate law of a proper complex Gaussian with covariance `L * Lᴴ`.
+  have hLM : L * Lᴴ = M * Mᴴ := by
+    ext
+    have hc : c * star c = ∑ i, a i * star (a i) := by
+      simp only [c, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
+        Real.mul_self_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg ‖a i‖), Complex.mul_conj,
+        Complex.normSq_eq_norm_sq, Complex.ofReal_sum, Complex.ofReal_pow]
+    rw [Matrix.mul_apply, Matrix.mul_apply]
+    simpa [L, M, Matrix.conjTranspose_apply] using hc.symm
+  have hlhs : (fun z : ι → ℂ ↦ ∑ i, a i * z i) = (fun w : Unit → ℂ ↦ w ()) ∘ (L *ᵥ ·) := by
+    funext z
+    simp [L, Matrix.mulVec, dotProduct]
+  have hrhs : (Measure.pi fun _ : Unit ↦ properComplexGaussianScalar).map
+        ((fun w : Unit → ℂ ↦ w ()) ∘ (M *ᵥ ·)) =
+      properComplexGaussianScalar.map (fun z ↦ c * z) := by
+    have hM : (fun w : Unit → ℂ ↦ w ()) ∘ (M *ᵥ ·) = (fun z ↦ c * z) ∘ Function.eval () := by
+      funext z
+      simp [M, Matrix.mulVec, dotProduct]
+    rw [hM, ← Measure.map_map (by fun_prop) (by fun_prop),
+      (measurePreserving_eval (fun _ : Unit ↦ properComplexGaussianScalar) ()).map_eq]
+  rw [← hrhs, hlhs, ← Measure.map_map (by fun_prop) (by fun_prop),
+    ← Measure.map_map (by fun_prop) (by fun_prop), map_mulVec_pi_properComplexGaussianScalar,
+    map_mulVec_pi_properComplexGaussianScalar, hLM]
+
 end TauCeti.Probability
+
+namespace ProbabilityTheory.iIndepFun
+
+open TauCeti.Probability
+
+/-- **Linear combinations of independent proper complex Gaussians.** If the variables indexed by
+`s` are independent standard proper complex Gaussians, then `∑ i ∈ s, a i * X i` has the law of
+a standard proper complex Gaussian scaled by `√(∑ i ∈ s, ‖a i‖ ^ 2)`. -/
+theorem hasLaw_sum_mul_properComplexGaussianScalar {ι Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : ι → Ω → ℂ} {s : Finset ι} (hInd : iIndepFun (s.restrict X) P)
+    (hLaw : ∀ i ∈ s, HasLaw (X i) properComplexGaussianScalar P) (a : ι → ℂ) :
+    HasLaw (fun ω ↦ ∑ i ∈ s, a i * X i ω)
+      (properComplexGaussianScalar.map fun z ↦ (√(∑ i ∈ s, ‖a i‖ ^ 2) : ℂ) * z) P := by
+  convert hInd.hasLaw_sum_mul hLaw a using 1
+  rw [map_sum_mul_pi_properComplexGaussianScalar (fun i : s ↦ a i),
+    Finset.sum_coe_sort s fun i ↦ ‖a i‖ ^ 2]
+
+end ProbabilityTheory.iIndepFun

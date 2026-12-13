@@ -223,10 +223,10 @@ theorem exists_isRootPlane_sub_smul (hE : IsRootPlane B t α E J)
     rw [← he, LinearEquiv.apply_symm_apply]
   refine ⟨_, e.conj J', ⟨fun z ↦ ?_, fun z z' ↦ ?_, fun H z ↦ ?_⟩, ?_⟩
   · simp [LinearEquiv.conj_apply, hE'.apply_apply]
-  · simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, he]
+  · simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he]
     rw [← he' z, ← he' z', hθB, hθB]
     exact hE'.apply_left _ _
-  · simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, he]
+  · simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he]
     rw [← he' z, ← hs H, ← LieEquiv.map_lie, hE'.lie_apply, map_smul, hγs, hratio]
   · obtain ⟨v', hv', hv'0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hE'0
     refine Submodule.ne_bot_iff _ |>.mpr ⟨θ v', Submodule.mem_map_of_mem hv', ?_⟩

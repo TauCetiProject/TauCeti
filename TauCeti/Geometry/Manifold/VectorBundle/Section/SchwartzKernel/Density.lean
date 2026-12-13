@@ -169,7 +169,7 @@ def densityProdₗ :
 theorem densityProdₗ_apply (μ : BundleTest I ℝ (DensityBundle I M))
     (ν : BundleTest J ℝ (DensityBundle J N)) :
     densityProdₗ μ ν = μ.densityProd ν := by
-  rw [densityProdₗ, LinearMap.compr₂_apply, externalTensorₗ_apply, LinearEquiv.coe_coe,
+  rw [densityProdₗ, LinearMap.compr₂_apply, externalTensorₗ_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv, densityExternalTensorEquiv_externalTensor]
 
 /-- The product of density tests with the zero test on the left vanishes. -/

@@ -45,6 +45,14 @@ namespace SSet
 
 variable {X : SSet.{u}}
 
+/-- Pulling back a totally degenerate simplex along a simplicial operator gives the totally
+degenerate simplex at the same vertex. -/
+@[simp]
+theorem map_map_const_zero (X : SSet.{u}) {m m' : SimplexCategory} (f : m' ⟶ m) (x : X _⦋0⦌) :
+    X.map f.op (X.map (SimplexCategory.const m ⦋0⦌ 0).op x) =
+      X.map (SimplexCategory.const m' ⦋0⦌ 0).op x := by
+  rw [← Functor.map_comp_apply, ← op_comp, Subsingleton.elim (f ≫ _)]
+
 /-- The face `0` of the degenerate `3`-simplex `s₁ s₁ e` on an edge `e` is the degenerate
 `2`-simplex on the target of `e`. -/
 lemma δ_zero_σ_one_σ_one (e : X _⦋1⦌) :
@@ -105,6 +113,18 @@ lemma const_app_one {W : SSet.{u}} (x : X _⦋0⦌) (e : W _⦋1⦌) :
     (const x : W ⟶ X).app _ e = (Edge.id x).edge := by
   rw [← yonedaEquiv_const_one, ← comp_const (yonedaEquiv.symm e), yonedaEquiv_comp,
     Equiv.apply_symm_apply]
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The graph of a constant map at `x` sends a vertex `z` to `(z, x)`. -/
+lemma lift_id_const_app_zero {W : SSet.{u}} (x : X _⦋0⦌) (z : W _⦋0⦌) :
+    (lift (𝟙 W) (const x)).app _ z = (z, x) := by
+  apply Prod.ext
+  · have h := congrArg (fun k ↦ k.app (op ⦋0⦌) z) (lift_fst (𝟙 W) (const x))
+    simp only [NatTrans.comp_app] at h
+    exact h
+  · have h := congrArg (fun k ↦ k.app (op ⦋0⦌) z) (lift_snd (𝟙 W) (const x))
+    simp only [NatTrans.comp_app] at h
+    exact h.trans (by simp [const_app, SimplexCategory.const_eq_id])
 
 open MonoidalCategory CartesianMonoidalCategory in
 /-- The graph `W ⟶ W ⊗ X` of a constant map at a vertex `x` sends a `1`-simplex `e` to the pair

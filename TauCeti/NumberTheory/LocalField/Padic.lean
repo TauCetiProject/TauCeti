@@ -10,13 +10,18 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.NumberTheory.LocalField.FractionalIdeal
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
+public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import Mathlib.NumberTheory.Padics.LocalField
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+public import TauCeti.NumberTheory.Padics.LogGauge
+public import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -42,6 +47,10 @@ concrete p-adic norm and valuation APIs.
   of the ring of integers.
 * `Padic.normalizedValuationWithZero_eq_inv_mulValuation`: the zero-preserving normalized valuation
   on `ℚ_[p]` is the inverse of `Padic.mulValuation`.
+* `Padic.discreteNormalization_valuation`, `Padic.intAddVal_valuation`, and
+  `Padic.normalizedRealAddVal_valuation`: identifications of `(ValuativeRel.valuation ℚ_[p])`'s
+  `discreteNormalization`, `intAddVal`, and `normalizedRealAddVal` with `Padic.mulValuation`,
+  `Padic.addValuation`, and `TauCeti.padicRealValuation p`.
 * `Padic.natCard_residueField` computes the residue-field cardinality of `ℚ_[p]`.
 * `Padic.normalizedAbsoluteValue_eq_nnnorm` identifies the normalized absolute value with
   Mathlib's norm on `ℚ_[p]`.
@@ -50,7 +59,8 @@ concrete p-adic norm and valuation APIs.
   formula for `IsDiscreteValuationRing.addVal` on `𝒪[ℚ_[p]]`. `Padic.natCastValuation_self` and
   `Padic.natCastValuation_two` are the two values `natCastValuation` takes on the residue prime and
   on `2`; by the latter, `Padic.isUnit_two_integerRing` shows that `2` is a unit of the integer
-  ring for odd `p`.
+  ring for odd `p`, and `Padic.not_ringChar_residueField_dvd_two` that the residue characteristic
+  does not divide `2`.
 * `TauCeti.Padic.irreducible_natCast_self` shows that the residue prime is a uniformizer of
   the integer ring, `TauCeti.Padic.irreducible_intCast_mul_natCast_self` that so is its product
   with an integer prime to `p`. `TauCeti.padicPrimeUnit p` is `p` as a unit of `ℚ_[p]`,
@@ -154,9 +164,8 @@ of norm at most `1`. -/
 theorem integerRing_eq_subring : 𝒪[ℚ_[p]] = PadicInt.subring p := by
   ext x
   rw [Valuation.mem_integer_iff, PadicInt.mem_subring_iff]
-  rw [(ValuativeRel.isEquiv (ValuativeRel.valuation ℚ_[p]) Padic.mulValuation).le_one_iff_le_one]
-  simpa using (not_congr (Padic.norm_lt_norm_iff_mulValuation_lt
-    (x := (1 : ℚ_[p])) (y := x))).symm
+  rw [(ValuativeRel.isEquiv (ValuativeRel.valuation ℚ_[p]) Padic.mulValuation).le_one_iff_le_one,
+    Padic.mulValuation_le_one_iff]
 
 /-- The ring of integers of `ℚ_[p]` for its valuative relation is `ℤ_[p]`. -/
 noncomputable def integerRingEquiv : 𝒪[ℚ_[p]] ≃+* ℤ_[p] :=
@@ -239,6 +248,11 @@ variable {p} in
 theorem isUnit_two_integerRing (hp : p ≠ 2) : IsUnit (2 : 𝒪[ℚ_[p]]) :=
   (TauCeti.natCastValuation_eq_zero_iff (K := ℚ_[p]) 2 (by norm_num)).mp
     (natCastValuation_two p hp)
+
+variable {p} in
+/-- For an odd prime `p`, the residue characteristic of `ℚ_[p]` does not divide `2`. -/
+theorem not_ringChar_residueField_dvd_two (hp : p ≠ 2) : ¬ ringChar 𝓀[ℚ_[p]] ∣ 2 :=
+  IsLocalRing.isUnit_natCast_iff_not_dvd.1 (by exact_mod_cast isUnit_two_integerRing hp)
 
 variable {p} in
 /-- A square root in `ℚ_[p]` of an integer is a `p`-adic integer, so an integer that is not a
@@ -378,3 +392,38 @@ theorem normalizedValuation_padicPrimeUnit :
   (isUniformizer_def _).1 (isUniformizer_padicPrimeUnit p)
 
 end TauCeti
+
+namespace Padic
+
+/-- On `ℚ_[p]`, `(ValuativeRel.valuation ℚ_[p]).discreteNormalization` equals
+`Padic.mulValuation`. -/
+@[simp]
+theorem discreteNormalization_valuation :
+    (ValuativeRel.valuation ℚ_[p]).discreteNormalization = Padic.mulValuation := by
+  ext x
+  exact inv_injective <|
+    (TauCeti.normalizedValuationWithZero_eq_inv_discreteNormalization_valuation x).symm.trans
+      (Padic.normalizedValuationWithZero_eq_inv_mulValuation p x)
+
+/-- On `ℚ_[p]`, `(ValuativeRel.valuation ℚ_[p]).intAddVal` equals `Padic.addValuation`. -/
+@[simp]
+theorem intAddVal_valuation :
+    (ValuativeRel.valuation ℚ_[p]).intAddVal = Padic.addValuation := by
+  ext x
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · simpa [Padic.addValuation.apply hx] using
+      (TauCeti.intAddVal_valuation_coe_unit (Units.mk0 x hx)).trans
+        (congrArg ((↑) : ℤ → WithTop ℤ) (Padic.toAdd_normalizedValuation_eq_valuation p _))
+
+/-- On `ℚ_[p]`, `(ValuativeRel.valuation ℚ_[p]).normalizedRealAddVal` equals
+`TauCeti.padicRealValuation p`.
+-/
+@[simp]
+theorem normalizedRealAddVal_valuation :
+    (ValuativeRel.valuation ℚ_[p]).normalizedRealAddVal = TauCeti.padicRealValuation p := by
+  ext x
+  rw [Valuation.normalizedRealAddVal_eq_map, Padic.intAddVal_valuation p,
+    TauCeti.padicRealValuation_eq_map]
+
+end Padic

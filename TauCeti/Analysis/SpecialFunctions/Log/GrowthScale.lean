@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
 /-!
@@ -25,6 +26,12 @@ terms for `r ≥ 0`, since `log (2 + r) ≥ log 2 ≥ 1/2`.
   `p log t ≤ p log (1 + t) + |p| log 2`.
 * `Real.mul_add_two_mul_log_le`: for `c ≥ 0` and `r ≥ 1`,
   `(c r + 2) log (c r + 2) ≤ (c + 2) (2 log (c + 2) + 1) r log (1 + r)`.
+* `Real.one_le_log_mul_add_three`: for `q ≥ 1` and `r ≥ 0`, the analytic-conductor scale
+  `log (q (r + 3))` is at least `1`.
+* `Real.log_mul_add_three_le_three_div_two_mul`: for `0 ≤ u ≤ r + 2`,
+  `log (q (u + 3)) ≤ 3 / 2 log (q (r + 3))`.
+* `Real.log_mul_add_three_le_two_mul_add_two`: for `q, r ≤ e^l` with `l ≥ 0`,
+  `log (q (r + 3)) ≤ 2 l + 2`.
 -/
 
 public section
@@ -112,5 +119,46 @@ theorem mul_add_two_mul_log_le {c r : ℝ} (hc : 0 ≤ c) (hr : 1 ≤ r) :
     dsimp [D]
     nlinarith [h]
   exact hprod
+
+/-- The scale `log (q (r + 3))` is at least `log 3` when `1 ≤ q` and `0 ≤ r`. -/
+theorem log_three_le_log_mul_add_three {q r : ℝ} (hq : 1 ≤ q) (hr : 0 ≤ r) :
+    log 3 ≤ log (q * (r + 3)) :=
+  log_le_log (by norm_num) (by nlinarith)
+
+/-- The scale `log (q (r + 3))` is at least `1` when `1 ≤ q` and `0 ≤ r`. -/
+theorem one_le_log_mul_add_three {q r : ℝ} (hq : 1 ≤ q) (hr : 0 ≤ r) :
+    1 ≤ log (q * (r + 3)) :=
+  ((le_log_iff_exp_le (by norm_num)).2 exp_one_lt_three.le).trans
+    (log_three_le_log_mul_add_three hq hr)
+
+/-- Moving the variable of the scale `log (q (r + 3))` by at most `2` multiplies it by at most
+`3 / 2`. -/
+theorem log_mul_add_three_le_three_div_two_mul {q r u : ℝ} (hq : 1 ≤ q) (hr : 0 ≤ r)
+    (hu₀ : 0 ≤ u) (hu : u ≤ r + 2) :
+    log (q * (u + 3)) ≤ 3 / 2 * log (q * (r + 3)) := by
+  have hle : q * (u + 3) ≤ 5 / 3 * (q * (r + 3)) := by nlinarith
+  have hlog₃ : 2 * log (5 / 3) ≤ log (q * (r + 3)) := by
+    rw [← Nat.cast_ofNat, ← log_pow]
+    exact (log_le_log (by norm_num) (by norm_num)).trans (log_three_le_log_mul_add_three hq hr)
+  calc log (q * (u + 3)) ≤ log (5 / 3 * (q * (r + 3))) :=
+        log_le_log (by nlinarith) hle
+    _ = log (5 / 3) + log (q * (r + 3)) := log_mul (by norm_num) (by nlinarith)
+    _ ≤ 3 / 2 * log (q * (r + 3)) := by linarith
+
+/-- If `0 < q ≤ e^l` and `0 ≤ r ≤ e^l` with `0 ≤ l`, then the scale `log (q (r + 3))` is at most
+`2 l + 2`. -/
+theorem log_mul_add_three_le_two_mul_add_two {q r l : ℝ} (hl : 0 ≤ l) (hq₀ : 0 < q)
+    (hq : q ≤ exp l) (hr₀ : 0 ≤ r) (hr : r ≤ exp l) :
+    log (q * (r + 3)) ≤ 2 * l + 2 := by
+  have he : 1 ≤ exp l := one_le_exp hl
+  have he2 : 4 ≤ exp 2 := by
+    have h : exp 2 = exp 1 ^ 2 := by rw [← exp_natCast_mul]; norm_num
+    nlinarith [exp_one_gt_two]
+  have hexp : exp (2 * l + 2) = exp l * (exp l * exp 2) := by
+    rw [← exp_add, ← exp_add]
+    congr 1
+    ring
+  rw [log_le_iff_le_exp (by positivity), hexp]
+  exact mul_le_mul hq (by nlinarith) (by positivity) (exp_pos l).le
 
 end Real

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Basic
+import TauCeti.CategoryTheory.Iso.HEq
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.GeneratorFunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
@@ -50,7 +51,8 @@ private def generatorPrelax : PrelaxFunctor R₁.GeneratorBicategory R₂.Genera
   map₂_comp α β := (F.horizontalGeneratorFunctor _ _).map_comp α β
 
 include hF in
-private theorem map_unitIso_inv_heq (a : O₁) :
+/-- The inverse nullary comparison is preserved after identifying its boundaries. -/
+theorem map_unitIso_inv_heq (a : O₁) :
     F.map (R₁.unitIso a).inv.cell ≍ (R₂.unitIso (F.obj a)).inv.cell := by
   have hi := congrArg HorizontalGlobular.Hom.cell
     (hF.map_repIso_inv (@Quiver.Path.nil O₁ H₁ a))
@@ -100,7 +102,8 @@ private theorem map_path_associator_heq {a b c d : O₁}
   exact F.toStrictDoubleFunctor.map_horizontalGlobular_eqToHom_cell_heq _ _ (by simp)
 
 include hF in
-private theorem map_mulIso_inv_heq {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
+/-- The inverse binary comparison is preserved after identifying its boundaries. -/
+theorem map_mulIso_inv_heq {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
     (g : @Quiver.Hom O₁ H₁ b c) :
     F.map (R₁.mulIso f g).inv.cell ≍ (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv.cell := by
   let := H₁
@@ -230,7 +233,9 @@ private theorem generatorPrelax_whiskerRight {a b c : O₁}
   exact (Cell.cast_heq ..).trans (hc'.trans (Cell.cast_heq ..).symm)
 
 include hF in
-private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator left unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.leftUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.leftUnitor R₂.GeneratorBicategory
@@ -262,7 +267,9 @@ private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ 
   exact hc'
 
 include hF in
-private theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator right unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.rightUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.rightUnitor R₂.GeneratorBicategory
@@ -311,7 +318,9 @@ private theorem map_leftReduction_heq {a b c d : O₁}
       (congr_arg_heq (fun k ↦ (R₂.mulIso k (F.hGenerator h)).inv.cell) (hF.map_mul f g))) hw
 
 include hF in
-private theorem map_rightReduction_heq {a b c d : O₁}
+/-- A representation-preserving double functor preserves the right-associated reduction,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_rightReduction_heq {a b c d : O₁}
     (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
     F.map ((D₁.hWhiskerLeft (@Quiver.Hom.toPath O₁ H₁ _ _ f)).map (R₁.mulIso g h).hom ≫
       (R₁.mulIso f (R₁.mul g h)).hom).cell ≍
@@ -329,7 +338,9 @@ private theorem map_rightReduction_heq {a b c d : O₁}
       (congr_arg_heq (fun k ↦ (R₂.mulIso (F.hGenerator f) k).hom.cell) (hF.map_mul g h)))
 
 include hF in
-private theorem map_generator_associator_heq {a b c d : O₁}
+/-- A representation-preserving double functor preserves the generator associator square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_associator_heq {a b c d : O₁}
     (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
     F.map (@CategoryTheory.Bicategory.associator R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom.cell ≍
@@ -560,3 +571,57 @@ theorem verticalGeneratorPseudofunctor_inv_hom_id (e : RepresentedImplicitDouble
   rw [← comp_verticalGeneratorPseudofunctor, e.inv_hom_id, id_verticalGeneratorPseudofunctor]
 
 end TauCeti.RepresentedImplicitDoubleIso
+
+namespace TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation
+
+open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
+open scoped Bicategory
+
+
+variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O₁}
+  {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂} {V₂ : Quiver.{v₂} O₂}
+  {D₁ : ImplicitDoubleCategory.{s₁} O₁ H₁ V₁}
+  {D₂ : ImplicitDoubleCategory.{s₂} O₂ H₂ V₂}
+  {F : ImplicitDoubleFunctor D₁ D₂}
+  {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
+  (hF : F.PreservesHorizontalRepresentation R₁ R₂)
+
+include hF in
+/-- The induced path functor preserves the singleton representative of a path. -/
+theorem map_rep_toPath_eq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    (F.toStrictDoubleFunctor.mapHorizontalBicategory.map
+        (⟨@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep p.edge)⟩ : D₁.HorizontalGlobular a.obj b.obj) :
+          F.toStrictDoubleFunctor.mapHorizontalBicategory.obj a ⟶
+            F.toStrictDoubleFunctor.mapHorizontalBicategory.obj b) =
+      (⟨@Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap p.edge))⟩ :
+        D₂.HorizontalGlobular (F.obj a.obj) (F.obj b.obj)) := by
+  apply HorizontalGlobular.ext
+  rw [StrictDoubleFunctor.mapHorizontalBicategory_map_edge]
+  exact (F.hMap_toPath (R₁.rep p.edge)).trans
+    (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p.edge))
+
+include hF in
+/-- The induced path functor preserves the recursive comparison isomorphism heterogeneously. -/
+theorem map₂Iso_repIso_heq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    HEq (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso
+          (R₁.repIso p.edge))
+      (R₂.repIso (F.hMap p.edge)) := by
+  have hmap :
+      F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso (R₁.repIso p.edge) =
+        (F.toStrictDoubleFunctor.horizontalGlobularFunctor a.obj b.obj).mapIso
+          (R₁.repIso p.edge) := rfl
+  rw [hmap, hF.map_repIso p.edge]
+  exact Iso.trans_eqToIso_heq _ (R₂.repIso (F.hMap p.edge))
+
+include hF in
+/-- The induced path functor preserves the inverse recursive comparison isomorphism. -/
+theorem map₂Iso_repIso_symm_heq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    HEq (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso
+          (R₁.repIso p.edge).symm)
+      (R₂.repIso (F.hMap p.edge)).symm := by
+  refine Iso.hext _ _ (hF.map_rep_toPath_eq p) rfl ?_
+  simp only [PrelaxFunctor.map₂Iso_hom, Iso.symm_hom]
+  rw [StrictDoubleFunctor.mapHorizontalBicategory_map₂, hF.map_repIso_inv]
+  exact eqToHom_comp_heq _ _
+
+end TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation

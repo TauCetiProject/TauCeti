@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
-public import TauCeti.Algebra.Homology.Ext.ProjectiveResolution
+public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 public import TauCeti.Algebra.Module.GradedModule.Nakayama
+import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Module.Submodule.Map
 
 /-!

@@ -170,7 +170,7 @@ theorem exists_forall_inner_matrixCoeffLp_eq [IsAlgClosed 𝕜] (hunitary : IsUn
       _ = (c • (1 : ContIntertwiningMap π π)) v :=
         congrArg (fun g : ContIntertwiningMap π π ↦ g v) hc
       _ = c • v := by
-        rw [ContIntertwiningMap.smul_apply, ContIntertwiningMap.one_apply]
+        rw [smul_apply, one_apply_eq_self]
   rw [← hT v w, hTv, inner_smul_right]
 
 end Scalar

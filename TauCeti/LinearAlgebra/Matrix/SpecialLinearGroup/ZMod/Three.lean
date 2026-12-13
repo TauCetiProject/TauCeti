@@ -75,7 +75,6 @@ namespace TauCeti
 
 /-- `SL(2, ZMod 3)` has cardinality `24`. -/
 theorem natCard_sl2_zmod_three : Nat.card SL(2, ZMod 3) = 24 := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   rw [Matrix.card_SL_field, Fin.prod_univ_two, ZMod.card]
   decide
 
@@ -84,14 +83,12 @@ theorem sl2_zmod_three_neg_one_ne_one : (-1 : SL(2, ZMod 3)) ≠ 1 := by decide
 
 /-- The centre of `SL(2, ZMod 3)` has cardinality `2`. -/
 theorem natCard_center_sl2_zmod_three : Nat.card (Subgroup.center SL(2, ZMod 3)) = 2 := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   exact Matrix.SpecialLinearGroup.card_center_eq_two sl2_zmod_three_neg_one_ne_one
 
 /-- `SL(2, ZMod 3)` has no subgroup of cardinality `12`. -/
 theorem not_exists_subgroup_sl2_zmod_three_card_twelve :
     ¬ ∃ H : Subgroup SL(2, ZMod 3), Nat.card H = 12 := by
   have : NeZero (2 : ZMod 3) := ⟨by decide⟩
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   rintro ⟨H, hH⟩
   have hmul := H.card_mul_index
   rw [hH, natCard_sl2_zmod_three] at hmul
@@ -174,7 +171,6 @@ theorem orderOf_sl2ZModThreeJ : orderOf sl2ZModThreeJ = 4 :=
 /-- `TauCeti.sl2ZModThreeT` has exact order `3`. -/
 @[simp]
 theorem orderOf_sl2ZModThreeT : orderOf sl2ZModThreeT = 3 := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   exact orderOf_eq_prime sl2ZModThreeT_pow_three (by decide)
 
 /-- `TauCeti.sl2ZModThreeI` and `TauCeti.sl2ZModThreeT` generate `SL(2, ZMod 3)`. -/
@@ -288,7 +284,6 @@ theorem neg_one_mem_sl2ZModThreeQuaternionSubgroup :
 /-- The centre of `SL(2, ZMod 3)` lies inside `sl2ZModThreeQuaternionSubgroup`. -/
 theorem center_le_sl2ZModThreeQuaternionSubgroup :
     Subgroup.center SL(2, ZMod 3) ≤ sl2ZModThreeQuaternionSubgroup := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   rw [Matrix.SpecialLinearGroup.center_eq_zpowers_neg_one, Subgroup.zpowers_le]
   exact neg_one_mem_sl2ZModThreeQuaternionSubgroup
 
@@ -344,7 +339,6 @@ instance sl2ZModThreeQuaternionSubgroup_normal : sl2ZModThreeQuaternionSubgroup.
 
 /-- `TauCeti.sl2ZModThreeQuaternionSubgroup` packaged as a Sylow `2`-subgroup of `SL(2, ZMod 3)`. -/
 def sl2ZModThreeSylowTwo : Sylow 2 SL(2, ZMod 3) :=
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   isPGroup_sl2ZModThreeQuaternionSubgroup.toSylow
     (by rw [index_sl2ZModThreeQuaternionSubgroup]; decide)
 
@@ -353,12 +347,10 @@ def sl2ZModThreeSylowTwo : Sylow 2 SL(2, ZMod 3) :=
 @[simp]
 theorem coe_sl2ZModThreeSylowTwo :
     (sl2ZModThreeSylowTwo : Subgroup SL(2, ZMod 3)) = sl2ZModThreeQuaternionSubgroup := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   exact IsPGroup.toSylow_coe _ _
 
 /-- `SL(2, ZMod 3)` has a unique Sylow `2`-subgroup. -/
 noncomputable instance instUniqueSylowTwoSL2ZModThree : Unique (Sylow 2 SL(2, ZMod 3)) :=
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   sl2ZModThreeSylowTwo.unique_of_normal
     (coe_sl2ZModThreeSylowTwo.symm ▸ sl2ZModThreeQuaternionSubgroup_normal)
 
@@ -451,7 +443,6 @@ theorem conj_ne_and_ne_neg_of_notMem_sl2ZModThreeQuaternionSubgroup {g q : SL(2,
 theorem not_exists_isLocalComplement_center_sl2ZModThreeQuaternionSubgroup :
     ¬ ∃ K : Subgroup SL(2, ZMod 3),
       (Subgroup.center SL(2, ZMod 3)).IsLocalComplement K sl2ZModThreeQuaternionSubgroup := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   rintro ⟨K, hK⟩
   have hmap :
       (Subgroup.zpowers (QuaternionGroup.a 2 : QuaternionGroup 2)).map

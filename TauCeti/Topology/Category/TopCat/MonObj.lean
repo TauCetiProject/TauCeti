@@ -58,7 +58,7 @@ instance instIsCommMonObjOf (M : Type w) [CommMonoid M] [TopologicalSpace M] [Co
 
 /-- A continuous monoid homomorphism is a morphism of monoid objects in `TopCat`. -/
 instance instIsMonHomOfHom {N : Type w} [Monoid N] [TopologicalSpace N] [ContinuousMul N]
-    (φ : M →ₜ* N) : IsMonHom (ofHom (φ : C(M, N))) where
+    (φ : M →ₜ* N) : IsMonHom (ofHom φ.toContinuousMap) where
   one_hom := by ext; exact map_one φ
   mul_hom := by ext x; exact map_mul φ x.1 x.2
 

@@ -143,7 +143,6 @@ lemma kronecker_coefficient_naturality {Z : C} (g : Y ⟶ Z) (i : α)
   rw [X.homologyMap_linearYonedaObjMap_homologyπ_apply k, ← cancel_epi (X.homologyπ i),
     kronecker_homologyπ, kronecker_homologyπ_assoc,
     X.iCycles_cyclesMap_linearYonedaObjMap_apply k]
-  exact (Category.assoc ..).symm
 
 variable (k Y) in
 /-- For a morphism `f : Xᵢ ⟶ A` vanishing on the boundaries coming from `Xᵢ₊₁`, the `k`-linear map
@@ -158,8 +157,9 @@ def cocycleOfComp {i : α} {A : C} (f : X.X i ⟶ A)
     -- the zero morphism is the zero of the cochain module `Hom(Xᵢ₊₁, Y)`
     rfl)).hom
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- The cocycle `cocycleOfComp k Y f hf g` has underlying cochain `f ≫ g`. -/
-@[simp]
 lemma iCycles_cocycleOfComp {i : α} {A : C} (f : X.X i ⟶ A)
     (hf : X.d ((ComplexShape.up α).next i) i ≫ f = 0) (g : A ⟶ Y) :
     (X.linearYonedaObj k Y).iCycles i (cocycleOfComp k Y f hf g) = f ≫ g := by

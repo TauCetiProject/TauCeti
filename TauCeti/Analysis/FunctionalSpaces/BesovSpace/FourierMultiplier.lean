@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -51,6 +52,8 @@ instance the mapping properties of operators of order `m` to those of order `0`.
 * `TemperedDistribution.MemBesov.besselPotential`,
   `TemperedDistribution.memBesov_besselPotential_iff`: `J^t u ∈ B^s_{p,q}` exactly when
   `u ∈ B^{t+s}_{p,q}`.
+* `TemperedDistribution.MemBesov.lineDerivOp`: a directional derivative, the Fourier multiplier
+  with the symbol `2πi ⟪ξ, v⟫` of order `1`, maps `B^s_{p,q}` to `B^{s-1}_{p,q}`.
 * `TauCeti.BesovSpace.besselPotentialEquiv`: the lifting isomorphism
   `J^t : B^s_{p,q} ≃L[ℂ] B^{s'}_{p,q}` for `s' = s - t`, with inverse `J^{-t}`
   (`TauCeti.BesovSpace.besselPotentialEquiv_symm`).
@@ -136,6 +139,21 @@ theorem memBesov_besselPotential_iff {u : 𝓢'(E, F)} {t : ℝ} :
     (besselPotential E F t u).MemBesov φ s p q ↔ u.MemBesov φ (t + s) p q := by
   refine ⟨fun h ↦ ?_, fun hu ↦ by simpa using hu.besselPotential t⟩
   simpa [add_comm s t] using h.besselPotential (-t)
+
+open LineDeriv in
+/-- **Derivatives on Besov spaces.** A directional derivative `∂_v` maps `B^s_{p,q}` to
+`B^{s-1}_{p,q}`: it is the Fourier multiplier with the symbol `2πi ⟪ξ, v⟫` of order `1`. -/
+theorem MemBesov.lineDerivOp {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (v : E) :
+    (∂_{v} u).MemBesov φ (s - 1) p q := by
+  have hg : ContDiff ℝ ∞ fun ξ : E ↦ inner ℝ ξ v := contDiff_id.inner ℝ contDiff_const
+  rw [lineDeriv_eq_fourierMultiplierCLM]
+  refine (hu.fourierMultiplierCLM (Complex.ofRealCLM.contDiff.comp hg) fun i ↦ ?_).smul _
+  obtain ⟨C, hC⟩ := TauCeti.exists_norm_iteratedFDeriv_inner_mul_one_add_norm_sq_rpow_le v 0 i
+  simp only [Real.rpow_zero, mul_one] at hC
+  refine ⟨C, fun ξ ↦ ?_⟩
+  refine (Complex.ofRealCLM.norm_iteratedFDeriv_comp_left hg.contDiffAt (mod_cast le_top)).trans ?_
+  rw [Complex.ofRealCLM_norm, one_mul]
+  exact (hC ξ).trans_eq (by ring_nf)
 
 end TemperedDistribution
 

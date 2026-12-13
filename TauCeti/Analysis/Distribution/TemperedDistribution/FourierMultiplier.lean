@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 
 /-!
@@ -28,6 +29,11 @@ which are the multipliers with symbols `2πi ⟪ξ, m⟫`, preserve the localiza
 band-limited functions are reproduced by a multiplier with a smooth compactly supported symbol,
 the starting point of Bernstein's inequalities.
 
+The multipliers are Mathlib's, defined for a normed target space `F`. The statements that
+derivatives and the Laplacian preserve the vanishing of the Fourier transform do not involve
+multipliers, and hold for tempered distributions with values in any topological vector space `F`
+over `ℂ`.
+
 ## Main results
 
 * `TemperedDistribution.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
@@ -35,6 +41,13 @@ the starting point of Bernstein's inequalities.
   is the multiplier on Schwartz functions with the reflected symbol, `(T_g u) f = u (T_{g(-·)} f)`.
 * `TemperedDistribution.fourierMultiplierCLM_apply_apply_of_even`: a multiplier with an even
   symbol is the transpose of the multiplier on Schwartz functions, `(T_g u) f = u (T_g f)`.
+* `TemperedDistribution.fourierMultiplierCLM_two_pi_I_smul_inner`: the directional derivative `∂ₘ`
+  is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`.
+* `TemperedDistribution.fourierMultiplierCLM_two_pi_I_pow_mul_prod_inner`: the iterated directional
+  derivative `∂^{m}` along `m : Fin k → E` is the Fourier multiplier with the monomial symbol
+  `(2πi)ᵏ ∏ᵢ ⟪ξ, mᵢ⟫`.
+* `TemperedDistribution.hasTemperateGrowth_two_pi_I_pow_mul_prod_inner`: this monomial symbol has
+  temperate growth.
 * `TemperedDistribution.lineDerivOp_fourierMultiplierCLM`,
   `TemperedDistribution.iteratedLineDerivOp_fourierMultiplierCLM`: directional derivatives and
   their iterates commute with Fourier multipliers.
@@ -64,7 +77,52 @@ open Distribution
 open scoped SchwartzMap FourierTransform LineDeriv Laplacian
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+  [MeasurableSpace E] [BorelSpace E]
+
+section TVS
+
+variable [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousConstSMul ℂ F]
+
+/-- **Differentiation does not enlarge the spectrum.** If the Fourier transform of `u` vanishes on
+`s`, so does that of `∂_m u`. -/
+theorem isVanishingOn_fourier_lineDerivOp {u : 𝓢'(E, F)} {s : Set E}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) s) (m : E) :
+    IsVanishingOn (𝓕 (∂_{m} u : 𝓢'(E, F)) : 𝓢'(E, F)) s := by
+  intro ψ hψ
+  have h := hu _ ((SchwartzMap.tsupport_smulLeftCLM_subset (inner ℝ · m) ψ).trans
+    (Set.inter_subset_left.trans hψ))
+  rw [fourier_apply] at h ⊢
+  simp [SchwartzMap.lineDerivOp_fourier_eq, FourierTransform.fourier_smul, h]
+
+/-- **Differentiation does not enlarge the spectrum.** If the Fourier transform of `u` vanishes on
+`s`, so does that of every iterated derivative `∂_{m₁} ⋯ ∂_{mₖ} u`. -/
+theorem isVanishingOn_fourier_iteratedLineDerivOp {u : 𝓢'(E, F)} {s : Set E}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) s) {k : ℕ} (m : Fin k → E) :
+    IsVanishingOn (𝓕 (∂^{m} u : 𝓢'(E, F)) : 𝓢'(E, F)) s := by
+  induction k with
+  | zero => simpa [LineDeriv.iteratedLineDerivOp_zero] using hu
+  | succ k ih =>
+    rw [LineDeriv.iteratedLineDerivOp_succ_left]
+    exact isVanishingOn_fourier_lineDerivOp (ih _) _
+
+/-- **The Laplacian does not enlarge the spectrum.** If the Fourier transform of `u` vanishes on
+`s`, so does that of `Δ u`. -/
+theorem isVanishingOn_fourier_laplacian {u : 𝓢'(E, F)} {s : Set E}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) s) :
+    IsVanishingOn (𝓕 (Δ u : 𝓢'(E, F)) : 𝓢'(E, F)) s := by
+  intro ψ hψ
+  -- Over a general `F`, `Δ u` is the sum of second derivatives along `stdOrthonormalBasis ℝ E`
+  -- by the definition of `LineDeriv.laplacianCLM`.
+  rw [← laplacianCLM_apply, LineDeriv.laplacianCLM, sum_apply, fourier_apply, sum_apply]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, LineDeriv.lineDerivOpCLM_apply,
+    LineDeriv.lineDerivOpCLM_apply, ← fourier_apply]
+  exact isVanishingOn_fourier_lineDerivOp (isVanishingOn_fourier_lineDerivOp hu _) _ ψ hψ
+
+end TVS
+
+variable [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- The Fourier multiplier of a symbol without temperate growth is the junk value `0`, because
 `TemperedDistribution.smulLeftCLM` is `0` for such a symbol. -/
@@ -103,6 +161,43 @@ theorem fourierMultiplierCLM_add {g₁ g₂ : E → ℂ} (hg₁ : g₁.HasTemper
   ext f u
   simp [SchwartzMap.smulLeftCLM_add hg₁ hg₂]
 
+open Real Complex in
+/-- The directional derivative `∂ₘ` is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`. -/
+theorem fourierMultiplierCLM_two_pi_I_smul_inner (m : E) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F ((2 * π * I) • fun ξ ↦ (inner ℝ ξ m : ℂ)) u = ∂_{m} u := by
+  rw [fourierMultiplierCLM_smul (by fun_prop), smul_apply,
+    ← lineDeriv_eq_fourierMultiplierCLM]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+open Real Complex in
+/-- The monomial symbol `(2πi)ᵏ ∏ᵢ ⟪ξ, mᵢ⟫` of the iterated directional derivative `∂^{m}` has
+temperate growth. -/
+theorem hasTemperateGrowth_two_pi_I_pow_mul_prod_inner {k : ℕ} (m : Fin k → E) :
+    (fun ξ : E ↦ (2 * π * I) ^ k * ∏ i, (inner ℝ ξ (m i) : ℂ)).HasTemperateGrowth :=
+  (Function.HasTemperateGrowth.const _).fun_mul (.prod _ fun i _ ↦ by fun_prop)
+
+open Real Complex in
+/-- The iterated directional derivative `∂^{m} = ∂_{m 0} ⋯ ∂_{m (k - 1)}` is the Fourier multiplier
+with the monomial symbol `(2πi)ᵏ ∏ᵢ ⟪ξ, mᵢ⟫`. -/
+theorem fourierMultiplierCLM_two_pi_I_pow_mul_prod_inner {k : ℕ} (m : Fin k → E)
+    (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F (fun ξ ↦ (2 * π * I) ^ k * ∏ i, (inner ℝ ξ (m i) : ℂ)) u = ∂^{m} u := by
+  induction k with
+  | zero =>
+    simp only [pow_zero, Finset.univ_eq_empty, Finset.prod_empty, mul_one,
+      fourierMultiplierCLM_const, one_smul, ContinuousLinearMap.id_apply,
+      LineDeriv.iteratedLineDerivOp_fin_zero]
+  | succ k ih =>
+    have hsymb : (fun ξ : E ↦ (2 * π * I) ^ (k + 1) * ∏ i, (inner ℝ ξ (m i) : ℂ)) =
+        (fun ξ ↦ (2 * π * I) ^ k * ∏ i, (inner ℝ ξ (Fin.tail m i) : ℂ)) *
+          (2 * π * I) • fun ξ ↦ (inner ℝ ξ (m 0) : ℂ) := by
+      ext ξ
+      simp only [Fin.prod_univ_succ, Fin.tail, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [hsymb, ← fourierMultiplierCLM_fourierMultiplierCLM_apply
+        (hasTemperateGrowth_two_pi_I_pow_mul_prod_inner (Fin.tail m)) (by fun_prop), ih,
+      fourierMultiplierCLM_two_pi_I_smul_inner, LineDeriv.iteratedLineDerivOp_succ_left]
+
 /-- A directional derivative, the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`, commutes with every
 Fourier multiplier of temperate growth. -/
 theorem lineDerivOp_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperateGrowth) (m : E)
@@ -138,38 +233,6 @@ theorem fourierInv_delta_zero :
       (MeasureTheory.volume : MeasureTheory.Measure E).toTemperedDistribution := by
   ext f
   simp [SchwartzMap.fourierInv_coe, Real.fourierInv_eq]
-
-/-- **Differentiation does not enlarge the spectrum.** If the Fourier transform of `u` vanishes on
-`s`, so does that of `∂_m u`. -/
-theorem isVanishingOn_fourier_lineDerivOp {u : 𝓢'(E, F)} {s : Set E}
-    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) s) (m : E) :
-    IsVanishingOn (𝓕 (∂_{m} u : 𝓢'(E, F)) : 𝓢'(E, F)) s := by
-  intro ψ hψ
-  have h := Distribution.TemperedDistribution.IsVanishingOn.smulLeftCLM hu
-    (g := fun x ↦ ((inner ℝ x m : ℝ) : ℂ)) (by fun_prop) ψ hψ
-  rw [fourier_lineDerivOp_eq, smul_apply, h, smul_zero]
-
-/-- **Differentiation does not enlarge the spectrum.** If the Fourier transform of `u` vanishes on
-`s`, so does that of every iterated derivative `∂_{m₁} ⋯ ∂_{mₖ} u`. -/
-theorem isVanishingOn_fourier_iteratedLineDerivOp {u : 𝓢'(E, F)} {s : Set E}
-    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) s) {k : ℕ} (m : Fin k → E) :
-    IsVanishingOn (𝓕 (∂^{m} u : 𝓢'(E, F)) : 𝓢'(E, F)) s := by
-  induction k with
-  | zero => simpa [LineDeriv.iteratedLineDerivOp_zero] using hu
-  | succ k ih =>
-    rw [LineDeriv.iteratedLineDerivOp_succ_left]
-    exact isVanishingOn_fourier_lineDerivOp (ih _) _
-
-/-- **The Laplacian does not enlarge the spectrum.** If the Fourier transform of `u` vanishes on
-`s`, so does that of `Δ u`. -/
-theorem isVanishingOn_fourier_laplacian {u : 𝓢'(E, F)} {s : Set E}
-    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) s) :
-    IsVanishingOn (𝓕 (Δ u : 𝓢'(E, F)) : 𝓢'(E, F)) s := by
-  intro ψ hψ
-  rw [laplacian_eq_sum (stdOrthonormalBasis ℝ E), fourier_apply, sum_apply]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [← fourier_apply]
-  exact isVanishingOn_fourier_lineDerivOp (isVanishingOn_fourier_lineDerivOp hu _) _ ψ hψ
 
 /-- **A multiplier localizes the spectrum to the support of its symbol.** If the symbol `g`
 vanishes on `s`, then the Fourier transform of `fourierMultiplierCLM F g u` vanishes on `s`, for

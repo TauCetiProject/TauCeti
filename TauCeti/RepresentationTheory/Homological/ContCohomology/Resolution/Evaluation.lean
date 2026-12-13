@@ -22,6 +22,8 @@ how the structure of the resolution reads on these values:
   (`TopRep.resolutionEval_mul_left_of_forall_ρ_eq`);
 * the recursively defined differential `TopRep.d` becomes the alternating sum of face maps,
   `(d F) x = ∑ᵢ (-1)ⁱ F (x₀, …, x̂ᵢ, …, xₙ)` (`TopRep.resolutionEval_d_apply`);
+* the map `F ↦ f ∘ F ∘ φ` of a compatible pair `(φ, f)` becomes `x ↦ f (F (φ x))`
+  (`TopRep.resolutionEval_resolutionMap`);
 * every continuous function on `Gⁿ` is the evaluation of an element, its iterated currying
   `TopRep.resolutionCurry` (`TopRep.resolutionEval_resolutionCurry`);
 * over a locally compact group, the evaluation of every element is continuous
@@ -123,6 +125,23 @@ theorem resolutionEval_d_apply :
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Function.comp_def, resolutionEval_succ_apply]
       simp [pow_succ, Fin.tail_def, Function.comp_def]
+
+/-- On values at tuples, the map `ContinuousCohomology.resolutionMap φ f`, `F ↦ f ∘ F ∘ φ`, induced
+by a continuous group homomorphism `φ : H →ₜ* G` and a morphism `f : res φ X ⟶ Y`, is
+`x ↦ f (F (φ x₀, …, φ xₙ₋₁))`. -/
+theorem resolutionEval_resolutionMap {H : Type v} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] {X : TopRep.{max v w} k G} {Y : TopRep.{max v w} k H} (φ : H →ₜ* G)
+    (f : res φ X ⟶ Y) :
+    ∀ (n : ℕ) (F : (resolutionX X n).V) (x : Fin n → H),
+      resolutionEval Y n ((ContinuousCohomology.resolutionMap φ f n).hom F) x =
+        f.hom (resolutionEval X n F fun i ↦ φ (x i))
+  | 0, F, x => by
+    rw [resolutionEval_zero_apply, resolutionEval_zero_apply,
+      ContinuousCohomology.resolutionMap_zero]
+  | n + 1, F, x => by
+    rw [resolutionEval_succ_apply, resolutionEval_succ_apply,
+      ContinuousCohomology.resolutionMap_succ]
+    exact resolutionEval_resolutionMap φ f n _ (Fin.tail x)
 
 /-! ### Currying continuous functions on tuples -/
 

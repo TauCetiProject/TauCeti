@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # Factoring through immersions after a schematic cover
@@ -32,10 +34,14 @@ The construction uses Mathlib's `Scheme.Hom.liftCoborder`, `IsOpenImmersion.lift
 
 For a quasi-compact immersion `i`, the ideal sheaf of the closed immersion `i.liftCoborder` into
 the open `i.coborderRange` is the restriction of the ideal sheaf `ker i`
-(`Scheme.Hom.ker_liftCoborder`). For a closed immersion, this open is all of `Y`
-(`Scheme.Hom.coborderRange_eq_top`). A pullback square of closed immersions therefore gives a
-pullback square of the closed immersions `liftCoborder` (`Scheme.Hom.isPullback_liftCoborder`),
-along the induced morphism of opens `Scheme.Hom.coborderRangeMap`.
+(`Scheme.Hom.ker_liftCoborder`). The underlying set of `i.coborderRange` is `coborder (Set.range i)`
+(`Scheme.Hom.coe_coborderRange`). For a closed immersion, this open is all of `Y`
+(`Scheme.Hom.coborderRange_eq_top`). For a closed immersion followed by an open immersion, the open
+contains the image of the open immersion (`Scheme.Hom.opensRange_le_coborderRange_comp`). For a
+pullback square of an immersion `i` along `f`, with base change `i'`, the preimage under `f` of
+`i.coborderRange` lies in `i'.coborderRange` (`Scheme.Hom.preimage_coborderRange_le`), and `i'`
+factors through the closed immersion `Scheme.Hom.liftPreimageCoborder` into that preimage, the base
+change of `i.liftCoborder` (`Scheme.Hom.isPullback_liftPreimageCoborder`).
 -/
 
 public section
@@ -90,48 +96,98 @@ theorem ker_liftCoborder (i : Z ⟶ Y) [IsImmersion i] [QuasiCompact i] :
     ker_comp_of_isIso, IdealSheafData.ker_fst_of_isClosedImmersion, imageι,
     IdealSheafData.ker_subschemeι]
 
+/-- The underlying set of the open `i.coborderRange` is the coborder of the range of `i`. -/
+@[simp]
+theorem coe_coborderRange (i : Z ⟶ Y) [IsImmersion i] :
+    (i.coborderRange : Set Y) = coborder (Set.range i) :=
+  rfl
+
 /-- The open `i.coborderRange` of a closed immersion `i : Z ⟶ Y` is all of `Y`. -/
 theorem coborderRange_eq_top (i : Z ⟶ Y) [IsClosedImmersion i] : i.coborderRange = ⊤ :=
-  -- The underlying set of `i.coborderRange` is `coborder (Set.range i)` by definition.
-  TopologicalSpace.Opens.ext (coborder_eq_univ_iff.mpr i.isClosedEmbedding.isClosed_range)
+  TopologicalSpace.Opens.ext <| by
+    rw [coe_coborderRange, coborder_eq_univ_iff.mpr i.isClosedEmbedding.isClosed_range,
+      TopologicalSpace.Opens.coe_top]
 
 /-- The inclusion of the open `i.coborderRange` of a closed immersion `i` is an isomorphism. -/
 instance isIso_coborderRange_ι (i : Z ⟶ Y) [IsClosedImmersion i] : IsIso i.coborderRange.ι := by
   rw [coborderRange_eq_top, ← Scheme.topIso_hom]
   infer_instance
 
+/-- For a closed immersion `j : Z ⟶ X` and an open immersion `o : X ⟶ Y`, the image of `o` lies in
+the open `(j ≫ o).coborderRange` in which `Z` is closed. -/
+theorem opensRange_le_coborderRange_comp (j : Z ⟶ X) [IsClosedImmersion j] (o : X ⟶ Y)
+    [IsOpenImmersion o] : o.opensRange ≤ (j ≫ o).coborderRange := by
+  rintro _ ⟨x, rfl⟩
+  -- The preimage under `o` of the coborder of the range of `j ≫ o` is the coborder of the closed
+  -- range of `j`, which is all of `X`.
+  rw [← SetLike.mem_coe, coe_coborderRange, ← Set.mem_preimage,
+    ← o.isOpenEmbedding.coborder_preimage]
+  simp [Set.range_comp, o.isOpenEmbedding.injective.preimage_image,
+    coborder_eq_univ_iff.mpr j.isClosedEmbedding.isClosed_range]
+
 section Pullback
 
 variable {X' Y' : Scheme.{u}} {i : X ⟶ Y} {i' : X' ⟶ Y'} {g : X' ⟶ X} {f : Y' ⟶ Y}
-  [IsClosedImmersion i] [IsClosedImmersion i']
+  [IsImmersion i]
 
-/-- For a closed immersion `i'`, the open `i'.coborderRange` is all of `Y'`; the morphism
-`i'.coborderRange ⟶ i.coborderRange` induced by `f : Y' ⟶ Y` through these identifications. -/
-noncomputable def coborderRangeMap (i : X ⟶ Y) [IsClosedImmersion i] (i' : X' ⟶ Y')
-    [IsClosedImmersion i'] (f : Y' ⟶ Y) : (i'.coborderRange : Scheme.{u}) ⟶ i.coborderRange :=
-  i'.coborderRange.ι ≫ f ≫ inv i.coborderRange.ι
+/-- For a pullback square `h` of an immersion `i` along `f`, the preimage under `f` of the open
+`i.coborderRange`, in which `X` is closed, lies in the open `i'.coborderRange`, in which `X'` is
+closed: the range of `i'` is the preimage of that of `i`, and preimages under continuous maps
+shrink coborders. -/
+theorem preimage_coborderRange_le [IsImmersion i'] (h : IsPullback i' g f i) :
+    f ⁻¹ᵁ i.coborderRange ≤ i'.coborderRange := by
+  rw [← SetLike.coe_subset_coe, Scheme.Hom.coe_preimage, coe_coborderRange, coe_coborderRange,
+    Scheme.Pullback.range_fst_of_isPullback h]
+  exact f.continuous.preimage_coborder_subset _
 
-/-- The morphism `coborderRangeMap i i' f` is the inclusion of `i'.coborderRange`, followed by `f`
-and the inverse of the inclusion of `i.coborderRange`. -/
-theorem coborderRangeMap_def (i : X ⟶ Y) [IsClosedImmersion i] (i' : X' ⟶ Y')
-    [IsClosedImmersion i'] (f : Y' ⟶ Y) :
-    coborderRangeMap i i' f = i'.coborderRange.ι ≫ f ≫ inv i.coborderRange.ι :=
-  (rfl)
+/-- For a pullback square `h` of an immersion `i` along `f`, the morphism `X' ⟶ f⁻¹(U)` through
+which `i'` factors, for `U = i.coborderRange`: the base change of the closed immersion
+`i.liftCoborder : X ⟶ U` along the restriction `f ∣_ U` (`isPullback_liftPreimageCoborder`). -/
+noncomputable def liftPreimageCoborder (h : IsPullback i' g f i) : X' ⟶ f ⁻¹ᵁ i.coborderRange :=
+  (isPullback_morphismRestrict f i.coborderRange).flip.lift i' (g ≫ i.liftCoborder)
+    (by rw [Category.assoc, liftCoborder_ι, h.w])
 
-/-- The morphism `coborderRangeMap i i' f`, followed by the inclusion of `i.coborderRange`, is
-the inclusion of `i'.coborderRange` followed by `f`. -/
+/-- The morphism `liftPreimageCoborder h` followed by the inclusion of `f⁻¹(U)` is `i'`. -/
 @[reassoc (attr := simp)]
-theorem coborderRangeMap_ι (f : Y' ⟶ Y) :
-    coborderRangeMap i i' f ≫ i.coborderRange.ι = i'.coborderRange.ι ≫ f := by
-  simp [coborderRangeMap]
+theorem liftPreimageCoborder_ι (h : IsPullback i' g f i) :
+    liftPreimageCoborder h ≫ (f ⁻¹ᵁ i.coborderRange).ι = i' :=
+  IsPullback.lift_fst _ _ _ _
 
-/-- A pullback square of closed immersions gives a pullback square of the closed immersions
-`liftCoborder` into the opens `coborderRange`, which are isomorphic to the targets. -/
-theorem isPullback_liftCoborder (h : IsPullback i' g f i) :
-    IsPullback i'.liftCoborder g (coborderRangeMap i i' f) i.liftCoborder :=
-  h.of_iso (Iso.refl _) (asIso i'.coborderRange.ι).symm (Iso.refl _)
-    (asIso i.coborderRange.ι).symm (by simp [← cancel_mono i'.coborderRange.ι]) (by simp)
-    (by simp [← cancel_mono i.coborderRange.ι]) (by simp [← cancel_mono i.coborderRange.ι])
+/-- The morphism `liftPreimageCoborder h` followed by `f ∣_ U` is `g ≫ i.liftCoborder`. -/
+@[reassoc (attr := simp)]
+theorem liftPreimageCoborder_morphismRestrict (h : IsPullback i' g f i) :
+    liftPreimageCoborder h ≫ f ∣_ i.coborderRange = g ≫ i.liftCoborder :=
+  IsPullback.lift_snd _ _ _ _
+
+/-- The square `X' ⟶ f⁻¹(U)`, `X ⟶ U` of `liftPreimageCoborder h` and `i.liftCoborder` over
+`f ∣_ U` is a pullback square: pasted with the pullback square of `f ∣_ U` it is `h`. -/
+theorem isPullback_liftPreimageCoborder (h : IsPullback i' g f i) :
+    IsPullback (liftPreimageCoborder h) g (f ∣_ i.coborderRange) i.liftCoborder :=
+  IsPullback.of_right (by rwa [liftPreimageCoborder_ι, liftCoborder_ι])
+    (liftPreimageCoborder_morphismRestrict h) (isPullback_morphismRestrict f _).flip
+
+/-- `liftPreimageCoborder h` is a closed immersion, as a base change of `i.liftCoborder`. -/
+instance isClosedImmersion_liftPreimageCoborder (h : IsPullback i' g f i) :
+    IsClosedImmersion (liftPreimageCoborder h) :=
+  MorphismProperty.of_isPullback (isPullback_liftPreimageCoborder h).flip inferInstance
+
+variable [IsImmersion i']
+
+/-- The morphism `liftPreimageCoborder h` followed by the inclusion `f⁻¹(U) ⟶ i'.coborderRange`
+of opens of `Y'` is `i'.liftCoborder`. -/
+@[reassoc (attr := simp)]
+theorem liftPreimageCoborder_homOfLE (h : IsPullback i' g f i) :
+    liftPreimageCoborder h ≫ Y'.homOfLE (preimage_coborderRange_le h) = i'.liftCoborder := by
+  rw [← cancel_mono i'.coborderRange.ι, Category.assoc, Scheme.homOfLE_ι, liftPreimageCoborder_ι,
+    liftCoborder_ι]
+
+/-- The closed immersion `i'.liftCoborder` restricts over the open `f⁻¹(U)` of `i'.coborderRange`
+to `liftPreimageCoborder h`: the square with the identity of `X'` is a pullback square, since
+the inclusion of opens is a monomorphism. -/
+theorem isPullback_liftPreimageCoborder_homOfLE (h : IsPullback i' g f i) :
+    IsPullback (liftPreimageCoborder h) (𝟙 X') (Y'.homOfLE (preimage_coborderRange_le h))
+      i'.liftCoborder :=
+  liftPreimageCoborder_homOfLE h ▸ .of_id_snd_comp_mono _ _
 
 end Pullback
 

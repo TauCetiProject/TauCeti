@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
+import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
 # The Levi-Civita connection of a product metric
@@ -36,6 +38,11 @@ derivative of `f` vanishes.
   connection of the product metric on product fields, in any direction.
 * `TauCeti.Manifold.leviCivitaConnection_prodVectorField`: the same along a product field, as an
   identity of product fields.
+* `TauCeti.Manifold.leviCivitaConnection_prodVectorField_mk_zero`,
+  `TauCeti.Manifold.leviCivitaConnection_prodVectorField_zero_mk`: the same along a tangent vector
+  of one factor.
+* `TauCeti.Manifold.christoffelMap_leviCivitaConnection_prod`: the componentwise Christoffel map
+  in the canonical tangent trivialization.
 
 ## References
 
@@ -43,14 +50,16 @@ derivative of `f` vanishes.
   (the Koszul formula, Theorem 5.10).
 * B. O'Neill, *Semi-Riemannian Geometry*, Academic Press (1983), Chapter 7 (the connection of a
   warped product, of which a product metric is the case of a constant warping function).
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
 
 noncomputable section
 
-open Bundle CovariantDerivative FiberBundle Manifold VectorField
-open scoped ContDiff Manifold TauCeti
+open Bundle CovariantDerivative FiberBundle Filter Manifold Module Set VectorField
+open scoped ContDiff Manifold TauCeti Topology
 
 namespace TauCeti.Manifold
 
@@ -98,5 +107,84 @@ theorem leviCivitaConnection_prodVectorField (hY₁ : MDiffAt (T% Y₁) p.1)
   apply (tangentSpaceProdEquiv p).injective
   rw [tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hY₁ hY₂,
     tangentSpaceProdEquiv_prodVectorField, tangentSpaceProdEquiv_prodVectorField]
+
+/-- The Levi-Civita connection of a product metric, differentiating a product field along a
+tangent vector `(v, 0)` of the first factor: `∇_(v, 0) (Y₁, Y₂) = (∇_v Y₁, 0)`. -/
+theorem leviCivitaConnection_prodVectorField_mk_zero (hY₁ : MDiffAt (T% Y₁) p.1)
+    (hY₂ : MDiffAt (T% Y₂) p.2) (v : TangentSpace I p.1) :
+    leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y₁ Y₂) p
+        ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2) =
+      ((leviCivitaConnection I M Y₁ p.1 v, 0) : TangentSpace I p.1 × TangentSpace J p.2) := by
+  have h := tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hY₁ hY₂
+    ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2)
+  -- `tangentSpaceProdEquiv p` is the identity, but its body is not exposed.
+  refine (tangentSpaceProdEquiv_apply p _).symm.trans (h.trans (Prod.ext ?_ ?_))
+  · exact congrArg (leviCivitaConnection I M Y₁ p.1)
+      (congrArg Prod.fst (tangentSpaceProdEquiv_apply p _))
+  · exact (congrArg (leviCivitaConnection J N Y₂ p.2)
+      (congrArg Prod.snd (tangentSpaceProdEquiv_apply p _))).trans
+        (map_zero (leviCivitaConnection J N Y₂ p.2))
+
+/-- The Levi-Civita connection of a product metric, differentiating a product field along a
+tangent vector `(0, v)` of the second factor: `∇_(0, v) (Y₁, Y₂) = (0, ∇_v Y₂)`. -/
+theorem leviCivitaConnection_prodVectorField_zero_mk (hY₁ : MDiffAt (T% Y₁) p.1)
+    (hY₂ : MDiffAt (T% Y₂) p.2) (v : TangentSpace J p.2) :
+    leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y₁ Y₂) p
+        ((0, v) : TangentSpace I p.1 × TangentSpace J p.2) =
+      ((0, leviCivitaConnection J N Y₂ p.2 v) : TangentSpace I p.1 × TangentSpace J p.2) := by
+  have h := tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hY₁ hY₂
+    ((0, v) : TangentSpace I p.1 × TangentSpace J p.2)
+  refine (tangentSpaceProdEquiv_apply p _).symm.trans (h.trans (Prod.ext ?_ ?_))
+  · exact (congrArg (leviCivitaConnection I M Y₁ p.1)
+      (congrArg Prod.fst (tangentSpaceProdEquiv_apply p _))).trans
+        (map_zero (leviCivitaConnection I M Y₁ p.1))
+  · exact congrArg (leviCivitaConnection J N Y₂ p.2)
+      (congrArg Prod.snd (tangentSpaceProdEquiv_apply p _))
+
+/-- In the canonical tangent trivialization at `p`, the Christoffel map of the product
+Levi-Civita connection acts componentwise. -/
+theorem christoffelMap_leviCivitaConnection_prod (p : M × N) (v w : E × F) :
+    christoffelMap (finBasis ℝ (E × F))
+      ((leviCivitaConnection (I.prod J) (M × N)).isCovariantDerivativeOn
+        (s := (trivializationAt (E × F) (TangentSpace (I.prod J)) p).baseSet)) p
+      (v : TangentSpace (I.prod J) p) w =
+      (christoffelMap (finBasis ℝ E) ((leviCivitaConnection I M).isCovariantDerivativeOn
+          (s := (trivializationAt E (TangentSpace I) p.1).baseSet)) p.1 v.1 w.1,
+        christoffelMap (finBasis ℝ F) ((leviCivitaConnection J N).isCovariantDerivativeOn
+          (s := (trivializationAt F (TangentSpace J) p.2).baseSet)) p.2 v.2 w.2) := by
+  let X := FiberBundle.extend E (E := TangentSpace I) (x := p.1) v.1
+  let Y := FiberBundle.extend F (E := TangentSpace J) (x := p.2) v.2
+  let V := FiberBundle.extend (E × F) (E := TangentSpace (I.prod J)) (x := p) v
+  have hX := FiberBundle.mdifferentiableAt_extend (V := TangentSpace I) (x := p.1) I E v.1
+  have hY := FiberBundle.mdifferentiableAt_extend (V := TangentSpace J) (x := p.2) J F v.2
+  have hV := FiberBundle.mdifferentiableAt_extend (V := TangentSpace (I.prod J)) (x := p)
+    (I.prod J) (E × F) v
+  -- The connection only sees the germ of the extended field at `p`.
+  have heq : V =ᶠ[𝓝 p] prodVectorField X Y :=
+    extend_eventuallyEq_prodVectorField (I := I) (J := J) p v
+  have hc := (leviCivitaConnection (I.prod J) (M × N)).isCovariantDerivativeOnUniv
+    |>.congr_of_eventuallyEq hV (mdifferentiableAt_prodVectorField hX hY) univ_mem heq
+  have : IsManifold I (minSmoothness ℝ 2) M := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    infer_instance
+  have : IsManifold J (minSmoothness ℝ 2) N := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    infer_instance
+  have : IsManifold (I.prod J) (minSmoothness ℝ 2) (M × N) := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    infer_instance
+  -- Read the three covariant derivatives in their canonical trivializations.
+  have hP := covariantDerivative_extend_eq_christoffelMap (I := I.prod J) (x := p)
+    (cov := leviCivitaConnection (I.prod J) (M × N)) (finBasis ℝ (E × F)) w v
+  have h₁ := covariantDerivative_extend_eq_christoffelMap (I := I) (x := p.1)
+    (cov := leviCivitaConnection I M) (finBasis ℝ E) w.1 v.1
+  have h₂ := covariantDerivative_extend_eq_christoffelMap (I := J) (x := p.2)
+    (cov := leviCivitaConnection J N) (finBasis ℝ F) w.2 v.2
+  -- Apply the product formula for the ambient connection on product fields.
+  have hp := tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hX hY w
+  rw [tangentSpaceProdEquiv_apply (I := I) (J := J) p w,
+    tangentSpaceProdEquiv_apply (I := I) (J := J)] at hp
+  exact hP.symm.trans ((congrArg (fun L : TangentSpace (I.prod J) p →L[ℝ] _ ↦ L w) hc).trans
+    (hp.trans (Prod.ext h₁ h₂)))
 
 end TauCeti.Manifold

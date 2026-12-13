@@ -70,14 +70,15 @@ variable (χ : WeilGroupComplex →* ℂˣ)
 
 /-- The diagonal part `z ↦ diag(χ z, χ (conj z))` of the induction of `χ`. -/
 def induceCharacterDiag : WeilGroupComplex →* GL (Fin 2) ℂ :=
-  diagGL.comp (MonoidHom.pi ![χ, χ.comp (starMulAut : MulAut WeilGroupComplex).toMonoidHom])
+  GeneralLinearGroup.diagonal.comp (MonoidHom.pi ![χ, χ.comp (starMulAut : MulAut
+      WeilGroupComplex).toMonoidHom])
 
 /-- The matrix of `induceCharacterDiag χ z` is `diag(χ z, χ (conj z))`. -/
 @[simp]
 theorem coe_induceCharacterDiag (z : WeilGroupComplex) :
     (induceCharacterDiag χ z : Matrix (Fin 2) (Fin 2) ℂ) =
       diagonal ![(χ z : ℂ), (χ (star z) : ℂ)] := by
-  rw [induceCharacterDiag, MonoidHom.comp_apply, diagGL_coe]
+  rw [induceCharacterDiag, MonoidHom.comp_apply, GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   ext i
   fin_cases i <;> simp [starMulAut_apply]
@@ -198,7 +199,7 @@ theorem nonempty_equiv_induceRepresentation_comp_star :
     simp [J, mul_assoc]
   refine ⟨.mk (Matrix.GeneralLinearGroup.toLin J⁻¹).toLinearEquiv
     fun w ↦ LinearMap.ext fun v ↦ ?_⟩
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Matrix.GeneralLinearGroup.toLin_apply,
     Matrix.mulVecLin_apply, induceRepresentation_apply, Matrix.mulVec_mulVec, ← Units.val_mul, h]
 

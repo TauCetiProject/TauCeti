@@ -204,7 +204,7 @@ theorem exists_homotopyEquiv_of_isCoherentWith (hA : Monotone A) (hB : Monotone 
         map_one_left a := Subtype.ext <| by simp }
     { toFun := ⟨fun b ↦ ⟨g b, hgB n b.property⟩, by fun_prop⟩
       invFun := (e n).toFun
-      left_inv := (e n).toFun_comp_homotopic_id_of_comp_toFun_homotopic_id ⟨Hn⟩
+      left_inv := (e n).comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id.1 ⟨Hn⟩
       right_inv := ⟨Hn⟩ }
   -- The same construction gives a left homotopy inverse `k` of `g`.
   obtain ⟨k, K, -, -⟩ :=
@@ -301,8 +301,8 @@ def cofibrationTowerHomotopyEquiv
       obtain ⟨H, hH⟩ := hg.choose_spec
       have hg' (n : ℕ) : ∃ e : Y.obj n ≃ₕ X.obj n, e.toFun = (hg.choose.app n).hom := by
         obtain ⟨e, he⟩ := hf n
-        have := e.toFun_comp_homotopic_id_of_comp_toFun_homotopic_id
-          (g := (hg.choose.app n).hom) (by rw [he]; exact ⟨H n⟩)
+        have := (e.comp_toFun_homotopic_id_iff_toFun_comp_homotopic_id
+          (g := (hg.choose.app n).hom)).1 (by rw [he]; exact ⟨H n⟩)
         rw [he] at this
         exact ⟨⟨(hg.choose.app n).hom, (f.app n).hom, this, ⟨H n⟩⟩, rfl⟩
       obtain ⟨k, K, hK⟩ := exists_natTrans_homotopy_comp_id hY hYh hX hXh hg.choose hg'

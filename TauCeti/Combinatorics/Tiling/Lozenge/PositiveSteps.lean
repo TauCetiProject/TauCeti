@@ -37,8 +37,9 @@ it rises by at most the number of positive steps: `H(v) − H(u) ≤ positiveSte
   its reverse is a positive step.
 * `TauCeti.ite_isPositiveStep_add_ite_isPositiveStep_of_regionGraph_adj`: a dart and its reverse
   together contribute exactly one positive step.
-* `TauCeti.positiveSteps_nil`, `TauCeti.positiveSteps_cons`, `TauCeti.positiveSteps_append`:
-  `positiveSteps` vanishes on the empty walk and is additive under concatenation.
+* `TauCeti.positiveSteps_nil`, `TauCeti.positiveSteps_cons`, `TauCeti.positiveSteps_append`,
+  `TauCeti.positiveSteps_concat`: `positiveSteps` vanishes on the empty walk and is additive under
+  concatenation.
 * `TauCeti.positiveSteps_add_positiveSteps_reverse`: `positiveSteps p` plus `positiveSteps` of
   the reversed walk is the length of `p`.
 * `TauCeti.IsHeightFunctionOn.sub_le_ite_isPositiveStep`: along a dart of `regionGraph R`, a
@@ -148,6 +149,13 @@ theorem positiveSteps_def {u v : ℤ × ℤ} (p : (regionGraph R).Walk u v) :
 @[simp] theorem positiveSteps_append (p : (regionGraph R).Walk u v) (q : (regionGraph R).Walk v w) :
     positiveSteps (p.append q) = positiveSteps p + positiveSteps q := by
   simp only [positiveSteps_def, SimpleGraph.Walk.darts_append, List.countP_append]
+
+/-- Appending a dart to a walk adds one positive step if the dart is positive and none
+otherwise. -/
+@[simp] theorem positiveSteps_concat (p : (regionGraph R).Walk u v) (h : (regionGraph R).Adj v w) :
+    positiveSteps (p.concat h) = positiveSteps p + if IsPositiveStep v w then 1 else 0 := by
+  rw [SimpleGraph.Walk.concat_eq_append, positiveSteps_append, positiveSteps_cons,
+    positiveSteps_nil, zero_add]
 
 theorem positiveSteps_le_length (p : (regionGraph R).Walk u v) : positiveSteps p ≤ p.length := by
   rw [positiveSteps_def, ← SimpleGraph.Walk.length_darts]

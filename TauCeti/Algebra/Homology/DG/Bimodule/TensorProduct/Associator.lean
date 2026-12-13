@@ -97,7 +97,7 @@ def tensorAssoc : tensorObj (tensorObj M N) P ≅ tensorObj M (tensorObj N P) :=
        map_mem' := fun {p z} hz ↦ by
          have hz' := (isHomogeneous_assoc G H I).map_mem
            (by simpa only [hMN] using hz)
-         simpa only [add_zero, hNP, LinearEquiv.coe_coe, LinearMap.coe_mk,
+         simpa only [add_zero, hNP, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk,
            AddHom.coe_mk, e] using hz'
        map_d' := fun z ↦
          (assoc_differential M.isDGRightModule N.isDGBimodule P.isDGLeftModule z).symm },
@@ -113,7 +113,7 @@ def tensorAssoc : tensorObj (tensorObj M N) P ≅ tensorObj M (tensorObj N P) :=
        map_mem' := fun {p z} hz ↦ by
          have hz' := (isHomogeneous_assoc_symm G H I).map_mem
            (by simpa only [hNP] using hz)
-         simpa only [add_zero, hMN, LinearEquiv.coe_coe, LinearMap.coe_mk,
+         simpa only [add_zero, hMN, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk,
            AddHom.coe_mk, e] using hz'
        map_d' := fun z ↦
          (assoc_symm_differential M.isDGRightModule N.isDGBimodule P.isDGLeftModule z).symm },
@@ -148,7 +148,7 @@ theorem tensorAssoc_hom_tmul (m : M) (n : N) (p : P) :
     (tensorAssoc M N P).hom (tmul R C (tmul R B m n) p) =
       tmul R B m (tmul R C n p) := by
   simpa only [LinearMap.restrictScalars_apply, DGRightModuleHom.coe_toLinearMap,
-    DGBimoduleHom.coe_val, LinearEquiv.coe_coe, assoc_tmul] using
+    DGBimoduleHom.coe_val, LinearEquiv.coe_toLinearMap, assoc_tmul] using
     LinearMap.congr_fun (tensorAssoc_hom_toLinearMap M N P) (tmul R C (tmul R B m n) p)
 
 /-- Inverse reassociation restores the original parentheses on pure tensors. -/
@@ -157,7 +157,7 @@ theorem tensorAssoc_inv_tmul (m : M) (n : N) (p : P) :
     (tensorAssoc M N P).inv (tmul R B m (tmul R C n p)) =
       tmul R C (tmul R B m n) p := by
   simpa only [LinearMap.restrictScalars_apply, DGRightModuleHom.coe_toLinearMap,
-    DGBimoduleHom.coe_val, LinearEquiv.coe_coe, assoc_symm_tmul] using
+    DGBimoduleHom.coe_val, LinearEquiv.coe_toLinearMap, assoc_symm_tmul] using
     LinearMap.congr_fun (tensorAssoc_inv_toLinearMap M N P) (tmul R B m (tmul R C n p))
 
 variable {M N P}

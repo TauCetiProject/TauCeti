@@ -288,7 +288,7 @@ theorem hasLaw_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)
   refine ⟨(Lp.memLp _).aemeasurable, ?_⟩
   have hlim := hd.tendsto
   have hlaw (n : ℕ) :
-      (⟨P.map (brownianStep hB T (v n)), inferInstance⟩ : ProbabilityMeasure ℝ) =
+      (P.map (brownianStep hB T (v n))).toProbabilityMeasure =
         (gaussianReal 0 (‖timeStep T (v n)‖₊ ^ 2)).toProbabilityMeasure :=
     Subtype.ext (hasLaw_brownianStep hB T (v n)).map_eq
   simp only [hlaw] at hlim

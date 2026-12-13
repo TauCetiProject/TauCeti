@@ -127,7 +127,7 @@ theorem mpullback_mpullback_subtype_val_torusTimeForm_of_ne_of_comp_eq_update [D
     mpullback 𝓘(ℝ) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) f
         (mpullback _ _ Subtype.val (torusTimeForm p j).val) = 0 := by
   rw [SmoothForm.mpullback_mpullback_subtype_val_of_comp_eq hf
-    (mpullback_update_torusTimeForm_of_ne p x h), ZeroMemClass.coe_zero, mpullback_zero]
+    (mpullback_update_torusTimeForm_of_ne p x h), ZeroMemClass.coe_zero, map_zero]
 
 end Torus
 

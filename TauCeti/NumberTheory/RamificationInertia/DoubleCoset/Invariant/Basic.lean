@@ -118,8 +118,8 @@ noncomputable def doubleCosetQuotientEquivPrimesOverOfIsInvariant :
       Subtype.ext ((Q.under_smul_eq_iff_doubleCosetMk_eq H C σ τ).mpr (Quotient.sound' hστ)))
     ⟨by
       intro q r hqr
-      induction q using Quotient.inductionOn' with | h σ =>
-      induction r using Quotient.inductionOn' with | h τ =>
+      induction q using Quotient.inductionOn with | h σ =>
+      induction r using Quotient.inductionOn with | h τ =>
       exact (Q.under_smul_eq_iff_doubleCosetMk_eq H C σ τ).mp (Subtype.ext_iff.mp hqr), by
       rintro ⟨q, hq, hqp⟩
       obtain ⟨σ, hσ⟩ := Q.exists_smul_under_eq G p C q
@@ -164,7 +164,7 @@ theorem doubleCosetQuotientEquivPrimesOverOfIsInvariant_natural {H' : Subgroup G
     (Q.doubleCosetQuotientEquivPrimesOverOfIsInvariant p H' C'
         (DoubleCoset.quotientMapOfLELeft h (stabilizer G Q) q)).val =
       (Q.doubleCosetQuotientEquivPrimesOverOfIsInvariant p H C q).val.under C' := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h σ =>
     simp only [DoubleCoset.quotientMapOfLELeft_apply_mk,
       doubleCosetQuotientEquivPrimesOverOfIsInvariant_mk,

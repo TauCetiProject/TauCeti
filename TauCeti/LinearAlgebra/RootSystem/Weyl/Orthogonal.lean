@@ -22,6 +22,8 @@ reflections `weylGroup.ofIdx P j` (`j ∈ s`) pairwise commute, so their product
 * `RootPairing.orthogonalProd_smul`, `RootPairing.orthogonalProd_mul_self`, and
   `RootPairing.orthogonalProd_inv`: weight-space action and involutivity of `orthogonalProd`.
 * `RootPairing.orthogonalProd_comm_aut`: commutation with automorphisms stabilizing `s`.
+* `RootPairing.weylGroupToPerm_orthogonalProd`: the induced permutation of the root indices as a
+  product of reflection permutations.
 * `RootPairing.isPos_weylGroupToPerm_orthogonalProd`: positivity preservation outside
   `s ⊆ b.support`.
 -/
@@ -94,10 +96,9 @@ theorem orthogonalProd_comm_aut (s : Finset ι) (hs : (s : Set ι).Pairwise P.Is
   have hs_img : s.image g.indexEquiv = s := Finset.eq_of_subset_of_card_le
     (Finset.image_subset_iff.mpr hg)
     (by rw [Finset.card_image_of_injective _ g.indexEquiv.injective])
-  -- By definition of `DistribMulAction P.Aut M`, `Equiv.weightHom P u x` is `u • x`.
-  have hsmul (u : P.Aut) (x : M) : Equiv.weightHom P u x = u • x := rfl
   refine Equiv.weightHom_injective P (LinearEquiv.ext fun x ↦ ?_)
-  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hsmul, hsmul, hsmul, hsmul,
+  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, Equiv.weightHom_apply_eq_smul,
+    Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply_eq_smul,
     ← Subgroup.smul_def, ← Subgroup.smul_def, orthogonalProd_smul, orthogonalProd_smul, smul_sub,
     Finset.smul_sum]
   congr 1
@@ -105,6 +106,19 @@ theorem orthogonalProd_comm_aut (s : Finset ι) (hs : (s : Set ι).Pairwise P.Is
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [P.coroot'_smul g (g.indexEquiv j) x, _root_.Equiv.symm_apply_apply,
       Equiv.root_indexEquiv_eq_smul, ← smul_comm]
+
+/-- The permutation of the root indices induced by `P.orthogonalProd s hs` is the product of the
+reflection permutations `P.reflectionPerm j` over an enumeration of `s`. -/
+theorem weylGroupToPerm_orthogonalProd (s : Finset ι)
+    (hs : (s : Set ι).Pairwise P.IsOrthogonal) :
+    P.weylGroupToPerm (P.orthogonalProd s hs) = (s.toList.map P.reflectionPerm).prod := by
+  classical
+  have key : P.orthogonalProd s hs = (s.toList.map fun j ↦ weylGroup.ofIdx P j).prod :=
+    (Finset.noncommProd_congr s.toList_toFinset.symm (fun _ _ ↦ rfl) _).trans
+      (Finset.noncommProd_toFinset _ _ _ s.nodup_toList)
+  rw [key, map_list_prod, List.map_map]
+  exact congrArg List.prod
+    (List.map_congr_left fun j _ ↦ _root_.Equiv.ext (weylGroupToPerm_ofIdx_apply P j))
 
 /-- If `s` consists of pairwise-orthogonal simple roots of `b`, then `P.orthogonalProd s hs`
 keeps every `b`-positive root outside `s` positive. -/

@@ -9,6 +9,8 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.NNReal
 
 import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
+import TauCeti.MeasureTheory.MeasurableSpace.Graph
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Distributions.Poisson.SmallRate
 import Mathlib.Order.Interval.Set.Union
 
@@ -30,6 +32,12 @@ transported to a constant multiple of Lebesgue measure on `(0,1]`. There a multi
 belongs to a cell with at least two occurrences at every equal-mesh subdivision. The
 Poisson factorial-moment bound makes the probability of any such cell tend to zero.
 Outer measures handle the possibly nonmeasurable event that a multiple point exists.
+
+Conversely, an atom of the intensity forces multiple points: the count on a measurable set is
+almost surely at most one only if the set has intensity zero
+(`IsPoissonRandomMeasure.ae_apply_le_one_iff`), so for σ-finite intensity on a countably separated
+space there are almost surely no multiple points exactly when every singleton has intensity zero
+(`IsPoissonRandomMeasure.ae_forall_singleton_le_one_iff`; Last and Penrose, Proposition 6.9).
 
 See G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University
 Press, 2018, Chapters 6–7. The subdivision argument also parallels the existing
@@ -125,7 +133,7 @@ private theorem ae_forall_singleton_le_one_of_isFiniteMeasure
   obtain ⟨f, hf, hfinj⟩ :=
     MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated X
   let μ := Λ.map f
-  have : NullSingletonClass μ := Measure.nullSingletonClass_map_of_injective hf hfinj
+  have : NullSingletonClass μ := Measure.nullSingletonClass_map_of_injective hf.aemeasurable hfinj
   let r := (μ univ).toNNReal
   obtain ⟨g, hg⟩ := μ.exists_measurePreserving_of_nullSingleton_of_measure_univ_eq
     ((r : ℝ≥0∞) • nnvolume.restrict (Ioc 0 1)) (by simp [r])
@@ -168,5 +176,41 @@ theorem IsPoissonRandomMeasure.ae_forall_singleton_le_one_smul_nnvolume
   let := nnvolume.isLocallyFiniteMeasure_smul (c := (r : ℝ≥0∞)) ENNReal.coe_ne_top
   have : NullSingletonClass ((r : ℝ≥0∞) • nnvolume) := ⟨fun t ↦ by simp [smul_apply]⟩
   exact h.ae_forall_singleton_le_one
+
+/-- The count of a Poisson random measure on a measurable set is almost surely at most one
+exactly when the set has intensity zero: a Poisson law of positive rate charges `2`, and on a set
+of infinite intensity the count is almost surely infinite. -/
+theorem IsPoissonRandomMeasure.ae_apply_le_one_iff
+    {X : Type*} [MeasurableSpace X] {N : Ω → Measure X} {Λ : Measure X}
+    (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) :
+    (∀ᵐ ω ∂P, N ω A ≤ 1) ↔ Λ A = 0 := by
+  refine ⟨fun hle ↦ ?_, fun h0 ↦ (h.ae_eq_zero h0).mono fun ω hω ↦ hω ▸ zero_le_one⟩
+  have := h.isProbabilityMeasure
+  rcases eq_top_or_lt_top (Λ A) with hΛ | hΛ
+  · obtain ⟨ω, h1, htop⟩ := (hle.and (h.ae_eq_top hA hΛ)).exists
+    exact absurd (top_le_iff.1 (htop ▸ h1)) ENNReal.one_ne_top
+  · have hlaw := h.hasLaw hA hΛ
+    have hmap : ∀ᵐ y ∂(poissonMeasure (Λ A).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞), y ≤ 1 :=
+      hlaw.map_eq ▸ (ae_map_iff hlaw.aemeasurable measurableSet_Iic).2 hle
+    have hcount : ∀ᵐ n : ℕ ∂poissonMeasure (Λ A).toNNReal, (n : ℝ≥0∞) ≤ 1 :=
+      (ae_map_iff (by fun_prop) measurableSet_Iic).1 hmap
+    have htwo : poissonMeasure (Λ A).toNNReal {2} = 0 :=
+      measure_mono_null (singleton_subset_iff.2 (by norm_num)) (ae_iff.1 hcount)
+    by_contra hne
+    exact (poissonMeasure_singleton_ne_zero_iff _ 2).2
+      (.inl (ENNReal.toNNReal_ne_zero.2 ⟨hne, hΛ.ne⟩)) htwo
+
+/-- A Poisson random measure with σ-finite intensity on a countably separated measurable space
+almost surely has no multiple points exactly when its intensity gives mass zero to every
+singleton. -/
+theorem IsPoissonRandomMeasure.ae_forall_singleton_le_one_iff
+    {X : Type*} [MeasurableSpace X] [MeasurableSpace.CountablySeparated X]
+    {N : Ω → Measure X} {Λ : Measure X} [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) :
+    (∀ᵐ ω ∂P, ∀ x, N ω {x} ≤ 1) ↔ ∀ x, Λ {x} = 0 := by
+  refine ⟨fun hle x ↦ ?_, fun h0 ↦ ?_⟩
+  · exact (h.ae_apply_le_one_iff (measurableSet_singleton x)).1 (hle.mono fun ω hω ↦ hω x)
+  · have : NullSingletonClass Λ := ⟨h0⟩
+    exact h.ae_forall_singleton_le_one
 
 end TauCeti.Probability

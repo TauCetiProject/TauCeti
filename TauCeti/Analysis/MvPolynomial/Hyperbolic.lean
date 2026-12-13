@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import Mathlib.Topology.Algebra.MvPolynomial
 public import Mathlib.Topology.Order.IntermediateValue
 public import TauCeti.FieldTheory.RealClosure.AbstractRolle
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!

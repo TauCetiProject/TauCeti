@@ -255,7 +255,8 @@ theorem exists_le_pow_apply_mem_of_zpowers [T2Space X] [∀ x : X, (𝓝[≠] x)
   obtain ⟨m, hm0, a, ha, hma⟩ : ∃ m : ℕ, m ≠ 0 ∧ ∃ a ∈ W', (T ^ m) a ∈ W' := by
     obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
     · exact ⟨m, by omega, b, hbW', by simpa using haW'⟩
-    · exact ⟨m, by omega, _, haW', by simpa [zpow_neg] using hbW'⟩
+    · refine ⟨m, by omega, _, haW', ?_⟩
+      simpa [zpow_neg, Function.RightInverse.iterate T.apply_symm_apply m b] using hbW'
   rcases lt_or_ge k m with hkm | hmk
   · exact ⟨m, hkm.le, a, hW'W ha, hW'W hma⟩
   · exact (hsep a (hW't ha) _ (hW't hma) m (Finset.mem_Icc.2 ⟨by omega, hmk⟩) rfl).elim

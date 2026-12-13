@@ -82,7 +82,8 @@ noncomputable def comapOfSurjective (I : HopfIdeal R K) (f : H →ₐc[R] K)
 /-- The ordinary kernel calculation shared by both inverse-image constructions. -/
 private theorem ker_quotient_comp {H : Type*} [Semiring H] [Algebra R H]
     [CoalgebraStruct R H] (I : HopfIdeal R K) (f : H →ₐc[R] K) :
-    RingHom.ker ((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp f : H →ₐ[R] K ⧸ I.toIdeal) =
+    RingHom.ker (((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp f : H →ₐ[R] K ⧸ I.toIdeal) :
+      H →+* K ⧸ I.toIdeal) =
       Ideal.comap (f : H →+* K) I.toIdeal := by
   ext h
   simp only [RingHom.mem_ker, Ideal.mem_comap, BialgHom.comp_apply,
@@ -203,17 +204,11 @@ theorem comapOfSurjective_comapOfSurjective (I : HopfIdeal R L) (g : K →ₐc[R
 /-- Pulling a Hopf ideal back along a bialgebra equivalence and then along its inverse recovers the
 original ideal. -/
 theorem comapOfSurjective_bialgEquiv_symm_apply (I : HopfIdeal R H) (e : H ≃ₐc[R] K) :
-    comapOfSurjective
-        (I.comapOfSurjective e.symm.toBialgHom
-          (by simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
-            EquivLike.surjective e.symm))
-        e.toBialgHom
-          (by simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
-            EquivLike.surjective e) = I := by
+    comapOfSurjective (I.comapOfSurjective e.symm.toBialgHom e.symm.surjective) e.toBialgHom
+      e.surjective = I := by
   ext h
-  rw [mem_comapOfSurjective, mem_comapOfSurjective]
-  simp only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
-    e.symm_apply_apply]
+  refine mem_comapOfSurjective.trans (mem_comapOfSurjective.trans ?_)
+  simp only [BialgEquiv.coe_toBialgHom, e.symm_apply_apply]
 
 section Flat
 
@@ -228,7 +223,8 @@ noncomputable def comap (I : HopfIdeal k K) (f : H →ₐc[k] K)
     [Module.Flat k (K ⧸ I.toIdeal)]
     [Module.Flat k (H ⧸ Ideal.comap (f : H →+* K) I.toIdeal)] : HopfIdeal k H := by
   have : Module.Flat k
-      (H ⧸ RingHom.ker ((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp f).toAlgHom) := by
+      (H ⧸ RingHom.ker (((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp f).toAlgHom :
+        H →+* K ⧸ I.toIdeal)) := by
     rwa [ker_quotient_comp]
   exact ker ((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp f)
 
@@ -271,12 +267,12 @@ variable [HopfAlgebra k L]
 
 /-- The kernel of a composite is the inverse image of the second morphism's kernel. -/
 theorem ker_comp (f : H →ₐc[k] K) (g : K →ₐc[k] L)
-    [Module.Flat k L] [Module.Flat k (K ⧸ RingHom.ker g.toAlgHom)]
-    [Module.Flat k (H ⧸ RingHom.ker (g.comp f).toAlgHom)] :
+    [Module.Flat k L] [Module.Flat k (K ⧸ RingHom.ker (g.toAlgHom : K →+* L))]
+    [Module.Flat k (H ⧸ RingHom.ker ((g.comp f).toAlgHom : H →+* L))] :
     haveI : Module.Flat k (K ⧸ (ker g).toIdeal) := by rwa [ker_toIdeal]
     haveI : Module.Flat k (H ⧸ Ideal.comap (f : H →+* K) (ker g).toIdeal) := by
-      rw [ker_toIdeal, AlgHom.ker_coe, RingHom.comap_ker]
-      exact ‹Module.Flat k (H ⧸ RingHom.ker (g.comp f).toAlgHom)›
+      rw [ker_toIdeal, RingHom.comap_ker]
+      exact ‹Module.Flat k (H ⧸ RingHom.ker ((g.comp f).toAlgHom : H →+* L))›
     ker (g.comp f) = (ker g).comap f := by
   ext x
   simp only [mem_ker, mem_comap, BialgHom.comp_apply]
@@ -285,14 +281,14 @@ theorem ker_comp (f : H →ₐc[k] K) (g : K →ₐc[k] L)
 quotients are flat. -/
 @[simp]
 theorem comap_bot (f : H →ₐc[k] K)
-    [Module.Flat k K] [Module.Flat k (H ⧸ RingHom.ker f.toAlgHom)] :
+    [Module.Flat k K] [Module.Flat k (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))] :
     haveI : Module.Flat k (K ⧸ (⊥ : HopfIdeal k K).toIdeal) := by
       rw [bot_toIdeal]
       exact Module.Flat.of_linearEquiv (AlgEquiv.quotientBot k K).toLinearEquiv
     haveI : Module.Flat k
         (H ⧸ Ideal.comap (f : H →+* K) (⊥ : HopfIdeal k K).toIdeal) := by
       rw [bot_toIdeal, ← RingHom.ker_eq_comap_bot]
-      exact ‹Module.Flat k (H ⧸ RingHom.ker f.toAlgHom)›
+      exact ‹Module.Flat k (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))›
     (⊥ : HopfIdeal k K).comap f = ker f := by
   ext h
   simp only [mem_comap, mem_ker, mem_bot]

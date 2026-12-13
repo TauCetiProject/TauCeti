@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Geometry.Manifold.Flow.Related
 
 /-!
 # Naturality of time-dependent flows under related maps
@@ -19,7 +20,8 @@ of solutions it intertwines the two flows,
 
 (`MDifferentiable.apply_timeDependentFlowOf`), wherever the flow of `X` is defined; there the flow
 of `Y` is defined at `f x` (`MDifferentiable.mem_timeDependentFlowDomain`). No completeness is
-needed. As for autonomous flows
+needed. For a time-independent field, projecting the suspension gives
+`TauCeti.mem_flowDomain_of_mem_timeDependentFlowDomain_const`. As for autonomous flows
 (`TauCeti.Geometry.Manifold.Flow.Related`), no inverse of `f` is needed.
 
 For instance, when a group acts on `M` by maps `y ↦ g • y` whose differentials carry `X u` to
@@ -107,3 +109,23 @@ theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
   rwa [timeDependentFlowOf_self, eq_comm] at h'
 
 end MDifferentiable
+
+namespace TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- Projecting the suspension of a time-independent field `v` gives a trajectory of `v`,
+so membership in the two-time domain implies membership in the domain of `flowOf` at `t - s`. -/
+theorem mem_flowDomain_of_mem_timeDependentFlowDomain_const {v : (x : M) → TangentSpace I x}
+    {s t : ℝ} {x : M} (h : ((s, t), x) ∈ timeDependentFlowDomain (fun _ ↦ v)) :
+    (t - s, x) ∈ flowDomain v := by
+  have hproj (p : ℝ × M) :
+      mfderiv (𝓘(ℝ, ℝ).prod I) I Prod.snd p
+        (timeDependentSuspensionField (fun _ ↦ v) p) = v p.2 := by
+    rw [mfderiv_snd]
+    exact timeDependentSuspensionField_snd (fun _ ↦ v) p
+  exact mem_flowDomain.mpr (mdifferentiable_snd.maximalIntegralCurveInterval_subset
+    hproj (s, x) (mem_flowDomain.mp (mem_timeDependentFlowDomain.mp h)))
+
+end TauCeti

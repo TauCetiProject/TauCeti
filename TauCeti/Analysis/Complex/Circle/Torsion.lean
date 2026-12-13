@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Topology.Algebra.Order.Archimedean
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
 # Torsion of the circle and of products of circles
@@ -50,6 +51,8 @@ finite group `{±1}ʳ`.
   are dense.
 * `Circle.finite_setOf_pow_eq_one`, `Circle.finite_setOf_pow_eq_one_pi`: for `n ≠ 0` the
   `n`-torsion of the circle, and of a finite product of circles, is finite.
+* `Circle.instFiniteMonoidHom`: a finite type with multiplication and one has finitely many
+  circle-valued homomorphisms.
 * `Circle.infinite_setOf_pow_eq_one_pi`: for `n ≥ 2` the `n`-torsion of an infinite product of
   circles is infinite.
 * `Circle.isEmpty_mulEquiv_pi`: an infinite product of circles is not isomorphic as a group to a
@@ -104,6 +107,13 @@ theorem finite_setOf_pow_eq_one_pi {κ : Type*} [Finite κ] {n : ℕ} (hn : n �
     {f : κ → Circle | f ^ n = 1}.Finite := by
   refine (Finite.pi fun _ ↦ finite_setOf_pow_eq_one hn).subset fun f hf i ↦ ?_
   simpa using congrFun hf i
+
+/-- A finite type with multiplication and one has only finitely many circle-valued homomorphisms,
+since these embed into the complex-valued homomorphisms. -/
+instance instFiniteMonoidHom {G : Type*} [MulOneClass G] [Finite G] : Finite (G →* Circle) := by
+  have := TauCeti.finite_monoidHom G ℂ
+  exact .of_injective (Circle.coeHom.comp ·) fun _ _ h ↦
+    (MonoidHom.cancel_left Circle.coe_injective).mp h
 
 /-- **The `n`-torsion of an infinite product of circles is infinite.** For `n ≥ 2` and an
 infinite index type `ι`, infinitely many `f : ι → S¹` satisfy `f ^ n = 1`: a primitive `n`-th root

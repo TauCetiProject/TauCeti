@@ -13,6 +13,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import TauCeti.Data.Fin.Basic
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Data.Set.Card
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.Ring
@@ -68,6 +69,7 @@ commutes with both twisted translations.
 * `TauCeti.torusPartitionFunction_eq_sum`: the torus partition function is a finite sum of
   finite products of values of `w` on edges with initial vertex in the fundamental domain.
 * `TauCeti.torusPartitionFunction_one`: at `w ≡ 1` it is the number of torus tilings.
+* `TauCeti.torusPartitionFunction_pos`: for a positive weight it is positive.
 * `TauCeti.twistedKasteleyn_typeWeight`: for type weights, `K_{ab} = w₃ + w₁ S₂ᵀ + w₂ S₁`.
 * `TauCeti.commute_twistedShiftFst_twistedShiftSnd`, `TauCeti.twistedShiftFst_mul_transpose`,
   `TauCeti.twistedShiftSnd_mul_transpose`: the twisted translations commute and are orthogonal.
@@ -207,6 +209,17 @@ theorem torusPartitionFunction_def (n₁ n₂ : ℕ) (w : TriEdge → ℝ) :
         ∏ᶠ e ∈ M ∩ {e | e.v ∈ torusDomain n₁ n₂}, w e :=
   (rfl)
 
+/-- The product of `w` over the edges of `M` with initial vertex in the fundamental domain, as a
+finite product. -/
+theorem finprod_mem_inter_torusDomain_eq_prod {α : Type*} [CommMonoid α] (n₁ n₂ : ℕ)
+    (M : Set TriEdge) [DecidablePred (· ∈ M)] (w : TriEdge → α) :
+    ∏ᶠ e ∈ M ∩ {e | e.v ∈ torusDomain n₁ n₂}, w e =
+      ∏ e ∈ (finite_setOf_v_mem_torusDomain n₁ n₂).toFinset.filter (· ∈ M), w e := by
+  rw [← finprod_mem_finset_eq_prod]
+  congr 1
+  ext e
+  simp [and_comm]
+
 open Classical in
 /-- **The torus partition function is a finite sum**, over the finitely many torus tilings, of
 finite products of values of `w` on edges with initial vertex in the fundamental domain; in
@@ -218,11 +231,7 @@ theorem torusPartitionFunction_eq_sum (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) (w :
   rw [torusPartitionFunction_def, ← finsum_mem_finset_eq_sum]
   refine finsum_congr fun M => ?_
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  refine finsum_congr fun _ => ?_
-  rw [← finprod_mem_finset_eq_prod]
-  congr 1
-  ext e
-  simp [and_comm]
+  exact finsum_congr fun _ => finprod_mem_inter_torusDomain_eq_prod n₁ n₂ M w
 
 /-- **At `w ≡ 1` the torus partition function is the number of torus tilings.** -/
 theorem torusPartitionFunction_one (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
@@ -230,6 +239,17 @@ theorem torusPartitionFunction_one (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
       {M : Set TriEdge | IsTorusTiling n₁ n₂ M}.ncard := by
   rw [torusPartitionFunction_eq_sum hn₁ hn₂]
   simp [Set.ncard_eq_toFinset_card _ (finite_setOf_isTorusTiling hn₁ hn₂)]
+
+/-- For a positive weight the torus partition function is positive, for `n₁, n₂ ≥ 1`: the torus
+has a tiling (the tiling by lozenges of type `3`). -/
+theorem torusPartitionFunction_pos (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) {w : TriEdge → ℝ}
+    (hw : ∀ e, 0 < w e) : 0 < torusPartitionFunction n₁ n₂ w := by
+  classical
+  obtain ⟨M, hM, -⟩ := (exists_isTorusTiling_heightChange_eq_iff hn₁ hn₂ (a := 0) (b := 0)).2
+    (by simp)
+  rw [torusPartitionFunction_eq_sum hn₁ hn₂]
+  exact Finset.sum_pos (fun M' _ => Finset.prod_pos fun e _ => hw e)
+    ⟨M, (finite_setOf_isTorusTiling hn₁ hn₂).mem_toFinset.2 hM⟩
 
 /-! ### Twisted translations -/
 

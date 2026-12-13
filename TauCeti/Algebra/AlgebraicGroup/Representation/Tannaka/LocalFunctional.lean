@@ -92,7 +92,7 @@ theorem counitEvaluation_apply (N : Subcomodule k H H) (z : A ⊗[k] N) :
   simp only [counitEvaluation, TauCeti.Module.Dual.baseChangeEvaluation_one_tmul,
     Module.Dual.baseChange,
     LinearMap.compRight_apply, LinearMap.baseChangeHom_apply, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap]
 
 end CounitEvaluation
 

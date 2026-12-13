@@ -97,6 +97,17 @@ theorem exists_inertiaDeg_eq_iff_of_mem_frobeniusPrimeSet
     · rw [HeightOneSpectrum.under_asIdeal]
       exact (Ideal.inertiaDeg_under_fixedField_eq_relIndex Q.val H hσ).trans hn
 
+/-- A prime in a Frobenius fibre admits a prime of residue degree one in an intermediate field
+exactly when some member of its Frobenius class fixes that field pointwise. -/
+theorem exists_inertiaDeg_eq_one_iff_exists_mem_fixingSubgroup_of_mem_frobeniusPrimeSet
+    {E : IntermediateField K L} {v : HeightOneSpectrum (𝓞 K)} {C : ConjClasses (L ≃ₐ[K] L)}
+    (hv : v ∈ frobeniusPrimeSet K L C) :
+    (∃ w : HeightOneSpectrum (𝓞 E), w.under (𝓞 K) = v ∧ w.asIdeal.inertiaDeg (𝓞 K) = 1) ↔
+      ∃ σ ∈ C.carrier, σ ∈ E.fixingSubgroup := by
+  obtain ⟨H, rfl⟩ : ∃ H, fixedField H = E := ⟨_, IsGalois.fixedField_fixingSubgroup E⟩
+  simpa only [fixingSubgroup_fixedField, Subgroup.relIndex_eq_one, Subgroup.zpowers_le] using
+    exists_inertiaDeg_eq_iff_of_mem_frobeniusPrimeSet (H := H) (n := 1) hv
+
 variable (K L) in
 open scoped Classical in
 /-- Away from primes ramified in `L`, the primes admitting residue degree `n` in `L ^ H`

@@ -65,6 +65,13 @@ theorem mem_Gamma0Projective_mk (N : ℕ) (A : SL(2, ℤ)) :
   · intro hA
     exact ⟨A, hA, rfl⟩
 
+/-- The parabolic subgroup `⟨T⟩` lies in `Gamma0Projective N` for every level `N`. -/
+theorem zpowers_T_le_Gamma0Projective (N : ℕ) :
+    Subgroup.zpowers (ModularGroup.T : PSL(2, ℤ)) ≤ Gamma0Projective N := by
+  rw [Subgroup.zpowers_le, mem_Gamma0Projective_mk,
+    CongruenceSubgroup.mem_Gamma0_iff_dvd]
+  simp [ModularGroup.coe_T]
+
 /-- The projective image of `Γ₀(N)` has the same index as `Γ₀(N)`: the quotient map's kernel,
 the center of `SL₂(ℤ)`, is already contained in `Γ₀(N)`. -/
 theorem Gamma0Projective_index (N : ℕ) :

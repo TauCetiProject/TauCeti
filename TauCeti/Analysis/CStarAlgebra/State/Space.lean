@@ -246,7 +246,7 @@ noncomputable def pullbackFunctional (f : F) : WeakDual ℂ B →L[ℂ] WeakDual
     ((toStrongDual φ).comp (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B))
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  cont := continuous_of_continuous_eval fun a => eval_continuous (f a)
+  cont := continuous_of_continuous_eval fun a => WeakDual.continuous_eval continuous_id (f a)
 
 /-- The pullback of a functional along `f` evaluates as `φ ∘ f`. -/
 @[simp]
@@ -443,7 +443,8 @@ theorem isClosed_stateSpace : IsClosed (stateSpace A) := by
   have h : stateSpace A = {φ : WeakDual ℂ A | ∀ a, 0 ≤ a → 0 ≤ φ a} ∩ {φ | φ 1 = 1} :=
     Set.ext fun _ => mem_stateSpace_iff_map_one
   rw [h]
-  exact isClosed_setOf_map_nonneg.inter (isClosed_eq (eval_continuous 1) continuous_const)
+  exact isClosed_setOf_map_nonneg.inter
+    (isClosed_eq (WeakDual.continuous_eval continuous_id 1) continuous_const)
 
 /-- **Weak-* compactness of the state space.** For unital `A`, the state space is weak-* compact,
 by the Banach–Alaoglu theorem. -/

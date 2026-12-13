@@ -221,13 +221,9 @@ def conjugate (k : P.characteristicVectors) : P.characteristicVectors :=
   ⟨-k.val, k.property.neg⟩
 
 /-- The conjugate covector is the pointwise negation of the original. -/
-private theorem conjugate_val_aux (k : P.characteristicVectors) : (P.conjugate k).val = -k.val :=
-  rfl
-
-/-- The conjugate covector is the pointwise negation of the original. -/
 @[simp]
 theorem conjugate_val (k : P.characteristicVectors) : (P.conjugate k).val = -k.val :=
-  conjugate_val_aux P k
+  (rfl)
 
 /-- Spin^c conjugation is an involution. -/
 @[simp]

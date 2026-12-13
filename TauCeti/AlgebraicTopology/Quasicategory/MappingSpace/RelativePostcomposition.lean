@@ -19,7 +19,8 @@ This file identifies this comparison with the fibre over `x` of the relative sli
 restricting cones along the target vertex of `g`. The target restriction on the base is a
 Kan fibration when `S` is a quasicategory. Consequently the displayed pullback is a Kan
 model for the target fibre when `X` is also a quasicategory. This is the concrete fibre
-model used in the mapping-space characterization of Cartesian edges.
+model used in the mapping-space characterization of Cartesian edges. For an inner fibration `p`
+the comparison is a right fibration, and a Kan fibration when `S` is a quasicategory.
 
 ## References
 
@@ -316,6 +317,23 @@ theorem fiber_map_restrictionMap :
     simp only [Category.assoc, sliceTargetFiberIso_hom_snd_ι, relativeComparison_snd_assoc,
       map_ι, fiber.map_ι_assoc, Subcomplex.eqToIso_hom, Subcomplex.homOfLE_ι_assoc,
       slice.restrictionMap_snd_assoc, slice.map_comp, Category.comp_id]
+
+/-- For an inner fibration `p`, the relative comparison is a right fibration: it is the map
+induced on fibres over `x` by the relative slice map. -/
+instance rightFibration_relativeComparison [InnerFibration p] :
+    RightFibration (relativeComparison x g p) := by
+  have : RightFibration (fiber.map
+      (slice.restrictionMap (stdSimplex.δ 0) p (yonedaEquiv.symm g.edge))
+      (restrictionMap_sliceTargetπ g p) x) :=
+    .of_isPullback (fiber.isPullback_map _ _ _)
+  rw [← fiber_map_restrictionMap]
+  infer_instance
+
+/-- For an inner fibration to a quasicategory, the relative comparison is a Kan fibration. -/
+instance fibration_relativeComparison [InnerFibration p] [Quasicategory S] :
+    Fibration (relativeComparison x g p) :=
+  have := quasicategory_of_innerFibration p
+  RightFibration.fibration_of_kanComplex _
 
 /-! ### Vertices and the terminal base -/
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.CyclicCohomology.ConnesOperator
 public import Mathlib.Topology.Algebra.Module.Multilinear.Basic
-public import TauCeti.Topology.Algebra.Monoid
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Continuous cyclic and mixed cochain operators
@@ -47,10 +47,11 @@ theorem continuous_hochschildFace (A : Type*) [TopologicalSpace A] [Mul A]
   cases i using Fin.lastCases with
   | last =>
     exact (continuous_congr (fun a ↦ hochschildFace_last_eq_contractNth a)).2 <|
-      (continuous_pi fun k ↦ continuous_apply ((finRotate (n + 2)).symm k)).finContractNth 0
+      (continuous_pi fun k ↦ continuous_apply ((finRotate (n + 2)).symm k)).finContractNth
+        continuous_mul 0
   | cast i =>
     exact (continuous_congr (fun a ↦ hochschildFace_castSucc i a)).2 <|
-      continuous_id.finContractNth i.castSucc
+      continuous_id.finContractNth continuous_mul i.castSucc
 
 end TauCeti
 

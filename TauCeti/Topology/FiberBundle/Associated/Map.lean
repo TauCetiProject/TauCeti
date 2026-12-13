@@ -18,7 +18,10 @@ It applies to nonlinear fibre maps as well as to linear and conjugate-linear rep
 intertwiners. No choice of a global principal section is required. An equivariant embedding of
 fibres induces an embedding of associated total spaces
 (`TauCeti.AssociatedBundle.isEmbedding_totalSpaceMap`), so the bundle associated with an
-invariant subspace of the fibre is a subspace of the associated bundle.
+invariant subspace of the fibre is a subspace of the associated bundle. Its image consists of the
+classes `[p, v]` with `v` in the image of the fibre map
+(`TauCeti.AssociatedBundle.mk_mem_range_totalSpaceMap_iff`), so an equivariant closed embedding
+induces a closed embedding (`TauCeti.AssociatedBundle.isClosedEmbedding_totalSpaceMap`).
 
 The fibre maps use the existing glued carriers. Their formula in every preferred chart is
 `(b, v) ↦ (b, f v)`, so they preserve the original topologies and trivializations.
@@ -75,11 +78,17 @@ theorem totalSpaceMap_proj (f : F →[G] F') (v : TotalSpace F (AssociatedBundle
     (totalSpaceMap f v).proj = v.proj :=
   (rfl)
 
+/-- On a base point and an associated fibre value, the total-space map acts only on the fibre. -/
 @[simp]
+theorem totalSpaceMap_mk' (f : F →[G] F') {b : B} (v : AssociatedBundle G P F b) :
+    totalSpaceMap f (TotalSpace.mk' F b v) = TotalSpace.mk' F' b (map f v) :=
+  (rfl)
+
+/-- In a principal frame, the total-space map applies the model map to the representative. -/
 theorem totalSpaceMap_mk (f : F →[G] F') {b : B} (p : P b) (v : F) :
     totalSpaceMap f (⟨b, mk G p v⟩ : TotalSpace F (AssociatedBundle G P F)) =
       ⟨b, mk G p (f v)⟩ := by
-  simp [totalSpaceMap]
+  rw [totalSpaceMap_mk', map_mk]
 
 /-- In each preferred chart the induced map is the original equivariant map on the fibre. -/
 theorem trivializationAt_totalSpaceMap (f : F →[G] F') {b b' : B}
@@ -155,6 +164,37 @@ theorem isEmbedding_totalSpaceMap (f : F →[G] F') (hf : IsEmbedding f) :
   rintro y ⟨_, ⟨⟨p, v⟩, rfl⟩, hy⟩
   obtain ⟨g, rfl⟩ := totalSpaceMk_mk_eq_iff.1 hy
   exact ⟨(⟨p.proj, op g • p.snd⟩, g⁻¹ • v), by simp only [Prod.map_apply, id_eq, map_smul]⟩
+
+/-- A class `[p, v]` lies in the image of the map induced by an equivariant map `f` exactly when
+`v` lies in the image of `f`, whatever the frame `p`. -/
+theorem mk_mem_range_totalSpaceMap_iff (f : F →[G] F') {b : B} (p : P b) (v : F') :
+    (⟨b, mk G p v⟩ : TotalSpace F' (AssociatedBundle G P F')) ∈
+        Set.range (totalSpaceMap (P := P) f) ↔ v ∈ Set.range f := by
+  refine ⟨?_, fun ⟨u, hu⟩ ↦ ⟨⟨b, mk G p u⟩, by rw [totalSpaceMap_mk, hu]⟩⟩
+  rintro ⟨⟨b', w⟩, h⟩
+  obtain rfl : b' = b := congrArg TotalSpace.proj h
+  obtain ⟨q, u, rfl⟩ := exists_mk w
+  rw [totalSpaceMap_mk, TotalSpace.mk_inj, mk_eq_mk_iff] at h
+  exact ⟨(PrincipalBundle.division G q p)⁻¹ • u, by rw [map_smul, h, inv_smul_smul]⟩
+
+/-- The map induced by an equivariant map with closed image has closed image: it consists of the
+classes `[p, v]` with `v` in the image of the fibre map. -/
+theorem isClosed_range_totalSpaceMap (f : F →[G] F') (hf : IsClosed (Set.range f)) :
+    IsClosed (Set.range (totalSpaceMap (P := P) f)) := by
+  rw [← (isOpenQuotientMap_totalSpaceMk_mk G P F').isQuotientMap.isClosed_preimage]
+  have hpre : (fun x : TotalSpace G P × F' ↦
+      (⟨x.1.proj, mk G x.1.snd x.2⟩ : TotalSpace F' (AssociatedBundle G P F'))) ⁻¹'
+        Set.range (totalSpaceMap (P := P) f) = Prod.snd ⁻¹' Set.range f :=
+    Set.ext fun x ↦ mk_mem_range_totalSpaceMap_iff f x.1.snd x.2
+  rw [hpre]
+  exact hf.preimage continuous_snd
+
+/-- An equivariant closed embedding of fibres induces a closed embedding of associated total
+spaces, so the bundle associated with a closed invariant subspace of the fibre is a closed subspace
+of the associated bundle. -/
+theorem isClosedEmbedding_totalSpaceMap (f : F →[G] F') (hf : IsClosedEmbedding f) :
+    IsClosedEmbedding (totalSpaceMap (P := P) f) :=
+  ⟨isEmbedding_totalSpaceMap f hf.isEmbedding, isClosed_range_totalSpaceMap f hf.isClosed_range⟩
 
 /-- An equivariant homeomorphism induces a homeomorphism of associated total spaces. -/
 def homeomorph (f : F ≃ₜ F') (hf : ∀ (g : G) v, f (g • v) = g • f v) :

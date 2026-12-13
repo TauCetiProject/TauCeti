@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 public import TauCeti.Analysis.Normed.Operator.PositiveContinuousLinearMap
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Order.Module.PositiveLinearMap
 import TauCeti.Analysis.CStarAlgebra.State.Spectrum
 
 /-!
@@ -34,6 +35,8 @@ nontrivial complex C⋆-algebra (`TauCeti.CStarAlgebra.exists_faithful_positiveC
   `‖∑' i, (f i : A →L[ℂ] ℂ)‖ = ∑' i, ‖(f i : A →L[ℂ] ℂ)‖`, unconditionally.
 * `TauCeti.CStarAlgebra.exists_faithful_positiveContinuousLinearMap`: every separable nontrivial
   C⋆-algebra admits a norm-one positive functional strictly positive on nonzero positive elements.
+* `TauCeti.CStarAlgebra.exists_faithful_positiveLinearMap`: every separable C⋆-algebra, including
+  the zero algebra, admits a positive functional vanishing on `a⋆ a` only for `a = 0`.
 
 ## References
 
@@ -150,5 +153,16 @@ theorem exists_faithful_positiveContinuousLinearMap {A : Type*} [NonUnitalCStarA
     have htri : ‖a‖ ≤ ‖(b n : A)‖ + ‖(b n : A) - a‖ := by
       simpa only [norm_sub_rev] using norm_le_norm_add_norm_sub' a (b n : A)
     linarith
+
+/-- Every separable complex C⋆-algebra, possibly zero, admits a faithful positive linear
+functional: one that vanishes on `a⋆ a` only for `a = 0`. -/
+theorem exists_faithful_positiveLinearMap {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] [TopologicalSpace.SeparableSpace A] :
+    ∃ f : A →ₚ[ℂ] ℂ, ∀ a, f (star a * a) = 0 → a = 0 := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact ⟨0, fun a _ ↦ Subsingleton.elim a 0⟩
+  · obtain ⟨ψ, -, hψ⟩ := exists_faithful_positiveContinuousLinearMap (A := A)
+    exact ⟨ψ.toPositiveLinearMap, fun _ ↦
+      ψ.toPositiveLinearMap.eq_zero_of_faithful_apply_star_mul_self hψ⟩
 
 end TauCeti.CStarAlgebra

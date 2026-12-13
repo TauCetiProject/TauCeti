@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HilbertComplex.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Weak
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 
 /-!
 # The Hodge–Kodaira decomposition of `L²` forms
@@ -32,7 +33,8 @@ coclosed (`TauCeti.L2Form.toL2Form_mem_harmonicSpace_iff`), that is when it is h
 sense of `TauCeti.harmonicForms`; on a compact manifold every smooth form is compactly supported.
 That every form of `ℋᵏ⁺¹` is smooth, and that the two other summands are already closed on a
 compact manifold, are statements of elliptic regularity which this decomposition does not
-supply.
+supply; the first is `TauCeti.L2Form.exists_smoothForm_ae_eq_of_mem_harmonicSpace`, the second
+`TauCeti.L2Form.range_adjoint_weakCodifferential_sup_harmonicSpace_sup_range_adjoint_weakExtDeriv`.
 
 ## Main definitions
 
@@ -51,6 +53,8 @@ All in the namespace `TauCeti.L2Form`:
   of a limit of smooth exact forms and of a form of the harmonic space.
 * `toL2Form_mem_harmonicSpace_iff_mem_harmonicForms`: the compactly supported smooth forms in the
   harmonic space are the harmonic forms.
+* `inner_toL2Form_hodgeLaplacian_eq_zero`: the harmonic space is orthogonal to the Hodge
+  Laplacians of compactly supported smooth forms.
 
 ## References
 
@@ -122,11 +126,46 @@ theorem harmonicSpace_eq_orthogonal (o : Manifold.Orientation I M (Fin m))
   rw [← Submodule.inf_orthogonal, ← ker_weakCodifferential, ← ker_weakExtDeriv, inf_comm,
     harmonicSpace_def]
 
+/-- An `L²` form in the harmonic space is orthogonal to the Hodge Laplacian of every compactly
+supported smooth form. -/
+theorem inner_toL2Form_hodgeLaplacian_eq_zero (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 + (l + 1) = m) {u : L2Form I M (k + 1)}
+    (hu : u ∈ harmonicSpace o hkl) (α : compactlySupportedForms I M (k + 1)) :
+    ⟪u, compactlySupportedForms.toL2Form I M (k + 1)
+      (compactlySupportedForms.hodgeLaplacian o hkl' α)⟫_ℝ = 0 := by
+  have hΔ : compactlySupportedForms.hodgeLaplacian o hkl' α =
+      compactlySupportedForms.codifferential o hkl
+          (compactlySupportedForms.mextDerivₗ I M (k + 1) α) +
+        compactlySupportedForms.mextDerivₗ I M k
+          (compactlySupportedForms.codifferential o hkl' α) :=
+    Subtype.ext <| by
+      simp only [compactlySupportedForms.coe_hodgeLaplacian,
+        SmoothForm.hodgeLaplacian_add_one_add_one o hkl' hkl, Submodule.coe_add,
+        compactlySupportedForms.coe_codifferential, compactlySupportedForms.coe_mextDerivₗ]
+  rw [harmonicSpace_eq_orthogonal] at hu
+  have h₁ := Submodule.inner_left_of_mem_orthogonal (Submodule.mem_sup_right
+    (LinearMap.mem_range_self (compactlySupportedForms.toL2Form I M (k + 1) ∘ₗ
+      compactlySupportedForms.codifferential o hkl)
+      (compactlySupportedForms.mextDerivₗ I M (k + 1) α))) hu
+  have h₂ := Submodule.inner_left_of_mem_orthogonal (Submodule.mem_sup_left
+    (LinearMap.mem_range_self (compactlySupportedForms.toL2Form I M (k + 1) ∘ₗ
+      compactlySupportedForms.mextDerivₗ I M k) (compactlySupportedForms.codifferential o hkl' α)))
+    hu
+  rw [LinearMap.comp_apply] at h₁ h₂
+  rw [hΔ, map_add, inner_add_right, h₁, h₂, add_zero]
+
 /-- The harmonic space is closed. -/
 theorem isClosed_harmonicSpace (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 1 + l = m) :
     IsClosed (harmonicSpace o hkl : Set (L2Form I M (k + 1))) :=
   LinearPMap.isClosed_harmonicSpace (dense_domain_toL2Operator _) (isClosed_weakExtDeriv o hkl)
+
+/-- The harmonic space is closed in the Hilbert space `L²Ωᵏ⁺¹(M)`, so it has an orthogonal
+projection. -/
+instance hasOrthogonalProjection_harmonicSpace (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 1 + l = m) : (harmonicSpace o hkl).HasOrthogonalProjection :=
+  have := (isClosed_harmonicSpace o hkl).completeSpace_coe
+  inferInstance
 
 /-- The closure of the exterior derivatives of compactly supported smooth forms is orthogonal to
 the harmonic space. -/

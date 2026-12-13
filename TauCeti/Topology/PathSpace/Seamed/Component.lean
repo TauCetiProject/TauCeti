@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.On
+public import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
+public import TauCeti.Topology.PathComponent
 public import TauCeti.Topology.PathSpace.Seamed.Basic
 import TauCeti.Topology.Homotopy.Homotopic.With
 
@@ -38,6 +40,15 @@ vertex set of the tube and inside the preimage under `φ` of its last vertex set
 paths in a common tube (`Path.IsInTube.trans_homotopic_trans`). So every seamed path close to `γ₀`
 is joined to it (`TauCeti.SeamedPath.eventually_joined`).
 
+A sphere `p` at a fixed point `x` of `φ` traces a loop of seamed paths at the constant path at `x`
+(`TauCeti.SeamedPath.sphereLoop`). It stays in the path component of the constant path, and
+`TauCeti.SeamedPath.sphereLoopClass` is its class in the fundamental group of that component.
+
+## Main definitions
+
+* `TauCeti.SeamedPath.sphereLoopClass`: the loop of seamed paths traced by a sphere, in the
+  fundamental group of the path component of the constant path.
+
 ## Main results
 
 * `TauCeti.SeamedPath.joined_ofPath_of_homotopic`: homotopic paths from `x` to `φ x` are joined
@@ -46,6 +57,8 @@ is joined to it (`TauCeti.SeamedPath.eventually_joined`).
   path stays in its path component.
 * `TauCeti.SeamedPath.eventually_joined`: seamed paths close to a given one are joined to it.
 * `TauCeti.SeamedPath.isClopen_pathComponent`: the path components of `SeamedPath φ` are clopen.
+* `TauCeti.SeamedPath.map_subtypeVal_sphereLoopClass`: the inclusion of the path component sends
+  `sphereLoopClass hx p` to the class of the loop traced by `p`.
 
 ## References
 
@@ -56,6 +69,7 @@ is joined to it (`TauCeti.SeamedPath.eventually_joined`).
 public section
 
 open Filter Set Topology unitInterval
+open scoped Topology.Homotopy
 
 namespace TauCeti
 
@@ -107,6 +121,30 @@ theorem joined_ofPath_trans_trans (hφ : Continuous φ) {x x' : X} (c : Path x x
            exact hslide
        source' := rfl
        target' := rfl }⟩
+
+/-- **The loop of seamed paths traced by a sphere**, in the fundamental group of the path
+component `C` of the constant path at a fixed point `x` of `φ`. A sphere `p` at `x` traces the
+loop `t ↦ (s ↦ p (s, t))` of `φ`-seamed paths at the constant path at `x`
+(`TauCeti.SeamedPath.sphereLoop`). It stays in `C`, and this is its class in `π₁(C)`, which acts on
+the universal cover of `C` by recapping by `p`. For `φ = id` the seamed paths are the free loops. -/
+noncomputable def sphereLoopClass {x : X} (hx : Function.IsFixedPt φ x) (p : Ω^ (Fin 2) X x) :
+    FundamentalGroup (pathComponent (const x hx)) (pathComponentSelf _) :=
+  HomotopyGroup.pi1MulEquivFundamentalGroup
+    ((HomotopyGroup.subtypeValMulEquivOfPathComponentSubset
+      (x' := const x hx) subset_rfl rfl).symm ⟦sphereLoop hx p⟧)
+
+/-- The inclusion of the path component of the constant path sends `sphereLoopClass hx p` to the
+class of the loop of seamed paths traced by `p`. -/
+theorem map_subtypeVal_sphereLoopClass {x : X} (hx : Function.IsFixedPt φ x)
+    (p : Ω^ (Fin 2) X x) :
+    (HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
+        C(pathComponent (const x hx), SeamedPath φ)) rfl
+        (HomotopyGroup.pi1MulEquivFundamentalGroup.symm (sphereLoopClass hx p)) :
+          HomotopyGroup (Fin 1) _ (const x hx)) =
+      ⟦sphereLoop hx p⟧ := by
+  rw [sphereLoopClass, MulEquiv.symm_apply_apply]
+  exact (HomotopyGroup.subtypeValMulEquivOfPathComponentSubset_apply subset_rfl rfl _).symm.trans
+    (MulEquiv.apply_symm_apply _ _)
 
 variable [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X]
 

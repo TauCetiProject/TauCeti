@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Pointwise.Set.Finite
 public import TauCeti.Algebra.Lie.InvariantForm.CartanInteger
 public import TauCeti.LinearAlgebra.BilinearForm.Coroot
 public import TauCeti.Algebra.Lie.InvariantForm.Reflection
@@ -46,7 +47,9 @@ pairing for the evaluation pairing of `t*` with `t`
 The roots span the annihilator of the centre in `t*`
 (`TauCeti.IsRootPlaneDecomposition.rootSpan_rootPairing`), not all of `t*` when `L` has a centre,
 so this is a root pairing on `(t*, t)` and not a root system there. Reducedness, that `2γ` is never
-a root, needs the one-dimensionality of the complex root spaces and is not proved here.
+a root, needs an `𝔰𝔩₂` argument in the complexification and is proved in
+`TauCeti.Algebra.Lie.InvariantForm.RootPlane.Reduced`
+(`TauCeti.IsRootPlaneDecomposition.isReduced_rootPairing`).
 
 ## Main definitions
 
@@ -63,6 +66,8 @@ a root, needs the one-dimensionality of the complex root spaces and is not prove
   crystallographic.
 * `TauCeti.IsRootPlaneDecomposition.rootSpan_rootPairing`: the roots span the forms on `t`
   vanishing on its central elements.
+* `TauCeti.IsRootPlaneDecomposition.coreflection_rootPairing_eq_reflection`: the coreflection of
+  `±α_i` is the reflection along any `c` with `α_i(c) = 2` that is orthogonal to `ker α_i`.
 
 ## References
 
@@ -121,6 +126,24 @@ theorem exists_isRootPlane_of_mem (hD : IsRootPlaneDecomposition B t α E J)
   · exact ⟨E i, J i, hD.isRootPlane i, hE i⟩
   · rw [← neg_neg γ, ← hi]
     exact ⟨E i, -J i, (hD.isRootPlane i).neg, hE i⟩
+
+/-- The root `α_i`, as an index of the real roots `range α ∪ -range α`. -/
+def rootIndex (i : ι) : ↥(range α ∪ -range α) :=
+  ⟨α i, Or.inl (mem_range_self i)⟩
+
+omit [PartialOrder K] in
+/-- The real root `rootIndex i` is `α_i`. -/
+@[simp]
+theorem coe_rootIndex (i : ι) : ((rootIndex i : ↥(range α ∪ -range α)) : Dual K t) = α i :=
+  (rfl)
+
+omit [PartialOrder K] in
+/-- Every real root is `α_i` or `-α_i`. -/
+theorem exists_coe_eq_or_eq_neg (γ : ↥(range α ∪ -range α)) :
+    ∃ i, (γ : Dual K t) = α i ∨ (γ : Dual K t) = -α i := by
+  rcases γ.property with ⟨i, hi⟩ | ⟨i, hi⟩
+  · exact ⟨i, Or.inl hi.symm⟩
+  · exact ⟨i, Or.inr (by rw [hi, neg_neg])⟩
 
 omit [PartialOrder K] in
 /-- The real roots are nonzero when the roots `α_i` are. -/
@@ -184,7 +207,6 @@ roots `±α_i`, on `(t*, t)` with the evaluation pairing, with roots `γ` and co
 noncomputable def rootPairing [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
     (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) (hE : ∀ i, E i ≠ ⊥)
     (hα : ∀ i, α i ≠ 0) : RootPairing ↥(range α ∪ -range α) ℝ (Dual ℝ t) t :=
-  have : Finite ↥(range α ∪ -range α) := ((finite_range α).union (finite_range α).neg).to_subtype
   RootPairing.mk' LinearMap.id (Function.Embedding.subtype _) (corootEmbedding hBp hα)
     (fun γ ↦ LinearMap.BilinForm.apply_coroot
       (hB := (B.anisotropic_toQuadraticMap_restrict hBp.anisotropic t))
@@ -210,6 +232,12 @@ theorem rootPairing_toLinearMap_apply (f : Dual ℝ t) (H : t) :
 @[simp]
 theorem rootPairing_root (γ : ↥(range α ∪ -range α)) :
     (hD.rootPairing hBs hBp hB hE hα).root γ = γ :=
+  (rfl)
+
+/-- On `t`, the weight space of the coroot pairing, the coroot functional of a real root `γ` is
+evaluation of `γ`. -/
+theorem rootPairing_flip_coroot'_apply (γ : ↥(range α ∪ -range α)) (X : t) :
+    (hD.rootPairing hBs hBp hB hE hα).flip.coroot' γ X = (γ : Dual ℝ t) X :=
   (rfl)
 
 @[simp]
@@ -256,5 +284,23 @@ theorem rootSpan_rootPairing :
     ext γ
     simp only [rootPairing_root, mem_range, Subtype.exists, exists_prop, exists_eq_right]
   rw [this, Submodule.span_union, Submodule.span_neg, sup_idem]
+
+/-- **The coreflections are the orthogonal reflections in the root hyperplanes.** If `c ∈ t` has
+`α_i(c) = 2` and is `B`-orthogonal to `ker α_i`, then the coreflection `X ↦ X - γ(X) γ^∨` of the
+real root `γ = ±α_i` is the reflection `X ↦ X - α_i(X) c`: such a `c` is the coroot of `α_i`. -/
+theorem coreflection_rootPairing_eq_reflection {i : ι} {γ : ↥(range α ∪ -range α)}
+    (hi : (γ : Dual ℝ t) = α i ∨ (γ : Dual ℝ t) = -α i) {c : t} (hc : α i c = 2)
+    (hcB : ∀ X : t, α i X = 0 → B (X : L) c = 0) :
+    ((hD.rootPairing hBs hBp hB hE hα).coreflection γ).toLinearMap =
+      (Module.reflection hc).toLinearMap := by
+  have hBt := B.anisotropic_toQuadraticMap_restrict hBp.anisotropic t
+  have hcr : B.coroot hBt (α i) = c :=
+    LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal hBp.anisotropic
+      ((LinearMap.BilinForm.apply_coroot (hα i)).trans hc.symm)
+      (fun _ hX ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero hBs hX) hcB
+  refine LinearMap.ext fun X ↦ ?_
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, Module.reflection_apply,
+    RootPairing.coreflection_apply]
+  rcases hi with hi | hi <;> simp [RootPairing.root', rootPairing_coroot, hi, hcr]
 
 end TauCeti.IsRootPlaneDecomposition

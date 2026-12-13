@@ -91,23 +91,11 @@ private lemma exists_horn₃₀ (y₁ y₂ y₃ : (nerve C) _⦋2⦌)
     (h₂₃ : (nerve C).δ 2 y₂ = (nerve C).δ 2 y₃) :
     ∃ x : (nerve C) _⦋3⦌,
       (nerve C).δ 1 x = y₁ ∧ (nerve C).δ 2 x = y₂ ∧ (nerve C).δ 3 x = y₃ := by
-  obtain ⟨_, _, _, p, q, rfl⟩ := ComposableArrows.mk₂_surjective y₁
-  obtain ⟨_, _, _, r, s, rfl⟩ := ComposableArrows.mk₂_surjective y₂
-  obtain ⟨_, _, _, f, g, rfl⟩ := ComposableArrows.mk₂_surjective y₃
-  rw [δ₁_mk₂_eq, δ₁_mk₂_eq] at h₁₂
-  rw [δ₂_mk₂_eq, δ₁_mk₂_eq] at h₁₃
-  rw [δ₂_mk₂_eq, δ₂_mk₂_eq] at h₂₃
-  -- The faces `δ 2` and `δ 3` share the edge `f` from `0` to `1`, the faces `δ 1` and `δ 3` the
-  -- edge `f ≫ g` from `0` to `2`, and the faces `δ 1` and `δ 2` the edge from `0` to `3`.
-  obtain ⟨rfl, rfl, hr⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₂₃)
-  obtain ⟨rfl, rfl, hp⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₁₃)
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hr hp
-  subst hr hp
-  obtain ⟨_, rfl, hs⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₁₂)
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id, Category.assoc] at hs
-  -- Cancelling the isomorphism `r` identifies the edge `s` from `1` to `3` with `g ≫ q`.
-  obtain rfl : s = g ≫ q := (cancel_epi r).1 hs.symm
-  exact ⟨ComposableArrows.mk₃ r g q, δ₁_mk₃_eq _ _ _, δ₂_mk₃_eq _ _ _, δ₃_mk₃_eq _ _ _⟩
+  obtain ⟨_, _, _, _, f, g, h, k, rfl, rfl, rfl, hk⟩ :=
+    exists_mk₂_of_horn₃₀ y₁ y₂ y₃ h₁₂ h₁₃ h₂₃
+  -- Cancelling the initial isomorphism makes the missing face commute.
+  obtain rfl : k = g ≫ h := (cancel_epi f).1 hk
+  exact ⟨ComposableArrows.mk₃ f g h, δ₁_mk₃_eq _ _ _, δ₂_mk₃_eq _ _ _, δ₃_mk₃_eq _ _ _⟩
 
 /-- The outer horn `Λ[3, 3]` in the nerve of a groupoid, given by its faces `δ 0`, `δ 1` and
 `δ 2`, has a filler. -/

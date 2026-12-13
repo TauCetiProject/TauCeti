@@ -9,14 +9,20 @@ public import Mathlib.CategoryTheory.Sites.Grothendieck
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Lattice
 
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+
 /-!
-# Finite intersections of covering sieves
+# Finite intersections of covering sieves and transport of covering families
 
 For a Grothendieck topology `J`, the intersection of finitely many sieves on `X` covers `X` if
 and only if each of them does (`CategoryTheory.GrothendieckTopology.finset_inf_mem_iff`). This
 extends Mathlib's `CategoryTheory.GrothendieckTopology.intersection_covering_iff` from two sieves
 to the infimum of a finite family; for a family indexed by a finite type this is
 `CategoryTheory.GrothendieckTopology.iInf_mem_iff`.
+
+A family of arrows generates a covering sieve exactly when its transport through commuting
+isomorphisms of its target and sources does
+(`CategoryTheory.GrothendieckTopology.ofArrows_mem_iff_of_iso`).
 -/
 
 public section
@@ -48,5 +54,14 @@ only if each of them is a covering sieve. -/
 @[simp]
 theorem iInf_mem_iff [Finite ι] {S : ι → Sieve X} : ⨅ i, S i ∈ J X ↔ ∀ i, S i ∈ J X :=
   ⟨fun h i ↦ J.superset_covering (iInf_le S i) h, J.iInf_mem⟩
+
+/-- A family of arrows generates a covering sieve exactly when its transport through commuting
+isomorphisms of its target and sources does. -/
+theorem ofArrows_mem_iff_of_iso {Y : C} {U V : ι → C} (f : ∀ l, U l ⟶ X) (g : ∀ l, V l ⟶ Y)
+    (e : Y ≅ X) (eV : ∀ l, V l ≅ U l) (h : ∀ l, g l ≫ e.hom = (eV l).hom ≫ f l) :
+    Sieve.ofArrows _ g ∈ J Y ↔ Sieve.ofArrows _ f ∈ J X := by
+  rw [Sieve.ofArrows_eq_pullback_of_isPullback f
+    (p₂ := fun l ↦ (eV l).hom) (fun l ↦ IsPullback.of_vert_isIso ⟨h l⟩)]
+  exact J.pullback_mem_iff_of_isIso
 
 end CategoryTheory.GrothendieckTopology

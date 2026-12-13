@@ -32,8 +32,13 @@ congruence, and coordinate factorization also use the derivative at the base poi
   remainder, `f b = Σ_{j<n} (b - a)^j • c_j + (b - a)^n • q_n b`, where `c_j` is the value at `a`
   of the `j`-th iterated divided difference `(swap dslope a)^[j] f` and `q_n` is the `n`-th one.
   For an analytic `f` the `c_j` are its Taylor coefficients at `a` and `q_n` is analytic.
+* `TauCeti.sub_mul_sub_smul_dslope_dslope_of_zero`: a function vanishing at two distinct points
+  `a` and `b` is `(z - a) (z - b)` times its double divided difference `dslope (dslope f a) b`.
 * `TauCeti.dslope_mul`: the product rule for divided differences.
 * `TauCeti.dslope_neg`: the divided difference of `-f` is the negative of that of `f`.
+* `TauCeti.dslope_const`, `TauCeti.dslope_id`: the divided differences of a constant and of the
+  identity are `0` and `1`.
+* `TauCeti.dslope_add`: divided differences of functions differentiable at the base point add.
 * `Filter.EventuallyEq.dslope`: divided differences at `a` of functions with the same germ at `a`
   have the same germ at `a`.
 * `TauCeti.eventuallyEq_dslope_update_of_factorization`: a local coordinate factorization
@@ -114,6 +119,17 @@ theorem sum_add_pow_sub_smul_iterate_dslope {𝕜 E : Type*} [NontriviallyNormed
     rw [add_right_comm, ← smul_add, ih]
     exact eq_sub_iff_add_eq.1 (sub_smul_dslope f a b)
 
+/-- **Factoring out two zeros.** A function vanishing at two distinct points `a` and `b` is
+`(z - a) (z - b)` times its double divided difference `dslope (dslope f a) b`. That divided
+difference is continuous when `f` is continuous and differentiable at `a` and `b`
+(`TauCeti.continuous_dslope_dslope`). -/
+theorem sub_mul_sub_smul_dslope_dslope_of_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {a b : 𝕜} (ha : f a = 0) (hb : f b = 0)
+    (hab : a ≠ b) (z : 𝕜) : ((z - a) * (z - b)) • dslope (dslope f a) b z = f z := by
+  have h₁ : dslope f a b = 0 := by
+    rw [dslope_of_ne f hab.symm, slope_def_module, ha, hb, sub_zero, smul_zero]
+  rw [mul_smul, sub_smul_dslope_of_zero h₁, sub_smul_dslope_of_zero ha]
+
 /-- **Product rule for divided differences.** If `f` and `g` are differentiable at `a`, then
 `dslope (f * g) a b = f a * dslope g a b + dslope f a b * g b` for every `b`. -/
 theorem dslope_mul {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
@@ -135,6 +151,34 @@ theorem dslope_neg {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCom
   · rw [Pi.neg_apply, dslope_same, dslope_same, deriv.neg]
   · rw [Pi.neg_apply, dslope_of_ne _ hb, dslope_of_ne _ hb, slope_neg_fun, Pi.neg_apply,
       Pi.neg_apply]
+
+/-- The divided difference of a constant function vanishes. -/
+@[simp]
+theorem dslope_const {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] (c : E) (a : 𝕜) : dslope (fun _ ↦ c) a = 0 := by
+  ext b
+  rcases eq_or_ne b a with rfl | hb
+  · rw [dslope_same, deriv_const, Pi.zero_apply]
+  · rw [dslope_of_ne _ hb, slope_def_module, sub_self, smul_zero, Pi.zero_apply]
+
+/-- The divided difference of the identity is `1`. -/
+@[simp]
+theorem dslope_id {𝕜 : Type*} [NontriviallyNormedField 𝕜] (a b : 𝕜) : dslope id a b = 1 := by
+  rcases eq_or_ne b a with rfl | hb
+  · rw [dslope_same, deriv_id]
+  · rw [dslope_of_ne _ hb, slope_def_field, id, id, div_self (sub_ne_zero.2 hb)]
+
+/-- **Additivity of divided differences.** If `f` and `g` are differentiable at `a`, then
+`dslope (f + g) a b = dslope f a b + dslope g a b` for every `b`. -/
+theorem dslope_add {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {f g : 𝕜 → E} {a : 𝕜} (hf : DifferentiableAt 𝕜 f a)
+    (hg : DifferentiableAt 𝕜 g a) (b : 𝕜) :
+    dslope (f + g) a b = dslope f a b + dslope g a b := by
+  rcases eq_or_ne b a with rfl | hb
+  · rw [dslope_same, dslope_same, dslope_same, deriv_add hf hg]
+  · simp only [dslope_of_ne _ hb, slope_def_module, Pi.add_apply, ← smul_add]
+    congr 1
+    abel
 
 /-- Divided differences at `a` of functions with the same germ at `a` have the same germ at `a`. -/
 theorem _root_.Filter.EventuallyEq.dslope {𝕜 E : Type*} [NontriviallyNormedField 𝕜]

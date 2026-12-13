@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.OrthogonalRows
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Congruence images and marginals of the nonsingular Wishart law
@@ -105,9 +106,9 @@ private theorem symmetricCongruenceLinearMap_lowerTriangleGram (hqp : q ≤ p)
   refine Subtype.ext ?_
   rw [Matrix.coe_symmetricCongruenceLinearMap_apply, coe_lowerTriangleGram, coe_lowerTriangleGram,
     Matrix.transpose_submatrix, Matrix.transpose_one, Matrix.submatrix_one_mul_mul_submatrix_one,
-    Matrix.IsLowerTriangular.submatrix_castLE_mul_transpose
-      (isLowerTriangular_lowerTriangleMatrix x) hqp,
-    submatrix_castLE_lowerTriangleMatrix]
+    (isLowerTriangular_lowerTriangleMatrix x).submatrix_mul _ (Fin.castLE_injective hqp)
+      (Fin.isLowerSet_range_castLE _),
+    ← Matrix.transpose_submatrix, submatrix_castLE_lowerTriangleMatrix]
 
 /-- A Bartlett coordinate law depends only on the position, not on the ambient dimension. -/
 private theorem bartlettCoordinateMeasure_lowerTriangleCastLE (hqp : q ≤ p) (n : ℝ)

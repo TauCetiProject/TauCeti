@@ -73,6 +73,12 @@ theorem loopPow_succ (p : Quiver.Path a a) (n : ℕ) :
     p.loopPow (n + 1) = (p.loopPow n).comp p :=
   (rfl)
 
+/-- Traversing a closed path once gives the path itself. -/
+-- Prefer this direct normalization to expanding loopPow_succ at one.
+@[simp high]
+theorem loopPow_one (p : Quiver.Path a a) : p.loopPow 1 = p := by
+  simp only [loopPow_succ, loopPow_zero, nil_comp]
+
 /-- **Every power of the trivial path is trivial**: running around a path of no arrows changes
 nothing. -/
 @[simp]
@@ -123,6 +129,19 @@ theorem eq_nil_of_finite [Finite (Quiver.Path a a)] (p : Quiver.Path a a) :
   exact (Quiver.Path.infinite_of_ne_nil hp).false
 
 end Quiver.Path
+
+namespace Prefunctor
+
+/-- Mapping a closed path along a prefunctor commutes with taking loop powers. -/
+@[simp]
+theorem mapPath_loopPow {V W : Type*} [Quiver V] [Quiver W]
+    (F : V ⥤q W) {a : V} (p : Quiver.Path a a) (n : ℕ) :
+    F.mapPath (p.loopPow n) = (F.mapPath p).loopPow n := by
+  induction n with
+  | zero => simp only [Quiver.Path.loopPow_zero, mapPath_nil]
+  | succ n ih => simp only [Quiver.Path.loopPow_succ, mapPath_comp, ih]
+
+end Prefunctor
 
 namespace TauCeti
 

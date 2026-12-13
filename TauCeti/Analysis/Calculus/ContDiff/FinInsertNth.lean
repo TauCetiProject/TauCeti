@@ -14,10 +14,11 @@ Inserting a coordinate into a tuple, `x ↦ Fin.insertNth i (f x) (g x)`, is as 
 inputs; this is the differentiable counterpart of Mathlib's `Continuous.finInsertNth`.
 
 As a consequence, the homogeneous-ratio maps
-`z ↦ (Fin.insertNth i 1 z (j.succAbove k) / Fin.insertNth i 1 z j)_k` are smooth, indeed
-analytic, wherever the denominator is nonzero. These are the transition maps between the
-standard affine charts of projective space over a nontrivially normed field, so this file
-supplies the smoothness of every atlas of projective space built from homogeneous ratios.
+`z ↦ (Fin.insertNth i c z (j.succAbove k) / Fin.insertNth i c z j)_k` are smooth, indeed
+analytic, wherever the denominator is nonzero, for coordinates in any normed division algebra
+over the base field. For `c = 1` these are the transition maps between the standard affine charts
+of projective space, so this file supplies the smoothness of every atlas of projective space
+built from homogeneous ratios.
 -/
 
 public section
@@ -40,18 +41,26 @@ theorem ContDiff.finInsertNth {F : Fin (n + 1) → Type*} [∀ j, NormedAddCommG
 
 namespace Fin
 
-/-- The homogeneous-ratio map `z ↦ (w (j.succAbove k) / w j)_k`, where `w = Fin.insertNth i 1 z`
-inserts the coordinate `1` in position `i`, is `C^r` on the set where `w j ≠ 0`. These maps are
-the transition maps between the standard affine charts of projective space. -/
-theorem contDiffOn_insertNth_one_div (i j : Fin (n + 1)) :
+variable {𝕜' : Type*} [NormedDivisionRing 𝕜'] [NormedAlgebra 𝕜 𝕜']
+
+/-- The homogeneous-ratio map `z ↦ (w (j.succAbove k) / w j)_k`, where `w = Fin.insertNth i c z`
+inserts the constant coordinate `c` in position `i`, is `C^r` over `𝕜` on the set where
+`w j ≠ 0`. The coordinates may lie in any normed division algebra `𝕜'` over `𝕜`, such as `ℂ` or
+the quaternions over `ℝ`. For `c = 1` these maps are the transition maps between the standard
+affine charts of projective space over `𝕜'`, for instance over `𝕜`, `ℂ` or the quaternions. -/
+theorem contDiffOn_insertNth_div (i j : Fin (n + 1)) (c : 𝕜') :
     ContDiffOn 𝕜 r
-      (fun z : Fin n → 𝕜 ↦ fun k ↦
-        Fin.insertNth (α := fun _ ↦ 𝕜) i 1 z (j.succAbove k) /
-          Fin.insertNth (α := fun _ ↦ 𝕜) i 1 z j)
-      {z | Fin.insertNth (α := fun _ ↦ 𝕜) i 1 z j ≠ 0} := by
+      (fun z : Fin n → 𝕜' ↦ fun k ↦
+        Fin.insertNth (α := fun _ ↦ 𝕜') i c z (j.succAbove k) /
+          Fin.insertNth (α := fun _ ↦ 𝕜') i c z j)
+      {z | Fin.insertNth (α := fun _ ↦ 𝕜') i c z j ≠ 0} := by
   have hw (l : Fin (n + 1)) :
-      ContDiff 𝕜 r fun z : Fin n → 𝕜 ↦ Fin.insertNth (α := fun _ ↦ 𝕜) i 1 z l :=
-    contDiff_pi.1 ((contDiff_const (c := (1 : 𝕜))).finInsertNth (F := fun _ ↦ 𝕜) i contDiff_id) l
-  exact contDiffOn_pi.2 fun k ↦ (hw _).contDiffOn.div (hw j).contDiffOn fun _ hz ↦ hz
+      ContDiff 𝕜 r fun z : Fin n → 𝕜' ↦ Fin.insertNth (α := fun _ ↦ 𝕜') i c z l :=
+    contDiff_pi.1 ((contDiff_const (c := c)).finInsertNth (F := fun _ ↦ 𝕜') i contDiff_id) l
+  have hinv (x : 𝕜') (hx : x ≠ 0) : ContDiffAt 𝕜 r Inv.inv x := by
+    simpa only [Ring.inverse_eq_inv', Units.val_mk0] using contDiffAt_ringInverse 𝕜 (Units.mk0 x hx)
+  refine contDiffOn_pi.2 fun k ↦ ?_
+  simpa only [div_eq_mul_inv, Function.comp_def] using (hw _).contDiffOn.mul fun z hz ↦
+    ((hinv _ hz).comp z (hw j).contDiffAt).contDiffWithinAt
 
 end Fin

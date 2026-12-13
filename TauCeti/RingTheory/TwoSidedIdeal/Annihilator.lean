@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.Star.Basic
-public import TauCeti.RingTheory.TwoSidedIdeal.Essential
+public import TauCeti.Order.Essential
 
 /-!
 # Annihilators of two-sided ideals
@@ -34,6 +35,7 @@ rings.
 
 public section
 
+open TauCeti
 open scoped Pointwise
 
 namespace TwoSidedIdeal
@@ -249,12 +251,13 @@ theorem le_rightAnnihilator_of_inf_eq_bot (h : I ⊓ J = ⊥) : J ≤ I.rightAnn
     (mem_bot _).mp <| h ▸ (⟨I.mul_mem_right x a hx, J.mul_mem_left x a ha⟩ : x * a ∈ I ⊓ J)
 
 /-- An ideal with zero annihilator is essential. -/
-theorem isEssential_of_annihilator_eq_bot (h : I.annihilator = ⊥) : I.IsEssential :=
-  isEssential_iff.mpr fun _ hJ ↦ eq_bot_iff.2 <| h ▸ le_annihilator_of_disjoint hJ.symm
+theorem isEssential_of_annihilator_eq_bot (h : I.annihilator = ⊥) : IsEssential I :=
+  isEssential_iff.mpr fun _ hIJ ↦ eq_bot_iff.2 <| h ▸ le_annihilator_of_inf_eq_bot hIJ
 
 /-- A two-sided ideal with trivial right annihilator is essential. -/
-theorem isEssential_of_rightAnnihilator_eq_bot (h : I.rightAnnihilator = ⊥) : I.IsEssential :=
-  isEssential_iff_inf_eq_bot.mpr fun _ hIJ =>
+theorem isEssential_of_rightAnnihilator_eq_bot (h : I.rightAnnihilator = ⊥) :
+    IsEssential I :=
+  isEssential_iff.mpr fun _ hIJ =>
     le_bot_iff.mp ((le_rightAnnihilator_of_inf_eq_bot hIJ).trans h.le)
 
 theorem smul_mem_annihilator {M : Type*} [SMulZeroClass M R] [IsScalarTower M R R]
@@ -396,10 +399,10 @@ theorem annihilator_annihilator_annihilator (I : TwoSidedIdeal R) :
     I.annihilator_rightAnnihilator_annihilator
 
 /-- In a proper star ring, a two-sided ideal is essential exactly when its annihilator vanishes. -/
-theorem annihilator_eq_bot_iff_isEssential : I.annihilator = ⊥ ↔ I.IsEssential :=
+theorem annihilator_eq_bot_iff_isEssential : I.annihilator = ⊥ ↔ IsEssential I :=
   ⟨isEssential_of_annihilator_eq_bot, fun h ↦ h.eq_bot_of_disjoint I.disjoint_annihilator⟩
 
-theorem isEssential_iff_rightAnnihilator_eq_bot : I.IsEssential ↔ I.rightAnnihilator = ⊥ := by
+theorem isEssential_iff_rightAnnihilator_eq_bot : IsEssential I ↔ I.rightAnnihilator = ⊥ := by
   rw [← annihilator_eq_bot_iff_isEssential, I.annihilator_eq_rightAnnihilator]
 
 end IsProperStar

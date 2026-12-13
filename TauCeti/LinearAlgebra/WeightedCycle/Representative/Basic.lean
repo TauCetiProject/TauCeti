@@ -49,7 +49,7 @@ theorem funCongrLeft_comp_linearMap (a : Fin (n + 1) → A) (k : Fin (n + 1)) :
   intro v
   funext j
   obtain ⟨i, rfl⟩ := (finRotate (n + 1)).surjective j
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, Equiv.coe_addRight,
     finRotate_apply]
   rw [add_right_comm i 1 k, linearMap_apply_add_one, linearMap_apply_add_one,

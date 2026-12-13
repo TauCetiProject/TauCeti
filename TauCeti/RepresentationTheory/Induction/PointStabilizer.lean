@@ -36,11 +36,9 @@ such splitting.
 
 ## Main definitions
 
-* `TauCeti.indTrivialStabilizerEquiv` and `TauCeti.indTrivialStabilizerIso`: inducing the trivial
-  representation of the stabilizer of `x₀` gives the permutation representation on `α`, as an
-  equivalence of representations and as an isomorphism in `Rep k (Equiv.Perm α)`.  Both are read
-  on generators by `TauCeti.indTrivialStabilizerEquiv_apply_mk` and
-  `TauCeti.indTrivialStabilizerIso_hom_hom_mk`.
+* `TauCeti.indTrivialStabilizerEquiv`: inducing the trivial representation of the stabilizer of
+  `x₀` gives the permutation representation on `α`, as an equivalence of representations, read on
+  generators by `TauCeti.indTrivialStabilizerEquiv_apply_mk`.
 
 ## Main statements
 
@@ -67,10 +65,6 @@ The two double cosets of the point stabilizer are counted in
 `TauCeti.GroupTheory.DoubleCoset.PointStabilizer`, which is pure group theory, and the
 identification of the coset space with `α` is `TauCeti.quotientStabilizerEquiv`, in
 `TauCeti.GroupTheory.GroupAction.Transitive`.
-
-The coefficient field and the acted-on set share a universe in the `Rep`-level isomorphism, since
-that compares two objects of one category; the `Representation`-level statements, which is where
-the characters are computed, carry no such constraint.
 
 ## References
 
@@ -175,35 +169,6 @@ theorem char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation [Fini
   ring
 
 end Induced
-
-/-! ### The `Rep`-level form
-
-Objects of `Rep k G` live over one universe, so the isomorphism form of the identification
-constrains the coefficient ring and the acted-on set to share a universe. -/
-
-section RepIso
-
-variable (k : Type u) [CommRing k] {α : Type u} (x₀ : α)
-
-/-- **Inducing the trivial representation of a point stabilizer**, in `Rep k (Equiv.Perm α)`. -/
-noncomputable def indTrivialStabilizerIso :
-    Rep.ind (stabilizer (Equiv.Perm α) x₀).subtype
-        (Rep.trivial k (stabilizer (Equiv.Perm α) x₀) k) ≅
-      Rep.ofMulAction k (Equiv.Perm α) α :=
-  Rep.mkIso (indTrivialStabilizerEquiv k x₀)
-
-/-- The generator computation rule for `TauCeti.indTrivialStabilizerIso`: it is
-`TauCeti.indTrivialStabilizerEquiv_apply_mk` read in `Rep k (Equiv.Perm α)`. -/
-@[simp↓]
-theorem indTrivialStabilizerIso_hom_hom_mk (σ : Equiv.Perm α) (a : k) :
-    (indTrivialStabilizerIso k x₀).hom.hom
-        (Representation.IndV.mk (stabilizer (Equiv.Perm α) x₀).subtype
-          (Representation.trivial k (stabilizer (Equiv.Perm α) x₀) k) σ a) =
-      MonoidAlgebra.single (σ⁻¹ x₀) a := by
-  rw [indTrivialStabilizerIso, Rep.mkIso_hom_hom_apply]
-  exact indTrivialStabilizerEquiv_apply_mk k x₀ σ a
-
-end RepIso
 
 /-! ### The `S₄` instance
 

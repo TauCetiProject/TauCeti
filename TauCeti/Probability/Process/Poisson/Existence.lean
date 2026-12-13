@@ -32,8 +32,8 @@ with jumps from the left of size at most one (`exists_isFilteredPoissonProcess`)
 natural-valued and nondecreasing, each path has finitely many jumps on every bounded interval.
 
 The filtration-relative Poisson property comes from the independent Poisson increments of the
-counts through `HasIndepIncrements.isFilteredPoissonProcess_natural`; path regularity comes
-from the deterministic count-path lemmas for locally finite integer-valued measures.
+counts through `HasIndepIncrements.isFilteredPoissonProcess_natural_natCast`; path regularity
+comes from the deterministic count-path lemmas for locally finite integer-valued measures.
 
 ## References
 
@@ -64,15 +64,9 @@ theorem IsPoissonRandomMeasure.isFilteredPoissonProcess_natural_count
   have : IsLocallyFiniteMeasure ((α : ℝ≥0∞) • nnvolume) :=
     nnvolume.isLocallyFiniteMeasure_smul ENNReal.coe_ne_top
   have hmono := h.ae_monotone_nat_count
-  refine HasIndepIncrements.isFilteredPoissonProcess_natural
-    (h.hasIndepIncrements_nat_count.natCast fun _ _ hst ↦ hmono.mono fun _ hω ↦ hω hst) hmeas
-    (ae_of_all _ fun ω => by simp) fun s t hst => ?_
-  have hcast := (hasLaw_map (P := poissonMeasure (α * (t - s)))
-    (measurable_of_countable (Nat.cast : ℕ → ℝ)).aemeasurable).fun_comp
-    (h.hasLaw_nat_count_sub_smul_nnvolume hst)
-  refine hcast.congr ?_
-  filter_upwards [hmono] with ω hω
-  simp [Nat.cast_sub (hω hst)]
+  exact h.hasIndepIncrements_nat_count.isFilteredPoissonProcess_natural_natCast hmeas
+    (ae_of_all _ fun ω => by simp) (fun _ _ hst ↦ hmono.mono fun _ hω ↦ hω hst)
+    fun _ _ hst => h.hasLaw_nat_count_sub_smul_nnvolume hst
 
 /-- **Existence of Poisson processes.** For every rate `α`, some probability space carries a
 Poisson process of rate `α` relative to its natural filtration whose paths are all simple

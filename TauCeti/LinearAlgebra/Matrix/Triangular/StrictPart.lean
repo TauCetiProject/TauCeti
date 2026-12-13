@@ -22,6 +22,8 @@ iterations.
   parts of `A`.
 * `Matrix.isLowerTriangular_strictLowerPart`, `Matrix.isUpperTriangular_strictUpperPart`: the two
   parts are triangular.
+* `Matrix.conjTranspose_strictLowerPart`, `Matrix.conjTranspose_strictUpperPart`: conjugate
+  transposition exchanges the two parts, so `Lᴴ = U` for a Hermitian matrix.
 * `Matrix.diagonal_diag_add_strictLowerPart_add_strictUpperPart`: `D + L + U = A`.
 -/
 
@@ -58,6 +60,30 @@ theorem strictUpperPart_apply (A : Matrix ι ι R) (i j : ι) :
   (rfl)
 
 end Parts
+
+section ConjTranspose
+
+variable [LT ι] [DecidableLT ι] [AddMonoid R] [StarAddMonoid R]
+
+/-- The conjugate transpose of the strictly lower triangular part of `A` is the strictly upper
+triangular part of `Aᴴ`. -/
+@[simp]
+theorem conjTranspose_strictLowerPart (A : Matrix ι ι R) :
+    (strictLowerPart A)ᴴ = strictUpperPart Aᴴ := by
+  ext i j
+  simp only [conjTranspose_apply, strictLowerPart_apply, strictUpperPart_apply]
+  split_ifs <;> simp
+
+/-- The conjugate transpose of the strictly upper triangular part of `A` is the strictly lower
+triangular part of `Aᴴ`. -/
+@[simp]
+theorem conjTranspose_strictUpperPart (A : Matrix ι ι R) :
+    (strictUpperPart A)ᴴ = strictLowerPart Aᴴ := by
+  ext i j
+  simp only [conjTranspose_apply, strictLowerPart_apply, strictUpperPart_apply]
+  split_ifs <;> simp
+
+end ConjTranspose
 
 section Triangular
 

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Bruhat.Uniqueness
+import Mathlib.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.TitsSystem.Bruhat.Subword
 
 /-!
@@ -201,6 +202,12 @@ theorem standardParabolic_univ : T.standardParabolic Set.univ = ⊤ := by
   refine ⟨w, ?_, hw⟩
   rw [Set.image_univ, Subtype.range_val, T.closure_simple]
   exact Subgroup.mem_top _
+
+/-- Selecting every simple reflection gives the whole group, so `G ⧸ P_J` is a point. -/
+instance subsingleton_quotient_standardParabolic_univ :
+    Subsingleton (G ⧸ T.standardParabolic Set.univ) := by
+  rw [standardParabolic_univ]
+  exact QuotientGroup.subsingleton_quotient_top
 
 /-- The subgroup `B` is the whole group exactly when there are no simple reflections. -/
 theorem subgroupB_eq_top_iff : T.subgroupB = ⊤ ↔ T.simple = ∅ := by

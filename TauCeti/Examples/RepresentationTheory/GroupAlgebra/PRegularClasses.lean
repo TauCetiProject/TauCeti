@@ -6,22 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses
+public import Mathlib.RepresentationTheory.Basic
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Free
 
 /-!
-# Examples of the `p`-power commutator subspace of a group algebra
+# Examples for `C_p`: `p`-regular classes, the `p`-power commutator subspace, and simple modules
 
-Examples of the count `TauCeti.finrank_quotient_pPowerCommutatorSubmodule_monoidAlgebra` for
-`C_p = Multiplicative (ZMod p)` over any field `k` of characteristic `p`:
+For `C_p = Multiplicative (ZMod p)` over any field `k` of characteristic `p`, this file computes
+the `p`-regular classes of `C_p`, instances of the count
+`TauCeti.finrank_quotient_pPowerCommutatorSubmodule_monoidAlgebra`, and the simple
+`k[C_p]`-modules, checking that there are as many simple modules as `p`-regular classes:
 
 * the only `p`-regular class of `C_p` is the class of `1`, so `k[C_p] / T(k[C_p])` is
   one-dimensional;
 * `k[C_p]` is commutative, so its commutator submodule is zero and `k[C_p] / [A, A]` has dimension
   `p`: the `p`-power commutator subspace is much larger than `[A, A]`, and the count is not the
   number of conjugacy classes.
+* `k[C_p]` has exactly one simple module up to isomorphism, the trivial line, matching the single
+  `p`-regular class. This specializes `TauCeti.nonempty_linearEquiv_trivial_of_isPGroup`, since
+  `C_p` is a `p`-group.
 -/
 
 public section
@@ -76,5 +84,22 @@ theorem finrank_quotient_commutatorSubmodule_multiplicative_zmod :
   rw [(Submodule.quotEquivOfEqBot _ hbot).finrank_eq,
     (MonoidAlgebra.coeffLinearEquiv k).finrank_eq, finrank_finsupp_self,
     Fintype.card_multiplicative, ZMod.card]
+
+/-- **`k[C_p]` has a single simple module**, matching its single `p`-regular class
+(`card_pRegularConjClasses_multiplicative_zmod`): over a field of characteristic `p`, every simple
+`k[C_p]`-module is isomorphic to the trivial line. -/
+theorem nonempty_linearEquiv_trivial_multiplicative_zmod (M : Type*) [AddCommGroup M]
+    [Module (MonoidAlgebra k (Multiplicative (ZMod p))) M]
+    [IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p))) M] :
+    Nonempty (M ≃ₗ[MonoidAlgebra k (Multiplicative (ZMod p))]
+      (Representation.trivial k (Multiplicative (ZMod p)) k).asModule) :=
+  nonempty_linearEquiv_trivial_of_isPGroup p (IsPGroup.of_card (n := 1) (by simp)) M
+
+omit [CharP k p] in
+/-- **The trivial line is a simple `k[C_p]`-module.** -/
+theorem isSimpleModule_trivial_multiplicative_zmod :
+    IsSimpleModule (MonoidAlgebra k (Multiplicative (ZMod p)))
+      (Representation.trivial k (Multiplicative (ZMod p)) k).asModule :=
+  inferInstance
 
 end TauCeti.PRegularClassesExamples

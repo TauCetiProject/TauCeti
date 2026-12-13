@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.PicardGroup.RankOne
 # The top exterior power of a finite projective module is invertible
 
 Let `M` be a finite flat module over a commutative ring `R`. Exterior powers commute with base
-change (`TauCeti.exteriorPower.equivBaseChange`), so at a prime `𝔭` the rank of `⋀[R]^n M` is the
+change (`exteriorPower.baseChangeEquiv`), so at a prime `𝔭` the rank of `⋀[R]^n M` is the
 binomial coefficient `(rank_𝔭 M).choose n`. If `M` is moreover projective, so is every
 `⋀[R]^n M` (`exteriorPower.instProjective`), so `⋀[R]^n M` vanishes when `n` exceeds the rank
 of `M` at every prime.
@@ -59,7 +59,7 @@ theorem rankAtStalk_eq_choose [Module.Finite R M] [Module.Flat R M] (n : ℕ)
   let A := Localization.AtPrime p.asIdeal
   have : Module.Free A (A ⊗[R] M) := Module.free_of_flat_of_isLocalRing
   rw [rankAtStalk_eq_finrank_tensorProduct, rankAtStalk_eq_finrank_tensorProduct,
-    ← (TauCeti.exteriorPower.equivBaseChange A n).finrank_eq, finrank_eq]
+    (baseChangeEquiv R M A n).finrank_eq, finrank_eq]
 
 /-- The exterior powers of a finite projective module vanish in degrees above its rank at every
 prime. -/
@@ -105,12 +105,12 @@ theorem map_eq_projectiveDet_smul_id [Module.Finite R M] [Module.Projective R M]
     rw [← rankAtStalk_eq_finrank_tensorProduct (M := M) ⟨P, inferInstance⟩, hd]
   -- Over the local ring `A`, the module `A ⊗[R] M` is free of rank `d`, where the claim is the
   -- free case `LinearMap.map_exteriorPower_finrank_eq_det_smul`, transported to `A ⊗[R] ⋀^d M`.
-  let e := TauCeti.exteriorPower.equivBaseChange (R := R) (M := M) A d
+  let e := (baseChangeEquiv R M A d).symm
   obtain ⟨y, hy⟩ := e.surjective (1 ⊗ₜ[R] x)
   have key := LinearMap.map_exteriorPower_finrank_eq_det_smul (f.baseChange A)
   subst hfin
   have h := congr(e ($key y))
-  rw [TauCeti.exteriorPower.equivBaseChange_map, hy, ← LinearMap.projectiveDet_eq_det,
+  rw [TauCeti.exteriorPower.baseChangeEquiv_symm_map, hy, ← LinearMap.projectiveDet_eq_det,
     LinearMap.projectiveDet_baseChange, LinearMap.smul_apply, LinearMap.id_apply, map_smul,
     hy] at h
   simpa [TensorProduct.smul_tmul', Algebra.smul_def] using h

@@ -11,15 +11,29 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 import TauCeti.Algebra.Homology.TotalComplex.Homotopy
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # Mapping cones and totalization
 
-Totalizing the horizontal mapping cone gives the mapping cone of the total map. Thus a rowwise
-quasi-isomorphism gives a quasi-isomorphism on totals whenever the mapping cone has finite
-antidiagonals. The comparison is induced by the standard mapping-cone nullhomotopy through
-`Homotopy.totalMap`; the quasi-isomorphism criterion then applies
-`HomologicalComplex₂.acyclic_total_of_finite_antidiagonals` to the horizontal mapping cone.
+Totalizing the horizontal mapping cone gives the mapping cone of the total map
+(`HomologicalComplex₂.totalMappingConeIso`). The comparison is induced by the standard
+mapping-cone nullhomotopy through `Homotopy.totalMap`.
+
+This gives the comparison of totals for double complexes indexed by `ℤ × ℤ` with finitely many
+nonzero terms on each antidiagonal
+(`HomologicalComplex₂.quasiIso_total_map_of_finite_antidiagonals`), in any abelian category: a
+morphism which is a quasi-isomorphism on every column, or on every row, induces a
+quasi-isomorphism of total complexes. For rows, the horizontal mapping cone again has
+finite antidiagonals and its rows are the mapping cones of the rows, which are exact, so its total
+complex is acyclic by `HomologicalComplex₂.acyclic_total_of_finite_antidiagonals`. For columns,
+the same applies to the flip, whose rows are the columns, through the natural isomorphism
+`HomologicalComplex₂.totalFlipIso`.
+
+## References
+
+* The Stacks Project, Tag 0133 (Homological Algebra, Lemma 25.4), the acyclic assembly lemma for
+  finite antidiagonals, which the comparison reduces to.
 -/
 
 public section
@@ -214,10 +228,10 @@ variable {C : Type*} [Category* C] [Abelian C]
 
 /-- A morphism of double cochain complexes with finite antidiagonals that is a
 quasi-isomorphism on every row gives a quasi-isomorphism on their total complexes. -/
-theorem quasiIso_total_map_of_rows_up_int (φ : K ⟶ L)
+private theorem quasiIso_total_map_of_rows_of_finite_antidiagonals (φ : K ⟶ L)
     (hK : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((K.X p).X (n - p))}.Finite)
     (hL : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((L.X p).X (n - p))}.Finite)
-    (hrows : ∀ q, QuasiIso (((eval C _ q).mapHomologicalComplex _).map φ)) :
+    (hrows : ∀ q, QuasiIso (((flipFunctor C _ _).map φ).f q)) :
     QuasiIso (total.map φ (ComplexShape.up ℤ)) := by
   have hfin := finiteAntidiagonals_mappingCone φ hK hL
   have := hasTotal_of_finite_antidiagonals (mappingCone φ) hfin
@@ -225,8 +239,28 @@ theorem quasiIso_total_map_of_rows_up_int (φ : K ⟶ L)
   have hc : (HomologicalComplex₂.total (mappingCone φ) (ComplexShape.up ℤ)).Acyclic := by
     apply acyclic_total_of_finite_antidiagonals _ hfin (Or.inr _)
     intro q
-    have h := (CochainComplex.quasiIso_iff_acyclic_mappingCone _).1 (hrows q)
+    have h := (CochainComplex.quasiIso_iff_acyclic_mappingCone _).1
+      ((quasiIso_flipFunctor_map_f_iff φ q).1 (hrows q))
     exact fun p ↦ (h p).of_iso (mappingCone.mapHomologicalComplexIso φ (eval C _ q)).symm
   exact fun n ↦ (hc n).of_iso (totalMappingConeIso φ).symm
+
+/-- **Comparison of totals for finite antidiagonals.** In an abelian category, let `φ : K ⟶ L` be
+a morphism of double complexes indexed by `ℤ × ℤ` such that each antidiagonal `p + q = n` of `K`
+and of `L` has only finitely many nonzero terms. If `φ` is a quasi-isomorphism on every column
+`K.X p ⟶ L.X p`, or on every row `K.flip.X q ⟶ L.flip.X q`, then it induces a
+quasi-isomorphism of total complexes. -/
+theorem quasiIso_total_map_of_finite_antidiagonals (φ : K ⟶ L)
+    (hK : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((K.X p).X (n - p))}.Finite)
+    (hL : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((L.X p).X (n - p))}.Finite)
+    (hφ : (∀ p, QuasiIso (φ.f p)) ∨
+      ∀ q, QuasiIso (((flipFunctor C _ _).map φ).f q)) :
+    QuasiIso (total.map φ (ComplexShape.up ℤ)) := by
+  rcases hφ with hφ | hφ
+  · -- The columns of `K` are the rows of its flip, whose antidiagonals are those of `K` reversed.
+    have := quasiIso_total_map_of_rows_of_finite_antidiagonals ((flipFunctor C _ _).map φ)
+      (finite_antidiagonals_flip hK) (finite_antidiagonals_flip hL)
+      fun p ↦ (quasiIso_flipFunctor_map_flipFunctor_map_f_iff φ p).2 (hφ p)
+    exact (quasiIso_total_map_flip_iff φ _).1 this
+  · exact quasiIso_total_map_of_rows_of_finite_antidiagonals φ hK hL hφ
 
 end HomologicalComplex₂

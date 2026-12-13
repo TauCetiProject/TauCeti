@@ -203,7 +203,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
 @[simp] theorem realInitialDataCLE_apply (u : ParabolicC2HolderSpace α ℝ ℝ hT) :
     realInitialDataCLE hα₀ hα₁ hT A B C hA u =
       (parabolicOperatorL hα₁.le A B C u,
-        u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩) := by
+        spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u) := by
   apply (dataCoordBridgeLIE 0 T).toContinuousLinearEquiv.injective
   rw [realInitialDataCLE, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
     ContinuousLinearEquiv.apply_symm_apply]
@@ -213,7 +213,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
       ext x; rfl
     simpa [dataCoordBridgeLIE, hcoord] using
       euclideanParabolicOperatorL_compSpatialL_coord hα₁.le A B C u
-  · simp [dataCoordBridgeLIE, spatialTrace_compSpatialL]
+  · simp [dataCoordBridgeLIE, spatialTraceL_compSpatialL]
 
 /-- The inverse of `realInitialDataCLE` satisfies the forward PDE with forcing `d.1`. -/
 @[simp] theorem parabolicOperatorL_realInitialDataCLE_symm_apply
@@ -224,10 +224,10 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {hT : (0 : ℝ) < T}
     ((realInitialDataCLE hα₀ hα₁ hT A B C hA).apply_symm_apply d)
 
 /-- The inverse of `realInitialDataCLE` has initial trace `d.2`. -/
-@[simp] theorem spatialTrace_realInitialDataCLE_symm_apply
+@[simp] theorem spatialTraceL_realInitialDataCLE_symm_apply
     (d : HolderSpace α (slab (E := ℝ) 0 T) ℝ × CkHolderSpace 2 α ℝ ℝ) :
-    ((realInitialDataCLE hα₀ hα₁ hT A B C hA).symm d).spatialTrace
-      ⟨0, left_mem_Icc.2 hT.le⟩ = d.2 :=
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩
+      ((realInitialDataCLE hα₀ hα₁ hT A B C hA).symm d) = d.2 :=
   congrArg Prod.snd <| (realInitialDataCLE_apply _).symm.trans
     ((realInitialDataCLE hα₀ hα₁ hT A B C hA).apply_symm_apply d)
 
@@ -247,7 +247,7 @@ theorem isInvertible_parabolicOperatorL_prod_spatialTraceL_real (hα₀ : 0 < α
     ((parabolicOperatorL hα₁.le A B C).prod
       (spatialTraceL (F := ℝ) (hab := hT) ⟨0, left_mem_Icc.2 hT.le⟩)).IsInvertible :=
   ⟨realInitialDataCLE hα₀ hα₁ hT A B C ⟨lam, hlam, hA⟩,
-    ContinuousLinearMap.ext fun u ↦ by simp [spatialTraceL_apply]⟩
+    ContinuousLinearMap.ext fun u ↦ by simp⟩
 
 private theorem realInitialDataCLE_symm_eq {T : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α < 1)
     (hT : (0 : ℝ) < T)
@@ -400,7 +400,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {ht : t₀ < t₁}
 @[simp] theorem realTerminalDataCLE_apply (u : ParabolicC2HolderSpace α ℝ ℝ ht) :
     realTerminalDataCLE hα₀ hα₁ ht A B C hA u =
       (backwardParabolicOperatorL hα₁.le A B C u,
-        u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩) := by
+        spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u) := by
   apply (terminalDataBridgeLIE ht).toContinuousLinearEquiv.injective
   rw [realTerminalDataCLE, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
     ContinuousLinearEquiv.apply_symm_apply]
@@ -412,7 +412,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {ht : t₀ < t₁}
       parabolicOperatorL_timeReverseLIE (T := t₁) (ha := (sub_self t₁).symm)
         (hb := coe_slabDuration ht) hα₁.le u
   · simpa only using
-      spatialTrace_timeReverseLIE_left (T := t₁) (ha := (sub_self t₁).symm)
+      spatialTraceL_timeReverseLIE_left (T := t₁) (ha := (sub_self t₁).symm)
         (hb := coe_slabDuration ht) u
 
 /-- The underlying continuous linear map of `realTerminalDataCLE` is the product of the backward
@@ -421,7 +421,7 @@ theorem realTerminalDataCLE_toContinuousLinearMap :
     (realTerminalDataCLE hα₀ hα₁ ht A B C hA).toContinuousLinearMap =
       (backwardParabolicOperatorL (ht := ht) hα₁.le A B C).prod
         (spatialTraceL (F := ℝ) ⟨t₁, right_mem_Icc.2 ht.le⟩) :=
-  ContinuousLinearMap.ext fun u ↦ by simp [spatialTraceL_apply]
+  ContinuousLinearMap.ext fun u ↦ by simp
 
 /-- The inverse of `realTerminalDataCLE` satisfies the backward PDE with forcing `d.1`. -/
 @[simp] theorem backwardParabolicOperatorL_realTerminalDataCLE_symm_apply
@@ -432,10 +432,10 @@ theorem realTerminalDataCLE_toContinuousLinearMap :
     ((realTerminalDataCLE hα₀ hα₁ ht A B C hA).apply_symm_apply d)
 
 /-- The inverse of `realTerminalDataCLE` has terminal trace `d.2`. -/
-@[simp] theorem spatialTrace_realTerminalDataCLE_symm_apply
+@[simp] theorem spatialTraceL_realTerminalDataCLE_symm_apply
     (d : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ × CkHolderSpace 2 α ℝ ℝ) :
-    ((realTerminalDataCLE hα₀ hα₁ ht A B C hA).symm d).spatialTrace
-      ⟨t₁, right_mem_Icc.2 ht.le⟩ = d.2 :=
+    spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩
+      ((realTerminalDataCLE hα₀ hα₁ ht A B C hA).symm d) = d.2 :=
   congrArg Prod.snd <| (realTerminalDataCLE_apply _).symm.trans
     ((realTerminalDataCLE hα₀ hα₁ ht A B C hA).apply_symm_apply d)
 
@@ -444,7 +444,7 @@ theorem realTerminalDataCLE_toContinuousLinearMap :
     (d : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ × CkHolderSpace 2 α ℝ ℝ) (x : ℝ) :
     (realTerminalDataCLE hα₀ hα₁ ht A B C hA).symm d
       (slabMk x ⟨t₁, right_mem_Icc.2 ht.le⟩) = d.2 x := by
-  rw [← spatialTrace_apply, spatialTrace_realTerminalDataCLE_symm_apply]
+  rw [← spatialTraceL_apply, spatialTraceL_realTerminalDataCLE_symm_apply]
 
 end TerminalDataEval
 

@@ -132,7 +132,7 @@ theorem lipschitzStarSubalgebra_separatesPoints :
   intro x y hxy
   refine ⟨_, ⟨⟨fun z ↦ (dist z x : 𝕜), by fun_prop⟩, mem_lipschitzStarSubalgebra.2 ⟨1, ?_⟩, rfl⟩,
     ?_⟩
-  · simpa [Function.comp_def] using RCLike.lipschitzWith_ofReal.comp (LipschitzWith.dist_left x)
+  · simpa [Function.comp_def] using RCLike.lipschitzWith_one_ofReal.comp (LipschitzWith.dist_left x)
   · simpa [eq_comm (a := (0 : 𝕜)), dist_eq_zero] using hxy.symm
 
 /-- **The Lipschitz functions are dense** in the continuous functions on a compact metric space,

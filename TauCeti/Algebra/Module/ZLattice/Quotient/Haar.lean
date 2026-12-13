@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Algebra.Module.ZLattice.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Quotient
+public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
+import TauCeti.MeasureTheory.Group.QuotientGroup
 
 /-!
 # Haar measure on a lattice quotient
@@ -19,6 +22,17 @@ basis and has mass equal to the covolume of the lattice.
 The basis-independence and Haar statements specialize Mathlib's
 `IsAddFundamentalDomain.addQuotientMeasureEqMeasurePreimage_addQuotientMeasure`
 and `AddQuotientMeasureEqMeasurePreimage.addHaarMeasure_quotient`, respectively.
+
+For a left-invariant `μ`, the quotient map is measure preserving from `μ` restricted to any
+fundamental domain of the lattice to the quotient measure
+(`ZLattice.measurePreserving_quotientHaar`, from Mathlib's
+`measurePreserving_quotientAddGroup_mk_of_AddQuotientMeasureEqMeasurePreimage`). So the quotient
+measure is the image of `μ` restricted to every fundamental domain, and the integral of a function
+`G` on the quotient is the integral of `G ∘ (↑)` over any fundamental domain, in particular over
+the parallelepiped of any lattice basis. A measurable `L`-periodic function `g` on `E` descends to
+the quotient (`QuotientAddGroup.liftPeriodic`), and its integral over the quotient is the integral
+of `g` over any fundamental domain (`ZLattice.lintegral_quotientHaar_liftPeriodic`,
+`ZLattice.integral_quotientHaar_liftPeriodic`).
 -/
 
 public noncomputable section
@@ -93,5 +107,77 @@ instance quotientHaar_isAddHaarMeasure (μ : Measure E) [μ.IsAddHaarMeasure] :
     ⟨⟨_, isAddFundamentalDomain_op (Module.Free.chooseBasis ℤ L) μ⟩⟩
   have : Countable L.toAddSubgroup := inferInstanceAs (Countable L)
   exact AddQuotientMeasureEqMeasurePreimage.addHaarMeasure_quotient μ
+
+section FundamentalDomain
+
+variable {μ : Measure E} [μ.IsAddLeftInvariant] {𝓕 : Set E}
+
+/-- The quotient map is measure preserving from `μ` restricted to any fundamental domain of the
+lattice to the lattice quotient measure. -/
+theorem measurePreserving_quotientHaar (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ) :
+    MeasurePreserving π (μ.restrict 𝓕) (quotientHaar L μ) :=
+  measurePreserving_quotientAddGroup_mk_of_AddQuotientMeasureEqMeasurePreimage _
+    (isAddFundamentalDomain_op_iff.2 h𝓕) _
+
+/-- The lattice quotient measure is the image of `μ` restricted to any fundamental domain of the
+lattice. -/
+theorem map_restrict_eq_quotientHaar (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ) :
+    (μ.restrict 𝓕).map π = quotientHaar L μ :=
+  (measurePreserving_quotientHaar L h𝓕).map_eq
+
+/-- The integral of a function `G ≥ 0` over the lattice quotient is the integral of `G ∘ (↑)` over
+any fundamental domain of the lattice. -/
+theorem lintegral_quotientHaar_eq_setLIntegral (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ)
+    {G : Q → ℝ≥0∞} (hG : AEMeasurable G (quotientHaar L μ)) :
+    ∫⁻ x, G x ∂quotientHaar L μ = ∫⁻ a in 𝓕, G a ∂μ :=
+  ((measurePreserving_quotientHaar L h𝓕).lintegral_comp' hG).symm
+
+/-- The integral of a function `G` over the lattice quotient is the integral of `G ∘ (↑)` over
+any fundamental domain of the lattice. -/
+theorem integral_quotientHaar_eq_setIntegral {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ) {G : Q → F}
+    (hG : AEStronglyMeasurable G (quotientHaar L μ)) :
+    ∫ x, G x ∂quotientHaar L μ = ∫ a in 𝓕, G a ∂μ := by
+  rw [← map_restrict_eq_quotientHaar L h𝓕] at hG ⊢
+  exact integral_map (measurePreserving_quotientHaar L h𝓕).aemeasurable hG
+
+/-- The integral of a function `G ≥ 0` over the lattice quotient is the integral of `G ∘ (↑)` over
+the parallelepiped spanned by any basis of the lattice. -/
+theorem lintegral_quotientHaar_eq_setLIntegral_fundamentalDomain {ι : Type*} [Finite ι]
+    (b : Module.Basis ι ℤ L) {G : Q → ℝ≥0∞} (hG : AEMeasurable G (quotientHaar L μ)) :
+    ∫⁻ x, G x ∂quotientHaar L μ = ∫⁻ a in ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ), G a ∂μ :=
+  lintegral_quotientHaar_eq_setLIntegral L (isAddFundamentalDomain b μ) hG
+
+/-- The integral of a function `G` over the lattice quotient is the integral of `G ∘ (↑)` over the
+parallelepiped spanned by any basis of the lattice. -/
+theorem integral_quotientHaar_eq_setIntegral_fundamentalDomain {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {ι : Type*} [Finite ι] (b : Module.Basis ι ℤ L) {G : Q → F}
+    (hG : AEStronglyMeasurable G (quotientHaar L μ)) :
+    ∫ x, G x ∂quotientHaar L μ = ∫ a in ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ), G a ∂μ :=
+  integral_quotientHaar_eq_setIntegral L (isAddFundamentalDomain b μ) hG
+
+/-- The integral over the lattice quotient of the function induced by a measurable `L`-periodic
+function `g ≥ 0` on `E` is the integral of `g` over any fundamental domain of the lattice. -/
+theorem lintegral_quotientHaar_liftPeriodic (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ)
+    {g : E → ℝ≥0∞} (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : Measurable g) :
+    ∫⁻ x, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x ∂quotientHaar L μ =
+      ∫⁻ a in 𝓕, g a ∂μ := by
+  rw [lintegral_quotientHaar_eq_setLIntegral L h𝓕
+    (QuotientAddGroup.measurable_liftPeriodic _ hg hm).aemeasurable]
+  simp only [QuotientAddGroup.liftPeriodic_mk]
+
+/-- The integral over the lattice quotient of the function induced by a strongly measurable
+`L`-periodic function `g` on `E` is the integral of `g` over any fundamental domain of the
+lattice. -/
+theorem integral_quotientHaar_liftPeriodic {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ) {g : E → F}
+    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : StronglyMeasurable g) :
+    ∫ x, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x ∂quotientHaar L μ =
+      ∫ a in 𝓕, g a ∂μ := by
+  rw [integral_quotientHaar_eq_setIntegral L h𝓕
+    (QuotientAddGroup.stronglyMeasurable_liftPeriodic _ hg hm).aestronglyMeasurable]
+  simp only [QuotientAddGroup.liftPeriodic_mk]
+
+end FundamentalDomain
 
 end ZLattice

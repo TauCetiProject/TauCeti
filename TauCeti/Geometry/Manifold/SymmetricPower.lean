@@ -133,6 +133,19 @@ theorem symOpenPartialHomeomorph_apply {ι : Type*} [Fintype ι]
     IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
   rfl
 
+/-- The coordinate of an elementary-symmetric chart at the position `e ⟨i, k⟩` of a concatenated
+tuple is the `k`-th elementary-symmetric coefficient of its `i`-th part, read in `φ i`. -/
+theorem symOpenPartialHomeomorph_sumSubtype_apply_sigma {ι : Type*} [Fintype ι]
+    (φ : ι → OpenPartialHomeomorph α K) (V : ι → Set α)
+    (m : ι → ℕ) (hm : ∑ i, m i = n) (hVo : ∀ i, IsOpen (V i))
+    (hVsub : ∀ i, V i ⊆ (φ i).source)
+    (hVdisj : Pairwise (Function.onFun Disjoint V)) (e : (Σ i, Fin (m i)) ≃ Fin n)
+    (hp : Nonempty (∀ i, Sym ↥(V i) (m i))) (p : ∀ i, Sym ↥(V i) (m i)) (i : ι)
+    (k : Fin (m i)) :
+    symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp (Sym.sumSubtype V m hm p) (e ⟨i, k⟩) =
+      Sym.coeffEquiv K (m i) (Sym.map (fun x : ↥(V i) => φ i (x : α)) (p i)) k := by
+  rw [symOpenPartialHomeomorph_apply, piSigmaConstHomeomorph_apply, e.symm_apply_apply]
+
 /-- The inverse elementary-symmetric chart sends the regrouped coefficient vectors back to the
 corresponding concatenated tuple. -/
 @[simp]
@@ -233,11 +246,7 @@ theorem mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero {ι : Type*
   rw [symOpenPartialHomeomorph_source] at hs
   obtain ⟨p, rfl⟩ := hs
   -- the coordinates of the `j`-th block are the elementary-symmetric coordinates of the `j`-th part
-  have hblock (k : Fin (m j)) :
-      symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp (Sym.sumSubtype V m hm p) (e ⟨j, k⟩) =
-        Sym.coeffEquiv K (m j) (Sym.map (fun x : ↥(V j) => φ j (x : α)) (p j)) k := by
-    rw [symOpenPartialHomeomorph_apply, piSigmaConstHomeomorph_apply, e.symm_apply_apply]
-  simp only [hblock, Sym.mem_basepointDivisor]
+  simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma, Sym.mem_basepointDivisor]
   rw [← Sym.mem_iff_pow_add_sum_coeffEquiv_mul_pow_eq_zero,
     Sym.mem_sumSubtype_iff (fun i hij hz' => Set.disjoint_left.1 (hVdisj hij) hz' hz) hz,
     Sym.mem_basepointDivisor, _root_.Sym.mem_map]

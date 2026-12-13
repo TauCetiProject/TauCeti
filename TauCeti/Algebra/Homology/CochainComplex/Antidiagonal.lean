@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyIsoOfScMap
 
 /-!
 # Cochain and chain complexes matched in complementary degrees
@@ -19,7 +19,8 @@ then the cohomology of `C` in degree `i` is isomorphic to the homology of `D` in
 cocycle `x` to the class of the cycle `φ i k x`
 (`CochainComplex.homologyπ_comp_homologyIsoOfAntidiagonal_hom`). Only the (co)homology in degrees
 at most `n` is identified: the hypotheses say nothing about `φ` off the antidiagonal nor about the
-objects in degrees above `n + 1`.
+objects in degrees above `n + 1`. The isomorphism is the one induced on homology by the morphism
+of short complexes of differentials given by `φ` (`HomologicalComplex.homologyIsoOfScMap`).
 
 This is the homological algebra behind the Morse-theoretic proof of Poincaré duality, where `C` is
 the Morse cochain complex of a function `f` and `D` the Morse chain complex of `-f`.
@@ -84,6 +85,34 @@ private noncomputable def scMapOfAntidiagonal
       rw [hd, comp_zero, hC.eq_of_src (φ (i + 1) (0 - 1)) 0, comp_zero]
     · exact (comm i k).symm
 
+/-- The first component of `scMapOfAntidiagonal` is an epimorphism: at `i = 0` its target
+`D.X (n + 1)` is zero, and otherwise it is the isomorphism `φ (i - 1) (k + 1)`. -/
+private theorem epi_scMapOfAntidiagonal_τ₁
+    (comm : ∀ i k, C.d i (i + 1) ≫ φ (i + 1) k = φ i (k + 1) ≫ D.d (k + 1) k)
+    (iso : ∀ i k, i + k = n → IsIso (φ i k)) (hC : IsZero (C.X (n + 1)))
+    (hD : IsZero (D.X (n + 1))) {i k : ℕ} (hik : i + k = n) :
+    Epi (scMapOfAntidiagonal C D φ comm hC hD hik).τ₁ := by
+  rcases i with _ | i
+  · obtain rfl : k = n := by omega
+    exact hD.epi _
+  · -- `τ₁` is `φ (i + 1 - 1) (k + 1)`, and `i + 1 - 1` reduces to `i` by definition.
+    have := iso i (k + 1) (by omega)
+    exact inferInstanceAs (Epi (φ i (k + 1)))
+
+/-- The last component of `scMapOfAntidiagonal` is a monomorphism: at `k = 0` its source
+`C.X (n + 1)` is zero, and otherwise it is the isomorphism `φ (i + 1) (k - 1)`. -/
+private theorem mono_scMapOfAntidiagonal_τ₃
+    (comm : ∀ i k, C.d i (i + 1) ≫ φ (i + 1) k = φ i (k + 1) ≫ D.d (k + 1) k)
+    (iso : ∀ i k, i + k = n → IsIso (φ i k)) (hC : IsZero (C.X (n + 1)))
+    (hD : IsZero (D.X (n + 1))) {i k : ℕ} (hik : i + k = n) :
+    Mono (scMapOfAntidiagonal C D φ comm hC hD hik).τ₃ := by
+  rcases k with _ | k
+  · obtain rfl : i = n := by omega
+    exact hC.mono _
+  · -- `τ₃` is `φ (i + 1) (k + 1 - 1)`, and `k + 1 - 1` reduces to `k` by definition.
+    have := iso (i + 1) k (by omega)
+    exact inferInstanceAs (Mono (φ (i + 1) k))
+
 variable [CategoryWithHomology V]
 
 /-- **Cochain and chain complexes matched in complementary degrees have the same (co)homology.**
@@ -97,24 +126,11 @@ noncomputable def homologyIsoOfAntidiagonal
     (iso : ∀ i k, i + k = n → IsIso (φ i k)) (hC : IsZero (C.X (n + 1)))
     (hD : IsZero (D.X (n + 1))) {i k : ℕ} (hik : i + k = n) :
     C.homology i ≅ D.homology k :=
-  haveI : Epi (scMapOfAntidiagonal C D φ comm hC hD hik).τ₁ := by
-    rcases i with _ | i
-    · obtain rfl : k = n := by omega
-      exact hD.epi _
-    · -- `τ₁` is `φ (i + 1 - 1) (k + 1)`, and `i + 1 - 1` reduces to `i` by definition.
-      have := iso i (k + 1) (by omega)
-      exact inferInstanceAs (Epi (φ i (k + 1)))
+  haveI := epi_scMapOfAntidiagonal_τ₁ C D φ comm iso hC hD hik
   haveI : IsIso (scMapOfAntidiagonal C D φ comm hC hD hik).τ₂ := iso i k hik
-  haveI : Mono (scMapOfAntidiagonal C D φ comm hC hD hik).τ₃ := by
-    rcases k with _ | k
-    · obtain rfl : i = n := by omega
-      exact hC.mono _
-    · -- `τ₃` is `φ (i + 1) (k + 1 - 1)`, and `k + 1 - 1` reduces to `k` by definition.
-      have := iso (i + 1) k (by omega)
-      exact inferInstanceAs (Mono (φ (i + 1) k))
-  C.homologyIsoSc' (i - 1) i (i + 1) (by rcases i with _ | i <;> simp) (by simp) ≪≫
-    asIso (ShortComplex.homologyMap (scMapOfAntidiagonal C D φ comm hC hD hik)) ≪≫
-    (D.homologyIsoSc' (k + 1) k (k - 1) (by simp) (by rcases k with _ | k <;> simp)).symm
+  haveI := mono_scMapOfAntidiagonal_τ₃ C D φ comm iso hC hD hik
+  C.homologyIsoOfScMap D (by rcases i with _ | i <;> simp) (by simp) (by simp)
+    (by rcases k with _ | k <;> simp) (scMapOfAntidiagonal C D φ comm hC hD hik)
 
 /-- **The identification of the cohomology of `C` with the homology of `D` on classes.** For
 `i + k = n`, `CochainComplex.homologyIsoOfAntidiagonal` sends the class of a cocycle `x` of `C` of
@@ -126,17 +142,11 @@ theorem homologyπ_comp_homologyIsoOfAntidiagonal_hom
     (hD : IsZero (D.X (n + 1))) {i k : ℕ} (hik : i + k = n) :
     C.homologyπ i ≫ (C.homologyIsoOfAntidiagonal D φ comm iso hC hD hik).hom =
       D.liftCycles (C.iCycles i ≫ φ i k) (k - 1) (by rcases k with _ | k <;> simp)
-          (C.iCycles_comp_comp_d_of_comm D φ comm i k) ≫ D.homologyπ k := by
-  -- Each step of the composite is induced on cycles, where it acts as `φ i k`.
-  simp only [homologyIsoOfAntidiagonal, Iso.trans_hom, asIso_hom, Iso.symm_hom]
-  rw [HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.homologyπ_naturality_assoc,
-    HomologicalComplex.π_homologyIsoSc'_inv, ← Category.assoc, ← Category.assoc]
-  congr 1
-  rw [← cancel_mono (D.iCycles k)]
-  simp only [Category.assoc, HomologicalComplex.cyclesIsoSc'_inv_iCycles,
-    ShortComplex.cyclesMap_i, HomologicalComplex.cyclesIsoSc'_hom_iCycles_assoc,
-    HomologicalComplex.liftCycles_i]
+          (C.iCycles_comp_comp_d_of_comm D φ comm i k) ≫ D.homologyπ k :=
+  haveI := epi_scMapOfAntidiagonal_τ₁ C D φ comm iso hC hD hik
+  haveI : IsIso (scMapOfAntidiagonal C D φ comm hC hD hik).τ₂ := iso i k hik
+  haveI := mono_scMapOfAntidiagonal_τ₃ C D φ comm iso hC hD hik
   -- The middle component of `scMapOfAntidiagonal` is `φ i k`.
-  simp [scMapOfAntidiagonal]
+  C.homologyπ_comp_homologyIsoOfScMap_hom D _ _ _ _ _
 
 end CochainComplex

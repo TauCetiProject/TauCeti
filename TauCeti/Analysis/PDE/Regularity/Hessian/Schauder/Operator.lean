@@ -55,6 +55,10 @@ parabolic operator `TauCeti.ParabolicC2HolderSpace.euclideanParabolicOperatorL` 
   `TauCeti.CkHolderSpaceOn.exists_norm_nonDivergenceOperatorL_le`: `L` is affine in its
   coefficients and bounded by them, with a constant depending only on `Ω` and `α`, hence
   Lipschitz continuous in them in operator norm.
+* `TauCeti.CkHolderSpaceOn.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le`:
+  the maximum principle with coefficients in `C^{0,α}(Ω)` for functions that are `C²` in `Ω` and
+  tend to `0` at `∂Ω`, with no bound on their derivatives: for elliptic `a` and `c ≤ 0`,
+  `sup |v|` is bounded by a multiple of `sup |L v|`.
 * `TauCeti.CkHolderSpaceOn.abs_apply_le_mul_norm_nonDivergenceOperatorL` and
   `TauCeti.CkHolderSpaceOn.injOn_nonDivergenceOperatorL`: for elliptic `a` and `c ≤ 0`, the maximum
   principle bounds `sup |u|` by a multiple of the `C^{0,α}(Ω)` norm of `L u` on the elements
@@ -74,9 +78,9 @@ noncomputable section
 
 namespace TauCeti.CkHolderSpaceOn
 
-open Set TopologicalSpace
+open Filter Set TopologicalSpace
 open InnerProductSpace
-open scoped NNReal Laplacian
+open scoped NNReal Laplacian Topology
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ℝ≥0}
   {Ω : Opens (EuclideanSpace ℝ ι)} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -271,18 +275,28 @@ theorem exists_norm_nonDivergenceOperatorL_le :
   nlinarith [mul_nonneg hI₂ hA, mul_nonneg hI₂ hC, mul_nonneg (mul_nonneg hI₁ hI₂) hA,
     mul_nonneg (mul_nonneg hI₁ hI₂) hB]
 
-/-- **The a priori bound by the maximum principle.** Let `a` be uniformly elliptic with constant
-`λ > 0` on `Ω` and let `c ≤ 0` on `Ω`. Every `u ∈ C^{2,α}(Ω)` vanishing on the frontier of `Ω`
-satisfies `|u| ≤ D ‖L u‖` on `Ω`, where `‖L u‖` is the `C^{0,α}(Ω)` norm (which dominates
-`sup_Ω |L u|`), `D = (exp ((β / λ + 1) diam Ω) - 1) / λ` and `β = ∑ᵢ ‖bⁱ‖`. -/
-theorem abs_apply_le_mul_norm_nonDivergenceOperatorL [Nonempty ι] {lam : ℝ} (hlam : 0 < lam)
+/-- **The maximum principle with coefficients in `C^{0,α}(Ω)`.** Let `Ω` be bounded with
+`interior (closure Ω) = Ω`, let `a` be uniformly elliptic with constant `λ > 0` on `Ω` and let
+`c ≤ 0` on `Ω`. Let `v` be a function that is `C²` on `Ω` and tends to `0` at every frontier point
+of `Ω` from inside `Ω`. If `|L v| ≤ F` on `Ω`, where `L v = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv + ∑ᵢ bⁱ ∂ᵢv + c v`, then
+`|v| ≤ D F` on `Ω`, where `D = (exp ((β / λ + 1) diam Ω) - 1) / λ` and `β = ∑ᵢ ‖bⁱ‖`. Nothing is
+assumed of `v` outside `Ω`. This is
+`TauCeti.PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier`
+with the coefficients extended by zero. -/
+theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le [Nonempty ι]
+    (hΩb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)))
+    (hint : interior (closure (Ω : Set (EuclideanSpace ℝ ι))) = Ω) {lam : ℝ} (hlam : 0 < lam)
     (ha : ∀ (x : Ω) (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
-    (hc : ∀ x : Ω, c x ≤ 0) {u : CkHolderSpaceOn 2 α Ω ℝ}
-    (hu : u ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ) (x : Ω) :
-    |u x| ≤ (Real.exp (((∑ i, ‖b i‖) / lam + 1) *
-        Metric.diam (closure (Ω : Set (EuclideanSpace ℝ ι)))) - 1) / lam *
-      ‖nonDivergenceOperatorL hΩ hb hα a b c u‖ := by
+    (hc : ∀ x : Ω, c x ≤ 0) {v : EuclideanSpace ℝ ι → ℝ} {F : ℝ}
+    (hv : ContDiffOn ℝ 2 v Ω)
+    (hbdry : ∀ z ∈ frontier (Ω : Set (EuclideanSpace ℝ ι)), Tendsto v (𝓝[Ω] z) (𝓝 0))
+    (hL : ∀ x : Ω, |∑ i, ∑ j, a i j x * fderiv ℝ (fderiv ℝ v) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + ∑ i, b i x * fderiv ℝ v x (EuclideanSpace.single i 1) +
+          c x * v x| ≤ F)
+    (x : Ω) :
+    |v x| ≤ (Real.exp (((∑ i, ‖b i‖) / lam + 1) *
+        Metric.diam (closure (Ω : Set (EuclideanSpace ℝ ι)))) - 1) / lam * F := by
   classical
   -- The coefficients, extended by zero to functions on `ℝⁿ`.
   obtain ⟨A, hA⟩ : ∃ A : EuclideanSpace ℝ ι → Matrix ι ι ℝ,
@@ -295,21 +309,32 @@ theorem abs_apply_le_mul_norm_nonDivergenceOperatorL [Nonempty ι] {lam : ℝ} (
       fun y hy ↦ by simp only [hy, dite_true]⟩
   obtain ⟨C', hC'⟩ : ∃ C' : EuclideanSpace ℝ ι → ℝ, ∀ y (hy : y ∈ Ω), C' y = c ⟨y, hy⟩ :=
     ⟨fun y ↦ if hy : y ∈ Ω then c ⟨y, hy⟩ else 0, fun y hy ↦ by simp only [hy, dite_true]⟩
-  have h := PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier
-    (a := A) (b := B) (c := C') (f := u.extend) hb hΩ.interior_closure hlam
-    (fun y hy ξ ↦ hA y hy ▸ ha ⟨y, hy⟩ ξ)
+  refine PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier
+    (a := A) (b := B) (c := C') Ω.isOpen hΩb hint hlam (fun y hy ξ ↦ hA y hy ▸ ha ⟨y, hy⟩ ξ)
     (fun y hy ↦ hB y hy ▸ HolderSpace.norm_sum_apply_smul_single_le_sum_norm b _)
-    (fun y hy ↦ hC' y hy ▸ hc ⟨y, hy⟩)
-    (Finset.sum_nonneg fun i _ ↦ norm_nonneg (b i)) (norm_nonneg _)
-    (continuousOn_extend_closure hu)
-    (fun y hy ↦ u.contDiffOn_extend.contDiffAt (Ω.isOpen.mem_nhds hy))
-    (fun y hy ↦ by
-      have h := HolderSpace.abs_apply_le_norm (nonDivergenceOperatorL hΩ hb hα a b c u) ⟨y, hy⟩
-      rw [nonDivergenceOperatorL_apply hΩ hb hα u u.extend_apply] at h
-      rw [hA y hy, hB y hy, hC' y hy]
-      simpa only [Matrix.of_apply, map_sum, map_smul, smul_eq_mul] using h)
-    (fun y hy ↦ u.extend_apply_of_mem_frontier hy) (subset_closure x.property)
-  rwa [u.extend_apply] at h
+    (fun y hy ↦ hC' y hy ▸ hc ⟨y, hy⟩) hv
+    (fun y hy ↦ ?_) hbdry x.property
+  rw [hA y hy, hB y hy, hC' y hy]
+  simpa only [Matrix.of_apply, map_sum, map_smul, smul_eq_mul] using hL ⟨y, hy⟩
+
+/-- **The a priori bound by the maximum principle.** Let `a` be uniformly elliptic with constant
+`λ > 0` on `Ω` and let `c ≤ 0` on `Ω`. Every `u ∈ C^{2,α}(Ω)` vanishing on the frontier of `Ω`
+satisfies `|u| ≤ D ‖L u‖` on `Ω`, where `‖L u‖` is the `C^{0,α}(Ω)` norm (which dominates
+`sup_Ω |L u|`), `D = (exp ((β / λ + 1) diam Ω) - 1) / λ` and `β = ∑ᵢ ‖bⁱ‖`. -/
+theorem abs_apply_le_mul_norm_nonDivergenceOperatorL [Nonempty ι] {lam : ℝ} (hlam : 0 < lam)
+    (ha : ∀ (x : Ω) (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
+    (hc : ∀ x : Ω, c x ≤ 0) {u : CkHolderSpaceOn 2 α Ω ℝ}
+    (hu : u ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ) (x : Ω) :
+    |u x| ≤ (Real.exp (((∑ i, ‖b i‖) / lam + 1) *
+        Metric.diam (closure (Ω : Set (EuclideanSpace ℝ ι)))) - 1) / lam *
+      ‖nonDivergenceOperatorL hΩ hb hα a b c u‖ := by
+  rw [← u.extend_apply]
+  refine abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le hb
+    hΩ.interior_closure hlam ha hc u.contDiffOn_extend
+    (mem_vanishingOnFrontierSubmodule_iff.1 hu) (fun y ↦ ?_) x
+  rw [← nonDivergenceOperatorL_apply hΩ hb hα u u.extend_apply]
+  exact HolderSpace.abs_apply_le_norm _ y
 
 /-- **Uniqueness for the Dirichlet problem.** For uniformly elliptic `a` and `c ≤ 0` on `Ω`, the
 operator `L` is injective on the elements of `C^{2,α}(Ω)` vanishing on the frontier of `Ω`. -/

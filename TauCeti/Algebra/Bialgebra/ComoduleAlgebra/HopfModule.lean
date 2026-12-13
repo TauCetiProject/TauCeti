@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
 public import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.Module
@@ -288,12 +288,13 @@ private noncomputable def galoisMapInv : N ⊗[R] H →ₗ[R] A ⊗[B] N :=
 private theorem galoisMap_galoisMapInv (y : N ⊗[R] H) :
     galoisMap B N hB (galoisMapInv N hβ y) = y := by
   rw [galoisMapInv, LinearMap.comp_apply, galoisMap_translationAct, ← Comodule.mulCoactEquiv_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 omit [IsRelativeHopfModule R H A N] [IsScalarTower R B N] in
 private theorem galoisMapInv_mulCoact (t : H ⊗[R] N) :
     galoisMapInv N hβ (Comodule.mulCoact R H N t) = translationAct N hβ t := by
-  rw [galoisMapInv, LinearMap.comp_apply, ← Comodule.mulCoactEquiv_apply, LinearEquiv.coe_coe,
+  rw [galoisMapInv, LinearMap.comp_apply, ← Comodule.mulCoactEquiv_apply,
+      LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
 
 /-- For `N = A`, `translationAct` is `h ⊗ x ↦ β⁻¹(1 ⊗ h) (1 ⊗ x)`. -/
@@ -465,7 +466,7 @@ private theorem galoisMap_eq_of_lTensor_coact_eq {x : A ⊗[B] N}
   have e₁ (v : N ⊗[R] H) :
       F ((TensorProduct.assoc R N H H).symm
         ((Coalgebra.comul (R := R) (A := H)).lTensor N v)) = v := by
-    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       ← LinearMap.lTensor_comp_apply, LinearMap.comp_assoc, Coalgebra.rTensor_counit_comp_comul]
     induction v with
     | add v v' hv hv' => simp only [map_add, hv, hv']

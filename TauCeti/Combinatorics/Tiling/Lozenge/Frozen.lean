@@ -13,7 +13,9 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.FiniteChange
 A frozen tiling (`TauCeti.IsFrozenTiling`) is a plane tiling equal to every plane tiling differing
 from it on finitely many edges. A finite change preserves the absence of edges of a direction
 (`TauCeti.IsTiling.eq_false_of_finite_of_forall_eq_false`), so the tilings by a single type of
-lozenge are frozen (`TauCeti.isFrozenTiling_decide_k_eq`).
+lozenge are frozen (`TauCeti.isFrozenTiling_decide_k_eq`). A plane tiling containing every edge of
+a direction `k` is the tiling by lozenges of that single type
+(`TauCeti.IsTiling.eq_decide_k_eq_of_forall`).
 
 ## References
 
@@ -70,5 +72,34 @@ theorem isFrozenTiling_decide_k_eq (k : Fin 3) : IsFrozenTiling fun e => decide 
     subst this
     simpa [he] using he'ω
   · simp [he, hoff e he]
+
+/-- The three tilings by a single type of lozenge are distinct. -/
+theorem decide_k_eq_injective :
+    Function.Injective fun (k : Fin 3) (e : TriEdge) => decide (e.k = k) := by
+  intro k j h
+  simpa using congrFun h ⟨0, k⟩
+
+/-- A plane tiling containing every edge of direction `k` is the tiling by lozenges of the single
+type with edges of direction `k`: every other edge shares its white face with an edge of direction
+`k`. -/
+theorem IsTiling.eq_decide_k_eq_of_forall {ω : TriEdge → Bool}
+    (hω : IsTiling univ {e | ω e = true}) {k : Fin 3} (hk : ∀ v, ω ⟨v, k⟩ = true) :
+    ω = fun e => decide (e.k = k) := by
+  funext e
+  by_cases he : e.k = k
+  · obtain ⟨v, j⟩ := e
+    simp only at he
+    subst he
+    simp [hk v]
+  · rw [decide_eq_false he]
+    by_contra h
+    obtain ⟨e', -, huniq⟩ := isTiling_univ_iff.1 hω e.whiteFace
+    have h1 : e = e' := huniq e ⟨by simpa using h, e.mem_whiteFace_edges⟩
+    have hedge : ω (e.whiteFace.edge k) = true := by
+      have := hk (e.whiteFace.edge k).v
+      rwa [show (⟨(e.whiteFace.edge k).v, k⟩ : TriEdge) = e.whiteFace.edge k from
+        TriEdge.ext rfl (TriFace.edge_k _ _).symm] at this
+    have h2 : e.whiteFace.edge k = e' := huniq _ ⟨hedge, TriFace.edge_mem_edges _ _⟩
+    exact he (by rw [h1, ← h2, TriFace.edge_k])
 
 end TauCeti

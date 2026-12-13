@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import TauCeti.Geometry.Manifold.ExtChartAt
+public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
@@ -17,6 +19,9 @@ import Mathlib.Tactic
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Radial
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Closed coordinate balls
@@ -35,6 +40,13 @@ coordinate expressions converge uniformly near that point together with their de
 ## Main results
 
 * `TauCeti.Manifold.chart_closedBall_properties`: compactness, membership and interior criteria.
+* `TauCeti.Manifold.exists_euclidean_coordinates`: a `C²` map `G` into a Euclidean space and an
+  open neighbourhood `W` of a point on which the squared distances `‖G - a‖²` have no critical
+  points off `G ⁻¹' {a}`, together with a continuous inverse of `G` with values in `W` on a closed
+  ball about the value of `G` at the point.
+* `TauCeti.Manifold.exists_euclideanChart`: chart coordinates centred at a point of a manifold
+  modelled on a finite-dimensional space, read in a Euclidean space, smooth on the chart domain,
+  with an inverse continuous on small balls about `0` and mapping them into a given neighbourhood.
 * `IsCompact.exists_closedBall_forall_mem_extChartAt_source`: maps into a compact set converging
   locally uniformly through a continuous injection are eventually in a closed coordinate ball
   near each point.
@@ -44,6 +56,8 @@ coordinate expressions converge uniformly near that point together with their de
 * `TauCeti.contMDiffOn_and_tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_of_forall_exists_ball`:
   `C¹` regularity of a limit and convergence of the derivatives in the charts are local, so they
   follow from the corresponding statements on balls about each point.
+* `TauCeti.tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion`: convergence of the derivatives in
+  a chart to limits agreeing with `v` on open sets glues to convergence on their union.
 
 ## References
 
@@ -283,4 +297,124 @@ theorem contMDiffOn_and_tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_of_fora
     obtain ⟨r, hr, -, -, hd⟩ := hloc α hα y hy hyα
     exact isOpen_ball.tendstoLocallyUniformlyOn_iff_forall_tendsto.1 hd y (mem_ball_self hr)
 
+omit [IsManifold I 1 M] in
+/-- **Convergence of the derivatives in a chart glues over open sets.** Let `v` agree with `vⱼ` on
+the open set `Sⱼ` of a normed space and be continuous there. If the derivatives of the coordinate
+expressions of maps `Q i` in the chart at `α` converge locally uniformly to those of `vⱼ` on the
+part of `Sⱼ` that `vⱼ` maps into the chart source, then they converge locally uniformly to those of
+`v` on the part of `⋃ⱼ Sⱼ` that `v` maps into the chart source. -/
+theorem tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion {ι κ : Type*} {l : Filter ι}
+    {S : κ → Set G} (hS : ∀ j, IsOpen (S j)) {v : G → M} {vw : κ → G → M}
+    (hv : ∀ j, EqOn v (vw j) (S j)) (hvC : ∀ j, ContinuousOn v (S j)) {Q : ι → G → M} {α : M}
+    (hd : ∀ j, TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i))
+      (fderiv 𝕜 (extChartAt I α ∘ vw j)) l (S j ∩ vw j ⁻¹' (extChartAt I α).source)) :
+    TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i))
+      (fderiv 𝕜 (extChartAt I α ∘ v)) l ((⋃ j, S j) ∩ v ⁻¹' (extChartAt I α).source) := by
+  rw [iUnion_inter]
+  refine tendstoLocallyUniformlyOn_iUnion
+    (fun j ↦ (hvC j).isOpen_inter_preimage (hS j) (isOpen_extChartAt_source α)) fun j ↦ ?_
+  -- On `Sⱼ`, the parts where `v` and `vⱼ` lie in the chart source agree.
+  have hS' : S j ∩ v ⁻¹' (extChartAt I α).source = S j ∩ vw j ⁻¹' (extChartAt I α).source := by
+    ext y
+    exact and_congr_right fun hy ↦ by rw [mem_preimage, mem_preimage, hv j hy]
+  rw [hS']
+  exact (hd j).congr_right fun y hy ↦ ((eventuallyEq_of_mem ((hS j).mem_nhds hy.1)
+    (hv j)).symm.fun_comp (extChartAt I α)).fderiv_eq (𝕜 := 𝕜)
+
 end TauCeti
+
+namespace TauCeti.Manifold
+
+section EuclideanCoordinates
+
+open scoped ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- **Euclidean coordinates around a point.** There are a `C²` map `G` from `M` to a Euclidean
+space, an open neighbourhood `W` of `p`, and a closed ball about `G p` on which a continuous `Φ`
+inverts `G` with values in `W`. On `W` the squared distances `‖G - a‖²` have no critical points
+off `G ⁻¹' {a}`. -/
+theorem exists_euclidean_coordinates [I.Boundaryless] [T2Space M] (p : M) :
+    ∃ (G : M → EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) (W : Set M)
+      (Φ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → M) (ρ : ℝ),
+      ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 2 G ∧ IsOpen W ∧ p ∈ W ∧
+      0 < ρ ∧ (∀ x ∈ W, ∀ a, G x ≠ a → mvfderiv I (fun y ↦ ‖G y - a‖ ^ 2) x ≠ 0) ∧
+      ContinuousOn Φ (closedBall (G p) ρ) ∧ MapsTo Φ (closedBall (G p) ρ) W ∧
+      (∀ v ∈ closedBall (G p) ρ, G (Φ v) = v) ∧ ∀ x ∈ W, Φ (G x) = x := by
+  set e := extChartAt I p
+  set T : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
+  -- A globally smooth map with the germ of the chart at `p`, composed with `T`.
+  obtain ⟨F₀, hF₀⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) p
+  obtain ⟨W₀, hW₀e, hW₀, hpW₀⟩ := eventually_nhds_iff.1 hF₀
+  set W := W₀ ∩ e.source
+  have hW : IsOpen W := hW₀.inter (isOpen_extChartAt_source p)
+  have hpW : p ∈ W := ⟨hpW₀, mem_extChartAt_source p⟩
+  set G : M → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := fun x ↦ T (F₀ x)
+  have hGW (x : M) (hx : x ∈ W) : G x = T (e x) := congrArg T (hW₀e x hx.1)
+  set Φ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → M := fun v ↦ e.symm (T.symm v)
+  have hΦc : ContinuousOn Φ (T.symm ⁻¹' e.target) :=
+    (continuousOn_extChartAt_symm p).comp T.symm.continuous.continuousOn fun _ hv ↦ hv
+  have hO := hΦc.isOpen_inter_preimage
+    ((isOpen_extChartAt_target p).preimage T.symm.continuous) hW
+  have hpO : G p ∈ T.symm ⁻¹' e.target ∩ Φ ⁻¹' W := by
+    simp only [mem_inter_iff, mem_preimage, hGW p hpW, ContinuousLinearEquiv.symm_apply_apply, Φ,
+      e.left_inv (mem_extChartAt_source p)]
+    exact ⟨mem_extChartAt_target p, hpW⟩
+  obtain ⟨ρ₀, hρ₀, hball⟩ := Metric.isOpen_iff.1 hO (G p) hpO
+  have hsub : closedBall (G p) (ρ₀ / 2) ⊆ T.symm ⁻¹' e.target ∩ Φ ⁻¹' W :=
+    (closedBall_subset_ball (half_lt_self hρ₀)).trans hball
+  refine ⟨G, W, Φ, ρ₀ / 2, T.contDiff.contMDiff.comp (F₀.contMDiff.of_le (by simp)), hW, hpW,
+    half_pos hρ₀, fun x hx a hne ↦ ?_, hΦc.mono fun v hv ↦ (hsub hv).1,
+    fun v hv ↦ (hsub hv).2, fun v hv ↦ ?_, fun x hx ↦ ?_⟩
+  · have heq : (fun y ↦ ‖G y - a‖ ^ 2) =ᶠ[𝓝 x] fun y ↦ ‖T (e y) - a‖ ^ 2 :=
+      Filter.eventually_of_mem (hW.mem_nhds hx) fun y hy ↦ by simp only [hGW y hy]
+    rw [heq.mvfderiv_eq]
+    exact mvfderiv_norm_toEuclidean_extChartAt_sub_sq_ne_zero p hx.2 (by rwa [← hGW x hx])
+  · rw [hGW _ (hsub hv).2, e.right_inv (hsub hv).1, ContinuousLinearEquiv.apply_symm_apply]
+  · simp only [Φ, hGW x hx, ContinuousLinearEquiv.symm_apply_apply, e.left_inv hx.2]
+
+end EuclideanCoordinates
+
+section EuclideanChart
+
+open Filter
+open scoped ContDiff Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℝ, F) ∞ N]
+
+/-- Chart coordinates centred at `q`, read in a Euclidean space: a map `f`, smooth on the chart
+domain at `q` and vanishing at `q`, with a left inverse `g` there, such that `g` maps every small
+enough ball about `0` continuously into a given neighbourhood of `q`, inside the chart domain, as a
+right inverse of `f`. -/
+theorem exists_euclideanChart (q : N) :
+    ∃ (f : N → EuclideanSpace ℝ (Fin (Module.finrank ℝ F)))
+      (g : EuclideanSpace ℝ (Fin (Module.finrank ℝ F)) → N),
+      ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ F))) ∞ f
+        (chartAt F q).source ∧ f q = 0 ∧ (∀ y ∈ (chartAt F q).source, g (f y) = y) ∧
+      ∀ W ∈ 𝓝 q, ∃ r > 0, ContinuousOn g (Metric.ball 0 r) ∧
+        ∀ w, ‖w‖ < r → g w ∈ W ∧ g w ∈ (chartAt F q).source ∧ f (g w) = w := by
+  set e := chartAt F q
+  set ψ : EuclideanSpace ℝ (Fin (Module.finrank ℝ F)) → F := fun w ↦ toEuclidean.symm w + e q
+  have hψ : Continuous ψ := toEuclidean.symm.continuous.add continuous_const
+  refine ⟨fun y ↦ toEuclidean (e y - e q), fun w ↦ e.symm (ψ w),
+    (toEuclidean.contDiff.comp (contDiff_id.sub contDiff_const)).contMDiff.comp_contMDiffOn
+      contMDiffOn_chart, by simp, fun y hy ↦ by simp [ψ, e.left_inv hy], fun W hW ↦ ?_⟩
+  -- The points of the chart target whose inverse image lies in `W` form a neighbourhood of `e q`.
+  have hT : e.target ∩ e.symm ⁻¹' W ∈ 𝓝 (ψ 0) := by
+    rw [show ψ 0 = e q by simp [ψ]]
+    exact inter_mem (e.open_target.mem_nhds (mem_chart_target F q))
+      ((e.continuousAt_symm (mem_chart_target F q)).preimage_mem_nhds (by rwa [e.left_inv
+        (mem_chart_source F q)]))
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (hψ.continuousAt.preimage_mem_nhds hT)
+  have hmem {w} (hw : ‖w‖ < r) : ψ w ∈ e.target ∩ e.symm ⁻¹' W := hball (by simpa using hw)
+  refine ⟨r, hr, e.continuousOn_symm.comp hψ.continuousOn fun w hw ↦
+    (hmem (mem_ball_zero_iff.1 hw)).1, fun w hw ↦ ⟨(hmem hw).2, e.map_target (hmem hw).1, ?_⟩⟩
+  simp [e.right_inv (hmem hw).1, ψ]
+
+end EuclideanChart
+
+end TauCeti.Manifold

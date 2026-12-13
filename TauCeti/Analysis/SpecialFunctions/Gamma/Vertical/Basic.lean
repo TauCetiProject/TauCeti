@@ -9,6 +9,7 @@ public import Mathlib.Analysis.MellinInversion
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The complex Gamma function on vertical lines
@@ -38,6 +39,7 @@ its coefficients.
 ## Main results
 
 * `Complex.norm_Gamma_le_Gamma_re`: `‖Γ(s)‖ ≤ Γ(Re s)` for `Re s > 0`.
+* `Complex.norm_Gamma_le_one_of_re_mem_Icc`: `‖Γ(s)‖ ≤ 1` for `1 ≤ Re s ≤ 2`.
 * `Complex.norm_Gamma_mul_prod_norm_le`: `‖Γ(s)‖ ∏_{k < n} ‖s + k‖ ≤ Γ(Re s + n)` whenever
   `Re s + n > 0`.
 * `Complex.norm_Gamma_mul_abs_im_le_one`: `‖Γ(s)‖ |Im s| ≤ 1` on the vertical line `Re s = -k`
@@ -88,6 +90,11 @@ theorem norm_Gamma_le_Gamma_re {s : ℂ} (hs : 0 < s.re) : ‖Gamma s‖ ≤ Rea
     fun x (hx : 0 < x) ↦ ?_)
   rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
     norm_cpow_eq_rpow_re_of_pos hx, sub_re, one_re]
+
+/-- The bound `‖Γ(s)‖ ≤ 1` holds at every height in the closed strip `1 ≤ Re s ≤ 2`. -/
+theorem norm_Gamma_le_one_of_re_mem_Icc {s : ℂ} (hs : s.re ∈ Icc 1 2) : ‖Gamma s‖ ≤ 1 := by
+  have hre : 0 < s.re := zero_lt_one.trans_le hs.1
+  exact (norm_Gamma_le_Gamma_re hre).trans (Real.Gamma_le_one_of_mem_Icc hs)
 
 /-- The polynomial decay of the Gamma function on vertical lines:
 `‖Γ(s)‖ ‖s‖ ‖s + 1‖ ⋯ ‖s + n - 1‖ ≤ Γ(Re s + n)` whenever `Re s + n > 0`. This holds also at the

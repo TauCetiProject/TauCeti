@@ -41,7 +41,7 @@ theorem contMDiff_of_eq_fun_smul (hα : ∀ x, α.val x ≠ 0)
     apply hα x
     ext w
     have hw : (fun _ : Fin 1 ↦ w 0) = w := funext fun i ↦ congrArg w (Subsingleton.elim _ _)
-    simpa only [degreeOneEquiv_apply_apply, hw, ContinuousAlternatingMap.coe_zero,
+    simpa only [degreeOneEquiv_apply_apply, hw, FunLike.coe_zero,
       Pi.zero_apply] using hn (w 0)
   let V := FiberBundle.extend E v
   have hV := FiberBundle.contMDiffAt_extend (k := ∞) I E v
@@ -54,7 +54,7 @@ theorem contMDiff_of_eq_fun_smul (hα : ∀ x, α.val x ≠ 0)
     simpa only [V, FiberBundle.extend_apply_self] using hv
   refine ((heval β).div₀ (heval α) hne).congr_of_eventuallyEq ?_
   filter_upwards [(heval α).continuousAt.eventually_ne hne] with y hy
-  simp only [degreeOneEquiv_apply_apply, hf, ContinuousAlternatingMap.smul_apply,
+  simp only [degreeOneEquiv_apply_apply, hf, _root_.smul_apply,
     smul_eq_mul]
   simpa only [degreeOneEquiv_apply_apply, Pi.div_apply] using
     (mul_div_cancel_right₀ (f y) hy).symm
@@ -79,7 +79,7 @@ theorem existsUnique_fun_smul_of_ker_le (hα : ∀ x, α.val x ≠ 0)
     have h := congrArg (fun L : Module.Dual ℝ (TangentSpace I x) ↦ L (w 0)) hc
     have hw : (fun _ : Fin 1 ↦ w 0) = w := funext fun i ↦ congrArg w (Subsingleton.elim _ _)
     simpa only [LinearMap.smul_apply, smul_eq_mul, a, b, ContinuousLinearMap.coe_coe,
-      degreeOneEquiv_apply_apply, hw, ContinuousAlternatingMap.smul_apply] using h.symm
+      degreeOneEquiv_apply_apply, hw, _root_.smul_apply] using h.symm
   choose f hf using hpoint
   refine ⟨f, ⟨contMDiff_of_eq_fun_smul hα hf, hf⟩, ?_⟩
   intro g hg

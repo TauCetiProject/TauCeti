@@ -31,6 +31,9 @@ a space with 2-cells attached is pushed off one point of each open cell.
 * `TauCeti.FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top`: the images of the inclusion functors
   `FundamentalGroupoid (U i) ⥤ FundamentalGroupoid X` generate the whole fundamental groupoid as
   a subgroupoid.
+* `TauCeti.FundamentalGroupoid.hom_induction`: a property of morphisms of `FundamentalGroupoid X`
+  closed under inverses and composition holds for every morphism once it holds for the classes of
+  paths inside the sets `U i`.
 * `TauCeti.FundamentalGroupoid.functor_ext`: two functors out of `FundamentalGroupoid X` which
   agree after precomposition with every inclusion functor are equal. This is the uniqueness part
   of the universal property of the fundamental groupoid as a colimit over the cover.
@@ -130,6 +133,33 @@ theorem iSup_im_map_subtypeVal_eq_top (hU : ∀ x, ∃ i, U i ∈ 𝓝 x) :
   rw [hγ _ _ ht0 htn, Path.Homotopic.Quotient.mk_cast]
   exact (Path.Homotopic.Quotient.cast_mem_arrows_iff _ _ _).2 hsub
 
+/-- **Induction on morphisms of the fundamental groupoid over a cover.** If every point of `X` has
+some `U i` as a neighbourhood, then a property of the morphisms of the fundamental groupoid of `X`
+that is closed under inverses and composition holds for every morphism, as soon as it holds for the
+class of every path inside some `U i`. -/
+theorem hom_induction (hU : ∀ x, ∃ i, U i ∈ 𝓝 x)
+    {motive : ∀ ⦃c d : _root_.FundamentalGroupoid X⦄, (c ⟶ d) → Prop}
+    (inv : ∀ ⦃c d⦄ (f : c ⟶ d), motive f → motive (Groupoid.inv f))
+    (comp : ∀ ⦃c d e⦄ (f : c ⟶ d) (g : d ⟶ e), motive f → motive g → motive (f ≫ g))
+    (path : ∀ i {x y : X} (γ : Path x y), (∀ t, γ t ∈ U i) →
+      motive (Path.Homotopic.Quotient.mk γ : mk x ⟶ mk y))
+    {c d : _root_.FundamentalGroupoid X} (f : c ⟶ d) : motive f := by
+  -- The morphisms with the property form a subgroupoid.
+  let S : Subgroupoid (_root_.FundamentalGroupoid X) :=
+    { arrows c d := {f | motive f}
+      inv {_ _ f} hf := inv f hf
+      mul {_ _ _ f} hf {g} hg := comp f g hf hg }
+  -- It contains the classes of paths in the sets `U i`, so it is everything.
+  have hS : S = ⊤ := by
+    rw [eq_top_iff, ← iSup_im_map_subtypeVal_eq_top hU]
+    refine iSup_le fun i ↦ ?_
+    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
+    rintro ⟨⟨a⟩, ⟨b⟩, g⟩ -
+    induction g using Path.Homotopic.Quotient.ind with | mk γ =>
+    exact path i (γ.map continuous_subtypeVal) fun t ↦ (γ t).property
+  have hf : f ∈ S.arrows c d := hS ▸ trivial
+  exact hf
+
 /-- Two functors out of the fundamental groupoid of `X` are equal as soon as they agree after
 precomposition with the inclusion functor of every `U i`, provided every point of `X` has some
 `U i` as a neighbourhood. -/
@@ -146,28 +176,25 @@ theorem functor_ext (hU : ∀ x, ∃ i, U i ∈ 𝓝 x) {D : Type*} [Category D]
     -- `mk (f a)`; here `f` is `Subtype.val`, so `f ⟨x, _⟩` is `x`.
     change F.obj (mk x) = G.obj (mk x) at hx
     exact hx
-  -- The morphisms on which `F` and `G` agree form a subgroupoid.
-  let S : Subgroupoid (_root_.FundamentalGroupoid X) :=
-    { arrows := fun c d ↦ {f | F.map f = eqToHom (hobj c) ≫ G.map f ≫ eqToHom (hobj d).symm}
-      inv := fun {c d f} hf ↦ by
-        simp only [mem_ofPred_eq, Groupoid.inv_eq_inv, Functor.map_inv] at hf ⊢
-        simp [hf]
-      mul := fun {c d e f} hf {g} hg ↦ by
-        simp only [mem_ofPred_eq, Functor.map_comp] at hf hg ⊢
-        simp [hf, hg] }
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← iSup_im_map_subtypeVal_eq_top hU]
-    refine iSup_le fun i ↦ ?_
-    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-    rintro ⟨a, b, g⟩ -
-    -- Membership in `Subgroupoid.comap φ S` is by definition membership of `φ.map g` in `S`, and
-    -- `(φ ⋙ F).map g` is by definition `F.map (φ.map g)`.
-    exact CategoryTheory.Functor.congr_hom (h i) g
   refine CategoryTheory.Functor.ext hobj fun c d f ↦ ?_
-  have hf : f ∈ S.arrows c d := by
-    rw [hS]
-    trivial
-  exact hf
+  -- The morphisms on which `F` and `G` agree are closed under inverses and composition.
+  refine hom_induction hU
+    (motive := fun c d f ↦ F.map f = eqToHom (hobj c) ≫ G.map f ≫ eqToHom (hobj d).symm)
+    (fun c d f hf ↦ ?_) (fun c d e f g hf hg ↦ ?_) (fun i x y γ hγ ↦ ?_) f
+  · simp only [Groupoid.inv_eq_inv, Functor.map_inv] at hf ⊢
+    simp [hf]
+  · simp only [Functor.map_comp] at hf hg ⊢
+    simp [hf, hg]
+  · -- The inclusion of `U i` carries the class `g` of the corestriction of `γ` to the class of
+    -- `γ`.
+    let g : mk (⟨x, γ.source ▸ hγ 0⟩ : U i) ⟶ mk ⟨y, γ.target ▸ hγ 1⟩ :=
+      Path.Homotopic.Quotient.mk (γ.codRestrict hγ)
+    have hg : ((map (ContinuousMap.subtypeVal (U i))).map g : mk x ⟶ mk y) =
+        Path.Homotopic.Quotient.mk γ :=
+      congrArg Path.Homotopic.Quotient.mk (Path.map_codRestrict _ hγ)
+    rw [← hg]
+    -- `(map φ ⋙ F).map g` is by definition `F.map ((map φ).map g)`.
+    exact CategoryTheory.Functor.congr_hom (h i) g
 
 /-! ### Pushing paths off simply connected sets -/
 
@@ -312,40 +339,32 @@ theorem _root_.Path.exists_range_subset_homotopic {V : Set X} {W : ι → Set X}
     (hWV : ∀ i, IsPathConnected (W i ∩ V)) (hdisj : Pairwise fun i j ↦ W i ∩ W j ⊆ V)
     {a b : X} (ha : a ∈ V) (hb : b ∈ V) (γ : Path a b) :
     ∃ δ : Path a b, range δ ⊆ V ∧ γ.Homotopic δ := by
-  -- The morphisms `f : c ⟶ d` whose conjugates by admissible morphisms are classes of paths
-  -- in `V`.
-  let S : Subgroupoid (_root_.FundamentalGroupoid X) :=
-    { arrows := fun c d ↦ {f | ∀ (u v : _root_.FundamentalGroupoid X) (e : c ⟶ u) (e' : d ⟶ v),
-        IsAdmissible V W e → IsAdmissible V W e' → IsArrowIn V (inv e ≫ f ≫ e')}
-      inv := fun {c d f} hf u v e e' he he' ↦ by
-        have h := (hf v u e' e he' he).inv
-        rw [← Groupoid.inv_eq_inv]
-        simpa using h
-      mul := fun {c d e f} hf {g} hg u v ec eb hc hb ↦ by
-        obtain ⟨w, ed, hd⟩ := exists_isAdmissible hW hWV hcover d
-        have h := (hf u w ec ed hc hd).comp (hg w v ed eb hd hb)
-        simpa using h }
   -- The cover of `X` by `V` and the sets `W i`, indexed by `Option ι`.
   let U : Option ι → Set X := fun o ↦ o.elim V W
   have hU : ∀ y, ∃ o, U o ∈ 𝓝 y := fun y ↦ by
     obtain hV | ⟨i, hi⟩ := hcover y
     exacts [⟨none, hV⟩, ⟨some i, hi⟩]
-  -- Every morphism coming from a single member of the cover lies in `S`, so `S` is everything.
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← iSup_im_map_subtypeVal_eq_top hU]
-    refine iSup_le fun o ↦ ?_
-    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-    rintro ⟨⟨c⟩, ⟨d⟩, g⟩ -
-    induction g using Path.Homotopic.Quotient.ind with | mk δ =>
-    have hδ : IsArrowIn (U o) (Path.Homotopic.Quotient.mk (δ.map continuous_subtypeVal) :
-        mk c.val ⟶ mk d.val) := ⟨_, by rintro _ ⟨t, rfl⟩; exact (δ t).property, rfl⟩
-    intro u v e e' he he'
-    cases o with
-    | none => exact IsArrowIn.conj_of_isAdmissible hW hWV hδ he he'
-    | some i => exact IsArrowIn.conj_of_isAdmissible_of_isArrowIn hW hWV hdisj hδ he he'
-  have hγ : (Path.Homotopic.Quotient.mk γ : mk a ⟶ mk b) ∈ S.arrows (mk a) (mk b) := by
-    rw [hS]
-    trivial
+  -- The conjugates of every morphism by admissible morphisms are classes of paths in `V`: this
+  -- property is closed under inverses and composition, and holds for the class of a path in a
+  -- single member of the cover.
+  have hγ := hom_induction hU
+    (motive := fun c d f ↦ ∀ (u v : _root_.FundamentalGroupoid X) (e : c ⟶ u) (e' : d ⟶ v),
+      IsAdmissible V W e → IsAdmissible V W e' → IsArrowIn V (inv e ≫ f ≫ e'))
+    (fun c d f hf u v e e' he he' ↦ by
+      have h := (hf v u e' e he' he).inv
+      rw [← Groupoid.inv_eq_inv]
+      simpa using h)
+    (fun c d e f g hf hg u v ec eb hc hb ↦ by
+      obtain ⟨w, ed, hd⟩ := exists_isAdmissible hW hWV hcover d
+      have h := (hf u w ec ed hc hd).comp (hg w v ed eb hd hb)
+      simpa using h)
+    (fun o c d δ hδ u v e e' he he' ↦ by
+      have hδ' : IsArrowIn (U o) (Path.Homotopic.Quotient.mk δ : mk c ⟶ mk d) :=
+        ⟨_, by rintro _ ⟨t, rfl⟩; exact hδ t, rfl⟩
+      cases o with
+      | none => exact IsArrowIn.conj_of_isAdmissible hW hWV hδ' he he'
+      | some i => exact IsArrowIn.conj_of_isAdmissible_of_isArrowIn hW hWV hdisj hδ' he he')
+    (Path.Homotopic.Quotient.mk γ : mk a ⟶ mk b)
   obtain ⟨δ, hδ, h⟩ := hγ (mk a) (mk b) (𝟙 _) (𝟙 _) ⟨ha, .inl (isArrowIn_id ha)⟩
     ⟨hb, .inl (isArrowIn_id hb)⟩
   refine ⟨δ, hδ, Path.Homotopic.Quotient.exact ?_⟩

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -34,19 +35,29 @@ inequality, in `TauCeti.Analysis.Fourier.HausdorffYoung`.
 
 The file also records the Fourier transform of an `L²` derivative: if the tempered distribution
 `f` has a Fourier transform `v ∈ L^q`, `1 ≤ q`, and the derivative `∂_m f` is an `L²` function
-`d`, then `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere, and the Fourier transform of an `L²`
-dilation: the `L²` Fourier transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
+`d`, then `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere; the reflection formula
+`𝓕⁻ f(ξ) = 𝓕 f(-ξ)` for `f ∈ L²`; and the Fourier transform of an `L²` dilation: the `L²` Fourier
+transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 
 ## Main declarations
 
 * `MeasureTheory.Integrable.coeFn_fourier_toLp`: on `L¹ ∩ L²` the `L²` Fourier transform is the
   Fourier integral.
+* `MeasureTheory.Integrable.coeFn_fourier_compLp`: the same for `L ∘ w`, with `L` continuous
+  linear and `w ∈ L¹ ∩ L²`.
 * `MeasureTheory.Integrable.eLpNorm_fourier_two_eq`: Plancherel's theorem on `L¹ ∩ L²`.
 * `MeasureTheory.Integrable.memLp_fourier_two`: the Fourier integral of a function in `L¹ ∩ L²`
   lies in `L²`.
 * `MeasureTheory.Integrable.integral_inner_fourier_fourier`: Parseval's identity on `L¹ ∩ L²`.
 * `MeasureTheory.Lp.fourier_ae_eq_of_lineDerivOp_eq`: the Fourier transform of an `L²` derivative
   `∂_m f` is `2πi⟪ξ, m⟫ 𝓕f`.
+* `MeasureTheory.Lp.fourierTransformₗᵢ_apply`: the linear isometry `Lp.fourierTransformₗᵢ` is the
+  Fourier transform `𝓕` on `L²`.
+* `MeasureTheory.Lp.ext_fourier`: two `L²` functions with almost everywhere equal Fourier
+  transforms are equal, and `MeasureTheory.Lp.eq_zero_iff_fourier_ae_eq_zero`, its form for `0`.
+* `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
+* `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
+  representative of `𝓕 f`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
 
@@ -78,6 +89,19 @@ theorem coeFn_fourier_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
   rw [← Lp.fourier_toTemperedDistribution_eq]
   exact Lp.fourier_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
 
+/-- For a continuous linear map `L` and an integrable `w ∈ L²`, the `L²` Fourier transform of
+`L ∘ w` is almost everywhere the Fourier integral of `x ↦ L (w x)`. -/
+theorem coeFn_fourier_compLp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {w : Lp G 2 (volume : Measure E)} (hw : Integrable w) (L : G →L[ℝ] F) :
+    ⇑(𝓕 (L.compLp w) : Lp F 2 (volume : Measure E)) =ᵐ[volume] 𝓕 fun x ↦ L (w x) := by
+  have hf₂ : MemLp (fun x ↦ L (w x)) 2 := L.comp_memLp' (Lp.memLp w)
+  have hL : L.compLp w = hf₂.toLp _ := by
+    refine Lp.ext ?_
+    filter_upwards [L.coeFn_compLp w, hf₂.coeFn_toLp] with x h₁ h₂
+    rw [h₁, h₂]
+  rw [hL]
+  exact (L.integrable_comp hw).coeFn_fourier_toLp hf₂
+
 /-- On `L¹ ∩ L²`, the inverse Fourier transform on `L²` agrees almost everywhere with the
 inverse Fourier integral. -/
 theorem coeFn_fourierInv_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
@@ -100,7 +124,8 @@ theorem eLpNorm_fourier_two_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
 
 /-- The Fourier integral of an integrable, square integrable function is square integrable. -/
 theorem memLp_fourier_two (hf : Integrable f) (hf₂ : MemLp f 2) : MemLp (𝓕 f) 2 :=
-  memLp_iff.2 ((hf.eLpNorm_fourier_two_eq hf₂).trans_lt hf₂.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((hf.eLpNorm_fourier_two_eq hf₂).trans_lt hf₂.eLpNorm_lt_top)
 
 open scoped ComplexInnerProductSpace in
 /-- **Parseval's identity on `L¹ ∩ L²`.** The Fourier integrals of two integrable, square
@@ -131,6 +156,32 @@ open scoped LineDeriv SchwartzMap Real
 
 variable [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
+/-- The linear isometry `Lp.fourierTransformₗᵢ` is the Fourier transform `𝓕` on `L²`. -/
+@[simp]
+theorem fourierTransformₗᵢ_apply (f : Lp F 2 (volume : Measure E)) :
+    fourierTransformₗᵢ E F f = 𝓕 f :=
+  rfl
+
+/-- The inverse of the linear isometry `Lp.fourierTransformₗᵢ` is the inverse Fourier transform
+`𝓕⁻` on `L²`. -/
+@[simp]
+theorem fourierTransformₗᵢ_symm_apply (f : Lp F 2 (volume : Measure E)) :
+    (fourierTransformₗᵢ E F).symm f = 𝓕⁻ f :=
+  rfl
+
+/-- **Fourier uniqueness on `L²`.** Two `L²` functions whose Fourier transforms agree almost
+everywhere are equal. -/
+theorem ext_fourier {f g : Lp F 2 (volume : Measure E)}
+    (h : (𝓕 f : Lp F 2 (volume : Measure E)) =ᵐ[volume] (𝓕 g : Lp F 2 (volume : Measure E))) :
+    f = g :=
+  (fourierTransformₗᵢ E F).injective (Lp.ext h)
+
+/-- An `L²` function vanishes exactly when its Fourier transform vanishes almost everywhere. -/
+theorem eq_zero_iff_fourier_ae_eq_zero {f : Lp F 2 (volume : Measure E)} :
+    f = 0 ↔ (𝓕 f : Lp F 2 (volume : Measure E)) =ᵐ[volume] 0 := by
+  rw [← (fourierTransformₗᵢ E F).map_eq_zero_iff, fourierTransformₗᵢ_apply,
+    Lp.eq_zero_iff_ae_eq_zero]
+
 /-- **The Fourier transform of a derivative.** If a tempered distribution `f` has the `L^q`
 Fourier transform `v` and its derivative in the direction `m` is an `L²` function `d`, then
 `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere. -/
@@ -142,6 +193,34 @@ theorem fourier_ae_eq_of_lineDerivOp_eq {f : 𝓢'(E, F)} {q : ℝ≥0∞} [Fact
     ← fourier_toTemperedDistribution_eq, ← hd, fourier_lineDerivOp_eq, hv]
   exact (DFunLike.congr_fun (smulLeftCLM_smul (F := F) (g := fun ξ : E ↦ (inner ℝ ξ m : ℂ))
     (by fun_prop) (2 * π * Complex.I)) _).symm
+
+/-- The inverse Fourier transform on `L²` is the reflection of the Fourier transform:
+`𝓕⁻ f ξ = 𝓕 f (-ξ)` for almost every `ξ`. -/
+theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
+    (𝓕⁻ f : Lp F 2 (volume : Measure E)) =ᵐ[volume] fun ξ ↦ 𝓕 f (-ξ) := by
+  have hneg := (Lp.memLp (𝓕 f)).comp_measurePreserving (Measure.measurePreserving_neg volume)
+  refine ae_eq_of_toTemperedDistribution_apply_eq _ (hneg.locallyIntegrable (by norm_num))
+    fun φ ↦ ?_
+  -- Reflecting the test function turns its inverse Fourier transform into its Fourier transform.
+  set ψ : 𝓢(E, ℂ) := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+    (LinearIsometryEquiv.neg ℝ (E := E)).toContinuousLinearEquiv φ
+  have hψ : 𝓕 ψ = 𝓕⁻ φ := by
+    ext ξ
+    simp [ψ, SchwartzMap.fourierInv_apply_eq_fourier_neg]
+  calc ((𝓕⁻ f : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) φ
+      = ((𝓕 f : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) ψ := by
+        rw [← fourierInv_toTemperedDistribution_eq, TemperedDistribution.fourierInv_apply, ← hψ,
+          ← TemperedDistribution.fourier_apply, fourier_toTemperedDistribution_eq]
+    _ = ∫ ξ, φ ξ • 𝓕 f (-ξ) := by
+        rw [toTemperedDistribution_apply, ← integral_neg_eq_self]
+        simp [ψ, SchwartzMap.compCLMOfContinuousLinearEquiv_apply]
+
+/-- **Plancherel's theorem** for the `L²` seminorm of the representative of `𝓕 f`:
+`‖𝓕 f‖_{L²} = ‖f‖_{L²}`. -/
+@[simp]
+theorem eLpNorm_fourier_eq (f : Lp F 2 (volume : Measure E)) :
+    eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 2 volume = ‖f‖ₑ := by
+  rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
 
 /-! ### Dilations -/
 
@@ -156,7 +235,8 @@ private theorem fourier_dilateLp_toLp {r : ℝ} (hr : 0 < r) (φ : 𝓢(E, F)) :
   set g : E → F := fun x ↦ r ^ (-((finrank ℝ E : ℝ) / 2)) • φ (r⁻¹ • x)
   -- The dilated class is represented by the dilated Schwartz function `g`.
   have hg : ⇑(dilateLp volume ℝ 2 r hr (φ.toLp 2)) =ᵐ[volume] g := by
-    simpa only [ENNReal.toReal_ofNat] using coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) hr (φ.coeFn_toLp 2)
+    simpa only [ENNReal.toReal_ofNat] using
+      coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) hr (φ.coeFn_toLp two_ne_zero)
   have hg₂ : MemLp g 2 volume := (Lp.memLp _).ae_eq hg
   have hg₁ : Integrable g volume := (φ.integrable.comp_smul (inv_ne_zero hr.ne')).smul _
   have hD : dilateLp volume ℝ 2 r hr (φ.toLp 2) = hg₂.toLp g :=
@@ -165,7 +245,7 @@ private theorem fourier_dilateLp_toLp {r : ℝ} (hr : 0 < r) (φ : 𝓢(E, F)) :
   refine Lp.ext ?_
   rw [SchwartzMap.toLp_fourier_eq]
   filter_upwards [hg₁.coeFn_fourier_toLp hg₂,
-    coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) (inv_pos.2 hr) ((𝓕 φ).coeFn_toLp 2)] with ξ h₁ h₂
+    coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) (inv_pos.2 hr) ((𝓕 φ).coeFn_toLp two_ne_zero)] with ξ h₁ h₂
   rw [h₁, h₂, ENNReal.toReal_ofNat]
   have hc : 𝓕 g ξ = r ^ (-((finrank ℝ E : ℝ) / 2)) • 𝓕 (fun x ↦ φ (r⁻¹ • x)) ξ := by
     simp only [g, Real.fourier_eq, smul_comm _ (r ^ (-((finrank ℝ E : ℝ) / 2))), integral_smul]

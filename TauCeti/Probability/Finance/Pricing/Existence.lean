@@ -120,7 +120,7 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {a r : HolderSpace α (slab (E := �
 @[simp] theorem weightedLogSpotTerminalDataCLE_apply (u : ParabolicC2HolderSpace α ℝ ℝ ht) :
     weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha u =
       (weightedLogSpotPricingOperatorL hα₁.le a r u,
-        u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩) := by
+        spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u) := by
   rw [weightedLogSpotTerminalDataCLE, realTerminalDataCLE_apply,
     ← weightedLogSpotPricingOperatorL_def]
 
@@ -131,17 +131,17 @@ variable {hα₀ : 0 < α} {hα₁ : α < 1} {a r : HolderSpace α (slab (E := �
   rw [weightedLogSpotTerminalDataCLE, weightedLogSpotPricingOperatorL_def,
     backwardParabolicOperatorL_realTerminalDataCLE_symm_apply]
 
-@[simp] theorem spatialTrace_weightedLogSpotTerminalDataCLE_symm_apply
+@[simp] theorem spatialTraceL_weightedLogSpotTerminalDataCLE_symm_apply
     (d : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ × CkHolderSpace 2 α ℝ ℝ) :
-    ((weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha).symm d).spatialTrace
-      ⟨t₁, right_mem_Icc.2 ht.le⟩ = d.2 :=
-  spatialTrace_realTerminalDataCLE_symm_apply d
+    spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩
+      ((weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha).symm d) = d.2 :=
+  spatialTraceL_realTerminalDataCLE_symm_apply d
 
 @[simp] theorem weightedLogSpotTerminalDataCLE_symm_apply_slabMk_right
     (d : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ × CkHolderSpace 2 α ℝ ℝ) (x : ℝ) :
     (weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha).symm d
       (slabMk x ⟨t₁, right_mem_Icc.2 ht.le⟩) = d.2 x := by
-  rw [← spatialTrace_apply, spatialTrace_weightedLogSpotTerminalDataCLE_symm_apply]
+  rw [← spatialTraceL_apply, spatialTraceL_weightedLogSpotTerminalDataCLE_symm_apply]
 
 /-- The underlying continuous linear map of `weightedLogSpotTerminalDataCLE` is the product of
 `weightedLogSpotPricingOperatorL` and the terminal spatial trace. -/
@@ -149,7 +149,7 @@ theorem weightedLogSpotTerminalDataCLE_toContinuousLinearMap :
     (weightedLogSpotTerminalDataCLE hα₀ hα₁ ht a r ha).toContinuousLinearMap =
       (weightedLogSpotPricingOperatorL (ht := ht) hα₁.le a r).prod
         (spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩) :=
-  ContinuousLinearMap.ext fun u ↦ by simp [spatialTraceL_apply]
+  ContinuousLinearMap.ext fun u ↦ by simp
 
 /-- **Pointwise exponential bound for the weighted log-spot solution operator.** If `r ≥ -γ` with
 `0 ≤ γ`, `|f| ≤ K` and `|g| ≤ M`, then the solution `u` of `P u = f`, `u(·, t₁) = g` satisfies
@@ -296,7 +296,7 @@ theorem existsUnique_pde_weightedLogSpotPrice_eq_zero (hα₀ : 0 < α) (hα₁ 
   refine (existsUnique_congr fun v ↦ ?_).2
     ((isInvertible_weightedLogSpotPricingOperatorL_prod_spatialTraceL (ht := ht) hα₀ hα₁ r hlam
       ha).bijective.existsUnique (0, g))
-  rw [ContinuousLinearMap.prod_apply, Prod.mk.injEq, spatialTraceL_apply]
+  rw [ContinuousLinearMap.prod_apply, Prod.mk.injEq]
   refine and_congr ⟨fun hv ↦ ?_, fun hv s hs t ↦ ?_⟩ ⟨fun hv ↦ ?_, fun hv s hs ↦ ?_⟩
   · -- Every slab point is `(log s, t)` for the spot `s = exp y`, and `1 + s ≠ 0`.
     refine HolderSpace.ext fun p ↦ ?_
@@ -311,8 +311,8 @@ theorem existsUnique_pde_weightedLogSpotPrice_eq_zero (hα₀ : 0 < α) (hα₁ 
     have hy := (weightedLogSpotPrice_of_mem v (exp y) ⟨t₁, right_mem_Icc.2 ht.le⟩).symm.trans
       (hv (exp y) (exp_pos y))
     rw [log_exp] at hy
-    rw [spatialTrace_apply, hg, ← hy, mul_div_cancel_left₀ _ (by positivity)]
-  · exact weightedLogSpotPrice_terminal v (fun y ↦ by rw [← spatialTrace_apply, hv, hg]) hs
+    rw [spatialTraceL_apply, hg, ← hy, mul_div_cancel_left₀ _ (by positivity)]
+  · exact weightedLogSpotPrice_terminal v (fun y ↦ by rw [← spatialTraceL_apply, hv, hg]) hs
 
 /-! ### The homogeneous terminal-value solution operator -/
 
@@ -344,11 +344,11 @@ theorem weightedLogSpotTerminalSolutionL_apply (g : CkHolderSpace 2 α ℝ ℝ) 
   rw [weightedLogSpotTerminalSolutionL_apply,
     weightedLogSpotPricingOperatorL_weightedLogSpotTerminalDataCLE_symm_apply]
 
-@[simp] theorem spatialTrace_weightedLogSpotTerminalSolutionL (g : CkHolderSpace 2 α ℝ ℝ) :
-    (weightedLogSpotTerminalSolutionL hα₀ hα₁ ht a r ha g).spatialTrace
-      ⟨t₁, right_mem_Icc.2 ht.le⟩ = g := by
+@[simp] theorem spatialTraceL_weightedLogSpotTerminalSolutionL (g : CkHolderSpace 2 α ℝ ℝ) :
+    spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩
+      (weightedLogSpotTerminalSolutionL hα₀ hα₁ ht a r ha g) = g := by
   rw [weightedLogSpotTerminalSolutionL_apply,
-    spatialTrace_weightedLogSpotTerminalDataCLE_symm_apply]
+    spatialTraceL_weightedLogSpotTerminalDataCLE_symm_apply]
 
 @[simp] theorem weightedLogSpotTerminalSolutionL_slabMk_right (g : CkHolderSpace 2 α ℝ ℝ) (x : ℝ) :
     weightedLogSpotTerminalSolutionL hα₀ hα₁ ht a r ha g

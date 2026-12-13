@@ -96,7 +96,7 @@ private def kummerH1FiniteRepresentationEquiv :
   .mk ((restrictSubgroupH1Equiv σ n hW).toLinearEquiv (ZMod.map_smul _)) fun q ↦ by
     induction q using QuotientGroup.induction_on with | H g => ?_
     ext x
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, absoluteGaloisGroupExtendQuotientEquiv_mk,
       kummerH1FiniteRepresentation_restrictNormalHom, AddEquiv.coe_toLinearEquiv,
       h1ConjRepresentation_quotient_mk_apply, explicitConj1_apply_eq_smul]
@@ -122,7 +122,7 @@ private def kummerCoeffFiniteRepresentationEquiv (hn : IsUnit (n : F))
       fun q ↦ by
     induction q using QuotientGroup.induction_on with | H g => ?_
     refine LinearMap.ext fun m ↦ (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).injective ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       AddEquiv.coe_toLinearEquiv, AddEquiv.trans_apply, MonoidHom.comp_apply,
       MulEquiv.coe_toMonoidHom, absoluteGaloisGroupExtendQuotientEquiv_mk,
       kummerCoeffFiniteRepresentation_restrictNormalHom, galRepOfModuleEquiv_smul,

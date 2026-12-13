@@ -112,7 +112,7 @@ theorem map_range_mfderiv_prodMap
         (Manifold.tangentSpaceProdEquiv (I := I) (J := J) p).toLinearEquiv.toLinearMap := by
     apply LinearMap.ext
     intro v
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       ContinuousLinearEquiv.coe_toLinearEquiv, tangentSpaceProdEquiv_apply]
     -- Native product derivatives use definitionally equal product tangent synonyms.
     erw [mfderiv_prodMap hf hg]

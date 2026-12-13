@@ -24,11 +24,18 @@ quasi-isomorphisms together.
 Homotopies are reflexive, symmetric, and transitive, and they are preserved by composition with
 module morphisms on either side.
 
+As for module morphisms, the Taylor map of a homotopy unsuspends to components
+`h_{n+1} : M ⊗ A^⊗n ⟶ N` with the module input first, of cohomological degree `-n - 1`; the
+component with no algebra inputs is the unary component. The homotopy equation in these
+components is `TauCeti.AInfinityRightModuleHom.Homotopy.componentEquation`.
+
 ## Main definitions
 
 * `TauCeti.AInfinityRightModuleHom.Homotopy`: a homotopy of right `A∞` module morphisms.
 * `TauCeti.AInfinityRightModuleHom.Homotopy.taylor`: its suspended Taylor map.
 * `TauCeti.AInfinityRightModuleHom.Homotopy.linearHomotopy`: its unary component.
+* `TauCeti.AInfinityRightModuleHom.Homotopy.component`: its unsuspended component with `n` algebra
+  inputs.
 * `TauCeti.AInfinityRightModuleHom.Homotopy.ofBarHomotopy`: construction from a homogeneous
   comodule morphism satisfying the suspended component equation.
 
@@ -44,6 +51,7 @@ public section
 noncomputable section
 
 open scoped TensorProduct
+open _root_.MultilinearMap (evalNat suspExp)
 
 namespace TauCeti
 
@@ -396,6 +404,116 @@ theorem barMap_compLeft (h : Homotopy f g) (l : AInfinityRightModuleHom LL MM) :
 theorem taylor_compLeft (h : Homotopy f g) (l : AInfinityRightModuleHom LL MM) :
     (h.compLeft l).taylor = h.taylor ∘ₗ l.barMap := by
   simp only [taylor_def, barMap_compLeft, LinearMap.comp_assoc]
+
+@[simp]
+theorem taylor_symm (h : Homotopy f g) : h.symm.taylor = -h.taylor := by
+  rw [taylor_def, barMap_symm, LinearMap.comp_neg, taylor_def]
+
+@[simp]
+theorem taylor_trans (h : Homotopy f g) (h' : Homotopy g k) :
+    (h.trans h').taylor = h.taylor + h'.taylor := by
+  rw [taylor_def, barMap_trans, LinearMap.comp_add, taylor_def, taylor_def]
+
+/-! ### Unsuspended components -/
+
+/-- The unsuspended component of a module homotopy with `n` algebra inputs: the module-first
+unsuspension `TauCeti.AInfinityRightModule.unsuspend` of the restriction of its Taylor map to
+`sM ⊗ (sA)^⊗n`. It has total arity `n + 1`, with the module input first, and cohomological degree
+`-n - 1` (`TauCeti.AInfinityRightModuleHom.Homotopy.component_mem_piece`). -/
+noncomputable def component (h : Homotopy f g) (n : ℕ) :
+    M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N :=
+  AInfinityRightModule.unsuspend MM.grading AA.grading n
+    (h.taylor ∘ₗ (TensorWords.of R A n).lTensor M)
+
+/-- The unsuspended component evaluates the Taylor map on Koszul-twisted inputs. -/
+theorem component_apply (h : Homotopy f g) (n : ℕ) (x : M) (a : Fin n → A) :
+    h.component n x a =
+      h.taylor (MM.grading.koszulTwist n x ⊗ₜ[R]
+        TensorWords.of R A n (PiTensorProduct.tprod R fun i ↦
+          AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))) := by
+  rw [component, AInfinityRightModule.unsuspend_apply, LinearMap.comp_apply,
+    LinearMap.lTensor_tmul]
+
+/-- On a pure bar word, the Taylor map evaluates the unsuspended component on Koszul-twisted
+inputs. -/
+theorem taylor_tmul_of_tprod (h : Homotopy f g) (n : ℕ) (x : M) (a : Fin n → A) :
+    h.taylor (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+      h.component n (MM.grading.koszulTwist n x)
+        fun i ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i) := by
+  have e := AInfinityRightModule.apply_tmul_tprod_eq_unsuspend MM.grading AA.grading n
+    (h.taylor ∘ₗ (TensorWords.of R A n).lTensor M) x a
+  rwa [LinearMap.comp_apply, LinearMap.lTensor_tmul] at e
+
+/-- On homogeneous inputs, the Taylor map is the unsuspended component multiplied by the Koszul
+sign of suspending the module input and all algebra inputs. -/
+theorem taylor_tmul_of_tprod_of_mem (h : Homotopy f g) (n : ℕ) {x : M} {e : ℤ}
+    (hx : x ∈ MM.grading.piece e) (d : ℕ → ℤ) (a : ℕ → A)
+    (ha : ∀ i < n, a i ∈ AA.grading.piece (d i)) :
+    h.taylor (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ a i)) =
+      negOnePowCast R (n * e + suspExp n d) • evalNat (h.component n x) a := by
+  have e := AInfinityRightModule.apply_tmul_tprod_of_mem MM.grading AA.grading n
+    (h.taylor ∘ₗ (TensorWords.of R A n).lTensor M) hx d a ha
+  rwa [LinearMap.comp_apply, LinearMap.lTensor_tmul] at e
+
+/-- The component with no algebra inputs is the unary component. -/
+@[simp]
+theorem component_zero_apply (h : Homotopy f g) (x : M) (a : Fin 0 → A) :
+    h.component 0 x a = h.linearHomotopy x := by
+  have hone : TensorWords.of R A 0 (PiTensorProduct.tprod R fun i ↦
+      AA.grading.koszulTwist ((0 : ℕ) - 1 - i) (a i)) = 1 := by
+    rw [TensorWords.of_tprod_eq_subword, TensorWords.subword_length_zero R _ le_rfl]
+  rw [component_apply, hone, Nat.cast_zero, InternalGrading.koszulTwist_zero, LinearMap.id_apply,
+    linearHomotopy_apply]
+
+/-- The component with `n` algebra inputs has cohomological degree `-n - 1`. -/
+theorem component_mem_piece (h : Homotopy f g) (n : ℕ) {x : M} {e : ℤ}
+    (hx : x ∈ MM.grading.piece e) (a : Fin n → A) (d : Fin n → ℤ)
+    (ha : ∀ i, a i ∈ AA.grading.piece (d i)) :
+    h.component n x a ∈ NN.grading.piece (e + ∑ i, d i - n - 1) := by
+  have hc := AInfinityRightModule.unsuspend_mem_piece MM.grading AA.grading
+    (GN := NN.grading.shift 1) n (F := h.taylor ∘ₗ (TensorWords.of R A n).lTensor M) (-1)
+    (fun {y p} hy b db hb ↦ by
+      rw [LinearMap.comp_apply, LinearMap.lTensor_tmul]
+      refine h.isHomogeneous_taylor.map_mem ?_
+      rw [AInfinityRightModule.barGrading_piece]
+      exact InternalGrading.tmul_mem_tensorProduct _ _ hy
+        (by simpa only [TensorWords.grading_piece] using
+          TensorWords.mem_gradedPiece_of_tprod _ b db hb)) hx a d ha
+  -- Reading the output in the unshifted grading of `N` adds one to its degree.
+  rwa [InternalGrading.shift_piece, show e + ∑ i, d i - n + (-1 - 1) + 1 = e + ∑ i, d i - n - 1 by
+    ring, ← component] at hc
+
+/-- Homotopies between fixed morphisms are determined by their unsuspended components. -/
+@[ext]
+theorem ext_component {h h' : Homotopy f g} (e : ∀ n, h.component n = h'.component n) :
+    h = h' := by
+  refine ext (TensorProduct.ext' fun x w ↦ ?_)
+  have hx : h.taylor ∘ₗ TensorProduct.mk R M (TensorWords R A) x =
+      h'.taylor ∘ₗ TensorProduct.mk R M (TensorWords R A) x :=
+    DirectSum.linearMap_ext R fun n ↦ PiTensorProduct.ext <| MultilinearMap.ext fun a ↦ by
+      simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
+        TensorProduct.mk_apply, ← TensorWords.of_def, taylor_tmul_of_tprod, e n]
+  exact LinearMap.congr_fun hx w
+
+@[simp]
+theorem component_refl (f : AInfinityRightModuleHom MM NN) (n : ℕ) :
+    (refl f).component n = 0 := by
+  ext x a
+  rw [component_apply, taylor_refl, LinearMap.zero_apply, LinearMap.zero_apply,
+    _root_.zero_apply]
+
+@[simp]
+theorem component_symm (h : Homotopy f g) (n : ℕ) : h.symm.component n = -h.component n := by
+  ext x a
+  rw [component_apply, taylor_symm, LinearMap.neg_apply, LinearMap.neg_apply,
+    _root_.neg_apply, component_apply]
+
+@[simp]
+theorem component_trans (h : Homotopy f g) (h' : Homotopy g k) (n : ℕ) :
+    (h.trans h').component n = h.component n + h'.component n := by
+  ext x a
+  rw [component_apply, taylor_trans, LinearMap.add_apply, LinearMap.add_apply,
+    _root_.add_apply, component_apply, component_apply]
 
 end Homotopy
 

@@ -499,7 +499,7 @@ theorem isInvariant_anharmonicGroup (h6 : (6 : R) ∈ nonZeroDivisors R) :
   -- Since `6` is a nonzerodivisor, `a` itself lies in `R[u]`.
   have h6' : (6 : R[X]) ∈ nonZeroDivisors R[X] :=
     mem_nonZeroDivisors_of_coeff_mem 0 (by simpa using h6)
-  exact pb.exists_algebraMap_eq_of_algebraMap_eq_smul h6' hc
+  exact (pb.smul_mem_range_algebraMap_iff h6').mp ⟨c, hc⟩
 
 end anharmonic
 

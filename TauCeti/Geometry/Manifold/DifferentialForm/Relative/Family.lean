@@ -137,10 +137,7 @@ theorem exists_isSmoothForm_mextDeriv_mpullback_prodMk_eq_sub {r : ℕ∞} (hr :
         ← mpullback_comp hιt (hG.mdifferentiable (by simp)), hGι,
         mpullback_comp (hh.mdifferentiable (by simp)) hι]
     -- The homotopy formula for `h` and the closed slice `η_p`.
-    have key := mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv
-      (hh.of_le h2) (hθ.of_le hr')
-    rw [hclosed p, mpullback_zero, homotopyOperator_zero, add_zero] at key
-    rw [hslice, key]
+    rw [hslice, mextDeriv_homotopyOperator_mpullback (hh.of_le h2) (hθ.of_le hr') (hclosed p)]
   · exact homotopyOperator_mpullback_apply_eq_zero (y := (p, y)) (fun t ↦ by simp [G, hx t]) η
 
 /-! ### Transport to a tube -/

@@ -23,6 +23,8 @@ are the cycles of `K` in degree `n + i`. It also states the naturality of Mathli
 * `CochainComplex.exactAt_shift_iff`: `K⟦n⟧` is exact at `i` iff `K` is exact at `n + i`.
 * `CochainComplex.acyclic_shift_iff`: `K⟦n⟧` is acyclic iff `K` is.
 * `CochainComplex.shiftCyclesIso`: the isomorphism `(K⟦n⟧).cycles i ≅ K.cycles (n + i)`.
+* `CochainComplex.homologyπ_homologyFunctor_shiftIso_hom_app`: the identification
+  `(K⟦n⟧).homology i ≅ K.homology (n + i)` on homology classes of cycles.
 * `CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app`: naturality of
   `(K⟦n⟧).homology i ≅ K.homology (n + i)` in `K`.
 -/
@@ -81,6 +83,22 @@ lemma shiftCyclesIso_hom_naturality {L : CochainComplex C ℤ} (φ : K ⟶ L) (n
   rw [← cancel_mono (L.iCycles i')]
   obtain rfl : i' = i + n := by lia
   simp [CochainComplex.shiftFunctor_map_f']
+
+/-- The identification `(K⟦n⟧).homology i ≅ K.homology i'` of the shift sequence of the homology
+functor sends the class of a cycle of `K⟦n⟧` in degree `i` to the class of the corresponding cycle
+of `K` in degree `i' = n + i` (`CochainComplex.shiftCyclesIso`). -/
+@[reassoc (attr := simp)]
+lemma homologyπ_homologyFunctor_shiftIso_hom_app (n i i' : ℤ) (hi : n + i = i') :
+    (K⟦n⟧).homologyπ i ≫
+        ((HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso n i i' hi).hom.app
+          K =
+      (K.shiftCyclesIso n i i' hi).hom ≫ K.homologyπ i' :=
+  -- The identification is the map on homology induced by `shiftShortComplexFunctorIso`
+  -- (`CochainComplex.ShiftSequence.shiftIso_hom_app`), and the homology class of a cycle is
+  -- natural for maps of short complexes.
+  ((congrArg _ (ShiftSequence.shiftIso_hom_app n i i' hi K)).trans
+    (ShortComplex.homologyπ_naturality _)).trans
+      (congrArg (· ≫ _) (shiftCyclesIso_hom K n i i' hi).symm)
 
 /-- The identification `(K⟦n⟧).homology i ≅ K.homology i'` of the shift sequence of the homology
 functor is natural in the complex. The shifted homology functor

@@ -770,7 +770,7 @@ noncomputable def faceEquivOrbitRelQuotient (hi : IsIntegralLattice i) (hσ : Is
       exact Quotient.exact' h
     exact (existsUnique_face_mem_affineConeOrbit hi hσ _).unique
       (distinguishedPoint_mem_affineConeOrbit hi F) hFG, fun q ↦ by
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h x =>
       obtain ⟨F, hF, -⟩ := existsUnique_face_mem_affineConeOrbit hi hσ x
       rw [affineConeOrbit_eq_orbit hi hσ F] at hF

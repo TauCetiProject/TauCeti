@@ -69,8 +69,16 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   `MvPowerSeries.hasSubst_of_constantCoeff_zero`.
 * `Matrix.hasSubst_toMvPolynomial`: matrix rows give a valid linear substitution when there
   are finitely many rows and columns, by `Matrix.toMvPolynomial_constantCoeff`.
+* `MvPowerSeries.map_subst_toMvPolynomial`: mapping coefficients in a matrix substitution maps
+  both the series and the matrix.
 * `MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero` : substituting a family of series
   without constant term preserves the constant coefficient.
+* `MvPowerSeries.constantCoeff_subst_mem` : the constant coefficients of substitutions of series
+  over `R` lie in an `R`-subalgebra containing the constant coefficients of the substituted family.
+* `MvPowerSeries.powerSeries_subst_mem_range_substAlgHom` : a one-variable series over `R`
+  composed with one of the substituted series lies in the image of `substAlgHom`.
+* `MvPowerSeries.hasSubst_powerSeries_subst` : pulling a substitutable one-variable series back
+  along finitely many substitutable series gives a substitutable family.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
   for the two variables indexed by `Fin 2`.
 * `MvPowerSeries.eval₂_subst_finTwo` : evaluating `G(x, y)` is evaluating `G` at the values of
@@ -78,6 +86,11 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
 * `MvPowerSeries.powerSeriesSubst_subst_finTwo_eq_add` : a series `g` with
   `g(G(X, Y)) = g(X) + g(Y)` satisfies `g(G(x, y)) = g(x) + g(y)` for substitutable `x, y`.
 * `MvPowerSeries.finTwo_X_eq_X` : the pair `![X 0, X 1]` is the family of variables `X`.
+* `MvPowerSeries.HasSubst.of_X_dvd` : a family with each `a i` divisible by `X i` is a
+  substitution.
+* `MvPowerSeries.hasSubst_update_X_zero` : setting `X i = 0` is a substitution.
+* `MvPowerSeries.coeff_subst_update_X_zero` : setting `X i = 0` keeps the coefficients at every
+  exponent without `X i`.
 * `MvPowerSeries.coeff_subst_X_zero`, `MvPowerSeries.coeff_subst_zero_X` : the coefficients of
   `f(X, 0)` and `f(0, Y)` are the coefficients of the pure powers of `X` and of `Y` in `f(X, Y)`.
 * `MvPowerSeries.coeff_subst_X_smul_X` : the `n`-th coefficient of `f(X, t X)` is
@@ -168,6 +181,17 @@ theorem hasSubst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Finite σ] [Fint
 end Matrix
 
 namespace MvPowerSeries
+
+/-- Mapping the coefficients of a matrix substitution maps both the series and the matrix. -/
+theorem map_subst_toMvPolynomial {σ η R S : Type*} [Finite σ] [Fintype η]
+    [CommRing R] [CommRing S] (f : R →+* S) (F : MvPowerSeries σ R) (A : Matrix σ η R) :
+    map f (F.subst (fun x ↦ (A.toMvPolynomial x : MvPowerSeries η R))) =
+      (map f F).subst (fun x ↦ ((A.map f).toMvPolynomial x : MvPowerSeries η S)) := by
+  rw [map_subst A.hasSubst_toMvPolynomial]
+  congr 1
+  funext x
+  ext n
+  simp only [Matrix.toMvPolynomial_map, coeff_map, MvPolynomial.coeff_coe, MvPolynomial.coeff_map]
 
 open WithPiTopology
 
@@ -351,6 +375,36 @@ theorem constantCoeff_subst_of_constantCoeff_zero {O O' : Type*} [CommRing O] [C
       exact Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hi) (by
         rw [map_pow, ha', zero_pow hi])
     rw [this, smul_zero]
+
+/-- If the constant coefficients of the substituted series lie in an `R`-subalgebra `A` of `S`,
+then so does the constant coefficient of any substitution `H(a)` of a series `H` over `R`. -/
+theorem constantCoeff_subst_mem {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {σ' τ' : Type*} {a : σ' → MvPowerSeries τ' S} (ha : HasSubst a) {A : Subalgebra R S}
+    (ha₀ : ∀ j, constantCoeff (a j) ∈ A) (H : MvPowerSeries σ' R) :
+    constantCoeff (subst a H) ∈ A := by
+  have hfin := coeff_subst_finite ha H (0 : τ' →₀ ℕ)
+  simp only [coeff_zero_eq_constantCoeff_apply] at hfin
+  rw [constantCoeff_subst ha, finsum_eq_sum _ hfin]
+  refine A.sum_mem fun e _ ↦ ?_
+  rw [Algebra.smul_def, map_finsuppProd]
+  exact mul_mem (A.algebraMap_mem _) (A.prod_mem fun j _ ↦ by
+    simpa only [map_pow] using pow_mem (ha₀ j) (e j))
+
+/-- The composite `G(a j)` of a one-variable series `G` over `R` with one of the substituted
+series lies in the image of substitution: it is the substitution of `G(X j)`. -/
+theorem powerSeries_subst_mem_range_substAlgHom {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {σ' τ' : Type*} {a : σ' → MvPowerSeries τ' S} (ha : HasSubst a) (j : σ')
+    (G : PowerSeries R) : PowerSeries.subst (a j) G ∈ (substAlgHom (R := R) ha).range :=
+  (AlgHom.mem_range _).mpr ⟨PowerSeries.subst (X j) G, by
+    rw [substAlgHom_apply, subst_powerSeriesSubst ha (PowerSeries.HasSubst.X j), subst_X ha]⟩
+
+/-- Pulling a substitutable one-variable series `y` back along finitely many substitutable series
+`b j` gives a substitutable family `y(b j)`. -/
+theorem hasSubst_powerSeries_subst {S : Type*} [CommRing S] {σ' τ' : Type*} [Finite σ']
+    {b : σ' → MvPowerSeries τ' S} {y : PowerSeries S} (hy : PowerSeries.HasSubst y)
+    (hb : ∀ j, PowerSeries.HasSubst (b j)) : HasSubst fun j ↦ PowerSeries.subst (b j) y :=
+  hasSubst_of_constantCoeff_nilpotent fun j ↦ by
+    simpa only [PowerSeries.coe_substAlgHom] using hy.comp (hb j)
 
 section FinTwo
 
@@ -616,8 +670,8 @@ theorem coeff_subst_mem_span {f : MvPowerSeries σ O} {a : σ → MvPowerSeries 
 
 /-- The coefficients of `H(a) - H(b)` are the sums of the coefficients of `H` times those of the
 differences `aᵈ - bᵈ` of monomials. -/
-theorem coeff_subst_sub_subst {H : MvPowerSeries σ O} {a b : σ → MvPowerSeries τ O}
-    (ha : HasSubst a) (hb : HasSubst b) (e : τ →₀ ℕ) :
+theorem coeff_subst_sub_subst {S : Type*} [CommRing S] [Algebra O S] {H : MvPowerSeries σ O}
+    {a b : σ → MvPowerSeries τ S} (ha : HasSubst a) (hb : HasSubst b) (e : τ →₀ ℕ) :
     coeff e (H.subst a - H.subst b) = ∑ᶠ d, coeff d H •
       coeff e ((d.prod fun i k ↦ a i ^ k) - d.prod fun i k ↦ b i ^ k) := by
   simp_rw [map_sub, smul_sub]
@@ -705,6 +759,35 @@ theorem eval₂_subst_finTwo {x y : MvPowerSeries σ O} (hx : PowerSeries.HasSub
   fin_cases s <;> rfl
 
 end EvalFinTwo
+
+/-- A family `a` with each `a i` divisible by the variable `X i` is substitutable. -/
+theorem HasSubst.of_X_dvd {R : Type*} [CommRing R] {a : σ → MvPowerSeries σ R}
+    (ha : ∀ i, X i ∣ a i) : HasSubst a := by
+  choose q hq using ha
+  exact funext hq ▸ HasSubst.X.mul_right q
+
+/-- Setting `X i = 0` scales the variables by the indicator of the other variables. -/
+private theorem update_X_zero_eq_smul_X {R : Type*} [CommRing R] [DecidableEq σ] (i : σ) :
+    Function.update (X : σ → MvPowerSeries σ R) i 0 = Function.update (1 : σ → R) i 0 • X := by
+  funext s
+  by_cases hs : s = i <;> simp [Function.update, hs]
+
+/-- Setting `X i = 0` is a substitution. -/
+theorem hasSubst_update_X_zero {R : Type*} [CommRing R] [DecidableEq σ] (i : σ) :
+    HasSubst (Function.update (X : σ → MvPowerSeries σ R) i 0) := by
+  rw [update_X_zero_eq_smul_X]
+  exact HasSubst.smul_X _
+
+/-- Setting `X i = 0` in a power series keeps its coefficients at the exponents without `X i`. -/
+theorem coeff_subst_update_X_zero {R : Type*} [CommRing R] [DecidableEq σ] {i : σ}
+    (f : MvPowerSeries σ R) {n : σ →₀ ℕ} (hn : n i = 0) :
+    coeff n (subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f) = coeff n f := by
+  -- setting `X i = 0` is rescaling by the indicator of the other variables
+  have hr : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f =
+      rescale (Function.update (1 : σ → R) i 0) f := by
+    rw [rescale_eq_subst, update_X_zero_eq_smul_X]
+  rw [hr, coeff_rescale, Finsupp.prod, Finset.prod_eq_one fun s hs ↦ ?_, one_mul]
+  rw [Function.update_of_ne (by rintro rfl; simp_all), Pi.one_apply, one_pow]
 
 end MvPowerSeries
 

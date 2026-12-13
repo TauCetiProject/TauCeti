@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere

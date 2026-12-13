@@ -55,7 +55,7 @@ theorem smoothSections_comap_atlasLinearEquiv (hα : α ≤ 1) (hn : (k : WithTo
     (smoothSections B k α).comap (atlasLinearEquiv A B k α hα hn).toLinearMap =
       smoothSections A k α :=
   Submodule.ext fun w ↦ by
-    simp only [Submodule.mem_comap, mem_smoothSections_iff, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_comap, mem_smoothSections_iff, LinearEquiv.coe_toLinearMap,
       toSection_atlasLinearEquiv]
 
 /-- The linear identification of the Hölder spaces of two atlases carries the smooth sections for
@@ -86,7 +86,7 @@ theorem atlasEquiv_mem_littleHolder_iff (hα : α ≤ 1) (hn : (k : WithTop ℕ�
     {w : HolderSection A k α} :
     atlasEquiv A B k α hα hn w ∈ littleHolder B k α ↔ w ∈ littleHolder A k α := by
   rw [← littleHolder_comap_atlasEquiv hα hn (A := A) (B := B), Submodule.mem_comap,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- **Atlas independence of the little Hölder space of sections.** For a `Cⁿ` vector bundle with
 complete model fibre, `k + 1 ≤ n` and `α ≤ 1`, the identification of the Hölder spaces

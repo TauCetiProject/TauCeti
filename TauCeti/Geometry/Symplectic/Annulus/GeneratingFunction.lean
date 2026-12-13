@@ -400,6 +400,12 @@ theorem hasFDerivAt_affineShear (a c : ℝ) (q : ℝ × ℝ) :
         (ContinuousLinearMap.snd ℝ ℝ ℝ)) q :=
   ((hasFDerivAt_fst.add_const a).add (hasFDerivAt_snd.const_mul c)).prodMk hasFDerivAt_snd
 
+/-- The affine shear `(x, y) ↦ (x + a + c y, y)` preserves area. -/
+theorem det_fderiv_affineShear (a c : ℝ) (q : ℝ × ℝ) :
+    (fderiv ℝ (fun q : ℝ × ℝ ↦ (q.1 + a + c * q.2, q.2)) q).det = 1 := by
+  rw [(hasFDerivAt_affineShear a c q).fderiv, ContinuousLinearMap.det, LinearMap.det_finTwoProd]
+  simp
+
 /-- The generating function of the affine shear `(x, y) ↦ (x + a + c y, y)` is `c y² / 2`. -/
 theorem stripGeneratingFunction_affineShear (a c : ℝ) (p : ℝ × ℝ) :
     stripGeneratingFunction (fun q : ℝ × ℝ ↦ (q.1 + a + c * q.2, q.2)) p = c * p.2 ^ 2 / 2 := by
@@ -418,14 +424,10 @@ theorem hasFDerivAt_affineShear_generatingFunction {a c : ℝ} (hc : c ≠ 0) (x
       (y • ContinuousLinearMap.snd ℝ ℝ ℝ - y • ContinuousLinearMap.fst ℝ ℝ ℝ)
       (x, x + a + c * y) := by
   have hF : ContDiff ℝ 2 fun q : ℝ × ℝ ↦ (q.1 + a + c * q.2, q.2) := by fun_prop
-  have hdet (q : ℝ × ℝ) : (fderiv ℝ (fun q : ℝ × ℝ ↦ (q.1 + a + c * q.2, q.2)) q).det = 1 := by
-    rw [(hasFDerivAt_affineShear a c q).fderiv, ContinuousLinearMap.det,
-      LinearMap.det_finTwoProd]
-    simp
   have htwist : (fderiv ℝ (fun q : ℝ × ℝ ↦ (q.1 + a + c * q.2, q.2)) (x, y) (0, 1)).1 ≠ 0 := by
     simpa [(hasFDerivAt_affineShear a c _).fderiv] using hc
   refine hasFDerivAt_of_eventuallyEq_stripGeneratingFunction (fun _ _ ↦ hF.contDiffAt) rfl
-    (fun t _ ↦ hdet _) htwist
+    (fun t _ ↦ det_fderiv_affineShear a c _) htwist
     (Eventually.of_forall fun q ↦ ?_)
   rw [Function.comp_apply, stripTwistCoord_apply, stripGeneratingFunction_affineShear]
   field_simp

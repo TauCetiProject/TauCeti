@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Lemmas
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.Pi
 public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import Mathlib.Tactic.LinearCombination
@@ -43,6 +44,8 @@ of Mathlib's `WittVector.surjective_fontaineTheta`, in the form of
 * `TauCeti.surjective_pow_modP_of_frobeniusModPow_surjective`,
   `TauCeti.surjective_frobenius_modP_of_frobeniusModPow_surjective`: surjective relative Frobenius
   `A ⧸ (π) → A ⧸ (π ^ p)` implies surjectivity of the `p`-th power map (Frobenius) on `ModP A p`.
+* `TauCeti.frobeniusModPow_adicCompletion_bijective_iff`: the relative Frobenius of the
+  `π`-adic completion of `A`, which need not be complete, is bijective exactly when that of `A` is.
 
 ## References
 
@@ -162,5 +165,31 @@ theorem surjective_frobenius_modP_of_frobeniusModPow_surjective [IsHausdorff (Id
     (hs : Function.Surjective (frobeniusModPow p h)) :
     Function.Surjective (frobenius (ModP A p) p) := by
   simpa only [← frobenius_def] using surjective_pow_modP_of_frobeniusModPow_surjective hs
+
+open Ideal in
+/-- **Relative Frobenius of a principal-adic completion.** Let `Â` be the `π`-adic completion of
+`A` and `π'` the image of `π` in `Â`. Reduction identifies `A ⧸ π ^ n` with `Â ⧸ π' ^ n`
+(`AdicCompletion.quotientMap_algebraMap_bijective`), compatibly with `[x] ↦ [x ^ p]`
+(`frobeniusModPow_comp_quotientMap`), so the relative Frobenius `Â ⧸ π' → Â ⧸ π' ^ p` is bijective
+exactly when `A ⧸ π → A ⧸ π ^ p` is. -/
+theorem frobeniusModPow_adicCompletion_bijective_iff (h : π ^ p ∣ (p : A))
+    (h' : algebraMap A (AdicCompletion (span {π}) A) π ^ p ∣ (p : AdicCompletion (span {π}) A)) :
+    Function.Bijective (frobeniusModPow p h') ↔ Function.Bijective (frobeniusModPow p h) := by
+  set f := algebraMap A (AdicCompletion (span {π}) A)
+  -- `quotientMap_algebraMap_bijective` is stated for the quotients by `span {π} ^ n` and
+  -- `(span {π}).map f ^ n`; `hq` restates it up to equality of ideals, so that it applies to the
+  -- quotients by `span {π ^ n}` and `span {f π ^ n}` through which `frobeniusModPow` is defined.
+  have hq (n : ℕ) {K : Ideal A} {L : Ideal (AdicCompletion (span {π}) A)}
+      (hK : K = span {π} ^ n) (hL : L = (span {π}).map f ^ n) {H : K ≤ L.comap f} :
+      Function.Bijective (quotientMap L f H) := by
+    subst hK hL
+    exact AdicCompletion.quotientMap_algebraMap_bijective (Submodule.fg_span_singleton π) n
+  have hmap (n : ℕ) : span {f π ^ n} = (span {π}).map f ^ n := by
+    rw [map_span, Set.image_singleton, span_singleton_pow]
+  rw [← Function.Bijective.of_comp_iff _ (hq 1 (pow_one _).symm (by rw [← hmap, pow_one])),
+    ← RingHom.coe_comp, frobeniusModPow_comp_quotientMap h f h', RingHom.coe_comp,
+    Function.Bijective.of_comp_iff' (hq p (span_singleton_pow π p).symm (hmap p))]
+  -- The remaining goal is the inclusion `(π) ≤ f⁻¹ (π')` defining the first quotient map.
+  exact span_singleton_le_comap_span_singleton f π
 
 end TauCeti

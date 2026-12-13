@@ -298,7 +298,7 @@ theorem _root_.LieIdeal.exists_envelopingIdeal_pow_le_of_forall_isNilpotent
     intro m
     rw [LieModule.toEnd_apply_apply, LieIdeal.coe_bracket_of_module,
       UniversalEnvelopingAlgebra.asLieRingModule_bracket, Algebra.coe_lmul_eq_mul]
-    induction m using Quotient.inductionOn' with
+    induction m using Quotient.inductionOn with
     | _ m =>
       rw [LinearMap.mul_apply']
       exact

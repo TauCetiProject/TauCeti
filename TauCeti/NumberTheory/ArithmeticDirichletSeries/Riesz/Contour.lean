@@ -44,16 +44,13 @@ private lemma analyticAt_ofReal_cpow {y : ℝ} (hy : 0 < y) (s : ℂ) :
 private lemma perronRiesz_integrand_residue {F : ℂ → ℂ} {y : ℝ} (hy : 0 < y)
     (hF : AnalyticAt ℂ F 1) :
     let f := fun s : ℂ ↦ F s * ((y : ℂ) ^ s / (s * (s - 1)))
-    MeromorphicAt f 1 ∧ Contour.residue f 1 = F 1 * y := by
+    Contour.residue f 1 = F 1 * y := by
   let g := fun s : ℂ ↦ F s * ((y : ℂ) ^ s / s)
   have hg : AnalyticAt ℂ g 1 := hF.mul ((analyticAt_ofReal_cpow hy 1).div analyticAt_id one_ne_zero)
   have heq (s : ℂ) : F s * ((y : ℂ) ^ s / (s * (s - 1))) = g s / (s - 1) := by
     simp [g, div_mul_eq_div_div, mul_div_assoc]
-  refine ⟨?_, ?_⟩
-  · simp_rw [heq]
-    exact hg.meromorphicAt.div (analyticAt_id.sub analyticAt_const).meromorphicAt
-  · simpa [g, cpow_one] using
-      Contour.residue_eq_of_eventuallyEq_div_sub hg (Filter.Eventually.of_forall heq)
+  simpa [g, cpow_one] using
+    Contour.residue_eq_of_eventuallyEq_div_sub hg (Filter.Eventually.of_forall heq)
 
 /-- **Finite-height Perron–Riesz shift.** If a Dirichlet series on `Re s = c` has a holomorphic
 continuation `F` to the rectangle down to `Re s = σ`, with `0 < σ < 1 < c`, its first Riesz sum
@@ -88,12 +85,12 @@ theorem rieszSum_eq_residue_add_contour {a : ℕ → ℂ} {F : ℂ → ℂ} {y �
     rw [hline, perronRieszKernel_def]
   have hint := (integrable_LSeries_mul_perronRieszKernel a hy.le
     (zero_lt_one.trans hc).ne' (ne_of_gt hc)).congr (Filter.Eventually.of_forall heq)
-  obtain ⟨hmer, hres⟩ := perronRiesz_integrand_residue hy
+  have hres := perronRiesz_integrand_residue hy
     (hFd.analyticAt ((isOpen_Ioo.reProdIm isOpen_Ioo).mem_nhds h1))
   have hshift := Contour.integral_vertical_eq_uShaped_symm_add_two_pi_mul_sum_residue
     (P := {1}) (hσ₁.trans hc).le hT.le (by simpa using h1)
     (by simpa only [Finset.coe_singleton] using hfc)
-    (by simpa only [Finset.coe_singleton] using hfd) (by simpa using hmer) hint
+    (by simpa only [Finset.coe_singleton] using hfd) hint
   rw [Finset.sum_singleton, hres] at hshift
   have hsum := inv_mul_integral_LSeries_mul_perronRieszKernel_eq_rieszSum hy.le hc ha
   simp_rw [heq] at hsum

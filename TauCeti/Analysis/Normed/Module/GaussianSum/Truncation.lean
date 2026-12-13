@@ -52,7 +52,7 @@ theorem integral_norm_sq_truncVec_le [DecidableEq ι] (y : ι → Y) {t : ℝ} (
       (stdGaussian (EuclideanSpace ℝ ι)) := by
     simpa only [gaussianSumCLM_apply] using
       ((gaussianSumCLM y).memLp_comp_truncVec t (by simp)).integrable_norm_pow two_ne_zero
-  rw [Probability.integral_eq_integral_expect_signFlip hint]
+  rw [Probability.integral_eq_integral_expect_sign hint]
   refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ Finset.expect_nonneg fun _ _ ↦
     sq_nonneg _) (integrable_const ((t * rademacherSecondMoment y) ^ 2))
     (ae_of_all _ fun g ↦ ?_)).trans_eq (by simp)
@@ -62,7 +62,7 @@ theorem integral_norm_sq_truncVec_le [DecidableEq ι] (y : ι → Y) {t : ℝ} (
   refine h.trans_eq' (Finset.expect_congr rfl fun ε _ ↦ ?_)
   congr 2
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Probability.truncVec_signFlip, smul_assoc]
+  rw [Probability.truncVec_sign, smul_assoc]
 
 /-- The `L²` Minkowski triangle inequality splits `G₂(y)` into its truncated and tail parts. -/
 theorem gaussianSecondMoment_le_truncVec_add_tailVec (y : ι → Y) (t : ℝ) :

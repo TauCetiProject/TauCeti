@@ -21,6 +21,8 @@ of `W₁` and `W₂`. Then `e` is a vacuum for the image of `μ₁ × μ₂`, wh
 which `e` is a vacuum, and the tensor product `(v ⊗ w) (φ (x₁, x₂)) = v x₁ * w x₂` is a bounded
 bilinear map `M(β₁, e₁) × M(β₂, e₂) → M(β, e)`, multiplicative for norms and for `⟨·, ·⟩`,
 compatible with the Heisenberg operators and with the Weil representations of product actions.
+For a product action, the cocycle of a multiplier that is the product of multipliers of the two
+summands is the product of their cocycles.
 
 The product `β₁ ⊠ β₂` of two Heisenberg data (`TauCeti.HeisenbergDatum.prod`), with the product
 vacuum, is their orthogonal sum along the identity.
@@ -31,12 +33,16 @@ vacuum, is their orthogonal sum along the identity.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.prod`: the orthogonal sum structure of the product of two
   Heisenberg data.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul`: the tensor product of model vectors.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction`: the restriction of a model vector to
+  the second summand.
 
 ## Main results
 
 * `TauCeti.HeisenbergDatum.OrthogonalSum.isVacuum`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.measurePreserving_equiv`: the product vacuum and its
   measure.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.cocycle_eq_mul`: the cocycle of a product multiplier
+  is the product of the cocycles of the factors.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul_apply`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.norm_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.innerSL_tmul`,
@@ -44,6 +50,9 @@ vacuum, is their orthogonal sum along the identity.
   `TauCeti.HeisenbergDatum.OrthogonalSum.heisenbergRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`: the tensor product.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`: the restriction
+  to the second summand.
 
 ## Provenance
 
@@ -187,6 +196,40 @@ theorem integral_eq_integral_prod [β.IsVacuum μ e] [β₁.IsVacuum μ₁ e₁]
     ∫ x, f x ∂μ = ∫ x : W₁ × W₂, f (S.equiv x) ∂μ₁.prod μ₂ :=
   (S.measurePreserving_equiv.integral_comp' (f := S.equiv.toMeasurableEquiv) f).symm
 
+/-- The cocycle of a multiplier that is a product along an orthogonal sum is the product of the
+cocycles of the factors: if `g` acts on `W` as `(π₁ g, π₂ g)` on `W₁ × W₂` and
+`Δ g = Δ₁ (π₁ g) * Δ₂ (π₂ g)`, then `c g h = c₁ (π₁ g) (π₁ h) * c₂ (π₂ g) (π₂ h)`. -/
+theorem cocycle_eq_mul [β.IsVacuum μ e] [β₁.IsVacuum μ₁ e₁] [β₂.IsVacuum μ₂ e₂]
+    {G G₁ G₂ : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G W] [Group G₁]
+    [TopologicalSpace G₁] [DistribMulAction G₁ W₁] [Group G₂] [TopologicalSpace G₂]
+    [DistribMulAction G₂ W₂] (Δ : β.Multiplier μ G) (Δ₁ : β₁.Multiplier μ₁ G₁)
+    (Δ₂ : β₂.Multiplier μ₂ G₂) (π₁ : G →* G₁) (π₂ : G →* G₂)
+    (hΔ : ∀ g, Δ g = Δ₁ (π₁ g) * Δ₂ (π₂ g))
+    (h_smul : ∀ (g : G) (x : W₁ × W₂), g • S.equiv x = S.equiv (π₁ g • x.1, π₂ g • x.2))
+    (g h : G) :
+    Δ.cocycle e g h = Δ₁.cocycle e₁ (π₁ g) (π₁ h) * Δ₂.cocycle e₂ (π₂ g) (π₂ h) := by
+  let F₁ (a c : W₁) : ℂ :=
+    e₁ (π₁ h • a) * e₁ ((π₁ g * π₁ h) • c) * β₁ a c * e₁ (a + c)
+  let F₂ (b d : W₂) : ℂ :=
+    e₂ (π₂ h • b) * e₂ ((π₂ g * π₂ h) • d) * β₂ b d * e₂ (b + d)
+  have h_split (x y : W₁ × W₂) :
+      e (h • S.equiv x) * e ((g * h) • S.equiv y) * β (S.equiv x) (S.equiv y) *
+        e (S.equiv x + S.equiv y) = F₁ x.1 y.1 * F₂ x.2 y.2 := by
+    simp only [F₁, F₂, h_smul, ← map_add, S.vacuum_equiv, S.apply_equiv_equiv, map_mul,
+      Prod.fst_add, Prod.snd_add]
+    ring
+  -- Both integrals over `W` become integrals over `W₁ × W₂` of products, which split.
+  have h_int : ∫ x, ∫ y, e (h • x) * e ((g * h) • y) * β x y * e (x + y) ∂μ ∂μ =
+      (∫ a, ∫ c, F₁ a c ∂μ₁ ∂μ₁) * ∫ b, ∫ d, F₂ b d ∂μ₂ ∂μ₂ := by
+    rw [S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂), ← integral_prod_mul]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only
+    rw [S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂), ← integral_prod_mul]
+    exact integral_congr_ae (.of_forall fun y ↦ h_split x y)
+  rw [Multiplier.cocycle_def, Multiplier.cocycle_def, Multiplier.cocycle_def, h_int, hΔ g, hΔ h,
+    hΔ (g * h)⁻¹, map_inv, map_inv, map_mul, map_mul]
+  ring
+
 end Haar
 
 /-! ### The tensor product -/
@@ -326,6 +369,27 @@ theorem exists_restriction :
   rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.flip_apply, integrated_eq_smul,
     map_smul, _root_.smul_apply] at h
   exact h.symm
+
+/-- The *restriction* of a model vector to the second summand of an orthogonal sum: the
+bounded map `r` with `r u b = u (φ (0, b))`, whose existence is
+`TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`. -/
+def restriction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂ :=
+  (S.exists_restriction (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂)).choose
+
+/-- The restriction of a model vector to the second summand is evaluation along the second
+summand: `(r u) b = u (φ (0, b))`. -/
+@[simp]
+theorem restriction_apply (u : ReproducingModel β μ e) (b : W₂) :
+    S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u b = u (S.equiv (0, b)) :=
+  S.exists_restriction.choose_spec.1 u b
+
+/-- The integrated action of the first summand on a model vector is the tensor product of
+the integrated vector with the restriction of the vector to the second summand:
+`∫ v y • ϱ (φ (y, 0)) u dμ₁(y) = v ⊗ r u`. -/
+theorem integrated_eq_tmul_restriction (u : ReproducingModel β μ e) :
+    ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
+      S.tmul μ v (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) :=
+  S.exists_restriction.choose_spec.2 v u
 
 variable [LocallyCompactSpace W] [LocallyCompactSpace W₁] [LocallyCompactSpace W₂]
 

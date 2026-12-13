@@ -17,7 +17,8 @@ subobject (`imageSubobject_comp_eq_of_epi`). Hence precomposing with an epimorph
 whether a morphism factors through a subobject (`Subobject.factors_comp_iff_of_epi`), and the direct
 image of the image subobject of `f` along `g` is the image subobject of `f ≫ g`
 (`Subobject.exists_obj_imageSubobject`). The image subobject is the top subobject exactly for
-epimorphisms (`imageSubobject_eq_top_iff_epi`).
+epimorphisms (`imageSubobject_eq_top_iff_epi`). In any category, a monomorphism maps its source
+isomorphically onto its image subobject (`isIso_factorThruImageSubobject_of_mono`).
 -/
 
 public section
@@ -29,7 +30,16 @@ universe v u
 namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {X Y : C}
-  [Balanced C] [HasImages C] [HasEqualizers C]
+
+/-- A monomorphism maps its source isomorphically onto its image subobject. -/
+instance isIso_factorThruImageSubobject_of_mono (f : X ⟶ Y) [HasImage f] [Mono f] :
+    IsIso (factorThruImageSubobject f) := by
+  let g := Subobject.ofLEMk (imageSubobject f) f (imageSubobject_le_mk f f (𝟙 X) (by simp))
+  refine ⟨g, ?_, ?_⟩
+  · simp [← cancel_mono f, g]
+  · simp [← cancel_mono (imageSubobject f).arrow, g]
+
+variable [Balanced C] [HasImages C] [HasEqualizers C]
 
 /-- A morphism has full image exactly when it is an epimorphism. -/
 @[simp]

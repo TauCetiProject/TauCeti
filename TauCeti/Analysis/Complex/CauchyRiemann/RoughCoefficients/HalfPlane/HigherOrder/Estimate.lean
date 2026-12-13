@@ -316,6 +316,7 @@ private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp : 2 < p) (hq : 1 < q
       Cb * (↑(1 + Cp * (CM * M * M) * cσ + Cp * M * Ca + Ca) * A) by push_cast; ring]
   exact mul_le_mul_right (ENNReal.add_le_coe_mul hη'W₁ hDξ1) _
 
+omit [CompleteSpace V] in
 /-- **Assembling the two partial derivatives.** If `‖ξ‖_{L^q(U)} ≤ Ca A`, the tangential
 derivative is bounded by `cS A` and `S ξ - η` by `cσ A` in `W^{k+1,q}(W₂)` with `U ⊆ W₂`, and the
 normal derivative is `∂_t ξ = J (∂_s ξ + S ξ - η)` on `U` with `‖J‖_{W^{k+1,p}(W₂)} ≤ M`, then the

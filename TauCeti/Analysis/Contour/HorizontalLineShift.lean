@@ -55,7 +55,7 @@ theorem integral_horizontal_eq_of_norm_le {F : ℂ → ℂ} {a b : ℝ} (hab : a
     hFd.comp (differentiable_id.const_mul I).differentiableOn fun w hw ↦ by
       simpa only [I_mul_im, mem_ofPred_eq] using hw.1
   have h := integral_vertical_sub_eq_two_pi_mul_sum_residue_of_norm_le G hab ∅
-    (by simp) hcont hdiff (by simp) (hinteg b hb) (hinteg a ha) hB ?_
+    (by simp) hcont hdiff (hinteg b hb) (hinteg a ha) hB ?_
   · simpa only [hInt, Finset.sum_empty, mul_zero, sub_eq_zero] using h
   · filter_upwards [hbound] with T hT y hy
     have h := hT y hy

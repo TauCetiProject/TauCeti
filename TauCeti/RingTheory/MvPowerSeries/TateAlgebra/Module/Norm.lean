@@ -7,12 +7,16 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Basic
 import TauCeti.Analysis.Normed.Group.OpenMapping
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Gauss norms on module-valued restricted series
 
 The wrapper `IsRestrictedFamily.Gauss c E` equips the existing restricted families with the
-weighted supremum seminorm at every positive real polyradius. Coefficient projections are
+weighted supremum seminorm at every positive real polyradius.
+The Gauss seminorm is attained by `IsRestrictedFamily.Gauss.exists_norm_coeff_mul_prod_eq_norm`.
+For a nonzero Gauss seminorm, the set of attaining indices is finite by
+`IsRestrictedFamily.Gauss.finite_setOf_norm_coeff_mul_prod_eq_norm`. Coefficient projections are
 bounded, bounded maps of coefficient modules induce bounded maps of restricted families, and
 convolution by a scalar restricted series satisfies the Gauss norm inequality. These estimates
 equip module-valued series with the norm needed for bounded analytic operations and
@@ -20,6 +24,9 @@ presentations of coefficient modules. Bounded coefficient lifts give Gauss lifts
 norm bound, so the induced map is open and is a quotient map. This extends the
 coefficient-lifting argument of
 `TauCeti.MvPowerSeries.exists_restrictedMap_eq_and_norm_coeff_le` to module coefficients.
+
+The construction `Gauss.mapLinearMap` acts coefficientwise and inherits the identity,
+composition, and injectivity laws of bounded coefficient maps.
 
 Complete coefficient groups give complete restricted families. Every restricted family is the
 unconditional sum of its single coefficients, so its finite-support truncations converge to it
@@ -161,7 +168,7 @@ noncomputable def ofFinsupp (c : σ → ℝ) : ((σ →₀ ℕ) →₀ E) →ₗ
 @[simp]
 theorem ofFinsupp_apply (a : (σ →₀ ℕ) →₀ E) (t : σ →₀ ℕ) :
     ofFinsupp R c a t = a t := by
-  simp only [ofFinsupp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [ofFinsupp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     toAddSubgroupLinearEquiv_symm_apply, coe_ofFinsupp]
 
 variable {R}
@@ -178,6 +185,45 @@ theorem mapLinearMap_apply {F : Type*} [SeminormedAddCommGroup F] [Module R F]
     [IsBoundedSMul R F] (φ : E →ₗ[R] F) {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
     (a : Gauss c E) (t : σ →₀ ℕ) : mapLinearMap φ hφ a t = φ (a t) := by
   simp [mapLinearMap, IsRestrictedFamily.coe_mapLinearMap]
+
+/-- The coefficient map `LinearMap.id` with any valid bound induces the identity
+on Gauss families. -/
+@[simp]
+theorem mapLinearMap_id {C : ℝ}
+    (hC : ∀ e : E, ‖e‖ ≤ C * ‖e‖) :
+    mapLinearMap (c := c) (E := E) (LinearMap.id (R := R)) (C := C) hC =
+      LinearMap.id := by
+  apply LinearMap.ext
+  intro a
+  apply Gauss.ext
+  intro t
+  simp only [mapLinearMap_apply, LinearMap.id_apply]
+
+/-- The map on Gauss families induced by `ψ ∘ₗ φ` is the composite of the induced maps,
+for any bounds on `ψ`, `φ`, and `ψ ∘ₗ φ`. -/
+theorem mapLinearMap_comp {F G : Type*}
+    [SeminormedAddCommGroup F] [Module R F] [IsBoundedSMul R F]
+    [SeminormedAddCommGroup G] [Module R G] [IsBoundedSMul R G]
+    (ψ : F →ₗ[R] G) (φ : E →ₗ[R] F) {C₁ C₂ C₃ : ℝ}
+    (hψ : ∀ f, ‖ψ f‖ ≤ C₁ * ‖f‖) (hφ : ∀ e, ‖φ e‖ ≤ C₂ * ‖e‖)
+    (hψφ : ∀ e, ‖(ψ ∘ₗ φ) e‖ ≤ C₃ * ‖e‖) :
+    mapLinearMap (c := c) (ψ ∘ₗ φ) hψφ = (mapLinearMap ψ hψ).comp (mapLinearMap φ hφ) := by
+  apply LinearMap.ext
+  intro a
+  apply Gauss.ext
+  intro t
+  simp only [mapLinearMap_apply, LinearMap.comp_apply]
+
+/-- An injective bounded coefficient map `φ` induces an injective map on Gauss families. -/
+theorem mapLinearMap_injective {F : Type*} [SeminormedAddCommGroup F] [Module R F]
+    [IsBoundedSMul R F] {φ : E →ₗ[R] F} {C : ℝ} (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖)
+    (hinj : Function.Injective φ) : Function.Injective (mapLinearMap (c := c) φ hφ) := by
+  intro a b hab
+  apply Gauss.ext
+  intro t
+  have ht : mapLinearMap φ hφ a t = mapLinearMap φ hφ b t :=
+    congrArg (fun s : Gauss c F ↦ s t) hab
+  exact hinj (by simpa only [mapLinearMap_apply] using ht)
 
 /-- Forgetting the Gauss topology commutes with a bounded coefficient map. -/
 theorem _root_.LinearMap.toAddSubgroup_mapGaussFamily
@@ -226,6 +272,29 @@ theorem norm_coeff_mul_prod_le (a : Gauss c E) (t : σ →₀ ℕ) :
     ‖(a : (σ →₀ ℕ) → E) t‖ * t.prod (c · ^ ·) ≤ ‖a‖ :=
   le_ciSup (isRestrictedFamily_iff.mp
     (mem_addSubgroup.mp a.toAddSubgroup.property)).bddAbove_range_of_cofinite t
+
+/-- A restricted family attains its Gauss seminorm at some coefficient index. -/
+theorem exists_norm_coeff_mul_prod_eq_norm (a : Gauss c E) :
+    ∃ t : σ →₀ ℕ, ‖a t‖ * t.prod (c · ^ ·) = ‖a‖ := by
+  obtain ⟨t, hmax⟩ :=
+    (isRestrictedFamily_iff.mp (mem_addSubgroup.mp a.toAddSubgroup.property)).exists_forall_le_of_le
+      (a := 0)
+    (mul_nonneg (norm_nonneg (a 0)) (prod_pow_pos (c := c) 0).le)
+  have hnorm_le : ‖a‖ ≤ ‖a t‖ * t.prod (c · ^ ·) := by
+    rw [norm_eq_iSup]
+    exact ciSup_le hmax
+  exact ⟨t, (norm_coeff_mul_prod_le a t).antisymm hnorm_le⟩
+
+/-- The indices at which `a` attains its nonzero Gauss seminorm form a finite set.
+This set is nonempty by `exists_norm_coeff_mul_prod_eq_norm`. -/
+theorem finite_setOf_norm_coeff_mul_prod_eq_norm (a : Gauss c E) (ha : ‖a‖ ≠ 0) :
+    {t : σ →₀ ℕ | ‖a t‖ * t.prod (c · ^ ·) = ‖a‖}.Finite := by
+  have hpos : 0 < ‖a‖ := lt_of_le_of_ne (norm_nonneg a) ha.symm
+  have htendsto : Tendsto (fun t : σ →₀ ℕ ↦ ‖a t‖ * t.prod (c · ^ ·)) cofinite (nhds 0) :=
+    isRestrictedFamily_iff.mp (mem_addSubgroup.mp a.toAddSubgroup.property)
+  have hfinite : {t : σ →₀ ℕ | ‖a‖ ≤ ‖a t‖ * t.prod (c · ^ ·)}.Finite := by
+    simpa only [eventually_cofinite, not_lt] using htendsto.eventually (gt_mem_nhds hpos)
+  exact hfinite.subset fun _ ht ↦ ht.ge
 
 /-- The Gauss seminorm is a norm when the coefficient seminorm is a norm. -/
 instance instNormedAddCommGroup {F : Type*} [NormedAddCommGroup F] :

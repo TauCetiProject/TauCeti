@@ -30,6 +30,7 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   `φ : A →+* B`.
 * `TauCeti.ValuationSpectrum.supp v` : The support ideal `{a ∈ A | v(a) = 0}`.
 * `TauCeti.ValuationSpectrum.ofValuation_valuationSubring_valuation`,
+  `ValuationSubring.valuationSubring_valuation_ofValuation`,
   `TauCeti.ValuationSpectrum.ofValuation_comap_valuation`,
   `TauCeti.ValuationSpectrum.comap_ofValuation_valuation` and
   `TauCeti.ValuationSpectrum.valuationSubring_valuation_comap` : over a field, a point is the
@@ -417,6 +418,17 @@ lemma mem_basicOpen_iff_valuation (f s : A) (v : Spv A) :
 lemma supp_eq_valuation_supp (v : Spv A) : v.supp = v.valuation.supp :=
   @ValuativeRel.supp_eq_valuation_supp A _ v.toValuativeRel
 
+/-- An element lies in the support of `v : Spv A` exactly when the canonical valuation of `v`
+vanishes there. -/
+lemma mem_supp_iff_valuation_eq_zero (v : Spv A) (f : A) : f ∈ v.supp ↔ v.valuation f = 0 := by
+  rw [supp_eq_valuation_supp, Valuation.mem_supp_iff]
+
+/-- Points of `Spv A` with the same support have canonical valuations vanishing at the same
+elements. -/
+lemma valuation_eq_zero_iff_of_supp_eq {v w : Spv A} (h : v.supp = w.supp) (f : A) :
+    v.valuation f = 0 ↔ w.valuation f = 0 := by
+  rw [← mem_supp_iff_valuation_eq_zero, h, mem_supp_iff_valuation_eq_zero]
+
 /-- The support of a pullback is the preimage of the support. -/
 lemma supp_comap {B : Type*} [CommRing B] (φ : A →+* B) (v : Spv B) :
     (comap φ v).supp = v.supp.comap φ :=
@@ -453,6 +465,12 @@ lemma exists_valuation_mul_eq_one {q : Ideal A} (hq : q.IsMaximal) {b : A} (hb :
 lemma ofValuation_valuation (v : Spv A) : ofValuation v.valuation = v := by
   let := v.toValuativeRel
   exact ext' fun x y ↦ (ValuativeRel.valuation A).vle_iff_le.symm
+
+/-- A point of `Spv A` is the point defined by its canonical valuation restricted to its value
+group. -/
+@[simp]
+theorem ofValuation_valuation_restrict (v : Spv A) : ofValuation v.valuation.restrict = v :=
+  (ofValuation_eq_of_isEquiv v.valuation.isEquiv_restrict.symm).trans (ofValuation_valuation v)
 
 /-- The canonical valuation of the point determined by `w` is equivalent to `w`. -/
 lemma isEquiv_valuation_ofValuation {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
@@ -702,6 +720,12 @@ noncomputable def trivialSection (p : PrimeSpectrum A) : Spv A :=
   ofValuation
     (p.asIdeal.trivialValuation : Valuation A (WithZero (Multiplicative ℤ)))
 
+/-- The defining equation of `trivialSection`: the point of the trivial valuation of `p`. -/
+lemma trivialSection_eq_ofValuation (p : PrimeSpectrum A) :
+    trivialSection p =
+      ofValuation (p.asIdeal.trivialValuation : Valuation A (WithZero (Multiplicative ℤ))) := by
+  rw [trivialSection]
+
 /-- The valuative relation of a trivial-valuation point: `v(f) ≤ v(s)` holds precisely
 when `f` lies in the prime or `s` does not. -/
 @[simp]
@@ -718,6 +742,11 @@ lemma suppFun_trivialSection (p : PrimeSpectrum A) : suppFun (trivialSection p) 
   ext x
   rw [suppFun_asIdeal, trivialSection, supp_ofValuation, Valuation.mem_supp_iff,
     Ideal.trivialValuation_eq_zero_iff]
+
+/-- The support of the trivial valuation `trivialSection p` is `p`. -/
+@[simp]
+lemma supp_trivialSection (p : PrimeSpectrum A) : (trivialSection p).supp = p.asIdeal :=
+  congrArg PrimeSpectrum.asIdeal (suppFun_trivialSection p)
 
 /-- The preimage of a basic open under `trivialSection` is the corresponding basic open of
 the prime spectrum: `trivialSection ⁻¹' Spv(A)(f/s) = D(s)`. -/
@@ -905,3 +934,17 @@ end RationalOpenFinset
 end ValuationSpectrum
 
 end TauCeti
+
+namespace ValuationSubring
+
+open TauCeti.ValuationSpectrum
+
+/-- The valuation subring of the point of `Spv K` given by a valuation subring `O` of a field `K`
+is `O`. -/
+@[simp]
+theorem valuationSubring_valuation_ofValuation {K : Type*} [Field K] (O : ValuationSubring K) :
+    (ofValuation O.valuation).valuation.valuationSubring = O :=
+  ((Valuation.isEquiv_iff_valuationSubring _ _).mp
+    (isEquiv_valuation_ofValuation O.valuation)).trans O.valuationSubring_valuation
+
+end ValuationSubring

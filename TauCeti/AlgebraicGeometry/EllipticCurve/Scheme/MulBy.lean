@@ -543,6 +543,11 @@ noncomputable def mulByFunctionFieldPullback (n : ℤ) [NeZero n] :
     W.projModel.functionField →+* W.projModel.functionField :=
   (W.projModelMulBy n).functionFieldMap.hom
 
+/-- The defining formula of `mulByFunctionFieldPullback`. -/
+theorem mulByFunctionFieldPullback_def (n : ℤ) [NeZero n] :
+    W.mulByFunctionFieldPullback n = (W.projModelMulBy n).functionFieldMap.hom :=
+  (rfl)
+
 /-- **The pullback of rational functions along `[n]` is the equation-level one.** Over a field,
 for `n ≠ 0`, the pullback `[n]^* : K(E) →+* K(E)` of rational functions along multiplication by `n`
 on the projective Weierstrass model `E`, read through the identification

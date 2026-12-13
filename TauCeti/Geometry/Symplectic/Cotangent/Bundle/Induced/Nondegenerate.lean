@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.BalancedProduct
+public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.Tangent
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
 
 /-!
@@ -118,16 +119,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [ChartedSpace F K] [LieGroup 𝓘(ℝ, F) ∞ K] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G]
   [MulAction K N] [ContMDiffSMul 𝓘(ℝ, F) IN ∞ K N]
 
-/-- The orbit direction of `κ ∈ 𝔨` at `(1, n)`, for the action `k • (g, n) = (g k⁻¹, k • n)` of
-`K` on `G × N`, is `(-ι κ, κ_N(n))`. -/
-private theorem fundamental_toRightTranslation_one (κ : GroupLieAlgebra 𝓘(ℝ, F) K) (n : N) :
-    (InfinitesimalAction.fundamental 𝓘(ℝ, F) K (I.prod IN) (K.RightTranslation × N) κ
-      (K.toRightTranslation 1, n) : GroupLieAlgebra I G × TangentSpace IN n) =
-      (-K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ, fundamentalVectorField IN κ n) := by
-  rw [InfinitesimalAction.fundamental_apply,
-    Subgroup.RightTranslation.fundamentalVectorField_prod_apply, Equiv.symm_apply_apply,
-    mulInvariantVectorField_one]
-
 variable [I.Boundaryless] [IsClosed (K : Set G)] [IN.Boundaryless] [T2Space N]
   {hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f}
   {hfK : ∀ (k : K) (n : N), f (k • n) = f n ∘L Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹}
@@ -192,11 +183,11 @@ theorem nondegenerate_bilinFormAt_balancedProductInducedForm_mk_one_iff (n : N) 
   refine (le_antisymm_iff.trans (and_iff_left hle)).trans ⟨fun h ξ u hξu ↦ ?_, fun h v hv ↦ ?_⟩
   · obtain ⟨κ, hκ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1
       (h ((hker ((ξ, u) : TangentSpace (I.prod IN) (K.toRightTranslation 1, n))).2 hξu))
-    rw [fundamental_toRightTranslation_one] at hκ
+    rw [BalancedProduct.fundamental_rightTranslation_one] at hκ
     exact ⟨κ, neg_eq_iff_eq_neg.1 (congrArg Prod.fst hκ), congrArg Prod.snd hκ⟩
   · obtain ⟨κ, hκξ, hκu⟩ := h v.1 v.2 ((hker v).1 hv)
     refine (InfinitesimalAction.mem_orbitTangent_iff _ _).2 ⟨κ, ?_⟩
-    rw [fundamental_toRightTranslation_one, hκξ, hκu]
+    rw [BalancedProduct.fundamental_rightTranslation_one, hκξ, hκu]
     exact Prod.ext (neg_neg _) rfl
 
 /-- **Nondegeneracy of the induced form at a `K`-fixed point.** If `n` is fixed by `K`, the induced

@@ -100,6 +100,14 @@ instance : Linear k (GradedShiftClosure G) where
   smul_comp _ _ _ _ _ _ := Subtype.ext (Linear.smul_comp ..)
   comp_smul _ _ _ _ _ _ := Subtype.ext (Linear.comp_smul ..)
 
+/-- The underlying sum is addition in the full morphism module. -/
+@[simp] theorem val_add {X Y : GradedShiftClosure G} (f g : X ⟶ Y) :
+    (f + g).val = f.val + g.val := (rfl)
+
+/-- Scalar multiplication in the degree-zero category uses the original degree-zero scalars. -/
+@[simp] theorem val_smul {X Y : GradedShiftClosure G} (r : k) (f : X ⟶ Y) :
+    (r • f).val = r • f.val := (rfl)
+
 /-- Forget formal shifts and retain the underlying, possibly nonzero-degree morphism. -/
 @[expose, implicit_reducible] def forget : GradedShiftClosure G ⥤ C where
   obj X := X.obj

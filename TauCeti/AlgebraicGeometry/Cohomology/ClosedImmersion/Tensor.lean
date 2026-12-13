@@ -25,7 +25,7 @@ comparison (`TauCeti.AlgebraicGeometry.cohomologyPushforwardIso`), this shows th
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory BraidedCategory
+open CategoryTheory AlgebraicGeometry MonoidalCategory
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -45,12 +45,8 @@ theorem subsingleton_cohomology_tensor_pullback_iff_pushforward_tensor
     Subsingleton (Cohomology (F ⊗ K) q) ↔
       Subsingleton (Cohomology ((pushforward i).obj F ⊗ L) q) := by
   let L' := (TauCeti.AlgebraicGeometry.InvertibleSheaf.toFiniteLocallyFree Y).obj ⟨L, inferInstance⟩
-  let epb' : ((FiniteLocallyFreeSheaf.pullback i).obj L').obj ≅ K :=
-    eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj i L') ≪≫ epb
   let e : (pushforward i).obj F ⊗ L ≅ (pushforward i).obj (F ⊗ K) :=
-    β_ ((pushforward i).obj F) L ≪≫
-      (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso i L').app F ≪≫
-      (pushforward i).mapIso (whiskerRightIso epb' F ≪≫ β_ K F)
+    i.pushforwardTensorPullbackIso F L' ≪≫ (pushforward i).mapIso (whiskerLeftIso F epb)
   have hpush : Subsingleton (Cohomology ((pushforward i).obj (F ⊗ K)) q) ↔
       Subsingleton (Cohomology (F ⊗ K) q) :=
     Equiv.subsingleton_congr

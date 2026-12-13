@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
 # A priori estimates and straightening for maps approximating linear maps
@@ -32,7 +33,10 @@ injective at every point of `S`: `P` of the map approximates the identity
 (`Convex.injOn_and_injective_of_norm_hasFDerivWithin_sub_le`).
 
 By the mean value inequality, a map on a convex set whose derivative stays within `c` of `L`
-approximates `L` with constant `c` (`Convex.approximatesLinearOn_of_nnnorm_fderiv_sub_le`).
+approximates `L` with constant `c` (`Convex.approximatesLinearOn_of_nnnorm_fderiv_sub_le`). In
+particular, a map on a convex set whose derivative stays within `c < 1` of the identity is
+injective there, with invertible differential
+(`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`).
 
 Combining the last two facts, a zero at which a continuous field of operators `D` is invertible
 persists: every map whose derivative stays close to `D` on a small ball around `x`, and which
@@ -318,6 +322,30 @@ theorem Convex.approximatesLinearOn_of_nnnorm_fderiv_sub_le {𝕜 E F : Type*}
     (hb : ∀ x ∈ s, ‖fderiv 𝕜 f x - L‖₊ ≤ c) :
     ApproximatesLinearOn f L s c :=
   fun _ hx _ hy ↦ hs.norm_image_sub_le_of_norm_fderiv_le' hd (fun z hz ↦ hb z hz) hy hx
+
+/-- **Maps close to the identity on a convex set.** A map on a convex set whose derivative is
+everywhere within `c < 1` of the identity is injective there, with invertible differential at every
+point of the set. -/
+theorem Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {S : Set E} (hS : Convex ℝ S)
+    {G : E → E} {c : ℝ} (hc : c < 1)
+    (hd : ∀ p ∈ S, DifferentiableAt ℝ G p)
+    (hb : ∀ p ∈ S, ‖fderiv ℝ G p - ContinuousLinearMap.id ℝ E‖ ≤ c) :
+    InjOn G S ∧ ∀ p ∈ S, (fderiv ℝ G p).IsInvertible := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨fun p _ q _ _ ↦ Subsingleton.elim p q,
+      fun p _ ↦ ⟨ContinuousLinearEquiv.refl ℝ E, Subsingleton.elim _ _⟩⟩
+  have hc1 : c.toNNReal < 1 := by
+    rw [← NNReal.coe_lt_coe, NNReal.coe_one, Real.coe_toNNReal']
+    exact max_lt hc one_pos
+  have happ : ApproximatesLinearOn G (ContinuousLinearEquiv.refl ℝ E : E →L[ℝ] E) S c.toNNReal :=
+    hS.approximatesLinearOn_of_nnnorm_fderiv_sub_le hd fun p hp ↦ by
+      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      exact (hb p hp).trans (Real.le_coe_toNNReal c)
+  refine ⟨happ.injOn (Or.inr (by simpa using hc1)), fun p hp ↦ ?_⟩
+  refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (ContinuousLinearEquiv.refl ℝ E) ?_
+  rw [← NNReal.coe_lt_coe]
+  simpa [ContinuousLinearMap.norm_id] using (hb p hp).trans_lt hc
 
 namespace ContinuousLinearMap.IsInvertible
 

@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Affine
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.FinitePresentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
-import TauCeti.CategoryTheory.Abelian.Injective.Resolution
+import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
 import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 import TauCeti.Topology.Sheaves.Exact

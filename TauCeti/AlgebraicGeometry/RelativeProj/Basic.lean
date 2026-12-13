@@ -242,6 +242,36 @@ instance _root_.CategoryTheory.CommMon.isOpenImmersion_colimit_ι_relativeProjGl
     (U : X.AffineZariskiSite) : IsOpenImmersion (colimit.ι A.relativeProjGluingData.functor U) :=
   A.isOpenImmersion_relativeProjCover_f U
 
+/-- Over an open `W` of the colimit, the transition map of the charts of a relative `Proj` sends
+the preimage of `W` in the chart over `U` into the preimage of `W` in the chart over `V`. -/
+theorem colimit_ι_preimage_subset_comap_preimage
+    {U V : X.AffineZariskiSite} (i : U ⟶ V)
+    (W : (colimit A.relativeProjGluingData.functor).Opens) :
+    (colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W).carrier ⊆
+      ProjectiveSpectrum.comap _
+        (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i) ⁻¹'
+          (colimit.ι A.relativeProjGluingData.functor V ⁻¹ᵁ W).carrier := by
+  intro z hz
+  have h : colimit.ι A.relativeProjGluingData.functor V
+      (A.relativeProjGluingData.functor.map i z) =
+      colimit.ι A.relativeProjGluingData.functor U z := by
+    rw [← Scheme.Hom.comp_apply, colimit.w]
+  exact (congrArg (· ∈ W) h).mpr hz
+
+/-- The opens of the relative `Proj` contained in the image of some chart form a basis of its
+topology. -/
+theorem isBasis_relativeProjChartOpens :
+    TopologicalSpace.Opens.IsBasis (Set.range (Subtype.val :
+      {W : (colimit A.relativeProjGluingData.functor).Opens //
+        ∃ U : X.AffineZariskiSite, W ≤ (colimit.ι A.relativeProjGluingData.functor U).opensRange} →
+          (colimit A.relativeProjGluingData.functor).Opens)) := by
+  refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {O x} hx ↦ ?_
+  obtain ⟨U, y, rfl⟩ : ∃ U : X.AffineZariskiSite, ∃ y,
+      colimit.ι A.relativeProjGluingData.functor U y = x :=
+    A.relativeProjCover.exists_eq x
+  exact ⟨_, ⟨⟨O ⊓ (colimit.ι A.relativeProjGluingData.functor U).opensRange, U, inf_le_right⟩,
+    rfl⟩, ⟨hx, y, rfl⟩, inf_le_left⟩
+
 /-- The chart of the relative `Proj` over an affine open `U` is `Proj (⨁ n, Γ(Aₙ, U))`. -/
 theorem relativeProjCover_X (U : X.AffineZariskiSite) :
     A.relativeProjCover.X U = Proj (A.gradedSectionsGrading U.toOpens) :=

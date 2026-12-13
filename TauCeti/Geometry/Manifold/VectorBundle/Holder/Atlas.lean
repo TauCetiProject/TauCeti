@@ -9,11 +9,12 @@ public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
 import TauCeti.Analysis.Holder.OpenSet.Comp.Basic
+import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
-# Independence of the Hölder space of sections from the atlas and the frames
+# Locality of the Hölder regularity of sections, and independence from the atlas
 
 Let `V → M` be a `Cⁿ` real vector bundle with normed model fibre `F` over a `Cⁿ` manifold without
 boundary modelled on a real normed space `E`, and let `A` and `B` be two finite bundle atlases.
@@ -25,6 +26,17 @@ and `α ≤ 1` the Hölder spaces `C^{k,α}(V)` of `TauCeti.HolderSection A k α
 sections is an isomorphism of Banach spaces when `F` is complete
 (`TauCeti.HolderSection.atlasEquiv`). Hence the two `C^{k,α}` norms are equivalent
 (`TauCeti.HolderSection.exists_norm_atlasEquiv_le`).
+
+More generally, `C^{k,α}` regularity of a section is local: it has `C^{k,α}` readings in the
+charts of `B` as soon as near every point its reading in some chart of `A` is `C^{k,α}` on an open
+neighbourhood (`TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_exists_opens`). For `k = 0`
+and a model space in which closed balls are compact, it suffices that the readings in the charts
+of `A` are `α`-Hölder on the compact subsets of the chart images
+(`TauCeti.FiniteBundleAtlas.memHolderSection_zero_of_forall_isCompact`); this is the form in which
+interior estimates, such as Morrey's embedding for Sobolev sections, give sections of class
+`C^{0,α}`. For `α = 0` and the same model spaces, it suffices that the readings in the charts of `A`
+are `Cᵏ` on the chart images (`TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_contDiffOn`):
+the space `C^{k,0}(V)` is the space of `Cᵏ` sections, with a norm equivalent to the `Cᵏ` norm.
 
 ## The argument
 
@@ -41,6 +53,12 @@ bounds combine over the compact closure of the chart image by a Lebesgue number 
 (`IsCompact.exists_holderOnWith_thickening_and_norm_le`), and the derivatives of lower order are
 continuous near the compact closure, hence bounded on it.
 
+The argument only uses the reading in chart `i` on an open neighbourhood of `A.chart i x`, which
+gives the locality of `C^{k,α}` regularity. For `k = 0` such a neighbourhood is a small open ball
+whose closure lies in the chart image, on which a reading that is `α`-Hölder on compact subsets is
+bounded and `α`-Hölder, so that it is an element of `C^{0,α}` of the ball
+(`TauCeti.CkHolderSpaceOn.zeroEquivHolderSpace`).
+
 The same local argument applies to a section vanishing off a closed subset `L` of the domain of
 a single chart `i` of `A`, whose reading in chart `i` alone is `C^{k,α}`: near a point `x` of the
 domain of chart `i` it is the argument above, and near a point outside that domain, hence outside
@@ -56,6 +74,12 @@ continuous.
 * `TauCeti.FiniteBundleAtlas.MemHolderSection.of_atlas` and
   `TauCeti.FiniteBundleAtlas.memHolderSection_iff_of_atlas`: having `C^{k,α}` readings does not
   depend on the atlas.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_exists_opens`: `C^{k,α}` regularity of a
+  section is local.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_zero_of_forall_isCompact`: a section whose readings
+  are `α`-Hölder on the compact subsets of the chart images is of class `C^{0,α}`.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_contDiffOn`: a section whose readings are
+  `Cᵏ` on the chart images is of class `C^{k,0}`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_notMem_eq_zero`: a section vanishing off
   a closed subset of the domain of one chart, with `C^{k,α}` reading in that chart, has `C^{k,α}`
   readings in the charts of every atlas.
@@ -64,6 +88,8 @@ continuous.
   with inversion and composition (`TauCeti.HolderSection.atlasEquiv_symm`,
   `TauCeti.HolderSection.atlasEquiv_trans`).
 * `TauCeti.HolderSection.exists_norm_atlasEquiv_le`: the norms of the two atlases are equivalent.
+* `TauCeti.FiniteBundleAtlas.exists_eq_coord_of_forall_mem_closure`: local `C^k` and Hölder bounds
+  of a reading near every point of the closure of a chart image glue into a `C^{k,α}` reading.
 
 ## References
 
@@ -94,50 +120,57 @@ variable {A B} {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVect
   {k : ℕ} {α : ℝ≥0}
 
 /-- Near a point `x` of the closure of the domain of chart `j` of `B` lying in the domain of
-chart `i` of `A`, the reading in chart `j` of a section with `C^{k,α}` reading in chart `i` is
-`C^k` on an open neighbourhood of `B.chart j x`, and its `k`-th derivative is `α`-Hölder on a
-ball around it. -/
+chart `i` of `A`, the reading in chart `j` of a section whose reading in chart `i` is `C^{k,α}` on
+an open neighbourhood `U` of `A.chart i x` is `C^k` on an open neighbourhood of `B.chart j x`, and
+its `k`-th derivative is `α`-Hölder on a ball around it. -/
 private theorem exists_contDiffOn_and_holderOnWith (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 1 ≤ n)
-    {s : ∀ x, V x} {i : Fin A.n}
-    (hs : ∃ f : CkHolderSpaceOn k α (A.image i) F, ∀ y : A.image i, f y = A.coord i s y)
-    (j : Fin B.n) {x : M} (hxcl : x ∈ closure (B.dom j)) (hi : x ∈ A.dom i) :
+    {s : ∀ x, V x} {i : Fin A.n} {U : Opens E}
+    (hs : ∃ f : CkHolderSpaceOn k α U F, ∀ y : U, f y = A.coord i s y)
+    (j : Fin B.n) {x : M} (hxcl : x ∈ closure (B.dom j)) (hi : x ∈ A.dom i)
+    (hxU : A.chart i x ∈ U) :
     ∃ N : Set E, IsOpen N ∧ B.chart j x ∈ N ∧ ContDiffOn ℝ k (B.coord j s) N ∧
       ∃ r > 0, ∃ L : ℝ≥0,
         HolderOnWith L α (iteratedFDeriv ℝ k (B.coord j s)) (Metric.ball (B.chart j x) r) := by
   obtain ⟨f, hf⟩ := hs
   have hxs : x ∈ (B.chart j).source := B.closure_dom_subset_source j hxcl
-  set N : Set E := (B.chart j).target ∩ (B.chart j).symm ⁻¹' (A.dom i ∩ (B.triv j).baseSet)
-  have hNo : IsOpen N := (B.chart j).isOpen_inter_preimage_symm
+  set N₀ : Set E := (B.chart j).target ∩ (B.chart j).symm ⁻¹' (A.dom i ∩ (B.triv j).baseSet)
+  have hN₀ : IsOpen N₀ := (B.chart j).isOpen_inter_preimage_symm
     ((A.isOpen_dom i).inter (B.triv j).open_baseSet)
-  have hyN : B.chart j x ∈ N := ⟨(B.chart j).map_source hxs, by
-    rw [mem_preimage, (B.chart j).left_inv hxs]
-    exact ⟨hi, B.closure_dom_subset_baseSet j hxcl⟩⟩
-  -- The chart transition `τ` and the change of frame `Φ`, both `Cⁿ` on `N`.
+  -- The chart transition `τ` and the change of frame `Φ`, both `Cⁿ` on `N₀`.
   set τ : E → E := fun z ↦ A.chart i ((B.chart j).symm z) with hτdef
   set Φ : E → F →L[ℝ] F := fun z ↦ (A.triv i).coordChangeL ℝ (B.triv j) ((B.chart j).symm z)
     with hΦdef
-  have hτN : MapsTo τ N (A.image i) := fun z hz ↦ A.mem_image.2 ⟨_, hz.2.1, rfl⟩
-  have hτ : ContDiffOn ℝ n τ N := by
+  have hτ : ContDiffOn ℝ n τ N₀ := by
     rw [← contMDiffOn_iff_contDiffOn]
     exact (contMDiffOn_chart (x := A.center i)).comp
       (contMDiffOn_chart_symm.mono inter_subset_left) fun z hz ↦
         A.dom_subset_chart_source i hz.2.1
-  have hΦ : ContDiffOn ℝ n Φ N := by
+  have hΦ : ContDiffOn ℝ n Φ N₀ := by
     rw [← contMDiffOn_iff_contDiffOn]
     exact (contMDiffOn_coordChangeL (IB := 𝓘(ℝ, E)) (A.triv i) (B.triv j)).comp
       (contMDiffOn_chart_symm.mono inter_subset_left) fun z hz ↦
         ⟨A.dom_subset_baseSet i hz.2.1, hz.2.2⟩
-  -- The reading in chart `j` is `Φ (wᵢ ∘ τ)` on `N`.
+  -- On the points `N` of `N₀` sent into `U` by `τ`, the reading in chart `j` is `Φ (f ∘ τ)`.
+  set N : Set E := N₀ ∩ τ ⁻¹' U
+  have hNo : IsOpen N := hτ.continuousOn.isOpen_inter_preimage hN₀ U.isOpen
+  have hyN : B.chart j x ∈ N := by
+    refine ⟨⟨(B.chart j).map_source hxs, ?_⟩, ?_⟩
+    · rw [mem_preimage, (B.chart j).left_inv hxs]
+      exact ⟨hi, B.closure_dom_subset_baseSet j hxcl⟩
+    · simpa only [mem_preimage, hτdef, (B.chart j).left_inv hxs, SetLike.mem_coe] using hxU
+  have hτN : MapsTo τ N U := fun _ hz ↦ hz.2
   have heq : EqOn (B.coord j s) (fun z ↦ Φ z (f.extend (τ z))) N := fun z hz ↦ by
-    rw [A.coord_eq_coordChangeL_coord B s hz.2.2 hz.2.1]
+    rw [A.coord_eq_coordChangeL_coord B s hz.1.2.2 hz.1.2.1]
     simp only [hΦdef, hτdef]
     rw [← hf ⟨_, hτN hz⟩, ← CkHolderSpaceOn.extend_apply]
     rfl
-  obtain ⟨r, hr, hrN, L, hL⟩ := f.exists_holderOnWith_iteratedFDeriv_clm_apply_comp hNo
-    (hτ.of_le hn) (hΦ.of_le hn) hτN hα hyN
-  refine ⟨N, hNo, hyN, (((hΦ.of_le hn).of_le (by exact_mod_cast le_self_add)).clm_apply
-    (f.contDiffOn_extend.comp ((hτ.of_le hn).of_le (by exact_mod_cast le_self_add))
-      hτN)).congr heq, r, hr, L, fun a ha b hb ↦ ?_⟩
+  have hτ' : ContDiffOn ℝ (k + 1) τ N := (hτ.mono inter_subset_left).of_le hn
+  have hΦ' : ContDiffOn ℝ (k + 1) Φ N := (hΦ.mono inter_subset_left).of_le hn
+  obtain ⟨r, hr, hrN, L, hL⟩ := f.exists_holderOnWith_iteratedFDeriv_clm_apply_comp hNo hτ' hΦ'
+    hτN hα hyN
+  refine ⟨N, hNo, hyN, ((hΦ'.of_le (by exact_mod_cast le_self_add)).clm_apply
+    (f.contDiffOn_extend.comp (hτ'.of_le (by exact_mod_cast le_self_add)) hτN)).congr heq, r, hr,
+    L, fun a ha b hb ↦ ?_⟩
   have hev (c : E) (hc : c ∈ Metric.ball (B.chart j x) r) :
       iteratedFDeriv ℝ k (B.coord j s) c =
         iteratedFDeriv ℝ k (fun z ↦ Φ z (f.extend (τ z))) c :=
@@ -149,7 +182,7 @@ omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V
 /-- **Gluing local Hölder bounds.** If near every point of the compact closure of the image of
 chart `j` the reading of a section is `C^k` on an open neighbourhood with `k`-th derivative
 `α`-Hölder on a ball, then this reading is `C^{k,α}` on the image of chart `j`. -/
-private theorem exists_eq_coord_of_forall_mem_closure {s : ∀ x, V x} (j : Fin B.n)
+theorem exists_eq_coord_of_forall_mem_closure {s : ∀ x, V x} (j : Fin B.n)
     (h : ∀ y ∈ closure (B.image j : Set E), ∃ N : Set E, IsOpen N ∧ y ∈ N ∧
       ContDiffOn ℝ k (B.coord j s) N ∧ ∃ r > 0, ∃ L : ℝ≥0,
         HolderOnWith L α (iteratedFDeriv ℝ k (B.coord j s)) (Metric.ball y r)) :
@@ -177,15 +210,75 @@ private theorem exists_eq_coord_of_forall_mem_closure {s : ∀ x, V x} (j : Fin 
     CkHolderSpaceOn.ofContDiffOn_apply _ _ hbdd hholder⟩
 
 variable (B) in
+/-- **`C^{k,α}` regularity of sections is local.** For `k + 1 ≤ n` and `α ≤ 1`, a section of a
+`Cⁿ` vector bundle has `C^{k,α}` readings in the charts of every finite bundle atlas `B` as soon as
+every point `x` lies in the domain of a chart `i` of `A` in which the reading of the section is
+`C^{k,α}` on some open neighbourhood of `A.chart i x`. -/
+theorem memHolderSection_of_forall_exists_opens (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 1 ≤ n)
+    {s : ∀ x, V x}
+    (h : ∀ x, ∃ i, x ∈ A.dom i ∧ ∃ U : Opens E, A.chart i x ∈ U ∧
+      ∃ f : CkHolderSpaceOn k α U F, ∀ y : U, f y = A.coord i s y) :
+    B.MemHolderSection k α s := by
+  refine memHolderSection_iff.2 fun j ↦ exists_eq_coord_of_forall_mem_closure j fun y hy ↦ ?_
+  obtain ⟨x, hxcl, rfl⟩ := B.closure_image_subset_chart_image_closure_dom j hy
+  obtain ⟨i, hi, U, hxU, hs⟩ := h x
+  exact exists_contDiffOn_and_holderOnWith hα hn hs j hxcl hi hxU
+
+variable (B) in
 /-- **Independence of `C^{k,α}` sections from the atlas.** For `k + 1 ≤ n` and `α ≤ 1`, a section
 of a `Cⁿ` vector bundle with `C^{k,α}` readings in the charts of one finite bundle atlas has
 `C^{k,α}` readings in the charts of every other finite bundle atlas. -/
 theorem MemHolderSection.of_atlas (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 1 ≤ n)
-    {s : ∀ x, V x} (hs : A.MemHolderSection k α s) : B.MemHolderSection k α s := by
-  refine memHolderSection_iff.2 fun j ↦ exists_eq_coord_of_forall_mem_closure j fun y hy ↦ ?_
-  obtain ⟨x, hxcl, rfl⟩ := B.closure_image_subset_chart_image_closure_dom j hy
+    {s : ∀ x, V x} (hs : A.MemHolderSection k α s) : B.MemHolderSection k α s :=
+  memHolderSection_of_forall_exists_opens B hα hn fun x ↦
+    let ⟨i, hi⟩ := A.exists_mem_dom x
+    ⟨i, hi, A.image i, A.mem_image.2 ⟨x, hi, rfl⟩, memHolderSection_iff.1 hs i⟩
+
+variable (B) in
+/-- **Sections Hölder on the compact subsets of the chart images.** For `0 < α ≤ 1`, a section of
+a `C¹` vector bundle over a manifold modelled on a proper space, whose reading in every chart `i` of
+`A` is `α`-Hölder on every compact subset of the chart image, has `C^{0,α}` readings in the charts
+of every finite bundle atlas `B`: its readings are bounded and `α`-Hölder on the whole chart
+images. -/
+theorem memHolderSection_zero_of_forall_isCompact [ProperSpace E] (hα₀ : 0 < α) (hα : α ≤ 1)
+    (hn : 1 ≤ n) {s : ∀ x, V x}
+    (h : ∀ i K, IsCompact K → K ⊆ A.image i → ∃ L : ℝ≥0, HolderOnWith L α (A.coord i s) K) :
+    B.MemHolderSection 0 α s := by
+  refine memHolderSection_of_forall_exists_opens (A := A) B hα (by simpa using hn) fun x ↦ ?_
   obtain ⟨i, hi⟩ := A.exists_mem_dom x
-  exact exists_contDiffOn_and_holderOnWith hα hn (memHolderSection_iff.1 hs i) j hxcl hi
+  obtain ⟨r, hr, hri⟩ :=
+    Metric.isOpen_iff.1 (A.image i).isOpen _ (A.mem_image.2 ⟨x, hi, rfl⟩)
+  -- On the ball of radius `r / 2`, the reading is `α`-Hölder, as it is on the closed ball.
+  obtain ⟨L, hL⟩ := h i _ (isCompact_closedBall (A.chart i x) (r / 2))
+    ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hri)
+  let U : Opens E := ⟨Metric.ball (A.chart i x) (r / 2), Metric.isOpen_ball⟩
+  exact ⟨i, hi, U, Metric.mem_ball_self (half_pos hr),
+    CkHolderSpaceOn.zeroEquivHolderSpace.symm (HolderSpace.ofHolderOnWith hα₀
+      (s := (U : Set E)) Metric.isBounded_ball (hL.mono Metric.ball_subset_closedBall)),
+    fun y ↦ by
+      rw [CkHolderSpaceOn.zeroEquivHolderSpace_symm_apply, HolderSpace.ofHolderOnWith_apply]⟩
+
+variable (B) in
+/-- **Sections with `Cᵏ` readings are of class `C^{k,0}`.** For `k + 1 ≤ n`, a section of a `Cⁿ`
+vector bundle over a manifold modelled on a proper space, whose reading in every chart `i` of `A`
+is `Cᵏ` on the chart image, has `C^{k,0}` readings in the charts of every finite bundle atlas `B`:
+its readings and their derivatives through order `k` are bounded on the whole chart images. The
+Hölder seminorm of exponent `0` is at most twice the supremum norm, so `C^{k,0}(V)` is the space of
+`Cᵏ` sections with a norm equivalent to the `Cᵏ` norm. -/
+theorem memHolderSection_of_forall_contDiffOn [ProperSpace E] (hn : (k : WithTop ℕ∞) + 1 ≤ n)
+    {s : ∀ x, V x} (h : ∀ i, ContDiffOn ℝ k (A.coord i s) (A.image i)) :
+    B.MemHolderSection k 0 s := by
+  refine memHolderSection_of_forall_exists_opens (A := A) B zero_le_one hn fun x ↦ ?_
+  obtain ⟨i, hi⟩ := A.exists_mem_dom x
+  obtain ⟨r, hr, hri⟩ :=
+    Metric.isOpen_iff.1 (A.image i).isOpen _ (A.mem_image.2 ⟨x, hi, rfl⟩)
+  -- On the open ball `U` of radius `r / 2`, inside the compact closed ball, the reading is
+  -- `C^{k,0}`.
+  let U : Opens E := ⟨Metric.ball (A.chart i x) (r / 2), Metric.isOpen_ball⟩
+  exact ⟨i, hi, U, Metric.mem_ball_self (half_pos hr),
+    CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact (A.image i).isOpen
+      (h i) (isCompact_closedBall _ _) ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hri)
+      Metric.ball_subset_closedBall⟩
 
 variable (B) in
 /-- **Sections localized in one chart.** For `k + 1 ≤ n` and `α ≤ 1`, a section of a `Cⁿ` vector
@@ -200,7 +293,7 @@ theorem memHolderSection_of_forall_notMem_eq_zero (hα : α ≤ 1) (hn : (k : Wi
   refine memHolderSection_iff.2 fun j ↦ exists_eq_coord_of_forall_mem_closure j fun y hy ↦ ?_
   obtain ⟨x, hxcl, rfl⟩ := B.closure_image_subset_chart_image_closure_dom j hy
   by_cases hi : x ∈ A.dom i
-  · exact exists_contDiffOn_and_holderOnWith hα hn hs j hxcl hi
+  · exact exists_contDiffOn_and_holderOnWith hα hn hs j hxcl hi (A.mem_image.2 ⟨x, hi, rfl⟩)
   -- Off `L` the section vanishes, so near `B.chart j x` its reading in chart `j` is zero.
   have hxs : x ∈ (B.chart j).source := B.closure_dom_subset_source j hxcl
   set N : Set E := (B.chart j).target ∩ (B.chart j).symm ⁻¹' (Lᶜ ∩ (B.triv j).baseSet)
@@ -284,22 +377,14 @@ variable [CompleteSpace F]
 /-- When the model fibre is complete, the identification of the Hölder spaces of two atlases is
 continuous, by the closed graph theorem. -/
 theorem continuous_atlasLinearEquiv (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 1 ≤ n) :
-    Continuous (atlasLinearEquiv A B k α hα hn) := by
-  refine (atlasLinearEquiv A B k α hα hn).toLinearMap.continuous_of_seq_closed_graph
-    fun u w v hu hv ↦ ext (funext fun x ↦ ?_)
-  obtain ⟨i, hi⟩ := A.exists_mem_dom x
-  obtain ⟨j, hj⟩ := B.exists_mem_dom x
-  refine B.eq_of_coord_chart_eq hj ?_
-  have hv' : Tendsto (fun m ↦ B.coord j (toSection (u m)) (B.chart j x)) atTop
-      (𝓝 (B.coord j (toSection v) (B.chart j x))) := by
-    simpa [Function.comp_def] using
-      ((continuous_coord_toSection (B.mem_image.2 ⟨x, hj, rfl⟩)).tendsto v).comp hv
-  have hw' : Tendsto (fun m ↦ B.coord j (toSection (u m)) (B.chart j x)) atTop
-      (𝓝 (B.coord j (toSection (atlasLinearEquiv A B k α hα hn w)) (B.chart j x))) := by
-    simp only [toSection_atlasLinearEquiv, A.coord_chart_eq_coordChangeL_coord_chart B _ hi hj]
-    exact (((A.triv i).coordChangeL ℝ (B.triv j) x).continuous.tendsto _).comp
-      (((continuous_coord_toSection (A.mem_image.2 ⟨x, hi, rfl⟩)).tendsto w).comp hu)
-  exact tendsto_nhds_unique hv' hw'
+    Continuous (atlasLinearEquiv A B k α hα hn) :=
+  continuous_of_continuous_coord_chart (atlasLinearEquiv A B k α hα hn).toLinearMap
+    fun j x hj ↦ by
+      obtain ⟨i, hi⟩ := A.exists_mem_dom x
+      simp only [LinearEquiv.coe_toLinearMap, toSection_atlasLinearEquiv,
+        A.coord_chart_eq_coordChangeL_coord_chart B _ hi hj]
+      exact ((A.triv i).coordChangeL ℝ (B.triv j) x).continuous.comp
+        (continuous_coord_toSection (A.mem_image.2 ⟨x, hi, rfl⟩))
 
 variable (A B k α) in
 /-- **Independence of the Hölder space of sections from the atlas and the frames.** For a `Cⁿ`

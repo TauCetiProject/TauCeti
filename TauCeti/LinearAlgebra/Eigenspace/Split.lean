@@ -12,10 +12,12 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.FieldTheory.Separable.Splits
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
@@ -43,6 +45,8 @@ diagonal with eigenvalues `n`-th roots of unity, which are powers of the primiti
   separable polynomial has spanning eigenspaces.
 * `Module.End.iSup_eigenspace_eq_top_of_pow_eq_one`: so does an endomorphism `f` with
   `f ^ n = 1`, when `K` contains a primitive `n`-th root of unity.
+* `Module.End.IsSemisimple.iSup_eigenspace_eq_top_of_splits`: so does a semisimple endomorphism
+  whose minimal polynomial splits over `K`.
 * `Module.End.exists_basis_apply_eq_smul`: in finite dimension, spanning eigenspaces give a basis
   of eigenvectors; `Module.End.exists_basis_apply_eq_smul_of_pow_eq_one` for `f ^ n = 1`.
 * `Module.End.splits_charpoly_of_pow_eq_one`: an endomorphism `f` of a finite free module over a
@@ -95,13 +99,25 @@ theorem iSup_eigenspace_eq_top_of_aeval_eq_zero {f : End K V} {P : K[X]} (hP : P
 
 /-- An endomorphism `f` with `f ^ n = 1`, over a field containing a primitive `n`-th root of
 unity, has eigenspaces spanning the whole space: `X ^ n - 1` splits into distinct linear
-factors. -/
+factors. See also `Module.End.iSup_eigenspace_pow_eq_top_of_pow_eq_one` and
+`Module.End.iSup_eigenspace_units_eq_top_of_pow_eq_one` in
+`TauCeti/LinearAlgebra/Eigenspace/CyclicRoots.lean` for the integral-domain versions via averaging
+projectors. -/
 theorem iSup_eigenspace_eq_top_of_pow_eq_one {f : End K V} {n : ℕ} [NeZero n] {ζ : K}
     (hζ : IsPrimitiveRoot ζ n) (hf : f ^ n = 1) : ⨆ μ : K, f.eigenspace μ = ⊤ := by
   have := hζ.neZero'
   refine iSup_eigenspace_eq_top_of_aeval_eq_zero (X_pow_sub_one_splits hζ)
     (separable_X_pow_sub_C 1 (NeZero.ne _) one_ne_zero) ?_
   simp [hf]
+
+/-- A semisimple endomorphism of a finite-dimensional space whose minimal polynomial splits over
+`K` has eigenspaces spanning the whole space: the minimal polynomial is squarefree, hence
+separable once it splits. Mathlib's `Module.End.IsSemisimple.iSup_eigenspace_eq_top` is the case of
+an algebraically closed field. -/
+theorem IsSemisimple.iSup_eigenspace_eq_top_of_splits [FiniteDimensional K V] {f : End K V}
+    (hf : f.IsSemisimple) (h : (minpoly K f).Splits) : ⨆ μ : K, f.eigenspace μ = ⊤ :=
+  iSup_eigenspace_eq_top_of_aeval_eq_zero h (h.separable_iff_squarefree.mpr hf.minpoly_squarefree)
+    (minpoly.aeval K f)
 
 /-- **A basis of eigenvectors.** In finite dimension, if the eigenspaces of `f` span the space,
 then `f` is diagonal in some basis indexed by `Fin (finrank K V)`. -/

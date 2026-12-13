@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Positive divided differences of the real exponential
@@ -18,6 +20,9 @@ The divided difference of the exponential is the integral of the exponential alo
 between its arguments. In particular it is strictly positive, including when the arguments
 coincide. It is jointly real analytic, including on the diagonal. These divided differences
 are the scalar coefficients in the derivative of the matrix exponential at a Hermitian matrix.
+Symmetrically rescaled, they are at least `1`: `e^(-x/2) [x, y; exp] e^(-y/2) ≥ 1`
+(`TauCeti.one_le_exp_mul_dslope_exp_mul_exp`), since for `x ≠ y` the left side is `sinh u / u`
+with `u = (y - x) / 2` and `sinh u / u ≥ 1` (`Real.one_le_sinh_div_self`).
 
 At base point `0`, `TauCeti.dslope_exp_zero_of_ne` identifies `dslope exp 0 u` with
 `(exp u - 1) / u` away from `0`, so `(exp u - 1) / u` agrees almost everywhere with a continuous
@@ -94,6 +99,27 @@ theorem dslope_exp_zero_of_ne {u : ℝ} (hu : u ≠ 0) :
 @[fun_prop]
 theorem continuous_dslope_exp_zero : Continuous (dslope exp 0) :=
   (contDiff_dslope_exp 0).continuous.comp (continuous_const.prodMk continuous_id)
+
+/-- The symmetrically rescaled divided difference of the exponential is at least `1`:
+`e^(-x/2) [x, y; exp] e^(-y/2) ≥ 1`. For `x ≠ y` the left side is `sinh u / u` with
+`u = (y - x) / 2`, and for `x = y` it is `1`. -/
+theorem one_le_exp_mul_dslope_exp_mul_exp (x y : ℝ) :
+    1 ≤ exp (-x / 2) * dslope exp x y * exp (-y / 2) := by
+  rcases eq_or_ne y x with rfl | hxy
+  · have h0 : -y / 2 + y + -y / 2 = 0 := by ring
+    rw [dslope_same, Real.deriv_exp, ← exp_add, ← exp_add, h0, exp_zero]
+  set u := (y - x) / 2 with hu_def
+  have hu : u ≠ 0 := by simpa [hu_def, sub_eq_zero] using hxy
+  have hkey : exp (-x / 2) * dslope exp x y * exp (-y / 2) = sinh u / u := by
+    have hyx : y - x = 2 * u := by rw [hu_def]; ring
+    have h1 : exp (-x / 2) * exp y * exp (-y / 2) = exp u := by
+      rw [← exp_add, ← exp_add]; congr 1; rw [hu_def]; ring
+    have h2 : exp (-x / 2) * exp x * exp (-y / 2) = exp (-u) := by
+      rw [← exp_add, ← exp_add]; congr 1; rw [hu_def]; ring
+    rw [dslope_of_ne _ hxy, slope_def_field, sinh_eq, hyx, ← h1, ← h2]
+    field_simp
+  rw [hkey]
+  exact one_le_sinh_div_self hu
 
 end TauCeti
 

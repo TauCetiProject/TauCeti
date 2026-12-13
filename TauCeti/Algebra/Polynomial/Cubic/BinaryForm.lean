@@ -7,10 +7,7 @@ module
 
 public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.Algebra.Polynomial.Homogenize
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.Algebra.Polynomial.Cubic.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The twisted action of `GL₂` on binary cubic forms
@@ -241,6 +238,12 @@ theorem smul_d : (g • P).d = ↑(GeneralLinearGroup.det g)⁻¹ *
     (P.a * g 1 0 ^ 3 + P.b * g 1 0 ^ 2 * g 1 1 + P.c * g 1 0 * g 1 1 ^ 2 + P.d * g 1 1 ^ 3) :=
   rfl
 
+/-- Every acting matrix fixes the zero binary cubic. -/
+@[simp] protected theorem smul_zero (g : GL (Fin 2) R) : g • (0 : Cubic R) = 0 := by
+  -- Mathlib defines the zero cubic as the constructor with four zero coefficients.
+  suffices hfix : g • (⟨0, 0, 0, 0⟩ : Cubic R) = ⟨0, 0, 0, 0⟩ from hfix
+  ext <;> simp only [smul_a, smul_b, smul_c, smul_d, zero_mul, mul_zero, add_zero]
+
 end Coefficients
 
 /-- The twisted substitution `(g • f)(u, v) = det(g)⁻¹ f((u, v) g)` is a left action:
@@ -256,6 +259,11 @@ instance instMulActionGeneralLinearGroup : MulAction (GL (Fin 2) R) (Cubic R) wh
     · simp only [smul_a, smul_b, smul_c, smul_d, hdet, Units.val_mul, Matrix.mul_apply,
         Fin.sum_univ_two]
       ring
+
+/-- A twisted matrix translate of a binary cubic is zero exactly when the original is zero. -/
+@[simp] theorem smul_eq_zero_iff (g : GL (Fin 2) R) {P : Cubic R} : g • P = 0 ↔ P = 0 := by
+  conv_lhs => rw [← Cubic.smul_zero g]
+  exact smul_left_cancel_iff g
 
 section Substitution
 

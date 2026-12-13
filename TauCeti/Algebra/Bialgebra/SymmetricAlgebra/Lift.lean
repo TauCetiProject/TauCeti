@@ -114,7 +114,7 @@ filtration by one. -/
 private theorem mul_mem_tensorFiltration_succ {d : ℕ} {t : S ⊗[k] S}
     (ht : t ∈ tensorFiltration k M d) {a b : S} (ha : a ∈ F 1) (hb : b ∈ F 1) :
     t * (a ⊗ₜ[k] b) ∈ tensorFiltration k M (d + 1) := by
-  have h := Submodule.map₂_tmul_mul_le (F d) (F 1) (F d) (F 1)
+  have h := (Submodule.map₂_mk_mul_map₂_mk (F d) (F 1) (F d) (F 1)).le
   rw [wordFiltration_mul] at h
   rw [tensorFiltration, ← TensorProduct.mapIncl, TensorProduct.range_mapIncl] at ht ⊢
   exact h (Submodule.mul_mem_mul ht (Submodule.apply_mem_map₂ _ ha hb))

@@ -191,11 +191,10 @@ theorem splitCoordinateBialgHom_X (i j : Fin d) :
 `ℂ`-algebras. -/
 noncomputable def complexCoordinateBialgHom :
     ℂ ⊗[ℝ] coordinateHopfAlgebra ℝ d →ₐc[ℂ] ℂ ⊗[ℝ] S :=
-  ((splittingBialgEquiv.symm : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) ≃ₐc[ℂ] ℂ ⊗[ℝ] S) :
-      MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) →ₐc[ℂ] ℂ ⊗[ℝ] S).comp
+  (splittingBialgEquiv.symm :
+      MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) ≃ₐc[ℂ] ℂ ⊗[ℝ] S).toBialgHom.comp
     ((hs.splitCoordinateBialgHom e).comp
-      (coordinateHopfAlgebraBaseChangeBialgEquiv ℝ ℂ d :
-        ℂ ⊗[ℝ] coordinateHopfAlgebra ℝ d →ₐc[ℂ] coordinateHopfAlgebra ℂ d))
+      (coordinateHopfAlgebraBaseChangeBialgEquiv ℝ ℂ d).toBialgHom)
 
 /-- `complexCoordinateBialgHom` sends the generic matrix to `splitCoordinateMatrix`, read in
 `ℂ ⊗[ℝ] S` through the splitting. -/

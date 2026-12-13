@@ -131,7 +131,7 @@ theorem mpullback_flowOf_comp_apply_eq_contactization (hαZ : ∀ x, α.val x ![
     mfderiv_flowOf_comp_fst_apply hZ hι hp, ContinuousAlternatingMap.vecCons_add,
     ContinuousAlternatingMap.vecCons_smul, hαZ, hs, Manifold.tangentSpaceProdEquiv_apply,
     NormedSpace.fromTangentSpace_apply, Submodule.coe_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, SmoothForm.mpullback_apply, smul_eq_mul, mul_one]
+    _root_.neg_apply, SmoothForm.mpullback_apply, smul_eq_mul, mul_one]
   ring
 
 /-- **The local Reeb flow map pulls `dα` back to the derivative of the contactization form.** Let
@@ -147,7 +147,7 @@ theorem mpullback_flowOf_comp_mextDeriv_apply_eq_mextDeriv_contactization
   -- `Z` lies in the kernel of `dα`, on either side.
   have hZl (x : M) (w : TangentSpace I x) : (mextDerivₗ I 1 α).bilinFormAt x (Z x) w = 0 := by
     have h := congrArg (fun β : RoughForm I M ℝ 1 ↦ β x ![w]) hZα
-    simp only [RoughForm.interior_apply, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] at h
+    simp only [RoughForm.interior_apply, Pi.zero_apply, FunLike.coe_zero] at h
     rwa [← SmoothForm.mextDeriv_eq_bilinFormAt]
   have hZr (x : M) (w : TangentSpace I x) : (mextDerivₗ I 1 α).bilinFormAt x w (Z x) = 0 := by
     rw [← (SmoothForm.isAlt_bilinFormAt _ x).neg_eq, hZl, neg_zero]

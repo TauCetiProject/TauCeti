@@ -13,7 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.Orientation
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.LinearAlgebra.Orientation.Basic
 
 /-!
@@ -172,7 +172,7 @@ theorem volumeFormL_compContinuousLinearMap (oV : Orientation ℝ V (Fin n))
       oV.orientedJacobian oW A.toLinearMap • oV.volumeFormL := by
   ext v
   simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.smul_apply, volumeFormL_apply, smul_eq_mul,
+    smul_apply, volumeFormL_apply, smul_eq_mul,
     ← ContinuousLinearMap.coe_coe]
   exact oV.volumeForm_comp_eq oW A.toLinearMap v
 
@@ -609,10 +609,10 @@ theorem orientedJacobian_eq_det_comp_mul_div_abs_volumeForm_of_map_eq_of_linearI
     simpa only [hmap, hcomp] using oV.volumeForm_map_comp_pos_iff (eV.trans eW.symm) (eV.symm ∘ v)
   have hWne : oW.volumeForm (eW.symm ∘ v) ≠ 0 :=
     oW.volumeForm_apply_ne_zero_iff.mpr
-      (by simpa only [LinearEquiv.coe_coe] using hv.map' eW.symm.toLinearMap eW.symm.ker)
+      (by simpa only [LinearEquiv.coe_toLinearMap] using hv.map' eW.symm.toLinearMap eW.symm.ker)
   have hVne : oV.volumeForm (eV.symm ∘ v) ≠ 0 :=
     oV.volumeForm_apply_ne_zero_iff.mpr
-      (by simpa only [LinearEquiv.coe_coe] using hv.map' eV.symm.toLinearMap eV.symm.ker)
+      (by simpa only [LinearEquiv.coe_toLinearMap] using hv.map' eV.symm.toLinearMap eV.symm.ker)
   by_cases hWpos : 0 < oW.volumeForm (eW.symm ∘ v)
   · rw [abs_of_pos hWpos, abs_of_pos (hpos.mp hWpos)]
   · have hWneg : oW.volumeForm (eW.symm ∘ v) < 0 :=

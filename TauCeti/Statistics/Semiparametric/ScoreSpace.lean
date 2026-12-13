@@ -35,9 +35,10 @@ semiparametric efficiency theory. The generic `L²` background lives in its meas
   `MeasureTheory.Measure.efficientInformationMatrix P N ℓ` is the Gram matrix
   `Matrix.gram ℝ (fun i ↦ efficientScore P N (ℓ i))`. Enlarging the nuisance set decreases the
   efficient information matrix in the Loewner order, yielding the information-loss inequality
-  `Matrix.gram ℝ ℓ - I_eff ≥ 0`, the adaptation criterion `I_eff = Matrix.gram ℝ ℓ` iff every score
-  is orthogonal to `N`, and positive definiteness iff the efficient scores are linearly independent
-  (`MeasureTheory.Measure.posDef_efficientInformationMatrix_iff`).
+  `informationMatrix P ℓ - efficientInformationMatrix P N ℓ ≥ 0` and the adaptation criterion:
+  the efficient and ordinary information matrices agree iff every score is orthogonal to `N`.
+  The efficient information matrix is positive definite iff the efficient scores are linearly
+  independent (`MeasureTheory.Measure.posDef_efficientInformationMatrix_iff`).
 * **Score operators:** For a continuous linear score operator `A : H →L[ℝ] Lp ℝ 2 P` with closed
   range, the tangent space of `Set.range A` equals `A.range`; when the Gram operator `A† A` is
   invertible, the orthogonal projection onto it is `A (A† A)⁻¹ A†`.
@@ -47,7 +48,8 @@ semiparametric efficiency theory. The generic `L²` background lives in its meas
 * `MeasureTheory.Measure.tangentSpace`: the closed linear span of a set of scores in `Lp ℝ 2 P`.
 * `MeasureTheory.Measure.efficientScore`: the orthogonal projection onto
   `(tangentSpace P N).toSubmoduleᗮ`.
-* `MeasureTheory.Measure.efficientInformationMatrix`: the Gram matrix of the efficient scores.
+* `MeasureTheory.Measure.informationMatrix` and `MeasureTheory.Measure.efficientInformationMatrix`:
+  the Gram matrices of the ordinary and efficient scores, respectively.
 
 ## Main results
 
@@ -56,12 +58,15 @@ semiparametric efficiency theory. The generic `L²` background lives in its meas
   `MeasureTheory.Measure.starProjection_tangentSpace_union_of_isOrtho`: tangent space of a union,
   orthogonal sum decomposition, and additivity of projections.
 * `MeasureTheory.Measure.efficientScore_efficientScore`: idempotence of `efficientScore`.
-* `MeasureTheory.Measure.posSemidef_efficientInformationMatrix`,
-  `MeasureTheory.Measure.posDef_efficientInformationMatrix_iff`: positive semidefiniteness and
-  the positive-definiteness criterion (via `Matrix.posDef_gram_iff_linearIndependent`).
+* `MeasureTheory.Measure.posSemidef_informationMatrix` and
+  `MeasureTheory.Measure.posSemidef_efficientInformationMatrix`: positive semidefiniteness.
+* `MeasureTheory.Measure.posDef_informationMatrix_iff` and
+  `MeasureTheory.Measure.posDef_efficientInformationMatrix_iff`: positive definiteness is equivalent
+  to linear independence by `Matrix.posDef_gram_iff_linearIndependent`.
 * `MeasureTheory.Measure.posSemidef_efficientInformationMatrix_sub_of_subset`,
-  `MeasureTheory.Measure.posSemidef_gram_sub_efficientInformationMatrix`,
-  `MeasureTheory.Measure.efficientInformationMatrix_eq_gram_iff`: information-loss inequalities
+  `MeasureTheory.Measure.informationMatrix_sub_efficientInformationMatrix_eq_gram`,
+  `MeasureTheory.Measure.posSemidef_informationMatrix_sub_efficientInformationMatrix`,
+  `MeasureTheory.Measure.efficientInformationMatrix_eq_informationMatrix_iff`: information loss
   and adaptation criterion.
 * `MeasureTheory.Measure.tangentSpace_range_eq_range`,
   `MeasureTheory.Measure.starProjection_tangentSpace_range_eq`: closed range and projection formula
@@ -235,6 +240,13 @@ theorem efficientScore_eq_sub_starProjection {P : Measure X} (N : Set (Lp ℝ 2 
     efficientScore P N ℓ = ℓ - (tangentSpace P N).toSubmodule.starProjection ℓ :=
   Submodule.starProjection_orthogonal_val ℓ
 
+/-- The score `ℓ + g` is the efficient score of `ℓ` if and only if `g` is minus the orthogonal
+projection of `ℓ` onto the nuisance tangent space (the least favourable direction). -/
+theorem add_eq_efficientScore_iff {P : Measure X} (N : Set (Lp ℝ 2 P))
+    (ℓ g : Lp ℝ 2 P) :
+    ℓ + g = efficientScore P N ℓ ↔ g = -(tangentSpace P N).toSubmodule.starProjection ℓ := by
+  rw [efficientScore_eq_sub_starProjection, sub_eq_add_neg, _root_.add_right_inj]
+
 /-- The efficient score is orthogonal to the nuisance tangent space. -/
 theorem efficientScore_mem_orthogonal {P : Measure X} (N : Set (Lp ℝ 2 P)) (ℓ : Lp ℝ 2 P) :
     efficientScore P N ℓ ∈ (tangentSpace P N).toSubmoduleᗮ :=
@@ -268,6 +280,14 @@ theorem efficientScore_eq_zero_iff {P : Measure X} (N : Set (Lp ℝ 2 P)) (ℓ :
   rw [efficientScore_eq_sub_starProjection, sub_eq_zero, eq_comm,
     Submodule.starProjection_eq_self_iff, ClosedSubmodule.mem_toSubmodule_iff]
 
+/-- Adding an element of the nuisance tangent space to a score does not change its efficient
+score. -/
+@[simp]
+theorem efficientScore_add_of_mem_tangentSpace {P : Measure X}
+    (N : Set (Lp ℝ 2 P)) (ℓ : Lp ℝ 2 P) {g : Lp ℝ 2 P} (hg : g ∈ tangentSpace P N) :
+    efficientScore P N (ℓ + g) = efficientScore P N ℓ := by
+  rw [map_add, (efficientScore_eq_zero_iff N g).mpr hg, add_zero]
+
 /-- With no nuisance scores, the efficient score is the score itself. -/
 @[simp]
 theorem efficientScore_empty {P : Measure X} (ℓ : Lp ℝ 2 P) : efficientScore P ∅ ℓ = ℓ :=
@@ -288,6 +308,33 @@ theorem efficientScore_mem_meanZeroL2 {P : Measure X} [IsFiniteMeasure P] {N : S
   exact Submodule.sub_mem _ hℓ
     (tangentSpace_le_meanZeroL2 hN (Submodule.starProjection_apply_mem _ ℓ))
 
+/-- The ordinary information matrix of the score family `ℓ`: its Gram matrix in `L²(P)`. -/
+def informationMatrix (P : Measure X) {ι : Type*} (ℓ : ι → Lp ℝ 2 P) : Matrix ι ι ℝ :=
+  Matrix.gram ℝ ℓ
+
+/-- The information matrix is the Gram matrix of `ℓ`. -/
+theorem informationMatrix_def {P : Measure X} {ι : Type*} (ℓ : ι → Lp ℝ 2 P) :
+    informationMatrix P ℓ = Matrix.gram ℝ ℓ :=
+  (rfl)
+
+/-- Each entry of the information matrix is the inner product of two score coordinates. -/
+@[simp]
+theorem informationMatrix_apply {P : Measure X} {ι : Type*} (ℓ : ι → Lp ℝ 2 P) (i j : ι) :
+    informationMatrix P ℓ i j = ⟪ℓ i, ℓ j⟫_ℝ := by
+  rw [informationMatrix_def, Matrix.gram_apply]
+
+/-- The information matrix of any score family is positive semidefinite. -/
+theorem posSemidef_informationMatrix {P : Measure X} {ι : Type*} (ℓ : ι → Lp ℝ 2 P) :
+    (informationMatrix P ℓ).PosSemidef := by
+  rw [informationMatrix_def]
+  exact Matrix.posSemidef_gram ℝ ℓ
+
+/-- The information matrix is positive definite exactly when `ℓ` is linearly independent. -/
+@[simp]
+theorem posDef_informationMatrix_iff {P : Measure X} {ι : Type*} (ℓ : ι → Lp ℝ 2 P) :
+    (informationMatrix P ℓ).PosDef ↔ LinearIndependent ℝ ℓ := by
+  rw [informationMatrix_def, Matrix.posDef_gram_iff_linearIndependent]
+
 /-- The efficient information matrix of a family of scores relative to a nuisance set `N`: the
 Gram matrix of the efficient scores `efficientScore P N (ℓ i)`. -/
 def efficientInformationMatrix (P : Measure X) {ι : Type*} (N : Set (Lp ℝ 2 P))
@@ -306,11 +353,19 @@ theorem efficientInformationMatrix_apply {P : Measure X} {ι : Type*} (N : Set (
     efficientInformationMatrix P N ℓ i j = ⟪efficientScore P N (ℓ i), efficientScore P N (ℓ j)⟫_ℝ :=
   (rfl)
 
-/-- With no nuisance scores, the efficient information matrix equals the Gram matrix. -/
+/-- Adding elements of the nuisance tangent space to a family of scores does not change its
+efficient information matrix. -/
+@[simp]
+theorem efficientInformationMatrix_add_of_mem_tangentSpace {P : Measure X} {ι : Type*}
+    (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) {g : ι → Lp ℝ 2 P} (hg : ∀ i, g i ∈ tangentSpace P N) :
+    efficientInformationMatrix P N (fun i ↦ ℓ i + g i) = efficientInformationMatrix P N ℓ := by
+  simp only [efficientInformationMatrix_def, efficientScore_add_of_mem_tangentSpace N _ (hg _)]
+
+/-- With no nuisance scores, the efficient information matrix equals `informationMatrix P ℓ`. -/
 @[simp]
 theorem efficientInformationMatrix_empty {P : Measure X} {ι : Type*} (ℓ : ι → Lp ℝ 2 P) :
-    efficientInformationMatrix P ∅ ℓ = Matrix.gram ℝ ℓ := by
-  simp [efficientInformationMatrix_def]
+    efficientInformationMatrix P ∅ ℓ = informationMatrix P ℓ := by
+  simp only [efficientInformationMatrix_def, efficientScore_empty, informationMatrix_def]
 
 /-- The efficient information matrix is positive semidefinite. -/
 theorem posSemidef_efficientInformationMatrix {P : Measure X} {ι : Type*} (N : Set (Lp ℝ 2 P))
@@ -345,37 +400,40 @@ theorem posSemidef_efficientInformationMatrix_sub_of_subset {P : Measure X} {ι 
   rw [efficientInformationMatrix_sub_eq_gram_of_subset h]
   exact Matrix.posSemidef_gram ℝ _
 
-/-- Information loss: `Matrix.gram ℝ ℓ - I_eff` is the Gram matrix of the projections of the scores
-onto the nuisance tangent space. -/
-theorem gram_sub_efficientInformationMatrix_eq_gram {P : Measure X} {ι : Type*}
-    (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) :
-    Matrix.gram ℝ ℓ - efficientInformationMatrix P N ℓ =
+/-- The ordinary information matrix minus the efficient information matrix is the Gram matrix
+of the projections of the scores onto the nuisance tangent space. -/
+theorem informationMatrix_sub_efficientInformationMatrix_eq_gram {ι : Type*}
+    (P : Measure X) (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) :
+    informationMatrix P ℓ - efficientInformationMatrix P N ℓ =
       Matrix.gram ℝ (fun i ↦ (tangentSpace P N).toSubmodule.starProjection (ℓ i)) := by
   have h := efficientInformationMatrix_sub_eq_gram_of_subset (Set.empty_subset N) ℓ
   simpa only [efficientInformationMatrix_empty, tangentSpace_empty,
     ClosedSubmodule.toSubmodule_bot, Submodule.starProjection_bot, zero_apply, sub_zero] using h
 
-/-- Information loss is positive semidefinite: `Matrix.gram ℝ ℓ - I_eff ≥ 0`. -/
-theorem posSemidef_gram_sub_efficientInformationMatrix {P : Measure X} {ι : Type*}
-    (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) :
-    (Matrix.gram ℝ ℓ - efficientInformationMatrix P N ℓ).PosSemidef := by
-  rw [gram_sub_efficientInformationMatrix_eq_gram]
+/-- The ordinary information matrix minus the efficient information matrix is positive
+semidefinite. -/
+theorem posSemidef_informationMatrix_sub_efficientInformationMatrix {ι : Type*}
+    (P : Measure X) (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) :
+    (informationMatrix P ℓ - efficientInformationMatrix P N ℓ).PosSemidef := by
+  rw [informationMatrix_sub_efficientInformationMatrix_eq_gram]
   exact Matrix.posSemidef_gram ℝ _
 
-/-- Adaptation criterion: the efficient information matrix equals the full Gram matrix if and only
-if every score coordinate is orthogonal to the nuisance set `N`. -/
-theorem efficientInformationMatrix_eq_gram_iff {P : Measure X} {ι : Type*}
-    (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) :
-    efficientInformationMatrix P N ℓ = Matrix.gram ℝ ℓ ↔
+-- Not `@[simp]`: rewriting a matrix equality to nested orthogonality is opt-in.
+/-- Adaptation criterion: the efficient information matrix equals the ordinary information matrix
+if and only if every score coordinate is orthogonal to the nuisance set `N`. -/
+theorem efficientInformationMatrix_eq_informationMatrix_iff {ι : Type*}
+    (P : Measure X) (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) :
+    efficientInformationMatrix P N ℓ = informationMatrix P ℓ ↔
       ∀ i, ∀ g ∈ N, ⟪g, ℓ i⟫_ℝ = 0 := by
   refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
   · have hzero :
         Matrix.gram ℝ (fun i ↦ (tangentSpace P N).toSubmodule.starProjection (ℓ i)) i i = 0 := by
-      rw [← gram_sub_efficientInformationMatrix_eq_gram, h, sub_self, Matrix.zero_apply]
+      rw [← informationMatrix_sub_efficientInformationMatrix_eq_gram, h, sub_self,
+        Matrix.zero_apply]
     rw [← efficientScore_eq_self_iff, efficientScore_eq_sub_starProjection, sub_eq_self]
     simpa [Matrix.gram_apply] using hzero
   · ext i j
-    simp only [efficientInformationMatrix_def, Matrix.gram_apply,
+    simp only [efficientInformationMatrix_apply, informationMatrix_apply,
       (efficientScore_eq_self_iff N (ℓ i)).mpr (h i),
       (efficientScore_eq_self_iff N (ℓ j)).mpr (h j)]
 

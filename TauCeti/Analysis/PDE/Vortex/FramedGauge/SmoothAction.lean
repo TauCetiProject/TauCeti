@@ -268,7 +268,7 @@ private theorem hasFDerivAt_connectionCoord {E : Type*} [NormedAddCommGroup E] [
   set ι : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) := inclusion (lt_add_one _).le
   set D : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v
-  set B := (mulCLM hk).bilinearRestrictScalars ℝ
+  set B := (mulCLM hk).bilinearRestrictScalars ℝ ℝ
   have hDJ : HasFDerivAt (fun F ↦ D (J F)) (D.restrictScalars ℝ ∘L J') e :=
     (D.restrictScalars ℝ).hasFDerivAt.comp e hJ
   refine ((hasFDerivAt_const (y a) e).sub ((hDJ.add (B.hasFDerivAt_of_bilinear
@@ -289,7 +289,7 @@ private theorem hasFDerivAt_smulCoord_comp {E : Type*} [NormedAddCommGroup E] [N
       ((gaugeDirectionCoord f m y).restrictScalars ℝ ∘L J') e := by
   have hk := finrank_lt (k := k)
   set ι : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) := inclusion (lt_add_one _).le
-  set B := (mulCLM hk).bilinearRestrictScalars ℝ
+  set B := (mulCLM hk).bilinearRestrictScalars ℝ ℝ
   have hιR : HasFDerivAt (fun F ↦ ι (R F)) (ι.restrictScalars ℝ ∘L 0) e :=
     (ι.restrictScalars ℝ).hasFDerivAt.comp e hR
   have hιJ : HasFDerivAt (fun F ↦ ι (J F)) (ι.restrictScalars ℝ ∘L J') e :=
@@ -366,7 +366,7 @@ theorem hasFDerivAt_smulCoord_expGauge_prod_zero (y : Fin 4 → H^{(k : ℝ)}(�
   have hrefR (a : Fin 4) := ((referenceMulCLM f m k a).restrictScalars ℝ).hasFDerivAt.comp _ hιR
   have hrefJ (a : Fin 4) := ((referenceMulCLM f m k a).restrictScalars ℝ).hasFDerivAt.comp _ hιJ
   -- The product of `H^k(ℂ)`, as a real bilinear map.
-  set M := (mulCLM hk).bilinearRestrictScalars ℝ with hM
+  set M := (mulCLM hk).bilinearRestrictScalars ℝ ℝ with hM
   rw [hasFDerivAt_pi']
   intro j
   -- Assemble the derivative of each coordinate from the pieces above.
@@ -388,7 +388,8 @@ theorem hasFDerivAt_smulCoord_expGauge_prod_zero (y : Fin 4 → H^{(k : ℝ)}(�
       sub_zero, sub_apply, add_apply, neg_add_rev, ContinuousLinearMap.zero_comp,
       ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearMap.proj_apply,
-      ContinuousLinearMap.precompL_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.precompL_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars',
       Submodule.coe_subtypeL, Submodule.subtype_apply, gaugeDirectionCoord_apply hk,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     abel
@@ -434,9 +435,9 @@ theorem coeFn_inclusionLp_gaugeDirectionCoord_ae_eq (x : SobolevFieldSpace f m k
     linarith
   have hd (v : ℂ) := coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two
     ENNReal.ofNat_ne_top k.cast_nonneg hC1 hG v
-  have hy (a : Fin 4) := coeFn_toLp_inclusion_subRef k.cast_nonneg x a
+  have hy (a : Fin 4) := coeFn_inclusionLp_subRef k.cast_nonneg x a
   have hM (a b : H^{(k : ℝ)}(ℂ)) := coeFn_toLp_inclusion_mulCLM hk k.cast_nonneg a b
-  simp only [toLp_inclusion] at hy hM
+  simp only [toLp_inclusion] at hM
   have href (a : Fin 4) := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) a
     (inclusion (lt_add_one (k : ℝ)).le (G : H^{(k : ℝ) + 1}(ℂ)))
   rw [gaugeDirectionCoord_apply hk]

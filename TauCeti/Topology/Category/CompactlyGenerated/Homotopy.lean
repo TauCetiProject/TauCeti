@@ -55,7 +55,7 @@ cylinder `unitInterval × -` and therefore carries homotopies `f₀ ≃ f₁` to
 def Homotopy.toCompactlyGenerated {f₀ f₁ : C(X, Y)} (F : f₀.Homotopy f₁) :
     f₀.toCompactlyGenerated.{u}.Homotopy f₁.toCompactlyGenerated.{u} where
   toContinuousMap := F.toContinuousMap.toCompactlyGenerated.{u}.comp
-    (TopCat.toCompactlyGeneratedProdLeftHomeomorph.{u} unitInterval X).symm
+    (TopCat.toCompactlyGeneratedProdLeftHomeomorph.{u} unitInterval X).symm.toContinuousMap
   map_zero_left := F.map_zero_left
   map_one_left := F.map_one_left
 

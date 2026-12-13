@@ -147,7 +147,7 @@ theorem snd_endOfPoint_derivationToTrivSqZeroExtEquivLift
       smul_eq_mul, one_mul, LinearMap.rTensor_tmul, LinearMap.comp_apply,
       LinearMap.restrictScalars_apply, TrivSqZeroExt.sndHom_apply,
       AlgHom.toLinearMap_apply, derivationToTrivSqZeroExtEquivLift_apply_snd,
-      Derivation.coeFn_coe, LinearEquiv.coe_coe,
+      Derivation.coeFn_coe, LinearEquiv.coe_toLinearMap,
       TensorProduct.lid_tmul, LinearMap.tensorComponent_tmul]
 
 /-- Differentiating the comodule structure transported along a linear equivalence conjugates the

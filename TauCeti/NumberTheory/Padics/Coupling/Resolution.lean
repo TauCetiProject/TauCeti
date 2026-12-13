@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 
 /-!
@@ -22,6 +22,13 @@ higher Frobenius powers that occur in the exponent of a product of theta functio
 
 The congruence comes from `New.Parameters.piPrimeInt_dvd_sum_linearSeries_sub_coupling` in
 `grh/src/New/Derivatives/FormalGroup/ThetaProducts.lean` of lsernau/grh-lean at `72fead1`.
+
+Summing over the exponents of a theta product, `TauCeti.C_dvd_sum_subst_sub_couplingSum`
+shows that the weighted sum of a one-variable exponent `G`, substituted along the linear forms of
+the resolution, is congruent modulo `π` to the coupling sum. This needs `G` to agree with the
+one-variable coupling exponent modulo `π`, and the resolution identity and Frobenius partner
+congruences to hold modulo `π`. It is `New.dvd_sum_subst_sub_couplingSum` in the same file, and
+is adapted from Tau Ceti PR #48930 by sqrt-of-2.
 -/
 
 public section
@@ -42,7 +49,6 @@ theorem sum_natCast_mul_linearForm_pow_eq_coupling_pow {R : Type*} [CommRing R] 
     ∑ i, (m i : MvPowerSeries (Φ × c) R) *
         ((∑ x, C (a i x) * X x) ^ p ^ e * (∑ x, C (a i x) * X x)) ^ p ^ j =
       coupling p pr e ^ p ^ j := by
-  let : ExpChar (MvPowerSeries (Φ × c) R) p := expChar_of_injective_ringHom C_injective p
   let L (i : ι) : MvPowerSeries (Φ × c) R := ∑ y, C (a i y) * X y
   have resolve (x : Φ × c) : ∑ i, C ((m i : R) * b i x) * L i = X x := by
     simp only [L, Finset.mul_sum, ← mul_assoc, ← map_mul]
@@ -76,17 +82,11 @@ theorem C_dvd_sum_sub_coupling_pow {R : Type*} [CommRing R] {p : ℕ} (hp : p.Pr
     C π ∣ (∑ i, (m i : MvPowerSeries (Φ × c) R) *
       ((∑ x, C (a i x) * X x) ^ p ^ e * (∑ x, C (a i x) * X x)) ^ p ^ j) -
         coupling p pr e ^ p ^ j := by
-  by_cases hunit : IsUnit π
-  · exact (hunit.map C).dvd
+  refine C_dvd_of_map_mk_eq_zero_of_prime hp hπ ?_
+  intro hchar
   let I : Ideal R := Ideal.span {π}
-  let q : R →+* R ⧸ I := Ideal.Quotient.mk I
-  have hI : I ≠ ⊤ := fun h ↦ hunit (Ideal.span_singleton_eq_top.mp h)
-  let : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
-  have hp₀ : (p : R ⧸ I) = 0 := by
-    rw [← map_natCast q, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton.mpr hπ
-  let : CharP (R ⧸ I) p := (CharP.charP_iff_prime_eq_zero hp).mpr hp₀
-  let : Fact p.Prime := ⟨hp⟩
+  set q : R →+* R ⧸ I := Ideal.Quotient.mk (Ideal.span {π})
+  let : ExpChar (R ⧸ I) p := .prime hp
   have hqres (x y : Φ × c) :
       ∑ i, (m i : R ⧸ I) * q (b i x) * q (a i y) = if x = y then 1 else 0 := by
     have h := Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hres x y))
@@ -95,11 +95,53 @@ theorem C_dvd_sum_sub_coupling_pow {R : Type*} [CommRing R] {p : ℕ} (hp : p.Pr
       q (a i x) ^ p ^ e = q (b i (pr e x.1, x.2)) := by
     have h := Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hpartner i x))
     simpa [q] using h
-  rw [C_dvd_iff_dvd_coeff]
-  intro d
-  refine Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp (?_ : q _ = 0))
-  rw [← coeff_map]
   simp only [map_sub, map_sum, map_mul, map_pow, map_natCast, map_C, map_X, map_coupling,
-    sum_natCast_mul_linearForm_pow_eq_coupling_pow j hqres hqpartner, sub_self, map_zero]
+    sum_natCast_mul_linearForm_pow_eq_coupling_pow j hqres hqpartner, sub_self]
 
 end MvPowerSeries
+
+namespace TauCeti
+
+open _root_.MvPowerSeries
+
+/-- The weighted sum of exponents substituted along a resolution is congruent to the coupling
+sum. It suffices that the resolution identity and the Frobenius partner congruences hold modulo
+`π`, where `π` divides the prime `p`. The input exponent `G` need only agree with the
+one-variable coupling exponent modulo `π`. -/
+theorem C_dvd_sum_subst_sub_couplingSum {R : Type*} [CommRing R] [TopologicalSpace R] [T2Space R]
+    {Φ c ι : Type*} [Fintype Φ] [Fintype c] [Fintype ι] [DecidableEq (Φ × c)]
+    {p : ℕ} (hp : p.Prime) {π : R} (hπ : π ∣ (p : R)) {S : Set ℕ} {pr : ℕ → Φ → Φ}
+    {l : ℕ → ℕ → R} {a b : ι → Φ × c → R} {m : ι → ℕ} {G : PowerSeries R}
+    (hG : PowerSeries.C π ∣ G - couplingExponent p S l)
+    (hres : ∀ x y, π ∣ (∑ i, (m i : R) * b i x * a i y) - (if x = y then 1 else 0))
+    (hpartner : ∀ e ∈ S, ∀ i x, π ∣ a i x ^ p ^ e - b i (pr e x.1, x.2)) :
+    C π ∣ (∑ i, m i • G.subst (∑ x, C (a i x) * X x)) - couplingSum p S pr l := by
+  classical
+  let L (i : ι) : MvPowerSeries (Φ × c) R := ∑ x, C (a i x) * X x
+  let E := couplingExponent p S l
+  have hL (i : ι) : constantCoeff (L i) = 0 := by simp [L]
+  have hsubst (i : ι) : C π ∣ G.subst (L i) - E.subst (L i) := by
+    let hs := PowerSeries.HasSubst.of_constantCoeff_zero (hL i)
+    simpa only [PowerSeries.coe_substAlgHom, PowerSeries.subst_sub hs, PowerSeries.subst_C]
+      using map_dvd (PowerSeries.substAlgHom (R := R) hs) hG
+  have hdiff : C π ∣ (∑ i, m i • G.subst (L i)) - ∑ i, m i • E.subst (L i) := by
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.dvd_sum fun i _ ↦ ?_
+    rw [← nsmul_sub, nsmul_eq_mul]
+    exact dvd_mul_of_dvd_right (hsubst i) _
+  rw [← sub_add_sub_cancel (∑ i, m i • G.subst (L i)) (∑ i, m i • E.subst (L i))]
+  refine dvd_add hdiff ?_
+  rw [C_dvd_iff_dvd_coeff]
+  intro d
+  simp only [map_sub, map_sum, map_nsmul, E, coeff_subst_couplingExponent hp.one_lt (hL _),
+    coeff_couplingSum hp.one_lt]
+  simp_rw [Finset.smul_sum]
+  rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
+  refine Finset.dvd_sum fun x _ ↦ ?_
+  have h := (C_dvd_iff_dvd_coeff _ _).mp
+    (C_dvd_sum_sub_coupling_pow hp hπ x.2 hres (hpartner x.1 x.1.property)) d
+  simp only [map_sub, map_sum, ← nsmul_eq_mul, map_nsmul] at h
+  simp only [coeff_smul, nsmul_eq_mul, mul_left_comm (↑(m _) : R), ← Finset.mul_sum, ← mul_sub]
+  simpa only [nsmul_eq_mul, L] using dvd_mul_of_dvd_right h (l x.1 x.2)
+
+end TauCeti

@@ -26,6 +26,10 @@ Use `TauCeti.AlgebraicGeometry.sectionsQuotientEquivCohomologyOne M U V hUV hU h
 for the comparison, where `hUV` states that the opens cover and `hU`, `hV` state
 vanishing of first cohomology on the two opens.
 
+Without any acyclicity of the two opens, vanishing of `H¹(X, M)` alone makes every section over
+the overlap a difference of restrictions
+(`TauCeti.AlgebraicGeometry.exists_sub_eq_of_subsingleton_cohomology_one`).
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter III, §4.
@@ -88,5 +92,21 @@ lemma sectionsQuotientEquivCohomologyOne_mk (hUV : U ⊔ V = ⊤)
     (mayerVietorisSectionsQuotientEquiv_mk
       (Opens.mayerVietorisSquare U V) ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).obj M)
       hU hV s)
+
+/-- **Mayer–Vietoris in degree one.** If `H¹(X, M) = 0` and the opens `U` and `V` cover `X`, then
+every section of `M` over `U ∩ V` is the difference of the restrictions of a section over `U`
+and a section over `V`. No acyclicity of `U` or `V` is needed. -/
+theorem exists_sub_eq_of_subsingleton_cohomology_one (hUV : U ⊔ V = ⊤)
+    [Subsingleton (Cohomology M 1)] (c : Γ(M, U ⊓ V)) :
+    ∃ (a : Γ(M, U)) (b : Γ(M, V)),
+      M.presheaf.map (homOfLE inf_le_left).op a - M.presheaf.map (homOfLE inf_le_right).op b =
+        c := by
+  -- The first cohomology over `U ⊔ V = ⊤` is that of `X`, hence zero.
+  have hsub : Subsingleton (cohomologyOn M 1 (U ⊔ V)) :=
+    ((eqToIso (congrArg (cohomologyOn M 1) hUV)) ≪≫
+      cohomologyOnTopIso M 1).addCommGroupIsoToAddEquiv.subsingleton_congr.mpr inferInstance
+  exact (mayerVietorisSectionClass_eq_zero_iff
+    (Opens.mayerVietorisSquare U V) ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).obj M) c).mp
+    (@Subsingleton.elim _ hsub _ _)
 
 end TauCeti.AlgebraicGeometry

@@ -89,7 +89,7 @@ private lemma principalDecalageMulComponent_hom_apply (n : ℤ)
     (x : (C.principalDecalage f hf).decalageSubmodule g n) :
     ((C.principalDecalageMulComponent f g hf n hg₂).hom x).val = x.val.val := by
   unfold principalDecalageMulComponent
-  rw [LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply, LinearEquiv.coe_coe]
+  rw [LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap]
   simp (config := { index := false }) only [LinearEquiv.trans_apply,
     Submodule.comapSubtypeEquivOfLe_apply_coe, LinearEquiv.coe_ofEq_apply]
 

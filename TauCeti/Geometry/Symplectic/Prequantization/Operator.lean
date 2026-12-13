@@ -297,7 +297,7 @@ theorem prequantumOperator_exactPrequantumConnection_neg_commutator [FiniteDimen
   have h := σ.prequantumOperator_commutator _ (-ℏ) hσ
     (fun c t ↦ exactPrequantumConnection_const_smul (-θ) ℏ t c) (fun X Y hX hY ↦ by
       rw [curvatureOperator_exactPrequantumConnection_of_mextDeriv_eq_neg (-θ) (-σ) ℏ hθ' hX hY
-        (hs x), NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, neg_div,
+        (hs x), NegMemClass.coe_neg, Pi.neg_apply, _root_.neg_apply, neg_div,
         div_neg])
     hf hg hs
   rw [h, Complex.ofReal_neg, mul_neg, neg_neg]

@@ -16,7 +16,7 @@ a Hausdorff topological group `G`. Composing with `φ` sends a test function `f 
 `φ ∘ f ∈ C_c^∞(G, B)` (`LocallyConstant.compactlySupported.map` along `φ`, viewed as a
 `φ`-semilinear map `A → B`), and the `B`-valued Haar measure `φ μ = μ.map φ` integrates it to the
 image of the integral, by naturality of the integral under semilinear maps
-(`TauCeti.HaarMeasureWithValues.integral_comp_commSL`). Hence composing with `φ` turns
+(`TauCeti.CompactOpensAddContent.integral_comp_commSL`). Hence composing with `φ` turns
 convolution against `μ` into convolution against `φ μ`
 (`TauCeti.HaarMeasureWithValues.convolution_map_map`), and is a homomorphism of non-unital
 semirings `H(G, A) → H(G, B)` (of non-unital rings when `A` and `B` are rings)
@@ -51,7 +51,7 @@ theorem convolution_map_map (f₁ f₂ : compactlySupported A G A) :
       compactlySupported.map φ.toSemilinearMap (μ.convolution f₁ f₂) := by
   ext x
   rw [convolution_apply, compactlySupported.map_apply, convolution_apply,
-    ← integral_comp_commSL μ φ φ.toSemilinearMap]
+    toCompactOpensAddContent_map, ← μ.integral_comp_commSL φ φ.toSemilinearMap]
   congr 1
   ext y
   simp

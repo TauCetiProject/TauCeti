@@ -11,9 +11,17 @@ public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
 
 /-!
-# Edges of the nerve of a monoid
+# Simplices and edges of the nerve of a monoid
 
-An edge of the nerve of a monoid `M`, viewed as a category with one object, is an element of `M`
+An `n`-simplex of the nerve of a monoid `M`, viewed as a category with one object, is a string of
+`n` composable arrows in `SingleObj M`, hence the `n`-tuple of its consecutive arrows
+(`CategoryTheory.SingleObj.composableArrowsEquiv`). Since `f ≫ g = g * f` in `SingleObj M`,
+deleting an inner vertex multiplies the two arrows at that vertex in reverse order, and deleting
+the first vertex drops the first arrow (`CategoryTheory.SingleObj.composableArrowsEquiv_δ_succ`,
+`CategoryTheory.SingleObj.composableArrowsEquiv_δ_zero`). These face formulas compare chains on
+the nerve of a group with the bar construction.
+
+In particular an edge of the nerve of `M` is an element of `M`
 (`CategoryTheory.nerve.edgeElem`), and the long edge of a `2`-simplex is the product of its two
 short edges. Consequently, a homotopy `H` from `f` to `g` between maps `K ⟶ nerve (SingleObj M)`
 satisfies, over each edge `e` of `K` from `x₀` to `x₁`, the relation
@@ -25,6 +33,10 @@ not multiply to `1` is not homotopic to a constant map.
 
 ## Main declarations
 
+* `CategoryTheory.SingleObj.composableArrowsEquiv`: an `n`-simplex of the nerve of `M` is the
+  `n`-tuple of its consecutive arrows.
+* `CategoryTheory.SingleObj.composableArrowsEquiv_δ_zero`,
+  `CategoryTheory.SingleObj.composableArrowsEquiv_δ_succ`: the faces in these coordinates.
 * `CategoryTheory.nerve.edgeElem`: the element of `M` represented by an edge.
 * `CategoryTheory.nerve.edgeElem_app_δ_one`: the long edge of a `2`-simplex is the product of its
   short edges.
@@ -99,3 +111,88 @@ lemma edgeElem_homotopy {K : SSet.{u}} {f g : K ⟶ nerve (SingleObj M)} (H : SS
   exact h₂.symm
 
 end CategoryTheory.nerve
+
+namespace CategoryTheory.SingleObj
+
+variable (M : Type u) [Monoid M]
+
+/-- An `n`-simplex of the nerve of `M`, that is a string of `n` composable arrows in `SingleObj M`,
+is the `n`-tuple of its consecutive arrows. -/
+noncomputable def composableArrowsEquiv (n : ℕ) :
+    ComposableArrows (SingleObj M) n ≃ (Fin n → M) where
+  toFun σ i := σ.map' i (i + 1)
+  invFun g := ComposableArrows.mkOfObjOfMapSucc (fun _ ↦ star M) fun i ↦ g i
+  left_inv σ := ComposableArrows.ext (fun _ ↦ rfl) fun i hi ↦ by
+    rw [ComposableArrows.mkOfObjOfMapSucc_map_succ _ _ i hi]
+    simp
+  right_inv g := funext fun i ↦ ComposableArrows.mkOfObjOfMapSucc_map_succ _ _ i i.isLt
+
+variable {M}
+
+/-- The `i`-th entry of the tuple of a string of arrows in `SingleObj M` is its arrow from the
+vertex `i` to the vertex `i + 1`. -/
+@[simp]
+theorem composableArrowsEquiv_apply {n : ℕ} (σ : ComposableArrows (SingleObj M) n) (i : Fin n) :
+    composableArrowsEquiv M n σ i = σ.map' i (i + 1) := (rfl)
+
+/-- The arrow from the vertex `i` to the vertex `i + 1` of the string of arrows in `SingleObj M`
+with tuple `g` is `g i`. -/
+@[simp]
+theorem composableArrowsEquiv_symm_apply_map' {n : ℕ} (g : Fin n → M) (i : Fin n) :
+    ((composableArrowsEquiv M n).symm g).map' i (i + 1) = g i :=
+  ComposableArrows.mkOfObjOfMapSucc_map_succ _ _ i i.isLt
+
+/-- Arrows of a string in `SingleObj M` between equal vertices are equal elements of `M`. -/
+private lemma map_homOfLE_congr {n : ℕ} (σ : ComposableArrows (SingleObj M) n)
+    {a b a' b' : Fin (n + 1)} (h : a ≤ b) (h' : a' ≤ b') (ha : a = a') (hb : b = b') :
+    (σ.map (homOfLE h) : M) = σ.map (homOfLE h') := by
+  subst ha hb; rfl
+
+/-- The `i`-th arrow of the `k`-th face of a string in `SingleObj M` is the arrow of the string
+between the images of `i` and `i + 1` under `k.succAbove`, by definition of the faces of a nerve
+(compare `CategoryTheory.nerve.δ_obj`). -/
+private lemma composableArrowsEquiv_δ_apply {n : ℕ} (k : Fin (n + 2))
+    (σ : ComposableArrows (SingleObj M) (n + 1)) (i : Fin n) :
+    composableArrowsEquiv M n ((nerve (SingleObj M)).δ k σ) i =
+      σ.map (homOfLE ((Fin.strictMono_succAbove k).monotone (Fin.castSucc_lt_succ (i := i)).le)) :=
+  rfl
+
+/-- Deleting the first vertex of a string of arrows in `SingleObj M` drops its first arrow. -/
+@[simp]
+theorem composableArrowsEquiv_δ_zero {n : ℕ} (σ : ComposableArrows (SingleObj M) (n + 1)) :
+    composableArrowsEquiv M n ((nerve (SingleObj M)).δ 0 σ) =
+      Fin.tail (composableArrowsEquiv M (n + 1) σ) := by
+  funext i
+  rw [composableArrowsEquiv_δ_apply]
+  simp only [Fin.tail, composableArrowsEquiv_apply]
+  exact map_homOfLE_congr σ _ _ (Fin.succAbove_zero_apply _) (Fin.succAbove_zero_apply _)
+
+/-- Deleting the vertex `j + 1` of a string of arrows in `SingleObj M` composes the arrows `j` and
+`j + 1` meeting there. As `f ≫ g = g * f` in `SingleObj M`, the new arrow is the product of the
+later arrow with the earlier one. -/
+@[simp]
+theorem composableArrowsEquiv_δ_succ {n : ℕ} (j : Fin (n + 1))
+    (σ : ComposableArrows (SingleObj M) (n + 1)) :
+    composableArrowsEquiv M n ((nerve (SingleObj M)).δ j.succ σ) =
+      Fin.contractNth j (fun a b ↦ b * a) (composableArrowsEquiv M (n + 1) σ) := by
+  funext i
+  rw [composableArrowsEquiv_δ_apply]
+  rcases lt_trichotomy (i : ℕ) j with h | h | h
+  · -- Both ends of the `i`-th arrow lie before the deleted vertex.
+    rw [Fin.contractNth_apply_of_lt _ _ _ _ h, composableArrowsEquiv_apply]
+    exact map_homOfLE_congr σ _ _
+      (Fin.succAbove_succ_of_le _ _ (Fin.le_def.2 (by rw [Fin.val_castSucc]; omega)))
+      (Fin.succAbove_succ_of_le _ _ (Fin.le_def.2 (by rw [Fin.val_succ]; omega)))
+  · -- The `i`-th arrow jumps over the deleted vertex, so it is a composite of two arrows.
+    rw [Fin.contractNth_apply_of_eq _ _ _ _ h, composableArrowsEquiv_apply,
+      composableArrowsEquiv_apply, ← SingleObj.comp_as_mul, ← Functor.map_comp]
+    exact map_homOfLE_congr σ _ _
+      (Fin.succAbove_succ_of_le _ _ (Fin.le_def.2 (by rw [Fin.val_castSucc]; omega)))
+      (Fin.succAbove_succ_of_lt _ _ (Fin.lt_def.2 (by rw [Fin.val_succ]; omega)))
+  · -- Both ends of the `i`-th arrow lie after the deleted vertex.
+    rw [Fin.contractNth_apply_of_gt _ _ _ _ h, composableArrowsEquiv_apply]
+    exact map_homOfLE_congr σ _ _
+      (Fin.succAbove_succ_of_lt _ _ (Fin.lt_def.2 (by rw [Fin.val_castSucc]; omega)))
+      (Fin.succAbove_succ_of_lt _ _ (Fin.lt_def.2 (by rw [Fin.val_succ]; omega)))
+
+end CategoryTheory.SingleObj

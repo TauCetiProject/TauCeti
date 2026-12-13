@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Calculus.FDeriv.Perturbation
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.Geometry.Symplectic.Complex.HolomorphicGraph
 
@@ -68,7 +69,8 @@ perturbation is `z ^ k`.
 * `TauCeti.tangencySplitting_eq_pow_of_rOut_le`, `TauCeti.tangencySplitting_eq_prod_of_norm_le`,
   `TauCeti.tangencySplitting_zero_right`: it is `z ^ k` outside the cutoff, the polynomial inside,
   and `z ^ k` for `ε = 0`.
-* `TauCeti.tangencySplitting_eq_zero_iff`: for small `ε` its zeros are the points `-j ε`, `j < k`.
+* `TauCeti.tangencySplitting_eq_zero_iff`, `TauCeti.norm_lt_rIn_of_tangencySplitting_eq_zero`: for
+  small `ε` its zeros are the points `-j ε`, `j < k`, all inside the ball of radius `β.rIn`.
 * `TauCeti.analyticOrderAt_tangencySplitting`, `TauCeti.deriv_tangencySplitting_ne_zero`: for
   `ε ≠ 0` these zeros are simple.
 * `TauCeti.eventually_forall_prod_stdComplexSymplecticForm_fderiv_tangencySplitting_pos`: for
@@ -246,6 +248,14 @@ theorem tangencySplitting_eq_zero_iff (hε : (β.rIn + k * ‖ε‖) ^ k < 2 * �
     rw [tangencySplitting_eq_prod_of_norm_le (norm_neg_mul_lt_rIn hε hj).le]
     exact prod_eq_zero (mem_range.2 hj) (by ring)
 
+/-- Under the size condition `(β.rIn + k ‖ε‖) ^ k < 2 β.rIn ^ k`, every zero of the perturbation
+lies in the open ball of radius `β.rIn`, where the perturbation is the polynomial
+`∏_{j < k} (z + j ε)`. -/
+theorem norm_lt_rIn_of_tangencySplitting_eq_zero (hε : (β.rIn + k * ‖ε‖) ^ k < 2 * β.rIn ^ k)
+    {z : ℂ} (hz : tangencySplitting β k ε z = 0) : ‖z‖ < β.rIn := by
+  obtain ⟨j, hj, rfl⟩ := (tangencySplitting_eq_zero_iff hε).1 hz
+  exact norm_neg_mul_lt_rIn hε hj
+
 variable (β k) in
 /-- The size condition of `tangencySplitting_eq_zero_iff` holds for every small enough `ε`. -/
 theorem eventually_rIn_add_mul_norm_pow_lt :
@@ -299,37 +309,21 @@ theorem eventually_forall_prod_stdComplexSymplecticForm_fderiv_tangencySplitting
     ∀ᶠ ε : ℂ in 𝓝 0, ∀ z : ℂ, 0 < stdComplexSymplecticForm.prod stdComplexSymplecticForm
       (1, fderiv ℝ (tangencySplitting β k ε) z 1)
       (Complex.I, fderiv ℝ (tangencySplitting β k ε) z Complex.I) := by
-  -- The perturbation as a smooth function of `(ε, z)`; its derivative in `z` is a partial
-  -- derivative, continuous in `(ε, z)`.
-  set G : ℂ × ℂ → ℂ := fun q ↦ tangencySplitting β k q.1 q.2
-  have hG : ContDiff ℝ 1 G := contDiff_uncurry_tangencySplitting β k
-  have hpartial : ∀ ε z v, fderiv ℝ (tangencySplitting β k ε) z v = fderiv ℝ G (ε, z) (0, v) := by
-    intro ε z v
-    have h := ((hG.differentiable one_ne_zero) (ε, z)).hasFDerivAt.comp z
-      ((hasFDerivAt_const ε z).prodMk (hasFDerivAt_id z))
-    -- Unfolding `G`, the perturbation for this `ε` is `G` composed with `z ↦ (ε, z)`.
-    have hGcomp : tangencySplitting β k ε = G ∘ fun z ↦ (ε, z) := funext fun _ ↦ rfl
-    rw [hGcomp, h.fderiv]
-    simp
-  set Φ : ℂ × ℂ → ℝ := fun q ↦ stdComplexSymplecticForm.prod stdComplexSymplecticForm
-    (1, fderiv ℝ G q (0, 1)) (Complex.I, fderiv ℝ G q (0, Complex.I))
-  have hΦ : Continuous Φ := by
-    have hD := hG.continuous_fderiv one_ne_zero
-    simp only [Φ, prod_stdComplexSymplecticForm_one_I]
-    exact continuous_const.add (Complex.continuous_im.comp
-      ((Complex.continuous_conj.comp (hD.clm_apply continuous_const)).mul
-        (hD.clm_apply continuous_const)))
-  -- For `ε = 0` the graph is that of `z ^ k`, which is a symplectic curve; by compactness this
-  -- persists for small `ε` on the closed ball where the cutoff is supported.
-  have hΦ₀ : ∀ y, 0 < Φ (0, y) := fun y ↦ by
-    simp only [Φ, ← hpartial, tangencySplitting_zero_right]
-    exact (differentiableAt_pow k).prod_stdComplexSymplecticForm_fderiv_pos
-  have hev := (isCompact_closedBall (0 : ℂ) β.rOut).eventually_forall_of_forall_eventually
-    (x₀ := (0 : ℂ)) (P := fun ε z ↦ 0 < Φ (ε, z))
-    fun y _ ↦ hΦ.continuousAt.eventually (lt_mem_nhds (hΦ₀ y))
+  -- The form on the images of the frame is continuous in the derivative. For `ε = 0` the graph is
+  -- that of `z ^ k`, which is a symplectic curve; by compactness this persists for small `ε` on
+  -- the closed ball where the cutoff is supported.
+  have hs : IsOpen {L : ℂ →L[ℝ] ℂ | 0 < stdComplexSymplecticForm.prod stdComplexSymplecticForm
+      (1, L 1) (Complex.I, L Complex.I)} :=
+    isOpen_lt continuous_const (by
+      simp only [prod_stdComplexSymplecticForm_one_I]
+      fun_prop)
+  have hev := (isCompact_closedBall (0 : ℂ) β.rOut).eventually_forall_fderiv_mem
+    (contDiff_uncurry_tangencySplitting β k) hs (x₀ := 0) fun y _ ↦ by
+      simp only [Set.mem_ofPred_eq, tangencySplitting_zero_right]
+      exact (differentiableAt_pow k).prod_stdComplexSymplecticForm_fderiv_pos
   filter_upwards [hev] with ε hε z
   by_cases hz : ‖z‖ ≤ β.rOut
-  · simpa only [Φ, ← hpartial] using hε z (mem_closedBall_zero_iff.2 hz)
+  · exact hε z (mem_closedBall_zero_iff.2 hz)
   · -- Outside the closed ball the perturbation is `z ^ k` near `z`.
     rw [(tangencySplitting_eventuallyEq_pow (not_le.1 hz)).fderiv_eq]
     exact (differentiableAt_pow k).prod_stdComplexSymplecticForm_fderiv_pos

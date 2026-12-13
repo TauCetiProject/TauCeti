@@ -35,7 +35,7 @@ Fourier coefficient `fourierCoeffOn` of the real restriction `t ↦ f t` on `[0,
 theorem circleLaurentCoeff_cuspFunction_eq_fourierCoeffOn {h : ℝ} (hh : 0 < h)
     {f : ℂ → ℂ} (hf : Function.Periodic f h) (m : ℤ) :
     circleLaurentCoeff (Function.Periodic.cuspFunction h f) 0 1 m =
-      fourierCoeffOn hh (fun t : ℝ => f t) m := by
+      AddCircle.fourierCoeffOn hh (fun t : ℝ => f t) m := by
   rw [circleLaurentCoeff_def, circleIntegral_sub_zpow_sub_one_smul _ 0 one_ne_zero (-m),
     smul_smul, smul_eq_mul]
   have hcoef : (2 * π * I : ℂ)⁻¹ * I = ((2 * π)⁻¹ : ℝ) := by
@@ -49,7 +49,7 @@ theorem circleLaurentCoeff_cuspFunction_eq_fourierCoeffOn {h : ℝ} (hh : 0 < h)
     (a := (0 : ℝ)) (b := h) (2 * π / h)).symm
   have hmul_h : (2 * π / h) * h = 2 * π := by field_simp [hh.ne']
   rw [mul_zero, hmul_h] at hsub
-  rw [hsub, smul_smul, fourierCoeffOn_eq_integral]
+  rw [hsub, smul_smul, AddCircle.fourierCoeffOn_eq_integral]
   have hscalar : ((2 * π)⁻¹ * (2 * π / h) : ℝ) = 1 / h := by
     field_simp [Real.two_pi_pos.ne', hh.ne']
   rw [hscalar, sub_zero]
@@ -62,7 +62,7 @@ theorem circleLaurentCoeff_cuspFunction_eq_fourierCoeffOn {h : ℝ} (hh : 0 < h)
     push_cast
     ring
   rw [hcmap, Function.Periodic.eq_cuspFunction hh.ne' hf, Periodic.qParam_zpow]
-  simp only [fourier_coe_apply, smul_eq_mul]
+  simp only [AddCircle.fourier_coe_apply, smul_eq_mul]
 
 /-- For an entire `h`-periodic function `f : ℂ → ℂ` (`0 < h`), its cusp function
 `Function.Periodic.cuspFunction h f` expands on the punctured plane `ℂ \ {0}` in a convergent
@@ -71,7 +71,7 @@ Laurent series whose coefficients are the interval Fourier coefficients
 theorem hasLaurentSeriesOnAnnulus_cuspFunction {h : ℝ} (hh : 0 < h) {f : ℂ → ℂ}
     (hd : Differentiable ℂ f) (hf : Function.Periodic f h) :
     HasLaurentSeriesOnAnnulus (Function.Periodic.cuspFunction h f)
-      (fourierCoeffOn hh (fun t : ℝ => f t)) 0 0 ⊤ := by
+      (AddCircle.fourierCoeffOn hh (fun t : ℝ => f t)) 0 0 ⊤ := by
   have hdiff : DifferentiableOn ℂ (Function.Periodic.cuspFunction h f)
       (eball 0 ⊤ \ closedBall 0 0) := by
     intro w hw
@@ -82,7 +82,7 @@ theorem hasLaurentSeriesOnAnnulus_cuspFunction {h : ℝ} (hh : 0 < h) {f : ℂ �
     exact (Function.Periodic.differentiableAt_cuspFunction hh.ne' hf (hd _)).differentiableWithinAt
   have hL := hdiff.hasLaurentSeriesOnAnnulus le_rfl zero_lt_one ENNReal.ofReal_lt_top
   have hcoeff : circleLaurentCoeff (Function.Periodic.cuspFunction h f) 0 1 =
-      fourierCoeffOn hh (fun t : ℝ => f t) :=
+      AddCircle.fourierCoeffOn hh (fun t : ℝ => f t) :=
     funext fun m => circleLaurentCoeff_cuspFunction_eq_fourierCoeffOn hh hf m
   rwa [hcoeff] at hL
 

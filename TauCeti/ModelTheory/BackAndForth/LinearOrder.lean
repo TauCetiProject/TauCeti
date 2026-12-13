@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.BackAndForth.Equivalence
+public import TauCeti.ModelTheory.BackAndForth.Family
 public import TauCeti.ModelTheory.Order
 public import TauCeti.Order.Compare
 public import Mathlib.ModelTheory.Order
@@ -17,7 +18,8 @@ In the language of orders, whose only symbol is `≤`, two tuples have the same 
 when they have the same equalities and order relations between their entries. For linear orders,
 read as structures in this language through Mathlib's `FirstOrder.Language.orderStructure`, this
 means that their entries compare in the same way under `cmp`. Back-and-forth equivalence of tuples
-of orders is carried along order isomorphisms.
+of orders is carried along order isomorphisms. Between dense linear orders without endpoints, the
+finite partial isomorphisms form a back-and-forth family in the sense of `TauCeti.IsBackAndForth`.
 
 ## Main results
 
@@ -31,6 +33,8 @@ of orders is carried along order isomorphisms.
   tuple.
 * `TauCeti.bfEquiv_of_type_lt_eq`: well-orders of the same order type are back-and-forth
   equivalent at every level.
+* `TauCeti.isBackAndForth_setOf_fg_of_dlo`: between two nonempty dense linear orders without
+  endpoints, the finite partial order isomorphisms form a back-and-forth family.
 -/
 
 public section
@@ -128,5 +132,17 @@ theorem bfEquiv_of_type_lt_eq {A B : Type u₁} [LinearOrder A] [LinearOrder B]
   (BFEquiv.refl γ _).orderIso_congr (OrderIso.refl A) (OrderIso.ofRelIsoLT (type_eq.1 h).some)
 
 end WellOrder
+
+section DenseLinearOrder
+
+/-- Between two nonempty dense linear orders without endpoints, the finitely generated (that is,
+finite) partial order isomorphisms form a back-and-forth family. For instance, this links `ℚ`
+and `ℝ`, which are elementarily equivalent as orders without being isomorphic. -/
+theorem isBackAndForth_setOf_fg_of_dlo (M : Type w) (N : Type w') [Language.order.Structure M]
+    [Language.order.Structure N] [M ⊨ Language.order.dlo] [N ⊨ Language.order.dlo] [Nonempty M]
+    [Nonempty N] : IsBackAndForth {f : M ≃ₚ[Language.order] N | f.dom.FG} :=
+  isBackAndForth_setOf_fg (dlo_isExtensionPair M N) (dlo_isExtensionPair N M)
+
+end DenseLinearOrder
 
 end TauCeti

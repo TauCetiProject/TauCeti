@@ -14,7 +14,9 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 Clipping a locally integrable real function to an interval retains exactly the part of its
 coarea integral over that interval. In particular, clipping cannot increase distributional
 total variation. Splitting at a level is additive in variation, even if the variation is
-infinite. These identities control truncation in approximation arguments without assuming
+infinite. Clipping also splits variation exactly between the clipped function and the discarded
+part. For integer-valued functions, clipping to a unit interval isolates the perimeter of a
+superlevel set. These identities control truncation in approximation arguments without assuming
 smoothness or excluding jumps. For finite variation, the discarded upper and lower tails
 have variation tending to zero; symmetric bounded truncations therefore converge in the
 variation seminorm.
@@ -118,6 +120,70 @@ theorem totalVariationOn_max_min_const_le (hu : LocallyIntegrableOn u Ω μ) (a 
   rw [totalVariationOn_max_min_const_eq_lintegral_perimeter hu,
     totalVariationOn_eq_lintegral_perimeter hu]
   exact setLIntegral_le_lintegral _ _
+
+/-- Total variation splits into the variation retained by clipping and the variation of the
+discarded part. The identity also holds for infinite variation and for reversed thresholds. -/
+theorem totalVariationOn_sub_max_min_const_add_max_min_const
+    (hu : LocallyIntegrableOn u Ω μ) (a b : ℝ) :
+    totalVariationOn μ Ω (fun x ↦ u x - max a (min (u x) b)) +
+        totalVariationOn μ Ω (fun x ↦ max a (min (u x) b)) = totalVariationOn μ Ω u := by
+  by_cases hab : a ≤ b
+  · have hmin : LocallyIntegrableOn (fun x ↦ min (u x) b) Ω μ :=
+      hu.inf (locallyIntegrableOn_const b)
+    have hclip : LocallyIntegrableOn (fun x ↦ max a (min (u x) b)) Ω μ :=
+      (locallyIntegrableOn_const a).sup hmin
+    have hlow : LocallyIntegrableOn (fun x ↦ min (u x) a) Ω μ :=
+      hu.inf (locallyIntegrableOn_const a)
+    have hsplit : totalVariationOn μ Ω (fun x ↦ min (u x) a) +
+        totalVariationOn μ Ω (fun x ↦ max a (min (u x) b)) =
+        totalVariationOn μ Ω (fun x ↦ min (u x) b) := by
+      simpa only [min_assoc, min_eq_right hab, max_comm a] using
+        totalVariationOn_min_const_add_max_const hmin a
+    have htails : (fun x ↦ u x - max a (min (u x) b)) =
+        fun x ↦ ((fun y ↦ min (u y) a) + (fun y ↦ max (u y) b)) x + -(a + b) := by
+      funext x
+      simp only [Pi.add_apply, min_def, max_def]
+      split_ifs <;> linarith
+    refine le_antisymm ?_ ?_
+    · rw [htails, totalVariationOn_add_const]
+      refine (add_le_add (totalVariationOn_add_le hlow) le_rfl).trans_eq ?_
+      rw [add_right_comm, hsplit, totalVariationOn_min_const_add_max_const hu]
+    · have hsum : (fun x ↦ u x - max a (min (u x) b)) + (fun x ↦ max a (min (u x) b)) = u :=
+        funext fun _ ↦ sub_add_cancel _ _
+      calc
+        totalVariationOn μ Ω u = totalVariationOn μ Ω
+            ((fun x ↦ u x - max a (min (u x) b)) + (fun x ↦ max a (min (u x) b))) :=
+          congrArg (totalVariationOn μ Ω) hsum.symm
+        _ ≤ _ := totalVariationOn_add_le (hu.sub hclip)
+  · have hconst (x : E) : max a (min (u x) b) = a :=
+      max_eq_left ((min_le_right _ _).trans (le_of_not_ge hab))
+    simp only [hconst, sub_eq_add_neg, totalVariationOn_add_const, totalVariationOn_const, add_zero]
+
+/-- Removing the indicator of an integer superlevel set splits off exactly that set's
+perimeter from the total variation. -/
+theorem totalVariationOn_sub_indicator_add_perimeter_setOf_lt_int {m : E → ℤ}
+    (hm : LocallyIntegrableOn (fun x ↦ (m x : ℝ)) Ω μ) (j : ℤ) :
+    totalVariationOn μ Ω (fun x ↦ (m x : ℝ) - {y | j < m y}.indicator (1 : E → ℝ) x) +
+        perimeter μ Ω {y | j < m y} = totalVariationOn μ Ω (fun x ↦ (m x : ℝ)) := by
+  let L : Set E := {x | j < m x}
+  have hclip (x : E) : max (j : ℝ) (min (m x : ℝ) ((j : ℝ) + 1)) =
+      L.indicator (1 : E → ℝ) x + j := by
+    simp only [L, indicator_apply, mem_ofPred_eq, Pi.one_apply]
+    by_cases hx : j < m x
+    · have h : (j : ℝ) + 1 ≤ (m x : ℝ) := by
+        exact_mod_cast (Int.add_one_le_iff.2 hx)
+      simp only [ite_eq_left hx, min_def, max_def]
+      split_ifs <;> linarith
+    · have h : (m x : ℝ) ≤ (j : ℝ) := by
+        exact_mod_cast (le_of_not_gt hx)
+      simp only [ite_eq_right hx, min_def, max_def]
+      split_ifs <;> linarith
+  have hrem : (fun x ↦ (m x : ℝ) - (L.indicator (1 : E → ℝ) x + j)) =
+      fun x ↦ ((m x : ℝ) - L.indicator (1 : E → ℝ) x) + -(j : ℝ) := by
+    funext x
+    ring
+  simpa only [hclip, hrem, totalVariationOn_add_const, perimeter_def] using
+    totalVariationOn_sub_max_min_const_add_max_min_const hm (j : ℝ) ((j : ℝ) + 1)
 
 /-- For finite variation, the variation of the upper tail tends to zero as its level
 tends to positive infinity. Subtracting the level does not change this variation. -/

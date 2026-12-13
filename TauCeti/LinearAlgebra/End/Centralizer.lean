@@ -72,7 +72,7 @@ def centralizerLsmulAlgEquivEnd (s : Set A) (hs : Algebra.adjoin R s = ⊤) :
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_mul' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- The centralizer equivalence preserves the underlying function. -/
 @[simp]

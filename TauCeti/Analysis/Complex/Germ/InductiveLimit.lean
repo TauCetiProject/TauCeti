@@ -18,11 +18,12 @@ import TauCeti.Topology.MetricSpace.Thickening
 
 Let `V` be a finite-dimensional complex normed space and `K ⊆ V`. The space `A[K]` of germs along
 `K` of complex-valued functions holomorphic near `K` is `TauCeti.HolomorphicGermSpace K`, the
-underlying vector space of the algebra `TauCeti.holomorphicGerms K`
-(`TauCeti.HolomorphicGermSpace.equivHolomorphicGerms`). Every bounded holomorphic function on an
-open neighbourhood `U` of `K` has a germ along `K` (`TauCeti.HolomorphicGermSpace.ofBounded`), and
-`A[K]` carries the finest locally convex topology making all these maps `H^∞(U) → A[K]`
-continuous. This topology is canonical: it involves no choice of neighbourhoods.
+algebra `TauCeti.holomorphicGerms K` with the inductive-limit topology
+(`TauCeti.HolomorphicGermSpace.equivHolomorphicGerms` is the algebraic identification).
+Every bounded holomorphic function on an open neighbourhood `U` of `K` has a germ along `K`
+(`TauCeti.HolomorphicGermSpace.ofBounded`), and `A[K]` carries the finest locally convex topology
+making all these maps `H^∞(U) → A[K]` continuous. This topology is canonical: it involves no choice
+of neighbourhoods.
 
 A sequence of open neighbourhoods `U n` of `K` is a *stage sequence*
 (`TauCeti.IsGermStageSequence`) when each `closure (U (n + 1))` is compact and contained in `U n`,
@@ -88,6 +89,14 @@ variable {K : Set V}
 instance : AddCommGroup (HolomorphicGermSpace K) :=
   inferInstanceAs (AddCommGroup (holomorphicGerms K))
 
+/-- The ring operations on the topologized germ space are those of `holomorphicGerms K`. -/
+instance : CommRing (HolomorphicGermSpace K) :=
+  inferInstanceAs (CommRing (holomorphicGerms K))
+
+/-- The complex algebra structure on the topologized germ space comes from `holomorphicGerms K`. -/
+instance : Algebra ℂ (HolomorphicGermSpace K) :=
+  inferInstanceAs (Algebra ℂ (holomorphicGerms K))
+
 instance : Module ℂ (HolomorphicGermSpace K) :=
   inferInstanceAs (Module ℂ (holomorphicGerms K))
 
@@ -104,6 +113,15 @@ def toGerm : HolomorphicGermSpace K →ₗ[ℂ] Germ (𝓝ˢ K) ℂ :=
 theorem toGerm_injective : Function.Injective (toGerm (K := K)) :=
   Subtype.val_injective
 
+/-- The constant unit of `A[K]` has underlying germ `1`. -/
+@[simp]
+theorem toGerm_one : toGerm (1 : HolomorphicGermSpace K) = 1 := (rfl)
+
+/-- Multiplication in `A[K]` is multiplication of the underlying germs. -/
+@[simp]
+theorem toGerm_mul (g g' : HolomorphicGermSpace K) :
+    toGerm (g * g') = toGerm g * toGerm g' := (rfl)
+
 @[simp]
 theorem toGerm_inj {g g' : HolomorphicGermSpace K} : toGerm g = toGerm g' ↔ g = g' :=
   toGerm_injective.eq_iff
@@ -112,10 +130,9 @@ theorem toGerm_inj {g g' : HolomorphicGermSpace K} : toGerm g = toGerm g' ↔ g 
 theorem ext {g g' : HolomorphicGermSpace K} (h : toGerm g = toGerm g') : g = g' :=
   toGerm_injective h
 
-/-- The identification of `A[K]` with the underlying vector space of the algebra
-`TauCeti.holomorphicGerms K`. -/
-def equivHolomorphicGerms : HolomorphicGermSpace K ≃ₗ[ℂ] holomorphicGerms K :=
-  LinearEquiv.refl ℂ (holomorphicGerms K)
+/-- The identification of `A[K]` with its underlying algebra `holomorphicGerms K`. -/
+def equivHolomorphicGerms : HolomorphicGermSpace K ≃ₐ[ℂ] holomorphicGerms K :=
+  AlgEquiv.refl (R := ℂ) (A₁ := ↥(holomorphicGerms K))
 
 @[simp]
 theorem coe_equivHolomorphicGerms (g : HolomorphicGermSpace K) :
@@ -131,7 +148,7 @@ theorem toGerm_equivHolomorphicGerms_symm (g : holomorphicGerms K) :
 private theorem exists_ofFun_eq (g : HolomorphicGermSpace K) :
     ∃ (f : V → ℂ) (hf : AnalyticOnNhd ℂ f K), equivHolomorphicGerms.symm (ofFun f hf) = g := by
   obtain ⟨f, hf, hfg⟩ := holomorphicGerms.exists_ofFun_eq (equivHolomorphicGerms g)
-  exact ⟨f, hf, by rw [hfg, LinearEquiv.symm_apply_apply]⟩
+  exact ⟨f, hf, by rw [hfg, AlgEquiv.symm_apply_apply]⟩
 
 variable [FiniteDimensional ℂ V]
 
@@ -196,6 +213,16 @@ theorem ofBounded_apply {U : Opens V} (h : K ⊆ U) (f : boundedHolomorphicFunct
         U.isOpen).mono h)) :=
   (rfl)
 
+/-- Under the algebra identification, a stage germ is represented by the bounded function's
+extension to the ambient space. -/
+@[simp]
+theorem equivHolomorphicGerms_ofBounded {U : Opens V} (h : K ⊆ U)
+    (f : boundedHolomorphicFunctions ℂ U) :
+    equivHolomorphicGerms (ofBounded h f) = ofFun (extend f)
+      ((DifferentiableOn.analyticOnNhd_of_finiteDimensional (differentiableOn_extend f)
+        U.isOpen).mono h) := by
+  rw [ofBounded_apply, AlgEquiv.apply_symm_apply]
+
 section UniversalProperty
 
 variable {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [IsTopologicalAddGroup G]
@@ -233,7 +260,7 @@ theorem ofBounded_injective {U : Opens V} (h : K ⊆ U)
     (hU : ∀ x ∈ U, (connectedComponentIn (U : Set V) x ∩ K).Nonempty) :
     Function.Injective (ofBounded h) := by
   refine (injective_iff_map_eq_zero _).2 fun f hf => ?_
-  rw [ofBounded_apply, LinearEquiv.map_eq_zero_iff] at hf
+  rw [ofBounded_apply, EmbeddingLike.map_eq_zero_iff] at hf
   obtain ⟨W, hW, hKW, hfW⟩ := eventually_nhdsSet_iff_exists.1 ((ofFun_eq_zero_iff _).1 hf)
   refine restrict_injective (E := ℂ) (U' := U ⊓ ⟨W, hW⟩) inf_le_left
     (fun x hx => ?_) ?_
@@ -326,7 +353,7 @@ theorem eq_zero_of_forall_iteratedLineDeriv_eq_zero {g : HolomorphicGermSpace K}
     (h : ∀ (x : V) (hx : x ∈ K) (v : V) (n : ℕ), iteratedLineDeriv hx v n g = 0) : g = 0 := by
   have := FiniteDimensional.proper_rclike ℂ V
   obtain ⟨f, hf, rfl⟩ := exists_ofFun_eq g
-  refine (LinearEquiv.map_eq_zero_iff _).2 <|
+  refine EmbeddingLike.map_eq_zero_iff.2 <|
     (ofFun_eq_zero_iff hf).2 (eventually_nhdsSet_iff_forall.2 fun x hx => ?_)
   -- On a small ball `B` around `x`, `f` is a bounded holomorphic function whose jets at `x`
   -- vanish, so it vanishes near `x`.

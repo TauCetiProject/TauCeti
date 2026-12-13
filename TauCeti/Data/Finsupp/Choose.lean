@@ -22,6 +22,7 @@ derivative `∂^d` scales the monomial `X^m`.
 * `Finsupp.prod_choose_eq_zero_iff`: the coefficient vanishes if and only if `¬d ≤ m`.
 * `Finsupp.prod_choose_add_single`: Pascal's rule in a single coordinate `i`.
 * `Finsupp.prod_choose_add_comm`: `∏ⱼ (aⱼ + bⱼ choose aⱼ)` is symmetric in `a` and `b`.
+* `Finsupp.prod_factorial_add`: `(a + b)! = a! * b! * ∏ⱼ (aⱼ + bⱼ choose aⱼ)`.
 * `Finsupp.prod_choose_le_two_pow_degree`: the coefficient is at most `2 ^ |m|`.
 -/
 
@@ -78,6 +79,26 @@ theorem prod_choose_add_comm (a b : σ →₀ ℕ) :
     Finsupp.prod_of_support_subset b (Finset.subset_union_right (s₁ := a.support))
       (fun j k ↦ (k + a j).choose k) (fun _ _ ↦ Nat.choose_zero_right _)]
   exact Finset.prod_congr rfl fun j _ ↦ by rw [Nat.choose_symm_add, add_comm]
+
+/-- The multi-index factorial `d! = ∏ⱼ dⱼ!` of a sum factors through the multi-index binomial
+coefficient: `(a + b)! = a! * b! * ∏ⱼ (aⱼ + bⱼ choose aⱼ)`. -/
+theorem prod_factorial_add (a b : σ →₀ ℕ) :
+    ((a + b).prod fun _ k ↦ k.factorial) =
+      (a.prod fun _ k ↦ k.factorial) * (b.prod fun _ k ↦ k.factorial) *
+        a.prod fun j k ↦ (k + b j).choose k := by
+  classical
+  -- all four products run over the union of the two supports
+  have hs : (a + b).support ⊆ a.support ∪ b.support := support_add
+  rw [prod_of_support_subset _ hs _ fun _ _ ↦ Nat.factorial_zero,
+    prod_of_support_subset _ Finset.subset_union_left _ fun _ _ ↦ Nat.factorial_zero,
+    prod_of_support_subset _ Finset.subset_union_right _ fun _ _ ↦ Nat.factorial_zero,
+    prod_of_support_subset _ Finset.subset_union_left (fun j k ↦ (k + b j).choose k)
+      fun _ _ ↦ Nat.choose_zero_right _,
+    ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  -- coordinatewise this is `(aⱼ + bⱼ)! = aⱼ! * bⱼ! * (aⱼ + bⱼ choose aⱼ)`
+  rw [add_apply, add_comm (a j), ← Nat.add_choose_mul_factorial_mul_factorial (b j) (a j)]
+  ac_rfl
 
 /-- The multi-index binomial coefficient `∏ⱼ (mⱼ choose dⱼ)` is at most `2 ^ |m|`, where
 `|m| = ∑ⱼ mⱼ` is the degree of `m`. -/

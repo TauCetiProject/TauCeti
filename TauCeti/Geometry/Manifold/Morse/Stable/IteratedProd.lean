@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.IteratedProd
 public import TauCeti.Geometry.Manifold.Morse.Stable.Prod
+import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
 
 /-!
 # The iterated product of a Morse–Smale pseudo-gradient

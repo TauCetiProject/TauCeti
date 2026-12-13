@@ -95,13 +95,13 @@ theorem charpoly_mul_unipotent [Invertible (2 : K)] {j : Kˣ} (hj : star (j : K)
   simp only [Units.val_one, inv_one, conjTranspose_one, Matrix.one_mul] at hul
   set G := ((g : GL n K) : Matrix n n K)
   set U := ((D.unipotent hj c b : GL n K) : Matrix n n K)
-  rw [← charpoly_toLin', ← charpoly_toLin' G, toLin'_mul]
+  rw [← charpoly_mulVecLin, ← charpoly_mulVecLin G, mulVecLin_mul]
   refine LinearMap.charpoly_comp_eq_charpoly (W := LinearMap.range D.k.mulVecLin)
     (W' := LinearMap.ker D.lCoord.mulVecLin) ?_ ?_ ?_ ?_ ?_
   · rintro _ ⟨x, rfl⟩
     exact ⟨(t : Matrix p p K) *ᵥ x, by simp [G, mulVec_mulVec, hk]⟩
   · intro x hx
-    simp only [LinearMap.mem_ker, mulVecLin_apply, Submodule.mem_comap, toLin'_apply] at hx ⊢
+    simp only [LinearMap.mem_ker, mulVecLin_apply, Submodule.mem_comap, mulVecLin_apply] at hx ⊢
     rw [mulVec_mulVec, hlg, ← mulVec_mulVec, hx, mulVec_zero]
   · intro x
     simp [mulVec_sub, mulVec_mulVec, hul]

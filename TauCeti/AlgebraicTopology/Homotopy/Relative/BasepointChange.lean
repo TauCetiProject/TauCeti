@@ -286,7 +286,7 @@ private theorem double_apply (p : RelGenLoop N X) (v : I^(Option N)) :
 /-- The embedding `(s, z) ↦ ((1 + s) / 2, z)` of `I × I^N` onto the upper half of `I^(Option N)`,
 on which the doubling of a relative cube restricts back to the cube. -/
 private def unfoldCube : C(I × (I^N), I^(Option N)) :=
-  ((piOptionEquivProdHomeomorph fun _ : Option N => I).symm : C(I × (I^N), I^(Option N))).comp
+  ((piOptionEquivProdHomeomorph fun _ : Option N => I).symm).toContinuousMap.comp
     ⟨fun y => (unfoldI y.1, y.2), (continuous_unfoldI.comp continuous_fst).prodMk continuous_snd⟩
 
 private theorem unfoldCube_none (y : I × (I^N)) : unfoldCube y none = unfoldI y.1 := by

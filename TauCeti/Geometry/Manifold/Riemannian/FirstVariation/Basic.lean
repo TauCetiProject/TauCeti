@@ -190,6 +190,7 @@ private theorem fderiv_inner_mfderiv_fst_eq {t : ℝ}
       ((hUV ⟨mem_of_mem_nhds hU, hr⟩ : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 _ ((0 : ℝ), r))
         |>.mdifferentiableAt two_ne_zero)
   have h1 := hGs.unique ((hasDerivAt_norm_sq_curveVelocity hf).congr_of_eventuallyEq hGeq)
+  rw [← variationField_def] at h1
   have h2 := hKt.unique
     ((hasDerivAt_inner_variationField_curveVelocity hf).congr_of_eventuallyEq hKeq)
   rw [h1, hKt.deriv, h2]

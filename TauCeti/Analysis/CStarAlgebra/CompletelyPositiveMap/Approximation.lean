@@ -81,8 +81,9 @@ theorem ApproxBy.comp {B H : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B]
     [FunLike H A B] [NonUnitalAlgHomClass H ℂ A B] [StarHomClass H A B]
     [DecidableEq B] (f : H) {S : Finset A} {ε : ℝ} (h : ApproxBy d RB (S.image f) ε)
     (hR : ∀ ⦃k : ℕ⦄ ⦃φ : B →CP CStarMatrix (Fin k) (Fin k) ℂ⦄,
-      RB (S.image f) ε k φ → RA S ε k (φ.comp (f : A →CP B))) : ApproxBy d RA S ε := by
-  refine h.transport f le_rfl fun k φ hφ hrec => ⟨k, φ.comp (f : A →CP B),
+      RB (S.image f) ε k φ → RA S ε k (φ.comp (CompletelyPositiveMap.ofClass f))) : ApproxBy d RA S
+          ε := by
+  refine h.transport f le_rfl fun k φ hφ hrec => ⟨k, φ.comp (CompletelyPositiveMap.ofClass f),
     fun a => by simpa using (hφ (f a)).trans (NonUnitalStarAlgHom.norm_apply_le f a),
     fun a _ b _ => by simp,
     hR hrec⟩

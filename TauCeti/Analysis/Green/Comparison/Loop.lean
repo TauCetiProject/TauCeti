@@ -67,11 +67,6 @@ variable {M : Type*} [TopologicalSpace M]
 local instance boundaryLoopIsManifold : IsManifold 𝓘(ℝ, E) ∞ ((𝓡∂ (1 + 1)).boundary M) :=
   isManifold_boundary M
 
-local instance boundaryLoopCompactSpace : CompactSpace ((𝓡∂ (1 + 1)).boundary M) :=
-  isCompact_iff_compactSpace.mp
-    ((𝓡∂ (1 + 1)).isClosed_boundary (M := M)
-      (by simp : (∞ : WithTop ℕ∞) ≠ 0)).isCompact
-
 /-- Global Stokes on an actual smooth boundary agrees with the existing closed-path curve
 integral. The area form is the actual pullback of planar area, weighted by curl. -/
 theorem integralTopForm_curl_area_eq_boundary_curveIntegral

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 public import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Finite-atlas `C^k` norms
@@ -122,7 +123,7 @@ theorem tendsto_chartIteratedFDeriv_of_tendsto_finiteAtlasSeminorm {k : ℕ} {hk
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun b ↦ ?_) h
   have hb := (finiteAtlasSeminorm_le_iff c K k hk (u b - g) (apply_nonneg _ _)).mp le_rfl i m hm
     z hz
-  rwa [chartIteratedFDeriv_sub, ContinuousMap.sub_apply] at hb
+  rwa [chartIteratedFDeriv_sub, sub_apply] at hb
 
 /-- **Coordinate derivatives are locally bounded by a compact chart seminorm.** On a
 boundaryless manifold modelled on a locally compact space, each point of a chart target has a
@@ -261,6 +262,20 @@ theorem finiteAtlasSeminorm_eq_zero_iff
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ map_zero _⟩
   ext y
   exact norm_le_zero_iff.mp ((norm_apply_le_finiteAtlasSeminorm hK k hk f y).trans h.le)
+
+/-- On a nonempty manifold covered by the compact pieces, the finite-atlas seminorm of the constant
+map with value `v` is `‖v‖`. -/
+theorem finiteAtlasSeminorm_const [Nonempty M]
+    (hK : ∀ y : M, ∃ i, ∃ hy : y ∈ (extChartAt I (c i)).source,
+      (⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ :
+        (extChartAt I (c i)).target) ∈ K i)
+    (k : ℕ) (hk : k ≤ n) (v : F) :
+    finiteAtlasSeminorm c K k hk (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) = ‖v‖ := by
+  -- At most `‖v‖` in every chart, and at least the norm of a value of the map.
+  refine le_antisymm (Seminorm.finset_sup_apply_le (norm_nonneg v) fun i _ ↦
+    chartCkSeminorm_const_le (c i) (K i) k hk v) ?_
+  obtain ⟨y⟩ := ‹Nonempty M›
+  simpa only [const_apply] using norm_apply_le_finiteAtlasSeminorm hK k hk (const v) y
 
 section Topology
 

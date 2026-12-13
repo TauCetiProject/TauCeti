@@ -40,7 +40,7 @@ orientable exactly when `det dφₓ > 0`
 (`TauCeti.SmoothMappingTorus.nonempty_vectorBundleOrientation_normalSpace_iff`): in the mapping
 torus of `S² × S¹` by a pair of reflections, `dφₓ` reverses the negative plane of the circle
 `(N, π)` while preserving the orientation of its whole normal space
-(`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle`).
+(`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Basic`).
 
 ## Main results
 

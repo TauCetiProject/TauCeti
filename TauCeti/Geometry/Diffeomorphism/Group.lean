@@ -29,13 +29,15 @@ topological group (`Diffeomorph.isTopologicalGroup`, in
 
 ## Main definitions
 
-* `TauCeti.Diff I M n`: notation/abbreviation for the group `M ≃ₘ^n⟮I, I⟯ M` of `Cⁿ`
+* `TauCeti.Diff I M n`: an abbreviation for the group `M ≃ₘ^n⟮I, I⟯ M` of `Cⁿ`
   self-diffeomorphisms of `M`.
 * the `One`, `Mul`, `Inv`, and `Group` instances on `M ≃ₘ^n⟮I, I⟯ M`.
 * `Diffeomorph.toPerm`: the forgetful group homomorphism to the underlying permutation
   group `Equiv.Perm M`, which is injective.
 * `Diffeomorph.toHomeomorphHom`: the forgetful group homomorphism to the underlying
   homeomorphism group, which is injective.
+* `TauCeti.Diff.ofLE`: the forgetful group homomorphism `Diff I M n →* Diff I M m` for `m ≤ n`,
+  which is injective.
 
 ## Main results
 
@@ -118,6 +120,18 @@ theorem coe_pow (f : M ≃ₘ^n⟮I, I⟯ M) (j : ℕ) : ⇑(f ^ j) = (⇑f)^[j]
   | zero => rfl
   | succ j ih => rw [pow_succ, coe_mul, ih, Function.iterate_succ]
 
+/-- The inverse of a natural power of a self-diffeomorphism coerces to the iterate of the
+inverse function. -/
+theorem coe_symm_pow (f : M ≃ₘ^n⟮I, I⟯ M) (j : ℕ) : ⇑(f ^ j).symm = (⇑f.symm)^[j] := by
+  rw [← inv_def, ← inv_pow, coe_pow, coe_inv]
+
+/-- A natural power of a self-diffeomorphism maps a set into itself when the diffeomorphism
+does. -/
+theorem mapsTo_pow {f : M ≃ₘ^n⟮I, I⟯ M} {s : Set M} (hf : Set.MapsTo f s s) (j : ℕ) :
+    Set.MapsTo (f ^ j) s s := by
+  rw [coe_pow]
+  exact hf.iterate j
+
 /-- Multiplication of self-diffeomorphisms acts by applying the right factor, then the left. -/
 @[simp]
 theorem mul_apply (f g : M ≃ₘ^n⟮I, I⟯ M) (x : M) : (f * g) x = f (g x) := rfl
@@ -168,17 +182,12 @@ def toHomeomorphHom : (M ≃ₘ^n⟮I, I⟯ M) →* (M ≃ₜ M) where
 homeomorphism. -/
 @[simp]
 theorem toHomeomorphHom_apply (f : M ≃ₘ^n⟮I, I⟯ M) :
-    toHomeomorphHom f = f.toHomeomorph := by
-  ext x
-  rfl
+    toHomeomorphHom f = f.toHomeomorph := (rfl)
 
 /-- The forgetful homomorphism to self-homeomorphisms is injective. -/
 theorem toHomeomorphHom_injective :
-    Function.Injective (toHomeomorphHom : (M ≃ₘ^n⟮I, I⟯ M) → (M ≃ₜ M)) := by
-  intro f g h
-  apply Diffeomorph.ext
-  intro x
-  exact congr_fun (congrArg DFunLike.coe h) x
+    Function.Injective (toHomeomorphHom : (M ≃ₘ^n⟮I, I⟯ M) → (M ≃ₜ M)) :=
+  fun _ _ h ↦ Diffeomorph.ext fun x ↦ DFunLike.congr_fun h x
 
 /-- Forgetting smoothness preserves integer powers of self-diffeomorphisms. -/
 @[simp]
@@ -240,10 +249,12 @@ end SmoothFamily
 
 end Diffeomorph
 
-/-- A map intertwining two self-diffeomorphisms also intertwines all of their integer powers. -/
-theorem Function.Semiconj.diffeomorph_zpow_right {E' : Type*} [NormedAddCommGroup E']
-    [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
-    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {n' : ℕ∞ω}
+/-- A map intertwining two self-diffeomorphisms also intertwines all of their integer powers. The
+two manifolds may be modelled over different fields. -/
+theorem Function.Semiconj.diffeomorph_zpow_right {𝕜' : Type*} [NontriviallyNormedField 𝕜']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜' E'] {H' : Type*} [TopologicalSpace H']
+    {I' : ModelWithCorners 𝕜' E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+    {n' : ℕ∞ω}
     {f : M ≃ₘ^n⟮I, I⟯ M} {g : M' ≃ₘ^n'⟮I', I'⟯ M'} {u : M → M'}
     (h : Function.Semiconj u f g) (k : ℤ) : Function.Semiconj u ⇑(f ^ k) ⇑(g ^ k) := by
   have h' := Function.Semiconj.homeomorph_zpow_right (f := f.toHomeomorph)
@@ -257,5 +268,31 @@ namespace TauCeti
 under composition. With `n = ∞` this is the group underlying the diffeomorphism group `Diff(M)`. -/
 abbrev Diff (I : ModelWithCorners 𝕜 E H) (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
     (n : ℕ∞ω) : Type _ := M ≃ₘ^n⟮I, I⟯ M
+
+/-- The forgetful group homomorphism from `Cⁿ` to `Cᵐ` self-diffeomorphisms, for `m ≤ n`. -/
+def Diff.ofLE {m : ℕ∞ω} (hmn : m ≤ n) : Diff I M n →* Diff I M m where
+  toFun f := ⟨f.toEquiv, f.contMDiff.of_le hmn, f.symm.contMDiff.of_le hmn⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- The forgetful homomorphism does not change the underlying map. -/
+@[simp] theorem Diff.coe_ofLE {m : ℕ∞ω} (hmn : m ≤ n) (f : Diff I M n) :
+    ⇑(Diff.ofLE hmn f) = f := (rfl)
+
+/-- The forgetful homomorphism does not change the underlying inverse map. -/
+@[simp] theorem Diff.coe_ofLE_symm {m : ℕ∞ω} (hmn : m ≤ n) (f : Diff I M n) :
+    ⇑(Diff.ofLE hmn f).symm = f.symm := (rfl)
+
+/-- The forgetful homomorphisms are injective. -/
+theorem Diff.ofLE_injective {m : ℕ∞ω} (hmn : m ≤ n) :
+    Function.Injective (Diff.ofLE (I := I) (M := M) hmn) :=
+  fun _ _ h ↦ Diffeomorph.ext fun x ↦ by simpa using DFunLike.congr_fun h x
+
+/-- Forgetting to the same smoothness level is the identity. -/
+@[simp] theorem Diff.ofLE_rfl : Diff.ofLE (I := I) (M := M) (le_refl n) = MonoidHom.id _ := (rfl)
+
+/-- Forgetting smoothness in two steps is forgetting it in one. -/
+@[simp] theorem Diff.ofLE_ofLE {l m : ℕ∞ω} (hlm : l ≤ m) (hmn : m ≤ n) (f : Diff I M n) :
+    Diff.ofLE hlm (Diff.ofLE hmn f) = Diff.ofLE (hlm.trans hmn) f := (rfl)
 
 end TauCeti

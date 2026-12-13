@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 /-!
 # The Gauss and Codazzi equations for an isometric immersion into a Riemannian manifold
 
-Let `f : M → N` be a map of Riemannian manifolds which is smooth and preserves inner products on
+Let `f : M → N` be a map of Riemannian manifolds which is `C³` and preserves inner products on
 an open set `U ∋ x`, `∇^M` the Levi-Civita connection of `M`, `∇^N` a smooth metric-compatible
 torsion-free connection on `TN` (the Levi-Civita connection of `N`), and `B` the second
 fundamental form of `f` (`TauCeti.immersionSecondFundamentalFormAt`). The **Gauss equation**
@@ -53,7 +53,7 @@ ambient inner product space the Gauss equation is
 ## Main results
 
 * `TauCeti.inner_curvatureOperator_eq_inner_curvatureTensor_add`: the Gauss equation for vector
-  fields smooth near the point.
+  fields `X, Y, Z` smooth near the point and `W` differentiable at it.
 * `TauCeti.inner_curvatureTensor_eq_inner_curvatureTensor_add`: the pointwise Gauss equation.
 * `TauCeti.sectionalCurvature_eq_sectionalCurvature_add`: the sectional curvatures of `M` and `N`.
 * `TauCeti.inner_curvatureTensor_eq_inner_codazzi`: the Codazzi equation.
@@ -101,20 +101,20 @@ omit [FiniteDimensional ℝ E] [T2Space M] [RiemannianBundle (fun x : M ↦ Tang
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
   [T2Space N] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- For `f` and a vector field `Z` smooth on an open set `U ∋ x`, the field `df Z` along `f` is
-smooth at `x` as a map into `TN`. -/
+/-- For `f` which is `C³` and a vector field `Z` smooth on an open set `U ∋ x`, the field `df Z`
+along `f` is `C²` at `x` as a map into `TN`. -/
 private theorem contMDiffAt_mfderiv_apply (hU : IsOpen U) (hxU : x ∈ U)
-    (hf : ContMDiffOn I J ∞ f U) {Z : Π y : M, TangentSpace I y} (hZ : CMDiff[U] ∞ (T% Z)) :
-    ContMDiffAt I J.tangent ∞ (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Z y))) x :=
+    (hf : ContMDiffOn I J 3 f U) {Z : Π y : M, TangentSpace I y} (hZ : CMDiff[U] ∞ (T% Z)) :
+    ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Z y))) x :=
   (hf.contMDiffAt (hU.mem_nhds hxU)).mfderiv_apply_sectionAlong (b := id)
-    ((hZ x hxU).contMDiffAt (hU.mem_nhds hxU)) (by simp)
+    (((hZ x hxU).contMDiffAt (hU.mem_nhds hxU)).of_le (by simp)) (by norm_num)
 
-/-- For an isometric immersion on an open set `U ∋ x` and fields smooth on `U`, the second
+/-- For a `C³` isometric immersion on an open set `U ∋ x` and fields smooth on `U`, the second
 fundamental form `B(Y, Z)` has a differentiable reading in the chart at `f x`, and
 `∇^N_X ∇^N_Y (df Z) = ∇^N_X (df (∇^M_Y Z)) + ∇^N_X B(Y, Z)` at `x`. -/
 private theorem alongMap_alongMap_mfderiv_eq_add (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J ∞ f U)
+    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w))
     {X Y Z : Π y : M, TangentSpace I y} (hY : CMDiff[U] ∞ (T% Y)) (hZ : CMDiff[U] ∞ (T% Z)) :
@@ -134,17 +134,16 @@ private theorem alongMap_alongMap_mfderiv_eq_add (h : covM.IsLeviCivitaConnectio
     filter_upwards [hx] with y hy
     have hyU : U ∈ 𝓝 y := hU.mem_nhds hy
     exact alongMap_mfderiv_eq_mfderiv_add_immersionSecondFundamentalForm h hcov ht
-      ((hf.contMDiffAt hyU).of_le (by simp)) (eventually_of_mem hyU hg)
+      ((hf.contMDiffAt hyU).of_le (by norm_num)) (eventually_of_mem hyU hg)
       (mdifferentiableAt_of_contMDiffOn hU hy hY) (mdifferentiableAt_of_contMDiffOn hU hy hZ)
   have hDYT : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f
       (fun y ↦ cov.alongMap I f (fun y ↦ mfderiv I J f y (Z y)) y (Y y)) (f x)) x :=
     mdifferentiableAt_sectionCoord f _
-      ((cov.contMDiffAt_alongMap_apply (n := ∞)
-        (by simpa using contMDiffAt_mfderiv_apply hU hxU hf hZ)
-        ((hY x hxU).contMDiffAt hx)).mdifferentiableAt (by simp))
+      (cov.mdifferentiableAt_alongMap_apply (n := ∞) (by simp)
+        (contMDiffAt_mfderiv_apply hU hxU hf hZ) (mdifferentiableAt_of_contMDiffOn hU hxU hY))
       (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))
   have hdYZ := ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt
-    (hf.contMDiffAt hx) (by simp) (mdifferentiableAt_of_contMDiffOn hU hxU hYZ)
+    (hf.contMDiffAt hx) (by norm_num) (mdifferentiableAt_of_contMDiffOn hU hxU hYZ)
   have hB : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f
       (fun y ↦ immersionSecondFundamentalForm cov f Y Z y) (f x)) x := by
     refine (hDYT.sub hdYZ).congr_of_eventuallyEq (hGF.mono fun y hy ↦ ?_)
@@ -154,16 +153,17 @@ private theorem alongMap_alongMap_mfderiv_eq_add (h : covM.IsLeviCivitaConnectio
   refine ⟨hB, ?_⟩
   rw [cov.alongMap_congr f _ hGF, cov.alongMap_add f _ _ hdYZ hB, add_apply]
 
-/-- **The covariant derivative of the Gauss formula, paired with `df W`.** For an isometric
-immersion on an open set `U ∋ x` and fields smooth on `U`,
+/-- **The covariant derivative of the Gauss formula, paired with `df W`.** For a `C³` isometric
+immersion on an open set `U ∋ x`, fields `Y, Z` smooth on `U`, a field `W` differentiable at `x`
+and any field `X`,
 `⟪∇^N_X ∇^N_Y (df Z), df W⟫ = ⟪∇^M_X ∇^M_Y Z, W⟫ - ⟪B(Y, Z), B(X, W)⟫` at `x`. -/
 private theorem inner_alongMap_alongMap_mfderiv (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J ∞ f U)
+    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w))
-    {X Y Z W : Π y : M, TangentSpace I y} (hX : CMDiff[U] ∞ (T% X)) (hY : CMDiff[U] ∞ (T% Y))
-    (hZ : CMDiff[U] ∞ (T% Z)) (hW : CMDiff[U] ∞ (T% W)) :
+    {X Y Z W : Π y : M, TangentSpace I y} (hY : CMDiff[U] ∞ (T% Y))
+    (hZ : CMDiff[U] ∞ (T% Z)) (hW : MDiffAt (T% W) x) :
     inner ℝ (cov.alongMap I f
         (fun y ↦ cov.alongMap I f (fun y ↦ mfderiv I J f y (Z y)) y (Y y)) x (X x))
         (mfderiv I J f x (W x)) =
@@ -171,34 +171,36 @@ private theorem inner_alongMap_alongMap_mfderiv (h : covM.IsLeviCivitaConnection
         inner ℝ (immersionSecondFundamentalForm cov f Y Z x)
           (immersionSecondFundamentalForm cov f X W x) := by
   have hx : U ∈ 𝓝 x := hU.mem_nhds hxU
-  have hf2 : ContMDiffAt I J 2 f x := (hf.contMDiffAt hx).of_le (by simp)
-  have hd {V : Π y : M, TangentSpace I y} (hV : CMDiff[U] ∞ (T% V)) : MDiffAt (T% V) x :=
-    mdifferentiableAt_of_contMDiffOn hU hxU hV
+  have hf2 : ContMDiffAt I J 2 f x := (hf.contMDiffAt hx).of_le (by norm_num)
   obtain ⟨hB, hsplit⟩ := alongMap_alongMap_mfderiv_eq_add (X := X) h hcov ht hU hxU hf hg hY hZ
-  rw [hsplit, inner_add_left, ← h.inner_apply_eq_inner_alongMap hcov ht hf2
-    (eventually_of_mem hx hg) (hd hX) (hd (covM.contMDiffOn_apply hU hY (by simpa using hZ))) (W x)]
+  -- The induced Levi-Civita identity only sees `X x`, so it is applied to a smooth extension.
+  have hind := h.inner_apply_eq_inner_alongMap hcov ht hf2 (eventually_of_mem hx hg)
+    (X := extend E (X x)) (mdifferentiableAt_extend I E (X x))
+    (mdifferentiableAt_of_contMDiffOn hU hxU (covM.contMDiffOn_apply hU hY (by simpa using hZ)))
+    (W x)
+  simp only [extend_apply_self] at hind
+  rw [hsplit, inner_add_left, ← hind]
   -- The normal term, by the Weingarten equation for the normal field `B(Y, Z)`.
   rw [← neg_immersionShapeOperator_add_immersionNormalConnection
       (fun y ↦ immersionSecondFundamentalForm cov f Y Z y), inner_add_left, inner_neg_left,
     inner_coe_orthogonalNormalSpace_mfderiv ⟨_, immersionNormalConnection_mem _ X x⟩, add_zero,
     inner_immersionShapeOperator_mfderiv hcov (hf2.mdifferentiableAt (by simp)) hB
       (.of_forall fun y ↦ immersionSecondFundamentalForm_mem Y Z y) X
-      (ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt hf2 le_rfl
-        (hd hW)),
+      (ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt hf2 le_rfl hW),
     real_inner_comm (immersionSecondFundamentalForm cov f X W x), sub_eq_add_neg]
 
-/-- **The Gauss equation for vector fields.** Let `f : M → N` be a map which is smooth and whose
+/-- **The Gauss equation for vector fields.** Let `f : M → N` be a map which is `C³` and whose
 differential preserves inner products on an open set `U ∋ x`, `∇^M` the Levi-Civita connection of
 `M` and `∇^N` a smooth metric-compatible torsion-free connection on `N`. For vector fields
-`X, Y, Z, W` on `M` which are smooth on `U`, at `x`,
+`X, Y, Z` on `M` which are smooth on `U` and a vector field `W` differentiable at `x`, at `x`,
 `⟪R^M(X, Y) Z, W⟫ = ⟪R^N(df X, df Y) df Z, df W⟫ + ⟪B(X, W), B(Y, Z)⟫ - ⟪B(X, Z), B(Y, W)⟫`. -/
 theorem inner_curvatureOperator_eq_inner_curvatureTensor_add (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J ∞ f U)
+    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w))
     {X Y Z W : Π y : M, TangentSpace I y} (hX : CMDiff[U] ∞ (T% X)) (hY : CMDiff[U] ∞ (T% Y))
-    (hZ : CMDiff[U] ∞ (T% Z)) (hW : CMDiff[U] ∞ (T% W)) :
+    (hZ : CMDiff[U] ∞ (T% Z)) (hW : MDiffAt (T% W) x) :
     inner ℝ (covM.curvatureOperator X Y Z x) (W x) =
       inner ℝ (cov.curvatureTensor (f x) (mfderiv I J f x (X x)) (mfderiv I J f x (Y x))
           (mfderiv I J f x (Z x))) (mfderiv I J f x (W x)) +
@@ -207,10 +209,10 @@ theorem inner_curvatureOperator_eq_inner_curvatureTensor_add (h : covM.IsLeviCiv
         inner ℝ (immersionSecondFundamentalForm cov f X Z x)
           (immersionSecondFundamentalForm cov f Y W x) := by
   have hx : U ∈ 𝓝 x := hU.mem_nhds hxU
-  have hf2 : ContMDiffAt I J 2 f x := (hf.contMDiffAt hx).of_le (by simp)
+  have hf2 : ContMDiffAt I J 2 f x := (hf.contMDiffAt hx).of_le (by norm_num)
   have hd {V : Π y : M, TangentSpace I y} (hV : CMDiff[U] ∞ (T% V)) : MDiffAt (T% V) x :=
     mdifferentiableAt_of_contMDiffOn hU hxU hV
-  have hT := (contMDiffAt_mfderiv_apply hU hxU hf hZ).of_le (m := 2) (by simp)
+  have hT := contMDiffAt_mfderiv_apply hU hxU hf hZ
   -- The bracket direction, extended to a field.
   let L : Π y : M, TangentSpace I y := extend E (mlieBracket I X Y x)
   have hL : MDiffAt (T% L) x := mdifferentiableAt_extend I E _
@@ -218,20 +220,20 @@ theorem inner_curvatureOperator_eq_inner_curvatureTensor_add (h : covM.IsLeviCiv
   have h3 := h.inner_apply_eq_inner_alongMap hcov ht hf2 (eventually_of_mem hx hg) hL (hd hZ) (W x)
   rw [hLx] at h3
   rw [← cov.alongMap_alongMap_sub_alongMap_alongMap hT (hd hX) (hd hY), inner_sub_left,
-    inner_sub_left, inner_alongMap_alongMap_mfderiv h hcov ht hU hxU hf hg hX hY hZ hW,
-    inner_alongMap_alongMap_mfderiv h hcov ht hU hxU hf hg hY hX hZ hW, ← h3,
+    inner_sub_left, inner_alongMap_alongMap_mfderiv (X := X) h hcov ht hU hxU hf hg hY hZ hW,
+    inner_alongMap_alongMap_mfderiv (X := Y) h hcov ht hU hxU hf hg hX hZ hW, ← h3,
     CovariantDerivative.curvatureOperator_apply, inner_sub_left, inner_sub_left,
     real_inner_comm (immersionSecondFundamentalForm cov f X W x)]
   ring
 
-/-- **The Gauss equation.** Let `f : M → N` be a map which is smooth and whose differential
+/-- **The Gauss equation.** Let `f : M → N` be a map which is `C³` and whose differential
 preserves inner products on an open set `U ∋ x`, `∇^M` the Levi-Civita connection of `M` and `∇^N`
 a smooth metric-compatible torsion-free connection on `N`, with second fundamental form `B`. For
 tangent vectors `u, v, w, z` at `x`,
 `⟪R^M(u, v) w, z⟫ = ⟪R^N(df u, df v) df w, df z⟫ + ⟪B(u, z), B(v, w)⟫ - ⟪B(u, w), B(v, z)⟫`. -/
 theorem inner_curvatureTensor_eq_inner_curvatureTensor_add (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J ∞ f U)
+    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w))
     (u v w z : TangentSpace I x) :
@@ -242,7 +244,7 @@ theorem inner_curvatureTensor_eq_inner_curvatureTensor_add (h : covM.IsLeviCivit
           (immersionSecondFundamentalFormAt cov f x v w) -
         inner ℝ (immersionSecondFundamentalFormAt cov f x u w)
           (immersionSecondFundamentalFormAt cov f x v z) := by
-  have hf2 : ContMDiffAt I J 2 f x := (hf.contMDiffAt (hU.mem_nhds hxU)).of_le (by simp)
+  have hf2 : ContMDiffAt I J 2 f x := (hf.contMDiffAt (hU.mem_nhds hxU)).of_le (by norm_num)
   obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
   obtain ⟨Z, hZ, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
@@ -255,9 +257,9 @@ theorem inner_curvatureTensor_eq_inner_curvatureTensor_add (h : covM.IsLeviCivit
     immersionSecondFundamentalFormAt_apply hf2 (hd hX) (hd hZ),
     immersionSecondFundamentalFormAt_apply hf2 (hd hY) (hd hW)]
   exact inner_curvatureOperator_eq_inner_curvatureTensor_add h hcov ht hU hxU hf hg
-    hX.contMDiffOn hY.contMDiffOn hZ.contMDiffOn hW.contMDiffOn
+    hX.contMDiffOn hY.contMDiffOn hZ.contMDiffOn (hd hW)
 
-/-- **The Codazzi equation.** Let `f : M → N` be a map which is smooth and whose differential
+/-- **The Codazzi equation.** Let `f : M → N` be a map which is `C³` and whose differential
 preserves inner products on an open set `U ∋ x`, `∇^M` the Levi-Civita connection of `M` and `∇^N`
 a smooth metric-compatible torsion-free connection on `N`. Write
 `(∇^⊥_X B)(Y, Z) = ∇^⊥_X (B(Y, Z)) - B(∇^M_X Y, Z) - B(Y, ∇^M_X Z)`, where the normal
@@ -267,7 +269,7 @@ covariant derivative `∇^⊥` is `TauCeti.immersionNormalConnection`. For vecto
 `R^N(df X, df Y) df Z` is `(∇^⊥_X B)(Y, Z) - (∇^⊥_Y B)(X, Z)`. -/
 theorem inner_curvatureTensor_eq_inner_codazzi (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J ∞ f U)
+    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w))
     {X Y Z : Π y : M, TangentSpace I y} (hX : CMDiff[U] ∞ (T% X)) (hY : CMDiff[U] ∞ (T% Y))
@@ -283,7 +285,7 @@ theorem inner_curvatureTensor_eq_inner_codazzi (h : covM.IsLeviCivitaConnection)
             immersionSecondFundamentalForm cov f X (fun y ↦ covM Z y (Y y)) x)) ξ := by
   have hd {V : Π y : M, TangentSpace I y} (hV : CMDiff[U] ∞ (T% V)) : MDiffAt (T% V) x :=
     mdifferentiableAt_of_contMDiffOn hU hxU hV
-  have hT := (contMDiffAt_mfderiv_apply hU hxU hf hZ).of_le (m := 2) (by simp)
+  have hT := contMDiffAt_mfderiv_apply hU hxU hf hZ
   have htM : covM.IsTorsionFree := (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero covM).2
     h.torsion
   have htor := (CovariantDerivative.isTorsionFree_iff covM).1 htM (hd hX) (hd hY)
@@ -312,7 +314,7 @@ theorem sectionalCurvature_eq_sectionalCurvature_add
     [IsContMDiffRiemannianBundle J 2 F (fun y : N ↦ TangentSpace J y)]
     (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J ∞ f U)
+    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w))
     (u v : TangentSpace I x) :

@@ -13,12 +13,13 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient
 
 For a Lie algebra `L` that is free as a module over a commutative ring `R`, evaluating the
 zero-fibre Poisson bracket `reesZeroFiberBracket R L p q` at `ξ : Module.Dual R L` gives the
-linear Kirillov–Kostant–Souriau Poisson formula `ξ ⁅p.gradient ξ, q.gradient ξ⁆`.
+linear Kirillov–Kostant–Souriau Poisson formula `ξ ⁅gradient ξ p, gradient ξ q⁆`, where
+`gradient` is `SymmetricAlgebra.gradient`.
 
 ## Main results
 
 * `TauCeti.UniversalEnvelopingAlgebra.lift_reesZeroFiberBracket_apply`: evaluation at `ξ ∈ L*`
-  equals `ξ ⁅p.gradient ξ, q.gradient ξ⁆`.
+  equals `ξ ⁅gradient ξ p, gradient ξ q⁆`.
 * `TauCeti.UniversalEnvelopingAlgebra.lift_reesZeroFiberBracket_eq_lie_gradient`: same evaluation
   formula for any bilinear bracket characterized by the divided-commutator equation.
 
@@ -39,15 +40,15 @@ universe u v
 section LinearPoissonEvaluation
 
 /-- Evaluating `reesZeroFiberBracket R L p q` at `ξ : Module.Dual R L` gives the linear Poisson
-formula `ξ ⁅p.gradient ξ, q.gradient ξ⁆`. -/
+formula `ξ ⁅SymmetricAlgebra.gradient ξ p, SymmetricAlgebra.gradient ξ q⁆`. -/
 theorem lift_reesZeroFiberBracket_apply {R : Type u} [CommRing R]
     (L : Type v) [LieRing L] [LieAlgebra R L] [Module.Free R L]
     (p q : SymmetricAlgebra R L) (ξ : Module.Dual R L) :
     SymmetricAlgebra.lift ξ (reesZeroFiberBracket R L p q) =
-      ξ ⁅p.gradient ξ, q.gradient ξ⁆ := by
+      ξ ⁅SymmetricAlgebra.gradient ξ p, SymmetricAlgebra.gradient ξ q⁆ := by
   have hgen : ∀ (x : L) (r : SymmetricAlgebra R L),
       SymmetricAlgebra.lift ξ (reesZeroFiberBracket R L (SymmetricAlgebra.ι R L x) r) =
-        ξ ⁅x, r.gradient ξ⁆ := by
+        ξ ⁅x, SymmetricAlgebra.gradient ξ r⁆ := by
     intro x r
     induction r using SymmetricAlgebra.induction with
     | algebraMap c => simp
@@ -66,8 +67,9 @@ theorem lift_reesZeroFiberBracket_apply {R : Type u} [CommRing R]
 
 /-- Every `R`-bilinear bracket on `SymmetricAlgebra R L` satisfying the divided-commutator equation
 of `exists_reesZeroFiberBracket` evaluates at `ξ ∈ L*` by the linear Poisson formula
-`{p, q}(ξ) = ξ ⁅p.gradient ξ, q.gradient ξ⁆` (over `R = ℝ`, matching the sign convention
-`P_ξ(X, Y) = ξ([X, Y])` of Gutt, *Deformation Quantization and Symmetries*, Lecture 1, slide 14). -/
+`{p, q}(ξ) = ξ ⁅SymmetricAlgebra.gradient ξ p, SymmetricAlgebra.gradient ξ q⁆` (over `R = ℝ`,
+matching the sign convention `P_ξ(X, Y) = ξ([X, Y])` of Gutt, *Deformation Quantization and
+Symmetries*, Lecture 1, slide 14). -/
 theorem lift_reesZeroFiberBracket_eq_lie_gradient {R : Type u} [CommRing R]
     (L : Type v) [LieRing L] [LieAlgebra R L] [Module.Free R L]
     (B : SymmetricAlgebra R L →ₗ[R] SymmetricAlgebra R L →ₗ[R] SymmetricAlgebra R L)
@@ -76,7 +78,8 @@ theorem lift_reesZeroFiberBracket_eq_lie_gradient {R : Type u} [CommRing R]
       B (reesSpecializationZero R L a) (reesSpecializationZero R L c) =
         reesSpecializationZero R L d)
     (p q : SymmetricAlgebra R L) (ξ : Module.Dual R L) :
-    SymmetricAlgebra.lift ξ (B p q) = ξ ⁅p.gradient ξ, q.gradient ξ⁆ := by
+    SymmetricAlgebra.lift ξ (B p q) =
+      ξ ⁅SymmetricAlgebra.gradient ξ p, SymmetricAlgebra.gradient ξ q⁆ := by
   rw [eq_reesZeroFiberBracket_of_commutator_eq hB]
   exact lift_reesZeroFiberBracket_apply L p q ξ
 

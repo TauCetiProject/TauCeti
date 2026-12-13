@@ -9,8 +9,9 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Prod
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -676,6 +677,18 @@ theorem IsometryEquiv.prodRestrictOfIsCompl_apply (Q : QuadraticForm R V)
     (x : W × W') :
     IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth x = (x.1 : V) + x.2 :=
   Submodule.coe_prodEquivOfIsCompl' W W' hWW' x
+
+/-- The inverse of the polar-orthogonal splitting isometry is the inverse of the
+complementary-subspace equivalence, which splits a vector into its two components. -/
+@[simp]
+theorem IsometryEquiv.prodRestrictOfIsCompl_symm_apply (Q : QuadraticForm R V)
+    {W W' : Submodule R V} (hWW' : IsCompl W W') (horth : ∀ a ∈ W, ∀ c ∈ W', polar Q a c = 0)
+    (v : V) :
+    (IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth).symm v =
+      (W.prodEquivOfIsCompl W' hWW').symm v :=
+  (IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth).symm_apply_eq.mpr (by
+    rw [IsometryEquiv.prodRestrictOfIsCompl_apply, ← Submodule.coe_prodEquivOfIsCompl' W W' hWW',
+      LinearEquiv.apply_symm_apply])
 
 /-- An orthogonal direct-sum decomposition of a quadratic space, orthogonal for the polar form,
 gives an isometry from the product of the two restricted forms to the original form. -/

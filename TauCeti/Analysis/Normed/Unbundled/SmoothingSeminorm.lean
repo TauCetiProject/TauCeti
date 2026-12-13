@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
 public import Mathlib.Analysis.Normed.Unbundled.SmoothingSeminorm
 
 import Mathlib.Analysis.Normed.Unbundled.SeminormFromBounded
@@ -36,6 +37,10 @@ This file also records three comparison principles for `smoothingFun`:
 * If multiplication by `c` scales `μ` exactly by `s ≥ 0`, it scales `smoothingFun μ` by `s`.
 * If `ν = μ ^ t` for some `t > 0`, then `smoothingFun ν = (smoothingFun μ) ^ t`.
 
+For the norm of a seminormed commutative ring the smoothing is Mathlib's Gelfand radius
+`gelfandRadius x = lim ‖x ^ n‖ ^ (1 / n)` (`TauCeti.smoothingFun_normRingSeminorm`), so the API of
+either applies to the other.
+
 ## Main definitions
 
 * `RingSeminorm.smoothing`: the power-multiplicative ring seminorm `x ↦ smoothingFun μ x` attached
@@ -52,6 +57,8 @@ This file also records three comparison principles for `smoothingFun`:
 * `RingSeminorm.isPowMul_smoothing`, `RingSeminorm.smoothing_one_eq_one`,
   `RingSeminorm.smoothing_eq_zero_iff`, `RingSeminorm.smoothing_eq_zero_of_isNilpotent`:
   characteristic properties of `RingSeminorm.smoothing`.
+* `TauCeti.smoothingFun_normRingSeminorm`: the smoothing of the norm of a seminormed commutative
+  ring is `gelfandRadius`.
 
 ## References
 
@@ -343,5 +350,14 @@ theorem smoothingFun_eq_rpow_of_forall {μ ν : RingSeminorm R} {t : ℝ}
     ((μ.tendsto_smoothingFun x).rpow_const (Or.inr ht.le))
     (Eventually.of_forall fun n ↦ ?_)
   simp only [smoothingSeminormSeq, h, ← Real.rpow_mul (apply_nonneg μ _), mul_comm t]
+
+/-- **The smoothing of the norm is the Gelfand radius**: on a seminormed commutative ring,
+`smoothingFun (normRingSeminorm A) x = lim ‖x ^ n‖ ^ (1 / n)` is Mathlib's `gelfandRadius x`. -/
+@[simp]
+theorem smoothingFun_normRingSeminorm {A : Type*} [SeminormedCommRing A] (x : A) :
+    smoothingFun (normRingSeminorm A) x = gelfandRadius x :=
+  tendsto_nhds_unique ((normRingSeminorm A).tendsto_smoothingFun x) <|
+    (tendsto_gelfandRadius x).congr fun n ↦ by
+      rw [smoothingSeminormSeq, one_div, normRingSeminorm_apply]
 
 end TauCeti

@@ -15,7 +15,10 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 The smooth functions with globally bounded derivatives of each order form a vector subspace
 `TauCeti.smoothBoundedDerivatives` of `E → F`. Each derivative has its own bound; no common bound
-across orders is required.
+across orders is required. It contains the constant maps
+(`TauCeti.const_mem_smoothBoundedDerivatives`) and is closed under derivatives in a fixed direction
+(`TauCeti.fderiv_apply_mem_smoothBoundedDerivatives`) and under continuous bilinear maps, by the
+Leibniz rule (`ContinuousLinearMap.mem_smoothBoundedDerivatives_of_bilinear`).
 
 On a set `s`, the predicate `TauCeti.BddDerivOn 𝕜 k f s` asks that `f` be `Cᵏ` on `s` with its
 derivatives of order at most `k` bounded on `s` by one constant. On an open set it passes to
@@ -68,6 +71,29 @@ theorem mem_smoothBoundedDerivatives {f : E → F} :
     f ∈ smoothBoundedDerivatives 𝕜 E F ↔
       ContDiff 𝕜 ∞ f ∧ ∀ m : ℕ, ∃ C : ℝ, ∀ x : E, ‖iteratedFDeriv 𝕜 m f x‖ ≤ C :=
   Iff.rfl
+
+section Closure
+
+variable {𝕜 E F}
+
+/-- A constant map is smooth with bounded derivatives. -/
+theorem const_mem_smoothBoundedDerivatives (c : F) :
+    (fun _ : E ↦ c) ∈ smoothBoundedDerivatives 𝕜 E F :=
+  (mem_smoothBoundedDerivatives 𝕜 E F).2
+    ⟨contDiff_const, fun m ↦ ⟨‖c‖, norm_iteratedFDeriv_const_le m c⟩⟩
+
+/-- The derivative in a fixed direction `v` of a smooth map with bounded derivatives is smooth with
+bounded derivatives. -/
+theorem fderiv_apply_mem_smoothBoundedDerivatives {f : E → F}
+    (hf : f ∈ smoothBoundedDerivatives 𝕜 E F) (v : E) :
+    (fun x ↦ fderiv 𝕜 f x v) ∈ smoothBoundedDerivatives 𝕜 E F := by
+  rw [mem_smoothBoundedDerivatives] at hf ⊢
+  have key (m : ℕ) :=
+    (contDiff_infty.1 hf.1 (m + 1)).continuousLinearMap_comp_fderiv_and_exists_bound_iteratedFDeriv
+      (fun i _ ↦ hf.2 i) (ContinuousLinearMap.apply 𝕜 F v)
+  exact ⟨contDiff_infty.2 fun m ↦ (key m).1, fun m ↦ (key m).2 m le_rfl⟩
+
+end Closure
 
 /-! ### Derivatives bounded on a set -/
 
@@ -154,6 +180,26 @@ theorem BddDerivOn.add_const (h : BddDerivOn 𝕜 k f s) (c : F) :
 end BddDerivOn
 
 end TauCeti
+
+/-- **Leibniz rule for bounded derivatives.** A continuous bilinear map applied to two smooth maps
+with bounded derivatives is smooth with bounded derivatives. -/
+theorem ContinuousLinearMap.mem_smoothBoundedDerivatives_of_bilinear {𝕜 E F G H : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup H]
+    [NormedSpace 𝕜 H] (B : F →L[𝕜] G →L[𝕜] H) {f : E → F} {g : E → G}
+    (hf : f ∈ TauCeti.smoothBoundedDerivatives 𝕜 E F)
+    (hg : g ∈ TauCeti.smoothBoundedDerivatives 𝕜 E G) :
+    (fun x ↦ B (f x) (g x)) ∈ TauCeti.smoothBoundedDerivatives 𝕜 E H := by
+  rw [TauCeti.mem_smoothBoundedDerivatives] at hf hg ⊢
+  refine ⟨(B.contDiff.comp hf.1).clm_apply hg.1, fun m ↦ ?_⟩
+  choose Cf hCf using hf.2
+  choose Cg hCg using hg.2
+  refine ⟨‖B‖ * ∑ i ∈ Finset.range (m + 1),
+    (m.choose i : ℝ) * max (Cf i) 0 * max (Cg (m - i)) 0, fun x ↦ ?_⟩
+  refine (B.norm_iteratedFDeriv_le_of_bilinear hf.1 hg.1 x (by simp)).trans ?_
+  gcongr with i
+  · exact (hCf i x).trans (le_max_left _ _)
+  · exact (hCg (m - i) x).trans (le_max_left _ _)
 
 /-- **Bounded derivatives from compact support.** The derivatives of order at most `k` of a
 compactly supported `Cᵏ` function are bounded on every set. -/

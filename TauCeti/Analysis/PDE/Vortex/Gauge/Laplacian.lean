@@ -65,7 +65,8 @@ in `H^(j+2)(ℂ)`.
   continuous `g` solves `d₀* d₀ u = g` at every point. A `C²` solution of `d₀* d₀ u = 0` tending to
   zero at infinity vanishes, at any field
   (`TauCeti.Vortex.eq_zero_of_gaugeAdjoint_gaugeDirection_eq_zero`), since `Δu = (p² + q²) u` gives
-  `u Δu ≥ 0` and the weak maximum principle applies.
+  `u Δu ≥ 0` and the weak maximum principle applies. So two such `C²` phases with the same
+  `d₀* d₀` are equal (`TauCeti.Vortex.eq_of_gaugeAdjoint_gaugeDirection_eq`).
 
 For `j = k - 1` this gives unique weak solvability of `d₀* d₀ u = g` with an `H^(k+1)(ℂ)`
 solution for every `g ∈ H^(k-1)(ℂ)`, at a continuous field `x₀` of `A_m^k`.
@@ -233,6 +234,22 @@ theorem eq_zero_of_gaugeAdjoint_gaugeDirection_eq_zero (x : ℂ → EuclideanSpa
   have hΔ : Δ u z = (x z 2 ^ 2 + x z 3 ^ 2) * u z := by linarith
   rw [hΔ, show u z * ((x z 2 ^ 2 + x z 3 ^ 2) * u z) = (x z 2 ^ 2 + x z 3 ^ 2) * u z ^ 2 by ring]
   positivity
+
+/-- **Uniqueness for the gauge Laplacian among decaying phases.** At any field `x`, two `C²` phases
+tending to zero at infinity with the same `d₀* d₀` are equal. -/
+theorem eq_of_gaugeAdjoint_gaugeDirection_eq (x : ℂ → EuclideanSpace ℝ (Fin 4)) {u₁ u₂ : ℂ → ℝ}
+    (hu₁ : ContDiff ℝ 2 u₁) (hu₂ : ContDiff ℝ 2 u₂) (h₁ : Tendsto u₁ (cocompact ℂ) (𝓝 0))
+    (h₂ : Tendsto u₂ (cocompact ℂ) (𝓝 0))
+    (h : ∀ z, gaugeAdjoint x (gaugeDirection x u₁) z = gaugeAdjoint x (gaugeDirection x u₂) z) :
+    u₁ = u₂ := by
+  have hw : ContDiff ℝ 2 (u₁ - u₂) := hu₁.sub hu₂
+  refine sub_eq_zero.1 (eq_zero_of_gaugeAdjoint_gaugeDirection_eq_zero x hw
+    (by simpa only [sub_zero, Pi.sub_def] using h₁.sub h₂) fun z ↦ ?_)
+  have h₁z := gaugeAdjoint_gaugeDirection x (hu₁.contDiffAt (x := z))
+  have h₂z := gaugeAdjoint_gaugeDirection x (hu₂.contDiffAt (x := z))
+  rw [gaugeAdjoint_gaugeDirection x hw.contDiffAt,
+    hu₁.contDiffAt.laplacian_sub hu₂.contDiffAt, Pi.sub_apply]
+  linear_combination -h₁z + h₂z + h z
 
 /-- **`C²` weak solutions of the gauge Laplacian are classical.** At a continuous field `x`, a `C²`
 phase `u` with `d₀* d₀ u = g` weakly, for a continuous `g`, satisfies `d₀* d₀ u = g` at every

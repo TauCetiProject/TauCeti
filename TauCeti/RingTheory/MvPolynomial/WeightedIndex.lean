@@ -218,7 +218,7 @@ theorem weightedIndex_ne_top {r : σ → ℕ} (hr : ∀ j, r j ≠ 0) (a : σ �
   rw [Finsupp.weight_apply, Finsupp.sum]
   exact ENNReal.sum_ne_top.mpr fun j _ ↦ by
     simpa [nsmul_eq_mul, ← div_eq_mul_inv] using
-      ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (by simpa using hr j)
+      ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (Nat.cast_ne_zero.mpr (hr j))
 
 /-- With positive weights, infinite index characterizes the zero polynomial. -/
 @[simp]

@@ -15,6 +15,8 @@ reached through `e.toLinearEquiv`. This file records that, as functions, `e.toEq
 its inverse is `e.symm`, the continuous counterparts of Mathlib's `LinearEquiv.coe_toEquiv` and
 `LinearEquiv.coe_toEquiv_symm`. They let constructions on bijections, such as pullbacks along an
 `Equiv`, be specialised to continuous linear equivalences by a named rewrite.
+The underlying linear equivalence of the identity is the identity
+(`ContinuousLinearEquiv.toLinearEquiv_refl`).
 
 It also evaluates Mathlib's `ContinuousLinearEquiv.ulift : ULift M ≃L[R] M` and its inverse as
 `ULift.down` and `ULift.up` (`ContinuousLinearEquiv.ulift_apply`,
@@ -24,6 +26,9 @@ It also evaluates Mathlib's `ContinuousLinearEquiv.ulift : ULift M ≃L[R] M` an
 Finally, it records that continuous linear equivalences `e` and `e'` intertwine continuous linear
 maps `f` and `g`, `g ∘ e = e' ∘ f`, exactly when their inverses intertwine them the other way
 round, `f ∘ e⁻¹ = e'⁻¹ ∘ g` (`ContinuousLinearEquiv.comp_symm_eq_symm_comp_iff`).
+
+The image of a submodule under a composite `e' ∘ e` of continuous linear equivalences is its image
+under `e`, then under `e'` (`ContinuousLinearEquiv.map_coe_trans`).
 -/
 
 public section
@@ -42,6 +47,11 @@ theorem coe_toEquiv (e : M₁ ≃SL[σ₁₂] M₂) : ⇑e.toEquiv = e :=
 /-- The inverse of the underlying bijection of a continuous linear equivalence is its inverse, as
 a function. -/
 theorem coe_toEquiv_symm (e : M₁ ≃SL[σ₁₂] M₂) : ⇑e.toEquiv.symm = e.symm :=
+  rfl
+
+/-- The underlying linear equivalence of the identity is the identity. -/
+@[simp] theorem toLinearEquiv_refl :
+    (ContinuousLinearEquiv.refl R₁ M₁).toLinearEquiv = LinearEquiv.refl R₁ M₁ :=
   rfl
 
 section ULift
@@ -81,5 +91,20 @@ theorem comp_symm_eq_symm_comp_iff (e : N₁ ≃L[R] N₂) (e' : P₁ ≃L[R] P�
     simpa using congr($h (e.symm y)).symm
 
 end Intertwine
+
+section Submodule
+
+variable {R A B C : Type*} [Semiring R] [TopologicalSpace A] [AddCommMonoid A] [Module R A]
+  [TopologicalSpace B] [AddCommMonoid B] [Module R B] [TopologicalSpace C] [AddCommMonoid C]
+  [Module R C]
+
+/-- The image of a submodule under a composite `e' ∘ e` of continuous linear equivalences is its
+image under `e`, then under `e'`. -/
+theorem map_coe_trans (e : A ≃L[R] B) (e' : B ≃L[R] C) (L : Submodule R A) :
+    L.map ((e.trans e' : A ≃L[R] C) : A →ₗ[R] C) =
+      (L.map (e : A →ₗ[R] B)).map (e' : B →ₗ[R] C) := by
+  rw [trans_toLinearEquiv, LinearEquiv.coe_trans, Submodule.map_comp]
+
+end Submodule
 
 end ContinuousLinearEquiv

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.OddSymmetric
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Measure.Interval
 
@@ -27,9 +28,9 @@ multiplication by deterministic scalars of unit modulus.
 In particular, the standard Gaussian measure of a set and integrals against it are invariant under
 linear isometry equivalences (`LinearIsometryEquiv.stdGaussian_image`,
 `LinearIsometryEquiv.integral_comp_stdGaussian`), such as the
-coordinate sign changes `TauCeti.Probability.signFlip` of `EuclideanSpace ℝ ι`, so a standard
+coordinate sign changes `PiLp.sign` of `EuclideanSpace ℝ ι`, so a standard
 Gaussian integral may be replaced by the integral of the average of the integrand over all sign
-changes (`TauCeti.Probability.integral_eq_integral_expect_signFlip`).
+changes (`TauCeti.Probability.integral_eq_integral_expect_sign`).
 -/
 
 public section
@@ -182,47 +183,27 @@ namespace TauCeti.Probability
 
 open ProbabilityTheory
 
-section SignFlip
+section Sign
 
 open scoped BigOperators
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Changing the signs of the coordinates of `EuclideanSpace ℝ ι` according to `ε : ι → ℤˣ`, as a
-linear isometry equivalence. -/
-def signFlip (ε : ι → ℤˣ) : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι :=
-  LinearIsometryEquiv.piLpCongrRight 2 fun i ↦
-    if ε i = 1 then LinearIsometryEquiv.refl ℝ ℝ else LinearIsometryEquiv.neg ℝ
-
-/-- The `i`-th coordinate of `signFlip ε g` is `ε i • g i`. -/
-@[simp]
-theorem signFlip_apply (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
-    signFlip ε g i = ε i • g i := by
-  rcases Int.units_eq_one_or (ε i) with h | h <;> simp [signFlip, h]
-
-/-- Changing the signs of the coordinates is an involution. -/
-@[simp]
-theorem signFlip_symm (ε : ι → ℤˣ) : (signFlip ε).symm = signFlip ε := by
-  refine LinearIsometryEquiv.ext fun g ↦ ?_
-  rw [LinearIsometryEquiv.symm_apply_eq]
-  ext i
-  simp [smul_smul, Int.units_mul_self]
-
 /-- A standard Gaussian integral equals the standard Gaussian integral of the average of the
 integrand over all coordinate sign changes. -/
-theorem integral_eq_integral_expect_signFlip [DecidableEq ι] {φ : EuclideanSpace ℝ ι → ℝ}
+theorem integral_eq_integral_expect_sign [DecidableEq ι] {φ : EuclideanSpace ℝ ι → ℝ}
     (hφ : Integrable φ (stdGaussian (EuclideanSpace ℝ ι))) :
     ∫ g, φ g ∂stdGaussian (EuclideanSpace ℝ ι) =
-      ∫ g, 𝔼 ε : ι → ℤˣ, φ (signFlip ε g) ∂stdGaussian (EuclideanSpace ℝ ι) := by
+      ∫ g, 𝔼 ε : ι → ℤˣ, φ (PiLp.sign (𝕜 := ℝ) ε g) ∂stdGaussian (EuclideanSpace ℝ ι) := by
   have hint (ε : ι → ℤˣ) :
-      Integrable (fun g ↦ φ (signFlip ε g)) (stdGaussian (EuclideanSpace ℝ ι)) :=
-    ((signFlip ε).measurePreserving_stdGaussian.integrable_comp_emb
-      (signFlip ε).toHomeomorph.measurableEmbedding).2 hφ
+      Integrable (fun g ↦ φ (PiLp.sign (𝕜 := ℝ) ε g)) (stdGaussian (EuclideanSpace ℝ ι)) :=
+    ((PiLp.sign (𝕜 := ℝ) ε).measurePreserving_stdGaussian.integrable_comp_emb
+      (PiLp.sign (𝕜 := ℝ) ε).toHomeomorph.measurableEmbedding).2 hφ
   simp_rw [Finset.expect_eq_sum_div_card]
   rw [integral_div, integral_finsetSum _ fun ε _ ↦ hint ε]
   simp [LinearIsometryEquiv.integral_comp_stdGaussian]
 
-end SignFlip
+end Sign
 
 end TauCeti.Probability
 

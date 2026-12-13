@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Covering
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Energy
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Monotonicity
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
+import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Monotonicity
 
 /-!
 # Density of the defect energy for large-parameter solutions in a flat chart
@@ -49,25 +51,31 @@ satisfies the monotonicity inequality
 `K' = (1 + C) K + √2 H / 2 + C`
 
 (`TauCeti.SeibergWitten.measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq`), with `C` and
-`K'` independent of `r` and of the solution.
+`K'` independent of `r` and of the solution. Only the `ω`-component of the curvature equation
+enters, so this is the case of the spinor-free inequality
+`TauCeti.SeibergWitten.toReal_defectMeasure_closedBall_le_mul_deriv_add` with
+`|⟪ω, F⟫ / 2 - (r / 8) (1 - |φ|² + |β|²)| ≤ √2 H / 4` and `r |β|² ≤ 2 K`.
 
-At a zero of `α`, Taubes's gradient bound `|∇_a α|² ≤ K r w₊ + K` gives the smallest-scale lower
-bound `E_r(B_{c₀ / √r}) ≥ c₁ / r`
-(`TauCeti.SeibergWitten.ofReal_div_le_setLIntegral_of_eq_zero`), and integrating the monotonicity
-inequality propagates it to Taubes's quadratic lower bound
+Fix a threshold `s₀ < 1`. At a point where `|α|² ≤ s₀`, for instance a zero of `α`, Taubes's
+gradient bound `|∇_a α|² ≤ K r w₊ + K` gives the smallest-scale lower bound
+`E_r(B_{c₀ / √r}) ≥ c₁ / r` (`TauCeti.SeibergWitten.ofReal_div_le_setLIntegral_of_norm_sq_le`),
+and integrating the monotonicity inequality propagates it to Taubes's quadratic lower bound
 
 `E_r(B_σ) ≥ c σ²`  for `c₀ / √r ≤ σ ≤ ρ₀`
 
 (`TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq`).
-By the maximal disjoint half-ball argument a set `Z` of zeros of `α` in a region where the
-equations hold is then covered by `N(σ) ≤ 4 E_r(Z_{σ/2}) / (c σ²)` balls of radius `σ` centred at
-zeros, for `r ≥ (2 c₀ / σ)²`
-(`TauCeti.SeibergWitten.exists_forall_coveringNumber_le_of_add_hodgeStar_eq`).
-The constants `c₀`, `c` and `ρ₀` depend only on `K`, `C`, `H`, the radius `R` of the balls on which
-the equations hold, and the volume of the unit ball; they depend neither on `r` nor on the
-solution. The factor `1 + C r^(-1/2)` is absorbed into the constants, since it is integrated only
-over the range `σ ≥ c₀ r^(-1/2)`
-(`TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_eq_zero`).
+By the maximal disjoint half-ball argument a set `Z` of points where `|α|² ≤ s₀`, in a region where
+the equations hold, is then covered by `N(σ) ≤ 4 E_r(Z_{σ/2}) / (c σ²)` balls of radius `σ`
+centred in `Z`, for `r ≥ (2 c₀ / σ)²`
+(`TauCeti.SeibergWitten.exists_forall_coveringNumber_le_of_add_hodgeStar_eq`). With `s₀ = 0` this
+covers the zeros of `α`. With `s₀ = c` for a threshold `0 ≤ c < 1` it covers the set
+`{|α|² ≤ c}`, which contains the support of a cutoff current built with a cutoff `χ` equal to `1`
+on `(c, ∞)` (`TauCeti.SeibergWitten.tsupport_cutoffCurrent_subset`). The constants `c₀`, `c` and
+`ρ₀` depend only on `K`, `C`, `H`, `s₀`, the radius `R` of the balls on which the equations hold,
+and the volume of the unit ball; they depend neither on `r` nor on the solution. The factor
+`1 + C r^(-1/2)` is absorbed into the constants, since it is integrated only over the range
+`σ ≥ c₀ r^(-1/2)`
+(`TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le`).
 
 The curvature geometry of the manifold, which turns the factor `1` in front of `E_r'(σ)` into
 `1 + C σ` in Darboux coordinates, is treated in
@@ -78,9 +86,9 @@ The curvature geometry of the manifold, which turns the factor `1` in front of `
 * `TauCeti.SeibergWitten.measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq`: Taubes's
   monotonicity inequality for the defect energy of a solution.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq`:
-  the quadratic lower bound for the defect energy of balls centred at zeros of `α`.
+  the quadratic lower bound for the defect energy of balls centred where `|α|² ≤ s₀ < 1`.
 * `TauCeti.SeibergWitten.exists_forall_coveringNumber_le_of_add_hodgeStar_eq`: the covering
-  bound `N(σ) ≤ 4 E_r(Z_{σ/2}) / (c σ²)` for a set `Z` of zeros of `α`, where `Z_{σ/2}` is the
+  bound `N(σ) ≤ 4 E_r(Z_{σ/2}) / (c σ²)` for a set `Z` where `|α|² ≤ s₀`, where `Z_{σ/2}` is the
   closed `σ / 2`-thickening of `Z`; it becomes `N(σ) ≤ C σ⁻²` once the defect energy is bounded.
 
 ## References
@@ -129,9 +137,7 @@ theorem div_mul_abs_one_sub_sub_le_apply_add_apply_add {G : E [⋀^Fin 2]→L[�
     (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
     (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
       (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) hφ hβ hr hK hφβ hGeq
-  rwa [real_inner_comm, AlmostComplexStructure.kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂₃,
-    inner_add_right, inner_alternatingFormEquiv_symm_ιMulti,
-    inner_alternatingFormEquiv_symm_ιMulti] at h
+  rwa [AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂₃] at h
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The Hermitian part of a two-form is bounded by the defect density.** If the two-vector of
@@ -158,8 +164,7 @@ theorem apply_apply_le_of_add_hodgeStar_eq {G : E [⋀^Fin 2]→L[ℝ] ℝ}
         ‖v‖ ^ 2 := by
   have h := hermitianForm_apply_self_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hφ hβ hr hβK hGeq hC
     hGm v
-  rwa [AlmostComplexStructure.hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
-    at h
+  rwa [J.hermitianForm_alternatingFormEquiv_symm_apply_self] at h
 
 /-- **Taubes's monotonicity inequality for large-parameter solutions in a flat chart.** Let `F` be
 a closed `C¹` two-form field on the ball `ball c R`, and let `φ`, `β` be continuous fields of
@@ -194,45 +199,44 @@ theorem measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq
         ((1 + C) * K + √2 * H / 2 + C) * (μ.toSphere.real univ / 2 + μ.real (ball (0 : E) 1)) *
           σ ^ 4 := by
   have hr0 : 0 < r := by linarith
-  -- The bound of the defect density by the Kähler component.
-  have hω : ∀ x ∈ ball c R, r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ≤
-      F x ![e 0, e 1] + F x ![e 2, e 3] + ((1 + C) * K + √2 * H / 2 + C) := by
-    intro x hx
-    have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr0 hK (hφ x hx)
-      (hβ x hx) (hφβ x hx) (hFeq x hx)
-    have : √2 * ‖η x‖ / 2 ≤ √2 * H / 2 := by gcongr; exact hη x hx
-    nlinarith [mul_nonneg hC₀ hK]
-  -- The bound of the Hermitian part by the defect density.
-  have hB : ∀ x ∈ ball c R, ∀ v, F x ![v, J v] ≤
-      ((1 + C / √r) * (r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|) + ((1 + C) * K + √2 * H / 2 + C)) *
-        ‖v‖ ^ 2 := by
-    intro x hx v
-    refine (apply_apply_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hr (hφ x hx) (hβ x hx) (hβK x hx)
-      (hFeq x hx) hC₀ (hFm x hx) v).trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
-    have : √2 * ‖η x‖ / 2 ≤ √2 * H / 2 := by gcongr; exact hη x hx
-    linarith
-  have hδ : ContinuousOn (fun x ↦ r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|) (ball c R) :=
-    continuousOn_const.mul ((continuousOn_const.sub (hφc.norm.pow 2)).sub (hβc.norm.pow 2)).abs
-  rw [defectMeasure_def]
-  exact measure_closedBall_le_mul_deriv_add (μ := μ) h₀ h₂₃ hF hdF hδ
-    (fun x _ ↦ by positivity) hω
-    (fun x hx ↦ hB x (sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2) hx)) hσ
+  have hH : 0 ≤ H := (norm_nonneg _).trans (hη c (mem_ball_self (hσ.1.trans hσ.2)))
+  -- The `ω`-component of the curvature equation, up to the forcing.
+  have hcurv : ∀ x ∈ ball c R, |⟪J.kahlerForm, (alternatingFormEquiv E 2).symm (F x)⟫ / 2 -
+      r / 8 * (1 - ‖φ x‖ ^ 2 + ‖β x‖ ^ 2)| ≤ √2 * H / 4 := fun x hx ↦
+    (abs_inner_div_two_sub_le_of_add_hodgeStar_eq hQ hkl
+      (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
+      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃))
+      (hφ x hx) (hβ x hx) hr0.le (hFeq x hx)).trans (by gcongr; exact hη x hx)
+  -- The coarse bound on `|β|²` gives `r |β|² ≤ 2 K`, since `w₊ ≤ 1`.
+  have hβB : ∀ x ∈ ball c R, r * ‖β x‖ ^ 2 ≤ 2 * K := fun x hx ↦
+    mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr (hβK x hx)
+  have hmax : max (K / 2 + 2 * (√2 * H / 4)) ((1 + C) * (2 * K) / 4 + 2 * K / 8 + √2 * H / 4 +
+      C / √2) ≤ (1 + C) * K + √2 * H / 2 + C := by
+    have hC2 : C / √2 ≤ C := div_le_self hC₀ (Real.one_le_sqrt.2 one_le_two)
+    have hsH : 0 ≤ √2 * H := by positivity
+    exact max_le (by nlinarith [mul_nonneg hC₀ hK]) (by nlinarith [mul_nonneg hC₀ hK])
+  refine (toReal_defectMeasure_closedBall_le_mul_deriv_add (μ := μ) h₀ h₂₃ hkl he hr hK hC₀ hF
+    hdF hφc hβc hcurv hφβ hβB hFm hσ).trans ?_
+  gcongr
 
-/-- **Quadratic lower bound for the defect energy at zeros of `α`.** Fix constants
-`K, C, H ≥ 0` and a radius `R > 0`. There are constants `c₀, c, ρ₀ > 0` with the following
-property. Let `r ≥ 1` with `r ≥ 8 K`. On the ball `ball x₀ R` let `F` be a closed `C¹` two-form
+/-- **Quadratic lower bound for the defect energy where `α` is small.** Fix constants
+`K, C, H ≥ 0`, a radius `R > 0` and a threshold `s₀ < 1`. There are constants `c₀, c, ρ₀ > 0` with
+the following property. Let `r ≥ 1` with `8 K ≤ (1 - s₀) r`. On the ball `ball x₀ R` let `F` be a
+closed `C¹` two-form
 field, let `φ`, `β` be continuous fields of positive half-spinors in the canonical line of `J` and
 in its complement, and let `α` be a differentiable function with `|α| = |φ|` (the coefficient of
 `φ = α u₀`), whose covariant derivative for the connection form `b` is `∇_a α`. Suppose that on
 the ball the curvature equation `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` holds, with Taubes's
 coarse bounds `|φ|² + |β|² ≤ 1 + K / r`, `|β|² ≤ (K / r) w₊ + K / r²`,
 `|∇_a α|² ≤ K r w₊ + K` and `‖F⁻‖ ≤ (r / (4 √2)) (1 + C / √r) w₊ + C`, where
-`w₊ = max (1 - |φ|²) 0` and `F⁻ = (F - ⋆F) / 2`, and the forcing bound `‖η‖ ≤ H`. If `α x₀ = 0`,
-then the defect energy `ν = δ dμ`, `δ = (r / 4) |1 - |φ|² - |β|²|`, satisfies `ν(B_σ) ≥ c σ²` for
-every `c₀ / √r ≤ σ ≤ ρ₀`. -/
-theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq {K C H R : ℝ}
-    (hK : 0 ≤ K) (hC : 0 ≤ C) (hH : 0 ≤ H) (hR : 0 < R) :
-    ∃ c₀ > 0, ∃ c > 0, ∃ ρ₀ > 0, ∀ r, 1 ≤ r → 8 * K ≤ r →
+`w₊ = max (1 - |φ|²) 0` and `F⁻ = (F - ⋆F) / 2`, and the forcing bound `‖η‖ ≤ H`. If
+`|α(x₀)|² ≤ s₀`, for instance if `x₀` is a zero of `α` (`s₀ = 0`), then the defect energy
+`ν = δ dμ`, `δ = (r / 4) |1 - |φ|² - |β|²|`, satisfies `ν(B_σ) ≥ c σ²` for every
+`c₀ / √r ≤ σ ≤ ρ₀`. -/
+theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq {K C H R s₀ : ℝ}
+    (hK : 0 ≤ K) (hC : 0 ≤ C) (hH : 0 ≤ H) (hR : 0 < R) (hs₀ : s₀ < 1) :
+    ∃ c₀ > 0, ∃ c > 0, ∃ ρ₀ > 0, ∀ r, 1 ≤ r → 8 * K ≤ (1 - s₀) * r →
       ∀ (F : E → E [⋀^Fin 2]→L[ℝ] ℝ) (φ β : E → positiveHalfSpinors o ρ) (α : E → ℂ)
         (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (η : E → ⋀[ℝ]^2 E) (x₀ : E),
       (∀ x ∈ ball x₀ R, ContDiffAt ℝ 1 F x) → (∀ x ∈ ball x₀ R, extDeriv F x = 0) →
@@ -250,34 +254,36 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq {K
       (∀ x ∈ ball x₀ R, ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv E 2).symm (F x) -
           o.hodgeStar hkl ((alternatingFormEquiv E 2).symm (F x)))‖ ≤
           r / (4 * √2) * (1 + C / √r) * max (1 - ‖φ x‖ ^ 2) 0 + C) →
-      α x₀ = 0 →
+      ‖α x₀‖ ^ 2 ≤ s₀ →
       ∀ σ, c₀ / √r ≤ σ → σ ≤ ρ₀ →
         ENNReal.ofReal (c * σ ^ 2) ≤ defectMeasure μ r φ β (closedBall x₀ σ) := by
   obtain ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, hdens⟩ :=
-    exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_eq_zero (G := positiveHalfSpinors o ρ)
-      (F := positiveHalfSpinors o ρ) (μ := μ) Fact.out hK le_rfl hC
+    exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le
+      (G := positiveHalfSpinors o ρ) (F := positiveHalfSpinors o ρ) (μ := μ) Fact.out hK le_rfl hC
       (K' := ((1 + C) * K + √2 * H / 2 + C) * (μ.toSphere.real univ / 2 + μ.real (ball (0 : E) 1)))
-      (by positivity) hR
+      (by positivity) hR hs₀
   refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK F φ β α b η x₀ hF hdF hφc hβc hα hφα hφ hβ
-    hφβ hβK hgrad hη hFeq hFm hα₀ ↦ ?_⟩
+    hφβ hβK hgrad hη hFeq hFm hx₀ ↦ ?_⟩
   rw [defectMeasure_def]
-  refine hdens r hr hrK φ β α b x₀ hφc hβc hα hφα hφβ hβK hgrad (fun s hs ↦ ?_) hα₀
+  refine hdens r hr hrK φ β α b x₀ hφc hβc hα hφα hφβ hβK hgrad (fun s hs ↦ ?_) hx₀
   -- Taubes's monotonicity inequality holds at every radius below `R`.
   rw [← defectMeasure_def μ r φ β, zero_mul, add_zero, mul_one]
   exact (measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq (μ := μ) h₀ h₂₃ hQ hkl he hr hK
     hC hF hdF hφc hβc hφ hβ hφβ hβK hη hFeq hFm hs).trans_eq (by ring)
 
-/-- **Covering the zeros of `α`.** Fix constants `K, C, H ≥ 0` and a radius `R > 0`. There are
-constants `c₀, c, ρ₀ > 0` with the following property. Let `r ≥ 1` with `r ≥ 8 K`, and let the
-fields `F`, `φ`, `β`, `α`, `b`, `η` satisfy the hypotheses of
+/-- **Covering the set where `α` is small.** Fix constants `K, C, H ≥ 0`, a radius `R > 0` and a
+threshold `s₀ < 1`. There are constants `c₀, c, ρ₀ > 0` with the following property. Let `r ≥ 1`
+with `8 K ≤ (1 - s₀) r`, and let the fields `F`, `φ`, `β`, `α`, `b`, `η` satisfy the hypotheses of
 `TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq` on a
-set `U`. Let `Z` be a set of zeros of `α` with `ball x R ⊆ U` for every `x ∈ Z`. Then for every
+set `U`. Let `Z` be a set of points with `|α|² ≤ s₀`, such as zeros of `α` (`s₀ = 0`) or points of
+a set `{|α|² ≤ c}`, `0 ≤ c < 1`, containing the support of a cutoff current whose cutoff `χ` equals
+`1` on `(c, ∞)` (`s₀ = c`), with `ball x R ⊆ U` for every `x ∈ Z`. Then for every
 `σ > 0` with `σ ≤ 2 ρ₀`, as soon as `r ≥ (2 c₀ / σ)²`, the set `Z` is covered by at most
 `4 ν(Z_{σ/2}) / (c σ²)` closed balls of radius `σ` centred in `Z`, where `ν = δ dμ` is the defect
 energy, `δ = (r / 4) |1 - |φ|² - |β|²|`, and `Z_{σ/2}` is the closed `σ / 2`-thickening of `Z`. -/
-theorem exists_forall_coveringNumber_le_of_add_hodgeStar_eq {K C H R : ℝ} (hK : 0 ≤ K)
-    (hC : 0 ≤ C) (hH : 0 ≤ H) (hR : 0 < R) :
-    ∃ c₀ > 0, ∃ c > 0, ∃ ρ₀ > 0, ∀ r, 1 ≤ r → 8 * K ≤ r →
+theorem exists_forall_coveringNumber_le_of_add_hodgeStar_eq {K C H R s₀ : ℝ} (hK : 0 ≤ K)
+    (hC : 0 ≤ C) (hH : 0 ≤ H) (hR : 0 < R) (hs₀ : s₀ < 1) :
+    ∃ c₀ > 0, ∃ c > 0, ∃ ρ₀ > 0, ∀ r, 1 ≤ r → 8 * K ≤ (1 - s₀) * r →
       ∀ (F : E → E [⋀^Fin 2]→L[ℝ] ℝ) (φ β : E → positiveHalfSpinors o ρ) (α : E → ℂ)
         (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (η : E → ⋀[ℝ]^2 E) (U Z : Set E),
       (∀ x ∈ U, ContDiffAt ℝ 1 F x) → (∀ x ∈ U, extDeriv F x = 0) →
@@ -295,22 +301,22 @@ theorem exists_forall_coveringNumber_le_of_add_hodgeStar_eq {K C H R : ℝ} (hK 
       (∀ x ∈ U, ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv E 2).symm (F x) -
           o.hodgeStar hkl ((alternatingFormEquiv E 2).symm (F x)))‖ ≤
           r / (4 * √2) * (1 + C / √r) * max (1 - ‖φ x‖ ^ 2) 0 + C) →
-      (∀ x ∈ Z, α x = 0 ∧ ball x R ⊆ U) →
+      (∀ x ∈ Z, ‖α x‖ ^ 2 ≤ s₀ ∧ ball x R ⊆ U) →
       ∀ σ : ℝ≥0, σ ≠ 0 → (σ : ℝ) ≤ 2 * ρ₀ → (2 * c₀ / σ) ^ 2 ≤ r →
         (coveringNumber σ Z : ℝ≥0∞) ≤ ENNReal.ofReal (4 / (c * σ ^ 2)) *
           defectMeasure μ r φ β (cthickening (σ / 2) Z) := by
   obtain ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, hdens⟩ :=
     exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq (μ := μ) (ρ := ρ) h₀ h₂₃
-      hQ hkl he hK hC hH hR
+      hQ hkl he hK hC hH hR hs₀
   refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK F φ β α b η U Z hF hdF hφc hβc hα hφα hφ hβ hφβ
     hβK hgrad hη hFeq hFm hZ σ hσ hσρ₀ hrσ ↦ ?_⟩
   refine TauCeti.coveringNumber_le_of_mul_sq_le_measure_closedBall_of_sq_le hc
     (fun x hx ↦ ?_) hσ hσρ₀ hrσ
-  obtain ⟨hα₀, hU⟩ := hZ x hx
+  obtain ⟨hx₀, hU⟩ := hZ x hx
   exact hdens r hr hrK F φ β α b η x (fun y hy ↦ hF y (hU hy)) (fun y hy ↦ hdF y (hU hy))
     (hφc.mono hU) (hβc.mono hU) (fun y hy ↦ hα y (hU hy)) (fun y hy ↦ hφα y (hU hy))
     (fun y hy ↦ hφ y (hU hy)) (fun y hy ↦ hβ y (hU hy)) (fun y hy ↦ hφβ y (hU hy))
     (fun y hy ↦ hβK y (hU hy)) (fun y hy ↦ hgrad y (hU hy)) (fun y hy ↦ hη y (hU hy))
-    (fun y hy ↦ hFeq y (hU hy)) (fun y hy ↦ hFm y (hU hy)) hα₀
+    (fun y hy ↦ hFeq y (hU hy)) (fun y hy ↦ hFm y (hU hy)) hx₀
 
 end TauCeti.SeibergWitten

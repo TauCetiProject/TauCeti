@@ -9,11 +9,13 @@ public import TauCeti.Geometry.Manifold.Complex.Chart
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Complex.PseudoholomorphicAtlas
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
+public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Topology.OpenPartialHomeomorph.Composition
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Complex.Beltrami.Isothermal
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 
 /-!
 # Isothermal charts of an almost complex surface
@@ -45,6 +47,10 @@ transitions show that every isothermal chart is smooth in the original real atla
 has isothermal charts of class `C^(k+1)`
 (`ContMDiffAlmostComplexStructure.exists_isothermal_chart`), from the finite-order planar charts
 (`TauCeti.Beltrami.exists_isothermal_chart_finite_order`).
+If the structure is `C^ℓ` and its `ℓ`-th derivative, read in a chart `q` of the `C^(ℓ+1)` maximal
+atlas, is `α`-Hölder near `q x` with `0 < α < 1`, then there is a centered isothermal chart at `x`
+whose transitions to and from `q` are `C^(ℓ+1, α)`
+(`ContMDiffAlmostComplexStructure.exists_isothermal_chart_ckHolder`).
 
 ## Main declarations
 
@@ -61,6 +67,10 @@ has isothermal charts of class `C^(k+1)`
   original real atlas.
 * `TauCeti.ContMDiffAlmostComplexStructure.exists_isothermal_chart`: an almost complex structure of
   finite class `C^(k+1)` has charts of the `C^(k+1)` maximal atlas in which it is `i`.
+* `TauCeti.ContMDiffAlmostComplexStructure.exists_isothermal_chart_ckHolder`: if the `ℓ`-th
+  derivative of a `C^ℓ` almost complex structure, read in a `C^(ℓ+1)` chart `q`, is `α`-Hölder
+  near `q x`, then some centered isothermal chart at `x` of the `C^(ℓ+1)` maximal atlas has
+  `C^(ℓ+1, α)` transitions to and from `q`.
 * `TauCeti.IsothermalSurface.mem_atlas_iff`: its charts are exactly the isothermal charts of `j`,
   read through `IsothermalSurface.homeomorph`.
 * `TauCeti.IsothermalSurface.diffeomorph`: the identity, a smooth diffeomorphism of real surfaces;
@@ -86,7 +96,7 @@ has isothermal charts of class `C^(k+1)`
 public section
 
 open Filter IsManifold Set Topology
-open scoped ContDiff Manifold TauCeti.ComplexManifold
+open scoped ContDiff Manifold NNReal TauCeti.ComplexManifold
 
 noncomputable section
 
@@ -323,6 +333,61 @@ theorem ContMDiffAlmostComplexStructure.exists_isothermal_chart {k : ℕ}
     (fun z hz ↦ hes.contDiffAt (e.open_target.mem_nhds hz)), ⟨hxq, hxe⟩,
     fun y hy v ↦ J.mfderiv_trans_apply_of_fderiv_comp (chart_mem_maximalAtlas x)
       (fun z hz ↦ (he.contDiffAt (e.open_source.mem_nhds hz)).of_le (by simp)) hlin hy v⟩
+
+/-- **Hölder isothermal charts.** Suppose a real surface has a `C^ℓ` almost complex structure
+`J` and the `ℓ`-th derivative of `J` read in a `C^(ℓ+1)` chart `q` is `α`-Hölder near `q x`,
+where `0 < α < 1`. There is a centered chart `e` of the real `C^(ℓ+1)` maximal atlas at `x`
+whose differential carries `J` to multiplication by `i`. Both transitions between `q` and `e`
+are `C^(ℓ+1, α)` on their respective sources. This includes continuous Hölder structures
+(`ℓ = 0`). -/
+theorem ContMDiffAlmostComplexStructure.exists_isothermal_chart_ckHolder (ℓ : ℕ)
+    (J : ContMDiffAlmostComplexStructure 𝓘(ℝ, ℂ) ℓ M) {q : OpenPartialHomeomorph M ℂ}
+    (hq : q ∈ maximalAtlas 𝓘(ℝ, ℂ) (ℓ + 1 : ℕ) M) {x : M} (hx : x ∈ q.source)
+    {U : Set ℂ} (hU : U ∈ 𝓝 (q x)) {α H : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
+    (hH : HolderOnWith H α (iteratedFDeriv ℝ ℓ (J.chartPushforward q)) U) :
+    ∃ e : OpenPartialHomeomorph M ℂ, e ∈ maximalAtlas 𝓘(ℝ, ℂ) (ℓ + 1 : ℕ) M ∧
+      x ∈ e.source ∧ e x = 0 ∧ e.source ⊆ q.source ∧
+      let t := q.symm.trans e
+      t.source ⊆ U ∧ ContDiffOn ℝ (ℓ + 1 : ℕ) t t.source ∧
+        ContDiffOn ℝ (ℓ + 1 : ℕ) t.symm t.target ∧
+        (∃ K : ℝ≥0, HolderOnWith K α (iteratedFDeriv ℝ (ℓ + 1) t) t.source) ∧
+        (∃ K : ℝ≥0, HolderOnWith K α (iteratedFDeriv ℝ (ℓ + 1) t.symm) t.target) ∧
+        ∀ y ∈ e.source, ∀ v : TangentSpace 𝓘(ℝ, ℂ) y,
+          mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e y (J y v) =
+            ofComplexManifold ℂ ℂ (e y) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e y v) := by
+  have hq₁ : q ∈ maximalAtlas 𝓘(ℝ, ℂ) 1 M :=
+    maximalAtlas_subset_of_le (by exact_mod_cast Nat.le_add_left 1 ℓ) hq
+  have hJ : ContDiffOn ℝ ℓ (J.chartPushforward q) q.target :=
+    J.contDiffOn_chartPushforward (r := (ℓ + 1 : ℕ)) (contMDiffOn_of_mem_maximalAtlas hq)
+      (contMDiffOn_symm_of_mem_maximalAtlas hq) (by exact_mod_cast Nat.le_refl (ℓ + 1))
+  obtain ⟨w, hxw, hw0, hwU, hw, hws, ⟨K, hK⟩, ⟨L, hL⟩, hlin⟩ :=
+    Beltrami.exists_isothermal_chart_ckHolder ℓ hα0 hα1
+      (inter_mem hU (q.open_target.mem_nhds (q.map_source hx)))
+      (hJ.mono inter_subset_right) (hH.mono inter_subset_left)
+      (fun z hz v ↦ J.chartPushforward_apply_chartPushforward_apply q hz.2
+        (mdifferentiableAt_of_mem_maximalAtlas hq₁ (q.map_target hz.2))
+        (mdifferentiableAt_symm_of_mem_maximalAtlas hq₁ hz.2) v)
+  have hwq : w.source ⊆ q.target := hwU.trans inter_subset_right
+  have hA := trans_mem_maximalAtlas_of_contDiffAt hq
+    (fun z hz ↦ hw.contDiffAt (w.open_source.mem_nhds hz))
+    (fun z hz ↦ hws.contDiffAt (w.open_target.mem_nhds hz))
+  have hw₁ (z : ℂ) (hz : z ∈ w.source) : ContDiffAt ℝ 1 w z :=
+    (hw.contDiffAt (w.open_source.mem_nhds hz)).of_le (by exact_mod_cast Nat.le_add_left 1 ℓ)
+  let t := q.symm.trans (q.trans w)
+  have htw : w ≈ t := by
+    have h := OpenPartialHomeomorph.EqOnSource.trans' q.symm_trans_self
+      (OpenPartialHomeomorph.eqOnSource_refl w)
+    rw [OpenPartialHomeomorph.trans_assoc, OpenPartialHomeomorph.ofSet_trans,
+      OpenPartialHomeomorph.restr_eq_of_source_subset hwq] at h
+    exact Setoid.symm h
+  refine ⟨q.trans w, hA, ⟨hx, hxw⟩, hw0, fun _ hy ↦ hy.1, ?_⟩
+  -- The conclusion binds the transition from `q` to `q.trans w`, named `t` above.
+  change t.source ⊆ U ∧ _
+  rw [← htw.source_eq, ← htw.target_eq]
+  exact ⟨hwU.trans inter_subset_left, hw.congr htw.eqOn.symm, hws.congr htw.symm_eqOn_target.symm,
+    ⟨K, hK.iteratedFDeriv_congr_of_isOpen w.open_source htw.eqOn⟩,
+    ⟨L, hL.iteratedFDeriv_congr_of_isOpen w.open_target htw.symm_eqOn_target⟩,
+    fun _ hy ↦ J.mfderiv_trans_apply_of_fderiv_comp hq₁ hw₁ hlin hy⟩
 
 /-- The surface `M` with the complex charted space structure given by the isothermal charts of
 `j`, a copy of `M` through `IsothermalSurface.homeomorph`. It is a complex analytic curve. -/

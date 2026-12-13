@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Analysis.Normed.Operator.RingOpNorm
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Functionals on sup-normed coordinate spaces
@@ -38,19 +39,14 @@ variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 `ℓ¹` norm of its values on the standard basis vectors. -/
 theorem norm_eq_sum_norm_apply_single (f : StrongDual 𝕜 (ι → 𝕜)) :
     ‖f‖ = ∑ i, ‖f (Pi.single i 1)‖ := by
-  have hf (x : ι → 𝕜) : f x = ∑ i, x i * f (Pi.single i 1) := by
-    have h (i : ι) : (Pi.single i (1 : 𝕜) : ι → 𝕜) = fun j ↦ if i = j then 1 else 0 :=
-      funext fun j ↦ by simp [Pi.single_apply, eq_comm]
-    simp_rw [h, ← smul_eq_mul]
-    exact LinearMap.pi_apply_eq_sum_univ (f : (ι → 𝕜) →ₗ[𝕜] 𝕜) x
   refine le_antisymm (f.opNorm_le_bound (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
     (f : (ι → 𝕜) →ₗ[𝕜] 𝕜).norm_pi_apply_le_sum) ?_
   -- Rotate each coordinate so that `f` takes the value `∑ i, ‖f (Pi.single i 1)‖` on a vector of
   -- sup norm at most `1`.
   choose a ha hfa using fun i ↦ exists_norm_eq_mul_self (f (Pi.single i 1))
   have hval : f a = ((∑ i, ‖f (Pi.single i 1)‖ : ℝ) : 𝕜) := by
-    rw [hf, ofReal_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ (hfa i).symm
+    rw [f.apply_eq_sum_smul_single, ofReal_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ (smul_eq_mul _ _).trans (hfa i).symm
   have hle : ‖a‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).2 fun i ↦ (ha i).le
   calc ∑ i, ‖f (Pi.single i 1)‖ = ‖f a‖ := by
         rw [hval, norm_ofReal, abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]

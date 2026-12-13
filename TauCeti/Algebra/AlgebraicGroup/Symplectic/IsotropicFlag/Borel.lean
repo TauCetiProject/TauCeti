@@ -181,11 +181,7 @@ private theorem exists_basis_castAdd_eq [IsAlgClosed k] [Algebra.FiniteType k Q]
   dsimp only
   let _ : ConnectedSpace (PrimeSpectrum Q) :=
     (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k _).mp hconn
-  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] AlgebraicClosure k)) :=
-    (geometricallySolvablePointsCommHopfAlgProperty_iff k _).mp hsolv
-  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] k)) :=
-    Group.isSolvable_of_isSolvable_injective
-      (AlgHom.mapValue_injective (Algebra.ofId k (AlgebraicClosure k)).injective)
+  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hsolv.isSolvable
   obtain ⟨N, hN⟩ := isAlt_toBilin'_JFin.exists_subcomodule_eq_orthogonal_of_isSolvable
     (isInvariantForm_toBilin'_JFin π)
   let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup k

@@ -290,6 +290,13 @@ theorem orderOf_picClass_eq_inertiaDeg (J : integralIdealsPrimeTo O.conductorMod
   rw [← (ringClassArtinEquiv O).orderOf_eq, ringClassArtinEquiv_picClass,
     orderOf_rayClassArtinMap_idealClass _ J Q]
 
+/-- A prime of the ring class field has relative residue degree one precisely when the
+prime below it has trivial Picard class. -/
+theorem inertiaDeg_eq_one_iff_picClass_eq_one (J : integralIdealsPrimeTo O.conductorModulus)
+    (Q : Ideal (𝓞 (ringClassField O))) [Q.IsPrime] [Q.LiesOver (J : Ideal (𝓞 K))] :
+    Q.inertiaDeg (𝓞 K) = 1 ↔ O.picClass J = 1 := by
+  rw [← orderOf_picClass_eq_inertiaDeg O J Q, orderOf_eq_one_iff]
+
 /-- **The decomposition law for the ring class field**: a prime `𝔭` of `𝓞 K` prime to the conductor
 of `O` has `#Pic O / f` primes above it in the ring class field, where `f` is the order of the
 Picard class of `𝔭 ∩ O`. -/

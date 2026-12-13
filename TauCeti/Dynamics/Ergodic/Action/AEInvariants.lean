@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 public import Mathlib.GroupTheory.GroupAction.IterateAct
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 
 /-!
@@ -25,6 +26,16 @@ sets under every parameter: `(m • ·) ⁻¹' s =ᵐ[μ] s` for all `m : M`. Th
 
 * `TauCeti.aeSMulInvariants_le`: it is a sub-σ-algebra of the ambient one.
 * `TauCeti.measurable_aeSMulInvariants_dom`: functions measurable for the invariant σ-algebra.
+* `TauCeti.aeSMulInvariants_le_of_absolutelyContinuous`: it can only grow when `μ` is replaced by
+  an absolutely continuous measure.
+* `TauCeti.aeSMulInvariants_congr_ae`: it depends on `μ` only through its null sets; in particular
+  it does not change when `μ` is multiplied by a nonzero constant
+  (`TauCeti.aeSMulInvariants_smul_measure`), for instance when a finite measure is normalized to a
+  probability.
+* `TauCeti.aestronglyMeasurable_aeSMulInvariants_iff`: for a nonsingular action, an almost
+  everywhere strongly measurable function with metrizable values is almost everywhere strongly
+  measurable for the invariant σ-algebra exactly when it is almost everywhere fixed by each
+  `m • ·`.
 * `TauCeti.ergodicSMul_iff_aeSMulInvariants`: an invariant measure is ergodic exactly when every
   invariant set is null or conull.
 * `TauCeti.comap_aeSMulInvariants_le`: pullback along a measurable map that is nonsingular and
@@ -40,6 +51,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Filter Set
+open scoped ENNReal
 
 variable (M : Type*) {X Y Z : Type*} [SMul M X] [mX : MeasurableSpace X]
 
@@ -64,6 +76,29 @@ theorem measurableSet_aeSMulInvariants {s : Set X} :
     MeasurableSet[aeSMulInvariants M μ] s ↔
       MeasurableSet s ∧ ∀ m : M, (m • ·) ⁻¹' s =ᵐ[μ] s :=
   .rfl
+
+/-- A measure absolutely continuous with respect to `ν` has at least the invariant sets of `ν`. -/
+@[to_additive /-- A measure absolutely continuous with respect to `ν` has at least the invariant
+sets of `ν`. -/]
+theorem aeSMulInvariants_le_of_absolutelyContinuous {ν : Measure X} (h : μ ≪ ν) :
+    aeSMulInvariants M ν ≤ aeSMulInvariants M μ :=
+  fun _ hs ↦ ⟨hs.1, fun m ↦ h.ae_le (hs.2 m)⟩
+
+/-- The invariant σ-algebra depends on the measure only through its null sets. -/
+@[to_additive /-- The invariant σ-algebra depends on the measure only through its null sets. -/]
+theorem aeSMulInvariants_congr_ae {ν : Measure X} (h : ae μ = ae ν) :
+    aeSMulInvariants M μ = aeSMulInvariants M ν := by
+  ext s
+  simp only [measurableSet_aeSMulInvariants, h]
+
+/-- **Normalization.** Multiplying the measure by a nonzero constant does not change the invariant
+σ-algebra. -/
+@[to_additive (attr := simp) aeVAddInvariants_smul_measure
+  /-- **Normalization.** Multiplying the measure by a nonzero constant does not change
+the invariant σ-algebra. -/]
+theorem aeSMulInvariants_smul_measure {c : ℝ≥0∞} (hc : c ≠ 0) :
+    aeSMulInvariants M (c • μ) = aeSMulInvariants M μ :=
+  aeSMulInvariants_congr_ae (Measure.ae_ennreal_smul_measure_eq hc μ)
 
 /-- A function is measurable for the invariant σ-algebra exactly when it is measurable and the
 preimage of every measurable set is invariant up to null sets under every parameter. -/
@@ -96,6 +131,36 @@ theorem ergodicSMul_iff_aeSMulInvariants [SMulInvariantMeasure M X μ] :
       ∀ s, MeasurableSet[aeSMulInvariants M μ] s → EventuallyEmptyOrUniv s (ae μ) :=
   ⟨fun _ _ hs ↦ aeconst_of_forall_preimage_smul_ae_eq M hs.1.nullMeasurableSet hs.2,
     fun h ↦ ⟨fun hs hinv ↦ h _ ⟨hs, hinv⟩⟩⟩
+
+/-- **Invariant-measurable functions are the almost everywhere invariant ones.** If every
+`m • ·` is nonsingular for `μ`, an almost everywhere strongly measurable function `f` with values
+in a metrizable space is almost everywhere strongly measurable for the invariant σ-algebra exactly
+when `f ∘ (m • ·) =ᵐ[μ] f` for every `m`. -/
+@[to_additive /-- **Invariant-measurable functions are the almost everywhere invariant ones.** If
+every `m +ᵥ ·` is nonsingular for `μ`, an almost everywhere strongly measurable function `f` with
+values in a metrizable space is almost everywhere strongly measurable for the invariant σ-algebra
+exactly when `f ∘ (m +ᵥ ·) =ᵐ[μ] f` for every `m`. -/]
+theorem aestronglyMeasurable_aeSMulInvariants_iff {E : Type*} [TopologicalSpace E]
+    [TopologicalSpace.MetrizableSpace E] {f : X → E} (hf : AEStronglyMeasurable f μ)
+    (hμ : ∀ m : M, QuasiMeasurePreserving (m • ·) μ μ) :
+    AEStronglyMeasurable[aeSMulInvariants M μ] f μ ↔ ∀ m : M, f ∘ (m • ·) =ᵐ[μ] f := by
+  borelize E
+  constructor
+  · rintro ⟨g, hg, hfg⟩ m
+    have hinv := (measurable_aeSMulInvariants_dom.1 hg.measurable).2 m
+    have := hg.isSeparable_range.secondCountableTopology
+    have hgg : g ∘ (m • ·) =ᵐ[μ] g :=
+      EventuallyEq.of_eventually_mem_of_forall_separating_preimage MeasurableSet
+        (s := range g) (.of_forall fun _ ↦ ⟨_, rfl⟩) (.of_forall fun _ ↦ ⟨_, rfl⟩)
+        fun U hU ↦ hinv U hU
+    exact ((hμ m).ae_eq_comp hfg).trans (hgg.trans hfg.symm)
+  · intro h
+    have hg := hf.stronglyMeasurable_mk
+    have hgg (m : M) : hf.mk f ∘ (m • ·) =ᵐ[μ] hf.mk f :=
+      ((hμ m).ae_eq_comp hf.ae_eq_mk.symm).trans ((h m).trans hf.ae_eq_mk)
+    refine ⟨hf.mk f, stronglyMeasurable_iff_measurable_separable.2 ⟨?_, hg.isSeparable_range⟩,
+      hf.ae_eq_mk⟩
+    exact measurable_aeSMulInvariants_dom.2 ⟨hg.measurable, fun m t _ ↦ (hgg m).preimage t⟩
 
 variable [SMul M Y] [MeasurableSpace Y] {ν : Measure Y}
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Order.Interval.Set.Defs
+import Mathlib.Analysis.Convex.Segment
 import Mathlib.LinearAlgebra.AffineSpace.Ordered
 import Mathlib.Tactic.LinearCombination
 
@@ -15,8 +15,9 @@ import Mathlib.Tactic.LinearCombination
 
 The function `z ↦ max 0 z` (the positive part, or ReLU) has simple affine upper and lower bounds
 on an interval `[l, u]`. This file proves them. The facts about the upper chord hold over any
-linearly ordered field, and the facts about the lower lines hold over any linearly ordered
-(semi)ring.
+linearly ordered field. The lower line bound `TauCeti.mul_le_max_zero` needs only a linear order
+with a monotone multiplication, a zero and a one, and its converse holds over any linearly ordered
+ring.
 
 For `l < 0 < u` the *upper chord* `z ↦ u / (u - l) * (z - l)` is the line through `(l, 0)` and
 `(u, u)`. It lies above `max 0 z` on `[l, u]`, and it meets `max 0 z` exactly at the two
@@ -58,8 +59,8 @@ variable {R : Type*} [LinearOrder R] {l u α : R}
 /-! ### The lower lines -/
 
 /-- The line `z ↦ α * z` lies below `max 0 z` for every slope `α ∈ [0, 1]`. -/
-theorem mul_le_max_zero [Semiring R] [IsOrderedRing R] (hα : α ∈ Icc 0 1) (z : R) :
-    α * z ≤ max 0 z := by
+theorem mul_le_max_zero [MulZeroOneClass R] [MulPosMono R] [PosMulMono R] (hα : α ∈ Icc 0 1)
+    (z : R) : α * z ≤ max 0 z := by
   rcases le_total 0 z with hz | hz
   · exact (mul_le_of_le_one_left hz hα.2).trans (le_max_right 0 z)
   · exact (mul_nonpos_of_nonneg_of_nonpos hα.1 hz).trans (le_max_left 0 z)
@@ -82,18 +83,17 @@ end LowerLine
 
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] {l u z c d : 𝕜}
 
-/-- A point `z ∈ [l, u]` is `lineMap l u t` for `t = (z - l) / (u - l) ∈ [0, 1]`, and the upper
-chord takes the value `lineMap 0 u t` at `z`. -/
+/-- A point `z ∈ [l, u]` is `lineMap l u t` for some `t ∈ [0, 1]`, and the upper chord takes the
+value `lineMap 0 u t` at `z`. -/
 private theorem exists_lineMap_eq_and_chord_eq [IsStrictOrderedRing 𝕜] (hz : z ∈ Icc l u) :
     ∃ t ∈ Icc (0 : 𝕜) 1, lineMap l u t = z ∧ u / (u - l) * (z - l) = lineMap 0 u t := by
   rcases (hz.1.trans hz.2).eq_or_lt with rfl | hlu
   · exact ⟨0, ⟨le_rfl, zero_le_one⟩, by simp [le_antisymm hz.2 hz.1], by simp⟩
-  have h := sub_pos.2 hlu
-  refine ⟨(z - l) / (u - l), ⟨div_nonneg (sub_nonneg.2 hz.1) h.le,
-    div_le_one_of_le₀ (sub_le_sub_right hz.2 l) h.le⟩, ?_, ?_⟩
-  · simp [lineMap_apply_ring', h.ne']
-  · rw [lineMap_apply_ring']
-    ring
+  rw [← segment_eq_Icc hlu.le, segment_eq_image_lineMap] at hz
+  obtain ⟨t, ht, rfl⟩ := hz
+  refine ⟨t, ht, rfl, ?_⟩
+  rw [lineMap_apply_ring', lineMap_apply_ring', add_sub_cancel_right, sub_zero, add_zero,
+    mul_left_comm, div_mul_cancel₀ _ (sub_pos.2 hlu).ne']
 
 /-- The upper chord `z ↦ u / (u - l) * (z - l)` lies above `max 0 z` on `[l, u]` when
 `l ≤ 0 ≤ u`. -/
@@ -132,7 +132,6 @@ theorem chord_le_of_nonneg_of_le [IsStrictOrderedRing 𝕜] (hl : 0 ≤ c * l + 
   rw [h]
   calc lineMap 0 u t ≤ lineMap (c * l + d) (c * u + d) t := lineMap_mono_endpoints hl hu ht0 ht1
     _ = c * lineMap l u t + d := by
-      simp only [lineMap_apply_ring']
-      ring
+      simpa using ((c • AffineMap.id 𝕜 𝕜 + AffineMap.const 𝕜 𝕜 d).apply_lineMap l u t).symm
 
 end TauCeti

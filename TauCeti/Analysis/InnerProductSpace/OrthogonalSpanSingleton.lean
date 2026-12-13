@@ -21,6 +21,9 @@ In dimension at least two, `(𝕜 ∙ v)ᗮ` contains a nonzero vector.
 The orthogonal projection onto `(𝕜 ∙ v)ᗮ` takes values orthogonal to `v`, and for a unit vector
 `e` every `z` is `⟪e, z⟫ e` plus its projection onto `(𝕜 ∙ e)ᗮ`.
 
+In a real inner product space of dimension two, `(ℝ ∙ v)ᗮ` is a line, so its unit vectors are a
+unit vector `w` orthogonal to `v` and its negative `-w`.
+
 ## Main results
 
 * `TauCeti.exists_leftInverse_inner_eq_zero_of_finrank_eq`: maps `L : W → E` with values
@@ -32,6 +35,8 @@ The orthogonal projection onto `(𝕜 ∙ v)ᗮ` takes values orthogonal to `v`,
   `(𝕜 ∙ v)ᗮ`, or onto `(𝕜 ∙ c v)ᗮ` for `c ≠ 0`, is orthogonal to `v`.
 * `TauCeti.inner_smul_add_starProjection_eq`: `⟪e, z⟫ e + P z = z` for a unit vector `e` and the
   projection `P` onto `(𝕜 ∙ e)ᗮ`.
+* `TauCeti.orthogonal_span_singleton_inter_sphere_eq_pair`: in a real inner product space of
+  dimension two, the unit vectors orthogonal to `v ≠ 0` are `w` and `-w`.
 -/
 
 public section
@@ -98,5 +103,34 @@ theorem inner_smul_add_starProjection_eq {e : E} (he : ‖e‖ = 1) (z : E) :
     Submodule.starProjection_add_starProjection_orthogonal]
 
 end Projection
+
+section TwoDim
+
+open Set Metric
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- In a real inner product space of dimension two, the unit vectors orthogonal to a nonzero
+vector `v` are `w` and `-w`, for any unit vector `w` orthogonal to `v`. -/
+theorem orthogonal_span_singleton_inter_sphere_eq_pair [Fact (finrank ℝ E = 2)] {v w : E}
+    (hv : v ≠ 0) (hw : ‖w‖ = 1) (hvw : ⟪v, w⟫_ℝ = 0) :
+    ((ℝ ∙ v)ᗮ ∩ sphere (0 : E) 1 : Set E) = {w, -w} := by
+  have hw0 : w ≠ 0 := norm_ne_zero_iff.1 (hw ▸ one_ne_zero)
+  ext u
+  rw [mem_inter_iff, SetLike.mem_coe, Submodule.mem_orthogonal_singleton_iff_inner_right,
+    mem_sphere_zero_iff_norm, mem_insert_iff, mem_singleton_iff]
+  constructor
+  · rintro ⟨hvu, hu⟩
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1
+      (Submodule.mem_span_singleton_of_inner_eq_zero_of_inner_eq_zero hv hw0 hvu hvw)
+    rw [norm_smul, hw, mul_one, Real.norm_eq_abs] at hu
+    rcases (abs_eq zero_le_one).1 hu with rfl | rfl
+    · exact .inl (one_smul ℝ w)
+    · exact .inr (neg_one_smul ℝ w)
+  · rintro (rfl | rfl)
+    · exact ⟨hvw, hw⟩
+    · exact ⟨by rw [inner_neg_right, hvw, neg_zero], by rw [norm_neg, hw]⟩
+
+end TwoDim
 
 end TauCeti

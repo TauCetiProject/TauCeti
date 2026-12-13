@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.Chart
 public import TauCeti.Geometry.Manifold.SymmetricPower.Transition
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Complex.Analytic
 
 /-!
 # The symmetric power of a complex curve is a complex analytic manifold
@@ -33,6 +34,8 @@ deliberately not an instance; see its docstring.
 
 * `TauCeti.isManifold_symChartedSpace`: the symmetric power of a Hausdorff complex curve is a
   complex analytic manifold for its elementary-symmetric charts.
+* `TauCeti.isManifold_symChartedSpace_real`: it is therefore also a smooth real manifold for the
+  same charts.
 * `TauCeti.symOpenPartialHomeomorph_mem_maximalAtlas`: every explicit elementary-symmetric chart
   built from surface charts belongs to the maximal analytic atlas.
 * `TauCeti.analyticAt_symChartAt_symm_trans`: the transition between two chosen
@@ -73,6 +76,14 @@ theorem isManifold_symChartedSpace :
     hWdisj e e' hq hr fun _ _ i j z hz _ =>
       analyticAt_symm_trans (IsManifold.chart_mem_maximalAtlas _)
           (IsManifold.chart_mem_maximalAtlas _) (hVsub i hz.1) (hWsub j hz.2)
+
+/-- The symmetric power of a Hausdorff complex curve, with its elementary-symmetric charts, is a
+smooth real manifold. -/
+theorem isManifold_symChartedSpace_real :
+    @IsManifold ℝ _ (Fin n → ℂ) _ _ (Fin n → ℂ) _ 𝓘(ℝ, Fin n → ℂ) ∞ (Sym α n) _
+      symChartedSpace :=
+  letI := symChartedSpace (K := ℂ) (α := α) (n := n)
+  IsManifold.restrictScalars_of_ne_zero ∞ (by simp) isManifold_symChartedSpace
 
 /-- Every explicit elementary-symmetric chart built from analytic surface charts belongs to the
 maximal analytic atlas of the symmetric power. Thus local calculations may use common disjoint

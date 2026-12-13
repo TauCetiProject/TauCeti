@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Holder.UniformContinuous
-public import TauCeti.Analysis.PDE.Parabolic.Holder.PositiveTime
+public import TauCeti.Analysis.PDE.Parabolic.Holder.PositiveTime.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Solvability
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Analysis.PDE.HeatKernel.UniformContinuous
@@ -94,7 +94,10 @@ of `g`; it satisfies the maximum
 principle `u(x, t) ≤ exp (γ (T - t)) (M + (T - t) K)` for `c ≤ γ`, `f ≥ -K`, `g ≤ M`, and the
 comparison principle; and `u(·, T) = g`, with `u(·, t) → g` uniformly as `t → T⁻`. Its regularity
 before the terminal time, with the Schauder estimate weighted by the distance to `T`, is in
-`TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.TerminalRegularity`.
+`TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.Terminal.Regularity`; the rate of
+attainment of the terminal datum, also for equicontinuous families, and the comparison with
+bounded classical sub- and supersolutions are in
+`TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.Terminal.Comparison`.
 
 Uniqueness among bounded classical solutions needs no Schauder estimate at positive times. If `g`
 is approximated within `δ` by a `C_b^{2,α}` datum, the whole-space maximum principle bounds `v`
@@ -1185,15 +1188,15 @@ theorem euclideanTerminalSolutionBUC_eq_valueL
       (slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm c)
       (ellipticity_slabTimeReverseLIE ha)).symm
         (-slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm f,
-          v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩) = v := by
+          spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ v) = v := by
     rw [ContinuousLinearEquiv.symm_apply_eq, euclideanInitialDataCLE_apply, hPv]
   have hcl := euclideanCauchySolutionBUC_apply_of_ckHolderSpace hα₀ hα₁ hT
     (b := fun i ↦ slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm (b i))
     (c := slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm c)
     (ellipticity_slabTimeReverseLIE ha)
     (-slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm f) w
-    (v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩) fun x ↦ by
-      rw [hw, spatialTrace_apply, hv, timeReverseLIE_apply, slabTimeReverse_slabMk,
+    (spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ v) fun x ↦ by
+      rw [hw, spatialTraceL_apply, hv, timeReverseLIE_apply, slabTimeReverse_slabMk,
         iccTimeReverse_left _ _ _ hT.le]
   rw [hv₀] at hcl
   ext p
@@ -1255,7 +1258,7 @@ theorem eq_euclideanTerminalSolutionBUC
   simp only [ContinuousLinearMap.prod_apply, Prod.mk.injEq] at hu
   have hw (x : EuclideanSpace ℝ ι) : ((toBUC g : uniformContinuousSubmodule ℝ _ ℝ) :
       EuclideanSpace ℝ ι →ᵇ ℝ) x = u (slabMk x ⟨T, right_mem_Icc.2 hT.le⟩) := by
-    rw [toBUC_apply, ← hu.2, spatialTraceL_apply, spatialTrace_apply]
+    rw [toBUC_apply, ← hu.2, spatialTraceL_apply]
   simp only [Function.comp_apply, Prod.map_apply, id_eq]
   rw [hL f (toBUC g) u hu.1 hw,
     euclideanTerminalSolutionBUC_eq_valueL hα₀ hα₁ hT _ f (toBUC g) u hu.1 hw]

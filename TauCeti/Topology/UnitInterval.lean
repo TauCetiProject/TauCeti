@@ -35,6 +35,8 @@ point `s` and the position of `s` in it, the end point `1` being counted in the 
 `unitInterval.dyadicArcParam i` continuously rescales the dyadic arc
 `[1 / 2^(i+1), 1 / 2^i]` to the unit interval using `Set.projIcc`. It stays at the corresponding
 endpoint outside the arc, so the arc of index `i + 1` finishes before that of index `i` starts.
+`unitInterval.isOpenEmbedding_coe_Ioo` states that the inclusion `[0, 1] → ℝ` is an open embedding
+on `(0, 1)`, which charts the interior of the unit interval in `ℝ`.
 -/
 
 -- Ported from https://github.com/leanprover-community/mathlib4/pull/44183.
@@ -307,5 +309,14 @@ theorem arcParam_one {r : ℕ} (hr : 0 < r) : arcParam r 1 = 1 := by
   rw [coe_arcParam hr, arcIndex_one]
   push_cast [Nat.cast_sub hr]
   ring
+
+/-- The inclusion `[0, 1] → ℝ` is an open embedding on `(0, 1)`. -/
+theorem isOpenEmbedding_coe_Ioo : IsOpenEmbedding fun s : Ioo (0 : I) 1 ↦ ((s : I) : ℝ) := by
+  refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
+  convert (isOpen_Ioo : IsOpen (Ioo (0 : ℝ) 1)) using 1
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨⟨⟨x, hx.1.le, hx.2.le⟩, hx⟩, rfl⟩⟩
+  rintro ⟨s, rfl⟩
+  exact s.prop
 
 end unitInterval

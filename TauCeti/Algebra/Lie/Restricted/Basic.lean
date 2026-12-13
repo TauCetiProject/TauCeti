@@ -607,24 +607,6 @@ theorem pMap_mem (S : RestrictedLieSubalgebra R L p) {x : L} (hx : x ∈ S) :
     RestrictedLieAlgebra.pMap R p x ∈ S :=
   S.pMap_mem' hx
 
-theorem zero_mem (S : RestrictedLieSubalgebra R L p) : (0 : L) ∈ S :=
-  S.toLieSubalgebra.zero_mem
-
-theorem add_mem (S : RestrictedLieSubalgebra R L p) {x y : L} (hx : x ∈ S) (hy : y ∈ S) :
-    x + y ∈ S :=
-  S.toLieSubalgebra.add_mem hx hy
-
-theorem neg_mem (S : RestrictedLieSubalgebra R L p) {x : L} (hx : x ∈ S) : -x ∈ S :=
-  S.toLieSubalgebra.neg_mem hx
-
-theorem sub_mem (S : RestrictedLieSubalgebra R L p) {x y : L} (hx : x ∈ S) (hy : y ∈ S) :
-    x - y ∈ S :=
-  S.toLieSubalgebra.sub_mem hx hy
-
-theorem smul_mem (S : RestrictedLieSubalgebra R L p) (c : R) {x : L} (hx : x ∈ S) :
-    c • x ∈ S :=
-  S.toLieSubalgebra.smul_mem c hx
-
 theorem lie_mem (S : RestrictedLieSubalgebra R L p) {x y : L} (hx : x ∈ S) (hy : y ∈ S) :
     ⁅x, y⁆ ∈ S :=
   S.toLieSubalgebra.lie_mem hx hy
@@ -730,7 +712,7 @@ instance : OrderBot (RestrictedLieSubalgebra R L p) where
   bot_le S x hx := by
     have hx0 : x = 0 := (LieSubalgebra.mem_bot (R := R) x).mp hx
     rw [hx0]
-    exact S.zero_mem
+    exact zero_mem S
 
 @[simp]
 theorem toLieSubalgebra_bot :
@@ -886,23 +868,6 @@ theorem pMap_mem (I : RestrictedLieIdeal R L p) {x : L} (hx : x ∈ I) :
     RestrictedLieAlgebra.pMap R p x ∈ I :=
   I.pMap_mem' hx
 
-theorem zero_mem (I : RestrictedLieIdeal R L p) : (0 : L) ∈ I :=
-  I.toLieIdeal.zero_mem
-
-theorem add_mem (I : RestrictedLieIdeal R L p) {x y : L} (hx : x ∈ I) (hy : y ∈ I) :
-    x + y ∈ I :=
-  I.toLieIdeal.add_mem hx hy
-
-theorem neg_mem (I : RestrictedLieIdeal R L p) {x : L} (hx : x ∈ I) : -x ∈ I :=
-  I.toLieIdeal.neg_mem hx
-
-theorem sub_mem (I : RestrictedLieIdeal R L p) {x y : L} (hx : x ∈ I) (hy : y ∈ I) :
-    x - y ∈ I :=
-  I.toLieIdeal.sub_mem hx hy
-
-theorem smul_mem (I : RestrictedLieIdeal R L p) (c : R) {x : L} (hx : x ∈ I) : c • x ∈ I :=
-  I.toLieIdeal.smul_mem c hx
-
 theorem lie_mem_right (I : RestrictedLieIdeal R L p) (x : L) {y : L} (hy : y ∈ I) :
     ⁅x, y⁆ ∈ I :=
   _root_.lie_mem_right R L I.toLieIdeal x y hy
@@ -1025,7 +990,7 @@ instance : OrderBot (RestrictedLieIdeal R L p) where
   bot_le I x hx := by
     have hx0 : x = 0 := (LieSubmodule.mem_bot x).mp hx
     rw [hx0]
-    exact I.zero_mem
+    exact zero_mem I
 
 @[simp]
 theorem toLieIdeal_bot : ((⊥ : RestrictedLieIdeal R L p).toLieIdeal) = ⊥ :=

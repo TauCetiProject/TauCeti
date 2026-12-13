@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Tactic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Radial scalar functions in manifold charts
@@ -21,6 +24,9 @@ to local defining functions for coordinate balls without any choice of Riemannia
 
 * `TauCeti.Manifold.contMDiffOn_chart_radial`: smoothness of a radial chart function.
 * `TauCeti.Manifold.mvfderiv_chart_radial_ne_zero`: its differential is nonzero off the center.
+* `TauCeti.Manifold.mvfderiv_norm_toEuclidean_extChartAt_sub_sq_ne_zero`: the same for the
+  squared Euclidean distance read through `toEuclidean`, on a manifold with any
+  finite-dimensional model.
 
 ## References
 
@@ -97,5 +103,33 @@ theorem mvfderiv_chart_radial_ne_zero [IsManifold 𝓘(ℝ, E) 1 M] (p : M) (c :
   rw [hv, hvalue] at h
   have hpos : 0 < ‖z‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hz)
   linarith
+
+section toEuclidean
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+/-- The squared distance to `a`, read in a chart through `toEuclidean`, has nonzero differential
+at every point of the chart source where it does not vanish. -/
+theorem mvfderiv_norm_toEuclidean_extChartAt_sub_sq_ne_zero (p : M) {x : M}
+    (hx : x ∈ (extChartAt I p).source) {a : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))}
+    (hne : toEuclidean (extChartAt I p x) ≠ a) :
+    mvfderiv I (fun y ↦ ‖toEuclidean (extChartAt I p y) - a‖ ^ 2) x ≠ 0 := by
+  set T : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
+  set u := T (extChartAt I p x) - a
+  let ψ : E → ℝ := fun w ↦ ‖T w - a‖ ^ 2
+  have hψ : HasFDerivAt ψ (2 • (innerSL ℝ u).comp (T : E →L[ℝ] _)) (extChartAt I p x) :=
+    (T.hasFDerivAt.sub_const a).norm_sq
+  have hcomp : (fun y ↦ ‖T (extChartAt I p y) - a‖ ^ 2) = ψ ∘ extChartAt I p := rfl
+  rw [hcomp, Ne, mvfderiv_comp_eq_zero_iff_of_isInvertible hψ.differentiableAt.mdifferentiableAt
+    (isInvertible_mfderiv_extChartAt hx), mvfderiv_eq_fderiv, hψ.fderiv,
+    ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff]
+  intro h
+  have h' := DFunLike.congr_fun h (T.symm u)
+  have hu : u = 0 := by simpa using h'
+  exact hne (sub_eq_zero.mp hu)
+
+end toEuclidean
 
 end TauCeti.Manifold

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Analysis.Normed.Operator.Extend
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
+public import TauCeti.MeasureTheory.Function.LpSection.RestrictScalars
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
@@ -79,6 +81,8 @@ injective (`CovariantDerivative.SobolevH1.toLp_injective`), and `H¹(V)` is a su
 * `CovariantDerivative.SobolevH1.energyForm_ofSmooth_right`: the energy form against a smooth
   section `φ` is the `L²` pairing with `∇*∇ φ`.
 * `CovariantDerivative.SobolevH1.toLp_injective`: the value map is injective.
+* `CovariantDerivative.SobolevH1.toLp_ofSmooth_eq_complexToReal`: for a complex bundle, the value
+  in the real `L²(V)` of a smooth section is its class in the complex `L²(V)`.
 
 ## Implementation notes
 
@@ -455,3 +459,44 @@ end Green
 end SobolevH1
 
 end CovariantDerivative
+
+/-! ### Complex bundles -/
+
+namespace CovariantDerivative.SobolevH1
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ EM H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
+  [∀ x, InnerProductSpace ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  [ContinuousFiberNorm F V] {cov : CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
+
+/-- A smooth metric on the tangent bundle is continuous. -/
+local instance instIsContinuousRiemannianBundleTangentSpaceSobolevH1Complex :
+    IsContinuousRiemannianBundle EM (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := EM) (V := fun x : M ↦ TangentSpace I x)
+
+/-- The value in the real space `L²(V)` of a smooth section of a complex bundle `V`, read in
+`H¹(V)`, is its class in the complex space `L²(V)`. -/
+theorem toLp_ofSmooth_eq_complexToReal
+    (hV : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+      IsContMDiffRiemannianBundle I ∞ F V)
+    (u : Cₛ^∞⟮I; F, V⟯) :
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+    haveI := hV
+    haveI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := I) (n := ∞) (F := F) (V := V)
+    toLp cov (ofSmooth cov u) = LpSection.complexToReal
+      (ContMDiffSection.toLp 2 (riemannianVolume I M) u) := by
+  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+  have := hV
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := F) (V := V)
+  rw [toLp_ofSmooth, ContMDiffSection.toLp_apply, LpSection.complexToReal_ofCompactlySupported]
+
+end CovariantDerivative.SobolevH1

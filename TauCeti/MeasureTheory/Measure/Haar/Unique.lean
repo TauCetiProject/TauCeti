@@ -47,6 +47,9 @@ a single set of positive finite measure are equal.
   measure is right-invariant and inversion-invariant.
 * `MonoidHom.map_haar_eq_self`: a continuous surjective endomorphism of a locally compact group
   preserves every finite Haar measure. The additive version is `AddMonoidHom.map_addHaar_eq_self`.
+* `MeasureTheory.Measure.coe_haarScalarFactor_ne_zero`: the scalar factor between two Haar
+  measures is nonzero as a real number. The additive version is
+  `MeasureTheory.Measure.coe_addHaarScalarFactor_ne_zero`.
 
 All of the `MeasureTheory.Measure` results above have additive versions.
 -/
@@ -185,6 +188,14 @@ theorem haar_apply_le_haar_apply_iff {G : Type*} [Group G] [TopologicalSpace G]
     {s t : Set G} : μ s ≤ μ t ↔ ν s ≤ ν t := by
   rw [isMulLeftInvariant_eq_smul μ ν]
   simp [ENNReal.mul_le_mul_iff_right, (haarScalarFactor_pos_of_isHaarMeasure μ ν).ne']
+
+/-- The scalar factor between two Haar measures is nonzero, as a real number. -/
+@[to_additive /-- The scalar factor between two additive Haar measures is nonzero, as a real
+number. -/]
+theorem coe_haarScalarFactor_ne_zero {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] (μ' μ : Measure G)
+    [IsHaarMeasure μ'] [IsHaarMeasure μ] : (haarScalarFactor μ' μ : ℝ) ≠ 0 :=
+  NNReal.coe_ne_zero.2 (haarScalarFactor_pos_of_isHaarMeasure μ' μ).ne'
 
 end MeasureTheory.Measure
 

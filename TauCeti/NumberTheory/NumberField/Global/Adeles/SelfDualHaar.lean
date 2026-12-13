@@ -26,7 +26,7 @@ the product of these local measures: the restricted product (`restrictedAddHaar`
 `N(𝔇_v)^(-1/2) dx_v` on `𝔸_f`, times the product of the archimedean ones on `K_∞`.
 
 This file identifies it with the normalized Haar measure `adeleHaar = μ_∞ × μ_f` and shows that it
-gives `𝔸_K / K` volume one.
+gives `𝔸_K / K` volume one, while `adeleHaar` gives it volume `|d_K|^(1/2)`.
 
 * The finite part. Since `∏_v N(𝔇_v) = N(𝔇) = |d_K|` (the prime factorization of the norm,
   `Ideal.finprod_pow_count_eq_absNorm`, and `NumberField.absNorm_differentIdeal`), the restricted
@@ -36,11 +36,19 @@ gives `𝔸_K / K` volume one.
   places and `2 dx dy` at the complex places (`infiniteAdeleHaar_eq_map_pi`).
 * So the self-dual measure is `|d_K|^(-1/2) adeleHaar` (`adeleSelfDualHaar_eq_smul`). The
   fundamental domain `F × Ô` has `adeleHaar` measure `|d_K|^(1/2)`: the covolume of `𝓞_K` in
-  `K_∞` for `μ_∞` is `|d_K|^(1/2)` and `μ_f(Ô) = 1`. Hence `F × Ô`, and every other measurable
+  `K_∞` for `μ_∞` is `|d_K|^(1/2)` and `μ_f(Ô) = 1` (`adeleHaar_adeleFundamentalDomain`,
+  `IsAddFundamentalDomain.adeleHaar_eq`). Hence `F × Ô`, and every other measurable
   fundamental domain of `K` in `𝔸_K`, has self-dual measure one
   (`adeleSelfDualHaar_adeleFundamentalDomain`, `IsAddFundamentalDomain.adeleSelfDualHaar_eq_one`),
   and the self-dual measure is the only
-  additive Haar measure on `𝔸_K` with this property (`eq_adeleSelfDualHaar_iff`).
+  additive Haar measure on `𝔸_K` with this property (`eq_adeleSelfDualHaar_iff`). More
+  generally, an additive Haar measure `μ` is `μ(F × Ô) • adeleSelfDualHaar K`
+  (`eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar`).
+
+The `adeleHaar` covolume `|d_K|^(1/2)` is one exactly when `|d_K| = 1`
+(`adeleHaar_adeleFundamentalDomain_eq_one_iff`). Omitting the factor `2` at the complex places, that
+is, using Lebesgue measure on the mixed space for `K_∞`, would give `2^{-r₂} |d_K|^(1/2)` instead
+(`measure_adeleFundamentalDomain` with `finiteAdeleHaar_integralAdeles`).
 
 ## Main definitions
 
@@ -56,11 +64,18 @@ gives `𝔸_K / K` volume one.
   `Ô` mass `|d_K|^(-1/2)` and is `|d_K|^(-1/2) μ_f`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualHaar_eq_smul`: the self-dual measure is
   `|d_K|^(-1/2) adeleHaar`.
+* `TauCeti.GlobalNumberFields.adeleHaar_adeleFundamentalDomain`,
+  `MeasureTheory.IsAddFundamentalDomain.adeleHaar_eq`: `𝔸_K / K` has volume `|d_K|^(1/2)` for the
+  normalized Haar measure `adeleHaar`.
+* `TauCeti.GlobalNumberFields.adeleHaar_adeleFundamentalDomain_eq_one_iff`: this is `1` exactly
+  when `|d_K| = 1`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualHaar_adeleFundamentalDomain`,
   `MeasureTheory.IsAddFundamentalDomain.adeleSelfDualHaar_eq_one`: `𝔸_K / K` has
   self-dual volume one.
 * `TauCeti.GlobalNumberFields.eq_adeleSelfDualHaar_iff`: the self-dual measure is the unique
   additive Haar measure on `𝔸_K` for which `F × Ô` has mass one.
+* `TauCeti.GlobalNumberFields.eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar`: every
+  additive Haar measure on `𝔸_K` is its mass of `F × Ô` times the self-dual measure.
 
 ## References
 
@@ -232,10 +247,34 @@ domain of `K` acting on `𝔸_K` by translation has self-dual measure one. -/
 theorem _root_.MeasureTheory.IsAddFundamentalDomain.adeleSelfDualHaar_eq_one {s : Set 𝔸[K]}
     (hs : IsAddFundamentalDomain (AdeleRing.principalSubgroup (𝓞 K) K) s (adeleSelfDualHaar K)) :
     adeleSelfDualHaar K s = 1 :=
-  have : Countable (AdeleRing.principalSubgroup (𝓞 K) K) :=
-    (Set.countable_range (algebraMap K 𝔸[K])).to_subtype
-  (hs.measure_eq (isAddFundamentalDomain_adeleFundamentalDomain K _)).trans
-    (adeleSelfDualHaar_adeleFundamentalDomain K)
+  hs.measure_eq_adeleFundamentalDomain.trans (adeleSelfDualHaar_adeleFundamentalDomain K)
+
+open scoped Classical in
+/-- **`K` has covolume `|d_K|^(1/2)` for the normalized Haar measure**: the fundamental domain
+`F × Ô` of `K` in `𝔸_K` has `adeleHaar` measure `|d_K|^(1/2)`. -/
+@[simp]
+theorem adeleHaar_adeleFundamentalDomain :
+    adeleHaar K (adeleFundamentalDomain K) = NNReal.sqrt ‖discr K‖₊ := by
+  have hd : NNReal.sqrt ‖discr K‖₊ ≠ 0 := by simpa using discr_ne_zero K
+  have h := adeleSelfDualHaar_adeleFundamentalDomain K
+  rw [adeleSelfDualHaar_eq_smul, _root_.smul_apply, ENNReal.smul_def, smul_eq_mul, mul_comm] at h
+  simpa [ENNReal.coe_inv hd] using ENNReal.eq_inv_of_mul_eq_one_left h
+
+/-- **`𝔸_K / K` has volume `|d_K|^(1/2)` for the normalized Haar measure**: every null-measurable
+fundamental domain of `K` acting on `𝔸_K` by translation has `adeleHaar` measure `|d_K|^(1/2)`. -/
+theorem _root_.MeasureTheory.IsAddFundamentalDomain.adeleHaar_eq {s : Set 𝔸[K]}
+    (hs : IsAddFundamentalDomain (AdeleRing.principalSubgroup (𝓞 K) K) s (adeleHaar K)) :
+    adeleHaar K s = NNReal.sqrt ‖discr K‖₊ :=
+  hs.measure_eq_adeleFundamentalDomain.trans (adeleHaar_adeleFundamentalDomain K)
+
+open scoped Classical in
+/-- **The normalized covolume is one exactly when `|d_K| = 1`**: the fundamental domain `F × Ô`
+has `adeleHaar` measure `|d_K|^(1/2)`, which is `1`, like its self-dual measure, only when
+`|d_K| = 1`. -/
+theorem adeleHaar_adeleFundamentalDomain_eq_one_iff :
+    adeleHaar K (adeleFundamentalDomain K) = 1 ↔ |discr K| = 1 := by
+  rw [adeleHaar_adeleFundamentalDomain]
+  simp [← NNReal.coe_inj, Int.norm_eq_abs, ← Int.cast_abs]
 
 /-- **The self-dual measure is characterized by covolume one**: an additive Haar measure `μ` on
 `𝔸_K` is the self-dual measure exactly when the fundamental domain `F × Ô` of `K` has `μ` mass
@@ -246,5 +285,19 @@ theorem eq_adeleSelfDualHaar_iff (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
   have h1 := adeleSelfDualHaar_adeleFundamentalDomain K
   exact isAddLeftInvariant_eq_of_apply_eq μ (adeleSelfDualHaar K) (h1 ▸ one_ne_zero)
     (h1 ▸ ENNReal.one_ne_top) (h.trans h1.symm)
+
+variable {K} in
+/-- An additive Haar measure on `𝔸_K` is `μ(𝔸_K / K)` times the self-dual measure, where
+`μ(𝔸_K / K)` is the mass of the fundamental domain `F × Ô` of `K`. -/
+theorem eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar (μ : Measure 𝔸[K])
+    [μ.IsAddHaarMeasure] :
+    μ = (μ (adeleFundamentalDomain K)).toNNReal • adeleSelfDualHaar K := by
+  have h := isAddLeftInvariant_eq_smul μ (adeleSelfDualHaar K)
+  have hc : (μ (adeleFundamentalDomain K)).toNNReal =
+      addHaarScalarFactor μ (adeleSelfDualHaar K) := by
+    conv_lhs => rw [h]
+    simp
+  rw [hc]
+  exact h
 
 end TauCeti.GlobalNumberFields

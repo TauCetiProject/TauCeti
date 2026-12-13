@@ -38,6 +38,13 @@ when both filtrations are exhaustive, for `f` itself
 a quasi-isomorphism on the graded pieces, between filtrations that are exhaustive and start with a
 stage on which it is a quasi-isomorphism, is a quasi-isomorphism.
 
+Such a map also identifies the images of the stages in homology
+(`TauCeti.exists_sub_differential_mem_iff`). If `f` carries `M₁` into `N₁`, is surjective in
+homology from `M₁` to `N₁` and injective in homology from `M` to `N`, as a quasi-isomorphism both
+on the stage and globally is, then a cycle `u` of `M` is homologous to an element of `M₁` exactly
+when `f u` is homologous to an element of `N₁`: the class of `u` comes from `M₁` exactly when the
+class of `f u` comes from `N₁`.
+
 No grading is used, and the submodules need not be stable under the differentials, nor need `f`
 preserve the filtrations: the hypotheses are statements about elements. This is the form in which
 the comparison maps of Brown's twisted tensor products, filtered by the cells of a CW complex on
@@ -51,6 +58,8 @@ skeleton at a time, as in the Serre spectral sequence.
   increasing filtrations.
 * `TauCeti.exists_differential_eq_and_add_eq_of_iSup_eq_top`: the comparison for exhaustive
   filtrations.
+* `TauCeti.exists_sub_differential_mem_iff`: a map injective in homology and surjective in
+  homology on a stage detects the classes coming from that stage.
 
 ## References
 
@@ -144,5 +153,29 @@ theorem exists_differential_eq_and_add_eq_of_iSup_eq_top (hf : ∀ x, f (dM x) =
     (hF ((le_max_left _ _).trans (le_max_right _ _)) hq₁) w
     (hG ((le_max_right _ _).trans (le_max_right _ _)) hq₂) hdu huw
   exact ⟨u', w', h⟩
+
+/-- **A map injective in homology detects the classes coming from a stage on which it is
+surjective in homology.** Let `f : M → N` commute with the differentials `dM` and `dN`, where `dN`
+squares to zero, and carry the submodule `M₁` into `N₁`. Suppose that every cycle of `N₁` is
+homologous in `N` to the image of a cycle of `M₁`, and that a cycle of `M` whose image is a
+boundary is itself a boundary. Then a cycle `u` of `M` is homologous to an element of `M₁` exactly
+when `f u` is homologous to an element of `N₁`. Both hypotheses hold when `f` is a
+quasi-isomorphism from `M₁` to `N₁` and from `M` to `N`. -/
+theorem exists_sub_differential_mem_iff (hf : ∀ x, f (dM x) = dN (f x))
+    (hdN : ∀ x, dN (dN x) = 0) {M₁ : Submodule R M} {N₁ : Submodule R N}
+    (hMN : ∀ u ∈ M₁, f u ∈ N₁)
+    (h₁ : ∀ w ∈ N₁, dN w = 0 → ∃ u₁ ∈ M₁, ∃ w₁, dM u₁ = 0 ∧ f u₁ + dN w₁ = w)
+    (h : ∀ u w, dM u = 0 → f u = dN w → ∃ u', dM u' = u)
+    {u : M} (hu : dM u = 0) :
+    (∃ v, u - dM v ∈ M₁) ↔ ∃ w, f u - dN w ∈ N₁ := by
+  refine ⟨fun ⟨v, hv⟩ ↦ ⟨f v, ?_⟩, fun ⟨w, hw⟩ ↦ ?_⟩
+  · simpa only [map_sub, hf] using hMN _ hv
+  -- The cycle `f u - dN w` of `N₁` is homologous to `f u₁` for a cycle `u₁` of `M₁`.
+  obtain ⟨u₁, hu₁, w₁, hdu₁, hfu₁⟩ := h₁ _ hw
+    (by rw [map_sub, ← hf, hu, map_zero, hdN, sub_zero])
+  -- Then `f (u - u₁)` is a boundary, so `u - u₁` is one too.
+  obtain ⟨v, hv⟩ := h (u - u₁) (w + w₁) (by rw [map_sub, hu, hdu₁, sub_zero])
+    (by rw [map_sub, map_add, eq_sub_of_add_eq hfu₁]; abel)
+  exact ⟨v, by rwa [hv, sub_sub_cancel]⟩
 
 end TauCeti

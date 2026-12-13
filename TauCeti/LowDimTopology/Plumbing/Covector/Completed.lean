@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.LowDimTopology.Plumbing.Covector.Cube
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Algebra.Module.GradedModule.Monomial.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Field.ZMod
 
@@ -273,6 +274,13 @@ theorem covectorChainToCompleted_apply (x : P.CovectorChain) (C : P.CovectorCube
   (rfl)
 
 omit [DecidableEq V] [Fintype V] in
+/-- The coefficient change reads the coefficients of a finitely supported chain as power series,
+as an identity of functions. -/
+theorem covectorChainToCompleted_eq_coe (x : P.CovectorChain) :
+    P.covectorChainToCompleted x = fun C => (x C : PowerSeries (ZMod 2)) :=
+  funext (P.covectorChainToCompleted_apply x)
+
+omit [DecidableEq V] [Fintype V] in
 /-- The coefficient change sends the chain `a [C]` to the completed chain supported at `C` with
 value `a`. -/
 @[simp]
@@ -287,7 +295,7 @@ theorem covectorChainToCompleted_single [DecidableEq P.CovectorCube] (C : P.Cove
 omit [DecidableEq V] [Fintype V] in
 /-- The coefficient change is injective. -/
 theorem covectorChainToCompleted_injective : Function.Injective P.covectorChainToCompleted :=
-  fun _ _ h => Finsupp.ext fun C => Polynomial.coe_injective _ (congr_fun h C)
+  fun _ _ h => coe_polynomial_finsupp_injective h
 
 /-- **The coefficient change is a chain map**: it intertwines the differential of the
 finite-support lattice complex with the completed differential. -/

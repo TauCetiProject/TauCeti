@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Transcendental.EFunction.Basic
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.NumberTheory.LcmUpto
+import Mathlib.Order.Filter.AtTopBot.Floor
 
 /-!
 # Siegel's G-functions

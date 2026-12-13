@@ -49,7 +49,9 @@ boundaries exactly when, between any two critical points, the two signed counts 
 (`IsMorseSmalePair.signedMorseBoundary_comp_signedPairMap_eq_iff`); the agreement of the integer
 counts gives a chain map over every ring at once. The geometric half, that the broken
 configurations are the ends of the compactified one-dimensional intersections and that the
-orientations of these arcs make the two signed counts agree, is not proved here.
+orientations of these arcs make the two signed counts agree, is
+`IsMorseSmalePair.finsum_mem_targetBrokenPairSign_eq_finsum_mem_sourceBrokenPairSign`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
 
 The sign of a broken configuration does not depend on the orientation chosen at its intermediate
 critical point: reversing orientations changes it only through its two ends

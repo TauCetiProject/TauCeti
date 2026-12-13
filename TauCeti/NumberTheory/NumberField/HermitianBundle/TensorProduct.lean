@@ -64,7 +64,7 @@ def tmul : HermitianMetric K (E ⊗[𝓞 K] F) where
   isSymm_form σ := LinearMap.isSymm_def.mpr fun u v ↦
     ((h.isSymm_form σ).sesqTmul (h'.isSymm_form σ)).eq _ _
   form_self_pos σ u hu := by
-    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     exact LinearMap.sesqTmul_apply_self_pos (h.isSymm_form σ) (h'.isSymm_form σ)
       (fun _ ↦ h.form_self_pos σ) (fun _ ↦ h'.form_self_pos σ)
       ((Codomain.tensorProductEquiv σ E F).map_ne_zero_iff.mpr hu)
@@ -75,7 +75,7 @@ def tmul : HermitianMetric K (E ⊗[𝓞 K] F) where
       induction t' using TensorProduct.inductionOn with
       | add t₁ t₂ h₁ h₂ => simp only [TensorProduct.tmul_add, map_add, h₁, h₂]
       | tmul x' y' =>
-        simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           Codomain.tensorProductEquiv_tmul, LinearMap.sesqTmul_tmul_tmul, map_mul,
           h.form_conjugate_tmul, h'.form_conjugate_tmul]
 
@@ -148,7 +148,7 @@ def tmul (e : IsometryEquiv h g) (e' : IsometryEquiv h' g') :
     IsometryEquiv (h.tmul h') (g.tmul g') where
   toLinearEquiv := TensorProduct.congr e.toLinearEquiv e'.toLinearEquiv
   form_tmul σ := form_tmul_map_eq_of_tmul_tmul _ σ fun x x' y y' ↦ by
-    simp only [LinearEquiv.coe_coe, TensorProduct.congr_tmul, coe_toLinearEquiv,
+    simp only [LinearEquiv.coe_toLinearMap, TensorProduct.congr_tmul, coe_toLinearEquiv,
       tmul_form_tmul_tmul, form_tmul_map]
 
 @[simp]
@@ -162,7 +162,7 @@ end IsometryEquiv
 def tensorComm : IsometryEquiv (h.tmul h') (h'.tmul h) where
   toLinearEquiv := TensorProduct.comm (𝓞 K) E F
   form_tmul σ := form_tmul_map_eq_of_tmul_tmul _ σ fun x x' y y' ↦ by
-    simp only [LinearEquiv.coe_coe, TensorProduct.comm_tmul, tmul_form_tmul_tmul, mul_comm]
+    simp only [LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul, tmul_form_tmul_tmul, mul_comm]
 
 @[simp]
 theorem tensorComm_apply_tmul (x : E) (y : F) : tensorComm h h' (x ⊗ₜ y) = y ⊗ₜ x :=
@@ -183,7 +183,8 @@ def tensorAssoc (h'' : HermitianMetric K G) :
       | add t₁ t₂ h₁ h₂ =>
         simp only [TensorProduct.add_tmul, map_add, TensorProduct.tmul_add, h₁, h₂]
       | tmul x' y' =>
-        simp only [LinearEquiv.coe_coe, TensorProduct.assoc_tmul, tmul_form_tmul_tmul, mul_assoc]
+        simp only [LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul, tmul_form_tmul_tmul,
+            mul_assoc]
 
 @[simp]
 theorem tensorAssoc_apply_tmul (h'' : HermitianMetric K G) (x : E) (y : F) (z : G) :
@@ -198,7 +199,7 @@ variable [NumberField K]
 def tensorLId : IsometryEquiv ((trivial K).tmul h) h where
   toLinearEquiv := TensorProduct.lid (𝓞 K) E
   form_tmul σ := form_tmul_map_eq_of_tmul_tmul _ σ fun a b x y ↦ by
-    simp only [LinearEquiv.coe_coe, TensorProduct.lid_tmul, tmul_form_tmul_tmul,
+    simp only [LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, tmul_form_tmul_tmul,
       trivial_form_tmul, form_tmul_smul_tmul_smul]
 
 @[simp]
@@ -218,7 +219,7 @@ theorem tensorLId_symm_apply (x : E) : (tensorLId h).symm x = 1 ⊗ₜ x := by
 def tensorRId : IsometryEquiv (h.tmul (trivial K)) h where
   toLinearEquiv := TensorProduct.rid (𝓞 K) E
   form_tmul σ := form_tmul_map_eq_of_tmul_tmul _ σ fun x y a b ↦ by
-    simp only [LinearEquiv.coe_coe, TensorProduct.rid_tmul, tmul_form_tmul_tmul,
+    simp only [LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, tmul_form_tmul_tmul,
       trivial_form_tmul, form_tmul_smul_tmul_smul, mul_comm]
 
 @[simp]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Local
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
 
@@ -77,9 +77,7 @@ variable {T T' : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure 
 lies in a compact set avoiding `x`. -/
 private theorem integrableOn_of_isCompact (h : HasStandardKernel T K C δ) {x : V} {s t : Set V}
     (ht : IsCompact t) (hst : s ⊆ t) (hxt : x ∉ t) : IntegrableOn (K x) s :=
-  -- Membership of `(x, y)` in the off-diagonal `{p | p.1 ≠ p.2}` is `x ≠ y` by definition.
-  ((h.continuousOn_uncurry.comp (Continuous.prodMk_right x).continuousOn
-    fun y hy ↦ show x ≠ y from fun hxy ↦ hxt (hxy ▸ hy)).integrableOn_compact ht).mono_set hst
+  ((h.continuousOn_of_notMem hxt).integrableOn_compact ht).mono_set hst
 
 /-- Away from a ball `B(y₀, r)` carrying the test function `1_{B(y₀, r)} e`, the operator acts by
 integrating the kernel over the ball. -/

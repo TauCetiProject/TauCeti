@@ -38,11 +38,11 @@ theorem nearIntegerCount_le_sum_norm_intervalExpSum (f : ℝ → ℝ) (a N : ℝ
           ‖intervalExpSum (fun x ↦ (k : ℝ) * f x) a (a + N)‖ := by
   let s : Finset ℤ := Icc ⌈a⌉ ⌊a + N⌋
   let z : ℤ → UnitAddCircle := fun n ↦ (f n : ℝ)
-  have hmode (k : ℤ) : ∑ n ∈ s, fourier k (z n) =
+  have hmode (k : ℤ) : ∑ n ∈ s, AddCircle.fourier k (z n) =
       intervalExpSum (fun x ↦ (k : ℝ) * f x) a (a + N) := by
     rw [intervalExpSum_def]
     refine sum_congr rfl fun n _ ↦ ?_
-    rw [fourier_coe_apply, expTwoPiI_def]
+    rw [AddCircle.fourier_coe_apply, expTwoPiI_def]
     push_cast
     simp only [div_one, mul_assoc]
   have hzero : (s.card : ℝ) = ‖intervalExpSum (fun _ ↦ 0) a (a + N)‖ := by

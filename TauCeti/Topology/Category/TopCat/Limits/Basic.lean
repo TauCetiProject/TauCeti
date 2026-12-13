@@ -10,6 +10,7 @@ public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Category.TopCat.Limits.Products
 public import Mathlib.Topology.Coherent
 public import TauCeti.Topology.Coherent
+public import TauCeti.Topology.Homeomorph.Sigma
 
 /-!
 # Basic facts about colimits in `TopCat`
@@ -47,7 +48,9 @@ embeddings is an embedding (`TauCeti.TopCat.isEmbedding_sigmaMap`). Likewise a m
 coproduct is the map `ContinuousMap.sigma` glued from its restrictions to the summands
 (`TauCeti.TopCat.hom_eq_sigma_comp_sigmaIsoSigma_hom`), and a map out of a disjoint union is the
 map out of the coproduct glued from its restrictions
-(`TauCeti.TopCat.sigmaIsoSigma_hom_comp_eq_desc`).
+(`TauCeti.TopCat.sigmaIsoSigma_hom_comp_eq_desc`). The coproduct of subspaces `t i` of spaces
+`Y i` is their disjoint union `univ.sigma t`, as a subspace of `Σ i, Y i`
+(`TauCeti.TopCat.sigmaIsoUnivSigma`).
 -/
 
 public section
@@ -221,6 +224,36 @@ theorem sigmaIsoSigma_hom_comp_eq_desc {Y : TopCat.{u}} (g : TopCat.of (Σ i, X 
     rw [TopCat.sigmaIsoSigma_hom_ι_assoc, Limits.Sigma.ι_comp_desc]
     ext
     simp
+
+variable {Y : ι → Type u} [∀ i, TopologicalSpace (Y i)]
+
+/-- The coproduct in `TopCat` of subspaces `t i` of spaces `Y i` is their disjoint union, the
+subspace `univ.sigma t` of `Σ i, Y i`. -/
+noncomputable def sigmaIsoUnivSigma (t : ∀ i, Set (Y i)) :
+    (∐ fun i ↦ TopCat.of (t i)) ≅ TopCat.of (Set.univ.sigma t) :=
+  TopCat.sigmaIsoSigma _ ≪≫ TopCat.isoOfHomeo (Homeomorph.Set.univSigma t).symm
+
+/-- `TauCeti.TopCat.sigmaIsoUnivSigma` sends the point `x` of the `i`-th summand to the point
+`⟨i, x⟩` of `Σ i, Y i`. -/
+@[simp]
+theorem coe_sigmaIsoUnivSigma_hom_ι_apply (t : ∀ i, Set (Y i)) (i : ι) (x : t i) :
+    ((sigmaIsoUnivSigma t).hom ((Limits.Sigma.ι (fun i ↦ TopCat.of (t i)) i :) x) : Σ i, Y i) =
+      ⟨i, x⟩ := by
+  rw [sigmaIsoUnivSigma, Iso.trans_hom, ConcreteCategory.comp_apply,
+    TopCat.sigmaIsoSigma_hom_ι_apply]
+  simp
+
+/-- The inverse of `TauCeti.TopCat.sigmaIsoUnivSigma` sends the point `⟨i, x⟩` of `univ.sigma t`
+to the point `x` of the `i`-th summand. -/
+@[simp]
+theorem sigmaIsoUnivSigma_inv_apply (t : ∀ i, Set (Y i)) (i : ι) (x : Y i)
+    (hx : (⟨i, x⟩ : Σ i, Y i) ∈ Set.univ.sigma t) :
+    (sigmaIsoUnivSigma t).inv ⟨⟨i, x⟩, hx⟩ =
+      (Limits.Sigma.ι (fun i ↦ TopCat.of (t i)) i :) ⟨x, (Set.mem_sigma_iff.1 hx).2⟩ := by
+  rw [← Iso.hom_inv_id_apply (sigmaIsoUnivSigma t)
+    ((Limits.Sigma.ι (fun i ↦ TopCat.of (t i)) i :) ⟨x, (Set.mem_sigma_iff.1 hx).2⟩)]
+  exact congrArg _ (Subtype.ext
+    (coe_sigmaIsoUnivSigma_hom_ι_apply t i ⟨x, (Set.mem_sigma_iff.1 hx).2⟩).symm)
 
 end Sigma
 

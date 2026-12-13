@@ -134,6 +134,14 @@ theorem exists_pos_det_realOrthonormalize_eq_mul_det (M : GL n ℂ) :
   congr 1
   exact (RingHom.map_det Complex.ofRealHom (gramNormalizer M)).symm
 
+/-- A frame whose columns are already orthonormal for `Re ⟪·, ·⟫` is its own real
+orthonormalization. -/
+theorem coe_realOrthonormalize_of_map_re_conjTranspose_mul_self_eq_one {M : GL n ℂ}
+    (hM : ((M : Matrix n n ℂ)ᴴ * M).map Complex.re = 1) :
+    (realOrthonormalize M : Matrix n n ℂ) = M := by
+  rw [coe_realOrthonormalize, hM, CFC.one_rpow,
+    Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one, Matrix.mul_one]
+
 /-- The columns of the real orthonormalization of `M` are orthonormal for `Re ⟪·, ·⟫`: its real
 Gram matrix is the identity. -/
 @[simp]

@@ -25,6 +25,10 @@ on each vector unchanged.
   `ρ' g ∘ T ∘ ρ g⁻¹ = S`.
 * `ContRepresentation.apply_inr_apply_inl`: in a representation of a semidirect product
   `N ⋊[φ] K`, the operator of `k : K` intertwines the action of `n : N` with that of `φ k n`.
+* `ContRepresentation.map_ofAdd_mul_map_ofAdd`, `ContRepresentation.map_ofAdd_comm`,
+  `ContRepresentation.map_ofAdd_neg_mul_map_ofAdd`,
+  `ContRepresentation.map_ofAdd_mul_map_ofAdd_neg`: multiplication, commutativity, and inverse
+  cancellation for representations of `Multiplicative M`.
 
 ## References
 
@@ -85,5 +89,38 @@ theorem apply_inr_apply_inl {R N K V : Type*} [Ring R] [Group N] [Group K] [AddC
     ρ (inr k) (ρ (inl n) v) = ρ (inl (φ k n)) (ρ (inr k) v) := by
   rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, inl_aut,
     map_inv, inv_mul_cancel_right]
+
+section Multiplicative
+
+variable {R M V : Type*} [Ring R] [AddCommGroup V] [TopologicalSpace V]
+  [IsTopologicalAddGroup V] [Module R V]
+
+/-- Applying a continuous representation of `Multiplicative M` at `ofAdd s` and `ofAdd t`
+multiplies to the action at `ofAdd (s + t)`. -/
+theorem map_ofAdd_mul_map_ofAdd [AddMonoid M]
+    (π : ContRepresentation R (Multiplicative M) V) (s t : M) :
+    π (.ofAdd s) * π (.ofAdd t) = π (.ofAdd (s + t)) := by
+  rw [← map_mul, ← ofAdd_add]
+
+/-- A continuous representation of `Multiplicative M` for an additive commutative monoid has
+commuting action operators. -/
+theorem map_ofAdd_comm [AddCommMonoid M]
+    (π : ContRepresentation R (Multiplicative M) V) (s t : M) :
+    π (.ofAdd s) * π (.ofAdd t) = π (.ofAdd t) * π (.ofAdd s) := by
+  rw [map_ofAdd_mul_map_ofAdd, add_comm, map_ofAdd_mul_map_ofAdd]
+
+/-- Multiplying the action of `ofAdd (-t)` on the left by `ofAdd t` gives the identity. -/
+theorem map_ofAdd_neg_mul_map_ofAdd [AddGroup M]
+    (π : ContRepresentation R (Multiplicative M) V) (t : M) :
+    π (.ofAdd (-t)) * π (.ofAdd t) = 1 := by
+  rw [map_ofAdd_mul_map_ofAdd, neg_add_cancel, ofAdd_zero, map_one]
+
+/-- Multiplying the action of `ofAdd t` on the right by `ofAdd (-t)` gives the identity. -/
+theorem map_ofAdd_mul_map_ofAdd_neg [AddGroup M]
+    (π : ContRepresentation R (Multiplicative M) V) (t : M) :
+    π (.ofAdd t) * π (.ofAdd (-t)) = 1 := by
+  rw [map_ofAdd_mul_map_ofAdd, add_neg_cancel, ofAdd_zero, map_one]
+
+end Multiplicative
 
 end ContRepresentation

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 import TauCeti.Geometry.Manifold.ExtChartAt.Comp
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -40,6 +40,8 @@ preimages of those of `f`, with the same nondegeneracy and indices.
   carries the kernel of the critical Hessian of `f ∘ π` onto that of `f`.
 * `IsLocalDiffeomorph.criticalPoints_comp`: the critical set of `f ∘ π`, for a local
   diffeomorphism `π`, is the preimage under `π` of that of `f`.
+* `IsLocalDiffeomorph.criticalCount_comp`: composing with a bijective local diffeomorphism between
+  boundaryless manifolds preserves the number of critical points of each Morse index.
 * `TauCeti.IsMorse.comp_isLocalDiffeomorph`: a Morse function pulls back to a Morse function along
   a smooth local diffeomorphism, possibly between different models, for instance to every open
   submanifold.
@@ -160,6 +162,20 @@ set of `f`. -/
 theorem criticalPoints_comp (hπ : IsLocalDiffeomorph I I' n π) (hn : 1 ≤ n) {f : M' → ℝ} :
     criticalPoints I (f ∘ π) = π ⁻¹' criticalPoints I' f :=
   ext fun x ↦ (hπ x).mem_criticalPoints_comp_iff hn
+
+/-- **Critical counts under a bijective local diffeomorphism.** If `π : M → M'` is a bijective
+`C^n` local diffeomorphism with `2 ≤ n`, between boundaryless manifolds possibly modelled on
+different spaces, and `f` is `C²`, then `f ∘ π` and `f` have the same number of critical points of
+each Morse index `j`. -/
+theorem criticalCount_comp [I.Boundaryless] [I'.Boundaryless] (hπ : IsLocalDiffeomorph I I' n π)
+    (hbij : Bijective π) (hn : 2 ≤ n) {f : M' → ℝ} (hf : ContMDiff I' 𝓘(ℝ) 2 f) (j : ℕ) :
+    criticalCount I (f ∘ π) j = criticalCount I' f j := by
+  have hset : {x ∈ criticalPoints I (f ∘ π) | manifoldMorseIndex I (f ∘ π) x = j} =
+      π ⁻¹' {y ∈ criticalPoints I' f | manifoldMorseIndex I' f y = j} := by
+    ext x
+    simp only [mem_preimage, mem_ofPred_eq, hπ.criticalPoints_comp (one_le_two.trans hn)]
+    exact and_congr_right fun hx ↦ by rw [(hπ x).manifoldMorseIndex_comp hn hf.contMDiffAt hx]
+  rw [criticalCount_def, criticalCount_def, hset, encard_preimage_of_bijective hbij]
 
 end IsLocalDiffeomorph
 

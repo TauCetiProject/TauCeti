@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.K3Surface.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Pullback
-import TauCeti.AlgebraicGeometry.Cohomology.Genus
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.BaseChange
+import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 
 /-!
@@ -27,6 +27,15 @@ Consequently a single nonzero two-form `σ` (a volume form) detects symplecticit
 `g` is symplectic if and only if `g^* σ = σ` (`IsK3.mem_symplecticAut_iff_of_ne_zero`). This
 condition does not depend on the choice of `σ`.
 
+Symplecticity is invariant under extension of the base field, purely inseparable extensions
+included: an automorphism `g` of a K3 surface over `k` is symplectic exactly when its base change
+`g_K` to `X_K = X ×_{Spec k} Spec K` is (`IsK3.mapAut_pullback_mem_symplecticAut_iff`). More
+generally, for a quasi-compact quasi-separated scheme `X` with quasi-coherent `Ω²_{X/R}` and an
+automorphism `g'` of a base change `X'` along a faithfully flat ring map `R → S` lying over `g`,
+`g'` is symplectic exactly when `g` is (`mem_symplecticAut_iff_of_isPullback`): base change
+identifies the global two-forms on `X'` with the scalar extension of those on `X`, compatibly with
+pullback.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.symplecticAut R X`: the subgroup of automorphisms of `X` over
@@ -36,7 +45,11 @@ condition does not depend on the choice of `σ`.
 * `TauCeti.AlgebraicGeometry.IsK3.finrank_globalSections_differentialForms_two`: a K3 surface has
   a one-dimensional space of global two-forms;
 * `TauCeti.AlgebraicGeometry.IsK3.mem_symplecticAut_iff_of_ne_zero`: on a K3 surface, `g` is
-  symplectic if and only if it fixes one nonzero global two-form.
+  symplectic if and only if it fixes one nonzero global two-form;
+* `TauCeti.AlgebraicGeometry.mem_symplecticAut_iff_of_isPullback`: an automorphism lying over
+  another along a faithfully flat base change is symplectic exactly when the other is;
+* `TauCeti.AlgebraicGeometry.IsK3.mapAut_pullback_mem_symplecticAut_iff`: on a K3 surface,
+  symplecticity is invariant under extension of the base field.
 
 ## References
 
@@ -78,6 +91,22 @@ theorem mem_symplecticAut_iff_inv {g : Aut (Over.mk (X ↘ Spec (.of R)))} :
   simp only [symplecticAut, MonoidHom.mem_ker, LinearMap.ext_iff,
     differentialFormsRepresentation_apply, one_apply_eq_self]
 
+/-- **Symplecticity is invariant under faithfully flat base change.** Let `X'` be the base change of
+a quasi-compact quasi-separated scheme `X` over `Spec R` along a faithfully flat ring map `R → S`,
+for instance a field extension, with projection `g : X' ⟶ X`, and suppose that `Ω²_{X/R}` is
+quasi-coherent. An automorphism `a'` of `X'` over `Spec S` lying over an automorphism `a` of `X`
+over `Spec R` is symplectic exactly when `a` is. -/
+theorem mem_symplecticAut_iff_of_isPullback {S : Type u} [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S] [CompactSpace X] [QuasiSeparatedSpace X]
+    [(differentialForms R (X ↘ Spec (.of R)) 2).IsQuasicoherent] {X' : Scheme.{u}}
+    [X'.Over (Spec (.of S))] {g : X' ⟶ X}
+    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+    {a : Aut (Over.mk (X ↘ Spec (.of R)))} {a' : Aut (Over.mk (X' ↘ Spec (.of S)))}
+    (w : g ≫ a.asIso.hom.left = a'.asIso.hom.left ≫ g) :
+    a' ∈ symplecticAut S X' ↔ a ∈ symplecticAut R X :=
+  mem_ker_differentialFormsRepresentation_iff_of_isPullback H w
+
 end Ring
 
 namespace IsK3
@@ -111,6 +140,25 @@ theorem mem_symplecticAut_iff_of_ne_zero (hX : IsK3 k (X ↘ Spec (.of k)))
   obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' σ hσ).1
     (hX.finrank_globalSections_differentialForms_two) τ
   rw [map_smul, hgσ]
+
+open Limits in
+/-- **Symplecticity is invariant under extension of the base field.** For a K3 surface `X` over
+`k` and a field extension `K / k`, an automorphism `a` of `X` over `k` is symplectic exactly when
+its base change `a_K`, the induced automorphism of `X_K = X ×_{Spec k} Spec K` over `K`, is
+symplectic. The extension is arbitrary; it need not be algebraic or separable. -/
+theorem mapAut_pullback_mem_symplecticAut_iff (hX : IsK3 k (X ↘ Spec (.of k))) (K : Type u)
+    [Field K] [Algebra k K] (a : Aut (Over.mk (X ↘ Spec (.of k)))) :
+    (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).mapAut _ a ∈
+        symplecticAut K
+          (pullback (X ↘ Spec (.of k)) (Spec.map (CommRingCat.ofHom (algebraMap k K)))) ↔
+      a ∈ symplecticAut k X := by
+  have := hX.isProper
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated (X ↘ Spec (.of k))
+  have := hX.smoothOfRelativeDimension
+  have := isInvertible_differentialForms k (X := X) 2
+  refine mem_symplecticAut_iff_of_isPullback (IsPullback.of_hasPullback _ _) ?_
+  simp
 
 end IsK3
 

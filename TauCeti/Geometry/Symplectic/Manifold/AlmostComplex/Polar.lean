@@ -77,6 +77,10 @@ smooth symplectic vector bundle with a smooth bundle metric
   structure whose compatible metric is the metric of `M`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible`: every nondegenerate smooth two-form on
   a σ-compact Hausdorff manifold admits a compatible smooth almost complex structure.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.compatible_toContMDiff`: changing the regularity of a
+  compatible smooth structure keeps it compatible at every point.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible_contMDiff`: so it admits a compatible
+  `Cⁿ` almost complex structure for every regularity `n`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_polarComplexStructure_apply`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.pullback_polarComplexStructure`: maps preserving the
   metric and the form intertwine the polar normalizations.
@@ -244,6 +248,25 @@ theorem exists_compatible [T2Space M] [SigmaCompactSpace M] (h : σ.IsNondegener
   let : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
     Bundle.instIsContMDiffRiemannianBundle g
   exact ⟨h.polarComplexStructure, h.compatible_polarComplexStructure⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- Changing the regularity of a smooth almost complex structure compatible with `σ` keeps it
+compatible with `σ` at every point. -/
+theorem compatible_toContMDiff (h : σ.IsNondegenerate) {J : SmoothAlmostComplexStructure I M}
+    (hJ : σ.Compatible J) (n : ℕ∞) (x : M) :
+    (h.symplecticFormAt x).Compatible ((J.toContMDiff n).almostComplexStructureAt x) := by
+  rw [SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt]
+  exact h.compatible_iff.mp hJ x
+
+/-- **Existence of compatible almost complex structures of finite regularity.** On a Hausdorff
+σ-compact manifold modelled on a finite-dimensional space, every fiberwise nondegenerate smooth
+two-form admits, for every regularity `n`, a `Cⁿ` almost complex structure compatible with it at
+every point. -/
+theorem exists_compatible_contMDiff [T2Space M] [SigmaCompactSpace M] {n : ℕ∞}
+    (h : σ.IsNondegenerate) : ∃ J : ContMDiffAlmostComplexStructure I n M,
+      ∀ x, (h.symplecticFormAt x).Compatible (J.almostComplexStructureAt x) := by
+  obtain ⟨J, hJ⟩ := h.exists_compatible
+  exact ⟨J.toContMDiff n, h.compatible_toContMDiff hJ n⟩
 
 /-- **Existence of invariant compatible almost complex structures for finite groups.** If a finite
 group acts smoothly on a Hausdorff σ-compact manifold by maps preserving a fiberwise nondegenerate

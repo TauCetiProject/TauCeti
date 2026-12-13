@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Extension.FiberProd
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Extension.Pullback
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.FiberProd
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 
 /-!
 # Twisting a lift of the orthonormal frame bundle by a principal bundle
@@ -51,6 +52,8 @@ lift `t` makes it equivalent to `t` (`TauCeti.OrthonormalFrameLift.twistTwistEqu
 
 * `TauCeti.OrthonormalFrameLift.toFrame_twist_mk`, `TauCeti.OrthonormalFrameLift.toFrame_twist_inl`:
   the frame map of the twist.
+* `TauCeti.OrthonormalFrameLift.fiberOrientation_twist`: when `G` acts by transformations of
+  positive determinant, twisting preserves the induced orientation.
 * `TauCeti.OrthonormalFrameLift.twistEquiv_refl`, `TauCeti.OrthonormalFrameLift.twistEquiv_symm`,
   `TauCeti.OrthonormalFrameLift.twistEquiv_trans`: twisting respects identities, inverses and
   composites.
@@ -128,6 +131,23 @@ theorem toFrame_twist_inl (x : X) (p : s.P x) (q : Q x) :
         ⟨x, Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q)⟩ =
       s.toFrame ⟨x, p⟩ :=
   (s.fiberProd H Q).toFrame_extend_inl _ _ _ _ _ x (FiberProd.mk p q)
+
+/-- If `G` acts by transformations of positive determinant, **twisting preserves the induced
+orientation**: the twist of `s` by a principal `H`-bundle `Q` induces the same orientation of each
+fibre as `s`. So twisting acts on the lifts inducing a given orientation. -/
+theorem fiberOrientation_twist (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ))
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
+    (s.twist Q μ hμ hρμ hρn hρc).fiberOrientation o x = s.fiberOrientation o x := by
+  obtain ⟨p⟩ := s.nonempty_P x
+  obtain ⟨q⟩ : Nonempty (Q x) := ⟨(FiberBundle.homeomorphAt H Q x).symm 1⟩
+  let z : (s.twist Q μ hμ hρμ hρn hρc).P x := Extend.inl μ hμ (FiberProd.mk p q)
+  -- The frame of `[(p, q), 1]` is the frame of `p`.
+  have hframe : (s.twist Q μ hμ hρμ hρn hρc).frameAt z = s.frameAt p :=
+    OrthonormalFrameBundle.mk_eq_mk_iff.1 <|
+      ((s.twist Q μ hμ hρμ hρn hρc).toFrame_mk z).symm.trans <|
+        (toFrame_twist_inl s μ hμ hρμ hρn hρc x p q).trans (s.toFrame_mk p)
+  rw [(s.twist Q μ hμ hρμ hρn hρc).fiberOrientation_eq_map_frameAt hρ o z, hframe,
+    s.fiberOrientation_eq_map_frameAt hρ o p]
 
 end Construction
 

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.NumberTheory.Modular.Relations
+import Mathlib.Tactic.LinearCombination
 import TauCeti.NumberTheory.Modular.FareySymbol.Generators
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
 # Generators of the principal congruence subgroup `Γ(2)`
@@ -24,9 +26,20 @@ The proof is read off from the Farey symbol of `Γ(2)`: by
 and `TauCeti.FareySymbol.comap_group_gammaTwo_le` puts that preimage inside any subgroup
 containing `-1` and these two generators.
 
+The file also records that on `Γ(2)` the diagonal entries are multiplicative modulo `4`, because
+the off-diagonal entries are even, and decomposes `SL(2, ℤ)` into the cosets `Γ(2) h T ^ m` with
+`h ∈ {1, S, T S}`, which describe the three cusp classes `∞`, `0`, `1` of `Γ(2)`.
+
 ## Main results
 
 * `CongruenceSubgroup.Gamma_two_eq_closure`: `Γ(2) = ⟨-I, T², T′²⟩`.
+* `CongruenceSubgroup.intCast_mul_apply_self_of_mem_Gamma_two`: for `γ, δ ∈ Γ(2)`, the diagonal
+  entries of `γ δ` are the products of those of `γ` and `δ`, modulo `4`.
+* `CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_T_zpow`,
+  `CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_S_mul_T_zpow`,
+  `CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_T_mul_S_mul_T_zpow`: every `g ∈ SL(2, ℤ)` lies
+  in `Γ(2) T ^ m`, `Γ(2) S T ^ m` or `Γ(2) T S T ^ m`, according to the parity of its first
+  column, so the cusps of `Γ(2)` form the three classes of `∞`, `0` and `1`.
 
 ## References
 
@@ -67,5 +80,68 @@ theorem Gamma_two_eq_closure :
   rw [← comap_group_gammaTwo]
   exact comap_group_gammaTwo_le hneg1 (neg_eq_neg_one_mul (T ^ 2) ▸ mul_mem hneg1 hT)
     (hinner ▸ mul_mem hT (inv_mem hT'))
+
+/-- On `Γ(2)`, the diagonal entries of a product are the products of the diagonal entries,
+modulo `4`: the off-diagonal entries are even, so their products vanish modulo `4`. -/
+theorem intCast_mul_apply_self_of_mem_Gamma_two {γ δ : SL(2, ℤ)} (hγ : γ ∈ Gamma 2)
+    (hδ : δ ∈ Gamma 2) (i : Fin 2) :
+    (((γ * δ) i i : ℤ) : ZMod 4) = (γ i i : ZMod 4) * (δ i i : ZMod 4) := by
+  obtain ⟨-, ⟨p, hp⟩, ⟨q, hq⟩, -⟩ := mem_Gamma_iff_dvd.mp hγ
+  obtain ⟨-, ⟨r, hr⟩, ⟨t, ht⟩, -⟩ := mem_Gamma_iff_dvd.mp hδ
+  have h4 : (4 : ZMod 4) = 0 := by decide
+  fin_cases i <;>
+    simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two, Fin.zero_eta,
+      Fin.mk_one, hp, hq, hr, ht, Int.cast_add, Int.cast_mul]
+  · linear_combination (p * t : ZMod 4) * h4
+  · linear_combination (q * r : ZMod 4) * h4
+
+/-! ### Cosets of `Γ(2)` and the cusp classes
+
+The class of the cusp `g ∞` modulo `Γ(2)` is read off the parity of the first column `(a, c)` of
+`g ∈ SL(2, ℤ)`: `g` lies in `Γ(2) T ^ m` when `c` is even, in `Γ(2) S T ^ m` when `a` is even and
+in `Γ(2) T S T ^ m` when both are odd, for some `m : ℤ`. So the cusps of `Γ(2)` fall into the
+three classes of `∞`, `0 = S ∞` and `1 = T S ∞`. -/
+
+/-- The three cases of the decomposition by the parity of the first column, as memberships
+`g h⁻¹ ∈ Γ(2)` with `h = T ^ (-b)`, `S T ^ d` or `T S T ^ d` for `g = !![a, b; c, d]`. They are
+statements about the residues of `a, b, c, d` modulo `2`, subject to `a d - b c = 1`. -/
+private theorem mul_inv_mem_Gamma_two (g : SL(2, ℤ)) :
+    (Even (g 1 0) → g * (T ^ (-g 0 1))⁻¹ ∈ Gamma 2) ∧
+      (Even (g 0 0) → g * (S * T ^ g 1 1)⁻¹ ∈ Gamma 2) ∧
+      (Odd (g 0 0) → Odd (g 1 0) → g * (T * S * T ^ g 1 1)⁻¹ ∈ Gamma 2) := by
+  have hdet : ((g 0 0 * g 1 1 - g 0 1 * g 1 0 : ℤ) : ZMod 2) = 1 := by
+    rw [← Matrix.det_fin_two, g.det_coe, Int.cast_one]
+  simp only [← ZMod.intCast_eq_zero_iff_even, ← ZMod.intCast_eq_one_iff_odd, Gamma_mem,
+    mul_inv_rev, Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
+    Matrix.adjugate_fin_two, coe_T_zpow, coe_S, coe_T, Matrix.mul_apply, Fin.sum_univ_two,
+    Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.empty_val', Matrix.cons_val_fin_one] at hdet ⊢
+  push_cast at hdet ⊢
+  revert hdet
+  generalize ((g 0 0 : ℤ) : ZMod 2) = a
+  generalize ((g 0 1 : ℤ) : ZMod 2) = b
+  generalize ((g 1 0 : ℤ) : ZMod 2) = c
+  generalize ((g 1 1 : ℤ) : ZMod 2) = d
+  revert a b c d
+  decide
+
+/-- If the lower left entry of `g ∈ SL(2, ℤ)` is even, then `g ∈ Γ(2) T ^ m` for some `m`: the
+cusp `g ∞` is `Γ(2)`-equivalent to `∞`. -/
+theorem exists_mem_Gamma_two_eq_mul_T_zpow {g : SL(2, ℤ)} (hc : Even (g 1 0)) :
+    ∃ γ ∈ Gamma 2, ∃ m : ℤ, g = γ * T ^ m :=
+  ⟨_, (mul_inv_mem_Gamma_two g).1 hc, _, (inv_mul_cancel_right _ _).symm⟩
+
+/-- If the upper left entry of `g ∈ SL(2, ℤ)` is even, then `g ∈ Γ(2) S T ^ m` for some `m`: the
+cusp `g ∞` is `Γ(2)`-equivalent to `0`. -/
+theorem exists_mem_Gamma_two_eq_mul_S_mul_T_zpow {g : SL(2, ℤ)} (ha : Even (g 0 0)) :
+    ∃ γ ∈ Gamma 2, ∃ m : ℤ, g = γ * S * T ^ m :=
+  ⟨_, (mul_inv_mem_Gamma_two g).2.1 ha, _, by group⟩
+
+/-- If both left entries of `g ∈ SL(2, ℤ)` are odd, then `g ∈ Γ(2) T S T ^ m` for some `m`: the
+cusp `g ∞` is `Γ(2)`-equivalent to `1`. -/
+theorem exists_mem_Gamma_two_eq_mul_T_mul_S_mul_T_zpow {g : SL(2, ℤ)} (ha : Odd (g 0 0))
+    (hc : Odd (g 1 0)) :
+    ∃ γ ∈ Gamma 2, ∃ m : ℤ, g = γ * T * S * T ^ m :=
+  ⟨_, (mul_inv_mem_Gamma_two g).2.2 ha hc, _, by group⟩
 
 end CongruenceSubgroup

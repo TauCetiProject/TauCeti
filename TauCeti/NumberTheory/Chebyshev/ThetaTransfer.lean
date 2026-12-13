@@ -137,8 +137,7 @@ theorem abs_primeCounting_sub_logIntegral_sub_div_log_le {ε : ℝ → ℝ} {x�
         ∫ t in x₀..x, ε t / Real.log t ^ 2 := by
   have hdiff :=
     primeCounting_sub_logIntegral_sub_primeCounting_sub_logIntegral_eq hx₀ (hx₀.trans_le hx₀x)
-  have hint := abs_integral_div_mul_log_sq_le_integral_div_log_sq hx₀ hx₀x
-    (intervalIntegrable_theta_sub_id x₀ x) hε h
+  have hint := abs_integral_div_mul_log_sq_le_integral_div_log_sq hx₀ hx₀x hε h
   rw [show (π ⌊x⌋₊ : ℝ) - logIntegral x - (θ x - x) / Real.log x =
       ((π ⌊x₀⌋₊ : ℝ) - logIntegral x₀ - (θ x₀ - x₀) / Real.log x₀) +
         ∫ t in x₀..x, (θ t - t) / (t * Real.log t ^ 2) by linarith]

@@ -369,7 +369,7 @@ theorem incl_twoCocycleOf (x y : L) :
     letI := E.lieModuleOf
     E.incl ((E.twoCocycleOf hs : L →ₗ[R] L →ₗ[R] M) x y) = ⁅s x, s y⁆ - s ⁅x, y⁆ := by
   -- Mathlib's native cocycle is the kernel-valued bracket defect composed with `toKer.symm`.
-  simp only [twoCocycleOf_coe_coe, LinearMap.compr₂_apply, LinearEquiv.coe_coe,
+  simp only [twoCocycleOf_coe_coe, LinearMap.compr₂_apply, LinearEquiv.coe_toLinearMap,
     LieEquiv.coe_toLinearEquiv, incl_toKer_symm]
   -- The underlying value of Mathlib's private `twoCocycleAux` is this bracket defect.
   rfl

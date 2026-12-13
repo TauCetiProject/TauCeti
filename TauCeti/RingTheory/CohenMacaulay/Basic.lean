@@ -200,7 +200,8 @@ theorem isCohenMacaulay_of_krullDimLE_zero [Ring.KrullDimLE 0 R] : IsCohenMacaul
     have := hp.isPrime
     rwa [← IsLocalRing.eq_maximalIdeal (Ideal.isMaximal_of_isPrime p)]
   have hdepth : depth (ModuleCat.of R M) = 0 :=
-    depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.2 hmem
+    (Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes
+      (IsNoetherian.noetherian _)).2 hmem
   rw [isCohenMacaulay_iff_depth_eq, hdepth]
   refine le_antisymm ?_ ?_
   · obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.1 (supportDim_ne_bot_of_nontrivial R M)

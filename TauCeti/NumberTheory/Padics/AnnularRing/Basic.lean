@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # The annular coefficient ring `ℤ_p⟦T, p/T⟧`
@@ -93,8 +94,6 @@ namespace AnnularRing
 
 variable {p}
 
-private theorem one_lt_p : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
-
 /-- The norm condition defining `AnnularRing` is the divisibility `p ^ (-m) ∣ d_m`, read as
 `p ^ 0 ∣ d_m` for `m ≥ 0`. -/
 theorem norm_le_zpow_min_iff_pow_dvd {d : ℤ_[p]} {m : ℤ} :
@@ -116,7 +115,7 @@ theorem coeff_injective : Function.Injective (coeff : AnnularRing p → ℤ → 
 `p ^ (min 0 i + min 0 j)`. -/
 theorem norm_coeff_mul_coeff_le (x y : AnnularRing p) (i j : ℤ) :
     ‖x.coeff i * y.coeff j‖ ≤ (p : ℝ) ^ (min 0 i + min 0 j) := by
-  rw [zpow_add₀ (zero_lt_one.trans one_lt_p).ne']
+  rw [zpow_add₀ (zero_lt_one.trans one_lt_natCast_p).ne']
   exact norm_mul_le_of_le (x.norm_coeff_le i) (y.norm_coeff_le j)
 
 /-- The exponent bounding the terms of a convolution coefficient tends to `-∞`. -/
@@ -141,16 +140,16 @@ private theorem tendsto_min_add_min_add_min (m : ℤ) :
 theorem summable_coeff_mul_coeff (x y : AnnularRing p) (m : ℤ) :
     Summable fun i ↦ x.coeff i * y.coeff (m - i) :=
   NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
-    tendsto_zero_of_norm_le_zpow (one_lt_p (p := p)) (fun i ↦ norm_coeff_mul_coeff_le x y i (m - i))
-      (tendsto_min_add_min m)
+    tendsto_zero_of_norm_le_zpow (one_lt_natCast_p (p := p))
+      (fun i ↦ norm_coeff_mul_coeff_le x y i (m - i)) (tendsto_min_add_min m)
 
 /-- The double convolution series `∑_{i, j} d_i e_j f_{m - i - j}` of three elements converges. -/
 theorem summable_coeff_mul_coeff_mul_coeff (x y z : AnnularRing p) (m : ℤ) :
     Summable fun ij : ℤ × ℤ ↦ x.coeff ij.1 * y.coeff ij.2 * z.coeff (m - ij.1 - ij.2) :=
   NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
-    tendsto_zero_of_norm_le_zpow (one_lt_p (p := p))
+    tendsto_zero_of_norm_le_zpow (one_lt_natCast_p (p := p))
       (fun ij ↦ by
-        rw [zpow_add₀ (zero_lt_one.trans one_lt_p).ne']
+        rw [zpow_add₀ (zero_lt_one.trans one_lt_natCast_p).ne']
         exact norm_mul_le_of_le (norm_coeff_mul_coeff_le x y ij.1 ij.2)
           (z.norm_coeff_le (m - ij.1 - ij.2)))
       (tendsto_min_add_min_add_min m)
@@ -161,7 +160,7 @@ theorem norm_tsum_coeff_mul_coeff_le (x y : AnnularRing p) (m : ℤ) :
     ‖∑' i, x.coeff i * y.coeff (m - i)‖ ≤ (p : ℝ) ^ min 0 m :=
   IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun i ↦
     (norm_coeff_mul_coeff_le x y i (m - i)).trans
-      (zpow_le_zpow_right₀ one_lt_p.le (by omega))
+      (zpow_le_zpow_right₀ one_lt_natCast_p.le (by omega))
 
 /-! ### The additive structure and the `ℤ_p`-action -/
 
@@ -438,7 +437,7 @@ theorem T_not_dvd_U_pow (j : ℕ) : ¬(T : AnnularRing p) ∣ U ^ j := by
   have hle := T_dvd_iff.mp h (-(j : ℤ))
   rw [coeff_U_pow, ite_eq_left rfl, PadicInt.norm_p_pow, min_eq_right (by omega)] at hle
   have hlt : (p : ℝ) ^ (-(j : ℤ) - 1) < (p : ℝ) ^ (-(j : ℤ)) :=
-    (zpow_lt_zpow_iff_right₀ (one_lt_p (p := p))).2 (by omega)
+    (zpow_lt_zpow_iff_right₀ (one_lt_natCast_p (p := p))).2 (by omega)
   exact hlt.not_ge hle
 
 /-- The defining relation `T U = p` of the annular coefficient ring. -/

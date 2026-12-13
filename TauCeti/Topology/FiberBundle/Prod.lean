@@ -11,9 +11,13 @@ public import Mathlib.Topology.FiberBundle.Constructions
 # The fibrewise product as a closed relation
 
 The total space of a fibrewise product has the topology induced from the product of total
-spaces, so each of its two components depends continuously on a vector. Its image consists
-exactly of pairs with equal base points. Over a Hausdorff base this gives a closed embedding,
-useful for properness of bundle actions.
+spaces, so a map into it is continuous exactly when its two components are
+(`FiberBundle.Prod.continuous_iff`); for a sum `Trivial B F₁ ×ᵇ E₂` with a trivial bundle, the
+trivial component may be read as a map to `F₁` (`FiberBundle.Prod.continuous_trivial_prod_iff`).
+Each component depends continuously on a vector. Its image consists exactly of pairs with equal
+base points. Over a Hausdorff base this gives a closed embedding, useful for properness of bundle
+actions. The induced topology also gives `Continuous.whitneySum_exchange` for exchanges of
+fibrewise products.
 -/
 
 public section
@@ -57,6 +61,57 @@ theorem isEmbedding_diag :
   simp only [Prod.mk.injEq, TotalSpace.mk_inj] at h
   rcases h with ⟨rfl, rfl⟩
   rfl
+
+/-- **Continuity into a fibrewise product**: a map into the total space of `E₁ ×ᵇ E₂` is continuous
+exactly when its two components, read in the total spaces of `E₁` and `E₂`, are. -/
+theorem continuous_iff {Z : Type*} [TopologicalSpace Z]
+    {f : Z → TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)} :
+    Continuous f ↔ Continuous (fun z ↦ (⟨(f z).proj, (f z).snd.1⟩ : TotalSpace F₁ E₁)) ∧
+      Continuous (fun z ↦ (⟨(f z).proj, (f z).snd.2⟩ : TotalSpace F₂ E₂)) :=
+  (isInducing_diag F₁ E₁ F₂ E₂).continuous_iff.trans continuous_prodMk
+
+/-- **Continuity into a sum with a trivial bundle**: a map into the total space of
+`Trivial B F₁ ×ᵇ E₂` is continuous exactly when its base point and its trivial component are
+continuous and its second component, read in the total space of `E₂`, is. -/
+theorem continuous_trivial_prod_iff [TopologicalSpace B] [TopologicalSpace F₁] {Z : Type*}
+    [TopologicalSpace Z] {f : Z → TotalSpace (F₁ × F₂) (Trivial B F₁ ×ᵇ E₂)} :
+    Continuous f ↔ Continuous (fun z ↦ (f z).proj) ∧ Continuous (fun z ↦ (f z).snd.1) ∧
+      Continuous (fun z ↦ (⟨(f z).proj, (f z).snd.2⟩ : TotalSpace F₂ E₂)) := by
+  rw [continuous_iff, (Trivial.isInducing_toProd B F₁).continuous_iff, continuous_prodMk, and_assoc]
+  simp only [Function.comp_apply, TotalSpace.toProd, Equiv.coe_fn_mk]
+
+section
+
+variable {X FE FA FC FV FW : Type*}
+  {D A C V' W : X → Type*}
+  [TopologicalSpace (TotalSpace FE D)] [TopologicalSpace (TotalSpace FA A)]
+  [TopologicalSpace (TotalSpace FC C)] [TopologicalSpace (TotalSpace FV V')]
+  [TopologicalSpace (TotalSpace FW W)]
+
+/-- Unpack the second summand using `g`, then pair its first component with the original first
+summand and apply `f`. This exchange is continuous for the Whitney sum topologies. -/
+theorem _root_.Continuous.whitneySum_exchange
+    {f : ∀ x, D x × A x → V' x} {g : ∀ x, W x → D x × C x}
+    (hf : Continuous (fun p : TotalSpace (FE × FA) (D ×ᵇ A) ↦
+      TotalSpace.mk' FV p.proj (f p.proj p.snd)))
+    (hg : Continuous (fun p : TotalSpace FW W ↦
+      TotalSpace.mk' (FE × FC) (E := D ×ᵇ C) p.proj (g p.proj p.snd))) :
+    Continuous (fun p : TotalSpace (FA × FW) (A ×ᵇ W) ↦
+      TotalSpace.mk' (FC × FV) (E := C ×ᵇ V') p.proj
+        ((g p.proj p.snd.2).2, f p.proj ((g p.proj p.snd.2).1, p.snd.1))) := by
+  let q (p : TotalSpace (FA × FW) (A ×ᵇ W)) : TotalSpace (FE × FC) (D ×ᵇ C) :=
+    ⟨p.proj, g p.proj p.snd.2⟩
+  have hp := (FiberBundle.Prod.isInducing_diag FA A FW W).continuous
+  have hq : Continuous q := hg.comp (continuous_snd.comp hp)
+  have hparts := (FiberBundle.Prod.isInducing_diag FE D FC C).continuous.comp hq
+  have hpair : Continuous (fun p : TotalSpace (FA × FW) (A ×ᵇ W) ↦
+      TotalSpace.mk' (FE × FA) (E := D ×ᵇ A) p.proj ((q p).snd.1, p.snd.1)) :=
+    (FiberBundle.Prod.isInducing_diag FE D FA A).continuous_iff.2
+      ((continuous_fst.comp hparts).prodMk (continuous_fst.comp hp))
+  exact (FiberBundle.Prod.isInducing_diag FC C FV V').continuous_iff.2
+    ((continuous_snd.comp hparts).prodMk (hf.comp hpair))
+
+end
 
 /-- The first component of a vector of a fibrewise product, as a point of the first bundle,
 depends continuously on the vector. -/

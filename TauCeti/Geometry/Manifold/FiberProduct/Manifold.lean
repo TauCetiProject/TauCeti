@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.FiberProduct.Local
 import TauCeti.Geometry.Manifold.Gluing.Basic
 import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.Immersion.Diffeomorph
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -31,6 +34,15 @@ tangent vector of the fibre product is determined by its two components
 every such pair arises (`TauCeti.exists_mfderiv_eq_of_transverseFiberProduct`).
 The existence-only form is
 `TauCeti.exists_isManifold_transverseFiberProduct_isSmoothEmbedding`.
+
+Transversality at a single pair already forces `dim N ≤ dim X + dim Y`
+(`TauCeti.finrank_le_add_finrank_of_transverse`), so on a nonempty fibre product the model
+dimension `dim X + dim Y - dim N` is an exact difference and is the dimension of each tangent
+image (`TauCeti.finrank_range_mfderiv_coe_transverseFiberProduct_add_finrank`). The smooth
+structure is unique: any atlas, with any model, for which the inclusion is an immersion is
+diffeomorphic to the chosen one by the identity
+(`TauCeti.exists_diffeomorph_transverseFiberProduct_apply_eq_self`). In particular it does not
+depend on the target charts used to build it.
 The embedding gives the smooth universal property via
 `Manifold.IsSmoothEmbedding.contMDiff_iff_comp`: a map into the fibre product is smooth
 exactly when both component maps are smooth. In particular both projections are smooth.
@@ -39,7 +51,8 @@ No Hausdorff or countability assumptions are used, and the fibre product may be 
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer (2013),
-  Theorem 6.30 (transverse preimages), applied to the diagonal in `N × N`.
+  Theorem 6.30 (transverse preimages), applied to the diagonal in `N × N`, and
+  Theorem 5.31 (uniqueness of the smooth structure on an embedded submanifold).
 -/
 
 public section
@@ -81,6 +94,25 @@ private theorem isOpenEmbedding_fiberProductPatchInclusion (hf : Continuous f) (
       continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
       continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
   exact hU.isOpenEmbedding_subtypeVal.comp e.isOpenEmbedding
+
+/-- Transversality of `f` and `g` at a single pair forces `dim N ≤ dim X + dim Y`: the
+tangent space of `N` is the sum of two images of dimensions at most `dim X` and `dim Y`. -/
+theorem finrank_le_add_finrank_of_transverse [FiniteDimensional ℝ EX] [FiniteDimensional ℝ EY]
+    {p : X × Y}
+    (h : (mfderiv IX IN f p.1).range ⊔
+      (((tangentSpaceCast IN (g p.2) (f p.1)).toContinuousLinearMap).comp
+        (mfderiv IY IN g p.2)).range = ⊤) :
+    finrank ℝ EN ≤ finrank ℝ EX + finrank ℝ EY := by
+  have hsum := Submodule.finrank_add_le_finrank_add_finrank (mfderiv IX IN f p.1).range
+    (((tangentSpaceCast IN (g p.2) (f p.1)).toContinuousLinearMap).comp
+      (mfderiv IY IN g p.2)).range
+  rw [h, finrank_top, finrank_tangentSpace] at hsum
+  have hX := LinearMap.finrank_range_le (mfderiv IX IN f p.1).toLinearMap
+  have hY := LinearMap.finrank_range_le
+    ((((tangentSpaceCast IN (g p.2) (f p.1)).toContinuousLinearMap).comp
+      (mfderiv IY IN g p.2)).toLinearMap)
+  rw [finrank_tangentSpace] at hX hY
+  omega
 
 variable [IsManifold IX n X] [IsManifold IY n Y]
   [IX.Boundaryless] [IY.Boundaryless] [IN.Boundaryless]
@@ -150,7 +182,7 @@ theorem exists_isManifold_transverseFiberProduct_isSmoothEmbedding (hn : 1 ≤ n
   obtain ⟨a, q, rfl⟩ := hcover p
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hn)
   have hinc : (Subtype.val : P → X × Y) ∘ ι a = (Subtype.val : U a → X × Y) := rfl
-  have hrange := (hlocal a q).range_mfderiv_comp (K := IX.prod IY)
+  have hrange := (hlocal a q).range_mfderiv_comp (I' := IX.prod IY)
     (g := (Subtype.val : P → X × Y)) hn0
   rw [hinc] at hrange
   rw [← hrange]
@@ -260,5 +292,41 @@ theorem eq_zero_of_mfderiv_transverseFiberProduct :
   rw [hval.mfderiv_fst_apply] at h₁
   rw [hval.mfderiv_snd_apply] at h₂
   exact Prod.ext h₁ h₂
+
+/-- The tangent image of the transverse fibre product at each point has dimension
+`dim X + dim Y - dim N`, and the subtraction is exact: adding `dim N` gives `dim X + dim Y`. -/
+theorem finrank_range_mfderiv_coe_transverseFiberProduct_add_finrank :
+    letI := transverseFiberProductChartedSpace hn hf hg htrans
+    ∀ p : {p : X × Y // f p.1 = g p.2},
+      finrank ℝ (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ)
+          (IX.prod IY) (Subtype.val : {p : X × Y // f p.1 = g p.2} → X × Y) p).range +
+        finrank ℝ EN = finrank ℝ EX + finrank ℝ EY := by
+  let := transverseFiberProductChartedSpace hn hf hg htrans
+  intro p
+  have hinj := (isSmoothEmbedding_coe_transverseFiberProduct hn hf hg htrans).isImmersion
+    |>.mfderiv_injective (ne_of_gt (lt_of_lt_of_le zero_lt_one hn)) p
+  rw [LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_fin_fun]
+  have := finrank_le_add_finrank_of_transverse (htrans p.val p.property)
+  omega
+
+/-- **Uniqueness of the fibre-product structure.** Any atlas on the transverse fibre product,
+with any model, for which the inclusion into `X × Y` is a `C^n` immersion is `C^n`
+diffeomorphic to `TauCeti.transverseFiberProductChartedSpace` by the identity. In particular
+the smooth structure does not depend on the target charts used to construct it. The competing
+atlas `cs` is passed explicitly, so that both structures sit on the same subtype without a
+competing global instance. -/
+theorem exists_diffeomorph_transverseFiberProduct_apply_eq_self
+    {EP HP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+    {IP : ModelWithCorners ℝ EP HP} (cs : ChartedSpace HP {p : X × Y // f p.1 = g p.2})
+    (hcs : letI := cs
+      Manifold.IsImmersion IP (IX.prod IY) n (Subtype.val : {p : X × Y // f p.1 = g p.2} → X × Y)) :
+    ∃ e : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _
+      𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) IP
+      {p : X × Y // f p.1 = g p.2} _ (transverseFiberProductChartedSpace hn hf hg htrans)
+      {p : X × Y // f p.1 = g p.2} _ cs n,
+      ∀ x, e x = x := by
+  let := transverseFiberProductChartedSpace hn hf hg htrans
+  exact ChartedSpace.exists_diffeomorph_apply_eq_self _ cs
+    (isSmoothEmbedding_coe_transverseFiberProduct hn hf hg htrans).isImmersion hcs
 
 end TauCeti

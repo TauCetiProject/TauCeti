@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Presentation.Basic
 public import TauCeti.LinearAlgebra.Dual.FiniteProjective
-public import TauCeti.LinearAlgebra.Dual.Opposite
+public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 public import TauCeti.Algebra.Module.AuslanderReiten.Morphism
 public import Mathlib.Algebra.Exact.Basic
 
@@ -96,7 +96,7 @@ theorem rightTransposeMap_mk (Q : FiniteProjectivePresentation N)
     (g : P.P₁ →ₗ[Aᵐᵒᵖ] A) :
     Q.rightTransposeMap P φ (Submodule.Quotient.mk g) =
       Submodule.Quotient.mk (g ∘ₗ φ.τ₁.hom) := by
-  simp only [rightTransposeMap, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [rightTransposeMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [rightTransposeEquiv_mk, AuslanderReitenTranspose.map_mk (p := Q.p) (q := P.p),
     rightTransposeEquiv_symm_mk]
   congr 1

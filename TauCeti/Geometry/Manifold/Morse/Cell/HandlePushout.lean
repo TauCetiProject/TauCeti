@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Category.TopCat.Sphere
 public import TauCeti.AlgebraicTopology.Disk.Handle
 public import TauCeti.Geometry.Manifold.Morse.Cell.Attachment
+public import TauCeti.Geometry.Manifold.Morse.Cell.Comparison
 public import TauCeti.Topology.Category.TopCat.Pushout
 import Mathlib.CategoryTheory.Limits.Constructions.BinaryProducts
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
@@ -58,13 +59,19 @@ cores (`CategoryTheory.IsPushout.exists_coreAttachment_deformation`). So `M_{c+�
 equivalent, relative to the image of `M_{c-ε}`, to `M_{c-ε}` with one cell of dimension `k i`
 attached along each core sphere `s ↦ α i (s, 0)`. These attaching spheres are embedded in the level
 `f⁻¹(c - ε)`, pairwise disjoint, and each extends to the embedding `α i` of
-`∂𝔻 (k i) × 𝔻 (n - k i)` into that level.
+`∂𝔻 (k i) × 𝔻 (n - k i)` into that level. The core sphere `s ↦ α i (s, 0)` is the attaching map
+`s ↦ ψ i⁻¹(√ε • (s, 0))` of the cell of the chart `ψ i`
+(`OpenPartialHomeomorph.morseAttachingMap`): the handle homeomorphism divides the chart coordinates
+of the core by `√ε`. So the cores are attached exactly as in Milnor's cell attachment
+`TauCeti.morseCellAttachment` of the charts, and the handle attachment recovers it up to homotopy
+equivalence relative to the lower sublevel.
 
 ## Main results
 
 * `TauCeti.exists_isPushout_sublevel_handles`: for normal-form charts with disjoint sources around
   the critical points of a compact band `f⁻¹[c - ε, c + ε]`, the upper sublevel is the lower one
-  with the handles `𝔻 (k i) × 𝔻 (n - k i)` attached, as a pushout in `TopCat`.
+  with the handles `𝔻 (k i) × 𝔻 (n - k i)` attached, as a pushout in `TopCat`, along attaching
+  maps which restrict on the core spheres to the attaching maps of the cells of the charts.
 * `TauCeti.IsMorse.exists_isPushout_sublevel_handles`: **Milnor's handle attachment theorem** in
   pushout form, for a Morse function with a compact band around a critical value, with one handle
   of index `λ` at each critical point of index `λ` on the level.
@@ -78,9 +85,10 @@ attached along each core sphere `s ↦ α i (s, 0)`. These attaching spheres are
   critical points all have index `0`, crossing the level adds one disc `𝔻 n` for each of them as a
   new component.
 * `TauCeti.IsMorse.exists_coreAttachment_sublevel_deformation`: **Milnor's cell attachment theorem**
-  read off the handle attachment: `M_{c+ε}` deformation retracts onto the image of `M_{c-ε}` with
-  the cores of the handles attached along their core spheres, the image of the comparison map from
-  the cell attachment.
+  read off the handle attachment: the cores of the handles are attached along the attaching maps
+  of normalized Morse charts, and `M_{c+ε}` deformation retracts onto the image of `M_{c-ε}` with
+  the cores attached, the image of the comparison map from the Morse cell attachment
+  `TauCeti.morseCellAttachment` of the charts.
 
 ## References
 
@@ -109,7 +117,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- The pushout form of a handle attachment, from the handles `H i` with their homeomorphisms
 `e i` to `𝔻 (k i) × 𝔻 (n - k i)` and a homeomorphism `Φ` of `M` carrying `{f ≤ c + ε}` onto
-`{f ≤ c - ε} ∪ ⋃ᵢ H i`. -/
+`{f ≤ c - ε} ∪ ⋃ᵢ H i`. The attaching map of `H i` is the inverse of `e i` on the attaching region
+`∂𝔻 (k i) × 𝔻 (n - k i)`. -/
 private theorem isPushout_of_handles [Finite ι] [T2Space M] (hfc : Continuous f) (k : ι → ℕ)
     (Φ : M ≃ₜ M) (H : ι → Set M)
     (e : ∀ i, H i ≃ₜ TopCat.disk.{u} (k i) × TopCat.disk.{u} (n - k i))
@@ -135,7 +144,8 @@ private theorem isPushout_of_handles [Finite ι] [T2Space M] (hfc : Continuous f
       (∀ i, IsClosedEmbedding (α i)) ∧ Pairwise (Disjoint on fun i ↦ range (α i)) ∧
       (∀ i s, f (α i s : M) = c - ε) ∧
       (∀ i w, f (χ i w : M) = c + ε ↔ w.2 ∈ range (TopCat.diskBoundaryInclusion (n - k i))) ∧
-      ∀ x, (∀ i, x ∉ range (α i)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε) := by
+      (∀ x, (∀ i, x ∉ range (α i)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε)) ∧
+      ∀ i s, (α i s : M) = (e i).symm (TopCat.diskBoundaryInclusion (k i) s.1, s.2) := by
   -- The proof builds the three maps of the square from `e` and `Φ`, checks the hypotheses of
   -- `CategoryTheory.IsPushout.of_isClosedEmbedding` for the closed cover of `{f ≤ c + ε}` by
   -- `Φ⁻¹ {f ≤ c - ε}` and the compact handles `Φ⁻¹ (H i)`, and then reads off the levels.
@@ -174,7 +184,7 @@ private theorem isPushout_of_handles [Finite ι] [T2Space M] (hfc : Continuous f
     exact ⟨s, by rw [hα, hs, Homeomorph.symm_apply_apply]⟩
   -- The square commutes by construction: both ways round send `s` to `Φ⁻¹ (e i⁻¹ (s.1, s.2))`.
   refine ⟨α, χ, j, IsPushout.of_isClosedEmbedding (fun i ↦ rfl) ?_ (fun i ↦ ?_) ?_ ?_ ?_,
-    fun i ↦ ?_, fun i l hil ↦ ?_, fun i s ↦ ?_, fun i w ↦ ?_, fun x hx ↦ ?_⟩
+    fun i ↦ ?_, fun i l hil ↦ ?_, fun i s ↦ ?_, fun i w ↦ ?_, fun x hx ↦ ?_, hα⟩
   · -- The lower sublevel is closed, and `Φ⁻¹` carries it homeomorphically into `{f ≤ c + ε}`.
     have hcl (a : ℝ) : IsClosed {x | f x ≤ a} := isClosed_le hfc continuous_const
     rw [← (hcl (c + ε)).isClosedEmbedding_subtypeVal.of_comp_iff]
@@ -251,7 +261,9 @@ chart: there are attaching maps `α i : ∂𝔻 (k i) × 𝔻 (n - k i) → M_{c
 `TopCat`. The attaching maps are closed embeddings with pairwise disjoint images in the level
 `f⁻¹(c - ε)`. The level `f⁻¹(c + ε)` consists of the images of the tops
 `𝔻 (k i) × ∂𝔻 (n - k i)` of the handles and of the points of `f⁻¹(c - ε)` off the attaching
-regions. -/
+regions. On the core sphere `∂𝔻 (k i) × {0}`, the attaching map `α i` is the attaching map
+`s ↦ ψ i⁻¹(√ε • (s, 0))` of the cell of the chart `ψ i`
+(`OpenPartialHomeomorph.morseAttachingMap`). -/
 theorem exists_isPushout_sublevel_handles [Finite ι] (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     (ψ : ι → PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞)
     (hψ : Pairwise (Disjoint on fun i ↦ (ψ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
@@ -270,22 +282,38 @@ theorem exists_isPushout_sublevel_handles [Finite ι] (hfs : ContMDiff I 𝓘(�
       (∀ i, IsClosedEmbedding (α i)) ∧ Pairwise (Disjoint on fun i ↦ range (α i)) ∧
       (∀ i s, f (α i s : M) = c - ε) ∧
       (∀ i w, f (χ i w : M) = c + ε ↔ w.2 ∈ range (TopCat.diskBoundaryInclusion (n - k i))) ∧
-      ∀ x, (∀ i, x ∉ range (α i)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε) := by
-  obtain ⟨H, e, Φ, hH, hge, he, -, hΦ, hΦtop⟩ :=
+      (∀ x, (∀ i, x ∉ range (α i)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε)) ∧
+      ∀ i s, α i (s, diskCenter _) =
+        (ψ i).toOpenPartialHomeomorph.morseAttachingMap (hk i) hε.le
+          (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i))
+          (hf i) s := by
+  obtain ⟨H, e, Φ, hH, hge, he, -, hcore, hΦ, hΦtop⟩ :=
     exists_diffeomorph_sublevel_eq_union_handles hfs ψ hψ k hε hball hf hcompact hcrit
   -- Relabel the coordinates `{j | j < k i}` and `{j | k i ≤ j}` of each handle as `Fin (k i)` and
   -- `Fin (n - k i)`, carrying it to the standard discs `𝔻 (k i) × 𝔻 (n - k i)`.
   have hcard : ∀ i, Fintype.card {j : Fin n // ¬j.val < k i} = n - k i := fun i ↦ by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_fin_lt_of_le (hk i)]
-  refine isPushout_of_handles hfs.continuous k Φ.toHomeomorph H
-    (fun i ↦ (e i).trans <|
-      (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
-        (Fin.castLEquiv (hk i)).symm).closedBallHomeomorphDisk.{u}.prodCongr
-      (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
-        (Fintype.equivFinOfCardEq (hcard i))).closedBallHomeomorphDisk.{u})
-    (fun i l hil ↦ (hψ hil).mono (hH i) (hH l)) hge
-    (fun i x ↦ by simp [he]) hΦ fun x ↦ ?_
-  simp [hΦtop x]
+  set R := fun i ↦ (EuclideanSpace.finCastLEEquiv ℝ (hk i)).symm
+  set R' := fun i ↦ LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Fintype.equivFinOfCardEq (hcard i))
+  obtain ⟨α, χ, j, hP, hemb, hdisj, hlev, htop, hbot, hα⟩ :=
+    isPushout_of_handles hfs.continuous k Φ.toHomeomorph H
+      (fun i ↦ (e i).trans <|
+        (R i).closedBallHomeomorphDisk.{u}.prodCongr (R' i).closedBallHomeomorphDisk.{u})
+      (fun i l hil ↦ (hψ hil).mono (hH i) (hH l)) hge (fun i x ↦ by simp [he]) hΦ
+      fun x ↦ by simp [hΦtop x]
+  refine ⟨α, χ, j, hP, hemb, hdisj, hlev, htop, hbot, fun i s ↦ Subtype.ext ?_⟩
+  -- On the core sphere, undoing the relabelling gives the point `(s, 0)` of the core of the
+  -- handle, which `e i⁻¹` sends to the point of the cell with coordinates `√ε • (s, 0)`.
+  have hs : ((R i).closedBallHomeomorphDisk.{u}.prodCongr (R' i).closedBallHomeomorphDisk.{u}).symm
+      (TopCat.diskBoundaryInclusion (k i) s, diskCenter _) =
+        ((R i).closedBallHomeomorphDisk.symm (TopCat.diskBoundaryInclusion (k i) s),
+          ⟨0, mem_closedBall_self zero_le_one⟩) :=
+    Prod.ext (by simp [Homeomorph.prodCongr_symm]) (Subtype.ext (by simp))
+  refine Eq.trans ?_ (OpenPartialHomeomorph.coe_morseAttachingMap_apply _ _ (hk i) hε.le s).symm
+  simp only [hα, Homeomorph.symm_trans_apply, hs, hcore, OpenPartialHomeomorph.morseCellMap_def,
+    LinearIsometryEquiv.coe_closedBallHomeomorphDisk_symm_apply,
+    TauCeti.TopCat.coe_diskBoundaryInclusion_apply_down, R, LinearIsometryEquiv.symm_symm,
+    EuclideanSpace.sumComplEquivProd_symm_finCastLEEquiv]
 
 /-- **Milnor's handle attachment theorem, as a pushout** (Milnor, Remark 3.3). Let `f` be a Morse
 function on a Hausdorff manifold of dimension `m` whose band `f⁻¹[c - δ, c + δ]` is compact, for
@@ -319,16 +347,12 @@ theorem IsMorse.exists_isPushout_sublevel_handles (hf : IsMorse I f) {δ : ℝ} 
         (∀ p w, f (χ p w : M) = c + ε ↔ w.2 ∈ range
           (TopCat.diskBoundaryInclusion (Module.finrank ℝ E - manifoldMorseIndex I f p))) ∧
         ∀ x, (∀ p, x ∉ range (α p)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε) := by
-  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  exact ⟨ε, hε, hεδ, TauCeti.exists_isPushout_sublevel_handles hf.contMDiff ψ hψ _
-    (fun _ ↦ manifoldMorseIndex_le_finrank) hε (fun p ↦ (hψp p).2.2.2.1)
-    (fun p ↦ (hψp p).2.2.2.2)
-    (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
-      (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
-    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, (hψp _).1⟩⟩
+  obtain ⟨_, ε, hε, hεδ, ψ, hψ, -, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
+  obtain ⟨α, χ, j, hP, hemb, hdisj, hlev, htop, hbot, -⟩ :=
+    TauCeti.exists_isPushout_sublevel_handles hf.contMDiff ψ hψ _
+      (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf hband hcrit
+  exact ⟨ε, hε, hεδ, α, χ, j, hP, hemb, hdisj, hlev, htop, hbot⟩
 
 /-- **Milnor's handle attachment theorem, as a homeomorphism with a pushout** (Milnor, Theorem 3.2
 and Remark 3.3; Nicolaescu, Theorem 2.2.3 and Remark 2.2.5). Let `f` be a Morse function on a
@@ -448,60 +472,102 @@ theorem IsMorse.exists_homeomorph_sublevel_sum_of_manifoldMorseIndex_eq_zero (hf
 /-- **Milnor's cell attachment theorem, from the handle attachment** (Milnor, Theorem 3.2 and
 Remark 3.3). Let `f` be a Morse function on a Hausdorff manifold of dimension `m` whose band
 `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`, and write `M_a = {f ≤ a}` and `λ p` for the
-Morse index of `f` at a critical point `p`. Take the width `0 < ε ≤ δ` and the handle pushout
-square of `α p : ∂𝔻 (λ p) × 𝔻 (m - λ p) → M_{c-ε}`, `χ p : 𝔻 (λ p) × 𝔻 (m - λ p) → M_{c+ε}` and
+Morse index of `f` at a critical point `p`. Then for some width `0 < ε ≤ δ` there are normalized
+Morse charts `ψ p` at the critical points `p` on the level `f⁻¹(c)`, with pairwise disjoint sources,
+`ψ p p = 0`, the closed ball of radius `√ε` in their targets, and in which
+`f = c - Σ_{i < λ p} yᵢ² + Σ_{i ≥ λ p} yᵢ²`, and a handle pushout square of
+`α p : ∂𝔻 (λ p) × 𝔻 (m - λ p) → M_{c-ε}`, `χ p : 𝔻 (λ p) × 𝔻 (m - λ p) → M_{c+ε}` and
 `j : M_{c-ε} → M_{c+ε}` with all the properties of
-`TauCeti.IsMorse.exists_isPushout_sublevel_handles`; moreover `j` is a closed embedding. Let `Q` be
-obtained from `M_{c-ε}` by attaching one cell `𝔻 (λ p)` for each critical point `p` on the level
-`f⁻¹(c)`, along the restriction `s ↦ α p (s, 0)` of `α p` to the core sphere, as a pushout in
-`TopCat` with legs `j'` and `χ' p`. Then the comparison map `Φ : Q → M_{c+ε}` restricts to `j` on
-`M_{c-ε}` and sends the `p`-th cell onto the core `x ↦ χ p (x, 0)` of the `p`-th handle, so its
-image is the image of `j` together with the handle cores. It has a left inverse `g` such that
-`Φ ∘ g` is homotopic to the identity of `M_{c+ε}` relative to that image. So `M_{c+ε}` is homotopy
-equivalent, relative to the image of `M_{c-ε}` under `j`, to `M_{c-ε}` with one cell of dimension
-`λ p` attached at each `p`, along pairwise disjoint spheres embedded in the level `f⁻¹(c - ε)`,
-each with the neighbourhood `α p (∂𝔻 (λ p) × 𝔻 (m - λ p))` in that level. Indices `0` and `m` are
-included. -/
+`TauCeti.IsMorse.exists_isPushout_sublevel_handles`; moreover `j` is a closed embedding.
+
+On the core sphere `∂𝔻 (λ p) × {0}`, the attaching map `α p` is the attaching map
+`s ↦ ψ p⁻¹(√ε • (s, 0))` of the cell of the chart `ψ p`
+(`OpenPartialHomeomorph.morseAttachingMap`). So the cores of the handles are attached as in Milnor's
+cell attachment `TauCeti.morseCellAttachment`, the lower sublevel with one cell `𝔻 (λ p)` attached
+along the attaching map of each chart. The comparison map `Φ` from `TauCeti.morseCellAttachment` to
+`M_{c+ε}` restricts to `j` on `M_{c-ε}` and sends the `p`-th cell onto the core `x ↦ χ p (x, 0)`
+of the `p`-th handle, so its image is the image of `j` together with the handle cores. It has a
+left inverse `g` such that `Φ ∘ g` is homotopic to the identity of `M_{c+ε}` relative to that
+image. So `M_{c+ε}` is homotopy equivalent, relative to the image of `M_{c-ε}` under `j`, to the
+Morse cell attachment of the charts `ψ p`, whose attaching spheres are pairwise disjoint and
+embedded in the level `f⁻¹(c - ε)`, each with the neighbourhood `α p (∂𝔻 (λ p) × 𝔻 (m - λ p))` in
+that level. Indices `0` and `m` are included. -/
 theorem IsMorse.exists_coreAttachment_sublevel_deformation (hf : IsMorse I f) {δ : ℝ}
     (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
-    ∃ ε, 0 < ε ∧ ε ≤ δ ∧
-      ∃ (α : ∀ p : ↥(criticalPoints I f ∩ f ⁻¹' {c}),
-          TopCat.of (TopCat.diskBoundary.{u} (manifoldMorseIndex I f p) ×
-            TopCat.disk.{u} (Module.finrank ℝ E - manifoldMorseIndex I f p)) ⟶
-          TopCat.of {x | f x ≤ c - ε})
-        (χ : ∀ p : ↥(criticalPoints I f ∩ f ⁻¹' {c}),
-          TopCat.of (TopCat.disk.{u} (manifoldMorseIndex I f p) ×
-            TopCat.disk.{u} (Module.finrank ℝ E - manifoldMorseIndex I f p)) ⟶
-          TopCat.of {x | f x ≤ c + ε})
-        (j : TopCat.of {x | f x ≤ c - ε} ⟶ TopCat.of {x | f x ≤ c + ε}),
-        IsPushout (Sigma.desc α) (Limits.Sigma.map fun p ↦ TopCat.ofHom
-            ((TopCat.diskBoundaryInclusion (manifoldMorseIndex I f p)).hom.prodMap
-              (ContinuousMap.id _)))
-          j (Sigma.desc χ) ∧
-        (∀ p, IsClosedEmbedding (α p)) ∧ Pairwise (Disjoint on fun p ↦ range (α p)) ∧
-        (∀ p s, f (α p s : M) = c - ε) ∧
-        (∀ p w, f (χ p w : M) = c + ε ↔ w.2 ∈ range
-          (TopCat.diskBoundaryInclusion (Module.finrank ℝ E - manifoldMorseIndex I f p))) ∧
-        (∀ x, (∀ p, x ∉ range (α p)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε)) ∧
-        IsClosedEmbedding j ∧
-        ∀ (Q : TopCat.{u}) (j' : TopCat.of {x | f x ≤ c - ε} ⟶ Q)
-          (χ' : ∀ p : ↥(criticalPoints I f ∩ f ⁻¹' {c}),
-            TopCat.disk.{u} (manifoldMorseIndex I f p) ⟶ Q),
-          IsPushout (Sigma.desc fun p ↦ TopCat.ofHom ((ContinuousMap.id _).prodMk
-              (ContinuousMap.const _ (diskCenter _))) ≫ α p)
-            (Limits.Sigma.map fun p ↦ TopCat.diskBoundaryInclusion (manifoldMorseIndex I f p))
-            j' (Sigma.desc χ') →
-          ∃ (Φ : Q ⟶ TopCat.of {x | f x ≤ c + ε}) (g : C(TopCat.of {x | f x ≤ c + ε}, Q)),
-            j' ≫ Φ = j ∧
-            (∀ p, χ' p ≫ Φ = TopCat.ofHom
-              ((ContinuousMap.id _).prodMk (ContinuousMap.const _ (diskCenter _))) ≫ χ p) ∧
+    ∃ ε, ∃ hε : 0 < ε, ε ≤ δ ∧
+      ∃ ψ : ↥(criticalPoints I f ∩ f ⁻¹' {c}) →
+          PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) M
+            (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∞,
+        Pairwise (Disjoint on fun p ↦ (ψ p).source) ∧ (∀ p, ↑p ∈ (ψ p).source ∧ ψ p p = 0) ∧
+        ∃ (hball : ∀ p, closedBall 0 √ε ⊆ (ψ p).target)
+          (hψ : ∀ p, ∀ y ∈ (ψ p).source,
+            f y = c + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ p y i ^ 2)
+          (α : ∀ p : ↥(criticalPoints I f ∩ f ⁻¹' {c}),
+            TopCat.of (TopCat.diskBoundary.{u} (manifoldMorseIndex I f p) ×
+              TopCat.disk.{u} (Module.finrank ℝ E - manifoldMorseIndex I f p)) ⟶
+            TopCat.of {x | f x ≤ c - ε})
+          (χ : ∀ p : ↥(criticalPoints I f ∩ f ⁻¹' {c}),
+            TopCat.of (TopCat.disk.{u} (manifoldMorseIndex I f p) ×
+              TopCat.disk.{u} (Module.finrank ℝ E - manifoldMorseIndex I f p)) ⟶
+            TopCat.of {x | f x ≤ c + ε})
+          (j : TopCat.of {x | f x ≤ c - ε} ⟶ TopCat.of {x | f x ≤ c + ε}),
+          IsPushout (Sigma.desc α) (Limits.Sigma.map fun p ↦ TopCat.ofHom
+              ((TopCat.diskBoundaryInclusion (manifoldMorseIndex I f p)).hom.prodMap
+                (ContinuousMap.id _)))
+            j (Sigma.desc χ) ∧
+          (∀ p, IsClosedEmbedding (α p)) ∧ Pairwise (Disjoint on fun p ↦ range (α p)) ∧
+          (∀ p s, f (α p s : M) = c - ε) ∧
+          (∀ p w, f (χ p w : M) = c + ε ↔ w.2 ∈ range
+            (TopCat.diskBoundaryInclusion (Module.finrank ℝ E - manifoldMorseIndex I f p))) ∧
+          (∀ x, (∀ p, x ∉ range (α p)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε)) ∧
+          IsClosedEmbedding j ∧
+          (∀ p s, α p (s, diskCenter _) = (ψ p).toOpenPartialHomeomorph.morseAttachingMap
+            manifoldMorseIndex_le_finrank hε.le (inter_subset_left.trans (hball p)) (hψ p) s) ∧
+          ∃ (Φ : morseCellAttachment (fun p ↦ (ψ p).toOpenPartialHomeomorph)
+                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+                (fun p ↦ inter_subset_left.trans (hball p)) hψ ⟶
+              TopCat.of {x | f x ≤ c + ε})
+            (g : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment
+              (fun p ↦ (ψ p).toOpenPartialHomeomorph) (manifoldMorseIndex I f ·)
+              (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+              (fun p ↦ inter_subset_left.trans (hball p)) hψ)),
+            morseCellAttachmentIncl (fun p ↦ (ψ p).toOpenPartialHomeomorph)
+                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+                (fun p ↦ inter_subset_left.trans (hball p)) hψ ≫
+              Φ = j ∧
+            (∀ p, morseCellAttachmentCell (fun p ↦ (ψ p).toOpenPartialHomeomorph)
+                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+                (fun p ↦ inter_subset_left.trans (hball p)) hψ p ≫ Φ =
+              TopCat.ofHom ((ContinuousMap.id _).prodMk (ContinuousMap.const _ (diskCenter _))) ≫
+                χ p) ∧
             range Φ = range j ∪ ⋃ p, range (fun x ↦ χ p (x, diskCenter _)) ∧
             LeftInverse g Φ ∧ (ContinuousMap.id _).HomotopicRel (Φ.hom.comp g) (range Φ) := by
-  obtain ⟨ε, hε, hεδ, α, χ, j, hP, hemb, hdisj, hlev, htop, hbot⟩ :=
-    hf.exists_isPushout_sublevel_handles hδ hcompact
-  exact ⟨ε, hε, hεδ, α, χ, j, hP, hemb, hdisj, hlev, htop, hbot,
-    TopCat.isClosedEmbedding_of_isPushout_handles hP,
-    fun Q j' χ' hQ ↦ hP.exists_coreAttachment_deformation hQ⟩
+  obtain ⟨_, ε, hε, hεδ, ψ, hψ, hψ₀, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
+  obtain ⟨α, χ, j, hP, hemb, hdisj, hlev, htop, hbot, hcore⟩ :=
+    TauCeti.exists_isPushout_sublevel_handles hf.contMDiff ψ hψ _
+      (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf hband hcrit
+  have hball' (p : ↥(criticalPoints I f ∩ f ⁻¹' {c})) : closedBall 0 √ε ⊆ (ψ p).target :=
+    (hball p).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))
+  -- The handle cores are attached along the attaching maps of the charts, so the Morse cell
+  -- attachment is the pushout which attaches them.
+  have hQ := isPushout_morseCellAttachment (fun p ↦ (ψ p).toOpenPartialHomeomorph)
+    (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank)
+    (fun p ↦ inter_subset_left.trans (hball' p)) hψf hε.le
+  have hdesc : (Sigma.desc fun p ↦ TopCat.ofHom ((ContinuousMap.id _).prodMk
+      (ContinuousMap.const _ (diskCenter _))) ≫ α p) =
+      Sigma.desc fun p ↦ (ψ p).toOpenPartialHomeomorph.morseAttachingMap
+        manifoldMorseIndex_le_finrank hε.le (inter_subset_left.trans (hball' p)) (hψf p) :=
+    Sigma.hom_ext _ _ fun p ↦ by
+      rw [Sigma.ι_comp_desc, Sigma.ι_comp_desc]
+      refine ConcreteCategory.hom_ext _ _ fun s ↦ ?_
+      rw [ConcreteCategory.comp_apply, TopCat.ofHom_apply, ContinuousMap.prod_eval,
+        ContinuousMap.id_apply, ContinuousMap.const_apply]
+      exact hcore p s
+  rw [← hdesc] at hQ
+  exact ⟨ε, hε, hεδ, ψ, hψ, hψ₀, hball', hψf, α, χ, j, hP, hemb, hdisj,
+    hlev, htop, hbot, TopCat.isClosedEmbedding_of_isPushout_handles hP, hcore,
+    hP.exists_coreAttachment_deformation hQ⟩
 
 end HandlePushout
 

@@ -51,6 +51,8 @@ parts, and it gives the exponential maps, distances and volumes built from a met
   closed sets.
 * `TauCeti.exists_contMDiffRiemannianMetric_inner_eq_and_inner_mem_of_locallyFinite`: the same,
   for a metric which moreover satisfies a given convex fibrewise condition.
+* `TauCeti.of_forall_riemannianBundle`: to prove a statement about a σ-compact Hausdorff smooth
+  manifold, it suffices to prove it for an arbitrary smooth Riemannian metric on its tangent bundle.
 
 ## References
 
@@ -207,5 +209,20 @@ theorem exists_contMDiffRiemannianMetric_inner_eq_of_locallyFinite
     (fun _ _ _ ↦ mem_univ _) fun _ _ ↦ ⟨univ, Filter.univ_mem, g₀.inner,
       g₀.contMDiff.contMDiffOn, fun y _ ↦ ⟨⟨g₀.symm y, g₀.pos y⟩, mem_univ _⟩⟩
   exact ⟨g, hg⟩
+
+/-- **Reduction to an arbitrary smooth metric.** A σ-compact Hausdorff smooth manifold modelled on
+a finite-dimensional space carries a smooth Riemannian metric, so to prove a statement it suffices
+to prove it for an arbitrary smooth Riemannian metric on the tangent bundle. -/
+theorem of_forall_riemannianBundle {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M] {p : Prop}
+    (h : ∀ [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+      [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)], p) : p := by
+  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
+    (E := fun x : M ↦ TangentSpace I x)
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  exact h
 
 end TauCeti

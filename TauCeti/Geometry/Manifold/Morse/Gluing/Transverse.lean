@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Data.Set.Function
-import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
 # Half-open gluing charts into a transverse set
@@ -34,7 +34,7 @@ of compactified one-dimensional moduli spaces:
   trajectory from `q` to `r`, with `ind q = ind r + 1`, the pairs are the trajectories from `p` to
   `r` recorded on two levels, and the chart is the boundary chart of the compactified space of
   index-two trajectories at a broken trajectory
-  (`IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet`), whose boundary points
+  (see `TauCeti.Geometry.Manifold.Morse.Boundary.Gluing`), whose boundary points
   therefore come in pairs (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`).
 * **Morse–Smale pairs.** For `Z` the stable manifold of a critical point of a second
   pseudo-gradient, the chart is the boundary chart at a configuration breaking at the source of the
@@ -77,9 +77,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `IsMorseSmale.exists_homeomorph_Ico_of_isSliceChart`: the half-open gluing chart into a
   transverse set, also through the critical point `q`.
-* `IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet`: for consecutive
-  indices, a broken trajectory has a neighbourhood homeomorphic to `[0, δ)` among the unbroken
-  trajectories recorded on two levels.
 
 ## References
 
@@ -108,15 +105,12 @@ private theorem exists_pos_forall_mul_sq_lt_sq {n ε r₀ : ℝ} (hn : 0 ≤ n) 
     ∃ r₁, 0 < r₁ ∧ r₁ ≤ r₀ ∧ r₁ ≤ 1 ∧ ∀ u, 0 ≤ u → u ≤ r₁ * ε → n * u ^ 2 < ε ^ 2 := by
   set r₁ := min r₀ (1 / (n + 1))
   have hr₁ : 0 < r₁ := lt_min hr₀ (by positivity)
-  have hr₁n : n * (r₁ * ε) ^ 2 < ε ^ 2 := by
-    have h₁ : r₁ * (n + 1) ≤ 1 := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
-    have h₂ : 0 < r₁ * ε := mul_pos hr₁ hε
-    have h₃ : r₁ * ε * (n + 1) ≤ ε := by nlinarith
-    have h₄ : (r₁ * ε * (n + 1)) ^ 2 ≤ ε ^ 2 := pow_le_pow_left₀ (by positivity) h₃ 2
-    nlinarith [mul_pos h₂ h₂]
+  have h₁ : r₁ * (n + 1) ≤ 1 := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
   exact ⟨r₁, hr₁, min_le_left _ _, (min_le_right _ _).trans
     ((div_le_one (by positivity)).2 (by linarith)), fun u hu hu' ↦
-    lt_of_le_of_lt (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hu hu' 2) hn) hr₁n⟩
+    mul_sq_lt_sq_of_mul_add_one_le hn hu hε (by
+      nlinarith [mul_le_mul_of_nonneg_right hu' (by linarith : (0 : ℝ) ≤ n + 1),
+        mul_le_mul_of_nonneg_left h₁ hε.le])⟩
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **The box near the centre lies below a level.** Let `φ` be a Morse chart at `q`, where `f` is
@@ -140,6 +134,23 @@ private theorem MorseChart.exists_pos_forall_norm_lt_apply_lt {q : M} (φ : Mors
   refine ⟨ρc, hρc, fun z hu hv ↦ hρcW (?_ : WithLp.ofLp z ∈ _)⟩
   rw [← ball_prod_same]
   exact ⟨mem_ball_zero_iff.2 hu, mem_ball_zero_iff.2 hv⟩
+
+/-- Near a point on the exit face of the box, the exit time is close to `0`. -/
+private theorem eventually_splitExitTime_mem_Ioo {Y Eₛ Eᵤ : Type*} [TopologicalSpace Y]
+    [SeminormedAddCommGroup Eₛ] [SeminormedAddCommGroup Eᵤ] {Φ : Y → WithLp 2 (Eₛ × Eᵤ)} {y : Y}
+    {ε : ℝ} (hε : 0 < ε)
+    (hΦ : ContinuousAt Φ y) (hy : ‖(Φ y).snd‖ = ε) :
+    ∀ᶠ w in 𝓝 y, splitExitTime ε (Φ w) ∈ Ioo (-1 : ℝ) 1 := by
+  have hexit : ContinuousAt (fun w ↦ splitExitTime ε (Φ w)) y := by
+    simp only [splitExitTime_def]
+    refine (Real.continuousAt_log ?_).comp (continuousAt_const.div
+      ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ) ?_)
+    · rw [hy, div_self hε.ne']; exact one_ne_zero
+    · rw [hy]; exact hε.ne'
+  have hexit₀ : splitExitTime ε (Φ y) = 0 := by
+    rw [splitExitTime_def, hy, div_self hε.ne', Real.log_one]
+  exact hexit.eventually (Ioo_mem_nhds (show (-1 : ℝ) < splitExitTime ε (Φ y) by simp [hexit₀])
+    (show splitExitTime ε (Φ y) < 1 by simp [hexit₀]))
 
 namespace IsAdaptedPseudoGradient
 
@@ -209,6 +220,127 @@ private theorem exists_continuousOn_flow_inv (hX : IsAdaptedPseudoGradient f X)
     have : hom.symm ⟨_, hk⟩ = ⟨(t, w), ht, hw⟩ := hom.symm_apply_eq.2 (Subtype.ext rfl)
     simp only [hk, ↓reduceDIte, this]
 
+/-- The last property of `IsMorseSmale.exists_transverseGluingArc`: a trajectory near the broken
+one crosses the Morse box once, and its entrance and exit points form a gluing pair of small
+parameter, so it is reached by the gluing arc. -/
+private theorem eventually_exists_transverseGluingArc {hX : IsAdaptedPseudoGradient f X}
+    {p q a₁ y : M} {Z : Set M} {L : Submodule ℝ E} (hpq' : p ≠ q) (φ : MorseChart E f q)
+    {ε T₁ T₂ : ℝ} {y₁ y₂ : M}
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord ((mfderiv% φ.toChart y) (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    (hε : 0 < ε) (hε₂ : ∀ z : Fin (Module.finrank ℝ E) → ℝ, ‖z‖ ≤ 2 * ε →
+      φ.coord.symm z ∈ φ.toChart.target)
+    (hT₁ : hX.flow T₁ a₁ = y₁) (hT₂ : hX.flow T₂ y = y₂) (hfa₁ : f a₁ ∈ Ioo (f q) (f p))
+    (hA₁ : ∀ᶠ w in 𝓝 y₁, w ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < 2 * ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < ε ∧
+      (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0))
+    (hA₂ : ∀ᶠ w in 𝓝 y₂, w ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < 2 * ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < ε ∧
+      (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
+    (hy₁κ : Tendsto (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) (𝓝 y₁) (𝓝 0))
+    (hy₂κ : Tendsto (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) (𝓝 y₂) (𝓝 0))
+    {C : Set M} (hC : C ∈ 𝓝 y₂) {π : M → M}
+    (hπeq : ∀ t ∈ Icc (-1 : ℝ) 1, ∀ w ∈ C ∩ hX.flow (-T₂) ⁻¹' Z, π (hX.flow t w) = w)
+    (hCm : ∀ w ∈ C, (w ∈ φ.toChart.source ∧ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < 2 * ε) ∧
+      f w < f q ∧ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w))) ∈ Ioo (-1 : ℝ) 1)
+    {F₁ : Submodule ℝ E} {ι₁ : F₁ → M}
+    (hexh₁ : ∀ V ∈ 𝓝 0, ∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.unstableSet p → f w = f y₁ →
+      ∃ z ∈ V, ι₁ z = w)
+    {ι₂ : L → M}
+    (hexh₂ : ∀ V ∈ 𝓝 0, ∀ᶠ w in 𝓝 y₂, w ∈ hX.flow (-T₂) ⁻¹' Z → ∃ z ∈ V, ι₂ z = w)
+    {r₀ : ℝ} {g : ({i // ¬φ.weight i = 1} → ℝ) → {i // φ.weight i = 1} → ℝ}
+    {k : ({i // φ.weight i = 1} → ℝ) → {i // ¬φ.weight i = 1} → ℝ}
+    {e : Icc (0 : ℝ) r₀ ≃ₜ closure (splitGluingPairs ε r₀ g k)}
+    (he : ∀ p : closure (splitGluingPairs ε r₀ g k), (e.symm p : ℝ) = ‖p.val.1.snd‖ / ε)
+    (hexh : ∀ᶠ q' : F₁ × L in 𝓝 (0, 0),
+      (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart (ι₁ q'.1)))))
+        (φ.splitCoord (φ.coord (φ.toChart (ι₁ q'.1))))).snd ≠ 0 →
+      splitPassage ε (splitQuadraticFlow
+          (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart (ι₁ q'.1)))))
+          (φ.splitCoord (φ.coord (φ.toChart (ι₁ q'.1))))) =
+        splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart (ι₂ q'.2)))))
+          (φ.splitCoord (φ.coord (φ.toChart (ι₂ q'.2)))) →
+      (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart (ι₁ q'.1)))))
+          (φ.splitCoord (φ.coord (φ.toChart (ι₁ q'.1)))),
+        splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart (ι₂ q'.2)))))
+          (φ.splitCoord (φ.coord (φ.toChart (ι₂ q'.2))))) ∈ splitGluingPairs ε r₀ g k)
+    {r₁ : ℝ} (hr₁ : 0 < r₁) (hr₁r₀ : r₁ ≤ r₀)
+    (hsmall : ∀ u : ℝ, 0 ≤ u → u ≤ r₁ * ε → (Module.finrank ℝ E : ℝ) * u ^ 2 < ε ^ 2)
+    (hr₁ε : r₁ * ε ≤ ε) :
+    ∀ᶠ w : M × M in 𝓝 (hX.flow T₁ a₁, hX.flow T₂ y),
+      w.1 ∈ hX.flow.unstableSet p → f w.1 = f (hX.flow T₁ a₁) → hX.flow (-T₂) w.2 ∈ Z →
+      (∃ t, hX.flow t w.1 = w.2) →
+      ∃ s : Icc (0 : ℝ) r₁, (s : ℝ) < r₁ ∧
+        (∃ t, hX.flow t w.1 = φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
+          (e (inclusion (Icc_subset_Icc_right hr₁r₀) s)).val.1))) ∧
+        w.2 = π (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
+          (e (inclusion (Icc_subset_Icc_right hr₁r₀) s)).val.2))) := by
+  set Φ : M → WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) :=
+    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))
+  set Ψ : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) → M :=
+    fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))
+  have hκ : ∀ x, Tendsto (fun w ↦ ‖(Φ w).fst‖ * ‖(Φ w).snd‖) (𝓝 x) (𝓝 0) →
+      ∀ᶠ w in 𝓝 x, ‖(Φ w).fst‖ * ‖(Φ w).snd‖ / ε < r₁ * ε := fun x hx ↦ by
+    have h := hx.div_const ε
+    rw [zero_div] at h
+    exact h.eventually (gt_mem_nhds (mul_pos hr₁ hε))
+  have hκ₁ := hκ y₁ hy₁κ
+  have hκ₂ := hκ y₂ hy₂κ
+  obtain ⟨A₁, hA₁', A₂, hA₂', hA⟩ := mem_nhds_prod_iff.1 hexh
+  have hC' : ∀ᶠ w in 𝓝 y₂, w ∈ C := hC
+  rw [hT₁, hT₂]
+  filter_upwards [((hA₁.and hκ₁).and (hexh₁ A₁ hA₁')).prod_nhds
+    (((hA₂.and hκ₂).and (hexh₂ A₂ hA₂')).and hC')] with w hw hw1 hw1f hw2Z hwt
+  obtain ⟨⟨⟨⟨hw₁src, hw₁f0, hw₁f, hw₁s, hw₁q⟩, hκw₁⟩, hex₁⟩,
+    ⟨⟨⟨hw₂src, hw₂s0, hw₂s, hw₂f, hw₂q⟩, hκw₂⟩, hex₂⟩, hw₂C⟩ := hw
+  obtain ⟨t, ht⟩ := hwt
+  have hw2u : w.2 ∈ hX.flow.unstableSet p := ht ▸ (Flow.apply_mem_unstableSet_iff _ _).2 hw1
+  have hw2fq : f w.2 < f q := (hCm _ hw₂C).2.1
+  obtain ⟨b, hpb, hb, -⟩ := exists_mem_unstableSet_inter_stableSet_of_apply_flow_lt hX hw1
+    (t := t) (by rw [ht]; exact hw2fq) (by linarith [hfa₁.1, hfa₁.2])
+  -- Off the broken trajectory, the coordinate that vanishes on it does not vanish.
+  have hsnd₁ : (Φ w.1).snd ≠ 0 := fun h0 ↦ by
+    have hq2 : w.2 ∈ hX.flow.stableSet q :=
+      ht ▸ (Flow.apply_mem_stableSet_iff _ _).2 (hw₁q.2 h0)
+    have := Flow.le_of_mem_stableSet_of_antitone hq2
+      hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
+    linarith
+  have hfst₂ : (Φ w.2).fst ≠ 0 := fun h0 ↦
+    (Flow.disjoint_unstableSet hpq').ne_of_mem hw2u (hw₂q.2 h0) rfl
+  obtain ⟨hE, hEQ'⟩ := hX.splitPassage_splitEntryTime_eq_splitExitTime φ hφ hε hε₂ hw₁src
+    (norm_pos_iff.1 hw₁f0) hw₁f hsnd₁ hw₁s hw₂src (norm_pos_iff.1 hw₂s0) hw₂s hfst₂ hw₂f
+    (by linarith) (hsmall _ (by positivity) hκw₁.le) (by linarith)
+    (hsmall _ (by positivity) hκw₂.le)
+    (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpb hb) ht
+  obtain ⟨z₁, hz₁, hz₁w⟩ := hex₁ hw1 hw1f
+  obtain ⟨z₂, hz₂, hz₂w⟩ := hex₂ hw2Z
+  have hq := hA (mk_mem_prod hz₁ hz₂)
+  simp only [mem_ofPred_eq, hz₁w, hz₂w] at hq
+  have hEQ := hq (mem_splitPassage_source.1 hE).2.1 hEQ'
+  -- The pair is a point of the arc of small parameter.
+  set s₀ := e.symm ⟨_, subset_closure hEQ⟩ with hs₀def
+  have hs₀r₁ : (s₀ : ℝ) < r₁ := by
+    rw [hs₀def, he, div_lt_iff₀ hε, norm_snd_splitQuadraticFlow_splitEntryTime hε
+      (norm_pos_iff.1 hw₁f0)]
+    exact hκw₁
+  have hes : e (inclusion (Icc_subset_Icc_right hr₁r₀) ⟨(s₀ : ℝ), s₀.property.1, hs₀r₁.le⟩) =
+      ⟨_, subset_closure hEQ⟩ := by
+    rw [← e.apply_symm_apply ⟨_, subset_closure hEQ⟩, ← hs₀def]
+  refine ⟨⟨s₀, s₀.property.1, hs₀r₁.le⟩, hs₀r₁, ⟨splitEntryTime ε (Φ w.1), ?_⟩, ?_⟩
+  · simp only [hes]
+    exact hX.flow_splitEntryTime_of_norm_lt φ hφ hε hε₂ hw₁src hw₁f hw₁s
+  · have h₂ := hX.flow_splitExitTime_of_norm_lt φ hφ hε hε₂ hw₂src hw₂f hw₂s
+    simp only [hes]
+    have h₂' : Ψ (splitQuadraticFlow (splitExitTime ε (Φ w.2)) (Φ w.2)) =
+        hX.flow (splitExitTime ε (Φ w.2)) w.2 := h₂.symm
+    change w.2 = π (Ψ (splitQuadraticFlow (splitExitTime ε (Φ w.2)) (Φ w.2)))
+    rw [h₂', hπeq _ (Ioo_subset_Icc_self (hCm _ hw₂C).2.2) _ ⟨hw₂C, hw2Z⟩]
+
 /-- **The model gluing arc into a transverse set, on the manifold.** For a trajectory from `p`
 through `a₁` to `q`, with `ind p = ind q + 1`, and a set `Z` of dimension `n - ind q` flattened
 near a point `y ≠ q` of `W^u(q)` and transverse to `W^u(q)` there, there are points `flow T₁ a₁`
@@ -275,19 +407,10 @@ private theorem IsMorseSmale.exists_transverseGluingArc {hX : IsAdaptedPseudoGra
   have hy₂c : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y₂ ≠ 0 :=
     hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hqr hy₂
   have hΦc : ContinuousAt Φ y₂ := φ.continuousAt_splitCoord_coord_toChart hy₂φ
-  have hexit : ContinuousAt (fun w ↦ splitExitTime ε (Φ w)) y₂ := by
-    simp only [splitExitTime_def]
-    refine (Real.continuousAt_log ?_).comp (continuousAt_const.div
-      ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦc) ?_)
-    · rw [hy₂ε, div_self hε.ne']; exact one_ne_zero
-    · rw [hy₂ε]; exact hε.ne'
-  have hexit₀ : splitExitTime ε (Φ y₂) = 0 := by
-    rw [splitExitTime_def, hy₂ε, div_self hε.ne', Real.log_one]
   obtain ⟨C, hC, hCV, π, hπ, hπeq⟩ := hX.exists_continuousOn_flow_inv hf hφ' hZ' hy₂φ' hy₂Z hy₂.1
     hy₂c hdim htr' (inter_mem (inter_mem hV
       (hX.mdifferentiable.continuous.continuousAt.eventually (gt_mem_nhds hfy₂.2)))
-      (hexit.eventually (Ioo_mem_nhds (show (-1 : ℝ) < splitExitTime ε (Φ y₂) by simp [hexit₀])
-        (show splitExitTime ε (Φ y₂) < 1 by simp [hexit₀]))))
+      (eventually_splitExitTime_mem_Ioo hε hΦc hy₂ε))
   have hCm : ∀ w ∈ C, w ∈ V ∧ f w < f q ∧ splitExitTime ε (Φ w) ∈ Ioo (-1 : ℝ) 1 :=
     fun w hw ↦ ⟨(hCV hw).1.1, (hCV hw).1.2, (hCV hw).2⟩
   set R := (fun x : ℝ × M ↦ hX.flow x.1 x.2) '' (Icc (-1 : ℝ) 1 ×ˢ (C ∩ Z'))
@@ -433,63 +556,8 @@ private theorem IsMorseSmale.exists_transverseGluingArc {hX : IsAdaptedPseudoGra
     have hzz : z = z' := Prod.ext h1 (by
       rw [(mem_splitGluingPairs.1 hz).2.2.2.1, (mem_splitGluingPairs.1 hz').2.2.2.1, h1])
     exact inclusion_injective _ (e.injective (Subtype.ext hzz))
-  · -- A trajectory near the broken one crosses the box once; its entrance and exit points form a
-    -- gluing pair of small parameter.
-    have hκ : ∀ x, Tendsto (fun w ↦ ‖(Φ w).fst‖ * ‖(Φ w).snd‖) (𝓝 x) (𝓝 0) →
-        ∀ᶠ w in 𝓝 x, ‖(Φ w).fst‖ * ‖(Φ w).snd‖ / ε < r₁ * ε := fun x hx ↦ by
-      have h := hx.div_const ε
-      rw [zero_div] at h
-      exact h.eventually (gt_mem_nhds (mul_pos hr₁ hε))
-    have hκ₁ := hκ y₁ hy₁κ
-    have hκ₂ := hκ y₂ hy₂κ
-    obtain ⟨A₁, hA₁', A₂, hA₂', hA⟩ := mem_nhds_prod_iff.1 hexh
-    have hC' : ∀ᶠ w in 𝓝 y₂, w ∈ C := hC
-    rw [hT₁, hT₂]
-    filter_upwards [((hA₁.and hκ₁).and (hexh₁ A₁ hA₁')).prod_nhds
-      (((hA₂.and hκ₂).and (hexh₂ A₂ hA₂')).and hC')] with w hw hw1 hw1f hw2Z hwt
-    obtain ⟨⟨⟨⟨hw₁src, hw₁f0, hw₁f, hw₁s, hw₁q⟩, hκw₁⟩, hex₁⟩,
-      ⟨⟨⟨hw₂src, hw₂s0, hw₂s, hw₂f, hw₂q⟩, hκw₂⟩, hex₂⟩, hw₂C⟩ := hw
-    obtain ⟨t, ht⟩ := hwt
-    have hw2u : w.2 ∈ hX.flow.unstableSet p := ht ▸ (Flow.apply_mem_unstableSet_iff _ _).2 hw1
-    have hw2fq : f w.2 < f q := (hCm _ hw₂C).2.1
-    obtain ⟨b, hpb, hb, -⟩ := exists_mem_unstableSet_inter_stableSet_of_apply_flow_lt hX hw1
-      (t := t) (by rw [ht]; exact hw2fq) (by linarith [hfa₁.1, hfa₁.2])
-    -- Off the broken trajectory, the coordinate that vanishes on it does not vanish.
-    have hsnd₁ : (Φ w.1).snd ≠ 0 := fun h0 ↦ by
-      have hq2 : w.2 ∈ hX.flow.stableSet q :=
-        ht ▸ (Flow.apply_mem_stableSet_iff _ _).2 (hw₁q.2 h0)
-      have := Flow.le_of_mem_stableSet_of_antitone hq2
-        hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
-      linarith
-    have hfst₂ : (Φ w.2).fst ≠ 0 := fun h0 ↦
-      (Flow.disjoint_unstableSet hpq').ne_of_mem hw2u (hw₂q.2 h0) rfl
-    obtain ⟨hE, hEQ'⟩ := hX.splitPassage_splitEntryTime_eq_splitExitTime φ hφ hε hε₂ hw₁src
-      (norm_pos_iff.1 hw₁f0) hw₁f hsnd₁ hw₁s hw₂src (norm_pos_iff.1 hw₂s0) hw₂s hfst₂ hw₂f
-      (by linarith) (hsmall _ (by positivity) hκw₁.le) (by linarith)
-      (hsmall _ (by positivity) hκw₂.le)
-      (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpb hb) ht
-    obtain ⟨z₁, hz₁, hz₁w⟩ := hex₁ hw1 hw1f
-    obtain ⟨z₂, hz₂, hz₂w⟩ := hex₂ hw2Z
-    have hq := hA (mk_mem_prod hz₁ hz₂)
-    simp only [mem_ofPred_eq, hz₁w, hz₂w] at hq
-    have hEQ := hq (mem_splitPassage_source.1 hE).2.1 hEQ'
-    -- The pair is a point of the arc of small parameter.
-    set s₀ := e.symm ⟨_, subset_closure hEQ⟩ with hs₀def
-    have hs₀r₁ : (s₀ : ℝ) < r₁ := by
-      rw [hs₀def, he, div_lt_iff₀ hε, norm_snd_splitQuadraticFlow_splitEntryTime hε
-        (norm_pos_iff.1 hw₁f0)]
-      exact hκw₁
-    have hes : e (inclusion (Icc_subset_Icc_right hr₁r₀) ⟨(s₀ : ℝ), s₀.property.1, hs₀r₁.le⟩) =
-        ⟨_, subset_closure hEQ⟩ := by
-      rw [← e.apply_symm_apply ⟨_, subset_closure hEQ⟩, ← hs₀def]
-    refine ⟨⟨s₀, s₀.property.1, hs₀r₁.le⟩, hs₀r₁, ⟨splitEntryTime ε (Φ w.1), ?_⟩, ?_⟩
-    · simp only [hBdef, hcdef, hes]
-      exact hX.flow_splitEntryTime_of_norm_lt φ hφ hε hε₂ hw₁src hw₁f hw₁s
-    · have h₂ := hX.flow_splitExitTime_of_norm_lt φ hφ hε hε₂ hw₂src hw₂f hw₂s
-      simp only [hBdef, hcdef, hes]
-      have h₂' : Ψ (splitQuadraticFlow (splitExitTime ε (Φ w.2)) (Φ w.2)) =
-          hX.flow (splitExitTime ε (Φ w.2)) w.2 := h₂.symm
-      rw [h₂', hπeq _ (Ioo_subset_Icc_self (hCm _ hw₂C).2.2) _ ⟨hw₂C, hw2Z⟩]
+  · exact eventually_exists_transverseGluingArc hpq' φ hφ hε hε₂ hT₁ hT₂ hfa₁ hA₁ hA₂ hy₁κ hy₂κ
+      hC hπeq hCm hexh₁ hexh₂ he hexh hr₁ hr₁r₀ hsmall hr₁ε
 
 /-- **From a gluing arc to a half-open chart.** Let `a₁` be a point of a trajectory from `p` to
 `q ≠ p`, `y` a point, `Z` a set, and `B` a continuous arc in `M × M` starting at
@@ -1233,122 +1301,6 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_isSliceChart {hX : IsAdaptedPseudo
         rw [Flow.map_add, ht, hss', ← ht', Flow.map_neg_apply_map])
   exact exists_homeomorph_Ico_of_gluingArc hpq' ha₁ hδ hfa₁.1 hfy₁.1 hfyq hBc hB₀ hBS
     hBq hBinj' hBfwd
-
-/-- **The level cut of a stable manifold at a broken trajectory.** For a point `a₂` of a
-trajectory from `q` to `r`, with `ind q = ind r + 1`, the level cut `W^s(r) ∩ {f = f a₂}` is
-flattened near `a₂` by a chart of the maximal atlas onto a subspace of dimension `n - ind q`, and
-is transverse to `W^u(q)` at `a₂`. -/
-private theorem IsMorseSmale.exists_isSliceChart_stableSet_inter_level
-    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    {q r a₂ : M}
-    (hqr : manifoldMorseIndex 𝓘(ℝ, E) f q = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
-    (ha₂ : a₂ ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) :
-    ∃ (L : Submodule ℝ E) (φZ : OpenPartialHomeomorph M E),
-      φZ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧
-      IsSliceChart φZ (L : Set E) (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) ∧ a₂ ∈ φZ.source ∧
-      Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E) f q = Module.finrank ℝ E ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) a₂) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet q) a₂) = ⊤ := by
-  have hqr' : q ≠ r := by rintro rfl; omega
-  -- The level cut is the level slice of the invariant set `W^s(r)` at `a₂`, where `df ≠ 0`.
-  obtain ⟨L, φr, -, ha₂φr, hφr, hSr⟩ :=
-    hX.exists_isSliceChart_stableSet (hX.mfderiv_eq_zero_of_mem_stableSet ha₂.2) ha₂.2
-  have hB := hX.isBottAdaptedPseudoGradient
-  have hTr : IsInvariant hB.flow (hX.flow.stableSet r) :=
-    hX.isBottAdaptedPseudoGradient_flow ▸ hX.flow.isInvariant_stableSet r
-  have hy0 := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hqr' ha₂
-  set T := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet r) a₂) with hTdef
-  set U := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet q) a₂)
-  -- `df` is `df_{a₂}` read on `E`, which is `TangentSpace 𝓘(ℝ, E) a₂` only by definition, so `rw`
-  -- cannot pass between `mvfderiv` and `df`; the `change` below restates `hspan` across this.
-  set df : E →ₗ[ℝ] ℝ := (mvfderiv 𝓘(ℝ, E) f a₂).toLinearMap
-  set v₀ : E := X a₂
-  have hXT : v₀ ∈ T := Submodule.subset_span
-    (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_stableSet r) ha₂.2)
-  have hXU : v₀ ∈ U := Submodule.subset_span
-    (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_unstableSet q) ha₂.1)
-  have hdf : df v₀ ≠ 0 := (hX.mvfderiv_apply_lt_zero a₂ hy0).ne
-  set K : Submodule ℝ E := LinearMap.ker df with hKdef
-  have hlevel : {x | f x = f a₂} = f ⁻¹' {f a₂} := by ext; simp
-  obtain ⟨φZ, ha₂φZ, hφZ, hZ⟩ := hB.exists_isSliceChart_inter_level_of_isInvariant hf.contMDiff
-    hTr ha₂.2 hy0 hφr ha₂φr hSr rfl
-  have hspan := hB.span_mtangentConeAt_inter_level_of_isInvariant hf.contMDiff hTr ha₂.2 hy0 hφr
-    ha₂φr hSr rfl
-  rw [hlevel] at hZ hspan
-  -- It has dimension `n - ind q`: cutting `W^s(r)` by the transverse hyperplane `ker df`.
-  have hdim : Module.finrank ℝ ↥(T ⊓ (mvfderiv 𝓘(ℝ, E) f a₂).ker) +
-      manifoldMorseIndex 𝓘(ℝ, E) f q = Module.finrank ℝ E := by
-    have hcut := hB.finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant hTr ha₂.2 hy0
-    have hT := hX.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex ha₂.2
-    rw [← hTdef] at hT hcut
-    omega
-  -- Read the kernel of the differential on `E` (see `df`).
-  rw [← hTdef] at hspan
-  change _ = T ⊓ K at hspan
-  -- It is transverse to `W^u(q)`: a tangent vector of `W^s(r)` is a vector of the cut plus a
-  -- multiple of `X a₂`, which is tangent to `W^u(q)`.
-  have htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-      (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) a₂) ⊔ U = ⊤ := by
-    rw [hspan]
-    refine top_unique ((h.span_mtangentConeAt_sup_eq_top ha₂).symm.le.trans
-      (sup_le (le_sup_right) fun v hv ↦ ?_))
-    have hv' : v - (df v / df v₀) • v₀ ∈ T ⊓ K := by
-      refine Submodule.mem_inf.2 ⟨T.sub_mem hv (T.smul_mem _ hXT), ?_⟩
-      rw [hKdef, LinearMap.mem_ker, map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hdf,
-        sub_self]
-    exact Submodule.mem_sup.2 ⟨_, hv', _, U.smul_mem _ hXU, sub_add_cancel _ _⟩
-  exact ⟨_, φZ, hφZ, hZ, ha₂φZ, hdim, htr⟩
-
-/-- **Gluing at a broken trajectory.** Let `X` be a Morse–Smale adapted pseudo-gradient for a
-Morse function `f` on a compact manifold, and `p`, `q`, `r` critical points of consecutive indices
-`ind p = ind q + 1 = ind r + 2`. Record trajectories from `p` to `r` by their points on two levels:
-take a point `a₁` of a trajectory from `p` to `q` and a point `a₂` of a trajectory from `q` to `r`,
-and let `S` be the set of pairs `(w₁, w₂)` of points of one trajectory from `p` to `r` with
-`f w₁ = f a₁` and `f w₂ = f a₂`. Then the broken trajectory `(a₁, a₂)` has a neighbourhood `N` in
-`S ∪ {(a₁, a₂)}` homeomorphic to a half-open interval `[0, δ)`, with `(a₁, a₂)` corresponding to
-`0`.
-
-So the broken trajectories are endpoints of the compactified space of index-two trajectories
-recorded on two levels, and every broken trajectory is a limit of unbroken ones. This is the case
-of `IsMorseSmale.exists_homeomorph_Ico_of_isSliceChart` in which the transverse set is the level
-cut `W^s(r) ∩ {f = f a₂}`. -/
-theorem IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet
-    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    {p q r a₁ a₂ : M}
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
-    (hqr : manifoldMorseIndex 𝓘(ℝ, E) f q = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
-    (ha₁ : a₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
-    (ha₂ : a₂ ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) :
-    ∃ (N : Set (M × M)) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × M) = (a₁, a₂) ∧
-      N ⊆ insert (a₁, a₂) {w | w.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r ∧
-        f w.1 = f a₁ ∧ f w.2 = f a₂ ∧ ∃ t, hX.flow t w.1 = w.2} ∧
-      N ∈ 𝓝[insert (a₁, a₂) {w | w.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r ∧
-        f w.1 = f a₁ ∧ f w.2 = f a₂ ∧ ∃ t, hX.flow t w.1 = w.2}] (a₁, a₂) := by
-  -- The transverse set is the level cut `W^s(r) ∩ {f = f a₂}`.
-  obtain ⟨L, φZ, hφZ, hZ, ha₂φZ, hdim, htr⟩ :=
-    h.exists_isSliceChart_stableSet_inter_level hf hqr ha₂
-  obtain ⟨N, δ, hδ, e, he₀, hN, hNw⟩ :=
-    h.exists_homeomorph_Ico_of_isSliceChart hf hpq ha₁ ha₂.1 hφZ hZ ha₂φZ ⟨ha₂.2, rfl⟩ hdim
-      htr
-  -- The recorded points of `W^u(p) ∩ Z` are the pairs of points of trajectories from `p` to `r`.
-  have hS : {w : M × M | w.2 ∈ hX.flow.unstableSet p ∩ (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) ∧
-      f w.1 = f a₁ ∧ ∃ t, hX.flow t w.1 = w.2} =
-      {w | w.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r ∧
-        f w.1 = f a₁ ∧ f w.2 = f a₂ ∧ ∃ t, hX.flow t w.1 = w.2} := by
-    ext w
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff]
-    constructor
-    · rintro ⟨⟨hu, hs, hw2⟩, hw1, t, ht⟩
-      rw [← ht] at hu hs
-      exact ⟨⟨(Flow.apply_mem_unstableSet_iff _ _).1 hu, (Flow.apply_mem_stableSet_iff _ _).1 hs⟩,
-        hw1, hw2, t, ht⟩
-    · rintro ⟨⟨hu, hs⟩, hw1, hw2, t, ht⟩
-      refine ⟨⟨?_, ?_, hw2⟩, hw1, t, ht⟩
-      · rw [← ht]; exact (Flow.apply_mem_unstableSet_iff _ _).2 hu
-      · rw [← ht]; exact (Flow.apply_mem_stableSet_iff _ _).2 hs
-  rw [hS] at hN hNw
-  exact ⟨N, δ, hδ, e, he₀, hN, hNw⟩
 
 end IsAdaptedPseudoGradient
 

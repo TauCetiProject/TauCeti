@@ -14,7 +14,7 @@ import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.PDE.ClassicalSolution
 import TauCeti.Analysis.PDE.Perron.ExteriorCone
 import TauCeti.Analysis.PDE.Perron.Poisson
-import TauCeti.Analysis.PDE.Regularity.Boundary.CurvedSecondDerivatives
+import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.Classical
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.WeakDeriv.Chain
@@ -41,14 +41,11 @@ for every uniformly elliptic operator with Hölder coefficients and `c ≤ 0`
   (`TauCeti.PDE.exists_contDiffOn_laplacian_eq_continuousOn_closure_eqOn_frontier`).
 * **A weak solution.** Such a `v` represents a weak solution `u ∈ H¹₀(Ω)` of `-Δu = -f`
   (`TauCeti.PDE.exists_isWeakSolutionDirichlet_laplacian_of_contDiffOn`).
-* **Regularity up to the boundary.** At a frontier point, the shear flattening the boundary graph
-  (`Set.HasC2HolderBoundary.exists_isChangeOfVariables_halfSpace`) carries the Sobolev form of
-  `C^{2,α}` regularity up to a flat boundary to `Ω`: near the point, the weak gradient and the weak
-  Hessian of `u` agree almost everywhere with fields that are `α`-Hölder on `closure Ω` (in the
+* **Regularity up to the boundary.** Near a frontier point, the classical `C^{2,α}` regularity up
+  to a `C^{2,α}` boundary of `TauCeti.Analysis.PDE.Regularity.Boundary.Curved.Classical` (in the
   `TauCeti.PDE` namespace,
-  `exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isChangeOfVariables`).
-  Weak derivatives of the `C²` function `v` are its classical ones, and continuous functions that
-  agree almost everywhere on an open set agree there, so `Dv` and `D²v` are `α`-Hölder near the
+  `exists_mem_nhds_holderOnWith_fderiv_and_iteratedFDeriv_two_inter_of_hasC2HolderBoundary`), for
+  the divergence-form operator with `a = 1`, makes `Dv` and `D²v` `α`-Hölder on `Ω` near the
   point. In the interior this is the interior Schauder regularity of `Δv = f`.
 * **Assembly.** These local Hölder bounds near the points of the compact set `closure Ω` patch to
   Hölder bounds on `Ω` (`IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter`), which also bound
@@ -112,53 +109,18 @@ private theorem exists_mem_nhds_holderOnWith_iteratedFDeriv_inter_of_mem_frontie
     {z : E} (hz : z ∈ frontier (Ω : Set E)) :
     ∃ T ∈ 𝓝 z, ∀ k ≤ 1, ∃ C : ℝ≥0,
       HolderOnWith C α (iteratedFDeriv ℝ (k + 1) v) (T ∩ Ω) := by
-  obtain ⟨U', U, Φ, Ψ, L, K, ν, hΦ, hΨ, hΨΦ, hΦΨ, -, hT, hν, himage, hfr, hzU⟩ :=
-    hbdry.exists_isChangeOfVariables_halfSpace hz
-  obtain ⟨y₀, ⟨hy₀ν, hy₀⟩, rfl⟩ : z ∈ Φ '' ({y | ⟪y, ν⟫_ℝ = 0} ∩ U') := hfr ▸ ⟨hz, hzU⟩
-  -- The Sobolev form of `C^{2,α}` regularity up to the boundary near `Φ y₀`, for `a = 1`.
-  obtain ⟨V, hzV, w, hw, ⟨Q, ⟨CQ, hQ⟩, hQae⟩, G, ⟨CG, hG⟩, hGae⟩ :=
-    exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isChangeOfVariables
-      hα hα1 (W := ⊤) (a := fun _ => 1) hΦ hΨ hΨΦ hΦΨ
-      (ne_zero_of_norm_ne_zero (hν ▸ one_ne_zero)) himage hT hy₀ hy₀ν trivial
-      (fun _ _ => contDiffOn_const) (uniformlyEllipticOn_const_one_one _)
+  -- Classical `C^{2,α}` regularity up to a `C^{2,α}` boundary, for `a = 1`.
+  obtain ⟨T, hT, C, h1, h2⟩ :=
+    exists_mem_nhds_holderOnWith_fderiv_and_iteratedFDeriv_two_inter_of_hasC2HolderBoundary
+      hα hα1 (W := ⊤) hbdry (a := fun _ => 1) (fun _ _ => contDiffOn_const)
+      (uniformlyEllipticOn_const_one_one _)
       (fun _ _ => ⟨1, one_pos, 0, fun _ _ _ _ _ _ => by simp⟩) hf (fun x hx => hfH x hx.2) hu
-      fun _ hψ hψc _ => W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc u.property
-  have hSΩ : Ω ⊓ V ≤ Ω := inf_le_left
-  have hvS : ContDiffOn ℝ 2 v (Ω ⊓ V : Opens E) := hv.mono inter_subset_left
-  -- The value of `w` is `v` almost everywhere on `Ω ∩ V`.
-  have hwv : Wkp.value 2 w =ᵐ[volume.restrict ((Ω ⊓ V : Opens E) : Set E)] v := by
-    rw [← Wkp.value_lowerOrder_one, hw]
-    exact (W1p.value_restrictL_ae hSΩ _).trans (ae_restrict_of_ae_restrict_of_subset hSΩ huv)
-  -- The weak gradient and the weak Hessian of `w` are the classical ones of `v`.
-  obtain ⟨D, hD0, hD1, -, -, hDw⟩ := Wkp.exists_iteratedGradient_chain 1 w
-  have hDv := ae_eq_iteratedGradientChain_of_contDiffOn 1 hvS hwv hD0 hD1
-  have hgrad : W1p.gradient (Wkp.lowerOrder 1 w) =ᵐ[volume.restrict ((Ω ⊓ V : Opens E) : Set E)]
-      iteratedGradientChain v 0 := by
-    rw [iteratedGradientChain_zero]
-    exact W1p.gradient_ae_eq_of_contDiffOn _ (hvS.of_le one_le_two)
-      ((Wkp.value_lowerOrder_one w).symm ▸ hwv)
-  have hcont (k : ℕ) (hk : k ≤ 1) :
-      ContinuousOn (iteratedGradientChain v k) (Ω ⊓ V : Opens E) := fun x hx =>
-    (contDiffAt_iteratedGradientChain (m := 0) (hvS.contDiffAt ((Ω ⊓ V).isOpen.mem_nhds hx)) k
-      (by exact_mod_cast (by omega : 0 + k + 1 ≤ 2))).continuousAt.continuousWithinAt
-  -- Continuous functions agreeing almost everywhere on the open set `Ω ∩ V` agree there, so the
-  -- gradient and Hessian fields of `v` are the Hölder fields `Q` and `G` on `Ω ∩ V`.
-  have hSV : ((Ω ⊓ V : Opens E) : Set E) ⊆ closure (Ω : Set E) ∩ V :=
-    fun x hx => ⟨subset_closure hx.1, hx.2⟩
-  have hchain (k : ℕ) (hk : k ≤ 1) :
-      ∃ C : ℝ≥0, HolderOnWith C α (iteratedGradientChain v k) (Ω ⊓ V : Opens E) := by
-    interval_cases k
-    · exact ⟨CQ, (hQ.mono hSV).congr (Measure.eqOn_open_of_ae_eq (hQae.symm.trans hgrad)
-        (Ω ⊓ V).isOpen ((hQ.continuousOn hα).mono hSV) (hcont 0 zero_le_one))⟩
-    · exact ⟨CG, (hG.mono hSV).congr (Measure.eqOn_open_of_ae_eq
-        ((hGae.symm.trans hDw.symm).trans (hDv 1 le_rfl)) (Ω ⊓ V).isOpen
-        ((hG.continuousOn hα).mono hSV) (hcont 1 le_rfl))⟩
-  refine ⟨V, V.isOpen.mem_nhds hzV, fun k hk => ?_⟩
-  obtain ⟨C, hC⟩ := hchain k hk
-  -- The `k`-th iterated-gradient field is an isometric copy of the `(k + 1)`-st derivative.
-  exact ⟨C, (((IteratedGradient.toContinuousMultilinearMapₗᵢ E k).isometry.comp_holderOnWith
-    hC).congr fun x _ => IteratedGradient.toContinuousMultilinearMapₗᵢ_iteratedGradientChain v k
-      x).mono fun x hx => ⟨hx.2, hx.1⟩⟩
+      (fun _ hψ hψc _ => W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc u.property)
+      hv huv hz trivial
+  refine ⟨T, hT, fun k hk => ?_⟩
+  interval_cases k
+  · exact ⟨C, holderOnWith_iteratedFDeriv_one_iff.2 h1⟩
+  · exact ⟨C, h2⟩
 
 /-- **`C^{2,α}` regularity up to the boundary for solutions continuous up to it.** Let `0 < α < 1`,
 let `Ω ⊆ ℝ^{n+1}` be bounded with `C^{2,α}` boundary, and let `v` be `C²` in `Ω`, continuous on

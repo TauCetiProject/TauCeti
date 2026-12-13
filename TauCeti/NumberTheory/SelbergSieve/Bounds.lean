@@ -207,7 +207,7 @@ theorem inv_totient_le_selbergTerms (s : BoundingSieve) {d : ℕ} (hd : d ∣ s.
   have hd0 := (s.squarefree_of_dvd_prodPrimes hd).ne_zero
   have ht : (reciprocalDensity s).selbergTerms d = (φ d : ℝ)⁻¹ := by
     simp only [selbergTerms_apply, reciprocalDensity_nu_apply,
-      TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient hd0]
+      TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hd0)]
     field_simp
   exact ht ▸ selbergTerms_le_of_prime_le s _ d hd (fun p _ ↦ by simp) (by simpa using hnu)
 

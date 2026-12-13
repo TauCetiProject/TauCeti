@@ -25,7 +25,9 @@ placed in the finite adeles as the adeles supported at `v`. This restriction is 
 character** `ψ_v = adicCompletionAddChar K v` of `K_v`. This file proves:
 
 * `ψ_f` is the product of the `ψ_v`: `ψ_f (a) = ∏_{v ∈ S} ψ_v (a_v)` for every finite set `S` of
-  places outside which `a` is integral (`finiteAdeleAddChar_eq_prod`).
+  places outside which `a` is integral (`finiteAdeleAddChar_eq_prod`). Since `ψ_v (a_v) = 1` for
+  all but finitely many `v` (`hasFiniteMulSupport_adicCompletionAddChar`), this is also
+  `ψ_f (a) = ∏ᶠ v, ψ_v (a_v)` (`finiteAdeleAddChar_eq_finprod`).
 * The annihilator of `𝒪_v` under `(x, y) ↦ ψ_v (x y)` is the local inverse different
   `𝔇_v⁻¹ = {y | Valued.v y ≤ exp d_v}` (`forall_adicCompletionAddChar_mul_eq_one_iff`). This is
   the local form of the adelic statement `forall_finiteAdeleAddChar_mul_eq_one_iff`, from which it
@@ -57,6 +59,7 @@ self-dual-measure statements here hold verbatim for `ψ_v⁻¹`.
 ## Main results
 
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_eq_prod`: `ψ_f = ∏_v ψ_v`.
+* `TauCeti.GlobalNumberFields.finiteAdeleAddChar_eq_finprod`: `ψ_f (a) = ∏ᶠ v, ψ_v (a_v)`.
 * `TauCeti.GlobalNumberFields.forall_adicCompletionAddChar_mul_eq_one_iff`: the annihilator of
   `𝒪_v` is the local inverse different.
 * `TauCeti.GlobalNumberFields.conductorExponent_adicCompletionAddChar`: `ν(ψ_v) = d_v`.
@@ -153,6 +156,23 @@ theorem finiteAdeleAddChar_eq_prod (a : FiniteAdeleRing (𝓞 K) K)
     _ = ∏ u ∈ S, adicCompletionAddChar K u (a u) := by
         rw [finiteAdeleAddChar_add_of_mem_integralAdeles hint, AddChar.map_sum_eq_prod]
         simp only [adicCompletionAddChar_apply]
+
+/-- For every finite adele `a`, `ψ_v (a_v) = 1` for all but finitely many places `v`. -/
+theorem hasFiniteMulSupport_adicCompletionAddChar (a : FiniteAdeleRing (𝓞 K) K) :
+    Function.HasFiniteMulSupport fun v ↦ adicCompletionAddChar K v (a v) :=
+  (Filter.eventually_cofinite.mp a.cofinite_mem_adicCompletionIntegers).subset fun _ hv ha ↦
+    hv (adicCompletionAddChar_apply_of_mem ha)
+
+/-- **`ψ_f` is the product of the local characters**, as a `finprod`: `ψ_f (a) = ∏ᶠ v, ψ_v (a_v)`
+for every finite adele `a`. -/
+theorem finiteAdeleAddChar_eq_finprod (a : FiniteAdeleRing (𝓞 K) K) :
+    finiteAdeleAddChar K a = ∏ᶠ v, adicCompletionAddChar K v (a v) := by
+  set S := (Filter.eventually_cofinite.mp a.cofinite_mem_adicCompletionIntegers).toFinset
+  have hS (w : HeightOneSpectrum (𝓞 K)) (hw : w ∉ S) : a w ∈ w.adicCompletionIntegers K :=
+    by_contra fun h ↦ hw ((Set.Finite.mem_toFinset _).mpr h)
+  rw [finiteAdeleAddChar_eq_prod a S hS]
+  exact (finprod_eq_prod_of_mulSupport_subset _ fun w hw ↦
+    by_contra fun hwS ↦ hw (adicCompletionAddChar_apply_of_mem (hS w hwS))).symm
 
 /-- In `𝔸ᶠ`, the products of the finite adele supported at `v` with `y` by integral finite adeles
 are the finite adeles supported at `v` with component in `y 𝒪_v`. -/

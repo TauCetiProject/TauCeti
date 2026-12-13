@@ -21,7 +21,10 @@ Isomorphic spectral sequences have the same vanishing differentials on every pag
 
 This file also defines rebasing a spectral sequence to start at a later page `s ≥ r₀`
 (`CategoryTheory.SpectralSequence.fromPage`, `CategoryTheory.SpectralSequence.Hom.fromPage`,
-`CategoryTheory.SpectralSequence.fromPageFunctor`).
+`CategoryTheory.SpectralSequence.fromPageFunctor`), and the zero spectral sequence
+(`CategoryTheory.SpectralSequence.zero`), every page of which is the zero complex
+(`CategoryTheory.SpectralSequence.isZero_zero_page`) and which is a zero object
+(`CategoryTheory.SpectralSequence.isZero_zero`).
 -/
 
 public section
@@ -111,5 +114,39 @@ lemma fromPage_fromPage (s t : ℤ) (hs : r₀ ≤ s) (hst : s ≤ t) :
     (E.fromPage s hs).fromPage t hst = E.fromPage t (hs.trans hst) := rfl
 
 end FromPage
+
+section Zero
+
+variable (C c r₀) in
+/-- The **zero spectral sequence**: every page is the zero complex. -/
+noncomputable def zero : SpectralSequence C c r₀ where
+  page _ _ := HomologicalComplex.zero
+  iso r _ pq _ _ :=
+    ((HomologicalComplex.homologyFunctor C (c r) pq).map_isZero
+      HomologicalComplex.isZero_zero).iso (Limits.isZero_zero C)
+
+/-- Every page of the zero spectral sequence is a zero object. -/
+theorem isZero_zero_page (r : ℤ) (hr : r₀ ≤ r) : IsZero ((zero C c r₀).page r hr) :=
+  HomologicalComplex.isZero_zero
+
+/-- Every object of every page of the zero spectral sequence is zero. -/
+theorem isZero_zero_page_X (r : ℤ) (hr : r₀ ≤ r) (pq : κ) :
+    IsZero (((zero C c r₀).page r hr).X pq) :=
+  Limits.isZero_zero C
+
+variable (C c r₀) in
+/-- The zero spectral sequence is a zero object of the category of spectral sequences. -/
+theorem isZero_zero : IsZero (zero C c r₀) := by
+  refine ⟨fun E ↦ ⟨⟨⟨⟨fun r hr ↦ (isZero_zero_page r hr).to_ (E.page r hr), fun r _ pq _ _ ↦
+    (HomologicalComplex.homologyFunctor C (c r) pq).map_isZero
+      (isZero_zero_page r _) |>.eq_of_src _ _⟩⟩, fun f ↦ ?_⟩⟩,
+    fun E ↦ ⟨⟨⟨⟨fun r hr ↦ (isZero_zero_page r hr).from_ (E.page r hr), fun r r' pq _ _ ↦
+    (isZero_zero_page_X r' _ pq).eq_of_tgt _ _⟩⟩, fun f ↦ ?_⟩⟩⟩
+  · ext r hr : 1
+    exact (isZero_zero_page r hr).eq_of_src _ _
+  · ext r hr : 1
+    exact (isZero_zero_page r hr).eq_of_tgt _ _
+
+end Zero
 
 end CategoryTheory.SpectralSequence

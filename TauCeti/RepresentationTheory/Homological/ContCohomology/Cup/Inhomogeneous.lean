@@ -229,11 +229,13 @@ variable {H S : Type*} [TopologicalSpace H] [Monoid H] [ContinuousMul H]
 theorem comp_inhomogeneousCup_piMap (f : C(Fin p → G, R)) (g : C(Fin q → G, R))
     (φ : F) (ψ : E)
     (hψ : ∀ (a : H) (b : R), ψ (φ a • b) = a • ψ b) :
-    (ψ : C(R, S)).comp ((f.inhomogeneousCup g).comp (piMap fun _ ↦ (φ : C(H, G)))) =
-      ((ψ : C(R, S)).comp (f.comp (piMap fun _ ↦ (φ : C(H, G))))).inhomogeneousCup
-        ((ψ : C(R, S)).comp (g.comp (piMap fun _ ↦ (φ : C(H, G))))) := by
+    (ContinuousMap.ofClass ψ).comp
+        ((f.inhomogeneousCup g).comp (piMap fun _ ↦ ContinuousMap.ofClass φ)) =
+      ((ContinuousMap.ofClass ψ).comp
+          (f.comp (piMap fun _ ↦ ContinuousMap.ofClass φ))).inhomogeneousCup
+        ((ContinuousMap.ofClass ψ).comp (g.comp (piMap fun _ ↦ ContinuousMap.ofClass φ))) := by
   have pullback {n : ℕ} (x : Fin n → H) :
-      piMap (fun _ ↦ (φ : C(H, G))) x = fun i ↦ φ (x i) := by
+      piMap (fun _ ↦ (ContinuousMap.ofClass φ)) x = fun i ↦ φ (x i) := by
     funext i
     simp only [piMap_apply, ContinuousMap.coe_ofClass]
   ext t

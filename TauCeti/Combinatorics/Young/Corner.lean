@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import Mathlib.Data.Finset.Max
 public import TauCeti.Combinatorics.Young.Diagram
 
@@ -31,6 +32,8 @@ corner, and only at a cell of `μ` that is a corner, nothing but `c` itself is r
 * `YoungDiagram.IsCorner`: the predicate cutting out the corners of a diagram.
 * `YoungDiagram.corners`: the corners of a diagram, as a `Finset`.
 * `YoungDiagram.erase`: the diagram with the principal upper set of a cell removed.
+* `YoungDiagram.cornersEquivPartition`: for a diagram with `n + 1` cells, erasing a corner is
+  a bijection from its corners to the partitions of `n` whose diagrams it contains.
 
 ## Main results
 
@@ -38,6 +41,8 @@ corner, and only at a cell of `μ` that is a corner, nothing but `c` itself is r
   `YoungDiagram.IsCorner.card_erase`: it drops the number of cells by one.
 * `YoungDiagram.exists_isCorner`: a nonempty Young diagram has a corner, so the corner
   recursions are not vacuous.
+* `YoungDiagram.exists_isCorner_erase_eq_of_le`: a subdiagram with one cell fewer is the
+  erasure of a corner.
 * `YoungDiagram.IsCorner.eq_of_fst_eq`: the corners of a diagram sit in distinct rows, and
   `YoungDiagram.IsCorner.fst_lt_colLen_zero`: those rows are rows of the diagram.
 * `YoungDiagram.corners_transpose` and `YoungDiagram.erase_transpose`: corners and
@@ -156,6 +161,16 @@ theorem notMem_erase : c ∉ erase μ c := fun hc => (mem_erase.mp hc).2 le_rfl
 theorem erase_le (μ : YoungDiagram) (c : ℕ × ℕ) : erase μ c ≤ μ :=
   Finset.filter_subset _ _
 
+/-- Erasing a cell outside a smaller diagram `ν ≤ μ` keeps `ν` inside: a cell of `ν` weakly after
+`c` would put `c` in the lower set `ν`. -/
+theorem le_erase_of_notMem {ν : YoungDiagram} (hνμ : ν ≤ μ) (hc : c ∉ ν) : ν ≤ erase μ c :=
+  fun _ hd => mem_erase.mpr ⟨hνμ hd, fun hcd => hc (ν.isLowerSet hcd hd)⟩
+
+/-- A skew cell of `(μ - c) / ν` is a skew cell of `μ / ν`. -/
+theorem mem_sdiff_of_mem_erase_sdiff {ν : YoungDiagram} (hd : d ∈ (erase μ c).cells \ ν.cells) :
+    d ∈ μ.cells \ ν.cells :=
+  Finset.mem_sdiff.mpr ⟨mem_of_mem_erase (Finset.mem_sdiff.mp hd).1, (Finset.mem_sdiff.mp hd).2⟩
+
 @[simp]
 theorem erase_eq_self_of_notMem (h : c ∉ μ) : erase μ c = μ := by
   ext d
@@ -192,10 +207,53 @@ theorem card_erase (h : IsCorner μ c) : (erase μ c).card + 1 = μ.card := by
   rw [YoungDiagram.card, h.cells_erase, Finset.card_erase_of_mem h.mem]
   exact Nat.succ_pred_eq_of_pos (Finset.card_pos.mpr ⟨c, h.mem⟩)
 
+/-- Erasing a corner of a diagram with `n + 1` cells leaves `n` cells. -/
+theorem card_erase_eq {n : ℕ} (h : IsCorner μ c) (hμ : μ.card = n + 1) :
+    (erase μ c).card = n :=
+  Nat.add_right_cancel (h.card_erase.trans hμ)
+
 theorem card_pos (h : IsCorner μ c) : 0 < μ.card :=
   Finset.card_pos.mpr ⟨c, h.mem⟩
 
+/-- A skew cell of `μ / ν` other than the corner `c` is a skew cell of `(μ - c) / ν`. -/
+theorem mem_erase_sdiff (h : IsCorner μ c) {ν : YoungDiagram} (hd : d ∈ μ.cells \ ν.cells)
+    (hdc : d ≠ c) : d ∈ (erase μ c).cells \ ν.cells :=
+  Finset.mem_sdiff.mpr ⟨h.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp hd).1, hdc⟩,
+    (Finset.mem_sdiff.mp hd).2⟩
+
+/-- Erasing a corner `c` of `μ` with `ν ≤ μ - c` removes one skew cell of `μ / ν`. -/
+theorem card_sub_card_eq_card_erase_sub_card_add_one (h : IsCorner μ c) {ν : YoungDiagram}
+    (hle : ν ≤ erase μ c) :
+    μ.card - ν.card = (erase μ c).card - ν.card + 1 := by
+  have := h.card_erase
+  have : ν.card ≤ (erase μ c).card :=
+    Finset.card_le_card (_root_.YoungDiagram.cells_subset_iff.mpr hle)
+  omega
+
 /-! ### Rows and columns after erasure -/
+
+/-- The cells left after removing a corner are the original cells other than that corner. -/
+def eraseCellsEquiv (hc : μ.IsCorner c) :
+    ↥(μ.erase c).cells ≃ {d : ↥μ.cells // d ≠ ⟨c, hc.mem⟩} where
+  toFun d := ⟨⟨d.val, YoungDiagram.mem_of_mem_erase d.property⟩,
+    fun h => (hc.mem_erase_iff.mp d.property).2 (congrArg Subtype.val h)⟩
+  invFun d := ⟨d.val.val, hc.mem_erase_iff.mpr
+    ⟨d.val.property, fun h => d.property (Subtype.ext h)⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The corner-deletion equivalence preserves the coordinates of every remaining cell. -/
+@[simp]
+theorem eraseCellsEquiv_apply_coe (hc : μ.IsCorner c) (d : ↥(μ.erase c).cells) :
+    ((hc.eraseCellsEquiv d).val : ℕ × ℕ) = d.val :=
+  (rfl)
+
+/-- The inverse corner-deletion equivalence preserves cell coordinates. -/
+@[simp]
+theorem eraseCellsEquiv_symm_apply_coe (hc : μ.IsCorner c)
+    (d : {d : ↥μ.cells // d ≠ ⟨c, hc.mem⟩}) :
+    ((hc.eraseCellsEquiv).symm d : ℕ × ℕ) = d.val.val :=
+  (rfl)
 
 /-- Erasing a corner erases that cell from every row finset. Only its own row contains it. -/
 @[simp]
@@ -254,6 +312,67 @@ theorem fst_lt_colLen_zero (h : IsCorner μ c) : c.1 < μ.colLen 0 :=
   _root_.YoungDiagram.mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le c.2) h.mem)
 
 end IsCorner
+
+/-- A Young diagram contained in `μ` with exactly one cell fewer is obtained from `μ` by erasing
+a corner: the one cell of `μ` it misses. -/
+theorem exists_isCorner_erase_eq_of_le {ν : YoungDiagram} (hνμ : ν ≤ μ)
+    (hcard : ν.card + 1 = μ.card) : ∃ c, IsCorner μ c ∧ erase μ c = ν := by
+  obtain ⟨c, hc⟩ : ∃ c, μ.cells \ ν.cells = {c} := by
+    rw [← Finset.card_eq_one, card_cells_sdiff hνμ]
+    omega
+  have hcμ : c ∈ μ := (Finset.mem_sdiff.mp (hc ▸ Finset.mem_singleton_self c)).1
+  have hcν : c ∉ ν := (Finset.mem_sdiff.mp (hc ▸ Finset.mem_singleton_self c)).2
+  -- Every cell of `μ` outside `ν` is `c`.
+  have hmem (d : ℕ × ℕ) (hd : d ∈ μ) (hdν : d ∉ ν) : d = c :=
+    Finset.mem_singleton.mp (hc ▸ Finset.mem_sdiff.mpr ⟨hd, hdν⟩)
+  -- A cell of `μ` weakly after `c` lies outside `ν`, so it is `c`.
+  have hafter (d : ℕ × ℕ) (hd : d ∈ μ) (hcd : c ≤ d) : d = c :=
+    hmem d hd fun hdν ↦ hcν (ν.isLowerSet hcd hdν)
+  have hcorner : IsCorner μ c :=
+    ⟨hcμ, fun h ↦ by simpa [Prod.ext_iff] using hafter _ h (Prod.mk_le_mk.mpr ⟨le_rfl, by simp⟩),
+      fun h ↦ by simpa [Prod.ext_iff] using hafter _ h (Prod.mk_le_mk.mpr ⟨by simp, le_rfl⟩)⟩
+  refine ⟨c, hcorner, ?_⟩
+  ext d
+  rw [mem_cells, mem_cells, hcorner.mem_erase_iff]
+  exact ⟨fun ⟨hd, hdc⟩ ↦ by_contra fun hdν ↦ hdc (hmem d hd hdν),
+    fun hd ↦ ⟨hνμ hd, fun hdc ↦ hcν (hdc ▸ hd)⟩⟩
+
+/-- For a Young diagram `μ` with `n + 1` cells, erasing a corner is a bijection from the corners
+of `μ` to the partitions of `n` whose Young diagrams are contained in `μ`. -/
+noncomputable def cornersEquivPartition {n : ℕ} (h : μ.card = n + 1) :
+    {c : ℕ × ℕ // c ∈ μ.corners} ≃ {ν : n.Partition // ofPartition ν ≤ μ} :=
+  Equiv.ofBijective
+    (fun c ↦ ⟨(μ.erase c.val).toPartition
+      ((mem_corners.mp c.property).card_erase_eq h), by
+        rw [ofPartition_toPartition]
+        exact erase_le μ c.val⟩)
+    ⟨fun c d hcd ↦ Subtype.ext <| (erase_inj (mem_corners.mp c.property).mem).mp <| by
+        rw [← ofPartition_toPartition
+            ((mem_corners.mp c.property).card_erase_eq h),
+          ← ofPartition_toPartition
+            ((mem_corners.mp d.property).card_erase_eq h)]
+        exact congrArg (fun ν ↦ ofPartition ν.val) hcd,
+      fun ν ↦ by
+        obtain ⟨c, hc, hce⟩ := exists_isCorner_erase_eq_of_le ν.property
+          (by rw [card_ofPartition, h])
+        refine ⟨⟨c, mem_corners.mpr hc⟩, Subtype.ext ?_⟩
+        simp only [hce, toPartition_ofPartition]⟩
+
+/-- The partition attached to a corner by `YoungDiagram.cornersEquivPartition` is the shape left
+by erasing that corner. -/
+@[simp]
+theorem ofPartition_cornersEquivPartition_apply {n : ℕ} (h : μ.card = n + 1)
+    (c : {c : ℕ × ℕ // c ∈ μ.corners}) :
+    ofPartition (cornersEquivPartition h c).val = μ.erase c.val :=
+  ofPartition_toPartition ((mem_corners.mp c.property).card_erase_eq h)
+
+/-- Erasing the corner attached to a partition by the inverse of
+`YoungDiagram.cornersEquivPartition` leaves the diagram of that partition. -/
+@[simp]
+theorem erase_cornersEquivPartition_symm_apply {n : ℕ} (h : μ.card = n + 1)
+    (ν : {ν : n.Partition // ofPartition ν ≤ μ}) :
+    μ.erase ((cornersEquivPartition h).symm ν).val = ofPartition ν.val := by
+  rw [← ofPartition_cornersEquivPartition_apply h, Equiv.apply_symm_apply]
 
 /-! ### Transposition -/
 

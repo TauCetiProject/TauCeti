@@ -26,7 +26,8 @@ normalized by `H`, and idempotent because the Brauer projection is multiplicativ
 (`TauCeti.brauerProjection_mul`). On centres this is `TauCeti.centerBrauerCorrespondent`. When `D`
 is a defect group of a block idempotent `e_B` it is nonzero. That at `H = N_G(D)` it is then a block
 idempotent of `R[N_G(D)]` with defect group `D`, the idempotent of the Brauer correspondent of
-`B`, is Brauer's first main theorem, not proved here.
+`B`, is Brauer's first main theorem over a field splitting `N_G(D)`
+(`TauCeti.brauerCorrespondence`, RepresentationTheory/GroupAlgebra/Brauer/FirstMain.lean).
 
 For `D = 1` the normalizer `N_G(1)` is all of `G` and the Brauer projection at `1` keeps every
 coefficient, so the Brauer correspondent at `1` is the transport of `e` along `G ≃* N_G(1)`
@@ -81,9 +82,9 @@ variable {R G : Type*} [CommSemiring R] [Group G] {D H : Subgroup G}
 /-- The **Brauer correspondent** of `e ∈ R[G]` at a subgroup `D`, for a subgroup `H` with
 `C_G(D) ≤ H`: the Brauer projection `Br_D(e) ∈ R[C_G(D)]`, read in `R[H]` through the inclusion
 `C_G(D) ≤ H`. The main case is `H = N_G(D)`. When `R` is a field of characteristic `p`, `G` is
-finite and `D` is a defect group of a block idempotent `e_B`, Brauer's first main theorem (not
-proved here) identifies it at `H = N_G(D)` with the block idempotent of the Brauer correspondent
-of the block. -/
+finite and `D` is a defect group of a block idempotent `e_B`, Brauer's first main theorem
+(`TauCeti.brauerCorrespondence`, over a field splitting `N_G(D)`) identifies it at
+`H = N_G(D)` with the block idempotent of the Brauer correspondent of the block. -/
 noncomputable def brauerCorrespondent (hCH : Subgroup.centralizer (D : Set G) ≤ H) :
     MonoidAlgebra R G →ₗ[R] MonoidAlgebra R H :=
   (mapDomainAlgHom R R (Subgroup.inclusion hCH)).toLinearMap ∘ₗ brauerProjection D

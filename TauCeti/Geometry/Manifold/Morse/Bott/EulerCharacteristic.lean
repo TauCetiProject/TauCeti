@@ -53,6 +53,7 @@ In the namespace `TauCeti.IsMorseBottFamily`:
 * `finsum_neg_one_pow_mul_twistedBettiNumber`: the twisted Euler characteristic of a piece is its
   Euler characteristic.
 * `eulerChar_eq_sum_neg_one_pow_index_mul_eulerChar`: `χ(M) = ∑ⱼ (-1)^{λ_j} χ(S j)`.
+* `eulerChar_eq_sum_eulerChar_of_even`: `χ(M) = ∑ⱼ χ(S j)` when every index `λ_j` is even.
 
 ## References
 
@@ -193,5 +194,13 @@ theorem eulerChar_eq_sum_neg_one_pow_index_mul_eulerChar [FiniteCWType M]
     refine hk ?_
     rw [← bettiNumber_def, bettiNumber_eq_zero_of_finrank_lt (I := I) (M := M) K (by omega),
       Nat.cast_zero, mul_zero]
+
+/-- **The Euler characteristic of a manifold from a Morse–Bott function with pieces of even
+index.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact
+boundaryless manifold `M`. If every piece `S j` has even index, then `χ(M) = ∑ⱼ χ(S j)`. -/
+theorem eulerChar_eq_sum_eulerChar_of_even [FiniteCWType M] [∀ j, FiniteCWType (S j)]
+    (heven : ∀ j, Even (h.index j)) : eulerChar M = ∑ j, eulerChar (S j) := by
+  rw [h.eulerChar_eq_sum_neg_one_pow_index_mul_eulerChar]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [(heven j).neg_one_pow, one_mul]
 
 end TauCeti.IsMorseBottFamily

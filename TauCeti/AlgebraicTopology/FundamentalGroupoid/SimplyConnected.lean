@@ -50,7 +50,6 @@ variable {D : Type*} [Category D] (F : FundamentalGroupoid X ⥤ D)
 
 /-- A functor out of the fundamental groupoid of a simply connected space sends the unique
 endomorphism of an object to the identity. -/
-@[simp]
 theorem map_default_self (x : FundamentalGroupoid X) : F.map (default : x ⟶ x) = 𝟙 (F.obj x) := by
   rw [Subsingleton.elim (default : x ⟶ x) (𝟙 x), F.map_id]
 

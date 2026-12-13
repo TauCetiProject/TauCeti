@@ -32,6 +32,8 @@ there.
 
 ## Main declarations
 
+* `Matrix.SpecialLinearGroup.exists_toGL_eq_diagGL_mul_permutationGL`: every permutation is the
+  permutation part of a determinant-one monomial matrix.
 * `Matrix.SpecialLinearGroup.mem_normalizer_diagonalTorus_iff_toGL_mem`: an element of `SL_n(k)`
   normalizes its diagonal torus exactly when it normalizes the diagonal torus of `GL_n(k)`.
 * `Matrix.SpecialLinearGroup.diagonalNormalizerPerm`: the coordinate permutation of a normalizer
@@ -72,6 +74,14 @@ instance [Subsingleton (Fin n)] :
   intro g _
   exact mem_diagonalTorus_iff.mpr (Matrix.isDiag_of_subsingleton _)
 
+/-- **Every permutation is the permutation part of a determinant-one monomial matrix**: the
+permutation matrix of `σ` has determinant one after a diagonal correction. -/
+theorem exists_toGL_eq_diagGL_mul_permutationGL (σ : Equiv.Perm (Fin n)) :
+    ∃ g : SpecialLinearGroup (Fin n) k, ∃ d : Fin n → kˣ,
+      toGL g = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ := by
+  obtain ⟨g, d, hg⟩ := GeneralLinearGroup.exists_toGL_mul_eq ((permutationGL (k := k) σ)⁻¹)
+  exact ⟨g⁻¹, d, by rw [map_inv, inv_eq_iff_mul_eq_one, ← mul_assoc, hg, inv_mul_cancel]⟩
+
 /-- An element of `SL_n(k)` normalizing the diagonal torus of `GL_n(k)` normalizes the diagonal
 torus of `SL_n(k)`. -/
 theorem mem_normalizer_diagonalTorus_of_toGL_mem {g : SpecialLinearGroup (Fin n) k}
@@ -90,12 +100,13 @@ private theorem exists_conj_mem_diagonalTorus_apply_ne
     (hg : g ∈ Subgroup.normalizer (diagonalTorus k n : Set (SpecialLinearGroup (Fin n) k)))
     {i j : Fin n} (hij : i ≠ j) :
     ∃ t : Fin n → kˣ,
-      toGL g * diagGL t * (toGL g)⁻¹ ∈ TauCeti.diagonalTorus k n ∧ t i ≠ t j := by
+      toGL g * GeneralLinearGroup.diagonal t * (toGL g)⁻¹ ∈ TauCeti.diagonalTorus k n ∧ t i ≠
+          t j := by
   obtain ⟨t, htprod, htne⟩ := diagonalTorusSeparatesCoordinates_iff.mp hsep i j hij
   let d : SpecialLinearGroup (Fin n) k :=
-    .mk (diagGL t : Matrix (Fin n) (Fin n) k) (by
-      simpa only [diagGL_coe, det_diagonal] using htprod)
-  have hd : toGL d = diagGL t := Units.ext rfl
+    .mk (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n) k) (by
+      simpa only [GeneralLinearGroup.coe_diagonal_apply, det_diagonal] using htprod)
+  have hd : toGL d = GeneralLinearGroup.diagonal t := Units.ext rfl
   have hs : d ∈ diagonalTorus k n := by
     rw [mem_diagonalTorus_iff_toGL_mem, hd]
     exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨t, rfl⟩
@@ -201,17 +212,14 @@ theorem diagonalNormalizerPerm_surjective (hsep : DiagonalTorusSeparatesCoordina
     rw [map_one, Subsingleton.elim σ 1]
   · let _ := hsep.nontrivial_of_not_subsingleton hn
     intro σ
-    obtain ⟨g, d, hg⟩ := GeneralLinearGroup.exists_toGL_mul_eq
-      ((permutationGL (k := k) σ)⁻¹)
-    have hg' : toGL g⁻¹ = diagGL d * permutationGL (k := k) σ := by
-      rw [map_inv, inv_eq_iff_mul_eq_one, ← mul_assoc, hg, inv_mul_cancel]
-    have hgN : g⁻¹ ∈ Subgroup.normalizer
+    obtain ⟨g, d, hg⟩ := exists_toGL_eq_diagGL_mul_permutationGL (k := k) σ
+    have hgN : g ∈ Subgroup.normalizer
         (diagonalTorus k n : Set (SpecialLinearGroup (Fin n) k)) :=
       mem_normalizer_diagonalTorus_of_toGL_mem
-        ((mem_normalizer_diagonalTorus_iff_exists (k := k)).mpr ⟨d, σ, hg'⟩)
-    refine ⟨⟨g⁻¹, hgN⟩, ?_⟩
+        ((mem_normalizer_diagonalTorus_iff_exists (k := k)).mpr ⟨d, σ, hg⟩)
+    refine ⟨⟨g, hgN⟩, ?_⟩
     rw [diagonalNormalizerPerm_apply hsep hn]
-    exact diagonalNormalizerPerm_eq_of_eq_diagGL_mul_permutationGL _ d σ hg'
+    exact diagonalNormalizerPerm_eq_of_eq_diagGL_mul_permutationGL _ d σ hg
 
 /-- **The Weyl group of the diagonal torus of `SL_n(k)`**: when the determinant-one diagonal
 torus separates coordinates, its normalizer modulo the torus is canonically the symmetric group

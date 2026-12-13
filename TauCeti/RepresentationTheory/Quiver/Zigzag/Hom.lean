@@ -422,7 +422,7 @@ theorem zigzagProjectiveHomOfDegree_eq_comap (i j : V) (d : ℕ) :
         (Submodule.comap (zigzagCorner k G i j).subtype (zigzagGradedCorner k G i j d)) := by
   ext φ
   rw [mem_zigzagProjectiveHomOfDegree_iff, Submodule.mem_comap, Submodule.mem_comap]
-  simp only [LinearEquiv.coe_coe, Submodule.subtype_apply,
+  simp only [LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
     coe_zigzagProjectiveHomEquivCorner_apply]
 
 /-- **The graded dictionary**: the homomorphisms `P_i{d} → P_j` are the degree-`d` part of the
@@ -481,7 +481,7 @@ theorem zigzagProjectiveTargetShiftHom_eq_comap (i j : V) (d : ℤ) :
           (zigzagIntegerGradedCorner k G i j (-d))) := by
   ext φ
   rw [mem_zigzagProjectiveTargetShiftHom_iff, Submodule.mem_comap, Submodule.mem_comap]
-  simp only [LinearEquiv.coe_coe, Submodule.subtype_apply,
+  simp only [LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
     coe_zigzagProjectiveHomEquivCorner_apply]
 
 /-- **The signed target-shift dictionary**: for every `d : ℤ`, the degree-zero maps

@@ -63,6 +63,17 @@ theorem identityArrow_map_right {i j : I} (f : i ⟶ j) :
   change 𝟙 _ ≫ f ≫ 𝟙 _ = f
   simp only [Category.id_comp, Category.comp_id]
 
+/-- The identity-arrow map, transported to the displayed identity arrows. -/
+@[simp]
+theorem identityArrow_map_transported {i j : I} (f : i ⟶ j) :
+    eqToHom (identityArrow_obj i).symm ≫ (identityArrow : I ⥤ Arrow I).map f ≫
+      eqToHom (identityArrow_obj j) = Arrow.homMk f f (by simp) := by
+  apply Arrow.hom_ext
+  · simpa only [Arrow.comp_left, Arrow.eqToHom_left, Arrow.homMk_left]
+      using identityArrow_map_left f
+  · simpa only [Arrow.comp_right, Arrow.eqToHom_right, Arrow.homMk_right]
+      using identityArrow_map_right f
+
 /-- A square from an arrow to an identity is determined by the map out of its target. -/
 def rightFuncIdentityArrowAdjunction : (rightFunc : Arrow I ⥤ I) ⊣ identityArrow :=
   Adjunction.mkOfHomEquiv

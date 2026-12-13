@@ -13,7 +13,9 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
 Tensoring the ideal sequence of a closed subscheme `D = V(I)` with a vector bundle
 `E` gives `0 → E ⊗ I → E → i_* (E|D) → 0`. If `Hⁿ(D, E|D)` vanishes, its
 connecting map is zero. Thus the degree-`n + 1` Euler characteristics on the ambient
-scheme differ by the degree-`n` Euler characteristic of the restriction.
+scheme differ by the degree-`n` Euler characteristic of the restriction. If instead
+`Hⁿ(X, E ⊗ I)` vanishes, the degree-`n` Euler characteristics on the ambient scheme differ by
+the degree-`n` Euler characteristic of the restriction.
 
 ## References
 
@@ -62,6 +64,26 @@ theorem eulerCharBelow_sub_tensor_sheaf (E : FiniteLocallyFreeSheaf X) (n : ℕ)
     I.eulerCharBelow_tensor_pushforwardSubscheme k E (n + 1)] at h
   rw [eulerCharBelow_succ k ((FiniteLocallyFreeSheaf.pullback I.subschemeι).obj E).obj n,
     Module.finrank_zero_of_subsingleton, Nat.cast_zero, mul_zero, add_zero] at h
+  omega
+
+/-- The difference of Euler characteristics of a vector bundle and its twist by an
+ideal sheaf computes the Euler characteristic on the closed subscheme in the same
+degree, provided the cohomology of the twist vanishes at the truncation degree. -/
+theorem eulerCharBelow_sub_tensor_sheaf_of_subsingleton (E : FiniteLocallyFreeSheaf X) (n : ℕ)
+    (hEI : ∀ i < n, 0 < i → FiniteDimensional k (Cohomology (E.obj ⊗ I.sheaf) i))
+    (hE : ∀ i < n, FiniteDimensional k (Cohomology E.obj i))
+    (hvan : Subsingleton (Cohomology (E.obj ⊗ I.sheaf) n)) :
+    eulerCharBelow k X E.obj n - eulerCharBelow k X (E.obj ⊗ I.sheaf) n =
+      eulerCharBelow k I.subscheme
+        ((FiniteLocallyFreeSheaf.pullback I.subschemeι).obj E).obj n := by
+  -- Display the terms of the mapped sequence for the right unitor and projection formula.
+  have h : eulerCharBelow k X (E.obj ⊗ 𝟙_ X.Modules) n =
+      eulerCharBelow k X (E.obj ⊗ I.sheaf) n +
+        eulerCharBelow k X (E.obj ⊗ I.pushforwardSubscheme) n :=
+    eulerCharBelow_eq_add k (I.shortExact_tensor_toPushforwardSubscheme E.obj) n hEI
+      (fun i hi ↦ (finiteDimensional_cohomology_congr k (ρ_ E.obj) i).mpr (hE i hi)) hvan
+  rw [eulerCharBelow_congr k (ρ_ E.obj) n,
+    I.eulerCharBelow_tensor_pushforwardSubscheme k E n] at h
   omega
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -96,6 +96,10 @@ instance : AddCommGroup (MatlisDual R E N) := inferInstanceAs (AddCommGroup (N �
 
 instance : Module R (MatlisDual R E N) := inferInstanceAs (Module R (N →ₗ[R] E))
 
+/-- The Matlis dual of a subsingleton module vanishes. -/
+instance [Subsingleton N] : Subsingleton (MatlisDual R E N) :=
+  inferInstanceAs (Subsingleton (N →ₗ[R] E))
+
 /-- The underlying `R`-module of `D_R N` is the module of linear maps `N → E`. -/
 def equivLinearMap : MatlisDual R E N ≃ₗ[R] (N →ₗ[R] E) := LinearEquiv.refl R _
 
@@ -128,6 +132,12 @@ instance (priority := low) : Module Aᵐᵒᵖ (MatlisDual R E N) :=
 theorem smul_op_apply (a : Aᵐᵒᵖ) (φ : MatlisDual R E N) (x : N) :
     equivLinearMap R E N (a • φ) x = equivLinearMap R E N φ (a.unop • x) :=
   linearMapOpAction_apply_apply R N E a (equivLinearMap R E N φ) x
+
+/-- The right action on the dual of a left module is the precomposition action on linear maps. -/
+theorem equivLinearMap_smul_op (a : Aᵐᵒᵖ) (φ : MatlisDual R E N) :
+    equivLinearMap R E N (a • φ) = linearMapOpAction R N E a (equivLinearMap R E N φ) :=
+  LinearMap.ext fun x ↦
+    (smul_op_apply a φ x).trans (linearMapOpAction_apply_apply R N E a _ x).symm
 
 instance : IsScalarTower R Aᵐᵒᵖ (MatlisDual R E N) :=
   IsScalarTower.of_algebraMap_smul fun r φ => by
@@ -259,6 +269,12 @@ instance (priority := low) : Module A (MatlisDual R E N) :=
 theorem smul_apply (a : A) (φ : MatlisDual R E N) (x : N) :
     equivLinearMap R E N (a • φ) x = equivLinearMap R E N φ (op a • x) :=
   linearMapRightAction_apply_apply R N E a (equivLinearMap R E N φ) x
+
+/-- The left action on the dual of a right module is the precomposition action on linear maps. -/
+theorem equivLinearMap_smul (a : A) (φ : MatlisDual R E N) :
+    equivLinearMap R E N (a • φ) = linearMapRightAction R N E a (equivLinearMap R E N φ) :=
+  LinearMap.ext fun x ↦
+    (smul_apply a φ x).trans (linearMapRightAction_apply_apply R N E a _ x).symm
 
 instance : IsScalarTower R A (MatlisDual R E N) :=
   IsScalarTower.of_algebraMap_smul fun r φ => by
@@ -504,6 +520,59 @@ theorem MatlisDual.evalₗ_apply (N : Type w) [AddCommGroup N] [Module R N] (x :
     equivLinearMap R E _ (evalₗ R E N x) φ = equivLinearMap R E N φ x :=
   (rfl)
 
+/-- **Evaluation into the bidual is injective exactly when the maps `N → E` separate points.** -/
+theorem MatlisDual.injective_evalₗ_iff {N : Type w} [AddCommGroup N] [Module R N] :
+    Function.Injective (evalₗ R E N) ↔ ∀ x y : N, (∀ φ : N →ₗ[R] E, φ x = φ y) → x = y := by
+  refine ⟨fun hN x y h ↦ hN (MatlisDual.ext fun φ ↦ ?_), fun h x y hxy ↦ h x y fun φ ↦ ?_⟩
+  · rw [evalₗ_apply, evalₗ_apply]
+    exact h (equivLinearMap R E N φ)
+  · simpa [evalₗ_apply] using
+      congrArg (fun ξ ↦ equivLinearMap R E _ ξ ((equivLinearMap R E N).symm φ)) hxy
+
+section Faithful
+
+variable {A : Type t} [Ring A] [Algebra R A] {N : Type w} [AddCommGroup N] [Module R N]
+
+/-- A left module is faithful if its dual is faithful over the opposite ring. -/
+theorem MatlisDual.faithfulSMul_of_faithfulSMul_op [Module A N] [IsScalarTower R A N]
+    [FaithfulSMul Aᵐᵒᵖ (MatlisDual R E N)] : FaithfulSMul A N :=
+  faithfulSMul_of_injective_linearMapOpAction R N E fun _ _ hab ↦
+    FaithfulSMul.eq_of_smul_eq_smul (α := MatlisDual R E N) fun φ ↦
+      (equivLinearMap R E N).injective (by rw [equivLinearMap_smul_op, equivLinearMap_smul_op, hab])
+
+/-- When evaluation into the bidual is injective, the dual of a left module is faithful over
+the opposite ring exactly when the original module is faithful. -/
+@[simp]
+theorem MatlisDual.faithfulSMul_op_iff [Module A N] [IsScalarTower R A N]
+    (hN : Function.Injective (evalₗ R E N)) :
+    FaithfulSMul Aᵐᵒᵖ (MatlisDual R E N) ↔ FaithfulSMul A N :=
+  ⟨fun _ ↦ faithfulSMul_of_faithfulSMul_op (R := R) (E := E), fun _ ↦ ⟨fun {_ _} hab ↦
+    injective_linearMapOpAction R N E ((injective_evalₗ_iff (R := R) (E := E)).mp hN)
+      (LinearMap.ext fun ψ ↦ by
+        have h := congrArg (equivLinearMap R E N) (hab ((equivLinearMap R E N).symm ψ))
+        rwa [equivLinearMap_smul_op, equivLinearMap_smul_op, LinearEquiv.apply_symm_apply] at h)⟩⟩
+
+/-- A right module is faithful if its dual is faithful. -/
+theorem MatlisDual.faithfulSMul_op_of_faithfulSMul [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
+    [FaithfulSMul A (MatlisDual R E N)] : FaithfulSMul Aᵐᵒᵖ N :=
+  faithfulSMul_of_injective_linearMapRightAction R N E fun _ _ hab ↦
+    FaithfulSMul.eq_of_smul_eq_smul (α := MatlisDual R E N) fun φ ↦
+      (equivLinearMap R E N).injective (by rw [equivLinearMap_smul, equivLinearMap_smul, hab])
+
+/-- When evaluation into the bidual is injective, the dual of a right module is faithful exactly
+when the original module is faithful. -/
+@[simp]
+theorem MatlisDual.faithfulSMul_iff [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
+    (hN : Function.Injective (evalₗ R E N)) :
+    FaithfulSMul A (MatlisDual R E N) ↔ FaithfulSMul Aᵐᵒᵖ N :=
+  ⟨fun _ ↦ faithfulSMul_op_of_faithfulSMul (R := R) (E := E), fun _ ↦ ⟨fun {_ _} hab ↦
+    injective_linearMapRightAction R N E ((injective_evalₗ_iff (R := R) (E := E)).mp hN)
+      (LinearMap.ext fun ψ ↦ by
+        have h := congrArg (equivLinearMap R E N) (hab ((equivLinearMap R E N).symm ψ))
+        rwa [equivLinearMap_smul, equivLinearMap_smul, LinearEquiv.apply_symm_apply] at h)⟩⟩
+
+end Faithful
+
 variable [Module.Injective R E] [Small.{v} R] {A : Type t} [Ring A] [Algebra R A]
   {N : Type w} [AddCommGroup N] [Module R N]
 
@@ -601,7 +670,7 @@ theorem MatlisDual.bijective_map [Module A N] [IsScalarTower R A N]
     simpa using congr(equivLinearMap R E N ($hgh φ) x)
   · ext φ x
     rw [map_apply, ← evalEquiv_apply (A := A) hE hN', LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     simp [ev]
 
 /-- **Matlis duality is fully faithful on right modules.** Dualizing is a bijection from morphisms
@@ -625,7 +694,7 @@ theorem MatlisDual.bijective_mapOp [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐ�
     simpa using congr(equivLinearMap R E N ($hgh φ) x)
   · ext φ x
     rw [mapOp_apply, ← evalEquivOp_apply (A := A) hE hN', LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     simp [ev]
 
 /-- **A retract of a Matlis dual dualizes to a retract**: if a left `A`-module `I` is a retract of
@@ -640,7 +709,7 @@ theorem MatlisDual.exists_retract_of_retract [Module Aᵐᵒᵖ N] [IsScalarTowe
       r' ∘ₗ s' = LinearMap.id := by
   refine ⟨map s ∘ₗ (evalEquivOp hE hN).toLinearMap,
     (evalEquivOp hE hN).symm.toLinearMap ∘ₗ map r, LinearMap.ext fun φ ↦ ?_⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   rw [← LinearMap.comp_apply (map s), ← map_comp, hrs, map_id, LinearMap.id_apply]
 
 /-- **A module with projective dual is injective.** If `E` is injective and `R` is small in its

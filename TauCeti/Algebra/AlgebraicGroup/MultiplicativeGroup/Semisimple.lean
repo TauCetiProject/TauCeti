@@ -36,7 +36,7 @@ theorem isSemisimplePoint
     HopfAlgebra.IsSemisimplePoint g := by
   let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
   have h := DiagonalizableGroup.isSemisimplePoint
-    (BialgHom.mapDomain (e.symm : MonoidAlgebra R (Multiplicative ℤ) →ₐc[R] LaurentPolynomial R) g)
+    (BialgHom.mapDomain e.symm.toBialgHom g)
   exact (HopfAlgebra.isSemisimplePoint_mapDomain_iff e.symm g).mp h
 
 end MultiplicativeGroup

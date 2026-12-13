@@ -58,6 +58,10 @@ span `A` independently is never needed for these compatibilities.
 * `TauCeti.TypeDStructure.idMorphism_mem_homogeneousMatrices`,
   `TauCeti.TypeDStructure.morphismDifferential_mem_homogeneousMatrices`: the graded morphism
   complex.
+* `TauCeti.sum_ite_mem_iSup_of_homogeneousMatrices`: multilinear maps along paths of homogeneous
+  matrices carry graded row vectors to graded entries.
+* `TauCeti.mem_iSup_boxGradedPartAlong_iff`: the sum of the graded parts over a set of degrees,
+  read off entrywise.
 * `TauCeti.continuationMap_mem_boxGradedPart`: homogeneous morphisms act on box tensor products
   by the corresponding shift of the balanced product.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxGradedPart`: the box tensor differential is
@@ -124,16 +128,17 @@ end TypeDStructure
 
 /-! ### Gradings of box tensor products -/
 
-section BoxTensor
+section BoxTensorAlong
 
-variable {M : Type*} [AddCommMonoid M] [Module R M] [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M]
-  {S : Type*} [MulAction G S] (Mg : S → Submodule R M)
+variable {M : Type*} [AddCommMonoid M] [Module R M] {S U V : Type*} (Mg : S → Submodule R M)
 
 /-- The row vectors `φ : X → M`, standing for `∑ x, φ x ⊗ x` in a box tensor product, **of degree
-`u`** in the balanced product `S ×_G T` of the grading sets: each `φ x` is a sum of elements of
-the `Mg s` with `⟦s, gr x⟧ = u`. -/
-def boxGradedPart (gr : X → T) (u : BalancedProduct G S T) : Submodule R (X → M) where
-  carrier := {φ | ∀ x, φ x ∈ ⨆ s : {s : S // BalancedProduct.mk G s (gr x) = u}, Mg s}
+`v` along a map `π : S → U → V`** of grading sets: each `φ x` is a sum of elements of the `Mg s`
+with `π s (gr x) = v`. Along the quotient map to the balanced product `S ×_G U` these are the
+parts `TauCeti.boxGradedPart` (`TauCeti.boxGradedPartAlong_mk`); other maps grade box tensor
+products whose second factor carries a further action, such as type `DA` bimodules. -/
+def boxGradedPartAlong (π : S → U → V) (gr : X → U) (v : V) : Submodule R (X → M) where
+  carrier := {φ | ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s}
   add_mem' hφ hψ x := add_mem (hφ x) (hψ x)
   zero_mem' _ := zero_mem _
   smul_mem' r _ hφ x := Submodule.smul_mem _ r (hφ x)
@@ -141,10 +146,104 @@ def boxGradedPart (gr : X → T) (u : BalancedProduct G S T) : Submodule R (X �
 variable {Mg}
 
 @[simp]
+theorem mem_boxGradedPartAlong_iff {π : S → U → V} {gr : X → U} {v : V} {φ : X → M} :
+    φ ∈ boxGradedPartAlong Mg π gr v ↔ ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s :=
+  Iff.rfl
+
+/-- **Sums of graded parts of row vectors.** For finitely many generators, a row vector lies in
+the sum of the parts of degree `v` along `π` over the degrees `v` satisfying a predicate `p` exactly
+when each entry `φ x` is a sum of elements of the `Mg s` with `p (π s (gr x))`. -/
+theorem mem_iSup_boxGradedPartAlong_iff [Finite X] {π : S → U → V} {gr : X → U} {p : V → Prop}
+    {φ : X → M} :
+    φ ∈ ⨆ v : {v // p v}, boxGradedPartAlong Mg π gr v.val ↔
+      ∀ x, φ x ∈ ⨆ s : {s : S // p (π s (gr x))}, Mg s := by
+  classical
+  have := Fintype.ofFinite X
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · -- Evaluating at `x` carries each graded part into the supremum of the entries.
+    refine Submodule.iSup_induction _ (motive := fun ψ : X → M ↦ ψ x ∈ _) h ?_ (zero_mem _)
+      fun _ _ ↦ add_mem
+    rintro ⟨v, hv⟩ ψ hψ
+    have hle : ⨆ s : {s : S // π s (gr x) = v}, Mg s ≤ ⨆ s : {s : S // p (π s (gr x))}, Mg s :=
+      iSup_le fun s ↦ le_iSup_of_le ⟨s.val, by rw [s.property]; exact hv⟩ le_rfl
+    exact hle (mem_boxGradedPartAlong_iff.mp hψ x)
+  · -- Split `φ` into its entries; an entry of degree `s` at `x` has degree `π s (gr x)`.
+    have hφ : φ ∈ Submodule.pi Set.univ fun x ↦ ⨆ s : {s : S // p (π s (gr x))}, Mg s :=
+      fun x _ ↦ h x
+    rw [← Submodule.iSup_map_single] at hφ
+    refine le_iff_mem_imp_mem.mp (iSup_le fun x ↦ ?_) hφ
+    rw [Submodule.map_iSup]
+    refine iSup_le fun s ↦ Submodule.map_le_iff_le_comap.mpr fun m hm ↦ ?_
+    refine Submodule.mem_iSup_of_mem ⟨_, s.property⟩ fun x' ↦ ?_
+    exact Submodule.le_comap_single_pi (I := Set.univ)
+      (fun x' ↦ ⨆ s' : {s' : S // π s' (gr x') = π s.val (gr x)}, Mg s')
+      (Submodule.mem_iSup_of_mem ⟨s.val, rfl⟩ hm) x' trivial
+
+/-- **Multilinear maps along paths of homogeneous matrices.** Let `F₁, …, Fₙ` be matrices
+homogeneous of degree `l`, and let a multilinear map `Φ` send inputs `aⱼ` of degrees `gⱼ` and
+elements of degree `s` to elements of degree `e g s`. If `e g` carries every `s` with
+`π s (gr x₀) = v` to an element with `π (e g s) (gr xₙ) = v'` along every path `x₀, …, xₙ` of
+generators allowed by the degrees `gⱼ`, then the sum of the values of `Φ` along the paths ending at
+`z`, applied to a row vector of degree `v` along `π`, has degree `v'` along `π`. This is the common
+step of the gradings of box tensor products with type `D` structures. -/
+theorem sum_ite_mem_iSup_of_homogeneousMatrices [Fintype X] [DecidableEq X] {M' : Type*}
+    [AddCommMonoid M'] [Module R M'] {Mg' : S → Submodule R M'}
+    {n : ℕ} {Φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] M')}
+    {e : (Fin n → G) → S → S}
+    (hΦ : ∀ (g : Fin n → G) (a : Fin n → A) (s : S) (m : M), (∀ j, a j ∈ Ag (g j)) →
+      m ∈ Mg s → Φ a m ∈ Mg' (e g s))
+    {π : S → T → V} {gr : X → T} {l : G} {F : Fin n → Matrix X X A}
+    (hF : ∀ j, F j ∈ homogeneousMatrices Ag gr gr l) {v v' : V}
+    (hπ : ∀ (g : Fin n → G) (x : Fin (n + 1) → X) (s : S),
+      (∀ j, g j • gr (x j.succ) = l • gr (x j.castSucc)) → π s (gr (x 0)) = v →
+        π (e g s) (gr (x (Fin.last n))) = v')
+    {φ : X → M} (hφ : φ ∈ boxGradedPartAlong Mg π gr v) (z : X) :
+    (∑ x : Fin (n + 1) → X, if x (Fin.last n) = z then
+        Φ (fun j ↦ F j (x j.castSucc) (x j.succ)) (φ (x 0)) else 0) ∈
+      ⨆ s : {s : S // π s (gr z) = v'}, Mg' s := by
+  rw [mem_boxGradedPartAlong_iff] at hφ
+  refine Submodule.sum_mem _ fun x _ ↦ ?_
+  split_ifs with hz
+  swap
+  · exact zero_mem _
+  refine Submodule.iSup_induction _
+    (motive := fun m ↦ Φ (fun j ↦ F j (x j.castSucc) (x j.succ)) m ∈ _) (hφ (x 0)) ?_
+    (by rw [map_zero]; exact zero_mem _) fun m m' hm hm' ↦ by rw [map_add]; exact add_mem hm hm'
+  rintro ⟨s, hs⟩ m hm
+  -- The entries along the path are sums of homogeneous elements; by multilinearity it suffices to
+  -- treat homogeneous entries.
+  refine ((LinearMap.applyₗ m).compMultilinearMap Φ).map_mem_of_mem_homogeneousMatrices hF x
+    fun g a hg ha ↦ Submodule.mem_iSup_of_mem ⟨_, ?_⟩ (hΦ g a s m ha hm)
+  rw [← hz]
+  exact hπ g x s hg hs
+
+end BoxTensorAlong
+
+section BoxTensor
+
+variable {M : Type*} [AddCommMonoid M] [Module R M] [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M]
+  {S : Type*} [MulAction G S] (Mg : S → Submodule R M)
+
+/-- The row vectors `φ : X → M`, standing for `∑ x, φ x ⊗ x` in a box tensor product, **of degree
+`u`** in the balanced product `S ×_G T` of the grading sets: each `φ x` is a sum of elements of
+the `Mg s` with `⟦s, gr x⟧ = u`. These are the graded parts `TauCeti.boxGradedPartAlong` along
+the quotient map to the balanced product. -/
+def boxGradedPart (gr : X → T) (u : BalancedProduct G S T) : Submodule R (X → M) :=
+  boxGradedPartAlong Mg (BalancedProduct.mk G) gr u
+
+variable {Mg}
+
+/-- Along the quotient map to the balanced product, the graded parts of row vectors are those of
+`TauCeti.boxGradedPart`. -/
+theorem boxGradedPartAlong_mk (gr : X → T) :
+    boxGradedPartAlong Mg (BalancedProduct.mk G) gr = boxGradedPart Mg gr :=
+  (rfl)
+
+@[simp]
 theorem mem_boxGradedPart_iff {gr : X → T} {u : BalancedProduct G S T} {φ : X → M} :
     φ ∈ boxGradedPart Mg gr u ↔
       ∀ x, φ x ∈ ⨆ s : {s : S // BalancedProduct.mk G s (gr x) = u}, Mg s :=
-  Iff.rfl
+  mem_boxGradedPartAlong_iff
 
 /-- A row vector supported on `X` has the degree of its `X`-part, whatever the grading of the
 generators `Y` of the other summand. -/
@@ -191,6 +290,7 @@ theorem continuationMap_mem_boxGradedPart [Fintype X]
   rw [BalancedProduct.mk_smul_left, inv_inv, hg, ← hs, BalancedProduct.center_smul_mk]
 
 end BoxTensor
+
 
 section BoxDifferential
 

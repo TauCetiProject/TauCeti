@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.Coset.Basic
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Coset bases of group algebras
@@ -49,22 +50,18 @@ namespace TauCeti.MonoidAlgebra
 
 variable {R M N : Type*} [Semiring R] [Group M] [Group N]
 
-/-- Regroup coefficients using `(q, m) ↦ p m * q.out⁻¹`, obtained by inverting the usual
-left-coset decomposition. -/
+/-- Regroup coefficients using `(q, m) ↦ p m * q.out⁻¹` (`MonoidHom.quotientRangeProdEquiv`),
+obtained by inverting the usual left-coset decomposition. -/
 private def cosetAddEquiv (p : M →* N) (hp : Function.Injective p) :
     ((N ⧸ p.range) →₀ R[M]) ≃+ R[N] :=
   (Finsupp.mapRange.addEquiv coeffAddEquiv).trans <|
     Finsupp.curryAddEquiv.symm.trans <|
-      (Finsupp.domCongr ((Equiv.prodCongr (Equiv.refl _)
-        ((Equiv.inv M).trans (MonoidHom.ofInjective hp).toEquiv)).trans
-          (Subgroup.groupEquivQuotientProdSubgroup.symm.trans (Equiv.inv N)))).trans
-            coeffAddEquiv.symm
+      (Finsupp.domCongr (p.quotientRangeProdEquiv hp)).trans coeffAddEquiv.symm
 
 private theorem cosetAddEquiv_single_single (p : M →* N) (hp : Function.Injective p)
     (q : N ⧸ p.range) (m : M) (r : R) :
     cosetAddEquiv p hp (Finsupp.single q (single m r)) = single (p m * q.out⁻¹) r := by
-  simp [cosetAddEquiv, Finsupp.curryAddEquiv, Finsupp.curryEquiv,
-    Subgroup.groupEquivQuotientProdSubgroup_symm_apply, MonoidHom.ofInjective_apply]
+  simp [cosetAddEquiv, Finsupp.curryAddEquiv, Finsupp.curryEquiv]
 
 private theorem cosetAddEquiv_single (p : M →* N) (hp : Function.Injective p)
     (q : N ⧸ p.range) (a : R[M]) :
@@ -150,6 +147,48 @@ theorem coeff_basisCosets_repr (p : M →* N) (hp : Function.Injective p) (x : R
         rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q']
         exact (QuotientGroup.eq.2 hmem).symm
       simp [Ne.symm hq, coeff_single, hne]
+
+/-- Extending exponents along an injective homomorphism of commutative groups preserves and
+reflects regularity. -/
+theorem _root_.MonoidAlgebra.isRegular_mapDomainRingHom_iff
+    {S G H : Type*} [CommSemiring S] [CommGroup G] [CommGroup H]
+    (p : G →* H) (hp : Function.Injective p)
+    {a : S[G]} : IsRegular (mapDomainRingHom S p a) ↔ IsRegular a := by
+  simp only [Commute.isRegular_iff (Commute.all _)]
+  refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
+  · apply mapDomain_injective hp
+    apply h
+    simpa only [map_mul, mapDomainRingHom_apply] using congrArg (mapDomainRingHom S p) hxy
+  · let _ := (mapDomainRingHom S p).toModule
+    let b := basisCosets S p hp
+    apply b.repr.injective
+    ext1 q
+    apply h
+    have hxy' : a • x = a • y := by
+      rw [RingHom.toModule_smul, RingHom.toModule_smul]
+      exact hxy
+    simpa only [LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul] using
+      congrArg (fun z ↦ b.repr z q) hxy'
+
+/-- Extending exponents along an injective homomorphism of additive commutative groups
+preserves and reflects regularity. -/
+theorem _root_.AddMonoidAlgebra.isRegular_mapDomainRingHom_iff
+    {S G H : Type*} [CommSemiring S] [AddCommGroup G] [AddCommGroup H]
+    (p : G →+ H) (hp : Function.Injective p) {a : AddMonoidAlgebra S G} :
+    IsRegular (AddMonoidAlgebra.mapDomainRingHom S p a) ↔ IsRegular a := by
+  let eG := AddMonoidAlgebra.toMultiplicativeAlgEquiv S S G
+  let eH := AddMonoidAlgebra.toMultiplicativeAlgEquiv S S H
+  have hcomm : eH.toAlgHom.comp (AddMonoidAlgebra.mapDomainAlgHom S S p) =
+      (mapDomainAlgHom S S p.toMultiplicative).comp eG.toAlgHom := by
+    ext g
+    simp [eG, eH]
+  have h (x : AddMonoidAlgebra S G) :
+      eH (AddMonoidAlgebra.mapDomainRingHom S p x) =
+        mapDomainRingHom S p.toMultiplicative (eG x) :=
+    DFunLike.congr_fun hcomm x
+  rw [← TauCeti.isRegular_map_iff eH, h,
+    _root_.MonoidAlgebra.isRegular_mapDomainRingHom_iff p.toMultiplicative hp,
+    TauCeti.isRegular_map_iff eG]
 
 /-- Every coset `H g⁻¹` arising from the support of `f x`, for `x` in the `R[H]`-span of `s`,
 already appears in the finite set of cosets coming from the generators `m ∈ s`. -/

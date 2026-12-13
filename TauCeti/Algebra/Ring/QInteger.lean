@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 
-import TauCeti.Algebra.Ring.FrobeniusLift
+import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Algebra.Ring.GeomSum
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The q-integers
@@ -18,11 +21,16 @@ For an element `q` of a semiring and a natural number `n`, the `q`-integer
 defined as a sum rather than as the quotient `(q ^ n - 1) / (q - 1)`, which is meaningless at
 `q = 1` and wherever `q - 1` is a zero divisor; the identity `[n]_q * (q - 1) = q ^ n - 1` holds in
 every ring (`TauCeti.QCrys.qInteger_mul_sub_one`), and `[n]_1 = n`
-(`TauCeti.QCrys.qInteger_one_left`).
+(`TauCeti.QCrys.qInteger_one_left`). The `q`-factorial is the product of the `q`-integers
+`[1]_q ⋯ [n]_q` (`TauCeti.QCrys.qFactorial_eq_prod_range_qInteger`). In every ring, a
+difference of powers of `q` factors as `q ^ m - q ^ k = (1 - q) · q ^ m · [k - m]_q` for `m ≤ k`
+(`TauCeti.QCrys.pow_sub_pow_eq_one_sub_mul_pow_mul_qInteger`).
 
 If a ring endomorphism `φ` sends `q` to `q ^ p`, as the Frobenius lift of the `q`-de Rham prism
 does, the product `[p]_q · φ([p]_q) ⋯ φ^(r - 1)([p]_q)` telescopes to `[p ^ r]_q`
-(`TauCeti.QCrys.prod_pow_apply_qInteger`).
+(`TauCeti.QCrys.prod_pow_apply_qInteger`). In every commutative ring
+`n ∈ ([n]_q, [n]_{q ^ n})` (`TauCeti.QCrys.natCast_mem_span_qInteger_qInteger_pow`), since
+`[n]_q` divides `[n]_{q ^ n} - n`.
 
 ## References
 
@@ -72,6 +80,12 @@ theorem map_qInteger {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F) (q
 
 end Semiring
 
+/-- The `q`-factorial `TauCeti.qFactorial` is the product of the `q`-integers:
+`[n]_q! = [1]_q [2]_q ⋯ [n]_q`. -/
+theorem qFactorial_eq_prod_range_qInteger [CommSemiring R] (q : R) (n : ℕ) :
+    qFactorial q n = ∏ m ∈ range n, qInteger q (m + 1) := by
+  simp only [qFactorial_def, qInteger_eq_sum]
+
 /-- If a ring endomorphism `φ` satisfies `φ(q) = q ^ p`, then
 `[p]_q · φ([p]_q) ⋯ φ^(r - 1)([p]_q) = [p ^ r]_q`. -/
 theorem prod_pow_apply_qInteger [CommSemiring R] {φ : R →+* R} {q : R} {p : ℕ}
@@ -86,6 +100,28 @@ theorem prod_pow_apply_qInteger [CommSemiring R] {φ : R →+* R} {q : R} {p : �
 /-- `[n]_q * (q - 1) = q ^ n - 1`, in every ring. -/
 theorem qInteger_mul_sub_one [Ring R] (q : R) (n : ℕ) : qInteger q n * (q - 1) = q ^ n - 1 :=
   geom_sum_mul q n
+
+/-- The difference of two powers of `q` factors through a `q`-integer: for `m ≤ k`,
+`q ^ m - q ^ k = (1 - q) · q ^ m · [k - m]_q`, in every ring. -/
+theorem pow_sub_pow_eq_one_sub_mul_pow_mul_qInteger [Ring R] (q : R) {m k : ℕ} (h : m ≤ k) :
+    q ^ m - q ^ k = (1 - q) * q ^ m * qInteger q (k - m) := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+  have hcomm : Commute (1 - q) (q ^ m) :=
+    ((Commute.one_left q).sub_left (Commute.refl q)).pow_right m
+  have hgeom : (1 - q) * qInteger q d = 1 - q ^ d := by
+    rw [qInteger_eq_sum, mul_neg_geom_sum]
+  calc q ^ m - q ^ (m + d) = q ^ m * (1 - q ^ d) := by rw [mul_sub, mul_one, pow_add]
+    _ = q ^ m * ((1 - q) * qInteger q d) := by rw [hgeom]
+    _ = (1 - q) * q ^ m * qInteger q (m + d - m) := by
+      rw [Nat.add_sub_cancel_left, ← mul_assoc, hcomm.eq]
+
+/-- `n ∈ ([n]_q, [n]_{q ^ n})` in every commutative ring. For `n = p` and `φ(q) = q ^ p` this is
+the condition `p ∈ I + φ(I) A` for the ideal `I = ([p]_q)` of the `q`-de Rham prism. -/
+theorem natCast_mem_span_qInteger_qInteger_pow [CommRing R] (q : R) (n : ℕ) :
+    (n : R) ∈ Ideal.span {qInteger q n, qInteger (q ^ n) n} := by
+  obtain ⟨c, hc⟩ := geom_sum_dvd_geom_sum_pow_sub q n n
+  simp only [← qInteger_eq_sum] at hc
+  exact Ideal.mem_span_pair.mpr ⟨-c, 1, by linear_combination hc⟩
 
 end QCrys
 

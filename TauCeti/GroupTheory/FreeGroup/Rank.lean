@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Rank
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import TauCeti.GroupTheory.FreeGroup.Abelianization
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 import TauCeti.GroupTheory.FreeGroup.Basis
 import Mathlib.Algebra.Group.TypeTags.Finite
 import Mathlib.Data.Fintype.Prod
@@ -40,8 +40,8 @@ from explicit free coordinates, for example the non-tree edges of a graph.
 
 The abelianization of a group with a free basis is a free abelian group with basis the classes of
 the same elements (`FreeGroupBasis.abelianizationBasis`, in
-`TauCeti.GroupTheory.FreeGroup.Abelianization`). Hence the rank of a finitely generated free group
-is also the rank of its abelianization as a free `ℤ`-module
+`TauCeti.GroupTheory.FreeGroup.Abelianization.Basic`). Hence the rank of a finitely generated free
+group is also the rank of its abelianization as a free `ℤ`-module
 (`TauCeti.finrank_abelianization_eq_rank`).
 
 ## References

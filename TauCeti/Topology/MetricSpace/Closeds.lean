@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Closeds
-public import TauCeti.Topology.Sets.KuratowskiLimit
+public import TauCeti.Topology.MetricSpace.SetConvergence
 
 import Mathlib.Topology.MetricSpace.Thickening
 
@@ -22,9 +22,10 @@ in this distance with the local notion of Kuratowski convergence, `TauCeti.IsKur
   pseudometric space, every point of `Z` is eventually arbitrarily close to a point of `F i`
   (`TauCeti.IsKuratowskiLimit.eventually_exists_dist_lt`).
 * When `X` is compact the converse holds, so the two notions of convergence of closed sets agree
-  (`TauCeti.isKuratowskiLimit_iff_tendsto`). On a noncompact space Kuratowski convergence is
-  weaker: the sets `{n}` of `ℝ` converge to `∅` in the sense of Kuratowski but stay at Hausdorff
-  distance `∞` from it.
+  (`TauCeti.isKuratowskiLimit_iff_tendsto`). Both statements follow from the comparison of the two
+  convergences for arbitrary sets in `TauCeti.Topology.MetricSpace.SetConvergence`. On a
+  noncompact space Kuratowski convergence is weaker: the sets `{n}` of `ℝ` converge to `∅` in the
+  sense of Kuratowski but stay at Hausdorff distance `∞` from it.
 * A compact set `K` disjoint from a Kuratowski limit stays at a uniformly positive distance from
   the sets for all indices far enough along the filter
   (`IsCompact.exists_pos_eventually_le_dist_of_isKuratowskiLimit`).
@@ -50,37 +51,19 @@ variable {X : Type*} [EMetricSpace X]
 /-- **Hausdorff convergence implies Kuratowski convergence.** If closed sets `F i` converge to `Z`
 in the Hausdorff distance, they converge to `Z` in the sense of Kuratowski. -/
 theorem Filter.Tendsto.isKuratowskiLimit {F : ι → Closeds X} {Z : Closeds X}
-    (hF : Tendsto F l (𝓝 Z)) : TauCeti.IsKuratowskiLimit l (fun i ↦ (F i : Set X)) Z where
-  eventually_inter_nonempty x hx U hU := by
-    obtain ⟨ε, hε, hεU⟩ := EMetric.mem_nhds_iff.1 hU
-    filter_upwards [EMetric.tendsto_nhds.1 hF ε hε] with i hi
-    rw [edist_comm, Closeds.edist_eq] at hi
-    obtain ⟨y, hy, hxy⟩ := exists_edist_lt_of_hausdorffEDist_lt hx hi
-    exact ⟨y, hy, hεU (mem_eball'.2 hxy)⟩
-  exists_mem_nhds_eventually_disjoint x hx := by
-    obtain ⟨ε, hε, hεZ⟩ := EMetric.mem_nhds_iff.1 (Z.isClosed.isOpen_compl.mem_nhds hx)
-    have hε2 : 0 < ε / 2 := ENNReal.half_pos hε.ne'
-    refine ⟨eball x (ε / 2), eball_mem_nhds x hε2, ?_⟩
-    filter_upwards [EMetric.tendsto_nhds.1 hF (ε / 2) hε2] with i hi
-    rw [Closeds.edist_eq] at hi
-    refine Set.disjoint_left.2 fun y hy hyx ↦ ?_
-    -- A point `z` of `Z` within `ε / 2` of `y ∈ ball x (ε / 2)` would lie in `ball x ε ⊆ Zᶜ`.
-    obtain ⟨z, hz, hyz⟩ := exists_edist_lt_of_hausdorffEDist_lt hy hi
-    refine hεZ (mem_eball.2 ?_) hz
-    exact (edist_triangle_left z x y).trans_lt <|
-      (ENNReal.add_lt_add hyz (mem_eball.1 hyx)).trans_eq (ENNReal.add_halves ε)
+    (hF : Tendsto F l (𝓝 Z)) : TauCeti.IsKuratowskiLimit l (fun i ↦ (F i : Set X)) Z :=
+  TauCeti.isKuratowskiLimit_of_tendsto_hausdorffEDist Z.isClosed <| by
+    simpa only [Closeds.edist_eq] using tendsto_iff_edist_tendsto_0.1 hF
 
 /-- **Kuratowski and Hausdorff convergence agree on a compact space.** In a compact extended
 metric space, closed sets `F i` converge to `Z` in the sense of Kuratowski exactly when they
 converge to `Z` in the Hausdorff distance. -/
 theorem TauCeti.isKuratowskiLimit_iff_tendsto [CompactSpace X] {F : ι → Closeds X}
     {Z : Closeds X} : IsKuratowskiLimit l (fun i ↦ (F i : Set X)) Z ↔ Tendsto F l (𝓝 Z) := by
-  refine ⟨fun h ↦ tendsto_nhds_of_unique_mapClusterPt fun Z' hZ' ↦ ?_,
-    Filter.Tendsto.isKuratowskiLimit⟩
-  -- Along an ultrafilter finer than `l` on which `F` tends to the cluster point `Z'`, both `Z'` and
-  -- `Z` are Kuratowski limits of `F`, so they coincide.
-  obtain ⟨U, hUl, hU⟩ := mapClusterPt_iff_ultrafilter.1 hZ'
-  exact Closeds.ext <| hU.isKuratowskiLimit.unique (h.comp (tendsto_id'.2 hUl))
+  rw [tendsto_iff_edist_tendsto_0]
+  simpa only [Closeds.edist_eq] using
+    isKuratowskiLimit_iff_tendsto_hausdorffEDist isCompact_univ
+      (.of_forall fun _ ↦ subset_univ _) Z.isClosed
 
 end EMetricSpace
 

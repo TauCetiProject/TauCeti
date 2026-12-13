@@ -42,6 +42,7 @@ they are invariants of it.
 ## Main results
 
 * `TauCeti.PuncturedSurface.compactSpace`: the underlying surface `X` is compact.
+* `TauCeti.PuncturedSurface.connectedSpace`: the underlying surface `X` is connected.
 * `TauCeti.PuncturedSurface.image_boundary_carrier`: the boundary of `X ∖ P` is the boundary of
   `X`.
 
@@ -104,6 +105,11 @@ include S in
 /-- The compact surface underlying a punctured surface is compact. -/
 theorem compactSpace : CompactSpace X :=
   (isCompactConnectedSurface_iff.mp S.isCompactConnectedSurface).2.2.1
+
+include S in
+/-- The compact surface underlying a punctured surface is connected. -/
+theorem connectedSpace : ConnectedSpace X :=
+  (isCompactConnectedSurface_iff.mp S.isCompactConnectedSurface).2.2.2
 
 /-- The number of punctures. -/
 def numPunctures : ℕ :=

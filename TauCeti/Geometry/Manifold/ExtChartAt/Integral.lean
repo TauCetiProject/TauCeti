@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.ExtChartAt
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Set integrals over coordinate images of chart pieces
@@ -352,18 +353,8 @@ theorem setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target
     (hnn : ∀ y, 0 ≤ g y) (hint : IntegrableOn g (extChartAt I α).target μ)
     (hcont : ContinuousOn g (extChartAt I α).target) {y₀ : E}
     (hy₀ : y₀ ∈ (extChartAt I α).target) (hg₀ : 0 < g y₀) :
-    0 < ∫ y in (extChartAt I α).target, g y ∂μ := by
-  rw [setIntegral_pos_iff_support_of_nonneg_ae (Filter.Eventually.of_forall hnn) hint]
-  -- Positivity reaches an open subset of the interior, including from a boundary point.
-  let V := interior (extChartAt I α).target ∩ g ⁻¹' Ioi 0
-  have hV : IsOpen V :=
-    (hcont.mono interior_subset).isOpen_inter_preimage isOpen_interior isOpen_Ioi
-  obtain ⟨U, hUo, hxU, hUg⟩ := mem_nhdsWithin.mp
-    ((hcont.continuousWithinAt hy₀).eventually (lt_mem_nhds hg₀))
-  obtain ⟨z, hzU, hz⟩ := mem_closure_iff.mp
-    (extChartAt_target_subset_closure_interior hy₀) U hUo hxU
-  have hVne : V.Nonempty := ⟨z, hz, hUg ⟨hzU, interior_subset hz⟩⟩
-  refine (hV.measure_pos μ hVne).trans_le (measure_mono fun y hy ↦ ?_)
-  exact ⟨(ne_of_gt hy.2 : g y ≠ 0), interior_subset hy.1⟩
+    0 < ∫ y in (extChartAt I α).target, g y ∂μ :=
+  hcont.setIntegral_pos_of_mem_closure_interior hint (Filter.Eventually.of_forall hnn) hy₀
+    (extChartAt_target_subset_closure_interior hy₀) hg₀
 
 end TauCeti

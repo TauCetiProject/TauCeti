@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Normed.Operator.CompactFamily
-import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Geometry.Manifold.Diffeomorph.InnerProductSpace
 
@@ -41,6 +41,9 @@ that the pullback preserves each class of symbols in the calculus:
   homogeneous terms are the pullbacks of its terms. In particular **the principal symbol transforms
   by the cotangent map** (`TauCeti.ClassicalSymbol.principal_pullback`), and ellipticity is
   invariant under changes of coordinates (`TauCeti.ClassicalSymbol.isElliptic_pullback_iff`).
+* `TauCeti.Symbol.continuous_pullback`, `TauCeti.Symbol.pullbackCLM`: the pullback of symbols is
+  continuous for the symbol topologies, so it maps families of symbols with uniformly bounded
+  seminorms, such as the values of a parameter-dependent symbol, to such families.
 
 ## Proof outline
 
@@ -55,7 +58,11 @@ symbol built from `a` with the order of the corresponding derivative of `a`:
 The coefficients are smooth functions of `y`, which is why `κ` has to be a diffeomorphism. On a
 compact set of positions the cotangent map and its inverse are bounded, so `⟨L(κ x) ξ⟩` and `⟨ξ⟩`
 are comparable and `κ^* a` has size `C ⟨ξ⟩ ^ m`. An induction on the number of derivatives then
-gives every symbol estimate (`TauCeti.Symbol.exists_norm_mixedDeriv_le_of_deriv_eq`).
+gives every symbol estimate
+(`TauCeti.Symbol.exists_continuous_seminorm_mixedDeriv_le_of_deriv_eq`). The two derivative rules
+are continuous linear in `a`, and the size bound is a seminorm of `a` on the compact set `κ '' K`,
+so the induction produces constants that are continuous seminorms of `a`: this is the continuity
+of the pullback.
 
 For classical symbols the cut-off terms `χ(ξ) a_{m-j}(x, ξ)` pull back to
 `χ(L(κ x) ξ) a_{m-j}(κ x, L(κ x) ξ)`, which differ from the cut-off pulled back terms by symbols
@@ -90,20 +97,39 @@ private theorem contDiff_apply_apply
     (v : CoordinateSpace n) (k : Fin n) : ContDiff ℝ ∞ fun y ↦ f y v k :=
   (contDiff_piLp 2).1 (hf.clm_apply contDiff_const) k
 
+/-- Multiplication `a ↦ ψ(x) a(x, ξ)` by a smooth function of the position
+(`TauCeti.Symbol.smulLeft`), as a continuous linear map. Its continuity is the public
+`TauCeti.Symbol.continuous_smulLeft`; the bundled map stays local to this file because a public
+`TauCeti.Symbol.smulLeftCLM` would shadow `TemperedDistribution.smulLeftCLM`, which many files
+use unqualified inside the `TauCeti.Symbol` namespace. -/
+private def smulLeftCLM {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) :
+    Symbol n V W m →L[ℂ] Symbol n V W m where
+  toFun := smulLeft hψ
+  map_add' _ _ := Symbol.ext (funext fun _ ↦ by simp)
+  map_smul' c _ := Symbol.ext (funext fun p ↦ by simp [smul_comm (ψ p.1) c])
+  cont := continuous_smulLeft hψ
+
+@[simp]
+private theorem smulLeftCLM_apply {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ)
+    (a : Symbol n V W m) : smulLeftCLM hψ a = smulLeft hψ a := (rfl)
+
 /-- The derivative `∑ₖ (N(x) ξ)ₖ ∂_{ξₖ} a(x, ξ)` of a symbol in the frequency along `N(x) ξ`, for a
-smooth family `N(x)` of linear maps, a symbol of the order of `a`. -/
+smooth family `N(x)` of linear maps, a symbol of the order of `a`, continuous linear in `a`. -/
 private def eulerTerm (N : CoordinateSpace n → CoordinateSpace n →L[ℝ] CoordinateSpace n)
-    (hN : ContDiff ℝ ∞ N) (a : Symbol n V W m) : Symbol n V W m :=
-  ∑ k, ∑ l, smulLeft
-    (Complex.ofRealCLM.contDiff.comp (contDiff_apply_apply hN (EuclideanSpace.single l 1) k))
-    (inclusion (by linarith) ((ofInner (EuclideanSpace.single l 1)).comp (frequencyDeriv k a)))
+    (hN : ContDiff ℝ ∞ N) : Symbol n V W m →L[ℂ] Symbol n V W m :=
+  ∑ k, ∑ l, (smulLeftCLM
+    (Complex.ofRealCLM.contDiff.comp (contDiff_apply_apply hN (EuclideanSpace.single l 1) k))).comp
+    ((inclusionCLM (by linarith)).comp
+      ((compLeftCLM (ofInner (EuclideanSpace.single l 1))).comp (frequencyDerivCLM k)))
 
 private theorem coefficient_eulerTerm
     (N : CoordinateSpace n → CoordinateSpace n →L[ℝ] CoordinateSpace n) (hN : ContDiff ℝ ∞ N)
     (a : Symbol n V W m) (x ξ : CoordinateSpace n) :
     (eulerTerm N hN a).coefficient (x, ξ) =
       ∑ k, N x ξ k • (frequencyDeriv k a).coefficient (x, ξ) := by
-  simp only [eulerTerm, coefficient_sum, Finset.sum_apply, coefficient_smulLeft_ofReal,
+  simp only [eulerTerm, FunLike.coe_sum, Finset.sum_apply,
+    ContinuousLinearMap.comp_apply, smulLeftCLM_apply, inclusionCLM_apply, compLeftCLM_apply,
+    frequencyDerivCLM_apply, coefficient_sum, coefficient_smulLeft_ofReal,
     coefficient_inclusion, coefficient_comp, coefficient_ofInner, Complex.coe_smul,
     EuclideanSpace.inner_single_right]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -116,51 +142,58 @@ private theorem coefficient_eulerTerm
 
 /-- Let `F a` be a family of smooth functions of the position and the frequency, indexed by the
 symbols `a` of every order, whose coordinate derivatives are again members of the family:
-`∂_{x_j} (F a) = F (S j a)` with `S j a` of the order of `a`, and `∂_{ξ_j} (F a) = F (T j a)` with
-`T j a` of one order less. If every member satisfies the order-`m` bound `C ⟨ξ⟩ ^ m` on compact
-sets of positions, then every member satisfies all symbol estimates of its order. -/
-theorem exists_norm_mixedDeriv_le_of_deriv_eq
+`∂_{x_j} (F a) = F (S j a)` and `∂_{ξ_j} (F a) = F (T j a)` for continuous linear maps `S j`, which
+keep the order, and `T j`, which lower it by one. Suppose that on every compact set of positions
+every member is bounded by `q a ⟨ξ⟩ ^ m` for a continuous seminorm `q` of the symbol `a`. Then
+every member satisfies all symbol estimates of its order, with constants that are continuous
+seminorms of `a`. -/
+theorem exists_continuous_seminorm_mixedDeriv_le_of_deriv_eq
     (F : ∀ {m : ℝ}, Symbol n V W m → CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
-    (S : ∀ {m : ℝ}, Fin n → Symbol n V W m → Symbol n V W m)
-    (T : ∀ {m : ℝ}, Fin n → Symbol n V W m → Symbol n V W (m - 1))
+    (S : ∀ {m : ℝ}, Fin n → Symbol n V W m →L[ℂ] Symbol n V W m)
+    (T : ∀ {m : ℝ}, Fin n → Symbol n V W m →L[ℂ] Symbol n V W (m - 1))
     (hF : ∀ {m : ℝ} (a : Symbol n V W m), ContDiff ℝ ∞ (F a))
     (hS : ∀ {m : ℝ} (a : Symbol n V W m) (j : Fin n) (x ξ : CoordinateSpace n),
       coordinateDeriv [j] (fun y ↦ F a (y, ξ)) x = F (S j a) (x, ξ))
     (hT : ∀ {m : ℝ} (a : Symbol n V W m) (j : Fin n) (x ξ : CoordinateSpace n),
       coordinateDeriv [j] (fun η ↦ F a (x, η)) ξ = F (T j a) (x, ξ))
-    (hbound : ∀ {m : ℝ} (a : Symbol n V W m) {K : Set (CoordinateSpace n)}, IsCompact K →
-      ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖F a (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
-    (a : Symbol n V W m) {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
-      ‖mixedDeriv α β (F a) x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
+    (hbound : ∀ {m : ℝ} {K : Set (CoordinateSpace n)}, IsCompact K →
+      ∃ q : Seminorm ℂ (Symbol n V W m), Continuous q ∧
+        ∀ a, ∀ x ∈ K, ∀ ξ, ‖F a (x, ξ)‖ ≤ q a * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) :
+    ∃ q : Seminorm ℂ (Symbol n V W m), Continuous q ∧ ∀ a, ∀ x ∈ K, ∀ ξ,
+      ‖mixedDeriv α β (F a) x ξ‖ ≤ q a * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
   obtain ⟨D, hD⟩ : ∃ D, α.length + β.length = D := ⟨_, rfl⟩
   induction D generalizing m α β with
   | zero =>
     obtain ⟨rfl, rfl⟩ : α = [] ∧ β = [] := by
       simpa [List.length_eq_zero_iff] using hD
-    obtain ⟨C, hC0, hC⟩ := hbound a hK
-    exact ⟨C, hC0, fun x hx ξ ↦ by simpa using hC x hx ξ⟩
+    obtain ⟨q, hq, hqb⟩ := hbound (m := m) hK
+    exact ⟨q, hq, fun a x hx ξ ↦ by simpa using hqb a x hx ξ⟩
   | succ D ih =>
     rcases List.eq_nil_or_concat' β with rfl | ⟨β', j, rfl⟩
     · rcases List.eq_nil_or_concat' α with rfl | ⟨α', j, rfl⟩
       · simp at hD
-      · obtain ⟨C, hC0, hC⟩ := ih (S j a) α' [] (by simpa using hD)
-        refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
+      · -- `∂_{x_j}` is the member `F (S j a)`: compose the estimate for `α'` with `S j`.
+        obtain ⟨q, hq, hqb⟩ := ih (m := m) α' [] (by simpa using hD)
+        refine ⟨q.comp (S (m := m) j).toLinearMap,
+          by simpa [Seminorm.coe_comp] using hq.comp (S (m := m) j).continuous, fun a x hx ξ ↦ ?_⟩
         have hfun : (fun q : CoordinateSpace n × CoordinateSpace n ↦
             coordinateDeriv [j] (fun y ↦ F a (y, q.2)) q.1) = F (S j a) :=
           funext fun q ↦ hS a j q.1 q.2
         rw [← mixedDeriv_coordinateDeriv_fst (hF a), hfun]
-        exact hC x hx ξ
-    · have hlen : α.length + β'.length = D := by
+        simpa using hqb (S j a) x hx ξ
+    · -- `∂_{ξ_j}` is the member `F (T j a)` of one order less.
+      have hlen : α.length + β'.length = D := by
         simp only [List.length_append, List.length_singleton] at hD
         omega
-      obtain ⟨C, hC0, hC⟩ := ih (T j a) α β' hlen
-      refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
+      obtain ⟨q, hq, hqb⟩ := ih (m := m - 1) α β' hlen
+      refine ⟨q.comp (T (m := m) j).toLinearMap,
+        by simpa [Seminorm.coe_comp] using hq.comp (T (m := m) j).continuous, fun a x hx ξ ↦ ?_⟩
       have hfun : (fun q : CoordinateSpace n × CoordinateSpace n ↦
           coordinateDeriv [j] (fun η ↦ F a (q.1, η)) q.2) = F (T j a) :=
         funext fun q ↦ hT a j q.1 q.2
       rw [← mixedDeriv_coordinateDeriv_snd, hfun, ← order_sub_one_sub_length]
-      exact hC x hx ξ
+      simpa using hqb (T j a) x hx ξ
 
 /-! ### Composition with a position-dependent change of frequency -/
 
@@ -183,22 +216,22 @@ private theorem contDiff_coreCoeff (hL : ContDiff ℝ ∞ L) (a : Symbol n V W m
 /-- The symbol whose coefficient composed with `(κ x, L(κ x) ξ)` is the position derivative
 `∂_{x_j}` of `a(κ x, L(κ x) ξ)`: with `y = κ x`, `η = L(y) ξ` and `v = Dκ(x) e_j`, it is
 `∑ᵢ vᵢ ∂_{y_i} a(y, η) + ∑ₖ (DL(y)(v) L(y)⁻¹ η)ₖ ∂_{η_k} a(y, η)`. -/
-private def coreSpatial (hL : ContDiff ℝ ∞ L) (hLinv : ContDiff ℝ ∞ Linv) (j : Fin n)
-    (a : Symbol n V W m) : Symbol n V W m :=
-  (∑ i, smulLeft (Complex.ofRealCLM.contDiff.comp ((contDiff_piLp 2).1
+private def coreSpatial (hL : ContDiff ℝ ∞ L) (hLinv : ContDiff ℝ ∞ Linv) (j : Fin n) :
+    Symbol n V W m →L[ℂ] Symbol n V W m :=
+  ∑ i, (smulLeftCLM (Complex.ofRealCLM.contDiff.comp ((contDiff_piLp 2).1
       ((κ.contDiff_fderiv_comp_symm (m := ∞) le_rfl).clm_apply
-        (contDiff_const (c := EuclideanSpace.single j 1))) i)) (spatialDeriv i a)) +
+        (contDiff_const (c := EuclideanSpace.single j 1))) i))).comp (spatialDerivCLM i) +
     eulerTerm (fun y ↦ (fderiv ℝ L y (fderiv ℝ κ (κ.symm y) (EuclideanSpace.single j 1))).comp
       (Linv y)) (((hL.fderiv_right (m := ∞) le_rfl).clm_apply
-        ((κ.contDiff_fderiv_comp_symm (m := ∞) le_rfl).clm_apply contDiff_const)).clm_comp hLinv) a
+        ((κ.contDiff_fderiv_comp_symm (m := ∞) le_rfl).clm_apply contDiff_const)).clm_comp hLinv)
 
 /-- The symbol whose coefficient composed with `(κ x, L(κ x) ξ)` is the frequency derivative
 `∂_{ξ_j}` of `a(κ x, L(κ x) ξ)`, namely `∑ₖ (L(y) e_j)ₖ ∂_{η_k} a(y, L(y) ξ)` at `y = κ x`. -/
-private def coreFrequency (hL : ContDiff ℝ ∞ L) (j : Fin n) (a : Symbol n V W m) :
-    Symbol n V W (m - 1) :=
-  ∑ k, smulLeft
-    (Complex.ofRealCLM.contDiff.comp (contDiff_apply_apply hL (EuclideanSpace.single j 1) k))
-    (frequencyDeriv k a)
+private def coreFrequency (hL : ContDiff ℝ ∞ L) (j : Fin n) :
+    Symbol n V W m →L[ℂ] Symbol n V W (m - 1) :=
+  ∑ k, (smulLeftCLM
+    (Complex.ofRealCLM.contDiff.comp (contDiff_apply_apply hL (EuclideanSpace.single j 1) k))).comp
+    (frequencyDerivCLM k)
 
 variable {κ}
 
@@ -219,7 +252,9 @@ private theorem coordinateDeriv_coreCoeff_fst (hL : ContDiff ℝ ∞ L) (hLinv :
   simp only [coordinateDeriv_cons, coordinateDeriv_nil, coreCoeff]
   rw [h.fderiv, ContinuousLinearMap.comp_apply, fderiv_apply_eq_sum_coordinateDeriv ha]
   have hξ : Linv (κ x) (L (κ x) ξ) = ξ := DFunLike.congr_fun (hLL _) _
-  simp only [coreSpatial, coefficient_add, Pi.add_apply, coefficient_sum, Finset.sum_apply]
+  simp only [coreSpatial, add_apply, FunLike.coe_sum,
+    Finset.sum_apply, ContinuousLinearMap.comp_apply, smulLeftCLM_apply, spatialDerivCLM_apply,
+    coefficient_add, Pi.add_apply, coefficient_sum]
   rw [coefficient_eulerTerm]
   simp [coefficient_spatialDeriv, coefficient_frequencyDeriv, hξ]
 
@@ -234,27 +269,49 @@ private theorem coordinateDeriv_coreCoeff_snd (hL : ContDiff ℝ ∞ L) (a : Sym
   have h : HasFDerivAt (fun η ↦ a.coefficient (κ x, L (κ x) η)) _ ξ := ha.hasFDerivAt.comp ξ hη
   simp only [coordinateDeriv_cons, coordinateDeriv_nil, coreCoeff]
   rw [h.fderiv, ContinuousLinearMap.comp_apply, fderiv_apply_eq_sum_coordinateDeriv ha]
-  simp [coreFrequency, coefficient_sum, coefficient_frequencyDeriv]
+  simp [coreFrequency, ContinuousLinearMap.comp_apply, coefficient_sum, coefficient_frequencyDeriv]
 
-/-- On a compact set of positions, `a(κ x, L(κ x) ξ)` is bounded by `C ⟨ξ⟩ ^ m`: on the compact set
-`κ '' K` the norms of `L` and of its left inverse are bounded, so `⟨L(κ x) ξ⟩` and `⟨ξ⟩` are
-comparable. -/
+/-- On a compact set `K` of positions, `a(κ x, L(κ x) ξ)` is bounded by `C p(a) ⟨ξ⟩ ^ m`, for the
+seminorm `p = p_{κ K,[],[]}`: on the compact set `κ '' K` the norms of `L` and of its left inverse
+are bounded, so `⟨L(κ x) ξ⟩` and `⟨ξ⟩` are comparable. -/
 private theorem exists_norm_coreCoeff_le (hL : ContDiff ℝ ∞ L) (hLinv : ContDiff ℝ ∞ Linv)
-    (hLL : ∀ y, (Linv y).comp (L y) = ContinuousLinearMap.id ℝ _) (a : Symbol n V W m)
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖coreCoeff κ L a (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  have hK' := hK.image κ.continuous
-  obtain ⟨C, hC0, hC⟩ := a.exists_bound_coefficient _ hK'
+    (hLL : ∀ y, (Linv y).comp (L y) = ContinuousLinearMap.id ℝ _) {K : Set (CoordinateSpace n)}
+    (hK : IsCompact K) :
+    ∃ q : Seminorm ℂ (Symbol n V W m), Continuous q ∧
+      ∀ a, ∀ x ∈ K, ∀ ξ, ‖coreCoeff κ L a (x, ξ)‖ ≤ q a * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  let K' : TopologicalSpace.Compacts (CoordinateSpace n) := ⟨κ '' K, hK.image κ.continuous⟩
   obtain ⟨c, hc, hcK⟩ :=
-    hK'.exists_norm_apply_le_and_norm_le hL.continuous.continuousOn hLinv.continuous.continuousOn
-      fun y _ ↦ hLL y
-  refine ⟨C * c ^ |m|, by positivity, fun x hx ξ ↦ ?_⟩
-  have hy : κ x ∈ κ '' K := Set.mem_image_of_mem _ hx
+    K'.isCompact.exists_norm_apply_le_and_norm_le hL.continuous.continuousOn
+      hLinv.continuous.continuousOn fun y _ ↦ hLL y
+  refine ⟨(c ^ |m|).toNNReal • Symbol.seminorm K' [] [], by
+    simpa [FunLike.coe_smul] using
+      (withSeminorms.continuous_seminorm (K', [], [])).const_smul (c ^ |m|).toNNReal,
+    fun a x hx ξ ↦ ?_⟩
+  have hy : κ x ∈ K' := Set.mem_image_of_mem _ hx
   obtain ⟨h₁, h₂⟩ := hcK _ hy ξ
-  calc ‖coreCoeff κ L a (x, ξ)‖ ≤ C * (1 + ‖L (κ x) ξ‖ ^ 2) ^ (m / 2) := hC _ hy _
-    _ ≤ C * (c ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) :=
+  have hC0 := apply_nonneg (Symbol.seminorm K' [] []) a
+  calc ‖coreCoeff κ L a (x, ξ)‖
+      ≤ Symbol.seminorm K' [] [] a * (1 + ‖L (κ x) ξ‖ ^ 2) ^ (m / 2) :=
+        norm_coefficient_le_seminorm K' a hy _
+    _ ≤ Symbol.seminorm K' [] [] a * (c ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) :=
       mul_le_mul_of_nonneg_left (one_add_norm_sq_rpow_le_of_norm_le_mul hc m h₁ h₂) hC0
-    _ = C * c ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by ring
+    _ = ((c ^ |m|).toNNReal • Symbol.seminorm K' [] []) a * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+      rw [smul_apply, NNReal.smul_def, smul_eq_mul,
+        Real.coe_toNNReal _ (by positivity)]
+      ring
+
+variable (κ) in
+/-- The symbol estimates of `a(κ x, L(κ x) ξ)`, with constants that are continuous seminorms of
+`a`. -/
+private theorem exists_seminorm_coreCoeff_le (hL : ContDiff ℝ ∞ L) (hLinv : ContDiff ℝ ∞ Linv)
+    (hLL : ∀ y, (Linv y).comp (L y) = ContinuousLinearMap.id ℝ _) {K : Set (CoordinateSpace n)}
+    (hK : IsCompact K) (α β : List (Fin n)) :
+    ∃ q : Seminorm ℂ (Symbol n V W m), Continuous q ∧ ∀ a, ∀ x ∈ K, ∀ ξ,
+      ‖mixedDeriv α β (coreCoeff κ L a) x ξ‖ ≤ q a * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) :=
+  exists_continuous_seminorm_mixedDeriv_le_of_deriv_eq (fun a ↦ coreCoeff κ L a)
+    (fun j ↦ coreSpatial κ hL hLinv j) (fun j ↦ coreFrequency hL j)
+    (fun a ↦ contDiff_coreCoeff κ hL a) (coordinateDeriv_coreCoeff_fst hL hLinv hLL)
+    (coordinateDeriv_coreCoeff_snd hL) (fun hK ↦ exists_norm_coreCoeff_le hL hLinv hLL hK) hK α β
 
 variable (κ) in
 /-- The symbol `a(κ x, L(κ x) ξ)` of order `m`, for a diffeomorphism `κ` and a smooth family of
@@ -264,11 +321,20 @@ private def pullbackCore (hL : ContDiff ℝ ∞ L) (hLinv : ContDiff ℝ ∞ Lin
     Symbol n V W m where
   coefficient := coreCoeff κ L a
   contDiff_coefficient := contDiff_coreCoeff κ hL a
-  exists_bound _ hK α β := exists_norm_mixedDeriv_le_of_deriv_eq (fun a ↦ coreCoeff κ L a)
-    (fun j a ↦ coreSpatial κ hL hLinv j a) (fun j a ↦ coreFrequency hL j a)
-    (fun a ↦ contDiff_coreCoeff κ hL a) (coordinateDeriv_coreCoeff_fst hL hLinv hLL)
-    (coordinateDeriv_coreCoeff_snd hL) (fun a _ hK ↦ exists_norm_coreCoeff_le hL hLinv hLL a hK)
-    a hK α β
+  exists_bound _ hK α β :=
+    have ⟨q, _, hq⟩ := exists_seminorm_coreCoeff_le κ hL hLinv hLL hK α β (V := V) (W := W) (m := m)
+    ⟨q a, apply_nonneg q a, hq a⟩
+
+/-- The symbol estimates of `a(κ x, L(κ x) ξ)` hold with constants that are continuous seminorms
+of `a`. -/
+private theorem exists_seminorm_pullbackCore_le (hL : ContDiff ℝ ∞ L) (hLinv : ContDiff ℝ ∞ Linv)
+    (hLL : ∀ y, (Linv y).comp (L y) = ContinuousLinearMap.id ℝ _)
+    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    ∃ q : Seminorm ℂ (Symbol n V W m), Continuous q ∧
+      ∀ a, Symbol.seminorm K α β (pullbackCore κ hL hLinv hLL a) ≤ q a := by
+  obtain ⟨q, hq, hqb⟩ := exists_seminorm_coreCoeff_le κ hL hLinv hLL K.isCompact α β
+    (V := V) (W := W) (m := m)
+  exact ⟨q, hq, fun a ↦ seminorm_le_bound K α β _ (apply_nonneg q a) (hqb a)⟩
 
 end Core
 
@@ -342,6 +408,29 @@ theorem IsSmoothing.pullback {a : Symbol n V W m} (ha : a.IsSmoothing) :
     (pullback κ a).IsSmoothing := isSmoothing_iff.2 fun m' ↦ by
   obtain ⟨b, hb⟩ := isSmoothing_iff.1 ha m'
   exact ⟨Symbol.pullback κ b, funext fun _ ↦ by simp [hb]⟩
+
+/-- **The pullback is continuous** for the symbol topologies: every seminorm of `κ^* a` is at most
+a continuous seminorm of `a`, obtained by following the chain rule through the derivatives of
+`a(κ x, (Dκ(x)ᵀ)⁻¹ ξ)`. -/
+theorem continuous_pullback : Continuous (pullback κ : Symbol n V W m → Symbol n V W m) := by
+  refine WithSeminorms.continuous_of_continuous_comp withSeminorms (pullback κ)
+    fun ⟨K, α, β⟩ ↦ ?_
+  obtain ⟨q, hq, hqb⟩ := exists_seminorm_pullbackCore_le (κ := κ) (V := V) (W := W) (m := m)
+    (κ.contDiff_adjoint_fderiv_symm le_rfl) (κ.contDiff_adjoint_fderiv_comp_symm le_rfl)
+    (κ.adjoint_fderiv_comp_adjoint_fderiv_symm (by simp)) K α β
+  -- `pullback κ a` is `pullbackCore` at the cotangent map of `κ`, by definition.
+  refine Seminorm.continuous_of_le hq (Seminorm.le_def.2 fun a ↦ ?_)
+  rw [Seminorm.comp_apply, seminormFamily_apply]
+  exact hqb a
+
+variable (κ) in
+/-- The pullback `a ↦ κ^* a` along a diffeomorphism `κ` (`TauCeti.Symbol.pullback`), as a
+continuous linear map. -/
+def pullbackCLM : Symbol n V W m →L[ℂ] Symbol n V W m :=
+  ⟨pullback κ, continuous_pullback⟩
+
+@[simp]
+theorem pullbackCLM_apply (a : Symbol n V W m) : pullbackCLM κ a = pullback κ a := (rfl)
 
 end Pullback
 

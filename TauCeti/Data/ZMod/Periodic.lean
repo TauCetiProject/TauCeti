@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Data.ZMod.Basic
 
@@ -24,24 +25,38 @@ equally spaced points `k.val * (L / N)` of step `L / N` in any division semiring
 `k ± 1` (`Function.Periodic.apply_add_val_add_one_mul_div`,
 `Function.Periodic.apply_add_val_sub_one_mul_div`).
 
-Over a prime `p`, the multiples of any nonzero `d : ZMod p` exhaust `ZMod p`, so a function on
-`ZMod p` with a nonzero period is constant (`Function.Periodic.apply_eq_apply_zmod`). Hence, when a
+Stepping back by a natural number `a` lowers `ZMod.val` by `a` and adds `N` once for each wrap
+around, that is, for each `i < a` with `i ≡ k` (`ZMod.val_sub_natCast`).
+
+The multiples of a unit `d : ZMod N` exhaust `ZMod N`, so a function on `ZMod N` with a unit period
+is constant (`Function.Periodic.apply_eq_apply_zmod_of_isUnit`); over a prime `p` every nonzero
+period is a unit (`Function.Periodic.apply_eq_apply_zmod`). Hence, when a
 map `g` advances a family `u` indexed by `ZMod p` by one step, a single coincidence `u k = u l` with
 `k ≠ l` makes `u` constant (`Function.Semiconj.apply_eq_apply_of_collision_zmod_add_one`); for any
 `N ≠ 0`, so does a fixed point of `g` among the values
 (`Function.Semiconj.apply_eq_of_isFixedPt_zmod_add_one`).
 
+A function on `ZMod N` (`N ≠ 0`) with values in a torsion-free additive group is determined by its
+differences along a unit and its total sum (`ZMod.eq_of_apply_add_sub_eq_of_sum_eq`).
+
 ## Main results
 
 * `ZMod.val_add_one_eq_or`: `(k + 1).val = k.val + 1 ∨ (k + 1).val + N = k.val + 1` for `N ≠ 0`.
 * `ZMod.one_add_val_sub_one`: `1 + (k - 1).val` is `N` if `k = 0` and `k.val` otherwise.
+* `ZMod.val_sub_natCast`: `(k - a).val = k.val - a + N * #{i < a | i ≡ k}` for `N ≠ 0`.
 * `ZMod.val_add_one_mul_div_eq_or`: advancing `k : ZMod N` to `k + 1` in `k.val * (L / N)` either
   adds `L / N` or adds `L / N - L`.
 * `Function.Periodic.apply_add_val_add_one_mul_div`,
   `Function.Periodic.apply_add_val_sub_one_mul_div`: stepping `k : ZMod N` by `±1` inside an
   `L`-periodic function evaluated at `s₀ + k.val * (L / N)` shifts the argument by `±L / N`.
+* `Function.Periodic.apply_eq_apply_zmod_of_isUnit`: a function on `ZMod N` with a unit period is
+  constant.
 * `Function.Periodic.apply_eq_apply_zmod`: a function on `ZMod p`, `p` prime, with a nonzero
   period is constant.
+* `ZMod.eq_of_apply_add_sub_eq_of_sum_eq`: two functions on `ZMod N` into a torsion-free additive
+  group with the same differences along a unit and the same sum are equal.
+* `ZMod.injective_comp_sub`: the rotations `fun i ↦ u (i - c)` of a nonconstant function `u` on
+  `ZMod p`, `p` prime, are pairwise distinct.
 * `Function.Semiconj.apply_eq_of_isFixedPt_zmod_add_one`,
   `Function.Semiconj.apply_eq_apply_of_collision_zmod_add_one`: a family indexed by `ZMod N` that a
   map advances by one step is constant once, for `N ≠ 0`, one of its values is a fixed point of the
@@ -70,6 +85,28 @@ theorem one_add_val_sub_one {N : ℕ} [NeZero N] (k : ZMod N) :
     1 + (k - 1).val = if k = 0 then N else k.val := by
   zify
   simp [ZMod.cast_sub_one]
+
+open Finset in
+/-- Stepping back by a natural number `a` in `ZMod N` (`N ≠ 0`) lowers the canonical representative
+by `a`, and adds `N` once for each wrap around from `0` to `N - 1`: one for each `i < a` with
+`i ≡ k`. -/
+theorem val_sub_natCast {N : ℕ} [NeZero N] (k : ZMod N) (a : ℕ) :
+    ((k - (a : ZMod N)).val : ℤ) = k.val - a + N * #{i ∈ range a | ((i : ℕ) : ZMod N) = k} := by
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    -- the step from `k - a` to `k - (a + 1)` wraps around exactly when `a ≡ k`
+    have h := one_add_val_sub_one (k - (a : ZMod N))
+    simp only [sub_eq_zero, eq_comm (a := k)] at h
+    rw [range_add_one, filter_insert, Nat.cast_add, Nat.cast_one, ← sub_sub]
+    split_ifs at h ⊢ with hk
+    · rw [hk, sub_self, val_zero, Nat.cast_zero] at ih
+      rw [card_insert_of_notMem (by simp)]
+      push_cast
+      rw [mul_add, mul_one]
+      omega
+    · push_cast
+      omega
 
 /-- For equally spaced points `k.val * (L / N)` of step `L / N` in a division semiring (such as
 `ℝ`), advancing `k : ZMod N` to `k + 1` either adds `L / N` or adds `L / N - L`. -/
@@ -119,13 +156,49 @@ theorem Periodic.apply_add_val_sub_one_mul_div {α β : Type*} [DivisionRing α]
       rw [sub_add_eq_add_sub, add_assoc s₀, h, ← add_assoc, add_sub_cancel_right]
     rw [← hsub, hf]
 
+/-- A function on `ZMod N` with a period `d` that is a unit is constant: the multiples of `d`
+exhaust `ZMod N`. -/
+theorem Periodic.apply_eq_apply_zmod_of_isUnit {α : Type*} {N : ℕ} {u : ZMod N → α}
+    {d : ZMod N} (hu : Periodic u d) (hd : IsUnit d) (k l : ZMod N) : u k = u l := by
+  obtain ⟨d, rfl⟩ := hd
+  have hl : k + ((ZMod.cast ((l - k) * (d⁻¹ : (ZMod N)ˣ) : ZMod N) : ℤ) : ZMod N) * d = l := by
+    rw [ZMod.intCast_zmod_cast, Units.inv_mul_cancel_right, add_sub_cancel]
+  rw [← hl, hu.int_mul _ k]
+
 /-- A function on `ZMod p`, `p` prime, with a nonzero period `d` is constant: the multiples of `d`
 exhaust `ZMod p`. -/
 theorem Periodic.apply_eq_apply_zmod {α : Type*} {p : ℕ} [Fact p.Prime] {u : ZMod p → α}
-    {d : ZMod p} (hu : Periodic u d) (hd : d ≠ 0) (k l : ZMod p) : u k = u l := by
-  have hl : k + (((l - k) / d).val : ZMod p) * d = l := by
-    rw [ZMod.natCast_zmod_val, div_mul_cancel₀ _ hd, add_sub_cancel]
-  rw [← hl, hu.nat_mul _ k]
+    {d : ZMod p} (hu : Periodic u d) (hd : d ≠ 0) (k l : ZMod p) : u k = u l :=
+  hu.apply_eq_apply_zmod_of_isUnit hd.isUnit k l
+
+end Function
+
+/-- A function `c` on `ZMod N` (`N ≠ 0`) with values in a torsion-free additive group is determined
+by its differences `c (r + a) - c r` along a unit `a` and its total sum. -/
+theorem ZMod.eq_of_apply_add_sub_eq_of_sum_eq {M : Type*} [AddCommGroup M] [IsAddTorsionFree M]
+    {N : ℕ} [NeZero N] {a : ZMod N} (ha : IsUnit a) {c c' : ZMod N → M}
+    (h : ∀ r, c (r + a) - c r = c' (r + a) - c' r) (hsum : ∑ r, c r = ∑ r, c' r) : c = c' := by
+  have hper : Function.Periodic (c - c') a := fun r ↦ by
+    simpa [sub_eq_sub_iff_sub_eq_sub] using h r
+  have hconst (r : ZMod N) : (c - c') r = (c - c') 0 := hper.apply_eq_apply_zmod_of_isUnit ha r 0
+  have hzero : (c - c') 0 = 0 := by
+    have hs : ∑ r, (c - c') r = 0 := by simp [Finset.sum_sub_distrib, hsum]
+    simp only [hconst, Finset.sum_const, Finset.card_univ, ZMod.card] at hs
+    exact (nsmul_eq_zero_iff_right (NeZero.ne N)).1 hs
+  funext r
+  rw [← sub_eq_zero, ← Pi.sub_apply, hconst, hzero]
+
+/-- A nonconstant function on `ZMod p`, `p` prime, has `p` distinct rotations: the shifts
+`c ↦ fun i ↦ u (i - c)` are injective, since two equal shifts would give `u` a nonzero period. -/
+theorem ZMod.injective_comp_sub {α : Type*} {p : ℕ} [Fact p.Prime] {u : ZMod p → α}
+    {k l : ZMod p} (hkl : u k ≠ u l) : Function.Injective fun c i ↦ u (i - c) := by
+  intro c d h
+  by_contra hcd
+  refine hkl (Function.Periodic.apply_eq_apply_zmod (d := d - c) (fun i ↦ ?_)
+    (sub_ne_zero.2 (Ne.symm hcd)) k l)
+  simpa [add_sub_assoc] using congrFun h (i + d)
+
+namespace Function
 
 namespace Semiconj
 

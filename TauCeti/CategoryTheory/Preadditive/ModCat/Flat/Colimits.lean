@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
+public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 
@@ -21,7 +23,9 @@ an arbitrary preadditive category and follows the pointwise lifting argument in
 
 Trivializations add and transport along module morphisms, which gives closure
 under binary biproducts. Small coproducts are filtered colimits of their finite
-subcoproducts.
+subcoproducts. Hence finite free modules are flat, and over an essentially small source every
+projective module is flat, being a retract of a small coproduct of representables. This is
+the flatness of projectives in Stenström, *Purity in functor categories*, Lemma 7 (i), p. 354.
 -/
 
 public section
@@ -127,5 +131,37 @@ instance flat_sigma {ι : Type w} (F : ι → ModCat.{w} C) [∀ i, (F i).Flat] 
   have (S : Finset (Discrete ι)) : (D.obj S).Flat :=
     (flat C).prop_coproduct (fun s ↦ inferInstanceAs (F s.val.as).Flat)
   exact Flat.of_isColimit (D := D) (CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone F)
+
+/-- A finite free module is flat. -/
+theorem flat_of_isFiniteFree {P : ModCat.{v} C} (hP : isFiniteFree C P) : P.Flat := by
+  obtain ⟨n, Y, ⟨e⟩⟩ := isFiniteFree_def.mp hP
+  have : (∐ fun j ↦ (yoneda C).obj (Y j)).Flat :=
+    (flat C).prop_coproduct fun j ↦ flat_yoneda_obj (Y j)
+  exact Flat.of_iso e.symm
+
+/-- The full subcategory of flat modules has all `w`-small filtered colimits. -/
+instance : HasFilteredColimitsOfSize.{w, w} (flat.{w} C).FullSubcategory where
+  HasColimitsOfShape J _ _ :=
+    have : (flat.{w} C).IsClosedUnderColimitsOfShape J := inferInstance
+    inferInstance
+
+/-- The inclusion of flat modules into `ModCat` preserves filtered colimits indexed by
+`w`-essentially small categories. -/
+instance {J : Type*} [Category* J] [IsFiltered J] [EssentiallySmall.{w} J] :
+    PreservesColimitsOfShape J (flat.{w} C).ι := by
+  have : HasColimitsOfShape J (ModCat.{w} C) :=
+    hasColimitsOfShape_of_equivalence (equivSmallModel.{w} J).symm
+  have : (flat.{w} C).IsClosedUnderColimitsOfShape J := inferInstance
+  infer_instance
+
+/-- The inclusion of flat modules into `ModCat` preserves `w`-small filtered colimits. -/
+instance : PreservesFilteredColimitsOfSize.{w, w} (flat.{w} C).ι where
+  preserves_filtered_colimits _ _ _ := inferInstance
+
+/-- Over an essentially small preadditive category, a projective module is flat. -/
+instance flat_of_projective [EssentiallySmall.{v} C] (P : ModCat.{v} C) [Projective P] :
+    P.Flat := by
+  obtain ⟨ι, X, ⟨e⟩⟩ := exists_retract_coproduct_yoneda P
+  exact Flat.of_retract e
 
 end TauCeti.ModCat

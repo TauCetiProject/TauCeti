@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Ideal.Height
 
 `TauCeti.Iwasawa.depth_ne_zero_iff_forall_isPseudoNull_eq_bot` characterizes positive depth over a
 two-dimensional Noetherian local ring by the absence of nonzero pseudo-null submodules. It combines
-`IsLocalRing.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes` with the pseudo-null annihilator
+`Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes` with the pseudo-null annihilator
 criterion.
 -/
 
@@ -34,7 +34,8 @@ has no nonzero pseudo-null submodule. -/
 theorem depth_ne_zero_iff_forall_isPseudoNull_eq_bot [IsLocalRing R] [IsNoetherianRing R]
     [Module R M] (hdim : ringKrullDim R = 2) :
     depth (ModuleCat.of R M) ≠ 0 ↔ ∀ N : Submodule R M, IsPseudoNull R N → N = ⊥ := by
-  rw [ne_eq, depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes]
+  rw [ne_eq,
+    Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes (IsNoetherian.noetherian _)]
   constructor
   · intro h N hN
     by_contra hbot

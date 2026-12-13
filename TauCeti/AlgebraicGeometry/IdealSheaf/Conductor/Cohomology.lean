@@ -200,10 +200,7 @@ theorem cohomologyMap_unitToPushforwardObjUnit_add_two_bijective
     f.subsingleton_cohomology_succ_cokernel_unitToPushforwardObjUnit hX n
   have hQ₂ : Subsingleton (Cohomology (ShortComplex.cokernelSequence φ).X₃ (n + 2)) :=
     f.subsingleton_cohomology_succ_cokernel_unitToPushforwardObjUnit hX (n + 1)
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_,
-    fun y ↦ (exact_cohomologyMap_cohomologyMap hS (n + 2) y).mp (hQ₂.elim _ _)⟩
-  obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS (n + 1) (n + 2) rfl x).mp hx
-  exact (congrArg _ (hQ₁.elim z 0)).trans (map_zero _)
+  exact cohomologyMap_f_bijective hS (n + 1) (n + 2) rfl hQ₁ hQ₂
 
 end ConductorCohomology
 
@@ -262,11 +259,11 @@ theorem finiteDimensional_cohomology_trivial_of_isModification (n : ℕ)
   -- `H¹(X, f_* 𝒪_Y)`, and the higher groups embed into those of `f_* 𝒪_Y`.
   rcases n with _ | _ | m
   · have := hpush 0 ‹_›
-    exact finiteDimensional_cohomology_zero_of_mono k X φ
+    exact finite_cohomology_zero_of_mono k φ
   · have : FiniteDimensional k (Cohomology (ShortComplex.cokernelSequence φ).X₂ 1) := hpush 1 ‹_›
     have : FiniteDimensional k (Cohomology (ShortComplex.cokernelSequence φ).X₃ 0) :=
       f.moduleFinite_cohomology_cokernel_unitToPushforwardObjUnit k hX 0
-    exact finiteDimensional_cohomology_X₁ k X (TauCeti.cokernelSequence_shortExact φ) 0 1 rfl
+    exact finite_cohomology_X₁ k X (TauCeti.cokernelSequence_shortExact φ) 0 1 rfl
   · have := hpush (m + 2) ‹_›
     refine Module.Finite.of_injective (cohomologyMapBaseLinear k X φ (m + 2)) ?_
     rw [coe_cohomologyMapBaseLinear]

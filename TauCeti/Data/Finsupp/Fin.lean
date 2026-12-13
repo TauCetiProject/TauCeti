@@ -26,6 +26,11 @@ entries.
 
 Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function on `Fin 3` is
 determined by its values at any three distinct points, in whatever order they are listed.
+
+A finitely supported function on `ℕ` lives on an initial segment: when its support lies in
+`Finset.range n`, it is the extension by zero along `Fin.valEmbedding` of a function on `Fin n`
+(`Finsupp.exists_embDomain_finValEmbedding_eq_of_support_subset_range`), and some `n` always works
+(`Finsupp.exists_embDomain_finValEmbedding_eq`).
 -/
 
 public section
@@ -152,5 +157,29 @@ theorem ext_iff_of_fin_three [Zero M] {a b c : Fin 3} (hab : a ≠ b) (hac : a �
     {d d' : Fin 3 →₀ M} : d = d' ↔ d a = d' a ∧ d b = d' b ∧ d c = d' c := by
   refine ⟨by rintro rfl; simp, fun ⟨h₁, h₂, h₃⟩ => Finsupp.ext fun x => ?_⟩
   rcases (by omega : x = a ∨ x = b ∨ x = c) with rfl | rfl | rfl <;> assumption
+
+/-- A finitely supported function on `ℕ` supported in `{0, …, n - 1}` is the extension by zero of
+a finitely supported function on `Fin n`. -/
+theorem exists_embDomain_finValEmbedding_eq_of_support_subset_range [Zero M] {s : ℕ →₀ M}
+    (hs : s.support ⊆ Finset.range n) : ∃ t : Fin n →₀ M, t.embDomain Fin.valEmbedding = s :=
+  ⟨_, embDomain_comapDomain fun i hi => ⟨⟨i, Finset.mem_range.mp (hs hi)⟩, rfl⟩⟩
+
+/-- Every finitely supported function on `ℕ` is the extension by zero of a finitely supported
+function on some initial segment `Fin n`. -/
+theorem exists_embDomain_finValEmbedding_eq [Zero M] (s : ℕ →₀ M) :
+    ∃ n, ∃ t : Fin n →₀ M, t.embDomain Fin.valEmbedding = s :=
+  let ⟨n, hn⟩ := Finset.exists_nat_subset_range s.support
+  ⟨n, exists_embDomain_finValEmbedding_eq_of_support_subset_range hn⟩
+
+/-- A natural-valued finitely supported function on `Fin 2` with both values less than `2` is
+zero, one of the two unit vectors, or their sum. -/
+theorem mem_zero_single_single_add_single_of_fin_two_lt_two {c : Fin 2 →₀ ℕ}
+    (h0 : c 0 < 2) (h1 : c 1 < 2) :
+    c ∈ ({0, Finsupp.single 1 1, Finsupp.single 0 1, Finsupp.single 0 1 + Finsupp.single 1 1} :
+      Set (Fin 2 →₀ ℕ)) := by
+  have h0' : c 0 = 0 ∨ c 0 = 1 := by omega
+  have h1' : c 1 = 0 ∨ c 1 = 1 := by omega
+  rcases h0' with h0 | h0 <;> rcases h1' with h1 | h1 <;>
+    simp_all [Set.mem_insert_iff, Set.mem_singleton_iff, Finsupp.ext_iff, Fin.forall_fin_two]
 
 end Finsupp

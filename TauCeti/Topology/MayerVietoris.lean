@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Topology.Sets.Opens
 
+import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Order.SupClosed
 
 /-!
@@ -29,19 +30,29 @@ second-countable, locally compact and Hausdorff, with a basis of `W` and the rem
 required only below `W` (`TauCeti.mayerVietoris_induction_le`). It is proved by applying the
 principle to the subspace `W`.
 
+For closed sets, a graded variant underlies the computation of local homology `Hₖ(X, X ∖ S)` of
+compact sets of a manifold. If a property `P S k` of sets `S` and degrees `k` holds along the empty
+set above a degree and passes to `S ∪ T` from `S`, `T` and, one degree up, `S ∩ T`, for closed `S`
+and `T`, then it holds above that degree along finite unions of members of a family of closed sets
+closed under intersections along which it holds (`TauCeti.mayerVietoris_induction_biUnion`). In a
+Hausdorff space it then holds along every compact set once it holds along the compact subsets of
+small enough neighbourhoods of each point (`TauCeti.mayerVietoris_induction_isCompact`).
+
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Chapter 18,
   proof of the de Rham theorem (Theorem 18.14).
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, §5,
   the Mayer–Vietoris argument for Poincaré duality.
+* A. Hatcher, *Algebraic Topology*, Section 3.3, proof of Lemma 3.27, for the variant along
+  compact sets.
 
 The construction uses Mathlib's `CompactExhaustion` and finite subcover API.
 -/
 
 public section
 
-open Set TopologicalSpace
+open Set Topology TopologicalSpace
 
 namespace TopologicalSpace.Opens.IsBasis
 
@@ -119,18 +130,9 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     ∀ U, P U := by
   classical
   -- Adjoining `⊥` to `B` gives a basis closed under all binary intersections, on which `P` holds.
-  have hB' : Opens.IsBasis (insert ⊥ B) := Opens.isBasis_iff_nbhd.2 fun hx ↦ by
-    obtain ⟨V, hVB, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.1 hB hx
-    exact ⟨V, mem_insert_of_mem _ hVB, hxV, hVU⟩
-  have hB'_inf : ∀ U ∈ insert ⊥ B, ∀ V ∈ insert ⊥ B, U ⊓ V ∈ insert ⊥ B := by
-    rintro U hU V hV
-    rcases ((U ⊓ V : Opens X) : Set X).eq_empty_or_nonempty with h | h
-    · exact .inl (Opens.coe_eq_empty.1 h)
-    rcases hU with rfl | hU
-    · simp at h
-    rcases hV with rfl | hV
-    · simp at h
-    exact .inr (hB_inf U hU V hV h)
+  have hB' : Opens.IsBasis (insert ⊥ B) := hB.insert_bot
+  have hB'_inf : InfClosed (insert ⊥ B) := infClosed_insert_bot fun U hU V hV hne ↦
+    hB_inf U hU V hV (Set.ne_empty_iff_nonempty.1 fun h ↦ hne (Opens.coe_eq_empty.1 h))
   have hbase' : ∀ U ∈ insert ⊥ B, P U := by
     rintro U (rfl | hU)
     · exact hbot
@@ -141,11 +143,11 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     ∃ s : Finset (Opens X), (∀ V ∈ s, V ∈ insert ⊥ B) ∧ s.sup id = U
   have hFP {U : Opens X} (hU : F U) : P U := by
     obtain ⟨s, hs, rfl⟩ := hU
-    exact finset_sup_of_inf_closed P (fun _ hU _ hV ↦ hB'_inf _ hU _ hV)
+    exact finset_sup_of_inf_closed P hB'_inf
       hbot hbase' hsup s hs
   have hF_inf : InfClosed {U | F U} := by
     rintro U ⟨s, hs, rfl⟩ V ⟨t, ht, rfl⟩
-    exact InfClosed.exists_finset_sup_inf (fun _ hU _ hV ↦ hB'_inf _ hU _ hV) hs ht
+    exact InfClosed.exists_finset_sup_inf hB'_inf hs ht
   -- Disjoint countable unions of finite basis unions still have the property.
   -- Their intersections have the same form, indexed by pairs of natural numbers.
   let D (U : Opens X) : Prop := ∃ s : ℕ → Opens X,
@@ -168,20 +170,7 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     · exact hsdisj _ _ (by omega)
     · exact (hsdisj _ _ (by omega)).symm
   have hcover : (A 0 ⊔ A 1) ⊔ A 2 = U := by
-    rw [← hsU]
-    apply le_antisymm
-    · exact sup_le (sup_le (iSup_mono' fun n ↦ ⟨_, le_rfl⟩)
-        (iSup_mono' fun n ↦ ⟨_, le_rfl⟩)) (iSup_mono' fun n ↦ ⟨_, le_rfl⟩)
-    · apply iSup_le
-      intro n
-      have hle : (s n).sup id ≤ A (n % 3) := by
-        have hn : 3 * (n / 3) + n % 3 = n := by omega
-        exact le_iSup_of_le (n / 3) (by rw [hn])
-      have hmod : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
-      rcases hmod with h | h | h
-      · exact hle.trans (by rw [h]; exact le_sup_of_le_left le_sup_left)
-      · exact hle.trans (by rw [h]; exact le_sup_of_le_left le_sup_right)
-      · exact hle.trans (by rw [h]; exact le_sup_right)
+    rw [← hsU, ← iSup_mul_add_eq_iSup three_ne_zero, iSup_fin_three]; simp [A]
   rw [← hcover]
   apply hsup _ _ (hsup _ _ (hDP (hDA 0)) (hDP (hDA 1))
     (hDP (hD_inf (hDA 0) (hDA 1)))) (hDP (hDA 2))
@@ -258,5 +247,61 @@ theorem mayerVietoris_induction_le {X : Type*} [TopologicalSpace X] (W : Opens X
   · intro s hs hPs
     rw [hι_iSup]
     exact hdisjoint _ (fun n ↦ hιW (s n)) (fun i j hij ↦ hι_disjoint (hs i j hij)) hPs
+
+section Closed
+
+variable {X : Type*} [TopologicalSpace X] {P : Set X → ℕ → Prop} {n : ℕ}
+
+/-- **Mayer–Vietoris induction over finite unions of closed sets.** Let `P S k` be a property of
+sets `S` and degrees `k`, such as the vanishing of the local homology `Hₖ(X, X ∖ S)`. Suppose that
+above degree `n` it holds along the empty set and passes to `S ∪ T` in degree `k` from `S` and `T`
+in degree `k` and `S ∩ T` in degree `k + 1`, for closed `S` and `T`. If `𝒢` is a family of closed
+sets which is closed under binary intersections and along each of which `P` holds above degree
+`n`, then `P` holds above degree `n` along every finite union of members of `𝒢`. -/
+theorem mayerVietoris_induction_biUnion (hempty : ∀ k, n < k → P ∅ k)
+    (hunion : ∀ S T : Set X, IsClosed S → IsClosed T → ∀ k, n < k → P S k → P T k →
+      P (S ∩ T) (k + 1) → P (S ∪ T) k)
+    {𝒢 : Set (Set X)} (hc : ∀ G ∈ 𝒢, IsClosed G) (hi : ∀ G ∈ 𝒢, ∀ G' ∈ 𝒢, G ∩ G' ∈ 𝒢)
+    (hz : ∀ G ∈ 𝒢, ∀ k, n < k → P G k) {ι : Type*} (s : Finset ι) {G : ι → Set X}
+    (hG : ∀ i ∈ s, G i ∈ 𝒢) {k : ℕ} (hk : n < k) :
+    P (⋃ i ∈ s, G i) k := by
+  classical
+  induction s using Finset.induction_on generalizing G k with
+  | empty => simpa using hempty k hk
+  | insert b s _ ih =>
+    have hb := hG b (Finset.mem_insert_self b s)
+    have hs (i) (hi : i ∈ s) : G i ∈ 𝒢 := hG i (Finset.mem_insert_of_mem hi)
+    rw [Finset.set_biUnion_insert]
+    refine hunion _ _ (hc _ hb) (isClosed_biUnion_finset fun i hi ↦ hc _ (hs i hi)) k hk
+      (hz _ hb k hk) (ih hs hk) ?_
+    -- The intersection of `G b` with the union is the union of the intersections `G b ∩ G i`.
+    rw [inter_iUnion₂]
+    exact ih (G := fun i ↦ G b ∩ G i) (fun i hi' ↦ hi _ hb _ (hs i hi')) (by lia)
+
+/-- **Mayer–Vietoris induction along compact sets is local.** Let `P` be a property of sets and
+degrees as in `TauCeti.mayerVietoris_induction_biUnion`, in a Hausdorff space. Suppose every point
+has a neighbourhood `U` such that `P` holds above degree `n` along every compact subset of `U`.
+Then `P` holds above degree `n` along every compact set: a compact set is a finite union of compact
+pieces, each in such a neighbourhood, and the intersection of two pieces again lies in one. -/
+theorem mayerVietoris_induction_isCompact [T2Space X] (hempty : ∀ k, n < k → P ∅ k)
+    (hunion : ∀ S T : Set X, IsClosed S → IsClosed T → ∀ k, n < k → P S k → P T k →
+      P (S ∩ T) (k + 1) → P (S ∪ T) k)
+    (h : ∀ x : X, ∃ U ∈ 𝓝 x, ∀ B ⊆ U, IsCompact B → ∀ k, n < k → P B k)
+    {A : Set X} (hA : IsCompact A) {k : ℕ} (hk : n < k) : P A k := by
+  choose U hU hUz using h
+  obtain ⟨t, -, hAt⟩ := hA.elim_nhds_subcover (fun x ↦ interior (U x))
+    fun x _ ↦ interior_mem_nhds.2 (hU x)
+  obtain ⟨K, hKc, hKU, rfl⟩ :=
+    hA.finite_compact_cover t _ (fun _ _ ↦ isOpen_interior) hAt
+  refine mayerVietoris_induction_biUnion hempty hunion
+    (𝒢 := {B | IsCompact B ∧ ∃ x, B ⊆ U x})
+    (fun B hB ↦ hB.1.isClosed) (fun B hB B' hB' ↦ ?_) (fun B hB ↦ ?_) t
+    (fun x _ ↦ ⟨hKc x, x, (hKU x).trans interior_subset⟩) hk
+  · obtain ⟨x, hx⟩ := hB.2
+    exact ⟨hB.1.inter_right hB'.1.isClosed, x, inter_subset_left.trans hx⟩
+  · obtain ⟨x, hx⟩ := hB.2
+    exact hUz x B hx hB.1
+
+end Closed
 
 end TauCeti

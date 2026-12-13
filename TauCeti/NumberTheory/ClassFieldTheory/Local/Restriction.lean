@@ -222,8 +222,7 @@ theorem subgroupInvMap_explicitMap2_localFormationHomInv {U : Subgroup (Absolute
       (range_localFormationHom K E iota).le
   have hgrp : (ContinuousMonoidHom.subgroupSubtype U).comp
         (localFormationHomInv K E iota (le_refl (U.map (localFormationHom K E iota)))) =
-      ((absoluteGaloisGroupEquivFixingSubgroup K E iota).symm :
-        ↥iota.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup E).comp
+      ((absoluteGaloisGroupEquivFixingSubgroup K E iota).symm).toContinuousMonoidHom.comp
         (ContinuousMonoidHom.subgroupInclusion hle) := by
     ext u x
     simp [localFormationHomInv_apply_coe, galoisSubgroupEquiv_symm_apply,
@@ -242,8 +241,8 @@ theorem subgroupInvMap_explicitMap2_localFormationHomInv {U : Subgroup (Absolute
         (ContinuousMonoidHom.subgroupInclusion hle) (AddMonoidHom.id _) continuous_id
         (fun _ _ => rfl)).comp
         (explicitMap2 (AbsoluteGaloisGroup E) (UnitsCoeff E) iota.fieldRange.fixingSubgroup
-          (UnitsCoeff K) ((absoluteGaloisGroupEquivFixingSubgroup K E iota).symm :
-            ↥iota.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup E)
+          (UnitsCoeff K)
+              ((absoluteGaloisGroupEquivFixingSubgroup K E iota).symm).toContinuousMonoidHom
           (unitsCoeffMapSymm K E iota) continuous_of_discreteTopology
           (unitsCoeffMapSymm_smul K E iota)) := by
     rw [← explicitMap2_comp (G := AbsoluteGaloisGroup E) (M := UnitsCoeff E)

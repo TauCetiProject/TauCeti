@@ -31,12 +31,16 @@ boundary components under toric isomorphisms and restriction to invariant open s
 * `TauCeti.Toric.Fan.rayEquiv`: the equivalence between rays below a cone and its toric rays.
 * `TauCeti.Toric.Fan.Ray.primitiveGenerator`: the primitive lattice generator of a fan ray, which
   is its canonical primitive generator as a ray of every cone of the fan containing it.
+* `TauCeti.Toric.IsExtendingBasis.primitiveGenerator_ofToricRay`: an integral basis extending the
+  primitive ray generators of a cone of the fan sends the index of a ray to its primitive generator.
 * `TauCeti.Toric.Fan.mem_dualSemigroup_iff_forall_ray_le`: dual-semigroup membership is
   nonnegativity on the primitive generators of the fan rays in the cone.
 * `TauCeti.Toric.Fan.IsComplete.eq_zero_of_forall_ray_nonneg`: on a complete fan, a character
   with values in a linearly ordered monoid which is nonnegative on every primitive ray generator
   vanishes.
 * `TauCeti.Toric.Fan.isEmpty_ray_ofCone_bot`: the fan of the zero cone has no rays.
+* `TauCeti.Toric.Fan.Ray.toCone_eq_hull_primitiveGenerator`: the cone of a fan ray is spanned by
+  its primitive generator.
 * `TauCeti.Toric.Fan.exists_ray_le_of_ne_bot`: every nonzero cone of a fan contains a ray.
 * `TauCeti.Toric.Fan.le_iff_forall_ray_le`: containment of cones is detected by their rays.
 * `TauCeti.Toric.Fan.exists_cone_rays_eq`: a collection of rays in a simplicial cone is exactly
@@ -147,6 +151,16 @@ theorem primitiveGenerator_ofToricRay (sigma : Phi.cones) (rho : ToricRay sigma.
   ((ofToricRay Phi sigma rho).primitiveGenerator_toToricRay sigma
     (toCone_ofToricRay_le Phi sigma rho)).symm
 
+/-- If an integral basis `b` extends the primitive ray generators of a cone of the fan along `r`,
+then the primitive generator of a ray of that cone, viewed as a fan ray, is the basis vector at
+the index of the ray. -/
+theorem _root_.TauCeti.Toric.IsExtendingBasis.primitiveGenerator_ofToricRay
+    {sigma : Phi.cones} {n : ℕ} {b : Module.Basis (Fin n) ℤ N} {r : ToricRay sigma.val ↪ Fin n}
+    (hb : IsExtendingBasis i b r) (rho : ToricRay sigma.val) :
+    (ofToricRay Phi sigma rho).primitiveGenerator = b (r rho) := by
+  rw [Fan.Ray.primitiveGenerator_ofToricRay]
+  exact ((hb.isPrimitiveGenerator_apply rho).eq_primitiveGenerator Phi.lattice _).symm
+
 /-- A lattice vector is the primitive generator of a fan ray exactly when it is a primitive vector
 lying on the ray. -/
 theorem primitiveGenerator_eq_iff (rho : Phi.Ray) {v : N} :
@@ -166,6 +180,15 @@ theorem primitiveGenerator_mem (rho : Phi.Ray) : i rho.primitiveGenerator ∈ rh
 @[simp]
 theorem primitiveGenerator_isPrimitive (rho : Phi.Ray) : IsPrimitive rho.primitiveGenerator :=
   (rho.isPrimitiveGenerator_primitiveGenerator rho.toCone le_rfl).isPrimitive
+
+/-- The cone of a fan ray is spanned by its primitive generator. -/
+theorem toCone_eq_hull_primitiveGenerator (rho : Phi.Ray) :
+    rho.toCone.val = PointedCone.hull ℝ {i rho.primitiveGenerator} := by
+  have h := rho.isPrimitiveGenerator_primitiveGenerator rho.toCone le_rfl
+  have hne : i rho.primitiveGenerator ≠ 0 := fun h0 ↦
+    rho.primitiveGenerator_isPrimitive.ne_zero (Phi.lattice.injective (h0.trans i.map_zero.symm))
+  exact (rho.toToricRay Phi rho.toCone le_rfl).eq_hull_singleton
+    ((Phi.isToricCone rho.toCone.property).salient.anti le_rfl) h.mem hne
 
 end Ray
 

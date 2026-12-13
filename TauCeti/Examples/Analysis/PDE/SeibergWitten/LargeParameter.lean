@@ -287,7 +287,7 @@ theorem neg_twistedDifferential_log_ne_covariantPhaseForm_zero_id {z : ℂ} (hz 
   rw [← covariantPhaseForm_zero_id_eq_twistedDifferential_log hz]
   intro h
   have h1 := congrArg (fun f ↦ f (fun _ ↦ I * z)) h
-  simp only [ContinuousAlternatingMap.neg_apply, covariantPhaseForm_zero_id_apply_I_mul hz] at h1
+  simp only [_root_.neg_apply, covariantPhaseForm_zero_id_apply_I_mul hz] at h1
   norm_num at h1
 
 end Twisted

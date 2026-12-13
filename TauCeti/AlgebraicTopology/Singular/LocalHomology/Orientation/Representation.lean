@@ -13,8 +13,12 @@ public import TauCeti.RepresentationTheory.Dual
 /-!
 # The orientation representation on local homology
 
-For a finite-dimensional real representation `ρ` on `E`, `Representation.orientation ρ` acts on
-`orientationModule E = H_dim E(E, E ∖ {0}; ℤ)` by the induced maps of pairs. This intrinsic
+For a finite-dimensional real representation `ρ` on `E`, the group acts on the pair
+`(E, E ∖ {0})` (`Representation.complZeroPairAction`), and on its local homology with coefficients
+in any object of an abelian category by the sign of the determinant
+(`Representation.singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul`). With integer
+coefficients, `Representation.orientation ρ` acts on `orientationModule E = H_dim E(E, E ∖ {0}; ℤ)`
+by these induced maps of pairs. This intrinsic
 relative-homology module is free of rank one, including when `E` has dimension zero. Its action
 is multiplication by the sign of the determinant.
 
@@ -46,6 +50,57 @@ open TauCeti
 
 variable {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] {G : Type v} [Group G]
+
+/-- **The action on the pair `(E, E ∖ {0})`.** A real representation `ρ` of `G` on a
+finite-dimensional space `E` acts on the topological pair `(E, E ∖ {0})`, an element `g` by the
+isomorphism of pairs induced by `ρ g`, as a functor `SingleObj G ⥤ TopPair`. -/
+-- The body is exposed so that the value is definitionally the pair `(E, E ∖ {0})`: the statement
+-- of `complZeroPairAction_map`, a map between values, typechecks only then.
+@[expose]
+def complZeroPairAction (ρ : Representation ℝ G E) : SingleObj G ⥤ TopPair.{w} :=
+  SingleObj.functor
+    { toFun g := .of (ρ.toContinuousLinearEquiv g).complZeroPairIso.hom
+      map_one' := End.ext <| by
+        rw [End.one_asHom, toContinuousLinearEquiv_one,
+          ContinuousLinearEquiv.complZeroPairIso_refl, Iso.refl_hom]
+      map_mul' g h := End.ext <| by
+        rw [End.mul_asHom, toContinuousLinearEquiv_mul,
+          ContinuousLinearEquiv.complZeroPairIso_trans, Iso.trans_hom] }
+
+/-- The pair acted on by `complZeroPairAction ρ` is `(E, E ∖ {0})`. -/
+@[simp]
+theorem complZeroPairAction_obj (ρ : Representation ℝ G E) (Y : SingleObj G) :
+    (complZeroPairAction ρ).obj Y = TopPair.ofSubset (X := TopCat.of E) ({0}ᶜ : Set E) :=
+  (rfl)
+
+/-- An element `g` acts on `(E, E ∖ {0})` by the isomorphism of pairs induced by `ρ g`. -/
+theorem complZeroPairAction_map (ρ : Representation ℝ G E) (g : G) :
+    (complZeroPairAction ρ).map (X := SingleObj.star G) (Y := SingleObj.star G) g =
+      (ρ.toContinuousLinearEquiv g).complZeroPairIso.hom :=
+  (rfl)
+
+/-- An element `g` acts on `(E, E ∖ {0})` by `ρ g`. -/
+@[simp]
+theorem complZeroPairAction_map_fst_apply (ρ : Representation ℝ G E) (g : G) (x : E) :
+    TopPair.Hom.fst ((complZeroPairAction ρ).map (X := SingleObj.star G) (Y := SingleObj.star G)
+      g) x = ρ g x :=
+  ((ρ.toContinuousLinearEquiv g).complZeroPairIso_hom_fst_apply x).trans
+    (toContinuousLinearEquiv_apply ρ g x)
+
+/-- **The action on local homology at the origin is the sign of the determinant**, with
+coefficients in any object `R` of an abelian category and in every degree. -/
+theorem singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul {C : Type*}
+    [Category* C] [Limits.HasCoproducts.{w} C] [Abelian C] (R : C) (ρ : Representation ℝ G E)
+    (g : G) (n : ℕ) :
+    TopPair.singularHomologyMap
+        ((complZeroPairAction ρ).map (X := SingleObj.star G) (Y := SingleObj.star G) g) R n =
+      (SignType.sign (LinearMap.det (ρ g)) : ℤ) • 𝟙 _ := by
+  have hdet : (ρ.toContinuousLinearEquiv g : E →L[ℝ] E).det = LinearMap.det (ρ g) := by
+    rw [ContinuousLinearMap.det, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+      toContinuousLinearEquiv_toLinearMap]
+  rw [complZeroPairAction_map, ContinuousLinearEquiv.complZeroPairIso_hom, ← hdet]
+  exact singularHomologyMap_continuousLinearMap_compl_zero R _
+    (ρ.toContinuousLinearEquiv g).mapsTo_compl_zero n
 
 /-- The orientation representation of a real representation, acting on the actual integral local
 homology module by the induced maps of `(E, E ∖ {0})`. -/
@@ -88,17 +143,13 @@ representation. -/
 theorem orientation_eq_sign_det_smul (ρ : Representation ℝ G E) (g : G) :
     orientation ρ g = (SignType.sign (LinearMap.det (ρ g)) : ℤ) •
       LinearMap.id := by
-  have hdet : (ρ.toContinuousLinearEquiv g : E →L[ℝ] E).det =
-      LinearMap.det (ρ g) := by
-    rw [ContinuousLinearMap.det, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-      toContinuousLinearEquiv_toLinearMap]
-  have h := singularHomologyMap_continuousLinearMap_compl_zero
-    (ModuleCat.of ℤ (ULift.{w} ℤ))
-    (ρ.toContinuousLinearEquiv g : E →L[ℝ] E)
-    (ρ.toContinuousLinearEquiv g).mapsTo_compl_zero (finrank ℝ E)
-  rw [← (ρ.toContinuousLinearEquiv g).complZeroPairIso_hom] at h
-  rw [orientation_def, h, ModuleCat.hom_zsmul, ModuleCat.hom_id,
-    hdet]
+  -- `orientation ρ g` is the map induced on local homology by `(complZeroPairAction ρ).map g`.
+  have h := congrArg ModuleCat.Hom.hom
+    (singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul (ModuleCat.of ℤ (ULift.{w} ℤ)) ρ g
+      (finrank ℝ E))
+  rw [ModuleCat.hom_zsmul, ModuleCat.hom_id] at h
+  rw [orientation_def, ← complZeroPairAction_map]
+  exact h
 
 /-- On each local homology class, the orientation action is multiplication by the determinant
 sign. -/

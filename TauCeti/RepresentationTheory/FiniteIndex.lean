@@ -140,7 +140,7 @@ noncomputable def indCoindEquiv (ρ : Representation k S V) :
       conv_rhs => rw [LinearMap.comp_apply, LinearMap.comp_apply]
       -- On a generator `⟦w ⊗ v⟧` both sides are `Rep.indToCoindAux` (`TauCeti.indToCoind_mk`);
       -- the right-hand side is the function model evaluated at `x * g`.
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_ofLinearMap, ind_mk, TauCeti.indToCoind_mk]
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofLinearMap, ind_mk, TauCeti.indToCoind_mk]
       exact (_root_.Rep.indToCoindAux_fst_mul_inv (A := _root_.Rep.of ρ) w g x v).trans
         (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) w v) (x * g)).symm
 

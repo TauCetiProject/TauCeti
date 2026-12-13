@@ -1,0 +1,226 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Calculus.FDeriv.Add
+import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.NonlinearEquations.RadiiPolynomial
+import TauCeti.Analysis.Normed.Operator.Basic
+
+/-!
+# Plum's existence and enclosure theorem
+
+Let `F : X → Y` be a map from a Banach space to a normed space, `ω ∈ X` an
+approximate zero and `L = F'(ω)`. Suppose that `‖F ω‖ ≤ δ`, that `‖v‖ ≤ K ‖L v‖` for all `v`, and
+that `‖F'(ω + v) - F'(ω)‖ ≤ g ‖v‖` for `‖v‖ ≤ α`, with `g` nondecreasing on `[0, α]`; write
+`G(t) = ∫₀^t g`. Plum's theorem turns a verified inequality `δ ≤ α / K - G(α)` into the existence
+of a zero of `F` in the closed ball of radius `α` about `ω`.
+
+## Main results
+
+* `TauCeti.exists_zero_of_plum_denseRange`: **Plum's theorem, dense-range case.** If `L` has dense
+  range, `0 ≤ α`, `δ ≤ α / K - G(α)` and `K g(α) < 1`, then `F` has a zero `u` with
+  `‖u - ω‖ ≤ α`, and `F'(u)` is bijective. Differentiability of `F` on the ball is not assumed:
+  it follows from `K g(α) < 1`.
+* `TauCeti.plum_zero_subsingleton`: **local uniqueness.** If `F` is differentiable on the closed
+  ball of radius `α'` about `ω` and `δ < α' / K - G(α')`, then `F` has at most one zero with
+  `‖u - ω‖ ≤ α'`; neither surjectivity of `L` nor completeness of `X` is needed.
+
+The existence proof uses that `L` is bijective
+(`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`). It is then the case `A = L⁻¹` of the
+Newton–Kantorovich theorem with a derivative bound
+(`ContinuousLinearMap.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le`), with the bound
+`‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`: the simplified Newton map `x ↦ x - L⁻¹ F x` is a contraction
+of the closed ball of radius `α` with constant `K g(α)`. The uniqueness proof uses the
+linearization remainder `‖F(ω + v) - F ω - L v‖ ≤ G(‖v‖)`
+(`TauCeti.norm_add_sub_sub_fderiv_le_integral`). The compact case of Plum's theorem and its form
+with a remainder majorant are not treated here.
+
+The contraction argument behind the existence proof, now
+`TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le`, is adapted from B. Braams, `lean-NASC`
+(<https://github.com/bjbraams/lean-NASC>), file `NASC/VerifiedComputation/Enclosures.lean`,
+with AI assistance (Claude); the local uniqueness proof is new.
+
+## References
+
+* M. T. Nakao, M. Plum and Y. Watanabe, *Numerical Verification Methods and Computer-Assisted
+  Proofs for Partial Differential Equations*, Springer, 2019, §6.1, Theorem 6.2 and Remark 6.3.
+* S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*,
+  Acta Numerica 19 (2010), 287–449, Theorem 16.1.
+-/
+
+public section
+
+open Metric Set MeasureTheory
+
+namespace TauCeti
+
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y] {F : X → Y} {ω : X} {g : ℝ → ℝ}
+
+/-- On the closed ball of radius `r` about `ω`, the derivative stays within `g(r)` of `F'(ω)`. -/
+private theorem norm_fderiv_sub_le_of_mem_closedBall {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
+    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) {x : X}
+    (hx : x ∈ closedBall ω r) : ‖fderiv ℝ F x - fderiv ℝ F ω‖ ≤ g r := by
+  have hxω : ‖x - ω‖ ≤ r := mem_closedBall_iff_norm.1 hx
+  have hr : 0 ≤ r := (norm_nonneg _).trans hxω
+  simpa using (hgF (x - ω) hxω).trans (hg ⟨norm_nonneg _, hxω⟩ ⟨hr, le_rfl⟩ hxω)
+
+/-- The majorant `g` is nonnegative on `[0, r]`: `0 ≤ ‖F'(ω) - F'(ω)‖ ≤ g(0) ≤ g(t)`. -/
+private theorem nonneg_of_mem_Icc {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
+    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) {t : ℝ}
+    (ht : t ∈ Icc 0 r) : 0 ≤ g t :=
+  (norm_nonneg _).trans ((hgF 0 (by simpa using ht.1.trans ht.2)).trans
+    (by simpa using hg ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1))
+
+/-- On the closed ball of radius `r` about `ω`, `‖F x - F y - F'(ω) (x - y)‖ ≤ g(r) ‖x - y‖`. -/
+private theorem norm_sub_sub_fderiv_le_of_mem_closedBall {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
+    (hF : ∀ z ∈ closedBall ω r, DifferentiableAt ℝ F z)
+    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) {x y : X}
+    (hx : x ∈ closedBall ω r) (hy : y ∈ closedBall ω r) :
+    ‖F x - F y - fderiv ℝ F ω (x - y)‖ ≤ g r * ‖x - y‖ :=
+  (convex_closedBall ω r).norm_image_sub_le_of_norm_fderiv_le' hF
+    (fun _ hz ↦ norm_fderiv_sub_le_of_mem_closedBall hg hgF hz) hy hx
+
+/-- On the closed ball of radius `r` about `ω`, `‖F x - F ω - F'(ω) (x - ω)‖ ≤ G(r)`. -/
+private theorem norm_sub_sub_fderiv_le_integral_of_mem_closedBall {r : ℝ}
+    (hg : MonotoneOn g (Icc 0 r)) (hF : ∀ z ∈ closedBall ω r, DifferentiableAt ℝ F z)
+    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) {x : X}
+    (hx : x ∈ closedBall ω r) :
+    ‖F x - F ω - fderiv ℝ F ω (x - ω)‖ ≤ ∫ t in (0 : ℝ)..r, g t := by
+  have hxr := mem_closedBall_iff_norm.1 hx
+  have hr : 0 ≤ r := (norm_nonneg _).trans hxr
+  have hrem := norm_add_sub_sub_fderiv_le_integral ω (x - ω)
+    (fun w hw ↦ hF _ (mem_closedBall_iff_norm.2 (by rw [add_sub_cancel_left]; exact hw.trans hxr)))
+    (hg.mono (Icc_subset_Icc_right hxr)) (fun w hw ↦ hgF w (hw.trans hxr))
+  rw [add_sub_cancel] at hrem
+  -- `g ≥ 0` on `[0, r]`, so the integral grows from `‖x - ω‖` to `r`.
+  refine hrem.trans (intervalIntegral.integral_mono_interval le_rfl (norm_nonneg _) hxr
+    ((ae_restrict_mem measurableSet_Ioc).mono fun t ht ↦
+      nonneg_of_mem_Icc hg hgF ⟨ht.1.le, ht.2⟩) ?_)
+  exact (hg.mono (uIcc_of_le hr).le).intervalIntegrable
+
+/-- A zero `u` of `F` satisfies `‖u - ω‖ ≤ K (G(‖u - ω‖) + δ)`. -/
+private theorem norm_sub_le_of_eq_zero {u : X} (hg : MonotoneOn g (Icc 0 ‖u - ω‖))
+    (hF : ∀ z ∈ closedBall ω ‖u - ω‖, DifferentiableAt ℝ F z) {K δ : ℝ} (hK : 0 ≤ K)
+    (hδ : ‖F ω‖ ≤ δ) (hKL : ∀ v, ‖v‖ ≤ K * ‖fderiv ℝ F ω v‖)
+    (hgF : ∀ v, ‖v‖ ≤ ‖u - ω‖ → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) (hFu : F u = 0) :
+    ‖u - ω‖ ≤ K * ((∫ t in (0 : ℝ)..‖u - ω‖, g t) + δ) := by
+  have hrem := norm_sub_sub_fderiv_le_integral_of_mem_closedBall hg hF hgF
+    (mem_closedBall_iff_norm.2 le_rfl : u ∈ closedBall ω ‖u - ω‖)
+  rw [hFu, zero_sub] at hrem
+  refine (hKL _).trans (mul_le_mul_of_nonneg_left ?_ hK)
+  -- `L (u - ω) = -(-F ω - L (u - ω)) - F ω`.
+  calc ‖fderiv ℝ F ω (u - ω)‖ = ‖-(-F ω - fderiv ℝ F ω (u - ω)) - F ω‖ := by congr 1; abel
+    _ ≤ _ := (norm_sub_le _ _).trans (by rw [norm_neg]; exact add_le_add hrem hδ)
+
+/-- **Plum's theorem, dense-range case.** With residual `δ`, inverse bound `K`, a majorant `g`,
+nondecreasing on `[0, α]`, of the modulus of continuity of `F'` at `ω` on the closed ball of
+radius `α`, `G(α) = ∫₀^α g`, `0 ≤ α`,
+`δ ≤ α/K - G(α)` and `K g(α) < 1`, the equation `F u = 0` has a solution with `‖u - ω‖ ≤ α` at
+which `F'` is bijective. -/
+theorem exists_zero_of_plum_denseRange [CompleteSpace X] (F : X → Y) (ω : X) (g : ℝ → ℝ)
+    {K δ α : ℝ} (hα : 0 ≤ α) (hg : MonotoneOn g (Icc 0 α)) (hδ : ‖F ω‖ ≤ δ)
+    (hKL : ∀ v, ‖v‖ ≤ K * ‖fderiv ℝ F ω v‖)
+    (hgF : ∀ v, ‖v‖ ≤ α → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖)
+    (hdense : DenseRange (fderiv ℝ F ω)) (hαδ : δ ≤ α / K - ∫ t in (0 : ℝ)..α, g t)
+    (hKg : K * g α < 1) :
+    ∃ u ∈ Metric.closedBall ω α, F u = 0 ∧ Function.Bijective (fderiv ℝ F u) := by
+  set L := fderiv ℝ F ω
+  rcases le_or_gt K 0 with hK | hK
+  · -- For `K ≤ 0` the bounds force `F ω = 0`, and `ω` is the zero.
+    have hG : 0 ≤ ∫ t in (0 : ℝ)..α, g t :=
+      intervalIntegral.integral_nonneg hα fun t ht ↦ nonneg_of_mem_Icc hg hgF ht
+    have hFω : F ω = 0 := norm_le_zero_iff.1 <| hδ.trans <| hαδ.trans <| by
+      linarith [div_nonpos_of_nonneg_of_nonpos hα hK]
+    exact ⟨ω, mem_closedBall_self hα, hFω, L.bijective_of_denseRange_of_norm_le hKL hdense⟩
+  have hsurj : Function.Surjective L := (L.bijective_of_denseRange_of_norm_le hKL hdense).2
+  have hLi : L.IsInvertible :=
+    ContinuousLinearMap.isInvertible_of_surjective_of_forall_norm_le hsurj hKL
+  have hinv (y : Y) : ‖L.inverse y‖ ≤ K * ‖y‖ :=
+    ContinuousLinearMap.norm_inverse_apply_le_of_forall_norm_le hsurj hKL y
+  -- Apply Newton–Kantorovich with a derivative bound, `A = L⁻¹` and the bound `K g`:
+  -- `I - L⁻¹ F'(x) = L⁻¹ (L - F'(x))`, so `‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`.
+  have hZ (x : X) (hx : x ∈ closedBall ω α) :
+      ‖ContinuousLinearMap.id ℝ X - L.inverse ∘L fderiv ℝ F x‖ ≤ K * g ‖x - ω‖ := by
+    have hgx : ‖L - fderiv ℝ F x‖ ≤ g ‖x - ω‖ := by
+      simpa [norm_sub_rev] using hgF (x - ω) (mem_closedBall_iff_norm.1 hx)
+    rw [← hLi.inverse_comp_self, ← ContinuousLinearMap.comp_sub]
+    refine ContinuousLinearMap.opNorm_le_bound _
+      (mul_nonneg hK.le ((norm_nonneg _).trans hgx)) fun v ↦ ?_
+    refine (hinv _).trans ?_
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (((L - fderiv ℝ F x).le_opNorm v).trans
+      (mul_le_mul_of_nonneg_right hgx (norm_nonneg v))) hK.le
+  have hrad : K * δ + ∫ t in (0 : ℝ)..α, K * g t ≤ α := by
+    rw [intervalIntegral.integral_const_mul]
+    rw [le_sub_iff_add_le, le_div_iff₀ hK] at hαδ
+    linarith
+  obtain ⟨u, ⟨hu, hFu⟩, -⟩ := L.inverse.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le
+    (fun y y' h ↦ by simpa only [hLi.self_apply_inverse] using congrArg L h) hα
+    (fun s hs t ht hst ↦ mul_le_mul_of_nonneg_left (hg hs ht hst) hK.le)
+    ((hinv _).trans (mul_le_mul_of_nonneg_left hδ hK.le)) hZ hrad hKg
+  exact ⟨u, hu, hFu, (ContinuousLinearMap.isInvertible_of_mul_norm_sub_lt hsurj hKL
+    ((mul_le_mul_of_nonneg_left (norm_fderiv_sub_le_of_mem_closedBall hg hgF hu) hK.le).trans_lt
+      hKg)).bijective⟩
+
+/-- **Local uniqueness in Plum's theorem.** If `F` is differentiable on the closed ball of radius
+`α'` about `ω`, `g`, nondecreasing on `[0, α']`, majorizes the modulus of continuity of `F'` at `ω`
+on that ball, and `δ < α'/K - G(α')`, then `F` has at most one zero with `‖u - ω‖ ≤ α'`. -/
+theorem plum_zero_subsingleton (F : X → Y) (ω : X) (g : ℝ → ℝ) {K δ α' : ℝ}
+    (hg : MonotoneOn g (Icc 0 α')) (hF : ∀ z ∈ closedBall ω α', DifferentiableAt ℝ F z)
+    (hδ : ‖F ω‖ ≤ δ) (hKL : ∀ v, ‖v‖ ≤ K * ‖fderiv ℝ F ω v‖)
+    (hgF : ∀ v, ‖v‖ ≤ α' → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖)
+    (hα'δ : δ < α' / K - ∫ t in (0 : ℝ)..α', g t) :
+    {u ∈ Metric.closedBall ω α' | F u = 0}.Subsingleton := by
+  intro u hu w hw
+  rcases le_or_gt K 0 with hK | hK
+  · -- For `K ≤ 0` the space `X` is trivial.
+    exact sub_eq_zero.1 <| norm_le_zero_iff.1 <|
+      (hKL _).trans (mul_nonpos_of_nonpos_of_nonneg hK (norm_nonneg _))
+  -- Without loss of generality `u` is the zero farther from `ω`; set `s = ‖u - ω‖`.
+  wlog hwu : ‖w - ω‖ ≤ ‖u - ω‖ generalizing u w
+  · exact (this hw hu (not_le.1 hwu).le).symm
+  set s := ‖u - ω‖ with hs_def
+  have hs0 : 0 ≤ s := norm_nonneg _
+  have hsα' : s ≤ α' := mem_closedBall_iff_norm.1 hu.1
+  have hα' : 0 ≤ α' := hs0.trans hsα'
+  have hint {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ α') (hab : a ≤ b) :
+      IntervalIntegrable g volume a b :=
+    (hg.mono ((uIcc_of_le hab).trans_subset (Icc_subset_Icc ha hb))).intervalIntegrable
+  -- `G(α') - G(s) = ∫ t in s..α', g t ≥ (α' - s) g(s)`, while the bounds give `< (α' - s) / K`.
+  have hsplit := intervalIntegral.integral_interval_sub_left (hint le_rfl le_rfl hα')
+    (hint le_rfl hsα' hs0)
+  have hgs : (α' - s) * g s ≤ ∫ t in s..α', g t := by
+    simpa using intervalIntegral.integral_mono_on hsα' intervalIntegrable_const
+      (hint hs0 le_rfl hsα') fun t ht ↦ hg ⟨hs0, hsα'⟩ ⟨hs0.trans ht.1, ht.2⟩ ht.1
+  -- On the ball of radius `s` the hypotheses hold with `s` in place of `α'`.
+  have hFs (z : X) (hz : z ∈ closedBall ω s) : DifferentiableAt ℝ F z :=
+    hF z (closedBall_subset_closedBall hsα' hz)
+  have hgs' : MonotoneOn g (Icc 0 s) := hg.mono (Icc_subset_Icc_right hsα')
+  have hgFs (v : X) (hv : ‖v‖ ≤ s) := hgF v (hv.trans hsα')
+  have hLs := norm_sub_le_of_eq_zero hgs' hFs hK.le hδ hKL hgFs hu.2
+  rw [← hs_def] at hLs
+  rw [lt_sub_iff_add_lt, lt_div_iff₀ hK] at hα'δ
+  have hKg : K * g s < 1 := by
+    by_contra! h1
+    nlinarith [mul_le_mul_of_nonneg_left hgs hK.le,
+      mul_le_mul_of_nonneg_right h1 (sub_nonneg.2 hsα')]
+  -- Both zeros lie in the ball of radius `s`, where `F - L` is `g(s)`-Lipschitz.
+  have h := norm_sub_sub_fderiv_le_of_mem_closedBall hgs' hFs hgFs
+    (mem_closedBall_iff_norm.2 le_rfl : u ∈ closedBall ω s) (mem_closedBall_iff_norm.2 hwu)
+  rw [hu.2, hw.2, sub_zero, zero_sub, norm_neg] at h
+  have h1 : ‖u - w‖ ≤ K * g s * ‖u - w‖ :=
+    (hKL _).trans ((mul_le_mul_of_nonneg_left h hK.le).trans_eq (mul_assoc _ _ _).symm)
+  by_contra hne
+  nlinarith [norm_pos_iff.2 (sub_ne_zero.2 hne)]
+
+end TauCeti

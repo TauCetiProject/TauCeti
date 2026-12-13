@@ -42,7 +42,7 @@ and it is the only coupling of its source marginal concentrated on that contact 
   `TauCeti.mem_subdifferential_of_mem_contactSet_sub` its form for an arbitrary pairing;
 * `TauCeti.subsingleton_setOf_mem_contactSet_of_strictConvexOn` — for strictly convex `h`, a
   point where the potential is differentiable has at most one contact partner;
-* `TauCeti.gradient_fenchelConjugate_eq_sub_of_mem_contactSet` — the formula
+* `ConvexOn.gradient_legendreTransformToReal_eq_sub_of_mem_contactSet` — the formula
   `x - y = ∇h⋆(∇φ x)` at a contact point;
 * `TauCeti.ae_subsingleton_setOf_mem_contactSet_of_strictConvexOn` — almost every contact fibre
   is a subsingleton when the potential is differentiable almost everywhere;
@@ -233,20 +233,22 @@ theorem gradient_mem_subdifferential_of_mem_contactSet_sub (hh : ConvexOn ℝ un
 `(x, y)` be a contact point at which the potential is differentiable. If the Legendre–Fenchel
 conjugate `h⋆` is finite near `∇φ x` and differentiable there, then `x - y = ∇h⋆(∇φ x)`, that is
 `y = x - ∇h⋆(∇φ x)`. -/
-theorem gradient_fenchelConjugate_eq_sub_of_mem_contactSet (hh : ConvexOn ℝ univ h)
+theorem _root_.ConvexOn.gradient_legendreTransformToReal_eq_sub_of_mem_contactSet
+    (hh : ConvexOn ℝ univ h)
     (hfeas : ∀ᶠ x' in 𝓝 x, φ x' + ψ y ≤ (h (x' - y) : EReal))
     (hfin : ∀ᶠ x' in 𝓝 x, φ x' ≠ ⊥) (hxy : (x, y) ∈ contactSet (fun z ↦ h (z.1 - z.2)) φ ψ)
     (hφ : DifferentiableAt ℝ (fun x' ↦ (φ x').toReal) x)
     (hdom : ∀ᶠ q in 𝓝 (∇ (fun x' ↦ (φ x').toReal) x),
       fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q ≠ ⊤)
     (hconj : DifferentiableAt ℝ
-      (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+      (legendreTransformToReal h)
       (∇ (fun x' ↦ (φ x').toReal) x)) :
-    ∇ (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal)
+    ∇ (legendreTransformToReal h)
       (∇ (fun x' ↦ (φ x').toReal) x) = x - y := by
   have hmem := mem_subdifferential_fenchelConjugate_of_mem_subdifferential (innerₗ E)
     (gradient_mem_subdifferential_of_mem_contactSet_sub hh hfeas hfin hxy hφ)
   rw [flip_innerₗ] at hmem
+  rw [funext (legendreTransformToReal_apply h)] at hconj ⊢
   exact gradient_toReal_eq_of_mem_subdifferential hmem hdom hconj
 
 end InnerProduct

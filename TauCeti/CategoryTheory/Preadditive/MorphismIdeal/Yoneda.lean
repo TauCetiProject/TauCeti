@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Basic
 
 A two-sided ideal gives a submodule of each representable. The corresponding representable
 in the quotient category restricts to a module on the original category. The projection
-to this module is pointwise surjective, with kernel the submodule of ideal arrows.
+to this module is pointwise surjective, with kernel the submodule of ideal arrows. The
+restricted representable vanishes exactly when the identity of its object lies in the ideal.
 -/
 
 public section
@@ -74,5 +75,18 @@ theorem yonedaToQuotientYoneda_hom_app_eq_zero_iff {Y : Cᵒᵖ} (f : Y.unop ⟶
     (I.yonedaToQuotientYoneda X).hom.app Y f = 0 ↔ f ∈ (I.yonedaSubmodule X).carrier Y :=
   (congrArg (· = 0) (I.yonedaToQuotientYoneda_hom_app_apply X Y f)).to_iff.trans
     (I.quotientFunctor_map_eq_zero_iff.trans (I.mem_yonedaSubmodule X f).symm)
+
+/-- The restricted quotient representable on `X` is zero exactly when the identity of `X` lies
+in the ideal, that is, when `X` becomes zero in the quotient category. -/
+@[simp]
+theorem isZero_quotientYoneda_iff : Limits.IsZero (I.quotientYoneda X) ↔ 𝟙 X ∈ I.hom X X := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← I.mem_yonedaSubmodule X (Y := op X), ← yonedaToQuotientYoneda_hom_app_eq_zero_iff,
+      h.eq_of_tgt (I.yonedaToQuotientYoneda X) 0]
+    -- The zero natural transformation vanishes on the identity arrow.
+    exact AddCommGrpCat.zero_apply (((ModCat.yoneda C).obj X).obj.obj (op X)) _ (𝟙 X)
+  · rw [Limits.IsZero.iff_id_eq_zero]
+    ext Y g
+    exact ((I.isZero_quotientFunctor_obj_iff X).2 h).eq_of_tgt _ _
 
 end TauCeti.MorphismIdeal

@@ -11,9 +11,12 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
+import TauCeti.Analysis.Distribution.TestFunction.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -59,6 +62,9 @@ identities of weak derivatives. For a general measure these are adjoint identiti
   divergence of a weakly differentiable vector field is the trace of its weak derivative.
 * `TauCeti.HasWeakFDerivOn.integral_laplacian_smul_eq_integral_smul_trace`: the Laplacian
   pairing of a twice weakly differentiable function is given by the trace of its weak Hessian.
+* `TauCeti.integral_inner_gradient_sum_eq_neg_integral_trace`: integration by parts for the
+  divergence `∑ₖ ∂ₖ(F eₖ)` of a matrix field `F` with weak derivatives in the directions of an
+  orthonormal basis.
 * `TauCeti.HasWeakFDerivOn.integral_divergenceCLM_smul_eq_neg_integral`: a weakly differentiable
   function pairs with the divergence of a test vector field through its weak derivative.
 * `TestFunction.integral_divergenceCLM_eq_zero`: the divergence of a test vector field has
@@ -140,6 +146,34 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_integral_smul_trace [OpensMea
   rw [hu.integral_laplacian_smul_eq_neg_integral_inner φ,
     hg.integral_inner_gradient_eq_neg_integral_smul_trace φ, neg_neg]
 
+/-- **Integration by parts for the divergence of a matrix field.** If `F` has weak derivatives
+`F' k` on `Ω` in the directions `eₖ` of an orthonormal basis, then
+`∫ ⟪∇χ, div F⟫ ∂μ = -∫ tr (D(∇χ) F) ∂μ` for every test function `χ` on `Ω`, where
+`div F = ∑ₖ F' k eₖ` is the divergence of `F` in its second index. -/
+theorem integral_inner_gradient_sum_eq_neg_integral_trace [OpensMeasurableSpace E] {ι : Type*}
+    [Fintype ι] (b : OrthonormalBasis ι ℝ E) {F : E → E →L[ℝ] E} {F' : ι → E → E →L[ℝ] E}
+    (hF : ∀ k, HasWeakLineDerivOn μ Ω F (F' k) (b k)) (χ : 𝓓(Ω, ℝ)) :
+    ∫ x, ⟪∇ (χ : E → ℝ) x, ∑ k, F' k x (b k)⟫_ℝ ∂μ =
+      -∫ x, LinearMap.trace ℝ E (fderiv ℝ (∇ (χ : E → ℝ)) x ∘L F x : E →L[ℝ] E) ∂μ := by
+  -- The column `F eₖ` has weak derivative `F' k eₖ` in the direction `eₖ`.
+  have hcol (k : ι) : HasWeakLineDerivOn μ Ω (fun x ↦ F x (b k)) (fun x ↦ F' k x (b k)) (b k) :=
+    (hF k).clm_comp (ContinuousLinearMap.apply ℝ E (b k))
+  have hk (k : ι) := (hcol k).integral_inner_lineDeriv_eq_neg (TestFunction.gradientCLM χ)
+  have hl (x w : E) : lineDeriv ℝ (∇ (χ : E → ℝ)) x w = fderiv ℝ (∇ (χ : E → ℝ)) x w := by
+    rw [← TestFunction.gradientCLM_apply, TestFunction.lineDeriv_eq_fderiv _ le_top]
+  simp only [TestFunction.gradientCLM_apply, hl] at hk
+  have hint (k : ι) : Integrable (fun x ↦ ⟪∇ (χ : E → ℝ) x, F' k x (b k)⟫_ℝ) μ := by
+    simpa using TestFunction.integrable_inner (hcol k).locallyIntegrableOn_deriv
+      (TestFunction.gradientCLM χ)
+  have hint' (k : ι) :
+      Integrable (fun x ↦ ⟪fderiv ℝ (∇ (χ : E → ℝ)) x (b k), F x (b k)⟫_ℝ) μ := by
+    simpa using TestFunction.integrable_inner_fderiv (hcol k).locallyIntegrableOn
+      (TestFunction.gradientCLM χ) (b k)
+  simp_rw [TestFunction.trace_fderiv_gradient_comp_eq_sum_inner b, inner_sum]
+  rw [integral_finsetSum _ fun k _ ↦ hint k, integral_finsetSum _ fun k _ ↦ hint' k,
+    ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun k _ ↦ by rw [hk k, neg_neg]
+
 end InnerProductSpace
 
 section NormedSpace
@@ -183,22 +217,29 @@ theorem _root_.TestFunction.integral_divergenceCLM_eq_zero [BorelSpace E] [μ.Is
     simpa using hasWeakLineDerivOn_const (μ := μ) (Ω := Ω) (v := v) (1 : ℝ)
   simpa using h.integral_divergenceCLM_smul_eq_neg_integral φ
 
-omit [MeasurableSpace E] in
-/-- The trace of the derivative of a vector field `V` is continuous on a set where `V` is `C¹`. -/
+omit [MeasurableSpace E] [FiniteDimensional ℝ E] in
+/-- The trace of the derivative of a vector field `V` is continuous on a set where `V` is `C¹`. In
+infinite dimension the trace is `0` by Mathlib's convention, so this is a constant. -/
 theorem continuousOn_trace_fderiv {V : E → E} {s : Set E} (hV : ∀ x ∈ s, ContDiffAt ℝ 1 V x) :
-    ContinuousOn (fun x => LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) s := fun x hx => by
-  simpa only [Function.comp_def, traceCLM_apply] using ((traceCLM ℝ E).continuous.continuousAt.comp
+    ContinuousOn (fun x => LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) s := fun x hx =>
+  (TauCeti.continuous_trace.continuousAt.comp
     ((hV x hx).fderiv_right (m := 0) le_rfl).continuousAt).continuousWithinAt
 
-/-- If `χ` is continuous with compact support inside an open set `U` on which the vector field `V`
-is `C¹`, then `χ tr (DV)` is integrable. This is the integrability of the right-hand side of the
-weak divergence identity for a classical derivative. -/
+omit [FiniteDimensional ℝ E] in
+/-- If `χ` is continuous with compact support inside a set `U` on which the vector field `V` is
+`C¹`, then `χ tr (DV)` is integrable. This is the integrability of the right-hand side of the
+weak divergence identity for a classical derivative. The set `U` need not be open, since the set
+where `V` is `C¹` is open. -/
 theorem integrable_mul_trace_fderiv [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts μ]
-    {U : Set E} (hU : IsOpen U) {χ : E → ℝ} {V : E → E} (hχ : Continuous χ)
+    {U : Set E} {χ : E → ℝ} {V : E → E} (hχ : Continuous χ)
     (hχc : HasCompactSupport χ) (hχU : tsupport χ ⊆ U) (hV : ∀ x ∈ U, ContDiffAt ℝ 1 V x) :
-    Integrable (fun x => χ x * LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) μ :=
-  ((hχ.continuousOn.mul (continuousOn_trace_fderiv hV)).continuous_of_tsupport_subset hU
-    (tsupport_mul_subset_left.trans hχU)).integrable_of_hasCompactSupport hχc.mul_right
+    Integrable (fun x => χ x * LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) μ := by
+  have hopen : IsOpen {x | ContDiffAt ℝ 1 V x} := TauCeti.isOpen_setOf_contDiffAt (by simp)
+  have hc := hχ.continuousOn.mul
+    (continuousOn_trace_fderiv (V := V) (s := {x | ContDiffAt ℝ 1 V x}) fun x hx ↦ hx)
+  exact (hc.continuous_of_tsupport_subset
+    hopen (tsupport_mul_subset_left.trans (hχU.trans hV))).integrable_of_hasCompactSupport
+      hχc.mul_right
 
 /-- Vector fields supported in a fixed set `K` whose derivatives are uniformly close have
 close divergence pairings `∫ div φ * u dμ` with a function `u` integrable on `K`. The constant is
@@ -366,8 +407,7 @@ theorem HasWeakFDerivOn.integral_inner_gradient_add_mul_laplacian_mul_eq {v : E 
   have hgχ : ContDiff ℝ ∞ (∇ χ) := hχ.gradient_right (m := ∞) (by simp)
   have hts : tsupport (fun x ↦ φ x • ∇ χ x) ⊆ tsupport χ :=
     (tsupport_smul_subset_right _ _).trans <|
-      tsupport_subset_of_forall_notMem_eq_zero (fun _ ↦ gradient_of_notMem_tsupport)
-        (isClosed_tsupport χ)
+      (isClosed_tsupport χ).tsupport_subset_iff.2 fun _ ↦ gradient_of_notMem_tsupport
   let Φ : 𝓓(Ω, E) := ⟨fun x ↦ φ x • ∇ χ x, hφ.smul hgχ,
     hχc.of_isClosed_subset (isClosed_tsupport _) hts, hts.trans hχΩ⟩
   have hΦ : (Φ : E → E) = fun x ↦ φ x • ∇ χ x := TestFunction.coe_mk
@@ -375,8 +415,7 @@ theorem HasWeakFDerivOn.integral_inner_gradient_add_mul_laplacian_mul_eq {v : E 
   have hdiv : ∀ x, TestFunction.divergenceCLM Φ x = ⟪∇ φ x, ∇ χ x⟫_ℝ + φ x * Δ χ x := fun x ↦ by
     rw [TestFunction.divergenceCLM_apply, hΦ,
       trace_fderiv_smul (hφ.differentiable (by simp) x) (hgχ.differentiable (by simp) x),
-      laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
-      iteratedGradientChain_zero, inner_gradient_left, add_comm]
+      laplacian_eq_trace_fderiv_gradient, inner_gradient_left, add_comm]
   simpa only [hdiv, hΦ, smul_eq_mul, innerSL_apply_apply, real_inner_smul_right,
     real_inner_comm (g _)] using hv.integral_divergenceCLM_smul_eq_neg_integral Φ
 
@@ -398,7 +437,7 @@ theorem HasWeakFDerivOn.integral_laplacian_mul_cutoff_mul_eq {v f : E → ℝ} {
       LocallyIntegrableOn q Ω μ → Integrable (fun x ↦ c x * q x) μ := fun {c _} hc hc0 hq ↦ by
     simpa only [smul_eq_mul] using hq.integrable_smul_left_of_hasCompactSupport hc.continuousOn
       (.intro hχc hc0)
-      ((tsupport_subset_of_forall_notMem_eq_zero hc0 (isClosed_tsupport χ)).trans hχΩ)
+      (((isClosed_tsupport χ).tsupport_subset_iff.2 hc0).trans hχΩ)
   have I₁ : Integrable (fun x ↦ Δ (fun y ↦ χ y * φ y) x * v x) μ :=
     hint ((hχ.mul hφ).of_le (m := 2) (by simp)).continuous_laplacian (fun _ hx ↦
       laplacian_of_notMem_tsupport fun h ↦ hx (tsupport_mul_subset_left h)) hv.locallyIntegrableOn
@@ -418,7 +457,7 @@ theorem HasWeakFDerivOn.integral_laplacian_mul_cutoff_mul_eq {v f : E → ℝ} {
     simpa only [real_inner_smul_left] using
       hv.locallyIntegrableOn_gradient.integrable_inner_left_of_hasCompactSupport (𝕜 := ℝ)
         (g := fun x ↦ φ x • ∇ χ x) (hφ.continuous.smul hcgχ).continuousOn (.intro hχc h0)
-        ((tsupport_subset_of_forall_notMem_eq_zero h0 (isClosed_tsupport χ)).trans hχΩ)
+        (((isClosed_tsupport χ).tsupport_subset_iff.2 h0).trans hχΩ)
   -- Poisson's equation against `χ φ`, then split both sides by linearity.
   have hB : ∫ x, Δ (fun y ↦ χ y * φ y) x * v x ∂μ = ∫ x, χ x * φ x * f x ∂μ := by
     simpa only [TestFunction.coe_mk, smul_eq_mul] using

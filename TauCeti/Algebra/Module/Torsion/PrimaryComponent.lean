@@ -199,10 +199,10 @@ theorem restrictScalars_torsionBySet_map (I : Ideal R) :
   ext x
   have h1 : x ∈ (torsionBySet S M ↑(I.map (algebraMap R S))).restrictScalars R ↔
       I.map (algebraMap R S) ≤ Ideal.torsionOf S M x := by
-    simp [Submodule.restrictScalars_mem, mem_torsionBySet_iff, IsConcreteLE.le_iff,
+    simp [Submodule.restrictScalars_mem, mem_torsionBySet_iff, IsMemLE.le_iff_mem_imp_mem,
       Ideal.mem_torsionOf_iff]
   rw [h1, Ideal.map_le_iff_le_comap, mem_torsionBySet_iff]
-  simp [IsConcreteLE.le_iff, Ideal.mem_torsionOf_iff, algebraMap_smul]
+  simp [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_torsionOf_iff, algebraMap_smul]
 
 /-- An element is killed by the extended ideal `I.map (algebraMap R S)` iff it is killed by `I`. -/
 theorem mem_torsionBySet_map_iff (I : Ideal R) {x : M} :

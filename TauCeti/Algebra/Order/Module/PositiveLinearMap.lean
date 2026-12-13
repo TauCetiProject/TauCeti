@@ -51,7 +51,7 @@ variable {F R E₁ E₂ : Type*} [Semiring R]
 /-- The positive linear map `PositiveLinearMap.ofClass f` has the same underlying function as
 `f`. -/
 @[simp]
-theorem coe_ofClass (f : F) : ⇑(ofClass f : E₁ →ₚ[R] E₂) = f :=
+theorem coe_ofClass (f : F) : ⇑(PositiveLinearMap.ofClass f : E₁ →ₚ[R] E₂) = f :=
   rfl
 
 end OfClass
@@ -85,7 +85,7 @@ def positiveLinearMapCongrLeft (e : U ≃ₗ[R] V)
   invFun m :=
     { toLinearMap := m.toLinearMap ∘ₗ e.toLinearMap
       monotone' := fun _ _ h => OrderHomClass.mono m <| hle.1 <| by
-        simpa only [coe_coe, symm_apply_apply] using h }
+        simpa only [coe_toLinearMap, symm_apply_apply] using h }
   left_inv m := PositiveLinearMap.toLinearMap_injective <| LinearMap.ext fun f =>
     congrArg m (e.symm_apply_apply f)
   right_inv m := PositiveLinearMap.toLinearMap_injective <| LinearMap.ext fun f =>

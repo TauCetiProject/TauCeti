@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
-# A common zero of fewer linear functionals than the dimension
+# Dimension bounds for kernels of linear maps
+
+## A common zero of fewer linear functionals than the dimension
 
 Let `F` be a ring with the strong rank condition, for example a division ring or a nontrivial
 commutative ring. Let `V` be an `F`-module, and let `φ i : V → F` be linear functionals indexed
@@ -21,6 +23,16 @@ by a finite type `ι`. If `ι` has fewer elements than `Module.finrank F V`, the
 
 Auxiliary polynomial constructions use it: the coefficients of the polynomial are the unknowns,
 and each prescribed vanishing condition is one functional.
+
+## Bounding a kernel by cutting
+
+Let `A`, `A₁` and `A₂` be linear maps over a division ring, `A₁` and `A₂` with linear right
+inverses `Q₁` and `Q₂` and finite-dimensional kernels, and let `c₁` and `c₂` cut the domain of `A`
+into the domains of `A₁` and `A₂`. If projecting the cut pieces to the kernels of `A₁` and `A₂`
+along the ranges of `Q₁` and `Q₂` is injective on the kernel of `A`, then
+`dim ker A ≤ dim ker A₁ + dim ker A₂`
+(`LinearMap.finiteDimensional_and_finrank_ker_le_of_cut`). Gluing arguments for Fredholm operators
+use it, with `A` the glued operator and `A₁`, `A₂` the operators on the pieces.
 -/
 
 public section
@@ -48,3 +60,36 @@ theorem exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank {F V ι : Type*} 
   omega
 
 end TauCeti
+
+/-- **A dimension bound from cutting.** Let `A`, `A₁` and `A₂` be linear maps, `A₁` and `A₂` with
+linear right inverses `Q₁` and `Q₂` and finite-dimensional kernels, and let `c₁` and `c₂` be linear
+maps cutting the domain of `A` into the domains of `A₁` and `A₂`. If the only element of the kernel
+of `A` whose two cut pieces are killed by the projections `ξ ↦ ξ - Qᵢ (Aᵢ ξ)` onto the kernels of
+`A₁` and `A₂` is `0`, then the kernel of `A` is finite-dimensional, of dimension at most
+`dim ker A₁ + dim ker A₂`: projecting the cut pieces to the kernels of `A₁` and `A₂` along the
+ranges of `Q₁` and `Q₂` is injective on it. -/
+theorem LinearMap.finiteDimensional_and_finrank_ker_le_of_cut {K X X₁ X₂ Y Y₁ Y₂ : Type*}
+    [DivisionRing K] [AddCommGroup X] [Module K X] [AddCommGroup X₁] [Module K X₁]
+    [AddCommGroup X₂] [Module K X₂] [AddCommGroup Y] [Module K Y] [AddCommGroup Y₁] [Module K Y₁]
+    [AddCommGroup Y₂] [Module K Y₂] (A : X →ₗ[K] Y) (A₁ : X₁ →ₗ[K] Y₁) (A₂ : X₂ →ₗ[K] Y₂)
+    (c₁ : X →ₗ[K] X₁) (c₂ : X →ₗ[K] X₂) {Q₁ : Y₁ →ₗ[K] X₁} {Q₂ : Y₂ →ₗ[K] X₂}
+    (hQ₁ : Function.RightInverse Q₁ A₁) (hQ₂ : Function.RightInverse Q₂ A₂)
+    [FiniteDimensional K (LinearMap.ker A₁)] [FiniteDimensional K (LinearMap.ker A₂)]
+    (h : ∀ v, A v = 0 → c₁ v = Q₁ (A₁ (c₁ v)) → c₂ v = Q₂ (A₂ (c₂ v)) → v = 0) :
+    FiniteDimensional K (LinearMap.ker A) ∧
+      Module.finrank K (LinearMap.ker A) ≤
+        Module.finrank K (LinearMap.ker A₁) + Module.finrank K (LinearMap.ker A₂) := by
+  -- The projections `ξ ↦ ξ - Qᵢ (Aᵢ ξ)` onto the kernels of `A₁` and `A₂`.
+  let π₁ : X₁ →ₗ[K] LinearMap.ker A₁ := (LinearMap.id - Q₁ ∘ₗ A₁).codRestrict _ fun ξ ↦ by
+    simp [hQ₁ (A₁ ξ)]
+  let π₂ : X₂ →ₗ[K] LinearMap.ker A₂ := (LinearMap.id - Q₂ ∘ₗ A₂).codRestrict _ fun ξ ↦ by
+    simp [hQ₂ (A₂ ξ)]
+  let Φ : LinearMap.ker A →ₗ[K] LinearMap.ker A₁ × LinearMap.ker A₂ :=
+    (π₁ ∘ₗ c₁ ∘ₗ (LinearMap.ker A).subtype).prod (π₂ ∘ₗ c₂ ∘ₗ (LinearMap.ker A).subtype)
+  have hinj : Function.Injective Φ := by
+    refine (injective_iff_map_eq_zero Φ).2 fun ⟨v, hv⟩ h0 ↦ Subtype.ext ?_
+    have h₁ : c₁ v - Q₁ (A₁ (c₁ v)) = 0 := congrArg (fun y ↦ ((y.1 : LinearMap.ker A₁) : X₁)) h0
+    have h₂ : c₂ v - Q₂ (A₂ (c₂ v)) = 0 := congrArg (fun y ↦ ((y.2 : LinearMap.ker A₂) : X₂)) h0
+    exact h v hv (sub_eq_zero.1 h₁) (sub_eq_zero.1 h₂)
+  exact ⟨Module.Finite.of_injective Φ hinj,
+    (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq Module.finrank_prod⟩

@@ -109,11 +109,11 @@ private def normFiberSubtypeEquiv {n : ℕ} (hn : n ≠ 0) :
 
 /-- Away from zero, the cardinality of the finite nonzero-ideal norm fibre is the corresponding
 Dedekind zeta coefficient. -/
-theorem card_normFiber_eq_dedekindZetaCoeff {n : ℕ} (hn : n ≠ 0) :
-    (normFiber K n).card = dedekindZetaCoeff K n := by
+theorem card_absNormFiber_eq_dedekindZetaCoeff {n : ℕ} (hn : n ≠ 0) :
+    (Ideal.absNormFiber (𝓞 K) n).card = dedekindZetaCoeff K n := by
   rw [← Nat.card_eq_finsetCard, dedekindZetaCoeff]
   exact Nat.card_congr <|
-    (Equiv.subtypeEquivRight fun I ↦ mem_normFiber (K := K)).trans
+    (Equiv.subtypeEquivRight fun I ↦ Ideal.mem_absNormFiber).trans
       (normFiberSubtypeEquiv K hn)
 
 /-- The trivial ideal arithmetic function regroups to the Dedekind zeta coefficients away from
@@ -124,8 +124,8 @@ theorem normCoeff_one_apply (n : ℕ) :
       if n = 0 then 0 else dedekindZetaCoeff K n := by
   by_cases hn : n = 0
   · simp [hn]
-  · rw [ite_eq_right hn, normCoeff_eq_sum_normFiber]
-    simp [card_normFiber_eq_dedekindZetaCoeff K hn]
+  · rw [ite_eq_right hn, normCoeff_eq_sum_absNormFiber]
+    simp [card_absNormFiber_eq_dedekindZetaCoeff K hn]
 
 /-- The number of nonzero ideals of norm at most `x` is the partial sum of the coefficients
 `dedekindZetaCoeff K n` over `1 ≤ n ≤ x`. -/
@@ -178,21 +178,21 @@ private theorem rat_normFiber_subsingleton (n : ℕ) :
   constructor
   intro I J
   apply Subtype.ext
-  have hmap : I.val.map Rat.ringOfIntegersEquiv = J.val.map Rat.ringOfIntegersEquiv := by
-    rw [← Int.ideal_span_absNorm_eq_self (I.val.map Rat.ringOfIntegersEquiv),
-      ← Int.ideal_span_absNorm_eq_self (J.val.map Rat.ringOfIntegersEquiv),
+  let e : 𝓞 ℚ →+* ℤ := Rat.ringOfIntegersEquiv
+  have hmap : I.val.map e = J.val.map e := by
+    rw [← Int.ideal_span_absNorm_eq_self (I.val.map e),
+      ← Int.ideal_span_absNorm_eq_self (J.val.map e),
       Ideal.absNorm_map_of_ringEquiv Rat.ringOfIntegersEquiv I.val,
       Ideal.absNorm_map_of_ringEquiv Rat.ringOfIntegersEquiv J.val, I.property, J.property]
   calc
-    I.val = Ideal.comap Rat.ringOfIntegersEquiv (I.val.map Rat.ringOfIntegersEquiv) :=
+    I.val = Ideal.comap e (I.val.map e) :=
       (Ideal.comap_map_of_bijective _ Rat.ringOfIntegersEquiv.bijective).symm
-    _ = Ideal.comap Rat.ringOfIntegersEquiv (J.val.map Rat.ringOfIntegersEquiv) :=
-      congrArg (Ideal.comap Rat.ringOfIntegersEquiv) hmap
+    _ = Ideal.comap e (J.val.map e) := congrArg (Ideal.comap e) hmap
     _ = J.val := Ideal.comap_map_of_bijective _ Rat.ringOfIntegersEquiv.bijective
 
 private theorem rat_normFiber_nonempty (n : ℕ) :
     Nonempty {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} := by
-  refine ⟨⟨(Ideal.span {(n : ℤ)}).map Rat.ringOfIntegersEquiv.symm, ?_⟩⟩
+  refine ⟨⟨(Ideal.span {(n : ℤ)}).map (Rat.ringOfIntegersEquiv.symm : ℤ →+* 𝓞 ℚ), ?_⟩⟩
   rw [Ideal.absNorm_map_of_ringEquiv, Ideal.absNorm_span_singleton]
   simp
 
@@ -207,13 +207,13 @@ theorem dedekindZetaCoeff_rat (n : ℕ) :
 
 /-- Over `ℚ`, a nonzero integral ideal is the only one of its absolute norm. -/
 @[simp]
-theorem normFiber_rat_absNorm (I : (Ideal (𝓞 ℚ))⁰) :
-    normFiber ℚ (Ideal.absNorm (I : Ideal (𝓞 ℚ))) = {I} := by
-  refine Finset.eq_singleton_iff_unique_mem.mpr ⟨(mem_normFiber ℚ).mpr rfl, fun J hJ ↦ ?_⟩
+theorem absNormFiber_rat_absNorm (I : (Ideal (𝓞 ℚ))⁰) :
+    Ideal.absNormFiber (𝓞 ℚ) (Ideal.absNorm (I : Ideal (𝓞 ℚ))) = {I} := by
+  refine Finset.eq_singleton_iff_unique_mem.mpr ⟨Ideal.mem_absNormFiber.mpr rfl, fun J hJ ↦ ?_⟩
   have := rat_normFiber_subsingleton (Ideal.absNorm (I : Ideal (𝓞 ℚ)))
   have hJI := Subsingleton.elim
     (α := {I' : Ideal (𝓞 ℚ) // Ideal.absNorm I' = Ideal.absNorm (I : Ideal (𝓞 ℚ))})
-    ⟨J, (mem_normFiber ℚ).mp hJ⟩ ⟨I, rfl⟩
+    ⟨J, Ideal.mem_absNormFiber.mp hJ⟩ ⟨I, rfl⟩
   exact Subtype.ext (Subtype.mk.inj hJI)
 
 /-- Over `ℚ`, the trivial ideal weight has coefficient `1` at every positive integer. -/

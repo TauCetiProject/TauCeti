@@ -92,34 +92,15 @@ variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [
 
 section SemiInvariant
 
-/-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the bundle
-pulled back to the orientation cover. -/
-local instance : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
-
-/-- The action `thomPairSndMulAction` of `ℤˣ` on the nonzero vectors of the Thom pair of the bundle
-pulled back to the orientation cover. -/
-local instance : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction
+-- The `ℤˣ`-actions on the Thom pair of the bundle pulled back to the orientation cover, shared with
+-- `TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Basic`.
+attribute [local instance] instMulActionUnitsIntThomPairFst instMulActionUnitsIntThomPairSnd
+  instContinuousConstSMulUnitsIntThomPairFst instContinuousConstSMulUnitsIntThomPairSnd
 
 -- The same actions on the Thom pair of `TauCeti.pullbackThomPairMap`, whose fibres read their zeros
 -- through `TauCeti.pullbackFiberZero`, as in
 -- `TauCeti.Topology.VectorBundle.Orientation.Cover.Quotient`.
 attribute [local instance] thomPairFstMulAction thomPairSndMulAction
-
-/-- The continuity `thomPairFstMulAction_continuousConstSMul` of the action of `ℤˣ` on the total
-space of the Thom pair of the bundle pulled back to the orientation cover. -/
-local instance : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction_continuousConstSMul
-
-/-- The continuity `thomPairSndMulAction_continuousConstSMul` of the action of `ℤˣ` on the nonzero
-vectors of the Thom pair of the bundle pulled back to the orientation cover. -/
-local instance : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction_continuousConstSMul
 
 /-- **Lifted cochains are semi-invariant for the sign character.** A relative cochain `θ` of
 `(E, E₀)` with coefficients in the orientation system lifts to a cochain of the Thom pair

@@ -22,7 +22,9 @@ as close to that endpoint as to the given point
 (`dist_le_dist_of_forall_mem_geodesicSegment`).
 
 Along any geodesic line the real part is monotone or antitone
-(`monotone_re_geodesicLine_or_antitone`); the set of parameters at which a geodesic line lies in
+(`monotone_re_geodesicLine_or_antitone`), and a segment of a semicircle between two real points
+consists of the points of the line whose real part lies between those of its ends
+(`geodesicSegment_eq_setOf_re_mem_uIcc`); the set of parameters at which a geodesic line lies in
 a given half-plane or its closure is an interval
 (`ordConnected_preimage_geodesicLine_rightHalfPlane` and companions); and half-planes and
 their closures are convex: they contain the segment between any two of their points
@@ -45,7 +47,7 @@ public section
 noncomputable section
 
 open Matrix.ProjectiveSpecialLinearGroup Set UpperHalfPlane
-open scoped MatrixGroups Pointwise
+open scoped MatrixGroups OnePoint Pointwise
 
 namespace UpperHalfPlane
 
@@ -134,6 +136,27 @@ theorem geodesicSegment_geodesicLine {g : PSL(2, ℝ)} {s t : ℝ} :
       geodesicLine g ∘ (fun u ↦ s + u) :=
     funext (geodesicLine_mul_dilation g s)
   rw [h, image_comp, image_const_add_Icc, add_zero, add_sub_cancel]
+
+/-- **Segments of a semicircular geodesic are real-part intervals.** For two points `z`, `w` of
+the geodesic line running from the real point `e₀` to the real point `e₁ > e₀`, the geodesic
+segment from `z` to `w` consists of the points of the line whose real part lies between `Re z`
+and `Re w`. -/
+theorem geodesicSegment_eq_setOf_re_mem_uIcc {g : PSL(2, ℝ)} {e₀ e₁ : ℝ}
+    (h₀ : g • ((0 : ℝ) : OnePoint ℝ) = e₀) (h₁ : g • (∞ : OnePoint ℝ) = e₁) (h : e₀ < e₁)
+    {z w : ℍ} (hz : z ∈ range (geodesicLine g)) (hw : w ∈ range (geodesicLine g)) :
+    geodesicSegment z w = {u | u ∈ range (geodesicLine g) ∧ u.re ∈ uIcc z.re w.re} := by
+  obtain ⟨s, rfl⟩ := hz
+  obtain ⟨t, rfl⟩ := hw
+  -- along the line, the real part is a strictly monotone function of the parameter
+  have key (r : ℝ) := Set.ext_iff.1
+    ((OrderEmbedding.ofStrictMono _ (strictMono_re_geodesicLine h₀ h₁ h)).preimage_uIcc s t) r
+  rw [geodesicSegment_geodesicLine]
+  ext u
+  constructor
+  · rintro ⟨r, hr, rfl⟩
+    exact ⟨⟨r, rfl⟩, (key r).2 hr⟩
+  · rintro ⟨⟨r, rfl⟩, hr⟩
+    exact ⟨r, (key r).1 hr, rfl⟩
 
 /-- Segments transform naturally under the action. -/
 @[simp]

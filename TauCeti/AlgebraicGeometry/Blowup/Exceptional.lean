@@ -20,13 +20,18 @@ This file also provides the affine chart-cover criterion `isEffectiveCartier_of_
 and proves that the inverse image of any principal effective Cartier divisor `V(d)` on `Spec R`
 along `Proj R[It] ⟶ Spec R` remains an effective Cartier divisor.
 
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.affineBlowupExceptionalIdeal`: the ideal sheaf `I · 𝒪` of the
+  exceptional divisor of `Proj R[It] ⟶ Spec R`.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isEffectiveCartier_of_affineBlowupι`: chart-cover criterion for an
   ideal sheaf on `Proj R[It]` to be effective Cartier.
-* `TauCeti.AlgebraicGeometry.comap_affineBlowupι_eq_ofIdealTop`: on the chart `Spec R[I/a]`, the
-  exceptional divisor is cut out by the single equation `a`.
-* `TauCeti.AlgebraicGeometry.isEffectiveCartier_comap_toSpecZero_reesAlgebra`: the exceptional
+* `TauCeti.AlgebraicGeometry.comap_affineBlowupι_affineBlowupExceptionalIdeal`: on the chart
+  `Spec R[I/a]`, the exceptional divisor is cut out by the single equation `a`.
+* `TauCeti.AlgebraicGeometry.isEffectiveCartier_affineBlowupExceptionalIdeal`: the exceptional
   divisor of `Proj R[It] ⟶ Spec R` is an effective Cartier divisor.
 * `Ideal.isEffectiveCartier_comap_toSpecCoeff_span_singleton`: pullback of a principal effective
   Cartier divisor `V(d)` along `Proj R[It] ⟶ Spec R` is an effective Cartier divisor.
@@ -72,32 +77,54 @@ theorem isEffectiveCartier_of_affineBlowupι {I : Ideal R} {K : (Proj (grade I))
 
 variable {I : Ideal R}
 
-/-- **The exceptional divisor on an affine chart.** For `a ∈ I`, the inverse image of the centre
-`V(I)` on the chart `Spec R[I/a] ⟶ Proj R[It]` is the zero scheme of the single function `a`. -/
-theorem comap_affineBlowupι_eq_ofIdealTop {a : R} (S : Type u) [CommRing S] [Algebra R S]
-    [IsLocalization.Away a S] (ha : a ∈ I) :
-    (ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
-        (affineBlowupι S ha ≫ Proj.toSpecZero (grade I) ≫
-          Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom) =
+variable (I) in
+/-- **The exceptional ideal of an affine blowup.** The ideal sheaf `I · 𝒪` of the exceptional
+divisor of the blowup `Proj R[It] ⟶ Spec R`: the inverse image of the centre `V(I)` along the
+coefficient structure morphism `Proj.toSpecCoeff (grade I)`. -/
+def affineBlowupExceptionalIdeal : (Proj (grade I)).IdealSheafData :=
+  (ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap (Proj.toSpecCoeff (grade I))
+
+variable (I) in
+/-- The exceptional ideal of the affine blowup `Proj R[It] ⟶ Spec R` is the inverse image of
+`V(I)` along `Proj.toSpecCoeff (grade I)`. -/
+theorem affineBlowupExceptionalIdeal_def :
+    affineBlowupExceptionalIdeal I =
+      (ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
+        (Proj.toSpecCoeff (grade I)) := by
+  unfold affineBlowupExceptionalIdeal
+  rfl
+
+variable (I) in
+/-- The exceptional ideal is the pullback of the centre along the blowup morphism written
+as the composite through the spectrum of the degree-zero part of the Rees algebra. -/
+theorem affineBlowupExceptionalIdeal_eq_comap_toSpecZero :
+    affineBlowupExceptionalIdeal I =
+      (ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
+        (Proj.toSpecZero (grade I) ≫ Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom) := by
+  rw [← toSpecCoeff_reesAlgebra, affineBlowupExceptionalIdeal_def]
+
+/-- **The exceptional divisor on an affine chart.** For `a ∈ I`, the exceptional ideal of the
+affine blowup pulls back on the chart `Spec R[I/a] ⟶ Proj R[It]` to the zero scheme of the
+single function `a`. -/
+theorem comap_affineBlowupι_affineBlowupExceptionalIdeal {a : R} (S : Type u) [CommRing S]
+    [Algebra R S] [IsLocalization.Away a S] (ha : a ∈ I) :
+    (affineBlowupExceptionalIdeal I).comap (affineBlowupι S ha) =
       ofIdealTop (Ideal.span
         {(Scheme.ΓSpecIso (.of _)).inv (algebraMap R (I.affineBlowup a S) a)}) := by
-  rw [← toSpecCoeff_reesAlgebra, comap_comp, comap_affineBlowupι_toSpecCoeff S ha I,
+  rw [affineBlowupExceptionalIdeal, comap_affineBlowupι_toSpecCoeff S ha I,
     Ideal.map_algebraMap_affineBlowup (S := S) ha, Ideal.map_span, Set.image_singleton]
 
 variable (I) in
-/-- **The exceptional divisor is an effective Cartier divisor.** The inverse image of the centre
-`V(I)` under the blowup `Proj R[It] ⟶ Spec R` is an effective Cartier divisor on `Proj R[It]`. -/
-theorem isEffectiveCartier_comap_toSpecZero_reesAlgebra :
-    ((ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
-      (Proj.toSpecZero (grade I) ≫
-        Spec.map (gradeZeroEquiv I).toCommRingCatIso.hom)).IsEffectiveCartier := by
+/-- **The exceptional divisor is an effective Cartier divisor.** The exceptional ideal of the
+affine blowup `Proj R[It] ⟶ Spec R` is an effective Cartier divisor on `Proj R[It]`. -/
+theorem isEffectiveCartier_affineBlowupExceptionalIdeal :
+    (affineBlowupExceptionalIdeal I).IsEffectiveCartier := by
   refine isEffectiveCartier_of_affineBlowupι (s := ((↑) : I → R))
     (by rw [Subtype.range_coe, Ideal.span_eq]) fun a ↦
       ⟨algebraMap R _ a.val,
         (Ideal.isRegular_algebraMap_affineBlowup (I := I) (a := a.val)
-          (S := Localization.Away a.val)).left.isSMulRegular, ?_⟩
-  rw [← comap_comp]
-  exact comap_affineBlowupι_eq_ofIdealTop _ a.property
+          (S := Localization.Away a.val)).left.isSMulRegular,
+        comap_affineBlowupι_affineBlowupExceptionalIdeal _ a.property⟩
 
 end TauCeti.AlgebraicGeometry
 

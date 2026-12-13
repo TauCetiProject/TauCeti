@@ -139,7 +139,7 @@ def rankOneTwistEquiv (rho : Representation k G V) (sigma : Representation k G P
       rw [← map_smul, ← Psi.symm_apply_apply (sigma g _), ← hPsi, Psi.apply_symm_apply]
     have hinv : e (rho g⁻¹ v) = rankOneCharacter rho e g⁻¹ * e v := by
       rw [rankOneCharacter_smul rho e g⁻¹ v, map_smul, smul_eq_mul]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       Representation.linHom_apply, LinearEquiv.rankOneHomEquiv_apply_apply, hinv, map_smul,
       ← htwist, smul_smul]
     rw [mul_right_comm, ← map_mul, inv_mul_cancel, map_one, one_mul]).trans

@@ -66,6 +66,8 @@ rearrangement, which gives the case `p = ∞`.
 ## Main definitions and results
 
 * `TauCeti.schwarzRearrangement`: the Schwarz rearrangement of an `ℝ≥0∞`-valued function.
+* `TauCeti.schwarzProfile`, `TauCeti.schwarzRearrangement_eq_schwarzProfile`: its radial
+  profile, a nonincreasing function of the radius (`TauCeti.antitone_schwarzProfile`).
 * `TauCeti.lt_schwarzRearrangement_iff`: its superlevel sets.
 * `TauCeti.measurable_schwarzRearrangement`: it is always measurable.
 * `TauCeti.schwarzRearrangement_mono_ae`, `TauCeti.schwarzRearrangement_congr_ae`: order
@@ -77,6 +79,9 @@ rearrangement, which gives the case `p = ∞`.
   `TauCeti.integral_rpow_toReal_schwarzRearrangement`, `TauCeti.eLpNorm_schwarzRearrangement`,
   `TauCeti.memLp_schwarzRearrangement_iff`: equality of integrals of powers and of `Lᵖ`
   seminorms, and preservation of every `Lᵖ` class.
+* `TauCeti.schwarzProfile_ne_top_of_ae_ne_top`,
+  `MeasureTheory.Integrable.schwarzProfile_ofReal_ne_top`: the radial profile is finite at every
+  positive radius as soon as the rearrangement is finite almost everywhere.
 * `MeasureTheory.Integrable.ae_schwarzRearrangement_ofReal_ne_top`,
   `MeasureTheory.Integrable.toReal_schwarzRearrangement`: almost-everywhere finiteness and
   integrability of the real-valued rearrangement of the positive part of an integrable function.
@@ -119,23 +124,23 @@ section Measure
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] (μ : Measure E)
   {f g : E → ℝ≥0∞}
 
-/-- The **Schwarz rearrangement** of `f : E → ℝ≥0∞` with respect to `μ`: the radially
-nonincreasing function whose superlevel set `{t < f*}` is `{x | μ (ball 0 ‖x‖) < μ {t < f}}`.
-For an additive Haar measure on a nontrivial finite-dimensional real normed space, this is the
-centered open ball of the same measure when `μ {t < f}` is finite, and the whole space when it is
-infinite. -/
-def schwarzRearrangement (f : E → ℝ≥0∞) (x : E) : ℝ≥0∞ :=
-  ⨆ (t : ℝ≥0∞) (_ : μ (ball (0 : E) ‖x‖) < μ {y | t < f y}), t
+/-- The **radial profile** of the Schwarz rearrangement of `f : E → ℝ≥0∞` with respect to `μ`:
+the value at radius `r` is the supremum of the levels `t` whose superlevel set `{t < f}` has
+measure larger than that of `ball 0 r`. The Schwarz rearrangement is
+`x ↦ schwarzProfile μ f ‖x‖` (`TauCeti.schwarzRearrangement_eq_schwarzProfile`). -/
+def schwarzProfile (f : E → ℝ≥0∞) (r : ℝ) : ℝ≥0∞ :=
+  ⨆ (t : ℝ≥0∞) (_ : μ (ball (0 : E) r) < μ {y | t < f y}), t
 
-/-- The defining formula of the Schwarz rearrangement. -/
-theorem schwarzRearrangement_def (f : E → ℝ≥0∞) (x : E) :
-    schwarzRearrangement μ f x = ⨆ (t : ℝ≥0∞) (_ : μ (ball (0 : E) ‖x‖) < μ {y | t < f y}), t :=
+/-- The defining formula of the radial profile of the Schwarz rearrangement. -/
+theorem schwarzProfile_def (f : E → ℝ≥0∞) (r : ℝ) :
+    schwarzProfile μ f r = ⨆ (t : ℝ≥0∞) (_ : μ (ball (0 : E) r) < μ {y | t < f y}), t :=
   (rfl)
 
-/-- **Superlevel sets of the Schwarz rearrangement.** -/
-theorem lt_schwarzRearrangement_iff {x : E} {t : ℝ≥0∞} :
-    t < schwarzRearrangement μ f x ↔ μ (ball (0 : E) ‖x‖) < μ {y | t < f y} := by
-  rw [schwarzRearrangement_def, lt_iSup_iff]
+/-- **Superlevel sets of the radial profile.** The profile exceeds `t` at radius `r` exactly when
+`ball 0 r` has smaller measure than `{t < f}`. -/
+theorem lt_schwarzProfile_iff {r : ℝ} {t : ℝ≥0∞} :
+    t < schwarzProfile μ f r ↔ μ (ball (0 : E) r) < μ {y | t < f y} := by
+  rw [schwarzProfile_def, lt_iSup_iff]
   constructor
   · rintro ⟨s, hs⟩
     rw [lt_iSup_iff] at hs
@@ -144,6 +149,34 @@ theorem lt_schwarzRearrangement_iff {x : E} {t : ℝ≥0∞} :
   · intro h
     obtain ⟨s, hts, hs⟩ := μ.exists_lt_lt_measure_setOf_lt h
     exact ⟨s, lt_iSup_iff.2 ⟨hs, hts⟩⟩
+
+/-- The radial profile of the Schwarz rearrangement is nonincreasing. -/
+theorem antitone_schwarzProfile (f : E → ℝ≥0∞) : Antitone (schwarzProfile μ f) :=
+  fun _ _ hrs ↦ le_of_forall_lt fun _ ht ↦ (lt_schwarzProfile_iff μ).2
+    ((measure_mono (ball_subset_ball hrs)).trans_lt ((lt_schwarzProfile_iff μ).1 ht))
+
+/-- The **Schwarz rearrangement** of `f : E → ℝ≥0∞` with respect to `μ`: the radially
+nonincreasing function whose superlevel set `{t < f*}` is `{x | μ (ball 0 ‖x‖) < μ {t < f}}`.
+For an additive Haar measure on a nontrivial finite-dimensional real normed space, this is the
+centered open ball of the same measure when `μ {t < f}` is finite, and the whole space when it is
+infinite. -/
+def schwarzRearrangement (f : E → ℝ≥0∞) (x : E) : ℝ≥0∞ :=
+  schwarzProfile μ f ‖x‖
+
+/-- The Schwarz rearrangement is its radial profile evaluated at the norm. -/
+theorem schwarzRearrangement_eq_schwarzProfile (f : E → ℝ≥0∞) (x : E) :
+    schwarzRearrangement μ f x = schwarzProfile μ f ‖x‖ :=
+  (rfl)
+
+/-- The defining formula of the Schwarz rearrangement. -/
+theorem schwarzRearrangement_def (f : E → ℝ≥0∞) (x : E) :
+    schwarzRearrangement μ f x = ⨆ (t : ℝ≥0∞) (_ : μ (ball (0 : E) ‖x‖) < μ {y | t < f y}), t :=
+  (rfl)
+
+/-- **Superlevel sets of the Schwarz rearrangement.** -/
+theorem lt_schwarzRearrangement_iff {x : E} {t : ℝ≥0∞} :
+    t < schwarzRearrangement μ f x ↔ μ (ball (0 : E) ‖x‖) < μ {y | t < f y} :=
+  lt_schwarzProfile_iff μ
 
 /-- The strict superlevel sets of the Schwarz rearrangement, as sets. -/
 theorem setOf_lt_schwarzRearrangement (f : E → ℝ≥0∞) (t : ℝ≥0∞) :
@@ -162,10 +195,8 @@ theorem setOf_lt_schwarzRearrangement_subset {s t : ℝ≥0∞}
 
 /-- The Schwarz rearrangement is radially nonincreasing. -/
 theorem schwarzRearrangement_le_of_norm_le (f : E → ℝ≥0∞) {x y : E} (h : ‖x‖ ≤ ‖y‖) :
-    schwarzRearrangement μ f y ≤ schwarzRearrangement μ f x := by
-  refine le_of_forall_lt fun t ht ↦ ?_
-  rw [lt_schwarzRearrangement_iff] at ht ⊢
-  exact (measure_mono (ball_subset_ball h)).trans_lt ht
+    schwarzRearrangement μ f y ≤ schwarzRearrangement μ f x :=
+  antitone_schwarzProfile μ f h
 
 /-- The Schwarz rearrangement is radial. -/
 theorem schwarzRearrangement_eq_of_norm_eq (f : E → ℝ≥0∞) {x y : E} (h : ‖x‖ = ‖y‖) :
@@ -461,6 +492,26 @@ theorem _root_.MeasureTheory.Integrable.ae_schwarzRearrangement_ofReal_ne_top
   (ae_lt_top (measurable_schwarzRearrangement μ _)
     hu.lintegral_schwarzRearrangement_ofReal_ne_top).mono fun _ hx ↦ hx.ne
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- **Finiteness of the radial profile.** If the Schwarz rearrangement of `f` is finite almost
+everywhere, its radial profile is finite at every positive radius. -/
+theorem schwarzProfile_ne_top_of_ae_ne_top (h : ∀ᵐ x ∂μ, schwarzRearrangement μ f x ≠ ∞)
+    {r : ℝ} (hr : 0 < r) : schwarzProfile μ f r ≠ ∞ := by
+  -- The ball of radius `r > 0` has positive measure, so it contains a point where the
+  -- rearrangement is finite, and the profile is nonincreasing.
+  have : (ae (μ.restrict (ball (0 : E) r))).NeBot :=
+    ae_restrict_neBot.2 (measure_ball_pos μ 0 hr).ne'
+  obtain ⟨x, hx, hxr⟩ := ((ae_restrict_of_ae (s := ball (0 : E) r) h).and
+    (ae_restrict_mem measurableSet_ball)).exists
+  exact ne_top_of_le_ne_top hx (antitone_schwarzProfile μ f (mem_ball_zero_iff.1 hxr).le)
+
+/-- The radial profile of the Schwarz rearrangement of the positive part of an integrable function
+is finite at every positive radius. -/
+theorem _root_.MeasureTheory.Integrable.schwarzProfile_ofReal_ne_top {u : E → ℝ}
+    (hu : Integrable u μ) {r : ℝ} (hr : 0 < r) :
+    schwarzProfile μ (fun y ↦ ENNReal.ofReal (u y)) r ≠ ∞ :=
+  schwarzProfile_ne_top_of_ae_ne_top hu.ae_schwarzRearrangement_ofReal_ne_top hr
+
 /-- The real-valued Schwarz rearrangement of the positive part of an integrable function is
 integrable. The extended rearrangement is finite almost everywhere, so taking `toReal` changes
 only its values on a null set. -/
@@ -565,11 +616,12 @@ theorem eLpNorm_schwarzRearrangement (hf : AEMeasurable f μ) (p : ℝ≥0∞) :
   rw [lintegral_rpow_schwarzRearrangement μ hf (ENNReal.toReal_pos hp0 hptop)]
 
 /-- The Schwarz rearrangement of an a.e.-measurable function lies in `Lᵖ` exactly when the function
-does, for every exponent `p ∈ [0, ∞]`. -/
+does, for every exponent `p ∈ (0, ∞]`. -/
 @[simp]
-theorem memLp_schwarzRearrangement_iff (hf : AEMeasurable f μ) {p : ℝ≥0∞} :
+theorem memLp_schwarzRearrangement_iff (hf : AEMeasurable f μ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     MemLp (schwarzRearrangement μ f) p μ ↔ MemLp f p μ := by
-  rw [memLp_iff, memLp_iff, eLpNorm_schwarzRearrangement μ hf]
+  rw [memLp_iff_eLpNorm_of_ne_zero hp, memLp_iff_eLpNorm_of_ne_zero hp,
+    eLpNorm_schwarzRearrangement μ hf]
 
 private theorem lintegral_mul_le_lintegral_schwarzRearrangement_mul_of_measurable
     {f g : E → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) :

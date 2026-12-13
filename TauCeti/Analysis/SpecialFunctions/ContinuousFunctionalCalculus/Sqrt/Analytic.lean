@@ -66,7 +66,7 @@ open scoped NNReal ContinuousFunctionalCalculus Ring
 namespace CFC
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A]
-  [PartialOrder A] [StarOrderedRing A] [NonnegSpectrumClass ℝ A]
+  [PartialOrder A] [StarOrderedRing A]
   [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
 
 /-- **The positive square root is the binomial series near the identity.** For a nonnegative
@@ -110,7 +110,7 @@ end CFC
 namespace IsStrictlyPositive
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A]
-  [PartialOrder A] [StarOrderedRing A] [NonnegSpectrumClass ℝ A]
+  [PartialOrder A] [StarOrderedRing A]
   [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
 
 /-- A strictly positive element has a positive multiple at distance less than `1` from `1`. One
@@ -139,7 +139,7 @@ end IsStrictlyPositive
 namespace CFC
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
-  [PartialOrder A] [StarOrderedRing A] [NonnegSpectrumClass ℝ A]
+  [PartialOrder A] [StarOrderedRing A]
   [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
 
 /-- **The positive square root is analytic at strictly positive elements**, within the
@@ -189,7 +189,7 @@ end CFC
 section Family
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
-  [PartialOrder A] [StarOrderedRing A] [NonnegSpectrumClass ℝ A]
+  [PartialOrder A] [StarOrderedRing A]
   [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : WithTop ℕ∞} {f : E → A} {s : Set E}
   {x : E}

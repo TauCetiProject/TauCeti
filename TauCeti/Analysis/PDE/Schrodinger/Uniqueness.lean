@@ -7,12 +7,9 @@ module
 
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Distribution.TemperedDistribution.Support
-import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Uniqueness of distributional solutions of the Schrödinger equation in `L¹_t L^r_x`
@@ -138,30 +135,11 @@ theorem eqOn_zero_of_forall_apply_eq_I_smul_setIntegral_apply_laplacian {u : ℝ
     (hbound : ∀ s ∈ Ioc 0 T, ∀ φ : 𝓢(E, ℂ), ‖u s φ‖ ≤ m s * ‖φ.toLp p‖)
     (h : ∀ φ : 𝓢(E, ℂ), ∀ t ∈ Icc 0 T, u t φ = I • ∫ s in Ioc 0 t, u s (Δ φ)) :
     EqOn u 0 (Icc 0 T) := by
-  obtain ⟨C, -, hB⟩ :=
-    exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier (E := E) (F := ℂ)
   intro t ht
   refine eq_zero_of_forall_hasCompactSupport_fourier fun φ hφ ↦ ?_
-  -- The Fourier transform of `φ` vanishes outside a closed ball.
-  obtain ⟨R, hR, hφR⟩ := exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport hφ
   -- Iterate the weak formulation and apply Bernstein's inequality to `Δᵏ⁺¹ φ`.
-  set M := ∫ s in Ioc 0 T, |m s|
-  have hle (k : ℕ) : ‖u t φ‖ ≤
-      C * R ^ 2 * ‖φ.toLp p volume‖ * M * ((C * R ^ 2 * t) ^ k / k.factorial) := by
-    have hA := norm_apply_le_of_forall_apply_eq hm hbound h k φ ht
-    have hMt : 0 ≤ M * t ^ k / k.factorial := by
-      have := pow_nonneg ht.1 k
-      positivity
-    have hBk := mul_le_mul_of_nonneg_right (hB (p := p) hR (k + 1) φ hφR) hMt
-    calc ‖u t φ‖ ≤ ‖(Δ^[k + 1] φ : 𝓢(E, ℂ)).toLp p volume‖ * (M * t ^ k / k.factorial) := by
-          simpa only [mul_div_assoc, mul_assoc] using hA
-      _ ≤ (C * R ^ 2) ^ (k + 1) * ‖φ.toLp p volume‖ * (M * t ^ k / k.factorial) := hBk
-      _ = C * R ^ 2 * ‖φ.toLp p volume‖ * M * ((C * R ^ 2 * t) ^ k / k.factorial) := by ring
-  -- The bounds tend to zero, since `xᵏ / k! → 0`.
-  have hlim := (FloorSemiring.tendsto_pow_div_factorial_atTop (C * R ^ 2 * t)).const_mul
-    (C * R ^ 2 * ‖φ.toLp p volume‖ * M)
-  rw [mul_zero] at hlim
-  exact norm_le_zero_iff.1 (ge_of_tendsto' hlim hle)
+  exact eq_zero_of_forall_norm_le_norm_toLp_iterate_laplacian_mul_pow_div_factorial hφ
+    fun k ↦ norm_apply_le_of_forall_apply_eq hm hbound h k φ ht
 
 /-- **Uniqueness for the Schrödinger equation in `L¹_t L^r_x`.** Let `1 ≤ r ≤ ∞` and let
 `u : ℝ → L^r(E, F)` have `s ↦ ‖u(s)‖_r` integrable on `(0, T]`. If `u` solves the free Schrödinger
@@ -183,14 +161,10 @@ theorem eqOn_zero_of_forall_integral_smul_eq_I_smul_setIntegral_integral_laplaci
   have hr' : r'.HolderConjugate r := (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
   have : Fact (1 ≤ r') := ⟨hr'.one_le⟩
   have h0 := eqOn_zero_of_forall_apply_eq_I_smul_setIntegral_apply_laplacian
-    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu (fun s _ φ ↦ ?_) fun φ t ht ↦ ?_
+    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu
+    (fun s _ φ ↦ Lp.norm_toTemperedDistribution_apply_le hr' (u s) φ) fun φ t ht ↦ ?_
   · intro t ht
     exact Lp.toTemperedDistribution_injective (by simpa using h0 ht)
-  · -- Hölder's inequality `‖∫ φ u(s)‖ ≤ ‖φ‖_{r'} ‖u(s)‖_r`.
-    rw [Lp.toTemperedDistribution_apply, mul_comm, SchwartzMap.norm_toLp, Lp.norm_def,
-      ← ENNReal.toReal_mul, ← toReal_eNorm]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top (φ.memLp r' volume).eLpNorm_ne_top
-      (Lp.memLp _).eLpNorm_ne_top) enorm_integral_smul_le
   · simpa only [Lp.toTemperedDistribution_apply] using h φ t ht
 
 end TauCeti

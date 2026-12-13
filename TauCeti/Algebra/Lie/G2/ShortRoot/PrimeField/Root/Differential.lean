@@ -128,7 +128,7 @@ theorem range_derivationCompLieHom_rootSubgroup_eq_adjointWeightSpace_baseChange
   rw [AdditiveGroup.range_derivationCompLieHom_eq_span,
     adjointWeightSpace_rootGeneratorWeight_eq_span,
     Submodule.baseChange_span, Set.image_singleton, Submodule.map_span, Set.image_singleton]
-  simp only [LinearEquiv.coe_coe]
+  simp only [LinearEquiv.coe_toLinearMap]
   -- `Submodule.map_span` prints the quotient presentation of the carrier's cotangent space.
   erw [tangentScalarExtensionEquiv_tmul_rootVector]
 

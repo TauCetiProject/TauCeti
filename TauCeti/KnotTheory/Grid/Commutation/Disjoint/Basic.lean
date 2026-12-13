@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Decomposition
 public import TauCeti.KnotTheory.Grid.Differential.Square.Disjoint
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # Disjoint domains in the grid commutation map

@@ -45,6 +45,8 @@ The construction combines `fixingSubgroupQuotientEquivAlgHom` with Mathlib's
 
 * `AlgHom.liftNormal_equivFieldRange_apply`: lifting the isomorphism between two embedded
   images carries one embedding to the other. This isolates the field-range bookkeeping.
+* `AlgHom.splits_map_minpoly`: the minimal polynomial of an element splits in any normal
+  extension into which its field embeds.
 * `AlgEquiv.isPretransitiveAlgHom`: over a normal `M / F`, any two embeddings lie in one orbit.
 * `TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup`: the stabilizer of an embedding `φ`
   is the subgroup fixing `φ(L)`.
@@ -78,6 +80,13 @@ open Polynomial IntermediateField
 namespace AlgHom
 
 variable {F L M : Type*} [Field F] [Field L] [Field M] [Algebra F L] [Algebra F M]
+
+/-- A normal extension containing an embedded copy of `L` splits the minimal polynomial
+over `F` of every element of `L`. -/
+theorem splits_map_minpoly (f : L →ₐ[F] M) [Normal F M] (x : L) :
+    ((minpoly F x).map (algebraMap F M)).Splits := by
+  rw [← minpoly.algHom_eq f f.injective x]
+  exact (inferInstance : Normal F M).splits (f x)
 
 /-- **Lifting the isomorphism between two embedded images carries one embedding to the other.**
 

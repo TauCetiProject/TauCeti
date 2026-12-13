@@ -167,11 +167,7 @@ def mulL (hp : (finrank ℝ E : ℝ≥0) < p) (k : ℕ) :
     Wkp mu ⊤ (p : ℝ≥0∞) (k + 1) →L[ℝ]
       Wkp mu ⊤ (p : ℝ≥0∞) (k + 1) →L[ℝ] Wkp mu ⊤ (p : ℝ≥0∞) (k + 1) :=
   bilinOfAeMul (k + 1)
-    (fun u v => (exists_value_ae_eq_mul hp le_rfl le_rfl u v).imp fun _ => ae_restrict_of_ae)
-    fun u => ⟨‖W1p.morreyEmbedding hp (firstOrder k u)‖, by
-      filter_upwards [ae_restrict_of_ae (value_ae_eq_morreyRepresentative hp u)] with x hx
-      rw [hx]
-      exact W1p.norm_morreyRepresentative_le_norm_morreyEmbedding hp _ x⟩
+    fun u v => (exists_value_ae_eq_mul hp le_rfl le_rfl u v).imp fun _ => ae_restrict_of_ae
 
 /-- The value of the product `mulL hp k u v` is the pointwise product of the values. -/
 theorem value_mulL_ae (hp : (finrank ℝ E : ℝ≥0) < p) (k : ℕ)

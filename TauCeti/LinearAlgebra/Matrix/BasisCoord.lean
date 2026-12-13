@@ -210,7 +210,7 @@ theorem span_row_map_algHom_eq_span_row_map_basisCoord (A : Matrix m n L) (b : B
   have heval : ((b.constr E).symm.toLinearMap ∘ AlgHom.toLinearMap) =
       (fun σ : L →ₐ[K] E ↦ fun k ↦ σ (b k)) := by
     ext σ k
-    simp only [Function.comp_apply, LinearEquiv.coe_coe, Basis.constr_symm_apply,
+    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, Basis.constr_symm_apply,
       AlgHom.toLinearMap_apply]
   have hli : LinearIndependent E (fun σ : L →ₐ[K] E ↦ fun k ↦ σ (b k)) := by
     rw [← heval]

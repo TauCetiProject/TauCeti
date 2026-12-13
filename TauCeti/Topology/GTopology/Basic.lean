@@ -20,8 +20,9 @@ same construction applies to bundled admissible opens as well as subtypes of set
 `GTopology.grothendieckTopology` constructs the site on the inclusion preorder of admissible
 opens. `GTopology.isSheaf_iff` identifies its sheaves with presheaves satisfying unique gluing
 on admissible covers, using Mathlib's matching families and sheaf categories throughout.
-A monotone map of admissible opens that sends admissible covers to admissible covers gives a
-cover-preserving functor of sites (`GTopology.coverPreserving_functor`).
+A monotone map of admissible opens gives a cover-preserving functor of sites exactly when the
+image of every admissible cover is refined by an admissible cover
+(`GTopology.coverPreserving_functor_iff`).
 `GTopology.topological` recovers ordinary open covers, and its site is the usual open-set site.
 
 A G-topology is *saturated* (`GTopology.Saturated`) if it satisfies the conditions (G0)–(G2) of
@@ -253,18 +254,26 @@ section CoverPreserving
 variable {G} {Y : Type*} {B' : Type*} [SemilatticeInf B'] [OrderTop B'] {ι' : B' ↪o Set Y}
   {G' : GTopology ι'}
 
-/-- A monotone map of admissible opens sending admissible covers to admissible covers induces a
-cover-preserving functor of the associated sites. -/
-theorem coverPreserving_functor {φ : B' → B} (hφ : Monotone φ)
-    (h : ∀ {V S}, G'.Covers V S → G.Covers (φ V) (φ '' S)) :
-    CoverPreserving G'.grothendieckTopology G.grothendieckTopology hφ.functor where
-  cover_preserve {V R} hR := by
-    obtain ⟨S, hS, hSR⟩ := (mem_grothendieckTopology_iff G').mp hR
-    refine (mem_grothendieckTopology_iff G).mpr ⟨_, h hS, ?_⟩
-    intro _ g hg
-    obtain ⟨W, hW, rfl⟩ := (coverPresieve_apply _ g).mp hg
-    exact ⟨W, homOfLE (G'.subset hS W hW), 𝟙 _, hSR _ _ ((coverPresieve_apply _ _).mpr hW),
-      Subsingleton.elim _ _⟩
+/-- A monotone map of admissible opens induces a cover-preserving functor of the associated sites
+if and only if the image of every admissible cover is refined by an admissible cover. -/
+theorem coverPreserving_functor_iff {φ : B' → B} (hφ : Monotone φ) :
+    CoverPreserving G'.grothendieckTopology G.grothendieckTopology hφ.functor ↔
+      ∀ {V S}, G'.Covers V S → ∃ T, G.Covers (φ V) T ∧ ∀ Z ∈ T, ∃ W ∈ S, Z ≤ φ W := by
+  refine ⟨fun h {V S} hS ↦ ?_, fun h ↦ ⟨fun {V R} hR ↦ ?_⟩⟩
+  · obtain ⟨T, hT, hTS⟩ := (mem_grothendieckTopology_iff G).mp <|
+      h.cover_preserve ((mem_grothendieckTopology_iff G').mpr ⟨S, hS, Sieve.le_generate _⟩)
+    refine ⟨T, hT, fun Z hZ ↦ ?_⟩
+    obtain ⟨W', _, k, hW', -⟩ :=
+      hTS _ (homOfLE (G.subset hT Z hZ)) ((coverPresieve_apply _ _).mpr hZ)
+    simp only [Sieve.generate_apply, coverPresieve_apply] at hW'
+    obtain ⟨W, i, _, hW, -⟩ := hW'
+    exact ⟨W, hW, (leOfHom k).trans (hφ (leOfHom i))⟩
+  · obtain ⟨S, hS, hSR⟩ := (mem_grothendieckTopology_iff G').mp hR
+    obtain ⟨T, hT, hTS⟩ := h hS
+    refine (mem_grothendieckTopology_iff G).mpr ⟨T, hT, fun Z _ hZ ↦ ?_⟩
+    obtain ⟨W, hW, hZW⟩ := hTS Z ((coverPresieve_apply _ _).mp hZ)
+    exact ⟨W, homOfLE (G'.subset hS W hW), homOfLE hZW,
+      hSR _ _ ((coverPresieve_apply _ _).mpr hW), Subsingleton.elim _ _⟩
 
 end CoverPreserving
 

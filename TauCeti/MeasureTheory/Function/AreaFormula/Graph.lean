@@ -12,6 +12,8 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Measure.LocallyNull
 
@@ -67,6 +69,9 @@ reduces to the normal-graph factor `sqrt (1 + ‖Dφ‖²)` when `F = ℝ`.
   `TauCeti.euclideanHausdorffMeasure_normalGraphEmbedding_id_image_Ioo`: the graph of a linear
   function `ℓ` over `s` has surface measure `sqrt (1 + ‖ℓ‖²) |s|`; in particular the diagonal
   segment over `(0, 1)` has length `√2`.
+* `ContinuousLinearMap.lt_hausdorffMeasure_normalGraphEmbedding_image`: in dimension at least `2`
+  the raw Hausdorff measure `μH[n]` of such a graph over a set `s` of positive finite volume is
+  strictly larger, so the formula needs the normalized measure `μHE[n]`.
 * `LocallyLipschitzOn.lintegral_graph_image_eq_lintegral_sqrt_det_mul`: weighted integration on
   the graph `x ↦ (x, φ x)` of a map `φ : E → F` locally Lipschitz on an open set `U`, over a
   measurable `s ⊆ U`, in every codimension, against `sqrt (det (I + Dφ† Dφ)) dx`.
@@ -192,7 +197,7 @@ theorem volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image (φ : E �
     (s : Set E) :
     volume s ≤ μHE[finrank ℝ E] (TauCeti.normalGraphEmbedding φ '' s) := by
   let π : WithLp 2 (ℝ × E) → E := WithLp.snd
-  have hπ : LipschitzWith 1 π := LipschitzWith.of_edist_le WithLp.edist_snd_le
+  have hπ : LipschitzWith 1 π := WithLp.prod_lipschitzWith_snd
   have h := hπ.lipschitzOnWith.euclideanHausdorffMeasure_image_le
     (finrank ℝ E) (s := TauCeti.normalGraphEmbedding φ '' s)
   have h_image : π '' (TauCeti.normalGraphEmbedding φ '' s) = s := by
@@ -270,6 +275,22 @@ theorem euclideanHausdorffMeasure_normalGraphEmbedding_image (ℓ : E →L[ℝ] 
   rw [euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_lintegral_sqrt_one_add_norm_fderiv_sq
     hs fun x _ => ℓ.differentiableAt]
   simp only [ContinuousLinearMap.fderiv, setLIntegral_const]
+
+/-- In dimension at least `2`, the raw Hausdorff measure `μH[n]` of the graph of a linear function
+`ℓ` over a measurable set `s` of positive finite volume exceeds its surface measure
+`sqrt (1 + ‖ℓ‖²) |s|`, which is the normalized `μHE[n]` measure of the graph
+(`ContinuousLinearMap.euclideanHausdorffMeasure_normalGraphEmbedding_image`). So the graph
+formula, and with it the agreement with volume on a hyperplane for `ℓ = 0`, needs the
+normalized measure. -/
+theorem lt_hausdorffMeasure_normalGraphEmbedding_image (ℓ : E →L[ℝ] ℝ) (hE : 2 ≤ finrank ℝ E)
+    {s : Set E} (hs : MeasurableSet s) (h0 : volume s ≠ 0) (htop : volume s ≠ ∞) :
+    ENNReal.ofReal (Real.sqrt (1 + ‖ℓ‖ ^ 2)) * volume s <
+      μH[finrank ℝ E] (normalGraphEmbedding ℓ '' s) := by
+  rw [← ℓ.euclideanHausdorffMeasure_normalGraphEmbedding_image hs]
+  refine euclideanHausdorffMeasure_lt_hausdorffMeasure hE ?_ ?_ <;>
+    rw [ℓ.euclideanHausdorffMeasure_normalGraphEmbedding_image hs]
+  · exact mul_ne_zero (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 (by positivity))).ne' h0
+  · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top htop
 
 end ContinuousLinearMap
 

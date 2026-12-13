@@ -37,7 +37,6 @@ namespace TauCeti.GenericityExamples
 
 open Matrix
 
-local instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
 local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 local instance : Fact (Nat.Prime 7) := ⟨Nat.prime_seven⟩
 
@@ -129,7 +128,6 @@ open scoped _root_.NumberField
 over `𝔽₃`. -/
 theorem isDecomposedGenericPrime_one_two :
     (1 : Gal(ℚ/ℚ) →* GL (Fin 2) (ZMod 3)).IsDecomposedGenericPrime 2 := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   refine MonoidHom.isDecomposedGenericPrime_iff.mpr
     ⟨Nat.prime_two, by decide,
       (_root_.NumberField.ncard_primesOver_ringOfIntegers_rat 2).trans (finrank_self ℚ).symm,
@@ -141,7 +139,6 @@ theorem isDecomposedGenericPrime_one_two :
 two over `𝔽₃`, although `2` is: `7 = 1` in `𝔽₃`. -/
 theorem not_isDecomposedGenericPrime_one_seven :
     ¬ (1 : Gal(ℚ/ℚ) →* GL (Fin 2) (ZMod 3)).IsDecomposedGenericPrime 7 := by
-  have : Fact (Nat.Prime 7) := ⟨by decide⟩
   intro h
   obtain ⟨Q, hQ⟩ : ((span {((7 : ℕ) : ℤ)}).primesOver (𝓞 ℚ)).Nonempty :=
     Set.nonempty_coe_sort.mp inferInstance

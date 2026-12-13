@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Neron.Model
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # Smooth base change of Néron models
@@ -33,6 +34,9 @@ the smoothness of `g` cannot be dropped.
   `A` along a smooth morphism, as a Néron model of the base change of `A`.
 * `TauCeti.AlgebraicGeometry.Neron.NeronModel.pullback_map_extendHom`: base change commutes with
   the extension of morphisms to Néron models.
+* `TauCeti.AlgebraicGeometry.Neron.NeronModel.restrict`: the restriction of a Néron model of `A`
+  along a smooth monomorphism to the base through which `j` factors, such as an open subscheme,
+  as a Néron model of `A` itself.
 
 ## References
 
@@ -142,6 +146,35 @@ theorem pullback_map_extendHom [Smooth g] (sq : IsPullback j' g' g j) (M : Neron
   refine (NatTrans.naturality_assoc (F := Over.pullback g ⋙ Over.pullback j') _
     (M.extendHom N φ) _).trans ((Category.assoc _ _ _).trans ?_).symm
   simp [← Functor.map_comp]
+
+/-- The restriction of a Néron model of `A` along a smooth monomorphism `ι : U ⟶ S`, such as the
+inclusion of an open subscheme, through which `j` factors as `jU ≫ ι = j`. It is the base change
+`M.baseChange` along the cartesian square `jU ≫ ι = 𝟙 η ≫ j`, with its marking transported along
+the projection `A ×_η η ≅ A`, so its total space is `M.model ×_S U`. Over a connected Dedekind
+scheme, with `j` the inclusion of the generic point, this restricts the Néron model to any nonempty
+open subscheme. The body is exposed so that `(M.restrict ι jU h).model` is definitionally
+`(Over.pullback ι).obj M.model`. -/
+@[expose]
+def restrict (M : NeronModel j A) {U : Scheme.{u}} (ι : U ⟶ S) [Smooth ι] [Mono ι]
+    (jU : η ⟶ U) (h : jU ≫ ι = j) : NeronModel jU A :=
+  (M.baseChange (h ▸ IsPullback.of_id_snd_comp_mono jU ι)).ofIso
+    (Over.isoMk (asIso (pullback.fst A.hom (𝟙 η))) (by simp [pullback.condition]))
+
+@[simp]
+theorem restrict_model (M : NeronModel j A) {U : Scheme.{u}} (ι : U ⟶ S) [Smooth ι] [Mono ι]
+    (jU : η ⟶ U) (h : jU ≫ ι = j) : (M.restrict ι jU h).model = (Over.pullback ι).obj M.model :=
+  (rfl)
+
+/-- The marked fibre map of the restriction, followed by the inclusion of the restricted total
+space, is the marked fibre map of `M`. -/
+@[simp]
+theorem restrict_genericι_comp_fst (M : NeronModel j A) {U : Scheme.{u}} (ι : U ⟶ S) [Smooth ι]
+    [Mono ι] (jU : η ⟶ U) (h : jU ≫ ι = j) :
+    (M.restrict ι jU h).genericι ≫ pullback.fst M.model.hom ι = M.genericι := by
+  simp only [restrict, Model.ofIso_genericι, Over.isoMk_inv_left, asIso_inv]
+  -- The total space of the base change is the pullback only up to unfolding `baseChange`, so the
+  -- composite is reassociated explicitly before `baseChange_genericι_comp_fst` applies.
+  exact (Category.assoc _ _ _).trans (by simp)
 
 end NeronModel
 

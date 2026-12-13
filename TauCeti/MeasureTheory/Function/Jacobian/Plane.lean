@@ -27,6 +27,8 @@ plane, where densities of this kind arise as coefficients of two-forms.
   of a density scaling by `|det dφ|`.
 * `TauCeti.setIntegral_det_mul_comp_le_integral`: for a nonnegative Jacobian and a nonnegative
   integrable `g`, the integral of `det dφ · g ∘ φ` over `s` is at most the integral of `g`.
+* `TauCeti.setIntegral_Icc_prod_Icc_det_mul_norm_comp_sq_le_integral`: on a rectangle where
+  `0 ≤ det dφ ≤ w ∘ φ`, the integral of `(det dφ ‖f ∘ φ‖)²` is at most that of `w ‖f‖²`.
 * `TauCeti.integral_image_realChart_inv`: the change of variables along the inversion `w ↦ w⁻¹`
   of the plane, on sets avoiding `0`.
 * `TauCeti.lintegral_enorm_image_eq_lintegral_enorm_of_eq_det_smul`: the lower Lebesgue integral
@@ -111,6 +113,39 @@ theorem setIntegral_det_mul_comp_le_integral {g : ℝ × ℝ → ℝ} (hs : Meas
   rw [← integral_image_eq_integral_of_eq_abs_det_smul hs hinj hφ fun w hw ↦ by
     rw [abs_of_nonneg (hdet w hw), smul_eq_mul]]
   exact setIntegral_le_integral hgi (ae_of_all _ hg)
+
+omit [NormedSpace ℝ F] in
+/-- **Absorbing one Jacobian factor by a change of variables.** Let `φ` be injective and
+differentiable on the open rectangle `(a, b) × (c, d)`, with `0 ≤ det dφ ≤ w ∘ φ` there for a weight
+`w ≥ 0`, and let `w ‖f‖²` be integrable. Then the integral of `(det dφ ‖f ∘ φ‖)²` over the closed
+rectangle is at most the integral of `w ‖f‖²`: one factor of the Jacobian is bounded by `w` and the
+other is absorbed by the change of variables. -/
+theorem setIntegral_Icc_prod_Icc_det_mul_norm_comp_sq_le_integral {w : ℝ × ℝ → ℝ}
+    {a b c d : ℝ} (hinj : InjOn φ (Ioo a b ×ˢ Ioo c d))
+    (hφ : ∀ z ∈ Ioo a b ×ˢ Ioo c d, DifferentiableAt ℝ φ z)
+    (hdet : ∀ z ∈ Ioo a b ×ˢ Ioo c d, 0 ≤ (fderiv ℝ φ z).det)
+    (hw : ∀ z ∈ Ioo a b ×ˢ Ioo c d, (fderiv ℝ φ z).det ≤ w (φ z)) (hw₀ : ∀ z, 0 ≤ w z)
+    (hint : Integrable fun z ↦ w z * ‖f z‖ ^ 2) :
+    ∫ z in Icc a b ×ˢ Icc c d, ((fderiv ℝ φ z).det * ‖f (φ z)‖) ^ 2 ≤
+      ∫ z, w z * ‖f z‖ ^ 2 := by
+  have hs : MeasurableSet (Ioo a b ×ˢ Ioo c d) := measurableSet_Ioo.prod measurableSet_Ioo
+  have hg (z : ℝ × ℝ) : 0 ≤ w z * ‖f z‖ ^ 2 := mul_nonneg (hw₀ z) (sq_nonneg _)
+  -- The dominating density `det dφ · (w ‖f‖²) ∘ φ` is integrable on the open rectangle.
+  have hint' : IntegrableOn (fun z ↦ (fderiv ℝ φ z).det * (w (φ z) * ‖f (φ z)‖ ^ 2))
+      (Ioo a b ×ˢ Ioo c d) :=
+    (integrableOn_image_iff_of_eq_abs_det_smul hs hinj hφ
+      fun z hz ↦ by rw [abs_of_nonneg (hdet z hz), smul_eq_mul]).1 hint.integrableOn
+  -- The boundary of the rectangle is negligible.
+  rw [setIntegral_congr_set (s := Icc a b ×ˢ Icc c d) (t := Ioo a b ×ˢ Ioo c d) (by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Ioo_ae_eq_Icc.symm Ioo_ae_eq_Icc.symm)]
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) hint'
+    ((ae_restrict_iff' hs).2 (ae_of_all _ fun z hz ↦ ?_))).trans
+    (setIntegral_det_mul_comp_le_integral hs hinj hφ hdet hg hint)
+  -- `(det dφ ‖f ∘ φ‖)² ≤ det dφ · w (φ) ‖f ∘ φ‖²`.
+  rw [mul_pow, sq ((fderiv ℝ φ z).det), mul_assoc]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hw z hz) (sq_nonneg _))
+    (hdet z hz)
 
 /-- **Change of variables along the inversion.** For a measurable set `s` of the plane avoiding
 `0`, the integral of `g` over the image of `s` under the inversion `ι = realChart (·⁻¹)` is the

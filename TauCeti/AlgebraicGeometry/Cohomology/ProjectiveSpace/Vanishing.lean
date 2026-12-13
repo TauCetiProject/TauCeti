@@ -53,7 +53,8 @@ theorem subsingleton_cohomology_of_card_le_of_isAffineHom_to_projSymmetricAlgebr
     (fun i ↦ _root_.SymmetricAlgebra.ι R M (v i))
     (fun i _ ↦ ⟨1, by decide, SymmetricAlgebra.ι_mem_homogeneousSubmodule R M (v i)⟩)
     ?_ F q (by simpa using hq)
-  simpa using SymmetricAlgebra.iSup_basicOpen_ι_eq_top R M v hv
+  simpa only [Finset.mem_univ, iSup_pos] using
+    f.iSup_preimage_eq_top (SymmetricAlgebra.iSup_basicOpen_ι_eq_top R M v hv)
 
 /-- For a scheme affine over `Proj (Sym M)`, the higher direct images of any quasi-coherent
 sheaf to `Spec R` vanish in degrees at least the size of a nonempty finite spanning family of

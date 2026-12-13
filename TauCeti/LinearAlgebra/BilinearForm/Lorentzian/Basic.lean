@@ -129,6 +129,21 @@ theorem apply_self_pos_of_apply_eq_zero (hb : b.IsLorentzian) {v w : V} (hv : b 
       LinearMap.add_apply, hb.isSymm.eq w v, hvw]
     ring
 
+/-- A Lorentzian form is positive semidefinite on the orthogonal complement of a vector `v` with
+`b v v < 0`. -/
+theorem apply_self_nonneg_of_apply_eq_zero (hb : b.IsLorentzian) {v w : V} (hv : b v v < 0)
+    (hvw : b v w = 0) : 0 ≤ b w w := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  · exact (hb.apply_self_pos_of_apply_eq_zero hv hvw hw).le
+
+/-- For a Lorentzian form, the only vector `w` orthogonal to a vector `v` with `b v v < 0` and
+satisfying `b w w ≤ 0` is zero. -/
+theorem eq_zero_of_apply_eq_zero_of_apply_self_nonpos (hb : b.IsLorentzian) {v w : V}
+    (hv : b v v < 0) (hvw : b v w = 0) (hw : b w w ≤ 0) : w = 0 := by
+  by_contra hw0
+  exact (hb.apply_self_pos_of_apply_eq_zero hv hvw hw0).not_ge hw
+
 /-- A Lorentzian form is negative definite on no subspace of dimension at least two: such a
 subspace contains a nonzero vector `w` with `b w w ≥ 0`. -/
 theorem exists_mem_ne_zero_and_apply_self_nonneg (hb : b.IsLorentzian) {W : Submodule ℝ V}

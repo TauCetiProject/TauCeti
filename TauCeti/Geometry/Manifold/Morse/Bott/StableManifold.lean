@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Flow
 public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.StableSubspace
 public import TauCeti.Geometry.Manifold.LinearSlice
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -57,6 +58,9 @@ function the critical points are isolated, and the statements for `S = {x}` are 
 
 ## Main results
 
+* `TauCeti.IsMorse.eventually_mem_singleton_of_mfderiv_eq_zero`: a critical point of a Morse
+  function is a piece of its critical set.
+
 In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
 
 * `exists_forall_mem_biUnion_stableSet_iff`: near a point of `S`, `W^s(S)` is the stable slice of
@@ -70,6 +74,10 @@ In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
 * `exists_contMDiffOn_eqOn_stableEndpoint`, `exists_contMDiffOn_eqOn_unstableEndpoint`: the
   endpoint maps `stableEndpoint : W^s(S) → S` and `unstableEndpoint : W^u(S) → S` of
   `TauCeti.Geometry.Manifold.Morse.Bott.Flow` are smooth.
+* `continuousOn_stableEndpoint`, `continuousOn_unstableEndpoint`,
+  `contMDiff_stableEndpoint_comp`, `contMDiff_unstableEndpoint_comp`: in particular the endpoint
+  maps are continuous on `W^s(S)` and `W^u(S)`, and smooth after every smooth map into them, such as
+  the inclusion of an embedded submanifold of `W^s(S)` or `W^u(S)`.
 
 ## References
 
@@ -89,6 +97,17 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {f : M → ℝ} {x : M} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+
+/-- **A critical point of a Morse function is a piece of its critical set.** Near a point `x`,
+every zero of the manifold derivative of a Morse function `g` lies in `{x}`, since the critical
+points of `g` are isolated. So `S = {x}` satisfies the hypothesis on `S` of this file. -/
+theorem IsMorse.eventually_mem_singleton_of_mfderiv_eq_zero {H : Type*} [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+    [IsManifold I 1 N] {g : N → ℝ} (hg : IsMorse I g) (x : N) :
+    ∀ p ∈ ({x} : Set N), ∀ᶠ q in 𝓝 p, mfderiv I 𝓘(ℝ) g q = 0 → q ∈ ({x} : Set N) := by
+  rintro p rfl
+  exact (hg.eventually_eq_of_mem_criticalPoints p).mono fun q hq h0 ↦
+    hq (mem_criticalPoints_iff_mfderiv_eq_zero.2 h0)
 
 namespace IsBottAdaptedPseudoGradient
 
@@ -341,6 +360,66 @@ theorem exists_isManifold_isSmoothEmbedding_biUnion_unstableSet (hc : ∀ p ∈ 
   obtain ⟨hc', hSo'⟩ := neg_hyps hc hSo
   rw [← hX.biUnion_stableSet_neg]
   exact hX.neg.exists_isManifold_isSmoothEmbedding_biUnion_stableSet hc' hSo' hk hL
+
+/-! ### Continuity and smoothness of the endpoint maps -/
+
+section Endpoint
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {g : N → M}
+
+/-- **The forward endpoint map is continuous on the stable manifold.** Let `S` be a set of points on
+the level `c` of `f` containing every critical point near each of its points. The map
+`TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint`, sending a point of `⋃ p ∈ S, W^s(p)` to the
+limit of its orbit, is continuous on `⋃ p ∈ S, W^s(p)`. -/
+theorem continuousOn_stableEndpoint (hc : ∀ p ∈ S, f p = c)
+    (hSo : ∀ p ∈ S, ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → q ∈ S) :
+    ContinuousOn hX.stableEndpoint (⋃ p ∈ S, hX.flow.stableSet p) := fun y hy ↦ by
+  obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hy
+  obtain ⟨U, hU, hyU, g, hg, heq⟩ := hX.exists_contMDiffOn_eqOn_stableEndpoint hc hSo hp hyp
+  exact (hg.continuousOn.continuousAt (hU.mem_nhds hyU)).continuousWithinAt.congr_of_eventuallyEq
+    (mem_of_superset (inter_mem_nhdsWithin _ (hU.mem_nhds hyU)) fun z hz ↦
+      (heq ⟨hz.2, hz.1⟩).symm) (heq ⟨hyU, hy⟩).symm
+
+/-- **The forward endpoint map is smooth on smooth families in the stable manifold.** Let `S` be a
+set of points on the level `c` of `f` containing every critical point near each of its points. If
+`g : N → M` is a smooth map with values in `⋃ p ∈ S, W^s(p)`, then sending `z` to the forward
+endpoint of `g z` is smooth. -/
+theorem contMDiff_stableEndpoint_comp (hc : ∀ p ∈ S, f p = c)
+    (hSo : ∀ p ∈ S, ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → q ∈ S)
+    (hg : ContMDiff J 𝓘(ℝ, E) ∞ g) (hgS : ∀ z, g z ∈ ⋃ p ∈ S, hX.flow.stableSet p) :
+    ContMDiff J 𝓘(ℝ, E) ∞ (hX.stableEndpoint ∘ g) := fun z ↦ by
+  obtain ⟨p, hp, hzp⟩ := mem_iUnion₂.1 (hgS z)
+  obtain ⟨U, hU, hzU, g', hg', heq⟩ := hX.exists_contMDiffOn_eqOn_stableEndpoint hc hSo hp hzp
+  refine ((hg'.contMDiffAt (hU.mem_nhds hzU)).comp z (hg z)).congr_of_eventuallyEq ?_
+  filter_upwards [hg.continuous.continuousAt.preimage_mem_nhds (hU.mem_nhds hzU)] with w hw
+  exact (heq ⟨hw, hgS w⟩).symm
+
+/-- **The backward endpoint map is continuous on the unstable manifold.** Let `S` be a set of points
+on the level `c` of `f` containing every critical point near each of its points. The map
+`TauCeti.IsBottAdaptedPseudoGradient.unstableEndpoint`, sending a point of `⋃ p ∈ S, W^u(p)` to the
+limit of its orbit in backward time, is continuous on `⋃ p ∈ S, W^u(p)`. -/
+theorem continuousOn_unstableEndpoint (hc : ∀ p ∈ S, f p = c)
+    (hSo : ∀ p ∈ S, ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → q ∈ S) :
+    ContinuousOn hX.unstableEndpoint (⋃ p ∈ S, hX.flow.unstableSet p) := by
+  obtain ⟨hc', hSo'⟩ := neg_hyps hc hSo
+  rw [← hX.biUnion_stableSet_neg, ← hX.neg_stableEndpoint]
+  exact hX.neg.continuousOn_stableEndpoint hc' hSo'
+
+/-- **The backward endpoint map is smooth on smooth families in the unstable manifold.** Let `S` be
+a set of points on the level `c` of `f` containing every critical point near each of its points. If
+`g : N → M` is a smooth map with values in `⋃ p ∈ S, W^u(p)`, then sending `z` to the backward
+endpoint of `g z` is smooth. -/
+theorem contMDiff_unstableEndpoint_comp (hc : ∀ p ∈ S, f p = c)
+    (hSo : ∀ p ∈ S, ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → q ∈ S)
+    (hg : ContMDiff J 𝓘(ℝ, E) ∞ g) (hgS : ∀ z, g z ∈ ⋃ p ∈ S, hX.flow.unstableSet p) :
+    ContMDiff J 𝓘(ℝ, E) ∞ (hX.unstableEndpoint ∘ g) := by
+  obtain ⟨hc', hSo'⟩ := neg_hyps hc hSo
+  rw [← hX.biUnion_stableSet_neg] at hgS
+  rw [← hX.neg_stableEndpoint]
+  exact hX.neg.contMDiff_stableEndpoint_comp hc' hSo' hg hgS
+
+end Endpoint
 
 end IsBottAdaptedPseudoGradient
 

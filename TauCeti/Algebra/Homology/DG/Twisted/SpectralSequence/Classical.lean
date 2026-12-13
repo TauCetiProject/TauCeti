@@ -177,20 +177,6 @@ theorem indexCohomologyD_apply (q : ℤ)
         (by rw [x.property, y.property]) (c x) := by
   simp [indexCohomologyD]
 
-/-- The identification of a factor of the classical complex in degree `q`, the cohomology of
-`shiftedModuleComplex hM q` in degree `k - q`, with `H^k(ℳ)`. -/
-private noncomputable def factorEquiv (q : ℤ) :
-    (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q) ≃ₗ[R] hM.cohomologyGrading k :=
-  shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM q (k - q) ≪≫ₗ
-    LinearEquiv.ofEq _ _ (by rw [sub_add_cancel])
-
-@[simp]
-private theorem coe_factorEquiv_apply (q : ℤ)
-    (z : (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q)) :
-    (factorEquiv.{uR, uA, uM, uP} hM k q z : hM.Cohomology) =
-      shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM q (k - q) z := by
-  rw [factorEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-
 /-- The degree-`q` term of the classical complex is the module of families indexed by the
 generators of index `q` with values in `H^k(ℳ)`, through the identifications
 `shiftedModuleComplexHomologyEquiv` of its factors with `H^k(ℳ)`. -/
@@ -198,7 +184,8 @@ noncomputable def indexClassicalComplexXIsoPi (q : ℤ) :
     (m.indexClassicalComplex hM k).X q ≅
       ModuleCat.of R ({x : P // ind x = q} → hM.cohomologyGrading k) :=
   m.indexClassicalComplexXIso hM k q ≪≫ ModuleCat.piIsoPi _ ≪≫
-    (LinearEquiv.piCongrRight fun _ ↦ factorEquiv.{uR, uA, uM, uP} hM k q).toModuleIso
+    (LinearEquiv.piCongrRight fun _ ↦
+      shiftedModuleComplexHomologySubEquiv.{uR, uA, uM, uP} hM q k).toModuleIso
 
 /-- The component at a generator `x` of the identification `indexClassicalComplexXIsoPi` is the
 identification `shiftedModuleComplexHomologyEquiv` of the factor at `x`. -/
@@ -210,8 +197,8 @@ theorem coe_indexClassicalComplexXIsoPi_hom_apply (q : ℤ)
           (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q)) x).hom
             ((m.indexClassicalComplexXIso hM k q).hom c)) := by
   simp only [indexClassicalComplexXIsoPi, Iso.trans_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
-    LinearEquiv.piCongrRight_apply, coe_factorEquiv_apply]
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.piCongrRight_apply, coe_shiftedModuleComplexHomologySubEquiv_apply]
   exact congrArg
     (fun z ↦ (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM q (k - q) z : hM.Cohomology))
     (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (ModuleCat.piIsoPi_hom_ker_subtype _ x)) _)
@@ -273,6 +260,15 @@ theorem indexCohomologyComplex_X (q : ℤ) :
 theorem indexCohomologyComplex_d (q : ℤ) :
     (m.indexCohomologyComplex hM k).d (q + 1) q = ModuleCat.ofHom (m.indexCohomologyD hM k q) := by
   simp only [indexCohomologyComplex, ChainComplex.of_d]
+
+/-- The differential of `indexCohomologyComplex`, applied to a family, is `indexCohomologyD`. -/
+theorem indexCohomologyComplex_d_hom_apply (q : ℤ)
+    (c : {x : P // ind x = q + 1} → hM.cohomologyGrading k) :
+    ((m.indexCohomologyComplex hM k).d (q + 1) q).hom c = m.indexCohomologyD hM k q c := by
+  rw [indexCohomologyComplex_d]
+  -- The source of the differential is `ModuleCat.of` of the families only after unfolding
+  -- `indexCohomologyComplex_X`, so `ModuleCat.hom_ofHom` does not rewrite here.
+  rfl
 
 /-- **The classical complex is the complex of families in `H^k(ℳ)`**: the classical complex in
 coefficient degree `k`, whose terms are products of cohomology objects of shifted complexes, is

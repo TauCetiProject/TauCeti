@@ -93,6 +93,18 @@ theorem isAllowedLabel_one {R : Type*} [CommSemiring R] [Nontrivial R] (M : ℕ)
     IsAllowedLabel M (1 : R[X]) :=
   ⟨isLabel_one, fun _ _ ↦ by simp⟩
 
+/-- A monic left factor of a label is a label. -/
+theorem IsLabel.of_mul_left {R : Type*} [CommSemiring R] {f g : R[X]}
+    (hfg : IsLabel (f * g)) (hf : f.Monic) : IsLabel f :=
+  isLabel_iff.mpr ⟨hf, (isLabel_iff.mp hfg).right.left.of_mul_left,
+    left_ne_zero_of_mul (by simpa [mul_coeff_zero] using (isLabel_iff.mp hfg).right.right)⟩
+
+/-- A monic right factor of a label is a label. -/
+theorem IsLabel.of_mul_right {R : Type*} [CommSemiring R] {f g : R[X]}
+    (hfg : IsLabel (f * g)) (hg : g.Monic) : IsLabel g :=
+  isLabel_iff.mpr ⟨hg, (isLabel_iff.mp hfg).right.left.of_mul_right,
+    right_ne_zero_of_mul (by simpa [mul_coeff_zero] using (isLabel_iff.mp hfg).right.right)⟩
+
 end Defs
 
 section Count

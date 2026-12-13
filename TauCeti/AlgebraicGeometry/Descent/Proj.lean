@@ -58,10 +58,13 @@ omit [GradedAlgebra ℬ] [D.IsGraded ℬ] in
 /-- The inclusion of the descended graded algebra exhibits `B` as the base change of
 `D.descended`. -/
 private theorem isBaseChange_descendedGradedVal :
-    IsBaseChange S (AlgHom.mk (D.descendedGradedVal ℬ).toRingHom
-      (D.descendedGradedVal_algebraMap ℬ)).toLinearMap :=
-  have h : (AlgHom.mk (D.descendedGradedVal ℬ).toRingHom
-      (D.descendedGradedVal_algebraMap ℬ)).toLinearMap = D.descended.val.toLinearMap :=
+    IsBaseChange S
+      ({ toRingHom := (D.descendedGradedVal ℬ).toRingHom
+         commutes' := D.descendedGradedVal_algebraMap ℬ } : D.descended →ₐ[R] B).toLinearMap :=
+  have h :
+      ({ toRingHom := (D.descendedGradedVal ℬ).toRingHom
+         commutes' := D.descendedGradedVal_algebraMap ℬ } : D.descended →ₐ[R] B).toLinearMap =
+        D.descended.val.toLinearMap :=
     LinearMap.ext fun a ↦ congrFun (D.coe_descendedGradedVal ℬ) a
   h ▸ D.isBaseChange_descended_val
 

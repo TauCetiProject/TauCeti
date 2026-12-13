@@ -174,6 +174,24 @@ theorem intCast_mul_lt_of_mem_facetPolyhedron_hirzebruch (ha : 0 < a) (hab : k *
   · exact (mul_le_mul_of_nonneg_left hqb (Int.cast_nonneg_iff.2 hk)).trans_lt hab
   · exact (mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast hk.le) hq₀).trans_lt ha
 
+/-- The facets through a point of the Hirzebruch trapezoid contain neither of the pairs `{1, 2}`
+and `{0, 3}` of opposite facets: `{x(e₂) = 0}` and `{x(e₂) = b}` never meet, and neither do
+`{x(e₁) = 0}` and `{x(e₁) + k x(e₂) = a}`. -/
+theorem activeSet_hirzebruch_nonadjacent (hb : 0 < b) (ha : 0 < a) (hab : k * b < a)
+    {x : StrongDual ℝ (Fin 2 → ℝ)}
+    (hx : x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal k)
+      (hirzebruchSupport a b)) :
+    let A := activeSet (facetPairing ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal k))
+      (hirzebruchSupport a b) x
+    (1 ∉ A ∨ 2 ∉ A) ∧ (0 ∉ A ∨ 3 ∉ A) := by
+  refine ⟨not_and_or.1 fun ⟨h₁, h₂⟩ ↦ ?_, not_and_or.1 fun ⟨h₀, h₃⟩ ↦ ?_⟩
+  · rw [one_mem_activeSet_hirzebruch_iff] at h₁
+    rw [two_mem_activeSet_hirzebruch_iff] at h₂
+    exact hb.ne' (h₂.symm.trans h₁)
+  · rw [zero_mem_activeSet_hirzebruch_iff] at h₀
+    rw [three_mem_activeSet_hirzebruch_iff, h₀, zero_add] at h₃
+    exact (intCast_mul_lt_of_mem_facetPolyhedron_hirzebruch ha hab hx).ne h₃
+
 /-- For each facet, some nonzero functional vanishes on its normal. -/
 private theorem exists_ne_zero_facetPairing_hirzebruch_eq_zero (j : Fin 4) :
     ∃ w : StrongDual ℝ (Fin 2 → ℝ), w ≠ 0 ∧
@@ -226,36 +244,11 @@ private theorem exists_activeSet_hirzebruch_subset_pair (hb : 0 < b) (ha : 0 < a
     ∃ i j : Fin 4, ((i, j) = (0, 1) ∨ (i, j) = (0, 2) ∨ (i, j) = (1, 3) ∨ (i, j) = (2, 3)) ∧
       activeSet (facetPairing ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal k))
         (hirzebruchSupport a b) x ⊆ {i, j} := by
-  have hkq := intCast_mul_lt_of_mem_facetPolyhedron_hirzebruch ha hab hx
-  have m₀ := fun h ↦ (zero_mem_activeSet_hirzebruch_iff (k := k) (a := a) (b := b) (x := x)).1 h
-  have m₁ := fun h ↦ (one_mem_activeSet_hirzebruch_iff (k := k) (a := a) (b := b) (x := x)).1 h
-  have m₂ := fun h ↦ (two_mem_activeSet_hirzebruch_iff (k := k) (a := a) (b := b) (x := x)).1 h
-  have m₃ := fun h ↦ (three_mem_activeSet_hirzebruch_iff (k := k) (a := a) (b := b) (x := x)).1 h
-  by_cases h₀ : x (Pi.single 0 1) = 0 <;> by_cases h₁ : x (Pi.single 1 1) = 0
-  · refine ⟨0, 1, by simp, fun l hl ↦ ?_⟩
-    fin_cases l
-    · simp
-    · simp
-    · linarith [m₂ hl]
-    · linarith [m₃ hl]
-  · refine ⟨0, 2, by simp, fun l hl ↦ ?_⟩
-    fin_cases l
-    · simp
-    · exact absurd (m₁ hl) h₁
-    · simp
-    · linarith [m₃ hl]
-  · refine ⟨1, 3, by simp, fun l hl ↦ ?_⟩
-    fin_cases l
-    · exact absurd (m₀ hl) h₀
-    · simp
-    · linarith [m₂ hl]
-    · simp
-  · refine ⟨2, 3, by simp, fun l hl ↦ ?_⟩
-    fin_cases l
-    · exact absurd (m₀ hl) h₀
-    · exact absurd (m₁ hl) h₁
-    · simp
-    · simp
+  obtain ⟨h₁₂ | h₁₂, h₀₃ | h₀₃⟩ := activeSet_hirzebruch_nonadjacent hb ha hab hx
+  · exact ⟨2, 3, by simp, fun l hl ↦ by fin_cases l <;> simp_all⟩
+  · exact ⟨0, 2, by simp, fun l hl ↦ by fin_cases l <;> simp_all⟩
+  · exact ⟨1, 3, by simp, fun l hl ↦ by fin_cases l <;> simp_all⟩
+  · exact ⟨0, 1, by simp, fun l hl ↦ by fin_cases l <;> simp_all⟩
 
 /-- The Hirzebruch trapezoid is bounded: its points satisfy `0 ≤ x(e₁) ≤ a + |k| b` and
 `0 ≤ x(e₂) ≤ b`. -/

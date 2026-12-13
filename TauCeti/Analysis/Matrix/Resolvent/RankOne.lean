@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # Rank-one updates of Hermitian resolvents
@@ -99,9 +99,12 @@ theorem trace_inv_add_smul_vecMulVec_sub_smul_one (c : ℝ) (u : n → 𝕜) {z 
     (A + (c : 𝕜) • vecMulVec u (star u) - z • 1)⁻¹.trace = (A - z • 1)⁻¹.trace -
       ((c : 𝕜) / (1 + (c : 𝕜) * (star u ⬝ᵥ ((A - z • 1)⁻¹ *ᵥ u)))) *
         (star u ⬝ᵥ (((A - z • 1)⁻¹ * (A - z • 1)⁻¹) *ᵥ u)) := by
-  rw [hA.inv_add_smul_vecMulVec_sub_smul_one c u hz, trace_sub, trace_smul, trace_vecMulVec,
-    dotProduct_comm ((A - z • 1)⁻¹ *ᵥ u) (star u ᵥ* (A - z • 1)⁻¹),
-    ← dotProduct_mulVec, mulVec_mulVec, smul_eq_mul]
+  rw [add_sub_right_comm, ← smul_vecMulVec,
+    trace_inv_add_vecMulVec (hA.isUnit_sub_smul_one_of_im_ne_zero hz) _ _ (by
+      simpa only [mulVec_smul, dotProduct_smul, smul_eq_mul] using
+        hA.one_add_mul_dotProduct_inv_sub_smul_one_ne_zero c u hz)]
+  simp only [mulVec_smul, dotProduct_smul, smul_eq_mul, sq]
+  ring
 
 /-- **Quadratic form of a rank-one updated resolvent.** Along the update direction `u`, the
 updated resolvent has quadratic form `q / (1 + c q)`, where `q = uᴴ (A - z • 1)⁻¹ u`. -/

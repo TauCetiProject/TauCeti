@@ -28,6 +28,8 @@ invertible matrix whose row `i` is `c eᵀ` has `c` as a factor of its determina
 
 * `TauCeti.exists_col_eq_and_row_eq_of_isUnit`: a column `u` and a row `v` through a common unit
   entry are the column and the row of an invertible matrix.
+* `Matrix.GeneralLinearGroup.exists_eq_mul_of_isUnit_inv_apply`: if the entry `(g⁻¹)ᵢᵢ` is a
+  unit, then `g = α β` with column `i` of `α` and row `i` of `β` vanishing off the diagonal.
 -/
 
 public section
@@ -69,3 +71,38 @@ theorem exists_col_eq_and_row_eq_of_isUnit {u v : n → R} {i : n} (huv : u i = 
     linear_combination (norm := module) hcinv • (v - (c : R) • e)
 
 end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- **Splitting off a unit diagonal entry of the inverse.** If the entry `(g⁻¹)ᵢᵢ` of
+`g ∈ GL_n(R)` is a unit, then `g = α β` with `α, β ∈ GL_n(R)` such that column `i` of `α` and
+row `i` of `β` vanish off the diagonal. Take `β⁻¹` with column `i` that of `g⁻¹` and row `i` equal
+to `(g⁻¹)ᵢᵢ eᵢᵀ` (`TauCeti.exists_col_eq_and_row_eq_of_isUnit`). -/
+theorem exists_eq_mul_of_isUnit_inv_apply (g : GL n R) {i : n}
+    (hg : IsUnit (((g⁻¹ : GL n R) : Matrix n n R) i i)) :
+    ∃ α β : GL n R, g = α * β ∧ (∀ a, a ≠ i → (α : Matrix n n R) a i = 0) ∧
+      ∀ b, b ≠ i → (β : Matrix n n R) i b = 0 := by
+  set t : Matrix n n R := ((g⁻¹ : GL n R) : Matrix n n R)
+  obtain ⟨M, hcol, hrow⟩ := TauCeti.exists_col_eq_and_row_eq_of_isUnit (u := t.col i)
+    (v := (Pi.single i (t i i) : n → R)) (by simp) hg
+  have hMcol (a : n) : (M : Matrix n n R) a i = t a i := congrFun hcol a
+  have hMrow (b : n) : (M : Matrix n n R) i b = (Pi.single i (t i i) : n → R) b :=
+    congrFun hrow b
+  refine ⟨g * M, M⁻¹, by group, fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · -- column `i` of `g M` is `g` applied to column `i` of `g⁻¹`
+    have hgt : (g : Matrix n n R) * t = 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+    have h := congrFun (congrFun hgt a) i
+    rw [Matrix.mul_apply, Matrix.one_apply_ne ha] at h
+    simp only [Units.val_mul, Matrix.mul_apply, hMcol, ← h, t]
+  · -- row `i` of `M` is `tᵢᵢ eᵢᵀ`, so `tᵢᵢ (M⁻¹)ᵢᵦ = (M M⁻¹)ᵢᵦ = 0`
+    have hMM : (M : Matrix n n R) * ((M⁻¹ : GL n R) : Matrix n n R) = 1 := by
+      rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+    have h := congrFun (congrFun hMM i) b
+    rw [Matrix.mul_apply, Matrix.one_apply_ne (Ne.symm hb),
+      Finset.sum_eq_single i (fun c _ hc ↦ by rw [hMrow, Pi.single_eq_of_ne hc, zero_mul])
+        (by simp), hMrow, Pi.single_eq_same] at h
+    exact hg.mul_right_eq_zero.mp h
+
+end Matrix.GeneralLinearGroup

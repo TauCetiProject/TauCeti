@@ -8,7 +8,12 @@ module
 public import Mathlib.AlgebraicGeometry.Scheme
 
 /-!
-# The spectrum of an algebra homomorphism
+# The spectrum of ring and algebra homomorphisms
+
+For a ring map `f : R ⟶ S`, the map `Spec.map f` on global functions is `f`, up to the
+isomorphisms `AlgebraicGeometry.Scheme.ΓSpecIso` between the global functions of `Spec R` and `R`.
+This is Mathlib's naturality square `AlgebraicGeometry.Scheme.ΓSpecIso_naturality` solved for
+`(Spec.map f).appTop`. It transfers properties of `f` to `(Spec.map f).appTop`.
 
 For commutative `R`-algebras `A` and `B`, an `R`-algebra homomorphism `f : A →ₐ[R] B` commutes with
 the structure maps, `f ∘ algebraMap R A = algebraMap R B`. Hence `Spec f : Spec B ⟶ Spec A`
@@ -17,6 +22,9 @@ the structure morphisms `Spec T ⟶ Spec S ⟶ Spec R` compose to `Spec T ⟶ Sp
 
 ## Main declarations
 
+* `AlgebraicGeometry.Spec.map_appTop`: `(Spec.map f).appTop` is `f` conjugated by `ΓSpecIso`.
+* `AlgebraicGeometry.Spec.map_appTop_surjective_iff`: `(Spec.map f).appTop` is surjective if and
+  only if `f` is.
 * `AlgebraicGeometry.Spec.map_algHom_comp_map_algebraMap`: `Spec f` followed by the structure
   morphism `Spec A ⟶ Spec R` is the structure morphism `Spec B ⟶ Spec R`, for any `f` in a type of
   `R`-algebra homomorphisms (such as `A →ₐ[R] B` or `A ≃ₐ[R] B`).
@@ -31,6 +39,24 @@ open CategoryTheory
 namespace AlgebraicGeometry.Spec
 
 universe u
+
+section appTop
+
+variable {R S : CommRingCat.{u}} (f : R ⟶ S)
+
+/-- On global functions, `Spec.map f` is `f` conjugated by the isomorphisms `Scheme.ΓSpecIso`. -/
+theorem map_appTop :
+    (Spec.map f).appTop = (Scheme.ΓSpecIso R).hom ≫ f ≫ (Scheme.ΓSpecIso S).inv := by
+  rw [← Scheme.ΓSpecIso_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+
+/-- `Spec.map f` is surjective on global functions if and only if `f` is surjective. -/
+theorem map_appTop_surjective_iff :
+    Function.Surjective (Spec.map f).appTop ↔ Function.Surjective f := by
+  rw [map_appTop]
+  exact (EquivLike.comp_surjective _ (Scheme.ΓSpecIso S).commRingCatIsoToRingEquiv.symm).trans
+    (EquivLike.surjective_comp (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv _)
+
+end appTop
 
 /-- An `R`-algebra map `f : A → B` gives a morphism `Spec f : Spec B ⟶ Spec A` over `Spec R`. In
 particular, every `σ ∈ Gal(Ω/K)` gives an automorphism `Spec σ` of the geometric point

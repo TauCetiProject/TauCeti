@@ -11,6 +11,10 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Data.Finset.Card
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Integral.PiSystem
+import TauCeti.MeasureTheory.MeasurableSpace.Sup
 
 /-!
 # Integrability and expectations of products and quadratic forms under independence
@@ -24,6 +28,11 @@ expectation zero as soon as one member is read exactly once, through a factor of
 singleton edges in the moment method for random matrices.
 The product of independent square-integrable variables in a normed ring whose open sets
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
+Conversely for sums: under a finite measure, if `Y` and `Z` are independent and a.e.
+measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for `p = ∞`), then
+`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
+A variable of mean zero is uncorrelated with every function of an independent variable
+(`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
 and integrable, vanishing mixed second moments
 (or pairwise independent mean-zero square-integrable coordinates), and `A : Matrix ι ι 𝕜`,
@@ -41,6 +50,17 @@ used to evaluate expected products of entries of random matrices along trace wor
 member read is read at least twice, with moments controlled by the number of readings, the
 expected product is bounded accordingly
 (`ProbabilityTheory.iIndepFun.norm_integral_fun_prod_comp_le_of_no_singleton_fiber`).
+
+For sub-σ-algebras `m₁` and `m₂` of the ambient σ-algebra that are independent under `μ`, the
+integral over an event `A` of `m₁` of a function `f` that is almost everywhere strongly
+`m₂`-measurable factorises as `μ.real A • ∫ f`
+(`ProbabilityTheory.Indep.setIntegral_eq_smul_of_aestronglyMeasurable`), the form of Mathlib's
+`ProbabilityTheory.Indep.setIntegral_eq_smul` for a function known to `m₂` rather than a
+composition with a random variable. Consequently, if `m ≤ m₁`, two integrable functions known to
+`m₁` with the same integrals over the events of `m` have the same integrals over the events of
+`m ⊔ m₂` (`ProbabilityTheory.Indep.setIntegral_eq_of_measurableSet_sup`). Neither statement needs
+a finite measure; in fact, when `μ` has infinite total mass, every integrable function known to
+`m₁` vanishes almost everywhere (`ProbabilityTheory.Indep.ae_eq_zero_of_measure_univ_eq_top`).
 -/
 
 public section
@@ -180,6 +200,31 @@ theorem memLp_two_star_mul {Ω R : Type*} [MeasurableSpace Ω] [NormedRing R]
   h.memLp_two_of_norm_le_mul hX hY (hX.star.aestronglyMeasurable.mul hY.aestronglyMeasurable)
     (.of_forall fun ω ↦ by simpa only [norm_star] using norm_mul_le (star (X ω)) (Y ω))
 
+/-- If `Y` and `Z` are independent under a finite measure and `Y + Z` is in `Lᵖ`, then `Y` is in
+`Lᵖ`. -/
+theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
+    (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ) {p : ℝ≥0∞}
+    (hYZ : MemLp (Y + Z) p μ) : MemLp Y p μ := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · exact memLp_measure_zero
+  have hne : (ae (μ.map Z)).NeBot :=
+    ae_neBot.2 ((Measure.map_eq_zero_iff hZ).not.2 (NeZero.ne μ))
+  -- By independence, the joint law of `(Z, Y)` is the product of the laws, so `(z, y) ↦ y + z`
+  -- is in `Lᵖ` of that product, and for some `z` its section `y ↦ y + z` is in `Lᵖ` of the law
+  -- of `Y`.
+  have hprod := (indepFun_iff_map_prod_eq_prod_map_map hZ hY).1 h.symm
+  have hmem : MemLp (fun x : E × E ↦ x.2 + x.1) p ((μ.map Z).prod (μ.map Y)) := by
+    rw [← hprod, memLp_map_measure_iff (by fun_prop) (hZ.prodMk hY)]
+    exact hYZ
+  obtain ⟨z, hz⟩ := hmem.ae_memLp_prod_right.exists
+  -- Then `Y + z` is in `Lᵖ`, and so is `Y = (Y + z) - z`.
+  have hYz : MemLp (fun ω ↦ Y ω + z) p μ := (memLp_map_measure_iff (by fun_prop) hY).1 hz
+  convert hYz.sub (memLp_const z) using 1
+  ext ω
+  simp
+
 /-- For independent variables, the totalized Bochner integral of the squared product norm is
 the product of the squared-norm integrals. For square-integrable variables these are their
 finite second absolute moments. -/
@@ -193,6 +238,16 @@ theorem integral_norm_mul_sq_eq_mul_integral {Ω R : Type*} [MeasurableSpace Ω]
   exact h.norm_sq.integral_fun_mul_eq_mul_integral
     ((continuous_norm.pow 2).measurable.comp_aemeasurable hX).aestronglyMeasurable
     ((continuous_norm.pow 2).measurable.comp_aemeasurable hY).aestronglyMeasurable
+
+/-- A variable of mean zero is uncorrelated with every function of an independent variable:
+if `X ⟂ Y` and `E[X] = 0`, then `E[X g(Y)] = 0`. No integrability is required. -/
+theorem integral_mul_comp_eq_zero {Ω β 𝕜 : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [RCLike 𝕜] {P : Measure Ω} {X : Ω → 𝕜} {Y : Ω → β} (h : IndepFun X Y P)
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (h0 : P[X] = 0) {g : β → 𝕜}
+    (hg : AEStronglyMeasurable g (P.map Y)) :
+    ∫ ω, X ω * g (Y ω) ∂P = 0 := by
+  refine (h.integral_fun_comp_mul_comp (f := id) hX hY aestronglyMeasurable_id hg).trans ?_
+  simp only [id, h0, zero_mul]
 
 /-- Suppose the sections are integrable for almost every first coordinate under its law.
 An integrable bound on their mean norms then bounds the mean norm of the integrable joint
@@ -489,3 +544,71 @@ theorem integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun {Ω ι 
   simpa only [Function.comp_def, id_eq, hW_mean j, mul_zero] using hmul
 
 end TauCeti
+
+namespace ProbabilityTheory.Indep
+
+variable {Ω E : Type*} {m m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
+
+/-- If a σ-algebra `m₁` is independent of some `m₂` under a measure `μ` of infinite total mass,
+then every `m₁`-measurable set has measure `0` or `∞`. Hence an integrable function that is almost
+everywhere strongly `m₁`-measurable vanishes `μ`-almost everywhere. -/
+theorem ae_eq_zero_of_measure_univ_eq_top (h : Indep m₁ m₂ μ) (hμ : μ Set.univ = ∞)
+    {f : Ω → E} (hf : Integrable f μ) (hfm : AEStronglyMeasurable[m₁] f μ) : f =ᵐ[μ] 0 := by
+  have hnull {t : Set Ω} (ht : MeasurableSet[m₁] t) (hfin : μ t < ∞) : μ t = 0 := by
+    have htu := (Indep_iff _ _ _).1 h t Set.univ ht MeasurableSet.univ
+    rw [Set.inter_univ, hμ] at htu
+    by_contra h0
+    exact hfin.ne (htu.trans (ENNReal.mul_top h0))
+  have hf₀ : Integrable (hfm.mk f) μ := hf.congr hfm.ae_eq_mk
+  -- The sets where `‖hfm.mk f‖ ≥ 1 / (n + 1)` are `m₁`-measurable and of finite measure.
+  have hn (n : ℕ) : μ {x | 1 / (n + 1 : ℝ) ≤ ‖hfm.mk f x‖} = 0 :=
+    hnull (hfm.stronglyMeasurable_mk.norm.measurable measurableSet_Ici)
+      (hf₀.measure_norm_ge_lt_top (by positivity))
+  refine hfm.ae_eq_mk.trans (ae_iff.2 (measure_mono_null (fun x hx ↦ ?_) (measure_iUnion_null hn)))
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (norm_pos_iff.2 hx)
+  exact Set.mem_iUnion.2 ⟨n, hn.le⟩
+
+variable [NormedSpace ℝ E]
+
+/-- Let `m₁` and `m₂` be independent sub-σ-algebras of the ambient σ-algebra. The integral over an
+`m₁`-measurable set `A` of a function `f` that is almost everywhere strongly `m₂`-measurable
+factorises: `∫_A f = μ.real A • ∫ f`. This is Mathlib's
+`ProbabilityTheory.Indep.setIntegral_eq_smul` applied to the identity map into `(Ω, m₂)` and a
+strongly measurable representative of `f`. -/
+theorem setIntegral_eq_smul_of_aestronglyMeasurable (h : Indep m₁ m₂ μ) (h₁ : m₁ ≤ mΩ)
+    (h₂ : m₂ ≤ mΩ) {A : Set Ω} (hA : MeasurableSet[m₁] A) {f : Ω → E}
+    (hf : AEStronglyMeasurable[m₂] f μ) : ∫ x in A, f x ∂μ = μ.real A • ∫ x, f x ∂μ := by
+  rw [integral_congr_ae (ae_restrict_of_ae hf.ae_eq_mk), integral_congr_ae hf.ae_eq_mk]
+  -- The target `(Ω, m₂)` of the identity map is not the ambient instance, so it is named.
+  exact Indep.setIntegral_eq_smul (m𝓧 := m₂) (X := id) h₁ (by rwa [MeasurableSpace.comap_id])
+    ⟨id, measurable_id'' h₂, .rfl⟩ hA hf.stronglyMeasurable_mk.aestronglyMeasurable
+
+/-- Let `m₁` and `m₂` be sub-σ-algebras of the ambient σ-algebra that are independent under `μ`,
+and let `m ≤ m₁`. Two integrable functions that are almost everywhere strongly `m₁`-measurable and
+have the same integral over every `m`-measurable set have the same integral over every
+`m ⊔ m₂`-measurable set. -/
+theorem setIntegral_eq_of_measurableSet_sup (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ ≤ mΩ)
+    (h₂ : m₂ ≤ mΩ) {f g : Ω → E} (hf : Integrable f μ) (hg : Integrable g μ)
+    (hfm : AEStronglyMeasurable[m₁] f μ) (hgm : AEStronglyMeasurable[m₁] g μ)
+    (hfg : ∀ s, MeasurableSet[m] s → ∫ x in s, f x ∂μ = ∫ x in s, g x ∂μ) {s : Set Ω}
+    (hs : MeasurableSet[m ⊔ m₂] s) : ∫ x in s, f x ∂μ = ∫ x in s, g x ∂μ := by
+  -- The integral of `f - g` over an intersection `t ∩ u` with `t` in `m` and `u` in `m₂`
+  -- factorises (`setIntegral_eq_smul_of_aestronglyMeasurable`) and so vanishes. These
+  -- intersections form a π-system generating `m ⊔ m₂`, so the Dynkin argument
+  -- `TauCeti.setIntegral_eq_zero_of_isPiSystem` extends the vanishing to all of `m ⊔ m₂`.
+  -- The difference `f - g` has vanishing integral over every event of `m`.
+  have hm0 (t : Set Ω) (ht : MeasurableSet[m] t) : ∫ x in t, (f - g) x ∂μ = 0 := by
+    simp only [Pi.sub_apply, integral_sub hf.integrableOn hg.integrableOn, hfg t ht, sub_self]
+  have hsup := TauCeti.setIntegral_eq_zero_of_isPiSystem (sup_le (hm.trans h₁) h₂)
+    (MeasurableSpace.sup_eq_generateFrom_inter_measurableSet m m₂)
+    (MeasurableSpace.isPiSystem_inter_measurableSet m m₂) (hf.sub hg)
+    (by rw [← setIntegral_univ]; exact hm0 _ MeasurableSet.univ) ?_ s hs
+  · simpa only [Pi.sub_apply, integral_sub hf.integrableOn hg.integrableOn, sub_eq_zero] using hsup
+  rintro _ ⟨t, u, ht, hu, rfl⟩
+  have htΩ : MeasurableSet t := h₁ t (hm t ht)
+  rw [Set.inter_comm, ← setIntegral_indicator htΩ,
+    h.symm.setIntegral_eq_smul_of_aestronglyMeasurable h₂ h₁ hu
+      ((hfm.sub hgm).indicator' (hm t ht)),
+    integral_indicator htΩ, hm0 t ht, smul_zero]
+
+end ProbabilityTheory.Indep

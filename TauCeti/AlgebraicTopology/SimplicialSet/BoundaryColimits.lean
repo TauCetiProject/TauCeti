@@ -39,7 +39,7 @@ This is the analogue for boundaries of Mathlib's description of horns in
 
 public section
 
-universe u
+universe u v
 
 namespace SSet
 
@@ -211,5 +211,28 @@ lemma map_const_yonedaEquiv_ι (l : Fin (n + 2)) (p : Fin (n + 1)) :
   rfl
 
 end boundary
+
+/-- A functor preserving the boundary multicoequalizer sends every boundary point to
+an image of one of its codimension-one faces. -/
+lemma exists_map_stdSimplex_boundary_ι_eq (F : SSet.{u} ⥤ Type v) {n : ℕ}
+    [PreservesColimit
+      (((boundary.multicoequalizerDiagram.{u} (n + 1)).multispanIndex.toLinearOrder.map
+        Subcomplex.toSSetFunctor).multispan) F]
+    (x : F.obj (∂Δ[n + 1] : SSet.{u})) :
+    ∃ (j : Fin (n + 2)) (z : F.obj (Δ[n] : SSet.{u})), F.map (boundary.ι j) z = x := by
+  let c := (boundary.multicoequalizerDiagram.{u} (n + 1)).multicofork.toLinearOrder.map
+    Subcomplex.toSSetFunctor
+  have hc := Multicofork.isColimitMapOfPreserves c F (boundary.isColimit.{u} (n + 1))
+  have h := (Types.isColimit_iff_coconeTypesIsColimit _).mp ⟨hc⟩
+  have hs := (Functor.CoconeTypes.isMulticoequalizer_iff
+    (d := (((boundary.multicoequalizerDiagram.{u} (n + 1)).multispanIndex.toLinearOrder.map
+      Subcomplex.toSSetFunctor).map F)) _).mp h
+  obtain ⟨j, y, hy⟩ := hs.2 x
+  dsimp only [MultispanShape.ofLinearOrder] at j
+  -- Normalize the right-hand object of the mapped multispan to its concrete face.
+  change F.obj (stdSimplex.face.{u} {j}ᶜ : SSet.{u}) at y
+  refine ⟨j, F.map (stdSimplex.faceSingletonComplIso j).inv y, ?_⟩
+  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, boundary.faceSingletonComplIso_inv_ι]
+  exact hy
 
 end SSet

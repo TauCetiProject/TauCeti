@@ -151,7 +151,7 @@ theorem convexHull_image_fixedPoints_prod [MulAction (G × G₂) (M × N)]
         convexHull ℝ (ν '' MulAction.fixedPoints G₂ N)) := by
   have he := e.toLinearMap.image_convexHull
     ((μ '' MulAction.fixedPoints G M) ×ˢ (ν '' MulAction.fixedPoints G₂ N))
-  rw [LinearEquiv.coe_coe] at he
+  rw [LinearEquiv.coe_toLinearMap] at he
   rw [image_fixedPoints_prod e hsmul, ← he, convexHull_prod]
 
 /-- **The convexity theorem passes to products.** If `μ(M) = conv μ(M^G)` and

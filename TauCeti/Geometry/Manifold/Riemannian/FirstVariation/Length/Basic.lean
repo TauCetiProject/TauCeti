@@ -98,7 +98,7 @@ theorem hasDerivAt_norm_curveVelocity {t : ℝ}
       (⟪alongCurve (leviCivitaConnection I M) (F 0) (variationField I F) t,
         curveVelocity I (F 0) t⟫_ℝ / ‖curveVelocity I (F 0) t‖) 0 := by
   have hd := (hasDerivAt_norm_sq_curveVelocity hf).sqrt (pow_ne_zero 2 (norm_ne_zero_iff.2 hγ))
-  simp only [Real.sqrt_sq (norm_nonneg _)] at hd
+  simp only [Real.sqrt_sq (norm_nonneg _), ← variationField_def] at hd
   convert hd using 1
   field_simp
 
@@ -152,7 +152,7 @@ theorem continuousAt_inner_alongCurve_variationField_curveVelocity {t : ℝ}
       ((hUV ⟨hs, hr⟩ : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 _ (s, r)).mdifferentiableAt two_ne_zero),
       real_inner_self_eq_norm_sq]
   have he := (hGd.congr_of_eventuallyEq heq).unique (hasDerivAt_norm_sq_curveVelocity hr')
-  simp only [he]
+  simp only [he, ← variationField_def]
   ring
 
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M]
@@ -210,17 +210,11 @@ theorem hasDerivAt_toReal_pathELength_of_curveVelocity_ne_zero {a b : ℝ} (hab 
         curveVelocity I (F 0) t⟫_ℝ / ‖curveVelocity I (F 0) t‖) 0 := by
   obtain ⟨W, hWo, hsub, hL, hlength⟩ :=
     exists_isOpen_contDiffOn_norm_curveVelocity (m := 1) (by norm_num) (by simp) hab hF hγ
-  -- differentiation under the integral sign
-  obtain ⟨_, hDLI⟩ := TauCeti.hasDerivAt_intervalIntegral_of_contDiffOn hWo hL hsub
-  refine (hDLI.congr_of_eventuallyEq hlength).congr_deriv
-    (intervalIntegral.integral_congr fun t ht ↦ ?_)
-  -- pointwise, the partial derivative of the speed in `s` is its transverse derivative
-  have hpath : HasDerivAt (fun s : ℝ ↦ (s, t)) ((1 : ℝ), (0 : ℝ)) 0 :=
-    (hasDerivAt_id' (x := (0 : ℝ))).prodMk (hasDerivAt_const (0 : ℝ) t)
-  have hLd := ((hL.differentiableOn one_ne_zero (0, t) (hsub ⟨rfl, ht⟩)).differentiableAt
-    (hWo.mem_nhds (hsub ⟨rfl, ht⟩))).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hpath
+  apply HasDerivAt.congr_of_eventuallyEq _ hlength
+  refine TauCeti.hasDerivAt_intervalIntegral_of_contDiffAt
+    (fun t ht ↦ hL.contDiffAt (hWo.mem_nhds (hsub ⟨rfl, ht⟩))) fun t ht ↦ ?_
   rw [uIcc_of_le hab] at ht
-  exact hLd.unique (hasDerivAt_norm_curveVelocity (hF t ht) (hγ t ht))
+  exact hasDerivAt_norm_curveVelocity (hF t ht) (hγ t ht)
 
 /-- **The first variation of length.** Let `F` be a two-parameter family which is `C²` at every
 point of `{0} × [a, b]`, whose central curve `γ = F 0` has constant speed `C > 0` on `[a, b]`.

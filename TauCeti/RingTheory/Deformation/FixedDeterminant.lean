@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.RingTheory.Deformation.Lift
 -- Non-public: the rank-one fact `M = scalar n (det M)` is used in proofs only.
@@ -179,12 +178,8 @@ conjugation preserves determinants, every representative then does. -/
 @[simp]
 theorem StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff {ρ : Lift ρbar A} :
     StrictClass.mk ρ ∈ (fixedDetStrictClassFunctor Λ ρbar χ).obj A ↔
-      ρ ∈ fixedDetLifts ρbar χ A := by
-  refine ⟨?_, fun hρ ↦ ⟨ρ, hρ, toStrictClass_app_apply Λ ρbar A ρ⟩⟩
-  rintro ⟨ρ', hρ', h⟩
-  obtain ⟨a, rfl⟩ :=
-    StrictClass.mk_eq_mk_iff.mp ((toStrictClass_app_apply Λ ρbar A ρ').symm.trans h)
-  exact (SubMulAction.smul_mem_iff' _ a).mpr hρ'
+      ρ ∈ fixedDetLifts ρbar χ A :=
+  StrictClass.mk_mem_image_toStrictClass_obj_iff fun a _ ↦ (fixedDetLifts ρbar χ A).smul_mem a
 
 /-- If `χ` does not reduce to the determinant of `ρbar`, the functor of strict classes with
 determinant `χ` is empty. -/

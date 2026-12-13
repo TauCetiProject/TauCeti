@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HigherOrder.Esti
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Invariance
 import TauCeti.Analysis.Calculus.ContDiff.Compactness
+import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Analysis.Sobolev.Local.ChainRule.Bound.Higher
 import TauCeti.Analysis.Sobolev.Local.Compactness.ContDiff
@@ -98,6 +99,12 @@ derivative, and a pointwise bound on compact sets bounds it in `Lᵖ` on sets of
   sequences of solutions with `C^ℓ`-bounded data.
 * `TauCeti.exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn`: a subsequence
   converges in `C^ℓ` on compact subsets to a solution of the limiting equation.
+* `forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn`:
+  when a locally uniform limit is given, the Sobolev bounds and derivative convergence hold for the
+  full sequence, and the limit is a `C^ℓ` solution of the limiting equation.
+* `TauCeti.forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiffOn`: the same
+  conclusions for data that are only `C^ℓ` on an open product `S ×ˢ T`, read through cutoffs `c`
+  and `d` that are the identity on `Ω` and on a compact set containing the values.
 * `TauCeti.exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn`: for smooth
   data converging in `C^∞`, a subsequence converges in `C^∞` on compact subsets to a smooth
   solution of the limiting equation.
@@ -182,49 +189,6 @@ theorem exists_eLpNormWkp_succ_le_of_isWeakCauchyRiemannOn {p : ℝ≥0} (hp : 2
 
 /-! ### Uniform estimates -/
 
-omit [FiniteDimensional ℝ V] in
-/-- Bounds for the `u n` in `W^{k,p}(W)`, for `W` with compact closure, bound the graphs
-`z ↦ (z, u n z)` in `W^{k,p}(W)`: their norms are at most that of `z ↦ (z, 0)` plus that of
-`u n`. -/
-private theorem exists_eLpNormWkp_graph_le [CompleteSpace V] {p : ℝ≥0∞} (hp : 1 ≤ p) (k : ℕ)
-    {W : Set ℂ} (hWc : IsCompact (closure W)) {u : ℕ → ℂ → V} {R : ℝ≥0}
-    (hR : ∀ n, eLpNormWkp p W k (u n) ≤ R) :
-    ∃ X : ℝ≥0, ∀ n, 1 + eLpNormWkp p W k (fun z => ((z, u n z) : ℂ × V)) ≤ X := by
-  set G₀ := eLpNormWkp p W k (fun z => ((z, 0) : ℂ × V))
-  have hG₀ : G₀ ≠ ∞ := ((contDiff_id.prodMk contDiff_const).memWkpLoc (U := univ) (k := k)
-    (p := p)).eLpNormWkp_ne_top_of_isCompact (subset_univ _) hWc |> ne_top_of_le_ne_top <|
-      eLpNormWkp_mono_set subset_closure
-  refine ⟨1 + G₀.toNNReal + R, fun n => ?_⟩
-  have h : (fun z => ((z, u n z) : ℂ × V)) =
-      (fun z => ((z, 0) : ℂ × V)) + fun z => ContinuousLinearMap.inr ℝ ℂ V (u n z) := by
-    funext z; simp
-  rw [h, ENNReal.coe_add, ENNReal.coe_add, ENNReal.coe_toNNReal hG₀, add_assoc]
-  exact add_le_add le_rfl ((eLpNormWkp_add_le hp).trans (add_le_add le_rfl
-    ((eLpNormWkp_clm_comp_le_of_norm_le_one _ (ContinuousLinearMap.norm_inr_le_one ℝ ℂ V)).trans
-      (hR n))))
-
-/-- **The frozen coefficients along a family of graphs.** For `W₁` with compact closure in `W`,
-`B` and `X`, one constant `C` bounds `‖g (z, u z)‖_{W^{m+1,p}(W₁)}` for every `g : ℂ × V → G` of
-class `C^{m+1}` whose derivatives of orders at most `m + 1` are bounded by `B` on a set `L`, and
-every `u` continuous on `W` whose graph over `W` lies in `L` and has `W^{m+1,p}(W)` size at most
-`X - 1`. This is `TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le` along graphs. -/
-private theorem exists_eLpNormWkp_comp_graph_le {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [FiniteDimensional ℝ G] {p : ℝ≥0} (hp : 2 < p) (m : ℕ) {W : Opens ℂ}
-    {W₁ : Set ℂ} (hW₁c : IsCompact (closure W₁)) (hW₁W : closure W₁ ⊆ W) (L : Set (ℂ × V))
-    (B : ℝ) (X : ℝ≥0) :
-    ∃ C : ℝ≥0, ∀ (g : ℂ × V → G) (u : ℂ → V), ContDiff ℝ (m + 1) g → ContinuousOn u W →
-      (∀ z ∈ W, (z, u z) ∈ L) → (∀ i ≤ m + 1, ∀ x ∈ L, ‖iteratedFDeriv ℝ i g x‖ ≤ B) →
-      1 + eLpNormWkp p W (m + 1) (fun z => ((z, u z) : ℂ × V)) ≤ X →
-      eLpNormWkp p W₁ (m + 1) (fun z => g (z, u z)) ≤ C := by
-  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_comp_le_of_norm_le (F := ℂ × V) (G := G) (Ω := W) hp
-    m B.toNNReal hW₁c hW₁W
-  refine ⟨C * X ^ (m + 1), fun g u hg hu hL hgB hX => (hC g univ _ isOpen_univ hg.contDiffOn
-    (continuousOn_id.prodMk hu) (mapsTo_univ _ _) fun z hz i hi =>
-      (hgB i hi _ (hL z hz)).trans (Real.le_coe_toNNReal B)).trans ?_⟩
-  push_cast
-  gcongr
-  exact hX
-
 /-- The step of the uniform estimates: bounds for the `u n` in `W^{m+1,p}` on every set with
 compact closure in `Ω` give bounds in `W^{m+2,p}`, for data of class `C^{m+1}` whose derivatives
 of orders at most `m + 1` are bounded on compact sets uniformly in `n`. -/
@@ -252,15 +216,13 @@ private theorem exists_eLpNormWkp_add_two_le {p : ℝ≥0} (hp : 2 < p) {m : ℕ
   obtain ⟨K', hK', hK'u⟩ := hK _ hWΩ hWc
   obtain ⟨BJ, hBJ⟩ := hBJ _ (hWc.prod hK')
   obtain ⟨Bη, hBη⟩ := hBη _ (hWc.prod hK')
-  -- The graphs `z ↦ (z, u n z)` are bounded in `W^{m+1,p}(W)` and take values in
-  -- `closure W ×ˢ K'`, where the derivatives of the data are bounded.
-  obtain ⟨X, hX⟩ := exists_eLpNormWkp_graph_le (by exact_mod_cast (one_lt_two.trans hp).le)
-    (m + 1) hWc hR
+  -- The data derivatives are bounded on the compact set containing all the graphs.
   have hgB (n : ℕ) (z : ℂ) (hz : z ∈ W) : (z, u n z) ∈ closure (W : Set ℂ) ×ˢ K' :=
     ⟨subset_closure hz, hK'u n (subset_closure hz)⟩
-  obtain ⟨CJ, hCJ⟩ := exists_eLpNormWkp_comp_graph_le (V := V) (G := V →L[ℝ] V) hp m hW₁c hW₁W _
-    BJ X
-  obtain ⟨Cη, hCη⟩ := exists_eLpNormWkp_comp_graph_le (V := V) (G := V) hp m hW₁c hW₁W _ Bη X
+  obtain ⟨CJ, hCJ⟩ := exists_eLpNormWkp_comp_graph_le (V := V) (G := V →L[ℝ] V)
+    hp m hWc hW₁c hW₁W BJ.toNNReal R
+  obtain ⟨Cη, hCη⟩ := exists_eLpNormWkp_comp_graph_le (V := V) (G := V)
+    hp m hWc hW₁c hW₁W Bη.toNNReal R
   set M : ℝ≥0 := CJ + Cη
   obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_le_of_isWeakCauchyRiemannOn (V := V) hp (m + 1) hUc
     hUW₁ M
@@ -268,9 +230,13 @@ private theorem exists_eLpNormWkp_add_two_le {p : ℝ≥0} (hp : 2 < p) {m : ℕ
   -- The frozen coefficients are bounded in `W^{m+1,p}(W₁)` by `M`.
   have huW := (hu n).continuousOn.mono hWle
   have hA : eLpNormWkp p W₁ (m + 1) (fun z => J n z (u n z)) ≤ M :=
-    (hCJ _ _ (hJ n) huW (hgB n) (hBJ n) (hX n)).trans (by simp [M])
+    (hCJ _ univ _ isOpen_univ (hJ n).contDiffOn huW (fun _ _ => mem_univ _)
+      (fun z hz i hi => (hBJ n i hi _ (hgB n z hz)).trans (Real.le_coe_toNNReal BJ))
+      (hR n)).trans (by simp [M])
   have hf : eLpNormWkp p W₁ (m + 1) (fun z => η n z (u n z)) ≤ M :=
-    (hCη _ _ (hη n) huW (hgB n) (hBη n) (hX n)).trans (by simp [M])
+    (hCη _ univ _ isOpen_univ (hη n).contDiffOn huW (fun _ _ => mem_univ _)
+      (fun z hz i hi => (hBη n i hi _ (hgB n z hz)).trans (Real.le_coe_toNNReal Bη))
+      (hR n)).trans (by simp [M])
   have hsol : IsWeakCauchyRiemannOn p W₁ (fun z _ => J n z (u n z)) (fun z _ => η n z (u n z))
       (u n) := (isWeakCauchyRiemannOn_congr_ae (J' := fun z _ => J n z (u n z))
         (η' := fun z _ => η n z (u n z)) (.of_forall fun _ => rfl)
@@ -281,18 +247,6 @@ private theorem exists_eLpNormWkp_add_two_le {p : ℝ≥0} (hp : 2 < p) {m : ℕ
   push_cast
   gcongr
   exact eLpNorm_le_eLpNormWkp.trans ((eLpNormWkp_mono_set hW₁le).trans (hR n))
-
-/-- On a set `W` of finite measure, one constant bounds the `Lᵖ(W)` norms of all maps whose norm
-is at most `r` almost everywhere on `W`: `volume W ^ (1 / p) * r` will do. -/
-private theorem exists_eLpNorm_le_of_ae_norm_le {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
-    {W : Set ℂ} (hW : volume W ≠ ∞) (r : ℝ) :
-    ∃ c : ℝ≥0, ∀ f : ℂ → E, AEStronglyMeasurable f (volume.restrict W) →
-      (∀ᵐ z ∂volume.restrict W, ‖f z‖ ≤ r) → eLpNorm f p (volume.restrict W) ≤ c := by
-  have hA : volume W ^ p.toReal⁻¹ * ENNReal.ofReal r ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hW) ENNReal.ofReal_ne_top
-  refine ⟨(volume W ^ p.toReal⁻¹ * ENNReal.ofReal r).toNNReal, fun f hf hfr => ?_⟩
-  rw [ENNReal.coe_toNNReal hA]
-  simpa [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound (p := p) hf hfr
 
 omit [FiniteDimensional ℝ V] in
 /-- The base of the uniform estimates: images of compact sets in one compact set and bounds for
@@ -308,7 +262,7 @@ private theorem exists_eLpNormWkp_one_le {p : ℝ≥0∞} {u : ℕ → ℂ → V
   obtain ⟨K', hK', hK'u⟩ := hK _ hWΩ hWc
   obtain ⟨r, hr⟩ := hK'.isBounded.exists_norm_le
   obtain ⟨c, hc⟩ := hd W hWc hWΩ
-  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (E := V) (p := p)
+  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := V) (p := p)
     ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne r
   refine ⟨c₀ + c, fun n => ?_⟩
   obtain ⟨D, hD, hDc⟩ := hc n
@@ -362,21 +316,6 @@ theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn {p : ℝ≥0∞} (hp : 2 <
       (ih (by omega)) hUc hUΩ
 
 /-! ### Compactness -/
-
-/-- Bounds for the `u n` in `W^{k,p}(W)` bound their coordinates in a basis in the space
-`Wkp volume W p k`, uniformly in `n`. -/
-private theorem exists_forall_wkp_repr_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ} {W : Opens ℂ}
-    {ι : Type*} (b : Module.Basis ι ℝ V) (i : ι) {u : ℕ → ℂ → V} {R : ℝ≥0}
-    (hR : ∀ n, eLpNormWkp p W k (u n) ≤ R) :
-    ∃ R' : ℝ, ∀ n, ∃ y : Wkp volume W p k,
-      ‖y‖ ≤ R' ∧ Wkp.value k y =ᵐ[volume.restrict W] fun z => b.repr (u n z) i := by
-  let c : V →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
-  have hcR : ‖c‖ₑ * (R : ℝ≥0∞) ≠ ∞ := ENNReal.mul_ne_top eNorm_ne_top ENNReal.coe_ne_top
-  refine ⟨(‖c‖ₑ * R).toReal, fun n => ?_⟩
-  have hcn : eLpNormWkp p W k (fun z => c (u n z)) ≤ ‖c‖ₑ * R :=
-    (eLpNormWkp_clm_comp_le c).trans (by gcongr; exact hR n)
-  obtain ⟨y, hy, hyn⟩ := exists_wkp_norm_le_eLpNormWkp (ne_top_of_le_ne_top hcR hcn)
-  exact ⟨y, (ENNReal.ofReal_le_iff_le_toReal hcR).1 (hyn.trans hcn), by simpa [c] using hy⟩
 
 omit [FiniteDimensional ℝ V] in
 /-- If the derivatives of order `0` of continuous maps `g n` converge locally uniformly to those
@@ -435,7 +374,7 @@ private theorem exists_subseq_tendstoLocallyUniformlyOn_iteratedFDeriv {p : ℝ�
   obtain ⟨φ, hφ, v, -, hv, hconv⟩ :=
     (Module.finBasis ℝ V).exists_subseq_memWkpLoc_tendstoLocallyUniformlyOn_iteratedFDeriv hp
       fun W hWc hWΩ i => (exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn hp hp' hJ hη hBJ hBη hJ2 hu
-        hK hd hWc hWΩ).elim fun _ hR => exists_forall_wkp_repr_le _ i hR
+        hK hd hWc hWΩ).elim fun _ hR => (Module.finBasis ℝ V).exists_forall_wkp_repr_le i hR
   exact ⟨φ, v, hφ, hv, hconv u (fun n => (hu n).continuousOn) fun n => .rfl⟩
 
 /-- **Compactness for the nonlinear Cauchy–Riemann equation** (McDuff–Salamon, Theorem B.4.2
@@ -474,15 +413,9 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn {p : �
   -- coordinates of a basis, they are bounds in the spaces `Wkp`.
   have hdq (W : Opens ℂ) (hWc : IsCompact (closure (W : Set ℂ)))
       (hWΩ : closure (W : Set ℂ) ⊆ Ω) : ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
-        eLpNorm D (min p 3) (volume.restrict W) ≤ c := by
-    obtain ⟨c, hc⟩ := hd W hWc hWΩ
-    have : IsFiniteMeasure (volume.restrict (W : Set ℂ)) := isFiniteMeasure_restrict.2
+        eLpNorm D (min p 3) (volume.restrict W) ≤ c :=
+    (hd W hWc hWΩ).elim fun _ => exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le (min_le_left p 3)
       ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne
-    obtain ⟨c', hc'⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
-      (μ := volume.restrict (W : Set ℂ)) (E := ℂ →L[ℝ] V) (min_le_left p 3)
-    refine ⟨c' * c, fun n => ?_⟩
-    obtain ⟨D, hD, hDc⟩ := hc n
-    exact ⟨D, hD, (hc' D).trans (by push_cast; gcongr)⟩
   obtain ⟨φ, v, hφ, hv, hconv⟩ := exists_subseq_tendstoLocallyUniformlyOn_iteratedFDeriv hq hq'
     hJ hη (fun _ => exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hJ hJt)
     (fun _ => exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hη hηt) hJ2
@@ -620,7 +553,7 @@ theorem exists_forall_hasWeakFDerivOn_eLpNorm_le_of_norm_fderiv_le [CompleteSpac
     ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
       eLpNorm D p (volume.restrict W) ≤ c := by
   obtain ⟨C, hC⟩ := hC _ hWΩ hWc
-  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (E := ℂ →L[ℝ] V) (p := p)
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := ℂ →L[ℝ] V) (p := p)
     ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne C
   have huW (n : ℕ) : ContDiffOn ℝ 1 (u n) W := (hu n).mono (subset_closure.trans hWΩ)
   exact ⟨c, fun n => ⟨fderiv ℝ (u n), (huW n).hasWeakFDerivOn_fderiv, hc _
@@ -656,6 +589,132 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_norm
       (contDiffOn_of_isWeakCauchyRiemannOn hp (ℓ := ℓ) isOpen_univ (hJ n).contDiffOn
         (hη n).contDiffOn (fun _ _ => mem_univ _) (hJ2 n) (hu n)).of_le
         (by exact_mod_cast hℓ)) hC)
+
+/-- **Full-sequence convergence to a given limit.** Let `2 < p < ∞` and `1 ≤ ℓ`, let the data
+`J n`, `η n` be `C^ℓ` and converge in `C^ℓ` to `J₀`, `η₀`, and let the solutions `u n` of
+`∂ₛu + J n ∂ₜu = η n` on `Ω` stay in compact sets over compact subsets of `Ω` and have weak
+derivatives uniformly bounded in `Lᵖ` on relatively compact open subsets. If the `u n` converge
+locally uniformly on `Ω` to `v`, then the whole sequence is bounded in `W^(ℓ+1,p)` on every set
+with compact closure in `Ω`, `v` is `C^ℓ` on `Ω` and solves the limiting equation
+`∂ₛv + J₀ ∂ₜv = η₀`, and the derivatives of the `u n` through order `ℓ` converge locally
+uniformly on `Ω` to those of `v`. -/
+theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn
+    {Ω : Opens ℂ} {p : ℝ≥0∞} (hp : 2 < p) (hp' : p ≠ ⊤) {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
+    {J : ℕ → ℂ → V → V →L[ℝ] V} {η : ℕ → ℂ → V → V}
+    {J₀ : ℂ → V → V →L[ℝ] V} {η₀ : ℂ → V → V} {u : ℕ → ℂ → V} {v : ℂ → V}
+    (hJ : ∀ n, ContDiff ℝ ℓ (fun z : ℂ × V ↦ J n z.1 z.2))
+    (hη : ∀ n, ContDiff ℝ ℓ (fun z : ℂ × V ↦ η n z.1 z.2))
+    (hJt : ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformly
+      (fun n ↦ iteratedFDeriv ℝ k (fun z : ℂ × V ↦ J n z.1 z.2))
+      (iteratedFDeriv ℝ k (fun z : ℂ × V ↦ J₀ z.1 z.2)) atTop)
+    (hηt : ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformly
+      (fun n ↦ iteratedFDeriv ℝ k (fun z : ℂ × V ↦ η n z.1 z.2))
+      (iteratedFDeriv ℝ k (fun z : ℂ × V ↦ η₀ z.1 z.2)) atTop)
+    (hJ2 : ∀ n, ∀ᵐ z ∂volume.restrict Ω, J n z (u n z) * J n z (u n z) = -1)
+    (hu : ∀ n, IsWeakCauchyRiemannOn p Ω (J n) (η n) (u n))
+    (hK : ∀ Q ⊆ (Ω : Set ℂ), IsCompact Q → ∃ K : Set V, IsCompact K ∧ ∀ n, MapsTo (u n) Q K)
+    (hD : ∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
+      ∃ B : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
+        eLpNorm D p (volume.restrict W) ≤ B)
+    (hv : TendstoLocallyUniformlyOn u v atTop Ω) :
+    (∀ W : Set ℂ, IsCompact (closure W) → closure W ⊆ Ω →
+      ∃ B : ℝ≥0, ∀ n, eLpNormWkp p W (ℓ + 1) (u n) ≤ B) ∧
+    ContDiffOn ℝ ℓ v Ω ∧ IsWeakCauchyRiemannOn p Ω J₀ η₀ v ∧
+      ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
+        (fun n ↦ iteratedFDeriv ℝ k (u n)) (iteratedFDeriv ℝ k v) atTop Ω := by
+  refine ⟨fun W hWc hWΩ ↦ exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn hp hp' hJ hη
+    (fun _ ↦ exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hJ
+      fun k hk ↦ hJt k (by exact_mod_cast hk))
+    (fun _ ↦ exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hη
+      fun k hk ↦ hηt k (by exact_mod_cast hk)) hJ2 hu hK hD hWc hWΩ, ?_⟩
+  have hsub (ψ : ℕ → ℕ) (hψ : StrictMono ψ) :
+      ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ContDiffOn ℝ ℓ v Ω ∧
+        IsWeakCauchyRiemannOn p Ω J₀ η₀ v ∧
+        ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
+          (fun n ↦ iteratedFDeriv ℝ k (u (ψ (ψ' n)))) (iteratedFDeriv ℝ k v) atTop Ω := by
+    obtain ⟨ψ', w, hψ', hw, hwsol, hwconv⟩ :=
+      exists_subseq_forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn
+        hp (by exact_mod_cast hℓ) (fun n ↦ hJ (ψ n)) (fun n ↦ hη (ψ n))
+        (fun k hk ↦ (hJt k hk).comp_tendsto hψ.tendsto_atTop)
+        (fun k hk ↦ (hηt k hk).comp_tendsto hψ.tendsto_atTop)
+        (fun n ↦ hJ2 (ψ n)) (fun n ↦ hu (ψ n))
+        (fun Q hQ hQc ↦ (hK Q hQ hQc).imp fun _ h ↦ ⟨h.1, fun n ↦ h.2 (ψ n)⟩)
+        fun W hWc hWΩ ↦ (hD W hWc hWΩ).imp fun _ h ↦ fun n ↦ h (ψ n)
+    have heq : EqOn w v Ω :=
+      (tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff.1 (hwconv 0 (by simp))).unique
+        (hv.comp_tendsto (hψ.comp hψ').tendsto_atTop)
+    refine ⟨ψ', hψ', hw.congr heq.symm, hwsol.congr heq, fun k hk ↦ ?_⟩
+    exact (hwconv k hk).congr_right fun z hz ↦
+      ((eventuallyEq_of_mem (Ω.isOpen.mem_nhds hz) heq).iteratedFDeriv ℝ k).eq_of_nhds
+  obtain ⟨_, -, hv, hvsol, -⟩ := hsub id strictMono_id
+  exact ⟨hv, hvsol, fun k hk ↦ tendstoLocallyUniformlyOn_of_forall_exists_subseq Ω.isOpen
+    fun ψ hψ ↦ (hsub ψ hψ).imp fun _ h ↦ ⟨h.1, h.2.2.2 k hk⟩⟩
+
+/-- **Full-sequence convergence for data on an open product.** This is
+`forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn` for
+data `F n`, `G n` that are `C^ℓ` only on an open product `S ×ˢ T` and converge in `C^ℓ` there to
+`F₀`, `G₀`, with `F n z (u n z)` almost everywhere a complex structure on `Ω`. The solutions
+`u n` take values in a compact `K` over `Ω`, and on each open set with compact closure in `Ω` the
+weak derivatives of the `u n` are bounded in `Lᵖ` uniformly in `n`. `C^ℓ` maps `c : ℂ → S` and
+`d : V → T` that are the identity on `Ω` and on `K` extend the data to all of `ℂ × V` without
+changing the equations on `Ω`. The conclusions are those of the global-data version: uniform
+`W^(ℓ+1,p)` bounds on sets with compact closure in `Ω`, `C^ℓ` regularity of `v` and the limiting
+equation on `Ω`, and locally uniform convergence on `Ω` of the derivatives through order `ℓ`. -/
+theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiffOn
+    {p : ℝ≥0∞} (hp : 2 < p) (hp' : p ≠ ⊤) {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
+    {S : Set ℂ} (hS : IsOpen S) {T : Set V} (hT : IsOpen T)
+    {F : ℕ → ℂ → V → V →L[ℝ] V} {G : ℕ → ℂ → V → V}
+    {F₀ : ℂ → V → V →L[ℝ] V} {G₀ : ℂ → V → V}
+    (hF : ∀ n, ContDiffOn ℝ ℓ (fun z : ℂ × V ↦ F n z.1 z.2) (S ×ˢ T))
+    (hG : ∀ n, ContDiffOn ℝ ℓ (fun z : ℂ × V ↦ G n z.1 z.2) (S ×ˢ T))
+    (hF₀ : ContDiffOn ℝ ℓ (fun z : ℂ × V ↦ F₀ z.1 z.2) (S ×ˢ T))
+    (hG₀ : ContDiffOn ℝ ℓ (fun z : ℂ × V ↦ G₀ z.1 z.2) (S ×ˢ T))
+    (hFt : ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
+      (fun n ↦ iteratedFDeriv ℝ k fun z : ℂ × V ↦ F n z.1 z.2)
+      (iteratedFDeriv ℝ k fun z : ℂ × V ↦ F₀ z.1 z.2) atTop (S ×ˢ T))
+    (hGt : ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
+      (fun n ↦ iteratedFDeriv ℝ k fun z : ℂ × V ↦ G n z.1 z.2)
+      (iteratedFDeriv ℝ k fun z : ℂ × V ↦ G₀ z.1 z.2) atTop (S ×ˢ T))
+    {Ω : Opens ℂ} {K : Set V} (hK : IsCompact K) {u : ℕ → ℂ → V} {v : ℂ → V}
+    (hF2 : ∀ n, ∀ᵐ z ∂volume.restrict Ω, F n z (u n z) * F n z (u n z) = -1)
+    (hKmaps : ∀ n, MapsTo (u n) Ω K)
+    (hu : ∀ n, IsWeakCauchyRiemannOn p Ω (F n) (G n) (u n))
+    (hD : ∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
+      ∃ B : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
+        eLpNorm D p (volume.restrict W) ≤ B)
+    (hconv : TendstoLocallyUniformlyOn u v atTop Ω)
+    {c : ℂ → ℂ} (hc : ContDiff ℝ ℓ c) (hcS : MapsTo c univ S) (hcId : EqOn c id Ω)
+    {d : V → V} (hd : ContDiff ℝ ℓ d) (hdT : MapsTo d univ T) (hdId : EqOn d id K) :
+    (∀ W : Set ℂ, IsCompact (closure W) → closure W ⊆ Ω →
+      ∃ B : ℝ≥0, ∀ n, eLpNormWkp p W (ℓ + 1) (u n) ≤ B) ∧
+    ContDiffOn ℝ ℓ v Ω ∧ IsWeakCauchyRiemannOn p Ω F₀ G₀ v ∧
+      ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
+        (fun n ↦ iteratedFDeriv ℝ k (u n)) (iteratedFDeriv ℝ k v) atTop Ω := by
+  have hcd : ContDiff ℝ ℓ (Prod.map c d) := hc.prodMap hd
+  have hcdST : MapsTo (Prod.map c d) univ (S ×ˢ T) :=
+    fun z _ ↦ ⟨hcS (mem_univ z.1), hdT (mem_univ z.2)⟩
+  have hcdST' (z : ℂ × V) : Prod.map c d z ∈ S ×ˢ T := hcdST (mem_univ z)
+  have hFc (n : ℕ) := (hF n).comp_contDiff hcd hcdST'
+  have hGc (n : ℕ) := (hG n).comp_contDiff hcd hcdST'
+  have hFct := tendstoLocallyUniformly_iteratedFDeriv_comp (hS.prod hT) hF hF₀ hcd hcdST hFt
+  have hGct := tendstoLocallyUniformly_iteratedFDeriv_comp (hS.prod hT) hG hG₀ hcd hcdST hGt
+  have hu' (n : ℕ) : IsWeakCauchyRiemannOn p Ω (fun z w ↦ F n (c z) (d w))
+      (fun z w ↦ G n (c z) (d w)) (u n) :=
+    (isWeakCauchyRiemannOn_comp_eqOn_id_iff hcId fun _ hz ↦ hdId (hKmaps n hz)).2 (hu n)
+  have hvK : MapsTo v Ω K := fun z hz ↦
+    hK.isClosed.mem_of_tendsto (hconv.tendsto_at hz) (Eventually.of_forall fun n ↦ hKmaps n hz)
+  obtain ⟨hBd, hv, hvsol, ht⟩ :=
+    forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn
+    hp hp' hℓ (u := u) (v := v)
+    (J := fun n z w ↦ F n (c z) (d w)) (η := fun n z w ↦ G n (c z) (d w))
+    (J₀ := fun z w ↦ F₀ (c z) (d w)) (η₀ := fun z w ↦ G₀ (c z) (d w))
+    hFc hGc hFct hGct
+    (fun n ↦ by
+      filter_upwards [hF2 n, ae_restrict_mem Ω.isOpen.measurableSet] with z hz hzΩ
+      simpa only [hcId hzΩ, hdId (hKmaps n hzΩ), id] using hz)
+    hu' (fun _ hQ _ ↦ ⟨K, hK, fun n ↦ (hKmaps n).mono_left hQ⟩) hD hconv
+  exact ⟨hBd, hv, (isWeakCauchyRiemannOn_comp_eqOn_id_iff hcId
+    fun _ hz ↦ hdId (hvK hz)).1 hvsol, ht⟩
 
 /-- **Compactness under gradient bounds** (McDuff–Salamon, Theorem 4.1.1, planar case). Let
 `p > 2`, possibly `p = ∞`. Let `J n` and `η n` be smooth jointly in `(z, x)`, converging to `J₀`

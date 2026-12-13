@@ -548,7 +548,7 @@ def unramifiedQuotientEquivZHat : unramifiedQuotient K ≃ₜ* zHat.{u} :=
 `K^{ur}`, followed by the identification `Gal(K^{ur}/K) ≃ₜ* ℤ̂` sending arithmetic Frobenius to
 `zHat.gen`. -/
 def unramifiedZHatHom : Field.absoluteGaloisGroup K →ₜ* zHat.{u} :=
-  (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K) : _ →ₜ* _).comp
+  (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).toContinuousMonoidHom.comp
     ⟨restrictMaximalUnramifiedHom K, continuous_restrictMaximalUnramifiedHom K⟩
 
 variable {K}
@@ -627,7 +627,7 @@ theorem exists_eq_comp_unramifiedZHatHom {M : Type*} [Monoid M] [TopologicalSpac
     ∃ ψ : zHat.{u} →ₜ* M, χ = ψ.comp (unramifiedZHatHom K) := by
   refine ⟨(ContinuousMonoidHom.quotientLift χ (inertiaSubgroup K)
     fun σ hσ ↦ MonoidHom.mem_ker.2 (hχ σ hσ)).comp
-    ((unramifiedQuotientEquivZHat K).symm : zHat.{u} →ₜ* unramifiedQuotient K), ?_⟩
+    ((unramifiedQuotientEquivZHat K).symm).toContinuousMonoidHom, ?_⟩
   ext σ
   simp [unramifiedDegree_apply]
 

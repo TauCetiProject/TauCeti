@@ -21,10 +21,10 @@ composing with the projection `Tᶜ(N) ⟶ N` onto single letters.  As a bijecti
 `LinearMap.IsConilpotent.coalgHomEquiv`.
 
 That a coalgebra morphism is *determined* by its Taylor components is an induction along the
-conilpotence filtration, exactly as for coderivations.  That *every* family `f` of components
-occurs is the Taylor expansion `coalgHom f`, which sends a word `x₁ ⋯ xₙ` to the sum, over all
-ways of cutting it into consecutive nonempty blocks `B₁ ⋯ B_k`, of the word
-`f(B₁) ⋯ f(B_k)`.  It is built recursively by splitting off the first block,
+conilpotence filtration.  That *every* family `f` of components occurs is the Taylor expansion
+`coalgHom f`, which sends a word `x₁ ⋯ xₙ` to the sum, over all ways of cutting it into
+consecutive nonempty blocks `B₁ ⋯ B_k`, of the word `f(B₁) ⋯ f(B_k)`.  It is built recursively
+by splitting off the first block,
 `coalgHom f (x₁ ⋯ xₙ) = f(x₁ ⋯ xₙ) + ∑_{0 < d < n} f(x₁ ⋯ x_d) · coalgHom f (x_{d+1} ⋯ xₙ)`,
 where `·` prepends a letter to a word (`ReducedTensorWords.prepend`).  Deconcatenating a
 prepended word either separates the new letter or cuts the remaining word, which is what makes the
@@ -388,8 +388,8 @@ theorem IsCoalgHom.linearEquiv_symm {e : ReducedTensorWords R M ≃ₗ[R] Reduce
   rw [isCoalgHom_iff]
   refine LinearMap.ext fun w ↦ ?_
   have h := he.deconcatenation_apply (e.symm w)
-  rw [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, h,
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
     ← LinearMap.comp_apply (TensorProduct.map _ _),
     ← TensorProduct.map_comp, LinearEquiv.symm_comp, TensorProduct.map_id, LinearMap.id_apply]
 
@@ -401,10 +401,11 @@ theorem IsCoalgHom.letter_comp_comp_ofLetter_bijective
   refine Function.bijective_iff_has_inverse.2
     ⟨letter R M ∘ₗ e.symm.toLinearMap ∘ₗ ofLetter R N, fun a ↦ ?_, fun b ↦ ?_⟩
   · simp only [LinearMap.comp_apply]
-    rw [← he.apply_ofLetter, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    rw [← he.apply_ofLetter, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, letter_ofLetter]
   · simp only [LinearMap.comp_apply]
-    rw [← he.linearEquiv_symm.apply_ofLetter, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    rw [← he.linearEquiv_symm.apply_ofLetter, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, letter_ofLetter]
 
 /-- Correcting a coalgebra morphism with bijective arity-one component by the letterwise inverse
@@ -416,7 +417,7 @@ theorem IsCoalgHom.map_symm_comp_comp_ofLetter
         ofLetter R M = ofLetter R M := by
   refine LinearMap.ext fun a ↦ ?_
   simp only [LinearMap.comp_apply]
-  rw [hF.apply_ofLetter, map_ofLetter, LinearEquiv.coe_coe]
+  rw [hF.apply_ofLetter, map_ofLetter, LinearEquiv.coe_toLinearMap]
   exact congrArg (ofLetter R M) ((LinearEquiv.ofBijective _ hf).symm_apply_apply a)
 
 end Filtration

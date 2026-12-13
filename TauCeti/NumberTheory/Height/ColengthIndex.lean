@@ -15,10 +15,16 @@ At each prime-adic embedding, a colength witness supplies a change of generators
 integral entries. If its determinant divides a power of the prime, its norm is at least
 the norm of that power: the complementary factor is a local integer. A bound on all
 finite subtotals of the logarithmic losses therefore bounds the index of the family.
+For a union of linear images, the local witnesses pass through the maps and the index
+bound adds one charge per element of the indexing finset, not per chosen vector.
 
-The statement is the colength-to-index comparison `New.TwistedLattice.indexLe_of_colengthDvd`
+The basic comparison is `New.TwistedLattice.indexLe_of_colengthDvd`
 in `New/Reduction/Lattices/TwistedLattice.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
-at `72fead102f663d5c7a407964a13dc0cf9d977207`.
+at `72fead102f663d5c7a407964a13dc0cf9d977207`. The finite-image bound follows the single-translate
+and union arguments `New.Data.indexLe_of_mem_image_normalizedPoincare` and
+`New.Data.indexLe_normalizedPoincare` in [the same revision of `ShortAndEnough.lean`][short-proof].
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/ShortAndEnough.lean
 -/
 
 public section
@@ -56,5 +62,30 @@ theorem indexLe_of_colengthDvd {V I : Type*} [AddCommMonoid V] [Module ℂ V]
     _ ≤ ‖ι.iso (A.det : ℂ)‖ := by
       rw [Subring.coe_mul, map_mul, norm_mul]
       exact mul_le_of_le_one_right (norm_nonneg _) (mem_integers.mp a.property)
+
+/-- For each `k ∈ S` and each prime-adic embedding, suppose a submodule containing `A k`
+has colength dividing `p ^ j` for the pullback of the target integral submodule along `f k`,
+with `j ≤ e k p`. If every finite prime subtotal of `(e k p) * log p` is at most `d k`,
+then any finite family from the union of the images `f k '' A k` has index at most the sum
+of `d k` over `S`. Each index `k ∈ S` is charged once, even if some images coincide. -/
+theorem indexLe_of_mem_biUnion_image_of_colengthDvd
+    {U V I κ : Type*} [AddCommMonoid U] [Module ℂ U] [AddCommMonoid V] [Module ℂ V]
+    [Fintype I] [DecidableEq I] {L : (ι : PrimePadicIso) → Submodule ι.integers V}
+    {A : κ → Set U} {y : I → V} (S : Finset κ) (f : κ → U →ₗ[ℂ] V)
+    (e : κ → ℕ → ℝ≥0) {d : κ → ℝ}
+    (hbudget : ∀ k ∈ S, ∀ T : Finset ℕ, (∀ p ∈ T, p.Prime) →
+      ∑ p ∈ T, (e k p : ℝ) * Real.log p ≤ d k)
+    (hlocal : ∀ k ∈ S, ∀ ι : PrimePadicIso, ∃ M : Submodule ι.integers U, A k ⊆ M ∧
+      ∃ j : ℕ, (j : ℝ) ≤ e k ι.prime ∧
+        M.ColengthDvd ((L ι).comap ((f k).restrictScalars ι.integers)) ((ι.prime : ι.integers) ^ j))
+    (hy : ∀ i, y i ∈ ⋃ k ∈ S, f k '' A k) : IndexLe L y (∑ k ∈ S, d k) := by
+  refine indexLe_of_mem_biUnion S (A := fun k ↦ f k '' A k) ?_ hy
+  intro k hk J _ _ z hz
+  refine indexLe_of_colengthDvd (e k) (hbudget k hk) fun ι ↦ ?_
+  obtain ⟨M, hA, j, hj, hcol⟩ := hlocal k hk ι
+  let F := (f k).restrictScalars ι.integers
+  refine ⟨M.map F, fun i ↦ ?_, j, hj, hcol.map F le_sup_left (Submodule.map_comap_le _ _)⟩
+  rw [← SetLike.mem_coe, Submodule.map_coe]
+  simpa only [F, LinearMap.coe_restrictScalars] using Set.image_mono hA (hz i)
 
 end TauCeti.PrimePadicIso

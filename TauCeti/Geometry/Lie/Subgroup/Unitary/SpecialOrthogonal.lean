@@ -133,7 +133,8 @@ theorem mvfderiv_specialOrthogonalGroup_val_mem_so
   have hval : MDifferentiableAt (Unitary.model (Matrix n n ℝ)) 𝓘(ℝ, Matrix n n ℝ)
       (Subtype.val : unitary (Matrix n n ℝ) → Matrix n n ℝ) 1 :=
     Unitary.contMDiff_val.mdifferentiableAt (by simp)
-  rw [hcomp, mvfderiv_apply_eq_mfderiv_apply, mfderiv_comp_of_eq hval hι (map_one ι)]
+  rw [hcomp, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_comp_of_eq hval hι (map_one ι)]
   exact (Matrix.mem_so_iff_mem_skewAdjoint _).2
     (Unitary.tangentSpaceCastModel_mfderiv_val_mem_skewAdjoint _)
 
@@ -192,7 +193,8 @@ private theorem surjective_specialOrthogonalLieAlgebraMap :
       ∀ v, mfderiv (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ) Subtype.val e v =
         (specialOrthogonalLieAlgebraMap n v : Matrix n n ℝ) := by
     rintro e rfl v
-    rw [coe_specialOrthogonalLieAlgebraMap_apply, mvfderiv_apply_eq_mfderiv_apply]
+    rw [coe_specialOrthogonalLieAlgebraMap_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply]
   refine ⟨mfderiv 𝓘(ℝ) (Matrix.specialUnitaryGroup.model n ℝ) γ 0 (1 : ℝ), Subtype.ext ?_⟩
   rw [← h2 _ hγ0]
   -- Both sides of `h1` evaluate by definition: `(L ∘ M) 1 = L (M 1)` and `(t ↦ t • A) 1 = 1 • A`.
@@ -217,7 +219,9 @@ private theorem groupLieAlgebraMap_toUnitsSmoothHom
       (Units.val : (Matrix n n ℝ)ˣ → Matrix n n ℝ) ∘
         Matrix.specialUnitaryGroup.toUnitsSmoothHom n ℝ :=
     funext fun g ↦ (Matrix.specialUnitaryGroup.val_toUnitsSmoothHom_apply g).symm
-  rw [coe_specialOrthogonalLieAlgebraMap_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
+  rw [coe_specialOrthogonalLieAlgebraMap_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply,
+    hcomp,
     mfderiv_comp 1 ((Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt) hφ,
     (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv, MonoidHom.groupLieAlgebraMap_apply]
   -- What is left is `id (dφ ξ) = dφ ξ`, both sides read in `Matrix n n ℝ`, which is the tangent
@@ -313,7 +317,7 @@ theorem coadjointRepresentation_comp_specialOrthogonalLieAlgebraEquiv
       specialOrthogonalCoadjointRepresentation n ℝ g ν ∘ₗ
         (specialOrthogonalLieAlgebraEquiv n).toLinearEquiv.toLinearMap := by
   ext ξ
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     Lie.coadjointRepresentation_apply, specialOrthogonalCoadjointRepresentation_apply_apply]
   rw [← Lie.adjointRepresentation_apply, specialOrthogonalLieAlgebraEquiv_adjointRepresentation]
 
@@ -355,7 +359,7 @@ theorem specialOrthogonalThreeDualEquiv_apply_eq_comp (m : Fin 3 → ℝ) :
         (specialOrthogonalLieAlgebraEquiv (Fin 3)).toLinearEquiv.toLinearMap :=
   LinearMap.ext fun ξ ↦ by
     rw [specialOrthogonalThreeDualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- **The coadjoint stabilizer of `ν_m` in the Lie algebra of `SO(3)`** is the preimage of the
 stabilizer of the functional `m ⬝ᵥ ·` of `so(3)`, the infinitesimal rotations about the axis `m`. -/
@@ -378,7 +382,7 @@ theorem lieAnnihilator_specialOrthogonalThreeDualEquiv_toSubmodule_eq {m : Fin 3
   rw [LieSubalgebra.mem_toSubmodule, lieAnnihilator_specialOrthogonalThreeDualEquiv,
     LieSubalgebra.mem_comap, ← LieSubalgebra.mem_toSubmodule,
     lieAnnihilator_soThreeDualEquiv_toSubmodule_eq_span_soThreeEquiv hm, Submodule.mem_comap,
-    LieEquiv.coe_toLieHom, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+    LieEquiv.coe_toLieHom, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
 
 /-- **The coadjoint stabilizers of nonzero functionals on the Lie algebra of `SO(3)` are lines**:
 for `m ≠ 0` the infinitesimal rotations fixing `ν_m` are those about the axis `m`. -/

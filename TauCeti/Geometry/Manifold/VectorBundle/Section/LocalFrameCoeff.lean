@@ -24,6 +24,9 @@ into itself: `LinearMap.apply_mem_of_mem_smul_top` carries `J Γ(V)` into `J`.
   `C^n(M)`-linear map from `C^n` sections to `C^n` functions.
 * `Bundle.Trivialization.apply_eq_sum_cutoffLocalFrameCoeff_smul`: where `ρ = 1`, a smooth section
   is the sum of its cut-off frame coefficients times sections agreeing with the local frame.
+* `OpenPartialHomeomorph.contDiffAt_continuousLinearMapAt_symm_apply`: the frame coefficients of a
+  `C^n` section, read through the inverse of a chart with `C^n` inverse, are `C^n` on the chart
+  target, wherever the chart inverse lands in the base set of the frame.
 -/
 
 public section
@@ -82,3 +85,32 @@ theorem apply_eq_sum_cutoffLocalFrameCoeff_smul [Fintype ι] (fr : ι → Cₛ^n
   exact e.eq_sum_localFrameCoeff_smul hyb
 
 end Bundle.Trivialization
+
+namespace OpenPartialHomeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V] {n : ℕ∞ω} [ContMDiffVectorBundle n F V I]
+
+/-- **Sections read in a chart and a frame are smooth.** The frame coefficients
+`y ↦ t (s (c⁻¹ y))` of a `C^n` section `s`, read through the inverse of a chart `c` with `C^n`
+inverse, are `C^n` at every point `y` of the chart target with `c⁻¹ y` in the base set of the
+frame `t`. -/
+theorem contDiffAt_continuousLinearMapAt_symm_apply (c : OpenPartialHomeomorph M E)
+    (t : Trivialization F (π F V)) [MemTrivializationAtlas t]
+    (hc_symm : ContMDiffOn 𝓘(𝕜, E) I n c.symm c.target) (s : Cₛ^n⟮I; F, V⟯) {y : E}
+    (hy : y ∈ c.target) (hys : c.symm y ∈ t.baseSet) :
+    ContDiffAt 𝕜 n (fun y ↦ t.continuousLinearMapAt 𝕜 (c.symm y) (s (c.symm y))) y := by
+  have hsy := ((t.contMDiffAt_section_iff hys).1 (s.contMDiff _)).comp y
+    (hc_symm.contMDiffAt (c.open_target.mem_nhds hy))
+  refine (contMDiffAt_iff_contDiffAt.1 hsy).congr_of_eventuallyEq ?_
+  filter_upwards [(c.continuousAt_symm hy).preimage_mem_nhds (t.open_baseSet.mem_nhds hys)]
+    with z hz
+  exact t.continuousLinearMapAt_apply_of_mem (R := 𝕜) hz _
+
+end OpenPartialHomeomorph

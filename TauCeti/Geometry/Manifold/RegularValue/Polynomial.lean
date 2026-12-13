@@ -67,8 +67,9 @@ of polynomials, is a proper map. -/
 theorem isProperMap_norm_sq_sub_toLp_affineZeroLocus {𝕜 σ ι : Type*} [RCLike 𝕜] [Fintype σ]
     (p : ι → MvPolynomial σ 𝕜) (a : EuclideanSpace 𝕜 σ) :
     IsProperMap fun x : affineZeroLocus p ↦ ‖WithLp.toLp 2 (x : σ → 𝕜) - a‖ ^ 2 :=
-  isProperMap_norm_sq_sub_comp ((EuclideanSpace.equiv σ 𝕜).symm.toHomeomorph.isClosedEmbedding.comp
-    (isClosed_affineZeroLocus p).isClosedEmbedding_subtypeVal) a
+  (isProperMap_norm_sq_sub a).comp
+    ((EuclideanSpace.equiv σ 𝕜).symm.toHomeomorph.isClosedEmbedding.comp
+      (isClosed_affineZeroLocus p isClosed_singleton).isClosedEmbedding_subtypeVal).isProperMap
 
 section Field
 
@@ -187,7 +188,8 @@ theorem injective_mvfderiv_toLp_coe_affineZeroLocus (x : affineZeroLocus p) :
   rw [toLp_coe_affineZeroLocus_eq] at hvw
   set e := (EuclideanSpace.equiv σ ℂ).symm
   simp only [mvfderiv_comp_apply_of_differentiableAt e.differentiableAt
-    (hval.mdifferentiableAt two_ne_zero), e.fderiv, mvfderiv_apply_eq_mfderiv_apply] at hvw
+    (hval.mdifferentiableAt two_ne_zero), e.fderiv,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at hvw
   exact injective_mfderiv_coe_affineZeroLocus hp x (e.injective hvw)
 
 /-- **Milnor's index bound on a smooth affine complete intersection.** On the common zero set in

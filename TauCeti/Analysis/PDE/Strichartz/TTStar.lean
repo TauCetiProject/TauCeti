@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Integral.Kernel.Pairing
@@ -81,6 +82,10 @@ dual side.
   `TauCeti.enorm_integral_inner_apply_le_eLpNorm_one`: the dual and homogeneous estimates at
   `q = ∞`, `‖∫ U(s)* F(s) ds‖ ≤ A ^ (1 / 2) ‖F‖_{L¹ L^{r'}}` and
   `|∫ ⟪U(t) f, G(t)⟫ dt| ≤ A ^ (1 / 2) ‖f‖ ‖G‖_{L¹ L^{r'}}`.
+* `TauCeti.enorm_integral_adjoint_le_eLpNorm_one_of_enorm_le`: the dual estimate at the energy
+  pair `(∞, 2)` from the energy estimate `‖U(t)‖ ≤ M`, `‖∫ U(s)* F(s) ds‖ ≤ M ‖F‖_{L¹ L²}`.
+* `TauCeti.integrable_adjoint_apply`: the dual integrands `t ↦ U(t)* F(t)` of an integrable `F`
+  are integrable when `‖U(t)‖ ≤ M`.
 
 ## References
 
@@ -238,6 +243,16 @@ theorem exists_lintegral_lintegral_enorm_inner_adjoint_le {p q : ℝ≥0} (hq : 
   simp_rw [ContinuousLinearMap.adjoint_inner_left]
   exact hC (fun s t g ↦ U s (((U t)†) g)) A hU F G hF hG
 
+/-- The dual integrands of an integrable family are integrable: for bounded operators
+`U(t) : H → L²(X, μ)`, `‖U(t)‖ ≤ M`, depending measurably on `t`, and an integrable
+`F : ℝ → L²(X, μ)`, the function `t ↦ U(t)* F(t)` is integrable. -/
+theorem integrable_adjoint_apply {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ≥0} (hM : ∀ t, ‖U t‖ₑ ≤ M)
+    (hUm : ∀ G : ℝ → Lp E 2 μ, AEStronglyMeasurable G →
+      AEStronglyMeasurable fun t ↦ ((U t)†) (G t))
+    {F : ℝ → Lp E 2 μ} (hF : Integrable F) : Integrable fun t ↦ ((U t)†) (F t) :=
+  (hF.norm.const_mul M).mono' (hUm _ hF.aestronglyMeasurable)
+    (ae_of_all _ fun t ↦ ContinuousLinearMap.norm_adjoint_apply_le_of_enorm_le (hM t) _)
+
 variable [NormedSpace ℝ H]
 
 omit [CompleteSpace E] in
@@ -349,6 +364,31 @@ theorem enorm_integral_adjoint_le_eLpNorm_one {U : ℝ → H →L[𝕜] Lp E 2 �
         have h := hF.aemeasurable_eLpNorm_Lp .rfl r'
         rw [lintegral_const_mul'' _ h, eLpNorm_one_eq_lintegral_eNorm h.aestronglyMeasurable]
         simp only [eNorm_eq_self]
+
+/-- **The dual estimate at the energy pair `(∞, 2)`.** For bounded operators
+`U(t) : H → L²(X, μ)` with the energy estimate `‖U(t)‖ ≤ M` and every almost everywhere strongly
+measurable `F : ℝ → L²(X, μ)`,
+
+`‖∫ U(s)* F(s) ds‖ ≤ M ‖F‖_{L¹ L²}`.
+
+This is `TauCeti.enorm_integral_adjoint_le_eLpNorm_one` with `r = 2`, where the energy estimate
+gives `‖U(t) U(t)* g‖₂ ≤ M ^ 2 ‖g‖₂`. -/
+theorem enorm_integral_adjoint_le_eLpNorm_one_of_enorm_le {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ≥0}
+    (hM : ∀ t, ‖U t‖ₑ ≤ M) {F : ℝ → Lp E 2 μ} (hF : AEStronglyMeasurable F) :
+    ‖∫ s, ((U s)†) (F s)‖ₑ ≤ M * eLpNorm (fun s ↦ eLpNorm (F s) 2 μ) 1 := by
+  have hU (t : ℝ) (g : Lp E 2 μ) :
+      eLpNorm (U t (((U t)†) g)) 2 μ ≤ (M : ℝ≥0∞) ^ 2 * eLpNorm g 2 μ := by
+    rw [← Lp.eNorm_def, ← Lp.eNorm_def, sq, mul_assoc]
+    calc _ ≤ ‖U t‖ₑ * ‖((U t)†) g‖ₑ := (U t).le_opENorm _
+      _ ≤ M * (M * ‖g‖ₑ) := by
+          gcongr
+          · exact hM t
+          · refine (((U t)†).le_opENorm g).trans ?_
+            gcongr
+            exact (ContinuousLinearMap.adjoint.eNorm_map _).trans_le (hM t)
+  refine (enorm_integral_adjoint_le_eLpNorm_one hU hF).trans_eq ?_
+  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
 
 omit [NormedSpace ℝ H] in
 /-- **The homogeneous `TT*` estimate at `q = ∞`**, in weak form. Let `U(t) : H → L²(X, μ)` be

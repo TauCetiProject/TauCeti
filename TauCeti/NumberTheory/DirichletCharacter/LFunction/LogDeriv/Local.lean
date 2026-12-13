@@ -47,6 +47,8 @@ the explicit formula. The case `N = 1`, where `L(s, χ) = ζ(s)` has a pole, is
   `‖L(w, χ)‖ ≤ (N (|Im s₀| + 2)) ^ D ‖L(s₀, χ)‖`, uniformly in `N` and `χ`.
 * `TauCeti.exists_finsum_analyticOrderAt_LFunction_le`: the zeros of `L(·, χ)` in a closed disc
   of fixed radius centred on a line `Re s₀ = σ₀` number `O(log(N (|Im s₀| + 2)))`.
+* `TauCeti.entireLFunction_local_logDeriv`: the local expansion of `E_χ′/E_χ(s)` for every
+  character, principal or not.
 * `TauCeti.LFunction_local_logDeriv`: the local expansion of `L′/L(s, χ)`.
 
 ## Implementation notes
@@ -166,6 +168,28 @@ theorem exists_finsum_analyticOrderAt_LFunction_le (σ₀ r : ℝ) :
   rw [hsum, ← hcast, ← entireLFunction_of_ne_one hne]
   exact hC χ hs₀
 
+/-- **The level-uniform local expansion of `E_χ′/E_χ`.** For real `σ₀ > 1` and radii `r < r'`
+there is a constant `C` such that for every Dirichlet character `χ` of level `N`, principal or not,
+every `s₀` with `Re s₀ = σ₀` and every `s` with `‖s - s₀‖ ≤ r` and `E_χ(s) ≠ 0`, the logarithmic
+derivative of the pole-cleared L-function `E_χ` at `s` differs from `∑ m(ρ)/(s - ρ)` over the
+zeros `ρ` of `E_χ` with `‖ρ - s₀‖ ≤ r'`, the order `m(ρ)` read off the divisor of `E_χ` on that
+disc, by at most `C log(N (|Im s₀| + 2))`. The constant depends on `σ₀, r, r'` alone. -/
+theorem entireLFunction_local_logDeriv {σ₀ r r' : ℝ} (hσ₀ : 1 < σ₀) (hrr' : r < r') :
+    ∃ C : ℝ, ∀ {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s₀ s : ℂ}, s₀.re = σ₀ →
+      ‖s - s₀‖ ≤ r → χ.entireLFunction s ≠ 0 →
+        ‖logDeriv χ.entireLFunction s -
+            ∑ᶠ ρ, (MeromorphicOn.divisor χ.entireLFunction (closedBall s₀ r') ρ : ℂ) / (s - ρ)‖ ≤
+          C * Real.log (N * (|s₀.im| + 2)) := by
+  obtain ⟨D, hD⟩ := exists_norm_entireLFunction_le_rpow_mul hσ₀ (r' + 1)
+  obtain ⟨A, hA⟩ := exists_norm_logDeriv_sub_finsum_divisor_le hrr' (lt_add_one r')
+  refine ⟨A * D, fun {N} _ χ {s₀ s} hs₀ hs hE ↦ ?_⟩
+  have hX : 0 < (N : ℝ) * (|s₀.im| + 2) := by have := NeZero.pos N; positivity
+  have key := hA (fun w _ ↦ χ.analyticAt_entireLFunction w)
+    (fun w hw ↦ hD χ hs₀ (by rw [mem_sphere, dist_eq_norm] at hw; exact hw.le))
+    (χ.entireLFunction_ne_zero_of_one_le_re (by linarith)) hs hE
+  rw [Real.log_rpow hX] at key
+  exact key.trans_eq (by ring)
+
 /-- **The level-uniform local expansion of `L′/L`.** For real `σ₀ > 1` and radii `r < r'`
 there is a constant `C` such that for every nonprincipal Dirichlet character `χ` of
 level `N`, every `s₀` with `Re s₀ = σ₀` and every `s` with `‖s - s₀‖ ≤ r` and `L(s, χ) ≠ 0`,
@@ -179,16 +203,11 @@ theorem LFunction_local_logDeriv {σ₀ r r' : ℝ} (hσ₀ : 1 < σ₀) (hrr' :
             ∑ᶠ ρ : {z : ℂ // ‖z - s₀‖ ≤ r' ∧ χ.LFunction z = 0},
               ((analyticOrderAt χ.LFunction ρ.val).toNat : ℂ) / (s - ρ.val)‖ ≤
           C * Real.log (N * (|s₀.im| + 2)) := by
-  obtain ⟨D, hD⟩ := exists_norm_LFunction_le_rpow_mul hσ₀ (r' + 1)
-  obtain ⟨A, hA⟩ := exists_norm_logDeriv_sub_finsum_divisor_le hrr' (lt_add_one r')
-  refine ⟨A * D, fun N _ χ hne s₀ s hs₀ hs hL ↦ ?_⟩
-  have hX : 0 < (N : ℝ) * (|s₀.im| + 2) := by have := NeZero.pos N; positivity
-  have key := hA (fun _ _ ↦ χ.analyticAt_LFunction (.inr hne))
-    (fun w hw ↦ hD N χ hne s₀ w hs₀ (by rw [mem_sphere, dist_eq_norm] at hw; exact hw.le))
-    (LFunction_ne_zero_of_one_le_re χ (.inl hne) (by linarith)) hs hL
+  obtain ⟨C, hC⟩ := entireLFunction_local_logDeriv hσ₀ hrr'
+  refine ⟨C, fun N _ χ hne s₀ s hs₀ hs hL ↦ ?_⟩
   have hsum := χ.finsum_subtype_LFunction_eq_finsum_divisor (R := ℂ) hne s₀ r' fun ρ ↦ 1 / (s - ρ)
   simp only [mul_one_div] at hsum
-  rw [logDeriv_apply, ← hsum, Real.log_rpow hX] at key
-  exact key.trans_eq (by ring)
+  have h := hC χ hs₀ hs (by rwa [entireLFunction_of_ne_one hne])
+  rwa [entireLFunction_of_ne_one hne, logDeriv_apply, ← hsum] at h
 
 end TauCeti

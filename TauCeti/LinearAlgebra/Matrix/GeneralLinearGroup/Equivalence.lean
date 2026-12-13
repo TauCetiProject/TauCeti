@@ -19,6 +19,8 @@ semiring.
 
 * `Matrix.GeneralLinearGroup.inv_mul_mul_inv_eq_iff_mul_mul_eq`: inverting a two-sided
   invertible transformation.
+* `Matrix.exists_mul_eq_one_units_mul_units_iff`: a two-sided invertible transformation
+  preserves the existence of a left inverse.
 * `Equiv.reindexGL`: reindexing the rows and columns of a general linear group along an
   equivalence of index types, with identity, inverse, and composition laws, membership in the
   image of a subgroup (`Equiv.mem_map_reindexGL_iff`), and invariance of the determinant over a
@@ -45,6 +47,29 @@ theorem inv_mul_mul_inv_eq_iff_mul_mul_eq {S : Type*} [Semiring S]
 end
 
 end Matrix.GeneralLinearGroup
+
+namespace Matrix
+
+public section
+
+/-- A rectangular matrix has a left inverse in the changed bases exactly when it has one in
+its original bases. -/
+theorem exists_mul_eq_one_units_mul_units_iff {R m n : Type*} [Semiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (M : Matrix m n R)
+    (u : GL m R) (v : GL n R) :
+    (∃ L : Matrix n m R, L * (u.val * M * v.val) = 1) ↔ ∃ L : Matrix n m R, L * M = 1 := by
+  constructor
+  · rintro ⟨L, hL⟩
+    have h := congrArg (fun A : Matrix n n R ↦ v.val * A * v⁻¹.val) hL
+    refine ⟨v.val * L * u.val, ?_⟩
+    simpa [Matrix.mul_assoc, ← Matrix.mul_assoc M] using h
+  · rintro ⟨L, hL⟩
+    refine ⟨v⁻¹.val * L * u⁻¹.val, ?_⟩
+    simp [Matrix.mul_assoc, ← Matrix.mul_assoc u⁻¹.val, ← Matrix.mul_assoc L, hL]
+
+end
+
+end Matrix
 
 namespace Equiv
 

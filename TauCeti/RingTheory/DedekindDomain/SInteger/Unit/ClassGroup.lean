@@ -89,7 +89,7 @@ principal divisor of `u` restricted to the primes of `S`, so it takes values in 
 `↥S →₀ ℤ` even for infinite `S`. -/
 noncomputable def unitOrd : Additive (S.unit K) →+ (↥S →₀ ℤ) :=
   (Finsupp.subtypeDomainAddMonoidHom (p := (· ∈ S))).comp
-    ((OrderSystem.ofDedekindDomain R K).principalHom.comp (S.unit K).subtype.toAdditive)
+    ((OrderSystem.ofDedekindDomain R K).principalDivisor.comp (S.unit K).subtype.toAdditive)
 
 /-- The coordinate of `Set.unitOrd` at `v` is the `v`-adic order of the unit. -/
 @[simp]
@@ -97,7 +97,7 @@ theorem unitOrd_apply (u : Additive (S.unit K)) (v : ↥S) :
     S.unitOrd K u v = adicOrd R K v (.ofMul ((u.toMul : S.unit K) : Kˣ)) := by
   simp only [unitOrd, Finsupp.subtypeDomainAddMonoidHom, AddMonoidHom.comp_apply,
     AddMonoidHom.coe_mk, ZeroHom.coe_mk, Finsupp.subtypeDomain_apply,
-    OrderSystem.principalHom_apply, MonoidHom.toAdditive_apply_apply, Subgroup.coe_subtype]
+    MonoidHom.toAdditive_apply_apply, Subgroup.coe_subtype]
   -- `coeff D v` is `D v` by definition
   exact OrderSystem.coeff_principalDivisor (OrderSystem.ofDedekindDomain R K) _ v
 
@@ -117,7 +117,7 @@ theorem mapDomain_unitOrd (u : Additive (S.unit K)) :
   classical
   rw [← Function.Embedding.coe_subtype, ← Finsupp.embDomain_eq_mapDomain,
     ← Finsupp.extendDomain_eq_embDomain_subtype, unitOrd, AddMonoidHom.comp_apply,
-    AddMonoidHom.comp_apply, OrderSystem.principalHom_apply]
+    AddMonoidHom.comp_apply]
   exact Finsupp.extendDomain_subtypeDomain _ fun _ hw ↦
     (mem_unit_iff_support_principalDivisor_subset S K).mp u.toMul.property hw
 

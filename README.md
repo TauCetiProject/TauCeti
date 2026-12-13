@@ -49,7 +49,7 @@ Humans can raise issues against the code, and leave implementation (and review) 
 The hourly dependency updater selects the newest successfully built Mathlib master commit
 whose full cache it can verify. It opens one bot bump PR and keeps that target fixed while
 workers repair TauCeti, saving partial source repairs between sessions. Full CI, axiom audits,
-review, and Bors integration must pass before it lands. The next hourly run selects another
+review, and merge queue staging must pass before it lands. The next hourly run selects another
 recent target. Downstream-reports remains external reporting and does not control these updates.
 
 ## Relationship to Lean Pool
@@ -67,7 +67,7 @@ When a PR is opened, CI normally checks changed modules: the full Mathlib enviro
 
 PR contributors can push further commits, or respond to review comments, in order to solicit updated reviews.
 
-We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviews are run from the command line.
+We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviewers' TauCeti workers run reviews from the command line; they pick up new PRs and new commits themselves, with no fixed delay.
 
 You can also run the same review yourself from the command line, on your own Claude and/or Codex subscription instead of the project's metered API budget, using the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview). With [uv](https://docs.astral.sh/uv/):
 
@@ -93,21 +93,38 @@ Namespace runners are off, and PR routing no longer lists them. Turning them bac
 needs a `tauceti.toml` change as well as the Actions variables; see
 [Namespace runner controls](scripts/namespace-controls.md).
 
-Human-owned infrastructure changes still require human review. After reviewing a PR,
-repository admins can issue `bors r+` or `bors merge`: bors records approval
-for the accepted head and merge base, requests trusted CI, and owns testing and
-landing the change.
-This approval waives only the restricted-path rule; builds, audits, Lake configuration
-attestation and pin/size guards still apply. A push, changed merge base or `bors r-`
-requires fresh approval. Both bors and CI check the approving account's current GitHub
-repository admin role; removing that role invalidates its scope authority.
-Other users follow the existing review policy. See the
-[bors rollout and behavior documentation](https://github.com/TauCetiProject/bors-ng/blob/master/deploy/manual-approval.md).
+## Merging
+
+Tau Ceti lands pull requests through its own AI merge queue, gerat. (It replaced Bors, and some
+names still say `bors`.) A pull request whose AI review is all-green on its current head, and whose
+CI passes, is admitted automatically: nobody needs to post a command. The queue groups admitted pull
+requests into staging batches, builds and audits each batch, and lands it on `main`.
+
+Human-owned infrastructure changes still require human review. After reviewing such a pull request,
+a repository admin comments `gerat r+`. The queue records the approval for that head and merge base,
+stages it, and owns testing and landing it. This approval waives only the restricted-path rule;
+builds, audits, Lake configuration attestation and pin/size guards still apply. Both the queue and
+CI check the approving account's current GitHub repository admin role; removing that role
+invalidates its scope authority. Other users follow the existing review policy.
+
+The commands are comments with the command on its own line: `gerat r+` (approve this head),
+`gerat r-` (withdraw an approval), `gerat p=<n>` (priority) and `gerat ping`. The old `bors`
+spelling still works, but please use `gerat`. `try` and `retry` are not supported.
+
+- A push to a pull request whose approval is still waiting withdraws the approval; approve the new
+  head.
+- Once a pull request is in a staging batch (it carries the `bors-staging` label), the approved
+  revision is what lands. Commits pushed after that do not land with it, so don't push to it; open a
+  follow-up pull request once it lands.
+- Each pull request's live progress through the queue is at
+  `https://ci-data.taucetiproject.org/queue/pr/<number>` (readable without JavaScript), and the whole
+  queue is at https://taucetiproject.org/ci/#queue. A landed pull request is closed with the title
+  prefix `[Merged by Bors] - `.
 
 Stacked PRs are prohibited, including drafts: land prerequisites first, then rebase and
 submit a standalone diff. The trusted [no-stacking policy](https://github.com/TauCetiProject/TauCetiTools/blob/main/tauceti_tools/assets/scripts/stack-policy.md)
 checks current source evidence, comments and closes confirmed stacks, and blocks their
-bors admission. Keep/hold/human labels do not exempt stacks. Reviewers should follow
+merge queue admission. Keep/hold/human labels do not exempt stacks. Reviewers should follow
 the same policy; shared files, imports and roadmap areas alone do not establish stacking.
 
 ## Changing labels by comment
@@ -158,6 +175,26 @@ Pin a tagged commit: a toolchain tag such as `v4.36.0`, or a nightly snapshot ta
 the trusted Lake cache. Toolchain tags are security-audited except the older ones listed in
 [docs/toolchain-tags.md](docs/toolchain-tags.md#what-a-tag-promises). A toolchain tag without a trusted map builds from source. Tagged commits are the only TauCeti pins
 [Palomar](https://palomar-registry.org) accepts. See [docs/toolchain-tags.md](docs/toolchain-tags.md#which-commits-to-pin).
+
+Tau Ceti's lakefile declares that trusted cache, so a dependent project fetches Tau Ceti's oleans
+with no cache configuration of its own (Lean `v4.37.0-rc1` or later):
+
+```bash
+lake exe cache get                   # Mathlib's oleans
+lake cache get --package=TauCeti     # Tau Ceti's oleans, from the trusted cache
+lake build
+```
+
+Name the package: a bare `lake cache get` also asks Reservoir about every other dependency,
+including Mathlib's own, and exits nonzero when Reservoir has nothing for them. The command fetches
+the map published for the pinned tag. At an untagged commit it looks back at most 100 commits
+(`--max-revs=<n>` changes this) for a tagged one, which on `main` usually finds nothing, and the
+build compiles Tau Ceti from source. Setting `LAKE_ARTIFACT_CACHE=true` also makes `lake build`
+fetch them itself when `.lake/packages/TauCeti/.lake/build` is absent; it turns on Lake's shared
+artifact cache for every package in
+the workspace that does not set `enableArtifactCache` itself, including your own. A pin older than the
+`downloadCacheService` line in `lakefile.toml` does not declare the cache; move it to a snapshot tag
+that does.
 
 ## Mathlib dependency
 
@@ -274,7 +311,9 @@ script discards a partial fetch and leaves you exactly where a from-scratch buil
 The cache stores each revision's outputs under the toolchain that built them, and the script looks
 back through ancestors of your checkout to find the nearest published one. So expect a full rebuild
 right after a `lean-toolchain` bump, when no ancestor has been published under the new toolchain
-yet, and expect a hit at other times.
+yet, and expect a hit at other times. `lake cache get` without `--service` does not help here: for
+Tau Ceti it reads the trusted cache declared in `lakefile.toml`, which holds only tagged commits and
+so usually has nothing near a working checkout of `main`; use the script.
 
 ## Roadmaps
 

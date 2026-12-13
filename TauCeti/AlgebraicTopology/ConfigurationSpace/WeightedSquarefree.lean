@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.ConfigurationSpace.EulerExponent
 public import TauCeti.RingTheory.Polynomial.Monic.EulerProduct
 import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
@@ -15,7 +16,9 @@ import TauCeti.RingTheory.PowerSeries.Rescale
 
 For a finite field of cardinality `q`, the series weighting monic squarefree polynomials
 by `(-(-1)^n N)^k`, where `k` counts irreducible factors, equals the coefficientwise product
-of `(1 - q X^r)^(-e_r(n,N))`. In each degree this gives a polynomial in the field cardinality.
+of `(1 - q X^r)^(-e_r(n,N))`. In each degree this gives a polynomial in the field cardinality,
+whose coefficients are sums over assignments of exponents to the Euler factors; its degree in the
+field cardinality is at most the polynomial degree, since every factor `q X^r` has `r ≥ 1`.
 The product is the arithmetic input to the configuration space calculation in Lemma 7.4 of
 T. Browning and W. Sawin, *A geometric version of the circle method*, Ann. of Math. 191 (2020).
 -/
@@ -142,5 +145,45 @@ theorem eval_weightedSquarefreeCountPolynomial
   have h_eval (p : Polynomial ℤ) : p.eval (Nat.card F : ℤ) = ev p := rfl
   rw [h_eval, weightedSquarefreeCountPolynomial_eq_coeff_prod, ← coeff_map, map_prod]
   simp only [hmap]
+
+/-- The coefficient of `Q ^ i` in the degree-`m` squarefree count polynomial: a sum over the
+exponent assignments `l` of the factors `(1 - Q X^(k+1))^(-e_(k+1)(n,N))`, `k ∈ s`, of total
+degree `∑ (k + 1) l k = m` using `∑ l k = i` factors, of the products of the coefficients of
+`(1 - X)^(-e_(k+1)(n,N))`. Any index set `s` containing `0, …, m - 1` gives the same sum. -/
+theorem coeff_weightedSquarefreeCountPolynomial (n N : ℕ) {m : ℕ} {s : Finset ℕ}
+    (hs : range m ⊆ s) (i : ℕ) :
+    (weightedSquarefreeCountPolynomial n N m).coeff i =
+      ∑ l ∈ s.weightedFinsuppAntidiag Nat.succPNat m with ∑ k ∈ s, l k = i,
+        ∏ k ∈ s, coeff (l k) (↑(invOneSubPow ℤ 1 ^ eulerExponent n N (k + 1)) : ℤ⟦X⟧) := by
+  set g : ℕ → ℤ⟦X⟧ := fun k ↦ ↑(invOneSubPow ℤ 1 ^ eulerExponent n N (k + 1))
+  set f : ℕ → (Polynomial ℤ)⟦X⟧ := fun k ↦
+    rescale Polynomial.X (PowerSeries.map (Int.castRingHom (Polynomial ℤ)) (g k))
+  -- `Nat.succPNat k` coerces to `k + 1` by definition, so the two products agree.
+  have hprod : weightedSquarefreeCountPolynomial n N m =
+      coeff m (∏ k ∈ range m, expand (Nat.succPNat k) (Nat.succPNat k).ne_zero (f k)) :=
+    weightedSquarefreeCountPolynomial_eq_coeff_prod n N m
+  rw [hprod, ← coeff_prod_expand_of_subset hs (fun k _ hk ↦ by simp at hk ⊢; omega)
+    (fun k _ _ ↦ by simp [f, g, constantCoeff_rescale]), coeff_prod_expand,
+    Polynomial.finsetSum_coeff, sum_filter]
+  refine sum_congr rfl fun l _ ↦ ?_
+  have hterm (k : ℕ) : coeff (l k) (f k) =
+      Polynomial.C (coeff (l k) (g k)) * Polynomial.X ^ l k := by
+    simp [f, coeff_rescale, mul_comm]
+  simp only [hterm, prod_mul_distrib, prod_pow_eq_pow_sum, ← map_prod,
+    Polynomial.coeff_C_mul_X_pow]
+  simp only [g, eq_comm]
+
+/-- The degree-`m` squarefree count polynomial has degree at most `m` in the field
+cardinality. -/
+theorem natDegree_weightedSquarefreeCountPolynomial_le (n N m : ℕ) :
+    (weightedSquarefreeCountPolynomial n N m).natDegree ≤ m := by
+  refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun i hi ↦ ?_
+  rw [coeff_weightedSquarefreeCountPolynomial n N subset_rfl]
+  refine sum_eq_zero fun l hl ↦ absurd (mem_filter.1 hl).2 (ne_of_lt ?_)
+  have hsum := (mem_weightedFinsuppAntidiag.1 (mem_filter.1 hl).1).2
+  calc ∑ k ∈ range m, l k ≤ ∑ k ∈ range m, (Nat.succPNat k : ℕ) * l k :=
+        sum_le_sum fun k _ ↦ Nat.le_mul_of_pos_left _ (Nat.succPNat k).pos
+    _ = m := hsum
+    _ < i := hi
 
 end TauCeti

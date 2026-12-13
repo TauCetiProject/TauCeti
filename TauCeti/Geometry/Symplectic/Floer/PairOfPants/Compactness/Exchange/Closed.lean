@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
 
 /-!
 # Compactness of the input-exchange family in a closed manifold
@@ -30,11 +31,17 @@ applies once its hypotheses are checked for the family.
 * **The data in the charts of `M`.** The perturbations are smooth jointly in the parameter `c`,
   the domain point of `S` and the target point (`TauCeti.Floer.contMDiffAt_exchangePerturbation`),
   so their Hamiltonian vector fields read in the chart at any point of `M` are `C²` in `(c, z, y)`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
+  (`IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation` in the
+  namespace `TauCeti.SmoothTwoForm`, by
+  `TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
 * **The energy bound.** Uniformly in `c ∈ [0, 1]`, the Floer energy over `S` exceeds the
   topological energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` by at most `B₀ + B₁ + B_∞`
   (`IsNondegenerate.abs_integral_floerEnergyDensity_exchangePerturbation_sub_le` in the namespace
-  `TauCeti.SmoothTwoForm`).
+  `TauCeti.SmoothTwoForm`). The solutions are not assumed to have finite energy: for a solution
+  with integrable symplectic area density whose end loops converge pointwise, the energy density
+  is integrable over `S`
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop` in
+  the namespace `TauCeti.SmoothTwoForm`).
 * **The almost complex structures of the family.** For the structures
   `TauCeti.SmoothTwoForm.Compatible.exchangeAlmostComplex` of the family, built from a compatible
   base structure and period-one `C²` end structures, the structures read in the charts are `C²` in
@@ -52,6 +59,9 @@ through `e` of the Hamiltonian vector fields bounded.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
+* `contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation`: the Hamiltonian vector fields
+  of the components of the family are `C²` in every chart of `M`, jointly in the parameter, the
+  point of `S` and the chart coordinate.
 * `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_exchange`: for any
   family `J_c(z, x)` of tame structures which is `C²` read in the charts of `M` near the parameter
   and domain windows, there is a threshold `δ > 0` such that every sequence of solutions for
@@ -92,6 +102,20 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 namespace IsNondegenerate
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- Each component `(c, z) ↦ K_c(z)(w)` of the input-exchange family is `C³` jointly in the
+parameter, the point of `S = ℂ ∖ {0, 1}` and the target point, so its Hamiltonian vector field is
+`C²` in every chart, jointly in the parameter. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x w))
+      ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt
+    (fun (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ thricePuncturedSphereReal) x ↦
+      contMDiffAt_uncurry_exchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs w hp.2 x) α
+
 /-- **Solutions of the input-exchange family in a closed manifold converge off finitely many
 bubbling points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H_q` be
 period-one `C³` Hamiltonians with `|H_q| ≤ B_q`, and let `K_c` be the perturbations of the
@@ -105,13 +129,15 @@ vector fields of the two components of `K_c` at most `L` there. There is a thres
 the following property. Let `uₖ` be `C³` maps from `S` to `M` solving the Floer equation
 `(du - X_{K_{cₖ}})^{0,1} = 0` for the structures `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose input loops
 `uₖ(φ_q(R + i t))` and recentred output loops `uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops
-`xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities are integrable over `S`, and
-whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let
-`Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`
-and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` such that, along `φ`, every disc about
-a point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly bounded
-on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a continuous map `v`,
-locally uniformly after applying `e` and pointwise in `M`. -/
+`xₖ q` as `R → ∞`, whose symplectic area densities are integrable over `S`, and whose topological
+energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open. Their
+Floer energy densities are then integrable over `S`
+(`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop`), so
+no finite-energy hypothesis is needed. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the
+parameters `c_{φ n}` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` such that, along
+`φ`, every disc about a point of `Z` eventually carries energy at least `δ`, the energy densities
+are uniformly bounded on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to
+a continuous map `v`, locally uniformly after applying `e` and pointwise in `M`. -/
 theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_exchange
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
@@ -145,10 +171,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -170,14 +192,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   set S := thricePuncturedSphereReal
-  -- Each component `(c, z) ↦ K_c(z)(w)` of the perturbations is `C³` jointly in the parameter,
-  -- the domain point of `S` and the target point, so its Hamiltonian vector field is `C²` in
-  -- every chart.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ S) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-        (uncurry fun (p : ℝ × (ℝ × ℝ)) x ↦
-          exchangePerturbation H p.1 (equivRealProdCLM.symm p.2) x w) (p, x) :=
-    contMDiffAt_uncurry_exchangePerturbation_apply hH hHs w hp.2 x
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
   have hCDWS : C ×ˢ D ⊆ W ∩ univ ×ˢ S :=
     subset_inter hCDW (prod_mono (subset_univ _) hDS)
@@ -187,13 +201,19 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (Kt := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x Complex.I)
       he he_inj hWS hC hD hCDWS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK 1) α).mono
-        (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I) α).mono
-        (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs 1
+        α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs
+        Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       (fun c hc z hz ↦ hJt c hc z (hDS hz)) hκ hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω c u x A hΩ hΩD hcC hu hfl hx hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω c u x A hΩ hΩD hcC hu hfl hx hxinf harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hDS
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      ((hu k).of_le (by norm_num)) (hx k) (hxinf k) (harea k)
+      (fun z hz ↦ hJt _ (hcC k) z hz _) (hfl k)
   -- The Floer energy over `Ω` is at most the energy over `S`, which exceeds the topological energy
   -- by at most `B₀ + B₁ + B_∞`.
   exact hconv hΩ hΩD hcC (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz))
@@ -258,10 +278,6 @@ theorem
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Persistence
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.Calculus.Morse.OneDimensional
 
 /-!
 # Morse and non-Morse functions on the circle
@@ -51,8 +52,11 @@ they are open in the `C²` topology, but not in the `C¹` topology.
 
 The cosine itself is the height function of the circle. Its critical points are its maximum `0`
 and its minimum `π` (`TauCeti.mem_criticalPoints_circleCos_iff`), labelled as critical points by
-`TauCeti.circleCosMaxCrit` and `TauCeti.circleCosMinCrit`, and a point at which it takes the value
-`a ∈ [-1, 1]` is `± arccos a` (`TauCeti.eq_or_eq_neg_arccos_of_circleCos_eq`).
+`TauCeti.circleCosMaxCrit` and `TauCeti.circleCosMinCrit`, of Morse indices `1` and `0`
+(`TauCeti.manifoldMorseIndex_circleCos_zero`, `TauCeti.manifoldMorseIndex_circleCos_pi`), and
+a point at which it takes the value `a ∈ [-1, 1]` is `± arccos a`
+(`TauCeti.eq_or_eq_neg_arccos_of_circleCos_eq`). Its differential at the class of `t` is
+multiplication by `-sin t` (`TauCeti.mvfderiv_circleCos_coe`).
 
 ## References
 
@@ -108,6 +112,11 @@ theorem circleCos_zero : circleCos 0 = 1 :=
 /-- The cosine takes its minimum `-1` at `π`. -/
 theorem circleCos_pi : circleCos ((π : ℝ) : AddCircle (2 * π)) = -1 :=
   Real.Angle.cos_coe_pi
+
+/-- The cosine on the circle is at least `-1`. -/
+theorem neg_one_le_circleCos (x : AddCircle (2 * π)) : -1 ≤ circleCos x := by
+  induction x using QuotientAddGroup.induction_on with
+  | H t => rw [circleCos_coe]; exact neg_one_le_cos t
 
 /-- **The critical points of the cosine on the circle** are its maximum `0` and its minimum `π`. -/
 theorem mem_criticalPoints_circleCos_iff {x : AddCircle (2 * π)} :
@@ -165,6 +174,66 @@ theorem eq_circleCosMaxCrit_or_eq_circleCosMinCrit (x : criticalPoints 𝓘(ℝ)
 
 theorem circleCosMaxCrit_ne_circleCosMinCrit : circleCosMaxCrit ≠ circleCosMinCrit :=
   fun h ↦ Real.Angle.pi_ne_zero (congrArg Subtype.val h).symm
+
+/-- A function on the critical points of the cosine takes its value at the maximum `0` at every
+critical point other than the minimum `π`. -/
+theorem apply_eq_of_ne_circleCosMinCrit {α : Type*} {f : criticalPoints 𝓘(ℝ) circleCos → α}
+    {a : α} (hmax : f circleCosMaxCrit = a) {x : criticalPoints 𝓘(ℝ) circleCos}
+    (hx : x ≠ circleCosMinCrit) : f x = a :=
+  (congrArg f ((eq_circleCosMaxCrit_or_eq_circleCosMinCrit x).resolve_right hx)).trans hmax
+
+/-- The minimum `π` of the cosine is its least value on the circle. -/
+theorem circleCos_circleCosMinCrit_le (x : AddCircle (2 * π)) :
+    circleCos circleCosMinCrit ≤ circleCos x := by
+  rw [coe_circleCosMinCrit, circleCos_pi]
+  exact neg_one_le_circleCos x
+
+/-- **The differential of the cosine on the circle.** At the class of `t`, the tangent line of the
+circle being read as `ℝ` through the local real lifts, it is multiplication by `-sin t`. -/
+theorem mvfderiv_circleCos_coe (t : ℝ) :
+    mvfderiv 𝓘(ℝ) circleCos (t : AddCircle (2 * π)) = (1 : ℝ →L[ℝ] ℝ).smulRight (-sin t) :=
+  AddCircle.mvfderiv_eq_smulRight_of_hasDerivAt <| by
+    simpa only [Function.comp_def, circleCos_coe] using hasDerivAt_cos t
+
+/-- The Morse index of the cosine at a point is the Morse index of `cos` at the image of the point
+in its preferred chart, near which the cosine reads as `cos`. -/
+private theorem manifoldMorseIndex_circleCos_eq (x : AddCircle (2 * π)) :
+    manifoldMorseIndex 𝓘(ℝ) circleCos x = morseIndex cos (extChartAt 𝓘(ℝ) x x) := by
+  refine (manifoldMorseIndex_def ..).trans (morseIndex_congr_of_eventuallyEq ?_)
+  filter_upwards [extChartAt_target_mem_nhds (I := 𝓘(ℝ)) x] with y hy
+  rw [comp_apply, AddCircle.extChartAt_symm_apply x hy, circleCos_coe]
+
+private theorem iteratedDeriv_two_cos (t : ℝ) : iteratedDeriv 2 cos t = -cos t := by
+  simp
+
+/-- The cosine of the image of a point in its preferred chart is the cosine of the point. -/
+private theorem cos_extChartAt_self (x : AddCircle (2 * π)) :
+    cos (extChartAt 𝓘(ℝ) x x) = circleCos x := by
+  rw [← circleCos_coe, AddCircle.coe_extChartAt_self]
+
+/-- **The maximum `0` of the cosine has Morse index `1`.** -/
+@[simp]
+theorem manifoldMorseIndex_circleCos_zero : manifoldMorseIndex 𝓘(ℝ) circleCos 0 = 1 := by
+  rw [manifoldMorseIndex_circleCos_eq]
+  refine morseIndex_real_of_neg ?_
+  rw [iteratedDeriv_two_cos, cos_extChartAt_self, circleCos_zero]
+  norm_num
+
+/-- **The minimum `π` of the cosine has Morse index `0`**, as every interior local minimum. -/
+@[simp]
+theorem manifoldMorseIndex_circleCos_pi :
+    manifoldMorseIndex 𝓘(ℝ) circleCos ((π : ℝ) : AddCircle (2 * π)) = 0 :=
+  manifoldMorseIndex_eq_zero_of_isLocalMin contMDiff_circleCos.contMDiffAt
+    BoundarylessManifold.isInteriorPoint <| Eventually.of_forall fun x ↦ by
+      induction x using QuotientAddGroup.induction_on with | H φ =>
+      rw [circleCos_pi, circleCos_coe]
+      exact neg_one_le_cos φ
+
+/-- The maximum and the minimum of the cosine have consecutive Morse indices. -/
+theorem manifoldMorseIndex_circleCosMaxCrit_eq_add_one :
+    manifoldMorseIndex 𝓘(ℝ) circleCos circleCosMaxCrit =
+      manifoldMorseIndex 𝓘(ℝ) circleCos circleCosMinCrit + 1 := by
+  simp
 
 /-! ### Stability of the cosine -/
 

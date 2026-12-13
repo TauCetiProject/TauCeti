@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.DoubleCoset.Reduction
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceKernel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 
 /-!
 # Double-coset stabilizers at a split prime
@@ -49,10 +49,8 @@ theorem natCard_mackeySubgroup_dvd_card_GL_zmod (hp : Odd p)
     (hS : IsMulTorsion (mackeySubgroup g⁻¹ Γ K)) :
     Nat.card (mackeySubgroup g K Γ) ∣ Nat.card (GL n (ZMod p)) := by
   have := isMulTorsionFree_ker_map_toZMod (n := n) hp
-  have hinj := injective_mackey_reduction_of_isMulTorsionFree_ker hπ hρ (map PadicInt.toZMod) hS
-  rw [← natCard_mackeySubgroup_inv_subgroupOf Γ K g,
-    Nat.card_congr (Subgroup.subgroupOfEquivOfLe mackeySubgroup_le_right).toEquiv]
-  exact Subgroup.card_dvd_of_injective _ hinj
+  exact natCard_mackeySubgroup_dvd_of_injective
+    (injective_mackey_reduction_of_isMulTorsionFree_ker hπ hρ (map PadicInt.toZMod) hS)
 
 /-- A level `J` reducing to the identity at one odd prime has trivial class stabilizers.
 The local field projection must be faithful on `Γ` and agree on `J` with the integral

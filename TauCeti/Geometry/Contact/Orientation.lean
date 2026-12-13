@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Contact.Distribution
-public import TauCeti.Geometry.Contact.Volume
+public import TauCeti.Geometry.Contact.Volume.Distribution
 
 /-!
 # The orientation of a contact structure in dimension `4 k + 3`
@@ -119,7 +118,7 @@ theorem exists_ne_zero_wedge_wedgePow_apply_eq_pow_smul {α β : SmoothForm I M 
     obtain ⟨z, hz⟩ := (α.kerDistribution x).mkQ_surjective
       (distributionLeviForm α.kerDistribution x u' w')
     rw [← hlevi β hβα u' w' hz, ← hlevi α (.of_forall fun _ ↦ rfl) u' w' hz, hc,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      _root_.smul_apply, smul_eq_mul]
   simp only [coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply', wedgePow_apply,
     mextDerivₗ_apply, hc]
   exact ContinuousAlternatingMap.pairedWedge_smul_wedgePow_of_eq_smul (E := TangentSpace I x)
@@ -130,14 +129,6 @@ end SmoothForm
 namespace IsContactDistribution
 
 variable [IsManifold I ∞ M] {D : Π x : M, Submodule ℝ (TangentSpace I x)}
-
-/-- The volume form of a local defining form of a contact structure does not vanish. -/
-private theorem wedge_wedgePow_apply_ne_zero (hD : IsContactDistribution I ∞ D)
-    (hn : finrank ℝ E = 2 * n + 1) {α : SmoothForm I M ℝ 1} {x : M}
-    (hα : ∀ᶠ y in 𝓝 x, α.kerDistribution y = D y) :
-    (SmoothForm.wedge α ((mextDerivₗ I 1 α).wedgePow n)).val x ≠ 0 :=
-  (SmoothForm.isContactFormAt_iff_wedge_wedgePow_apply_ne_zero hn α x).1
-    (hD.isContactFormAt_of_eventually_kerDistribution_eq (by simp) hα)
 
 /-- For odd `n`, two local defining forms of a contact structure near `x` select the same
 orientation of `T_x M` through their volume forms. -/
@@ -186,7 +177,7 @@ private theorem eventually_mapOrientation_volumeOrientationAt_eq
   filter_upwards [eventually_mapOrientation_topFormOrientationAt_eq (hn.trans (Nat.add_comm _ _))
       ((SmoothForm.wedge (hD.localForm b)
         ((mextDerivₗ I 1 (hD.localForm b)).wedgePow n)).isSmoothForm.of_le bot_le)
-      (hb.mono fun _ hy ↦ hD.wedge_wedgePow_apply_ne_zero hn hy), hb] with y hy hyb hyy
+      (hb.mono fun _ hy ↦ hD.wedge_wedgePow_apply_ne_zero (by simp) hn hy), hb] with y hy hyb hyy
   rw [volumeOrientationAt, hD.topFormOrientationAt_eq hn hodd hyb
     (hD.eventually_kerDistribution_localForm y)]
   exact hy hyy
@@ -224,7 +215,7 @@ theorem orientation_eq_orientationAt_volumeOrientation_iff (hD : IsContactDistri
     b.orientation = Manifold.Orientation.orientationAt (hD.volumeOrientation hn hodd) x ↔
       0 < (SmoothForm.wedge α ((mextDerivₗ I 1 α).wedgePow n)).val x b := by
   rw [hD.orientationAt_volumeOrientation hn hodd hα]
-  exact topFormOrientationAt_spec _ x (hD.wedge_wedgePow_apply_ne_zero hn hα) b
+  exact topFormOrientationAt_spec _ x (hD.wedge_wedgePow_apply_ne_zero (by simp) hn hα) b
 
 /-- **The orientation of a contact structure is that of any global contact form defining it.**
 For odd `n`, if `D` is the kernel of a contact form `α` on a manifold of dimension `2 n + 1`, then

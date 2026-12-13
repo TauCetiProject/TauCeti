@@ -51,6 +51,12 @@ a division ring of characteristic zero this is
 `∑_γ ε(γ) / p(γ) · e^[γ]` of the dynamical zeta function of a flow with the Lefschetz fixed-point
 sums `∑_N (1 / N) ∑_{φ^[N] x = x} ε(x) e^[γ_x]` of the iterates of its return map.
 
+A primitive closed orbit is determined by its image
+(`Flow.ClosedOrbit.IsPrimitive.eq_of_support_eq`). So the image `(ℝ / ℤ) × γ` of an orbit torus
+`(s, θ) ↦ (s, [θ, x])` in `(ℝ / ℤ) × Y_φ`, of any positive period, determines the primitive
+closed orbit `γ`: the closed orbit through `x` whose period is the least period of `x`
+(`TauCeti.SmoothMappingTorus.existsUnique_isPrimitive_range_orbitTorus_eq_univ_prod_support`).
+
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.periodicTrajectory φ h hd`: the periodic trajectory of the
@@ -73,6 +79,9 @@ sums `∑_N (1 / N) ∑_{φ^[N] x = x} ε(x) e^[γ_x]` of the iterates of its re
   through a periodic point.
 * `TauCeti.SmoothMappingTorus.exists_flowClosedOrbit_eq`: every closed orbit of the suspension
   flow is the closed orbit through a periodic point of `φ`.
+* `TauCeti.SmoothMappingTorus.existsUnique_isPrimitive_range_orbitTorus_eq_univ_prod_support`:
+  the image of an orbit torus `(s, θ) ↦ (s, [θ, x])` of positive period is `(ℝ / ℤ) × γ` for
+  exactly one primitive closed orbit `γ`.
 * `TauCeti.SmoothMappingTorus.flowClosedOrbit_eq_flowClosedOrbit_iff`: when two of these closed
   orbits agree.
 * `TauCeti.SmoothMappingTorus.flowClosedOrbitOfFixedPt_surjective`,
@@ -300,6 +309,27 @@ theorem isPrimitive_flowClosedOrbit_iff (h : IsPeriodicPt φ d x) (hd : 0 < d) :
     (flowClosedOrbit φ h hd).IsPrimitive ↔ minimalPeriod φ x = d := by
   rw [Flow.ClosedOrbit.isPrimitive_iff, period_flowClosedOrbit, minimalPeriod_flowClosedOrbit,
     eq_comm, Nat.cast_inj]
+
+/-! ### Orbit tori over primitive closed orbits -/
+
+/-- The image of the orbit torus through a point `x` of positive period is `(ℝ / ℤ) × γ` for exactly
+one primitive closed orbit `γ` of the suspension flow: the closed orbit through `x` whose period is
+the least period of `x`. -/
+theorem existsUnique_isPrimitive_range_orbitTorus_eq_univ_prod_support (h : IsPeriodicPt φ d x)
+    (hd : 0 < d) :
+    ∃! γ : (flow φ).ClosedOrbit, γ.IsPrimitive ∧ range (orbitTorus φ h) = univ ×ˢ γ.support := by
+  have hm := h.minimalPeriod_pos hd
+  have hprim := (isPrimitive_flowClosedOrbit_iff (isPeriodicPt_minimalPeriod φ x) hm).2 rfl
+  -- The closed orbits through `x` of periods `d` and `minimalPeriod φ x` have the same image.
+  have hsupp : range (closedOrbit φ h) =
+      (flowClosedOrbit φ (isPeriodicPt_minimalPeriod φ x) hm).support := by
+    rw [support_flowClosedOrbit, range_closedOrbit, range_closedOrbit]
+  rw [range_orbitTorus, hsupp]
+  refine ⟨_, ⟨hprim, rfl⟩, fun γ ⟨hγ, hγs⟩ ↦ hγ.eq_of_support_eq hprim ?_⟩
+  have hne : (univ ×ˢ (flowClosedOrbit φ (isPeriodicPt_minimalPeriod φ x) hm).support).Nonempty :=
+    (univ_nonempty (α := UnitAddCircle)).prod
+      (by rw [support_flowClosedOrbit]; exact range_nonempty _)
+  exact ((prod_eq_prod_iff_of_nonempty hne).1 hγs).2.symm
 
 /-! ### Multiplicities and primitive closed orbits -/
 

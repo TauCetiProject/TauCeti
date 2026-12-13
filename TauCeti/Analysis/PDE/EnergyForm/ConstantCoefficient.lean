@@ -60,10 +60,10 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_sum_sum (A : Matrix ι ι ℝ)
         innerSL ℝ (W1p.gradient u x) (b j) =
       ∑ i, A i j * (lineDeriv ℝ (ψ : EuclideanSpace ℝ ι → ℝ) x (b i) •
         ⟪W1p.gradient u x, b j⟫_ℝ) := fun x => by
-    rw [hcol, TestFunction.lineDeriv_eq_fderiv, map_sum, smul_eq_mul, innerSL_apply_apply,
+    rw [hcol, TestFunction.lineDeriv_eq_fderiv _ le_top, map_sum, smul_eq_mul, innerSL_apply_apply,
       Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_smul, smul_eq_mul, smul_eq_mul, TestFunction.lineDeriv_eq_fderiv, mul_assoc]
+    rw [map_smul, smul_eq_mul, smul_eq_mul, TestFunction.lineDeriv_eq_fderiv _ le_top, mul_assoc]
   rw [integral_congr_ae (Filter.Eventually.of_forall hpt), integral_finsetSum _ fun i _ =>
     (integrable_lineDeriv_smul_of_locallyIntegrableOn (hloc j) ψ (b i)).const_mul _]
   exact Finset.sum_congr rfl fun i _ => integral_const_mul _ _

@@ -44,7 +44,8 @@ flows is assembled.
 * `TauCeti.Flow.IsMaximum`: an ordinary `s`–`t` flow of largest value.
 * `TauCeti.Flow.zero`: the zero flow for nonnegative capacities.
 * `TauCeti.BoundedFlow.swapFlow`: terminal exchange, turning a capacity-feasible assignment of
-  nonpositive value into an ordinary flow in the opposite direction.
+  nonpositive value into an ordinary flow in the opposite direction, with value computed by
+  `TauCeti.BoundedFlow.val_swap`.
 * `TauCeti.Flow.augment`: augmentation of a flow by a flow of its residual network.
 
 ## Main results

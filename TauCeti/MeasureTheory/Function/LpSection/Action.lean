@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.LpSection.Dense
 public import TauCeti.MeasureTheory.Function.LpSection.StrongContinuity
 public import TauCeti.RepresentationTheory.Compact.GFiniteDensity
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
@@ -45,6 +46,12 @@ the trivial representation on the fibre, the `Lᵖ`-section representation is th
 (Koopman) representation `f ↦ f ∘ (g⁻¹ • ·)`
 (`TauCeti.IsometricBundleAction.trivialEquiv_lpSectionRepresentation_trivial_one`).
 
+An operator `P : Γ(E) → Γ(E')` on smooth sections commutes with the actions when it sends moved
+sections to moved sections. Since the actions preserve the `L²` pairing of smooth sections, a
+formal adjoint `P'` of such a `P`, for an invariant measure positive on open sets and invariant
+Hermitian metrics, commutes with the actions as well
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`).
+
 ## Main definitions
 
 * `TauCeti.IsometricBundleAction.lpSectionRepresentation`: the representation on `Lᵖ` sections.
@@ -52,6 +59,8 @@ the trivial representation on the fibre, the `Lᵖ`-section representation is th
 ## Main results
 
 * `TauCeti.IsometricBundleAction.coeFn_lpSectionRepresentation`: the action on representatives.
+* `TauCeti.IsometricBundleAction.lpSectionRepresentation_apply_toLp`: the action on the classes of
+  smooth sections whose moved sections are smooth.
 * `TauCeti.IsometricBundleAction.norm_lpSectionRepresentation_apply`: each `π g` is an isometry,
   and `TauCeti.IsometricBundleAction.isUnitary_lpSectionRepresentation`: for `p = 2` the
   representation is unitary.
@@ -62,6 +71,8 @@ the trivial representation on the fibre, the `Lᵖ`-section representation is th
   continuity.
 * `TauCeti.IsometricBundleAction.dense_gFiniteSubmodule_lpSectionRepresentation`: density of the
   `G`-finite sections for a compact group.
+* `TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`: the formal adjoint of an equivariant
+  operator on smooth sections is equivariant.
 
 ## References
 
@@ -246,3 +257,91 @@ end Continuity
 end IsometricBundleAction
 
 end TauCeti
+
+/-! ### Smooth sections -/
+
+namespace TauCeti.IsometricBundleAction
+
+variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {I : ModelWithCorners ℝ EB HB} {M F : Type*} [TopologicalSpace M] [ChartedSpace HB M]
+  [T2Space M] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] {E : M → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℂ (E x)] [FiberBundle F E]
+  [VectorBundle ℝ F E] [VectorBundle ℂ F E] [ContinuousFiberNorm F E] {G : Type*} [Group G]
+  [MulAction G M] (Φ : IsometricBundleAction ℂ F E G) {μ : Measure M} [IsFiniteMeasure μ]
+  (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Moving smooth sections.** If moving a smooth section `u` by `g` gives a smooth section `v`,
+`v y = Φ g y (u (g⁻¹ • y))`, then the `Lᵖ`-section representation moves the class of `u` in `Lᵖ` to
+the class of `v`. -/
+theorem lpSectionRepresentation_apply_toLp {g : G} {u v : Cₛ^∞⟮I; F, E⟯}
+    (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) :
+    Φ.lpSectionRepresentation hμ p g (ContMDiffSection.toLp p μ u) =
+      ContMDiffSection.toLp p μ v := by
+  refine LpSection.ext _ _ ?_
+  filter_upwards [ContMDiffSection.coeFn_toLp p μ v,
+    Φ.coeFn_lpSectionRepresentation hμ g (ContMDiffSection.toLp p μ u),
+    (hμ g⁻¹).quasiMeasurePreserving.ae (ContMDiffSection.coeFn_toLp p μ u)] with y h₁ h₂ h₃
+  rw [h₁, h₂, h₃, huv]
+
+end TauCeti.IsometricBundleAction
+
+/-! ### Formal adjoints of equivariant operators -/
+
+namespace TauCeti.IsometricBundleAction
+
+open scoped InnerProductSpace
+
+variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  [TopologicalSpace HB] {I : ModelWithCorners ℝ EB HB} {M F F' : Type*} [TopologicalSpace M]
+  [ChartedSpace HB M] [IsManifold I ∞ M] [T2Space M] [CompactSpace M] [SecondCountableTopology M]
+  [MeasurableSpace M] [BorelSpace M] [NormedAddCommGroup F] [NormedSpace ℂ F]
+  [FiniteDimensional ℂ F] [NormedAddCommGroup F'] [NormedSpace ℂ F']
+  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+  [ContMDiffVectorBundle ∞ F E I] [ContinuousFiberNorm F E]
+  {E' : M → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ x, NormedAddCommGroup (E' x)]
+  [∀ x, InnerProductSpace ℂ (E' x)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+  [VectorBundle ℂ F' E'] [ContinuousFiberNorm F' E']
+  {G : Type*} [Group G] [MulAction G M] {μ : Measure M} [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
+
+/-- **The formal adjoint of an equivariant operator is equivariant.** Let a group `G` act on a
+compact manifold, preserving the measure `μ`, which is positive on nonempty open sets, and on
+Hermitian bundles `E` and `E'` by fibrewise linear isometries `Φ` and `Ψ`, the action of `G` on `E`
+mapping smooth sections to smooth sections. If `P : Γ(E) → Γ(E')` commutes with the actions and
+`P'` is a formal adjoint of `P` for `μ` and the Hermitian metrics, then `P'` commutes with the
+actions: if `v y = Ψ g y (u (g⁻¹ • y))`, then `P' v y = Φ g y (P' u (g⁻¹ • y))`. Indeed the moved
+sections pair with the moved sections as the original ones do, so both sides pair in the same way
+with every smooth section of `E`. -/
+theorem formalAdjoint_apply_eq (Φ : IsometricBundleAction ℂ F E G)
+    (Ψ : IsometricBundleAction ℂ F' E' G) (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮I; F, E⟯), ∃ v : Cₛ^∞⟮I; F, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮I; F, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    {g : G} {u v : Cₛ^∞⟮I; F', E'⟯} (huv : ∀ y, v y = Ψ g y (u (g⁻¹ • y))) (y : M) :
+    P' v y = Φ g y (P' u (g⁻¹ • y)) := by
+  obtain ⟨w, hw⟩ := hΦ g (P' u)
+  rw [← hw]
+  suffices h : ContMDiffSection.toLp 2 μ (P' v) = ContMDiffSection.toLp 2 μ w by
+    rw [ContMDiffSection.toLp_injective 2 μ h]
+  -- Both classes pair in the same way with the class of every smooth section `s` of `E`.
+  refine (ContMDiffSection.denseRange_toLp (I := I) (E := E) 2 μ ENNReal.ofNat_ne_top
+    ).eq_of_inner_right ℂ fun s ↦ ?_
+  obtain ⟨s', hs'⟩ := hΦ g⁻¹ s
+  calc ⟪ContMDiffSection.toLp 2 μ s, ContMDiffSection.toLp 2 μ (P' v)⟫_ℂ
+      = ⟪ContMDiffSection.toLp 2 μ (P s), Ψ.lpSectionRepresentation hμ 2 g
+          (ContMDiffSection.toLp 2 μ u)⟫_ℂ := by
+        rw [Ψ.lpSectionRepresentation_apply_toLp hμ huv, ContMDiffSection.inner_toLp,
+          ContMDiffSection.inner_toLp, hPP']
+    _ = ⟪ContMDiffSection.toLp 2 μ s', ContMDiffSection.toLp 2 μ (P' u)⟫_ℂ := by
+        rw [(Ψ.isUnitary_lpSectionRepresentation hμ).inner_map_right,
+          Ψ.lpSectionRepresentation_apply_toLp hμ (hPG g⁻¹ s s' hs'),
+          ContMDiffSection.inner_toLp, ContMDiffSection.inner_toLp, hPP']
+    _ = ⟪ContMDiffSection.toLp 2 μ s, ContMDiffSection.toLp 2 μ w⟫_ℂ := by
+        rw [← Φ.lpSectionRepresentation_apply_toLp hμ hs',
+          ← (Φ.isUnitary_lpSectionRepresentation hμ).inner_map_right,
+          Φ.lpSectionRepresentation_apply_toLp hμ hw]
+
+end TauCeti.IsometricBundleAction

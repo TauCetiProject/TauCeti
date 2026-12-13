@@ -42,8 +42,8 @@ critical point, exhibit the induced function as a Morse–Bott function
 (`TauCeti.SmoothMappingTorus.isMorseBottFamily_liftOfInvariant`).
 
 An instance is the function induced by `z + ε cos θ` on the oriented mapping torus of `S² × S¹` by a
-pair of reflections (`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle`), whose four
-critical circles have Morse indices `3`, `2`, `1` and `0`.
+pair of reflections (`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Basic`), whose
+four critical circles have Morse indices `3`, `2`, `1` and `0`.
 
 ## Main results
 

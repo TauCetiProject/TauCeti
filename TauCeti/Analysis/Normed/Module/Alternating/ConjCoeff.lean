@@ -61,7 +61,7 @@ theorem IsOfType.eq_of_conjCoeff_eq [Finite ι] {k : ℕ}
     (h : ∀ J, #J = k → φ.conjCoeff J = ψ.conjCoeff J) : φ = ψ := by
   apply sub_eq_zero.1
   refine (hφ.sub hψ).eq_zero_of_forall_apply_orderEmbOfFin fun J hJ ↦ ?_
-  rw [ContinuousAlternatingMap.sub_apply, ← φ.conjCoeff_of_card_eq hJ,
+  rw [sub_apply, ← φ.conjCoeff_of_card_eq hJ,
     ← ψ.conjCoeff_of_card_eq hJ, h J hJ, sub_self]
 
 end ContinuousAlternatingMap
@@ -94,7 +94,7 @@ indexed by a set `J` with `k` elements, in increasing order. -/
 theorem conjCoeffForm_apply_orderEmbOfFin (a : Finset ι → F) {J : Finset ι} (hJ : #J = k) :
     conjCoeffForm k a (fun i ↦ Pi.single (J.orderEmbOfFin hJ i) 1) = a J := by
   classical
-  rw [conjCoeffForm, ContinuousAlternatingMap.sum_apply,
+  rw [conjCoeffForm, sum_apply,
     Finset.sum_eq_single ⟨J, Finset.mem_powersetCard_univ.2 hJ⟩]
   · simp [ContinuousAlternatingMap.conjCoordForm_apply_single_self
       (J.orderEmbOfFin hJ).injective]

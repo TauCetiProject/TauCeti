@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Biholomorphic invariance of Stein manifolds
@@ -81,7 +82,7 @@ theorem isSteinManifold (e : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) [TauCeti.IsS
       (e.symm.mdifferentiable hn)), ?_⟩
     rw [← A.coe_toDiffeomorph]
     apply (A.toDiffeomorph.mfderiv_diffeomorph_comp_injective_iff (by simp)).2
-    exact (e.symm.mfderiv_comp_diffeomorph_injective_iff hn).2 hinj
+    exact ((e.symm.isLocalDiffeomorph y).injective_mfderiv_comp_iff hn).2 hinj
 
 /-- Steinness is invariant under biholomorphisms. -/
 theorem isSteinManifold_iff (e : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) :

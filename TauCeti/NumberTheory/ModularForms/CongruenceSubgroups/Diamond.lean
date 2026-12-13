@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
 
 /-!
@@ -18,6 +20,12 @@ along the lower-right-entry map to an action of `(ℤ/Nℤ)ˣ`. The permutation 
 `TauCeti.gamma1Quotient_map_of_le_units_smul` expresses compatibility with passing to a divisor
 of the level.
 This applies both to the upper half-plane and to boundary orbits, at every level.
+
+The same descent applies to a representation `σ` of `Γ₀(N)` that is trivial on `Γ₁(N)`:
+`Representation.gamma0Diamond σ` is the right action `d ↦ σ(g)⁻¹` of `(ℤ/Nℤ)ˣ`, for any lift
+`g ∈ Γ₀(N)` of `d` (`Representation.gamma0Diamond_apply`). This is the convention of the diamond
+operators `⟨d⟩ φ = φ ∣ g` on modular symbols. Its fixed vectors are the `Γ₀(N)`-fixed vectors
+(`Representation.forall_gamma0Diamond_apply_eq_self_iff`).
 -/
 
 public section
@@ -96,3 +104,39 @@ theorem gamma1Quotient_map_of_le_units_smul {L : ℕ} (h : N ∣ L) (d : (ZMod L
       units_smul_gamma1Quotient_mk]
 
 end TauCeti
+
+namespace Representation
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {N : ℕ}
+
+/-- **The diamond action induced by a representation of `Γ₀(N)`.** A representation `σ` of `Γ₀(N)`
+that is trivial on `Γ₁(N)`, read as the right action `d ↦ σ(g)⁻¹` of `(ℤ/Nℤ)ˣ`, where `g ∈ Γ₀(N)`
+is any lift of `d` along the lower-right-entry map (`Representation.gamma0Diamond_apply`). Since
+`(ℤ/Nℤ)ˣ` is commutative, a right action is again a monoid homomorphism. -/
+noncomputable def gamma0Diamond (σ : Representation R (Gamma0 N) M)
+    (hσ : ∀ g : Gamma0 N, (g : SL(2, ℤ)) ∈ Gamma1 N → σ g = 1) :
+    Representation R (ZMod N)ˣ M :=
+  (Units.coeHom _).comp
+    (((Gamma0Map N).toHomUnits.liftOfSurjective Gamma0Map_toHomUnits_surjective
+      ⟨σ.toHomUnits, fun g hg ↦ Units.ext <| by
+        simpa using hσ g ((mem_Gamma1_iff_toHomUnits_eq_one g).2 hg)⟩).comp invMonoidHom)
+
+/-- The diamond action of `d` is the action of the inverse of any lift `g ∈ Γ₀(N)` of `d`. -/
+theorem gamma0Diamond_apply (σ : Representation R (Gamma0 N) M)
+    (hσ : ∀ g : Gamma0 N, (g : SL(2, ℤ)) ∈ Gamma1 N → σ g = 1) {d : (ZMod N)ˣ}
+    (g : Gamma0 N) (hg : (Gamma0Map N).toHomUnits g = d) :
+    σ.gamma0Diamond hσ d = σ g⁻¹ := by
+  subst hg
+  simp [gamma0Diamond, ← map_inv]
+
+/-- **The diamond-fixed vectors are the `Γ₀(N)`-fixed vectors**: a vector is fixed by every
+diamond operator `σ.gamma0Diamond hσ d` exactly when it is fixed by every `σ g`, `g ∈ Γ₀(N)`. -/
+theorem forall_gamma0Diamond_apply_eq_self_iff (σ : Representation R (Gamma0 N) M)
+    (hσ : ∀ g : Gamma0 N, (g : SL(2, ℤ)) ∈ Gamma1 N → σ g = 1) (x : M) :
+    (∀ d : (ZMod N)ˣ, σ.gamma0Diamond hσ d x = x) ↔ ∀ g : Gamma0 N, σ g x = x := by
+  refine ⟨fun h g ↦ ?_, fun h d ↦ ?_⟩
+  · rw [← inv_inv g, ← σ.gamma0Diamond_apply hσ g⁻¹ rfl, h]
+  · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
+    rw [σ.gamma0Diamond_apply hσ g hg, h]
+
+end Representation

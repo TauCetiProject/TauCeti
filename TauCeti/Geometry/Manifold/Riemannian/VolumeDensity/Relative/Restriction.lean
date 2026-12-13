@@ -17,7 +17,7 @@ The relative volume of the restricted metrics is the integral of the ambient rel
 integrand over the open domain. This gives localization to any open domain containing the
 support of the volume change. The common-support results for families agreeing with a fixed map
 off one closed subset of the manifold interior are in
-`TauCeti.Geometry.Manifold.IsManifold.InteriorBoundary`.
+`TauCeti.Geometry.Manifold.IsManifold.Interior.Boundary`.
 -/
 
 public section

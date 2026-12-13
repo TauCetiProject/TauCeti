@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 
 /-!
 # Transporting finite-place valuations along isomorphisms of number fields
@@ -29,6 +31,8 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
   `v`.
 * `RingEquiv.eq_equivOfRingEquiv_iff`: a finite place `w` of `L` is the place corresponding to `v`
   exactly when `w.valuation L (e x) = v.valuation K x` for every `x ∈ K`.
+* `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv`: transporting
+  a finite place of `L` along `RingOfIntegers.mapRingEquiv σ.toRingEquiv` agrees with `σ • w`.
 -/
 
 public section
@@ -68,3 +72,22 @@ theorem eq_equivOfRingEquiv_iff (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
     HeightOneSpectrum.eq_equivOfRingEquiv_iff (K := K) (K' := L) (RingOfIntegers.mapRingEquiv e)
 
 end RingEquiv
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+open scoped Pointwise
+
+variable {R L : Type*} [CommSemiring R] [Field L] [Algebra R L]
+
+/-- Transporting a finite place `w` of `L` along `RingOfIntegers.mapRingEquiv σ.toRingEquiv`
+agrees with the pointwise automorphism action `σ • w`. -/
+theorem equivOfRingEquiv_mapRingEquiv_toRingEquiv (σ : L ≃ₐ[R] L)
+    (w : HeightOneSpectrum (𝓞 L)) :
+    equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv) w = σ • w := by
+  have he : RingOfIntegers.mapRingEquiv σ.toRingEquiv =
+      MulSemiringAction.toRingEquiv (L ≃ₐ[R] L) (𝓞 L) σ := by
+    ext x
+    exact (NumberField.algebraMap_smul_eq_apply σ x).symm
+  rw [he, equivOfRingEquiv_toRingEquiv]
+
+end IsDedekindDomain.HeightOneSpectrum

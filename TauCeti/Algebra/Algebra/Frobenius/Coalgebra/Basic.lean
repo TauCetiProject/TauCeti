@@ -90,7 +90,7 @@ def traceTensorEquiv : A ⊗[R] A ≃ₗ[R] Module.Dual R (A ⊗[R] A) :=
     traceTensorEquiv ε ((frobeniusCoalgebra ε).comul a) (x ⊗ₜ[R] y) =
       ε (a * (x * y)) := by
   simp only [frobeniusCoalgebra_comul, comp_apply, traceTensorEquiv,
-    LinearEquiv.trans_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    LinearEquiv.trans_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   simp
 
 private theorem traceTensorEquiv_map_mulLeft (a : A) (t : A ⊗[R] A) (x y : A) :
@@ -134,7 +134,7 @@ theorem frobeniusCoalgebra_isFrobenius :
   apply TensorProduct.ext'
   intro a b
   simp only [Coalgebra.IsFrobenius.left_def, Coalgebra.IsFrobenius.right_def,
-    comp_apply, rTensor_tmul, lTensor_tmul, LinearEquiv.coe_coe]
+    comp_apply, rTensor_tmul, lTensor_tmul, LinearEquiv.coe_toLinearMap]
   have hl (t : A ⊗[R] A) :
       (mul' R A).lTensor A (TensorProduct.assoc R A A A (t ⊗ₜ[R] b)) =
         (mulRight R b).lTensor A t := by
@@ -168,7 +168,7 @@ theorem traceTensorEquiv_comul_of_isFrobenius (c : Coalgebra R A) (hc : c.counit
   have h := congrArg (fun f : A ⊗[R] A →ₗ[R] A ⊗[R] A => f (x ⊗ₜ[R] a))
     (Coalgebra.IsFrobenius.right_eq_comul_comp_mul' (R := R) (A := A))
   simp only [Coalgebra.IsFrobenius.right_def, comp_apply, lTensor_tmul,
-    LinearEquiv.coe_coe, mul'_apply] at h
+    LinearEquiv.coe_toLinearMap, mul'_apply] at h
   rw [heval, h, Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul,
     mul_comm x a, mul_assoc]
 
@@ -191,6 +191,17 @@ omit [Module.Finite R A] [Module.Projective R A] in
 def traceDualBasis {ι : Type*} [Finite ι] (b : Module.Basis ι R A) : Module.Basis ι R A := by
   classical
   exact b.dualBasis.map (e).symm
+
+omit [Module.Finite R A] [Module.Projective R A] in
+/-- Reindexing the original basis reindexes its trace-dual basis by the same equivalence. -/
+theorem traceDualBasis_reindex {ι κ : Type*} [Finite ι] [Finite κ]
+    (b : Module.Basis ι R A) (equiv : ι ≃ κ) (i : κ) :
+    ε.traceDualBasis (b.reindex equiv) i = ε.traceDualBasis b (equiv.symm i) := by
+  classical
+  simp only [traceDualBasis, Module.Basis.map_apply]
+  congr 1
+  ext a
+  simp
 
 omit [Module.Finite R A] [Module.Projective R A] in
 /-- Pairing a trace-dual basis vector with an element extracts its coordinate. -/

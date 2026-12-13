@@ -90,7 +90,7 @@ private theorem norm_toMatrix_le_one
       (basis_value_mul_repr_orthogonal_eq_basis_value_mul_repr_inv Q b hb g i j)
     simpa only [norm_mul, htwo, hunit, one_mul] using h
   rw [LinearMap.toMatrix_apply]
-  simp only [LinearEquiv.coe_coe]
+  simp only [LinearEquiv.coe_toLinearMap]
   have h₁ := hentry g hg i j
   have h₂ := hentry g⁻¹ (H.inv_mem hg) j i
   rw [← hnorm g i j] at h₂

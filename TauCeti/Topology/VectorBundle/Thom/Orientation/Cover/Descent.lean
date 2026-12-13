@@ -139,6 +139,8 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
   `thomPairSingularCohomologyIsoTwistedCohomologyOfClass_eq` are the same in cohomology.
 * `nonempty_singularHomology_thomPair_iso_twistedHomology_signLocalSystem`:
   `Hₚ₊ᵣ(E, E₀; k) ≅ Hₚ(B; o(E) ⊗ k)` for every bundle and every commutative ring `k`.
+* `finrank_twistedHomology_signLocalSystem_of_isThomClass`: if `E` has a Thom class with
+  coefficients in `k`, then `dim Hₚ(B; o(E) ⊗ k)` is the Betti number `bₚ(B; k)`.
 * `thomPairSingularCohomologyIsoTwistedCohomology`: `Hᵖ⁺ʳ(E, E₀; k, N) ≅ Hᵖ(B; o(E) ⊗ k, N)`
   for every `k`-module `N`, from a semi-invariant Thom cocycle of `E'`.
 * `thomPairSingularCohomologyIsoTwistedCohomologyOfIsThomClass`: the same from a cocycle of
@@ -178,29 +180,11 @@ variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [
   [VectorBundle ℝ F E] {ι : Type} [Fintype ι] (hι : Fintype.card ι = finrank ℝ F)
   (k : Type w) [CommRing k]
 
-/-- The action of `ℤˣ` on the total space of the Thom pair of the orientation cover, lifted from the
-deck involution (`TauCeti.VectorBundleOrientationCover.thomPairFstMulAction`). -/
-local instance : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
-
-/-- The action of `ℤˣ` on the nonzero vectors of the Thom pair of the orientation cover
-(`TauCeti.VectorBundleOrientationCover.thomPairSndMulAction`). -/
-local instance : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction
-
-/-- The units act continuously on the total space of the Thom pair of the orientation cover
-(`TauCeti.VectorBundleOrientationCover.thomPairFstMulAction_continuousConstSMul`). -/
-local instance : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction_continuousConstSMul
-
-/-- The units act continuously on the nonzero vectors of the Thom pair of the orientation cover
-(`TauCeti.VectorBundleOrientationCover.thomPairSndMulAction_continuousConstSMul`). -/
-local instance : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction_continuousConstSMul
+-- The actions of `ℤˣ` on the Thom pair of the orientation cover, lifted from the deck involution,
+-- and their continuity: the instances through which `isQuotientCoveringMap_coverThomPairMap_fst`
+-- and `isQuotientCoveringMap_coverThomPairMap_snd` are stated.
+attribute [local instance] instMulActionUnitsIntThomPairFst instMulActionUnitsIntThomPairSnd
+  instContinuousConstSMulUnitsIntThomPairFst instContinuousConstSMulUnitsIntThomPairSnd
 
 /-! ### Descent of the equivariant Thom isomorphism -/
 
@@ -435,6 +419,24 @@ def thomPairSingularHomologyIsoTwistedHomologyOfIsThomClass
   thomPairSingularHomologyIsoTwistedHomology F E hι k
     (isSemiInvariantCocycle_cyclesMap_thomPairSignCochainMap hι k ψ)
     (isThomClass_homologyπ_cyclesMap_thomPairSignCochainMap hι k hu) p
+
+variable (F E) in
+/-- The isomorphism `thomPairSingularHomologyIsoTwistedHomologyOfIsThomClass` of a twisted cocycle
+`ψ` is `thomPairSingularHomologyIsoTwistedHomology` of its lift to the Thom pair of the orientation
+cover. -/
+theorem thomPairSingularHomologyIsoTwistedHomologyOfIsThomClass_def
+    (ψ : ((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E k hι) k
+      (ModuleCat.of k k)).cycles (finrank ℝ F))
+    (hu : IsThomClass F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)
+      (thomPairSignCohomologyMap F E hι k k (ModuleCat.of k k) (finrank ℝ F)
+        (((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E k hι) k
+          (ModuleCat.of k k)).homologyπ (finrank ℝ F) ψ)))
+    (p : ℕ) :
+    thomPairSingularHomologyIsoTwistedHomologyOfIsThomClass F E hι k ψ hu p =
+      thomPairSingularHomologyIsoTwistedHomology F E hι k
+        (isSemiInvariantCocycle_cyclesMap_thomPairSignCochainMap hι k ψ)
+        (isThomClass_homologyπ_cyclesMap_thomPairSignCochainMap hι k hu) p :=
+  (rfl)
 
 variable (F E) in
 /-- **Cohomologous semi-invariant Thom cocycles give homotopic chain-level Thom maps.** If two
@@ -793,6 +795,20 @@ theorem nonempty_singularCohomology_thomPair_iso_twistedCohomology_signLocalSyst
     eqToIso (by rw [L.toLinearEquiv.finrank_eq]) ≪≫ e ≪≫
     twistedCohomologyCoefficientIso k N (signLocalSystemIsoOfFiberwise k hι hι'
       (φ := fun b ↦ .refl ℝ (E b)) (by simpa using h_ind.continuous)) p⟩
+
+/-- **Twisted Betti numbers of a bundle with a Thom class.** If a real vector bundle `E → B` of
+rank `r` has a Thom class with coefficients in a commutative ring `k`, then the homology of `B`
+with coefficients in the orientation local system `o(E)` has the ordinary Betti numbers of `B`:
+`dim Hₚ(B; o(E) ⊗ k) = bₚ(B; k)`, both being the dimension of `Hₚ₊ᵣ(E, E₀; k)` by the Thom
+isomorphisms with twisted and with constant coefficients. -/
+theorem finrank_twistedHomology_signLocalSystem_of_isThomClass
+    {u : (thomPair F E).singularCohomology (ModuleCat.of k k) k (ModuleCat.of k k) (finrank ℝ F)}
+    (hu : IsThomClass F E u) (p : ℕ) :
+    finrank k (twistedHomology (signLocalSystem F E k hι) p) = bettiNumber k B p := by
+  obtain ⟨e⟩ :=
+    nonempty_singularHomology_thomPair_iso_twistedHomology_signLocalSystem (E := E) hι k p
+  rw [← e.toLinearEquiv.finrank_eq]
+  exact finrank_singularHomology_thomPair_of_isThomClass _ _ p _ (add_comm _ _) hu
 
 end ModelFiber
 

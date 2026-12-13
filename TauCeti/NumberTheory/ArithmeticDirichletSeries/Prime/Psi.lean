@@ -461,12 +461,12 @@ This is the nonnegative arithmetic function whose inclusive partial sums are Che
 `TauCeti.primePsi_eq_sum_range`, and whose Dirichlet series is the one a Tauberian theorem sees. -/
 noncomputable def primeVonMangoldtCoeff (S : Set (HeightOneSpectrum (𝓞 K))) :
     ArithmeticFunction ℝ where
-  toFun n := ∑ I ∈ normFiber K n, primeVonMangoldtWeight K S I
-  map_zero' := by rw [normFiber_zero, Finset.sum_empty]
+  toFun n := ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, primeVonMangoldtWeight K S I
+  map_zero' := by rw [Ideal.absNormFiber_zero, Finset.sum_empty]
 
 /-- The von Mangoldt coefficient at `n` is the total weight of the absolute-norm fibre at `n`. -/
 theorem primeVonMangoldtCoeff_apply (S : Set (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
-    primeVonMangoldtCoeff K S n = ∑ I ∈ normFiber K n, primeVonMangoldtWeight K S I :=
+    primeVonMangoldtCoeff K S n = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, primeVonMangoldtWeight K S I :=
   (rfl)
 
 /-- The von Mangoldt coefficients are nonnegative, as the Tauberian input requires. -/
@@ -487,7 +487,7 @@ norm one, and it is not a prime power. -/
 @[simp]
 theorem primeVonMangoldtCoeff_apply_one (S : Set (HeightOneSpectrum (𝓞 K))) :
     primeVonMangoldtCoeff K S 1 = 0 := by
-  rw [primeVonMangoldtCoeff_apply, normFiber_one, Finset.sum_singleton]
+  rw [primeVonMangoldtCoeff_apply, Ideal.absNormFiber_one, Finset.sum_singleton]
   exact primeVonMangoldtWeight_eq_zero_of_not_isPrimePow
     (by simpa using (isUnit_one (M := Ideal (𝓞 K))).not_isPrimePow)
 
@@ -504,7 +504,7 @@ theorem primeVonMangoldtCoeff_eq_zero_of_not_isPrimePow (S : Set (HeightOneSpect
   rw [primeVonMangoldtCoeff_apply]
   refine Finset.sum_eq_zero fun I hI ↦
     primeVonMangoldtWeight_eq_zero_of_not_isPrimePow fun h ↦ hn ?_
-  rw [← (mem_normFiber K).mp hI]
+  rw [← Ideal.mem_absNormFiber.mp hI]
   exact isPrimePow_absNorm ⟨I, h⟩
 
 /-- **The coefficient system is the Layer 1 norm regrouping of the von Mangoldt weight of `S`**,
@@ -512,7 +512,7 @@ read in `ℂ`. -/
 theorem normCoeff_ofReal_primeVonMangoldtWeight (S : Set (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
     normCoeff K (fun I ↦ ((primeVonMangoldtWeight K S I : ℝ) : ℂ)) n =
       ((primeVonMangoldtCoeff K S n : ℝ) : ℂ) := by
-  rw [normCoeff_eq_sum_normFiber, primeVonMangoldtCoeff_apply, Complex.ofReal_sum]
+  rw [normCoeff_eq_sum_absNormFiber, primeVonMangoldtCoeff_apply, Complex.ofReal_sum]
 
 /-- **Over all height-one primes the coefficient system regroups the ideal von Mangoldt function**
 of Layer 2 by absolute norm. -/
@@ -533,7 +533,7 @@ theorem primePsi_eq_sum_range (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
   rw [primePsi, ← idealSummatory_eq_primePowerSummatory K (primeVonMangoldtWeight K S) _
       (primeVonMangoldtWeight_idealPrimePower S)
       (fun _ hI ↦ primeVonMangoldtWeight_eq_zero_of_not_isPrimePow hI),
-    idealSummatory_eq_sum_range_normFiber]
+    idealSummatory_eq_sum_range_absNormFiber]
   exact Finset.sum_congr rfl fun n _ ↦ (primeVonMangoldtCoeff_apply S n).symm
 
 /-- Chebyshev's `ψ` at a natural cutoff, the form in which the coefficient system is summed. -/
@@ -558,7 +558,7 @@ theorem primeVonMangoldtCoeff_rat_natGenerator_pow (S : Set (HeightOneSpectrum (
       if v ∈ S then Real.log (Rat.HeightOneSpectrum.natGenerator v) else 0 := by
   -- over `ℚ` every norm fibre is a singleton, so this one is `{v ^ k}`
   rw [← Rat.HeightOneSpectrum.absNorm_asIdeal, ← map_pow, primeVonMangoldtCoeff_apply,
-    normFiber_rat_absNorm ⟨v.asIdeal ^ k, pow_mem (mem_nonZeroDivisors_of_ne_zero v.ne_bot) k⟩,
+    absNormFiber_rat_absNorm ⟨v.asIdeal ^ k, pow_mem (mem_nonZeroDivisors_of_ne_zero v.ne_bot) k⟩,
     Finset.sum_singleton]
   split_ifs with h
   · exact primeVonMangoldtWeight_of_pow_of_mem h hk rfl

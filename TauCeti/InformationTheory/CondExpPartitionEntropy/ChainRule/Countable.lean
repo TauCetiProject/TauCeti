@@ -31,19 +31,6 @@ namespace TauCeti
 variable {X ι κ : Type*} {m mX : MeasurableSpace X} {μ : Measure X} [IsFiniteMeasure μ]
   {a : X → ι} {b : X → κ}
 
-private theorem ofReal_condAtomProb_ae_eq_condLExp {c : X → ι} {i : ι}
-    (hi : NullMeasurableSet (c ⁻¹' {i}) μ) :
-    (fun x ↦ ENNReal.ofReal (condAtomProb μ m c i x)) =ᵐ[μ]
-      condLExp m μ ((c ⁻¹' {i}).indicator 1) := by
-  rw [condAtomProb_def]
-  have heq : (fun x ↦ ENNReal.ofReal ((c ⁻¹' {i}).indicator (1 : X → ℝ) x)) =
-      (c ⁻¹' {i}).indicator (1 : X → ℝ≥0∞) := by
-    ext x
-    by_cases hx : x ∈ c ⁻¹' {i} <;> simp [hx]
-  rw [← heq]
-  exact (condLExp_ofReal m ((integrable_const 1).indicator₀ hi) (.of_forall fun x ↦
-    indicator_nonneg (fun _ _ ↦ zero_le_one) x)).symm
-
 /-- The conditional probabilities of the countably many atoms of the pair inside one
 atom of the first label add up to that first atom's conditional probability. -/
 theorem tsum_ofReal_condAtomProb_pair_ae_eq [Countable κ] {i : ι}
@@ -62,32 +49,15 @@ theorem tsum_ofReal_condAtomProb_pair_ae_eq [Countable κ] {i : ι}
   have hpair (j : κ) :
       (fun x ↦ ENNReal.ofReal (condAtomProb μ m (fun y ↦ (a y, b y)) (i, j) x)) =ᵐ[μ]
         condLExp m μ (f j) := by
-    simpa only [f, preimage_prodMk_singleton] using
-      (ofReal_condAtomProb_ae_eq_condLExp (m := m) (c := fun y ↦ (a y, b y)) (i := (i, j))
+    simpa only [f, condAtomProb_def, preimage_prodMk_singleton] using
+      (MeasureTheory.ofReal_condExp_indicator_ae_eq_condLExp (m := m)
+        (A := (fun y ↦ (a y, b y)) ⁻¹' {(i, j)})
         (by rw [preimage_prodMk_singleton]; exact hi.inter (hb j)))
   filter_upwards [ae_all_iff.2 hpair, condLExp_tsum m hf,
-    ofReal_condAtomProb_ae_eq_condLExp (m := m) hi] with x hj hcond hi'
+    MeasureTheory.ofReal_condExp_indicator_ae_eq_condLExp (m := m) hi] with x hj hcond hi'
   rw [hsum, ENNReal.tsum_apply] at hcond
+  rw [← condAtomProb_def] at hi'
   exact (tsum_congr hj).trans (hcond.symm.trans hi'.symm)
-
-private theorem lintegral_condAtomProb_mul_eq_setLIntegral {i : ι} {φ : X → ℝ}
-    (hm : m ≤ mX) (hi : MeasurableSet (a ⁻¹' {i})) (hφ : Measurable[m] φ) :
-    (∫⁻ x, ENNReal.ofReal (condAtomProb μ m a i x) * ENNReal.ofReal (φ x) ∂μ) =
-      ∫⁻ x in a ⁻¹' {i}, ENNReal.ofReal (φ x) ∂μ := by
-  let Z : X → ℝ≥0∞ := (a ⁻¹' {i}).indicator 1
-  have hZ : AEMeasurable Z μ := (measurable_const.indicator hi).aemeasurable
-  calc
-    _ = ∫⁻ x, ENNReal.ofReal (φ x) * condLExp m μ Z x ∂μ := by
-      apply lintegral_congr_ae
-      filter_upwards [ofReal_condAtomProb_ae_eq_condLExp (m := m) hi.nullMeasurableSet] with x hx
-      rw [hx, mul_comm]
-    _ = ∫⁻ x, ENNReal.ofReal (φ x) * Z x ∂μ :=
-      TauCeti.MeasureTheory.lintegral_mul_condLExp hm hZ hφ.ennreal_ofReal
-    _ = _ := by
-      rw [← lintegral_indicator hi]
-      congr 1
-      ext x
-      by_cases hx : x ∈ a ⁻¹' {i} <;> simp [Z, hx]
 
 private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
     (hm : m ≤ mX) (hi : MeasurableSet (a ⁻¹' {i}))
@@ -135,7 +105,10 @@ private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
       ((hφm j).mono hm).measurable.ennreal_ofReal).aemeasurable
   rw [lintegral_congr_ae hrow, lintegral_add_left' hpm, lintegral_tsum hprod]
   congr 1
-  exact tsum_congr fun j ↦ lintegral_condAtomProb_mul_eq_setLIntegral hm hi (hφm j).measurable
+  refine tsum_congr fun j ↦ ?_
+  simpa only [p, condAtomProb_def] using
+    (TauCeti.MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul (P := μ) hm hi
+      (hφm j).measurable.ennreal_ofReal).symm
 
 omit [IsFiniteMeasure μ] in
 private theorem measurable_ofReal_negMulLog_condAtomProb {η : Type*} (c : X → η) (k : η)

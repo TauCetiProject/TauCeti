@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import Mathlib.GroupTheory.Coset.Card
 public import Mathlib.GroupTheory.DoubleCoset
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -35,6 +36,8 @@ numbers, which is the group-theoretic half of the statement that the permutation
   `H \ G / K ≃ ((G ⧸ H) × (G ⧸ K)) / G`.
 * `TauCeti.doubleCosetQuotientEquivOrbitRelQuotient`: the class set `Γ \ G / J` as the orbit
   space of `J` acting on `G ⧸ Γ`, by `Γ g J ↦ J • g⁻¹ Γ`.
+* `TauCeti.orbitRelQuotientEquivOrbitRelQuotient`: the orbits of `J` on `G ⧸ Γ` correspond to
+  the orbits of `Γ` on `G ⧸ J`, by `J • gΓ ↦ Γ • g⁻¹J`.
 * `TauCeti.orbitOfCosetTranslate`: the `𝒢`-orbit a class in `ℋ ⧸ 𝒢.subgroupOf ℋ` translates a
   point into — the index map along which a coset sum is regrouped into an orbit sum.
 * `Subgroup.orbitOfRightCoset`: for a subgroup `Γ` and a point `v`, the map `Γ g ↦ Γ (g • v)`
@@ -71,7 +74,9 @@ numbers, which is the group-theoretic half of the statement that the permutation
 * `TauCeti.card_doubleCosetQuotient_eq_card_orbitQuotient`: the two sides of that bijection have
   the same cardinality.
 * `TauCeti.mem_orbit_iff_inv_mem_doubleCoset`: `(yH, K)` lies in the orbit of `(H, gK)` exactly
-  when `y⁻¹ ∈ H g K`.
+  when `y⁻¹ ∈ H g K`; `TauCeti.mk_mem_orbit_iff_inv_mul_mem_doubleCoset` is the same for a general
+  pair `(xH, yK)`, with `x⁻¹ y` in place of `y⁻¹`, and
+  `TauCeti.mk_one_mem_orbit_iff_mem_doubleCoset` specialises it to `(H, yK)` and `y ∈ H g K`.
 * `TauCeti.doubleCoset_eq_iUnion_op_out_inv_smul`: the inverses `t.out⁻¹` of representatives of
   the left cosets `t` with `t.out⁻¹ ∈ H g K` represent the right cosets of `H` in `H g K`, without
   repetition by `QuotientGroup.op_out_inv_smul_injective`.
@@ -178,6 +183,21 @@ theorem mem_orbit_iff_inv_mem_doubleCoset (g y : G) :
       simpa [mul_assoc] using inv_mem ha
     · simpa [mul_assoc] using hb
 
+/-- `(xH, yK)` lies in the orbit of `(H, gK)` exactly when `x⁻¹ y ∈ H g K`. -/
+theorem mk_mem_orbit_iff_inv_mul_mem_doubleCoset (g x y : G) :
+    ((x : G ⧸ H), (y : G ⧸ K)) ∈ orbit G (((1 : G) : G ⧸ H), (g : G ⧸ K)) ↔
+      x⁻¹ * y ∈ DoubleCoset.doubleCoset g (H : Set G) K := by
+  have hxy : ((x : G ⧸ H), (y : G ⧸ K)) = y • (((y⁻¹ * x : G) : G ⧸ H), ((1 : G) : G ⧸ K)) := by
+    simp [Prod.smul_mk, Quotient.smul_mk, smul_eq_mul]
+  rw [hxy, ← orbit_eq_iff, orbit_smul, orbit_eq_iff, mem_orbit_iff_inv_mem_doubleCoset,
+    mul_inv_rev, inv_inv]
+
+/-- `(H, yK)` lies in the orbit of `(H, gK)` exactly when `y ∈ H g K`. -/
+theorem mk_one_mem_orbit_iff_mem_doubleCoset (g y : G) :
+    (((1 : G) : G ⧸ H), (y : G ⧸ K)) ∈ orbit G (((1 : G) : G ⧸ H), (g : G ⧸ K)) ↔
+      y ∈ DoubleCoset.doubleCoset g (H : Set G) K := by
+  rw [mk_mem_orbit_iff_inv_mul_mem_doubleCoset, inv_one, one_mul]
+
 variable (H K)
 
 /-- **Double cosets are orbits.** The double cosets `H \ G / K` are in bijection with the orbits
@@ -239,11 +259,11 @@ noncomputable def doubleCosetQuotientEquivOrbitRelQuotient :
     (Quotient.lift (fun g ↦ Quotient.mk'' ((g⁻¹ : G) : G ⧸ Γ)) fun _ _ h ↦
       (orbitRel_mk_inv_eq_iff_doubleCoset_mk_eq Γ J).mpr (Quotient.sound h))
     ⟨fun p q ↦ by
-      induction p using Quotient.inductionOn' with | h g => ?_
-      induction q using Quotient.inductionOn' with | h h => ?_
+      induction p using Quotient.inductionOn with | h g => ?_
+      induction q using Quotient.inductionOn with | h h => ?_
       exact (orbitRel_mk_inv_eq_iff_doubleCoset_mk_eq Γ J).mp,
     fun p ↦ by
-      induction p using Quotient.inductionOn' with | h x => ?_
+      induction p using Quotient.inductionOn with | h x => ?_
       induction x using QuotientGroup.induction_on with | H g => ?_
       exact ⟨DoubleCoset.mk Γ J g⁻¹, by simp [DoubleCoset.mk]⟩⟩
 
@@ -258,6 +278,22 @@ theorem doubleCosetQuotientEquivOrbitRelQuotient_symm_mk (g : G) :
     (doubleCosetQuotientEquivOrbitRelQuotient Γ J).symm (Quotient.mk'' (g : G ⧸ Γ)) =
       DoubleCoset.mk Γ J g⁻¹ := by
   rw [Equiv.symm_apply_eq, doubleCosetQuotientEquivOrbitRelQuotient_mk, inv_inv]
+
+/-- **Exchanging the acting subgroup and the subgroup divided out.** The orbits of `J` on the
+cosets `G ⧸ Γ` correspond to the orbits of `Γ` on the cosets `G ⧸ J`, the orbit of `gΓ` going to
+the orbit of `g⁻¹J`: both orbit spaces are double coset spaces, `Γ \ G / J` and `J \ G / Γ`, which
+inversion exchanges (`DoubleCoset.quotientInvEquiv`). -/
+noncomputable def orbitRelQuotientEquivOrbitRelQuotient :
+    orbitRel.Quotient J (G ⧸ Γ) ≃ orbitRel.Quotient Γ (G ⧸ J) :=
+  (doubleCosetQuotientEquivOrbitRelQuotient Γ J).symm.trans
+    ((DoubleCoset.quotientInvEquiv Γ J).trans (doubleCosetQuotientEquivOrbitRelQuotient J Γ))
+
+/-- The orbit of `gΓ` under `J` goes to the orbit of `g⁻¹J` under `Γ`. -/
+@[simp]
+theorem orbitRelQuotientEquivOrbitRelQuotient_mk (g : G) :
+    orbitRelQuotientEquivOrbitRelQuotient Γ J (Quotient.mk'' (g : G ⧸ Γ)) =
+      Quotient.mk'' ((g⁻¹ : G) : G ⧸ J) := by
+  simp [orbitRelQuotientEquivOrbitRelQuotient]
 
 end ClassSet
 

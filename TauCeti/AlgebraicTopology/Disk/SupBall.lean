@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Disk
+public import TauCeti.Topology.MetricSpace.Pseudo.ULift
 
 /-!
 # The closed unit ball of the sup norm and its boundary sphere
@@ -19,6 +20,11 @@ the Euclidean disk pair `(Dⁿ, Sⁿ⁻¹)` through the radial homeomorphism
 as the disk-to-cube isomorphism `TauCeti.diskBoundaryPairIsoCube` followed by the former, so the
 three identifications are compatible.
 
+The characteristic maps of the cells are also read on the closed unit ball of the lifted space
+`ULift (Fin n → ℝ)`, the domain of the pullbacks of a fibration along them. That ball relative to
+its unit sphere, `TauCeti.uliftSupBallPair n`, is identified with `TauCeti.supBallPair n`
+(`TauCeti.uliftSupBallPairIsoSupBall`).
+
 ## Main definitions
 
 * `TauCeti.supBallPair n`: the closed unit ball of the sup norm on `Fin n → ℝ`, relative to its
@@ -26,6 +32,9 @@ three identifications are compatible.
 * `TauCeti.cubeBoundaryPairIsoSupBall n`: `(Iⁿ, ∂Iⁿ) ≅ (Bⁿ_∞, ∂Bⁿ_∞)`, the map `t ↦ 2t - 1` in
   every coordinate.
 * `TauCeti.diskBoundaryPairIsoSupBall n`: `(Dⁿ, Sⁿ⁻¹) ≅ (Bⁿ_∞, ∂Bⁿ_∞)`, the radial rescaling.
+* `TauCeti.uliftSupBallPair n`: the closed unit ball of the sup norm on `ULift (Fin n → ℝ)`,
+  relative to its unit sphere.
+* `TauCeti.uliftSupBallPairIsoSupBall n`: its identification with `TauCeti.supBallPair n`.
 -/
 
 public section
@@ -131,5 +140,45 @@ lemma diskBoundaryPairIsoSupBall_inv_fst_apply (z : (supBallPair.{u} n).fst) :
   simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
     diskBoundaryPairIsoSupBall_hom_fst_apply_down, TopPair.Hom.fst_id] at h
   exact ((diskHomeomorphClosedBall n).symm_apply_eq.2 h.symm).symm
+
+variable (n)
+
+/-- The closed unit ball of the sup norm on the lifted space `ULift (Fin n → ℝ)`, relative to its
+unit sphere. The boundary sphere is written as its own preimage under the identity of the ball, the
+form of the base pair in `TauCeti.TopCat.serreDiskFiberClassMap`. -/
+abbrev uliftSupBallPair : TopPair.{u} :=
+  TopPair.ofSubset ((𝟙 (TopCat.of (closedBall (0 : ULift.{u} (Fin n → ℝ)) 1))) ⁻¹'
+    {x | (x : ULift.{u} (Fin n → ℝ)) ∈ sphere (0 : ULift.{u} (Fin n → ℝ)) 1})
+
+/-- The closed unit ball of the sup norm on `ULift (Fin n → ℝ)` is the lift of the closed unit ball
+of the sup norm on `Fin n → ℝ`, as an isomorphism of pairs. -/
+def uliftSupBallPairIsoSupBall : uliftSupBallPair.{u} n ≅ supBallPair.{u} n :=
+  TopPair.ofSubsetIso
+    ((Homeomorph.uliftClosedBall (0 : ULift.{u} (Fin n → ℝ)) 1).trans Homeomorph.ulift.symm)
+    fun x ↦ by
+      rw [mem_preimage, ConcreteCategory.id_apply, mem_ofPred_eq, mem_sphere_zero_iff_norm,
+        ← ULift.norm_down, ← Homeomorph.coe_uliftClosedBall_apply, Homeomorph.trans_apply]
+      -- `Homeomorph.ulift.symm` is `ULift.up` by definition; Mathlib states no lemma for it.
+      exact Iff.rfl
+
+variable {n}
+
+/-- On ambient spaces, `TauCeti.uliftSupBallPairIsoSupBall` keeps the point of `Fin n → ℝ`. -/
+lemma uliftSupBallPairIsoSupBall_hom_fst_apply_down (x : (uliftSupBallPair.{u} n).fst) :
+    ((TopPair.Hom.fst (uliftSupBallPairIsoSupBall n).hom x).down : Fin n → ℝ) = x.val.down := by
+  rw [uliftSupBallPairIsoSupBall, TopPair.ofSubsetIso_hom]
+  -- The ambient map of `TopPair.ofSubsetMap` is the given homeomorphism, read through the lift.
+  exact (congrArg (fun z : ULift.{u} (closedBall (0 : Fin n → ℝ) 1) ↦ (z.down : Fin n → ℝ))
+    (TopPair.ofSubsetMap_fst_apply _ _ x)).trans (Homeomorph.coe_uliftClosedBall_apply 0 1 x)
+
+/-- On ambient spaces, the inverse of `TauCeti.uliftSupBallPairIsoSupBall` keeps the point of
+`Fin n → ℝ`. -/
+lemma uliftSupBallPairIsoSupBall_inv_fst_apply_down (z : (supBallPair.{u} n).fst) :
+    ((TopPair.Hom.fst (uliftSupBallPairIsoSupBall n).inv z).val.down : Fin n → ℝ) = z.down := by
+  have h := congrArg (fun f : supBallPair.{u} n ⟶ supBallPair.{u} n ↦
+      ((TopPair.Hom.fst f z).down : Fin n → ℝ)) (uliftSupBallPairIsoSupBall.{u} n).inv_hom_id
+  simpa only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+    uliftSupBallPairIsoSupBall_hom_fst_apply_down, TopPair.Hom.fst_id, ConcreteCategory.id_apply]
+    using h
 
 end TauCeti

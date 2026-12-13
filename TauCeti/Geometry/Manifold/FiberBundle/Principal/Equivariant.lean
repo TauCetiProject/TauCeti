@@ -66,7 +66,7 @@ theorem contMDiff_symm_of_equivariant [LieGroup IG n G]
   let σ : ∀ b, P b := fun b ↦ t.symm b 1
   have hσ : ContMDiffAt IB (IB.prod IG) n
       (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) b₀ :=
-    contMDiffAt_totalSpaceMk_trivializationAt_symm b₀ 1
+    ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm b₀ 1
   have hπ := ManifoldTotalSpace.contMDiff_proj n G Q IB IG q
   have hs := hσ.comp q hπ
   have hfs : ContMDiffAt (IB.prod IG) (IB.prod IG) n

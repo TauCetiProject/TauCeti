@@ -26,6 +26,8 @@ nonempty, `x` admits such heights exactly when `x ∈ D` and the row maxima sati
 `c` of one row per component. The first form is the exact projection of the lift
 `TauCeti.ConvexLifting.liftedSet` whose inner map is the vector of row maxima and whose outer map
 is the sum; the second follows from it by `Finset.sum_univ_sup'`.
+The system depends on each support only through its set of rows `row j '' H j`, so repeating a
+row, for instance by repeating an anchor, changes neither `sharedRows` nor its projection.
 For heights in a directed additive group such as `ℝ`, a component with empty support leaves its
 height unconstrained from below, and then the projection is all of `D`.
 
@@ -39,6 +41,8 @@ independent heights enforce only the diagonal choices.
 
 * `TauCeti.ConvexLifting.sharedRows`, `TauCeti.ConvexLifting.independentRows`: the two height
   systems.
+* `TauCeti.ConvexLifting.sharedRows_congr`: `sharedRows` only sees the set of rows of each
+  component.
 * `TauCeti.ConvexLifting.exists_mem_sharedRows_iff_sum_sup'_le` and
   `TauCeti.ConvexLifting.exists_mem_sharedRows_iff_forall_sum_le`: the projection of
   `sharedRows`, through row maxima and through mixed choices.
@@ -83,6 +87,19 @@ theorem mem_sharedRows_iff {D : Set X} {row : κ → ι → X → β} {H : κ �
     z ∈ sharedRows D row H b ↔
       z.1 ∈ D ∧ (∀ j, ∀ i ∈ H j, row j i z.1 ≤ z.2 j) ∧ ∑ j, z.2 j ≤ b :=
   (Iff.rfl)
+
+/-- `sharedRows` depends on the supports only through the set of rows `row j '' H j` of each
+component: two systems whose components carry the same sets of rows, possibly with different
+index types and with repetitions, have the same shared heights. -/
+theorem sharedRows_congr {ι' : Type*} {D : Set X} {row : κ → ι → X → β} {H : κ → Finset ι}
+    {row' : κ → ι' → X → β} {H' : κ → Finset ι'} {b : β}
+    (h : ∀ j, row j '' H j = row' j '' H' j) :
+    sharedRows D row H b = sharedRows D row' H' b := by
+  ext z
+  simp only [mem_sharedRows_iff]
+  refine and_congr_right fun _ ↦ and_congr_left fun _ ↦ forall_congr' fun j ↦ ?_
+  have := congrArg (fun s : Set (X → β) ↦ ∀ f ∈ s, f z.1 ≤ z.2 j) (h j)
+  simpa only [forall_mem_image, Finset.mem_coe, eq_iff_iff] using this
 
 /-- Pairs `(x, y)` with `x ∈ D` and, for every anchor `a`, a separate height vector `y a` lying
 above the rows `row a j x` of that anchor and summing to at most the anchor's budget `b a`. -/

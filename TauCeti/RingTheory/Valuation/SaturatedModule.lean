@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
-public import TauCeti.RingTheory.Ideal.SpanSingletonHom
+public import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Modules saturated with respect to an ideal
@@ -164,8 +164,9 @@ theorem isValuationSaturated_bot_iff : IsValuationSaturated V ⊥ M ↔ Subsingl
 multiplication by `π` is bijective on it. -/
 theorem isValuationSaturated_ideal_span_singleton_iff {π : V} (hπ : π ∈ nonZeroDivisors V) :
     IsValuationSaturated V (Ideal.span {π}) M ↔ Function.Bijective (π • · : M → M) := by
-  have h : Ideal.spanSingletonHomEquiv (M := M) hπ ∘ valuationSaturationMap V (Ideal.span {π}) M =
-      (π • · : M → M) := by
+  have h : Submodule.spanSingletonHomEquiv V (M := M)
+      (isRegular_iff_mem_nonZeroDivisors.2 hπ).right ∘
+      valuationSaturationMap V (Ideal.span {π}) M = (π • · : M → M) := by
     ext x
     simp
   rw [IsValuationSaturated, ← h, EquivLike.comp_bijective]

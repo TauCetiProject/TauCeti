@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.CrossNorm
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Norm
+public import TauCeti.Topology.ContinuousMap.Star
 import Mathlib.Algebra.Central.TensorProduct
 import Mathlib.Topology.PartitionOfUnity
 import TauCeti.Algebra.Group.Hom.Defs
@@ -74,37 +75,23 @@ def continuousMapScalarHom : C(X, ℂ) →⋆ₙₐ[ℂ] C(X, B) :=
   (ContinuousMap.compStarAlgHom X (StarAlgHom.ofId ℂ B)
     (continuous_algebraMap ℂ B)).toNonUnitalStarAlgHom
 
-/-- The constant functions `B → C(X, B)`. -/
-def continuousMapConstHom : B →⋆ₙₐ[ℂ] C(X, B) where
-  toFun b := ContinuousMap.const X b
-  map_smul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  map_mul' _ _ := rfl
-  map_star' _ := rfl
-
 variable {X B} in
 @[simp]
 theorem continuousMapScalarHom_apply (f : C(X, ℂ)) (x : X) :
     continuousMapScalarHom X B f x = algebraMap ℂ B (f x) :=
   (rfl)
 
-omit [StarModule ℂ B] [ContinuousSMul ℂ B] in
-variable {X B} in
-@[simp]
-theorem continuousMapConstHom_apply (b : B) (x : X) : continuousMapConstHom X B b x = b :=
-  (rfl)
-
-theorem commute_continuousMapScalarHom_continuousMapConstHom (f : C(X, ℂ)) (b : B) :
-    Commute (continuousMapScalarHom X B f) (continuousMapConstHom X B b) := by
+theorem commute_continuousMapScalarHom_constNonUnitalStarAlgHom (f : C(X, ℂ)) (b : B) :
+    Commute (continuousMapScalarHom X B f) (ContinuousMap.constNonUnitalStarAlgHom ℂ X B b) := by
   ext x
-  exact Algebra.commutes (f x) b
+  simpa using Algebra.commutes (f x) b
 
 /-- The star homomorphism `C(X, ℂ) ⊗[ℂ] B → C(X, B)`, `f ⊗ b ↦ (x ↦ f x • b)`. Its norm is the
 unique C*-norm on `C(X, ℂ) ⊗[ℂ] B` (`TauCeti.norm_apply_eq_minTensorNorm_of_injective`). -/
 def continuousMapSMulTensorHom : C(X, ℂ) ⊗[ℂ] B →⋆ₙₐ[ℂ] C(X, B) :=
   Algebra.TensorProduct.liftNonUnitalStarAlgHom (continuousMapScalarHom X B)
-    (continuousMapConstHom X B) (commute_continuousMapScalarHom_continuousMapConstHom X B)
+    (ContinuousMap.constNonUnitalStarAlgHom ℂ X B)
+    (commute_continuousMapScalarHom_constNonUnitalStarAlgHom X B)
 
 variable {X B}
 
@@ -156,7 +143,7 @@ private theorem norm_apply_tmul_one_mul_sub_le [NonUnitalCStarAlgebra D]
   have h : Ψ ((φ ⊗ₜ 1) * ∑ p ∈ S, p.1 ⊗ₜ p.2) -
       Ψ (φ ⊗ₜ continuousMapSMulTensorHom X B (∑ p ∈ S, p.1 ⊗ₜ p.2) x) =
       ∑ p ∈ S, Ψ ((φ * p.1 - p.1 x • φ) ⊗ₜ p.2) := by
-    rw [Finset.mul_sum, map_sum, map_sum, ContinuousMap.coe_sum, Finset.sum_apply, tmul_sum,
+    rw [Finset.mul_sum, map_sum, map_sum, FunLike.coe_sum, Finset.sum_apply, tmul_sum,
       map_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, continuousMapSMulTensorHom_tmul_apply,
@@ -166,7 +153,7 @@ private theorem norm_apply_tmul_one_mul_sub_le [NonUnitalCStarAlgebra D]
   refine (Ψ.norm_apply_tmul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
   refine (ContinuousMap.norm_le _ hδ).2 fun x' ↦ ?_
   have : (φ * p.1 - p.1 x • φ) x' = φ x' * (p.1 x' - p.1 x) := by
-    simp only [ContinuousMap.sub_apply, ContinuousMap.mul_apply, ContinuousMap.smul_apply,
+    simp only [sub_apply, mul_apply, smul_apply,
       smul_eq_mul]
     ring
   rw [this, norm_mul]
@@ -226,8 +213,8 @@ private theorem apply_pow_eq_sum {E : Type*} [CStarAlgebra E] (Ψ : C(X, ℂ) �
   have hsum : ∑ i, ContinuousMap.realToRCLike ℂ (ρ i) = 1 := by
     have h : ∑ i, ρ i = 1 := by
       ext x'
-      rw [ContinuousMap.coe_sum, Finset.sum_apply, ← finsum_eq_sum_of_fintype,
-        ρ.sum_eq_one (Set.mem_univ x'), ContinuousMap.one_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply, ← finsum_eq_sum_of_fintype,
+        ρ.sum_eq_one (Set.mem_univ x'), one_apply]
     rw [← map_one (ContinuousMap.realToRCLikeStarAlgHom X ℂ), ← h, map_sum]
     simp only [ContinuousMap.realToRCLikeStarAlgHom_apply]
   have h1 : Ψ z ^ (n + 1) = Ψ (1 ⊗ₜ 1) * Ψ z ^ (n + 1) := by

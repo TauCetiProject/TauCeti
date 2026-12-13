@@ -62,6 +62,13 @@ theorem contMDiff_timeChange {ϕ : Flow ℝ M} {n : ℕ∞ω}
   rw [hfun]
   exact hϕ.comp ((hscale.comp contMDiff_fst).prodMk contMDiff_snd)
 
+/-- Time reversal preserves the differentiability class of the joint flow. -/
+theorem contMDiff_reverse {ϕ : Flow ℝ M} {n : ℕ∞ω}
+    (hϕ : ContMDiff (𝓘(ℝ).prod I) I n (uncurry ϕ.toFun)) :
+    ContMDiff (𝓘(ℝ).prod I) I n (uncurry ϕ.reverse.toFun) := by
+  rw [reverse_eq_timeChange_neg_one]
+  exact contMDiff_timeChange hϕ (-1)
+
 /-- A constant change of time multiplies the generator by the time-scale factor. -/
 @[simp]
 theorem generator_timeChange (ϕ : Flow ℝ M) (c : ℝ) (x : M) :
@@ -89,6 +96,12 @@ theorem generator_timeChange (ϕ : Flow ℝ M) (c : ℝ) (x : M) :
   rw [generator_def, generator_def, mfderiv_zero_of_not_mdifferentiableAt h,
     mfderiv_zero_of_not_mdifferentiableAt h']
   exact (smul_zero (A := E) c).symm
+
+/-- The generator of the reversed flow is the negative of the generator. -/
+@[simp]
+theorem generator_reverse (ϕ : Flow ℝ M) (x : M) :
+    ϕ.reverse.generator I x = -ϕ.generator I x := by
+  rw [reverse_eq_timeChange_neg_one, generator_timeChange, neg_one_smul]
 
 /-- The derivative of an orbit at time `t` equals the generator at the orbit point. -/
 theorem mfderiv_orbit_apply_one (ϕ : Flow ℝ M) (x : M) (t : ℝ) :
@@ -167,5 +180,12 @@ theorem mfderiv_time_generator {ϕ : Flow ℝ M}
   mfderiv_generator_of_semiconj hϕ
     ((hϕ.comp (mdifferentiable_const.prodMk mdifferentiable_id)) x)
     (fun s y ↦ by rw [← ϕ.map_add, ← ϕ.map_add, add_comm t s])
+
+/-- Every iterate of a time map of a differentiable flow preserves the generator. -/
+theorem mfderiv_iterate_generator {ϕ : Flow ℝ M}
+    (hϕ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ϕ.toFun)) (t : ℝ) (n : ℕ) (x : M) :
+    mfderiv I I (ϕ t)^[n] x (ϕ.generator I x) = ϕ.generator I ((ϕ t)^[n] x) := by
+  rw [← ϕ.map_nsmul]
+  exact mfderiv_time_generator hϕ _ x
 
 end Flow

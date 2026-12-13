@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Sublevel
 public import TauCeti.Geometry.Manifold.Morse.Bott.Family
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.TwistedHomology
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 
 /-!
 # Vanishing of homology from a Morse–Bott function over any ring

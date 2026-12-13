@@ -96,7 +96,7 @@ theorem exists_eq_const_of_mem_signTwisted_inf_cauchyRiemannKernel_zero
   have hz := mem_signTwisted.1 htw ⟨w, hw⟩ z
   simp only [AddSubgroup.coe_subtype] at hz
   rw [hz]
-  rcases Int.units_eq_one_or (hilbertSign (χ ⟨w, hw⟩)) with h | h <;> simp [h]
+  rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ χ ⟨w, hw⟩) with h | h <;> simp [h]
 
 /-- **No twisted holomorphic maps for a nonzero sign character.** If `χ ≠ 0`, the only
 real-differentiable map twisted by `χ` with `∂bar v = 0` is zero: such a map is constant, and a
@@ -110,7 +110,7 @@ theorem signTwisted_inf_cauchyRiemannKernel_zero_eq_bot {χ : L.toAddSubgroup �
     exact hχ (AddMonoidHom.ext h)
   have hg1 : χ g = 1 := (by decide : ∀ x : ZMod 2, x ≠ 0 → x = 1) _ hg
   have h := mem_signTwisted.1 (Submodule.mem_inf.1 hv).1 g 0
-  simp only [hg1, hilbertSign_one, Units.neg_smul, one_smul] at h
+  simp only [hg1, uzpow_one, Units.neg_smul, one_smul] at h
   funext z
   rw [Pi.zero_apply]
   linear_combination (1 / 2 : ℂ) * h
@@ -190,7 +190,7 @@ frame of `c`, `∂bar` twisted by `χ` is the periodic operator `∂bar + π i (
 (`TauCeti.phaseKernelEquiv`), and for `1 < p` its realization on `ℂ ⧸ L` is injective. -/
 theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_signTwisted_ne_zero (c : ℂ →L[ℝ] ℝ)
     {χ : L.toAddSubgroup →+ ZMod 2} (hχ : χ ≠ 0)
-    (hc : ∀ g, cexp (2 * π * I * c (L.toAddSubgroup.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (L.toAddSubgroup.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     (hp : 1 < p) :
     (torusCauchyRiemannSobolevL A (ν := fun _ ↦ π * I * (c 1 + I * c I)) (μ := fun _ ↦ 0)
       contMDiff_const contMDiff_const p).ker = ⊥ :=

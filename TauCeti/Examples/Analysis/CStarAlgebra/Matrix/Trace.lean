@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 
@@ -132,7 +131,7 @@ example : normalizedTrace (star (matrixUnit (0 : Fin 2) 0) * matrixUnit 0 0) = 1
 example (x : CStarMatrix (Fin 2) (Fin 2) ℂ) :
     normalizedTrace x = Matrix.trace (((1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)) *
       ofMatrix.symm x) := by
-  simp [normalizedTrace_def]
+  simp [normalizedTrace_apply]
 
 /-- The trace-duality matrix of the non-tracial state `x ↦ x₁₁` is `e₁₁`. -/
 example (x : CStarMatrix (Fin 2) (Fin 2) ℂ) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
@@ -32,6 +33,10 @@ subgroup is the orthogonal group: these are the matrices whose transpose is a tw
 * `TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup` and
   `TauCeti.transpose_mul_self_of_mem_unitarySubgroup`: over a ring with trivial star, a unitary
   invertible matrix is inverted by its transpose.
+* `TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup` and
+  `TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup`: over a ring with trivial star,
+  conjugation by a unitary `g` is `A ↦ g * A * gᵀ`, which fixes `A` exactly when `g` commutes
+  with `A`.
 * `Equiv.star_reindexGL`, `Equiv.map_reindexGL_unitarySubgroup`: reindexing rows and columns
   commutes with the star and maps the unitary subgroup onto the unitary subgroup.
 * `Equiv.star_reindexGL_mul_reindex_mul_reindexGL`: congruence commutes with reindexing.
@@ -91,6 +96,22 @@ is a left inverse. -/
 theorem transpose_mul_self_of_mem_unitarySubgroup (hg : g ∈ unitarySubgroup (GL n R)) :
     (g : Matrix n n R)ᵀ * (g : Matrix n n R) = 1 := by
   rw [← coe_inv_eq_transpose_of_mem_unitarySubgroup hg, Units.inv_mul]
+
+/-- Over a ring with trivial star, conjugation by an element `g` of the unitary subgroup of
+`GL n R` is `A ↦ g * A * gᵀ`. -/
+theorem toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup
+    (hg : g ∈ unitarySubgroup (GL n R)) (A : Matrix n n R) :
+    ConjAct.toConjAct g • A = (g : Matrix n n R) * A * (g : Matrix n n R)ᵀ := by
+  rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
+    coe_inv_eq_transpose_of_mem_unitarySubgroup hg]
+
+/-- Over a ring with trivial star, an element `g` of the unitary subgroup of `GL n R` satisfies
+`g * A * gᵀ = A` exactly when it commutes with `A`. -/
+theorem mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup
+    (hg : g ∈ unitarySubgroup (GL n R)) (A : Matrix n n R) :
+    (g : Matrix n n R) * A * (g : Matrix n n R)ᵀ = A ↔ Commute (g : Matrix n n R) A := by
+  rw [← coe_inv_eq_transpose_of_mem_unitarySubgroup hg, Units.mul_inv_eq_iff_eq_mul,
+    commute_iff_eq]
 
 end TauCeti
 

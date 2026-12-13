@@ -17,6 +17,8 @@ import TauCeti.RingTheory.Huber.Continuous.PowerBounded
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
 public import TauCeti.RingTheory.Huber.OpenIdeal
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Microbial
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 public import TauCeti.RingTheory.Valuation.Microbial
 
 /-!
@@ -54,6 +56,10 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
   the analytic locus is quasi-compact; with the previous result, open and quasi-compact.
 * `TauCeti.ValuationSpectrum.IsAnalyticPoint.isMicrobial` : **Wedhorn Remark 7.40(5)**, every
   continuous analytic point of a Huber ring is microbial.
+* `TauCeti.ValuationSpectrum.ofValuation_coarsenByUnits_restrict_mem_spa` : coarsening a point of
+  `Spa(A, A⁺)` by a proper convex subgroup stays in `Spa(A, A⁺)`.
+* `TauCeti.ValuationSpectrum.mem_spa_of_specializes_of_supp_eq` : a vertical generization of a
+  point of `Spa(A, A⁺)` that is not a trivial valuation lies in `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic` :
   **Wedhorn Remark 7.42(2)**, an analytic point has a height-one vertical generization in every
   adic spectrum containing it.
@@ -100,6 +106,12 @@ def IsAnalyticPoint (v : Spv A) : Prop :=
 theorem isAnalyticPoint_def (v : Spv A) :
     IsAnalyticPoint v ↔ ¬ IsOpen (v.supp : Set A) :=
   Iff.rfl
+
+/-- The trivial valuation with the support of `v` lies in `Spa(A, A⁺)` exactly when `v` is not
+analytic. -/
+theorem trivialSection_suppFun_mem_spa_iff (Aplus : Subring A) (v : Spv A) :
+    trivialSection (suppFun v) ∈ spa Aplus ↔ ¬ IsAnalyticPoint v := by
+  rw [trivialSection_mem_spa_iff, suppFun_asIdeal, isAnalyticPoint_def, not_not]
 
 /-- **Wedhorn's Analytic Locus `Spa(A, A⁺)ᵃ`**: the subset of `spa Aplus` consisting of analytic
 points (Definition 7.39). -/
@@ -244,6 +256,28 @@ theorem IsAnalyticPoint.isMicrobial [IsHuberRing A] {v : Spv A} (hana : IsAnalyt
     (((isContinuous_def v).mp hcont).cofinalValue_of_isTopologicallyNilpotent
       (P.isTopologicallyNilpotent_of_mem_idealOfDefinition hbI))
 
+/-- **Coarsenings stay in the adic spectrum.** Coarsening a point of `Spa(A, A⁺)` by a proper
+convex subgroup of the units of its value monoid gives a point of `Spa(A, A⁺)`. -/
+theorem ofValuation_coarsenByUnits_restrict_mem_spa [IsHuberRing A] {Aplus : Subring A}
+    {v : Spv A} (hv : v ∈ spa Aplus) {H : TauCeti.ConvexSubgroup (v.valuation.ValueGroup₀)ˣ}
+    (hH : H ≠ ⊤) : ofValuation (v.valuation.restrict.coarsenByUnits H) ∈ spa Aplus := by
+  refine (mem_spa_iff _ _).mpr ⟨(isContinuous_ofValuation_iff _).mpr
+    (((isContinuous_def v).mp ((mem_spa_iff _ _).mp hv).1).coarsenByUnits_restrict hH),
+    fun b hb ↦ ?_⟩
+  rw [vle_ofValuation, coarsenByUnits_apply, coarsenByUnits_apply]
+  exact coarsenMapOfValueGroup_monotone H
+    (v.valuation.restrict_le_iff.mpr (by rw [map_one]; exact valuation_le_one_of_mem_spa hv hb))
+
+/-- **Nontrivial vertical generizations stay in the adic spectrum.** Over a Huber ring, a vertical
+generization of a point of `Spa(A, A⁺)` that is not a trivial valuation lies in `Spa(A, A⁺)`: it is
+a coarsening by a proper convex subgroup. -/
+theorem mem_spa_of_specializes_of_supp_eq [IsHuberRing A] {Aplus : Subring A} {v a : Spv A}
+    (hv : v ∈ spa Aplus) (h : a ⤳ v) (hsupp : a.supp = v.supp)
+    (ha : a ∉ Set.range trivialSection) : a ∈ spa Aplus := by
+  obtain ⟨H, rfl⟩ := exists_ofValuation_coarsenByUnits_eq h hsupp
+  exact ofValuation_coarsenByUnits_restrict_mem_spa hv
+    ((ofValuation_coarsenByUnits_restrict_mem_range_trivialSection_iff _ H).not.mp ha)
+
 /-- **Wedhorn Remark 7.42(2).** A continuous analytic point has a height-one vertical
 generization in `Spa(A, A⁺)` whenever `A⁺` consists of power-bounded elements; in particular,
 this applies to every ring of integral elements. -/
@@ -258,22 +292,11 @@ theorem IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic [IsHuberRing A]
           ((v.valuation.ValueGroup₀)ˣ ⧸ H.toSubgroup) ∧
         ofValuation (v.valuation.restrict.coarsenByUnits H) ∈ spaAnalytic Aplus ∧
         (ofValuation (v.valuation.restrict.coarsenByUnits H)).supp = v.supp := by
-  obtain ⟨H, hHnontrivial, hHarch⟩ := Valuation.isMicrobial_iff.mp (hana.isMicrobial hcont)
-  have hH : H ≠ ⊤ := by
-    intro htop
-    apply QuotientGroup.nontrivial_iff.mp hHnontrivial
-    simpa only [TauCeti.ConvexSubgroup.top_toSubgroup] using
-      TauCeti.ConvexSubgroup.toSubgroup_inj.mpr htop
+  obtain ⟨H, hH, hHnontrivial, hHarch, hsupp, -⟩ :=
+    exists_coarsenByUnits_of_isMicrobial (hana.isMicrobial hcont)
   let w := v.valuation.restrict.coarsenByUnits H
   have hwcont : w.IsContinuous :=
     ((isContinuous_def v).mp hcont).coarsenByUnits_restrict hH
-  have hsupp : (ofValuation w).supp = v.supp := by
-    rw [supp_ofValuation]
-    dsimp [w]
-    rw [Valuation.coarsenByUnits_supp]
-    ext a
-    rw [v.supp_eq_valuation_supp]
-    simp only [Valuation.mem_supp_iff, Valuation.restrict_eq_zero_iff]
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
   obtain ⟨b, hbI, hbSupp⟩ := hana.exists_mem_idealOfDefinition_notMem_supp P
   have hwb0 : w (b : A) ≠ 0 := by

@@ -256,7 +256,7 @@ theorem kaehlerDifferentialEquivWeilDifferentialOfSeparating_eq
   let := weilDifferentialSpaceModule hF
   -- Both are `F`-linear, so compare them on the basis `dx`.
   refine LinearEquiv.toLinearMap_injective ((kaehlerBasisOfSeparating hx).ext fun _ ↦ ?_)
-  rw [kaehlerBasisOfSeparating_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+  rw [kaehlerBasisOfSeparating_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     kaehlerDifferentialEquivWeilDifferentialOfSeparating_D_self,
     kaehlerDifferentialEquivWeilDifferentialOfSeparating_D,
     weilDifferentialOfSeparating_eq_derivativeOfSeparating_smul hF hex hy hx]

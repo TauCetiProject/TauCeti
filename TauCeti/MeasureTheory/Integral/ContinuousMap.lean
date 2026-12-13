@@ -27,11 +27,15 @@ finite measure (`Continuous.integrable_of_compactSpace`, `ContinuousMap.integrab
 product with an integrable function against any measure
 (`MeasureTheory.Integrable.mul_continuous_of_compactSpace`). When the finite measure is positive on
 nonempty open sets, a continuous `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes
-(`Continuous.eq_zero_of_integral_inner_self_eq_zero`). Integration against a finite
+(`Continuous.eq_zero_of_integral_inner_self_eq_zero`), and a pointwise bound
+`u + v ≤ C (p + q)` between continuous real functions integrates to the same bound on integrals
+(`TauCeti.integral_add_integral_le_mul_of_forall_le`). Integration against a finite
 measure is Lipschitz, hence continuous, in the integrand for the sup norm on `C(X, E)`
 (`MeasureTheory.Measure.lipschitzWith_integral_continuousMap`,
 `TauCeti.continuous_integral_continuousMap`). This is what lets an identity between integrals
-pass from a dense subset of `C(X, E)` to all of it.
+pass from a dense subset of `C(X, E)` to all of it. Consequently, integrating a jointly continuous
+function of a parameter and of `x ∈ X` gives a continuous function of the parameter
+(`TauCeti.continuous_parametric_integral_of_compactSpace`).
 
 For `𝕜 = ℝ` or `ℂ`, integration against a finite measure is a positive linear functional on
 `C(X, 𝕜)` (`ContinuousMap.integralPositiveLinearMap`), the compact-space, `𝕜`-valued counterpart of
@@ -92,6 +96,19 @@ theorem Continuous.eq_zero_of_integral_inner_self_eq_zero {𝕜 E : Type*} [RCLi
   by_contra hx
   exact ((hu.norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
     (.of_compactSpace _) (fun _ ↦ sq_nonneg _) (by simpa using hx)).ne' h
+
+/-- On a compact space, a pointwise bound `u + v ≤ C (p + q)` between continuous real functions
+integrates to `∫ u + ∫ v ≤ C (∫ p + ∫ q)` against a finite measure. This is how pointwise bounds on
+a value and on its derivative give a bound on squared `H¹` norms. -/
+theorem TauCeti.integral_add_integral_le_mul_of_forall_le {μ : Measure X} [IsFiniteMeasure μ]
+    {u v p q : X → ℝ} (hu : Continuous u) (hv : Continuous v) (hp : Continuous p)
+    (hq : Continuous q) {C : ℝ} (h : ∀ x, u x + v x ≤ C * (p x + q x)) :
+    ∫ x, u x ∂μ + ∫ x, v x ∂μ ≤ C * (∫ x, p x ∂μ + ∫ x, q x ∂μ) := by
+  rw [← integral_add hu.integrable_of_compactSpace hv.integrable_of_compactSpace,
+    ← integral_add hp.integrable_of_compactSpace hq.integrable_of_compactSpace,
+    ← integral_const_mul]
+  exact integral_mono (hu.add hv).integrable_of_compactSpace
+    (continuous_const.mul (hp.add hq)).integrable_of_compactSpace h
 
 end Integrable
 
@@ -160,7 +177,7 @@ theorem MeasureTheory.Measure.lipschitzWith_integral_continuousMap (μ : Measure
     [IsFiniteMeasure μ] : LipschitzWith (μ univ).toNNReal fun f : C(X, E) ↦ ∫ x, f x ∂μ :=
   LipschitzWith.of_dist_le_mul fun f g ↦ by
     simpa only [dist_eq_norm, ← integral_sub (f.integrable μ) (g.integrable μ),
-      ContinuousMap.sub_apply, mul_comm, measureReal_def, ENNReal.coe_toNNReal_eq_toReal] using
+      sub_apply, mul_comm, measureReal_def, ENNReal.coe_toNNReal_eq_toReal] using
       norm_integral_le_of_norm_le_const (ae_of_all μ fun x ↦ (f - g).norm_coe_le_norm x)
 
 /-- On a compact space whose measurable sets include the open sets, integration against a finite
@@ -170,6 +187,15 @@ measure is a continuous function of the integrand for the topology of uniform co
 theorem TauCeti.continuous_integral_continuousMap {μ : Measure X} [IsFiniteMeasure μ] :
     Continuous fun f : C(X, E) ↦ ∫ x, f x ∂μ :=
   μ.lipschitzWith_integral_continuousMap.continuous
+
+/-- Integrating a jointly continuous function `f y x` in `x` against a finite measure on a compact
+space gives a continuous function of the parameter `y`: `y ↦ f y` is continuous for the sup norm,
+and so is integration. -/
+theorem TauCeti.continuous_parametric_integral_of_compactSpace {Y : Type*} [TopologicalSpace Y]
+    (μ : Measure X) [IsFiniteMeasure μ] {f : Y → X → E} (hf : Continuous (Function.uncurry f)) :
+    Continuous fun y ↦ ∫ x, f y x ∂μ :=
+  ((continuous_integral_continuousMap (μ := μ)).comp
+    (ContinuousMap.curry ⟨_, hf⟩).continuous).congr fun y ↦ by simp
 
 end LipschitzIntegral
 
@@ -212,11 +238,11 @@ noncomputable def continuousMapIntegralCLM (B : E →L[𝕜] F →L[𝕜] G) {g 
   LinearMap.mkContinuous
     { toFun f := ∫ x, B (f x) (g x) ∂μ
       map_add' f₁ f₂ := by
-        simp only [ContinuousMap.add_apply, map_add, add_apply]
+        simp only [add_apply, map_add, add_apply]
         exact integral_add (B.integrable_bilin_continuousMap_left f₁ hg)
           (B.integrable_bilin_continuousMap_left f₂ hg)
       map_smul' c f := by
-        simp only [ContinuousMap.smul_apply, map_smul, smul_apply, RingHom.id_apply]
+        simp only [smul_apply, map_smul, smul_apply, RingHom.id_apply]
         exact integral_smul c _ }
     (‖B‖ * ∫ x, ‖g x‖ ∂μ) fun f ↦ by
       calc ‖∫ x, B (f x) (g x) ∂μ‖

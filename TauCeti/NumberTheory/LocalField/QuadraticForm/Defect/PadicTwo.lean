@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 public import TauCeti.NumberTheory.Padics.SerreSigns
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Ramification.Dictionary
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The quadratic defect over `ℚ₂`

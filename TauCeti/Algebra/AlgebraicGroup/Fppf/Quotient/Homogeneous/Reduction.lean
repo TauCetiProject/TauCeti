@@ -180,7 +180,6 @@ theorem projection_eq_fppfHomogeneousQuotientReductionEquiv_symm_app_iff
         ((fppfHomogeneousQuotientReductionEquiv H I).symm P).hom.app A s ↔
       (s, ULift.up g) ∈ P.carrier.obj A := by
   rw [← mem_fppfHomogeneousQuotientReductionEquiv_iff, Equiv.apply_symm_apply]
-  exact Iff.rfl
 
 open AlgebraicGeometry
 

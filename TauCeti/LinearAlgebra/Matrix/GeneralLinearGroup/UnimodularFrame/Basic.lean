@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Unimodular frames and their faces
@@ -32,8 +33,12 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 
 * `TauCeti.submatrix_one_mem_unimodularFrames`: the standard frame of an injective `f : k → n`
   is a frame.
+* `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
 * `TauCeti.mem_unimodularFrames_iff_isUnimodular`: the frames with one column are the unimodular
   vectors.
+* `TauCeti.of_vecCons_mem_unimodularFrames_iff`: a vector `v` prepends to a frame `A` as a frame
+  exactly when some functional vanishing on the columns of `A` takes the value `1` at `v`; the
+  introduction form is `TauCeti.of_vecCons_mem_unimodularFrames`.
 * `TauCeti.frameFace_comp_frameFace`: the semi-simplicial identities between the faces.
 
 ## References
@@ -73,6 +78,48 @@ theorem submatrix_mem_unimodularFrames {A : Matrix n k R} (hA : A ∈ unimodular
   exact ⟨B.submatrix f id, by
     rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hB, submatrix_one _ hf]⟩
 
+/-- **Prepending a vector to a frame.** If `B * A = 1` and a functional `f` vanishes on the columns
+of `A` and takes the value `1` at `v`, then the matrix `(v, A)`, with first column `v` followed by
+the columns of `A`, is a frame: a left inverse has first row `f`, followed by the rows of
+`B - (B v) f`. -/
+theorem of_vecCons_mem_unimodularFrames {p : ℕ} {A : Matrix n (Fin p) R}
+    {B : Matrix (Fin p) n R} (hBA : B * A = 1) {v f : n → R} (hfA : f ᵥ* A = 0)
+    (hfv : f ⬝ᵥ v = 1) :
+    (of fun r ↦ vecCons (v r) (A r)) ∈ unimodularFrames R n (Fin (p + 1)) := by
+  refine ⟨of fun i r ↦ vecCons (f r) (fun j ↦ (B - vecMulVec (B *ᵥ v) f) j r) i, ?_⟩
+  have hfA' (c : Fin p) : ∑ r, f r * A r c = 0 := congrFun hfA c
+  have hBA' (j c : Fin p) : ∑ r, B j r * A r c = (1 : Matrix (Fin p) (Fin p) R) j c := by
+    rw [← hBA, Matrix.mul_apply]
+  simp only [dotProduct] at hfv
+  ext i j
+  cases i using Fin.cases <;> cases j using Fin.cases <;>
+    simp [Matrix.mul_apply, sub_mul, Finset.sum_sub_distrib, vecMulVec_apply, mul_assoc,
+      ← Finset.mul_sum, hfv, hfA', hBA', mulVec, dotProduct, Matrix.one_apply, Fin.succ_inj,
+      eq_comm (a := (0 : Fin _))]
+
+/-- The matrix `(v, A)`, with first column `v` followed by the columns of `A`, is a frame exactly
+when `A` is a frame and some functional vanishes on the columns of `A` and takes the value `1` at
+`v`, as the first row of a left inverse does. -/
+theorem of_vecCons_mem_unimodularFrames_iff {p : ℕ} {A : Matrix n (Fin p) R} {v : n → R} :
+    (of fun r ↦ vecCons (v r) (A r)) ∈ unimodularFrames R n (Fin (p + 1)) ↔
+      A ∈ unimodularFrames R n (Fin p) ∧ ∃ f : n → R, f ᵥ* A = 0 ∧ f ⬝ᵥ v = 1 := by
+  refine ⟨fun ⟨C, hC⟩ ↦ ⟨?_, C 0, funext fun c ↦ ?_, ?_⟩,
+    fun ⟨⟨B, hB⟩, f, hfA, hfv⟩ ↦ of_vecCons_mem_unimodularFrames hB hfA hfv⟩
+  · convert submatrix_mem_unimodularFrames ⟨C, hC⟩ (Fin.succ_injective p)
+    ext r c
+    simp
+  · simpa [Matrix.mul_apply, vecMul, dotProduct, Matrix.one_apply, eq_comm (a := (0 : Fin _))] using
+      congrFun₂ hC 0 c.succ
+  · simpa [Matrix.mul_apply, dotProduct] using congrFun₂ hC 0 0
+
+/-- Frames are stable under right multiplication by the general linear group of the columns. -/
+theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
+    (hA : A ∈ unimodularFrames R n k) (u : GL k R) :
+    A * (u : Matrix k k R) ∈ unimodularFrames R n k := by
+  obtain ⟨B, hB⟩ := mem_unimodularFrames_iff.mp hA
+  exact mem_unimodularFrames_iff.mpr ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
+    simp [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB]⟩
+
 variable [DecidableEq n]
 
 /-- The standard frame `(e_(f a))_a` of an injective `f : k → n`, the columns `f` of the identity
@@ -95,6 +142,22 @@ instance [IsEmpty k] : Unique (unimodularFrames R n k) where
   uniq _ := Subtype.ext (Subsingleton.elim _ _)
 
 end Ring
+
+/-- Over a field, a matrix is a unimodular frame exactly when its linear map is injective. -/
+theorem mem_unimodularFrames_iff_injective_mulVecLin
+    {K n r : Type*} [Field K] [Fintype n] [Fintype r] [DecidableEq r]
+    {A : Matrix n r K} :
+    A ∈ unimodularFrames K n r ↔ Function.Injective A.mulVecLin := by
+  classical
+  constructor
+  · rintro ⟨B, hB⟩
+    have hcomp : B.mulVecLin.comp A.mulVecLin = LinearMap.id := by
+      rw [← Matrix.mulVecLin_mul, hB, Matrix.mulVecLin_one]
+    have hleft : Function.LeftInverse B.mulVecLin A.mulVecLin :=
+      fun v ↦ LinearMap.congr_fun hcomp v
+    exact hleft.injective
+  · intro hA
+    exact Matrix.exists_mul_eq_one_of_linearIndependent_col (Matrix.mulVec_injective_iff.mp hA)
 
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {k : Type*} [DecidableEq k]

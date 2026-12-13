@@ -56,7 +56,7 @@ theorem coe_symmetricHomogeneousBaseChangeEquiv
     apply ((schurPolyBasis σ R n).baseChange S).ext
     intro i
     simp only [LinearMap.comp_apply, symmetricHomogeneousBaseChangeEquiv,
-      LinearEquiv.coe_coe, Module.Basis.equiv_apply, Equiv.refl_apply]
+      LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Equiv.refl_apply]
     simp [coe_schurPolyBasis, map_schurPoly]
   exact LinearMap.congr_fun h z
 

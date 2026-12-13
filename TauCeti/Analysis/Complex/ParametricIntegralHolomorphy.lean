@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Complex.Liouville
 
 /-!
@@ -30,7 +29,7 @@ integrand is needed: on a disc, the Cauchy estimates bound the derivative by the
 ## Implementation notes
 
 The several-variable statement follows from the one-variable one by Osgood's lemma
-`ContinuousOn.analyticAt_of_differentiableAt_update`, with continuity from the dominated
+`ContinuousOn.analyticAt_of_lineDifferentiableAt`, with continuity from the dominated
 convergence theorem. The integrand need not be jointly measurable or differentiable in the
 integration variable, and the bounds may be singular in it, as for Euler's integral at the ends
 of `[0, 1]`.
@@ -117,42 +116,49 @@ theorem analyticOnNhd_integral_of_dominated {V : Type*} [NormedAddCommGroup V] [
     exact analyticOnNhd_const
   intro x hx
   obtain ⟨t, ht, bound, hbi, hbt⟩ := h_bound x hx
-  -- Transport to `Fin n → ℂ` along a basis, where Osgood's lemma applies.
-  let e := (Module.finBasis ℂ V).equivFunL
-  set u := e.symm ⁻¹' (interior t ∩ s)
-  have hu : IsOpen u := (isOpen_interior.inter hs).preimage e.symm.continuous
-  have hus : ∀ y ∈ u, e.symm y ∈ s := fun y hy ↦ hy.2
-  have hut : ∀ᵐ a ∂μ, ∀ y ∈ u, ‖F (e.symm y) a‖ ≤ bound a :=
+  set u := interior t ∩ s
+  have hu : IsOpen u := isOpen_interior.inter hs
+  have hut : ∀ᵐ a ∂μ, ∀ y ∈ u, ‖F y a‖ ≤ bound a :=
     hbt.mono fun a ha y hy ↦ ha _ (interior_subset hy.1)
-  have hud : ∀ᵐ a ∂μ, DifferentiableOn ℂ (fun y ↦ F (e.symm y) a) u :=
-    h_diff.mono fun a ha ↦ ha.comp e.symm.differentiableOn fun y hy ↦ hus y hy
-  have h : AnalyticAt ℂ (fun y ↦ ∫ a, F (e.symm y) a ∂μ) (e x) := by
-    refine ContinuousOn.analyticAt_of_differentiableAt_update ?_
-      (hu.mem_nhds (by simpa [u] using ⟨mem_interior_iff_mem_nhds.mpr ht, hx⟩)) ?_
-    · exact continuousOn_of_dominated (fun y hy ↦ hF_meas _ (hus y hy))
-        (fun y hy ↦ hut.mono fun a ha ↦ ha y hy) hbi (hud.mono fun a ha ↦ ha.continuousOn)
-    · intro y hy i
-      -- The slice through `y` in coordinate `i` is open and contains `y i`.
-      have hcont : Continuous (update y i) := continuous_const.update i continuous_id
-      refine (hasDerivAt_integral_of_dominated_of_differentiableOn (hu.preimage hcont)
-        (by simpa using hy) (fun w hw ↦ hF_meas _ (hus _ hw))
-        (hut.mono fun a ha w hw ↦ ha _ hw) hbi ?_).differentiableAt
-      exact hud.mono fun a ha ↦ ha.comp (fun w _ ↦
-        (hasFDerivAt_update (𝕜 := ℂ) y w).differentiableAt.differentiableWithinAt) fun w hw ↦ hw
-  simpa [Function.comp_def] using h.comp (e.analyticAt x)
+  refine ContinuousOn.analyticAt_of_lineDifferentiableAt ?_
+    (hu.mem_nhds ⟨mem_interior_iff_mem_nhds.mpr ht, hx⟩) fun y hy v ↦ ?_
+  · exact continuousOn_of_dominated (fun y hy ↦ hF_meas _ hy.2)
+      (fun y hy ↦ hut.mono fun a ha ↦ ha y hy) hbi
+      (h_diff.mono fun a ha ↦ (ha.mono inter_subset_right).continuousOn)
+  -- The complex line through `y` in direction `v` meets `u` in an open set containing `0`.
+  have hℓ : Differentiable ℂ fun w : ℂ ↦ y + w • v := by fun_prop
+  refine (hasDerivAt_integral_of_dominated_of_differentiableOn (hu.preimage hℓ.continuous)
+    (by simpa using hy) (fun w hw ↦ hF_meas _ hw.2) (hut.mono fun a ha w hw ↦ ha _ hw) hbi
+    ?_).differentiableAt
+  exact h_diff.mono fun a ha ↦ ha.comp hℓ.differentiableOn fun w hw ↦ hw.2
 
-/-- **Holomorphy on a half-plane of absolute convergence.** Let `a` be a positive measurable
-function and `F` an almost everywhere strongly measurable function on a measure space, such that
-`‖F‖ a ^ σ` is integrable for every `σ > α`. Then `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on the
-half-plane `α < re s`. -/
+/-- **Holomorphy of a Mellin-type integral under weighted integrability.** Let `a` be a positive
+a.e. measurable function and `F` a function on a measure space such that `‖F‖ a ^ σ` is
+integrable for every `σ > α`. Then `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on the half-plane
+`α < re s`. If `F` is not a.e. strongly measurable, no integrand is, and by Mathlib's convention
+the integral is identically `0`. -/
 theorem differentiableOn_integral_mul_cpow {X : Type*} [MeasurableSpace X] (ν : Measure X)
-    {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) (hF : AEStronglyMeasurable F ν)
-    (ham : Measurable a) {α : ℝ}
+    {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) (ham : AEMeasurable a ν) {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun x ↦ ‖F x‖ * a x ^ σ) ν) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) {s | α < s.re} := by
+  by_cases hF : AEStronglyMeasurable F ν; swap
+  · -- If `F` is not a.e. strongly measurable, no integrand `F x * a x ^ s` is (cancel the
+    -- nonvanishing measurable factor `a x ^ s`), so all the integrals vanish.
+    have h0 : (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) = fun _ ↦ 0 := by
+      funext s
+      refine integral_undef fun hi ↦ hF ?_
+      have hc : AEStronglyMeasurable (fun x ↦ (a x : ℂ) ^ s) ν :=
+        ((Complex.measurable_ofReal.comp_aemeasurable ham).pow_const s).aestronglyMeasurable
+      refine (aestronglyMeasurable_fun_smul_iff₀ (c := fun x ↦ (a x : ℂ) ^ s) (f := F)
+        hc (ae_of_all _ fun x ↦ ?_)).1 (by simpa only [smul_eq_mul,
+          mul_comm] using hi.aestronglyMeasurable)
+      exact Complex.cpow_ne_zero_iff.2 (.inl (Complex.ofReal_ne_zero.2 (ha x).ne'))
+    rw [h0]
+    exact differentiableOn_const _
   have hU : IsOpen {s : ℂ | α < s.re} := isOpen_lt continuous_const Complex.continuous_re
   refine (analyticOnNhd_integral_of_dominated (F := fun s x ↦ F x * (a x : ℂ) ^ s) hU
-    (fun s _ ↦ hF.mul ((Complex.measurable_ofReal.comp ham).pow_const s).aestronglyMeasurable) ?_
+    (fun s _ ↦ hF.mul
+      ((Complex.measurable_ofReal.comp_aemeasurable ham).pow_const s).aestronglyMeasurable) ?_
     (ae_of_all _ fun x s _ ↦ ?_)).differentiableOn
   · intro s (hs : α < s.re)
     obtain ⟨δ, hδ, hδα⟩ : ∃ δ : ℝ, 0 < δ ∧ α < s.re - δ :=

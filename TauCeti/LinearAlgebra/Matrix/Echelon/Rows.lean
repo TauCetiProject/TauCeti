@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Data.Fin.Rev
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dual.Lemmas

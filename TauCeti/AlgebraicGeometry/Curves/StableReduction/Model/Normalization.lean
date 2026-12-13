@@ -218,7 +218,7 @@ theorem le_isoLocus_fromNormalization_genericι (V : M.total.Opens) [IsNormalSch
   have : IsIntegrallyClosedIn Γ(M.total, U) Γ(C, M.genericι ⁻¹ᵁ U) := by
     refine Spec.isIntegrallyClosedIn_of_presheaf_map_leTop_bijective
       (Submonoid.powers_le.mpr (M.algebraMap_mem_nonZeroDivisors_sections hU hπ.ne_zero)) ⊤
-      (fun p _ ↦ (isNormalScheme_Spec_iff_forall_localization _).mp ‹_› p.asIdeal) ?_
+      (fun p _ ↦ ((isNormalScheme_Spec_iff_forall_localization _).mp ‹_› p.asIdeal).2) ?_
     -- Restriction from `Spec Γ(X, U)` to its top open is the identity.
     rw [TopologicalSpace.Opens.leTop, homOfLE_refl, op_id, CategoryTheory.Functor.map_id]
     exact ConcreteCategory.bijective_of_isIso _
@@ -281,7 +281,7 @@ from the normalization model to `M`. -/
 def normalizationHom : M.normalization ⟶ M where
   hom := M.genericι.fromNormalization
   overBase := (rfl)
-  genericFiber := baseChangeHom_genericFiberIso_hom_left _ _ (by simp)
+  genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _ (by simp)
 
 /-- The normalization morphism of models has the normalization morphism as underlying
 morphism. -/
@@ -321,7 +321,7 @@ def normalizationLift (f : N ⟶ M) [IsIntegralHom f.hom] : M.normalization ⟶ 
   hom := M.genericι.normalizationDesc N.genericι f.hom (genericι_hom f).symm
   overBase := by
     rw [normalization_toBase, ← f.overBase, Scheme.Hom.normalizationDesc_comp_assoc]
-  genericFiber := baseChangeHom_genericFiberIso_hom_left _ _ (by
+  genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _ (by
     rw [genericι_normalization, Scheme.Hom.toNormalization_normalizationDesc])
 
 /-- The lift out of the normalization model has the canonical morphism out of the relative

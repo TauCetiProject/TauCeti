@@ -36,7 +36,9 @@ the Riesz operator of `k`. The **unitarization** of `φ` is `φ ∘ T`
 * it is unitary (`TauCeti.SymplecticForm.Compatible.apply_unitarization_apply_unitarization`,
   `TauCeti.SymplecticForm.Compatible.apply_unitarization_unitarization`);
 * it is injective (`TauCeti.SymplecticForm.Compatible.unitarization_injective`), and a frame that is
-  already unitary is its own unitarization (`TauCeti.SymplecticForm.unitarization_eq_self`).
+  already unitary is its own unitarization (`TauCeti.SymplecticForm.unitarization_eq_self`);
+* it is natural: a linear map carrying `ω` and `J` to `ω'` and `J'` carries the unitarization of
+  `φ` to that of its composite with `φ` (`TauCeti.SymplecticForm.unitarization_comp`).
 
 Two unitary frames onto the same space differ by a unitary automorphism of `G`
 (`TauCeti.SymplecticForm.inner_symm_apply_symm_apply_of_unitary`).
@@ -100,6 +102,18 @@ def unitarization (φ : G →ₗ[ℝ] V) : G →ₗ[ℝ] V :=
 theorem unitarization_apply (φ : G →ₗ[ℝ] V) (v : G) :
     ω.unitarization J φ v = φ ((ω.frameMetric J φ).metricChangeTransport v) :=
   (rfl)
+
+/-- **Naturality of the unitarization.** A linear map `e` carrying `ω` to `ω'` and `J` to `J'`
+carries the unitarization of `φ` for `ω` and `J` to the unitarization of `e ∘ φ` for `ω'` and
+`J'`. -/
+theorem unitarization_comp {V' : Type*} [AddCommGroup V'] [Module ℝ V'] {ω' : SymplecticForm V'}
+    {J' : AlmostComplexStructure V'} (e : V →ₗ[ℝ] V') (he : ∀ a b, ω' (e a) (e b) = ω a b)
+    (heJ : ∀ a, e (J a) = J' (e a)) (φ : G →ₗ[ℝ] V) (v : G) :
+    ω'.unitarization J' (e ∘ₗ φ) v = e (ω.unitarization J φ v) := by
+  have hk : ω'.frameMetric J' (e ∘ₗ φ) = ω.frameMetric J φ := by
+    ext a b
+    simp only [frameMetric_apply, LinearMap.comp_apply, ← heJ, he]
+  rw [unitarization_apply, hk, LinearMap.comp_apply, unitarization_apply]
 
 /-- The metric pulled back along an injective map by the metric of a compatible structure has a
 strictly positive Riesz operator. -/

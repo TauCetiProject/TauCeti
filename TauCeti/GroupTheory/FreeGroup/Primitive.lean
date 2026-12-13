@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.GroupTheory.Commutator.Basic
-public import TauCeti.GroupTheory.FreeGroup.Nielsen
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 import Mathlib.GroupTheory.FreeGroup.GeneratorEquiv
 public import TauCeti.GroupTheory.FreeGroup.ProperPower.Basic
 

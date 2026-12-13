@@ -12,8 +12,9 @@ public import Mathlib.Topology.Path
 
 A based map `f : X → Y`, `f x = y`, induces the continuous map of fixed-interval loop spaces
 `Ω f : Path x x → Path y y`, `γ ↦ f ∘ γ` (`ContinuousMap.loopMap`). It sends the constant loop to
-the constant loop, commutes with concatenation of loops, and is functorial in `f`. The
-constructions here do not involve homotopy groups.
+the constant loop, commutes with concatenation of loops, and is functorial in `f`. A loop that is
+pointwise the image under `f` of a loop is its image under `Ω f`
+(`ContinuousMap.eq_loopMap_of_apply`). The constructions here do not involve homotopy groups.
 
 ## Main definitions
 
@@ -37,6 +38,12 @@ def loopMap (f : C(X, Y)) (hf : f x = y) : C(Path x x, Path y y) where
 theorem loopMap_apply (f : C(X, Y)) (hf : f x = y) (γ : Path x x) (t : unitInterval) :
     f.loopMap hf γ t = f (γ t) :=
   (rfl)
+
+/-- A loop at `y` that is pointwise the image under `f` of a loop at `x` is its image under the
+loop map. -/
+theorem eq_loopMap_of_apply (f : C(X, Y)) (hf : f x = y) {ℓ : Path y y} {γ : Path x x}
+    (h : ∀ t, ℓ t = f (γ t)) : ℓ = f.loopMap hf γ :=
+  Path.ext (funext fun t ↦ (h t).trans (loopMap_apply f hf γ t).symm)
 
 /-- The loop map sends the constant loop to the constant loop. -/
 @[simp]

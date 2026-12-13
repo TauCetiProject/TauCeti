@@ -250,11 +250,11 @@ theorem partialSum_mem_cyclicDistanceCutTimes {X : Type*} [PseudoMetricSpace X] 
     {δ : Fin (n + 1) → ℝ} {δ' : Fin (n + k + 1) → ℝ}
     (h : ∀ j : Fin (n + k + 1), δ ⟨j - k, by omega⟩ ≤ δ' j)
     {q : Fin (n + 1) → X} (hq : q ∈ cyclicDistanceCut δ) :
-    (fun j : Fin (n + k + 1) ↦ Fin.partialSum (fun i ↦ nndist (q i) (q (i + 1)))
+    (fun j : Fin (n + k + 1) ↦ Fin.partialSum (fun i ↦ nnDist (q i) (q (i + 1)))
         (Fin.castSucc ⟨j - k, by omega⟩)) ∈
-      cyclicDistanceCutTimes (Fin.partialSum (fun i ↦ nndist (q i) (q (i + 1))) (Fin.last (n + 1)))
+      cyclicDistanceCutTimes (Fin.partialSum (fun i ↦ nnDist (q i) (q (i + 1))) (Fin.last (n + 1)))
         δ' := by
-  have hP : Monotone (Fin.partialSum fun i ↦ nndist (q i) (q (i + 1))) :=
+  have hP : Monotone (Fin.partialSum fun i ↦ nnDist (q i) (q (i + 1))) :=
     Fin.monotone_partialSum fun _ ↦ zero_le
   have hfirst : (⟨((0 : Fin (n + k + 1)) : ℕ) - k, by omega⟩ : Fin (n + 1)) = 0 := Fin.ext (by simp)
   have hlast : (⟨(Fin.last (n + k) : ℕ) - k, by omega⟩ : Fin (n + 1)) = Fin.last n :=
@@ -270,7 +270,7 @@ theorem partialSum_mem_cyclicDistanceCutTimes {X : Type*} [PseudoMetricSpace X] 
     have h0 := h 0
     rw [hfirst] at h0
     simp only [NNReal.coe_add, NNReal.coe_zero, zero_add, add_sub_cancel_left, Fin.last_add_one,
-      coe_nndist]
+      coe_nnDist]
     exact hq0.trans h0
   · dsimp only
     by_cases hj : (j : ℕ) < k
@@ -291,7 +291,7 @@ theorem partialSum_mem_cyclicDistanceCutTimes {X : Type*} [PseudoMetricSpace X] 
       rw [hsucc] at hj'
       rw [hsucc, hcast, ← Fin.succ_castSucc, Fin.partialSum_succ, NNReal.coe_add,
         add_sub_cancel_left]
-      simp only [Fin.coeSucc_eq_succ, coe_nndist]
+      simp only [Fin.coeSucc_eq_succ, coe_nnDist]
       exact hi.trans hj'
 
 end CutTimes
@@ -341,6 +341,15 @@ theorem closedSample_eq_snoc (γ : MooreFreeLoopSpace X) (n : ℕ) :
 theorem closedSample_succ (γ : MooreFreeLoopSpace X) (n : ℕ) (i : Fin (n + 1)) :
     γ.closedSample (n + 1) i.succ = γ.toMoorePath.sample (n + 1) (i + 1) := by
   rw [closedSample_eq_snoc, Fin.snoc_self_zero_succ]
+
+/-- The closed sampled vertices of a constant free loop are all its point, whatever its duration. -/
+@[simp]
+theorem closedSample_constOfLength_toFreeLoop (x : X) (L : ℝ≥0) (r : ℕ) :
+    (MooreLoopSpace.constOfLength x L).toFreeLoop.closedSample r = fun _ ↦ x := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast j => simp
 
 /-- The vertices of a free loop vary continuously with the loop. -/
 @[fun_prop]

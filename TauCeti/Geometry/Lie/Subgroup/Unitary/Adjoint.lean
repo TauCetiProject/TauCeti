@@ -17,7 +17,9 @@ Let `R` be a finite-dimensional real normed star algebra. The adjoint action of 
 the Lie algebra of the unitary group is conjugation by `g` in `R`: the differential at the
 identity of the inclusion `unitary R → R` carries `Ad_g ξ` to `g X g⋆ = g X g⁻¹`, where `X` is the
 image of `ξ` (`Unitary.tangentSpaceCastModel_mfderiv_val_adjointRepresentation`). Indeed
-conjugation by `g` on `unitary R` is the restriction of the linear map `A ↦ g A g⋆` of `R`.
+conjugation by `g` on `unitary R` is the restriction of the linear map `A ↦ g A g⋆` of `R`. Read
+through the identification `Unitary.lieAlgebraEquiv` of the Lie algebra with the skew-adjoint
+elements of `R`, `Ad_g` is conjugation by `g` (`Unitary.coe_lieAlgebraEquiv_adjointRepresentation`).
 
 For the orthogonal group `O(V) = unitary (V →L[ℝ] V)` of a finite-dimensional real inner product
 space, whose Lie algebra is identified with the skew-adjoint operators `so(V)` by
@@ -41,6 +43,8 @@ all of them.
 
 * `Unitary.tangentSpaceCastModel_mfderiv_val_adjointRepresentation`: the adjoint action of a
   unitary group is conjugation in the ambient algebra.
+* `Unitary.coe_lieAlgebraEquiv_adjointRepresentation`: the same statement on the skew-adjoint
+  elements.
 * `TauCeti.coe_orthogonalLieAlgebraEquiv_adjointRepresentation`: the same statement on `so(V)`.
 * `TauCeti.adjointRepresentation_unitary_eq_det_smul_of_finrank_eq_two`,
   `TauCeti.coadjointRepresentation_unitary_eq_det_smul_of_finrank_eq_two`: in dimension two,
@@ -101,6 +105,16 @@ theorem tangentSpaceCastModel_mfderiv_val_adjointRepresentation (g : unitary R)
   -- spaces of the model space `R`.
   exact (congrArg (fun T ↦ T ξ) heq).trans
     (mul_assoc (g : R) (mfderiv (model R) 𝓘(ℝ, R) Subtype.val 1 ξ) (star (g : R))).symm
+
+/-- **The adjoint action of a unitary group on the skew-adjoint elements is conjugation.** Under
+the isomorphism `Unitary.lieAlgebraEquiv` of the Lie algebra of `unitary R` with the skew-adjoint
+elements of `R`, the adjoint action `Ad_g` becomes `X ↦ g X g⋆ = g X g⁻¹`. -/
+theorem coe_lieAlgebraEquiv_adjointRepresentation [StarModule ℝ R] (g : unitary R)
+    (ξ : GroupLieAlgebra (model R) (unitary R)) :
+    (lieAlgebraEquiv R (TauCeti.Lie.adjointRepresentation ℝ (model R) (unitary R) g ξ) : R) =
+      (g : R) * lieAlgebraEquiv R ξ * star (g : R) := by
+  rw [coe_lieAlgebraEquiv_apply, coe_lieAlgebraEquiv_apply]
+  exact tangentSpaceCastModel_mfderiv_val_adjointRepresentation g ξ
 
 end Unitary
 

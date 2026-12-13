@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.CWModel
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 import TauCeti.Geometry.Manifold.Morse.Cell.Band
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.Inequalities
@@ -37,7 +38,10 @@ equivalent to a finite CW complex `W` with one `j`-cell for each critical point 
 (`TauCeti.IsMorse.exists_cwComplex_criticalCount_eq_bettiNumber_add_coeff`). This is the
 polynomial identity of the cellular chain complex of `W`
 (`TauCeti.natCard_cell_eq_bettiNumber_add_coeff_of_cwComplex`), transported to `M` by homotopy
-invariance of Betti numbers.
+invariance of Betti numbers. The transport works for any CW complex homotopy equivalent to `M`
+with as many `j`-cells as `f` has critical points of index `j`, not only for a model built from `f`
+(`TauCeti.criticalCount_eq_bettiNumber_add_coeff_of_cwComplex`). For example, the standard cell
+structure of `ℝPⁿ` gives the Morse polynomial of the moment function on `ℝPⁿ`.
 
 ## Main results
 
@@ -45,6 +49,9 @@ invariance of Betti numbers.
   manifold vanish above its dimension.
 * `TauCeti.bettiNumber_eq_sum_connectedComponents_of_compactSpace`: the Betti numbers of a compact
   boundaryless manifold are the sums of those of its connected components.
+* `TauCeti.criticalCount_eq_bettiNumber_add_coeff_of_cwComplex`: the Morse polynomial identity,
+  with the coefficients of `Q` the ranks of the cellular differentials of any CW complex homotopy
+  equivalent to `M` with one cell for each critical point.
 * `TauCeti.IsMorse.exists_cwComplex_criticalCount_eq_bettiNumber_add_coeff`: the Morse polynomial
   identity, with the coefficients of `Q` the ranks of the cellular differentials of a CW model of
   `M` with one cell for each critical point.
@@ -103,6 +110,36 @@ theorem bettiNumber_eq_sum_connectedComponents_of_compactSpace (k : Type u) [Div
   have := hf.finite_singularHomology (ModuleCat.of k k) j
   exact bettiNumber_eq_sum_connectedComponents j
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [CompactSpace M] in
+/-- **The Morse polynomial identity from a CW complex with matching cells.** Let `f` be a function
+on `M`, and let `W` be a CW complex homotopy equivalent to `M`, with finitely many cells in each
+dimension up to `n`, none above `n`, and as many `j`-cells as `f` has critical points of index `j`,
+for every `j`. For every division ring `k` and every degree `j`, the number `cⱼ` of critical points
+of index `j` is then the Betti number `bⱼ(M; k)` plus the coefficient of `tʲ` in `(1 + t) Q(t)`,
+where the coefficient of `tⁱ` in `Q` is the rank of the cellular differential of `W` with
+coefficients in `k` from degree `i + 1` to degree `i`, for `i < n`, and zero otherwise.
+
+The complex `W` need not be a CW model built from `f`: any cell structure with the same cell counts
+gives the coefficients of `Q`, which is unique
+(`TauCeti.forall_criticalCount_eq_bettiNumber_add_coeff_iff`). -/
+theorem criticalCount_eq_bettiNumber_add_coeff_of_cwComplex {W : Type u} [TopologicalSpace W]
+    [T2Space W] [CWComplex (univ : Set W)] (e : W ≃ₕ M) {n : ℕ}
+    (hfinite : ∀ i ≤ n, Finite (cell (univ : Set W) i))
+    (hn : ∀ i, n < i → IsEmpty (cell (univ : Set W) i))
+    (hcount : ∀ j, ENat.card (cell (univ : Set W) j) = criticalCount I f j)
+    (k : Type u) [DivisionRing k] (j : ℕ) :
+    criticalCount I f j = (bettiNumber k M j + ((1 + X) * ∑ i ∈ Finset.range n, monomial i
+      (finrank k (LinearMap.range ((cellularChainComplex (univ : Set W) (ModuleCat.of k k)).d
+        (i + 1) i).hom))).coeff j : ℕ) := by
+  have : Finite (cell (univ : Set W) j) := by
+    by_cases hj : j ≤ n
+    · exact hfinite j hj
+    · have := hn j (by omega)
+      infer_instance
+  rw [← hcount, ENat.card_eq_coe_natCard,
+    natCard_cell_eq_bettiNumber_add_coeff_of_cwComplex (k := k) (univ : Set W) hfinite hn j,
+    ((Homeomorph.Set.univ W).toHomotopyEquiv.trans e).bettiNumber_eq k j]
+
 /-- **The Morse polynomial identity, with the cellular coefficients.** A compact boundaryless
 manifold `M` with a Morse function `f` is homotopy equivalent to a finite CW complex `W` with one
 `j`-cell for each critical point of `f` of index `j`. For every division ring `k` and every degree
@@ -118,19 +155,14 @@ theorem IsMorse.exists_cwComplex_criticalCount_eq_bettiNumber_add_coeff (hf : Is
         (bettiNumber k M j + ((1 + X) * ∑ i ∈ Finset.range (finrank ℝ E), monomial i (finrank k
           (LinearMap.range ((cellularChainComplex (univ : Set W) (ModuleCat.of k k)).d (i + 1)
             i).hom))).coeff j : ℕ) := by
-  obtain ⟨W, _, _, _, _, ⟨e⟩, hcell⟩ := hf.exists_finite_cwComplex_homotopyEquiv
+  obtain ⟨W, _, _, _, _, e, c, -⟩ := hf.exists_finite_cwComplex_homotopyEquiv
   have hcount (m : ℕ) : ENat.card (cell (univ : Set W) m) = criticalCount I f m := by
-    obtain ⟨c⟩ := hcell m
-    rw [ENat.card_congr c, ENat.card_coe_set_eq, criticalCount_def]
-  refine ⟨W, _, ‹_›, ‹_›, ‹_›, ⟨e⟩, hcount, fun k _ j ↦ ?_⟩
-  have hfinite (i : ℕ) : Finite (cell (univ : Set W) i) := FiniteType.finite_cell i
-  have := hfinite j
+    rw [ENat.card_congr (c m), ENat.card_coe_set_eq, criticalCount_def]
   have hempty (i : ℕ) (hi : finrank ℝ E < i) : IsEmpty (cell (univ : Set W) i) := by
     rw [← ENat.card_eq_zero_iff_empty, hcount, criticalCount_eq_zero_of_finrank_lt hi]
-  rw [← hcount, ENat.card_eq_coe_natCard,
-    natCard_cell_eq_bettiNumber_add_coeff_of_cwComplex (k := k) (univ : Set W)
-      (fun i _ ↦ hfinite i) hempty j,
-    ((Homeomorph.Set.univ W).toHomotopyEquiv.trans e).bettiNumber_eq k j]
+  refine ⟨W, _, ‹_›, ‹_›, ‹_›, ⟨e⟩, hcount, fun k _ j ↦ ?_⟩
+  exact criticalCount_eq_bettiNumber_add_coeff_of_cwComplex e
+    (fun i _ ↦ FiniteType.finite_cell i) hempty hcount k j
 
 /-- **The Morse polynomial identity.** Let `f` be a Morse function on a compact boundaryless
 manifold `M` of dimension `m`, with `cⱼ` critical points of index `j`, and let `bⱼ` be the Betti

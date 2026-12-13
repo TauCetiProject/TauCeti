@@ -163,6 +163,25 @@ theorem rectangleIntegral_eq (φ : RoughForm I M F 2) (u : ℝ × ℝ → M) (a 
   funext i
   fin_cases i <;> rfl
 
+/-- The integrand `φ_{f(z)}(∂_s f, ∂_t f)` of the integral over `f` at `z` only depends on the
+germ of `f` at `z`. -/
+theorem apply_mfderiv_congr_of_eventuallyEq (φ : RoughForm I M F 2) {f g : ℝ × ℝ → M}
+    {z : ℝ × ℝ} (h : f =ᶠ[𝓝 z] g) :
+    φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
+      φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] :=
+  (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) f φ z (1, 0) (0, 1)).symm.trans
+    ((congrArg (fun η ↦ η ![(1, 0), (0, 1)]) (h.mpullback_eq (I := 𝓘(ℝ, ℝ × ℝ)) φ)).trans
+      (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) g φ z (1, 0) (0, 1)))
+
+/-- The integrand `φ_{f(z)}(∂_s f, ∂_t f)` of the integral over `f` only depends on the germ of
+`f`: on a measurable set near each point of which `f` and `g` agree, the integrands of `f` and `g`
+have the same integral. -/
+theorem setIntegral_apply_mfderiv_congr (φ : RoughForm I M F 2) {f g : ℝ × ℝ → M}
+    {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (h : ∀ z ∈ s, f =ᶠ[𝓝 z] g) :
+    ∫ z in s, φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
+      ∫ z in s, φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] :=
+  setIntegral_congr_fun hs fun z hz ↦ apply_mfderiv_congr_of_eventuallyEq φ (h z hz)
+
 /-- For a continuous form `φ` and a `C¹` map `u`, the integral over `u` on a rectangle is, by
 Fubini, the integral of `φ_{u(z)}(∂_s u, ∂_t u)` over the rectangle. -/
 theorem IsSmoothForm.setIntegral_eq_rectangleIntegral [IsManifold I 1 M] {φ : RoughForm I M F 2}
@@ -208,6 +227,34 @@ theorem rectangleIntegral_congr {φ : RoughForm I M F 2} {u v : ℝ × ℝ → M
   exact congrFun (congrArg DFunLike.coe ((Filter.eventuallyEq_of_mem hmem
     (h.mono (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self))).mpullback_eq φ)) _
 
+/-- For a continuous form `φ` and a map `u` which agrees on a closed rectangle with a `C¹` map of
+the plane, the integral over `u` on the rectangle is the integral of `φ_{u(z)}(∂_s u, ∂_t u)` over
+the rectangle. The map `u` itself need only be differentiable in the interior of the rectangle, as
+for a map read through a chart that is only defined up to the boundary. -/
+theorem IsSmoothForm.setIntegral_eq_rectangleIntegral_of_eqOn [IsManifold I 1 M]
+    {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ) {u v : ℝ × ℝ → M}
+    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) {a b : ℝ × ℝ} (hab : a ≤ b) (h : EqOn u v (Icc a b)) :
+    ∫ z in Icc a b, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] = rectangleIntegral φ u a b := by
+  -- The maps agree near every point of the open rectangle, which has full measure in the closed
+  -- one.
+  have hsub : Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 ⊆ Icc a b :=
+    fun w hw ↦ ⟨⟨hw.1.1.le, hw.2.1.le⟩, ⟨hw.1.2.le, hw.2.2.le⟩⟩
+  have hae : Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 =ᵐ[volume] Icc a b := by
+    rw [Icc_prod_eq, Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
+  calc _ = ∫ z in Ioo a.1 b.1 ×ˢ Ioo a.2 b.2, φ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)] := by
+        rw [setIntegral_congr_set hae.symm]
+        exact setIntegral_apply_mfderiv_congr φ (measurableSet_Ioo.prod measurableSet_Ioo)
+          fun z hz ↦ Filter.eventuallyEq_of_mem ((isOpen_Ioo.prod isOpen_Ioo).mem_nhds hz)
+            (h.mono hsub)
+    _ = rectangleIntegral φ v a b := by
+        rw [setIntegral_congr_set hae, hφ.setIntegral_eq_rectangleIntegral hv hab]
+    _ = rectangleIntegral φ u a b := rectangleIntegral_congr fun z hz ↦ (h (by
+        rw [uIcc_of_le hab.1, uIcc_of_le hab.2] at hz
+        exact ⟨⟨hz.1.1, hz.2.1⟩, ⟨hz.1.2, hz.2.2⟩⟩)).symm
+
 /-- The integral of the zero form vanishes. -/
 @[simp]
 theorem rectangleIntegral_zero (u : ℝ × ℝ → M) (a b : ℝ × ℝ) :
@@ -240,8 +287,8 @@ theorem rectangleIntegral_add {φ ψ : RoughForm I M F 2} {u : ℝ × ℝ → M}
     (hψ' : IntervalIntegrable (fun s ↦ ∫ t in a.2..b.2,
       mpullback 𝓘(ℝ, ℝ × ℝ) I u ψ (s, t) ![(1, 0), (0, 1)]) volume a.1 b.1) :
     rectangleIntegral (φ + ψ) u a b = rectangleIntegral φ u a b + rectangleIntegral ψ u a b := by
-  simp only [rectangleIntegral_def, mpullback_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply]
+  simp only [rectangleIntegral_def, map_add, Pi.add_apply,
+    _root_.add_apply]
   rw [← intervalIntegral.integral_add hφ' hψ']
   exact intervalIntegral.integral_congr fun s hs ↦ intervalIntegral.integral_add (hφ s hs) (hψ s hs)
 
@@ -570,7 +617,7 @@ theorem rectangleIntegral_sub_rectangleIntegral_eq_sides {φ : RoughForm I M F 2
     funext x
     rw [← mextDeriv_eq_extDeriv,
       ← mpullback_mextDeriv hΦ ((isSmoothBundleForm_def _ _).mpr hφ.contMDiff), hdφ,
-      mpullback_zero]
+      map_zero]
     -- Both sides are the zero form at `x`, as a manifold form and as a flat form.
     rfl
   -- Every face is a composite `Φ ∘ L` with `L` affine, and its integral is the iterated integral

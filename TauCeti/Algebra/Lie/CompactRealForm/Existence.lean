@@ -128,7 +128,7 @@ theorem coordConj_apply_comm (z : L) :
         (hx.toIsSl2System.rootSimpleCorootFieldBasis b).coordConj.toLinearMap :=
     (hx.toIsSl2System.rootSimpleCorootFieldBasis b).ext fun k ↦ by
       simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieEquiv.coe_toLieHom,
-        LinearEquiv.coe_coe, Module.Basis.coordConj_self]
+        LinearEquiv.coe_toLinearMap, Module.Basis.coordConj_self]
       exact hx.coordConj_eq_self_of_mem_chevalleyLieLattice b
         (hx.apply_rootSimpleCorootFieldBasis_mem_chevalleyLieLattice b k)
   exact DFunLike.congr_fun h z
@@ -167,7 +167,7 @@ theorem isLieConjugation_compactConjugation : IsLieConjugation (hx.compactConjug
           (hx.rootSimpleCorootFieldBasis_mem_chevalleyLieLattice b j)
     rw [compactConjugation_apply, compactConjugation_apply, compactConjugation_apply,
       LieEquiv.map_lie]
-    simpa only [LinearEquiv.coe_coe] using hσ.map_lie (ω y) (ω z)
+    simpa only [LinearEquiv.coe_toLinearMap] using hσ.map_lie (ω y) (ω z)
   involutive z := by
     rw [compactConjugation_apply, compactConjugation_apply, ← hx.coordConj_apply_comm b,
       Module.Basis.coordConj_coordConj, hx.involutive z]

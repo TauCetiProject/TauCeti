@@ -687,13 +687,13 @@ theorem isManifoldStronglyPseudoconvexAt_iff_of_mem_maximalAtlas [FiniteDimensio
   · rintro ⟨P, hP, hpos⟩
     refine ⟨P.map (D.toLinearEquiv : E →ₗ[ℂ] E), by rwa [LinearEquiv.finrank_map_eq], ?_⟩
     rintro _ ⟨v, hv, rfl⟩ hv0
-    simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at hv0 ⊢
+    simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at hv0 ⊢
     rw [key]
     exact hpos v hv (by simpa using hv0)
   · rintro ⟨Q, hQ, hpos⟩
     refine ⟨Q.map (D.symm.toLinearEquiv : E →ₗ[ℂ] E), by rwa [LinearEquiv.finrank_map_eq], ?_⟩
     rintro _ ⟨u, hu, rfl⟩ hu0
-    simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at hu0 ⊢
+    simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at hu0 ⊢
     rw [← key, D.apply_symm_apply]
     exact hpos u hu (by simpa using hu0)
 

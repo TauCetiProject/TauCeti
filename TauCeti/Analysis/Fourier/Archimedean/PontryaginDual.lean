@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Archimedean.SelfDual
-public import TauCeti.LinearAlgebra.BilinearForm.ComplexTrace
 public import TauCeti.Topology.Algebra.PontryaginDual.Pairing
 import TauCeti.Analysis.SpecialFunctions.Complex.UnitaryAddChar
+import TauCeti.LinearAlgebra.BilinearForm.Transfer
 
 /-!
 # Pontryagin self-duality of `ℝ` and `ℂ`
@@ -30,7 +30,9 @@ topological isomorphism of `V` onto its Pontryagin dual
 (`Real.fourierCharPairingContinuousMulEquiv`), and for a finite-dimensional complex vector space
 `V` with its module topology and a complex bilinear pairing `B` with the same property, so is
 `y ↦ ψ_ℂ (B (·, y))` (`TauCeti.complexTraceCharPairingContinuousMulEquiv`); the latter is the
-former for the real bilinear form `Tr_{ℂ/ℝ} ∘ B` (`TauCeti.complexTraceBilinForm`).
+former for the real bilinear form `Tr_{ℂ/ℝ} ∘ B` (`LinearMap.compBilinForm`), whose
+`y ↦ Tr_{ℂ/ℝ} B (·, y)` is injective since transfer along the nonzero trace preserves this
+injectivity (`LinearMap.injective_flip_compBilinForm_iff`).
 
 ## References
 
@@ -125,15 +127,16 @@ injective, `y ↦ ψ_ℂ (B (·, y))` is an isomorphism of topological groups fr
 Pontryagin dual. -/
 def complexTraceCharPairingContinuousMulEquiv (B : V →ₗ[ℂ] V →ₗ[ℂ] ℂ) (hB : Injective B.flip) :
     Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
-  Real.fourierCharPairingContinuousMulEquiv (complexTraceBilinForm B)
-    (complexTraceBilinForm_flip_injective hB)
+  Real.fourierCharPairingContinuousMulEquiv ((Algebra.trace ℝ ℂ).compBilinForm B)
+    ((LinearMap.injective_flip_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB)
 
 @[simp]
 theorem complexTraceCharPairingContinuousMulEquiv_apply_apply (B : V →ₗ[ℂ] V →ₗ[ℂ] ℂ)
     (hB : Injective B.flip) (y x : V) :
     complexTraceCharPairingContinuousMulEquiv B hB (.ofAdd y) (.ofAdd x) =
       complexTraceChar (B x y) := by
-  rw [complexTraceChar_apply, ← complexTraceBilinForm_apply]
+  rw [complexTraceChar_apply, ← Algebra.trace_complex_apply,
+    ← LinearMap.compBilinForm_apply_apply]
   exact Real.fourierCharPairingContinuousMulEquiv_apply_apply ..
 
 end Pairing

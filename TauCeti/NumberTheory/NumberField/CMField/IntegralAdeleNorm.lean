@@ -46,6 +46,10 @@ The proof is place by place.
   primitive fourth and a primitive seventh root of unity, and
   `NumberField.IsCMField.exists_star_mul_self_eq_neg_one`: then `conj ν * ν = -1` for a unit `ν`
   of `Ô`.
+* `NumberField.IsCMField.exists_isUnit_sub_star_integralAdeles`: when `E` contains a primitive
+  fourth and a primitive seventh root of unity, some `c ∈ Ô` has `c - conj c` invertible, namely
+  `c = i * α` for a fourth root of unity `i` and the Gauss period `α = -(η + η ^ 2 + η ^ 4)` of a
+  seventh root of unity `η`, with `α + conj α = 1`.
 
 ## References
 
@@ -55,6 +59,10 @@ The proof is place by place.
   (declaration `New.exists_unit_star_mul_self_eq`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
   statement, under the `5040` condition, follows that declaration; the proof here, place by place
   through Hensel's lemma and the norm of a finite field, is independent of that code.
+* `exists_isUnit_sub_star_integralAdeles` is ported from `leanprover-community/riemann-hypothesis`
+  at commit `bc0e48a9c6` (Apache 2.0; it descends from `lsernau/grh-lean`), file
+  `src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` (`New.exists_isUnit_sub_star_Ô`), recast on
+  Tau Ceti's `integralAdeles` and the `ζ₄`, `ζ₇` hypotheses.
 -/
 
 public section
@@ -76,11 +84,9 @@ private theorem star_mul_apply_of_conjPlace_ne {a y : 𝔸ᶠ[E]} (ha : star a =
     (hy : ∀ v : HeightOneSpectrum (𝓞 E), v.conjPlace ≠ v →
       y v = if WellOrderingRel v v.conjPlace then a v else 1)
     {w : HeightOneSpectrum (𝓞 E)} (h : w.conjPlace ≠ w) : (star y * y) w = a w := by
-  have h' : w.conjPlace.conjPlace ≠ w.conjPlace := by
-    rw [HeightOneSpectrum.conjPlace_conjPlace]
-    exact Ne.symm h
   rw [FiniteAdeleRing.mul_apply, star_apply_eq_adicCompletionCongr
-    (HeightOneSpectrum.valuation_complexConj w), hy w h, hy _ h',
+    (HeightOneSpectrum.valuation_complexConj w), hy w h,
+    hy _ (HeightOneSpectrum.conjPlace_conjPlace_ne h),
     HeightOneSpectrum.conjPlace_conjPlace]
   rcases trichotomous_of WellOrderingRel w w.conjPlace with hr | heq | hr
   · rw [ite_eq_left hr, ite_eq_right (asymm hr), map_one, one_mul]
@@ -161,5 +167,34 @@ theorem exists_star_mul_self_eq_neg_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoo
     (h₇ : IsPrimitiveRoot ζ₇ 7) : ∃ ν : (integralAdeles (𝓞 E) E)ˣ, star ν * ν = -1 :=
   exists_star_mul_self_eq_of_isPrimitiveRoot h₄ h₇ (-1)
     (Units.ext (by rw [Units.coe_star, Units.val_neg, Units.val_one, star_neg, star_one]))
+
+/-- An integral finite idele of conjugate norm `-1` has the same norm in the finite adeles. -/
+theorem coe_star_mul_self_eq_neg_one {ν : (integralAdeles (𝓞 E) E)ˣ}
+    (hν : star ν * ν = -1) : star ((ν : _) : 𝔸ᶠ[E]) * ((ν : _) : 𝔸ᶠ[E]) = -1 := by
+  simpa [coe_star_integralAdeles] using
+    congrArg (fun u : (integralAdeles (𝓞 E) E)ˣ ↦ ((u : _) : 𝔸ᶠ[E])) hν
+
+/-- If the CM field `E` contains a primitive fourth and a primitive seventh root of unity, some
+integral finite adele `c` has `c - conj c` invertible in the integral finite adeles `Ô`. -/
+theorem exists_isUnit_sub_star_integralAdeles {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) : ∃ c : integralAdeles (𝓞 E) E, IsUnit (c - star c) := by
+  -- the roots of unity lie in `𝓞 E`
+  obtain ⟨i, rfl⟩ : ∃ i : 𝓞 E, (i : E) = ζ₄ := ⟨⟨ζ₄, h₄.isIntegral (by norm_num)⟩, rfl⟩
+  obtain ⟨η, rfl⟩ : ∃ η : 𝓞 E, (η : E) = ζ₇ := ⟨⟨ζ₇, h₇.isIntegral (by norm_num)⟩, rfl⟩
+  replace h₄ := h₄.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E)
+  replace h₇ := h₇.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E)
+  have hi : i ^ 2 = -1 := (h₄.pow (by norm_num) (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
+  -- `y = i * α` for the Gauss period `α`, with `α + conj α = 1`, has `y - conj y = i`
+  set α := -(η + η ^ 2 + η ^ 4)
+  have hadd := (add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven h₇).1
+  have hsub : i * α - ringOfIntegersComplexConj E (i * α) = i := by
+    rw [map_mul, ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one hi]
+    linear_combination i * hadd
+  have hunit : IsUnit (i * α - ringOfIntegersComplexConj E (i * α)) := by
+    rw [hsub]
+    exact .of_mul_eq_one (-i) (by linear_combination -hi)
+  refine ⟨algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) (i * α), ?_⟩
+  simpa only [star_algebraMap_integralAdeles, map_sub] using
+    hunit.map (algebraMap (𝓞 E) (integralAdeles (𝓞 E) E))
 
 end NumberField.IsCMField

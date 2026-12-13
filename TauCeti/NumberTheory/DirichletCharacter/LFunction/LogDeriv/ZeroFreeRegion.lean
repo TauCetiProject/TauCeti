@@ -41,11 +41,14 @@ large `l` because `f_χ(1) ≠ 0`.
   character and all large `l`.
 * `DirichletCharacter.exists_entireLFunction_ne_zero_and_norm_logDeriv_le_log_pow`: reformulation
   on a region whose width depends only on `|Im s|`, including the whole region to its right.
+* `DirichletCharacter.norm_logDeriv_entireLFunction_le_of_two_le_re`: on `Re s ≥ 2`, a bound for
+  the logarithmic derivative uniform in the level and the character.
 
 The exponent `25` and the threshold `10¹⁰` are what the numerical steps give; any fixed exponent
 would do for the applications. The classical region `Re s ≥ 1 - c / log (N (|Im s| + 3))` is
-`TauCeti.LFunctions.dirichletLFunction_zeroFreeRegion`; it does not bound the logarithmic
-derivative.
+`TauCeti.LFunctions.dirichletLFunction_zeroFreeRegion`; the bound for the logarithmic derivative
+there, and the conclusion of `DirichletCharacter.entireLFunction_ne_zero_and_norm_logDeriv_le`
+derived from it, are in `TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.LogDeriv`.
 
 ## Provenance
 
@@ -245,7 +248,9 @@ theorem eventually_entireLFunction_ne_zero_and_norm_logDeriv_le :
     fun _ ↦ h_near
 
 open scoped ArithmeticFunction.vonMangoldt in
-private theorem norm_logDeriv_entireLFunction_le_of_two_le_re (hs : 2 ≤ s.re) :
+/-- On the half-plane `Re s ≥ 2` the logarithmic derivative of `E_χ` has norm at most
+`1 - Re (ζ′/ζ)(2)`, uniformly in the level and the character. -/
+theorem norm_logDeriv_entireLFunction_le_of_two_le_re (hs : 2 ≤ s.re) :
     ‖logDeriv χ.entireLFunction s‖ ≤ 1 - (logDeriv riemannZeta 2).re := by
   classical
   have hs' : 1 < s.re := by linarith

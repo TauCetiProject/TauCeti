@@ -154,7 +154,7 @@ noncomputable def orbitQuotientEquivPrimesOver :
   Equiv.ofBijective
     (_root_.Quotient.lift (primesOverOfCoset p Q H C) fun x y h =>
       (primesOverOfCoset_eq_iff p Q H C x y).mpr (orbitRel_apply.mp h))
-    ⟨fun ω ω' h => _root_.Quotient.inductionOn₂' ω ω' (fun x y h => _root_.Quotient.sound'
+    ⟨fun ω ω' h => _root_.Quotient.inductionOn₂ ω ω' (fun x y h => _root_.Quotient.sound'
         (orbitRel_apply.mpr ((primesOverOfCoset_eq_iff p Q H C x y).mp h))) h,
       fun 𝔮 => (primesOverOfCoset_surjective p Q H C 𝔮).elim fun x hx =>
         ⟨_root_.Quotient.mk'' x, hx⟩⟩
@@ -231,7 +231,7 @@ theorem map_card_orbit_stabilizer_eq_map_ramificationIdx_mul_inertiaDeg
       (Finset.univ : Finset (p.primesOver C)).val.map
         (fun 𝔮 : p.primesOver C => 𝔮.val.ramificationIdx A * 𝔮.val.inertiaDeg A) := by
   refine Multiset.map_univ_val_eq_of_equiv (orbitQuotientEquivPrimesOver p Q H C) fun ω => ?_
-  refine _root_.Quotient.inductionOn' ω fun x => ?_
+  refine _root_.Quotient.inductionOn ω fun x => ?_
   rw [orbitRel.Quotient.orbit_mk, orbitQuotientEquivPrimesOver_mk p Q H C,
     card_orbit_stabilizer_coset p Q H C]
 
@@ -253,7 +253,7 @@ theorem map_card_orbit_quotientInertia_eq_map_inertiaDeg
     (Subgroup.orbitRelQuotientEquiv (Q.inertia (stabilizer G Q))).trans
       (orbitQuotientEquivPrimesOver p Q H C)
   refine Multiset.map_univ_val_eq_of_equiv e fun ω => ?_
-  refine _root_.Quotient.inductionOn' ω fun ω' => _root_.Quotient.inductionOn' ω' fun x => ?_
+  refine _root_.Quotient.inductionOn ω fun ω' => _root_.Quotient.inductionOn ω' fun x => ?_
   rw [orbitRel.Quotient.orbit_mk]
   dsimp only [e]
   rw [Equiv.trans_apply, Subgroup.orbitRelQuotientEquiv_mk, orbitQuotientEquivPrimesOver_mk]

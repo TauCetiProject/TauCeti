@@ -164,7 +164,7 @@ theorem exists_mem_rotatingLineSubspace_eventuallyEq (hα0 : 0 < α) {u : ℂ �
     ∃ U ∈ rotatingLineSubspace k α, ∀ z ∈ ball (0 : ℂ) 1, U.extend =ᶠ[𝓝 z] u := by
   obtain ⟨C, hC⟩ := (huH.isBounded_image isBounded_closedBall).exists_norm_le
   obtain ⟨U, hU⟩ := exists_apply_eq_of_differentiableOn_of_holderOnWith (Ω := unitBallOpens ℂ)
-    hα0 (coe_unitBallOpens ℂ ▸ isBounded_ball) (coe_unitBallOpens ℂ ▸ hud)
+    hα0 (isBounded_unitBallOpens ℂ) (coe_unitBallOpens ℂ ▸ hud)
     ⟨C, fun x hx ↦
       hC _ ⟨x, ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1 hx), rfl⟩⟩
     (coe_unitBallOpens ℂ ▸ hu'H.mono ball_subset_closedBall)

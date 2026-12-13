@@ -234,4 +234,14 @@ theorem deRhamCohomology.bijective_integration (k : ℕ) :
   rw [h]
   exact (CategoryTheory.ConcreteCategory.bijective_of_isIso _).comp (bijective_deRhamHom I M k)
 
+/-- **The de Rham theorem on cochain complexes**: integration over smooth singular simplices is a
+quasi-isomorphism `TauCeti.deRhamIntegration I M` from the de Rham complex to the complex of real
+smooth singular cochains. -/
+instance quasiIso_deRhamIntegration : QuasiIso (deRhamIntegration I M) := by
+  rw [quasiIso_iff]
+  intro k
+  rw [quasiIsoAt_iff_isIso_homologyMap, deRhamCohomology.homologyMap_deRhamIntegration,
+    CategoryTheory.ConcreteCategory.isIso_iff_bijective]
+  exact deRhamCohomology.bijective_integration I M k
+
 end TauCeti

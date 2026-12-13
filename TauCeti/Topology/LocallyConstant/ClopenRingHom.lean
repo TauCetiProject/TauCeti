@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.Topology.LocallyConstant.Fiber
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Tactic.Abel
 import TauCeti.Topology.LocallyConstant.CharFn
 

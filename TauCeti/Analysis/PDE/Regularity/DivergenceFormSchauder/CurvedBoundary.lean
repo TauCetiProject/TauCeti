@@ -763,8 +763,8 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
     · filter_upwards [ae_restrict_mem hBHm] with x hx
       simp only [Function.comp_apply, hFH x hx.2]
   obtain ⟨hPhol, hPsup⟩ := hflat (v := v) hellF haKF le_rfl hGKF hf' hv0 hveqF
-  set P := MeasureTheory.preciseRepresentative (volume.restrict (H : Set _)) (W1p.gradient v)
-  set Q₁ := ((KG * cG : ℝ≥0) : ℝ) + (eLpNorm (pullbackDensity Φ f) q
+  let P := MeasureTheory.preciseRepresentative (volume.restrict (H : Set _)) (W1p.gradient v)
+  let Q₁ := ((KG * cG : ℝ≥0) : ℝ) + (eLpNorm (pullbackDensity Φ f) q
     (volume.restrict ((B : Set _) ∩ H))).toReal + ‖W1p.gradient v‖
   -- The data of the flat problem are bounded by those of the curved one.
   have hQ₁ : Q₁ ≤ c₂ * Q :=

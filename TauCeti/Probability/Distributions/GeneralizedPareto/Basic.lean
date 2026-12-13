@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Exponential.Basic
-import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Distributions.Gamma.Basic
+import TauCeti.Probability.HasLaw
 
 /-!
 # The generalized Pareto distribution
@@ -39,6 +40,8 @@ cdf, quantile, moment, threshold-stability, and exponential-integrability theory
 * `hasLaw_generalizedParetoMeasure_of_hasLaw_expMeasure` gives the random-variable construction.
 * `map_mul_generalizedParetoMeasure` gives positive scaling.
 * `measurable_generalizedParetoMeasure` proves joint parameter measurability.
+* `ProbabilityTheory.HasLaw.ae_pos_and_one_add_mul_div_pos_generalizedParetoMeasure` transfers the
+  almost-sure carrier to every random variable with a generalized Pareto law.
 
 ## References
 
@@ -284,7 +287,8 @@ instance nullSingletonClass_generalizedParetoMeasure (s ξ : ℝ) :
     exact ⟨fun _ ↦ by simp⟩
   rw [generalizedParetoMeasure_of_pos hs]
   exact Measure.nullSingletonClass_map_of_injective
-    (measurable_generalizedParetoMap s ξ) (strictMono_generalizedParetoMap hs ξ).injective
+    (measurable_generalizedParetoMap s ξ).aemeasurable
+    (strictMono_generalizedParetoMap hs ξ).injective
 
 /-- A variable obtained from a rate-one exponential variable by the generalized Pareto
 transformation has the corresponding generalized Pareto law. -/
@@ -333,3 +337,18 @@ theorem measurable_generalizedParetoMeasure :
   · exact measurable_const
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {s ξ : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A random variable with a generalized Pareto law lies almost surely in its open positive
+support. This also holds vacuously for a nonpositive scale, whose totalized law is zero. -/
+theorem ae_pos_and_one_add_mul_div_pos_generalizedParetoMeasure
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) :
+    ∀ᵐ ω ∂P, 0 < X ω ∧ 0 < 1 + ξ * X ω / s :=
+  hX.ae (TauCeti.Probability.ae_pos_and_one_add_mul_div_pos_generalizedParetoMeasure s ξ)
+
+end ProbabilityTheory.HasLaw

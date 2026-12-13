@@ -33,7 +33,7 @@ Together with the injectivity of inflation, `H¹(G, A)` is the union of the inje
 the sets `H¹(G ⧸ U, Aᵁ)`. For a profinite Galois group this is the reduction of continuous Galois
 cohomology to the cohomology of finite Galois extensions. The transition maps between the finite
 levels and the resulting colimit statement are in
-`TauCeti/RepresentationTheory/Homological/ContCohomology/Nonabelian/FiniteQuotient.lean`.
+`TauCeti/RepresentationTheory/Homological/ContCohomology/Nonabelian/FiniteQuotient/Basic.lean`.
 
 The key construction is `TauCeti.NonabelianH1.Cocycle.descend`: a cocycle trivial on `N` is
 constant on the cosets of `N`, takes values in `Aᴺ`, and so descends to a cocycle of `G ⧸ N`.

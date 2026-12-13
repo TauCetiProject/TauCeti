@@ -99,8 +99,8 @@ theorem exists_range_eq_map_conj_of_homeomorph_comp_eq
       obtain ⟨γ, rfl⟩ :=
         (FundamentalGroup.homeomorphMulEquiv h e₀).surjective δ
       refine ⟨γ, ?_⟩
-      rw [FundamentalGroup.homeomorphMulEquiv_apply,
-        FundamentalGroup.mapOfEq_comp]
+      rw [FundamentalGroup.homeomorphMulEquiv_apply]
+      erw [FundamentalGroup.mapOfEq_comp]
       exact (FundamentalGroup.mapOfEq_congr hpcomp _ _ γ).symm
   let f : q ⁻¹' {x} := ⟨f₀, Set.mem_singleton_iff.mpr hqf⟩
   obtain ⟨γ, hγ⟩ := IsCoveringMap.exists_range_eq_map_conj_of_joined hq (e := f₁) (e' := f) hj

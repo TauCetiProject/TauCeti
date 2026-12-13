@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Find
+public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Preorder.Chain
@@ -33,8 +35,23 @@ Adjoining one edge from `a` to `b` to `r` creates new chains of edges only throu
 relations lies in one of them (`Relation.TransGen.exists_mem_of_isChain`). Together these let Zorn's
 lemma produce maximal subrelations without cycles, in which every omitted edge closes a cycle.
 
+Read `R k x` as saying that the block `k` is incident to the point `x`, and join two points when
+a block is incident to both. Two points joined by a chain of such steps are joined by a reduced
+one, whose points and blocks are pairwise distinct
+(`Relation.reflTransGen_iff_exists_injective_chain`); a shortest chain is reduced, since a
+repeated point or block gives a shortcut. With the simple images of a configuration of
+pseudoholomorphic spheres as blocks and its marked values as points, this is the reduction of an
+image-incidence graph to a chain of distinct simple images used in excluding sphere bubbles by a
+dimension count.
+
 Successively applying partial maps `g i : α → Option α` along a word reaches exactly the points
 joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflTransGen`).
+
+The `n`-fold relational power `Relation.relPow r n` relates the points joined by a chain of exactly
+`n` edges. `Relation.relPow_succ_iff` and `Relation.relPow_succ_iff'` split off the first and the
+last edge, and `Relation.relPow_add` splits a chain at any point. Finally, the equivalence
+relations are exactly the reflexive euclidean relations
+(`Relation.equivalence_iff_refl_and_euclidean`).
 
 ## Main results
 
@@ -44,13 +61,20 @@ joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflT
   of a nonempty proper subset with no outgoing edge.
 * `Relation.eqvGen_iff_of_forall_symmGen_iff`: relations agreeing at every point of an
   equivalence class of one of them generate the same class.
+* `Relation.eqvGen_iff_reflTransGen_or`: in a relation with unique predecessors and successors,
+  equivalence classes are totally comparable by directed reachability.
 * `Relation.ReflTransGen.lt_of_forall_ne`: a function strictly decreasing along the edges of `r`
   between distinct points strictly decreases along chains of edges between distinct points.
 * `Relation.transGen_or_eq_and_eq_iff`: the chains of edges after adjoining one edge to `r`.
 * `Relation.TransGen.exists_mem_of_isChain`: a chain of edges along a chain of relations lies in a
   single member.
+* `Relation.reflTransGen_iff_exists_injective_chain`: points joined by a chain through common
+  blocks are joined by one with pairwise distinct points and pairwise distinct blocks.
 * `List.exists_foldlM_eq_some_iff_reflTransGen`: a defined word of partial maps is a chain of
   single defined steps.
+* `Relation.relPow_add`: a chain of `m + n` edges is a chain of `m` edges followed by one of `n`.
+* `Relation.equivalence_iff_refl_and_euclidean`: the equivalence relations are the reflexive
+  euclidean relations.
 -/
 
 public section
@@ -101,6 +125,29 @@ theorem eqvGen_iff_of_forall_symmGen_iff {α : Type*} {r r' : α → α → Prop
   · induction hy with
     | refl => exact .refl
     | tail _ hbc ih => exact ih.tail ((h _ ih _).2 hbc)
+
+/-- For a relation with at most one predecessor and one successor at each point, two points
+in the same equivalence class are connected by a directed chain in one direction. -/
+theorem eqvGen_iff_reflTransGen_or {α : Type*} {r : α → α → Prop} (hr : Relator.BiUnique r)
+    {a b : α} : EqvGen r a b ↔ ReflTransGen r a b ∨ ReflTransGen r b a := by
+  constructor
+  · intro h
+    induction h with
+    | rel _ _ h => exact Or.inl (.single h)
+    | refl => exact Or.inl .refl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ ih₁ ih₂ =>
+      rcases ih₁ with hab | hab <;> rcases ih₂ with hbc | hbc
+      · exact Or.inl (hab.trans hbc)
+      · have h := ReflTransGen.total_of_right_unique hr.1.flip
+          (reflTransGen_swap.mpr hab) (reflTransGen_swap.mpr hbc)
+        exact h.elim (fun hca ↦ Or.inr (reflTransGen_swap.mp hca))
+          (fun hac ↦ Or.inl (reflTransGen_swap.mp hac))
+      · exact ReflTransGen.total_of_right_unique hr.2 hab hbc
+      · exact Or.inr (hbc.trans hab)
+  · rintro (h | h)
+    · exact reflTransGen_le_eqvGen r a b h
+    · exact (reflTransGen_le_eqvGen r b a h).symm _ _
 
 /-- **Strict decrease along chains.** A function that strictly decreases along every edge of `r`
 between distinct points strictly decreases along every `r`-chain between distinct points. -/
@@ -156,6 +203,166 @@ theorem TransGen.exists_mem_of_isChain {α : Type*} {c : Set (α → α → Prop
     rcases hc.total hr hs with hrs | hsr
     · exact ⟨s, hs, (TransGen.mono hrs _ _ ih).tail h⟩
     · exact ⟨r, hr, ih.tail (hsr _ _ h)⟩
+
+/-! ### Reduced chains through common blocks -/
+
+section IncidenceChain
+
+variable {α : Type*} {r : α → α → Prop} {a b : α}
+
+/-- A chain of `n` edges of `r` from `a` to `b`, with its points indexed by `ℕ`. -/
+private def IsChainOfLength (r : α → α → Prop) (a b : α) (n : ℕ) (x : ℕ → α) : Prop :=
+  x 0 = a ∧ x n = b ∧ ∀ i < n, r (x i) (x (i + 1))
+
+private theorem exists_isChainOfLength_of_reflTransGen (h : ReflTransGen r a b) :
+    ∃ n x, IsChainOfLength r a b n x := by
+  induction h with
+  | refl => exact ⟨0, fun _ ↦ a, rfl, rfl, fun i hi ↦ absurd hi (Nat.not_lt_zero i)⟩
+  | @tail c d _ hcd ih =>
+    obtain ⟨n, x, hx0, hxn, hx⟩ := ih
+    refine ⟨n + 1, fun i ↦ if i ≤ n then x i else d, by simpa using hx0, by simp, fun i hi ↦ ?_⟩
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
+    · simpa [hi.le, Nat.succ_le_of_lt hi] using hx i hi
+    · simpa [hxn, Nat.not_succ_le_self] using hcd
+
+/-- Cutting out the points strictly between two equal points of a chain shortens it. -/
+private theorem isChainOfLength_cut_of_eq {n : ℕ} {x : ℕ → α} (h : IsChainOfLength r a b n x)
+    {i j : ℕ} (hij : i ≤ j) (hjn : j ≤ n) (hx : x i = x j) :
+    ∃ y, IsChainOfLength r a b (n - (j - i)) y := by
+  obtain ⟨hx0, hxn, hstep⟩ := h
+  refine ⟨fun m ↦ if m ≤ i then x m else x (m + (j - i)), by simpa using hx0, ?_,
+    fun m hm ↦ ?_⟩
+  · by_cases hn : n - (j - i) ≤ i
+    · have : n = j := by omega
+      simp only [hn, ↓reduceIte]
+      rw [show n - (j - i) = i by omega, hx, ← this, hxn]
+    · simp only [hn, ↓reduceIte]
+      rw [show n - (j - i) + (j - i) = n by omega, hxn]
+  · rcases lt_trichotomy m i with hmi | rfl | hmi
+    · simpa [hmi.le, Nat.succ_le_of_lt hmi] using hstep m (by omega)
+    · simpa [hx, Nat.not_succ_le_self, show m + 1 + (j - m) = j + 1 by omega] using
+        hstep j (by omega)
+    · simpa [show ¬m ≤ i by omega, show ¬m + 1 ≤ i by omega,
+        show m + 1 + (j - i) = m + (j - i) + 1 by omega] using hstep (m + (j - i)) (by omega)
+
+/-- Replacing the edges between two points of a chain joined by an edge of `r` by that edge
+shortens it. -/
+private theorem isChainOfLength_cut_of_rel {n : ℕ} {x : ℕ → α} (h : IsChainOfLength r a b n x)
+    {i j : ℕ} (hij : i < j) (hjn : j ≤ n) (hx : r (x i) (x j)) :
+    ∃ y, IsChainOfLength r a b (n - (j - i) + 1) y := by
+  obtain ⟨hx0, hxn, hstep⟩ := h
+  refine ⟨fun m ↦ if m ≤ i then x m else x (m + (j - i) - 1), by simpa using hx0, ?_,
+    fun m hm ↦ ?_⟩
+  · simp only [show ¬n - (j - i) + 1 ≤ i by omega, ↓reduceIte]
+    rw [show n - (j - i) + 1 + (j - i) - 1 = n by omega, hxn]
+  · rcases lt_trichotomy m i with hmi | rfl | hmi
+    · simpa [hmi.le, Nat.succ_le_of_lt hmi] using hstep m (by omega)
+    · simpa [Nat.not_succ_le_self, show m + 1 + (j - m) - 1 = j by omega] using hx
+    · simpa [show ¬m ≤ i by omega, show ¬m + 1 ≤ i by omega,
+        show m + 1 + (j - i) - 1 = m + (j - i) - 1 + 1 by omega] using
+        hstep (m + (j - i) - 1) (by omega)
+
+/-- **Reduced chains through common blocks.** Read `R k x` as saying that the block `k` is incident
+to the point `x`, and join two points by an edge when some block is incident to both. Then `a`
+and `b` are joined by a chain of such edges exactly when they are joined by a chain
+`a = x₀, x₁, …, xₙ = b` of pairwise distinct points through pairwise distinct blocks
+`k₁, …, kₙ`, the block `kᵢ` being incident to `xᵢ₋₁` and `xᵢ`. In particular each block of the
+chain is incident to two distinct points of it. A shortest chain has this form: a repeated point
+or a repeated block would give a shortcut. -/
+theorem reflTransGen_iff_exists_injective_chain {κ : Type*} (R : κ → α → Prop) :
+    ReflTransGen (fun x y ↦ ∃ k, R k x ∧ R k y) a b ↔
+      ∃ (n : ℕ) (x : Fin (n + 1) → α) (k : Fin n → κ), Function.Injective x ∧
+        Function.Injective k ∧ x 0 = a ∧ x (Fin.last n) = b ∧
+          ∀ i : Fin n, R (k i) (x i.castSucc) ∧ R (k i) (x i.succ) := by
+  classical
+  constructor
+  · intro h
+    have hex := exists_isChainOfLength_of_reflTransGen h
+    obtain ⟨x, hx⟩ := Nat.find_spec hex
+    have hmin (m : ℕ) (hm : m < Nat.find hex) : ¬∃ y, IsChainOfLength _ a b m y :=
+      Nat.find_min hex hm
+    generalize Nat.find hex = n at hx hmin
+    obtain ⟨hx0, hxn, hstep⟩ := id hx
+    choose k hk using hstep
+    -- A repeated point gives a shorter chain.
+    have hxinj (i j : ℕ) (hij : i < j) (hjn : j ≤ n) : x i ≠ x j := fun heq ↦
+      hmin _ (by omega) (isChainOfLength_cut_of_eq hx hij.le hjn heq)
+    -- A repeated block is incident to two points further apart, which gives a shorter chain.
+    have hkinj (i j : ℕ) (hij : i < j) (hjn : j < n) : k i (hij.trans hjn) ≠ k j hjn := by
+      intro heq
+      refine hmin (n - (j + 1 - i) + 1) (by omega) (isChainOfLength_cut_of_rel hx (by omega) hjn ?_)
+      exact ⟨k i (hij.trans hjn), (hk i _).1, heq ▸ (hk j hjn).2⟩
+    refine ⟨n, fun i ↦ x i, fun i ↦ k i i.isLt, fun i j hij ↦ ?_, fun i j hij ↦ ?_, hx0, hxn,
+      fun i ↦ hk i i.isLt⟩
+    · by_contra hne
+      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
+      exacts [hxinj i j h (by omega) hij, hxinj j i h (by omega) hij.symm]
+    · by_contra hne
+      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
+      exacts [hkinj i j h j.isLt hij, hkinj j i h i.isLt hij.symm]
+  · rintro ⟨n, x, k, -, -, rfl, rfl, hk⟩
+    have hreach (m : ℕ) (hm : m ≤ n) :
+        ReflTransGen (fun x y ↦ ∃ k, R k x ∧ R k y) (x 0) (x ⟨m, by omega⟩) := by
+      induction m with
+      | zero => exact .refl
+      | succ m ih => exact (ih (by omega)).tail ⟨k ⟨m, by omega⟩, hk ⟨m, by omega⟩⟩
+    exact hreach n le_rfl
+
+end IncidenceChain
+
+section Pow
+
+variable {α : Type*}
+
+/-- The `n`-fold relational power of `r`: `relPow r 0` is equality and `relPow r (n + 1) a c`
+holds when `r a b` and `relPow r n b c` for some `b`. So `relPow r n a b` says that `b` is
+reached from `a` in exactly `n` steps of `r`. -/
+def relPow (r : α → α → Prop) : ℕ → α → α → Prop
+  | 0 => Eq
+  | n + 1 => Comp r (relPow r n)
+
+variable {r : α → α → Prop} {n : ℕ} {a c : α}
+
+/-- Zero steps relate a point only to itself. -/
+@[simp] theorem relPow_zero (r : α → α → Prop) : relPow r 0 = Eq := (rfl)
+
+/-- A chain of `n + 1` steps splits off its first step: it is `r` composed with `relPow r n`. -/
+theorem relPow_succ (r : α → α → Prop) (n : ℕ) : relPow r (n + 1) = Comp r (relPow r n) := (rfl)
+
+/-- A chain of `n + 1` steps is a first step to an intermediate point `b`, followed by a chain of
+`n` steps from `b`. -/
+theorem relPow_succ_iff : relPow r (n + 1) a c ↔ ∃ b, r a b ∧ relPow r n b c := Iff.rfl
+
+/-- One step of the power is one step of the relation. -/
+@[simp] theorem relPow_one (r : α → α → Prop) : relPow r 1 = r := by
+  rw [relPow_succ, relPow_zero]
+  exact comp_eq
+
+/-- A chain of `m + n` steps splits into a chain of `m` steps followed by one of `n` steps. -/
+theorem relPow_add (r : α → α → Prop) (m n : ℕ) :
+    relPow r (m + n) = Comp (relPow r m) (relPow r n) := by
+  induction m with
+  | zero => simp [eq_comp]
+  | succ m ih => simp [Nat.succ_add, relPow_succ, ih, comp_assoc]
+
+/-- A chain of `n + 1` steps splits off its last step: it is `relPow r n` composed with `r`. -/
+theorem relPow_succ' (r : α → α → Prop) (n : ℕ) : relPow r (n + 1) = Comp (relPow r n) r := by
+  rw [relPow_add, relPow_one]
+
+/-- A chain of `n + 1` steps is a chain of `n` steps to an intermediate point `b`, followed by a
+last step from `b`. -/
+theorem relPow_succ_iff' : relPow r (n + 1) a c ↔ ∃ b, relPow r n a b ∧ r b c := by
+  rw [relPow_succ', Comp]
+
+/-- The equivalence relations are exactly the reflexive euclidean relations. -/
+theorem equivalence_iff_refl_and_euclidean :
+    Equivalence r ↔ (∀ a, r a a) ∧ ∀ a b c, r a b → r a c → r b c := by
+  refine ⟨fun hr => ⟨hr.refl, fun a b c hab hac => hr.trans (hr.symm hab) hac⟩,
+    fun ⟨hrefl, heucl⟩ => ?_⟩
+  have hsymm {a b : α} (hab : r a b) : r b a := heucl a b a hab (hrefl a)
+  exact ⟨hrefl, hsymm, fun hab hbc => heucl _ _ _ (hsymm hab) hbc⟩
+
+end Pow
 
 end Relation
 

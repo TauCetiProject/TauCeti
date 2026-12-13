@@ -240,7 +240,7 @@ private theorem bochnerForm_apply_mgradient
   have h := sectionPrincipalSymbol_mvfderiv_of_order_one (x := x)
     BoundarylessManifold.isInteriorPoint ⟨Q, hQ⟩ f s
   simp only [bochnerForm, sectionPrincipalSymbolₗ_apply, LinearMap.coe_toContinuousLinearMap',
-    LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, LinearMap.mk₂_apply, hξ]
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearMap.mk₂_apply, hξ]
   rw [h]
 
 /-- The one-form is smooth: near each point, the gradients of finitely many functions form a frame

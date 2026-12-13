@@ -240,6 +240,12 @@ theorem integrationCochain_add [IsManifold I 1 M] {φ ψ : RoughForm I M F p}
   ext c
   simp [integrationCochain_apply (I := I), chainIntegral_add_form _ hφ hψ]
 
+/-- Integration takes subtraction of continuous forms to subtraction of cochains. -/
+theorem integrationCochain_sub [IsManifold I 1 M] {φ ψ : RoughForm I M F p}
+    (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ) :
+    integrationCochain (R := R) (φ - ψ) = integrationCochain φ - integrationCochain ψ := by
+  rw [sub_eq_add_neg, integrationCochain_add hφ hψ.neg, integrationCochain_neg, ← sub_eq_add_neg]
+
 /-- Integration takes the sum of two smooth forms to the sum of their cochains. -/
 theorem SmoothForm.integrationCochain_add [IsManifold I 1 M] (φ ψ : SmoothForm I M F p) :
     integrationCochain (R := R) (φ + ψ).val = integrationCochain φ.val + integrationCochain ψ.val :=

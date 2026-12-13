@@ -33,6 +33,8 @@ The action `CategoryTheory.Sheaf.H.coverAction` of an endomorphism of a cover is
   `CategoryTheory.CatCommSq.vComp'`, gives the composite map, `(h ∘ h')^♯ = h'^♯ ∘ h^♯`.
 * `CategoryTheory.Sheaf.H.coverMap_congr`: transporting `e` along an isomorphism `Hf ≅ Hf₂` of
   the top functors does not change the map.
+* `CategoryTheory.Sheaf.H.coverMap_congr_base`: transporting the square along an isomorphism
+  `G ≅ G₂` of the bottom functors changes the map by the induced map on coefficients.
 * `CategoryTheory.Sheaf.H.coverMap_id`: the identity square acts by the identity.
 * `CategoryTheory.Sheaf.H.coverMap_naturality`, `CategoryTheory.Sheaf.H.coverMap_δ`: naturality
   in the coefficient sheaf and compatibility with connecting homomorphisms.
@@ -104,6 +106,20 @@ lemma coverMap_congr {Hf₂ : Sheaf K AddCommGrpCat.{w} ⥤ Sheaf K' AddCommGrpC
     simp
   rw [coverMap_apply, coverMap_apply, Iso.trans_hom, NatTrans.comp_app,
     Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, H.map_comp_apply, map_app_pullback, hκ]
+
+/-- Transporting the square along an isomorphism `ψ : G ≅ G₂` of the bottom functors changes
+the map by `P' (ψ F)` on coefficients; `P`, `P'`, `Hf` and the constant-sheaf isomorphisms of
+`P` and `P'` stay fixed. -/
+lemma coverMap_congr_base {G₂ : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf J' AddCommGrpCat.{w}}
+    (ψ : G ≅ G₂) (F : Sheaf J AddCommGrpCat.{w}) {n : ℕ} (x : H (P.obj F) n) :
+    coverMap P ε P' ε' G₂ (εG ≪≫ ψ.app _) Hf (e ≪≫ Functor.isoWhiskerRight ψ P') F n x =
+      H.map (P'.map (ψ.hom.app F)) n (coverMap P ε P' ε' G εG Hf e F n x) := by
+  have hκ : ε'.hom ≫ P'.map (εG ≪≫ ψ.app _).hom ≫
+      (e ≪≫ Functor.isoWhiskerRight ψ P').inv.app _ ≫ Hf.map ε.inv =
+        ε'.hom ≫ P'.map εG.hom ≫ e.inv.app _ ≫ Hf.map ε.inv := by
+    simp [← P'.map_comp_assoc]
+  rw [coverMap_apply, coverMap_apply, hκ, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, H.map_comp_apply]
 
 /-- The identity square acts by the identity. -/
 @[simp]

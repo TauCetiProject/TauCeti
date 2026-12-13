@@ -1,0 +1,70 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Instances.Icc
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+
+/-!
+# Curves in a closed interval
+
+A differentiable curve `β : ℝ → [a, b]` in the manifold with boundary `[a, b]` has, at every
+parameter, a derivative `mfderiv β s` between one-dimensional tangent spaces. It sends the unit
+vector of `ℝ` to the ordinary derivative of `β`, read in `ℝ`, times the unit tangent vector `1` of
+the interval (`TauCeti.mfderiv_Icc_apply_one_eq_deriv_smul`), also at the endpoints, where the
+preferred chart of the interval is a reflection. This derivative vanishes wherever the curve meets
+an endpoint, since such a parameter is an extremum of `β`
+(`TauCeti.deriv_coe_eq_zero_of_coe_notMem_Ioo`).
+
+Such curves reparametrize the time of a diffeotopy, as for the continuation maps of Floer theory,
+where a cutoff `β` runs from `0` to `1`: the chain rule through `β` then reads the time derivative
+of the diffeotopy against `β'`.
+-/
+
+public section
+
+noncomputable section
+
+open Set
+open scoped Manifold
+
+namespace TauCeti
+
+variable {a b : ℝ} [hab : Fact (a < b)]
+
+/-- The derivative of a curve `β` in `[a, b]` sends the unit vector of `ℝ` to the derivative of
+`β`, read in `ℝ`, times the unit tangent vector `1` of the interval, including at the endpoints. -/
+theorem mfderiv_Icc_apply_one_eq_deriv_smul {β : ℝ → Icc a b} {s : ℝ}
+    (hβ : MDifferentiableAt 𝓘(ℝ) (𝓡∂ 1) β s) :
+    mfderiv 𝓘(ℝ) (𝓡∂ 1) β s 1 =
+      deriv (fun σ ↦ (β σ : ℝ)) s • (1 : TangentSpace (𝓡∂ 1) (β s)) := by
+  -- Compare both sides after the injective derivative of the inclusion `[a, b] → ℝ`.
+  obtain ⟨e, he⟩ := isInvertible_mfderiv_subtypeVal_Icc (β s)
+  refine e.injective ?_
+  have hval : MDifferentiableAt (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : Icc a b → ℝ) (β s) :=
+    (contMDiff_subtypeVal_Icc (n := 1)).mdifferentiableAt one_ne_zero
+  rw [← e.coe_coe, map_smul, he, ← mfderiv_comp_apply (hg := hval) (hf := hβ),
+    mfderiv_subtypeVal_Icc_one]
+  have hd : HasDerivAt (Subtype.val ∘ β) (deriv (fun σ ↦ (β σ : ℝ)) s) s :=
+    (mdifferentiableAt_iff_differentiableAt.1 (hval.comp s hβ)).hasDerivAt
+  rw [hd.hasFDerivAt.hasMFDerivAt.mfderiv]
+  -- The tangent space of `ℝ` is `ℝ` by definition, where `c • 1 = c * 1`.
+  exact (one_smul ℝ _).trans (mul_one (deriv (fun σ ↦ (β σ : ℝ)) s)).symm
+
+omit hab in
+/-- The derivative, read in `ℝ`, of a curve `β` in `[a, b]` vanishes where `β` meets an endpoint:
+such a parameter is an extremum of `β`. -/
+theorem deriv_coe_eq_zero_of_coe_notMem_Ioo (β : ℝ → Icc a b) {s : ℝ}
+    (hs : (β s : ℝ) ∉ Ioo a b) : deriv (fun σ ↦ (β σ : ℝ)) s = 0 := by
+  have hb := (β s).property
+  rcases eq_or_lt_of_le hb.1 with h | h
+  · exact IsLocalMin.deriv_eq_zero
+      (.of_forall fun σ ↦ (le_of_eq h.symm).trans (β σ).property.1)
+  · have h' : (β s : ℝ) = b := le_antisymm hb.2 (not_lt.1 fun h' ↦ hs ⟨h, h'⟩)
+    exact IsLocalMax.deriv_eq_zero
+      (.of_forall fun σ ↦ (β σ).property.2.trans (le_of_eq h'.symm))
+
+end TauCeti

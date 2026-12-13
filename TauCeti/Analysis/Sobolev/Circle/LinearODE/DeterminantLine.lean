@@ -14,7 +14,9 @@ public import TauCeti.LinearAlgebra.Determinant.Endomorphism
 public import TauCeti.Topology.Instances.AddCircle.Coe
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Data.SignType.Basic
+import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.LinearMap.RegularRestriction
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -108,6 +110,8 @@ The complex-linear reference operator `∂t` has `P = 1`.
 
 * `TauCeti.CircleSobolev.injective_loopOperator_iff`: `L_S` is injective exactly when `1 - Ψ(T)`
   is.
+* `TauCeti.CircleSobolev.ker_I_smul_loopOperator_eq_bot_iff`: `i L_S` is injective exactly when
+  `Ψ(T)` has no nonzero fixed vector.
 * `TauCeti.CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero`: `L_S` is invertible exactly
   when `det (1 - Ψ(T)) ≠ 0`.
 * `TauCeti.CircleSobolev.detLineEndEquiv_detLineLoopOperatorEquiv`,
@@ -223,7 +227,7 @@ private theorem toH0_comp_twistedLinearOperator :
     mulLoop_apply, toH0_apply, derivative_toH1, toContinuousMap_toH1, ← map_sub]
   congr 1
   refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
-  simp only [ContinuousMap.sub_apply, twistedContinuousOneEquiv_apply,
+  simp only [sub_apply, twistedContinuousOneEquiv_apply,
     ContinuousMap.applyContinuousLinearMap_apply, twistedLinearOperator_apply,
     Submodule.coe_inclusion]
 
@@ -390,6 +394,18 @@ theorem injective_loopOperator_iff :
   rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot, ← LinearMap.ker_eq_bot,
     ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
     (kerLoopOperatorEquiv T S).subsingleton_congr]
+
+/-- **Degeneracy is a fixed vector of the return map.** The operator `i L_S`, `H¹(E) → H⁰(E)`,
+the asymptotic operator `J₀ (d/dt - S)` for the complex structure `J₀ = i`, is injective exactly
+when the return map `Ψ(T)` of `Ψ = TauCeti.dysonSeriesLeft S` has no nonzero fixed vector. -/
+theorem ker_I_smul_loopOperator_eq_bot_iff :
+    (Complex.I • loopOperator T S).ker = ⊥ ↔
+      ¬ Module.End.HasEigenvalue
+        ((dysonSeriesLeft (fun t : ℝ ↦ S t) T : E →L[ℝ] E) : E →ₗ[ℝ] E) 1 := by
+  rw [ContinuousLinearMap.ker_I_smul, Module.End.hasEigenvalue_iff, not_not,
+    ← Module.End.ker_one_sub_eq_eigenspace_one, ← Submodule.subsingleton_iff_eq_bot,
+    ← Submodule.subsingleton_iff_eq_bot]
+  exact (kerLoopOperatorEquiv T S).subsingleton_congr
 
 /-- **The Fredholm alternative for `L_S`.** The operator `ζ ↦ ζ' - S ζ`, `H¹(E) → H⁰(E)`, is
 invertible exactly when `det (1 - Ψ(T)) ≠ 0`, where `Ψ = TauCeti.dysonSeriesLeft S`. -/
@@ -597,26 +613,18 @@ private theorem exists_detLineChartEquiv_detLineLoopOperatorEquiv_symm
 
 variable {X : Type*} [TopologicalSpace X] {M : X → C(AddCircle T, E →L[ℝ] E)}
 
-omit hT [FiniteDimensional ℂ E] in
-/-- The coefficients of a continuous family of loops are jointly continuous in the parameter and
-the time. -/
-private theorem continuous_uncurry_apply_coe (hM : Continuous M) :
-    Continuous (Function.uncurry fun (x : X) (t : ℝ) ↦ M x t) :=
-  continuous_eval.comp ((hM.comp continuous_fst).prodMk
-    ((AddCircle.continuous_mk' T).comp continuous_snd))
-
 omit hT in
 private theorem continuous_returnEnd (hM : Continuous M) :
     Continuous fun x ↦ returnEnd T (M x) := by
   simp only [returnEnd_eq]
   exact continuous_const.sub ((continuous_parametric_dysonSeriesLeft
-    (continuous_uncurry_apply_coe T hM)).comp (continuous_id.prodMk continuous_const))
+    (AddCircle.continuous_uncurry_apply_coe hM)).comp (continuous_id.prodMk continuous_const))
 
 omit hT in
 private theorem continuous_endpointStab (hM : Continuous M) :
     Continuous fun x ↦ endpointStab T (M x) r := by
   refine continuous_clm_apply.2 fun l ↦ ?_
-  have hMt := continuous_uncurry_apply_coe T hM
+  have hMt := AddCircle.continuous_uncurry_apply_coe hM
   have hint : Continuous (Function.uncurry fun (x : X) (u : ℝ) ↦
       dysonSeries (-fun t : ℝ ↦ M x t) u ((r l : ℝ → E) u)) :=
     (continuous_parametric_dysonSeries (p := fun x t ↦ -M x t) hMt.neg).clm_apply
@@ -767,7 +775,7 @@ private theorem kerLoopOperatorEquiv_symm_I_smul (hS : ∀ t v, S t (I • v) = 
       I • ((kerLoopOperatorEquiv T S).symm x : CircleSobolev 1 E) := by
   refine toContinuousMap_injective T (show (1 : ℝ) / 2 < 1 by norm_num) ?_
   refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
-  rw [map_smul, ContinuousMap.smul_apply, toContinuousMap_kerLoopOperatorEquiv_symm_apply,
+  rw [map_smul, smul_apply, toContinuousMap_kerLoopOperatorEquiv_symm_apply,
     toContinuousMap_kerLoopOperatorEquiv_symm_apply, h,
     dysonSeriesLeft_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s]
 
@@ -795,7 +803,7 @@ private theorem quotientRangeLoopOperatorEquiv_mk_I_smul (hS : ∀ t v, S t (I �
       (∫ s in 0..T, dysonSeries (-fun t : ℝ ↦ S t) s ((I • g) s)) =
         I • dysonSeriesLeft (fun t : ℝ ↦ S t) T
           (∫ s in 0..T, dysonSeries (-fun t : ℝ ↦ S t) s (g s)) := by
-    simp only [ContinuousMap.smul_apply,
+    simp only [smul_apply,
       dysonSeries_neg_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s,
       intervalIntegral.integral_smul,
       dysonSeriesLeft_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s]

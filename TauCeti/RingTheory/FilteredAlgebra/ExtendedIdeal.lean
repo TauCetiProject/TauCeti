@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.FilteredAlgebra.Algebra
+public import TauCeti.RingTheory.FilteredAlgebra.AlgHom
 public import TauCeti.RingTheory.Ideal.Extended
 public import Mathlib.RingTheory.AdicCompletion.Basic
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -20,6 +21,9 @@ quotients `A ⧸ (I.map (algebraMap R A)) ^ (k + 1)`. These projections are surj
 commute with reduction, and determine completed elements. Compatible algebra maps into
 these power quotients lift uniquely to the completion. Scalar-adic separatedness makes the
 canonical map injective, without finite-generation or completeness assumptions.
+
+Every `R`-algebra map `A → B` carries the powers of the extended ideal of `A` into those of `B`,
+so it induces an algebra map `Ideal.extendedIdealCompletionMap` of completions, functorially.
 -/
 
 public section
@@ -167,5 +171,64 @@ theorem extendedIdealCompletionLift_unique
   intro k
   rw [extendedIdealCompletionProjection_extendedIdealCompletionLift]
   exact AlgHom.congr_fun (hg k) x
+
+/-! ### Maps of completions -/
+
+section Map
+
+variable {B C : Type*} [Ring B] [Algebra R B] [Ring C] [Algebra R C]
+
+/-- An algebra map carries each power of the extended ideal of its source into the same power of
+the extended ideal of its target. -/
+theorem map_algebraMap_pow_le_comap (f : A →ₐ[R] B) (n : ℕ) :
+    (I.map (algebraMap R A)) ^ n ≤ ((I.map (algebraMap R B)) ^ n).comap f := by
+  rw [← map_algebraMap_pow, ← map_algebraMap_pow, ← Ideal.map_le_iff_le_comap,
+    map_map_algebraMap]
+
+/-- The algebra map of extended-ideal completions induced by an algebra map. -/
+def extendedIdealCompletionMap (f : A →ₐ[R] B) :
+    I.extendedIdealCompletion A →ₐ[R] I.extendedIdealCompletion B :=
+  (I.map (algebraMap R A)).algFiltration.mapCompletionₐ (I.map (algebraMap R B)).algFiltration f
+    id monotone_id fun k => by
+      rw [algFiltration_ideal, algFiltration_ideal]
+      exact map_algebraMap_pow_le_comap I f (k + 1)
+
+/-- At each finite order, the induced map of completions is the induced map of quotients. -/
+@[simp]
+theorem extendedIdealCompletionProjection_extendedIdealCompletionMap (f : A →ₐ[R] B) (k : ℕ)
+    (x : I.extendedIdealCompletion A) :
+    extendedIdealCompletionProjection I k (I.extendedIdealCompletionMap f x) =
+      Ideal.quotientMapₐ _ f (map_algebraMap_pow_le_comap I f (k + 1))
+        (extendedIdealCompletionProjection I k x) := by
+  obtain ⟨a, ha⟩ :=
+    Ideal.Quotient.mk_surjective ((I.map (algebraMap R A)).algFiltration.projection k x)
+  rw [extendedIdealCompletionProjection_apply, extendedIdealCompletionMap,
+    AlgFiltration.projection_mapCompletionₐ_of_le _ _ f id monotone_id _ k k le_rfl,
+    extendedIdealCompletionProjection_apply, ← ha]
+  simp only [quotient_map_mkₐ, quotientEquivAlgOfEq_mk, Quotient.mkₐ_eq_mk]
+
+/-- The induced map of completions extends the original map. -/
+@[simp]
+theorem extendedIdealCompletionMap_toCompletion (f : A →ₐ[R] B) (a : A) :
+    I.extendedIdealCompletionMap f ((I.map (algebraMap R A)).algFiltration.toCompletion a) =
+      (I.map (algebraMap R B)).algFiltration.toCompletion (f a) := by
+  rw [extendedIdealCompletionMap, AlgFiltration.mapCompletionₐ_toCompletion]
+
+/-- The identity map induces the identity map of completions. -/
+@[simp]
+theorem extendedIdealCompletionMap_id :
+    I.extendedIdealCompletionMap (AlgHom.id R A) = AlgHom.id R (I.extendedIdealCompletion A) := by
+  rw [extendedIdealCompletionMap, AlgFiltration.mapCompletionₐ_id]
+
+/-- The induced maps of completions compose. -/
+theorem extendedIdealCompletionMap_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
+    I.extendedIdealCompletionMap (g.comp f) =
+      (I.extendedIdealCompletionMap g).comp (I.extendedIdealCompletionMap f) := by
+  rw [extendedIdealCompletionMap, extendedIdealCompletionMap, extendedIdealCompletionMap,
+    ← AlgFiltration.mapCompletionₐ_comp]
+  -- The composite carries the cutoff `id ∘ id`; any two valid cutoffs give the same map.
+  exact AlgFiltration.mapCompletionₐ_eq _ _ _ _ _ _ _ _ _
+
+end Map
 
 end Ideal

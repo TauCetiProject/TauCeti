@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Projectivization.Basic
-public import TauCeti.LinearAlgebra.Matrix.DotProduct
+public import TauCeti.Data.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Trace.Idempotent
@@ -45,8 +45,8 @@ are in `TauCeti.Geometry.RealAlgebraic.ProjectorEmbedding`.
 * `TauCeti.rankOneProjector_row_eq_self`: a matrix in the locus is the projector of each of its
   rows with nonzero diagonal entry. Its proof uses two matrix facts:
   `Matrix.IsSymm.mulVec_row_of_isIdempotentElem` (a symmetric idempotent fixes its rows) and
-  `Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero` (in characteristic zero an idempotent of
-  trace zero vanishes).
+  `Matrix.IsIdempotentElem.trace_eq_zero_iff` (in characteristic zero an idempotent of trace zero
+  vanishes).
 * `Projectivization.projector_apply_eq_one`: on a subsingleton coordinate type, every entry of the
   projector is `1`.
 * `Projectivization.mk_projector_row`: a line is recovered from any row of its projector with
@@ -187,7 +187,7 @@ theorem rankOneProjector_row_eq_self {A : Matrix ι ι K} (hA : A ∈ projectorL
     rw [IsIdempotentElem, sub_mul, mul_sub, mul_sub, hI.eq, hAP, hPA,
       (isIdempotentElem_rankOneProjector (A i)).eq]
     abel
-  exact (sub_eq_zero.mp (Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero hB
+  exact (sub_eq_zero.mp ((Matrix.IsIdempotentElem.trace_eq_zero_iff hB).mp
     (by rw [trace_sub, htr, trace_rankOneProjector hv, sub_self]))).symm
 
 /-- Every matrix in the projector locus is the rank-one projector of a nonzero vector. -/

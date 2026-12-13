@@ -66,8 +66,8 @@ holds for `C¹` maps by a regularity argument (Hartman), which is not formalized
   in terms of the gradient of its reciprocal conformal factor.
 * `TauCeti.smul_fderiv_gradient_eq_of_inner_fderiv`: in dimension at least `3` the reciprocal
   conformal factor satisfies `ρ Hess ρ = (‖∇ρ‖² / 2) id`.
-* `TauCeti.eq_const_or_eq_mul_norm_sub_sq_of_inner_fderiv`: hence on a connected open set it is
-  either constant or `(σ / 2) ‖x - b‖²`.
+* `TauCeti.eq_const_or_eq_mul_norm_sub_sq_of_inner_fderiv`: hence on a connected open set the
+  reciprocal conformal factor is either constant or `(σ / 2) ‖x - b‖²`.
 * `TauCeti.exists_eq_smul_linearIsometry_add_of_inner_fderiv`: a conformal map with constant
   conformal factor on a connected open set is a similarity.
 * `TauCeti.exists_eq_smul_linearIsometry_inversion_add_of_inner_fderiv`: a conformal map with
@@ -351,26 +351,13 @@ theorem eq_const_or_eq_mul_norm_sub_sq_of_inner_fderiv (hE : 3 ≤ Module.finran
     (((hρc.contDiffAt (hU.mem_nhds hx)).gradient_right (m := 1) (by norm_num)).differentiableAt
       (by simp)).differentiableWithinAt
   -- Integrate `Hess ρ = σ id` twice: `∇ρ x = σ x + c` and `ρ x = σ / 2 ‖x‖² + ⟪c, x⟫ + β`.
-  obtain ⟨c, hc⟩ := hU.exists_eq_add_of_fderiv_eq hU'.isPreconnected hgd
-    (g := fun x ↦ σ • x) (by fun_prop) fun x hx ↦ by
-      rw [(hσ x hx).1]
-      exact ((hasFDerivAt_id x).const_smul σ).fderiv.symm
-  have hq : ∀ x, HasFDerivAt (fun y : E ↦ σ / 2 * ‖y‖ ^ 2 + ⟪c, y⟫)
-      (toDual ℝ E (σ • x + c)) x := fun x ↦ by
-    refine (((hasFDerivAt_id x).norm_sq.const_mul (σ / 2)).add
-      (innerSL ℝ c).hasFDerivAt).congr_fderiv ?_
-    ext w
-    simp
-    ring
-  obtain ⟨β, hβ⟩ := hU.exists_eq_add_of_fderiv_eq hU'.isPreconnected
-    (hρc.differentiableOn (by norm_num)) (fun x _ ↦ (hq x).differentiableAt.differentiableWithinAt)
-    fun x hx ↦ by
-      rw [(hq x).fderiv, ← toDual_gradient, hc hx]
+  obtain ⟨c, β, hcβ⟩ := hU.exists_gradient_eq_and_eq_of_fderiv_gradient_eq_smul_id
+    hU'.isPreconnected (hρc.differentiableOn (by norm_num)) hgd fun x hx ↦ (hσ x hx).1
   -- The relation `‖∇ρ‖² = 2 σ ρ` at one point fixes `β`.
   obtain ⟨x₀, hx₀⟩ := hU'.nonempty
   have hrel : ‖c‖ ^ 2 = 2 * σ * β := by
     have h := (hσ x₀ hx₀).2
-    rw [hc hx₀, hβ hx₀, norm_add_sq_real, norm_smul, real_inner_smul_left, mul_pow,
+    rw [(hcβ x₀ hx₀).1, (hcβ x₀ hx₀).2, norm_add_sq_real, norm_smul, real_inner_smul_left, mul_pow,
       Real.norm_eq_abs, sq_abs, real_inner_comm] at h
     linarith
   rcases eq_or_ne σ 0 with h0 | h0
@@ -378,12 +365,10 @@ theorem eq_const_or_eq_mul_norm_sub_sq_of_inner_fderiv (hE : 3 ≤ Module.finran
     have hc0 : c = 0 := by
       rw [h0, mul_zero, zero_mul, sq_eq_zero_iff, norm_eq_zero] at hrel
       exact hrel
-    rw [hβ hx, h0, hc0]
+    rw [(hcβ x hx).2, h0, hc0]
     simp
   · have key : ∀ x ∈ U, ρ x = σ / 2 * ‖x - (-(σ⁻¹ • c))‖ ^ 2 := fun x hx ↦ by
-      rw [hβ hx]
-      dsimp only
-      rw [sub_neg_eq_add, norm_add_sq_real, norm_smul, real_inner_smul_right, mul_pow,
+      rw [(hcβ x hx).2, sub_neg_eq_add, norm_add_sq_real, norm_smul, real_inner_smul_right, mul_pow,
         Real.norm_eq_abs, sq_abs, real_inner_comm x c, hrel]
       field_simp
     have hσ0 : 0 < σ := by

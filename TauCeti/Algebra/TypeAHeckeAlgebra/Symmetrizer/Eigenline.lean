@@ -149,6 +149,20 @@ theorem isUnit_sum_pow_length_of_isSemisimpleRing [Fintype W]
   have hinv := smul_parabolicEigenSum_injective (q := q) (cs := cs) a hnorm
   exact isUnit_iff_exists_inv'.mpr ⟨r, hinv⟩
 
+/-- In a semisimple Hecke algebra the quasi-idempotence scalar of every parabolic weighted sum
+is a unit: it divides the full symmetrizer normalization, by
+`CoxeterSystem.sum_pow_length_eq_mul`. -/
+theorem isUnit_sum_pow_length_parabolic_of_isSemisimpleRing
+    [IsSemisimpleRing (TypeAHeckeAlgebra R q n)] (J : Set (Fin (n - 1)))
+    [Fintype (cs.parabolic J)] (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) :
+    IsUnit (∑ w : cs.parabolic J, a ^ (2 * cs.length w)) := by
+  classical
+  let := Fintype.ofFinite W
+  have h := isUnit_sum_pow_length_of_isSemisimpleRing (cs := cs) ha
+  simp_rw [pow_mul] at h ⊢
+  rw [cs.sum_pow_length_eq_mul J] at h
+  exact isUnit_of_mul_isUnit_right h
+
 omit [Finite W] in
 /-- Over a field, semisimplicity forces the full row symmetrizer scalar to be nonzero.
 Vanishing therefore detects genuinely nonsemisimple specializations. -/

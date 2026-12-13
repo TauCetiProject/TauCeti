@@ -17,10 +17,15 @@ Likewise, if `α` is finite, `f.mapDomain Prod.snd b = ∑ a, f (a, b)`. For exp
 in copies `(x, k)` of variables `x`, the push-forward along `Prod.fst` is the exponent that adds up
 the copies of each variable.
 
+A finitely supported function on `α × β` whose support has first coordinates in a finset `s` is
+the image under `Finsupp.embDomain` of a function on `s × β`.
+
 ## Main results
 
 * `Finsupp.mapDomain_fst_apply` (for finite `β`), `Finsupp.mapDomain_snd_apply` (for finite
   `α`): the values of the push-forwards along the two projections.
+* `Finsupp.mem_range_embDomain_subtype_prodMap`: if every first coordinate in the support of `f`
+  lies in `s`, then `f` is in the range of `embDomain` along `s × β ↪ α × β`.
 
 ## References
 
@@ -60,5 +65,15 @@ theorem mapDomain_snd_apply [Fintype α] (f : α × β →₀ M) (b : β) :
   | single p m =>
     obtain ⟨a', b'⟩ := p
     simp [mapDomain_single, single_apply, Prod.ext_iff, ite_and]
+
+/-- If the first coordinate of every point of the support of `f : α × β →₀ M` lies in the finset
+`s`, then `f` is the image under `embDomain` of a function on `s × β`, along the embedding
+`s × β ↪ α × β`. -/
+theorem mem_range_embDomain_subtype_prodMap {s : Finset α} {f : α × β →₀ M}
+    (h : ∀ y ∈ f.support, y.1 ∈ s) : f ∈ Set.range (embDomain
+      ((Function.Embedding.subtype (· ∈ s)).prodMap (Function.Embedding.refl β))) := by
+  rw [mem_range_embDomain_iff, Function.Embedding.coe_prodMap, Set.range_prodMap,
+    Function.Embedding.coe_refl, Set.range_id]
+  exact fun y hy ↦ ⟨⟨⟨y.1, h y hy⟩, by simp⟩, Set.mem_univ _⟩
 
 end Finsupp

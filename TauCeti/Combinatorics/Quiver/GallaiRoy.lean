@@ -23,9 +23,9 @@ underlying graph forgets them, and a loop never lies on a path without repeated 
 
 * `TauCeti.Quiver.colorable_underlyingGraph_of_forall_length_lt`: if every path without repeated
   vertices has fewer than `k` arrows, the underlying graph is `k`-colourable.
-* `TauCeti.Quiver.exists_path_chromaticNumber_underlyingGraph_le`: a finite nonempty quiver has a
-  path without repeated vertices with at least as many vertices as the chromatic number of its
-  underlying graph.
+* `TauCeti.Quiver.exists_path_chromaticNumber_underlyingGraph_le`: a nonempty quiver whose
+  underlying graph is colourable with finitely many colours has a path without repeated vertices
+  with at least as many vertices as the chromatic number of its underlying graph.
 
 ## Implementation notes
 
@@ -117,23 +117,26 @@ theorem colorable_underlyingGraph_of_forall_length_lt
   obtain ⟨hab, e | e⟩ := underlyingGraph_adj.mp hab
   exacts [hne a b e hab, (hne b a e hab.symm).symm]
 
-/-- **Long paths in a finite quiver.** A finite nonempty quiver has a path without repeated
-vertices whose number of vertices is at least the chromatic number of its underlying graph. -/
-theorem exists_path_chromaticNumber_underlyingGraph_le [Finite V] [Nonempty V] :
+/-- **Long paths in a quiver.** A nonempty quiver whose underlying graph is colourable with finitely
+many colours has a path without repeated vertices whose number of vertices is at least the
+chromatic number of its underlying graph. No finiteness of the vertex type is assumed; a finite
+quiver satisfies the hypothesis by `SimpleGraph.colorable_chromaticNumber_of_fintype`. -/
+theorem exists_path_chromaticNumber_underlyingGraph_le [Nonempty V] {n : ℕ}
+    (hG : (underlyingGraph V).Colorable n) :
     ∃ (a b : V) (p : Path a b), p.vertices.Nodup ∧
       (underlyingGraph V).chromaticNumber ≤ p.vertices.length := by
-  have := Fintype.ofFinite V
-  let lengths : Set ℕ := {n | ∃ (a b : V) (p : Path a b), p.vertices.Nodup ∧ p.length = n}
-  have hbdd : BddAbove lengths := ⟨Fintype.card V, by
-    rintro _ ⟨a, b, p, hp, rfl⟩
-    have := hp.length_le_card
-    rw [p.vertices_length] at this
-    omega⟩
-  obtain ⟨a, b, p, hp, hlen⟩ := Nat.sSup_mem (s := lengths)
-    ⟨0, Classical.arbitrary V, _, .nil, List.nodup_singleton _, rfl⟩ hbdd
-  refine ⟨a, b, p, hp, ?_⟩
-  rw [p.vertices_length, hlen]
-  exact (colorable_underlyingGraph_of_forall_length_lt fun a b q hq ↦
-    Nat.lt_succ_of_le (le_csSup hbdd ⟨a, b, q, hq, rfl⟩)).chromaticNumber_le
+  -- The chromatic number is `m + 1` for a natural number `m`, and the graph is not `m`-colourable.
+  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp
+    (hG.chromaticNumber_le.trans_lt (ENat.natCast_lt_top n)).ne
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := k) (by
+    rintro rfl
+    simpa [← hk] using hG.chromaticNumber_pos)
+  have hm : ¬(underlyingGraph V).Colorable m :=
+    (SimpleGraph.chromaticNumber_eq_iff_colorable_not_colorable.mp
+      (hk.symm.trans (Nat.cast_succ m))).2
+  -- So, by the theorem of Gallai, Roy and Vitaver, some path has at least `m` arrows.
+  contrapose! hm
+  exact colorable_underlyingGraph_of_forall_length_lt fun a b p hp ↦ by
+    simpa [← hk, p.vertices_length] using hm a b p hp
 
 end TauCeti.Quiver

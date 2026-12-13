@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.AlgebraicExponent
-public import TauCeti.NumberTheory.DiophantineApproximation.MahlerExponent
+public import TauCeti.NumberTheory.DiophantineApproximation.Mahler.Exponent
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Polynomial.SupNorm.Location
 import TauCeti.Analysis.Polynomial.SupNorm.Northcott
 import TauCeti.NumberTheory.GeometryOfNumbers.Vandermonde
@@ -651,11 +652,7 @@ left-hand side of `div_le_algebraicApproximationExponent` evaluates to `0` under
 example {ξ : ℝ} (hξ : Liouville ξ) {n : ℕ} (hn : 1 ≤ n) :
     mahlerExponent n ξ = ⊤ ∧ algebraicApproximationExponent n ξ = ⊤ ∧
       mahlerExponent n ξ / (mahlerExponent n ξ - n + 1) = 0 := by
-  have hw1 : mahlerExponent 1 ξ = ⊤ := by
-    have h := mahlerExponent_one_add_one ξ
-    rw [(irrationalityExponent_eq_top_iff ξ).2 hξ] at h
-    simpa [ENNReal.add_eq_top] using h
-  have hwn : mahlerExponent n ξ = ⊤ := top_unique (hw1 ▸ mahlerExponent_mono ξ hn)
+  have hwn := hξ.mahlerExponent_eq_top hn
   exact ⟨hwn, (algebraicApproximationExponent_eq_top_iff n ξ).2 hwn, by simp [hwn]⟩
 
 /-- For `√2` (algebraic of degree `2`), both `wₙ(√2)` and `w*ₙ(√2)` equal `1` for every `n ≥ 1`. -/

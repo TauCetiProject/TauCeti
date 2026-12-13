@@ -123,13 +123,13 @@ private theorem injective_comp_subtype_ker_sub_smul (h₀ : (B - c₀ • ι).Is
     h₀.injective (by simpa [sub_smul, sub_sub_sub_cancel_right] using congrArg Neg.neg hxy)
 
 /-- A shift `B - t ι` of an operator `B` symmetric through `ι` is symmetric through `ι`. -/
-private theorem inner_sub_smul_apply_comm (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) (t : ℝ)
+theorem inner_sub_smul_apply_comm (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) (t : ℝ)
     (x y : D) : ⟪(B - t • ι) x, ι y⟫_ℝ = ⟪ι x, (B - t • ι) y⟫_ℝ := by
   simp [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right, hSymm]
 
 /-- An invertible shift `B - c₀ ι` provides an invertible shift `c • ι - (B - t ι)` of every
 `B - t ι`. -/
-private theorem exists_isInvertible_smul_sub_sub_smul (h₀ : (B - c₀ • ι).IsInvertible) (t : ℝ) :
+theorem exists_isInvertible_smul_sub_sub_smul (h₀ : (B - c₀ • ι).IsInvertible) (t : ℝ) :
     ∃ c : ℝ, (c • ι - (B - t • ι)).IsInvertible :=
   ⟨c₀ - t, by simpa [sub_smul, sub_sub_sub_cancel_right] using isInvertible_sub_comm.1 h₀⟩
 

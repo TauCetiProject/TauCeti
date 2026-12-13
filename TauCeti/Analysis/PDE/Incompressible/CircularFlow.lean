@@ -10,10 +10,15 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Geometry.Euclidean.Angle.Oriented.Rotation
+public import TauCeti.Analysis.PDE.Incompressible.Vorticity.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+public import TauCeti.Dynamics.Flow.Interval
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Geometry.Euclidean.Circle
 
 /-!
 # Circular flows in an oriented Euclidean plane
@@ -32,8 +37,8 @@ The differential calculus of such a field is governed by the function `B(s) = s 
 
 * `Orientation.trace_fderiv_circularFlow`, `Orientation.isSolenoidalOn_circularFlow`: `u` is
   divergence free.
-* `Orientation.fderiv_circularFlow_sub_adjoint`: its vorticity tensor is
-  `∇u - (∇u)† = 2 B'(‖x‖²) J`, so its scalar vorticity is `ω(x) = 2 B'(‖x‖²)`.
+* `Orientation.fderiv_circularFlow_sub_adjoint`, `Orientation.scalarVorticity_circularFlow`: its
+  vorticity tensor is `∇u - (∇u)† = 2 B'(‖x‖²) J`, so its scalar vorticity is `ω(x) = 2 B'(‖x‖²)`.
 * `Orientation.fderiv_circularFlow_apply_self`: its convective term is the centripetal
   acceleration `(u · ∇) u = -ρ(‖x‖²)² x`.
 * `Orientation.fderiv_circularFlow_apply_self_add_gradient_circularPressure`: this acceleration is
@@ -41,6 +46,8 @@ The differential calculus of such a field is governed by the function `B(s) = s 
   `(u · ∇) u + ∇p = 0`. So every circular flow with a continuous profile `ρ` that is
   differentiable at `‖x‖²` satisfies the stationary Euler equations at `x`.
 * `Orientation.laplacian_circularFlow`: its vector Laplacian is `Δu(x) = 4 B''(‖x‖²) J x`.
+* `Orientation.isFlowOn_circularFlow`: its flow turns each point `x` about the origin at the
+  constant angular velocity `ρ(‖x‖²)`.
 
 All identities are pointwise. The identities for the velocity field use the regularity of `ρ`
 only at `‖x‖²`; the pressure identities instead assume `ρ` continuous everywhere, since
@@ -218,6 +225,32 @@ theorem fderiv_circularFlow_sub_adjoint {ρ : ℝ → ℝ} {x : E}
   have h2 := o.inner_mul_areaForm_sub x h k
   rw [o.areaForm_swap h x]
   linear_combination 2 * deriv ρ (‖x‖ ^ 2) * h2
+
+/-- **The scalar vorticity of a circular flow** is `ω(x) = 2 B'(‖x‖²)` with `B(s) = s ρ(s)`. -/
+theorem scalarVorticity_circularFlow {ρ : ℝ → ℝ} {x : E} (hρ : DifferentiableAt ℝ ρ (‖x‖ ^ 2)) :
+    o.scalarVorticity (o.circularFlow ρ) x = 2 * deriv (fun s ↦ s * ρ s) (‖x‖ ^ 2) := by
+  obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
+    ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
+  have h := congrArg (fun T : E →L[ℝ] E ↦ ⟪T e, J e⟫)
+    (o.vorticity_eq_scalarVorticity_smul (o.circularFlow ρ) x)
+  rw [vorticity_eq_fderiv_sub_adjoint, o.fderiv_circularFlow_sub_adjoint hρ] at h
+  simpa [real_inner_smul_left, he] using h.symm
+
+/-- **The flow of a circular flow.** Each point `x` turns about the origin at the constant angular
+velocity `ρ(‖x‖²)`: the flow map from time `a` to time `t` is the rotation of `x` by the angle
+`(t - a) ρ(‖x‖²)`. -/
+theorem isFlowOn_circularFlow (ρ : ℝ → ℝ) (a b : ℝ) :
+    IsFlowOn (fun _ : ℝ ↦ o.circularFlow ρ)
+      (fun t x ↦ o.rotation (((t - a) * ρ (‖x‖ ^ 2) : ℝ) : Real.Angle) x) a b where
+  initial x := by simp
+  isIntegralCurveOn x t _ := by
+    set c := ρ (‖x‖ ^ 2)
+    have hθ : HasDerivAt (fun s : ℝ ↦ (s - a) * c) c t := by
+      simpa using ((hasDerivAt_id t).sub_const a).mul_const c
+    dsimp only
+    rw [circularFlow_apply, LinearIsometryEquiv.norm_map]
+    refine (o.hasDerivAt_rotation hθ (hasDerivAt_const t x)).hasDerivWithinAt.congr_deriv ?_
+    simp [c]
 
 /-- **The Laplacian of a circular flow.** With `B(s) = s ρ(s)`,
 `Δu(x) = 4 B''(‖x‖²) J x = (8 ρ'(‖x‖²) + 4 ‖x‖² ρ''(‖x‖²)) J x`. -/

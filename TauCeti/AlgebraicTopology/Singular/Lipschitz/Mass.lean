@@ -105,7 +105,8 @@ theorem _root_.LipschitzWith.lipschitzSingularChainMass_map_le {K : ℝ≥0} {g 
       (K : ℝ≥0∞) ^ n * lipschitzSingularChainMass c := by
   unfold lipschitzSingularChainMass
   rw [hg.lipschitzSingularChainCoefficients_map]
-  refine (Finsupp.sum_natAbs_mul_mapDomain_le _ _ lipschitzSimplexVolume).trans ?_
+  refine (Finsupp.sum_mapDomain_index_le (fun _ ↦ by simp) (fun _ m₁ m₂ ↦ by
+    rw [← add_mul]; gcongr; exact_mod_cast Int.natAbs_add_le m₁ m₂) _).trans ?_
   unfold Finsupp.sum
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun σ _ ↦ ?_

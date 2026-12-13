@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 /-!
 # The permutation model of `M₁₂`, its order, and the surjection from its presented group
@@ -62,6 +63,7 @@ infinite presented group; no finiteness of that group follows from the surjectio
 ## Main declarations
 
 * `TauCeti.Sporadic.M12`: the permutation model of `M₁₂` on `12` points.
+* `TauCeti.Sporadic.M12.le_alternatingGroup`: the model consists of even permutations.
 * `TauCeti.Sporadic.M12.presentationImage`: the images of the presentation generators.
 * `TauCeti.Sporadic.M12.lift_presentationImage_toFreeGroup_eq_one`: every transcribed relator of
   the presentation of `M₁₂` evaluates to `1` at these images.
@@ -117,6 +119,12 @@ theorem M12_def : M12 = Subgroup.closure {a, b} := (rfl)
 theorem a_mem : a ∈ M12 := Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ M12 := Subgroup.subset_closure (by simp)
+
+/-- Both ATLAS generators of the model of `M₁₂` are even permutations, so every element of
+the model lies in the alternating group of degree `12`. -/
+theorem le_alternatingGroup : M12 ≤ alternatingGroup (Fin 12) := by
+  rw [M12_def, Subgroup.closure_le, Set.pair_subset_iff]
+  constructor <;> apply Equiv.Perm.mem_alternatingGroup.mpr <;> decide +kernel
 
 /-! ### Generator orders -/
 

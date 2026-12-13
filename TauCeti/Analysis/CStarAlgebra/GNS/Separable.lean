@@ -21,11 +21,12 @@ import TauCeti.Analysis.Normed.Lp.Basic
 
 Every separable complex C⋆-algebra `A` (possibly nonunital and possibly zero) admits a faithful
 nondegenerate `⋆`-representation on a separable complete complex Hilbert space in the same
-universe (`TauCeti.exists_injective_nondegenerate_representation_separable`). When `A` is
-nontrivial, the carrier is the GNS Hilbert space of a faithful norm-one positive functional
-(`TauCeti.CStarAlgebra.exists_faithful_positiveContinuousLinearMap`); when `A` is zero, the zero
-Hilbert space provides a faithful nondegenerate representation. For a unital separable C⋆-algebra,
-the GNS representation also carries a canonical cyclic vector, of norm one when `A` is nontrivial
+universe (`TauCeti.exists_injective_nondegenerate_representation_separable`): the GNS Hilbert
+space of a faithful positive functional (`TauCeti.CStarAlgebra.exists_faithful_positiveLinearMap`),
+which is the zero Hilbert space when `A` is zero. When `A` is nontrivial, this functional can be
+taken of norm one (`TauCeti.CStarAlgebra.exists_faithful_positiveContinuousLinearMap`). For a
+unital separable C⋆-algebra, the GNS representation also carries a canonical cyclic vector, of norm
+one when `A` is nontrivial
 (`TauCeti.exists_injective_starAlgHom_cyclic_separable`,
 `TauCeti.exists_injective_starAlgHom_unit_cyclic_separable`).
 
@@ -84,18 +85,10 @@ theorem exists_injective_nondegenerate_representation_separable (A : Type u)
       Function.Injective π ∧ π.IsNondegenerate := by
   let := _root_.CStarAlgebra.spectralOrder A
   have := _root_.CStarAlgebra.spectralOrderedRing A
-  rcases subsingleton_or_nontrivial A with hA | hA
-  · let f₀ : A →ₚ[ℂ] ℂ := 0
-    exact ⟨f₀.GNS, inferInstance, inferInstance, inferInstance, inferInstance,
-      f₀.gnsNonUnitalStarAlgHom, Function.injective_of_subsingleton _,
-      f₀.isNondegenerate_gnsNonUnitalStarAlgHom⟩
-  · obtain ⟨ψ, -, hfaith⟩ := CStarAlgebra.exists_faithful_positiveContinuousLinearMap (A := A)
-    let f : A →ₚ[ℂ] ℂ := ψ.toPositiveLinearMap
-    exact ⟨f.GNS, inferInstance, inferInstance, inferInstance, inferInstance,
-      f.gnsNonUnitalStarAlgHom,
-      f.gnsNonUnitalStarAlgHom_injective fun _ =>
-        f.eq_zero_of_faithful_apply_star_mul_self hfaith,
-      f.isNondegenerate_gnsNonUnitalStarAlgHom⟩
+  obtain ⟨f, hf⟩ := CStarAlgebra.exists_faithful_positiveLinearMap (A := A)
+  exact ⟨f.GNS, inferInstance, inferInstance, inferInstance, inferInstance,
+    f.gnsNonUnitalStarAlgHom, f.gnsNonUnitalStarAlgHom_injective hf,
+    f.isNondegenerate_gnsNonUnitalStarAlgHom⟩
 
 /-- Every nontrivial separable unital complex C⋆-algebra `A : Type u` admits an injective unital
 `⋆`-representation on a separable complete complex Hilbert space in `Type u` with a unit cyclic

@@ -112,7 +112,7 @@ theorem bijective_homotopyGroupMap_lineSphereFamily [Nonempty N] (hN : Nat.card 
     Function.Bijective
       (HomotopyGroup.map (N := Option N) (lineSphereFamily n f)
         (lineSphereFamily_apply_north f)) := by
-  have hcomp : ((lineMap n).curry f).comp (homeomorphSphere2.symm : C(Sphere2, _)) =
+  have hcomp : ((lineMap n).curry f).comp homeomorphSphere2.symm.toContinuousMap =
       lineSphereFamily n f := ContinuousMap.ext fun x ↦ (lineSphereFamily_apply f x).symm
   rw [← HomotopyGroup.map_comp_map_of_comp_eq hcomp (lineMap_mk_single_zero f)
     homeomorphSphere2_symm_north]

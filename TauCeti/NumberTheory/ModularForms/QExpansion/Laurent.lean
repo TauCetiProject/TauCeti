@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.RingTheory.LaurentSeries.BoundedDenominators
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
@@ -54,7 +55,9 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq`: its description through any admissible twisting
   exponent, `TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul` for any
   exponent making the twisted cusp function analytic, and
-  `TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt` at analytic points.
+  `TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt` at analytic points, where
+  `TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom` compares
+  coefficient maps of the two expansions.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_add`, `TauCeti.UpperHalfPlane.laurentQExpansion_mul`,
   `TauCeti.UpperHalfPlane.laurentQExpansion_inv` and their companions: the field operations.
 * `TauCeti.UpperHalfPlane.orderTop_laurentQExpansion`: the order at `i∞`.
@@ -62,6 +65,8 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
   cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
+* `TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero`: without negative powers, the
+  function tends to the constant coefficient at `i∞`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff`: the `q`-expansion
   principle.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul`: the expansion at period `d * h` is the
@@ -269,6 +274,17 @@ theorem laurentQExpansion_coeff_zero_of_analyticAt
   simpa [UpperHalfPlane.qExpansion_coeff] using
     HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ) (qExpansion h f) 0
 
+/-- **Coefficient maps of `q`-expansions.** When the cusp functions of `f` and `g` are analytic
+at `0`, applying a ring endomorphism `σ` of `ℂ` to the coefficients of the `q`-expansion of `f`
+gives that of `g` exactly when it does so for their Laurent `q`-expansions. -/
+theorem qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom (σ : ℂ →+* ℂ)
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) (hg : AnalyticAt ℂ (cuspFunction h g) 0) :
+    qExpansion h g = PowerSeries.map σ (qExpansion h f) ↔
+      laurentQExpansion h g = HahnSeries.mapRingHom σ (laurentQExpansion h f) := by
+  rw [laurentQExpansion_of_analyticAt hf, laurentQExpansion_of_analyticAt hg,
+    HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries,
+    HahnSeries.ofPowerSeries_injective.eq_iff]
+
 /-- The coefficients of the Laurent `q`-expansion are those of the `q`-expansion of `𝕢 ^ k * f`,
 shifted down by `k`. -/
 theorem laurentQExpansion_coeff_natCast_sub (hh : 0 < h)
@@ -440,6 +456,66 @@ theorem laurentQExpansion_prod {ι : Type*} {s : Finset ι} {F : ι → ℍ → 
     rw [Finset.prod_insert hi, Finset.prod_insert hi, laurentQExpansion_mul
       (hF i (Finset.mem_insert_self i s)) (meromorphicAt_cuspFunction_prod hs), ih hs]
 
+open Polynomial in
+/-- The coefficients of a product of linear factors with meromorphic cusp functions are
+meromorphic at the cusp, and Laurent expansion commutes with taking each coefficient. -/
+private theorem meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
+    MeromorphicAt (cuspFunction h fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) 0 ∧
+      laurentQExpansion h (fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) =
+        (∏ i ∈ s, (X - C (laurentQExpansion h (F i)))).coeff k := by
+  classical
+  induction s using Finset.induction_on generalizing k with
+  | empty =>
+    refine ⟨meromorphicAt_cuspFunction_const _, ?_⟩
+    simp [Finset.prod_empty, coeff_one]
+  | insert i s hi ih =>
+    have hi' := hF i (Finset.mem_insert_self i s)
+    have hs := fun j (hj : j ∈ s) ↦ hF j (Finset.mem_insert_of_mem hj)
+    cases k with
+    | zero =>
+      have heq : (fun τ ↦ (∏ j ∈ insert i s, (X - C (F j τ))).coeff 0) =
+          -F i * fun τ ↦ (∏ j ∈ s, (X - C (F j τ))).coeff 0 := by
+        ext τ
+        simp only [Finset.prod_insert hi, mul_coeff_zero, coeff_sub, coeff_X_zero, coeff_C_zero,
+          zero_sub, Pi.mul_apply, Pi.neg_apply]
+      rw [heq]
+      obtain ⟨hm, hq⟩ := ih hs 0
+      refine ⟨meromorphicAt_cuspFunction_mul (meromorphicAt_cuspFunction_neg hi') hm, ?_⟩
+      rw [laurentQExpansion_mul (meromorphicAt_cuspFunction_neg hi') hm, laurentQExpansion_neg hi',
+        hq, Finset.prod_insert hi, mul_coeff_zero]
+      simp only [coeff_sub, coeff_X_zero, coeff_C_zero, zero_sub]
+    | succ k =>
+      have heq : (fun τ ↦ (∏ j ∈ insert i s, (X - C (F j τ))).coeff (k + 1)) =
+          (fun τ ↦ (∏ j ∈ s, (X - C (F j τ))).coeff k) -
+            F i * fun τ ↦ (∏ j ∈ s, (X - C (F j τ))).coeff (k + 1) := by
+        ext τ
+        simp only [Finset.prod_insert hi, coeff_X_sub_C_mul, Pi.sub_apply, Pi.mul_apply]
+      rw [heq]
+      obtain ⟨hm, hq⟩ := ih hs k
+      obtain ⟨hm', hq'⟩ := ih hs (k + 1)
+      have hmul := meromorphicAt_cuspFunction_mul hi' hm'
+      exact ⟨meromorphicAt_cuspFunction_sub hm hmul, by
+        rw [laurentQExpansion_sub hm hmul, laurentQExpansion_mul hi' hm', hq, hq',
+          Finset.prod_insert hi, coeff_X_sub_C_mul]⟩
+
+open Polynomial in
+/-- Each coefficient of a product of linear factors with meromorphic cusp functions is
+meromorphic at the cusp. -/
+theorem meromorphicAt_cuspFunction_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
+    MeromorphicAt (cuspFunction h fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) 0 :=
+  (meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C hF k).1
+
+open Polynomial in
+/-- Laurent expansion commutes with taking a coefficient of a product of linear factors
+whose cusp functions are meromorphic. -/
+theorem laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
+    laurentQExpansion h (fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) =
+      (∏ i ∈ s, (X - C (laurentQExpansion h (F i)))).coeff k :=
+  (meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C hF k).2
+
 /-- The Laurent `q`-expansion commutes with inverses. This includes the case where the cusp
 function vanishes near `q = 0`, where both sides are `0`. -/
 theorem laurentQExpansion_inv (hf : MeromorphicAt (cuspFunction h f) 0) :
@@ -509,6 +585,17 @@ theorem hasSum_laurentQExpansion (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex
     by_contra! H
     exact hm ⟨(m + k).toNat, by simp only; omega⟩
   rw [laurentQExpansion_coeff_eq_zero_of_lt_neg hk hm', zero_mul]
+
+/-- **The constant term as a limit.** A periodic function whose cusp function is meromorphic at
+`0` and whose Laurent `q`-expansion has no negative powers tends at `i∞` to the constant
+coefficient of that expansion. -/
+theorem tendsto_laurentQExpansion_coeff_zero (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (h0 : 0 ≤ (laurentQExpansion h f).orderTop) :
+    Tendsto f atImInfty (𝓝 ((laurentQExpansion h f).coeff 0)) := by
+  have han := (analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg hf).mpr h0
+  rw [laurentQExpansion_coeff_zero_of_analyticAt han]
+  exact (han.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hh)).congr fun τ ↦
+    eq_cuspFunction τ hh.ne' hfper
 
 /-- Functions which agree sufficiently high in the upper half-plane have the same Laurent
 `q`-expansion. -/

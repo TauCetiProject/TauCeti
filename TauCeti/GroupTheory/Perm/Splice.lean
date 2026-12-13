@@ -19,6 +19,10 @@ attached to individual cycles, such as the framing coefficients of a braid closu
 
 The construction uses Mathlib's cycle quotient and Tau Ceti's transposition merge theorem
 `Equiv.Perm.SameCycle.sameCycle_or_of_swap_mul`.
+
+The same splicing keeps single cycles single: a permutation that is one cycle on a set `s` and
+fixes a point `p ∉ s` becomes one cycle on `insert p s` once `p` is spliced in after a point of
+`s` (`Equiv.Perm.IsCycleOn.mul_swap_insert`).
 -/
 
 public section
@@ -127,5 +131,29 @@ noncomputable def orbitQuotientEquivSplice [DecidableEq β] (σ : Perm α) (τ :
   apply Quotient.sound
   have hp := apply_eq_self_of_semiconj hfp hsurj hcomm
   exact (SameCycle.symm ⟨1, by simp [hp]⟩)
+
+/-- Splicing a fixed point `p ∉ s` into a permutation that is one cycle on `s`, after a point
+`a ∈ s`, gives one cycle on `insert p s`. -/
+theorem IsCycleOn.mul_swap_insert [DecidableEq α] {τ : Perm α} {s : Set α} {a p : α}
+    (h : τ.IsCycleOn s) (ha : a ∈ s) (hp : τ p = p) (hps : p ∉ s) :
+    (τ * Equiv.swap a p).IsCycleOn (insert p s) := by
+  have hap : a ≠ p := ne_of_mem_of_not_mem ha hps
+  refine ⟨(τ * Equiv.swap a p).bijOn fun x => ?_, ?_⟩
+  · by_cases hxa : x = a
+    · subst hxa
+      simp [hp, ha]
+    by_cases hxp : x = p
+    · subst hxp
+      simp [h.apply_mem_iff, ha]
+    have hτx : τ x ≠ p := fun hx => hxp (τ.injective (hx.trans hp.symm))
+    rw [mul_apply, swap_apply_of_ne_of_ne hxa hxp, Set.mem_insert_iff, Set.mem_insert_iff,
+      h.apply_mem_iff]
+    simp [hτx, hxp]
+  · have hall : ∀ x ∈ insert p s, (τ * Equiv.swap a p).SameCycle a x := by
+      rintro x (rfl | hx)
+      · exact ⟨1, by simp [hp]⟩
+      · exact (sameCycle_mul_swap_iff_of_apply_eq_self hp hap
+          (ne_of_mem_of_not_mem hx hps)).2 (h.2 ha hx)
+    exact fun x hx y hy => (hall x hx).symm.trans (hall y hy)
 
 end Equiv.Perm

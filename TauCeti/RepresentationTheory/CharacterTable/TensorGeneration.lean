@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.Kernel
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Simple.Basic

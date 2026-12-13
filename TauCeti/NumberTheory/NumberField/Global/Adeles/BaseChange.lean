@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfiniteBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
+public import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import Mathlib.Topology.Algebra.Group.OpenMapping
@@ -39,7 +40,14 @@ mapping theorem for σ-compact groups.
 * `TauCeti.GlobalNumberFields.adeleBaseChangeHom_fst`,
   `TauCeti.GlobalNumberFields.adeleBaseChangeHom_snd`: the infinite and finite components are
   the infinite- and finite-adele comparisons.
+* `TauCeti.GlobalNumberFields.fst_adeleBaseChangeAlgEquiv_ofCommRight`,
+  `TauCeti.GlobalNumberFields.snd_adeleBaseChangeAlgEquiv_ofCommRight`: the same for the
+  comparison `L ⊗[K] 𝔸_K ≃ₐ[L] 𝔸_L` with its tensor factors swapped by `AlgEquiv.ofCommRight`.
+* `TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv_ofCommRight_one_tmul`: the swapped
+  comparison sends `1 ⊗ r` to the extension of `r ∈ 𝔸_K`.
 * `TauCeti.GlobalNumberFields.adeleBaseChangeHom_bijective`: the map is bijective.
+* `TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv_apply_prod`: the algebraic comparison is
+  the product of the infinite- and finite-adele comparisons.
 * `TauCeti.GlobalNumberFields.isOpenMap_adeleBaseChangeEquiv`: the comparison sends open sets to
   open sets for the module topology.
 * `TauCeti.GlobalNumberFields.adeleBaseChangeEquiv_tmul_one`,
@@ -184,6 +192,10 @@ theorem adeleBaseChangeAlgEquiv_toAlgHom :
     (adeleBaseChangeAlgEquiv K L).toAlgHom = adeleBaseChangeHom K L :=
   (rfl)
 
+/-- As a function, the algebraic comparison is the canonical base-change homomorphism. -/
+theorem coe_adeleBaseChangeAlgEquiv : ⇑(adeleBaseChangeAlgEquiv K L) = adeleBaseChangeHom K L :=
+  (rfl)
+
 /-- The algebraic comparison sends a pure tensor to the extended adele times the diagonal
 field element. -/
 @[simp]
@@ -203,6 +215,56 @@ theorem adeleBaseChangeAlgEquiv_symm_algebraMap (x : L) :
 theorem adeleBaseChangeAlgEquiv_one_tmul (x : L) :
     adeleBaseChangeAlgEquiv K L (1 ⊗ₜ[K] x) = algebraMap L (AdeleRing (𝓞 L) L) x := by
   simp
+
+/-- The base change of adeles `L ⊗_K 𝔸_K ≃ 𝔸_L`, with its tensor factors swapped, sends `1 ⊗ r`
+to the extension of `r`. -/
+theorem adeleBaseChangeAlgEquiv_ofCommRight_one_tmul (r : AdeleRing (𝓞 K) K) :
+    (adeleBaseChangeAlgEquiv K L).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul K L)
+        ((1 : L) ⊗ₜ[K] r) =
+      adeleExtension (𝓞 K) K (𝓞 L) L r := by
+  simp
+
+/-- The infinite component of the base change of adeles `L ⊗_K 𝔸_K ≃ 𝔸_L`, with its tensor
+factors swapped, is the base change of infinite adeles of the infinite component. -/
+theorem fst_adeleBaseChangeAlgEquiv_ofCommRight (y : L ⊗[K] AdeleRing (𝓞 K) K) :
+    ((adeleBaseChangeAlgEquiv K L).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul K L) y).1 =
+      (infiniteAdeleBaseChangeAlgEquiv K L).ofCommRight
+          (infiniteAdeleBaseChangeAlgEquiv_one_tmul K L)
+        (Algebra.TensorProduct.map (B := AdeleRing (𝓞 K) K) (AlgHom.id K L)
+          (AlgHom.fst K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) y) := by
+  induction y using TensorProduct.inductionOn with
+  -- The `simp` lemma `AlgHom.fst_apply` only fires on the `AdeleRing` synonym when instantiated.
+  | tmul x a => simp [AdeleRing.algebraMap_fst_def, AlgHom.fst_apply (R := K) a]
+  | add y z hy hz => simp_all
+
+/-- The finite component of the base change of adeles `L ⊗_K 𝔸_K ≃ 𝔸_L`, with its tensor
+factors swapped, is the base change of finite adeles of the finite component. -/
+theorem snd_adeleBaseChangeAlgEquiv_ofCommRight (y : L ⊗[K] AdeleRing (𝓞 K) K) :
+    ((adeleBaseChangeAlgEquiv K L).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul K L) y).2 =
+      (finiteAdeleBaseChangeAlgEquiv K L).ofCommRight
+          (finiteAdeleBaseChangeAlgEquiv_one_tmul K L)
+        (Algebra.TensorProduct.map (B := AdeleRing (𝓞 K) K) (AlgHom.id K L)
+          (AlgHom.snd K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K)) y) := by
+  induction y using TensorProduct.inductionOn with
+  -- As in `fst_adeleBaseChangeAlgEquiv_ofCommRight`, `AlgHom.snd_apply` must be instantiated.
+  | tmul x a => simp [AdeleRing.algebraMap_snd_def, AlgHom.snd_apply (R := K) a]
+  | add y z hy hz => simp_all
+
+/-- The algebraic comparison is the pair of the infinite- and finite-adele comparisons, after
+splitting the source tensor product into its two components. -/
+theorem adeleBaseChangeAlgEquiv_apply_prod (t : AdeleRing (𝓞 K) K ⊗[K] L) :
+    adeleBaseChangeAlgEquiv K L t =
+      ((infiniteAdeleBaseChangeAlgEquiv K L
+          (TensorProduct.prodLeft K K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K) L t).1,
+        finiteAdeleBaseChangeAlgEquiv K L
+          (TensorProduct.prodLeft K K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K) L t).2) :
+        AdeleRing (𝓞 L) L) :=
+  -- Rewriting cannot see through the adele type synonym, so chain the equalities instead.
+  (congrFun (coe_adeleBaseChangeAlgEquiv K L) t).trans <| Prod.ext
+    ((adeleBaseChangeHom_fst K L t).trans
+      (congrFun (coe_infiniteAdeleBaseChangeAlgEquiv K L) _).symm)
+    ((adeleBaseChangeHom_snd K L t).trans
+      (congrFun (coe_finiteAdeleBaseChangeAlgEquiv K L) _).symm)
 
 variable [TopologicalSpace (AdeleRing (𝓞 K) K ⊗[K] L)]
   [IsModuleTopology (AdeleRing (𝓞 K) K) (AdeleRing (𝓞 K) K ⊗[K] L)]
@@ -271,14 +333,8 @@ theorem adeleBaseChangeEquiv_apply_prod (t : AdeleRing (𝓞 K) K ⊗[K] L) :
           (TensorProduct.prodLeft K K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K) L t).1,
         finiteAdeleBaseChangeAlgEquiv K L
           (TensorProduct.prodLeft K K (InfiniteAdeleRing K) (FiniteAdeleRing (𝓞 K) K) L t).2) :
-        AdeleRing (𝓞 L) L) := by
-  have h : (adeleBaseChangeEquiv K L).toAlgHom = adeleBaseChangeHom K L := by simp
-  -- Rewriting cannot see through the adele type synonym, so chain the equalities instead.
-  exact (AlgHom.congr_fun h t).trans <| Prod.ext
-    ((adeleBaseChangeHom_fst K L t).trans
-      (AlgHom.congr_fun (infiniteAdeleBaseChangeAlgEquiv_toAlgHom K L) _).symm)
-    ((adeleBaseChangeHom_snd K L t).trans
-      (AlgHom.congr_fun (finiteAdeleBaseChangeAlgEquiv_toAlgHom K L) _).symm)
+        AdeleRing (𝓞 L) L) :=
+  adeleBaseChangeAlgEquiv_apply_prod K L t
 
 /-- The inverse comparison sends a diagonal field element to `1 ⊗ x`. -/
 @[simp]

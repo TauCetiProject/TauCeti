@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 
@@ -72,6 +72,21 @@ inverse image of the ideal sheaf of the graph of `x` along `T' ×_S X ⟶ T ×_S
 lemma ker_graphSection_comp [IsSeparated f] {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ Over.mk f) :
     (graphSection (φ ≫ x)).ker = (graphSection x).ker.comap ((Over.pullback f).map φ).left :=
   Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_graphSection φ x)
+
+/-- The ideal of the graph over the original base is the inverse image of the graph ideal
+over the new base along the iterated pullback isomorphism. -/
+theorem ker_graphSection_baseChangePointToBase {S' : Scheme.{u}} (g : S' ⟶ S)
+    {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :
+    (graphSection (baseChangePointToBase f g x)).ker =
+      (graphSection x).ker.comap (pullbackRightPullbackFstIso g f T.hom).inv := by
+  have h := (graphSection (baseChangePointToBase f g x)).comap_ker_comp_of_isClosedImmersion
+    (pullbackRightPullbackFstIso g f T.hom).inv
+  have heq : graphSection (baseChangePointToBase f g x) ≫
+      (pullbackRightPullbackFstIso g f T.hom).inv = graphSection x := by
+    rw [← graphSection_comp_pullbackRightPullbackFstIso_hom f g x, Category.assoc,
+      Iso.hom_inv_id, Category.comp_id]
+  rw [heq] at h
+  exact h.symm
 
 /-- **A point is determined by the ideal sheaf of its graph**: for a separated `f`, two
 `T`-points of `X` over `S` are equal exactly when their graphs have the same ideal sheaf. -/

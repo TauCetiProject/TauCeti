@@ -43,7 +43,20 @@ homotopic to the inclusion of `K`
 (`TauCeti.Manifold.exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic`). This is the
 compact-family approximation of the free loop space by broken geodesics, the first of the two
 hypotheses under which the colimit of the finite-dimensional approximations `𝓛ⁿM` computes the
-homology of the free loop space.
+homology of the free loop space. The homotopy exists as soon as the arcs of the loops of `K` are
+short and their samples lie in the distance cut, whatever `n`
+(`TauCeti.Manifold.exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_subset_arcsWithin`).
+
+The constant loop `c` of duration `L` at `x` shows what the approximation does and does not do.
+Its samples are all `x`, and the broken geodesic through them is the constant loop of duration `0`
+(`TauCeti.Manifold.sampleBrokenGeodesicLoop_constOfLength`), which is not `c` when `L ≠ 0`
+(`TauCeti.Manifold.sampleBrokenGeodesicLoop_constOfLength_ne`): `geoⁿ ∘ evₙ` is not the identity
+on a compact family, only homotopic to it. At `c` the homotopy is the linear interpolation of
+durations: straightening the arcs of `c` changes nothing, and the durations then decrease linearly
+from `L` to `0` (`TauCeti.Manifold.brokenPathDurationHomotopy_constOfLength`,
+`TauCeti.Manifold.sampleBrokenGeodesicLoopHomotopy_constOfLength`). For `K = {c}` a single sample
+suffices
+(`TauCeti.Manifold.exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_singleton_constOfLength`).
 
 ## Main definitions
 
@@ -60,6 +73,8 @@ homology of the free loop space.
 * `TauCeti.Manifold.exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic`: on a compact family of
   free loops, every sufficiently fine `geoⁿ ∘ evₙ` is homotopic to the inclusion, through loops
   keeping the base point.
+* `TauCeti.Manifold.sampleBrokenGeodesicLoopHomotopy_constOfLength`: at a constant loop, the
+  homotopy is the linear interpolation of durations, ending at the constant loop of duration `0`.
 
 ## References
 
@@ -100,7 +115,7 @@ sampled vertices are at distance `d`. -/
 private def arcDuration (s : unitInterval) (γ : MooreFreeLoopSpace M) (i : Fin (n + 1)) : ℝ≥0 :=
   unitInterval.toNNReal (unitInterval.symm s) * (γ.length / (n + 1)) +
     unitInterval.toNNReal s *
-      nndist (γ.closedSample (n + 1) i.castSucc) (γ.closedSample (n + 1) i.succ)
+      nnDist (γ.closedSample (n + 1) i.castSucc) (γ.closedSample (n + 1) i.succ)
 
 omit [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- At the start of the homotopy every arc lasts `L / (n + 1)`. -/
@@ -112,7 +127,7 @@ omit [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ Ta
 /-- At the end of the homotopy every arc lasts the distance between its vertices. -/
 private theorem arcDuration_one (γ : MooreFreeLoopSpace M) (i : Fin (n + 1)) :
     arcDuration n 1 γ i =
-      nndist (γ.closedSample (n + 1) i.castSucc) (γ.closedSample (n + 1) i.succ) := by
+      nnDist (γ.closedSample (n + 1) i.castSucc) (γ.closedSample (n + 1) i.succ) := by
   simp [arcDuration]
 
 omit [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
@@ -127,7 +142,7 @@ private theorem eq_of_arcDuration_eq_zero {s : unitInterval} {γ : MooreFreeLoop
     have hγ := h.resolve_right (by exact_mod_cast n.succ_ne_zero)
     rw [MooreFreeLoopSpace.closedSample_of_length_eq_zero hγ,
       MooreFreeLoopSpace.closedSample_of_length_eq_zero hγ]
-  · exact nndist_eq_zero.1 hd
+  · exact nnDist_eq_zero.1 hd
 
 include hr
 
@@ -161,7 +176,7 @@ private def arcDurationMap :
     refine ((unitInterval.toNNReal_continuous.comp
       (unitInterval.continuous_symm.comp continuous_fst)).mul (hL.div_const _)).add
       ((unitInterval.toNNReal_continuous.comp continuous_fst).mul ?_)
-    exact ((continuous_apply _).comp hq).nndist ((continuous_apply _).comp hq)
+    exact ((continuous_apply _).comp hq).nnDist ((continuous_apply _).comp hq)
 
 /-- At the end of the homotopy changing the durations, the arcs travel at unit speed, so the
 broken Moore path is the closed broken geodesic through the sampled vertices. -/
@@ -215,7 +230,7 @@ consecutive samples, the last one followed by the first one. -/
 theorem length_sampleBrokenGeodesicLoop
     (γ : MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (n + 1)) :
     (sampleBrokenGeodesicLoop hr n γ).length =
-      ∑ k, nndist ((γ : MooreFreeLoopSpace M).toMoorePath.sample (n + 1) k)
+      ∑ k, nnDist ((γ : MooreFreeLoopSpace M).toMoorePath.sample (n + 1) k)
         ((γ : MooreFreeLoopSpace M).toMoorePath.sample (n + 1) (k + 1)) := by
   rw [sampleBrokenGeodesicLoop_apply hr n γ
       (MooreFreeLoopSpace.dist_sample_sub_one_lt_of_mem_arcsWithin γ.property),
@@ -256,7 +271,7 @@ theorem toMoorePath_brokenPathDurationHomotopy (s : unitInterval)
     (h : ∀ i : Fin (n + 1), ((γ : MooreFreeLoopSpace M).closedSample (n + 1) i.castSucc,
         (γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ) ∈ {p : M × M | dist p.1 p.2 < r} ∧
       (unitInterval.toNNReal (unitInterval.symm s) * ((γ : MooreFreeLoopSpace M).length / (n + 1)) +
-          unitInterval.toNNReal s * nndist ((γ : MooreFreeLoopSpace M).closedSample (n + 1)
+          unitInterval.toNNReal s * nnDist ((γ : MooreFreeLoopSpace M).closedSample (n + 1)
             i.castSucc) ((γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ) = 0 →
         (γ : MooreFreeLoopSpace M).closedSample (n + 1) i.castSucc =
           (γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ)) :
@@ -265,7 +280,7 @@ theorem toMoorePath_brokenPathDurationHomotopy (s : unitInterval)
         ((γ : MooreFreeLoopSpace M).closedSample (n + 1))
         (fun i ↦ unitInterval.toNNReal (unitInterval.symm s) *
             ((γ : MooreFreeLoopSpace M).length / (n + 1)) +
-          unitInterval.toNNReal s * nndist ((γ : MooreFreeLoopSpace M).closedSample (n + 1)
+          unitInterval.toNNReal s * nnDist ((γ : MooreFreeLoopSpace M).closedSample (n + 1)
             i.castSucc) ((γ : MooreFreeLoopSpace M).closedSample (n + 1) i.succ)) h :=
   (rfl)
 
@@ -316,6 +331,39 @@ section Compact
 
 include hr
 
+/-- **Broken geodesics through the samples of a family of free loops.** Let `K` be a family of
+free Moore loops whose `n + 1` arcs lie within distance `r` of their initial vertices, and which
+the sampling `evₙ` at `n + 1` times maps into the distance cut
+`𝓛ⁿM = {q | dist (q i) (q (i - 1)) ≤ δ i}` for cut-offs `δ i < r`. Then `geoⁿ ∘ evₙ : K → 𝓛M`,
+with `geoⁿ` the closed broken geodesic map, is homotopic to the inclusion of `K` through loops
+based at the base point of the loop the homotopy starts from. -/
+theorem exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_subset_arcsWithin
+    {K : Set (MooreFreeLoopSpace M)} {n : ℕ}
+    (hKA : K ⊆ MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (n + 1))
+    {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, δ i < r)
+    (hmaps : MapsTo (fun γ : MooreFreeLoopSpace M ↦ γ.toMoorePath.sample (n + 1)) K
+      (cyclicDistanceCut δ)) :
+    ∃ (e : C(K, cyclicDistanceCut (X := M) δ))
+      (G : ((cyclicDistanceCutBrokenGeodesic hr hδ).comp e).Homotopy
+        (ContinuousMap.subtypeVal K)),
+      (∀ γ, (e γ : Fin (n + 1) → M) = (γ : MooreFreeLoopSpace M).toMoorePath.sample (n + 1)) ∧
+      ∀ p, (G p).basepoint = (p.2 : MooreFreeLoopSpace M).basepoint := by
+  let ι : C(K, MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (n + 1)) :=
+    ⟨fun γ ↦ ⟨γ, hKA γ.property⟩, continuous_subtypeVal.subtype_mk _⟩
+  let e : C(K, cyclicDistanceCut (X := M) δ) :=
+    ⟨fun γ ↦ ⟨_, hmaps γ.property⟩, ((MooreFreeLoopSpace.continuous_sample _).comp
+      continuous_subtypeVal).subtype_mk _⟩
+  -- On `K`, `geoⁿ ∘ evₙ` is the closed broken geodesic through the sampled vertices.
+  have he : (cyclicDistanceCutBrokenGeodesic hr hδ).comp e =
+      (sampleBrokenGeodesicLoop hr n).comp ι :=
+    ContinuousMap.ext fun γ ↦ by
+      simp only [ContinuousMap.comp_apply, cyclicDistanceCutBrokenGeodesic_apply, e, ι,
+        ContinuousMap.coe_mk, sampleBrokenGeodesicLoop_apply hr n ⟨γ, hKA γ.property⟩
+          (MooreFreeLoopSpace.dist_sample_sub_one_lt_of_mem_arcsWithin (hKA γ.property))]
+  refine ⟨e, ((sampleBrokenGeodesicLoopHomotopy hr n).compContinuousMap ι).symm.cast he.symm
+    (ContinuousMap.ext fun _ ↦ rfl), fun γ ↦ rfl, fun p ↦ ?_⟩
+  simp [ι]
+
 /-- **The compact-family approximation of the free loop space by broken geodesics.** For a compact
 family `K` of free Moore loops and `ε > 0` there is `N` such that for every `n ≥ N` and all
 cut-offs `ε ≤ δ i < r`, the sampling `evₙ` at `n + 1` times maps `K` into the distance cut
@@ -337,22 +385,130 @@ theorem exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic {K : Set (MooreFre
     MooreFreeLoopSpace.exists_subset_arcsWithin_mapsTo_sample_cyclicDistanceCut hK hr0 hε
   refine ⟨N, fun n hn δ hεδ hδ ↦ ?_⟩
   obtain ⟨hKA, hmaps⟩ := hN n hn
-  let ι : C(K, MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (n + 1)) :=
-    ⟨fun γ ↦ ⟨γ, hKA γ.property⟩, continuous_subtypeVal.subtype_mk _⟩
-  let e : C(K, cyclicDistanceCut (X := M) δ) :=
-    ⟨fun γ ↦ ⟨_, hmaps δ hεδ γ.property⟩, ((MooreFreeLoopSpace.continuous_sample _).comp
-      continuous_subtypeVal).subtype_mk _⟩
-  -- On `K`, `geoⁿ ∘ evₙ` is the closed broken geodesic through the sampled vertices.
-  have he : (cyclicDistanceCutBrokenGeodesic hr hδ).comp e =
-      (sampleBrokenGeodesicLoop hr n).comp ι :=
-    ContinuousMap.ext fun γ ↦ by
-      simp only [ContinuousMap.comp_apply, cyclicDistanceCutBrokenGeodesic_apply, e, ι,
-        ContinuousMap.coe_mk, sampleBrokenGeodesicLoop_apply hr n ⟨γ, hKA γ.property⟩
-          (MooreFreeLoopSpace.dist_sample_sub_one_lt_of_mem_arcsWithin (hKA γ.property))]
-  refine ⟨e, ((sampleBrokenGeodesicLoopHomotopy hr n).compContinuousMap ι).symm.cast he.symm
-    (ContinuousMap.ext fun _ ↦ rfl), fun γ ↦ rfl, fun p ↦ ?_⟩
-  simp [ι]
+  exact exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_subset_arcsWithin hr hKA hδ
+    (hmaps δ hεδ)
 
 end Compact
+
+/-! ### Constant loops -/
+
+section Constant
+
+include hr
+
+open MooreFreeLoopSpace (closedSample_constOfLength_toFreeLoop)
+
+variable (n : ℕ) (x : M) (L : ℝ≥0)
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
+/-- Each diagonal pair `(x, x)` lies at distance less than `r`, since `r` is positive. -/
+private theorem mk_self_mem_setOf_dist_lt : (x, x) ∈ {p : M × M | dist p.1 p.2 < r} := by
+  simpa using (hr x).zero_mem
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
+/-- A constant free loop has its `n + 1` arcs within distance `r` of their initial vertices. -/
+theorem constOfLength_toFreeLoop_mem_arcsWithin :
+    (MooreLoopSpace.constOfLength x L).toFreeLoop ∈
+      MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (n + 1) :=
+  MooreFreeLoopSpace.constOfLength_toFreeLoop_mem_arcsWithin
+    (mk_self_mem_setOf_dist_lt hr x) L
+
+/-- **The broken geodesic through the samples of a constant loop** of any duration is the
+constant loop of duration zero at its point. -/
+@[simp]
+theorem sampleBrokenGeodesicLoop_constOfLength :
+    sampleBrokenGeodesicLoop hr n ⟨(MooreLoopSpace.constOfLength x L).toFreeLoop,
+        constOfLength_toFreeLoop_mem_arcsWithin hr n x L⟩ =
+      MooreFreeLoopSpace.const x := by
+  rw [sampleBrokenGeodesicLoop_apply hr n _
+    (MooreFreeLoopSpace.dist_sample_sub_one_lt_of_mem_arcsWithin
+      (constOfLength_toFreeLoop_mem_arcsWithin hr n x L))]
+  simp only [MooreLoopSpace.toMoorePath_toFreeLoop, MooreLoopSpace.toMoorePath_constOfLength,
+    MoorePath.sample_constOfLength, brokenGeodesicLoop_const]
+
+/-- For a constant loop of positive duration, the broken geodesic through its samples is not the
+loop itself: their durations differ. So `geoⁿ ∘ evₙ` is not the identity on a compact family of
+loops, and the compact-family approximation only holds up to homotopy. -/
+theorem sampleBrokenGeodesicLoop_constOfLength_ne (hL : L ≠ 0) :
+    sampleBrokenGeodesicLoop hr n ⟨(MooreLoopSpace.constOfLength x L).toFreeLoop,
+        constOfLength_toFreeLoop_mem_arcsWithin hr n x L⟩ ≠
+      (MooreLoopSpace.constOfLength x L).toFreeLoop := by
+  rw [sampleBrokenGeodesicLoop_constOfLength hr n x L]
+  intro h
+  have := congrArg MooreFreeLoopSpace.length h
+  simp only [MooreFreeLoopSpace.length_const, MooreLoopSpace.length_toFreeLoop,
+    MooreLoopSpace.toMoorePath_constOfLength, MoorePath.length_constOfLength] at this
+  exact hL this.symm
+
+/-- **Changing the durations at a constant loop interpolates them linearly.** At time `s`, the
+homotopy changing the durations of the arcs, at the constant loop of duration `L`, is the constant
+loop of duration `(1 - s) L`. -/
+@[simp]
+theorem brokenPathDurationHomotopy_constOfLength (s : unitInterval) :
+    brokenPathDurationHomotopy hr n (s, ⟨(MooreLoopSpace.constOfLength x L).toFreeLoop,
+        constOfLength_toFreeLoop_mem_arcsWithin hr n x L⟩) =
+      (MooreLoopSpace.constOfLength x
+        (unitInterval.toNNReal (unitInterval.symm s) * L)).toFreeLoop := by
+  refine MooreFreeLoopSpace.ext ?_
+  rw [toMoorePath_brokenPathDurationHomotopy hr n s _ fun i ↦
+      ⟨MooreFreeLoopSpace.closedSample_mem_of_mem_arcsWithin
+        (constOfLength_toFreeLoop_mem_arcsWithin hr n x L) i, fun _ ↦ by
+          rw [closedSample_constOfLength_toFreeLoop]⟩,
+    MooreLoopSpace.toMoorePath_toFreeLoop, MooreLoopSpace.toMoorePath_constOfLength]
+  -- The duration `(1 - s) L` is shared equally among the `n + 1` arcs.
+  have hsum : unitInterval.toNNReal (unitInterval.symm s) * L =
+      ∑ _ : Fin (n + 1), unitInterval.toNNReal (unitInterval.symm s) * (L / (n + 1)) := by
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    push_cast
+    field_simp
+  rw [hsum, ← brokenMoorePath_const (isPathInterpolation_geodesicInterpolation hr) (n + 1)
+    (mk_self_mem_setOf_dist_lt hr x)]
+  refine brokenMoorePath_congr _ _ _ (closedSample_constOfLength_toFreeLoop x L (n + 1))
+    (funext fun i ↦ ?_)
+  simp
+
+/-- **The compact-family homotopy at a constant loop.** The homotopy from a free loop to the
+broken geodesic through its samples, at the constant loop of duration `L` at `x`, consists of
+constant loops at `x`. During its first half, the straightening of the arcs, it is stationary,
+and during its second half the duration decreases linearly from `L` to `0`: at time `s` it is the
+constant loop of duration `min 1 (2 (1 - s)) L`. -/
+@[simp]
+theorem sampleBrokenGeodesicLoopHomotopy_constOfLength (s : unitInterval) :
+    sampleBrokenGeodesicLoopHomotopy hr n (s, ⟨(MooreLoopSpace.constOfLength x L).toFreeLoop,
+        constOfLength_toFreeLoop_mem_arcsWithin hr n x L⟩) =
+      (MooreLoopSpace.constOfLength x ((min 1 (2 * (1 - (s : ℝ)))).toNNReal * L)).toFreeLoop := by
+  rw [sampleBrokenGeodesicLoopHomotopy_eq_trans, ContinuousMap.Homotopy.trans_apply]
+  split_ifs with h
+  · rw [MooreFreeLoopSpace.arcStraightening_apply,
+      MooreFreeLoopSpace.arcStraighteningMap_constOfLength _ _ (mk_self_mem_setOf_dist_lt hr x),
+      min_eq_left (by linarith), Real.toNNReal_one, one_mul]
+  · rw [brokenPathDurationHomotopy_constOfLength]
+    refine congrArg (fun ℓ ↦ (MooreLoopSpace.constOfLength x (ℓ * L)).toFreeLoop) ?_
+    ext
+    have hs : (s : ℝ) ≤ 1 := s.property.2
+    rw [unitInterval.coe_toNNReal, unitInterval.coe_symm_eq,
+      Real.coe_toNNReal _ (le_min zero_le_one (by linarith)), min_eq_right (by linarith)]
+    ring
+
+/-- **One sample suffices for a constant loop.** For the family `K = {c}` made of the constant loop
+`c` of duration `L` at `x`, the conclusion of the compact-family approximation
+`exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic` holds for every number `n + 1` of samples
+and all cut-offs `0 ≤ δ i < r`; in particular for a single sample, `n = 0`. -/
+theorem exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_singleton_constOfLength
+    {δ : Fin (n + 1) → ℝ} (hδ0 : ∀ i, 0 ≤ δ i) (hδ : ∀ i, δ i < r) :
+    ∃ (e : C(({(MooreLoopSpace.constOfLength x L).toFreeLoop} : Set (MooreFreeLoopSpace M)),
+        cyclicDistanceCut (X := M) δ))
+      (G : ((cyclicDistanceCutBrokenGeodesic hr hδ).comp e).Homotopy
+        (ContinuousMap.subtypeVal _)),
+      (∀ γ, (e γ : Fin (n + 1) → M) = (γ : MooreFreeLoopSpace M).toMoorePath.sample (n + 1)) ∧
+      ∀ p, (G p).basepoint = (p.2 : MooreFreeLoopSpace M).basepoint :=
+  exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_subset_arcsWithin hr
+    (singleton_subset_iff.2 (constOfLength_toFreeLoop_mem_arcsWithin hr n x L)) hδ
+    fun γ hγ ↦ by
+      rw [mem_singleton_iff.1 hγ]
+      simpa using hδ0
+
+end Constant
+
 
 end TauCeti.Manifold

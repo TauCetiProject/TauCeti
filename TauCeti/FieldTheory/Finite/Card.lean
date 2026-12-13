@@ -20,6 +20,8 @@ characteristic: multiplication by `q` is injective on such torsion.
 
 * `TauCeti.FiniteField.natCard_coprime_of_natCast_ne_zero`: if `(n : K) ≠ 0`, then `Nat.card K`
   and `n` are coprime.
+* `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
+  indicated power of its characteristic.
 * `TauCeti.FiniteField.odd_card_of_not_isSquare`: a finite field with a nonsquare has odd order.
 * `TauCeti.FiniteField.ringChar_ne_two_of_odd_card`: a finite field of odd order does not have
   characteristic two.
@@ -35,6 +37,14 @@ characteristic: multiplication by `q` is injective on such torsion.
 public section
 
 namespace TauCeti.FiniteField
+
+/-- The order of a finite field `K` is the power of `ringChar K` with exponent given by
+the integer logarithm of `Nat.card K`. -/
+theorem natCard_eq_ringChar_pow_log (K : Type*) [Field K] [Finite K] :
+    Nat.card K = ringChar K ^ Nat.log (ringChar K) (Nat.card K) := by
+  let := Fintype.ofFinite K
+  obtain ⟨a, hp, ha⟩ := FiniteField.card K (ringChar K)
+  rw [Nat.card_eq_fintype_card, ha, Nat.log_pow hp.one_lt]
 
 /-- **The order of a finite field is prime to every integer nonzero in it.** If `(n : K) ≠ 0` in a
 finite field `K`, then `Nat.card K = p ^ k` and `n` are coprime, `p` being the characteristic. -/
@@ -72,7 +82,7 @@ theorem natCard_ne_two_of_sq_add_self_add_one_eq_zero {ω : F} (hω : ω ^ 2 + �
   have := Fintype.ofFinite F
   rw [Nat.card_eq_fintype_card]
   intro h
-  have h2 : (2 : F) = 0 := by exact_mod_cast h ▸ FiniteField.cast_card_eq_zero F
+  have h2 : (2 : F) = 0 := by exact_mod_cast h ▸ Nat.cast_card_eq_zero F
   have hp : ω ^ 2 = ω := by simpa [h] using FiniteField.pow_card ω
   exact one_ne_zero (by linear_combination hω - hp - ω * h2 : (1 : F) = 0)
 
@@ -87,7 +97,7 @@ theorem natCard_ne_three_of_sq_add_one_eq_zero {i : F} (hi : i ^ 2 + 1 = 0) :
   have := Fintype.ofFinite F
   rw [Nat.card_eq_fintype_card]
   intro h
-  have h3 : (3 : F) = 0 := by exact_mod_cast h ▸ FiniteField.cast_card_eq_zero F
+  have h3 : (3 : F) = 0 := by exact_mod_cast h ▸ Nat.cast_card_eq_zero F
   have hp : i ^ 3 = i := by simpa [h] using FiniteField.pow_card i
   exact one_ne_zero (by linear_combination hi - i ^ 2 * h3 + i ^ 2 * hi - i * hp : (1 : F) = 0)
 

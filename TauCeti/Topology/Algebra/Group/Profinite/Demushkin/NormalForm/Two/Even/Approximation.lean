@@ -233,7 +233,6 @@ theorem exists_continuousMulEquiv_apply_eq_padicPow_mul_demushkinWordNeTwo_mul_p
           demushkinWordNeTwo 2 n (freeProPGen 2 n) *
           (((List.finRange n).drop 2).map fun i ↦
             (isProP_freeProP 2 (Fin n)).padicPow (of i) (a i)).prod := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hn2 : 2 ≤ n := by
     obtain ⟨k, hk⟩ := hn
     omega
@@ -302,7 +301,6 @@ theorem exists_continuousMulEquiv_apply_eq_padicPow_mul_labuteComm_mul
           (demushkinWordNeTwo 0 (n - 2) (fun i ↦ freeProPGen 2 n (i + 2)) *
             (((List.finRange n).drop 2).map fun i ↦
               (isProP_freeProP 2 (Fin n)).padicPow (of i) (a i)).prod) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hn2 : 2 ≤ n := by
     obtain ⟨k, hk⟩ := hn
     omega

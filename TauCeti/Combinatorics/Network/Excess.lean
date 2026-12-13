@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Ker
@@ -375,6 +376,14 @@ def excessHom : Assignment Q K →+ (V → K) where
 @[simp]
 theorem excessHom_apply (f : Assignment Q K) (v : V) : excessHom Q K f v = excessAt f v :=
   (rfl)
+
+/-- Excess commutes with a finite sum of assignments. -/
+@[simp]
+theorem excessAt_sum {ι : Type*} (s : Finset ι) (f : ι → Assignment Q K) (v : V) :
+    excessAt (∑ i ∈ s, f i) v = ∑ i ∈ s, excessAt (f i) v := by
+  classical
+  simpa only [excessHom_apply, Finset.sum_apply] using
+    congrFun (map_sum (excessHom Q K) f s) v
 
 /-- The excess function of the zero assignment is zero. -/
 @[simp]

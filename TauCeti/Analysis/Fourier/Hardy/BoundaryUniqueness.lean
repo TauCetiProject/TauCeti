@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Analysis.Complex.Radial.Uniqueness
 public import TauCeti.Analysis.Fourier.Hardy.DiskFunction
 public import TauCeti.MeasureTheory.Measure.AddCircle
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Boundary uniqueness for the Hardy space
@@ -107,8 +108,7 @@ theorem ae_ne_zero (hx : x ≠ 0) :
   have hE : volume E ≠ 0 := by
     rw [Real.volume_preimage_mul_left (by positivity), inv_inv]
     refine mul_ne_zero (by simpa using pi_pos) fun h ↦ hW ?_
-    rwa [AddCircle.volume_preimage_coe_eq_zero_iff,
-      AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul] at h
+    rwa [AddCircle.volume_preimage_coe_eq_zero_iff, ← UnitAddCircle.haarAddCircle_eq_volume] at h
   refine hx ((eqOn_diskFunction_zero_iff x).1 <|
     eqOn_zero_ball_of_tendsto_circleMap_of_circleAverage_posLog_le x.differentiableOn_diskFunction
       (by norm_num : (0 : ℝ) < 1 / 2) (fun n ↦ ⟨(hρ n).1.le, (hρ n).2⟩) hC hE fun θ hθ ↦ ?_)

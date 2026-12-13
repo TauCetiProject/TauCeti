@@ -97,6 +97,13 @@ noncomputable def indexClassicalEntry (q : ℤ) (x : {x : P // ind x = q + 1})
   shiftedModuleComplexActHomology hM (m.m_mem_zero_of_subtype x y)
     (m.d_m_eq_zero_of_subtype hm x y) q (k - (q + 1)) (k - q) (by ring)
 
+theorem indexClassicalEntry_def (q : ℤ) (x : {x : P // ind x = q + 1})
+    (y : {y : P // ind y = q}) :
+    indexClassicalEntry hM hm k q x y =
+      shiftedModuleComplexActHomology hM (m.m_mem_zero_of_subtype x y)
+        (m.d_m_eq_zero_of_subtype hm x y) q (k - (q + 1)) (k - q) (by ring) :=
+  (rfl)
+
 /-- **The entries of the classical differential, on classes**: the entry between generators `x` of
 index `q + 1` and `y` of index `q` sends the class of a cycle `α` of `ℳ` to the class of
 `op (m x y) • ε α`, with `ε` the Koszul sign. -/
@@ -180,11 +187,9 @@ theorem ι_indexClassicalD_eq_sum (q : ℤ) (x : {x : P // ind x = q + 1})
         Sigma.ι (fun _ : {y : P // ind y = q} ↦
         (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q)) y := by
   rw [ι_indexClassicalD]
-  refine Finset.sum_subset (fun y hy ↦ ?_) fun y _ hy ↦ ?_
-  · by_contra hyT
-    exact m.mem_indexRowSupport_iff.1 hy (hT y hyT)
-  · rw [indexClassicalEntry_eq_zero hM hm k q x y (not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)),
-      zero_comp]
+  refine Finset.sum_subset (m.indexRowSupport_subset hT) fun y _ hy ↦ ?_
+  rw [indexClassicalEntry_eq_zero hM hm k q x y (m.m_eq_zero_of_notMem_indexRowSupport hy),
+    zero_comp]
 
 /-- **The classical differential squares to zero, entrywise**: for generators `x` of index
 `q + 2` and `z` of index `q`, the sum, over a finite set of generators `y` of index `q + 1`

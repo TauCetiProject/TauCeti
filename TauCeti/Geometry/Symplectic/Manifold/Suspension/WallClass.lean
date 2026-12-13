@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.CupPairing
 public import TauCeti.AlgebraicTopology.Cohomology.InsertionForm
+public import TauCeti.AlgebraicTopology.Singular.MappingTorus.CircleProduct
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber
 
 /-!
@@ -45,12 +47,38 @@ form is `q` times the determinant form of the basis `(aₛ, aₜ)`. Explicitly
 when `q = 0` (`TauCeti.SmoothMappingTorus.halfCupInsertionForm_two_smul_sub_eq_zero_iff`).
 
 The order `(aₛ, aₜ)` is the order of the product homology orientation `e₀ ∧ i[ds] ∧ i[dt] ∧ e₊`.
-The half insertion form needs `l = 2e - κ` to be characteristic for the cup pairing, which holds
-because the canonical class is. That, the cup pairing values, the cup product `aₛ ⌣ aₜ = t`, the
-basis of `H¹(X; ℤ)` and the coordinates of `e` and `κ` are hypotheses: they are the topology of
-the product, which is separate from this computation. Torsion is retained, since
-`e` and `κ` are only assumed to agree with their coordinate expressions up to elements of finite
-order.
+The half insertion form needs `l = 2e - κ` to be characteristic for the cup pairing. For an
+abstract four-manifold `f : N → X` this, the cup pairing values `t · t = 0` and `v · t = 1`, the
+cup product `aₛ ⌣ aₜ = t` and the coordinates of `e` and `κ` are hypotheses. Torsion is retained,
+since `e` and `κ` are only assumed to agree with their coordinate expressions up to elements of
+finite order.
+
+**The product `(ℝ / pℤ) × Y_φ`.** For the product itself the topological hypotheses are theorems.
+Let `φ` be a homeomorphism of a closed connected surface `F` with `det (1 - φ_*) ≠ 0` on
+`H₁(F; ℤ)`, let `y ∈ H₃(Y_φ; ℤ)`, and let `f : N → (ℝ / pℤ) × Y_φ` be a closed oriented
+four-manifold with `f_*[N]_ℤ = [ℝ / pℤ] × y`. When `y = u_*[N₃]_ℤ` is the fundamental class carried
+by a homeomorphism `u : N₃ ≃ₜ Y_φ` from a closed oriented three-manifold, this holds for
+`N = (ℝ / pℤ) × N₃` with the product of the orientation of the circle whose fundamental class is
+the circuit class `[ℝ / pℤ]` and the orientation of `N₃`, and `f = 𝟙 × u`
+(`AddCircle.map_prodMap_intFundamentalClass_prod`). Through
+`TauCeti.HomologicalOrientation.cupPairing_apply_eq_singularCupPairing` the cup pairing against
+`f_*[N]` is then the pairing against `[ℝ / pℤ] × y` computed in
+`TauCeti.AlgebraicTopology.Cohomology.AddCircle`. So:
+
+* the cup pairing is even (`TauCeti.HomologicalOrientation.even_cupPairing_self_addCircleProd`),
+  hence `l = 2e - κ` is characteristic whenever `κ = (2g - 2) v` modulo torsion
+  (`TauCeti.SmoothMappingTorus.isCharacteristic_two_smul_sub`);
+* for the basis `(aₛ, aₜ) = ([ds], [dt])` of `H¹((ℝ / pℤ) × Y_φ; ℤ)`
+  (`TauCeti.MappingTorus.integralBasisAddCircleProd`) and `t = aₛ ⌣ aₜ`, `t · t = 0`
+  (`TauCeti.SmoothMappingTorus.cupPairing_integralCup_integralBasisAddCircleProd_self`) and
+  `pr₂^* v · t = ⟨v ⌣ [dt], y⟩`
+  (`TauCeti.SmoothMappingTorus.cupPairing_snd_integralCup_integralBasisAddCircleProd`).
+
+For `y = [Y_φ]` and `v` pairing to one with the fibre class, `⟨v ⌣ [dt], [Y_φ]⟩ = ±1`
+(`TauCeti.MappingTorus.singularCupPairing_baseClass_eq_one_or_eq_neg_one`), and reversing the
+orientation of `N₃` changes the sign. In the orientation where it is `1`, the wall class of the
+product is `u = q νₛ νₜ` with only the coordinates of `e` and `κ` as hypotheses
+(`TauCeti.SmoothMappingTorus.halfCupInsertionForm_two_smul_sub_addCircleProd_eq_smul_det`).
 
 ## References
 
@@ -68,6 +96,8 @@ namespace TauCeti
 namespace SmoothMappingTorus
 
 open HomologicalOrientation
+
+section General
 
 variable {N E : Type} [TopologicalSpace N] [T2Space N]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E N]
@@ -136,6 +166,110 @@ theorem halfCupInsertionForm_two_smul_sub_eq_zero_iff
   rw [halfCupInsertionForm_two_smul_sub_eq_smul_det o hn f h hl ht hvt he hκ b hst]
   refine ⟨fun h0 ↦ ?_, fun hq ↦ by rw [hq, zero_smul]⟩
   simpa [Module.Basis.det_self] using congrArg (fun F ↦ F b) h0
+
+end General
+
+/-! ### The product `(ℝ / pℤ) × Y_φ` -/
+
+section Product
+
+open CategoryTheory MonoidalCategory AlgebraicTopology MappingTorus
+
+/- Cohomology and homology with unit coefficients are taken with the `ℤ`-linear structure
+`ModuleCat.instLinear` of a category of modules, as in `TopCat.singularCupPairing`. -/
+attribute [local instance 1100] ModuleCat.instLinear
+
+variable {F : Type} [TopologicalSpace F] (φ : F ≃ₜ F) (p : ℝ) [Fact (0 < p)]
+  (y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+    (TopCat.of (MappingTorus φ)))
+
+variable {N E₄ : Type} [TopologicalSpace N] [T2Space N] [CompactSpace N] [NormedAddCommGroup E₄]
+  [NormedSpace ℝ E₄] [FiniteDimensional ℝ E₄] [ChartedSpace E₄ N]
+  (o : HomologicalOrientation N E₄ 4) (hn : Module.finrank ℝ E₄ = 4)
+  (f : C(N, ((TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ) : TopCat.{0}) : Type)))
+  (hf : (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom f)).hom (o.intFundamentalClass hn) =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle p))
+        (TopCat.of (MappingTorus φ)) 1 3 4 rfl (AddCircle.fundamentalClass p) y)
+include hf
+
+section Integral
+
+/- Pullbacks of integral classes are taken in integral cohomology, which carries the `ℤ`-linear
+structure `CategoryTheory.Linear.preadditiveIntLinear`. -/
+attribute [local instance 1200] Linear.preadditiveIntLinear
+
+variable [PathConnectedSpace F]
+  [Module.Free ℤ ((((singularChainComplexFunctor (ModuleCat.{0} ℤ)).obj
+    (ModuleCat.of ℤ ℤ)).obj (TopCat.of F)).homology 1)]
+  [Module.Finite ℤ ((((singularChainComplexFunctor (ModuleCat.{0} ℤ)).obj
+    (ModuleCat.of ℤ ℤ)).obj (TopCat.of F)).homology 1)]
+  (hdet : (LinearMap.id -
+      (HomologicalComplex.homologyMap (monodromyChainMap φ (ModuleCat.of ℤ ℤ)) 1).hom).det ≠ 0)
+
+/-- **`t · t = 0` on `(ℝ / pℤ) × Y_φ`.** For a compact oriented four-manifold
+`f : N → (ℝ / pℤ) × Y_φ` with `f_*[N]_ℤ = [ℝ / pℤ] × y` for a class `y ∈ H₃(Y_φ; ℤ)`, the cup
+product `t = aₛ ⌣ aₜ` of the basis `([ds], [dt])` of `H¹((ℝ / pℤ) × Y_φ; ℤ)` has square zero. -/
+theorem cupPairing_integralCup_integralBasisAddCircleProd_self :
+    o.cupPairing hn f 2 rfl
+        ((TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCup 1 1 2 rfl
+          (integralBasisAddCircleProd φ p hdet 0) (integralBasisAddCircleProd φ p hdet 1))
+        ((TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCup 1 1 2 rfl
+          (integralBasisAddCircleProd φ p hdet 0) (integralBasisAddCircleProd φ p hdet 1)) = 0 := by
+  rw [HomologicalOrientation.cupPairing_apply_eq_singularCupPairing,
+    hf.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _),
+    integralCohomologyEquiv_integralCup_integralBasisAddCircleProd]
+  exact TopCat.singularCupPairing_fst_snd_fst_snd_addCircle_singularHomologyCross _ _ _
+
+/-- **`pr₂^* v · t = ⟨v ⌣ [dt], y⟩` on `(ℝ / pℤ) × Y_φ`.** For a compact oriented four-manifold
+`f : N → (ℝ / pℤ) × Y_φ` with `f_*[N]_ℤ = [ℝ / pℤ] × y` for a class `y ∈ H₃(Y_φ; ℤ)`, a class
+`v ∈ H²(Y_φ; ℤ)` pulled back to the product pairs with `t = aₛ ⌣ aₜ` as `v ⌣ [dt]` does with
+`y`. -/
+theorem cupPairing_snd_integralCup_integralBasisAddCircleProd
+    (v : (TopCat.of (MappingTorus φ)).integralCohomology 2) :
+    o.cupPairing hn f 2 rfl
+        (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
+          (TopCat.of (MappingTorus φ))) 2 v)
+        ((TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCup 1 1 2 rfl
+          (integralBasisAddCircleProd φ p hdet 0) (integralBasisAddCircleProd φ p hdet 1)) =
+      (TopCat.of (MappingTorus φ)).singularCupPairing ℤ (p := 2) (q := 1) (n := 3) rfl y
+        ((TopCat.of (MappingTorus φ)).integralCohomologyEquiv 2 v) (baseClass φ) := by
+  rw [HomologicalOrientation.cupPairing_apply_eq_singularCupPairing,
+    hf.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _),
+    TopCat.integralCohomologyEquiv_naturality,
+    integralCohomologyEquiv_integralCup_integralBasisAddCircleProd]
+  exact TopCat.singularCupPairing_snd_fst_snd_addCircle_singularHomologyCross _ _ _
+
+/-- **The wall class of `(ℝ / pℤ) × Y_φ` is `q νₛ νₜ`.** Let `f : N → (ℝ / pℤ) × Y_φ` be a closed
+oriented four-manifold with `f_*[N]_ℤ = [ℝ / pℤ] × y` for a class `y ∈ H₃(Y_φ; ℤ)`, and let
+`v ∈ H²(Y_φ; ℤ)` with `⟨v ⌣ [dt], y⟩ = 1`. Write `t = aₛ ⌣ aₜ` for the basis
+`(aₛ, aₜ) = ([ds], [dt])` of `H¹((ℝ / pℤ) × Y_φ; ℤ)`. If `e = a v + c t` and `κ = (2g - 2) v`
+modulo torsion, then `l = 2e - κ` is characteristic for the cup pairing and its half insertion form
+is `q = a + 1 - g` times the determinant form of the basis. -/
+theorem halfCupInsertionForm_two_smul_sub_addCircleProd_eq_smul_det
+    {v : (TopCat.of (MappingTorus φ)).integralCohomology 2}
+    {e κ : (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCohomology 2}
+    {a c g : ℤ}
+    (hY : (TopCat.of (MappingTorus φ)).singularCupPairing ℤ (p := 2) (q := 1) (n := 3) rfl y
+        ((TopCat.of (MappingTorus φ)).integralCohomologyEquiv 2 v) (baseClass φ) = 1)
+    (he : IsOfFinAddOrder (e - (a • TopCat.singularCohomologyMap
+        (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of (MappingTorus φ))) 2 v +
+      c • (TopCat.of (AddCircle p) ⊗ TopCat.of (MappingTorus φ)).integralCup 1 1 2 rfl
+          (integralBasisAddCircleProd φ p hdet 0) (integralBasisAddCircleProd φ p hdet 1))))
+    (hκ : IsOfFinAddOrder (κ - (2 * g - 2) • TopCat.singularCohomologyMap
+        (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of (MappingTorus φ))) 2
+        v)) :
+    o.halfCupInsertionForm hn f rfl ((2 : ℤ) • e - κ)
+        (isCharacteristic_two_smul_sub (o.even_cupPairing_self_addCircleProd hn f y hf) hκ) =
+      (a + 1 - g) • (integralBasisAddCircleProd φ p hdet).det :=
+  halfCupInsertionForm_two_smul_sub_eq_smul_det o hn f rfl _
+    (cupPairing_integralCup_integralBasisAddCircleProd_self φ p y o hn f hf hdet)
+    ((cupPairing_snd_integralCup_integralBasisAddCircleProd φ p y o hn f hf hdet v).trans hY)
+    he hκ _ rfl
+
+end Integral
+
+end Product
 
 end SmoothMappingTorus
 

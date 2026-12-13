@@ -108,7 +108,7 @@ subscheme of `S'`. -/
 theorem strictTransform_closedImmersion [IsClosedImmersion f] (hU : IsIso (φ ∣_ U)) :
     strictTransform f φ U =
       (f ∣_ U ≫ inv (φ ∣_ U) ≫ (φ ⁻¹ᵁ U).ι).ker.comap (pullback.snd f φ) := by
-  rw [← map_snd_strictTransform f φ U hU, IdealSheafData.comap_map_of_isClosedImmersion]
+  rw [← map_snd_strictTransform f φ U hU, IdealSheafData.comap_map_of_isClosedImmersion_comp]
 
 /-- **The image of the strict transform along a blowup.** For the blowup `b : Bl_I S ⟶ S` and
 `U = S ∖ V(I)`, pushing the strict transform of `f : X ⟶ S` forward along
@@ -132,7 +132,7 @@ theorem strictTransform_closedImmersion_blowupToBase [IsClosedImmersion f]
     (I : S.IdealSheafData) :
     strictTransform f I.blowupToBase I.support.compl =
       (I.blowupMap f).ker.comap (pullback.snd f I.blowupToBase) := by
-  rw [← map_snd_strictTransform_blowupToBase, IdealSheafData.comap_map_of_isClosedImmersion]
+  rw [← map_snd_strictTransform_blowupToBase, IdealSheafData.comap_map_of_isClosedImmersion_comp]
 
 end ClosedImmersion
 

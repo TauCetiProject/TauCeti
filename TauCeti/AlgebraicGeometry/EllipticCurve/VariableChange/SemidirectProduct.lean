@@ -21,8 +21,9 @@ so they retain infinitesimal coordinate changes as well as field-valued ones.
 We use Mathlib's multiplication convention for `WeierstrassCurve.VariableChange`:
 `(u,r,s,t)(v,R,S,T) = (uv,rv²+R,vs+S,tv³+rSv²+T)`.
 Consequently conjugation by `(u,0,0,0)` acts on the Heisenberg coordinates `(r,s,t)`
-with inverse weights `(2,1,3)`. The cross term is `rS`, as in the existing Heisenberg
-multiplication; it must not be discarded when forming the cubic presentation.
+with inverse weights `(2,1,3)`, and fixes the scaling factor
+(`WeierstrassCurve.VariableChange.conj_scaling_apply`). The cross term is `rS`, as in the
+existing Heisenberg multiplication; it must not be discarded when forming the cubic presentation.
 
 The coordinate-change group is the one used in Bauer, *Computation of the homotopy of
 the spectrum tmf*, §3. The group-theoretic constructions here use the existing
@@ -112,6 +113,12 @@ theorem heisenbergHom_action (u : Rˣ) (a : HeisenbergGroup R) :
     heisenbergHom R (heisenbergAction R u a) =
       scaling R u * heisenbergHom R a * (scaling R u)⁻¹ := by
   ext <;> simp [mul_def, inv_def, mul_comm]
+
+/-- Conjugation by the pure scaling `(u, 0, 0, 0)` keeps the scaling factor and multiplies the
+coordinates `r`, `s`, `t` by `u⁻²`, `u⁻¹`, `u⁻³`. -/
+theorem conj_scaling_apply (u : Rˣ) (C : VariableChange R) :
+    MulAut.conj (scaling R u) C = ⟨C.u, ↑u⁻¹ ^ 2 * C.r, ↑u⁻¹ * C.s, ↑u⁻¹ ^ 3 * C.t⟩ := by
+  ext <;> simp [mul_def, inv_def] <;> ring
 
 /-- The full coordinate-change group is the semidirect product of the Heisenberg group
 and the units. This is an isomorphism over every commutative ring, including the zero ring. -/

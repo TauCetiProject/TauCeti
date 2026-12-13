@@ -157,7 +157,7 @@ theorem det_ellipseCoordinates (a b : ℝ) (ha : a ≠ 0) (hb : b ≠ 0) :
 theorem ellipseCoordinates_one (a b : ℝ) (ha : a ≠ 0) (hb : b ≠ 0) :
     ellipseCoordinates a b ha hb 1 = (a : ℂ) := by
   have h := congrArg (fun L : ℂ →ₗ[ℝ] ℂ ↦ L 1) (ellipseCoordinates_toLinearMap a b ha hb)
-  simpa only [ellipseLinearMap_one, LinearEquiv.coe_coe,
+  simpa only [ellipseLinearMap_one, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv] using h
 
 @[simp]
@@ -165,14 +165,14 @@ theorem ellipseCoordinates_I (a b : ℝ) (ha : a ≠ 0) (hb : b ≠ 0) :
     ellipseCoordinates a b ha hb Complex.I = (b : ℂ) * Complex.I := by
   have h := congrArg (fun L : ℂ →ₗ[ℝ] ℂ ↦ L Complex.I)
     (ellipseCoordinates_toLinearMap a b ha hb)
-  simpa only [ellipseLinearMap_I, LinearEquiv.coe_coe,
+  simpa only [ellipseLinearMap_I, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv] using h
 
 /-- The coordinate formula for the ellipse coordinates. -/
 theorem ellipseCoordinates_apply (a b : ℝ) (ha : a ≠ 0) (hb : b ≠ 0) (z : ℂ) :
     ellipseCoordinates a b ha hb z = (a * z.re : ℝ) + (b * z.im : ℝ) * Complex.I := by
   have h := congrArg (fun L : ℂ →ₗ[ℝ] ℂ ↦ L z) (ellipseCoordinates_toLinearMap a b ha hb)
-  simpa only [ellipseLinearMap_apply, LinearEquiv.coe_coe,
+  simpa only [ellipseLinearMap_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv] using h
 
 /-- The ellipse is the actual invertible affine image of the unit-circle parameterization. -/

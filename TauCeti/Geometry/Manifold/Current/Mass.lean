@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Current.TestForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.VectorBundle.Riemannian
-import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 
@@ -46,23 +45,62 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 namespace TestForm
 
+/-- The comass of a test form vanishes where the test vanishes. -/
+theorem norm_formEquiv_eq_zero {s : TestForm I M k} {x : M} (hx : s x = 0) :
+    ‖formEquiv s x‖ = 0 :=
+  (congrArg norm (formEquiv_apply_eq_zero_iff.2 hx)).trans
+    (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ))
+
 /-- The comass of a test form is uniformly bounded when the Riemannian metric is continuous. -/
 theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (s : TestForm I M k) : ∃ C : ℝ≥0, ∀ x, ‖formEquiv s x‖ ≤ C := by
-  let α := formEquiv s
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
-  have hα : IsSmoothForm I 0 (fun x ↦ α x) :=
-    (isSmoothForm_def 0 _).2 (α.contMDiff.of_le bot_le)
-  have hcont := (hα.contMDiff_alternatingFormInner hα).continuous.sqrt
-  obtain ⟨C, hC⟩ := α.isCompact_tsupport.bddAbove_image hcont.continuousOn
-  refine ⟨C.toNNReal, fun x ↦ ?_⟩
-  by_cases hx : α x = 0
-  · exact (congrArg norm hx).le.trans <|
-      (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)).le.trans C.toNNReal.property
-  · exact (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
-      (hC (mem_image_of_mem _ (subset_closure hx))).trans (Real.le_coe_toNNReal C)
+  have hα : IsSmoothForm I 0 (fun x ↦ formEquiv s x) :=
+    (isSmoothForm_def 0 _).2 ((formEquiv s).contMDiff.of_le bot_le)
+  obtain ⟨C, hC⟩ := hα.exists_bound_norm_of_isCompact (formEquiv s).isCompact_tsupport
+  refine ⟨C, fun x ↦ ?_⟩
+  by_cases hx : formEquiv s x = 0
+  · rw [norm_formEquiv_eq_zero (formEquiv_apply_eq_zero_iff.1 hx)]
+    exact C.coe_nonneg
+  · exact hC x (subset_closure hx)
+
+/-- A test form of pointwise comass at most `c` is `c` times a test of comass at most one whose
+support lies in its own. -/
+theorem exists_eq_smul_of_forall_norm_formEquiv_le {s : TestForm I M k} {c : ℝ≥0}
+    (hc : ∀ x, ‖formEquiv s x‖ ≤ c) : ∃ s' : TestForm I M k, (∀ x, ‖formEquiv s' x‖ ≤ 1) ∧
+      closure {x | s' x ≠ 0} ⊆ closure {x | s x ≠ 0} ∧ s = (c : ℝ) • s' := by
+  obtain rfl | hc₀ := eq_zero_or_pos c
+  · have hz : s = 0 := by
+      apply formEquiv.injective
+      rw [formEquiv.map_zero]
+      refine BundleTest.ext fun x ↦ ?_
+      rw [BundleTest.zero_apply]
+      exact (norm_le_zero_iff (a := formEquiv s x)).mp (hc x)
+    subst hz
+    refine ⟨0, fun x ↦ ?_, subset_rfl, (smul_zero _).symm⟩
+    rw [formEquiv.map_zero, BundleTest.zero_apply]
+    exact (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)).le.trans zero_le_one
+  have hc' : 0 < (c : ℝ) := hc₀
+  refine ⟨(c : ℝ)⁻¹ • s, fun x ↦ ?_, BundleTest.tsupport_smul_subset _ s,
+    (smul_inv_smul₀ hc'.ne' s).symm⟩
+  rw [formEquiv.map_smul, BundleTest.smul_apply,
+    norm_smul_of_nonneg (inv_nonneg.2 hc'.le) (formEquiv s x), inv_mul_le_one₀ hc']
+  exact hc x
+
+/-- A linear functional on test forms bounded by `C` on the tests of comass at most one is
+bounded by `C c` on the tests of comass at most `c`. -/
+theorem abs_apply_le_mul_of_forall_norm_formEquiv_le {t : TestForm I M k →ₗ[ℝ] ℝ} {C : ℝ}
+    (ht : ∀ s : TestForm I M k, (∀ x, ‖formEquiv s x‖ ≤ 1) → |t s| ≤ C) {s : TestForm I M k}
+    {c : ℝ≥0} (hc : ∀ x, ‖formEquiv s x‖ ≤ c) : |t s| ≤ C * c := by
+  obtain ⟨s', h₁, -, rfl⟩ := exists_eq_smul_of_forall_norm_formEquiv_le hc
+  rw [map_smul, smul_eq_mul, abs_mul, abs_of_nonneg c.coe_nonneg, mul_comm]
+  exact mul_le_mul_of_nonneg_right (ht s' h₁) c.coe_nonneg
+
+/-- The comass of the test zero-form of a function `χ` at `x` is `|χ x|`. -/
+@[simp]
+theorem norm_formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M) :
+    ‖formEquiv (ofFunction χ hχ) x‖ = |χ x| := by
+  rw [coe_formEquiv_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty,
+    ContinuousAlternatingMap.norm_constOfIsEmpty, Real.norm_eq_abs]
 
 end TestForm
 
@@ -108,6 +146,14 @@ theorem localMass_univ (T : Current I M k) : localMass T univ = mass T := (rfl)
 theorem mass_le_iff : mass T ≤ b ↔ ∀ s : TestForm I M k,
     (∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) → ‖T s‖ₑ ≤ b := by
   simp only [mass_def, iSup_le_iff]
+
+/-- A current has mass at most `C` exactly when it is bounded by `C` on the tests of pointwise
+comass at most one. -/
+theorem mass_le_coe_iff {C : ℝ≥0} :
+    mass T ≤ C ↔ ∀ s : TestForm I M k, (∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) → |T s| ≤ C := by
+  refine mass_le_iff.trans <| forall_congr' fun s ↦ imp_congr_right fun _ ↦ ?_
+  rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top,
+    ENNReal.coe_toReal]
 
 /-- Evaluating a unit-comass test bounds the total mass from below. -/
 theorem eNorm_apply_le_mass {s : TestForm I M k}
@@ -263,6 +309,11 @@ theorem localMass_union_of_disjoint [T2Space M] (hU : IsOpen U) (hV : IsOpen V)
 @[simp]
 theorem mass_zero : mass (0 : Current I M k) = 0 := localMass_zero univ
 
+/-- A `k`-current has mass zero when `k` exceeds the dimension. -/
+theorem mass_eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (T : Current I M k) :
+    mass T = 0 := by
+  rw [eq_zero_of_finrank_lt h T, mass_zero]
+
 /-- Local mass is subadditive, including for currents of infinite mass. -/
 theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U :=
   localMass_le_iff.2 fun s hs h₁ ↦ (eNorm_add_le (T s) (S s)).trans <| add_le_add
@@ -270,6 +321,10 @@ theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U
 
 /-- The mass of a sum is bounded by the sum of the masses. -/
 theorem mass_add_le : mass (T + S) ≤ mass T + mass S := localMass_add_le
+
+/-- The sum of two currents of finite mass has finite mass. -/
+theorem mass_add_ne_top (hT : mass T ≠ ⊤) (hS : mass S ≠ ⊤) : mass (T + S) ≠ ⊤ :=
+  ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hT, hS⟩) mass_add_le
 
 /-- Local mass is homogeneous under arbitrary real scalars. -/
 @[simp]
@@ -279,6 +334,11 @@ theorem localMass_smul (a : ℝ) : localMass (a • T) U = ‖a‖ₑ * localMas
 /-- Mass is homogeneous under real scalar multiplication. -/
 @[simp]
 theorem mass_smul (a : ℝ) : mass (a • T) = ‖a‖ₑ * mass T := localMass_smul a
+
+/-- A real multiple of a current of finite mass has finite mass. -/
+theorem mass_smul_ne_top (hT : mass T ≠ ⊤) (a : ℝ) : mass (a • T) ≠ ⊤ := by
+  rw [mass_smul]
+  exact ENNReal.mul_ne_top eNorm_ne_top hT
 
 /-- An integer multiplicity scales local mass by its absolute value. -/
 @[simp]
@@ -311,30 +371,30 @@ theorem mass_sub_le : mass (T - S) ≤ mass T + mass S := by
 `c` times the local mass, including when the local mass is infinite. -/
 theorem eNorm_apply_le_localMass_mul {s : TestForm I M k} (hs : closure {x | s x ≠ 0} ⊆ U)
     {c : ℝ≥0} (hc : ∀ x, ‖TestForm.formEquiv s x‖ ≤ c) : ‖T s‖ₑ ≤ localMass T U * c := by
-  obtain rfl | hc₀ := eq_zero_or_pos c
-  · have hz : s = 0 := by
-      apply TestForm.formEquiv.injective
-      rw [TestForm.formEquiv.map_zero]
-      apply BundleTest.ext
-      intro x
-      rw [BundleTest.zero_apply]
-      exact (norm_le_zero_iff (a := TestForm.formEquiv s x)).mp (hc x)
-    rw [hz, map_zero, eNorm_zero]
-    exact zero_le
-  have hc' : 0 < (c : ℝ) := hc₀
-  have hb (x : M) : ‖TestForm.formEquiv ((c : ℝ)⁻¹ • s) x‖ ≤ 1 := by
-    rw [TestForm.formEquiv.map_smul, BundleTest.smul_apply,
-      norm_smul_of_nonneg (inv_nonneg.2 hc'.le) (TestForm.formEquiv s x),
-      inv_mul_le_one₀ hc']
-    exact hc x
-  have h := eNorm_apply_le_localMass (T := T)
-    ((BundleTest.tsupport_smul_subset _ s).trans hs) hb
-  have heq : (c : ℝ) • ((c : ℝ)⁻¹ • s) = s := smul_inv_smul₀ hc'.ne' s
+  obtain ⟨s', h₁, hs', rfl⟩ := TestForm.exists_eq_smul_of_forall_norm_formEquiv_le hc
   calc
-    ‖T s‖ₑ = ‖(c : ℝ)‖ₑ * ‖T ((c : ℝ)⁻¹ • s)‖ₑ := by
-      rw [← eNorm_smul, ← map_smul, heq]
-    _ ≤ ‖(c : ℝ)‖ₑ * localMass T U := by gcongr
-    _ = localMass T U * c := by simp [mul_comm]
+    ‖T ((c : ℝ) • s')‖ₑ = ‖T s'‖ₑ * c := by
+      rw [map_smul, eNorm_smul, mul_comm]
+      simp
+    _ ≤ localMass T U * c := by
+      gcongr
+      exact eNorm_apply_le_localMass (hs'.trans hs) h₁
+
+/-- **Order-zero operators and local mass.** If `S s = T (L s)` for a map `L` of test forms that
+does not enlarge supports and satisfies `‖L s‖ ≤ g ‖s‖` pointwise with `g ≤ c` on `U`, then the
+local mass of `S` on `U` is at most `c` times that of `T`. -/
+theorem localMass_le_mul_of_apply_eq {j : ℕ} {S : Current I M j}
+    {L : TestForm I M j → TestForm I M k} (hS : ∀ s, S s = T (L s))
+    (hLs : ∀ s, closure {x | L s x ≠ 0} ⊆ closure {x | s x ≠ 0}) {g : M → ℝ}
+    (hL : ∀ s x, ‖TestForm.formEquiv (L s) x‖ ≤ g x * ‖TestForm.formEquiv s x‖) {c : ℝ≥0}
+    (hgc : ∀ x ∈ U, g x ≤ c) : localMass S U ≤ localMass T U * c := by
+  refine localMass_le_iff.2 fun s hs h₁ ↦ ?_
+  rw [hS]
+  refine eNorm_apply_le_localMass_mul ((hLs s).trans hs) fun x ↦ (hL s x).trans ?_
+  by_cases hx : x ∈ U
+  · simpa using mul_le_mul (hgc x hx) (h₁ x) (by positivity) c.coe_nonneg
+  · rw [TestForm.norm_formEquiv_eq_zero (not_not.1 fun h ↦ hx (hs (subset_closure h))), mul_zero]
+    exact c.coe_nonneg
 
 /-- A uniform comass bound times the total mass bounds the evaluation of a test form. -/
 theorem eNorm_apply_le_mass_mul {s : TestForm I M k} {c : ℝ≥0}

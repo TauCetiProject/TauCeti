@@ -9,10 +9,12 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.Coordinates
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import Mathlib.Topology.Sets.Opens
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Topology.MetricSpace.Annulus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Complex.Isometry
@@ -43,14 +45,20 @@ side times its one-dimensional integral (`Complex.setLIntegral_reProdIm_comp_re`
 Splitting complex vectors into real and imaginary blocks preserves product volume, using
 Mathlib's `Complex.volume_preserving_equiv_real_prod` coordinatewise and
 `PiLp.volume_preserving_toLp` for the Euclidean volume normalization.
-The real coordinates `(x, y) ↦ x + y i` of the plane preserve area
-(`Complex.measurePreserving_equivRealProdCLM_symm`), so integrals over preimages under them are
-integrals over the plane (`Complex.setIntegral_preimage_equivRealProdCLM_symm`). Since the disc
-`|w| ≤ r`, read in the real coordinates, lies in the square `‖z‖ ≤ r`, the integral of a
-nonnegative function over the disc is at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
-(`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`).
-Multiplication by a complex number of modulus one is a rotation, so it preserves integrals
-(`Complex.integral_comp_mul_left_of_norm_eq_one`).
+The coordinates `z ↦ (Re z, Im z)` of the plane and their inverse `(x, y) ↦ x + y i` preserve area
+(`Complex.measurePreserving_equivRealProdCLM`, `Complex.measurePreserving_equivRealProdCLM_symm`),
+so integrals over preimages under the real coordinates are integrals over the plane
+(`Complex.setIntegral_preimage_equivRealProdCLM_symm`). Since the disc `|w| ≤ r`, read in the
+real coordinates, lies in the square `‖z‖ ≤ r`, the integral of a nonnegative function over the
+disc is at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
+(`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`). Likewise a function integrable on
+the square `‖z - z₀‖ < R`, read in the complex coordinate, is integrable on the disc of radius `R`
+about the point with real coordinates `z₀` (`TauCeti.integrableOn_comp_equivRealProdCLM_ball`).
+If `a ≤ |w - w₀| - 2r` and `|w - w₀| + 2r ≤ b`, the integral of a nonnegative integrable function
+over the sup-norm ball of radius `r` about the real coordinates of `w` is at most its integral over
+the annulus `a ≤ |z - w₀| ≤ b` (`TauCeti.setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le`).
+Reflection across the imaginary axis transports integrability and integrals along preimages
+(`Complex.integrableOn_comp_negConj_preimage`, `Complex.setIntegral_preimage_negConj`).
 -/
 
 public section
@@ -65,6 +73,23 @@ theorem MeasurableSet.reProdIm {s t : Set ℝ} (hs : MeasurableSet s) (ht : Meas
   exact (Complex.continuous_re.measurable hs).inter (Complex.continuous_im.measurable ht)
 
 namespace Complex
+
+/-- Reflection across the imaginary axis preserves integrability on the preimage of a set. -/
+theorem integrableOn_comp_negConj_preimage {E : Type*} [NormedAddCommGroup E]
+    (g : ℂ → E) (s : Set ℂ) :
+    IntegrableOn (fun z ↦ g (-starRingEnd ℂ z)) ((negConjLIE : ℂ → ℂ) ⁻¹' s) ↔
+      IntegrableOn g s := by
+  simpa only [Function.comp_def, negConjLIE_apply] using
+    negConjLIE.measurePreserving.integrableOn_comp_preimage
+      negConjLIE.toHomeomorph.measurableEmbedding (f := g) (s := s)
+
+/-- A set integral over the reflected preimage of a set equals the original set integral. -/
+theorem setIntegral_preimage_negConj {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℂ → E) (s : Set ℂ) :
+    ∫ z in (negConjLIE : ℂ → ℂ) ⁻¹' s, g (-starRingEnd ℂ z) = ∫ z in s, g z := by
+  simpa only [Function.comp_def, negConjLIE_apply] using
+    negConjLIE.measurePreserving.setIntegral_preimage_emb
+      negConjLIE.toHomeomorph.measurableEmbedding g s
 
 /-- Mathlib's measurable equivalence `ℂ ≃ᵐ ℝ × ℝ`, along which `volume` is preserved, is the map
 `equivRealProdCLM`. -/
@@ -190,6 +215,13 @@ theorem measurePreserving_coordinateSwapCLE :
   exact Complex.volume_preserving_equiv_real_prod.symm.comp
     (Measure.measurePreserving_swap.comp Complex.volume_preserving_equiv_real_prod)
 
+/-- The coordinates `z ↦ (Re z, Im z)` of the plane preserve area: as a map, the continuous linear
+equivalence `Complex.equivRealProdCLM` is the measurable equivalence
+`Complex.measurableEquivRealProd`. -/
+theorem measurePreserving_equivRealProdCLM :
+    MeasurePreserving (equivRealProdCLM : ℂ → ℝ × ℝ) volume volume :=
+  coe_measurableEquivRealProd_eq_equivRealProdCLM ▸ volume_preserving_equiv_real_prod
+
 /-- The real coordinates `(x, y) ↦ x + y i` of the plane preserve area: as a map, the inverse of
 the continuous linear equivalence `Complex.equivRealProdCLM` is the inverse of the measurable
 equivalence `Complex.measurableEquivRealProd`. -/
@@ -236,14 +268,6 @@ theorem setLIntegral_reProdIm_comp_im (s t : Set ℝ) {F : ℝ → ℝ≥0∞} (
   rw [← h2, ← h]
   rfl
 
-/-- Multiplication by a complex number of modulus one preserves Lebesgue measure on `ℂ`, so it
-does not change integrals. -/
-theorem integral_comp_mul_left_of_norm_eq_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {c : ℂ} (hc : ‖c‖ = 1) (g : ℂ → E) :
-    ∫ z, g (c * z) = ∫ z, g z := by
-  set a : Circle := ⟨c, by simpa [Submonoid.unitSphere] using hc⟩
-  simpa only [rotation_apply] using MeasureTheory.integral_comp (rotation a) g
-
 end Complex
 
 namespace TauCeti
@@ -260,6 +284,40 @@ theorem setIntegral_setOf_norm_equivRealProdCLM_symm_le_le {μ : Measure (ℝ ×
   setIntegral_mono_set hf hf0 (Filter.Eventually.of_forall fun _ hz ↦
     Metric.closedBall_subset_closedBall hrs
       (setOf_norm_equivRealProdCLM_symm_le_subset_closedBall r hz))
+
+/-- A function integrable on the sup-norm ball `B_R(z₀)` of `ℝ × ℝ`, read in the complex
+coordinate, is integrable on the disc of radius `R` about the complex coordinate of `z₀`, which
+lies in that ball. -/
+theorem integrableOn_comp_equivRealProdCLM_ball {E : Type*} [NormedAddCommGroup E]
+    {ρ : ℝ × ℝ → E} {z₀ : ℝ × ℝ} {R : ℝ} (hρ : IntegrableOn ρ (Metric.ball z₀ R)) :
+    IntegrableOn (fun w ↦ ρ (Complex.equivRealProdCLM w))
+      (Metric.ball (Complex.equivRealProdCLM.symm z₀) R) :=
+  ((Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
+    Complex.measurableEquivRealProd.measurableEmbedding).2 hρ).mono_set
+      (mapsTo_equivRealProdCLM_ball z₀ R)
+
+/-- If `a ≤ |w - w₀| - 2r` and `|w - w₀| + 2r ≤ b`, the integral of a function `f`, integrable and
+nonnegative on the annulus `A : a ≤ |z - w₀| ≤ b` read in the real coordinates, over the sup-norm
+ball of radius `r` about the real coordinates of `w` is at most its integral over `A`: the ball lies
+in `A`. -/
+theorem setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le {f : ℝ × ℝ → ℝ} {w₀ w : ℂ}
+    {r a b : ℝ} (ha : a ≤ ‖w - w₀‖ - 2 * r) (hb : ‖w - w₀‖ + 2 * r ≤ b)
+    (hf : IntegrableOn f
+      (Complex.equivRealProdCLM.symm ⁻¹' {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b}))
+    (hf0 : ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b},
+      0 ≤ f z) :
+    ∫ z in Metric.ball (Complex.equivRealProdCLM w) r, f z ≤
+      ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b}, f (Complex.equivRealProdCLM z) := by
+  have hAm : MeasurableSet
+      (Complex.equivRealProdCLM.symm ⁻¹' {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b}) :=
+    (isCompact_setOf_le_norm_sub_le w₀ a b).isClosed.measurableSet.preimage
+      Complex.equivRealProdCLM.symm.continuous.measurable
+  rw [← Complex.setIntegral_preimage_equivRealProdCLM_symm]
+  exact setIntegral_mono_set hf ((ae_restrict_iff' hAm).2 (Filter.Eventually.of_forall hf0))
+    (Filter.Eventually.of_forall fun z hz ↦ by
+      obtain ⟨h₁, h₂⟩ := closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le w₀ w r
+        (Metric.ball_subset_closedBall hz)
+      exact ⟨ha.trans h₁, h₂.trans hb⟩)
 
 /-- The half-disc `Ω ∩ {0 ≤ im}` and its interior `Ω ∩ {0 < im}` agree up to a null set: they
 differ by a subset of the real axis. So the half-disc and its interior carry the same restricted
@@ -313,5 +371,37 @@ theorem volume_preserving_complexToRealPi {ι : Type*} [Fintype ι] :
     (volume_preserving_complexToRealEuclidean (ι := ι)) using 1
   ext z k
   simp
+
+/-- The real coordinates `(x, y) ↦ (xᵢ + yᵢ i)ᵢ` of `ℂⁿ`, from the product of two real Euclidean
+spaces. -/
+noncomputable def euclideanReImEquiv (n : ℕ) :
+    (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ≃L[ℝ] (Fin n → ℂ) :=
+  ((EuclideanSpace.equiv (Fin n) ℝ).prodCongr (EuclideanSpace.equiv (Fin n) ℝ)).trans
+    ((show ((Fin n → ℝ) × (Fin n → ℝ)) ≃ₗ[ℝ] (Fin n → ℝ × ℝ) from
+      { (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm.toEquiv with
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl }).toContinuousLinearEquiv.trans
+      (ContinuousLinearEquiv.piCongrRight fun _ ↦ Complex.equivRealProdCLM.symm))
+
+@[simp]
+theorem euclideanReImEquiv_apply (n : ℕ)
+    (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    euclideanReImEquiv n p i = ⟨p.1 i, p.2 i⟩ := (rfl)
+
+@[simp]
+theorem euclideanReImEquiv_symm_apply_fst (n : ℕ) (z : Fin n → ℂ) (i : Fin n) :
+    ((euclideanReImEquiv n).symm z).1 i = (z i).re := (rfl)
+
+@[simp]
+theorem euclideanReImEquiv_symm_apply_snd (n : ℕ) (z : Fin n → ℂ) (i : Fin n) :
+    ((euclideanReImEquiv n).symm z).2 i = (z i).im := (rfl)
+
+/-- The real coordinates `TauCeti.euclideanReImEquiv` preserve volume. -/
+theorem measurePreserving_euclideanReImEquiv (n : ℕ) :
+    MeasurePreserving (euclideanReImEquiv n) volume volume := by
+  have h₁ := (PiLp.volume_preserving_ofLp (Fin n)).prod (PiLp.volume_preserving_ofLp (Fin n))
+  have h₂ := (volume_measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm
+  have h₃ := volume_preserving_pi fun _ : Fin n ↦ Complex.measurePreserving_equivRealProdCLM_symm
+  exact h₃.comp (h₂.comp h₁)
 
 end TauCeti

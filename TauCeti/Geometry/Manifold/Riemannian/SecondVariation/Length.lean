@@ -108,23 +108,6 @@ variable
 
 /-! ### The second transverse derivative of the speed -/
 
-omit [T2Space M] in
-/-- The squared speed `s ↦ ‖∂_t F (s, t)‖²` is differentiable at every `q` where the family is
-`C²` at `(q, t)`. -/
-private theorem differentiableAt_norm_sq_curveVelocity {q t : ℝ}
-    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (q, t)) :
-    DifferentiableAt ℝ (fun s ↦ ‖curveVelocity I (F s) t‖ ^ 2) q := by
-  have hshift : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F (q + z.1) z.2) (0, t) :=
-    hF.comp_of_eq (contMDiff_iff_contDiff.mpr
-      ((contDiff_const.add contDiff_fst).prodMk contDiff_snd)).contMDiffAt (by simp)
-  have hd : DifferentiableAt ℝ (fun s ↦ ‖curveVelocity I (F (q + s)) t‖ ^ 2) 0 :=
-    (hasDerivAt_norm_sq_curveVelocity (F := fun s ↦ F (q + s)) hshift).differentiableAt
-  have h := (differentiableAt_comp_sub_const (f := fun s ↦ ‖curveVelocity I (F (q + s)) t‖ ^ 2)
-    (a := q) (b := q)).2 (by rwa [sub_self])
-  refine h.congr_of_eventuallyEq (Eventually.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [add_sub_cancel]
-
 /-- **The second transverse derivative of the speed.** At a parameter `t` where the family is `C³`
 and the central curve `γ = F 0` has nonzero velocity, the derivative at `s = 0` of
 `s ↦ d/ds ‖∂_t F (s, t)‖` is
@@ -156,11 +139,12 @@ theorem hasDerivAt_deriv_norm_curveVelocity {t : ℝ}
   have hderiv : deriv (fun s ↦ ‖curveVelocity I (F s) t‖) =ᶠ[𝓝 0]
       fun q ↦ deriv g q / (2 * ‖curveVelocity I (F q) t‖) := by
     filter_upwards [hnear, hne] with q hq hqne
-    have h := (differentiableAt_norm_sq_curveVelocity hq).hasDerivAt.sqrt
+    have h := (hasDerivAt_norm_sq_curveVelocity hq).differentiableAt.hasDerivAt.sqrt
       (pow_ne_zero 2 hqne)
     simp only [Real.sqrt_sq (norm_nonneg _)] at h
     exact h.deriv
   have hg' := (hasDerivAt_norm_sq_curveVelocity hF2).deriv
+  rw [← variationField_def] at hg'
   refine ((HasDerivAt.div (hasDerivAt_deriv_norm_sq_curveVelocity hF) (hnorm.const_mul 2)
     (mul_ne_zero two_ne_zero (norm_ne_zero_iff.2 hγ))).congr_of_eventuallyEq hderiv).congr_deriv ?_
   rw [hg']

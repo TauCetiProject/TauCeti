@@ -245,6 +245,12 @@ private theorem monodromy_fixedBasisRep (j : Fin 2 ⊕ (Bool × Fin 6)) :
     rw [Equiv.Perm.monodromy_sumCongr_inr]
     exact monodromy_root_eq_one negative (representative o)
 
+/-- `TauCeti.D4Triality.orbitSign` as a unit. -/
+private def orbitSignUnit : Fin 6 → ℤˣ := ![1, 1, -1, 1, -1, 1]
+
+private theorem coe_orbitSignUnit (o : Fin 6) : (orbitSignUnit o : ℤ) = orbitSign o := by
+  decide +revert
+
 /-- **The concrete fourteen-element integral basis of the `D₄` triality fixed Lie subring**,
 sending `.inl k` to the Cartan orbit sum `invariantCartan k` (`k : Fin 2`) and
 `.inr (negative, o)` to the signed root orbit sum `invariantRoot negative o`
@@ -258,7 +264,8 @@ noncomputable def fixedBasis :
     (ShellLieAlgebra.reindex_basis trialityPermD4 reindex_cartanMatrix)
     fixedBasisRep existsUnique_sameCycle_fixedBasisRep).reindex
     (Equiv.subtypeUnivEquiv monodromy_fixedBasisRep)).map
-    (LinearEquiv.ofEq _ _ toSubmodule_fixedSubalgebra.symm)
+    (LinearEquiv.ofEq _ _ toSubmodule_fixedSubalgebra.symm) |>.unitsSMul
+    (Sum.elim 1 fun p ↦ orbitSignUnit p.2)
 
 private theorem coe_ofEq_toSubmodule_fixedSubalgebra_symm
     (v : trialityLieEquiv.toLieHom.fixedSubalgebra) :
@@ -273,17 +280,19 @@ private theorem coe_ofEq_toSubmodule_fixedSubalgebra_symm
 theorem fixedBasis_repr_inl (v : trialityLieEquiv.toLieHom.fixedSubalgebra) (k : Fin 2) :
     fixedBasis.repr v (.inl k) =
       (ShellLieAlgebra.basis (CartanMatrix.D 4)).repr v (.inl (vertexRepresentative k)) := by
-  simp [fixedBasis, fixedBasisRep, coe_ofEq_toSubmodule_fixedSubalgebra_symm v]
+  simp [fixedBasis, fixedBasisRep, coe_ofEq_toSubmodule_fixedSubalgebra_symm v,
+    Module.Basis.repr_unitsSMul]
 
-/-- Coordinate of a fixed vector at signed root orbit `(negative, o)` is its ambient root
-coordinate at `root negative (representative o)`. -/
+/-- Coordinate of a fixed vector at signed root orbit `(negative, o)` is `orbitSign o` times its
+ambient root coordinate at `root negative (representative o)`. -/
 @[simp]
 theorem fixedBasis_repr_inr (v : trialityLieEquiv.toLieHom.fixedSubalgebra)
     (negative : Bool) (o : Fin 6) :
     fixedBasis.repr v (.inr (negative, o)) =
-      (ShellLieAlgebra.basis (CartanMatrix.D 4)).repr v
+      orbitSign o * (ShellLieAlgebra.basis (CartanMatrix.D 4)).repr v
         (.inr (root negative (representative o))) := by
-  simp [fixedBasis, fixedBasisRep, coe_ofEq_toSubmodule_fixedSubalgebra_symm v]
+  simp [fixedBasis, fixedBasisRep, coe_ofEq_toSubmodule_fixedSubalgebra_symm v,
+    Module.Basis.repr_unitsSMul, Units.smul_def, coe_orbitSignUnit]
 
 @[simp]
 theorem coe_fixedBasis_inl (k : Fin 2) :
@@ -313,6 +322,7 @@ theorem coe_fixedBasis_inr (negative : Bool) (o : Fin 6) :
   · rw [fixedBasis_repr_inr]
     simp only [Sum.inr.injEq, Prod.mk.injEq, basis_repr_invariantRoot, orbit_representative,
       orbitCoeff_representative, eq_comm (a := o')]
+    split_ifs <;> simp_all
 
 /-- The integral fixed Lie subring of `D₄` triality has rank `14`. -/
 theorem finrank_fixedSubalgebra :

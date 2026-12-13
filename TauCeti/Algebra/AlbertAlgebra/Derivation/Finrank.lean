@@ -41,8 +41,8 @@ octonion `a` in the `j`-th off-diagonal slot. The count runs through the linear 
   `f_{i+2} (conj (x y)) = conj (f_i x * y + x * f_{i+1} y)`.
   These force `f₀` to determine the derivation: if `f₀ = 0`, then `f₁` and `f₂` are multiplications
   by an octonion in the nucleus of `𝕆`, which is a scalar
-  (`TauCeti.Octonion.exists_eq_smul_one_of_forall_mul_mul_eq`), and that scalar vanishes. Conversely
-  the derivations `⁅L_{F₀(a)}, L_{F₀(b)}⁆` act on the slot `0` by the skew maps
+  (`TauCeti.Octonion.forall_mul_mul_eq_iff_exists_eq_smul_one`), and that scalar vanishes.
+  Conversely the derivations `⁅L_{F₀(a)}, L_{F₀(b)}⁆` act on the slot `0` by the skew maps
   `c ↦ β(b, c) a - β(a, c) b`. In a basis `eₚ` of `𝕆` and the `β`-dual basis
   (`TauCeti.Octonion.nondegenerate_associated_normQuadraticForm`) the entries `β(f₀ eₚ, e_q)` with
   `p < q` are therefore coordinates on the kernel, identifying it with `R^28`.
@@ -271,7 +271,7 @@ private theorem eq_zero_of_slotMap_zero (hD : frameMap R D = 0) (h0 : slotMap D 
     have h := r₀ x 1
     rw [mul_one, hf₂, mul_one, mul_neg, ← sub_eq_add_neg, sub_eq_zero] at h
     exact h
-  obtain ⟨r, hr⟩ := Octonion.exists_eq_smul_one_of_forall_mul_mul_eq (c := c) fun x y => by
+  obtain ⟨r, hr⟩ := Octonion.forall_mul_mul_eq_iff_exists_eq_smul_one (c := c) |>.mp fun x y => by
     have h := r₀ x y
     rwa [hf₁, hf₂, mul_neg, ← sub_eq_add_neg, sub_eq_zero] at h
   -- The slot actions are skew, so the scalar `r` vanishes.

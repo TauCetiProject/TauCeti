@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Unitization
 import Mathlib.Tactic.FinCases
+import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 import TauCeti.Algebra.Algebra.Unitization
 
 /-!
@@ -22,11 +23,20 @@ approximate factorization `φ ≈ β ∘ α` through `M_n`, the unital extension
 direct sum of matrix algebras. In particular the unitization of a nuclear C⋆-algebra is nuclear
 (`TauCeti.CStarAlgebra.isNuclear_unitization`).
 
+Conversely, a C⋆-algebra with nuclear unitization is nuclear
+(`TauCeti.CStarAlgebra.IsNuclear.of_unitization`). Along an increasing approximate unit `e`, the
+composites `A → A⁺¹ → A` of the inclusion, a nuclear approximation of the identity of `A⁺¹` and
+the contractive completely positive compression `x ↦ e⋆ x e`
+(`CompletelyPositiveMap.unitizationCompression`) are nuclear contractions converging pointwise to
+the identity of `A`.
+
 ## Main declarations
 
 * `CompletelyPositiveMap.IsNuclearContraction.unitization`: the unital extension of a nuclear
   contraction is a nuclear contraction.
 * `TauCeti.CStarAlgebra.isNuclear_unitization`: `A⁺¹` is nuclear when `A` is.
+* `TauCeti.CStarAlgebra.IsNuclear.of_unitization`, `TauCeti.CStarAlgebra.isNuclear_unitization_iff`:
+  `A` is nuclear iff `A⁺¹` is.
 
 ## References
 
@@ -114,5 +124,32 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 of `A` is the identity of `A⁺¹`. -/
 instance isNuclear_unitization [IsNuclear A] : IsNuclear A⁺¹ :=
   ⟨by simpa using (IsNuclear.isNuclearContraction_id (A := A)).unitization⟩
+
+open CompletelyPositiveMap in
+/-- **A C⋆-algebra with nuclear unitization is nuclear.** For `e` in an increasing approximate
+unit, the composite `A → A⁺¹ → A` of the inclusion and the compression `x ↦ e x e` is a nuclear
+contraction, since the identity of `A⁺¹` is, and it converges pointwise to the identity of `A`. -/
+theorem IsNuclear.of_unitization [IsNuclear A⁺¹] : IsNuclear A := by
+  refine ⟨IsNuclearContraction.of_forall_exists fun F ε hε ↦ ?_⟩
+  have hl := _root_.CStarAlgebra.increasingApproximateUnit A
+  have := hl.neBot
+  have hF : ∀ᶠ e in _root_.CStarAlgebra.approximateUnit A, ∀ a ∈ F, dist (e * a * e) a < ε :=
+    (Filter.eventually_all_finset F).2 fun a _ ↦
+      (hl.tendsto_mul_self a).eventually (Metric.ball_mem_nhds a hε)
+  obtain ⟨e, he0, he1, hF⟩ := (hl.eventually_nonneg.and (hl.eventually_norm.and hF)).exists
+  let ι : A →CP A⁺¹ := CompletelyPositiveMap.ofClass
+    (Unitization.inrNonUnitalStarAlgHom ℂ A)
+  refine ⟨(unitizationCompression e).comp ((CompletelyPositiveMap.id A⁺¹).comp ι), ?_,
+    fun a ha ↦ ?_⟩
+  · exact (IsNuclear.isNuclearContraction_id.comp_right ι fun a ↦
+      (Unitization.norm_inr (𝕜 := ℂ) a).le).comp_left _
+      (norm_unitizationCompression_apply_le he1)
+  · have h := hF a ha
+    rw [dist_eq_norm] at h
+    simpa [ι, (IsSelfAdjoint.of_nonneg he0).star_eq] using h
+
+/-- A C⋆-algebra is nuclear iff its unitization is. -/
+theorem isNuclear_unitization_iff : IsNuclear A⁺¹ ↔ IsNuclear A :=
+  ⟨fun _ ↦ .of_unitization, fun _ ↦ inferInstance⟩
 
 end TauCeti.CStarAlgebra

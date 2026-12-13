@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Coefficients of finite products of power series
@@ -36,6 +37,8 @@ in degree `m + 1` is `coeff m q - a * coeff (m + 1) q`, and its constant coeffic
 
 Factors congruent to `1` modulo `X ^ (n + 1)` do not change the coefficient of degree `n`.
 This also gives a finite-cutoff formula for products with many such factors.
+When every factor is congruent to `1` modulo `X ^ n` with `n ≠ 0`, the coefficient of degree
+`n` of the product is the sum of those of the factors.
 
 Substituting `t = 1 - X` into `(1 - t ^ d) / (1 - t) = ∑_{j < d} t ^ j` gives a series with constant
 coefficient `d` and twice its linear coefficient `-d (d - 1)`, which computes twice the linear
@@ -51,8 +54,17 @@ commutative ring.
   of the linear coefficient of one factor times the constant coefficients of the others.
 * `PowerSeries.coeff_succ_X_sub_C_mul` and `PowerSeries.coeff_zero_X_sub_C_mul`: the coefficients
   of `(X - a) * q`.
+* `PowerSeries.X_pow_dvd_prod_sub_one`: a finite product of factors congruent to `1` modulo
+  `X ^ n` is congruent to `1` modulo `X ^ n`.
 * `PowerSeries.coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one`: factors congruent to `1` modulo
   `X ^ (n + 1)` do not affect the `n`-th coefficient of a finite product.
+* `PowerSeries.coeff_prod_of_X_pow_dvd_sub_one`: when every factor is congruent to `1` modulo
+  `X ^ n`, `n ≠ 0`, the `n`-th coefficient of a finite product is the sum of those of the factors.
+* `PowerSeries.coeff_prod_one_sub_C_mul_X_pow_eq`: factors `1 - a X ^ e i` with `n < e i` do not
+  affect the `n`-th coefficient of a finite product.
+* `PowerSeries.prodOneSubCMulXPow`: the finite product of Euler denominators, with constant
+  coefficient one and positive coefficients computed by `PowerSeries.coeff_prodOneSubCMulXPow`
+  using the cutoff recursion `PowerSeries.prodOneSubCMulXPow_succ`.
 * `PowerSeries.coeff_mul_prod_one_add_X_pow_of_lt`: multiplying by a finite product of factors
   `1 + X ^ d i` with `k < d i` does not change the `k`-th coefficient.
 * `PowerSeries.coeff_prod_sum_type`: the coefficients of a product over `σ ⊕ τ` of mapped factors
@@ -173,19 +185,100 @@ section CommRing
 
 variable {R : Type*} [CommRing R] {ι : Type*}
 
+/-- A finite product of power series congruent to `1` modulo `X ^ n` is congruent to `1` modulo
+`X ^ n`. -/
+theorem X_pow_dvd_prod_sub_one {s : Finset ι} {g : ι → R⟦X⟧} {n : ℕ}
+    (h : ∀ i ∈ s, X ^ n ∣ g i - 1) : X ^ n ∣ ∏ i ∈ s, g i - 1 := by
+  refine prod_induction g (fun a ↦ X ^ n ∣ a - 1) (fun a b ha hb ↦ ?_) (by simp) h
+  have := dvd_add (dvd_mul_of_dvd_right hb a) ha
+  rwa [mul_sub_one, sub_add_sub_cancel] at this
+
 /-- **Finite cutoff.** Factors congruent to `1` modulo `X ^ (n + 1)` do not change the `n`-th
 coefficient of a finite product. -/
 theorem coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one [DecidableEq ι] {s t : Finset ι}
     (hts : t ⊆ s) {g : ι → R⟦X⟧} {n : ℕ} (h : ∀ i ∈ s \ t, X ^ (n + 1) ∣ g i - 1) :
     coeff n (∏ i ∈ s, g i) = coeff n (∏ i ∈ t, g i) := by
-  have hdvd : X ^ (n + 1) ∣ ∏ i ∈ s \ t, g i - 1 := by
-    refine prod_induction g (fun a ↦ X ^ (n + 1) ∣ a - 1) (fun a b ha hb ↦ ?_) (by simp) h
-    have := dvd_add (dvd_mul_of_dvd_right hb a) ha
-    rwa [mul_sub_one, sub_add_sub_cancel] at this
-  obtain ⟨q, hq⟩ := hdvd
+  obtain ⟨q, hq⟩ := X_pow_dvd_prod_sub_one h
   rw [← prod_sdiff hts, sub_eq_iff_eq_add.1 hq, add_mul, one_mul, map_add, mul_assoc,
     coeff_X_pow_mul']
   simp
+
+/-- **Congruent factors add up.** If every factor of a finite product is congruent to `1` modulo
+`X ^ n` with `n ≠ 0`, the `n`-th coefficient of the product is the sum of the `n`-th coefficients
+of the factors. -/
+theorem coeff_prod_of_X_pow_dvd_sub_one {s : Finset ι} {g : ι → R⟦X⟧} {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ i ∈ s, X ^ n ∣ g i - 1) :
+    coeff n (∏ i ∈ s, g i) = ∑ i ∈ s, coeff n (g i) := by
+  obtain ⟨f, hf⟩ := Finset.sq_dvd_prod_sub_one_sub_sum_add_card s h
+  have hc := congrArg (coeff n) hf
+  rw [← pow_mul, mul_two, coeff_X_pow_mul', ← map_natCast (C (R := R)), map_add, coeff_C] at hc
+  simpa [coeff_one, hn, sub_eq_zero] using hc
+
+/-- Factors `1 - a X ^ e i` with `n < e i` do not change the `n`-th coefficient of a finite product
+of such factors. -/
+theorem coeff_prod_one_sub_C_mul_X_pow_eq [DecidableEq ι] (a : R) (e : ι → ℕ) {n : ℕ}
+    {s t : Finset ι} (hts : t ⊆ s) (h : ∀ i ∈ s \ t, n < e i) :
+    coeff n (∏ i ∈ s, (1 - C a * X ^ e i)) = coeff n (∏ i ∈ t, (1 - C a * X ^ e i)) := by
+  refine coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hts fun i hi ↦ ?_
+  rw [sub_sub_cancel_left, dvd_neg]
+  exact (pow_dvd_pow X (h i hi)).mul_left _
+
+/-- The product of the Euler denominators `1 - C (a d) * X ^ d` for `1 ≤ d ≤ N`. -/
+noncomputable def prodOneSubCMulXPow (N : ℕ) (a : ℕ → R) : R⟦X⟧ :=
+  ∏ d ∈ Ioc 0 N, (1 - C (a d) * X ^ d)
+
+/-- The finite Euler denominator product is the product over the positive indices up to `N`. -/
+theorem prodOneSubCMulXPow_eq_prod (N : ℕ) (a : ℕ → R) :
+    prodOneSubCMulXPow N a = ∏ d ∈ Ioc 0 N, (1 - C (a d) * X ^ d) := by
+  rw [prodOneSubCMulXPow]
+
+/-- At cutoff zero the Euler denominator product is empty. -/
+@[simp] theorem prodOneSubCMulXPow_zero (a : ℕ → R) : prodOneSubCMulXPow 0 a = 1 := by
+  rw [prodOneSubCMulXPow_eq_prod, Ioc_self, prod_empty]
+
+/-- Increasing the cutoff appends the Euler denominator at the new index. -/
+theorem prodOneSubCMulXPow_succ (n : ℕ) (a : ℕ → R) :
+    prodOneSubCMulXPow (n + 1) a =
+      (1 - C (a (n + 1)) * X ^ (n + 1)) * prodOneSubCMulXPow n a := by
+  simp only [prodOneSubCMulXPow_eq_prod, prod_Ioc_succ_top (Nat.zero_le n), mul_comm]
+
+-- Prefer specialized simp rules, such as the constant coefficient computation below.
+/-- Mapping a finite Euler denominator product sends each denominator through the map. -/
+@[simp low] theorem map_prodOneSubCMulXPow {S F : Type*} [CommMonoid S]
+    [FunLike F R⟦X⟧ S] [MonoidHomClass F R⟦X⟧ S] (f : F) (N : ℕ) (a : ℕ → R) :
+    f (prodOneSubCMulXPow N a) = ∏ d ∈ Ioc 0 N, f (1 - C (a d) * X ^ d) := by
+  rw [prodOneSubCMulXPow_eq_prod, map_prod]
+
+/-- The Euler denominator product `prodOneSubCMulXPow N a` has constant coefficient one. -/
+@[simp] theorem constantCoeff_prodOneSubCMulXPow (N : ℕ) (a : ℕ → R) :
+    constantCoeff (prodOneSubCMulXPow N a) = 1 := by
+  rw [map_prodOneSubCMulXPow]
+  exact prod_eq_one fun d hd ↦ by simp [(mem_Ioc.mp hd).1.ne']
+
+/-- At a positive index `n ≤ N`, the coefficient of `prodOneSubCMulXPow N a` is the contribution
+from indices strictly below `n` minus the coordinate `a n`. -/
+theorem coeff_prodOneSubCMulXPow (N n : ℕ) (hn : 0 < n) (hN : n ≤ N) (a : ℕ → R) :
+    coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow (n - 1) a) - a n := by
+  have hc : coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow n a) := by
+    simp only [prodOneSubCMulXPow_eq_prod]
+    apply coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one
+    · exact Ioc_subset_Ioc_right hN
+    · intro d hd
+      have hd' : n + 1 ≤ d := by grind
+      simpa using (pow_dvd_pow (X : R⟦X⟧) hd').mul_left (C (a d))
+  rw [hc]
+  have hprod := prodOneSubCMulXPow_succ (n - 1) a
+  rw [Nat.sub_add_cancel hn] at hprod
+  rw [hprod, sub_mul, map_sub]
+  have hterm : C (a n) * X ^ n * prodOneSubCMulXPow (n - 1) a =
+      (C (a n) * prodOneSubCMulXPow (n - 1) a) * X ^ n := by ac_rfl
+  rw [hterm]
+  simp [coeff_mul_X_pow', coeff_zero_eq_constantCoeff]
+
+/-- The Euler denominator product depends only on the coordinates in `Finset.Ioc 0 N`. -/
+theorem prodOneSubCMulXPow_congr (N : ℕ) {a b : ℕ → R}
+    (h : ∀ d ∈ Ioc 0 N, a d = b d) : prodOneSubCMulXPow N a = prodOneSubCMulXPow N b :=
+  prod_congr rfl fun d hd ↦ by rw [h d hd]
 
 /-- After the substitution `t = 1 - X`, the factor `(1 - t ^ d) / (1 - t) = ∑_{j < d} t ^ j` has
 constant coefficient `d` and twice its linear coefficient is `-d (d - 1)`, so twice the linear

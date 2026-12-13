@@ -64,7 +64,7 @@ private noncomputable def homCokernelDualToTranslate (f : P₁ →ₗ[A] P₀) :
         simp
       map_smul' := fun a n ↦ by
         ext t
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.flip_apply,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.flip_apply,
           BalancedTensorProduct.mk_apply, MatlisDual.smul_apply, RingHom.id_apply,
           LinearEquiv.apply_symm_apply]
         rw [BalancedTensorProduct.balance] }
@@ -94,7 +94,7 @@ private noncomputable def translateToHomCokernelDual (f : P₁ →ₗ[A] P₀) :
     (BalancedTensorProduct.lift
       ((MatlisDual.equivLinearMap k E _).toLinearMap.comp (g.restrictScalars k)).flip
       (fun a t n ↦ by
-        simpa only [LinearMap.flip_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simpa only [LinearMap.flip_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearMap.restrictScalars_apply, MatlisDual.smul_apply] using
           (LinearMap.congr_fun (congrArg (MatlisDual.equivLinearMap k E _) (g.map_smul a n))
             t).symm)).comp

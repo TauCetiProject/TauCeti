@@ -67,7 +67,7 @@ theorem exists_dedekindZetaCoeff_eq_not_isomorphic :
     inferInstance, inferInstance, inferInstance, inferInstance,
     H.dedekindZetaCoeff_fixedField_eq_of_almostConjugate K hac, ⟨fun φ ↦ ?_⟩⟩
   have halg : ↥(IntermediateField.fixedField H) ≃ₐ[ℚ] ↥(IntermediateField.fixedField K) :=
-    AlgEquiv.ofRingEquiv (f := φ) fun q ↦ by
+    AlgEquiv.ofCommutes (e := φ) fun q ↦ by
       simp [eq_ratCast]
   exact hnc ((Subgroup.nonempty_fixedField_algEquiv_iff_exists_map_conj_eq H K).mp ⟨halg⟩)
 

@@ -176,7 +176,7 @@ theorem continuous_of_continuous_trace_of_nondegenerate [ContinuousAdd k]
   have hρ_apply (g : G) : ρ g = Matrix.toLin' (r g : Matrix n n k) := by
     simp [ρ, Matrix.toLin'_apply']
   have hχ : Continuous ρ.character := htr.congr fun g ↦ by
-    simp [Representation.character, hρ_apply, Matrix.trace_toLin'_eq]
+    simp [Representation.character, hρ_apply, Matrix.trace_mulVecLin_eq]
   have hval : Continuous fun g ↦ (r g : Matrix n n k) := continuous_matrix fun i j ↦
     (ρ.continuous_linearMap_apply_of_continuous_character_of_nondegenerate hρ hχ
       (Matrix.entryLinearMap k k i j ∘ₗ LinearMap.toMatrix'.toLinearMap)).congr fun g ↦ by

@@ -172,6 +172,24 @@ theorem HasFDerivAt.antilipschitzWith_of_eventually_dist_le_mul_dist (h : HasFDe
       _ = C * ‖slope (fun t : 𝕜 ↦ f (x + t • v)) 0 t‖ := by rw [hs]; ring
   exact ge_of_tendsto (hslope.norm.const_mul (C : ℝ)) hle
 
+/-- **A lower bound on increments passes to the derivative.** If
+`‖y - x‖ ≤ Λ * ‖f y - f x‖` for all `y` near `x`, then `‖v‖ ≤ Λ * ‖f' v‖` for every vector `v`.
+The constant `Λ` is an arbitrary real number; when `Λ < 0` the hypothesis forces every vector to
+vanish. -/
+theorem HasFDerivAt.norm_le_mul_norm_apply_of_eventually (h : HasFDerivAt f f' x) {Λ : ℝ}
+    (hbound : ∀ᶠ y in 𝓝 x, ‖y - x‖ ≤ Λ * ‖f y - f x‖) (v : E) :
+    ‖v‖ ≤ Λ * ‖f' v‖ := by
+  have hC : ∀ᶠ y in 𝓝 x, dist x y ≤ Λ.toNNReal * dist (f x) (f y) := by
+    filter_upwards [hbound] with y hy
+    rw [dist_comm, dist_eq_norm, dist_comm, dist_eq_norm]
+    exact hy.trans (by gcongr; exact Real.le_coe_toNNReal Λ)
+  have hv := (h.antilipschitzWith_of_eventually_dist_le_mul_dist hC).le_mul_dist v 0
+  rw [dist_zero_right, map_zero, dist_zero_right] at hv
+  rcases le_or_gt 0 Λ with hΛ | hΛ
+  · rwa [Real.coe_toNNReal _ hΛ] at hv
+  · rw [Real.toNNReal_of_nonpos hΛ.le, NNReal.coe_zero, zero_mul, norm_le_zero_iff] at hv
+    simp [hv]
+
 /-- Let `f` be continuous on a compact set `s`, with an antilipschitz derivative within `s` at
 `x`, and let `x` be the only point of `s` with image `f x`. Then
 `dist x y ≤ K * dist (f x) (f y)` for every `y ∈ s`, for some `K`. -/

@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.AlmostSplit.Basic
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.ProjectiveCover
+public import TauCeti.CategoryTheory.Minimal
 
 /-!
 # Right almost split morphisms and simple functors
@@ -235,7 +236,7 @@ exactly when `g` is right almost split and right minimal. -/
 theorem isRepresentableProjectiveCover_radicalFunctorLift_iff [IsLocalRing (End Z)]
     (hg : g ∈ jacobsonRadical Y Z) :
     IsRepresentableProjectiveCover (radicalFunctorLift g hg) ↔
-      IsRightAlmostSplit g ∧ ∀ φ : Y ⟶ Y, φ ≫ g = g → IsIso φ := by
+      IsRightAlmostSplit g ∧ IsRightMinimal g := by
   have hcomp (φ : Y ⟶ Y) :
       preadditiveYoneda.map φ ≫ radicalFunctorLift g hg = radicalFunctorLift g hg ↔ φ ≫ g = g := by
     rw [← cancel_mono (radicalFunctorι Z), Category.assoc, radicalFunctorLift_comp_ι,
@@ -244,10 +245,10 @@ theorem isRepresentableProjectiveCover_radicalFunctorLift_iff [IsLocalRing (End 
   constructor
   · rintro ⟨hepi, hmin⟩
     exact ⟨isRightAlmostSplit_iff_exists_epi_radicalFunctorLift.2 ⟨hg, hepi⟩,
-      fun φ hφ ↦ hmin φ ((hcomp φ).2 hφ)⟩
+      IsRightMinimal.mk fun φ hφ ↦ hmin φ ((hcomp φ).2 hφ)⟩
   · rintro ⟨hrs, hmin⟩
     obtain ⟨_, hepi⟩ := isRightAlmostSplit_iff_exists_epi_radicalFunctorLift.1 hrs
-    exact ⟨hepi, fun φ hφ ↦ hmin φ ((hcomp φ).1 hφ)⟩
+    exact ⟨hepi, fun φ hφ ↦ hmin.isIso φ ((hcomp φ).1 hφ)⟩
 
 /-- A monomorphic right almost split morphism is right minimal, so `(-, Y) ⟶ rad(-, Z)` is then a
 projective cover. This is the shape of the inclusion of the radical of an indecomposable projective
@@ -256,7 +257,7 @@ theorem IsRightAlmostSplit.isRepresentableProjectiveCover_radicalFunctorLift [Mo
     (hrs : IsRightAlmostSplit g) :
     IsRepresentableProjectiveCover (radicalFunctorLift g hrs.mem_jacobsonRadical) :=
   have := hrs.isLocalRing_end
-  (isRepresentableProjectiveCover_radicalFunctorLift_iff _).2 ⟨hrs, fun φ hφ ↦ by
+  (isRepresentableProjectiveCover_radicalFunctorLift_iff _).2 ⟨hrs, IsRightMinimal.mk fun φ hφ ↦ by
     rw [(cancel_mono g).1 (hφ.trans (Category.id_comp g).symm)]
     infer_instance⟩
 
@@ -313,7 +314,7 @@ is local and `S_Z` is finitely presented, then `Z` ends a right minimal right al
 morphism. -/
 theorem IsKrullSchmidt.exists_isRightAlmostSplit_and_minimal [HasFiniteBiproducts C]
     [IsKrullSchmidt C] (hZ : IsFinitelyPresentedFunctor (simpleFunctor Z)) :
-    ∃ (Y : C) (g : Y ⟶ Z), IsRightAlmostSplit g ∧ ∀ φ : Y ⟶ Y, φ ≫ g = g → IsIso φ := by
+    ∃ (Y : C) (g : Y ⟶ Z), IsRightAlmostSplit g ∧ IsRightMinimal g := by
   obtain ⟨Y, p, hp⟩ := IsKrullSchmidt.exists_isRepresentableProjectiveCover
     ((isFinitelyGeneratedFunctor_radicalFunctor_iff Z).2
       ((isFinitelyPresentedFunctor_simpleFunctor_iff Z).1 hZ))

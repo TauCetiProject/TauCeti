@@ -130,6 +130,7 @@ theorem isPrincipalIdealRing : IsPrincipalIdealRing (𝓞 K) := by
     rw [abs_of_pos (by exact_mod_cast hd.1)]
     have hd' : (discr K : ℝ) ≤ 148 := by exact_mod_cast hd.2
     linarith
+  simp only [minkowskiNormBound] at hI
   rw [nrComplexPlaces_eq_zero hmin hgen, finrank_eq_three hmin hgen] at hI
   norm_num at hI
   have hN : (I : Ideal (𝓞 K)).absNorm ≤ 2 := by

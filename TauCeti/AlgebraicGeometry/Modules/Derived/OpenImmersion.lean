@@ -70,15 +70,13 @@ theorem isKInjective_restrictFunctor_mapHomologicalComplex_obj {X Y : Scheme.{u}
         (((restrictFunctor U.ι).mapHomologicalComplex (.up ℤ)).obj J) := by
     exact CochainComplex.isKInjective_map_of_adjunction (extendByZeroAdjunction U) J
   let e := f.isoOpensRange
-  let i : restrictFunctor f.opensRange.ι ⋙ restrictFunctor e.hom ≅ restrictFunctor f :=
-    (restrictFunctorComp e.hom f.opensRange.ι).symm ≪≫ restrictFunctorCongr f.isoOpensRange_hom_ι
   have := hU f.opensRange I
   -- Restriction along the isomorphism `e` is an equivalence, with left adjoint its inverse.
   let adj : (restrictEquivalence e).inverse ⊣ restrictFunctor e.hom :=
     (restrictEquivalence e).symm.toAdjunction.ofNatIsoRight
       (eqToIso (by rw [Equivalence.symm_inverse, restrictEquivalence_functor]))
   exact (CochainComplex.isKInjective_iff_of_iso
-    ((Functor.mapHomologicalComplexCompIso i (.up ℤ)).app I)).1
+    ((Functor.mapHomologicalComplexCompIso (restrictFunctorOpensRangeIso f) (.up ℤ)).app I)).1
       (CochainComplex.isKInjective_map_of_adjunction adj _)
 
 end AlgebraicGeometry.Scheme.Modules

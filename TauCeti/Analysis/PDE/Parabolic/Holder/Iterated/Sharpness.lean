@@ -59,7 +59,7 @@ cut off away from the hyperplane `xᵢ = 0`. Then:
   (`TauCeti.ParabolicCkHolderSpace.not_exists_eq_euclideanInitialDataCLE_symm_of_eq_abs_rpow`).
 
 The obstruction is the initial trace: every element of `C_{par,b}^{k+α}` restricts at every time
-to an element of `C_b^{k,α}` (`TauCeti.ParabolicCkHolderSpace.spatialTrace`), while
+to an element of `C_b^{k,α}` (`TauCeti.ParabolicCkHolderSpace.spatialTraceL`), while
 `|ℓ x|^(k + β)` agrees near `ℓ = 0` with no element of `C_b^{k,α}` when `β < α`
 (`TauCeti.ParabolicCkHolderSpace.not_exists_eq_abs_rpow_comp`).
 
@@ -94,7 +94,8 @@ theorem not_exists_parabolicCkHolderSpace_slabMk_eq_of_eventuallyEq_abs_rpow {β
   rintro ⟨v, hv⟩
   exact not_exists_ckHolderSpace_coe_eq_of_eventuallyEq_abs_rpow 3 hβ hβα
     (by simpa only [Nat.cast_ofNat] using hg)
-    ⟨v.spatialTrace t, funext fun x ↦ by rw [ParabolicCkHolderSpace.spatialTrace_apply, hv]⟩
+    ⟨ParabolicCkHolderSpace.spatialTraceL t v,
+      funext fun x ↦ by rw [ParabolicCkHolderSpace.spatialTraceL_apply, hv]⟩
 
 /-- **The data space of the order-one Cauchy problem is sharp.** Let `0 < β < 1`, `β < α`,
 `T > 0`, and let `χ` be a compactly supported `C⁴` function on the line equal to `1` near `0`.
@@ -115,7 +116,7 @@ theorem exists_heatInitialDataL_fst_eq_zero_and_not_exists_parabolicCkHolderSpac
   have htrace (x : ℝ) : u (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩) = χ x * |x| ^ (3 + (β : ℝ)) := by
     have h := congrArg (fun d ↦ d.2 x) hu
     simp only [ParabolicCkHolderSpace.heatInitialDataL_snd,
-      ParabolicCkHolderSpace.spatialTrace_apply] at h
+      ParabolicCkHolderSpace.spatialTraceL_apply] at h
     rw [h, hg, Nat.cast_ofNat]
   refine ⟨u, by rw [hu], htrace, fun ⟨v, hv⟩ ↦ ?_⟩
   refine not_exists_parabolicCkHolderSpace_slabMk_eq_of_eventuallyEq_abs_rpow hβ₀ hβα hT
@@ -139,7 +140,7 @@ theorem not_exists_eq_abs_rpow_comp {E : Type*} [NormedAddCommGroup E] [NormedSp
       ∀ x, |ℓ x| < 1 → u (slabMk x t) = |ℓ x| ^ ((k : ℝ) + β) := by
   rintro ⟨u, hu⟩
   exact not_exists_ckHolderSpace_eq_abs_rpow_comp k hβ0 hβα hℓ
-    ⟨u.spatialTrace t, fun x hx ↦ by rw [spatialTrace_apply]; exact hu x hx⟩
+    ⟨spatialTraceL t u, fun x hx ↦ by rw [spatialTraceL_apply]; exact hu x hx⟩
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ} {α β T : ℝ≥0} {hT : (0 : ℝ) < T}
 
@@ -165,8 +166,8 @@ theorem not_exists_eq_euclideanInitialDataCLE_symm_of_eq_abs_rpow (hα₀ : 0 < 
   have hproj : EuclideanSpace.proj (𝕜 := ℝ) i ≠ 0 := fun h ↦ by
     simpa using congrArg (fun e ↦ e (EuclideanSpace.single i 1)) h
   refine not_exists_eq_abs_rpow_comp hβ0 hβα hproj ⟨0, left_mem_Icc.2 hT.le⟩ ⟨v, fun x hx ↦ ?_⟩
-  have htrace := spatialTrace_euclideanInitialDataCLE_symm_apply hα₀ hα₁ a b c ha (f, g)
-  rw [hv, ← spatialTrace_apply, htrace]
+  have htrace := spatialTraceL_euclideanInitialDataCLE_symm_apply hα₀ hα₁ a b c ha (f, g)
+  rw [hv, ← spatialTraceL_apply, htrace]
   exact hg x hx
 
 end ParabolicCkHolderSpace

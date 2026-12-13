@@ -19,8 +19,9 @@ without a canonical sample space, moment assumptions, or sample-path continuity.
 does not by itself assert independence of arbitrary collections of increments or simplicity
 of paths; those need the corresponding process hypotheses.
 
-Conversely, Poisson marginals give the microscopic limits, and Poisson increment laws give
-stationarity when compared with the corresponding marginal laws.
+Conversely, Poisson marginals give the microscopic limits, and with them the probability
+`r h + o(h)` of at least one occurrence by time `h`. Poisson increment laws give stationarity
+when compared with the corresponding marginal laws.
 
 ## References
 
@@ -103,6 +104,26 @@ theorem tendsto_small_time_of_hasLaw_poissonMeasure {Ω : Type*} [MeasurableSpac
     ring
   · simpa only [Function.comp_apply,
       (hlaw _).measureReal_eq (p := fun n ↦ 2 ≤ n) (.of_discrete), Set.Ici_def] using h2
+
+/-- Poisson marginals give at least one occurrence by time `h` with probability `r h + o(h)`
+as `h ↓ 0`, including at rate zero. No independence or path regularity is required. -/
+theorem tendsto_measureReal_ne_zero_div_of_hasLaw_poissonMeasure {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {N : ℝ≥0 → Ω → ℕ} (r : ℝ≥0)
+    (hlaw : ∀ t, HasLaw (N t) (poissonMeasure (r * t)) P) :
+    Tendsto (fun h : ℝ≥0 ↦ P.real {ω | N h ω ≠ 0} / h) (𝓝[>] 0) (𝓝 (r : ℝ)) := by
+  obtain ⟨h1, h2⟩ := tendsto_small_time_of_hasLaw_poissonMeasure r hlaw
+  refine (add_zero (r : ℝ) ▸ h1.add h2).congr fun h ↦ ?_
+  -- At least one occurrence means exactly one or at least two.
+  have hsplit : {n : ℕ | n ≠ 0} = {n | n = 1} ∪ {n | 2 ≤ n} := by
+    ext n
+    simp only [Set.mem_ofPred_eq, Set.mem_union]
+    omega
+  have hdisj : Disjoint {n : ℕ | n = 1} {n | 2 ≤ n} :=
+    Set.disjoint_left.mpr fun n h1 h2 ↦ by simp_all
+  rw [(hlaw h).measureReal_eq (p := fun n ↦ n ≠ 0) .of_discrete,
+    (hlaw h).measureReal_eq (p := fun n ↦ n = 1) .of_discrete,
+    (hlaw h).measureReal_eq (p := fun n ↦ 2 ≤ n) .of_discrete, hsplit,
+    measureReal_union hdisj .of_discrete, add_div]
 
 /-- Poisson increment laws identify each shifted increment with any marginal having the
 corresponding Poisson law. In particular, this gives stationarity without independence. -/

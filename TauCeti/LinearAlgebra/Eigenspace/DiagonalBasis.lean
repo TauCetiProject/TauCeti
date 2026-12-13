@@ -64,7 +64,8 @@ algebraic closedness, and the answer names the basis vectors involved.
   `μ`, and its dimension is their number.
 * `LinearMap.charpoly_eq_prod_of_apply_eq_smul`, `LinearMap.roots_charpoly_of_apply_eq_smul`: the
   characteristic polynomial of an endomorphism diagonal in a basis is `∏ i, (X - a i)`, with roots
-  the eigenvalues `a i` counted with multiplicity.
+  the eigenvalues `a i` counted with multiplicity; consequently a mapped sum over the roots is
+  `∑ i, g (a i)` (`LinearMap.sum_map_roots_charpoly_of_apply_eq_smul`).
 -/
 
 public section
@@ -339,5 +340,13 @@ theorem roots_charpoly_of_apply_eq_smul [IsDomain R] {f : M →ₗ[R] M} (b : Mo
     {d : ι → R} (hf : ∀ i, f (b i) = d i • b i) :
     f.charpoly.roots = Finset.univ.val.map d := by
   rw [charpoly_eq_prod_of_apply_eq_smul b hf, roots_prod_X_sub_C_map]
+
+/-- Mapping the characteristic roots of an endomorphism diagonal in a basis `b`, with
+`f (b i) = d i • b i`, into an additive monoid and summing gives `∑ i, g (d i)`. -/
+theorem sum_map_roots_charpoly_of_apply_eq_smul [IsDomain R] {N : Type*} [AddCommMonoid N]
+    {f : M →ₗ[R] M} (b : Module.Basis ι R M) {d : ι → R} (hf : ∀ i, f (b i) = d i • b i)
+    (g : R → N) : (f.charpoly.roots.map g).sum = ∑ i, g (d i) := by
+  rw [roots_charpoly_of_apply_eq_smul b hf, Multiset.map_map, Function.comp_def,
+    Finset.sum_map_val]
 
 end LinearMap

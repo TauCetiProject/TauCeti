@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Flow.Diffeomorph
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Group
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -35,7 +37,9 @@ use is a compact invariant region of a field that blows up elsewhere, such as th
   speed along the flow while the flow stays in the band;
   `TauCeti.apply_globalFlow_eq_sub_of_forall_mem`: the same forward or backward up to a time `s`,
   along a flow line staying where `df(v) = -1` between `0` and `s`.
-* `TauCeti.globalFlow_eq_of_isMIntegralCurve`: every integral curve is an orbit.
+* `TauCeti.globalFlow_eq_of_isMIntegralCurve`: every integral curve is an orbit;
+  `TauCeti.eqOn_globalFlow_of_isMIntegralCurveOn`: an integral curve on a preconnected set of
+  times containing `0` agrees there with the orbit through its value at `0`.
 * `TauCeti.forall_globalFlow_eq_self_iff`, `TauCeti.exists_globalFlow_ne_self`: a point is fixed at
   all times exactly when the field vanishes there.
 * `TauCeti.contMDiff_globalFlow_uncurry`: for a complete `C^n` field, the flow is jointly `C^n` in
@@ -179,6 +183,14 @@ theorem globalFlow_eq_of_isMIntegralCurve {γ : ℝ → M} (hγ : IsMIntegralCur
   rw [← flowOf_eq_globalFlow hv hcomplete]
   exact flowOf_eq_of_isMIntegralCurve hv hγ t
 
+/-- An integral curve of the field on a preconnected set `s` of times containing `0` agrees on `s`
+with the orbit of the flow through its value at `0`. -/
+theorem eqOn_globalFlow_of_isMIntegralCurveOn {γ : ℝ → M} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s) (h0 : 0 ∈ s) :
+    EqOn γ (fun t ↦ globalFlow v hv hcomplete t (γ 0)) s :=
+  hγ.eqOn_of_isPreconnected ((isMIntegralCurve_globalFlow hv hcomplete (γ 0)).isMIntegralCurveOn s)
+    hs h0 (fun t _ ↦ hv (γ t)) (Flow.map_zero_apply _ _).symm
+
 /-- A point is stationary under the complete flow exactly when the vector field vanishes there.
 
 This is not a simp lemma: `globalFlow_apply` already rewrites flow evaluations to the maximal
@@ -228,7 +240,7 @@ is `C^n`. -/
 theorem contMDiff_globalFlow_apply {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (t : ℝ) :
     ContMDiff I I n (globalFlow v (hvn.of_le (by exact_mod_cast hn)) hcomplete t) :=
-  (contMDiff_globalFlow_uncurry hcomplete hn hvn).comp (contMDiff_const.prodMk contMDiff_id)
+  (contMDiff_globalFlow_uncurry hcomplete hn hvn).curry_right
 
 /-- **The flow preserves its generating field.** The differential of the time-`t` map of the flow
 of a complete `C¹` vector field `v` carries `v` at `x` to `v` at the image of `x`. -/
@@ -242,10 +254,9 @@ omit hv in
 diffeomorphism. Its inverse is the time-`(-t)` map. -/
 noncomputable def globalFlowDiffeomorph {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (t : ℝ) :
-    M ≃ₘ^n⟮I, I⟯ M where
-  toEquiv := ((globalFlow v (hvn.of_le (by exact_mod_cast hn)) hcomplete).toHomeomorph t).toEquiv
-  contMDiff_toFun := contMDiff_globalFlow_apply hcomplete hn hvn t
-  contMDiff_invFun := contMDiff_globalFlow_apply hcomplete hn hvn (-t)
+    M ≃ₘ^n⟮I, I⟯ M :=
+  (globalFlow v (hvn.of_le (by exact_mod_cast hn)) hcomplete).toDiffeomorph
+    (contMDiff_globalFlow_apply hcomplete hn hvn) t
 
 omit hv in
 /-- The diffeomorphism `globalFlowDiffeomorph` is the time-`t` map of the flow. -/
@@ -254,8 +265,7 @@ theorem globalFlowDiffeomorph_apply {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n 
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (t : ℝ) (x : M) :
     globalFlowDiffeomorph hcomplete hn hvn t x =
       globalFlow v (hvn.of_le (by exact_mod_cast hn)) hcomplete t x := by
-  rw [← Diffeomorph.coe_toEquiv, globalFlowDiffeomorph, Homeomorph.coe_toEquiv,
-    Flow.toHomeomorph_apply]
+  rw [globalFlowDiffeomorph, Flow.coe_toDiffeomorph]
 
 omit hv in
 /-- As a function, `globalFlowDiffeomorph` is the time-`t` map of the flow. -/
@@ -272,8 +282,7 @@ theorem globalFlowDiffeomorph_symm_apply {n : ℕ∞} (hn : 1 ≤ n) [IsManifold
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (t : ℝ) (x : M) :
     (globalFlowDiffeomorph hcomplete hn hvn t).symm x =
       globalFlow v (hvn.of_le (by exact_mod_cast hn)) hcomplete (-t) x := by
-  rw [← Diffeomorph.coe_toEquiv, Diffeomorph.symm_toEquiv, globalFlowDiffeomorph,
-    Homeomorph.coe_symm_toEquiv, Flow.toHomeomorph_symm_apply]
+  rw [globalFlowDiffeomorph, Flow.coe_toDiffeomorph_symm]
 
 omit hv in
 /-- The flow of a complete `C^n` vector field, `1 ≤ n`, as a homomorphism from the additive group
@@ -281,14 +290,9 @@ of times to the group of `C^n` self-diffeomorphisms, written additively as for
 `AddAction.toPermHom`: time `s + t` acts as time `s` after time `t`. -/
 noncomputable def globalFlowDiffeomorphHom {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
-    ℝ →+ Additive (M ≃ₘ^n⟮I, I⟯ M) where
-  toFun t := Additive.ofMul (globalFlowDiffeomorph hcomplete hn hvn t)
-  map_zero' := Additive.toMul.injective <| Diffeomorph.ext fun x ↦ by
-    simp only [toMul_ofMul, toMul_zero, Diffeomorph.one_apply, globalFlowDiffeomorph_apply,
-      Flow.map_zero_apply]
-  map_add' s t := Additive.toMul.injective <| Diffeomorph.ext fun x ↦ by
-    simp only [toMul_add, toMul_ofMul, Diffeomorph.mul_apply, globalFlowDiffeomorph_apply,
-      Flow.map_add]
+    ℝ →+ Additive (M ≃ₘ^n⟮I, I⟯ M) :=
+  (globalFlow v (hvn.of_le (by exact_mod_cast hn)) hcomplete).toDiffeomorphHom
+    (contMDiff_globalFlow_apply hcomplete hn hvn)
 
 omit hv in
 /-- The image of a time under `globalFlowDiffeomorphHom` is the time-`t` diffeomorphism. -/
@@ -297,7 +301,7 @@ theorem toMul_globalFlowDiffeomorphHom {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (t : ℝ) :
     (globalFlowDiffeomorphHom hcomplete hn hvn t).toMul =
       globalFlowDiffeomorph hcomplete hn hvn t :=
-  (rfl)
+  Flow.toMul_toDiffeomorphHom _ t
 
 end TauCeti
 

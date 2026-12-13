@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
+import TauCeti.Dynamics.Flow.PeriodBound
+import TauCeti.Geometry.Manifold.Flow.LeastPeriod
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 
 /-!
 # Nondegenerate closed orbits are isolated
@@ -47,6 +50,28 @@ has one of these periods and lies on the corresponding trajectory
 (`TauCeti.exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd`), and in particular finitely many
 periods occur (`TauCeti.finite_image_fst_setOf_flowOf_eq`). Equilibria solve `Φ_t(z) = z` for
 every `t` and have no transverse section, so the hypothesis excludes zeros of `v` from `S`.
+For a compact set `K` all of whose returns at times in `(0, A]` are nondegenerate, these return
+times are bounded away from `0`, so the closed orbits through `K` of period at most `A` are those of
+a compact window `[ε, A] × K`. They are finitely many, and can be listed by points of `K` on
+pairwise distinct orbits together with their least periods
+(`TauCeti.exists_finset_forall_flowOf_eq_of_isCompact`).
+
+**Closed orbits of bounded period near a trajectory.** Let the trajectory of `p` be defined on
+`[0, B]`, and suppose that every return of `p` to itself at a time `t ∈ (0, B]` is nondegenerate.
+Then every closed orbit of period at most `B` through a point near `p` is the closed orbit of `p`
+itself, and there is none if `p` does not return before the time `B`: if `z` is close to `p` and
+returns to itself at a time `t ∈ (0, B]`, then `p` returns to itself at time `t` and `z` lies on
+the trajectory of `p`
+(`TauCeti.eventually_forall_mem_Ioc_flowOf_eq_and_exists_flowOf_eq`). Hence every such return of
+`z` is nondegenerate, for every section transverse to `v` at `z`
+(`TauCeti.eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative`). The hypothesis excludes
+zeros of `v`, which return at every time. The proof covers the compact interval of times `[0, B]`
+by three kinds of neighbourhoods: near the time `0` the positive return times are bounded away from
+zero, since `v p ≠ 0` (`TauCeti.exists_pos_period_le_nhds_flowOf`); near a time at which `p` does
+not return to itself, nearby points do not return either, by continuity of the flow; and near a
+return time of `p` the isolation of nondegenerate closed orbits applies. When `p` has least period
+`T₀`, its returns are at the multiples `k T₀`, so the hypothesis asks that the covers of the orbit
+of period at most `B` be nondegenerate, a condition on the powers of one linearized return map.
 
 Isolation and finiteness of nondegenerate closed orbits are the fixed-field statements of the
 Kupka–Smale theorem, whose perturbation arguments treat the closed orbits of bounded period in a
@@ -64,6 +89,14 @@ compact window one at a time.
 * `TauCeti.exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd`,
   `TauCeti.finite_image_fst_setOf_flowOf_eq`: a compact set of nondegenerate closed-orbit solutions
   in the flow domain meets finitely many closed orbits, with finitely many periods.
+* `TauCeti.exists_finset_forall_flowOf_eq_of_isCompact`: the closed orbits of bounded period
+  through a compact set are finitely many, listed by representatives with their least periods.
+* `TauCeti.eventually_forall_mem_Ioc_flowOf_eq_and_exists_flowOf_eq`: if the returns of `p` up
+  to time `B` are nondegenerate, the closed orbits of period at most `B` near `p` are that of `p`.
+* `TauCeti.eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative`: and they are
+  nondegenerate.
+* `TauCeti.exists_not_hasEigenvalue_returnDerivative_flowOf`: nondegeneracy of a closed orbit
+  does not depend on the point of the orbit.
 
 ## References
 
@@ -232,5 +265,154 @@ theorem finite_image_fst_setOf_flowOf_eq :
   exact ⟨y, hyF, hfst.symm⟩
 
 end Compact
+
+section CompactWindow
+
+/-- **Finitely many closed orbits of bounded period through a compact set.** If every return of a
+point of the compact set `K` to itself at a time in `(0, A]` is nondegenerate, there are finitely
+many points `p` of `K` with least periods `T ∈ (0, A]`, on pairwise distinct orbits, such that
+every point of `K` returning to itself at a time in `(0, A]` lies on one of their orbits. -/
+theorem exists_finset_forall_flowOf_eq_of_isCompact {K : Set M} (hK : IsCompact K) {A : ℝ}
+    (hdom : ∀ x ∈ K, ∀ t ∈ Icc 0 A, (t, x) ∈ flowDomain v)
+    (hnd : ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
+      mvfderiv I g x (v x) ≠ 0 ∧ ¬(returnDerivative v g t x).HasEigenvalue 1) :
+    ∃ F : Finset (ℝ × M), (∀ y ∈ F, y.1 ∈ Ioc 0 A ∧ y.2 ∈ K ∧ flowOf v y.1 y.2 = y.2 ∧
+      ∀ t ∈ Ioo 0 y.1, flowOf v t y.2 ≠ y.2) ∧
+      (∀ y ∈ F, ∀ y' ∈ F, y ≠ y' → ∀ s, flowOf v s y.2 ≠ y'.2) ∧
+      ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∃ y ∈ F, ∃ r, flowOf v r y.2 = x := by
+  classical
+  rcases le_or_gt A 0 with hA | hA
+  · exact ⟨∅, by simp, by simp, fun x _ t ht ↦ absurd (ht.1.trans_le ht.2) hA.not_gt⟩
+  -- A zero of `v` returns to itself at every time, with no transverse section.
+  have hK0 : ∀ x ∈ K, v x ≠ 0 := fun x hx h0 ↦ by
+    obtain ⟨g, -, hgv, -⟩ := hnd x hx A ⟨hA, le_rfl⟩ (flowOf_eq_self_of_eq_zero hv h0 A)
+    exact hgv (by rw [h0, map_zero])
+  -- The return times through `K` are at least some `ε > 0`, so the closed orbits through `K` of
+  -- period at most `A` are those of the compact window `[ε, A] × K`, where they are finitely many.
+  obtain ⟨ε, hε, hεK⟩ := exists_pos_eventually_period_le_of_isCompact_of_locally hK
+    (P := fun x T ↦ (T, x) ∈ flowDomain v ∧ flowOf v T x = x) fun x hx ↦ by
+      obtain ⟨ε, hε, U, hU, h⟩ := exists_pos_period_le_nhds_flowOf hv (hK0 x hx)
+      exact ⟨ε, hε, U, hU, fun y hy T hT hyT ↦ h y hy T hT hyT.1 hyT.2⟩
+  replace hεK x hx T hT hd hp := hεK.self_of_nhdsSet x hx T hT ⟨hd, hp⟩
+  have hSD : Icc ε A ×ˢ K ⊆ flowDomain v := fun z hz ↦
+    hdom z.2 hz.2 z.1 ⟨hε.le.trans hz.1.1, hz.1.2⟩
+  obtain ⟨F, hFS, hF⟩ := exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd hv
+    (isCompact_Icc.prod hK) hSD fun z hz hzz ↦ hnd z.2 hz.2 z.1 ⟨hε.trans_le hz.1.1, hz.1.2⟩ hzz
+  -- Choose one representative, with its least period, for each orbit image.
+  have hrep (y : ℝ × M) (hy : y ∈ F) : ∃ T ∈ Ioc 0 A, flowOf v T y.2 = y.2 ∧
+      ∀ t ∈ Ioo 0 T, flowOf v t y.2 ≠ y.2 := by
+    obtain ⟨T, hT, hTy, hmin⟩ := exists_mem_Ioc_forall_mem_Ioo_flowOf_ne hv
+      (hε.trans_le (hFS y hy).1.1.1) (hSD (hFS y hy).1) (hFS y hy).2 (hK0 _ (hFS y hy).1.2)
+    exact ⟨T, ⟨hT.1, hT.2.trans (hFS y hy).1.1.2⟩, hTy, hmin⟩
+  let ι := ↥(F.image fun y : ℝ × M ↦ range fun r ↦ flowOf v r y.2)
+  choose y hyF hyo using fun o : ι ↦ Finset.mem_image.1 o.property
+  choose T hT hTp hTmin using fun o ↦ hrep (y o) (hyF o)
+  refine ⟨Finset.univ.image fun o ↦ (T o, (y o).2), ?_, ?_, fun x hx t ht hxx ↦ ?_⟩
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index]
+    rintro _ o rfl
+    exact ⟨hT o, (hFS _ (hyF o)).1.2, hTp o, hTmin o⟩
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index]
+    rintro _ o rfl _ o' rfl hoo' s hs
+    refine hoo' (congrArg (fun o : ι ↦ (T o, (y o).2)) (Subtype.ext ?_))
+    exact (hyo o).symm.trans ((range_flowOf_eq_of_flowOf_eq hv (hSD (hFS _ (hyF o)).1)
+      (hFS _ (hyF o)).2 (hε.trans_le (hFS _ (hyF o)).1.1.1).ne' hs).symm.trans (hyo o'))
+  · obtain ⟨y', hy'F, -, s, -, hsx⟩ := hF (t, x)
+      ⟨⟨hεK x hx t ht.1 (hdom x hx t (Ioc_subset_Icc_self ht)) hxx, ht.2⟩, hx⟩ hxx
+    let o : ι := ⟨_, Finset.mem_image_of_mem _ hy'F⟩
+    have hxo : x ∈ range fun r ↦ flowOf v r (y o).2 := by
+      rw [hyo o]
+      exact ⟨s, hsx⟩
+    obtain ⟨r, hr⟩ := hxo
+    exact ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ o), r, hr⟩
+
+end CompactWindow
+
+section BoundedPeriod
+
+variable {B : ℝ} (hdom : ∀ t ∈ Icc 0 B, (t, p) ∈ flowDomain v)
+  (hnd : ∀ t ∈ Ioc 0 B, flowOf v t p = p → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g p ∧
+    mvfderiv I g p (v p) ≠ 0 ∧ ¬(returnDerivative v g t p).HasEigenvalue 1)
+include hdom hnd
+
+/-- **Closed orbits of bounded period near a trajectory.** Let the trajectory of `p` be defined on
+`[0, B]`, and suppose that every return of `p` to itself at a time `t ∈ (0, B]` is nondegenerate
+for some section transverse to `v`. Then for `z` near `p`, every return of `z` to itself at a time
+`t ∈ (0, B]` is a return of `p` at the same time, and `z` lies on the trajectory of `p`. In
+particular, if `p` does not return to itself before the time `B`, no point near `p` does. -/
+theorem eventually_forall_mem_Ioc_flowOf_eq_and_exists_flowOf_eq :
+    ∀ᶠ z in 𝓝 p, ∀ t ∈ Ioc 0 B, (t, z) ∈ flowDomain v → flowOf v t z = z →
+      flowOf v t p = p ∧ ∃ s, (s, p) ∈ flowDomain v ∧ flowOf v s p = z := by
+  rcases le_or_gt B 0 with hB | hB
+  · exact Eventually.of_forall fun z t ht ↦ absurd (ht.1.trans_le ht.2) hB.not_gt
+  -- A zero of `v` returns to itself at every time, with no transverse section, so `v p ≠ 0`.
+  have hvp : v p ≠ 0 := fun h0 ↦ by
+    obtain ⟨g, -, hgv, -⟩ := hnd B ⟨hB, le_rfl⟩ (flowOf_eq_self_of_eq_zero hv h0 B)
+    exact hgv (by rw [h0, map_zero])
+  -- By compactness of `[0, B]`, it suffices to prove the statement for `(t, z)` near `(t₀, p)`,
+  -- for each `t₀ ∈ [0, B]`.
+  have key (t₀ : ℝ) (ht₀ : t₀ ∈ Icc 0 B) : ∀ᶠ x : ℝ × M in 𝓝 (t₀, p), x.1 ∈ Ioc 0 B →
+      x ∈ flowDomain v → flowOf v x.1 x.2 = x.2 → flowOf v x.1 p = p ∧
+        ∃ s, (s, p) ∈ flowDomain v ∧ flowOf v s p = x.2 := by
+    rcases eq_or_ne t₀ 0 with rfl | ht₀0
+    · -- Near the time `0`, positive return times near `p` are bounded below.
+      obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_flowOf hv hvp
+      filter_upwards [prod_mem_nhds (Iio_mem_nhds hε) hU] with x hx hxB hxD hxx
+      exact absurd (hbound x.2 hx.2 x.1 hxB.1 hxD hxx) (not_le.2 hx.1)
+    by_cases hret : flowOf v t₀ p = p
+    · -- Near a return time of `p`, nondegenerate closed orbits are isolated.
+      obtain ⟨g, hg, hgv, hndg⟩ := hnd t₀ ⟨ht₀.1.lt_of_ne' ht₀0, ht₀.2⟩ hret
+      filter_upwards [eventually_fst_eq_and_exists_flowOf_eq_snd hv (hdom t₀ ht₀) hret hg hgv hndg]
+        with x hx _ hxD hxx
+      obtain ⟨hx₁, hx₂⟩ := hx hxD hxx
+      exact ⟨hx₁ ▸ hret, hx₂⟩
+    · -- Near a time at which `p` does not return, nearby points do not return either.
+      have hflow := (mdifferentiableAt_flowOf_prod hv (hdom t₀ ht₀)).continuousAt
+      filter_upwards [(hflow.prodMk continuousAt_snd).preimage_mem_nhds
+        ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hret)] with x hx _ _ hxx
+      exact absurd hxx hx
+  filter_upwards [isCompact_Icc.eventually_forall_of_forall_eventually (x₀ := p)
+    (P := fun z t ↦ t ∈ Ioc 0 B → (t, z) ∈ flowDomain v → flowOf v t z = z →
+      flowOf v t p = p ∧ ∃ s, (s, p) ∈ flowDomain v ∧ flowOf v s p = z)
+    fun t₀ ht₀ ↦ (continuous_swap.tendsto (p, t₀)).eventually (key t₀ ht₀)] with z hz t ht
+  exact hz t (Ioc_subset_Icc_self ht) ht
+
+/-- **Closed orbits of bounded period near a trajectory are nondegenerate.** Let the trajectory of
+`p` be defined on `[0, B]`, and suppose that every return of `p` to itself at a time `t ∈ (0, B]`
+is nondegenerate for some section transverse to `v`. Then for `z` near `p`, every return of `z` to
+itself at a time `t ∈ (0, B]` is nondegenerate, for every section transverse to `v` at `z`. -/
+theorem eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative :
+    ∀ᶠ z in 𝓝 p, ∀ t ∈ Ioc 0 B, (t, z) ∈ flowDomain v → flowOf v t z = z →
+      ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z (v z) ≠ 0 →
+        ¬(returnDerivative v g t z).HasEigenvalue 1 := by
+  filter_upwards [eventually_forall_mem_Ioc_flowOf_eq_and_exists_flowOf_eq hv hdom hnd]
+    with z hz t ht hzD hzz g' hg' hg'v
+  obtain ⟨htp, s, hs, hsz⟩ := hz t ht hzD hzz
+  obtain ⟨g, hg, hgv, hndg⟩ := hnd t ht htp
+  -- The eigenvalues of the linearized return map do not depend on the section or the base point.
+  rwa [← hasEigenvalue_returnDerivative_iff hv hs hsz (hdom t (Ioc_subset_Icc_self ht)) htp hg hgv
+    hg' hg'v]
+
+end BoundedPeriod
+
+/-- **Nondegeneracy does not depend on the point of the orbit.** If the closed orbit through `y`
+is nondegenerate at return time `t` for some transverse section, then so is the closed orbit
+through every point `flowOf v r y` of its trajectory. -/
+theorem exists_not_hasEigenvalue_returnDerivative_flowOf {t r : ℝ} {y : M}
+    (ht : (t, y) ∈ flowDomain v) (hy : flowOf v t y = y) (hr : (r, y) ∈ flowDomain v)
+    (hnd : ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y ∧ mvfderiv I g y (v y) ≠ 0 ∧
+      ¬(returnDerivative v g t y).HasEigenvalue 1) :
+    ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v r y) ∧
+      mvfderiv I g (flowOf v r y) (v (flowOf v r y)) ≠ 0 ∧
+        ¬(returnDerivative v g t (flowOf v r y)).HasEigenvalue 1 := by
+  obtain ⟨g, hg, hgv, hndg⟩ := hnd
+  -- A rest point is fixed by the flow, so the velocity along the orbit does not vanish.
+  have hvx : v (flowOf v r y) ≠ 0 := by
+    intro h0
+    have hback := flowOf_neg_flowOf hv hr
+    rw [flowOf_eq_self_of_eq_zero hv h0] at hback
+    exact hgv (by rw [← hback, h0, map_zero])
+  obtain ⟨g', hg', hg'v⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
+  exact ⟨g', hg', hg'v, fun h ↦ hndg
+    ((hasEigenvalue_returnDerivative_iff hv hr rfl ht hy hg hgv hg' hg'v 1).2 h)⟩
 
 end TauCeti

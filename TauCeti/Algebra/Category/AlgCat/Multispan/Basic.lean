@@ -259,8 +259,6 @@ theorem restrictAlgebraSections_linearComparison :
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply,
     compatibleAlgebraFamiliesLinearEquiv_apply, restrictAlgebraSections_apply,
     restrictSections_apply, multispanSectionsLinearEquiv_apply_right]
-  -- The semimodule carrier at the right object is definitionally its algebra carrier.
-  rfl
 
 /-- Under joint injectivity, the chamber values determine the entire section. -/
 theorem restrictAlgebraSections_injective
@@ -352,8 +350,6 @@ theorem algebraSectionsLift_apply_right {E : Type*} [Semiring E] [Algebra R E]
     (I.algebraSectionsLift α hinj hα x).val (.right b) = α b x := by
   simp only [algebraSectionsLift, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
     matchingFamilyAlgEquiv_symm_apply_right, AlgHom.coe_codRestrict, AlgHom.pi_apply]
-  -- The right entry of the multispan has the specified chamber carrier.
-  rfl
 
 /-- Jointly injective incident pairs let chamber algebra maps glue uniquely to an algebra map
 to the sections precisely when each incident pair is in the range of its span. -/
@@ -454,6 +450,7 @@ def compatibleAlgebraFamiliesMap (α : I.multispan ⟶ I'.multispan) :
   map_add' x y := by ext b; exact map_add (α.app (.right b)).hom _ _
   map_mul' x y := by ext b; exact map_mul (α.app (.right b)).hom _ _
   commutes' r := by ext b; exact (α.app (.right b)).hom.commutes r
+  map_smul' r x := by ext b; exact map_smul (α.app (.right b)).hom r _
 
 /-- The transport of a family acts by the coefficient map at each chamber. -/
 @[simp]
@@ -469,8 +466,6 @@ theorem restrictAlgebraSections_naturality (α : I.multispan ⟶ I'.multispan) :
   ext s b
   simp only [AlgHom.comp_apply, restrictAlgebraSections_apply,
     AlgCat.sectionsMap_apply, compatibleAlgebraFamiliesMap_apply]
-  -- The right object of the multispan is definitionally the chamber algebra.
-  rfl
 
 private theorem restrictAlgebraSections_naturality_apply
     (α : I.multispan ⟶ I'.multispan) (s : AlgCat.sectionsSubalgebra I.multispan) :

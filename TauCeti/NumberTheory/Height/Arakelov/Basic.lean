@@ -511,3 +511,15 @@ theorem gcd_mul_height2_intCast {ι : Type*} [Fintype ι] (x : ι → ℤ) :
   simp_rw [hxy _ (Finset.mem_univ _), Int.cast_mul, mul_pow]
 
 end TauCeti
+
+namespace NumberField.InfinitePlace
+
+/-- For a nonzero tuple `x`, the sum `∑ i, ‖v.embedding (x i)‖ ^ 2` of the Euclidean height at an
+infinite place `v` is positive. -/
+theorem sum_norm_embedding_sq_pos {K : Type*} [Field K] {ι : Type*} [Fintype ι] {x : ι → K}
+    (hx : x ≠ 0) (v : InfinitePlace K) :
+    0 < ∑ i, ‖v.embedding (x i)‖ ^ 2 :=
+  Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) <| by
+    simpa [sq_pos_iff, norm_pos_iff] using Function.ne_iff.mp hx
+
+end NumberField.InfinitePlace

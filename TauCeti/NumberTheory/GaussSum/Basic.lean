@@ -55,6 +55,7 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
 * `TauCeti.norm_gaussSum_of_mul_gaussSum_inv_eq`: `‖g(χ, ψ)‖ = √n` when
   `g(χ, ψ) g(χ⁻¹, ψ⁻¹) = n`.
 * `TauCeti.norm_gaussSum`: `‖g(χ, ψ)‖ = √#F`.
+* `MulChar.norm_gaussSum_inv`: `‖g(χ⁻¹, ψ)‖ = ‖g(χ, ψ)‖` for complex characters of a finite ring.
 * `TauCeti.gaussSum_ne_zero`: `g(χ, ψ) ≠ 0` for every `χ` when `ψ` is primitive and `#F ≠ 0` in
   the coefficients.
 * `TauCeti.sum_prod_eq_prod_gaussSum`, `TauCeti.sum_prod_neg_eq_prod_gaussSum`: a sum over `A^ι`
@@ -113,6 +114,16 @@ then `‖g(χ, ψ)‖ = √#F`. -/
 theorem norm_gaussSum {χ : MulChar F ℂ} (hχ : χ ≠ 1) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) :
     ‖gaussSum χ ψ‖ = √(Fintype.card F) :=
   norm_gaussSum_of_mul_gaussSum_inv_eq (gaussSum_mul_gaussSum_eq_card hχ hψ)
+
+/-- **Inverting the multiplicative character preserves the absolute value of a complex Gauss
+sum.** For characters of a finite ring with values in `ℂ`, `‖g(χ⁻¹, ψ)‖ = ‖g(χ, ψ)‖`, as
+`g(χ⁻¹, ψ) = χ (-1) · conj g(χ, ψ)` and `χ (-1) = ±1`. Mathlib's
+`DirichletCharacter.norm_gaussSum_inv` is the case of Dirichlet characters. -/
+theorem _root_.MulChar.norm_gaussSum_inv {R : Type*} [CommRing R] [Fintype R] (χ : MulChar R ℂ)
+    (ψ : AddChar R ℂ) : ‖gaussSum χ⁻¹ ψ‖ = ‖gaussSum χ ψ‖ := by
+  have h : ‖χ (-1)‖ = 1 :=
+    Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, neg_one_sq, map_one]) two_ne_zero
+  rw [gaussSum_inv_eq_conj, norm_mul, h, one_mul, Complex.norm_conj]
 
 /-- **Gauss sums with a primitive additive character do not vanish.** Over a finite field `F`,
 if `ψ` is primitive and `#F` is nonzero in the domain `R` of values, then `g(χ, ψ) ≠ 0` for every

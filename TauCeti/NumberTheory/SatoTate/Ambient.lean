@@ -84,6 +84,8 @@ weight `w` is alternating in odd weight and symmetric in even weight.
 * `TauCeti.SatoTate.isClosed_USp`: `USp(d)` is closed in `U(d)`.
 * `TauCeti.SatoTate.mem_USp_iff_reindex_mem_symplecticGroup`: for `d = g + g`, membership in
   `USp(d)` is membership of the reindexed matrix in Mathlib's symplectic group.
+* `TauCeti.SatoTate.mem_USp_iff_toUnits_mem_GLSymplecticFin`: for `d = g + g`, membership in
+  `USp(d)` is membership in Tau Ceti's `TauCeti.GLSymplecticFin g ℂ`.
 * `TauCeti.SatoTate.det_eq_one_of_mem_USp`: elements of `USp(d)` have determinant one for even `d`.
 * `TauCeti.SatoTate.transpose_mem_USp_iff`, `TauCeti.SatoTate.map_star_mem_USp_iff`: `USp(d)` is
   closed under transposition (for even `d`) and entrywise complex conjugation.
@@ -224,6 +226,14 @@ theorem mem_USp_iff_reindex_mem_symplecticGroup {g : ℕ} (x : U (g + g)) :
   rw [SymplecticGroup.mem_iff', hJ, transpose_reindex, ← coe_reindexAlgEquiv ℂ ℂ, ← map_mul,
     ← map_mul, (reindexAlgEquiv ℂ ℂ _).injective.eq_iff, Matrix.mul_neg, Matrix.neg_mul, neg_inj,
     mem_USp_iff]
+
+/-- For `d = g + g`, a unitary matrix lies in `USp(d)` exactly when, as an invertible matrix, it
+lies in Tau Ceti's `Fin`-indexed symplectic group `TauCeti.GLSymplecticFin g ℂ`: the two forms
+`Ω_{g+g}` and `TauCeti.JFin g ℂ` differ by a sign. -/
+theorem mem_USp_iff_toUnits_mem_GLSymplecticFin {g : ℕ} (x : U (g + g)) :
+    x ∈ USp (g + g) ↔ Unitary.toUnits x ∈ GLSymplecticFin g ℂ := by
+  rw [GLSymplecticFin.mem_iff', Unitary.val_toUnits_apply, mem_USp_iff,
+    symplecticForm_eq_neg_JFin, Matrix.mul_neg, Matrix.neg_mul, neg_inj]
 
 /-- Elements of `USp(d)` have determinant one when `d` is even. -/
 theorem det_eq_one_of_mem_USp (hd : Even d) {x : U d} (hx : x ∈ USp d) :

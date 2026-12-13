@@ -50,6 +50,8 @@ lattices.
 
 ## Main results
 
+* `FirstOrder.Language.Fragment.mem_of_alls_mem`: the body of a member universal closure is a
+  member.
 * `FirstOrder.Language.Fragment.generated_le_iff` and `FirstOrder.Language.Fragment.gc`: the
   generated fragment is the least fragment containing its generators.
 * `FirstOrder.Language.Fragment.generated_countable`: a countable set generates a countable
@@ -159,6 +161,15 @@ theorem iSup_mem (A : Fragment L) {n : ℕ} {φs : ℕ → L.BoundedFormulaω Em
     (h : (⟨n, .iSup φs⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A) (k : ℕ) : ⟨n, φs k⟩ ∈ A :=
   A.iSup_mem' h k
 
+/-- If a fragment contains the universal closure of `φ`, it also contains `φ`. -/
+theorem mem_of_alls_mem (A : Fragment L) :
+    ∀ {n : ℕ} {φ : L.BoundedFormulaω Empty n},
+      (⟨0, φ.alls⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A →
+        (⟨n, φ⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A
+  | 0, φ, h => by rwa [BoundedFormulaInf.alls_zero] at h
+  | _ + 1, φ, h =>
+    A.all_mem (mem_of_alls_mem A (φ := φ.all) (by rwa [BoundedFormulaInf.alls_succ] at h))
+
 /-! ### The complete lattice of fragments -/
 
 /-- Fragments are ordered by inclusion of their underlying sets. -/
@@ -191,9 +202,9 @@ theorem mem_sInf {𝒜 : Set (Fragment L)} {p : Σ n, L.BoundedFormulaω Empty n
 /-- Fragments form a complete lattice, whose meets are intersections. -/
 instance : CompleteLattice (Fragment L) :=
   completeLatticeOfInf (Fragment L) fun _ =>
-    ⟨fun A hA => IsConcreteLE.le_iff.2 fun _ hp => mem_sInf.1 hp A hA,
-      fun _ hB => IsConcreteLE.le_iff.2 fun _ hp =>
-        mem_sInf.2 fun _ hA => IsConcreteLE.le_iff.1 (hB hA) hp⟩
+    ⟨fun A hA => IsMemLE.le_iff_mem_imp_mem.2 fun _ hp => mem_sInf.1 hp A hA,
+      fun _ hB => IsMemLE.le_iff_mem_imp_mem.2 fun _ hp =>
+        mem_sInf.2 fun _ hA => IsMemLE.le_iff_mem_imp_mem.1 (hB hA) hp⟩
 
 /-- Every formula belongs to the top fragment. -/
 @[simp]
@@ -246,7 +257,7 @@ theorem coe_sSup (𝒜 : Set (Fragment L)) :
   refine Set.Subset.antisymm ?_
     (Set.iUnion₂_subset fun A hA => SetLike.coe_subset_coe.2 (le_sSup hA))
   exact SetLike.coe_subset_coe.2 (sSup_le (s := 𝒜) (a := U) fun A hA =>
-    IsConcreteLE.le_iff.2 fun _ hp => Set.mem_iUnion₂.2 ⟨A, hA, hp⟩)
+    IsMemLE.le_iff_mem_imp_mem.2 fun _ hp => Set.mem_iUnion₂.2 ⟨A, hA, hp⟩)
 
 /-- A formula belongs to the join of a family of fragments exactly when it belongs to one of
 them. -/
@@ -329,7 +340,7 @@ theorem subset_generated (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
 theorem generated_le_iff {S : Set (Σ n, L.BoundedFormulaω Empty n)} {A : Fragment L} :
     generated S ≤ A ↔ S ⊆ A := by
   refine ⟨fun h => (subset_generated S).trans (SetLike.coe_subset_coe.2 h),
-    fun h => IsConcreteLE.le_iff.2 fun p hp => ?_⟩
+    fun h => IsMemLE.le_iff_mem_imp_mem.2 fun p hp => ?_⟩
   induction hp with
   | base hp => exact h hp
   | imp_left _ ih => exact A.imp_left_mem ih
@@ -411,6 +422,52 @@ theorem generated_countable {S : Set (Σ n, L.BoundedFormulaω Empty n)} (hS : S
     obtain ⟨s, hs, l, hl⟩ := exists_componentPath_of_generatedFrom hp
     exact Set.mem_biUnion hs ⟨l, hl⟩
   exact (hS.biUnion fun s _ => (Set.countable_range _).preimage (Option.some_injective _)).mono h
+
+/-! ### Countable closure under countably branching operations
+
+To close a countable set under an operation sending each formula to countably many formulas, build
+countably many stages: start from the set, and at each stage add the formulas the operation sends
+the members of the previous stage to, closing under components. Each stage is countable, and the
+union of the stages is a countable fragment closed under the operation. -/
+
+/-- One stage: the members of `X` and the formulas `next` sends them to, closed under components. -/
+private def nextStep
+    (next : (Σ n, L.BoundedFormulaω Empty n) → Set (Σ n, L.BoundedFormulaω Empty n))
+    (X : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
+  generated (X ∪ ⋃ p ∈ X, next p)
+
+/-- The stages of the closure of `S` under `next`. -/
+private def nextStage
+    (next : (Σ n, L.BoundedFormulaω Empty n) → Set (Σ n, L.BoundedFormulaω Empty n))
+    (S : Set (Σ n, L.BoundedFormulaω Empty n)) : ℕ → Set (Σ n, L.BoundedFormulaω Empty n)
+  | 0 => S
+  | k + 1 => nextStep next (nextStage next S k)
+
+/-- **Countable closure.** If an operation sends each formula to countably many formulas, then every
+countable set of formulas lies in a countable fragment that contains, with each member `p`, every
+formula in `next p`. -/
+theorem exists_countable_closed
+    {next : (Σ n, L.BoundedFormulaω Empty n) → Set (Σ n, L.BoundedFormulaω Empty n)}
+    (hnext : ∀ p, (next p).Countable) {S : Set (Σ n, L.BoundedFormulaω Empty n)}
+    (hS : S.Countable) :
+    ∃ A : Fragment L, S ⊆ A ∧ (∀ p ∈ A, next p ⊆ A) ∧
+      (A : Set (Σ n, L.BoundedFormulaω Empty n)).Countable := by
+  have hstage : ∀ k, (nextStage next S k).Countable := by
+    intro k
+    induction k with
+    | zero => exact hS
+    | succ k ih => exact generated_countable (ih.union (ih.biUnion fun p _ => hnext p))
+  have hmem : ∀ {p}, p ∈ (⨆ k, nextStep next (nextStage next S k) : Fragment L) ↔
+      ∃ k, p ∈ nextStage next S k := by
+    intro p
+    rw [_root_.iSup, mem_sSup, Set.exists_range_iff]
+    exact ⟨fun ⟨k, hk⟩ => ⟨k + 1, hk⟩,
+      fun ⟨k, hk⟩ => ⟨k, subset_generated _ (Or.inl hk)⟩⟩
+  refine ⟨⨆ k, nextStep next (nextStage next S k), fun p hp => hmem.2 ⟨0, hp⟩,
+    fun p hp q hq => ?_, (Set.countable_iUnion hstage).mono fun p hp => ?_⟩
+  · obtain ⟨k, hk⟩ := hmem.1 hp
+    exact hmem.2 ⟨k + 1, subset_generated _ (Or.inr (Set.mem_biUnion hk hq))⟩
+  · exact Set.mem_iUnion.2 (hmem.1 hp)
 
 /-! ### The fragments of a sentence and of a theory -/
 

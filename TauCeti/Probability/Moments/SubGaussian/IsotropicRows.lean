@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.Probability.Independence.Matrix
+import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.Net
 
 /-!
@@ -23,6 +25,12 @@ Consequently all source singular values lie within `C * c * (sqrt (card n) + t)`
 `sqrt (card m)`, except on a set of probability at most `2 * exp (-t²)`. Here `c` is the
 variance proxy, so `c = K²` in the usual sub-Gaussian norm convention. Independence of the
 coordinates within a row and identical distribution of the rows are not required.
+
+A matrix whose entries are independent, sub-Gaussian with variance proxy `K²` and of second
+moment `1` has such rows, with proxy `K²`
+(`ProbabilityTheory.iIndepFun.measureReal_gram_sub_smul_one_gt_le_of_entries`), using the
+row lemmas `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_matrix_dotProduct` and
+`ProbabilityTheory.iIndepFun.integral_matrix_dotProduct_sq`.
 
 The matrix norms in this file are Euclidean operator norms. Singular values include zero
 values when the matrix has fewer rows than columns; a negative lower bound does not imply
@@ -290,5 +298,28 @@ theorem measureReal_exists_abs_singularValues_sub_sqrt_gt_le
     (s := √(Fintype.card n) + t) (by positivity)
   exact (measureReal_mono hbad (measure_ne_top _ _)).trans
     (hindep.measureReal_gram_sub_smul_one_gt_le hsub hiso ht)
+
+omit [IsProbabilityMeasure P] in
+/-- Concentration of the unnormalized Gram matrix of a matrix whose entries are independent,
+have variance proxy `K²` and second moment `1`. Such a matrix has independent isotropic rows whose
+unit linear forms have proxy `K²`, so `measureReal_gram_sub_smul_one_gt_le` applies. -/
+theorem measureReal_gram_sub_smul_one_gt_le_of_entries {K : ℝ≥0}
+    (hindep : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) P)
+    (hsub : ∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) (K ^ 2) P)
+    (hvar : ∀ i j, ∫ ω, A ω i j ^ 2 ∂P = 1) {t : ℝ} (ht : 0 ≤ t) :
+    P.real {ω | 12288 * (K : ℝ) ^ 2 *
+      (√(Fintype.card m) * (√(Fintype.card n) + t) + (√(Fintype.card n) + t) ^ 2) <
+        ‖(A ω)ᵀ * A ω - (Fintype.card m : ℝ) • 1‖} ≤ 2 * exp (-(t ^ 2)) := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have hrows : iIndepFun (fun i ω ↦ A ω i) P := by
+    simpa only [Matrix.row_def] using hindep.matrix_row fun i j ↦ (hsub i j).aemeasurable
+  -- Every unit linear form of a row has variance proxy `K²` and second moment `1`.
+  have hiso (i : m) (x : EuclideanSpace ℝ n) (hx : ‖x‖ = 1) :
+      ∫ ω, (A ω i ⬝ᵥ x) ^ 2 ∂P = 1 := by
+    rw [hindep.integral_matrix_dotProduct_sq i (fun j ↦ (hsub i j).memLp 2)
+      (fun j ↦ (hsub i j).integral_eq_zero)]
+    simp only [hvar, mul_one, ← EuclideanSpace.real_norm_sq_eq, hx, one_pow]
+  simpa only [NNReal.coe_pow] using hrows.measureReal_gram_sub_smul_one_gt_le
+    (fun i _ hx ↦ hindep.hasSubgaussianMGF_matrix_dotProduct i (hsub i) hx) hiso ht
 
 end ProbabilityTheory.iIndepFun

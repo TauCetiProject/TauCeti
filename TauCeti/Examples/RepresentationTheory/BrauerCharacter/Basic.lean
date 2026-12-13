@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
+public import TauCeti.RepresentationTheory.BrauerCharacter.Recognition
+import TauCeti.RepresentationTheory.Augmentation.Semisimple
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Examples of Brauer characters
@@ -29,7 +32,8 @@ instance `𝔽₄`), acting on the line `k` by multiplication, with `p` prime to
 * **`C₂` at `p = 2`**: the regular representation of `C₂` over `𝔽₂` and the trivial
   representation on `𝔽₂ ⊕ 𝔽₂` have the same Brauer character, `2` at `1` and `0` at the
   generator, although only the second is semisimple: Brauer characters see composition factors,
-  not modules.
+  not modules. By recognition the two have equivalent semisimplifications, but they are not
+  equivalent.
 -/
 
 public section
@@ -126,6 +130,14 @@ theorem brauerCharacter_prod_dual_cubeRootLine [IsDomain L] (hp : p.Coprime 3)
 theorem orderOf_ofAdd_one : orderOf (Multiplicative.ofAdd (1 : ZMod 2)) = 2 := by
   rw [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
 
+/-- Every element of `C₂` is `1` or the generator. -/
+private theorem eq_one_or_eq_ofAdd_one (g : Multiplicative (ZMod 2)) :
+    g = 1 ∨ g = Multiplicative.ofAdd 1 := by
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective g
+  fin_cases x
+  · exact .inl rfl
+  · exact .inr rfl
+
 variable {m : ℕ} [NeZero m] (τ₂ : rootsOfUnity m (ZMod 2) ≃* rootsOfUnity m L)
 
 /-- The regular representation of `C₂` over `𝔽₂` has Brauer character `2` at `1`. -/
@@ -146,5 +158,48 @@ theorem brauerCharacter_ofAdd_one {V : Type*} [AddCommGroup V] [Module (ZMod 2) 
     [FiniteDimensional (ZMod 2) V] (ρ : Representation (ZMod 2) (Multiplicative (ZMod 2)) V) :
     ρ.brauerCharacter 2 τ₂ (Multiplicative.ofAdd 1) = 0 :=
   brauerCharacter_of_not_coprime 2 τ₂ ρ (by rw [orderOf_ofAdd_one]; decide)
+
+/-- The regular representation of `C₂` over `𝔽₂` and the trivial representation on `𝔽₂ ⊕ 𝔽₂`
+have the same Brauer character. -/
+theorem brauerCharacter_regular_eq_trivial :
+    brauerCharacter 2 τ₂
+      (ofMulAction (ZMod 2) (Multiplicative (ZMod 2)) (Multiplicative (ZMod 2))) =
+      brauerCharacter 2 τ₂ (trivial (ZMod 2) (Multiplicative (ZMod 2)) (ZMod 2 × ZMod 2)) := by
+  funext g
+  obtain rfl | rfl := eq_one_or_eq_ofAdd_one g
+  · rw [brauerCharacter_regular_one, brauerCharacter_trivial_one]
+  · rw [brauerCharacter_ofAdd_one, brauerCharacter_ofAdd_one]
+
+/-- The regular representation of `C₂` over `𝔽₂` is not semisimple. -/
+theorem not_isSemisimpleRepresentation_regular :
+    ¬ (ofMulAction (ZMod 2) (Multiplicative (ZMod 2))
+      (Multiplicative (ZMod 2))).IsSemisimpleRepresentation :=
+  not_isSemisimpleRepresentation_ofMulAction <| by
+    rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod, ZMod.natCast_self]
+
+/-- **Recognition sees composition factors.** The regular representation of `C₂` over `𝔽₂` and
+the trivial representation on `𝔽₂ ⊕ 𝔽₂` have equivalent semisimplifications, read off their equal
+Brauer characters with `m = 1`. -/
+theorem nonempty_equiv_semisimplification_regular_trivial {F : Type*} [Field F] [CharZero F]
+    (τ₁ : rootsOfUnity 1 (ZMod 2) ≃* rootsOfUnity 1 F) :
+    Nonempty ((ofMulAction (ZMod 2) (Multiplicative (ZMod 2))
+      (Multiplicative (ZMod 2))).semisimplification.Equiv
+        (trivial (ZMod 2) (Multiplicative (ZMod 2)) (ZMod 2 × ZMod 2)).semisimplification) := by
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  refine (nonempty_equiv_semisimplification_iff_brauerCharacter_eq 2 τ₁ fun g hg ↦ ?_).2
+    (brauerCharacter_regular_eq_trivial τ₁)
+  obtain rfl | rfl := eq_one_or_eq_ofAdd_one g
+  · simp
+  · rw [orderOf_ofAdd_one] at hg
+    exact absurd hg (by decide)
+
+/-- **Recognition does not see modules.** The regular representation of `C₂` over `𝔽₂` is not
+equivalent to the trivial representation on `𝔽₂ ⊕ 𝔽₂`, although their Brauer characters agree:
+the second is semisimple and the first is not. -/
+theorem isEmpty_equiv_regular_trivial :
+    IsEmpty ((ofMulAction (ZMod 2) (Multiplicative (ZMod 2)) (Multiplicative (ZMod 2))).Equiv
+      (trivial (ZMod 2) (Multiplicative (ZMod 2)) (ZMod 2 × ZMod 2))) :=
+  ⟨fun e ↦
+    not_isSemisimpleRepresentation_regular (e.isSemisimpleRepresentation_iff.2 inferInstance)⟩
 
 end TauCeti.BrauerCharacterExamples

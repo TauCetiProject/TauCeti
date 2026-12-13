@@ -102,7 +102,7 @@ noncomputable def tetrahedronRotationMap :
   (tetrahedronAffineFieldEquiv.toLinearMap ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ
       crossProductMatrix ℝ).intertwiningMap_of_isIntertwiningMap _ _ fun σ ω ↦ by
     simp only [charTwist_apply, coe_signLinearCharacter_apply, LinearMap.smul_apply,
-      tetrahedronSymmetryRep_apply, map_smul, LinearMap.coe_comp, LinearEquiv.coe_coe,
+      tetrahedronSymmetryRep_apply, map_smul, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       LinearMap.coe_inr, Function.comp_apply, tetrahedronDisplacementRep_affineFieldEquiv,
       mulVec_zero, tetrahedronSymmetryMatrix_mul_crossProductMatrix_mul]
     rw [← map_smul, Prod.smul_mk, smul_zero]
@@ -130,13 +130,13 @@ theorem dotProduct_tetrahedronTranslationMap_tetrahedronRotationMap (t ω : Fin 
 
 /-- The translations lie in the kernel of the force matrix. -/
 theorem tetrahedronTranslationMap_mem_eigenspace (t : Fin 3 → ℝ) :
-    tetrahedronTranslationMap t ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' 0 := by
+    tetrahedronTranslationMap t ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin 0 := by
   rw [tetrahedronTranslationMap_apply, tetrahedronAffineFieldEquiv_mem_eigenspace_zero_iff]
   simp
 
 /-- The infinitesimal rotations lie in the kernel of the force matrix. -/
 theorem tetrahedronRotationMap_mem_eigenspace (ω : Fin 3 → ℝ) :
-    tetrahedronRotationMap ω ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' 0 := by
+    tetrahedronRotationMap ω ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin 0 := by
   rw [tetrahedronRotationMap_apply, tetrahedronAffineFieldEquiv_mem_eigenspace_zero_iff,
     transpose_crossProductMatrix]
 
@@ -145,7 +145,7 @@ theorem tetrahedronRotationMap_mem_eigenspace (ω : Fin 3 → ℝ) :
 theorem range_tetrahedronTranslationMap_sup_range_tetrahedronRotationMap :
     LinearMap.range tetrahedronTranslationMap.toLinearMap ⊔
         LinearMap.range tetrahedronRotationMap.toLinearMap =
-      Module.End.eigenspace tetrahedronSpringMatrix.toLin' 0 := by
+      Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin 0 := by
   refine le_antisymm (sup_le ?_ ?_) fun u hu ↦ ?_
   · rintro _ ⟨t, rfl⟩
     exact tetrahedronTranslationMap_mem_eigenspace t
@@ -176,13 +176,13 @@ theorem tetrahedronBreathingMap_apply (a : ℝ) :
 
 /-- The breathing line lies in the eigenspace of the force matrix for `-8`. -/
 theorem tetrahedronBreathingMap_mem_eigenspace (a : ℝ) :
-    tetrahedronBreathingMap a ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-8) :=
+    tetrahedronBreathingMap a ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-8) :=
   Submodule.smul_mem _ a tetrahedronBreathingMode_mem_eigenspace
 
 /-- **The breathing line is the eigenspace of the force matrix for `-8`.** -/
 theorem range_tetrahedronBreathingMap :
     LinearMap.range tetrahedronBreathingMap.toLinearMap =
-      Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-8) := by
+      Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-8) := by
   refine le_antisymm ?_ fun u hu ↦ ?_
   · rintro _ ⟨a, rfl⟩
     exact tetrahedronBreathingMap_mem_eigenspace a
@@ -216,14 +216,14 @@ theorem tetrahedronVibrationMap_apply
 /-- **The vibrational copy of `V` is the eigenspace of the force matrix for `-4`.** -/
 theorem range_tetrahedronVibrationMap :
     LinearMap.range tetrahedronVibrationMap.toLinearMap =
-      Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-4) := by
+      Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-4) := by
   rw [← span_range_tetrahedronVibrationSeed]
   exact range_augmentationLinearCombination (by norm_num) sum_tetrahedronVibrationSeed
 
 /-- The vibrational copy of `V` lies in the eigenspace of the force matrix for `-4`. -/
 theorem tetrahedronVibrationMap_mem_eigenspace
     (v : (augmentationSubrepresentation ℝ (Perm (Fin 4)) (Fin 4)).toSubmodule) :
-    tetrahedronVibrationMap v ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-4) :=
+    tetrahedronVibrationMap v ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-4) :=
   range_tetrahedronVibrationMap ▸ LinearMap.mem_range_self _ v
 
 /-! ### The two-dimensional summand -/
@@ -252,14 +252,14 @@ theorem tetrahedronMatchingMap_apply
 /-- **The summand `E` is the eigenspace of the force matrix for `-2`.** -/
 theorem range_tetrahedronMatchingMap :
     LinearMap.range tetrahedronMatchingMap.toLinearMap =
-      Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2) := by
+      Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2) := by
   rw [← span_range_tetrahedronMatchingSeed]
   exact range_augmentationLinearCombination (by norm_num) sum_tetrahedronMatchingSeed
 
 /-- The summand `E` lies in the eigenspace of the force matrix for `-2`. -/
 theorem tetrahedronMatchingMap_mem_eigenspace
     (v : (augmentationSubrepresentation ℝ (Perm (Fin 3)) (Fin 3)).toSubmodule) :
-    tetrahedronMatchingMap v ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-2) :=
+    tetrahedronMatchingMap v ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-2) :=
   range_tetrahedronMatchingMap ▸ LinearMap.mem_range_self _ v
 
 /-! ### The decomposition -/
@@ -322,7 +322,7 @@ noncomputable def tetrahedronModeEquiv :
       tetrahedronDisplacementRep :=
   .mk (LinearEquiv.ofBijective tetrahedronModeMap tetrahedronModeMap_bijective) fun σ ↦
     LinearMap.ext fun x ↦ by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         LinearEquiv.ofBijective_apply, LinearMap.coprod_apply, prod_apply_apply,
         IntertwiningMap.toLinearMap_apply, IntertwiningMap.isIntertwining, map_add]
 
@@ -346,9 +346,9 @@ theorem tetrahedronSpringMatrix_mulVec_tetrahedronModeEquiv (a : ℝ)
     tetrahedronSpringMatrix *ᵥ tetrahedronModeEquiv (a, c, c', c'', c''') =
       tetrahedronModeEquiv ((-8 : ℝ) • a, (-2 : ℝ) • c, (-4 : ℝ) • c', 0, 0) := by
   have hmem {μ : ℝ} {u : Fin 4 × Fin 3 → ℝ}
-      (hu : u ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' μ) :
+      (hu : u ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin μ) :
       tetrahedronSpringMatrix *ᵥ u = μ • u := by
-    rwa [Module.End.mem_eigenspace_iff, toLin'_apply] at hu
+    rwa [Module.End.mem_eigenspace_iff, mulVecLin_apply] at hu
   rw [tetrahedronModeEquiv_apply, tetrahedronModeEquiv_apply, mulVec_add, mulVec_add, mulVec_add,
     mulVec_add, hmem (tetrahedronBreathingMap_mem_eigenspace a),
     hmem (tetrahedronMatchingMap_mem_eigenspace c),

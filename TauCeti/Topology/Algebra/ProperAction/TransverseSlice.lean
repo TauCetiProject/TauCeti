@@ -29,6 +29,16 @@ stabilizer. So if `g • σ s = g' • σ s'` with `s, s'` near `s₀`, then `g'
 `σ s₀` to a point near `σ s₀`, so it lies near `1`. Then local injectivity gives `g = g'` and
 `s = s'`.
 
+When the stabilizer `K` of `σ s₀` is finite but not trivial, as for a locally free proper action,
+the slice map is no longer injective on tubes, but it is injective modulo `K`. Suppose that `K` acts
+on the slice parameters near `s₀`, by maps `ρ k` fixing `s₀` with `σ (ρ k s) = k • σ s`. Then
+`ProperSMul.exists_mem_nhds_smul_slice_eq_iff` gives a neighbourhood `U` of `s₀` such that, for
+`s, s' ∈ U`, an element `g` carries `σ s` to `σ s'` exactly when `g ∈ K` and `ρ g s = s'`. The
+proof is the same, with the neighbourhood `V K` of `K` in place of a neighbourhood of `1`: if
+`g • σ s = σ s'`, then `g k⁻¹ ∈ V` for some `k ∈ K`, and `g k⁻¹` carries `σ (ρ k s) = k • σ s` to
+`σ s'`, so local injectivity gives `g = k` and `ρ k s = s'`. Every element of `K` is retained,
+including those acting trivially near `σ s₀`.
+
 In infinite dimensions, as in gauge theory, a slice through `x` is often cut out by a gauge
 condition, and the analysis supplies a continuous gauge `γ` near `x` moving each point into the
 slice `S`, unique near `1`, rather than a local diffeomorphism of the slice map. For a proper
@@ -85,6 +95,54 @@ theorem exists_mem_nhds_injOn_smul_slice {S : Type*} [TopologicalSpace S] {σ : 
     (by simpa using hmove)
   obtain ⟨hg, rfl⟩ := Prod.ext_iff.mp h
   rw [inv_mul_eq_one.mp hg]
+
+/-- **Slice maps of proper actions are injective modulo a finite stabilizer.** Let `σ : S → X` be
+continuous at `s₀`, let the stabilizer `K` of `σ s₀` be finite, and let each `k ∈ K` act on slice
+parameters near `s₀` by a map `ρ k` with `ρ k s → s₀` as `s → s₀` and `σ (ρ k s) = k • σ s` for
+`s` near `s₀`. If `(g, s) ↦ g • σ s` is injective on a neighbourhood of `(1, s₀)`, then on some
+neighbourhood `U` of `s₀` an element `g` carries `σ s` to `σ s'`, for `s, s' ∈ U`, exactly when
+`g ∈ K` and `ρ g s = s'`. -/
+@[to_additive /-- **Slice maps of proper additive actions are injective modulo a finite
+stabilizer.** Let `σ : S → X` be continuous at `s₀`, let the stabilizer `K` of `σ s₀` be finite,
+and let each `k ∈ K` act on slice parameters near `s₀` by a map `ρ k` with `ρ k s → s₀` as
+`s → s₀` and `σ (ρ k s) = k +ᵥ σ s` for `s` near `s₀`. If `(g, s) ↦ g +ᵥ σ s` is injective on a
+neighbourhood of `(0, s₀)`, then on some neighbourhood `U` of `s₀` an element `g` carries `σ s` to
+`σ s'`, for `s, s' ∈ U`, exactly when `g ∈ K` and `ρ g s = s'`. -/]
+theorem exists_mem_nhds_smul_slice_eq_iff [ContinuousMul G] {S : Type*} [TopologicalSpace S]
+    {σ : S → X} {s₀ : S} (hσ : ContinuousAt σ s₀)
+    (hK : (MulAction.stabilizer G (σ s₀) : Set G).Finite)
+    {ρ : MulAction.stabilizer G (σ s₀) → S → S} (hρ : ∀ k, Tendsto (ρ k) (𝓝 s₀) (𝓝 s₀))
+    (hρσ : ∀ k, ∀ᶠ s in 𝓝 s₀, σ (ρ k s) = (k : G) • σ s)
+    {N : Set (G × S)} (hN : N ∈ 𝓝 ((1 : G), s₀)) (hinj : InjOn (fun p : G × S ↦ p.1 • σ p.2) N) :
+    ∃ U ∈ 𝓝 s₀, ∀ g : G, ∀ s ∈ U, ∀ s' ∈ U,
+      g • σ s = σ s' ↔ ∃ hg : g ∈ MulAction.stabilizer G (σ s₀), ρ ⟨g, hg⟩ s = s' := by
+  obtain ⟨V, hV, U₁, hU₁, hVU⟩ := mem_nhds_prod_iff.mp hN
+  -- The right translates `V k` of `V` by the elements `k` of the stabilizer cover it.
+  have hVK : (⋃ k ∈ MulAction.stabilizer G (σ s₀), (· * k⁻¹) ⁻¹' V) ∈
+      𝓝ˢ (MulAction.stabilizer G (σ s₀) : Set G) :=
+    mem_nhdsSet_iff_forall.mpr fun k hk ↦ mem_of_superset
+      ((continuous_mul_const k⁻¹).continuousAt.preimage_mem_nhds (by rwa [mul_inv_cancel]))
+      (subset_biUnion_of_mem (u := fun k ↦ (· * k⁻¹) ⁻¹' V) hk)
+  obtain ⟨W, hW, hWV⟩ := mem_nhdsSet_stabilizer_iff.mp hVK
+  -- Near `s₀`, each of the finitely many `ρ k` stays in `U₁` and is equivariant.
+  have := hK.to_subtype
+  have hρU : ∀ᶠ s in 𝓝 s₀, ∀ k : MulAction.stabilizer G (σ s₀),
+      ρ k s ∈ U₁ ∧ σ (ρ k s) = (k : G) • σ s :=
+    eventually_all.mpr fun k ↦ ((hρ k).eventually_mem hU₁).and (hρσ k)
+  refine ⟨_, inter_mem (inter_mem hU₁ (hσ hW)) hρU,
+    fun g s ⟨⟨_, hsW⟩, hsρ⟩ s' ⟨⟨hs'U, hs'W⟩, _⟩ ↦
+      ⟨fun hgs ↦ ?_, fun ⟨hg, hgs⟩ ↦ hgs ▸ ((hsρ ⟨g, hg⟩).2).symm⟩⟩
+  -- The element `g` moves `W` to meet itself, so `g k⁻¹ ∈ V` for some `k` in the stabilizer.
+  obtain ⟨k, hk, hgk⟩ := mem_iUnion₂.mp (hWV ⟨σ s', ⟨σ s, hsW, hgs⟩, hs'W⟩)
+  obtain ⟨hρk, hσk⟩ := hsρ ⟨k, hk⟩
+  have hmove : (g * k⁻¹) • σ (ρ ⟨k, hk⟩ s) = σ s' := by
+    rw [hσk, smul_smul, inv_mul_cancel_right, hgs]
+  -- Both `(g k⁻¹, ρ k s)` and `(1, s')` lie in `N` and have the same image `σ s'`.
+  have h := @hinj (g * k⁻¹, ρ ⟨k, hk⟩ s) (hVU ⟨hgk, hρk⟩) (1, s') (hVU ⟨mem_of_mem_nhds hV, hs'U⟩)
+    (by simpa using hmove)
+  obtain ⟨hg, hρs⟩ := Prod.ext_iff.mp h
+  obtain rfl : g = k := mul_inv_eq_one.mp hg
+  exact ⟨hk, hρs⟩
 
 /-- **Slices cut out by a gauge condition chart the orbit space.** Let `G` act properly on `X`, let
 `x` be a point of trivial stabilizer, and let `S` be a set, the slice. Suppose that near `x` every

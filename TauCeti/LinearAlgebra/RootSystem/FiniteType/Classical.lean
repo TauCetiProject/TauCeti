@@ -30,7 +30,9 @@ Mathlib's `Matrix.PosDef.mul_conjTranspose_self`. Type `C` follows from type `B`
 is invariant under transpose.
 
 The coordinates are the classical ones, and the rows are listed in the Bourbaki order carried by
-Mathlib's matrices, so that the last node is the one the `Bₙ`/`Cₙ` double edge ends at.
+Mathlib's matrices, so that the last node is the one the `Bₙ`/`Cₙ` double edge ends at. The one
+exception is `CartanMatrix.D`, which numbers the fork nodes first, so the type `D` rows below are
+in the reverse of its order.
 
 | type | simple coroots | ambient space |
 | --- | --- | --- |
@@ -282,24 +284,30 @@ private lemma simpleCorootsD_apply (k : ℕ) (i j : Fin (k + 2)) :
         (if j = Order.succ i then (if i.val + 1 < k + 2 then -1 else 1) else 0) := by
   rw [simpleCorootsD, twoTermRows_apply, forkIndex]
 
-/-- The Gram matrix of the simple coroots of type `Dₙ` is the Cartan matrix itself: the family is
-simply laced, so it is its own symmetrisation. -/
+/-- An entry of `CartanMatrix.D n` is `2` on the diagonal, `-1` at the edges of the diagram and `0`
+otherwise, with the edge condition written as a single disjunction. -/
+private lemma cartanMatrixD_apply_eq_ite (n : ℕ) (i j : Fin n) :
+    CartanMatrix.D n i j = if i = j then 2 else
+      if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
+        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
+  simp only [CartanMatrix.D, Matrix.of_apply]
+  split_ifs <;> omega
+
+/-- The Gram matrix of the simple coroots of type `Dₙ` is the Cartan matrix itself, with its
+indices reversed since the rows are in Bourbaki order while `CartanMatrix.D` numbers the fork
+first: the family is simply laced, so it is its own symmetrisation. -/
 private lemma simpleCorootsD_mul_conjTranspose (k : ℕ) :
-    simpleCorootsD k * (simpleCorootsD k)ᴴ = (CartanMatrix.D (k + 2)).map (Int.cast : ℤ → ℚ) := by
+    simpleCorootsD k * (simpleCorootsD k)ᴴ =
+      ((CartanMatrix.D (k + 2)).submatrix Fin.rev Fin.rev).map (Int.cast : ℤ → ℚ) := by
   ext i j
   have hi := i.isLt
   have hj := j.isLt
-  rw [simpleCorootsD, twoTermRows_mul_conjTranspose_apply]
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · have hk2 : 0 + 2 ≤ 2 := by omega
-    simp only [Matrix.map_apply, Matrix.of_apply, CartanMatrix.D, Fin.ext_iff, forkIndex_val,
-      orderSucc_val, ite_eq_left hk2]
-    split_ifs <;> first | (exfalso; omega) | norm_num
-  · have hk2 : ¬(k + 2 ≤ 2) := by omega
-    by_cases hin : i.val + 1 < k + 2 <;> by_cases hjn : j.val + 1 < k + 2 <;>
-        simp only [Matrix.map_apply, Matrix.of_apply, CartanMatrix.D, hin, hjn, ite_true,
-          ite_false, Fin.ext_iff, forkIndex_val, orderSucc_val, ite_eq_right hk2] <;>
-        split_ifs <;> first | (exfalso; omega) | norm_num
+  have hir : (i.rev : ℕ) = k + 1 - i := by rw [Fin.val_rev]; omega
+  have hjr : (j.rev : ℕ) = k + 1 - j := by rw [Fin.val_rev]; omega
+  rw [simpleCorootsD, twoTermRows_mul_conjTranspose_apply, Matrix.map_apply,
+    Matrix.submatrix_apply, cartanMatrixD_apply_eq_ite]
+  simp only [Fin.ext_iff, hir, hjr, forkIndex_val, orderSucc_val]
+  split_ifs <;> first | (exfalso; omega) | norm_num
 
 /-- A relation among the rows of `simpleCorootsD k` has no fork term: the coordinate sum
 annihilates every chain row and doubles the fork row. -/
@@ -385,7 +393,8 @@ private lemma simpleCorootsD_vecMul_injective (k : ℕ) :
   · exact congrFun hzero j
 
 /-- **The Cartan matrix of type `Dₙ` is positive definite** over `ℚ`, at every rank: it is the
-Gram matrix of the simple coroots, which are independent. The coordinate model needs two
+Gram matrix of the simple coroots, which are independent, up to the reversal of indices between
+Bourbaki's order and `CartanMatrix.D`. The coordinate model needs two
 coordinates for its fork, so the ranks `0` and `1` are handled apart: at rank `0` the matrix is
 empty and positive definiteness is vacuous, and at rank `1` Mathlib's `CartanMatrix.D_one`
 identifies the matrix with `A 1`. -/
@@ -394,8 +403,12 @@ theorem posDef_map_intCast_cartanMatrix_D :
   | 0 => Matrix.PosDef.of_isEmpty _
   | 1 => by rw [CartanMatrix.D_one]; exact posDef_map_intCast_cartanMatrix_A 1
   | (k + 2) => by
-      rw [← simpleCorootsD_mul_conjTranspose]
-      exact Matrix.PosDef.mul_conjTranspose_self _ (simpleCorootsD_vecMul_injective k)
+      have h := (Matrix.PosDef.mul_conjTranspose_self _
+        (simpleCorootsD_vecMul_injective k)).submatrix (Fin.rev_injective (n := k + 2))
+      rw [simpleCorootsD_mul_conjTranspose] at h
+      convert h using 1
+      ext i j
+      simp
 
 /-- **The Cartan matrix of type `Dₙ` is positive definite** over `ℤ`, at every rank. -/
 theorem posDef_cartanMatrix_D (n : ℕ) : (CartanMatrix.D n).PosDef :=

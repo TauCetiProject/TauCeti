@@ -9,8 +9,7 @@ public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.KnotTheory.Grid.Homology.FullyBlocked.Bigraded
 public import TauCeti.KnotTheory.Grid.Homology.HatBigrading
 public import TauCeti.KnotTheory.Grid.Homology.PartiallyBlocked.Basic
-import Mathlib.RingTheory.MvPolynomial.Ideal
-import TauCeti.KnotTheory.Grid.XHomotopy.Grading
+public import TauCeti.KnotTheory.Grid.Homology.PartiallyBlocked.Collapsed
 
 /-!
 # The bigrading of partially blocked grid homology
@@ -21,10 +20,15 @@ For a grid diagram `G` with an odd number of components and a set `S` of columns
 homology `TauCeti.GridDiagram.partiallyBlockedHomology S` inherits the bigrading
 (`TauCeti.OddComponentGridDiagram.bigradedPartiallyBlockedHomologyGrading`).
 
-Blocking one more column `t` on the component of a blocked column `i` splits the homology along a
-homotopy from `V_t` to `V_i`, which has bidegree `(-1, -1)`; so the bidegree-`g` piece after
-blocking `t` has the rank of the bidegree-`g` piece plus that of the bidegree-`(g + (1, 1))`
-piece before
+This bigrading is the collapsed bigrading
+`TauCeti.GridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading`, defined for any number of
+components, shifted in the Alexander degree by `(ℓ - 1) / 2` for `ℓ` components
+(`TauCeti.OddComponentGridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq`);
+for a knot the two coincide
+(`TauCeti.GridDiagram.IsKnot.collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq`). So
+blocking one more column `t` on the component of a blocked column `i`, which splits the homology
+along a homotopy from `V_t` to `V_i` of bidegree `(-1, -1)`, gives a bidegree-`g` piece with the
+rank of the bidegree-`g` piece plus that of the bidegree-`(g + (1, 1))` piece before
 (`TauCeti.OddComponentGridDiagram.rank_bigradedPartiallyBlockedHomologyGrading_piece_insert`).
 
 The identifications of partially blocked homology with fully blocked homology `GH~` (every column
@@ -40,6 +44,9 @@ zero for these bigradings.
 
 * `TauCeti.OddComponentGridDiagram.mem_bigradedPartiallyBlockedHomologyGrading_piece_iff`: a class
   is homogeneous of bidegree `g` exactly when it is the class of a chain of bidegree `g`.
+* `TauCeti.OddComponentGridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq`
+  and `TauCeti.GridDiagram.IsKnot.collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq`:
+  comparison with the collapsed bigrading.
 * `TauCeti.OddComponentGridDiagram.rank_bigradedPartiallyBlockedHomologyGrading_piece_insert`:
   the graded doubling when one more column of a blocked component is blocked.
 * `TauCeti.OddComponentGridDiagram.isHomogeneous_partiallyBlockedHomologyUnivEquiv`: the
@@ -72,12 +79,8 @@ involves a blocked variable whatever its bidegree. -/
 theorem isHomogeneous_blockedChains (R : Type*) [CommRing R] (S : Finset (Fin n)) :
     DirectSum.SetLike.IsHomogeneous (G.bigradedChainMinusGrading R).piece
       (GridDiagram.blockedChains R S) := by
-  intro g c hc
-  rw [GridDiagram.mem_blockedChains_iff] at hc ⊢
-  intro x
-  rw [mem_ideal_span_X_image]
-  exact fun m hm => mem_ideal_span_X_image.mp (hc x) m
-    (G.support_decompose_bigradedChainMinusGrading_subset R c g x hm)
+  rw [bigradedChainMinusGrading_eq_monomialDegreeGrading]
+  exact GridDiagram.isHomogeneous_blockedChains_monomialDegreeGrading R G.monomialBidegree S
 
 /-! ### The bigrading of partially blocked homology -/
 
@@ -121,42 +124,34 @@ theorem mem_bigradedPartiallyBlockedHomologyGrading_piece_iff {S : Finset (Fin n
   -- values and members as the polynomial-linear originals.
   rfl
 
+/-- For a diagram with an odd number `ℓ` of components, the collapsed homogeneous pieces of
+partially blocked homology are the (`O`-Maslov, Alexander) ones, with the Alexander degree
+shifted by `(ℓ - 1) / 2`. -/
+theorem collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq (S : Finset (Fin n))
+    (g : ℤ × ℤ) :
+    (G.val.collapsedBigradedPartiallyBlockedHomologyGrading S).piece
+        (g + (0, ((G.val.componentCount : ℤ) - 1) / 2)) =
+      (G.bigradedPartiallyBlockedHomologyGrading S).piece g := by
+  ext y
+  rw [GridDiagram.mem_collapsedBigradedPartiallyBlockedHomologyGrading_piece_iff,
+    mem_bigradedPartiallyBlockedHomologyGrading_piece_iff,
+    collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece]
+
 /-- **Blocking one more column of a blocked component, bigraded.** If the column `i` is blocked,
 `t` is not, and `t` and `i` lie on the same link component, then the bidegree-`g` piece of the
 partially blocked homology after blocking `t` has the rank of the bidegree-`g` piece plus that of
-the bidegree-`(g + (1, 1))` piece before. The second copy is the image of a homotopy from `V_t` to
-`V_i` of bidegree `(-1, -1)`. -/
+the bidegree-`(g + (1, 1))` piece before. This is the collapsed statement
+`TauCeti.GridDiagram.rank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_insert` shifted
+by `(0, (ℓ - 1) / 2)`. -/
 theorem rank_bigradedPartiallyBlockedHomologyGrading_piece_insert {S : Finset (Fin n)}
     {i t : Fin n} (hti : G.val.componentPerm.SameCycle t i) (hi : i ∈ S) (ht : t ∉ S) (g : ℤ × ℤ) :
     Module.rank F ((G.bigradedPartiallyBlockedHomologyGrading (insert t S)).piece g) =
       Module.rank F ((G.bigradedPartiallyBlockedHomologyGrading S).piece g) +
         Module.rank F ((G.bigradedPartiallyBlockedHomologyGrading S).piece (g + (1, 1))) := by
-  obtain ⟨H, hH, hHg⟩ := G.exists_unblockedDifferential_comp_add_comp_eq_of_sameCycle F hti
-  have e := (G.bigradedChainMinusGrading F).quotientHomologyProdPieceEquiv
-    (h := H.restrictScalars F) (v := DistribSMul.toLinearMap F (GridChainMinus F n) (X t))
-    (s := -(1, 1)) G.isHomogeneous_restrictScalars_unblockedDifferential
-    (G.val.restrictScalars_unblockedDifferential_comp_self_eq_zero F)
-    (G.val.blockedChains_le_comap_unblockedDifferential S)
-    (G.isHomogeneous_restrictScalars_blockedChains S)
-    (G.val.blockedChains_le_comap_unblockedDifferential (insert t S))
-    (G.isHomogeneous_restrictScalars_blockedChains (insert t S))
-    (GridDiagram.blockedChains_mono (Finset.subset_insert t S))
-    (fun m => GridDiagram.X_smul_mem_blockedChains (Finset.mem_insert_self t S) m)
-    (fun _ hx => GridDiagram.exists_sub_X_smul_mem_blockedChains hx)
-    (fun _ hm => GridDiagram.map_mem_blockedChains _ hm)
-    (fun _ hm => GridDiagram.mem_blockedChains_of_X_smul_mem ht hm)
-    (fun m => by
-      have hm : G.val.unblockedDifferential F (H m) + H (G.val.unblockedDifferential F m) =
-          (X t + X i : MvPolynomial (Fin n) F) • m := congr($hH m)
-      simp only [LinearMap.restrictScalars_apply, DistribSMul.toLinearMap_apply,
-        Submodule.restrictScalars_mem]
-      rw [hm, add_smul, add_sub_cancel_left]
-      exact GridDiagram.X_smul_mem_blockedChains hi m)
-    (LinearMap.isHomogeneous_def.2 fun _ _ hc => by
-      rw [bigradedChainMinusGrading_piece] at hc ⊢
-      simpa only [sub_eq_add_neg, LinearMap.restrictScalars_apply] using hHg hc) g
-  unfold bigradedPartiallyBlockedHomologyGrading
-  rw [← e.rank_eq, rank_prod', sub_neg_eq_add]
+  rw [← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq (insert t S),
+    ← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq S (g + (1, 1)),
+    ← G.collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq S g, add_right_comm g (1, 1)]
+  exact G.val.rank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_insert hti hi ht _
 
 /-! ### Comparison with fully blocked homology -/
 
@@ -168,7 +163,7 @@ theorem isHomogeneous_partiallyBlockedHomologyUnivEquiv :
       G.bigradedFullyBlockedHomologyGrading.piece 0 :=
   InternalGrading.isHomogeneous_of_quotientHomologyClass _ _ _ _ _ fun _ c hcp hc => by
     rw [bigradedChainMinusGrading_piece] at hcp
-    rw [add_zero, LinearEquiv.coe_coe, LinearMap.quotientHomologyClass_def,
+    rw [add_zero, LinearEquiv.coe_toLinearMap, LinearMap.quotientHomologyClass_def,
       GridDiagram.partiallyBlockedHomologyUnivEquiv_mk _ c hc,
       bigradedFullyBlockedHomologyGrading_piece]
     exact G.mem_bigradedFullyBlockedHomologyPiece_iff_exists.2
@@ -193,11 +188,21 @@ theorem isHomogeneous_partiallyBlockedHomologySingletonEquiv (i : Fin n) :
       (hG.toOddComponentGridDiagram.bigradedHatHomologyGrading F i).piece 0 :=
   InternalGrading.isHomogeneous_of_quotientHomologyClass _ _ _ _ _ fun _ c hcp hc => by
     rw [bigradedChainMinusGrading_piece] at hcp
-    rw [add_zero, LinearEquiv.coe_coe, LinearMap.quotientHomologyClass_def,
+    rw [add_zero, LinearEquiv.coe_toLinearMap, LinearMap.quotientHomologyClass_def,
       hG.partiallyBlockedHomologySingletonEquiv_mk i c hc,
       bigradedHatHomologyGrading_piece]
     refine oneVariableSpecializationHomologyClass_mem_bigradedHatHomologyPiece _ F i ?_
     rw [LinearEquiv.apply_symm_apply]
     exact hG.toOddComponentGridDiagram.simplyBlockedSpecialization_mem_bigradedChainHatPiece i hcp
+
+/-- For a knot the collapsed homogeneous pieces of partially blocked homology are the
+(`O`-Maslov, Alexander) ones. -/
+theorem collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq (S : Finset (Fin n)) (g : ℤ × ℤ) :
+    (G.collapsedBigradedPartiallyBlockedHomologyGrading S).piece g =
+      (hG.toOddComponentGridDiagram.bigradedPartiallyBlockedHomologyGrading S).piece g := by
+  ext y
+  rw [mem_collapsedBigradedPartiallyBlockedHomologyGrading_piece_iff,
+    OddComponentGridDiagram.mem_bigradedPartiallyBlockedHomologyGrading_piece_iff,
+    hG.collapsedBigradedChainMinusPiece_eq]
 
 end TauCeti.GridDiagram.IsKnot

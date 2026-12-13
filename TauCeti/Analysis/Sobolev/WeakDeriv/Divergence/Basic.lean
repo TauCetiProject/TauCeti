@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import Mathlib.Analysis.Distribution.Distribution
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
@@ -20,13 +22,18 @@ scalar test gradients. The field is solenoidal if these pairings vanish. The pre
 restriction and changes of representative, and agrees with the trace when the field has a weak
 Fréchet derivative. Against an additive Haar measure it therefore recovers classical divergence
 for a continuously differentiable field. In particular, the kernel of divergence on test
-fields consists exactly of the weakly solenoidal test fields.
+fields consists exactly of the weakly solenoidal test fields. In a weak equation tested against
+test functions on `Ω`, a datum `h - div u` with `u` of weak divergence `g` is the single datum
+`h - g` (`TauCeti.HasWeakDivergenceOn.setIntegral_inner_gradient_add_setIntegral_mul_eq`).
 
 A field `u • e` pointing in a fixed direction `e` has as weak divergence the weak derivative of `u`
 in the direction `e`. So, against an additive Haar measure, it is solenoidal as soon as the scalar
 `u` is locally integrable on the open set and locally constant along the lines parallel to `e`
 through it, with no further regularity of `u` across them, as for the shear `(g(x₂), 0)` of the
 plane.
+
+Solenoidality is preserved under uniformly bounded almost everywhere limits
+(`TauCeti.IsSolenoidalOn.of_tendsto`).
 -/
 
 public section
@@ -170,6 +177,29 @@ theorem sum {ι : Type*} {w : ι → E → E} {q : ι → E → ℝ} (s : Finset
     simpa only [Finset.sum_insert ha] using
       (hs a (Finset.mem_insert_self a s)).add (ih fun i hi ↦ hs i (Finset.mem_insert_of_mem hi))
 
+/-- **A divergence datum is a zeroth-order datum.** If `u` has weak divergence `g` on `Ω` and `h`
+is locally integrable on `Ω`, then for every test function `φ` on `Ω`
+
+`∫_Ω ⟪u, ∇φ⟫ + ∫_Ω h φ = ∫_Ω (h - g) φ`.
+
+So a weak equation with right-hand side `h - div u` is the weak equation with the single datum
+`h - g`. -/
+theorem setIntegral_inner_gradient_add_setIntegral_mul_eq (hu : HasWeakDivergenceOn μ Ω u g)
+    (hh : LocallyIntegrableOn h Ω μ) (φ : 𝓓(Ω, ℝ)) :
+    (∫ x in Ω, ⟪u x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ) + ∫ x in Ω, h x * φ x ∂μ =
+      ∫ x in Ω, (h x - g x) * φ x ∂μ := by
+  have hΩ (q : E → ℝ) : ∫ x in Ω, q x * φ x ∂μ = ∫ x, φ x * q x ∂μ := by
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [φ.zero_on_compl hx]]
+    exact integral_congr_ae (.of_forall fun x ↦ mul_comm _ _)
+  have hmul {q : E → ℝ} (hq : LocallyIntegrableOn q Ω μ) : Integrable (fun x ↦ φ x * q x) μ := by
+    simpa only [smul_eq_mul] using φ.integrable_smul hq
+  rw [hΩ h, hΩ fun x ↦ h x - g x, setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+    rw [gradient_of_notMem_tsupport fun hmem ↦ hx (φ.tsupport_subset hmem), inner_zero_right],
+    hu.integral_inner_gradient_eq_neg_integral_mul]
+  simp only [mul_sub]
+  rw [integral_sub (hmul hh) (hmul hu.locallyIntegrableOn_divergence)]
+  ring
+
 end HasWeakDivergenceOn
 
 namespace IsSolenoidalOn
@@ -217,6 +247,39 @@ theorem sum [OpensMeasurableSpace E] {ι : Type*} {w : ι → E → E} (s : Fins
   simpa only [Finset.sum_const_zero] using
     (HasWeakDivergenceOn.sum (q := fun _ ↦ 0) s fun i hi ↦
       isSolenoidalOn_iff_hasWeakDivergenceOn.mp (hs i hi))
+
+/-- **Solenoidality passes to bounded limits.** If solenoidal fields `w i` are uniformly bounded
+and converge almost everywhere along a countably generated filter to a field `v`, then `v` is
+solenoidal on `Ω`: it is bounded, hence locally integrable, and the pairings with test gradients
+pass to the limit by dominated convergence. -/
+theorem of_tendsto [OpensMeasurableSpace E] [IsLocallyFiniteMeasure μ] {ι : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] [l.NeBot] {w : ι → E → E} {C : ℝ}
+    (hw : ∀ i, IsSolenoidalOn μ Ω (w i)) (hwm : ∀ i, AEStronglyMeasurable (w i) μ)
+    (hC : ∀ i, ∀ᵐ x ∂μ, ‖w i x‖ ≤ C) (hlim : ∀ᵐ x ∂μ, Filter.Tendsto (w · x) l (𝓝 (v x))) :
+    IsSolenoidalOn μ Ω v := by
+  have hvm : AEStronglyMeasurable v μ := aestronglyMeasurable_of_tendsto_ae l hwm hlim
+  obtain ⟨u, hu⟩ := l.exists_seq_tendsto
+  have hvC : ∀ᵐ x ∂μ, ‖v x‖ ≤ C := by
+    filter_upwards [hlim, ae_all_iff.2 fun n ↦ hC (u n)] with x hx hxC
+    exact le_of_tendsto' (hx.comp hu).norm hxC
+  have hv : LocallyIntegrable v μ := fun x ↦ by
+    obtain ⟨U, hU, hμU⟩ := μ.finiteAt_nhds x
+    exact ⟨U, hU, Measure.integrableOn_of_bounded hμU.ne hvm (ae_restrict_of_ae hvC)⟩
+  refine isSolenoidalOn_iff.2 ⟨hv.locallyIntegrableOn Ω, fun φ ↦ ?_⟩
+  have hg : Continuous (∇ (φ : E → ℝ)) := by
+    simpa using (TestFunction.gradientCLM φ : 𝓓(Ω, E)).continuous
+  have hgc : HasCompactSupport (∇ (φ : E → ℝ)) := by
+    simpa using (TestFunction.gradientCLM φ : 𝓓(Ω, E)).hasCompactSupport
+  have hgi : Integrable (∇ (φ : E → ℝ)) μ := hg.integrable_of_hasCompactSupport hgc
+  have hbound : Integrable (fun x ↦ C * ‖∇ (φ : E → ℝ) x‖) μ := hgi.norm.const_mul C
+  have h := tendsto_integral_filter_of_dominated_convergence (l := l)
+    (F := fun i x ↦ ⟪w i x, ∇ (φ : E → ℝ) x⟫_ℝ) (f := fun x ↦ ⟪v x, ∇ (φ : E → ℝ) x⟫_ℝ) _
+    (.of_forall fun i ↦ (hwm i).inner hgi.aestronglyMeasurable)
+    (.of_forall fun i ↦ (hC i).mono fun x hx ↦ (norm_inner_le_norm (𝕜 := ℝ) _ _).trans
+      (mul_le_mul_of_nonneg_right hx (norm_nonneg _))) hbound
+    (hlim.mono fun x hx ↦ hx.inner tendsto_const_nhds)
+  refine tendsto_nhds_unique h ?_
+  simp only [(isSolenoidalOn_iff.1 (hw _)).2 φ, tendsto_const_nhds]
 
 end IsSolenoidalOn
 

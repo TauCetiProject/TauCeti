@@ -169,7 +169,7 @@ theorem mextDeriv_interior_riemannianVolumeForm_apply
     rcases neg_one_pow_eq_or ℝ (i : ℕ) with h | h <;> rw [h] <;> ring
   rw [Equiv.sum_comp σ.symm (fun k ↦ mvfderiv I (fun y ↦ chartVolumeDensity (I := I) x y *
       e.localFrameCoeff I (Module.finBasis ℝ E) k y (X y)) x (chartLocalFrame (I := I) x k x)),
-    ← chartVolumeDensity_mul_divergence x hx hX, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    ← chartVolumeDensity_mul_divergence x hx hX, _root_.smul_apply, smul_eq_mul,
     hc.self_of_nhds]
   ring
 

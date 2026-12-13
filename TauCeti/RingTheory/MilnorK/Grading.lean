@@ -49,6 +49,8 @@ this file provides:
 * `TauCeti.MilnorK.degreeTwoEquiv_map`: naturality of `degreeTwoEquiv` with respect to ring
   homomorphisms.
 * `TauCeti.MilnorK.degreeEquiv_map`: naturality of `degreeEquiv` in arbitrary degree `n`.
+* `TauCeti.MilnorK.degreeMap_algebraMap_injective_of_algHom`: restriction along the structure map of
+  an algebra with a retraction is injective.
 
 ## References
 
@@ -176,11 +178,43 @@ theorem degreeMap_id (R : Type u) [CommRing R] (n : ℕ) :
     degreeMap (RingHom.id R) n = LinearMap.id :=
   LinearMap.ext fun x ↦ Subtype.ext (by simp)
 
+/-- In a tower `R → S → T` of algebras, restricting a class of `K_nᴹ(R)` to `K_nᴹ(S)` and then to
+`K_nᴹ(T)` is restricting it to `K_nᴹ(T)`. -/
+theorem degreeMap_algebraMap_degreeMap_algebraMap (S : Type v) {T : Type w} [CommRing S]
+    [CommRing T] [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T] (n : ℕ)
+    (x : degree R n) :
+    degreeMap (algebraMap S T) n (degreeMap (algebraMap R S) n x) =
+      degreeMap (algebraMap R T) n x :=
+  Subtype.ext (by
+    rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, map_map, ← IsScalarTower.algebraMap_eq])
+
+/-- If the structure map of an `R`-algebra `A` has an `R`-algebra retraction `A → R`, then it
+induces an injection `K_nᴹ(R) → K_nᴹ(A)`. -/
+theorem degreeMap_algebraMap_injective_of_algHom {A : Type w} [CommRing A] [Algebra R A]
+    (φ : A →ₐ[R] R) (n : ℕ) : Function.Injective (degreeMap (algebraMap R A) n) :=
+  Function.LeftInverse.injective (g := degreeMap (φ : A →+* R) n) fun x ↦ Subtype.ext (by
+    rw [coe_degreeMap, coe_degreeMap, map_map, AlgHom.comp_algebraMap, Algebra.algebraMap_self,
+      map_id, RingHom.id_apply])
+
+/-- `MilnorK.degreeMap` fixes the integers in degree zero (`MilnorK.degreeZeroEquiv`). -/
+@[simp]
+theorem degreeMap_degreeZeroEquiv {S : Type w} [CommRing S] (f : R →+* S) (m : ℤ) :
+    degreeMap f 0 (degreeZeroEquiv m) = degreeZeroEquiv m :=
+  Subtype.ext (by simp)
+
 /-- `MilnorK.degreeMap` respects composition of ring homomorphisms. -/
 theorem degreeMap_comp {S : Type v} {T : Type w} [CommRing S] [CommRing T]
     (g : S →+* T) (f : R →+* S) (n : ℕ) :
     degreeMap (g.comp f) n = (degreeMap g n).comp (degreeMap f n) :=
   LinearMap.ext fun x ↦ Subtype.ext (by simp)
+
+/-- In degree one, `MilnorK.degreeMap f` sends the symbol `{u}` to `{f u}`. -/
+@[simp]
+theorem degreeMap_degreeOneEquiv {S : Type w} [CommRing S] (f : R →+* S) (u : Rˣ) :
+    degreeMap f 1 (degreeOneEquiv (Additive.ofMul u)) =
+      degreeOneEquiv (Additive.ofMul (Units.map (f : R →* S) u)) :=
+  Subtype.ext (by rw [coe_degreeMap, coe_degreeOneEquiv, coe_degreeOneEquiv, toMul_ofMul,
+    toMul_ofMul, map_ofUnit])
 
 /-! ### Degree-two identification `K₂ᴹ ≃ SymbolGroup R` -/
 
@@ -200,7 +234,8 @@ theorem map_symbolGroupRelations_eq (R : Type u) [CommRing R] :
   · rw [SymbolGroup.relations_eq_span]
     refine (Submodule.map_span_le _ _ _).mpr ?_
     rintro _ ⟨a, b, hab, rfl⟩
-    rw [LinearEquiv.coe_coe, TauCeti.tensorProductEquivTensorSquare_tmul, ← tprod_ofMul_fin_two]
+    rw [LinearEquiv.coe_toLinearMap, TauCeti.tensorProductEquivTensorSquare_tmul,
+        ← tprod_ofMul_fin_two]
     exact tprod_mem_steinbergRelations ![a, b] 0 (by decide) (by simpa using hab)
   · rw [steinbergRelations_eq_span, Submodule.span_le]
     rintro _ ⟨f, i, hi, hab, rfl⟩
@@ -263,7 +298,7 @@ theorem degreeTwoEquiv_map {S : Type w} [CommRing S] (f : R →+* S) (x : degree
           ⟨ofUnit (Units.map f.toMonoidHom a) * ofUnit (Units.map f.toMonoidHom b),
             SetLike.GradedMul.mul_mem (ofUnit_mem_degree_one _) (ofUnit_mem_degree_one _)⟩ :=
       Subtype.ext (by simp)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hval, degreeTwoEquiv_ofUnit_mul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hval, degreeTwoEquiv_ofUnit_mul,
       SymbolGroup.map_symbol]
   simpa using LinearMap.congr_fun h (degreeTwoEquiv R x)
 
@@ -356,7 +391,7 @@ theorem degreeEquiv_map {R : Type u} [CommRing R] {S : Type w} [CommRing S]
     refine PiTensorProduct.ext (MultilinearMap.ext fun a ↦ Subtype.ext ?_)
     have ha : a = Additive.ofMul ∘ fun k ↦ (a k).toMul :=
       funext fun k ↦ (ofMul_toMul (a k)).symm
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.mkQ_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply,
       LinearMap.compMultilinearMap_apply, coe_degreeMap, coe_degreeEquiv_mk]
     conv_lhs => rw [ha, Function.comp_def, ofTensorPower_tprod, map_symbol, List.map_ofFn]
     conv_rhs =>

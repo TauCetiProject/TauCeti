@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
-import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
+public import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 
 /-!
 # Square chart partitions of vector bundles
@@ -29,6 +29,9 @@ chart target (`TauCeti.SquareChartPartition.chartCutoff`), supported in the comp
 
 * `TauCeti.SquareChartPartition`: finite chart data and a square partition of unity.
 * `TauCeti.exists_squareChartPartition`: existence on compact boundaryless manifolds.
+* `TauCeti.SquareChartPartition.ofIsSubordinate`: the square chart partition built from a finite
+  bundle atlas, a partition of unity subordinate to its chart domains, and chart data whose sources
+  contain those domains.
 * `TauCeti.SquareChartPartition.chartSupport`, `TauCeti.SquareChartPartition.chartCutoff`: the
   cutoffs read in the charts.
 -/
@@ -163,6 +166,42 @@ end SquareChartPartition
 
 /-! ### Existence on compact manifolds -/
 
+section OfIsSubordinate
+
+variable {F' : Type*} [TopologicalSpace F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+  [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V'] (B : FiniteBundleAtlas H M F' V')
+  (ρ : SmoothPartitionOfUnity (Fin B.n) I M univ) (hρ : ρ.IsSubordinate B.dom)
+  (chartData : Fin B.n → ChartTestData I F V ⊤)
+  (hsymm : ∀ i, ContMDiffOn 𝓘(ℝ, E) I ∞ (chartData i).chart.symm (chartData i).chart.target)
+  (hsrc : ∀ i, B.dom i ⊆ (chartData i).chart.source)
+
+/-- The square chart partition with the given chart data whose cutoffs are the normalized square
+roots `SmoothPartitionOfUnity.sqrtNormalized` of a smooth partition of unity subordinate to
+the chart domains of a finite bundle atlas, when each chart domain lies in the corresponding chart
+source. -/
+def SquareChartPartition.ofIsSubordinate : SquareChartPartition (Fin B.n) I F V where
+  chartData := chartData
+  contMDiffOn_chart_symm := hsymm
+  cutoff := ρ.sqrtNormalized
+  isCompact_tsupport_cutoff i := (B.isCompact_closure_dom i).of_isClosed_subset
+    (isClosed_tsupport _) ((hρ.tsupport_sqrtNormalized_subset i).trans subset_closure)
+  tsupport_cutoff_subset i := (hρ.tsupport_sqrtNormalized_subset i).trans (hsrc i)
+  sum_sq_cutoff x := by
+    rw [← finsum_eq_sum_of_fintype]
+    exact ρ.sum_sq_sqrtNormalized_eq_one (mem_univ x)
+
+@[simp]
+theorem SquareChartPartition.ofIsSubordinate_chartData :
+    (SquareChartPartition.ofIsSubordinate B ρ hρ chartData hsymm hsrc).chartData = chartData :=
+  (rfl)
+
+@[simp]
+theorem SquareChartPartition.ofIsSubordinate_cutoff :
+    (SquareChartPartition.ofIsSubordinate B ρ hρ chartData hsymm hsrc).cutoff = ρ.sqrtNormalized :=
+  (rfl)
+
+end OfIsSubordinate
+
 /-- **Square chart partitions exist on compact manifolds.** On a compact boundaryless manifold
 with finite-dimensional model, every smooth vector bundle has a square chart partition indexed by
 `Fin n` for some `n`. -/
@@ -176,20 +215,12 @@ theorem exists_squareChartPartition [FiniteDimensional ℝ E] [I.Boundaryless] [
     (fun x ↦ (c x).source) (fun x ↦ (c x).open_source) hx
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ B.dom B.isOpen_dom
     fun y _ ↦ B.iUnion_dom.symm ▸ mem_univ y
-  exact ⟨B.n, ⟨{
-    chartData := fun i ↦
+  exact ⟨B.n, ⟨SquareChartPartition.ofIsSubordinate B ρ hρ
+    (fun i ↦
       { trivialization := trivializationAt F V (B.center i)
         chart := c (B.center i)
         contMDiffOn_chart := hc _
-        source_subset := hct _ }
-    contMDiffOn_chart_symm := fun i ↦ hcs _
-    cutoff := ρ.sqrtNormalized
-    isCompact_tsupport_cutoff := fun i ↦ (B.isCompact_closure_dom i).of_isClosed_subset
-      (isClosed_tsupport _) ((hρ.tsupport_sqrtNormalized_subset i).trans subset_closure)
-    tsupport_cutoff_subset := fun i ↦
-      (hρ.tsupport_sqrtNormalized_subset i).trans (subset_closure.trans (hB i))
-    sum_sq_cutoff := fun y ↦ by
-      rw [← finsum_eq_sum_of_fintype]
-      exact ρ.sum_sq_sqrtNormalized_eq_one (mem_univ y) }⟩⟩
+        source_subset := hct _ })
+    (fun i ↦ hcs _) fun i ↦ subset_closure.trans (hB i)⟩⟩
 
 end TauCeti

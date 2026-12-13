@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 
 /-!
 # Pulling a smooth metric back along a diffeomorphism
@@ -31,9 +32,15 @@ is invertible at every point, such as a reparametrisation of the `ℝ` factor of
 * `Bundle.ContMDiffRiemannianMetric.sectionalCurvature_pullback_of_isInvertible`: the sectional
   curvature of `f^* g` on the plane spanned by `u, v` at `x` is that of `g` on the plane spanned by
   `df_x u, df_x v` at `f x`.
+* `Bundle.ContMDiffRiemannianMetric.ricciTensor_pullback_of_isInvertible`: the Ricci tensor of
+  `f^* g` on `u, v` at `x` is that of `g` on `df_x u, df_x v` at `f x`.
+* `ricciTensor_pullback_ofIsContMDiffRiemannianBundle_of_isInvertible`: the same for the
+  installed metric of `N`.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_pullback_of_isInvertible`: the scalar
   curvature of `f^* g` at `x` is the scalar curvature of `g` at `f x`, for any smooth map `f` whose
   differential is invertible at every point.
+* `Bundle.ContMDiffRiemannianMetric.riemannCurvatureNorm_pullback_of_isInvertible`: the same
+  preservation law for the full curvature norm.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_pullback`: in particular, along a
   diffeomorphism `Φ`, `Scal(Φ^* g) = Scal(g) ∘ Φ`.
 
@@ -136,6 +143,19 @@ theorem scalarCurvature_pullback_of_isInvertible
   rw [scalarCurvature_def, scalarCurvature_def,
     (isLocalRiemannianIsometry_pullback_of_isInvertible g hf hinv).scalarCurvature_map x]
 
+/-- The full curvature norm of a pulled-back metric agrees with the original norm at the
+image point when the differential is invertible. -/
+theorem riemannCurvatureNorm_pullback_of_isInvertible
+    (g : ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _)) {f : M → N}
+    (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible) (x : M) :
+    (g.pullback f hf fun y ↦ (hinv y).injective).riemannCurvatureNorm x =
+      g.riemannCurvatureNorm (f x) := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) :=
+    ⟨(g.pullback f hf fun y ↦ (hinv y).injective).toRiemannianMetric⟩
+  let _ : RiemannianBundle (TangentSpace J : N → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [riemannCurvatureNorm_def, riemannCurvatureNorm_def,
+    (g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv).riemannCurvatureNorm_map x]
+
 /-- **Sectional curvature of a pullback along a local diffeomorphism.** If the differential of a
 smooth map `f` is invertible at every point, the sectional curvature of `f^* g` on the plane
 spanned by `u, v` at `x` is the sectional curvature of `g` on the plane spanned by `df_x u, df_x v`
@@ -157,6 +177,56 @@ theorem sectionalCurvature_pullback_of_isInvertible
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
   exact ((isLocalRiemannianIsometry_pullback_of_isInvertible g hf hinv).sectionalCurvature_mfderiv
     x u v).symm
+
+/-- **Ricci tensor of a pullback along a local diffeomorphism.** If the differential of a smooth
+map `f` is invertible at every point, the Ricci tensor of `f^* g` on `u, v` at `x` is the Ricci
+tensor of `g` on `df_x u, df_x v` at `f x`. -/
+theorem ricciTensor_pullback_of_isInvertible
+    (g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)) {f : M → N}
+    (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible)
+    (x : M) (u v : TangentSpace I x) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+      ⟨(g.pullback f hf fun x ↦ (hinv x).injective).toRiemannianMetric⟩;
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v) =
+    (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩;
+      (CovariantDerivative.leviCivitaConnection J N).ricciTensor (f x)
+        (mfderiv I J f x u) (mfderiv I J f x v)) := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+    ⟨(g.pullback f hf fun x ↦ (hinv x).injective).toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
+  exact ((isLocalRiemannianIsometry_pullback_of_isInvertible g hf hinv).ricciTensor_mfderiv
+    x u v).symm
+
+/-- **Ricci tensor of a pullback of the installed metric.** If the differential of a smooth map
+`f` is invertible at every point, the Ricci tensor of the pullback of the installed metric of `N`
+along `f` on `u, v` at `x` is the Ricci tensor of `N` on `df_x u, df_x v` at `f x`. -/
+theorem ricciTensor_pullback_ofIsContMDiffRiemannianBundle_of_isInvertible
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] {f : M → N}
+    (hf : ContMDiff I J (∞ + 1) f) (hinv : ∀ x, (mfderiv I J f x).IsInvertible)
+    (x : M) (u v : TangentSpace I x) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+      ⟨((ofIsContMDiffRiemannianBundle (IB := J) (n := ∞) (F := F)
+        (V := fun y : N ↦ TangentSpace J y)).pullback f hf
+          fun x ↦ (hinv x).injective).toRiemannianMetric⟩;
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v) =
+    (CovariantDerivative.leviCivitaConnection J N).ricciTensor (f x)
+      (mfderiv I J f x u) (mfderiv I J f x v) := by
+  let g := ofIsContMDiffRiemannianBundle (IB := J) (n := ∞) (F := F)
+    (V := fun y : N ↦ TangentSpace J y)
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+    ⟨(g.pullback f hf fun x ↦ (hinv x).injective).toRiemannianMetric⟩
+  -- `isLocalRiemannianIsometry_pullback_of_isInvertible` installs the bundle
+  -- `⟨g.toRiemannianMetric⟩` on `N`. Since `ofIsContMDiffRiemannianBundle` is not exposed to this
+  -- module, that bundle is only propositionally the installed instance: instance synthesis
+  -- rejects the direct term, and `rw` cannot reach the dependent instance arguments of the
+  -- Levi-Civita connection. This also blocks transporting `ricciTensor_pullback_of_isInvertible`
+  -- along `hg`, so we transport the isometry predicate, which has no such dependent arguments.
+  have hg : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (fun y : N ↦ TangentSpace J y)) =
+      ‹RiemannianBundle (fun y : N ↦ TangentSpace J y)› :=
+    congrArg RiemannianBundle.mk (toRiemannianMetric_ofIsContMDiffRiemannianBundle (IB := J))
+  exact ((hg ▸ g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv :
+    TauCeti.IsLocalRiemannianIsometry I J f).ricciTensor_mfderiv x u v).symm
 
 /-- **Diffeomorphism invariance of scalar curvature.** The scalar curvature of the metric
 `Φ^* g` pulled back along a diffeomorphism `Φ` is the scalar curvature of `g` composed with `Φ`. -/

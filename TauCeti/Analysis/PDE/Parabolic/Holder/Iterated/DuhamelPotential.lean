@@ -54,7 +54,7 @@ supremum of `f`.
   linear map `C_{par,b}^{k+α}(E × [0, T]) → C_{par,b}^{k+2+α}(E × [0, T])`.
 * `TauCeti.ParabolicCkHolderSpace.heatDuhamelPotentialL_apply`: its values.
 * `TauCeti.ParabolicCkHolderSpace.heatDuhamelPotentialL_apply_slabMk_zero` and
-  `TauCeti.ParabolicCkHolderSpace.spatialTrace_heatDuhamelPotentialL_zero`: its zero initial value.
+  `TauCeti.ParabolicCkHolderSpace.spatialTraceL_heatDuhamelPotentialL_zero`: its zero initial value.
 * `TauCeti.ParabolicCkHolderSpace.mixedDerivL_heatDuhamelPotentialL`: its fields.
 * `TauCeti.ParabolicCkHolderSpace.timeDerivL_heatDuhamelPotentialL_eq_laplacian_add`: the heat
   equation `∂ₜw = Δw + f`.
@@ -688,8 +688,8 @@ theorem heatDuhamelPotentialL_apply_slabMk_zero (f : ParabolicCkHolderSpace k α
 
 /-- **Zero initial trace.** The time slice of the Duhamel potential at `t = 0` vanishes. -/
 @[simp]
-theorem spatialTrace_heatDuhamelPotentialL_zero (f : ParabolicCkHolderSpace k α E F hT) :
-    (heatDuhamelPotentialL hα₀ hα₁ hT f).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
+theorem spatialTraceL_heatDuhamelPotentialL_zero (f : ParabolicCkHolderSpace k α E F hT) :
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (heatDuhamelPotentialL hα₀ hα₁ hT f) = 0 := by
   ext x
   simp
 

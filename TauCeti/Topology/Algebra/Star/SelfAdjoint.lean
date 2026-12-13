@@ -9,14 +9,21 @@ public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Topology.Algebra.Star
 
 /-!
-# Topological instances for self-adjoint elements
+# Topology of self-adjoint elements
 
 The self-adjoint part of a star additive group inherits second countability from the ambient
 space. With a continuous star on a Hausdorff locally compact space, it is also locally compact.
 These instances allow Haar measure constructions on self-adjoint subgroups.
+
+When star is continuous, taking adjoints along an eventually self-adjoint family `e` exchanges
+the limits of `z * e i` and `e i * star z`: `TauCeti.tendsto_mul_star_iff_tendsto_mul`. For an
+approximate unit this turns a right approximate unit for `z` into a left approximate unit for
+`star z`, and conversely.
 -/
 
 public section
+
+open Filter Topology
 
 namespace selfAdjoint
 
@@ -35,3 +42,17 @@ instance instSecondCountableTopology [SecondCountableTopology A] :
   TopologicalSpace.Subtype.secondCountableTopology _
 
 end selfAdjoint
+
+namespace TauCeti
+
+/-- For a family `e` that is eventually self-adjoint along a filter, in a space with continuous
+star, `e i * star z` tends to `star w` if and only if `z * e i` tends to `w`. -/
+theorem tendsto_mul_star_iff_tendsto_mul {ι R : Type*} [Mul R] [StarMul R] [TopologicalSpace R]
+    [ContinuousStar R] {l : Filter ι} {e : ι → R} {z w : R}
+    (he : ∀ᶠ i in l, IsSelfAdjoint (e i)) :
+    Tendsto (fun i ↦ e i * star z) l (𝓝 (star w)) ↔ Tendsto (fun i ↦ z * e i) l (𝓝 w) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.star.congr' (he.mono fun _ he ↦ by rw [star_mul, he.star_eq])⟩
+  simpa only [star_star] using
+    h.star.congr' (he.mono fun _ he ↦ by rw [star_mul, star_star, he.star_eq])
+
+end TauCeti

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Norm
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
@@ -20,8 +23,12 @@ everywhere measurable, and the integrals may be infinite.
 
 * `TauCeti.lintegral_enorm_sub_sq_le_two_mul`: the squared triangle inequality through an
   intermediate function, integrated against an arbitrary measure.
+* `TauCeti.lintegral_add_sq_le_of_le`: Minkowski's inequality for lower square energies, with only
+  one of the two summands almost everywhere measurable.
 * `TauCeti.ae_eq_iff_lintegral_enorm_sub_sq_eq_zero`: characterization of almost-everywhere
   equality by vanishing lower square energy.
+* `TauCeti.lintegral_ofReal_finsetSum_mul_norm_sq_le`: integrated Cauchy–Schwarz bound for the
+  squared finite sum `∑ l ∈ s, Λ * ‖h l x‖`.
 -/
 
 public section
@@ -46,6 +53,29 @@ theorem lintegral_enorm_sub_sq_le_two_mul {f g h : α → E}
     ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
     ofReal_norm, ENNReal.ofReal_ofNat] using hx
 
+/-- **Minkowski's inequality for lower square energies.** If `∫⁻ f² ≤ r²` and `∫⁻ g² ≤ s²`, then
+`∫⁻ (f + g)² ≤ (r + s)²`. Only `g` needs to be almost everywhere measurable. -/
+theorem lintegral_add_sq_le_of_le {f g : α → ℝ≥0∞} (hg : AEMeasurable g μ) {r s : ℝ≥0∞}
+    (hf : ∫⁻ x, f x ^ 2 ∂μ ≤ r ^ 2) (hgs : ∫⁻ x, g x ^ 2 ∂μ ≤ s ^ 2) :
+    ∫⁻ x, (f x + g x) ^ 2 ∂μ ≤ (r + s) ^ 2 := by
+  have hsqrt {a t : ℝ≥0∞} (h : a ≤ t ^ 2) : a ^ (2⁻¹ : ℝ) ≤ t :=
+    (ENNReal.rpow_inv_le_iff (z := 2) two_pos).mpr (h.trans_eq (ENNReal.rpow_two t).symm)
+  obtain ⟨k, hk, hkle, hkint⟩ := exists_measurable_le_lintegral_eq μ fun x ↦ (f x + g x) ^ 2
+  have hu : AEMeasurable (fun x ↦ k x ^ (2⁻¹ : ℝ) - g x) μ :=
+    (hk.pow_const _).aemeasurable.sub hg
+  have hule : ∫⁻ x, (k x ^ (2⁻¹ : ℝ) - g x) ^ 2 ∂μ ≤ r ^ 2 :=
+    (lintegral_mono fun x ↦ pow_le_pow_left (tsub_le_iff_right.mpr (hsqrt (hkle x))) 2).trans hf
+  -- Minkowski's inequality in `L²` for the two almost everywhere measurable functions.
+  have hmink := ENNReal.lintegral_Lp_add_le hu hg (p := 2) one_le_two
+  simp only [ENNReal.rpow_two, Pi.add_apply, one_div] at hmink
+  rw [hkint, ← ENNReal.rpow_two (r + s), ← ENNReal.rpow_inv_le_iff two_pos]
+  refine (ENNReal.rpow_le_rpow (lintegral_mono fun x ↦ ?_) (by norm_num)).trans
+    (hmink.trans (add_le_add (hsqrt hule) (hsqrt hgs)))
+  calc k x = (k x ^ (2⁻¹ : ℝ)) ^ 2 := by
+        rw [← ENNReal.rpow_two]
+        exact (ENNReal.rpow_inv_rpow two_ne_zero (k x)).symm
+    _ ≤ (k x ^ (2⁻¹ : ℝ) - g x + g x) ^ 2 := pow_le_pow_left le_tsub_add 2
+
 /-- Two functions agree almost everywhere on an arbitrary measure space if and only if the lower
 integral of their squared extended norm difference vanishes. -/
 theorem ae_eq_iff_lintegral_enorm_sub_sq_eq_zero {E : Type*} [NormedAddCommGroup E]
@@ -54,5 +84,26 @@ theorem ae_eq_iff_lintegral_enorm_sub_sq_eq_zero {E : Type*} [NormedAddCommGroup
   rw [lintegral_eq_zero_iff' hfg]
   simp only [Filter.EventuallyEq, Pi.zero_apply,
     pow_eq_zero_iff (by norm_num : 2 ≠ 0), eNorm_eq_zero, sub_eq_zero]
+
+/-- **Integrated Cauchy–Schwarz bound for scaled norm sums.** For a finite family of functions
+`h l : α → E` with almost everywhere measurable squared extended norms, the lower Lebesgue
+integral of `(∑ l ∈ s, Λ * ‖h l x‖) ^ 2` is at most
+`s.card * Λ ^ 2 * ∑ l ∈ s, ∫⁻ x, ‖h l x‖ₑ ^ 2 ∂μ`. -/
+theorem lintegral_ofReal_finsetSum_mul_norm_sq_le {ι : Type*} {s : Finset ι}
+    {h : ι → α → E} (hh : ∀ l ∈ s, AEMeasurable (fun x ↦ ‖h l x‖ₑ ^ 2) μ) (Λ : ℝ) :
+    ∫⁻ x, ENNReal.ofReal ((∑ l ∈ s, Λ * ‖h l x‖) ^ 2) ∂μ ≤
+      ENNReal.ofReal (s.card * Λ ^ 2) * ∑ l ∈ s, ∫⁻ x, ‖h l x‖ₑ ^ 2 ∂μ := by
+  have hpt (x : α) : ENNReal.ofReal ((∑ l ∈ s, Λ * ‖h l x‖) ^ 2) ≤
+      ENNReal.ofReal (s.card * Λ ^ 2) * ∑ l ∈ s, ‖h l x‖ₑ ^ 2 := by
+    have hsq : (∑ l ∈ s, Λ * ‖h l x‖) ^ 2 ≤ (s.card * Λ ^ 2) * ∑ l ∈ s, ‖h l x‖ ^ 2 := by
+      have := sq_sum_le_card_mul_sum_sq (s := s) (f := fun l ↦ Λ * ‖h l x‖)
+      simpa only [mul_pow, ← Finset.mul_sum, mul_assoc] using this
+    refine (ENNReal.ofReal_le_ofReal hsq).trans_eq ?_
+    have hcard_nonneg : (0 : ℝ) ≤ s.card * Λ ^ 2 := by positivity
+    simp [ENNReal.ofReal_mul hcard_nonneg,
+      ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ sq_nonneg _),
+      ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  exact (lintegral_mono hpt).trans_eq (by
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_finsetSum' s hh])
 
 end TauCeti

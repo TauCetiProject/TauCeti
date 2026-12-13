@@ -61,8 +61,7 @@ theorem isUnimodular_veronese {x : σ → R} (hx : Module.IsUnimodular R x) :
   rw [TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top] at hx ⊢
   refine top_unique ((Ideal.span_pow_eq_top _ hx d).ge.trans (Ideal.span_le.mpr ?_))
   rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-  refine Ideal.subset_span ⟨⟨Finsupp.single i d, by simp⟩, ?_⟩
-  simp [Finsupp.single_apply, pow_ite]
+  exact Ideal.subset_span ⟨⟨Finsupp.single i d, by simp⟩, veronese_single x i⟩
 
 end Veronese
 

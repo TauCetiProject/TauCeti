@@ -117,6 +117,15 @@ theorem cycleCellCocycle_m_inr :
     (cycleCellCocycle R n x hx hdx).m (Sum.inr ()) = Finsupp.single (Sum.inl ()) x := by
   rw [cycleCellCocycle, RowFiniteTwistingCocycle.attach_m_inr, Finsupp.mapDomain_single]
 
+variable (R n) in
+/-- A cell attached along the zero cycle gives the zero cocycle: its free module is the direct sum
+of two shifted copies of `C_*(Ω_b B; R)` with no twisting. -/
+theorem cycleCellCocycle_zero
+    {hx : (0 : loopChainAlgebra B b R) ∈ cubicalChainGrading (MooreLoopSpace B b) R (-(n : ℤ))}
+    {hdx : cubicalChainDifferential (MooreLoopSpace B b) R 0 = 0} :
+    cycleCellCocycle R n 0 hx hdx = 0 :=
+  RowFiniteTwistingCocycle.ext fun y z ↦ by rcases y with ⟨⟨⟩⟩ | ⟨⟨⟩⟩ <;> simp
+
 /-- The cocycle is one-sided, so its free module is semi-free
 (`TauCeti.RowFiniteTwistingCocycle.wellFounded_mem_support`). -/
 theorem cycleCellCocycle_m_eq_zero_of_le {y z : Unit ⊕ Unit}

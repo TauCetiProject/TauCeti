@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Units.Equiv
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
+public import TauCeti.RingTheory.NovikovSeries.Grading
 
 /-!
 # Changing the period map of a Novikov ring
@@ -21,6 +22,9 @@ reversing the period map transports the coefficient at `h` to `-h`. The latter c
 reverses the direction of completion; it does not identify the two coefficient functions.
 Thus positive rescaling changes the potential scale without changing coefficients, while
 period reversal changes deck-group conventions by reindexing coefficients along negation.
+Period reversal turns series homogeneous of degree `d` for an additive degree `ψ` into series
+homogeneous of degree `d` for `-ψ`
+(`TauCeti.NovikovSeries.reverseContinuousAlgEquiv_mem_gradeBy_neg`).
 
 These equivalences are the invertible special case of `NovikovSeries.map`.
 Inverse coefficient and monomial formulas follow by simplification with `domCongr_symm`
@@ -262,6 +266,15 @@ theorem reverseContinuousAlgEquiv_mem_periodFiltration_iff (C : ℝ)
   simpa only [reverseContinuousAlgEquiv, continuousDomCongr_apply, one_mul] using
     domCongr_mem_periodFiltration_iff A (AddEquiv.neg H)
       (N' := -N) one_pos (by simp) (C := C) a
+
+variable {N} in
+/-- Period reversal sends a series of degree `d` for an additive degree `ψ` to a series of degree
+`d` for `-ψ`. -/
+theorem reverseContinuousAlgEquiv_mem_gradeBy_neg {ψ : H →+ ℤ} {d : ℤ}
+    {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N ψ d) :
+    reverseContinuousAlgEquiv A N a ∈ gradeBy R (-N) (-ψ) d := mem_gradeBy_iff.2 fun h hh ↦ by
+  rw [mem_support, coeff_reverseContinuousAlgEquiv, ← mem_support] at hh
+  simpa using mem_gradeBy_iff.1 ha hh
 
 end Reverse
 

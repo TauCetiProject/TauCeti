@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.Algebra.Homology.Additive
 
 /-!
 # Complexes with zero differentials
@@ -45,6 +46,19 @@ variable {C ι : Type*} [Category* C] [HasZeroMorphisms C] (c : ComplexShape ι)
 abbrev graded (E : ι → C) : HomologicalComplex C c where
   X := E
   d _ _ := 0
+
+variable {c} in
+/-- A zero-preserving functor maps a complex with zero differentials degreewise. This is an
+equality of complexes whose differentials agree only propositionally, so it is not a simp lemma. -/
+lemma _root_.CategoryTheory.Functor.mapHomologicalComplex_obj_graded
+    {D : Type*} [Category* D] [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    (E : ι → C) :
+    (F.mapHomologicalComplex c).obj (graded c E) = graded c (fun i ↦ F.obj (E i)) := by
+  apply HomologicalComplex.ext
+    (C₁ := (F.mapHomologicalComplex c).obj (graded c E))
+    (C₂ := graded c (fun i ↦ F.obj (E i))) rfl
+  intro i j
+  simp
 
 /-- The morphism between complexes with zero differentials induced degreewise by a family of
 morphisms. -/
@@ -91,6 +105,13 @@ lemma XIsoHomologyOfDEqZero_hom (K : HomologicalComplex C c) (i : ι) [K.HasHomo
     (h₁ : K.d (c.prev i) i = 0) (h₂ : K.d i (c.next i) = 0) :
     (K.XIsoHomologyOfDEqZero i h₁ h₂).hom = (K.iCyclesIso i (c.next i) rfl h₂).inv ≫
       K.homologyπ i := by
+  simp [XIsoHomologyOfDEqZero]
+
+/-- The isomorphism `K.XIsoHomologyOfDEqZero i h₁ h₂` sends a cycle to its homology class. -/
+@[reassoc]
+lemma iCycles_XIsoHomologyOfDEqZero_hom (K : HomologicalComplex C c) (i : ι) [K.HasHomology i]
+    (h₁ : K.d (c.prev i) i = 0) (h₂ : K.d i (c.next i) = 0) :
+    K.iCycles i ≫ (K.XIsoHomologyOfDEqZero i h₁ h₂).hom = K.homologyπ i := by
   simp [XIsoHomologyOfDEqZero]
 
 /-- The inverse of `K.XIsoHomologyOfDEqZero i h₁ h₂` sends a homology class to its unique

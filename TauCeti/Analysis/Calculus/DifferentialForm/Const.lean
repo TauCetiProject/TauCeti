@@ -19,6 +19,8 @@ derivative identically zero, within any set. This complements the linearity lemm
 
 * `ContinuousAlternatingMap.extDerivWithin_const` and `ContinuousAlternatingMap.extDeriv_const`:
   the exterior derivative of a constant form vanishes.
+* `ContinuousAlternatingMap.extDeriv_const_add`: adding a constant form does not change the
+  exterior derivative.
 -/
 
 public section
@@ -40,6 +42,13 @@ theorem extDerivWithin_const (ω : E [⋀^Fin n]→L[𝕜] F) (s : Set E) :
 @[simp]
 theorem extDeriv_const (ω : E [⋀^Fin n]→L[𝕜] F) : extDeriv (fun _ ↦ ω) = 0 := by
   rw [← extDerivWithin_univ, extDerivWithin_const]
+
+/-- Adding a constant form does not change the exterior derivative. -/
+@[simp]
+theorem extDeriv_const_add (c : E [⋀^Fin n]→L[𝕜] F) (ω : E → E [⋀^Fin n]→L[𝕜] F) :
+    extDeriv (fun y ↦ c + ω y) = extDeriv ω := by
+  ext1 x
+  simp only [extDeriv, fderiv_const_add]
 
 end ContinuousAlternatingMap
 

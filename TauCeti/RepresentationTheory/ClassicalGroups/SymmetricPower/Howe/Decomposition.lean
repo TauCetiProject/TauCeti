@@ -14,6 +14,7 @@ import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.Topology.Algebra.MvPolynomial.MatrixAction
 import TauCeti.Topology.Algebra.UnitaryGroup
+import Mathlib.LinearAlgebra.DirectSum.Finite
 
 /-!
 # Polynomial Howe duality on the compact pair

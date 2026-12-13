@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
+import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
 # The Euler-characteristic degree of an effective Cartier divisor
@@ -41,6 +43,11 @@ smooth proper curve over `k` the finiteness hypotheses hold automatically
 This is the classical `deg 𝒪_X(D) = deg D` for effective divisors, with the degree of `D` read off
 as the rank of its closed subscheme, the notion of degree used for relative effective Cartier
 divisors in families.
+
+For a divisor mapping isomorphically to `Spec k`, such as a `k`-rational point, the degrees of
+`𝒪_X(-D)` and `𝒪_X(D)` are `-1` and `1`
+(`Scheme.IdealSheafData.IsEffectiveCartier.eulerDegree_toInvertibleSheaf_eq_neg_one_of_isIso` and
+`Scheme.IdealSheafData.IsEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf_eq_one_of_isIso`).
 
 The rank is Mathlib's `Scheme.Hom.finrank` of the finite morphism `D ⟶ Spec k`, evaluated at the
 unique point of `Spec k`; it is `dim_k Γ(D, 𝒪_D)` by
@@ -183,6 +190,31 @@ end FiniteCohomology
 
 end Finite
 
+section RationalPoint
+
+variable [IsIso (I.subschemeι ≫ X ↘ Spec (.of k))]
+  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial X).obj 0)]
+  [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial X).obj 1)]
+
+/-- **The degree of `𝒪_X(-P)` for a rational point.** On a scheme over a field `k` with
+finite-dimensional `H⁰(X, 𝒪_X)` and `H¹(X, 𝒪_X)`, if the effective Cartier divisor `D` maps
+isomorphically to `Spec k`, as a `k`-rational point does, then `𝒪_X(-D)` has degree `-1`. -/
+theorem IsEffectiveCartier.eulerDegree_toInvertibleSheaf_eq_neg_one_of_isIso
+    (hI : I.IsEffectiveCartier) : hI.toInvertibleSheaf.eulerDegree k = -1 := by
+  rw [hI.eulerDegree_toInvertibleSheaf k I default, Scheme.Hom.finrank_eq_one_of_isIso,
+    Pi.one_apply, Nat.cast_one]
+
+/-- **The degree of `𝒪_X(P)` for a rational point.** On a scheme over a field `k` with
+finite-dimensional `H⁰(X, 𝒪_X)` and `H¹(X, 𝒪_X)`, if the effective Cartier divisor `D` maps
+isomorphically to `Spec k`, as a `k`-rational point does, then `𝒪_X(D)` has degree `1`. -/
+theorem IsEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf_eq_one_of_isIso
+    (hI : I.IsEffectiveCartier) :
+    LineBundleClass.eulerDegree k (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = 1 := by
+  rw [hI.eulerDegree_inv_mk_toInvertibleSheaf k I default, Scheme.Hom.finrank_eq_one_of_isIso,
+    Pi.one_apply, Nat.cast_one]
+
+end RationalPoint
+
 section Smooth
 
 variable [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
@@ -199,13 +231,9 @@ theorem IsEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf_of_smooth
       (I.subschemeι ≫ X ↘ Spec (.of k)).finrank s := by
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
-  have : ∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
-    fun x ↦ inferInstance
-  have hdim : topologicalKrullDim X = 1 :=
-    topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
+  have hcurve := Scheme.IsCurveOver.of_smooth_of_connected k X
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
+  have hdim := hcurve.topologicalKrullDim_eq_one
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
   have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr (by exact_mod_cast hdim.le)

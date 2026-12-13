@@ -230,7 +230,7 @@ section IsBaseChange
 variable {S} {B : Type u} [CommRing B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
   {ℬ : ℕ → Submodule S B} [GradedAlgebra ℬ] (f : 𝒜 →+*ᵍ ℬ)
   (hfR : ∀ r : R, f (algebraMap R A r) = algebraMap R B r)
-  (hf : IsBaseChange S (AlgHom.mk f.toRingHom hfR).toLinearMap)
+  (hf : IsBaseChange S ({ toRingHom := f.toRingHom, commutes' := hfR } : A →ₐ[R] B).toLinearMap)
 
 /-- **`Proj` commutes with base change.** If a graded ring homomorphism `f : 𝒜 →+*ᵍ ℬ` over the
 coefficient extension `R → S` exhibits `B` as the base change `S ⊗[R] A`, then the square

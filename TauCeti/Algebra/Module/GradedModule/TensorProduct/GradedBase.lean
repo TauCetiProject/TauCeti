@@ -222,7 +222,7 @@ theorem isHomogeneous_comm_tensorProductOver :
     LinearMap.IsHomogeneous (TensorProduct.comm A M N).toLinearMap
       (G.tensorProductOver 𝒜 H).piece (H.tensorProductOver 𝒜 G).piece 0 :=
   G.isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 H _ _ _ fun {p q _ _} hm hn ↦ by
-    rw [LinearEquiv.coe_coe, comm_tmul, add_zero, add_comm]
+    rw [LinearEquiv.coe_toLinearMap, comm_tmul, add_zero, add_comm]
     exact H.tmul_mem_tensorProductOver 𝒜 G hn hm
 
 /-- Reassociating a triple tensor product over `A` preserves total degree. -/
@@ -238,7 +238,8 @@ theorem isHomogeneous_assoc_tensorProductOver :
       rw [add_zero]
       refine (G.isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 H _ f q
         fun {p₁ p₂ m n} hm hn ↦ ?_).map_mem hx
-      rw [LinearMap.comp_apply, LinearMap.flip_apply, mk_apply, LinearEquiv.coe_coe, assoc_tmul,
+      rw [LinearMap.comp_apply, LinearMap.flip_apply, mk_apply, LinearEquiv.coe_toLinearMap,
+          assoc_tmul,
         add_assoc]
       exact G.tmul_mem_tensorProductOver 𝒜 _ hm (H.tmul_mem_tensorProductOver 𝒜 K hn hr)
 
@@ -255,7 +256,7 @@ theorem isHomogeneous_lid_tensorProductOver :
   (ofDecomposition 𝒜).isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 G _ _ _
     fun {p q a m} ha hm ↦ by
       rw [ofDecomposition_piece] at ha
-      rw [LinearEquiv.coe_coe, lid_tmul, add_zero]
+      rw [LinearEquiv.coe_toLinearMap, lid_tmul, add_zero]
       exact SetLike.GradedSMul.smul_mem ha hm
 
 /-- The right unit isomorphism `M ⊗[A] A ≃ M`, `m ⊗ a ↦ a • m`, preserves total degree. -/
@@ -265,7 +266,7 @@ theorem isHomogeneous_rid_tensorProductOver :
   G.isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 (ofDecomposition 𝒜) _ _ _
     fun {p q m a} hm ha ↦ by
       rw [ofDecomposition_piece] at ha
-      rw [LinearEquiv.coe_coe, rid_tmul, add_zero, add_comm]
+      rw [LinearEquiv.coe_toLinearMap, rid_tmul, add_zero, add_comm]
       exact SetLike.GradedSMul.smul_mem ha hm
 
 end Unit

@@ -66,14 +66,9 @@ noncomputable def characteristicWeightNumerator (k x : V → ℤ) : ℤ :=
   (∑ v, k v * x v) + P.intersectionForm x x
 
 /-- The numerator of the characteristic weight function, expanded as the defining sum. -/
-private theorem characteristicWeightNumerator_def_aux (k x : V → ℤ) :
-    P.characteristicWeightNumerator k x = (∑ v, k v * x v) + P.intersectionForm x x :=
-  rfl
-
-/-- The numerator of the characteristic weight function, expanded as the defining sum. -/
 theorem characteristicWeightNumerator_def (k x : V → ℤ) :
     P.characteristicWeightNumerator k x = (∑ v, k v * x v) + P.intersectionForm x x :=
-  characteristicWeightNumerator_def_aux P k x
+  (rfl)
 
 /-- The characteristic-weight numerator is even when `k` is characteristic. This is the
 integer-valuedness input for the lattice-homology weight function. -/
@@ -103,14 +98,9 @@ noncomputable def characteristicWeight (k : P.characteristicVectors) (x : V → 
   -(P.characteristicWeightNumerator k.val x / 2)
 
 /-- The characteristic weight as the negative half of its numerator. -/
-private theorem characteristicWeight_def_aux (k : P.characteristicVectors) (x : V → ℤ) :
-    P.characteristicWeight k x = -(P.characteristicWeightNumerator k.val x / 2) :=
-  rfl
-
-/-- The characteristic weight as the negative half of its numerator. -/
 theorem characteristicWeight_def (k : P.characteristicVectors) (x : V → ℤ) :
     P.characteristicWeight k x = -(P.characteristicWeightNumerator k.val x / 2) :=
-  characteristicWeight_def_aux P k x
+  (rfl)
 
 /-- The defining equation for the integer-valued characteristic weight. -/
 theorem two_mul_characteristicWeight (k : P.characteristicVectors) (x : V → ℤ) :

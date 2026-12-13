@@ -37,6 +37,9 @@ and scalar multiplication.
 * `LinearPMap.IsRelativelyBounded V A a b`: `V` is `A`-bounded with constants `a, b`.
 * `LinearPMap.IsRelativelyBounded.mono`: increasing the constants.
 * `LinearPMap.IsRelativelyBounded.domain_add`: the domain of `A + V` is the domain of `A`.
+* `LinearPMap.IsRelativelyBounded.norm_sub_apply_le`: the relative bound for a difference.
+* `LinearPMap.IsRelativelyBounded.tendsto_apply`: an `A`-bounded `V` is continuous for the graph
+  norm of `A`.
 * `LinearPMap.IsRelativelyBounded.add`, `.sub`, `.neg`, `.smul`: the linear calculus.
 * `LinearPMap.IsRelativelyBounded.isRelativelyBounded_self_add`: for `A`-bound `b < 1`, `A` is
   `(A + V)`-bounded.
@@ -97,6 +100,28 @@ theorem norm_apply_le_abs_add_abs_mul_max (h : V.IsRelativelyBounded A a b) (x :
 theorem domain_add {V : E →ₛₗ.[τ] F} (h : V.IsRelativelyBounded A a b) :
     (A + V).domain = A.domain :=
   inf_eq_left.2 h.domain_le
+
+/-- The relative bound applied to a difference: `‖V x - V y‖ ≤ a ‖x - y‖ + b ‖A x - A y‖`. -/
+theorem norm_sub_apply_le (h : V.IsRelativelyBounded A a b) (x y : A.domain) :
+    ‖V ⟨x, h.domain_le x.property⟩ - V ⟨y, h.domain_le y.property⟩‖ ≤
+      a * ‖(x : E) - y‖ + b * ‖A x - A y‖ := by
+  have hxy : (⟨x, h.domain_le x.property⟩ - ⟨y, h.domain_le y.property⟩ : V.domain) =
+      ⟨(x - y : A.domain), h.domain_le (x - y).property⟩ :=
+    Subtype.ext (Submodule.coe_sub ..).symm
+  rw [← map_sub, ← map_sub, hxy, ← Submodule.coe_sub]
+  exact h.norm_apply_le (x - y)
+
+open Filter Topology in
+/-- An `A`-bounded partial linear map is continuous for the graph norm of `A`: if `u n → x` and
+`A (u n) → A x` along a filter, then `V (u n) → V x`. -/
+theorem tendsto_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Filter ι}
+    {u : ι → A.domain} {x : A.domain}
+    (hu : Tendsto (fun i ↦ (u i : E)) l (𝓝 x)) (hAu : Tendsto (fun i ↦ A (u i)) l (𝓝 (A x))) :
+    Tendsto (fun i ↦ V ⟨u i, h.domain_le (u i).property⟩) l
+      (𝓝 (V ⟨x, h.domain_le x.property⟩)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero] at hu hAu ⊢
+  refine squeeze_zero (fun i ↦ norm_nonneg _) (fun i ↦ h.norm_sub_apply_le (u i) x) ?_
+  simpa using (hu.const_mul a).add (hAu.const_mul b)
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :
@@ -217,7 +242,8 @@ theorem exists_dual_apply_eq_of_isRelativelyBounded {A : E →ₗ.[𝕜] F} {V :
     have hx : (LinearEquiv.ofInjective L hL).symm ⟨L x, x, rfl⟩ = x :=
       (LinearEquiv.ofInjective L hL).symm_apply_eq.2
         (Subtype.ext (LinearEquiv.ofInjective_apply L x).symm)
-    simp only [ψ, Φ, LinearMap.comp_apply, LinearEquiv.coe_coe, hx, ContinuousLinearMap.coe_coe,
+    simp only [ψ, Φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx,
+        ContinuousLinearMap.coe_coe,
       LinearPMap.toFun_eq_coe, Submodule.inclusion_apply]
   have hbound (s : LinearMap.range L) : ‖ψ s‖ ≤ ‖f‖ * (|a| + |b|) * ‖s‖ := by
     obtain ⟨_, x, rfl⟩ := s

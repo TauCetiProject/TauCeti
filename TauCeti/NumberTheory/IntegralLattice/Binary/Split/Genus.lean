@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.IntegralLattice.Genus
 import TauCeti.NumberTheory.IntegralLattice.Binary.Genus
 import TauCeti.Data.ZMod.SquareMultiple
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The genus of a binary lattice of square discriminant

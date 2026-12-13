@@ -57,6 +57,11 @@ its consequence `Polynomial.separable_quadratic_of_isUnit_discrim`, that the qua
 whenever its discriminant is a unit. Over a field that last statement is one direction of
 `Polynomial.separable_quadratic_iff_discrim_ne_zero`, in every characteristic.
 
+A monic quadratic whose roots have a prescribed nonzero ratio `q` is recognised by its
+coefficients, with no discriminant: `Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff` says that
+`X ^ 2 - t X + q s` is `(X - a) (X - q a)` for some `a` exactly when `t ^ 2 = (q + 1) ^ 2 s` and `s`
+is a square. This criterion is not part of the FLT material described below.
+
 The two splitting criteria are consumed by the node-polynomial criteria of
 `TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean`: whether the node polynomial of a
 multiplicative reduction splits over the residue field is exactly whether that reduction is split.
@@ -252,6 +257,35 @@ theorem card_rootSet_quadratic_of_discrim_eq_zero {k : Type*} [Field k] {a b c :
   have hpos : 0 < Fintype.card (p.rootSet k) :=
     Fintype.card_pos_iff.2 ⟨⟨x, mem_rootSet.2 ⟨hp0, by simpa using hx⟩⟩⟩
   omega
+
+/-- Over a field and for `q ≠ 0`, the quadratic `X ^ 2 - t X + q s` factors as `(X - a) (X - q a)`
+for some `a`, that is, has roots of ratio `q`, exactly when `t ^ 2 = (q + 1) ^ 2 s` and `s` is a
+square. When `q + 1 ≠ 0` the first condition implies the second. -/
+theorem exists_X_sub_C_mul_X_sub_C_mul_eq_iff {k : Type*} [Field k] {t q s : k} (hq : q ≠ 0) :
+    (∃ a, (X - C a) * (X - C (q * a)) = X ^ 2 - C t * X + C (q * s)) ↔
+      t ^ 2 = (q + 1) ^ 2 * s ∧ IsSquare s := by
+  have hfac (a : k) :
+      (X - C a) * (X - C (q * a)) = X ^ 2 - C ((q + 1) * a) * X + C (q * (a * a)) := by
+    simp only [map_mul, map_add, map_one]
+    ring
+  constructor
+  · rintro ⟨a, ha⟩
+    rw [hfac] at ha
+    have h1 : (q + 1) * a = t := by simpa using congrArg (fun p : k[X] => p.coeff 1) ha
+    have h0 : q * (a * a) = q * s := by simpa using congrArg (eval 0) ha
+    have hs : s = a * a := (mul_left_cancel₀ hq h0).symm
+    exact ⟨by rw [← h1, hs]; ring, ⟨a, hs⟩⟩
+  · rintro ⟨ht, b, rfl⟩
+    by_cases hq1 : q + 1 = 0
+    · have ht0 : t = 0 := by simpa [hq1] using ht
+      refine ⟨b, ?_⟩
+      rw [hfac, hq1, ht0]
+      simp
+    · refine ⟨t / (q + 1), ?_⟩
+      have ha : t / (q + 1) * (t / (q + 1)) = b * b := by
+        rw [div_mul_div_comm, div_eq_iff (mul_ne_zero hq1 hq1)]
+        linear_combination ht
+      rw [hfac, mul_div_cancel₀ t hq1, ha]
 
 end Polynomial
 

@@ -56,6 +56,7 @@ with the trace radical, in `TauCeti.Algebra.TemperleyLieb.CubicTorus.Quotient`.
 * `TauCeti.TemperleyLieb.cubicScalarCoefficient_star_mul_self` and
   `TauCeti.TemperleyLieb.cubicScalarCoefficient_star_mul_self_eq_zero_iff`: the Parseval identity
   and faithfulness of the scalar coefficient.
+* `TauCeti.TemperleyLieb.cubicIncl_injective`: the inclusion `I_N` is injective.
 
 ## References
 
@@ -189,6 +190,13 @@ theorem cubicScalarCoefficient_star_mul_self_eq_zero_iff (x : CubicTorus N) :
     cubicScalarCoefficient N (star x * x) = 0 ↔ x = 0 := by
   rw [cubicScalarCoefficient_eq_repr_one]
   exact repr_star_mul_self_apply_one_eq_zero_iff cubicFactor_inv_self x
+
+/-- The inclusion `I_N : G_N → G_(N+1)` is injective, since it preserves the adjoint and the
+faithful scalar coefficient. -/
+theorem cubicIncl_injective : Function.Injective (cubicIncl N) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  rw [← cubicScalarCoefficient_star_mul_self_eq_zero_iff, ← cubicScalarCoefficient_cubicIncl,
+    map_mul, cubicIncl_star, hx, mul_zero, map_zero]
 
 variable (N) in
 /-- The scalar coefficient `s_N` of the cubic quantum torus, as a positive functional. -/

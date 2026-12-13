@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+public import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Coordinate projections in a Hilbert basis
@@ -39,18 +40,27 @@ built from finitely many eigenvectors.
 * `HilbertBasis.repr_projection`, `HilbertBasis.projection_apply_self`,
   `HilbertBasis.hasSum_projection`, `HilbertBasis.projection_eq_sum`: its coordinates, its values
   on the basis and its expansion in the basis.
+* `HilbertBasis.tendsto_projection_apply`: the projections onto growing finite sets of indices
+  converge pointwise to the identity.
 * `HilbertBasis.projection_mul_projection`, `HilbertBasis.commute_projection`,
   `HilbertBasis.isIdempotentElem_projection`, `HilbertBasis.isSymmetric_projection`,
   `HilbertBasis.projection_compl`: it is an orthogonal projection, and these projections form a
   Boolean algebra of commuting projections.
 * `HilbertBasis.isStarProjection_projection`, `HilbertBasis.adjoint_projection`,
   `HilbertBasis.projection_eq_starProjection`: in a complete space it is the star projection
-  onto the closure of the span of `b '' s`.
-* `HilbertBasis.hasSum_norm_projection_sq`, `HilbertBasis.norm_projection_le`: the norm of the
-  projection of a vector, and the bound `‖b.projection s‖ ≤ 1`.
+  onto the closure of the span of `b '' s`, and onto the span itself for finite `s`
+  (`HilbertBasis.projection_eq_starProjection_of_finite`).
+* `HilbertBasis.hasSum_norm_projection_sq`, `HilbertBasis.norm_projection_le`,
+  `HilbertBasis.norm_projection`: the norm of the projection of a vector, the bound
+  `‖b.projection s‖ ≤ 1`, and equality for nonempty `s`.
 * `HilbertBasis.hasFiniteRange_projection`: the projection has finite rank for finite `s`.
 * `HilbertBasis.mul_norm_projection_sq_le`, `HilbertBasis.mul_norm_apply_projection_sq_le`: the
   weighted bounds above.
+* `HilbertBasis.mul_norm_apply_sub_apply_projection_le`,
+  `HilbertBasis.norm_comp_sub_comp_projection_comp_le`,
+  `HilbertBasis.tendsto_norm_comp_sub_comp_projection_comp`: for a bounded map `J : G → E` with
+  `‖v‖² = ∑ w i ‖⟪b i, J v⟫‖²`, the bound `‖T ∘ J - T ∘ b.projection {i | w i ≤ R²} ∘ J‖ ≤ ‖T‖ / R`
+  and the resulting norm convergence as `R → ∞`.
 
 ## References
 
@@ -63,7 +73,7 @@ public section
 noncomputable section
 
 open RCLike
-open scoped InnerProductSpace lp ENNReal
+open scoped InnerProductSpace lp ENNReal Topology
 
 namespace HilbertBasis
 
@@ -117,6 +127,14 @@ theorem projection_eq_sum (s : Finset ι) (x : E) :
     Set.indicator_of_mem (Finset.mem_coe.2 hi) (fun i ↦ ⟪b i, x⟫_𝕜 • b i)]
   exact (b.hasSum_projection s x).unique
     (hasSum_sum_of_ne_finset_zero fun i hi ↦ Set.indicator_of_notMem (by simpa using hi) _)
+
+/-- Along finite sets of indices that eventually contain every finite set, the coordinate
+projections converge pointwise to the identity. -/
+theorem tendsto_projection_apply {α : Type*} {l : Filter α} {K : α → Finset ι}
+    (hK : Filter.Tendsto K l Filter.atTop) (x : E) :
+    Filter.Tendsto (fun a ↦ b.projection (K a) x) l (𝓝 x) := by
+  simp only [b.projection_eq_sum, ← b.repr_apply_apply]
+  exact (b.hasSum_repr x).comp hK
 
 /-- Two coordinate projections in the same basis multiply to the projection onto the
 intersection. -/
@@ -196,6 +214,14 @@ theorem norm_projection_le : ‖b.projection s‖ ≤ 1 :=
     refine hasSum_le (fun i ↦ ?_) (b.hasSum_norm_projection_sq s x) (b.hasSum_norm_inner_sq x)
     by_cases hi : i ∈ s <;> simp [hi]
 
+/-- The coordinate projection onto a nonempty set of indices has norm exactly one: it is a
+contraction, and it fixes the basis vectors `b i` with `i ∈ s`. -/
+theorem norm_projection {s : Set ι} (hs : s.Nonempty) : ‖b.projection s‖ = 1 := by
+  obtain ⟨i, hi⟩ := hs
+  refine le_antisymm (b.norm_projection_le s) ?_
+  have h := (b.projection s).le_opNorm (b i)
+  rwa [projection_apply_self, Set.indicator_of_mem hi, b.orthonormal.1, mul_one] at h
+
 /-- The coordinate projection onto a finite set of indices has finite rank. -/
 theorem hasFiniteRange_projection (hs : s.Finite) :
     (b.projection s : E →ₗ[𝕜] E).HasFiniteRange :=
@@ -239,6 +265,14 @@ theorem projection_eq_starProjection :
       ← ContinuousLinearMap.coe_coe, b.isSymmetric_projection]
     simp [hi]
 
+/-- For a finite set `s` of indices, the coordinate projection is the orthogonal projection onto
+the span of the basis vectors `b i` with `i ∈ s`, which is closed. -/
+theorem projection_eq_starProjection_of_finite [Finite s] :
+    b.projection s = (Submodule.span 𝕜 (b '' s)).starProjection := by
+  rw [b.projection_eq_starProjection]
+  congr 1
+  exact (Submodule.span 𝕜 (b '' s)).isClosed_of_finiteDimensional.submodule_topologicalClosure_eq
+
 end CompleteSpace
 
 /-- **Weighted bound for a coordinate projection.** Let `w` be a family of weights with
@@ -268,5 +302,54 @@ theorem mul_norm_apply_projection_sq_le {F : Type*} [SeminormedAddCommGroup F]
         exact pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm _) 2
     _ = ‖T‖ ^ 2 * (c * ‖b.projection s x‖ ^ 2) := by ring
     _ ≤ ‖T‖ ^ 2 * q := by gcongr; exact b.mul_norm_projection_sq_le s hc hw hq
+
+section FormNorm
+
+variable {G F : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {J : G →L[𝕜] E} {w : ι → ℝ}
+
+/-- **Truncation estimate in a form norm.** Let `J : G → E` be a bounded operator and `w` a family
+of nonnegative weights with `‖v‖² = ∑ w i ‖⟪b i, J v⟫‖²` for every `v`, so that `G` carries the form
+norm of the operator with eigenvalues `w i` in the eigenbasis `b`. For every bounded operator `T`,
+every `R ≥ 0` and every `v`, `R ‖T (J v) - T (Π_R (J v))‖ ≤ ‖T‖ ‖v‖`, where
+`Π_R = b.projection {i | w i ≤ R²}`. -/
+theorem mul_norm_apply_sub_apply_projection_le (hw : ∀ i, 0 ≤ w i)
+    (hJ : ∀ v, HasSum (fun i ↦ w i * ‖⟪b i, J v⟫_𝕜‖ ^ 2) (‖v‖ ^ 2)) (T : E →L[𝕜] F) {R : ℝ}
+    (hR : 0 ≤ R) (v : G) :
+    R * ‖T (J v) - T (b.projection {i | w i ≤ R ^ 2} (J v))‖ ≤ ‖T‖ * ‖v‖ := by
+  have hsub : T (J v) - T (b.projection {i | w i ≤ R ^ 2} (J v)) =
+      T (b.projection {i | w i ≤ R ^ 2}ᶜ (J v)) := by
+    simp [b.projection_compl]
+  -- The coordinates of `J v - Π_R (J v)` live where `R² < w i`.
+  have h := b.mul_norm_apply_projection_sq_le {i | w i ≤ R ^ 2}ᶜ T (sq_nonneg R)
+    (fun i hi ↦ le_of_lt (not_le.1 hi)) (fun i _ ↦ hw i) (hJ v)
+  rw [hsub, ← pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero, mul_pow, mul_pow]
+  exact h
+
+/-- **Truncation estimate in the operator norm from a form domain.** Under the hypotheses of
+`HilbertBasis.mul_norm_apply_sub_apply_projection_le`, for every bounded operator `T` and `R > 0`,
+the operator `T ∘ Π_R ∘ J` approximates `T ∘ J`: `‖T ∘ J - T ∘ Π_R ∘ J‖ ≤ ‖T‖ / R`, where
+`Π_R = b.projection {i | w i ≤ R²}`. -/
+theorem norm_comp_sub_comp_projection_comp_le (hw : ∀ i, 0 ≤ w i)
+    (hJ : ∀ v, HasSum (fun i ↦ w i * ‖⟪b i, J v⟫_𝕜‖ ^ 2) (‖v‖ ^ 2)) (T : E →L[𝕜] F) {R : ℝ}
+    (hR : 0 < R) : ‖T ∘L J - T ∘L b.projection {i | w i ≤ R ^ 2} ∘L J‖ ≤ ‖T‖ / R := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ hR, mul_comm _ R]
+  simp only [sub_apply, ContinuousLinearMap.comp_apply]
+  exact b.mul_norm_apply_sub_apply_projection_le hw hJ T hR.le v
+
+/-- **Norm convergence of truncations from a form domain.** Under the hypotheses of
+`HilbertBasis.mul_norm_apply_sub_apply_projection_le`, for every bounded operator `T` the operators
+`T ∘ b.projection {i | w i ≤ R²} ∘ J` converge to `T ∘ J` in the operator norm as `R → ∞`. -/
+theorem tendsto_norm_comp_sub_comp_projection_comp (hw : ∀ i, 0 ≤ w i)
+    (hJ : ∀ v, HasSum (fun i ↦ w i * ‖⟪b i, J v⟫_𝕜‖ ^ 2) (‖v‖ ^ 2)) (T : E →L[𝕜] F) :
+    Filter.Tendsto (fun R : ℝ ↦ ‖T ∘L J - T ∘L b.projection {i | w i ≤ R ^ 2} ∘L J‖)
+      Filter.atTop (𝓝 0) :=
+  squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _)
+    ((Filter.eventually_gt_atTop 0).mono fun _ hR ↦
+      b.norm_comp_sub_comp_projection_comp_le hw hJ T hR)
+    (tendsto_const_nhds.div_atTop Filter.tendsto_id)
+
+end FormNorm
 
 end HilbertBasis

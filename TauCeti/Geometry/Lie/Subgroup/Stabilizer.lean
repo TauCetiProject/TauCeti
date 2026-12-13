@@ -51,6 +51,8 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   when the closed one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`.
 * `TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`: the stabilizer of a point of a `T₁` space under a
   continuous action of a finite-dimensional real Lie group is an embedded Lie subgroup.
+* `TauCeti.Lie.isotropy_fundamental_eq_of_stabilizer_eq`: the isotropy algebra depends only on the
+  stabilizer.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`: **the Lie algebra of `G_x` is the isotropy
   algebra `𝔤_x`**, transported to left-invariant derivations by evaluation at the identity.
 * `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer`: in particular `dim G_x = dim 𝔤_x`.
@@ -117,6 +119,15 @@ theorem mem_isotropy_fundamental_iff [CompleteSpace E'] {ξ : GroupLieAlgebra I 
   simp only [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
     MulAction.mem_stabilizer_iff]
   exact mulInvariantExp_smul_smul_eq_iff.symm
+
+/-- **The isotropy algebra depends only on the stabilizer.** Two points with the same stabilizer
+have the same isotropy algebra. -/
+theorem isotropy_fundamental_eq_of_stabilizer_eq [CompleteSpace E'] {x y : M}
+    (hxy : MulAction.stabilizer G x = MulAction.stabilizer G y) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x =
+      (InfinitesimalAction.fundamental I G I' M).isotropy y := by
+  ext ξ
+  rw [mem_isotropy_fundamental_iff, mem_isotropy_fundamental_iff, hxy]
 
 /-- **Isotropy and closed one-parameter subgroups.** `ξ ∈ 𝔤_x` exactly when the closed
 one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`: the stabilizer is

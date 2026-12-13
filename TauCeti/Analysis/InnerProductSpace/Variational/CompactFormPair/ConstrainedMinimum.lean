@@ -136,7 +136,7 @@ private theorem tendsto_energy_sub_lower (P : CompactFormPair 𝕜 V H)
       atTop (𝓝 0) := by
   have hform : Tendsto (fun n => RCLike.re (P.form x (u n - x))) atTop (𝓝 0) := by
     have hev : Tendsto (fun n => P.form x (u n)) atTop (𝓝 (P.form x x)) :=
-      ((WeakBilin.eval_continuous (topDualPairing 𝕜 V).flip (P.form x)).tendsto
+      ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 V) (P.form x)).tendsto
         (toWeakSpace 𝕜 V x)).comp hlim
     have hsub : Tendsto (fun n => P.form x (u n - x)) atTop (𝓝 0) := by
       simpa only [map_sub, sub_self] using hev.sub_const (P.form x x)

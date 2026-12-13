@@ -62,7 +62,7 @@ private theorem map_coact_realComodule :
   refine TensorProduct.AlgebraTensorModule.curry_injective <| LinearMap.ext_ring <|
     (Pi.basisFun ℚ (Fin d)).ext fun j ↦ ?_
   simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [realComodule_def, Comodule.corestrict_coact_apply, Comodule.baseChange_coact,
     Comodule.baseChangeCoact_tmul, corestrictStandardComodule, Comodule.corestrict_coact_apply]
   simp only [Pi.basisFun_apply, standardComodule_coact, standardCoact_apply_basisFun,
@@ -70,7 +70,7 @@ private theorem map_coact_realComodule :
     TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, TensorProduct.map_tmul,
     LinearMap.id_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [LinearEquiv.coe_coe, hsingle]
+  rw [LinearEquiv.coe_toLinearMap, hsingle]
   congr 1
   exact hs.deligneHom_one_tmul_X hℚ b i j
 
@@ -124,7 +124,7 @@ private theorem map_tensorPiEquiv_baseChange_map_piScalarRight (W : Submodule �
     Submodule.map_coe, Set.image_image, Set.image_image, Set.image_image, Set.image_image]
   congr 2
   funext w
-  simp only [TensorProduct.mk_apply, LinearEquiv.coe_coe, Module.Basis.equivFun_symm_apply,
+  simp only [TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_symm_apply,
     TensorProduct.tmul_sum, map_sum]
   rw [TensorProduct.piScalarRight_one_tmul, Module.Basis.tensorPiEquiv_tmul, one_smul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

@@ -126,6 +126,15 @@ theorem lieInvariantsProdHom_apply (y : SymmetricAlgebra K Z ⊗[K] lieInvariant
   rfl
 
 omit [IsLieAbelian Z] [Module.Free K Z] in
+/-- `lieInvariantsProdHom`, followed by `S(Z × S) ≃ S(Z) ⊗ S(S)`, is the inclusion
+`S(Z) ⊗ S(S)^S → S(Z) ⊗ S(S)`. -/
+@[simp]
+theorem prodEquiv_lieInvariantsProdHom (y : SymmetricAlgebra K Z ⊗[K] lieInvariants K S S) :
+    prodEquiv K Z S (lieInvariantsProdHom K Z S y) =
+      Algebra.TensorProduct.map (AlgHom.id K _) (lieInvariants K S S).val y := by
+  rw [lieInvariantsProdHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
+
+omit [IsLieAbelian Z] [Module.Free K Z] in
 /-- `lieInvariantsProdHom` sends `p ⊗ q` to the product of the images of `p` and `q` in
 `S(Z × S)`. -/
 @[simp]
@@ -160,7 +169,7 @@ variable (K Z S) in
 `S(Z × S)^{Z × S} ≃ S(Z) ⊗ S(S)^S` as algebras, through `S(Z × S) ≃ S(Z) ⊗ S(S)`. -/
 noncomputable def lieInvariantsProdEquiv :
     lieInvariants K (Z × S) (Z × S) ≃ₐ[K] SymmetricAlgebra K Z ⊗[K] lieInvariants K S S :=
-  ((AlgEquiv.ofInjective _ lieInvariantsProdHom_injective).trans
+  ((AlgEquiv.ofInjective (lieInvariantsProdHom K Z S) lieInvariantsProdHom_injective).trans
     (Subalgebra.equivOfEq _ _ range_lieInvariantsProdHom)).symm
 
 /-- The inverse of `lieInvariantsProdEquiv` is `lieInvariantsProdHom`. -/

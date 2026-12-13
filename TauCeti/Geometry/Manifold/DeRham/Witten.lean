@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
 /-!
 # The Witten deformation of the de Rham complex
@@ -49,6 +51,7 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.expSMulEquiv f t k`: multiplication of smooth `k`-forms by `e^{t f}`.
 * `TauCeti.wittenExtDerivₗ f t k`: the Witten deformation `d_t` of the exterior derivative.
 * `TauCeti.wittenComplex f t`: the cochain complex of smooth forms with differential `d_t`.
+* `TauCeti.compactlySupportedForms.wittenExtDerivₗ f t k`: `d_t` on compactly supported forms.
 
 ## Main results
 
@@ -66,6 +69,8 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.expSMulEquiv_mem_compactlySupportedForms_iff`,
   `TauCeti.wittenExtDerivₗ_mem_compactlySupportedForms`: multiplication by `e^{t f}` and `d_t`
   preserve compact support.
+* `TauCeti.expSMulEquiv_mpullback`, `TauCeti.wittenExtDerivₗ_mpullback`: pullback along a smooth
+  map `φ` carries multiplication by `e^{t f}` and `d_t` for `f` to those for `f ∘ φ`.
 
 ## References
 
@@ -110,7 +115,7 @@ theorem mextDeriv_exp_mul_smul {f : M → ℝ} {φ : RoughForm I M ℝ k} {x : M
   rw [mextDeriv_fun_smul hexp hφ v]
   simp only [RoughForm.wedge_def, RoughForm.wedgeWith_apply',
     mextDeriv_ofFunction_comp_of_hasDerivAt hf hderiv,
-    ContinuousAlternatingMap.pairedWedge_smul_left, ContinuousAlternatingMap.smul_apply,
+    ContinuousAlternatingMap.pairedWedge_smul_left, _root_.smul_apply,
     smul_eq_mul]
   ring
 
@@ -188,7 +193,7 @@ theorem wittenExtDerivₗ_apply (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (φ : Smoot
       mextDeriv φ.val x v + t * (mextDeriv (RoughForm.ofFunction I f)).wedge φ.val x
         (v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega)) := by
   simp only [wittenExtDerivₗ_def, coe_expSMulEquiv, mextDerivₗ_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   rw [mextDeriv_exp_mul_smul (f.contMDiff.mdifferentiableAt (by simp)) (φ.mdifferentiableAt x),
     ← mul_assoc, ← Real.exp_add]
   simp
@@ -203,7 +208,7 @@ theorem wittenExtDerivₗ_eq_add_smul (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : 
   ext v
   simp only [wittenExtDerivₗ_apply, LinearMap.add_apply, LinearMap.smul_apply,
     Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    _root_.add_apply, _root_.smul_apply, smul_eq_mul,
     SmoothForm.extDerivWedgeₗ_apply, mextDerivₗ_apply]
 
 /-- At `t = 0` the Witten differential is the exterior derivative. -/
@@ -295,7 +300,7 @@ theorem wittenExtDerivₗ_apply_eq_zero_iff_isLocallyConstant (g : SmoothForm I 
     wittenExtDerivₗ f t 0 g = 0 ↔ IsLocallyConstant fun x ↦ Real.exp (t * f x) * g.val x 0 := by
   rw [← (expSMulEquiv 1 f t).map_eq_zero_iff, expSMulEquiv_wittenExtDerivₗ,
     ← mem_closedForms_iff_mextDerivₗ_eq_zero, mem_closedForms_zero_iff, coe_expSMulEquiv]
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [_root_.smul_apply, smul_eq_mul]
 
 /-- **`e^{-t f}` is annihilated by the Witten differential**: `d_t (e^{-t f} · 1) = 0`. For
 `f = x²` on the line, with its nondegenerate minimum at `0`, and `t > 0`, this is the Gaussian
@@ -304,7 +309,7 @@ theorem wittenExtDerivₗ_expSMulEquiv_neg_ofFunction_one :
     wittenExtDerivₗ f t 0 (expSMulEquiv 0 f (-t) (SmoothForm.ofFunction (ContMDiffMap.const 1))) =
       0 := by
   rw [wittenExtDerivₗ_apply_eq_zero_iff_isLocallyConstant, coe_expSMulEquiv]
-  simp only [ContinuousAlternatingMap.smul_apply, SmoothForm.coe_ofFunction,
+  simp only [_root_.smul_apply, SmoothForm.coe_ofFunction,
     RoughForm.ofFunction_apply, ContMDiffMap.const_apply, smul_eq_mul, mul_one, ← Real.exp_add,
     neg_mul, add_neg_cancel, Real.exp_zero]
   exact IsLocallyConstant.const 1
@@ -322,7 +327,7 @@ theorem wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul [PreconnectedSpace M]
     ext v
     rw [Subsingleton.elim v 0, show c = Real.exp (t * f x) * g.val x 0 from (congrFun hc x).symm]
     simp only [Submodule.coe_smul, Pi.smul_apply, coe_expSMulEquiv,
-      ContinuousAlternatingMap.smul_apply, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply,
+      _root_.smul_apply, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply,
       ContMDiffMap.const_apply, smul_eq_mul, mul_one]
     rw [mul_right_comm, ← Real.exp_add]
     simp
@@ -373,6 +378,71 @@ theorem wittenExtDerivₗ_mem_compactlySupportedForms (f : C^∞⟮I, M; ℝ⟯)
   exact mextDerivₗ_mem_compactlySupportedForms I
     ((expSMulEquiv_mem_compactlySupportedForms_iff f t).2 hφ)
 
+namespace compactlySupportedForms
+
+/-- The Witten differential `d_t` of compactly supported smooth forms, which does not enlarge
+supports. -/
+def wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ) :
+    compactlySupportedForms I M k →ₗ[ℝ] compactlySupportedForms I M (k + 1) :=
+  (TauCeti.wittenExtDerivₗ f t k).restrict fun _ ↦ wittenExtDerivₗ_mem_compactlySupportedForms f t
+
+/-- The Witten differential of a compactly supported form is its Witten differential as a smooth
+form. -/
+@[simp]
+theorem coe_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ)
+    (φ : compactlySupportedForms I M k) :
+    (wittenExtDerivₗ f t k φ : SmoothForm I M ℝ (k + 1)) = TauCeti.wittenExtDerivₗ f t k φ :=
+  (rfl)
+
+/-- At `t = 0` the Witten differential of compactly supported forms is the exterior derivative. -/
+@[simp]
+theorem wittenExtDerivₗ_zero (f : C^∞⟮I, M; ℝ⟯) (k : ℕ) :
+    wittenExtDerivₗ f 0 k = mextDerivₗ I M k := by
+  ext φ : 2
+  simp
+
+/-- Successive Witten differentials of compactly supported forms compose to zero. -/
+@[simp]
+theorem wittenExtDerivₗ_comp_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ) :
+    wittenExtDerivₗ f t (k + 1) ∘ₗ wittenExtDerivₗ f t k = 0 := by
+  ext φ : 2
+  have h := LinearMap.congr_fun (TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ f t k) φ.val
+  rw [LinearMap.comp_apply] at h
+  simpa using h
+
+end compactlySupportedForms
+
 end WittenSupport
+
+/-! ### Naturality under pullback -/
+
+section Pullback
+
+variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  {k : ℕ}
+
+/-- Pullback along a smooth map `φ` carries multiplication by `e^{t f}` to multiplication by
+`e^{t (f ∘ φ)}`: `e^{t (f ∘ φ)} φ^* α = φ^* (e^{t f} α)`. -/
+theorem expSMulEquiv_mpullback [IsManifold I 1 M] [IsManifold I' 1 M'] {φ : M → M'}
+    (hφ : ContMDiff I I' ∞ φ) (f : C^∞⟮I', M'; ℝ⟯) (t : ℝ) (α : SmoothForm I' M' ℝ k) :
+    expSMulEquiv k (f.comp ⟨φ, hφ⟩) t (SmoothForm.mpullback φ hφ α) =
+      SmoothForm.mpullback φ hφ (expSMulEquiv k f t α) := by
+  have hcomp (x : M) : f.comp ⟨φ, hφ⟩ x = f (φ x) := ContMDiffMap.comp_apply f ⟨φ, hφ⟩ x
+  apply Subtype.ext
+  funext x
+  ext v
+  simp [coe_expSMulEquiv, hcomp]
+
+/-- Pullback along a smooth map `φ` carries the Witten differential `d_t` of `f` to that of
+`f ∘ φ`: `d_t^{f ∘ φ} φ^* α = φ^* d_t^f α`. -/
+theorem wittenExtDerivₗ_mpullback [IsManifold I 2 M] [IsManifold I' 2 M'] {φ : M → M'}
+    (hφ : ContMDiff I I' ∞ φ) (f : C^∞⟮I', M'; ℝ⟯) (t : ℝ) (α : SmoothForm I' M' ℝ k) :
+    wittenExtDerivₗ (f.comp ⟨φ, hφ⟩) t k (SmoothForm.mpullback φ hφ α) =
+      SmoothForm.mpullback φ hφ (wittenExtDerivₗ f t k α) := by
+  rw [wittenExtDerivₗ_def, wittenExtDerivₗ_def, expSMulEquiv_mpullback,
+    SmoothForm.mextDerivₗ_mpullback, expSMulEquiv_mpullback]
+
+end Pullback
 
 end TauCeti

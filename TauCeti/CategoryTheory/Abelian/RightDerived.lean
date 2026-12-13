@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.RightDerived
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.Algebra.Homology.HomotopyCategory.Linear
 public import TauCeti.Algebra.Homology.HomotopyCategory.PreservesHomology
-public import TauCeti.CategoryTheory.Abelian.Injective.Resolution
+public import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 
 /-!
 # Additivity, commutation with exact functors, and dimension shifting for right derived functors

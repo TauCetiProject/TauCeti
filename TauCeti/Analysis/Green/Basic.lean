@@ -8,8 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.CurveIntegral.Basic
 public import TauCeti.Analysis.Calculus.Deriv.Complex
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import Mathlib.Analysis.Calculus.Deriv.CompMul
-import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.MeasureTheory.Integral.CurveIntegral.Reparam
 import Mathlib.Analysis.Calculus.FDeriv.Const
 
 /-!
@@ -148,24 +147,8 @@ intervals allowed. -/
 theorem integral_circulationFun_comp_lineMap {γ : ℝ → ℂ} {a b : ℝ} {P Q : ℂ → ℝ} :
     (∫ t in (0 : ℝ)..1, circulationFun P Q (γ ∘ AffineMap.lineMap a b) t) =
       ∫ t in a..b, circulationFun P Q γ t := by
-  have hl (x : ℝ) : AffineMap.lineMap a b x = (b - a) * x + a := by
-    simp [AffineMap.lineMap_apply, mul_comm]
-  have hderiv (t : ℝ) : deriv (γ ∘ AffineMap.lineMap a b) t =
-      (b - a) • deriv γ (AffineMap.lineMap a b t) := by
-    have : γ ∘ AffineMap.lineMap a b = fun x ↦ (fun y ↦ γ (y + a)) ((b - a) * x) := by
-      ext x
-      simp [hl]
-    rw [this, (deriv_comp_mul_left (b - a) (fun y ↦ γ (y + a)) t), deriv_comp_add_const, hl]
-  have hpt (t : ℝ) : circulationFun P Q (γ ∘ AffineMap.lineMap a b) t =
-      (b - a) * circulationFun P Q γ ((b - a) * t + a) := by
-    simp only [circulationFun, hderiv, Function.comp_apply, hl]
-    simp only [Complex.real_smul, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, zero_mul, sub_zero, add_zero]
-    ring
-  simp only [hpt, intervalIntegral.integral_const_mul]
-  have := intervalIntegral.smul_integral_comp_mul_add
-    (a := (0 : ℝ)) (b := 1) (circulationFun P Q γ) (b - a) a
-  simpa using this
+  simpa only [← circulationFun_eq_oneForm] using
+    intervalIntegral.integral_oneForm_comp_lineMap (oneForm P Q) γ a b
 
 end TauCeti.Green
 

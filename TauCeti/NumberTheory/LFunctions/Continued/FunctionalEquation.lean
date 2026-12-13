@@ -116,14 +116,7 @@ private theorem analyticAt_reflected {s : ℂ} (hγ : d.dual.gammaFactor (1 - s)
     (ha : AnalyticAt ℂ d.dual.continuedL (1 - s)) :
     AnalyticAt ℂ (fun z ↦ d.rootNumber * ((d.conductor : ℕ) : ℂ) ^ (1 / 2 - z) *
       (d.dual.gammaFactor (1 - z) / d.gammaFactor z) * d.dual.continuedL (1 - z)) s := by
-  have hquot : (fun z ↦ d.dual.gammaFactor (1 - z) / d.gammaFactor z) =
-      fun z ↦ d.dual.gammaFactor (1 - z) * d.invGammaFactor z := by
-    funext z
-    rw [invGammaFactor_def, div_eq_mul_inv]
-  have h1 : AnalyticAt ℂ (fun z ↦ d.dual.gammaFactor (1 - z) / d.gammaFactor z) s := by
-    rw [hquot]
-    exact ((d.dual.analyticAt_gammaFactor hγ).comp (by fun_prop)).mul
-      (d.analyticAt_invGammaFactor s)
+  have h1 := d.analyticAt_dual_gammaFactor_one_sub_div hγ
   have h2 : AnalyticAt ℂ (fun z ↦ d.dual.continuedL (1 - z)) s := ha.comp (by fun_prop)
   exact ((analyticAt_const.mul (d.analyticAt_conductor_cpow (g := fun z ↦ 1 / 2 - z)
     (by fun_prop))).mul h1).mul h2

@@ -92,7 +92,7 @@ theorem mfderiv_flowOf_mem_kerDistribution_of_mlieDerivForm_eq_smul
   have h := congrArg (fun β ↦ β ![v])
     (mpullback_flowOf_apply_eq_exp_integral_smul hX hg α.mdifferentiable hL hx)
   rw [mem_kerDistribution] at hv ⊢
-  simpa only [TauCeti.mpullback_apply_one, ContinuousAlternatingMap.smul_apply, hv,
+  simpa only [TauCeti.mpullback_apply_one, _root_.smul_apply, hv,
     smul_zero] using h
 
 namespace IsContactForm

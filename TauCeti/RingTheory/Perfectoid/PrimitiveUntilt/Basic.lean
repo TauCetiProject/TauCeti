@@ -377,7 +377,7 @@ theorem _root_.WittVector.IsPrimitive.exists_isPseudoUniformizer_pow_dvd_coeff_z
   · have hpow : (ϖ : R) ^ p ^ (n + 1) = ϖ₀ := by rw [← Subring.coe_pow, hϖ]
     have hne : p ^ (n + 1) ≠ 0 := pow_ne_zero _ hp.ne_zero
     exact isPseudoUniformizer_iff.mpr ⟨(isUnit_pow_iff hne).mp (hpow ▸ hϖ₀.isUnit),
-      .of_pow hne (hpow ▸ hϖ₀.isTopologicallyNilpotent)⟩
+      (isTopologicallyNilpotent_pow_iff hne).mp (hpow ▸ hϖ₀.isTopologicallyNilpotent)⟩
   · have h := map_dvd (iterateFrobeniusEquiv P.plus p n).symm hn'
     rwa [hϖp, ← iterateFrobeniusEquiv_def, RingEquiv.symm_apply_apply] at h
 
@@ -845,7 +845,7 @@ theorem continuous_sharp_of_isTopologicallyNilpotent {J : Ideal (WittVector p P.
   rw [ContinuousAt, ← tendsto_sub_nhds_zero_iff, hbasis.tendsto_right_iff]
   intro r _
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-    hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen x₀
+    hϖ.isTopologicallyNilpotent (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) x₀
   obtain ⟨M, hM⟩ := sharp_sub_mem_awayNhd_of_dvd hp hϖ (r + k)
   let V : Set R := (hϖ.isUnit.pow M).unit • (P.plus : Set R)
   have hV : V ∈ 𝓝 (0 : R) := by
@@ -895,7 +895,7 @@ theorem isTopologicallyNilpotent_natCast (hξ : ξ.IsPrimitive) :
       algebraMap (WittVector p P.plus ⧸ J) (untilt p P J) (Ideal.Quotient.mk J (teichmuller p ϖ)) *
         algebraMap (WittVector p P.plus ⧸ J) (untilt p P J) d := by
     rw [← map_mul, ← hd, map_pow, map_natCast]
-  refine IsTopologicallyNilpotent.of_pow n.succ_ne_zero ?_
+  refine (isTopologicallyNilpotent_pow_iff n.succ_ne_zero).mp ?_
   rw [hpow, mul_comm]
   exact (isBounded_untiltPlus.isPowerBounded_of_mem
     (mem_untiltPlus.mpr ⟨d, rfl⟩)).isTopologicallyNilpotent_mul

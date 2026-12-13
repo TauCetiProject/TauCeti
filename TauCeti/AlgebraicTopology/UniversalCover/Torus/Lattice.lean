@@ -161,7 +161,7 @@ theorem orbitRelQuotientFundamentalGroupEquiv_map {E' : Type*} [AddCommGroup E']
   have hq := L.isAddQuotientCoveringMap_quotientMk
   rw [← FundamentalGroup.fromPath_mk_out γ]
   generalize Quotient.out γ.toPath = γ
-  obtain ⟨Γ, hΓ, -⟩ := hq.isCoveringMap.exists_path_lifts γ x.out (by simp)
+  obtain ⟨Γ, hΓ, -⟩ := hq.isCoveringMap.exists_path_lifts γ.toContinuousMap x.out (by simp)
   have hfΓ : _root_.Quotient.mk (AddAction.orbitRel L' E') ∘ (⟨f, hf⟩ : C(E, E')).comp Γ =
       γ.map φ.continuous := by
     ext t

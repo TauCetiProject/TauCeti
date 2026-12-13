@@ -160,14 +160,9 @@ private theorem restrictLinearMap_mem {D : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^�
     (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) :
     restrictLinearMap (U := U) hD ∈
       differentialOperators ℝ C^∞⟮I, U; ℝ⟯ C^∞⟮I, U; ℝ⟯ C^∞⟮I, U; ℝ⟯ m := by
-  rw [mem_differentialOperators_iff_forall_apply_mem_smul_top
-    (fun x : U ↦ (ContMDiffMap.evalAlgHom x : C^∞⟮I, U; ℝ⟯ →ₐ[ℝ] ℝ))
-    ContMDiffMap.eq_zero_of_forall_mem_ker_evalAlgHom_smul_top]
-  intro x h hh
-  simp only [ker_evalAlgHom_eq_smoothVanishingIdeal, Ideal.smul_eq_mul, Ideal.mul_top] at hh ⊢
+  refine mem_differentialOperators_iff_forall_apply_eq_zero.2 fun x h hh ↦ ?_
   obtain ⟨g, hg, hgh⟩ :=
     exists_mem_smoothVanishingIdeal_pow_eventuallyEq_comp_subtype_val hh
-  rw [mem_smoothVanishingIdeal_iff]
   exact (restrictValue_eq hD hgh).trans
     (differentialOperators_apply_eq_zero_of_mem_smoothVanishingIdeal_pow hD hg)
 

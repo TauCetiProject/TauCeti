@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
+
+/-!
+# Sections under flat base change
+
+Let `X` be a scheme over a commutative ring `R`, let `R → S` be a ring map and let `Y = X ×_R S`
+be the base change, given as a cartesian square with projection `g : Y ⟶ X`. For a quasi-coherent
+sheaf `M` on `X` and a quasi-compact quasi-separated open `U` of `X`, flat base change of sections
+(`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSections_of_isQuasiSeparated`) identifies the
+sections of `g^* M` over `g⁻¹ U` with `S ⊗[R] Γ(U, M)`, through pullback of sections. This file
+records the two consequences used to compare sections, for instance global sections of a
+quasi-compact quasi-separated scheme, before and after base change:
+
+* when `R → S` is flat, the pullbacks of the sections of `M` over `U` span the sections of
+  `g^* M` over `g⁻¹ U` over `S`;
+* when `R → S` is faithfully flat, for instance a field extension, pulling back sections over `U`
+  is injective.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.Hom.span_range_pullbackSections_of_isPullback`;
+* `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isPullback`.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry Opposite
+open AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+noncomputable section
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+  {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))]
+  (g : Y ⟶ X) (M : X.Modules) [M.IsQuasicoherent]
+  (H : IsPullback g (Y ↘ Spec (.of S)) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+
+include H in
+/-- Flat base change of sections over a quasi-compact quasi-separated open `U`, for a given action
+of `S` on the sections of `g^* M` over `g⁻¹ U`: the pullbacks of the sections of `M` over `U` span
+the sections of `g^* M` over `g⁻¹ U`, and pulling back is injective when `R → S` is faithfully
+flat. -/
+private lemma span_range_pullbackSections_and_injective [Module.Flat R S] {U : X.Opens}
+    (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) :
+    letI : Algebra S Γ(Y, g ⁻¹ᵁ U) :=
+      ((Y.baseRingToStructurePresheaf S).app (op (g ⁻¹ᵁ U))).hom.toAlgebra
+    ∀ [Module S Γ((pullback g).obj M, g ⁻¹ᵁ U)]
+      [IsScalarTower S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U)],
+      Submodule.span S (Set.range (g.pullbackSections M U)) = ⊤ ∧
+        (Module.FaithfullyFlat R S → Function.Injective (g.pullbackSections M U)) := by
+  let : Algebra S Γ(Y, g ⁻¹ᵁ U) :=
+    ((Y.baseRingToStructurePresheaf S).app (op (g ⁻¹ᵁ U))).hom.toAlgebra
+  intro _ _
+  -- `R` acts on sections over `U` through the functions on `U`, and on sections of `g^* M`
+  -- through `R → S`.
+  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
+  let : Module R Γ(M, U) := Module.compHom _ (algebraMap R Γ(X, U))
+  let : Module R Γ((pullback g).obj M, g ⁻¹ᵁ U) := Module.compHom _ (algebraMap R S)
+  have : IsScalarTower R Γ(X, U) Γ(M, U) := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower R S Γ((pullback g).obj M, g ⁻¹ᵁ U) := .of_algebraMap_smul fun _ _ ↦ rfl
+  have hφ := g.isBaseChange_pullbackSections_of_isQuasiSeparated M H hU hU'
+  rw [← funext (g.pullbackSectionsBaseLinear_apply M U H.toCommSq)]
+  exact ⟨hφ.span_range_eq_top, fun _ ↦
+    hφ.injective_of_tensorProduct_mk_injective
+      (Module.FaithfullyFlat.tensorProduct_mk_injective Γ(M, U))⟩
+
+include H in
+/-- **Pulled-back sections span after flat base change.** For a flat ring map `R → S`, a
+quasi-coherent sheaf `M` on a scheme `X` over `R`, the base change `g : Y = X ×_R S ⟶ X` and a
+quasi-compact quasi-separated open `U` of `X`, the pullbacks of the sections of `M` over `U` span
+the sections of `g^* M` over `g⁻¹ U` over `S`. The action of `S` is any one compatible with the
+action of the functions on `g⁻¹ U`, such as the usual action on global sections when `U = ⊤`. -/
+theorem span_range_pullbackSections_of_isPullback [Module.Flat R S] {U : X.Opens}
+    (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) :
+    letI : Algebra S Γ(Y, g ⁻¹ᵁ U) :=
+      ((Y.baseRingToStructurePresheaf S).app (op (g ⁻¹ᵁ U))).hom.toAlgebra
+    ∀ [Module S Γ((pullback g).obj M, g ⁻¹ᵁ U)]
+      [IsScalarTower S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U)],
+      Submodule.span S (Set.range (g.pullbackSections M U)) = ⊤ := by
+  intro _ _
+  exact (span_range_pullbackSections_and_injective g M H hU hU').1
+
+include H in
+/-- **Pulling back sections is injective after faithfully flat base change.** For a faithfully
+flat ring map `R → S`, for instance a field extension, a quasi-coherent sheaf `M` on a scheme `X`
+over `R`, the base change `g : Y = X ×_R S ⟶ X` and a quasi-compact quasi-separated open `U` of
+`X`, pulling back sections of `M` over `U` along `g` is injective. -/
+theorem pullbackSections_injective_of_isPullback [Module.FaithfullyFlat R S] {U : X.Opens}
+    (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) :
+    Function.Injective (g.pullbackSections M U) := by
+  let : Algebra S Γ(Y, g ⁻¹ᵁ U) :=
+    ((Y.baseRingToStructurePresheaf S).app (op (g ⁻¹ᵁ U))).hom.toAlgebra
+  let : Module S Γ((pullback g).obj M, g ⁻¹ᵁ U) :=
+    Module.compHom _ (algebraMap S Γ(Y, g ⁻¹ᵁ U))
+  have : IsScalarTower S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  exact (span_range_pullbackSections_and_injective g M H hU hU').2 inferInstance
+
+end AlgebraicGeometry.Scheme.Hom
+
+end

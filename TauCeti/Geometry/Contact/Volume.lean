@@ -139,7 +139,7 @@ theorem pairedWedge_wedgePow_ne_zero_iff (hn : finrank ℝ E = 2 * n + 1)
       ext i
       fin_cases i
       rfl
-    rw [hu, ← hf, h, LinearMap.zero_apply, coe_zero, Pi.zero_apply]
+    rw [hu, ← hf, h, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
   have hNrank : finrank ℝ N = 2 * n := by
     have : finrank ℝ N + 1 = finrank ℝ E := Dual.finrank_ker_add_one_of_ne_zero hf₀
     omega

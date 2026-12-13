@@ -174,9 +174,9 @@ theorem exists_contMDiffOn_isSliceChart_of_isEmbedding_of_isImmersionAtOfComplem
     fun _ _ => by rw [Ψ.coe_restrOpen_symm hVopen]
   refine ⟨Ψ.restrOpen V hVopen, ⟨hfx, hfxV⟩, isSliceChart_iff.2 fun p hp => ?_,
     (h.codChart.contMDiffOn_extendTrans h.codChart_mem_maximalAtlas
-      h.equiv.symm.contDiff).mono fun _ hp => hp.1,
+      h.equiv.symm.contDiff.contDiffOn).mono fun _ hp => hp.1,
     ((h.codChart.contMDiffOn_extendTrans_symm h.codChart_mem_maximalAtlas
-      h.equiv.contDiff).mono hmaps).congr hsymm⟩
+      h.equiv.contDiff.contDiffOn).mono hmaps).congr hsymm⟩
   rw [OpenPartialHomeomorph.restrOpen_source] at hp
   simp only [OpenPartialHomeomorph.coe_restrOpen]
   constructor

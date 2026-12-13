@@ -144,14 +144,7 @@ theorem mem_starSubdivisionCone_iff [Fintype (ToricRay τ)] {S : Set (Option (To
     {x : V} :
     x ∈ starSubdivisionCone hi A hτ S ↔ ∃ c : Option (ToricRay τ) → ℝ, (∀ k ∉ S, c k = 0) ∧
       (∀ k, 0 ≤ c k) ∧ ∑ k, c k • i (starSubdivisionGenerator hi A hτ k) = x := by
-  rw [starSubdivisionCone_eq_hull, PointedCone.mem_hull_image_iff_linearCombination]
-  constructor
-  · rintro ⟨c, hcS, hc0, rfl⟩
-    refine ⟨c, (Finsupp.mem_supported' ℝ c).1 hcS, hc0, ?_⟩
-    simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype]
-  · rintro ⟨c, hcS, hc0, rfl⟩
-    refine ⟨Finsupp.equivFunOnFinite.symm c, (Finsupp.mem_supported' ℝ _).2 hcS, hc0, ?_⟩
-    simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+  rw [starSubdivisionCone_eq_hull, PointedCone.mem_hull_image_iff_sum]
 
 theorem starSubdivisionCone_mono {S T : Set (Option (ToricRay τ))} (h : S ⊆ T) :
     starSubdivisionCone hi A hτ S ≤ starSubdivisionCone hi A hτ T :=

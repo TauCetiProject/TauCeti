@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.EigenvalueLifting
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
@@ -107,7 +107,7 @@ example {A B : Type*} [CommRing A] [IsDomain A] [Algebra O A] [CommRing B] [Nont
   have he₁ : toLin' !![0, ϖ; 0, 0] (Pi.single 0 1 : Fin 2 → O) = 0 := by
     ext i
     fin_cases i <;> simp
-  refine ⟨?_, by simp [he₁]⟩
+  refine ⟨?_, by rw [LinearMap.baseChange_tmul, he₁, TensorProduct.tmul_zero, zero_smul]⟩
   rintro ⟨c, v, hv, hred⟩
   have := congr_arg (fun w ↦ piScalarRight O B B (Fin 2) w 1) hred
   rw [piScalarRight_rTensor A, Function.comp_apply,
@@ -128,7 +128,7 @@ example [IsDomain O] [IsDiscreteValuationRing O] (K : Type*) [Field K] [Algebra 
   obtain ⟨L, V, _, j, -, -, hinj, -, -, -, -, b, f', hf', hb⟩ :=
     exists_valuationSubring_forall_baseChange_apply_eq_smul K
       (fun _ : Unit ↦ toLin' !![0, ϖ; 0, 0]) (fun _ _ ↦ Commute.refl _) (fun _ ↦ 0) _
-      (one_tmul_single_ne_zero 1) (fun _ ↦ by simp [h0])
+      (one_tmul_single_ne_zero 1) (fun _ ↦ by rw [h0, LinearMap.zero_apply, zero_smul])
   have hϖV : algebraMap O V ϖ ≠ 0 := by
     rw [ne_eq, ← map_zero (algebraMap O V), hinj.eq_iff]
     exact hϖ.ne_zero
@@ -147,7 +147,8 @@ theorem companion_mul_self :
   have h : !![0, ϖ; 1, 0] * !![0, ϖ; 1, 0] = ϖ • (1 : Matrix (Fin 2) (Fin 2) O) := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp
-  rw [Module.End.mul_eq_comp, ← toLin'_mul, h, map_smul, toLin'_one, Module.End.one_eq_id]
+  rw [Module.End.mul_eq_comp, toLin'_apply', ← mulVecLin_mul, h, ← toLin'_apply', map_smul,
+    toLin'_apply', mulVecLin_one, Module.End.one_eq_id]
 
 /-- The companion operator `[[0, ϖ], [1, 0]]` sends `e₁` to `e₂`. -/
 private theorem companion_single_zero :
@@ -185,12 +186,12 @@ theorem companion_baseChange_residueField_one_tmul_single_one [IsLocalRing O]
   simp [ResidueField.algebraMap_eq, (residue_eq_zero_iff ϖ).2 hϖ]
 
 /-- An irreducible element `ϖ` of an integrally closed domain `O` has no square root in the
-fraction field `K` of `O`; this is `IsIntegrallyClosed.isSquare_algebraMap_iff` applied to
+fraction field `K` of `O`; this is `IsIntegrallyClosedIn.isSquare_algebraMap_iff` applied to
 `ϖ`, which is not a square in `O`. -/
 private theorem sq_ne_algebraMap_of_irreducible [IsIntegrallyClosed O] (K : Type*) [Field K]
     [Algebra O K] [IsFractionRing O K] (hϖ : Irreducible ϖ) (y : K) :
     y ^ 2 ≠ algebraMap O K ϖ := fun h ↦
-  hϖ.not_isSquare ((IsIntegrallyClosed.isSquare_algebraMap_iff K).1 ⟨y, by rw [← h, sq]⟩)
+  hϖ.not_isSquare ((IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := K)).1 ⟨y, by rw [← h, sq]⟩)
 
 /-- *Necessity of a fraction-field extension*: for an irreducible element `ϖ` of an integrally
 closed domain `O`, such as a uniformizer of a DVR, the companion operator `[[0, ϖ], [1, 0]]` has

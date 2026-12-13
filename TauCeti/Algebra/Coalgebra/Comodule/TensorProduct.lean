@@ -421,7 +421,8 @@ theorem tensorCoact_coassoc :
       (coact (R := R) (C := C) (M := N)).rTensor C (coact (R := R) (C := C) (M := N) n))
   have h3 := LinearMap.congr_fun hslot
     (coact (R := R) (C := C) (M := M) m ⊗ₜ[R] coact (R := R) (C := C) (M := N) n)
-  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearEquiv.coe_coe] at h1 h2 h3 ⊢
+  simp only [LinearMap.comp_apply, TensorProduct.map_tmul,
+      LinearEquiv.coe_toLinearMap] at h1 h2 h3 ⊢
   rw [tensorCoact_tmul, hsplit, h1, h2, coassoc_apply, coassoc_apply, h3]
 
 /-- Applying the counit to the diagonal coaction recovers the original tensor with

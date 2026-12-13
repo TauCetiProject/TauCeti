@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 public import TauCeti.RingTheory.NovikovSeries.Reduced
 public import TauCeti.RingTheory.NovikovSeries.TotalQuotient
 public import Mathlib.RingTheory.LocalProperties.Reduced
@@ -287,7 +287,7 @@ def twoTermComplex : ChainComplex (ModuleCat (NovikovSeries ℤ (ZMod 2) 0)) ℤ
   ChainComplex.of (fun i ↦ ModuleCat.of _ (Fin (twoTermRank i) → NovikovSeries ℤ (ZMod 2) 0))
     (fun i ↦ ModuleCat.ofHom (Matrix.toLin' (twoTermMatrix i))) fun i ↦ by
       ext1
-      simp [← Matrix.toLin'_mul, twoTermMatrix_mul_twoTermMatrix]
+      simp [← Matrix.mulVecLin_mul, twoTermMatrix_mul_twoTermMatrix]
 
 /-- The standard basis of the two-term complex in degree `i`. -/
 def twoTermBasis (i : ℤ) :

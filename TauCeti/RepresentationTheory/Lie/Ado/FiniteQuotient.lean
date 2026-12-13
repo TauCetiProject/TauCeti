@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.FiniteOverCenter
 public import TauCeti.RingTheory.Ideal.Quotient.Finite
+import TauCeti.Algebra.Lie.UniversalEnveloping.CentralAugmentation
+import TauCeti.RingTheory.Ideal.Extended
 
 /-!
 # Finite-dimensional quotients of an enveloping algebra in prime characteristic
@@ -26,6 +28,13 @@ nonzero for `n ≠ 0`, by
 `TauCeti.HopfIdeal.nontrivial_quotient_centralAugmentationIdeal_pow`, so the quotient is a nonzero
 finite-dimensional associative algebra.
 
+The file also gives an explicit finite spanning set.  If `x₁, …, x_d` span `L` and
+`c₁, …, c_d` are the central `p`-polynomials, `cᵢ` of degree `p ^ eᵢ` in `ι xᵢ`, then
+`U(L) ⧸ UC ^ n` is spanned over `K` by the images of the products
+`c₁ ^ β₁ ⋯ c_d ^ β_d · ι x₁ ^ m₁ ⋯ ι x_d ^ m_d` with `β₁ + ⋯ + β_d < n` and `mᵢ < p ^ eᵢ`.
+For the one-dimensional Lie algebra `K x` with `c = x` this is `1, x, …, x ^ (n - 1)`, a basis of
+`K[x] ⧸ (x ^ n)`.
+
 Such a quotient is the target of Hochschild's proof of the Ado--Iwasawa theorem in prime
 characteristic: the left-regular action of `L` on `U(L) ⧸ UC ^ n` is a finite-dimensional
 representation, it is faithful as soon as the composite of the canonical map `L → U(L)` with the
@@ -37,6 +46,8 @@ endomorphism for every `n`, by
 
 * `TauCeti.UniversalEnvelopingAlgebra.finiteDimensional_quotient_centralAugmentationIdeal_pow`:
   the quotient of `U(L)` by a power of the central augmentation ideal is finite dimensional.
+* `TauCeti.UniversalEnvelopingAlgebra.span_range_quotient_centralAugmentationIdeal_pow_eq_top`:
+  the explicit finite spanning set of that quotient.
 
 ## References
 
@@ -80,6 +91,68 @@ theorem finiteDimensional_quotient_centralAugmentationIdeal_pow
     rw [HopfIdeal.mem_centralAugmentation]
     exact ⟨((x : Subalgebra.center K Uₖ)).property, hi ▸ haug i⟩
   exact finite_quotient_pow_of_algebraMap_mem hsfin htop hmem n
+
+/-- **An explicit finite spanning set of the quotient of an enveloping algebra by a power of the
+central augmentation ideal.**  Let `x₁, …, x_d` span `L` and let `cᵢ` be central elements of the
+form `ι xᵢ ^ p ^ eᵢ + ∑ j, a i j • ι xᵢ ^ p ^ j` with `1 < p`, as supplied in prime
+characteristic `p` by
+`TauCeti.UniversalEnvelopingAlgebra.exists_pCentralGenerators_moduleFinite`.  Then the images in
+`U(L) ⧸ UC ^ n` of the products `c₁ ^ β₁ ⋯ c_d ^ β_d · ι x₁ ^ m₁ ⋯ ι x_d ^ m_d` with
+`β₁ + ⋯ + β_d < n` and `mᵢ < p ^ eᵢ` span it over `K`.
+
+The bounded ordered monomials in the `ι xᵢ` span `U(L)` over the algebra the `cᵢ` generate, the
+monomials of total degree `< n` in the `cᵢ` span that algebra modulo the `n`-th power of the ideal
+the `cᵢ` span, and the `cᵢ` lie in `UC`. -/
+theorem span_range_quotient_centralAugmentationIdeal_pow_eq_top {p : ℕ} (hp : 1 < p) {d : ℕ}
+    (x : Fin d → L) (hx : Submodule.span K (Set.range x) = ⊤) (e : Fin d → ℕ)
+    (a : ∀ i, Fin (e i) → K) (c : Fin d → Subalgebra.center K Uₖ)
+    (hc : ∀ i, (c i : Uₖ) = _root_.UniversalEnvelopingAlgebra.ι K (x i) ^ p ^ e i +
+      ∑ j : Fin (e i), a i j • _root_.UniversalEnvelopingAlgebra.ι K (x i) ^ p ^ (j : ℕ))
+    (n : ℕ) :
+    Submodule.span K (Set.range fun βm : {β : Fin d → ℕ // ∑ i, β i < n} × (∀ i, Fin (p ^ e i)) ↦
+      Ideal.Quotient.mk (HopfIdeal.centralAugmentationIdeal K Uₖ ^ n)
+        (((∏ i, c i ^ (βm.1 : Fin d → ℕ) i : Subalgebra.center K Uₖ) : Uₖ) *
+          ((List.finRange d).map fun i ↦
+            _root_.UniversalEnvelopingAlgebra.ι K (x i) ^ (βm.2 i : ℕ)).prod)) = ⊤ := by
+  classical
+  let S := Algebra.adjoin K (Set.range c)
+  let c' : Fin d → S := fun i ↦ ⟨c i, Algebra.subset_adjoin (Set.mem_range_self i)⟩
+  have htop : Algebra.adjoin K (Set.range c') = ⊤ := by
+    have hrange : Set.range c' = ((↑) : S → Subalgebra.center K Uₖ) ⁻¹' Set.range c := by
+      ext y
+      exact ⟨by rintro ⟨i, rfl⟩; exact ⟨i, rfl⟩, by rintro ⟨i, hi⟩; exact ⟨i, Subtype.ext hi⟩⟩
+    rw [hrange]
+    exact Algebra.adjoin_adjoin_coe_preimage
+  -- The generators `cᵢ` are central of augmentation zero, so they lie in `UC`.
+  have hmem : ∀ i, algebraMap S Uₖ (c' i) ∈ HopfIdeal.centralAugmentationIdeal K Uₖ := by
+    intro i
+    rw [Subalgebra.algebraMap_def, Subalgebra.centerAlgebra_algebraMap_apply]
+    refine HopfIdeal.mem_centralAugmentationIdeal_of_mem_centralAugmentation K Uₖ ?_
+    rw [hc i]
+    exact pPolynomial_ι_mem_centralAugmentation (Nat.zero_lt_of_lt hp).ne' (e i) (a i) (x i)
+      (hc i ▸ (c i).property)
+  have hIJ : (Ideal.span (Set.range c') ^ n).map (algebraMap S Uₖ) ≤
+      HopfIdeal.centralAugmentationIdeal K Uₖ ^ n := by
+    rw [Ideal.map_algebraMap_pow, Ideal.map_span]
+    refine Ideal.pow_right_mono (Ideal.span_le.mpr ?_) n
+    rintro - ⟨-, ⟨i, rfl⟩, rfl⟩
+    exact hmem i
+  -- The ordered monomials with `mᵢ < p ^ eᵢ` span `U(L)` over `S`.
+  have ht : Submodule.span S (Set.range fun m : ∀ i, Fin (p ^ e i) ↦
+      ((List.finRange d).map fun i ↦
+        _root_.UniversalEnvelopingAlgebra.ι K (x i) ^ (m i : ℕ)).prod) = ⊤ := by
+    choose P hP hdeg hPx using fun i ↦
+      exists_monic_and_natDegree_eq_and_aeval_ι_eq_zero K L hp (a i) (x i) (c' i) (hc i)
+    have h := span_range_bounded_orderedPowerProducts_eq_top K L S x hx (AlgHom.id K Uₖ)
+      Function.surjective_id P hP hPx
+    rw [← h, ← (Equiv.piCongrRight fun i ↦ finCongr (hdeg i).symm).surjective.range_comp]
+    simp [Function.comp_def]
+  have h := span_range_smul_quotient_eq_top_of_map_algebraMap_le hIJ
+    (span_range_prod_pow_quotient_span_pow_eq_top htop n) ht
+  rw [← h]
+  congr with βm
+  rw [Algebra.smul_def, Subalgebra.algebraMap_def, Subalgebra.centerAlgebra_algebraMap_apply]
+  simp [c']
 
 end UniversalEnvelopingAlgebra
 

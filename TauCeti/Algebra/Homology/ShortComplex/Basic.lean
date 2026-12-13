@@ -27,6 +27,17 @@ It also records that a morphism of short complexes `φ : S ⟶ S'` maps `kernelS
 `kernelSubobject S'.g` (`CategoryTheory.ShortComplex.exists_kernelSubobject_le`) and
 `imageSubobject S.f` into `imageSubobject S'.f`
 (`CategoryTheory.ShortComplex.exists_imageSubobject_le`).
+
+Finally, `CategoryTheory.ShortComplex.transportX₂` replaces the middle term of a short complex
+along an isomorphism `e : S.X₂ ≅ X`, and `CategoryTheory.ShortComplex.transportX₂Iso` is the
+isomorphism from `S` to the result, along which exactness and splittings are transported. The
+components of `eqToHom h` for `h : S₁ = S₂` are `eqToHom`s
+(`CategoryTheory.ShortComplex.eqToHom_τ₁`, `eqToHom_τ₂`, `eqToHom_τ₃`).
+
+## References
+
+* https://github.com/TauCetiProject/TauCeti/pull/52087 (weiwensangsang):
+  `eqToHom_τ₁`, `eqToHom_τ₂` and `eqToHom_τ₃` are adapted from it.
 -/
 
 public section
@@ -83,5 +94,50 @@ lemma exists_imageSubobject_le {C : Type*} [Category* C] [HasZeroMorphisms C] [H
   Subobject.exists_le_of_comm φ.τ₂
     (imageSubobjectMap (Arrow.homMk (f := Arrow.mk S.f) (g := Arrow.mk S'.f) φ.τ₁ φ.τ₂ φ.comm₁₂))
     (imageSubobjectMap_arrow _)
+
+section TransportX₂
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] (S : ShortComplex C) {X : C}
+
+/-- The short complex `S.X₁ ⟶ X ⟶ S.X₃` obtained from `S` by replacing its middle term along an
+isomorphism `e : S.X₂ ≅ X`: its maps are `S.f ≫ e.hom` and `e.inv ≫ S.g`. -/
+@[expose, simps]
+def transportX₂ (e : S.X₂ ≅ X) : ShortComplex C :=
+  mk (S.f ≫ e.hom) (e.inv ≫ S.g) (by simp)
+
+/-- A short complex is isomorphic to the one obtained by replacing its middle term along an
+isomorphism `e`, through the identity on the outer terms and `e` on the middle term. Exactness and
+splittings move along it, by `CategoryTheory.ShortComplex.shortExact_of_iso` and
+`CategoryTheory.ShortComplex.Splitting.ofIso`. -/
+@[expose, simps!]
+def transportX₂Iso (e : S.X₂ ≅ X) : S ≅ S.transportX₂ e :=
+  isoMk (Iso.refl _) e (Iso.refl _) (Category.id_comp _)
+    ((e.hom_inv_id_assoc _).trans (Category.comp_id _).symm)
+
+end TransportX₂
+
+section EqToHom
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] {S₁ S₂ : ShortComplex C}
+
+/-- The `X₁` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem eqToHom_τ₁ (h : S₁ = S₂) :
+    (eqToHom h).τ₁ = eqToHom (congrArg ShortComplex.X₁ h) := by
+  subst h; simp
+
+/-- The `X₂` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem eqToHom_τ₂ (h : S₁ = S₂) :
+    (eqToHom h).τ₂ = eqToHom (congrArg ShortComplex.X₂ h) := by
+  subst h; simp
+
+/-- The `X₃` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem eqToHom_τ₃ (h : S₁ = S₂) :
+    (eqToHom h).τ₃ = eqToHom (congrArg ShortComplex.X₃ h) := by
+  subst h; simp
+
+end EqToHom
 
 end CategoryTheory.ShortComplex

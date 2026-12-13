@@ -25,6 +25,8 @@ follow from it.
 
 * `CategoryTheory.Sheaf.H.map_injective`, the injectivity of `H⁰(F₁) →+ H⁰(F₂)`, which is where
   the sequence starts;
+* `CategoryTheory.Sheaf.H.map_bijective_of_isIso`, the bijectivity of `Hⁿ(f)` for an
+  isomorphism `f` of abelian sheaves;
 * `CategoryTheory.Sheaf.H.exact_map_map`, `H.exact_map_δ` and `H.exact_δ_map`, the exactness of
   the sequence at `Hⁿ(F₂)`, at `Hⁿ⁰(F₃)` and at `Hⁿ¹(F₁)`;
 * `CategoryTheory.Sheaf.H.map_g_surjective`, `H.subsingleton_X₂`, `H.subsingleton_X₃` and
@@ -37,7 +39,8 @@ follow from it.
   on `V`; the last is the degree zero case of the first, and says that
   sections over `V` of `F₂` map onto those of `F₃` when `H¹(V, F₁) = 0`, so that the sequence
   `0 ⟶ F₁(V) ⟶ F₂(V) ⟶ F₃(V) ⟶ 0` of sections is then short exact
-  (`H'.shortExact_map_sheafSections`);
+  (`H'.shortExact_map_sheafSections`, an instance of
+  `CategoryTheory.Sheaf.shortExact_map_sheafSections_of_surjective`);
 * `CategoryTheory.Sheaf.H'.subsingleton_X₁` and `H'.subsingleton_X₁_one`, the dimension-shifting
   steps `Hⁿ(V, F₃) = 0 ⇒ Hⁿ⁺¹(V, F₁) = 0` and `F₂(V) ↠ F₃(V) ⇒ H¹(V, F₁) = 0` when `F₂` has no
   cohomology on `V` in the next degree, both instances of
@@ -78,6 +81,11 @@ theorem map_injective {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G) [Mono f] :
   intro x y hxy
   apply (Ext.addEquiv₀ (C := Sheaf J AddCommGrpCat.{w})).injective
   rw [← cancel_mono f, ← addEquiv₀_map, ← addEquiv₀_map, hxy]
+
+/-- An isomorphism of abelian sheaves is bijective on cohomology in every degree. -/
+theorem map_bijective_of_isIso {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G) [IsIso f]
+    (n : ℕ) : Function.Bijective (map f n) :=
+  ConcreteCategory.bijective_of_isIso ((functorH J n).map f)
 
 include hS
 
@@ -138,6 +146,29 @@ theorem δ_bijective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (_ : Subsingleton (
   rw [Subsingleton.elim y 0, map_zero]
 
 end H
+
+section Sections
+
+open Opposite
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  [HasSheafify J AddCommGrpCat.{v}] {S : ShortComplex (Sheaf J AddCommGrpCat.{v})}
+
+/-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of abelian sheaves, if every section of `F₃`
+over `V` lifts to a section of `F₂`, then the sequence of sections
+`0 ⟶ F₁(V) ⟶ F₂(V) ⟶ F₃(V) ⟶ 0` is short exact. -/
+theorem shortExact_map_sheafSections_of_surjective (hS : S.ShortExact) (V : C)
+    (hg : Function.Surjective (S.g.hom.app (op V))) :
+    (S.map (sheafToPresheaf J AddCommGrpCat.{v} ⋙
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V))).ShortExact := by
+  have := hS.mono_f
+  refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
+  · exact hS.exact.map_of_mono_of_preservesKernel _ inferInstance inferInstance
+  · exact Functor.map_mono (sheafToPresheaf J AddCommGrpCat.{v} ⋙
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V)) S.f
+  · exact (AddCommGrpCat.epi_iff_surjective _).2 hg
+
+end Sections
 
 namespace H'
 
@@ -215,13 +246,8 @@ theorem subsingleton_X₁_one (V : C) (hg : Function.Surjective (S.g.hom.app (op
 short exact. -/
 theorem shortExact_map_sheafSections (V : C) (h : Subsingleton (S.X₁.H' 1 V)) :
     (S.map (sheafToPresheaf J AddCommGrpCat.{v} ⋙
-      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V))).ShortExact := by
-  have := hS.mono_f
-  refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
-  · exact hS.exact.map_of_mono_of_preservesKernel _ inferInstance inferInstance
-  · exact Functor.map_mono (sheafToPresheaf J AddCommGrpCat.{v} ⋙
-      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V)) S.f
-  · exact (AddCommGrpCat.epi_iff_surjective _).2 (g_hom_app_surjective hS V h)
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V))).ShortExact :=
+  shortExact_map_sheafSections_of_surjective hS V (g_hom_app_surjective hS V h)
 
 end H'
 

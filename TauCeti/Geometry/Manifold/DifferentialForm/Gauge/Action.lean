@@ -117,8 +117,7 @@ private theorem mvfderiv_inv_apply (v : TangentSpace I x) :
     ((g : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯).contMDiff.mdifferentiableAt (by simp))
     ((↑g⁻¹ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯).contMDiff.mdifferentiableAt (by simp))
     (.of_eq (by rw [← ContMDiffMap.coe_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      ContMDiffMap.coe_one])) (by
-      simp only [← ContMDiffMap.coe_evalUnitsHom_apply, map_inv, Units.inv_mul]) v
+      ContMDiffMap.coe_one])) (ContMDiffMap.coe_inv_mul_coe_apply x g) v
 
 end Values
 
@@ -155,6 +154,17 @@ theorem coe_gaugeExp_apply (ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) (x : M)
 theorem coe_gaugeExp_inv_apply (ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) (x : M) :
     (((gaugeExp ξ)⁻¹ : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x = exp (-ξ x) :=
   (rfl)
+
+/-- The differential of `exp ξ` is the derivative of the exponential at `ξ x` applied to the
+differential of `ξ`: `d(exp ξ)(v) = (D exp)_(ξ x) (dξ(v))`. -/
+theorem mvfderiv_coe_gaugeExp_apply (ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) (x : M) (v : TangentSpace I x) :
+    mvfderiv I (gaugeExp ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x v =
+      fderiv ℝ exp (ξ x) (mvfderiv I ξ x v) := by
+  have he : ⇑(gaugeExp ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) = exp ∘ ξ :=
+    funext fun y ↦ coe_gaugeExp_apply ξ y
+  rw [he, mvfderiv_comp_apply_of_differentiableAt
+    (((contDiff_exp ℝ : ContDiff ℝ 1 (exp : 𝔸 → 𝔸)).differentiable (by simp)) _)
+    (ξ.contMDiff.mdifferentiableAt (by simp))]
 
 end GaugeExp
 
@@ -265,7 +275,7 @@ theorem mrightMaurerCartan_mul (g h : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ
       ((g : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯).contMDiff.mdifferentiableAt (by simp) (x := x))
       ((h : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯).contMDiff.mdifferentiableAt (by simp)))
     simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, smul_eq_mul] at hd
-    simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
       mrightMaurerCartan_val, gaugeConj_val, Units.val_mul, mul_inv_rev, ContMDiffMap.coe_mul]
     rw [hd]
     simp only [Pi.mul_apply, ← ContMDiffMap.coe_evalUnitsHom_apply, map_inv, add_mul, mul_assoc,
@@ -285,11 +295,11 @@ theorem mextDerivₗ_mrightMaurerCartan (g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), �
     conv_lhs => rw [mrightMaurerCartan, SmoothForm.coe_wedgeWith,
       SmoothForm.mextDeriv_wedgeWith_apply_one_zero, mextDerivₗ_apply,
       SmoothForm.mextDeriv_mextDeriv]
-    simp only [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
       SmoothForm.wedgeWith_apply_one_one, sub_apply, ContinuousLinearMap.mul_apply',
       ContinuousLinearMap.flip_apply, mrightMaurerCartan_val, SmoothForm.coe_ofFunction,
       mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_inv_apply,
-      ContinuousAlternatingMap.coe_zero, RoughForm.ofFunction_apply, Pi.zero_apply, zero_mul,
+      FunLike.coe_zero, RoughForm.ofFunction_apply, Pi.zero_apply, zero_mul,
       zero_sub, Matrix.cons_val_fin_one, mul_neg, sub_neg_eq_add, mul_assoc]
     module
 
@@ -303,7 +313,7 @@ theorem mextDerivₗ_gaugeConj (g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) 
     conv_lhs => rw [gaugeConj_eq, SmoothForm.coe_wedgeWith,
       SmoothForm.mextDeriv_wedgeWith_apply_one_zero, SmoothForm.coe_wedgeWith,
       SmoothForm.mextDeriv_wedgeWith_apply_one_zero]
-    simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
       SmoothForm.wedgeWith_apply_one_one, RoughForm.wedgeWith_apply_zero_right, gaugeConj_val,
       sub_apply, ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply,
       mrightMaurerCartan_val, SmoothForm.coe_ofFunction,
@@ -335,7 +345,7 @@ theorem mgaugeAction_val (g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) (A : S
         mvfderiv I (g : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x (v 0) *
           ((g⁻¹ : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x := by
   simp only [mgaugeAction_def, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, gaugeConj_val, mrightMaurerCartan_val]
+    _root_.sub_apply, gaugeConj_val, mrightMaurerCartan_val]
 
 /-- The identity gauge transformation acts trivially. -/
 @[simp]
@@ -438,6 +448,18 @@ theorem gaugeCovariantDeriv_mgaugeAction (g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), �
       sub_mul, mul_neg, mul_assoc, Units.inv_mul_cancel_left]
     abel
 
+omit [ContMDiffRing 𝓘(ℝ, 𝔸) ∞ 𝔸] in
+/-- The covariant derivative `d_A f = df + [A, f]` of a smooth `𝔸`-valued function for the
+commutator bracket, evaluated on a tangent vector: `(d_A f)(v) = df(v) + A(v) f - f A(v)`. -/
+theorem gaugeCovariantDeriv_ofFunction_val (A : SmoothForm I M 𝔸 1)
+    (f : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) (x : M) (v : Fin 1 → TangentSpace I x) :
+    (gaugeCovariantDeriv (ContinuousLinearMap.mul ℝ 𝔸 - (ContinuousLinearMap.mul ℝ 𝔸).flip) A
+        (SmoothForm.ofFunction f)).val x v =
+      mvfderiv I f x (v 0) + (A.val x v * f x - f x * A.val x v) := by
+  rw [gaugeCovariantDeriv_val, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, RoughForm.ofFunction_apply]
+  simp only [sub_apply, ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply]
+
 /-! ### The infinitesimal gauge action -/
 
 section Exp
@@ -452,17 +474,12 @@ theorem hasDerivAt_mgaugeAction_gaugeExp_smul_apply (A : SmoothForm I M 𝔸 1)
     HasDerivAt (fun t : ℝ ↦ (mgaugeAction (gaugeExp (t • ξ)) A).val x v)
       (-(gaugeCovariantDeriv (ContinuousLinearMap.mul ℝ 𝔸 - (ContinuousLinearMap.mul ℝ 𝔸).flip) A
         (SmoothForm.ofFunction ξ)).val x v) 0 := by
-  have hξ : MDifferentiableAt I 𝓘(ℝ, 𝔸) ξ x := ξ.contMDiff.mdifferentiableAt (by simp)
   have hexp : ContDiff ℝ 2 (exp : 𝔸 → 𝔸) := contDiff_exp ℝ
   -- The derivative of `exp (t ξ)` in the manifold direction is `t (D exp)_(t ξ x) (dξ v)`.
   have hm : ∀ t : ℝ, mvfderiv I (gaugeExp (t • ξ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x (v 0) =
       t • fderiv ℝ exp (t • ξ x) (mvfderiv I ξ x (v 0)) := fun t ↦ by
-    have he : ⇑(gaugeExp (t • ξ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) = exp ∘ fun y ↦ t • ξ y :=
-      funext fun y ↦ by
-        rw [coe_gaugeExp_apply, ContMDiffMap.coe_smul, Pi.smul_apply, Function.comp_apply]
-    rw [he, mvfderiv_comp_apply_of_differentiableAt (g := fun y ↦ t • ξ y)
-        (hexp.differentiable (by simp) _) (hξ.const_smul t), mvfderiv_const_smul hξ t,
-      smul_apply, map_smul]
+    rw [mvfderiv_coe_gaugeExp_apply, ContMDiffMap.coe_smul, Pi.smul_apply,
+      mvfderiv_const_smul_field, smul_apply, map_smul]
   -- Its velocity at `t = 0` is `dξ v`.
   have hL : HasDerivAt (fun t : ℝ ↦ t • fderiv ℝ exp (t • ξ x) (mvfderiv I ξ x (v 0)))
       (mvfderiv I ξ x (v 0)) 0 := by
@@ -481,10 +498,8 @@ theorem hasDerivAt_mgaugeAction_gaugeExp_smul_apply (A : SmoothForm I M 𝔸 1)
   · funext t
     rw [Pi.sub_apply, Pi.mul_apply, Pi.mul_apply, mgaugeAction_val, hm, coe_gaugeExp_apply,
       coe_gaugeExp_inv_apply, ContMDiffMap.coe_smul, Pi.smul_apply]
-  · rw [gaugeCovariantDeriv_val, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
-      ContinuousAlternatingMap.ofSubsingleton_apply_apply, RoughForm.ofFunction_apply]
-    simp only [zero_smul, neg_zero, exp_zero, mul_one, one_mul, sub_apply,
-      ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply, neg_add_rev]
+  · rw [gaugeCovariantDeriv_ofFunction_val]
+    simp only [zero_smul, neg_zero, exp_zero, mul_one, one_mul, neg_add_rev]
     noncomm_ring
 
 end Exp

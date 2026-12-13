@@ -15,8 +15,9 @@ import Mathlib.RingTheory.DualNumber
 # Quadratic algebras with a repeated root
 
 The quadratic algebra `QuadraticAlgebra R 0 0` is `R[X]/(X²)`, which is Mathlib's ring of
-dual numbers `R[ε]`. The equivalence `algEquivDualNumber` sends the generator `ω` to `ε`; it
-is the lift at `ε`, with inverse `DualNumber.lift` at `ω`.
+dual numbers `R[ε]`. Mathlib's equivalence `QuadraticAlgebra.algEquivDualNumber` sends the
+generator `ω` to `ε`; it is the lift at `ε`, with inverse `DualNumber.lift` at `ω`. This file
+records its coordinates.
 
 More generally, when the defining polynomial `X² - bX - a` of `QuadraticAlgebra R a b` is
 the square `(X - r)²`, that is `a = -r²` and `b = 2r`, the change of generator `ω ↦ ω - r`
@@ -36,35 +37,25 @@ namespace QuadraticAlgebra
 
 variable {R : Type*} [CommRing R]
 
-/-- The quadratic algebra with defining polynomial `X²` is the ring of dual numbers, with
-`ω ↦ ε`. -/
-def algEquivDualNumber : QuadraticAlgebra R 0 0 ≃ₐ[R] R[ε] :=
-  AlgEquiv.ofAlgHom (lift ⟨ε, by simp [eps_mul_eps]⟩)
-    (DualNumber.lift ⟨(Algebra.ofId R _, ω), by ext <;> simp, fun _ ↦ Commute.all _ _⟩)
-    (DualNumber.algHom_ext (by simp)) (algHom_ext (by simp))
-
-@[simp]
-theorem algEquivDualNumber_omega : algEquivDualNumber (ω : QuadraticAlgebra R 0 0) = ε := by
+theorem algEquivDualNumber_omega : algEquivDualNumber R (ω : QuadraticAlgebra R 0 0) = ε := by
   simp [algEquivDualNumber]
 
-@[simp]
 theorem fst_algEquivDualNumber (z : QuadraticAlgebra R 0 0) :
-    (algEquivDualNumber z).fst = z.re := by
+    (algEquivDualNumber R z).fst = z.re := by
   simp [algEquivDualNumber]
 
-@[simp]
 theorem snd_algEquivDualNumber (z : QuadraticAlgebra R 0 0) :
-    (algEquivDualNumber z).snd = z.im := by
+    (algEquivDualNumber R z).snd = z.im := by
   simp [algEquivDualNumber]
 
 theorem algEquivDualNumber_symm_eps :
-    (algEquivDualNumber (R := R)).symm ε = ω := by
+    (algEquivDualNumber R).symm ε = ω := by
   rw [AlgEquiv.symm_apply_eq, algEquivDualNumber_omega]
 
 /-- The inverse of `algEquivDualNumber` reads off the two coordinates of a dual number. -/
 @[simp]
 theorem algEquivDualNumber_symm_apply (x : R[ε]) :
-    (algEquivDualNumber (R := R)).symm x = ⟨x.fst, x.snd⟩ := by
+    (algEquivDualNumber R).symm x = ⟨x.fst, x.snd⟩ := by
   rw [AlgEquiv.symm_apply_eq]
   ext <;> simp
 
@@ -72,7 +63,7 @@ theorem algEquivDualNumber_symm_apply (x : R[ε]) :
 with `ω ↦ r + ε`. -/
 def algEquivDualNumberOfDoubleRoot {a b : R} (r : R) (ha : a = -r ^ 2) (hb : b = 2 * r) :
     QuadraticAlgebra R a b ≃ₐ[R] R[ε] :=
-  (changeGeneratorEquiv 0 0 1 r (by simp [ha]) (by simp [hb])).trans algEquivDualNumber
+  (changeGeneratorEquiv 0 0 1 r (by simp [ha]) (by simp [hb])).trans (algEquivDualNumber R)
 
 @[simp]
 theorem fst_algEquivDualNumberOfDoubleRoot {a b : R} (r : R) (ha : a = -r ^ 2)

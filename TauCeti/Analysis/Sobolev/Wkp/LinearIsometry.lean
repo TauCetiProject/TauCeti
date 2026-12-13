@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
+public import Mathlib.LinearAlgebra.Trace
+import TauCeti.Analysis.Calculus.IteratedGradient.Trace
 
 /-!
 # Transport of `W^{k,p}` along linear isometries
@@ -54,6 +56,12 @@ norm, and the transport along `e⁻¹` inverts it.
 * `TauCeti.Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule`: at order two, the
   first-order part keeps zero boundary values under the transport, as in the Dirichlet problem in
   `W^{2,p} ∩ W^{1,p}_0`.
+* `TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage`:
+  the solvability of the Dirichlet problem for the shifted Laplacian `tr D²u - c u` in
+  `W^{2,p} ∩ W^{1,p}_0` passes from `W` to `U`, since the trace of the Hessian is invariant under
+  the transport.
+* `TauCeti.Wkp.eq_zero_of_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_zero_of_preimage`:
+  the uniqueness of its solutions passes from `W` to `U` in the same way.
 -/
 
 public section
@@ -355,6 +363,85 @@ theorem firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule (he : MeasurePreser
   have h := compLinearIsometryEquiv_mem_wkp0Submodule he hUW 1
     (show lowerOrder 1 u ∈ wkp0Submodule ν W p 1 by rwa [wkp0Submodule_one, ← firstOrder_one])
   rwa [wkp0Submodule_one, ← lowerOrder_compLinearIsometryEquiv, ← firstOrder_one] at h
+
+/-- **The shifted Laplacian along a linear isometry.** If the linear isometry `e` carries `μ` to
+`ν` and `U = e⁻¹(W)`, then for `u ∈ W^{2,p}(W)` and `c : ℝ` the transport `u ∘ e` satisfies
+`tr D²(u ∘ e) - c (u ∘ e) = (tr D²u - c u) ∘ e` almost everywhere on `U`, since the pullback along
+`e` keeps the trace of the Hessian (`LinearIsometryEquiv.trace_iteratedGradientCongr_symm_one`). -/
+theorem trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae (he : MeasurePreserving e μ ν)
+    (hUW : (U : Set E) = e ⁻¹' W) (c : ℝ) (u : Wkp ν W p 2) :
+    ∀ᵐ x ∂μ.restrict U,
+      LinearMap.trace ℝ E (iteratedGradient 1 (compLinearIsometryEquiv he hUW 2 u) x) -
+          c * value 2 (compLinearIsometryEquiv he hUW 2 u) x =
+        LinearMap.trace ℝ E' (iteratedGradient 1 u (e x)) - c * value 2 u (e x) := by
+  filter_upwards [iteratedGradient_compLinearIsometryEquiv_ae he hUW 1 u,
+    value_compLinearIsometryEquiv_ae he hUW 2 u] with x h₁ h₂
+  rw [h₁, h₂, LinearIsometryEquiv.trace_iteratedGradientCongr_symm_one]
+
+/-- **The Dirichlet problem for the shifted Laplacian along a linear isometry.** If the linear
+isometry `e` carries `μ` to `ν` and `U = e⁻¹(W)`, `c : ℝ`, and every `f' ∈ Lᵖ(W)` is
+`tr D²u' - c u'` for some `u' ∈ W^{2,p}(W) ∩ W^{1,p}_0(W)`, then every `f ∈ Lᵖ(U)` is
+`tr D²u - c u` for some `u ∈ W^{2,p}(U) ∩ W^{1,p}_0(U)`: take `u = u' ∘ e` for the solution `u'`
+with datum `f ∘ e⁻¹`, as the pullback along `e` keeps the trace of the Hessian
+(`TauCeti.Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae`). For `c = 0` this is the
+Dirichlet problem for the Laplacian `tr D²u = Δu`. -/
+theorem exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage
+    (he : MeasurePreserving e μ ν) (hUW : (U : Set E) = e ⁻¹' W) (c : ℝ)
+    (h : ∀ f' : Lp ℝ p (ν.restrict W), ∃ u' : Wkp ν W p 2,
+      firstOrder 1 u' ∈ w1p0Submodule ν W p ∧
+        ∀ᵐ y ∂ν.restrict W,
+          LinearMap.trace ℝ E' (iteratedGradient 1 u' y) - c * value 2 u' y = f' y)
+    (f : Lp ℝ p (μ.restrict U)) :
+    ∃ u : Wkp μ U p 2, firstOrder 1 u ∈ w1p0Submodule μ U p ∧
+      ∀ᵐ x ∂μ.restrict U,
+        LinearMap.trace ℝ E (iteratedGradient 1 u x) - c * value 2 u x = f x := by
+  have hr : MeasurePreserving e (μ.restrict U) (ν.restrict W) :=
+    hUW ▸ he.restrict_preimage W.isOpen.measurableSet
+  have hWU : (W : Set E') = e.symm ⁻¹' U := hUW ▸ (e.toEquiv.symm_preimage_preimage W).symm
+  have hr' : MeasurePreserving e.symm (ν.restrict W) (μ.restrict U) :=
+    hWU ▸ (he.symm e.toHomeomorph.toMeasurableEquiv).restrict_preimage U.isOpen.measurableSet
+  obtain ⟨u', hu'0, hu'⟩ := h (Lp.compMeasurePreserving e.symm hr' f)
+  refine ⟨compLinearIsometryEquiv he hUW 2 u',
+    firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule he hUW hu'0, ?_⟩
+  filter_upwards [trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae he hUW c u',
+    hr.quasiMeasurePreserving.ae hu',
+    hr.quasiMeasurePreserving.ae (Lp.coeFn_compMeasurePreserving f hr')] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, Function.comp_apply, LinearIsometryEquiv.symm_apply_apply]
+
+/-- **Uniqueness for the Dirichlet problem for the shifted Laplacian along a linear isometry.** If
+the linear isometry `e` carries `μ` to `ν` and `U = e⁻¹(W)`, `c : ℝ`, and the only
+`u' ∈ W^{2,p}(W) ∩ W^{1,p}_0(W)` with `tr D²u' - c u' = 0` is `0`, then the same holds on `U`: the
+transport of a solution on `U` along `e⁻¹` is a solution on `W`, as the pullback keeps the trace
+of the Hessian (`TauCeti.Wkp.trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae`). -/
+theorem eq_zero_of_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_zero_of_preimage
+    (he : MeasurePreserving e μ ν) (hUW : (U : Set E) = e ⁻¹' W) (c : ℝ)
+    (h : ∀ u' : Wkp ν W p 2, firstOrder 1 u' ∈ w1p0Submodule ν W p →
+      (∀ᵐ y ∂ν.restrict W,
+        LinearMap.trace ℝ E' (iteratedGradient 1 u' y) - c * value 2 u' y = 0) → u' = 0)
+    {u : Wkp μ U p 2} (hu0 : firstOrder 1 u ∈ w1p0Submodule μ U p)
+    (hu : ∀ᵐ x ∂μ.restrict U,
+      LinearMap.trace ℝ E (iteratedGradient 1 u x) - c * value 2 u x = 0) :
+    u = 0 := by
+  have hWU : (W : Set E') = e.symm ⁻¹' U := hUW ▸ (e.toEquiv.symm_preimage_preimage W).symm
+  have he' : MeasurePreserving e.symm ν μ := he.symm e.toHomeomorph.toMeasurableEquiv
+  have hr' : MeasurePreserving e.symm (ν.restrict W) (μ.restrict U) :=
+    hWU ▸ he'.restrict_preimage U.isOpen.measurableSet
+  -- `u = u' ∘ e` for the transport `u'` of `u` along `e⁻¹`, which solves the problem on `W`.
+  set u' := (compLinearIsometryEquiv he hUW 2).symm u
+  have hu' : compLinearIsometryEquiv he hUW 2 u' = u := LinearIsometryEquiv.apply_symm_apply _ _
+  have hu'0 : firstOrder 1 u' ∈ w1p0Submodule ν W p := by
+    rw [show u' = compLinearIsometryEquiv he' hWU 2 u from
+      congrArg (· u) (compLinearIsometryEquiv_symm he hUW he' hWU 2)]
+    exact firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule he' hWU hu0
+  have hcomp : ∀ᵐ x ∂μ.restrict U,
+      LinearMap.trace ℝ E' (iteratedGradient 1 u' (e x)) - c * value 2 u' (e x) = 0 := by
+    filter_upwards [trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae he hUW c u', hu]
+      with x h₁ h₂
+    rwa [← h₁, hu']
+  have h0 := h u' hu'0 (by
+    filter_upwards [hr'.quasiMeasurePreserving.ae hcomp] with y hy
+    rwa [LinearIsometryEquiv.apply_symm_apply] at hy)
+  rw [← hu', h0, map_zero]
 
 end Wkp
 

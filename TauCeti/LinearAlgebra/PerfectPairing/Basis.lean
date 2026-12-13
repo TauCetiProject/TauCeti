@@ -38,6 +38,12 @@ finite-dimensional vector space; here the scalars form any commutative semiring.
 * `Module.Basis.toMatrix_dualBasis_eq_transpose_toMatrix₂`: for finite bases `b` of `M` and `c` of
   `N`, the matrix of the map `M → Dual R N` given by a pairing, in `b` and the dual basis of `c`,
   is the transpose of its Gram matrix in `b` and `c`.
+* `Module.Basis.toMatrix₂_dualBasis_map_symm`: the matrix of a perfect pairing
+  `b : M ≃ₗ[R] (N →ₗ[R] R)` in the dual basis `e.dualBasis.map b.symm` and `e` is the identity
+  matrix.
+* `Module.Basis.transpose_toMatrix_mul_toMatrix_of_pairing`: if `f : M →ₗ[R] M` and `g : N →ₗ[R] N`
+  satisfy `b (f (w m)) (g (e l)) = r • b (w m) (e l)` on `w = e.dualBasis.map b.symm` and `e`, then
+  `(f.toMatrix w w)ᵀ * g.toMatrix e e = r • 1`.
 * `Module.Basis.isPerfPair_of_isUnit_det`: a pairing whose Gram matrix in finite bases has unit
   determinant is a perfect pairing.
 * `Module.Basis.isUnit_det_of_isPerfPair`: the Gram matrix of a perfect pairing in finite bases has
@@ -71,7 +77,7 @@ theorem isPerfPair_of_apply_eq_ite (b : Basis ι R M) (c : Basis κ R N) (B : M 
   have : Module.Free R N := .of_basis c
   have key : B = (b.equiv c.dualBasis e).toLinearMap :=
     b.ext fun i => c.ext fun j => by
-      rw [LinearEquiv.coe_coe, equiv_apply, dualBasis_apply_self, h]
+      rw [LinearEquiv.coe_toLinearMap, equiv_apply, dualBasis_apply_self, h]
   rw [key]
   infer_instance
 
@@ -92,6 +98,32 @@ theorem toMatrix_dualBasis_eq_transpose_toMatrix₂ (b : Basis ι R M) (c : Basi
     LinearMap.toMatrix b c.dualBasis B = (LinearMap.toMatrix₂ b c B)ᵀ := by
   ext i j
   simp [LinearMap.toMatrix_apply, LinearMap.toMatrix₂_apply]
+
+/-- The matrix of a perfect pairing `b : M ≃ₗ[R] (N →ₗ[R] R)` in the dual basis
+`e.dualBasis.map b.symm` and `e` is the identity matrix. -/
+@[simp]
+theorem toMatrix₂_dualBasis_map_symm (e : Basis ι R N) (b : M ≃ₗ[R] (N →ₗ[R] R)) :
+    LinearMap.toMatrix₂ (e.dualBasis.map b.symm) e b.toLinearMap = 1 := by
+  ext m r
+  simp [LinearMap.toMatrix₂_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+
+/-- If `f : M →ₗ[R] M` and `g : N →ₗ[R] N` satisfy
+`b (f (w m)) (g (e l)) = r • b (w m) (e l)` on the dual basis `w = e.dualBasis.map b.symm` and `e`
+for a perfect pairing `b : M ≃ₗ[R] (N →ₗ[R] R)`, then their matrices satisfy
+`(f.toMatrix w w)ᵀ * g.toMatrix e e = r • 1`. -/
+theorem transpose_toMatrix_mul_toMatrix_of_pairing (e : Basis ι R N) (b : M ≃ₗ[R] (N →ₗ[R] R))
+    {f : M →ₗ[R] M} {g : N →ₗ[R] N} {r : R}
+    (h : ∀ m l, b (f (e.dualBasis.map b.symm m)) (g (e l)) =
+      r • b (e.dualBasis.map b.symm m) (e l)) :
+    (f.toMatrix (e.dualBasis.map b.symm) (e.dualBasis.map b.symm))ᵀ * g.toMatrix e e = r • 1 := by
+  let w : Basis ι R M := e.dualBasis.map b.symm
+  have hB : LinearMap.toMatrix₂ w e b.toLinearMap = 1 := e.toMatrix₂_dualBasis_map_symm b
+  have hcomp := LinearMap.toMatrix₂_compl₁₂ w e w e b.toLinearMap f g
+  rw [hB, Matrix.mul_one] at hcomp
+  rw [← hcomp, ← hB]
+  ext m l
+  simp only [LinearMap.toMatrix₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+    Matrix.smul_apply, w, h]
 
 end GramMatrix
 

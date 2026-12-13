@@ -30,8 +30,8 @@ applies to it.
 
 ## Main results
 
-* `LinearMap.IsAlt.sup_span_singleton_le_orthogonalBilin`: adjoining an orthogonal vector to an
-  isotropic submodule keeps it isotropic.
+* `LinearMap.IsRefl.sup_span_singleton_le_orthogonalBilin`: for a reflexive map, adjoining an
+  isotropic vector orthogonal to an isotropic submodule keeps it isotropic.
 * `LinearMap.IsAlt.exists_le_eq_orthogonalBilin`: every isotropic submodule of an alternating
   sesquilinear map lies in a submodule equal to its orthogonal complement.
 * `AddMonoidHom.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero`: for a biadditive pairing
@@ -51,22 +51,27 @@ public section
 
 open Submodule
 
-namespace LinearMap.IsAlt
+namespace LinearMap
 
 variable {R R₁ M P : Type*} [CommSemiring R] [CommSemiring R₁] [AddCommMonoid M] [Module R₁ M]
   [AddCommMonoid P] [Module R P] {I₁ I₂ : R₁ →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] P}
 
-/-- Adjoining a vector orthogonal to an isotropic submodule keeps it isotropic, for an alternating
-sesquilinear map. No nondegeneracy is needed. -/
-theorem sup_span_singleton_le_orthogonalBilin (hB : B.IsAlt) {W : Submodule R₁ M}
-    (hW : W ≤ W.orthogonalBilin B) {v : M} (hv : v ∈ W.orthogonalBilin B) :
+/-- Adjoining an isotropic vector orthogonal to an isotropic submodule keeps it isotropic, for a
+reflexive sesquilinear map. No nondegeneracy is needed. -/
+theorem IsRefl.sup_span_singleton_le_orthogonalBilin (hB : B.IsRefl) {W : Submodule R₁ M}
+    (hW : W ≤ W.orthogonalBilin B) {v : M} (hv : v ∈ W.orthogonalBilin B) (hvv : B v v = 0) :
     W ⊔ R₁ ∙ v ≤ (W ⊔ R₁ ∙ v).orthogonalBilin B := by
   have hspan : R₁ ∙ v ≤ W.orthogonalBilin B := span_le.mpr (by simpa using hv)
-  rw [orthogonalBilin_sup]
-  refine sup_le (le_inf hW fun w hw ↦ ?_) (le_inf hspan ?_)
-  · -- `B` is reflexive without negation: `B (w + v) (w + v) = 0` expands to `B v w = 0`.
-    simpa [hB w, hB v, hv w hw] using hB (w + v)
-  · exact span_le.mpr (by simpa using hB v)
+  rw [orthogonalBilin_sup, orthogonalBilin_span_singleton]
+  refine sup_le (le_inf hW fun w hw ↦ hB _ _ (hv w hw)) (le_inf hspan ?_)
+  exact span_le.mpr (by simpa using hvv)
+
+end LinearMap
+
+namespace LinearMap.IsAlt
+
+variable {R R₁ M P : Type*} [CommSemiring R] [CommSemiring R₁] [AddCommMonoid M] [Module R₁ M]
+  [AddCommMonoid P] [Module R P] {I₁ I₂ : R₁ →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] P}
 
 /-- **Isotropic submodules lie in self-orthogonal ones.** For an alternating sesquilinear map `B`
 with values in any module, every submodule `S` with `S ≤ S.orthogonalBilin B` lies in a submodule
@@ -86,8 +91,10 @@ theorem exists_le_eq_orthogonalBilin (hB : B.IsAlt) {S : Submodule R₁ M}
     exact mem_orthogonalBilin.mp ((hcS hW₃).2 (h₂ hy)) x (h₁ hx)
   obtain ⟨L, hSL, ⟨-, hL⟩, hmax⟩ := zorn_le_nonempty₀ _ hchain S ⟨le_rfl, hS⟩
   refine ⟨L, hSL, le_antisymm hL fun v hv ↦ ?_⟩
+  -- `B` is reflexive without negation: `B (x + y) (x + y) = 0` expands to `B x y + B y x = 0`.
+  have hR : B.IsRefl := fun x y h ↦ by simpa [hB x, hB y, h] using hB (x + y)
   have hle : L ⊔ R₁ ∙ v ≤ L :=
-    hmax ⟨hSL.trans le_sup_left, hB.sup_span_singleton_le_orthogonalBilin hL hv⟩ le_sup_left
+    hmax ⟨hSL.trans le_sup_left, hR.sup_span_singleton_le_orthogonalBilin hL hv (hB v)⟩ le_sup_left
   exact hle (mem_sup_right (mem_span_singleton_self v))
 
 end LinearMap.IsAlt

@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.Nagata
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.NonZeroDivisors
-import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.UniversallyJapanese
 
 /-!
@@ -75,12 +75,12 @@ lemma genericι_def (M : Model R K C toK) :
 @[reassoc (attr := simp)]
 lemma genericι_hom {M N : Model R K C toK} (f : M ⟶ N) :
     M.genericι ≫ f.hom = N.genericι := by
-  have h : M.genericFiberIso.inv.left ≫ M.baseChangeHom f.hom f.overBase =
+  have h : M.genericFiberIso.inv.left ≫ genericFiberMapOfHom R K f.hom f.overBase =
       N.genericFiberIso.inv.left := by
     rw [← cancel_mono N.genericFiberIso.hom.left]
     simp only [Category.assoc, f.genericFiber, Over.inv_left_hom_left]
   rw [genericι_def, genericι_def, Category.assoc,
-    ← M.baseChangeHom_genericFiberι f.hom f.overBase, ← Category.assoc, h]
+    ← genericFiberMapOfHom_genericFiberι R K f.hom f.overBase, ← Category.assoc, h]
 
 /-- Precomposed with the chosen identification of the generic fibre with `C`, the inclusion of a
 model's chosen generic fibre is the canonical inclusion of the generic fibre. -/
@@ -316,12 +316,13 @@ theorem nonempty_generic (M : Model R K C toK) [IrreducibleSpace M.total] : None
 /-- A morphism of total spaces over the base respects the chosen identifications of generic fibres
 as soon as it carries the chosen generic fibre of `M` to that of `N`. This is the converse of
 `TauCeti.Model.genericι_hom`. -/
-lemma baseChangeHom_genericFiberIso_hom_left {M N : Model R K C toK} (f : M.total ⟶ N.total)
+lemma genericFiberMapOfHom_genericFiberIso_hom_left {M N : Model R K C toK} (f : M.total ⟶ N.total)
     (overBase : f ≫ N.toBase = M.toBase) (h : M.genericι ≫ f = N.genericι) :
-    M.baseChangeHom f overBase ≫ N.genericFiberIso.hom.left = M.genericFiberIso.hom.left := by
+    genericFiberMapOfHom R K f overBase ≫ N.genericFiberIso.hom.left =
+      M.genericFiberIso.hom.left := by
   have := N.isOpenImmersion_genericι
   rw [← cancel_mono N.genericι, Category.assoc, genericFiberIso_hom_left_genericι,
-    baseChangeHom_genericFiberι, ← h, genericFiberIso_hom_left_genericι_assoc]
+    genericFiberMapOfHom_genericFiberι, ← h, genericFiberIso_hom_left_genericι_assoc]
 
 /-- If a model is a family of curves, then so is its chosen generic fibre over the fraction
 field. -/

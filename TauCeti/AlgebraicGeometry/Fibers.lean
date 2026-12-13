@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.FunctionField
@@ -33,6 +34,13 @@ to `K`, through the comparison map `TauCeti.genericFiberMap` (`TauCeti.isPullbac
 Comparison maps compose contravariantly (`TauCeti.genericFiberMap_comp`), so the `R`-algebra
 automorphisms of `K` act on the scalar extension to `K` by automorphisms over the total space,
 reversing composition (`TauCeti.genericFiberAut`).
+
+A morphism `f : X' ⟶ X` of schemes over `R` extends to `f_K : X'_K ⟶ X_K`
+(`TauCeti.genericFiberMapOfHom`), which exhibits `X'_K` as the fibre product `X' ×_X X_K`
+(`TauCeti.isPullback_genericFiberMapOfHom`). It is functorial in `f` and commutes with the
+comparison maps (`TauCeti.genericFiberMap_genericFiberMapOfHom`), hence with the action of
+`Aut_R(K)`. The tower isomorphism `(X_K)_L ≅ X_L` is natural in the `K`-algebra `L`
+(`TauCeti.genericFiberMap_genericFiberTowerIso_hom`).
 -/
 
 public section
@@ -164,6 +172,13 @@ instance locallyOfFinitePresentation_specialFiber_hom {R : Type u} [CommRing R] 
     {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [LocallyOfFinitePresentation toBase] :
     LocallyOfFinitePresentation (specialFiber R toBase).hom := by
   rw [specialFiber_hom]
+  infer_instance
+
+/-- The special fibre of a proper scheme over a local ring is proper over its residue field. -/
+instance isProper_specialFiber_over {R : Type u} [CommRing R] [IsLocalRing R]
+    {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsProper toBase] :
+    IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R))) := by
+  rw [OverClass.fromOver_over, specialFiber_hom]
   infer_instance
 
 section GenericPoint
@@ -502,5 +517,111 @@ lemma genericFiberAut_apply_unop_asIso_hom_left (σ : K ≃ₐ[R] K) :
   (rfl)
 
 end AlgHom
+
+section OfHom
+
+variable (R K : Type u) [CommRing R] [CommRing K] [Algebra R K]
+variable {X X' : Scheme.{u}} {toBase : X ⟶ Spec (.of R)} {toBase' : X' ⟶ Spec (.of R)}
+  (f : X' ⟶ X) (hf : f ≫ toBase = toBase')
+
+/-- **Scalar extension of a morphism.** For a morphism `f : X' ⟶ X` of schemes over `R`, the
+morphism `f_K = f × id : X'_K ⟶ X_K` of their scalar extensions to `K`, obtained by applying the
+pullback functor that defines `TauCeti.genericFiber`. -/
+noncomputable def genericFiberMapOfHom :
+    (genericFiber R K toBase').left ⟶ (genericFiber R K toBase).left :=
+  ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map (Over.homMk f hf)).left
+
+/-- The scalar extension `f_K` of `f` is the underlying morphism of the pullback functor applied
+to `f`, viewed as a morphism over `Spec R`. -/
+lemma genericFiberMapOfHom_def :
+    genericFiberMapOfHom R K f hf =
+      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
+        (Over.homMk f hf)).left :=
+  (rfl)
+
+/-- The scalar extension `f_K` of `f` lies over `f` on the total spaces. -/
+@[reassoc (attr := simp)]
+lemma genericFiberMapOfHom_genericFiberι :
+    genericFiberMapOfHom R K f hf ≫ genericFiberι R K toBase = genericFiberι R K toBase' ≫ f :=
+  pullback.lift_fst _ _ _
+
+/-- The scalar extension `f_K` of `f` is a morphism over `Spec K`. -/
+@[reassoc (attr := simp)]
+lemma genericFiberMapOfHom_snd :
+    genericFiberMapOfHom R K f hf ≫
+        pullback.snd toBase (Spec.map (CommRingCat.ofHom (algebraMap R K))) =
+      pullback.snd toBase' (Spec.map (CommRingCat.ofHom (algebraMap R K))) :=
+  pullback.lift_snd _ _ _
+
+/-- **Scalar extension of a morphism is a base change.** For a morphism `f : X' ⟶ X` over `R`, the
+scalar extension `X'_K` is the fibre product `X' ×_X X_K`, with projections the projection
+`X'_K ⟶ X'` and the scalar extension `f_K : X'_K ⟶ X_K`. -/
+lemma isPullback_genericFiberMapOfHom :
+    IsPullback (genericFiberMapOfHom R K f hf) (genericFiberι R K toBase')
+      (genericFiberι R K toBase) f := by
+  refine IsPullback.of_right ?_ (genericFiberMapOfHom_genericFiberι R K f hf)
+    (isPullback_genericFiber R K toBase).flip
+  rw [genericFiber_hom, genericFiberMapOfHom_snd, hf]
+  exact (isPullback_genericFiber R K toBase').flip
+
+/-- The scalar extension of the identity is the identity. -/
+@[simp]
+lemma genericFiberMapOfHom_id :
+    genericFiberMapOfHom R K (𝟙 X) (Category.id_comp toBase) = 𝟙 _ := by
+  have h : (Over.homMk (𝟙 X) (Category.id_comp toBase) : Over.mk toBase ⟶ Over.mk toBase) =
+      𝟙 _ := by
+    ext
+    simp
+  rw [genericFiberMapOfHom_def, h, (Over.pullback _).map_id, Over.id_left]
+
+/-- **Scalar extension of morphisms is functorial**: `(f ∘ f')_K = f_K ∘ f'_K`. -/
+@[simp, reassoc]
+lemma genericFiberMapOfHom_comp {X'' : Scheme.{u}} {toBase'' : X'' ⟶ Spec (.of R)}
+    (f' : X'' ⟶ X') (hf' : f' ≫ toBase' = toBase'') :
+    genericFiberMapOfHom R K (f' ≫ f) (by rw [Category.assoc, hf, hf']) =
+      genericFiberMapOfHom R K f' hf' ≫ genericFiberMapOfHom R K f hf := by
+  have h : (Over.homMk (f' ≫ f) (by simp [hf, hf']) :
+      Over.mk toBase'' ⟶ Over.mk toBase) =
+        (Over.homMk f' hf' : Over.mk toBase'' ⟶ Over.mk toBase') ≫
+          (Over.homMk f hf : Over.mk toBase' ⟶ Over.mk toBase) := by
+    ext
+    simp
+  simp only [genericFiberMapOfHom_def]
+  rw [h, (Over.pullback _).map_comp, Over.comp_left]
+
+/-- **Scalar extension of morphisms commutes with the comparison maps.** For an `R`-algebra map
+`φ : K → L`, the comparison maps `X'_L ⟶ X'_K` and `X_L ⟶ X_K` intertwine `f_L` and `f_K`. In
+particular, for an `R`-algebra automorphism `σ` of `K`, `f_K ∘ σ_{X'} = σ_X ∘ f_K`. -/
+@[reassoc]
+lemma genericFiberMap_genericFiberMapOfHom {L : Type u} [CommRing L] [Algebra R L]
+    (φ : K →ₐ[R] L) :
+    genericFiberMap R φ toBase' ≫ genericFiberMapOfHom R K f hf =
+      genericFiberMapOfHom R L f hf ≫ genericFiberMap R φ toBase := by
+  apply pullback.hom_ext <;> simp
+
+end OfHom
+
+section TowerMap
+
+variable (R K : Type u) {L M : Type u} [CommRing R] [CommRing K] [CommRing L] [CommRing M]
+variable [Algebra R K] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
+variable [Algebra K M] [Algebra R M] [IsScalarTower R K M]
+variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
+
+/-- **The tower isomorphism is natural in the top ring.** For a `K`-algebra map `ψ : L → M`, the
+isomorphisms `(X_K)_L ≅ X_L` and `(X_K)_M ≅ X_M` intertwine the comparison map of `ψ` over `K`
+with that of `ψ`, viewed as an `R`-algebra map, over `R`. -/
+@[reassoc]
+lemma genericFiberMap_genericFiberTowerIso_hom (ψ : L →ₐ[K] M) :
+    genericFiberMap K ψ (genericFiber R K toBase).hom ≫ (genericFiberTowerIso R K L toBase).hom =
+      (genericFiberTowerIso R K M toBase).hom ≫ genericFiberMap R (ψ.restrictScalars R) toBase := by
+  apply pullback.hom_ext
+  · simp
+  · simp only [Over.mk_hom, Category.assoc, genericFiberMap_snd, genericFiberTowerIso_hom_hom,
+      genericFiberTowerIso_hom_hom_assoc]
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_restrictScalars, ← AlgHom.toRingHom_eq_coe]
+    exact genericFiberMap_snd K ψ (genericFiber R K toBase).hom
+
+end TowerMap
 
 end TauCeti

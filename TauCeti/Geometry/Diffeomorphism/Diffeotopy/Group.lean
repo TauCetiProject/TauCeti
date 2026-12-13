@@ -167,6 +167,11 @@ theorem mem_sliceSubgroup {S : Subgroup (M ≃ₘ^n⟮J, J⟯ M)} {Φ : Diffeoto
     Φ ∈ sliceSubgroup S ↔ ∀ t, Φ.timeSlice t ∈ S := by
   simp [sliceSubgroup, Subgroup.mem_iInf]
 
+/-- A diffeotopy runs through `S ⊓ T` exactly when it runs through both `S` and `T`. -/
+theorem mem_sliceSubgroup_inf {S T : Subgroup (M ≃ₘ^n⟮J, J⟯ M)} {Φ : Diffeotopy J n M} :
+    Φ ∈ sliceSubgroup (S ⊓ T) ↔ Φ ∈ sliceSubgroup S ∧ Φ ∈ sliceSubgroup T := by
+  simp only [mem_sliceSubgroup, Subgroup.mem_inf, forall_and]
+
 /-- The final diffeomorphism of a diffeotopy through `S` lies in `S`. -/
 theorem final_mem_of_mem_sliceSubgroup {S : Subgroup (M ≃ₘ^n⟮J, J⟯ M)} {Φ : Diffeotopy J n M}
     (hΦ : Φ ∈ sliceSubgroup S) : Φ.final ∈ S := by

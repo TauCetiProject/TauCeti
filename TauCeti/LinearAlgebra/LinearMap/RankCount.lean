@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.LinearMap.SurjectionCount
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.Data.SetLike.Fintype
 import Mathlib.RingTheory.Finiteness.Cardinality

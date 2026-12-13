@@ -35,6 +35,11 @@ product, which is then the finite direct sum.
 * `lp.liftToC0Sum`: a family of star homomorphisms `B → A i` from a star algebra `B`, vanishing at
   infinity pointwise, gives a star homomorphism `B → lp.c0Sum A`; `lp.eq_liftToC0Sum_iff`
   characterizes it by its coordinates.
+* `lp.c0SumEval`: the coordinate projections of the `c₀` direct sum, as star homomorphisms;
+  elements are determined by their coordinates (`lp.c0Sum_ext`).
+* `lp.c0SumTrunc`: the truncation to a finite set of coordinates, the sum of those coordinates
+  placed in their factors (`lp.c0SumTrunc_apply`); the truncations converge pointwise to the
+  identity (`lp.tendsto_c0SumTrunc`).
 * `lp.c0Sum_eq_top`: for finitely many factors the `c₀` direct sum is the bounded product.
 
 ## References
@@ -225,5 +230,109 @@ theorem c0Sum_nonUnitalStarAlgHom_ext {B : Type*} [NonUnitalCStarAlgebra B]
   c0Sum_ext_of_continuous (map_continuous φ) (map_continuous ψ) fun i a ↦ congr($(h i) a)
 
 end Single
+
+section Eval
+
+variable (A) in
+/-- The coordinate projection of the `c₀` direct sum onto its factor `A i`. -/
+def c0SumEval (i : ι) : c0Sum A →⋆ₙₐ[ℂ] A i :=
+  (evalNonUnitalStarAlgHom A i).comp (NonUnitalStarSubalgebraClass.subtype (c0Sum A))
+
+@[simp] theorem c0SumEval_apply (i : ι) (a : c0Sum A) : c0SumEval A i a = (a : lp A ∞) i := by
+  simp [c0SumEval]
+
+/-- Elements of the `c₀` direct sum agree when all their coordinates agree. -/
+theorem c0Sum_ext {a b : c0Sum A} (h : ∀ i, c0SumEval A i a = c0SumEval A i b) : a = b :=
+  Subtype.ext <| lp.ext <| funext fun i ↦ by simpa using h i
+
+/-- The `i`-th coordinate projection of `lp.liftToC0Sum φ hφ b` is `φ i b`. -/
+theorem c0SumEval_liftToC0Sum {B : Type*} [NonUnitalNonAssocSemiring B] [Module ℂ B] [Star B]
+    (φ : ∀ i, B →⋆ₙₐ[ℂ] A i) (hφ : ∀ b, Tendsto (fun i ↦ ‖φ i b‖) cofinite (𝓝 0)) (i : ι)
+    (b : B) : c0SumEval A i (liftToC0Sum φ hφ b) = φ i b := by
+  simp
+
+/-- The `i`-th coordinate projection after `lp.liftToC0Sum φ hφ` is `φ i`. -/
+@[simp] theorem c0SumEval_comp_liftToC0Sum {B : Type*} [NonUnitalNonAssocSemiring B] [Module ℂ B]
+    [Star B] (φ : ∀ i, B →⋆ₙₐ[ℂ] A i) (hφ : ∀ b, Tendsto (fun i ↦ ‖φ i b‖) cofinite (𝓝 0))
+    (i : ι) : (c0SumEval A i).comp (liftToC0Sum φ hφ) = φ i := by
+  ext; simp
+
+variable [DecidableEq ι]
+
+theorem c0SumEval_c0SumSingle (i : ι) (a : A i) :
+    c0SumEval A i (c0SumSingle A i a) = a := by
+  simp
+
+theorem c0SumEval_c0SumSingle_of_ne {i j : ι} (h : i ≠ j) (a : A i) :
+    c0SumEval A j (c0SumSingle A i a) = 0 := by
+  simp [Pi.single_eq_of_ne h.symm]
+
+/-- The coordinate projection onto `A i` is a left inverse of the inclusion of `A i`. -/
+@[simp] theorem c0SumEval_comp_c0SumSingle (i : ι) :
+    (c0SumEval A i).comp (c0SumSingle A i) = .id ℂ (A i) := by
+  ext; simp
+
+/-- The coordinate projection onto `A j` vanishes on the factor `A i` for `i ≠ j`. -/
+@[simp] theorem c0SumEval_comp_c0SumSingle_of_ne {i j : ι} (h : i ≠ j) :
+    (c0SumEval A j).comp (c0SumSingle A i) = 0 := by
+  ext; simp [c0SumEval_c0SumSingle_of_ne h]
+
+end Eval
+
+section Trunc
+
+variable [DecidableEq ι]
+
+variable (A) in
+/-- The truncation `a ↦ (i ↦ if i ∈ s then aᵢ else 0)` of the `c₀` direct sum to the coordinates
+in a finite set `s`. -/
+def c0SumTrunc (s : Finset ι) : c0Sum A →⋆ₙₐ[ℂ] c0Sum A :=
+  liftToC0Sum (fun i ↦ if i ∈ s then c0SumEval A i else 0) fun b ↦ by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [s.finite_toSet.eventually_cofinite_notMem] with i hi
+    simp [Finset.mem_coe.not.1 hi]
+
+@[simp] theorem c0SumTrunc_apply_apply (s : Finset ι) (a : c0Sum A) (i : ι) :
+    (c0SumTrunc A s a : lp A ∞) i = if i ∈ s then (a : lp A ∞) i else 0 := by
+  by_cases hi : i ∈ s <;> simp [c0SumTrunc, hi]
+
+@[simp] theorem c0SumTrunc_empty : c0SumTrunc A (∅ : Finset ι) = 0 :=
+  NonUnitalStarAlgHom.ext fun a ↦ c0Sum_ext fun i ↦ by
+    rw [c0SumEval_apply, c0SumTrunc_apply_apply]
+    simp
+
+/-- Truncating to `insert j s` adds the coordinate `j` to the truncation to `s`. -/
+theorem c0SumTrunc_insert_apply {j : ι} {s : Finset ι} (hj : j ∉ s) (a : c0Sum A) :
+    c0SumTrunc A (insert j s) a = c0SumSingle A j (c0SumEval A j a) + c0SumTrunc A s a := by
+  refine c0Sum_ext fun k ↦ ?_
+  by_cases hk : k = j
+  · subst hk
+    simp [hj]
+  · simp [hk]
+
+/-- The truncation to `s` is orthogonal to the factor `A j` for `j ∉ s`. -/
+theorem c0SumSingle_mul_c0SumTrunc {j : ι} {s : Finset ι} (hj : j ∉ s) (a : A j)
+    (b : c0Sum A) : c0SumSingle A j a * c0SumTrunc A s b = 0 := by
+  refine c0Sum_ext fun k ↦ ?_
+  by_cases hk : k = j
+  · subst hk
+    simp [lp.infty_coeFn_mul, hj]
+  · simp [lp.infty_coeFn_mul, Pi.single_eq_of_ne hk]
+
+/-- The truncation to `s` is the sum of the coordinates in `s`, placed in their factors. -/
+theorem c0SumTrunc_apply (s : Finset ι) (a : c0Sum A) :
+    c0SumTrunc A s a = ∑ i ∈ s, c0SumSingle A i (c0SumEval A i a) := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih => rw [c0SumTrunc_insert_apply hj, Finset.sum_insert hj, ih]
+
+/-- The truncations converge pointwise to the identity. -/
+theorem tendsto_c0SumTrunc (a : c0Sum A) :
+    Tendsto (fun s : Finset ι ↦ c0SumTrunc A s a) atTop (𝓝 a) := by
+  have h := hasSum_c0SumSingle a
+  rw [HasSum, SummationFilter.unconditional_filter] at h
+  simpa [c0SumTrunc_apply] using h
+
+end Trunc
 
 end lp

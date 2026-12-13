@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
-public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # Local convergence of mollifications after zero extension
@@ -55,6 +55,7 @@ local instance : (mu.restrict (univ : Set E)).IsAddHaarMeasure := by
   rw [Measure.restrict_univ]
   infer_instance
 
+omit [CompleteSpace F] in
 /-- Mollifying a zero extension is represented almost everywhere by convolving the pointwise
 zero extension with the normalized bump.  This identifies the abstract `Lᵖ` average used for
 norm convergence with the classical smooth convolution used for differentiation. -/

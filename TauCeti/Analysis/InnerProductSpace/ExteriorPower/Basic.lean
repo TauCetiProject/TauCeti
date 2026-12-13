@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.ExteriorPower
+public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Algebra.Lie.ExteriorPower
@@ -56,6 +57,8 @@ skew endomorphism `u ↦ u ⌟ F` of a two-vector `F`, the operator that represe
 * `exteriorPower.inner_map_map`: `⟪⋀ⁿ f x, ⋀ⁿ f y⟫ = ⟪x, y⟫` for a linear isometry `f`.
 * `exteriorPower.norm_map`, `exteriorPower.norm_map_linearIsometryEquiv`: `‖⋀ⁿ f x‖ = ‖x‖` for a
   linear isometry `f`.
+* `LinearMap.norm_exteriorPower_map_comp_le`: submultiplicativity of the operator norms of exterior
+  powers, `‖⋀ⁿ(A B)‖ ≤ ‖⋀ⁿA‖ ‖⋀ⁿB‖`.
 * `exteriorPower.inner_ιMulti_two`: `⟪a ∧ b, u ∧ w⟫ = ⟪a, u⟫ ⟪b, w⟫ - ⟪a, w⟫ ⟪b, u⟫`, and
   `exteriorPower.orthonormal_ιMulti_two_of_orthonormal`: for an orthonormal triple `e, x, y`, the
   wedges `e ∧ x` and `e ∧ y` are orthonormal.
@@ -85,9 +88,10 @@ skew endomorphism `u ↦ u ⌟ F` of a two-vector `F`, the operator that represe
 * `Orthonormal.norm_ιMulti`: orthonormal frames, the empty frame among them, have volume one.
 * `Orthonormal.ιMulti_eq_ιMulti_iff`: two orthonormal frames have the same wedge exactly when they
   differ by a special orthogonal change of frame.
-* `exteriorPower.exists_orthonormal_span_eq_and_ιMulti_eq_norm_smul`: every linearly independent
-  `n`-frame `v` admits an orthonormal `n`-frame `u` with the same span and
-  `v₁ ∧ ⋯ ∧ vₙ = ‖v₁ ∧ ⋯ ∧ vₙ‖ • (u₁ ∧ ⋯ ∧ uₙ)`.
+* `exteriorPower.ιMulti_eq_norm_smul_gramSchmidtNormed`: for every `n`-frame `v` with normalized
+  Gram-Schmidt frame `u`, `v₁ ∧ ⋯ ∧ vₙ = ‖v₁ ∧ ⋯ ∧ vₙ‖ • (u₁ ∧ ⋯ ∧ uₙ)`. Its corollary
+  `exteriorPower.exists_orthonormal_span_eq_and_ιMulti_eq_norm_smul`: every linearly independent
+  `n`-frame admits an orthonormal `n`-frame with the same span and this wedge identity.
 * `ContinuousLinearMap.inner_gradientWedge_ιMulti`: for a real-linear `P : E → ℂ`, the two-form
   `Im (conj (P u) P w)` is represented by `p₁ ∧ p₂`, `⟪p₁ ∧ p₂, u ∧ w⟫ = Im (conj (P u) P w)`,
   and `ContinuousLinearMap.norm_gradientWedge_le`: `‖p₁ ∧ p₂‖ ≤ ‖P‖ ^ 2`.
@@ -259,25 +263,27 @@ theorem sesqExteriorPower_innerₗ (k : ℕ) :
   refine linearMap_ext (AlternatingMap.ext fun u ↦ linearMap_ext (AlternatingMap.ext fun v ↦ ?_))
   simp [LinearMap.BilinForm.bilinForm_ιMulti_ιMulti, inner_ιMulti_ιMulti]
 
-/-- Every linearly independent `n`-frame `v` in a finite-dimensional real inner product space
-admits an orthonormal `n`-frame `u` with the same span and positive orientation, scaling the
-exterior product by the parallelepiped volume: `v₁ ∧ ⋯ ∧ vₙ = ‖v₁ ∧ ⋯ ∧ vₙ‖ • (u₁ ∧ ⋯ ∧ uₙ)`. -/
-theorem exists_orthonormal_span_eq_and_ιMulti_eq_norm_smul {v : Fin n → E}
-    (hv : LinearIndependent ℝ v) :
-    ∃ u : Fin n → E, Orthonormal ℝ u ∧
-      Submodule.span ℝ (Set.range u) = Submodule.span ℝ (Set.range v) ∧
-      ιMulti ℝ n v = ‖ιMulti ℝ n v‖ • ιMulti ℝ n u := by
+/-- The wedge of a frame is its volume times the wedge of its normalized Gram-Schmidt frame.
+For a linearly independent frame the scaling is positive, so Gram-Schmidt preserves its
+orientation on the span; for a dependent frame both sides are zero. -/
+theorem ιMulti_eq_norm_smul_gramSchmidtNormed (v : Fin n → E) :
+    ιMulti ℝ n v = ‖ιMulti ℝ n v‖ • ιMulti ℝ n (InnerProductSpace.gramSchmidtNormed ℝ v) := by
+  by_cases h : ¬ LinearIndependent ℝ v
+  · have hzero : ιMulti ℝ n v = 0 := by
+      by_contra hne
+      exact h ((ιMulti_ne_zero_iff v).mp hne)
+    rw [hzero, norm_zero, zero_smul]
+  have hv : LinearIndependent ℝ v := not_not.mp h
   set W := Submodule.span ℝ (Set.range v)
   let w : Fin n → W := fun i ↦ ⟨v i, Submodule.subset_span (Set.mem_range_self i)⟩
   have hdim : Module.finrank ℝ W = Fintype.card (Fin n) := finrank_span_eq_card hv
   let e : OrthonormalBasis (Fin n) ℝ W := InnerProductSpace.gramSchmidtOrthonormalBasis hdim w
-  let u : Fin n → E := W.subtype ∘ e
-  have hu_orth : Orthonormal ℝ u := by
-    simpa only [u, Submodule.coe_subtypeₗᵢ] using e.orthonormal.comp_linearIsometry W.subtypeₗᵢ
-  have hspan : Submodule.span ℝ (Set.range u) = W := by
-    dsimp only [u]
-    rw [Set.range_comp, ← e.coe_toBasis, ← Submodule.map_span, e.toBasis.span_eq,
-      Submodule.map_top, W.range_subtype]
+  have hw : LinearIndependent ℝ w := LinearIndependent.of_comp W.subtype hv
+  have hu : W.subtype ∘ e = InnerProductSpace.gramSchmidtNormed ℝ v := by
+    funext i
+    rw [Function.comp_apply, InnerProductSpace.gramSchmidtOrthonormalBasis_apply]
+    · exact W.subtypeₗᵢ.map_gramSchmidtNormed w i
+    · exact (InnerProductSpace.gramSchmidtNormed_linearIndependent hw).ne_zero i
   have hdet_nonneg : 0 ≤ e.toBasis.det w := by
     rw [InnerProductSpace.gramSchmidtOrthonormalBasis_det_eq_prod_norm]
     exact Finset.prod_nonneg fun _ _ ↦ norm_nonneg _
@@ -286,10 +292,21 @@ theorem exists_orthonormal_span_eq_and_ιMulti_eq_norm_smul {v : Fin n → E}
     refine (pow_left_inj₀ hdet_nonneg (norm_nonneg _) two_ne_zero).mp ?_
     rw [norm_ιMulti_sq, ← hgram]
     simpa [Real.norm_eq_abs, sq_abs] using (e.det_gram_eq_norm_det_sq w).symm
-  refine ⟨u, hu_orth, hspan, ?_⟩
   have h := congr($(AlternatingMap.eq_basis_det_smulRight e.toBasis
     ((ιMulti ℝ n).compLinearMap W.subtype)) w)
-  simpa [w, u, hdet_eq, e.coe_toBasis, Function.comp_def] using h
+  simpa [w, ← hu, hdet_eq, e.coe_toBasis, Function.comp_def] using h
+
+/-- Every linearly independent `n`-frame admits a positively oriented orthonormal frame on
+the same span. The exterior product scales by the parallelepiped volume. -/
+theorem exists_orthonormal_span_eq_and_ιMulti_eq_norm_smul {v : Fin n → E}
+    (hv : LinearIndependent ℝ v) :
+    ∃ u : Fin n → E, Orthonormal ℝ u ∧
+      Submodule.span ℝ (Set.range u) = Submodule.span ℝ (Set.range v) ∧
+      ιMulti ℝ n v = ‖ιMulti ℝ n v‖ • ιMulti ℝ n u :=
+  ⟨_, InnerProductSpace.gramSchmidtNormed_orthonormal hv,
+    (InnerProductSpace.span_gramSchmidtNormed_range (𝕜 := ℝ) v).trans
+      (InnerProductSpace.span_gramSchmidt ℝ v),
+    ιMulti_eq_norm_smul_gramSchmidtNormed v⟩
 
 end InnerProduct
 
@@ -422,6 +439,24 @@ theorem norm_gradientWedge_le (P : E →L[ℝ] ℂ) : ‖P.gradientWedge‖ ≤ 
 end FiniteDimensional
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+open exteriorPower
+
+variable {E F G : Type*}
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+
+/-- **Submultiplicativity of exterior powers.** `‖⋀ⁿ(A B)‖ ≤ ‖⋀ⁿA‖ ‖⋀ⁿB‖`. -/
+theorem norm_exteriorPower_map_comp_le (A : F →ₗ[ℝ] G) (B : E →ₗ[ℝ] F) (n : ℕ) :
+    ‖toContinuousLinearMap (map n (A ∘ₗ B))‖ ≤
+      ‖toContinuousLinearMap (map n A)‖ * ‖toContinuousLinearMap (map n B)‖ := by
+  rw [exteriorPower.map_comp]
+  exact (toContinuousLinearMap (map n A)).opNorm_comp_le (toContinuousLinearMap (map n B))
+
+end LinearMap
 
 namespace OrthonormalBasis
 

@@ -107,7 +107,7 @@ theorem exists_gradient_eq_zero_and_value_ae_eq_indicator :
   let g := W1p.componentFunEquivKerGradientL (mu := volume) (p := 2) φ
   refine ⟨g, ?_, ?_⟩
   · have h := LinearMap.mem_ker.1 g.property
-    rwa [ContinuousLinearMap.coe_coe, W1p.gradientL_apply] at h
+    rwa [ContinuousLinearMap.coe_coe] at h
   filter_upwards [W1p.coeFn_value_componentFunEquivKerGradientL_apply (mu := volume) (p := 2) φ,
     ae_restrict_mem twoIntervals.isOpen.measurableSet] with x hx hxΩ
   rw [hx, componentFun_of_mem φ hxΩ]

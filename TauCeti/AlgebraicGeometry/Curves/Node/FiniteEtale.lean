@@ -87,4 +87,19 @@ theorem _root_.AlgebraicGeometry.Scheme.finite_compl_smoothLocus
   rw [← X.support_singularLocus_eq_compl_smoothLocus, ← Scheme.IdealSheafData.range_subschemeι]
   exact Set.finite_range _
 
+/-- A nonsmooth point of a nodal curve over a field is closed. -/
+theorem _root_.AlgebraicGeometry.Scheme.isClosed_singleton_of_mem_compl_smoothLocus
+    (X : Scheme.{u}) [X.Over (Spec (.of K))]
+    [LocallyOfFinitePresentation (X ↘ Spec (.of K))]
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) {x : X}
+    (hx : x ∈ ((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ) : IsClosed ({x} : Set X) := by
+  have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
+  have := X.etale_singularLocus_subschemeι_comp hnodal
+  have : IsLocallyArtinian (X.singularLocus K).subscheme :=
+    IsLocallyArtinian.of_locallyQuasiFinite ((X.singularLocus K).subschemeι ≫ (X ↘ Spec (.of K)))
+  rw [← X.support_singularLocus_eq_compl_smoothLocus,
+    ← Scheme.IdealSheafData.range_subschemeι] at hx
+  obtain ⟨y, rfl⟩ := hx
+  simpa only [Set.image_singleton] using
+    (X.singularLocus K).subschemeι.isClosedEmbedding.isClosedMap {y} isClosed_singleton
 end TauCeti.AlgebraicGeometry

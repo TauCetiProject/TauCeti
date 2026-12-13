@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Garding
 public import TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
+import TauCeti.Analysis.PDE.Vortex.Gauge.Weitzenbock
 
 /-!
 # Exterior coercivity of the plane-vortex operator and its adjoint

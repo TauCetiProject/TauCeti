@@ -204,7 +204,7 @@ theorem IsCoupling.eq_of_klDiv_eq_schroedingerValue [IsFiniteMeasure μ] [IsFini
   let := hπ.isFiniteMeasure
   let := hσ.isFiniteMeasure
   by_contra hne
-  have hmix := hπ.smul_add_smul hσ (a := 2⁻¹) (b := 2⁻¹) (by norm_num)
+  have hmix := hπ.smul_add_smul hσ (a := (2⁻¹ : ℝ≥0)) (b := 2⁻¹) (by norm_num)
   have hlt := klDiv_smul_add_smul_lt
     (a := (2⁻¹ : ℝ≥0)) (b := (2⁻¹ : ℝ≥0)) (by norm_num) (by norm_num) (by norm_num)
     (hπval ▸ hfin) (hσval ▸ hfin) hne

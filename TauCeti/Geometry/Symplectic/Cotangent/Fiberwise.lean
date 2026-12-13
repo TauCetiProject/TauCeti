@@ -170,7 +170,7 @@ lemma cotangentFiberTranslate_add (σ τ : V → V [⋀^Fin 1]→L[ℝ] ℝ) (x 
   ext v
   · simp
   · simp only [cotangentFiberTranslate_snd_apply, cotangentFiberTranslate_fst, Pi.add_apply,
-      ContinuousAlternatingMap.add_apply]
+      add_apply]
     ring
 
 /-- Translating by `-σ` undoes the translation by `σ`. -/
@@ -192,7 +192,7 @@ lemma cotangentFiberNeg_cotangentFiberTranslate_cotangentFiberNeg
   ext v
   · simp
   · simp only [cotangentFiberNeg_apply, _root_.neg_apply, cotangentFiberTranslate_snd_apply,
-      Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+      Pi.neg_apply, neg_apply]
     ring
 
 /-- The magnetic translation by a `C^n` one-form is `C^n`. -/

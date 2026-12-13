@@ -31,6 +31,8 @@ everything when the family is empty.
 * `TauCeti.range_conj_le_autFixingConjClasses`: inner automorphisms fix every conjugacy class.
 * `TauCeti.isConj_apply_iff_of_mem_autFixingConjClasses`: an automorphism in the subgroup does
   not change which elements `p i` is conjugate to.
+* `TauCeti.map_apply_of_mem_autFixingConjClasses`: a homomorphism to a commutative monoid takes
+  the same value on `p i` and on its image under an automorphism in the subgroup.
 -/
 
 public section
@@ -82,5 +84,11 @@ to. -/
 theorem isConj_apply_iff_of_mem_autFixingConjClasses (hφ : φ ∈ autFixingConjClasses p) (i : ι)
     {x : G} : IsConj (φ (p i)) x ↔ IsConj (p i) x :=
   ⟨(hφ i).symm.trans, (hφ i).trans⟩
+
+/-- A homomorphism to a commutative monoid takes the same value on `p i` and on its image under an
+automorphism fixing the class of `p i`. -/
+theorem map_apply_of_mem_autFixingConjClasses {K : Type*} [CommMonoid K] (χ : G →* K)
+    (hφ : φ ∈ autFixingConjClasses p) (i : ι) : χ (φ (p i)) = χ (p i) :=
+  isConj_iff_eq.1 (χ.map_isConj (hφ i))
 
 end TauCeti

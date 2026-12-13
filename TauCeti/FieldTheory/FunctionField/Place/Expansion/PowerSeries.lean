@@ -63,7 +63,7 @@ of any sufficiently long finite expansion. -/
 theorem coeff_powerSeriesExpansion (n : ℕ) (x : P.integers) (i : Fin n) :
     PowerSeries.coeff i (P.powerSeriesExpansion hP ht x) =
       P.truncatedExpansion hP ht n x i := by
-  simp only [powerSeriesExpansion, AlgHom.coe_mks, PowerSeries.coeff_mk]
+  simp only [powerSeriesExpansion, AlgHom.mk_coe, PowerSeries.coeff_mk]
   exact (P.truncatedExpansion_castLE hP ht
     (n := (i : ℕ) + 1) (m := n) (by omega) x ⟨i, by omega⟩).symm
 

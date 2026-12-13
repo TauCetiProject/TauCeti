@@ -17,9 +17,10 @@ are defined for every extended real `a`, are never of the form `∞ - ∞`, and 
 subtraction in the ways recorded here. The file also records that adding a finite extended
 nonnegative real to a real number is real addition, that the positive part `EReal.toENNReal` is
 left adjoint to the coercion from `ℝ≥0∞`, so that this coercion commutes with infima, that a
-nonnegative real bound on the image of `x : ℝ≥0∞` is the bound `x ≤ ENNReal.ofReal r`, how
-combinations `s a + t b - r` with real weights and subtrahend behave, and that negation
-distributes over a nonnegative combination in `ℝ≥0∞` read in `EReal`. The named
+nonnegative real bound on the image of `x : ℝ≥0∞` is the bound `x ≤ ENNReal.ofReal r`, that a
+real function bounded above minus an `ℝ≥0∞`-valued function finite somewhere has a real
+supremum, how combinations `s a + t b - r` with real weights and subtrahend behave, and that
+negation distributes over a nonnegative combination in `ℝ≥0∞` read in `EReal`. The named
 inclusion `WithTop.toEReal` embeds real heights with a possible top value into `EReal` without
 installing a coercion; it is additive. Finally, the adjunction `a + b ≤ c ↔ b ≤ c - a` is
 recorded for arbitrary operands, with `c - a` replaced by `⊤` in the cases `c = ⊤` or `a = ⊥`, a
@@ -34,15 +35,20 @@ from `x ≤ y + δ` for every positive real `δ`.
   the minuend is real;
 * `EReal.coe_sub_le_comm` — the two subtrahends of a real minuend can be exchanged across an
   inequality, as in `sub_le_comm` for groups;
+* `EReal.sub_iInf` — subtracting an infimum gives the supremum of the differences;
 * `EReal.neg_sub_coe` and `EReal.neg_coe_sub` — negating a difference with one real operand
   exchanges the operands, with no finiteness hypothesis on the other;
 * `EReal.sub_sub_coe_eq_add_coe_sub` and `EReal.sub_coe_add_eq_add_sub` — a real subtrahend
   moves freely through sums and differences, as in `sub_sub_eq_add_sub` and `sub_add_eq_add_sub`
   for groups;
+* `EReal.sub_coe_eq_sub_coe_add` and `EReal.coe_ennreal_add_ofReal_sub_add` — changing a real
+  subtrahend or summand from `a` to `b` adds `b - a`;
 * `EReal.sub_coe_eq_iff_eq_add_coe` — a real subtrahend can be moved across an equation, as in
   `sub_eq_iff_eq_add` for groups;
 * `EReal.add_eq_coe_iff_neg_add_neg_eq` — an equation between a sum and a real number can be
   negated term by term;
+* `EReal.add_coe_eq_iff_neg_eq_neg_add_coe` — an equation `x + r = y` with a real summand
+  holds exactly when `-x = -y + r`;
 * `EReal.coe_le_coe_add_coe_ennreal_iff` — an inequality `x ≤ y + I` with `x`, `y` real and `I` a
   finite extended nonnegative real is the corresponding inequality between reals;
 * `EReal.coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff` — likewise for an inequality
@@ -53,11 +59,22 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.coe_ennreal_iInf` — the coercion from `ℝ≥0∞` to `EReal` commutes with infima;
 * `TauCeti.EReal.neg_coe_ennreal_biInf_le_iff` — a bound `-(⨅ x ∈ s, f x) ≤ b` holds exactly
   when `-(f x) ≤ b` for every `x ∈ s`, the form of a large deviation lower bound over an open set;
+* `TauCeti.EReal.add_neg_coe_ennreal_biInf_le_iff` — for an extended real `c`, a bound
+  `c + -(⨅ x ∈ s, f x) ≤ b` holds exactly when `c - f x ≤ b` for every `x ∈ s`;
+* `TauCeti.EReal.coe_sub_coe_ennreal_of_ne_top` and
+  `TauCeti.EReal.coe_sub_coe_ennreal_le_of_coe_sub_toReal_le` — for a real `a` and a finite
+  `x : ℝ≥0∞`, `a - x` is the real number `a - x.toReal`, and a bound on it reduces to a real
+  bound;
 * `TauCeti.EReal.coe_ennreal_le_coe_iff_le_ofReal` — a nonnegative real bound `(x : EReal) ≤ r` on
   `x : ℝ≥0∞` is the bound `x ≤ ENNReal.ofReal r`;
+* `TauCeti.EReal.coe_ennreal_eq_coe_iff` — the `EReal` image of `x : ℝ≥0∞` is a real number `t`
+  exactly when `0 ≤ t` and `x = ENNReal.ofReal t`;
 * `TauCeti.EReal.le_neg_coe_ennreal_of_forall_ofReal_le` — a bound `a ≤ -d` by an extended
   nonnegative real `d` follows from the bounds `a ≤ -s` at the real thresholds `s` with
   `ofReal s ≤ d`;
+* `TauCeti.EReal.exists_iSup_coe_sub_coe_ennreal_eq_coe` — the supremum `⨆ y, f y - g y` of a
+  real function `f` bounded above minus an `ℝ≥0∞`-valued function `g` finite somewhere is a real
+  number;
 * `EReal.coe_mul_add_coe_mul_eq_top` — a combination `s a + t b` with positive real weights is `⊤`
   when neither `a` nor `b` is `⊥` and one of them is `⊤`;
 * `EReal.coe_mul_add_coe_mul_eq_top_of_ne_or_ne` — the same conclusion when one of `a` and `b`
@@ -78,7 +95,9 @@ from `x ≤ y + δ` for every positive real `δ`.
   in `ℝ≥0∞` and an equation of real differences, provided `px`, `nx`, `py`, `ny` are finite;
   `A` and `B` may be infinite;
 * `EReal.coe_mul_le_coe_mul_iff` — multiplication by a positive real preserves and reflects `≤`;
-* `EReal.coe_mul_le_iff_le_coe_inv_mul` — a positive real factor moves across `≤` as its inverse;
+* `EReal.coe_inv_mul_cancel_left` — a nonzero real factor cancels against its inverse;
+* `EReal.coe_mul_le_iff_le_coe_inv_mul` and `EReal.le_coe_mul_iff_coe_inv_mul_le` — a positive
+  real factor moves across `≤` as its inverse, from either side;
 * `EReal.add_le_iff_le_ite` — `a + b ≤ c` is equivalent to `b ≤ c - a` with no finiteness
   hypothesis, once `c - a` is replaced by `⊤` when `c = ⊤` or `a = ⊥`;
 * `EReal.mul_iSup_le` — a positive finite multiple of a supremum is bounded termwise;
@@ -176,6 +195,22 @@ theorem coe_sub_le_comm {r : ℝ} {a b : EReal} :
     (r : EReal) - a ≤ b ↔ (r : EReal) - b ≤ a := by
   induction a <;> induction b <;> simp [← coe_sub, add_comm]
 
+/-- Subtracting an infimum gives the supremum of the differences, for every extended-real
+minuend and with no finiteness hypothesis; both sides are `⊥` when the index type is empty. -/
+theorem sub_iInf {ι : Sort*} (a : EReal) (f : ι → EReal) : a - ⨅ i, f i = ⨆ i, (a - f i) := by
+  induction a with
+  | bot => simp
+  | coe r =>
+    exact le_antisymm (coe_sub_le_comm.1 <| le_iInf fun i =>
+        coe_sub_le_comm.1 <| le_iSup (fun i => (r : EReal) - f i) i)
+      (iSup_le fun i => sub_le_sub le_rfl (iInf_le f i))
+  | top =>
+    by_cases h : ∀ i, f i = ⊤
+    · simp [h]
+    · obtain ⟨i, hi⟩ := not_forall.1 h
+      rw [top_sub (ne_top_of_le_ne_top hi (iInf_le f i))]
+      exact (top_le_iff.1 <| (top_sub hi).ge.trans <| le_iSup (fun i => ⊤ - f i) i).symm
+
 /-- Negating a difference with a real subtrahend exchanges the operands, for every extended-real
 minuend. -/
 theorem neg_sub_coe (b : EReal) (r : ℝ) : -(b - (r : EReal)) = (r : EReal) - b := by
@@ -199,6 +234,22 @@ theorem sub_coe_add_eq_add_sub (x y : EReal) (a : ℝ) :
     x - (a : EReal) + y = x + y - (a : EReal) := by
   rw [sub_eq_add_neg, sub_eq_add_neg, add_right_comm]
 
+/-- Changing a real subtrahend from `b` to `a` adds `b - a`, for every extended-real minuend:
+`x - a = (x - b) + (b - a)`. -/
+theorem sub_coe_eq_sub_coe_add (x : EReal) (a b : ℝ) :
+    x - (a : EReal) = (x - (b : EReal)) + ((b - a : ℝ) : EReal) := by
+  induction x with
+  | bot => simp
+  | coe x => norm_cast; ring
+  | top => rw [top_sub_coe, top_sub_coe, top_add_coe]
+
+/-- For `a ≤ b` and an extended nonnegative real `L`, adding `ENNReal.ofReal (b - a)` to `L` and
+then `a` is adding `b`. -/
+theorem coe_ennreal_add_ofReal_sub_add (L : ℝ≥0∞) {a b : ℝ} (hab : a ≤ b) :
+    ((L + ENNReal.ofReal (b - a) : ℝ≥0∞) : EReal) + (a : EReal) = (L : EReal) + (b : EReal) := by
+  rw [coe_ennreal_add, coe_ennreal_ofReal, max_eq_left (_root_.sub_nonneg.mpr hab), add_assoc,
+    coe_sub, sub_add_cancel]
+
 /-- A real subtrahend can be moved across an equation in `EReal`, for all extended-real `x` and
 `y`: this is `sub_eq_iff_eq_add` for `EReal`, with no finiteness hypothesis. -/
 theorem sub_coe_eq_iff_eq_add_coe {x y : EReal} {a : ℝ} :
@@ -212,6 +263,13 @@ theorem add_eq_coe_iff_neg_add_neg_eq {x y : EReal} {r : ℝ} :
     x + y = (r : EReal) ↔ -x + -y = ((-r : ℝ) : EReal) := by
   induction x <;> induction y <;>
     simp [← coe_add, ← coe_neg, ← _root_.neg_add, -neg_add_rev]
+
+/-- Adding a real number to `x` gives `y` exactly when `-x = -y + r`, for all extended-real `x`
+and `y`: an equation with a real summand can be negated, with no finiteness hypothesis. -/
+theorem add_coe_eq_iff_neg_eq_neg_add_coe {x y : EReal} {r : ℝ} :
+    x + (r : EReal) = y ↔ -x = -y + (r : EReal) := by
+  rw [eq_comm, ← sub_coe_eq_iff_eq_add_coe, ← neg_inj, neg_sub_coe, eq_comm, sub_eq_add_neg,
+    add_comm]
 
 /-- Adding a finite `I : ℝ≥0∞` to a real number in `EReal` is real addition: the inequality
 `x ≤ y + I` between extended reals is `x ≤ y + I.toReal` between reals. -/
@@ -358,11 +416,20 @@ theorem coe_mul_le_coe_mul_iff {c : ℝ} (hc : 0 < c) (a b : EReal) :
   rw [← div_le_iff_le_mul hc' (coe_ne_top c), ← mul_div,
     mul_div_cancel (coe_ne_bot c) (coe_ne_top c) hc'.ne']
 
+/-- A nonzero real factor `c` cancels against its inverse: `c⁻¹ * (c * a) = a`. -/
+theorem coe_inv_mul_cancel_left {c : ℝ} (hc : c ≠ 0) (a : EReal) :
+    ((c⁻¹ : ℝ) : EReal) * ((c : EReal) * a) = a := by
+  rw [← mul_assoc, ← coe_mul, inv_mul_cancel₀ hc, coe_one, one_mul]
+
 /-- A positive real factor `c` moves across `≤` as its inverse: `c * a ≤ b ↔ a ≤ c⁻¹ * b`. -/
 theorem coe_mul_le_iff_le_coe_inv_mul {c : ℝ} (hc : 0 < c) {a b : EReal} :
     (c : EReal) * a ≤ b ↔ a ≤ (c⁻¹ : ℝ) * b := by
-  rw [← coe_mul_le_coe_mul_iff (inv_pos.2 hc), ← mul_assoc, ← coe_mul, inv_mul_cancel₀ hc.ne',
-    coe_one, one_mul]
+  rw [← coe_mul_le_coe_mul_iff (inv_pos.2 hc), coe_inv_mul_cancel_left hc.ne']
+
+/-- A positive real factor `c` moves across `≤` as its inverse: `a ≤ c * b ↔ c⁻¹ * a ≤ b`. -/
+theorem le_coe_mul_iff_coe_inv_mul_le {c : ℝ} (hc : 0 < c) {a b : EReal} :
+    a ≤ (c : EReal) * b ↔ ((c⁻¹ : ℝ) : EReal) * a ≤ b := by
+  rw [← coe_mul_le_coe_mul_iff (inv_pos.2 hc), coe_inv_mul_cancel_left hc.ne']
 
 /-- Unconditional form of `EReal.le_sub_iff_add_le`: `a + b ≤ c` bounds `b` by `c - a`, except
 that there is no bound when `c = ⊤` or `a = ⊥`. For each `a` this is a Galois connection between
@@ -413,11 +480,57 @@ theorem neg_coe_ennreal_biInf_le_iff {α : Type*} {s : Set α} {f : α → ℝ�
     -((⨅ x ∈ s, f x : ℝ≥0∞) : EReal) ≤ b ↔ ∀ x ∈ s, -(f x : EReal) ≤ b := by
   simp_rw [EReal.neg_le (b := b), EReal.coe_ennreal_iInf, le_iInf_iff]
 
+/-- A bound `c - ⨅ x ∈ s, f x ≤ b` in `EReal`, written `c + -(⨅ x ∈ s, f x)`, holds exactly when
+`c - f x ≤ b` for every `x ∈ s`, for every extended real `c` (with `⊤ + ⊥ = ⊥` on both sides). -/
+theorem add_neg_coe_ennreal_biInf_le_iff {α : Type*} {s : Set α} {f : α → ℝ≥0∞} {c b : EReal} :
+    c + -((⨅ x ∈ s, f x : ℝ≥0∞) : EReal) ≤ b ↔ ∀ x ∈ s, c - f x ≤ b := by
+  induction c with
+  | bot => simp
+  | coe c =>
+    rw [add_comm, ← EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot c))
+      (.inl (EReal.coe_ne_top c)), neg_coe_ennreal_biInf_le_iff]
+    simp_rw [EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot c)) (.inl (EReal.coe_ne_top c)),
+      add_comm _ (c : EReal), sub_eq_add_neg]
+  | top =>
+    rcases eq_or_ne b ⊤ with rfl | hb
+    · simp
+    -- below `b ≠ ⊤`, a sum `⊤ + y` fits exactly when `y = ⊥`
+    have key (y : EReal) : ⊤ + y ≤ b ↔ y = ⊥ := by
+      rcases eq_or_ne y ⊥ with rfl | hy
+      · simp
+      · simp [EReal.top_add_of_ne_bot hy, hb, hy]
+    simp_rw [sub_eq_add_neg, key, EReal.neg_eq_bot_iff, EReal.coe_ennreal_eq_top_iff,
+      iInf₂_eq_top]
+
+/-- For a real `a` and a finite `x : ℝ≥0∞`, the extended real `a - x` is the real number
+`a - x.toReal`. -/
+theorem coe_sub_coe_ennreal_of_ne_top {a : ℝ} {x : ℝ≥0∞} (hx : x ≠ ∞) :
+    (a : EReal) - x = ((a - x.toReal : ℝ) : EReal) := by
+  rw [EReal.coe_sub, EReal.coe_ennreal_toReal hx]
+
+/-- For a real `a` and `x : ℝ≥0∞`, a bound `a - x ≤ b` in `EReal` follows from the real bound
+`a - x.toReal ≤ b` when `x` is finite; for `x = ∞` the left side is `⊥` and nothing is needed. -/
+theorem coe_sub_coe_ennreal_le_of_coe_sub_toReal_le {a : ℝ} {x : ℝ≥0∞} {b : EReal}
+    (h : x ≠ ∞ → ((a - x.toReal : ℝ) : EReal) ≤ b) : (a : EReal) - x ≤ b := by
+  by_cases hx : x = ∞
+  · simp [hx]
+  · exact (coe_sub_coe_ennreal_of_ne_top hx).trans_le (h hx)
+
 /-- A nonnegative real bound on the `EReal` image of `x : ℝ≥0∞` is the bound `ENNReal.ofReal r`
 in `ℝ≥0∞`. -/
 theorem coe_ennreal_le_coe_iff_le_ofReal {x : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r) :
     (x : EReal) ≤ r ↔ x ≤ ENNReal.ofReal r := by
   rw [← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_ennreal_ofReal, max_eq_left hr]
+
+/-- The `EReal` image of `x : ℝ≥0∞` is a real number `t` exactly when `t` is nonnegative and
+`x = ENNReal.ofReal t`. -/
+theorem coe_ennreal_eq_coe_iff {x : ℝ≥0∞} {t : ℝ} :
+    (x : EReal) = t ↔ 0 ≤ t ∧ x = ENNReal.ofReal t := by
+  refine ⟨fun h ↦ ?_, fun ⟨ht, hx⟩ ↦ ?_⟩
+  · have ht : 0 ≤ t := by exact_mod_cast h ▸ EReal.coe_ennreal_nonneg x
+    refine ⟨ht, ?_⟩
+    rw [← EReal.coe_ennreal_eq_coe_ennreal_iff, h, EReal.coe_ennreal_ofReal, max_eq_left ht]
+  · rw [hx, EReal.coe_ennreal_ofReal, max_eq_left ht]
 
 /-- An extended real that is at most `-s` for every real `s` with `ENNReal.ofReal s ≤ d` is at
 most `-d`. For `d = ∞` the hypothesis covers every real `s`, and the conclusion is `a = ⊥`. -/
@@ -432,6 +545,19 @@ theorem le_neg_coe_ennreal_of_forall_ofReal_le {a : EReal} {d : ℝ≥0∞}
     rw [← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_ennreal_ofReal]
     exact max_le hzd.le (EReal.coe_ennreal_nonneg d)
   simpa using h (-z) hle
+
+/-- If `f` is bounded above and `g` is finite somewhere, then `⨆ y, f y - g y` is a real number. -/
+theorem exists_iSup_coe_sub_coe_ennreal_eq_coe {α : Type*} {f : α → ℝ} {g : α → ℝ≥0∞} {M : ℝ}
+    (hf : ∀ x, f x ≤ M) (hg : ∃ x, g x ≠ ∞) : ∃ c : ℝ, ⨆ y, ((f y : EReal) - g y) = c := by
+  obtain ⟨x₀, hx₀⟩ := hg
+  have hbot : ⨆ y, ((f y : EReal) - g y) ≠ ⊥ :=
+    ne_bot_of_le_ne_bot (by rw [coe_sub_coe_ennreal_of_ne_top hx₀]; exact EReal.coe_ne_bot _)
+      (le_iSup (fun y => (f y : EReal) - g y) x₀)
+  have htop : ⨆ y, ((f y : EReal) - g y) ≠ ⊤ :=
+    ne_top_of_le_ne_top (EReal.coe_ne_top M) <| iSup_le fun y =>
+      coe_sub_coe_ennreal_le_of_coe_sub_toReal_le fun _ => EReal.coe_le_coe_iff.2
+        ((sub_le_self _ ENNReal.toReal_nonneg).trans (hf y))
+  exact ⟨_, (EReal.coe_toReal htop hbot).symm⟩
 
 end TauCeti.EReal
 

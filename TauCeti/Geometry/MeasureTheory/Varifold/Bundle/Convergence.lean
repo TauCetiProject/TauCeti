@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Convergence
 public import TauCeti.Geometry.MeasureTheory.Varifold.Restrict
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import Mathlib.Topology.Metrizable.Urysohn
 
 /-!

@@ -30,6 +30,8 @@ inner product space, where no coordinate matrix is given.
 * `LinearIsometry.gram_comp`: a linear isometry preserves the Gram matrix of any indexed family.
 * `Matrix.of_inner_sum_smul`: independent changes of the two families in a matrix of inner
   products act by a conjugated matrix on the left and a transposed matrix on the right.
+* `Matrix.det_of_inner_sum_smul` and `Matrix.det_of_inner_sum_smul_same`: determinant factorization
+  for the inner-product matrix of two linearly transformed families.
 * `Matrix.gram_sum_smul`: the Gram matrix of `fun k ↦ ∑ j, U k j • v j` is
   `U.map conj * gram 𝕜 v * Uᵀ`, for a possibly rectangular `U`.
 * `Matrix.det_gram_sum_smul`: its determinant is `‖det U‖ ^ 2 * det (gram 𝕜 v)`.
@@ -89,19 +91,28 @@ theorem gram_sum_smul {κ : Type*} (U : Matrix κ ι 𝕜) (v : ι → E) :
 
 variable [DecidableEq ι]
 
+/-- The determinant of the inner-product matrix of two linearly transformed families `U • x` and
+`V • y` factors as `starRingEnd 𝕜 U.det * det (of fun i j ↦ ⟪x i, y j⟫_𝕜) * V.det`. -/
+theorem det_of_inner_sum_smul (U V : Matrix ι ι 𝕜) (x y : ι → E) :
+    (of fun i k ↦ ⟪∑ j, U i j • x j, ∑ j, V k j • y j⟫_𝕜).det =
+      starRingEnd 𝕜 U.det * (of fun i j ↦ ⟪x i, y j⟫_𝕜).det * V.det := by
+  have hconj : (U.map (starRingEnd 𝕜)).det = starRingEnd 𝕜 U.det :=
+    ((starRingEnd 𝕜).map_det U).symm
+  rw [of_inner_sum_smul, det_mul, det_mul, det_transpose, hconj]
+
+/-- The determinant of the inner-product matrix of two linear transformations `U • x` and `V • x`
+of the same family `x` factors as `starRingEnd 𝕜 U.det * (gram 𝕜 x).det * V.det`. -/
+theorem det_of_inner_sum_smul_same (U V : Matrix ι ι 𝕜) (x : ι → E) :
+    (of fun i k ↦ ⟪∑ j, U i j • x j, ∑ j, V k j • x j⟫_𝕜).det =
+      starRingEnd 𝕜 U.det * (gram 𝕜 x).det * V.det := by
+  rw [gram, det_of_inner_sum_smul]
+
 /-- **The Gram determinant under a change of family.** For `w i = ∑ j, U i j • v j`,
 `det (gram 𝕜 w) = ‖det U‖ ^ 2 * det (gram 𝕜 v)`, with no independence or dimension
 hypothesis. -/
 theorem det_gram_sum_smul (U : Matrix ι ι 𝕜) (v : ι → E) :
     (gram 𝕜 (fun i ↦ ∑ j, U i j • v j)).det = ((‖U.det‖ ^ 2 : ℝ) : 𝕜) * (gram 𝕜 v).det := by
-  -- Conjugating the entries conjugates the determinant: `U.map conj` is `Uᴴᵀ`, so this is
-  -- `det_transpose` followed by Mathlib's `det_conjTranspose`.
-  have hconj : (U.map (starRingEnd 𝕜)).det = starRingEnd 𝕜 U.det :=
-    (det_transpose Uᴴ).trans (det_conjTranspose U)
-  -- Expand the Gram matrix of the new family and split the determinant of the product.
-  rw [gram_sum_smul, det_mul, det_mul, det_transpose, hconj]
-  -- The two factors `conj (det U)` and `det U` combine to `‖det U‖ ^ 2`.
-  rw [mul_right_comm, RCLike.conj_mul, RCLike.ofReal_pow]
+  rw [gram, det_of_inner_sum_smul_same, mul_right_comm, RCLike.conj_mul, RCLike.ofReal_pow]
 
 /-- **The real Gram determinant under a change of family.** For `w i = ∑ j, U i j • v j` in a real
 inner product space, `det (gram ℝ w) = det U ^ 2 * det (gram ℝ v)`, with no independence or

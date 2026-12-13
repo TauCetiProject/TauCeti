@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
@@ -21,6 +22,12 @@ fibrewise rescaling `TauCeti.vectorBundleScalarDiffeomorph`, it preserves the pr
 needs no global trivialization. For the cotangent bundle, translation by a one-form is the basic
 example of a fibre-preserving map whose effect on the canonical forms is computed by the
 one-form.
+
+Rescaling the fibres by a nowhere-zero scalar function `a` conjugates the translation by `σ` into
+the translation by `a • σ`, since `a (p + σ) = a p + a σ`
+(`TauCeti.vectorBundleTranslateDiffeomorph_trans_vectorBundleScalarDiffeomorph`). For the
+cotangent bundle and `a = -1` this compares the fibre translations of two sign conventions for the
+canonical symplectic form.
 -/
 
 public section
@@ -95,5 +102,16 @@ theorem vectorBundleTranslateDiffeomorph_trans (σ τ : ∀ y, V y)
     (vectorBundleTranslateDiffeomorph σ hσ).trans (vectorBundleTranslateDiffeomorph τ hτ) =
       vectorBundleTranslateDiffeomorph (σ + τ) (hσ.add_section hτ) :=
   Diffeomorph.ext fun p ↦ by simp [add_assoc]
+
+/-- **Rescaling the fibres conjugates fibre translations.** Translating the fibres by `σ` and then
+rescaling them by a nowhere-zero scalar function `a` is rescaling them and then translating by
+`a • σ`: `a (p + σ) = a p + a σ`. -/
+theorem vectorBundleTranslateDiffeomorph_trans_vectorBundleScalarDiffeomorph (σ : ∀ y, V y)
+    (hσ : ContMDiff IB (IB.prod 𝓘(𝕜, F)) n fun y ↦ TotalSpace.mk' F y (σ y)) {a : B → 𝕜}
+    (ha : ContMDiff IB 𝓘(𝕜, 𝕜) n a) (ha0 : ∀ y, a y ≠ 0) :
+    (vectorBundleTranslateDiffeomorph σ hσ).trans (vectorBundleScalarDiffeomorph a ha ha0) =
+      (vectorBundleScalarDiffeomorph a ha ha0).trans
+        (vectorBundleTranslateDiffeomorph (a • σ) (ha.smul_section hσ)) :=
+  Diffeomorph.ext fun p ↦ by simp [smul_add]
 
 end TauCeti

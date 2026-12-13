@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Boundary.Oscillation
 import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.Analysis.PDE.Ellipticity.Extension
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.SpecificLimits.DecayIteration
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -65,7 +66,9 @@ The datum is therefore split off on the ball first.
   (`TauCeti.PDE.exists_ae_value_le_sub_mul_sub`) applies to `H` on `D` at the level `0`, which `H`
   does not exceed on the proportion `θ` of `B(x₀, R)` outside `Ω`. Then `u ≤ H + 2 K₀`.
 * **Iteration.** Along the radii `R / 4ʲ` the datum term shrinks by `4^(-(1 - n/q))` per step,
-  which gives geometric decay with ratio `max (1 - δ/2) 4^(-(1 - n/q))`, and hence the power law.
+  which gives geometric decay with every ratio `τ > max (1 - δ) 4^(-(1 - n/q))`, and hence the
+  power law with every exponent `α < min (log₄ (1 / (1 - δ))) (1 - n/q)`; the exponent
+  `log₄ (1 / (1 - δ))` does not depend on `q`.
 
 ## Main declarations
 
@@ -434,10 +437,10 @@ private theorem exists_posPart_subsolution_ball_divergence [Nonempty ι] {q : �
   constructor <;> linarith
 
 /-- **Reduction of the supremum at the boundary with a divergence datum (De Giorgi).** Let
-`n ≥ 1` be the dimension, fix a proportion `θ > 0` and an exponent `q > 2` with `q > n`. There
-are `δ ∈ (0, 1)`, depending only on `λ`, `Λ`, `θ`, the dimension and the normalization of the
-additive Haar measure `mu`, and `K > 0`, depending only on `q`, the dimension and `mu`, such that
-the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`,
+`n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is `δ ∈ (0, 1)`, depending only on
+`λ`, `Λ`, `θ`, the dimension and the normalization of the additive Haar measure `mu`, and for every
+exponent `q > 2` with `q > n` there is `K > 0`, depending only on `q`, the dimension and `mu`, such
+that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`,
 and let `u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ ∂ᵢFⁱ` in `Ω ∩ B(x₀, 2R)`, that is
 `a(u, v) ≤ -∫_Ω ⟪F, ∇v⟫` for every nonnegative `v ∈ H¹₀(Ω)` vanishing off `B(x₀, 2R)`, with
 `u ≤ 0` on `∂Ω` in the sense that `u⁺ ∈ H¹₀(Ω)`, and `F ∈ L^q(Ω ∩ B(x₀, 2R); ℝⁿ)`. If `u ≤ M`
@@ -448,9 +451,9 @@ almost everywhere on `Ω ∩ B(x₀, 2R)` and the complement of `Ω` fills the p
 
 The ball `B(x₀, 2R)` need not lie in `Ω`, and no regularity of `∂Ω` is assumed. -/
 theorem exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff_divergence
-    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) {q : ℝ≥0} (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ δ K : ℝ, 0 < δ ∧ δ < 1 ∧ 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) :
+    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (Fintype.card ι : ℝ) < q →
+    ∃ K : ℝ, 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -472,10 +475,10 @@ theorem exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff_d
             ball x₀ (2 * R)))).toReal / lam := by
   obtain ⟨δ, hδ0, hδ1, hred⟩ :=
     exists_ae_value_le_sub_mul_sub (mu := mu) (lam := lam) (Lam := Lam) hθ
+  refine ⟨δ, hδ0, hδ1, fun {q} hq hqn => ?_⟩
   obtain ⟨K, hK, hsplit⟩ := exists_posPart_subsolution_ball_divergence (mu := mu) (lam := lam)
     (Lam := Lam) hq hqn
-  refine ⟨δ, K, hδ0, hδ1, hK, ?_⟩
-  intro Omega a F u x₀ R M h ha hF hb hu hR hle hθR
+  refine ⟨K, hK, fun {Omega a F u x₀ R M} h ha hF hb hu hR hle hθR => ?_⟩
   have hO := Omega.isOpen.measurableSet
   have hlam := h.pos
   rcases lt_or_ge M 0 with hM | hM
@@ -499,10 +502,8 @@ theorem exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff_d
     rw [h1 hxB]
     refine max_le ((h2 hxB).1.trans ?_) hM
     by_cases hxO : x ∈ (Omega : Set (EuclideanSpace ℝ ι))
-    · rw [indicator_of_mem hxO]
-      exact max_le (h3 ⟨hxO, hxB⟩) hM
-    · rw [indicator_of_notMem hxO]
-      exact hM
+    · exact (indicator_of_mem hxO _).trans_le (max_le (h3 ⟨hxO, hxB⟩) hM)
+    · exact (indicator_of_notMem hxO _).trans_le hM
   have hRB : ball x₀ R ⊆ ball x₀ (2 * R) := ball_subset_ball (by linarith)
   have hHθ := mul_measureReal_ball_le_measureReal_setOf_le_zero
     (g := fun x => W1p.value (W1p.posPart (by norm_num) U) x) hθR (by
@@ -523,35 +524,6 @@ theorem exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff_d
   rw [indicator_of_mem hxO] at h3
   linarith [le_max_left (W1p.value U x) 0, le_max_left (W1p.value u x) 0]
 
-/-- One step of the decay of the supremum: with `τ ≥ 1 - δ / 2` and `δ c = 2 K`, the bound
-`(1 - δ) P Q + K P A` obtained from `P Q`, `Q = M + c A`, is at most `τ P Q`. -/
-private theorem one_sub_mul_mul_add_mul_mul_le {δ τ K c P M A : ℝ} (hδ : 0 < δ)
-    (hτ : 1 - δ / 2 ≤ τ) (hc : δ * c = 2 * K) (hP : 0 ≤ P) (hM : 0 ≤ M) (hcA : 0 ≤ c * A) :
-    (1 - δ) * (P * (M + c * A)) + K * P * A ≤ τ * (P * (M + c * A)) := by
-  have hQ : 0 ≤ P * (M + c * A) := mul_nonneg hP (by linarith)
-  have h1 : (1 - δ / 2) * (P * (M + c * A)) ≤ τ * (P * (M + c * A)) :=
-    mul_le_mul_of_nonneg_right hτ hQ
-  have h2 : K * P * A = δ / 2 * (P * (c * A)) := by linear_combination (P * A / 2) * hc.symm
-  nlinarith [mul_nonneg hδ.le (mul_nonneg hP hM)]
-
-/-- The induction step of the decay: from `u ≤ (1 - δ) τʲ (M + c A) + K r^γ N' / λ`, with
-`A = R^γ N / λ`, `r^γ ≤ τʲ R^γ` and `N' ≤ N`, to `u ≤ τʲ⁺¹ (M + c A)`. -/
-private theorem one_sub_mul_add_mul_rpow_le_pow_succ_mul {δ τ K c M R r γ lam N N' : ℝ} {j : ℕ}
-    (hδ : 0 < δ) (hτ : 1 - δ / 2 ≤ τ) (hτ0 : 0 ≤ τ) (hc : δ * c = 2 * K) (hc0 : 0 ≤ c)
-    (hK : 0 ≤ K) (hM : 0 ≤ M) (hlam : 0 < lam) (hRγ : 0 ≤ R ^ γ) (hN' : 0 ≤ N') (hN : N' ≤ N)
-    (hrγ : r ^ γ ≤ τ ^ j * R ^ γ) :
-    (1 - δ) * (τ ^ j * (M + c * R ^ γ * N / lam)) + K * r ^ γ * N' / lam ≤
-      τ ^ (j + 1) * (M + c * R ^ γ * N / lam) := by
-  have hA : 0 ≤ R ^ γ * N / lam := div_nonneg (mul_nonneg hRγ (hN'.trans hN)) hlam.le
-  have hdatum : K * r ^ γ * N' / lam ≤ K * τ ^ j * (R ^ γ * N / lam) :=
-    calc _ ≤ K * (τ ^ j * R ^ γ) * N / lam := by gcongr
-      _ = _ := by ring
-  have hstep := one_sub_mul_mul_add_mul_mul_le (τ := τ) (P := τ ^ j) (M := M)
-    (A := R ^ γ * N / lam) hδ hτ hc (by positivity) hM (mul_nonneg hc0 hA)
-  rw [pow_succ', mul_assoc]
-  simp only [mul_div_assoc] at hstep hdatum ⊢
-  linarith
-
 /-- The datum term at the radius `R / 4ʲ / 2` is at most `τʲ` times the one at `R`, for
 `4^(-γ) ≤ τ` and `γ > 0`. -/
 private theorem div_pow_div_two_rpow_le {R γ τ : ℝ} (hR : 0 < R) (hγ : 0 < γ)
@@ -566,20 +538,22 @@ private theorem div_pow_div_two_rpow_le {R γ τ : ℝ} (hR : 0 < R) (hγ : 0 < 
     _ ≤ τ ^ j * R ^ γ := by gcongr
 
 /-- **Geometric decay of the supremum at the boundary with a divergence datum (De Giorgi).** Let
-`n ≥ 1` be the dimension, fix a proportion `θ > 0` and an exponent `q > 2` with `q > n`. There are
-`τ ∈ (0, 1)` and `C > 0`, depending only on `λ`, `Λ`, `θ`, `q`, the dimension and the
-normalization of `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic
-on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ ∂ᵢFⁱ`
-in `Ω ∩ B(x₀, R)`, tested against the nonnegative `v ∈ H¹₀(Ω)` vanishing off `B(x₀, R)`, with
+`n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is `δ ∈ (0, 1)`, depending only on
+`λ`, `Λ`, `θ`, the dimension and the normalization of `mu`, with the following property. Let
+`q > 2` with `q > n`, and let `τ > max (1 - δ) 4^(-(1 - n/q))`. There is `C > 0`, depending only on
+these quantities, such that the following holds. Let `a` be measurable and uniformly elliptic on
+`Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ ∂ᵢFⁱ` in
+`Ω ∩ B(x₀, R)`, tested against the nonnegative `v ∈ H¹₀(Ω)` vanishing off `B(x₀, R)`, with
 `u⁺ ∈ H¹₀(Ω)` and `F ∈ L^q(Ω ∩ B(x₀, R); ℝⁿ)`. If `u ≤ M` almost everywhere on
 `Ω ∩ B(x₀, R)`, `M ≥ 0`, and the complement of `Ω` fills the proportion `θ` of every ball
 `B(x₀, r)`, `0 < r ≤ R`, then for every `j`, almost everywhere on `Ω ∩ B(x₀, R / 4ʲ)`,
 
 `u ≤ τʲ (M + C R^(1 - n/q) ‖F‖_{L^q(Ω ∩ B(x₀, R))} / λ)`. -/
 theorem exists_ae_value_le_pow_mul_add_of_mul_measureReal_le_measureReal_ball_diff_divergence
-    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) {q : ℝ≥0} (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ τ C : ℝ, 0 < τ ∧ τ < 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) :
+    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {τ : ℝ},
+    1 - δ < τ → (4 : ℝ) ^ (-(1 - (Fintype.card ι : ℝ) / q)) < τ →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -599,29 +573,29 @@ theorem exists_ae_value_le_pow_mul_add_of_mul_measureReal_le_measureReal_ball_di
         W1p.value u x ≤ τ ^ j * (M + C * R ^ (1 - (Fintype.card ι : ℝ) / q) *
           (eLpNorm F q (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
             ball x₀ R))).toReal / lam) := by
-  obtain ⟨δ, K, hδ0, hδ1, hK, hred⟩ :=
+  obtain ⟨δ, hδ0, hδ1, hred⟩ :=
     exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff_divergence
-      (mu := mu) (lam := lam) (Lam := Lam) hθ hq hqn
+      (mu := mu) (lam := lam) (Lam := Lam) hθ
+  refine ⟨δ, hδ0, hδ1, fun {q} hq hqn {τ} hτδ hτγ => ?_⟩
+  obtain ⟨K, hK, hred⟩ := hred hq hqn
   set γ : ℝ := 1 - (Fintype.card ι : ℝ) / q
-  have hγ : 0 < γ := by
-    have : (Fintype.card ι : ℝ) / q < 1 := (div_lt_one (by positivity)).2 hqn
-    simp only [γ]
-    linarith
-  set τ : ℝ := max (1 - δ / 2) ((4 : ℝ) ^ (-γ))
-  have hτ1 : τ < 1 := max_lt (by linarith) (Real.rpow_lt_one_of_one_lt_of_neg (by norm_num)
-    (by linarith))
-  have hτ0 : 0 < τ := lt_max_of_lt_left (by linarith)
-  refine ⟨τ, 2 * K / δ, hτ0, hτ1, by positivity, ?_⟩
-  intro Omega a F u x₀ R M h ha hF hb hu hR hM hle hext j
-  have hc : δ * (2 * K / δ) = 2 * K := by field_simp
+  have hγ : 0 < γ := sub_pos.2 ((div_lt_one (by positivity)).2 hqn)
+  -- The ratio `τ` lies strictly above `q₁ = max (1 - δ) 4^(-γ)`.
+  set q₁ : ℝ := max (1 - δ) ((4 : ℝ) ^ (-γ))
+  have hq₁τ : q₁ < τ := max_lt hτδ hτγ
+  have hq₁0 : 0 ≤ q₁ := le_max_of_le_left (by linarith)
+  refine ⟨K / (τ - q₁), div_pos hK (sub_pos.2 hq₁τ),
+    fun {Omega a F u x₀ R M} h ha hF hb hu hR hM hle hext j => ?_⟩
+  have hlam := h.pos
+  set N : ℝ := (eLpNorm F q (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
+    ball x₀ R))).toReal
+  have hE : 0 ≤ K * R ^ γ * N / lam := by positivity
+  rw [show K / (τ - q₁) * R ^ γ * N / lam = K * R ^ γ * N / lam / (τ - q₁) by ring]
   induction j with
   | zero =>
-    have hlam := h.pos
-    have hA : 0 ≤ 2 * K / δ * R ^ γ * (eLpNorm F q (mu.restrict
-        ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ R))).toReal / lam := by positivity
     simp only [pow_zero, div_one, one_mul]
     filter_upwards [hle] with x hx
-    linarith
+    linarith [div_nonneg hE (sub_nonneg.2 hq₁τ.le)]
   | succ j ih =>
     -- One reduction step from `B(x₀, 2r)` to `B(x₀, r / 2)`, with `2r = R / 4ʲ`.
     set r := R / 4 ^ j / 2 with hr_def
@@ -638,13 +612,16 @@ theorem exists_ae_value_le_pow_mul_add_of_mul_measureReal_le_measureReal_ball_di
       (fun v hv hvS => hu v hv (by
         filter_upwards [hvS] with x hx hxR using hx fun hx2 => hxR (ball_subset_ball hrR hx2)))
       hr ih (hext r hr (by linarith))).mono fun x hx => hx.trans ?_
-    -- The datum term on `B(x₀, 2r)` is at most `τʲ` times the one on `B(x₀, R)`.
-    have hrγ := div_pow_div_two_rpow_le (τ := τ) hR hγ (le_max_right _ _) j
+    refine one_sub_mul_pow_mul_add_le_pow_succ_mul j (le_max_left _ _) hq₁0 hq₁τ hM hE ?_
+    -- The datum term on `B(x₀, 2r)` is at most `q₁ʲ` times the one on `B(x₀, R)`.
+    have hrγ := div_pow_div_two_rpow_le (τ := q₁) hR hγ (le_max_right _ _) j
     rw [← hr_def] at hrγ
-    exact one_sub_mul_add_mul_rpow_le_pow_succ_mul hδ0 (le_max_left _ _)
-      (hτ0.le) hc (by positivity) hK.le hM h.pos (by positivity) ENNReal.toReal_nonneg
-      (ENNReal.toReal_mono hF.eLpNorm_ne_top
-        (eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl))) hrγ
+    calc K * r ^ γ * (eLpNorm F q (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
+          ball x₀ (2 * r)))).toReal / lam ≤ K * (q₁ ^ j * R ^ γ) * N / lam := by
+          gcongr
+          exact ENNReal.toReal_mono hF.eLpNorm_ne_top
+            (eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl))
+      _ = q₁ ^ j * (K * R ^ γ * N / lam) := by ring
 
 /-- From the dyadic radii to all radii: if `R / ρ < 4^(j + 1)`, then
 `(4^(-α))ʲ ≤ 4^α (ρ / R)^α`. -/
@@ -664,20 +641,22 @@ private theorem inv_rpow_pow_le_rpow_mul_div_rpow {α ρ R : ℝ} (hα : 0 ≤ �
     ((4 : ℝ) ^ j) ^ α by ring]
 
 /-- **Power decay at the boundary with a divergence datum (De Giorgi).** Let `n ≥ 1` be the
-dimension, fix a proportion `θ > 0` and an exponent `q > 2` with `q > n`. There are `α > 0` and
-`C > 0`, depending only on `λ`, `Λ`, `θ`, `q`, the dimension and the normalization of `mu`, such
-that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
-`λ, Λ`, and let `u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ ∂ᵢFⁱ` in `Ω ∩ B(x₀, R)`,
-tested against the nonnegative `v ∈ H¹₀(Ω)` vanishing off `B(x₀, R)`, with `u⁺ ∈ H¹₀(Ω)` and
-`F ∈ L^q(Ω ∩ B(x₀, R); ℝⁿ)`. If `u ≤ M` almost everywhere on `Ω ∩ B(x₀, R)`, `M ≥ 0`, and the
-complement of `Ω` fills the proportion `θ` of every ball `B(x₀, r)`, `0 < r ≤ R`, then for
-`0 < ρ ≤ R`, almost everywhere on `Ω ∩ B(x₀, ρ)`,
+dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending only on `λ`, `Λ`,
+`θ`, the dimension and the normalization of `mu`, with the following property. Let `q > 2` with
+`q > n`, and let `0 < α < α₀` with `α < 1 - n/q`. There is `C > 0`, depending only on these
+quantities, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω`
+with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ ∂ᵢFⁱ` in
+`Ω ∩ B(x₀, R)`, tested against the nonnegative `v ∈ H¹₀(Ω)` vanishing off `B(x₀, R)`, with
+`u⁺ ∈ H¹₀(Ω)` and `F ∈ L^q(Ω ∩ B(x₀, R); ℝⁿ)`. If `u ≤ M` almost everywhere on
+`Ω ∩ B(x₀, R)`, `M ≥ 0`, and the complement of `Ω` fills the proportion `θ` of every ball
+`B(x₀, r)`, `0 < r ≤ R`, then for `0 < ρ ≤ R`, almost everywhere on `Ω ∩ B(x₀, ρ)`,
 
 `u ≤ C (ρ / R)^α (M + R^(1 - n/q) ‖F‖_{L^q(Ω ∩ B(x₀, R))} / λ)`. -/
 theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff_divergence
-    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) {q : ℝ≥0} (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ α C : ℝ, 0 < α ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ}, 0 < α →
+    α < α₀ → α < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M ρ : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -698,14 +677,17 @@ theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ba
         W1p.value u x ≤ C * (ρ / R) ^ α * (M + R ^ (1 - (Fintype.card ι : ℝ) / q) *
           (eLpNorm F q (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
             ball x₀ R))).toReal / lam) := by
-  obtain ⟨τ, c, hτ0, hτ1, hc, hdisc⟩ :=
+  obtain ⟨δ, hδ0, hδ1, hdisc⟩ :=
     exists_ae_value_le_pow_mul_add_of_mul_measureReal_le_measureReal_ball_diff_divergence
-      (mu := mu) (lam := lam) (Lam := Lam) hθ hq hqn
-  set α : ℝ := -Real.logb 4 τ
-  have hα : 0 < α := neg_pos.2 (Real.logb_neg (by norm_num) hτ0 hτ1)
-  have hτα : τ = ((4 : ℝ) ^ α)⁻¹ := by
-    rw [← Real.rpow_neg (by norm_num), neg_neg, Real.rpow_logb (by norm_num) (by norm_num) hτ0]
-  refine ⟨α, 4 ^ α * max 1 c, hα, by positivity, ?_⟩
+      (mu := mu) (lam := lam) (Lam := Lam) hθ
+  have h1δ : 0 < 1 - δ := sub_pos.2 hδ1
+  refine ⟨Real.logb 4 (1 - δ)⁻¹, Real.logb_pos (by norm_num) ((one_lt_inv₀ h1δ).2 (by linarith)),
+    fun {q} hq hqn {α} hα hαδ hαγ => ?_⟩
+  -- The ratio `τ = 4^(-α)` lies above `1 - δ` and `4^(-(1 - n/q))`.
+  set τ : ℝ := ((4 : ℝ) ^ α)⁻¹ with hτα
+  obtain ⟨hτδ, hτγ⟩ := max_lt_iff.1 (max_one_sub_inv_rpow_lt_inv_rpow (by norm_num) h1δ hαδ hαγ)
+  obtain ⟨c, hc, hdisc⟩ := hdisc hq hqn hτδ (by rwa [Real.rpow_neg (by norm_num)])
+  refine ⟨4 ^ α * max 1 c, by positivity, ?_⟩
   intro Omega a F u x₀ R M ρ h ha hF hb hu hR hM hle hext hρ hρR
   have hlam : 0 < lam := h.pos
   obtain ⟨j, hj1, hj2⟩ := exists_nat_pow_near ((one_le_div hρ).2 hρR) (by norm_num : (1 : ℝ) < 4)
@@ -728,21 +710,23 @@ theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ba
     _ = _ := by simp only [A]; ring
 
 /-- **Power decay of weak solutions at the boundary with a divergence datum (De Giorgi).** Let
-`n ≥ 1` be the dimension, fix a proportion `θ > 0` and an exponent `q > 2` with `q > n`. There
-are `α > 0` and `C > 0`, depending only on `λ`, `Λ`, `θ`, `q`, the dimension and the normalization
-of `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with
-constants `λ, Λ`, and let `u ∈ H¹₀(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in
-`Ω ∩ B(x₀, R)`, that is `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` vanishing off `B(x₀, R)`,
-with `F ∈ L^q(Ω ∩ B(x₀, R); ℝⁿ)`. If `|u| ≤ M` almost everywhere on `Ω ∩ B(x₀, R)` and the
-complement of `Ω` fills the proportion `θ` of every ball `B(x₀, r)`, `0 < r ≤ R`, then for
-`0 < ρ ≤ R`, almost everywhere on `Ω ∩ B(x₀, ρ)`,
+`n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending
+only on `λ`, `Λ`, `θ`, the dimension and the normalization of `mu`, with the following property.
+Let `q > 2` with `q > n`, and let `0 < α < α₀` with `α < 1 - n/q`. There is `C > 0`, depending
+only on these quantities, such that the following holds. Let `a` be measurable and uniformly
+elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹₀(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω ∩ B(x₀, R)`, that is `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
+`v ∈ H¹₀(Ω)` vanishing off `B(x₀, R)`, with `F ∈ L^q(Ω ∩ B(x₀, R); ℝⁿ)`. If `|u| ≤ M` almost
+everywhere on `Ω ∩ B(x₀, R)` and the complement of `Ω` fills the proportion `θ` of every ball
+`B(x₀, r)`, `0 < r ≤ R`, then for `0 < ρ ≤ R`, almost everywhere on `Ω ∩ B(x₀, ρ)`,
 
 `|u| ≤ C (ρ / R)^α (M + R^(1 - n/q) ‖F‖_{L^q(Ω ∩ B(x₀, R))} / λ)`. -/
 theorem
     exists_ae_abs_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff_divergence
-    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) {q : ℝ≥0} (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ α C : ℝ, 0 < α ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ}, 0 < α →
+    α < α₀ → α < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M ρ : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -763,10 +747,12 @@ theorem
         |W1p.value u x| ≤ C * (ρ / R) ^ α * (M + R ^ (1 - (Fintype.card ι : ℝ) / q) *
           (eLpNorm F q (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
             ball x₀ R))).toReal / lam) := by
-  obtain ⟨α, C, hα, hC, hdecay⟩ :=
+  obtain ⟨α₀, hα₀, hdecay⟩ :=
     exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff_divergence
-      (mu := mu) (lam := lam) (Lam := Lam) hθ hq hqn
-  refine ⟨α, C, hα, hC, ?_⟩
+      (mu := mu) (lam := lam) (Lam := Lam) hθ
+  refine ⟨α₀, hα₀, fun {q} hq hqn {α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, hdecay⟩ := hdecay hq hqn hα hαα₀ hαγ
+  refine ⟨C, hC, ?_⟩
   intro Omega a F u x₀ R M ρ h ha hF hu0 hu hR hle hext hρ hρR
   have hsub : (Omega : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ ρ ⊆
       (Omega : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ R :=

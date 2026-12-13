@@ -31,6 +31,10 @@ No finiteness, freeness or self-injectivity assumption is needed.
   `((R ⧸ J) →ₗ[R] M) ≃ₗ[R] torsionBySet R M J`, given by evaluation at `1`.
 * `Ideal.linearMapEquivLinearMapTorsionBySet`: the general torsion-valued comparison for
   maps out of an arbitrary `R ⧸ I`-module, compatible with evaluation and precomposition.
+* `Ideal.linearMapEquivLinearMapQuotient`, `Ideal.linearEquivEquivLinearEquivQuotient`: for a
+  two-sided ideal `I` of an arbitrary ring `R` and two `R ⧸ I`-modules, `R`-linear maps
+  (equivalences) and `R ⧸ I`-linear maps (equivalences) are the same, with inverse
+  `restrictScalars R`; hence `TauCeti.nonempty_linearEquiv_iff_of_isScalarTower_quotient`.
 -/
 
 public section
@@ -141,5 +145,85 @@ theorem linearMapEquivLinearMapTorsionBySet_comp {P : Type*} [AddCommMonoid P] [
   rfl
 
 end QuotientModule
+
+section NoncommQuotientModule
+
+variable {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided]
+  (M N : Type*) [AddCommMonoid M] [Module R M] [Module (R ⧸ I) M] [IsScalarTower R (R ⧸ I) M]
+  [AddCommMonoid N] [Module R N] [Module (R ⧸ I) N] [IsScalarTower R (R ⧸ I) N]
+
+variable {I M} in
+/-- On an `R ⧸ I`-module, `Ideal.Quotient.mk I a` acts as `a`. -/
+@[simp]
+theorem _root_.TauCeti.quotient_mk_smul_of_isScalarTower (a : R) (x : M) :
+    Ideal.Quotient.mk I a • x = a • x := by
+  -- The `R`-action on `R ⧸ I` is the `Submodule.Quotient` one, where `a • 1` is computed.
+  have h : a • (1 : R ⧸ I) = Ideal.Quotient.mk I a := by
+    simpa using (Submodule.Quotient.mk_smul I a (1 : R)).symm
+  rw [← h, smul_one_smul]
+
+/-- `R`-linear maps between `R ⧸ I`-modules are `R ⧸ I`-linear: the bijection
+`(M →ₗ[R] N) ≃ (M →ₗ[R ⧸ I] N)`, with inverse `restrictScalars R`. -/
+def linearMapEquivLinearMapQuotient : (M →ₗ[R] N) ≃ (M →ₗ[R ⧸ I] N) where
+  toFun f :=
+    { toFun := f
+      map_add' := f.map_add
+      map_smul' q x := by
+        obtain ⟨a, rfl⟩ := Quotient.mk_surjective q
+        rw [RingHom.id_apply, TauCeti.quotient_mk_smul_of_isScalarTower,
+          TauCeti.quotient_mk_smul_of_isScalarTower, f.map_smul] }
+  invFun g := g.restrictScalars R
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+variable {M N}
+
+/-- The comparison does not change the underlying function. -/
+@[simp]
+theorem linearMapEquivLinearMapQuotient_apply (f : M →ₗ[R] N) (x : M) :
+    I.linearMapEquivLinearMapQuotient M N f x = f x :=
+  (rfl)
+
+/-- The inverse comparison is restriction of scalars to `R`. -/
+@[simp]
+theorem linearMapEquivLinearMapQuotient_symm_apply (g : M →ₗ[R ⧸ I] N) :
+    (I.linearMapEquivLinearMapQuotient M N).symm g = g.restrictScalars R :=
+  (rfl)
+
+variable (M N)
+
+/-- `R`-linear equivalences between `R ⧸ I`-modules are `R ⧸ I`-linear: the bijection
+`(M ≃ₗ[R] N) ≃ (M ≃ₗ[R ⧸ I] N)`, with inverse `restrictScalars R`. -/
+def linearEquivEquivLinearEquivQuotient : (M ≃ₗ[R] N) ≃ (M ≃ₗ[R ⧸ I] N) where
+  toFun e :=
+    { I.linearMapEquivLinearMapQuotient M N e.toLinearMap with
+      invFun := e.symm
+      left_inv := e.left_inv
+      right_inv := e.right_inv }
+  invFun e := e.restrictScalars R
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+variable {M N}
+
+/-- The comparison does not change the underlying function. -/
+@[simp]
+theorem linearEquivEquivLinearEquivQuotient_apply (e : M ≃ₗ[R] N) (x : M) :
+    I.linearEquivEquivLinearEquivQuotient M N e x = e x :=
+  (rfl)
+
+/-- The inverse comparison is restriction of scalars to `R`. -/
+@[simp]
+theorem linearEquivEquivLinearEquivQuotient_symm_apply (e : M ≃ₗ[R ⧸ I] N) :
+    (I.linearEquivEquivLinearEquivQuotient M N).symm e = e.restrictScalars R :=
+  (rfl)
+
+variable {I} in
+/-- **Isomorphism over `R` and over `R ⧸ I` agree** for `R ⧸ I`-modules. -/
+theorem _root_.TauCeti.nonempty_linearEquiv_iff_of_isScalarTower_quotient :
+    Nonempty (M ≃ₗ[R] N) ↔ Nonempty (M ≃ₗ[R ⧸ I] N) :=
+  (I.linearEquivEquivLinearEquivQuotient M N).nonempty_congr
+
+end NoncommQuotientModule
 
 end Ideal

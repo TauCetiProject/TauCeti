@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.FormalGroup.ZSMul
+import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 
 /-!
@@ -44,6 +45,7 @@ coefficient), and neither is additivity in `a`; both are part of the definition.
   additive; consequently `[0] = 0` (`TauCeti.FormalModule.act_zero`), `[-a]` is the formal inverse
   of `[a]` (`TauCeti.FormalModule.act_neg`), and the integers act by integer multiplication
   (`TauCeti.FormalModule.act_intCast`).
+* `TauCeti.FormalModule.exists_act_sub_act_eq_mul`: `[a] - [b]` is `[a - b]` times a unit.
 
 ## References
 
@@ -148,6 +150,20 @@ end Points
 
 /-! ### Series identities -/
 
+/-- `[a b] = [a] ∘ [b]` as power series: `[a b](X) = [a]([b](X))`. -/
+theorem act_mul_toPowerSeries (a b : A) :
+    (ρ.act (a * b)).toPowerSeries = (ρ.act a).toPowerSeries.subst (ρ.act b).toPowerSeries := by
+  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries]
+
+/-- If `a` divides `b`, the action series `[a]` divides `[b]`: `[c a] = [c]([a])`, and `[c]` has
+zero constant coefficient. -/
+theorem act_dvd_act_of_dvd {a b : A} (h : a ∣ b) :
+    (ρ.act a).toPowerSeries ∣ (ρ.act b).toPowerSeries := by
+  obtain ⟨c, rfl⟩ := h
+  rw [mul_comm, act_mul_toPowerSeries]
+  exact PowerSeries.dvd_subst_of_constantCoeff_eq_zero (ρ.act a).hasSubst
+    (ρ.act c).zero_constantCoeff
+
 /-- `[0] = 0`. -/
 @[simp]
 theorem act_zero : (ρ.act 0).toPowerSeries = 0 := by
@@ -172,6 +188,16 @@ theorem act_intCast (n : ℤ) : (ρ.act n).toPowerSeries = F.zsmulSeries n := by
 @[simp]
 theorem act_natCast (n : ℕ) : (ρ.act n).toPowerSeries = F.nsmulSeries n := by
   simpa using ρ.act_intCast n
+
+/-- `[a] - [b]` is `[a - b]` times a unit: since `F(x, y) - y` is `x` times a unit and
+`[a] = F([a - b], [b])`. -/
+theorem exists_act_sub_act_eq_mul (a b : A) :
+    ∃ u : PowerSeries R, IsUnit u ∧
+      (ρ.act a).toPowerSeries - (ρ.act b).toPowerSeries = (ρ.act (a - b)).toPowerSeries * u := by
+  obtain ⟨u, hu, h⟩ := F.exists_subst_sub_eq_mul (ρ.act (a - b)).zero_constantCoeff
+    (ρ.act b).zero_constantCoeff
+  refine ⟨u, MvPowerSeries.isUnit_iff_constantCoeff.mpr (by simp [hu]), ?_⟩
+  rw [← h, ← ρ.act_add, sub_add_cancel]
 
 /-- `[-1]` is the formal inverse. -/
 @[simp]
@@ -218,6 +244,13 @@ structure Hom (ρ : FormalModule A F) (ρ' : FormalModule A G) extends FormalGro
 namespace Hom
 
 variable {ρ} {ρ' : FormalModule A G} {ρ'' : FormalModule A H}
+
+/-- `f ∘ [a] = [a] ∘ f` as power series: `f([a](X)) = [a](f(X))`. -/
+theorem comp_act_toPowerSeries (f : Hom ρ ρ') (a : A) :
+    f.toPowerSeries.subst (ρ.act a).toPowerSeries =
+      (ρ'.act a).toPowerSeries.subst f.toPowerSeries := by
+  simpa only [FormalGroupHom.comp_toPowerSeries] using
+    congrArg FormalGroupHom.toPowerSeries (f.comp_act a)
 
 /-- The identity homomorphism of a formal module. -/
 def id (ρ : FormalModule A F) : Hom ρ ρ where
@@ -448,6 +481,25 @@ def conjInvHom : Hom (ρ.conj e) ρ where
 
 @[simp]
 theorem conjInvHom_toFormalGroupHom : (ρ.conjInvHom e).toFormalGroupHom = e.invHom := (rfl)
+
+/-- The inverse of an isomorphism intertwining two scalar actions also intertwines them. -/
+theorem comp_act_symm {τ : FormalModule A G}
+    (he : ∀ a, e.toHom.comp (ρ.act a) = (τ.act a).comp e.toHom) :
+    ∀ a, e.symm.toHom.comp (τ.act a) = (ρ.act a).comp e.symm.toHom := by
+  have hτ := (ρ.eq_conj_iff e τ).mpr he
+  subst τ
+  simpa only [FormalGroupIso.symm_toHom, conjInvHom_toFormalGroupHom] using
+    (ρ.conjInvHom e).comp_act
+
+/-- Composing isomorphisms that intertwine scalar actions preserves intertwining. -/
+theorem comp_act_trans {H : FormalGroup R} {τ : FormalModule A G} {υ : FormalModule A H}
+    (g : FormalGroupIso G H)
+    (he : ∀ a, e.toHom.comp (ρ.act a) = (τ.act a).comp e.toHom)
+    (hg : ∀ a, g.toHom.comp (τ.act a) = (υ.act a).comp g.toHom) :
+    ∀ a, (e.trans g).toHom.comp (ρ.act a) = (υ.act a).comp (e.trans g).toHom := by
+  let f : ρ.Hom τ := ⟨e.toHom, he⟩
+  let k : τ.Hom υ := ⟨g.toHom, hg⟩
+  simpa only [FormalGroupIso.trans_toHom, Hom.comp_toFormalGroupHom] using (k.comp f).comp_act
 
 /-- Transport along the identity isomorphism does nothing. -/
 @[simp]

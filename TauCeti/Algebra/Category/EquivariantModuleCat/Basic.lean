@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.End
-public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
+public import Mathlib.CategoryTheory.Adjunction.Basic
+public import TauCeti.Algebra.SkewMonoidAlgebra.Action
 
 /-!
 # Equivariant modules and modules over the skew monoid algebra
@@ -37,8 +38,8 @@ and `k[Γ]`-modules, `Rep.equivalenceModuleMonoidAlgebra`.
 ## Main definitions
 
 * `TauCeti.EquivariantModuleCat A Γ`: the category of `Γ`-equivariant `A`-modules.
-* `TauCeti.EquivariantModuleCat.toEnd`: the action of `A ⋊ Γ` on an equivariant module, and the
-  resulting `Module (SkewMonoidAlgebra A Γ)` instance.
+* The `Module (SkewMonoidAlgebra A Γ)` instance on an equivariant module, through the action
+  `SkewMonoidAlgebra.toAddMonoidEnd` of `A ⋊ Γ`.
 * `TauCeti.EquivariantModuleCat.ofModule`: a module over `A ⋊ Γ` as an equivariant module, with
   `TauCeti.EquivariantModuleCat.ofModuleAddEquiv` its identification with the module.
 * `TauCeti.EquivariantModuleCat.toModuleSkewMonoidAlgebra`: the functor to modules over `A ⋊ Γ`.
@@ -159,39 +160,20 @@ theorem isoMk_inv_hom {X Y : EquivariantModuleCat.{v} A Γ} (e : X ≃ₗ[A] Y)
 
 /-! ### Equivariant modules as modules over the skew monoid algebra -/
 
-/-- The equivariance condition as the commutation hypothesis of
-`SkewMonoidAlgebra.liftNCRingHom`. -/
-private theorem toAddMonoidEnd_comm (X : EquivariantModuleCat.{v} A Γ) (a : A) (g : Γ) :
-    Module.toAddMonoidEnd A X (g • a) * DistribMulAction.toAddMonoidEnd Γ X g =
-      DistribMulAction.toAddMonoidEnd Γ X g * Module.toAddMonoidEnd A X a :=
-  AddMonoid.End.ext _ fun x ↦ (smul_distrib_smul g a x).symm
-
-/-- The action of the skew monoid algebra `A ⋊ Γ` on an equivariant module `X`, as a ring
-homomorphism to the additive endomorphisms of `X`: `single g a` acts by `x ↦ a • g • x`. -/
-def toEnd (X : EquivariantModuleCat.{v} A Γ) : SkewMonoidAlgebra A Γ →+* AddMonoid.End X :=
-  SkewMonoidAlgebra.liftNCRingHom (Module.toAddMonoidEnd A X)
-    (DistribMulAction.toAddMonoidEnd Γ X) (toAddMonoidEnd_comm X _ _)
-
-@[simp]
-theorem toEnd_single (X : EquivariantModuleCat.{v} A Γ) (g : Γ) (a : A) (x : X) :
-    X.toEnd (SkewMonoidAlgebra.single g a) x = a • g • x := by
-  rw [toEnd, SkewMonoidAlgebra.liftNCRingHom_single, AddMonoid.End.coe_mul, Function.comp_apply]
-  exact Module.toAddMonoidEnd_apply_apply A _ a (g • x)
-
 /-- An equivariant module is a left module over the skew monoid algebra `A ⋊ Γ`, with
 `single g a • x = a • g • x` (`TauCeti.EquivariantModuleCat.single_smul`). -/
 instance (X : EquivariantModuleCat.{v} A Γ) : Module (SkewMonoidAlgebra A Γ) X :=
-  Module.compHom X X.toEnd
+  Module.compHom X (SkewMonoidAlgebra.toAddMonoidEnd X)
 
 theorem smul_def (X : EquivariantModuleCat.{v} A Γ) (f : SkewMonoidAlgebra A Γ) (x : X) :
-    f • x = X.toEnd f x :=
+    f • x = SkewMonoidAlgebra.toAddMonoidEnd X f x :=
   (rfl)
 
 /-- The action of `single g a` on an equivariant module is `x ↦ a • g • x`. -/
 @[simp]
 theorem single_smul (X : EquivariantModuleCat.{v} A Γ) (g : Γ) (a : A) (x : X) :
     SkewMonoidAlgebra.single g a • x = a • g • x := by
-  rw [smul_def, toEnd_single]
+  rw [smul_def, SkewMonoidAlgebra.toAddMonoidEnd_single]
 
 /-- The action of `A` on an equivariant module factors through `A ⋊ Γ`. -/
 instance (X : EquivariantModuleCat.{v} A Γ) : IsScalarTower A (SkewMonoidAlgebra A Γ) X where
@@ -373,6 +355,24 @@ theorem equivalenceModuleSkewMonoidAlgebra_functor :
 @[simp]
 theorem equivalenceModuleSkewMonoidAlgebra_inverse :
     (equivalenceModuleSkewMonoidAlgebra.{v} A Γ).inverse = ofModuleSkewMonoidAlgebra A Γ :=
+  (rfl)
+
+variable (A Γ) in
+/-- The skew monoid algebra comparison as an adjunction between the named functors. -/
+def adjunctionModuleSkewMonoidAlgebra :
+    toModuleSkewMonoidAlgebra.{v} A Γ ⊣ ofModuleSkewMonoidAlgebra.{v} A Γ :=
+  (equivalenceModuleSkewMonoidAlgebra A Γ).toAdjunction
+
+/-- The adjunction unit at an equivariant module is the canonical round-trip comparison. -/
+@[simp] theorem adjunctionModuleSkewMonoidAlgebra_unit_app
+    (X : EquivariantModuleCat.{v} A Γ) :
+    (adjunctionModuleSkewMonoidAlgebra A Γ).unit.app X = (unitIso X).hom :=
+  (rfl)
+
+/-- The adjunction counit at a skew monoid algebra module is the canonical round-trip comparison. -/
+@[simp] theorem adjunctionModuleSkewMonoidAlgebra_counit_app
+    (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+    (adjunctionModuleSkewMonoidAlgebra A Γ).counit.app M = (counitIso M).hom :=
   (rfl)
 
 instance : (toModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence :=

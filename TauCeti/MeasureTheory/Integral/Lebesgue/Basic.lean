@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
 # Additional lemmas for the lower Lebesgue integral
@@ -28,6 +30,10 @@ and `MeasureTheory.setLIntegral_congr_fun₀`). It also records the matching upp
   `TauCeti.mul_measure_le_setLIntegral_ae₀`.
 * `TauCeti.setLIntegral_le_of_measure_le_of_forall_mul_le`: if `μ t ≤ m` and `f x * m ≤ w` for
   every `x ∈ t`, then `∫⁻ x in t, f x ∂μ ≤ w`.
+* `TauCeti.eq_of_forall_mul_eq_mul_of_lintegral_eq`: two proportional `ℝ≥0`-valued functions
+  with the same nonzero finite Lebesgue integral are equal.
+* `TauCeti.lintegral_div_const_rpow`: dividing by a constant `t ≠ 0` scales the integral of a
+  `p`-th power, `p ≥ 0`, by `t⁻ᵖ`: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ`.
 -/
 
 public section
@@ -35,7 +41,7 @@ public section
 namespace TauCeti
 
 open Filter MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
@@ -83,5 +89,30 @@ theorem setLIntegral_le_of_measure_le_of_forall_mul_le {f : α → ℝ≥0∞} {
     _ = w / m * μ t := setLIntegral_const t _
     _ ≤ m * (w / m) := by rw [mul_comm]; gcongr
     _ ≤ w := ENNReal.mul_div_le
+
+/-- Two functions `f g : α → ℝ≥0` with `g x * f y = f x * g y` for every `x`, where `f y ≠ 0`
+(so `g` is a constant multiple of `f`), and with the same nonzero finite Lebesgue integral, are
+equal. -/
+theorem eq_of_forall_mul_eq_mul_of_lintegral_eq {f g : α → ℝ≥0} {y : α}
+    (hy : f y ≠ 0) (hprop : ∀ x, g x * f y = f x * g y)
+    (hmass : ∫⁻ x, (f x : ℝ≥0∞) ∂μ = ∫⁻ x, (g x : ℝ≥0∞) ∂μ)
+    (hmass₀ : ∫⁻ x, (f x : ℝ≥0∞) ∂μ ≠ 0) (hmass₁ : ∫⁻ x, (f x : ℝ≥0∞) ∂μ ≠ ∞) : f = g := by
+  set c : ℝ≥0 := g y / f y
+  have hc (x : α) : g x = c * f x := by
+    rw [div_mul_eq_mul_div, eq_div_iff hy, hprop, mul_comm]
+  have hint : ∫⁻ x, (g x : ℝ≥0∞) ∂μ = c * ∫⁻ x, (f x : ℝ≥0∞) ∂μ := by
+    simp only [hc, ENNReal.coe_mul]
+    exact lintegral_const_mul' _ _ ENNReal.coe_ne_top
+  have hc1 : (c : ℝ≥0∞) = 1 := by
+    refine (ENNReal.mul_left_inj hmass₀ hmass₁).mp ?_
+    rw [one_mul, ← hint, ← hmass]
+  funext x
+  rw [hc x, ENNReal.coe_eq_one.mp hc1, one_mul]
+
+/-- Dividing by a constant: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ` for `t ≠ 0` and `p ≥ 0`. -/
+theorem lintegral_div_const_rpow (h : α → ℝ≥0∞) {t : ℝ≥0∞} (ht : t ≠ 0) {p : ℝ} (hp : 0 ≤ p) :
+    ∫⁻ x, (h x / t) ^ p ∂μ = (t ^ p)⁻¹ * ∫⁻ x, h x ^ p ∂μ := by
+  simp_rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hp, ENNReal.inv_rpow]
+  rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity)), mul_comm]
 
 end TauCeti

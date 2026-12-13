@@ -10,11 +10,14 @@ public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.MonoCoprod
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.Yoneda
+
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Finitely presented functors
@@ -419,6 +422,10 @@ instance : (isFinitelyPresentedFunctor C).IsClosedUnderBinaryProducts where
 instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteCoproducts := .mk'
 
 instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteProducts := .mk'
+
+/-- Finitely presented functors are closed under finite colimits. -/
+instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteColimits :=
+  (isFinitelyPresentedFunctor C).isClosedUnderFiniteColimits_of_isClosedUnderCokernels
 
 end TauCeti
 

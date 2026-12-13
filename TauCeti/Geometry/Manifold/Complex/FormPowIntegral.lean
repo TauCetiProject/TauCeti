@@ -42,6 +42,8 @@ opposite orientation would make it negative.
 
 * `TauCeti.SmoothTwoForm.Tames.wedgePow_apply_pos`: a taming `κ` has `κ^n` positive on positively
   oriented tangent bases.
+* `TauCeti.SmoothTwoForm.Tames.wedgePow_apply_ne_zero`: a taming `κ` has `κ^n` nonzero at every
+  point.
 * `TauCeti.formPowIntegral_zero`, `TauCeti.formPowIntegral_const_mul`,
   `TauCeti.formPowIntegral_neg`, `TauCeti.formPowIntegral_add`, `TauCeti.formPowIntegral_sub`:
   linearity in `g`, additivity on continuous `g` on a compact manifold.
@@ -87,7 +89,7 @@ theorem Tames.wedgePow_apply_pos {κ : SmoothTwoForm 𝓘(ℝ, E) X}
       IsNondegenerate.orientationAt_orientation, IsNondegenerate.orientationAt_volumeOrientation]
   have hpos := (hn.orientation_eq_orientationAt_volumeOrientation_iff hk b).1 (hb.trans ho)
   rw [wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   positivity
 
 /-- A Hermitian metric, a two-form compatible with the complex structure, has top power `κ^n`
@@ -98,6 +100,24 @@ theorem Compatible.wedgePow_apply_pos {κ : SmoothTwoForm 𝓘(ℝ, E) X}
     (hb : b.orientation = (complexManifoldOrientation E X).orientationAt x) :
     0 < (SmoothForm.wedgePow κ (finrank ℂ E)).val x b :=
   hκ.tames.wedgePow_apply_pos b hb
+
+/-- **The top power of a taming form vanishes nowhere.** If a smooth two-form `κ` on a complex
+manifold tames its complex structure, then at every point its top power `κ^n`,
+`n = finrank ℂ E`, is a nonzero alternating form. -/
+theorem Tames.wedgePow_apply_ne_zero {κ : SmoothTwoForm 𝓘(ℝ, E) X}
+    (hκ : κ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E X)) (x : X) :
+    (κ.val x).wedgePow (finrank ℂ E) ≠ 0 := by
+  rw [← SmoothForm.wedgePow_apply, wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul,
+    Pi.smul_apply]
+  exact smul_ne_zero (by positivity)
+    (hκ.isNondegenerate.volumeForm_apply_ne_zero (finrank_real_of_complex E) x)
+
+/-- A Hermitian metric, a two-form compatible with the complex structure, has top power `κ^n`
+nonzero at every point. -/
+theorem Compatible.wedgePow_apply_ne_zero {κ : SmoothTwoForm 𝓘(ℝ, E) X}
+    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) (x : X) :
+    (κ.val x).wedgePow (finrank ℂ E) ≠ 0 :=
+  hκ.tames.wedgePow_apply_ne_zero x
 
 end SmoothTwoForm
 
@@ -191,9 +211,9 @@ theorem Tames.formPowIntegral_pos [CompactSpace X]
     ((SmoothForm.wedgePow κ (finrank ℂ E)).isSmoothForm.fun_smul_of_continuous hg)
     (isClosed_tsupport _).isCompact
     (fun x c hc ↦ ?_) ⟨x₀, b, hb, ?_⟩
-  · rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  · rw [_root_.smul_apply, smul_eq_mul]
     exact mul_nonneg (hg0 x) (hκ.wedgePow_apply_pos c hc).le
-  · rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  · rw [_root_.smul_apply, smul_eq_mul]
     exact mul_pos hx₀ (hκ.wedgePow_apply_pos b hb)
 
 /-- **The volume is positive**: on a nonempty compact complex manifold of positive dimension, a

@@ -198,7 +198,7 @@ theorem isOpen_iff_forall_mem_spaAnalytic_not_le_supp {Bplus : Subring B}
   by_contra h𝔞
   obtain ⟨Q⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
   rw [Q.isOpen_iff_le_radical, Q.extendedIdealOfDefinition_def, Ideal.map_le_iff_le_comap,
-    IsConcreteLE.not_le_iff_exists] at h𝔞
+    not_le_iff_exists_mem_notMem] at h𝔞
   obtain ⟨t, ht, ht𝔞⟩ := h𝔞
   rw [Ideal.mem_comap, Ideal.radical_eq_sInf, Submodule.mem_sInf] at ht𝔞
   push Not at ht𝔞

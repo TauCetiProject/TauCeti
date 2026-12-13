@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Closure
+public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.DegreeSum
 
 /-!
@@ -19,6 +20,7 @@ until no such pair is left; the result does not depend on the order of the addit
 Bondy–Chvátal lemma `SimpleGraph.isHamiltonian_sup_edge_iff`, no addition changes whether the
 graph is Hamiltonian, so a graph is Hamiltonian if and only if its closure is. The theorems of Ore
 and Dirac follow, because under their degree conditions the closure is the complete graph.
+Adjoining a universal vertex then gives the Hamiltonian path version of Ore’s theorem.
 
 ## Main definitions
 
@@ -39,6 +41,7 @@ and Dirac follow, because under their degree conditions the closure is the compl
 * `SimpleGraph.isHamiltonian_of_degreeClosure_eq_top`: a graph on at least three vertices whose
   closure is complete is Hamiltonian.
 * `SimpleGraph.isHamiltonian_of_ore`: Ore's theorem.
+* `SimpleGraph.exists_isHamiltonian_walk_of_ore`: Ore’s degree condition for a Hamiltonian path.
 * `SimpleGraph.isHamiltonian_of_dirac`: Dirac's theorem.
 
 ## References
@@ -48,6 +51,7 @@ and Dirac follow, because under their degree conditions the closure is the compl
 * J. A. Bondy and V. Chvátal, *A method in graph theory*, Discrete Math. 15 (1976).
 * O. Ore, *Note on Hamilton circuits*, Amer. Math. Monthly 67 (1960).
 * G. A. Dirac, *Some theorems on abstract graphs*, Proc. London Math. Soc. 2 (1952).
+* R. Diestel, *Graph Theory*, Corollary 10.2.2.
 -/
 
 public section
@@ -237,5 +241,41 @@ theorem isHamiltonian_of_dirac (hn : 3 ≤ Fintype.card V)
   isHamiltonian_of_ore hn fun u v _ _ ↦ by have := h u; have := h v; omega
 
 end Hamiltonian
+
+/-- **Ore’s condition for a Hamiltonian path.** A nonempty graph on `n` vertices in which
+every distinct nonadjacent pair has degree sum at least `n - 1` has a Hamiltonian path. -/
+theorem exists_isHamiltonian_walk_of_ore {G : SimpleGraph V} [Nonempty V]
+    [DecidableEq V] [DecidableRel G.Adj]
+    (h : ∀ u v, u ≠ v → ¬G.Adj u v → Fintype.card V ≤ G.degree u + G.degree v + 1) :
+    ∃ (a b : V) (p : G.Walk a b), p.IsHamiltonian := by
+  classical
+  by_cases hn : Fintype.card V ≤ 1
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp hn
+    exact ⟨v, v, .nil, Walk.IsHamiltonian.of_subsingleton⟩
+  -- Adjoin a universal vertex as in Diestel, *Graph Theory*, Corollary 10.2.2.
+  let H := G.map (Function.Embedding.inl : V ↪ V ⊕ Unit) ⊔ completeBipartiteGraph V Unit
+  let : DecidableRel H.Adj := Classical.decRel _
+  have hadj (u v : V) : H.Adj (.inl u) (.inl v) ↔ G.Adj u v := by
+    simp [H, completeBipartiteGraph_adj]
+  have hdeg (v : V) : H.degree (.inl v) = G.degree v + 1 := by
+    have hneighbors : H.neighborFinset (.inl v) =
+        insert (.inr ()) ((G.neighborFinset v).map Function.Embedding.inl) := by
+      ext (w | ⟨⟩)
+      · simp [hadj, Finset.mem_map]
+      · simp [H, completeBipartiteGraph_adj]
+    simp [← card_neighborFinset_eq_degree, hneighbors, Finset.mem_map]
+  have hH : H.IsHamiltonian := by
+    refine isHamiltonian_of_ore (by simp; omega) ?_
+    rintro (u | ⟨⟩) (v | ⟨⟩) huv hna
+    · have hsum : Fintype.card V ≤ G.degree u + G.degree v + 1 :=
+        h u v (fun he ↦ huv (congrArg Sum.inl he)) (hna ∘ (hadj u v).2)
+      simp only [Fintype.card_sum, Fintype.card_unit, hdeg]
+      omega
+    all_goals simp [H, completeBipartiteGraph_adj] at huv hna
+  let f : G ↪g H := ⟨Function.Embedding.inl, hadj _ _⟩
+  have hrange : Set.range (Sum.inl : V → V ⊕ Unit) = {Sum.inr ()}ᶜ := by
+    ext (w | ⟨⟩) <;> simp
+  exact f.exists_isHamiltonian_walk_of_range_eq_compl hrange hH
 
 end SimpleGraph

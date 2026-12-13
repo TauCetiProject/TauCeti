@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Flows of families of vector fields
@@ -65,11 +66,15 @@ orbits of bounded period in a compact window is an open condition on the vector 
   `TauCeti.flowOf_verticalField`: the flow of the vertical field is the flow of the fields of the
   family, with the parameter fixed.
 * `ContMDiff.apply_param`: the fields of a `C^n` family are `C^n`.
+* `ContMDiff.add_clm_apply_param`: a field perturbed by a linear family of fields, indexed by a
+  finite-dimensional space, is a `C^n` family.
 * `TauCeti.exists_pos_eventually_period_le_of_isCompact_param`: positive return times in the maximal
   flow domain near a compact set where one field does not vanish have a uniform positive lower
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
+* `TauCeti.eventually_flowOf_ne_self_of_ne_zero`: near a point of nonzero velocity there are no
+  short positive returns, uniformly in the parameter.
 * `TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero`: transversality of a function to
   the fields of a continuous family is an open condition in the parameter and the point.
 * `TauCeti.eventually_eventuallyEq_snd_flowTransition_verticalField`: near `(T₀, (a₀, p))`, the
@@ -163,6 +168,46 @@ theorem _root_.ContMDiff.apply_param [IsManifold I 1 M] {n : ℕ∞ω}
       (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M))) (a : N) :
     CMDiff n (fun y ↦ (⟨y, v a y⟩ : TangentBundle I M)) :=
   ContMDiff.curry_right (f := fun a y ↦ (⟨y, v a y⟩ : TangentBundle I M)) hv
+
+/-- **A field perturbed by a linear family of fields is a smooth family.** If `v` is a `C^n` vector
+field and `w ↦ W · w` is a family of `C^n` vector fields depending linearly on `w` in a
+finite-dimensional space `Λ`, then the fields `v + W · w` form a jointly `C^n` family indexed by
+`Λ`. -/
+theorem _root_.ContMDiff.add_clm_apply_param [IsManifold I 1 M] {n : ℕ∞ω} {Λ : Type*}
+    [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
+    {v : (x : M) → TangentSpace I x} {W : (x : M) → Λ →L[ℝ] TangentSpace I x}
+    (hv : ContMDiff I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hW : ∀ w : Λ, ContMDiff I I.tangent n (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) :
+    ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent n
+      (fun z : Λ × M ↦ (⟨z.2, v z.2 + W z.2 z.1⟩ : TangentBundle I M)) := by
+  intro z₀
+  rw [Bundle.contMDiffAt_totalSpace_iff]
+  refine ⟨contMDiffAt_snd, ?_⟩
+  set e := trivializationAt E (TangentSpace I) z₀.2
+  set b := Module.finBasis ℝ Λ
+  have hv' : ContMDiffAt I 𝓘(ℝ, E) n (fun x ↦ (e ⟨x, v x⟩).2) z₀.2 :=
+    (Bundle.contMDiffAt_section_iff z₀.2).1 (hv z₀.2)
+  have hW' (i : Fin (Module.finrank ℝ Λ)) :
+      ContMDiffAt I 𝓘(ℝ, E) n (fun x ↦ (e ⟨x, W x (b i)⟩).2) z₀.2 :=
+    (Bundle.contMDiffAt_section_iff z₀.2).1 (hW (b i) z₀.2)
+  have hc (i : Fin (Module.finrank ℝ Λ)) :
+      ContMDiffAt (𝓘(ℝ, Λ).prod I) 𝓘(ℝ) n (fun z : Λ × M ↦ b.repr z.1 i) z₀ :=
+    (LinearMap.toContinuousLinearMap (b.coord i)).contDiff.contMDiff.contMDiffAt.comp z₀
+      contMDiffAt_fst
+  -- Read in a trivialization of the tangent bundle, `W · w` is the linear combination of the
+  -- fields `W · bᵢ` for the basis `b` of `Λ` with the coordinates of `w`, so the field is
+  -- `e v + ∑ i, (b.repr w i) • e (W (b i))`.
+  refine ((hv'.comp z₀ contMDiffAt_snd).add (contMDiffAt_finsetSum (t := Finset.univ) fun i _ ↦
+    (hc i).smul ((hW' i).comp z₀ contMDiffAt_snd))).congr_of_eventuallyEq ?_
+  filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds
+    (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' z₀.2))] with z hz
+  simp only [Pi.add_apply, Pi.smul_apply', comp_apply]
+  rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hz,
+    ← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hz, map_add]
+  simp_rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hz, ← map_smul, ← map_sum]
+  -- It remains to expand `w` in the basis: `W z.2 z.1 = W z.2 (∑ i, b.repr z.1 i • b i)`.
+  congr 2
+  conv_lhs => rw [← b.sum_repr z.1]
 
 /-- The map `x ↦ (a, x)` carries `v a` to the vertical field. -/
 theorem mfderiv_prodMk_apply_verticalField (v : N → (x : M) → TangentSpace I x) (a : N)
@@ -341,6 +386,27 @@ theorem contMDiffAt_flowOf_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] 
     (mem_flowDomain_verticalField_iff.2 hP))).congr_of_eventuallyEq
     (Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, flowOf_verticalField ((hv.apply_param y.1).of_le hn1)]
+
+/-- **No short returns near a point of nonzero velocity.** Let `v` be a jointly `C¹` family of
+vector fields with `v a₀ x ≠ 0`. For `(a, t, x')` close to `(a₀, 0, x)` with `t > 0` in the flow
+domain of `v a`, the point `x'` does not return to itself at time `t` under the flow of `v a`. -/
+theorem eventually_flowOf_ne_self_of_ne_zero [FiniteDimensional ℝ E]
+    (hv : ContMDiff (J.prod I) I.tangent 1
+      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+    (hx : v a₀ x ≠ 0) :
+    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, ((0 : ℝ), x)), 0 < z.2.1 → z.2 ∈ flowDomain (v z.1) →
+      flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- `v a₀` vanishes nowhere on a compact neighbourhood `K` of `x`.
+  have hsec : Continuous fun x' : M ↦ (⟨x', v a₀ x'⟩ : TangentBundle I M) :=
+    hv.continuous.comp (continuous_const.prodMk continuous_id)
+  obtain ⟨K, hKx, hKsub, hK⟩ := local_compact_nhds (hsec.isOpen_setOf_ne_zero.mem_nhds hx)
+  obtain ⟨ε, hε, hbound⟩ := exists_pos_eventually_period_le_of_isCompact_param hv hK hKsub
+  filter_upwards [(continuous_fst.tendsto _).eventually
+    (hbound.mono fun _ ha ↦ ha.self_of_nhdsSet), (continuous_snd.snd.tendsto _).eventually hKx,
+    (continuous_snd.fst.tendsto _).eventually (gt_mem_nhds hε)] with z hzK hzx hzt hpos hz hper
+  exact absurd (hzK z.2.2 hzx z.2.1 hpos hz hper) hzt.not_ge
 
 end Flow
 

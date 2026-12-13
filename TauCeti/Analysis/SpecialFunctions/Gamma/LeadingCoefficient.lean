@@ -107,7 +107,6 @@ theorem Gammaℝ_two_mul_natCast_add_one_div_meromorphicTrailingCoeffAt (m : ℕ
   have hdup := Gammaℝ_mul_Gammaℝ_add_one (2 * m + 1)
   rw [show (2 * m + 1 : ℂ) + 1 = 2 * m + 2 by ring, Gammaℝ_two_mul_natCast_add_two] at hdup
   rw [meromorphicTrailingCoeffAt_Gammaℝ_neg_two_mul_nat, ← hdup]
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr pi_ne_zero
   have hf : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
   have h1 : ((-1 : ℂ) ^ m) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
   field_simp

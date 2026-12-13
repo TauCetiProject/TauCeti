@@ -83,12 +83,10 @@ theorem filtration_one : filtration 1 = ⊤ := by
 
 /-- **`H^n(i ≤ 0) = 0` for every integer `i ≤ 0`**: it is the homology of `G_0 / G_i = 0`. -/
 theorem isZero_H_of_le_zero {i : ℤ} (hi : i ≤ 0) (n : ℤ) :
-    IsZero ((spectralObject.H n).obj (mk₁ (eIntHomOfLE hi))) := by
-  have := isIso_filtrationFunctor_map_of_eq filtration monotone_filtration (eIntHomOfLE hi)
+    IsZero ((spectralObject.H n).obj (mk₁ (eIntHomOfLE hi))) :=
+  isZero_spectralObject_H_of_eq filtration monotone_filtration _
     (by rw [filtrationEInt_coe, filtrationEInt_coe, filtration_of_le_zero hi,
-      filtration_of_le_zero le_rfl])
-  exact ((acyclic_of_isZero _ (isZero_cokernel_of_epi _) n).isZero_homology).of_iso
-    (spectralObjectHIsoCokernel filtrationFunctor _ n)
+      filtration_of_le_zero le_rfl]) n
 
 /-- **`H^0(0 ≤ 1) ≠ 0`**: it is `H^0(K/K^1) = ℤ`. -/
 theorem not_isZero_H_zero_one :

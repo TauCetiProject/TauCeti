@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Data.Set.Function
 import TauCeti.LinearAlgebra.FreeModule.CardQuotient
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -319,15 +320,10 @@ theorem measure_univ_pi_image_maximalIdeal_pow (μ : Measure (ι → K)) [μ.IsA
     (A := Matrix.diagonal fun i ↦ ϖ ^ e i) (by rw [Matrix.det_diagonal, Finset.prod_pow_eq_pow_sum])
   rw [Matrix.diagonal_map (map_zero _)] at h
   refine Eq.trans (congrArg μ ?_) h
-  -- A diagonal matrix acts coordinatewise, so its image of a box is again a box.
-  have hdiag : (Matrix.diagonal fun i ↦ algebraMap 𝒪[K] K (ϖ ^ e i)).mulVec =
-      Pi.map fun i y ↦ algebraMap 𝒪[K] K (ϖ ^ e i) * y :=
-    funext fun _ ↦ funext fun _ ↦ Matrix.mulVec_diagonal ..
-  rw [hdiag, integerBox_def, piMap_image_univ_pi]
+  rw [integerBox_def, Matrix.image_diagonal_mulVec_univ_pi]
   refine pi_congr rfl fun i _ ↦ ?_
-  rw [hϖ.image_maximalIdeal_pow_eq_smul, ← image_smul, Algebra.algebraMap_ofSubsemiring_apply,
+  rw [hϖ.image_maximalIdeal_pow_eq_smul, Algebra.algebraMap_ofSubsemiring_apply,
     SubmonoidClass.coe_pow]
-  simp only [smul_eq_mul]
 
 /-- For a left-invariant measure on `ι → K`, removing from an ideal box the subbox where coordinate
 `k` is deepened by `1` leaves `q ^ (-∑ i, d i) * (1 - q⁻¹)` times the volume of the integer box,

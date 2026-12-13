@@ -65,13 +65,7 @@ domain satisfies the hypotheses of the relative Frobenius criterion `of_bijectiv
 private theorem of_pow_eq_natCast {π : V} (hπ : π ^ p = p) (hp0 : (p : V) ≠ 0) :
     IsIntegralPerfectoid p V := by
   have hdvd : π ^ p ∣ (p : V) := hπ ▸ dvd_rfl
-  -- `(π) ^ p = (p)` and `p ∈ (π)`, so the `π`-adic and `p`-adic topologies agree.
-  have : IsAdicComplete (span {π}) V :=
-    .of_pow_le_of_pow_le (I := span {(p : V)}) (k := p) (l := 1)
-      (by rw [span_singleton_pow, hπ])
-      (by
-        rw [pow_one, span_singleton_le_span_singleton]
-        exact (dvd_pow_self π hp.out.ne_zero).trans hdvd)
+  have : IsAdicComplete (span {π}) V := .of_span_singleton_pow_eq hp.out.ne_zero (by rw [hπ])
   have hπ0 : π ≠ 0 := by
     rintro rfl
     exact hp0 (hπ.symm.trans (zero_pow hp.out.ne_zero))

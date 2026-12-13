@@ -48,7 +48,7 @@ seminorm. -/
 def integratedOperatorCLM : ConvolutionAlgebra α μ →L[ℂ] (H →L[ℂ] H) :=
   ((P.integratedOperator μ).comp (ConvolutionAlgebra.linearEquiv α μ).toLinearMap).mkContinuous
     1 fun f => by
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         ConvolutionAlgebra.linearEquiv_apply, one_mul,
         ConvolutionAlgebra.norm_eq_integral_norm] using
         P.norm_integratedOperator_le μ f.ofConv

@@ -107,6 +107,14 @@ theorem sharpTerm_zero_right (b : WeakParameterSymbol n R W U d m') (k : ℕ) :
   | zero => simp [sharpTerm_zero]
   | succ k ih => simp [sharpTerm_succ, ih]
 
+/-- The composition terms vanish when the left factor is zero. -/
+@[simp]
+theorem sharpTerm_zero_left (a : WeakParameterSymbol n R V W d m) (k : ℕ) :
+    (0 : WeakParameterSymbol n R W U d m').sharpTerm a k = 0 := by
+  induction k generalizing m' m a with
+  | zero => simp [sharpTerm_zero]
+  | succ k ih => simp [sharpTerm_succ, ih]
+
 /-- If the right factor does not depend on the position, the terms with derivatives vanish: only
 the pointwise composition `sharpTerm b a 0 = b ∘ a` remains of the composition expansion. -/
 theorem sharpTerm_succ_eq_zero_of_spatialDeriv_eq_zero (b : WeakParameterSymbol n R W U d m')
@@ -129,6 +137,22 @@ theorem toSymbol_sharpTerm (b : WeakParameterSymbol n R W U d m')
           (Symbol.spatialDeriv j (a.toSymbol hr)) k).coefficient p := by
       rw [← coefficient_toSymbol _ hr, ih, toSymbol_frequencyDeriv, toSymbol_spatialDeriv]
     simp [sharpTerm_succ, Symbol.coefficient_sharpTerm_succ, h]
+
+/-- At a parameter `r ∈ R`, the composition terms of a parameter-independent symbol `b` with a
+weakly parameter-dependent symbol `a` are those of `b` with the value `a(r)`. -/
+theorem coefficient_ofSymbol_sharpTerm (b : Symbol n W U m') (a : WeakParameterSymbol n R V W d m)
+    (k : ℕ) {r : ℂ} (hr : r ∈ R) (p : CoordinateSpace n × CoordinateSpace n) :
+    ((ofSymbol b : WeakParameterSymbol n R W U d m').sharpTerm a k).coefficient p r =
+      (b.sharpTerm (a.toSymbol hr) k).coefficient p := by
+  rw [← coefficient_toSymbol _ hr, toSymbol_sharpTerm, toSymbol_ofSymbol]
+
+/-- At a parameter `r ∈ R`, the composition terms of a weakly parameter-dependent symbol `b` with a
+parameter-independent symbol `a` are those of the value `b(r)` with `a`. -/
+theorem coefficient_sharpTerm_ofSymbol (b : WeakParameterSymbol n R W U d m') (a : Symbol n V W m)
+    (k : ℕ) {r : ℂ} (hr : r ∈ R) (p : CoordinateSpace n × CoordinateSpace n) :
+    (b.sharpTerm (ofSymbol a : WeakParameterSymbol n R V W d m) k).coefficient p r =
+      ((b.toSymbol hr).sharpTerm a k).coefficient p := by
+  rw [← coefficient_toSymbol _ hr, toSymbol_sharpTerm, toSymbol_ofSymbol]
 
 /-- **Uniform bounds for the composition remainder.** For a weakly parameter-dependent symbol `c`
 and a symbol `b` with compact spatial support, the remainders

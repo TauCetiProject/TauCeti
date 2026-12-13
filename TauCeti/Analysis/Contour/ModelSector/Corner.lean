@@ -161,7 +161,8 @@ private theorem integral_truncated_inv_twoRayCorner {z₀ u v : ℂ} (hu : u ≠
     (huv : ‖u‖ = ‖v‖) (R ε : ℝ) :
     ∫ t in (-R)..R, (if ‖twoRayCorner z₀ u v t - z₀‖ > ε then
       (twoRayCorner z₀ u v t - z₀)⁻¹ * deriv (twoRayCorner z₀ u v) t else 0) = 0 :=
-  intervalIntegral.integral_eq_zero_of_odd (truncated_inv_twoRayCorner_odd hu hv huv ε) R
+  intervalIntegral.integral_eq_zero_of_odd
+    (.of_forall fun t ↦ truncated_inv_twoRayCorner_odd hu hv huv ε t) R
 
 
 /-- The corner curve is measurable: it is affine on each ray. -/

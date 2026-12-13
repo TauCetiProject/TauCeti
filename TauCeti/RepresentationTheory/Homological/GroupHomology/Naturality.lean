@@ -57,7 +57,7 @@ theorem inhomogeneousChainsIso_hom_naturality (φ : A ⟶ B) :
     chainsMap_id_f_hom_eq_mapRange, Finsupp.mapRange.linearMap_apply,
     Finsupp.mapRange_single, inhomogeneousChainsIso,
     HomologicalComplex.Hom.isoOfComponents_hom_f, Iso.symm_hom,
-    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
     NatTrans.mapHomologicalComplex_app_f]
   erw [finsuppToCoinvariantsTensorFree_single, finsuppToCoinvariantsTensorFree_single]

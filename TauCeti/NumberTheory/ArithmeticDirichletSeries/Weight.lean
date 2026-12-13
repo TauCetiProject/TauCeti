@@ -868,7 +868,7 @@ noncomputable def map (e : K ≃+* L) (χ : MultiplicativeIdealWeight K) :
       (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e))).subset fun 𝔮 h𝔮 ↦ ?_
     refine ⟨_, ?_, Equiv.apply_symm_apply _ 𝔮⟩
     rw [mem_badPrimes, HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm]
-    simpa [badPrimes, ← Ideal.map_symm] using h𝔮
+    simpa [badPrimes, ← Ideal.map_symm, -RingOfIntegers.mapRingEquiv_toRingHom] using h𝔮
 
 @[simp]
 theorem map_apply (e : K ≃+* L) (χ : MultiplicativeIdealWeight K) (I : Ideal (𝓞 L)) :
@@ -912,7 +912,7 @@ theorem map_map (e : K ≃+* L) (e' : L ≃+* M) (χ : MultiplicativeIdealWeight
 theorem map_one (e : K ≃+* L) : map e (1 : MultiplicativeIdealWeight K) = 1 :=
   toIdealArithmeticFunction_injective <| by
     rw [toIdealArithmeticFunction_map, toIdealArithmeticFunction_one,
-      IdealArithmeticFunction.map_one, toIdealArithmeticFunction_one]
+      _root_.map_one, toIdealArithmeticFunction_one]
 
 @[simp]
 theorem map_mul (e : K ≃+* L) (χ ψ : MultiplicativeIdealWeight K) :

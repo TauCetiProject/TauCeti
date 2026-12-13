@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Alternating
 import Mathlib.Algebra.Ring.NegOnePow
-import Mathlib.GroupTheory.Perm.Fin
 
 /-!
 # The comatrix identity for quantum minors
@@ -31,23 +30,6 @@ namespace Matrix
 
 variable {ι K A : Type*} [DecidableEq ι] [CommRing K] [Ring A] [Algebra K A] {n : ℕ}
 
-private theorem quantumMinor_snoc_removeNth (E : Matrix ι ι A)
-    (hE : E.HasMatrixUnitLieRelations) (u : K) (a b : Fin (n + 1) → ι) (i : Fin (n + 1)) :
-    E.quantumMinor u a (Fin.snoc (i.removeNth b) (b i)) =
-      (-1 : ℤ) ^ (n - i.val) • E.quantumMinor u a b := by
-  -- Conjugate the permutation that moves a column to the front by reversal of the tuple.
-  let e : Perm (Fin (n + 1)) := Fin.revPerm * (i.rev.cycleRange)⁻¹ * Fin.revPerm⁻¹
-  have hb : Fin.snoc (i.removeNth b) (b i) = b ∘ e := by
-    ext j
-    refine Fin.lastCases ?_ (fun k ↦ ?_) j
-    · simp [e, Fin.revPerm_symm, Fin.cycleRange_symm_zero]
-    · simp [e, Fin.revPerm_symm, Fin.rev_castSucc,
-        Fin.cycleRange_symm_succ, Fin.rev_succAbove, Fin.removeNth]
-  have hs : sign e = (-1) ^ (n - i.val) := by
-    simp [e, sign_mul, sign_inv, Fin.sign_cycleRange, Fin.val_rev, mul_comm, mul_left_comm]
-  rw [hb, E.quantumMinor_comp_perm_right hE, hs, Units.smul_def]
-  simp
-
 /-- The quantum comatrix identity on any row and column tuples. The last shifted entry
 multiplies its cofactor on the right. For `a = b = id` this is the Capelli comatrix identity. -/
 theorem quantumMinor_comatrix (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelations)
@@ -70,7 +52,7 @@ theorem quantumMinor_comatrix (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelat
   simp only [b', Fin.init_snoc, Fin.snoc_last] at hexpand
   rw [← hexpand]
   split_ifs with h
-  · rw [← h, quantumMinor_snoc_removeNth E hE, smul_smul, ← pow_add]
+  · rw [← h, quantumMinor_snoc_removeNth_right E hE, smul_smul, ← pow_add]
     simp [← two_mul, pow_mul]
   · obtain ⟨k, hk⟩ := Fin.exists_succAbove_eq (show l ≠ i from fun hli ↦ h (by rw [hli]))
     have hrepeat : ¬ Function.Injective b' := by

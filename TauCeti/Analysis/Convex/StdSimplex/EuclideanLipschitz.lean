@@ -75,7 +75,7 @@ theorem lipschitzWeights_map {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι �
       toLp 2 (⇑(x.map f).weights)
     congr 1
     simp only [StdSimplex.weights_map, FunOnFinite.linearMap, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, Finsupp.linearEquivFunOnFinite_symm_coe,
+      LinearEquiv.coe_toLinearMap, Finsupp.linearEquivFunOnFinite_symm_coe,
       Finsupp.lmapDomain_apply]
     rfl
   refine ⟨‖L‖₊, fun x y ↦ ?_⟩

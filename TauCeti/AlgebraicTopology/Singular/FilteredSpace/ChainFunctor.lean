@@ -499,7 +499,7 @@ lemma chainFiltrationι_comp_extendMap (q : ℤ) :
         G.map (TopPair.ofSubset (X' q)).map := by
     simp only [Category.assoc, ← α.naturality, ← F.map_comp_assoc, TopPair.Hom.w,
       TopPair.ofSubsetMap_fst]
-    exact (F.map_comp_assoc _ _ _).symm
+    rfl
   -- The ambient space of the pair `(Y, X q)` is `Y` only up to definitional unfolding, which
   -- blocks `simp` and `rw` with `extendMap_comp`; apply it on both sides of `h` explicitly.
   exact (extendMap_comp _ _ _).symm.trans <|
@@ -617,14 +617,10 @@ theorem chainFiltrationAbutmentIso_hom_naturality (n : ℕ) :
         (chainFiltrationAbutmentIso G hX' n).hom =
       (chainFiltrationAbutmentIso F hX n).hom ≫
         HomologicalComplex.homologyMap (F.map g ≫ α.app Y') n := by
-  rw [chainFiltrationAbutmentIso, chainFiltrationAbutmentIso, chainFiltrationMap]
-  -- The homology objects of the extended complexes carry `HasHomology` instances that `rw` does
-  -- not identify, so the square is assembled as a term.
-  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _)
-    (CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom
-      _ _ _)).trans <| (Category.assoc _ _ _).trans <| (congrArg
-      ((CochainComplex.filtrationAbutmentIso _ (monotone_chainFiltration F hX) _).hom ≫ ·)
-      (extendHomologyIso_hom_naturality _ _ _)).trans (Category.assoc _ _ _).symm
+  rw [chainFiltrationAbutmentIso_eq, chainFiltrationAbutmentIso_eq, chainFiltrationMap_def]
+  -- The abutment is indexed by `ComplexShape.embeddingDownNat.f n`, which unfolds to `-n`, so the
+  -- index hypothesis of the generic lemma holds by `rfl`.
+  exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
 
 end ChainFunctorMap
 
@@ -685,7 +681,7 @@ lemma cokernel_map_chainFiltrationMap_comp {a b : ℤ} (f : (a : EInt) ⟶ b) :
       (congrArg (_ ≫ _ ≫ ·)
       ((congrArg (_ ≫ ·) ((extendMap_comp _ _ _).symm.trans <|
         (congrArg (extendMap · _) (cokernel.π_desc _ _ _).symm).trans
-          (extendMap_comp _ _ _))).trans (Category.assoc _ _ _).symm)).trans
+          (extendMap_comp _ _ _))))).trans
         (π_chainFiltrationCokernelFiltrationFunctorMapIso_hom_assoc F hX f _).symm
 
 /-- **The comparison of the spectral sequences of a filtered space on the first page.** Under the

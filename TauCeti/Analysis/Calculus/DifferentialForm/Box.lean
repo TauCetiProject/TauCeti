@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.DifferentialForm.Coordinates
+import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 
 /-!
 # Stokes' theorem on a coordinate box
@@ -87,17 +88,16 @@ theorem integral_extDeriv_Icc_off_countable {a b : Fin (p + 1) → ℝ} (hab : a
     simpa [f', e] using h
   have hae : (fun x ↦ ∑ i, f' x (Pi.single i 1) i) =ᵐ[volume.restrict (Icc a b)]
       fun x ↦ extDeriv ω x e := by
-    rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
-    filter_upwards [ae_restrict_mem
-      (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet,
-      hs.ae_notMem _] with x hx hxs
+    filter_upwards [ae_restrict_Icc_mem_pi_Ioo, hs.ae_notMem (volume.restrict (Icc a b))]
+      with x hx hxs
     exact hdiv x ⟨hx, hxs⟩
   have hcf : ContinuousOn G (Icc a b) :=
     (ContinuousAlternatingMap.signedRemoveNth e).continuous.comp_continuousOn hc
-  have h := integral_divergence_of_hasFDerivAt_off_countable a b hab G f' s hs hcf hf'
-    (hi.congr hae.symm)
+  have h := integral_divergence_eq_boxBoundarySum hab hs (continuousOn_pi.1 hcf)
+    (fun x hx ↦ hasFDerivAt_pi'.1 (hf' x hx)) (hi.congr hae.symm)
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply] at h
   rw [integral_congr_ae hae] at h
-  rw [h, boxBoundarySum_def]
+  rw [h]
   simp [G]
 
 /-- Stokes' theorem on a coordinate box for a form differentiable throughout the open box. -/
@@ -137,9 +137,7 @@ theorem integral_extDeriv_toLp_Icc_off_countable {a b : Fin (p + 1) → ℝ} (ha
     simpa [η, P, L, Function.comp_def] using congrArg (fun A ↦ A (fun i ↦ Pi.single i 1)) h
   have hae : (fun x ↦ extDeriv η x (fun i ↦ Pi.single i 1)) =ᵐ[volume.restrict (Icc a b)]
       fun x ↦ extDeriv ω (toLp 2 x) (fun i ↦ EuclideanSpace.single i 1) := by
-    rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
-    filter_upwards [ae_restrict_mem
-      (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet, hs.ae_notMem _]
+    filter_upwards [ae_restrict_Icc_mem_pi_Ioo, hs.ae_notMem (volume.restrict (Icc a b))]
       with x hx hxs
     exact hdη x ⟨hx, hxs⟩
   have h := integral_extDeriv_Icc_off_countable (ω := η) hab

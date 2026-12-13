@@ -92,7 +92,7 @@ theorem milnorBoundaryLeft_mk (h : Function.Surjective π₁ ∨ Function.Surjec
     exact e.comp_symm
   · exact BalancedExtension.hom_ext fun x ↦ by
       simpa only [LinearMap.comp_apply, LinearMap.id_apply, BalancedExtension.lift_tmul,
-        one_smul, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+        one_smul, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
         BalancedExtension.includeRight_apply (f := f) x
 
 /-- The left boundary vanishes on classes extended from the first endpoint. -/

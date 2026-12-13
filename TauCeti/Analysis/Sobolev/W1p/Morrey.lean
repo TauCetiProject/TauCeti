@@ -134,7 +134,7 @@ theorem W1p.exists_holderWith_ae_eq_value (hp : (finrank ℝ E : ℝ≥0) < p)
     hvlim.congr fun k => (hphi k).symm
   -- A subsequence converges to `u` almost everywhere.
   obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
-    ((W1p.valueL.continuous.tendsto u).comp hlim)).exists_seq_tendsto_ae
+    ((W1p.value.continuous.tendsto u).comp hlim)).exists_seq_tendsto_ae
   have hval : ∀ᵐ x ∂mu, ∀ k, W1p.value (T (phi k)) x = phi k x := by
     rw [ae_all_iff]
     intro k
@@ -142,14 +142,14 @@ theorem W1p.exists_holderWith_ae_eq_value (hp : (finrank ℝ E : ℝ≥0) < p)
     exact (testFunctionLp_apply_ae (mu := mu) (p : ℝ≥0∞) (phi k)).filter_mono (ae_mono htop.ge)
   have hA : ∀ᵐ x ∂mu, Tendsto (fun k => phi (ns k) x) atTop (𝓝 (W1p.value u x)) := by
     filter_upwards [hns.filter_mono (ae_mono htop.ge), hval] with x hx hvx
-    simpa only [Function.comp_apply, W1p.valueL_apply, hvx] using hx
+    simpa only [Function.comp_apply, hvx] using hx
   set A := {x | Tendsto (fun k => phi (ns k) x) atTop (𝓝 (W1p.value u x))}
   -- On the set of convergence, the Hölder inequality passes to the limit.
   have hgrad : Tendsto (fun k => ((C * ‖W1p.gradient (T (phi (ns k)))‖₊ : ℝ≥0) : ℝ≥0∞)) atTop
       (𝓝 ((C * ‖W1p.gradient u‖₊ : ℝ≥0) : ℝ≥0∞)) := by
     have hG : Tendsto (fun k => W1p.gradient (T (phi (ns k)))) atTop (𝓝 (W1p.gradient u)) := by
-      simpa only [Function.comp_def, W1p.gradientL_apply] using
-        (W1p.gradientL.continuous.tendsto u).comp (hlim.comp hmono.tendsto_atTop)
+      simpa only [Function.comp_def] using
+        (W1p.gradient.continuous.tendsto u).comp (hlim.comp hmono.tendsto_atTop)
     exact ENNReal.tendsto_coe.2 (tendsto_const_nhds.mul ((continuous_nnNorm.tendsto _).comp hG))
   have hholder : HolderOnWith (C * ‖W1p.gradient u‖₊) α (W1p.value u) A := by
     intro x hx y hy
@@ -216,8 +216,8 @@ theorem W1p.morreyRepresentative_zero (hp : (finrank ℝ E : ℝ≥0) < p) :
     W1p.morreyRepresentative (0 : W1p mu ⊤ (p : ℝ≥0∞)) hp = 0 := by
   refine W1p.morreyRepresentative_eq_of_ae_eq _ hp continuous_zero ?_
   have hvalue : W1p.value (0 : W1p mu ⊤ (p : ℝ≥0∞)) = 0 := by
-    simpa only [W1p.valueL_apply] using
-      (W1p.valueL (mu := mu) (Omega := (⊤ : Opens E)) (p := (p : ℝ≥0∞))).map_zero
+    exact
+      (W1p.value (mu := mu) (Omega := (⊤ : Opens E)) (p := (p : ℝ≥0∞))).map_zero
   rw [hvalue]
   simpa only [Opens.coe_top, Measure.restrict_univ] using
     (Lp.coeFn_zero ℝ (p : ℝ≥0∞) (mu.restrict ((⊤ : Opens E) : Set E)))
@@ -236,7 +236,7 @@ theorem W1p.morreyRepresentative_add (hp : (finrank ℝ E : ℝ≥0) < p)
     simpa only [Opens.coe_top, Measure.restrict_univ] using
       Lp.coeFn_add (W1p.value u) (W1p.value v)
   have hvalue : W1p.value (u + v) = W1p.value u + W1p.value v := by
-    simpa only [W1p.valueL_apply] using W1p.valueL.map_add u v
+    exact W1p.value.map_add u v
   rw [hvalue]
   exact hadd.trans
     ((W1p.value_ae_eq_morreyRepresentative u hp).add (W1p.value_ae_eq_morreyRepresentative v hp))
@@ -253,7 +253,7 @@ theorem W1p.morreyRepresentative_smul (hp : (finrank ℝ E : ℝ≥0) < p) (c : 
         c • W1p.value u := by
     simpa only [Opens.coe_top, Measure.restrict_univ] using Lp.coeFn_smul c (W1p.value u)
   have hvalue : W1p.value (c • u) = c • W1p.value u := by
-    simpa only [W1p.valueL_apply] using W1p.valueL.map_smul c u
+    exact W1p.value.map_smul c u
   rw [hvalue]
   exact hsmul.trans ((W1p.value_ae_eq_morreyRepresentative u hp).const_smul c)
 

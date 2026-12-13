@@ -603,7 +603,7 @@ theorem exists_integral_mul_norm_floerLinearizationAdjoint_smul_sq_le (ω : Symp
   refine integral_mul_norm_fun_smul_sq_le (D := ω.floerLinearizationAdjoint J Ks Kt u)
     (S := univ) (f := β) (b := fun z ↦ ‖J z (u z)‖) (ξ := η) hw hK
     (fun z _ h ↦ by_contra fun hz ↦ h (hβK z hz)) (fun z hz ↦ (hM z hz).trans (le_max_left _ _))
-    (fun z hz ↦ (hB z hz).trans (le_max_left _ _)) (le_max_right _ _)
+    (fun z hz ↦ (hB z hz).trans (le_max_left _ _))
     (fun z hz ↦ (Real.le_norm_self _).trans ((hΛ z hz).trans (le_max_left _ _))) hη.continuous
     (fun z _ _ _ hM' hB' ↦ ?_) (fun z hz ↦ (hz (mem_univ z)).elim) (hint hη subset_rfl)
     (hint (hβ.smul hη) (tsupport_smul_subset_right _ _))

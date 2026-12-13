@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Topology.DiscreteSubset
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.CanonicalProduct.PrimaryProduct
+import TauCeti.Analysis.PSeries
 
 /-!
 # Rank bounds of subsets of the complex plane
@@ -20,6 +23,13 @@ exactly at `Λ`. The series runs over the subtype of nonzero points, so the orig
 and a set carries no enumeration multiplicities. A set has finite rank when it has some rank
 bound, and its rank is the least one.
 
+Finite rank is a growth condition on the counting function `R ↦ #(Λ ∩ closedBall 0 R)`: among sets
+with finitely many points in each disk, the sets of finite rank are those whose counting function
+is bounded by a polynomial in `R`. The exponents do not match exactly: rank bound `p` gives
+counting exponent `p + 1`, and counting exponent `B` gives every rank bound `p` with `B < p + 1`.
+The integers show that the strict inequality is needed, since they have counting exponent `1` but
+no rank bound `0`.
+
 ## Main results
 
 * `Set.HasRankBound.subset`, `Set.HasRankBound.mono_exponent`: rank bounds pass to subsets and
@@ -27,6 +37,15 @@ bound, and its rank is the least one.
 * `Set.HasRankBound.countable`: a rank-bounded set is countable.
 * `Set.HasRankBound.finite_inter_closedBall`: a rank-bounded set has finitely many points in each
   closed disk about the origin.
+* `Set.HasRankBound.compl_mem_codiscrete`, `Set.HasRankBound.isClosed`,
+  `Set.HasRankBound.isDiscrete`: a rank-bounded set is closed and discrete, so no sequence of
+  other points of it converges to a point (`Set.not_hasRankBound_range_of_tendsto`).
+* `Set.HasRankBound.ncard_inter_closedBall_le`: rank bound `p` gives at most
+  `1 + S * R ^ (p + 1)` points in the closed disk of radius `R`.
+* `Set.hasRankBound_of_ncard_inter_closedBall_le`: conversely, if the points in the disk of radius
+  `R` number eventually at most `C * R ^ B`, then `Λ` has rank bound `p` for every `p + 1 > B`.
+* `Set.exists_hasRankBound_iff`: a set with finitely many points in each disk has finite rank
+  exactly when the number of its points in the disk of radius `R` grows polynomially in `R`.
 * `Set.hasRankBound_range_iff`: for an injective family, the rank bound is summability of the
   family's inverse powers, the origin contributing the junk value `0⁻¹ = 0`.
 * `Set.hasRankBound_range_intCast_iff`: the integers have rank bound `p` exactly when `0 < p`, so
@@ -40,7 +59,7 @@ bound, and its rank is the least one.
 
 public section
 
-open Filter Metric
+open Filter Metric Topology
 
 namespace Set
 
@@ -147,5 +166,142 @@ theorem hasRankBound_range_intCast_iff :
     simp [abs_inv, abs_pow, Complex.norm_intCast]
   rw [hfun, summable_abs_iff, Real.summable_one_div_int_pow]
   omega
+
+/-! ### Discreteness -/
+
+/-- The complement of a rank-bounded set is codiscrete: each point has a neighbourhood, an open disk
+about the origin, meeting `Λ` in finitely many points. -/
+theorem HasRankBound.compl_mem_codiscrete (h : Λ.HasRankBound p) : Λᶜ ∈ codiscrete ℂ := by
+  rw [codiscrete, codiscreteWithin_iff_locallyFiniteComplementWithin]
+  intro z _
+  refine ⟨ball 0 (‖z‖ + 1), isOpen_ball.mem_nhds (by simp), ?_⟩
+  refine (h.finite_inter_closedBall (‖z‖ + 1)).subset ?_
+  rintro w ⟨hw, hwΛ⟩
+  simp only [mem_sdiff, mem_univ, mem_compl_iff, not_not, true_and] at hwΛ
+  exact ⟨hwΛ, ball_subset_closedBall hw⟩
+
+/-- A rank-bounded set is closed. -/
+theorem HasRankBound.isClosed (h : Λ.HasRankBound p) : IsClosed Λ :=
+  (compl_mem_codiscrete_iff.mp h.compl_mem_codiscrete).1
+
+/-- A rank-bounded set is discrete. -/
+theorem HasRankBound.isDiscrete (h : Λ.HasRankBound p) : IsDiscrete Λ :=
+  (compl_mem_codiscrete_iff.mp h.compl_mem_codiscrete).2
+
+/-- The range of a sequence converging to `z` through points eventually different from `z` has no
+rank bound: a rank-bounded set is closed and discrete. -/
+theorem not_hasRankBound_range_of_tendsto {u : ℕ → ℂ} {z : ℂ} (hu : ∀ᶠ n in atTop, u n ≠ z)
+    (hlim : Tendsto u atTop (𝓝 z)) : ¬(range u).HasRankBound p := by
+  intro h
+  have hdisj := isClosed_and_discrete_iff.mp ⟨h.isClosed, h.isDiscrete⟩ z
+  have ht : Tendsto u atTop (𝓝[≠] z ⊓ 𝓟 (range u)) :=
+    tendsto_inf.mpr ⟨tendsto_nhdsWithin_iff.mpr ⟨hlim, hu⟩,
+      tendsto_principal.mpr (.of_forall mem_range_self)⟩
+  exact ht.neBot.ne hdisj.eq_bot
+
+/-! ### Counting points in disks -/
+
+/-- If `Λ` has finitely many points in the closed disk of radius `R`, then finitely many nonzero
+points of `Λ` have norm at most `R`. -/
+private theorem finite_setOf_norm_le {R : ℝ} (hfin : (Λ ∩ closedBall 0 R).Finite) :
+    {w : ↥(Λ \ {0}) | ‖(w : ℂ)‖ ≤ R}.Finite :=
+  Finite.of_finite_image (hfin.subset
+    (by rintro _ ⟨w, hw, rfl⟩; exact ⟨w.property.1, mem_closedBall_zero_iff.mpr hw⟩))
+    Subtype.val_injective.injOn
+
+/-- A set with rank bound `p` has at most `1 + S * R ^ (p + 1)` points in the closed disk of
+radius `R ≥ 0`, where `S = ∑ λ ∈ Λ \ {0}, ‖λ‖ ^ -(p + 1)`; the `1` accounts for the origin. -/
+theorem HasRankBound.ncard_inter_closedBall_le (h : Λ.HasRankBound p) {R : ℝ} (hR : 0 ≤ R) :
+    ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤
+      1 + (∑' w : ↥(Λ \ {0}), (‖(w : ℂ)‖ ^ (p + 1))⁻¹) * R ^ (p + 1) := by
+  classical
+  set N : Set ↥(Λ \ {0}) := {w | ‖(w : ℂ)‖ ≤ R}
+  have hsub : Λ ∩ closedBall 0 R ⊆ insert 0 (Subtype.val '' N) := by
+    rintro z ⟨hzΛ, hzR⟩
+    by_cases hz : z = 0
+    · exact Or.inl hz
+    · exact Or.inr ⟨⟨z, hzΛ, hz⟩, mem_closedBall_zero_iff.mp hzR, rfl⟩
+  have hN : N.Finite := finite_setOf_norm_le (h.finite_inter_closedBall R)
+  have hcard : (Λ ∩ closedBall 0 R).ncard ≤ N.ncard + 1 := by
+    refine (ncard_le_ncard hsub ((hN.image _).insert 0)).trans ?_
+    exact (ncard_insert_le _ _).trans_eq (by rw [ncard_image_of_injective _ Subtype.val_injective])
+  -- Each nonzero point of the disk contributes at least `R ^ -(p + 1)` to the series.
+  have hN' : (N.ncard : ℝ) ≤ (∑' w : ↥(Λ \ {0}), (‖(w : ℂ)‖ ^ (p + 1))⁻¹) * R ^ (p + 1) := by
+    have hle := Finset.card_nsmul_le_sum hN.toFinset
+      (fun w ↦ R ^ (p + 1) * (‖(w : ℂ)‖ ^ (p + 1))⁻¹) 1 fun w hw ↦ by
+        have hw0 : 0 < ‖(w : ℂ)‖ ^ (p + 1) := pow_pos (norm_pos_iff.mpr w.property.2) _
+        rw [le_mul_inv_iff₀ hw0, one_mul]
+        exact pow_le_pow_left₀ (norm_nonneg _) (hN.mem_toFinset.mp hw) _
+    rw [nsmul_eq_mul, mul_one, ← Finset.mul_sum] at hle
+    rw [ncard_eq_toFinset_card N hN, mul_comm]
+    refine hle.trans ?_
+    gcongr
+    exact (hasRankBound_def.mp h).sum_le_tsum _ fun _ _ ↦ by positivity
+  have hcard' : ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤ N.ncard + 1 := by exact_mod_cast hcard
+  linarith
+
+/-- If `Λ` has finitely many points in each closed disk about the origin, and the number of its
+points in the disk of radius `R` is eventually at most `C * R ^ B` with `B < p + 1`, then `Λ` has
+rank bound `p`. -/
+theorem hasRankBound_of_ncard_inter_closedBall_le {C B : ℝ}
+    (hfin : ∀ R, (Λ ∩ closedBall 0 R).Finite) (hB : B < p + 1)
+    (hcount : ∀ᶠ R in atTop, ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤ C * R ^ B) :
+    Λ.HasRankBound p := by
+  -- Apply the dyadic counting criterion to the radii `max 1 ‖w‖` of the nonzero points.
+  let r : ↥(Λ \ {0}) → ℝ := fun w ↦ max 1 ‖(w : ℂ)‖
+  have hsub (R : ℝ) : Subtype.val '' {w | r w ≤ R} ⊆ Λ ∩ closedBall 0 R := by
+    rintro _ ⟨w, hw, rfl⟩
+    exact ⟨w.property.1, mem_closedBall_zero_iff.mpr ((le_max_right _ _).trans hw)⟩
+  have hfinite (R : ℝ) : {w | r w ≤ R}.Finite :=
+    (finite_setOf_norm_le (hfin R)).subset fun _ (hw : max 1 _ ≤ R) ↦ (le_max_right _ _).trans hw
+  have hs := TauCeti.summable_mul_rpow_of_count_growth r (fun _ ↦ 1) (fun _ ↦ le_max_left _ _)
+    (fun _ ↦ zero_le_one) hfinite (p := (p + 1 : ℝ)) (by positivity) hB
+    (hcount.mono fun R hR ↦ by
+      have := (hfinite R).to_subtype
+      rw [tsum_const, Nat.card_coe_set_eq, nsmul_one]
+      refine le_trans ?_ hR
+      rw [← ncard_image_of_injective _ Subtype.val_injective]
+      exact_mod_cast ncard_le_ncard (hsub R) (hfin R))
+  -- The radius `max 1 ‖w‖` differs from `‖w‖` only at the finitely many points in the unit disk.
+  rw [hasRankBound_def]
+  refine hs.congr_cofinite ?_
+  filter_upwards [(hfinite 1).compl_mem_cofinite] with w hw
+  have h1 : 1 ≤ ‖(w : ℂ)‖ := by
+    by_contra! hlt
+    exact hw (max_le le_rfl hlt.le)
+  simp only [r, max_eq_right h1, one_mul]
+  rw [Real.rpow_neg (norm_nonneg _)]
+  norm_cast
+
+/-- A set with finitely many points in each closed disk about the origin has finite rank exactly
+when the number of its points in the disk of radius `R` is bounded by a polynomial in `R`. -/
+theorem exists_hasRankBound_iff (hfin : ∀ R, (Λ ∩ closedBall 0 R).Finite) :
+    (∃ p, Λ.HasRankBound p) ↔
+      ∃ C : ℝ, ∃ d : ℕ, ∀ R, 0 ≤ R → ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤ C * (1 + R) ^ d := by
+  constructor
+  · rintro ⟨p, h⟩
+    set S := ∑' w : ↥(Λ \ {0}), (‖(w : ℂ)‖ ^ (p + 1))⁻¹
+    refine ⟨1 + S, p + 1, fun R hR ↦ (h.ncard_inter_closedBall_le hR).trans ?_⟩
+    have h1 : 1 ≤ (1 + R) ^ (p + 1) := one_le_pow₀ (by linarith)
+    have h2 : R ^ (p + 1) ≤ (1 + R) ^ (p + 1) := pow_le_pow_left₀ hR (by linarith) _
+    have hS : 0 ≤ S := tsum_nonneg fun _ ↦ by positivity
+    nlinarith
+  · rintro ⟨C, d, hC⟩
+    refine ⟨d, hasRankBound_of_ncard_inter_closedBall_le (C := C * 2 ^ d) (B := d) hfin
+      (by linarith) ?_⟩
+    have hC0 : 0 ≤ C := by simpa using (Nat.cast_nonneg _).trans (hC 0 le_rfl)
+    filter_upwards [eventually_ge_atTop 1] with R hR
+    rw [Real.rpow_natCast]
+    calc ((Λ ∩ closedBall 0 R).ncard : ℝ) ≤ C * (1 + R) ^ d := hC R (by linarith)
+      _ ≤ C * (2 * R) ^ d := by gcongr; linarith
+      _ = C * 2 ^ d * R ^ d := by ring
+
+/-! ### Examples -/
+
+/-- The points `1 / (n + 1)` accumulate at the origin, so they have no rank bound. -/
+example : ¬(range fun n : ℕ ↦ 1 / ((n : ℂ) + 1)).HasRankBound p :=
+  not_hasRankBound_range_of_tendsto
+    (.of_forall fun n ↦ one_div_ne_zero (Nat.cast_add_one_ne_zero n))
+    tendsto_one_div_add_atTop_nhds_zero_nat
 
 end Set

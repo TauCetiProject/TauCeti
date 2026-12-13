@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Cycle
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Complex.Pompeiu.Basic
 import TauCeti.Analysis.Contour.Cycle.Circle
@@ -132,8 +135,8 @@ theorem cauchyPompeiu_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
         one_re]
       exact one_ne_zero
   obtain ⟨δ, hδ, hballδ⟩ := Metric.isOpen_iff.mp hΔ ξ hξ
-  have hcirc := hf.continuousOn.tendsto_circleIntegral_sub_inv_smul_nhdsGT
-    (hΩ.mem_nhds (hclosure (subset_closure hξ)))
+  have hcirc := (hf.continuousOn.tendsto_circleIntegral_sub_inv_smul_nhdsNE
+    (hΩ.mem_nhds (hclosure (subset_closure hξ)))).mono_left (nhdsGT_le_nhdsNE 0)
   have harea := (integrableOn_sub_inv_smul_conjWirtingerDeriv hΩ hbounded hclosure hf ξ)
     |>.tendsto_integral_sdiff_closedBall_nhdsGT
       (le_antisymm ((Measure.restrict_apply_le _ _).trans (measure_singleton ξ).le) zero_le)

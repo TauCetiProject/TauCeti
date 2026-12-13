@@ -39,6 +39,7 @@ of `(·) ^ (2 - k)` has to be chosen.
 * `TauCeti.atkinLehnerNormalizer_mul`: it is multiplicative in the divisor, which is what makes
   the normalized operators multiply the way the raw ones do.
 * `TauCeti.atkinLehnerNormalizer_one`: at `Q = 1` it is `1`.
+* `TauCeti.atkinLehnerNormalizer_weight_two`: in weight `2` it is `1`.
 * `TauCeti.conj_atkinLehnerNormalizer`: it is real, so complex conjugation fixes it; this is what
   lets the normalized operators be Petersson-unitary.
 
@@ -103,6 +104,12 @@ theorem atkinLehnerNormalizer_mul (Q R : ℕ) (k : ℤ) :
 the identity. -/
 @[simp]
 theorem atkinLehnerNormalizer_one (k : ℤ) : atkinLehnerNormalizer 1 k = 1 := by
+  simp [atkinLehnerNormalizer_def]
+
+/-- **In weight `2` the normalizer is `1`**, matching the raw slash squaring to `Q ^ (k - 2) = 1`
+there: in weight `2` the raw Atkin–Lehner operator is already an involution. -/
+@[simp]
+theorem atkinLehnerNormalizer_weight_two (Q : ℕ) : atkinLehnerNormalizer Q 2 = 1 := by
   simp [atkinLehnerNormalizer_def]
 
 /-- **The normalizer is real**: it is a power of the real number `√Q`, so complex conjugation

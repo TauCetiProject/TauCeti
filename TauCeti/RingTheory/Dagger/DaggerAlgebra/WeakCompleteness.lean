@@ -56,8 +56,8 @@ Adjoining the elements one at a time and substituting variables
 
 ## Main definitions
 
-* `TauCeti.Dagger.washnitzerAlgebra.lift`: the homomorphism `K⟨X⟩† → C` sending `Xᵢ` to `xᵢ`, for
-  a dagger algebra `C` and elements with `|xᵢ|sup ≤ 1`.
+* `TauCeti.Dagger.washnitzerAlgebra.lift`: the equivalence between families `xᵢ` in a dagger
+  algebra `C` with `|xᵢ|sup ≤ 1` and `K`-algebra homomorphisms `K⟨X⟩† → C` sending `Xᵢ` to `xᵢ`.
 * `TauCeti.Dagger.washnitzerAlgebra.rename`: the homomorphism `K⟨X⟩† → K⟨Y⟩†` renaming the
   variables along an arbitrary map of finite index types.
 
@@ -71,8 +71,7 @@ Adjoining the elements one at a time and substituting variables
 * `TauCeti.Dagger.washnitzerAlgebra.exists_monic_eval₂_eq_zero_of_supSeminorm_le_one`: for a
   presentation `π : W_n ↠ C`, an element of supremum seminorm at most `1` is a root of a monic
   polynomial over `W_n` whose coefficients have Gauss norm at most `1`.
-* `TauCeti.Dagger.washnitzerAlgebra.lift_X`: the lift sends `Xᵢ` to `xᵢ`, and
-  `TauCeti.Dagger.washnitzerAlgebra.lift_unique` says it is the only such homomorphism.
+* `TauCeti.Dagger.washnitzerAlgebra.lift_X`: the lift sends `Xᵢ` to `xᵢ`.
 
 ## References
 
@@ -140,9 +139,10 @@ theorem supSeminorm_apply_X_le_one [IsDaggerAlgebra K C] {σ : Type*} [Finite σ
   -- The pullback of a classical point of `C` is a classical point of `W`, with the same values.
   let := Ideal.Quotient.field y.asIdeal
   have := IsDaggerAlgebra.finite_quotient_of_isMaximal K y.asIdeal
-  have hy : (y.asIdeal.comap φ).IsMaximal := by
+  have hy : (y.asIdeal.comap (φ : W σ →+* C)).IsMaximal := by
     have h := ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ).ker_isMaximal_of_isAlgebraic
-    have hker : RingHom.ker ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ) = y.asIdeal.comap φ := by
+    have hker : RingHom.ker ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ : W σ →+* C ⧸ y.asIdeal) =
+        y.asIdeal.comap (φ : W σ →+* C) := by
       ext
       simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
     rwa [hker] at h
@@ -155,10 +155,11 @@ coefficients of Gauss norm at most `1`. -/
 private theorem exists_monic_eval_mem_map_toTate {n : ℕ} {π : W (Fin n) →ₐ[K] C}
     (hπ : Function.Surjective π) {g : W (Fin n)} (hg : supSeminorm K (π g) ≤ 1) :
     ∃ p : (T (Fin n))[X], p.Monic ∧
-      p.eval (toTate (Fin n) K g) ∈ (RingHom.ker π).map (toTate (Fin n) K) ∧
+      p.eval (toTate (Fin n) K g) ∈
+        (RingHom.ker (π : W (Fin n) →+* C)).map (toTate (Fin n) K : W (Fin n) →+* T (Fin n)) ∧
       ∀ i, ‖p.coeff i‖ ≤ 1 := by
   have := IsDaggerAlgebra.of_surjective_washnitzerAlgebra π hπ
-  set J := (RingHom.ker π).map (toTate (Fin n) K)
+  set J := (RingHom.ker (π : W (Fin n) →+* C)).map (toTate (Fin n) K : W (Fin n) →+* T (Fin n))
   have hB : IsAffinoidAlgebra K (T (Fin n) ⧸ J) := isAffinoidAlgebra_tate.quotient J
   -- The induced map `C → T_n ⧸ I T_n` pulls classical points back to classical points.
   let ι : C →ₐ[K] T (Fin n) ⧸ J :=
@@ -263,7 +264,7 @@ private theorem exists_pow_add_sum_mem_of_toTate {σ : Type*} [Finite σ] {I : I
   have hfy : ∑ i, toTate σ K (f i) * y i = 0 := by
     have hqx := congrArg (toTate σ K) hqg
     simp only [map_add, map_pow, map_sum, map_mul, map_zero] at hqx
-    simp only [Function.comp_apply, mul_comm (e _)] at he
+    simp only [Function.comp_apply, RingHom.coe_coe, mul_comm (e _)] at he
     simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, f, y, map_pow, mul_sub,
       mul_neg, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
     linear_combination -hpx - he - hqx
@@ -318,7 +319,8 @@ theorem exists_monic_eval₂_eq_zero_of_supSeminorm_le_one {n : ℕ} {π : W (Fi
   refine ⟨Q, hQ, ?_, hQc⟩
   have h := eval₂_at_apply (p := Q) (π : W (Fin n) →+* C) g
   rw [RingHom.coe_coe] at h
-  rw [h, RingHom.mem_ker.mp hQI]
+  rw [h]
+  exact RingHom.mem_ker.mp hQI
 
 /-- **Adjoining a root of a small monic equation.** If `f ∈ C` is a root of a monic polynomial
 over `W`, acting through `ψ : W → C`, whose coefficients have Gauss norm at most `1`, then `ψ`
@@ -387,40 +389,39 @@ private theorem exists_algHom_apply_X [IsDaggerAlgebra K C] {σ : Type*} [Finite
   refine ⟨(φ.comp s).comp (renameAlgEquiv e).toAlgHom, fun i ↦ ?_⟩
   simp [s, analyticSubst_X, hj]
 
-/-- **Weak completeness of dagger algebras.** For elements `xᵢ` of a dagger algebra `C` with
-`|xᵢ|sup ≤ 1`, the `K`-algebra homomorphism `K⟨X⟩† → C` sending each variable `Xᵢ` to `xᵢ`. It is
-the only one, by `TauCeti.Dagger.washnitzerAlgebra.algHom_ext`. -/
-noncomputable def lift [IsDaggerAlgebra K C] {σ : Type*} [Finite σ] (x : σ → C)
-    (hx : ∀ i, supSeminorm K (x i) ≤ 1) : W σ →ₐ[K] C :=
-  (exists_algHom_apply_X x hx).choose
+/-- **Weak completeness of dagger algebras.** For a dagger algebra `C`, `K`-algebra homomorphisms
+`K⟨X⟩† → C` correspond to families `xᵢ` of elements of `C` with `|xᵢ|sup ≤ 1`: the homomorphism
+sends each variable `Xᵢ` to `xᵢ`, and the inverse evaluates a homomorphism at the variables. -/
+noncomputable def lift [IsDaggerAlgebra K C] {σ : Type*} [Finite σ] :
+    {x : σ → C // ∀ i, supSeminorm K (x i) ≤ 1} ≃ (W σ →ₐ[K] C) where
+  toFun x := (exists_algHom_apply_X x.val x.property).choose
+  invFun φ := ⟨fun i ↦ φ (X σ K i), supSeminorm_apply_X_le_one φ⟩
+  left_inv x := Subtype.ext <| funext (exists_algHom_apply_X x.val x.property).choose_spec
+  right_inv φ := algHom_ext fun i ↦
+    (exists_algHom_apply_X (fun i ↦ φ (X σ K i)) (supSeminorm_apply_X_le_one φ)).choose_spec i
 
 /-- The lift sends the variable `Xᵢ` to `xᵢ`. -/
 @[simp]
-theorem lift_X [IsDaggerAlgebra K C] {σ : Type*} [Finite σ] (x : σ → C)
-    (hx : ∀ i, supSeminorm K (x i) ≤ 1) (i : σ) : lift x hx (X σ K i) = x i :=
-  (exists_algHom_apply_X x hx).choose_spec i
+theorem lift_X [IsDaggerAlgebra K C] {σ : Type*} [Finite σ]
+    (x : {x : σ → C // ∀ i, supSeminorm K (x i) ≤ 1}) (i : σ) : lift x (X σ K i) = x.val i :=
+  (exists_algHom_apply_X x.val x.property).choose_spec i
 
-/-- The lift is the only homomorphism sending each variable `Xᵢ` to `xᵢ`. -/
-theorem lift_unique [IsDaggerAlgebra K C] {σ : Type*} [Finite σ] {x : σ → C}
-    {hx : ∀ i, supSeminorm K (x i) ≤ 1} (φ : W σ →ₐ[K] C) (h : ∀ i, φ (X σ K i) = x i) :
-    φ = lift x hx :=
-  algHom_ext fun i ↦ by rw [h, lift_X]
-
-/-- Every homomorphism into a dagger algebra is the lift of its values on the variables. -/
+/-- The inverse of the lift evaluates a homomorphism at the variables. -/
 @[simp]
-theorem lift_apply_X_eq [IsDaggerAlgebra K C] {σ : Type*} [Finite σ] (φ : W σ →ₐ[K] C) :
-    lift (fun i ↦ φ (X σ K i)) (supSeminorm_apply_X_le_one φ) = φ :=
-  (lift_unique φ fun _ ↦ rfl).symm
+theorem coe_lift_symm_apply [IsDaggerAlgebra K C] {σ : Type*} [Finite σ] (φ : W σ →ₐ[K] C) :
+    ((lift.symm φ : {x : σ → C // ∀ i, supSeminorm K (x i) ≤ 1}) : σ → C) =
+      fun i ↦ φ (X σ K i) := by
+  simp only [lift, Equiv.coe_fn_symm_mk]
 
 /-- **Renaming the variables.** The homomorphism `K⟨X⟩† → K⟨Y⟩†` sending each variable `Xᵢ` to
 `Y_{f i}`, for an arbitrary map `f` of finite index types. -/
 noncomputable def rename {σ τ : Type*} [Finite σ] [Finite τ] (f : σ → τ) : W σ →ₐ[K] W τ :=
-  lift (fun i ↦ X τ K (f i)) fun i ↦ supSeminorm_apply_X_le_one (AlgHom.id K (W τ)) (f i)
+  lift ⟨fun i ↦ X τ K (f i), fun i ↦ supSeminorm_apply_X_le_one (AlgHom.id K (W τ)) (f i)⟩
 
 @[simp]
 theorem rename_X {σ τ : Type*} [Finite σ] [Finite τ] (f : σ → τ) (i : σ) :
     rename f (X σ K i) = X τ K (f i) :=
-  lift_X _ _ i
+  lift_X _ i
 
 @[simp]
 theorem rename_id {σ : Type*} [Finite σ] : rename (K := K) (id : σ → σ) = AlgHom.id K (W σ) :=

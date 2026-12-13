@@ -19,8 +19,9 @@ dimension at most `n` (`TauCeti.ModCat.globalDimension_le_iff_cyclic`). For modu
 ring this is Auslander's bound of the global dimension by the cyclic modules `R ⧸ I`, stated as
 `ModuleCat.hasProjectiveDimensionLE_of_quotients`.
 
-The criterion assumes that `ModCat.{v} C` has enough injectives. This holds when `C` is
-essentially small in the universe `v`, where `ModCat.{v} C` is Grothendieck abelian.
+The criterion also computes global dimension as the supremum over cyclic modules.
+It assumes that `ModCat.{v} C` has enough injectives, as happens when `C` is essentially small
+in the universe `v` and `ModCat.{v} C` is Grothendieck abelian.
 
 ## References
 
@@ -51,5 +52,34 @@ theorem globalDimension_le_iff_cyclic [EnoughInjectives (ModCat.{v} C)] (n : ℕ
   refine (hasInjectiveDimensionLE_iff_subsingleton_ext_cyclic M n).mpr fun X I ↦ ?_
   have := h X I
   exact HasProjectiveDimensionLT.subsingleton _ _ _ le_rfl M
+
+/-- If `ModCat.{v} C` has enough injectives, its global dimension is the supremum of the
+projective dimensions of the quotients of its representable modules. For the one-object category
+of the opposite ring, this specializes to Auslander's theorem
+`TauCeti.globalDimension_eq_iSup_cyclic`. -/
+theorem globalDimension_eq_iSup_cyclic [EnoughInjectives (ModCat.{v} C)] :
+    Abelian.globalDimension (ModCat.{v} C) =
+      ⨆ (X : C) (I : Subobject ((yoneda C).obj X)), projectiveDimension (cokernel I.arrow) := by
+  refine le_antisymm ?_ (iSup₂_le fun _ _ ↦ Abelian.projectiveDimension_le_globalDimension _)
+  let d (X : C) (I : Subobject ((yoneda C).obj X)) := projectiveDimension (cokernel I.arrow)
+  induction h : ⨆ X, ⨆ I, d X I using WithBot.recBotCoe with
+  | bot =>
+    refine le_bot_iff.2 ((Abelian.globalDimension_eq_bot_iff _).2 fun M ↦ ?_)
+    rw [IsZero.iff_id_eq_zero]
+    apply isSeparating_yoneda
+    rintro P ⟨X⟩ f
+    have hq : IsZero (cokernel (⊥ : Subobject ((yoneda C).obj X)).arrow) :=
+      (projectiveDimension_eq_bot_iff _).1 (le_bot_iff.1 (h ▸
+        le_iSup₂ (f := d) X ⊥))
+    rw [Subobject.bot_arrow] at hq
+    have hP : IsZero ((yoneda C).obj X) := hq.of_iso cokernelZeroIsoTarget.symm
+    exact hP.eq_of_src _ _
+  | coe d =>
+    induction d with
+    | top => exact le_top
+    | coe n =>
+      exact (globalDimension_le_iff_cyclic C n).2 fun X I ↦
+        (projectiveDimension_le_iff _ n).1
+          ((le_iSup₂ (f := d) X I).trans h.le)
 
 end TauCeti.ModCat

@@ -18,6 +18,8 @@ rewritten directly.
 ## Main results
 
 * `Fin.apply_cast_eq_apply_cast`: reading `x` at equal indices through casts gives the same value.
+* `Fin.heq_apply`: a length-dependent family respects equal lengths and numerical indices.
+* `Fin.castLE_eq_castAdd`: `Fin.castLE` on an element below `q` agrees with `Fin.castAdd`.
 -/
 
 public section
@@ -32,5 +34,18 @@ theorem apply_cast_eq_apply_cast {ι α : Sort*} {f : ι → ℕ} (x : ∀ i, Fi
   subst hab
   -- The two casts now have the same source and target, so they agree by proof irrelevance.
   rfl
+
+/-- Casting an index `⟨b.val, hb⟩ : Fin m` into `Fin (q + n)` via `Fin.castLE` agrees with
+`Fin.castAdd n b`. -/
+theorem castLE_eq_castAdd {m q n : ℕ} (h : m ≤ q + n) (b : Fin q) (hb : b.val < m) :
+    Fin.castLE h ⟨b.val, hb⟩ = Fin.castAdd n b :=
+  Fin.ext (by simp)
+
+/-- A family indexed by finite ordinals respects equal lengths and equal numerical indices,
+including when its result type depends on the length. -/
+theorem heq_apply {k : ℕ} {β : ℕ → Sort*} (F : ∀ {n : ℕ}, Fin (n + k) → β n)
+    {m n : ℕ} (h : m = n) (i : Fin (m + k)) (j : Fin (n + k)) (hij : i.val = j.val) :
+    F i ≍ F j := by
+  subst h; cases Fin.ext hij; rfl
 
 end Fin

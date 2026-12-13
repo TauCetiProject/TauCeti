@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.FundamentalVectorField.SpecialOrthogonal
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.SpecialOrthogonal
 public import TauCeti.Geometry.Symplectic.Cotangent.Rotation
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
@@ -25,9 +26,8 @@ in the global coordinates `T*ℝⁿ ≃ ℝⁿ × (ℝⁿ)*`, where `Ψ` is the 
 of `SO(n)` with `so(n)` by the differential of the inclusion into the matrices
 (`TauCeti.specialOrthogonalLieAlgebraEquiv`). Since the rotation moment map is the restriction of
 the moment map `TauCeti.cotangentMomentMap` of `gl(n)` along `so(n) → gl(n)`
-(`TauCeti.rotationMomentMap_eq_comp`), so is `μ`. The proof computes the fundamental vector fields:
-the orbit map `g ↦ g *ᵥ v` is the inclusion of `SO(n)` followed by the linear map `A ↦ A *ᵥ v`, so
-`ξ_V(v) = Ψ(ξ) *ᵥ v`.
+(`TauCeti.rotationMomentMap_eq_comp`), so is `μ`. The proof uses the fundamental vector fields
+`ξ_V(v) = Ψ(ξ) *ᵥ v` (`TauCeti.fundamentalVectorField_specialOrthogonalGroup`).
 
 In dimension three, through the hat map `u ↦ (v ↦ u ⨯₃ v)` (`TauCeti.soThreeEquiv`), the moment
 map is the angular momentum: `⟨μ(q, p), ξ⟩ = u ⬝ᵥ (q ⨯₃ p)` when `Ψ(ξ) = û`
@@ -50,6 +50,8 @@ this says `μ(q, p) = ν_(q ⨯₃ p)`. In the coordinates `T*ℝⁿ ≃ ℝⁿ 
 * `TauCeti.CotangentBundle.fst_modelSpaceDiffeomorph_smul`,
   `TauCeti.CotangentBundle.snd_modelSpaceDiffeomorph_smul_apply`: the cotangent-lifted action of
   `SO(n)` in coordinates.
+* `TauCeti.CotangentBundle.momentMap_specialOrthogonalGroup_surjective`: for `SO(3)` the moment
+  map is onto.
 * `TauCeti.CotangentBundle.cotangentAngularMomentum_smul`: the angular momentum is equivariant.
 
 ## References
@@ -93,24 +95,9 @@ theorem momentMap_specialOrthogonalGroup_eq_rotationMomentMap_comp
       (rotationMomentMap n (modelSpaceDiffeomorph (n → ℝ) z)).comp
         (specialOrthogonalLieAlgebraEquiv n).toLinearMap := by
   refine momentMap_eq_rotationMomentMap_comp (fun ξ ↦ LinearMap.ext fun v ↦ ?_) z
-  -- The orbit map of `v` is the inclusion of `SO(n)` followed by the linear map `A ↦ A *ᵥ v`.
-  let L : Matrix n n ℝ →L[ℝ] (n → ℝ) :=
-    LinearMap.toContinuousLinearMap ((Matrix.mulVecBilin ℝ ℝ).flip v)
-  have horbit : (fun g : Matrix.specialOrthogonalGroup n ℝ ↦ g • v) =
-      L ∘ (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ) := by
-    funext g
-    simp [L, Submonoid.smul_def, Matrix.mulVecBilin_apply]
-  have hval : MDifferentiableAt (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ)
-      (Subtype.val : Matrix.specialOrthogonalGroup n ℝ → Matrix n n ℝ) 1 :=
-    Matrix.specialUnitaryGroup.contMDiff_val.mdifferentiableAt (by simp)
-  rw [fundamentalLinearMap_apply, horbit,
-    mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hval, L.fderiv]
-  simp only [L, LinearMap.coe_toContinuousLinearMap', LieModule.toEnd_apply_apply,
-    LieSubalgebra.coe_bracket_of_module]
-  rw [LieHom.coe_toLinearMap, LieEquiv.coe_toLieHom, coe_specialOrthogonalLieAlgebraEquiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
-  -- Both sides are `X *ᵥ v` for the differential `X` of the inclusion, a vector of the tangent
-  -- space of the matrices at `1`, on which the matrix lemmas do not fire syntactically.
+  rw [fundamentalLinearMap_apply_eq_fundamentalVectorField,
+    fundamentalVectorField_specialOrthogonalGroup]
+  -- Both sides are `X *ᵥ v` for the matrix `X` of `ξ`, read in the tangent space at `v`.
   rfl
 
 /-- **The moment map of the cotangent-lifted action of `SO(3)` is the angular momentum.** For the
@@ -188,6 +175,18 @@ theorem momentMap_specialOrthogonalGroup_eq (z : T*ℝ³) :
   ext ξ
   rw [momentMap_specialOrthogonalGroup_apply_eq_dotProduct_cotangentAngularMomentum,
     specialOrthogonalThreeDualEquiv_apply, dotProduct_comm]
+
+/-- **Every covector is a value of the angular momentum**: the moment map of the cotangent-lifted
+rotations of `ℝ³` is onto the dual of the Lie algebra of `SO(3)`, so each of its levels is
+nonempty. -/
+theorem momentMap_specialOrthogonalGroup_surjective :
+    Function.Surjective
+      (momentMap (Matrix.specialUnitaryGroup.model (Fin 3) ℝ) SO₃ : T*ℝ³ → _) := by
+  intro c
+  obtain ⟨x, hx⟩ := cotangentAngularMomentum_surjective (specialOrthogonalThreeDualEquiv.symm c)
+  refine ⟨(modelSpaceDiffeomorph (Fin 3 → ℝ)).symm x, ?_⟩
+  rw [momentMap_specialOrthogonalGroup_eq, Diffeomorph.apply_symm_apply, hx,
+    LinearEquiv.apply_symm_apply]
 
 /-- **The angular momentum is equivariant**: rotating a covector `p` at `q` by `g ∈ SO(3)` rotates
 its angular momentum, `(g q) ⨯₃ (g p) = g (q ⨯₃ p)`. -/

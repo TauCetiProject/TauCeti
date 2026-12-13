@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Length.Basic
-import TauCeti.Analysis.Calculus.BumpFunction.IntervalIntegral
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Variation
 
@@ -25,16 +24,11 @@ geodesic on the open interval between `a` and `b`.  In particular, for `n = ∞`
 is critical among smooth variations with fixed endpoints exactly when it is a geodesic.
 
 Along a geodesic the covariant acceleration `D_t γ'` vanishes, so the first variation vanishes.
-Conversely, suppose `D_t γ'(t₀) ≠ 0` at an interior parameter `t₀`.  In the extended chart at
-`γ t₀`, pushing `γ` in the direction of a fixed coordinate vector `e`, with a bump function `φ`
-supported near `t₀` as profile, is a fixed-endpoint variation, as regular as `γ` and the
-manifold, whose variation field is `φ` times the coordinate field of `e`
-(`TauCeti.Manifold.chartVariation`).  For `e` the coordinate vector of `D_t γ'(t₀)`, the pairing
-`g` of that coordinate field with `D_t γ'` is positive at `t₀`; it is continuous there, because
-the first-variation integrand of such a variation is
-(`TauCeti.Manifold.continuousAt_inner_variationField_acceleration`).  A bump supported where
-`g > 0` then gives a variation whose first variation `-∫_a^b φ g` is nonzero
-(`TauCeti.eq_zero_of_intervalIntegral_contDiffBump_mul_eq_zero`).
+Conversely, chart variations with bump profiles give zero integrals for each tangent-coordinate
+pairing with the acceleration. The shared chart test
+`TauCeti.Manifold.eq_zero_of_intervalIntegral_chartBump_mul_eq_zero` gives vanishing against
+every tangent vector at each interior parameter. Testing against the acceleration gives its
+vanishing there.
 
 For the length, the first variation formula
 `TauCeti.Manifold.hasDerivAt_toReal_pathELength` of
@@ -131,22 +125,6 @@ variable {n : ℕ∞} {x₀ : M} {J : Set ℝ} {φ : ℝ → ℝ} {e : E}
 
 variable [I.Boundaryless]
 
-/-- On a `C^n` manifold, the chart variation of a curve which is `C^n` on `[a, b]`, for a `C^n`
-profile supported in an open set `J ⊆ uIoo a b`, is a `C^n` variation with fixed endpoints between
-`a` and `b`. -/
-private theorem isFixedEndpointVariation_chartVariation [IsManifold I n M] (hJo : IsOpen J)
-    (hJab : J ⊆ uIoo a b) (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).source) (hφ : ContDiff ℝ n φ)
-    (hφJ : tsupport φ ⊆ J) (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I n γ t) :
-    IsFixedEndpointVariation I n (chartVariation I γ x₀ J φ e) a b := by
-  have hend : ∀ c ∉ uIoo a b, ∀ᶠ s in 𝓝 (0 : ℝ),
-      chartVariation I γ x₀ J φ e s c = chartVariation I γ x₀ J φ e 0 c :=
-    fun c hc ↦ .of_forall fun s ↦ by
-      rw [chartVariation_of_notMem (fun hcJ ↦ hc (hJab hcJ)),
-        chartVariation_of_notMem (fun hcJ ↦ hc (hJab hcJ))]
-  exact ⟨fun t ht ↦ contMDiffAt_chartVariation hJo hJ hφ hφJ (hγ t ht)
-      fun htJ ↦ by simpa using (extChartAt I x₀).map_source (hJ t htJ),
-    hend a left_notMem_uIoo, hend b right_notMem_uIoo⟩
-
 variable [IsManifold I 2 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -159,12 +137,8 @@ private theorem inner_variationField_chartVariation
         (acceleration (leviCivitaConnection I M) (chartVariation I γ x₀ J φ e 0) t) =
       φ t * inner ℝ ((trivializationAt E (TangentSpace I) x₀).symmL ℝ (γ t) e)
         (acceleration (leviCivitaConnection I M) γ t) := by
-  by_cases htJ : t ∈ J
-  · rw [chartVariation_zero hJ, variationField_chartVariation hJ htJ, real_inner_smul_left]
-  · have hφt : φ t = 0 := Function.notMem_support.mp fun h ↦ htJ (hφJ h)
-    rw [variationField_eq_zero (Eventually.of_forall fun s ↦ by
-      rw [chartVariation_of_notMem htJ, chartVariation_of_notMem htJ]), inner_zero_left, hφt,
-      zero_mul]
+  rw [chartVariation_zero hJ, variationField_chartVariation_of_support_subset hJ hφJ,
+    real_inner_smul_left]
 
 /-- **The chart variations of a critical point.** On a `C^n` manifold with `2 ≤ n`, let `γ` be a
 critical point of the energy among `C^n` variations between `a` and `b`, and let `φ` be a `C^n`
@@ -202,36 +176,16 @@ theorem IsEnergyCritical.isGeodesicCurveOn [IsManifold I n M] (hn : 2 ≤ n)
     fun t ht ↦ (h.contMDiffAt t ht).of_le (WithTop.coe_le_coe.mpr hn)
   refine (isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo).mpr
     ⟨fun t ht ↦ (hγ t (uIoo_subset_uIcc_self ht)).contMDiffWithinAt, fun t₀ ht₀ ↦ ?_⟩
-  by_contra hA
-  set A := acceleration (leviCivitaConnection I M) γ
-  -- `g t` pairs the vector with the coordinates `e` of `A t₀` in the trivialization at `γ t₀`
-  -- against `A t`; it is positive at `t₀`
-  set e : E := (trivializationAt E (TangentSpace I) (γ t₀)).continuousLinearMapAt ℝ (γ t₀) (A t₀)
-  set g : ℝ → ℝ := fun t ↦
-    inner ℝ ((trivializationAt E (TangentSpace I) (γ t₀)).symmL ℝ (γ t) e) (A t)
-  have hg₀ : 0 < g t₀ := by
-    simp only [g, e, Trivialization.symmL_continuousLinearMapAt _
-      (FiberBundle.mem_baseSet_trivializationAt' (γ t₀)), real_inner_self_eq_norm_sq]
-    exact pow_pos (norm_pos_iff.mpr hA) 2
-  -- a ball `J` around `t₀` inside `uIoo a b` on which `γ` stays in the chart at `γ t₀`
-  obtain ⟨δ, hδ, hδJ⟩ := Metric.mem_nhds_iff.mp (inter_mem (isOpen_Ioo.mem_nhds ht₀)
-    ((hγ t₀ (uIoo_subset_uIcc_self ht₀)).continuousAt.preimage_mem_nhds
-      ((isOpen_extChartAt_source (I := I) (γ t₀)).mem_nhds (mem_extChartAt_source (γ t₀)))))
-  have hJab : ball t₀ δ ⊆ uIoo a b := fun t ht ↦ (hδJ ht).1
-  have hJ : ∀ t ∈ ball t₀ δ, γ t ∈ (extChartAt I (γ t₀)).source := fun t ht ↦ (hδJ ht).2
-  -- for every bump `φ` supported within `δ` of `t₀`, `φ g` is continuous on `[a, b]` with
-  -- `∫_a^b φ g = 0`, so `g t₀ = 0`
-  have hbump : ∀ {c : ℝ} (φ : ContDiffBump c), tsupport φ ⊆ ball t₀ δ →
-      (∫ t in a..b, φ t * g t) = 0 ∧ ∀ t ∈ uIcc a b, ContinuousAt (fun t ↦ φ t * g t) t :=
-    fun φ hφ ↦ h.integral_mul_inner_eq_zero hn isOpen_ball hJab hJ φ.contDiff hφ e
-  refine hg₀.ne' (eq_zero_of_intervalIntegral_contDiffBump_mul_eq_zero (g := g)
-    (ht₀.1.trans ht₀.2) (Ioo_subset_Icc_self ht₀) hδ
-    (fun φ hφ t ht ↦ ((hbump φ hφ).2 t ht).continuousWithinAt) fun φ hφ ↦ ?_)
-  -- the integral from `min a b` to `max a b` is `± ∫_a^b φ g`
-  have hint := (hbump φ (hφ.trans inter_subset_left)).1
-  rcases le_total a b with hab | hab
-  · rwa [inf_of_le_left hab, sup_of_le_right hab]
-  · rwa [inf_of_le_right hab, sup_of_le_left hab, intervalIntegral.integral_symm, neg_eq_zero]
+  let A := acceleration (leviCivitaConnection I M) γ
+  have hz : inner ℝ (A t₀) (A t₀) = 0 := by
+    refine eq_zero_of_intervalIntegral_chartBump_mul_eq_zero (I := I)
+      (fun t v ↦ inner ℝ v (A t)) ht₀
+      (hγ t₀ (uIoo_subset_uIcc_self ht₀)).continuousAt ?_ (A t₀)
+    intro δ hJab hJ c φ hφ e
+    obtain ⟨hint, hcont⟩ :=
+      h.integral_mul_inner_eq_zero hn isOpen_ball hJab hJ φ.contDiff hφ e
+    exact ⟨hint, fun t ht ↦ (hcont t ht).continuousWithinAt⟩
+  exact inner_self_eq_zero.mp hz
 
 /-- **The variational characterization of geodesics.** On a boundaryless `C^n` manifold with
 `2 ≤ n ≤ ∞`, a curve which is `C^n` near every point of `[a, b]` is a critical point of the energy

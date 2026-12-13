@@ -8,8 +8,9 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Splitting.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
 public import TauCeti.FieldTheory.Galois.FixedField
--- Proof-only: every place of the base has a place above it.
+-- Proof-only: every place of the base has a place above it; positivity of the relative degree.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The decomposition group and the decomposition field of a place

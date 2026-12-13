@@ -46,7 +46,7 @@ def expIso : F ≅ F :=
       intro n k f
       ext x
       simpa only [ModuleCat.hom_comp, LinearMap.comp_apply,
-        LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+        LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
         map_hom_eq_transitionOfLE] using
         (Module.End.map_locallyNilpotentExp (D n.unop) _ _
           (F.transitionOfLE (leOfHom f.unop)) (hcompat _) x).symm)
@@ -56,7 +56,7 @@ def expIso : F ≅ F :=
 theorem expIso_hom_app_apply (n : ℕ) (x : F.obj (op n)) :
     ((F.expIso D hD hcompat).hom.app (op n)).hom x = (D n).locallyNilpotentExp (hD n) x := by
   simp only [expIso, NatIso.ofComponents_hom_app, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 /-- The inverse component is the inverse locally finite exponential at that level. -/
 @[simp]
@@ -64,7 +64,7 @@ theorem expIso_inv_app_apply (n : ℕ) (x : F.obj (op n)) :
     ((F.expIso D hD hcompat).inv.app (op n)).hom x =
       ((D n).locallyNilpotentExp (hD n)).symm x := by
   simp only [expIso, NatIso.ofComponents_inv_app, LinearEquiv.toModuleIso_inv,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 /-- The exponential on the limit of a tower, defined by its levelwise exponentials. -/
 def limExp : F.lim ≃ₗ[R] F.lim :=

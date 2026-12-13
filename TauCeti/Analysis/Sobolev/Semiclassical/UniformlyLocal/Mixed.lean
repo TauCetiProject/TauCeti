@@ -247,7 +247,7 @@ theorem contDiff_and_hasCompactSupport_localization (hη : ContDiff ℝ j η)
 /-- For a compactly supported cutoff `η` of class `Cʲ`, `f` of class `Cʲ` and `h ≠ 0`, each
 localization `y ↦ η (N_{h⁻¹} (y - x)) • f y` is of class `Cʲ` with square-integrable mixed
 derivatives through total order `j`. -/
-private theorem contDiff_and_memLp_localization (hη : ContDiff ℝ j η)
+theorem contDiff_and_memLp_localization (hη : ContDiff ℝ j η)
     (hηc : HasCompactSupport η) (hf : ContDiff ℝ j f) (hh : h ≠ 0) (x : E) :
     ContDiff ℝ j (fun y ↦ η (V.normalDilation h⁻¹ (y - x)) • f y) ∧
       ∀ n ≤ j, ∀ a ≤ n, MemLp (V.mixedIteratedFDeriv n a fun y ↦

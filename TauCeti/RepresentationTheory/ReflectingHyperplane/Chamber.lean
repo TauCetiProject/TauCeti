@@ -234,7 +234,7 @@ theorem exists_mem_pseudoreflectionSubgroup_apply_mem_closure_chamber
     (mul_mem (ρ.mem_pseudoreflectionSubgroup_of_finrank_quotient_eq_one hk) hg)
   simp only [map_mul, mul_apply_eq_comp, ← hkH] at hle
   have hsq := pow_le_pow_left₀ (norm_nonneg _) hle 2
-  rw [H.norm_reflection_sub_sq, Submodule.inner_starProjection_left_eq_right,
+  rw [H.norm_reflection_sub_sq, RCLike.re_to_real, Submodule.inner_starProjection_left_eq_right,
     real_inner_comm] at hsq
   linarith
 

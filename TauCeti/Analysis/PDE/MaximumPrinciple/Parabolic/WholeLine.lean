@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.WholeSpace
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
@@ -62,19 +61,6 @@ variable {a b c : ℝ → ℝ → ℝ} {u v : ℝ → ℝ → ℝ} {T Lam β γ 
 private abbrev coord : EuclideanSpace ℝ (Fin 1) ≃L[ℝ] ℝ :=
   PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ
 
-/-- Pulled back to `EuclideanSpace ℝ (Fin 1)`, the second-order part of the one-dimensional
-operator is the second-order part of the `n`-dimensional operator with the `1 × 1` diffusion matrix
-`(a)` and the drift vector `(b)`. -/
-private theorem sum_mul_fderiv_fderiv_add_fderiv_comp_coord (f : ℝ → ℝ) (A B : ℝ)
-    (z : EuclideanSpace ℝ (Fin 1)) :
-    ∑ i, ∑ j, Matrix.of (fun _ _ : Fin 1 ↦ A) i j *
-        fderiv ℝ (fderiv ℝ (f ∘ coord)) z (EuclideanSpace.single i 1)
-          (EuclideanSpace.single j 1) +
-      fderiv ℝ (f ∘ coord) z (EuclideanSpace.single 0 B) =
-      A * deriv (deriv f) (coord z) + B * deriv f (coord z) := by
-  rw [coord.comp_right_fderiv]
-  simp [coord.fderiv_fderiv_comp_right_apply]
-
 /-- **The comparison principle for parabolic equations on the whole line.** Let
 `P u = ∂ₜu - a ∂ₓ²u - b ∂ₓu - c u`, where for `0 < t < T` the coefficients satisfy
 `0 ≤ a(t, x) ≤ Λ (1 + x²)`, `|b(t, x)| ≤ β (1 + |x|)` and `c(t, x) ≤ γ`. Let `u` and `v` be
@@ -116,8 +102,11 @@ theorem le_of_deriv_sub_mul_deriv_deriv_add_mul_deriv_add_mul_le_of_le_initial
           c t (coord z) * (w t ∘ coord) z) =
       deriv (fun s ↦ w s (coord z)) t - (a t (coord z) * deriv (deriv (w t)) (coord z) +
         b t (coord z) * deriv (w t) (coord z) + c t (coord z) * w t (coord z)) := by
-    rw [sum_mul_fderiv_fderiv_add_fderiv_comp_coord]
-    rfl
+    have hw : w t ∘ coord = fun y ↦ w t (y 0) := by
+      funext y
+      simp
+    rw [hw, sum_mul_fderiv_fderiv_add_fderiv_fin_one]
+    simp
   have h := le_of_deriv_sub_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_le_initial
     (a := fun t z ↦ Matrix.of fun _ _ ↦ a t (coord z))
     (b := fun t z ↦ EuclideanSpace.single 0 (b t (coord z))) (c := fun t z ↦ c t (coord z))

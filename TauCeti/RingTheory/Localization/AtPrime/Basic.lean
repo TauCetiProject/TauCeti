@@ -7,8 +7,12 @@ module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 
+import Mathlib.RingTheory.Localization.Ideal
+
 /-!
-# The algebra structure between localizations at primes lying over each other
+# Localizations at prime ideals
+
+## The algebra structure between localizations at primes lying over each other
 
 For a prime `P` of an `A`-algebra `B` lying over a prime `p` of `A`, Mathlib's
 `Localization.AtPrime.algebraOfLiesOver p P` makes `Localization.AtPrime P` an algebra over
@@ -20,6 +24,15 @@ algebra structure between the same localizations.
 * `Localization.AtPrime.algebraOfLiesOver_eq`: every algebra structure on
   `Localization.AtPrime P` over `Localization.AtPrime p` compatible with that of `A` is
   `Localization.AtPrime.algebraOfLiesOver p P`.
+
+## Powers of a principal prime
+
+For a prime element `π` of a commutative ring `A` without zero divisors, the contraction to `A` of
+the `n`-th power of the maximal ideal of the localization at `(π)` is `(π ^ n)`: the symbolic
+powers of a principal prime are its ordinary powers.
+
+* `Localization.AtPrime.under_maximalIdeal_pow_eq_span_pow`: `(𝔪 ^ n) ∩ A = (π ^ n)` for the
+  localization at `(π)`.
 -/
 
 public section
@@ -34,5 +47,20 @@ theorem algebraOfLiesOver_eq {A B : Type*} [CommSemiring A] [CommSemiring B] [Al
     [IsScalarTower A (Localization.AtPrime p) (Localization.AtPrime P)] :
     algebraOfLiesOver p P = alg :=
   Algebra.algebra_ext _ _ <| RingHom.ext_iff.mp (algebraMap_eq p P).symm
+
+/-- **Symbolic powers of a principal prime.** For a prime element `π` of a commutative ring
+without zero divisors and `𝔭 = (π)`, the contraction of the `n`-th power of the maximal ideal of
+`A_𝔭` is `(π ^ n)`. -/
+theorem under_maximalIdeal_pow_eq_span_pow {A : Type*} [CommRing A] [IsCancelMulZero A]
+    {𝔭 : Ideal A} [𝔭.IsPrime] {π : A} (hπ : Prime π) (h𝔭 : 𝔭 = Ideal.span {π}) (n : ℕ) :
+    (IsLocalRing.maximalIdeal (Localization.AtPrime 𝔭) ^ n).under A = Ideal.span {π ^ n} := by
+  subst h𝔭
+  ext x
+  rw [Ideal.under_def, Ideal.mem_comap, ← map_eq_maximalIdeal, ← Ideal.map_pow,
+    IsLocalization.algebraMap_mem_map_algebraMap_iff (Ideal.span {π}).primeCompl,
+    Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+  refine ⟨fun ⟨s, hs, hsx⟩ ↦ hπ.pow_dvd_of_dvd_mul_left n ?_ (Ideal.mem_span_singleton.mp hsx),
+    fun hx ↦ ⟨1, Submonoid.one_mem _, by rwa [one_mul, Ideal.mem_span_singleton]⟩⟩
+  rwa [Ideal.mem_primeCompl_iff, Ideal.mem_span_singleton] at hs
 
 end Localization.AtPrime

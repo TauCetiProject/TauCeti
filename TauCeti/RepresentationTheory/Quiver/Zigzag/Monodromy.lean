@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Quiver.Zigzag.Potential
+public import TauCeti.RepresentationTheory.Quiver.Zigzag.Cohomology
 
 /-!
 # The monodromy of a skew-zigzag parameter around a closed edge cycle
@@ -208,10 +208,10 @@ theorem isGaugeEquivalent_one_iff_monodromy_eq_one {c : SkewZigzagParameter k G}
       ∀ (n : ℕ) [NeZero n] (y : Fin n → V) (hy : ∀ i : Fin n, G.Adj (y i) (y (i + 1))),
         monodromy c hy = 1 := by
   refine ⟨fun h _ _ _ hy ↦ monodromy_eq_one_of_isGaugeEquivalent_one h hy, fun hc ↦ ?_⟩
-  have hwalk {r v : V} (p q : G.Walk r v) : walkTransition c p = walkTransition c q := by
-    have h := walkTransition_eq_one_of_monodromy_eq_one c hc (p.append q.reverse)
-    rwa [walkTransition_append, walkTransition_reverse, mul_inv_eq_one] at h
-  exact isGaugeEquivalent_one_of_walkTransition_eq c fun _ _ p q _ _ ↦ hwalk p q
+  rw [← cohomologyClass_eq_one_iff, cohomologyClass_apply,
+    FirstCohomology.mk_eq_one_iff_forall_holonomy]
+  exact fun _ q ↦ (walkTransition_eq_holonomy c q).symm.trans
+    (walkTransition_eq_one_of_monodromy_eq_one c hc q)
 
 /-- **The monodromy is a complete gauge invariant**: two skew-zigzag parameters are gauge
 equivalent exactly when they have the same monodromy around every closed edge cycle. -/

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Analysis.Normed.Module.Dual.Submodule
 public import TauCeti.Analysis.Normed.Module.Dual.Quotient
+public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import Mathlib.Analysis.Normed.Operator.Banach
 
 /-!
 # Reflexivity of subspaces and quotients
@@ -22,6 +24,12 @@ outside a closed subspace is detected by a continuous functional vanishing on it
 For a quotient, use the identification of its dual with an annihilator and
 Hahn–Banach extension from that annihilator.
 The latter proof also applies to the seminormed quotient by a nonclosed submodule.
+
+A Banach space that embeds into a reflexive space by an antilipschitz bounded linear map is
+reflexive (`ContinuousLinearMap.surjective_inclusionInDoubleDual_of_antilipschitz`), since the map
+is an isomorphism onto its range, a closed subspace. Unlike uniform convexity, reflexivity is
+invariant under linear isomorphisms and so does not depend on the choice of equivalent norm; this
+transfers it to spaces such as Sobolev spaces whose natural norm is not uniformly convex.
 
 ## References
 
@@ -79,3 +87,23 @@ theorem surjective_inclusionInDoubleDual_quotient (S : Submodule 𝕜 E)
     LinearIsometryEquiv.symm_apply_apply, quotientDualEquivAnnihilator_apply] using h
 
 end Submodule
+
+namespace ContinuousLinearMap
+
+open scoped NNReal
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A Banach space that embeds into a reflexive space by an antilipschitz bounded linear map is
+reflexive. -/
+theorem surjective_inclusionInDoubleDual_of_antilipschitz (T : E →L[𝕜] F) {K : ℝ≥0}
+    (hT : AntilipschitzWith K T) (hF : Surjective (inclusionInDoubleDual 𝕜 F)) :
+    Surjective (inclusionInDoubleDual 𝕜 E) := by
+  have := TauCeti.completeSpace_of_surjective_inclusionInDoubleDual hF
+  -- `T` is an isomorphism onto its range, a closed and hence reflexive subspace of `F`.
+  have hclo : IsClosed (Set.range T) := hT.isClosed_range T.uniformContinuous
+  rw [(T.equivRange hT.injective hclo).surjective_inclusionInDoubleDual_iff]
+  exact Submodule.surjective_inclusionInDoubleDual _ (by rwa [LinearMap.coe_range]) hF
+
+end ContinuousLinearMap

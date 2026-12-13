@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Compactification.Cofiltered
 public import TauCeti.AlgebraicGeometry.Compactification.Strict
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 
 /-!
@@ -167,8 +168,7 @@ theorem exists_strict_cartierBoundary (C : Compactification f) [IsLocallyNoether
     ∃ (D : Compactification f) (g : D ⟶ C), strict f g ∧ cartierBoundaryProperty f D := by
   set I := vanishingIdeal C.j.opensRange.compl
   have hIC : I.support.compl = C.j.opensRange := by
-    rw [← C.j.opensRange.compl_compl]
-    exact congrArg _ (SetLike.coe_injective (coe_support_vanishingIdeal _))
+    simp only [I, support_vanishingIdeal, TopologicalSpace.Opens.compl_compl]
   -- The boundary ideal restricts to the unit ideal on the interior.
   have hI : (I.comap C.j).IsEffectiveCartier := by
     rw [(comap_eq_top_iff _ _).mpr (by rw [hIC, Scheme.Hom.preimage_opensRange])]

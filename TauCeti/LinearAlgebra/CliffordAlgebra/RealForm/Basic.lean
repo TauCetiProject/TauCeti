@@ -269,7 +269,7 @@ def realCliffordFormNegIsometry (p q : ℕ) :
       ← (finAddFlip : Fin (q + p) ≃ Fin (p + q)).sum_comp]
     exact Finset.sum_congr rfl fun i _ ↦ by
       rw [← neg_realCliffordWeight_finAddFlip, neg_mul, LinearMap.toFun_eq_coe,
-        LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+        LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
 
 /-- `realCliffordFormNegIsometry` reads each coordinate through the block swap `finAddFlip`. -/
 @[simp]

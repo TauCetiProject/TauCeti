@@ -11,7 +11,11 @@ public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.Eigenspace.Involution
+import TauCeti.LinearAlgebra.Eigenspace.Separation
+import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -46,6 +50,17 @@ positive powers of `f`.
   `f ^ l * X` for `l ≥ 1` determine the trace of `X` on each generalized eigenspace of `f` of
   nonzero eigenvalue; `Module.End.finrank_maxGenEigenspace_eq_of_trace_pow_succ_eq` is the case
   `X = 1`, for the dimensions in characteristic zero.
+* `Module.End.trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one`: the trace of an
+  involution is `dim V₊ - dim V₋`, the difference of the dimensions of its `±1`-eigenspaces;
+  `Module.End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one`
+  is the same count on an invariant finite-dimensional subspace. This is the supertrace of the
+  identity of a `ℤ/2`-graded space, its super dimension.
+* `Module.End.trace_eq_zero_of_involutive_of_finrank_eq_two`: an involution of a plane that is
+  not a scalar has trace `0`, in every characteristic.
+* `Module.End.finrank_eigenspace_restrict`: the eigenspaces of the restriction of `f` to an
+  invariant subspace `p` have the dimensions of those of `f` intersected with `p`.
+* `Module.End.finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one`: an invariant
+  finite-dimensional subspace has dimension `dim (p ∩ V₊) + dim (p ∩ V₋)`.
 -/
 
 public section
@@ -164,5 +179,81 @@ theorem finrank_maxGenEigenspace_eq_of_trace_pow_succ_eq [CharZero K] {f : End K
   change trace K (f.maxGenEigenspace μ) 1 = trace K (f'.maxGenEigenspace μ) 1 at h
   rw [trace_one, trace_one] at h
   exact_mod_cast h
+
+end Module.End
+
+namespace Module.End
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-! ### The trace of an involution -/
+
+/-- **The trace of an involution.** Over a field in which `2 ≠ 0`, the trace of an involutive
+endomorphism `f` of a finite-dimensional space is `dim V₊ - dim V₋`, the difference of the
+dimensions of its `1`- and `-1`-eigenspaces: these are complementary
+(`TauCeti.isCompl_eigenspace_one_neg_one`), and `f` acts on them by `1` and `-1`. -/
+theorem trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one (h2 : (2 : K) ≠ 0)
+    {f : End K V} (hf : Function.Involutive f) [FiniteDimensional K V] :
+    trace K V f = finrank K (f.eigenspace 1) - finrank K (f.eigenspace (-1)) := by
+  set e := Submodule.prodEquivOfIsCompl _ _ (TauCeti.isCompl_eigenspace_one_neg_one h2.isUnit hf)
+  -- In the splitting `V = V₊ × V₋`, `f` is the block sum of `1` and `-1`.
+  have hfe : f ∘ₗ e.toLinearMap =
+      e.toLinearMap ∘ₗ prodMap (LinearMap.id : f.eigenspace 1 →ₗ[K] f.eigenspace 1)
+        (-LinearMap.id : f.eigenspace (-1) →ₗ[K] f.eigenspace (-1)) := by
+    refine LinearMap.prod_ext (LinearMap.ext fun x ↦ ?_) (LinearMap.ext fun y ↦ ?_)
+    · simp [e, mem_eigenspace_iff.1 x.property]
+    · simp [e, mem_eigenspace_iff.1 y.property]
+  have hconj : f = e.conj (prodMap LinearMap.id (-LinearMap.id)) := by
+    rw [LinearEquiv.conj_apply, ← hfe]
+    ext v
+    simp
+  rw [congrArg (trace K V) hconj, trace_conj', trace_prodMap', trace_id, map_neg, trace_id,
+    sub_eq_add_neg]
+
+/-- The eigenspaces of the restriction of `f` to an invariant subspace `p` have the dimensions of
+those of `f` intersected with `p`. -/
+theorem finrank_eigenspace_restrict {f : End K V} {p : Submodule K V}
+    (hfp : ∀ x ∈ p, f x ∈ p) (μ : K) :
+    finrank K (eigenspace (f.restrict hfp) μ) = finrank K ↥(p ⊓ f.eigenspace μ) := by
+  rw [Submodule.inf_genEigenspace f p hfp]
+  exact (Submodule.equivMapOfInjective _ p.injective_subtype _).finrank_eq
+
+/-- **The trace of an involution on an invariant subspace.** If an involution `f` maps a
+finite-dimensional subspace `p` into itself, then over a field in which `2 ≠ 0` the trace of the
+restriction of `f` to `p` is `dim (p ∩ V₊) - dim (p ∩ V₋)`, for the `±1`-eigenspaces `V₊` and `V₋`
+of `f`. -/
+theorem trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
+    (h2 : (2 : K) ≠ 0) {f : End K V} (hf : Function.Involutive f) {p : Submodule K V}
+    [FiniteDimensional K p] (hfp : ∀ x ∈ p, f x ∈ p) :
+    trace K p (f.restrict hfp) =
+      finrank K ↥(p ⊓ f.eigenspace 1) - finrank K ↥(p ⊓ f.eigenspace (-1)) := by
+  rw [trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one h2
+      (fun x ↦ Subtype.ext (hf x)), finrank_eigenspace_restrict, finrank_eigenspace_restrict]
+
+/-- **An invariant subspace splits under an involution.** If an involution `f` maps a
+finite-dimensional subspace `p` into itself, then over a field in which `2 ≠ 0`,
+`dim p = dim (p ∩ V₊) + dim (p ∩ V₋)` for the `±1`-eigenspaces `V₊` and `V₋` of `f`. -/
+theorem finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one (h2 : (2 : K) ≠ 0)
+    {f : End K V} (hf : Function.Involutive f) {p : Submodule K V} [FiniteDimensional K p]
+    (hfp : ∀ x ∈ p, f x ∈ p) :
+    finrank K ↥(p ⊓ f.eigenspace 1) + finrank K ↥(p ⊓ f.eigenspace (-1)) = finrank K p := by
+  rw [← finrank_eigenspace_restrict hfp, ← finrank_eigenspace_restrict hfp]
+  exact Submodule.finrank_add_eq_of_isCompl
+    (TauCeti.isCompl_eigenspace_one_neg_one h2.isUnit fun x ↦ Subtype.ext (hf x))
+
+/-- **A two-dimensional involution that is not a scalar has trace `0`.** Its `1`-eigenspace is a
+line (`Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two`), and
+`2 dim ker (1 - f) = dim V + tr f` for an involution `f`
+(`TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one`). This holds in every
+characteristic. -/
+theorem trace_eq_zero_of_involutive_of_finrank_eq_two {f : End K V} (hf : Function.Involutive f)
+    (hV : finrank K V = 2) (hc : ∀ c : K, f ≠ c • 1) : trace K V f = 0 := by
+  have := Module.finite_of_finrank_eq_succ hV
+  have htr := TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one (σ := f) <|
+    LinearMap.ext fun v ↦ by rw [sq, mul_apply_eq_comp, hf, one_apply_eq_self]
+  rw [ker_one_sub_eq_eigenspace_one,
+    finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two hf hV hc (one_mul 1), hV] at htr
+  push_cast at htr
+  linear_combination -htr
 
 end Module.End

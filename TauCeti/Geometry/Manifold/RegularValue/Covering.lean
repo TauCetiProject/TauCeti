@@ -61,6 +61,15 @@ theorem IsRegularPoint.isLocalDiffeomorphAt
   exact isLocalDiffeomorphAt_of_mfderiv_eq hf.contMDiffOn isOpen_univ (mem_univ _)
     hIx hn he
 
+/-- At a regular value of a `C^n` map between finite-dimensional manifolds of equal dimension, the
+map is a local homeomorphism at every preimage, provided `1 ≤ n` and the source has no boundary. -/
+theorem IsRegularValue.isLocalHomeomorphOn_preimage [BoundarylessManifold I M]
+    (hy : IsRegularValue I J f y) (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E')
+    (hf : ContMDiff I J n f) (hn : 1 ≤ n) : IsLocalHomeomorphOn f (f ⁻¹' {y}) :=
+  IsLocalDiffeomorphOn.isLocalHomeomorphOn fun x ↦
+    (hy.isRegularPoint x.property).isLocalDiffeomorphAt hdim hf hn
+      BoundarylessManifold.isInteriorPoint
+
 variable [T2Space M] [BoundarylessManifold I M]
 
 /-- A proper `C^n` map between finite-dimensional manifolds of equal dimension covers its

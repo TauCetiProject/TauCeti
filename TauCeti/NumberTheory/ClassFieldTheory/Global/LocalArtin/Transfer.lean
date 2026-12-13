@@ -94,8 +94,9 @@ private lemma minimalPeriod_smul_coset_eq_inertiaDeg
     Function.minimalPeriod (σ • ·) c = ((c.out⁻¹ • Q₀).under (𝓞 E)).inertiaDeg (𝓞 K) := by
   classical
   let H : Subgroup Gal(L/K) := (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range
-  have : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
+  have hG : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
     IsGaloisGroup.of_isIntegralClosure_range_restrictScalarsHom K E L (𝓞 E) (𝓞 L)
+  have := hG.commutes
   obtain ⟨_, _, _, _⟩ :=
     TauCeti.IsIntegralClosure.isDomain_and_finite_and_flat_and_isGaloisGroup
       (A := 𝓞 K) (K := K) (M := L) (B := 𝓞 L)
@@ -162,8 +163,9 @@ private lemma globalArtinMap_ideleClassExtension_ofAdicCompletion_of_isUniformiz
   let f : Gal(L/E) →* Gal(L/K) := AlgEquiv.restrictScalarsHom K
   have hf : Function.Injective f := AlgEquiv.restrictScalarsHom_injective K
   let H : Subgroup Gal(L/K) := f.range
-  have : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
+  have hG : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
     IsGaloisGroup.of_isIntegralClosure_range_restrictScalarsHom K E L (𝓞 E) (𝓞 L)
+  have := hG.commutes
   obtain ⟨_, _, _, _⟩ :=
     TauCeti.IsIntegralClosure.isDomain_and_finite_and_flat_and_isGaloisGroup
       (A := 𝓞 K) (K := K) (M := L) (B := 𝓞 L)

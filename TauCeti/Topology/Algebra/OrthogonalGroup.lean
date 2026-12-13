@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Group.BallSphere
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Generation
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
@@ -47,6 +48,16 @@ continuous in the operator-norm topology.
   commutative ring.
 * `TauCeti.Matrix.instPathConnectedSpaceSpecialOrthogonalGroup`: the real special orthogonal
   group is path-connected.
+* `TauCeti.Matrix.not_isPreconnected_orthogonalGroup`,
+  `TauCeti.Matrix.not_connectedSpace_orthogonalGroup`,
+  `Matrix.GeneralLinearGroup.not_connectedSpace_unitarySubgroup`: the orthogonal group of a
+  nonempty index type is not connected, over a `T₁` topological commutative ring without zero
+  divisors in which `2 ≠ 0`, since its determinant takes the two values `±1`.
+* `Matrix.SpecialOrthogonalGroup.centralizerContinuousMulEquiv`,
+  `Matrix.SpecialOrthogonalGroup.not_isPreconnected_centralizer`: the centralizer of
+  `diag(1, -1, …, -1)` in `SO(m + 1)` is `O(m)` as a topological group, so it is not connected
+  for even `m ≥ 2`, which is exactly when `diag(1, -1, …, -1)` is special orthogonal; for
+  `m = 2` this is the centralizer of `diag(1, -1, -1)` in the connected group `SO(3)`.
 * `TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq`: two real orthogonal matrices are joined by
   a path of orthogonal matrices exactly when they have the same determinant.
 * `TauCeti.Matrix.continuousOn_reflectionMatrix`: the reflection in a nonzero vector depends
@@ -86,7 +97,129 @@ theorem isClosed_specialOrthogonalGroup [T1Space R] :
   simpa only [Matrix.specialOrthogonalGroup] using
     (TauCeti.Matrix.isClosed_specialUnitaryGroup (n := n) (𝕜 := R))
 
+/-! ### The orthogonal group is disconnected -/
+
+section Disconnected
+
+variable [T1Space R] [NoZeroDivisors R] [NeZero (2 : R)]
+
+/-- **The orthogonal group is not connected.** Over a `T₁` topological commutative ring without
+zero divisors in which `2 ≠ 0`, such as `ℝ`, the determinant is a continuous function on the
+orthogonal matrices with values in the discrete set `{1, -1}`, and for a nonempty index type it
+takes both values, at the identity and at a diagonal reflection. -/
+theorem not_isPreconnected_orthogonalGroup [Nonempty n] :
+    ¬IsPreconnected (Matrix.orthogonalGroup n R : Set (Matrix n n R)) := fun h ↦ by
+  have hmaps : Set.MapsTo Matrix.det (Matrix.orthogonalGroup n R : Set (Matrix n n R))
+      ({1, -1} : Set R) := fun _ hA ↦ det_eq_one_or_neg_one_of_mem_orthogonalGroup hA
+  have h1 := h.constant_of_mapsTo (isDiscrete_iff_discreteTopology.2 inferInstance)
+    (continuous_id (X := Matrix n n R)).matrix_det.continuousOn hmaps
+    (Matrix.orthogonalGroup n R).one_mem
+    (orthogonalDiagonalReflection R (Classical.arbitrary n)).property
+  rw [id_eq, id_eq, Matrix.det_one, det_orthogonalDiagonalReflection] at h1
+  exact two_ne_zero (by linear_combination h1 : (2 : R) = 0)
+
+/-- **The orthogonal group is not a connected space**, for a nonempty index type, over a `T₁`
+topological commutative ring without zero divisors in which `2 ≠ 0`. -/
+theorem not_connectedSpace_orthogonalGroup [Nonempty n] :
+    ¬ConnectedSpace (Matrix.orthogonalGroup n R) := fun h ↦
+  not_isPreconnected_orthogonalGroup (n := n) (R := R)
+    (isPreconnected_iff_preconnectedSpace.2 h.toPreconnectedSpace)
+
+end Disconnected
+
 end TauCeti.Matrix
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] [TrivialStar R]
+  [TopologicalSpace R] [IsTopologicalRing R] [T1Space R] [NoZeroDivisors R] [NeZero (2 : R)]
+
+/-- **The unitary subgroup of `GL n R` for a trivial star is not connected**, for a nonempty index
+type, over a `T₁` topological commutative ring without zero divisors in which `2 ≠ 0`. It is the
+orthogonal group `O(n)` read in the invertible matrices: taking underlying matrices is a continuous
+surjection onto `Matrix.orthogonalGroup n R`, which is not connected
+(`TauCeti.Matrix.not_connectedSpace_orthogonalGroup`). -/
+theorem not_connectedSpace_unitarySubgroup [Nonempty n] :
+    ¬ConnectedSpace (unitarySubgroup (GL n R)) := fun _ ↦ by
+  let f : unitarySubgroup (GL n R) → orthogonalGroup n R := fun g ↦
+    ⟨((g : GL n R) : Matrix n n R), mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property⟩
+  have hf : Continuous f :=
+    (Units.continuous_val.comp continuous_subtypeVal).subtype_mk _
+  have hsurj : Function.Surjective f := fun A ↦ by
+    let M : GL n R := ⟨A, (A : Matrix n n R)ᵀ, (mem_orthogonalGroup_iff _ _).1 A.property,
+      (mem_orthogonalGroup_iff' _ _).1 A.property⟩
+    exact ⟨⟨M, mem_unitarySubgroup_iff_mem_orthogonalGroup.2 A.property⟩, rfl⟩
+  exact TauCeti.Matrix.not_connectedSpace_orthogonalGroup (hsurj.connectedSpace hf)
+
+end Matrix.GeneralLinearGroup
+
+/-! ### The centralizer of `diag(1, -1, …, -1)` -/
+
+namespace Matrix.SpecialOrthogonalGroup
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] {m : ℕ}
+
+/-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is `O(m)` as a topological group**,
+when two is a non-zero-divisor and `u = diag(1, -1, …, -1)` is special orthogonal. It sends a
+matrix of the centralizer to its lower-right block
+(`Matrix.SpecialOrthogonalGroup.coe_centralizerContinuousMulEquiv_apply`), and its inverse is
+`B ↦ diag(det B, B)`
+(`Matrix.SpecialOrthogonalGroup.coe_centralizerContinuousMulEquiv_symm_apply`). -/
+noncomputable def centralizerContinuousMulEquiv (h2 : IsRegular (2 : R))
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1)) :
+    Subgroup.centralizer {u} ≃ₜ* orthogonalGroup (Fin m) R where
+  toMulEquiv := centralizerMulEquiv h2 hu
+  continuous_toFun := continuous_induced_rng.2 <| by
+    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe,
+      MulEquiv.coe_toEquiv, coe_centralizerMulEquiv_apply]
+    exact (continuous_subtypeVal.comp continuous_subtypeVal).matrix_submatrix _ _
+  continuous_invFun := continuous_induced_rng.2 <| continuous_induced_rng.2 <| by
+    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, Equiv.invFun_as_coe,
+      MulEquiv.coe_toEquiv_symm, coe_centralizerMulEquiv_symm_apply, coe_detBlockSucc]
+    exact (Continuous.matrix_fromBlocks
+      (continuous_pi fun _ ↦ continuous_subtypeVal.matrix_det).matrix_diagonal continuous_const
+      continuous_const continuous_subtypeVal).matrix_reindex _ _
+
+/-- `centralizerContinuousMulEquiv` sends a matrix of the centralizer to its lower-right block. -/
+@[simp]
+theorem coe_centralizerContinuousMulEquiv_apply (h2 : IsRegular (2 : R))
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1))
+    (g : Subgroup.centralizer {u}) :
+    (centralizerContinuousMulEquiv h2 hu g : Matrix (Fin m) (Fin m) R) =
+      ((g : specialOrthogonalGroup (Fin (m + 1)) R) :
+        Matrix (Fin (m + 1)) (Fin (m + 1)) R).submatrix Fin.succ Fin.succ :=
+  coe_centralizerMulEquiv_apply h2 hu g
+
+/-- The inverse of `centralizerContinuousMulEquiv` is `B ↦ diag(det B, B)`. -/
+@[simp]
+theorem coe_centralizerContinuousMulEquiv_symm_apply (h2 : IsRegular (2 : R))
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1))
+    (B : orthogonalGroup (Fin m) R) :
+    ((centralizerContinuousMulEquiv h2 hu).symm B : specialOrthogonalGroup (Fin (m + 1)) R) =
+      detBlockSucc R m B :=
+  coe_centralizerMulEquiv_symm_apply h2 hu B
+
+/-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is disconnected** for even `m ≥ 2`
+(the hypothesis that `u = diag(1, -1, …, -1)` is special orthogonal fails for odd `m`), over
+a `T₁` topological commutative ring without zero divisors in which `2 ≠ 0`, such as `ℝ`: it is
+homeomorphic to the orthogonal group `O(m)`
+(`Matrix.SpecialOrthogonalGroup.centralizerContinuousMulEquiv`), which is not connected. For
+`m = 2` this is the centralizer of `diag(1, -1, -1)` in the connected group `SO(3)`. -/
+theorem not_isPreconnected_centralizer [T1Space R] [NoZeroDivisors R] [NeZero (2 : R)] [NeZero m]
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1)) :
+    ¬IsPreconnected (Subgroup.centralizer {u} : Set (specialOrthogonalGroup (Fin (m + 1)) R)) :=
+  fun h ↦ by
+    have : ConnectedSpace (Subgroup.centralizer {u}) :=
+      { toPreconnectedSpace := isPreconnected_iff_preconnectedSpace.1 h, toNonempty := ⟨1⟩ }
+    exact TauCeti.Matrix.not_connectedSpace_orthogonalGroup
+      ((centralizerContinuousMulEquiv (IsRegular.of_ne_zero two_ne_zero) hu).toHomeomorph
+        |>.connectedSpace_iff.1 this)
+
+end Matrix.SpecialOrthogonalGroup
 
 -- Reopened over `ℝ` without the local `starRingOfComm` instance of the section above.
 namespace TauCeti.Matrix

@@ -815,6 +815,14 @@ theorem fourComponentSphereHomologyTwoEquiv_fourComponentSphereCycleTwo :
       (by simp) (fourComponentSphereCycleTwo R)) = 1 := by
   simp [fourComponentSphereCycleTwo]
 
+/-- The class of `[C₃] + S` is nonzero: it generates `H₂`. -/
+theorem moduleCatKerHomologyClass_fourComponentSphereCycleTwo_ne_zero [Nontrivial R] :
+    (fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
+      (fourComponentSphereCycleTwo R) ≠ 0 := fun h ↦ by
+  have h₁ := fourComponentSphereHomologyTwoEquiv_fourComponentSphereCycleTwo (R := R)
+  rw [h, map_zero] at h₁
+  exact zero_ne_one h₁
+
 variable (R) in
 /-- **The point class of `C₀`**, a cycle of total degree `0` of the four-component model, whose
 class generates `H₀`
@@ -825,6 +833,13 @@ noncomputable def fourComponentSphereCycleZero :
     mem_totalDegree_coordinateGrading_iff.2 fun C i hi ↦ by cases C <;> fin_cases i <;> simp_all⟩,
     Subtype.ext (eq_zero_of_mem_totalDegree_coordinateGrading_of_neg (Subtype.property _)
       (by norm_num))⟩
+
+/-- The cycle `TauCeti.BottChainData.fourComponentSphereCycleZero` is the point class of `C₀`. -/
+@[simp]
+theorem val_fourComponentSphereCycleZero :
+    (fourComponentSphereCycleZero R : (fourComponentSphereComplex R).X 0).val =
+      Pi.single lowCircle (Pi.single 0 1) :=
+  (rfl)
 
 variable (R) in
 /-- The sum of the coefficients of the point classes of `C₀` and of `N` of a chain of total degree
@@ -911,6 +926,30 @@ theorem fourComponentSphereHomologyZeroEquiv_fourComponentSphereCycleZero :
       ((fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
         (fourComponentSphereCycleZero R)) = 1 := by
   simp [fourComponentSphereCycleZero]
+
+/-- The class of `pt_(C₀)` is nonzero: it generates `H₀`. -/
+theorem moduleCatKerHomologyClass_fourComponentSphereCycleZero_ne_zero [Nontrivial R] :
+    (fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
+      (fourComponentSphereCycleZero R) ≠ 0 := fun h ↦ by
+  have h₁ := fourComponentSphereHomologyZeroEquiv_fourComponentSphereCycleZero (R := R)
+  rw [h, map_zero] at h₁
+  exact zero_ne_one h₁
+
+/-- A submodule of `H₀` of the four-component model containing the class of `pt_(C₀)` is
+everything: that class generates `H₀`. -/
+theorem eq_top_of_fourComponentSphereCycleZero_mem
+    {P : Submodule R ((fourComponentSphereComplex R).homology 0)}
+    (hP : (fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
+      (fourComponentSphereCycleZero R) ∈ P) : P = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun σ ↦ ?_
+  have hσ : σ = fourComponentSphereHomologyZeroEquiv R σ •
+      (fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
+        (fourComponentSphereCycleZero R) :=
+    (fourComponentSphereHomologyZeroEquiv R).injective (by
+      rw [map_smul, fourComponentSphereHomologyZeroEquiv_fourComponentSphereCycleZero,
+        smul_eq_mul, mul_one])
+  rw [hσ]
+  exact P.smul_mem _ hP
 
 /-- **The other homology groups of the four-component model vanish.** In total degree `1` a cycle
 is a multiple of `[C₀]`, the boundary of a multiple of `S`; no other degree carries chains. -/

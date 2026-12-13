@@ -174,14 +174,14 @@ theorem Compatible.pow_mul_formPowIntegral_one_le_degeneratingKahlerVolume
   have hpos : 0 ≤ SmoothForm.integralTopFormₗ o (P - t ^ n • Q) := by
     rw [SmoothForm.integralTopFormₗ_apply]
     refine integralTopForm_nonneg o fun x b hb ↦ ?_
-    rw [Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
-      SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    rw [Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
+      SmoothForm.smul_toRoughForm, Pi.smul_apply, _root_.smul_apply, smul_eq_mul]
     apply sub_nonneg.mpr
     -- Evaluate both smooth top powers on the same positively oriented basis.
     change t ^ n * Q.val x b ≤ P.val x b
     simp only [P, Q, SmoothForm.wedgePow_apply]
     rw [hκ.wedgePow_eq_prod_relEigenvalueFunction_smul (hχt.apply_I_smul_I_smul x),
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      _root_.smul_apply, smul_eq_mul]
     exact mul_le_mul_of_nonneg_right
       (hκ.pow_le_prod_relEigenvalueFunction_degeneratingKahlerForm hχ hχ0 ht x)
       (by simpa only [SmoothForm.wedgePow_apply] using (hκ.wedgePow_apply_pos b hb).le)

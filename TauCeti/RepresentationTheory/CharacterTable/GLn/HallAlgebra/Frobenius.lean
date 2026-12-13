@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.Algebra.BigOperators.Finset.Average
+import TauCeti.Algebra.BigOperators.Expect
 
 /-!
 # Frobenius reciprocity for the Hall algebra
@@ -69,14 +69,8 @@ variable {k : Type*} [Field k] (n : Type*) [Fintype n] [DecidableEq n]
 
 /-- Every class function on `GL n k` is `g ↦ X(g)` for an element `X` of the Hall algebra. -/
 theorem exists_toClassFunction_eq (Y : ClassFunction ℂ (GL n k)) :
-    ∃ X : HallAlgebra k, X.toClassFunction n = Y := by
-  classical
-  refine ⟨fun c ↦ if h : ∃ g : GL n k, ofEnd (toLin' (g : Matrix n n k)) = c then
-    Y.val h.choose else 0, Subtype.ext (funext fun g ↦ ?_)⟩
-  have h : ∃ g' : GL n k, ofEnd (toLin' (g' : Matrix n n k)) = ofEnd (toLin' (g : Matrix n n k)) :=
-    ⟨g, rfl⟩
-  simp only [toClassFunction_apply, h, ↓reduceDIte]
-  exact ClassFunction.eq_of_isConj Y (isConj_of_ofEnd_toLin'_eq h.choose_spec)
+    ∃ X : HallAlgebra k, X.toClassFunction n = Y :=
+  ⟨extendByZero n Y, toClassFunction_extendByZero Y⟩
 
 variable [Fintype k] [DecidableEq k]
 
@@ -108,7 +102,7 @@ theorem blockAverage_toLin' (F : HallAlgebra k) (A : Matrix n₁ n₁ k) (C : Ma
   have := Fintype.ofFinite ((n₂ → k) →ₗ[k] n₁ → k)
   rw [blockAverage_ofEnd]
   exact (Fintype.expect_equiv Matrix.toLin'.toEquiv _ _ fun M ↦ by
-    simp [ofEnd_toLin'_fromBlocks]).symm
+    simp [-Matrix.toLin'_apply', ofEnd_toLin'_fromBlocks]).symm
 
 variable [DecidableEq k]
 
@@ -154,15 +148,14 @@ upper right block `M`, its indices reordered by `splitEquiv`. -/
 private noncomputable def assembleGL
     (t : GL {i // ¬b i = m} k × GL {i // b i = m} k × Matrix {i // ¬b i = m} {i // b i = m} k) :
     GL n k :=
-  Units.map (reindexAlgEquiv k k (splitEquiv b m)).toMonoidHom
-    ((isUnit_fromBlocks_zero₂₁ (B := t.2.2)).2 ⟨t.1.isUnit, t.2.1.isUnit⟩).unit
+  Units.map (reindexAlgEquiv k k (splitEquiv b m)).toMonoidHom (blockUpperGL t.1 t.2.2 t.2.1)
 
 private theorem coe_assembleGL
     (t : GL {i // ¬b i = m} k × GL {i // b i = m} k × Matrix {i // ¬b i = m} {i // b i = m} k) :
     ((assembleGL b m t : GL n k) : Matrix n n k) =
       (fromBlocks (t.1 : Matrix _ _ k) t.2.2 0 (t.2.1 : Matrix _ _ k)).submatrix
         (splitEquiv b m).symm (splitEquiv b m).symm := by
-  simp [assembleGL]
+  simp [assembleGL, coe_blockUpperGL]
 
 variable {b m}
 
@@ -241,7 +234,7 @@ private theorem diagBlock_assemble_self (hm : ∀ i, b i ≤ m)
       Matrix {i // ¬b i = m} {i // b i = m} k) :
     BlockTriangularGroup.diagBlock b m (assemble hm t) = t.2.1 := by
   ext i j
-  simp [assemble, coe_assembleGL, toSquareBlock_def, splitEquiv_symm_apply_of_eq i.property,
+  simp [assemble, coe_assembleGL, splitEquiv_symm_apply_of_eq i.property,
     splitEquiv_symm_apply_of_eq j.property]
 
 private theorem ofEnd_diagBlock_assemble (hm : ∀ i, b i ≤ m)
@@ -261,7 +254,7 @@ private theorem ofEnd_diagBlock_assemble (hm : ∀ i, b i ≤ m)
   have hi : ¬b i = m := fun h ↦ ha (i.property.symm.trans h)
   have hj : ¬b j = m := fun h ↦ ha (j.property.symm.trans h)
   simp only [assemble, BlockTriangularGroup.coe_diagBlock, coe_assembleGL, toSquareBlock_def,
-    submatrix_apply, of_apply, splitEquiv_symm_apply_of_ne hi, splitEquiv_symm_apply_of_ne hj,
+    submatrix_apply, splitEquiv_symm_apply_of_ne hi, splitEquiv_symm_apply_of_ne hj,
     fromBlocks_apply₁₁, σ]
   -- What is left: `σ` keeps the underlying index.
   exact congrArg₂ _ (Subtype.ext (by simp)) (Subtype.ext (by simp))
@@ -285,7 +278,7 @@ private theorem rankInner_prod_rankPart_empty (F : ι → HallAlgebra k) {n : Ty
   have : IsEmpty n := ⟨fun i ↦ by simpa using hs i⟩
   have ho : (ofEnd (0 : Module.End k (Fin 0 → k))).dim = 0 := by simp
   have h_class (g : GL n k) :
-      ofEnd (toLin' (g : Matrix n n k)) = ofEnd (0 : Module.End k (Fin 0 → k)) :=
+      ofEnd (g : Matrix n n k).mulVecLin = ofEnd (0 : Module.End k (Fin 0 → k)) :=
     eq_of_dim_eq_zero (by simp) ho
   rw [Fintype.card_eq_zero, rankInner_zero _ _ ho]
   simp [h_class]
@@ -322,7 +315,7 @@ private theorem rankInner_prod_rankPart_insert (F : ι → HallAlgebra k) {m : �
     rankInner_mul_eq_rankInner_mulAdjoint _ (fun c hc ↦ by simp [hc]), ih _ hs']
   refine Eq.trans ?_ (Fintype.expect_bijective (assemble hb) (assemble_bijective hb) _ _
     fun _ ↦ rfl)
-  simp only [Fintype.expect_prod_type]
+  simp only [TauCeti.expect_prod_type]
   refine Finset.expect_congr rfl fun h _ ↦ ?_
   rw [toClassFunction_apply, mulAdjoint_toLin', Finset.mul_expect]
   refine Finset.expect_congr rfl fun c _ ↦ ?_

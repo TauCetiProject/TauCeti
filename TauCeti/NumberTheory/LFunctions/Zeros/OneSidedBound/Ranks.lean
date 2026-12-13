@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Data.Nat.Log
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 
 /-!
 # Ranks and tower bounds for one-sided prime sums
@@ -74,28 +75,9 @@ theorem towerExponent_le {x : ℝ} {s : ℕ} (hlog : 6 ≤ log x)
       _ ≤ _ := mul_le_mul_of_nonneg_left (by linarith [log_two_gt_d9]) (by positivity)
   linarith [log_two_lt_d9]
 
-/-- The prescribed prime-search modulus is bounded by a fixed power of `x` when the tower
-exponent is at most `32 log x` and `log x ≥ 6`. -/
-private theorem primeSearchModulus_le (a : ℕ) {x s : ℕ} (hlog : 6 ≤ log (x : ℝ))
-    (hs : (s : ℝ) ≤ 32 * log (x : ℝ)) : a ^ (s + 6) ≤ x ^ (33 * a) := by
-  rcases Nat.eq_zero_or_pos a with rfl | ha
-  · simp
-  have hx : 0 < x := Nat.pos_of_ne_zero fun h ↦ by norm_num [h, log_zero] at hlog
-  have hexp : ((s + 6 : ℕ) : ℝ) ≤ 33 * log (x : ℝ) := by
-    push_cast
-    linarith
-  have h := calc
-    log ((a : ℝ) ^ (s + 6)) = (s + 6) * log (a : ℝ) := by
-      simp only [log_pow, Nat.cast_add, Nat.cast_ofNat]
-    _ ≤ (s + 6) * a := mul_le_mul_of_nonneg_left (log_le_self (by positivity)) (by positivity)
-    _ ≤ (33 * log (x : ℝ)) * a := mul_le_mul_of_nonneg_right (by exact_mod_cast hexp)
-      (Nat.cast_nonneg a)
-    _ = log ((x : ℝ) ^ (33 * a : ℕ)) := by rw [log_pow]; push_cast; ring
-  exact_mod_cast (log_le_log_iff (by positivity) (by positivity)).mp h
-
 /-- Bounds on the dyadic tower obtained by taking the twenty-second power of the rank
 bounds. -/
-private theorem dyadicTower_bounds {x e : ℕ} (hm : √(x : ℝ) ≤ (2 : ℝ) ^ e)
+theorem dyadicTower_bounds {x e : ℕ} (hm : √(x : ℝ) ≤ (2 : ℝ) ^ e)
     (hm₂ : (2 : ℝ) ^ e ≤ 2 * √(x : ℝ)) :
     x ^ 11 ≤ 2 ^ (22 * e) ∧ 2 ^ (22 * e) ≤ 2 ^ 22 * x ^ 11 := by
   have hpow : √(x : ℝ) ^ 22 = (x : ℝ) ^ 11 := by
@@ -169,7 +151,7 @@ theorem eventually_exists_admissible_ranks (q₀ d : ℕ) (hq₀ : 0 < q₀) :
       _ = _ := by ring
     exact_mod_cast hle.trans_lt hsmall
   refine ⟨e, e', he, he', hm, hr, hm₂, hr₃, hslog, hdyadic.1, by positivity, ?_,
-    primeSearchModulus_le _ hlog hslog, ?_⟩
+    primeSearchModulus_le (by omega) hslog, ?_⟩
   · calc
       q₀ * (3 * l₀ * 2 ^ s) ≤ q₀ * (3 * l₀ * (2 ^ 22 * x ^ 11)) := by gcongr; exact hdyadic.2
       _ = (q₀ * 3 * 2 ^ 22) * l₀ * x ^ 11 := by ring

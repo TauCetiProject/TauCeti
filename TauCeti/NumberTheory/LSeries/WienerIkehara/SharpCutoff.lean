@@ -175,7 +175,7 @@ theorem wienerIkehara (ha : 0 ≤ a)
       isBigO_sum_Icc_norm_id_of_boundary (a := fun n ↦ (a n : ℂ)) (A := κ)
         (fun n ↦ by simpa using ha n) hG (fun _ hz ↦ hG' hz)
         (fun σ hσ ↦ (hF σ (by simpa using hσ)).LSeriesSummable)
-  have hmain := WienerIkehara.tendsto_sum_div (A := κ) hbound hG hG' ha
+  have hmain := WienerIkehara.tendsto_sum_div (A := κ) ⟨fun n ↦ ha n, hbound, hG, hG'⟩
   have ha0 : Tendsto (fun x : ℝ ↦ a 0 / x) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop tendsto_id
   refine (sub_zero κ ▸ hmain.sub ha0).congr fun x ↦ ?_

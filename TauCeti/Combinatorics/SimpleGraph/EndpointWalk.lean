@@ -126,11 +126,12 @@ instance subsingleton_one : Subsingleton (G.EndpointWalk v₀ 1 v) :=
 section Height
 variable {f : V → ℕ} (hf : Function.Injective f) (hf₀ : f v₀ = 0)
   (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x)
-include hf₀ hadj in
-/-- Under a unit-step height function `f` with `f v₀ = 0`, step `i` has height at most `i`. -/
-theorem apply_le (w : G.EndpointWalk v₀ m v) (i : Fin (m + 1)) : f (w i) ≤ i.val :=
-  (w.isWalkFrom.le_add_of_adj_le_succ f (fun _ _ h ↦ by have := hadj h; omega) i).trans_eq
-    (by simp [hf₀])
+include hf₀ in
+/-- If every step increases the height function `f` by at most `1` and `f v₀ = 0`, then step `i`
+has height at most `i`. -/
+theorem apply_le (hstep : ∀ ⦃x y⦄, G.Adj x y → f y ≤ f x + 1) (w : G.EndpointWalk v₀ m v)
+    (i : Fin (m + 1)) : f (w i) ≤ i.val :=
+  (w.isWalkFrom.le_add_nsmul_of_adj_le_add f 1 hstep i).trans_eq (by simp [hf₀])
 include hadj in
 private theorem last_le_apply_add (w : G.EndpointWalk v₀ m v) (i : Fin (m + 1)) :
     f v ≤ f (w i) + (m - i.val) := by
@@ -145,7 +146,8 @@ include hf₀ hadj in
 /-- A walk reaching maximum height `f v = m` in `m` steps increases height by `1` at every step. -/
 theorem apply_eq_val_of_last_eq (w : G.EndpointWalk v₀ m v) (hv : f v = m) (i : Fin (m + 1)) :
     f (w i) = i.val := by
-  have := w.apply_le hf₀ hadj i; have := w.last_le_apply_add hadj i; omega
+  have := w.apply_le hf₀ (fun _ _ h ↦ by have := hadj h; omega) i
+  have := w.last_le_apply_add hadj i; omega
 include hf hf₀ hadj
 /-- Under an injective unit-step height function, at most one `m`-step walk reaches height `m`. -/
 theorem subsingleton_of_last_eq (hv : f v = m) : Subsingleton (G.EndpointWalk v₀ m v) :=

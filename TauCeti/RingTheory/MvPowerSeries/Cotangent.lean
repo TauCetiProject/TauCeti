@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
-import TauCeti.RingTheory.MvPowerSeries.Ideal
+import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 import TauCeti.RingTheory.MvPowerSeries.Order
 
 /-!

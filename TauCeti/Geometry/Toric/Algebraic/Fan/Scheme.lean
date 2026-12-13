@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import TauCeti.Geometry.Toric.Algebraic.FaceLocalization
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Category.Basic
 
 /-!
 # The toric scheme of a finite fan
@@ -56,6 +57,9 @@ morphism of the associated toric schemes.
 * `TauCeti.Toric.FanHom.affineToricChartMap`: the affine chart map attached to a fan morphism.
 * `TauCeti.Toric.FanHom.algebraicMap`: the morphism of toric schemes induced by a morphism of
   finite fans, obtained by descending the compatible chart maps.
+* `TauCeti.Toric.FanCat.algebraicRealization`: the toric scheme functor on bundled fans. The
+  identity and composition laws `TauCeti.Toric.FanHom.algebraicMap_id` and
+  `TauCeti.Toric.FanHom.algebraicMap_comp` are derived from it.
 
 ## References
 
@@ -69,7 +73,7 @@ open AlgebraicGeometry CategoryTheory Limits Multiplicative
 
 namespace TauCeti.Toric.Fan
 
-universe u
+universe u v
 
 variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
   (Φ : Fan i)
@@ -442,60 +446,90 @@ theorem affineToricChartι_comp_algebraicMap_of_mapsTo (f : FanHom Φ Ψ) (σ : 
     affineToricSchemeMap_comp]
   rfl
 
-/-- The algebraic map induced by the identity fan morphism is the identity. -/
+end FanHom
+
+namespace FanCat
+
+open FanHom in
+/-- The toric scheme functor: a bundled fan goes to its toric scheme and a fan morphism to the
+induced morphism of toric schemes. -/
+@[expose, simps]
+noncomputable def algebraicRealization : FanCat.{u, v} ⥤ Scheme.{u} where
+  obj X := X.fan.algebraicRealization
+  map f := f.hom.algebraicMap
+  map_id X := by
+    rw [hom_id]
+    apply Fan.algebraicRealization_hom_ext X.fan
+    intro σ
+    rw [affineToricChartι_comp_algebraicMap]
+    have hσleast : σ.val.IsFaceOf ((FanHom.id X.fan).leastCone σ.property) :=
+      X.fan.isFaceOf_of_le ((FanHom.id X.fan).leastCone_mem σ.property) σ.property
+        (by simpa only [FanHom.id_realMap, PointedCone.map_id] using
+          (FanHom.id X.fan).map_le_leastCone σ.property)
+    have hmap : (FanHom.id X.fan).affineToricChartMap σ =
+        faceAffineToricSchemeMap X.fan.lattice hσleast := by
+      rw [affineToricChartMap_def, faceAffineToricSchemeMap_eq_affineToricSchemeMap]
+      simp only [FanHom.id_latticeMap, FanHom.id_realMap]
+    rw [hmap, Fan.faceAffineToricSchemeMap_comp_affineToricChartι (Φ := X.fan)
+      (τ := σ)
+      (σ := ⟨(FanHom.id X.fan).leastCone σ.property, (FanHom.id X.fan).leastCone_mem σ.property⟩)
+      hσleast]
+    simp
+  map_comp {X Y Z} f g := by
+    rw [hom_comp]
+    generalize f.hom = f, g.hom = g
+    apply Fan.algebraicRealization_hom_ext X.fan
+    intro σ
+    let τ : Y.fan.cones := ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩
+    let υ : Z.fan.cones := ⟨g.leastCone τ.property, g.leastCone_mem τ.property⟩
+    let κ : Z.fan.cones :=
+      ⟨(g.comp f).leastCone σ.property, (g.comp f).leastCone_mem σ.property⟩
+    have hκ_le_υ : κ.val ≤ υ.val := by
+      apply (g.comp f).leastCone_le σ.property (g.leastCone_mem τ.property)
+      rw [FanHom.comp_realMap, ← PointedCone.map_map]
+      exact (Submodule.map_mono (f.map_le_leastCone σ.property)).trans
+        (g.map_le_leastCone τ.property)
+    have hκυ : κ.val.IsFaceOf υ.val := Z.fan.isFaceOf_of_le υ.property κ.property hκ_le_υ
+    have hchart :
+        (g.comp f).affineToricChartMap σ ≫ faceAffineToricSchemeMap Z.fan.lattice hκυ =
+          f.affineToricChartMap σ ≫ g.affineToricChartMap τ := by
+      rw [affineToricChartMap_def, affineToricChartMap_def, affineToricChartMap_def,
+        faceAffineToricSchemeMap_eq_affineToricSchemeMap]
+      rw [affineToricSchemeMap_comp, affineToricSchemeMap_comp]
+      simp [FanHom.comp_latticeMap, FanHom.comp_realMap]
+    rw [affineToricChartι_comp_algebraicMap]
+    rw [affineToricChartι_comp_algebraicMap_assoc]
+    rw [affineToricChartι_comp_algebraicMap]
+    rw [← Fan.faceAffineToricSchemeMap_comp_affineToricChartι hκυ]
+    rw [← Category.assoc, hchart]
+    simp only [τ, υ, Category.assoc]
+
+end FanCat
+
+namespace FanHom
+
+variable {N N' N'' : Type u} {V V' V'' : Type v} [AddCommGroup N] [AddCommGroup N']
+  [AddCommGroup N''] [AddCommGroup V] [AddCommGroup V'] [AddCommGroup V''] [Module ℝ V]
+  [Module ℝ V'] [Module ℝ V''] {i : N →+ V} {i' : N' →+ V'} {i'' : N'' →+ V''}
+  {Φ : Fan i} {Ψ : Fan i'} {Ω : Fan i''}
+
+/-- The algebraic map induced by the identity fan morphism is the identity: the toric scheme
+functor preserves identities. -/
 @[simp]
 theorem algebraicMap_id (Φ : Fan i) :
     (FanHom.id Φ).algebraicMap = 𝟙 Φ.algebraicRealization := by
-  apply Fan.algebraicRealization_hom_ext Φ
-  intro σ
-  rw [affineToricChartι_comp_algebraicMap]
-  have hσleast : σ.val.IsFaceOf ((FanHom.id Φ).leastCone σ.property) :=
-    Φ.isFaceOf_of_le ((FanHom.id Φ).leastCone_mem σ.property) σ.property
-      (by simpa only [FanHom.id_realMap, PointedCone.map_id] using
-        (FanHom.id Φ).map_le_leastCone σ.property)
-  have hmap : (FanHom.id Φ).affineToricChartMap σ =
-      faceAffineToricSchemeMap Φ.lattice hσleast := by
-    rw [affineToricChartMap_def, faceAffineToricSchemeMap_eq_affineToricSchemeMap]
-    simp only [FanHom.id_latticeMap, FanHom.id_realMap]
-  rw [hmap, Fan.faceAffineToricSchemeMap_comp_affineToricChartι (Φ := Φ)
-    (τ := σ) (σ := ⟨(FanHom.id Φ).leastCone σ.property, (FanHom.id Φ).leastCone_mem σ.property⟩)
-    hσleast]
-  simp
+  have h := FanCat.algebraicRealization.map_id (FanCat.of Φ)
+  rwa [FanCat.algebraicRealization_map, FanCat.hom_id] at h
 
-section
-
-variable {N'' : Type u} {V'' : Type*} [AddCommGroup N''] [AddCommGroup V''] [Module ℝ V'']
-  {i'' : N'' →+ V''} {Ω : Fan i''}
-
-/-- The algebraic map induced by a composite fan morphism is the composite of the induced maps. -/
+/-- The algebraic map induced by a composite fan morphism is the composite of the induced maps:
+the toric scheme functor preserves composition. -/
 @[simp]
 theorem algebraicMap_comp (g : FanHom Ψ Ω) (f : FanHom Φ Ψ) :
     (g.comp f).algebraicMap = f.algebraicMap ≫ g.algebraicMap := by
-  apply Fan.algebraicRealization_hom_ext Φ
-  intro σ
-  let τ : Ψ.cones := ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩
-  let υ : Ω.cones := ⟨g.leastCone τ.property, g.leastCone_mem τ.property⟩
-  let κ : Ω.cones := ⟨(g.comp f).leastCone σ.property, (g.comp f).leastCone_mem σ.property⟩
-  have hκ_le_υ : κ.val ≤ υ.val := by
-    apply (g.comp f).leastCone_le σ.property (g.leastCone_mem τ.property)
-    rw [FanHom.comp_realMap, ← PointedCone.map_map]
-    exact (Submodule.map_mono (f.map_le_leastCone σ.property)).trans (g.map_le_leastCone τ.property)
-  have hκυ : κ.val.IsFaceOf υ.val := Ω.isFaceOf_of_le υ.property κ.property hκ_le_υ
-  have hchart :
-      (g.comp f).affineToricChartMap σ ≫ faceAffineToricSchemeMap Ω.lattice hκυ =
-        f.affineToricChartMap σ ≫ g.affineToricChartMap τ := by
-    rw [affineToricChartMap_def, affineToricChartMap_def, affineToricChartMap_def,
-      faceAffineToricSchemeMap_eq_affineToricSchemeMap]
-    rw [affineToricSchemeMap_comp, affineToricSchemeMap_comp]
-    simp [FanHom.comp_latticeMap, FanHom.comp_realMap]
-  rw [affineToricChartι_comp_algebraicMap]
-  rw [affineToricChartι_comp_algebraicMap_assoc]
-  rw [affineToricChartι_comp_algebraicMap]
-  rw [← Fan.faceAffineToricSchemeMap_comp_affineToricChartι hκυ]
-  rw [← Category.assoc, hchart]
-  simp only [τ, υ, Category.assoc]
-
-end
+  have h := FanCat.algebraicRealization.map_comp (FanCat.ofHom (X := .of Φ) (Y := .of Ψ) f)
+    (FanCat.ofHom (Y := .of Ω) g)
+  rwa [FanCat.algebraicRealization_map, FanCat.algebraicRealization_map,
+    FanCat.algebraicRealization_map, FanCat.hom_comp, FanCat.hom_ofHom, FanCat.hom_ofHom] at h
 
 end FanHom
 

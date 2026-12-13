@@ -13,10 +13,13 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RingHom.Flat
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Ideal.Over
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.Filtration
+import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.Tensor
 import Mathlib.RingTheory.TensorProduct.Quotient
@@ -24,8 +27,10 @@ import Mathlib.Tactic.Algebraize
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.ArtinRees
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Finite
 
@@ -56,7 +61,17 @@ follows from faithful flatness of `M ⧸ I M` over `R ⧸ I` when `I` lies in th
 (`Module.FaithfullyFlat.of_faithfullyFlat_quotient_smul_top`, in
 `TauCeti.RingTheory.Flat.Jacobson`).
 
-Two special cases are derived.
+The closed-fibre injection criterion applies over any local ring: a map from a finite module to
+an arbitrary flat module is injective with flat cokernel if its residue-field tensor is injective
+(`LinearMap.injective_of_lTensor_residueField_injective` and
+`LinearMap.flat_quotient_range_of_lTensor_residueField_injective`). This removes the Noetherian
+hypothesis in the identity-map case of the Stacks Project, Algebra §10.99,
+Lemma 10.99.1 (Tag 00ME). Lemma 10.128.4 (Tag 046Y) treats the non-Noetherian case with
+finite presentation hypotheses. Unlike
+`IsLocalRing.split_injective_iff_lTensor_residueField_injective`, this criterion does not require
+the target to be finite free or assert that the injection splits.
+
+Two special cases of the local criterion for flatness are derived.
 
 * **A regular element** (Stacks, Tag 00ML, for the ideal `(x)`). If `x ∈ R` is `M`-regular, then
   `Tor₁ᴿ(R ⧸ (x), M) = 0` (`IsSMulRegular.span_singleton_subtype_rTensor_injective`), so `M` is
@@ -123,6 +138,14 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
 
 ## Main results
 
+* `LinearMap.free_of_lTensor_residueField_injective`,
+  `LinearMap.injective_of_lTensor_residueField_injective`, and
+  `LinearMap.flat_quotient_range_of_lTensor_residueField_injective`: over a local ring, a map from
+  a finite module to a flat module that is injective on the closed fibre has free source, is
+  injective, and has flat cokernel.
+* `LinearMap.mem_smul_top_of_lTensor_residueField_injective_of_apply_mem_smul_top`: such a map
+  reflects membership in the ideal multiple of the module for every ideal.
+
 * `Module.Flat.quotient_of_lTensor_injective`: test quotient flatness on modules killed by the
   ideal.
 * `Module.Flat.of_lTensor_injective`: the local criterion with a tensor test for quotient flatness.
@@ -134,6 +157,9 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   Noetherian rings; `Module.flat_iff_forall_flat_quotient_pow` is the equivalence.
 * `Module.Flat.quotient_smul_top`: `M ⧸ I M` is flat over `R ⧸ I` when `M` is flat over `R`.
 * `Module.Flat.of_flat_quotient_map`: the criterion for flatness over the fibres.
+* `Module.Free.of_free_closed_fiber`: for a local map `A → B` of local rings with `B` Noetherian,
+  a finite `B`-module `N` flat over `A` is free over `B` if `N ⧸ 𝔪_A N` is free over `B ⧸ 𝔪_A B`.
+  This lets one check freeness on the closed fibre in deformation arguments.
 * `RingHom.Flat.of_comp_of_map_maximalIdeal_eq`: `f` is flat if `f ∘ g` is flat and `g` maps the
   maximal ideal onto the maximal ideal.
 * `Module.Flat.of_flat_quotSMulTop`: the criterion along a regular element.
@@ -148,6 +174,10 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
 
 ## References
 
+* The Stacks Project, Algebra §10.99, [Tag 00ME](https://stacks.math.columbia.edu/tag/00ME):
+  closed-fibre injectivity for local homomorphisms with Noetherian target. The identity-map
+  case is extended here to arbitrary local rings. See also
+  [Tag 046Y](https://stacks.math.columbia.edu/tag/046Y) for the finitely presented variant.
 * [The Stacks Project, Tag 00MK](https://stacks.math.columbia.edu/tag/00MK), the local criterion
   for flatness, and Tag 00ML, its variant along a regular element.
 * [The Stacks Project, Tag 00MP](https://stacks.math.columbia.edu/tag/00MP), flatness over the
@@ -164,6 +194,112 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
 public section
 
 open TensorProduct LinearMap
+
+section FibreInjection
+
+open IsLocalRing
+
+variable {A N P : Type*} [CommRing A] [IsLocalRing A]
+  [AddCommGroup N] [Module A N] [Module.Finite A N]
+  [AddCommGroup P] [Module A P] [Module.Flat A P]
+
+/-- Over a local ring, a finite module `N` mapping into a flat module is free if the map
+is injective after tensoring with the residue field. Compare the basis-lifting argument in the
+Stacks Project, Algebra, Lemma 10.99.4 (Tag 00MH). -/
+theorem LinearMap.free_of_lTensor_residueField_injective (f : N →ₗ[A] P)
+    (hf : Function.Injective (f.lTensor (ResidueField A))) : Module.Free A N := by
+  let k := ResidueField A
+  let b := Module.Basis.ofVectorSpace k (k ⊗[A] N)
+  have hmk : Function.Surjective (TensorProduct.mk A k N 1) :=
+    TensorProduct.mk_surjective A N k Ideal.Quotient.mk_surjective
+  choose v hv using fun i ↦ hmk (b i)
+  have hspan : Submodule.span A (Set.range v) = ⊤ := span_eq_top_of_tmul_eq_basis v b hv
+  have hli : LinearIndependent k (TensorProduct.mk A k P 1 ∘ f ∘ v) := by
+    have he : f.baseChange k ∘ b = TensorProduct.mk A k P 1 ∘ f ∘ v := by
+      funext i
+      simp only [Function.comp_apply, ← hv i, LinearMap.baseChange_tmul, mk_apply]
+    rw [← he]
+    exact b.linearIndependent.map' (f.baseChange k) (LinearMap.ker_eq_bot.mpr hf)
+  have hli' : LinearIndependent A (f ∘ v) := Module.IsLocalRing.linearIndependent_of_flat _ hli
+  exact Module.Free.of_basis (Module.Basis.mk (LinearIndependent.of_comp f hli') hspan.ge)
+
+/-- If the closed-fibre map is injective, an element whose image belongs to `I • ⊤`
+already belongs to `I • ⊤` in the source. This applies to a map from a finite module to a flat
+module over a local ring. Compare the reflection of membership in powers of the maximal ideal
+in the proof of the Stacks Project, Algebra, Lemma 10.99.1 (Tag 00ME). -/
+theorem LinearMap.mem_smul_top_of_lTensor_residueField_injective_of_apply_mem_smul_top
+    (f : N →ₗ[A] P) (hf : Function.Injective (f.lTensor (ResidueField A))) (I : Ideal A)
+    {x : N} (hx : f x ∈ I • (⊤ : Submodule A P)) : x ∈ I • (⊤ : Submodule A N) := by
+  classical
+  have : Module.Free A N := f.free_of_lTensor_residueField_injective hf
+  -- Lift the ideal multiple and impose the relation identifying it with `x`.
+  obtain ⟨F, _, _, _, _, g, b, hb, hgb⟩ := Submodule.exists_finite_free_of_mem_ideal_smul_top hx
+  let w : N × F := (x, -b)
+  let S : Submodule A (N × F) := Submodule.span A {w}
+  have hw : w ∈ LinearMap.ker (f.coprod g) := by simp [w, hgb]
+  have hS : S ≤ LinearMap.ker (f.coprod g) :=
+    Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hw)
+  let q := S.liftQ (f.coprod g) hS
+  -- Factor through a finite free module; the induced map from `N` splits by the fibre test.
+  have : Module.FinitePresentation A N := Module.finitePresentation_of_projective A N
+  have : Module.FinitePresentation A F := Module.finitePresentation_of_projective A F
+  have : Module.FinitePresentation A ((N × F) ⧸ S) :=
+    Module.finitePresentation_of_surjective S.mkQ S.mkQ_surjective
+      (by rw [Submodule.ker_mkQ]; exact Submodule.fg_span_singleton w)
+  obtain ⟨_, u, v, huv⟩ := Module.Flat.exists_factorization_of_finitePresentation q
+  let l := u ∘ₗ S.mkQ ∘ₗ LinearMap.inl A N F
+  have hl : f = v ∘ₗ l := calc
+    f = (f.coprod g) ∘ₗ LinearMap.inl A N F := (LinearMap.coprod_inl f g).symm
+    _ = (q ∘ₗ S.mkQ) ∘ₗ LinearMap.inl A N F :=
+      congrArg (· ∘ₗ LinearMap.inl A N F) (Submodule.liftQ_mkQ S (f.coprod g) hS).symm
+    _ = v ∘ₗ l := by rw [huv, LinearMap.comp_assoc, LinearMap.comp_assoc]
+  have hli : Function.Injective (l.lTensor (ResidueField A)) := by
+    rw [hl, LinearMap.lTensor_comp] at hf
+    exact Function.Injective.of_comp (g := l.lTensor (ResidueField A)) hf
+  obtain ⟨r, hr⟩ := (split_injective_iff_lTensor_residueField_injective l).mpr hli
+  -- The retraction sends the lift of the ideal multiple to `x` since it kills the relation.
+  let t := r ∘ₗ u ∘ₗ S.mkQ
+  have ht (y : N) : t (y, 0) = y := LinearMap.congr_fun hr y
+  have hq : S.mkQ w = 0 :=
+    (Submodule.Quotient.mk_eq_zero S).mpr (Submodule.subset_span (Set.mem_singleton w))
+  have htw : t w = 0 := by simp only [t, LinearMap.comp_apply, hq, map_zero]
+  have hsub : (x, (0 : F)) - (0, b) = w := by simp [w]
+  have he : x - t (0, b) = 0 := calc
+    x - t (0, b) = t (x, 0) - t (0, b) := by rw [ht]
+    _ = t w := by rw [← map_sub, hsub]
+    _ = 0 := htw
+  have htb : t (0, b) ∈ I • (⊤ : Submodule A N) :=
+    Submodule.smul_top_le_comap_smul_top I (t ∘ₗ LinearMap.inr A N F) hb
+  exact (sub_eq_zero.mp he).symm ▸ htb
+
+/-- A map from a finite module to a flat module over a local ring `A` is injective
+if it is injective after tensoring with `ResidueField A`. This extends the injectivity conclusion of
+the Stacks Project, Algebra, Lemma 10.99.1 (Tag 00ME), in the identity-map case. -/
+theorem LinearMap.injective_of_lTensor_residueField_injective (f : N →ₗ[A] P)
+    (hf : Function.Injective (f.lTensor (ResidueField A))) : Function.Injective f := by
+  rw [← LinearMap.ker_eq_bot]
+  apply le_antisymm _ bot_le
+  intro x hx
+  have hx' : f x ∈ (⊥ : Ideal A) • (⊤ : Submodule A P) := by
+    simpa only [Submodule.bot_smul, Submodule.mem_bot, LinearMap.mem_ker] using hx
+  simpa only [Submodule.bot_smul] using
+    f.mem_smul_top_of_lTensor_residueField_injective_of_apply_mem_smul_top hf ⊥ hx'
+
+/-- The cokernel `P ⧸ LinearMap.range f` of a map from a finite module into a flat module
+over a local ring is flat if the closed-fibre map is injective. This extends the flatness conclusion
+of the Stacks Project, Algebra, Lemma 10.99.1 (Tag 00ME), in the identity-map case. -/
+theorem LinearMap.flat_quotient_range_of_lTensor_residueField_injective (f : N →ₗ[A] P)
+    (hf : Function.Injective (f.lTensor (ResidueField A))) :
+    Module.Flat A (P ⧸ LinearMap.range f) := by
+  apply Module.Flat.of_surjective_of_ker_inf_smul_top_le (LinearMap.range f).mkQ
+    (LinearMap.range f).mkQ_surjective
+  rw [Submodule.ker_mkQ]
+  rintro I _ _ ⟨⟨x, rfl⟩, hx⟩
+  have h := f.mem_smul_top_of_lTensor_residueField_injective_of_apply_mem_smul_top hf I hx
+  have hm := Submodule.mem_map_of_mem h (f := f)
+  rwa [Submodule.map_smul'', Submodule.map_top] at hm
+
+end FibreInjection
 
 universe uTensorCriterion
 
@@ -202,7 +338,7 @@ private theorem Flat.of_forall_mem_range_rTensor_inclusion_inf_pow_of_isHausdorf
   have hcomp : Submodule.inclusion Submodule.smul_le_right ∘ₗ Submodule.inclusion hm =
       Submodule.inclusion (inf_le_left : J ⊓ I ^ m ≤ J) := by
     ext; simp
-  refine range_rTensor_inclusion_smul_le (I ^ n) J ⟨(Submodule.inclusion hm).rTensor M u, ?_⟩
+  refine (range_rTensor_inclusion_smul (I ^ n) J).le ⟨(Submodule.inclusion hm).rTensor M u, ?_⟩
   rw [← rTensor_comp_apply, hcomp]
 
 /-- Let `R` and `S` be Noetherian, `M` a finite `S`-module and `I` an ideal of `R` with `I S` in the
@@ -358,6 +494,23 @@ theorem Flat.of_flat_quotient_map {S T : Type*} [CommRing S] [IsNoetherianRing S
     [Flat (S ⧸ J.map (algebraMap R S)) (M ⧸ J.map (algebraMap R S) • (⊤ : Submodule S M))] :
     Flat S M :=
   of_subtype_rTensor_injective hJ (map_subtype_rTensor_injective J)
+
+open _root_.IsLocalRing in
+/-- For a local homomorphism `A → B` of local rings with `B` Noetherian, a finite `B`-module `N`
+flat over `A` is free over `B` if `N ⧸ 𝔪_A N` is free over `B ⧸ 𝔪_A B`. -/
+theorem Free.of_free_closed_fiber {A B N : Type*} [CommRing A] [IsLocalRing A]
+    [CommRing B] [IsLocalRing B] [IsNoetherianRing B] [Algebra A B]
+    [IsLocalHom (algebraMap A B)] [AddCommGroup N] [Module A N] [Module B N]
+    [IsScalarTower A B N] [Module.Finite B N] [Module.Flat A N]
+    [Module.Free (B ⧸ (maximalIdeal A).map (algebraMap A B))
+      (N ⧸ (maximalIdeal A).map (algebraMap A B) • (⊤ : Submodule B N))] :
+    Module.Free B N := by
+  have hJ : ((maximalIdeal A).map (algebraMap A B)).map (algebraMap B B) ≤
+      Ring.jacobson B := by
+    simpa only [Algebra.algebraMap_self, Ideal.map_id, ringJacobson_eq_maximalIdeal] using
+      map_maximalIdeal_le (algebraMap A B)
+  have : Module.Flat B N := Module.Flat.of_flat_quotient_map (R := A) (T := B) hJ
+  exact Module.free_of_flat_of_isLocalRing
 
 /-! ### Along a regular element -/
 

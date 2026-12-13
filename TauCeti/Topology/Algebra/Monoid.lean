@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.GroupTheory.NoncommPiCoprod
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.CompactOpen
 
@@ -20,7 +21,8 @@ compact-open topology, also shows that the right translations carrying a compact
 set form an open set. In a topological monoid, the pointwise powers of a compact set are compact,
 next to Mathlib's `IsCompact.mul`. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
-is contracting two adjacent entries of a tuple by a continuous multiplication (`Fin.contractNth`).
+is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
+homomorphisms with commuting images.
 
 ## Main definitions
 
@@ -33,8 +35,6 @@ is contracting two adjacent entries of a tuple by a continuous multiplication (`
 
 * `Continuous.finPartialProd`: the partial products of a tuple of continuous functions into a
   topological monoid are continuous, with additive version `Continuous.finPartialSum`.
-* `Continuous.finContractNth`: multiplying two adjacent entries of a continuous tuple-valued
-  function into a topological magma (`Fin.contractNth`) gives a continuous function.
 * `IsCompact.isOpen_setOf_mapsTo_mul`: the right translations carrying a compact set into an open
   set form an open set, with additive version `IsCompact.isOpen_setOf_mapsTo_add`.
 * `IsCompact.pow`: the powers of a compact subset of a topological monoid are compact, with
@@ -48,13 +48,14 @@ public section
 
 namespace ContinuousMap
 
-variable {X : Type*} [TopologicalSpace X] [Mul X] [ContinuousMul X] [LocallyCompactSpace X]
-  {Z : Type*} [TopologicalSpace Z]
+variable {X : Type*} [TopologicalSpace X] [Mul X] [ContinuousMul X]
+  {Z : Type*} [TopologicalSpace Z] [LocallyCompactPair X Z]
 
 /-- The family `x ↦ (y ↦ Ψ y (y * x))` attached to a two-variable continuous map `Ψ`: the
 uncurried `Ψ` precomposed with the coordinate swap `(x, y) ↦ (y, x)` followed by the shear
-`(a, b) ↦ (a, a * b)` of `Homeomorph.shearMulRight`, curried again. Local compactness makes
-evaluation continuous, which is what makes the family jointly continuous. -/
+`(a, b) ↦ (a, a * b)` of `Homeomorph.shearMulRight`, curried again. Local compactness of the pair
+`(X, Z)`, for instance local compactness of `X`, makes evaluation `C(X, Z) × X → Z` continuous,
+which is what makes the family jointly continuous. -/
 noncomputable def compSwapShearMulRight (Ψ : C(X, C(X, Z))) : C(X, C(X, Z)) :=
   curry ⟨fun p : X × X => Ψ p.2 (p.2 * p.1),
     continuous_eval.comp ((Ψ.continuous.comp continuous_snd).prodMk
@@ -78,13 +79,25 @@ theorem Continuous.finPartialProd {X M : Type*} [TopologicalSpace X] [Monoid M]
     simp only [Fin.partialProd_succ]
     exact ih.mul (hf i)
 
-/-- **Contracting adjacent entries of a continuous tuple by multiplication is continuous.** -/
-theorem Continuous.finContractNth {X M : Type*} [TopologicalSpace X] [Mul M] [TopologicalSpace M]
-    [ContinuousMul M] {n : ℕ} {f : X → Fin (n + 1) → M} (hf : Continuous f) (j : Fin (n + 1)) :
-    Continuous fun x ↦ Fin.contractNth j (· * ·) (f x) := by
-  refine continuous_pi fun i ↦ ?_
-  simp only [Fin.contractNth]
-  split_ifs <;> fun_prop
+/-- **A finite coproduct of continuous homomorphisms is continuous.** The homomorphism
+`∏ᵢ Nᵢ → M` built from continuous homomorphisms `Nᵢ → M` with pairwise commuting images is
+continuous. -/
+@[to_additive /-- **A finite coproduct of continuous additive homomorphisms is continuous.** The
+additive homomorphism `∏ᵢ Nᵢ → M` built from continuous additive homomorphisms `Nᵢ → M` with
+pairwise commuting images is continuous. -/]
+theorem MonoidHom.continuous_noncommPiCoprod {ι M : Type*} [Fintype ι] [Monoid M]
+    [TopologicalSpace M] [ContinuousMul M] {N : ι → Type*} [∀ i, Monoid (N i)]
+    [∀ i, TopologicalSpace (N i)] {ϕ : ∀ i, N i →* M}
+    (hcomm : Pairwise fun i j ↦ ∀ x y, Commute (ϕ i x) (ϕ j y)) (hϕ : ∀ i, Continuous (ϕ i)) :
+    Continuous (MonoidHom.noncommPiCoprod ϕ hcomm) := by
+  classical
+  have h (f : ∀ i, N i) : MonoidHom.noncommPiCoprod ϕ hcomm f =
+      ((Finset.univ : Finset ι).toList.map fun i ↦ ϕ i (f i)).prod := by
+    rw [MonoidHom.noncommPiCoprod_apply,
+      Finset.noncommProd_congr Finset.univ.toList_toFinset.symm fun _ _ ↦ rfl]
+    exact Finset.noncommProd_toFinset _ _ _ (Finset.nodup_toList _)
+  rw [funext h]
+  exact continuous_list_prod _ fun i _ ↦ (hϕ i).comp (continuous_apply i)
 
 namespace IsCompact
 

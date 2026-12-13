@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.ProP
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.ContinuousDual
 import TauCeti.Topology.Algebra.Group.Profinite.Free.Rank
@@ -373,10 +373,9 @@ lemma abelianizationEquiv_padicPow_class (r : freeProP p X) (l : ℤ_[p]) :
       ofAdd (exponentSum p X r).toAdd := by
     rw [abelianizationEquiv_mk, ofAdd_toAdd]
   have h := (isProP_freeProP p X).topologicalAbelianization_self.map_padicPow_pi
-    (abelianizationEquiv p X : TopologicalAbelianization
-      (freeProP p X) →ₜ* Multiplicative (X → ℤ_[p]))
+    (abelianizationEquiv p X).toContinuousMonoidHom
     (r : TopologicalAbelianization (freeProP p X)) l
-  rwa [ContinuousMonoidHom.coe_coe, hερ, toAdd_ofAdd] at h
+  rwa [ContinuousMulEquiv.coe_toContinuousMonoidHom, hερ, toAdd_ofAdd] at h
 
 end freeProP
 

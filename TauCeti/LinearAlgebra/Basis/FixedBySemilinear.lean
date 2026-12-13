@@ -44,6 +44,8 @@ hypotheses above.
   span of a set `s` of fixed vectors, with `x` fixed, then `x ∈ span B s`.
 * `TauCeti.exists_basis_forall_eventually_apply_eq`: if the fixed vectors span `W`, then `W` has
   a basis of fixed vectors.
+* `Module.Basis.eventually_repr_apply_eq_mapRange`: in a basis of fixed vectors, for any `x` and
+  `F`-almost all `g`, the coordinates of `σ g x` are the `ρ g`-images of the coordinates of `x`.
 * `Module.Basis.eventually_forall_apply_repr_eq`: in a basis of fixed vectors, the coordinates of
   a fixed vector are fixed by `ρ g` for `F`-almost all `g`.
 
@@ -67,19 +69,28 @@ variable {G R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
   {ρ : G → R →+* R} {σ : (g : G) → M →ₛₗ[ρ g] M} {F : Filter G}
 
 /-- Let `σ g : M →ₛₗ[ρ g] M` be semilinear maps, indexed by `g : G`, and `F` a filter on `G`. If
+every vector of a basis `b` is fixed by `σ g` for `F`-almost all `g`, then for any `x : M` and
+`F`-almost all `g`, the coordinates of `σ g x` in `b` are obtained by applying `ρ g` to the
+coordinates of `x`. -/
+theorem Module.Basis.eventually_repr_apply_eq_mapRange (b : Basis ι R M)
+    (hb : ∀ i, ∀ᶠ g in F, σ g (b i) = b i) (x : M) :
+    ∀ᶠ g in F, b.repr (σ g x) = Finsupp.mapRange (ρ g) (map_zero _) (b.repr x) := by
+  filter_upwards [(Filter.eventually_all_finset (b.repr x).support).mpr fun i _ ↦ hb i] with g hgb
+  -- On the span of the `b j` in the support, `σ g` agrees with `b.semilinearMap (ρ g) b`.
+  have h : σ g x = b.semilinearMap (ρ g) b x :=
+    LinearMap.eqOn_span (s := b '' (b.repr x).support)
+      (Set.forall_mem_image.mpr fun j hj ↦ by simp [hgb j hj]) (b.mem_span_repr_support x)
+  ext i
+  rw [h, Module.Basis.repr_semilinearMap_apply, Finsupp.mapRange_apply]
+
+/-- Let `σ g : M →ₛₗ[ρ g] M` be semilinear maps, indexed by `g : G`, and `F` a filter on `G`. If
 every vector of a basis `b` is fixed by `σ g` for `F`-almost all `g`, and so is `x`, then for
 `F`-almost all `g` every coordinate of `x` in `b` is fixed by `ρ g`. -/
 theorem Module.Basis.eventually_forall_apply_repr_eq (b : Basis ι R M)
     (hb : ∀ i, ∀ᶠ g in F, σ g (b i) = b i) {x : M} (hx : ∀ᶠ g in F, σ g x = x) :
     ∀ᶠ g in F, ∀ i, ρ g (b.repr x i) = b.repr x i := by
-  filter_upwards [hx, (Filter.eventually_all_finset (b.repr x).support).2 fun i _ ↦ hb i]
-    with g hgx hgb i
-  -- On the span of the `b j` in the support, `σ g` agrees with the map applying `ρ g` to the
-  -- coordinates; compare the coordinates of `σ g x = x`.
-  have h : σ g x = b.semilinearMap (ρ g) b x :=
-    LinearMap.eqOn_span (s := b '' (b.repr x).support)
-      (Set.forall_mem_image.2 fun j hj ↦ by simp [hgb j hj]) (b.mem_span_repr_support x)
-  simpa [hgx] using congrArg (b.repr · i) h.symm
+  filter_upwards [hx, b.eventually_repr_apply_eq_mapRange hb x] with g hgx hgr i
+  simpa only [hgx, Finsupp.mapRange_apply] using DFunLike.congr_fun hgr.symm i
 
 end Coordinates
 

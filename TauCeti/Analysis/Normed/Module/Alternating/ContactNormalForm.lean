@@ -67,7 +67,7 @@ theorem exists_continuousLinearEquiv_stdContact {a : V [⋀^Fin 1]→L[ℝ] ℝ}
     e₁.toContinuousLinearEquiv.trans (L.prodCongr (L.prodCongr (ContinuousLinearEquiv.refl ℝ ℝ)))
   refine ⟨n, e, fun v ↦ ?_, fun v w ↦ ?_⟩
   · have h := LinearMap.congr_fun ha₁ v
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, stdContactCovector_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, stdContactCovector_apply,
       ContinuousLinearMap.coe_coe] at h
     rw [← toDual_apply, ← h]
     simp [e]

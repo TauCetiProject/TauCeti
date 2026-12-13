@@ -128,8 +128,7 @@ private theorem exists_diffeotopy_eqOn_of_isOrientationPreservingAt_of_sigmaComp
   obtain ⟨Θ, K, hK, hΘK, hΘ⟩ := f'.exists_diffeotopy_eqOn_of_det_chartAt_mul_pos g hcentre
     (det_mul_pos_of_isOrientationPreservingAt f' g hcentre o oM hf' hg) hA
   refine ⟨Ψ.trans Θ, L ∪ K, hL.union hK, fun t y hy => ?_, fun x hx => ?_⟩
-  · rw [mem_union, not_or] at hy
-    simp [hΨL t hy.1, hΘK t y hy.2]
+  · exact Diffeotopy.eqOn_id_trans hΨL (fun t _ h ↦ hΘK t _ h) t hy
   · simpa [f'] using hΘ hx
 
 /-- The relative ambient disc theorem for a σ-compact open set `U`: the ambient disc theorem in
@@ -208,8 +207,7 @@ theorem exists_diffeotopy_eqOn_of_isOrientationPreservingAt_of_range_subset [T2S
     hVc hVσ f' g subset_union_left subset_union_right o oM hf' hg hA
   refine ⟨Ψ.trans Θ, L ∪ K, hL.union hK, union_subset hLU (hKV.trans (union_subset hf'U hgU)),
     fun t y hy ↦ ?_, fun x hx ↦ ?_⟩
-  · rw [mem_union, not_or] at hy
-    simp [hΨL t hy.1, hΘK t y hy.2]
+  · exact Diffeotopy.eqOn_id_trans hΨL (fun t _ h ↦ hΘK t _ h) t hy
   · simpa [f'] using hΘ hx
 
 /-- **The ambient disc theorem for oriented embeddings** (Palais). Let `f` and `g` be smooth

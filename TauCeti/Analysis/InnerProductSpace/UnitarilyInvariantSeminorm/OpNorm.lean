@@ -25,6 +25,9 @@ assumes a finite-dimensional codomain.
   seminorm on `E →ₗ[𝕜] F`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_apply`: its value is the operator norm of the
   associated continuous linear map.
+* `TauCeti.UnitarilyInvariantSeminorm.norm_apply_le_opNorm_mul`,
+  `TauCeti.UnitarilyInvariantSeminorm.opNorm_le_bound`: `‖A x‖ ≤ ‖A‖ ‖x‖`, and a pointwise
+  bound `‖A x‖ ≤ C ‖x‖` gives `‖A‖ ≤ C`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_apply_adjoint_comp_self`: the C⋆-identity
   `‖A† A‖ = ‖A‖²`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_add_eq_max_of_twoSidedOrthogonal`: for
@@ -52,7 +55,7 @@ noncomputable def opNorm : UnitarilyInvariantSeminorm 𝕜 E F where
     have h : LinearMap.toContinuousLinearMap ((U : F →ₗ[𝕜] F) ∘ₗ A ∘ₗ (V : E →ₗ[𝕜] E)) =
         (U : F →L[𝕜] F).comp ((LinearMap.toContinuousLinearMap A).comp (V : E →L[𝕜] E)) := by
       ext; simp
-    simp only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_coe, h]
+    simp only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap, h]
     rcases subsingleton_or_nontrivial E with hE | _
     · simp [Subsingleton.elim (LinearMap.toContinuousLinearMap A) 0]
     · simp
@@ -64,6 +67,15 @@ map. -/
 @[simp]
 theorem opNorm_apply (A : E →ₗ[𝕜] F) : opNorm 𝕜 E F A = ‖LinearMap.toContinuousLinearMap A‖ :=
   (rfl)
+
+/-- The operator-norm seminorm bounds `A` pointwise: `‖A x‖ ≤ ‖A‖ ‖x‖`. -/
+theorem norm_apply_le_opNorm_mul (A : E →ₗ[𝕜] F) (x : E) : ‖A x‖ ≤ opNorm 𝕜 E F A * ‖x‖ :=
+  (LinearMap.toContinuousLinearMap A).le_opNorm x
+
+/-- A pointwise bound `‖A x‖ ≤ C ‖x‖` with `C ≥ 0` bounds the operator-norm seminorm by `C`. -/
+theorem opNorm_le_bound (A : E →ₗ[𝕜] F) {C : ℝ} (hC : 0 ≤ C) (h : ∀ x, ‖A x‖ ≤ C * ‖x‖) :
+    opNorm 𝕜 E F A ≤ C :=
+  (LinearMap.toContinuousLinearMap A).opNorm_le_bound hC h
 
 /-- The operator norm of the Gram operator `A† A` is the square of the operator norm of `A`. -/
 theorem opNorm_apply_adjoint_comp_self [FiniteDimensional 𝕜 F] (A : E →ₗ[𝕜] F) :

@@ -113,7 +113,6 @@ private lemma exists_mem_fppfPrecoverage
     (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
     ∃ R ∈ Scheme.fppfPrecoverage S, ∀ ⦃Z : Scheme.{u}⦄ (f : Z ⟶ S), R f →
       ∃ x : Z ⟶ X.left, x ≫ X.hom = f := by
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   obtain ⟨R, hR, hRS⟩ := Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition.1
     ((Scheme.fppfTopology.coversTop_over_iff X).1 h.coversTop)
   refine ⟨R, hR, fun Z f hf ↦ ?_⟩

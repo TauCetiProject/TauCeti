@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Simultaneous approximation in finitely many adic completions
@@ -118,15 +119,14 @@ theorem exists_forall_sub_mem_span_singleton {c : R} (hc : c ≠ 0)
     ∃ r : R, ∀ v : HeightOneSpectrum R,
       algebraMap R (v.adicCompletionIntegers K) r - x v ∈
         Ideal.span {algebraMap R (v.adicCompletionIntegers K) c} := by
-  have hfin : {v : HeightOneSpectrum R | v.asIdeal ∣ Ideal.span {c}}.Finite :=
-    Ideal.finite_factors (by simpa using hc)
+  have hfin := TauCeti.finite_setOf_mem_asIdeal hc
   choose e he using fun v : HeightOneSpectrum R ↦
     v.exists_span_algebraMap_adicCompletionIntegers_eq_maximalIdeal_pow (K := K) hc
   obtain ⟨r, hr⟩ := exists_forall_valued_sub_le (K := K) hfin.toFinset x e
   refine ⟨r, fun v ↦ ?_⟩
   by_cases hv : c ∈ v.asIdeal
   · rw [he v, mem_maximalIdeal_pow_iff, AddSubgroupClass.coe_sub]
-    have := hr v (by simpa [Ideal.dvd_span_singleton] using hv)
+    have := hr v (hfin.mem_toFinset.mpr hv)
     rwa [Valuation.map_sub_swap, IsScalarTower.algebraMap_apply R (v.adicCompletionIntegers K),
       ValuationSubring.algebraMap_apply] at this
   · rw [Ideal.span_singleton_eq_top.mpr ((v.isUnit_algebraMap_adicCompletionIntegers_iff c).mpr hv)]

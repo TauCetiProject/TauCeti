@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.GenusCharacter.PrincipalGenus
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.NarrowClassGroup
 import TauCeti.NumberTheory.NumberField.Quadratic.Norm
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 
 /-!
 # The ordinary `2`-rank of a real quadratic field
@@ -63,8 +62,6 @@ F. Lemmermeyer, *Reciprocity Laws: From Euler to Eisenstein*, §2.2, and D. A. C
 * `TauCeti.Multiquadratic.twoRank_eq_ncard_ramifiedPrimes_sub_one_iff` and
   `TauCeti.Multiquadratic.twoRank_eq_ncard_ramifiedPrimes_sub_two_of_neg`: the ordinary `2`-rank
   of a real quadratic field.
-* `TauCeti.Multiquadratic.twoRank_eq_one_of_minpoly_eq_X_sq_sub_thirty_four`: `ℚ(√34)` has
-  `2`-rank `1 = t - 1`.
 -/
 
 public section
@@ -226,36 +223,5 @@ theorem twoRank_eq_ncard_ramifiedPrimes_sub_two_of_neg {s : Finset ℤ}
   have hpos :=
     (twoRank_eq_ncard_ramifiedPrimes_sub_one_iff hs hprod hmin hgen hsf hd).mp h P hP
   omega
-
-/-! ### Worked examples -/
-
-/-- **`ℚ(√34)` has class-group `2`-rank `1`.** Its discriminant `136 = 8 · 17` has only positive
-prime-discriminant factors, so the `2`-rank is `t - 1 = 1`, with `t = 2` ramified primes. This
-does not follow from `twoRank_eq_ncard_ramifiedPrimes_sub_one_of_exists_norm_eq_neg_one`: the
-negative Pell equation `x² - 34 y² = -1` has no integer solution, so no unit of `ℚ(√34)` has norm
-`-1`, although `-1 = (3/5)² - 34 (1/5)²` is a norm from the field. -/
-theorem twoRank_eq_one_of_minpoly_eq_X_sq_sub_thirty_four
-    (hmin : minpoly ℤ θ = X ^ 2 - C (34 : ℤ)) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
-    ClassGroup.twoRank (𝓞 K) = 1 := by
-  have hsf : Squarefree (34 : ℤ) := by
-    rw [← Int.squarefree_natAbs]
-    simpa using (Nat.squarefree_mul (by decide : Nat.Coprime 2 17)).mpr
-      ⟨(by decide : Nat.Prime 2).squarefree, (by decide : Nat.Prime 17).squarefree⟩
-  have hs : ∀ P ∈ ({8, 17} : Finset ℤ), IsPrimeDiscriminant P := by
-    intro P hP
-    fin_cases hP
-    · exact isPrimeDiscriminant_eight
-    · simpa [oddPrimeDiscriminant_of_mod_four_eq_one (by norm_num : 17 % 4 = 1)]
-        using isPrimeDiscriminant_oddPrimeDiscriminant (p := 17) (by decide) (by decide)
-  have hprod : ∏ P ∈ ({8, 17} : Finset ℤ), P = fundamentalDiscriminant (34 : ℤ) := by
-    rw [Finset.prod_pair (by decide : (8 : ℤ) ≠ 17),
-      fundamentalDiscriminant_of_mod_four_ne_one (by decide : (34 : ℤ) % 4 ≠ 1)]
-    norm_num
-  have hncard : (ramifiedPrimes K).ncard = 2 := by
-    rw [ncard_ramifiedPrimes_eq_card hmin hgen hsf hs hprod,
-      Finset.card_pair (by decide : (8 : ℤ) ≠ 17)]
-  have hrank := (twoRank_eq_ncard_ramifiedPrimes_sub_one_iff hs hprod hmin hgen hsf
-    (by norm_num)).mpr (by simp)
-  rw [hrank, hncard]
 
 end TauCeti.Multiquadratic

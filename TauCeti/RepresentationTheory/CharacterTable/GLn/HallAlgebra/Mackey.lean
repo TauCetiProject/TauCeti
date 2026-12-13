@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.LinearAlgebra.End.Invariant
-public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Module.Projective
@@ -192,7 +191,7 @@ theorem blockAverage_of_dim_eq_zero_left (F : HallAlgebra k) {o : SimilarityClas
   have : IsEmpty (Fin o.dim) := by rw [h]; infer_instance
   -- Each block map is similar to the representative of `a`.
   have h_class (X : Matrix (Fin o.dim) (Fin a.dim) k) :
-      ofEnd (blockTriangular o.rep a.rep (Matrix.toLin' X)) = a := by
+      ofEnd (blockTriangular o.rep a.rep X.mulVecLin) = a := by
     conv_rhs => rw [← ofEnd_rep a]
     exact ofEnd_eq_of_apply_eq LinearEquiv.uniqueProd fun p ↦ by
       simp [Subsingleton.elim (o.rep p.1 + _) 0]
@@ -208,7 +207,7 @@ theorem blockAverage_of_dim_eq_zero_right (F : HallAlgebra k) {o : SimilarityCla
     (h : o.dim = 0) (a : SimilarityClass k) : blockAverage F a o = F a := by
   have : IsEmpty (Fin o.dim) := by rw [h]; infer_instance
   have h_class (X : Matrix (Fin a.dim) (Fin o.dim) k) :
-      ofEnd (blockTriangular a.rep o.rep (Matrix.toLin' X)) = a := by
+      ofEnd (blockTriangular a.rep o.rep X.mulVecLin) = a := by
     conv_rhs => rw [← ofEnd_rep a]
     exact ofEnd_eq_of_apply_eq (LinearEquiv.prodUnique) fun p ↦ by
       simp [Subsingleton.elim p.2 0]
@@ -246,6 +245,14 @@ theorem IsCuspidal.rankPart {F : HallAlgebra k} (hF : F.IsCuspidal) (n : ℕ) :
   rw [isCuspidal_iff]
   intro a b ha hb
   rw [blockAverage_rankPart, hF.blockAverage_eq_zero ha hb, ite_self]
+
+/-- Every Hall algebra function supported in rank `1` is cuspidal, since `a.dim + b.dim = 1`
+cannot hold with both `a.dim ≠ 0` and `b.dim ≠ 0`. -/
+theorem isCuspidal_rankPart_one (F : HallAlgebra k) : (rankPart 1 F).IsCuspidal := by
+  refine isCuspidal_iff.mpr fun a b ha hb ↦ ?_
+  rw [blockAverage_rankPart]
+  have hne : a.dim + b.dim ≠ 1 := by omega
+  simp [hne]
 
 /-! ### Mackey's formula -/
 

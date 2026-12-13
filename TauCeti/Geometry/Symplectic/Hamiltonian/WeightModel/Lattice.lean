@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Delzant.Basic
 import Mathlib.Analysis.Real.Cardinality
+import Mathlib.LinearAlgebra.Countable
 
 /-!
 # Integral weights of the weight model
@@ -46,6 +47,11 @@ linearly independent, since a line of trivially acting elements cannot lie in th
 carries `i(N)` onto `ℤ^ι`. This is the step from the weight normal form of an effective toric
 action at a fixed point to the smoothness of the moment polytope at the image of that point.
 
+**Recognizing a weight basis.** Weights forming a basis of `𝔱*` are dual to a basis of the
+lattice of elements acting trivially, divided by `2π`, and their moment image is the simplicial
+cone cut out by that basis. A simplicial cone determines the lattice basis cutting it out, so such
+weights are determined, up to relabelling, by their kernel and their moment image together.
+
 ## Main results
 
 * `TauCeti.forall_weightRotation_two_pi_smul_eq_id_iff`: the action descends to the torus
@@ -66,6 +72,8 @@ action at a fixed point to the smoothness of the moment polytope at the image of
   `2π i(N)` act trivially, the weights have no common zero but `0`.
 * `TauCeti.exists_basis_iff_forall_weightRotation_eq_id_iff`: at most `dim 𝔱` weights are dual to
   a lattice basis exactly when the torus `𝔱 / 2π i(N)` acts effectively.
+* `TauCeti.exists_equiv_apply_eq_of_range_weightMomentMap_eq`: weights forming a basis of `𝔱*` are
+  determined up to relabelling by the elements of `𝔱` acting trivially and by the moment image.
 
 ## References
 
@@ -386,6 +394,57 @@ theorem exists_basis_iff_forall_weightRotation_eq_id_iff (h : Toric.IsIntegralLa
   refine ⟨.ofEquivFun (.ofBijective e ⟨heinj, hesurj⟩), fun j n ↦ ?_⟩
   rw [Module.Basis.coord_apply, Module.Basis.ofEquivFun_repr_apply, he]
   exact congrArg _ (congrFun (LinearEquiv.ofBijective_apply e n).symm j)
+
+/-- **Weight models with the same kernel and the same moment image.** Let `α` be weights forming
+a basis of `𝔱*`, and let `α'` be at most `dim 𝔱` weights. Suppose that the same elements of `𝔱`
+act trivially on `ℂ^ι` through `α` and on `ℂ^ι'` through `α'`, and that the two moment maps have
+the same image. Then `α'` is `α` up to relabelling: `α' (e k) = α k` for an equivalence `e`.
+
+Through `α`, the elements acting trivially are `2π` times a lattice, of which `α` is the dual
+basis; so `α'` is dual to another basis of the same lattice, and the moment images are the
+simplicial cones cut out by the two bases. A simplicial cone determines the lattice basis
+cutting it out. Neither the kernel nor the moment image alone determines the weights: `α` and
+`2 α` have the same moment image, and `α` and `-α` the same kernel. -/
+theorem exists_equiv_apply_eq_of_range_weightMomentMap_eq {ι' : Type*} [Fintype ι']
+    {α : ι → StrongDual ℝ 𝔱} {α' : ι' → StrongDual ℝ 𝔱}
+    (hα : Function.Bijective (LinearMap.pi fun k ↦ (α k : 𝔱 →ₗ[ℝ] ℝ)))
+    (hcard : Fintype.card ι' ≤ Module.finrank ℝ 𝔱)
+    (hker : ∀ ξ, weightRotation (fun k ↦ α k ξ) = ContinuousLinearMap.id ℝ _ ↔
+      weightRotation (fun k ↦ α' k ξ) = ContinuousLinearMap.id ℝ _)
+    (hrange : Set.range (weightMomentMap α) = Set.range (weightMomentMap α')) :
+    ∃ e : ι ≃ ι', ∀ k, α' (e k) = α k := by
+  classical
+  -- The weights `α` identify `𝔱` with `ℝ^ι`; the preimage of `ℤ^ι` is a lattice `i`, with `α`
+  -- dual to its standard basis `b`.
+  set A := LinearEquiv.ofBijective _ hα
+  let i : (ι → ℤ) →+ 𝔱 :=
+    (A.symm.toLinearMap.toAddMonoidHom).comp ((Int.castAddHom ℝ).compLeft ι)
+  have hiA (n : ι → ℤ) (k : ι) : α k (i n) = n k := by
+    have h1 : A (i n) = fun k ↦ (n k : ℝ) := A.apply_symm_apply _
+    have := congrFun h1 k
+    rwa [LinearEquiv.ofBijective_apply, LinearMap.pi_apply, ContinuousLinearMap.coe_coe] at this
+  set b := Pi.basisFun ℤ ι
+  have hα' (k : ι) (n : ι → ℤ) : α k (i n) = b.coord k n := by simp [b, hiA]
+  have hij (j : ι) : i (b j) = ((Pi.basisFun ℝ ι).map A.symm) j := by
+    refine A.injective (funext fun l ↦ ?_)
+    simp [A, LinearEquiv.ofBijective_apply, hiA, b, Pi.single_apply]
+  have h : Toric.IsIntegralLattice i :=
+    Toric.isIntegralLattice_of_basis b ((Pi.basisFun ℝ ι).map A.symm) hij
+  -- The weights `α'` have the same kernel, so they are dual to a basis `b'` of the same lattice.
+  obtain ⟨b', hb'⟩ := (exists_basis_iff_forall_weightRotation_eq_id_iff h hcard).2 fun ξ ↦
+    (hker ξ).symm.trans (weightRotation_eq_id_iff_of_basis h b hα' ξ)
+  -- The moment images are the simplicial cones of `b` and `b'`, so `b` and `b'` agree.
+  obtain ⟨e, he⟩ := h.exists_equiv_apply_eq_of_eventually_forall_le_iff b b' (v := 0)
+    (Filter.Eventually.of_forall fun y ↦ by
+      have hy := Set.ext_iff.1 ((range_weightMomentMap_of_basis h b hα').symm.trans
+        (hrange.trans (range_weightMomentMap_of_basis h b' hb'))) y
+      simpa using hy)
+  refine ⟨e, fun k ↦ ContinuousLinearMap.coe_injective ?_⟩
+  -- Both weights take the same values on the real basis `i (b j)` of `𝔱`.
+  refine ((Pi.basisFun ℝ ι).map A.symm).ext fun j ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ← hij, hα', hb']
+  conv_lhs => rw [← he j]
+  simp [Finsupp.single_apply, e.injective.eq_iff]
 
 end Effective
 

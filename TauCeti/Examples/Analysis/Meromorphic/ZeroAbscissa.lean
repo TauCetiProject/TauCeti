@@ -50,19 +50,11 @@ example : zeroAbscissa (fun _ : Unit => (· - (1 / 4 : ℂ))) = 1 / 2 := by
 zero. -/
 example : zeroAbscissa (fun b : Bool => if b then (· - (3 / 4 : ℂ)) else (· - (1 : ℂ))⁻¹) =
     3 / 4 := by
-  have hpole : ZeroFreeRightOf ((3 / 4 : ℂ).re) (· - (1 : ℂ))⁻¹ :=
-    zeroFreeRightOf_iff.2 fun s _ => by
-      by_cases hs : s = 1
-      · subst hs
-        rw [meromorphicOrderAt_inv, meromorphicOrderAt_id_sub_const]
-        decide
-      · have hs' : s - 1 ≠ 0 := sub_ne_zero.2 hs
-        exact (AnalyticAt.meromorphicOrderAt_nonpos_iff (by fun_prop)).2 (by simpa using hs')
   have h := zeroAbscissa_eq_re
     (L := fun b : Bool => if b then (· - (3 / 4 : ℂ)) else (· - (1 : ℂ))⁻¹) (η := true)
     (ρ := 3 / 4) (by norm_num) (by simp) fun b => by
       cases b
-      · exact hpole
+      · exact zeroFreeRightOf_inv_sub_const _ _
       · exact zeroFreeRightOf_id_sub_const _
   norm_num at h
   exact h

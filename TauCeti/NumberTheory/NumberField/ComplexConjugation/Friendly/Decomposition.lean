@@ -165,6 +165,9 @@ theorem isFriendly_of_isArithFrobAt (v : HeightOneSpectrum (𝓞 K)) (Q : Ideal 
       δ (algebraMap K L x) =
         algebraMap K L (IsCMField.complexConj (maximalRealOrCMSubfield K) x)) :
     IsFriendly v :=
+  -- Instance search does not find that the Galois action on `𝓞 L` commutes with `ℤ`.
+  haveI : SMulCommClass (L ≃ₐ[ℚ] L) ℤ (𝓞 L) :=
+    ⟨fun σ n x ↦ map_zsmul (DistribSMul.toAddMonoidHom (𝓞 L) σ) n x⟩
   isFriendly_of_exists_smul_eq v Q he ⟨δ, hF.mem_stabilizer, hδ⟩
 
 end IsDedekindDomain.HeightOneSpectrum

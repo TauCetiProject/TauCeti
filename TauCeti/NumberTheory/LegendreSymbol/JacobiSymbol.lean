@@ -46,6 +46,9 @@ part.
   `a ≡ 1 (mod 4)` and odd `b`.
 * `TauCeti.jacobiSym_sq_mul_of_isCoprime`: `J(x² y | b) = J(y | b)` for `x` prime to `b`, and
   `TauCeti.jacobiSym_mul_pow_two_mul_mul_of_isCoprime`, its form `J(s x^(2k) y | b) = J(s y | b)`.
+* `TauCeti.jacobiSym_prod_left`: the Jacobi symbol of a `Finset` product of numerators is the
+  product of the symbols.
+* `TauCeti.jacobiSym_eq_one_of_isSquare`: a nonzero Jacobi symbol of a square numerator is `1`.
 * `TauCeti.exists_prime_jacobiSym_eq_neg_one`: a nonsquare integer is a quadratic nonresidue
   modulo some odd prime.
 * `TauCeti.jacobiSym_val_eq_of_intCast_eq`: `J(x.val | b) = J(a | b)` for an integer `a`
@@ -185,6 +188,22 @@ theorem jacobiSym_mul_pow_two_mul_mul_of_isCoprime {x : ℤ} {b : ℕ} (hx : IsC
     (s y : ℤ) (k : ℕ) : jacobiSym (s * (x ^ (2 * k) * y)) b = jacobiSym (s * y) b := by
   rw [show s * (x ^ (2 * k) * y) = (x ^ k) ^ 2 * (s * y) by ring,
     jacobiSym_sq_mul_of_isCoprime hx.pow_left]
+
+/-- The Jacobi symbol `(∏ i ∈ S, d i / n)` is the product of the symbols `(d i / n)`: the `Finset`
+form of Mathlib's `jacobiSym.list_prod_left`. -/
+theorem jacobiSym_prod_left {ι : Type*} (S : Finset ι) (d : ι → ℤ) (n : ℕ) :
+    jacobiSym (∏ i ∈ S, d i) n = ∏ i ∈ S, jacobiSym (d i) n := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert j S hj ih => rw [Finset.prod_insert hj, Finset.prod_insert hj, jacobiSym.mul_left, ih]
+
+/-- A nonzero Jacobi symbol `J(a | b)` of a square numerator `a` is `1`. -/
+theorem jacobiSym_eq_one_of_isSquare {a : ℤ} {b : ℕ} (ha : IsSquare a) (h : jacobiSym a b ≠ 0) :
+    jacobiSym a b = 1 := by
+  obtain ⟨x, rfl⟩ := ha
+  rw [jacobiSym.mul_left] at h ⊢
+  rcases jacobiSym.trichotomy x b with hx | hx | hx <;> simp_all
 
 /-- For `x : ZMod b` and any integer `a` with `(a : ZMod b) = x`, `J(x.val | b) = J(a | b)`. For
 `b ≠ 0`, `x.val` is the canonical representative of `x` in `[0, b)`; for `b = 0` the equality

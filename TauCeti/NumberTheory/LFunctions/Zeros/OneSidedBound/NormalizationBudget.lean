@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GainFactor
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AllowedLoss
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SmallNonsplitPrimes
 
 /-!
 # The logarithmic budget for prime-gain normalization
@@ -27,16 +28,6 @@ public section
 open Finset
 
 namespace TauCeti.OneSidedBound
-
-/-- The primes below `X` that are inert or ramified for the Legendre symbol modulo `d`. -/
-def smallNonsplitPrimes (d : ℕ) [Fact d.Prime] (X : ℕ) : Finset Nat.Primes :=
-  ((Nat.primesBelow X).filter fun p : ℕ ↦ legendreSym d p ≠ 1).subtype Nat.Prime
-
-/-- A prime is in the normalization's small-prime set exactly when it is below the
-cutoff and its Legendre symbol is not one. -/
-@[simp] theorem mem_smallNonsplitPrimes {d : ℕ} [Fact d.Prime] {X : ℕ} {p : Nat.Primes} :
-    p ∈ smallNonsplitPrimes d X ↔ p.val < X ∧ legendreSym d p.val ≠ 1 := by
-  exact (Finset.mem_subtype (a := p)).trans (by simp [Nat.mem_primesBelow, p.property])
 
 /-- If each loss in the normalizing product is bounded by the allowed loss for the chain,
 its total contribution to the real logarithm costs at most `f * (x * b) * log b ^ 3`.
@@ -63,8 +54,8 @@ theorem log_inverseGainFactor_le_of_le_allowedLoss (d : ℕ) [Fact d.Prime] (N :
       _ ≤ _ := sum_allowedLoss_mul_log_le d (S.map e) hb hscale hm hN
   have hprimes := (smallNonsplitPrimes d X).sum_insert_prime_log_le_theta_add_log N
     (fun p hp ↦ Nat.cast_le.mpr (mem_smallNonsplitPrimes.mp hp).1.le)
-  have hround := (log_inverseGainFactor_sub_mem_Icc S gain loss).2
-  simp only [sub_mul, sum_sub_distrib] at hround
-  linarith only [hbudget, hprimes, hround]
+  rw [add_assoc (-(∑ p ∈ S, gain p * Real.log p.val) + _)]
+  exact S.log_inverseGainFactor_le_of_subset gain loss Subset.rfl
+    (fun _ hp h ↦ (h hp).elim) hbudget hprimes
 
 end TauCeti.OneSidedBound

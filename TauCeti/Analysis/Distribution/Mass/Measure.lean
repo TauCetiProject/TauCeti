@@ -49,6 +49,8 @@ them by open sets of almost the same measure.
 * `Distribution.massMeasure_congr`: it depends only on the underlying function of `T`.
 * `Distribution.massMeasure_preimage_coe`, `Distribution.massMeasure_univ`: its values on open
   sets and its total mass.
+* `Distribution.massMeasure_eq_zero_iff`: for functionals of locally finite mass, the mass
+  measure is zero exactly when the functional vanishes.
 * `Distribution.massMeasure_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space
   the mass measure is zero.
 * The mass measure is regular and σ-finite (instances).
@@ -200,7 +202,8 @@ private theorem sum_measure_levelSet_mul_le (μ : Measure Ω) (φ : 𝓓^{n}(Ω,
 containing that level set where `‖φ‖ < (j + 2) * ε`, cover the support of `φ`. The cover is open
 when `W` and every `G j` are open. -/
 private theorem tsupport_subset_iUnion_levelSetCover (φ : 𝓓^{n}(Ω, F)) {W : Set E}
-    (hφW : tsupport φ ⊆ W) {ε : ℝ} (hε : 0 < ε) {N : ℕ} (hN : ⌈‖(φ : E →ᵇ F)‖ / ε⌉₊ ≤ N)
+    (hφW : tsupport φ ⊆ W) {ε : ℝ} (hε : 0 < ε) {N : ℕ} (hN : ⌈‖φ.toBoundedContinuousFunction‖ /
+        ε⌉₊ ≤ N)
     {G : Fin N → Set Ω} (hEG : ∀ j : Fin N, levelSet φ ε j ⊆ G j) :
     tsupport φ ⊆ ⋃ i : Option (Fin N), i.elim (W ∩ {y | ‖φ y‖ < ε})
       fun j => (↑) '' G j ∩ W ∩ {y | ‖φ y‖ < (j + 2) * ε} := by
@@ -210,7 +213,7 @@ private theorem tsupport_subset_iUnion_levelSetCover (φ : 𝓓^{n}(Ω, F)) {W :
   -- Otherwise `y` lies in the level set of index `⌈‖φ y‖ / ε⌉₊ - 1`.
   have hpos : 0 < ⌈‖φ y‖ / ε⌉₊ := Nat.ceil_pos.2 (div_pos (hε.trans_le (not_lt.1 hyε)) hε)
   have hN' : ⌈‖φ y‖ / ε⌉₊ ≤ N := hN.trans' <| Nat.ceil_mono <| div_le_div_of_nonneg_right
-    (BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) y) hε.le
+    (BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction y) hε.le
   let j : Fin N := ⟨⌈‖φ y‖ / ε⌉₊ - 1, by omega⟩
   have hx : (⟨y, φ.tsupport_subset hy⟩ : Ω) ∈ levelSet φ ε j :=
     ⟨hy, (Nat.sub_add_cancel hpos).symm⟩
@@ -278,12 +281,18 @@ theorem massMeasure_preimage_coe (hT : HasLocallyFiniteMass T) {U : Set E} (hU :
 theorem massMeasure_univ (hT : HasLocallyFiniteMass T) : massMeasure T univ = mass T := by
   simpa using massMeasure_preimage_coe hT isOpen_univ
 
+/-- For a linear functional `T` of locally finite mass, its `Distribution.massMeasure` is zero
+if and only if `T` vanishes on all test functions. -/
+@[simp]
+theorem massMeasure_eq_zero_iff (hT : HasLocallyFiniteMass T) : massMeasure T = 0 ↔ ⇑T = 0 := by
+  rw [← Measure.measure_univ_eq_zero, massMeasure_univ hT, mass_eq_zero_iff]
+
 /-- On an infinite-dimensional space the mass measure is zero: every test function is zero, so
 `T` has zero mass. -/
 theorem massMeasure_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) :
     massMeasure T = 0 := by
   by_cases hT : HasLocallyFiniteMass T
-  · rw [← Measure.measure_univ_eq_zero, massMeasure_univ hT, mass_eq_zero_iff]
+  · rw [massMeasure_eq_zero_iff hT]
     exact funext fun φ => by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
   · exact massMeasure_of_not_hasLocallyFiniteMass hT
 
@@ -322,7 +331,7 @@ private theorem enorm_apply_le_lintegral_add_mul (hT : HasLocallyFiniteMass T)
   set μ := massMeasure T
   set M := μ ((↑) ⁻¹' W)
   set I := ∫⁻ x, ‖φ x‖ₑ ∂μ
-  set N := ⌈‖(φ : E →ᵇ F)‖ / ε⌉₊
+  set N := ⌈‖φ.toBoundedContinuousFunction‖ / ε⌉₊
   set c : ℕ → ℝ≥0∞ := fun j => ENNReal.ofReal ((j + 2) * ε)
   -- Cover each level set by an open set of almost the same measure.
   obtain ⟨δ, hδ, hδS⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := ∑ j : Fin N, c j)
@@ -432,6 +441,28 @@ theorem massMeasure_add_le {S₁ S₂ : 𝓓^{n}(Ω, F) →L[ℝ] ℝ} (h₁ : H
   rw [lintegral_add_measure, add_apply]
   exact (eNorm_add_le _ _).trans (add_le_add (enorm_apply_le_lintegral_massMeasure h₁ φ)
     (enorm_apply_le_lintegral_massMeasure h₂ φ))
+
+/-- Scaling a functional scales its mass measure by the absolute value of the scalar,
+including the convention of zero for functionals without locally finite mass. -/
+@[simp]
+theorem massMeasure_smul (a : ℝ) (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) :
+    massMeasure (a • S) = ‖a‖ₑ • massMeasure S := by
+  by_cases ha : a = 0
+  · subst a
+    simp only [zero_smul, eNorm_zero]
+    rw [← Measure.measure_univ_eq_zero, massMeasure_univ hasLocallyFiniteMass_zero]
+    exact mass_zero
+  by_cases hS : HasLocallyFiniteMass S
+  · have hS' : HasLocallyFiniteMass (a • S) := hS.smul a
+    have : (‖a‖ₑ • massMeasure S).OuterRegular :=
+      Measure.OuterRegular.smul _ eNorm_ne_top
+    refine (eq_massMeasure_of_preimage_coe hS' _ fun U hU ↦ ?_).symm
+    rw [smul_apply, massMeasure_preimage_coe hS hU, FunLike.coe_smul, localMass_smul,
+      smul_eq_mul]
+  · have hS' : ¬HasLocallyFiniteMass (a • S) := fun h ↦ hS (by
+      simpa [smul_smul, ha] using h.smul a⁻¹)
+    rw [massMeasure_of_not_hasLocallyFiniteMass hS, massMeasure_of_not_hasLocallyFiniteMass hS']
+    simp
 
 /-- The mass measure is invariant under negation: `‖-S‖ = ‖S‖`. -/
 @[simp]

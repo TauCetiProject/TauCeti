@@ -103,20 +103,23 @@ theorem toLin'_symplecticTransvection (v : Fin 2 → ℤ) :
     Matrix.toLin' (symplecticTransvection v : Matrix (Fin 2) (Fin 2) ℤ) =
       LinearMap.transvection (v 0 • LinearMap.proj 1 - v 1 • LinearMap.proj 0) v := by
   refine LinearMap.ext fun x ↦ ?_
-  rw [Matrix.toLin'_apply, symplecticTransvection_mulVec, LinearMap.transvection.apply]
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, symplecticTransvection_mulVec,
+    LinearMap.transvection.apply]
   simp
 
 /-- **Conjugating a transvection moves its vector**: `g τ_v g⁻¹ = τ_{g v}` in `SL(2, ℤ)`. This is
 `TauCeti.GLSymplecticFin.mul_symplecticTransvection_mul_inv`, since `SL(2, ℤ) = Sp(2, ℤ)`
-(`Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin`). -/
+(`TauCeti.GLSymplecticFin.mulEquivSpecialLinearGroup`). -/
 theorem mul_symplecticTransvection_mul_inv (g : SL(2, ℤ)) (v : Fin 2 → ℤ) :
     g * symplecticTransvection v * g⁻¹ =
       symplecticTransvection ((g : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ v) := by
   refine Matrix.SpecialLinearGroup.toGL_injective ?_
   have h := GLSymplecticFin.mul_symplecticTransvection_mul_inv
-    (⟨Matrix.SpecialLinearGroup.toGL g, g.toGL_mem_GLSymplecticFin⟩ : GLSymplecticFin 1 ℤ) v (-1)
+    ((GLSymplecticFin.mulEquivSpecialLinearGroup ℤ).symm g) v (-1)
   rw [map_mul, map_mul, map_inv, toGL_symplecticTransvection, toGL_symplecticTransvection]
-  exact congrArg Subtype.val h
+  simpa only [Subgroup.coe_mul, Subgroup.coe_inv,
+    Matrix.SpecialLinearGroup.coe_GLSymplecticFin_mulEquivSpecialLinearGroup_symm_apply,
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix] using congrArg Subtype.val h
 
 /-- The transvection along the first basis vector is `T = [[1, 1], [0, 1]]`. -/
 @[simp]

@@ -33,6 +33,8 @@ derivative `-R * B * R` along the real parameter `t`.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_single_sub_smul_one_apply` specializes to a
   diagonal matrix unit: the derivative of entry `(i,j)` is `-R i k * R k j`.
 * `ContDiff.matrix_inv_sub_smul_one` gives smoothness for families at invertible shifts.
+* `Matrix.contDiff_trace_inv_add_sub_smul_one`: along an affine family `y ↦ A + Λ y` with
+  `A + Λ y - z • 1` invertible for every `y`, the resolvent trace is smooth.
 * `Matrix.IsHermitian.iteratedDeriv_inv_add_smul_sub_smul_one` gives the derivative of every
   order: `R⁽ᵏ⁾ = (-1)ᵏ k! R (B R)ᵏ`.
 * `Matrix.IsHermitian.norm_iteratedDeriv_inv_add_smul_sub_smul_one_le` bounds it uniformly by
@@ -108,6 +110,18 @@ theorem ContDiff.matrix_inv_sub_smul_one {𝕜 K n E : Type*} [RCLike K]
     (hA.sub contDiff_const).contDiffAt.inverse (hz x)
 
 namespace Matrix
+
+/-- **Smoothness of resolvent traces along affine families.** If `A + Λ y - z • 1` is invertible
+for every `y`, for instance when every `A + Λ y` is Hermitian and `z` is nonreal, then
+`y ↦ tr((A + Λ y - z • 1)⁻¹)` is smooth. With
+`IsHermitian.norm_iteratedFDeriv_two_trace_inv_add_sub_smul_one_le` this gives the `C²`
+hypotheses of Gaussian interpolation. -/
+theorem contDiff_trace_inv_add_sub_smul_one {𝕜 n E : Type*} [RCLike 𝕜] [Fintype n]
+    [DecidableEq n] [NormedAddCommGroup E] [NormedSpace ℝ E] {A : Matrix n n 𝕜}
+    {Λ : E →L[ℝ] Matrix n n 𝕜} {z : 𝕜} (h : ∀ x, IsUnit (A + Λ x - z • 1)) {k : WithTop ℕ∞} :
+    ContDiff ℝ k (fun y ↦ (A + Λ y - z • 1)⁻¹.trace) :=
+  (traceLinearMap n ℝ 𝕜).toContinuousLinearMap.contDiff.comp
+    ((contDiff_const.add Λ.contDiff).matrix_inv_sub_smul_one h)
 
 /-- Every positive-order derivative of the inverse of an affine matrix pencil has rank at most
 that of the perturbation. Invertibility is needed only at the evaluation point. -/

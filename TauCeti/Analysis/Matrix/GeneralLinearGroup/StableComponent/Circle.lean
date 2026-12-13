@@ -129,7 +129,7 @@ theorem toStableComponentGroup_ofUnits_eq_one_iff (u : C(AddCircle T, ℂ)ˣ) :
 `fourier k`, `k ≠ 0`, is nontrivial: its winding number is `k`. For `k = 1` this is the unitary
 `z`, which winds once around the origin. -/
 theorem toStableComponentGroup_ofUnits_ne_one_of_coe_eq_fourier {u : C(AddCircle T, ℂ)ˣ}
-    {k : ℤ} (hu : (u : C(AddCircle T, ℂ)) = fourier k) (hk : k ≠ 0) :
+    {k : ℤ} (hu : (u : C(AddCircle T, ℂ)) = AddCircle.fourier k) (hk : k ≠ 0) :
     toStableComponentGroup _ (ofUnits _ u) ≠ 1 := fun h ↦ hk <| by
   simpa [ContinuousMap.windingNumberHom_of_coe_eq_fourier hu] using
     congrArg (StableComponentGroup.windingNumber T) h

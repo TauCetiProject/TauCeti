@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.RepresentationTheory.Continuous.Basic
-public import TauCeti.MeasureTheory.Integral.LocallyConvex
+public import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.RepresentationTheory.GFinite
 import TauCeti.Analysis.LocallyConvex.Separation
@@ -96,12 +96,12 @@ private noncomputable def smoothing (v : E) : C(G, 𝕜) →ₗ[𝕜] E where
     rw [← ContinuousMap.compactIntegral_add]
     congr 1
     ext g
-    simp only [weightedOrbit_apply, ContinuousMap.add_apply, add_smul]
+    simp only [weightedOrbit_apply, add_apply, add_smul]
   map_smul' c a := by
     rw [RingHom.id_apply, ← ContinuousMap.compactIntegral_smul]
     congr 1
     ext g
-    simp only [weightedOrbit_apply, ContinuousMap.smul_apply, smul_eq_mul, mul_smul]
+    simp only [weightedOrbit_apply, smul_apply, smul_eq_mul, mul_smul]
 
 private theorem smoothing_apply (v : E) (a : C(G, 𝕜)) :
     smoothing π hπ v a = (weightedOrbit π hπ a v).compactIntegral (haarProb G) :=

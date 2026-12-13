@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.UniformlySmoothing
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Global
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -26,7 +27,8 @@ A smooth coefficient `b(ξ)` with `‖D^k b(ξ)‖ ≤ C_k ⟨ξ⟩ ^ (m - k)` i
   `TauCeti.Symbol.coefficient_comp_besselPotential_comp_besselPotential`) and trivial for `s = 0`
   (`TauCeti.Symbol.coefficient_comp_besselPotential_zero`);
 * `TauCeti.Symbol.ofSchwartzFrequency`: a Schwartz coefficient as a uniform symbol of every real
-  order, hence a smoothing symbol;
+  order, hence a smoothing and a uniformly smoothing symbol
+  (`TauCeti.Symbol.isUniformlySmoothing_ofSchwartzFrequency`);
 * `TauCeti.Symbol.ofInner`: the linear coefficient `⟪ξ, v⟫`, a uniform symbol of order `1`. For
   `v ≠ 0` and a nontrivial fibre it has no smaller order
   (`TauCeti.Symbol.not_exists_coefficient_eq_ofInner_coefficient`).
@@ -135,16 +137,6 @@ theorem coefficient_comp_besselPotential_zero {W : Type*} [NormedAddCommGroup W]
   ext1 p
   simp [coefficient_comp]
 
-/-- The linear function `⟪ξ, v⟫` satisfies the symbol estimates of order `1`. -/
-private theorem exists_norm_iteratedFDeriv_inner_le (v : CoordinateSpace n) (k : ℕ) :
-    ∃ C, ∀ ξ : CoordinateSpace n, ‖iteratedFDeriv ℝ k (fun ξ : CoordinateSpace n ↦ ⟪ξ, v⟫) ξ‖ ≤
-      C * (1 + ‖ξ‖ ^ 2) ^ (((1 : ℝ) - k) / 2) := by
-  have h : (fun ξ : CoordinateSpace n ↦ ⟪ξ, v⟫) = innerSL ℝ v := by
-    funext ξ
-    rw [innerSL_apply_apply, real_inner_comm]
-  rw [h]
-  exact ⟨_, (innerSL ℝ v).norm_iteratedFDeriv_le_one_add_norm_sq_rpow k⟩
-
 /-- The coefficient `⟪ξ, v⟫` of `D_v = -i ∂_v` (`TauCeti.Symbol.quantizeSchwartzValue_ofInner`),
 a uniform symbol of order `1` (`TauCeti.Symbol.isUniform_ofInner`). For `v ≠ 0` and a nontrivial
 fibre `V` it is not a symbol of any order `m < 1`
@@ -157,7 +149,10 @@ def ofInner (v : CoordinateSpace n) : Symbol n V V 1 :=
         ContinuousLinearMap.exists_norm_iteratedFDeriv_comp_left_le
           (Complex.ofRealCLM.smulRight (ContinuousLinearMap.id ℂ V)) (g := fun ξ ↦ ⟪ξ, v⟫)
           ((contDiff_id.inner ℝ contDiff_const).of_le (mod_cast le_top))
-          (exists_norm_iteratedFDeriv_inner_le v k)
+          (by
+            rw [show (fun ξ : CoordinateSpace n ↦ ⟪ξ, v⟫) = innerSL ℝ v from
+              funext fun ξ ↦ by rw [innerSL_apply_apply, real_inner_comm]]
+            exact (isGlobalSymbol_iff.1 (innerSL ℝ v).isGlobalSymbol).2 k)
 
 @[simp]
 theorem coefficient_ofInner (v : CoordinateSpace n) (p : CoordinateSpace n × CoordinateSpace n) :
@@ -243,25 +238,7 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
 /-- A genuine Schwartz multiplier is a native symbol of every real order. -/
 def ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
     Symbol n V W m :=
-  Symbol.ofFrequency f (f.smooth (⊤ : ℕ∞)) fun k ↦ by
-    let N := ⌈(k : ℝ) - m⌉₊
-    let C := 2 ^ N * (Finset.Iic (N, k)).sup (fun p ↦ SchwartzMap.seminorm ℝ p.1 p.2) f
-    refine ⟨C, fun ξ ↦ ?_⟩
-    have hb := SchwartzMap.one_add_le_sup_seminorm_apply (𝕜 := ℝ)
-      (m := (N, k)) le_rfl le_rfl f ξ
-    have hw : (1 + ‖ξ‖ ^ 2) ^ (((k : ℝ) - m) / 2) ≤ (1 + ‖ξ‖) ^ N := by
-      calc _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((N : ℝ) / 2) :=
-            Real.rpow_le_rpow_of_exponent_le (by nlinarith [sq_nonneg ‖ξ‖])
-              (by linarith [Nat.le_ceil ((k : ℝ) - m)])
-        _ ≤ _ := by
-          simpa only [Real.rpow_natCast] using
-            one_add_norm_sq_rpow_le_one_add_norm_rpow ξ (Nat.cast_nonneg N)
-    have hmul : (1 + ‖ξ‖ ^ 2) ^ (((k : ℝ) - m) / 2) *
-        ‖iteratedFDeriv ℝ k f ξ‖ ≤ C :=
-      (mul_le_mul_of_nonneg_right hw (norm_nonneg _)).trans hb
-    rw [show (m - k) / 2 = -(((k : ℝ) - m) / 2) by ring,
-      Real.rpow_neg (by positivity), ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
-    simpa only [mul_comm] using hmul
+  Symbol.ofFrequency f (f.smooth (⊤ : ℕ∞)) (isGlobalSymbol_iff.1 (f.isGlobalSymbol m)).2
 
 /-- Evaluation retains the original Schwartz frequency coefficient. -/
 @[simp]
@@ -276,14 +253,17 @@ theorem isUniform_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V �
   unfold ofSchwartzFrequency
   exact isUniform_ofFrequency _ _
 
+/-- A Schwartz frequency coefficient gives a uniformly smoothing symbol: a uniform symbol of every
+real order with the same coefficient. -/
+theorem isUniformlySmoothing_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
+    (ofSchwartzFrequency m f).IsUniformlySmoothing :=
+  isUniformlySmoothing_iff.2 fun r ↦ ⟨ofSchwartzFrequency r f, isUniform_ofSchwartzFrequency r f,
+    funext fun ⟨_, _⟩ ↦ by simp only [coefficient_ofSchwartzFrequency]⟩
+
 /-- A Schwartz frequency coefficient is smoothing in the original native symbol sense. -/
 theorem isSmoothing_ofSchwartzFrequency (m : ℝ) (f : 𝓢(CoordinateSpace n, V →L[ℂ] W)) :
-    (ofSchwartzFrequency m f).IsSmoothing := by
-  apply isSmoothing_iff.2
-  intro r
-  refine ⟨ofSchwartzFrequency r f, ?_⟩
-  funext ⟨x, ξ⟩
-  simp only [coefficient_ofSchwartzFrequency]
+    (ofSchwartzFrequency m f).IsSmoothing :=
+  (isUniformlySmoothing_ofSchwartzFrequency m f).isSmoothing
 
 end SchwartzFrequency
 

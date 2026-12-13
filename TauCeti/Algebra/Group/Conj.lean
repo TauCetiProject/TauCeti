@@ -44,6 +44,9 @@ conjugation action.
 * `ConjClasses.ncard_carrier_mk` and `ConjClasses.card_carrier_mk`: the size of a
   conjugacy class is the index of the centralizer of any of its members, in `Set.ncard` and in
   `Nat.card` form.
+* `ConjClasses.ncard_carrier_mk_prod` and `ConjClasses.card_carrier_mk_prod`: the class of
+  `(g, h)` in a product of groups has the product of the sizes of the classes of `g` and `h`, in
+  `Set.ncard` and in `Nat.card` form.
 * `ConjClasses.card_carrier_mk_pow`: a power coprime to the order of an element preserves the
   size of its conjugacy class.
 * `ConjClasses.ncard_carrier_mk_of_mem_center`: the class of a central element is a single
@@ -77,11 +80,22 @@ conjugation action.
 * `MulEquiv.conjClassesEquiv`: a multiplicative equivalence induces an equivalence of
   conjugacy classes, compatible with representatives, powers, inversion, composition, and
   multiplicative automorphisms acting on conjugacy classes.
+* `MulEquiv.ncard_carrier_conjClassesEquiv` and `MulEquiv.card_carrier_conjClassesEquiv`: that
+  equivalence preserves the size of a class, in `Set.ncard` and in `Nat.card` form.
+* `MulEquiv.ncard_carrier_mk_apply` and `MulEquiv.card_carrier_mk_apply`: a multiplicative
+  equivalence preserves the size of the conjugacy class of an element.
 * `MulEquiv.isConj_apply_iff`: a multiplicative equivalence preserves and reflects conjugacy.
 * `MulAut.smul_conjClasses_mk`: an automorphism acts on a conjugacy class by
   mapping its representative; inner automorphisms fix every class.
 * `ConjClasses.mk_ne_mk_of_orderOf_ne`: elements of different orders lie in different conjugacy
   classes.
+* `List.pairwise_not_isConj_of_nodup_map`: a list on which a class invariant takes pairwise
+  distinct values is pairwise nonconjugate.
+* `Subgroup.eq_centralizer_of_card_le_card_mul_ncard`,
+  `Subgroup.index_centralizer_eq_ncard_of_card_le_card_mul_ncard` and
+  `ConjClasses.carrier_mk_eq_of_card_le_card_mul_ncard`: a subgroup `H` of the centralizer of `x`
+  and a set `s` of conjugates of `x` with `|G| ≤ |H| · |s|` are the centralizer and the class
+  of `x`.
 
 The automorphism action lemmas are in the `MulAut` namespace, so dot notation applies:
 `φ.smul_conjClasses_mk x` computes on a representative,
@@ -139,6 +153,13 @@ instance instInvolutiveInvConjClasses : InvolutiveInv (ConjClasses G) where
 end TauCeti
 
 namespace IsConj
+
+/-- Units are conjugate in the group of units exactly when they are conjugate in the
+underlying monoid. -/
+@[simp]
+theorem units_val_iff {M : Type*} [Monoid M] {a b : Mˣ} : IsConj (a : M) (b : M) ↔ IsConj a b :=
+  ⟨fun ⟨c, hc⟩ ↦ ⟨toUnits c, SemiconjBy.units_val_iff.mp hc⟩,
+    fun ⟨c, hc⟩ ↦ ⟨c.val, SemiconjBy.units_val_iff.mpr hc⟩⟩
 
 /-- Conjugacy is preserved by integer powers in a group. -/
 theorem zpow {G : Type*} [Group G] {a b : G} (z : ℤ) : IsConj a b → IsConj (a ^ z) (b ^ z)
@@ -224,6 +245,25 @@ theorem card_carrier_mk (g : G) :
     Nat.card (ConjClasses.mk g).carrier = (Subgroup.centralizer {g}).index := by
   rw [Nat.card_coe_set_eq, ncard_carrier_mk]
 
+/-- **The size of a conjugacy class in a product is the product of the sizes.** The centralizer of
+`(g, h)` in `G × H` is the product of the centralizers of `g` and `h`. See
+`ConjClasses.card_carrier_mk_prod` for the `Nat.card` form. -/
+theorem ncard_carrier_mk_prod {H : Type*} [Group H] (g : G) (h : H) :
+    (ConjClasses.mk (g, h)).carrier.ncard =
+      (ConjClasses.mk g).carrier.ncard * (ConjClasses.mk h).carrier.ncard := by
+  have hcent : Subgroup.centralizer {(g, h)} =
+      (Subgroup.centralizer {g}).prod (Subgroup.centralizer {h}) := by
+    ext ⟨x, y⟩
+    simp [Subgroup.mem_centralizer_singleton_iff, Subgroup.mem_prod, Prod.commute_iff]
+  rw [ncard_carrier_mk, ncard_carrier_mk, ncard_carrier_mk, hcent, Subgroup.index_prod]
+
+/-- **The size of a conjugacy class in a product is the product of the sizes**, in `Nat.card`
+form; the `Set.ncard` form is `ConjClasses.ncard_carrier_mk_prod`. -/
+theorem card_carrier_mk_prod {H : Type*} [Group H] (g : G) (h : H) :
+    Nat.card (ConjClasses.mk (g, h)).carrier =
+      Nat.card (ConjClasses.mk g).carrier * Nat.card (ConjClasses.mk h).carrier := by
+  simpa only [Nat.card_coe_set_eq] using ncard_carrier_mk_prod g h
+
 /-- Raising an element to a power coprime to its order preserves the size of its conjugacy class.
 The statement also covers infinite groups, using `Nat.card`. -/
 theorem card_carrier_mk_pow (g : G) {n : ℕ}
@@ -276,6 +316,55 @@ theorem card_carrier_div_card_ne_zero {R : Type*} [DivisionSemiring R]
     (C : ConjClasses G) (hG : (Nat.card G : R) ≠ 0) :
     (Nat.card C.carrier : R) / Nat.card G ≠ 0 :=
   div_ne_zero (C.card_carrier_cast_ne_zero hG) hG
+
+end ConjClasses
+
+/-! ### Certifying a single centralizer and its class
+
+A subgroup `H` of the centralizer of `x` bounds the class of `x` above by `|G| / |H|`, and a set
+`s` of conjugates of `x` bounds it below by `|s|`. If `|G| ≤ |H| · |s|` the bounds meet. -/
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] [Finite G] {H : Subgroup G} {x : G} {s : Set G}
+
+/-- **The size of a class from a subgroup of the centralizer and a set of conjugates.** If `H`
+centralizes `x`, every element of `s` is conjugate to `x`, and `|G| ≤ |H| · |s|`, then the class
+of `x` has exactly `|s|` elements. -/
+theorem index_centralizer_eq_ncard_of_card_le_card_mul_ncard (hH : H ≤ centralizer {x})
+    (hs : s ⊆ (ConjClasses.mk x).carrier) (hcard : Nat.card G ≤ Nat.card H * s.ncard) :
+    (centralizer {x}).index = s.ncard := by
+  refine le_antisymm ?_ ((Set.ncard_le_ncard hs).trans_eq (ConjClasses.ncard_carrier_mk x))
+  have hle : Nat.card (centralizer {x}) * (centralizer {x}).index ≤
+      Nat.card (centralizer {x}) * s.ncard := by
+    rw [card_mul_index]
+    exact hcard.trans (Nat.mul_le_mul_right _ (card_le_of_le hH))
+  exact Nat.le_of_mul_le_mul_left hle Nat.card_pos
+
+/-- **Recognizing a centralizer by its order.** If `H` centralizes `x`, every element of `s` is
+conjugate to `x`, and `|G| ≤ |H| · |s|`, then `H` is the whole centralizer of `x`. In particular
+the centralizer has the order of `H`. -/
+theorem eq_centralizer_of_card_le_card_mul_ncard (hH : H ≤ centralizer {x})
+    (hs : s ⊆ (ConjClasses.mk x).carrier) (hcard : Nat.card G ≤ Nat.card H * s.ncard) :
+    H = centralizer {x} := by
+  have hindex := index_centralizer_eq_ncard_of_card_le_card_mul_ncard hH hs hcard
+  have hpos : 0 < s.ncard := hindex.symm.trans_gt (Nat.pos_of_ne_zero index_ne_zero_of_finite)
+  refine eq_of_le_of_card_ge hH (Nat.le_of_mul_le_mul_right ?_ hpos)
+  calc Nat.card (centralizer {x}) * s.ncard = Nat.card G := by rw [← hindex, card_mul_index]
+    _ ≤ Nat.card H * s.ncard := hcard
+
+end Subgroup
+
+namespace ConjClasses
+
+/-- **Recognizing a conjugacy class by its size.** If `H` centralizes `x`, every element of `s`
+is conjugate to `x`, and `|G| ≤ |H| · |s|`, then `s` is the whole conjugacy class of `x`. -/
+theorem carrier_mk_eq_of_card_le_card_mul_ncard {G : Type*} [Group G] [Finite G]
+    {H : Subgroup G} {x : G} {s : Set G}
+    (hH : H ≤ Subgroup.centralizer {x}) (hs : s ⊆ (ConjClasses.mk x).carrier)
+    (hcard : Nat.card G ≤ Nat.card H * s.ncard) : (ConjClasses.mk x).carrier = s :=
+  (Set.eq_of_subset_of_ncard_le hs ((ncard_carrier_mk x).trans_le
+    (Subgroup.index_centralizer_eq_ncard_of_card_le_card_mul_ncard hH hs hcard).le)).symm
 
 end ConjClasses
 
@@ -579,6 +668,45 @@ theorem conjClassesEquiv_inv {G H : Type*} [Group G] [Group H] (e : G ≃* H)
   obtain ⟨a, rfl⟩ := ConjClasses.exists_rep C
   simp
 
+/-- An equivalence induced on conjugacy classes preserves the size of a class: the carrier of the
+image is the image of the carrier under the bijection `e`. See
+`MulEquiv.card_carrier_conjClassesEquiv` for the `Nat.card` form. -/
+@[simp]
+theorem ncard_carrier_conjClassesEquiv (e : M ≃* N) (C : ConjClasses M) :
+    (e.conjClassesEquiv C).carrier.ncard = C.carrier.ncard := by
+  obtain ⟨a, rfl⟩ := ConjClasses.exists_rep C
+  rw [conjClassesEquiv_mk, ← Set.ncard_image_of_injective _ e.injective]
+  congr 1
+  ext x
+  obtain ⟨y, rfl⟩ := e.surjective x
+  simp only [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj, isConj_apply_iff,
+    Set.mem_image, e.injective.eq_iff, exists_eq_right]
+
+/-- An equivalence induced on conjugacy classes preserves the size of a class, in `Nat.card` form.
+
+Not `@[simp]`: Mathlib's `Nat.card_coe_set_eq` is itself `simp`, so the left-hand side simplifies
+to `(e.conjClassesEquiv C).carrier.ncard`; that normalized form is
+`MulEquiv.ncard_carrier_conjClassesEquiv`. -/
+theorem card_carrier_conjClassesEquiv (e : M ≃* N) (C : ConjClasses M) :
+    Nat.card (e.conjClassesEquiv C).carrier = Nat.card C.carrier := by
+  simpa only [Nat.card_coe_set_eq] using ncard_carrier_conjClassesEquiv e C
+
+/-- A multiplicative equivalence preserves the size of the conjugacy class of an element. This is
+the form `MulEquiv.ncard_carrier_conjClassesEquiv` takes after `MulEquiv.conjClassesEquiv_mk`
+rewrites `e.conjClassesEquiv (ConjClasses.mk a)`. See `MulEquiv.card_carrier_mk_apply` for the
+`Nat.card` form. -/
+@[simp]
+theorem ncard_carrier_mk_apply (e : M ≃* N) (a : M) :
+    (ConjClasses.mk (e a)).carrier.ncard = (ConjClasses.mk a).carrier.ncard := by
+  rw [← conjClassesEquiv_mk, ncard_carrier_conjClassesEquiv]
+
+/-- A multiplicative equivalence preserves the size of the conjugacy class of an element, in
+`Nat.card` form; the `Set.ncard` form is `MulEquiv.ncard_carrier_mk_apply`. Not `@[simp]`, for the
+same reason as `MulEquiv.card_carrier_conjClassesEquiv`. -/
+theorem card_carrier_mk_apply (e : M ≃* N) (a : M) :
+    Nat.card (ConjClasses.mk (e a)).carrier = Nat.card (ConjClasses.mk a).carrier := by
+  simpa only [Nat.card_coe_set_eq] using ncard_carrier_mk_apply e a
+
 end MulEquiv
 
 namespace ConjClasses
@@ -611,6 +739,19 @@ private theorem pow_two_cyclicFour :
     mk_ne_mk_of_orderOf_ne (by rw [horder, horderSquare]; decide)⟩
 
 end ConjClasses
+
+namespace List
+
+/-- **Nonconjugacy from a separating class invariant.** If `f` is constant on conjugacy classes
+and takes pairwise distinct values on the entries of `l`, then the entries of `l` are pairwise
+nonconjugate. The invariant may be an element order, an invariant of a fixed power, a character
+value, or a tuple of such values. -/
+theorem pairwise_not_isConj_of_nodup_map {M α : Type*} [Monoid M] {f : M → α}
+    (hf : ∀ ⦃x y : M⦄, IsConj x y → f x = f y) {l : List M} (hl : (l.map f).Nodup) :
+    l.Pairwise fun x y => ¬ IsConj x y :=
+  (pairwise_map.mp hl).imp fun hne hxy => hne (hf hxy)
+
+end List
 
 namespace TauCeti
 

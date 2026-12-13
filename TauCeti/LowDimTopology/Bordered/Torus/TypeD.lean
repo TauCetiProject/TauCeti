@@ -135,13 +135,11 @@ theorem iteratedCoeff_torusRho₁₂TypeD (k : ℕ) (x z : Unit) :
 
 /-- **The type `D` structure `δ¹ x = ρ₁₂ ⊗ x` is not bounded.** Over a nontrivial ring its iterates
 `δᵏ x = ρ₁₂^{⊗ k} ⊗ x` never vanish, although `ρ₁₂ ρ₁₂ = 0` and there is a single generator. -/
-theorem not_isBounded_torusRho₁₂TypeD [Nontrivial R] : ¬(torusRho₁₂TypeD R).IsBounded := by
-  refine (torusRho₁₂TypeD R).not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero (x := ())
-    (fun y hy ↦ absurd (Subsingleton.elim y ()) hy) fun k h ↦ ?_
-  -- The coordinate of the strand `ρ₁₂` takes the value `1` on each factor of `ρ₁₂^{⊗ k}`.
-  have := congrArg (PiTensorProduct.dualDistrib (PiTensorProduct.tprod R fun _ : Fin k ↦
-    oneStrandChordCoord R genusOne.pair (by decide : (0 : Fin 4) < 2))) h
-  simp [PiTensorProduct.dualDistrib_apply] at this
+theorem not_isBounded_torusRho₁₂TypeD [Nontrivial R] : ¬(torusRho₁₂TypeD R).IsBounded :=
+  (torusRho₁₂TypeD R).not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero (x := ())
+    (fun y hy ↦ absurd (Subsingleton.elim y ()) hy) fun _ ↦
+      tprod_ne_zero_of_forall_eq_oneStrandChord genusOne.pair _ fun _ ↦
+        ⟨0, 2, by decide, torusRho₁₂TypeD_coeff R _ _⟩
 
 /-- **The type `D` structure `δ¹ y = ρ₂₃ ⊗ y`** over the torus algebra: one generator `y` at the
 idempotent `ι₁ = I({1}) + I({3})` of the pair `genusOne.pair 1 = {1, 3}`, whose only coefficient is

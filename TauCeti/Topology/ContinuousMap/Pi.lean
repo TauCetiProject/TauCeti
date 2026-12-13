@@ -10,13 +10,21 @@ public import Mathlib.Topology.ContinuousMap.Basic
 /-!
 # Continuous maps on products
 
-Precomposition with a cast between equal tuple lengths preserves a continuous map up to
-heterogeneous equality.
+The bundled product `ContinuousMap.piMap f` of a family of continuous maps acts as the product
+map `Pi.map` of their underlying functions (`ContinuousMap.coe_piMap`). Precomposition with a cast
+between equal tuple lengths preserves a continuous map up to heterogeneous equality.
 -/
 
 public section
 
 namespace ContinuousMap
+
+/-- The bundled product `piMap f` of a family of continuous maps is the product map of their
+underlying functions. -/
+@[simp]
+theorem coe_piMap {I : Type*} {X Y : I → Type*} [∀ i, TopologicalSpace (X i)]
+    [∀ i, TopologicalSpace (Y i)] (f : ∀ i, C(X i, Y i)) : ⇑(piMap f) = Pi.map fun i ↦ f i :=
+  rfl
 
 /-- Precomposing with the cast between equal tuple lengths preserves the continuous map
 up to heterogeneous equality. -/

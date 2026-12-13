@@ -58,9 +58,6 @@ theorem CategoryTheory.Functor.isIso_ihomComparison_app_iff_of_natIso
       (e.hom.app A ⊗ₘ e.hom.app ((ihom A).obj B)) ≫
         Functor.LaxMonoidal.μ G A ((ihom A).obj B)) :
     IsIso ((F.ihomComparison A).app B) ↔ IsIso ((G.ihomComparison A).app B) := by
-  have hpre := pre_isIso (e.app A)
-  have : IsIso ((pre (e.hom.app A)).app (G.obj B)) :=
-    (NatTrans.isIso_iff_isIso_app _).mp hpre _
   have h := congrArg IsIso (F.ihomComparison_app_comp_map G e.hom A B hμ)
   simpa only [isIso_comp_left_iff, isIso_comp_right_iff] using Iff.of_eq h
 
