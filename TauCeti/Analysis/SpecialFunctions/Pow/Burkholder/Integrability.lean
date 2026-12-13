@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Majorization
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Integrability of the radial Burkholder function
@@ -39,10 +39,7 @@ theorem MemLp.integrable_burkholderU {p : ℝ} (hp : 1 ≤ p)
   let b := max p (Real.conjExponent p) - 1
   let a := p * (1 - 1 / max p (Real.conjExponent p)) ^ (p - 1)
   have hb : 0 ≤ b := by dsimp [b]; exact sub_nonneg.mpr (le_max_of_le_left hp)
-  have hm := (hf.norm.add hg.norm).integrable_norm_rpow
-    (ENNReal.ofReal_ne_zero_iff.mpr (by linarith)) ENNReal.ofReal_ne_top
-  simp only [ENNReal.toReal_ofReal (by linarith : 0 ≤ p), Real.norm_eq_abs, Pi.add_apply,
-    abs_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))] at hm
+  have hm := (hf.norm.add hg.norm).integrable_rpow (zero_lt_one.trans_le hp)
   refine (hm.const_mul (|a| * (1 + b))).mono' ?_ (.of_forall fun ω ↦ ?_)
   · simp only [TauCeti.burkholderU_def]
     have hfm := hf.aestronglyMeasurable

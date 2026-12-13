@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Integrability
 public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Probability.Martingale.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Subordination
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
@@ -218,48 +218,37 @@ theorem eLpNorm_le_of_differential_subordination
     (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
     eLpNorm (g n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
-  by_cases htop : eLpNorm (f n) (.ofReal p) μ = ∞
-  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr
-      (sub_pos.mpr (lt_max_of_lt_left hp))).ne']
-    exact le_top
-  have hL : MemLp (f n) (.ofReal p) μ :=
-    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (zero_lt_one.trans hp))).2
-      (lt_top_iff_ne_top.mpr htop)
-  let : SigmaFiniteFiltration μ F := ⟨fun j ↦
-    sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
-  have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
-  have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp₁ hL
-  have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le
-    ((hg.stronglyAdapted 0).mono (F.le 0)).aestronglyMeasurable h₀
-  have hgm (j : ℕ) (hj : j ≤ n) :=
-    hf.memLp_of_dominated_succ hg (Nat.zero_le j) hp₁ (hfm j hj) hgm₀
-      (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))
-  let A := spanningSets (μ.trim (F.le 0))
-  have hA (k : ℕ) : MeasurableSet[F 0] (A k) := measurableSet_spanningSets _ k
-  apply eLpNorm_le_of_forall_eLpNorm_indicator_le
-    ((hg.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable (fun k ↦ F.le 0 _ (hA k))
-  · intro k
-    have : IsFiniteMeasure (μ.restrict (A k)) :=
-      ⟨by simpa using measure_spanningSets_trim_lt_top (F.le 0) μ k⟩
-    let t (j : ℕ) := min j n
-    have ht : Monotone t := monotone_id.min monotone_const
-    have hAm (j : ℕ) : MeasurableSet[(F.comp ht) j] (A k) := by
-      rw [Filtration.comp_apply]
-      exact F.mono (Nat.zero_le (t j)) _ (hA k)
-    have hfr := (hf.comp ht).restrict hAm
-    have hgr := (hg.comp ht).restrict hAm
-    have hford := (martingaleOnCover_iff (fun j ↦
-      ((hfm (t j) (min_le_right j n)).restrict (A k)).integrable hp₁)).mp hfr
-    have hgord := (martingaleOnCover_iff (fun j ↦
-      ((hgm (t j) (min_le_right j n)).restrict (A k)).integrable hp₁)).mp hgr
-    have htest := hford.eLpNorm_le_of_differential_subordination hgord hp (n := n)
-      (by simpa only [t, zero_min] using ae_restrict_of_ae h₀)
-      (fun j hj ↦ by simpa only [t, Nat.min_eq_left (by omega : j + 1 ≤ n),
-        Nat.min_eq_left (by omega : j ≤ n)] using ae_restrict_of_ae (hsub j hj))
-    rw [eLpNorm_indicator_eq_eLpNorm_restrict (F.le 0 _ (hA k)).nullMeasurableSet]
-    simp only [t, Nat.min_self] at htest
-    exact htest.trans (mul_le_mul' le_rfl
-      (eLpNorm_mono_measure (f n) Measure.restrict_le_self))
-  · exact .of_forall fun ω _ ↦ eventually_mem_spanningSets (μ.trim (F.le 0)) ω
+  obtain ⟨A, hA, hd, hAU, hfgA⟩ :=
+    (hf.sigmaIntegrable (Nat.zero_le n)).exists_pairwise_disjoint_integrableOn
+      (hg.sigmaIntegrable (Nat.zero_le n))
+  have hsum : Measure.sum (fun k ↦ μ.restrict (A k)) = μ := by
+    rw [← Measure.restrict_iUnion hd (fun k ↦ F.le 0 _ (hA k)), hAU,
+      Measure.restrict_univ]
+  rw [← hsum]
+  apply eLpNorm_sum_measure_le_mul_of_forall_le
+  intro k
+  let : SigmaFiniteFiltration (μ.restrict (A k)) F := ⟨fun j ↦ by
+    have : SigmaFinite (μ.trim (F.le j)) :=
+      sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
+    rw [← restrict_trim (F.le j) μ (F.mono (Nat.zero_le j) _ (hA k))]
+    infer_instance⟩
+  let t (j : ℕ) := min j n
+  have ht : Monotone t := monotone_id.min monotone_const
+  have hAm (j : ℕ) : MeasurableSet[(F.comp ht) j] (A k) := by
+    rw [Filtration.comp_apply]
+    exact F.mono (Nat.zero_le (t j)) _ (hA k)
+  have hfr := (hf.comp ht).restrict hAm
+  have hgr := (hg.comp ht).restrict hAm
+  have hford := (martingaleOnCover_iff (fun j ↦
+    (hf.isRelativeCondExp (min_le_right j n)).integrableOn
+      (F.mono (Nat.zero_le (min j n)) _ (hA k)) (hfgA k).1)).mp hfr
+  have hgord := (martingaleOnCover_iff (fun j ↦
+    (hg.isRelativeCondExp (min_le_right j n)).integrableOn
+      (F.mono (Nat.zero_le (min j n)) _ (hA k)) (hfgA k).2)).mp hgr
+  have htest := hford.eLpNorm_le_of_differential_subordination hgord hp (n := n)
+    (by simpa only [t, zero_min] using ae_restrict_of_ae h₀)
+    (fun j hj ↦ by simpa only [t, Nat.min_eq_left (by omega : j + 1 ≤ n),
+      Nat.min_eq_left (by omega : j ≤ n)] using ae_restrict_of_ae (hsub j hj))
+  simpa only [t, Nat.min_self] using htest
 
 end TauCeti.MartingaleOnCover
