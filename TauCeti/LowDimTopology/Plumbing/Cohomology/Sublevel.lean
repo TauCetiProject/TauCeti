@@ -28,9 +28,11 @@ that is, a multiple `a_φ(C) U^(w(C) - n)` of `U^(w(C) - n)`; this vanishes when
 * multiplication by `U`, from degree `2 n` to degree `2 n - 2`, becomes the restriction of cochains
   from `S_n` to `S_(n-1)` (`TauCeti.PlumbingCube.latticeCochainGradingEquiv_X_smul`).
 
-So, degree by degree, lattice cohomology is the cubical cohomology of the sublevel sets, with `U`
-acting by restriction; this is the form in which Némethi proves its blow-up invariance. As a
-consequence the cubical coboundary of `S_n` squares to zero
+So, degree by degree, the lattice cochain complex is the cubical cochain complex of the sublevel
+sets, with `U` acting by restriction. This identification is at the cochain level only: the
+resulting identification of the cohomology (Némethi, Theorem 3.1.12(a)), the form in which Némethi
+proves its blow-up invariance, follows from it but is not proved here. As a consequence of the
+cochain-level identification the cubical coboundary of `S_n` squares to zero
 (`TauCeti.PlumbingCube.sublevelCoboundary_sublevelCoboundary`).
 
 ## Main definitions
@@ -51,7 +53,8 @@ consequence the cubical coboundary of `S_n` squares to zero
 
 * A. Némethi, *Lattice cohomology of normal surface singularities*, Publ. RIMS **44** (2008),
   [arXiv:0709.0841](https://arxiv.org/abs/0709.0841), §3.1.11 (the sublevel sets `S_n`) and
-  Theorem 3.1.12(a) (the identification of the homogeneous cochains with the cochains of `S_n`).
+  the chain-level identification behind Theorem 3.1.12(a) (the homogeneous cochains as the
+  cochains of `S_n`).
 -/
 
 public section
@@ -90,9 +93,9 @@ private theorem mem_piece_two_mul_toNat {w : PlumbingCube V → ℤ} {n : ℤ} {
 
 variable (R) in
 /-- **The homogeneous lattice cochains of degree `2 n` are the cubical cochains of `S_n`**
-(Némethi, Theorem 3.1.12(a)): a homogeneous cochain of degree `2 n` takes on each cube `C` of
-`S_n` a multiple `a U^(w(C) - n)` of `U^(w(C) - n)`, and vanishes off `S_n`; it corresponds to the
-cochain `C ↦ a` of `S_n`. -/
+(the chain-level identification behind Némethi, Theorem 3.1.12(a)): a homogeneous cochain of
+degree `2 n` takes on each cube `C` of `S_n` a multiple `a U^(w(C) - n)` of `U^(w(C) - n)`, and
+vanishes off `S_n`; it corresponds to the cochain `C ↦ a` of `S_n`. -/
 noncomputable def latticeCochainGradingEquiv (w : PlumbingCube V → ℤ) (n : ℤ) :
     latticeCochainGrading R w (2 * n) ≃ₗ[R] sublevelCochains R w n where
   toFun φ := ⟨gradingCoeff w n φ, fun C hC => by simp [gradingCoeff, not_le.mpr hC]⟩
@@ -124,13 +127,28 @@ noncomputable def latticeCochainGradingEquiv (w : PlumbingCube V → ℤ) (n : �
     · simp only [gradingCoeff, hC, ↓reduceIte]
       exact (f.property C (not_le.mp hC)).symm
 
+/-- The cochain of `S_n` attached to a homogeneous cochain `φ` of degree `2 n` takes on a cube `C`
+of `S_n` the coefficient of `U^(w(C) - n)` in `φ(C)`, and `0` on the cubes off `S_n`. -/
+theorem latticeCochainGradingEquiv_apply (w : PlumbingCube V → ℤ) (n : ℤ)
+    (φ : latticeCochainGrading R w (2 * n)) (C : PlumbingCube V) :
+    (latticeCochainGradingEquiv R w n φ : PlumbingCube V → R) C =
+      if w C ≤ n then TowerPlus.coeff (n - w C).toNat ((φ : PlumbingCube V → TowerPlus R) C)
+      else 0 :=
+  (rfl)
+
 /-- On a cube of `S_n`, the cochain of `S_n` attached to a homogeneous cochain `φ` of degree `2 n`
 is the coefficient of `U^(w(C) - n)` in `φ(C)`. -/
 theorem latticeCochainGradingEquiv_apply_of_le (w : PlumbingCube V → ℤ) (n : ℤ)
     (φ : latticeCochainGrading R w (2 * n)) {C : PlumbingCube V} (hC : w C ≤ n) :
     (latticeCochainGradingEquiv R w n φ : PlumbingCube V → R) C =
-      TowerPlus.coeff (n - w C).toNat ((φ : PlumbingCube V → TowerPlus R) C) :=
-  ite_eq_left hC
+      TowerPlus.coeff (n - w C).toNat ((φ : PlumbingCube V → TowerPlus R) C) := by
+  rw [latticeCochainGradingEquiv_apply, ite_eq_left hC]
+
+/-- Off `S_n`, the cochain of `S_n` attached to a homogeneous cochain of degree `2 n` vanishes. -/
+theorem latticeCochainGradingEquiv_apply_of_lt (w : PlumbingCube V → ℤ) (n : ℤ)
+    (φ : latticeCochainGrading R w (2 * n)) {C : PlumbingCube V} (hC : n < w C) :
+    (latticeCochainGradingEquiv R w n φ : PlumbingCube V → R) C = 0 := by
+  rw [latticeCochainGradingEquiv_apply, ite_eq_right (not_le.mpr hC)]
 
 /-- The homogeneous cochain of degree `2 n` attached to a cochain `f` of `S_n` takes the value
 `f(C) U^(w(C) - n)` on `C`. -/
@@ -152,16 +170,17 @@ theorem latticeCochainGradingEquiv_X_smul (w : PlumbingCube V → ℤ) (n : ℤ)
   · rw [ite_eq_left hC, latticeCochainGradingEquiv_apply_of_le _ _ _ hC,
       latticeCochainGradingEquiv_apply_of_le _ _ _ (by omega), Submodule.coe_mk, Pi.smul_apply,
       TowerPlus.coeff_X_smul, show (n - 1 - w C).toNat + 1 = (n - w C).toNat by omega]
-  · rw [ite_eq_right hC]
-    exact ite_eq_right hC
+  · rw [ite_eq_right hC, latticeCochainGradingEquiv_apply_of_lt _ _ _ (not_le.mp hC)]
 
 -- The coefficient of the term `U ^ (w C - w F) φ(F)` of `δ_w φ` at `C` is the coefficient of `φ`
 -- at the face `F`.
 private theorem coeff_X_pow_smul_face {w : PlumbingCube V → ℤ} {n : ℤ}
-    {φ : PlumbingCube V → TowerPlus R} {C F : PlumbingCube V} (hF : w F ≤ w C) (hC : w C ≤ n) :
-    TowerPlus.coeff (n - w C).toNat ((X : R[X]) ^ (w C - w F).toNat • φ F) =
-      gradingCoeff w n φ F := by
-  rw [TowerPlus.coeff_X_pow_smul, gradingCoeff, ite_eq_left (hF.trans hC),
+    {φ : latticeCochainGrading R w (2 * n)} {C F : PlumbingCube V} (hF : w F ≤ w C)
+    (hC : w C ≤ n) :
+    TowerPlus.coeff (n - w C).toNat
+        ((X : R[X]) ^ (w C - w F).toNat • (φ : PlumbingCube V → TowerPlus R) F) =
+      (latticeCochainGradingEquiv R w n φ : PlumbingCube V → R) F := by
+  rw [TowerPlus.coeff_X_pow_smul, latticeCochainGradingEquiv_apply_of_le _ _ _ (hF.trans hC),
     show (n - w C).toNat + (w C - w F).toNat = (n - w F).toNat by omega]
 
 variable [LinearOrder V]
@@ -205,7 +224,8 @@ theorem sublevelCoboundary_mem_sublevelCochains (w : PlumbingCube V → ℤ) (n 
     (f : PlumbingCube V → R) : sublevelCoboundary R w n f ∈ sublevelCochains R w n :=
   fun _ hC => sublevelCoboundary_apply_of_lt w n f hC
 
-/-- **The weighted coboundary is the cubical coboundary of `S_n`** (Némethi, Theorem 3.1.12(a)):
+/-- **The weighted coboundary is the cubical coboundary of `S_n`** (the chain-level identification
+behind Némethi, Theorem 3.1.12(a)):
 under the identification of the homogeneous lattice cochains of degree `2 n` with the cochains of
 `S_n`, Némethi's coboundary `δ_w` becomes the oriented cubical coboundary of `S_n`. -/
 theorem latticeCochainGradingEquiv_latticeCoboundary {w : PlumbingCube V → ℤ}
@@ -222,15 +242,32 @@ theorem latticeCochainGradingEquiv_latticeCoboundary {w : PlumbingCube V → ℤ
     have hmono := (isFaceMonotone_iff w).1 hw C v v.property
     rw [TowerPlus.coeff_neg_one_pow_smul, map_sub, coeff_X_pow_smul_face hmono.1 hC,
       coeff_X_pow_smul_face hmono.2 hC]
-    rfl
-  · rw [sublevelCoboundary_apply_of_lt _ _ _ (not_le.mp hC)]
-    exact ite_eq_right hC
+  · rw [sublevelCoboundary_apply_of_lt _ _ _ (not_le.mp hC),
+      latticeCochainGradingEquiv_apply_of_lt _ _ _ (not_le.mp hC)]
 
-/-- **The cubical coboundary of `S_n` squares to zero** on the cochains of `S_n`, transported from
-`δ_w ∘ δ_w = 0` along `TauCeti.PlumbingCube.latticeCochainGradingEquiv`. -/
+/-- The cubical coboundary of `S_n` only reads a function on `S_n`: it does not change when the
+function is set to zero off `S_n`. -/
+private theorem sublevelCoboundary_restrict {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w)
+    (n : ℤ) (f : PlumbingCube V → R) :
+    sublevelCoboundary R w n (fun C => if w C ≤ n then f C else 0) =
+      sublevelCoboundary R w n f := by
+  funext C
+  by_cases hC : w C ≤ n
+  · rw [sublevelCoboundary_apply_of_le _ _ _ hC, sublevelCoboundary_apply_of_le _ _ _ hC]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    have hmono := (isFaceMonotone_iff w).1 hw C v v.property
+    rw [ite_eq_left (hmono.1.trans hC), ite_eq_left (hmono.2.trans hC)]
+  · rw [sublevelCoboundary_apply_of_lt _ _ _ (not_le.mp hC),
+      sublevelCoboundary_apply_of_lt _ _ _ (not_le.mp hC)]
+
+/-- **The cubical coboundary of `S_n` squares to zero**, transported from `δ_w ∘ δ_w = 0` along
+`TauCeti.PlumbingCube.latticeCochainGradingEquiv`. -/
 theorem sublevelCoboundary_sublevelCoboundary {w : PlumbingCube V → ℤ} (hw : IsFaceMonotone w)
-    (n : ℤ) {f : PlumbingCube V → R} (hf : f ∈ sublevelCochains R w n) :
-    sublevelCoboundary R w n (sublevelCoboundary R w n f) = 0 := by
+    (n : ℤ) (f₀ : PlumbingCube V → R) :
+    sublevelCoboundary R w n (sublevelCoboundary R w n f₀) = 0 := by
+  rw [← sublevelCoboundary_restrict hw n f₀]
+  set f : PlumbingCube V → R := fun C => if w C ≤ n then f₀ C else 0
+  have hf : f ∈ sublevelCochains R w n := fun C hC => ite_eq_right (not_le.mpr hC)
   set φ := (latticeCochainGradingEquiv R w n).symm ⟨f, hf⟩
   have hφ : (latticeCochainGradingEquiv R w n φ : PlumbingCube V → R) = f := by simp [φ]
   have h1 := latticeCochainGradingEquiv_latticeCoboundary hw n φ

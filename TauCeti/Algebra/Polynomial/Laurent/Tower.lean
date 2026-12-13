@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -46,7 +47,8 @@ degree `0`.
 * `TauCeti.TowerPlus.single`: the element `a U⁻ᵈ`, linear in `a`.
 * `TauCeti.TowerPlus.coeff`: the coefficient of `U⁻ᵈ`.
 * `TauCeti.TowerPlus.piece`: the homogeneous elements of degree `n`, with `U⁻ᵈ` in degree `2 d`.
-* `TauCeti.TowerPlus.principalPartsEquiv`: the identification with the principal parts.
+* `TauCeti.TowerPlus.principalPartsEquiv`: the identification with the principal parts,
+  multiplying representatives by `T (-1)`.
 
 ## Main results
 
@@ -136,6 +138,7 @@ theorem coeff_mk (d : ℕ) (f : R[T;T⁻¹]) :
   (rfl)
 
 /-- **Elements of the tower are determined by their coefficients.** -/
+@[ext]
 theorem ext {x y : TowerPlus R} (h : ∀ d : ℕ, coeff d x = coeff d y) : x = y := by
   obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ y
@@ -144,10 +147,6 @@ theorem ext {x y : TowerPlus R} (h : ∀ d : ℕ, coeff d x = coeff d y) : x = y
   have := h n.natAbs
   simp only [coeff_mk] at this
   rw [AddMonoidAlgebra.coeff_sub_apply, show n = -(n.natAbs : ℤ) by omega, this, sub_self]
-
-/-- Elements of the tower are equal exactly when their coefficients agree. -/
-theorem ext_iff {x y : TowerPlus R} : x = y ↔ ∀ d : ℕ, coeff d x = coeff d y :=
-  ⟨fun h _ => h ▸ rfl, ext⟩
 
 /-- **`U` shifts the coefficients down**: the coefficient of `U⁻ᵈ` in `U x` is the coefficient of
 `U⁻⁽ᵈ⁺¹⁾` in `x`. -/
@@ -281,40 +280,45 @@ theorem neg_one_pow_smul_mem_piece {n : ℤ} {x : TowerPlus R} (hx : x ∈ piece
 
 /-! ### Comparison with the principal parts -/
 
--- Multiplication by `T (-1)` as an `R[X]`-linear automorphism of the Laurent polynomials.
-private noncomputable def mulTNegOne : R[T;T⁻¹] ≃ₗ[R[X]] R[T;T⁻¹] where
-  toFun f := T (-1) * f
-  invFun f := T 1 * f
-  map_add' f g := mul_add _ f g
-  map_smul' p f := by simp only [smul_eq_toLaurent_mul, RingHom.id_apply]; ring
-  left_inv f := by simp only [← mul_assoc, ← T_add, add_neg_cancel, T_zero, one_mul]
-  right_inv f := by simp only [← mul_assoc, ← T_add, neg_add_cancel, T_zero, one_mul]
-
 -- Multiplication by `T (-1)` carries `U · R[U]` onto the polynomials.
-private theorem map_mulTNegOne_towerPlusSubmodule :
-    (towerPlusSubmodule R).map (mulTNegOne : R[T;T⁻¹] ≃ₗ[R[X]] R[T;T⁻¹]).toLinearMap =
+private theorem map_mulLeftLinearEquiv_towerPlusSubmodule :
+    (towerPlusSubmodule R).map
+        ((genericUnit R)⁻¹.mulLeftLinearEquiv R[X] R[T;T⁻¹]).toLinearMap =
       LinearMap.range (Algebra.linearMap R[X] R[T;T⁻¹]) := by
   ext g
   rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearMap.mem_range,
-    coe_algebraLinearMap_eq_toLaurent, mem_towerPlusSubmodule_iff, exists_toLaurent_eq_iff]
-  change (∀ n : ℤ, n ≤ 0 → (T 1 * g).coeff n = 0) ↔ _
+    coe_algebraLinearMap_eq_toLaurent, mem_towerPlusSubmodule_iff, exists_toLaurent_eq_iff,
+    LinearEquiv.coe_toLinearMap, Units.symm_mulLeftLinearEquiv, inv_inv,
+    Units.mulLeftLinearEquiv_apply, genericUnit_val]
   simp only [T_mul, coeff_mul_T]
   exact ⟨fun h n hn => by simpa using h (n + 1) (by omega),
     fun h n hn => h _ (by omega)⟩
 
-/-- **The tower is the principal-part module shifted by one.** Multiplication by `T 1` identifies
-the principal parts `R[T;T⁻¹] ⧸ R[X]` with the tower `R[T;T⁻¹] ⧸ U · R[U]`; the inverse sends `1`
-to the class of `T (-1)`. -/
+/-- **The tower is the principal-part module shifted by one.** Multiplying representatives by
+`T (-1)` identifies the tower `R[T;T⁻¹] ⧸ U · R[U]` with the principal parts `R[T;T⁻¹] ⧸ R[X]`,
+sending `1` to the class of `T (-1)`; the inverse multiplies representatives by `T 1`. -/
 noncomputable def principalPartsEquiv :
     TowerPlus R ≃ₗ[R[X]] R[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap R[X] R[T;T⁻¹]) :=
-  Submodule.Quotient.equiv _ _ mulTNegOne map_mulTNegOne_towerPlusSubmodule
+  Submodule.Quotient.equiv _ _ ((genericUnit R)⁻¹.mulLeftLinearEquiv R[X] R[T;T⁻¹])
+    map_mulLeftLinearEquiv_towerPlusSubmodule
 
 /-- The identification with the principal parts multiplies representatives by `T (-1)`. -/
 @[simp]
 theorem principalPartsEquiv_mk (f : R[T;T⁻¹]) :
     principalPartsEquiv (Submodule.Quotient.mk f : TowerPlus R) =
-      Submodule.Quotient.mk (T (-1) * f) :=
-  (rfl)
+      Submodule.Quotient.mk (T (-1) * f) := by
+  rw [principalPartsEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearEquiv.coe_toLinearMap, Units.mulLeftLinearEquiv_apply, genericUnit_inv]
+
+/-- The inverse of the identification with the principal parts multiplies representatives by
+`T 1`. -/
+@[simp]
+theorem principalPartsEquiv_symm_mk (f : R[T;T⁻¹]) :
+    principalPartsEquiv.symm
+        (Submodule.Quotient.mk f : R[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap R[X] R[T;T⁻¹])) =
+      (Submodule.Quotient.mk (T 1 * f) : TowerPlus R) := by
+  rw [LinearEquiv.symm_apply_eq, principalPartsEquiv_mk, ← mul_assoc, ← T_add, neg_add_cancel,
+    T_zero, one_mul]
 
 end TowerPlus
 

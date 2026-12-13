@@ -93,8 +93,6 @@ sublevel set is a finite cube complex: Némethi's finiteness condition (3.1.4)(a
 * `TauCeti.PlumbingCube.latticeCoboundary_comp_latticeCochainAugmentation` and
   `TauCeti.PlumbingCube.latticeCochainAugmentation_injective`: the augmentation is injective with
   vanishing coboundary.
-* `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_setOfPred_genusCubeWeight_le`: the sublevel sets
-  of the genus-corrected weights of a negative-definite plumbing are finite.
 
 ## References
 
@@ -407,16 +405,6 @@ theorem genusLatticeCochainComplex_def :
 theorem genusLatticeCohomology_def (q : ℤ) :
     P.genusLatticeCohomology k g R q = (P.genusLatticeCochainComplex k g R).homology q :=
   (rfl)
-
-/-- **Némethi's finiteness condition** for the genus-corrected weights: on a negative-definite
-plumbing only finitely many cubes weigh at most `n`, since the base point of such a cube has
-characteristic weight at most `n`. So every sublevel set `S_n` is a finite cube complex. -/
-theorem IsNegativeDefinite.finite_setOfPred_genusCubeWeight_le (h : P.IsNegativeDefinite) (n : ℤ) :
-    {C : PlumbingCube V | P.genusCubeWeight k g C ≤ n}.Finite := by
-  refine (((P.finite_setOfPred_characteristicWeight_le h k n).prod
-    (Set.finite_univ (α := Finset V))).image fun p => (⟨p.1, p.2⟩ : PlumbingCube V)).subset
-      fun C hC => ⟨(C.base, C.directions),
-        ⟨(P.characteristicWeight_base_le_genusCubeWeight k g C).trans hC, Set.mem_univ _⟩, rfl⟩
 
 end PlumbingGraph
 
