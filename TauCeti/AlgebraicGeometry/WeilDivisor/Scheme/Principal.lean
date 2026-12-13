@@ -115,8 +115,7 @@ lemma add_principalDivisor_nonneg_iff
   rw [WeilDivisor.nonneg_iff]
   apply forall_congr'
   intro x
-  rw [WeilDivisor.coeff_add, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.ofScheme_ord, orderAt_apply]
+  rw [WeilDivisor.coeff_add, coeff_principalDivisor]
   omega
 
 /-- The coefficient of `D - div g` at a codimension-one point `x` is the coefficient of `D` minus
@@ -126,8 +125,7 @@ lemma coeff_sub_principalDivisor (D : SchemeWeilDivisor X) (g : Additive X.funct
     WeilDivisor.coeff (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) x =
       WeilDivisor.coeff D x -
         X.ord ((Additive.toMul g : X.functionFieldˣ) : X.functionField) x := by
-  rw [WeilDivisor.coeff_sub, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.ofScheme_ord, orderAt_apply]
+  rw [WeilDivisor.coeff_sub, coeff_principalDivisor]
 
 /-- Restricting a principal Weil divisor on `X` along a nonempty open immersion `j : U ⟶ X` gives
 the principal Weil divisor of the pulled-back rational function. -/
@@ -142,9 +140,7 @@ theorem pullback_principalDivisor_of_isOpenImmersion {U : Scheme.{u}} (j : U ⟶
   have : IsIntegral U := isIntegral_of_isOpenImmersion j
   have : IsNoetherian U := isNoetherian_of_isOpenImmersion j
   ext u
-  rw [WeilDivisor.coeff_pullback, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
-    WeilDivisor.OrderSystem.ofScheme_ord, orderAt_apply, orderAt_apply,
+  rw [WeilDivisor.coeff_pullback, coeff_principalDivisor, coeff_principalDivisor,
     CodimensionOnePoint.coe_mapOfIsOpenImmersion]
   exact (Scheme.ord_functionFieldMap j _ u.val).symm
 
@@ -168,10 +164,8 @@ theorem pullback_principalDivisor_of_isOpenImmersion {U X : Scheme.{u}}
       (WeilDivisor.OrderSystem.ofScheme U).principalDivisor
         (Additive.ofMul (Units.map j.functionFieldMap.hom.toMonoidHom g.toMul)) := by
   refine WeilDivisor.ext fun y ↦ ?_
-  rw [WeilDivisor.coeff_pullback, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
-    WeilDivisor.OrderSystem.ofScheme_ord, SchemeWeilDivisor.orderAt_apply,
-    SchemeWeilDivisor.orderAt_apply, toMul_ofMul, Units.coe_map,
+  rw [WeilDivisor.coeff_pullback, SchemeWeilDivisor.coeff_principalDivisor,
+    SchemeWeilDivisor.coeff_principalDivisor, toMul_ofMul, Units.coe_map,
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     CodimensionOnePoint.coe_mapOfIsOpenImmersion]
   exact (TauCeti.AlgebraicGeometry.Scheme.ord_functionFieldMap j _ ↑y).symm

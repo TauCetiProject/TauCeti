@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
-public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.Algebra.MonoidAlgebra.Localization
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
-public import TauCeti.Geometry.Toric.Algebraic.Regular
 import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
-import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Regular
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!

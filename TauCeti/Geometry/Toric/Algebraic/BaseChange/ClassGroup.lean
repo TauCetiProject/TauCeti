@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
-public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.CharacterDivisor
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Factorial
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.ClassGroup
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
-import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Finiteness
 
 /-!
@@ -158,6 +154,14 @@ theorem classGroupToSchemeClassGroup_divisorClass (a : Φ.Ray → ℤ) :
   dsimp only [classGroupToSchemeClassGroup, LinearMap.toAddMonoidHom_coe]
   exact ClassGroup.lift_divisorClass _ _ a
 
+/-- `classGroupToSchemeClassGroup` composed with `Φ.divisorClass` agrees with the scheme Weil
+divisor class of `Φ.invariantWeilDivisor`. -/
+theorem classGroupToSchemeClassGroup_comp_divisorClass :
+    (Φ.classGroupToSchemeClassGroup R).comp Φ.divisorClass.toAddMonoidHom =
+      (WeilDivisor.OrderSystem.ofScheme (Φ.finiteFanScheme R)).divisorClass.comp
+        (Φ.invariantWeilDivisor R) :=
+  AddMonoidHom.ext (Φ.classGroupToSchemeClassGroup_divisorClass R)
+
 /-- Over a Noetherian integrally closed domain, the presentation `M → ℤ^{Σ(1)} → Cl(X_{Φ,R})` is
 exact at `ℤ^{Σ(1)}`: an invariant Weil divisor has trivial class exactly when its coefficient
 vector is the divisor of a character. -/
@@ -222,6 +226,17 @@ theorem classGroupAddEquivSchemeClassGroup_divisorClass (a : Φ.Ray → ℤ) :
         (Φ.invariantWeilDivisor R a) :=
   Φ.classGroupToSchemeClassGroup_divisorClass R a
 
+/-- The underlying homomorphism of `classGroupAddEquivSchemeClassGroup` is
+`classGroupToSchemeClassGroup`. -/
+theorem classGroupAddEquivSchemeClassGroup_toAddMonoidHom :
+    (Φ.classGroupAddEquivSchemeClassGroup R).toAddMonoidHom =
+      Φ.classGroupToSchemeClassGroup R := by
+  refine AddMonoidHom.ext fun x ↦ ?_
+  obtain ⟨a, rfl⟩ := divisorClass_surjective x
+  rw [AddEquiv.coe_toAddMonoidHom,
+    Φ.classGroupAddEquivSchemeClassGroup_divisorClass R a,
+    Φ.classGroupToSchemeClassGroup_divisorClass R a]
+
 /-- The inverse of `classGroupAddEquivSchemeClassGroup` sends the Weil divisor class of
 `Φ.invariantWeilDivisor R a` to the combinatorial class of `a`. -/
 @[simp]
@@ -264,8 +279,9 @@ theorem schemeClassGroupChangeCoeffAddEquiv_self :
 theorem schemeClassGroupChangeCoeffAddEquiv_symm (S : Type u) [CommRing S] [IsDomain S]
     [IsNoetherianRing S] [UniqueFactorizationMonoid S] :
     (Φ.schemeClassGroupChangeCoeffAddEquiv R S).symm =
-      Φ.schemeClassGroupChangeCoeffAddEquiv S R :=
-  (rfl)
+      Φ.schemeClassGroupChangeCoeffAddEquiv S R := by
+  ext x
+  simp [schemeClassGroupChangeCoeffAddEquiv, AddEquiv.symm_trans_apply]
 
 /-- Changing coefficients successively from `R` to `S` to `T` agrees with changing from `R` to
 `T`. -/
@@ -333,6 +349,41 @@ theorem IsRegular.classGroupAddEquivLineBundleClass_symm_toLineBundleClass_invar
           (Φ.invariantWeilDivisor R a)).toLineBundleClass) =
       Φ.divisorClass a := by
   rw [← hreg.classGroupAddEquivLineBundleClass_divisorClass R a, AddEquiv.symm_apply_apply]
+
+/-- `IsRegular.classGroupAddEquivLineBundleClass` composed with `Φ.divisorClass` factors
+`weilToLineBundleClassHom ∘ Φ.invariantWeilDivisor` through `Φ.ClassGroup`. -/
+theorem IsRegular.classGroupAddEquivLineBundleClass_comp_divisorClass (hreg : Φ.IsRegular)
+    [IsDomain R] [IsNoetherianRing R] [UniqueFactorizationMonoid R] [Nonempty Φ.cones] :
+    letI := hreg.uniqueFactorizationMonoid_stalk R
+    (hreg.classGroupAddEquivLineBundleClass R).toAddMonoidHom.comp Φ.divisorClass.toAddMonoidHom =
+      (Scheme.CartierDivisor.weilToLineBundleClassHom (Φ.finiteFanScheme R)).comp
+        (Φ.invariantWeilDivisor R) := by
+  let := hreg.uniqueFactorizationMonoid_stalk R
+  refine AddMonoidHom.ext fun a ↦ ?_
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    LinearMap.toAddMonoidHom_coe, hreg.classGroupAddEquivLineBundleClass_divisorClass R a,
+    Scheme.CartierDivisor.weilToLineBundleClassHom_apply]
+  congr 2
+  apply Scheme.CartierDivisor.toWeilDivisor_injective
+  rw [SchemeWeilDivisor.toWeilDivisor_equivCartierDivisorOfUniqueFactorizationMonoid,
+    ← Scheme.CartierDivisor.toWeilDivisorAddEquiv_apply, AddEquiv.apply_symm_apply]
+
+open SchemeWeilDivisor in
+/-- `IsRegular.classGroupAddEquivLineBundleClass` sends the class of `Pi.single ρ 1` to the
+inverse of the line-bundle class of the ideal sheaf of `D_ρ`. -/
+theorem IsRegular.classGroupAddEquivLineBundleClass_divisorClass_pi_single (hreg : Φ.IsRegular)
+    [IsDomain R] [IsNoetherianRing R] [UniqueFactorizationMonoid R] [Nonempty Φ.cones]
+    (ρ : Φ.Ray) :
+    letI := hreg.uniqueFactorizationMonoid_stalk R
+    hreg.classGroupAddEquivLineBundleClass R (Φ.divisorClass (Pi.single ρ 1)) =
+      Additive.ofMul (LineBundleClass.mk
+        (Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton
+          (Φ.rayGenericPoint R ρ).property).toInvertibleSheaf)⁻¹ := by
+  let := hreg.uniqueFactorizationMonoid_stalk R
+  rw [IsRegular.classGroupAddEquivLineBundleClass, AddEquiv.trans_apply,
+    classGroupAddEquivSchemeClassGroup_divisorClass,
+    invariantWeilDivisor_pi_single, WeilDivisor.single_eq_zsmul_ofPoint, one_zsmul,
+    classGroupAddEquivLineBundleClassOfUniqueFactorizationMonoid_divisorClass_ofPoint]
 
 /-- On a regular nonempty finite fan over a Noetherian unique factorization domain, the
 presentation `M → ℤ^{Σ(1)} → Pic(X_{Φ,R})` is exact at `ℤ^{Σ(1)}`. -/
@@ -410,8 +461,9 @@ theorem IsRegular.lineBundleClassChangeCoeffAddEquiv_symm (hreg : Φ.IsRegular) 
     [CommRing S] [IsDomain R] [IsNoetherianRing R] [UniqueFactorizationMonoid R]
     [IsDomain S] [IsNoetherianRing S] [UniqueFactorizationMonoid S] [Nonempty Φ.cones] :
     (hreg.lineBundleClassChangeCoeffAddEquiv R S).symm =
-      hreg.lineBundleClassChangeCoeffAddEquiv S R :=
-  (rfl)
+      hreg.lineBundleClassChangeCoeffAddEquiv S R := by
+  ext x
+  simp [IsRegular.lineBundleClassChangeCoeffAddEquiv, AddEquiv.symm_trans_apply]
 
 /-- Changing coefficients successively from `R` to `S` to `T` on Picard groups agrees with changing
 from `R` to `T`. -/
@@ -438,97 +490,6 @@ theorem IsRegular.lineBundleClassChangeCoeffAddEquiv_lineBundleClassChangeCoeffA
       hreg.lineBundleClassChangeCoeffAddEquiv R T x :=
   congrFun (congrArg DFunLike.coe (hreg.lineBundleClassChangeCoeffAddEquiv_trans R S T)) x
 
-private theorem rayChartIdeal_map_algebraMap {N V : Type*} [AddCommGroup N] [AddCommGroup V]
-    [Module ℝ V] {i : N →+ V} (hi : IsIntegralLattice i) {σ : PointedCone ℝ V}
-    (hσ : IsToricCone i σ) (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
-    (ρ : ToricRay σ) :
-    (rayChartIdeal hi hσ R ρ).map
-        (algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ)) =
-      rayChartIdeal hi hσ S ρ := by
-  refine le_antisymm (Ideal.map_le_iff_le_comap.2 ?_) ?_
-  · rw [rayChartIdeal_le_iff]
-    intro m hm
-    simpa using (single_mem_rayChartIdeal_iff hi hσ S ρ m (1 : S)).2 (Or.inr hm)
-  · rw [rayChartIdeal_le_iff]
-    intro m hm
-    have hmem : single m (1 : R) ∈ rayChartIdeal hi hσ R ρ :=
-      (single_mem_rayChartIdeal_iff hi hσ R ρ m (1 : R)).2 (Or.inr hm)
-    simpa using Ideal.mem_map_of_mem
-      (algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ)) hmem
-
-private theorem vanishingIdeal_closure_singleton_spec {A : Type u} [CommRing A]
-    (p : Spec (.of A)) :
-    Scheme.IdealSheafData.vanishingIdeal ⟨closure {p}, isClosed_closure⟩ =
-      Scheme.IdealSheafData.ofIdealTop
-        ((p : PrimeSpectrum A).asIdeal.map (Scheme.ΓSpecIso (.of A)).inv.hom) := by
-  apply Scheme.IdealSheafData.ext_of_isAffine
-  refine (Scheme.IdealSheafData.vanishingIdeal_closure_singleton_ideal p _ trivial).trans ?_
-  rw [Scheme.IdealSheafData.ofIdealTop_ideal]
-  simp only [homOfLE_refl, op_id, CategoryTheory.Functor.map_id, CommRingCat.hom_id,
-    Ideal.map_id]
-  have hq : (isAffineOpen_top (Spec (.of A))).primeIdealOf ⟨p, trivial⟩ =
-      Spec.map (Scheme.ΓSpecIso (.of A)).hom p := by
-    apply (Spec.map (Scheme.ΓSpecIso (.of A)).inv).isOpenEmbedding.injective
-    have h1 := (isAffineOpen_top (Spec (.of A))).fromSpec_primeIdealOf ⟨p, trivial⟩
-    rw [IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv] at h1
-    rw [h1, ← Scheme.Hom.comp_apply, ← Spec.map_comp, Iso.inv_hom_id, Spec.map_id]
-    rfl
-  rw [hq, Spec.map_apply]
-  let p' : PrimeSpectrum A := p
-  ext a
-  change a ∈ (PrimeSpectrum.comap (Scheme.ΓSpecIso (.of A)).hom.hom p').asIdeal ↔
-    a ∈ Ideal.map (Scheme.ΓSpecIso (.of A)).inv.hom p'.asIdeal
-  rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
-  refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
-  · simpa [← CommRingCat.comp_apply] using
-      Ideal.mem_map_of_mem (Scheme.ΓSpecIso (.of A)).inv.hom ha
-  · have hmem := Ideal.mem_map_of_mem (Scheme.ΓSpecIso (.of A)).hom.hom ha
-    rwa [Ideal.map_map, ← CommRingCat.hom_comp, Iso.inv_hom_id, CommRingCat.hom_id,
-      Ideal.map_id] at hmem
-
-private theorem comap_vanishingIdeal_rayGenericPoint (S : Type u) [CommRing S] [Algebra R S]
-    [IsDomain R] [IsNoetherianRing R] [IsDomain S] [IsNoetherianRing S] (ρ : Φ.Ray) :
-    (Scheme.IdealSheafData.vanishingIdeal
-        ⟨closure {(Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R)}, isClosed_closure⟩).comap
-        (Φ.finiteFanSchemeMap R S) =
-      Scheme.IdealSheafData.vanishingIdeal
-        ⟨closure {(Φ.rayGenericPoint S ρ : Φ.finiteFanScheme S)}, isClosed_closure⟩ := by
-  refine Scheme.IdealSheafData.ext_of_comap_iSup_opensRange_eq_top
-    (fun (σ : Φ.cones) ↦ Φ.affineChartι S σ)
-    (Φ.affineChartOpenCover S).iSup_opensRange fun σ ↦ ?_
-  rw [← Scheme.IdealSheafData.comap_comp, Φ.affineChartι_finiteFanSchemeMap R S σ,
-    Scheme.IdealSheafData.comap_comp]
-  by_cases hρσ : ρ.toCone ≤ σ
-  · let pR : ↥(affineChart R Φ.lattice σ.val) :=
-      (⟨rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (ρ.toToricRay Φ σ hρσ),
-        inferInstance⟩ : PrimeSpectrum _)
-    let pS : ↥(affineChart S Φ.lattice σ.val) :=
-      (⟨rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) S (ρ.toToricRay Φ σ hρσ),
-        inferInstance⟩ : PrimeSpectrum _)
-    have hptR : (Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R) = Φ.affineChartι R σ pR :=
-      Φ.coe_rayGenericPoint_eq_affineChartι R ρ σ hρσ
-    have hptS : (Φ.rayGenericPoint S ρ : Φ.finiteFanScheme S) = Φ.affineChartι S σ pS :=
-      Φ.coe_rayGenericPoint_eq_affineChartι S ρ σ hρσ
-    rw [hptR, hptS,
-      Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_apply,
-      Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_apply,
-      vanishingIdeal_closure_singleton_spec pR, vanishingIdeal_closure_singleton_spec pS]
-    dsimp only [Spec.algebraMap]
-    rw [Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom,
-      rayChartIdeal_map_algebraMap]
-  · have hnotR : (Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R) ∉
-        Set.range (Φ.affineChartι R σ) := by
-      rwa [Φ.rayGenericPoint_mem_range_affineChartι_iff R ρ σ]
-    have hnotS : (Φ.rayGenericPoint S ρ : Φ.finiteFanScheme S) ∉
-        Set.range (Φ.affineChartι S σ) := by
-      rwa [Φ.rayGenericPoint_mem_range_affineChartι_iff S ρ σ]
-    rw [Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_eq_top_of_notMem_range
-        (Φ.affineChartι R σ) hnotR,
-      Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_eq_top_of_notMem_range
-        (Φ.affineChartι S σ) hnotS,
-      Scheme.IdealSheafData.comap_top]
-
-open SchemeWeilDivisor in
 private theorem lineBundleClassChangeCoeffAddEquiv_single_eq_pullback (hreg : Φ.IsRegular)
     (S : Type u) [CommRing S] [Algebra R S] [IsDomain R] [IsNoetherianRing R]
     [UniqueFactorizationMonoid R] [IsDomain S] [IsNoetherianRing S] [UniqueFactorizationMonoid S]
@@ -539,24 +500,11 @@ private theorem lineBundleClassChangeCoeffAddEquiv_single_eq_pullback (hreg : Φ
         (hreg.classGroupAddEquivLineBundleClass R (Φ.divisorClass (Pi.single ρ 1))).toMul) := by
   let := hreg.uniqueFactorizationMonoid_stalk R
   let := hreg.uniqueFactorizationMonoid_stalk S
-  have hR : hreg.classGroupAddEquivLineBundleClass R (Φ.divisorClass (Pi.single ρ 1)) =
-      Additive.ofMul (LineBundleClass.mk
-        (Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton
-          (Φ.rayGenericPoint R ρ).property).toInvertibleSheaf)⁻¹ := by
-    rw [IsRegular.classGroupAddEquivLineBundleClass, AddEquiv.trans_apply,
-      classGroupAddEquivSchemeClassGroup_divisorClass,
-      invariantWeilDivisor_pi_single, WeilDivisor.single_eq_zsmul_ofPoint, one_zsmul,
-      classGroupAddEquivLineBundleClassOfUniqueFactorizationMonoid_divisorClass_ofPoint]
-  have hS : hreg.classGroupAddEquivLineBundleClass S (Φ.divisorClass (Pi.single ρ 1)) =
-      Additive.ofMul (LineBundleClass.mk
-        (Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton
-          (Φ.rayGenericPoint S ρ).property).toInvertibleSheaf)⁻¹ := by
-    rw [IsRegular.classGroupAddEquivLineBundleClass, AddEquiv.trans_apply,
-      classGroupAddEquivSchemeClassGroup_divisorClass,
-      invariantWeilDivisor_pi_single, WeilDivisor.single_eq_zsmul_ofPoint, one_zsmul,
-      classGroupAddEquivLineBundleClassOfUniqueFactorizationMonoid_divisorClass_ofPoint]
   rw [IsRegular.lineBundleClassChangeCoeffAddEquiv, AddEquiv.trans_apply,
-    AddEquiv.symm_apply_apply, hS, hR, toMul_ofMul, LineBundleClass.pullback_inv]
+    AddEquiv.symm_apply_apply,
+    hreg.classGroupAddEquivLineBundleClass_divisorClass_pi_single S ρ,
+    hreg.classGroupAddEquivLineBundleClass_divisorClass_pi_single R ρ,
+    toMul_ofMul, LineBundleClass.pullback_inv]
   have hIR := Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton
     (Φ.rayGenericPoint R ρ).property
   have hIS := Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton
@@ -587,17 +535,14 @@ theorem IsRegular.lineBundleClassChangeCoeffAddEquiv_eq_pullback (hreg : Φ.IsRe
   have ha : a = ∑ ρ : Φ.Ray, a ρ • Pi.single ρ 1 := by
     ext ρ'
     simp [Pi.single_apply]
-  let pb : Additive (LineBundleClass (Φ.finiteFanScheme R)) →+
-      Additive (LineBundleClass (Φ.finiteFanScheme S)) :=
-    { toFun := fun z ↦ Additive.ofMul (LineBundleClass.pullback (Φ.finiteFanSchemeMap R S) z.toMul)
-      map_zero' := by simp
-      map_add' := fun z w ↦ by simp [LineBundleClass.pullback_mul] }
-  change hreg.lineBundleClassChangeCoeffAddEquiv R S
-      (hreg.classGroupAddEquivLineBundleClass R (Φ.divisorClass a)) =
-    pb (hreg.classGroupAddEquivLineBundleClass R (Φ.divisorClass a))
-  rw [ha, map_sum, map_sum, map_sum, map_sum]
-  simp only [map_zsmul]
+  have hpb (z : Additive (LineBundleClass (Φ.finiteFanScheme R))) :
+      (LineBundleClass.pullbackHom (Φ.finiteFanSchemeMap R S)).toAdditive z =
+        Additive.ofMul (LineBundleClass.pullback (Φ.finiteFanSchemeMap R S) z.toMul) := by
+    simp
+  rw [← hpb, ha]
+  simp only [map_sum, map_zsmul]
   refine Finset.sum_congr rfl fun ρ _ ↦ congrArg (a ρ • ·) ?_
+  rw [hpb]
   exact Φ.lineBundleClassChangeCoeffAddEquiv_single_eq_pullback R hreg S ρ
 
 section Complete
@@ -606,19 +551,23 @@ variable [IsDomain R] [IsNoetherianRing R] [UniqueFactorizationMonoid R]
 
 /-- If a fan has a regular cone spanning the ambient space, the Weil divisor class group
 `Cl(X_{Φ,R})` over a Noetherian unique factorization domain is torsion-free. -/
-theorem isTorsionFree_schemeClassGroup_of_isRegularCone [Nonempty Φ.cones] {σ : PointedCone ℝ V}
+theorem isTorsionFree_schemeClassGroup_of_isRegularCone {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ.cones) (hregσ : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    letI : Nonempty Φ.cones := ⟨⟨σ, hσ⟩⟩
     Module.IsTorsionFree ℤ
       (WeilDivisor.OrderSystem.ofScheme (Φ.finiteFanScheme R)).ClassGroup := by
+  let : Nonempty Φ.cones := ⟨⟨σ, hσ⟩⟩
   have := isTorsionFree_classGroup_of_isRegularCone hσ hregσ hspan
   exact (Φ.classGroupAddEquivSchemeClassGroup R).toIntLinearEquiv.symm.injective.moduleIsTorsionFree
     (R := ℤ) _ (fun r m ↦ map_zsmul _ r m)
 
 /-- If a fan has a regular cone spanning the ambient space, the Weil divisor class group
 `Cl(X_{Φ,R})` over a Noetherian unique factorization domain is a free abelian group. -/
-theorem free_schemeClassGroup_of_isRegularCone [Nonempty Φ.cones] {σ : PointedCone ℝ V}
+theorem free_schemeClassGroup_of_isRegularCone {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ.cones) (hregσ : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    letI : Nonempty Φ.cones := ⟨⟨σ, hσ⟩⟩
     Module.Free ℤ (WeilDivisor.OrderSystem.ofScheme (Φ.finiteFanScheme R)).ClassGroup := by
+  let : Nonempty Φ.cones := ⟨⟨σ, hσ⟩⟩
   have := free_classGroup_of_isRegularCone hσ hregσ hspan
   exact Module.Free.of_equiv (Φ.classGroupAddEquivSchemeClassGroup R).toIntLinearEquiv
 
@@ -661,8 +610,9 @@ theorem IsRegular.finrank_lineBundleClass_add_finrank_of_injective (hreg : Φ.Is
 
 /-- For a complete regular fan over a Noetherian unique factorization domain, the Weil divisor
 class group `Cl(X_{Φ,R})` is torsion-free. -/
-theorem IsComplete.isTorsionFree_schemeClassGroup [Nonempty Φ.cones] (hcomp : Φ.IsComplete)
+theorem IsComplete.isTorsionFree_schemeClassGroup (hcomp : Φ.IsComplete)
     (hreg : Φ.IsRegular) :
+    letI := hcomp.nonempty_cones
     Module.IsTorsionFree ℤ
       (WeilDivisor.OrderSystem.ofScheme (Φ.finiteFanScheme R)).ClassGroup := by
   obtain ⟨σ, hσ, hspan⟩ := hcomp.exists_mem_cones_span_eq_top
@@ -670,19 +620,22 @@ theorem IsComplete.isTorsionFree_schemeClassGroup [Nonempty Φ.cones] (hcomp : �
 
 /-- For a complete regular fan over a Noetherian unique factorization domain, the Weil divisor
 class group `Cl(X_{Φ,R})` is a free abelian group. -/
-theorem IsComplete.free_schemeClassGroup [Nonempty Φ.cones] (hcomp : Φ.IsComplete)
+theorem IsComplete.free_schemeClassGroup (hcomp : Φ.IsComplete)
     (hreg : Φ.IsRegular) :
+    letI := hcomp.nonempty_cones
     Module.Free ℤ (WeilDivisor.OrderSystem.ofScheme (Φ.finiteFanScheme R)).ClassGroup := by
   obtain ⟨σ, hσ, hspan⟩ := hcomp.exists_mem_cones_span_eq_top
   exact free_schemeClassGroup_of_isRegularCone R hσ (isRegular_iff.1 hreg σ hσ) hspan
 
 /-- For a complete fan over a Noetherian unique factorization domain, `rank Cl(X_{Φ,R}) + rank N
 = #Φ.Ray`. -/
-theorem IsComplete.finrank_schemeClassGroup_add_finrank [Nonempty Φ.cones] (hcomp : Φ.IsComplete) :
+theorem IsComplete.finrank_schemeClassGroup_add_finrank (hcomp : Φ.IsComplete) :
+    letI := hcomp.nonempty_cones
     Module.finrank ℤ (WeilDivisor.OrderSystem.ofScheme (Φ.finiteFanScheme R)).ClassGroup +
         Module.finrank ℤ N =
-      Nat.card Φ.Ray :=
-  finrank_schemeClassGroup_add_finrank_of_injective R hcomp.characterDivisor_injective
+      Nat.card Φ.Ray := by
+  let := hcomp.nonempty_cones
+  exact finrank_schemeClassGroup_add_finrank_of_injective R hcomp.characterDivisor_injective
 
 /-- For a complete regular fan over a Noetherian unique factorization domain, the Picard group
 `Pic(X_{Φ,R})` is torsion-free. -/

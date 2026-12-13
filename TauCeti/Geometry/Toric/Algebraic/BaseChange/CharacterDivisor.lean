@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.FunctionField
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.InvariantDivisor
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Weights
-import TauCeti.Algebra.MonoidAlgebra.Units
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
@@ -32,8 +31,10 @@ exactly when its coefficients are those of the divisor of a character
 
 * `TauCeti.Toric.Fan.ord_functionFieldCharacter_rayGenericPoint`: `ord_{D_ρ}(χ^m) = m(v_ρ)`.
 * `TauCeti.Toric.Fan.principalDivisor_functionFieldCharacter`: `div(χ^m) = ∑_ρ m(v_ρ) D_ρ`.
-* `TauCeti.Toric.Fan.principalDivisor_algebraMap_mul_functionFieldCharacter`: multiplying `χ^m` by
-  a unit of `R` does not change its principal divisor.
+* `TauCeti.Toric.Fan.principalDivisor_unitsMap_baseRingToFunctionField` and
+  `TauCeti.Toric.Fan.principalDivisor_algebraMap_mul_functionFieldCharacter`: units of `R` have
+  trivial principal divisor, so multiplying `χ^m` by a unit of `R` does not change its principal
+  divisor.
 * `TauCeti.Toric.Fan.invariantWeilDivisor_mem_principalSubgroup_iff`: an invariant Weil divisor is
   principal on `X_{Φ,R}` exactly when its coefficient vector is `Φ.characterDivisor m`.
 
@@ -56,18 +57,6 @@ variable (R : Type u) [CommRing R] {N : Type u} {V : Type*} [AddCommGroup N] [Ad
   [Module ℝ V] {i : N →+ V} (Φ : Fan i)
 
 variable [IsDomain R] [IsNoetherianRing R]
-
-/-- Coercing the generic point of `D_ρ` to `X_{Φ,R}` agrees with the image of `rayChartPoint`
-under the affine chart inclusion of `ρ.toCone`. -/
-private theorem coe_rayGenericPoint_eq_rayChartPoint (ρ : Φ.Ray) :
-    (Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R) =
-      Φ.affineChartι R ρ.toCone
-        (rayChartPoint Φ.lattice (Φ.isToricCone ρ.toCone.property) R
-          (Ray.toPointedCone_toToricRay Φ ρ ρ.toCone le_rfl)).val := by
-  rw [Φ.coe_rayGenericPoint_eq_affineChartι R ρ ρ.toCone le_rfl]
-  congr 1
-  exact PrimeSpectrum.ext (rayChartPoint_asIdeal Φ.lattice
-    (Φ.isToricCone ρ.toCone.property) R (Ray.toPointedCone_toToricRay Φ ρ ρ.toCone le_rfl)).symm
 
 variable [Nonempty Φ.cones]
 
@@ -150,14 +139,20 @@ theorem ord_functionFieldCharacter_rayGenericPoint (ρ : Φ.Ray) (m : N →+ ℤ
     rwa [← Ray.primitiveGenerator_toToricRay ρ ρ.toCone le_rfl]
   have hu : u ρ.primitiveGenerator = 0 := by
     simp [u, k, ha']
-  have hm : ofAdd m = ofAdd u * (ofAdd a.val) ^ k := by
-    rw [← ofAdd_zsmul, ← ofAdd_add]
-    congr 1
+  let ordChar : (N →+ ℤ) →+ ℤ :=
+    (SchemeWeilDivisor.orderAt (Φ.rayGenericPoint R ρ)).comp
+      (Φ.functionFieldCharacter R).toAdditiveRight
+  have hord (w : N →+ ℤ) :
+      ordChar w = (Φ.finiteFanScheme R).ord (Φ.functionFieldCharacter R (ofAdd w))
+        (Φ.rayGenericPoint R ρ) := by
+    simp [ordChar, MonoidHom.coe_toAdditiveRight]
+  have hm : m = u + k • a.val := by
     ext x
     simp [u]
-  rw [hm, map_mul, map_zpow, Units.val_mul, Units.val_zpow_eq_zpow_val,
-    Scheme.ord_mul (Units.ne_zero _) (zpow_ne_zero k (Units.ne_zero _)),
-    Scheme.ord_zpow, Φ.ord_functionFieldCharacter_rayGenericPoint_of_eq_zero R ρ hu,
+  rw [← hord m]
+  nth_rw 1 [hm]
+  rw [map_add, map_zsmul, hord u, hord a.val,
+    Φ.ord_functionFieldCharacter_rayGenericPoint_of_eq_zero R ρ hu,
     Φ.ord_functionFieldCharacter_rayGenericPoint_of_eq_one R ρ a ha]
   simp [k]
 
@@ -180,6 +175,20 @@ theorem principalDivisor_functionFieldCharacter (m : N →+ ℤ) :
     rw [Φ.ord_functionFieldCharacter R h₀ m hxT,
       Φ.invariantWeilDivisor_apply_of_notMem_range R _ hx]
 
+/-- A unit of the base ring has trivial principal divisor on `X_{Φ,R}`. -/
+@[simp]
+theorem principalDivisor_unitsMap_baseRingToFunctionField (c : Rˣ) :
+    (WeilDivisor.OrderSystem.ofScheme (Φ.finiteFanScheme R)).principalDivisor
+        (Additive.ofMul (Units.map
+          (Scheme.baseRingToFunctionField R (Φ.finiteFanScheme R) : R →* _) c)) =
+      0 := by
+  refine WeilDivisor.ext fun x ↦ ?_
+  have hunit : IsUnit (Scheme.Modules.baseRingToGlobalSections R (Φ.finiteFanScheme R) (c : R)) :=
+    c.isUnit.map _
+  rw [SchemeWeilDivisor.coeff_principalDivisor, toMul_ofMul, Units.coe_map, MonoidHom.coe_ofClass,
+    Scheme.baseRingToFunctionField_apply, Scheme.ord_of_isUnit hunit trivial,
+    WeilDivisor.coeff_zero]
+
 /-- Multiplying a rational character by a unit of the base ring does not change its principal
 divisor. -/
 theorem principalDivisor_algebraMap_mul_functionFieldCharacter (c : Rˣ) (m : N →+ ℤ) :
@@ -187,15 +196,7 @@ theorem principalDivisor_algebraMap_mul_functionFieldCharacter (c : Rˣ) (m : N 
         (Additive.ofMul (Units.map (algebraMap R _).toMonoidHom c *
           Φ.functionFieldCharacter R (ofAdd m))) =
       Φ.invariantWeilDivisor R (Φ.characterDivisor m) := by
-  rw [ofMul_mul, map_add, principalDivisor_functionFieldCharacter, add_eq_right]
-  refine WeilDivisor.ext fun x ↦ ?_
-  have hunit : IsUnit (Scheme.Modules.baseRingToGlobalSections R (Φ.finiteFanScheme R) (c : R)) :=
-    c.isUnit.map _
-  rw [SchemeWeilDivisor.coeff_principalDivisor, toMul_ofMul, Units.coe_map,
-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
-    Scheme.baseRingToFunctionField_apply, Scheme.ord_of_isUnit hunit trivial,
-    WeilDivisor.coeff_zero]
+  simp
 
 /-- Over a Noetherian integrally closed domain, an invariant Weil divisor is principal on `X_{Φ,R}`
 exactly when its coefficients are those of the divisor of a character. -/
