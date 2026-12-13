@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Calculus.Deriv.Integrable
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Integral
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
@@ -86,42 +87,6 @@ private theorem inv_two_pi_I_mul_intervalIntegral_mul_I (F : ℝ → ℂ) (a b :
   rw [intervalIntegral.integral_mul_const, mul_inv, mul_comm (∫ y in a..b, F y) I, ← mul_assoc,
     mul_assoc _ I⁻¹ I, inv_mul_cancel₀ I_ne_zero, mul_one]
 
-/-- Differentiability of `q` at `t > 0` gives Dini's condition at `t` for the extension of `q` by
-`0` to `(-∞, 0]`. -/
-private theorem exists_intervalIntegrable_indicator_sub_div {q : ℝ → ℂ} {t : ℝ} (ht : 0 < t)
-    (hm : AEStronglyMeasurable ((Ioi 0).indicator q) volume) (hqt : DifferentiableAt ℝ q t) :
-    ∃ δ : ℝ, δ ≠ 0 ∧ IntervalIntegrable (fun v : ℝ =>
-      ((Ioi 0).indicator q (t - v) - (Ioi 0).indicator q t) / (v : ℂ)) volume (-δ) δ := by
-  obtain ⟨C, -, hC⟩ := hqt.hasDerivAt.isBigO_sub.exists_pos
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hC.bound
-  have hδ : 0 < min (ε / 2) (t / 2) := by positivity
-  refine ⟨min (ε / 2) (t / 2), hδ.ne', ?_⟩
-  rw [intervalIntegrable_iff]
-  refine Measure.integrableOn_of_bounded (M := max C 0)
-    ((measure_mono uIoc_subset_uIcc).trans_lt isCompact_uIcc.measure_lt_top).ne ?_ ?_
-  · exact ((hm.comp_quasiMeasurePreserving
-      (Measure.measurePreserving_sub_left volume t).quasiMeasurePreserving).sub
-      aestronglyMeasurable_const).div₀
-      continuous_ofReal.measurable.aestronglyMeasurable
-  · filter_upwards [ae_restrict_mem measurableSet_uIoc] with v hv
-    rcases eq_or_ne v 0 with rfl | hv0
-    · simp
-    have hv' : |v| ≤ min (ε / 2) (t / 2) := by
-      have := uIoc_subset_uIcc hv
-      rw [uIcc_of_le (by linarith)] at this
-      exact abs_le.mpr ⟨this.1, this.2⟩
-    have htv : t - v ∈ Ioi 0 := by
-      have := (le_abs_self v).trans (hv'.trans (min_le_right _ _))
-      simp only [mem_Ioi]
-      linarith
-    have hb := hball (y := t - v) (by
-      rw [Real.dist_eq, show t - v - t = -v by ring, abs_neg]
-      linarith [hv'.trans (min_le_left _ _)])
-    rw [indicator_of_mem htv, indicator_of_mem (show t ∈ Ioi 0 from ht), norm_div, norm_real,
-      Real.norm_eq_abs, div_le_iff₀ (abs_pos.mpr hv0)]
-    rw [show t - v - t = -v by ring, norm_neg, Real.norm_eq_abs] at hb
-    exact hb.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (abs_nonneg _))
-
 /-- **The inversion formula for the Laplace transform** (DLMF 2.4.3). If `e^{-ct} q(t)` is
 integrable on `(0, ∞)` and `q` is differentiable at `t > 0`, then for every `σ ≥ c` the
 symmetric truncations of the Bromwich integral
@@ -149,9 +114,13 @@ theorem tendsto_inverseLaplace_of_differentiableAt {q : ℝ → ℂ} {c σ t : �
   have hm : AEStronglyMeasurable ((Ioi 0).indicator q) volume :=
     (aestronglyMeasurable_mul_cexp_neg_mul_iff (σ : ℂ)).mp
       (hg.aestronglyMeasurable.congr (.of_forall fun u => by push_cast; ring))
-  obtain ⟨δ, hδ, hdini⟩ := exists_intervalIntegrable_indicator_sub_div ht hm hqt
-  have h := tendsto_truncated_laplaceInv_of_dini hg hδ hdini
-  rw [indicator_of_mem (show t ∈ Ioi 0 from ht)] at h
+  -- the extension of `q` by `0` agrees with `q` near `t > 0`, so it is differentiable at `t`
+  have hqt' : DifferentiableAt ℝ ((Ioi 0).indicator q) t :=
+    hqt.congr_of_eventuallyEq (eqOn_indicator.eventuallyEq_of_mem (Ioi_mem_nhds ht))
+  obtain ⟨δ, hδ, hdini⟩ := hqt'.exists_intervalIntegrable_inv_smul_sub hm
+  have h := tendsto_truncated_laplaceInv_of_dini hg hδ.ne'
+    (by simpa only [Complex.real_smul, ofReal_inv, ← div_eq_inv_mul] using hdini)
+  rw [indicator_of_mem (mem_Ioi.mpr ht)] at h
   refine h.congr fun η => ?_
   rw [inv_two_pi_I_mul_intervalIntegral_mul_I, one_div]
   congr 1
@@ -271,8 +240,8 @@ theorem exists_inverseLaplace_isBigO_of_one_lt {R : ℂ → ℂ} {c a : ℝ} (ha
       fun y => ?_
     have hn : σ ≤ ‖(σ : ℂ) + y * I‖ := by
       simpa [abs_of_pos (hS.trans_le hσ)] using abs_re_le_norm ((σ : ℂ) + y * I)
-    have h := hK (hKS.trans (hσ.trans hn)) (show c ≤ ((σ : ℂ) + y * I).re by
-      simpa using hcS.trans hσ)
+    have hre : c ≤ ((σ : ℂ) + y * I).re := by simpa using hcS.trans hσ
+    have h := hK (hKS.trans (hσ.trans hn)) hre
     rwa [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] at h
   have hR0 := tendsto_zero_of_isBigO_norm_rpow_neg inf_le_left (by linarith) hRa
   let q : ℝ → ℂ := fun t => (2 * π : ℂ)⁻¹ * ∫ y : ℝ, cexp (t * (S + y * I)) * R (S + y * I)
@@ -411,8 +380,9 @@ private theorem tendsto_inverseLaplace_cpow_neg_mul {α b : ℂ} (hα : 0 < α.r
       atTop (𝓝 (b * (t : ℂ) ^ (α - 1))) := by
   have h := (tendsto_inverseLaplace_cpow_neg hα hσ ht).const_mul (Gamma α * b)
   have hΓ := Gamma_ne_zero_of_re_pos hα
-  rw [show Gamma α * b * ((t : ℂ) ^ (α - 1) / Gamma α) = b * (t : ℂ) ^ (α - 1) by
-    field_simp] at h
+  have hcancel : Gamma α * b * ((t : ℂ) ^ (α - 1) / Gamma α) = b * (t : ℂ) ^ (α - 1) := by
+    field_simp
+  rw [hcancel] at h
   refine h.congr fun η => ?_
   rw [mul_left_comm, ← intervalIntegral.integral_const_mul]
   congr 2

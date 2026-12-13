@@ -49,9 +49,7 @@ the integral to `z`.
   state that `F'(s)` is that transform. For `q : ℝ → ℂ` with `e^{-ct} q(t)` integrable on
   `(0, ∞)`, `continuousOn_setIntegral_cexp_neg_mul_mul` and
   `differentiableOn_setIntegral_cexp_neg_mul_mul` give continuity of `z ↦ ∫₀^∞ e^{-zt} q(t) dt` on
-  the closed half-plane `c ≤ Re z` and holomorphy on the open one (DLMF 2.4.2);
-  `aestronglyMeasurable_mul_cexp_neg_mul_iff` says that the kernel `cexp (-z t)` does not change
-  almost-everywhere strong measurability.
+  the closed half-plane `c ≤ Re z` and holomorphy on the open one (DLMF 2.4.2).
 * Higher derivatives: `hasLaplace_neg_pow_smul_iteratedDeriv` (the `n`-th derivative is the
   transform of `t ↦ (-t) ^ n • f t`) and `hasLaplace_pow_div_factorial_smul_iteratedDeriv` (the
   normalised coefficient `(-1) ^ n / n ! • F⁽ⁿ⁾` is the transform of `t ↦ (t ^ n / n !) • f t`).
@@ -585,17 +583,6 @@ theorem differentiableOn_of_hasLaplace_re_gt {E : Type*}
     (hF : ∀ s : ℂ, a < s.re → HasLaplace f s (F s)) :
     DifferentiableOn ℂ F {s : ℂ | a < s.re} :=
   differentiableOn_of_hasLaplace (isOpen_lt continuous_const Complex.continuous_re) hF
-
-/-- Multiplying by the exponential kernel `cexp (-z t)` does not change almost-everywhere strong
-measurability. -/
-theorem aestronglyMeasurable_mul_cexp_neg_mul_iff {f : ℝ → ℂ} {μ : Measure ℝ} (z : ℂ) :
-    AEStronglyMeasurable (fun t : ℝ ↦ f t * Complex.exp (-z * t)) μ ↔
-      AEStronglyMeasurable f μ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mul (g := fun t : ℝ ↦ Complex.exp (-z * t))
-    (by fun_prop : Continuous _).aestronglyMeasurable⟩
-  have := h.mul (g := fun t : ℝ ↦ Complex.exp (z * t))
-    (by fun_prop : Continuous _).aestronglyMeasurable
-  simpa [Pi.mul_def, mul_assoc, ← Complex.exp_add] using this
 
 /-- The real exponential weight `e^{-ct}` acting on `q t` is the complex kernel `cexp (-c t)`. -/
 private theorem real_exp_smul_eq_cexp_mul (q : ℝ → ℂ) (c t : ℝ) :

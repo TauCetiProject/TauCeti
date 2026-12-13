@@ -7,22 +7,27 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Integrability of ordinary derivatives
 
 For a `K`-Lipschitz map `f : ℝ → F` vanishing on `[R, ∞)` with `0 ≤ R`, the weighted squared
 derivative `r ↦ r ^ k * ‖deriv f r‖ ^ 2` (and `r ↦ r ^ k * (deriv f r) ^ 2` when `F = ℝ`)
-is integrable on `(0, ∞)`.
+is integrable on `(0, ∞)`. An a.e.-strongly measurable function differentiable at a point `x`
+satisfies Dini's condition there: its difference quotient at `x` is integrable near `x`.
 
 ## Main results
 
 * `LipschitzWith.integrableOn_pow_mul_norm_deriv_sq`: `Ioi 0`-integrability of
   `r ^ k * ‖deriv f r‖ ^ 2` for a Lipschitz map vanishing on `[R, ∞)`.
 * `LipschitzWith.integrableOn_pow_mul_deriv_sq`: scalar version for `f : ℝ → ℝ`.
+* `DifferentiableAt.exists_intervalIntegrable_inv_smul_sub`: Dini's condition at a point of
+  differentiability.
 -/
 
 public section
@@ -63,5 +68,34 @@ theorem _root_.LipschitzWith.integrableOn_pow_mul_deriv_sq {k : ℕ} {K : ℝ≥
     IntegrableOn (fun r : ℝ ↦ r ^ k * (deriv f r) ^ 2) (Ioi 0) := by
   simpa only [Real.norm_eq_abs, sq_abs] using
     hf.integrableOn_pow_mul_norm_deriv_sq (k := k) hR hfR
+
+/-- **Dini's condition at a point of differentiability.** If `f : ℝ → E` is a.e. strongly
+measurable and differentiable at `x`, then the difference quotient `v ↦ v⁻¹ • (f (x - v) - f x)`
+is integrable on `[-δ, δ]` for some `δ > 0`; it is bounded there. -/
+theorem _root_.DifferentiableAt.exists_intervalIntegrable_inv_smul_sub {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} (hf : DifferentiableAt ℝ f x)
+    (hm : AEStronglyMeasurable f volume) :
+    ∃ δ > 0, IntervalIntegrable (fun v : ℝ ↦ v⁻¹ • (f (x - v) - f x)) volume (-δ) δ := by
+  obtain ⟨C, -, hC⟩ := hf.hasDerivAt.isBigO_sub.exists_pos
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hC.bound
+  refine ⟨ε / 2, by positivity, ?_⟩
+  rw [intervalIntegrable_iff]
+  refine Measure.integrableOn_of_bounded (M := max C 0)
+    ((measure_mono uIoc_subset_uIcc).trans_lt isCompact_uIcc.measure_lt_top).ne ?_ ?_
+  · exact measurable_inv.aestronglyMeasurable.smul ((hm.comp_quasiMeasurePreserving
+      (Measure.measurePreserving_sub_left volume x).quasiMeasurePreserving).sub
+      aestronglyMeasurable_const)
+  · filter_upwards [ae_restrict_mem measurableSet_uIoc] with v hv
+    rcases eq_or_ne v 0 with rfl | hv0
+    · simp
+    have hv' : |v| ≤ ε / 2 := by
+      have := uIoc_subset_uIcc hv
+      rw [uIcc_of_le (by linarith)] at this
+      exact abs_le.mpr ⟨this.1, this.2⟩
+    have hsub : x - v - x = -v := by ring
+    have hb := hball (y := x - v) (by rw [Real.dist_eq, hsub, abs_neg]; linarith)
+    rw [hsub, norm_neg, Real.norm_eq_abs] at hb
+    rw [norm_smul, norm_inv, Real.norm_eq_abs, inv_mul_le_iff₀ (abs_pos.mpr hv0), mul_comm |v|]
+    exact hb.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (abs_nonneg _))
 
 end TauCeti
