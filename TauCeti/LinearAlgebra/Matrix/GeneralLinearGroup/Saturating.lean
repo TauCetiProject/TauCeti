@@ -288,7 +288,7 @@ theorem IsSaturating.reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n �
     (h : IsSaturating S g u) : IsSaturating S (e.reindexGL A g) (e.reindexGL A u) := by
   obtain ⟨l, hl, k, hk, hlk⟩ := h.exists_inv_eq
   have h_mem {P : Matrix n n A} (hP : P ∈ S.matrix) : P.submatrix e.symm e.symm ∈ S.matrix :=
-    Subalgebra.mem_matrix.2 fun i j ↦ Subalgebra.mem_matrix.1 hP _ _
+    submatrix_mem_matrix (S := (S : Set A)) hP
   refine ⟨?_, ?_, l.submatrix e.symm e.symm, h_mem hl, k.submatrix e.symm e.symm, h_mem hk, ?_⟩
   · rw [Equiv.coe_reindexGL]
     exact h_mem h.val_mem

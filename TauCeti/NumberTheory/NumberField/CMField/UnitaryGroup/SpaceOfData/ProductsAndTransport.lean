@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 public import TauCeti.Analysis.HeisenbergModel.Transport
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.WeilRep
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.AdelicAction
 import TauCeti.Analysis.Complex.RingHomIsometric
 
 /-!
@@ -43,7 +44,9 @@ and `D_φ vac = vac`, compatible with the real insertion.
 
 **The adelic Weil representation.** Both constructions intertwine the adelic Weil
 representations `ω_V` (`TauCeti.WeilData.dataWeilRep`). If `g ∈ G(s)` is the block-diagonal
-element `diag(g₁, g₂)` reindexed along `e`, then `Δ(g) = Δ(g₁) Δ(g₂)` and
+element `diag(g₁, g₂)` reindexed along `e`, then it acts on the two parts separately
+(`TauCeti.adelicUnitaryGroup.smul_adelicSplitEquiv_of_blocks`), `Δ(g) = Δ(g₁) Δ(g₂)`
+(`TauCeti.WeilData.weilMultiplier_eq_mul_of_blocks`), and
 `ω_V(g)(f₁ ⊠ f₂) = ω_{V₁}(g₁) f₁ ⊠ ω_{V₂}(g₂) f₂`. If `φ(g x) = g₁ φ(x)` for all `x` and
 `σ(Δ(g₁)) = c Δ(g)`, then `D_φ(ω(g₁) f) = c ω(g) D_φ(f)`.
 
@@ -74,31 +77,25 @@ element `diag(g₁, g₂)` reindexed along `e`, then `Δ(g) = Δ(g₁) Δ(g₂)`
   `TauCeti.WeilData.CoordChange.map_realIntegrated`: the transport of data.
 * `TauCeti.WeilData.CoordChange.norm_realMap`, `TauCeti.WeilData.CoordChange.innerSL_realMap`,
   `TauCeti.WeilData.CoordChange.realMap_bijective`: the transport of Fock vectors.
-* `TauCeti.WeilData.smul_adelicSplitEquiv_of_blocks`,
-  `TauCeti.WeilData.weilMultiplier_eq_mul_of_blocks`: a block-diagonal element acts on the two
-  parts separately, and its adelic multiplier is the product of those of its blocks.
 * `TauCeti.WeilData.dataWeilRep_boxProd`, `TauCeti.WeilData.CoordChange.map_dataWeilRep`: the
   adelic Weil representation on products of data and under transport.
 
 ## Attribution
 
 Ported from leanprover-community/riemann-hypothesis
-(https://github.com/leanprover-community/riemann-hypothesis, revision bc0e48a9c6, Apache 2.0),
-file `src/Lib/Weil/Construction/ProductsAndTransport.lean` (`New.Space.boxProd`,
-`New.Space.boxProd_val`, `New.Space.rho_boxProd`, `New.Space.boxProd_rho`,
-`New.Space.boxProd_vacElem`, `New.Space.boxProd_integrated`, `New.CoordChange`,
-`New.CoordChange.beta_phi`, `New.CoordChange.vacuumFn_apply`, `New.CoordChange.map`,
-`New.CoordChange.map_rho`, `New.CoordChange.map_vacElem`, `New.CoordChange.realMap`,
-`New.CoordChange.map_integrated`, `New.weilMultiplier_fromBlocks`, `New.Space.omega_boxProd`,
-`New.CoordChange.map_omega`). That repository descends from grh-lean
+(https://github.com/leanprover-community/riemann-hypothesis, revision bc0e48a9c6, Apache 2.0), file
+`src/Lib/Weil/Construction/ProductsAndTransport.lean` (`New.Space.boxProd`, `New.Space.boxProd_val`,
+`New.Space.rho_boxProd`, `New.Space.boxProd_rho`, `New.Space.boxProd_vacElem`,
+`New.Space.boxProd_integrated`, `New.CoordChange`, `New.CoordChange.beta_phi`,
+`New.CoordChange.vacuumFn_apply`, `New.CoordChange.map`, `New.CoordChange.map_rho`,
+`New.CoordChange.map_vacElem`, `New.CoordChange.realMap`, `New.CoordChange.map_integrated`,
+`New.Space.omega_boxProd`, `New.CoordChange.map_omega`). That repository descends from grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). Here both
 constructions are instances of the abstract orthogonal sums and transport of reproducing models,
-`TauCeti.HeisenbergDatum.OrthogonalSum.tmul` and `TauCeti.ReproducingModel.transport`, and a
-change of coordinates is given by its real and finite parts, the isomorphism of adelic vectors
-being derived from them. A block-diagonal element is the reindexing
-(`TauCeti.adelicUnitaryGroup.reindexEquiv`) of the block-diagonal embedding
-(`TauCeti.adelicUnitaryGroup.sumHom`), and the Weil representations of products and of transports
-are the abstract `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul` and
+`TauCeti.HeisenbergDatum.OrthogonalSum.tmul` and `TauCeti.ReproducingModel.transport`, and a change
+of coordinates is given by its real and finite parts, the isomorphism of adelic vectors being
+derived from them. The Weil representations of products and of transports are the abstract
+`TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul` and
 `TauCeti.ReproducingModel.transport_weilRep`.
 
 ## References
@@ -512,47 +509,6 @@ namespace TauCeti
 
 namespace WeilData
 
-section Blocks
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₁ n₂ : Type*} [Fintype n]
-  [DecidableEq n] [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂] {s : n → ℤˣ}
-  {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {e : n₁ ⊕ n₂ ≃ n} {g : adelicUnitaryGroup E s}
-  {g₁ : adelicUnitaryGroup E s₁} {g₂ : adelicUnitaryGroup E s₂}
-
-/-- A block-diagonal element acts on the parts of a vector separately: if `g ∈ G(s)` is the
-block-diagonal element `diag(g₁, g₂)` reindexed along `e`, then `g` moves the vector with parts
-`x₁`, `x₂` to the vector with parts `g₁ x₁`, `g₂ x₂`. -/
-theorem smul_adelicSplitEquiv_of_blocks
-    (hg : (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) =
-      adelicUnitaryGroup.reindexEquiv E e (Sum.elim s₁ s₂)
-        (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂)))
-    (x : ((n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) ×
-      ((n₂ → InfiniteAdeleRing E) × (n₂ → 𝔸ᶠ[E]))) :
-    g • adelicSplitEquiv E e x = adelicSplitEquiv E e (g₁ • x.1, g₂ • x.2) := by
-  simp only [adelicUnitaryGroup.smul_def, adelicSplitEquiv_apply, Subgroup.smul_def,
-    Units.smul_def, Matrix.smul_eq_mulVec, adelicUnitaryGroup.coe_infinitePart,
-    adelicUnitaryGroup.coe_finitePart, hg, adelicUnitaryGroup.coe_reindexEquiv,
-    adelicUnitaryGroup.coe_sumHom, Equiv.coe_reindexGL, coe_fromBlocksGL,
-    submatrix_mulVec_equiv, fromBlocks_mulVec, zero_mulVec, add_zero, zero_add, Equiv.symm_symm,
-    Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id, Sum.elim_comp_inl,
-    Sum.elim_comp_inr]
-
-variable {Φ : CMType E} (W : WeilData Φ)
-
-/-- **The multiplier of a block-diagonal element**: if `g ∈ G(s)` is the block-diagonal element
-`diag(g₁, g₂)` reindexed along a splitting `e : n₁ ⊕ n₂ ≃ n` with `s ∘ e = s₁ ⊔ s₂`, then
-`Δ(g) = Δ(g₁) Δ(g₂)`. -/
-theorem weilMultiplier_eq_mul_of_blocks (hs : s ∘ e = Sum.elim s₁ s₂)
-    (hg : (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) =
-      adelicUnitaryGroup.reindexEquiv E e (Sum.elim s₁ s₂)
-        (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂))) :
-    W.weilMultiplier g = W.weilMultiplier g₁ * W.weilMultiplier g₂ := by
-  obtain rfl : s = Sum.elim s₁ s₂ ∘ e.symm := by
-    rw [← hs, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
-  rw [show g = _ from Subtype.ext hg, weilMultiplier_reindexEquiv, weilMultiplier_sumHom]
-
-end Blocks
-
 section WeilRep
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₁ n₂ : Type*} [Fintype n]
@@ -575,7 +531,9 @@ theorem dataWeilRep_boxProd {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = Sum.elim s
   exact (W.splitOrthogonalSum hs).weilRep_tmul f₁ f₂ (W.adelicMultiplier s)
     (W.adelicMultiplier s₁) (W.adelicMultiplier s₂) _ _ _
     (by simp only [adelicMultiplier_apply]; exact W.weilMultiplier_eq_mul_of_blocks hs hg)
-    (fun x ↦ by rw [splitOrthogonalSum_equiv]; exact smul_adelicSplitEquiv_of_blocks hg x)
+    (fun x ↦ by
+      rw [splitOrthogonalSum_equiv]
+      exact adelicUnitaryGroup.smul_adelicSplitEquiv_of_blocks hg x)
 
 /-- **`ω_V` under transport**: for a change of coordinates `φ` with twist `σ`, if
 `φ(g x) = g₁ φ(x)` for all `x` and `σ(Δ(g₁)) = c Δ(g)`, then `D_φ(ω(g₁) f) = c ω(g) D_φ(f)`. -/
