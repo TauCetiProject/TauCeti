@@ -5,30 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.MeanInequalities.LogMean
 public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
+import TauCeti.Probability.MarkovChain.DirichletForm
 import TauCeti.Probability.Moments.Variance
 
 /-!
 # The logarithmic Sobolev constant on two points
 
 The two-point constant `c(p)` is `(1 - 2p) / log ((1 - p) / p)` for `p ≠ 1/2`, and `1/2`, its
-limit, at `p = 1/2`. It is the logarithmic Sobolev constant of the chain on two points that
-redraws from the law with masses `p` and `1 - p` at every step, whose Dirichlet form is the
-variance. Since every Dirichlet form on two points is a multiple of the variance, it determines
-the logarithmic Sobolev constant of every kernel on `Bool`.
+limit, at `p = 1/2`; it is the logarithmic mean of `1 - p` and `p`. It is the logarithmic
+Sobolev constant of the chain on two points that redraws from the law with masses `p` and `1 - p`
+at every step, whose Dirichlet form is the variance. For a law that is not a point mass, every
+Dirichlet form on two points is a multiple of the variance, so the two-point constant determines
+the logarithmic Sobolev constant of every kernel on `Bool`; for a point mass that constant is `0`.
 
 ## Main declarations
 
 * `Real.twoPointConstant`: the two-point constant `c(p)`, with `c(1 - p) = c(p)`,
   `c(0) = c(1) = 0` and `0 < c(p) ≤ 1/2` for `0 < p < 1`; it is continuous on `(0, 1)` and
   monotone on `(0, 1/2]`.
+* `Real.twoPointConstant_eq_logMean`: `c(p)` is the logarithmic mean `TauCeti.logMean (1 - p) p`.
 * `MeasureTheory.Measure.twoPointConstant_mul_entropy_sq_le_variance`: for a probability
   measure `π` on `Bool`, `c(π {false}) Ent_π(f²) ≤ Var_π(f)`.
-* `ProbabilityTheory.Kernel.dirichletForm_bool`: the Dirichlet form of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.logSobolevConstant_bool`: the logarithmic Sobolev constant of every
   kernel on `Bool` is `(π₀ κ(false, true) + π₁ κ(true, false)) / (2 π₀ π₁) · c(π₀)`, where
   `π₀ = π {false}` and `π₁ = π {true}`.
@@ -85,16 +89,26 @@ theorem twoPointConstant_zero : twoPointConstant 0 = 0 := by
 theorem twoPointConstant_one : twoPointConstant 1 = 0 := by
   simp [twoPointConstant]
 
+/-- The two-point constant `c(p)` is the logarithmic mean of `1 - p` and `p`, for every real
+`p` (at `p = 0` and `p = 1` both sides are `0` by the junk values of division and of the
+logarithm). -/
+theorem twoPointConstant_eq_logMean (p : ℝ) : twoPointConstant p = TauCeti.logMean (1 - p) p := by
+  rcases eq_or_ne p (1 / 2) with rfl | hp
+  · norm_num [twoPointConstant_half]
+  have hne : 1 - p ≠ p := fun h => hp (by linarith)
+  rw [twoPointConstant_of_ne hp, TauCeti.logMean_of_ne hne, show 1 - p - p = 1 - 2 * p by ring]
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  rcases eq_or_ne (1 - p) 0 with hp1 | hp1
+  · obtain rfl : p = 1 := by linarith
+    simp
+  rw [log_div hp1 hp0]
+
 /-- The two-point constant is symmetric under `p ↦ 1 - p`. -/
 @[simp]
 theorem twoPointConstant_one_sub (p : ℝ) : twoPointConstant (1 - p) = twoPointConstant p := by
-  by_cases hp : p = 1 / 2
-  · subst hp
-    norm_num
-  have hp' : 1 - p ≠ 1 / 2 := fun h => hp (by linarith)
-  rw [twoPointConstant_of_ne hp', twoPointConstant_of_ne hp, sub_sub_cancel, ← inv_div (1 - p),
-    log_inv]
-  ring
+  rw [twoPointConstant_eq_logMean, twoPointConstant_eq_logMean, sub_sub_cancel,
+    TauCeti.logMean_comm]
 
 /-- `log (1 + x) - log (1 - x)` at `x = 1 - 2p` is `log ((1 - p) / p)`. -/
 private theorem log_one_add_sub_log_one_sub {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
@@ -131,15 +145,8 @@ private theorem hasSum_log_div_div {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2) :
 
 /-- On `(0, 1)` the two-point constant is positive. -/
 theorem twoPointConstant_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) : 0 < twoPointConstant p := by
-  wlog hp : p ≤ 1 / 2 generalizing p
-  · rw [← twoPointConstant_one_sub]
-    exact this (by linarith) (by linarith) (by linarith)
-  rcases hp.lt_or_eq with hp | rfl
-  · rw [twoPointConstant_of_ne hp.ne]
-    exact div_pos (by linarith)
-      ((two_mul_le_log_div hp0 hp.le).trans_lt' (by linarith))
-  · rw [twoPointConstant_half]
-    norm_num
+  rw [twoPointConstant_eq_logMean]
+  exact TauCeti.logMean_pos (by linarith) hp0
 
 /-- On `[0, 1]` the two-point constant is at most `1/2`. -/
 theorem twoPointConstant_le_half {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -173,13 +180,14 @@ theorem monotoneOn_twoPointConstant : MonotoneOn twoPointConstant (Ioc 0 (1 / 2)
   · exact (twoPointConstant_le_half hp.1.le (by linarith [hp.2])).trans_eq
       twoPointConstant_half.symm
 
-/-- The two-point constant is continuous on `(0, 1)`. At `1/2`, `log ((1 - p) / p)` has
-derivative `-4`, so `(1 - 2p) / log ((1 - p) / p)` tends to `1/2`. -/
+/-- The two-point constant is continuous on `(0, 1)`; in particular `c(p) → 1/2` as `p → 1/2`. -/
 theorem continuousOn_twoPointConstant : ContinuousOn twoPointConstant (Ioo 0 1) := by
   intro p hp
   refine ContinuousAt.continuousWithinAt ?_
   rcases eq_or_ne p (1 / 2) with rfl | hp2
-  · have hderiv : HasDerivAt (fun x : ℝ => log ((1 - x) / x)) (-4) (1 / 2) := by
+  · -- At `1/2`, `log ((1 - p) / p)` vanishes with derivative `-4`, so
+    -- `(1 - 2p) / log ((1 - p) / p)`, the quotient of slopes `-2` and `-4`, tends to `1/2`.
+    have hderiv : HasDerivAt (fun x : ℝ => log ((1 - x) / x)) (-4) (1 / 2) := by
       have h := (((hasDerivAt_id (1 / 2 : ℝ)).const_sub 1).div (hasDerivAt_id (1 / 2 : ℝ))
         (by norm_num)).log (by norm_num)
       refine h.congr_deriv ?_
@@ -190,9 +198,9 @@ theorem continuousOn_twoPointConstant : ContinuousOn twoPointConstant (Ioo 0 1) 
     rw [show (-2 : ℝ) / -4 = 1 / 2 by norm_num] at hlim
     rw [← continuousWithinAt_compl_self, ContinuousWithinAt, twoPointConstant_half]
     refine hlim.congr' (eventually_nhdsWithin_of_forall fun x hx => ?_)
+    have hlog0 : log ((1 - 1 / 2) / (1 / 2) : ℝ) = 0 := by norm_num
     rw [twoPointConstant_of_ne (mem_compl_singleton_iff.mp hx), Pi.div_apply, slope_def_field,
-      div_div_eq_mul_div]
-    norm_num
+      div_div_eq_mul_div, hlog0, sub_zero]
     ring
   · have hne : (1 - p) / p ≠ 0 := div_ne_zero (by linarith [hp.2]) hp.1.ne'
     have hlog : log ((1 - p) / p) ≠ 0 := log_ne_zero_of_pos_of_ne_one
@@ -224,11 +232,11 @@ private theorem deriv_sign_iff {s : ℝ} (hs : 0 < s) (y : ℝ) :
     sinh_eq]
   constructor <;> intro h <;> linarith
 
-/-- If `s sinh y₀ = y₀` with `y₀ ≥ 0` and `s cosh y₀ ≥ 1`, then `s sinh y ≤ y` on `[0, y₀]`
-and `y ≤ s sinh y` on `[y₀, ∞)`. -/
+/-- If `s sinh y₀ = y₀` with `y₀ ≥ 0` and `s cosh y₀ ≥ 1`, then `s > 0`, `s sinh y ≤ y` on
+`[0, y₀]` and `y ≤ s sinh y` on `[y₀, ∞)`. -/
 private theorem mul_sinh_sign {s y₀ : ℝ} (hy₀ : 0 ≤ y₀) (hfix : s * sinh y₀ = y₀)
     (hcosh : 1 ≤ s * cosh y₀) :
-    (∀ y ∈ Icc 0 y₀, s * sinh y ≤ y) ∧ ∀ y ∈ Ici y₀, y ≤ s * sinh y := by
+    0 < s ∧ (∀ y ∈ Icc 0 y₀, s * sinh y ≤ y) ∧ ∀ y ∈ Ici y₀, y ≤ s * sinh y := by
   have hs : 0 < s := by
     by_contra hs
     nlinarith [cosh_pos y₀]
@@ -237,7 +245,7 @@ private theorem mul_sinh_sign {s y₀ : ℝ} (hy₀ : 0 ≤ y₀) (hfix : s * si
     ((hasDerivAt_sinh y).const_mul s).sub (hasDerivAt_id y)
   have hgc : Continuous g := by fun_prop
   have hdiff : Differentiable ℝ g := fun y => (hg y).differentiableAt
-  constructor
+  refine ⟨hs, ?_, ?_⟩
   · -- `g` is convex on `[0, ∞)`, and vanishes at `0` and at `y₀`.
     have hconv : ConvexOn ℝ (Ici 0) g := by
       refine MonotoneOn.convexOn_of_deriv (convex_Ici 0) hgc.continuousOn hdiff.differentiableOn
@@ -273,11 +281,11 @@ private theorem mul_sinh_sign {s y₀ : ℝ} (hy₀ : 0 ≤ y₀) (hfix : s * si
 /-- If `s sinh y₀ = y₀` with `y₀ ≥ 0` and `s cosh y₀ ≥ 1`, then
 `y ↦ exp (-(s e^y)) + exp (-(s e^{-y}))` attains its least value at `y₀`: it decreases on
 `[0, y₀]`, increases on `[y₀, ∞)`, and is even. -/
-private theorem exp_neg_mul_exp_add_le {s y₀ : ℝ} (hs : 0 < s) (hy₀ : 0 ≤ y₀)
+private theorem exp_neg_mul_exp_add_le {s y₀ : ℝ} (hy₀ : 0 ≤ y₀)
     (hfix : s * sinh y₀ = y₀) (hcosh : 1 ≤ s * cosh y₀) (y : ℝ) :
     exp (-(s * exp y₀)) + exp (-(s * exp (-y₀))) ≤ exp (-(s * exp y)) + exp (-(s * exp (-y))) := by
   set F : ℝ → ℝ := fun y => exp (-(s * exp y)) + exp (-(s * exp (-y)))
-  obtain ⟨hlow, hhigh⟩ := mul_sinh_sign hy₀ hfix hcosh
+  obtain ⟨hs, hlow, hhigh⟩ := mul_sinh_sign hy₀ hfix hcosh
   have hF (y : ℝ) := hasDerivAt_exp_neg_mul_exp_add s y
   have hFc : Continuous F := by fun_prop
   have hFd : Differentiable ℝ F := fun y => (hF y).differentiableAt
@@ -299,6 +307,7 @@ private theorem exp_neg_mul_exp_add_le {s y₀ : ℝ} (hs : 0 < s) (hy₀ : 0 �
     rcases le_total y y₀ with h | h
     · exact hanti ⟨hy, h⟩ ⟨hy₀, le_rfl⟩ h
     · exact hmono le_rfl h h
+  -- The goal is `F y₀ ≤ F y` with `F` unfolded and beta-reduced.
   change F y₀ ≤ F y
   rcases le_total 0 y with h | h
   · exact hmin y h
@@ -337,7 +346,7 @@ private theorem exp_neg_add_exp_neg_le {α β : ℝ} (hα : 0 < α) (hβ : 0 < �
   have hcosh : 1 ≤ s * cosh y₀ := by
     rw [cosh_eq, mul_div_assoc', mul_add, hsα, hsβ]
     linarith
-  have key := exp_neg_mul_exp_add_le (exp_pos _) hy₀ hfix hcosh y
+  have key := exp_neg_mul_exp_add_le hy₀ hfix hcosh y
   rwa [hsα, hsβ, hsA, hsA'] at key
 
 /-- Under the hypotheses of `exp_neg_add_exp_neg_le`, `e^{-α} + e^{-β} ≤ 1`, the limit of
@@ -497,30 +506,6 @@ namespace MeasureTheory.Measure
 
 variable (π : Measure Bool)
 
-/-- The masses of the two points of `Bool` add up to one under a probability measure. -/
-private theorem measureReal_true_eq_one_sub [IsProbabilityMeasure π] :
-    π.real {true} = 1 - π.real {false} := by
-  rw [← probReal_compl_eq_one_sub (measurableSet_singleton false), Bool.compl_singleton,
-    Bool.not_false]
-
-/-- The entropy of a function on `Bool`. -/
-private theorem entropy_bool [IsFiniteMeasure π] (g : Bool → ℝ) :
-    π.entropy g = π.real {false} * (g false * Real.log (g false)) +
-      π.real {true} * (g true * Real.log (g true)) -
-      (π.real {false} * g false + π.real {true} * g true) *
-        Real.log (π.real {false} * g false + π.real {true} * g true) := by
-  rw [entropy_def, integral_fintype Integrable.of_finite, integral_fintype Integrable.of_finite]
-  simp only [Fintype.sum_bool, smul_eq_mul]
-  rw [add_comm (π.real {true} * g true), add_comm (π.real {true} * (g true * _))]
-
-/-- The variance of a function on `Bool` under a probability measure. -/
-private theorem variance_bool [IsProbabilityMeasure π] (f : Bool → ℝ) :
-    Var[f; π] = π.real {false} * π.real {true} * (f false - f true) ^ 2 := by
-  rw [TauCeti.variance_fintype, integral_fintype Integrable.of_finite]
-  simp only [Fintype.sum_bool, smul_eq_mul]
-  rw [measureReal_true_eq_one_sub]
-  ring
-
 /-- The logarithmic Sobolev inequality of the chain on two points that redraws from `π`: for a
 probability measure `π` on `Bool`, `c(π {false}) Ent_π(f²) ≤ Var_π(f)`, where `c` is the
 two-point constant. -/
@@ -541,17 +526,6 @@ theorem twoPointConstant_mul_entropy_sq_le_variance [IsProbabilityMeasure π] (f
 end MeasureTheory.Measure
 
 namespace ProbabilityTheory.Kernel
-
-/-- The Dirichlet form of a kernel on `Bool` is
-`(π₀ κ(false, true) + π₁ κ(true, false)) (f(false) - f(true))² / 2`, where `π₀ = π {false}` and
-`π₁ = π {true}`. -/
-theorem dirichletForm_bool (κ : Kernel Bool Bool) (π : Measure Bool) (f : Bool → ℝ) :
-    κ.dirichletForm π f =
-      (π.real {false} * (κ false).real {true} + π.real {true} * (κ true).real {false}) *
-        (f false - f true) ^ 2 / 2 := by
-  rw [dirichletForm_def]
-  simp only [Fintype.sum_bool, sub_self]
-  ring
 
 section Bool
 
