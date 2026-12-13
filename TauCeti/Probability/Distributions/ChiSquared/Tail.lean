@@ -63,6 +63,9 @@ for every `t` with `2tτ < 1`, with the thresholds scaled by `τ > 0`
 everywhere, `TauCeti.Probability.measureReal_lt_one_sub_mul_le_exp_of_mgf_le`). The chi-squared
 bounds are the case `τ = 1`.
 
+The four bounds also need an integrable exponential moment `exp (t X)` for every `t` with
+`2tτ < 1`.
+
 ## References
 
 * S. Dasgupta and A. Gupta, *An elementary proof of a theorem of Johnson and Lindenstrauss*,
@@ -202,7 +205,9 @@ private theorem exp_mul_rpow_chernoff {β : ℝ} (hτ : 0 < τ) (hβ : 0 < β) :
 /-- The upper tail in rate-function form of a variable `X` whose moment-generating function is at
 most `(1 - 2tτ) ^ (-(k / 2))`, the moment-generating function of `τ` times a chi-squared variable
 with `k` degrees of freedom, for every `t` with `2tτ < 1`: for `β ≥ 1`,
-`P(X ≥ βkτ) ≤ exp (-k (β - 1 - log β) / 2)`. -/
+`P(X ≥ βkτ) ≤ exp (-k (β - 1 - log β) / 2)`.
+
+`X` must also have an integrable exponential moment `exp (t X)` for every `t` with `2tτ < 1`. -/
 theorem measureReal_ge_le_exp_of_mgf_le (hτ : 0 < τ)
     (hint : ∀ t, 2 * t * τ < 1 → t ∈ integrableExpSet X μ)
     (hmgf : ∀ t, 2 * t * τ < 1 → mgf X μ t ≤ (1 - 2 * t * τ) ^ (-(k / 2))) {β : ℝ}
@@ -222,7 +227,9 @@ theorem measureReal_ge_le_exp_of_mgf_le (hτ : 0 < τ)
 /-- The lower tail in rate-function form of a variable `X` whose moment-generating function is at
 most `(1 - 2tτ) ^ (-(k / 2))`, the moment-generating function of `τ` times a chi-squared variable
 with `k` degrees of freedom, for every `t` with `2tτ < 1`: for `0 < β ≤ 1`,
-`P(X ≤ βkτ) ≤ exp (-k (β - 1 - log β) / 2)`. -/
+`P(X ≤ βkτ) ≤ exp (-k (β - 1 - log β) / 2)`.
+
+`X` must also have an integrable exponential moment `exp (t X)` for every `t` with `2tτ < 1`. -/
 theorem measureReal_le_le_exp_of_mgf_le (hτ : 0 < τ)
     (hint : ∀ t, 2 * t * τ < 1 → t ∈ integrableExpSet X μ)
     (hmgf : ∀ t, 2 * t * τ < 1 → mgf X μ t ≤ (1 - 2 * t * τ) ^ (-(k / 2))) {β : ℝ}
@@ -240,7 +247,9 @@ theorem measureReal_le_le_exp_of_mgf_le (hτ : 0 < τ)
 
 /-- The upper tail with the Johnson-Lindenstrauss exponent of a variable `X` whose
 moment-generating function is at most `(1 - 2tτ) ^ (-(k / 2))` for every `t` with `2tτ < 1`:
-for `k ≥ 0` and `ε ≥ 0`, `P(X ≥ (1 + ε) k τ) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`. -/
+for `k ≥ 0` and `ε ≥ 0`, `P(X ≥ (1 + ε) k τ) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`.
+
+`X` must also have an integrable exponential moment `exp (t X)` for every `t` with `2tτ < 1`. -/
 theorem measureReal_one_add_mul_ge_le_exp_of_mgf_le (hk : 0 ≤ k) (hτ : 0 < τ)
     (hint : ∀ t, 2 * t * τ < 1 → t ∈ integrableExpSet X μ)
     (hmgf : ∀ t, 2 * t * τ < 1 → mgf X μ t ≤ (1 - 2 * t * τ) ^ (-(k / 2))) {ε : ℝ}
@@ -256,7 +265,9 @@ theorem measureReal_one_add_mul_ge_le_exp_of_mgf_le (hk : 0 ≤ k) (hτ : 0 < τ
 /-- The lower tail with the Johnson-Lindenstrauss exponent of a nonnegative variable `X` whose
 moment-generating function is at most `(1 - 2tτ) ^ (-(k / 2))` for every `t` with `2tτ < 1`:
 for `k ≥ 0` and `ε ≥ 0`, `P(X < (1 - ε) k τ) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`. For `ε ≥ 1` the
-event is null. -/
+event is null.
+
+`X` must also have an integrable exponential moment `exp (t X)` for every `t` with `2tτ < 1`. -/
 theorem measureReal_lt_one_sub_mul_le_exp_of_mgf_le (hk : 0 ≤ k) (hτ : 0 < τ)
     (hint : ∀ t, 2 * t * τ < 1 → t ∈ integrableExpSet X μ)
     (hmgf : ∀ t, 2 * t * τ < 1 → mgf X μ t ≤ (1 - 2 * t * τ) ^ (-(k / 2)))

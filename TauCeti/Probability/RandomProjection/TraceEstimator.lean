@@ -17,7 +17,7 @@ import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Pi
 # The Gaussian estimator of the trace of a positive semidefinite matrix
 
 Let `A` be a positive semidefinite real matrix and let `z₁, ..., z_k` be random vectors whose
-coordinates are independent standard Gaussian variables. The average
+coordinates are independent standard Gaussian variables. For `k > 0`, the average
 `k⁻¹ ∑ᵢ zᵢ ⬝ᵥ A *ᵥ zᵢ` has mean `tr A`. This file proves an exponential tail bound for its
 relative deviation from `tr A`.
 
