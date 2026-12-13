@@ -22,8 +22,9 @@ file defines the joint law of input and output, the output law and the informati
 * `TauCeti.IsChannel W`: the entries of `W` are nonnegative and each row sums to `1`.
 * `TauCeti.jointMeasure p W`: the measure on `A × B` with mass `p a * W a b` at `(a, b)`.
 * `TauCeti.outputLaw p W b = ∑ a, p a * W a b`, the law `q` of the output.
-* `TauCeti.informationDensity p W a b = log (W a b / q b)`. Where `p a * W a b > 0` also
-  `q b > 0`; elsewhere Mathlib's conventions `x / 0 = 0` and `log 0 = 0` give a junk value.
+* `TauCeti.informationDensity p W a b = log (W a b / q b)`. For nonnegative `p` and `W`, where
+  `p a * W a b > 0` also `q b > 0`; elsewhere Mathlib's conventions `x / 0 = 0` and
+  `log 0 = 0` give a junk value.
 
 ## Main statements
 
@@ -69,6 +70,7 @@ the point mass at `(a, b)` carries `p a * W a b` (a negative product gives mass 
 noncomputable def jointMeasure (p : A → ℝ) (W : A → B → ℝ) : Measure (A × B) :=
   ∑ x : A × B, ENNReal.ofReal (p x.1 * W x.1 x.2) • Measure.dirac x
 
+/-- The joint measure of a set, as a sum over the points of `A × B`. -/
 theorem jointMeasure_apply (p : A → ℝ) (W : A → B → ℝ) (s : Set (A × B)) :
     jointMeasure p W s = ∑ x : A × B, ENNReal.ofReal (p x.1 * W x.1 x.2) * Measure.dirac x s := by
   simp [jointMeasure]
@@ -127,11 +129,13 @@ variable [Fintype A]
 noncomputable def outputLaw (p : A → ℝ) (W : A → B → ℝ) (b : B) : ℝ :=
   ∑ a, p a * W a b
 
+/-- The output law at `b`, written out. -/
 @[simp]
 theorem outputLaw_apply (p : A → ℝ) (W : A → B → ℝ) (b : B) :
     outputLaw p W b = ∑ a, p a * W a b :=
   (rfl)
 
+/-- The output law of nonnegative weights through a nonnegative matrix is nonnegative. -/
 theorem outputLaw_nonneg {p : A → ℝ} (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ}
     (hW : ∀ a b, 0 ≤ W a b) (b : B) : 0 ≤ outputLaw p W b :=
   sum_nonneg fun a _ => mul_nonneg (hp a) (hW a b)
@@ -147,6 +151,7 @@ theorem sum_outputLaw [Fintype B] (p : A → ℝ) {W : A → B → ℝ} (hW : �
 noncomputable def informationDensity (p : A → ℝ) (W : A → B → ℝ) (a : A) (b : B) : ℝ :=
   Real.log (W a b / outputLaw p W b)
 
+/-- The information density, written out. -/
 theorem informationDensity_def (p : A → ℝ) (W : A → B → ℝ) (a : A) (b : B) :
     informationDensity p W a b = Real.log (W a b / outputLaw p W b) :=
   (rfl)
