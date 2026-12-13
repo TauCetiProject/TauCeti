@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Probability.Distributions.Binomial
-import TauCeti.Algebra.Order.BigOperators.TwoValued
-import TauCeti.Data.Fin.Tuple.CardFilter
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Order.BigOperators.Sum.Filter
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Binomial.Complement
 
