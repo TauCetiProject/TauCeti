@@ -42,7 +42,7 @@ hypothesis holds when the units of `K` are divisible, for instance when `K` is a
 closed (`TauCeti.DynkinType.ChevalleyDatum.IsStandard.map_weylSubgroup_le`); the second is a form
 of Lang's theorem for the torus. Both hold for the Steinberg endomorphisms `γ_σ ∘ Frob_q` of the
 simply connected Chevalley group over an algebraically closed field, treated in
-`TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.GraphBruhat`.
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Graph.Bruhat`.
 
 All statements concern the extended elementary subgroup; no comparison with the whole point
 group `D.points K` is made here. The endomorphism induced by a ring endomorphism of `K` need not
@@ -299,7 +299,7 @@ include hrep
 subgroup into itself. If every Weyl element fixed by the induced endomorphism of the Weyl group
 has a representative fixed by `F`, then it has a fixed representative whose double coset for the
 fixed points of the Borel subgroup contains the fixed points of its cell. -/
-theorem IsBased.exists_mk_eq_and_extendedElementaryEnd_eq_and_bruhatCell_inter_fixedSubgroup_subset
+private theorem IsBased.exists_fixed_rep_bruhatCell_inter_fixedSubgroup_subset
     (w : (D.titsSystem K).WeylGroup)
     (hw : w ∈ fixedSubgroup ((D.titsSystem K).weylMap (D.titsSystem K)
       hF.isStandard.extendedElementaryEnd (fun _ ↦ hF.extendedElementaryEnd_mem_subgroupB)
@@ -333,8 +333,7 @@ theorem IsBased.exists_mem_doubleCoset_of_extendedElementaryEnd_eq
         ((D.titsSystem K).subgroupB ⊓ fixedSubgroup hF.isStandard.extendedElementaryEnd :
           Subgroup (D.extendedElementarySubgroup K)) :=
   (D.titsSystem K).exists_mem_doubleCoset_of_mem_fixedSubgroup _ _ _
-    (hF.exists_mk_eq_and_extendedElementaryEnd_eq_and_bruhatCell_inter_fixedSubgroup_subset hN
-      hrep)
+    (hF.exists_fixed_rep_bruhatCell_inter_fixedSubgroup_subset hN hrep)
     (mem_fixedSubgroup.mpr hg)
 
 /-- Over an infinite field, let `F` be the restriction of a based endomorphism mapping the Weyl
@@ -348,8 +347,7 @@ theorem IsBased.fixedSubgroup_extendedElementaryEnd_eq_sup :
         (D.titsSystem K).subgroupN ⊓ fixedSubgroup hF.isStandard.extendedElementaryEnd :=
   (D.titsSystem K).fixedSubgroup_eq_subgroupB_inf_fixedSubgroup_sup_subgroupN_inf_fixedSubgroup
     _ _ _
-    (hF.exists_mk_eq_and_extendedElementaryEnd_eq_and_bruhatCell_inter_fixedSubgroup_subset hN
-      hrep)
+    (hF.exists_fixed_rep_bruhatCell_inter_fixedSubgroup_subset hN hrep)
 
 /-- **Bruhat decomposition of the fixed points of a based endomorphism**, in the point group.
 Over an infinite field, let `F` be a based endomorphism mapping the Weyl subgroup into itself, and
