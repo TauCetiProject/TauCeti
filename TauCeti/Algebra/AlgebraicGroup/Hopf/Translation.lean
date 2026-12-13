@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.HopfAlgebra.Augmentation
 public import Mathlib.RingTheory.Ideal.Height
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.End.TensorProduct
 
@@ -29,10 +30,14 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom`: pullback by right translation by a point, as a
   monoid homomorphism from the convolution group of points to algebra endomorphisms.
-* `TauCeti.HopfAlgebra.comul_rightTranslationAlgHom`: right translations commute with left
-  translations, `Δ ∘ ρ_g = (id ⊗ ρ_g) ∘ Δ`.
 * `TauCeti.HopfAlgebra.rightTranslationAlgAut`: right translation as a monoid homomorphism
   into the group of algebra automorphisms.
+* `TauCeti.HopfAlgebra.comp_rightTranslationAlgHom`: on points with values in any algebra,
+  precomposition with right translation by `g` is right multiplication by `g`.
+* `TauCeti.HopfAlgebra.map_id_rightTranslationAlgHom_comp_comulAlgHom`: right translation commutes
+  with the comultiplication on the second factor, `(ρ_g f)(x y) = f(x (y g))`.
+* `TauCeti.HopfAlgebra.comul_rightTranslationAlgHom`: the same commutation on elements,
+  `Δ (ρ_g x) = (id ⊗ ρ_g) (Δ x)`.
 * `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: the translated counit
   point is the given point.
 * `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: right translation on the prime spectrum.
@@ -147,29 +152,29 @@ theorem rightTranslationAlgHom_apply_eq_tensorComponent (g : WithConv (H →ₐ[
   rw [rightTranslationAlgHom_apply, LinearMap.tensorComponent_def, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearMap.lTensor_def]
 
-/-- **Right translations commute with left translations**: `Δ ∘ ρ_g = (id ⊗ ρ_g) ∘ Δ`. -/
-theorem comul_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) (x : H) :
-    Coalgebra.comul (R := k) (rightTranslationAlgHom g x) =
-      (rightTranslationAlgHom g).toLinearMap.lTensor H (Coalgebra.comul (R := k) x) := by
-  have hρ : (rightTranslationAlgHom g).toLinearMap =
-      LinearMap.tensorComponent g.ofConv.toLinearMap ∘ₗ Coalgebra.comul :=
-    LinearMap.ext (rightTranslationAlgHom_apply_eq_tensorComponent g)
-  rw [rightTranslationAlgHom_apply_eq_tensorComponent, hρ, LinearMap.lTensor_comp,
-    LinearMap.comp_apply, ← LinearMap.tensorComponent_assoc_symm, Coalgebra.coassoc_symm_apply,
-    LinearMap.tensorComponent_rTensor]
+/-- The coordinate map of right translation is convolution of the universal point
+with the constant translating point. -/
+theorem toConv_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) :
+    WithConv.toConv (rightTranslationAlgHom g) =
+      WithConv.toConv (AlgHom.id k H) * AlgHom.mapValue (Algebra.ofId k H) g := by
+  rw [rightTranslationAlgHom_eq, AlgHom.mapValue_apply]
+
+/-- Precomposition by right translation is right multiplication by the corresponding constant
+point: `(x ∘ ρ_g)(f) = f(x g)` for a point `x` with values in any commutative algebra. For a point
+with values in the base ring this is `toConv_comp_rightTranslationAlgHom`. -/
+theorem comp_rightTranslationAlgHom {A : Type*} [CommSemiring A] [Algebra k A]
+    (x : WithConv (H →ₐ[k] A)) (g : WithConv (H →ₐ[k] k)) :
+    WithConv.toConv (x.ofConv.comp (rightTranslationAlgHom g)) =
+      x * AlgHom.mapValue (H := H) (Algebra.ofId k A) g := by
+  have h := congrArg (AlgHom.mapValue (H := H) x.ofConv) (toConv_rightTranslationAlgHom g)
+  rw [map_mul, AlgHom.mapValue_mapValue_ofId] at h
+  simpa [AlgHom.mapValue_apply] using h
 
 /-- Composing a point with right translation is convolution by the translating point. -/
 @[simp]
 theorem toConv_comp_rightTranslationAlgHom (f g : WithConv (H →ₐ[k] k)) :
     WithConv.toConv (f.ofConv.comp (rightTranslationAlgHom g)) = f * g := by
-  apply WithConv.ofConv_injective
-  ext x
-  -- Composition must be exposed at application level before the translation formula rewrites.
-  change f.ofConv (rightTranslationAlgHom g x) = (f * g).ofConv x
-  rw [rightTranslationAlgHom_apply, AlgHom.convMul_apply]
-  induction Coalgebra.comul (R := k) x using TensorProduct.inductionOn with
-  | add y z hy hz => simp [hy, hz]
-  | tmul y z => simp [Algebra.smul_def, mul_comm]
+  rw [comp_rightTranslationAlgHom, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
 
 /-- Applying a point to a right-translated function is convolution by the translating point. -/
 @[simp]
@@ -200,12 +205,61 @@ theorem rightTranslationAlgAut_toAlgHom (g : WithConv (H →ₐ[k] k)) :
     (rightTranslationAlgAut g).toAlgHom = rightTranslationAlgHom g :=
   (rfl)
 
-/-- The coordinate map of right translation is convolution of the universal point
-with the constant translating point. -/
-theorem toConv_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) :
-    WithConv.toConv (rightTranslationAlgHom g) =
-      WithConv.toConv (AlgHom.id k H) * AlgHom.mapValue (Algebra.ofId k H) g := by
-  rw [rightTranslationAlgHom_eq, AlgHom.mapValue_apply]
+/-- Right translation by the inverse point undoes right translation. -/
+@[simp]
+theorem rightTranslationAlgHom_inv_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) (x : H) :
+    rightTranslationAlgHom g⁻¹ (rightTranslationAlgHom g x) = x := by
+  rw [← coe_rightTranslationAlgAut, ← coe_rightTranslationAlgAut, map_inv, AlgEquiv.aut_inv,
+    AlgEquiv.symm_apply_apply]
+
+/-- Right translation undoes right translation by the inverse point. -/
+@[simp]
+theorem rightTranslationAlgHom_rightTranslationAlgHom_inv (g : WithConv (H →ₐ[k] k)) (x : H) :
+    rightTranslationAlgHom g (rightTranslationAlgHom g⁻¹ x) = x := by
+  rw [← coe_rightTranslationAlgAut, ← coe_rightTranslationAlgAut, map_inv, AlgEquiv.aut_inv,
+    AlgEquiv.apply_symm_apply]
+
+/-- Right translation by a point is injective. -/
+theorem rightTranslationAlgHom_injective (g : WithConv (H →ₐ[k] k)) :
+    Function.Injective (rightTranslationAlgHom g) := by
+  rw [← coe_rightTranslationAlgAut]
+  exact (rightTranslationAlgAut g).injective
+
+/-- Right translation by a point stays injective after tensoring on the right with any module:
+it is the linear equivalence induced by `rightTranslationAlgAut`. -/
+theorem rTensor_rightTranslationAlgHom_injective (M : Type*) [AddCommMonoid M] [Module k M]
+    (g : WithConv (H →ₐ[k] k)) :
+    Function.Injective ((rightTranslationAlgHom g).toLinearMap.rTensor M) := by
+  rw [← rightTranslationAlgAut_toAlgHom, AlgEquiv.toAlgHom_toLinearMap, ← LinearEquiv.coe_rTensor]
+  exact (LinearEquiv.rTensor M (rightTranslationAlgAut g).toLinearEquiv).injective
+
+/-- **Right translation commutes with left translation.** The comultiplication of a
+right-translated function is the right translate, in the second variable, of its
+comultiplication: `(ρ_g f)(x y) = f(x (y g))`. -/
+theorem map_id_rightTranslationAlgHom_comp_comulAlgHom (g : WithConv (H →ₐ[k] k)) :
+    (Algebra.TensorProduct.map (AlgHom.id k H) (rightTranslationAlgHom g)).comp
+        (_root_.Bialgebra.comulAlgHom k H) =
+      (_root_.Bialgebra.comulAlgHom k H).comp (rightTranslationAlgHom g) := by
+  apply WithConv.toConv_injective
+  rw [_root_.AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id,
+    comp_rightTranslationAlgHom
+      (x := WithConv.toConv (Algebra.TensorProduct.includeRight : H →ₐ[k] H ⊗[k] H)),
+    comp_rightTranslationAlgHom, Bialgebra.comulPoint_eq_include_mul, mul_assoc]
+
+/-- Right translation commutes with left translation, on elements: `Δ (ρ_g x) = (id ⊗ ρ_g) (Δ x)`.
+This is `map_id_rightTranslationAlgHom_comp_comulAlgHom` applied to an element, in the linear form
+which intertwining arguments consume. -/
+theorem comul_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) (x : H) :
+    Coalgebra.comul (R := k) (rightTranslationAlgHom g x) =
+      (rightTranslationAlgHom g).toLinearMap.lTensor H (Coalgebra.comul (R := k) x) := by
+  have h := LinearMap.congr_fun (congrArg _root_.AlgHom.toLinearMap
+    (map_id_rightTranslationAlgHom_comp_comulAlgHom g)) x
+  simp only [_root_.AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq, _root_.AlgHom.toLinearMap_id,
+    ← LinearMap.lTensor_def, LinearMap.comp_apply, _root_.AlgHom.toLinearMap_apply,
+    _root_.Bialgebra.comulAlgHom_apply] at h
+  exact h.symm
 
 /-- Evaluating a right-translated function at the identity evaluates the original function at
 the translating point. -/
@@ -242,7 +296,6 @@ theorem height_kernel_eq_height_augmentation (g : WithConv (H →ₐ[k] k)) :
       (RingHom.ker (_root_.Bialgebra.counitAlgHom k H : H →+* k)).height := by
   have h : (RingHom.ker (_root_.Bialgebra.counitAlgHom k H : H →+* k)).comap
       (rightTranslationAlgAut g).toRingEquiv = RingHom.ker (g.ofConv : H →+* k) := by
-    rw [← Ideal.comap_coe (f := (rightTranslationAlgAut g).toRingEquiv)]
     simpa only [RingHom.comap_ker, AlgHom.comp_toRingHom,
       ← rightTranslationAlgAut_toAlgHom, AlgEquiv.toAlgHom_toRingHom,
       AlgEquiv.toRingEquiv_toRingHom] using
