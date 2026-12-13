@@ -244,6 +244,6 @@ theorem cechCohomologyRestrict_naturality {Q : X.Presheaf A} (β : P ⟶ Q) :
   apply TopCat.Hom.cechCohomologyPullback_naturality
   ext V
   exact (β.naturality
-    (W.isOpenEmbedding.isOpenMap.adjunction.counit.app V).op).symm
+    (W.isOpenEmbedding.isOpenMap.adjunction.counit.app V.unop).op).symm
 
 end TopologicalSpace.Opens

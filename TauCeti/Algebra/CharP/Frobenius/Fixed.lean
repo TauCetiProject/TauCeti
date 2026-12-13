@@ -70,6 +70,8 @@ valuation ring of `ℂ_p`, the fixed subring has exactly `q` elements.
   subring is a perfect ring.
 * `TauCeti.finite_frobeniusFixedSubring` and `TauCeti.isField_frobeniusFixedSubring`: in a domain
   of characteristic `p` and for `n ≠ 0` the fixed subring is finite, and it is a field.
+  `TauCeti.finite_frobeniusFixedSubring_of_ne_one` is the finiteness for a domain given with its
+  exponential characteristic `p ≠ 1`.
 * `TauCeti.natCard_frobeniusFixedSubring_le` and `TauCeti.natCard_frobeniusFixedSubring_of_splits`:
   the fixed subring has at most `p ^ n` elements, and exactly `p ^ n` when `X ^ p ^ n - X` splits.
 * `TauCeti.ringEquivFrobeniusFixedSubring` (with `ringEquivFrobeniusFixedSubring_apply`,
@@ -327,6 +329,17 @@ theorem comp_ringEquivFrobeniusFixedSubring_symm {k : Type*} [Field k] [Finite k
   RingHom.ext fun y ↦ ringEquivFrobeniusFixedSubring_symm_apply A p σ hcard y
 
 end Domain
+
+/-- The Frobenius-fixed subring of a domain of exponential characteristic `p ≠ 1` is finite once
+`n ≠ 0`. This is `finite_frobeniusFixedSubring` for a ring given with its exponential
+characteristic: the hypothesis `p ≠ 1` says that the characteristic is the prime `p`. In
+characteristic zero, that is for `p = 1`, the fixed subring is the whole ring. -/
+theorem finite_frobeniusFixedSubring_of_ne_one (A : Type*) [CommRing A] [IsDomain A] (p : ℕ)
+    [ExpChar A p] (hp : p ≠ 1) (n : ℕ) (hn : n ≠ 0) : Finite ↥(frobeniusFixedSubring A p n) :=
+  have hprime : p.Prime := (expChar_is_prime_or_one A p).resolve_right hp
+  have : Fact p.Prime := ⟨hprime⟩
+  have : CharP A p := (expChar_prime_iff A hprime).mp inferInstance
+  finite_frobeniusFixedSubring A p n hn
 
 section Field
 

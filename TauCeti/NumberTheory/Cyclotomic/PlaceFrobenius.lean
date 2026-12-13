@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Cyclotomic.ValuationFrobenius
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
 /-!
 # Frobenius elements at a place and roots of unity
@@ -15,8 +15,9 @@ Let a group `Γ` act on a field `Ω` by ring automorphisms and let `A` be a valu
 `Ω`. A Frobenius element `σ` for `q` at `A` (`ValuationSubring.IsFrob`) raises every `N`-th root
 of unity to its `q`-th power when `N` is a unit at `A`, that is prime to the residue
 characteristic (`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`, in
-`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup.lean`). So the cyclotomic characters
-take the value `q` at `σ`, and inertia elements lie in the kernels of the cyclotomic characters.
+`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Basic.lean`). So the cyclotomic
+characters take the value `q` at `σ`, and inertia elements lie in the kernels of the cyclotomic
+characters.
 Being a unit at `A` is stated as `A.valuation N = 1`, which is `¬ ringChar (ResidueField A) ∣ N` by
 `ValuationSubring.valuation_natCast_eq_one_iff`. This reads the results of
 `TauCeti/NumberTheory/Cyclotomic/ValuationFrobenius.lean`, stated there for ring automorphisms
@@ -42,7 +43,7 @@ Adapted from `New.IsFrob.cyclotomicCharMod_eq`, `New.IsFrob.mem_ker_cyclotomicCh
 Apache 2.0, Copyright 2026 Anthropic, PBC), stated for `ValuationSubring.IsFrob` and proved from
 the valuation forms in `ValuationFrobenius.lean`, through the congruence
 `IsFrob.valuation_smul_sub_pow_lt_one` of
-`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup.lean`.
+`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Basic.lean`.
 -/
 
 public section

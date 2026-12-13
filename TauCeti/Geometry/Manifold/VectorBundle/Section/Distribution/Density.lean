@@ -161,6 +161,8 @@ theorem contMDiff_scalarDualDensityEquiv (hμ : ∀ x, μ x ≠ 0) :
           trivializationAt_scalarDualDensityEquiv_apply hμ hx.2 v⟩
   -- The coefficient of `μ` in the preferred frame of the density line is smooth on its base set.
   have h := (𝒟 a).contMDiffOn_section_baseSet_iff.1 (μ.contMDiff.contMDiffOn (s := (𝒟 a).baseSet))
+  -- Without this cached instance, the smoothness of the scalar action exhausts heartbeats.
+  let _ : SMul ℝ (ℝ →L[ℝ] ℝ →L[ℝ] ℝ) := inferInstance
   exact (h.mono fun x (hx : x ∈ (𝒯₁ a).baseSet ∩ (𝒯 a).baseSet) ↦
     baseSet_trivializationAt_scalarDualDensity_subset a hx.2).smul contMDiffOn_const
 
@@ -196,8 +198,9 @@ def BundleTest.smulDensityCLE (hμ : ∀ x, μ x ≠ 0) :
     (fun x ↦ ⟨x, mem_baseSet_trivializationAt _ _ x, mem_baseSet_trivializationAt _ _ x⟩)
     (fun x ↦ (scalarDualDensityEquiv μ hμ x).toLinearEquiv) (contMDiff_scalarDualDensityEquiv hμ)
     (contMDiff_scalarDualDensityEquiv_symm hμ)
-    (fun a ↦ ⟨fun x ↦ ρ a x • ContinuousLinearMap.lsmul ℝ ℝ,
-      (ρ a).contMDiff.smul contMDiff_const⟩)
+    (fun a ↦ ⟨fun x ↦ ρ a x • ContinuousLinearMap.lsmul ℝ ℝ, by
+      let _ : SMul ℝ (ℝ →L[ℝ] ℝ →L[ℝ] ℝ) := inferInstance
+      exact (ρ a).contMDiff.smul contMDiff_const⟩)
     (fun a ↦ ⟨fun x ↦ (ρ a x)⁻¹ • ContinuousLinearMap.apply ℝ ℝ (1 : ℝ),
       ((ρ a).contMDiff.inv₀ (hρ a)).smul contMDiff_const⟩) ?_ ?_
   -- In the frames at `a`, the fibre isomorphism is multiplication by the coefficient of `μ`.

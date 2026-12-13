@@ -252,7 +252,7 @@ def nodeQuotientEquiv (b : E) (s : (holomorphicStructureSheaf 𝓘(ℂ, E) E).pr
       ((holomorphicStructureSheaf 𝓘(ℂ, (E × ℂ) × ℂ) ((E × ℂ) × ℂ)).presheaf.stalk ((b, 0), 0) ⧸
         Ideal.span {evalVertical (b, (0 : ℂ)) 0 (nodeNormalForm b s)}) :=
   Ideal.quotientEquiv _ _ (nodeCoordinateStalkEquiv b) (by
-    rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom,
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe,
       nodeCoordinateStalkEquiv_nodeEquation])
 
 /-- The isomorphism `nodeQuotientEquiv` sends the class of a germ represented by `f` near the

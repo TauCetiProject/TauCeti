@@ -293,8 +293,7 @@ lemma relativeAlexanderWhitneyDiagonal_naturality {U V : Set X} {U' V' : Set Y} 
     (congrArg (_ ≫ ·) ((tensorHom_comp_tensorHom
       (SSet.chainComplexMap (toSSet.map f) R) (SSet.chainComplexMap (toSSet.map f) S)
       ((TopPair.ofSubset U').singularChainComplexπ R)
-      ((TopPair.ofSubset V').singularChainComplexπ S)).trans ?_)).trans
-    (Category.assoc _ _ _).symm
+      ((TopPair.ofSubset V').singularChainComplexπ S)).trans ?_))
   exact (congrArg₂ (· ⊗ₘ ·) hU hV).trans
     (tensorHom_comp_tensorHom _ _ _ _).symm
 
