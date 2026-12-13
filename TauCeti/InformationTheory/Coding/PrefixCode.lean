@@ -10,21 +10,23 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.InformationTheory.Coding.PrefixFree
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.GroupWithZero.Basic
-import Mathlib.Data.Finset.Max
+import Mathlib.InformationTheory.Coding.Kraft
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.List.PrefixCount
+import TauCeti.Logic.Function.Update
 
 /-!
 # Prefix codes and the converse of Kraft's inequality
 
 A prefix code is a family of words `c : ι → List α` that is injective and whose set of codewords
-is prefix-free in the sense of `InformationTheory.IsPrefixFree`. Kraft's inequality
-(`InformationTheory.IsPrefixFree.finsetSum_one_div_card_pow_length_le_one`) says that the
-lengths of the words of a prefix code over an alphabet with `D` letters satisfy
-`∑ i, (1 / D) ^ (c i).length ≤ 1`. This file proves the converse: lengths `ℓ : ι → ℕ` on a finite
-type with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the lengths of a prefix code.
+is prefix-free in the sense of `InformationTheory.IsPrefixFree`. Let `α` be a nonempty finite
+alphabet with `D` letters and let `ι` be a finite type. Kraft's inequality
+(`InformationTheory.IsPrefixFree.finsetSum_one_div_card_pow_length_le_one`) is a statement about
+a finite prefix-free set of words. Since a prefix code `c` is injective, the sum over the finite
+set of codewords is the sum over the indices, so `∑ i, (1 / D) ^ (c i).length ≤ 1`
+(`TauCeti.IsPrefixCode.sum_one_div_card_pow_length_le_one`). This file also proves the converse:
+lengths `ℓ : ι → ℕ` with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the lengths of a prefix code over `α`.
 
 ## Main definitions
 
@@ -36,9 +38,21 @@ type with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the lengths of a prefix code.
 * `TauCeti.isPrefixCode_iff`: `c` is a prefix code exactly when `c i <+: c j` implies `i = j`.
 * `TauCeti.IsPrefixCode.comp`: a prefix code composed with an injective map of indices is a
   prefix code.
-* `TauCeti.exists_length_eq_forall_not_prefix_of_sum_lt_one`: if a finite set of words has Kraft
-  sum less than `1`, then for each `m` some word of length `m` has no prefix in the set.
-* `TauCeti.exists_isPrefixCode_length_eq`: the converse of Kraft's inequality.
+* `TauCeti.IsPrefixCode.sum_one_div_card_pow_length_le_one`: Kraft's inequality for a prefix code
+  on a finite index type over a nonempty finite alphabet.
+* `TauCeti.exists_length_eq_forall_not_prefix_of_sum_lt_one`: over a nonempty finite alphabet, if
+  the words of length at most `m` in a finite set have Kraft sum less than `1`, then some word of
+  length `m` has no prefix in the set.
+* `TauCeti.exists_isPrefixCode_length_eq`: the converse of Kraft's inequality over a nonempty
+  finite alphabet.
+
+## Implementation notes
+
+The proof of the converse gives the codewords in order of increasing length, as the cited proofs
+do. In place of the base-`D` digits of the partial Kraft sums, it counts words: the words of
+length `m` with a prefix among the earlier codewords are fewer than all `D ^ m` words of length
+`m` (`TauCeti.exists_length_eq_forall_not_prefix_of_sum_lt_card_pow`), so one of the other words
+is the next codeword.
 
 ## References
 
@@ -70,12 +84,12 @@ theorem isPrefixCode_def {c : ι → List α} :
 
 /-- A family of words is a prefix code exactly when `c i` is a prefix of `c j` only for
 `i = j`. -/
+@[grind =]
 theorem isPrefixCode_iff {c : ι → List α} : IsPrefixCode c ↔ ∀ i j, c i <+: c j → i = j := by
-  rw [isPrefixCode_def]
-  refine ⟨fun hc i j hij ↦ hc.1 (hc.2 _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij), fun h ↦ ⟨?_, ?_⟩⟩
-  · exact fun i j hij ↦ h i j (by simp [hij])
-  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
-    rw [h i j hij]
+  simp only [isPrefixCode_def, IsPrefixFree, Set.forall_mem_range]
+  refine ⟨fun hc i j hij ↦ hc.1 (hc.2 i j hij), fun h ↦ ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩⟩
+  · exact h i j (hij ▸ List.prefix_refl (c i))
+  · rw [h i j hij]
 
 /-- The words of a prefix code are pairwise distinct. -/
 theorem IsPrefixCode.injective {c : ι → List α} (hc : IsPrefixCode c) : Function.Injective c :=
@@ -87,6 +101,7 @@ theorem IsPrefixCode.isPrefixFree {c : ι → List α} (hc : IsPrefixCode c) :
   (isPrefixCode_def.1 hc).2
 
 /-- A family of words on an index type with at most one element is a prefix code. -/
+@[simp]
 theorem isPrefixCode_of_subsingleton [Subsingleton ι] (c : ι → List α) : IsPrefixCode c :=
   isPrefixCode_iff.2 fun _ _ _ ↦ Subsingleton.elim _ _
 
@@ -97,39 +112,46 @@ theorem IsPrefixCode.comp {κ : Type*} {c : ι → List α} (hc : IsPrefixCode c
 
 variable [Fintype α] [Nonempty α]
 
-/-- Let `D` be the number of letters of `α`. If a finite set `S` of words satisfies
-`∑ u ∈ S, (1 / D) ^ u.length < 1`, then for each `m` some word of length `m` has no prefix
-in `S`. -/
-theorem exists_length_eq_forall_not_prefix_of_sum_lt_one {S : Finset (List α)}
-    (h : ∑ u ∈ S, (1 / (Fintype.card α : ℝ)) ^ u.length < 1) (m : ℕ) :
-    ∃ w : List α, w.length = m ∧ ∀ u ∈ S, ¬u <+: w := by
+/-- **Kraft's inequality** for a prefix code `c : ι → List α` on a finite index type. Let `D` be
+the number of letters of the nonempty finite alphabet `α`. Then
+`∑ i, (1 / D) ^ (c i).length ≤ 1`. -/
+theorem IsPrefixCode.sum_one_div_card_pow_length_le_one [Fintype ι] {c : ι → List α}
+    (hc : IsPrefixCode c) : ∑ i, (1 / (Fintype.card α : ℝ)) ^ (c i).length ≤ 1 := by
   classical
+  rw [← sum_image (f := fun w : List α ↦ (1 / (Fintype.card α : ℝ)) ^ w.length)
+    hc.injective.injOn]
+  refine IsPrefixFree.finsetSum_one_div_card_pow_length_le_one ?_
+  rw [coe_image, coe_univ, Set.image_univ]
+  exact hc.isPrefixFree
+
+/-- Let `D` be the number of letters of the nonempty finite alphabet `α`. If the words of length
+at most `m` of a finite set `S` satisfy `∑ u ∈ S with u.length ≤ m, (1 / D) ^ u.length < 1`, then
+some word of length `m` has no prefix in `S`. -/
+theorem exists_length_eq_forall_not_prefix_of_sum_lt_one {S : Finset (List α)} (m : ℕ)
+    (h : ∑ u ∈ S with u.length ≤ m, (1 / (Fintype.card α : ℝ)) ^ u.length < 1) :
+    ∃ w : List α, w.length = m ∧ ∀ u ∈ S, ¬u <+: w := by
   have hD : (Fintype.card α : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  -- Only the words of length at most `m` can be prefixes of a word of length `m`, and for
-  -- them `D ^ (m - |u|) = D ^ m * (1 / D) ^ |u|`.
-  have key : ((∑ u ∈ S.filter (·.length ≤ m), Fintype.card α ^ (m - u.length) : ℕ) : ℝ) =
+  -- For a word `u` of length at most `m`, `D ^ (m - |u|) = D ^ m * (1 / D) ^ |u|`.
+  have key : ((∑ u ∈ S with u.length ≤ m, Fintype.card α ^ (m - u.length) : ℕ) : ℝ) =
       (Fintype.card α : ℝ) ^ m *
-        ∑ u ∈ S.filter (·.length ≤ m), (1 / (Fintype.card α : ℝ)) ^ u.length := by
+        ∑ u ∈ S with u.length ≤ m, (1 / (Fintype.card α : ℝ)) ^ u.length := by
     push_cast
     rw [mul_sum]
     exact sum_congr rfl fun u hu ↦ by
       rw [pow_sub₀ _ hD (mem_filter.1 hu).2, one_div_pow, one_div]
-  have hfilter : ∑ u ∈ S.filter (·.length ≤ m), (1 / (Fintype.card α : ℝ)) ^ u.length < 1 :=
-    (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ by positivity).trans_lt h
-  have hlt : ((∑ u ∈ S.filter (·.length ≤ m), Fintype.card α ^ (m - u.length) : ℕ) : ℝ) <
+  have hlt : ((∑ u ∈ S with u.length ≤ m, Fintype.card α ^ (m - u.length) : ℕ) : ℝ) <
       (Fintype.card α ^ m : ℕ) := by
     rw [key, Nat.cast_pow]
-    exact mul_lt_of_lt_one_right (by positivity) hfilter
-  obtain ⟨w, hw, hwS⟩ :=
-    List.exists_length_eq_forall_not_prefix_of_sum_lt_card_pow (by exact_mod_cast hlt)
-  exact ⟨w, hw, fun u hu hpre ↦ hwS u (mem_filter.2 ⟨hu, hpre.length_le.trans_eq hw⟩) hpre⟩
+    exact mul_lt_of_lt_one_right (by positivity) h
+  exact exists_length_eq_forall_not_prefix_of_sum_lt_card_pow (by exact_mod_cast hlt)
 
-/-- Lengths on a finite set `s` of indices with Kraft sum at most `1` are the lengths of words
-`c i`, `i ∈ s`, such that `c i` is a prefix of `c j` only for `i = j`. -/
-private theorem exists_length_eq_forall_prefix_imp_eq (ℓ : ι → ℕ) (s : Finset ι) :
+/-- Let `D` be the number of letters of the nonempty finite alphabet `α`. Lengths on a finite set
+`s` of indices with Kraft sum at most `1` are the lengths of words `c i`, `i ∈ s`, such that no
+`c i` is a prefix of an other `c j`. -/
+private theorem exists_length_eq_pairwise_not_prefix (ℓ : ι → ℕ) (s : Finset ι) :
     ∑ i ∈ s, (1 / (Fintype.card α : ℝ)) ^ ℓ i ≤ 1 →
       ∃ c : ι → List α, (∀ i ∈ s, (c i).length = ℓ i) ∧
-        ∀ i ∈ s, ∀ j ∈ s, c i <+: c j → i = j := by
+        (s : Set ι).Pairwise fun i j ↦ ¬c i <+: c j := by
   classical
   induction s using Finset.induction_on_max_value ℓ with
   | empty => exact fun _ ↦ ⟨fun _ ↦ [], by simp, by simp⟩
@@ -138,31 +160,32 @@ private theorem exists_length_eq_forall_prefix_imp_eq (ℓ : ι → ℕ) (s : Fi
     rw [sum_insert has] at hs
     have hpos : 0 < (1 / (Fintype.card α : ℝ)) ^ ℓ a := by positivity
     obtain ⟨c, hlen, hpre⟩ := ih (by linarith)
-    have hinj : Set.InjOn c s := fun i hi j hj hij ↦ hpre i hi j hj (by simp [hij])
-    have hsum : ∑ i ∈ s, (1 / (Fintype.card α : ℝ)) ^ (c i).length =
-        ∑ i ∈ s, (1 / (Fintype.card α : ℝ)) ^ ℓ i :=
-      sum_congr rfl fun i hi ↦ by rw [hlen i hi]
+    have hinj : Set.InjOn c s := fun i hi j hj hij ↦
+      by_contra fun hne ↦ hpre hi hj hne (hij ▸ List.prefix_refl (c i))
+    have hsum :
+        ∑ u ∈ s.image c with u.length ≤ ℓ a, (1 / (Fintype.card α : ℝ)) ^ u.length < 1 := by
+      refine (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ ?_).trans_lt ?_
+      · positivity
+      rw [sum_image hinj, sum_congr rfl fun i hi ↦ by rw [hlen i hi]]
+      linarith
     -- A new word `w` of the greatest length `ℓ a` with no prefix among the old words.
-    obtain ⟨w, hw, hwc⟩ := exists_length_eq_forall_not_prefix_of_sum_lt_one (S := s.image c)
-      (by rw [sum_image hinj, hsum]; linarith) (ℓ a)
-    have hc : ∀ k ∈ s, Function.update c a w k = c k :=
-      fun k hk ↦ Function.update_of_ne (ne_of_mem_of_not_mem hk has) _ _
-    refine ⟨Function.update c a w, fun i hi ↦ ?_, fun i hi j hj hij ↦ ?_⟩
-    · rcases mem_insert.1 hi with rfl | hi'
-      · rwa [Function.update_self]
-      · rw [hc i hi', hlen i hi']
-    rcases mem_insert.1 hi with rfl | hi' <;> rcases mem_insert.1 hj with rfl | hj'
-    · rfl
-    · -- `w` is a prefix of the shorter or equal word `c j`, so `c j` is a prefix of `w`.
-      rw [Function.update_self, hc j hj'] at hij
-      refine absurd (List.prefix_of_prefix_length_le (List.prefix_refl (c j)) hij ?_)
-        (hwc _ (mem_image_of_mem c hj'))
-      rw [hw, hlen j hj']
-      exact hmax j hj'
-    · rw [hc i hi', Function.update_self] at hij
-      exact absurd hij (hwc _ (mem_image_of_mem c hi'))
-    · rw [hc i hi', hc j hj'] at hij
-      exact hpre i hi' j hj' hij
+    obtain ⟨w, hw, hwc⟩ := exists_length_eq_forall_not_prefix_of_sum_lt_one (ℓ a) hsum
+    have has' : a ∉ (s : Set ι) := mem_coe.not.2 has
+    have hc : Set.EqOn (Function.update c a w) c s := (Set.eqOn_update_of_notMem has' w).symm
+    refine ⟨Function.update c a w, (forall_mem_insert _ _ _).2
+      ⟨by rwa [Function.update_self], fun i hi ↦ by rw [hc hi, hlen i hi]⟩, ?_⟩
+    rw [coe_insert, Set.pairwise_insert_of_notMem has']
+    refine ⟨fun i hi j hj hij ↦ ?_, fun j hj ↦ ?_⟩
+    · dsimp only
+      rw [hc hi, hc hj]
+      exact hpre hi hj hij
+    have hj' := mem_coe.1 hj
+    rw [hc hj, Function.update_self]
+    -- If `w` is a prefix of the shorter or equal word `c j`, then `c j` is a prefix of `w`.
+    refine ⟨fun hwj ↦ hwc _ (mem_image_of_mem c hj') (List.prefix_of_prefix_length_le
+      (List.prefix_refl (c j)) hwj ?_), hwc _ (mem_image_of_mem c hj')⟩
+    rw [hw, hlen j hj']
+    exact hmax j hj'
 
 /-- **The converse of Kraft's inequality.** Let `D` be the number of letters of the nonempty
 finite alphabet `α`. Lengths `ℓ : ι → ℕ` on a finite type with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the
@@ -170,8 +193,9 @@ lengths of a prefix code `c : ι → List α`. -/
 theorem exists_isPrefixCode_length_eq [Fintype ι] (ℓ : ι → ℕ)
     (h : ∑ i, (1 / (Fintype.card α : ℝ)) ^ ℓ i ≤ 1) :
     ∃ c : ι → List α, IsPrefixCode c ∧ ∀ i, (c i).length = ℓ i := by
-  obtain ⟨c, hlen, hpre⟩ := exists_length_eq_forall_prefix_imp_eq ℓ univ h
-  exact ⟨c, isPrefixCode_iff.2 fun i j ↦ hpre i (mem_univ i) j (mem_univ j),
-    fun i ↦ hlen i (mem_univ i)⟩
+  obtain ⟨c, hlen, hpre⟩ := exists_length_eq_pairwise_not_prefix ℓ univ h
+  refine ⟨c, isPrefixCode_iff.2 fun i j hij ↦ ?_, fun i ↦ hlen i (mem_univ i)⟩
+  by_contra hne
+  exact hpre (mem_coe.2 (mem_univ i)) (mem_coe.2 (mem_univ j)) hne hij
 
 end TauCeti
