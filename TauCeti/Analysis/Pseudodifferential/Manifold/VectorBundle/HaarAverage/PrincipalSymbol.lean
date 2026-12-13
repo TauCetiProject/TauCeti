@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -119,21 +119,6 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
   {Φ : ∀ (g : G) (x : M), F ((ρ g).symm x) →L[ℂ] F x}
   {Ψ : ∀ (g : G) (y : M), E y →L[ℂ] E ((ρ g).symm y)}
   {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-/-- On a compact manifold, there are finitely many trivializations `tᵢ` of a fibre bundle and
-smooth cutoffs `χᵢ` supported in their base sets with `∑ χᵢ² = 1`. -/
-private theorem exists_sum_sq_eq_one_trivialization [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-    [T2Space M] [CompactSpace M] (W₀ : Type*) [TopologicalSpace W₀] (F₀ : M → Type*)
-    [TopologicalSpace (TotalSpace W₀ F₀)] [∀ x, TopologicalSpace (F₀ x)] [FiberBundle W₀ F₀] :
-    ∃ (ι : Type u) (_ : Fintype ι) (t : ι → Trivialization W₀ (π W₀ F₀))
-      (_ : ∀ i, MemTrivializationAtlas (t i)) (χ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯),
-      (∀ i, tsupport (χ i) ⊆ (t i).baseSet) ∧ ∀ x, ∑ i, χ i x ^ 2 = 1 := by
-  obtain ⟨ι, _, c, χ, hχ, hχ1⟩ := isCompact_univ.exists_sum_sq_eq_one
-    𝓘(ℝ, CoordinateSpace n) (U := fun x ↦ (trivializationAt W₀ F₀ x).baseSet) fun x _ ↦
-      (trivializationAt W₀ F₀ x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt' x)
-  exact ⟨ι, inferInstance, fun i ↦ trivializationAt W₀ F₀ (c i), fun _ ↦ inferInstance, χ,
-    fun i ↦ (hχ i).2, fun x ↦ hχ1 x (mem_univ x)⟩
 
 /-! ### Smoothness of the weights -/
 
@@ -508,8 +493,15 @@ private theorem mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSp
                 ((ρ g).symm x))) (Ψ g x (s x))))) ∂ν := by
   -- Cut-off frames of `E` and `F` from square partitions of unity subordinate to the base sets of
   -- trivializations.
-  obtain ⟨ιE, _, tE, _, χE, hχE', hχE1'⟩ := exists_sum_sq_eq_one_trivialization (n := n) V E
-  obtain ⟨ιF, _, tF, _, χF, hχF', hχF1'⟩ := exists_sum_sq_eq_one_trivialization (n := n) W F
+  obtain ⟨ιE, _, cE, χE, hχE, hχE1⟩ :=
+    isCompact_univ.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) V E
+  obtain ⟨ιF, _, cF, χF, hχF, hχF1⟩ :=
+    isCompact_univ.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
+  set tE := fun a ↦ trivializationAt V E (cE a)
+  set tF := fun k ↦ trivializationAt W F (cF k)
+  have hχE' (a : ιE) : tsupport (χE a) ⊆ (tE a).baseSet := (hχE a).2
+  have hχF' (k : ιF) : tsupport (χF k) ⊆ (tF k).baseSet := (hχF k).2
+  simp only [mem_univ, forall_const] at hχE1 hχF1
   set bE := Module.finBasis ℂ V
   set bF := Module.finBasis ℂ W
   -- The reading of `Q` is the sum of the weighted Haar averages `A p q` of the scalar operators
@@ -522,11 +514,11 @@ private theorem mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSp
   have hc (p : ιF × Fin (Module.finrank ℂ W)) :=
     contMDiff_smul_continuousLinearMapAt_cutoffFrameSection hρ hΦ t' hχ ℓ (tF p.1) (hχF' p.1)
       (bF p.2)
-  have hD (q : ιE × Fin (Module.finrank ℂ V)) := contMDiff_inputWeight hχE' bE hχE1' hρ hΨ hσ s q
+  have hD (q : ιE × Fin (Module.finrank ℂ V)) := contMDiff_inputWeight hχE' bE hχE1 hρ hΨ hσ s q
   choose A hA hAeq using fun p q ↦
     exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator ν hρ
       (c := outputWeight Φ hχF' bF t' (χ := χ) ℓ p) (hc p) (hD q) (hB p q)
-  have heq := cutoffFrameCoeff_comp_comp_toSpanSingleton_eq_sum hχE' bE hχF' bF hχE1' hχF1' hσ hQ
+  have heq := cutoffFrameCoeff_comp_comp_toSpanSingleton_eq_sum hχE' bE hχF' bF hχE1 hχF1 hσ hQ
     s t' hχ ℓ hAeq
   refine ⟨heq ▸ sum_mem fun p _ ↦ sum_mem fun q _ ↦ hA p q, fun x ξ ↦ ?_⟩
   -- The principal symbol of each `A p q` is the weighted average of that of `B p q`.
@@ -534,8 +526,8 @@ private theorem mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSp
     integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral ν hρ
       (hc p) (hD q) (hB p q) (fun u y ↦ (hAeq p q u y).2) x ξ
   -- Recombined, the integrands are the readings of the moved principal symbols.
-  have hrec (g : G) := sum_sum_outputWeight_mul_mul_inputWeight (Φ := Φ) hχE' bE hχF' bF hχE1'
-    hχF1' hσ s t' (χ := χ) ℓ g x (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
+  have hrec (g : G) := sum_sum_outputWeight_mul_mul_inputWeight (Φ := Φ) hχE' bE hχF' bF hχE1
+    hχF1 hσ s t' (χ := χ) ℓ g x (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
       (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g) ((ρ g).symm x))))
   simp only [frameCoeff, classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton hP]
     at hσA
@@ -634,9 +626,8 @@ theorem sectionClassicalPrincipalSymbol_eq_measureReal_univ_smul_of_forall_eq
 
 /-- **Averaging changes an operator with invariant principal symbol only in lower order.** In the
 setting of `TauCeti.sectionClassicalPrincipalSymbol_eq_measureReal_univ_smul_of_forall_eq`, the
-average `Q` of `P` differs from `ν(G) P` by an operator of order `m - 1`. For a probability measure
-`ν`, averaging thus makes `P` equivariant without changing its principal symbol, and keeps it
-elliptic when `P` is. -/
+average `Q` of `P` differs from `ν(G) P` by an operator of order `m - 1`. In particular, for a
+probability measure `ν`, `Q` has the same principal symbol as `P`. -/
 theorem sub_smul_mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral
     (hinv : ∀ g x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (w : E x),
       Φ g x (sectionClassicalPrincipalSymbol m P ((ρ g).symm x)
