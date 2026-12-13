@@ -22,9 +22,10 @@ and remainder supported in `[0, n)` are unique as soon as the divisor is support
 with right-regular endpoint coefficients
 (`SkewMonoidAlgebra.eq_of_mul_add_eq_mul_add_of_isRightRegular`).
 Over a semiring, every nonzero operator with invertible leading coefficient is left-associate to
-such a divisor of degree `P.supportWidth`
+a monic operator supported in `[0, P.supportWidth]` with nonzero constant coefficient
 (`SkewMonoidAlgebra.exists_unit_mul_monic_of_isUnit_coeff_csSup`); over a division ring, this
-applies to every nonzero operator (`SkewMonoidAlgebra.exists_unit_mul_monic`).
+applies to every nonzero operator (`SkewMonoidAlgebra.exists_unit_mul_monic`), and its nonzero
+constant coefficient is invertible.
 -/
 
 open Multiplicative
