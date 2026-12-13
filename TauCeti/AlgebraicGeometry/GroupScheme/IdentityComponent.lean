@@ -15,7 +15,6 @@ public import Mathlib.GroupTheory.Index
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
 # The identity component of a group scheme
@@ -244,8 +243,7 @@ def identityComponentPoints : Subgroup (𝟙_ (Over (Spec (.of k))) ⟶ G.X) :=
 identity component. -/
 theorem mem_identityComponentPoints_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
     p ∈ G.identityComponentPoints ↔ ∃ q, q ≫ G.identityComponentι.hom.hom = p := by
-  rw [identityComponentPoints, MonoidHom.mem_range]
-  rfl
+  simp only [identityComponentPoints, MonoidHom.mem_range, IsMonHom.monoidHom_apply]
 
 /-- A rational point lies in `G.identityComponentPoints` if and only if its underlying point lies
 in the connected component of the identity point. -/
@@ -255,39 +253,27 @@ theorem mem_identityComponentPoints_iff_mem_connectedComponent
       Over.pointValue p ∈ connectedComponent (Over.pointValue η[G.X]) :=
   G.mem_identityComponentPoints_iff.trans G.exists_comp_identityComponentι_iff
 
-omit [LocallyOfFiniteType G.X.hom] in
-/-- The underlying point of a product of rational points is the image of the underlying point of
-the second factor under left translation by the first. -/
-private theorem pointValue_mul (p q : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
-    Over.pointValue (p * q) = (TauCeti.MonObj.mulLeft p).left (Over.pointValue q) := by
-  rw [← Over.pointValue_comp, TauCeti.MonObj.comp_mulLeft, toUnit_unit, Category.id_comp]
-
-omit [LocallyOfFiniteType G.X.hom] in
-private theorem pointValue_one :
-    Over.pointValue (1 : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) = Over.pointValue η[G.X] := by
-  rw [Hom.one_def, toUnit_unit, Category.id_comp]
-
 /-- Two rational points lie in the same connected component exactly when they lie in the same
 coset of the rational points of the identity component: left translation by a rational point is a
 homeomorphism of the underlying space. -/
 private theorem connectedComponent_pointValue_eq_iff (p q : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
     connectedComponent (Over.pointValue p) = connectedComponent (Over.pointValue q) ↔
       p⁻¹ * q ∈ G.identityComponentPoints := by
-  rw [mem_identityComponentPoints_iff_mem_connectedComponent, ← pointValue_one]
+  rw [mem_identityComponentPoints_iff_mem_connectedComponent, ← Over.pointValue_one]
   have hp : Over.pointValue (1 : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) =
       (TauCeti.MonObj.mulLeft p⁻¹).left (Over.pointValue p) := by
-    rw [← pointValue_mul, inv_mul_cancel]
+    rw [← Over.pointValue_mul, inv_mul_cancel]
   constructor
   · intro h
-    rw [hp, pointValue_mul]
+    rw [hp, Over.pointValue_mul]
     exact (TauCeti.MonObj.mulLeft p⁻¹).left.continuous.image_connectedComponent_subset _
       ⟨_, h ▸ mem_connectedComponent, rfl⟩
   · intro h
     have hq : Over.pointValue q = (TauCeti.MonObj.mulLeft p).left (Over.pointValue (p⁻¹ * q)) := by
-      rw [← pointValue_mul, mul_inv_cancel_left]
+      rw [← Over.pointValue_mul, mul_inv_cancel_left]
     have hp' : Over.pointValue p = (TauCeti.MonObj.mulLeft p).left
         (Over.pointValue (1 : 𝟙_ (Over (Spec (.of k))) ⟶ G.X)) := by
-      rw [← pointValue_mul, mul_one]
+      rw [← Over.pointValue_mul, mul_one]
     refine connectedComponent_eq (hp' ▸ ?_)
     exact hq ▸ (TauCeti.MonObj.mulLeft p).left.continuous.image_connectedComponent_subset _
       ⟨_, h, rfl⟩

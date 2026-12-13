@@ -21,6 +21,21 @@ rational points has finitely many connected components. Its identity component i
 variety, and the inclusion into the original variety is a closed immersion. Applied to the
 subgroup of prime-power torsion points, this supplies the abelian subvariety used in the
 dimension comparison in Milne, *Abelian Varieties* (2022), §12, in the lemma on torsion density.
+
+If moreover every point of the subgroup `H` is an `n`-th power of a point of `H` for every
+`n > 0`, then every point of `H` factors through the identity component, since a divisible group
+has no proper subgroup of finite index. Hence the Zariski closure of `H` is connected: it is the
+image of the identity component, and `H` is dense exactly when the identity component has the
+dimension of the original variety.
+
+## Main results
+
+* `AbelianVariety.exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι`: for such `H`,
+  every point of `H` factors through the identity component of its closure.
+* `AbelianVariety.range_pointSubgroupClosureIdentityComponentι_of_forall_exists_pow_eq`: for
+  such `H`, the closure of `H` is the image of the identity component.
+* `AbelianVariety.dense_iff_dim_pointSubgroupClosureIdentityComponent_eq`: for such `H`, `H` is
+  dense exactly when the identity component has the dimension of the original variety.
 -/
 
 public section
@@ -156,9 +171,14 @@ theorem exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι
     refine (closureGroup A H).mem_identityComponentPoints_of_forall_exists_pow_eq fun n hn ↦ ?_
     obtain ⟨y, hy, hyx⟩ := hH _ hx n hn
     obtain ⟨r, rfl⟩ := hlift y hy
-    exact ⟨r, (cancel_mono i).1 ((map_pow (IsMonHom.monoidHom i _) r n).trans hyx)⟩
+    refine ⟨r, (cancel_mono i).1 ?_⟩
+    simpa only [IsMonHom.monoidHom_apply] using (map_pow (IsMonHom.monoidHom i _) r n).trans hyx
   obtain ⟨r, rfl⟩ := (closureGroup A H).mem_identityComponentPoints_iff.1 hq
-  exact ⟨r, by rw [toOverHom_pointSubgroupClosureIdentityComponentι]; rfl⟩
+  -- The comparison isomorphism is `Iso.refl`, so its underlying morphism is the identity.
+  exact ⟨r, by
+    simp only [toOverHom_pointSubgroupClosureIdentityComponentι,
+      pointSubgroupClosureIdentityComponentIso, Iso.refl_hom, Grp.id', Mon.id_hom']
+    exact congrArg (r ≫ ·) (Category.id_comp _)⟩
 
 /-- Let `H` be a subgroup of rational points of `A` in which every point is an `n`-th power of a
 point of `H` for every `n > 0`. Then the Zariski closure of `H` is connected: it is the image of

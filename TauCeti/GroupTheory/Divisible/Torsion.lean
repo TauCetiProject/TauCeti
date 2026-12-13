@@ -23,9 +23,46 @@ group. This allows all natural indices, including zero and composite indices.
 * `TauCeti.AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul`: surjectivity
   at the prime divisors of `p` suffices for divisibility of the `p`-primary component.
 * `TauCeti.AddCommGroup.isDivisible_primaryComponent`: every primary component is divisible.
+* `TauCeti.exists_mem_pow_eq_of_forall_prime`: in a monoid, if every element of a set has an
+  `r`-th root in the set for every prime `r`, then it has an `m`-th root in the set for every
+  `m > 0`.
+* `TauCeti.exists_pow_pow_eq_of_coprime`: a torsion element `x` with `x ^ k = 1` is an `r`-th
+  power of a power of `x` when `r` is coprime to `k`.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- If every element of a set `S` in a monoid has an `r`-th root in `S` for every prime `r`, then
+every element of `S` has an `m`-th root in `S` for every `m > 0`. -/
+@[to_additive /-- If every element of a set `S` in an additive monoid is `r` times an element of
+`S` for every prime `r`, then every element of `S` is `m` times an element of `S` for every
+`m > 0`. -/]
+theorem exists_mem_pow_eq_of_forall_prime {G : Type*} [Monoid G] {S : Set G}
+    (hS : ∀ r : ℕ, r.Prime → ∀ x ∈ S, ∃ y ∈ S, y ^ r = x) {m : ℕ} (hm : 0 < m) :
+    ∀ x ∈ S, ∃ y ∈ S, y ^ m = x := by
+  induction m using Nat.recOnMul with
+  | zero => exact absurd hm (lt_irrefl 0)
+  | one => exact fun x hx ↦ ⟨x, hx, pow_one x⟩
+  | prime r hr => exact hS r hr
+  | mul a b ha hb =>
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := hb (Nat.pos_of_mul_pos_left hm) x hx
+    obtain ⟨z, hz, rfl⟩ := ha (Nat.pos_of_mul_pos_right hm) y hy
+    exact ⟨z, hz, pow_mul z a b⟩
+
+/-- A torsion element `x` of a monoid with `x ^ k = 1` is an `r`-th power of a power of `x` when
+`r` is coprime to `k`. -/
+@[to_additive /-- An element `x` of an additive monoid with `k • x = 0` is `r` times a multiple of
+`x` when `r` is coprime to `k`. -/]
+theorem exists_pow_pow_eq_of_coprime {G : Type*} [Monoid G] {x : G} {k r : ℕ}
+    (hx : x ^ k = 1) (hrk : r.Coprime k) : ∃ m : ℕ, (x ^ m) ^ r = x := by
+  obtain ⟨m, hm⟩ :=
+    exists_pow_eq_self_of_coprime (hrk.coprime_dvd_right (orderOf_dvd_of_pow_eq_one hx))
+  exact ⟨m, by rw [← pow_mul, mul_comm, pow_mul, hm]⟩
+
+end TauCeti
 
 namespace TauCeti.AddCommGroup
 

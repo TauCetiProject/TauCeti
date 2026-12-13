@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.Fibers.Finite
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.GroupTheory.Divisible.Torsion
 
 /-!
 # The closure of the torsion of an abelian variety is an abelian subvariety
@@ -51,29 +52,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 universe u
 
 variable {K : Type u} [Field K] (A : AbelianVariety K)
-
-/-- If every element of a set `S` in a monoid has an `r`-th root in `S` for every prime `r`, then
-every element of `S` has an `m`-th root in `S` for every `m > 0`. -/
-private theorem exists_mem_pow_eq_of_forall_prime {G : Type*} [Monoid G] {S : Set G}
-    (hS : ∀ r : ℕ, r.Prime → ∀ x ∈ S, ∃ y ∈ S, y ^ r = x) {m : ℕ} (hm : 0 < m) :
-    ∀ x ∈ S, ∃ y ∈ S, y ^ m = x := by
-  induction m using Nat.recOnMul with
-  | zero => exact absurd hm (lt_irrefl 0)
-  | one => exact fun x hx ↦ ⟨x, hx, pow_one x⟩
-  | prime r hr => exact hS r hr
-  | mul a b ha hb =>
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := hb (Nat.pos_of_mul_pos_left hm) x hx
-    obtain ⟨z, hz, rfl⟩ := ha (Nat.pos_of_mul_pos_right hm) y hy
-    exact ⟨z, hz, pow_mul z a b⟩
-
-/-- A torsion element `x` of a monoid with `x ^ k = 1` is an `r`-th power of a power of `x` when
-`r` is coprime to `k`. -/
-private theorem exists_pow_pow_eq_of_coprime {G : Type*} [Monoid G] {x : G} {k r : ℕ}
-    (hx : x ^ k = 1) (hrk : r.Coprime k) : ∃ m : ℕ, (x ^ m) ^ r = x := by
-  obtain ⟨m, hm⟩ :=
-    exists_pow_eq_self_of_coprime (hrk.coprime_dvd_right (orderOf_dvd_of_pow_eq_one hx))
-  exact ⟨m, by rw [← pow_mul, mul_comm, pow_mul, hm]⟩
 
 /-- Over an algebraically closed field, every rational point of an abelian variety is an `n`-th
 power of a rational point when `n` is nonzero in the field, since `[n]` is then an isogeny and

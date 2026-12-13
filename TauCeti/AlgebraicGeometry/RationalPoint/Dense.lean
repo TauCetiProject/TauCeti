@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 /-!
@@ -16,7 +17,9 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 Over a field, the product of two dense sets of rational points is dense in the scheme fibre
 product. This allows a closed condition on a scheme product to be tested on pairs from the
 two dense sets. The underlying point of a rational point `p : 𝟙_ (Over (Spec K)) ⟶ X` is
-`Over.pointValue p`.
+`Over.pointValue p`. When `X` is a monoid object, the underlying point of a product `p * q` of
+rational points is the image of the underlying point of `q` under left multiplication by `p`, and
+the underlying point of `1` is that of the unit `η`.
 
 ## References
 
@@ -26,6 +29,7 @@ two dense sets. The underlying point of a rational point `p : 𝟙_ (Over (Spec 
 public section
 
 open AlgebraicGeometry CategoryTheory MonoidalCategory CartesianMonoidalCategory
+open scoped MonObj
 
 namespace CategoryTheory.Over
 
@@ -44,6 +48,18 @@ noncomputable abbrev pointValue {X : Over (Spec (.of K))} (p : 𝟙_ (Over (Spec
 theorem pointValue_comp {X Y : Over (Spec (.of K))} (p : 𝟙_ (Over (Spec (.of K))) ⟶ X)
     (f : X ⟶ Y) : pointValue (p ≫ f) = f.left (pointValue p) :=
   (rfl)
+
+/-- The underlying point of a product of rational points of a monoid object is the image of the
+underlying point of the second factor under left multiplication by the first. -/
+theorem pointValue_mul {X : Over (Spec (.of K))} [MonObj X] (p q : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
+    pointValue (p * q) = (TauCeti.MonObj.mulLeft p).left (pointValue q) := by
+  rw [← pointValue_comp, TauCeti.MonObj.comp_mulLeft, toUnit_unit, Category.id_comp]
+
+/-- The underlying point of the rational point `1` of a monoid object is that of its unit. -/
+@[simp]
+theorem pointValue_one {X : Over (Spec (.of K))} [MonObj X] :
+    pointValue (1 : 𝟙_ (Over (Spec (.of K))) ⟶ X) = pointValue η[X] := by
+  rw [Hom.one_def, toUnit_unit, Category.id_comp]
 
 /-- The points obtained by pairing two dense sets of rational points are dense in the fibre
 product of schemes over a field. -/
