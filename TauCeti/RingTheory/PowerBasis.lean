@@ -42,16 +42,16 @@ public section
 
 open Polynomial in
 /-- If `x` is a root of a monic polynomial `p`, every polynomial expression in `x` is a combination
-of the powers `x ^ i` with `i < p.natDegree`. This is Mathlib's `IsIntegral.mem_span_pow` for any
-monic polynomial killing `x` instead of the minimal polynomial, over any commutative ring. -/
-theorem Polynomial.Monic.aeval_mem_span_pow {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+of the powers `x ^ i` with `i < p.natDegree`. This is the membership form of Mathlib's
+`Submodule.span_range_natDegree_eq_adjoin`, indexed by `Fin p.natDegree`. -/
+theorem Polynomial.Monic.aeval_mem_span_pow {R S : Type*} [CommRing R] [Semiring S] [Algebra R S]
     {p : R[X]} (hp : p.Monic) {x : S} (hx : aeval x p = 0) (f : R[X]) :
     aeval x f ∈ Submodule.span R (Set.range fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · rw [Subsingleton.elim f 0, map_zero]
-    exact zero_mem _
-  refine PowerBasis.mem_span_pow'.2 ⟨f %ₘ p, ?_, (aeval_modByMonic_eq_self_of_root hx).symm⟩
-  exact (degree_modByMonic_lt f hp).trans_le degree_le_natDegree
+  classical
+  have h : aeval x f ∈ Subalgebra.toSubmodule (Algebra.adjoin R {x}) :=
+    aeval_mem_adjoin_singleton R x
+  rwa [← Submodule.span_range_natDegree_eq_adjoin hp hx, Finset.coe_image, Finset.coe_range,
+    ← Fin.range_val, ← Set.range_comp] at h
 
 /-- **An algebra with a power basis retracts onto its scalars**: the coordinate along
 `pb.gen ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. -/

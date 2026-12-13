@@ -569,8 +569,8 @@ theorem homologyδ'_mem_span (hp : p.Monic) (hpν : aeval (D.νSq i) p = 0) (k :
 of degree `n`, then `Z(I) = ⋂_{j < 2 n} ker δⱼ` in degree `i`. -/
 theorem reducedCycles_eq_iInf_fin (hp : p.Monic) (hpν : aeval (D.νSq i) p = 0) :
     D.reducedCycles i = ⨅ j : Fin (2 * p.natDegree), LinearMap.ker (D.homologyδ j i) := by
-  refine le_antisymm (le_iInf fun j ↦ iInf_le _ (j : ℕ)) fun x hx ↦
-    D.mem_reducedCycles_iff.2 fun k ↦ ?_
+  refine le_antisymm (le_iInf fun j x hx ↦ by simpa using D.mem_reducedCycles_iff.1 hx j)
+    fun x hx ↦ D.mem_reducedCycles_iff.2 fun k ↦ ?_
   have hle : Submodule.span R (Set.range fun j : Fin (2 * p.natDegree) ↦ D.homologyδ j i) ≤
       LinearMap.ker (LinearMap.applyₗ (R := R) x) := by
     rw [Submodule.span_le, Set.range_subset_iff]
