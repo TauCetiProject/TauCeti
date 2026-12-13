@@ -113,6 +113,6 @@ theorem contentIdeal_C_mul {R : Type*} [CommSemiring R] (a : R) (p : R[X]) :
   have hle : p.contentIdeal ≤ Submodule.comap (LinearMap.mulLeft R a) (C a * p).contentIdeal :=
     contentIdeal_le_iff.2 fun n => by
       simpa [coeff_C_mul] using coeff_mem_contentIdeal (C a * p) n
-  exact hle hx
+  simpa only [Submodule.mem_comap, LinearMap.mulLeft_apply] using hle hx
 
 end Polynomial
