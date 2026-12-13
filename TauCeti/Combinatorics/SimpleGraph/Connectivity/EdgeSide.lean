@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Fintype.Card
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Data.Finset.Laminar
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.DeleteEdges
 import TauCeti.Data.Sym.Sym2
 
 /-!
@@ -67,23 +68,12 @@ end Walk
 `u` or from `v`. -/
 theorem Reachable.reachable_deleteEdges_or_reachable_deleteEdges (h : G.Reachable u x) :
     (G.deleteEdges {s(u, v)}).Reachable u x ∨ (G.deleteEdges {s(u, v)}).Reachable v x := by
-  obtain ⟨p⟩ := h
-  suffices key : ∀ {y z : V}, G.Walk y z →
-      ((G.deleteEdges {s(u, v)}).Reachable u y ∨ (G.deleteEdges {s(u, v)}).Reachable v y) →
-      (G.deleteEdges {s(u, v)}).Reachable u z ∨ (G.deleteEdges {s(u, v)}).Reachable v z from
-    key p (.inl .rfl)
-  intro y z q
-  induction q with
-  | nil => exact id
-  | @cons a b _ hab _ ih =>
-    refine fun ha ↦ ih ?_
-    by_cases he : s(a, b) = s(u, v)
-    · -- Crossing the deleted edge lands on one of its ends.
-      rcases Sym2.eq_iff.mp he with ⟨-, rfl⟩ | ⟨-, rfl⟩
-      · exact .inr .rfl
-      · exact .inl .rfl
-    · have hab' := (deleteEdges_adj.mpr ⟨hab, Set.notMem_singleton_iff.mpr he⟩).reachable
-      exact ha.imp (·.trans hab') (·.trans hab')
+  rcases h.reachable_deleteEdges_or_exists_reachable_deleteEdges (s := {s(u, v)}) with
+    h | ⟨_, rfl, y, hy, h⟩
+  · exact .inl h
+  · rcases Sym2.mem_iff.1 hy with rfl | rfl
+    · exact .inl h
+    · exact .inr h
 
 /-- **Exchanging a separating edge.** If `u` and `v` are joined in `G` but no longer once the edge
 `f` is deleted, then deleting `f` and adding the edge `uv` does not change which vertices are
