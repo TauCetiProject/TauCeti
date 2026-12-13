@@ -397,8 +397,8 @@ theorem exists_mem_forall_dist_chartFrameReading_lt
     (isClosed_tsupport (θ i)) (hGc i) hε
   choose ψ _ hψ1 hψO using fun i ↦ TestFunction.exists_cutoff_tsupport_subset
     (Ω := ⟨(c i).target, (c i).open_target⟩) (n := ⊤) (θ i).hasCompactSupport.isCompact
-    ((c i).isOpen_inter_preimage_symm ((T i).open_baseSet.inter (T' i).open_baseSet))
-    (fun y hy ↦ ⟨(θ i).tsupport_subset hy, hθT i (mem_image_of_mem _ hy)⟩) inter_subset_left
+    (((c i).isOpen_inter_preimage_symm ((T i).open_baseSet.inter (T' i).open_baseSet)).mem_nhdsSet.2
+      fun y hy ↦ ⟨(θ i).tsupport_subset hy, hθT i (mem_image_of_mem _ hy)⟩) (θ i).tsupport_subset
   have hψT (i : Fin N) : (c i).symm '' tsupport (ψ i) ⊆ (T i).baseSet :=
     image_subset_iff.2 fun y hy ↦ (hψO i hy).2.1
   set Q := fun i ↦ (c i).sectionChartQuantization (hc i) (T i) (T' i) (θ i) (ψ i)

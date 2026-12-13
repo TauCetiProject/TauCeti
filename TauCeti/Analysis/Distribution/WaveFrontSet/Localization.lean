@@ -488,7 +488,7 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone {T : 𝓓'(Ω, ℂ)} {x ξ : E}
   -- Near `x` every cutoff is a smooth multiple of `φ`.
   refine ⟨Function.support φ, φ.continuous.isOpen_support.mem_nhds hφx, Γ', hΓ'o, hξ', hcone',
     fun ψ hψ N ↦ ?_⟩
-  obtain ⟨g, hψg⟩ := exists_eq_mul_of_tsupport_subset_support hψ
+  obtain ⟨g, hψg⟩ := exists_eq_mul_of_tsupport_subset_support φ.contDiff hψ
   exact exists_one_add_norm_pow_mul_norm_localFourier_le_of_eq_mul g.contDiff.contDiffOn hψg hc hΓ'
     (hdecay N)
 
