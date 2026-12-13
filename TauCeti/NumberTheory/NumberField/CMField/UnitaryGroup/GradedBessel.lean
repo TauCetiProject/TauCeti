@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # The adelic Bessel group of a graded hermitian space
@@ -29,6 +30,8 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.continuous_infiniteGradedCoords`, `continuous_finiteGradedCoords`:
+  the coordinates are continuous; `isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,
   `TauCeti.FramedHermitianSpace.mem_besselRationalPoints_iff`: `x⁻¹ γ x ∈ R(𝔸)` exactly when
   `γ`, read in `Y`, lies in the Bessel group over `E`; so `R(E)` is the image of that group.
@@ -92,12 +95,25 @@ theorem coe_finiteGradedCoords (g : adelicUnitaryGroup E s) :
         GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).submatrix Y.indexEquiv.symm Y.indexEquiv.symm := by
   simp [finiteGradedCoords]
 
+/-- The infinite graded coordinates are continuous. -/
+theorem continuous_infiniteGradedCoords : Continuous (V.infiniteGradedCoords Y) := by
+  simp only [MonoidHom.continuous_iff_continuous_val_subgroup, coe_infiniteGradedCoords]; fun_prop
+
+/-- The finite graded coordinates are continuous. -/
+theorem continuous_finiteGradedCoords : Continuous (V.finiteGradedCoords Y) := by
+  simp only [MonoidHom.continuous_iff_continuous_val_subgroup, coe_finiteGradedCoords]; fun_prop
+
 /-- The **adelic Bessel group** `R(𝔸)` of the grading `Y`: the `g ∈ G(s)` whose rational
 coordinates `x g x⁻¹`, read in the grading, lie in the Bessel group of the graded Gram matrix at
 the infinite and at the finite places. -/
 def besselGroup : Subgroup (adelicUnitaryGroup E s) :=
   (gradedBesselGroup X m _).comap (V.infiniteGradedCoords Y) ⊓
     (gradedBesselGroup X m _).comap (V.finiteGradedCoords Y)
+
+/-- The adelic Bessel group `R(𝔸)` is closed in `G(s)`. -/
+theorem isClosed_besselGroup : IsClosed (V.besselGroup Y : Set (adelicUnitaryGroup E s)) :=
+  (isClosed_gradedBesselGroup.preimage (V.continuous_infiniteGradedCoords Y)).inter
+    (isClosed_gradedBesselGroup.preimage (V.continuous_finiteGradedCoords Y))
 
 /-- The **rational points** `R(E) = Γ_V ∩ R(𝔸)` of the adelic Bessel group. -/
 def besselRationalPoints : Subgroup (adelicUnitaryGroup E s) :=
