@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Retract
 import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Discrete
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Homotopy invariance of the fixed-point index of a part of the fixed set
@@ -35,19 +38,16 @@ each label is a homotopy invariant (`TauCeti.sum_fixedPointSign_eq_of_homotopy`,
 (`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`) only controls the sum over all labels.
 
 **The proof.** Write `i(t)` for the index of `H_t` on `O_t`; it is enough to show that `i` is
-locally constant on the connected interval. Near a time `t₀`, the tube lemma
-(`generalized_tube_lemma`) gives an open neighbourhood `u` of `t₀` and an open neighbourhood `V`
-of `K_{t₀}` with `u × V ⊆ O`. The times `t` at which `K_t` leaves `V` form the projection of the
-compact set `K ∩ ([0, 1] × Vᶜ)`, a closed set missing `t₀`. Near `t₀`, therefore, `V ⊆ O_t` and
-`K_t ⊆ V`, so excision (`ContinuousMap.retractFixedPointIndex_comp_inclusion`) computes `i(t)` on
-the fixed open set `V`. On `V` the maps `H_t` for `t` in a small interval about `t₀` are joined by
+locally constant on the connected interval. Near a time `t₀`, a tube lemma
+(`IsCompact.exists_isOpen_eventually_preimage_prodMk_subset`) gives an open set `V ⊆ X` with
+`K_t ⊆ V ⊆ O_t` for all `t` near `t₀`, so excision
+(`ContinuousMap.retractFixedPointIndex_comp_inclusion`) computes `i(t)` on the fixed open set
+`V`. On `V` the maps `H_t` for `t` in a small interval about `t₀` are joined by
 the restriction of `H` along the segment from `t₀` to `t`, whose fixed set is compact, so their
 indices agree by the homotopy invariance on `V`.
 
 ## Main results
 
-* `ContinuousMap.retractFixedPointIndex_comp_subtypeVal_eq_of_forall_mem_iff`: the index of the
-  restriction of a self-map to an open set depends only on the fixed points the open set contains.
 * `ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_isOpen`: homotopy invariance of the index
   on the slices of an open subset of `[0, 1] × X` whose fixed points form a compact set.
 * `ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_continuousOn`: homotopy invariance of the
@@ -67,60 +67,9 @@ namespace ContinuousMap
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- **The index of a restriction depends only on the fixed points it sees.** If the open sets `U`
-and `W` contain the same fixed points of the self-map `f`, the restrictions of `f` to `U` and to
-`W` have the same fixed-point index. -/
-theorem retractFixedPointIndex_comp_subtypeVal_eq_of_forall_mem_iff (f : C(X, X))
-    {U W : Opens X} (h : ∀ x, f x = x → (x ∈ U ↔ x ∈ W)) :
-    (f.comp U.subtypeVal).retractFixedPointIndex =
-      (f.comp W.subtypeVal).retractFixedPointIndex := by
-  rw [← retractFixedPointIndex_comp_inclusion (inf_le_left : U ⊓ W ≤ U) _
-      fun x hx ↦ ⟨x.property, (h x hx).1 x.property⟩,
-    ← retractFixedPointIndex_comp_inclusion (inf_le_right : U ⊓ W ≤ W) _
-      fun x hx ↦ ⟨(h x hx).2 x.property, x.property⟩]
-  -- Both sides are `f` restricted to `U ⊓ W`, through the inclusions into `U` and into `W`.
-  rfl
-
 /-- The slice `{x | (t, x) ∈ O}` of an open subset `O` of `[0, 1] × X` at a time `t`. -/
 private def sliceOpens {O : Set (I × X)} (hO : IsOpen O) (t : I) : Opens X :=
   ⟨Prod.mk t ⁻¹' O, hO.preimage (continuous_const.prodMk continuous_id)⟩
-
-/-- The convex combinations of `t₀` and `t` stay in every ball about `t₀` that contains `t`. -/
-private theorem dist_convexComb_le (t₀ t s : I) : dist (Icc.convexComb t₀ t s) t₀ ≤ dist t t₀ := by
-  rw [Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq, Icc.coe_convexComb,
-    show (1 - (s : ℝ)) * t₀ + s * t - t₀ = s * (t - t₀) by ring, abs_mul,
-    abs_of_nonneg s.property.1]
-  exact mul_le_of_le_one_left (abs_nonneg _) s.property.2
-
-/-- **A product neighbourhood of a compact set over a small interval of times.** Let `K` be a
-compact subset of an open set `O ⊆ [0, 1] × X`. Every time `t₀` has a ball about it and an open set
-`V ⊆ X` such that, at every time `t` of the ball, `V` lies in the slice `{x | (t, x) ∈ O}` and
-contains the slice `{x | (t, x) ∈ K}`. -/
-private theorem exists_opens_forall_mem_ball {O K : Set (I × X)} (hO : IsOpen O)
-    (hK : IsCompact K) (hKO : K ⊆ O) (t₀ : I) :
-    ∃ V : Opens X, ∃ ε > 0, ∀ t ∈ Metric.ball t₀ ε,
-      (∀ x ∈ V, (t, x) ∈ O) ∧ ∀ x, (t, x) ∈ K → x ∈ V := by
-  -- A product neighbourhood `u × V ⊆ O` of the slice of `K` at time `t₀`.
-  have hK₀ : IsCompact (Prod.snd '' (K ∩ {p | p.1 = t₀})) :=
-    (hK.inter_right (isClosed_eq continuous_fst continuous_const)).image continuous_snd
-  obtain ⟨u, V, hu, hV, ht₀u, hK₀V, huV⟩ :=
-    generalized_tube_lemma (isCompact_singleton (x := t₀)) hK₀ hO (by
-      rintro ⟨t, x⟩ ⟨ht, p, ⟨hpK, hp₁⟩, rfl⟩
-      rw [mem_singleton_iff] at ht
-      simp only at ht ⊢
-      rw [ht, ← hp₁]
-      exact hKO hpK)
-  -- The times at which a point of `K` lies outside `V` form a closed set missing `t₀`.
-  have hB : IsClosed (Prod.fst '' (K ∩ {p | p.2 ∉ V})) :=
-    ((hK.inter_right (hV.isClosed_compl.preimage continuous_snd)).image continuous_fst).isClosed
-  have ht₀B : t₀ ∉ Prod.fst '' (K ∩ {p | p.2 ∉ V}) := by
-    rintro ⟨p, ⟨hpK, hpV⟩, rfl⟩
-    exact hpV (hK₀V ⟨p, ⟨hpK, rfl⟩, rfl⟩)
-  obtain ⟨ε, hε, hεN⟩ := Metric.mem_nhds_iff.1
-    (Filter.inter_mem (hu.mem_nhds (ht₀u (mem_singleton t₀))) (hB.isOpen_compl.mem_nhds ht₀B))
-  refine ⟨⟨V, hV⟩, ε, hε, fun t ht ↦ ⟨fun x hx ↦ huV ⟨(hεN ht).1, hx⟩, fun x hx ↦ ?_⟩⟩
-  by_contra hxV
-  exact (hεN ht).2 ⟨(t, x), ⟨hx, hxV⟩, rfl⟩
 
 variable {F₀ F₁ : C(X, X)}
 
@@ -130,7 +79,7 @@ the times of a set `N`. If the segment from `t₀` to `t` lies in `N`, the restr
 along that segment has a compact fixed set. -/
 private theorem isCompact_setOf_apply_convexComb_eq [T2Space X] (H : F₀.Homotopy F₁)
     {O : Set (I × X)} (hK : IsCompact {p | p ∈ O ∧ H p = p.2}) {V : Opens X} {N : Set I}
-    (hN : ∀ s ∈ N, (∀ x ∈ V, (s, x) ∈ O) ∧ ∀ x, (s, x) ∈ {p | p ∈ O ∧ H p = p.2} → x ∈ V)
+    (hN : ∀ s ∈ N, Prod.mk s ⁻¹' {p | p ∈ O ∧ H p = p.2} ⊆ V ∧ (V : Set X) ⊆ Prod.mk s ⁻¹' O)
     {t₀ t : I} (hseg : ∀ s, Icc.convexComb t₀ t s ∈ N) :
     IsCompact {p : I × V | H (Icc.convexComb t₀ t p.1, p.2) = p.2} := by
   -- The embedding `I × V → I × X` carries the fixed set onto the closed set of the `(s, y)` with
@@ -143,10 +92,10 @@ private theorem isCompact_setOf_apply_convexComb_eq [T2Space X] (H : F₀.Homoto
   rw [he.isCompact_iff]
   convert hT using 1
   ext ⟨s, y⟩
-  refine ⟨?_, fun hy ↦ ⟨(s, ⟨y, (hN _ (hseg s)).2 y hy⟩), hy.2, rfl⟩⟩
+  refine ⟨?_, fun hy ↦ ⟨(s, ⟨y, (hN _ (hseg s)).1 hy⟩), hy.2, rfl⟩⟩
   rintro ⟨⟨s', x⟩, hx, hsx⟩
   obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hsx
-  exact ⟨(hN _ (hseg s')).1 x x.property, hx⟩
+  exact ⟨(hN _ (hseg s')).2 x.property, hx⟩
 
 /-- **Local constancy of the index along the slices.** Let the points of an open set
 `O ⊆ [0, 1] × X` fixed by the homotopy `H` form a compact set. Then the fixed-point index of
@@ -158,25 +107,30 @@ private theorem isLocallyConstant_retractFixedPointIndex_sliceOpens [T2Space X]
       ((H.curry t).comp (sliceOpens hO t).subtypeVal).retractFixedPointIndex := by
   rw [IsLocallyConstant.iff_eventually_eq]
   intro t₀
-  obtain ⟨V, ε, hε, hN⟩ := exists_opens_forall_mem_ball hO hK (fun p hp ↦ hp.1) t₀
+  obtain ⟨V, hV, hN⟩ :=
+    hK.exists_isOpen_eventually_preimage_prodMk_subset hO (fun p hp ↦ hp.1) t₀
+  obtain ⟨ε, hε, hεN⟩ := Metric.mem_nhds_iff.1 hN
   -- Near `t₀`, `V` lies in the slice of `O` and contains its fixed points: it computes the index.
   -- The restriction of `H (s, ·)` to the slice, further restricted to `V`, is `H (s, ·)` on `V`.
   have hexc (s : I) (hs : s ∈ Metric.ball t₀ ε) :
       ((H.curry s).comp (sliceOpens hO s).subtypeVal).retractFixedPointIndex =
-        ((H.curry s).comp V.subtypeVal).retractFixedPointIndex :=
-    (retractFixedPointIndex_comp_inclusion (V := V) (U := sliceOpens hO s)
-      (fun x hx ↦ (hN s hs).1 x hx) _ fun x hx ↦ (hN s hs).2 x ⟨x.property, by simpa using hx⟩).symm
+        ((H.curry s).comp (⟨V, hV⟩ : Opens X).subtypeVal).retractFixedPointIndex :=
+    (retractFixedPointIndex_comp_inclusion (V := ⟨V, hV⟩) (U := sliceOpens hO s)
+      (fun _ hx ↦ (hεN hs).2 hx) _ fun x hx ↦ (hεN hs).1 ⟨x.property, by simpa using hx⟩).symm
   filter_upwards [Metric.ball_mem_nhds t₀ hε] with t ht
   rw [hexc t ht, hexc t₀ (Metric.mem_ball_self hε)]
   -- On `V`, the maps at times `t₀` and `t` are joined by the restriction of `H` along the segment
   -- from `t₀` to `t`, which stays in the ball.
-  let G : ((H.curry t₀).comp V.subtypeVal).Homotopy ((H.curry t).comp V.subtypeVal) :=
+  let G : ((H.curry t₀).comp (⟨V, hV⟩ : Opens X).subtypeVal).Homotopy
+      ((H.curry t).comp (⟨V, hV⟩ : Opens X).subtypeVal) :=
     { toFun := fun p ↦ H (Icc.convexComb t₀ t p.1, p.2)
       continuous_toFun := by fun_prop
       map_zero_left := fun x ↦ by simp
       map_one_left := fun x ↦ by simp }
-  exact (retractFixedPointIndex_eq_of_homotopy G (isCompact_setOf_apply_convexComb_eq H hK hN
-    fun s ↦ (dist_convexComb_le t₀ t s).trans_lt ht)).symm
+  exact (retractFixedPointIndex_eq_of_homotopy G (isCompact_setOf_apply_convexComb_eq H hK
+    (fun s hs ↦ hεN hs) fun s ↦ (Icc.dist_convexComb_left t₀ t s).trans_lt
+      ((mul_le_of_le_one_left dist_nonneg s.property.2).trans_lt
+        (Metric.mem_ball'.1 ht)))).symm
 
 /-- **Homotopy invariance of the fixed-point index on a varying open set.** Let `H` be a homotopy
 from `F₀` to `F₁` among self-maps of a space `X`, and `O ⊆ [0, 1] × X` an open set whose points
@@ -219,22 +173,17 @@ theorem retractFixedPointIndex_eq_of_homotopy_of_continuousOn {G : Type*} [Topol
   by_cases hX : TauCeti.IsEuclideanNeighborhoodRetract X
   swap
   · simp only [retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hX]
-  set F := {p : I × X | H p = p.2}
-  -- The fixed points of the other labels form a closed set; `O` is its complement.
-  have hC : IsClosed (F ∩ ℓ ⁻¹' {g}ᶜ) :=
-    hℓ.preimage_isClosed_of_isClosed hF.isClosed (isClosed_discrete _)
-  have hK : IsCompact {p | p ∈ (F ∩ ℓ ⁻¹' {g}ᶜ)ᶜ ∧ H p = p.2} := by
+  -- Apply the varying-open-set form to the open set of points that are not fixed points of a
+  -- label other than `g`; its fixed points are those of label `g`, a closed part of the fixed set.
+  have hK : IsCompact {p | (H p = p.2 → ℓ p = g) ∧ H p = p.2} := by
     refine hF.of_isClosed_subset ?_ fun p hp ↦ hp.2
     convert hℓ.preimage_isClosed_of_isClosed hF.isClosed (isClosed_discrete {g}) using 1
     ext p
-    simp only [mem_ofPred_eq, mem_compl_iff, mem_inter_iff, mem_preimage, mem_singleton_iff,
-      not_and, not_not]
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff]
     exact ⟨fun ⟨h, hp⟩ ↦ ⟨hp, h hp⟩, fun ⟨hp, h⟩ ↦ ⟨fun _ ↦ h, hp⟩⟩
-  have hmem (t : I) (x : X) (hx : H (t, x) = x) :
-      (t, x) ∈ (F ∩ ℓ ⁻¹' {g}ᶜ)ᶜ ↔ ℓ (t, x) = g := by
-    simp [F, hx]
-  refine retractFixedPointIndex_eq_of_homotopy_of_isOpen H hC.isOpen_compl hK
-    (fun x hx ↦ (hU₀ x hx).trans (hmem 0 x (by simpa using hx)).symm)
-    (fun x hx ↦ (hU₁ x hx).trans (hmem 1 x (by simpa using hx)).symm)
+  refine retractFixedPointIndex_eq_of_homotopy_of_isOpen H
+    (hℓ.isOpen_setOf_mem_imp_eq hF.isClosed g) hK
+    (fun x hx ↦ (hU₀ x hx).trans (imp_iff_right (by simpa using hx)).symm)
+    (fun x hx ↦ (hU₁ x hx).trans (imp_iff_right (by simpa using hx)).symm)
 
 end ContinuousMap

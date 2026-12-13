@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Homotopy
 public import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
+import TauCeti.Topology.Discrete
 
 /-!
 # Signed counts of labelled fixed points along a homotopy
@@ -70,13 +71,11 @@ theorem sum_fixedPointSign_eq_of_homotopy {F₀ F₁ : C(M, M)} (Φ : F₀.Homot
     (h₀ : ∀ x ∈ s₀, IsNondegenerateFixedPt I F₀ x) (h₁ : ∀ x ∈ s₁, IsNondegenerateFixedPt I F₁ x) :
     ∑ x ∈ s₀, fixedPointSign I F₀ x = ∑ x ∈ s₁, fixedPointSign I F₁ x := by
   -- At time `t`, the points that are not fixed points of `Φ (t, ·)` of a label other than `g`.
-  have hC : IsClosed ({p : unitInterval × M | Φ p = p.2} ∩ ℓ ⁻¹' {g}ᶜ) :=
-    hℓ.preimage_isClosed_of_isClosed hF.isClosed (isClosed_discrete _)
   let U (t : unitInterval) : Opens M :=
-    ⟨(Prod.mk t ⁻¹' ({p : unitInterval × M | Φ p = p.2} ∩ ℓ ⁻¹' {g}ᶜ))ᶜ,
-      (hC.preimage (continuous_const.prodMk continuous_id)).isOpen_compl⟩
-  have hU (t : unitInterval) (x : M) (hx : Φ (t, x) = x) : x ∈ U t ↔ ℓ (t, x) = g := by
-    simp [U, hx]
+    ⟨{x | Φ (t, x) = x → ℓ (t, x) = g},
+      (hℓ.isOpen_setOf_mem_imp_eq hF.isClosed g).preimage (Continuous.prodMk_right t)⟩
+  have hU (t : unitInterval) (x : M) (hx : Φ (t, x) = x) : x ∈ U t ↔ ℓ (t, x) = g :=
+    imp_iff_right hx
   -- On `U t` the index of `Φ (t, ·)` is the signed count of the fixed points of label `g`.
   have hcount (F : C(M, M)) (t : unitInterval) (hFt : ∀ x, F x = Φ (t, x)) (s : Finset M)
       (hs : ∀ x, x ∈ s ↔ F x = x ∧ ℓ (t, x) = g) (h : ∀ x ∈ s, IsNondegenerateFixedPt I F x) :

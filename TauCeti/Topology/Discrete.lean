@@ -42,6 +42,10 @@ Similarly, a real family converging along a filter and eventually in the discret
 `c > 0`, is eventually constant
 (`Filter.Tendsto.exists_eventually_eq_mul_intCast`); this is how convergent integer-valued
 charges stabilize.
+
+A map into a discrete space continuous on a closed set `s` takes a given value `y` on an open
+neighbourhood of the points of `s` where it equals `y`: the points that are not in `s` with a value
+other than `y` form an open set (`ContinuousOn.isOpen_setOf_mem_imp_eq`).
 -/
 
 public section
@@ -146,3 +150,16 @@ theorem Tendsto.exists_eventually_eq_mul_intCast {X : Type*} {f : X → ℝ} {l 
   rw [hn, sub_eq_zero.1 (Int.abs_lt_one_iff.1 h2)]
 
 end Filter
+
+namespace ContinuousOn
+
+/-- Let `ℓ` be a map into a discrete space, continuous on a closed set `s`. The points that are not
+in `s` with a value other than `y`, that is, the `x` with `x ∈ s → ℓ x = y`, form an open set. -/
+theorem isOpen_setOf_mem_imp_eq {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [DiscreteTopology Y] {s : Set X} {ℓ : X → Y} (hℓ : ContinuousOn ℓ s) (hs : IsClosed s)
+    (y : Y) : IsOpen {x | x ∈ s → ℓ x = y} := by
+  convert (hℓ.preimage_isClosed_of_isClosed hs (isClosed_discrete {y}ᶜ)).isOpen_compl using 1
+  ext x
+  simp [imp_iff_not_or]
+
+end ContinuousOn
