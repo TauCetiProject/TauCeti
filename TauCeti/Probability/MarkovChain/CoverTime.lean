@@ -205,11 +205,13 @@ theorem meanHittingTime_le_meanCoverTime {A : Finset S} {y : S} (hy : y ∈ A) :
   exact lintegral_mono fun ω => ENat.toENNReal_mono (hittingAfter_le_coverTime hy ω)
 
 /-- From a fixed state `x`, covering `insert x A` takes as long as covering `A`. -/
-theorem meanCoverTime_dirac_insert_self [MeasurableSingletonClass S] [DecidableEq S] (x : S)
-    (A : Finset S) :
+@[simp] theorem meanCoverTime_dirac_insert_self [DecidableEq S] {x : S}
+    (hx : MeasurableSet ({x} : Set S)) (A : Finset S) :
     κ.meanCoverTime (Measure.dirac x) (insert x A) = κ.meanCoverTime (Measure.dirac x) A := by
   rw [meanCoverTime_def, meanCoverTime_def]
-  refine lintegral_congr_ae ((markovChainLaw_dirac_ae_apply_zero κ x).mono fun ω hω => ?_)
+  refine lintegral_congr_ae
+    ((markovChainLaw_dirac_ae_apply_zero_mem_iff (κ := κ) hx x).mono fun ω hω => ?_)
+  simp only [Set.mem_singleton_iff, iff_true] at hω
   have hx : Function.hittingAfter ω {x} 0 ≤ coverTime A ω :=
     (Function.hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω)).trans
       (by exact_mod_cast zero_le)
