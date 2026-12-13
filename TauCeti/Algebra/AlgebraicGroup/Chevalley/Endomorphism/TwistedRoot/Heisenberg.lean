@@ -45,9 +45,9 @@ the shape of the root groups of the unitary group `SU₃`.
 * `mul_structureConstant_eq_neg_of_map_ofAdd`: compatibility of `F` with the commutator formula
   forces `ε_γ N = -ε_α ε_β N`.
 * `map_heisenbergHom`: `F (Θ (x, y, z)) = Θ (ε_β φ(y), ε_α φ(x), ε_α ε_β (φ(x) φ(y) - φ(z)))`.
-* `heisenbergHom_mem_fixedSubgroup_iff`: if `N` is not a zero divisor in `A` and `α` and `β` have
-  positive degree for some additive degree map, `Θ (x, y, z)` is fixed by `F` if and only if
-  `x = ε_β φ(y)`, `y = ε_α φ(x)` and `z = ε_α ε_β (φ(x) φ(y) - φ(z))`.
+* `heisenbergHom_mem_fixedSubgroup_iff`: if `N` is not a zero divisor in `A`, `Θ (x, y, z)` is
+  fixed by `F` if and only if `x = ε_β φ(y)`, `y = ε_α φ(x)` and
+  `z = ε_α ε_β (φ(x) φ(y) - φ(z))`.
 * `heisenbergHom_scale_mem_fixedSubgroup_iff`: if moreover `ε_α ε_β = 1` and `φ` fixes `ε_α`, the
   element `Θ (x, ε_α y, ε_α z)` is fixed by `F` if and only if `(x, y, z)` lies in the unitary
   subgroup `TauCeti.HeisenbergGroup.unitarySubgroup φ` of the Heisenberg group, that is,
@@ -112,56 +112,46 @@ theorem map_heisenbergHom (a : HeisenbergGroup A) :
     F (D.heisenbergHom hγ hα hβ A a) = D.heisenbergHom hγ hα hβ A
       ⟨ε β * φ a.y, ε α * φ a.x, ε α * ε β * (φ a.x * φ a.y - φ a.z)⟩ := by
   have hsign := D.mul_structureConstant_eq_neg_of_map_ofAdd hF hγ hα hβ hρα hρβ hργ
-  have hx (s : A) : D.rootSubgroupPoints α A (ofAdd s) =
-      D.heisenbergHom hγ hα hβ A ⟨s, 0, 0⟩ := by simp [heisenbergHom_apply]
-  have hy (s : A) : D.rootSubgroupPoints β A (ofAdd s) =
-      D.heisenbergHom hγ hα hβ A ⟨0, s, 0⟩ := by simp [heisenbergHom_apply]
-  have hz (s : A) : D.rootSubgroupPoints γ A (ofAdd ((t.structureConstant ht α β : A) * s)) =
-      D.heisenbergHom hγ hα hβ A ⟨0, 0, s⟩ := by simp [heisenbergHom_apply]
   have hNz : ε γ * φ ((t.structureConstant ht α β : A) * a.z) =
       (t.structureConstant ht α β : A) * -(ε α * ε β * φ a.z) := by
     rw [map_mul, map_intCast]
     linear_combination φ a.z * hsign
-  rw [D.heisenbergHom_apply, map_mul, map_mul, hF, hF, hF, hρα, hρβ, hργ, hNz, hx, hy, hz,
-    ← map_mul, ← map_mul]
+  rw [D.heisenbergHom_apply, map_mul, map_mul, hF, hF, hF, hρα, hρβ, hργ, hNz,
+    ← D.heisenbergHom_mk_zero_zero hγ hα hβ, ← D.heisenbergHom_zero_mk_zero hγ hα hβ,
+    ← D.heisenbergHom_zero_zero_mk hγ hα hβ, ← map_mul, ← map_mul]
   congr 1
   ext <;> simp
   ring
 
 variable (hN : IsLeftRegular ((t.structureConstant ht α β : ℤ) : A))
-  (degree : (Fin t.rank → ℤ) →+ ℚ)
-  (hdα : 0 < degree ((t.simplyConnectedRootDatum ht).root α))
-  (hdβ : 0 < degree ((t.simplyConnectedRootDatum ht).root β))
-include hN hdα hdβ
+include hN
 
 /-- **Fixed points on the Heisenberg group of two exchanged roots.** Let
-`F (x_δ(u)) = x_{ρ δ}(ε_δ φ(u))` for all roots `δ`, and let `ρ` exchange the roots `α` and `β`, of
-positive degree, and fix their sum `γ`, where `2α + β` and `α + 2β` are not roots and the
-structure constant `N = N_{α,β}` is not a zero divisor. The element
-`x_β(y) * x_α(x) * x_γ(N z)` is fixed by `F` if and only if `x = ε_β φ(y)`, `y = ε_α φ(x)` and
-`z = ε_α ε_β (φ(x) φ(y) - φ(z))`. -/
+`F (x_δ(u)) = x_{ρ δ}(ε_δ φ(u))` for all roots `δ`, and let `ρ` exchange the roots `α` and `β` and
+fix their sum `γ`, where `2α + β` and `α + 2β` are not roots and the structure constant
+`N = N_{α,β}` is not a zero divisor. The element `x_β(y) * x_α(x) * x_γ(N z)` is fixed by `F` if
+and only if `x = ε_β φ(y)`, `y = ε_α φ(x)` and `z = ε_α ε_β (φ(x) φ(y) - φ(z))`. -/
 theorem heisenbergHom_mem_fixedSubgroup_iff {a : HeisenbergGroup A} :
     D.heisenbergHom hγ hα hβ A a ∈ fixedSubgroup F ↔
       a.x = ε β * φ a.y ∧ a.y = ε α * φ a.x ∧
         a.z = ε α * ε β * (φ a.x * φ a.y - φ a.z) := by
   rw [mem_fixedSubgroup, D.map_heisenbergHom hF hγ hα hβ hρα hρβ hργ,
-    (D.heisenbergHom_injective hγ hα hβ A hN degree hdα hdβ).eq_iff, HeisenbergGroup.ext_iff]
+    (D.heisenbergHom_injective hγ hα hβ A hN).eq_iff, HeisenbergGroup.ext_iff]
   simp only [eq_comm]
 
 variable (hφ : φ (ε α) = ε α) (hε : ε α * ε β = 1)
 include hφ hε
 
 /-- **The fixed points on the Heisenberg group of two exchanged roots form a unitary group.** Let
-`F (x_δ(u)) = x_{ρ δ}(ε_δ φ(u))` for all roots `δ`, and let `ρ` exchange the roots `α` and `β`, of
-positive degree, and fix their sum `γ`, where `2α + β` and `α + 2β` are not roots and the
-structure constant `N = N_{α,β}` is not a zero divisor. If `ε_α ε_β = 1` and `φ` fixes `ε_α`, the
-element `x_β(ε_α y) * x_α(x) * x_γ(N ε_α z)` is fixed by `F` if and only if `(x, y, z)` lies in
-the unitary subgroup of the Heisenberg group for `φ`: `y = φ(x)`, `x = φ(y)` and
-`z + φ(z) = x y`. -/
+`F (x_δ(u)) = x_{ρ δ}(ε_δ φ(u))` for all roots `δ`, and let `ρ` exchange the roots `α` and `β` and
+fix their sum `γ`, where `2α + β` and `α + 2β` are not roots and the structure constant
+`N = N_{α,β}` is not a zero divisor. If `ε_α ε_β = 1` and `φ` fixes `ε_α`, the element
+`x_β(ε_α y) * x_α(x) * x_γ(N ε_α z)` is fixed by `F` if and only if `(x, y, z)` lies in the
+unitary subgroup of the Heisenberg group for `φ`: `y = φ(x)`, `x = φ(y)` and `z + φ(z) = x y`. -/
 theorem heisenbergHom_scale_mem_fixedSubgroup_iff {a : HeisenbergGroup A} :
     D.heisenbergHom hγ hα hβ A (HeisenbergGroup.scale 1 (ε α) a) ∈ fixedSubgroup F ↔
       a ∈ HeisenbergGroup.unitarySubgroup φ := by
-  rw [D.heisenbergHom_mem_fixedSubgroup_iff hF hγ hα hβ hρα hρβ hργ hN degree hdα hdβ,
+  rw [D.heisenbergHom_mem_fixedSubgroup_iff hF hγ hα hβ hρα hρβ hργ hN,
     HeisenbergGroup.mem_unitarySubgroup_iff]
   simp only [HeisenbergGroup.scale_x, HeisenbergGroup.scale_y, HeisenbergGroup.scale_z, one_mul,
     map_mul, hφ]
@@ -181,19 +171,19 @@ theorem heisenbergHom_scale_mem_fixedSubgroup_iff {a : HeisenbergGroup A} :
 
 omit hN in
 /-- **The twisted root group of two exchanged roots whose sum is a root.** Let
-`F (x_δ(u)) = x_{ρ δ}(ε_δ φ(u))` for all roots `δ`, and let `ρ` exchange the roots `α` and `β`, of
-positive degree, and fix their sum `γ`, where `2α + β` and `α + 2β` are not roots and the
-structure constant `N = N_{α,β}` is invertible. If `ε_α ε_β = 1` and `φ` fixes `ε_α`, the
-`F`-fixed points of the subgroup generated by the root subgroups of `α`, `β` and `γ` are the
-elements `x_β(ε_α y) * x_α(x) * x_γ(N ε_α z)` with `y = φ(x)`, `x = φ(y)` and `z + φ(z) = x y`:
-the image of the unitary subgroup of the Heisenberg group for `φ`. -/
+`F (x_δ(u)) = x_{ρ δ}(ε_δ φ(u))` for all roots `δ`, and let `ρ` exchange the roots `α` and `β` and
+fix their sum `γ`, where `2α + β` and `α + 2β` are not roots and the structure constant
+`N = N_{α,β}` is invertible. If `ε_α ε_β = 1` and `φ` fixes `ε_α`, the `F`-fixed points of the
+subgroup generated by the root subgroups of `α`, `β` and `γ` are the elements
+`x_β(ε_α y) * x_α(x) * x_γ(N ε_α z)` with `y = φ(x)`, `x = φ(y)` and `z + φ(z) = x y`: the image
+of the unitary subgroup of the Heisenberg group for `φ`. -/
 theorem fixedSubgroup_inf_subsystemPoints_eq_map_unitarySubgroup
     (hN : IsUnit ((t.structureConstant ht α β : ℤ) : A)) :
     fixedSubgroup F ⊓ D.subsystemPoints {α, β, γ} A =
       (HeisenbergGroup.unitarySubgroup φ).map
         ((D.heisenbergHom hγ hα hβ A).comp (HeisenbergGroup.scale 1 (ε α))) := by
   have hiff {a : HeisenbergGroup A} := D.heisenbergHom_scale_mem_fixedSubgroup_iff hF hγ hα hβ
-    hρα hρβ hργ hN.isRegular.left degree hdα hdβ hφ hε (a := a)
+    hρα hρβ hργ hN.isRegular.left hφ hε (a := a)
   ext g
   rw [Subgroup.mem_inf, ← D.range_heisenbergHom hγ hα hβ A hN, Subgroup.mem_map]
   constructor

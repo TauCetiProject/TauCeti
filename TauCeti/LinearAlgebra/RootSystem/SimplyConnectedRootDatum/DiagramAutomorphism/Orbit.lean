@@ -11,10 +11,8 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDe
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.NonSimplyLaced
 import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.SimplyLaced
-import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.RootString
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SimplyLaced
 
 /-!
 # Orbits of roots under a diagram automorphism of the pinned datum
@@ -40,8 +38,8 @@ two roots of one orbit is a root. In the excluded case `²A₂ₙ` the orbits `{
 `α + ρ α` a root are exactly those with `⟨α, (ρ α)^∨⟩ ≠ 0`.
 
 The last section treats an orbit containing two roots `α` and `β` whose sum is a root. Then the
-type is `A₂ₙ` and `σ` is its chain reversal, an involution; neither `2α + β` nor `α + 2β` is a
-root; and the sum of two roots exchanged by `ρ` is fixed by `ρ`
+type is `A₂ₙ`, which is simply laced, and `σ` is its chain reversal, an involution; and the sum of
+two roots exchanged by `ρ` is fixed by `ρ`
 (`TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`). These are the classes
 `{α, ρ α, α + ρ α}` of type `A₂` of the twisted root system of type `²A₂ₙ`.
 
@@ -52,8 +50,6 @@ root; and the sum of two roots exchanged by `ρ` is fixed by `ρ`
 * `TauCeti.DynkinType.height_diagramRootPerm`,
   `TauCeti.DynkinType.weightDegree_root_eq_of_sameCycle`: the root permutation preserves heights,
   so the weight degree is constant on its orbits.
-* `TauCeti.DynkinType.exists_degree_pos_of_sameCycle`: some additive degree is positive on all
-  roots of an orbit.
 * `TauCeti.DynkinType.root_sub_root_notMem_range_root_of_sameCycle`,
   `TauCeti.DynkinType.root_add_root_ne_zero_of_sameCycle`: the difference of two roots of one
   orbit is not a root and their sum is not zero.
@@ -69,8 +65,6 @@ root; and the sum of two roots exchanged by `ρ` is fixed by `ρ`
   them is a root.
 * `TauCeti.DynkinType.isSimplyLaced_of_sameCycle_of_ne`: a diagram symmetry with a nontrivial
   orbit of roots belongs to a simply laced type.
-* `TauCeti.DynkinType.two_nsmul_root_add_root_notMem_range_root_of_sameCycle`: for distinct roots
-  `α` and `β` of one orbit, `2α + β` is not a root.
 * `TauCeti.DynkinType.exists_eq_A_even_of_sameCycle_of_pairing_ne_zero`,
   `TauCeti.DynkinType.sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root`: a diagram
   symmetry with two non-orthogonal roots in one orbit is the chain reversal of type `A₂ₙ`, an
@@ -130,21 +124,6 @@ theorem weightDegree_root_eq_of_sameCycle (hσ : σ ∈ t.diagramSymmetry) {α �
       t.weightDegree ht ((t.simplyConnectedRootDatum ht).root β) :=
   h.apply_eq_of_apply_eq (f := fun γ => t.weightDegree ht ((t.simplyConnectedRootDatum ht).root γ))
     (weightDegree_root_diagramRootPerm ht hσ)
-
-/-- **Some additive degree is positive on every root of an orbit of a diagram symmetry.** The
-roots of the orbit are all positive or all negative, so the weight degree or its negative is such
-a degree. -/
-theorem exists_degree_pos_of_sameCycle (hσ : σ ∈ t.diagramSymmetry) (α : Fin t.numRoots) :
-    ∃ degree : (Fin t.rank → ℤ) →+ ℚ, ∀ γ, (diagramRootPerm ht hσ).SameCycle α γ →
-      0 < degree ((t.simplyConnectedRootDatum ht).root γ) := by
-  rcases mem_posRoots_or_mem_negRoots (t.rationalRootSystem ht) (t.rationalBase ht) α
-    with hα | hα
-  · refine ⟨t.weightDegree ht, fun γ hγ => ?_⟩
-    rw [← weightDegree_root_eq_of_sameCycle ht hσ hγ]
-    exact t.weightDegree_root_pos ht hα
-  · refine ⟨-t.weightDegree ht, fun γ hγ => ?_⟩
-    rw [AddMonoidHom.neg_apply, neg_pos, ← weightDegree_root_eq_of_sameCycle ht hσ hγ]
-    exact t.weightDegree_root_neg ht hα
 
 /-! ## Sums and differences of two roots of one orbit -/
 
@@ -247,28 +226,6 @@ theorem root_add_root_notMem_range_root_of_sameCycle (hσ : σ ∈ t.diagramSymm
     (pairing_eq_zero_of_sameCycle ht hσ horth h)
 
 /-! ## Orbits containing two roots whose sum is a root -/
-
-/-- **Twice a root plus a different root of its orbit under a diagram symmetry is not a root.**
-A nontrivial orbit forces the type to be simply laced, where no root string has more than two
-roots. -/
-theorem two_nsmul_root_add_root_notMem_range_root_of_sameCycle (hσ : σ ∈ t.diagramSymmetry)
-    {α β : Fin t.numRoots} (h : (diagramRootPerm ht hσ).SameCycle α β) (hne : α ≠ β) :
-    2 • (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β ∉
-      Set.range (t.simplyConnectedRootDatum ht).root := by
-  have := isReduced_simplyConnectedRootDatum t ht
-  have hli := RootPairing.linearIndependent_root_of_sameCycle
-    (diagramAut_indexEquiv_mem_support ht hσ) (by rwa [diagramAut_indexEquiv]) hne
-  have hcomm := t.pairing_simplyConnectedRootDatum_comm ht
-    (isSimplyLaced_of_sameCycle_of_ne ht hσ h hne)
-  intro h2
-  rw [add_comm, RootPairing.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli] at h2
-  obtain ⟨γ, hγ⟩ :=
-    (RootPairing.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli (n := 1)).mpr (by lia)
-  rw [one_smul, add_comm] at hγ
-  refine RootPairing.root_add_notMem_of_root_eq_add hcomm hγ ?_
-  rw [hγ, ← add_assoc, ← two_nsmul, add_comm,
-    RootPairing.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli]
-  exact h2
 
 /-- **A diagram symmetry with two non-orthogonal roots in one orbit is the chain reversal of type
 `A₂ₙ`.** -/

@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Heisenberg
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.DiagramOrbit
+import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.DiagramAutomorphism.Root.Fixed
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SimplyLaced
 
 /-!
 # Twisted root groups of graph–field endomorphisms
@@ -246,7 +248,17 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
     fun β hβ γ hγ _ u v => (t.scChevalleyDatum ht).commute_rootSubgroup_of_sameCycle hσ horth
       (hβ.symm.trans hγ) A u.toAdd v.toAdd
   -- The roots of the orbit are all positive or all negative.
-  obtain ⟨degree, hdegree⟩ := exists_degree_pos_of_sameCycle ht hσ α
+  obtain ⟨degree, hdegree⟩ : ∃ degree : (Fin t.rank → ℤ) →+ ℚ,
+      ∀ γ, (t.diagramRootPerm ht hσ).SameCycle α γ →
+        0 < degree ((t.simplyConnectedRootDatum ht).root γ) := by
+    rcases mem_posRoots_or_mem_negRoots (t.rationalRootSystem ht) (t.rationalBase ht) α
+      with hα | hα
+    · refine ⟨t.weightDegree ht, fun γ hγ => ?_⟩
+      rw [← weightDegree_root_eq_of_sameCycle ht hσ hγ]
+      exact t.weightDegree_root_pos ht hα
+    · refine ⟨-t.weightDegree ht, fun γ hγ => ?_⟩
+      rw [AddMonoidHom.neg_apply, neg_pos, ← weightDegree_root_eq_of_sameCycle ht hσ hγ]
+      exact t.weightDegree_root_neg ht hα
   rw [t.mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff ht hσ hcomm degree
     hdegree φ]
   simp only [← Int.cast_prod, ← Units.coe_prod,
@@ -306,13 +318,23 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
             (ofAdd ((t.structureConstant ht α (t.diagramRootPerm ht hσ α) : A) *
               (((t.chevalleyDiagramSign ht hσ α : ℤ) : A) * a.z))) = g := by
   have := t.isReduced_simplyConnectedRootDatum ht
-  -- The roots `α` and `ρ α` are distinct, and no root string through them has three roots.
+  -- The roots `α` and `ρ α` are distinct, so the type is simply laced and neither `α + γ` nor
+  -- `ρ α + γ` is a root.
   have hcyc : (t.diagramRootPerm ht hσ).SameCycle α (t.diagramRootPerm ht hσ α) := ⟨1, by simp⟩
   have hne : α ≠ t.diagramRootPerm ht hσ α := ((RootPairing.IsReduced.linearIndependent_iff _).mp
     ((t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' ⟨γ, hγ⟩)).1
-  have hα := two_nsmul_root_add_root_notMem_range_root_of_sameCycle ht hσ hcyc hne
-  have hβ := two_nsmul_root_add_root_notMem_range_root_of_sameCycle ht hσ hcyc.symm hne.symm
-  rw [add_comm] at hβ
+  have hcomm := t.pairing_simplyConnectedRootDatum_comm ht
+    (isSimplyLaced_of_sameCycle_of_ne ht hσ hcyc hne)
+  have hα : 2 • (t.simplyConnectedRootDatum ht).root α +
+      (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
+        Set.range (t.simplyConnectedRootDatum ht).root := by
+    rw [two_nsmul, add_assoc, ← hγ]
+    exact RootPairing.root_add_notMem_of_root_eq_add hcomm hγ
+  have hβ : (t.simplyConnectedRootDatum ht).root α +
+      2 • (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
+        Set.range (t.simplyConnectedRootDatum ht).root := by
+    rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
+    exact RootPairing.root_add_notMem_of_root_eq_add hcomm (hγ.trans (add_comm _ _))
   -- The symmetry `σ` is an involution, so `ρ` exchanges `α` and `ρ α` and fixes their sum.
   have hsq := sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root ht hσ hcyc ⟨γ, hγ⟩
   have hρ : t.diagramRootPerm ht hσ (t.diagramRootPerm ht hσ α) = α := by
@@ -329,12 +351,10 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
     rw [RootPairing.chainBotCoeff_eq_zero_iff.mpr
       (.inr (root_sub_root_notMem_range_root_of_sameCycle ht hσ hcyc.symm))] at h
     rcases h with h | h <;> simp [h]
-  obtain ⟨degree, hdegree⟩ := exists_degree_pos_of_sameCycle ht hσ α
   rw [(t.scChevalleyDatum ht).fixedSubgroup_inf_subsystemPoints_eq_map_unitarySubgroup
     (ε := fun δ => ((t.chevalleyDiagramSign ht hσ δ : ℤ) : A))
     (fun δ u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ δ u) hγ hα hβ rfl hρ
-    (diagramRootPerm_eq_self_of_root_eq_add ht hσ hγ rfl hρ) degree
-    (hdegree α (Equiv.Perm.SameCycle.refl _ α)) (hdegree _ hcyc) (map_intCast φ _) hε hN,
+    (diagramRootPerm_eq_self_of_root_eq_add ht hσ hγ rfl hρ) (map_intCast φ _) hε hN,
     Subgroup.mem_map]
   simp only [MonoidHom.comp_apply, ChevalleyDatum.heisenbergHom_apply, HeisenbergGroup.scale_x,
     HeisenbergGroup.scale_y, HeisenbergGroup.scale_z, one_mul]
