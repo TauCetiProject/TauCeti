@@ -58,11 +58,9 @@ theorem complexEuclideanRealLinearIsometryEquiv_apply_complexRealIndexEquiv {n :
     (v : EuclideanSpace ℂ (Fin n)) (j : Fin n) (a : Fin 2) :
     complexEuclideanRealLinearIsometryEquiv n v (complexRealIndexEquiv n (j, a)) =
       Complex.basisOneI.repr (v j) a := by
-  let e := (Equiv.sigmaEquivProd (Fin n) (Fin 2)).trans (complexRealIndexEquiv n)
-  have h : e.symm (complexRealIndexEquiv n (j, a)) = ⟨j, a⟩ := e.symm_apply_apply ⟨j, a⟩
   simp only [complexEuclideanRealLinearIsometryEquiv, LinearIsometryEquiv.trans_apply,
-    LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
-  rw [h]
+    LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply,
+    Equiv.symm_trans_apply, Equiv.symm_apply_apply, Equiv.sigmaEquivProd_symm_apply]
   simpa only [WithLp.toLp_ofLp, Complex.orthonormalBasisOneI_repr_apply,
     Complex.coe_basisOneI_repr] using
     (Pi.orthonormalBasis_repr (fun _ : Fin n ↦ Complex.orthonormalBasisOneI) v.ofLp ⟨j, a⟩)
@@ -78,8 +76,8 @@ theorem complexEuclideanRealLinearIsometryEquiv_apply {n : ℕ}
         (Fin.cast (Nat.mul_comm 2 n) k).modNat := by
   have hk : complexRealIndexEquiv n
       ((Fin.cast (Nat.mul_comm 2 n) k).divNat, (Fin.cast (Nat.mul_comm 2 n) k).modNat) = k := by
-    rw [complexRealIndexEquiv_apply]
-    exact (finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))).apply_symm_apply k
+    rw [complexRealIndexEquiv_apply, ← finProdFinEquiv_symm_apply, Equiv.apply_symm_apply,
+      Fin.cast_cast, Fin.cast_eq_self]
   conv_lhs => rw [← hk]
   rw [complexEuclideanRealLinearIsometryEquiv_apply_complexRealIndexEquiv]
   simp

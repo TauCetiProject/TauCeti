@@ -309,6 +309,7 @@ theorem complexCoords_two_apply (b : OrthonormalBasis (Fin 4) ℝ V) (v : V) :
         inner ℝ (b 2) v + inner ℝ (b 3) v * Complex.I] := by
   ext i : 1
   rw [complexCoords_apply]
+  -- After rewriting the indices, `rfl` computes the pairs (0, 1) and (2, 3) in `Fin 4`.
   fin_cases i <;> rw [TauCeti.complexRealIndexEquiv_apply_zero,
     TauCeti.complexRealIndexEquiv_apply_one] <;> rfl
 
@@ -327,6 +328,7 @@ theorem complexCoords_two_symm_apply (b : OrthonormalBasis (Fin 4) ℝ V) (z : F
       (z 0).re • b 0 + (z 0).im • b 1 + (z 1).re • b 2 + (z 1).im • b 3 := by
   rw [complexCoords_symm_apply, Fin.sum_univ_two, ← add_assoc]
   simp only [TauCeti.complexRealIndexEquiv_apply_zero, TauCeti.complexRealIndexEquiv_apply_one]
+  -- At j = 0 and j = 1, `2 * j` and `2 * j + 1` reduce to the four `Fin 4` numerals.
   rfl
 
 /-- The complex coordinates are natural under linear isometries: those of `f v` in the frame
