@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -114,13 +115,10 @@ theorem hankelRank_le_card_and_eq_iff (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) 
     rw [hankelRank_def, hH]
     exact Submodule.finrank_mono (LinearMap.range_comp_le_range T E)
   refine ⟨hle.trans hEcard, ⟨fun heq ↦ ?_, fun hli ↦ ?_⟩⟩
-  · -- Equality forces `E` to have full rank, hence to be injective.
-    have h := LinearMap.finrank_range_add_finrank_ker E
+  · -- Equality forces the span of the evaluations, the range of `E`, to have dimension `|s|`.
     have h1 : finrank ℝ (LinearMap.range E) = s.card := le_antisymm hEcard (heq ▸ hle)
-    rw [h1, finrank_fintype_fun_eq_card, Fintype.card_coe] at h
-    have hker : finrank ℝ (LinearMap.ker E) = 0 := by omega
-    exact linearIndependent_iff_injective_fintypeLinearCombination.2
-      (LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hker))
+    rw [Fintype.range_linearCombination] at h1
+    exact linearIndependent_iff_card_eq_finrank_span.2 (by rw [Fintype.card_coe]; exact h1.symm)
   · have hinj : Function.Injective E :=
       linearIndependent_iff_injective_fintypeLinearCombination.1 hli
     -- Nonzero weights keep the evaluations independent, so `T` is onto.
