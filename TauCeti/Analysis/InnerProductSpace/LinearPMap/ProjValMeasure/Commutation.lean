@@ -33,7 +33,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 pairs of their spectral projections commute. Real resolvent points are allowed. -/
 theorem commute_resolvent_iff_forall_commute_spectralPVM_proj
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) {z w : ℂ}
-    (hz : z ∈ A.resolventSet) (hw : w ∈ B.resolventSet) :
+    (hz : z ∈ A.continuousResolventSet) (hw : w ∈ B.continuousResolventSet) :
     Commute (A.resolvent z) (B.resolvent w) ↔
       ∀ E hE F hF, Commute ((A.spectralPVM hA).proj E hE)
         ((B.spectralPVM hB).proj F hF) := by

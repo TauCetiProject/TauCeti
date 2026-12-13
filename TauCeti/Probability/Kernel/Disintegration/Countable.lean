@@ -197,7 +197,7 @@ private theorem exists_isCondKernel_pair_ne :
         = Measure.dirac ((true, true) : Bool × Bool) := by
     intro κ _ hκ
     ext s hs
-    rw [hfst, Measure.dirac_compProd_apply hs, hκ,
+    rw [hfst, Measure.dirac_compProd_apply s, hκ,
       Measure.dirac_apply' _ (hs.preimage measurable_prodMk_left),
       Measure.dirac_apply' _ hs]
     rfl
