@@ -88,7 +88,11 @@ theorem weilMultiplier_eq_mul_of_blocks {n₁ n₂ : Type*} [Fintype n₁] [Deci
     W.weilMultiplier g = W.weilMultiplier g₁ * W.weilMultiplier g₂ := by
   obtain rfl : s = Sum.elim s₁ s₂ ∘ e.symm := by
     rw [← hs, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
-  rw [show g = _ from Subtype.ext hg, weilMultiplier_reindexEquiv, weilMultiplier_sumHom]
+  -- `hg` only equates the underlying pairs of matrices; rewriting `g` itself needs the
+  -- equality in the subgroup `G(s)`, where `weilMultiplier` is defined.
+  have hg' : g = adelicUnitaryGroup.reindexEquiv E e (Sum.elim s₁ s₂)
+      (adelicUnitaryGroup.sumHom E s₁ s₂ (g₁, g₂)) := Subtype.ext hg
+  rw [hg', weilMultiplier_reindexEquiv, weilMultiplier_sumHom]
 
 end WeilData
 
