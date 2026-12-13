@@ -18,6 +18,11 @@ An interval integral against the Fourier kernel gives the transform of a functio
 extended by zero outside a closed interval. Pairing opposite frequencies gives
 an interval integral against a cosine. The transform of the indicator of `[α, β]` itself is
 `(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)` (`TauCeti.fourier_indicator_Icc_one`).
+
+For a spectrum supported on `[a, b]` with `a < b`, `TauCeti.fourierInv_div_eq_smul_fourierCoeffOn`
+identifies the sample at `n / (b - a)` with the interval coefficient at `-n` times `b - a`.
+For a square-integrable spectrum, `TauCeti.hasSum_norm_sq_fourierInv_div` gives Parseval on this
+grid: the sample energy equals the interval width times the energy of the spectrum.
 -/
 
 public section
@@ -37,17 +42,24 @@ gives the Fourier coefficients on that interval, with reversed index. -/
 theorem fourierInv_div_eq_smul_fourierCoeffOn {a b : ℝ} (hab : a < b) {G : ℝ → ℂ}
     (hs : ∀ x ∉ Icc a b, G x = 0) (n : ℤ) :
     𝓕⁻ G (n / (b - a)) = (b - a) • AddCircle.fourierCoeffOn hab G (-n) := by
-  rw [Real.fourierInv_eq', AddCircle.fourierCoeffOn_eq_integral, neg_neg, one_div,
-    smul_inv_smul₀ (sub_pos.mpr hab).ne', intervalIntegral.integral_of_le hab.le,
-    ← integral_Icc_eq_integral_Ioc, setIntegral_eq_integral_of_forall_compl_eq_zero]
-  · refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-    dsimp only
-    rw [AddCircle.fourier_coe_apply, Real.inner_apply]
-    congr 2
-    push_cast
-    ring
-  · intro x hx
-    rw [hs x hx, smul_zero]
+  let _ : Fact (0 < b - a) := ⟨sub_pos.mpr hab⟩
+  let F (x : ℝ) := AddCircle.fourier n (x : AddCircle (b - a)) • G x
+  have hF (x : ℝ) (hx : x ∉ Icc a b) : F x = 0 := by simp [F, hs x hx]
+  calc
+    _ = ∫ x, F x := by
+      rw [Real.fourierInv_eq']
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      dsimp only [F]
+      rw [AddCircle.fourier_coe_apply, Real.inner_apply]
+      congr 2
+      push_cast
+      ring
+    _ = ∫ x in a..b, F x := by
+      rw [intervalIntegral.integral_of_le hab.le, ← integral_Icc_eq_integral_Ioc,
+        setIntegral_eq_integral_of_forall_compl_eq_zero hF]
+    _ = _ := by
+      rw [AddCircle.fourierCoeffOn_eq_integral, neg_neg, one_div,
+        smul_inv_smul₀ (sub_pos.mpr hab).ne']
 
 /-- The sample energy at the reciprocal spacing of a frequency interval equals its width
 times the energy of the spectrum. For `b ≤ a` the spectrum vanishes almost everywhere

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.Fourier.Continuous
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
@@ -38,7 +38,6 @@ height, by a constant times the L1 norm of its derivative.
   there, then `∫ 𝓕⁻ f = 0`.
 * `TauCeti.integral_eq_zero_of_tendsto_eLpNorm_fourierInv_sub`: so does every `L¹` limit of such
   inverse transforms.
-* `TauCeti.intervalIntegral_exp_two_pi_mul_I_eq_sinc`: the sinc kernel of a symmetric band.
 * `MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral_sinc`: the finite-height
   Dirichlet-kernel formula, for arbitrary real truncation height.
 * `MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier`: pointwise norm
@@ -182,21 +181,6 @@ private theorem intervalIntegral_fourierInv_fourier_eq_integral_exp
         intervalIntegral_integral_swap (integrable_kernel_prod hf x T)
       _ = _ := by simp_rw [intervalIntegral.integral_smul_const]
   · simp [intervalIntegral, integral_of_not_completeSpace hE]
-
-/-- The integral of the Fourier exponential over the symmetric interval from `-T` to `T`
-is `2 * T` times a sinc function. The formula includes zero frequency and either orientation. -/
-theorem TauCeti.intervalIntegral_exp_two_pi_mul_I_eq_sinc (T u : ℝ) :
-    (∫ t in -T..T, Complex.exp (((2 * π * t * u : ℝ) : ℂ) * I)) =
-      (2 * T * Real.sinc (2 * π * T * u) : ℂ) := by
-  have phase (t : ℝ) : 2 * π * t * u = t * (2 * π * u) := by ring
-  simp_rw [phase]
-  by_cases h : 2 * π * u = 0
-  · simp [h]
-    ring
-  have hc : ((2 * π * u : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr h
-  rw [intervalIntegral.integral_comp_mul_right (fun t : ℝ ↦ Complex.exp ((t : ℂ) * I)) h,
-    neg_mul, integral_exp_mul_I_eq_sinc, Complex.real_smul, ofReal_inv, ofReal_mul T]
-  field_simp
 
 /-- The inverse Fourier integral over a finite symmetric frequency interval is convolution
 with the sinc kernel. The formula holds for every real truncation height, with the usual

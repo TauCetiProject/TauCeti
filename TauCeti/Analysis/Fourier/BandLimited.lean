@@ -13,7 +13,6 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Interval
-import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -27,7 +26,7 @@ of the points `n / (2 * B)`. The cardinal sine is normalized as `Real.sinc (π *
 ## Main results
 
 * `TauCeti.IsBandLimited.memLp_and_hasSum_norm_sq`: the sample energy is the sampling
-  rate times the signal energy. The sample-to-coefficient identity holds for any frequency interval.
+  rate times the signal energy.
 * `TauCeti.IsBandLimited.mul_integral_norm_sub_samplingSum_sq` and
   `TauCeti.IsBandLimited.norm_sub_samplingSum_sq_le`: the energy in the omitted samples
   gives the exact squared error in `L²` after scaling, and bounds the squared error
@@ -107,7 +106,7 @@ theorem memLp_and_hasSum_norm_sq (hf : IsBandLimited B f) :
   have he := (integrable_spectrum hG hs).coeFn_fourierInv_toLp hG
   have hnorm : (∫ t, ‖𝓕⁻ G t‖ ^ 2) = ∫ t, ‖G t‖ ^ 2 := by
     rw [← Lp.norm_sq_eq_integral_of_ae_eq he, ← hG.norm_toLp_sq]
-    exact congrArg (· ^ 2) ((Lp.fourierTransformₗᵢ ℝ ℂ).symm.norm_map (hG.toLp G))
+    rw [← Lp.norm_fourier_eq (𝓕⁻ (hG.toLp G)), FourierTransform.fourier_fourierInv_eq]
   refine ⟨(memLp_congr_ae he).mp (Lp.memLp _), ?_⟩
   rw [hnorm]
   simpa only [show B - -B = 2 * B by ring] using
@@ -136,7 +135,7 @@ theorem sub (hf : IsBandLimited B f) (hg : IsBandLimited B g) : IsBandLimited B 
   simpa only [sub_eq_add_neg, neg_one_smul] using hf.add (hg.smul (-1))
 
 /-- Translation multiplies the spectrum by a phase, preserving its band. -/
-theorem translate (hf : IsBandLimited B f) (a : ℝ) :
+theorem comp_add_right (hf : IsBandLimited B f) (a : ℝ) :
     IsBandLimited B (fun t => f (t + a)) := by
   obtain ⟨G, hG, hs, rfl⟩ := isBandLimited_iff.mp hf
   let p (x : ℝ) := Complex.exp ((↑(2 * π * (a * x)) : ℂ) * Complex.I)
@@ -158,7 +157,7 @@ theorem translate (hf : IsBandLimited B f) (a : ℝ) :
 its squared `L²` norm. -/
 theorem norm_sq_le (hf : IsBandLimited B f) (t : ℝ) :
     ‖f t‖ ^ 2 ≤ 2 * B * ∫ x, ‖f x‖ ^ 2 := by
-  have h := (hf.translate t).memLp_and_hasSum_norm_sq.2
+  have h := (hf.comp_add_right t).memLp_and_hasSum_norm_sq.2
   have h0 := h.summable.le_tsum (0 : ℤ) (fun i _ => sq_nonneg _)
   rw [h.tsum_eq, integral_add_right_eq_self (fun x => ‖f x‖ ^ 2) t] at h0
   simpa using h0
@@ -166,26 +165,17 @@ theorem norm_sq_le (hf : IsBandLimited B f) (t : ℝ) :
 /-- The cardinal sine kernel at critical spacing has spectrum constant on the band. -/
 theorem sinc (hB : 0 < B) :
     IsBandLimited B (fun t => (Real.sinc (π * (2 * B * t)) : ℂ)) := by
-  let c : ℂ := (2 * (B : ℂ))⁻¹
-  refine isBandLimited_iff.mpr ⟨(Icc (-B) B).indicator (fun _ => c),
-    memLp_indicator_const _ measurableSet_Icc.nullMeasurableSet c
-      (.inr measure_Icc_lt_top.ne), vanishes_off_band_iff.mpr (fun _ h => indicator_of_notMem h _),
-    ?_⟩
+  have hi : IsBandLimited B (𝓕⁻ ((Icc (-B) B).indicator (1 : ℝ → ℂ))) :=
+    fourierInv (memLp_indicator_const _ measurableSet_Icc.nullMeasurableSet (1 : ℂ)
+      (.inr measure_Icc_lt_top.ne)) (vanishes_off_band_iff.mpr fun _ hx =>
+        indicator_of_notMem hx _)
+  convert hi.smul ((2 * (B : ℂ))⁻¹) using 1
   funext t
-  rw [Real.fourierInv_eq']
-  have he (x : ℝ) : Complex.exp (↑(2 * π * inner ℝ x t) * Complex.I) •
-      (Icc (-B) B).indicator (fun _ => c) x =
-      (Icc (-B) B).indicator
-        (fun x => Complex.exp (↑(2 * π * x * t) * Complex.I) * c) x := by
-    rw [show 2 * π * inner ℝ x t = 2 * π * x * t by rw [Real.inner_apply]; ring]
-    by_cases hx : x ∈ Icc (-B) B <;> simp [hx]
-  simp_rw [he]
-  rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by linarith : -B ≤ B), intervalIntegral.integral_mul_const,
-    intervalIntegral_exp_two_pi_mul_I_eq_sinc, show π * (2 * B * t) = 2 * π * B * t by ring]
+  rw [Pi.smul_apply, smul_eq_mul, Real.fourierInv_eq_fourier_neg,
+    fourier_indicator_Icc_one (neg_le_self hB.le)]
+  have hw : B - -B = 2 * B := by ring
   have hBc : (B : ℂ) ≠ 0 := by exact_mod_cast hB.ne'
-  unfold c
-  field_simp
+  simp [hw, sub_neg_eq_add, ← two_mul, mul_assoc, Real.sinc_neg, hBc]
 
 end IsBandLimited
 
@@ -236,7 +226,7 @@ theorem isBandLimited_samplingSum (hB : 0 < B) (f : ℝ → ℂ) (S : Finset ℤ
   induction S using Finset.induction_on with
   | empty => simpa only [samplingSum_empty] using IsBandLimited.zero B
   | @insert n S hn ih =>
-    have h := ((IsBandLimited.sinc hB).translate (-(n / (2 * B)))).smul (f (n / (2 * B)))
+    have h := ((IsBandLimited.sinc hB).comp_add_right (-(n / (2 * B)))).smul (f (n / (2 * B)))
     have he (t : ℝ) : 2 * B * (t + -(n / (2 * B))) = 2 * B * t - n := by
       rw [mul_add, mul_neg, mul_div_cancel₀ _ (by positivity), sub_eq_add_neg]
     rw [samplingSum_insert B f hn]
@@ -358,12 +348,19 @@ private theorem fourier_modulated_kernel (hT : 0 < T) (φ : 𝓢(ℝ, ℂ)) (t �
     𝓕 (fun x : ℝ => 𝐞 ⟪x, T * ξ⟫ • φ (t - x * T)) y =
       T⁻¹ • 𝐞 ⟪t, ξ - y / T⟫ • 𝓕 (φ : ℝ → ℂ) (ξ - y / T) := by
   have he (x : ℝ) : t - x * T = (-T) • x - -t := by rw [smul_eq_mul]; ring
-  simp_rw [he]
-  rw [fourier_fourierChar_smul (fun x : ℝ => φ ((-T) • x - -t)),
-    fourier_comp_smul (fun x : ℝ => φ (x - -t)),
-    fourier_comp_sub_const (φ : ℝ → ℂ)]
-  rw [Module.finrank_self, pow_one, abs_neg, abs_of_pos hT, smul_eq_mul (-T)⁻¹,
-    show (-T)⁻¹ * (y - T * ξ) = ξ - y / T by field_simp; ring, inner_neg_left, neg_neg]
+  have hfreq : (-T)⁻¹ • (y - T * ξ) = ξ - y / T := by
+    rw [smul_eq_mul]
+    field_simp
+    ring
+  calc
+    _ = 𝓕 (fun x : ℝ => φ ((-T) • x - -t)) (y - T * ξ) := by
+      simp_rw [he]
+      exact fourier_fourierChar_smul (fun x : ℝ => φ ((-T) • x - -t)) _ _
+    _ = T⁻¹ • 𝓕 (fun x : ℝ => φ (x - -t)) (ξ - y / T) := by
+      rw [fourier_comp_smul (fun x : ℝ => φ (x - -t)), hfreq]
+      simp [abs_of_pos hT]
+    _ = _ := by
+      rw [fourier_comp_sub_const (φ : ℝ → ℂ), inner_neg_left, neg_neg]
 
 /-- Poisson summation for a single frequency: if the kernel passes `ξ` and rejects its
 nonzero aliases, its weighted translates reproduce the character of frequency `ξ`. -/
@@ -387,18 +384,20 @@ theorem tsum_fourierChar_smul_of_no_alias (hT : 0 ≤ T) (φ : 𝓢(ℝ, ℂ)) (
     rw [fourier_modulated_kernel hT, h0 n hn, smul_zero, smul_zero]
   have hsum : Summable fun n : ℤ => 𝓕 g n :=
     summable_of_ne_finset_zero (s := {0}) fun n hn => hz n (by simpa using hn)
-  have h := Real.tsum_eq_tsum_fourier_of_rpow_decay_of_summable hg one_lt_two
-    (hdec.trans (ψ.isBigO_cocompact_rpow (-2))) hsum 0
-  conv_rhs at h => rw [tsum_eq_single (0 : ℤ) (fun n hn => by rw [hz n hn, zero_mul])]
-  unfold g at h
-  rw [fourier_modulated_kernel hT] at h
+  have hzero : ∑' n : ℤ, g n = 𝓕 g 0 := by
+    have h := Real.tsum_eq_tsum_fourier_of_rpow_decay_of_summable hg one_lt_two
+      (hdec.trans (ψ.isBigO_cocompact_rpow (-2))) hsum 0
+    conv_rhs at h => rw [tsum_eq_single (0 : ℤ) (fun n hn => by rw [hz n hn, zero_mul])]
+    simpa only [zero_add, Int.cast_zero, AddCircle.fourier_zero, one_apply, mul_one] using h
+  have hpass : 𝓕 g 0 = T⁻¹ • (𝐞 ⟪t, ξ⟫ : ℂ) := by
+    unfold g
+    rw [fourier_modulated_kernel hT]
+    simp [h1, Circle.smul_def]
   have hh (n : ℤ) : ⟪ξ, (n : ℝ) * T⟫ = ⟪(n : ℝ), T * ξ⟫ := by
     rw [Real.inner_apply, Real.inner_apply]
     ring
-  simp_rw [hh]
-  simpa only [zero_add, Int.cast_zero, zero_div,
-    sub_zero, h1, Circle.smul_def, smul_eq_mul, mul_one, AddCircle.fourier_zero,
-    one_apply, real_inner_comm t ξ] using h
+  rw [hpass, real_inner_comm ξ t] at hzero
+  simpa only [g, hh] using hzero
 
 /-- A Schwartz kernel reconstructs the inverse transform if it passes every active
 frequency and rejects all its nonzero aliases. The support need not be an interval.
@@ -457,13 +456,13 @@ theorem IsBandLimited.hasSum_oversampling (hf : IsBandLimited B f)
     have hz := h0 0 (by rw [abs_zero]; exact sub_nonpos.mpr ((one_div_nonpos.mpr hn).trans hB.le))
     exact one_ne_zero ((h1 0 (by simpa using hB.le)).symm.trans hz)
   obtain ⟨G, _, hs, rfl⟩ := isBandLimited_iff.mp hf
-  have hB (ξ : ℝ) (hξ : G ξ ≠ 0) : |ξ| ≤ B := le_of_not_gt fun h => hξ (hs ξ h)
+  have hband (ξ : ℝ) (hξ : G ξ ≠ 0) : |ξ| ≤ B := le_of_not_gt fun h => hξ (hs ξ h)
   refine hasSum_fourierInv_of_no_alias hT.le φ
-    (fun ξ hξ => h1 ξ (hB ξ hξ)) (fun ξ hξ n hn => h0 _ ?_) t
+    (fun ξ hξ => h1 ξ (hband ξ hξ)) (fun ξ hξ n hn => h0 _ ?_) t
   rw [abs_sub_comm]
   apply le_trans _ (abs_sub_abs_le_abs_sub _ _)
   rw [abs_div, abs_of_pos hT]
   exact sub_le_sub (div_le_div_of_nonneg_right (by exact_mod_cast Int.one_le_abs hn) hT.le)
-    (hB ξ hξ)
+    (hband ξ hξ)
 
 end TauCeti
