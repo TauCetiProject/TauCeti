@@ -67,7 +67,8 @@ private def toMarcinkiewicz :
     exact eNorm_lt_top
 
 private theorem val_toMarcinkiewicz (u : WeakLp ℝ p μ) :
-    (toMarcinkiewicz u).val = toAEEqFun u := (rfl)
+    (toMarcinkiewicz u).val = toAEEqFun u := by
+  rw [toMarcinkiewicz, LinearMap.codRestrict_apply]
 
 private theorem bijective_toMarcinkiewicz (hp : 1 < p) :
     Function.Bijective (toMarcinkiewicz (μ := μ) (p := p)) := by
@@ -90,7 +91,10 @@ def linearIsometryEquivMarcinkiewicz (hp : 1 < p) :
 
 /-- The isometry retains the original a.e. representative. -/
 @[simp] theorem val_linearIsometryEquivMarcinkiewicz (hp : 1 < p) (u : WeakLp ℝ p μ) :
-    (linearIsometryEquivMarcinkiewicz hp u).val = toAEEqFun u := (rfl)
+    (linearIsometryEquivMarcinkiewicz hp u).val = toAEEqFun u := by
+  rw [← LinearIsometryEquiv.coe_toLinearEquiv]
+  unfold linearIsometryEquivMarcinkiewicz
+  rw [LinearEquiv.ofBijective_apply, val_toMarcinkiewicz]
 
 /-- The inverse isometry retains the original a.e. representative. -/
 @[simp] theorem toAEEqFun_linearIsometryEquivMarcinkiewicz_symm (hp : 1 < p)
