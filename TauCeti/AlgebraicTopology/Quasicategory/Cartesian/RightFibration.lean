@@ -45,24 +45,6 @@ instance RightFibration.cartesianFibration [RightFibration p] : CartesianFibrati
     obtain ⟨g, hg, hpg⟩ := Edge.exists_edge_of_hasLiftingProperty_horn₁₁ p y e.edge e.tgt_eq
     exact ⟨_, Edge.mk g rfl hg, Edge.isCartesian_of_rightFibration p _, hpg⟩
 
-/-- To lift the last one-dimensional horn it suffices to lift edges with prescribed target. -/
-lemma hasLiftingProperty_horn_one_one_of_exists_edge
-    (lift : ∀ (x : X _⦋0⦌) (e : S _⦋1⦌), S.δ 0 e = p.app _ x →
-      ∃ g : X _⦋1⦌, X.δ 0 g = x ∧ p.app _ g = e) :
-    HasLiftingProperty Λ[1, 1].ι p where
-  sq_hasLift {a b} sq := by
-    let x := yonedaEquiv (horn.ι 1 0 (by decide) ≫ a)
-    have hx : S.δ 0 (yonedaEquiv b) = p.app _ x := by
-      rw [← stdSimplex.yonedaEquiv_δ_comp, ← horn.ι_ι_assoc (n := 0) 1 0 (by decide), ← sq.w,
-        ← Category.assoc, yonedaEquiv_comp]
-    obtain ⟨g, hg, hpg⟩ := lift x _ hx
-    refine ⟨⟨{ l := yonedaEquiv.symm g, fac_left := ?_, fac_right := ?_ }⟩⟩
-    · have := horn.isIso_ι_one (1 : Fin 2) 0 (by decide)
-      rw [← cancel_epi (horn.ι 1 0 (by decide)), horn.ι_ι_assoc,
-        stdSimplex.δ_comp_yonedaEquiv_symm, hg]
-      exact yonedaEquiv.symm_apply_apply _
-    · rw [yonedaEquiv_symm_comp, hpg, Equiv.symm_apply_apply]
-
 /-- A right fibration is exactly a Cartesian fibration for which every edge is Cartesian. -/
 theorem rightFibration_iff_cartesianFibration_and_forall_isCartesian :
     RightFibration p ↔ CartesianFibration p ∧
@@ -74,7 +56,7 @@ theorem rightFibration_iff_cartesianFibration_and_forall_isCartesian :
   rcases (Fin.le_last i).eq_or_lt with rfl | hlast
   · rcases n with _ | _ | n
     · simp at hi
-    · refine hasLiftingProperty_horn_one_one_of_exists_edge p fun y e he ↦ ?_
+    · refine Edge.hasLiftingProperty_horn₁₁_of_exists_edge p fun y e he ↦ ?_
       obtain ⟨_, f, _, hf⟩ := CartesianFibration.exists_isCartesian_lift (p := p) (y := y)
         (Edge.mk e rfl he)
       exact ⟨f.edge, f.tgt_eq, hf⟩
@@ -85,30 +67,6 @@ theorem rightFibration_iff_cartesianFibration_and_forall_isCartesian :
       exact ⟨⟨{ l := l, fac_left := hl, fac_right := hlp }⟩⟩
   · exact mem_innerFibrations p _ (horn_ι_mem_innerHornInclusions hi hlast)
 
-/-- A map is a coCartesian fibration if and only if its opposite is a Cartesian fibration. -/
-theorem coCartesianFibration_iff_cartesianFibration_opFunctor_map :
-    CoCartesianFibration p ↔ CartesianFibration (opFunctor.map p) := by
-  constructor
-  · intro hp
-    refine { exists_isCartesian_lift := fun {y s} e ↦ ?_ }
-    let e' : Edge (p.app _ (X.opObjEquiv y)) (S.opObjEquiv s) := Edge.opEquiv.symm e
-    obtain ⟨x, f, hf, h⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) e'
-    refine ⟨_, Edge.opEquiv f, (Edge.isCoCartesian_iff_isCartesian_opEquiv f p).1 hf, ?_⟩
-    refine (Edge.opEquiv_map_edge f p).symm.trans ?_
-    rw [Edge.opEquiv_edge, h, show e'.edge = S.opObjEquiv e.edge from Edge.opEquiv_symm_edge _]
-    exact S.opObjEquiv.symm_apply_apply _
-  · intro hp
-    have := (innerFibration_opFunctor_map_iff p).1 hp.toInnerFibration
-    refine { exists_isCoCartesian_lift := fun {x t} e ↦ ?_ }
-    obtain ⟨y, f, hf, h⟩ := CartesianFibration.exists_isCartesian_lift
-      (p := opFunctor.map p) (y := X.opObjEquiv.symm x) (Edge.opEquiv e)
-    let g : Edge x (X.opObjEquiv y) := Edge.opEquiv.symm f
-    refine ⟨_, g, (Edge.isCoCartesian_iff_isCartesian_opEquiv g p).2 ?_, ?_⟩
-    · exact hf.of_edge_eq (congrArg Edge.edge
-        ((@Edge.opEquiv X x (X.opObjEquiv y)).apply_symm_apply f).symm)
-    · rw [Edge.map_edge, show g.edge = X.opObjEquiv f.edge from Edge.opEquiv_symm_edge _]
-      exact congrArg S.opObjEquiv (h.trans (Edge.opEquiv_edge e))
-
 /-- A left fibration is exactly a coCartesian fibration for which every edge is coCartesian. -/
 theorem leftFibration_iff_coCartesianFibration_and_forall_isCoCartesian :
     LeftFibration p ↔ CoCartesianFibration p ∧
@@ -118,8 +76,16 @@ theorem leftFibration_iff_coCartesianFibration_and_forall_isCoCartesian :
     coCartesianFibration_iff_cartesianFibration_opFunctor_map]
   refine and_congr_right fun _ ↦ ⟨fun h x y f ↦
     (Edge.isCoCartesian_iff_isCartesian_opEquiv f p).2 (h _), fun h x y f ↦ ?_⟩
-  let g : Edge (X.opObjEquiv y) (X.opObjEquiv x) := Edge.opEquiv.symm f
-  exact ((Edge.isCoCartesian_iff_isCartesian_opEquiv g p).1 (h g)).of_edge_eq
-    (congrArg Edge.edge ((@Edge.opEquiv X (X.opObjEquiv y) (X.opObjEquiv x)).apply_symm_apply f))
+  exact (Edge.isCoCartesian_opEquiv_symm_iff (x := X.opObjEquiv y)
+    (y := X.opObjEquiv x) f p).1 (h _)
+
+/-- A left fibration admits coCartesian lifts with prescribed source. -/
+instance LeftFibration.coCartesianFibration [LeftFibration p] : CoCartesianFibration p :=
+  ((leftFibration_iff_coCartesianFibration_and_forall_isCoCartesian p).1 inferInstance).1
+
+/-- Every edge of a left fibration is coCartesian. -/
+theorem Edge.isCoCartesian_of_leftFibration [LeftFibration p] {x y : X _⦋0⦌}
+    (f : Edge x y) : f.IsCoCartesian p :=
+  ((leftFibration_iff_coCartesianFibration_and_forall_isCoCartesian p).1 inferInstance).2 f
 
 end SSet
