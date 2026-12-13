@@ -24,11 +24,11 @@ A first-order method is a *span method* (`IsSpanFirstOrder f x`) if each iterate
 
 Nesterov's chain quadratic on `ℝⁿ` (`chainQuadratic n k L`), with coordinates numbered from `0`,
 is `L/4 (½ [x₀² + ∑_{i < k-1} (xᵢ - xᵢ₊₁)² + x_{k-1}²] - x₀)`; coordinates are read by
-`chainCoord`, which returns `0` past the dimension. For `1 ≤ k ≤ n` it is smooth and convex with
-`L`-Lipschitz gradient, and it is minimized at `chainMinimizer n k`, whose coordinates decrease
-linearly from `k/(k + 1)` to `1/(k + 1)` and vanish from index `k` on. For `k ≤ p`, the chain
-quadratics of levels `p` and `k` agree on a vector that vanishes from coordinate `k` on.
-Its gradient at a vector supported in the first `i` coordinates is supported in the first
+`chainCoord`, which returns `0` past the dimension. For `1 ≤ k ≤ n` and `L ≥ 0` it is smooth and
+convex with `L`-Lipschitz gradient, and it is minimized at `chainMinimizer n k`, whose
+coordinates decrease linearly from `k/(k + 1)` to `1/(k + 1)` and vanish from index `k` on. For
+`k ≤ p`, the chain quadratics of levels `p` and `k` agree on a vector that vanishes from coordinate
+`k` on. Its gradient at a vector supported in the first `i` coordinates is supported in the first
 `i + 1` coordinates, so a span method started at `0` reaches at most one
 new coordinate per step. These are the ingredients of the lower complexity bounds for smooth
 convex optimization.
@@ -45,8 +45,8 @@ The proofs write the chain quadratic as the least-squares objective
   `x 0, …, x (k - 1)`.
 * `TauCeti.chainCoord x i`: the `i`-th coordinate of `x`, and `0` past the dimension.
 * `TauCeti.chainQuadratic n k L`: Nesterov's chain quadratic.
-* `TauCeti.chainMinimizer n k`: its minimizer, with coordinates `1 - (i + 1)/(k + 1)` for
-  `i < k`.
+* `TauCeti.chainMinimizer n k`: the vector with coordinates `1 - (i + 1)/(k + 1)` for `i < k`
+  and `0` after, a minimizer of `chainQuadratic n k L` for `1 ≤ k ≤ n` and `L ≥ 0`.
 
 ## Main results
 
@@ -134,8 +134,8 @@ theorem chainQuadratic_def (n k : ℕ) (L : ℝ) (x : EuclideanSpace ℝ (Fin n)
     chainCoord x 0) :=
   (rfl)
 
-/-- The minimizer of the chain quadratic: coordinates `1 - (i + 1)/(k + 1)` for `i < k` and `0`
-after. -/
+/-- The vector with coordinates `1 - (i + 1)/(k + 1)` for `i < k` and `0` after; for `1 ≤ k ≤ n`
+it minimizes `chainQuadratic n k L` when `0 ≤ L` (`isMinOn_chainQuadratic_chainMinimizer`). -/
 def chainMinimizer (n k : ℕ) : EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 fun i ↦ if (i : ℕ) < k then 1 - ((i : ℕ) + 1 : ℝ) / (k + 1) else 0
 
@@ -425,7 +425,8 @@ private theorem norm_chainDiff_chainMinimizer_sub_sq {k : ℕ} (hkn : k ≤ n) :
 
 /-- For `1 ≤ k ≤ n` and `L ≥ 0`, `chainMinimizer n k` minimizes the chain quadratic. -/
 theorem isMinOn_chainQuadratic_chainMinimizer {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) {L : ℝ}
-    (hL : 0 ≤ L) : IsMinOn (chainQuadratic n k L) univ (chainMinimizer n k) := fun y _ ↦ by
+    (hL : 0 ≤ L) : IsMinOn (chainQuadratic n k L) univ (chainMinimizer n k) := by
+  refine isMinOn_univ_iff.2 fun y ↦ ?_
   set D := chainDiff n k
   have hy : D y - chainShift k = D (y - chainMinimizer n k) +
       (D (chainMinimizer n k) - chainShift k) := by
@@ -433,11 +434,13 @@ theorem isMinOn_chainQuadratic_chainMinimizer {k : ℕ} (hk : 1 ≤ k) (hkn : k 
     abel
   have h := norm_add_sq_real (D (y - chainMinimizer n k)) (D (chainMinimizer n k) - chainShift k)
   rw [inner_chainDiff_chainMinimizer_sub hkn, ← hy] at h
-  simp only [Set.mem_ofPred_eq, chainQuadratic_eq hk]
+  simp only [chainQuadratic_eq hk]
   have := sq_nonneg ‖D (y - chainMinimizer n k)‖
   nlinarith
 
-/-- For `k ≤ n`, the minimum value of the chain quadratic is `L/8 (-1 + 1/(k + 1))`. -/
+/-- For `k ≤ n`, the value of the chain quadratic at `chainMinimizer n k` is
+`L/8 (-1 + 1/(k + 1))`; for `1 ≤ k` and `0 ≤ L` this is its minimum
+(`isMinOn_chainQuadratic_chainMinimizer`). -/
 theorem chainQuadratic_chainMinimizer {k : ℕ} (hkn : k ≤ n) (L : ℝ) :
     chainQuadratic n k L (chainMinimizer n k) = L / 8 * (-1 + 1 / (k + 1)) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -520,6 +523,11 @@ private def chainSupport (n m : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin n)
   zero_mem' j _ := chainCoord_zero j
   smul_mem' c x hx j hj := by rw [chainCoord_smul, hx j hj, mul_zero]
 
+/-- Membership in `chainSupport n m`: the coordinates from `m` on vanish. -/
+private theorem mem_chainSupport {m : ℕ} {y : EuclideanSpace ℝ (Fin n)} :
+    y ∈ chainSupport n m ↔ ∀ j, m ≤ j → chainCoord y j = 0 :=
+  Iff.rfl
+
 /-- The gradient of a chain quadratic at a vector supported in the first `m` coordinates is
 supported in the first `m + 1` coordinates. -/
 private theorem gradient_chainQuadratic_mem_chainSupport (p : ℕ) (L : ℝ) {m : ℕ}
@@ -528,6 +536,7 @@ private theorem gradient_chainQuadratic_mem_chainSupport (p : ℕ) (L : ℝ) {m 
   wlog hp : 1 ≤ p generalizing p
   · obtain rfl : p = 0 := by omega
     exact chainQuadratic_zero n L ▸ this 1 le_rfl
+  rw [mem_chainSupport] at hy ⊢
   intro j hj
   rw [gradient_chainQuadratic hp, ← inner_chainBasis, real_inner_smul_left,
     ContinuousLinearMap.adjoint_inner_left, mul_eq_zero]
@@ -552,9 +561,10 @@ theorem chainCoord_eq_zero_of_isSpanFirstOrder {p : ℕ} {L : ℝ}
     {x : ℕ → EuclideanSpace ℝ (Fin n)} (hx0 : x 0 = 0)
     (hx : IsSpanFirstOrder (chainQuadratic n p L) x) {k i : ℕ} (hki : k ≤ i) :
     chainCoord (x k) i = 0 := by
-  refine hx.mem_of_gradient_mem (W := chainSupport n)
-    (fun a b hab y hy j hj ↦ hy j (hab.trans hj)) (fun j _ ↦ by rw [hx0, chainCoord_zero])
-    (fun _ _ ↦ gradient_chainQuadratic_mem_chainSupport p L) k i hki
+  refine mem_chainSupport.1 (hx.mem_of_gradient_mem (W := chainSupport n)
+    (fun a b hab y hy ↦ mem_chainSupport.2 fun j hj ↦ mem_chainSupport.1 hy j (hab.trans hj))
+    (mem_chainSupport.2 fun j _ ↦ by rw [hx0, chainCoord_zero])
+    (fun _ _ ↦ gradient_chainQuadratic_mem_chainSupport p L) k) i hki
 
 end Chain
 
