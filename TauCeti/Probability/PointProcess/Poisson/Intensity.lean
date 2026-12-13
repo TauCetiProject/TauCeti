@@ -34,7 +34,10 @@ the count is almost surely infinite. For `f` integrable against `Λ`, the integr
 ## References
 
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
-  Chapter 3, and Proposition 2.7 for the mean of `∫ f dN`.
+  Chapter 3.
+* G. Last and M. Penrose, *Lectures on the Poisson Process*, IMS Textbooks, Cambridge University
+  Press, 2017; authors' version of 21 August 2017 (open PDF on the authors' pages).
+  Proposition 2.7 (p. 13).
 * F. Baccelli, B. Błaszczyszyn and M. Karray, *Random Measures, Point Processes, and Stochastic
   Geometry*, manuscript, 2024, Definition 2.1.1, p. 29.
 -/
