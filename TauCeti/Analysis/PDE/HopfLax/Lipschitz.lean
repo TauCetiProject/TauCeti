@@ -74,12 +74,12 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {L g : E →
   {M s t h : ℝ}
 
 /-- For a Lipschitz datum, the infimum defining the Hopf–Lax value is bounded below at every point
-as soon as it is bounded below at one: translating `y` by `x₀ - x` changes `g y` by at most
-`K ‖x₀ - x‖`. -/
+as soon as it is bounded below at one. -/
 theorem _root_.LipschitzWith.bddBelow_range_hopfLax_penalty_of_bddBelow
     (hg : LipschitzWith K g) {x₀ : E}
     (h : BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x₀ - y)))) (x : E) :
     BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x - y))) := by
+  -- Translating the competitor keeps the Lagrangian fixed and changes only the datum.
   obtain ⟨m, hm⟩ := h
   refine ⟨m - K * ‖x₀ - x‖, ?_⟩
   rintro _ ⟨y, rfl⟩

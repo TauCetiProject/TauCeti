@@ -87,15 +87,14 @@ private theorem strongConcaveOn_neg_of_forall_sub_two_mul_add_le {T : Set ℝ} {
 
 /-- **Second differences characterize semiconcavity.** On a convex subset of a real normed space,
 a lower semicontinuous function is semiconcave with constant `C` if and only if
-`u (x + z) - 2 u x + u (x - z) ≤ C ‖z‖ ^ 2` whenever `x ± z` lie in the set. Both conditions
-concern one line at a time: on the line through `x` and `y`, the bound makes
-`t ↦ u (x + t (y - x))` semiconcave with constant `C ‖y - x‖ ^ 2`. -/
+`u (x + z) - 2 u x + u (x - z) ≤ C ‖z‖ ^ 2` whenever `x ± z` lie in the set. -/
 theorem strongConcaveOn_neg_iff_forall_sub_two_mul_add_le {C : ℝ} (hs : Convex ℝ s)
     (hu : LowerSemicontinuousOn u s) :
     StrongConcaveOn s (-C) u ↔
       ∀ x z, x + z ∈ s → x - z ∈ s → u (x + z) - 2 * u x + u (x - z) ≤ C * ‖z‖ ^ 2 := by
   refine ⟨fun h x z h₁ h₂ ↦ h.sub_two_mul_add_le h₁ h₂,
     fun h ↦ ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩⟩
+  -- On the line through the endpoints the second-difference constant is scaled by ‖y - x‖².
   set ℓ : ℝ →ᵃ[ℝ] E := AffineMap.lineMap x y with hℓ
   have hℓc : Continuous ℓ := by
     rw [hℓ]
@@ -118,11 +117,12 @@ theorem strongConcaveOn_neg_iff_forall_sub_two_mul_add_le {C : ℝ} (hs : Convex
     rw [hℓ, AffineMap.lineMap_apply_module]
   have hx₀ : (0 : ℝ) ∈ ℓ ⁻¹' s := by rwa [mem_preimage, e₀]
   have hy₁ : (1 : ℝ) ∈ ℓ ⁻¹' s := by rwa [mem_preimage, e₁]
-  have h' := (strongConcaveOn_neg_of_forall_sub_two_mul_add_le (hs.affine_preimage ℓ)
-    (hu.comp hℓc.continuousOn (mapsTo_preimage ℓ s)) hline).2 hx₀ hy₁ ha hb hab
-  simp only [Function.comp_apply, e₀, e₁, smul_eq_mul] at h' ⊢
-  norm_num at h'
-  rw [e] at h'
+  have h' : a * u x + b * u y + a * b * (-(C * ‖y - x‖ ^ 2) / 2) ≤ u (a • x + b • y) := by
+    simpa only [Function.comp_apply, e₀, e₁, smul_eq_mul, mul_zero, mul_one, zero_add, zero_sub,
+      norm_neg, norm_one, one_pow, e] using
+      (strongConcaveOn_neg_of_forall_sub_two_mul_add_le (hs.affine_preimage ℓ)
+        (hu.comp hℓc.continuousOn (mapsTo_preimage ℓ s)) hline).2 hx₀ hy₁ ha hb hab
+  simp only [smul_eq_mul]
   rw [norm_sub_rev x y]
   linear_combination h'
 

@@ -103,10 +103,8 @@ theorem _root_.UniformConcaveOn.hopfLax_of_lipschitzWith (hgc : UniformConcaveOn
   · exact hgc.hopfLax hb
   obtain ⟨x₀, h₀⟩ := not_forall.1 hb
   rw [hg.hopfLax_eq_zero_of_not_bddBelow h₀]
-  refine ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
-  simp only [Pi.zero_apply, smul_zero, zero_add]
-  exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg ha hb)
-    (hgc.apply_norm_sub_nonpos_of_lipschitzWith hg x y)
+  exact convex_univ.uniformConcaveOn_zero fun x _ y _ ↦
+    hgc.apply_norm_sub_nonpos_of_lipschitzWith hg x y
 
 /-- **Semiconcavity from the Lagrangian.** If the Lagrangian has a uniform concavity modulus `ψ`,
 then for `t ≥ 0` the Hopf–Lax value `u (t, ·)` of every datum has modulus `r ↦ t ψ (t⁻¹ r)`,
@@ -143,8 +141,7 @@ theorem _root_.StrongConvexOn.strongConcaveOn_hopfLax_legendreTransformToReal
     exact (hH.strongConcaveOn_legendreTransformToReal hθ).hopfLax_of_lagrangian ht hb
   obtain ⟨x₀, h₀⟩ := not_forall.1 hb
   rw [hg.hopfLax_eq_zero_of_not_bddBelow h₀]
-  exact StrongConcaveOn.mono (neg_nonpos.2 (inv_nonneg.2 (mul_nonneg hθ.le ht)))
-    (strongConcaveOn_zero.mpr (concaveOn_const 0 convex_univ))
+  exact convex_univ.strongConcaveOn_zero (neg_nonpos.2 (inv_nonneg.2 (mul_nonneg hθ.le ht)))
 
 end InnerProduct
 

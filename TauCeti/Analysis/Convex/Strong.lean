@@ -35,9 +35,12 @@ negative, in which case the paraboloid opens downwards. In an inner product spac
 by the gradient, this is the inequality that makes the gradient of a strongly convex potential a
 subgradient of its potential energy on the Wasserstein space.
 
-Adding a convex function preserves strong convexity. Uniform concavity is preserved by
-translation. Restriction to an affine line rescales a signed strong modulus by the squared
-direction norm. At a point where the derivative is differentiable,
+Adding a convex function preserves strong convexity. Adding a constant or translating the argument
+preserves a uniform concavity modulus, as does taking a nonempty pointwise infimum bounded below
+at each point. Rescaling `L` to `x ↦ t L (t⁻¹ • (x - y))` changes its modulus `ψ` to
+`r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`. On the whole space, a Lipschitz function cannot have a positive
+modulus at any distance between two points. Restriction to an affine line rescales a signed strong
+modulus by the squared direction norm. At a point where the derivative is differentiable,
 strong concavity and convexity bound the diagonal second derivative, so that a convex function has
 nonnegative second derivative in every direction; differentiability of the original function is
 needed only in a neighbourhood, not continuity of its second derivative.
@@ -49,6 +52,12 @@ needed only in a neighbourhood, not continuity of its second derivative.
 
 ## Main results
 
+* `Convex.uniformConcaveOn_zero`, `Convex.strongConcaveOn_zero`: the zero function admits a modulus
+  nonpositive at distances in the set, in particular any nonpositive strong concavity parameter.
+* `TauCeti.uniformConcaveOn_ciInf`: a pointwise infimum preserves a common concavity modulus
+  wherever the family is bounded below on the domain.
+* `UniformConcaveOn.apply_norm_sub_nonpos_of_lipschitzWith`: a uniform concavity modulus `ψ` of a
+  globally Lipschitz function satisfies `ψ ‖x - y‖ ≤ 0` for every `x` and `y`.
 * `StrongConvexOn.add_add_le_of_hasLineDerivWithinAt`: the first-order condition for strong
   convexity, for a line derivative.
 * `StrongConvexOn.add_add_le_of_hasFDerivWithinAt`: the first-order condition for strong convexity,
@@ -80,19 +89,31 @@ open scoped NNReal
 
 variable {ψ : ℝ → ℝ} {u L : E → ℝ} {t : ℝ}
 
+/-- On a convex set the zero function has any concavity modulus nonpositive at the distances
+between points of the set. -/
+theorem Convex.uniformConcaveOn_zero (hs : Convex ℝ s)
+    (hψ : ∀ x ∈ s, ∀ y ∈ s, ψ ‖x - y‖ ≤ 0) : UniformConcaveOn s ψ 0 := by
+  refine ⟨hs, fun x hx y hy a b ha hb _ ↦ ?_⟩
+  simpa only [Pi.zero_apply, smul_zero, zero_add] using
+    mul_nonpos_of_nonneg_of_nonpos (mul_nonneg ha hb) (hψ x hx y hy)
+
+/-- On a convex set the zero function is strongly concave with any nonpositive parameter. -/
+theorem Convex.strongConcaveOn_zero (hs : Convex ℝ s) (hm : m ≤ 0) : StrongConcaveOn s m 0 :=
+  StrongConcaveOn.mono hm (_root_.strongConcaveOn_zero.mpr (concaveOn_const 0 hs))
+
 /-- Adding a constant preserves a uniform concavity modulus. -/
 theorem UniformConcaveOn.const_add {f : E → ℝ}
     (hf : UniformConcaveOn s ψ f) (c : ℝ) : UniformConcaveOn s ψ fun x ↦ c + f x := by
   simpa only [zero_add, Pi.add_def] using
     (concaveOn_const c hf.1).uniformConcaveOn_zero.add hf
 
-/-- A Lipschitz function on the whole space has no positive uniform concavity modulus. With
-`w = (y - x) / 2` and `φ k = u (x + k w)`, the modulus bounds the second differences of `φ` by
-`-ψ ‖x - y‖ / 2`, and the first differences of `φ` are bounded by `K ‖w‖`. -/
+/-- Every uniform concavity modulus `ψ` of a Lipschitz function on the whole space satisfies
+`ψ ‖x - y‖ ≤ 0` for all `x` and `y`. -/
 theorem UniformConcaveOn.apply_norm_sub_nonpos_of_lipschitzWith {K : ℝ≥0}
     (hgc : UniformConcaveOn univ ψ u) (hg : LipschitzWith K u) (x y : E) : ψ ‖x - y‖ ≤ 0 := by
   set w : E := (2⁻¹ : ℝ) • (y - x) with hw
   let φ (k : ℕ) := u (x + (k : ℝ) • w)
+  -- A positive modulus would force the first differences to decrease without bound.
   have hgap (k : ℕ) : φ (k + 1 + 1) - 2 * φ (k + 1) + φ k ≤ -(ψ ‖x - y‖ / 2) := by
     have h := hgc.2 (mem_univ (x + (k : ℝ) • w)) (mem_univ (x + ((k + 1 + 1 : ℕ) : ℝ) • w))
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
@@ -115,10 +136,11 @@ theorem UniformConcaveOn.apply_norm_sub_nonpos_of_lipschitzWith {K : ℝ≥0}
       rw [Nat.cast_succ]
       linarith [hgap n]
   have hlip (k : ℕ) : |φ (k + 1) - φ k| ≤ K * ‖w‖ := by
-    have h := hg.dist_le_mul (x + ((k + 1 : ℕ) : ℝ) • w) (x + (k : ℝ) • w)
-    rw [Real.dist_eq, dist_add_left, dist_eq_norm, ← sub_smul, Nat.cast_succ,
-      add_sub_cancel_left, one_smul] at h
-    simpa only [φ, Nat.cast_succ] using h
+    have hstep : x + ((k + 1 : ℕ) : ℝ) • w - (x + (k : ℝ) • w) = w := by
+      push_cast
+      module
+    simpa only [φ, dist_eq_norm, Real.norm_eq_abs, hstep] using
+      hg.dist_le_mul (x + ((k + 1 : ℕ) : ℝ) • w) (x + (k : ℝ) • w)
   have h₀ := hlip 0
   rw [zero_add] at h₀
   by_contra! hpos

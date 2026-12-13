@@ -9,22 +9,24 @@ public import TauCeti.Analysis.Convex.Legendre.Basic
 public import TauCeti.Analysis.Convex.Superlinear
 public import TauCeti.Analysis.Convex.Subdifferential.Strong
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.InnerProductSpace.Young
 
 /-!
-# Smoothness of the Legendre transform under strong convexity
+# Semiconcavity of the Legendre transform and finite-dimensional gradient estimates
 
-If a real Hamiltonian `H` on a finite-dimensional real inner product space is strongly convex
-with positive modulus `θ`, the gradient of its real Legendre transform is `1 / θ`-Lipschitz.
-No differentiability of `H` is required. Positive strong convexity already implies continuity
-and superlinear growth, so these need not be assumed separately.
+Let `H` be a real-valued `θ`-strongly convex function on a real inner product space, with `θ > 0`.
+Its Fenchel conjugate is either finite everywhere or identically `⊤`. In both cases its real
+Legendre transform is semiconcave with constant `θ⁻¹` (in the second case the transform is zero).
+`StrongConvexOn.strongConcaveOn_legendreTransformToReal` gives the estimate used in Lemma 4
+for the Hopf–Lax formula.
 
-The transform lies below its tangent paraboloids of curvature `1 / θ`. In particular its
-midpoint gap is at most `‖q₁ - q₂‖² / (8θ)`. This is the estimate that gives semiconcavity of
-the Hopf–Lax formula for a uniformly convex Hamiltonian.
+In finite dimensions, `H` is continuous and superlinear. Its real Legendre transform has
+`θ⁻¹`-Lipschitz gradient and lies below its tangent paraboloids of curvature `θ⁻¹`; its midpoint
+gap is at most `‖q₁ - q₂‖² / (8θ)`. No differentiability of `H` is required.
 
 See L. C. Evans, *Partial Differential Equations*, 2nd ed., §3.3.3, proof of Lemma 4.
-The proofs use the inverse-subgradient characterization in
+The gradient estimates use the inverse-subgradient characterization in
 `TauCeti.Analysis.Convex.Superlinear` and the descent lemma in
 `TauCeti.Analysis.Convex.Cocoercive`. These gradient estimates do not rely on an external
 formalization.
@@ -48,13 +50,13 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {H : E → ℝ} {θ : ℝ}
 
-/-- The conjugate of a `θ`-strongly convex function, `θ > 0`, that is finite at one point is finite
-everywhere: by strong convexity between `p` and `0`, the affine minorant `⟪·, q₀⟫ - H* q₀` of `H`
-gives one of `H - θ / 4 ‖·‖ ^ 2`. -/
+/-- If the conjugate of a `θ`-strongly convex real function with `θ > 0` is finite at one point,
+it is finite everywhere. -/
 theorem _root_.StrongConvexOn.fenchelConjugate_coe_ne_top_of_ne_top
     (hH : StrongConvexOn univ θ H) (hθ : 0 < θ) {q₀ : E}
     (h₀ : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q₀ ≠ ⊤) (q : E) :
     fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤ := by
+  -- Midpoint strong convexity upgrades the affine minorant at q₀ to a quadratic minorant.
   refine fenchelConjugate_coe_ne_top_of_quadratic_minorant (half_pos hθ) (innerSL ℝ q₀)
     (-2 * legendreTransformToReal H q₀ - H 0) (fun p ↦ ?_) q
   have h := hH.2 (mem_univ p) (mem_univ 0) (by norm_num : (0 : ℝ) ≤ 1 / 2)
@@ -80,8 +82,7 @@ theorem _root_.StrongConvexOn.strongConcaveOn_legendreTransformToReal
         not_ne_iff.1 fun hq ↦ h₀ (hH.fenchelConjugate_coe_ne_top_of_ne_top hθ hq q₀),
         EReal.toReal_top]
     rw [funext h0]
-    exact StrongConcaveOn.mono (neg_nonpos.2 (inv_nonneg.2 hθ.le))
-      (strongConcaveOn_zero.mpr (concaveOn_const 0 convex_univ))
+    exact convex_univ.strongConcaveOn_zero (neg_nonpos.2 (inv_nonneg.2 hθ.le))
   have happrox (q : E) (ε : ℝ) (hε : 0 < ε) :
       ∃ p, legendreTransformToReal H q - ε < ⟪p, q⟫_ℝ - H p := by
     by_contra! h
