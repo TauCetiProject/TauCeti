@@ -66,11 +66,13 @@ restriction, and conjugation transport properties.
   `TauCeti.algEquivEquivEmbeddingSubgroup`,
   `TauCeti.equivFixedFieldEmbeddingSubgroup`, `TauCeti.coe_equivFixedFieldEmbeddingSubgroup_apply`,
   `TauCeti.autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom`,
-  `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`,
   `TauCeti.embeddingSubgroup_intermediateField`, `TauCeti.fixedField_embeddingSubgroup`,
   `TauCeti.natCard_embeddingSubgroup`, `TauCeti.index_embeddingSubgroup`,
   `TauCeti.comap_restrictNormalHom_embeddingSubgroup`, and
   `TauCeti.map_autCongr_embeddingSubgroup`.
+* `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`: for any closed normal subgroup of a finite
+  Galois group, the infinite Galois quotient equivalence agrees with
+  `IsGalois.normalAutEquivQuotient`.
 * `AlgEquiv.restrictNormal_eq_one_iff_algebraMap`: restriction is trivial precisely when the
   automorphism fixes the intermediate field pointwise.
 * `AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one` and
@@ -244,13 +246,15 @@ theorem IntermediateField.normalClosure_eq_fieldRange (f : M →ₐ[F] K)
 `f g : M →ₐ[F] K` of a normal extension `M/F`, there is `τ ∈ Gal(M/F)` with `g = f ∘ τ`. -/
 theorem AlgHom.exists_comp_eq_of_normal (f g : M →ₐ[F] K) [Normal F M] :
     ∃ τ : Gal(M/F), f.comp (τ : M →ₐ[F] M) = g := by
-  let := f.toRingHom.toAlgebra
-  have : IsScalarTower F M K := IsScalarTower.of_algebraMap_eq fun x ↦ (f.commutes x).symm
-  refine ⟨g.restrictNormal' M, AlgHom.ext fun x ↦ ?_⟩
-  have hcomm := g.restrictNormal_commutes M x
-  simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    RingHom.id_apply] at hcomm
-  simpa [AlgHom.restrictNormal'] using hcomm
+  have h : g.fieldRange = f.fieldRange :=
+    (IntermediateField.normalClosure_eq_fieldRange g).symm.trans
+      (IntermediateField.normalClosure_eq_fieldRange f)
+  refine ⟨g.equivFieldRange.trans
+    ((IntermediateField.equivOfEq h).trans f.equivFieldRange.symm), ?_⟩
+  ext x
+  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+    ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply,
+    IntermediateField.equivOfEq_apply, AlgHom.equivFieldRange_apply_coe]
 
 /-- Restriction of automorphisms of `M/F` to a normal intermediate field `N` of `K` lying in the
 image of an embedding `f : M →ₐ[F] K`. Through `f`, the field `N` is a
