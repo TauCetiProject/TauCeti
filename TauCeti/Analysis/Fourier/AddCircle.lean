@@ -118,6 +118,10 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
   `TauCeti.eLpNorm_sum_fourier_smul_top_le`: a trigonometric polynomial `∑_{n ∈ s} c n e_n` is
   continuous, with Fourier coefficients `c` on `s` and `0` elsewhere, and its `L^∞` norm is at
   most the `ℓ¹` norm of `c`.
+* `TauCeti.eLpNorm_sum_fourier_add_smul`: modulation preserves the `Lᵖ` seminorm of a
+  vector-valued trigonometric polynomial. Uniform symmetric partial-sum bounds also bound its
+  nonpositive-frequency projection
+  (`TauCeti.eLpNorm_sum_fourier_nonpos_smul_le_of_symmetric_bound`).
 * `MeasureTheory.MemLp.eLpNorm_fourierCoeff_two_eq`: **Parseval's identity**
   `‖f̂‖_{ℓ²(ℤ)} = ‖f‖_{L²}` for the counting measure on `ℤ`.
 * `TauCeti.fourierCoeff_fourier_mul_conj`: twisting by `fourier k` and conjugating sends the
@@ -148,7 +152,7 @@ Fourier, additive circle, character, Pontryagin dual
 public section
 
 open MeasureTheory AddCircle
-open scoped ENNReal InnerProductSpace
+open scoped ENNReal NNReal InnerProductSpace
 
 variable {T : ℝ}
 
@@ -381,6 +385,56 @@ theorem continuous_sum_fourier_smul {E : Type*} [AddCommMonoid E] [TopologicalSp
     [ContinuousAdd E] [SMul ℂ E] [ContinuousSMul ℂ E] (s : Finset ℤ) (c : ℤ → E) :
     Continuous fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n := by
   fun_prop
+
+/-- Modulating a vector-valued trigonometric polynomial preserves every `Lᵖ` seminorm. -/
+theorem eLpNorm_sum_fourier_add_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Fact (0 < T)] (s : Finset ℤ) (c : ℤ → E) (k : ℤ) (p : ℝ≥0∞) :
+    eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier (n + k) x • c n)
+        p haarAddCircle =
+      eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n)
+        p haarAddCircle := by
+  apply eLpNorm_congr_eNorm_ae (by fun_prop) (continuous_sum_fourier_smul s c).aestronglyMeasurable
+  apply Filter.Eventually.of_forall
+  intro x
+  have he : (∑ n ∈ s, AddCircle.fourier (n + k) x • c n) =
+      AddCircle.fourier k x • ∑ n ∈ s, AddCircle.fourier n x • c n := by
+    simp only [AddCircle.fourier_add, Finset.smul_sum, smul_smul]
+    exact Finset.sum_congr rfl fun n _ ↦ by rw [mul_comm]
+  rw [he, eNorm_fourier_smul]
+
+/-- A uniform bound for symmetric Fourier partial sums also bounds projection onto the
+nonpositive frequencies of every vector-valued trigonometric polynomial. -/
+theorem eLpNorm_sum_fourier_nonpos_smul_le_of_symmetric_bound
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Fact (0 < T)] {p : ℝ≥0∞} {C : ℝ≥0}
+    (h : ∀ (N : ℕ) (s : Finset ℤ) (c : ℤ → E),
+      eLpNorm (fun x : AddCircle T ↦
+        ∑ n ∈ s.filter (fun n ↦ -(N : ℤ) ≤ n ∧ n ≤ N), AddCircle.fourier n x • c n)
+          p haarAddCircle ≤
+        C * eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n)
+          p haarAddCircle)
+    (s : Finset ℤ) (c : ℤ → E) :
+    eLpNorm (fun x : AddCircle T ↦
+      ∑ n ∈ s, AddCircle.fourier n x • (if n ≤ 0 then c n else 0)) p haarAddCircle ≤
+      C * eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n)
+        p haarAddCircle := by
+  let N := s.sup fun n ↦ (-n).toNat
+  have hN (n : ℤ) (hn : n ∈ s) : -(N : ℤ) ≤ n := by
+    have hb : (-n).toNat ≤ N := Finset.le_sup (f := fun n : ℤ ↦ (-n).toNat) hn
+    have hc := Int.self_le_toNat (-n)
+    omega
+  have hb := h N (s.image (fun n ↦ n + N)) (fun n ↦ c (n - N))
+  simp only [Finset.sum_filter, Finset.sum_image
+    (fun _ _ _ _ hab ↦ add_right_cancel hab), add_sub_cancel_right] at hb
+  have he (x : AddCircle T) :
+      (∑ n ∈ s, if -(N : ℤ) ≤ n + N ∧ n + N ≤ N then
+        AddCircle.fourier (n + N) x • c n else 0) =
+      ∑ n ∈ s, AddCircle.fourier (n + N) x • (if n ≤ 0 then c n else 0) := by
+    refine Finset.sum_congr rfl fun n hn ↦ ?_
+    have hn' := hN n hn
+    have hi : (-(N : ℤ) ≤ n + N ∧ n + N ≤ N) ↔ n ≤ 0 := by omega
+    simp only [hi, smul_ite, smul_zero]
+  simp only [he, eLpNorm_sum_fourier_add_smul] at hb
+  exact hb
 
 end TauCeti
 
