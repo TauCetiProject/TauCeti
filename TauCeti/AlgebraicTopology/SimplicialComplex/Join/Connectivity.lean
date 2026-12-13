@@ -125,6 +125,16 @@ of `W`. -/
 private def AllowedOver (a : ∀ i, A i) (j : ι) (W : Set (Σ i, A i)) (x : Σ i, A i) : Prop :=
   x.1 = j → x = ⟨j, a j⟩ ∨ x ∈ W
 
+/-- Allowing over `j` no vertex besides the base vertex: a vertex over `j` is the base vertex. -/
+private theorem allowedOver_empty_iff {j : ι} {x : Σ i, A i} :
+    AllowedOver a j ∅ x ↔ (x.1 = j → x = ⟨j, a j⟩) := by
+  simp [AllowedOver]
+
+/-- A vertex `⟨j, c⟩` allowed over `j` with no extra vertices has fibre component `a j`. -/
+private theorem eq_of_allowedOver_empty {j : ι} {c : A j}
+    (h : AllowedOver a j ∅ ⟨j, c⟩) : c = a j := by
+  simpa using allowedOver_empty_iff.mp h rfl
+
 /-- Over the indices `{j} ∪ t`, the link of a non-base vertex over `j` consists of the faces
 over `t` that have no vertex other than the base vertex over some index of `t`. -/
 private theorem link_baseFaces_cons {j : ι} {t : Finset ι} (hj : j ∉ t) {b : A j}
@@ -187,17 +197,15 @@ private theorem deletion_baseFaces_insert {j : ι} {b : A j} (hb : b ≠ a j)
     refine ⟨⟨hσ, fun x hx => ⟨(hsP x hx).1, fun hxj => ?_⟩, hgood⟩, fun hvσ => ?_⟩
     · exact ((hsP x hx).2 hxj).imp_right (Set.mem_insert_of_mem _)
     · rcases (hsP _ hvσ).2 rfl with h | h
-      · exact hb (eq_of_heq (Sigma.mk.inj h).2)
+      · exact hb (by simpa using h)
       · exact hW h
 
 /-- Allowing over `j` only the base vertex leaves a cone with apex that base vertex. -/
 private theorem isCone_baseFaces_allowedOver_empty {j : ι} {t : Finset ι} (hj : j ∉ t) :
     IsCone (baseFaces a (Finset.cons j t hj) (AllowedOver a j ∅)) ⟨j, a j⟩ := by
   have hgoodj : ∀ {σ : Finset (Σ i, A i)}, (∀ x ∈ σ, AllowedOver a j ∅ x) →
-      ∀ c : A j, (⟨j, c⟩ : Σ i, A i) ∈ σ → c = a j := fun hσ c hc => by
-    rcases hσ _ hc rfl with h | h
-    · exact eq_of_heq (Sigma.mk.inj h).2
-    · exact h.elim
+      ∀ c : A j, (⟨j, c⟩ : Σ i, A i) ∈ σ → c = a j := fun hσ c hc =>
+    eq_of_allowedOver_empty (hσ _ hc)
   refine ⟨⟨mem_indexedJoin_iff.mpr ⟨Finset.singleton_nonempty _, by simp⟩, ?_, j,
     Finset.mem_cons_self j t, fun c hc => by simpa using hc⟩, ?_⟩
   · intro x hx
@@ -214,10 +222,7 @@ private theorem isCone_baseFaces_allowedOver_empty {j : ι} {t : Finset ι} (hj 
     -- A vertex of `σ` over `j` is the apex itself.
     intro x hx y hy hxy
     have hσ' : ∀ z ∈ (insert ⟨j, a j⟩ σ : Finset _), z.1 = j → z = ⟨j, a j⟩ :=
-        fun z hz hzj => by
-      rcases (hP z hz).2 hzj with h | h
-      · exact h
-      · exact h.elim
+      fun z hz => allowedOver_empty_iff.mp (hP z hz).2
     rcases Finset.mem_insert.mp (Finset.mem_coe.mp hx) with rfl | hx' <;>
       rcases Finset.mem_insert.mp (Finset.mem_coe.mp hy) with rfl | hy'
     · rfl

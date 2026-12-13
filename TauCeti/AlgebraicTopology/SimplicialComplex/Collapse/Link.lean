@@ -81,8 +81,7 @@ private theorem isFreePair_singleton_of_link_eq_point {w : ι} (h : link K {v} =
   · have hvω : v ∈ ω := Finset.singleton_subset_iff.mp hvω
     rcases (ω.erase v).eq_empty_or_nonempty with he | hne
     · left
-      rw [← Finset.insert_erase hvω, he]
-      rfl
+      rw [← Finset.insert_erase hvω, he, Finset.insert_empty]
     · right
       have hlink := erase_mem_link_singleton hω hvω hne
       rw [h, mem_point] at hlink
