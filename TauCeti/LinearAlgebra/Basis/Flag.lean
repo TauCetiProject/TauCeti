@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
 
@@ -45,6 +46,8 @@ construct the Schubert cells or their closures as schemes.
 
 ## Main results
 
+* `Module.Basis.exists_flag_separating`: over a nontrivial Dedekind-finite semiring, a complete
+  flag spanned by subsets of a basis separates any two distinct vectors of that basis.
 * `Module.Basis.finrank_flag`: the flag subspace `F_k` has dimension `k`.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
@@ -131,6 +134,43 @@ section Semiring
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {n : ℕ}
   (b : Basis (Fin n) R M) (W : Submodule R M)
+
+/-- A complete flag spanned by subsets of a basis separates any two distinct basis vectors.
+It suffices that the scalars form a nontrivial semiring in which every one-sided inverse is
+two-sided, as holds in particular for commutative semirings. -/
+theorem exists_flag_separating {ι : Type*} [Nontrivial R] [IsDedekindFiniteMonoid R]
+    (cb : Basis ι R M) (bas : Basis (Fin n) R M)
+    (hcoord : ∀ r, bas.flag r = Submodule.span R (cb '' {j | cb j ∈ bas.flag r}))
+    {a b : ι} (hab : a ≠ b) :
+    ∃ r, ¬ (cb a ∈ bas.flag r ↔ cb b ∈ bas.flag r) := by
+  by_contra! hsame
+  -- Membership changes from false to true across one step of the flag.
+  obtain ⟨i, ha, har⟩ : ∃ i : Fin n, cb a ∉ bas.flag i.castSucc ∧ cb a ∈ bas.flag i.succ := by
+    let := Prop.linearOrder
+    simpa only [lt_iff_not_ge, le_Prop_eq, imp_false, not_not] using
+      Fin.exists_castSucc_le_and_lt_succ (fun r ↦ cb a ∈ bas.flag r) (c := False)
+        (by simp [cb.ne_zero a]) (by simp [lt_iff_not_ge, le_Prop_eq])
+  have hb : cb b ∉ bas.flag i.castSucc := fun h ↦ ha ((hsame _).mpr h)
+  have hbr : cb b ∈ bas.flag i.succ := (hsame _).mp har
+  have hzero {j : ι} (hj : cb j ∉ bas.flag i.castSucc) {z : M} (hz : z ∈ bas.flag i.castSucc) :
+      cb.repr z j = 0 :=
+    cb.mem_span_image_iff_repr_eq_zero.mp (hcoord _ ▸ hz) j hj
+  rw [bas.flag_succ] at har hbr
+  obtain ⟨va, hva, ua, hua, hsum_a⟩ := Submodule.mem_sup.mp har
+  obtain ⟨vb, hvb, ub, hub, hsum_b⟩ := Submodule.mem_sup.mp hbr
+  obtain ⟨x, rfl⟩ := Submodule.mem_span_singleton.mp hva
+  obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton.mp hvb
+  have hxa : x * cb.coord a (bas i) = 1 := by
+    simpa [Basis.coord_apply, hzero ha hua] using
+      congrArg (cb.coord a) hsum_a
+  have hxb : x * cb.coord b (bas i) = 0 := by
+    simpa [Basis.coord_apply, hab, hab.symm, hzero hb hua] using
+      congrArg (cb.coord b) hsum_a
+  have hyb : y * cb.coord b (bas i) = 1 := by
+    simpa [Basis.coord_apply, hzero hb hub] using
+      congrArg (cb.coord b) hsum_b
+  -- Both factors in the vanishing cross term are units.
+  exact ((IsUnit.of_mul_eq_one _ hxa).mul (IsUnit.of_mul_eq_one_right _ hyb)).ne_zero hxb
 
 open scoped Classical in
 /-- The pivots of a subspace `W` relative to the flag `b.flag` of a basis `b` indexed by `Fin n`:

@@ -19,9 +19,9 @@ through in the same direction, for the common situation where what one holds is 
 support rather than an explicit `Finsupp.single`.
 
 The coordinate and linear-map lemmas hold over a semiring of scalars. For a finite integer basis of
-an additive group, we also express an additive map in coordinates. A ring homomorphism's values on
-an integer basis cannot all vanish when its target is nontrivial. Over a ring in which `2 ≠ 0`, no
-basis vector is the negative of a basis vector. For a basis indexed by a sum `ι ⊕ κ`, the linear
+an additive group, we also express an additive map in coordinates. An additive map preserving one
+cannot vanish on an integer basis if `1 ≠ 0` in the target. Over a ring in which `2 ≠ 0`, no basis
+vector is the negative of a basis vector. For a basis indexed by a sum `ι ⊕ κ`, the linear
 maps with prescribed values on the vectors indexed by `κ` are parametrized by their values on the
 vectors indexed by `ι`.
 
@@ -79,8 +79,8 @@ vectors indexed by `ι`.
   `Sum.inr j` vanish.
 * `Module.Basis.apply_eq_sum_repr_zsmul`: an additive map evaluated at a vector is the sum of its
   values on a finite integer basis, weighted by the coordinates.
-* `Module.Basis.ringHom_comp_ne_zero`: the values of a ring homomorphism to a nontrivial semiring
-  on an integer basis do not all vanish.
+* `Module.Basis.addMonoidHom_comp_ne_zero`: an additive map preserving one takes a nonzero value
+  on some integer basis vector if `1 ≠ 0` in the target.
 * `Module.Basis.ne_neg`: over a ring in which `2 ≠ 0`, no basis vector is the negative of a basis
   vector.
 * `Module.Basis.repr_eq_sub_mul_invOf_mul`: recovering the coordinates of a vector in a basis `e`
@@ -89,8 +89,8 @@ vectors indexed by `ι`.
 * `Module.Basis.constrSumInrEquiv`: the linear maps with prescribed values on the basis vectors
   `b (inr j)` correspond to their values on the basis vectors `b (inl l)`.
 * `Module.Basis.map_sum_mul_eq_map_mul_apply`: pushing a scaled finite-basis expansion of an
-  algebra element through a ring homomorphism `f` when scalar multiples of the coordinates and the
-  basis vectors lift through a ring homomorphism `g`.
+  algebra element through a nonunital ring homomorphism `f` when the scaled coordinates
+  and the basis vectors lift through a nonunital ring homomorphism `g`.
 * `Module.Basis.algebraMap_mul_constr_eq_algebraMap_sum`: a coordinate-clearing identity for
   evaluating `b.constr S (algebraMap T F ∘ g)` over an algebra `F` of a commutative semiring `T`.
 * `Module.Basis.repr_mul_algebraMap`: the coordinates of `x * algebraMap R A r` in a basis of an
@@ -236,12 +236,12 @@ theorem linearIndependent_of_repr_eq_single {κ : Type*} (b : Basis ι R M) {j :
 
 /-- Let `b` be a basis indexed by a set `s` of indices of a family `u` with `b j = u j`. For `θ`
 vanishing outside `s` on a finset `t` containing `k`, the `k`-th coordinate sum
-`∑ j ∈ t, b.repr (u j) k • θ j` is `θ k`. -/
-theorem sum_repr_smul_eq_of_forall_notMem {κ N : Type*} [AddCommMonoid N] [Module R N]
+`∑ j ∈ t, b.repr (u j) k • θ j` is `θ k`. The action on `N` need not distribute over addition. -/
+theorem sum_repr_smul_eq_of_forall_notMem {κ N : Type*} [AddCommMonoid N] [MulActionWithZero R N]
     {s : Set κ} (b : Basis s R M) (t : Finset κ) {u : κ → M} (hb : ∀ j, b j = u j)
     {θ : κ → N} (hθ : ∀ j ∈ t, j ∉ s → θ j = 0) {k : s} (hk : (k : κ) ∈ t) :
     ∑ j ∈ t, b.repr (u j) k • θ j = θ k := by
-  rw [Finset.sum_eq_single (k : κ)]
+  rw [Finset.sum_eq_single_of_mem (k : κ) hk]
   · rw [← hb k, b.repr_self, Finsupp.single_eq_same, one_smul]
   · intro j hjt hjk
     by_cases hj : j ∈ s
@@ -249,7 +249,6 @@ theorem sum_repr_smul_eq_of_forall_notMem {κ N : Type*} [AddCommMonoid N] [Modu
       have hne : (⟨j, hj⟩ : s) ≠ k := fun h ↦ hjk (by rw [← h])
       rw [← hb ⟨j, hj⟩, b.repr_self, Finsupp.single_eq_of_ne' hne, zero_smul]
     · rw [hθ j hjt hj, smul_zero]
-  · exact fun h ↦ (h hk).elim
 
 end Semiring
 
@@ -348,10 +347,12 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
   conv_lhs => rw [← b.sum_repr y]
   simp only [map_sum, map_zsmul]
 
-/-- The values of a ring homomorphism to a nontrivial semiring on an integer basis do not all
-vanish. The basis need not be finite. -/
-theorem ringHom_comp_ne_zero {R S F : Type*} [NonAssocRing R] [NonAssocSemiring S] [Nontrivial S]
-    [FunLike F R S] [RingHomClass F R S] (b : Basis ι ℤ R) (ψ : F) : ⇑ψ ∘ ⇑b ≠ 0 := by
+/-- An additive map preserving one cannot vanish on an integer basis if `1 ≠ 0` in the target.
+The basis need not be finite. -/
+theorem addMonoidHom_comp_ne_zero {R S F : Type*} [AddCommGroup R] [One R]
+    [AddMonoid S] [One S] [NeZero (1 : S)] [FunLike F R S]
+    [AddMonoidHomClass F R S] [OneHomClass F R S] (b : Basis ι ℤ R) (ψ : F) :
+    ⇑ψ ∘ ⇑b ≠ 0 := by
   intro h
   have hspan : AddSubgroup.closure (Set.range b) = ⊤ := by
     rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
@@ -359,7 +360,7 @@ theorem ringHom_comp_ne_zero {R S F : Type*} [NonAssocRing R] [NonAssocSemiring 
     apply AddMonoidHom.eq_of_eqOn_dense hspan
     rintro _ ⟨i, rfl⟩
     exact congrFun h i
-  exact one_ne_zero ((map_one ψ).symm.trans (DFunLike.congr_fun hψ 1))
+  exact NeZero.ne (1 : S) ((map_one ψ).symm.trans (DFunLike.congr_fun hψ 1))
 
 end Int
 
@@ -444,13 +445,13 @@ end SumInr
 
 section Algebra
 
-/-- Pushing a scaled finite-basis expansion of an `R`-algebra element `x : A` through a ring
-homomorphism `f : A →+* T`: if `r'`, `c j`, and `v j` in `S` lift `f (algebraMap R A r)`,
-`f (algebraMap R A (r * b.repr x j))`, and `f (b j)` along a ring homomorphism `g : S →+* T`,
-then `g (∑ j, c j * v j) = g r' * f x`. -/
+/-- Let `f : A →ₙ+* T` and `g : S →ₙ+* T` be nonunital ring homomorphisms. Suppose `r'`, `c j`
+and `v j` lift the images under `f` of the scalar `r`, the scaled coordinates `r * b.repr x j`
+and the basis vectors `b j` along `g`. Then `g (∑ j, c j * v j) = g r' * f x`. -/
 theorem map_sum_mul_eq_map_mul_apply {ι R A S T G H : Type*} [Fintype ι]
-    [CommSemiring R] [Semiring A] [Algebra R A] [NonAssocSemiring S] [NonAssocSemiring T]
-    [FunLike G S T] [RingHomClass G S T] [FunLike H A T] [RingHomClass H A T]
+    [CommSemiring R] [Semiring A] [Algebra R A]
+    [NonUnitalNonAssocSemiring S] [NonUnitalNonAssocSemiring T]
+    [FunLike G S T] [NonUnitalRingHomClass G S T] [FunLike H A T] [NonUnitalRingHomClass H A T]
     (b : Basis ι R A) (g : G) (f : H)
     {x : A} {r : R} {r' : S} {c v : ι → S}
     (hr : f (algebraMap R A r) = g r')
