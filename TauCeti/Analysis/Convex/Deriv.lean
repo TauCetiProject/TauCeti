@@ -47,13 +47,15 @@ intercept.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
 
+* `ConcaveOn.exists_supporting_slope` and `ConcaveOn.exists_nonneg_supporting_slope`:
+  supporting lines at interior points and nonnegative slopes for nonnegative concave functions
+  on the positive half-line.
+
 ## References
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, §24
   (one-sided derivatives of convex functions).
-* `ConcaveOn.exists_supporting_slope` and `ConcaveOn.exists_nonneg_supporting_slope`:
-  supporting lines at interior points and nonnegative slopes for nonnegative concave functions
-  on the positive half-line.
+
 -/
 
 public section
