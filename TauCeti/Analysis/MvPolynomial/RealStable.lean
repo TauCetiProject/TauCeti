@@ -268,7 +268,8 @@ omit [Fintype n] in
 private theorem rankOneDetMatrix_apply (D : Matrix n n ℝ) (c : ι → n → ℝ) (i j : n) :
     rankOneDetMatrix D c i j =
       ((X none : MvPolynomial (Option ι) ℝ) • (1 : Matrix n n (MvPolynomial (Option ι) ℝ))) i j +
-      C (D i j) + ∑ t, (X (some t) : MvPolynomial (Option ι) ℝ) * C (vecMulVec (c t) (c t) i j) := by
+      C (D i j) +
+      ∑ t, (X (some t) : MvPolynomial (Option ι) ℝ) * C (vecMulVec (c t) (c t) i j) := by
   simp [rankOneDetMatrix, Matrix.sum_apply]
 
 private theorem monic_optionEquivLeft_add_pderiv {τ : Type*} {f : MvPolynomial (Option τ) ℝ}
