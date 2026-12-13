@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Translation-invariant line bundles on proper group schemes
@@ -87,15 +88,10 @@ private lemma pullback_fst_mumfordClass_eq_one {Ω : Type u} [Field Ω] (s : Spe
     LineBundleClass.pullback (pullback.fst (pullback.fst G.hom G.hom) s) (mumfordClass G c) =
       1 := by
   set a : Over.mk (s ≫ G.hom) ⟶ G := Over.homMk s rfl
-  -- The fibre maps to `Spec Ω ×_K G` by its two projections.
-  let φ : pullback (pullback.fst G.hom G.hom) s ⟶ pullback (s ≫ G.hom) G.hom :=
-    pullback.lift (pullback.snd _ _) (pullback.fst _ _ ≫ pullback.snd _ _) (by
-      rw [← Category.assoc, ← pullback.condition, Category.assoc, Category.assoc,
-        pullback.condition])
-  have hφ : φ ≫ (a ▷ G).left = pullback.fst (pullback.fst G.hom G.hom) s := by
-    refine pullback.hom_ext ?_ ?_
-    · simp [φ, a, pullback.condition]
-    · simp [φ]
+  -- `Spec Ω ×_K G` is also a pullback of the first projection along `s`, so the fibre maps to it.
+  have H := (Over.isPullback_whiskerRight a G).flip
+  have hφ := H.lift_fst (pullback.fst (pullback.fst G.hom G.hom) s) (pullback.snd _ _)
+    pullback.condition
   have h : LineBundleClass.pullback (a ▷ G).left (mumfordClass G c) = 1 := by
     rw [mumfordClass_eq_pairing, LineBundleClass.pullback_pairing, whiskerRight_fst,
       whiskerRight_snd]

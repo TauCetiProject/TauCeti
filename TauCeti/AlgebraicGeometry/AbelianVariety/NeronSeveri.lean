@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
-import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 
 /-!
 # The Néron–Severi group of an abelian variety
