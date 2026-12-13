@@ -102,33 +102,13 @@ private theorem packet_bound
   have hs : Integrable (fun ξ ↦ φ ξ • m (a + ε • ξ)) := by
     simpa [inv_smul_smul₀ hε.ne'] using (hi.comp_add_left a).comp_smul hε.ne'
   refine ⟨hs, ?_⟩
-  have hnormF (u : V → F) (hu : Integrable u) :
-      eLpNorm (𝓕⁻ fun ξ ↦ u (ε⁻¹ • (ξ - a))) p volume =
-        ENNReal.ofReal (ε ^ ((Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / p.toReal)) *
-          eLpNorm (𝓕⁻ u) p volume := by
-    rw [funext (fourierInv_comp_sub_const (fun ξ ↦ u (ε⁻¹ • ξ)) a)]
-    have hc := (hu.comp_smul (inv_ne_zero hε.ne')).continuous_fourierInv
-    have hchar : Continuous (fun z : V ↦ 𝐞 ⟪a, z⟫) := by fun_prop
-    exact (eLpNorm_congr_norm_ae (hchar.smul hc).aestronglyMeasurable
-      hc.aestronglyMeasurable (ae_of_all _ fun z ↦ Circle.norm_smul _ _)).trans
-      (eLpNorm_fourierInv_comp_inv_smul u hε p)
-  have hnormScalar (u : V → ℂ) (hu : Integrable u) :
-      eLpNorm (𝓕⁻ fun ξ ↦ u (ε⁻¹ • (ξ - a))) p volume =
-        ENNReal.ofReal (ε ^ ((Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / p.toReal)) *
-          eLpNorm (𝓕⁻ u) p volume := by
-    rw [funext (fourierInv_comp_sub_const (fun ξ ↦ u (ε⁻¹ • ξ)) a)]
-    have hc := (hu.comp_smul (inv_ne_zero hε.ne')).continuous_fourierInv
-    have hchar : Continuous (fun z : V ↦ 𝐞 ⟪a, z⟫) := by fun_prop
-    exact (eLpNorm_congr_norm_ae (hchar.smul hc).aestronglyMeasurable
-      hc.aestronglyMeasurable (ae_of_all _ fun z ↦ Circle.norm_smul _ _)).trans
-      (eLpNorm_fourierInv_comp_inv_smul u hε p)
   have hout_eq : (fun ξ ↦ m ξ (φ (ε⁻¹ • (ξ - a)) • x)) =
       fun ξ ↦ (fun η ↦ φ η • m (a + ε • η) x) (ε⁻¹ • (ξ - a)) := by
     ext ξ
     simp [smul_inv_smul₀ hε.ne']
-  rw [hout_eq, hnormF (fun η ↦ φ η • m (a + ε • η) x)
-    ((ContinuousLinearMap.apply ℂ F x).integrable_comp hs),
-    hnormScalar (φ : V → ℂ) φ.integrable] at hb
+  rw [hout_eq, eLpNorm_fourierInv_comp_inv_smul_sub (fun η ↦ φ η • m (a + ε • η) x)
+    ((ContinuousLinearMap.apply ℂ F x).integrable_comp hs) a hε p,
+    eLpNorm_fourierInv_comp_inv_smul_sub (φ : V → ℂ) φ.integrable a hε p] at hb
   have hscl : ENNReal.ofReal
       (ε ^ ((Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / p.toReal)) ≠ 0 :=
     ENNReal.ofReal_ne_zero_iff.2 (Real.rpow_pos_of_pos hε _)
