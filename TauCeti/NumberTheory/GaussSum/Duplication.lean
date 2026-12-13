@@ -162,11 +162,14 @@ private lemma dupCoeff_eq_zero (hF : ringChar F ≠ 2) {t₀ : F} (ht₀ : t₀ 
     refine sum_congr rfl fun ψ _ ↦ sum_congr rfl fun χ _ ↦ ?_
     rw [sub_eq_neg_add, AddChar.map_add_eq_mul]
     ring
-  have hq : Fintype.card F - 1 ≠ 0 := by
-    have := Fintype.one_lt_card (α := F)
-    omega
   rw [h1] at h0
-  simpa [AddChar.sum_apply_eq_ite, sub_eq_zero, Fintype.card_units, hq] using h0
+  -- Orthogonality of the multiplicative and of the additive characters: only the term at
+  -- `(u, s₀)` stays, with the factor `#Fˣ * #F`.
+  simp_rw [Units.sum_inv_mul_mulChar_apply_eq_ite, AddChar.sum_apply_eq_ite, sub_eq_zero] at h0
+  simp only [ite_mul, zero_mul, mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true] at h0
+  have hne : (Nat.card Fˣ : ℂ) * (Fintype.card F : ℂ) ≠ 0 :=
+    mul_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne') (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+  exact_mod_cast (mul_eq_zero.mp h0).resolve_right hne
 
 /-- **The Hasse-Davenport duplication formula**: in a finite field of odd characteristic, with
 `η` the quadratic character, `g(χ², ψ) g(η, ψ) = χ(2)² g(χ, ψ) g(χη, ψ)` for every additive
