@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Stable.PDF
 public import TauCeti.Probability.Distributions.Stable.Laplace
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
 
 /-!
 # The spectrally positive stable law with Laplace exponent `λ ^ α`
@@ -126,8 +127,7 @@ theorem stableScale_rpow (hα : α ∈ Ioc 1 2) :
 /-- The Gaussian case: `s_2 = 1`. -/
 @[simp]
 theorem stableScale_two : stableScale 2 = 1 := by
-  rw [stableScale_def, show π * 2 / 2 = π by ring, Real.cos_pi, neg_neg, Real.one_rpow,
-    Real.toNNReal_one]
+  simp [stableScale_def]
 
 /-- The Gaussian case: `m_2 = 0`. -/
 @[simp]
@@ -139,9 +139,7 @@ theorem stableLocation_two : stableLocation 2 = 0 := by
 theorem stableS1Location_stableScale_stableLocation (α : ℝ) :
     stableS1Location α 1 (stableScale α) (stableLocation α) = 0 := by
   rcases eq_or_ne α 1 with rfl | hα
-  · have h0 : stableScale 1 = 0 := by
-      rw [stableScale_def, mul_one, Real.cos_pi_div_two, neg_zero, div_one,
-        Real.zero_rpow one_ne_zero, Real.toNNReal_zero]
+  · have h0 : stableScale 1 = 0 := by simp [stableScale_def]
     rw [h0, stableS1Location_zero_scale, stableLocation_def, h0, NNReal.coe_zero, zero_mul]
   · rw [stableS1Location_of_ne_one hα, stableLocation_def, one_mul, sub_self]
 
@@ -189,8 +187,7 @@ theorem charFun_stableMeasure_stableScale (hα : α ∈ Ioc 1 2) {t : ℝ} (ht :
 `Re b = -cos (π α / 2) > 0`. -/
 private theorem re_neg_exp_pos (hα : α ∈ Ioc 1 2) :
     0 < (-cexp (-((π * α / 2 : ℝ) * I))).re := by
-  rw [← neg_mul, ← ofReal_neg, neg_re, exp_ofReal_mul_I_re, Real.cos_neg]
-  exact neg_cos_pos hα
+  simpa [exp_re] using neg_cos_pos hα
 
 /-- The principal power `(-e^{-iπα/2}) ^ (-1/α) = e^{i(π/2 - π/α)}`, for `1 < α ≤ 2`. -/
 private theorem neg_exp_cpow (hα : α ∈ Ioc 1 2) :
@@ -219,32 +216,24 @@ theorem stablePDFReal_stableScale_stableLocation_zero (hα : α ∈ Ioc 1 2) :
   set μ := stableMeasure α 1 (stableScale α) (stableLocation α)
   have hint : Integrable (charFun μ) :=
     integrable_charFun_stableMeasure α 1 (stableScale_pos hα) _
-  -- The real part of the characteristic function is even.
-  have heven : ∀ t, (charFun μ t).re = (charFun μ |t|).re := by
-    intro t
-    rcases le_or_gt 0 t with ht | ht
-    · rw [abs_of_nonneg ht]
-    · rw [abs_of_neg ht, charFun_neg, conj_re]
   have hIoi : ∫ t in Ioi (0 : ℝ), charFun μ t =
       cexp ((π / 2 - π / α : ℝ) * I) * Gamma (1 / α + 1) := by
     rw [← neg_exp_cpow hα, ← integral_exp_neg_mul_rpow_Ioi_of_re_pos (by linarith [hα.1])
       (re_neg_exp_pos hα)]
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
     rw [charFun_stableMeasure_stableScale hα ht.le]
-    ring_nf
-  have hre : ∀ {s : Set ℝ}, ∫ t in s, (charFun μ t).re = (∫ t in s, charFun μ t).re :=
-    fun {s} => integral_re hint.integrableOn
-  -- By evenness, the integral of the real part is twice its integral over `t > 0`.
-  have hsym : ∫ t, (charFun μ t).re = 2 * (∫ t in Ioi (0 : ℝ), charFun μ t).re := by
-    rw [integral_congr_ae (ae_of_all _ heven),
-      integral_comp_abs (f := fun u ↦ (charFun μ u).re), hre]
+    congr 1
+    ring
   have hval : (cexp ((π / 2 - π / α : ℝ) * I) * Gamma (1 / α + 1)).re =
       Real.sin (π / α) * Real.Gamma (1 / α + 1) := by
-    rw [← Real.cos_pi_div_two_sub, ← exp_ofReal_mul_I_re, ← re_mul_ofReal, ← Gamma_ofReal,
-      ofReal_add, ofReal_div, ofReal_one]
+    rw [show (1 / (α : ℂ) + 1) = ((1 / α + 1 : ℝ) : ℂ) by push_cast; ring, Gamma_ofReal,
+      re_mul_ofReal, exp_ofReal_mul_I_re, Real.cos_pi_div_two_sub]
   rw [stablePDFReal_def, Measure.charFunDensity_def]
   simp only [ofReal_zero, mul_zero, zero_mul, neg_zero, Complex.exp_zero, one_mul]
-  rw [← setIntegral_univ, ← hre, setIntegral_univ, hsym, hIoi, hval]
+  -- By evenness of its real part, the integral of the real part of the characteristic function
+  -- is twice the real part of its integral over `t > 0`.
+  have hre : ∫ t, (charFun μ t).re = (∫ t, charFun μ t).re := integral_re hint
+  rw [← hre, integral_re_charFun_eq_two_mul_re_setIntegral_Ioi hint.integrableOn, hIoi, hval]
   field_simp
 
 /-- **`p₁(0) = 1 / (α Γ(1 - 1/α))`.** For `1 < α ≤ 2`, the density at time `1` of the spectrally
