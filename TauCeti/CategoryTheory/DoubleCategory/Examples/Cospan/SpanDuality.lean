@@ -174,13 +174,6 @@ private theorem toSpanOpPrelax_obj_ofSpanOpPrelax_obj (a : (SpanDbl Cᵒᵖ)ᵒ�
 private theorem toSpanOpPrelax_mapLoose_ofSpanOpPrelax_mapLoose {a b : (SpanDbl Cᵒᵖ)ᵒᵖ}
     (S : Loose a b) : toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose S) = S := rfl
 
-private theorem toSpanOpPrelax_mapGlobular_eq_mapCell {a b : CospanDbl C} {m n : Loose a b}
-    (α : Globular m n) :
-    toSpanOpPrelax.mapGlobular α = toSpanOpPrelax.mapCell α := by
-  apply TightOp.cell_ext
-  apply SpanDbl.cell_ext
-  simp
-
 /-- The cospan-to-span and span-to-cospan constructions are strictly inverse on all
 tight and loose arrows and framed cells. -/
 @[simp]
@@ -566,6 +559,12 @@ theorem ofSpanOpCompIso_inv_hom_op_πᵣ {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
   rw [ofSpanOpCompIso_inv, ofSpanOpPrelax_mapGlobular_hom, Quiver.Hom.op_unop]
   exact toSpanOpCompIso_hom_unop_hom_πᵣ (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)
 
+private theorem toSpanOpPrelax_mapGlobular_ofSpanOpCompIso_hom {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
+    (S : Loose a b) (T : Loose b c) :
+    toSpanOpPrelax.mapGlobular (ofSpanOpCompIso S T).hom =
+      (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).inv := by
+  rw [ofSpanOpCompIso_hom, toSpanOpPrelax_mapGlobular_ofSpanOpPrelax_mapGlobular]
+
 private theorem toSpanOp_toOplax_whiskerRight_comp_inv {a b c d : (SpanDbl Cᵒᵖ)ᵒᵖ}
     (S : Loose a b) (T : Loose b c) (U : Loose c d) :
     Globular.comp
@@ -578,15 +577,10 @@ private theorem toSpanOp_toOplax_whiskerRight_comp_inv {a b c d : (SpanDbl Cᵒ�
       (Globular.whiskerRight
         (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).inv
         (toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose U))) := by
-  have h := toSpanOp.toOplax.mapComp_naturality
-    (ofSpanOpCompIso S T).hom (cellId (ofSpanOpPrelax.mapLoose U))
+  have h := toSpanOp.toOplax.mapComp_naturality_globular_left
+    (ofSpanOpCompIso S T).hom (ofSpanOpPrelax.mapLoose U)
   dsimp only [PseudoDoubleFunctor.toOplax, toSpanOp] at h
-  rw [← toSpanOpPrelax_mapGlobular_eq_mapCell, ← toSpanOpPrelax_mapGlobular_eq_mapCell,
-    ← toSpanOpPrelax_mapGlobular_eq_mapCell, PrelaxDoubleFunctor.mapGlobular_cellId] at h
-  nth_rw 2 [ofSpanOpCompIso_hom] at h
-  rw [toSpanOpPrelax_mapGlobular_ofSpanOpPrelax_mapGlobular] at h
-  rw [Globular.comp_def, Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerRight_def]
-  exact h
+  rwa [toSpanOpPrelax_mapGlobular_ofSpanOpCompIso_hom] at h
 
 private theorem toSpanOp_toOplax_whiskerLeft_comp_inv {a b c d : (SpanDbl Cᵒᵖ)ᵒᵖ}
     (S : Loose a b) (T : Loose b c) (U : Loose c d) :
@@ -600,15 +594,10 @@ private theorem toSpanOp_toOplax_whiskerLeft_comp_inv {a b c d : (SpanDbl Cᵒ�
       (Globular.whiskerLeft
         (toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose S))
         (toSpanOpCompIso (ofSpanOpPrelax.mapLoose T) (ofSpanOpPrelax.mapLoose U)).inv) := by
-  have h := toSpanOp.toOplax.mapComp_naturality
-    (cellId (ofSpanOpPrelax.mapLoose S)) (ofSpanOpCompIso T U).hom
+  have h := toSpanOp.toOplax.mapComp_naturality_globular_right
+    (ofSpanOpPrelax.mapLoose S) (ofSpanOpCompIso T U).hom
   dsimp only [PseudoDoubleFunctor.toOplax, toSpanOp] at h
-  rw [← toSpanOpPrelax_mapGlobular_eq_mapCell, ← toSpanOpPrelax_mapGlobular_eq_mapCell,
-    ← toSpanOpPrelax_mapGlobular_eq_mapCell, PrelaxDoubleFunctor.mapGlobular_cellId] at h
-  nth_rw 2 [ofSpanOpCompIso_hom] at h
-  rw [toSpanOpPrelax_mapGlobular_ofSpanOpPrelax_mapGlobular] at h
-  rw [Globular.comp_def, Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerLeft_def]
-  exact h
+  rwa [toSpanOpPrelax_mapGlobular_ofSpanOpCompIso_hom] at h
 
 /-- The inverse normal pseudo double functor from `(SpanDbl Cᵒᵖ)ᵒᵖ` to `CospanDbl C`. -/
 -- Exposed so `obj` and `mapLoose` compute in dependent `mapUnit` and `mapComp` lemma types.
@@ -756,16 +745,15 @@ theorem ofSpanOp_comp_toSpanOp :
     refine heq_of_eq (CellIso.ext_hom ?_)
     apply TightOp.cell_ext
     apply SpanDbl.cell_ext
-    have h := congrArg (fun x => x.unop.hom)
-      (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).hom_inv_id
-    simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId, SpanDbl.cellId_hom] at h
     rw [PseudoDoubleFunctor.comp_mapComp, PseudoDoubleFunctor.id_mapComp, CellIso.trans_hom,
       TightOp.unop_vcomp, SpanDbl.vcomp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
     dsimp only [toSpanOp, ofSpanOp]
-    rw [ofSpanOpCompIso_hom, toSpanOpPrelax_mapGlobular_ofSpanOpPrelax_mapGlobular,
-      CellIso.refl_hom, TightOp.unop_cellId, SpanDbl.cellId_hom]
-    -- `toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose _)` is definitionally the identity.
-    exact h.trans rfl
+    rw [toSpanOpPrelax_mapGlobular_ofSpanOpCompIso_hom, CellIso.refl_hom, TightOp.unop_cellId,
+      SpanDbl.cellId_hom]
+    have h := toSpanOpCompIso_inv_hom_unop_hom
+      (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)
+    dsimp only [toSpanOpPrelax_mapLoose_ofSpanOpPrelax_mapLoose] at h
+    exact h
 
 /-- The strict isomorphism between `CospanDbl C` and `(SpanDbl Cᵒᵖ)ᵒᵖ` induces an adjoint
 equivalence in `DblCat` with equality unit and counit. -/
