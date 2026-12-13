@@ -66,6 +66,8 @@ apply to the truncated entries uniformly in the truncation level, while Chebyshe
   `κ / P(S)`-controlled second moment.
 * `TauCeti.Probability.HasControlledSecondMoment.cond_closedBall`: conditioning on the disc
   `|x| ≤ T` with `κ ≤ T` gives a law with `2 κ`-controlled second moment.
+* `TauCeti.Probability.HasControlledSecondMoment.isProbabilityMeasure_cond_closedBall`: for
+  `κ ≤ T` the disc `|x| ≤ T` has positive mass, so the conditioned law is a probability law.
 
 ## Implementation notes
 
@@ -274,6 +276,18 @@ theorem cond_closedBall [IsProbabilityMeasure ν] (h : HasControlledSecondMoment
     refine (h.cond hB).lintegral_enorm_sq_le.trans (ENNReal.ofReal_le_ofReal ?_)
     rw [div_le_iff₀ (by linarith)]
     nlinarith
+
+/-- A law with `κ`-controlled second moment gives positive mass to the disc `|x| ≤ T` once
+`κ ≤ T`, so its conditioning `ν[|closedBall 0 T]` on that disc is a probability law. -/
+theorem isProbabilityMeasure_cond_closedBall (h : HasControlledSecondMoment ν κ) {T : ℝ}
+    (hκT : κ ≤ T) : IsProbabilityMeasure ν[|closedBall 0 T] := by
+  have := h.isFiniteMeasure
+  refine cond_isProbabilityMeasure fun h0 ↦ ?_
+  -- The disc `|x| ≤ κ` inside it has mass at least `κ⁻³ > 0`.
+  have h3 := h.inv_pow_three_le_measureReal_closedBall
+  rw [measureReal_def, measure_mono_null (closedBall_subset_closedBall hκT) h0,
+    ENNReal.toReal_zero] at h3
+  exact (inv_pos.2 (pow_pos h.pos 3)).not_ge h3
 
 end HasControlledSecondMoment
 

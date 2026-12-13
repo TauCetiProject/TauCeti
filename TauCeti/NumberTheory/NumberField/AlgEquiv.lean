@@ -78,8 +78,8 @@ field isomorphisms `(eK, eL)` from `L/K` to `L'/K'`, the ideal of `𝓞 L'` corr
 `Q` of `𝓞 L` contracts to the ideal of `𝓞 K'` corresponding to the contraction of `Q`. -/
 theorem under_comap_mapRingEquiv_symm (eK : K ≃+* K') (eL : L ≃+* L')
     (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) (Q : Ideal (𝓞 L)) :
-    (Q.comap (NumberField.RingOfIntegers.mapRingEquiv eL).symm).under (𝓞 K') =
-      (Q.under (𝓞 K)).map (NumberField.RingOfIntegers.mapRingEquiv eK) := by
+    (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)).under (𝓞 K') =
+      (Q.under (𝓞 K)).map (NumberField.RingOfIntegers.mapRingEquiv eK : 𝓞 K →+* 𝓞 K') := by
   -- Read the commuting square of rings of integers backwards along the two isomorphisms.
   have hcomp : ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L).comp
       (algebraMap (𝓞 K') (𝓞 L')) = (algebraMap (𝓞 K) (𝓞 L)).comp
@@ -91,9 +91,8 @@ theorem under_comap_mapRingEquiv_symm (eK : K ≃+* K') (eL : L ≃+* L')
       apply_symm_apply] at h
     rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe, symm_apply_eq, h]
   -- Contract along the square, then turn `comap` along the inverse into `map`.
-  simp only [Ideal.under, ← Ideal.comap_coe (NumberField.RingOfIntegers.mapRingEquiv eL).symm,
-    Ideal.comap_comap, hcomp]
-  rw [← Ideal.comap_comap, Ideal.comap_coe, Ideal.comap_symm]
+  simp only [Ideal.under, Ideal.comap_comap, hcomp]
+  rw [← Ideal.comap_comap, Ideal.comap_symm]
 
 end RingEquiv
 
@@ -112,11 +111,12 @@ theorem exists_inertiaDeg_eq_congr (e : L ≃ₐ[K] L') (v : HeightOneSpectrum (
   refine exists_congr fun w ↦ ?_
   rw [HeightOneSpectrum.under_eq_iff_liesOver, HeightOneSpectrum.under_eq_iff_liesOver,
     Equiv.symm_symm, HeightOneSpectrum.asIdeal_equivOfRingEquiv]
-  have hmap : w.asIdeal.map f.toRingEquiv = w.asIdeal.map f := by
-    rw [← Ideal.map_coe f.toRingEquiv, f.toRingEquiv_toRingHom, Ideal.map_coe]
+  have hmap : w.asIdeal.map (f.toRingEquiv : 𝓞 L →+* 𝓞 L') = w.asIdeal.map (f : 𝓞 L →+* 𝓞 L') :=
+    rfl
   rw [hmap, Ideal.inertiaDeg_map_algEquiv]
   refine and_congr_left fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · exact Ideal.LiesOver.of_eq_comap v.asIdeal f (Ideal.comap_map_of_bijective _ f.bijective).symm
+  · exact Ideal.LiesOver.of_eq_comap v.asIdeal (f : 𝓞 L →ₐ[𝓞 K] 𝓞 L')
+      (Ideal.comap_map_of_bijective (f : 𝓞 L →+* 𝓞 L') f.bijective).symm
   · infer_instance
 
 end AlgEquiv

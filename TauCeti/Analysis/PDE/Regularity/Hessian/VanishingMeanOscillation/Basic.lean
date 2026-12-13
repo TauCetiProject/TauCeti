@@ -59,8 +59,12 @@ with `C` and `δ` depending only on `n`, `p`, `λ` and `Λ`
 estimate depends on the coefficients only through `λ`, `Λ` and their VMO modulus; a field of
 vanishing mean oscillation admits such a radius
 (`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO`). Bounded lower-order
-terms `⟪b, ∇u⟫ + c u` are then absorbed by the interpolation inequality for the gradient
-(`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_memVMO`).
+terms `⟪b, ∇u⟫ + c u` are then absorbed by the interpolation inequality for the gradient with step
+proportional to `r₀`, so that the constant depends on `b` and `c` only through the dimensionless
+bounds `r₀ ‖b‖_∞` and `r₀² ‖c‖_∞` (in the `TauCeti.PDE` namespace,
+`exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le`; for
+coefficients of vanishing mean oscillation,
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_memVMO`).
 These give the Hessian part of the a priori estimate in Krylov's whole-space theorem. Its
 zero-order shift `λ u`, `λ ≥ λ₀`, which removes `‖u‖_{Lᵖ}` from the right side, is proved in
 `TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift`
@@ -631,59 +635,91 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO (hp : 1 < 
     (by norm_num : (0 : ℝ) < 16)
   exact ⟨r₀, hr₀, hC hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
 
-/-- **Moving bounded lower-order terms to the right side.** If `b` and `c` are measurable with
-`‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere, and `u ∈ W^{2,p}(ℝ^{n+1})` solves
-`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ` almost everywhere, then `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = g` for some
-`g ∈ Lᵖ` with `‖g‖ ≤ ‖f‖ + β ‖∇u‖ + γ ‖u‖`. -/
-private theorem exists_sum_mul_inner_eq_and_norm_le_of_sum_mul_inner_add_inner_add_mul_eq
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {β γ : ℝ} (hb : AEStronglyMeasurable b volume)
-    (hbβ : ∀ᵐ x, ‖b x‖ ≤ β) (hc : AEStronglyMeasurable c volume) (hcγ : ∀ᵐ x, |c x| ≤ γ)
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
-    (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-      (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
-    (heq : ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
-        EuclideanSpace.single j 1⟫_ℝ +
-      ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) :
-    ∃ g : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-        (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))),
-      (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
-        EuclideanSpace.single j 1⟫_ℝ = g x) ∧
-      ‖g‖ ≤ ‖f‖ + β * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + γ * ‖Wkp.value 2 u‖ := by
-  set v := Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)
-  have hbv : ∀ᵐ x, ‖⟪b x, v x⟫_ℝ‖ ≤ β * ‖v x‖ := by
-    filter_upwards [hbβ] with x hx
-    rw [Real.norm_eq_abs]
-    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
-  have hcu : ∀ᵐ x, ‖c x * Wkp.value 2 u x‖ ≤ γ * ‖Wkp.value 2 u x‖ := by
-    filter_upwards [hcγ] with x hx
-    rw [norm_mul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)
-  -- The lower-order terms are `Lᵖ` functions.
-  have hB : MemLp (fun x => ⟪b x, v x⟫_ℝ) p ((volume : Measure (EuclideanSpace ℝ
-      (Fin (n + 1)))).restrict (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    (Lp.memLp v).of_le_mul (hb.restrict.inner (Lp.aestronglyMeasurable v)) (ae_restrict_of_ae hbv)
-  have hCu : MemLp (fun x => c x * Wkp.value 2 u x) p ((volume : Measure (EuclideanSpace ℝ
-      (Fin (n + 1)))).restrict (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    (Lp.memLp (Wkp.value 2 u)).of_le_mul (hc.restrict.mul (Lp.aestronglyMeasurable _))
-      (ae_restrict_of_ae hcu)
-  refine ⟨f - hB.toLp _ - hCu.toLp _, ?_, ?_⟩
-  · -- Almost everywhere statements for `volume` restricted to `⊤` hold for `volume`.
-    refine Filter.Eventually.filter_mono Measure.ae_le_ae_restrict_coe_opens_top ?_
-    filter_upwards [Lp.coeFn_sub (f - hB.toLp _) (hCu.toLp _), Lp.coeFn_sub f (hB.toLp _),
-      hB.coeFn_toLp, hCu.coeFn_toLp, ae_restrict_of_ae heq] with x h₁ h₂ h₃ h₄ hx
-    rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, h₄, ← hx]
-    ring
-  · have h₁ : ‖hB.toLp _‖ ≤ β * ‖v‖ := Lp.norm_le_mul_norm_of_ae_le_mul <| by
-      filter_upwards [hB.coeFn_toLp, ae_restrict_of_ae hbv] with x hx hxb
-      rwa [hx]
-    have h₂ : ‖hCu.toLp _‖ ≤ γ * ‖Wkp.value 2 u‖ := Lp.norm_le_mul_norm_of_ae_le_mul <| by
-      filter_upwards [hCu.coeFn_toLp, ae_restrict_of_ae hcu] with x hx hxc
-      rwa [hx]
-    calc ‖f - hB.toLp _ - hCu.toLp _‖ ≤ ‖f‖ + ‖hB.toLp _‖ + ‖hCu.toLp _‖ :=
-          (norm_sub_le _ _).trans (by gcongr; exact norm_sub_le _ _)
+/-- **The Calderón–Zygmund estimate in `W^{2,p}(ℝ^{n+1})` with lower-order terms, explicit in the
+VMO modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is `δ > 0`, depending only on `n`, `p`, `λ`
+and `Λ`, and for all bounds `B, G ≥ 0` a constant `C`, depending only on `n`, `p`, `λ`, `Λ`, `B`
+and `G`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`, neither
+symmetric nor continuous in general, whose operators `a(x)` are locally integrable and uniformly
+elliptic with the constants `λ, Λ`, let `r₀ > 0` be a radius at which the VMO modulus satisfies
+`η_a(16 r₀) ≤ δ`, and let `b`, `c` be measurable with `r₀ ‖b‖ ≤ B` and `r₀² |c| ≤ G` almost
+everywhere. Then every `u ∈ W^{2,p}(ℝ^{n+1})` with
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(ℝ^{n+1})` almost everywhere satisfies
+
+`‖D²u‖_{Lᵖ} ≤ C (‖f‖_{Lᵖ} + r₀⁻² ‖u‖_{Lᵖ})`.
+
+So the coefficients enter only through `λ`, `Λ`, the VMO modulus of `a` and the dimensionless
+bounds `r₀ ‖b‖_∞` and `r₀² ‖c‖_∞`. The theorem generalises
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le`: with `b = 0`
+and `c = 0` it recovers that estimate with a larger constant. -/
+theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ B G : ℝ≥0, ∃ C : ℝ≥0,
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+        AEStronglyMeasurable b volume → (∀ᵐ x, r₀ * ‖b x‖ ≤ B) →
+        AEStronglyMeasurable c volume → (∀ᵐ x, r₀ ^ 2 * |c x| ≤ G) →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+        (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
+        (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ +
+          ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) →
+        ‖Wkp.iteratedGradient 1 u‖ ≤ C * (‖f‖ + (r₀ ^ 2)⁻¹ * ‖Wkp.value 2 u‖) := by
+  obtain ⟨C₀, δ, hδ, hC₀⟩ :=
+    exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le (n := n) hp hp_top lam Lam
+  refine ⟨δ, hδ, fun B G => ?_⟩
+  -- The interpolation inequality is applied with the step `r₀ ε`, where `C₀ B ε ≤ 1 / 2`.
+  set ε : ℝ := (2 * C₀ * B + 1)⁻¹ with hε_def
+  have hε : 0 < ε := by positivity
+  have hCε : (C₀ : ℝ) * B * ε ≤ 1 / 2 := by
+    rw [hε_def, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+    linarith [mul_nonneg C₀.coe_nonneg B.coe_nonneg]
+  set K : ℝ := B * (((n + 1 : ℕ) : ℝ) ^ 2 / ε) + G + 1
+  have hK : 0 ≤ K := by positivity
+  refine ⟨(2 * C₀ * (1 + K)).toNNReal,
+    fun {a b c r₀} hloc hell hr₀ hη hb hbB hc hcG u f heq => ?_⟩
+  rw [Real.coe_toNNReal _ (by positivity)]
+  have hr₀2 : 0 < r₀ ^ 2 := by positivity
+  -- Move the lower-order terms to the right side, with `‖b‖ ≤ r₀⁻¹ B` and `|c| ≤ r₀⁻² G`.
+  obtain ⟨g, hg, hgf⟩ := Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq hb.restrict
+    (ae_restrict_of_ae (hbB.mono fun _ hx => (le_inv_mul_iff₀ hr₀).2 hx)) hc.restrict
+    (ae_restrict_of_ae (hcG.mono fun _ hx => (Real.norm_eq_abs _).trans_le
+      ((le_inv_mul_iff₀ hr₀2).2 hx))) _ (Wkp.value 2 u) f (ae_restrict_of_ae heq)
+  set D := ‖Wkp.iteratedGradient 1 u‖
+  set U := ‖Wkp.value 2 u‖
+  set V := ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
+  have hf : 0 ≤ ‖f‖ := norm_nonneg _
+  -- The gradient term, by the interpolation inequality with step `r₀ ε`.
+  have hV : r₀⁻¹ * B * V ≤ B * ε * D + B * (((n + 1 : ℕ) : ℝ) ^ 2 / ε) * (r₀ ^ 2)⁻¹ * U := by
+    have hinterp := Wkp.norm_iteratedGradient_lowerOrder_le hp_top u (mul_pos hr₀ hε)
+    rw [finrank_euclideanSpace_fin] at hinterp
+    calc r₀⁻¹ * B * V ≤ r₀⁻¹ * B * (r₀ * ε * D + ((n + 1 : ℕ) : ℝ) ^ 2 / (r₀ * ε) * U) := by
+          gcongr
+      _ = _ := by field_simp
+  -- Absorb the Hessian term `C₀ B ε D ≤ D / 2`.
+  have hCBD : (C₀ : ℝ) * (B * ε * D) ≤ D / 2 := by
+    have := mul_le_mul_of_nonneg_right hCε (norm_nonneg (Wkp.iteratedGradient 1 u))
+    linarith
+  have hD : D ≤ C₀ * (‖f‖ + K * ((r₀ ^ 2)⁻¹ * U)) + D / 2 := by
+    calc D ≤ C₀ * (‖g‖ + (r₀ ^ 2)⁻¹ * U) :=
+          hC₀ hloc hell hr₀ hη u g (hg.filter_mono Measure.ae_le_ae_restrict_coe_opens_top)
+      _ ≤ C₀ * ((‖f‖ + (B * ε * D + B * (((n + 1 : ℕ) : ℝ) ^ 2 / ε) * (r₀ ^ 2)⁻¹ * U) +
+          (r₀ ^ 2)⁻¹ * G * U) + (r₀ ^ 2)⁻¹ * U) := by
+        gcongr
+        exact hgf.trans (by gcongr)
+      _ = C₀ * (‖f‖ + K * ((r₀ ^ 2)⁻¹ * U)) + C₀ * (B * ε * D) := by ring
       _ ≤ _ := by gcongr
+  have hρU : 0 ≤ (r₀ ^ 2)⁻¹ * U := by positivity
+  calc D ≤ 2 * C₀ * (‖f‖ + K * ((r₀ ^ 2)⁻¹ * U)) := by linarith
+    _ ≤ 2 * C₀ * (1 + K) * (‖f‖ + (r₀ ^ 2)⁻¹ * U) := by
+      rw [mul_assoc (2 * (C₀ : ℝ))]
+      gcongr
+      nlinarith [mul_nonneg hK hf]
 
 /-- **The Calderón–Zygmund estimate in `W^{2,p}(ℝ^{n+1})` for coefficients of vanishing mean
 oscillation, with lower-order terms.** Let `1 < p < ∞`, let `a` be a coefficient matrix on
@@ -694,8 +730,9 @@ there is a constant `C` such that every `u ∈ W^{2,p}(ℝ^{n+1})` with
 
 `‖D²u‖_{Lᵖ} ≤ C (‖f‖_{Lᵖ} + ‖u‖_{Lᵖ})`.
 
-The constant `C` depends on `n`, `p`, `λ`, `Λ`, `β`, `γ`, and on `a` through the radius `r₀` of
-`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO`. -/
+The constant `C` depends on `a` through a radius `r₀` below which its mean oscillation is small;
+the estimate in terms of the VMO modulus and `r₀` is, in the `TauCeti.PDE` namespace,
+`exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le`. -/
 theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_memVMO
     (hp : 1 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -711,47 +748,22 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of
           EuclideanSpace.single j 1⟫_ℝ +
         ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) →
       ‖Wkp.iteratedGradient 1 u‖ ≤ C * (‖f‖ + ‖Wkp.value 2 u‖) := by
-  obtain ⟨C, hC⟩ :=
-    exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO (n := n) hp hp_top lam Lam
-  obtain ⟨r₀, -, hest⟩ := hC hvmo hell
-  set β' := max β 0
-  set γ' := max γ 0
-  have hβ' : 0 ≤ β' := le_max_right _ _
-  -- The step of the interpolation inequality, chosen so that `C β' ε ≤ 1 / 2`.
-  set ε := (2 * C * β' + 1)⁻¹ with hε_def
-  have hε : 0 < ε := by positivity
-  have hCε : (C : ℝ) * β' * ε ≤ 1 / 2 := by
-    rw [hε_def, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    linarith [mul_nonneg C.coe_nonneg hβ']
-  set K := β' * (((n + 1 : ℕ) : ℝ) ^ 2 / ε) + γ' + (r₀ ^ 2)⁻¹
-  have hK : 0 ≤ K := by positivity
-  refine ⟨2 * C * (1 + K), fun u f heq => ?_⟩
-  -- Move the lower-order terms to the right side; the gradient term is absorbed below by the
-  -- interpolation inequality.
-  obtain ⟨g, hg, hgf⟩ := exists_sum_mul_inner_eq_and_norm_le_of_sum_mul_inner_add_inner_add_mul_eq
-    hb (hbβ.mono fun _ hx => hx.trans (le_max_left _ _)) hc
-    (hcγ.mono fun _ hx => hx.trans (le_max_left _ _)) u f heq
-  have hinterp := Wkp.norm_iteratedGradient_lowerOrder_le hp_top u hε
-  rw [finrank_euclideanSpace_fin] at hinterp
-  -- Absorb the gradient term.
-  set D := ‖Wkp.iteratedGradient 1 u‖
-  set U := ‖Wkp.value 2 u‖
-  have hU : 0 ≤ U := norm_nonneg _
-  have hf : 0 ≤ ‖f‖ := norm_nonneg _
-  have hCK : (C : ℝ) * (β' * (ε * D)) ≤ D / 2 := by
-    have := mul_le_mul_of_nonneg_right hCε (norm_nonneg (Wkp.iteratedGradient 1 u))
-    linarith
-  have hD : D ≤ (C : ℝ) * (‖f‖ + K * U) + D / 2 := by
-    calc D ≤ C * (‖g‖ + (r₀ ^ 2)⁻¹ * U) := hest u g hg
-      _ ≤ C * ((‖f‖ + β' * (ε * D + ((n + 1 : ℕ) : ℝ) ^ 2 / ε * U) + γ' * U) +
-          (r₀ ^ 2)⁻¹ * U) := by gcongr; exact hgf.trans (by gcongr)
-      _ = C * (‖f‖ + K * U) + C * (β' * (ε * D)) := by ring
-      _ ≤ _ := by gcongr
-  calc D ≤ 2 * C * (‖f‖ + K * U) := by linarith
-    _ ≤ 2 * C * (1 + K) * (‖f‖ + U) := by
-      rw [mul_assoc (2 * (C : ℝ))]
-      gcongr
-      nlinarith
+  obtain ⟨δ, hδ, hC⟩ :=
+    exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le
+      (n := n) hp hp_top lam Lam
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 hδ)
+    (by norm_num : (0 : ℝ) < 16)
+  obtain ⟨C, hC⟩ := hC (r₀ * β).toNNReal (r₀ ^ 2 * γ).toNNReal
+  refine ⟨C * max 1 (r₀ ^ 2)⁻¹, fun u f heq => ?_⟩
+  refine (hC hvmo.memBMO.locallyIntegrable hell hr₀ hη hb (hbβ.mono fun _ hx => ?_) hc
+    (hcγ.mono fun _ hx => ?_) u f heq).trans ?_
+  · exact (mul_le_mul_of_nonneg_left hx hr₀.le).trans (Real.le_coe_toNNReal _)
+  · exact (mul_le_mul_of_nonneg_left hx (by positivity)).trans (Real.le_coe_toNNReal _)
+  · rw [mul_assoc]
+    gcongr
+    rw [mul_add]
+    exact add_le_add (le_mul_of_one_le_left (norm_nonneg _) (le_max_left _ _))
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
 
 end Estimate
 

@@ -71,6 +71,13 @@ theorem card_filter_auxiliaryPrimePlaces_liesOver {p : ℕ} (hp : p = D.p₀ ∨
   intro w
   rw [Finset.mem_filter, D.mem_auxiliaryPrimePlaces_iff, and_comm]
 
+/-- Every place of the host above either auxiliary prime `p` has residue-field size `p`. -/
+theorem absNorm_eq_of_liesOver_auxiliary {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁)
+    (w : HeightOneSpectrum (𝓞 E)) [w.asIdeal.LiesOver (span {(p : ℤ)})] :
+    w.asIdeal.absNorm = p := by
+  let : Fact p.Prime := ⟨D.prime_of_auxiliary hp⟩
+  exact w.asIdeal.absNorm_eq_of_ncard_primesOver_eq_finrank (D.auxiliary_split hp)
+
 /-- The product of residue-field sizes at the chosen auxiliary places is `(p₀ * p₁) ^ f`,
 where `f` is the number of infinite places of the host. -/
 theorem prod_absNorm_auxiliaryPrimePlaces :
@@ -91,12 +98,11 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
   have hblock (p : ℕ) (hp : p = D.p₀ ∨ p = D.p₁) :
       ∏ w ∈ D.auxiliaryPrimePlaces with above p w, w.asIdeal.absNorm =
         p ^ Fintype.card (InfinitePlace E) := by
-    let : Fact p.Prime := ⟨D.prime_of_auxiliary hp⟩
     calc
       _ = ∏ _w ∈ D.auxiliaryPrimePlaces with above p _w, p := by
         refine Finset.prod_congr rfl fun w hw ↦ ?_
         have : w.asIdeal.LiesOver (span {(p : ℤ)}) := (Finset.mem_filter.mp hw).2
-        exact w.asIdeal.absNorm_eq_of_ncard_primesOver_eq_finrank (D.auxiliary_split hp)
+        exact D.absNorm_eq_of_liesOver_auxiliary hp w
       _ = _ := by
         rw [Finset.prod_const, D.card_filter_auxiliaryPrimePlaces_liesOver hp]
   rw [← Finset.prod_filter_mul_prod_filter_not D.auxiliaryPrimePlaces (above D.p₀),

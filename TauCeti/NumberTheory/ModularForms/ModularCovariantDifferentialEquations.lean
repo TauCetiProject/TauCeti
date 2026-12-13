@@ -44,7 +44,7 @@ noncomputable section
 open scoped BigOperators
 open UpperHalfPlane Derivative
 open scoped MatrixGroups Manifold ModularForm
-open TauCeti.Analysis.ODE.Complex TauCeti.Derivation
+open TauCeti.Analysis.ODE.Complex Derivation
 
 namespace TauCeti.ModularCovariantDifferentialEquations
 

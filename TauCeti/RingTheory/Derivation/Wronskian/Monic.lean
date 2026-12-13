@@ -29,7 +29,7 @@ noncomputable section
 
 open scoped BigOperators
 
-namespace TauCeti.Derivation
+namespace Derivation
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 /-- Iteration of a derivation with a varying zeroth-order coefficient. -/
@@ -148,4 +148,4 @@ theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
       rw [monicDifferentialCoeff_of_lt δ a (by omega), zero_mul]
   rw [hmatrix, Matrix.det_mul, monicDifferentialCoeff_det, mul_one]
 
-end TauCeti.Derivation
+end Derivation
