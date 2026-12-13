@@ -300,9 +300,10 @@ private theorem smul_add_one_sub_smul_bounds [DecidableEq ι] (hHc : Convex ℝ 
     ring
   have h₁ : 0 ≤ n ^ 2 * B₀ * lam := by positivity
   refine ⟨ha.smul_add_one_sub_smul_smul_one hχI hχH, fun i j => by exact_mod_cast hsm i j,
-    ⟨M₀, hM₀⟩, ⟨K₀, hK₀⟩, _, lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le hHc
-      (fun i j x _ => ((hsm i j).differentiable (by simp)).differentiableAt) fun i j x hx => by
-        simpa only [norm_iteratedFDeriv_one] using hbd' i j 1 (by omega) x hx,
+    ⟨M₀, hM₀⟩, ⟨K₀, hK₀⟩, _,
+    lipschitzOnWith_matrixBilinearForm_of_contDiffOn_of_norm_iteratedFDeriv_one_le hHc isOpen_univ
+      (subset_univ _) (by simp) (fun i j => (hsm i j).contDiffOn)
+      fun i j x hx => hbd' i j 1 (by omega) x hx,
     hΛ.trans (by nlinarith), by rw [hK']; nlinarith [mul_nonneg hM hlam.le],
     fun i j l hl x hx => (hbd' i j l hl x hx).trans (by nlinarith)⟩
 

@@ -46,6 +46,8 @@ a subrepresentation. It is the natural target of the pullback of functions along
   mutually inverse.
 * `TauCeti.Comodule.leftRegularCoactAlgHom`: for commutative `H`, the coaction as an algebra
   homomorphism.
+* `TauCeti.Comodule.rightTranslationHom`: for commutative `H`, right translation by a base-valued
+  point, as an endomorphism of the left regular comodule.
 * `TauCeti.Comodule.endOfPoint_leftRegular_tmul`: an algebra-valued point `g` acts by
   `a ⊗ f ↦ a • ∑ g(S f₍₁₎) ⊗ f₍₂₎`.
 * `TauCeti.Comodule.lid_endOfPoint_leftRegular`: a base-valued point acts as left translation
@@ -317,6 +319,35 @@ theorem Hom.antipodeToLeftRegular_antipodeOfLeftRegular
       TauCeti.HopfAlgebra.antipode_antipode]
 
 end AntipodeHom
+
+/-- **Right translation is an endomorphism of the left regular comodule.** Right translation by
+a point `g`, `(ρ_g f)(x) = f(x g)`, commutes with the left regular coaction
+`(a • f)(x) = f(a⁻¹ x)`. -/
+def rightTranslationHom (g : WithConv (H →ₐ[R] R)) :
+    letI := leftRegular R H
+    Hom R H H H :=
+  letI := leftRegular R H
+  { toLinearMap := (HopfAlgebra.rightTranslationAlgHom g).toLinearMap
+    map_coact := by
+      ext f
+      -- `(id ⊗ ρ_g) (Δ f) = Δ (ρ_g f)`: right translation commutes with the comultiplication.
+      have h := LinearMap.congr_fun (congrArg AlgHom.toLinearMap
+        (HopfAlgebra.map_id_rightTranslationAlgHom_comp_comulAlgHom g)) f
+      simp only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+        TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id, ← LinearMap.lTensor_def,
+        LinearMap.comp_apply, AlgHom.toLinearMap_apply, Bialgebra.comulAlgHom_apply] at h
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, leftRegular_coact,
+        AlgHom.toLinearMap_apply, leftRegularCoact_apply, leftRegularCoact_apply, ← h,
+        ← LinearMap.rTensor_comm, ← LinearMap.rTensor_def]
+      -- Translating the first tensor factor commutes with the antipode on the second.
+      exact LinearMap.congr_fun ((LinearMap.rTensor_comp_lTensor _ _ _).trans
+        (LinearMap.lTensor_comp_rTensor _ _ _).symm) _ }
+
+/-- The endomorphism `rightTranslationHom g` is right translation by `g`. -/
+@[simp]
+theorem rightTranslationHom_apply (g : WithConv (H →ₐ[R] R)) (f : H) :
+    rightTranslationHom g f = HopfAlgebra.rightTranslationAlgHom g f :=
+  (rfl)
 
 end Commutative
 
