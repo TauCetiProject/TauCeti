@@ -39,7 +39,8 @@ are the fixed points of `G`. If moreover every fixed point is isolated, it has n
 vector fixed by `G` (`TauCeti.eq_zero_of_forall_mfderiv_smul_eq_of_compactSpace`), so `μ^ξ` is a
 Morse function (`TauCeti.SmoothTwoForm.IsMomentMap.isMorse_of_eq_top`), and the Betti number
 `bⱼ(M; k)` is the number of fixed points at which `μ^ξ` has index `j`
-(`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_ncard`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_ncard`), of which there are finitely many
+(`TauCeti.SmoothTwoForm.IsMomentMap.finite_fixedPoints_manifoldMorseIndex_eq`).
 
 For a torus, that is a compact connected abelian Lie group, such `ξ` exist, and the Betti numbers
 of `M` are those of a space with only even cells, one for each fixed point:
@@ -220,6 +221,18 @@ theorem bettiNumber_eq_ncard (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
       {p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = j}.ncard := by
   rw [(h.isPerfectMorse hσ hσG k (h.isMorse_of_eq_top hσ hξ hiso)).bettiNumber_eq_ncard j,
     h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
+
+omit hσG in
+/-- **Finitely many fixed points of each index.** If all fixed points are isolated and the closure
+of `{exp (t ξ) | t ∈ ℝ}` is the whole group, there are finitely many fixed points at which `μ^ξ` has
+a given Morse index: they are critical points of a Morse function on a compact manifold. -/
+theorem finite_fixedPoints_manifoldMorseIndex_eq
+    (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
+    (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
+    (d : ℕ) :
+    Finite ↥{p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = d} := by
+  rw [← h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
+  exact ((h.isMorse_of_eq_top hσ hξ hiso).finite_criticalPoints.subset (sep_subset _ _)).to_subtype
 
 section Torus
 

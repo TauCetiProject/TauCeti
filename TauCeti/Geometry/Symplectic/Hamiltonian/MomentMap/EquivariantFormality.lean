@@ -137,6 +137,7 @@ theorem isZero_singularCohomology_torusBorel_of_odd [IsMulCommutative G] [Precon
   obtain ⟨ξ, hξ⟩ := (Lie.dense_setOf_closedOneParameterSubgroup_eq_top I G).nonempty
   exact h.isZero_singularCohomology_torusBorel_of_odd_of_eq_top hσ hσG hξ hiso n A hm
 
+variable (k) in
 open scoped Classical in
 /-- **Equivariant formality of a Hamiltonian manifold with isolated fixed points.** Let a compact
 Lie group act smoothly by symplectomorphisms of a compact manifold `M`, with moment map `μ`, all of
@@ -149,7 +150,7 @@ construction `ETₙ ×_T M`, such that the Leray–Hirsch map
 in every degree `m`. -/
 theorem exists_lerayHirsch_torusBorel_bijective (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
     (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
-    (k : Type u) [CommRing k] (n : ℕ) (x₀ : ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
+    (n : ℕ) (x₀ : ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     ∃ (b : ∀ d, Basis
         ↥{p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = d} k
         ((TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) d))
@@ -162,9 +163,8 @@ theorem exists_lerayHirsch_torusBorel_bijective (hξ : Lie.closedOneParameterSub
       ∀ m, Function.Bijective (TopCat.lerayHirsch
         (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
   have := h.finite_fixedPoints_manifoldMorseIndex_eq hσ hξ hiso
-  have := h.projective_singularHomology hσ hσG (k := k) hξ hiso
-  have hM (d : ℕ) := Module.Finite.equiv
-    (h.nonempty_singularHomology_linearEquiv_finsupp hσ hσG hξ hiso k d).some.symm
+  have := h.projective_singularHomology hσ hσG k hξ hiso
+  have hM := h.finite_singularHomology hσ hσG k hξ hiso
   -- A basis of `Hᵈ(M; k)` indexed by the fixed points of index `d`.
   let b d := (Pi.basisFun k _).map
     (h.nonempty_singularCohomology_linearEquiv_pi hσ hσG hξ hiso (𝟙_ (ModuleCat.{u} k)) d).some.symm

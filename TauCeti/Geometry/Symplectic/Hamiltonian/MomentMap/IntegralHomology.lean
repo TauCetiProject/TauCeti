@@ -65,7 +65,10 @@ the monoidal unit of `k`-modules, the form used by the Leray–Hirsch theorem:
 
 * `Hₙ(M; k)` is the free `k`-module on the fixed points of index `n`
   (`TauCeti.SmoothTwoForm.IsMomentMap.nonempty_singularHomology_linearEquiv_finsupp`), so it is
-  projective (`TauCeti.SmoothTwoForm.IsMomentMap.projective_singularHomology`);
+  free, finitely generated and projective
+  (`TauCeti.SmoothTwoForm.IsMomentMap.free_singularHomology`,
+  `TauCeti.SmoothTwoForm.IsMomentMap.finite_singularHomology`,
+  `TauCeti.SmoothTwoForm.IsMomentMap.projective_singularHomology`);
 * for every `k`-module `A`, `Hⁿ(M; k, A)` is the module `A^F` of functions on these fixed points
   (`TauCeti.SmoothTwoForm.IsMomentMap.nonempty_singularCohomology_linearEquiv_pi`), and it vanishes
   in odd degrees (`TauCeti.SmoothTwoForm.IsMomentMap.isZero_singularCohomology_of_odd_of_eq_top`,
@@ -324,18 +327,7 @@ open MonoidalCategory
 
 variable {k : Type u} [CommRing k]
 
-omit hσG in
-/-- **Finitely many fixed points of each index.** If all fixed points are isolated and the closure
-of `{exp (t ξ) | t ∈ ℝ}` is the whole group, there are finitely many fixed points at which `μ^ξ` has
-a given Morse index: they are critical points of a Morse function on a compact manifold. -/
-theorem finite_fixedPoints_manifoldMorseIndex_eq
-    (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
-    (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
-    (d : ℕ) :
-    Finite ↥{p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = d} := by
-  rw [← h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
-  exact ((h.isMorse_of_eq_top hσ hξ hiso).finite_criticalPoints.subset (sep_subset _ _)).to_subtype
-
+variable (k) in
 /-- **Homology is free on the fixed points.** For a compact Lie group acting smoothly by
 symplectomorphisms of a compact manifold, with moment map `μ`, all of whose fixed points are
 isolated, and for `ξ` such that the closure of `{exp (t ξ) | t ∈ ℝ}` is the whole group, the
@@ -343,23 +335,48 @@ homology `Hₙ(M; k)` over a commutative ring `k` is the free `k`-module on the 
 `μ^ξ` has Morse index `n`. -/
 theorem nonempty_singularHomology_linearEquiv_finsupp (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
     (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
-    (k : Type u) [CommRing k] (n : ℕ) :
+    (n : ℕ) :
     Nonempty (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ (ModuleCat.{u} k))).obj
         (TopCat.of M) ≃ₗ[k]
       (↥{p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = n} →₀ k)) := by
   obtain ⟨e⟩ := h.nonempty_singularHomology_iso_sigma hσ hσG hξ hiso (𝟙_ (ModuleCat.{u} k)) n
   exact ⟨e.toLinearEquiv ≪≫ₗ ModuleCat.coprodLinearEquivFinsupp _ _⟩
 
+variable (k) in
+/-- **Homology is free.** Under the hypotheses of
+`TauCeti.SmoothTwoForm.IsMomentMap.nonempty_singularHomology_linearEquiv_finsupp`, the homology
+`Hₙ(M; k)` is a free `k`-module in every degree. -/
+theorem free_singularHomology (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
+    (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
+    (n : ℕ) :
+    Module.Free k (((singularHomologyFunctor (ModuleCat.{u} k) n).obj
+      (𝟙_ (ModuleCat.{u} k))).obj (TopCat.of M)) :=
+  .of_equiv (h.nonempty_singularHomology_linearEquiv_finsupp hσ hσG k hξ hiso n).some.symm
+
+variable (k) in
+/-- **Homology is finitely generated.** Under the hypotheses of
+`TauCeti.SmoothTwoForm.IsMomentMap.nonempty_singularHomology_linearEquiv_finsupp`, the homology
+`Hₙ(M; k)` is a finitely generated `k`-module in every degree, there being finitely many fixed
+points of each index. -/
+theorem finite_singularHomology (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
+    (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
+    (n : ℕ) :
+    Module.Finite k (((singularHomologyFunctor (ModuleCat.{u} k) n).obj
+      (𝟙_ (ModuleCat.{u} k))).obj (TopCat.of M)) := by
+  have := h.finite_fixedPoints_manifoldMorseIndex_eq hσ hξ hiso n
+  exact .equiv (h.nonempty_singularHomology_linearEquiv_finsupp hσ hσG k hξ hiso n).some.symm
+
+variable (k) in
 /-- **Homology is projective.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsMomentMap.nonempty_singularHomology_linearEquiv_finsupp`, the homology
-`Hₙ(M; k)` is a projective `k`-module in every degree, being free on the fixed points. -/
+`Hₙ(M; k)` is a projective `k`-module in every degree, being free
+(`TauCeti.SmoothTwoForm.IsMomentMap.free_singularHomology`). -/
 theorem projective_singularHomology (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
     (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
     (n : ℕ) :
     Projective (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ (ModuleCat.{u} k))).obj
       (TopCat.of M)) := by
-  obtain ⟨e⟩ := h.nonempty_singularHomology_linearEquiv_finsupp hσ hσG hξ hiso k n
-  have := Module.Free.of_equiv e.symm
+  have := h.free_singularHomology hσ hσG k hξ hiso n
   infer_instance
 
 /-- **Cohomology is a product over the fixed points.** For a compact Lie group acting smoothly by
@@ -372,8 +389,8 @@ theorem nonempty_singularCohomology_linearEquiv_pi (hξ : Lie.closedOneParameter
     (A : ModuleCat.{u} k) (n : ℕ) :
     Nonempty ((TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{u} k)) k A n ≃ₗ[k]
       (↥{p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = n} → A)) := by
-  have := h.projective_singularHomology hσ hσG (k := k) hξ hiso
-  obtain ⟨e⟩ := h.nonempty_singularHomology_linearEquiv_finsupp hσ hσG hξ hiso k n
+  have := h.projective_singularHomology hσ hσG k hξ hiso
+  obtain ⟨e⟩ := h.nonempty_singularHomology_linearEquiv_finsupp hσ hσG k hξ hiso n
   exact ⟨(TopCat.of M).singularKroneckerLinearEquivOfProjectiveHomology _ A n ≪≫ₗ
     e.arrowCongr (LinearEquiv.refl k A) ≪≫ₗ (Finsupp.llift A k k _).symm⟩
 
@@ -388,7 +405,7 @@ theorem isZero_singularCohomology_of_odd_of_eq_top
     (A : ModuleCat.{u} k) {n : ℕ} (hn : Odd n) :
     IsZero ((TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{u} k)) k A n) :=
   TopCat.isZero_singularCohomology_of_projective_homology_lt _ _
-    (fun j _ ↦ h.projective_singularHomology hσ hσG hξ hiso j)
+    (fun j _ ↦ h.projective_singularHomology hσ hσG k hξ hiso j)
     ((h.isMorse_of_eq_top hσ hξ hiso).isZero_singularHomology_of_odd
       (fun _ hp ↦ h.even_manifoldMorseIndex hσ hσG hp) _ hn)
 
