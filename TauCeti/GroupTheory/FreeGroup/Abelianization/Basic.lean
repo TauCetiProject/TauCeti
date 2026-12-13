@@ -167,13 +167,17 @@ theorem isAbelianization_expSum [Finite ι] : Group.IsAbelianization (expSum (ι
   ⟨expSum_surjective, ker_expSum⟩
 
 /-- Exponent sums are the coefficients in Mathlib's free abelian group: the exponent sum of `g_i`
-in `w` is the coefficient of `i` in the image of `w` in `FreeAddCommGroup ι`. The map
-`FreeGroup ι →* Multiplicative (FreeAddCommGroup ι)` used here, `g_i ↦ FreeAddCommGroup.of i`, is
-by definition the quotient map to `FreeCommGroup ι = Abelianization (FreeGroup ι)` followed by
-`FreeCommGroup.freeCommGroupEquivMultiplicative`. -/
+in `w` is the coefficient of `i` in the image of the class of `w` under Mathlib's identification
+`FreeCommGroup.freeCommGroupEquivMultiplicative` of
+`FreeCommGroup ι = Abelianization (FreeGroup ι)` with `Multiplicative (FreeAddCommGroup ι)`. -/
 theorem expSum_eq_toFinsupp (w : FreeGroup ι) :
     (expSum w).toAdd = ⇑(FreeAddCommGroup.toFinsupp
-      (lift (fun i => Multiplicative.ofAdd (FreeAddCommGroup.of i)) w).toAdd) := by
+      (FreeCommGroup.freeCommGroupEquivMultiplicative (α := ι)
+        (Group.Abelianization.of w)).toAdd) := by
+  -- `freeCommGroupEquivMultiplicative` is `FreeCommGroup.lift`, i.e. `FreeGroup.lift` followed by
+  -- `Abelianization.lift`, so on the class of `w` it is `FreeGroup.lift` applied to `w`.
+  rw [show FreeCommGroup.freeCommGroupEquivMultiplicative (α := ι) (Group.Abelianization.of w) =
+    lift (fun i => Multiplicative.ofAdd (FreeAddCommGroup.of i)) w from rfl]
   induction w using FreeGroup.induction_on with
   | one => simp
   | of j => simp [Finsupp.coe_single]
