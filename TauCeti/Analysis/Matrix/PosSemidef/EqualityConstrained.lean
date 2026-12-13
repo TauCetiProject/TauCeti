@@ -29,11 +29,12 @@ In statistics this is the system of generalized least squares and of universal k
 * `Matrix.PosSemidef.exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq`: the bordered system
   has a solution whenever `k` is in the range of `K` and `f₀` in the range of `Fᵀ`.
 
+The proofs are adapted from `isBLUP_iff` and `exists_krigingSystem` in
+`MSSS/Geostatistics/Kriging.lean` of B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), where they are stated for covariance matrices.
+
 The first-order condition follows from `Matrix.isMinOn_dotProduct_mulVec_sub_iff`, the criterion
-for an arbitrary square matrix, by symmetry and positive semidefiniteness. The proofs are adapted
-from `isBLUP_iff` and `exists_krigingSystem` in `MSSS/Geostatistics/Kriging.lean` of B. Braams,
-`lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>), where they are stated for covariance
-matrices.
+for an arbitrary square matrix, by symmetry and positive semidefiniteness.
 
 ## References
 
