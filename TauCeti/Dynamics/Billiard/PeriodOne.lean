@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Billiard.CotangentGeneratingFunction
 public import TauCeti.Dynamics.Billiard.Measure
 public import TauCeti.Dynamics.Billiard.Symplectic
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # The billiard map in period-one coordinates
@@ -124,6 +126,18 @@ theorem wedge_compContinuousLinearMap_periodOneCoord (x y : ℝ × ℝ) :
     ContinuousAlternatingMap.wedge_smul_left, ContinuousAlternatingMap.wedge_smul_right, smul_smul,
     inv_mul_cancel₀ χ.period_pos.ne', one_smul]
 
+/-- The hypotheses of the strip theorems hold at the state `(s, v) = (L u, p / L)` of a state
+`(u, p)` of the strip `ℝ × (-L, L)`: `v ∈ (-1, 1)`, and `χ` is `C^n` at the initial and the next
+collision parameters of `(s, v)` when it is `C^n` at `L u` and at `nextParam (L u) (p / L)`. -/
+private theorem periodOneCoord_symm_hyps {n : WithTop ℕ∞} {y : ℝ × ℝ}
+    (hs : ContDiffAt ℝ n χ (χ.period * y.1))
+    (ht : ContDiffAt ℝ n χ (χ.nextParam (χ.period * y.1) (y.2 / χ.period)))
+    (hy : y.2 ∈ Ioo (-χ.period) χ.period) :
+    ContDiffAt ℝ n χ (χ.periodOneCoord.symm y).1 ∧
+      ContDiffAt ℝ n χ (χ.nextParam (χ.periodOneCoord.symm y).1 (χ.periodOneCoord.symm y).2) ∧
+      (χ.periodOneCoord.symm y).2 ∈ Ioo (-1) 1 := by
+  simpa using ⟨hs, ht, (χ.div_period_mem_Ioo_iff).2 hy⟩
+
 /-! ### The next-collision map in period-one coordinates -/
 
 /-- The **next-collision map in period-one coordinates**, `(u, p) ↦ (t / L, L w)` for the next state
@@ -167,9 +181,9 @@ theorem contDiffAt_periodOneNextCollision {n : WithTop ℕ∞} {y : ℝ × ℝ}
     (ht : ContDiffAt ℝ (n + 1) χ (χ.nextParam (χ.period * y.1) (y.2 / χ.period)))
     (hy : y.2 ∈ Ioo (-χ.period) χ.period) :
     ContDiffAt ℝ n χ.periodOneNextCollision y := by
+  obtain ⟨hs', ht', hx⟩ := χ.periodOneCoord_symm_hyps hs ht hy
   have hB : ContDiffAt ℝ n χ.nextCollision (χ.periodOneCoord.symm y) :=
-    χ.contDiffAt_nextCollision (by simpa using hs) (by simpa using ht)
-      (by simpa using (χ.div_period_mem_Ioo_iff).2 hy)
+    χ.contDiffAt_nextCollision hs' ht' hx
   exact χ.periodOneCoord.contDiff.contDiffAt.comp y
     (hB.comp y χ.periodOneCoord.symm.contDiff.contDiffAt)
 
@@ -197,9 +211,9 @@ theorem realPlaneYDx_compContinuousLinearMap_fderiv_periodOneNextCollision_sub {
         realPlaneYDx y =
       differentialOneForm ℝ (χ.chordLength ∘ χ.periodOneCoord.symm) y := by
   ext v
-  have hB := congr($(χ.realPlaneYDx_compContinuousLinearMap_fderiv_nextCollision_sub
-    (x := χ.periodOneCoord.symm y) (by simpa using hs) (by simpa using ht)
-    (by simpa using (χ.div_period_mem_Ioo_iff).2 hy)) (fun i ↦ χ.periodOneCoord.symm (v i)))
+  obtain ⟨hs', ht', hx⟩ := χ.periodOneCoord_symm_hyps hs ht hy
+  have hB := congr($(χ.realPlaneYDx_compContinuousLinearMap_fderiv_nextCollision_sub hs' ht' hx)
+    (fun i ↦ χ.periodOneCoord.symm (v i)))
   -- Both sides reduce to real arithmetic in the coordinates `(L u, p / L)` of the strip.
   simp only [sub_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     differentialOneForm_apply, fderiv_periodOneNextCollision,
@@ -217,42 +231,32 @@ theorem det_fderiv_periodOneNextCollision {y : ℝ × ℝ} (hs : ContDiffAt ℝ 
     (ht : ContDiffAt ℝ 2 χ (χ.nextParam (χ.period * y.1) (y.2 / χ.period)))
     (hy : y.2 ∈ Ioo (-χ.period) χ.period) :
     (fderiv ℝ χ.periodOneNextCollision y).det = 1 := by
-  rw [fderiv_periodOneNextCollision, ← χ.det_fderiv_nextCollision (x := χ.periodOneCoord.symm y)
-    (by simpa using hs) (by simpa using ht) (by simpa using (χ.div_period_mem_Ioo_iff).2 hy)]
-  -- The determinant of a conjugate `Λ ∘ D ∘ Λ⁻¹` is the determinant of `D`.
-  exact LinearMap.det_conj
-    (fderiv ℝ χ.nextCollision (χ.periodOneCoord.symm y) : (ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ)
-    χ.periodOneCoord.toLinearEquiv
+  obtain ⟨hs', ht', hx⟩ := χ.periodOneCoord_symm_hyps hs ht hy
+  -- The determinant of a conjugate `Λ ∘ B ∘ Λ⁻¹` is the determinant of the derivative of `B`.
+  exact (χ.periodOneCoord.symm.det_fderiv_symm_comp_comp χ.nextCollision y).trans
+    (χ.det_fderiv_nextCollision hs' ht' hx)
 
 /-- **The billiard map preserves the area form in period-one coordinates**:
-`B̂^*(du ∧ dp) = du ∧ dp` at every state of the strip `ℝ × (-L, L)` at which `χ` is `C³` at the
+`B̂^*(du ∧ dp) = du ∧ dp` at every state of the strip `ℝ × (-L, L)` at which `χ` is `C²` at the
 initial and the next collision parameters. -/
 theorem wedge_compContinuousLinearMap_fderiv_periodOneNextCollision {y : ℝ × ℝ}
-    (hs : ContDiffAt ℝ 3 χ (χ.period * y.1))
-    (ht : ContDiffAt ℝ 3 χ (χ.nextParam (χ.period * y.1) (y.2 / χ.period)))
+    (hs : ContDiffAt ℝ 2 χ (χ.period * y.1))
+    (ht : ContDiffAt ℝ 2 χ (χ.nextParam (χ.period * y.1) (y.2 / χ.period)))
     (hy : y.2 ∈ Ioo (-χ.period) χ.period) :
     ((realPlaneDx (χ.periodOneNextCollision y)).wedge
         (realPlaneDy (χ.periodOneNextCollision y))).compContinuousLinearMap
           (fderiv ℝ χ.periodOneNextCollision y) =
       (realPlaneDx y).wedge (realPlaneDy y) := by
-  set x := χ.periodOneCoord.symm y
-  have hB := χ.wedge_compContinuousLinearMap_fderiv_nextCollision (x := x)
-    (by simpa [x] using hs) (by simpa [x] using ht)
-    (by simpa [x] using (χ.div_period_mem_Ioo_iff).2 hy)
+  -- On the plane, the pullback of the area form by a linear map is its determinant times the area
+  -- form, and the determinant is `1`.
+  have hdet : LinearMap.det (fderiv ℝ χ.periodOneNextCollision y : (ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ) = 1 :=
+    χ.det_fderiv_periodOneNextCollision hs ht hy
   ext v
-  -- `Λ^*` carries the area form at any point to the area form at any other point, so
-  -- `B̂^* ω = (Λ⁻¹)^* B^* Λ^* ω = (Λ⁻¹)^* B^* ω = (Λ⁻¹)^* ω = ω`.
-  have h₁ := congr($(χ.wedge_compContinuousLinearMap_periodOneCoord (χ.nextCollision x)
-    (χ.periodOneNextCollision y)) (fderiv ℝ χ.nextCollision x ∘ χ.periodOneCoord.symm ∘ v))
-  have h₂ := congr($hB (χ.periodOneCoord.symm ∘ v))
-  have h₃ := congr($(χ.wedge_compContinuousLinearMap_periodOneCoord x y)
-    (χ.periodOneCoord.symm ∘ v))
-  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, ContinuousLinearEquiv.coe_coe,
-    ← Function.comp_assoc, ContinuousLinearEquiv.self_comp_symm, Function.id_comp] at h₁ h₂ h₃
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, fderiv_periodOneNextCollision,
-    coe_comp, coe_comp, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
-    ← Function.comp_assoc]
-  exact h₁.trans (h₂.trans h₃.symm)
+  rw [ContinuousAlternatingMap.apply_eq_det_mul _ (Module.Basis.finTwoProd ℝ),
+    ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, hdet, one_mul,
+    realPlaneDx_wedge_realPlaneDy_finTwoProd,
+    ContinuousAlternatingMap.apply_eq_det_mul _ (Module.Basis.finTwoProd ℝ) v,
+    realPlaneDx_wedge_realPlaneDy_finTwoProd]
 
 /-- The period-one reparametrization `u ↦ χ(L u)` of the boundary has velocity `L χ'(L u)`. -/
 private theorem hasDerivAt_apply_period_mul (u : ℝ) :
@@ -268,6 +272,32 @@ private theorem period_mul_periodOneNextCollision_fst (y : ℝ × ℝ) :
     χ.period * (χ.periodOneNextCollision y).1 = χ.nextParam (χ.period * y.1) (y.2 / χ.period) := by
   rw [periodOneNextCollision_apply, mul_div_cancel₀ _ χ.period_pos.ne']
 
+/-- The momenta of the period-one billiard generating function `S(L u, L u')` at the
+chord from a state `(u, p)` of the strip `ℝ × (-L, L)` to its next collision parameter `u'` are `L`
+times the tangential components of `χ'` at the collision parameters `s = L u` and
+`t = L u'` along the chord direction from `χ(s)` to `χ(t)`. -/
+private theorem cotangentGenerating_billiardGeneratingFunction_periodOneNextCollision
+    {y : ℝ × ℝ} (hy : y.2 ∈ Ioo (-χ.period) χ.period) :
+    cotangentGeneratingSource (billiardGeneratingFunction fun u ↦ χ (χ.period * u))
+        (y.1, (χ.periodOneNextCollision y).1) =
+      (y.1, toSpanSingleton ℝ (χ.period * ⟪χ.chordDir (χ.period * y.1)
+        (χ.nextParam (χ.period * y.1) (y.2 / χ.period)), deriv χ (χ.period * y.1)⟫)) ∧
+    cotangentGeneratingTarget (billiardGeneratingFunction fun u ↦ χ (χ.period * u))
+        (y.1, (χ.periodOneNextCollision y).1) =
+      ((χ.periodOneNextCollision y).1, toSpanSingleton ℝ (χ.period * ⟪χ.chordDir (χ.period * y.1)
+        (χ.nextParam (χ.period * y.1) (y.2 / χ.period)),
+          deriv χ (χ.nextParam (χ.period * y.1) (y.2 / χ.period))⟫)) := by
+  have hd (u : ℝ) := (χ.hasDerivAt_apply_period_mul u).differentiableAt
+  have hst : χ (χ.period * (χ.periodOneNextCollision y).1) ≠ χ (χ.period * y.1) := by
+    rw [χ.period_mul_periodOneNextCollision_fst]
+    exact χ.apply_nextParam_ne ((χ.div_period_mem_Ioo_iff).2 hy)
+  rw [cotangentGeneratingSource_billiardGeneratingFunction (hd _) (hd _) hst,
+    cotangentGeneratingTarget_billiardGeneratingFunction (hd _) (hd _) hst,
+    (χ.hasDerivAt_apply_period_mul _).deriv, (χ.hasDerivAt_apply_period_mul _).deriv,
+    χ.period_mul_periodOneNextCollision_fst, ← chordDir_eq_inv_norm_smul,
+    real_inner_smul_right, real_inner_smul_right]
+  exact ⟨rfl, rfl⟩
+
 /-- **The generating function in period-one coordinates recovers the initial state.** The
 period-one billiard generating function `Ŝ(u, u') = -‖χ(L u') - χ(L u)‖` has
 `∂_u Ŝ(u, u') = p` at the next collision parameter `u'` of a state `(u, p)` of the strip
@@ -277,14 +307,9 @@ theorem cotangentGeneratingSource_billiardGeneratingFunction_periodOneNextCollis
     cotangentGeneratingSource (billiardGeneratingFunction fun u ↦ χ (χ.period * u))
         (y.1, (χ.periodOneNextCollision y).1) =
       (y.1, toSpanSingleton ℝ y.2) := by
-  have hv := (χ.div_period_mem_Ioo_iff).2 hy
-  rw [cotangentGeneratingSource_billiardGeneratingFunction
-    (χ.hasDerivAt_apply_period_mul _).differentiableAt
-    (χ.hasDerivAt_apply_period_mul _).differentiableAt
-    (by simpa only [χ.period_mul_periodOneNextCollision_fst] using χ.apply_nextParam_ne hv),
-    (χ.hasDerivAt_apply_period_mul _).deriv, χ.period_mul_periodOneNextCollision_fst,
-    ← chordDir_eq_inv_norm_smul, real_inner_smul_right, real_inner_comm,
-    χ.inner_deriv_chordDir_nextParam hv, mul_div_cancel₀ _ χ.period_pos.ne']
+  rw [(χ.cotangentGenerating_billiardGeneratingFunction_periodOneNextCollision hy).1,
+    real_inner_comm, χ.inner_deriv_chordDir_nextParam ((χ.div_period_mem_Ioo_iff).2 hy),
+    mul_div_cancel₀ _ χ.period_pos.ne']
 
 /-- **The generating function in period-one coordinates recovers the next state.** The period-one
 billiard generating function `Ŝ(u, u') = -‖χ(L u') - χ(L u)‖` has `-∂_{u'} Ŝ(u, u') = p'` at the
@@ -294,14 +319,8 @@ theorem cotangentGeneratingTarget_billiardGeneratingFunction_periodOneNextCollis
     cotangentGeneratingTarget (billiardGeneratingFunction fun u ↦ χ (χ.period * u))
         (y.1, (χ.periodOneNextCollision y).1) =
       ((χ.periodOneNextCollision y).1, toSpanSingleton ℝ (χ.periodOneNextCollision y).2) := by
-  have hv := (χ.div_period_mem_Ioo_iff).2 hy
-  rw [cotangentGeneratingTarget_billiardGeneratingFunction
-    (χ.hasDerivAt_apply_period_mul _).differentiableAt
-    (χ.hasDerivAt_apply_period_mul _).differentiableAt
-    (by simpa only [χ.period_mul_periodOneNextCollision_fst] using χ.apply_nextParam_ne hv),
-    (χ.hasDerivAt_apply_period_mul _).deriv, χ.period_mul_periodOneNextCollision_fst,
-    ← chordDir_eq_inv_norm_smul, real_inner_smul_right, χ.chordDir_nextParam hv,
-    ← nextTangential_def]
+  rw [(χ.cotangentGenerating_billiardGeneratingFunction_periodOneNextCollision hy).2,
+    χ.chordDir_nextParam ((χ.div_period_mem_Ioo_iff).2 hy), ← nextTangential_def]
   simp
 
 end StrictConvexBilliardTable
