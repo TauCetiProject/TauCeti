@@ -122,32 +122,6 @@ private theorem mvfderiv_collarRadial_apply :
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
   [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] in
 include hs in
-/-- The levels of the radial coordinate `eᵗ ∘ Φ⁻¹` of a collar on `(-ε, ε) × S`, for compact `S`,
-are compact: the level `c` is the image of `{log c} × S`, or empty. -/
-private theorem isCompact_collarRadial_level [CompactSpace S] (c : ℝ) :
-    IsCompact {x | x ∈ Φ.target ∧ Real.exp (Φ.symm x).1 = c} := by
-  by_cases hc : Real.log c ∈ Ioo (-ε) ε ∧ 0 < c
-  · have hsrc : ∀ p ∈ ({Real.log c} ×ˢ univ : Set (ℝ × S)), p ∈ Φ.source := fun p hp ↦
-      (mem_source_iff_of_collar hs).2 (by rw [mem_singleton_iff.1 hp.1]; exact hc.1)
-    convert (isCompact_singleton.prod isCompact_univ).image_of_continuousOn
-      (Φ.contMDiffOn.continuousOn.mono hsrc) using 1
-    ext x
-    constructor
-    · rintro ⟨hx, hρx⟩
-      refine ⟨Φ.symm x, ⟨?_, mem_univ _⟩, Φ.right_inv hx⟩
-      rw [mem_singleton_iff, ← hρx, Real.log_exp]
-    · rintro ⟨p, hp, rfl⟩
-      exact ⟨Φ.map_source (hsrc p hp), by
-        rw [Φ.symm_apply_apply (hsrc p hp), mem_singleton_iff.1 hp.1, Real.exp_log hc.2]⟩
-  · convert isCompact_empty using 1
-    refine eq_empty_iff_forall_notMem.2 fun x hxc ↦ hc ?_
-    obtain ⟨hx, hρx⟩ := hxc
-    rw [← hρx, Real.log_exp]
-    exact ⟨(mem_source_iff_of_collar hs).1 (Φ.map_target hx), Real.exp_pos _⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
-  [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] in
-include hs in
 /-- The bands `{c ≤ ρ ≤ d}` of the radial coordinate `eᵗ ∘ Φ⁻¹` of a collar on `(-ε, ε) × S`, for
 compact `S` and `e^{-ε} < c`, `d < e^ε`, are compact: such a band is the image of
 `[log c, log d] × S`. -/
@@ -175,6 +149,22 @@ private theorem isCompact_collarRadial_band [CompactSpace S] {c d : ℝ} (hc : R
     rw [Φ.symm_apply_apply (hsrc p hp)]
     exact ⟨(Real.log_le_iff_le_exp hc0).1 hp.1.1,
       (Real.le_log_iff_exp_le (hc0.trans_le hcd)).1 hp.1.2⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
+  [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J (⊤ : ℕ∞) S] in
+include hs in
+/-- The levels of the radial coordinate `eᵗ ∘ Φ⁻¹` of a collar on `(-ε, ε) × S`, for compact `S`,
+are compact: the level `c` is the band from `c` to `c`, or empty. -/
+private theorem isCompact_collarRadial_level [CompactSpace S] (c : ℝ) :
+    IsCompact {x | x ∈ Φ.target ∧ Real.exp (Φ.symm x).1 = c} := by
+  by_cases hc : c ∈ Ioo (Real.exp (-ε)) (Real.exp ε)
+  · simpa only [Icc_self, mem_singleton_iff] using isCompact_collarRadial_band hs hc.1 hc.2
+  · convert isCompact_empty using 1
+    refine eq_empty_iff_forall_notMem.2 fun x hxc ↦ hc ?_
+    obtain ⟨hx, hρx⟩ := hxc
+    have ht := (mem_source_iff_of_collar hs).1 (Φ.map_target hx)
+    rw [← hρx]
+    exact ⟨Real.exp_lt_exp.2 ht.1, Real.exp_lt_exp.2 ht.2⟩
 
 end FlowCollar
 
