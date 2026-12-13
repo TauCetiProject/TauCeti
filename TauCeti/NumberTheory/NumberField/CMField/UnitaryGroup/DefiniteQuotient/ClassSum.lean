@@ -30,6 +30,7 @@ left `Γ_V`-invariant, and `f g = ∫_{G_∞} F (z, g) dν(z)` is fixed by a lev
 * `TauCeti.FramedHermitianSpace.classIntegral_eq_relIndex_smul_integral`: the class integral as an
   integral over `Γ_V \ G`.
 * `TauCeti.standardGenusMass E n`: the mass `S_{Γ_{I_n,f},K₀}(1)` of the standard genus.
+* `TauCeti.standardGenusMass_pos`: `0 < mass(n)`.
 
 ## Attribution
 
@@ -39,6 +40,7 @@ grh-lean (commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Reduction/DefiniteClassSums.lean
 and `standardGenusMass` follows `New.mass` of
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Unitary/Defs.lean
+and `standardGenusMass_pos` follows `New.mass_pos` of `grh/src/Lib/SiegelWeil/Mass.lean` there.
 -/
 
 public section
@@ -219,5 +221,12 @@ theorem standardGenusMass_eq_orbitMass (n : ℕ) :
       (finiteAdelicUnitaryGroup E (Fin n) ⧸
         (FramedHermitianSpace.standard E (Fin n)).finiteRationalPoints) :=
   doubleCosetClassSum_one
+
+variable (E) in
+/-- **The mass of the standard genus is positive.** -/
+theorem standardGenusMass_pos (n : ℕ) : 0 < standardGenusMass E n := by
+  rw [standardGenusMass_eq_orbitMass]
+  exact ((isUnitaryLevel_integralAdelicUnitaryGroup E (Fin n)).hasFiniteType_finiteRationalPoints
+    _).orbitMass_pos
 
 end TauCeti

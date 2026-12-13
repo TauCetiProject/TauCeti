@@ -96,6 +96,8 @@ This file records general-purpose facts about open subsets of schemes.
   complement.
 * `AlgebraicGeometry.IsAffineOpen.finset_inf`: on a scheme with affine diagonal, nonempty finite
   intersections of affine opens are affine.
+* `AlgebraicGeometry.Scheme.exists_finite_linearOrder_cover_isAffineOpen_inf`: a quasi-compact
+  scheme with affine diagonal has a finite ordered open cover with affine finite intersections.
 * `AlgebraicGeometry.Scheme.OpenCover.dense_of_forall_dense_subset`: a subset of a scheme is dense
   if its preimage in every chart of an open cover contains a dense subset.
 * `AlgebraicGeometry.Scheme.Hom.top_le_preimage` and
@@ -213,6 +215,22 @@ lemma _root_.AlgebraicGeometry.IsAffineOpen.finset_inf
     IsAffineOpen (s.inf U) := by
   rw [Finset.inf_eq_iInf]
   exact IsAffineOpen.biInf _ s.finite_toSet hs hU
+
+variable (X) in
+/-- A quasi-compact scheme with affine diagonal has a finite, linearly ordered open cover whose
+nonempty finite intersections are affine: a finite subcover of its affine open cover, ordered
+through a bijection with `Fin n`. Such covers compute cohomology by ordered Čech complexes. -/
+theorem _root_.AlgebraicGeometry.Scheme.exists_finite_linearOrder_cover_isAffineOpen_inf
+    [CompactSpace X]
+    [IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from X))] :
+    ∃ (ι : Type u) (_ : Finite ι) (_ : LinearOrder ι) (U : ι → X.Opens),
+      (∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) ∧ ⨆ i, U i = ⊤ := by
+  -- A finite affine open cover has affine finite intersections, as `X` has affine diagonal.
+  let 𝒰 := X.affineCover.finiteSubcover
+  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
+  exact ⟨𝒰.I₀, inferInstance, inferInstance, fun i ↦ (𝒰.f i).opensRange,
+    fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i),
+    𝒰.iSup_opensRange⟩
 
 /-- If an endomorphism `f` of `X` equals the identity, then so does each of its restriction maps
 `Γ(X, U) ⟶ Γ(X, U)`. -/

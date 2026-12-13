@@ -11,8 +11,6 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.RepresentationTheory.Basic
 
-@[expose] public section
-
 /-!
 # Covariant derivatives in the actual value span
 
@@ -21,6 +19,8 @@ complex span of its range.  This file proves that derivatives stay in that span,
 constructs the intrinsic derivative, and proves that the coordinates in any basis
 of the actual span are linearly independent.
 -/
+
+@[expose] public section
 
 open scoped UpperHalfPlane Real Complex Topology
 open Function Set Filter TopologicalSpace
@@ -119,7 +119,7 @@ theorem serreDerivativeChain_mem_of_forall_mem (U : Submodule ℂ V) (ks : List 
     serreDerivativeChain ks F τ ∈ U := by
   induction ks generalizing F with
   | nil => exact hF τ
-  | cons k ks ih =>
+  | cons k _ ih =>
       apply ih (serreDerivativeV k F)
       intro z
       exact Submodule.sub_mem _

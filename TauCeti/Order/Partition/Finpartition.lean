@@ -34,7 +34,10 @@ below or are disjoint from each of them (`Finpartition.exists_forall_le_or_disjo
 then being the supremum of the parts below it (`Finpartition.sup_filter_le_eq`), a bound on the sum
 of the squared part sizes, the existence of a partition into at most `k` parts of size at most
 `#s / k + 1`, the refinement relations of `Finpartition.bind` and of a refining partition's parts,
-the monotonicity of `Finpartition.bind`, products over its parts, its parts through each point,
+the monotonicity of `Finpartition.bind`, products over its parts, the regrouping of a product
+over the points by parts (`Finpartition.prod_prod_parts`) and of the multiset of values of a
+function (`Finpartition.map_val_eq_sum_parts`), its parts through each point, also as elements
+of the parts (`Finpartition.partOf`),
 and the fact that it is inverse to restricting a refinement to the parts of the coarser partition,
 the fact that restriction undoes `Finpartition.extend` and deletes a singleton part,
 the behavior of intersections of parts under refinement, the symmetry of lying in a common part,
@@ -64,13 +67,15 @@ embedding whose image consists of the partitions coarser than the partition of `
 of `f`, each of which is the pullback of its pushforward `Finpartition.pushforward`, a left inverse
 of the pullback; pulling a partition of `univ` back along an equivalence moves its parts along the
 inverse equivalence; and the partition of `α × β` into the fibres of the first coordinate
-(`Finpartition.ofSetoid_ker_fst_parts`). For a finite partition of a set `u`, the parts are
-nonempty and cover `u` (`Finpartition.sUnion_parts`), every point of `u` lies in exactly one part
-(`Finpartition.existsUnique_mem_set`), and under refinement each coarse part is the union of the
-fine parts inside it (`Finpartition.eq_sUnion_of_le`). A subset meeting every part in at most half
-of its elements maps injectively into its complement within the parts
-(`Finpartition.exists_injOn_mem_notMem`), and parts of even size admit a subset meeting each of
-them in exactly half (`Finpartition.exists_two_mul_card_inter_eq`).
+(`Finpartition.ofSetoid_ker_fst_parts`). A partition into parts of `m` elements has `#s / m` parts
+(`Finpartition.card_parts_eq_card_div`), and a finset has one whenever `m` divides its
+cardinality (`Finpartition.exists_forall_card_eq_of_dvd`). For a finite partition of a set `u`, the
+parts are nonempty and cover `u` (`Finpartition.sUnion_parts`), every point of `u` lies in exactly
+one part (`Finpartition.existsUnique_mem_set`), and under refinement each coarse part is the union
+of the fine parts inside it (`Finpartition.eq_sUnion_of_le`). A subset meeting every part in at most
+half of its elements maps injectively into its complement within the parts
+(`Finpartition.exists_injOn_mem_notMem`), and parts of even size admit a subset meeting each of them
+in exactly half (`Finpartition.exists_two_mul_card_inter_eq`).
 -/
 
 public section
@@ -445,6 +450,27 @@ theorem sum_sum_weight_le_one {K : Type*} [DivisionSemiring K] [Preorder K] [Zer
   simp_rw [← Finset.sum_div, ← Finset.sum_mul_sum, sum_card_subtype, ← sq]
   exact div_self_le_one _
 
+/-- **A product over the points regroups by parts**: the product over `s` is the product over the
+parts of `P` of the products over their points. -/
+@[to_additive /-- **A sum over the points regroups by parts**: the sum over `s` is the sum over the
+parts of `P` of the sums over their points. -/]
+theorem prod_prod_parts {M : Type*} [CommMonoid M] (P : Finpartition s) (f : α → M) :
+    ∏ B ∈ P.parts, ∏ x ∈ B, f x = ∏ x ∈ s, f x :=
+  calc ∏ B ∈ P.parts, ∏ x ∈ B, f x = ∏ x ∈ P.parts.biUnion id, f x :=
+        (Finset.prod_biUnion P.supIndep.pairwiseDisjoint).symm
+    _ = ∏ x ∈ s, f x := by rw [P.biUnion_parts]
+
+/-- **The multiset of values on `s` regroups by parts**: it is the sum over the parts of `P` of the
+multisets of values on the parts. -/
+theorem map_val_eq_sum_parts {β : Type*} (P : Finpartition s) (f : α → β) :
+    s.val.map f = ∑ B ∈ P.parts, B.val.map f := by
+  have key (t : Finset α) : t.val.map f = ∑ x ∈ t, ({f x} : Multiset β) := by
+    have h := (Multiset.sum_map_singleton (t.val.map f)).symm
+    rw [Multiset.map_map] at h
+    exact h
+  rw [key, ← P.sum_sum_parts]
+  exact Finset.sum_congr rfl fun B _ => (key B).symm
+
 /-- Summing a function of the part containing each point of a subset `t ⊆ s` groups the points by
 part: each part `A` is counted with the multiplicity `#(t ∩ A)`. -/
 theorem sum_apply_part_of_subset {M : Type*} [AddCommMonoid M] (P : Finpartition s)
@@ -464,6 +490,23 @@ theorem sum_apply_part {M : Type*} [AddCommMonoid M] (P : Finpartition s) (f : F
     ∑ x ∈ s, f (P.part x) = ∑ A ∈ P.parts, #A • f A := by
   rw [P.sum_apply_part_of_subset subset_rfl]
   exact Finset.sum_congr rfl fun A hA => by rw [Finset.inter_eq_right.2 (P.le hA)]
+
+/-- The part of `P` through a point `x` of `s`, as an element of `P.parts`. -/
+def partOf (P : Finpartition s) {x : α} (hx : x ∈ s) : P.parts :=
+  ⟨P.part x, P.part_mem.2 hx⟩
+
+@[simp]
+theorem coe_partOf (P : Finpartition s) {x : α} (hx : x ∈ s) :
+    (P.partOf hx : Finset α) = P.part x :=
+  (rfl)
+
+/-- A point of `s` lies in its part. -/
+theorem mem_partOf (P : Finpartition s) {x : α} (hx : x ∈ s) : x ∈ (P.partOf hx : Finset α) :=
+  P.coe_partOf hx ▸ P.mem_part hx
+
+/-- The part of `P` through `x` is `B` exactly when `x` lies in `B`. -/
+theorem partOf_eq_iff {x : α} (hx : x ∈ s) {B : P.parts} : P.partOf hx = B ↔ x ∈ B.val := by
+  rw [Subtype.ext_iff, coe_partOf, P.part_eq_iff_mem B.property]
 
 /-- For a partition `P` of `univ`, summing a function on `P.parts` evaluated at the part containing
 each point of `t` groups the points by part: each part `A` is counted with multiplicity
@@ -669,12 +712,7 @@ theorem sum_apply_part_part (h : Q ≤ P) {M : Type*} [AddCommMonoid M]
     (f : Finset α → Finset α → M) :
     ∑ a ∈ s, f (Q.part a) (P.part a) = ∑ B : Q.parts, #B.val • f B.val (refinementParent h B).val
         := by
-  have hs : ∑ a ∈ s, f (Q.part a) (P.part a) =
-      ∑ B ∈ Q.parts, ∑ a ∈ B, f (Q.part a) (P.part a) := by
-    calc ∑ a ∈ s, f (Q.part a) (P.part a)
-        = ∑ a ∈ Q.parts.biUnion id, f (Q.part a) (P.part a) := by rw [Q.biUnion_parts]
-      _ = _ := Finset.sum_biUnion Q.supIndep.pairwiseDisjoint
-  rw [hs, ← Finset.sum_coe_sort Q.parts]
+  rw [← Q.sum_sum_parts, ← Finset.sum_coe_sort Q.parts]
   refine Finset.sum_congr rfl fun B _ => ?_
   rw [← Finset.sum_const]
   exact Finset.sum_congr rfl fun a ha => by
@@ -1276,5 +1314,38 @@ theorem card_ofSetoid_ker_fst_parts :
   simp only at h
   rw [h] at hmem
   simpa only [mem_product, mem_singleton, mem_univ, and_true] using hmem
+
+end Finpartition
+
+namespace Finpartition
+
+open Finset
+
+/-! ### Partitions into parts of equal size -/
+
+variable {α : Type*} [DecidableEq α] {m : ℕ}
+
+/-- **The number of parts** of a partition of `s` into parts of `m` elements is `#s / m`. For
+`m = 0` there are no parts. -/
+theorem card_parts_eq_card_div {s : Finset α} {P : Finpartition s} (hP : ∀ B ∈ P.parts, #B = m) :
+    #P.parts = #s / m := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · rw [Nat.div_zero, card_eq_zero, eq_empty_iff_forall_notMem]
+    exact fun B hB => P.ne_empty hB (card_eq_zero.1 (hP B hB))
+  · refine Nat.eq_div_of_mul_eq_left hm.ne' ?_
+    rw [← P.sum_card_parts, sum_const_nat hP]
+
+/-- **A finset has a partition into parts of `m` elements** whenever `m` divides its
+cardinality. -/
+theorem exists_forall_card_eq_of_dvd {s : Finset α} (h : m ∣ #s) :
+    ∃ P : Finpartition s, ∀ B ∈ P.parts, #B = m := by
+  obtain ⟨n, hn⟩ := h
+  have hs : n * m + 0 * (m + 1) = #s := by rw [hn, zero_mul, add_zero, mul_comm]
+  -- Equitabilising with no parts of `m + 1` elements leaves only parts of `m` elements.
+  refine ⟨(⊥ : Finpartition s).equitabilise hs, fun B hB =>
+    (card_eq_of_mem_parts_equitabilise hB).resolve_right fun hB' => ?_⟩
+  have hbig := card_filter_equitabilise_big (⊥ : Finpartition s) hs
+  rw [card_eq_zero, filter_eq_empty_iff] at hbig
+  exact hbig hB hB'
 
 end Finpartition

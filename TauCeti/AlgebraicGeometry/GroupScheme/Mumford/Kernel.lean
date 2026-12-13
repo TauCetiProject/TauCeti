@@ -362,6 +362,14 @@ theorem pullback_comp {H K : Over S} [MonObj H] [MonObj K] (f : G ⟶ H) (g : H 
   ext c
   simp [Over.comp_left]
 
+/-- Pullback of classes in `MumfordQuotient` only depends on the morphism. Since `pullback f`
+takes an `IsMonHom f` instance, `f` cannot be rewritten in place; rewrite with this lemma
+instead. -/
+theorem pullback_congr {H : Over S} [MonObj H] {f g : G ⟶ H} [IsMonHom f] [IsMonHom g]
+    (h : f = g) : pullback f = pullback g := by
+  subst h
+  rfl
+
 /-- The Mumford correspondence of `MumfordQuotient` commutes with pullback along a
 homomorphism `f`, through `f × f` on the products. -/
 theorem toMumfordClass_pullback {H : Over S} [MonObj H] (f : G ⟶ H) [IsMonHom f]
