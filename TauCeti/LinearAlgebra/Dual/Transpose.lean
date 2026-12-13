@@ -36,10 +36,15 @@ theorem dualMapEquiv_apply (f : M →ₗ[R] N) : dualMapEquiv f = f.dualMap := b
   simp [dualMapEquiv]
 
 /-- The inverse recovers the vector of `N` representing the functional `φ ↦ g φ x`. -/
-@[simp]
 theorem dualMapEquiv_symm_apply (g : Dual R N →ₗ[R] Dual R M) (x : M) :
     dualMapEquiv.symm g x = (evalEquiv R N).symm (g.flip x) := by
   simp [dualMapEquiv]
+
+/-- Pairing the recovered vector with `φ` evaluates `g φ` at the original vector. -/
+@[simp]
+theorem apply_dualMapEquiv_symm_apply (g : Dual R N →ₗ[R] Dual R M) (x : M) (φ : Dual R N) :
+    φ (dualMapEquiv.symm g x) = g φ x := by
+  simp [dualMapEquiv_symm_apply]
 
 /-- Inverse transposition recovers a linear map from its dual. -/
 @[simp]
