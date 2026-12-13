@@ -26,8 +26,10 @@ shows that these projectives are the `R^Λₙ ē` for the images `ē` of degree-
 Graded extension of scalars `P ↦ R^Λₙ ⊗_(Rₙ) P` along the quotient map
 (`GradedAlgHom.gradedFiniteProjectiveModulesK0Extend`) sends `[Rₙ e]` to `[R^Λₙ ē]`, since
 `R^Λₙ ⊗_(Rₙ) Rₙ e ≅ R^Λₙ ē`, so the spanning statement makes it surjective
-(`surjective_gradedFiniteProjectiveModulesK0Extend_mkGradedAlgHom`). This is the surjectivity of
-`K₀(R(ν)) → K₀(R^Λ(ν))` of Kang–Kashiwara, for all blocks `ν` of height `n` at once.
+(`surjective_gradedFiniteProjectiveModulesK0Extend_mkGradedAlgHom`). This concerns the total
+strand algebra for finite colour types. Fixed-content surjectivity
+`K₀(R(ν)) → K₀(R^Λ(ν))`, including arbitrary colour types, is proved in
+`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Projective`.
 
 ## Main results
 
