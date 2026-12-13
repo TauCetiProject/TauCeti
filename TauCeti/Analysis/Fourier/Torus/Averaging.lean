@@ -85,15 +85,10 @@ private theorem tendsto_periodicAverage_mFourier {k : EuclideanSpace ℝ d → E
   by_cases hn : n = 0
   · subst n
     simp [periodicAverage_apply, mFourier_zero]
-  have hv : latticePoint n ≠ 0 := by
-    intro h
-    apply hn
-    funext i
-    have hi := congrArg (fun x : EuclideanSpace ℝ d ↦ x i) h
-    simpa only [latticePoint_apply, PiLp.zero_apply, Pi.zero_apply, Int.cast_eq_zero] using hi
   have hnorm : Tendsto (fun R : ℝ ↦ ‖(-R) • latticePoint n‖) atTop atTop := by
     simp only [norm_smul, norm_neg, Real.norm_eq_abs]
-    exact (tendsto_abs_atTop_atTop.atTop_mul_const (norm_pos_iff.mpr hv))
+    exact tendsto_abs_atTop_atTop.atTop_mul_const
+      ((norm_pos_iff.mpr hn).trans_le (norm_le_norm_latticePoint n))
   have hfreq : Tendsto (fun R : ℝ ↦ (-R) • latticePoint n) atTop
       (cocompact (EuclideanSpace ℝ d)) := by
     rw [← Metric.cobounded_eq_cocompact, ← tendsto_norm_atTop_iff_cobounded]

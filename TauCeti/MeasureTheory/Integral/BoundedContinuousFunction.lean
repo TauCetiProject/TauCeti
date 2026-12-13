@@ -104,14 +104,6 @@ variable {α 𝕜 E F G : Type*} [TopologicalSpace α] [MeasurableSpace α] [Ope
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SecondCountableTopologyEither α E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 
-/-- Pairing a bounded continuous function with an integrable weight through a continuous bilinear
-map yields an integrable function, without a finiteness assumption on the measure. -/
-theorem integrable_bilin_boundedContinuousFunction_left (B : E →L[𝕜] F →L[𝕜] G)
-    (u : α →ᵇ E) {w : α → F} (hw : Integrable w μ) :
-    Integrable (fun x ↦ B (u x) (w x)) μ :=
-  B.integrable_of_bilin_of_bdd_left ‖u‖ u.continuous.aestronglyMeasurable
-    (.of_forall u.norm_coe_le_norm) hw
-
 variable [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G]
 
 /-- Integration of a bounded continuous function against an integrable vector-valued weight,
