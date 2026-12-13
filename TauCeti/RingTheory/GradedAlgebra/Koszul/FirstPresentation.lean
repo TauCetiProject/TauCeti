@@ -339,6 +339,21 @@ theorem firstLetterInclusion_mem_ker_firstPresentationMap_iff (p : ℤ)
       G.firstLetterMul p w = 0 := by
   simpa only [LinearMap.mem_ker, map_zero] using G.firstPresentationMap_inclusion_eq_iff p w 0
 
+/-- The degree-`p + 1` piece of the presentation kernel is the image of the multiplication
+kernel in suffix degree `p`. In particular, suffix degree one gives the quadratic relations. -/
+theorem mem_kernelObj_firstPresentationMap_piece_iff (p : ℤ)
+    (t : kernelObj G.firstPresentationMap) :
+    t ∈ (kernelObj G.firstPresentationMap).grading.piece (p + 1) ↔
+      t.val ∈ G.firstLetterInclusion p '' (LinearMap.ker (G.firstLetterMul p) : Set _) := by
+  refine (mem_ker_piece _ _).trans ?_
+  rw [G.firstLetterModule_piece]
+  constructor
+  · rintro ⟨w, hw⟩
+    exact ⟨w, LinearMap.mem_ker.mpr
+      ((G.firstLetterInclusion_mem_ker_firstPresentationMap_iff p w).1 (hw ▸ t.prop)), hw⟩
+  · rintro ⟨w, -, hw⟩
+    exact ⟨w, hw⟩
+
 /-- The presentation has no kernel in degree one. -/
 theorem firstPresentationMap_injOn :
     Set.InjOn G.firstPresentationMap.hom (G.firstLetterModule.grading.piece 1) := by
@@ -426,13 +441,7 @@ theorem IsRightKoszul.ker_firstPresentationMap_eq_span {G : InternalGrading k A 
     apply Submodule.span_mono _ (Submodule.apply_mem_span_image_of_mem_span
       (LinearMap.ker G.firstPresentationMap.hom).subtype hx)
     rintro _ ⟨t, ht, rfl⟩
-    have ht' := (mem_ker_piece _ _).1 ht
-    -- Internal degree two is suffix degree one plus the generator shift by one.
-    change t.val ∈ G.firstLetterModule.grading.piece (1 + 1) at ht'
-    rw [G.firstLetterModule_piece] at ht'
-    obtain ⟨w, hw⟩ := ht'
-    exact ⟨w, LinearMap.mem_ker.mpr
-      ((G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).1 (hw ▸ t.prop)), hw⟩
+    exact (G.mem_kernelObj_firstPresentationMap_piece_iff 1 t).1 ht
   · rintro _ ⟨w, hw, rfl⟩
     exact (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).2 (LinearMap.mem_ker.mp hw)
 

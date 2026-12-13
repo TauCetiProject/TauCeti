@@ -47,10 +47,9 @@ def quadraticSyzygy (r : R₂) : L :=
     (G.quadraticSyzygy r).val = G.firstLetterInclusion 1 r.val := by unfold quadraticSyzygy; rfl
 
 /-- Quadratic cycles are homogeneous in internal degree two. -/
-theorem quadraticSyzygy_mem (r : R₂) : G.quadraticSyzygy r ∈ (L).grading.piece 2 := by
-  apply (mem_ker_piece _ _).2
-  rw [show (2 : ℤ) = 1 + 1 by decide, G.firstLetterModule_piece]
-  exact ⟨r.val, rfl⟩
+theorem quadraticSyzygy_mem (r : R₂) : G.quadraticSyzygy r ∈ (L).grading.piece 2 :=
+  (G.mem_kernelObj_firstPresentationMap_piece_iff 1 _).2
+    ⟨r.val, r.prop, (G.quadraticSyzygy_val r).symm⟩
 
 /-- Maps from the second syzygy to a target concentrated in degree two are determined by
 their values on quadratic relations. -/
@@ -62,15 +61,10 @@ theorem quadraticSyzygy_hom_ext {Y : GradedModuleCat.{u} G.opposite.piece}
   intro p t ht
   by_cases hp : p = 2
   · subst p
-    have ht := (mem_ker_piece _ _).1 ht
-    -- A degree-two syzygy has a suffix of degree one in its induced presentation.
-    change t.val ∈ G.firstLetterModule.grading.piece (1 + 1) at ht
-    rw [G.firstLetterModule_piece] at ht
-    obtain ⟨r, hr⟩ := ht
-    have hrel := (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 r).1 (hr ▸ t.prop)
-    have heq : G.quadraticSyzygy ⟨r, hrel⟩ = t :=
-      Subtype.ext ((G.quadraticSyzygy_val _).trans hr)
-    simpa only [heq] using he ⟨r, hrel⟩
+    obtain ⟨r, hr, hrt⟩ := (G.mem_kernelObj_firstPresentationMap_piece_iff 1 t).1 ht
+    have heq : G.quadraticSyzygy ⟨r, hr⟩ = t :=
+      Subtype.ext ((G.quadraticSyzygy_val _).trans hrt)
+    simpa only [heq] using he ⟨r, hr⟩
   · exact GradedModuleCat.hom_apply_eq_of_piece_eq_bot (hY p hp) f g ht
 
 end TauCeti.InternalGrading
