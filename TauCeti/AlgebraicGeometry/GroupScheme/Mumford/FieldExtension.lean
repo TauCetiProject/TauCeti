@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 public import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # The Mumford correspondence under extension of the base field
@@ -26,17 +25,9 @@ the Mumford class of `c` along `G_{S'} ×_{S'} G_{S'} ≅ (G ×_K G)_{S'} ⟶ G 
 over `K`, and on such a scheme a line bundle that becomes trivial after a nonempty base change is
 already trivial (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_injective`).
 
-Consequences:
-
-* the base-change map of the quotient `MumfordQuotient G = Pic(G) / Pic⁰(G)` is injective
-  (`TauCeti.GroupScheme.MumfordQuotient.baseChange_injective`); for an abelian variety this is
-  the injectivity of `NS(A) → NS(A_L)`;
-* over any field-valued point `g : Spec L ⟶ S`, not only an algebraically closed one, a
-  rigidified class on the fibre lies in the translation-invariant rigidified Picard group
-  `Pic⁰(Spec L)` exactly when its Mumford class is trivial, provided the fibre is proper and
-  geometrically integral over `L`
-  (`TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_mk_iff_of_isProper`). Thus the
-  geometric-fibre definition of `Pic⁰` agrees with the Mumford kernel over every field.
+As a consequence, the base-change map of the quotient `MumfordQuotient G = Pic(G) / Pic⁰(G)` is
+injective (`TauCeti.GroupScheme.MumfordQuotient.baseChange_injective`); for an abelian variety
+this is the injectivity of `NS(A) → NS(A_L)`.
 
 Properness and geometric integrality of `G` are used only to make `G ×_K G` integral and
 universally closed over `K`. Without universal closedness the descent of line bundles fails: the
@@ -114,45 +105,5 @@ theorem MumfordQuotient.baseChange_injective {S' : Scheme.{u}} (s : S' ⟶ Spec 
   rwa [MumfordQuotient.mk_eq_one_iff, MonoidHom.mem_ker]
 
 end Field
-
-section FieldPoint
-
-variable {S : Scheme.{u}} (G : Over S) [MonObj G]
-
-/-- **`Pic⁰` at a field-valued point.** Let `G` be a monoid scheme over `S` and `g : Spec L ⟶ S` a
-point with values in any field `L` whose fibre `Spec L ×_S G` is proper and geometrically integral
-over `L`, as for every point of an abelian scheme. A rigidified class on that fibre lies in `Pic⁰`
-exactly when its Mumford class is trivial. Membership in `Pic⁰` is a condition on the geometric
-fibres; the Mumford class of the fibre over `L` is trivial as soon as it is over an algebraic
-closure. -/
-theorem mem_rigidifiedPicardZeroSubgroup_mk_iff_of_isProper {L : Type u} [Field L]
-    (g : Spec (.of L) ⟶ S) [IsProper (pullback.fst g G.hom)]
-    [GeometricallyIntegral (pullback.fst g G.hom)]
-    (a : RigidifiedLineBundleClass
-      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk g))) :
-    a ∈ rigidifiedPicardZeroSubgroup G (Over.mk g) ↔
-      mumfordClass (Over.mk (pullback.fst g G.hom))
-        (RigidifiedLineBundleClass.toLineBundleClass a) = 1 := by
-  rw [mem_rigidifiedPicardZeroSubgroup_iff]
-  refine ⟨fun ha ↦ ?_, fun ha Ω _ _ t ↦ ?_⟩
-  · -- Restrict to the geometric fibre over an algebraic closure of `L`, then descend.
-    let t : Spec (.of (AlgebraicClosure L)) ⟶ Spec (.of L) :=
-      Spec.map (CommRingCat.ofHom (algebraMap L (AlgebraicClosure L)))
-    have h := ha (AlgebraicClosure L) t
-    have hf : fiberToBaseChange G.hom (T := Over.mk g) t =
-        (pullbackRightPullbackFstIso g G.hom t).inv ≫ pullback.snd t (pullback.fst g G.hom) := by
-      apply pullback.hom_ext <;> simp [fiberToBaseChange]
-    rw [hf, ← LineBundleClass.pullback_comp] at h
-    have : IsProper (Over.mk (pullback.fst g G.hom)).hom :=
-      inferInstanceAs (IsProper (pullback.fst g G.hom))
-    have : GeometricallyIntegral (Over.mk (pullback.fst g G.hom)).hom :=
-      inferInstanceAs (GeometricallyIntegral (pullback.fst g G.hom))
-    exact (mumfordClass_mk_pullback_snd_eq_one_iff
-      (G := Over.mk (pullback.fst g G.hom)) t).mp
-      ((mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff g t _).mp h)
-  · exact (pullback_map_mumfordClass_baseChange g t _).symm.trans
-      (by rw [ha, LineBundleClass.pullback_one])
-
-end FieldPoint
 
 end TauCeti.GroupScheme

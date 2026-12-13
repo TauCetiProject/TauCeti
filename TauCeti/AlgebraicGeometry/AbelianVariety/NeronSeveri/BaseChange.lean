@@ -71,7 +71,7 @@ private theorem mumfordClass_pullback_eqToHom_fst_eq_one_iff {F : Type u} [Field
 over `K` is algebraically trivial exactly when its pullback to the base change `A_L` is. -/
 theorem pullback_baseChangeπ_mem_picZero_iff {c : LineBundleClass A.toScheme} :
     LineBundleClass.pullback (A.baseChangeπ L) c ∈ (A.baseChange L).picZero ↔ c ∈ A.picZero := by
-  rw [baseChangeπ_eq, MonoidHom.mem_ker, MonoidHom.mem_ker]
+  rw [baseChangeπ_def, MonoidHom.mem_ker, MonoidHom.mem_ker]
   exact mumfordClass_pullback_eqToHom_fst_eq_one_iff A _ (CommGrp.mk (A.baseChange L).toOver)
     (commGrpMk_baseChange_toOver A L) c
 

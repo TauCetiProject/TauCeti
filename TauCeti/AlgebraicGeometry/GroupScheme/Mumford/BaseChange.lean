@@ -119,37 +119,11 @@ theorem mumfordClass_mk_pullback_snd_eq_one_iff_mumfordClass_pullback_fst_eq_one
         (LineBundleClass.pullback (pullback.snd s G.hom) c) = 1 ↔
       mumfordClass ((Over.pullback s).obj G)
         (LineBundleClass.pullback (pullback.fst G.hom s) c) = 1 := by
-  have h₁ : (Functor.LaxMonoidal.μ (Over.pullback s) G G).left ≫
-      pullback.fst (pullback.fst G.hom G.hom ≫ G.hom) s ≫ pullback.fst G.hom G.hom =
-      pullback.fst (pullback.snd G.hom s) (pullback.snd G.hom s) ≫ pullback.fst G.hom s :=
-    Over.μ_pullback_left_fst_fst ..
-  have h₂ : (Functor.LaxMonoidal.μ (Over.pullback s) G G).left ≫
-      pullback.fst (pullback.fst G.hom G.hom ≫ G.hom) s ≫ pullback.snd G.hom G.hom =
-      pullback.snd (pullback.snd G.hom s) (pullback.snd G.hom s) ≫ pullback.fst G.hom s :=
-    Over.μ_pullback_left_fst_snd ..
-  have h₃ : (Functor.LaxMonoidal.μ (Over.pullback s) G G).left ≫
-      pullback.snd (pullback.fst G.hom G.hom ≫ G.hom) s =
-      pullback.snd (pullback.snd G.hom s) (pullback.snd G.hom s) ≫ pullback.snd G.hom s :=
-    Over.μ_pullback_left_snd ..
-  have hmul : μ[Over.mk (pullback.fst s G.hom)].left ≫ (pullbackSymmetry s G.hom).hom =
-      pullback.map _ _ ((Over.pullback s).obj G).hom ((Over.pullback s).obj G).hom
-        (pullbackSymmetry s G.hom).hom (pullbackSymmetry s G.hom).hom (𝟙 S') (by simp)
-        (by simp) ≫ μ[(Over.pullback s).obj G].left := by
-    apply pullback.hom_ext
-    · simp only [Category.assoc, pullbackSymmetry_hom_comp_fst, baseChangeMonObj_mul_left_snd]
-      simp only [Over.tensorObj_left, Over.mk_left, Over.mk_hom, Over.pullback_obj_left,
-        Over.pullback_obj_hom, Functor.obj.μ_def, Over.comp_left, Over.tensorObj_hom,
-        Over.pullback_map_left, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app]
-      rw [← Category.assoc, ← Category.assoc]
-      congr 1
-      apply pullback.hom_ext
-      · simp [h₁]
-      · simp [h₂]
-    · simp [h₃, pullback.condition]
   have h := mumfordClass_pullback_eq_one_iff_of_isIso (G := (Over.pullback s).obj G)
     (H := Over.mk (pullback.fst s G.hom)) (pullbackSymmetry s G.hom).hom (by simp)
-    (by apply pullback.hom_ext <;> simp) hmul (LineBundleClass.pullback (pullback.fst G.hom s) c)
+    ((baseChangeMonObj_one_left_comp_pullbackSymmetry_hom s).trans (Category.id_comp _).symm)
+    (baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom s)
+    (LineBundleClass.pullback (pullback.fst G.hom s) c)
   rwa [LineBundleClass.pullback_comp, pullbackSymmetry_hom_comp_fst] at h
 
 end PullbackFunctor
