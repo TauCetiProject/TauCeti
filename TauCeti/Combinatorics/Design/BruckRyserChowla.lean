@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
-public import TauCeti.Combinatorics.Design.Basic
 public import TauCeti.Combinatorics.Design.ProjectivePlane
 
 import Mathlib.Tactic.LinearCombination
