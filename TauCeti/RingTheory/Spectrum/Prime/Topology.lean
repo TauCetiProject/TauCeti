@@ -208,18 +208,10 @@ theorem preimage_comap_nonempty_of_isOpen_of_dense (hfin : (minimalPrimes R).Fin
 `Spec R`. -/
 theorem isNowhereDense_zeroLocus_iff (hfin : (minimalPrimes R).Finite) (s : Set R) :
     IsNowhereDense (zeroLocus s) ↔ ∀ p ∈ minimalPrimes R, ¬s ⊆ p := by
-  rw [(isClosed_zeroLocus s).isNowhereDense_iff, ← Set.not_nonempty_iff_eq_empty, not_iff_comm]
-  push Not
-  constructor
-  · -- `D(g)`, for some `g ∉ p` lying in every other minimal prime, is an open subset of `V(p)`.
-    rintro ⟨p, hp, hsp⟩
-    obtain ⟨g, hgp, hg⟩ := Ideal.exists_notMem_forall_le_of_mem_minimalPrimes ⊥ hfin hp
-    have hsub : (basicOpen g : Set (PrimeSpectrum R)) ⊆ zeroLocus s := fun q hq ↦
-      hsp.trans (SetLike.coe_subset_coe.mpr (hg q.asIdeal q.isPrime bot_le hq))
-    exact ⟨⟨p, hp.1.1⟩, interior_maximal hsub (basicOpen g).isOpen hgp⟩
-  · rintro ⟨x, hx⟩
-    obtain ⟨w, hw, -, hwU⟩ := exists_mem_minimalPrimes_le_of_isOpen isOpen_interior hx
-    exact ⟨w.asIdeal, hw, interior_subset hwU⟩
+  rw [(isClosed_zeroLocus s).isNowhereDense_iff, interior_eq_empty_iff_dense_compl]
+  exact ⟨fun hd p hp hsp ↦ mem_of_isOpen_of_dense_of_mem_minimalPrimes hfin
+      (isClosed_zeroLocus s).isOpen_compl hd (p := ⟨p, hp.1.1⟩) hp hsp,
+    fun h ↦ dense_of_forall_mem_minimalPrimes fun p hp ↦ h p hp⟩
 
 /-- The basic open set `D(a)` of a nonzerodivisor `a` is dense: it contains every minimal prime,
 since minimal primes consist of zero divisors. -/
