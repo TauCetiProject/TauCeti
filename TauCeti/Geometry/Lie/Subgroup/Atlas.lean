@@ -121,7 +121,8 @@ theorem exists_isSliceChart_of_isClosed_subgroup {K : Subgroup G}
   let Φ := hf.localInverse.restrOpen V hV
   refine ⟨q, Φ.toOpenPartialHomeomorph, hpq, ?_, ?_, Φ.contMDiffOn, Φ.symm.contMDiffOn⟩
   · -- The inverse chart sends `1` to `0`, whose transverse coordinate lies in every positive ball.
-    rw [PartialDiffeomorph.restrOpen_toOpenPartialHomeomorph]
+    rw [PartialDiffeomorph.restrOpen_toOpenPartialHomeomorph,
+      OpenPartialHomeomorph.restrOpen_source]
     refine ⟨h1, h1, ?_⟩
     rw [Set.mem_preimage, hzero]
     exact Metric.mem_ball_self hε

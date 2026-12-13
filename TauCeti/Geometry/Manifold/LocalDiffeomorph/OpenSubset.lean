@@ -528,7 +528,9 @@ theorem exists_partialDiffeomorph_eqOn (hf : IsLocalDiffeomorphAt I J n f x) {s 
     ∃ Φ : PartialDiffeomorph I J M N n, x ∈ Φ.source ∧ Φ.source ⊆ s ∧ EqOn f Φ Φ.source := by
   obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.mp hs
   obtain ⟨Φ, hxΦ, hfΦ⟩ := hf
-  refine ⟨Φ.restrOpen t ht, ⟨hxΦ, hxt⟩, inter_subset_right.trans hts, fun y hy ↦ hfΦ hy.1⟩
+  refine ⟨Φ.restrOpen t ht, ?_⟩
+  rw [PartialDiffeomorph.restrOpen_source, PartialDiffeomorph.coe_restrOpen]
+  exact ⟨⟨hxΦ, hxt⟩, inter_subset_right.trans hts, hfΦ.mono inter_subset_left⟩
 
 /-- Being a local diffeomorphism at a point depends only on the germ of the map there. -/
 theorem congr_of_eventuallyEq {g : M → N} (hf : IsLocalDiffeomorphAt I J n f x)
