@@ -454,6 +454,14 @@ theorem condExp_gaussianLaw_coord (μ : ι → ℝ) (hQ : Q.PosDef) (i : ι) :
   simp only [hr, hm, hinv] at h₁ h₂
   exact ⟨h₁, by simpa only [sq] using h₂⟩
 
+omit [Fintype ι] in
+/-- Every element of the pair `{i, j}`, as a subtype, is `i` or `j`. -/
+private theorem eq_or_eq_of_mem_pair {i j : ι} (c : ({i, j} : Finset ι)) :
+    c = ⟨i, mem_insert_self i {j}⟩ ∨ c = ⟨j, mem_insert_of_mem (mem_singleton_self j)⟩ := by
+  rcases mem_insert.1 c.property with h | h
+  · exact Or.inl (Subtype.ext h)
+  · exact Or.inr (Subtype.ext (mem_singleton.1 h))
+
 /-- **Zero precision entries are conditional independence** (Rue–Held, Theorem 2.2): for
 `x ~ N(μ, Q⁻¹)` with `Q` positive definite, `x_i` and `x_j` are conditionally independent given
 the other coordinates if and only if `Q_{ij} = 0`. For `i = j` both sides are false. -/
@@ -464,10 +472,8 @@ theorem condIndepFun_iff_precision_eq_zero (μ : ι → ℝ) (hQ : Q.PosDef) (i 
   let a : A := ⟨i, by simp [A]⟩
   let b : A := ⟨j, by simp [A]⟩
   rw [condIndepFun_gaussianLaw_restrict_coord_iff μ hQ A a b]
-  exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b fun c ↦ by
-    rcases mem_insert.1 c.property with h | h
-    · exact Or.inl (Subtype.ext h)
-    · exact Or.inr (Subtype.ext (mem_singleton.1 h))
+  exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b
+    eq_or_eq_of_mem_pair
 
 /-- **Partial correlations** (Rue–Held, Theorem 2.3, (2.7)): for `x ~ N(μ, Q⁻¹)` with `Q`
 positive definite and `i ≠ j`, let `r_k = x_k - E(x_k ∣ x_{-ij})` be the residuals of `x_i` and
@@ -502,11 +508,8 @@ theorem condCorr_gaussianLaw_coord (μ : ι → ℝ) (hQ : Q.PosDef) {i j : ι} 
   have hjj : P[fun y ↦ r j y ^ 2 | m] =ᵐ[P] fun _ ↦ M⁻¹ b b :=
     (condExp_congr_ae (.of_forall fun y ↦ sq (r j y))).trans (hcov b b)
   have hab : a ≠ b := fun h ↦ hij (congrArg Subtype.val h)
-  have hA (c : A) : c = a ∨ c = b := by
-    rcases mem_insert.1 c.property with h | h
-    · exact Or.inl (Subtype.ext h)
-    · exact Or.inr (Subtype.ext (mem_singleton.1 h))
-  obtain ⟨hNaa, hNab, -, hNbb⟩ := Matrix.inv_apply_mul_eq_of_eq_or_eq hM.det_pos.ne'.isUnit hab hA
+  obtain ⟨hNaa, hNab, -, hNbb⟩ :=
+    Matrix.inv_apply_mul_eq_of_eq_or_eq hM.det_pos.ne'.isUnit hab eq_or_eq_of_mem_pair
   have hQi : 0 < Q i i := hQ.diag_pos
   -- The determinant `D` of the block is positive, since `(Q_{AA}⁻¹)_{bb} D = Q_{ii} > 0`.
   generalize M a a * M b b - M a b * M b a = D at hNaa hNab hNbb
@@ -514,9 +517,12 @@ theorem condCorr_gaussianLaw_coord (μ : ι → ℝ) (hQ : Q.PosDef) {i j : ι} 
   have hNaa' : M⁻¹ a a = Q j j / D := eq_div_of_mul_eq hDpos.ne' hNaa
   have hNab' : M⁻¹ a b = -Q i j / D := eq_div_of_mul_eq hDpos.ne' hNab
   have hNbb' : M⁻¹ b b = Q i i / D := eq_div_of_mul_eq hDpos.ne' hNbb
+  -- The square root of the product of the conditional variances is `√(Q_{ii} Q_{jj}) / D`.
+  have hsqrt : Real.sqrt (Q j j / D * (Q i i / D)) = Real.sqrt (Q i i * Q j j) / D := by
+    rw [div_mul_div_comm, mul_comm (Q j j), Real.sqrt_div' _ (mul_self_nonneg D),
+      Real.sqrt_mul_self hDpos.le]
   filter_upwards [hcov a b, hii, hjj] with x hx hxi hxj
-  rw [hx, hxi, hxj, hNaa', hNab', hNbb',
-    show Q j j / D * (Q i i / D) = Q i i * Q j j / D ^ 2 by ring,
-    Real.sqrt_div' _ (sq_nonneg D), Real.sqrt_sq hDpos.le, div_div_div_cancel_right₀ hDpos.ne']
+  rw [hx, hxi, hxj, hNaa', hNab', hNbb', hsqrt]
+  field_simp
 
 end TauCeti.Probability
