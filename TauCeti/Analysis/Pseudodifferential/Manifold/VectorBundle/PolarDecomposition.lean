@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Polar.Smooth
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
+import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -300,7 +301,8 @@ private theorem exists_contDiffOn_polarFactor_frameMatrix
   -- A cutoff `φ` equal to `1` near `x₀` and supported in the base sets of the preferred
   -- trivializations `t`, `t'` at `x₀`, and the matrix `A` of `s` where `φ = 1`.
   obtain ⟨φ, hφt, hφ1⟩ :=
-    exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one n V E W F x₀
+    ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+      (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) V E W F x₀
   obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he hφt
   set O := (e.target ∩ e.symm ⁻¹' {x | φ x = 1}) ×ˢ {η : CoordinateSpace n | η ≠ 0}
   have hUt : ∀ x, φ x = 1 → x ∈ (trivializationAt V E x₀).baseSet ∩

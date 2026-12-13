@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
+import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
 
 /-!
@@ -103,6 +104,28 @@ theorem sectionSymbolAdjoint_eq (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateS
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)] :
     sectionSymbolAdjoint V W s x ξ = LinearMap.adjoint (s x ξ) :=
   (rfl)
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The defining property of the fibrewise adjoint, on the left of the inner product:
+`⟪s(x, ξ)† w, v⟫ = ⟪w, s(x, ξ) v⟫`. -/
+@[simp]
+theorem sectionSymbolAdjoint_inner_left (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v : E x) (w : F x) :
+    inner ℂ (sectionSymbolAdjoint V W s x ξ w) v = inner ℂ w (s x ξ v) := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
+  rw [sectionSymbolAdjoint_eq, LinearMap.adjoint_inner_left]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The defining property of the fibrewise adjoint, on the right of the inner product:
+`⟪v, s(x, ξ)† w⟫ = ⟪s(x, ξ) v, w⟫`. -/
+@[simp]
+theorem sectionSymbolAdjoint_inner_right (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v : E x) (w : F x) :
+    inner ℂ v (sectionSymbolAdjoint V W s x ξ w) = inner ℂ (s x ξ v) w := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
+  rw [sectionSymbolAdjoint_eq, LinearMap.adjoint_inner_right]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- Taking fibrewise adjoints is involutive. -/
@@ -211,7 +234,8 @@ private theorem exists_contDiffOn_sectionSymbolAdjoint_frameMatrix
   have hfin' : ∀ x, FiniteDimensional ℂ (F x) := fun x ↦ VectorBundle.finiteDimensional ℂ W F x
   -- A cutoff `φ` equal to `1` near `x₀`, and the matrix `A` of `s` where `φ = 1`.
   obtain ⟨φ, hφ, hφ1⟩ :=
-    exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one n V E W F x₀
+    ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+      (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) V E W F x₀
   set U := {x | φ x = 1}
   set O := (e.target ∩ e.symm ⁻¹' U) ×ˢ {η : CoordinateSpace n | η ≠ 0}
   have hUb : U ⊆ t'.baseSet ∩ t.baseSet := fun x (hx : φ x = 1) ↦
