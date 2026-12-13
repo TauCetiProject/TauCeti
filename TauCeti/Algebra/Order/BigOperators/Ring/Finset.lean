@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Finset.Max
 
@@ -106,20 +107,10 @@ theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [Is
 theorem one_sub_sum_le_prod {ι R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
     (t : Finset ι) (a : ι → R) (ha₀ : ∀ i ∈ t, 0 ≤ a i) (ha₁ : ∀ i ∈ t, a i ≤ 1) :
     1 - ∑ i ∈ t, a i ≤ ∏ i ∈ t, (1 - a i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simp
-  | insert i t hi ih =>
-    have hi₀ := ha₀ i (mem_insert_self i t)
-    have hi₁ := sub_nonneg.2 (ha₁ i (mem_insert_self i t))
-    have hs := sum_nonneg fun k hk ↦ ha₀ k (mem_insert_of_mem hk)
-    have ih := ih (fun k hk ↦ ha₀ k (mem_insert_of_mem hk)) fun k hk ↦ ha₁ k (mem_insert_of_mem hk)
-    rw [prod_insert hi, sum_insert hi]
-    calc
-      _ ≤ 1 - (a i + ∑ k ∈ t, a k) + a i * ∑ k ∈ t, a k :=
-        le_add_of_nonneg_right (mul_nonneg hi₀ hs)
-      _ = (1 - a i) * (1 - ∑ k ∈ t, a k) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left ih hi₁
+  have h := Multiset.one_sub_prod_map_one_sub_le_sum (s := t.val.map a)
+    (Multiset.forall_mem_map_iff.2 ha₀) (Multiset.forall_mem_map_iff.2 ha₁)
+  rw [Multiset.map_map] at h
+  exact sub_le_comm.1 h
 
 /-- If a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative weights vanishes, then every product
 `w i * c i` vanishes. -/
