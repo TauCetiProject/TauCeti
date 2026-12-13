@@ -10,7 +10,9 @@ public import TauCeti.LinearAlgebra.Matrix.Control.ValueIteration
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
@@ -47,13 +49,21 @@ time `j` on is at least `x jᵀ P x j`, which forces every deviation to vanish.
 
 ## Main results
 
-* `TauCeti.exists_tendsto_riccatiMap_iterate_zero_iff`: the finite-cost criterion for convergence.
-* `TauCeti.exists_tendsto_riccatiMap_iterate_zero`: stabilizability implies convergence.
+* `IsTopologicallyNilpotent.summable_norm_ltvState`: the norms of the states under stabilizing
+  feedback form a summable sequence.
+* `IsTopologicallyNilpotent.lqrCostInf_ne_top`: stabilizing feedback has finite cost.
+* `Matrix.PosSemidef.exists_tendsto_riccatiMap_iterate_zero_iff`: the finite-cost criterion for
+  convergence.
+* `Matrix.PosSemidef.exists_tendsto_riccatiMap_iterate_zero`: stabilizability implies
+  convergence.
 * `TauCeti.isLeast_lqrCostInf`: the least infinite-horizon cost is `x₀ᵀ P x₀`.
 * `TauCeti.lqrCostInf_eq_iff`: an input attains it exactly when it is the stationary feedback.
 
 ## References
 
+* B. D. O. Anderson and J. B. Moore, *Optimal Filtering*, Prentice-Hall, 1979, §4.4,
+  pp. 78–80. The stabilizing-feedback bound is dual to their use of a stable suboptimal
+  filter to bound the optimal error covariance.
 * Eduardo D. Sontag, *Mathematical Control Theory: Deterministic Finite Dimensional Systems*,
   second edition, Springer, 1998: Lemma/Exercise 8.4.4, and Theorem 41, the continuous-time
   analogue, whose proof this follows.
@@ -113,39 +123,37 @@ theorem ofReal_lqrCost_le_lqrCostInf (hQ : Q.PosSemidef) (hR : R.PosSemidef) (N 
   exact sum_le_tsum _
 
 open scoped Matrix.Norms.Operator in
-/-- The state trajectory under a stabilizing feedback is absolutely summable. -/
-theorem summable_norm_ltvState_of_isTopologicallyNilpotent [DecidableEq n] {F : Matrix m n ℝ}
+/-- Under stabilizing feedback, the norms of the states form a summable sequence. -/
+theorem _root_.IsTopologicallyNilpotent.summable_norm_ltvState {𝕜 : Type*}
+    [SeminormedCommRing 𝕜] [DecidableEq n] {A : Matrix n n 𝕜} {B : Matrix n m 𝕜}
+    {F : Matrix m n 𝕜} {x₀ : n → 𝕜} {u : ℕ → m → 𝕜}
     (hF : IsTopologicallyNilpotent (A + B * F))
     (hu : ∀ k, u k = F *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) :
     Summable (fun k => ‖ltvState (fun _ => A) (fun _ => B) x₀ u k‖) := by
-  let G := A + B * F
-  let x := ltvState (fun _ => A) (fun _ => B) x₀ u
-  have hx (k : ℕ) : x k = G ^ k *ᵥ x₀ := by
+  have hx (k : ℕ) :
+      ltvState (fun _ => A) (fun _ => B) x₀ u k = (A + B * F) ^ k *ᵥ x₀ := by
     induction k with
-    | zero => simp [x, ltvState_zero]
+    | zero => simp
     | succ k ih =>
-      rw [pow_succ', ← mulVec_mulVec, ← ih, show G = A + B * F from rfl, add_mulVec,
-        ← mulVec_mulVec, ← hu]
-      exact ltvState_succ k
+      rw [ltvState_succ, hu k, pow_succ', ← mulVec_mulVec, ← ih, add_mulVec, ← mulVec_mulVec]
   obtain ⟨r, hr, hr'⟩ := exists_between (isTopologicallyNilpotent_iff_gelfandRadius_lt_one.mp hF)
-  obtain ⟨C, -, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt G hr
-  change Summable (fun k => ‖x k‖)
-  have hs := summable_geometric_of_lt_one ((gelfandRadius_nonneg G).trans hr.le) hr'
+  obtain ⟨C, -, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt (A + B * F) hr
+  have hs := summable_geometric_of_lt_one ((gelfandRadius_nonneg _).trans hr.le) hr'
   refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) ?_ ((hs.mul_left C).mul_right ‖x₀‖)
   intro k
   rw [hx k]
   exact (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hC k) (norm_nonneg _))
 
 open scoped Matrix.Norms.Operator in
-/-- A stabilizing feedback has finite cost from every state. This needs no sign condition
-on the weights: even the untruncated real stage costs are absolutely summable. -/
-theorem lqrCostInf_ne_top_of_isTopologicallyNilpotent [DecidableEq n] {F : Matrix m n ℝ}
+/-- Stabilizing feedback gives finite cost from every state, with no sign conditions on the
+weights. -/
+theorem _root_.IsTopologicallyNilpotent.lqrCostInf_ne_top [DecidableEq n] {F : Matrix m n ℝ}
     (hF : IsTopologicallyNilpotent (A + B * F))
     (hu : ∀ k, u k = F *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) :
     lqrCostInf A B Q R x₀ u ≠ ∞ := by
   let x := ltvState (fun _ => A) (fun _ => B) x₀ u
   let M := Q + Fᵀ * R * F
-  have hx : Summable (fun k => ‖x k‖) := summable_norm_ltvState_of_isTopologicallyNilpotent hF hu
+  have hx : Summable (fun k => ‖x k‖) := hF.summable_norm_ltvState hu
   have hs : Summable (fun k => x k ⬝ᵥ M *ᵥ x k) := by
     unfold dotProduct
     refine summable_sum (f := fun i k => x k i * (M *ᵥ x k) i) fun i _ => ?_
@@ -154,20 +162,19 @@ theorem lqrCostInf_ne_top_of_isTopologicallyNilpotent [DecidableEq n] {F : Matri
     have h₂ : Summable (fun k => ‖(M *ᵥ x k) i‖) :=
       Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
         (fun _ => (norm_le_pi_norm _ _).trans (linfty_opNorm_mulVec _ _)) (hx.mul_left ‖M‖)
-    -- Restrict the absolutely summable double series to its diagonal.
-    exact (summable_mul_of_summable_norm (f := fun k => x k i)
-      (g := fun k => (M *ᵥ x k) i) h₁ h₂).comp_injective
-      (i := fun k => (k, k)) (fun _ _ h => congrArg Prod.fst h)
+    exact h₁.mul_tendsto_const h₂.of_norm.tendsto_cofinite_zero
   rw [lqrCostInf_def]
   refine Summable.tsum_ofReal_ne_top (hs.congr fun k => ?_)
-  rw [hu k, show M = Q + Fᵀ * R * F from rfl, add_mulVec, dotProduct_add, ← mulVec_mulVec,
-    ← mulVec_mulVec, dotProduct_mulVec (x k) Fᵀ, ← mulVec_transpose, transpose_transpose]
+  unfold M
+  rw [hu k, add_mulVec, dotProduct_add, ← mulVec_mulVec, ← mulVec_mulVec,
+    dotProduct_mulVec (x k) Fᵀ, ← mulVec_transpose, transpose_transpose]
 
 variable [DecidableEq m]
 
 /-- The optimal cost over `j` steps with zero terminal cost bounds every infinite-horizon
 cost from below, even when the value iterates do not converge. -/
-theorem ofReal_riccatiMap_iterate_zero_le_lqrCostInf (hQ : Q.PosSemidef) (hR : R.PosDef)
+theorem _root_.Matrix.PosSemidef.ofReal_riccatiMap_iterate_zero_le_lqrCostInf
+    (hQ : Q.PosSemidef) (hR : R.PosDef)
     (x₀ : n → ℝ) (u : ℕ → m → ℝ) (j : ℕ) :
     ENNReal.ofReal (x₀ ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] 0 *ᵥ x₀) ≤ lqrCostInf A B Q R x₀ u := by
   refine le_trans (ENNReal.ofReal_le_ofReal ?_)
@@ -193,7 +200,7 @@ theorem ofReal_le_lqrCostInf (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
       (𝓝 (ENNReal.ofReal (x₀ ⬝ᵥ P *ᵥ x₀))) :=
     (ENNReal.continuous_ofReal.comp (continuous_const.dotProduct
       (continuous_id.matrix_mulVec continuous_const))).continuousAt.tendsto.comp h
-  exact le_of_tendsto' hlim (ofReal_riccatiMap_iterate_zero_le_lqrCostInf hQ hR x₀ u)
+  exact le_of_tendsto' hlim (hQ.ofReal_riccatiMap_iterate_zero_le_lqrCostInf hR x₀ u)
 
 /-- If the iterates of the control Riccati map from `0` converge to `P`, then `P` is a positive
 semidefinite solution of the algebraic Riccati equation and `R + Bᵀ P B` is positive definite. -/
@@ -268,7 +275,8 @@ end Limit
 
 /-- Value iteration from zero converges if and only if every initial state admits an input
 of finite total cost. The input may depend on the state and need not come from feedback. -/
-theorem exists_tendsto_riccatiMap_iterate_zero_iff (hQ : Q.PosSemidef) (hR : R.PosDef) :
+theorem _root_.Matrix.PosSemidef.exists_tendsto_riccatiMap_iterate_zero_iff
+    (hQ : Q.PosSemidef) (hR : R.PosDef) :
     (∃ P, Tendsto (fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0) atTop (𝓝 P)) ↔
       ∀ x₀, ∃ u, lqrCostInf A B Q R x₀ u ≠ ∞ := by
   classical
@@ -289,7 +297,7 @@ theorem exists_tendsto_riccatiMap_iterate_zero_iff (hQ : Q.PosSemidef) (hR : R.P
     refine ⟨_, tendsto_atTop_ciSup hm ⟨(lqrCostInf A B Q R x u).toReal, ?_⟩⟩
     rintro _ ⟨j, rfl⟩
     exact (ENNReal.ofReal_le_iff_le_toReal hu).mp
-      (ofReal_riccatiMap_iterate_zero_le_lqrCostInf hQ hR x u j)
+      (hQ.ofReal_riccatiMap_iterate_zero_le_lqrCostInf hR x u j)
   choose c hc using hex
   -- Polarization recovers the entry at (i, j) from three scalar limits.
   let e (i : n) : n → ℝ := Pi.single i 1
@@ -305,12 +313,12 @@ theorem exists_tendsto_riccatiMap_iterate_zero_iff (hQ : Q.PosSemidef) (hR : R.P
 
 /-- **Convergence of value iteration under stabilizability.** It suffices to have one
 feedback gain for which the powers of the closed-loop state matrix tend to zero. -/
-theorem exists_tendsto_riccatiMap_iterate_zero [DecidableEq n]
+theorem _root_.Matrix.PosSemidef.exists_tendsto_riccatiMap_iterate_zero [DecidableEq n]
     (hQ : Q.PosSemidef) (hR : R.PosDef) {F : Matrix m n ℝ}
     (hF : IsTopologicallyNilpotent (A + B * F)) :
     ∃ P, Tendsto (fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0) atTop (𝓝 P) := by
-  refine (exists_tendsto_riccatiMap_iterate_zero_iff hQ hR).mpr fun x₀ => ?_
+  refine (hQ.exists_tendsto_riccatiMap_iterate_zero_iff hR).mpr fun x₀ => ?_
   obtain ⟨u, hu⟩ := exists_forall_eq_mulVec_ltvState (fun _ => A) (fun _ => B) (fun _ => F) x₀
-  exact ⟨u, lqrCostInf_ne_top_of_isTopologicallyNilpotent hF hu⟩
+  exact ⟨u, hF.lqrCostInf_ne_top hu⟩
 
 end TauCeti
