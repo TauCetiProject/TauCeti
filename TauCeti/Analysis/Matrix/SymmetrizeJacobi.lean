@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Basic.Sign.Basic
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
@@ -23,10 +24,17 @@ and at `(k + 1, k)`. In particular it is symmetric.
 
 ## Main statements
 
-* `TauCeti.jacobiSymmetrizer_ne_zero`: the scalings `d_0, ..., d_k` are nonzero.
+* `TauCeti.jacobiSymmetrizer_succ_eq_sign_mul`: the ratio `d_{k+1} / d_k` is
+  `sign(a_k) √(c_{k+1} / a_k)`.
+* `TauCeti.jacobiSymmetrizer_ne_zero`: the scaling `d_k` is nonzero.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation formula.
 * `TauCeti.isSymm_diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugate is symmetric, with
   no sign condition.
+
+## References
+
+* M. E. H. Ismail, *Classical and Quantum Orthogonal Polynomials in One Variable*, Cambridge
+  University Press, 2005, §2.2.
 -/
 
 @[expose] public section
@@ -50,13 +58,29 @@ theorem jacobiSymmetrizer_zero (a c : ℕ → ℝ) : jacobiSymmetrizer a c 0 = 1
 theorem jacobiSymmetrizer_succ (a c : ℕ → ℝ) (k : ℕ) :
     jacobiSymmetrizer a c (k + 1) = jacobiSymmetrizer a c k * (√(a k * c (k + 1)) / a k) := rfl
 
+/-- The ratio `d_{k+1} / d_k` is `sign(a_k) √(c_{k+1} / a_k)`. -/
+theorem jacobiSymmetrizer_succ_eq_sign_mul (a c : ℕ → ℝ) (k : ℕ) :
+    jacobiSymmetrizer a c (k + 1) =
+      jacobiSymmetrizer a c k * (SignType.sign (a k) * √(c (k + 1) / a k)) := by
+  rw [jacobiSymmetrizer_succ]
+  congr 1
+  have hdiv : c (k + 1) / a k = a k * c (k + 1) / a k ^ 2 := by
+    rcases eq_or_ne (a k) 0 with h | h
+    · simp [h]
+    · field_simp
+  rw [hdiv, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq_eq_abs]
+  rcases lt_trichotomy (a k) 0 with h | h | h
+  · rw [sign_neg h, abs_of_neg h, div_neg, SignType.coe_neg_one, neg_one_mul, neg_neg]
+  · simp [h]
+  · rw [sign_pos h, abs_of_pos h, SignType.coe_one, one_mul]
+
 /-- If `0 < a * c`, then dividing `c` by the scaling factor `√(a * c) / a` gives `√(a * c)`. -/
 private theorem div_sqrt_mul_div_self {x y : ℝ} (h : 0 < x * y) :
     y / (√(x * y) / x) = √(x * y) := by
   have hs : √(x * y) ≠ 0 := (Real.sqrt_pos.2 h).ne'
   rw [div_div_eq_mul_div, div_eq_iff hs, Real.mul_self_sqrt h.le, mul_comm]
 
-/-- The scalings `d_0, ..., d_k` are nonzero when `a_i c_{i+1} > 0` for `i < k`. -/
+/-- The scaling `d_k` is nonzero when `a_i c_{i+1} > 0` for `i < k`. -/
 theorem jacobiSymmetrizer_ne_zero {k : ℕ} (h : ∀ i < k, 0 < a i * c (i + 1)) :
     jacobiSymmetrizer a c k ≠ 0 := by
   induction k with
