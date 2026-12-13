@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 public import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
@@ -198,12 +199,10 @@ private theorem mvfderiv_apply_extend
   refine Finset.sum_congr rfl fun k _ ↦ ((hψ _).trans (congrArg (φ x) ?_)).symm
   funext j
   rcases eq_or_ne j k with rfl | hjk
-  · simp [extendDeriv_apply]
-    -- The two sides differ only by reading `TangentSpace I x` as the model space `E`.
-    rfl
-  · simp [hjk]
-    -- As above, the sides differ only by reading `TangentSpace I x` as `E`.
-    rfl
+  · rw [Function.update_self, Function.update_self, extendDeriv_apply]
+  · rw [Function.update_of_ne hjk, Function.update_of_ne hjk]
+    -- `u j` is read in the model space `E`, where the identity map fixes it.
+    exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := E) (u j)
 
 /-- `dφ` at `x` is the alternating sum of `∇φ` plus the alternation of the terms inserting the
 covariant derivatives of the coordinate fields, for model-space representatives `A` of `∇φ x` and
@@ -236,20 +235,6 @@ private theorem mextDeriv_apply_eq_sum_add
     (extend_apply_self (F := E) (E := TangentSpace I) (x := x) (v i))).trans ?_
   exact cov.mvfderiv_apply_extend hφ hψ (v i) (i.removeNth v)
 
-/-- The alternation of the insertion terms in positive degree: only the antisymmetric part of
-`extendDeriv` survives. -/
-private theorem alternatizeUncurryFin_fderivCompContinuousLinearMap_extendDeriv_apply
-    (ψ : E [⋀^Fin (n + 1)]→L[ℝ] F) (v : Fin (n + 2) → E) :
-    alternatizeUncurryFin (ψ.fderivCompContinuousLinearMap (.id ℝ E) ∘L cov.extendDeriv x) v =
-      ∑ i : Fin (n + 1), ∑ j ≥ i, (-1) ^ (i + j : ℕ) •
-        ψ (Matrix.vecCons (cov.extendDeriv x (v i.castSucc) (v j.succ) -
-          cov.extendDeriv x (v j.succ) (v i.castSucc)) (j.removeNth (i.castSucc.removeNth v))) := by
-  rw [ContinuousAlternatingMap.fderivCompContinuousLinearMap_eq_alternatizeUncurryFin,
-    ContinuousLinearMap.comp_assoc,
-    ContinuousAlternatingMap.alternatizeUncurryFin_alternatizeUncurryFinCLM_comp_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [ContinuousAlternatingMap.map_vecCons_sub]
-
 /-- **Exterior differentiation through a connection.** The exterior derivative of a differentiable
 fixed-coefficient form of positive degree is the alternation of its induced covariant derivative
 plus its evaluations on the torsion:
@@ -270,10 +255,14 @@ theorem mextDeriv_apply {φ : TauCeti.RoughForm I M F (n + 1)}
   -- The chart representative at `x` is a model-space form equal to `φ x`.
   have hψ (u : Fin (n + 1) → E) : φ.inChartAt x (extChartAt I x x) u = φ x u :=
     congrArg (· u) (TauCeti.RoughForm.inChartAt_extChartAt_self φ x)
+  -- The alternation of the insertion terms only sees the antisymmetric part of `extendDeriv`.
+  have hins :=
+    ContinuousAlternatingMap.alternatizeUncurryFin_fderivCompContinuousLinearMap_comp_apply
+      (φ.inChartAt x (extChartAt I x x)) (.id ℝ E) (cov.extendDeriv x) v
   refine (cov.mextDeriv_apply_eq_sum_add hφ
     (A := cov.continuousAlternatingMap (Fin (n + 1)) (trivial F) φ x) (fun _ _ ↦ rfl) hψ v).trans
-    (congrArg _ ((cov.alternatizeUncurryFin_fderivCompContinuousLinearMap_extendDeriv_apply _
-      v).trans (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_)))
+    (congrArg _ (hins.trans
+      (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_)))
   exact (hψ _).trans (congrArg (fun w ↦ φ x (Matrix.vecCons w _))
     (cov.extendDeriv_sub_extendDeriv (v i.castSucc) (v j.succ)))
 
@@ -286,8 +275,12 @@ private theorem mextDeriv_apply_of_torsion_eq_zero_aux (ht : cov.torsion x = 0)
     (hA : ∀ a u, A a u = cov.continuousAlternatingMap (Fin n) (trivial F) φ x a u)
     (v : Fin (n + 1) → E) :
     TauCeti.mextDeriv φ x v = ∑ i : Fin (n + 1), (-1) ^ (i : ℕ) • A (v i) (i.removeNth v) := by
-  have hsymm (a w : E) : cov.extendDeriv x a w = cov.extendDeriv x w a :=
-    sub_eq_zero.mp ((cov.extendDeriv_sub_extendDeriv a w).trans (by rw [ht]; rfl))
+  have hsymm (a w : E) : cov.extendDeriv x a w = cov.extendDeriv x w a := by
+    refine sub_eq_zero.mp ((cov.extendDeriv_sub_extendDeriv a w).trans ?_)
+    rw [ht]
+    -- `0 a w` is the zero map of `TangentSpace I x` on model-space vectors, which `zero_apply`
+    -- does not match; it is the zero of `E` by definition.
+    rfl
   rw [cov.mextDeriv_apply_eq_sum_add hφ hA (ψ := φ.inChartAt x (extChartAt I x x))
       (fun u ↦ congrArg (· u) (TauCeti.RoughForm.inChartAt_extChartAt_self φ x)) v,
     ContinuousAlternatingMap.alternatizeUncurryFin_fderivCompContinuousLinearMap_eq_zero _ _
