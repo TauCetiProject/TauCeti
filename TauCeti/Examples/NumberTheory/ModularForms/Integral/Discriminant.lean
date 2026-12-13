@@ -208,10 +208,8 @@ example :
   have h23 : (23 : ℝ) ∈ ((Gamma1 23).map (mapGL ℝ)).strictPeriods := by
     simpa using nsmul_mem hp 23
   have hexp : qExpansion 23 etaTwentyThree =
-      expand 23 (by decide) (qExpansion 1 etaTwentyThree) := by
-    simpa using qExpansion_nat_mul (h := 1) one_ne_zero (by decide : 0 < 23)
-      (SlashInvariantFormClass.periodic_comp_ofComplex etaTwentyThree hp)
-      (ModularFormClass.analyticAt_cuspFunction_zero etaTwentyThree one_pos hp)
+      expand 23 (by decide) (qExpansion 1 etaTwentyThree) :=
+    _root_.CuspForm.qExpansion_natCast_eq_expand etaTwentyThree
   dsimp only
   rw [CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace
     etaTwentyThree_mem_cuspFormCharSpace u (by norm_num) h23, hu, hexp]

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 public import TauCeti.NumberTheory.ModularForms.SlashActionRat
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
@@ -127,6 +128,17 @@ open scoped MatrixGroups ModularForm
 variable {N : ℕ}
 
 open CongruenceSubgroup
+
+/-- For a cusp form on `Γ₁(N)`, the `q`-expansion at period `N` is the expansion at period `1`
+in the variable `q ^ N`. -/
+theorem CuspForm.qExpansion_natCast_eq_expand {k : ℤ} [NeZero N]
+    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
+    qExpansion N f = PowerSeries.expand N (NeZero.ne N) (qExpansion 1 f) := by
+  have hper := TauCeti.one_mem_strictPeriods_Gamma1_map N
+  have h := TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos N)
+    (SlashInvariantFormClass.periodic_comp_ofComplex f hper)
+    (ModularFormClass.analyticAt_cuspFunction_zero f one_pos hper)
+  rwa [mul_one] at h
 
 namespace TauCeti
 
