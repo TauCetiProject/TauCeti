@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 -- `TauCeti.Probability.Martingale.MaximalInequality.Weighted` is imported privately: it supplies
 -- Doob's first-crossing inequality `TauCeti.mul_measure_lt_iSup_le_setLIntegral`, used only in a
 -- proof.
@@ -35,11 +34,9 @@ martingale limits vanish:
   no σ-finiteness of the levels.
 * `TauCeti.MartingaleOnCover.integral_eq_zero_of_forall_le_ae_eq`: in the same situation, a
   martingale on a cover that is almost everywhere constant up to some time, a finite test of
-  martingale transforms, has integral zero at every time. Its levels therefore lie at `L¹`
-  distance at least `‖∫ u‖` from each `u`
-  (`TauCeti.MartingaleOnCover.eNorm_integral_le_eLpNorm_sub`), and their `L¹` closure consists of
-  functions of integral zero
-  (`TauCeti.closure_setOf_ae_eq_subset_setOf_integral_eq_zero`). So these finite tests are not
+  martingale transforms, has integral zero at every time. So the `L¹` closure of these levels
+  consists of functions of integral zero
+  (`TauCeti.closure_setOf_ae_eq_subset_setOf_integral_eq_zero`), and these finite tests are not
   dense in `L¹` as soon as some integrable function has nonzero integral.
 
 The mechanism is general. If the running maximum up to a time `n` of an adapted process
@@ -370,16 +367,6 @@ theorem integral_eq_zero_of_forall_le_ae_eq (hf : MartingaleOnCover f ℱ μ)
     tendsto_const_nhds.congr' ?_
   filter_upwards [eventually_le_atBot a] with j hj
   rw [eLpNorm_congr_ae ((ha j hj).sub EventuallyEq.rfl), sub_self, eLpNorm_zero]
-
-/-- **Finite tests stay away from functions of nonzero integral in `L¹`.** If every tail event has
-measure `0` or `∞` and a martingale on a cover is almost everywhere constant up to some time, then
-each of its levels `f n` lies at `L¹` distance at least `‖∫ u‖` from every function `u`. -/
-theorem eNorm_integral_le_eLpNorm_sub (hf : MartingaleOnCover f ℱ μ)
-    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) {a : ι}
-    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (n : ι) (u : Ω → E) :
-    ‖∫ ω, u ω ∂μ‖ₑ ≤ eLpNorm (u - f n) 1 μ :=
-  MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero
-    (hf.integral_eq_zero_of_forall_le_ae_eq hS ha n)
 
 end MartingaleOnCover
 
