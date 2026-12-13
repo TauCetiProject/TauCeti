@@ -393,17 +393,15 @@ theorem hopfIdealLocus_grassmannianCongr (e : H ≃ₐc[R] H') (N : G(k, A ⊗[R
     ((e.toLinearEquiv.baseChange R A H H').grassmannianCongr N).hopfIdealLocus =
       N.hopfIdealLocus := by
   let φ : R ⊗[R] H' ≃ₐc[R] H := (Bialgebra.TensorProduct.lid R H').trans e.symm
-  have hf : IsBaseChange R e.symm.toLinearMap := IsBaseChange.ofEquiv e.symm.toLinearEquiv
-  have hφ : ∀ h, φ (1 ⊗ₜ h) = e.symm.toLinearMap h := by
-    intro h
-    simp only [φ, BialgEquiv.trans_apply, Bialgebra.TensorProduct.lid_tmul, one_smul,
-      CoalgHom.coe_toLinearMap, CoalgEquiv.coe_toCoalgHom, BialgEquiv.coe_toCoalgEquiv]
+  have hf := IsBaseChange.ofEquiv e.symm.toLinearEquiv
   have he : hf.cancelBaseChange A A = e.toLinearEquiv.baseChange R A H H' := by
-    rw [IsBaseChange.cancelBaseChange_ofEquiv e.symm.toLinearEquiv,
-      BialgEquiv.symm_toCoalgEquiv, CoalgEquiv.symm_toLinearEquiv, LinearEquiv.symm_symm,
-      LinearEquiv.baseChange]
+    rw [IsBaseChange.cancelBaseChange_ofEquiv]
+    -- Both maps send `1 ⊗ₜ h` to `1 ⊗ₜ e h`.
+    apply LinearEquiv.toLinearMap_inj.mp
+    ext h
+    simp
   simpa only [IsBaseChange.grassmannianEquiv_apply, he] using
-    hf.hopfIdealLocus_grassmannianEquiv φ hφ N
+    hf.hopfIdealLocus_grassmannianEquiv φ (fun h ↦ by simp [φ, -BialgEquiv.symm_toCoalgEquiv]) N
 
 end Congr
 
