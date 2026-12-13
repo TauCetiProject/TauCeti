@@ -38,6 +38,9 @@ eigenvalues, sends point-spectral subspaces of `A` into those of `B`.
 * `LinearPMap.pointSpectralSubspace_le_iff`: it lies in `V` exactly when every eigenvector with
   eigenvalue in `Ω` does.
 * `LinearPMap.pointSpectralSubspace_le_domain`: it lies in the domain of `A`.
+* `LinearPMap.pointSpectralSubspace_union`: it is additive over unions of the selected sets, so
+  the part selected by `[0, ε)` splits into the kernel `{0}` and the part away from `0`, and
+  `LinearPMap.pointSpectralSubspace_eq_bot_iff`: it is zero exactly when `Ω` has no eigenvalues.
 * `LinearPMap.mem_pointSpectralSubspace_of_intertwines`: partial maps intertwining eigenvectors
   carry point-spectral subspaces into point-spectral subspaces.
 -/
@@ -103,6 +106,19 @@ theorem pointSpectralSubspace_empty : A.pointSpectralSubspace ∅ = ⊥ := by
 theorem pointSpectralSubspace_singleton :
     A.pointSpectralSubspace {μ} = (A.subScalar (μ : 𝕜)).ker :=
   iSup_singleton
+
+/-- The point-spectral subspace of a union is the sum of the two point-spectral subspaces. -/
+@[simp]
+theorem pointSpectralSubspace_union :
+    A.pointSpectralSubspace (Ω ∪ Ω') = A.pointSpectralSubspace Ω ⊔ A.pointSpectralSubspace Ω' :=
+  iSup_union
+
+/-- The point-spectral subspace selected by `Ω` is zero exactly when no `μ ∈ Ω` is an eigenvalue
+of `A`, that is, when every eigenspace `ker (A - μ I)` with `μ ∈ Ω` is zero. -/
+@[simp]
+theorem pointSpectralSubspace_eq_bot_iff :
+    A.pointSpectralSubspace Ω = ⊥ ↔ ∀ μ ∈ Ω, (A.subScalar (μ : 𝕜)).ker = ⊥ :=
+  iSup₂_eq_bot
 
 /-- **Transfer of point-spectral subspaces.** Let `f : E →ₗ.[𝕜] F` be defined on the domain of `A`
 and send every eigenvector of `A` with eigenvalue `μ ∈ Ω` to an eigenvector of `B`, or zero, with

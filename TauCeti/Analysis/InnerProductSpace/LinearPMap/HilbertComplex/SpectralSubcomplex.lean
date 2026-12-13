@@ -11,8 +11,9 @@ public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
 /-!
 # The spectral subcomplexes of a Hilbert complex
 
-Let `d₀ : E →ₗ.[𝕜] F`, `d₁ : F →ₗ.[𝕜] G` and `d₂ : G →ₗ.[𝕜] K` be densely defined partial linear
-maps between Hilbert spaces with `range d₀ ≤ ker d₁` and `range d₁ ≤ ker d₂`: two consecutive
+Let `d₀ : E →ₗ.[𝕜] F`, `d₁ : F →ₗ.[𝕜] G` and `d₂ : G →ₗ.[𝕜] K` be partial linear maps between
+inner product spaces, `E`, `F` and `G` complete, with `d₀` and `d₁` densely defined, `d₂`
+arbitrary, and `range d₀ ≤ ker d₁` and `range d₁ ≤ ker d₂`: two consecutive
 segments of a Hilbert complex, such as the `L²` de Rham complex or Witten's deformation
 `d_t = e^{-t f} d e^{t f}` of it. They have the Laplacians (`LinearPMap.hodgeLaplacian`)
 
@@ -25,7 +26,8 @@ the domain of `Δ_G` and `Δ_G (d₁ u) = d₁ (Δ_F u)`
 `d₀†† d₀† u` lies in the closure of the range of `d₀`, hence in the kernel of the closed map `d₁`,
 while `d₂ d₁ u = 0`. Dually `Δ_F (d₁† w) = d₁† (Δ_G w)`
 (`LinearPMap.mem_graph_hodgeLaplacian_of_mem_graph_adjoint`), since the adjoint maps also form a
-complex, `range d₁† ≤ ker d₀†` (`LinearPMap.range_adjoint_le_ker_adjoint`).
+complex, `range d₁† ≤ ker d₀†` (`LinearPMap.range_adjoint_le_ker_adjoint`, in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.HilbertComplex.Basic`).
 
 Consequently `d₁` sends eigenvectors of `Δ_F` to eigenvectors of `Δ_G` with the same eigenvalue,
 and `d₁†` sends those of `Δ_G` to those of `Δ_F`. So for every set `Ω` of reals, `d₁` maps the
@@ -45,16 +47,14 @@ for the adjoint complex
 (`LinearPMap.exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_adjoint_of_mem_ker`). For an
 eigenvector `u` of `Δ_G` with eigenvalue `μ ≠ 0`, the vector `v = μ⁻¹ d₁† u` is an eigenvector of
 `Δ_F` with `d₁ v = u - μ⁻¹ d₂† d₂ u`. For a sum `u` of such eigenvectors with `d₂ u = 0`, the sum
-of these corrections lies in `range d₂† ⊓ ker d₂ = 0`. On the other hand the harmonic
-space, which represents the reduced cohomology
+of these corrections lies in `range d₂† ⊓ ker d₂ = 0` (`LinearPMap.disjoint_range_adjoint_ker`).
+On the other hand the harmonic space, which represents the reduced cohomology
 (`LinearPMap.harmonicSpaceEquivReducedCohomology`), is the kernel of the Laplacian, so it lies in
 the spectral subcomplex whenever `0 ∈ Ω`
 (`LinearPMap.harmonicSpace_le_pointSpectralSubspace_hodgeLaplacian`).
 
 ## Main results
 
-* `LinearPMap.range_adjoint_adjoint_le_ker`, `LinearPMap.range_adjoint_le_ker_adjoint`:
-  `range d₀†† ≤ ker d₁` and `range d₁† ≤ ker d₀†`.
 * `LinearPMap.mem_graph_hodgeLaplacian_of_mem_graph`: `Δ_G (d₁ u) = d₁ (Δ_F u)`.
 * `LinearPMap.mem_graph_hodgeLaplacian_of_mem_graph_adjoint`: `Δ_F (d₁† w) = d₁† (Δ_G w)`.
 * `LinearPMap.mem_pointSpectralSubspace_hodgeLaplacian_of_mem_graph`,
@@ -86,44 +86,11 @@ variable {𝕜 E F G K : Type*} [RCLike 𝕜]
   [NormedAddCommGroup K] [InnerProductSpace 𝕜 K]
   {d₀ : E →ₗ.[𝕜] F} {d₁ : F →ₗ.[𝕜] G} {d₂ : G →ₗ.[𝕜] K}
 
-/-! ### The complex property for the closure and the adjoints -/
-
-omit [CompleteSpace G] in
-/-- **The range of an adjoint is orthogonal to the kernel.** This holds for every partial linear
-map `T`: when `T` is densely defined `T†` is a formal adjoint of `T`, and otherwise `T†` vanishes
-on its domain. -/
-theorem range_adjoint_le_orthogonal_ker (T : F →ₗ.[𝕜] G) :
-    LinearMap.range T†.toFun ≤ T.kerᗮ := by
-  by_cases hd : Dense (T.domain : Set F)
-  · exact (adjoint_isFormalAdjoint hd).range_le_orthogonal_ker
-  · rintro _ ⟨y, rfl⟩
-    rw [toFun_eq_coe, adjoint_apply_of_not_dense hd]
-    exact zero_mem _
-
-omit [CompleteSpace G] in
-/-- In a complex `range d₀ ≤ ker d₁` with `d₀` densely defined and `d₁` closed, the double adjoint
-`d₀††`, the closure of `d₀` when `d₀` is closable, still has its range in the kernel of `d₁`. -/
-theorem range_adjoint_adjoint_le_ker (hd₀ : Dense (d₀.domain : Set E)) (hc₁ : d₁.IsClosed)
-    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
-    LinearMap.range d₀††.toFun ≤ d₁.ker := by
-  refine (range_adjoint_le_orthogonal_ker d₀†).trans ?_
-  rw [← topologicalClosure_range_eq_orthogonal_ker_adjoint hd₀]
-  exact topologicalClosure_range_le_ker hc₁ hcomplex
-
-omit [CompleteSpace G] in
-/-- **The adjoint of a complex is a complex.** If `range d₀ ≤ ker d₁` with `d₀` densely defined,
-then `range d₁† ≤ ker d₀†`: the range of `d₁†` is orthogonal to `ker d₁`, hence to `range d₀`. -/
-theorem range_adjoint_le_ker_adjoint (hd₀ : Dense (d₀.domain : Set E))
-    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
-    LinearMap.range d₁†.toFun ≤ d₀†.ker := by
-  rw [← orthogonal_range_eq_ker_adjoint hd₀]
-  exact (range_adjoint_le_orthogonal_ker d₁).trans (Submodule.orthogonal_le hcomplex)
-
 /-! ### The differential and its adjoint commute with the Laplacians -/
 
 /-- **The differential commutes with the Laplacians.** In two consecutive segments
 `range d₀ ≤ ker d₁`, `range d₁ ≤ ker d₂` of a Hilbert complex, with `d₀` densely defined and
-closable and `d₁` closed and densely defined, let `u` lie in the domain of the Laplacian
+`d₁` closed and densely defined, let `u` lie in the domain of the Laplacian
 `Δ_F = d₀†† d₀† + d₁† d₁` with `w = Δ_F u` in the domain of `d₁`. Then `v = d₁ u` lies in the
 domain of the Laplacian `Δ_G = d₁†† d₁† + d₂† d₂`, and `Δ_G v = d₁ w`. -/
 theorem mem_graph_hodgeLaplacian_of_mem_graph (hd₀ : Dense (d₀.domain : Set E))
@@ -258,8 +225,7 @@ theorem exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_of_mem_ker
   -- The correction `g` lies in `range d₂† ⊓ ker d₂`, which is zero.
   have hgker : g ∈ d₂.ker := by
     simpa using d₂.ker.sub_mem hu₂ (h₁₂ (mem_range_iff.2 ⟨v, hvy⟩))
-  have hg0 : g = 0 := (Submodule.mem_bot 𝕜).1 <| (Submodule.inf_orthogonal_eq_bot d₂.ker) ▸
-    Submodule.mem_inf.2 ⟨hgker, range_adjoint_le_orthogonal_ker d₂ hg⟩
+  have hg0 : g = 0 := Submodule.disjoint_def.1 (disjoint_range_adjoint_ker d₂) g hg hgker
   exact ⟨v, hv, by simpa [hg0] using hvy⟩
 
 /-- **The adjoint spectral subcomplex is acyclic away from `0`.** Under the hypotheses of
@@ -294,8 +260,7 @@ theorem exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_adjoint_of_mem
   have hgker : g ∈ d₀†.ker := by
     simpa using d₀†.ker.sub_mem hu₀
       (range_adjoint_le_ker_adjoint hd₀ h₀₁ (mem_range_iff.2 ⟨v, hvy⟩))
-  have hg0 : g = 0 := (Submodule.mem_bot 𝕜).1 <| (Submodule.inf_orthogonal_eq_bot d₀†.ker) ▸
-    Submodule.mem_inf.2 ⟨hgker, range_adjoint_le_orthogonal_ker d₀† hg⟩
+  have hg0 : g = 0 := Submodule.disjoint_def.1 (disjoint_range_adjoint_ker d₀†) g hg hgker
   exact ⟨v, hv, by simpa [hg0] using hvy⟩
 
 end LinearPMap

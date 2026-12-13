@@ -83,7 +83,10 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.range_le_orthogonal_ker` and `IsSelfAdjoint.orthogonal_range_eq_ker`:
   the range of a formal adjoint `S` of `T` is orthogonal to `ker T` (so the range of a symmetric
   map is orthogonal to its kernel, and `range T† ≤ (ker T)ᗮ`), and for a self-adjoint map
-  `(range A)ᗮ = ker A`; `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
+  `(range A)ᗮ = ker A`; `LinearPMap.range_adjoint_le_orthogonal_ker` and
+  `LinearPMap.disjoint_range_adjoint_ker`: for every partial map `T`, dense or not,
+  `range T† ≤ (ker T)ᗮ`, so `range T†` meets `ker T` only in `0`;
+  `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
   component of a vector of the domain without changing its image.
 * `LinearPMap.IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul`: an eigenvector of a
   symmetric map for a nonzero eigenvalue is orthogonal to the kernel.
@@ -294,6 +297,23 @@ theorem IsFormalAdjoint.range_le_orthogonal_ker {F : Type*} [NormedAddCommGroup 
     LinearMap.range S.toFun ≤ T.kerᗮ := by
   rintro _ ⟨y, rfl⟩
   exact h.apply_mem_orthogonal_ker y
+
+/-- **The range of an adjoint is orthogonal to the kernel.** This holds for every partial linear
+map `T`: when `T` is densely defined `T†` is a formal adjoint of `T`, and otherwise `T†` vanishes
+on its domain. -/
+theorem range_adjoint_le_orthogonal_ker [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (T : E →ₗ.[𝕜] F) : LinearMap.range T†.toFun ≤ T.kerᗮ := by
+  by_cases hd : Dense (T.domain : Set E)
+  · exact (adjoint_isFormalAdjoint hd).range_le_orthogonal_ker
+  · rintro _ ⟨y, rfl⟩
+    rw [toFun_eq_coe, adjoint_apply_of_not_dense hd]
+    exact zero_mem _
+
+/-- The range of the adjoint `T†` meets the kernel of `T` only in `0`, for every partial linear
+map `T`, since it is orthogonal to that kernel (`LinearPMap.range_adjoint_le_orthogonal_ker`). -/
+theorem disjoint_range_adjoint_ker [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (T : E →ₗ.[𝕜] F) : Disjoint (LinearMap.range T†.toFun) T.ker :=
+  T.ker.orthogonal_disjoint.symm.mono_left (range_adjoint_le_orthogonal_ker T)
 
 /-- Removing the kernel component of `u ∈ D(A)` gives a vector of `D(A)` with the same image. -/
 theorem exists_coe_eq_sub_starProjection {F : Type*} [AddCommGroup F] [Module 𝕜 F]
