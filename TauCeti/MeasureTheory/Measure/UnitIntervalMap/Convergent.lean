@@ -45,27 +45,33 @@ theorem exists_unitInterval_realization_of_tendsto_ae
       Measure.map Y' volume = Measure.map Y μ ∧
       ∀ᵐ u ∂(volume : Measure unitInterval), Tendsto (fun n ↦ X' n u) atTop (𝓝 (Y' u)) := by
   have hY : AEMeasurable Y μ := aemeasurable_of_tendsto_metrizable_ae' hX hconv
-  have hF : AEMeasurable (fun ω ↦ (Y ω, fun n ↦ X n ω)) μ :=
-    hY.prodMk (AEMeasurable.of_eval hX)
-  obtain ⟨f, hf, hfmap⟩ := exists_measurePreserving_from_unitInterval
-    (Measure.map (fun ω ↦ (Y ω, fun n ↦ X n ω)) μ)
+  let F : Ω → S × (ℕ → S) := fun ω ↦ (Y ω, fun n ↦ X n ω)
+  have hF : AEMeasurable F μ := hY.prodMk (AEMeasurable.of_eval hX)
+  obtain ⟨f, hf, hfmap⟩ := exists_measurePreserving_from_unitInterval (Measure.map F μ)
   let Y' : unitInterval → S := fun u ↦ (f u).1
   let X' : ℕ → unitInterval → S := fun n u ↦ (f u).2 n
   have hY' : Measurable Y' := measurable_fst.comp hf
   have hX' (n : ℕ) : Measurable (X' n) :=
     (measurable_pi_apply n).comp (measurable_snd.comp hf)
+  have hfeq : (fun u ↦ (Y' u, fun n ↦ X' n u)) = f := by
+    funext u
+    apply Prod.ext
+    · rfl
+    · funext n
+      rfl
+  have hmarg (g : S × (ℕ → S) → S) (hg : Measurable g) :
+      Measure.map (g ∘ f) volume = Measure.map (g ∘ F) μ := by
+    rw [← Measure.map_map hg hf, hfmap,
+      AEMeasurable.map_map_of_aemeasurable hg.aemeasurable hF]
   refine ⟨X', Y', hX', hY', ?_, ?_, ?_, ?_⟩
-  · simpa only [X', Y'] using hfmap
+  · rw [hfeq, hfmap]
   · intro n
     have heval : Measurable (fun z : S × (ℕ → S) ↦ z.2 n) :=
       (measurable_pi_apply n).comp measurable_snd
-    rw [show X' n = (fun z : S × (ℕ → S) ↦ z.2 n) ∘ f from rfl,
-      ← Measure.map_map heval hf, hfmap,
-      AEMeasurable.map_map_of_aemeasurable heval.aemeasurable hF]
-    rfl
-  · rw [show Y' = Prod.fst ∘ f from rfl, ← Measure.map_map measurable_fst hf, hfmap,
-      AEMeasurable.map_map_of_aemeasurable measurable_fst.aemeasurable hF]
-    rfl
+    simpa only [X', F, Function.comp_def] using
+      hmarg (fun z : S × (ℕ → S) ↦ z.2 n) heval
+  · simpa only [Y', F, Function.comp_def] using
+      hmarg (fun z : S × (ℕ → S) ↦ z.1) measurable_fst
   · apply ae_of_ae_map (μ := volume) (f := f)
       (p := fun z : S × (ℕ → S) ↦ Tendsto z.2 atTop (𝓝 z.1)) hf.aemeasurable
     rw [hfmap]
