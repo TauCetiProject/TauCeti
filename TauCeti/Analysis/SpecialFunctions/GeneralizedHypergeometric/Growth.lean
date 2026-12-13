@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Shift
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 
 /-!
 # Growth of the regularized `ₚF_p` on the complex plane
 
-`Complex.norm_regularizedGeneralizedHypergeometric_le` bounds the regularized `ₚF_p` by a
+`TauCeti.norm_regularizedGeneralizedHypergeometric_le` bounds the regularized `ₚF_p` by a
 polynomial in `‖w‖` times `exp (max w.re 0)`. Unlike a bound in terms of `exp ‖w‖`, this permits
 integration of `ₚF_p(zt)` against a Laplace kernel `exp (-t)` whenever `Re z < 1`.
 
@@ -24,7 +23,9 @@ and `x + 1, y + 2`.
 
 public section
 
-namespace Complex
+open Complex
+
+namespace TauCeti
 
 /-- The induction invariant for the parameters of `ₚF_p`, with a natural polynomial degree. -/
 private def HasHGrowth (a b : Multiset ℂ) : Prop :=
@@ -105,7 +106,8 @@ private theorem hasHGrowth_cons_cons {q : ℕ}
     have h₂ := ihm (a := a.map (· + 1)) (b := b.map (· + 1)) (y := y + 1)
       (by simp [ha]) (by simp [hb]) hx
     refine HasHGrowth.of_shift h₁ h₂ 1 (-a.prod) fun w => ?_
-    rw [regularizedGeneralizedHypergeometric_shift_top (by simp [ha, hb]) (by simp [ha, hb])]
+    rw [regularizedGeneralizedHypergeometric_shift_top (by simp [ha, hb]) (by simp [ha, hb]),
+      Multiset.map_cons]
     ring
   | zero =>
     simp only [Nat.cast_zero, neg_lt_zero] at hm
@@ -118,23 +120,17 @@ private theorem hasHGrowth_cons_cons {q : ℕ}
       have h₁ := ihn ha hb hm (y := y + 1) (by simp only [add_re, one_re]; linarith)
       have h₂ := ihn (a := a.map (· + 1)) (b := b.map (· + 1)) (x := x + 1) (y := y + 1 + 1)
         (by simp [ha]) (by simp [hb]) (by simp; linarith) (by simp only [add_re, one_re]; linarith)
-      -- Eliminate the term with pair `x + 1, y + 1`, which would not improve the gap.
-      refine HasHGrowth.of_shift h₁ h₂ y (x * a.prod) fun w => ?_
-      have h : a.card ≤ b.card + 1 := by simp [ha, hb]
-      have hz : a.card = b.card + 1 → 1 - w ∈ slitPlane := by simp [ha, hb]
-      rw [regularizedGeneralizedHypergeometric_shift_bottom h hz]
-      linear_combination -x * regularizedGeneralizedHypergeometric_shift_top
-        (a₀ := x) (b₀ := y + 1) h hz
+      exact HasHGrowth.of_shift h₁ h₂ y (x * a.prod) fun _ =>
+        regularizedGeneralizedHypergeometric_shift_gap (by simp [ha, hb]) (by simp [ha, hb])
 
 /-- For equal numbers of upper and lower parameters, the regularized `ₚF_p` is bounded
-on the whole complex plane by a polynomial factor times `exp (max (Re w) 0)`.
-There are no restrictions on the parameters. -/
+on the whole complex plane by `C (1 + ‖w‖)^K exp (max (Re w) 0)` for some nonnegative
+constant `C` and natural number `K`. There are no restrictions on the parameters. -/
 theorem norm_regularizedGeneralizedHypergeometric_le {a b : Multiset ℂ} (h : a.card = b.card) :
-    ∃ C K : ℝ, ∀ w : ℂ, ‖regularizedGeneralizedHypergeometric a b w‖ ≤
+    ∃ (C : ℝ) (K : ℕ), 0 ≤ C ∧ ∀ w : ℂ, ‖regularizedGeneralizedHypergeometric a b w‖ ≤
       C * (1 + ‖w‖) ^ K * Real.exp (max w.re 0) := by
-  suffices ∀ q : ℕ, ∀ a b : Multiset ℂ, a.card = q → b.card = q → HasHGrowth a b by
-    obtain ⟨C, k, _, hk⟩ := this _ a b h rfl
-    exact ⟨C, k, by simpa only [Real.rpow_natCast] using hk⟩
+  suffices ∀ q : ℕ, ∀ a b : Multiset ℂ, a.card = q → b.card = q → HasHGrowth a b from
+    this _ a b h rfl
   intro q
   induction q with
   | zero =>
@@ -149,4 +145,4 @@ theorem norm_regularizedGeneralizedHypergeometric_le {a b : Multiset ℂ} (h : a
     obtain ⟨y, b, rfl, hb'⟩ := Multiset.card_eq_succ_iff.mp hb
     exact hasHGrowth_cons_cons ih ha' hb'
 
-end Complex
+end TauCeti
