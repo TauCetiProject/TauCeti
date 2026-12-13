@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Basic
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Composition.MeasureComp
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation

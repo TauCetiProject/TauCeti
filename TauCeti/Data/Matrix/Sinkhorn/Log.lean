@@ -5,7 +5,7 @@ Authors: the Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+public import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 public import TauCeti.Data.Matrix.Sinkhorn.Basic
 
 /-!
@@ -24,9 +24,9 @@ plans, so their marginal and convergence guarantees transfer. In particular,
 `Matrix.tendsto_exp_logSinkhornPlan_iterate` proves convergence of the plans.
 
 The shift is an exact real-arithmetic identity. The bounds in
-`TauCeti.Analysis.SpecialFunctions.Log.SumExp` show that the shifted exponentials are at most
-one and their sum is between one and the number of columns. No floating-point error estimate
-is asserted. A strictly positive kernel `K` can be supplied as `K.map Real.log`;
+`TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic` show that the shifted exponentials are at
+most one and their sum is between one and the number of columns. No floating-point error
+estimate is asserted. A strictly positive kernel `K` can be supplied as `K.map Real.log`;
 `Matrix.exp_logSinkhornUpdate_log` gives the direct connection to its ordinary update.
 
 ## References
