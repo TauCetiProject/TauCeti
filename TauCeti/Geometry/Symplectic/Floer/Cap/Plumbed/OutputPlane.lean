@@ -43,8 +43,10 @@ The map `u` is continuous on `S` and tends to a point `y` at `∞`, along the co
 
 These are the pieces from which the class of the receiving half with the plane at its output is
 formed: relative to cap classes `q₀`, `q₁` of the inputs, the difference
-`[outputPlaneCap] -ᵥ pantsGlue (outputReceivingHom) q₀ q₁` of the cap class of the plane half and
-the cap class glued from `q₀` and `q₁` along the receiving half, both cap classes of the neck loop.
+`[outputPlaneCap] -ᵥ pantsGlue (outputReceivingHom) (transport (outputReceivingSeam ..) q₀)
+(transport (outputReceivingSeam ..) q₁)` of the cap class of the plane half and the cap class
+glued along the receiving half from `q₀` and `q₁`, first moved along the seams
+`TauCeti.Floer.outputReceivingSeam` of the inputs, both cap classes of the neck loop.
 It is the class of the sphere glued from `u` and discs of the classes `q₀` and `q₁`, and on a
 path-connected target it is the `TauCeti.Floer.productClass` of the gluing along
 `TauCeti.Floer.outputReceivingHom`, with the cap class of `TauCeti.Floer.outputPlaneCap` as its
@@ -626,63 +628,6 @@ private theorem mk_outputPlaneCap_vsub_pantsGlue_eq {u : ℝ × ℝ → X} {y : 
   conv_lhs => rw [hP]
   exact transportAlong_vsub_transportAlong _ _ _
 
-/-- The cap classes of the inputs of a continuous family of maps capped at its output, lifted along
-the input ends of the receiving halves and glued side by side at the core, are the classes of a
-continuous family of paths of loops from the core loops of the receiving halves. -/
-private theorem exists_continuous_pantsGlue_outputReceivingMap {Λ : Type*} [TopologicalSpace Λ]
-    {u : Λ → ℝ × ℝ → X}
-    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
-    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal)
-    (hγ₀ : ∀ μ (t : I), Tendsto (u μ ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-    (Hγ₀ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart zero z.2))
-      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₀ t)))
-    (hγ₁ : ∀ μ (t : I), Tendsto (u μ ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart one z.2))
-      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ t)))
-    (d₀ : Path γ₀ (Path.refl y₀)) (d₁ : Path γ₁ (Path.refl y₁)) :
-    ∃ f : ∀ μ, Path ((pairOfPantsInputLoop (continuousOn_outputReceivingMap (hu μ) hh)
-          (q := zero) (by decide)).collaredTrans
-        (pairOfPantsInputLoop (continuousOn_outputReceivingMap (hu μ) hh) (q := one) (by decide)))
-        (Path.refl (outputReceivingMap h (u μ) (1 / 2, 0))),
-      (Continuous fun q : Λ × I × I ↦ f q.1 q.2.1 q.2.2) ∧
-      ∀ μ, RawCap.pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
-          (RawCap.transportAlong (pairOfPantsInputHomotopy
-            (continuousOn_outputReceivingMap (hu μ) hh) (q := zero) (by decide)
-            fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₀ μ t))
-            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₀)))
-          (RawCap.transportAlong (pairOfPantsInputHomotopy
-            (continuousOn_outputReceivingMap (hu μ) hh) (q := one) (by decide)
-            fun t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₁ μ t))
-            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₁))) =
-        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (f μ)) := by
-  have h₀ : zero ≠ inf := by decide
-  have h₁ : one ≠ inf := by decide
-  have hR := continuousOn_outputReceivingMap_family hU hh
-  have hRμ (μ : Λ) := continuousOn_outputReceivingMap (hu μ) hh
-  -- The input caps lifted along the input ends are the classes of continuous families of paths
-  -- of loops, and so is the cap glued from them at the core.
-  obtain ⟨e₀, he₀, hE₀⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
-    (fun _ ↦ d₀) ((Path.continuous_uncurry_iff.2 d₀.continuous).comp continuous_snd)
-    (fun μ ↦ pairOfPantsInputHomotopy (hRμ μ) h₀
-      fun t ↦ tendsto_outputReceivingMap_endChart hh h₀ (hγ₀ μ t))
-    (continuous_pairOfPantsInputHomotopy_family hR hRμ h₀ (γ := fun _ ↦ γ₀)
-      (γ₀.continuous.comp continuous_snd)
-      (fun μ t ↦ tendsto_outputReceivingMap_endChart hh h₀ (hγ₀ μ t))
-      fun μ t ↦ tendsto_outputReceivingMap_endChart_family hh h₀ (Hγ₀ μ t))
-  obtain ⟨e₁, he₁, hE₁⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
-    (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
-    (fun μ ↦ pairOfPantsInputHomotopy (hRμ μ) h₁
-      fun t ↦ tendsto_outputReceivingMap_endChart hh h₁ (hγ₁ μ t))
-    (continuous_pairOfPantsInputHomotopy_family hR hRμ h₁ (γ := fun _ ↦ γ₁)
-      (γ₁.continuous.comp continuous_snd)
-      (fun μ t ↦ tendsto_outputReceivingMap_endChart hh h₁ (hγ₁ μ t))
-      fun μ t ↦ tendsto_outputReceivingMap_endChart_family hh h₁ (Hγ₁ μ t))
-  obtain ⟨f, hf, hF⟩ := RawCap.exists_continuous_pantsGlue_inv_collaredTransHom
-    (ℓ₀ := fun μ ↦ pairOfPantsInputLoop (hRμ μ) h₀) (ℓ₁ := fun μ ↦ pairOfPantsInputLoop (hRμ μ) h₁)
-    (continuous_pairOfPantsInputLoop_family hR hRμ h₀)
-    (continuous_pairOfPantsInputLoop_family hR hRμ h₁) e₀ he₀ e₁ he₁
-  exact ⟨f, hf, fun μ ↦ (congrArg₂ (RawCap.pantsGlue _) (hE₀ μ) (hE₁ μ)).trans (hF μ)⟩
-
 /-- The caps of the plane halves of a continuous family of maps capped at its output, lifted back
 along the core and output ends of the receiving halves, are the classes of a continuous family of
 paths of loops from the core loops of the receiving halves. -/
@@ -789,8 +734,16 @@ theorem mk_outputPlaneCap_vsub_pantsGlue_eq_of_continuous {u : I → ℝ × ℝ 
   simp only [transportAlong_mk, pantsGlue_mk]
   -- Both caps are the classes of continuous families of paths of loops, which differ by a
   -- constant class.
-  obtain ⟨f, hf, hF⟩ := exists_continuous_pantsGlue_outputReceivingMap hh hU hu hγ₀ Hγ₀ hγ₁ Hγ₁
-    d₀ d₁
+  obtain ⟨f, hf, hF⟩ := RawCap.exists_continuous_pantsGlue_transportAlong
+    (u := fun μ ↦ outputReceivingMap h (u μ)) (continuousOn_outputReceivingMap_family hU hh)
+    (fun μ ↦ continuousOn_outputReceivingMap (hu μ) hh) (γ₀ := fun _ ↦ γ₀) (γ₁ := fun _ ↦ γ₁)
+    (γ₀.continuous.comp continuous_snd) (γ₁.continuous.comp continuous_snd)
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₀ μ t))
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart_family hh (by decide) (Hγ₀ μ t))
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart hh (by decide) (hγ₁ μ t))
+    (fun μ t ↦ tendsto_outputReceivingMap_endChart_family hh (by decide) (Hγ₁ μ t))
+    (fun _ ↦ d₀) ((Path.continuous_uncurry_iff.2 d₀.continuous).comp continuous_snd)
+    (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
   obtain ⟨g, hg, hG⟩ := exists_continuous_transportAlong_symm_outputPlaneCap hh hU hu hy HY hyμ
   have key := mk_vsub_mk_eq_of_continuous (ω := ω) (c := c) f g hf hg
   rw [← hF 0, ← hF 1, ← hG 0, ← hG 1] at key
