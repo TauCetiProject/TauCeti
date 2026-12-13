@@ -39,7 +39,8 @@ branch of the Gauss function.
 
 * `Complex.ordinaryHypergeometric_four_mul_mul_one_sub`,
   `Complex.ordinaryHypergeometric_self_one_sub`: DLMF 15.8.18 and 15.8.20 on the real interval;
-* `Complex.ordinaryHypergeometric_half`: DLMF 15.4.28 (Gauss's second theorem);
+* `Complex.ordinaryHypergeometric_add_add_one_div_two_half`: DLMF 15.4.28 (Gauss's second
+  theorem);
 * `Complex.ordinaryHypergeometric_self_one_sub_half`: DLMF 15.4.30 (Bailey's theorem).
 
 ## References
@@ -168,7 +169,8 @@ private theorem tendsto_ordinaryHypergeometric_nhdsLT_half (a b c : ℂ) :
 
 /-- **Gauss's second summation theorem** (DLMF 15.4.28): for `(a + b + 1)/2 ∉ {0, −1, −2, …}`,
 `F(a, b; (a + b + 1)/2; 1/2) = √π Γ((a + b + 1)/2) / (Γ((a + 1)/2) Γ((b + 1)/2))`. -/
-theorem ordinaryHypergeometric_half {a b : ℂ} (hc : ∀ k : ℕ, (a + b + 1) / 2 ≠ -k) :
+theorem ordinaryHypergeometric_add_add_one_div_two_half {a b : ℂ}
+    (hc : ∀ k : ℕ, (a + b + 1) / 2 ≠ -k) :
     ₂F₁ a b ((a + b + 1) / 2) (1 / 2) =
       √π * Gamma ((a + b + 1) / 2) / (Gamma ((a + 1) / 2) * Gamma ((b + 1) / 2)) := by
   have hc' : ∀ k : ℕ, (k : ℂ) ≠ -(a / 2 + b / 2 + 1 / 2) := fun k hk =>
