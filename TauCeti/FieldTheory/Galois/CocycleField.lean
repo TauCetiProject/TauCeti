@@ -439,7 +439,7 @@ theorem exists_eq_lift_layer_of_le_cocycleField [Normal K Ω] (E : ZpExtension p
 /-- **The first layer of a `ℤ_p`-extension in a cocycle field.** Let `Ω / K` be normal, let
 `K' ⊆ Ω` be a `ℤ_p`-extension of `K` and let `p` kill `V`. Then `K_x ∩ K'` is either `K` or the
 first layer `K₁` of `K' / K`, the unique subextension of degree `p`
-(`TauCeti.ZpExtension.eq_layer_of_finrank_eq`). For `p` odd and `K` a number field containing
+(`TauCeti.ZpExtension.layer_eq_iff_finrank_eq`). For `p` odd and `K` a number field containing
 `μ_p`, the cyclotomic extension `K(μ_{p^∞})` is a `ℤ_p`-extension of `K` whose first layer is
 `K(μ_{p^{D+1}})`, for `D` maximal with `μ_{p^D} ⊆ K`. -/
 theorem cocycleField_inf_eq_bot_or_eq_lift_layer_one [Normal K Ω] (E : ZpExtension p K K')

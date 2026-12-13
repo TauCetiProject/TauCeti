@@ -56,6 +56,8 @@ For `0 < n ≤ H`, each distance `k = |n - n'|` with `0 < n' ≤ H` lies in `[0,
 by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for `w ≥ 0`.
 A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks `2 ^ j U < m ≤ 2 · 2 ^ j U`,
 `j < J`.
+For `x : ℤ → G` in an additive commutative group, the backward differences `x j - x (j - 1)`
+over `a < j ≤ b` telescope to `x b - x a`.
 Products over the symmetric integer interval `[-N, N]` and over `[1 - N, N]`, which is symmetric
 about `1 / 2`, regroup into the pairs of indices exchanged by the symmetry, in any commutative
 monoid.
@@ -122,6 +124,9 @@ monoid.
   `0 < n ≤ H` and nonnegative `w`.
 * `Finset.sum_Ioc_ite_le_eq_sub`:
   `∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a` for `a ≤ c ≤ b`.
+* `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
+  `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
+  `Finset.sum_Ico_sub`.
 * `Finset.prod_Icc_neg_natCast_succ`, `Finset.prod_Icc_one_sub_natCast_succ`: enlarging `N` by one
   multiplies the product over `Icc (-(N : ℤ)) N`, resp. `Icc (1 - (N : ℤ)) N`, by the two new
   factors.
@@ -340,6 +345,20 @@ theorem sum_Ico_int_add_eq_sum_range {α : Type*} [AddCommMonoid α]
     ∑ n ∈ Ico M (M + H), g n = ∑ j ∈ range H, g (M + (j : ℤ)) := by
   rw [Int.Ico_eq_finset_map, sum_map, add_sub_cancel_left, Int.toNat_natCast]
   simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
+
+/-- Telescoping over an interval of integers:
+`∏_{m ≤ k < n} f (k + 1) / f k = f n / f m` for `m ≤ n`. -/
+@[to_additive /-- Telescoping over an interval of integers:
+`∑_{m ≤ k < n} (f (k + 1) - f k) = f n - f m` for `m ≤ n`. -/]
+theorem prod_Ico_int_div_of_le {α : Type*} [CommGroup α] (f : ℤ → α) {m n : ℤ} (h : m ≤ n) :
+    ∏ k ∈ Ico m n, f (k + 1) / f k = f n / f m := by
+  obtain ⟨t, rfl⟩ : ∃ t : ℕ, n = m + t := ⟨(n - m).toNat, by omega⟩
+  clear h
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Nat.cast_succ, ← add_assoc, Ico_add_one_right_eq_Icc, ← insert_right_Ico (by omega),
+      prod_insert (by simp), ih, div_mul_div_cancel]
 
 /-- Reindex a sum over the symmetric integer interval `[-K, K]` by `Fin (2 * K + 1)`. -/
 theorem sum_Icc_neg_eq_sum_fin {M : Type*} [AddCommMonoid M] (K : ℕ) (g : ℤ → M) :
@@ -646,6 +665,16 @@ theorem sum_Ioc_ite_le_eq_sub {R : Type*} [AddCommGroupWithOne R] {a b c : ℤ}
     ∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a := by
   rw [Finset.sum_boole, Finset.Ioc_filter_le_of_le_right hb, ← Int.cast_natCast,
     Int.card_Ioc, Int.toNat_of_nonneg (sub_nonneg.2 ha), Int.cast_sub]
+
+/-- **Telescoping over an integer interval.** For `a ≤ b`, the backward differences
+`x j - x (j - 1)` over `a < j ≤ b` add up to `x b - x a`. -/
+theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : ℤ} (h : a ≤ b) :
+    ∑ j ∈ Ioc a b, (x j - x (j - 1)) = x b - x a := by
+  induction b, h using Int.leInduction with
+  | base => simp
+  | succ b hab ih =>
+    rw [← insert_Ioc_right_eq_Ioc_add_one hab, sum_insert (by simp), ih, add_sub_cancel_right,
+      sub_add_sub_cancel]
 
 /-- The product over `Icc (-(N + 1)) (N + 1)` is the product over `Icc (-N) N` times the two new
 factors. This is `Finset.prod_Icc_succ_eq_mul_endpoints` for a commutative monoid. -/
