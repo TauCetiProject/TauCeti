@@ -19,8 +19,9 @@ the two signs, and attaches an alternating form to a skew-hermitian one.
 `c` gives an `ε'`-hermitian form (`TauCeti.SignedHermitianSpace.unitsSMul`). For a trace-zero unit
 `δ` of a quadratic algebra (`σ δ = -δ`) this is the passage `w ↦ δ⁻¹ w` from skew-hermitian to
 hermitian forms, and `h ↦ δ h` back. Rescaling is a bijection
-(`TauCeti.SignedHermitianSpace.unitsSMulEquiv`), compatible with isometries, orthogonal sums and
-unitary groups, so classifications of hermitian spaces transfer to skew-hermitian ones.
+(`TauCeti.SignedHermitianSpace.unitsSMulEquiv`), compatible with isometries, orthogonal sums,
+unitary groups and orthogonal complements, so classifications of hermitian spaces transfer to
+skew-hermitian ones.
 
 **Trace forms.** Let `K` be an algebra over a commutative ring `F` whose image `σ` fixes, let `V`
 be a `K`-module with compatible `F`-module structure, and let `t : K → F` be `F`-linear (for
@@ -51,8 +52,9 @@ nondegenerate for any `τ` and either sign
   rescaling by `d c`.
 * `TauCeti.SignedHermitianSpace.equivalent_unitsSMul_iff`,
   `TauCeti.SignedHermitianSpace.unitsSMul_prod`,
-  `TauCeti.SignedHermitianSpace.isometryGroup_unitsSMul`: rescaling preserves isometry classes,
-  orthogonal sums and the unitary group.
+  `TauCeti.SignedHermitianSpace.isometryGroup_unitsSMul`,
+  `TauCeti.SignedHermitianSpace.orthogonalBilin_unitsSMul_form`: rescaling preserves isometry
+  classes, orthogonal sums, the unitary group and orthogonal complements.
 * `TauCeti.SignedHermitianSpace.isAlt_traceForm`: the trace form of a skew-hermitian form is
   alternating when `t` vanishes on the elements negated by `σ`, in every characteristic.
 * `TauCeti.SignedHermitianSpace.nondegenerate_traceForm`: the trace form of a signed hermitian
@@ -199,6 +201,14 @@ theorem isometryGroup_unitsSMul (H : SignedHermitianSpace K V σ ε) (c : Kˣ)
     (hc : σ c = (ε' * ε) • (c : K)) :
     (H.unitsSMul c hc).form.isometryGroup = H.form.isometryGroup := by
   ext e
+  simp
+
+/-- Rescaling by a unit does not change orthogonal complements. -/
+@[simp]
+theorem orthogonalBilin_unitsSMul_form (H : SignedHermitianSpace K V σ ε) (c : Kˣ)
+    (hc : σ c = (ε' * ε) • (c : K)) (S : Submodule K V) :
+    S.orthogonalBilin (H.unitsSMul c hc).form = S.orthogonalBilin H.form := by
+  ext v
   simp
 
 /-! ### Trace forms -/
