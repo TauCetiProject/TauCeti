@@ -162,13 +162,13 @@ theorem _root_.Submodule.linearCombination_mem {S : Type*} [Semiring S] [Module 
     Finsupp.linearCombination R v l ∈ p :=
   p.linearCombination_mem_of_forall_mem_support fun i _ ↦ hv i
 
-/-- A linear combination of functions, evaluated at a point, is the linear combination of their
-values at that point. -/
+/-- A linear combination of functions, evaluated at a point `y`, is the linear combination of
+their values at `y`; the functions may be dependent, with values at `y` in a module `N y`. -/
 @[simp]
-theorem _root_.Finsupp.linearCombination_pi_apply {Y : Type*} (v : ι → Y → M) (l : ι →₀ R)
-    (y : Y) :
+theorem _root_.Finsupp.linearCombination_pi_apply {Y : Type*} {N : Y → Type*}
+    [∀ y, AddCommMonoid (N y)] [∀ y, Module R (N y)] (v : ι → ∀ y, N y) (l : ι →₀ R) (y : Y) :
     Finsupp.linearCombination R v l y = Finsupp.linearCombination R (fun i ↦ v i y) l :=
-  Finsupp.apply_linearCombination R (LinearMap.proj (φ := fun _ : Y ↦ M) y) v l
+  Finsupp.apply_linearCombination R (LinearMap.proj (φ := N) y) v l
 
 /-- A submodule of functions `Y → N` that contains the families `x ↦ F x (v x i)`, for linear maps
 `F x : M → N`, contains the family `x ↦ F x (∑ᵢ lᵢ • v x i)` of every `R`-linear combination. -/

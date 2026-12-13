@@ -39,17 +39,13 @@ induced from `χ⁻ᵈ` in the sense of the cotensor product (`binaryFormsInduce
 (`induced_diagonalGroupLike_zpow_eq_bot_of_pos`). Under this isomorphism the counit of Frobenius
 reciprocity, evaluation at the identity, is `f ↦ f(1, 0)` (`inducedEval_binaryFormsInducedHom`).
 
-The following comparison with the other common normalization is informal: it is not proved in
-this file, which works with the upper-triangular subgroup `B` throughout. If the roots of the
-opposite, lower-triangular Borel subgroup `B⁻` are taken as negative, so that `χ` is the
-fundamental dominant weight, conjugation by the Weyl element `[[0, -1], [1, 0]]` should carry the
-module induced from the character `χ⁻ⁿ` of `B` to the module induced from the character `χⁿ` of
-`B⁻`. In that normalization the results of this file would read: the module induced from the
-character `χⁿ` of `B⁻` is zero for `n < 0`, and for `n = d ≥ 0` it is the module of binary forms
-of degree `d`, over every commutative ring. The latter is nonzero as soon as the ring is nonzero,
-so over a nonzero ring the induced module is nonzero exactly when the character is dominant. The
-form `yᵈ`, which spans a line stable under `B` on which `B` acts through `χᵈ`, corresponds to the
-function `cᵈ`.
+This file works with the upper-triangular subgroup `B` throughout. The other common
+normalization takes the roots of the opposite, lower-triangular Borel subgroup `B⁻` as negative
+and induces from `B⁻`. Conjugation by the Weyl element `[[0, -1], [1, 0]]` carries the results of
+this file to that normalization: this is proved in
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Induced.Opposite`, where the module induced
+from the `n`-th power of the fundamental dominant weight of `B⁻` is shown to be zero for `n < 0`
+and to be the module of binary forms of degree `d` for `n = d ≥ 0`, over every commutative ring.
 
 ## Main declarations
 
@@ -57,6 +53,8 @@ function `cᵈ`.
   polynomials in the first column are exactly the functions with `f(g b) = χ(b)ᵈ f(g)`.
 * `TauCeti.SpecialLinear.rightWeightSubcomodule_diagonalGroupLike_zpow_eq_bot_of_neg`: there is no
   nonzero function with `f(g b) = χ(b)ⁿ f(g)` when `n < 0`.
+* `TauCeti.SpecialLinear.not_isOfFinOrder_diagonalGroupLike_two_zero`: the character `χ` has
+  infinite order over a nonzero ring.
 * `TauCeti.SpecialLinear.binaryFormsInducedHom`, with
   `TauCeti.SpecialLinear.binaryFormsInducedHom_bijective`: the isomorphism of comodules from the
   binary forms of degree `d` onto the comodule induced from the character `χ⁻ᵈ`.
@@ -260,6 +258,26 @@ theorem rightWeightSubcomodule_diagonalGroupLike_zpow_eq_bot_of_neg {n : ℤ} (h
   · rw [Subcomodule.mem_bot.mp hF]
     exact zero_mem _
 
+/-- **The first diagonal character of the upper-triangular subgroup of `SL₂` has infinite order**
+over a nonzero ring: the function `aᵈ` has weight `χᵈ`, and it is not constant for `d > 0`. So the
+powers `χⁿ`, `n : ℤ`, are pairwise distinct (`injective_zpow_iff_not_isOfFinOrder`). -/
+theorem not_isOfFinOrder_diagonalGroupLike_two_zero [Nontrivial R] :
+    ¬IsOfFinOrder (UpperTriangular.diagonalGroupLike R 2 0) := by
+  let _ := polynomialComodule R 2
+  let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+  rw [isOfFinOrder_iff_pow_eq_one]
+  rintro ⟨d, hd, h⟩
+  -- The function `aᵈ` has weight `χᵈ = 1 = χ⁰`, so it is a polynomial of degree `0` in `(a, c)`.
+  have hmem : columnOrbitHom R 2 0 (MvPolynomial.X 0 ^ d) ∈ binaryFormFunctions R 0 := by
+    rw [binaryFormFunctions_eq_rightWeightSubcomodule, pow_zero, ← h,
+      ← binaryFormFunctions_eq_rightWeightSubcomodule]
+    exact mem_binaryFormFunctions.mpr ⟨_, MvPolynomial.isHomogeneous_X_pow 0 d, rfl⟩
+  obtain ⟨f, hf, hfd⟩ := mem_binaryFormFunctions.mp hmem
+  rw [columnOrbitHom_two_zero_injective hfd] at hf
+  refine hd.ne' ((MvPolynomial.isHomogeneous_X_pow 0 d).inj_right hf ?_)
+  rw [MvPolynomial.X_pow_eq_monomial]
+  exact MvPolynomial.monomial_eq_zero.not.mpr one_ne_zero
+
 /-! ### The induced comodules -/
 
 variable (R) in
@@ -361,27 +379,7 @@ theorem induced_diagonalGroupLike_zpow_eq_bot_of_pos {n : ℤ} (hn : 0 < n) :
     letI := Comodule.groupLike (R := R) (C := UpperTriangular.coordinateHopfAlgebra R 2) (M := R)
       (UpperTriangular.diagonalGroupLike R 2 0 ^ n)
     Comodule.induced (UpperTriangular.coordinateMap R 2).hom.toCoalgHom R = ⊥ := by
-  let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-  let _ := Comodule.groupLike (R := R) (C := UpperTriangular.coordinateHopfAlgebra R 2) (M := R)
-    (UpperTriangular.diagonalGroupLike R 2 0 ^ n)
-  refine SetLike.ext fun t ↦ ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩
-  · -- The function attached to `t` has weight `χ⁻ⁿ`, hence is zero.
-    obtain ⟨g, hg⟩ : ∃ g : coordinateHopfAlgebra R 2, g = Comodule.inducedGroupLikeLeftRegularHom
-        (UpperTriangular.diagonalGroupLike R 2 0 ^ n) (UpperTriangular.coordinateMap R 2).hom
-          ⟨t, ht⟩ := ⟨_, rfl⟩
-    have hmem : g ∈ (UpperTriangular.diagonalGroupLike R 2 0 ^ (-n)).rightWeightSubcomodule
-        (UpperTriangular.coordinateMap R 2).hom := by
-      rw [zpow_neg, hg]
-      exact Subtype.property _
-    rw [rightWeightSubcomodule_diagonalGroupLike_zpow_eq_bot_of_neg (neg_neg_of_pos hn)] at hmem
-    have h := congrArg Subtype.val
-      (Comodule.inducedGroupLikeLeftRegularInv_inducedGroupLikeLeftRegularHom
-        (UpperTriangular.diagonalGroupLike R 2 0 ^ n) (UpperTriangular.coordinateMap R 2).hom
-          ⟨t, ht⟩)
-    rw [Comodule.coe_inducedGroupLikeLeftRegularInv_apply, ← hg, Subcomodule.mem_bot.mp hmem,
-      map_zero, TensorProduct.tmul_zero] at h
-    exact Subcomodule.mem_bot.mpr h.symm
-  · rw [Subcomodule.mem_bot.mp ht]
-    exact zero_mem _
+  rw [Comodule.induced_groupLike_eq_bot_iff, ← zpow_neg]
+  exact rightWeightSubcomodule_diagonalGroupLike_zpow_eq_bot_of_neg (neg_neg_of_pos hn)
 
 end TauCeti.SpecialLinear
