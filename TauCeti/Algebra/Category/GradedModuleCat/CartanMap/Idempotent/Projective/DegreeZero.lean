@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Basic
-public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
