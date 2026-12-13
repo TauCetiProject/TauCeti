@@ -267,15 +267,14 @@ theorem hittingAfter_coord_succ (s : Set α) (m : ℕ) (x : ℕ → α) :
         fun ⟨j, hj, hjs⟩ => ⟨j + 1, ⟨by grind, by grind⟩, hjs⟩⟩
       rwa [shift_apply, Nat.sub_add_cancel (by grind)]
 
-end Probability
-
-open Probability in
-/-- The position `S_{j+k}` of the walk is `S_j` plus the position at time `k` of the walk shifted
-by `j`. -/
+/-- The partial sum of `ω` over `range (j + k)` is the partial sum over `range j` plus the
+partial sum over `range k` of `ω` shifted `j` times. -/
 theorem sum_range_add_eq_add_sum_shift_iterate {G : Type*} [AddCommMonoid G] (ω : ℕ → G) (j k : ℕ) :
     ∑ i ∈ Finset.range (j + k), ω i =
       ∑ i ∈ Finset.range j, ω i + ∑ i ∈ Finset.range k, (shift G)^[j] ω i := by
   rw [Finset.sum_range_add]
   exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by rw [shift_iterate_apply, add_comm])
+
+end Probability
 
 end TauCeti

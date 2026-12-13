@@ -94,6 +94,17 @@ theorem rangeCard_zero (ω : ℕ → G) : rangeCard ω 0 = 0 := by
   classical
   simp [rangeCard_def]
 
+/-- The range stays unchanged when the next position has already been visited, and otherwise
+increases by one. -/
+theorem rangeCard_succ [DecidableEq G] (ω : ℕ → G) (n : ℕ) :
+    rangeCard ω (n + 1) =
+      if (∑ i ∈ Finset.range (n + 1), ω i) ∈
+          (Finset.Icc 1 n).image (fun j ↦ ∑ i ∈ Finset.range j, ω i)
+      then rangeCard ω n else rangeCard ω n + 1 := by
+  have hI : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) :=
+    (Finset.insert_Icc_right_eq_Icc_succ (a := 1) (b := n) (Nat.succ_pos n)).symm
+  simp only [rangeCard_def, hI, Finset.image_insert, Finset.card_insert_eq_ite]
+
 /-- At most one new site is visited at each step. -/
 theorem rangeCard_le (ω : ℕ → G) (n : ℕ) : rangeCard ω n ≤ n := by
   classical
@@ -361,8 +372,6 @@ theorem measurable_rangeCard (n : ℕ) : Measurable fun ω : ℕ → G ↦ range
         (measurable_pi_apply i).comp (measurable_shift_iterate j)) (measurableSet_singleton 0)
     have hrec (ω : ℕ → G) : rangeCard ω (n + 1) =
         if ω ∈ A then rangeCard ω n else rangeCard ω n + 1 := by
-      have hI : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) :=
-        (Finset.insert_Icc_right_eq_Icc_succ (a := 1) (b := n) (Nat.succ_pos n)).symm
       have hmem : (∑ i ∈ Finset.range (n + 1), ω i) ∈
           (Finset.Icc 1 n).image (fun j ↦ ∑ i ∈ Finset.range j, ω i) ↔ ω ∈ A := by
         simp only [Finset.mem_image, A, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
@@ -371,7 +380,7 @@ theorem measurable_rangeCard (n : ℕ) : Measurable fun ω : ℕ → G ↦ range
         rw [Nat.add_sub_cancel' ((Finset.mem_Icc.1 hj).2.trans (Nat.le_succ n))] at hsum
         rw [hsum]
         exact eq_comm.trans add_eq_left
-      simp only [rangeCard_def, hI, Finset.image_insert, Finset.card_insert_eq_ite, hmem]
+      simp only [rangeCard_succ, hmem]
     have hfun : (fun ω : ℕ → G ↦ rangeCard ω (n + 1)) =
         (fun ω ↦ if ω ∈ A then rangeCard ω n else rangeCard ω n + 1) := funext hrec
     rw [hfun]
