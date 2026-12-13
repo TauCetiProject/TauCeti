@@ -13,6 +13,7 @@ import TauCeti.Analysis.ODE.Gluing
 import TauCeti.Analysis.ODE.UniformTime
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ContinuousOn.NhdsWithin
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Maximal solutions of nonautonomous ODEs
@@ -459,27 +460,11 @@ private theorem exists_Ioo_forall_hasDerivAt_odeMaximalSolution {t₁ t₂ : ℝ
     ∃ a b : ℝ, t₁ ∈ Ioo a b ∧ t₂ ∈ Ioo a b ∧ ∀ s ∈ Ioo a b,
       HasDerivAt (odeMaximalSolution V U t₀ x₀) (V (s, odeMaximalSolution V U t₀ x₀ s)) s ∧
         (s, odeMaximalSolution V U t₀ x₀ s) ∈ U := by
-  obtain ⟨δ, hδ, hsub⟩ := isCompact_uIcc.exists_thickening_subset_open isOpen_odeMaximalInterval
+  obtain ⟨a, b, hab, hsub⟩ := isOpen_odeMaximalInterval.exists_Ioo_subset_of_uIcc_subset
     (ordConnected_odeMaximalInterval.uIcc_subset h₁ h₂)
-  have hmin := min_le_max (a := t₁) (b := t₂)
-  -- The open interval `(min t₁ t₂ - δ, max t₁ t₂ + δ)` lies in the `δ`-thickening of `[[t₁, t₂]]`.
-  have hIoo : Ioo (min t₁ t₂ - δ) (max t₁ t₂ + δ) ⊆ odeMaximalInterval V U t₀ x₀ := by
-    intro u hu
-    refine hsub (Metric.mem_thickening_iff.2 ?_)
-    rcases lt_or_ge u (min t₁ t₂) with h | h
-    · refine ⟨min t₁ t₂, ⟨le_rfl, hmin⟩, ?_⟩
-      rw [Real.dist_eq, abs_lt]
-      constructor <;> linarith [hu.1]
-    rcases le_or_gt u (max t₁ t₂) with h' | h'
-    · exact ⟨u, ⟨h, h'⟩, by simpa using hδ⟩
-    · refine ⟨max t₁ t₂, ⟨hmin, le_rfl⟩, ?_⟩
-      rw [Real.dist_eq, abs_lt]
-      constructor <;> linarith [hu.2]
-  refine ⟨min t₁ t₂ - δ, max t₁ t₂ + δ,
-    ⟨by linarith [min_le_left t₁ t₂], by linarith [le_max_left t₁ t₂]⟩,
-    ⟨by linarith [min_le_right t₁ t₂], by linarith [le_max_right t₁ t₂]⟩, fun s hs ↦
-    ⟨hasDerivAt_odeMaximalSolution hVL (hIoo hs),
-      prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval (hIoo hs)⟩⟩
+  exact ⟨a, b, hab left_mem_uIcc, hab right_mem_uIcc, fun s hs ↦
+    ⟨hasDerivAt_odeMaximalSolution hVL (hsub hs),
+      prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval (hsub hs)⟩⟩
 
 private theorem odeMaximalInterval_subset_odeMaximalInterval_odeMaximalSolution {t₁ : ℝ}
     (h₁ : t₁ ∈ odeMaximalInterval V U t₀ x₀) :
