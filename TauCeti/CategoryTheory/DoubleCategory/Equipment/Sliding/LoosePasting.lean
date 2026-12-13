@@ -44,7 +44,7 @@ theorem slideRestrictionEquiv_hcomp (F : Companion f) (G : Conjoint g)
     (G' : Companion g) (H : Conjoint h) (α : Cell m n f g) (β : Cell m' n' g h) :
     slideRestrictionEquiv F H (hcomp α β) =
       Globular.comp (hcomp (slideRestrictionEquiv F G α) (slideRestrictionEquiv G' H β))
-        ((Restriction.ofCompanionConjoint F n G).hcompComparison
+        ((Restriction.ofCompanionConjoint F n G).looseCompComparison
           (Restriction.ofCompanionConjoint G' n' H)
           (Restriction.ofCompanionConjoint F (n ⊙ n') H)) := by
   simp only [slideRestrictionEquiv_apply]
@@ -56,7 +56,7 @@ theorem slideExtensionEquiv_hcomp (F : Conjoint f) (G : Companion g)
     (G' : Conjoint g) (H : Companion h) (α : Cell m n f g) (β : Cell m' n' g h) :
     slideExtensionEquiv F H (hcomp α β) =
       Globular.comp
-        ((Extension.ofConjointCompanion F m G).hcompComparison
+        ((Extension.ofConjointCompanion F m G).looseCompComparison
           (Extension.ofConjointCompanion G' m' H)
           (Extension.ofConjointCompanion F (m ⊙ m') H))
         (hcomp (slideExtensionEquiv F G α) (slideExtensionEquiv G' H β)) := by
