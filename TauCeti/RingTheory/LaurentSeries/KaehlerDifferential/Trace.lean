@@ -368,9 +368,9 @@ theorem traceTower_smul_mapAlgHom (x : L) (ω : ContinuousKaehlerDifferential K 
     traceTower K M L (x • mapAlgHom (IsScalarTower.toAlgHom K⸨X⸩ M L) ω) =
       Algebra.trace M L x • ω :=
   (equivSelf K M).injective <| by
-    rw [equivSelf_traceTower, LinearEquiv.map_smul, LinearEquiv.map_smul, equivSelf_mapAlgHom,
-      IsScalarTower.coe_toAlgHom', smul_eq_mul, mul_comm, ← Algebra.smul_def, LinearMap.map_smul,
-      smul_eq_mul, smul_eq_mul, mul_comm]
+    simp only [equivSelf_traceTower, map_smul, equivSelf_mapAlgHom, IsScalarTower.coe_toAlgHom',
+      smul_eq_mul, ← Algebra.smul_def, mul_comm x]
+    exact mul_comm _ _
 
 /-- Tracing a form pulled back along a free step `M → L` multiplies it by `finrank M L`. -/
 @[simp]

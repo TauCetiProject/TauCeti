@@ -378,9 +378,7 @@ theorem laurentDifferentialEquiv_apply (e : L ≃ₐ[K⸨X⸩] Level K d)
       Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential K d
         (Extension.ContinuousKaehlerDifferential.mapAlgHom
           (e : L →ₐ[K⸨X⸩] Level K d) ω) := by
-  rw [laurentDifferentialEquiv, LinearEquiv.trans_apply,
-    Extension.ContinuousKaehlerDifferential.congrLinearEquiv_apply,
-    LinearEquiv.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
+  simp [laurentDifferentialEquiv, Extension.ContinuousKaehlerDifferential.congrLinearEquiv_apply]
 
 /-- The inverse of `e.laurentDifferentialEquiv` applies
 `(equivLevelContinuousKaehlerDifferential K d).symm` followed by
@@ -392,9 +390,7 @@ theorem laurentDifferentialEquiv_symm_apply (e : L ≃ₐ[K⸨X⸩] Level K d)
         (e.symm : Level K d →ₐ[K⸨X⸩] L)
         ((Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential
           K d).symm ω) := by
-  rw [laurentDifferentialEquiv, LinearEquiv.symm_trans_apply,
-    LinearEquiv.restrictScalars_symm_apply, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
-    Extension.ContinuousKaehlerDifferential.congrLinearEquiv_symm,
+  simp [laurentDifferentialEquiv, Extension.ContinuousKaehlerDifferential.congrLinearEquiv_symm,
     Extension.ContinuousKaehlerDifferential.congrLinearEquiv_apply]
 
 @[simp]
@@ -420,10 +416,9 @@ theorem laurentDifferentialEquiv_tensorEquiv (e : L ≃ₐ[K⸨X⸩] Level K d)
       e.laurentDifferentialTensorEquiv η := by
   induction η using TensorProduct.inductionOn with
   | tmul x ω =>
-    rw [Extension.ContinuousKaehlerDifferential.tensorEquiv_tmul, laurentDifferentialEquiv_apply,
-      Extension.ContinuousKaehlerDifferential.mapAlgHom_smul,
-      Extension.ContinuousKaehlerDifferential.mapAlgHom_map, AlgEquiv.coe_toAlgHom,
-      ContinuousLinearEquiv.map_smul,
+    simp only [Extension.ContinuousKaehlerDifferential.tensorEquiv_tmul,
+      laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapAlgHom_smul,
+      Extension.ContinuousKaehlerDifferential.mapAlgHom_map, AlgEquiv.coe_toAlgHom, map_smul,
       Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential_map,
       laurentDifferentialTensorEquiv_tmul]
   | add x y hx hy => simp [hx, hy]
@@ -440,9 +435,8 @@ theorem laurentDifferentialEquiv_symm_laurentDifferentialTensorEquiv
 theorem laurentDifferentialEquiv_smul (e : L ≃ₐ[K⸨X⸩] Level K d) (x : L)
     (ω : Extension.ContinuousKaehlerDifferential K L) :
     e.laurentDifferentialEquiv (x • ω) = e x • e.laurentDifferentialEquiv ω := by
-  rw [laurentDifferentialEquiv_apply, laurentDifferentialEquiv_apply,
-    Extension.ContinuousKaehlerDifferential.mapAlgHom_smul, AlgEquiv.coe_toAlgHom,
-    ContinuousLinearEquiv.map_smul]
+  simp only [laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapAlgHom_smul,
+    AlgEquiv.coe_toAlgHom, map_smul]
 
 @[simp]
 theorem laurentDifferentialEquiv_symm_smul (e : L ≃ₐ[K⸨X⸩] Level K d) (x : Level K d)

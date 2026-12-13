@@ -481,10 +481,12 @@ noncomputable def mapAlgEquiv (e : M ≃ₐ[K⸨X⸩] L) :
   left_inv := mapAlgHom_symm_apply_apply e
   right_inv := mapAlgHom_apply_symm_apply e
 
+@[simp]
 theorem mapAlgEquiv_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K M) :
     mapAlgEquiv e ω = mapAlgHom e.toAlgHom ω :=
   (rfl)
 
+@[simp]
 theorem mapAlgEquiv_symm_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K L) :
     (mapAlgEquiv e).symm ω = mapAlgHom e.symm.toAlgHom ω :=
   (rfl)
