@@ -13,7 +13,7 @@ public import TauCeti.Examples.Combinatorics.ElectricalNetwork.CommuteTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EscapeProbability
 
 /-!
-# Mean hitting times from voltages
+# Mean hitting times from voltages and effective resistances
 
 Three small networks illustrate the hitting time identity `E_a τ_z = ∑ x, c x * v x`
 (`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum`), where `v` is the voltage of the unit
@@ -22,6 +22,12 @@ current from `a` to `z`. The unit-path voltage is computed from an explicit pote
 voltage from its effective resistance
 `TauCeti.Examples.ElectricalNetworkEscapeProbability.effResistance_loopEdge`.
 The voltage on the network with no edge is never computed: its weights vanish.
+
+The unit path also illustrates Tetali's formula
+`E_a τ_z = (∑ x, c x * (R(a ↔ z) + R(z ↔ x) - R(x ↔ a))) / 2`
+(`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_effResistance`), which computes a mean
+hitting time from effective resistances alone. The resistances `R(0 ↔ 1) = R(1 ↔ 2) = 1` of its
+edges come from explicit potentials through `TauCeti.ElectricalNetwork.effResistance_eq_div`.
 
 * The unit path `0 — 1 — 2`: the voltage from `0` to `2` is `(2, 1, 0)` and the weights are
   `(1, 2, 1)`, so `E_0 τ_2 = 2 + 2 = 4`. By symmetry also `E_2 τ_0 = 4`, and the two add up to the
@@ -39,7 +45,9 @@ The voltage on the network with no edge is never computed: its weights vanish.
 ## References
 
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
-  Proposition 2.20.
+  Proposition 2.20 and Exercise 2.108.
+* P. Tetali, Random walks and the effective resistance of networks, *Journal of Theoretical
+  Probability* 4 (1991), 101–109.
 -/
 
 public section
