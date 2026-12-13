@@ -29,6 +29,10 @@ vectors `Λ_V` of a hermitian space `V` with an adelic frame.
   bounded form `θ`.
 * The map `f ↦ Θ_f` is linear. For a theta functional `θ` of `Λ_V` it is injective by the first
   point, since the exponential factor does not vanish; the vacuum is nonzero, so `Θ_vac ≠ 0`.
+* For every `f` and every polynomial `P` in the Fock coordinates `ζ`, the theta value of the real
+  insertion of the polynomial vector `v_P(y) = P(ζ(y)) e(y)` is
+  `θ(v_P ⊗ f) = ∫ P(ζ(y)) Θ(y) exp(-|y|²) dμ_∞(y)`: insert `θ` into the integral of `v_P ⊗ f` and
+  split `e(y) = exp(|y|² / 2) exp(-|y|²)`.
 
 ## Main definitions
 
@@ -43,15 +47,19 @@ vectors `Λ_V` of a hermitian space `V` with an adelic frame.
 * `TauCeti.WeilData.differentiable_entireTheta`: `Θ` is entire.
 * `TauCeti.WeilData.entireThetaHom_injective`: `f ↦ Θ_f` is injective for a theta functional.
 * `TauCeti.WeilData.entireTheta_dataVacuum_ne_zero`: `Θ_vac ≠ 0` for a theta functional.
+* `TauCeti.WeilData.map_realIntegrated_polyVector_eq_integral_entireTheta`: the theta value of
+  the real insertion of a polynomial vector, `θ(v_P ⊗ f) = ∫ P(ζ(y)) Θ(y) exp(-|y|²) dμ_∞(y)`.
 
 ## Attribution
 
 The statements adapt `New.Space.eq_zero_of_apply_realVec_eq_zero`, `New.Space.entireTheta`,
-`New.Space.entireTheta_eq_integral` and `New.Space.differentiable_entireTheta` in
+`New.Space.entireTheta_eq_integral`, `New.Space.differentiable_entireTheta` and
+`New.Space.theta_integrated_polyVector_eq_integral_entireTheta` in
 `grh/src/Lib/Weil/MixedModel/RealTheta.lean` of grh-lean (https://github.com/lsernau/grh-lean,
 revision 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 There the vectors are read through a fixed theta functional; here the theta functional, or any
-bounded form, is a parameter. The proofs were written independently.
+bounded form, is a parameter, and the formula for polynomial vectors is stated for every sign
+vector, with `ζ` in place of the conjugate coordinates. The proofs were written independently.
 
 The statements `TauCeti.WeilData.entireThetaHom`, `TauCeti.WeilData.entireThetaHom_injective`
 and `TauCeti.WeilData.entireTheta_dataVacuum_ne_zero` adapt `New.Space.entireThetaHom`,
@@ -226,5 +234,30 @@ theorem entireTheta_dataVacuum_ne_zero (V : FramedHermitianSpace E s)
     W.entireTheta θ (W.dataVacuum s) ≠ 0 := fun h ↦
   W.dataVacuum_ne_zero s <| W.entireThetaHom_injective V hθ <| by
     rw [map_zero, entireThetaHom_apply, h]
+
+/-! ### Theta values of polynomial vectors -/
+
+/-- **Theta values of polynomial vectors through the entire theta function**: for a polynomial
+`P` in the Fock coordinates `ζ` of the real places, the theta value of the real insertion
+`v_P ⊗ f` of the polynomial vector `v_P(y) = P(ζ(y)) e(y)` is
+`θ(v_P ⊗ f) = ∫ P(ζ(y)) Θ(y) exp(-|y|²) dμ_∞(y)`. For signs all `+1`, `ζ(y) = conj y`
+(`TauCeti.Fock.holomorphicCoord_apply_of_eq_one`). -/
+theorem map_realIntegrated_polyVector_eq_integral_entireTheta [DecidableEq (InfinitePlace E)]
+    (θ : W.spaceOfData s →L[ℂ] ℂ) (P : MvPolynomial (InfinitePlace E × n) ℂ)
+    (f : W.spaceOfData s) :
+    θ (W.realIntegrated s (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) P) f) =
+      ∫ y, MvPolynomial.eval (Fock.holomorphicCoord (Fock.blockSign (InfinitePlace E) s) y) P *
+        W.entireTheta θ f y * cexp (-∑ p, (‖y p‖ : ℂ) ^ 2)
+          ∂Fock.measure (InfinitePlace E × n) := by
+  rw [map_realIntegrated_eq_integral_realVec]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  -- `e(y) = exp(|y|² / 2) exp(-|y|²)`.
+  have h : Fock.gaussian (InfinitePlace E × n) y =
+      cexp ((∑ p, (‖y p‖ : ℂ) ^ 2) / 2) * cexp (-∑ p, (‖y p‖ : ℂ) ^ 2) := by
+    rw [Fock.gaussian_apply, ← Complex.exp_add]
+    congr 1
+    ring
+  simp only [Fock.polyVector_apply, entireTheta_apply, smul_eq_mul, h]
+  ring
 
 end TauCeti.WeilData
