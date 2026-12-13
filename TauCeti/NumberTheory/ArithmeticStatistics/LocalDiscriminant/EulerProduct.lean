@@ -181,8 +181,8 @@ theorem monicLocalFactor_of_three_le {n : ℕ} (hn : 3 ≤ n) {p : ℕ+} (hp : (
   rw [monicLocalFactor_def, monicProportion_zero_eq_one_sub_one_div (by omega) hp,
     monicProportion_one_eq_of_three_le hn hp hp2]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [show (2 : ℤ) - ((m + 3 : ℕ) : ℤ) = -((m + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg,
-    zpow_natCast, show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega]
+  have hexp : (2 : ℤ) - ((m + 3 : ℕ) : ℤ) = -((m + 1 : ℕ) : ℤ) := by push_cast; ring
+  simp only [hexp, zpow_neg, zpow_natCast, Nat.reduceSubDiff]
   have hp0 : (p : ℝ) ≠ 0 := by positivity
   have hp1 : (p : ℝ) + 1 ≠ 0 := by positivity
   -- Clearing denominators leaves a multiple of `((-1) ^ m) ^ 2 - 1`.
@@ -198,7 +198,7 @@ private theorem monicLocalFactor_eq_sub_mul_pow {n : ℕ} (hn : 3 ≤ n) {p : �
       ((p : ℝ) - 1) ^ 2 / ((p : ℝ) + 1) * (-1 / (p : ℝ)) ^ n := by
   rw [monicLocalFactor_of_three_le hn hp hp2]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega, div_pow]
+  simp only [Nat.reduceSubDiff, div_pow]
   generalize (-1 : ℝ) ^ (m + 3) = s
   have hp0 : (p : ℝ) ≠ 0 := by positivity
   have hp1 : (p : ℝ) + 1 ≠ 0 := by positivity
@@ -214,13 +214,15 @@ theorem abs_monicLocalFactor_sub_one_le (n : ℕ) {p : ℕ+} (hp : (p : ℕ).Pri
     simp only [sub_self, abs_zero]
     positivity
   by_cases hp2 : (p : ℕ) = 2
-  · rw [monicLocalFactor_of_eq_two hn hp2, show (p : ℝ) = 2 by exact_mod_cast hp2]
+  · have hp2' : (p : ℝ) = 2 := by exact_mod_cast hp2
+    rw [monicLocalFactor_of_eq_two hn hp2, hp2']
     norm_num [abs_of_neg]
   have hp3 : (3 : ℝ) ≤ p := by
     have := hp.two_le
-    exact_mod_cast (show 3 ≤ (p : ℕ) by omega)
+    have h3 : 3 ≤ (p : ℕ) := by omega
+    exact_mod_cast h3
   have hp0 : (0 : ℝ) < p := by linarith
-  rcases (show n = 2 ∨ 3 ≤ n by omega) with rfl | hn3
+  obtain rfl | hn3 : n = 2 ∨ 3 ≤ n := by omega
   · rw [monicLocalFactor_quadratic_of_odd (hp.odd_of_ne_two hp2), sub_sub_cancel_left, abs_neg,
       abs_of_pos (by positivity)]
     gcongr
