@@ -115,6 +115,13 @@ theorem norm_coeff_rescale_units_inv [CommSemiring R] [Norm R] (u : σ → Rˣ)
   simpa [Finsupp.prod] using
     norm_coeff_rescale_mul_prod _ (fun i ↦ (hu i).units_inv.norm_mul) hinv f n
 
+/-- Rescaling the variables preserves the constant coefficient. -/
+@[simp]
+theorem constantCoeff_rescale [CommSemiring R] (a : σ → R) (f : MvPowerSeries σ R) :
+    constantCoeff (rescale a f) = constantCoeff f := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, Finsupp.prod_zero_index, one_mul,
+    coeff_zero_eq_constantCoeff_apply]
+
 /-- Rescaling the variables fixes constant power series. -/
 @[simp]
 theorem rescale_C {A : Type*} [CommSemiring A] (a : σ → A) (b : A) :

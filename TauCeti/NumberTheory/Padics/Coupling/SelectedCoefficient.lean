@@ -47,12 +47,10 @@ theorem isLowestTerm_rescale_map_pderiv_couplingSum
       ((pderiv (pr (e i) i, b) (couplingSum p S pr l)).map (residue (Subring.unitClosedBall K))))
       (single (i.val, b) (p ^ e i)) (residue _ (l (e i) 0)) := by
   classical
-  have hl (a j : ℕ) : ‖l a j‖ ≤ 1 := by
-    change ‖(l a j : K)‖ ≤ 1
-    exact Subring.mem_unitClosedBall.mp (l a j).property
-  have hred {z : Subring.unitClosedBall K} (hz : ‖z‖ ≤ ‖(p : K)‖) : residue _ z = 0 := by
-    rw [residue_eq_zero_iff, maximalIdeal_unitClosedBall, mem_unitBallIdeal]
-    exact hz.trans_lt hpK
+  have hl (a j : ℕ) : ‖l a j‖ ≤ 1 :=
+    (Subring.mem_unitClosedBall (x := (l a j : K))).mp (l a j).property
+  have hred {z : Subring.unitClosedBall K} (hz : ‖z‖ ≤ ‖(p : K)‖) : residue _ z = 0 :=
+    residue_eq_zero_iff_norm_lt_one.mpr (hz.trans_lt hpK)
   rw [isLowestTerm_iff]
   intro d hd
   rw [coeff_rescale, coeff_map]

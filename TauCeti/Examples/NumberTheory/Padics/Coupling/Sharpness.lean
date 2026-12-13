@@ -36,9 +36,10 @@ example {K : Type*} [NormedField K] [IsUltrametricDist K] (hp : ‖(3 : K)‖ < 
   have h := hf.residue_coeff_mul_prod_pderiv_couplingSum (S := ({1} : Set ℕ)) (pr := pr) (l := l)
     (by decide : 1 < 3) hp (by decide : 0 ∉ ({1} : Set ℕ)) s () j U
   rw [show ∏ i : s, residue _ (l 1 0) ^ j i = (residue _ (l 1 0)) ^ 3 by
-    change (∏ i : s, (fun x : Bool ↦ residue _ (l 1 0) ^ (if x then 2 else 1 : ℕ)) i.val) = _
-    rw [Finset.prod_coe_sort s (fun x : Bool ↦ residue _ (l 1 0) ^ (if x then 2 else 1 : ℕ))]
-    simp [s, pow_succ, mul_assoc]] at h
+    calc
+      _ = ∏ x ∈ s, residue _ (l 1 0) ^ (if x then 2 else 1 : ℕ) :=
+        Finset.prod_coe_sort s (fun x : Bool ↦ residue _ (l 1 0) ^ (if x then 2 else 1 : ℕ))
+      _ = _ := by simp [s, pow_succ, mul_assoc]] at h
   simpa only [pow_one] using h
 
 example {K I : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K] [Fintype I]
@@ -65,7 +66,7 @@ example {K I : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K] [Fintyp
   have hf : IsCouplingFamily ({1} : Set ℕ) (fun _ (i : s) ↦ i.val) (fun _ ↦ 1) := by
     refine ⟨fun _ ↦ rfl, fun {_ _ k} hk _ he ↦ ?_⟩
     exact Prod.ext (Subtype.ext he) (Set.eq_of_mem_singleton hk)
-  have h := hf.norm_factorial_mul_coeff_prod_copySubst_couplingSum (p := 3)
+  have h := hf.norm_factorial_mul_norm_coeff_prod_copySubst_couplingSubst (p := 3)
     (S := ({1} : Set ℕ)) (pr := fun _ i ↦ i) (l := l)
     (by decide : 1 < 3) hp (by decide : 0 ∉ ({1} : Set ℕ)) s () (fun i ↦ j i.val) (fun _ _ ↦ hl)
     κ hκ W U hW F hF δ i₀ (by simp [hδ]) hU

@@ -185,4 +185,99 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one (U H : MvP
   field_simp [hc', hf] at he ⊢
   linear_combination he
 
+private theorem smul_rescale_pderiv {A : Type*} [CommSemiring A] (r : σ → A) (i : σ)
+    (H : MvPowerSeries σ A) : r i • rescale r (pderiv i H) = pderiv i (rescale r H) := by
+  ext t
+  simp only [coeff_smul, coeff_rescale, coeff_pderiv, Finsupp.prod_add_index'
+    (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
+    Finsupp.prod_single_index (h := fun j n ↦ r j ^ n) (pow_zero _), pow_one]
+  ac_rfl
+
+private theorem zero_on_support_of_rescale_eq_zero {K : Type*} [CommSemiring K] [IsDomain K]
+    (U H : MvPowerSeries σ K) (α β : σ →₀ ℕ) (r : σ → K)
+    (hr : ∀ i ∈ α.support, r i ≠ 0) (hrH : rescale r H = 0)
+    (h : coeff α (U * β.prod fun i n ↦ pderiv i H ^ n) ≠ 0) :
+    ∀ i ∈ β.support, α i = 0 := by
+  classical
+  intro i hi
+  by_contra ha
+  have hri := hr i (Finsupp.mem_support_iff.mpr ha)
+  have hd : rescale r (pderiv i H) = 0 := by
+    have h' := smul_rescale_pderiv r i H
+    rw [hrH, map_zero] at h'
+    ext t
+    have hc := congrArg (coeff t) h'
+    rw [coeff_smul, map_zero, mul_eq_zero] at hc
+    simpa using hc.resolve_left hri
+  have hp : rescale r (β.prod fun k n ↦ pderiv k H ^ n) = 0 := by
+    rw [map_finsuppProd]
+    apply Finset.prod_eq_zero hi
+    -- The factor at this support index is the positive power of the vanishing derivative.
+    change rescale r (pderiv i H ^ β i) = 0
+    rw [map_pow, hd, zero_pow (Finsupp.mem_support_iff.mp hi)]
+  have hz := congrArg (coeff α) (show rescale r (U * β.prod fun k n ↦ pderiv k H ^ n) = 0 by
+    rw [map_mul, hp, mul_zero])
+  rw [coeff_rescale, map_zero] at hz
+  exact (mul_ne_zero (Finset.prod_ne_zero_iff.mpr (fun k hk ↦ pow_ne_zero _ (hr k hk))) h) hz
+
+/-- It suffices that the exponent vanishes under a rescaling that is nonzero on every variable of
+the residual multidegree. Variables outside the coefficient being read may be discarded. -/
+theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale_eq_zero
+    (U H : MvPowerSeries σ K)
+    (hU : ∀ t, ‖coeff t U‖ ≤ 1) (hH : ∀ t, ‖coeff t H‖ ≤ 1)
+    {c : K} (hc : 1 < ‖c‖) (α β : σ →₀ ℕ)
+    (r : σ → K) (hr : ∀ i ∈ α.support, r i ≠ 0) (hrH : rescale r H = 0)
+    (hlead : ‖coeff α (U * β.prod fun i n ↦ pderiv i H ^ n)‖ = 1) :
+    ‖coeff (α + β) (U * (PowerSeries.exp K).subst (c • H))‖ =
+      ‖c‖ ^ β.degree / ‖β.prod fun _ n ↦ (n.factorial : K)‖ := by
+  classical
+  have hα := zero_on_support_of_rescale_eq_zero U H α β r hr hrH
+    (norm_pos_iff.mp (by rw [hlead]; exact zero_lt_one))
+  let s : Set σ := ((↑α.support : Set σ) ∪ ↑β.support)ᶜ
+  let q : σ → K := sᶜ.indicator 1
+  have hp (f : MvPowerSeries σ K) (t : σ →₀ ℕ) :
+      coeff t (rescale q f) = if ∀ j ∈ s, t j = 0 then coeff t f else 0 :=
+    coeff_rescale_indicator_compl s f t
+  have hnorm (f : MvPowerSeries σ K) (hf : ∀ t, ‖coeff t f‖ ≤ 1) (t) :
+      ‖coeff t (rescale q f)‖ ≤ 1 := by
+    rw [hp]
+    split_ifs <;> simp_all
+  have hz (t : σ →₀ ℕ) (ht : ∀ i ∈ β.support, t i = 0) : coeff t (rescale q H) = 0 := by
+    rw [hp]
+    split_ifs with h
+    · have hprod : (t.prod fun j n ↦ r j ^ n) ≠ 0 := by
+        apply Finset.prod_ne_zero_iff.mpr
+        intro i hi
+        have hti := Finsupp.mem_support_iff.mp hi
+        have hβ : i ∉ β.support := fun hβ ↦ hti (ht i hβ)
+        have hαi : i ∈ α.support := by
+          by_contra hαi
+          exact hti (h i (show i ∈ s from fun h' ↦ h'.elim hαi hβ))
+        exact pow_ne_zero _ (hr i hαi)
+      have hvan := congrArg (coeff t) hrH
+      rw [coeff_rescale, map_zero, mul_eq_zero] at hvan
+      exact hvan.resolve_left hprod
+    · rfl
+  have hαs (i) (hi : i ∈ s) : α i = 0 :=
+    Finsupp.notMem_support_iff.mp fun h ↦ hi (Or.inl h)
+  have hβs (i) (hi : i ∈ s) : β i = 0 :=
+    Finsupp.notMem_support_iff.mp fun h ↦ hi (Or.inr h)
+  have hd : rescale q (β.prod fun i n ↦ pderiv i H ^ n) =
+      β.prod fun i n ↦ pderiv i (rescale q H) ^ n := by
+    rw [map_finsuppProd]
+    apply Finset.prod_congr rfl
+    intro i hi
+    have hqi : q i = 1 := Set.indicator_of_mem (fun h ↦ h (Or.inr hi)) _
+    simpa only [map_pow, hqi, one_smul] using congrArg (· ^ β i) (smul_rescale_pderiv q i H)
+  have hl : ‖coeff α (rescale q U * β.prod fun i n ↦ pderiv i (rescale q H) ^ n)‖ = 1 := by
+    rw [← hd, ← map_mul, hp, ite_eq_left hαs, hlead]
+  have h₀ : constantCoeff H = 0 := by
+    simpa using congrArg (coeff (0 : σ →₀ ℕ)) hrH
+  have hs : PowerSeries.HasSubst (c • H) := .of_constantCoeff_zero (by simp [h₀])
+  have he : rescale q (c • H) = c • rescale q H := by simp [smul_eq_C_mul, rescale_C]
+  have h := norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one (rescale q U)
+    (rescale q H) (hnorm U hU) (hnorm H hH) hc α β hα hz hl
+  rwa [← he, ← rescale_powerSeriesSubst _ q hs, ← map_mul, hp,
+    ite_eq_left (show ∀ i ∈ s, (α + β) i = 0 from fun i hi ↦ by simp [hαs i hi, hβs i hi])] at h
+
 end MvPowerSeries
