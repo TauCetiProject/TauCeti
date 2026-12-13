@@ -165,8 +165,8 @@ theorem coeffMap_mul_blockTriangular {ε : n → ℤˣ} {o : n → ℤ} {u : n �
         (Complex.exp ((1 - (s : ℂ)) * lam) * -lam) s :=
       ((hasDerivAt_mul_const lam).comp_const_sub 1 (s : ℂ)).cexp.comp_ofReal
     refine (hfac.smul (isCoeffMap_iff.1 hc h Y x s)).congr_deriv ?_
-    rw [hactY, map_smul, smul_smul, ← add_smul, mul_neg, mul_comm (Complex.exp _) lam,
-      add_neg_cancel, zero_smul]
+    rw [hactY, map_smul]
+    module
   have hconst : f 1 = f 0 := is_const_of_deriv_eq_zero
     (fun s ↦ (hderiv s).differentiableAt) (fun s ↦ (hderiv s).deriv) 1 0
   have hf1 : f 1 = c (h * t) x := by
