@@ -98,27 +98,6 @@ theorem ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff (ω : Sy
     (.of_forall fun ζ ↦ Function.LeftInverse.injective
       (DFunLike.congr_fun (endModelRotation_neg_comp_endModelRotation q _ ζ))) _
 
-/-- Read in the end chart, the operator of the cylinder piece is `D_v` followed by the invertible
-multiplication by the rotation `a' + b' J_t(v)` of the end chart, so it has the kernel of `D_v`. -/
-theorem ker_jetOperator_endModelRotation_comp_floerJetCoeff (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q)))
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv) :
-    ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
-      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)).comp
-            (CylinderSobolev.H1 V).subtypeL).ker =
-      (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v).ker :=
-  ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q
-    (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
-    hJq hv hvB
-
 /-- If the linearized operator of a map of the pair of pants has a finite-dimensional kernel, so
 has the first-order operator of its coefficient field, which is the same operator
 (`floerConformalSobolevOperator_def`). -/
@@ -150,28 +129,6 @@ theorem finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of
           Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
   rw [ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB]
   infer_instance
-
-/-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
-end chart. -/
-theorem finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff
-    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (q : Puncture)
-    (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv)
-    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
-      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) v).ker] :
-    FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
-      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)).comp
-            (CylinderSobolev.H1 V).subtypeL).ker :=
-  finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q
-    (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
-    hJq hv hvB
 
 /-- **The kernel is glued from the kernels of the pieces, for a glued coefficient field.** Under
 the hypotheses of `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued`,
