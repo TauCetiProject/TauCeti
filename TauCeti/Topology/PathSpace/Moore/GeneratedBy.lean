@@ -66,7 +66,7 @@ theorem target_toGeneratedBy (γ : MoorePath X) :
     (γ.toGeneratedBy G).target = equiv.symm γ.target := by simp [target_def]
 
 @[simp]
-theorem map_toGeneratedBy (γ : MoorePath X) :
+theorem map_counit_toGeneratedBy (γ : MoorePath X) :
     (γ.toGeneratedBy G).map (counit G X) = γ := by
   ext <;> simp
 
@@ -78,6 +78,16 @@ theorem toGeneratedBy_map_counit (γ : MoorePath (WithGeneratedByTopology G X)) 
 @[simp]
 theorem toGeneratedBy_refl (x : X) :
     (refl x).toGeneratedBy G = refl (equiv.symm x) := by
+  ext <;> simp
+
+@[simp]
+theorem toGeneratedBy_constOfLength (x : X) (L : ℝ≥0) :
+    (constOfLength x L).toGeneratedBy G = constOfLength (equiv.symm x) L := by
+  ext <;> simp
+
+@[simp]
+theorem toGeneratedBy_symm (γ : MoorePath X) :
+    γ.symm.toGeneratedBy G = (γ.toGeneratedBy G).symm := by
   ext <;> simp
 
 /-- Concatenation commutes with lifting, with the same break time. -/
@@ -149,7 +159,7 @@ theorem length_toGeneratedBy (γ : MooreLoopSpace X x) :
   simp only [← length_toMoorePath, toMoorePath_toGeneratedBy, MoorePath.length_toGeneratedBy]
 
 @[simp]
-theorem map_toGeneratedBy (γ : MooreLoopSpace X x) :
+theorem map_counit_toGeneratedBy (γ : MooreLoopSpace X x) :
     map (counit G X) (by simp) (toGeneratedBy G x γ) = γ :=
   ext (by simp)
 
@@ -157,6 +167,16 @@ theorem map_toGeneratedBy (γ : MooreLoopSpace X x) :
 theorem toGeneratedBy_map_counit
     (γ : MooreLoopSpace (WithGeneratedByTopology G X) (equiv.symm x)) :
     toGeneratedBy G x (map (counit G X) (by simp) γ) = γ :=
+  ext (by simp)
+
+@[simp]
+theorem toGeneratedBy_constOfLength (x : X) (L : ℝ≥0) :
+    toGeneratedBy G x (constOfLength x L) = constOfLength (equiv.symm x) L :=
+  ext (by simp)
+
+@[simp]
+theorem toGeneratedBy_symm (γ : MooreLoopSpace X x) :
+    toGeneratedBy G x γ.symm = (toGeneratedBy G x γ).symm :=
   ext (by simp)
 
 /-- The lifting criterion for families of based loops. -/
