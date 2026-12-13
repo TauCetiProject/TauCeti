@@ -65,6 +65,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
   continuous on `[a, b]` holds on `[a, b]`.
 * `ContinuousOn.le_of_ae_le`: an almost everywhere inequality on an open set `U` between functions
   continuous on `U` holds at every point of `U`.
+* `ContinuousOn.le_of_ae_le_closure`: an almost everywhere inequality on an open set `U` between
+  functions continuous on `closure U` holds at every point of `closure U`.
 * `MeasureTheory.ae_eq_top_of_discreteTopology`: on a discrete space, for a measure positive on
   open sets, almost everywhere means everywhere.
 * `MeasureTheory.frequently_atTop_of_ae`, `MeasureTheory.frequently_atBot_of_ae`: on a linear
@@ -284,6 +286,17 @@ theorem _root_.ContinuousOn.le_of_ae_le {X Y : Type*} [TopologicalSpace X] [Meas
   intro x hx
   by_contra hfg
   exact (hW.eq_empty_of_measure_zero hnull).subset ⟨hx, hfg⟩
+
+/-- Under a measure positive on nonempty open sets, an almost everywhere inequality on an open set
+`U` between functions continuous on `closure U` into an order-closed space holds at every point of
+`closure U`: on `U` by `ContinuousOn.le_of_ae_le`, and on its closure by continuity. -/
+theorem _root_.ContinuousOn.le_of_ae_le_closure {X Y : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] {μ : Measure X} [μ.IsOpenPosMeasure] [TopologicalSpace Y] [Preorder Y]
+    [OrderClosedTopology Y] {f g : X → Y} {U : Set X} (hU : IsOpen U)
+    (hf : ContinuousOn f (closure U)) (hg : ContinuousOn g (closure U))
+    (h : f ≤ᵐ[μ.restrict U] g) : ∀ x ∈ closure U, f x ≤ g x := fun x hx ↦
+  ContinuousWithinAt.closure_le hx ((hf x hx).mono subset_closure) ((hg x hx).mono subset_closure)
+    (ContinuousOn.le_of_ae_le hU (hf.mono subset_closure) (hg.mono subset_closure) h)
 
 /-- An almost-everywhere pairwise comparison for a representative of a continuous real-valued
 function on an open set holds at every pair of points of that set, for a measure positive on

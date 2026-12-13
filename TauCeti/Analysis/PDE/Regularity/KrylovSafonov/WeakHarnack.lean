@@ -504,53 +504,6 @@ theorem exists_eLpNorm_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkp
 /-! ### The weak Harnack inequality on concentric balls -/
 
 omit [DecidableEq ι] in
-/-- On a ball `B(z, r)` where `ū ≥ 0` and `ū^p` is integrable, the `Lᵖ` norm of `ū` is
-`r^(n/p) |B(0, 1)|^(1/p) (⨍_{B(z, r)} ū^p)^(1/p)`: the integral form
-`MeasureTheory.MemLp.eLpNorm_eq_integral_rpow_norm`, with the volume of the ball scaled out. -/
-private theorem eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow {p r : ℝ} (hp : 0 < p)
-    (hr : 0 < r) {z : EuclideanSpace ℝ ι} {ū : EuclideanSpace ℝ ι → ℝ}
-    (hmeas : AEStronglyMeasurable ū (volume.restrict (ball z r)))
-    (hnonneg : ∀ x ∈ ball z r, 0 ≤ ū x) (hint : IntegrableOn (fun x ↦ ū x ^ p) (ball z r)) :
-    eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z r)) =
-      ENNReal.ofReal (r ^ ((Fintype.card ι : ℝ) / p) *
-        volume.real (ball (0 : EuclideanSpace ℝ ι) 1) ^ p⁻¹ *
-          (⨍ x in ball z r, ū x ^ p) ^ p⁻¹) := by
-  have hp0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_pos.2 hp |>.ne'
-  have hnorm : EqOn (fun x ↦ ū x ^ p) (fun x ↦ ‖ū x‖ ^ p) (ball z r) := fun x hx ↦ by
-    simp only [Real.norm_of_nonneg (hnonneg x hx)]
-  have hmem : MemLp ū (ENNReal.ofReal p) (volume.restrict (ball z r)) := by
-    refine (integrable_norm_rpow_iff hmeas hp0 ENNReal.ofReal_ne_top).1 ?_
-    rw [ENNReal.toReal_ofReal hp.le]
-    exact hint.congr_fun hnorm measurableSet_ball
-  have hV : 0 < volume.real (ball (0 : EuclideanSpace ℝ ι) 1) :=
-    Metric.measureReal_ball_pos _ 0 one_pos
-  have hrV : 0 < r ^ Fintype.card ι * volume.real (ball (0 : EuclideanSpace ℝ ι) 1) := by
-    positivity
-  have hI : 0 ≤ ∫ x in ball z r, ū x ^ p :=
-    setIntegral_nonneg measurableSet_ball fun x hx ↦ Real.rpow_nonneg (hnonneg x hx) p
-  rw [hmem.eLpNorm_eq_integral_rpow_norm hp0 ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hp.le,
-    ← setIntegral_congr_fun measurableSet_ball hnorm, setAverage_eq, smul_eq_mul,
-    Measure.addHaar_real_ball_of_pos _ _ hr, finrank_euclideanSpace,
-    Real.mul_rpow (inv_nonneg.2 hrV.le) hI, Real.inv_rpow hrV.le, ← mul_assoc,
-    div_eq_mul_inv, Real.rpow_natCast_mul hr.le, ← Real.mul_rpow (by positivity) hV.le,
-    mul_inv_cancel₀ (Real.rpow_pos_of_pos hrV _).ne', one_mul]
-
-omit [DecidableEq ι] in
-/-- An inequality `A ≤ g` holding almost everywhere on `B(c, R)`, for `g` continuous on
-`closedBall c R`, holds at every point of `closedBall c R`: on the open ball by
-`ContinuousOn.le_of_ae_le`, and on its closure by continuity. -/
-private theorem le_of_ae_le_of_continuousOn_closedBall {g : EuclideanSpace ℝ ι → ℝ} {A R : ℝ}
-    {c : EuclideanSpace ℝ ι} (hR : 0 < R) (hg : ContinuousOn g (closedBall c R))
-    (hae : ∀ᵐ x ∂volume.restrict (ball c R), A ≤ g x) {y : EuclideanSpace ℝ ι}
-    (hy : y ∈ closedBall c R) : A ≤ g y := by
-  have hball : ∀ x ∈ ball c R, A ≤ g x :=
-    ContinuousOn.le_of_ae_le (f := fun _ ↦ A) isOpen_ball continuousOn_const
-      (hg.mono ball_subset_closedBall) hae
-  rw [← closure_ball c hR.ne'] at hy
-  exact ContinuousWithinAt.closure_le hy continuousWithinAt_const
-    ((hg y (closure_ball c hR.ne' ▸ hy)).mono ball_subset_closedBall) hball
-
-omit [DecidableEq ι] in
 /-- **The bound on the small balls, as a mean.** If `ū ≥ 0` on `B(w, 2 R / N)` and
 `‖ū‖_{Lᵖ(B(w, 2 R / N))} ≤ K (R / 2)^(n/p) (ū(x) + T)`, then
 `(⨍_{B(w, 2 R / N)} ū^p)^(1/p) ≤ |B(0, 1)|^(-1/p) (N / 4)^(n/p) K (ū(x) + T)`. -/
@@ -568,7 +521,8 @@ private theorem setAverage_rpow_rpow_inv_le_of_eLpNorm_le {p K R N T : ℝ} (hp 
   set V := volume.real (ball (0 : EuclideanSpace ℝ ι) 1)
   have hV : 0 < V := Metric.measureReal_ball_pos _ 0 one_pos
   have hρ : 0 < 2 * (R / N) := by positivity
-  rw [eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow hp hρ hmeas hnonneg hint] at hle
+  rw [Measure.eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow volume hp hρ hmeas
+    (ae_restrict_of_forall_mem measurableSet_ball hnonneg) hint, finrank_euclideanSpace] at hle
   replace hle := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hle
   -- `(2 R / N)^(-n/p) (R / 2)^(n/p) = (N / 4)^(n/p)`.
   have hscale : (2 * (R / N)) ^ (-n / p) * (R / 2) ^ (n / p) = (N / 4) ^ (n / p) := by
@@ -643,14 +597,17 @@ private theorem exists_eLpNorm_ball_le_of_forall_eLpNorm_ball_le [Nonempty ι] {
         ((eLpNorm_mono_measure _ (Measure.restrict_mono (ball_subset_ball hρ) le_rfl)).trans
           (H w hw x (ball_subset_ball (hρ.trans hρ') hx)))⟩)
   have hcR : closedBall c R ⊆ ball c (2 * R) := closedBall_subset_ball (by linarith)
-  have hyle := le_of_ae_le_of_continuousOn_closedBall hR
-    (continuousOn_const.mul ((hcont.mono hcR).add continuousOn_const)) hae hy
-  rw [eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow hp hR
+  have hcl := closure_ball c hR.ne'
+  have hyle := ContinuousOn.le_of_ae_le_closure isOpen_ball continuousOn_const
+    (by rw [hcl]; exact continuousOn_const.mul ((hcont.mono hcR).add continuousOn_const)) hae y
+    (by rwa [hcl])
+  rw [Measure.eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow volume hp hR
     ((hcont.mono (ball_subset_closedBall.trans hcR)).aestronglyMeasurable measurableSet_ball)
-    (fun x hx ↦ hnonneg x (ball_subset_closedBall.trans hcR hx)) hintR]
+    (ae_restrict_of_forall_mem measurableSet_ball
+      fun x hx ↦ hnonneg x (ball_subset_closedBall.trans hcR hx)) hintR, finrank_euclideanSpace]
   refine ENNReal.ofReal_le_ofReal ?_
   calc R ^ (n / p) * V ^ p⁻¹ * (⨍ x in ball c R, ū x ^ p) ^ p⁻¹
-      ≤ R ^ (n / p) * V ^ p⁻¹ * (C * (ū y + T)) := by gcongr; exact hyle
+      ≤ R ^ (n / p) * V ^ p⁻¹ * (C * (ū y + T)) := by gcongr
     _ = _ := by ring
 
 /-- **The weak Harnack inequality on concentric balls, for strong supersolutions**
