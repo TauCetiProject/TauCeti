@@ -271,7 +271,9 @@ theorem _root_.Nat.isHypergeometricTerm_choose (n : ℕ) :
 /-! ### Sums and similarity -/
 
 /-- If `t` is a hypergeometric term and `P(k) s(k) = Q(k) t(k)` for large `k` with `P ≠ 0`, then
-`s + t` is a hypergeometric term: it is eventually `((P + Q) / P) t`. -/
+`s + t` is a hypergeometric term. In characteristic zero, `s + t` is eventually
+`((P + Q) / P) t`; in positive characteristic every sequence is a hypergeometric term
+(`isHypergeometricTerm_of_charP`), so no such identity is claimed there. -/
 theorem IsHypergeometricTerm.add_of_eval_mul_eq (ht : IsHypergeometricTerm t)
     {P Q : K[X]} (hP : P ≠ 0)
     (h : ∀ᶠ k : ℕ in atTop, P.eval (k : K) * s k = Q.eval (k : K) * t k) :
