@@ -460,4 +460,55 @@ theorem expandedTripleCol_roundtrip_component :
   rw [expandExtractIso_inv_map_hom_map_expandedTripleCol]
   exact expandedTripleCol_component
 
+section TripleReductionChecks
+
+open scoped Bicategory
+
+-- The two binary reductions of `[cubing, cubing, cubing]` compare via the induced horizontal
+-- generator associator in `(quintet Cat).expand`.
+example :
+    ((quintet Cat).expandRepresentation.horizontal.repIso cubingTriplePath).symm ≪≫
+        (quintet Cat).expandRepresentation.horizontal.rightReductionIso cubing cubing cubing =
+      ((quintet Cat).expand.singletonFunctor natCategory natCategory).mapIso
+        (@Bicategory.associator
+          (quintet Cat).expandRepresentation.horizontal.GeneratorBicategory _
+          ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ cubing cubing cubing) :=
+  HorizontalRepresentation.repIso_triple_symm_trans_rightReductionIso _ cubing cubing cubing
+
+-- The explicit binary reductions of `[cubing, cubing, cubing]` agree with the vertical generator
+-- associator in `(quintet Cat).expand`.
+example :
+    (((quintet Cat).expand.transpose.hWhiskerRight cubingPath).mapIso
+          ((quintet Cat).expandRepresentation.vertical.mulIso cubing cubing) ≪≫
+        (quintet Cat).expandRepresentation.vertical.mulIso
+          ((quintet Cat).expandRepresentation.vertical.mul cubing cubing) cubing).symm ≪≫
+      (((quintet Cat).expand.transpose.hWhiskerLeft cubingPath).mapIso
+          ((quintet Cat).expandRepresentation.vertical.mulIso cubing cubing) ≪≫
+        (quintet Cat).expandRepresentation.vertical.mulIso cubing
+          ((quintet Cat).expandRepresentation.vertical.mul cubing cubing)) =
+      ((quintet Cat).expand.transpose.singletonFunctor natCategory natCategory).mapIso
+        (@Bicategory.associator
+          (quintet Cat).expandRepresentation.vertical.GeneratorBicategory _
+          ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ cubing cubing cubing) :=
+  HorizontalRepresentation.binaryReductions_associator _ cubing cubing cubing
+
+-- Changing the length-three top path `cubingTriplePath` on `expandedTripleRow` via `repIso` and
+-- the induced associator agrees with changing it directly via `rightReductionIso`.
+example :
+    (quintet Cat).expand.changeTop
+        (((quintet Cat).expand.singletonFunctor natCategory natCategory).mapIso
+          (@Bicategory.associator
+            (quintet Cat).expandRepresentation.horizontal.GeneratorBicategory _
+            ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ ⟨natCategory⟩ cubing cubing cubing))
+        ((quintet Cat).expand.changeTop
+          ((quintet Cat).expandRepresentation.horizontal.repIso cubingTriplePath)
+          expandedTripleRow) =
+      (quintet Cat).expand.changeTop
+        ((quintet Cat).expandRepresentation.horizontal.rightReductionIso cubing cubing cubing)
+        expandedTripleRow :=
+  HorizontalRepresentation.changeTop_associator_changeTop_repIso_triple _
+    cubing cubing cubing expandedTripleRow
+
+end TripleReductionChecks
+
 end TauCeti.Examples.Quintet

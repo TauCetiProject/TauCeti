@@ -537,6 +537,42 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
           _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom :=
   eq_of_heq ((generatorEvaluation B).map₂_associator_hom_heq f g h)
 
+/-- Evaluating the comparison between the two binary reductions of `[f, g, h]` in the path
+presentation of an arbitrary bicategory `B` recovers the ambient associator `α_ f g h`. -/
+theorem horizontalEvaluation_repIso_triple_symm_trans_rightReductionIso {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).mapIso
+        (((horizontalRepresentation B).repIso (((f.toPath).cons g).cons h)).symm ≪≫
+          (horizontalRepresentation B).rightReductionIso f g h) =
+      α_ f g h := by
+  rw [HorizontalRepresentation.repIso_triple_symm_trans_rightReductionIso]
+  apply Iso.ext
+  exact horizontalEvaluation_map_associator_hom f g h
+
+/-- Evaluating the inverse left-unit reduction of `[f]` recovers the ambient left unitor
+`λ_ f`. -/
+theorem horizontalEvaluation_hWhiskerRight_unitIso_trans_mulIso_symm {a b : B} (f : a ⟶ b) :
+    (horizontalEvaluation B a b).mapIso
+        ((((implicitDoubleCategory B).hWhiskerRight f.toPath).mapIso
+            ((horizontalRepresentation B).unitIso a) ≪≫
+          (horizontalRepresentation B).mulIso ((horizontalRepresentation B).unit a) f).symm) =
+      λ_ f := by
+  rw [HorizontalRepresentation.hWhiskerRight_unitIso_trans_mulIso_symm]
+  apply Iso.ext
+  exact horizontalEvaluation_map_leftUnitor_hom f
+
+/-- Evaluating the inverse right-unit reduction of `[f]` recovers the ambient right unitor
+`ρ_ f`. -/
+theorem horizontalEvaluation_hWhiskerLeft_unitIso_trans_mulIso_symm {a b : B} (f : a ⟶ b) :
+    (horizontalEvaluation B a b).mapIso
+        ((((implicitDoubleCategory B).hWhiskerLeft f.toPath).mapIso
+            ((horizontalRepresentation B).unitIso b) ≪≫
+          (horizontalRepresentation B).mulIso f ((horizontalRepresentation B).unit b)).symm) =
+      ρ_ f := by
+  rw [HorizontalRepresentation.hWhiskerLeft_unitIso_trans_mulIso_symm]
+  apply Iso.ext
+  exact horizontalEvaluation_map_rightUnitor_hom f
+
 variable (B) in
 /-- The recovered generator hom-category is equivalent to the original one, with an explicit
 inverse on arrows and cells. The equivalence uses the strict evaluation pseudofunctor. -/

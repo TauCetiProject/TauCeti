@@ -28,7 +28,11 @@ represented generator bicategory, recovering those structure isomorphisms and th
 binary comparison on empty and singleton paths. It also governs how changing the
 top or bottom boundary of a horizontal pasting along `repIso` interacts with
 reducing each factor separately (`changeTop_repCompIso_changeTop_repIso`,
-`changeBottom_repCompIso_changeBottom_repIso`).
+`changeBottom_repCompIso_changeBottom_repIso`). In addition, the two binary reductions of a
+length-three path (`repIso` and `rightReductionIso`) are identified through the induced
+generator associator, and the left- and right-unit reductions of a singleton path are identified
+through the induced generator unitors, together with the corresponding cell boundary-change
+formulas.
 
 Applying these constructions to the transpose gives their vertical counterparts.
 
@@ -312,6 +316,118 @@ theorem repCompIso_singleton_pair {a b c d : O} (f : @Quiver.Hom O H a b)
     Functor.mapIso_symm, Iso.self_symm_id_assoc, eqToIso_refl, Iso.refl_trans]
   rfl
 
+/-! ### Direct unit and triple binary reductions -/
+
+/-- Reducing the left-identity path `[] ++ [f]` through the nullary and binary comparisons
+equals the inverse of the induced left unitor on generators. -/
+theorem hWhiskerRight_unitIso_trans_mulIso {a b : O} (f : @Quiver.Hom O H a b) :
+    (D.hWhiskerRight (@Quiver.Hom.toPath O H a b f)).mapIso (R.unitIso a) ≪≫
+        R.mulIso (R.unit a) f =
+      (D.singletonFunctor a b).mapIso
+        (@Bicategory.leftUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).symm := by
+  have h := R.repIso_comp_trans_mapIso_repCompIso
+    ⟨@Quiver.Path.nil O H a⟩ ⟨@Quiver.Hom.toPath O H a b f⟩
+  dsimp only [HorizontalGlobular.edge] at h
+  -- `Quiver.Hom.toPath` and `GeneratorBicategory` hom-categories need default transparency.
+  erw [R.repIso_cons_nil, Iso.refl_trans, R.repIso_nil, R.repCompIso_nil_singleton f,
+    Functor.mapIso_symm, D.hCompIso_refl_right] at h
+  exact h.symm
+
+/-- Comparing the left-unit reduction of `[f]` back to `[f]` recovers the induced left unitor
+of `R.GeneratorBicategory`. -/
+theorem hWhiskerRight_unitIso_trans_mulIso_symm {a b : O} (f : @Quiver.Hom O H a b) :
+    ((D.hWhiskerRight (@Quiver.Hom.toPath O H a b f)).mapIso (R.unitIso a) ≪≫
+        R.mulIso (R.unit a) f).symm =
+      (D.singletonFunctor a b).mapIso
+        (@Bicategory.leftUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f) := by
+  rw [R.hWhiskerRight_unitIso_trans_mulIso]
+  -- Unfold `GeneratorBicategory` hom-category instance to cancel `Iso.symm` inside `mapIso`.
+  erw [Functor.mapIso_symm]
+  rfl
+
+/-- Reducing the right-identity path `[f] ++ []` through the nullary and binary comparisons
+equals the inverse of the induced right unitor on generators. -/
+theorem hWhiskerLeft_unitIso_trans_mulIso {a b : O} (f : @Quiver.Hom O H a b) :
+    (D.hWhiskerLeft (@Quiver.Hom.toPath O H a b f)).mapIso (R.unitIso b) ≪≫
+        R.mulIso f (R.unit b) =
+      (D.singletonFunctor a b).mapIso
+        (@Bicategory.rightUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).symm := by
+  have h := R.repIso_comp_trans_mapIso_repCompIso
+    ⟨@Quiver.Hom.toPath O H a b f⟩ ⟨@Quiver.Path.nil O H b⟩
+  dsimp only [HorizontalGlobular.edge] at h
+  -- `Quiver.Hom.toPath` and `GeneratorBicategory` hom-categories need default transparency.
+  erw [R.repIso_cons_nil, Iso.refl_trans, R.repIso_nil, R.repCompIso_singleton_nil f,
+    Functor.mapIso_symm, D.hCompIso_refl_left] at h
+  exact h.symm
+
+/-- Comparing the right-unit reduction of `[f]` back to `[f]` recovers the induced right unitor
+of `R.GeneratorBicategory`. -/
+theorem hWhiskerLeft_unitIso_trans_mulIso_symm {a b : O} (f : @Quiver.Hom O H a b) :
+    ((D.hWhiskerLeft (@Quiver.Hom.toPath O H a b f)).mapIso (R.unitIso b) ≪≫
+        R.mulIso f (R.unit b)).symm =
+      (D.singletonFunctor a b).mapIso
+        (@Bicategory.rightUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f) := by
+  rw [R.hWhiskerLeft_unitIso_trans_mulIso]
+  -- Unfold `GeneratorBicategory` hom-category instance to cancel `Iso.symm` inside `mapIso`.
+  erw [Functor.mapIso_symm]
+  rfl
+
+/-- The left-associated binary reduction of `[f, g, h]` followed by the induced associator
+equals the right-associated binary reduction `R.rightReductionIso f g h`. -/
+theorem repIso_triple_trans_mapIso_associator {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    R.repIso (((@Quiver.Hom.toPath O H a b f).cons g).cons h) ≪≫
+        (D.singletonFunctor a d).mapIso
+          (@Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h) =
+      R.rightReductionIso f g h := by
+  have hcomp := R.repIso_comp_trans_mapIso_repCompIso
+    ⟨@Quiver.Hom.toPath O H a b f⟩ ⟨(@Quiver.Hom.toPath O H b c g).cons h⟩
+  dsimp only [HorizontalGlobular.edge] at hcomp
+  -- `Quiver.Hom.toPath` and `GeneratorBicategory` hom-categories need default transparency.
+  erw [R.repIso_cons_nil, R.repIso_cons_cons_nil, R.repCompIso_singleton_pair f g h,
+    D.hCompIso_refl_left] at hcomp
+  exact hcomp.trans (R.rightReductionIso_def f g h).symm
+
+/-- Comparing the left-associated and right-associated reductions of `[f, g, h]` recovers the
+induced associator of `R.GeneratorBicategory`. -/
+theorem repIso_triple_symm_trans_rightReductionIso {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    (R.repIso (((@Quiver.Hom.toPath O H a b f).cons g).cons h)).symm ≪≫
+        R.rightReductionIso f g h =
+      (D.singletonFunctor a d).mapIso
+        (@Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h) := by
+  -- `GeneratorBicategory` hom-category vs `HorizontalGenerator` requires `erw`.
+  erw [← R.repIso_triple_trans_mapIso_associator f g h, ← Iso.trans_assoc,
+    Iso.symm_self_id, Iso.refl_trans]
+  rfl
+
+/-- The right-associated binary reduction of `[f, g, h]` followed by the inverse induced
+associator recovers the left-associated binary reduction `R.repIso`. -/
+theorem rightReductionIso_trans_mapIso_associator_symm {a b c d : O}
+    (f : @Quiver.Hom O H a b) (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    R.rightReductionIso f g h ≪≫
+        (D.singletonFunctor a d).mapIso
+          (@Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).symm =
+      R.repIso (((@Quiver.Hom.toPath O H a b f).cons g).cons h) := by
+  rw [← R.repIso_triple_trans_mapIso_associator f g h]
+  -- Unfold `GeneratorBicategory` hom-category instance to cancel `associator` with its inverse.
+  erw [Functor.mapIso_symm, Iso.trans_assoc, Iso.self_symm_id, Iso.trans_refl]
+
+/-- Comparing the explicit left- and right-associated binary reductions of `[f, g, h]`
+recovers the induced associator of `R.GeneratorBicategory`. -/
+theorem binaryReductions_associator {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    ((D.hWhiskerRight (@Quiver.Hom.toPath O H c d h)).mapIso (R.mulIso f g) ≪≫
+        R.mulIso (R.mul f g) h).symm ≪≫
+      ((D.hWhiskerLeft (@Quiver.Hom.toPath O H a b f)).mapIso (R.mulIso g h) ≪≫
+        R.mulIso f (R.mul g h)) =
+      (D.singletonFunctor a d).mapIso
+        (@Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h) := by
+  -- `repIso_triple` and `rightReductionIso_def` unify across `Quiver.Hom.toPath` at default
+  -- transparency.
+  erw [← R.repIso_triple f g h, ← R.rightReductionIso_def f g h]
+  exact R.repIso_triple_symm_trans_rightReductionIso f g h
+
 private theorem repIso_comp_assoc_lhs {a b c d : O} (p : @Quiver.Path O H a b)
     (q : @Quiver.Path O H b c) (r : @Quiver.Path O H c d) :
     R.repIso ((p.comp q).comp r) ≪≫
@@ -450,5 +566,63 @@ theorem changeBottom_repIso_comp_eq_changeBottom_repCompIso_symm {a b c d e f : 
         (D.changeBottom (R.mulIso (R.rep r) (R.rep t))
           (D.hComp (D.changeBottom (R.repIso r) α) (D.changeBottom (R.repIso t) β))) := by
   rw [← R.changeBottom_repCompIso_changeBottom_repIso α β, D.changeBottom_symm_changeBottom]
+
+/-- Changing a length-three top path via `repIso` and then the induced associator agrees with
+changing it via `rightReductionIso`. -/
+theorem changeTop_associator_changeTop_repIso_triple {a b c d e i : O}
+    (f : @Quiver.Hom O H a b) (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d)
+    {q : @Quiver.Path O H e i} {l : Edge V a e} {r : Edge V d i}
+    (α : D.Cell (((@Quiver.Hom.toPath O H a b f).cons g).cons h) q l r) :
+    D.changeTop ((D.singletonFunctor a d).mapIso
+        (@Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h))
+        (D.changeTop (R.repIso (((@Quiver.Hom.toPath O H a b f).cons g).cons h)) α) =
+      D.changeTop (R.rightReductionIso f g h) α := by
+  -- `GeneratorBicategory` hom-category vs `HorizontalGenerator` requires `erw`.
+  erw [← D.changeTop_trans, R.repIso_triple_trans_mapIso_associator]
+  rfl
+
+/-- Changing a length-three top path via `rightReductionIso` and then the inverse induced
+associator agrees with changing it via `repIso`. -/
+theorem changeTop_associator_symm_changeTop_rightReductionIso {a b c d e i : O}
+    (f : @Quiver.Hom O H a b) (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d)
+    {q : @Quiver.Path O H e i} {l : Edge V a e} {r : Edge V d i}
+    (α : D.Cell (((@Quiver.Hom.toPath O H a b f).cons g).cons h) q l r) :
+    D.changeTop ((D.singletonFunctor a d).mapIso
+        (@Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).symm)
+        (D.changeTop (R.rightReductionIso f g h) α) =
+      D.changeTop (R.repIso (((@Quiver.Hom.toPath O H a b f).cons g).cons h)) α := by
+  -- `GeneratorBicategory` hom-category vs `HorizontalGenerator` requires `erw`.
+  erw [← D.changeTop_trans, R.rightReductionIso_trans_mapIso_associator_symm]
+  rfl
+
+/-- Changing a length-three bottom path via `repIso` and then the induced associator agrees with
+changing it via `rightReductionIso`. -/
+theorem changeBottom_associator_changeBottom_repIso_triple {a b c d e i : O}
+    {p : @Quiver.Path O H a b}
+    (f : @Quiver.Hom O H c d) (g : @Quiver.Hom O H d e) (h : @Quiver.Hom O H e i)
+    {l : Edge V a c} {r : Edge V b i}
+    (α : D.Cell p (((@Quiver.Hom.toPath O H c d f).cons g).cons h) l r) :
+    D.changeBottom ((D.singletonFunctor c i).mapIso
+        (@Bicategory.associator R.GeneratorBicategory _ ⟨c⟩ ⟨d⟩ ⟨e⟩ ⟨i⟩ f g h))
+        (D.changeBottom (R.repIso (((@Quiver.Hom.toPath O H c d f).cons g).cons h)) α) =
+      D.changeBottom (R.rightReductionIso f g h) α := by
+  -- `GeneratorBicategory` hom-category vs `HorizontalGenerator` requires `erw`.
+  erw [← D.changeBottom_trans, R.repIso_triple_trans_mapIso_associator]
+  rfl
+
+/-- Changing a length-three bottom path via `rightReductionIso` and then the inverse induced
+associator agrees with changing it via `repIso`. -/
+theorem changeBottom_associator_symm_changeBottom_rightReductionIso {a b c d e i : O}
+    {p : @Quiver.Path O H a b}
+    (f : @Quiver.Hom O H c d) (g : @Quiver.Hom O H d e) (h : @Quiver.Hom O H e i)
+    {l : Edge V a c} {r : Edge V b i}
+    (α : D.Cell p (((@Quiver.Hom.toPath O H c d f).cons g).cons h) l r) :
+    D.changeBottom ((D.singletonFunctor c i).mapIso
+        (@Bicategory.associator R.GeneratorBicategory _ ⟨c⟩ ⟨d⟩ ⟨e⟩ ⟨i⟩ f g h).symm)
+        (D.changeBottom (R.rightReductionIso f g h) α) =
+      D.changeBottom (R.repIso (((@Quiver.Hom.toPath O H c d f).cons g).cons h)) α := by
+  -- `GeneratorBicategory` hom-category vs `HorizontalGenerator` requires `erw`.
+  erw [← D.changeBottom_trans, R.rightReductionIso_trans_mapIso_associator_symm]
+  rfl
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation
