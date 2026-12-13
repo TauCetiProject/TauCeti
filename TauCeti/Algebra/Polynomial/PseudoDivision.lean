@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
 
@@ -29,7 +30,8 @@ zero divisor, and every common divisor of `f` and `g` divides `r`. Pseudo-divisi
 ring homomorphism that preserves the degrees of `f` and of `g`.
 
 For `g = 0` the loop runs `natDegree f + 1` steps, each multiplying the remainder by `0`, so the
-pseudo-remainder is `0`; the pseudo-quotient of a nonzero constant `f` by `0` is `f`.
+pseudo-remainder is `0` (`Polynomial.pseudoRem_zero_right`); the pseudo-quotient of a nonzero
+constant `f` by `0` is `f`.
 
 ## Main definitions
 
@@ -118,6 +120,11 @@ theorem pseudoQuo_def (f g : R[X]) :
 theorem pseudoRem_def (f g : R[X]) :
     pseudoRem f g = (pseudoDivModAux f g (f.natDegree + 1 - g.natDegree)).2 := (rfl)
 
+/-- The pseudo-remainder of division by the zero polynomial is zero. -/
+@[simp]
+theorem pseudoRem_zero_right (f : R[X]) : pseudoRem f 0 = 0 := by
+  simp [pseudoRem_def, pseudoDivModAux_succ]
+
 /-- The invariant of the pseudo-division loop: after `k` steps the state `(q, r)` satisfies
 `lc(g)^k f = q g + r`. -/
 theorem C_leadingCoeff_pow_mul_eq_pseudoDivModAux (f g : R[X]) (k : ℕ) :
@@ -156,10 +163,9 @@ theorem map_pseudoQuo_pseudoRem {S : Type*} [Ring S] (φ : R →+* S) {f g : R[X
     (hf : (f.map φ).natDegree = f.natDegree) (hg : (g.map φ).natDegree = g.natDegree) :
     (pseudoQuo f g).map φ = pseudoQuo (f.map φ) (g.map φ) ∧
       (pseudoRem f g).map φ = pseudoRem (f.map φ) (g.map φ) := by
-  have h := map_pseudoDivModAux φ hf hg (f.natDegree + 1 - g.natDegree)
-  rw [← hf, ← hg] at h
-  rw [pseudoQuo_def, pseudoRem_def, pseudoQuo_def, pseudoRem_def, ← h, hf, hg]
-  exact ⟨rfl, rfl⟩
+  rw [pseudoQuo_def, pseudoRem_def, pseudoQuo_def, pseudoRem_def, hf, hg,
+    ← map_pseudoDivModAux φ hf hg]
+  simp only [Prod.map_fst, Prod.map_snd, and_self]
 
 end Ring
 
@@ -207,7 +213,7 @@ theorem eq_pseudoQuo_of_eq {f g q r : R[X]} (hb : g.leadingCoeff ∈ nonZeroDivi
   have hq : q = pseudoQuo f g := by
     by_contra hne
     have hsub : (q - pseudoQuo f g) * g = pseudoRem f g - r := by
-      rw [sub_mul, sub_eq_sub_iff_add_eq_add, ← h, h', add_comm]
+      linear_combination h' - h
     have hlc : (q - pseudoQuo f g).leadingCoeff * g.leadingCoeff ≠ 0 := by
       rw [Ne, mul_right_mem_nonZeroDivisors_eq_zero_iff hb, leadingCoeff_eq_zero]
       exact sub_ne_zero.mpr hne
