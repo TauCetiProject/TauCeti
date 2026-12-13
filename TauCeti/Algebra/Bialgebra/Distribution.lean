@@ -258,18 +258,15 @@ theorem mem_distOrder_one_and_apply_one_eq_zero_iff {φ : WithConv (H →ₗ[R] 
   set I := AugmentationIdeal R H
   constructor
   · rintro ⟨hφ, h1⟩ x y
-    -- Expand `x y` through the displacements `x - ε(x)` and `y - ε(y)` from the identity,
-    -- whose product lies in `I ^ 2`.
-    set ε := Bialgebra.counitAlgHom R H
-    have h0 : φ ((ε.augmentationProjection x : H) * ε.augmentationProjection y) = 0 :=
-      mem_distOrder.1 hφ _ <| (pow_two I).symm ▸
-        Ideal.mul_mem_mul (ε.augmentationProjection x).prop (ε.augmentationProjection y).prop
-    have hφa (r : R) : φ (algebraMap R H r) = 0 := by
-      rw [Algebra.algebraMap_eq_smul_one, map_smul, h1, smul_zero]
-    have h := congrArg (fun z : RingHom.ker (ε : H →+* R) ↦ φ (z : H))
-      (ε.augmentationProjection_mul x y)
-    simp only [ε, AlgHom.coe_augmentationProjection, Bialgebra.counitAlgHom_apply] at h h0
-    simpa [h0, hφa, ← map_mul, smul_eq_mul] using h
+    -- `φ` kills `I ^ 2`, so it factors through the cotangent space at the identity, where the
+    -- Leibniz rule is `cotangentMap_mul`.
+    let f := Ideal.Cotangent.lift (φ.ofConv ∘ₗ I.subtype.restrictScalars R) fun a b ↦
+      mem_distOrder.1 hφ _ <| (pow_two I).symm ▸ Ideal.mul_mem_mul a.prop b.prop
+    have hf (a : H) : φ a = f (cotangentMap R H a) := by
+      rw [cotangentMap_apply, Ideal.Cotangent.lift_toCotangent]
+      simp [Algebra.algebraMap_eq_smul_one, h1]
+    rw [hf (x * y), hf x, hf y, cotangentMap_mul, map_add, map_smul, map_smul, smul_eq_mul,
+      smul_eq_mul]
   · intro h
     have h1 : φ 1 = 0 := by
       simpa using h 1 1
