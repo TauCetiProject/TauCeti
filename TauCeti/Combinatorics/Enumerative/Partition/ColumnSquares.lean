@@ -55,10 +55,10 @@ theorem sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two_iff (m : ℕ) :
   -- Count through a bound on all parts, then isolate the omitted columns.
   have hbound : ∀ i ∈ μ.parts, i ≤ m + (n + 1) :=
     fun _ hi => (le_of_mem_parts hi).trans (by omega)
+  have htail (a b : ℕ) : n + 2 * (a + b) = n + 2 * a ↔ b = 0 := by omega
   rw [sum_sq_parts_eq_add_two_mul_sum_choose_two,
-    μ.sum_map_conjugate_parts (·.choose 2) rfl hbound, sum_range_add,
-    Nat.add_left_cancel_iff, Nat.mul_right_inj two_ne_zero, add_eq_left,
-    sum_eq_zero_iff]
+    μ.sum_map_conjugate_parts (·.choose 2) rfl hbound, sum_range_add]
+  rw [htail, sum_eq_zero_iff]
   constructor
   · intro h
     have hzero := h 0 (mem_range.mpr (Nat.succ_pos n))

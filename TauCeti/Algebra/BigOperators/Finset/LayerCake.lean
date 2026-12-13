@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Layer-cake counting for families of natural numbers
@@ -85,7 +86,8 @@ theorem two_mul_sum_range_choose_add_sum_sum_tsub :
       (#s + 1) * ∑ i ∈ s, k i := by
   have hK (i : ι) (hi : i ∈ s) : k i ≤ s.sup k := le_sup hi
   have hchoose (N : ℕ) : 2 * (N + 1).choose 2 = N ^ 2 + N := by
-    rw [Nat.two_mul_choose_two, Nat.add_sub_cancel, add_mul, one_mul, sq]
+    simpa [Nat.succ_choose_two, sq, mul_add, two_mul, ← add_assoc] using
+      congrArg (· + N) (Nat.two_mul_choose_two_add_mul N 1)
   calc 2 * ∑ j ∈ range (s.sup k), (#{i ∈ s | j < k i} + 1).choose 2 +
         ∑ i ∈ s, ∑ i' ∈ s, (k i' - k i)
       = ∑ i ∈ s, ∑ i' ∈ s, (min (k i) (k i') + (k i' - k i)) + ∑ i ∈ s, k i := by

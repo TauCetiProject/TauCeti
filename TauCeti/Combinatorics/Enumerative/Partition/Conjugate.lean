@@ -387,9 +387,9 @@ theorem _root_.Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff {n : 
   | 0 => simp [_root_.Nat.Partition.partition_zero_parts]
   | 1 => simp [_root_.Nat.Partition.partition_one_parts]
   | m + 2 =>
-    rw [Nat.add_sub_cancel, Nat.add_sub_cancel (m + 1) 1, ← singletonSecondRow_parts,
-      ← conjugate_parts_singletonSecondRow, ← _root_.Nat.Partition.ext_iff,
-      ← _root_.Nat.Partition.ext_iff,
-      (Function.Involutive.injective _root_.Nat.Partition.conjugate_conjugate).eq_iff]
+    have h : μ.conjugate = (singletonSecondRow m).conjugate ↔ μ = singletonSecondRow m :=
+      (Function.Involutive.injective _root_.Nat.Partition.conjugate_conjugate).eq_iff
+    simpa only [Nat.add_sub_cancel, Nat.succ_sub_one, _root_.Nat.Partition.ext_iff,
+      conjugate_parts_singletonSecondRow, singletonSecondRow_parts] using h
 
 end TauCeti.Nat.Partition

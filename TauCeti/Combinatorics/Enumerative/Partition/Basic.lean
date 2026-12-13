@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Pow
 
 /-!
@@ -221,8 +222,7 @@ variable {n : ℕ} (μ : n.Partition)
 theorem sum_sq_parts_eq_add_two_mul_sum_choose_two :
     (μ.parts.map (· ^ 2)).sum = n + 2 * (μ.parts.map (·.choose 2)).sum := by
   have hsq (x : ℕ) : x ^ 2 = x + 2 * x.choose 2 := by
-    rw [Nat.two_mul_choose_two, Nat.mul_sub, mul_one, ← sq, Nat.add_sub_of_le
-      (Nat.le_self_pow two_ne_zero x)]
+    simpa [sq, add_comm] using (Nat.two_mul_choose_two_add_mul x 1).symm
   calc
     (μ.parts.map (· ^ 2)).sum = (μ.parts.map fun x => x + 2 * x.choose 2).sum := by
       rw [Multiset.map_congr rfl fun x _ => hsq x]
