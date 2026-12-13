@@ -294,7 +294,7 @@ theorem IsLocallyMemSobolevAt.smulLeftCLM (h : T.IsLocallyMemSobolevAt s p x) {g
   let ⟨U, hU, hUΩ, hT⟩ := h
   ⟨U, hU, hUΩ, fun φ hφ ↦ by
     rw [cutoffTempered_smulLeftCLM]
-    exact hT _ ((TestFunction.tsupport_smulLeftCLM_subset hg φ).trans
+    exact hT _ ((TestFunction.tsupport_smulLeftCLM_subset _ φ).trans
       (inter_subset_right.trans hφ))⟩
 
 /-- For `1 < p < ∞`, a derivative `∂_v T` of a distribution `H^{s,p}` near `x` is `H^{s - 1,p}`

@@ -82,7 +82,7 @@ theorem mem_localCongruenceLevel_iff {k : 𝔸ᶠ[R, K]} {v : HeightOneSpectrum 
   rw [localCongruenceLevel, TauCeti.mem_subringCongruenceSubgroup,
     GeneralLinearGroup.mem_range_map_iff_of_injective (ValuationSubring.subtype_injective _),
     Subring.mem_matrix, Subring.mem_matrix, Subring.mem_matrix, ← and_assoc]
-  simp [RingHom.mem_range]
+  simp
 
 /-- Every local congruence level is contained in `GL_n(𝒪_v)`. -/
 theorem localCongruenceLevel_le_range_map (k : 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R) :

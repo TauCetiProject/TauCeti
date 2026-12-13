@@ -133,6 +133,38 @@ instance : plusOrdinal.IsIso := by
   rw [← plusSimplexIso_inverse_eq_plusOrdinal]
   exact plusSimplexIso.symm.isIso_functor
 
+/-- The source boundary of a doubly whiskered unit under `plusOrdinal`. -/
+theorem plusOrdinal_obj_unit_whiskered_src {a b k : ℕ} (h : a + b = k + 1) :
+    plusOrdinal.obj (((f ≫ g).loopPow a ≫ 𝟙 plus) ≫ (f ≫ g).loopPow b) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋k⦌ := by
+  apply plusOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_fg_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered unit under `plusOrdinal`. -/
+theorem plusOrdinal_obj_unit_whiskered_tgt {a b k : ℕ} (h : a + b = k + 1) :
+    plusOrdinal.obj (((f ≫ g).loopPow a ≫ (f ≫ g)) ≫ (f ≫ g).loopPow b) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋k + 1⦌ := by
+  apply plusOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_fg_loopPow]
+  omega
+
+/-- The source boundary of a doubly whiskered counit under `plusOrdinal`. -/
+theorem plusOrdinal_obj_counit_whiskered_src (a b : ℕ) :
+    plusOrdinal.obj ((((f ≫ g).loopPow a ≫ f) ≫ (g ≫ f)) ≫ (g ≫ (f ≫ g).loopPow b)) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋a + b + 1⦌ := by
+  apply plusOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_fg_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered counit under `plusOrdinal`. -/
+theorem plusOrdinal_obj_counit_whiskered_tgt (a b : ℕ) :
+    plusOrdinal.obj ((((f ≫ g).loopPow a ≫ f) ≫ 𝟙 minus) ≫ (g ≫ (f ≫ g).loopPow b)) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋a + b⦌ := by
+  apply plusOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_f, length_g, length_fg_loopPow]
+  omega
+
 /-- Any doubly whiskered generating unit acts under `plusOrdinal` as the corresponding
 coface map in `AugmentedSimplexCategory`, provided the total loop count is positive. -/
 theorem plusOrdinal_map_unit_whiskered {n m k : ℕ} (h : n + m = k + 1) :
@@ -179,5 +211,17 @@ theorem plusOrdinal_map_counit_whiskered (n m : ℕ) :
     (X := .of ⦋n + m + 1⦌) (Y := .of ⦋n + m⦌)
     (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩)
   exact hmap.symm.trans hid
+
+/-- The doubly whiskered unit on empty paths maps under `plusOrdinal` to `∅ → [0]`. -/
+theorem plusOrdinal_map_unit_whiskered_zero :
+    plusOrdinal.map (((𝟙 plus) ◁ unit) ▷ 𝟙 plus) ≍
+      WithInitial.starInitial.to (.of ⦋0⦌) := by
+  have hcell : ((𝟙 plus) ◁ unit) ▷ 𝟙 plus ≍ unit := by
+    simp only [id_whiskerLeft, whiskerRight_id, Strict.leftUnitor_eqToIso,
+      Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
+      eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+    -- The strict unitors are equality transports; their remaining identity cell is unit.
+    rfl
+  exact (plusOrdinal.map_heq (by simp) (by simp) hcell).trans (heq_of_eq plusOrdinal_map_unit)
 
 end TauCeti.WalkingAdjunction

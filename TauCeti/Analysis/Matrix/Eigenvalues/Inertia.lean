@@ -95,8 +95,8 @@ in the coordinates given by these eigenvectors. -/
 private theorem re_star_dotProduct_eigenColumns (hG : G.IsHermitian) (P : ι → Prop)
     [DecidablePred P] (c : {i // P i} → 𝕜) :
     RCLike.re (star (hG.eigenColumns P *ᵥ c) ⬝ᵥ hG.eigenColumns P *ᵥ c) = ∑ i, ‖c i‖ ^ 2 := by
-  have h := star_dotProduct_conjTranspose_mul_mul_mulVec (hG.eigenColumns P) 1 c c
-  rw [Matrix.mul_one, hG.conjTranspose_eigenColumns_mul_self, one_mulVec, one_mulVec] at h
+  have h := star_dotProduct_conjTranspose_mul_mulVec (hG.eigenColumns P) (hG.eigenColumns P) c c
+  rw [hG.conjTranspose_eigenColumns_mul_self, one_mulVec] at h
   rw [← h]
   simp only [dotProduct, Pi.star_apply, RCLike.star_def, map_sum, RCLike.conj_mul,
     ← RCLike.ofReal_pow, RCLike.ofReal_re]

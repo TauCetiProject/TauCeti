@@ -13,6 +13,7 @@ import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
 import TauCeti.RingTheory.MvPolynomial.PoincareLemma
 
 /-!

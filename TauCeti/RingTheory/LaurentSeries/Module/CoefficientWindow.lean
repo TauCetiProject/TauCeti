@@ -236,8 +236,9 @@ noncomputable def latticeQuotientInclusionCokerEquiv (hab : a ≤ b) (hbc : b �
       (Submodule.quotientQuotientEquivQuotient _ _
         (Submodule.comap_mono (lattice_antitone R V hbc)))
 
-/-- The inverse splitting concatenates the two coefficient vectors. In particular, setting
-one component to zero gives the coefficient-linear section or retraction of the flag. -/
+/-- The inverse splitting concatenates the two coefficient vectors. In particular, setting the
+second component to zero gives a coefficient-linear section of the upper projection, and setting
+the first to zero gives the lower inclusion (`latticeQuotientSplit_inclusion`). -/
 @[simp]
 theorem latticeQuotientEquiv_split_symm (hab : a ≤ b) (hbc : b ≤ c)
     (q : latticeQuotient R V a b) (r : latticeQuotient R V b c) (k : Finset.Ico a c) :
@@ -258,6 +259,17 @@ theorem latticeQuotientInclusionCokerEquiv_mk (hab : a ≤ b) (hbc : b ≤ c)
   simp [latticeQuotientInclusionCokerEquiv,
     Submodule.quotientQuotientEquivQuotient, Submodule.quotientQuotientEquivQuotientAux_mk,
     latticeQuotientProjection]
+
+/-- The inverse cokernel comparison is the class of the coefficient-linear section of the upper
+projection. -/
+@[simp]
+theorem latticeQuotientInclusionCokerEquiv_symm (hab : a ≤ b) (hbc : b ≤ c)
+    (q : latticeQuotient R V a b) :
+    (latticeQuotientInclusionCokerEquiv R V hab hbc).symm q =
+      Submodule.Quotient.mk ((latticeQuotientSplit R V hab hbc).symm (q, 0)) := by
+  apply (latticeQuotientInclusionCokerEquiv R V hab hbc).injective
+  rw [LinearEquiv.apply_symm_apply, latticeQuotientInclusionCokerEquiv_mk,
+    ← latticeQuotientSplit_fst R V hab, LinearEquiv.apply_symm_apply]
 
 /-- The inverse kernel comparison is the native inclusion on its underlying element. -/
 @[simp]

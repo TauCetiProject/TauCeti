@@ -58,6 +58,9 @@ infinity, since its integral is one over a ball of vanishing measure.
 * `ContDiffBump.setIntegral_normed_halfSpace`: integrating `f.normed μ` (for `f` centered at `0`)
   over the closed half-space `{y : E | 0 ≤ L y}` defined by any nonzero `L : E →L[ℝ] ℝ` yields
   `1 / 2`.
+* `ContDiffBump.measure_closedBall_le_ofReal_of_integral_le`: a measure `ν` with
+  `∫ f dν ≤ M ∫ f dμ`, for an additive Haar measure `μ`, gives `closedBall c f.rIn` measure at most
+  `M f.rOut ^ finrank ℝ E μ (closedBall 0 1)`.
 * `ContDiffBump.norm_normed_le`: explicit `O(f.rOut ^ (-finrank ℝ E))` pointwise bound on
   `f.normed μ` when `f.rOut ≤ K * f.rIn`.
 * `TauCeti.tsupport_normed_ballBump_subset_ball`, `TauCeti.norm_normed_ballBump_le`,
@@ -253,6 +256,18 @@ theorem norm_normed_le {c : E} (f : ContDiffBump c) (μ : Measure E) [μ.IsAddHa
   rw [Measure.addHaar_real_closedBall' μ c f.rOut_pos.le, Real.rpow_neg f.rOut_pos.le,
     Real.rpow_natCast]
   ring
+
+/-- If `∫ f dν ≤ M ∫ f dμ` for a smooth bump `f` centred at `c` and an additive Haar measure `μ`,
+then `ν (closedBall c f.rIn) ≤ M f.rOut ^ n μ (closedBall 0 1)`, where `n = finrank ℝ E`. -/
+theorem measure_closedBall_le_ofReal_of_integral_le {c : E} (f : ContDiffBump c)
+    {ν μ : Measure E} [IsFiniteMeasureOnCompacts ν] [μ.IsAddHaarMeasure] {M : ℝ} (hM : 0 ≤ M)
+    (h : ∫ x, f x ∂ν ≤ M * ∫ x, f x ∂μ) :
+    ν (closedBall c f.rIn) ≤
+      ENNReal.ofReal (M * (f.rOut ^ finrank ℝ E * μ.real (closedBall (0 : E) 1))) := by
+  rw [← ofReal_measureReal (isCompact_closedBall c f.rIn).measure_lt_top.ne,
+    ← Measure.addHaar_real_closedBall' μ c f.rOut_pos.le]
+  exact ENNReal.ofReal_le_ofReal ((f.measure_closedBall_le_integral ν).trans
+    (h.trans (by gcongr; exact f.integral_le_measure_closedBall μ)))
 
 end AddHaar
 

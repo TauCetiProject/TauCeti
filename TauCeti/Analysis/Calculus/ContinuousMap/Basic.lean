@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Interval
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Calculus on spaces of continuous maps
@@ -90,9 +91,7 @@ def smulContinuousLinearMap : C(K, 𝕜) →L[𝕜] C(K, E) →L[𝕜] C(K, E) :
       map_smul' := fun _ _ => by ext f x; simp [smul_smul] }
   exact LinearMap.mkContinuous₂ L 1 fun g f => by
     rw [one_mul]
-    refine (norm_le _ (mul_nonneg (norm_nonneg g) (norm_nonneg f))).2 fun x => ?_
-    exact (norm_smul_le (g x) (f x)).trans <|
-      mul_le_mul (norm_coe_le_norm g x) (norm_coe_le_norm f x) (norm_nonneg _) (norm_nonneg _)
+    exact norm_smul_le g f
 
 /-- `smulContinuousLinearMap g f` is the action `g • f` of `C(K, 𝕜)` on `C(K, E)`. -/
 theorem smulContinuousLinearMap_apply_eq_smul (g : C(K, 𝕜)) (f : C(K, E)) :

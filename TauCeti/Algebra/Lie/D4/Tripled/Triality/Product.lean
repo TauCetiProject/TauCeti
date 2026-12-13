@@ -428,7 +428,8 @@ theorem preserves_trialityProductMatrix_weightTorusPoints (A : Type v) [CommRing
     ConstantMultiplication.Preserves ℤ 24 trialityProductMatrix
       ((weightTorusPoints A s : Matrix.GeneralLinearGroup (Fin 24) A) :
         Matrix (Fin 24) (Fin 24) A) := by
-  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe,
+  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply,
     ConstantMultiplication.preserves_diagonal_iff]
   intro k i j
   by_cases h : d4TripledWeight i = d4TripledWeight k + d4TripledWeight j

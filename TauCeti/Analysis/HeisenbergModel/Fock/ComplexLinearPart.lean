@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -22,7 +22,8 @@ The determinant computation uses Jacobi's complementary-minor identity and the s
 inverse formula. Nonvanishing follows from the already established triviality of the Fock
 cocycle. In particular the positive block of `u` has nonzero determinant
 (`TauCeti.Fock.det_posBlock_ne_zero`). We also describe the blocks, addition, real scaling,
-conjugate transposition, and inversion of `C(u)`.
+conjugate transposition, and inversion of `C(u)`. Finally, `C(u)` is positive definite when `u`
+is (`TauCeti.Fock.posDef_complexLinearPart`).
 
 ## References
 
@@ -123,10 +124,26 @@ theorem complexLinearPart_submatrix (u : Matrix ι ι ℂ) :
       fromBlocks ((negBlock ε u).map conj) 0 0 (posBlock ε u) := by
   ext (i | i) (j | j)
   · simp [Equiv.sumCompl, i.property, j.property]
-  · simp [Equiv.sumCompl, i.property, Int.units_eq_one_of_ne_neg_one j.property]
-  · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property, j.property]
-  · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property,
-      Int.units_eq_one_of_ne_neg_one j.property]
+  · simp [Equiv.sumCompl, i.property, (Int.units_eq_one_or _).resolve_right j.property]
+  · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property, j.property]
+  · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property,
+      (Int.units_eq_one_or _).resolve_right j.property]
+
+omit [DecidableEq ι] in
+open scoped ComplexOrder in
+/-- The complex-linear part of a positive definite matrix is positive definite: its diagonal
+blocks are `conj(u₋₋) = u₋₋ᵀ` and `u₊₊`, principal submatrices of `u` up to transposition. -/
+theorem posDef_complexLinearPart {u : Matrix ι ι ℂ} (hu : u.PosDef) :
+    (complexLinearPart ε u).PosDef := by
+  have h_neg : (negBlock ε u).PosDef := posDef_negBlock ε hu
+  have h_conj : (negBlock ε u).map conj = (negBlock ε u)ᵀ := by
+    ext i j
+    rw [map_apply, transpose_apply, ← h_neg.isHermitian.apply i j, RCLike.star_def,
+      Complex.conj_conj]
+  have h_blocks :=
+    posDef_fromBlocks_zero₁₂_zero₂₁_iff.2 ⟨h_conj ▸ h_neg.transpose, posDef_posBlock ε hu⟩
+  rw [← complexLinearPart_submatrix] at h_blocks
+  simpa using h_blocks.submatrix (Equiv.sumCompl fun i ↦ ε i = -1).symm.injective
 
 variable [Fintype ι]
 

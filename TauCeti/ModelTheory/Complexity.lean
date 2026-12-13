@@ -43,8 +43,8 @@ keeps it atomic, quantifier-free or universal, and quantifying all bound variabl
 formula (`FirstOrder.Language.BoundedFormula.alls`) gives a universal formula. These let universal
 sentences of a language be read in an extension by constants. Substituting terms for the free
 variables (`FirstOrder.Language.BoundedFormula.subst`), or turning its bound positions into free
-variables (`FirstOrder.Language.BoundedFormula.toFormula`), keeps a formula atomic or
-quantifier-free. So does mapping its terms and relation symbols
+variables (`FirstOrder.Language.BoundedFormula.toFormula`), keeps a formula atomic,
+quantifier-free or equality-free. So does mapping its terms and relation symbols
 (`FirstOrder.Language.BoundedFormula.mapTermRel`); in particular a formula of `L[[γ]]` is
 quantifier-free exactly when the formula of `L` obtained by turning its constants from `γ` into
 free variables is (`FirstOrder.Language.BoundedFormula.isQF_constantsVarsEquiv_iff`). This is how
@@ -348,6 +348,15 @@ theorem IsQF.toFormula (h : φ.IsQF) : φ.toFormula.IsQF := by
   | falsum => exact IsQF.falsum
   | of_isAtomic h => exact h.toFormula.isQF
   | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
+
+/-- Turning the bound positions of an equality-free formula into free variables gives an
+equality-free formula. -/
+theorem IsEqualityFree.toFormula (h : φ.IsEqualityFree) : φ.toFormula.IsEqualityFree := by
+  induction h with
+  | falsum => exact IsEqualityFree.falsum
+  | rel R ts => exact IsEqualityFree.rel _ _
+  | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
+  | all _ ih => exact (ih.relabel _).all
 
 /-- Mapping the terms and relation symbols of an atomic formula gives an atomic formula. -/
 theorem IsAtomic.mapTermRel {β : Type*} {g : ℕ → ℕ}
