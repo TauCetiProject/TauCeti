@@ -16,9 +16,11 @@ For an endomorphism `f` of a module of finite length, Mathlib's Fitting decompos
 generalized kernel `⨆ n, ker (f ^ n)` and the stable range `⨅ n, range (f ^ n)`. Both summands are
 `f`-invariant (`LinearMap.mapsTo_iSup_ker_pow`, `LinearMap.mapsTo_iInf_range_pow`, for every
 module). On a Noetherian module, `f` restricts to a nilpotent endomorphism of the first
-(`LinearMap.isNilpotent_restrict_iSup_ker_pow`); if the module is also Artinian, `f` restricts to
-a bijection of the second (`LinearMap.bijective_restrict_iInf_range_pow`). Both apply to every
-finite-dimensional vector space.
+(`LinearMap.isNilpotent_restrict_iSup_ker_pow`), which applies to every finite-dimensional vector
+space. That `f` restricts to a bijection of the second holds more generally for every stable
+endomorphism, in particular on every module of finite length
+(`Module.End.IsStable.bijective_restrict_iInf_range_pow`,
+`Module.End.isStable_of_isArtinian_of_isNoetherian`, in `TauCeti.LinearAlgebra.End.Stable`).
 
 The same statements at a fixed power `n` at which both chains have stopped, without any finiteness
 assumption, are in `TauCeti.LinearAlgebra.End.RangePow`.
@@ -55,22 +57,5 @@ theorem isNilpotent_restrict_iSup_ker_pow [IsNoetherian R M]
   exact Module.End.isNilpotent_restrict_of_le hn.le ⟨n, f.pow_restrict_ker_pow_eq_zero n⟩
 
 end Module
-
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsArtinian R M] [IsNoetherian R M]
-  (f : M →ₗ[R] M)
-
-/-- **An endomorphism is invertible on its stable range.** On an Artinian and Noetherian module,
-`f` restricts to a bijection of `⨅ n, range (f ^ n)`, the invertible part of the Fitting
-decomposition. -/
-theorem bijective_restrict_iInf_range_pow
-    (h : ∀ x ∈ ⨅ n, range (f ^ n), f x ∈ ⨅ n, range (f ^ n) := f.mapsTo_iInf_range_pow) :
-    Function.Bijective (f.restrict h) := by
-  have hinj : Function.Injective (f.restrict h) := by
-    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_
-    have hker : (x : M) ∈ ⨆ n, ker (f ^ n) :=
-      Submodule.mem_iSup_of_mem 1 (mem_ker.2 (by rw [pow_one]; exact congrArg Subtype.val hx))
-    have := Submodule.mem_inf.2 ⟨hker, x.property⟩
-    rwa [(isCompl_iSup_ker_pow_iInf_range_pow f).inf_eq_bot, Submodule.mem_bot] at this
-  exact ⟨hinj, IsArtinian.surjective_of_injective_endomorphism _ hinj⟩
 
 end LinearMap

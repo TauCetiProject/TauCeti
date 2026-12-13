@@ -17,8 +17,9 @@ A linear map `f : M → N` intertwines endomorphisms `dM` and `dN` when `dN ∘ 
 file records that intertwining is stable under composition, the step behind the composition law
 of cochain maps assembled from maps commuting with differentials. It also records that
 precomposition with a retraction of a section is a section of precomposition
-(`LinearMap.lcomp_comp_lcomp_eq_id`), that commuting squares `f' ∘ e₁ = e₂ ∘ f` and
-`g' ∘ e₁' = e₂' ∘ g` give the commuting square of products
+(`LinearMap.lcomp_comp_lcomp_eq_id`), that the powers of precomposition by an endomorphism are
+the precompositions by its powers (`LinearMap.lcomp_pow`), that commuting squares
+`f' ∘ e₁ = e₂ ∘ f` and `g' ∘ e₁' = e₂' ∘ g` give the commuting square of products
 (`LinearMap.prodMap_comp_prodCongr_eq_of_comp_eq`), that negation commutes with every linear
 map (`LinearMap.comp_neg_eq_neg_comp`), that multiplication by a scalar commutes with every linear
 endomorphism (`LinearMap.lsmul_comp_comm`), and that a composite `P ∘ L` is bijective exactly when
@@ -57,6 +58,18 @@ theorem lcomp_comp_lcomp_eq_id {R M N F : Type*} [CommSemiring R] [AddCommMonoid
     {p : F →ₗ[R] M} (hpi : p ∘ₗ i = .id) : lcomp R N i ∘ₗ lcomp R N p = .id := by
   ext x : 1
   simp [lcomp_apply', comp_assoc, hpi]
+
+/-- The powers of precomposition by an endomorphism `T` are the precompositions by the powers
+of `T`. -/
+theorem lcomp_pow {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (S D : Type*)
+    [Semiring S] [AddCommMonoid D] [Module R D] [Module S D] [SMulCommClass R S D]
+    (T : Module.End R M) (n : ℕ) : lcomp S D T ^ n = lcomp S D (T ^ n) := by
+  induction n with
+  | zero => ext; simp
+  | succ n ih =>
+    rw [pow_succ, ih, pow_succ']
+    ext
+    simp
 
 /-- Commuting squares `f' ∘ e₁ = e₂ ∘ f` and `g' ∘ e₁' = e₂' ∘ g` of linear maps give the
 commuting square `(f' × g') ∘ (e₁ × e₁') = (e₂ × e₂') ∘ (f × g)` of their products. -/
