@@ -29,6 +29,10 @@ bounds in two cases:
   condition): then `E exp (t S) ≤ ∏ i ∈ s, (1 + q i (e^t - 1))` for every `t ≥ 0`, so `S` has the
   upper bound with parameter `∑ q i`.
 
+Under a finite measure, the two predicates give the hypotheses of the tail bounds
+`TauCeti.Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le` and
+`TauCeti.Probability.measureReal_le_le_rpow_mul_exp_of_mgf_le`.
+
 ## Main definitions
 
 * `TauCeti.Probability.HasPoissonUpperMGF`: the upper Poisson moment bound.
@@ -36,8 +40,9 @@ bounds in two cases:
 
 ## Main statements
 
-* `ProbabilityTheory.mgf_le_one_add_integral_mul_of_mem_Icc`: for `X` with values in `[0, 1]`
-  under a probability measure, `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`.
+* `TauCeti.Probability.mgf_le_one_add_integral_mul_of_mem_Icc`: for `X` with values in `[0, 1]`
+  under a measure of total mass at most `1`, `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real
+  `t`.
 * `ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc`: the bound for independent sums.
 * `TauCeti.Probability.mgf_sum_le_prod_of_cylinder`: the bound under the Panconesi-Srinivasan
   condition.
@@ -60,17 +65,21 @@ open MeasureTheory ProbabilityTheory Real
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- For a variable `X` with values in `[0, 1]` almost surely under a probability measure, the
-moment generating function is at most that of a Bernoulli variable with the same mean:
-`E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`. No measurability is assumed: if `X` is
+namespace TauCeti.Probability
+
+/-- For a variable `X` with values in `[0, 1]` almost surely under a measure of total mass at
+most `1`, the moment generating function is at most that of a Bernoulli variable with the same
+mean: `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`. No measurability is assumed: if `X` is
 not almost everywhere measurable, then both `E X` and `E exp (t X)` for `t ≠ 0` are `0`. -/
-theorem ProbabilityTheory.mgf_le_one_add_integral_mul_of_mem_Icc [IsProbabilityMeasure μ]
+theorem mgf_le_one_add_integral_mul_of_mem_Icc (hμ : μ Set.univ ≤ 1)
     {X : Ω → ℝ} (h01 : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
     mgf X μ t ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
   by_cases hX : AEMeasurable X μ
   swap
   · rcases eq_or_ne t 0 with rfl | ht
-    · simp
+    · simpa [mgf_zero'] using hreal
     rw [mgf_undef fun h ↦ hX (aemeasurable_of_aemeasurable_exp_mul ht h.aemeasurable),
       integral_undef fun h ↦ hX h.aemeasurable]
     simp
@@ -81,11 +90,10 @@ theorem ProbabilityTheory.mgf_le_one_add_integral_mul_of_mem_Icc [IsProbabilityM
         rw [mgf]
         exact integral_mono_ae (integrable_exp_mul_of_mem_Icc hX h01) hint'
           (h01.mono fun ω hω ↦ by linarith [exp_mul_le_one_sub_mul hω t])
-    _ = 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
-        rw [integral_add (integrable_const 1) (hint.mul_const _), integral_mul_const]
-        simp
-
-namespace TauCeti.Probability
+    _ ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
+        rw [integral_add (integrable_const 1) (hint.mul_const _), integral_mul_const,
+          integral_const, smul_eq_mul, mul_one]
+        linarith
 
 /-- `S` has the upper Poisson moment bound with parameter `m` under `μ`: for every `t ≥ 0`,
 `exp (t S)` is integrable and `E exp (t S) ≤ exp (m (e^t - 1))`, the moment generating function
@@ -113,6 +121,26 @@ theorem hasPoissonLowerMGF_iff :
     HasPoissonLowerMGF S m μ ↔ ∀ t : ℝ, t ≤ 0 →
       Integrable (fun ω ↦ exp (t * S ω)) μ ∧ mgf S μ t ≤ exp (m * (exp t - 1)) :=
   Iff.rfl
+
+/-- The upper Poisson moment bound gives the integrability of `exp (t S)` at each `t ≥ 0`. -/
+theorem HasPoissonUpperMGF.integrable_exp_mul (h : HasPoissonUpperMGF S m μ) {t : ℝ}
+    (ht : 0 ≤ t) : Integrable (fun ω ↦ exp (t * S ω)) μ :=
+  (hasPoissonUpperMGF_iff.1 h t ht).1
+
+/-- The upper Poisson moment bound gives `E exp (t S) ≤ exp (m (e^t - 1))` at each `t ≥ 0`. -/
+theorem HasPoissonUpperMGF.mgf_le (h : HasPoissonUpperMGF S m μ) {t : ℝ} (ht : 0 ≤ t) :
+    mgf S μ t ≤ exp (m * (exp t - 1)) :=
+  (hasPoissonUpperMGF_iff.1 h t ht).2
+
+/-- The lower Poisson moment bound gives the integrability of `exp (t S)` at each `t ≤ 0`. -/
+theorem HasPoissonLowerMGF.integrable_exp_mul (h : HasPoissonLowerMGF S m μ) {t : ℝ}
+    (ht : t ≤ 0) : Integrable (fun ω ↦ exp (t * S ω)) μ :=
+  (hasPoissonLowerMGF_iff.1 h t ht).1
+
+/-- The lower Poisson moment bound gives `E exp (t S) ≤ exp (m (e^t - 1))` at each `t ≤ 0`. -/
+theorem HasPoissonLowerMGF.mgf_le (h : HasPoissonLowerMGF S m μ) {t : ℝ} (ht : t ≤ 0) :
+    mgf S μ t ≤ exp (m * (exp t - 1)) :=
+  (hasPoissonLowerMGF_iff.1 h t ht).2
 
 /-- The upper Poisson moment bound with parameter `m` implies it with every parameter `m' ≥ m`. -/
 theorem HasPoissonUpperMGF.mono (h : HasPoissonUpperMGF S m μ) (hm : m ≤ m') :
@@ -152,7 +180,7 @@ theorem ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc {ι : Type*} {X :
     h_indep.integrable_exp_mul_fun_sum fun i hi ↦ integrable_exp_mul_of_mem_Icc (hX i hi) (h01 i hi)
   -- The bound for one factor, `E exp (t X i) ≤ 1 + p i (e^t - 1)`.
   have hone (t : ℝ) (i : ι) (hi : i ∈ s) :=
-    mgf_le_one_add_integral_mul_of_mem_Icc (h01 i hi) t
+    mgf_le_one_add_integral_mul_of_mem_Icc prob_le_one (h01 i hi) t
   have hexp (t : ℝ) : mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ t ≤
       exp ((∑ i ∈ s, ∫ ω, X i ω ∂μ) * (exp t - 1)) := by
     rw [Finset.sum_mul]
