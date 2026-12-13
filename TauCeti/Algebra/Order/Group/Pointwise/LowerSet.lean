@@ -168,6 +168,13 @@ theorem mapLowerSet_apply (f : α →*o β) (s : LowerSet α) :
     f.mapLowerSet s = lowerClosure (f '' s) :=
   (rfl)
 
+/-- An element `b` is in the extension of `s` along `f` if and only if `b ≤ f a` for an `a ∈ s`. -/
+@[to_additive (attr := simp) /-- An element `b` is in the extension of `s` along `f` if and only
+if `b ≤ f a` for an `a ∈ s`. -/]
+theorem mem_mapLowerSet {f : α →*o β} {s : LowerSet α} {b : β} :
+    b ∈ f.mapLowerSet s ↔ ∃ a ∈ s, b ≤ f a := by
+  simp only [mapLowerSet_apply, mem_lowerClosure, Set.exists_mem_image, SetLike.mem_coe]
+
 /-- The extension of the cut `M⁺ = lowerClosure M` along `f` is the cut `(f '' M)⁺`. -/
 @[to_additive (attr := simp) /-- The extension of the cut `M⁺ = lowerClosure M` along `f` is the
 cut `(f '' M)⁺`. -/]
