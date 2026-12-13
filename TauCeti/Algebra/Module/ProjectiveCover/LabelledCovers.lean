@@ -254,11 +254,7 @@ theorem exists_range_not_le {M : Type v} [AddCommGroup M] [Module R M]
   obtain ⟨x, hx⟩ := SetLike.exists_notMem_of_ne_top N hN
   let U := Submodule.span R {x}
   have hu : N.comap U.subtype ≠ ⊤ := by
-    intro h
-    have hxU : (⟨x, Submodule.mem_span_singleton_self x⟩ : U) ∈ N.comap U.subtype :=
-      h.symm ▸ Submodule.mem_top
-    apply hx
-    simpa only [Submodule.mem_comap, Submodule.subtype_apply] using hxU
+    rwa [ne_eq, Submodule.comap_subtype_eq_top, Submodule.span_singleton_le_iff_mem]
   obtain ⟨K, hK, hNK⟩ := (eq_top_or_exists_le_coatom _).resolve_left hu
   have := isSimpleModule_iff_isCoatom.mpr hK
   obtain ⟨i, ⟨a⟩⟩ := D.complete (ModuleCat.of R (U ⧸ K))
