@@ -160,7 +160,7 @@ private theorem sin_eq_one_sub_exp (w : ℂ) :
     Complex.sin w = ((1 - cexp (-(I * w))) - (1 - cexp (-(-I * w)))) / (2 * I) := by
   have h2 : Complex.sin w = (cexp (-w * I) - cexp (w * I)) * I / 2 := by
     linear_combination Complex.two_sin w / 2
-  rw [h2, show -(I * w) = -w * I by ring, show -(-I * w) = w * I by ring]
+  rw [h2, neg_mul I w, neg_neg, mul_comm I w, ← neg_mul w I]
   generalize cexp (-w * I) = A
   generalize cexp (w * I) = B
   field_simp
@@ -169,7 +169,7 @@ private theorem sin_eq_one_sub_exp (w : ℂ) :
 /-- `1 − cos w` through the `Ein` integrand `1 − e^{−u}` at `u = ±iw`. -/
 private theorem one_sub_cos_eq_one_sub_exp (w : ℂ) :
     1 - Complex.cos w = ((1 - cexp (-(I * w))) + (1 - cexp (-(-I * w)))) / 2 := by
-  rw [show -(I * w) = -w * I by ring, show -(-I * w) = w * I by ring]
+  rw [neg_mul I w, neg_neg, mul_comm I w, ← neg_mul w I]
   linear_combination -Complex.two_cos w / 2
 
 /-- `sinh w` through the `Ein` integrand `1 − e^{−u}` at `u = ±w`. -/
@@ -183,16 +183,6 @@ private theorem cosh_sub_one_eq_one_sub_exp (w : ℂ) :
     Complex.cosh w - 1 = -((1 - cexp (-w)) + (1 - cexp (-(-w)))) / 2 := by
   rw [neg_neg]
   linear_combination Complex.two_cosh w / 2
-
-/-- A linear combination of two `Ein` integrands integrates to the same combination of values of
-`Ein`. -/
-private theorem integral_add_expIntegralEin (a b c d : ℂ) :
-    ∫ s in (0 : ℝ)..1, (c * ((1 - cexp (-(a * s))) / s) + d * ((1 - cexp (-(b * s))) / s)) =
-      c * expIntegralEin a + d * expIntegralEin b := by
-  rw [intervalIntegral.integral_add ((intervalIntegrable_one_sub_exp_neg_mul_div a).const_mul c)
-    ((intervalIntegrable_one_sub_exp_neg_mul_div b).const_mul d),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, expIntegralEin_def,
-    expIntegralEin_def]
 
 /-- `Si(z) = (Ein(iz) − Ein(−iz))/(2i)`. -/
 theorem sinIntegral_eq_expIntegralEin (z : ℂ) :
@@ -248,22 +238,6 @@ theorem sinhIntegral_eq_neg_I_mul_sinIntegral (z : ℂ) :
   ring
 
 /-! ### Derivatives -/
-
-/-- `Ein(cz)` has derivative `(1 − e^{−cz})/z` at `z ≠ 0`. -/
-private theorem hasDerivAt_expIntegralEin_mul (c : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    HasDerivAt (fun z ↦ expIntegralEin (c * z)) ((1 - cexp (-(c * z))) / z) z := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simpa using hasDerivAt_const z (expIntegralEin 0)
-  refine ((hasDerivAt_expIntegralEin (mul_ne_zero hc hz)).comp z
-    (hasDerivAt_const_mul c)).congr_deriv ?_
-  field_simp
-
-/-- `Ein(cz)` has derivative `c` at `0`. -/
-private theorem hasDerivAt_expIntegralEin_mul_zero (c : ℂ) :
-    HasDerivAt (fun z ↦ expIntegralEin (c * z)) c 0 := by
-  have h := hasDerivAt_expIntegralEin_zero
-  rw [← mul_zero c] at h
-  exact (h.comp (0 : ℂ) (hasDerivAt_const_mul c)).congr_deriv (one_mul c)
 
 /-- `Si′(z) = sin z / z` for `z ≠ 0`. -/
 theorem hasDerivAt_sinIntegral {z : ℂ} (hz : z ≠ 0) :
