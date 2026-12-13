@@ -32,7 +32,8 @@ probabilities `(ν i).real (Ioi t)`.
 ## References
 
 * P. Y. Mteza, *Bounds for the reliability of binary coherent systems*, MSc dissertation,
-  University of the Witwatersrand, 2013, http://hdl.handle.net/10539/13430.
+  University of the Witwatersrand, 2013, http://hdl.handle.net/10539/13430:
+  Section 2.9.
 -/
 
 public section

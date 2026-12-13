@@ -43,8 +43,9 @@ system works with probability `reliability W p`.
 ## References
 
 * P. Y. Mteza, *Bounds for the reliability of binary coherent systems*, MSc dissertation,
-  University of the Witwatersrand, 2013, http://hdl.handle.net/10539/13430.
-* J. Brown, L. Mol, *The shape of node reliability*, arXiv:1703.10573v1.
+  University of the Witwatersrand, 2013, http://hdl.handle.net/10539/13430:
+  Section 2.3 Lemma 1, Section 2.10.2 Corollary 2.
+* J. Brown, L. Mol, *The shape of node reliability*, arXiv:1703.10573v1, Section 1, p. 2.
 -/
 
 public section
@@ -64,6 +65,17 @@ def IsCoherent [DecidableEq ι] (W : Finset (Finset ι)) : Prop :=
 full set works. Components need not be relevant. -/
 def IsMonotoneSystem [Fintype ι] (W : Finset (Finset ι)) : Prop :=
   IsUpperSet (W : Set (Finset ι)) ∧ ∅ ∉ W ∧ Finset.univ ∈ W
+
+/-- Unfolding lemma for `IsCoherent`. -/
+theorem isCoherent_iff [DecidableEq ι] {W : Finset (Finset ι)} :
+    IsCoherent W ↔
+      IsUpperSet (W : Set (Finset ι)) ∧ ∀ i, ∃ s, i ∉ s ∧ s ∉ W ∧ insert i s ∈ W :=
+  (Iff.rfl)
+
+/-- Unfolding lemma for `IsMonotoneSystem`. -/
+theorem isMonotoneSystem_iff [Fintype ι] {W : Finset (Finset ι)} :
+    IsMonotoneSystem W ↔ IsUpperSet (W : Set (Finset ι)) ∧ ∅ ∉ W ∧ Finset.univ ∈ W :=
+  (Iff.rfl)
 
 /-- The family of working sets of a coherent system is closed upwards. -/
 theorem IsCoherent.isUpperSet [DecidableEq ι] {W : Finset (Finset ι)} (hW : IsCoherent W) :
@@ -156,10 +168,9 @@ private theorem sum_offWeight_notMem_eq {W : Finset (Finset ι)}
   · obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 hs
     exact Finset.mem_filter.2 ⟨mem_coe.1 (hW (Finset.subset_insert i u)
       (mem_coe.2 (Finset.mem_filter.1 hu).1)), Finset.mem_insert_self i u⟩
-  · rw [Finset.sum_image fun s hs u hu hsu ↦ ?_]
-    · exact Finset.sum_congr rfl fun s _ ↦ (offWeight_insert p i s).symm
-    · rw [← Finset.erase_insert (Finset.mem_filter.1 hs).2, hsu,
-        Finset.erase_insert (Finset.mem_filter.1 hu).2]
+  · rw [Finset.sum_image (s := W.filter (i ∉ ·)) (g := insert i) fun s hs u hu ↦
+      Finset.insert_erase_invOn.2.injOn (Finset.mem_filter.1 hs).2 (Finset.mem_filter.1 hu).2]
+    exact Finset.sum_congr rfl fun s _ ↦ (offWeight_insert p i s).symm
 
 /-- For a system closed upwards, setting coordinate `i` to `1` does not decrease the reliability
 function, when the other coordinates lie in `[0, 1]`. -/
@@ -222,7 +233,7 @@ theorem reliability_update_zero_lt_one {W : Finset (Finset ι)} (hW : IsCoherent
   · intro h
     obtain ⟨v, hv, hvu⟩ := Finset.mem_image.1 h
     obtain ⟨hvW, hiv⟩ := Finset.mem_filter.1 hv
-    rw [← Finset.erase_insert hiv, hvu, Finset.erase_insert hiu] at hvW
+    rw [Finset.insert_erase_invOn.2.injOn hiv hiu hvu] at hvW
     exact huW hvW
   · refine Finset.prod_pos fun j hj ↦ ?_
     have := hp j (Finset.ne_of_mem_erase hj)
