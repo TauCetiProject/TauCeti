@@ -16,7 +16,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.AddChar
 
 Let `γ` be a rational matrix, `u` a finite adelic Bessel element with the same simple-root sum,
 and let `k` have the same reduction as `h⁻¹ u h` at level `M`. At each embedding `φ` of a CM type,
-rescale `γ` by the level dilation with parameter `φ(Mδ)/(2πi)` (`TauCeti.levelScale`), where `δ⁻¹`
+rescale `γ` by the level dilation with parameter `φ(Mδ)/(2πi)` (`RingHom.levelScale`), where `δ⁻¹`
 lies in the inverse different. The product of the phases `ψ(σ)` of the simple-root sums of these
 rescaled matrices is `ψ_f(σ(k)/(Mδ))`, the conjugate of `ψ_f(-σ(k)/(Mδ))`
 (`TauCeti.prod_besselAddChar_eq_finiteAdeleAddChar_of_conj_congruent`). Because of the inverse
@@ -41,9 +41,7 @@ public section
 open Complex Matrix NumberField IsDedekindDomain.FiniteAdeleRing
 open scoped ComplexConjugate NumberField.AdeleRing nonZeroDivisors
 
-namespace TauCeti
-
-open GlobalNumberFields
+namespace RingHom
 
 /-- The unit `φ(x)/(2πi)` of `ℂ`, the parameter of the archimedean level dilation at `φ`. -/
 noncomputable def levelScale {E : Type*} [Field E] (φ : E →+* ℂ) (x : Eˣ) : ℂˣ :=
@@ -53,6 +51,12 @@ noncomputable def levelScale {E : Type*} [Field E] (φ : E →+* ℂ) (x : Eˣ) 
 theorem coe_levelScale {E : Type*} [Field E] (φ : E →+* ℂ) (x : Eˣ) :
     (levelScale φ x : ℂ) = φ x / (2 * Real.pi * I) := by
   simp [levelScale]
+
+end RingHom
+
+namespace TauCeti
+
+open GlobalNumberFields
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ} {κ : Type*} [Fintype κ]
   [DecidableEq κ]
@@ -94,10 +98,10 @@ theorem prod_besselAddChar_eq_finiteAdeleAddChar_of_conj_congruent
     (hcong : k⁻¹ * (h⁻¹ * u * h) ∈ besselCongruenceSubgroup ϱ T'
       (integralAdeles (𝓞 E) E).toSubring (unitEmbedding (𝓞 E) E M)) :
     ∏ φ ∈ (Φ : Set (E →+* ℂ)).toFinite.toFinset, besselAddChar (∑ a : Fin ϱ,
-      ((((levelDilation ϱ (κ ⊕ Unit) (levelScale φ (M * δ)))⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
+      ((((levelDilation ϱ (κ ⊕ Unit) (φ.levelScale (M * δ)))⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
         ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E).map φ *
-        levelDilation ϱ (κ ⊕ Unit) (levelScale φ (M * δ)))
+        levelDilation ϱ (κ ⊕ Unit) (φ.levelScale (M * δ)))
         (besselFrame a.castSucc) (besselFrame a.succ)) =
       finiteAdeleAddChar E (algebraMap E _ (↑(M * δ)⁻¹ : E) * besselSimpleRootSum k) := by
   have hfin := finiteAdeleAddChar_besselSimpleRootSum_eq_of_conj_congruent hu hk hh hcong hδ
@@ -105,9 +109,9 @@ theorem prod_besselAddChar_eq_finiteAdeleAddChar_of_conj_congruent
       algebraMap E _ (↑δ⁻¹ : E) * (↑(unitEmbedding (𝓞 E) E M)⁻¹ : 𝔸ᶠ[E]) := by
     rw [← map_inv, unitEmbedding_apply]
     simp [mul_comm]
-  have hphase (φ : E →+* ℂ) : (↑(levelScale φ (M * δ))⁻¹ : ℂ) * φ (besselSimpleRootSum γ) =
+  have hphase (φ : E →+* ℂ) : (↑(φ.levelScale (M * δ))⁻¹ : ℂ) * φ (besselSimpleRootSum γ) =
       2 * Real.pi * I * φ (↑(M * δ)⁻¹ * besselSimpleRootSum γ) := by
-    simp only [Units.val_inv_eq_inv_val, coe_levelScale, Units.val_mul, map_mul, map_inv₀,
+    simp only [Units.val_inv_eq_inv_val, RingHom.coe_levelScale, Units.val_mul, map_mul, map_inv₀,
       div_eq_mul_inv, mul_inv, inv_inv]
     ring
   simp only [sum_inv_levelDilation_mul_mul_apply_besselFrame, hphase, besselAddChar_apply]
