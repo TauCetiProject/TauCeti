@@ -167,7 +167,7 @@ theorem standardFlat_inter_closedBall_nonempty_iff (y : {i : Fin d // k ≤ i.va
     exact le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
   · intro hy
     refine ⟨WithLp.toLp 2 fun j ↦ if hj : k ≤ j.val then y ⟨j, hj⟩ else 0,
-      mem_standardFlat.2 fun i ↦ dite_eq_left i.property,
+      mem_standardFlat.2 fun i ↦ by rw [WithLp.ofLp_toLp, dite_eq_left i.property],
       mem_closedBall_zero_iff.2 (le_trans (le_of_eq ?_) hy)⟩
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.real_norm_sq_eq,
       EuclideanSpace.real_norm_sq_eq, ← hsplit]
