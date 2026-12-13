@@ -10,6 +10,7 @@ public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import TauCeti.Analysis.Calculus.FDeriv.Uncurry
 public import TauCeti.Analysis.ODE.Gronwall.TwoSided
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Averaging through a bounded corrector
@@ -23,9 +24,9 @@ equation whose residual is `O(ε)` when `U` and `DU` are bounded. If `x` and `z`
 point, or within `O(ε)` of each other, Grönwall's inequality then keeps `x` within `O(ε)` of `z`
 on every bounded time interval. No periodicity is involved: for a periodic field, the corrector is
 the primitive of the oscillatory part `f τ x - F x` with `F` the period mean, but any bounded
-corrector, for instance one for an almost periodic field, gives the same estimate. The corrected
-trajectory is not inverted, so no invertibility of the near-identity map `x ↦ x + ε • U τ x` is
-needed.
+corrector gives the same estimate, such as the bounded primitive of `sin τ + sin (√2 * τ)`
+treated below. The corrected trajectory is not inverted, so no invertibility of the near-identity
+map `x ↦ x + ε • U τ x` is needed.
 
 ## Main definitions
 
@@ -247,11 +248,6 @@ theorem norm_sub_le_mul_of_corrector {f U : ℝ → E → E} {F : E → E}
     _ = ε * (K + (L * K + J * M) * H * exp (L * H)) := by ring
 
 /-! ### A field without a common period -/
-
-/-- Two values of the cosine differ by at most `2`. -/
-private theorem abs_cos_sub_cos_le_two (a b : ℝ) : |cos a - cos b| ≤ 2 :=
-  abs_le.2
-    ⟨by linarith [neg_one_le_cos a, cos_le_one b], by linarith [cos_le_one a, neg_one_le_cos b]⟩
 
 /-- The phase-shifted primitive `cos α - cos (α + τ) + (cos (√2 * α) - cos (√2 * (α + τ))) / √2`
 of `sin (α + τ) + sin (√2 * (α + τ))` is bounded by `2 + √2`, uniformly in the phase `α`. -/
