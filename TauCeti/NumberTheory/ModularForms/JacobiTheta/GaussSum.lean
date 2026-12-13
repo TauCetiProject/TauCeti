@@ -209,8 +209,9 @@ private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) (Y : ℝ) :
   rcases le_or_gt Y 0 with hY | hY
   · have h1 : (I / Y).im ≤ 0 := by simpa using hY
     have h4 : (I / (4 * Y)).im ≤ 0 := by
-      rw [← ofReal_ofNat, ← ofReal_mul, div_ofReal_im, I_im, one_div, inv_nonpos]
-      exact mul_nonpos_of_nonneg_of_nonpos (by norm_num) hY
+      have h4Y : 4 * Y ≤ 0 := by linarith
+      -- Keep the real denominator intact so the sign of its inverse reduces to `h4Y`.
+      simpa [← ofReal_ofNat, ← ofReal_mul, -mul_inv_rev] using h4Y
     have hshift : (1 / (2 * (N : ℂ))).im = 0 := by simp
     have hτ : (1 / (2 * (N : ℂ)) + I / (4 * Y)).im ≤ 0 := by
       simpa only [add_im, hshift, zero_add] using h4

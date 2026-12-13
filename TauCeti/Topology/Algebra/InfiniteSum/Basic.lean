@@ -242,11 +242,14 @@ theorem IsUnit.hasSum_mul_right_iff {ι R : Type*} [Semiring R] [TopologicalSpac
     [ContinuousConstSMul Rᵐᵒᵖ R] {L : SummationFilter ι} {f : ι → R} {a c : R} (hc : IsUnit c) :
     HasSum (fun i ↦ f i * c) (a * c) L ↔ HasSum f a L := by
   obtain ⟨u, rfl⟩ := hc
-  have hinv : LeftInverse (fun x ↦ x * (↑u⁻¹ : R)) (AddMonoidHom.mulRight (u : R)) :=
-    fun x ↦ u.mul_inv_cancel_right x
-  have he := hinv.isEmbedding (continuous_const_smul (MulOpposite.op (↑u⁻¹ : R)))
-    (continuous_const_smul (MulOpposite.op (u : R)))
-  exact he.isInducing.hasSum_iff f a
+  have hcont (r : R) : Continuous (AddMonoidHom.mulRight r) := by
+    rw [AddMonoidHom.coe_mulRight, ← funext (op_smul_eq_mul r)]
+    exact continuous_const_smul (MulOpposite.op r)
+  have hinv : LeftInverse (AddMonoidHom.mulRight (↑u⁻¹ : R)) (AddMonoidHom.mulRight (u : R)) := by
+    intro x
+    simpa only [AddMonoidHom.mulRight_apply] using u.mul_inv_cancel_right x
+  have he := hinv.isEmbedding (hcont _) (hcont _)
+  simpa only [AddMonoidHom.coe_mulRight, Function.comp_def] using he.isInducing.hasSum_iff f a
 
 /-- Inseparable points have the same neighbourhoods, so a family has `L`-product `a` if and only if
 it has `L`-product `b` whenever `a` and `b` are inseparable. -/
