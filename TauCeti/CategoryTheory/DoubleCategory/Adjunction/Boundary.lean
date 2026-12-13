@@ -420,6 +420,13 @@ theorem appendRight_eq
     ((leftAdjointDoubleCategory.mateCellEquiv B).apply_symm_apply β)
     (rightAdjointDoubleCategory.verticalEvaluation_map_τr τ)
 
+private theorem horizontalEvaluation_map_mk {a b : B} {p q : Path a b}
+    (σ : (⟨p⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨q⟩) :
+    ((rightAdjointDoubleCategory.horizontalEvaluation B a b).map σ : p.eval ⟶ q.eval) =
+      (λ_ p.eval).inv ≫ σ.cell ≫ (ρ_ q.eval).hom :=
+  (rightAdjointDoubleCategory.horizontalEvaluation_map σ).trans
+    (rightAdjointDoubleCategory.horizontalCellEquiv_apply p q σ.cell)
+
 /-- Changing the top path of a right-adjoint square precomposes by the inverse horizontal
 evaluation whiskered on the left by the evaluated left right-adjoint. -/
 @[simp]
@@ -428,11 +435,8 @@ theorem changeTop_eq (e : (rightAdjointDoubleCategory B).HorizontalIso p p')
     (rightAdjointDoubleCategory B).changeTop e β =
       l.evalAdjunction.r ◁ (rightAdjointDoubleCategory.horizontalEvaluation B a b).map e.inv ≫
         β := by
-  rw [changeTop_eq_prependTop, prependTop_eq,
-    rightAdjointDoubleCategory.horizontalEvaluation_map,
-    rightAdjointDoubleCategory.horizontalCellEquiv_apply]
-  -- Reduce the `HorizontalGlobular.edge` projection on `⟨_⟩`.
-  rfl
+  rw [changeTop_eq_prependTop, prependTop_eq]
+  exact congrArg (fun σ ↦ l.evalAdjunction.r ◁ σ ≫ β) (horizontalEvaluation_map_mk e.inv).symm
 
 /-- Changing the bottom path of a right-adjoint square postcomposes by the forward horizontal
 evaluation whiskered on the right by the evaluated right right-adjoint. -/
@@ -442,11 +446,8 @@ theorem changeBottom_eq (e : (rightAdjointDoubleCategory B).HorizontalIso q q')
     (rightAdjointDoubleCategory B).changeBottom e β =
       β ≫
         (rightAdjointDoubleCategory.horizontalEvaluation B c d).map e.hom ▷ r.evalAdjunction.r := by
-  rw [changeBottom_eq_appendBottom, appendBottom_eq,
-    rightAdjointDoubleCategory.horizontalEvaluation_map,
-    rightAdjointDoubleCategory.horizontalCellEquiv_apply]
-  -- Reduce the `HorizontalGlobular.edge` projection on `⟨_⟩`.
-  rfl
+  rw [changeBottom_eq_appendBottom, appendBottom_eq]
+  exact congrArg (fun σ ↦ β ≫ σ ▷ r.evalAdjunction.r) (horizontalEvaluation_map_mk e.hom).symm
 
 /-- Changing the left adjunction path of a right-adjoint square precomposes by the right
 component of the inverse conjugate comparison. -/
@@ -565,11 +566,10 @@ theorem cellEquiv_mates_inv_map_changeTop
         ((matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).changeTop e β)) =
       (rightAdjointDoubleCategory.horizontalEvaluation B a b).map e.inv ▷ r.evalAdjunction.l ≫
         cellEquiv p q l r ((matesDoubleIso B).inv.map β) := by
-  rw [changeTop_eq_prependTop, cellEquiv_mates_inv_map_prependTop,
-    rightAdjointDoubleCategory.horizontalEvaluation_map,
-    rightAdjointDoubleCategory.horizontalCellEquiv_apply]
-  -- Reduce the `HorizontalGlobular.edge` projection on `⟨_⟩`.
-  rfl
+  rw [changeTop_eq_prependTop, cellEquiv_mates_inv_map_prependTop]
+  exact congrArg
+    (fun σ ↦ σ ▷ r.evalAdjunction.l ≫ cellEquiv p q l r ((matesDoubleIso B).inv.map β))
+    (horizontalEvaluation_map_mk e.inv).symm
 
 /-- The inverse mates functor commutes with changing the bottom path of a right-adjoint square. -/
 theorem cellEquiv_mates_inv_map_changeBottom
@@ -579,11 +579,10 @@ theorem cellEquiv_mates_inv_map_changeBottom
         ((matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).changeBottom e β)) =
       cellEquiv p q l r ((matesDoubleIso B).inv.map β) ≫
         l.evalAdjunction.l ◁ (rightAdjointDoubleCategory.horizontalEvaluation B c d).map e.hom := by
-  rw [changeBottom_eq_appendBottom, cellEquiv_mates_inv_map_appendBottom,
-    rightAdjointDoubleCategory.horizontalEvaluation_map,
-    rightAdjointDoubleCategory.horizontalCellEquiv_apply]
-  -- Reduce the `HorizontalGlobular.edge` projection on `⟨_⟩`.
-  rfl
+  rw [changeBottom_eq_appendBottom, cellEquiv_mates_inv_map_appendBottom]
+  exact congrArg
+    (fun σ ↦ cellEquiv p q l r ((matesDoubleIso B).inv.map β) ≫ l.evalAdjunction.l ◁ σ)
+    (horizontalEvaluation_map_mk e.hom).symm
 
 /-- The inverse mates functor commutes with changing the left adjunction path of a right-adjoint
 square, postcomposing by the inverse-conjugate left component. -/

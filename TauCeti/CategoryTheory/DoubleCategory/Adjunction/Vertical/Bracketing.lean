@@ -49,6 +49,22 @@ namespace TauCeti.Bicategory
 
 open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
+private theorem map_hom_unop_of_mapIso_eq_symm_op {C D : Type*} [Category* C] [Category* D]
+    {F : C ⥤ Dᵒᵖ} {X Y : C} {α : X ≅ Y} {e : (F.obj X).unop ≅ (F.obj Y).unop}
+    (h : F.mapIso α = e.symm.op) :
+    (F.map α.hom).unop = e.inv := by
+  have he := congrArg (fun i ↦ i.hom.unop) h
+  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
+  exact he
+
+private theorem map_inv_unop_of_mapIso_eq_symm_op {C D : Type*} [Category* C] [Category* D]
+    {F : C ⥤ Dᵒᵖ} {X Y : C} {α : X ≅ Y} {e : (F.obj X).unop ≅ (F.obj Y).unop}
+    (h : F.mapIso α = e.symm.op) :
+    (F.map α.inv).unop = e.hom := by
+  have he := congrArg (fun i ↦ i.inv.unop) h
+  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
+  exact he
+
 namespace leftAdjointDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
@@ -84,20 +100,16 @@ private theorem verticalEvaluation_rebracketVerticalIso_hom
     ((verticalEvaluation B
       ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).map
         (rebracketVerticalIso h).hom).unop =
-      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv := by
-  have he := congrArg (fun e ↦ e.hom.unop) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
-  exact he
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv :=
+  map_hom_unop_of_mapIso_eq_symm_op (verticalEvaluation_rebracketVerticalIso h)
 
 private theorem verticalEvaluation_rebracketVerticalIso_inv
     (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
     ((verticalEvaluation B
       ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).map
         (rebracketVerticalIso h).inv).unop =
-      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom := by
-  have he := congrArg (fun e ↦ e.inv.unop) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
-  exact he
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom :=
+  map_inv_unop_of_mapIso_eq_symm_op (verticalEvaluation_rebracketVerticalIso h)
 
 private theorem verticalCellEquiv_rebracketVerticalIso_inv_cell
     (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
@@ -479,20 +491,16 @@ private theorem verticalEvaluation_rebracketVerticalIso_hom
     ((verticalEvaluation B
       ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).map
         (rebracketVerticalIso h).hom).unop =
-      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv := by
-  have he := congrArg (fun e ↦ e.hom.unop) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
-  exact he
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv :=
+  map_hom_unop_of_mapIso_eq_symm_op (verticalEvaluation_rebracketVerticalIso h)
 
 private theorem verticalEvaluation_rebracketVerticalIso_inv
     (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
     ((verticalEvaluation B
       ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).map
         (rebracketVerticalIso h).inv).unop =
-      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom := by
-  have he := congrArg (fun e ↦ e.inv.unop) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
-  exact he
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom :=
+  map_inv_unop_of_mapIso_eq_symm_op (verticalEvaluation_rebracketVerticalIso h)
 
 private theorem verticalCellEquiv_rebracketVerticalIso_inv_cell
     (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
