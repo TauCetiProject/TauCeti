@@ -65,7 +65,8 @@ and its companions in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness
 applied to the identity `w ↦ 0 + 1 w` on the free ends of the receiving pair of pants
 (`plumbedPerturbation_zero_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem`) and to
 the plumbing maps on the inputs of the inserted one
-(`plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem`).
+(`plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem`), both
+in the namespace `TauCeti.Floer`.
 
 ## References
 
