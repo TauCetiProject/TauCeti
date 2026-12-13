@@ -182,7 +182,8 @@ Laplacian `Δ_t = d_t^* d_t + d_t d_t^*` on the space `L²Ωᵏ(M)` of square-in
 compact resolvent, in every degree `k` and for every smooth function `f` and every real `t`. -/
 theorem hasCompactResolvent_wittenLaplacian [CompactSpace M] (hkl : k + l = m) :
     (wittenLaplacian o f t hkl).HasCompactResolvent :=
-  hasCompactResolvent_of_isLocallySobolevAt_two (neg_one_mem_resolventSet_wittenLaplacian o f t hkl)
+  hasCompactResolvent_of_isLocallySobolevAt_two
+    (neg_one_mem_continuousResolventSet_wittenLaplacian o f t hkl)
     (isLocallySobolevAt_two_testPairing_wittenLaplacian o f t hkl)
 
 /-- **The `L²` Witten-harmonic forms of a closed manifold form a finite-dimensional space.** On a

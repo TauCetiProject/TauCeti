@@ -113,7 +113,7 @@ test forms. -/
 private theorem exists_toDistribution_eq_testPairing_resolvent
     (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    {lambda : ℝ} (hT : lambda ∈ T.resolventSet)
+    {lambda : ℝ} (hT : lambda ∈ T.continuousResolventSet)
     (h2 : ∀ (u : T.domain) (x : M),
       BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x) :
     ∃ Ψ : L2Form 𝓘(ℝ, CoordinateSpace n) M k →L[ℝ] A.sobolevSpace 2,
@@ -142,7 +142,7 @@ bounded by a constant times `‖u‖ + ‖T u‖`. -/
 theorem exists_norm_ofMemSobolev_two_le_of_isLocallySobolevAt_two
     (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    {lambda : ℝ} (hT : lambda ∈ T.resolventSet)
+    {lambda : ℝ} (hT : lambda ∈ T.continuousResolventSet)
     (h2 : ∀ (u : T.domain) (x : M),
       BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x) :
     ∃ C : ℝ, ∀ u : T.domain,
@@ -167,7 +167,7 @@ Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth metric
 the space `L²Ωᵏ(M)` of square-integrable `k`-forms with a real point in its resolvent set, every
 element of whose domain is `H²` near every point, has compact resolvent. -/
 theorem hasCompactResolvent_of_isLocallySobolevAt_two [CompactSpace M]
-    {lambda : ℝ} (hT : lambda ∈ T.resolventSet)
+    {lambda : ℝ} (hT : lambda ∈ T.continuousResolventSet)
     (h2 : ∀ (u : T.domain) (x : M),
       BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)) x) :
     T.HasCompactResolvent := by
@@ -224,7 +224,8 @@ theorem exists_norm_ofMemSobolev_two_le
       ‖A.ofMemSobolev 2 (memSobolev_two_testPairing o A hkl u)‖ ≤
         C * (‖(u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))‖ + ‖hodgeLaplacian o hkl u‖) :=
   exists_norm_ofMemSobolev_two_le_of_isLocallySobolevAt_two A
-    (neg_one_mem_resolventSet_hodgeLaplacian o hkl) (isLocallySobolevAt_two_testPairing o hkl)
+    (neg_one_mem_continuousResolventSet_hodgeLaplacian o hkl)
+    (isLocallySobolevAt_two_testPairing o hkl)
 
 /-- **The Hodge Laplacian on `L²` forms has compact resolvent.** On a compact oriented Riemannian
 manifold without boundary, modelled on `ℝⁿ`, with a smooth metric, the self-adjoint Hodge
@@ -232,7 +233,8 @@ Laplacian `Δ = d d* + d* d` on the space `L²Ωᵏ⁺¹(M)` of square-integrabl
 `m = k + 2 + l`, has compact resolvent. -/
 theorem hasCompactResolvent_hodgeLaplacian [CompactSpace M] (hkl : k + 1 + 1 + l = m) :
     (hodgeLaplacian o hkl).HasCompactResolvent :=
-  hasCompactResolvent_of_isLocallySobolevAt_two (neg_one_mem_resolventSet_hodgeLaplacian o hkl)
+  hasCompactResolvent_of_isLocallySobolevAt_two
+    (neg_one_mem_continuousResolventSet_hodgeLaplacian o hkl)
     (isLocallySobolevAt_two_testPairing o hkl)
 
 /-- **The space of `L²` harmonic forms is finite-dimensional.** On a compact oriented Riemannian

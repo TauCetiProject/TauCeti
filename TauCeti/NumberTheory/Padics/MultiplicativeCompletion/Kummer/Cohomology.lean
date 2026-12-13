@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Compact
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Kummer.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Topology
 
 -- Compare the concrete finite-level maps underlying the canonical cohomology functors.
 import all TauCeti.FieldTheory.GaloisCohomology.Kummer.InverseLimit
@@ -40,7 +41,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Opposite TopRep
+open CategoryTheory Limits Opposite TopRep Topology Filter
 
 namespace TauCeti
 
@@ -102,14 +103,35 @@ theorem kummerH1CanonicalLimitEquiv_apply (m : ℕ)
 
 variable [Fact p.Prime]
 
+/-- The compact Tate comparison uses the categorical limit for the additive coefficient tower. -/
+private def compactTateH1CoeffLimitEquiv :
+    TopModuleCat.restrictScalarsInt.obj (continuousCohomology 1 (compactTateCoefficients p K))
+      ≃L[ℤ] continuousCohomology 1 (limit (kummerCoeffTower p K)) :=
+  let e := restrictScalarsIntIso (compactTateCoefficients p K) 1
+  let f := (ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
+    (compactTateCoeffLimitIso p K)
+  e.symm.toContinuousLinearEquiv.trans f.toContinuousLinearEquiv
+
+private theorem coeffMap_compactTateH1CoeffLimitEquiv (m : ℕ)
+    (x : continuousCohomology 1 (compactTateCoefficients p K)) :
+    ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 1
+        (compactTateH1CoeffLimitEquiv p K x) =
+      ContinuousCohomology.coeffMap (compactTateCoeffProj p K m) 1
+        ((restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm x) := by
+  -- Evaluating the composite coefficient map also unfolds the continuous comparison
+  -- into restriction of scalars followed by the map of the coefficient isomorphism.
+  exact congrArg (fun f ↦ f.hom ((restrictScalarsIntEquiv
+    (compactTateCoefficients p K) 1).symm x))
+      ((ContinuousCohomology.coeffMap_comp _ _ 1).symm.trans
+        (congrArg (fun f ↦ ContinuousCohomology.coeffMap f 1)
+          (compactTateCoeffLimitIso_hom_π p K m)))
+
 /-- Continuous `H¹` of the compact Tate representation is the limit of the finite-level
 Kummer cohomology groups. -/
 private def compactTateH1LimitAddEquiv (hp : IsUnit (p : K)) :
     continuousCohomology 1 (compactTateCoefficients p K) ≃+ kummerH1Limit p K :=
-  (restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm.trans
-    ((((ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
-      (compactTateCoeffLimitIso p K)).toContinuousLinearEquiv.toAddEquiv).trans
-        ((kummerH1CohomologyLimitEquiv p K hp).trans (kummerH1CanonicalLimitEquiv p K)))
+  (compactTateH1CoeffLimitEquiv p K).toAddEquiv.trans
+    ((kummerH1CohomologyLimitEquiv p K hp).trans (kummerH1CanonicalLimitEquiv p K))
 
 /-- The compact-coefficient comparison sends a class to its roots-of-unity projections. -/
 private theorem compactTateH1LimitAddEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
@@ -118,18 +140,12 @@ private theorem compactTateH1LimitAddEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
         (discreteH1Equiv _ _ ((compactTateH1LimitAddEquiv p K hp x).val m)) =
       ContinuousCohomology.coeffMap (compactTateCoeffProj p K m) 1
         ((restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm x) := by
-  -- Express the composite through its three named comparisons on the canonical carriers.
+  -- Expose the nested applications so the two limit-coordinate lemmas can rewrite them.
   change explicitH1AddEquivContinuousCohomology _ _
     (discreteH1Equiv _ _ ((kummerH1CanonicalLimitEquiv p K
-      (kummerH1CohomologyLimitEquiv p K hp
-        (ContinuousCohomology.coeffMap (compactTateCoeffLimitIso p K).hom 1
-          ((restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm x)))).val m)) = _
+      (kummerH1CohomologyLimitEquiv p K hp (compactTateH1CoeffLimitEquiv p K x))).val m)) = _
   rw [kummerH1CanonicalLimitEquiv_apply, kummerH1CohomologyLimitEquiv_apply]
-  exact congrArg (fun f ↦ f.hom ((restrictScalarsIntEquiv
-    (compactTateCoefficients p K) 1).symm x))
-      ((ContinuousCohomology.coeffMap_comp _ _ 1).symm.trans
-        (congrArg (fun f ↦ ContinuousCohomology.coeffMap f 1)
-          (compactTateCoeffLimitIso_hom_π p K m)))
+  exact coeffMap_compactTateH1CoeffLimitEquiv p K m x
 
 private theorem compactTateH1Proj_smul (m : ℕ) (a : ℤ_[p])
     (x : continuousCohomology 1 (compactTateCoefficients p K)) :
@@ -204,6 +220,75 @@ theorem compactTateH1LimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
       ContinuousCohomology.coeffMap (compactTateCoeffProj p K m) 1
         ((restrictScalarsIntEquiv (compactTateCoefficients p K) 1).symm x) :=
   compactTateH1LimitAddEquiv_apply p K hp m x
+
+private theorem compactTateH1CoeffLimitEquiv_coord (hp : IsUnit (p : K)) (m : ℕ)
+    (x : continuousCohomology 1 (compactTateCoefficients p K)) :
+    (explicitH1IsoContinuousCohomology _ _).hom ((compactTateH1LimitEquiv p K hp x).val m) =
+      ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 1
+        (compactTateH1CoeffLimitEquiv p K x) := by
+  rw [explicitH1IsoContinuousCohomology_hom_apply, compactTateH1LimitEquiv_apply,
+    coeffMap_compactTateH1CoeffLimitEquiv]
+
+private theorem continuous_compactTateH1LimitEquiv (hp : IsUnit (p : K)) :
+    Continuous (compactTateH1LimitEquiv p K hp) := by
+  refine continuous_induced_rng.2 (continuous_pi fun m ↦ ?_)
+  let e := (explicitH1IsoContinuousCohomology (AbsoluteGaloisGroup K)
+    (KummerCoeff K (p ^ m))).toContinuousLinearEquiv
+  apply e.toHomeomorph.isInducing.continuous_iff.2
+  let f := ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 1
+  refine (f.hom.continuous.comp (compactTateH1CoeffLimitEquiv p K).continuous).congr fun x ↦ ?_
+  exact (compactTateH1CoeffLimitEquiv_coord p K hp m x).symm
+
+private theorem continuous_compactTateH1LimitEquiv_symm (hp : IsUnit (p : K)) :
+    Continuous (compactTateH1LimitEquiv p K hp).symm := by
+  let e := compactTateH1LimitEquiv p K hp
+  let h := compactTateH1CoeffLimitEquiv p K
+  apply continuous_of_tendsto_nhds_zero e.symm
+  have ht : Tendsto (fun y ↦ h (e.symm y)) (𝓝 0) (𝓝 0) := by
+    have hb := ContinuousCohomology.hasBasis_nhds_zero_coeffMap_ker (kummerCoeffTower p K)
+      (continuous_kummerCoeffTower_action p K) (kummerCoeffTower_map_surjective hp) 1
+    apply hb.tendsto_right_iff.2
+    intro m _
+    have hm : Continuous (fun y : kummerH1Limit p K ↦ y.val m) :=
+      (continuous_apply m).comp continuous_subtypeVal
+    filter_upwards [hm.continuousAt.preimage_mem_nhds
+        (by exact (isOpen_discrete ({0} : Set (DiscreteH1 _ _))).mem_nhds rfl)] with y hy
+    have hcoord := compactTateH1CoeffLimitEquiv_coord p K hp m (e.symm y)
+    rw [e.apply_symm_apply, Set.mem_singleton_iff.mp (Set.mem_preimage.mp hy)] at hcoord
+    exact hcoord.symm.trans (_root_.map_zero (explicitH1IsoContinuousCohomology _ _).hom.hom)
+  have hs := h.symm.continuous.tendsto 0
+  rw [_root_.map_zero h.symm] at hs
+  exact (hs.comp ht).congr fun y ↦ h.symm_apply_apply (e.symm y)
+
+/-- Continuous cohomology of the compact Tate twist and the limit of the finite-level Kummer
+cohomology groups are continuously linearly equivalent. -/
+def compactTateH1LimitContinuousLinearEquiv (hp : IsUnit (p : K)) :
+    continuousCohomology 1 (compactTateCoefficients p K) ≃L[ℤ_[p]] kummerH1Limit p K where
+  toLinearEquiv := compactTateH1LimitEquiv p K hp
+  continuous_toFun := continuous_compactTateH1LimitEquiv p K hp
+  continuous_invFun := continuous_compactTateH1LimitEquiv_symm p K hp
+
+/-- The continuous comparison has the usual algebraic comparison as its underlying map. -/
+@[simp]
+theorem compactTateH1LimitContinuousLinearEquiv_toLinearEquiv (hp : IsUnit (p : K)) :
+    (compactTateH1LimitContinuousLinearEquiv p K hp).toLinearEquiv =
+      compactTateH1LimitEquiv p K hp :=
+  (rfl)
+
+/-- The continuous comparison acts by the algebraic comparison. -/
+@[simp]
+theorem compactTateH1LimitContinuousLinearEquiv_apply (hp : IsUnit (p : K))
+    (x : continuousCohomology 1 (compactTateCoefficients p K)) :
+    compactTateH1LimitContinuousLinearEquiv p K hp x = compactTateH1LimitEquiv p K hp x :=
+  (rfl)
+
+/-- The inverse continuous comparison acts by the inverse algebraic comparison. -/
+@[simp]
+theorem compactTateH1LimitContinuousLinearEquiv_symm_apply (hp : IsUnit (p : K))
+    (y : kummerH1Limit p K) :
+    (compactTateH1LimitContinuousLinearEquiv p K hp).symm y =
+      (compactTateH1LimitEquiv p K hp).symm y :=
+  (rfl)
 
 /-- **p-adic Kummer theory:** continuous `H¹(G_K, ℤ_p(1))` is the p-adic completion of
 `Kˣ`, for every field in which `p` is invertible. -/

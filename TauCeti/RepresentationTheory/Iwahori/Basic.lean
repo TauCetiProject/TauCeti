@@ -33,7 +33,8 @@ Let `K` be a field with valuation subring `A`, `m` a finite linear order, and
   `ρ (diag(-u⁻¹, u)) v` on `V^{I₁}` depends only on the residue class of `u ∈ Aˣ`.
 * `Representation.apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants` and
   `Representation.apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants`:
-  `ρ (permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a)` and its inverse preserve `V^{I₁}`.
+  `ρ (permutationGL (Equiv.addRight a)⁻¹ * GeneralLinearGroup.diagonal s_a)` and its inverse
+  preserve `V^{I₁}`.
 
 ## References
 
@@ -89,7 +90,8 @@ theorem transvectionUnit_apply_permutationGL_mul_swap_inv_eq (ρ : Representatio
       transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (Or.inr ⟨hle, h₁⟩)]
   · exact transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (Or.inr ⟨hle, h₂⟩)
 
-/-- The operator `ρ (diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))` on `V^{I₁}` depends only
+/-- The operator `ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))` on
+`V^{I₁}` depends only
 on the residue class of `u ∈ Aˣ`. -/
 theorem apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one
     (ρ : Representation R (GL m K) V) {A : ValuationSubring K} {a b : m} {v : V}
@@ -97,8 +99,8 @@ theorem apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one
       ((TauCeti.iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).subtype))
     {u u' : Kˣ} (hu : A.valuation (u : K) = 1)
     (hsub : A.valuation ((u : K) - (u' : K)) < 1) :
-    ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) v =
-      ρ (TauCeti.diagGL (Pi.mulSingle a (-u'⁻¹) * Pi.mulSingle b u')) v := by
+    ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) v =
+      ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u'⁻¹) * Pi.mulSingle b u')) v := by
   by_cases hab : a = b
   · subst hab
     have hmul (x : Kˣ) : Pi.mulSingle (M := fun _ : m ↦ Kˣ) a (-x⁻¹) * Pi.mulSingle a x =
@@ -109,9 +111,9 @@ theorem apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one
     simpa [sub_sub_cancel, hu] using
       Valuation.map_sub_eq_of_lt_left A.valuation (x := (u : K)) (y := (u : K) - u') (by rwa [hu])
   let I₁ := (TauCeti.iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))
-  let d (x : Kˣ) : GL m K := TauCeti.diagGL (Pi.mulSingle a (-x⁻¹) * Pi.mulSingle b x)
+  let d (x : Kˣ) : GL m K := GeneralLinearGroup.diagonal (Pi.mulSingle a (-x⁻¹) * Pi.mulSingle b x)
   have hmem : (d u')⁻¹ * d u ∈ I₁ := by
-    have hd_eq : (d u')⁻¹ * d u = TauCeti.diagGL
+    have hd_eq : (d u')⁻¹ * d u = GeneralLinearGroup.diagonal
         ((Pi.mulSingle a (-u'⁻¹) * Pi.mulSingle b u')⁻¹ *
           (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) := by simp [d]
     rw [hd_eq, TauCeti.diagGL_mem_map_iwahoriOne_iff]
@@ -139,7 +141,8 @@ theorem apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one
   calc ρ (d u) v = ρ (d u' * ((d u')⁻¹ * d u)) v := by simp
     _ = ρ (d u') v := by rw [map_mul, mul_apply_eq_comp, hfix]
 
-/-- The shift-diagonal normaliser `n_a = permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a`
+/-- The shift-diagonal normaliser
+`n_a = permutationGL (Equiv.addRight a)⁻¹ * GeneralLinearGroup.diagonal s_a`
 preserves `V^{I₁}`. -/
 theorem apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants {N : ℕ} [NeZero N]
     (ρ : Representation R (GL (Fin N) K) V) {A : ValuationSubring K}
@@ -148,12 +151,12 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants {N : ℕ} [Ne
     (a : Fin N) {x : V} (hx : x ∈ invariants (ρ.comp
       ((TauCeti.iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K))).subtype)) :
     ρ (TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
-        TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)) x ∈
+        GeneralLinearGroup.diagonal (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)) x ∈
       invariants (ρ.comp ((TauCeti.iwahoriOne (Fin N) A).map
         (GeneralLinearGroup.map (algebraMap A K))).subtype) := by
   let I₁ := (TauCeti.iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K))
   let n : GL (Fin N) K := TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
-    TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)
+    GeneralLinearGroup.diagonal (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)
   have hle : I₁ ≤ I₁.map (MulAut.conj n) := fun c hc ↦ by
     rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
     exact A.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne hϖ hϖ_max a hc
@@ -163,7 +166,7 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants {N : ℕ} [Ne
   exact invariants_comp_subtype_antitone hle hmem
 
 /-- The inverse of the shift-diagonal normaliser
-`n_a = permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a` preserves `V^{I₁}`. -/
+`n_a = permutationGL (Equiv.addRight a)⁻¹ * GeneralLinearGroup.diagonal s_a` preserves `V^{I₁}`. -/
 theorem apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants {N : ℕ} [NeZero N]
     (ρ : Representation R (GL (Fin N) K) V) {A : ValuationSubring K}
     {ϖ : Kˣ} (hϖ : A.valuation (ϖ : K) < 1)
@@ -171,31 +174,32 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants {N : ℕ}
     (a : Fin N) {x : V} (hx : x ∈ invariants (ρ.comp
       ((TauCeti.iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K))).subtype)) :
     ρ (TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
-        TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ x ∈
+        GeneralLinearGroup.diagonal (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ x ∈
       invariants (ρ.comp ((TauCeti.iwahoriOne (Fin N) A).map
         (GeneralLinearGroup.map (algebraMap A K))).subtype) := by
   let I₁ := (TauCeti.iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K))
-  have hscalar_norm : TauCeti.diagGL (fun _ : Fin N ↦ ϖ) ∈ Subgroup.normalizer (I₁ : Set _) := by
+  have hscalar_norm : GeneralLinearGroup.diagonal (fun _ : Fin N ↦
+      ϖ) ∈ Subgroup.normalizer (I₁ : Set _) := by
     rw [TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff]
     intro _ _; rfl
   by_cases ha0 : a = 0
   · have hinv0 : (TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
-        TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ =
-        TauCeti.diagGL (fun _ : Fin N ↦ ϖ) := by
+        GeneralLinearGroup.diagonal (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ =
+        GeneralLinearGroup.diagonal (fun _ : Fin N ↦ ϖ) := by
       have hs0 : (fun i : Fin N ↦ if (0 : Fin N) ≤ i then ϖ⁻¹ else 1) = fun _ ↦ ϖ⁻¹ := by
         ext i; simp
       rw [ha0, Equiv.addRight_zero, inv_one, map_one, one_mul, hs0, ← map_inv]
       simp [Pi.inv_def]
     rw [hinv0]; exact apply_mem_invariants_of_mem_normalizer hscalar_norm hx
   · let n' : GL (Fin N) K := TauCeti.permutationGL (Equiv.addRight (-a))⁻¹ *
-      TauCeti.diagGL (fun i : Fin N ↦ if (-a : Fin N) ≤ i then ϖ⁻¹ else 1)
+      GeneralLinearGroup.diagonal (fun i : Fin N ↦ if (-a : Fin N) ≤ i then ϖ⁻¹ else 1)
     have hn'_inv :=
       apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants ρ hϖ hϖ_max (-a) hx
     have hinv_eq : (TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
-        TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ =
-        TauCeti.diagGL (fun _ : Fin N ↦ ϖ) * n' := by
+        GeneralLinearGroup.diagonal (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ =
+        GeneralLinearGroup.diagonal (fun _ : Fin N ↦ ϖ) * n' := by
       apply mul_right_cancel (b := TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
-        TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))
+        GeneralLinearGroup.diagonal (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))
       rw [inv_mul_cancel, mul_assoc,
         TauCeti.permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL
           ϖ ha0,
