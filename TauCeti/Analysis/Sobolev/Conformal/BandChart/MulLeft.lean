@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RealChart
+import TauCeti.Analysis.Complex.RealChart.Mul
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart
 
 /-!
@@ -33,32 +34,14 @@ public section
 noncomputable section
 
 open Set Function MeasureTheory
-open TauCeti.Complex (realChart realChart_apply)
+open TauCeti.Complex (realChart realChart_mul_realChart_div realChart_div_realChart_mul
+  fderiv_realChart_mul_apply)
 
 namespace TauCeti
 
 namespace ConformalBandChart
 
 variable {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U) {a : ℂ}
-
-/-- In real coordinates, the division by `a ≠ 0` undoes the multiplication by `a`. -/
-private theorem realChart_mul_realChart_div (ha : a ≠ 0) (z : ℝ × ℝ) :
-    realChart (fun w ↦ a * w) (realChart (fun w ↦ w / a) z) = z := by
-  rw [realChart_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-    mul_div_cancel₀ _ ha, ContinuousLinearEquiv.apply_symm_apply]
-
-/-- In real coordinates, the multiplication by `a ≠ 0` undoes the division by `a`. -/
-private theorem realChart_div_realChart_mul (ha : a ≠ 0) (z : ℝ × ℝ) :
-    realChart (fun w ↦ w / a) (realChart (fun w ↦ a * w) z) = z := by
-  rw [realChart_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-    mul_div_cancel_left₀ _ ha, ContinuousLinearEquiv.apply_symm_apply]
-
-/-- In real coordinates, the multiplication by `a` has, at every point, the derivative that sends
-`v` to the real coordinates of `a v`. -/
-private theorem fderiv_realChart_mul_apply (a : ℂ) (w v : ℝ × ℝ) :
-    fderiv ℝ (realChart fun z ↦ a * z) w v =
-      Complex.equivRealProdCLM (a * Complex.equivRealProdCLM.symm v) :=
-  TauCeti.Complex.fderiv_realChart_apply (by simpa using (hasDerivAt_id _).const_mul a) v
 
 /-- The derivative of the chart `a φ` is the multiplication by `a` after the derivative of `φ`. -/
 private theorem fderiv_realChart_mul_comp_chart_apply (a : ℂ) (ζ v : ℝ × ℝ) :

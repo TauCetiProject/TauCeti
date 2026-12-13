@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.MulLeft
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.OfAeMem
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.EquivRealProd
 
 /-!
 # Gluing a cylinder operator into an end of a sphere with moving input ends
@@ -33,7 +34,8 @@ the two inputs of the gluing estimate on a domain with a conformal band chart,
   centers (`TauCeti.Floer.movingEndBandChart`): the output end chart is the band chart `φ'_∞` of the
   pair of pants, and the input end chart `ψ_i` is the band chart `φ'_0` of the end `0` of the pair
   of pants moved by `w ↦ c i + a i w` (`TauCeti.ConformalBandChart.mulLeft`,
-  `TauCeti.ConformalBandChart.translate`). Its chart is the end chart
+  `TauCeti.ConformalBandChart.translate`), each read on the sphere minus the centers, which has
+  full measure (`TauCeti.ConformalBandChart.ofAeMem`). Its chart is the end chart
   (`TauCeti.Floer.movingEndBandChart_chart`), its first band coordinate is the longitudinal
   coordinate of the end (`TauCeti.Floer.fst_movingEndBandChart_bandCoord`), its center is the
   center of the end (`TauCeti.Floer.movingEndBandChart_center`) and its conformal scale is
@@ -42,9 +44,11 @@ the two inputs of the gluing estimate on a domain with a conformal band chart,
   conformal scale `r √ρ` is bounded beyond the height `2` of every end
   (`TauCeti.Floer.exists_forall_movingEndBandChart_scale_mul_sqrt_le`).
 * **The far-end transfer.** The cutoff of the end `e` at the height `3`
-  (`TauCeti.Floer.movingEndFarCutoff`) is radial about the center of the end, vanishes below the
-  height `2` and is `1` beyond the height `4` of the end. Its derivative decays like the inverse
-  distance to the center, and its support avoids the other centers. So the jet coefficient of the
+  (`TauCeti.Floer.movingEndFarCutoff`) is the end cutoff `TauCeti.Floer.endCutoff` of the pair of
+  pants, read on an input end `i` through `w ↦ (w - c i) / a i`. It is radial about the center of
+  the end, vanishes below the height `2` and is `1` beyond the height `4` of the end. Its
+  derivative decays like the inverse distance to the center, and its support avoids the other
+  centers. So the jet coefficient of the
   transfer along the end chart with this cutoff is bounded
   (`TauCeti.Floer.exists_forall_norm_transferCoeff_movingEndFarCutoff_le`) and, beyond the height
   `4`, is that of the cutoff `1` (`TauCeti.Floer.transferCoeff_movingEndFarCutoff_of_four_le`),
@@ -87,7 +91,7 @@ open Set Function Filter MeasureTheory Real TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal Topology
 open TauCeti.Complex (realChart realChart_apply equivRealProdCLM_symm_realChart
-  realChart_equivRealProdCLM)
+  realChart_equivRealProdCLM realChart_sub_div_realChart_add_mul)
 
 namespace TauCeti.Floer
 
@@ -96,30 +100,6 @@ variable {ι : Type*} {c a : ι → ℂ}
 /-! ### The ends as conformal band charts -/
 
 section BandChart
-
-/-- Almost every point of the plane lies on the sphere with moving input ends: it is off the
-finitely many centers `c i`. -/
-theorem ae_forall_equivRealProdCLM_symm_ne [Finite ι] (c : ι → ℂ) :
-    ∀ᵐ z : ℝ × ℝ, ∀ i, Complex.equivRealProdCLM.symm z ≠ c i := by
-  refine measure_mono_null (t := range fun i ↦ Complex.equivRealProdCLM (c i)) (fun z hz ↦ ?_) ?_
-  · obtain ⟨i, hi⟩ := not_forall.1 hz
-    exact ⟨i, by beta_reduce; rw [← not_not.1 hi, ContinuousLinearEquiv.apply_symm_apply]⟩
-  · rw [Measure.volume_eq_prod]
-    exact (finite_range _).measure_zero _
-
-/-- The center of the end `e` of a sphere with moving input ends: the center `c i` of the input
-end `i`, and `0` for the output end, the center of the positive end chart `φ'_∞`. -/
-def movingEndCenter (c : ι → ℂ) : Option ι → ℂ
-  | none => 0
-  | some i => c i
-
-@[simp]
-theorem movingEndCenter_none (c : ι → ℂ) : movingEndCenter c none = 0 :=
-  (rfl)
-
-@[simp]
-theorem movingEndCenter_some (c : ι → ℂ) (i : ι) : movingEndCenter c (some i) = c i :=
-  (rfl)
 
 variable [Finite ι]
 
@@ -130,10 +110,9 @@ pants moved by `w ↦ c i + a i w`. -/
 def movingEndBandChart (c a : ι → ℂ) :
     (e : Option ι) → (∀ i, e = some i → a i ≠ 0) →
       ConformalBandChart {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
-  | none, _ => { positiveEndBandChart inf with ae_mem := ae_forall_equivRealProdCLM_symm_ne c }
-  | some i, ha =>
-    { ((positiveEndBandChart zero).mulLeft (ha i rfl)).translate (Complex.equivRealProdCLM (c i))
-      with ae_mem := ae_forall_equivRealProdCLM_symm_ne c }
+  | none, _ => (positiveEndBandChart inf).ofAeMem (Complex.ae_forall_equivRealProdCLM_symm_ne c)
+  | some i, ha => (((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
+      (Complex.equivRealProdCLM (c i))).ofAeMem (Complex.ae_forall_equivRealProdCLM_symm_ne c)
 
 /-- The chart of the band chart of an end is the chart of the end. -/
 @[simp]
@@ -141,17 +120,14 @@ theorem movingEndBandChart_chart (e : Option ι) (ha : ∀ i, e = some i → a i
     (movingEndBandChart c a e ha).chart = movingEndChart c a e := by
   cases e with
   | none =>
-    -- Unfold the band chart of the output end, `φ'_∞` with the domain of the sphere.
-    change (positiveEndBandChart inf).chart = _
-    rw [positiveEndBandChart_chart, movingEndChart_none]
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_chart, positiveEndBandChart_chart,
+      movingEndChart_none]
   | some i =>
     funext ζ
-    -- Unfold the band chart of the input end, `φ'_0` moved by `w ↦ c i + a i w`.
-    change (((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
-      (Complex.equivRealProdCLM (c i))).chart ζ = _
-    rw [ConformalBandChart.translate_chart, ConformalBandChart.mulLeft_chart,
-      positiveEndBandChart_chart, movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero,
-      realChart_apply, realChart_apply, ← map_add, add_comm]
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_chart, ConformalBandChart.translate_chart,
+      ConformalBandChart.mulLeft_chart, positiveEndBandChart_chart, movingEndChart_some,
+      ← realChart_add_mul_positiveEndChart_zero, realChart_apply, realChart_apply, ← map_add,
+      add_comm]
 
 /-- The center of the band chart of an end is the center of the end. -/
 @[simp]
@@ -159,16 +135,12 @@ theorem movingEndBandChart_center (e : Option ι) (ha : ∀ i, e = some i → a 
     (movingEndBandChart c a e ha).center = Complex.equivRealProdCLM (movingEndCenter c e) := by
   cases e with
   | none =>
-    -- Unfold the band chart of the output end.
-    change (positiveEndBandChart inf).center = _
-    rw [positiveEndBandChart_center, endCenter_inf, movingEndCenter_none]
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_center, positiveEndBandChart_center,
+      endCenter_inf, movingEndCenter_none]
   | some i =>
-    -- Unfold the band chart of the input end.
-    change (((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
-      (Complex.equivRealProdCLM (c i))).center = _
-    rw [ConformalBandChart.translate_center, ConformalBandChart.mulLeft_center,
-      positiveEndBandChart_center, endCenter_zero, realChart_equivRealProdCLM, mul_zero, map_zero,
-      zero_add, movingEndCenter_some]
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_center, ConformalBandChart.translate_center,
+      ConformalBandChart.mulLeft_center, positiveEndBandChart_center, endCenter_zero,
+      realChart_equivRealProdCLM, mul_zero, map_zero, zero_add, movingEndCenter_some]
 
 /-- A point of the plane is not the center of the band chart of an end exactly when, read in `ℂ`,
 it is not the center of the end. -/
@@ -185,14 +157,11 @@ theorem fst_movingEndBandChart_bandCoord (e : Option ι) (ha : ∀ i, e = some i
     (z : ℝ × ℝ) : ((movingEndBandChart c a e ha).bandCoord z).1 = movingEndCoord c a e z := by
   cases e with
   | none =>
-    -- Unfold the band chart of the output end.
-    change ((positiveEndBandChart inf).bandCoord z).1 = _
-    rw [positiveEndBandChart_bandCoord, endBandCoord_apply, movingEndCoord_none]
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_bandCoord, positiveEndBandChart_bandCoord,
+      endBandCoord_apply, movingEndCoord_none]
   | some i =>
-    -- Unfold the band chart of the input end.
-    change ((((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
-      (Complex.equivRealProdCLM (c i))).bandCoord z).1 = _
-    rw [ConformalBandChart.translate_bandCoord, ConformalBandChart.mulLeft_bandCoord,
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_bandCoord,
+      ConformalBandChart.translate_bandCoord, ConformalBandChart.mulLeft_bandCoord,
       positiveEndBandChart_bandCoord, endBandCoord_apply,
       movingEndCoord_some_eq_fst_positiveEndCoord,
       realChart_apply, realChart_apply, map_sub, ContinuousLinearEquiv.symm_apply_apply]
@@ -204,18 +173,14 @@ theorem movingEndBandChart_scale (e : Option ι) (ha : ∀ i, e = some i → a i
       2 * π * ‖Complex.equivRealProdCLM.symm (movingEndChart c a e ζ) - movingEndCenter c e‖ := by
   cases e with
   | none =>
-    -- Unfold the band chart of the output end.
-    change (positiveEndBandChart inf).scale ζ = _
-    rw [positiveEndBandChart_scale, positiveEndChartScale_apply, movingEndChart_none, endCenter_inf,
-      movingEndCenter_none]
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_scale, positiveEndBandChart_scale,
+      positiveEndChartScale_apply, movingEndChart_none, endCenter_inf, movingEndCenter_none]
   | some i =>
-    -- Unfold the band chart of the input end.
-    change (((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
-      (Complex.equivRealProdCLM (c i))).scale ζ = _
-    rw [ConformalBandChart.translate_scale, ConformalBandChart.mulLeft_scale,
-      positiveEndBandChart_scale, positiveEndChartScale_apply, movingEndChart_some,
-      ← realChart_add_mul_positiveEndChart_zero, equivRealProdCLM_symm_realChart, endCenter_zero,
-      sub_zero, movingEndCenter_some, add_sub_cancel_left, norm_mul]
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_scale, ConformalBandChart.translate_scale,
+      ConformalBandChart.mulLeft_scale, positiveEndBandChart_scale, positiveEndChartScale_apply,
+      movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero,
+      equivRealProdCLM_symm_realChart, endCenter_zero, sub_zero, movingEndCenter_some,
+      add_sub_cancel_left, norm_mul]
     ring
 
 /-- **The band coordinates of an end read sections of the cylinder as smooth maps away from its
@@ -229,11 +194,10 @@ theorem contDiffAt_comp_movingEndBandChart_bandCoord {E : Type*} [NormedAddCommG
   rw [ne_movingEndBandChart_center_iff] at hz
   cases e with
   | none =>
-    -- Unfold the band chart of the output end.
-    change ContDiffAt ℝ n (F ∘ (positiveEndBandChart inf).bandCoord) z
-    rw [positiveEndBandChart_bandCoord]
+    rw [movingEndBandChart, ConformalBandChart.ofAeMem_bandCoord, positiveEndBandChart_bandCoord]
     exact contDiffAt_comp_endBandCoord inf hF hFp (by simpa using hz)
   | some i =>
+    rw [movingEndCenter_some] at hz
     -- The band coordinates are those of `φ'_0` read through `w ↦ (w - c i) / a i`.
     set A : ℝ × ℝ → ℝ × ℝ :=
       fun z ↦ realChart (fun w ↦ w / a i) (z - Complex.equivRealProdCLM (c i))
@@ -244,25 +208,15 @@ theorem contDiffAt_comp_movingEndBandChart_bandCoord {E : Type*} [NormedAddCommG
       rw [endCenter_zero, equivRealProdCLM_symm_realChart, map_sub,
         ContinuousLinearEquiv.symm_apply_apply, div_ne_zero_iff, sub_ne_zero]
       exact ⟨hz, ha i rfl⟩
-    -- Unfold the band chart of the input end.
-    change ContDiffAt ℝ n (F ∘ (((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
-      (Complex.equivRealProdCLM (c i))).bandCoord) z
-    have hb : (((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
-        (Complex.equivRealProdCLM (c i))).bandCoord = endBandCoord zero ∘ A := by
+    have hb : (movingEndBandChart c a (some i) ha).bandCoord = endBandCoord zero ∘ A := by
       funext z
-      rw [ConformalBandChart.translate_bandCoord, ConformalBandChart.mulLeft_bandCoord,
+      rw [movingEndBandChart, ConformalBandChart.ofAeMem_bandCoord,
+        ConformalBandChart.translate_bandCoord, ConformalBandChart.mulLeft_bandCoord,
         positiveEndBandChart_bandCoord, comp_apply]
     rw [hb, ← comp_assoc]
     exact (contDiffAt_comp_endBandCoord zero hF hFp hAz).comp z hA.contDiffAt
 
 variable [Fintype ι]
-
-/-- From `|w|² ≤ K ρ⁻¹` with `ρ > 0`, the weighted length `|w| √ρ` is at most `√K`. -/
-private theorem mul_sqrt_le_sqrt_of_sq_le_mul_inv {d K ρ : ℝ} (hd : 0 ≤ d) (hρ : 0 < ρ)
-    (h : d ^ 2 ≤ K * ρ⁻¹) : d * √ρ ≤ √K := by
-  rw [← Real.sqrt_sq hd, ← Real.sqrt_mul (sq_nonneg d)]
-  refine Real.sqrt_le_sqrt ?_
-  rwa [← div_eq_mul_inv, le_div_iff₀ hρ] at h
 
 /-- **The weighted conformal scale is bounded far out on every end.** If the discs
 `|w - c i| < |a i| / 2` of the input ends are pairwise disjoint and contained in the disc
@@ -277,22 +231,30 @@ theorem exists_forall_movingEndBandChart_scale_mul_sqrt_le (ha : ∀ i, a i ≠ 
         √(movingEndsWeight c (movingEndChart c a e ζ)) ≤ C := by
   have hcoord (ζ : ℝ × ℝ) : movingEndCoord c a e (movingEndChart c a e ζ) = ζ.1 :=
     movingEndCoord_movingEndChart (fun i _ ↦ ha i) ζ
+  -- From `|w - c_e|² ≤ K ρ⁻¹`, the area factor `ρ r² = ρ (2π |w - c_e|)²` is at most `(2π √K)²`.
+  have key {K : ℝ} (hK : 0 ≤ K) (ζ : ℝ × ℝ)
+      (h : ‖Complex.equivRealProdCLM.symm (movingEndChart c a e ζ) - movingEndCenter c e‖ ^ 2 ≤
+        K * (movingEndsWeight c (movingEndChart c a e ζ))⁻¹) :
+      (movingEndBandChart c a e fun i _ ↦ ha i).scale ζ *
+        √(movingEndsWeight c (movingEndChart c a e ζ)) ≤ 2 * π * √K := by
+    refine ConformalBandChart.scale_mul_sqrt_le_of_mul_sq_le _ (by positivity) ?_
+    rw [le_mul_inv_iff₀ (movingEndsWeight_pos c _)] at h
+    have hK' : (2 * π * √K) ^ 2 = (2 * π) ^ 2 * K := by rw [mul_pow, Real.sq_sqrt hK]
+    rw [movingEndBandChart_scale, hK']
+    nlinarith [mul_le_mul_of_nonneg_left h (sq_nonneg (2 * π))]
   cases e with
   | none =>
-    refine ⟨2 * π * √(4 * Fintype.card ι + 1), fun ζ hζ ↦ ?_⟩
-    have h := norm_sq_le_mul_inv_movingEndsWeight_of_two_lt_movingEndCoord_none
+    refine ⟨2 * π * √(4 * Fintype.card ι + 1), fun ζ hζ ↦ key (by positivity) ζ ?_⟩
+    rw [movingEndCenter_none, sub_zero]
+    exact norm_sq_le_mul_inv_movingEndsWeight_of_two_lt_movingEndCoord_none
       (fun i ↦ (le_add_of_nonneg_right (by positivity)).trans (hout i))
       (hζ.trans_eq (hcoord ζ).symm)
-    rw [movingEndBandChart_scale, movingEndCenter_none, sub_zero, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (mul_sqrt_le_sqrt_of_sq_le_mul_inv (norm_nonneg _)
-      (movingEndsWeight_pos c _) h) (by positivity)
   | some i =>
-    refine ⟨2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4), fun ζ hζ ↦ ?_⟩
-    have h := norm_sub_sq_le_mul_inv_movingEndsWeight_of_pos_movingEndCoord_some ha hsep
+    refine ⟨2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4), fun ζ hζ ↦
+      key (by positivity) ζ ?_⟩
+    rw [movingEndCenter_some]
+    exact norm_sub_sq_le_mul_inv_movingEndsWeight_of_pos_movingEndCoord_some ha hsep
       ((zero_lt_two.trans hζ).trans_eq (hcoord ζ).symm)
-    rw [movingEndBandChart_scale, movingEndCenter_some, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (mul_sqrt_le_sqrt_of_sq_le_mul_inv (norm_nonneg _)
-      (movingEndsWeight_pos c _) h) (by positivity)
 
 end BandChart
 
@@ -302,61 +264,31 @@ section Cutoff
 
 /-- The cutoff of the end `e` of a sphere with moving input ends at the height `3`: the end cutoff
 `TauCeti.Floer.endCutoff ∞ 3` of the pair of pants on the output end, and on the input end `i` the
-radial cutoff `ψ(2 - 4 exp (12π) |w - c i|² / |a i|²)` about its center, for the smooth transition
+end cutoff `TauCeti.Floer.endCutoff 0 3` of the end `0` read through `w ↦ (w - c i) / a i`, the
+radial cutoff `ψ(2 - 4 exp (12π) |w - c i|² / |a i|²)` about its center for the smooth transition
 function `ψ`. It vanishes below the height `2` of the end and is `1` beyond the height `4`. -/
 def movingEndFarCutoff (c a : ι → ℂ) : Option ι → ℝ × ℝ → ℝ
   | none => endCutoff inf 3
-  | some i => (fun w : ℂ ↦ smoothTransition (2 + -(4 * Real.exp (12 * π) / ‖a i‖ ^ 2) *
-      ‖w - c i‖ ^ 2)) ∘ (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)
+  | some i => endCutoff zero 3 ∘ realChart fun w ↦ (w - c i) / a i
 
 /-- On the output end, the cutoff is the end cutoff of `∞` at the height `3`. -/
 @[simp]
 theorem movingEndFarCutoff_none (c a : ι → ℂ) : movingEndFarCutoff c a none = endCutoff inf 3 :=
   (rfl)
 
-/-- On the input end `i`, the cutoff is `ψ(2 - 4 exp (12π) |w - c i|² / |a i|²)`. -/
+/-- On the input end `i`, the cutoff is the end cutoff of `0` at the height `3` read through
+`w ↦ (w - c i) / a i`. -/
 theorem movingEndFarCutoff_some (c a : ι → ℂ) (i : ι) :
-    movingEndFarCutoff c a (some i) = (fun w : ℂ ↦ smoothTransition
-      (2 + -(4 * Real.exp (12 * π) / ‖a i‖ ^ 2) * ‖w - c i‖ ^ 2)) ∘
-        (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) :=
+    movingEndFarCutoff c a (some i) = endCutoff zero 3 ∘ realChart fun w ↦ (w - c i) / a i :=
   (rfl)
 
-/-- Read in the chart of the input end, the argument of its cutoff is `2 - exp (4π (3 - s))`. -/
-private theorem inputCutoff_arg_eq {c a : ℂ} (ha : a ≠ 0) (ζ : ℝ × ℝ) :
-    2 + -(4 * Real.exp (12 * π) / ‖a‖ ^ 2) *
-        ‖Complex.equivRealProdCLM.symm (realChart (fun z ↦ c + a * zero.cylindricalEndLift z) ζ) -
-          c‖ ^ 2 =
-      2 - Real.exp (4 * π * (3 - ζ.1)) := by
-  have ha' : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
-  rw [ThricePuncturedSphere.norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
-  have hexp : Real.exp (12 * π) * Real.exp (-(2 * π * ζ.1)) ^ 2 =
-      Real.exp (4 * π * (3 - ζ.1)) := by
-    rw [sq, ← Real.exp_add, ← Real.exp_add]
-    ring_nf
-  have h : 4 * Real.exp (12 * π) / ‖a‖ ^ 2 * (‖a‖ * Real.exp (-(2 * π * ζ.1)) / 2) ^ 2 =
-      Real.exp (12 * π) * Real.exp (-(2 * π * ζ.1)) ^ 2 := by
-    field_simp
-    ring
-  linear_combination (-1 : ℝ) * h - hexp
-
-/-- Below the height `2` of the input end, the argument of its cutoff is negative. -/
-private theorem inputCutoff_arg_neg {c a : ℂ} (ha : a ≠ 0) {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ 2) :
-    2 + -(4 * Real.exp (12 * π) / ‖a‖ ^ 2) *
-        ‖Complex.equivRealProdCLM.symm (realChart (fun z ↦ c + a * zero.cylindricalEndLift z) ζ) -
-          c‖ ^ 2 < 0 := by
-  rw [inputCutoff_arg_eq ha]
-  have : Real.exp (4 * π) ≤ Real.exp (4 * π * (3 - ζ.1)) :=
-    Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
-  linarith [Real.add_one_le_exp (4 * π), Real.two_le_pi]
-
-/-- Beyond the height `4` of the input end, the argument of its cutoff is at least one. -/
-private theorem one_le_inputCutoff_arg {c a : ℂ} (ha : a ≠ 0) {ζ : ℝ × ℝ} (hζ : 4 ≤ ζ.1) :
-    1 ≤ 2 + -(4 * Real.exp (12 * π) / ‖a‖ ^ 2) *
-        ‖Complex.equivRealProdCLM.symm (realChart (fun z ↦ c + a * zero.cylindricalEndLift z) ζ) -
-          c‖ ^ 2 := by
-  rw [inputCutoff_arg_eq ha]
-  have : Real.exp (4 * π * (3 - ζ.1)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
-  linarith
+/-- Read in the chart of the input end `i`, its cutoff is the end cutoff of `0` at the height `3`
+read in the positive end chart `φ'_0`. -/
+theorem movingEndFarCutoff_some_movingEndChart_some {i : ι} (hai : a i ≠ 0) (ζ : ℝ × ℝ) :
+    movingEndFarCutoff c a (some i) (movingEndChart c a (some i) ζ) =
+      endCutoff zero 3 (positiveEndChart zero ζ) := by
+  rw [movingEndFarCutoff_some, comp_apply, movingEndChart_some,
+    ← realChart_add_mul_positiveEndChart_zero, realChart_sub_div_realChart_add_mul hai]
 
 /-- The cutoffs of the ends are smooth. -/
 theorem contDiff_movingEndFarCutoff (c a : ι → ℂ) (e : Option ι) {n : ℕ∞} :
@@ -365,7 +297,19 @@ theorem contDiff_movingEndFarCutoff (c a : ι → ℂ) (e : Option ι) {n : ℕ�
   | none => exact contDiff_endCutoff inf 3
   | some i =>
     rw [movingEndFarCutoff_some]
-    exact smoothTransition.contDiff_add_mul_norm_sub_sq_comp _ _ _ _
+    exact (contDiff_endCutoff zero 3).comp
+      (TauCeti.Complex.contDiff_realChart ((contDiff_id.sub contDiff_const).div_const (a i)))
+
+/-- The derivative of the cutoff of the input end `i` is that of the end cutoff of `0` after that
+of `w ↦ (w - c i) / a i`. -/
+theorem fderiv_movingEndFarCutoff_some (c a : ι → ℂ) (i : ι) (z : ℝ × ℝ) :
+    fderiv ℝ (movingEndFarCutoff c a (some i)) z =
+      (fderiv ℝ (endCutoff zero 3) (realChart (fun w ↦ (w - c i) / a i) z)).comp
+        (fderiv ℝ (realChart fun w ↦ (w - c i) / a i) z) := by
+  rw [movingEndFarCutoff_some]
+  exact fderiv_comp z ((contDiff_endCutoff zero 3 (n := 1)).differentiable one_ne_zero _)
+    ((TauCeti.Complex.contDiff_realChart (n := 1)
+      ((contDiff_id.sub contDiff_const).div_const (a i))).differentiable one_ne_zero _)
 
 /-- The cutoffs of the ends are bounded by `1` in absolute value. -/
 theorem abs_movingEndFarCutoff_le_one (c a : ι → ℂ) (e : Option ι) (z : ℝ × ℝ) :
@@ -375,8 +319,8 @@ theorem abs_movingEndFarCutoff_le_one (c a : ι → ℂ) (e : Option ι) (z : �
     rw [movingEndFarCutoff_none, abs_of_nonneg (endCutoff_nonneg inf 3 z)]
     exact endCutoff_le_one inf 3 z
   | some i =>
-    rw [movingEndFarCutoff_some]
-    exact smoothTransition.abs_le_one _
+    rw [movingEndFarCutoff_some, comp_apply, abs_of_nonneg (endCutoff_nonneg zero 3 _)]
+    exact endCutoff_le_one zero 3 _
 
 /-- The cutoff of an end vanishes below the height `2` of the end. -/
 theorem movingEndFarCutoff_movingEndChart_eq_zero {e : Option ι}
@@ -387,9 +331,8 @@ theorem movingEndFarCutoff_movingEndChart_eq_zero {e : Option ι}
     rw [movingEndFarCutoff_none, movingEndChart_none]
     exact endCutoff_positiveEndChart_eq_zero inf (by linarith)
   | some i =>
-    rw [movingEndFarCutoff_some, movingEndChart_some, comp_apply,
-      ContinuousLinearEquiv.coe_coe]
-    exact smoothTransition.zero_of_nonpos (inputCutoff_arg_neg (ha i rfl) hζ).le
+    rw [movingEndFarCutoff_some_movingEndChart_some (ha i rfl)]
+    exact endCutoff_positiveEndChart_eq_zero zero (by linarith)
 
 /-- The cutoff of an end is `1` beyond the height `4` of the end. -/
 theorem movingEndFarCutoff_movingEndChart_eq_one {e : Option ι}
@@ -400,9 +343,8 @@ theorem movingEndFarCutoff_movingEndChart_eq_one {e : Option ι}
     rw [movingEndFarCutoff_none, movingEndChart_none]
     exact endCutoff_positiveEndChart_eq_one inf (by linarith)
   | some i =>
-    rw [movingEndFarCutoff_some, movingEndChart_some, comp_apply,
-      ContinuousLinearEquiv.coe_coe]
-    exact smoothTransition.one_of_one_le (one_le_inputCutoff_arg (ha i rfl) hζ)
+    rw [movingEndFarCutoff_some_movingEndChart_some (ha i rfl)]
+    exact endCutoff_positiveEndChart_eq_one zero (by linarith)
 
 /-- The derivative of the cutoff of an end vanishes beyond the height `4` of the end. -/
 theorem fderiv_movingEndFarCutoff_movingEndChart_eq_zero {e : Option ι}
@@ -413,9 +355,10 @@ theorem fderiv_movingEndFarCutoff_movingEndChart_eq_zero {e : Option ι}
     rw [movingEndFarCutoff_none, movingEndChart_none]
     exact fderiv_endCutoff_positiveEndChart_eq_zero inf (Or.inr (by linarith))
   | some i =>
-    rw [movingEndFarCutoff_some, movingEndChart_some]
-    exact smoothTransition.fderiv_add_mul_norm_sub_sq_comp_eq_zero _
-      (Or.inr (one_le_inputCutoff_arg (ha i rfl) hζ))
+    rw [fderiv_movingEndFarCutoff_some, movingEndChart_some,
+      ← realChart_add_mul_positiveEndChart_zero, realChart_sub_div_realChart_add_mul (ha i rfl),
+      fderiv_endCutoff_positiveEndChart_eq_zero zero (T := 3) (ζ := ζ) (Or.inr (by linarith)),
+      ContinuousLinearMap.zero_comp]
 
 /-- **The derivative of the cutoff of an end decays like the inverse distance to its center**:
 `|w - c_e| ‖dβ(w)‖` is bounded on the plane. -/
@@ -433,13 +376,42 @@ theorem exists_forall_norm_sub_mul_norm_fderiv_movingEndFarCutoff_le (c a : ι �
       exact hB0.le
     · exact (hB 3 (by norm_num) z hz).2.2
   | some i =>
-    obtain ⟨L, hL⟩ := smoothTransition.exists_forall_norm_deriv_le
-    refine ⟨2 * L * (1 + |2|) * ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖, fun z ↦ ?_⟩
-    have h := smoothTransition.norm_sub_mul_norm_fderiv_add_mul_norm_sub_sq_comp_le hL
-      (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) (c i) 2
-      (-(4 * Real.exp (12 * π) / ‖a i‖ ^ 2)) z
-    rw [movingEndCenter_some, movingEndFarCutoff_some]
-    simpa only [ContinuousLinearEquiv.coe_coe] using h
+    -- The bound of the end cutoff of `0`, carried by `A(w) = (w - c i) / a i`: the distance to the
+    -- center is multiplied by `|a i|⁻¹` and the derivative by `A` has norm at most `|a i|⁻¹ K`.
+    obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound zero
+    refine ⟨B * (‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
+      ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖), fun z ↦ ?_⟩
+    rw [movingEndCenter_some, fderiv_movingEndFarCutoff_some]
+    set A := realChart fun w ↦ (w - c i) / a i with hA
+    have hdA : ‖fderiv ℝ A z‖ ≤ ‖a i‖⁻¹ * (‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
+        ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖) := by
+      rw [hA, (TauCeti.Complex.hasFDerivAt_realChart
+        (((hasDerivAt_id' _).sub_const (c i)).div_const (a i))).fderiv]
+      refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+      refine (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _)
+        (norm_nonneg _)).trans_eq ?_
+      rw [ContinuousLinearMap.norm_restrictScalars, ContinuousLinearMap.norm_toSpanSingleton,
+        norm_div, norm_one, one_div]
+      ring
+    have hAz : ‖Complex.equivRealProdCLM.symm (A z)‖ =
+        ‖Complex.equivRealProdCLM.symm z - c i‖ * ‖a i‖⁻¹ := by
+      rw [hA, equivRealProdCLM_symm_realChart, norm_div, div_eq_mul_inv]
+    have hBz : ‖Complex.equivRealProdCLM.symm (A z)‖ * ‖fderiv ℝ (endCutoff zero 3) (A z)‖ ≤ B := by
+      by_cases h : Complex.equivRealProdCLM.symm (A z) = zero.endCenter
+      · rw [h, endCenter_zero, norm_zero, zero_mul]
+        exact hB0.le
+      · simpa only [endCenter_zero, sub_zero] using (hB 3 (by norm_num) (A z) h).2.2
+    calc _ ≤ ‖Complex.equivRealProdCLM.symm z - c i‖ * (‖fderiv ℝ (endCutoff zero 3) (A z)‖ *
+          (‖a i‖⁻¹ * (‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
+            ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖))) := by
+          gcongr
+          exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr)
+      _ = ‖Complex.equivRealProdCLM.symm (A z)‖ * ‖fderiv ℝ (endCutoff zero 3) (A z)‖ *
+          (‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
+            ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖) := by
+          rw [hAz]
+          ring
+      _ ≤ _ := by gcongr
 
 /-- **The support of the cutoff of an end avoids the other centers.** If the discs
 `|w - c i| < |a i| / 2` are pairwise disjoint and contained in the disc `|w| ≤ 2 exp (2π)`, every
@@ -463,30 +435,27 @@ theorem forall_ne_of_mem_tsupport_movingEndFarCutoff (ha : ∀ i, a i ≠ 0)
     rw [← hj] at hj'
     linarith
   | some i =>
-    -- The support lies in the disc `|z - c i|² ≤ |a i|² / (2 exp (12π)) < |a i|² / 4`.
-    have hai : 0 < ‖a i‖ := norm_pos_iff.2 (ha i)
+    -- The support lies beyond the height `2` of the end, inside the disc `|z - c i| < |a i| / 2`.
+    rw [movingEndCenter_some] at hzc
     rw [movingEndFarCutoff_some] at hz
-    have hd := smoothTransition.tsupport_add_mul_norm_sub_sq_subset _ _ _
-      (tsupport_comp_subset_preimage _ Complex.equivRealProdCLM.symm.continuous hz)
-    replace hd : 0 ≤ 2 + -(4 * Real.exp (12 * π) / ‖a i‖ ^ 2) *
-        ‖Complex.equivRealProdCLM.symm z - c i‖ ^ 2 := hd
-    have h12 : 3 ≤ Real.exp (12 * π) := by
-      linarith [Real.add_one_le_exp (12 * π), Real.two_le_pi]
-    set d := ‖Complex.equivRealProdCLM.symm z - c i‖
-    have hlt : d < ‖a i‖ / 2 := by
-      have hsq : d ^ 2 * (4 * Real.exp (12 * π)) ≤ 2 * ‖a i‖ ^ 2 := by
-        have := mul_le_mul_of_nonneg_right hd (sq_nonneg ‖a i‖)
-        field_simp at this
-        nlinarith
-      refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
-      nlinarith [sq_nonneg d]
+    have hz' : realChart (fun w ↦ (w - c i) / a i) z ∈ tsupport (endCutoff zero 3) :=
+      tsupport_comp_subset_preimage _ (TauCeti.Complex.contDiff_realChart (n := 0)
+        ((contDiff_id.sub contDiff_const).div_const (a i))).continuous hz
+    have hc : Complex.equivRealProdCLM.symm (realChart (fun w ↦ (w - c i) / a i) z) ≠
+        zero.endCenter := by
+      rw [endCenter_zero, equivRealProdCLM_symm_realChart, div_ne_zero_iff, sub_ne_zero]
+      exact ⟨hzc, ha i⟩
+    have hs := sub_one_lt_fst_positiveEndCoord_of_mem_tsupport zero hz' hc
+    rw [← movingEndCoord_some_eq_fst_positiveEndCoord] at hs
+    have hexp : Real.exp (-(2 * π * 2)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [pi_pos])
+    have hlt := not_le.1 ((movingEndCoord_some_le_iff (ha i) hzc (r := 2)).not.1 (by linarith))
     intro j hj
     rcases eq_or_ne j i with rfl | hji
     · exact hzc hj
     · have h : ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖ := hsep hji.symm
       have := norm_pos_iff.2 (ha j)
       rw [← hj, norm_sub_rev] at h
-      linarith
+      linarith [mul_le_mul_of_nonneg_left hexp (norm_nonneg (a i))]
 
 end Cutoff
 
