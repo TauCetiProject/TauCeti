@@ -54,8 +54,14 @@ along `mαᵢ` is not done here.
   `R^Λ(β)` on modules cut out by `e(β, i^(m))`.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedDividedPowerRestriction`: the graded functor
   `Eᵢ^(m)`.
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.dividedPowerRestriction`: its ungraded counterpart.
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedDividedPowerRestrictionCompToModuleCatIso`:
+  forgetting gradings, `Eᵢ^(m)` is the ungraded functor.
 
 ## Main results
+
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedDividedPowerRestriction_map_exact`: `Eᵢ^(m)` is
+  exact, over every commutative coefficient ring.
 
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.exists_iso_directSumObj_gradedDividedPowerRestriction`:
   graded restriction along `mαᵢ`, with the shift of `Eᵢ^m`, is `⊕ₐ (Eᵢ^(m)M)⟨dᵢ(2|a| - m(m-1)/2)⟩`.
@@ -276,6 +282,122 @@ theorem gradedDividedPowerRestrictionInclusion_map {N : GradedModuleCat.{v}
         (((gradedDividedPowerRestriction P Λ β i m).map f).hom x) =
       f.hom (gradedDividedPowerRestrictionInclusion P Λ β i m M x) :=
   (rfl)
+
+/-! ### Exactness of `Eᵢ^(m)` -/
+
+/-- The ungraded divided-power functor, from `R^Λ(β + mαᵢ)`-modules to `R^Λ(β)`-modules: the
+piece `e(β, i^(m))M` with the action of `R^Λ(β)` on the first strands. Forgetting gradings,
+`gradedDividedPowerRestriction` is this functor; see
+`gradedDividedPowerRestrictionCompToModuleCatIso`. -/
+@[expose]
+def dividedPowerRestriction :
+    ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+        (β + Finsupp.single i m)).Corner ⥤
+    ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner :=
+  ModuleCat.restrictScalars
+      ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))).toRingHom ⋙
+    (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).cornerFunctor ⋙
+      ModuleCat.restrictScalars (dividedPowerInitialBlockMap P Λ β i m).toRingHom
+
+instance : (dividedPowerRestriction.{v} P Λ β i m).Additive := by
+  unfold dividedPowerRestriction
+  infer_instance
+
+/-- The ungraded divided-power functor is left exact. -/
+instance : Limits.PreservesFiniteLimits (dividedPowerRestriction.{v} P Λ β i m) := by
+  unfold dividedPowerRestriction
+  infer_instance
+
+/-- The ungraded divided-power functor is right exact. -/
+instance : Limits.PreservesFiniteColimits (dividedPowerRestriction.{v} P Λ β i m) := by
+  unfold dividedPowerRestriction
+  infer_instance
+
+/-- Forgetting the grading, `Eᵢ^(m)M` is the ungraded divided-power piece of `M`. -/
+def gradedDividedPowerRestrictionObjLinearEquiv :
+    (gradedDividedPowerRestriction P Λ β i m).obj M ≃ₗ[(isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner]
+      (dividedPowerRestriction P Λ β i m).obj (toModuleCat.obj M) where
+  toFun x := ⟨x.val, x.property⟩
+  invFun y := ⟨y.val, y.property⟩
+  -- The shift, the scalar restrictions and both corners keep the same underlying vectors and
+  -- act through the same algebra maps, so every law holds by definition.
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The comparison with the ungraded divided-power functor does not change underlying vectors. -/
+@[simp]
+theorem coe_gradedDividedPowerRestrictionObjLinearEquiv_apply
+    (x : (gradedDividedPowerRestriction P Λ β i m).obj M) :
+    Subtype.val (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M x) =
+      gradedDividedPowerRestrictionInclusion P Λ β i m M x :=
+  (rfl)
+
+/-- The inverse comparison with the ungraded divided-power functor does not change underlying
+vectors. -/
+@[simp]
+theorem gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionObjLinearEquiv_symm
+    (y : (dividedPowerRestriction P Λ β i m).obj (toModuleCat.obj M)) :
+    gradedDividedPowerRestrictionInclusion P Λ β i m M
+        ((gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M).symm y) = Subtype.val y :=
+  (rfl)
+
+/-- `Eᵢ^(m)` followed by forgetting the grading is the ungraded divided-power functor. -/
+def gradedDividedPowerRestrictionCompToModuleCatIso :
+    gradedDividedPowerRestriction P Λ β i m ⋙ toModuleCat.{v} ≅
+      toModuleCat.{v} ⋙ dividedPowerRestriction P Λ β i m :=
+  NatIso.ofComponents
+    (fun M ↦ (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M).toModuleIso)
+    fun {X _} f ↦ by
+      ext x
+      refine Subtype.ext ((gradedDividedPowerRestrictionInclusion_map P Λ β i m X f x).trans ?_)
+      exact ((isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m)
+        |>.coe_cornerFunctor_map_hom_apply
+          ((ModuleCat.restrictScalars ((isIdempotentElem_mkAlgHom_contentIdempotent
+            (β + Finsupp.single i m)).compressAlgHom k
+              (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))).toRingHom).map
+                (toModuleCat.map f))
+          (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m X x)).symm
+
+/-- The components of the comparison are `gradedDividedPowerRestrictionObjLinearEquiv`. -/
+@[simp]
+theorem gradedDividedPowerRestrictionCompToModuleCatIso_hom_app :
+    (gradedDividedPowerRestrictionCompToModuleCatIso P Λ β i m).hom.app M =
+      (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M).toModuleIso.hom :=
+  NatIso.ofComponents_hom_app _ _ M
+
+/-- The inverse components of the comparison are the inverse linear equivalences. -/
+@[simp]
+theorem gradedDividedPowerRestrictionCompToModuleCatIso_inv_app :
+    (gradedDividedPowerRestrictionCompToModuleCatIso P Λ β i m).inv.app M =
+      (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M).toModuleIso.inv :=
+  NatIso.ofComponents_inv_app _ _ M
+
+instance : (gradedDividedPowerRestriction.{v} P Λ β i m).Additive := by
+  unfold gradedDividedPowerRestriction
+  infer_instance
+
+/-- `Eᵢ^(m)` preserves exact sequences over every commutative coefficient ring. -/
+theorem gradedDividedPowerRestriction_map_exact {S : ShortComplex (GradedModuleCat.{v}
+    (contentGradedPiece P Λ (n := β.degree + (Finsupp.single i m).degree)
+      (β + Finsupp.single i m)))} (hS : S.Exact) :
+    (S.map (gradedDividedPowerRestriction P Λ β i m)).Exact :=
+  map_exact_of_compToModuleCatIso (gradedDividedPowerRestrictionCompToModuleCatIso P Λ β i m) hS
+
+/-- `Eᵢ^(m)` is left exact. -/
+instance : Limits.PreservesFiniteLimits (gradedDividedPowerRestriction.{v} P Λ β i m) :=
+  (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    (gradedDividedPowerRestrictionCompToModuleCatIso P Λ β i m)).1
+
+/-- `Eᵢ^(m)` is right exact. -/
+instance : Limits.PreservesFiniteColimits (gradedDividedPowerRestriction.{v} P Λ β i m) :=
+  (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    (gradedDividedPowerRestrictionCompToModuleCatIso P Λ β i m)).2
 
 /-! ### Splitting `e(β, mαᵢ)` into divided powers -/
 
