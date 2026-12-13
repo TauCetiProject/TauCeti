@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
+import Mathlib.Tactic.NormNum.LegendreSymbol
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
@@ -17,6 +18,7 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 
 /-!
 # Checks for multiplication by the discriminant
@@ -27,8 +29,9 @@ Multiplying by `Δ = q - 24q² + 252q³ + ⋯` gives the form `f Δ = q² - 25q�
 Multiplying back by `Δ⁻¹ = q⁻¹ (1 + 24q + ⋯)` recovers `a₁ = b₂ = 1` and
 `a₂ = b₃ + 24 b₂ = -1` from the coefficients `bₙ` of `f Δ`: integral combinations, so the
 denominator stays `1`. The pentagonal series and the integer-valued character also show that
-every coefficient of every diamond translate of `f` is integral. Since its first coefficient is
-`1`, this gives a nonzero element of the Deligne–Serre lattice in weight one.
+every coefficient of every diamond translate of `f` is integral. At the level period `23`,
+the diamond translate by `5` starts `-q²³ + q⁴⁶ + ⋯`. Since the width-one expansion of `f`
+starts with coefficient `1`, it gives a nonzero element of the Deligne–Serre lattice in weight one.
 -/
 
 public section
@@ -185,6 +188,39 @@ theorem etaTwentyThree_mem_diamondIntegral :
     refine RingHom.mem_range.mpr ⟨coeff n (X * (P * expand 23 (by decide) P)), ?_⟩
     rw [← coeff_map, qExpansion_etaTwentyThree]
     simp only [P, map_mul, map_X, map_expand, map_pentagonalSeries]
+
+/-- At period `23`, the diamond translate by `5` starts `-q²³ + q⁴⁶ + ⋯`.
+The level period places the coefficients at multiples of `23`, and the character
+value `χ(5) = -1` reverses their signs. -/
+example :
+    let g := diamondOpCusp 1 (ZMod.unitOfCoprime 5 (by decide)) etaTwentyThree
+    let F := qExpansion 23 g
+    F.coeff 1 = 0 ∧ F.coeff 23 = -1 ∧ F.coeff 46 = 1 := by
+  let u : (ZMod 23)ˣ := ZMod.unitOfCoprime 5 (by decide)
+  let χ := etaQuotientChar 23 (fun _ ↦ 1) 1 sum_exponents dvd_sum_divisor_mul_exponents
+    dvd_sum_codivisor_mul_exponents
+  have hχ : etaTwentyThree ∈ cuspFormCharSpace 1 χ :=
+    etaQuotientCuspForm_mem_cuspFormCharSpace 23 _ 1 _ _ _ _
+  have hu : (χ u : ℂ) = -1 := by
+    rw [etaQuotientChar_apply _ _ _ u (d := 5) (by simp [u]),
+      (by decide : Nat.Prime 23).divisors, Finset.prod_pair (by norm_num)]
+    simp only [Nat.cast_one, Nat.cast_ofNat, zpow_one]
+    rw [kroneckerSym_of_odd (-1) (by decide), kroneckerSym_of_odd 1 (by decide),
+      kroneckerSym_of_odd 23 (by decide)]
+    norm_num
+  have hp := one_mem_strictPeriods_Gamma1_map 23
+  have h23 : (23 : ℝ) ∈ ((Gamma1 23).map (mapGL ℝ)).strictPeriods := by
+    simpa using nsmul_mem hp 23
+  have hexp : qExpansion 23 etaTwentyThree =
+      expand 23 (by decide) (qExpansion 1 etaTwentyThree) := by
+    simpa using qExpansion_nat_mul (h := 1) one_ne_zero (by decide : 0 < 23)
+      (SlashInvariantFormClass.periodic_comp_ofComplex etaTwentyThree hp)
+      (ModularFormClass.analyticAt_cuspFunction_zero etaTwentyThree one_pos hp)
+  dsimp only
+  rw [CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hχ u (by norm_num) h23,
+    hu, hexp]
+  obtain ⟨_, h1, h2, _⟩ := qExpansion_etaTwentyThree_coeff
+  norm_num [coeff_smul, coeff_expand, h1, h2]
 
 /-- In contrast to level one, the weight-one Deligne–Serre lattice has positive rank at
 level `23`. The first coefficient witnesses nonvanishing. -/
