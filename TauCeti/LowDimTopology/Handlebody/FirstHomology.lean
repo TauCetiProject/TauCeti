@@ -93,7 +93,7 @@ def handlebodyHoleCircle (k : Fin g) (h : Icc (-1 : ℝ) 1) : C(Circle, handlebo
 
 @[simp]
 theorem coe_handlebodyHoleCircle_apply (k : Fin g) (h : Icc (-1 : ℝ) 1) (u : Circle) :
-    (handlebodyHoleCircle k h u : ℂ × ℝ) = (((2 * k + 1 - g : ℝ) : ℂ) + u, (h : ℝ)) :=
+    (handlebodyHoleCircle k h u : ℂ × ℝ) = ((holeCenter g k : ℂ) + u, (h : ℝ)) :=
   (rfl)
 
 /-- The loop going once counterclockwise around the `k`-th hole of the handlebody of genus `g`, at
@@ -106,7 +106,7 @@ def handlebodyHoleLoop (k : Fin g) (h : Icc (-1 : ℝ) 1) :
 @[simp]
 theorem coe_handlebodyHoleLoop_apply (k : Fin g) (h : Icc (-1 : ℝ) 1) (t : unitInterval) :
     (handlebodyHoleLoop k h t : ℂ × ℝ) =
-      (((2 * k + 1 - g : ℝ) : ℂ) + exp ((2 * π * t : ℝ) * I), (h : ℝ)) := by
+      ((holeCenter g k : ℂ) + exp ((2 * π * t : ℝ) * I), (h : ℝ)) := by
   simp [handlebodyHoleLoop, Circle.coe_exp]
 
 /-! ### The angles about the centres of the holes -/
@@ -124,7 +124,7 @@ def handlebodyHoleAngles : C(handlebody g, Fin g → AddCircle (2 * π)) where
 
 @[simp]
 theorem handlebodyHoleAngles_apply (x : handlebody g) (j : Fin g) :
-    handlebodyHoleAngles g x j = (arg ((x : ℂ × ℝ).1 - ((2 * j + 1 - g : ℝ) : ℂ)) : Real.Angle) :=
+    handlebodyHoleAngles g x j = (arg ((x : ℂ × ℝ).1 - holeCenter g j) : Real.Angle) :=
   (rfl)
 
 /-- Seen from the centre of another hole, the circle of radius `1` about the centre of the `k`-th
@@ -173,10 +173,9 @@ private theorem exists_lift_handlebodyHoleAngles_holeLoop (k : Fin g) (h : Icc (
       exact Real.Angle.coe_toIocMod _ _
     · have ha0 : a j ≠ 0 := sub_ne_zero.2 (injective_holeCenter.ne hjk).symm
       -- `a j + e^{2πit} = a j * w j t`
-      have hmul : ((2 * k + 1 - g : ℝ) : ℂ) + exp ((2 * π * t : ℝ) * I) -
-          ((2 * j + 1 - g : ℝ) : ℂ) = a j * w j t := by
+      have hmul : (holeCenter g k : ℂ) + exp ((2 * π * t : ℝ) * I) - holeCenter g j =
+          a j * w j t := by
         rw [hw, mul_add, mul_one, mul_div_cancel₀ _ ha0, ha]
-        simp only [holeCenter]
         ring
       have hw0 : w j t ≠ 0 := fun h0 ↦ by
         have hre : 0 < (w j t).re := re_one_add_exp_div_pos hjk _
@@ -281,7 +280,7 @@ theorem handlebodyFirstHomologyBasis_apply (k : Fin g) (h : Icc (-1 : ℝ) 1) :
     handlebodyFirstHomologyBasis g k = H₁AddEquivHomology ℤ (TopCat.of (handlebody g))
       (loopClass ℤ (X := TopCat.of (handlebody g)) (handlebodyHoleLoop k h)) := by
   rw [handlebodyFirstHomologyBasis, Module.Basis.coe_ofEquivFun, LinearEquiv.symm_apply_eq,
-    handlebodyFirstHomologyEquiv_holeLoop, Pi.single]
+    handlebodyFirstHomologyEquiv_holeLoop]
 
 instance : Module.Free ℤ (((singularChains ℤ).obj (TopCat.of (handlebody g))).homology 1) :=
   .of_basis (handlebodyFirstHomologyBasis g)
@@ -316,7 +315,7 @@ def handlebodyLongitude (k : Fin g) :
 @[simp]
 theorem coe_handlebodyLongitude_apply (k : Fin g) (t : unitInterval) :
     ((handlebodyLongitude k t : handlebody g) : ℂ × ℝ) =
-      (((2 * k + 1 - g : ℝ) : ℂ) + exp ((2 * π * t : ℝ) * I), 1) :=
+      ((holeCenter g k : ℂ) + exp ((2 * π * t : ℝ) * I), 1) :=
   coe_handlebodyHoleLoop_apply k ⟨1, by norm_num, le_rfl⟩ t
 
 /-- **The longitudes map to the basis of the first homology of the handlebody.** The inclusion of

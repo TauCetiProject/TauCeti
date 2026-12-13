@@ -70,12 +70,15 @@ def planarSurface (g : ℕ) : Set ℂ :=
 namespace planarSurface
 
 /-- The centre `2k + 1 - g` of the `k`-th hole of `TauCeti.planarSurface g`. -/
-@[expose] def holeCenter (g : ℕ) (k : Fin g) : ℝ := 2 * k + 1 - g
+def holeCenter (g : ℕ) (k : Fin g) : ℝ := 2 * k + 1 - g
+
+theorem holeCenter_def (g : ℕ) (k : Fin g) : holeCenter g k = 2 * k + 1 - g :=
+  (rfl)
 
 /-- The centres of the holes lie in the interval `[1 - g, g - 1]`. -/
 theorem norm_holeCenter_le {g : ℕ} (k : Fin g) : ‖(holeCenter g k : ℂ)‖ ≤ g - 1 := by
   have hk : ((k : ℕ) : ℝ) + 1 ≤ g := by exact_mod_cast k.isLt
-  rw [Complex.norm_real, Real.norm_eq_abs, abs_le, holeCenter]
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_le, holeCenter_def]
   constructor <;> linarith
 
 /-- The centres of two distinct holes are at distance at least `2`. -/
@@ -84,9 +87,9 @@ theorem two_le_abs_holeCenter_sub {g : ℕ} {i j : Fin g} (hij : i ≠ j) :
   have h : (i : ℕ) ≠ j := Fin.val_injective.ne hij
   rcases h.lt_or_gt with h | h
   · have h' : ((i : ℕ) : ℝ) + 1 ≤ (j : ℕ) := by exact_mod_cast h
-    rw [abs_sub_comm, abs_of_nonneg] <;> simp only [holeCenter] <;> linarith
+    rw [abs_sub_comm, abs_of_nonneg] <;> simp only [holeCenter_def] <;> linarith
   · have h' : ((j : ℕ) : ℝ) + 1 ≤ (i : ℕ) := by exact_mod_cast h
-    rw [abs_of_nonneg] <;> simp only [holeCenter] <;> linarith
+    rw [abs_of_nonneg] <;> simp only [holeCenter_def] <;> linarith
 
 /-- The centres of two distinct holes are at distance at least `2`, as points of `ℂ`. -/
 theorem two_le_norm_holeCenter_sub {g : ℕ} {i j : Fin g} (hij : i ≠ j) :
@@ -109,7 +112,7 @@ open planarSurface
 @[simp]
 theorem mem_planarSurface {g : ℕ} {z : ℂ} :
     z ∈ planarSurface g ↔ ‖z‖ ≤ g + 1 ∧ ∀ k : Fin g, 2⁻¹ ≤ ‖z - holeCenter g k‖ := by
-  simp [planarSurface, dist_eq_norm, holeCenter]
+  simp [planarSurface, dist_eq_norm, holeCenter_def]
 
 /-- A point of the closed disc with `g` holes is not the centre of a hole. -/
 theorem ne_holeCenter_of_mem_planarSurface {g : ℕ} {z : ℂ} (hz : z ∈ planarSurface g)
@@ -177,7 +180,7 @@ theorem nonempty_homeomorph_handlebody_zero {F : Type*} [NormedAddCommGroup F] [
 /-- The closed disc with one hole is the closed annulus `1 / 2 ≤ ‖z‖ ≤ 2`. -/
 theorem planarSurface_one : planarSurface 1 = {z : ℂ | 2⁻¹ ≤ ‖z‖ ∧ ‖z‖ ≤ 2} := by
   ext z
-  simp only [mem_planarSurface, Fin.forall_fin_one, holeCenter]
+  simp only [mem_planarSurface, Fin.forall_fin_one, holeCenter_def]
   norm_num [and_comm]
 
 /-- A point of the closed disc with one hole is nonzero. -/
