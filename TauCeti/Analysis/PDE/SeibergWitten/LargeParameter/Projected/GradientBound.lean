@@ -57,9 +57,9 @@ and the forcing `ρ`, besides Taubes's coarse bounds `|φ|² + |β|² ≤ 1 + C 
   `CovariantDerivative.norm_sum_derivCurvatureTensor_projected_le_of_apply_eq_zero`).
 
 All background quantities are bounded by one constant `c`: `|∇P|`, the second covariant
-derivative `∇∇P`, `|∇*∇P|`, `|∇(∇*∇P)|`, the Riemann curvature, the ratio `|ρ| / |χ|` and the
-derivative of `ρ`, while the curvature of `∇` is at most `c r` and its divergence at most
-`c r (|∇ᴾφ| + |∇ᴾβ| + 1)`. The gradient bound then holds with the explicit constant
+derivative `∇∇P`, `|∇*∇P|`, `|∇(∇*∇P)|`, the Riemann curvature and the ratio `|ρ| / |χ|`, while
+`|∇ρ| ≤ c (|∇ᴾφ| + |∇ᴾβ| + |φ| + |β|)`, the curvature of `∇` is at most `c r` and its divergence
+at most `c r (|∇ᴾφ| + |∇ᴾβ| + 1)`. The gradient bound then holds with the explicit constant
 `C' = 150 (1 + c' + 4 n² (1 + c') (1 + (1 + C)²) + C)⁵`, `c' = 100 (n + 1) (1 + C) (1 + 6 c)³`,
 `n = dim M`, independent of `r` and of the solution.
 
@@ -162,6 +162,17 @@ private theorem remainder_derivative_le {n c S h d₁ d₂ m₁ m₂ T : ℝ} (h
     _ ≤ 50 * (n + 1) * (1 + 6 * c) ^ 3 * (2 * S * (h + d₁ + d₂ + 1)) := by gcongr
     _ = 100 * (n + 1) * S * (1 + 6 * c) ^ 3 * (h + d₁ + d₂ + 1) := by ring
 
+/-- The remainder bounds and their derivative bounds, with constants collected into
+`c' = 100 (n + 1) S (1 + 6 c)³` when both components have norm at most `S ≥ 1`. -/
+private theorem remainder_le {n c S X A h d₁ d₂ m₁ m₂ B : ℝ} (hn : 0 ≤ n) (hc : 0 ≤ c)
+    (hS : 1 ≤ S) (hX : 0 ≤ X) (hh : 0 ≤ h) (hd₁ : 0 ≤ d₁) (hd₂ : 0 ≤ d₂) (hm₁ : m₁ ≤ S)
+    (hm₂ : m₂ ≤ S) (hA : A ≤ (2 * n * c + 2 * n * c ^ 2 + c + c) * X)
+    (hB : B ≤ 50 * (n + 1) * (1 + c + c + c + c + c + c) ^ 3 * (h + d₁ + d₂ + m₁ + m₂)) :
+    A ≤ 100 * (n + 1) * S * (1 + 6 * c) ^ 3 * X ∧
+      B ≤ 100 * (n + 1) * S * (1 + 6 * c) ^ 3 * (h + d₁ + d₂ + 1) :=
+  ⟨hA.trans (mul_le_mul_of_nonneg_right (remainder_const_le hn hc hS) hX),
+    remainder_derivative_le hn hc hS hh hd₁ hd₂ hm₁ hm₂ hB⟩
+
 /-- The divergence bound for one component: if `T ≤ c r (d + 1) a + n (2 (c r) c + 4 c c) a`
 with `r ≥ 1`, then `T ≤ (c + 6 n c²) a (r (d + 1))`. -/
 private theorem divergence_le {n c r d a T : ℝ} (hn : 0 ≤ n) (hr : 1 ≤ r)
@@ -217,17 +228,13 @@ private theorem remainder_canonical_le
   have := ContMDiffCovariantDerivative.projected cov hP
   have hn : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
   have hc : 0 ≤ c := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ y)
-  have h₀ := norm_roughLaplacian_projected_sub_smul_le_canonical (∇ᵀ) hP hPP hφ hβ hPφ hPβ y
-    (hPadj y) (heq y) (hP₁ y) (hP₃ y) hc (hρ₀ y)
-  have h₁ := norm_projected_roughLaplacian_projected_sub_smul_le_canonical (∇ᵀ) hP hPP hPadj hφ hβ
-    hPφ hPβ heq (isMetricCompatible_leviCivitaConnection I) y hρ (hP₁ y) hc (hP₂ y) (hP₃ y)
-    (hP₄ y) hc (hρ₀ y) hc (hρ₁ y)
-  constructor
-  · refine h₀.trans ?_
-    gcongr
-    exact remainder_const_le hn hc (by linarith)
-  · exact remainder_derivative_le hn hc (by linarith) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-      (Real.sqrt_nonneg _) (hB y).1 (hB y).2 h₁
+  exact remainder_le hn hc (by linarith) (by positivity) (Real.sqrt_nonneg _)
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (hB y).1 (hB y).2
+    (norm_roughLaplacian_projected_sub_smul_le_canonical (∇ᵀ) hP hPP hφ hβ hPφ hPβ y (hPadj y)
+      (heq y) (hP₁ y) (hP₃ y) hc (hρ₀ y))
+    (norm_projected_roughLaplacian_projected_sub_smul_le_canonical (∇ᵀ) hP hPP hPadj hφ hβ hPφ hPβ
+      heq (isMetricCompatible_leviCivitaConnection I) y hρ (hP₁ y) hc (hP₂ y) (hP₃ y) (hP₄ y) hc
+      (hρ₀ y) hc (hρ₁ y))
 
 omit [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The remainder `𝔟 = ∇ᴾ*∇ᴾβ + (r / 4) (1 + |φ|² + |β|²) β` of the complementary component and
@@ -267,17 +274,13 @@ private theorem remainder_complement_le
   have := ContMDiffCovariantDerivative.projected cov hP
   have hn : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
   have hc : 0 ≤ c := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ y)
-  have h₀ := norm_roughLaplacian_projected_add_smul_le_complement (∇ᵀ) hP hPP hφ hβ hPφ hPβ y
-    (hPadj y) (heq y) (hP₁ y) (hP₃ y) hc (hρ₀ y)
-  have h₁ := norm_projected_roughLaplacian_projected_add_smul_le_complement (∇ᵀ) hP hPP hPadj hφ hβ
-    hPφ hPβ heq (isMetricCompatible_leviCivitaConnection I) y hρ (hP₁ y) hc (hP₂ y) (hP₃ y)
-    (hP₄ y) hc (hρ₀ y) hc (hρ₁ y)
-  constructor
-  · refine h₀.trans ?_
-    gcongr
-    exact remainder_const_le hn hc (by linarith)
-  · exact remainder_derivative_le hn hc (by linarith) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-      (Real.sqrt_nonneg _) (hB y).1 (hB y).2 h₁
+  exact remainder_le hn hc (by linarith) (by positivity) (Real.sqrt_nonneg _)
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (hB y).1 (hB y).2
+    (norm_roughLaplacian_projected_add_smul_le_complement (∇ᵀ) hP hPP hφ hβ hPφ hPβ y (hPadj y)
+      (heq y) (hP₁ y) (hP₃ y) hc (hρ₀ y))
+    (norm_projected_roughLaplacian_projected_add_smul_le_complement (∇ᵀ) hP hPP hPadj hφ hβ hPφ hPβ
+      heq (isMetricCompatible_leviCivitaConnection I) y hρ (hP₁ y) hc (hP₂ y) (hP₃ y) (hP₄ y) hc
+      (hρ₀ y) hc (hρ₁ y))
 
 omit [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The divergence of the curvature of the projected connection, on either summand: if the
@@ -305,7 +308,7 @@ private theorem norm_sum_derivCurvatureTensor_projected_le
   set b := stdOrthonormalBasis ℝ (TangentSpace I y)
   have hb : ‖b j‖ = 1 := b.orthonormal.1 j
   have hcard : (Fintype.card (Fin (finrank ℝ (TangentSpace I y))) : ℝ) = finrank ℝ E := by
-    rw [Fintype.card_fin]; rfl
+    rw [Fintype.card_fin, (tangentSpaceCastModel I y).toLinearEquiv.finrank_eq]
   -- The second covariant derivative of `P`, evaluated on a fibre vector.
   have hP₂' (p q : TangentSpace I y) (e : V y) :
       ‖(∇ᵀ).hom (cov.hom cov) (cov.hom cov P) y p q e‖ ≤ c * ‖p‖ * ‖q‖ * ‖e‖ :=
@@ -396,6 +399,10 @@ theorem innerCovariantDerivative_self_add_mul_le_of_roughLaplacian_add_eq_zero
     norm_sum_derivCurvatureTensor_projected_le hP hPP (hPadj y) hr (hR y) (hP₁ y) (hP₂ y)
       (by positivity) (fun u s ↦ hD y u s) j ha
   have hdiv_const := divergence_const_le hn hc hS
+  have hcan (y : M) := remainder_canonical_le hP hPP hPadj hφ hβ hPφ hPβ heq hP₁ hP₂ hP₃ hP₄ hρ₀
+    hρ₁ hB hC y (hρ y)
+  have hcom (y : M) := remainder_complement_le hP hPP hPadj hφ hβ hPφ hPβ heq hP₁ hP₂ hP₃ hP₄ hρ₀
+    hρ₁ hB hC y (hρ y)
   refine innerCovariantDerivative_self_add_mul_innerCovariantDerivative_self_le
     (cov₁ := cov.projected P) (cov₂ := cov.projected P) hcovP hcovP hφ hβ
     ((contMDiff_roughLaplacian (cov.projected P) (∇ᵀ) φ).sub_section
@@ -403,14 +410,7 @@ theorem innerCovariantDerivative_self_add_mul_le_of_roughLaplacian_add_eq_zero
     ((contMDiff_roughLaplacian (cov.projected P) (∇ᵀ) β).add_section
       ((contMDiff_const.mul ((contMDiff_const.add hφ₂).add hβ₂)).smul_section hβ))
     (fun y ↦ (add_sub_cancel _ _).symm) (fun y ↦ rfl) (by positivity) hr hs ht
-    (fun y ↦ (remainder_canonical_le hP hPP hPadj hφ hβ hPφ hPβ heq hP₁ hP₂ hP₃ hP₄ hρ₀ hρ₁ hB
-      hC y (hρ y)).1)
-    (fun y ↦ (remainder_complement_le hP hPP hPadj hφ hβ hPφ hPβ heq hP₁ hP₂ hP₃ hP₄ hρ₀ hρ₁ hB
-      hC y (hρ y)).1)
-    (fun y ↦ (remainder_canonical_le hP hPP hPadj hφ hβ hPφ hPβ heq hP₁ hP₂ hP₃ hP₄ hρ₀ hρ₁ hB
-      hC y (hρ y)).2)
-    (fun y ↦ (remainder_complement_le hP hPP hPadj hφ hβ hPφ hPβ heq hP₁ hP₂ hP₃ hP₄ hρ₀ hρ₁ hB
-      hC y (hρ y)).2)
+    (fun y ↦ (hcan y).1) (fun y ↦ (hcom y).1) (fun y ↦ (hcan y).2) (fun y ↦ (hcom y).2)
     (fun y u v s ↦ ?_) (fun y u v s ↦ ?_) (fun y u v w ↦ ?_) (fun y j ↦ ?_) (fun y j ↦ ?_) x
   -- The curvature of the projected connection, on both components, and the Riemann curvature.
   iterate 2
