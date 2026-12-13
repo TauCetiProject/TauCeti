@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.JointSmooth
 import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
 import TauCeti.Analysis.PDE.Vortex.Divisor.SpectralGap
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.WindowBound
-import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Slice
 
@@ -300,19 +300,6 @@ private theorem norm_fderiv_starProjection_sq_add_le {S : Set (Fin m → ℂ)} {
     nlinarith [pow_le_pow_left₀ (norm_nonneg _) h 2, sq_nonneg (‖fderiv ℝ u w d‖ - C * δ * ‖u w‖)]
   linarith [key 1 norm_one, key I Complex.norm_I]
 
-/-- The base derivative of a slice of a `C¹` family is a continuous compactly supported function
-of the base and normal points, so its squared norm is integrable. -/
-private theorem integrable_norm_fderiv_slice_fst_sq {μ : Measure ℂ} [IsFiniteMeasureOnCompacts μ]
-    {Ξ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} (hΞ : ContDiff ℝ 1 Ξ) (hΞc : HasCompactSupport Ξ)
-    (d : ℂ) :
-    Integrable (fun p : ℂ × ℂ ↦ ‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 d‖ ^ 2) (μ.prod volume) := by
-  have h (p : ℂ × ℂ) : fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 d = fderiv ℝ Ξ p (d, 0) := by
-    rw [fderiv_slice_left ((hΞ.differentiable one_ne_zero) (p.1, p.2))]
-    simp
-  simp_rw [h]
-  exact ((hΞ.continuous_fderiv one_ne_zero).clm_apply
-    continuous_const).integrable_norm_sq_of_hasCompactSupport (hΞc.fderiv_apply ℝ (d, 0))
-
 /-- **The base energy of the slow component along a moving divisor.** For every bounded window `S`
 of divisor coordinates there is a constant `C ≥ 0` with the following property. Let `σ : ℂ → ℂᵐ`
 be a `C¹` moving divisor, `Ξ` a compactly supported `C¹` family of plane fields over the base with
@@ -344,7 +331,7 @@ theorem exists_forall_integral_norm_fderiv_starProjection_sq_le {μ : Measure �
       (E := ℂ) hS.isCompact_closure
   refine ⟨4 * max C 0 ^ 2, by positivity, fun σ hσ Ξ hΞ hΞc δ hσS u hu ↦ ?_⟩
   choose L hL hLv using Lp.exists_hasFDerivAt_of_ae_eq_of_contDiff (p := 2) hΞ hΞc hu
-  have hi (d : ℂ) := integrable_norm_fderiv_slice_fst_sq (μ := μ) hΞ hΞc d
+  have hi (d : ℂ) := integrable_norm_fderiv_slice_left_apply_sq (ρ := μ.prod volume) hΞ hΞc d
   have hi₀ := hΞ.continuous.integrable_norm_sq_of_hasCompactSupport (μ := μ.prod volume) hΞc
   -- The `L²` norms of the derivatives of the slices integrate to the energy of `Ξ`.
   have hL₂ (d : ℂ) : Integrable (fun w ↦ ‖fderiv ℝ u w d‖ ^ 2) μ ∧
@@ -423,8 +410,10 @@ theorem exists_forall_integral_norm_fderiv_starProjection_sq_le_familyNormalMode
   have h₂ := hslow σ hσ Ξ (hΞ.of_le (by norm_num)) hΞc δ (fun p hp ↦ hσS p (.inl hp)) u hu
   have hiΞ := hΞ.continuous.integrable_norm_sq_of_hasCompactSupport (μ := μ.prod volume) hΞc
   have hiΗ := hΗ.continuous.integrable_norm_sq_of_hasCompactSupport (μ := μ.prod volume) hΗc
-  have hiΞ' (d : ℂ) := integrable_norm_fderiv_slice_fst_sq (μ := μ) (hΞ.of_le (by norm_num)) hΞc d
-  have hiΗ' (d : ℂ) := integrable_norm_fderiv_slice_fst_sq (μ := μ) (hΗ.of_le (by norm_num)) hΗc d
+  have hiΞ' (d : ℂ) := integrable_norm_fderiv_slice_left_apply_sq (ρ := μ.prod volume)
+    (hΞ.of_le (by norm_num)) hΞc d
+  have hiΗ' (d : ℂ) := integrable_norm_fderiv_slice_left_apply_sq (ρ := μ.prod volume)
+    (hΗ.of_le (by norm_num)) hΗc d
   -- The energy of `Ξ` along the base and its mass are parts of the full energy and mass.
   have hE : ∫ p, (‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 1‖ ^ 2 +
         ‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 I‖ ^ 2) ∂μ.prod volume ≤
@@ -445,8 +434,11 @@ theorem exists_forall_integral_norm_fderiv_starProjection_sq_le_familyNormalMode
         ∫ p, ‖Η p‖ ^ 2 ∂μ.prod volume) :=
     mul_nonneg hc.le (add_nonneg (integral_nonneg fun w ↦ by positivity)
       (integral_nonneg fun p ↦ by positivity))
-  have hδ₂ : 0 ≤ δ ^ 2 := sq_nonneg δ
-  nlinarith [mul_nonneg (mul_nonneg hK₁ hδ₂) hM₀, mul_nonneg (mul_nonneg hC hδ) hM₀,
-    mul_le_mul_of_nonneg_left hM (mul_nonneg hC hδ₂)]
+  -- The slow energy is at most `2 E_Ξ + C δ² M_Ξ` (`h₂`), where `E_Ξ` is bounded by the normal
+  -- model plus `K₁ δ M` (`hE`, `h₁`, `hc₀`) and `M_Ξ ≤ M` (`hM`); the leftover
+  -- `(2 K₁ δ² + C δ) M` is nonnegative.
+  linear_combination h₂ + 2 * hE + 2 * h₁ + 2 * hc₀ +
+    mul_le_mul_of_nonneg_left hM (mul_nonneg hC (sq_nonneg δ)) +
+    2 * mul_nonneg (mul_nonneg hK₁ (sq_nonneg δ)) hM₀ + mul_nonneg (mul_nonneg hC hδ) hM₀
 
 end TauCeti.SeibergWitten

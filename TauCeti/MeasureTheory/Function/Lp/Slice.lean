@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -247,7 +248,7 @@ direction `v` is the class of `z ↦ ∂_w Ξ (w, z) v`
 continuous compactly supported function `(w, z) ↦ dΞ (w, z) (v, 0)`, so it is continuous in `w`. -/
 theorem Lp.contDiff_of_ae_eq_of_contDiff [FiniteDimensional ℝ X] {Y : Type*}
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
-    {ν : Measure Y} [IsFiniteMeasureOnCompacts ν] [IsLocallyFiniteMeasure ν] (hp : p ≠ ∞)
+    {ν : Measure Y} [IsLocallyFiniteMeasure ν] (hp : p ≠ ∞)
     {Ξ : X × Y → E} (hΞ : ContDiff ℝ 1 Ξ) (hΞc : HasCompactSupport Ξ) {u : X → Lp E p ν}
     (hu : ∀ w, u w =ᵐ[ν] fun z ↦ Ξ (w, z)) :
     ContDiff ℝ 1 u := by
@@ -261,10 +262,7 @@ theorem Lp.contDiff_of_ae_eq_of_contDiff [FiniteDimensional ℝ X] {Y : Type*}
   · -- Off the support of `Ξ` its derivative vanishes.
     rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hz ⟨(w, z), tsupport_fderiv_subset ℝ h, rfl⟩),
       zero_apply]
-  · have hd : HasFDerivAt (fun w' ↦ Ξ (w', z))
-        ((fderiv ℝ Ξ (w, z)).comp (ContinuousLinearMap.inl ℝ X Y)) w :=
-      ((hΞ.differentiable one_ne_zero) (w, z)).hasFDerivAt.comp w (hasFDerivAt_prodMk_left w z)
-    simp [hd.fderiv]
+  · simp [TauCeti.fderiv_slice_left ((hΞ.differentiable one_ne_zero) (w, z))]
 
 end Differentiable
 
