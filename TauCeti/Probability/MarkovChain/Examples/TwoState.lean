@@ -181,12 +181,12 @@ instance : IsProbabilityMeasure (twoStateEquilibrium a b) := by
 /-- The equilibrium mass of `true` is `a / (a + b)`. -/
 @[simp] theorem twoStateEquilibrium_real_true :
     (twoStateEquilibrium a b).real {true} = a / (a + b) := by
-  simp [twoStateEquilibrium, equilibriumWeight, bernoulliMeasure_real_apply_of_mem_of_notMem]
+  simp [twoStateEquilibrium, equilibriumWeight]
 
 /-- The equilibrium mass of `false` is `1 - a / (a + b)`. -/
 @[simp] theorem twoStateEquilibrium_real_false :
     (twoStateEquilibrium a b).real {false} = 1 - a / (a + b) := by
-  simp [twoStateEquilibrium, equilibriumWeight, bernoulliMeasure_real_apply_of_notMem_of_mem]
+  simp [twoStateEquilibrium, equilibriumWeight]
 
 /-- When `a + b ≠ 0`, the equilibrium mass of `false` is `b / (a + b)`. -/
 theorem twoStateEquilibrium_real_false_of_add_ne_zero (hab : (a : ℝ) + b ≠ 0) :

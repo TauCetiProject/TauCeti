@@ -205,7 +205,7 @@ theorem differentiableAt_normalChartLift [I.Boundaryless]
   let := f.normalSpaceFiberBundle hn hdim
   have hR := ((f.contMDiff_normalRepresentative (m := 1) hn
     (by rw [one_add_one_eq_two]; exact h2) hdim) ⟨x, ν x⟩).mdifferentiableAt one_ne_zero
-  have h := ((mdifferentiableAt_totalSpace _ _).1 (hR.comp x hν)).2
+  have h := ((mdifferentiableAt_totalSpace_iff _ _).1 (hR.comp x hν)).2
   exact h.differentiableAt_comp_extChartAt_symm
 
 end ChartLift

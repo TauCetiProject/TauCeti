@@ -105,9 +105,9 @@ a local chart, is analytic at every point of its domain in the chart source. -/
 theorem analyticAt_holomorphicSection_extend_comp_symm (hx : x ∈ e.source)
     (U : Opens X) (hxU : x ∈ U)
     (s : (holomorphicStructureSheaf 𝓘(ℂ) X).obj.obj (op U)) :
-    AnalyticAt ℂ ((Function.extend Subtype.val s (fun _ => 0)) ∘ e.symm) (e x) := by
-  let F : X → ℂ := Function.extend Subtype.val s (fun _ => 0)
-  have hF (y : U) : F y = s y := Subtype.val_injective.extend_apply _ _ y
+    AnalyticAt ℂ (holomorphicStructureSheaf.extend s ∘ e.symm) (e x) := by
+  let F : X → ℂ := holomorphicStructureSheaf.extend s
+  have hF (y : U) : F y = s y := extend_apply s y
   have hFa : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) F y := by
     filter_upwards [U.isOpen.mem_nhds hxU] with y hy
     have hdiff : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω (fun z : U => F z) ⟨y, hy⟩ :=
@@ -126,14 +126,14 @@ private theorem holomorphicCoordinateGerm_dvd_germ_of_dslope (hx : x ∈ e.sourc
     (U : Opens X) (hxU : x ∈ U)
     (s : (holomorphicStructureSheaf 𝓘(ℂ) X).obj.obj (op U)) (hs0 : s ⟨x, hxU⟩ = 0)
     (V : Set X) (hV : ∀ y ∈ V, y ∈ U ∧ y ∈ e.source ∧
-      AnalyticAt ℂ (dslope (Function.extend Subtype.val s (fun _ => 0) ∘ e.symm) (e x)) (e y))
+      AnalyticAt ℂ (dslope (holomorphicStructureSheaf.extend s ∘ e.symm) (e x)) (e y))
     (hVopen : IsOpen V) (hxV : x ∈ V) :
     holomorphicCoordinateGerm e he x hx ∣
       (holomorphicStructureSheaf 𝓘(ℂ) X).presheaf.germ U x hxU s := by
   classical
   let S := (holomorphicStructureSheaf 𝓘(ℂ) X).presheaf
-  let F : X → ℂ := Function.extend Subtype.val s (fun _ => 0)
-  have hF (y : U) : F y = s y := Subtype.val_injective.extend_apply _ _ y
+  let F : X → ℂ := holomorphicStructureSheaf.extend s
+  have hF (y : U) : F y = s y := extend_apply s y
   let A : ℂ → ℂ := F ∘ e.symm
   let W : Opens X := ⟨V, hVopen⟩
   have hWU : W ≤ U := fun y hy => (hV y hy).1
@@ -182,7 +182,7 @@ theorem holomorphicCoordinateGerm_dvd_iff_eval_eq_zero (hx : x ∈ e.source)
   dsimp only [S] at *
   have hs0 : s ⟨x, hxU⟩ = 0 := by
     simpa only [eval_germ] using hf
-  let A : ℂ → ℂ := Function.extend Subtype.val s (fun _ => 0) ∘ e.symm
+  let A : ℂ → ℂ := holomorphicStructureSheaf.extend s ∘ e.symm
   have hA : AnalyticAt ℂ A (e x) :=
     analyticAt_holomorphicSection_extend_comp_symm e he x hx U hxU s
   obtain ⟨p, hp⟩ := hA
