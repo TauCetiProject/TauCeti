@@ -79,6 +79,44 @@ theorem verticalEvaluation_rebracketVerticalIso
     ((Prefunctor.id (Adj B)).obj a).obj
     ((Prefunctor.id (Adj B)).obj b).obj).isoEquiv.apply_symm_apply _
 
+private theorem verticalEvaluation_rebracketVerticalIso_hom
+    (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
+    ((verticalEvaluation B
+      ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).map
+        (rebracketVerticalIso h).hom).unop =
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv := by
+  have he := congrArg (fun e ↦ e.hom.unop) (verticalEvaluation_rebracketVerticalIso h)
+  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
+  exact he
+
+private theorem verticalEvaluation_rebracketVerticalIso_inv
+    (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
+    ((verticalEvaluation B
+      ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).map
+        (rebracketVerticalIso h).inv).unop =
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom := by
+  have he := congrArg (fun e ↦ e.inv.unop) (verticalEvaluation_rebracketVerticalIso h)
+  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
+  exact he
+
+private theorem verticalCellEquiv_rebracketVerticalIso_inv_cell
+    (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
+    verticalCellEquiv _ _ (rebracketVerticalIso h).inv.cell =
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τl := by
+  have he := congrArg Adj.Hom₂.τl (verticalEvaluation_rebracketVerticalIso_inv h)
+  -- Expose `verticalCellEquiv` and `VerticalGlobular.homEquiv` in `verticalEvaluation_map_τl`.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at he
+  exact he
+
+private theorem verticalCellEquiv_rebracketVerticalIso_hom_cell
+    (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
+    verticalCellEquiv _ _ (rebracketVerticalIso h).hom.cell =
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv.τl := by
+  have he := congrArg Adj.Hom₂.τl (verticalEvaluation_rebracketVerticalIso_hom h)
+  -- Expose `verticalCellEquiv` and `VerticalGlobular.homEquiv` in `verticalEvaluation_map_τl`.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at he
+  exact he
+
 /-- Using the same formal bracketing at both ends gives the identity globular isomorphism. -/
 @[simp]
 theorem rebracketVerticalIso_refl (f : a ⟶ b) :
@@ -279,13 +317,9 @@ theorem cellEquiv_changeLeft_rebracketVerticalIso {c d : B}
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
             (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f)) r α ≫
         (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τl ▷ q.eval := by
-  have he := congrArg (fun e ↦ e.inv.unop.τl) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
-  -- Expose `verticalCellEquiv` and the specified-adjunction hom-category across `FreeBicategory`.
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at he
-  change verticalCellEquiv _ _ (rebracketVerticalIso h).inv.cell =
-    (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τl at he
-  erw [cellEquiv_changeLeft, he]
+  -- `FreeBicategory (Adj B)` is a non-reducible synonym for `Adj B`.
+  erw [cellEquiv_changeLeft, verticalCellEquiv_rebracketVerticalIso_inv_cell]
+  -- Reduce `VerticalGlobular.edge` on `⟨_⟩`.
   rfl
 
 /-- Evaluating a change of right adjunction path along `rebracketVerticalIso` precomposes by
@@ -306,13 +340,9 @@ theorem cellEquiv_changeRight_rebracketVerticalIso {c d : B}
         cellEquiv p q l
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
             (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f)) α := by
-  have he := congrArg (fun e ↦ e.hom.unop.τl) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
-  -- Expose `verticalCellEquiv` and the specified-adjunction hom-category across `FreeBicategory`.
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at he
-  change verticalCellEquiv _ _ (rebracketVerticalIso h).hom.cell =
-    (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv.τl at he
-  erw [cellEquiv_changeRight, he]
+  -- `FreeBicategory (Adj B)` is a non-reducible synonym for `Adj B`.
+  erw [cellEquiv_changeRight, verticalCellEquiv_rebracketVerticalIso_hom_cell]
+  -- Reduce `VerticalGlobular.edge` on `⟨_⟩`.
   rfl
 
 end leftAdjointDoubleCategory
@@ -337,13 +367,10 @@ theorem mates_map_changeLeft_rebracketVerticalIso
           (leftAdjointDoubleCategory.rebracketVerticalIso h) α) =
       (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τr ▷ p.eval ≫
         (matesDoubleIso B).hom.map α := by
-  have he := congrArg (fun e ↦ e.inv.unop.τr)
-    (leftAdjointDoubleCategory.verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
-  -- Expose the specified-adjunction hom-category before opposite cancellation.
-  change _ = (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τr at he
   rw [mates_map_changeLeft]
-  exact congrArg (fun σ ↦ σ ▷ p.eval ≫ (matesDoubleIso B).hom.map α) he
+  exact congrArg (fun σ ↦ σ ▷ p.eval ≫ (matesDoubleIso B).hom.map α)
+    (congrArg Adj.Hom₂.τr
+      (leftAdjointDoubleCategory.verticalEvaluation_rebracketVerticalIso_inv h))
 
 /-- Taking mates commutes with arbitrary rebracketing of the right specified adjunction.
 The right-adjoint component has the inverse direction of the adjunction comparison. -/
@@ -361,13 +388,10 @@ theorem mates_map_changeRight_rebracketVerticalIso
           (leftAdjointDoubleCategory.rebracketVerticalIso h) α) =
       (matesDoubleIso B).hom.map α ≫
         q.eval ◁ (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv.τr := by
-  have he := congrArg (fun e ↦ e.hom.unop.τr)
-    (leftAdjointDoubleCategory.verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
-  -- Expose the specified-adjunction hom-category before opposite cancellation.
-  change _ = (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv.τr at he
   rw [mates_map_changeRight]
-  exact congrArg (fun σ ↦ (matesDoubleIso B).hom.map α ≫ q.eval ◁ σ) he
+  exact congrArg (fun σ ↦ (matesDoubleIso B).hom.map α ≫ q.eval ◁ σ)
+    (congrArg Adj.Hom₂.τr
+      (leftAdjointDoubleCategory.verticalEvaluation_rebracketVerticalIso_hom h))
 
 /-- Simultaneously rebracketing both vertical adjunction boundaries of a left-adjoint square
 commutes with taking mates, in an arbitrary bicategory without strictness. -/
@@ -389,11 +413,10 @@ theorem mates_map_changeRight_changeLeft_rebracketVerticalIso
             (leftAdjointDoubleCategory.rebracketVerticalIso h) α)) =
       (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τr ▷ p.eval ≫
         (matesDoubleIso B).hom.map α ≫
-        q.eval ◁ (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h').inv.τr := by
-  -- `FreeBicategory (Adj B)` is a non-reducible synonym for `Adj B`, so `erw` aligns endpoints.
-  erw [mates_map_changeRight_rebracketVerticalIso,
-    mates_map_changeLeft_rebracketVerticalIso, Category.assoc]
-  rfl
+        q.eval ◁ (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h').inv.τr :=
+  (mates_map_changeRight_rebracketVerticalIso h' _).trans
+    ((congrArg (· ≫ _) (mates_map_changeLeft_rebracketVerticalIso h α)).trans
+      (Category.assoc _ _ _))
 
 section VerticalRebracketing
 
@@ -422,6 +445,7 @@ theorem mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso
         ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).mapIso
       (leftAdjointDoubleCategory.rebracketVerticalIso h) =
       rebracketVerticalIso h :=
+  -- `rightAdjointDoubleCategory.rebracketVerticalIso` is defined as this mates image.
   (rfl)
 
 /-- Taking the inverse mate sends the right-adjoint vertical rebracketing isomorphism back
@@ -449,6 +473,40 @@ theorem verticalEvaluation_rebracketVerticalIso
   erw [Functor.mapIso_hom, ← mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso,
     Functor.mapIso_hom, verticalEvaluation_mates_map]
   exact congrArg Iso.hom (leftAdjointDoubleCategory.verticalEvaluation_rebracketVerticalIso h)
+
+private theorem verticalEvaluation_rebracketVerticalIso_hom
+    (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
+    ((verticalEvaluation B
+      ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).map
+        (rebracketVerticalIso h).hom).unop =
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv := by
+  have he := congrArg (fun e ↦ e.hom.unop) (verticalEvaluation_rebracketVerticalIso h)
+  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
+  exact he
+
+private theorem verticalEvaluation_rebracketVerticalIso_inv
+    (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
+    ((verticalEvaluation B
+      ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj b).obj).map
+        (rebracketVerticalIso h).inv).unop =
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom := by
+  have he := congrArg (fun e ↦ e.inv.unop) (verticalEvaluation_rebracketVerticalIso h)
+  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
+  exact he
+
+private theorem verticalCellEquiv_rebracketVerticalIso_inv_cell
+    (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
+    verticalCellEquiv _ _ (rebracketVerticalIso h).inv.cell =
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τr :=
+  (verticalEvaluation_map_τr (rebracketVerticalIso h).inv).symm.trans
+    (congrArg Adj.Hom₂.τr (verticalEvaluation_rebracketVerticalIso_inv h))
+
+private theorem verticalCellEquiv_rebracketVerticalIso_hom_cell
+    (h : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil g) :
+    verticalCellEquiv _ _ (rebracketVerticalIso h).hom.cell =
+      (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv.τr :=
+  (verticalEvaluation_map_τr (rebracketVerticalIso h).hom).symm.trans
+    (congrArg Adj.Hom₂.τr (verticalEvaluation_rebracketVerticalIso_hom h))
 
 /-- Using the same formal bracketing at both ends gives the identity vertical globular
 isomorphism in `R(B)`. -/
@@ -482,6 +540,30 @@ theorem rebracketVerticalIso_trans
     (leftAdjointDoubleCategory.rebracketVerticalIso_trans h h')
   exact (Functor.mapIso_trans _ _ _).symm.trans ht
 
+private theorem mates_verticalGlobularFunctor_mapIso_mulIso_symm_hCompIso_mulIso
+    {a b c : B} {f f' : Adj.Hom a b} {g g' : Adj.Hom b c}
+    (el : (leftAdjointDoubleCategory B).VerticalIso
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f'))
+    (er : (leftAdjointDoubleCategory B).VerticalIso
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g')) :
+    ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
+        (((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g).symm ≪≫
+          (leftAdjointDoubleCategory B).transpose.hCompIso el er ≪≫
+          (leftAdjointDoubleCategory.verticalRepresentation B).mulIso f' g') =
+      ((verticalRepresentation B).mulIso f g).symm ≪≫
+        (rightAdjointDoubleCategory B).transpose.hCompIso
+          (((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso el)
+          (((matesDoubleIso B).hom.verticalGlobularFunctor b c).mapIso er) ≪≫
+        (verticalRepresentation B).mulIso f' g' := by
+  simp only [Functor.mapIso_trans, Functor.mapIso_symm,
+    mates_verticalGlobularFunctor_mapIso_mulIso]
+  -- Expose `hCompIso` inside `verticalRepresentation.mul` endpoints.
+  erw [mates_verticalGlobularFunctor_mapIso_hCompIso]
+  -- Reduce `VerticalGlobular.edge` on `⟨_⟩`.
+  rfl
+
 /-- Rebracketing adjacent formal vertical composites in `R(B)` is the vertical paste of
 their comparisons, conjugated by the binary vertical representation isomorphisms. -/
 theorem rebracketVerticalIso_comp {c : FreeBicategory (Adj B)}
@@ -497,18 +579,11 @@ theorem rebracketVerticalIso_comp {c : FreeBicategory (Adj B)}
         (rebracketVerticalIso hf) (rebracketVerticalIso hg) ≪≫
       (verticalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f')
-        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g') := by
-  have hc := congrArg ((matesDoubleIso B).hom.verticalGlobularFunctor
+        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g') :=
+  (congrArg ((matesDoubleIso B).hom.verticalGlobularFunctor
       ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj c).obj).mapIso
-    (leftAdjointDoubleCategory.rebracketVerticalIso_comp hf hg)
-  -- Unfold `FreeBicategory.obj` and `verticalGlobularFunctor` endpoints via `erw`.
-  erw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_symm,
-    mates_verticalGlobularFunctor_mapIso_mulIso,
-    mates_verticalGlobularFunctor_mapIso_mulIso,
-    mates_verticalGlobularFunctor_mapIso_hCompIso,
-    mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso,
-    mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso] at hc
-  exact hc
+    (leftAdjointDoubleCategory.rebracketVerticalIso_comp hf hg)).trans
+    (mates_verticalGlobularFunctor_mapIso_mulIso_symm_hCompIso_mulIso _ _)
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated right-adjoint
 conjugate comparison. -/
@@ -604,13 +679,9 @@ theorem changeLeft_rebracketVerticalIso {c d : B}
         (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f)) r) :
     (rightAdjointDoubleCategory B).changeLeft (rebracketVerticalIso h) β =
       (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τr ▷ p.eval ≫ β := by
-  have he := congrArg (fun e ↦ e.inv.unop.τr) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
-  -- Expose `verticalCellEquiv` and the specified-adjunction hom-category across `FreeBicategory`.
-  erw [verticalEvaluation_map_τr] at he
-  change verticalCellEquiv _ _ (rebracketVerticalIso h).inv.cell =
-    (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τr at he
-  erw [changeLeft_eq, he]
+  -- `FreeBicategory (Adj B)` is a non-reducible synonym for `Adj B`.
+  erw [changeLeft_eq, verticalCellEquiv_rebracketVerticalIso_inv_cell]
+  -- Reduce `VerticalGlobular.edge` on `⟨_⟩`.
   rfl
 
 /-- Changing the right adjunction path of a right-adjoint square along `rebracketVerticalIso`
@@ -625,13 +696,9 @@ theorem changeRight_rebracketVerticalIso {c d : B}
         (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f))) :
     (rightAdjointDoubleCategory B).changeRight (rebracketVerticalIso h) β =
       β ≫ q.eval ◁ (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv.τr := by
-  have he := congrArg (fun e ↦ e.hom.unop.τr) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
-  -- Expose `verticalCellEquiv` and the specified-adjunction hom-category across `FreeBicategory`.
-  erw [verticalEvaluation_map_τr] at he
-  change verticalCellEquiv _ _ (rebracketVerticalIso h).hom.cell =
-    (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv.τr at he
-  erw [changeRight_eq, he]
+  -- `FreeBicategory (Adj B)` is a non-reducible synonym for `Adj B`.
+  erw [changeRight_eq, verticalCellEquiv_rebracketVerticalIso_hom_cell]
+  -- Reduce `VerticalGlobular.edge` on `⟨_⟩`.
   rfl
 
 /-- Taking the inverse mate after changing the left adjunction path of a right-adjoint square
@@ -654,13 +721,10 @@ theorem cellEquiv_mates_inv_map_changeLeft_rebracketVerticalIso {c d : B}
             (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f)) r
           ((matesDoubleIso B).inv.map β) ≫
         (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τl ▷ q.eval := by
-  have he := congrArg (fun e ↦ e.inv.unop.τl) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv] at he
-  -- Expose the evaluated `verticalEvaluation` endpoint before rewriting `changeLeft`.
-  change ((verticalEvaluation B _ _).map (rebracketVerticalIso h).inv).unop.τl =
-    (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τl at he
   -- `FreeBicategory (Adj B)` is a non-reducible synonym for `Adj B`.
-  erw [cellEquiv_mates_inv_map_changeLeft, he]
+  erw [cellEquiv_mates_inv_map_changeLeft,
+    congrArg Adj.Hom₂.τl (verticalEvaluation_rebracketVerticalIso_inv h)]
+  -- Reduce `VerticalGlobular.edge` on `⟨_⟩`.
   rfl
 
 /-- Taking the inverse mate after changing the right adjunction path of a right-adjoint square
@@ -683,13 +747,10 @@ theorem cellEquiv_mates_inv_map_changeRight_rebracketVerticalIso {c d : B}
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
             (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f))
           ((matesDoubleIso B).inv.map β) := by
-  have he := congrArg (fun e ↦ e.hom.unop.τl) (verticalEvaluation_rebracketVerticalIso h)
-  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he
-  -- Expose the evaluated `verticalEvaluation` endpoint before rewriting `changeRight`.
-  change ((verticalEvaluation B _ _).map (rebracketVerticalIso h).hom).unop.τl =
-    (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).inv.τl at he
   -- `FreeBicategory (Adj B)` is a non-reducible synonym for `Adj B`.
-  erw [cellEquiv_mates_inv_map_changeRight, he]
+  erw [cellEquiv_mates_inv_map_changeRight,
+    congrArg Adj.Hom₂.τl (verticalEvaluation_rebracketVerticalIso_hom h)]
+  -- Reduce `VerticalGlobular.edge` on `⟨_⟩`.
   rfl
 
 /-- Simultaneously rebracketing both vertical adjunction boundaries of a right-adjoint square
@@ -720,11 +781,9 @@ theorem cellEquiv_mates_inv_map_changeRight_changeLeft_rebracketVerticalIso
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
             (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f'))
           ((matesDoubleIso B).inv.map β) ≫
-        (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τl ▷ q.eval := by
-  -- `FreeBicategory (Adj B)` is a non-reducible synonym for `Adj B`.
-  erw [cellEquiv_mates_inv_map_changeRight_rebracketVerticalIso,
-    cellEquiv_mates_inv_map_changeLeft_rebracketVerticalIso]
-  rfl
+        (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) h).hom.τl ▷ q.eval :=
+  (cellEquiv_mates_inv_map_changeRight_rebracketVerticalIso h' _).trans
+    (congrArg (_ ≫ ·) (cellEquiv_mates_inv_map_changeLeft_rebracketVerticalIso h β))
 
 end VerticalRebracketing
 

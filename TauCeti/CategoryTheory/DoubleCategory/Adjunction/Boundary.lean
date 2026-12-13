@@ -431,6 +431,7 @@ theorem changeTop_eq (e : (rightAdjointDoubleCategory B).HorizontalIso p p')
   rw [changeTop_eq_prependTop, prependTop_eq,
     rightAdjointDoubleCategory.horizontalEvaluation_map,
     rightAdjointDoubleCategory.horizontalCellEquiv_apply]
+  -- Reduce the `HorizontalGlobular.edge` projection on `⟨_⟩`.
   rfl
 
 /-- Changing the bottom path of a right-adjoint square postcomposes by the forward horizontal
@@ -444,6 +445,7 @@ theorem changeBottom_eq (e : (rightAdjointDoubleCategory B).HorizontalIso q q')
   rw [changeBottom_eq_appendBottom, appendBottom_eq,
     rightAdjointDoubleCategory.horizontalEvaluation_map,
     rightAdjointDoubleCategory.horizontalCellEquiv_apply]
+  -- Reduce the `HorizontalGlobular.edge` projection on `⟨_⟩`.
   rfl
 
 /-- Changing the left adjunction path of a right-adjoint square precomposes by the right
@@ -566,6 +568,7 @@ theorem cellEquiv_mates_inv_map_changeTop
   rw [changeTop_eq_prependTop, cellEquiv_mates_inv_map_prependTop,
     rightAdjointDoubleCategory.horizontalEvaluation_map,
     rightAdjointDoubleCategory.horizontalCellEquiv_apply]
+  -- Reduce the `HorizontalGlobular.edge` projection on `⟨_⟩`.
   rfl
 
 /-- The inverse mates functor commutes with changing the bottom path of a right-adjoint square. -/
@@ -579,6 +582,7 @@ theorem cellEquiv_mates_inv_map_changeBottom
   rw [changeBottom_eq_appendBottom, cellEquiv_mates_inv_map_appendBottom,
     rightAdjointDoubleCategory.horizontalEvaluation_map,
     rightAdjointDoubleCategory.horizontalCellEquiv_apply]
+  -- Reduce the `HorizontalGlobular.edge` projection on `⟨_⟩`.
   rfl
 
 /-- The inverse mates functor commutes with changing the left adjunction path of a right-adjoint
