@@ -31,7 +31,7 @@ Let `J` and the Hamiltonian vector fields of `K_s` and `K_t`, read in the chart 
 an open set `W` of pairs `(z, y)` of a domain point and a chart coordinate, on which `J` is tamed by
 `ω`, and let `(z₀, y₀) ∈ W`. There is a radius `r > 0` such that the following hold for solutions
 on annuli which lie within `r` of `z₀` and are mapped to chart coordinates within `r` of `y₀`. Each
-statement remains true for every smaller radius, so the three may be used with a common one.
+statement remains true for every smaller radius, so the four may be used with a common one.
 
 * **Collar control**
   (`IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_le_inChartAt` in the
@@ -46,6 +46,11 @@ statement remains true for every smaller radius, so the three may be used with a
   (`IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_annulus_inChartAt`). Under the same
   hypotheses, with `0 < a`, the images of the middles `2a ≤ |w - w₀| ≤ 2b / 3` of the necks have
   chart coordinates at distances tending to `0`.
+* **Small image of the whole neck**
+  (`IsNondegenerate.exists_pos_forall_exists_pos_forall_norm_sub_lt_annulus_inChartAt`). For every
+  `ε > 0` there is `δ > 0` such that, on an annulus `a ≤ |w - w₀| ≤ b`, `0 < a`, of energy less than
+  `δ`, with `b < δ` and `|w - w₀|² e(u)(w) < δ`, any two points have chart coordinates within `ε`
+  of each other, up to the boundary circles of the annulus and whatever its modulus.
 
 The proof writes the chart coordinates in linear coordinates `T` on a Euclidean space in which
 `J(z₀, y₀)` is an orthogonal complex structure `J_c`. Near `(z₀, y₀)` the structure `J` read in
@@ -62,10 +67,11 @@ each other up to an additive constant
 `exists_forall_floerEnergyDensity_le_norm_fderiv_extChartAt_comp_sq`), so the energies over a part
 of the annulus bound each other up to its area, which is at most a multiple of `b²`.
 
-The estimates concern necks mapped into one chart. For pseudoholomorphic maps into a closed
-manifold, `TauCeti.Geometry.Symplectic.Floer.Compactness.Neck` shows by an induction on the outer
-radius that a neck of small energy is mapped into one chart, and then applies the corresponding
-estimates in that chart.
+The estimates concern necks mapped into one chart. For Floer solutions in a closed manifold,
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed` shows by an induction on the outer
+radius, through the small image of the whole neck, that a neck of small energy and small size is
+mapped into one chart, and then applies the collar control in that chart; for pseudoholomorphic
+maps the same is done in `TauCeti.Geometry.Symplectic.Floer.Compactness.Neck`.
 
 ## References
 
@@ -681,5 +687,98 @@ theorem IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_annulus_inChart
     (by positivity : 0 < ε / (‖(T.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖ + 1))
   filter_upwards [hmid] with i hmid w₁ hw₁ w₂ hw₂
   exact norm_sub_lt_of_norm_sub_lt T hε (hmid w₁ hw₁ w₂ hw₂)
+
+/-- **A neck of a Floer solution in a chart, of small energy and small scaled energy density, has
+small image.** Under the hypotheses on `ω`, `J`, `K_s`, `K_t` and `(z₀, y₀) ∈ W` of
+`IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_le_inChartAt` in the
+namespace `TauCeti.SmoothTwoForm`, there is `r > 0` such that for every `ε > 0` there is `δ > 0`
+with the following property. Let `u` be `C³` and solve the Floer equation on an open set `U` which
+contains the annulus `a ≤ |w - w₀| ≤ b`, `0 < a`, within `r` of `z₀`, and let `u` map the annulus
+into the chart source with chart coordinates within `r` of `y₀`, with integrable energy density
+`e(u)` there. If the energy of the annulus is less than `δ`, `b < δ`, and `|w - w₀|² e(u)(w) < δ`
+on the annulus, then any two points of the whole annulus have chart coordinates within `ε` of each
+other, whatever the modulus `b / a`.
+
+The radius does not depend on `ε`, and the statement remains true for every smaller radius. -/
+theorem IsNondegenerate.exists_pos_forall_exists_pos_forall_norm_sub_lt_annulus_inChartAt
+    (hω : ω.IsNondegenerate) (α : M) {W : Set ((ℝ × ℝ) × E)} (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) W)
+    (hXs : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks) W)
+    (hXt : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt) W)
+    (hJt : ∀ p ∈ W, (hω.symplecticFormAt ((extChartAt I α).symm p.2)).Tames
+      (J p.1 ((extChartAt I α).symm p.2)))
+    {z₀ : ℝ × ℝ} {y₀ : E} (hp₀ : (z₀, y₀) ∈ W) (hy₀ : y₀ ∈ (extChartAt I α).target) :
+    ∃ r > 0, ∀ ε > 0, ∃ δ > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃U : Set (ℝ × ℝ)⦄ ⦃w₀ : ℂ⦄ ⦃a b : ℝ⦄, 0 < a →
+      IsOpen U → ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u U →
+      (∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) →
+      (∀ w ∈ {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b}, equivRealProdCLM w ∈ U ∩ closedBall z₀ r) →
+      MapsTo (fun w ↦ u (equivRealProdCLM w)) {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b}
+        ((extChartAt I α).source ∩ extChartAt I α ⁻¹' closedBall y₀ r) →
+      IntegrableOn (fun w ↦ ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w))
+        {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b} →
+      ∫ w in {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b},
+        ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) < δ → b < δ →
+      (∀ w ∈ {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b},
+        ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) < δ) →
+      ∀ w₁ ∈ {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b}, ∀ w₂ ∈ {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b},
+        ‖extChartAt I α (u (equivRealProdCLM w₁)) - extChartAt I α (u (equivRealProdCLM w₂))‖ <
+          ε := by
+  obtain ⟨r, hr, T, ω₀, J₀, J', X', W', A₁, _, hA₁, -, hg, hW', hJ', hX', hDKW', hJsq',
+    htame', hsol⟩ := hω.exists_coordinates α hW hJ hXs hXt hJt hp₀ hy₀
+  have hD' : IsCompact (equivRealProdCLM ⁻¹' closedBall z₀ r) :=
+    equivRealProdCLM.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall z₀ r)
+  refine ⟨r, hr, fun ε hε ↦ ?_⟩
+  -- The neck estimate in coordinates, with the tolerance scaled by `‖T⁻¹‖`.
+  obtain ⟨δA, hδA, hneck⟩ := Floer.exists_pos_forall_norm_sub_lt_annulus one_half_pos hg hW' hJ'
+    hX' hD' ((isCompact_closedBall y₀ r).image T.continuous) hDKW' hJsq' htame'
+    (by positivity : 0 < ε / (‖(T.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖ + 1))
+  /- Small bounds on `e(u)` give small bounds on the coordinate density `‖∂ₛv‖² ≤ A₁ e(u) + A₁`;
+  the thresholds are continuous in `x` and vanish at `0`. -/
+  obtain ⟨δ, hδ, hδb, hδE, hδd⟩ :=
+    ((show ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x from self_mem_nhdsWithin).and
+      ((show ∀ᶠ x in 𝓝[>] (0 : ℝ), x < δA from nhdsWithin_le_nhds (gt_mem_nhds hδA)).and
+      ((((show Continuous fun x ↦ (A₁ + A₁ + 1) * (π * x ^ 2 + x) by fun_prop).tendsto' 0 0
+        (by simp)).mono_left nhdsWithin_le_nhds).eventually_lt_const hδA |>.and
+      ((((show Continuous fun x ↦ A₁ * x + A₁ * x ^ 2 by fun_prop).tendsto' 0 0
+        (by simp)).mono_left nhdsWithin_le_nhds).eventually_lt_const
+          (by positivity : 0 < δA ^ 2))))).exists
+  refine ⟨δ, hδ, fun u U w₀ a b ha hU hu hfl hAU hAK hint hE hb hd w₁ hw₁ w₂ hw₂ ↦ ?_⟩
+  set A := {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b}
+  set v : ℂ → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
+    fun w ↦ T (extChartAt I α (u (equivRealProdCLM w)))
+  have hsolA (w : ℂ) (hw : w ∈ A) :=
+    hsol hU hu hfl (hAU w hw).1 (hAU w hw).2 (hAK hw).1 (hAK hw).2
+  have hAc := isCompact_setOf_le_norm_sub_le w₀ a b
+  -- The energy of the coordinate expression is at most `(2 A₁ + 1) (π b² + ∫ e(u))`.
+  have hEv : ∫ w in A, ‖fderiv ℝ v w 1‖ ^ 2 < δA := by
+    have hvint : IntegrableOn (fun w ↦ ‖fderiv ℝ v w 1‖ ^ 2) A :=
+      ContinuousOn.integrableOn_compact hAc fun w hw ↦
+        (((((hsolA w hw).1).fderiv_right (m := 2) (by norm_num)).continuousAt.clm_apply
+          continuousAt_const).norm.pow 2).continuousWithinAt
+    have h := setIntegral_le_mul_measureReal_add_setIntegral_of_le hAc.isClosed.measurableSet
+      hAc.measure_lt_top.ne hA₁ hA₁ hvint hint (fun w hw ↦ (hsolA w hw).2.2.1)
+      fun w hw ↦ (hsolA w hw).2.2.2.1
+    have hV : volume.real A ≤ π * δ ^ 2 :=
+      (Complex.volume_real_setOf_le_norm_sub_le_le w₀ (hb.le)).trans_eq rfl
+    exact h.trans_lt ((mul_lt_mul_of_pos_left (add_lt_add_of_le_of_lt hV hE)
+      (by positivity)).trans hδE)
+  -- The scaled derivative of the coordinate expression is less than `δA`.
+  have hdv (w : ℂ) (hw : w ∈ A) : ‖w - w₀‖ * ‖fderiv ℝ v w 1‖ < δA := by
+    refine (pow_lt_pow_iff_left₀ (by positivity) hδA.le two_ne_zero).1 ?_
+    have hw2 : ‖w - w₀‖ ^ 2 ≤ δ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hw.2.trans hb.le) 2
+    have h1 := (hsolA w hw).2.2.2.1
+    have hd' := (hd w hw).le
+    rw [mul_pow]
+    calc ‖w - w₀‖ ^ 2 * ‖fderiv ℝ v w 1‖ ^ 2
+        ≤ ‖w - w₀‖ ^ 2 * (A₁ * ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) + A₁) := by
+          gcongr
+      _ = A₁ * (‖w - w₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w)) +
+          A₁ * ‖w - w₀‖ ^ 2 := by ring
+      _ ≤ A₁ * δ + A₁ * δ ^ 2 := by gcongr
+      _ < δA ^ 2 := hδd
+  exact norm_sub_lt_of_norm_sub_lt T hε (hneck ha (fun w hw ↦ (hAU w hw).2)
+    (fun w hw ↦ (hsolA w hw).1) (fun w hw ↦ (hsolA w hw).2.1)
+    (fun w hw ↦ ⟨_, (hAK hw).2, rfl⟩) hEv (hb.trans hδb) hdv w₁ hw₁ w₂ hw₂)
 
 end TauCeti.SmoothTwoForm

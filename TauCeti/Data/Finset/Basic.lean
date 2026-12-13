@@ -23,6 +23,7 @@ import TauCeti.Data.Set.PowersetCard
 /-!
 # Finite-set infrastructure
 
+* `Finset.instNonemptySubtypeNonempty` gives a nonempty finite subset of a nonempty type.
 * `Finset.exists_nat_prod_lt` bounds both coordinates of a finite set of pairs of
   natural numbers.
 * `Finset.exists_perm_eqOn_le_apply` gives a permutation of `ℕ` fixing one finite set pointwise
@@ -230,6 +231,11 @@ theorem card_odd_card_finset {ι : Type*} [Finite ι] [Nonempty ι] :
 end TauCeti
 
 namespace Finset
+
+/-- A nonempty type has a nonempty finite subset. -/
+instance instNonemptySubtypeNonempty {α : Type*} [Nonempty α] :
+    Nonempty {s : Finset α // s.Nonempty} :=
+  ‹Nonempty α›.elim fun a ↦ ⟨⟨{a}, singleton_nonempty a⟩⟩
 
 open scoped symmDiff
 

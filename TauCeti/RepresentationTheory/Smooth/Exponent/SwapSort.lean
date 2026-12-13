@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
-import TauCeti.GroupTheory.Perm.AdjacentSwapSort
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 
 /-!
 # Sorting smooth-representation exponents by adjacent swaps

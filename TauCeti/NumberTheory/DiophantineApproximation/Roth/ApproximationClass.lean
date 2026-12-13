@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Height.NumberField
 public import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Approximation classes
@@ -74,6 +75,10 @@ is the number of places.
 * `NumberField.approxClass`: the approximation class of `β` at side `1 / N`, the label of the
   logarithmic profile when `β` is no target (`NumberField.approxClass_of_forall_algebraMap_ne`)
   and a corner of the simplex when it is one (`NumberField.approxClass_of_exists_algebraMap_eq`).
+* `NumberField.approxFactor_le_rpow_approxClass_div` and
+  `NumberField.one_sub_card_div_lt_sum_approxClass_div`: (6.9) and (6.10) for approximation
+  classes, with `NumberField.approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div`: (6.9) for a
+  solution of Roth's inequality.
 * `NumberField.ncard_image_approxClass_le`: at most `(N + |S|).choose |S|` classes occur.
 
 ## References
@@ -304,10 +309,9 @@ set `X` into the standard simplex and every `N`, some label `c` with `∑ a, c a
 infinitely many points of `X`; for `0 < N` it labels a cell of side `1 / N`. -/
 theorem Infinite.exists_cellIndex_eq {ι A : Type*} [Fintype A] {X : Set ι} (hX : X.Infinite)
     (φ : A → ι → ℝ) (hφ₀ : ∀ a, ∀ x ∈ X, 0 ≤ φ a x) (hφ₁ : ∀ x ∈ X, ∑ a, φ a x ≤ 1) (N : ℕ) :
-    ∃ c : A → ℕ, ∑ a, c a ≤ N ∧ {x ∈ X | cellIndex N (fun a ↦ φ a x) = c}.Infinite := by
-  by_contra! h
-  refine hX (((finite_setOf_sum_le A N).biUnion h).subset fun x hx ↦ ?_)
-  exact mem_biUnion (sum_cellIndex_le N (fun a ↦ hφ₀ a x hx) (hφ₁ x hx)) ⟨hx, rfl⟩
+    ∃ c : A → ℕ, ∑ a, c a ≤ N ∧ {x ∈ X | cellIndex N (fun a ↦ φ a x) = c}.Infinite :=
+  hX.exists_infinite_fiber_of_mapsTo (fun x hx ↦
+    sum_cellIndex_le N (fun a ↦ hφ₀ a x hx) (hφ₁ x hx)) (finite_setOf_sum_le A N)
 
 end Set
 
@@ -429,6 +433,33 @@ theorem approxClass_of_exists_algebraMap_eq [DecidableEq (Sinf ⊕ Sfin)] (N : �
       approxClass Sinf Sfin w α N β = Pi.single a N := by
   simp_rw [← approxFactor_eq_zero_iff w α β] at h ⊢
   exact TauCeti.profileClass_of_exists_eq_zero N h
+
+/-- **The upper half of Bombieri–Gubler (6.9) for an approximation class**: every local
+approximation factor of `β` is at most the product of all of them raised to `c a / N`, where `c`
+is the approximation class of `β` at side `1 / N`. -/
+theorem approxFactor_le_rpow_approxClass_div (N : ℕ) (β : K) (a : Sinf ⊕ Sfin) :
+    approxFactor Sinf Sfin w α β a ≤
+      (∏ b, approxFactor Sinf Sfin w α β b) ^ ((approxClass Sinf Sfin w α N β a : ℝ) / N) :=
+  TauCeti.le_rpow_profileClass_div N (approxFactor_nonneg w α β) (approxFactor_le_one w α β) a
+
+/-- **(6.9) for a solution of Roth's inequality**: if the product of the local approximation
+factors of `β` is at most `H(β) ^ (-κ)`, then every local factor at `a` is at most
+`(H(β) ^ (-κ)) ^ (c a / N)`, where `c` is the approximation class of `β` at side `1 / N`. -/
+theorem approxFactor_le_mulHeight₁_rpow_rpow_approxClass_div (N : ℕ) {κ : ℝ} {β : K}
+    (hβ : ∏ b, approxFactor Sinf Sfin w α β b ≤ Height.mulHeight₁ β ^ (-κ)) (a : Sinf ⊕ Sfin) :
+    approxFactor Sinf Sfin w α β a ≤
+      (Height.mulHeight₁ β ^ (-κ)) ^ ((approxClass Sinf Sfin w α N β a : ℝ) / N) :=
+  (approxFactor_le_rpow_approxClass_div w α N β a).trans
+    (rpow_le_rpow (prod_nonneg fun b _ ↦ approxFactor_nonneg w α β b) hβ (by positivity))
+
+/-- **Bombieri–Gubler (6.10) for an approximation class**: for `0 < N`, if the product of the
+local approximation factors of `β` is less than `1`, then its approximation class sums to more
+than `N - |S|`, after division by `N`, where `|S|` is the number of places of `Sinf` and `Sfin`. -/
+theorem one_sub_card_div_lt_sum_approxClass_div {N : ℕ} (hN : 0 < N) {β : K}
+    (hβ : ∏ a, approxFactor Sinf Sfin w α β a < 1) :
+    1 - (#Sinf + #Sfin : ℝ) / N < ∑ a, (approxClass Sinf Sfin w α N β a : ℝ) / N := by
+  simpa only [Fintype.card_sum, Fintype.card_coe, Nat.cast_add, approxClass_def] using
+    TauCeti.one_sub_card_div_lt_sum_profileClass_div hN (approxFactor_nonneg w α β) hβ
 
 /-- At most `(N + |S|).choose |S|` approximation classes occur, where `|S|` is the number of
 places of `Sinf` and `Sfin`. -/

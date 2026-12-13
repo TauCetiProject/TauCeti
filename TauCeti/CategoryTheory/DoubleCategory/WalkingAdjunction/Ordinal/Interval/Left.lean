@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.In
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Negative
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing
 public import TauCeti.AlgebraicTopology.SimplexCategory.CutDuality
+import TauCeti.Basic.Opposite
 import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Generation
 import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing.OrdinalSum
 import TauCeti.CategoryTheory.Bicategory.Strict.Basic
@@ -166,7 +167,7 @@ private lemma whiskerLeft_f_unit_RHS_heq (l : minus ⟶ plus) (r : plus ⟶ minu
     rw [hp2, plusOrdinal_obj_loopPow]
     exact card_injective (by simp)
   have hc := cut.map_heq (congrArg op htgt) (congrArg op hsrc)
-    (Quiver.Hom.op_heq hsrc htgt (whiskerLeft_f_unit_dual_heq l r))
+    (Opposite.op_heq (whiskerLeft_f_unit_dual_heq l r))
   have hcut : cut.map (inclusion.map
       (SimplexCategory.σ (n := r.length / 2 + l.length / 2) ⟨r.length / 2, by omega⟩)).op =
       EndpointPreserving.δ (n := r.length / 2 + l.length / 2) ⟨r.length / 2, by omega⟩ := by
@@ -314,7 +315,7 @@ private lemma whiskerLeft_f_counit_RHS_heq (l r : minus ⟶ minus)
     rw [hp2, plusOrdinal_obj_loopPow]
     exact card_injective (by simp)
   have hc := cut.map_heq (congrArg op htgt) (congrArg op hsrc)
-    (Quiver.Hom.op_heq hsrc htgt (whiskerLeft_f_counit_dual_heq l r hpos))
+    (Opposite.op_heq (whiskerLeft_f_counit_dual_heq l r hpos))
   have hcut : cut.map (inclusion.map
       (SimplexCategory.δ (n := r.length / 2 + l.length / 2 - 1) ⟨r.length / 2, by omega⟩)).op =
       EndpointPreserving.σ (n := (r.length / 2 + l.length / 2 - 1) + 1)

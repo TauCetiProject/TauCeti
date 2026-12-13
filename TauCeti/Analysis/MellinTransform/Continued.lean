@@ -243,7 +243,8 @@ private theorem eventually_rpow_le_norm_cpow_smul_sub_sum {k : ℕ}
   have hA : 0 < ‖a k‖ := norm_pos_iff.mpr hk
   set g : ℕ → ℝ → E := fun n (t : ℝ) ↦ f t - ∑ j ∈ Finset.range n, (t : ℂ) ^ α j • a j with hg
   -- Near `0`, `‖g (k + 1) t‖ ≤ C t ^ Re α_{k+1}`, and `C t ^ (Re α_{k+1} - Re α_k) < ‖a_k‖ / 2`.
-  obtain ⟨C, hC⟩ := (hk1.trans (isBigO_ofReal_cpow_rpow self_mem_nhdsWithin (α (k + 1)))).bound
+  obtain ⟨C, hC⟩ :=
+    (hk1.trans (isTheta_ofReal_cpow_rpow self_mem_nhdsWithin (α (k + 1))).isBigO).bound
   filter_upwards [hC, eventually_mul_rpow_lt_nhdsGT_zero (sub_pos.mpr hα) C (half_pos hA),
     self_mem_nhdsWithin] with t ht₁ ht₂ (ht₀ : 0 < t)
   have hnorm (w : ℂ) (x : E) : ‖(t : ℂ) ^ w • x‖ = t ^ w.re * ‖x‖ := by
@@ -741,7 +742,7 @@ theorem integrableOn_Ioi_cpow_smul_sub_sum (hf : LocallyIntegrableOn f (Ioi 0)) 
   refine integrableOn_Ioi_cpow_smul_of_isBigO
     (hf.sub (locallyIntegrableOn_sum_cpow_smul _ a j)) (a := j + α) ?_ hw
   have hre : (-((j : ℂ) + α)).re = -((j : ℝ) + α) := by simp
-  have h := hj.trans (isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) (-((j : ℂ) + α)))
+  have h := hj.trans (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) (-((j : ℂ) + α))).isBigO
   rwa [hre] at h
 
 /-- `tⁿ` times the remainder after `n + 1` terms is integrable on `(0, ∞)` when `f` is locally

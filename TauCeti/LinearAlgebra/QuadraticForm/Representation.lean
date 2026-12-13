@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # Representation by quadratic forms
@@ -24,12 +25,18 @@ representing a unit is equivalent to isotropy after adjoining the one-dimensiona
 unit as its negative coefficient. A nondegenerate form has trivial radical by Mathlib's
 `radical_eq_bot` theorem. A form over a field with trivial radical pairs every nonzero isotropic
 vector with an isotropic partner of polar pairing one, so an isotropic form with trivial radical
-contains such a pair. If the orthogonal sum of a form with trivial radical and an anisotropic form
+contains such a pair, and then every vector outside the kernel of the polar form, isotropic or
+not, has an isotropic partner of polar pairing one
+(`QuadraticMap.exists_isotropic_polar_eq_one_of_polarBilin_ne_zero`). If the orthogonal sum of a
+form with trivial radical and an anisotropic form
 on a nonzero space is isotropic, the two summands therefore share a nonzero opposite value; for two
 nondegenerate summands, the first with some unit value and the second on a nonzero space, isotropy
 of the sum is equivalent to such a shared opposite unit value. These results provide the basic
 bridge from value questions to isotropy questions, following Lam, *Introduction to Quadratic Forms
-over Fields*, I.2.3 and I.3.5.
+over Fields*, I.2.3 and I.3.5. When the polar form is nondegenerate, the isotropic partner of an
+isotropic vector `u` can moreover be chosen orthogonal to a given vector that is orthogonal to `u`
+and linearly independent of it
+(`QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`).
 
 An injective isometry identifies its source with the restriction of the target to its image.
 In equal finite dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq`
@@ -249,6 +256,14 @@ theorem Equivalent.unitValueSet_eq
   rw [mem_unitValueSet, mem_unitValueSet]
   exact e.represents_iff a
 
+/-- A quadratic map that represents `1` represents each of its similarity factors: if
+`c • Q ≅ Q`, then `Q` represents `c`. -/
+theorem represents_of_smul_equivalent {Q : QuadraticMap R M R} (h₁ : Represents Q 1) {c : R}
+    (h : (c • Q).Equivalent Q) : Represents Q c := by
+  obtain ⟨e⟩ := h
+  obtain ⟨v, hv⟩ := h₁
+  exact (e.represents_iff c).mp ⟨v, by simp [hv]⟩
+
 /-- The sum of a value represented by the first factor and a value represented by the second is
 represented by their orthogonal sum. -/
 theorem Represents.prod
@@ -422,6 +437,22 @@ theorem exists_isotropic_polar_eq_one_of_radical_eq_bot
       polar_smul_right, polar_comm Q z x, hxz, smul_eq_mul]
   · simp [polar_sub_right, polar_smul_right, polar_self, hxQ, hxz]
 
+/-- **A singular partner orthogonal to a given vector.** Let the polar form `B` of `Q` be
+nondegenerate, let `u` be singular, and let `x` be orthogonal to `u` and linearly independent of
+it. Then some singular vector `s` satisfies `B u s = 1` and `B x s = 0`. -/
+theorem exists_isotropic_polar_eq_one_and_polar_eq_zero {Q : QuadraticForm K V}
+    (hQ : (polarBilin Q).Nondegenerate) {u x : V} (hu : Q u = 0) (hux : polar Q u x = 0)
+    (hli : LinearIndependent K ![u, x]) :
+    ∃ s, Q s = 0 ∧ polar Q u s = 1 ∧ polar Q x s = 0 := by
+  -- Make a vector `w` with `B u w = 1` and `B x w = 0` singular by subtracting a multiple of `u`.
+  obtain ⟨w, hw₁, hw₂⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 0
+  rw [polarBilin_apply_apply] at hw₁ hw₂
+  refine ⟨w - Q w • u, ?_, ?_, ?_⟩
+  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hu,
+      polar_smul_right, polar_comm Q w u, hw₁]
+  · simp [polar_sub_right, polar_smul_right, polar_self, hu, hw₁]
+  · simp [polar_sub_right, polar_smul_right, polar_comm Q x u, hux, hw₂]
+
 /-- An isotropic quadratic form with trivial radical contains two isotropic vectors whose polar
 pairing is one. -/
 theorem exists_isotropic_pair_of_radical_eq_bot
@@ -430,6 +461,30 @@ theorem exists_isotropic_pair_of_radical_eq_bot
   obtain ⟨x, hx, hxQ⟩ := (not_anisotropic_iff_exists Q).mp hiso
   obtain ⟨y, hyQ, hxy⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot hQ hx hxQ
   exact ⟨x, y, hx, hxQ, hyQ, hxy⟩
+
+/-- For an isotropic quadratic form with trivial radical, every vector `x` outside the kernel of
+the polar form, isotropic or not, has an isotropic partner `y` with `polar Q x y = 1`. -/
+theorem exists_isotropic_polar_eq_one_of_polarBilin_ne_zero
+    {Q : QuadraticForm K V} (hQ : Q.radical = ⊥) (hiso : ¬Q.Anisotropic) {x : V}
+    (hx : Q.polarBilin x ≠ 0) : ∃ y : V, Q y = 0 ∧ polar Q x y = 1 := by
+  -- It suffices to find an isotropic vector not orthogonal to `x`, and then to rescale it.
+  suffices h : ∃ s, Q s = 0 ∧ polar Q x s ≠ 0 by
+    obtain ⟨s, hs, hxs⟩ := h
+    exact ⟨(polar Q x s)⁻¹ • s, by simp [QuadraticMap.map_smul, hs],
+      by simp [polar_smul_right, hxs]⟩
+  by_contra h
+  push Not at h
+  obtain ⟨e, f, -, he, hf, hef⟩ := exists_isotropic_pair_of_radical_eq_bot hQ hiso
+  refine hx (LinearMap.ext fun y => ?_)
+  -- Split off the component `z` of `y` orthogonal to the hyperbolic pair `e`, `f`; the vector
+  -- `z + e - Q z • f` is isotropic, so `x` is orthogonal to it, to `e` and to `f`, hence to `y`.
+  have hz : Q ((y - polar Q f y • e - polar Q e y • f) + e -
+      Q (y - polar Q f y • e - polar Q e y • f) • f) = 0 := by
+    simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, he, hf,
+      polar_add_left, polar_smul_left, polar_smul_right, polar_self,
+      polar_comm Q f e, polar_comm Q y e, polar_comm Q y f, hef]
+  have hxz := h _ hz
+  simpa [polar_add_right, polar_sub_right, polar_smul_right, h e he, h f hf] using hxz
 
 /-- A quadratic form with trivial radical and a nonzero isotropic vector represents every scalar. -/
 theorem represents_of_radical_eq_bot_of_not_anisotropic

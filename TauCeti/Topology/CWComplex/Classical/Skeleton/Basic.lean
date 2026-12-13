@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
+public import Mathlib.Topology.CWComplex.Classical.Finite
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.UnitInterval
@@ -23,16 +24,16 @@ skeleta, so that a map sends `skeletonLT C (n + 1)` into a set exactly when it d
 dimension below `n + 1` are the `n`-cells and those of dimension below `n`
 (`TauCeti.cellLtSuccEquiv`). Every point of the complex lies in some skeleton above any given
 level, which gives induction principles over the skeleta (`TauCeti.forall_mem_skeletonLT_of_map`,
-`TauCeti.forall_mem_complex_of_map`). With a single `0`-cell, the `0`-skeleton is the base together
-with that point
-(`TauCeti.skeletonLT_one_eq_insert`); the centre of a `0`-cell is a point of the `0`-skeleton
-(`TauCeti.zeroCellCenter`). A subset of the `0`-skeleton is closed exactly when its trace on the
-base is (`TauCeti.isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one`), so a map from a
-preconnected space into the `0`-skeleton cannot leave such a subset whose complement there is also
-closed (`TauCeti.forall_mem_of_subset_skeletonLT_one`). The preimages of the skeleta under a map
-into the ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried along any
-map over a map of bases that preserves the skeleta
-(`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
+`TauCeti.forall_mem_complex_of_map`). A finite-dimensional complex is equal to its skeleta from
+some stage on (`TauCeti.exists_skeletonLT_eq_complex`). With a single `0`-cell, the `0`-skeleton is
+the base together with that point (`TauCeti.skeletonLT_one_eq_insert`); the centre of a `0`-cell is
+a point of the `0`-skeleton (`TauCeti.zeroCellCenter`). A subset of the `0`-skeleton is closed
+exactly when its trace on the base is
+(`TauCeti.isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one`), so a map from a preconnected
+space into the `0`-skeleton cannot leave such a subset whose complement there is also closed
+(`TauCeti.forall_mem_of_subset_skeletonLT_one`). The preimages of the skeleta under a map into the
+ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried along any map over
+a map of bases that preserves the skeleta (`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
 
 The mathematical source is Hatcher, *Algebraic Topology*, Section 2.2.
 -/
@@ -203,6 +204,14 @@ lemma skeletonLT_eq_complex_of_isEmpty_cell (n : ℕ)
     exact (hn m (Nat.le_of_not_gt h)).false j
   exact (openCell_subset_skeletonLT m j).trans
     (skeletonLT_mono (by exact_mod_cast hm))
+
+/-- A finite-dimensional relative CW complex is equal to its skeleta `skeletonLT C n` for all large
+`n`. -/
+lemma exists_skeletonLT_eq_complex [RelCWComplex.FiniteDimensional C] :
+    ∃ N : ℕ, ∀ n ≥ N, (skeletonLT C (n : ℕ∞) : Set X) = C := by
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
+    (RelCWComplex.FiniteDimensional.eventually_isEmpty_cell (C := C) (D := D))
+  exact ⟨N, fun n hn ↦ skeletonLT_eq_complex_of_isEmpty_cell C n fun m hm ↦ hN m (hn.trans hm)⟩
 
 /-- If there are no cells of dimension less than `n`, the stage `skeletonLT C n` is the base. -/
 lemma skeletonLT_eq_base_of_isEmpty_cell (n : ℕ) (hn : ∀ m < n, IsEmpty (cell C m)) :

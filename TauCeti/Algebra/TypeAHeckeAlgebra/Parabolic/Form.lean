@@ -88,17 +88,8 @@ theorem permutationModuleForm_smul (a : TypeAHeckeAlgebra R q n)
     (x y : permutationModule (q := q) cs J) :
     permutationModuleForm (q := q) cs J (a • x) y =
       permutationModuleForm (q := q) cs J x (reverse q a • y) := by
-  have ha : a ∈ Algebra.adjoin R (Set.range (T (n := n) q)) := by
-    rw [adjoin_range_T]
-    trivial
-  induction ha using Algebra.adjoin_induction generalizing x y with
-  | mem _ h =>
-    obtain ⟨i, rfl⟩ := h
-    simpa using permutationModuleForm_T_smul cs J i x y
-  | algebraMap r => simp
-  | add a b _ _ ha hb => simp [add_smul, ha, hb]
-  | mul a b _ _ ha hb =>
-    rw [mul_smul, ha, hb, reverse_mul, mul_smul]
+  exact isAdjointPair_reverse_of_forall_isSelfAdjoint_T
+    (ρ := Algebra.lsmul R R _) (fun i x y => permutationModuleForm_T_smul cs J i x y) a x y
 
 /-- The canonical trace paired with a minimal PBW vector recovers the integral form.
 This coefficient formula requires no division by the parabolic Poincaré polynomial. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 
 /-!
@@ -61,6 +62,18 @@ theorem isIntegrallyClosedIn_functionField (U : X.Opens) [Nonempty U]
     functionField_isScalarTower X U y'
   have hay : _root_.IsIntegral (X.presheaf.stalk y') a := ha.tower_top
   exact IsIntegrallyClosed.isIntegral_iff.mp hay
+
+/-- The global functions of an integral scheme with integrally closed local rings are
+integrally closed in its function field for the canonical structure over their spectrum. -/
+theorem isIntegrallyClosedIn_toSpecΓ
+    (h : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x)) :
+    letI : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+    @IsIntegrallyClosedIn Γ(X, ⊤) X.functionField _ _
+      (Scheme.functionFieldBaseAlgebra Γ(X, ⊤) X) := by
+  let _ : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+  let _ : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
+  rw [X.functionFieldBaseAlgebra_toSpecΓ]
+  exact X.isIntegrallyClosedIn_functionField ⊤ (fun x _ ↦ h x)
 
 variable {X}
 

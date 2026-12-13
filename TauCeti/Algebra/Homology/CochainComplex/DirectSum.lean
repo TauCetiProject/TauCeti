@@ -13,20 +13,22 @@ public import TauCeti.LinearAlgebra.Graded.LinearMap
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
-# The direct-sum module of a nonnegative cochain complex
+# The direct-sum module of a cochain complex
 
 The terms of a cochain complex form one module by external direct sum. Its differential sends
-the degree-`n` inclusion to the degree-`n + 1` inclusion of the original differential. This gives
-a square-zero endomorphism of degree one, with zero homogeneous pieces in negative degrees.
+the degree-`n` inclusion to the degree-`n + 1` inclusion of the original differential, and squares
+to zero. For a nonnegative complex this is an endomorphism of degree one, with zero homogeneous
+pieces in negative degrees.
 The construction lets finite tensor products of complexes use a differential on one carrier.
 A homotopy between cochain morphisms likewise becomes one map of degree minus one on the total
 modules, which satisfies the homotopy identity `d ∘ h + h ∘ d = f - g` there; this is how a
 contraction of a complex is carried to its total module.
 
 The universal-property and componentwise map constructions are Mathlib's `DirectSum.toModule`
-and `DirectSum.lmap`. No exactness or decomposition assumption is required. The inclusion
-equations accept the caller's decision procedure for equality on natural numbers; the
-constructions themselves do not depend on that choice.
+and `DirectSum.lmap`. No exactness or decomposition assumption is required. The differential
+takes the decision procedure for equality of indices as an instance argument. For nonnegative
+complexes the remaining inclusion equations accept the caller's decision procedure for equality on
+natural numbers; the pieces, maps and homotopies do not depend on that choice.
 -/
 
 public section
@@ -36,24 +38,28 @@ open scoped DirectSum
 
 namespace CochainComplex
 
-universe u v
+universe u v w
 
-variable {R : Type u} [Ring R] (K : CochainComplex (ModuleCat.{v} R) ℕ)
+section Differential
 
-/-- The external direct sum of the terms of a nonnegative cochain complex. -/
+variable {R : Type u} [Ring R] {ι : Type w} [AddRightCancelSemigroup ι] [One ι]
+  (K : CochainComplex (ModuleCat.{v} R) ι)
+
+/-- The external direct sum of the terms of a cochain complex. -/
 abbrev directSumModule := ⨁ n, K.X n
+
+variable [DecidableEq ι]
 
 /-- The endomorphism which applies the differential and raises the summand index by one. -/
 def directSumDifferential : K.directSumModule →ₗ[R] K.directSumModule :=
-  DirectSum.toModule R ℕ _ fun n ↦
-    (DirectSum.lof R ℕ (fun n ↦ K.X n) (n + 1)).comp (K.d n (n + 1)).hom
+  DirectSum.toModule R ι _ fun n ↦
+    (DirectSum.lof R ι (fun n ↦ K.X n) (n + 1)).comp (K.d n (n + 1)).hom
 
 /-- The total differential on an included term is the included original differential. -/
 @[simp]
-theorem directSumDifferential_lof [h : DecidableEq ℕ] (n : ℕ) (x : K.X n) :
-    K.directSumDifferential (DirectSum.lof R ℕ (fun n ↦ K.X n) n x) =
-      DirectSum.lof R ℕ (fun n ↦ K.X n) (n + 1) ((K.d n (n + 1)).hom x) := by
-  cases Subsingleton.elim h Nat.decEq
+theorem directSumDifferential_lof (n : ι) (x : K.X n) :
+    K.directSumDifferential (DirectSum.lof R ι (fun n ↦ K.X n) n x) =
+      DirectSum.lof R ι (fun n ↦ K.X n) (n + 1) ((K.d n (n + 1)).hom x) := by
   simp [directSumDifferential]
 
 /-- The total differential squares to zero. -/
@@ -69,6 +75,10 @@ theorem directSumDifferential_sq (x : K.directSumModule) :
     simp only [ModuleCat.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at hd
     simp [hd]
   exact DFunLike.congr_fun h x
+
+end Differential
+
+variable {R : Type u} [Ring R] (K : CochainComplex (ModuleCat.{v} R) ℕ)
 
 /-- The homogeneous pieces of the total module, extended by zero in negative degrees. -/
 def directSumPiece : ℤ → Submodule R K.directSumModule :=

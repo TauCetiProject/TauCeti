@@ -150,12 +150,8 @@ theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F'
       schattenGauge p X := by
   have hU := (norm_map_iff_adjoint_comp_self U.toContinuousLinearMap).1 U.norm_map
   have hW := (norm_map_iff_adjoint_comp_self W.toContinuousLinearMap).1 W.norm_map
-  have hU' : ‖U.toContinuousLinearMap†‖ ≤ 1 :=
-    (LinearIsometryEquiv.norm_map adjoint _).trans_le U.norm_toContinuousLinearMap_le
-  have hW' : ‖W.toContinuousLinearMap†‖ ≤ 1 :=
-    (LinearIsometryEquiv.norm_map adjoint _).trans_le W.norm_toContinuousLinearMap_le
-  refine le_antisymm
-    (schattenGauge_comp_comp_le_of_norm_le_one p U.norm_toContinuousLinearMap_le hW' X) ?_
+  refine le_antisymm (schattenGauge_comp_comp_le_of_norm_le_one p
+    U.norm_toContinuousLinearMap_le W.norm_adjoint_toContinuousLinearMap_le X) ?_
   have hX : X = U.toContinuousLinearMap† ∘L
       (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
         W.toContinuousLinearMap := by
@@ -165,7 +161,8 @@ theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F'
       = schattenGauge p (U.toContinuousLinearMap† ∘L
           (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
             W.toContinuousLinearMap) := congrArg _ hX
-    _ ≤ _ := schattenGauge_comp_comp_le_of_norm_le_one p hU' W.norm_toContinuousLinearMap_le _
+    _ ≤ _ := schattenGauge_comp_comp_le_of_norm_le_one p U.norm_adjoint_toContinuousLinearMap_le
+        W.norm_toContinuousLinearMap_le _
 
 /-- **Finite-rank operators lie in every Schatten class.** -/
 theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
