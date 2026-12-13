@@ -38,18 +38,7 @@ public section
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] {i : Fin 3}
-
-/-- The conic equation in cyclic order, with the fixed coordinate substituted. -/
-theorem mem_markoffHurwitzConic_iff_of_apply_eq
-    {c k a : R} {x : Fin 3 → R} (hx : x i = a) :
-    x ∈ markoffHurwitzConic c k i a ↔
-      a ^ 2 + x (i + 1) ^ 2 + x (i + 2) ^ 2 =
-        c * a * x (i + 1) * x (i + 2) + k ∧ x ≠ 0 := by
-  rw [mem_markoffHurwitzConic_iff, mem_markoffHurwitzSet, and_iff_left hx,
-    ← Equiv.sum_comp (Equiv.addLeft i), ← Equiv.prod_comp (Equiv.addLeft i)]
-  simp [Fin.sum_univ_three, Fin.prod_univ_three, hx, mul_assoc]
-
+variable {i : Fin 3}
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
   {c k a : K} {μ : L} {x : Fin 3 → K}
 
@@ -117,8 +106,8 @@ theorem markoffHurwitzConicParam_mul_sub (hx : x ∈ markoffHurwitzConic c k i a
   simp only [map_add, map_pow, map_mul, ht] at h
   obtain ⟨hg, hκ⟩ := conic_param_denominator (k := k) hμ hd
   rw [markoffHurwitzConicParam_def, hκ]
-  rw [eq_div_iff (pow_ne_zero 2 hg), sq (μ - μ⁻¹), mul_mul_mul_comm, div_mul_cancel₀ _ hg,
-    sub_mul _ _ (μ - μ⁻¹), div_mul_cancel₀ _ hg]
+  generalize μ⁻¹ = ν at h hm hg ⊢
+  field_simp
   linear_combination -h - algebraMap K L (x (i + 1)) ^ 2 * hm
 
 /-- Inverse parametrization of a nondegenerate slice. Its second moving coordinate is
@@ -135,10 +124,11 @@ theorem markoffHurwitzConicParam_spec (hx : x ∈ markoffHurwitzConic c k i a)
   refine ⟨hn, ?_, ?_⟩
   · rw [← hp, mul_div_cancel_left₀ _ hn]
     ring
-  · rw [mul_comm μ, ← div_div, ← hp, mul_div_cancel_left₀ _ hn, div_eq_mul_inv]
+  · have hμ₀ := (sq_sub_mul_add_one_eq_zero_iff.mp hμ).1
     have ht := (eq_div_iff (conic_param_denominator (k := k) hμ hd).1).mp
       (markoffHurwitzConicParam_def i μ x)
-    linear_combination -ht
+    field_simp at ht ⊢
+    linear_combination hp - markoffHurwitzConicParam i μ x * ht
 
 /-- The eigenline parameter determines the point on any nondegenerate slice. -/
 theorem injOn_markoffHurwitzConicParam
@@ -214,19 +204,6 @@ section Nonsplit
 
 variable [Fintype K]
 
-private theorem conic_nonsplit (hμ : μ ^ 2 - algebraMap K L (c * a) * μ + 1 = 0)
-    (hns : μ ∉ Set.range (algebraMap K L)) :
-    _root_.FiniteField.frobeniusAlgHom K L μ = μ⁻¹ ∧ (c * a) ^ 2 ≠ 4 := by
-  have hf : _root_.FiniteField.frobeniusAlgHom K L μ = μ⁻¹ := by
-    rw [_root_.FiniteField.frobeniusAlgHom_apply,
-      FiniteField.pow_card_eq_neg_sub_of_notMem_range_algebraMap
-        (b := -(c * a)) (c := 1) hns (by simpa [sub_eq_add_neg] using hμ),
-      map_neg, neg_neg, (sq_sub_mul_add_one_eq_zero_iff.mp hμ).2, add_sub_cancel_left]
-  refine ⟨hf, fun h ↦ ?_⟩
-  have he := sq_sub_four_eq_sub_inv_sq hμ
-  rw [← map_pow, h, map_ofNat, sub_self, eq_comm, sq_eq_zero_iff, sub_eq_zero] at he
-  exact hns ((FiniteField.pow_card_eq_self_iff_mem_range_algebraMap μ).mp (hf.trans he.symm))
-
 /-- In the nonsplit case the second eigenline parameter is the Frobenius conjugate of
 the first. -/
 theorem markoffHurwitzConicParam_pow_card
@@ -234,11 +211,13 @@ theorem markoffHurwitzConicParam_pow_card
     (hns : μ ∉ Set.range (algebraMap K L)) (i : Fin 3) (x : Fin 3 → K) :
     markoffHurwitzConicParam i μ x ^ Fintype.card K =
       algebraMap K L (x (i + 1)) - markoffHurwitzConicParam i μ x := by
-  obtain ⟨hf, hd⟩ := conic_nonsplit hμ hns
+  obtain ⟨hf, hd⟩ :=
+    FiniteField.frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap hμ hns
   have hg := (conic_param_denominator (k := 0) hμ hd).1
   rw [← _root_.FiniteField.frobeniusAlgHom_apply, markoffHurwitzConicParam_def]
   simp only [map_div₀, map_sub, map_mul, map_inv₀, AlgHom.commutes, hf, inv_inv]
-  rw [← neg_sub μ μ⁻¹, div_neg, ← neg_div, eq_sub_iff_add_eq, ← add_div, div_eq_iff hg]
+  generalize μ⁻¹ = ν at hg ⊢
+  field_simp [sub_ne_zero.mpr (sub_ne_zero.mp hg).symm]
   ring
 
 /-- For a nonsplit trace the eigenline parameter identifies the slice with the norm
@@ -248,7 +227,8 @@ theorem bijOn_markoffHurwitzConicParam_of_notMem_range
     (hns : μ ∉ Set.range (algebraMap K L)) (hk : a ^ 2 ≠ k) (i : Fin 3) :
     Set.BijOn (markoffHurwitzConicParam i μ) (markoffHurwitzConic c k i a)
       {t | t ^ (Fintype.card K + 1) = algebraMap K L (markoffHurwitzConicKappa c k a)} := by
-  obtain ⟨hf, hd⟩ := conic_nonsplit hμ hns
+  obtain ⟨hf, hd⟩ :=
+    FiniteField.frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap hμ hns
   refine ⟨?_, injOn_markoffHurwitzConicParam hμ hd hk i, ?_⟩
   · intro x hx
     rw [Set.mem_ofPred_eq, pow_succ', markoffHurwitzConicParam_pow_card hμ hns]
@@ -284,7 +264,8 @@ theorem ncard_markoffHurwitzConic_of_not_exists_root [Finite K]
     rintro ⟨t, rfl⟩
     refine hno ⟨t, (algebraMap K (AlgebraicClosure K)).injective ?_⟩
     simpa only [map_add, map_sub, map_mul, map_pow, map_one, map_zero] using hr
-  have hd := (conic_nonsplit hr hns).2
+  have hd :=
+    (FiniteField.frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap hr hns).2
   rw [(bijOn_markoffHurwitzConicParam_of_notMem_range hr hns hk i).ncard_eq,
     Nat.card_eq_fintype_card]
   -- Count the norm fibre in the algebraic closure. Its defining polynomial is separable

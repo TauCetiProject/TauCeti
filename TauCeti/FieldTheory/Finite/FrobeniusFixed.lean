@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.Algebra.Polynomial.AlgebraMap
 
@@ -412,6 +413,23 @@ theorem pow_card_eq_neg_sub_of_not_exists_root {K L : Type*} [Field K] [Fintype 
   refine hno ⟨t, (algebraMap K L).injective ?_⟩
   simp only [_root_.map_add, _root_.map_mul, _root_.map_pow, _root_.map_zero]
   exact hα
+
+/-- If a root of `X² - t X + 1` lies outside the finite base field, Frobenius sends it
+to its inverse and the discriminant is nonzero. -/
+theorem frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap
+    {K L : Type*} [Field K] [Fintype K] [Field L] [Algebra K L] {t : K} {μ : L}
+    (hμ : μ ^ 2 - algebraMap K L t * μ + 1 = 0)
+    (hns : μ ∉ Set.range (algebraMap K L)) :
+    _root_.FiniteField.frobeniusAlgHom K L μ = μ⁻¹ ∧ t ^ 2 ≠ 4 := by
+  have hf : _root_.FiniteField.frobeniusAlgHom K L μ = μ⁻¹ := by
+    rw [_root_.FiniteField.frobeniusAlgHom_apply,
+      pow_card_eq_neg_sub_of_notMem_range_algebraMap
+        (b := -t) (c := 1) hns (by simpa [sub_eq_add_neg] using hμ),
+      _root_.map_neg, neg_neg, (sq_sub_mul_add_one_eq_zero_iff.mp hμ).2, add_sub_cancel_left]
+  refine ⟨hf, fun h ↦ ?_⟩
+  have he := sq_sub_four_eq_sub_inv_sq hμ
+  rw [← _root_.map_pow, h, map_ofNat, sub_self, eq_comm, sq_eq_zero_iff, sub_eq_zero] at he
+  exact hns ((pow_card_eq_self_iff_mem_range_algebraMap μ).mp (hf.trans he.symm))
 
 end FiniteField
 
