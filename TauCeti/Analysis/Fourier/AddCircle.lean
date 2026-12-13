@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
+public import TauCeti.MeasureTheory.Function.Lp.Basic
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 import Mathlib.Analysis.Convolution
@@ -96,6 +97,9 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
   multiplicative unit circle is a unique integer power.
 * `ContinuousMonoidHom.exists_eq_comp_id_pow_iff`: a character of the circle factors through
   `z ↦ zⁿ` exactly when its exponent is divisible by `n`.
+* `TauCeti.fourierModeLp`, `TauCeti.coeFn_fourierModeLp`, `TauCeti.norm_fourierModeLp`: the
+  vector-valued Fourier modes, with the norm of their amplitude.
+* `TauCeti.fourierCoeffCLM`: Fourier coefficients as bounded maps on Bochner `Lᵖ`.
 * `TauCeti.norm_fourierLp`, `TauCeti.fourierLp_smul_fourierLp`, `TauCeti.star_fourierLp`: norm,
   multiplication, and conjugation of `Lᵖ` Fourier monomials.
 * `TauCeti.inner_fourierBasis_left`, `TauCeti.innerSL_fourierBasis_apply`: taking the inner product
@@ -890,6 +894,77 @@ theorem fourierCoeff_fourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (n k : ℤ) :
     AddCircle.fourierCoeff (AddCircle.fourierLp (T := T) p n) k = if k = n then 1 else 0 := by
   rw [AddCircle.fourierCoeff_congr_ae (AddCircle.coeFn_fourierLp p n),
       AddCircle.fourierCoeff_fourier, Pi.single_apply]
+
+noncomputable section VectorLp
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- The `n`-th vector-valued Fourier mode, as a bounded map from the fibre to `Lᵖ`. -/
+def fourierModeLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℤ) :
+    E →L[ℂ] Lp E p (haarAddCircle (T := T)) :=
+  ((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] E →L[ℂ] E).flip.compLpL₂
+    p haarAddCircle).flip (AddCircle.fourierLp p n)
+
+/-- A vector-valued Fourier mode is the scalar mode tensored with its amplitude. -/
+theorem fourierModeLp_apply (n : ℤ) (x : E) :
+    fourierModeLp (T := T) p n x =
+      (ContinuousLinearMap.toSpanSingleton ℂ x).compLp (AddCircle.fourierLp p n) := (rfl)
+
+/-- The representative of a vector-valued Fourier mode. -/
+theorem coeFn_fourierModeLp (n : ℤ) (x : E) :
+    (fourierModeLp p n x : AddCircle T → E) =ᵐ[haarAddCircle]
+      fun t ↦ AddCircle.fourier n t • x := by
+  rw [fourierModeLp_apply]
+  filter_upwards [(ContinuousLinearMap.toSpanSingleton ℂ x).coeFn_compLp
+    (AddCircle.fourierLp (T := T) p n), AddCircle.coeFn_fourierLp (T := T) p n]
+    with t ht hn
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply, hn] using ht
+
+/-- A Fourier mode has the norm of its amplitude, at every exponent at least one. -/
+@[simp]
+theorem norm_fourierModeLp (n : ℤ) (x : E) :
+    ‖fourierModeLp (T := T) p n x‖ = ‖x‖ := by
+  rw [fourierModeLp_apply, Lp.norm_toSpanSingleton_compLp, norm_fourierLp, one_mul]
+
+/-- The Fourier coefficient map on Bochner `Lᵖ` of the circle. -/
+def fourierCoeffCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℤ) :
+    Lp E p (haarAddCircle (T := T)) →L[ℂ] E :=
+  LinearMap.mkContinuous
+    { toFun f := AddCircle.fourierCoeff f n
+      map_add' f g := by
+        rw [AddCircle.fourierCoeff_congr_ae (Lp.coeFn_add f g),
+          AddCircle.fourierCoeff_add ((Lp.memLp f).integrable Fact.out)
+            ((Lp.memLp g).integrable Fact.out), Pi.add_apply]
+      map_smul' c f := by
+        rw [AddCircle.fourierCoeff_congr_ae (Lp.coeFn_smul c f),
+          AddCircle.fourierCoeff_const_smul, RingHom.id_apply] }
+    1 fun f ↦ by
+      rw [one_mul, ← ENNReal.ofReal_le_ofReal_iff (norm_nonneg f), ofReal_norm,
+        ofReal_norm, Lp.eNorm_def]
+      exact (eNorm_fourierCoeff_le_eLpNorm_one f n).trans
+        (eLpNorm_le_eLpNorm_of_exponent_le Fact.out)
+
+@[simp]
+theorem fourierCoeffCLM_apply (n : ℤ) (f : Lp E p (haarAddCircle (T := T))) :
+    fourierCoeffCLM p n f = AddCircle.fourierCoeff f n := (rfl)
+
+/-- Fourier coefficient maps have norm at most one for Haar probability measure. -/
+theorem norm_fourierCoeffCLM_le (n : ℤ) :
+    ‖fourierCoeffCLM (T := T) (E := E) p n‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+variable [CompleteSpace E]
+
+/-- Fourier coefficients of a single vector-valued mode. -/
+@[simp]
+theorem fourierCoeff_fourierModeLp (k n : ℤ) (x : E) :
+    AddCircle.fourierCoeff (fourierModeLp (T := T) p n x) k = if k = n then x else 0 := by
+  rw [fourierModeLp_apply, ← ContinuousLinearMap.compLpL_apply,
+    ContinuousLinearMap.fourierCoeff_compLpL, fourierCoeff_fourierLp]
+  split <;> simp_all
+
+end VectorLp
 
 end TauCeti
 
