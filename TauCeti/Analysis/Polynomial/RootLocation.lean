@@ -23,14 +23,16 @@ them. Consequently, if `p` is small at `u` compared with its leading coefficient
 within `r` of `u`. Equivalently, if every root of `p` lies at distance at least `d ≥ 0` from `u`,
 then `‖p.leadingCoeff‖ * d ^ p.natDegree ≤ ‖p.eval u‖`.
 
-Conversely, for each point `u` some root `b` satisfies
+For the upper bound, the seminorm need only be submultiplicative. For each point `u` some
+root `b` of a nonconstant split polynomial `p` satisfies
 `‖p.eval u‖ ≤ ‖p.leadingCoeff‖ * ‖u - b‖ ^ p.natDegree`
-(`Polynomial.Splits.exists_mem_roots_norm_eval_le_norm_mul_pow`). This upper bound needs only
-submultiplicativity. For monic `p` we can omit the leading coefficient even when `‖1‖ ≠ 1`.
-In particular, if `1 ≤ ‖p.coeff 0‖`, some root has norm at least one.
+(`Polynomial.Splits.exists_mem_roots_norm_eval_le_norm_mul_pow`).
 
-The lower bound is used in `TauCeti.Analysis.Polynomial.ContinuityOfRoots.Approximation`,
-the upper bound in `TauCeti.Analysis.Polynomial.Irreducible.Basic`.
+For monic `p` we can omit the leading coefficient even when `‖1‖ ≠ 1`. In particular, if
+`1 ≤ ‖p.coeff 0‖`, some root has norm at least one. This monic unit-radius test
+(`Polynomial.Monic.exists_mem_roots_one_le_norm`) is used in
+`TauCeti.Analysis.Polynomial.Irreducible.Basic`. The lower bound is used in
+`TauCeti.Analysis.Polynomial.ContinuityOfRoots.Approximation`.
 -/
 
 public section
@@ -104,12 +106,14 @@ private theorem norm_prod_sub_roots_le_pow (hp : p.Splits) (hn : p.natDegree ≠
   have hcard : s.card = p.natDegree := (Multiset.card_map _ _).trans hp.natDegree_eq_card_roots.symm
   rw [← hcard]
   refine (s.norm_prod_le' hs).trans ?_
-  exact Multiset.prod_map_le_pow_card (f := normAddGroupSeminorm R) (t := s)
-    (fun _ _ ↦ norm_nonneg _) (by simpa [s] using h)
+  rw [← coe_normAddGroupSeminorm R]
+  apply Multiset.prod_map_le_pow_card
+  · simp
+  · simpa [s] using h
 
 /-- For each point `u`, some root `b` of a nonconstant split polynomial `p` satisfies
-`‖p.eval u‖ ≤ ‖p.leadingCoeff‖ * ‖u - b‖ ^ p.natDegree`. The proof chooses a farthest root
-and bounds each factor in the product for `p.eval u` by its distance from `u`. -/
+`‖p.eval u‖ ≤ ‖p.leadingCoeff‖ * ‖u - b‖ ^ p.natDegree`.
+One may take `b` to be any root farthest from `u`. -/
 theorem exists_mem_roots_norm_eval_le_norm_mul_pow (hp : p.Splits) (hn : p.natDegree ≠ 0)
     (u : R) : ∃ b ∈ p.roots, ‖p.eval u‖ ≤ ‖p.leadingCoeff‖ * ‖u - b‖ ^ p.natDegree := by
   obtain ⟨b, hb, hmax⟩ := Multiset.exists_max_image (fun b ↦ ‖u - b‖) (hp.roots_ne_zero hn)
