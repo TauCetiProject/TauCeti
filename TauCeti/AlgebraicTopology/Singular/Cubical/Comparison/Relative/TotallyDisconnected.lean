@@ -138,8 +138,7 @@ omit [TotallyDisconnectedSpace X] in
 /-- **A local generator of a one-point space has unit augmentation.** Let `r` be a point outside a
 subset `A` of a space `X` with at most one point. If a `0`-chain `a` of `X` represents a class of
 `H₀(X, A)` whose image generates the local singular homology `H₀(X, X ∖ {r})`, then the
-augmentation of `a` is a unit: `a` is its coefficient at `r` times the point `r`, and that
-coefficient is a unit by `TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top`. -/
+augmentation of `a` is a unit. -/
 theorem isUnit_augment_of_span_singularHomologyMap_eq_top [Subsingleton X] {A : Set X} {r : X}
     (hr : r ∉ A) {a : NormalizedCubicalChain X k 0}
     {μ : ((ofSubset A).cubicalChainComplex k).homology 0}
@@ -149,7 +148,8 @@ theorem isUnit_augment_of_span_singularHomologyMap_eq_top [Subsingleton X] {A : 
         ((singularCubicalHomologyIso k (ofSubset A) 0).inv.hom μ)) = ⊤) :
     IsUnit (augment X k a) := by
   have : DiscreteTopology X := Subsingleton.discreteTopology
-  -- On a space with at most one point, a `0`-chain is its coefficient at `r` times the point `r`.
+  -- On a space with at most one point, a `0`-chain is its coefficient at `r` times the point `r`,
+  -- and that coefficient is a unit by `isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top`.
   have hs : zeroEquiv X k a = Finsupp.single r (zeroEquiv X k a r) := by
     ext y
     rw [Subsingleton.elim y r, Finsupp.single_eq_same]
