@@ -40,17 +40,11 @@ private theorem tendsto_of_tendsto_code {S : Type*} [PseudoMetricSpace S]
     he.tendsto_nhds_iff.mpr hu
   apply Metric.tendsto_atTop.mpr
   intro ε hε
-  have hpow : Tendsto (fun m : ℕ => (1 / 2 : ℝ) ^ m) atTop (𝓝 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-  have hr0 : Tendsto (fun m => 2 * r m) atTop (𝓝 0) := by
-    have hr_nonneg (m : ℕ) : 2 * 0 ≤ 2 * r m :=
-      mul_le_mul_of_nonneg_left (hr m).1.le (by norm_num)
-    have hr_le (m : ℕ) : 2 * r m ≤ 2 * (1 / 2 : ℝ) ^ m :=
-      mul_le_mul_of_nonneg_left (hr m).2.le (by norm_num)
-    have ht := tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (hpow.const_mul 2) (Eventually.of_forall hr_nonneg) (Eventually.of_forall hr_le)
-    simpa only [mul_zero] using ht
-  obtain ⟨m, hm⟩ := (hr0.eventually (gt_mem_nhds hε)).exists
+  obtain ⟨m, hm_pow⟩ :=
+    exists_pow_lt_of_lt_one (half_pos hε) (by norm_num : (1 / 2 : ℝ) < 1)
+  have hm : 2 * r m < ε := by
+    have hrm := (hr m).2.trans hm_pow
+    linarith
   obtain ⟨k, hk⟩ := (Metric.denseRange_iff.1 hd) x (r m) (hr m).1
   have hc := (tendsto_pi_nhds.mp (tendsto_pi_nhds.mp hcode m) k).eventually
     ((isOpen_discrete {C x m k}).mem_nhds rfl)
@@ -60,9 +54,9 @@ private theorem tendsto_of_tendsto_code {S : Type*} [PseudoMetricSpace S]
   have hCt : C (u n) m k = true := hn.trans ((hC x m k).mpr hxball)
   have hnball : u n ∈ Metric.ball (d k) (r m) := (hC (u n) m k).mp hCt
   have hdist : dist (u n) x < 2 * r m := by
-    have h₁ := Metric.mem_ball.1 hnball
-    have h₂ : dist (d k) x < r m := by simpa [dist_comm] using hk
-    linarith [dist_triangle (u n) (d k) x]
+    rw [two_mul]
+    exact Metric.dist_lt_add_of_nonempty_ball_inter_ball
+      ⟨d k, Metric.mem_ball_comm.mp hnball, Metric.mem_ball_comm.mp hxball⟩
   exact hdist.trans hm
 
 /-- An s-finite Borel measure on a separable metric space has a measurable real encoding that is
