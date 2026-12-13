@@ -149,9 +149,9 @@ theorem tendsto_integral_periodic_mul {k : EuclideanSpace ℝ d → ℝ} (hk : I
 
 /-- The `Lᵖ` norm of a window times a rapidly oscillating continuous periodic input tends to
 the product of their `Lᵖ` norms. This holds for every finite positive exponent. -/
-theorem tendsto_lpNorm_window_smul_periodic {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {w : EuclideanSpace ℝ d → ℂ} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
+theorem tendsto_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
     Tendsto (fun R : ℝ ↦ lpNorm
       (fun x ↦ w x • f (fun i ↦ ((R • x) i : UnitAddCircle))) p volume) atTop
       (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
@@ -178,9 +178,9 @@ theorem tendsto_lpNorm_window_smul_periodic {X : Type*} [NormedAddCommGroup X]
 
 /-- The normalized periodic averaging limit for a continuous Banach-valued torus input.
 For `ε ↓ 0`, multiplying by `ε^(d/p)` compensates for the expanding window `w(ε ·)`. -/
-theorem tendsto_rpow_mul_lpNorm_window_smul_periodic {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {w : EuclideanSpace ℝ d → ℂ} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
+theorem tendsto_rpow_mul_lpNorm_window_smul_periodic {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
     Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
       (fun x ↦ w (ε • x) • f (fun i ↦ (x i : UnitAddCircle))) p volume) (𝓝[>] 0)
       (𝓝 (lpNorm w p volume * lpNorm f p volume)) := by
