@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Probability.Process.SkorokhodSpace.J1EDistBounds
 
 /-!
 # Log-slope characterization of convergence in the J1 topology
@@ -42,48 +43,6 @@ open scoped ENNReal NNReal Topology
 namespace TauCeti.Cadlag
 
 variable {E ι : Type*}
-
-private theorem stoppedEDist_le_of_uIcc_edist_le [PseudoEMetricSpace E]
-    {x y : Cadlag E} {clock : ℝ≥0 ≃o ℝ≥0} {u : ℝ≥0} {c d : ℝ≥0∞}
-    (hy : ∀ r ∈ uIcc u (clock.symm u), edist (y r) (y u) ≤ c)
-    (hx : ∀ s ≤ clock.symm u, edist (x (clock s)) (y s) ≤ d) :
-    stoppedEDist y x clock u ≤ min 1 (c + c + d) := by
-  rw [stoppedEDist_le_iff]
-  intro t
-  let v := clock.symm u
-  let a := min t u
-  let b := min t v
-  have hclock : min (clock t) u = clock b := by
-    simpa only [b, v, clock.apply_symm_apply] using
-      (clock.monotone.map_min (a := t) (b := clock.symm u)).symm
-  rw [hclock]
-  by_cases hab : a = b
-  · refine min_le_min_left 1 ?_
-    have htu : min t u = b := by simpa only [a] using hab
-    rw [htu, edist_comm]
-    exact (hx b (min_le_right _ _)).trans le_add_self
-  have hmin : min u v ≤ t := by
-    by_contra! ht
-    apply hab
-    simp [a, b, min_eq_left (lt_min_iff.1 ht).1.le, min_eq_left (lt_min_iff.1 ht).2.le]
-  have ha : a ∈ uIcc u v := by
-    rw [Set.uIcc, Set.mem_Icc]
-    exact ⟨le_min hmin (min_le_left _ _),
-      (min_le_right _ _).trans (le_max_left _ _)⟩
-  have hb : b ∈ uIcc u v := by
-    rw [Set.uIcc, Set.mem_Icc]
-    exact ⟨le_min hmin (min_le_right _ _),
-      (min_le_right _ _).trans (le_max_right _ _)⟩
-  refine min_le_min_left 1 ((edist_triangle _ (y u) _).trans ?_)
-  calc
-    edist (y a) (y u) + edist (y u) (x (clock b)) ≤
-        c + edist (y u) (x (clock b)) := add_le_add (hy a ha) le_rfl
-    _ ≤ c + (edist (y u) (y b) + d) := add_le_add le_rfl
-      ((edist_triangle (y u) (y b) (x (clock b))).trans
-        (add_le_add le_rfl ((edist_comm _ _).trans_le (hx b (min_le_right _ _)))))
-    _ ≤ c + (c + d) := add_le_add le_rfl (add_le_add
-      ((edist_comm _ _).trans_le (hy b hb)) le_rfl)
-    _ = c + c + d := (add_assoc _ _ _).symm
 
 private theorem tendsto_stoppedEDist_of_continuousAt [PseudoEMetricSpace E]
     {l : Filter ι} {x : ι → Cadlag E} {y : Cadlag E} {clocks : ι → ℝ≥0 ≃o ℝ≥0}
@@ -184,8 +143,9 @@ private theorem tendsto_j1EDist_of_logSlope [PseudoEMetricSpace E]
         simpa using mul_le_mul_right (stoppedEDist_le_one y (x i) (clocks i) u.toNNReal)
           (ENNReal.ofReal (Real.exp (-u))))
       (by
-        rw [show (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u))) = 1 by
-          simpa using TauCeti.lintegral_Ioi_ofReal_exp_neg_mul one_pos]
+        have hexp_integral : (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u))) = 1 := by
+          simpa using TauCeti.lintegral_Ioi_ofReal_exp_neg_mul one_pos
+        rw [hexp_integral]
         exact ENNReal.one_ne_top) (ae_tendsto_stoppedEDist hklog hkstate)
     simpa using h
   have hkmax : Tendsto (fun i ↦ max (clocks i).logSlope
@@ -197,52 +157,6 @@ private theorem tendsto_j1EDist_of_logSlope [PseudoEMetricSpace E]
       (Eventually.of_forall fun _ ↦ bot_le)
       (Eventually.of_forall fun i ↦ j1EDist_le y (x i) (clocks i))
   exact hk.mono_left hlk
-
-private theorem stateDiscrepancy_le_of_clock_lt [PseudoEMetricSpace E]
-    {x y : Cadlag E} {clock : ℝ≥0 ≃o ℝ≥0} {T : ℝ≥0} {ε : ℝ≥0∞}
-    (hclock : clock T < T + 1)
-    (hint : ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) *
-      stoppedEDist y x clock u.toNNReal < ENNReal.ofReal (Real.exp (-((T : ℝ) + 1 + 1))) *
-        min 1 ε) :
-    (⨆ t ∈ Iic T, edist (x (clock t)) (y t)) ≤ ε := by
-  let a : ℝ := (T : ℝ) + 1
-  let w : ℝ≥0∞ := ENNReal.ofReal (Real.exp (-(a + 1)))
-  have ha : 0 ≤ a := by positivity
-  have hw0 : w ≠ 0 := (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
-  have hwtop : w ≠ ∞ := ENNReal.ofReal_ne_top
-  have hclockT : (clock T : ℝ) < a := by exact_mod_cast hclock
-  refine iSup_le fun t ↦ iSup_le fun ht ↦ ?_
-  have ht : t ≤ T := mem_Iic.1 ht
-  have hclockt : (clock t : ℝ) ≤ (clock T : ℝ) := by exact_mod_cast clock.monotone ht
-  let e := min 1 (edist (y t) (x (clock t)))
-  -- Pointwise form of the weighted lower bound in `J1EDist.exists_mem_Ioo_stoppedEDist_lt`.
-  have hpoint (u : ℝ) (hu : u ∈ Ioo a (a + 1)) :
-      w * e ≤ ENNReal.ofReal (Real.exp (-u)) * stoppedEDist y x clock u.toNNReal := by
-    have hu0 : 0 ≤ u := ha.trans hu.1.le
-    have hTu : T ≤ u.toNNReal := (Real.le_toNNReal_iff_coe_le hu0).2
-      ((lt_add_one (T : ℝ)).trans hu.1).le
-    have hclocku : clock t ≤ u.toNNReal := (Real.le_toNNReal_iff_coe_le hu0).2
-      (hclockt.trans_lt (hclockT.trans hu.1)).le
-    have he : e ≤ stoppedEDist y x clock u.toNNReal := by
-      simpa only [e, min_eq_left (ht.trans hTu), min_eq_left hclocku] using
-        min_one_edist_le_stoppedEDist y x clock u.toNNReal t
-    exact mul_le_mul'
-      (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (neg_le_neg hu.2.le))) he
-  have hlower : w * e ≤ ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) *
-      stoppedEDist y x clock u.toNNReal := by
-    calc w * e = ∫⁻ _ in Ioo a (a + 1), w * e := by
-          rw [setLIntegral_const, Real.volume_Ioo, add_sub_cancel_left,
-            ENNReal.ofReal_one, mul_one]
-      _ ≤ ∫⁻ u in Ioo a (a + 1), ENNReal.ofReal (Real.exp (-u)) *
-          stoppedEDist y x clock u.toNNReal :=
-        setLIntegral_mono' measurableSet_Ioo hpoint
-      _ ≤ _ := lintegral_mono_set fun u hu ↦ mem_Ioi.2 (ha.trans_lt hu.1)
-  have he : e < min 1 ε :=
-    (ENNReal.mul_right_strictMono hw0 hwtop).lt_iff_lt.1 (hlower.trans_lt hint)
-  rcases min_lt_iff.1 he with hone | he
-  · exact (not_lt_of_ge (min_le_left 1 ε) hone).elim
-  · rw [edist_comm]
-    exact he.le.trans (min_le_right 1 ε)
 
 private theorem exists_logSlope_of_tendsto [PseudoEMetricSpace E]
     {l : Filter ι} {x : ι → Cadlag E} {y : Cadlag E}
@@ -283,10 +197,11 @@ private theorem exists_logSlope_of_tendsto [PseudoEMetricSpace E]
   have hclock : ∀ᶠ i in l, clocks i T < T + 1 := by
     filter_upwards [hlogs.eventually_lt_const hc] with i hi
     exact hcU (clocks i) hi
-  have hweight : 0 < ENNReal.ofReal (Real.exp (-((T : ℝ) + 1 + 1))) * min 1 ε :=
+  have hweight : 0 < ENNReal.ofReal (Real.exp (-((T : ℝ) + 1))) * min 1 ε :=
     ENNReal.mul_pos (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' (lt_min one_pos hε).ne'
   filter_upwards [hclock, hsum.eventually_lt_const hweight] with i hclocki hinti
-  exact stateDiscrepancy_le_of_clock_lt hclocki ((hintle i).trans_lt hinti)
+  exact iSup_edist_le_of_lintegral_stoppedEDist_lt (A := T + 1) (by simp) hclocki.le
+    (by simpa only [NNReal.coe_add, NNReal.coe_one] using (hintle i).trans_lt hinti)
 
 /-- Convergence in the half-line J1 topology is convergence after time changes with vanishing
 log-slope and vanishing state discrepancy on every bounded time horizon. -/
