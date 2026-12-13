@@ -12,7 +12,7 @@ public import Mathlib.Topology.UniformSpace.AbsoluteValue
 public import TauCeti.Analysis.Normed.Field.WithAbs
 
 /-!
-# Completions at equivalent absolute values and weak approximation
+# Completions at equivalent absolute values
 
 Equivalent real absolute values on a field give the same uniform structure, even though the
 norms on their completions can differ. We relate Mathlib's `AbsoluteValue.uniformSpace` on the
@@ -22,9 +22,6 @@ topological algebras over the field. Its uniqueness lets us compare different ch
 representative for a place. The uniformity comparison uses
 `AbsoluteValue.IsEquiv.isEmbedding_equivWithAbs`. For the converse we use the powers
 criterion as in Mathlib's `AbsoluteValue.isEquiv_iff_isHomeomorph`.
-
-For pairwise inequivalent absolute values, `AbsoluteValue.exists_forall_apply_sub_lt`
-gives the ε-form of Mathlib's `AbsoluteValue.denseRange_algebraMap_pi` for indexed targets.
 -/
 
 public section
@@ -33,6 +30,11 @@ open Filter Topology
 
 namespace AbsoluteValue
 
+/-- The norm on the ring induced by an absolute value is the absolute value itself. -/
+theorem norm_toNormedRing {R : Type*} [Ring R] (v : AbsoluteValue R ℝ) (x : R) :
+    letI := v.toNormedRing
+    ‖x‖ = v x := rfl
+
 /-- The uniform structure given by a real absolute value agrees with the metric uniform
 structure from its normed ring. -/
 theorem uniformSpace_eq_toNormedRing {R : Type*} [CommRing R] (v : AbsoluteValue R ℝ) :
@@ -40,8 +42,7 @@ theorem uniformSpace_eq_toNormedRing {R : Type*} [CommRing R] (v : AbsoluteValue
   let := v.toNormedRing
   ext s
   rw [v.hasBasis_uniformity.mem_iff, Metric.uniformity_basis_dist.mem_iff]
-  have hn : ∀ x : R, ‖x‖ = v x := fun _ ↦ rfl
-  simp only [dist_eq_norm, hn, v.map_sub]
+  simp only [dist_eq_norm, v.norm_toNormedRing, v.map_sub]
 
 /-- An additive map into a normed group realizing the absolute value induces its uniformity. -/
 theorem isUniformEmbedding_of_norm_eq {R E F : Type*} [CommRing R] [SeminormedAddGroup E]
@@ -51,7 +52,9 @@ theorem isUniformEmbedding_of_norm_eq {R E F : Type*} [CommRing R] [SeminormedAd
     IsUniformEmbedding f := by
   rw [v.uniformSpace_eq_toNormedRing]
   let := v.toNormedRing
-  exact (AddMonoidHomClass.isometry_of_norm f hf).isUniformEmbedding
+  refine (AddMonoidHomClass.isometry_of_norm f ?_).isUniformEmbedding
+  intro x
+  rw [v.norm_toNormedRing, hf]
 
 /-- A real absolute value is continuous for its own uniform structure. -/
 theorem continuous_uniformSpace {R : Type*} [CommRing R] (v : AbsoluteValue R ℝ) :
@@ -59,7 +62,7 @@ theorem continuous_uniformSpace {R : Type*} [CommRing R] (v : AbsoluteValue R �
     Continuous v := by
   rw [v.uniformSpace_eq_toNormedRing]
   let := v.toNormedRing
-  exact continuous_norm
+  exact continuous_norm.congr v.norm_toNormedRing
 
 variable {K : Type*} [Field K] {v w u : AbsoluteValue K ℝ}
 
@@ -97,8 +100,8 @@ theorem tendsto_pow_atTop_nhds_zero_iff {R : Type*} [CommRing R] (v : AbsoluteVa
     Tendsto (fun n : ℕ ↦ x ^ n) atTop (𝓝 0) ↔ v x < 1 := by
   rw [v.uniformSpace_eq_toNormedRing]
   let := v.toNormedRing
-  have : NormMulClass R := ⟨v.map_mul⟩
-  exact tendsto_pow_atTop_nhds_zero_iff_norm_lt_one
+  have : NormMulClass R := ⟨fun a b ↦ by simp only [v.norm_toNormedRing, map_mul]⟩
+  rw [tendsto_pow_atTop_nhds_zero_iff_norm_lt_one, v.norm_toNormedRing]
 
 /-- Two real absolute values on a field are equivalent exactly when they induce the
 same topology on the field. -/
@@ -204,19 +207,5 @@ theorem existsUnique_extension (h : v.IsEquiv w) :
       (funext fun x ↦ (hbK x).trans (hK x).symm))
 
 end IsEquiv
-
-/-- **Weak approximation.** A single field element approximates arbitrary targets for a finite
-family of pairwise inequivalent nontrivial absolute values. -/
-theorem exists_forall_apply_sub_lt {ι : Type*} [Finite ι] {a : ι → AbsoluteValue K ℝ}
-    (ha : ∀ i, (a i).IsNontrivial) (hne : Pairwise fun i j ↦ ¬ (a i).IsEquiv (a j))
-    (z : ι → K) {ε : ℝ} (hε : 0 < ε) :
-    ∃ x : K, ∀ i, a i (x - z i) < ε := by
-  let := Fintype.ofFinite ι
-  obtain ⟨x, hx⟩ := (denseRange_algebraMap_pi ha hne).exists_dist_lt
-    (fun i ↦ algebraMap K (WithAbs (a i)) (z i)) hε
-  refine ⟨x, fun i ↦ ?_⟩
-  have hi := (dist_pi_lt_iff hε).mp hx i
-  rwa [dist_comm, dist_eq_norm, Pi.algebraMap_apply, ← map_sub, WithAbs.algebraMap_right_apply,
-    Algebra.algebraMap_self_apply, WithAbs.norm_toAbs_eq] at hi
 
 end AbsoluteValue

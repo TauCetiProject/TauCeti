@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.AbsoluteValue.Completion
 public import TauCeti.FieldTheory.Place.Basic
 
+import TauCeti.Analysis.AbsoluteValue.Equivalence
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -236,9 +238,9 @@ theorem bijective_residueField_map :
   rw [← SetLike.mem_coe, ← closure_image_valuationSubring hv] at hy
   obtain ⟨_, ⟨x, hx, rfl⟩, hxy⟩ := Metric.mem_closure_iff.mp hy 1 one_pos
   refine ⟨residue _ ⟨x, hx⟩, ?_⟩
-  rw [ResidueField.map_residue, eq_comm, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
+  rw [ResidueField.map_residue, residue_eq_residue_iff,
     mem_maximalIdeal_completionValuationSubring_iff]
-  simpa [dist_eq_norm] using hxy
+  simpa [dist_eq_norm'] using hxy
 
 /-- The canonical identification of residue fields before and after completion. -/
 noncomputable def residueFieldEquivCompletion :
