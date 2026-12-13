@@ -42,8 +42,8 @@ is needed.
 ## Main results
 
 * `TauCeti.Mean.integral_orbitRadonProbability`: its integrals of continuous functions.
-* `TauCeti.Mean.map_smul_orbitRadonProbability`: the orbit probability is equivariant for the
-  actions of `G` on means and on Radon probabilities.
+* `TauCeti.Mean.map_smul_orbitRadonProbability`: pushing the orbit probability forward along
+  `g • ·` gives the orbit probability of `g • m`.
 * `TauCeti.Mean.IsLeftInvariant.smulInvariantMeasure_orbitRadonProbability`: the orbit
   probability of a left-invariant mean is invariant.
 * `TauCeti.exists_regular_smulInvariantMeasure_of_amenable`: a jointly continuous action of an
