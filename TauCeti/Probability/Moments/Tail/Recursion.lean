@@ -27,6 +27,8 @@ integrability of `|X| ^ p`.
 
 ## Main statements
 
+* `MeasureTheory.eventually_measureReal_le_abs_eq_zero_of_tail_le_mul`: for `C ≤ 1` a single
+  recursion with `q < 1` makes the tail vanish for large `x`.
 * `MeasureTheory.isBigO_measureReal_le_abs_of_tail_le_mul`: the tail is `O(x ^ (-a))` at
   infinity for every real `a`.
 * `MeasureTheory.memLp_of_tail_le_mul`: `X` is in `Lp` for every `p ≠ ∞`.
@@ -34,7 +36,9 @@ integrability of `|X| ^ p`.
 ## References
 
 * W. Bryc, *The Normal Distribution: Characterizations with Applications*, Lecture Notes in
-  Statistics 100, Springer, 1995, Corollary 1.3.3 (statement only).
+  Statistics 100, Springer, 1995; revised online version of 29 October 2008 from the author's
+  page (homepages.uc.edu/~brycwz). Page numbers are those of the revised version. Cor 1.3.3,
+  p. 8 (statement only).
 -/
 
 public section
@@ -47,6 +51,22 @@ namespace MeasureTheory
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ}
   {C : ℝ}
 
+/-- For `C ≤ 1`, if the tail `N x = μ.real {ω | x ≤ |X ω|}` of a real function on a finite
+measure space satisfies `N (C * x) ≤ q * N x` for all large `x`, for one `q < 1`, then `N x = 0`
+for all large `x`. -/
+theorem eventually_measureReal_le_abs_eq_zero_of_tail_le_mul (hC : C ≤ 1) {q : ℝ} (hq : q < 1)
+    (h : ∃ x₀ : ℝ, ∀ x, x₀ < x → μ.real {ω | C * x ≤ |X ω|} ≤ q * μ.real {ω | x ≤ |X ω|}) :
+    ∀ᶠ x in atTop, μ.real {ω | x ≤ |X ω|} = 0 := by
+  obtain ⟨x₀, hx₀⟩ := h
+  filter_upwards [eventually_gt_atTop (max x₀ 0)] with x hx
+  have hCx : C * x ≤ x := mul_le_of_le_one_left ((le_max_right x₀ 0).trans hx.le) hC
+  have hle : μ.real {ω | x ≤ |X ω|} ≤ q * μ.real {ω | x ≤ |X ω|} :=
+    (measureReal_mono (s₁ := {ω | x ≤ |X ω|}) (s₂ := {ω | C * x ≤ |X ω|})
+      fun _ hω ↦ hCx.trans hω).trans
+      (hx₀ x ((le_max_left x₀ 0).trans_lt hx))
+  exact le_antisymm (by nlinarith [measureReal_nonneg (μ := μ) (s := {ω | x ≤ |X ω|})])
+    measureReal_nonneg
+
 /-- If the tail `N x = μ.real {ω | x ≤ |X ω|}` of a real function on a finite measure space
 satisfies `N (C * x) ≤ q * N x` for all large `x`, for every `q ∈ (0, 1)`, then `N` is
 `O(x ^ (-a))` at infinity for every real `a`. -/
@@ -55,16 +75,9 @@ theorem isBigO_measureReal_le_abs_of_tail_le_mul
       μ.real {ω | C * x ≤ |X ω|} ≤ q * μ.real {ω | x ≤ |X ω|}) (a : ℝ) :
     (fun x : ℝ ↦ μ.real {ω | x ≤ |X ω|}) =O[atTop] fun x ↦ x ^ (-a) := by
   set N : ℝ → ℝ := fun x ↦ μ.real {ω | x ≤ |X ω|}
-  have hanti : Antitone N := fun x y hxy ↦
-    measureReal_mono fun ω (hω : y ≤ |X ω|) ↦ hxy.trans hω
   rcases le_or_gt C 1 with hC | hC
-  · obtain ⟨x₀, hx₀⟩ := h (1 / 2) (by norm_num) (by norm_num)
-    refine EventuallyEq.trans_isBigO ?_ (isBigO_zero _ _)
-    filter_upwards [eventually_gt_atTop (max x₀ 0)] with x hx
-    have hx0 : 0 ≤ x := (le_max_right x₀ 0).trans hx.le
-    have hle : N x ≤ 1 / 2 * N x :=
-      (hanti (by nlinarith)).trans (hx₀ x ((le_max_left x₀ 0).trans_lt hx))
-    exact le_antisymm (by linarith) measureReal_nonneg
+  · exact EventuallyEq.trans_isBigO (eventually_measureReal_le_abs_eq_zero_of_tail_le_mul hC
+      (by norm_num : (1 / 2 : ℝ) < 1) (h _ (by norm_num) (by norm_num))) (isBigO_zero _ _)
   set q : ℝ := min (1 / 2) (C ^ a)⁻¹
   have hCa : 0 < C ^ a := rpow_pos_of_pos (zero_lt_one.trans hC) a
   have hq0 : 0 < q := lt_min (by norm_num) (inv_pos.mpr hCa)
