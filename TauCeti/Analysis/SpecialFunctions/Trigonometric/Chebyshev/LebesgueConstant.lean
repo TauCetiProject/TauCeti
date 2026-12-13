@@ -21,9 +21,9 @@ The Lebesgue constant of the Chebyshev projection of degree `n` is
 `Λ_n = (1/2π) ∫_{-π}^{π} |D_n(t)| dt`, the `L¹` norm of the Dirichlet kernel
 `D_n(t) = 1 + 2 (cos t + ⋯ + cos nt)` (`TauCeti.chebyshevProjLebesgue`). Through `x = cos φ`, the
 Chebyshev projection `f_n = ∑_{k ≤ n} a_k T_k` is the convolution of `θ ↦ f(cos θ)` with the
-Dirichlet kernel (`TauCeti.chebyshevProj_cos_eq_integral`), so `Λ_n` is the norm of the
-projection on the bounded functions on `[-1, 1]`: `|f_n| ≤ Λ_n ‖f‖` on `[-1, 1]`, and the bound is
-approached at `x = 1` by continuous functions bounded by `1`. The constant grows logarithmically:
+Dirichlet kernel (`TauCeti.chebyshevProj_cos_eq_integral`). Hence `‖f_n(x)‖ ≤ Λ_n M` on
+`[-1, 1]` whenever `‖f‖ ≤ M` there and `θ ↦ f(cos θ)` is integrable on `[0, π]`, and continuous
+`f` bounded by `1` bring `|f_n(1)|` arbitrarily close to `Λ_n`. The constant grows logarithmically:
 `(4/π²) log(n + 1) ≤ Λ_n ≤ (4/π²) log(n + 1) + 3`.
 
 ## Main definitions
@@ -123,20 +123,6 @@ private theorem integral_abs_dirichletKernel_sub_add (n : ℕ) (φ : ℝ) :
     show -π + 2 * π = π by ring, chebyshevProjLebesgue_def]
   field_simp
 
-/-- The weights of the Chebyshev projection kernel: `∑_{k ≤ n} c_k cos kφ cos kθ`, with `c₀ = 1`
-and `c_k = 2` for `k ≥ 1`, is the symmetrized Dirichlet kernel `(D_n(θ - φ) + D_n(θ + φ))/2`. -/
-private theorem sum_range_mul_cos_mul_cos (n : ℕ) (θ φ : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), (if k = 0 then 1 else 2) * cos (k * φ) * cos (k * θ) =
-      (dirichletKernel n (θ - φ) + dirichletKernel n (θ + φ)) / 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih, dirichletKernel_succ, dirichletKernel_succ, mul_sub, mul_add,
-      cos_sub, cos_add]
-    simp only [Nat.add_one_ne_zero, ↓reduceIte]
-    push_cast
-    ring
-
 /-- **The integral form of the Chebyshev projection.** If `θ ↦ f(cos θ)` is interval integrable
 on `[0, π]`, then `f_n(cos φ) = (1/π) ∫₀^π ((D_n(θ - φ) + D_n(θ + φ))/2) f(cos θ) dθ`, with
 `D_n` the Dirichlet kernel. -/
@@ -144,7 +130,20 @@ theorem chebyshevProj_cos_eq_integral {f : ℝ → E}
     (hf : IntervalIntegrable (fun θ ↦ f (cos θ)) volume 0 π) (n : ℕ) (φ : ℝ) :
     chebyshevProj f n (cos φ) = π⁻¹ • ∫ θ in 0..π,
       ((dirichletKernel n (θ - φ) + dirichletKernel n (θ + φ)) / 2) • f (cos θ) := by
-  simp_rw [← sum_range_mul_cos_mul_cos, Finset.sum_smul]
+  -- The kernel weights: `c₀ = 1` and `c_k = 2` for `k ≥ 1`.
+  have hker (θ : ℝ) :
+      ∑ k ∈ Finset.range (n + 1), (if k = 0 then 1 else 2) * cos (k * φ) * cos (k * θ) =
+        (dirichletKernel n (θ - φ) + dirichletKernel n (θ + φ)) / 2 := by
+    rw [dirichletKernel_sub_add_dirichletKernel_add, Finset.sum_range_succ', add_comm,
+      ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, add_tsub_cancel_right,
+      Finset.mul_sum, add_div, Finset.sum_div]
+    simp only [Nat.add_one_ne_zero, ↓reduceIte, add_comm 1]
+    push_cast
+    simp only [zero_mul, cos_zero]
+    congr 1
+    · norm_num
+    · exact Finset.sum_congr rfl fun k _ ↦ by ring
+  simp_rw [← hker, Finset.sum_smul]
   rw [intervalIntegral.integral_finsetSum fun k _ ↦ hf.continuousOn_smul (by fun_prop),
     Finset.smul_sum, chebyshevProj_def]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -185,9 +184,10 @@ theorem norm_chebyshevProj_le_chebyshevProjLebesgue_mul {f : ℝ → E}
         field_simp
 
 /-- **The Lebesgue constant is attained in the limit at `x = 1`.** For every `ε > 0` some
-continuous `f` with `|f| ≤ 1` has `Λ_n - ε < |f_n(1)|`; so `Λ_n` is the norm of the Chebyshev
-projection on the continuous functions on `[-1, 1]`. Such an `f` is `D_n(θ) / (|D_n(θ)| + ε/2)`
-at `x = cos θ`, a continuous approximation of the sign of the kernel. -/
+continuous `f` with `|f| ≤ 1` has `Λ_n - ε < |f_n(1)|`. Together with
+`TauCeti.norm_chebyshevProj_le_chebyshevProjLebesgue_mul`, this says that `Λ_n` is the norm of the
+Chebyshev projection on the continuous functions on `[-1, 1]`. Such an `f` is
+`D_n(θ) / (|D_n(θ)| + ε/2)` at `x = cos θ`, a continuous approximation of the sign of the kernel. -/
 theorem exists_continuous_lt_abs_chebyshevProj_one (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ f : ℝ → ℝ, Continuous f ∧ (∀ y, |f y| ≤ 1) ∧
       chebyshevProjLebesgue n - ε < |chebyshevProj f n 1| := by
