@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Kronecker
 
 /-!
 # The space of maps between two hermitian spaces with an adelic frame
@@ -202,23 +202,6 @@ theorem coe_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
         (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)ᵀ := by
   rw [coe_onHom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
 
-/-- On invertible matrices over a topological ring, `(A, B) ↦ A ⊗ (B⁻¹)ᵀ` is continuous: its
-values and their inverses `A⁻¹ ⊗ Bᵀ` are Kronecker products of continuous matrices. -/
-private theorem continuous_kroneckerHom_inverseTranspose {R X : Type*} [CommRing R]
-    [TopologicalSpace R] [IsTopologicalRing R] [TopologicalSpace X] {f : X → GL n' R}
-    {g : X → GL n R} (hf : Continuous f) (hg : Continuous g) :
-    Continuous fun x ↦
-      GeneralLinearGroup.kroneckerHom (f x, GeneralLinearGroup.inverseTranspose (g x)) := by
-  refine Units.continuous_iff.2 ⟨?_, ?_⟩
-  · simp only [Function.comp_def, GeneralLinearGroup.coe_kroneckerHom,
-      GeneralLinearGroup.coe_inverseTranspose]
-    exact (Units.continuous_val.comp hf).matrix_kronecker
-      (Units.continuous_coe_inv.comp hg).matrix_transpose
-  · simp only [← map_inv, Prod.inv_mk, GeneralLinearGroup.coe_kroneckerHom,
-      GeneralLinearGroup.coe_inverseTranspose, inv_inv]
-    exact (Units.continuous_coe_inv.comp hf).matrix_kronecker
-      (Units.continuous_val.comp hg).matrix_transpose
-
 /-- The homomorphism `(g, h) ↦ (x ↦ h x g⁻¹)` from `G(s) × G(s′)` to `G(pairSigns s′ s)` is
 continuous. -/
 @[fun_prop]
@@ -229,8 +212,10 @@ theorem continuous_onHom : Continuous (onHom E s s') := by
   have h₂ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
       (p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_snd
   exact Continuous.subtype_mk
-    ((continuous_kroneckerHom_inverseTranspose h₂.fst h₁.fst).prodMk
-      (continuous_kroneckerHom_inverseTranspose h₂.snd h₁.snd)) _
+    ((GeneralLinearGroup.continuous_kroneckerHom.comp
+        (h₂.fst.prodMk (GeneralLinearGroup.continuous_inverseTranspose.comp h₁.fst))).prodMk
+      (GeneralLinearGroup.continuous_kroneckerHom.comp
+        (h₂.snd.prodMk (GeneralLinearGroup.continuous_inverseTranspose.comp h₁.snd)))) _
 
 /-- The determinant of `x ↦ h x g⁻¹` on `n′ × n` matrices is `(det h)^{|n|} (det g)^{-|n′|}`. -/
 theorem det_onHom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :

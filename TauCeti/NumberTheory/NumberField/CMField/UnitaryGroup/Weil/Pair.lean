@@ -8,11 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
-public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 
 /-!
 # The Weil representation and theta kernel of a pair, and data modulo an ideal
@@ -40,20 +38,23 @@ determines `θ` up to a scalar of modulus one, and none of the laws proved here 
 space of data and `ω` depend only on the signs, so `S` and `T` enter only through `θ`.
 
 For a conjugation-free modulus `𝔪` (`TauCeti.GlobalNumberFields.Modulus.IsConjFree`), with
-support `A` and residues `R_𝔪 = Ô / 𝔪 Ô`, a function `Ψ` on `R_𝔪^{n′ × n}` lifts to a
-Schwartz–Bruhat function `lift Ψ` above `A` (`TauCeti.integralBoxResidueLift`). For a vector `v`
-of the Fock space of the real coordinates, the **datum modulo `𝔪`** is `v ⊗ (lift Ψ · vac)`, and
-for a polynomial `P` the **kernel modulo `𝔪`** is `θ_{a,b}(v_P ⊗ (lift Ψ · vac); g, h)`.
+support `A` and residues `R_𝔪 = Ô / 𝔪 Ô`, and signs `ε` on a finite type `ι`, a function `Ψ` on
+`R_𝔪^ι` lifts to a Schwartz–Bruhat function `lift Ψ` above `A` (`TauCeti.integralBoxResidueLift`).
+For a vector `v` of the Fock space of the real coordinates, the **datum modulo `𝔪`** is
+`v ⊗ (lift Ψ · vac)`; it does not involve the pair. For the signs `(i, j) ↦ s′_i s_j` on `n′ × n`
+and a polynomial `P`, the **kernel modulo `𝔪`** is `θ_{a,b}(v_P ⊗ (lift Ψ · vac); g, h)`.
 
 ## Main definitions
 
 * `TauCeti.WeilData.pairCharacter`: the continuous character `(g, h) ↦ a(det h) · b(det g)⁻¹`.
 * `TauCeti.WeilData.pairWeilRep`: the Weil representation `ω_{a,b}` of the pair, as a jointly
-  continuous representation: the restriction of `ω` along `x ↦ h x g⁻¹`
-  (`TauCeti.ContinuousRep.res`), twisted by the character of the pair
+  continuous representation: `ω` as a `TauCeti.ContinuousRep`
+  (`TauCeti.ContinuousRep.ofContRepresentation`), restricted along `x ↦ h x g⁻¹`
+  (`TauCeti.ContinuousRep.res`) and twisted by the character of the pair
   (`TauCeti.ContinuousRep.twist`).
 * `TauCeti.WeilData.pairTheta`: the theta kernel `θ_{a,b}(f; g, h)`.
-* `TauCeti.WeilData.modDatum`, `TauCeti.WeilData.modKernel`: the datum and the kernel modulo `𝔪`.
+* `TauCeti.WeilData.modDatum`: the datum modulo `𝔪`, for any signs.
+* `TauCeti.WeilData.modKernel`: the kernel modulo `𝔪` of the pair.
 
 ## Main results
 
@@ -88,9 +89,42 @@ namespace TauCeti
 
 open ReproducingModel
 
-/-! ### The Weil representation and the theta kernel of a pair -/
-
 namespace WeilData
+
+/-! ### Data modulo an ideal -/
+
+section ModDatum
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} [DecidableEq (InfinitePlace E)]
+  {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
+
+/-- The **datum modulo `𝔪`** `v ⊗ (lift Ψ · vac)` of a function `Ψ` of residues modulo `𝔪 Ô`
+and a vector `v` of the Fock space of the real coordinates, for a conjugation-free modulus `𝔪`
+and signs `ε`: the real insertion of `v` into the datum named by the lift of `Ψ` above the
+support of `𝔪`, applied to the vacuum. -/
+def modDatum (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) : W.spaceOfData ε :=
+  W.realIntegrated ε v
+    (W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
+      ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
+        h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩
+      (W.dataVacuum ε))
+
+/-- The datum modulo `𝔪` is the real insertion of `v` into the lift of `Ψ` applied to the vacuum,
+by definition. -/
+theorem modDatum_def (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum h𝔪 Ψ v = W.realIntegrated ε v
+      (W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
+        ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
+          h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩
+        (W.dataVacuum ε)) :=
+  (rfl)
+
+end ModDatum
+
+/-! ### The Weil representation and the theta kernel of a pair -/
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
@@ -98,13 +132,10 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 
 /-- The **character of the pair** `(g, h) ↦ a(det h) · b(det g)⁻¹` of `G(s) × G(s′)`, a continuous
 character. -/
-def pairCharacter : adelicUnitaryGroup E s × adelicUnitaryGroup E s' →ₜ* ℂˣ where
-  toMonoidHom :=
-    ((a.val : _ →* ℂˣ).comp ((adelicUnitaryGroup.det E s').comp (MonoidHom.snd _ _))) *
-      ((b.val⁻¹ : _ →* ℂˣ).comp ((adelicUnitaryGroup.det E s).comp (MonoidHom.fst _ _)))
-  continuous_toFun :=
-    ((map_continuous a.val).comp (adelicUnitaryGroup.continuous_det.comp continuous_snd)).mul
-      ((map_continuous b.val⁻¹).comp (adelicUnitaryGroup.continuous_det.comp continuous_fst))
+def pairCharacter : adelicUnitaryGroup E s × adelicUnitaryGroup E s' →ₜ* ℂˣ :=
+  ((a.val.comp ⟨adelicUnitaryGroup.det E s', adelicUnitaryGroup.continuous_det⟩).coprod
+      ((b.val⁻¹).comp ⟨adelicUnitaryGroup.det E s, adelicUnitaryGroup.continuous_det⟩)).comp
+    (ContinuousMonoidHom.swap _ _)
 
 variable {s s'} in
 /-- The character of the pair at `(g, h)` is `a(det h) · b(det g)⁻¹`, by definition. -/
@@ -122,9 +153,8 @@ restriction of the adelic Weil representation `ω` along `x ↦ h x g⁻¹`, twi
 the pair. It is a jointly continuous representation. -/
 def pairWeilRep : ContinuousRep (adelicUnitaryGroup E s × adelicUnitaryGroup E s') ℂ
     (W.spaceOfData (pairSigns s' s)) :=
-  ((⟨ContinuousLinearMap.toLinearMapRingHom.toMonoidHom.comp
-        (W.dataWeilRep (pairSigns s' s) h₄ h₇), W.continuous_dataWeilRep h₄ h₇⟩ :
-      ContinuousRep (adelicUnitaryGroup E (pairSigns s' s)) ℂ (W.spaceOfData (pairSigns s' s))).res
+  ((ContinuousRep.ofContRepresentation (.ofMonoidHom (W.dataWeilRep (pairSigns s' s) h₄ h₇))
+      (W.continuous_dataWeilRep h₄ h₇)).res
     ⟨adelicUnitaryGroup.onHom E s s', adelicUnitaryGroup.continuous_onHom⟩).twist
     (pairCharacter s s' a b)
 
@@ -135,7 +165,8 @@ theorem pairWeilRep_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s'
     (f : W.spaceOfData (pairSigns s' s)) :
     W.pairWeilRep s s' a b h₄ h₇ p f = (pairCharacter s s' a b p : ℂ) •
       W.dataWeilRep (pairSigns s' s) h₄ h₇ (adelicUnitaryGroup.onHom E s s' p) f := by
-  rw [pairWeilRep, ContinuousRep.twist_apply, ContinuousRep.res_apply]
+  rw [pairWeilRep, ContinuousRep.twist_apply, ContinuousRep.res_apply,
+    ContinuousRep.ofContRepresentation_apply]
   rfl
 
 /-- **`ω_{a,b}` preserves the inner product**: `⟨ω_{a,b}(p) f, ω_{a,b}(p) f'⟩ = ⟨f, f'⟩`. -/
@@ -183,34 +214,9 @@ theorem continuous_pairTheta :
         (adelicUnitaryGroup E s × adelicUnitaryGroup E s') ↦ W.pairTheta a b h₄ h₇ θ q.1 q.2 :=
   θ.continuous.comp ((W.pairWeilRep s s' a b h₄ h₇).continuous_action.comp continuous_swap)
 
-/-! ### Data and kernels modulo an ideal -/
+/-! ### Kernels modulo an ideal -/
 
 variable [DecidableEq (InfinitePlace E)] {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
-
-/-- The **datum modulo `𝔪`** `v ⊗ (lift Ψ · vac)` of a function `Ψ` of residues modulo `𝔪 Ô`
-and a vector `v` of the Fock space of the real coordinates, for a conjugation-free modulus `𝔪`:
-the real insertion of `v` into the datum named by the lift of `Ψ` above the support of `𝔪`,
-applied to the vacuum. -/
-def modDatum (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))) :
-    W.spaceOfData (pairSigns s' s) :=
-  W.realIntegrated (pairSigns s' s) v
-    (W.schrodingerOp (pairSigns s' s) h𝔪.indicatorOne_support_mul_star_eq_zero
-      ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
-        h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩
-      (W.dataVacuum (pairSigns s' s)))
-
-/-- The datum modulo `𝔪` is the real insertion of `v` into the lift of `Ψ` applied to the vacuum,
-by definition. -/
-theorem modDatum_def
-    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))) :
-    W.modDatum h𝔪 Ψ v = W.realIntegrated (pairSigns s' s) v
-      (W.schrodingerOp (pairSigns s' s) h𝔪.indicatorOne_support_mul_star_eq_zero
-        ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
-          h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩
-        (W.dataVacuum (pairSigns s' s))) :=
-  (rfl)
 
 /-- The **kernel modulo `𝔪`** `θ_{a,b}(v_P ⊗ (lift Ψ · vac); g, h)` of a function `Ψ` of
 residues modulo `𝔪 Ô` and a polynomial `P` in the real coordinates, `v_P` being the Fock vector
@@ -218,7 +224,7 @@ of `P`. -/
 def modKernel (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') : ℂ :=
-  W.pairTheta a b h₄ h₇ θ (W.modDatum h𝔪 Ψ (Fock.polyVector _ P)) p
+  W.pairTheta a b h₄ h₇ θ (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (Fock.polyVector _ P)) p
 
 variable (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
   (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
@@ -227,7 +233,7 @@ variable (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.
 definition. -/
 theorem modKernel_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
     W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p =
-      W.pairTheta a b h₄ h₇ θ (W.modDatum h𝔪 Ψ (Fock.polyVector _ P)) p :=
+      W.pairTheta a b h₄ h₇ θ (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (Fock.polyVector _ P)) p :=
   (rfl)
 
 /-- **Translation law of the kernel modulo `𝔪`**:
@@ -235,7 +241,8 @@ theorem modKernel_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') 
 theorem modKernel_mul (p q : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
     W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (p * q) =
       W.pairTheta a b h₄ h₇ θ
-        (W.pairWeilRep s s' a b h₄ h₇ q (W.modDatum h𝔪 Ψ (Fock.polyVector _ P))) p :=
+        (W.pairWeilRep s s' a b h₄ h₇ q
+          (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (Fock.polyVector _ P))) p :=
   W.pairTheta_mul a b h₄ h₇ θ _ p q
 
 /-- **The kernel modulo `𝔪` is continuous** on `G(s) × G(s′)`. -/

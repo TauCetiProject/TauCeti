@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
-import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
@@ -41,6 +40,8 @@ determinant.
 
 ## Main results
 
+* `TauCeti.adelicUnitaryGroup.coe_det_ofFinite`, `TauCeti.adelicUnitaryGroup.coe_det_ofInfinite`:
+  on `G_f` the determinant is `detNormOne`, and on `G_∞(s)` it is `det g_∞` at the infinite places.
 * `TauCeti.adelicUnitaryGroup.continuous_det`: the determinant of `G(s)` is continuous.
 
 ## Attribution
@@ -156,12 +157,13 @@ def det : adelicUnitaryGroup E s →* normOneIdeles (maximalRealSubfield E) E :=
     (IdeleGroup.ofFiniteIdele (𝓞 E) E).comp
       (GeneralLinearGroup.det.comp ((MonoidHom.snd _ _).comp (adelicUnitaryGroup E s).subtype))
       ).codRestrict _ fun g ↦ by
-    refine mul_mem (ofInfiniteIdele_mem_ker_ideleNormMap (Units.ext ?_))
-      (ofFiniteIdele_mem_ker_ideleNormMap (Units.ext ?_))
+    refine mul_mem (ofInfiniteIdele_mem_ker_ideleNormMap (Units.ext ?_)) ?_
     · exact Unitary.mem_iff_self_mul_star.1 (det_mem_unitary_of_mem_unitaryGroupOf
         (isUnit_iff_exists_inv.2 ⟨_, diagonal_intCast_units_mul_self s⟩) g.property.1)
-    · simpa using Unitary.mul_star_self_of_mem
-        (det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property.2))
+    · -- The finite factor is `detNormOne` of the finite component.
+      have h := (finiteAdelicUnitaryGroup.detNormOne E n (finitePart E s g)).property
+      rw [finiteAdelicUnitaryGroup.coe_detNormOne, coe_finitePart] at h
+      exact h
 
 variable {E s}
 
@@ -179,6 +181,24 @@ theorem toFiniteIdele_det (g : adelicUnitaryGroup E s) :
     IdeleGroup.toFiniteIdele (𝓞 E) E (det E s g : IdeleGroup (𝓞 E) E) =
       GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 := by
   ext1
+  simp [det, MonoidHom.codRestrict]
+
+/-- On the finite adelic unitary group `G_f ⊆ G(s)`, the determinant is `detNormOne`:
+`det (1, g) = (1, det g)`. -/
+@[simp]
+theorem coe_det_ofFinite (g : finiteAdelicUnitaryGroup E n) :
+    (det E s (ofFinite E s g) : IdeleGroup (𝓞 E) E) =
+      finiteAdelicUnitaryGroup.detNormOne E n g := by
+  rw [finiteAdelicUnitaryGroup.coe_detNormOne]
+  simp [det, MonoidHom.codRestrict]
+
+/-- On the archimedean unitary group `G_∞(s) ⊆ G(s)`, the determinant of `(g, 1)` is the idele
+with infinite component `det g` and finite components `1`. -/
+@[simp]
+theorem coe_det_ofInfinite (g : infiniteAdelicUnitaryGroup E s) :
+    (det E s (ofInfinite E s g) : IdeleGroup (𝓞 E) E) =
+      IdeleGroup.ofInfiniteIdele (𝓞 E) E
+        (GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E))) := by
   simp [det, MonoidHom.codRestrict]
 
 /-- The determinant `G(s) → U(1)(𝔸)` is continuous. -/

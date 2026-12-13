@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
@@ -146,19 +145,15 @@ theorem mem_range_ofNormOneHom_iff {ξ : HeckeCharacter E} :
 /-- **Automorphic characters of `U(1)` are unitary**: `|ν(x)| = 1` for every norm-one idele `x`.
 Writing `x = y / conj y`, the base change of `ν` takes the values `ν(x)` at `y` and `ν(x)⁻¹` at
 `conj y`, which have the same module. -/
+@[simp]
 theorem norm_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicCharacters E)
     (x : normOneIdeles (maximalRealSubfield E) E) : ‖((ν.val x : ℂˣ) : ℂ)‖ = 1 := by
   obtain ⟨y, rfl⟩ := ideleDivConj_surjective x
-  have hconj : ideleDivConj (complexConj E • y) = (ideleDivConj y)⁻¹ := by
-    refine Subtype.ext ?_
-    have h2 : complexConj E • complexConj E • y = y := by
-      rw [smul_smul, show complexConj E * complexConj E = 1 from
-        AlgEquiv.ext (complexConj_apply_apply E), one_smul]
-    rw [coe_ideleDivConj_apply, h2, Subgroup.coe_inv, coe_ideleDivConj_apply, inv_div]
   have h₁ := (ofNormOneHom ν).norm_apply_eq_rpow_shift (QuotientGroup.mk y)
   have h₂ := (ofNormOneHom ν).norm_apply_eq_rpow_shift (QuotientGroup.mk (complexConj E • y))
   rw [ofNormOneHom_apply_mk, ideleClassNorm_mk] at h₁ h₂
-  rw [hconj, map_inv, Units.val_inv_eq_inv_val, norm_inv, ideleNorm_smul, ← h₁] at h₂
+  rw [IdeleGroup.ideleDivConj_complexConj_smul, map_inv, Units.val_inv_eq_inv_val, norm_inv,
+    ideleNorm_smul, ← h₁] at h₂
   have hpos : 0 < ‖((ν.val (ideleDivConj y) : ℂˣ) : ℂ)‖ := norm_pos_iff.2 (Units.ne_zero _)
   nlinarith [inv_mul_cancel₀ hpos.ne', h₂]
 
