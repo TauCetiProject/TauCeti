@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Appell.Basic
 public import TauCeti.Analysis.SpecialFunctions.Appell.PrincipalDomains
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Holomorphy
+import TauCeti.Analysis.SpecialFunctions.Beta.Holomorphy
 import TauCeti.RingTheory.Binomial
 
 /-!
