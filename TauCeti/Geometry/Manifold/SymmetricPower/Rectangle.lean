@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Rectangle
 public import TauCeti.Geometry.Manifold.SymmetricPower.Fiber
+import TauCeti.Analysis.Complex.StripEnd
 import TauCeti.Topology.JordanCurve.Separation
 import TauCeti.Topology.Maps.Proper.Frontier
-import TauCeti.Geometry.Manifold.SymmetricPower.StripEnd
 
 /-!
 # The holomorphic map to the symmetric square of `ℂ` with a Jordan rectangle as domain
@@ -86,10 +86,8 @@ private theorem disjoint_and_mapsTo_compl_and_tendsto_cocompact {Ω : Set ℂ} (
       MapsTo u (frontier Ω \ {x₁, y₁, x₂, y₂}) {z | z.im ∈ Ioo 0 1}ᶜ ∧
       ∀ p ∈ ({x₁, y₁, x₂, y₂} : Set ℂ),
         Tendsto u (𝓝[closure Ω \ {x₁, y₁, x₂, y₂}] p) (cocompact ℂ) := by
-  have hcoc (l : Filter ℝ) (hl : l ≤ cocompact ℝ) : comap re l ≤ cocompact ℂ := fun s hs => by
-    obtain ⟨K, hK, hKs⟩ := mem_cocompact.1 hs
-    exact mem_comap.2 ⟨_, hl (hK.image continuous_re).compl_mem_cocompact,
-      fun z hz => hKs fun hzK => hz ⟨z, hzK, rfl⟩⟩
+  have hcoc (l : Filter ℝ) (hl : l ≤ cocompact ℝ) : comap re l ≤ cocompact ℂ :=
+    (comap_mono hl).trans (comap_cocompact_le continuous_re)
   refine ⟨disjoint_left.2 fun w hw hwC => notMem_empty w (hΩo.inter_frontier_eq.subset ⟨hw, ?_⟩),
     fun w hw => ?_, fun p hp => ?_⟩
   · simp only [mem_insert_iff, mem_singleton_iff] at hwC
