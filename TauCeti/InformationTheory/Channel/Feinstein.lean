@@ -128,19 +128,22 @@ private theorem IsDecodingFamily.exists_card_lt [DecidableEq X] [DecidableEq Y] 
 omit [Fintype X] [Fintype Y] in
 /-- A valid family that no codeword extends: every `x` gives mass less than `θ` to the unused
 part of `E x`. -/
-private theorem exists_isDecodingFamily [Finite X] [Finite Y] [Nonempty X] [DecidableEq X]
+private theorem exists_isDecodingFamily [Finite X] [Nonempty X] [DecidableEq X]
     [DecidableEq Y] (V : X → Y → ℝ) (E : X → Finset Y) {θ : ℝ} (hθ : 0 < θ) :
     ∃ U d, IsDecodingFamily V E θ U d ∧ ∀ x, ∑ y ∈ E x \ U, V x y < θ := by
   classical
   have := Fintype.ofFinite X
-  have := Fintype.ofFinite Y
-  obtain ⟨t, ht, hmax⟩ := exists_max_image
-    (univ.filter fun t : Finset Y × (Y → X) => IsDecodingFamily V E θ t.1 t.2)
-    (fun t => t.1.card) ⟨(∅, fun _ => Classical.arbitrary X),
-      mem_filter.2 ⟨mem_univ _, fun y hy => absurd hy (notMem_empty y)⟩⟩
-  refine ⟨t.1, t.2, (mem_filter.1 ht).2, fun x => lt_of_not_ge fun hx => ?_⟩
-  obtain ⟨U', d', hU', hcard⟩ := (mem_filter.1 ht).2.exists_card_lt hθ hx
-  exact (hmax (U', d') (mem_filter.2 ⟨mem_univ _, hU'⟩)).not_gt hcard
+  let P n := ∃ U d, IsDecodingFamily V E θ U d ∧ U.card = n
+  have hP {n : ℕ} (hn : P n) : n ≤ (univ.biUnion E).card := by
+    obtain ⟨U, d, hU, rfl⟩ := hn
+    exact card_le_card fun y hy => mem_biUnion.2 ⟨d y, mem_univ _, (hU y hy).1⟩
+  obtain ⟨U, d, hU, hcard⟩ := Nat.findGreatest_spec (P := P) (Nat.zero_le (univ.biUnion E).card)
+    ⟨∅, fun _ => Classical.arbitrary X, fun y hy => absurd hy (notMem_empty y), rfl⟩
+  refine ⟨U, d, hU, fun x => lt_of_not_ge fun hx => ?_⟩
+  obtain ⟨U', d', hU', hlt⟩ := hU.exists_card_lt hθ hx
+  have hU'P : P U'.card := ⟨U', d', hU', rfl⟩
+  have hle := Nat.le_findGreatest (hP hU'P) hU'P
+  omega
 
 /-- Each output of the row `V x` has a small information density, or lies in the unused part
 of `goodOutputs p V γ x`, or is used. -/
