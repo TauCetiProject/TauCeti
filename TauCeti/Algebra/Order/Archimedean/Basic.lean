@@ -64,8 +64,6 @@ lines, and that the inverse of a positive twist lift twists negatively.
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
   multiples of a nonzero element are unbounded above.
-* `TauCeti.exists_forall_ge_le_add_nsmul`: in an Archimedean ordered additive group, for `0 < ε`
-  the translates `c + n • ε` eventually reach or exceed any target `t`.
 -/
 
 public section
@@ -266,16 +264,5 @@ theorem exists_lt_zsmul {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedA
     exact ⟨-n, by rwa [neg_zsmul, natCast_zsmul, ← neg_nsmul]⟩
   · obtain ⟨n, hn⟩ := exists_lt_nsmul h r
     exact ⟨n, by rwa [natCast_zsmul]⟩
-
-/-- In an Archimedean ordered additive group, for any positive step `ε`, base `c`, and target `t`,
-all sufficiently large natural multiples satisfy `t ≤ c + n • ε`. -/
-theorem exists_forall_ge_le_add_nsmul {M : Type*} [AddCommGroup M] [PartialOrder M]
-    [IsOrderedAddMonoid M] [Archimedean M] {ε : M} (hε : 0 < ε) (c t : M) :
-    ∃ N : ℕ, ∀ n ≥ N, t ≤ c + n • ε := by
-  obtain ⟨N, hN⟩ := Archimedean.arch (t - c) hε
-  refine ⟨N, fun n hn ↦ ?_⟩
-  calc t = c + (t - c) := (add_sub_cancel c t).symm
-    _ ≤ c + N • ε := by gcongr
-    _ ≤ c + n • ε := by gcongr
 
 end TauCeti

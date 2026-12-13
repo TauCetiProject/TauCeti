@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
+public import TauCeti.RingTheory.Valuation.AddValuation
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Finsupp.Indicator
-import TauCeti.Algebra.Order.Archimedean.Basic
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 
 /-!
@@ -42,9 +43,7 @@ consecutive differences satisfy linearly growing tilted valuation bounds converg
 valuation topology to an operator supported in `[a, b]`. -/
 theorem exists_limit_of_isTiltedBound_succ {K : Type*} [Ring K]
     {v : AddValuation K (WithTop ℝ)}
-    (hcomplete : ∀ u : ℕ → K,
-      (∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ v (u (n + 1) - u n)) →
-      ∃ x : K, ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ v (x - u n))
+    (hcomplete : v.IsSeqComplete)
     {a b : ℤ} {γ c ε : ℝ} (hε : 0 < ε) {F : ℕ → SkewMonoidAlgebra K (Multiplicative ℤ)}
     (hsupp : ∀ m (i : ℤ), i < a ∨ b < i → (F m).coeff (ofAdd i) = 0)
     (hstep : ∀ m : ℕ, IsTiltedBound v γ (c + (m + 1 : ℕ) * ε) (F (m + 1) - F m)) :
@@ -54,11 +53,12 @@ theorem exists_limit_of_isTiltedBound_succ {K : Type*} [Ring K]
   classical
   have hlim (i : ℤ) : ∃ x : K, ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N,
       (M : WithTop ℝ) ≤ v (x - (F n).coeff (ofAdd i)) :=
-    hcomplete (fun m ↦ (F m).coeff (ofAdd i)) fun M ↦ by
-      obtain ⟨N, hN⟩ := exists_forall_ge_le_add_nsmul hε (c + γ * i) M
+    AddValuation.isSeqComplete_iff.mp hcomplete (fun m ↦ (F m).coeff (ofAdd i)) fun M ↦ by
+      obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
+        ((Filter.tendsto_id.atTop_nsmul_const hε).eventually_ge_atTop (M - (c + γ * i)))
       refine ⟨N, fun n hn ↦ ?_⟩
       have hM := hN (n + 1) (Nat.le_succ_of_le hn)
-      rw [nsmul_eq_mul] at hM
+      rw [nsmul_eq_mul, id_eq, sub_le_iff_le_add'] at hM
       have hs := (hstep n).le i
       rw [coeff_sub, Finsupp.sub_apply] at hs
       exact le_trans (WithTop.coe_le_coe.mpr (by linarith)) hs
@@ -127,6 +127,21 @@ private def henselStep (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (d : ℤ) 
     (QR.1 + E.filter (fun a ↦ d ≤ a.toAdd) * single (ofAdd d)⁻¹ 1,
       QR.2 + E.filter (fun a ↦ a.toAdd < d))
 
+private theorem henselStep_succ_fst (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (d : ℤ)
+    (m : ℕ) :
+    (henselStep P d (m + 1)).1 =
+      (henselStep P d m).1 +
+        (P - (henselStep P d m).1 * (henselStep P d m).2).filter (fun a ↦ d ≤ a.toAdd) *
+          single (ofAdd d)⁻¹ 1 :=
+  rfl
+
+private theorem henselStep_succ_snd (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (d : ℤ)
+    (m : ℕ) :
+    (henselStep P d (m + 1)).2 =
+      (henselStep P d m).2 +
+        (P - (henselStep P d m).1 * (henselStep P d m).2).filter (fun a ↦ a.toAdd < d) :=
+  rfl
+
 private theorem henselStep_supp
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b d : ℤ} (ha : a ≤ d) (hb : d ≤ b)
     (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0) (m : ℕ) :
@@ -142,21 +157,26 @@ private theorem henselStep_supp
   | succ m ih =>
     obtain ⟨hQs, hRs, hRd⟩ := ih
     set Q := (henselStep P d m).1; set R := (henselStep P d m).2; set E := P - Q * R
+    have h1 : (henselStep P d (m + 1)).1 =
+        Q + E.filter (fun a ↦ d ≤ a.toAdd) * single (ofAdd d)⁻¹ 1 :=
+      henselStep_succ_fst P d m
+    have h2 : (henselStep P d (m + 1)).2 = R + E.filter (fun a ↦ a.toAdd < d) :=
+      henselStep_succ_snd P d m
     have hEs : ∀ i : ℤ, i < a ∨ b < i → E.coeff (ofAdd i) = 0 := fun i hi ↦ by
       rw [coeff_sub, Finsupp.sub_apply, hsupp i hi, coeff_mul_eq_zero_outside hQs hRs (by omega),
         sub_zero]
     refine ⟨fun i hi ↦ ?_, fun i hi ↦ ?_, ?_⟩
-    · change (Q + E.filter (fun a : Multiplicative ℤ ↦ d ≤ a.toAdd) * single (ofAdd d)⁻¹ 1).coeff
-          (ofAdd i) = 0
-      by_cases hdi : d ≤ i + d
-      · simp [hQs i hi, coeff_mul_single_ofAdd, sub_neg_eq_add, hdi, hEs (i + d) (by omega),
-          -coeff_mul_single, -ofAdd_add]
-      · simp [hQs i hi, coeff_mul_single_ofAdd, sub_neg_eq_add, hdi, -coeff_mul_single]
-    · change (R + E.filter (fun a : Multiplicative ℤ ↦ a.toAdd < d)).coeff (ofAdd i) = 0
+    · rw [h1]
+      simp only [coeff_add, Finsupp.add_apply, hQs i hi, zero_add, coeff_mul_single_ofAdd,
+        toAdd_inv, toAdd_ofAdd, sub_neg_eq_add, smul_one, mul_one, coeff_filter]
+      split_ifs with hdi
+      · exact hEs (i + d) (by omega)
+      · rfl
+    · rw [h2]
       by_cases hlt : i < d
       · simp [hRs i hi, hlt, hEs i (by omega)]
       · simp [hRs i hi, hlt]
-    · change (R + E.filter (fun a : Multiplicative ℤ ↦ a.toAdd < d)).coeff (ofAdd d) = 1
+    · rw [h2]
       simp [hRd]
 
 private theorem henselStep_bound
@@ -182,6 +202,8 @@ private theorem henselStep_bound
         isTiltedBound_mul_single_one (ofAdd d)⁻¹ (isTiltedBound_filter _ hEb)
     have hVb : IsTiltedBound v γ (-γ * d + (m + 1 : ℕ) * ε) V := isTiltedBound_filter _ hEb
     have hm1 : (1 : ℝ) ≤ (m + 1 : ℕ) := by exact_mod_cast Nat.succ_pos m
+    have h1 : (henselStep P d (m + 1)).1 = Q + U := henselStep_succ_fst P d m
+    have h2 : (henselStep P d (m + 1)).2 = R + V := henselStep_succ_snd P d m
     have hE_eq : P - (Q + U) * (R + V) =
         -(Q - 1) * V - U * (R - single (ofAdd d) 1) - U * V := by
       have hUV : U * single (ofAdd d) 1 + V = E := by
@@ -193,12 +215,11 @@ private theorem henselStep_bound
       simp only [add_mul, mul_add, sub_mul, mul_sub, one_mul, neg_mul]
       abel
     refine ⟨?_, ?_, ?_⟩
-    · dsimp [henselStep]; rw [add_sub_right_comm]
+    · rw [h1, add_sub_right_comm]
       exact isTiltedBound_add hQb (isTiltedBound_mono (by nlinarith) hUb)
-    · dsimp [henselStep]; rw [add_sub_right_comm]
+    · rw [h2, add_sub_right_comm]
       exact isTiltedBound_add hRb (isTiltedBound_mono (by nlinarith) hVb)
-    · dsimp only [henselStep]
-      rw [hE_eq]
+    · rw [h1, h2, hE_eq]
       exact isTiltedBound_sub (isTiltedBound_sub
         (isTiltedBound_mono (by push_cast; linarith)
           (isTiltedBound_mul hv (isTiltedBound_neg hQb) hVb))
@@ -206,9 +227,7 @@ private theorem henselStep_bound
         (isTiltedBound_mono (by push_cast; nlinarith) (isTiltedBound_mul hv hUb hVb))
 
 private theorem exists_mul_of_newtonFace_eq_singleton_normalized
-    (hcomplete : ∀ u : ℕ → K,
-      (∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ v (u (n + 1) - u n)) →
-      ∃ x : K, ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ v (x - u n))
+    (hcomplete : v.IsSeqComplete)
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b d : ℤ} (ha : a ≤ d) (hb : d ≤ b)
     (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
@@ -222,20 +241,22 @@ private theorem exists_mul_of_newtonFace_eq_singleton_normalized
   have hsup := henselStep_supp ha hb hsupp; have hinv := henselStep_bound hv hε hinit
   obtain ⟨Q, hQs, hQlim⟩ := exists_limit_of_isTiltedBound_succ hcomplete (c := 0) hε
     (fun m ↦ (hsup m).1) fun m ↦ by
-      dsimp [henselStep]; rw [add_sub_cancel_left]
+      rw [henselStep_succ_fst, add_sub_cancel_left]
       simpa [toAdd_inv, toAdd_ofAdd, sub_neg_eq_add, add_comm] using
         isTiltedBound_mul_single_one (ofAdd d)⁻¹ (isTiltedBound_filter _ (hinv m).2.2)
   obtain ⟨R, hRs, hRlim⟩ := exists_limit_of_isTiltedBound_succ hcomplete hε (fun m ↦ (hsup m).2.1)
     fun m ↦ by
-      dsimp [henselStep]; rw [add_sub_cancel_left]
+      rw [henselStep_succ_snd, add_sub_cancel_left]
       exact isTiltedBound_filter _ (hinv m).2.2
   have hQR : Q * R = P := by
     refine mul_eq_of_tendsto_isTiltedBound hv (rQ := min 0 ε) (fun n ↦ ?_) hQlim hRlim fun M ↦ ?_
     · simpa using isTiltedBound_add (isTiltedBound_mono (min_le_right 0 ε) (hinv n).1)
         (isTiltedBound_mono (min_le_left 0 ε) (isTiltedBound_one v γ))
-    · obtain ⟨N, hN⟩ := exists_forall_ge_le_add_nsmul hε (-γ * d) M
+    · obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
+        ((Filter.tendsto_id.atTop_nsmul_const hε).eventually_ge_atTop (M - (-γ * d)))
       refine ⟨N, fun n hn ↦ isTiltedBound_mono ?_ (hinv n).2.2⟩
-      simpa [nsmul_eq_mul] using hN (n + 1) (Nat.le_succ_of_le hn)
+      have hM := hN (n + 1) (Nat.le_succ_of_le hn)
+      rwa [nsmul_eq_mul, id_eq, sub_le_iff_le_add'] at hM
   have hQb : IsTiltedBound v γ ε (Q - 1) := by
     obtain ⟨N, hN⟩ := hQlim ε; simpa using isTiltedBound_add (hN N le_rfl) (hinv N).1
   have hRb : IsTiltedBound v γ (-γ * d + ε) (R - single (ofAdd d) 1) := by
@@ -326,16 +347,17 @@ private theorem eq_of_mul_eq_of_isTiltedBound_one
       have hle : d ≤ i + d := by omega
       rcases eq_or_lt_of_le hle with he | hgt
       exacts [by rw [← he, hR₁d, hR₂d, sub_self], by rw [hR₁s _ hgt, hR₂s _ hgt, sub_self]]
-    have hbi : ((-γ * d + r + ε + γ * (i + d : ℤ) : ℝ) : WithTop ℝ) ≤ v (dQ.coeff (ofAdd i)) := by
-      simpa [hdr0, coeff_mul_single_ofAdd, -coeff_mul_single, -ofAdd_add] using hbound.le (i + d)
+    have hbi := hbound.le (i + d)
+    simp only [coeff_sub, Finsupp.sub_apply, coeff_mul_single_ofAdd, toAdd_ofAdd,
+      add_sub_cancel_right, smul_one, mul_one, hdr0, sub_zero] at hbi
     rw [hvi, WithTop.coe_le_coe] at hbi; push_cast at hbi; linarith
   · have hjd : j < d := by_contra fun hge ↦ by
       rcases lt_or_eq_of_le (not_lt.mp hge) with hgt | rfl
       exacts [hj (by simp [hR₁s _ hgt, hR₂s _ hgt]), hj (by simp [hR₁d, hR₂d])]
-    have hbi : ((-γ * d + r + ε + γ * j : ℝ) : WithTop ℝ) ≤ v (dR.coeff (ofAdd j)) := by
-      simpa [dQ, coeff_mul_single_ofAdd, hQ₁s _ (by omega : j - d < 0),
-        hQ₂s _ (by omega : j - d < 0), v.map_neg, -coeff_mul_single, -ofAdd_sub] using
-        hbound.le j
+    have hbi := hbound.le j
+    simp only [coeff_sub, Finsupp.sub_apply, coeff_mul_single_ofAdd, toAdd_ofAdd, smul_one,
+      mul_one, dQ, hQ₁s _ (by omega : j - d < 0), hQ₂s _ (by omega : j - d < 0), sub_self,
+      zero_sub, v.map_neg] at hbi
     rw [hvj, WithTop.coe_le_coe] at hbi; linarith
 
 /-- Uniqueness of the right-monic threshold factorization at a singleton Newton face `{d}`. -/
@@ -375,9 +397,7 @@ theorem eq_of_mul_eq_of_newtonFace_eq_singleton
 /-- Existence and uniqueness of the right-monic threshold factorization at `{d}`: `P = Q * R`
 with `Q` supported in `≥ 0` of face `{0}` and `R` supported in `≤ d` (`R_d = 1`) of face `{d}`. -/
 theorem existsUnique_mul_of_newtonFace_eq_singleton
-    (hcomplete : ∀ u : ℕ → K,
-      (∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ v (u (n + 1) - u n)) →
-      ∃ x : K, ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ v (x - u n))
+    (hcomplete : v.IsSeqComplete)
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) (d : ℤ)
     (hface : P.newtonFace v γ = {d}) :
@@ -531,33 +551,33 @@ private theorem leftFactorEquiv_snd_coeff_iff (d : ℤ)
       fun h ↦ by rw [h, smul_one]⟩
   rw [leftFactorEquiv_snd_coeff, neg_add_cancel, neg_zero, ofAdd_zero, hsmul1]
 
+omit [MulSemiringAction (Multiplicative ℤ) K] in
+private theorem newtonFace_eq_singleton_iff_neg_add_image
+    (q : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) (k a : ℤ) :
+    q.newtonFace v γ = {a} ↔ (fun x : ℤ ↦ -(x + k)) '' q.newtonFace v γ = {-(a + k)} := by
+  have hinj : Function.Injective (fun x : ℤ ↦ -(x + k)) := fun _ _ h ↦ by dsimp only at h; omega
+  rw [← Set.image_singleton (f := fun x : ℤ ↦ -(x + k)) (a := a)]
+  exact hinj.image_injective.eq_iff.symm
+
 private theorem leftFactorEquiv_fst_face_iff
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     (γ : ℝ) (d : ℤ)
     (p : SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ)) :
     p.1.newtonFace v γ = {d} ↔ (leftFactorEquiv K d p).1.newtonFace v (-γ) = {0} := by
-  have hf : (leftFactorEquiv K d p).1.newtonFace v (-γ) =
-      (fun x : ℤ ↦ -(x + -d)) '' p.1.newtonFace v γ := by
-    rw [leftFactorEquiv_apply, newtonFace_invReverse, neg_neg, ← zpow_neg, coe_shiftUnit_zpow,
-      newtonFace_mul_single hv _ _ _ (v.ne_top_iff.mpr one_ne_zero), toAdd_ofAdd, Set.image_image]
-  have hinj : Function.Injective (fun x : ℤ ↦ -(x + -d)) := fun _ _ h ↦ by dsimp only at h; omega
-  have h0_eq : ({0} : Set ℤ) = (fun x : ℤ ↦ -(x + -d)) '' {d} := by simp [Set.image_singleton]
-  rw [hf, h0_eq]
-  exact hinj.image_injective.eq_iff.symm
+  rw [leftFactorEquiv_apply, newtonFace_invReverse, neg_neg, ← zpow_neg, coe_shiftUnit_zpow,
+    newtonFace_mul_single hv _ _ _ (v.ne_top_iff.mpr one_ne_zero), toAdd_ofAdd, Set.image_image]
+  simpa only [add_neg_cancel, neg_zero] using
+    newtonFace_eq_singleton_iff_neg_add_image (v := v) p.1 γ (-d) d
 
 private theorem leftFactorEquiv_snd_face_iff
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     (γ : ℝ) (d : ℤ)
     (p : SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ)) :
     p.2.newtonFace v γ = {0} ↔ (leftFactorEquiv K d p).2.newtonFace v (-γ) = {-d} := by
-  have hf : (leftFactorEquiv K d p).2.newtonFace v (-γ) =
-      (fun x : ℤ ↦ -(x + d)) '' p.2.newtonFace v γ := by
-    rw [leftFactorEquiv_apply, newtonFace_invReverse, neg_neg, coe_shiftUnit_zpow,
-      newtonFace_single_mul hv _ _ _ (v.ne_top_iff.mpr one_ne_zero), toAdd_ofAdd, Set.image_image]
-  have hinj : Function.Injective (fun x : ℤ ↦ -(x + d)) := fun _ _ h ↦ by dsimp only at h; omega
-  have hd_eq : ({-d} : Set ℤ) = (fun x : ℤ ↦ -(x + d)) '' {0} := by simp [Set.image_singleton]
-  rw [hf, hd_eq]
-  exact hinj.image_injective.eq_iff.symm
+  rw [leftFactorEquiv_apply, newtonFace_invReverse, neg_neg, coe_shiftUnit_zpow,
+    newtonFace_single_mul hv _ _ _ (v.ne_top_iff.mpr one_ne_zero), toAdd_ofAdd, Set.image_image]
+  simpa only [zero_add] using
+    newtonFace_eq_singleton_iff_neg_add_image (v := v) p.2 γ d 0
 
 private theorem leftFactorEquiv_spec_iff
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
@@ -615,9 +635,7 @@ theorem eq_of_left_mul_eq_of_newtonFace_eq_singleton
 /-- Existence and uniqueness of the left threshold factorization at `{d}`: `P = R * Q` with
 `R` supported in `≤ d` of face `{d}` and `Q` supported in `≥ 0` (`Q_0 = 1`) of face `{0}`. -/
 theorem existsUnique_left_mul_of_newtonFace_eq_singleton
-    (hcomplete : ∀ u : ℕ → K,
-      (∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ v (u (n + 1) - u n)) →
-      ∃ x : K, ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ v (x - u n))
+    (hcomplete : v.IsSeqComplete)
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) (d : ℤ)
     (hface : P.newtonFace v γ = {d}) :

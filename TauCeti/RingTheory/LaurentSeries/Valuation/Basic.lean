@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HahnSeries.Valuation
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.RingTheory.Valuation.AddValuation
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
@@ -32,7 +33,7 @@ coefficient heights, so this lets it apply to polynomials over `R⸨X⸩`.
   valuation by `k`.
 * `LaurentSeries.realAddVal_expand`: the ramification `X ↦ X ^ d` multiplies the valuation by
   `d`.
-* `LaurentSeries.realAddVal_complete`: sequential completeness of `k⸨X⸩` with respect to
+* `LaurentSeries.isSeqComplete_realAddVal`: sequential completeness of `k⸨X⸩` with respect to
   `realAddVal k`.
 
 The valuation can also be read in the Hahn series with real exponents, through the embedding
@@ -162,9 +163,10 @@ theorem realAddVal_expand {R : Type*} [CommRing R] [IsDomain R] (d : ℕ+) (f : 
 
 /-- Formal Laurent series over a field are sequentially complete with respect to
 `LaurentSeries.realAddVal`. -/
-theorem realAddVal_complete {k : Type*} [Field k] (u : ℕ → k⸨X⸩)
-    (hu : ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ realAddVal k (u (n + 1) - u n)) :
-    ∃ x : k⸨X⸩, ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N, (M : WithTop ℝ) ≤ realAddVal k (x - u n) := by
+theorem isSeqComplete_realAddVal (k : Type*) [Field k] :
+    (realAddVal k).IsSeqComplete := by
+  rw [AddValuation.isSeqComplete_iff]
+  intro u hu
   have hdiff : Filter.Tendsto (fun n ↦ u (n + 1) - u n) Filter.atTop (nhds 0) :=
     (TauCeti.tendsto_laurentSeries_iff_orderTop_sub _ 0).mpr fun D ↦ by
       obtain ⟨N, hN⟩ := hu D
