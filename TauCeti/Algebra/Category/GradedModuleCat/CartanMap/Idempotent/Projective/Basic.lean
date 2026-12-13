@@ -378,12 +378,8 @@ theorem indecomposable_ofIdeal_span_singleton {f : A} (hf : IsPrimitiveIdempoten
     have := hind.nontrivial
     exact not_subsingleton (Ideal.span {f} : Ideal A) (ModuleCat.isZero_iff_subsingleton.1
       (((gradedFiniteProjectiveModules 𝒜).ι ⋙ GradedModuleCat.toModuleCat).map_isZero h))
-  · -- Composition of graded maps is composition of the underlying linear maps.
-    have hφ' : IsIdempotentElem φ.hom.hom := by
-      rw [IsIdempotentElem, Module.End.mul_eq_comp]
-      simpa only [ObjectProperty.FullSubcategory.comp_hom, GradedModuleCat.hom_comp] using
-        congrArg (fun ψ => ψ.hom.hom) hφ
-    rcases hind.eq_zero_or_eq_one_of_isIdempotentElem hφ' with h | h
+  · rcases hind.eq_zero_or_eq_one_of_isIdempotentElem
+      (GradedModuleCat.isIdempotentElem_hom_hom hφ) with h | h
     · exact .inl (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
     · exact .inr (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
 

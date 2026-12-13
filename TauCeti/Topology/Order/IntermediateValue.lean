@@ -37,6 +37,10 @@ uniform order statements:
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
   in a set with empty interior, for instance a null set of `ℝ`, is constant on `s`.
+* `TauCeti.isTotallyDisconnected_of_interior_eq_empty`: a subset of a linearly ordered space with
+  empty interior is totally disconnected; `TauCeti.isTotallyDisconnected_iff_interior_eq_empty`:
+  in a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, the converse
+  holds as well.
 
 A continuous function on `Ioo a b` which lies above `c` just to the right of `a` and is at most
 `c` somewhere in `Ioo a b` has a least such point, `ContinuousOn.exists_mem_Ioo_le_and_forall_gt`;
@@ -272,6 +276,30 @@ theorem IsPreconnected.subsingleton_image_of_interior_eq_empty (hs : IsPreconnec
     (f '' s).Subsingleton :=
   (hs.image f hf).subsingleton_of_interior_eq_empty
     (subset_empty_iff.1 (ht ▸ interior_mono (image_subset_iff.2 hft)))
+
+namespace TauCeti
+
+/-- A subset with empty interior of a linearly ordered space is totally disconnected. -/
+theorem isTotallyDisconnected_of_interior_eq_empty {t : Set α} (ht : interior t = ∅) :
+    IsTotallyDisconnected t := fun _u hut hu ↦
+  hu.subsingleton_of_interior_eq_empty (subset_empty_iff.1 (ht ▸ interior_mono hut))
+
+/-- In a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, a set is
+totally disconnected if and only if its interior is empty, that is, if and only if it contains no
+nonempty open interval. -/
+theorem isTotallyDisconnected_iff_interior_eq_empty {β : Type*}
+    [ConditionallyCompleteLinearOrder β] [TopologicalSpace β] [OrderTopology β] [DenselyOrdered β]
+    [Nontrivial β] {t : Set β} : IsTotallyDisconnected t ↔ interior t = ∅ := by
+  refine ⟨fun ht ↦ ?_, isTotallyDisconnected_of_interior_eq_empty⟩
+  by_contra hne
+  -- The interior contains a nonempty open interval, which is preconnected with two points.
+  obtain ⟨a, b, hab, hsub⟩ := isOpen_interior.exists_Ioo_subset (ne_empty_iff_nonempty.1 hne)
+  obtain ⟨c, hac, hcb⟩ := exists_between hab
+  obtain ⟨d, hcd, hdb⟩ := exists_between hcb
+  exact hcd.ne (ht _ (hsub.trans interior_subset) isPreconnected_Ioo ⟨hac, hcb⟩
+    ⟨hac.trans hcd, hdb⟩)
+
+end TauCeti
 
 /-- A function continuous on `Ioo a b`, eventually above `c` to the right of `a` and at most `c`
 somewhere in `Ioo a b`, has a least such point `t₁ ∈ Ioo a b`: `f t₁ ≤ c` and `c < f` on

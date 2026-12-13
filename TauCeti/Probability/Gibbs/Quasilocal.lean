@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Update
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Topology.Algebra.Ring.Real
 import TauCeti.Topology.Constructions.Pi
@@ -24,6 +25,8 @@ formed.
 ## Main statements
 
 * `DependsOn.isQuasilocalFun`: a function of the spins in a finite set of sites is quasilocal.
+* `TauCeti.IsQuasilocalFun.exists_abs_sub_updateFinset_le`: a quasilocal function is uniformly
+  approximated by freezing all spins outside a finite set.
 * `TauCeti.IsQuasilocalFun.continuous`: over a discrete spin space a quasilocal function is
   continuous for the product topology. Conversely, over a finite discrete spin space every
   continuous function is quasilocal (`Continuous.isQuasilocalFun`), by compactness of the
@@ -36,6 +39,9 @@ formed.
   Definition (2.20), Remark (2.21) and (2.22), p. 31.
 
 ## Related work
+
+The local approximation by freezing spins is adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Existence.lean`.
 
 M. Cipollina's GibbsMeasure (`github.com/or4nge19/GibbsMeasure`) defines quasilocal functions on
 `S → E` in the same `ε`–`Δ` form (`IsQuasilocalFun`, in
@@ -60,6 +66,15 @@ theorem isQuasilocalFun_iff {f : (I → S) → ℝ} :
     IsQuasilocalFun f ↔
       ∀ ε > 0, ∃ Δ : Finset I, ∀ ω η : I → S, (∀ i ∈ Δ, ω i = η i) → |f ω - f η| ≤ ε :=
   Iff.rfl
+
+/-- **Local approximation of a quasilocal function.** For a quasilocal function `f`, a
+configuration `ζ` and `δ > 0`, there is a finite set `Δ` such that `f` is uniformly within `δ` of
+the function that replaces the spins off `Δ` by those of `ζ`. -/
+theorem IsQuasilocalFun.exists_abs_sub_updateFinset_le [DecidableEq I] {f : (I → S) → ℝ}
+    (hf : IsQuasilocalFun f) (ζ : I → S) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ Δ : Finset I, ∀ ω : I → S, |f ω - f (Function.updateFinset ζ Δ (Δ.restrict ω))| ≤ δ := by
+  obtain ⟨Δ, hΔ⟩ := isQuasilocalFun_iff.1 hf δ hδ
+  exact ⟨Δ, fun ω ↦ hΔ _ _ fun i hi ↦ by simp [Function.updateFinset, hi]⟩
 
 /-- A function of the spins in a finite set of sites is quasilocal. -/
 theorem _root_.DependsOn.isQuasilocalFun {f : (I → S) → ℝ} {s : Set I} (hs : s.Finite)
