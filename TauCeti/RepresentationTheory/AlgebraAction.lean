@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 public import Mathlib.RepresentationTheory.FDRep
-public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
+public import TauCeti.LinearAlgebra.CliffordAlgebra.GeneratorAutomorphisms.ZeroForm.Basic
 public import TauCeti.LinearAlgebra.TensorAlgebra.Functoriality
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 
@@ -18,9 +18,10 @@ A representation `ρ` of a group `G` on a module `M` extends to actions of `G` b
 automorphisms on the symmetric algebra `Sym(M)`, the exterior algebra `Λ(M)` and the tensor
 algebra `T(M)`: the element `g` acts by the automorphism induced by the linear map `ρ g` on the
 generators, with inverse the automorphism induced by `ρ g⁻¹`. These are the monoid homomorphisms
-`Representation.symmetricAlgebraAut`, `Representation.exteriorAlgebraAut` and
-`Representation.tensorAlgebraAut`. On `Sym(M)` the automorphism attached to `g` is the map of the
-induced representation `Representation.symmetricAlgebra`.
+`Representation.symmetricAlgebraAut` (in `TauCeti.RepresentationTheory.SymmetricAlgebra.Basic`),
+`Representation.exteriorAlgebraAut` and `Representation.tensorAlgebraAut`. The automorphisms of
+`Λ(M)` are the images of the linear automorphisms `ρ g` under the vector-stabilizer isomorphism
+`TauCeti.ExteriorAlgebra.linearEquivEquivVectorStabilizer`.
 
 For a finite-dimensional representation `V : FDRep k G` the resulting actions are instances, which
 define Mathlib's skew monoid algebras `SkewMonoidAlgebra (SymmetricAlgebra k V) G`,
@@ -29,26 +30,25 @@ define Mathlib's skew monoid algebras `SkewMonoidAlgebra (SymmetricAlgebra k V) 
 `single g a * single h b = single (g * h) (a * g • b)`. The instance on `Sym(V)` is the bundled
 action `Representation.symmetricAlgebraMulSemiringAction`. Each action commutes with scalars of
 `k`, so these skew group algebras are `k`-algebras; with the scalar instances
-`SkewMonoidAlgebra.smulCommClass_self` and `SkewMonoidAlgebra.isScalarTower_self_of_isScalarTower`,
-every corner of them is a `k`-algebra (`IsIdempotentElem.Corner.instAlgebra`).
+`SkewMonoidAlgebra.smulCommClass_self` and `SkewMonoidAlgebra.isScalarTower_self_of_isScalarTower`
+of `TauCeti.Algebra.SkewMonoidAlgebra.Basic`, every corner of them is a `k`-algebra
+(`IsIdempotentElem.Corner.instAlgebra`).
 
 For a finite subgroup of `SL₂(ℂ)` acting on `V = ℂ²`, suitable corners of `Sym(V) ⋊ G` and
-`Λ(V) ⋊ G` are the preprojective and zigzag algebras of its McKay graph, and quotients of
-`T(V) ⋊ G` give the deformed preprojective algebras.
+`Λ(V) ⋊ G` are the preprojective and zigzag algebras of its McKay graph, and suitable corners of
+quotients of `T(V) ⋊ G` are the deformed preprojective algebras.
 
 ## Main definitions
 
-* `Representation.symmetricAlgebraAut`, `Representation.exteriorAlgebraAut`,
-  `Representation.tensorAlgebraAut`: the extensions of `ρ` to algebra automorphisms.
+* `Representation.exteriorAlgebraAut`, `Representation.tensorAlgebraAut`: the extensions of `ρ`
+  to algebra automorphisms of `Λ(M)` and `T(M)`.
 * `FDRep.symmetricAlgebraAction`, `FDRep.exteriorAlgebraAction`, `FDRep.tensorAlgebraAction`: the
   corresponding actions of `G` on `Sym(V)`, `Λ(V)` and `T(V)` for `V : FDRep k G`.
 
 ## Main results
 
-* `Representation.symmetricAlgebraAut_ι`, `Representation.exteriorAlgebraAut_ι`,
-  `Representation.tensorAlgebraAut_ι`: on degree one the extension of `ρ g` is `ρ g`.
-* `Representation.toLinearMap_symmetricAlgebraAut`: as a linear map, the automorphism of `Sym(M)`
-  attached to `g` is the action of `g` in the induced representation.
+* `Representation.exteriorAlgebraAut_ι`, `Representation.tensorAlgebraAut_ι`: on degree one the
+  extension of `ρ g` is `ρ g`.
 * `FDRep.symmetricAlgebraAction_smul`, `FDRep.exteriorAlgebraAction_smul`,
   `FDRep.tensorAlgebraAction_smul`: `g • p` is the automorphism attached to `g` applied to `p`.
 * `FDRep.symmetricAlgebraAction_smulCommClass`, `FDRep.exteriorAlgebraAction_smulCommClass`,
@@ -72,43 +72,6 @@ variable {R G M : Type*} [Group G]
 section CommSemiring
 
 variable [CommSemiring R] [AddCommMonoid M] [Module R M] (ρ : Representation R G M)
-
-/-- The action of `G` on the symmetric algebra `Sym(M)` by algebra automorphisms extending `ρ`:
-the element `g` acts by the automorphism induced by `ρ g`, with inverse the one induced by
-`ρ g⁻¹`. -/
-noncomputable def symmetricAlgebraAut :
-    G →* (SymmetricAlgebra R M ≃ₐ[R] SymmetricAlgebra R M) where
-  toFun g := AlgEquiv.ofAlgHom (SymmetricAlgebra.map R (ρ g)) (SymmetricAlgebra.map R (ρ g⁻¹))
-    (SymmetricAlgebra.algHom_ext <| LinearMap.ext fun m ↦ by simp)
-    (SymmetricAlgebra.algHom_ext <| LinearMap.ext fun m ↦ by simp)
-  map_one' := AlgEquiv.coe_toAlgHom_injective <| SymmetricAlgebra.algHom_ext <|
-    LinearMap.ext fun m ↦ by simp
-  map_mul' g h := AlgEquiv.coe_toAlgHom_injective <| SymmetricAlgebra.algHom_ext <|
-    LinearMap.ext fun m ↦ by simp
-
-/-- The automorphism of `Sym(M)` attached to `g` is the algebra map induced by `ρ g`. -/
-@[simp]
-theorem symmetricAlgebraAut_apply (g : G) (p : SymmetricAlgebra R M) :
-    ρ.symmetricAlgebraAut g p = SymmetricAlgebra.map R (ρ g) p :=
-  (rfl)
-
-/-- As a linear map, the automorphism of `Sym(M)` attached to `g` is the action of `g` in the
-induced representation `Representation.symmetricAlgebra`. -/
-@[simp]
-theorem toLinearMap_symmetricAlgebraAut (g : G) :
-    (ρ.symmetricAlgebraAut g).toLinearMap = ρ.symmetricAlgebra g :=
-  LinearMap.ext fun p ↦ by simp
-
-/-- On degree one, the automorphism of `Sym(M)` attached to `g` is `ρ g`. -/
-theorem symmetricAlgebraAut_ι (g : G) (m : M) :
-    ρ.symmetricAlgebraAut g (SymmetricAlgebra.ι R M m) = SymmetricAlgebra.ι R M (ρ g m) := by
-  simp
-
-/-- The inverse of the automorphism of `Sym(M)` attached to `g` is the one attached to `g⁻¹`. -/
-@[simp]
-theorem symm_symmetricAlgebraAut (g : G) :
-    (ρ.symmetricAlgebraAut g).symm = ρ.symmetricAlgebraAut g⁻¹ := by
-  rw [map_inv, AlgEquiv.aut_inv]
 
 /-- The action of `G` on the tensor algebra `T(M)` by algebra automorphisms extending `ρ`: the
 element `g` acts by the automorphism induced by `ρ g`, with inverse the one induced by `ρ g⁻¹`. -/
@@ -145,21 +108,20 @@ section CommRing
 variable [CommRing R] [AddCommGroup M] [Module R M] (ρ : Representation R G M)
 
 /-- The action of `G` on the exterior algebra `Λ(M)` by algebra automorphisms extending `ρ`: the
-element `g` acts by the automorphism induced by `ρ g`, with inverse the one induced by `ρ g⁻¹`. -/
-noncomputable def exteriorAlgebraAut : G →* (ExteriorAlgebra R M ≃ₐ[R] ExteriorAlgebra R M) where
-  toFun g := AlgEquiv.ofAlgHom (ExteriorAlgebra.map (ρ g)) (ExteriorAlgebra.map (ρ g⁻¹))
-    (ExteriorAlgebra.hom_ext <| LinearMap.ext fun m ↦ by simp)
-    (ExteriorAlgebra.hom_ext <| LinearMap.ext fun m ↦ by simp)
-  map_one' := AlgEquiv.coe_toAlgHom_injective <| ExteriorAlgebra.hom_ext <|
-    LinearMap.ext fun m ↦ by simp
-  map_mul' g h := AlgEquiv.coe_toAlgHom_injective <| ExteriorAlgebra.hom_ext <|
-    LinearMap.ext fun m ↦ by simp
+element `g` acts by the automorphism induced by `ρ g`, with inverse the one induced by `ρ g⁻¹`. It
+is the image of `ρ g` under the isomorphism
+`TauCeti.ExteriorAlgebra.linearEquivEquivVectorStabilizer` of the linear automorphisms of `M` with
+the vector stabilizer of `Λ(M)`. -/
+noncomputable def exteriorAlgebraAut : G →* (ExteriorAlgebra R M ≃ₐ[R] ExteriorAlgebra R M) :=
+  (CliffordAlgebra.vectorStabilizer (0 : QuadraticForm R M)).subtype.comp <|
+    (TauCeti.ExteriorAlgebra.linearEquivEquivVectorStabilizer R M).toMonoidHom.comp <|
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv R M).toMonoidHom.comp ρ.asGroupHom
 
 /-- The automorphism of `Λ(M)` attached to `g` is the algebra map induced by `ρ g`. -/
 @[simp]
 theorem exteriorAlgebraAut_apply (g : G) (p : ExteriorAlgebra R M) :
     ρ.exteriorAlgebraAut g p = ExteriorAlgebra.map (ρ g) p :=
-  (rfl)
+  DFunLike.congr_fun (TauCeti.ExteriorAlgebra.toAlgHom_linearEquivEquivVectorStabilizer_apply _) p
 
 /-- On degree one, the automorphism of `Λ(M)` attached to `g` is `ρ g`. -/
 theorem exteriorAlgebraAut_ι (g : G) (m : M) :
