@@ -71,15 +71,18 @@ theorem multilinearPolynomial_eq_linearCombination (α : Perm (Fin d) → R) :
   rw [multilinearPolynomial_def, Fintype.linearCombination_apply]
 
 /-- The multilinear polynomial with the zero coefficient family is `0`. -/
+@[simp]
 theorem multilinearPolynomial_zero : multilinearPolynomial (0 : Perm (Fin d) → R) = 0 := by
   simp [multilinearPolynomial_eq_linearCombination]
 
 /-- The multilinear polynomial is additive in the coefficient family. -/
+@[simp]
 theorem multilinearPolynomial_add (α β : Perm (Fin d) → R) :
     multilinearPolynomial (α + β) = multilinearPolynomial α + multilinearPolynomial β := by
   simp [multilinearPolynomial_eq_linearCombination]
 
 /-- The multilinear polynomial commutes with scalar multiplication of the coefficient family. -/
+@[simp]
 theorem multilinearPolynomial_smul (c : R) (α : Perm (Fin d) → R) :
     multilinearPolynomial (c • α) = c • multilinearPolynomial α := by
   simp [multilinearPolynomial_eq_linearCombination]
