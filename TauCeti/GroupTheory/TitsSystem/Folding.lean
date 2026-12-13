@@ -56,6 +56,12 @@ theorem IsIrreducible.of_folding (hirr : T.IsIrreducible) (σ : Equiv.Perm T.sim
       (h : ∀ v ∈ P i, T.coxeterSystem.length v ≤ T.coxeterSystem.length (f t)) : p i = t :=
     Subtype.ext (hinj (p i).property t.property
       (T.coxeterSystem.eq_of_forall_length_le ht h (hp i) (hmax i)))
+  have hconst (i j : T.simple) (hij : σ.SameCycle i j) : p i = p j := by
+    have hO : O i = O j := Set.ext fun _ ↦
+      ⟨fun h ↦ hij.symm.trans h, fun h ↦ hij.trans h⟩
+    apply heq <;> unfold P <;> rw [hO]
+    · exact hp j
+    · exact hmax j
   have hsurj : Function.Surjective p := by
     intro t
     have ht := Set.mem_image_of_mem f t.property
@@ -67,13 +73,8 @@ theorem IsIrreducible.of_folding (hirr : T.IsIrreducible) (σ : Equiv.Perm T.sim
   have hcut : ∀ i ∈ p ⁻¹' J, ∀ j ∉ p ⁻¹' J, (i : T.WeylGroup) * j = j * i := by
     intro i hi j hj
     have hd : Disjoint (O i) (O j) := by
-      refine Set.disjoint_left.mpr fun k hik hjk ↦ ?_
-      have hij : σ.SameCycle i j := hik.trans hjk.symm
-      have he : O i = O j := Set.ext fun _ ↦
-        ⟨fun h ↦ hij.symm.trans h, fun h ↦ hij.trans h⟩
-      have hP : P i = P j := congrArg T.coxeterSystem.parabolic he
-      have hpij := heq i (p j) (hP.symm ▸ hp j) (hP.symm ▸ hmax j)
-      exact hj (Set.mem_preimage.mpr (hpij ▸ Set.mem_preimage.mp hi))
+      refine Set.disjoint_left.mpr fun k hik hjk ↦ hj ?_
+      rwa [Set.mem_preimage, ← hconst i j (hik.trans hjk.symm)]
     have hc : Commute (p i : T'.WeylGroup) (p j) := hJ _ hi _ hj
     have hs := (T.coxeterSystem.commute_iff_of_forall_length_le hd (hp i) (hmax i)
       (hp j) (hmax j)).mp (hc.map f) i (Equiv.Perm.SameCycle.rfl) j (Equiv.Perm.SameCycle.rfl)

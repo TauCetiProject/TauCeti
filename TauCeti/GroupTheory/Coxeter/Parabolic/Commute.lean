@@ -32,20 +32,12 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 local prefix:100 "ℓ " => cs.length
 local prefix:100 "s " => cs.simple
 
-/-- An element of `W_I` has minimal length in its coset modulo `W_J` when the two sets
-of nodes are disjoint. -/
-theorem isMinimalCosetRep_of_mem_parabolic_of_disjoint (hu : u ∈ cs.parabolic I)
-    (hIJ : Disjoint I J) : cs.IsMinimalCosetRep J u := by
-  refine cs.isMinimalCosetRep_iff.mpr fun j hj hd ↦ Set.disjoint_left.mp hIJ ?_ hj
-  exact cs.simple_mem_parabolic_iff.mp (cs.simple_mem_parabolic_of_isLeftDescent (inv_mem hu)
-    (cs.isLeftDescent_inv_iff.mpr hd))
-
 /-- If two elements of standard parabolic subgroups on disjoint sets of nodes commute,
 every left descent of the first commutes with the second. -/
 theorem commute_simple_of_isLeftDescent_of_commute (hIJ : Disjoint I J)
     (hu : u ∈ cs.parabolic I) (hv : v ∈ cs.parabolic J) (huv : Commute u v)
     {i : B} (hi : cs.IsLeftDescent u i) : Commute (s i) v := by
-  have hiI := cs.simple_mem_parabolic_iff.mp (cs.simple_mem_parabolic_of_isLeftDescent hu hi)
+  have hiI := cs.mem_of_isLeftDescent_of_mem_parabolic hu hi
   have hiJ := Set.disjoint_left.mp hIJ hiI
   have hmin := cs.isMinimalCosetRep_of_mem_parabolic_of_disjoint hv hIJ.symm
   rcases hmin.simple_mul_or_exists_eq_mul_simple cs i with h | ⟨k, _, hk⟩
@@ -54,7 +46,7 @@ theorem commute_simple_of_isLeftDescent_of_commute (hIJ : Disjoint I J)
     rw [mul_assoc, huv.eq, ← mul_assoc, cs.length_mul_of_isMinimalCosetRep h hu] at hlen
     have hshort := cs.isLeftDescent_iff.mp hi
     have hlong := (cs.not_isLeftDescent_iff (w := v) (i := i)).mp fun hd ↦
-      hiJ (cs.simple_mem_parabolic_iff.mp (cs.simple_mem_parabolic_of_isLeftDescent hv hd))
+      hiJ (cs.mem_of_isLeftDescent_of_mem_parabolic hv hd)
     omega
   · -- Conjugation by `v ∈ W_J` cannot identify distinct simple reflections outside `J`.
     have hv' := cs.parabolic_mono (Set.subset_insert k J) hv
