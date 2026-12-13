@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
 # Lifting smooth quotients through linear maps
@@ -85,14 +86,16 @@ private theorem LinearIsometry.contDiff_lift_of_pow_smul_nat
       have hy := DFunLike.congr_fun h' y
       simp at hy
       have hx : J (f x) = p x • g x := congrFun he x
-      simp [J', r, LinearIsometry.postcomp, hy, hx, smul_add, smul_smul, mul_comm, p]
+      simp [J', r, LinearIsometry.postcomp_apply, hy, hx, smul_add, smul_smul, mul_comm, p]
     choose D hD using J'.toContinuousLinearMap.exists_lift_of_pow_smul hv
       (contDiff_infty.mp hr _) (contDiff_infty.mp hdg _) he'
     rw [Nat.cast_succ, contDiff_succ_iff_hasFDerivAt]
     refine ⟨D, ih J' hr hdg he' (funext hD), fun x ↦ ?_⟩
     apply (J.toContinuousLinearMap.hasFDerivAt_comp_left_iff_of_isEmbedding
       J.isometry.isEmbedding).mp
-    have hDx : J.toContinuousLinearMap.comp (D x) = fderiv ℝ g x := hD x
+    have hDx : J.toContinuousLinearMap.comp (D x) = fderiv ℝ g x := by
+      simpa only [J', LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.postcomp_eq_comp]
+        using hD x
     rw [hq, hDx]
     exact (dg x).hasFDerivAt
 
