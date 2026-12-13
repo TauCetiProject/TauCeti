@@ -101,7 +101,7 @@ noncomputable def henselizationEquiv :
 @[simp]
 theorem coe_henselizationEquiv (a : TauCeti.Henselization.algebra (maximalIdeal V)) :
     (V.henselizationEquiv a : V.HenselizationField) = algebraMap _ _ a :=
-  (rfl)
+  ValuationRing.coe_equivInteger_apply _ _ a
 
 /-- The henselization `Vʰ` lies over `V`: its preimage in `K` is `V`. -/
 theorem comap_henselization :
