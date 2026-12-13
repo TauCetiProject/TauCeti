@@ -110,6 +110,7 @@ theorem renyiDiv_map_le (α : ℝ) (P Q : Measure X) [IsProbabilityMeasure P]
 
 /-- For finite measures `P` and `Q` and a Markov kernel `κ`, the joint laws `P ⊗ₘ κ` and
 `Q ⊗ₘ κ` have the Rényi divergence of `P` and `Q`, for every order `α`. -/
+@[simp]
 theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P]
     [IsFiniteMeasure Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
     renyiDiv α (P ⊗ₘ κ) (Q ⊗ₘ κ) = renyiDiv α P Q := by

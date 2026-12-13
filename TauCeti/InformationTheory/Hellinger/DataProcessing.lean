@@ -23,23 +23,19 @@ does not increase under `g` when `α ≥ 1` or `α ≤ 0`, and does not decrease
 For a Markov kernel `κ`, the joint laws `P ⊗ₘ κ` and `Q ⊗ₘ κ` have the Hellinger integral of
 `P` and `Q`.
 
-For `α > 1` and `P ≪ Q`, the Hellinger integral is `∫ (dP/dQ)^α dQ`, and Jensen's inequality for
-the convex function `t ↦ t^α` (`ConvexOn.integral_comp_rnDeriv_map_le`) gives the inequality. For
-`0 ≤ α < 1`, the Hellinger integral only sees the part `Q.withDensity (dP/dQ)` of `P` that is
-absolutely continuous with respect to `Q`. Jensen's inequality for the convex function `t ↦ -t^α`
+For `α > 1` and `P ≪ Q`, the Hellinger integral is `∫⁻ (dP/dQ)^α dQ`. If this integral is
+infinite, the inequality is trivial. If it is finite, `(dP/dQ)^α` is `Q`-integrable, the
+Hellinger integral is the real integral `∫ (dP/dQ)^α dQ`
+(`TauCeti.hellingerIntegral_eq_ofReal_integral`), and Jensen's inequality for the convex function
+`t ↦ t^α` (`ConvexOn.integral_comp_rnDeriv_map_le`) gives the inequality.
+For `0 ≤ α < 1`, the Hellinger integral only sees the part `Q.withDensity (dP/dQ)` of `P` that
+is absolutely continuous with respect to `Q`. Jensen's inequality for the convex function `t ↦ -t^α`
 applies to that part, and the Hellinger integral is monotone in the first measure
 (`TauCeti.hellingerIntegral_mono_left`). Orders `α ≤ 0` reduce to the order `1 - α ≥ 1` by
 skew symmetry.
 
 ## Main statements
 
-* `TauCeti.hellingerIntegral_mono_left`: for `0 ≤ α`, the Hellinger integral is monotone in
-  the first measure.
-* `TauCeti.integrable_toReal_rnDeriv_rpow`, `TauCeti.hellingerIntegral_eq_ofReal_integral`: a
-  finite Hellinger integral is the real integral `∫ (dP/dQ)^α dQ` for `0 ≤ α`, if `α < 1` or
-  `P ≪ Q`.
-* `TauCeti.hellingerIntegral_eq_zero_iff_of_one_le`: for `α ≥ 1`, the Hellinger integral
-  vanishes exactly when `P = 0`.
 * `TauCeti.hellingerIntegral_one_map`: the Hellinger integral of order `1` does not change under
   a map.
 * `TauCeti.hellingerIntegral_map_le`: `H_α(P.map g, Q.map g) ≤ H_α(P, Q)` for `1 ≤ α`.
@@ -65,75 +61,10 @@ namespace TauCeti
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {α : ℝ}
 
-/-- For `0 ≤ α`, the Hellinger integral is monotone in the first measure: `P₁ ≤ P₂` gives
-`H_α(P₁, Q) ≤ H_α(P₂, Q)`. -/
-theorem hellingerIntegral_mono_left {P₁ P₂ Q : Measure X} [SigmaFinite P₂] [SigmaFinite Q]
-    (hα : 0 ≤ α) (h : P₁ ≤ P₂) : hellingerIntegral α P₁ Q ≤ hellingerIntegral α P₂ Q := by
-  have := Measure.sigmaFinite_of_le P₂ h
-  have hP₂ := Measure.absolutelyContinuous_self_add P₂ Q
-  have hQ := Measure.absolutelyContinuous_add_self P₂ Q
-  rw [hellingerIntegral_eq_lintegral ((Measure.absolutelyContinuous_of_le h).trans hP₂) hQ,
-    hellingerIntegral_eq_lintegral hP₂ hQ]
-  refine lintegral_mono_ae ?_
-  filter_upwards [Measure.rnDeriv_le_rnDeriv_of_le (ν := P₂ + Q) h] with x hx
-  exact mul_le_mul_of_nonneg_right (ENNReal.rpow_le_rpow hx hα) zero_le
-
-/-- If the Hellinger integral of σ-finite measures is finite, then `(dP/dQ)^α` is `Q`-integrable
-as a real function. -/
-theorem integrable_toReal_rnDeriv_rpow {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q]
-    (hH : hellingerIntegral α P Q ≠ ∞) :
-    Integrable (fun x ↦ (P.rnDeriv Q x).toReal ^ α) Q := by
-  rcases lt_trichotomy α 1 with hα | rfl | hα
-  · rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα)] at hH
-    simpa only [ENNReal.toReal_rpow] using
-      integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
-  · have : IsFiniteMeasure P := ⟨(hellingerIntegral_one P Q ▸ hH).lt_top⟩
-    simpa only [Real.rpow_one] using Measure.integrable_toReal_rnDeriv
-  · have hPQ : P ≪ Q := by
-      by_contra hPQ
-      exact hH (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ)
-    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ)] at hH
-    simpa only [ENNReal.toReal_rpow] using
-      integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
-
-/-- For `α ≥ 1`, the Hellinger integral of σ-finite measures vanishes exactly when `P = 0`. -/
-theorem hellingerIntegral_eq_zero_iff_of_one_le {P Q : Measure X} [SigmaFinite P]
-    [SigmaFinite Q] (hα : 1 ≤ α) : hellingerIntegral α P Q = 0 ↔ P = 0 := by
-  rcases hα.eq_or_lt with rfl | hα
-  · rw [hellingerIntegral_one, Measure.measure_univ_eq_zero]
-  have hα0 : 0 < α := zero_lt_one.trans hα
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hPQ : P ≪ Q := by
-      by_contra hPQ
-      rw [hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ] at h
-      exact ENNReal.top_ne_zero h
-    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ),
-      lintegral_eq_zero_iff ((P.measurable_rnDeriv Q).pow_const α)] at h
-    refine Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hPQ
-      ((Measure.rnDeriv_eq_zero P Q).mp ?_)
-    filter_upwards [h] with x hx
-    simpa [ENNReal.rpow_eq_zero_iff, hα0, hα0.not_gt] using hx
-  · subst h
-    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr (.zero Q)),
-      lintegral_eq_zero_iff ((Measure.measurable_rnDeriv 0 Q).pow_const α)]
-    filter_upwards [Measure.rnDeriv_zero Q] with x hx
-    simp [hx, ENNReal.zero_rpow_of_pos hα0]
-
-/-- If `0 ≤ α`, if `α < 1` or `P ≪ Q`, and if `(dP/dQ)^α` is `Q`-integrable, then the Hellinger
-integral is `ENNReal.ofReal` of the real integral `∫ (dP/dQ)^α dQ`. -/
-theorem hellingerIntegral_eq_ofReal_integral {P Q : Measure X} [SigmaFinite P]
-    [SigmaFinite Q] (hα : 0 ≤ α) (h : α < 1 ∨ P ≪ Q)
-    (hint : Integrable (fun x ↦ (P.rnDeriv Q x).toReal ^ α) Q) :
-    hellingerIntegral α P Q = ENNReal.ofReal (∫ x, (P.rnDeriv Q x).toReal ^ α ∂Q) := by
-  rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow h, ofReal_integral_eq_lintegral_ofReal hint
-    (ae_of_all _ fun _ ↦ Real.rpow_nonneg ENNReal.toReal_nonneg _)]
-  refine lintegral_congr_ae ?_
-  filter_upwards [P.rnDeriv_lt_top Q] with x hx
-  rw [ENNReal.toReal_rpow, ENNReal.ofReal_toReal (ENNReal.rpow_ne_top_of_nonneg hα hx.ne)]
-
 /-- For finite measures `P` and `Q` and a Markov kernel `κ`, the joint laws `P ⊗ₘ κ` and
 `Q ⊗ₘ κ` have the Hellinger integral of `P` and `Q`: the density of `P ⊗ₘ κ` with respect to
 `(P + Q) ⊗ₘ κ` is the density of `P` with respect to `P + Q`, composed with `Prod.fst`. -/
+@[simp]
 theorem hellingerIntegral_compProd_left (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P]
     [IsFiniteMeasure Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
     hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ κ) = hellingerIntegral α P Q := by
