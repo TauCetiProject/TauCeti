@@ -29,6 +29,8 @@ unbiased.
 
 ## Main statements
 
+* `TauCeti.sum_permutationEstimator`: for `0 < m`, the sum of the estimator over all samples of
+  `m` orders is `(Fintype.card ι)! ^ m * shapleyValue v i`.
 * `TauCeti.sum_permutationEstimator_div`: for `0 < m`, the sum of the estimator over all samples
   of `m` orders, divided by the number `(Fintype.card ι)! ^ m` of samples, is `shapleyValue v i`.
 
@@ -64,6 +66,14 @@ theorem permutationEstimator_fin_one (v : Finset ι → ℝ) (s : Fin 1 → ι �
     (i : ι) : permutationEstimator v s i = marginalVector v (s 0) i := by
   rw [permutationEstimator_def, Fin.sum_univ_one, Nat.cast_one, div_one]
 
+/-- The estimator of the zero worth function is zero. -/
+@[simp]
+theorem permutationEstimator_zero {m : ℕ} (s : Fin m → ι ≃ Fin (Fintype.card ι)) :
+    permutationEstimator (0 : Finset ι → ℝ) s = 0 := by
+  ext i
+  simp only [permutationEstimator_def, marginalVector_zero, Pi.zero_apply, sum_const_zero,
+    zero_div]
+
 /-- The estimator preserves addition of worth functions. -/
 @[simp]
 theorem permutationEstimator_add (v w : Finset ι → ℝ) {m : ℕ}
@@ -81,12 +91,12 @@ theorem permutationEstimator_smul (c : ℝ) (v : Finset ι → ℝ) {m : ℕ}
   simp only [permutationEstimator_def, marginalVector_smul, Pi.smul_apply, smul_eq_mul,
     ← mul_sum, mul_div_assoc]
 
-/-- The permutation-sampling estimator is unbiased: for `0 < m`, its mean over all
-`(Fintype.card ι)! ^ m` samples of `m` orders is the Shapley value. -/
-theorem sum_permutationEstimator_div (v : Finset ι → ℝ) {m : ℕ} (hm : 0 < m) (i : ι) :
-    (∑ s : Fin m → ι ≃ Fin (Fintype.card ι), permutationEstimator v s i) /
-        ((Fintype.card ι)! : ℝ) ^ m =
-      shapleyValue v i := by
+/-- For `0 < m`, the sum of the permutation-sampling estimator over all
+`(Fintype.card ι)! ^ m` samples of `m` orders is `(Fintype.card ι)! ^ m` times the Shapley
+value. -/
+theorem sum_permutationEstimator (v : Finset ι → ℝ) {m : ℕ} (hm : 0 < m) (i : ι) :
+    ∑ s : Fin m → ι ≃ Fin (Fintype.card ι), permutationEstimator v s i =
+      ((Fintype.card ι)! : ℝ) ^ m * shapleyValue v i := by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, (Nat.sub_add_cancel hm).symm⟩
   have hcard : Fintype.card (ι ≃ Fin (Fintype.card ι)) = (Fintype.card ι)! :=
     Fintype.card_equiv (Fintype.equivFin ι)
@@ -97,11 +107,18 @@ theorem sum_permutationEstimator_div (v : Finset ι → ℝ) {m : ℕ} (hm : 0 <
     rw [← Fintype.piFinset_univ,
       Fintype.sum_piFinset_apply (fun σ ↦ marginalVector v σ i) univ k, card_univ, hcard,
       Fintype.card_fin, Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_pow]
-  have hN : ((Fintype.card ι)! : ℝ) ≠ 0 := by positivity
   simp_rw [permutationEstimator_def]
   rw [← sum_div, sum_comm, sum_congr rfl fun k _ ↦ hcoord k, sum_const, card_univ,
     Fintype.card_fin, nsmul_eq_mul, shapleyValue_eq_sum_marginalVector]
   field_simp
   ring
+
+/-- The permutation-sampling estimator is unbiased: for `0 < m`, its mean over all
+`(Fintype.card ι)! ^ m` samples of `m` orders is the Shapley value. -/
+theorem sum_permutationEstimator_div (v : Finset ι → ℝ) {m : ℕ} (hm : 0 < m) (i : ι) :
+    (∑ s : Fin m → ι ≃ Fin (Fintype.card ι), permutationEstimator v s i) /
+        ((Fintype.card ι)! : ℝ) ^ m =
+      shapleyValue v i := by
+  rw [sum_permutationEstimator v hm, mul_div_cancel_left₀ _ (by positivity)]
 
 end TauCeti
