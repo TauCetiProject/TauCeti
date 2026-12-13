@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Homology
+public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
 # The homology class map of an opposite short complex
@@ -18,11 +19,16 @@ onto its homology is the opposite of the inclusion `S.homologyι` of the homolog
 opcycles (`CategoryTheory.ShortComplex.op_homologyπ_homologyOpIso_hom`). It also records the
 `hom` form `CategoryTheory.ShortComplex.cyclesOpIso_hom_pOpcycles_op` of Mathlib's
 `CategoryTheory.ShortComplex.cyclesOpIso_inv_op_iCycles`.
+
+Finally, it records that mapping a short complex in an opposite category along an opposite
+functor commutes with unopposing (`CategoryTheory.ShortComplex.unop_map_op`).
 -/
 
 public section
 
 namespace CategoryTheory.ShortComplex
+
+section
 
 variable {C : Type*} [Category* C] [Limits.HasZeroMorphisms C] (S : ShortComplex C)
 
@@ -45,5 +51,20 @@ lemma op_homologyπ_homologyOpIso_hom :
       S.cyclesOpIso.hom ≫ S.rightHomologyι.op :=
     S.rightHomologyData.op.leftHomologyπ_comp_leftHomologyIso_hom
   simp [homologyOpIso, homologyπ, homologyι, reassoc_of% h]
+
+end
+
+section
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+
+/-- Mapping a short complex in `Cᵒᵖ` along `F.op` and then unopposing agrees with unopposing and
+then mapping along `F`. The functor is additive so that `F.op` preserves zero morphisms. -/
+@[simp]
+lemma unop_map_op {F : C ⥤ D} [F.Additive] (S : ShortComplex Cᵒᵖ) :
+    (S.map F.op).unop = S.unop.map F :=
+  rfl
+
+end
 
 end CategoryTheory.ShortComplex

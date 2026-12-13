@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ShortComplex.Opposite
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Exact.Split
@@ -74,13 +75,6 @@ variable [Category.{v₁} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiprodu
 variable [Category.{v₂} D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
 variable [Category.{v₃} K] [Preadditive K] [HasZeroObject K] [HasBinaryBiproducts K]
 
-omit [HasZeroObject C] [HasBinaryBiproducts C] [HasZeroObject D] [HasBinaryBiproducts D] in
-/-- Mapping an opposite short complex and then unopposing agrees with mapping its unopposite. -/
-private theorem unop_map_op {F : C ⥤ D} [F.Additive] (S : ShortComplex Cᵒᵖ) :
-    (S.map F.op).unop = S.unop.map F := by
-  cases S
-  rfl
-
 /-- An additive functor is **conflation-exact** when it maps every conflation of the source exact
 structure to a conflation of the target exact structure.
 
@@ -143,7 +137,7 @@ theorem op [F.Additive] (hF : E.IsConflationExact E' F) :
   map_conflation {S} hS := by
     have h := hF.map_conflation ((E.op_conflation S).mp hS)
     exact (E'.op_conflation (S.map F.op)).mpr (by
-      rw [unop_map_op]
+      rw [ShortComplex.unop_map_op]
       exact h)
 
 end IsConflationExact
@@ -190,7 +184,7 @@ theorem iff_of_iso [F.Additive] [G.Additive] (e : F ≅ G) :
 theorem op [F.Additive] (hF : E.ReflectsConflations E' F) :
     E.op.ReflectsConflations E'.op F.op where
   reflects_conflation {S} hS := by
-    rw [op_conflation, unop_map_op] at hS
+    rw [op_conflation, ShortComplex.unop_map_op] at hS
     exact (E.op_conflation S).mpr (hF.reflects_conflation hS)
 
 end ReflectsConflations
@@ -202,7 +196,7 @@ theorem isConflationExact_op_iff {E : ExactStructure C} {E' : ExactStructure D} 
     [F.Additive] : E.op.IsConflationExact E'.op F.op ↔ E.IsConflationExact E' F := by
   refine ⟨fun hF ↦ ⟨fun {S} hS ↦ ?_⟩, IsConflationExact.op⟩
   have h := hF.map_conflation ((E.op_conflation_op_iff S).mpr hS)
-  rwa [op_conflation, unop_map_op] at h
+  rwa [op_conflation, ShortComplex.unop_map_op] at h
 
 /-- **Reflection of conflations is self-dual**: the opposite functor reflects the conflations of
 the opposite exact structures exactly when the functor reflects conflations. -/
@@ -211,7 +205,7 @@ theorem reflectsConflations_op_iff {E : ExactStructure C} {E' : ExactStructure D
     [F.Additive] : E.op.ReflectsConflations E'.op F.op ↔ E.ReflectsConflations E' F := by
   refine ⟨fun hF ↦ ⟨fun {S} hS ↦ ?_⟩, ReflectsConflations.op⟩
   refine (E.op_conflation_op_iff S).mp (hF.reflects_conflation ?_)
-  rwa [op_conflation, unop_map_op]
+  rwa [op_conflation, ShortComplex.unop_map_op]
 
 /-- If a functor both preserves and reflects conflations, a short complex is distinguished exactly
 when its image is distinguished. -/
