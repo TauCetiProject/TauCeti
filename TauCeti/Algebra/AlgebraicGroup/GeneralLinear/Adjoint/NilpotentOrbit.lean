@@ -24,12 +24,11 @@ scheme-theoretic centralizer `C_GL(X)` and of the adjoint orbit of `X` from `λ`
 * over an algebraically closed field of characteristic zero, the adjoint orbit of `X` has
   dimension `n² - ∑ⱼ (λ'ⱼ)²`.
 
-Reading off the two largest values of the orbit dimension identifies the regular and subregular
-nilpotent orbits by their Jordan types: the orbit has the maximal dimension `n² - n` exactly for
-the one-row partition `(n)`; every other nilpotent orbit has dimension at most `n² - n - 2`, with
-equality exactly for the partition `(n - 1, 1)`. So the subregular orbit has dimension two less
-than the regular one. These are the group-level counterparts of the tangent-space calculations for
-`gl n` and `sl n` in `TauCeti.Algebra.Lie.GeneralLinear.NilpotentOrbit`.
+The adjoint orbit has maximal dimension `n² - n` exactly for the regular type `(n)`.
+For `n ≥ 2`, the next largest dimension is `n² - n - 2`, attained exactly for the subregular
+type `(n - 1, 1)`. At sizes zero and one the only nilpotent orbit is the zero orbit.
+These are the group-level counterparts of the tangent-space calculations for `gl n` and `sl n`
+in `TauCeti.Algebra.Lie.GeneralLinear.NilpotentOrbit`.
 
 All statements are written additively, so no truncated subtraction occurs. The Jordan partition
 is that of the endomorphism `Matrix.toLinAlgEquiv' X` of `Fin n → k`.

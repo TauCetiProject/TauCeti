@@ -28,9 +28,10 @@ More generally, for every exponent `k`:
   (`Nat.Partition.sum_pow_parts_add_two_eq_iff`), and `∑ⱼ (μ'ⱼ)ᵏ + 2 = n + 2ᵏ` holds exactly for
   `(n - 1, 1)` (`Nat.Partition.sum_pow_conjugate_parts_add_two_eq_iff`).
 
-At `k = 2`, since `∑ⱼ (μ'ⱼ)²` is the centralizer dimension of a nilpotent endomorphism of Jordan
-type `μ`, these identify the two smallest centralizer dimensions (`n` and `n + 2`), attained by
-the regular and subregular Jordan types `(n)` and `(n - 1, 1)`.
+At `k = 2`, the column sum `∑ⱼ (μ'ⱼ)²` is the dimension of the centralizer of a nilpotent
+endomorphism of Jordan type `μ`. The regular type `(n)` gives the minimum dimension `n`.
+For `n ≥ 2`, the next dimension is `n + 2`, attained exactly at the subregular type `(n - 1, 1)`.
+For `n = 0` or `n = 1` there is only one partition and no subregular type.
 
 ## References
 
@@ -53,9 +54,8 @@ variable {n : ℕ} (μ : n.Partition)
 theorem sum_sq_parts_eq_add_two_mul_sum_choose_two :
     (μ.parts.map (· ^ 2)).sum = n + 2 * (μ.parts.map (·.choose 2)).sum := by
   have hsq (x : ℕ) : x ^ 2 = x + 2 * x.choose 2 := by
-    induction x with
-    | zero => rfl
-    | succ x ih => rw [Nat.choose_succ_succ, Nat.choose_one_right]; grind
+    rw [Nat.two_mul_choose_two, Nat.mul_sub, mul_one, ← sq, Nat.add_sub_of_le
+      (Nat.le_self_pow two_ne_zero x)]
   calc
     (μ.parts.map (· ^ 2)).sum = (μ.parts.map fun x => x + 2 * x.choose 2).sum := by
       rw [Multiset.map_congr rfl fun x _ => hsq x]
@@ -80,36 +80,47 @@ theorem sum_pow_parts_eq_self_iff {k : ℕ} (hk : k ≠ 1) :
     simp [parts_sum] at h hlt
     omega
 
+private theorem exists_cons_of_ne_ones (h : μ ≠ TauCeti.Nat.Partition.ones n) :
+    ∃ (x : ℕ) (s : Multiset ℕ), 2 ≤ x ∧ μ.parts = x ::ₘ s := by
+  rw [Ne, eq_ones_iff] at h
+  push Not at h
+  obtain ⟨x, hx, hne⟩ := h
+  obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hx
+  exact ⟨x, s, by have := μ.parts_pos hx; omega, hs⟩
+
+-- A part larger than two contributes strictly more than the minimum gap.
+private theorem two_pow_add_lt_pow_add_two {x k : ℕ} (hx : 2 < x) (hk : 1 < k) :
+    2 ^ k + x < x ^ k + 2 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+  have hm : m ≠ 0 := by omega
+  have := Nat.pow_lt_pow_left hx hm
+  have := Nat.le_self_pow hm x
+  have := Nat.mul_le_mul_right (x ^ m) (show 3 ≤ x from hx)
+  rw [pow_succ', pow_succ']
+  omega
+
 /-- Away from the finest partition `(1ⁿ)`, for every positive exponent `k`, the sum of the `k`-th
 powers of the parts of a partition of `n` exceeds `n` by at least `2 ^ k - 2`, written additively
 as `n + 2 ^ k ≤ ∑ᵢ μᵢᵏ + 2`. -/
 theorem add_two_pow_le_sum_pow_parts_add_two {k : ℕ} (hk : k ≠ 0)
     (h : μ ≠ TauCeti.Nat.Partition.ones n) :
     n + 2 ^ k ≤ (μ.parts.map (· ^ k)).sum + 2 := by
-  have hex : ∃ x ∈ μ.parts, 2 ≤ x := by
-    by_contra! hall
-    exact h ((eq_ones_iff μ).mpr fun x hx => by have := μ.parts_pos hx; have := hall x hx; omega)
-  obtain ⟨x, hx, hx2⟩ := hex
-  obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hx
+  obtain ⟨x, s, hx, hs⟩ := exists_cons_of_ne_ones μ h
   have hsum : x + s.sum = n := by simpa [hs] using μ.parts_sum
   have hle : s.sum ≤ (s.map (· ^ k)).sum :=
     Multiset.sum_le_sum_map _ fun y _ => Nat.le_self_pow hk y
   have hxpow : 2 ^ k + x ≤ x ^ k + 2 := by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-    rcases eq_or_ne x 2 with rfl | hx2'
+    rcases hx.eq_or_lt with rfl | hx
     · exact le_rfl
-    rcases eq_or_ne m 0 with rfl | hm
+    rcases eq_or_ne k 1 with rfl | hk1
     · simp [add_comm]
-    have := Nat.pow_le_pow_left hx2 m
-    have := Nat.le_self_pow hm x
-    have := Nat.mul_le_mul_right (x ^ m) (by omega : 3 ≤ x)
-    rw [pow_succ', pow_succ']
-    omega
+    exact (two_pow_add_lt_pow_add_two hx (by omega : 1 < k)).le
   simp only [hs, Multiset.map_cons, Multiset.sum_cons]
   omega
 
 /-- For every exponent `k ≠ 1`, the sum of the `k`-th powers of the parts of a partition of `n`
-satisfies `∑ᵢ μᵢᵏ + 2 = n + 2 ^ k` if and only if its parts are `(2, 1ⁿ⁻²)`. -/
+satisfies `∑ᵢ μᵢᵏ + 2 = n + 2 ^ k` if and only if its parts are `(2, 1ⁿ⁻²)`. Both sides are false
+for `n < 2`. -/
 theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
     (μ.parts.map (· ^ k)).sum + 2 = n + 2 ^ k ↔
       μ.parts = 2 ::ₘ Multiset.replicate (n - 2) 1 := by
@@ -122,12 +133,7 @@ theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
       · omega
       · have := lt_self_pow₀ Nat.one_lt_two (by omega : 1 < k)
         omega
-    have hex : ∃ x ∈ μ.parts, 2 ≤ x := by
-      by_contra! hall
-      exact hne ((eq_ones_iff μ).mpr fun x hx => by
-        have := μ.parts_pos hx; have := hall x hx; omega)
-    obtain ⟨x, hx, hx2⟩ := hex
-    obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hx
+    obtain ⟨x, s, hx2, hs⟩ := exists_cons_of_ne_ones μ hne
     let ν : s.sum.Partition := ⟨s, fun hy => μ.parts_pos (by simp [hs, hy]), rfl⟩
     have hsum : x + s.sum = n := by simpa [hs] using μ.parts_sum
     have hmap : x ^ k + (s.map (· ^ k)).sum + 2 = n + 2 ^ k := by simpa [hs] using h
@@ -138,13 +144,8 @@ theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
           mul_one] at hmap
         omega
       · by_contra hxne
-        obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-        have hm : m ≠ 0 := by omega
-        have hle : s.sum ≤ (s.map (· ^ m.succ)).sum := ν.le_sum_pow_parts hk0
-        have := Nat.pow_lt_pow_left (by omega : 2 < x) hm
-        have := Nat.le_self_pow hm x
-        have := Nat.mul_le_mul_right (x ^ m) (by omega : 3 ≤ x)
-        rw [pow_succ', pow_succ'] at hmap
+        have hle : s.sum ≤ (s.map (· ^ k)).sum := ν.le_sum_pow_parts hk0
+        have := two_pow_add_lt_pow_add_two (by omega : 2 < x) (by omega : 1 < k)
         omega
     have hspow : (s.map (· ^ k)).sum = s.sum := by subst hx_eq; omega
     have hν : ν = TauCeti.Nat.Partition.ones s.sum := (sum_pow_parts_eq_self_iff ν hk).mp hspow
@@ -190,7 +191,7 @@ theorem add_two_pow_le_sum_pow_conjugate_parts_add_two {k : ℕ} (hk : k ≠ 0)
 
 /-- **The subregular Jordan type.** For every exponent `k ≠ 1`, the sum of the `k`-th powers of
 the parts of the conjugate partition satisfies `∑ⱼ (μ'ⱼ)ᵏ + 2 = n + 2 ^ k` exactly for the
-partition `(n - 1, 1)`. -/
+partition `(n - 1, 1)`. Both sides are false for `n < 2`. -/
 theorem sum_pow_conjugate_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
     (μ.conjugate.parts.map (· ^ k)).sum + 2 = n + 2 ^ k ↔ μ.parts = {n - 1, 1} := by
   rw [sum_pow_parts_add_two_eq_iff _ hk, conjugate_parts_eq_cons_two_replicate_one_iff]

@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Truncated.Centralizer
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.RingTheory.Polynomial.Truncated.Module
 import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite

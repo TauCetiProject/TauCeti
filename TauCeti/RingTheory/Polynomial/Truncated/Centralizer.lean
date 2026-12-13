@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Cyclic
 public import TauCeti.LinearAlgebra.End.Centralizer
 public import TauCeti.LinearAlgebra.Pi
-import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.Algebra.BigOperators.Finset.LayerCake
 
 /-!
 # Centralizer dimensions of sums of nilpotent blocks

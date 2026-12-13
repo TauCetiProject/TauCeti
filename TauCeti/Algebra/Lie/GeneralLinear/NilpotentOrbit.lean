@@ -23,11 +23,10 @@ For `x ∈ sl n K`, when the size of the matrices is nonzero in `K`, the central
 of `x` has dimension `n² - ∑ⱼ (λ'ⱼ)²`. Over every field this is an upper bound, because
 `[sl n K, x]` lies in `[gl n K, x]`.
 
-The two largest values of this dimension are read off from the partition. Over every field, the
-tangent space has dimension at most `n² - n`, and at most `n² - n - 2` away from the regular
-Jordan type `(n)`. When the size of the matrices is nonzero in `K`, the regular Jordan type gives
-exactly `n² - n`, and the subregular Jordan type `(n - 1, 1)` is the only one giving `n² - n - 2`.
-So the subregular tangent spaces have codimension two in the regular ones.
+Over every field, the tangent space has dimension at most `n² - n`, and at most `n² - n - 2`
+away from the regular Jordan type `(n)`. When the size of the matrices is nonzero in `K`, the
+regular Jordan type gives exactly `n² - n`. Under the same assumption, for `n ≥ 2` the next
+largest dimension is `n² - n - 2`, attained exactly at the subregular type `(n - 1, 1)`.
 
 All statements are written additively, so no truncated subtraction occurs. The Jordan partition
 is that of the endomorphism `Matrix.toLinAlgEquiv' x` of `n → K`.

@@ -18,8 +18,8 @@ For a nilpotent element of the actual cotangent-dual Lie algebra of `SLₙ`, let
 be the Jordan partition of its trace-zero matrix. In characteristic zero and positive
 matrix size, its scheme-theoretic group centralizer has dimension
 `∑ⱼ (λ'ⱼ)² - 1`. Over an algebraically closed field the adjoint orbit scheme has
-dimension `n² - ∑ⱼ (λ'ⱼ)²`. The regular and subregular types give orbit dimensions
-`n² - n` and `n² - n - 2`, respectively.
+dimension `n² - ∑ⱼ (λ'ⱼ)²`. The regular type gives orbit dimension `n² - n`. For `n ≥ 2`,
+the subregular type gives the next largest dimension `n² - n - 2`.
 
 These statements concern the existing centralizer Hopf ideal and projective orbit
 scheme of the actual adjoint representation, not just matrix tangent spaces. The
