@@ -127,13 +127,12 @@ private lemma sum_powerset_ground_eq_sum_add_sum [DecidableEq α] {β : Type*} [
         ∑ A ∈ (M.ground_finite.toFinset.erase e).powerset, F (insert e A) := by
   rw [← sum_powerset_insert (notMem_erase e _), insert_erase (by simpa)]
 
-/-- A set of elements of `E \ {e}` has at most `|E \ {e}|` elements. -/
-private lemma card_le_card_erase_ground [DecidableEq α] (he : e ∈ M.E) {A : Finset α}
-    (hA : A ⊆ M.ground_finite.toFinset.erase e) :
-    #A + 1 ≤ M.E.ncard ∧ #(M.ground_finite.toFinset.erase e) + 1 = M.E.ncard := by
+/-- A set of elements of `E \ {e}`, for `e ∈ E`, has fewer elements than `E`. -/
+private lemma card_add_one_le_ncard_ground [DecidableEq α] (he : e ∈ M.E) {A : Finset α}
+    (hA : A ⊆ M.ground_finite.toFinset.erase e) : #A + 1 ≤ M.E.ncard := by
   have h := card_erase_add_one (M.ground_finite.mem_toFinset.2 he)
   rw [← Set.ncard_eq_toFinset_card _ M.ground_finite] at h
-  exact ⟨h ▸ Nat.add_le_add_right (card_le_card hA) 1, h⟩
+  exact h ▸ Nat.add_le_add_right (card_le_card hA) 1
 
 /-- Away from a non-coloop `e`, the summand for `M` is `a` times the summand for `M ＼ {e}`. -/
 private lemma wterm_deleteElem [DecidableEq α] (he : e ∈ M.E) (hc : ¬ M.IsColoop e)
@@ -141,15 +140,17 @@ private lemma wterm_deleteElem [DecidableEq α] (he : e ∈ M.E) (hc : ¬ M.IsCo
     wterm a b u v M A = a * wterm a b u v (M ＼ {e}) A := by
   have heA : e ∉ A := fun h ↦ by simpa using hA h
   have hE := Set.ncard_sdiff_singleton_add_one he M.ground_finite
-  have hcard := card_le_card_erase_ground M he hA
+  have hcard := card_add_one_le_ncard_ground M he hA
   -- `r(E) = r(E \ {e}) ≤ r(A) + |E \ {e}| - |A|`
   have hr := M.toNat_eRk_le_toNat_eRk_add_card_sdiff A (M.ground_finite.toFinset.erase e)
-  rw [coe_erase, Set.Finite.coe_toFinset,
-    (not_not.1 (isColoop_iff_sdiff_not_spanning.not.1 hc)).eRk_eq, card_sdiff_of_subset hA] at hr
+  rw [card_sdiff_of_subset hA, ← Set.ncard_coe_finset (M.ground_finite.toFinset.erase e),
+    coe_erase, Set.Finite.coe_toFinset,
+    (not_not.1 (isColoop_iff_sdiff_not_spanning.not.1 hc)).eRk_eq] at hr
+  -- the exponent of `a` drops by one when `e` is deleted
+  have hexp : M.E.ncard - #A - (M.eRank.toNat - (M.eRk A).toNat) =
+      (M.E \ {e}).ncard - #A - (M.eRank.toNat - (M.eRk A).toNat) + 1 := by omega
   rw [wterm, wterm, eRank_deleteElem_of_not_isColoop hc, delete_eRk_eq,
-    Set.sdiff_singleton_eq_self (by simpa), delete_ground, ← hE,
-    show (M.E \ {e}).ncard + 1 - #A - (M.eRank.toNat - (M.eRk A).toNat) =
-      (M.E \ {e}).ncard - #A - (M.eRank.toNat - (M.eRk A).toNat) + 1 by omega, pow_succ]
+    Set.sdiff_singleton_eq_self (by simpa), delete_ground, hexp, pow_succ]
   ring
 
 /-- For a nonloop `e`, the summand for `M` at `insert e A` is `b` times the summand for
@@ -183,14 +184,14 @@ private lemma wterm_of_isColoop [DecidableEq α] (he : M.IsColoop e) {A : Finset
   have hr : (M ／ {e}).eRk A = M.eRk A := by
     rw [contract_eq_delete_of_subset_coloops (Set.singleton_subset_iff.2 he), delete_eRk_eq,
       Set.sdiff_singleton_eq_self (by simpa)]
-  have := card_le_card_erase_ground M he.mem_ground hA
+  have hE := Set.ncard_sdiff_singleton_add_one he.mem_ground M.ground_finite
   have hrA := toNat_eRk_le_toNat_eRank (M ／ {e}) A
   rw [hr] at hrA
-  rw [wterm, wterm, he.isNonloop.toNat_eRank, ← hr, contract_ground,
-    ← Set.ncard_sdiff_singleton_add_one he.mem_ground M.ground_finite, hr,
-    show (M.E \ {e}).ncard + 1 - #A - ((M ／ {e}).eRank.toNat + 1 - (M.eRk A).toNat) =
-      (M.E \ {e}).ncard - #A - ((M ／ {e}).eRank.toNat - (M.eRk A).toNat) by omega,
-    Nat.sub_add_comm hrA, pow_succ]
+  -- contracting the coloop `e` lowers both `|E|` and `r(E)` by one, so the exponent of `a` stays
+  have hexp : M.E.ncard - #A - ((M ／ {e}).eRank.toNat + 1 - (M.eRk A).toNat) =
+      (M.E \ {e}).ncard - #A - ((M ／ {e}).eRank.toNat - (M.eRk A).toNat) := by omega
+  rw [wterm, wterm, he.isNonloop.toNat_eRank, hexp, hr, contract_ground, Nat.sub_add_comm hrA,
+    pow_succ]
   ring
 
 /-- The weighted sum over a matroid with empty ground set is `1`. -/
