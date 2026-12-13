@@ -266,7 +266,7 @@ Taking logarithms, `-6 log covol(Λ_E) = log |Δ_min(E)| - log φ(τ) - 12 log (
 theorem absNorm_minimalDiscriminantIdeal_mul_covolume_neronLattice_pow {τ : ℍ}
     (h : (E.j : ℂ) = TauCeti.ModularForm.j τ) :
     (Ideal.absNorm (minimalDiscriminantIdeal ℤ E) : ℝ) * ZLattice.covolume E.neronLattice ^ 6 =
-      (2 * π) ^ 12 * τ.peterssonNormDiscriminant := by
+      (2 * π) ^ 12 * τ.discriminantPeterssonMetric := by
   have hj : ((reducedMinimalModel E).map (algebraMap ℚ ℂ)).j = TauCeti.ModularForm.j τ := by
     obtain ⟨C, hC⟩ := exists_smul_eq_reducedMinimalModel E
     -- `rw [← hC]` is not possible here: `j` also depends on the `IsElliptic` instance.

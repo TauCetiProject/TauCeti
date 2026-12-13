@@ -35,7 +35,7 @@ lattice of the invariant differential of the equation `E`
 
 This is the archimedean part of the formula for the Faltings height of an elliptic curve: the
 Faltings squared norm of the invariant differential `ω` of `E` at a complex embedding is the
-covolume of its period lattice, and `φ` (`UpperHalfPlane.peterssonNormDiscriminant`) does not
+covolume of its period lattice, and `φ` (`UpperHalfPlane.discriminantPeterssonMetric`) does not
 depend on the choice of `τ`.
 
 ## Main results
@@ -69,10 +69,9 @@ namespace UpperHalfPlane
 normalized discriminant `Δ = η²⁴`. -/
 theorem norm_weierstrassCurve_Δ_periodPair_mul_covolume_pow (τ : ℍ) :
     ‖τ.periodPair.weierstrassCurve.Δ‖ * ZLattice.covolume τ.periodPair.lattice ^ 6 =
-      (2 * π) ^ 12 * τ.peterssonNormDiscriminant := by
-  rw [weierstrassCurve_Δ_periodPair, covolume_lattice_periodPair, peterssonNormDiscriminant_def,
-    norm_mul, norm_pow, Complex.norm_mul, Complex.norm_ofNat, Complex.norm_real,
-    Real.norm_of_nonneg pi_pos.le]
+      (2 * π) ^ 12 * τ.discriminantPeterssonMetric := by
+  rw [weierstrassCurve_Δ_periodPair, covolume_lattice_periodPair, discriminantPeterssonMetric_def]
+  simp [abs_of_pos pi_pos]
   ring
 
 end UpperHalfPlane
@@ -94,16 +93,12 @@ to `ℤ τ + ℤ`, and the left side is a homothety invariant. -/
 theorem norm_weierstrassCurve_Δ_mul_covolume_pow_of_j_eq {L : PeriodPair} {τ : ℍ}
     (h : L.weierstrassCurve.j = TauCeti.ModularForm.j τ) :
     ‖L.weierstrassCurve.Δ‖ * ZLattice.covolume L.lattice ^ 6 =
-      (2 * π) ^ 12 * τ.peterssonNormDiscriminant := by
+      (2 * π) ^ 12 * τ.discriminantPeterssonMetric := by
   rw [← UpperHalfPlane.weierstrassCurve_j_periodPair, weierstrassCurve_j_eq_iff,
     homothetic_def] at h
   obtain ⟨c, hc⟩ := h
-  have hcov : ZLattice.covolume τ.periodPair.lattice = ZLattice.covolume (c • L).lattice := by
-    -- The two covolumes are of the lattices identified by `hc`; the instance arguments of
-    -- `ZLattice.covolume` are propositions.
-    congr 1
-  rw [← norm_weierstrassCurve_Δ_smul_mul_covolume_pow L c, ← weierstrassCurve_eq_of_lattice_eq hc,
-    ← hcov, UpperHalfPlane.norm_weierstrassCurve_Δ_periodPair_mul_covolume_pow]
+  rw [← norm_weierstrassCurve_Δ_smul_mul_covolume_pow L c, ← weierstrassCurve_eq_of_lattice_eq hc]
+  simp only [← hc, UpperHalfPlane.norm_weierstrassCurve_Δ_periodPair_mul_covolume_pow]
 
 end PeriodPair
 
@@ -115,14 +110,10 @@ differential of the equation `E`. -/
 theorem norm_Δ_mul_covolume_periodLattice_pow_of_j_eq (E : WeierstrassCurve ℂ) [E.IsElliptic]
     {τ : ℍ} (h : E.j = TauCeti.ModularForm.j τ) :
     ‖E.Δ‖ * ZLattice.covolume E.periodLattice ^ 6 =
-      (2 * π) ^ 12 * τ.peterssonNormDiscriminant := by
+      (2 * π) ^ 12 * τ.discriminantPeterssonMetric := by
   obtain ⟨L, hL⟩ := E.exists_periodPair_lattice_eq_periodLattice
-  have hcov : ZLattice.covolume E.periodLattice = ZLattice.covolume L.lattice := by
-    -- The two covolumes are of the lattices identified by `hL`; the instance arguments of
-    -- `ZLattice.covolume` are propositions.
-    congr 1
-    exact hL.symm
-  rw [hcov, Δ_eq_of_periodLattice_eq hL.symm, ← PeriodPair.weierstrassCurve_Δ]
+  simp only [← hL]
+  rw [Δ_eq_of_periodLattice_eq hL.symm, ← PeriodPair.weierstrassCurve_Δ]
   refine PeriodPair.norm_weierstrassCurve_Δ_mul_covolume_pow_of_j_eq ?_
   rw [PeriodPair.weierstrassCurve_j, ← j_eq_of_periodLattice_eq hL.symm, h]
 
