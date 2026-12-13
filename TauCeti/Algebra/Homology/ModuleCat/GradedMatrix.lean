@@ -552,7 +552,7 @@ variable {R : Type u} [CommRing R] {ι : Type v} [Fintype ι] (ind : ι → ℕ)
   (hD : ∀ i k, D i k ≠ 0 → -(ind k : ℤ) = -(ind i : ℤ) + 1) (hDD : D * D = 0)
   {C : ChainComplex (ModuleCat.{max u v} R) ℕ}
   (b : ∀ n, Module.Basis {i // ind i = n} R (C.X n))
-  (hb : ∀ n i, (C.d (n + 1) n).hom (b (n + 1) i) = ∑ k : {k // ind k = n}, D i k • b n k)
+  (hb : ∀ n i k, (b n).repr ((C.d (n + 1) n).hom (b (n + 1) i)) k = D i k)
 
 /-- The generators of degree `-n` are those of index `n`. -/
 private def degreeEquiv (n : ℕ) :
@@ -581,9 +581,9 @@ private def restrictionIso :
     obtain rfl : j + 1 = i := hij
     refine ModuleCat.hom_ext <| (gradedMatrixComplexBasis _ D hD hDD _).ext fun i ↦ ?_
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, HomologicalComplex.restriction_d]
-    rw [restrictionXIso_hom_basis, gradedMatrixComplex_d_basis, map_sum, hb,
-      ← (degreeEquiv ind j).sum_comp]
-    simp_rw [map_smul, restrictionXIso_hom_basis]
+    rw [restrictionXIso_hom_basis, gradedMatrixComplex_d_basis, map_sum,
+      ← (b j).sum_repr ((C.d _ j).hom _), ← (degreeEquiv ind j).sum_comp]
+    simp_rw [hb, map_smul, restrictionXIso_hom_basis]
     -- `degreeEquiv` keeps the underlying generator, so the two sums agree term by term.
     rfl
 
@@ -602,9 +602,8 @@ private theorem isIso_toExtend : IsIso (toExtend ind D hD hDD b hb) := by
     · obtain ⟨n, rfl⟩ := ha
       exact (ComplexShape.Embedding.isIso_liftExtend_f_iff _ _ _ rfl).2 inferInstance
     · -- Off the image of `n ↦ -n`, both terms vanish: there are no generators of positive degree.
-      have ha' : 0 < a := by
-        by_contra! ha'
-        exact ha ⟨(-a).toNat, by simp; omega⟩
+      have ha' : 0 < a := (ComplexShape.notMem_range_embeddingUpIntLE_iff 0 a).1
+        (by simpa [ComplexShape.embeddingUpIntLE_zero] using ha)
       exact Limits.isIso_of_source_target_iso_zero _
         (isZero_gradedMatrixComplex_X fun i ↦ by omega).isoZero
         ((C.isZero_extend_X _ a (by simpa using ha))).isoZero

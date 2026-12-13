@@ -160,18 +160,14 @@ def augmentedCochainComplexIsoMorseComplex :
         (loopChainAugmentation Y y₀ (ZMod 2)) ≅
       (h.morseComplex hf).extend ComplexShape.embeddingDownNat :=
   gradedMatrixComplexIsoExtendOfBasis (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      manifoldMorseIndex 𝓘(ℝ, E) f x) _ _ _ (fun _ ↦ Finsupp.basisSingleOne) fun n x ↦ by
-    -- The basis vectors are the single functions, in the terms of the Morse complex, which are the
-    -- modules of finitely supported functions only after unfolding `ModuleCat.of`.
-    change ((h.morseComplex hf).d (n + 1) n).hom (Finsupp.single x 1) = ∑ k, _ •
-      (Finsupp.single k 1 :
-        {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = n} →₀ ZMod 2)
-    simp_rw [morseComplex_d_apply, h.augmentedMatrix_barraudCorneaCocycle hf hdense hθ hc S hS,
-      Matrix.of_apply, Finsupp.smul_single_one]
-    refine Finsupp.ext fun q ↦ ?_
-    rw [morseBoundaryAt_single_apply, one_mul, Finsupp.finsetSum_apply,
-      Finset.sum_eq_single_of_mem q (Finset.mem_univ q)
-        fun r _ hr ↦ Finsupp.single_eq_of_ne hr.symm, Finsupp.single_eq_same]
+      manifoldMorseIndex 𝓘(ℝ, E) f x) _ _ _ (fun _ ↦ Finsupp.basisSingleOne) fun n x q ↦ by
+    rw [h.augmentedMatrix_barraudCorneaCocycle hf hdense hθ hc S hS, Matrix.of_apply,
+      ← one_mul (h.morseBoundaryCoeff hf x q), ← morseBoundaryAt_single_apply,
+      ← morseComplex_d_apply]
+    -- The basis vectors are the single functions, with coordinates their values, in the terms of
+    -- the Morse complex, which are the modules of finitely supported functions only after unfolding
+    -- `ModuleCat.of`.
+    rfl
 
 /-- The isomorphism `augmentedCochainComplexIsoMorseComplex` sends each critical point `x` of Morse
 index `n`, a generator of the augmented complex in degree `j = -n`, to the critical point `x` of the
