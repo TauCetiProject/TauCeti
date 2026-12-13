@@ -434,4 +434,29 @@ lemma fiber_opFunctor_map (q : X ⟶ Y) (y : Y _⦋0⦌) :
   -- Both sides compare with a degeneracy of `y`, along the unique map `n ⟶ ⦋0⦌`.
   congr!
 
+namespace fiber
+
+variable {E F S T : SSet.{u}} {p : E ⟶ S} {q : F ⟶ T} {x : S _⦋0⦌}
+    {g : E ⟶ F} {f : S ⟶ T}
+
+/-- The induced morphism of fibres in a commutative square of simplicial sets. -/
+def mapOfCommSq (sq : CommSq g p q f) (x : S _⦋0⦌) :
+    (fiber p x : SSet) ⟶ fiber q (f.app _ x) :=
+  fiber.lift ((fiber p x).ι ≫ g) q (f.app _ x) (by
+    rw [Category.assoc, sq.w, fiber.ι_comp_assoc, const_comp])
+
+@[reassoc (attr := simp)]
+lemma mapOfCommSq_ι (sq : CommSq g p q f) (x : S _⦋0⦌) :
+    mapOfCommSq sq x ≫ (fiber q (f.app _ x)).ι = (fiber p x).ι ≫ g :=
+  fiber.lift_ι _ _ _ _
+
+/-- The induced fibre map acts on simplices by the top map of the square. -/
+@[simp]
+lemma mapOfCommSq_apply (sq : CommSq g p q f) {n : SimplexCategoryᵒᵖ}
+    (a : (fiber p x : SSet).obj n) :
+    ((mapOfCommSq sq x).app _ a).val = g.app _ a.val :=
+  congrArg (fun t ↦ t.app _ a) (mapOfCommSq_ι sq x)
+
+end fiber
+
 end SSet

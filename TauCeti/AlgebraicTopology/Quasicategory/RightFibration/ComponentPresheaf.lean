@@ -7,22 +7,36 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
-public import Mathlib.CategoryTheory.Comma.Over.Basic
-public import Mathlib.CategoryTheory.LiftingProperties.Limits
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
+import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
+import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.Fiber
+
+-- Identify the space of lifts with the fibre of postcomposition in the proof below.
+import all TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 
 /-!
-# Transport on the components of fibres
+# Detecting right anodyne extensions by spaces of lifts
 
 For a right fibration `p : E ⟶ S`, the components of the fibres form a presheaf on the
 homotopy category of `S`. Along an edge of the base, transport takes the component of the
 target of any lift to the component of its source. We need only the lifting properties
 against the two final horns in dimensions one and two. The base can be any simplicial set.
 
-This presheaf is natural in commutative squares and commutes with pullback. On a fixed
-base these presheaves assemble into `SSet.RightFibrations.π₀PresheafFunctor`.
+This presheaf is natural in commutative squares. Applied to powers of a right fibration,
+it controls extension of partial lifts as the base diagram varies.
+
+A monomorphism is right anodyne exactly when every partial section of every right
+fibration over the codomain extends up to homotopy. The test can be made over any
+diagram admitting the identity as a retract in the homotopy category. Naturality of
+the component presheaf reduces this to the identity. Lifting a path in the Kan complex
+of partial sections then gives a strict lift.
+
+## References
+
+* J. Lurie, _Higher Topos Theory_, §§2.1.1–2.1.3.
 -/
 
 public section
@@ -36,27 +50,6 @@ namespace SSet.fiber
 variable {E F S T : SSet.{u}} {p : E ⟶ S} {q : F ⟶ T} {x y z : S _⦋0⦌}
 
 variable {g : E ⟶ F} {f : S ⟶ T}
-
-/-- The induced morphism of fibres in a commutative square of simplicial sets. -/
-noncomputable def mapOfCommSq (sq : CommSq g p q f) (x : S _⦋0⦌) :
-    (fiber p x : SSet) ⟶ fiber q (f.app _ x) :=
-  fiber.lift ((fiber p x).ι ≫ g) q (f.app _ x) (by
-    rw [Category.assoc, sq.w, fiber.ι_comp_assoc, const_comp])
-
-@[reassoc (attr := simp)]
-lemma mapOfCommSq_ι (sq : CommSq g p q f) (x : S _⦋0⦌) :
-    mapOfCommSq sq x ≫ (fiber q (f.app _ x)).ι = (fiber p x).ι ≫ g :=
-  fiber.lift_ι _ _ _ _
-
-lemma mapOfCommSq_apply (sq : CommSq g p q f) {n : SimplexCategoryᵒᵖ}
-    (a : (fiber p x : SSet).obj n) :
-    ((mapOfCommSq sq x).app _ a).val = g.app _ a.val :=
-  congrArg (fun t ↦ t.app _ a) (mapOfCommSq_ι sq x)
-
-/-- For a pullback square the fibre map is the canonical comparison isomorphism. -/
-lemma mapOfCommSq_eq_isoOfIsPullback_hom (sq : IsPullback g p q f) (x : S _⦋0⦌) :
-    mapOfCommSq sq.toCommSq x = (isoOfIsPullback sq x).hom := by
-  rw [← cancel_mono (fiber q (f.app _ x)).ι, mapOfCommSq_ι, isoOfIsPullback_hom_ι]
 
 /-- A lift ending at a given point of the target fibre starts in the source fibre. -/
 lemma exists_lift_edge (p : E ⟶ S) [HasLiftingProperty Λ[1, 1].ι p]
@@ -209,94 +202,143 @@ lemma π₀PresheafMap_app_mk (sq : CommSq g p q f) (x : S _⦋0⦌) :
     (π₀PresheafMap sq).app (op (HomotopyCategory.mk x)) =
       TypeCat.ofHom (mapπ₀ (mapOfCommSq sq x)) := (rfl)
 
-omit [HasLiftingProperty Λ[1, 1].ι p] [HasLiftingProperty Λ[2, 2].ι p] in
-/-- Taking the presheaf of fibre components commutes with pullback. -/
-lemma isIso_π₀PresheafMap_of_isPullback (sq : IsPullback g p q f) :
-    letI := sq.hasLiftingProperty Λ[1, 1].ι
-    letI := sq.hasLiftingProperty Λ[2, 2].ι
-    IsIso (π₀PresheafMap sq.toCommSq) := by
-  have := sq.hasLiftingProperty Λ[1, 1].ι
-  have := sq.hasLiftingProperty Λ[2, 2].ι
-  refine @NatIso.isIso_of_isIso_app _ _ _ _ _ _ _ ?_
-  intro X
-  obtain ⟨X⟩ := X
-  cases X with
-  | mk x =>
-    rw [π₀PresheafMap_app_mk, mapOfCommSq_eq_isoOfIsPullback_hom sq]
-    exact inferInstanceAs (IsIso (π₀Functor.mapIso (isoOfIsPullback sq x)).hom)
-
 end SSet.fiber
+
+namespace SSet.ihomOver
+
+open MonoidalClosed
+
+variable {E S K L : SSet.{u}} (p : E ⟶ S) (i : L ⟶ K)
+
+private lemma preSquare :
+    CommSq ((MonoidalClosed.pre i).app E) ((ihom K).map p) ((ihom L).map p)
+      ((MonoidalClosed.pre i).app S) :=
+  ⟨((MonoidalClosed.pre i).naturality p).symm⟩
+
+private lemma surjective_mapOfCommSq_iff {X Y B C : SSet.{u}} {a : X ⟶ Y} {b : B ⟶ C}
+    {q : X ⟶ B} {r : Y ⟶ C} (sq : CommSq a q r b) {x : B _⦋0⦌} {y : C _⦋0⦌}
+    (hy : b.app _ x = y) (g : (fiber q x : SSet) ⟶ fiber r y)
+    (hg : g ≫ (fiber r y).ι = (fiber q x).ι ≫ a) :
+    Function.Surjective (mapπ₀ (fiber.mapOfCommSq sq x)) ↔ Function.Surjective (mapπ₀ g) := by
+  subst y
+  have : g = fiber.mapOfCommSq sq x := by
+    rw [← cancel_mono (fiber r _).ι, hg, fiber.mapOfCommSq_ι]
+  rw [this]
+
+variable [RightFibration p]
+
+local instance hornOne (X : SSet.{u}) :
+    HasLiftingProperty Λ[1, 1].ι ((ihom X).map p) :=
+  (rightFibration_iff_hasLiftingProperty _).1 inferInstance (1 : Fin 2) (by decide)
+
+local instance hornTwo (X : SSet.{u}) :
+    HasLiftingProperty Λ[2, 2].ι ((ihom X).map p) :=
+  (rightFibration_iff_hasLiftingProperty _).1 inferInstance (2 : Fin 3) (by decide)
+
+private lemma epi_app_pre_iff (f : K ⟶ S) :
+    Epi ((fiber.π₀PresheafMap (preSquare p i)).app
+      (op (HomotopyCategory.mk ((ihomObj₀Equiv K S).symm f)))) ↔
+      Function.Surjective (mapπ₀ (pre (p := p) (f := f) i)) := by
+  refine (ofHom_epi_iff_surjective (mapπ₀ (fiber.mapOfCommSq (preSquare p i)
+    ((ihomObj₀Equiv K S).symm f)))).trans ?_
+  exact surjective_mapOfCommSq_iff (preSquare p i) (pre_app_app_ihomObj₀Equiv_symm i f)
+    (pre (p := p) (f := f) i) (pre_ι i)
+
+/-- If a diagram is a retract of another in the homotopy category of the diagram space,
+extension of partial lifts up to homotopy descends from the larger diagram. -/
+theorem surjective_mapπ₀_pre_of_retract {f g : K ⟶ S}
+    (e : HomotopyCategory.mk ((ihomObj₀Equiv K S).symm f) ⟶
+      HomotopyCategory.mk ((ihomObj₀Equiv K S).symm g)) [IsSplitMono e]
+    (h : Function.Surjective (mapπ₀ (pre (p := p) (f := g) i))) :
+    Function.Surjective (mapπ₀ (pre (p := p) (f := f) i)) := by
+  rw [← epi_app_pre_iff] at h ⊢
+  let α := fiber.π₀PresheafMap (preSquare p i)
+  refine @epi_of_epi _ _ _ _ _ ((fiber.π₀Presheaf ((ihom K).map p)).map e.op) _ ?_
+  rw [α.naturality e.op]
+  infer_instance
+
+end SSet.ihomOver
 
 namespace SSet
 
-/-- The full subcategory of simplicial sets over `S` spanned by the right fibrations. -/
-abbrev RightFibrations (S : SSet.{u}) :=
-  ObjectProperty.FullSubcategory (fun X : Over S ↦ RightFibration X.hom)
+/-- A right anodyne extension allows every partial lift to be extended, hence also
+every component of partial lifts. The base diagram is arbitrary. -/
+lemma rightAnodyneExtensions.surjective_mapπ₀_pre {X Y E S : SSet.{u}} {i : X ⟶ Y}
+    (hi : rightAnodyneExtensions i) (p : E ⟶ S) [RightFibration p] (f : Y ⟶ S) :
+    Function.Surjective (mapπ₀ (ihomOver.pre (p := p) (f := f) i)) := by
+  intro c
+  obtain ⟨a, rfl⟩ := π₀.mk_surjective c
+  have := hi.hasLiftingProperty p
+  let sq : CommSq (ihomOver.obj₀Equiv a).val i p f := ⟨(ihomOver.obj₀Equiv a).property⟩
+  refine ⟨π₀.mk (ihomOver.obj₀Equiv.symm ⟨sq.lift, sq.fac_right⟩), ?_⟩
+  rw [mapπ₀_mk]
+  apply congrArg π₀.mk
+  apply ihomOver.obj₀Equiv.injective
+  apply Subtype.ext
+  rw [ihomOver.obj₀Equiv_pre_app_coe, Equiv.apply_symm_apply]
+  exact sq.fac_left
 
-namespace RightFibrations
+end SSet
 
-variable {S : SSet.{u}} {X Y : RightFibrations S}
+open MonoidalClosed Limits
+namespace SSet
 
-instance rightFibration_hom (X : RightFibrations S) : RightFibration X.obj.hom := X.property
+variable {X Y E : SSet.{u}} (i : X ⟶ Y) [Mono i]
 
-instance hasLiftingProperty_horn₁₁ (X : RightFibrations S) :
-    HasLiftingProperty Λ[1, 1].ι X.obj.hom :=
-  (rightFibration_iff_hasLiftingProperty _).1 X.property (1 : Fin 2) (by decide)
+/-- If every partial section extends up to homotopy, each extends strictly. -/
+lemma exists_section_of_surjective_mapπ₀_pre (p : E ⟶ Y) [RightFibration p]
+    (h : Function.Surjective (mapπ₀ (ihomOver.pre (p := p) (f := 𝟙 Y) i)))
+    (g : X ⟶ E) (hg : g ≫ p = i) :
+    ∃ l : Y ⟶ E, i ≫ l = g ∧ l ≫ p = 𝟙 Y := by
+  let r := ihomOver.pre (p := p) (f := 𝟙 Y) i
+  have : RightFibration r :=
+    ⟨rightFibrations.of_isPullback (ihomOver.isPullback_pre (.ofHasPullback internalHom i p))
+      (rightFibration_pullbackObjObjπ _).mem⟩
+  have : KanComplex (ihomOver p (i ≫ 𝟙 Y) : SSet) :=
+    fiber.kanComplex_of_rightFibration ((ihom X).map p) _
+  let a := (ihomOver.obj₀Equiv (p := p) (f := i ≫ 𝟙 Y)).symm
+    ⟨g, hg.trans (Category.comp_id _).symm⟩
+  obtain ⟨b⟩ := nonempty_fiber_of_surjective_mapπ₀ r h a
+  refine ⟨(ihomOver.obj₀Equiv b.val).val, ?_, (ihomOver.obj₀Equiv b.val).property⟩
+  rw [← ihomOver.obj₀Equiv_pre_app_coe, fiber.app_coe_obj₀ r b]
+  exact congrArg Subtype.val (ihomOver.obj₀Equiv.apply_symm_apply _)
 
-instance hasLiftingProperty_horn₂₂ (X : RightFibrations S) :
-    HasLiftingProperty Λ[2, 2].ι X.obj.hom :=
-  (rightFibration_iff_hasLiftingProperty _).1 X.property (2 : Fin 3) (by decide)
+/-- A monomorphism is right anodyne if partial sections of all right fibrations
+over the codomain extend up to homotopy. -/
+theorem rightAnodyneExtensions_of_surjective_mapπ₀_pre
+    (h : ∀ {E : SSet.{u}} (p : E ⟶ Y) [RightFibration p],
+      Function.Surjective (mapπ₀ (ihomOver.pre (p := p) (f := 𝟙 Y) i))) :
+    rightAnodyneExtensions i := by
+  rw [rightAnodyneExtensions_eq_llp]
+  intro E S p hp
+  have : RightFibration p := ⟨hp⟩
+  refine ⟨fun {g f} sq ↦ ?_⟩
+  have : RightFibration (pullback.snd p f) := .of_isPullback (IsPullback.of_hasPullback p f)
+  obtain ⟨l, hl, hl'⟩ := exists_section_of_surjective_mapπ₀_pre i _ (h (pullback.snd p f))
+    (pullback.lift g i sq.w) (pullback.lift_snd _ _ _)
+  refine ⟨⟨⟨l ≫ pullback.fst p f, ?_, ?_⟩⟩⟩
+  · rw [← Category.assoc, hl, pullback.lift_fst]
+  · rw [Category.assoc, pullback.condition, ← Category.assoc, hl', Category.id_comp]
 
-/-- A morphism of right fibrations acts on components fibre by fibre. -/
-noncomputable def mapπ₀Presheaf (g : X ⟶ Y) :
-    fiber.π₀Presheaf X.obj.hom ⟶ fiber.π₀Presheaf Y.obj.hom where
-  app x := TypeCat.ofHom
-    (mapπ₀ (fiber.map g.hom.left g.hom.w (HomotopyCategory.objEquiv x.unop)))
-  naturality x y e := by
-    have sq : CommSq g.hom.left X.obj.hom Y.obj.hom (𝟙 S) :=
-      ⟨g.hom.w.trans (Category.comp_id _).symm⟩
-    have h := fiber.π₀Presheaf_naturality sq e.unop
-    have hi : mapHomotopyCategory (𝟙 S) = 𝟭 _ := congrArg Cat.Hom.toFunctor (hoFunctor.map_id S)
-    have hm (s : S _⦋0⦌) : fiber.mapOfCommSq sq s = fiber.map g.hom.left g.hom.w s := by
-      rw [← cancel_mono (fiber Y.obj.hom s).ι, fiber.map_ι]
-      exact fiber.mapOfCommSq_ι sq s
-    have he : (mapHomotopyCategory (𝟙 S)).map e.unop = e.unop :=
-      eq_of_heq (Functor.hcongr_hom hi e.unop)
-    rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, he, hm, hm] at h
-    exact h
+end SSet
 
-@[simp]
-lemma mapπ₀Presheaf_app_mk (g : X ⟶ Y) (x : S _⦋0⦌) :
-    (mapπ₀Presheaf g).app (op (HomotopyCategory.mk x)) =
-      TypeCat.ofHom (mapπ₀ (fiber.map g.hom.left g.hom.w x)) := (rfl)
+namespace SSet
 
-/-- The functor from right fibrations on `S` to presheaves on the homotopy category of
-`S`, taking components of the fibres. -/
-@[expose, simps obj map]
-noncomputable def π₀PresheafFunctor (S : SSet.{u}) :
-    RightFibrations S ⥤ S.HomotopyCategoryᵒᵖ ⥤ Type u where
-  obj X := fiber.π₀Presheaf X.obj.hom
-  map g := mapπ₀Presheaf g
-  map_id X := by
-    ext x a
-    obtain ⟨x⟩ := x
-    cases x with
-    | mk x =>
-      rw [mapπ₀Presheaf_app_mk]
-      change mapπ₀ (fiber.map (𝟙 _) (Category.id_comp X.obj.hom) x) a = a
-      rw [fiber.map_id]
-      exact mapπ₀_id_apply a
-  map_comp g h := by
-    ext x a
-    obtain ⟨x⟩ := x
-    cases x with
-    | mk x =>
-      rw [NatTrans.comp_app, mapπ₀Presheaf_app_mk, mapπ₀Presheaf_app_mk, mapπ₀Presheaf_app_mk]
-      change mapπ₀ (fiber.map (g.hom.left ≫ h.hom.left) _ x) a =
-        mapπ₀ (fiber.map h.hom.left h.hom.w x) (mapπ₀ (fiber.map g.hom.left g.hom.w x) a)
-      rw [fiber.map_comp _ g.hom.w _ h.hom.w]
-      exact mapπ₀_comp_apply _ _ a
-
-end RightFibrations
+/-- A monomorphism is right anodyne precisely when partial lifts extend on components
+against every right fibration over the codomain. One can test over any endomorphism
+of which the identity diagram is a retract in the homotopy category. In particular,
+one can use any diagram naturally equivalent to the identity. -/
+theorem rightAnodyneExtensions_iff_surjective_mapπ₀_pre {X Y : SSet.{u}} (i : X ⟶ Y)
+    [Mono i] {g : Y ⟶ Y}
+    (e : HomotopyCategory.mk ((ihomObj₀Equiv Y Y).symm (𝟙 Y)) ⟶
+      HomotopyCategory.mk ((ihomObj₀Equiv Y Y).symm g)) [he : IsSplitMono e] :
+    rightAnodyneExtensions i ↔ ∀ {E : SSet.{u}} (p : E ⟶ Y) [RightFibration p],
+      Function.Surjective (mapπ₀ (ihomOver.pre (p := p) (f := g) i)) := by
+  constructor
+  · exact fun hi _ p _ ↦ hi.surjective_mapπ₀_pre p g
+  · intro h
+    apply rightAnodyneExtensions_of_surjective_mapπ₀_pre i
+    intro E p hp
+    exact @ihomOver.surjective_mapπ₀_pre_of_retract E Y Y X p i hp (𝟙 Y) g e he (h p)
 
 end SSet
