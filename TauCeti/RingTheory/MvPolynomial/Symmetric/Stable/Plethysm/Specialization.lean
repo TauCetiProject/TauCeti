@@ -73,6 +73,7 @@ theorem specialization_plethysm (d : ℕ) (g f : SymmetricFunction ℤ) :
 variables is `f[P]`, where `P = ∑ cₛ [xˢ]` is the specialization `∑ cₛ xˢ` of `g`, read in the
 monoid algebra of the monomials in `x₀, …, x_(d-1)`. -/
 theorem toMultiplicative_specialization_plethysm (d : ℕ) (g f : SymmetricFunction ℤ) :
+    -- `MvPolynomial (Fin d) ℤ` is defined as `AddMonoidAlgebra ℤ (Fin d →₀ ℕ)`
     AddMonoidAlgebra.toMultiplicative ℤ (Fin d →₀ ℕ)
         (specialization ℤ d (plethysm ℤ symmetricFunction g f)) =
       plethysmMonoidAlgebra ℤ

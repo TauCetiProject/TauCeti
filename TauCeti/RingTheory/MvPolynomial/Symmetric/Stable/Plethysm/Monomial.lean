@@ -182,9 +182,12 @@ theorem plethysmMonoidAlgebra_sum_of {d : ℕ} (l : Fin d → N) :
 monomials. -/
 theorem toMultiplicative_plethysm_mvPolynomial {σ : Type*} (p : MvPolynomial σ ℤ)
     (f : SymmetricFunction ℤ) :
+    -- `MvPolynomial σ ℤ` is defined as `AddMonoidAlgebra ℤ (σ →₀ ℕ)`, so `toMultiplicative`
+    -- applies to `p` directly
     AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) (plethysm ℤ (mvPolynomial σ) p f) =
       plethysmMonoidAlgebra ℤ (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) p) f := by
-  -- `toMultiplicative` sends the monomial `xˢ` to the line element `[s]`
+  -- `toMultiplicative` sends the monomial `xˢ` to the line element `[s]`; the cast to a ring hom
+  -- on `MvPolynomial σ ℤ` and the rewrite by `single_eq_monomial` use the same unfolding
   have h := (mvPolynomialHom (Λ := lineMonomial (Multiplicative (σ →₀ ℕ)))
     (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) : MvPolynomial σ ℤ →+* _) fun s => by
       simpa [← MvPolynomial.single_eq_monomial, of_apply] using
