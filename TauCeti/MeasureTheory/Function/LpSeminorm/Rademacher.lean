@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
@@ -111,15 +112,21 @@ theorem rademacherELpNorm_add_le (d' : ι → Ω → E) (hp : 1 ≤ p) :
       (g := fun ω ↦ ∑ i, ε i • d' i ω) hp
 
 /-- A common scalar factors out of the randomized seminorm by its extended norm. -/
-theorem rademacherELpNorm_const_smul {𝕜 F : Type*} [NormedAddCommGroup F]
+theorem rademacherELpNorm_const_smul {𝕜 F : Type*} [SeminormedAddCommGroup F]
     [NormedDivisionRing 𝕜] [Module 𝕜 F] [NormSMulClass 𝕜 F] (f : ι → Ω → F) (c : 𝕜) :
     rademacherELpNorm (fun i ω ↦ c • f i ω) p μ = ‖c‖ₑ * rademacherELpNorm f p μ := by
   have h (ε : ι → ℤˣ) : (fun ω ↦ ∑ i, ε i • (c • f i ω)) =
       c • (fun ω ↦ ∑ i, ε i • f i ω) := by
     ext ω
     simp [Finset.smul_sum, smul_comm (ε _) c]
+  have hnorm (g : Ω → F) : eLpNorm (c • g) p μ = ‖c‖ₑ * eLpNorm g p μ := by
+    obtain rfl | hc := eq_or_ne c 0
+    · simp
+    refine le_antisymm eLpNorm_const_smul_le' <| ENNReal.mul_le_of_le_div' ?_
+    simpa [eNorm_inv, hc, ENNReal.div_eq_inv_mul]
+      using (eLpNorm_const_smul_le' (c := c⁻¹) (f := c • g) (p := p) (μ := μ))
   rw [rademacherELpNorm_def, rademacherELpNorm_def]
-  simp_rw [h, eLpNorm_const_smul]
+  simp_rw [h, hnorm]
   exact eLpNorm_const_mul_ennreal StronglyMeasurable.of_discrete.aestronglyMeasurable
 
 /-- Almost-everywhere equality of every summand preserves the randomized seminorm. -/
@@ -182,10 +189,8 @@ theorem rademacherELpNorm_fin_cons_zero {n : ℕ} (d : Fin n → Ω → E) :
   have htail : MeasurePreserving (Fin.tail : (Fin (n + 1) → ℤˣ) → (Fin n → ℤˣ))
       (uniformOn Set.univ) (uniformOn Set.univ) := by
     rw [Probability.uniformOn_univ_pi, Probability.uniformOn_univ_pi]
-    simpa [Function.comp_def, MeasurableEquiv.piFinSuccAbove] using
-      (measurePreserving_snd (μ := uniformOn (Set.univ : Set ℤˣ))).comp
-        (measurePreserving_piFinSuccAbove
-          (fun _ : Fin (n + 1) ↦ uniformOn (Set.univ : Set ℤˣ)) 0)
+    exact measurePreserving_pi_comp_embedding
+      (fun _ : Fin (n + 1) ↦ uniformOn (Set.univ : Set ℤˣ)) (Fin.succEmb n)
   simpa only [rademacherELpNorm_def, Function.comp_def, Fin.sum_univ_succ,
     Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, smul_zero, zero_add, Fin.tail] using
     (eLpNorm_comp_measurePreserving
@@ -195,7 +200,7 @@ theorem rademacherELpNorm_fin_cons_zero {n : ℕ} (d : Fin n → Ω → E) :
 
 /-- Suppressing the first member of a finite family decreases its randomized seminorm
 for `1 ≤ p`, without any integrability or finiteness assumption on the underlying measure. -/
-theorem rademacherELpNorm_le_fin_cons {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem rademacherELpNorm_le_fin_cons {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
     {n : ℕ} (d : Fin n → Ω → F) (x : Ω → F) (hp : 1 ≤ p) :
     rademacherELpNorm d p μ ≤ rademacherELpNorm (Fin.cons x d) p μ := by
   let u : Fin (n + 1) → Ω → F := Fin.cons x d

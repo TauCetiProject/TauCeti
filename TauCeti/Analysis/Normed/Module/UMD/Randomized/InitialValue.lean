@@ -81,7 +81,7 @@ theorem cubeRandomBound_iff_with_initial_value : CubeRandomBound E upper p C ↔
 /-- The upper randomized bound controls randomization of the differences by the terminal
 norm of a path with arbitrary initial value. Suppressing the initial term costs no factor. -/
 theorem CubeRandomBound.rademacherELpNorm_le_with_initial_value
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
     (h : CubeRandomBound F true p C) (hp : 1 ≤ p)
     (n : ℕ) (x : F) (v : (k : ℕ) → (Fin k → Bool) → F) :
     rademacherELpNorm
