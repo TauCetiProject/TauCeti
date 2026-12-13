@@ -507,9 +507,8 @@ bijective. -/
 theorem extClass_postcomp_bijective_of_injective [Injective S.X₂] (P : C) {n m : ℕ}
     (h : n + 1 + 1 = m) : Function.Bijective (hS.extClass.postcomp P h) := by
   subst h
-  exact hS.extClass_postcomp_bijective P rfl
-    ⟨fun _ _ ↦ (Ext.eq_zero_of_injective _).trans (Ext.eq_zero_of_injective _).symm⟩
-    ⟨fun _ _ ↦ (Ext.eq_zero_of_injective _).trans (Ext.eq_zero_of_injective _).symm⟩
+  exact hS.extClass_postcomp_bijective P rfl (Ext.subsingleton_of_injective P S.X₂ n)
+    (Ext.subsingleton_of_injective P S.X₂ (n + 1))
 
 /-- **Degree-one classes into the kernel of an injective copresentation.** If
 `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and `S.X₂` is injective, every class of

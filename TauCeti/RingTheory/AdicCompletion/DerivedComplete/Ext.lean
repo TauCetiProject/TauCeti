@@ -82,13 +82,8 @@ theorem isDerivedComplete_of_isIso [HasLimitsOfShape (Discrete ℕ) C]
       e ∘ TauCeti.extAddEquivOfIso (Iso.refl P) (asIso T) n := by
     ext x j
     apply (toExt ρ).injective
-    rw [Function.comp_apply, Function.comp_apply]
-    -- The `j`-th coordinate of `x ∘ T` is `x ∘ (T ≫ πⱼ)`, and `T ≫ πⱼ = πⱼ - πⱼ₊₁ ≫ ρ(f)`.
-    rw [he, TauCeti.extAddEquivOfIso_apply, Iso.refl_inv, mk₀_id_comp, asIso_hom,
-      comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, hT, mk₀_sub, comp_sub]
-    -- The `j`-th term of the telescope of `e x` is `x ∘ πⱼ - (x ∘ πⱼ₊₁) ∘ ρ(f)`.
-    rw [telescope_apply, map_sub, toExt_smul, he x j, he x (j + 1),
-      comp_assoc_of_second_deg_zero, mk₀_comp_mk₀]
+    -- Both coordinates are `x ∘ πⱼ - x ∘ (πⱼ₊₁ ≫ ρ(f))`: on the right, `T ≫ πⱼ = πⱼ - πⱼ₊₁ ≫ ρ(f)`.
+    simp [he, hT, telescope_apply, mk₀_comp_mk₀]
   exact (Function.Bijective.of_comp_iff _ e.bijective).1
     (hsq ▸ e.bijective.comp (AddEquiv.bijective _))
 

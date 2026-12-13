@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 public import TauCeti.Algebra.Homology.Ext.Basic
-import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 
 /-!
 # Ext into a product
@@ -119,15 +118,17 @@ private noncomputable abbrev copresentations (Y : J → C) : ShortComplex (Discr
       fun i ↦ cokernel.π (Injective.ι (Y i.as))) (by ext; simp)
 
 omit [HasExt C] in
+/-- At each index, the family of copresentations is the chosen copresentation of the member. -/
+private lemma copresentations_map_evaluation (Y : J → C) (i : Discrete J) :
+    (copresentations Y).map ((evaluation _ C).obj i) =
+      TauCeti.injectiveCokernelSequence (Y i.as) :=
+  rfl
+
+omit [HasExt C] in
 /-- The family of copresentations is short exact, since it is so at every index. -/
-private lemma copresentations_shortExact (Y : J → C) : (copresentations Y).ShortExact := by
-  have (i : Discrete J) : Mono ((copresentations Y).f.app i) := by dsimp; infer_instance
-  have (i : Discrete J) : Epi ((copresentations Y).g.app i) := by dsimp; infer_instance
-  have : Mono (copresentations Y).f := NatTrans.mono_of_mono_app _
-  have : Epi (copresentations Y).g := NatTrans.epi_of_epi_app _
-  exact ShortComplex.ShortExact.mk' ((ShortComplex.exact_iff_evaluation _).2
-    fun i ↦ (TauCeti.injectiveCokernelSequence_shortExact (Y i.as)).exact) inferInstance
-    inferInstance
+private lemma copresentations_shortExact (Y : J → C) : (copresentations Y).ShortExact :=
+  ShortComplex.shortExact_of_forall_evaluation _ fun i ↦
+    copresentations_map_evaluation Y i ▸ TauCeti.injectiveCokernelSequence_shortExact (Y i.as)
 
 variable [HasLimitsOfShape (Discrete J) C] [HasExactLimitsOfShape (Discrete J) C]
 
@@ -177,7 +178,8 @@ private lemma bijective_project_one (X : C) (Y : J → C) :
   have hproj (a : X ⟶ (piCopresentation Y).X₃) (i : J) :
       project X (Fan.mk (∏ᶜ Y) (Pi.π Y)) 1 ((mk₀ a).comp hT.extClass (zero_add 1)) i =
         (mk₀ (a ≫ Pi.π _ i)).comp (hS i).extClass (zero_add 1) := by
-    rw [project_mk_apply, comp_assoc_of_third_deg_zero, extClass_comp_mk₀_π, mk₀_comp_mk₀_assoc]
+    simp only [project_mk_apply]
+    simp [extClass_comp_mk₀_π]
   refine ⟨(injective_iff_map_eq_zero _).2 fun e he ↦ ?_, fun e ↦ ?_⟩
   · obtain ⟨a, rfl⟩ := hT.exists_mk₀_comp_extClass_eq e
     -- Every component of `a` lifts to `Iᵢ`, so `a` lifts to `∏ Iᵢ`.
@@ -201,9 +203,8 @@ private lemma bijective_project_add_two (X : C) (Y : J → C) (n : ℕ)
       (fun e i ↦ (hS i).extClass.postcomp X rfl (e i)) ∘
         project X (Fan.mk _ (Pi.π fun i ↦ cokernel (Injective.ι (Y i)))) (n + 1) := by
     ext e i
-    simp only [Function.comp_apply, project_mk_apply, AddMonoidHom.flip_apply,
-      bilinearComp_apply_apply]
-    rw [comp_assoc_of_third_deg_zero, extClass_comp_mk₀_π, ← comp_assoc_of_second_deg_zero]
+    simp only [Function.comp_apply, project_mk_apply]
+    simp [extClass_comp_mk₀_π]
   have h₂ : Function.Bijective fun (e : ∀ i, Ext.{w} X (cokernel (Injective.ι (Y i))) (n + 1)) i ↦
       (hS i).extClass.postcomp X rfl (e i) :=
     Function.Bijective.piMap fun i ↦ (hS i).extClass_postcomp_bijective_of_injective X rfl
