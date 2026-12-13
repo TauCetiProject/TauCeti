@@ -247,13 +247,6 @@ parameters, so in this section the neck lengths `L μ` depend continuously on th
 variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {Λ : Type*} [TopologicalSpace Λ]
   {u : Λ → ℝ × ℝ → X} {L : Λ → ℝ}
 
-/-- The radius of the circle of the end `q` at a height depending continuously on the member
-depends continuously on the member. -/
-private theorem continuous_endRadius_comp {f : Λ → ℝ} (hf : Continuous f) :
-    Continuous fun μ ↦ q.endRadius (f μ) := by
-  simp only [endRadius_def]
-  fun_prop
-
 /-- The real charts of the clamped plumbing maps of the inserted halves, for neck lengths `L μ`
 depending continuously on the member, are continuous jointly in the member and the point. -/
 private theorem continuous_realChart_radialClamp_plumbingMap_family (q : Puncture)
@@ -267,8 +260,8 @@ private theorem continuous_realChart_radialClamp_plumbingMap_family (q : Punctur
   -- continuous in them.
   have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
       q.endRadius (L z.1 / 2 + 1), q.plumbingMap (L z.1) (Complex.equivRealProdCLM.symm z.2)) :=
-    (continuous_endRadius_comp ((hLc.comp continuous_fst).div_const 2)).prodMk
-      ((continuous_endRadius_comp (((hLc.comp continuous_fst).div_const 2).add
+    (q.continuous_endRadius.comp ((hLc.comp continuous_fst).div_const 2)).prodMk
+      ((q.continuous_endRadius.comp (((hLc.comp continuous_fst).div_const 2).add
         continuous_const)).prodMk ((q.continuous_uncurry_plumbingMap).comp
           ((hLc.comp continuous_fst).prodMk
             (Complex.equivRealProdCLM.symm.continuous.comp continuous_snd))))
@@ -382,45 +375,6 @@ theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ in
   rw [plumbedPlaneCap_def, PSSPlane.rawCap_def]
   exact hE μ
 
-/-- The radial clamps of the receiving halves, for neck lengths `L μ` depending continuously on
-the member, are continuous jointly in the member and the point of the pair of pants. -/
-private theorem continuousOn_realChart_radialClamp_receiving_family (q : Puncture)
-    (hLc : Continuous L) :
-    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ realChart (radialClamp q.endCenter
-      (q.endRadius (L z.1 / 2)) (q.endRadius (L z.1 / 2 - 1))) z.2)
-      (univ ×ˢ thricePuncturedSphereReal) := by
-  refine fun z hz ↦ ContinuousAt.continuousWithinAt ?_
-  simp only [realChart_apply]
-  have hab := (q.endRadius_lt_endRadius_iff (x := L z.1 / 2) (y := L z.1 / 2 - 1)).2 (by linarith)
-  have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
-      q.endRadius (L z.1 / 2 - 1), Complex.equivRealProdCLM.symm z.2) :=
-    (continuous_endRadius_comp ((hLc.comp continuous_fst).div_const 2)).prodMk
-      ((continuous_endRadius_comp (((hLc.comp continuous_fst).div_const 2).sub
-        continuous_const)).prodMk (Complex.equivRealProdCLM.symm.continuous.comp continuous_snd))
-  -- Off the center `c_q`, which is not a point of the pair of pants, the clamp is jointly
-  -- continuous in its radii and the point.
-  exact Complex.equivRealProdCLM.continuous.continuousAt.comp
-    ((continuousAt_radialClamp_of_ne hab.ne
-      (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.2) q)).comp_of_eq
-        hp.continuousAt rfl)
-
-/-- **The receiving halves of a continuous family of maps** of the capped cylinder `ℂ ∖ {c_r}`,
-for neck lengths `L μ > 2` depending continuously on the member, form a continuous family of maps
-of the pair of pants. -/
-private theorem continuousOn_plumbedReceivingMap_neck_family (hq : q ≠ inf) (hLc : Continuous L)
-    (hL : ∀ μ, 2 < L μ) (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
-      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter})) :
-    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q (L z.1) (u z.1) z.2)
-      (univ ×ˢ thricePuncturedSphereReal) := by
-  refine (hU.comp (continuousOn_fst.prodMk (continuousOn_realChart_radialClamp_receiving_family q
-    hLc)) fun z hz ↦ ⟨mem_univ _, ?_⟩).congr fun z _ ↦ plumbedReceivingMap_apply _ _ _ _
-  -- The clamp keeps the points of the pair of pants in the plumbed sphere, away from `c_r`.
-  rw [Set.mem_ofPred_eq, equivRealProdCLM_symm_realChart]
-  exact Puncture.ne_endCenter (radialClamp_mem_plumbedSphere (L := L z.1) hq
-    ((q.endRadius_le_endRadius_iff).2 (by linarith [hL z.1]))
-    ((q.endRadius_lt_endRadius_iff).2 (by linarith)) (endRadius_lt_half hq (by linarith [hL z.1]))
-    (mem_thricePuncturedSphereReal_iff.1 hz.2)).1 r
-
 /-- **The receiving halves of a continuous family along the end `q`** converge to the neck loops,
 locally uniformly in the member, for neck lengths depending continuously on the member. -/
 private theorem tendsto_plumbedReceivingMap_endChart_self_neck_family (hq : q ≠ inf)
@@ -436,32 +390,6 @@ private theorem tendsto_plumbedReceivingMap_endChart_self_neck_family (hq : q �
     (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
   filter_upwards [eventually_half_add_le hLc μ 0] with z hz
   exact (plumbedReceivingMap_endChart_of_le (u := u z.1) (by linarith) z.2.2).symm
-
-omit [TopologicalSpace Λ] in
-/-- **The receiving halves of a family along another input end**, for neck lengths `L μ > 2`: if
-the loops of the maps `u μ` along the input end `r ≠ q` converge to `a` along a filter `l` of
-members, so do those of their receiving halves. -/
-private theorem tendsto_plumbedReceivingMap_endChart_of_ne_neck_family (hq : q ≠ inf)
-    (hL : ∀ μ, 2 < L μ) {p : Puncture} (hp : p ≠ inf) (hpq : p ≠ q) {l : Filter Λ} {t : ℝ} {a : X}
-    (h : Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart p z.2)) (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a)) :
-    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q (L z.1) (u z.1) (endChart p z.2))
-      (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a) := by
-  refine h.congr' ?_
-  filter_upwards [((eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
-  exact (plumbedReceivingMap_endChart_of_ne hq (hL z.1) hp hpq hz).symm
-
-omit [TopologicalSpace Λ] in
-/-- **The receiving halves of a family along the output end**, for neck lengths `L μ ≥ 2`: if the
-loops of the maps `u μ` along the output end converge to `a` along a filter `l` of members, so do
-those of their receiving halves. -/
-private theorem tendsto_plumbedReceivingMap_endChart_inf_neck_family (hL : ∀ μ, 2 ≤ L μ)
-    {l : Filter Λ} {t : ℝ} {a : X}
-    (h : Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart inf z.2)) (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a)) :
-    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q (L z.1) (u z.1) (endChart inf z.2))
-      (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a) := by
-  refine h.congr' ?_
-  filter_upwards [((eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
-  exact (plumbedReceivingMap_endChart_inf (le_min hz (by linarith [hL z.1]))).symm
 
 end PlaneFamily
 
@@ -765,7 +693,8 @@ theorem glue_plumbedPlaneHomLeft_eq_of_continuous {u : I → ℝ × ℝ → X} {
   have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   -- The family of receiving halves, cut at the moving middle circles of the necks.
-  have hR := continuousOn_plumbedReceivingMap_neck_family hq hLc hL₂ hU
+  have hR := continuousOn_plumbedReceivingMap_family
+    (hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩) hLc hq hL₂
   have hSμ (μ : I) := continuousOn_plumbedSphere zero (L μ) (hu μ)
   have hRμ (μ : I) := continuousOn_plumbedReceivingMap (hSμ μ) hq (hL₂ μ)
   rw [glue_plumbedPlaneHomLeft_eq_transportAlong, glue_plumbedPlaneHomLeft_eq_transportAlong]
@@ -783,9 +712,9 @@ theorem glue_plumbedPlaneHomLeft_eq_of_continuous {u : I → ℝ × ℝ → X} {
     (fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (hSμ μ) hq (hL₀ μ))
     (tendsto_plumbedReceivingMap_endChart_self_neck_family hq hLc hL₀ hU hu)
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq (hL₂ μ) hr hrq (hγ₁ μ t))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_neck_family hq hL₂ hr hrq (Hγ₁ μ t))
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family hq hL₂ hr hrq (Hγ₁ μ t))
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ μ t))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_neck_family (fun μ ↦ (hL₂ μ).le)
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (fun μ ↦ (hL₂ μ).le)
       (Hγ μ t))
     eP heP (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
 
@@ -911,7 +840,8 @@ theorem glue_plumbedPlaneHomRight_eq_of_continuous {u : I → ℝ × ℝ → X} 
   have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   -- The family of receiving halves, cut at the moving middle circles of the necks.
-  have hR := continuousOn_plumbedReceivingMap_neck_family hq hLc hL₂ hU
+  have hR := continuousOn_plumbedReceivingMap_family
+    (hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩) hLc hq hL₂
   have hSμ (μ : I) := continuousOn_plumbedSphere one (L μ) (hu μ)
   have hRμ (μ : I) := continuousOn_plumbedReceivingMap (hSμ μ) hq (hL₂ μ)
   rw [glue_plumbedPlaneHomRight_eq_transportAlong, glue_plumbedPlaneHomRight_eq_transportAlong]
@@ -927,11 +857,11 @@ theorem glue_plumbedPlaneHomRight_eq_of_continuous {u : I → ℝ × ℝ → X} 
     (u := fun μ ↦ plumbedReceivingMap one (L μ) (u μ)) hR hRμ
     (γ₁.continuous.comp continuous_snd) (continuous_plumbedNeckLoop_neck_family hq hLc hL₀ hU hu)
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq (hL₂ μ) hr hrq (hγ₁ μ t))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_neck_family hq hL₂ hr hrq (Hγ₁ μ t))
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family hq hL₂ hr hrq (Hγ₁ μ t))
     (fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (hSμ μ) hq (hL₀ μ))
     (tendsto_plumbedReceivingMap_endChart_self_neck_family hq hLc hL₀ hU hu)
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ μ t))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_neck_family (fun μ ↦ (hL₂ μ).le)
+    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (fun μ ↦ (hL₂ μ).le)
       (Hγ μ t))
     (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd) eP heP
 

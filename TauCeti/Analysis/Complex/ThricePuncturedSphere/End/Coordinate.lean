@@ -322,6 +322,12 @@ theorem cylindricalEndLift_sub_endCenter_eq_exp_mul (q : Puncture) (x y t : ℝ)
 theorem endRadius_pos (q : Puncture) (x : ℝ) : 0 < q.endRadius x :=
   mul_pos (norm_pos_iff.2 q.endScale_ne_zero) (Real.exp_pos _)
 
+/-- The radius of the circle `s = x` of an end depends continuously on the height `x`. -/
+@[fun_prop]
+theorem continuous_endRadius (q : Puncture) : Continuous q.endRadius := by
+  unfold endRadius
+  fun_prop
+
 /-- The circles of an end shrink towards its center as the height grows. -/
 theorem strictAnti_endRadius (q : Puncture) : StrictAnti q.endRadius := fun _ _ h ↦
   mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 (by nlinarith [pi_pos]))

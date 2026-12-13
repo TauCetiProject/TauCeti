@@ -69,14 +69,15 @@ Plumbed four-punctured spheres are the members of the associativity family near 
 these are the classes of its plumbed members relative to caps of their orbits, split along the
 neck.
 
-For a continuous family of maps `u μ` of `Σ_L`, the receiving halves form a continuous family of
-maps of the pair of pants (`TauCeti.Floer.continuousOn_plumbedReceivingMap_family`) and the neck
-loops a continuous family of loops (`TauCeti.Floer.continuous_plumbedNeckLoop_family`). Along the
-end `q` the receiving halves converge to the moving neck loops, and along their other ends to the
-limits of the loops of `u μ`, locally uniformly in `μ`
-(`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_self_family`,
-`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_of_ne_family`,
-`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_inf_family`). These are the hypotheses under
+For a continuous family of maps `u μ` of `Σ_{L μ}`, with neck lengths `L μ` depending continuously
+on `μ`, the receiving halves form a continuous family of maps of the pair of pants
+(`TauCeti.Floer.continuousOn_plumbedReceivingMap_family`), and along their ends other than `q` they
+converge to the limits of the loops of `u μ`, locally uniformly in `μ`
+(`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_of_ne_family`,
+`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_inf_family`). For a fixed neck length the neck
+loops form a continuous family of loops (`TauCeti.Floer.continuous_plumbedNeckLoop_family`), to
+which the receiving halves converge along the end `q`
+(`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_self_family`). These are the hypotheses under
 which the classes of the members of such a family are constant.
 
 The area of the glued cap classes, which relates the class of `u` to its energy, is not treated
@@ -120,7 +121,8 @@ noncomputable section
 
 open Filter Set Topology CategoryTheory ContinuousMap AlgebraicTopology
   TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
-open TauCeti.Complex (realChart equivRealProdCLM_symm_realChart contDiffAt_realChart_of_real)
+open TauCeti.Complex (realChart realChart_apply equivRealProdCLM_symm_realChart
+  contDiffAt_realChart_of_real)
 open scoped Real unitInterval Topology.Homotopy
 
 namespace TauCeti.Floer
@@ -426,18 +428,39 @@ section Family
 variable {X : Type*} [TopologicalSpace X] {q : Puncture} {L : ℝ} {Λ : Type*} [TopologicalSpace Λ]
   {u : Λ → ℝ × ℝ → X}
 
-/-- **The receiving halves of a continuous family of maps** of the plumbed sphere form a continuous
-family of maps of the pair of pants. -/
-theorem continuousOn_plumbedReceivingMap_family
-    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
-    (hq : q ≠ inf) (hL : 2 < L) :
-    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) z.2)
+/-- The radial clamps of the receiving halves, for neck lengths `L μ` depending continuously on
+the member, are continuous jointly in the member and the point of the pair of pants. -/
+private theorem continuousOn_realChart_radialClamp_receiving_family (q : Puncture) {L : Λ → ℝ}
+    (hLc : Continuous L) :
+    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ realChart (radialClamp q.endCenter
+      (q.endRadius (L z.1 / 2)) (q.endRadius (L z.1 / 2 - 1))) z.2)
+      (univ ×ˢ thricePuncturedSphereReal) := by
+  refine fun z hz ↦ ContinuousAt.continuousWithinAt ?_
+  simp only [realChart_apply]
+  have hab := (q.endRadius_lt_endRadius_iff (x := L z.1 / 2) (y := L z.1 / 2 - 1)).2 (by linarith)
+  have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
+      q.endRadius (L z.1 / 2 - 1), Complex.equivRealProdCLM.symm z.2) := by
+    fun_prop
+  -- Off the center `c_q`, which is not a point of the pair of pants, the clamp is jointly
+  -- continuous in its radii and the point.
+  exact Complex.equivRealProdCLM.continuous.continuousAt.comp
+    ((continuousAt_radialClamp_of_ne hab.ne
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.2) q)).comp_of_eq
+        hp.continuousAt rfl)
+
+/-- **The receiving halves of a continuous family of maps** `u μ` of the plumbed spheres `Σ_{L μ}`,
+for neck lengths `L μ > 2` depending continuously on the member, form a continuous family of maps
+of the pair of pants. -/
+theorem continuousOn_plumbedReceivingMap_family {L : Λ → ℝ}
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) {z : Λ × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ q.plumbingMap (L z.1) 1})
+    (hLc : Continuous L) (hq : q ≠ inf) (hL : ∀ μ, 2 < L μ) :
+    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q (L z.1) (u z.1) z.2)
       (univ ×ˢ thricePuncturedSphereReal) :=
-  hU.comp (continuousOn_fst.prodMk ((continuousOn_realChart_radialClamp_receiving q L).comp
-      continuousOn_snd fun (z : Λ × ℝ × ℝ) (hz : z ∈ univ ×ˢ thricePuncturedSphereReal) ↦ hz.2))
-    fun _ hz ↦ ⟨mem_univ _, mapsTo_realChart_radialClamp_receiving hq hL hz.2⟩
+  (hU.comp (continuousOn_fst.prodMk (continuousOn_realChart_radialClamp_receiving_family q hLc))
+    fun z hz ↦ mapsTo_realChart_radialClamp_receiving hq (hL z.1) hz.2).congr
+      fun _ _ ↦ plumbedReceivingMap_apply _ _ _ _
 
 /-- **The loops of a continuous family of maps along the middle circle of the neck**,
 `(μ, t) ↦ u μ (φ_q(L/2, t))`, are continuous jointly in the member and the angle. -/
@@ -478,30 +501,32 @@ theorem tendsto_plumbedReceivingMap_endChart_self_family
   exact (plumbedReceivingMap_endChart_of_le (u := u z.1) hz z.2.2).symm
 
 omit [TopologicalSpace Λ] in
-/-- **The receiving halves of a family along another input end.** If the loops of the maps `u μ`
-along the input end `r ≠ q` converge to `a` along a filter `l` of members, so do those of their
-receiving halves. -/
-theorem tendsto_plumbedReceivingMap_endChart_of_ne_family (hq : q ≠ inf) (hL : 2 < L)
-    {r : Puncture} (hr : r ≠ inf) (hrq : r ≠ q) {l : Filter Λ} {t : ℝ} {a : X}
+/-- **The receiving halves of a family along another input end**, for neck lengths `L μ > 2`: if
+the loops of the maps `u μ` along the input end `r ≠ q` converge to `a` along a filter `l` of
+members, so do those of their receiving halves. -/
+theorem tendsto_plumbedReceivingMap_endChart_of_ne_family {L : Λ → ℝ} (hq : q ≠ inf)
+    (hL : ∀ μ, 2 < L μ) {r : Puncture} (hr : r ≠ inf) (hrq : r ≠ q) {l : Filter Λ} {t : ℝ} {a : X}
     (h : Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart r z.2)) (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a)) :
-    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) (endChart r z.2))
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q (L z.1) (u z.1) (endChart r z.2))
       (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a) := by
   refine h.congr' ?_
   filter_upwards [((eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
-  exact (plumbedReceivingMap_endChart_of_ne hq hL hr hrq hz).symm
+  exact (plumbedReceivingMap_endChart_of_ne hq (hL z.1) hr hrq hz).symm
 
 omit [TopologicalSpace Λ] in
-/-- **The receiving halves of a family along the output end.** If the loops of the maps `u μ`
-along the output end converge to `a` along a filter `l` of members, so do those of their receiving
-halves. -/
-theorem tendsto_plumbedReceivingMap_endChart_inf_family {l : Filter Λ} {t : ℝ} {a : X}
+/-- **The receiving halves of a family along the output end**, for neck lengths `L μ ≥ c` bounded
+below: if the loops of the maps `u μ` along the output end converge to `a` along a filter `l` of
+members, so do those of their receiving halves. -/
+theorem tendsto_plumbedReceivingMap_endChart_inf_family {L : Λ → ℝ} {c : ℝ} (hL : ∀ μ, c ≤ L μ)
+    {l : Filter Λ} {t : ℝ} {a : X}
     (h : Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart inf z.2)) (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a)) :
-    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) (endChart inf z.2))
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q (L z.1) (u z.1) (endChart inf z.2))
       (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a) := by
   refine h.congr' ?_
-  filter_upwards [((eventually_le_atBot (min 0 (L / 2 - 1))).prod_inl (𝓝 t)).prod_inr l]
+  filter_upwards [((eventually_le_atBot (min 0 (c / 2 - 1))).prod_inl (𝓝 t)).prod_inr l]
     with z hz
-  exact (plumbedReceivingMap_endChart_inf hz).symm
+  exact (plumbedReceivingMap_endChart_inf
+    (hz.trans (min_le_min_left _ (by linarith [hL z.1])))).symm
 
 end Family
 
