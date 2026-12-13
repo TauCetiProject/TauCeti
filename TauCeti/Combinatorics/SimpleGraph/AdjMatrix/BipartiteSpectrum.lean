@@ -17,6 +17,7 @@ import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
@@ -138,7 +139,8 @@ private lemma mul_abs_le_adjMatrix_mulVec_abs {r : ℝ} {z : V → ℝ}
     have h2 := congrFun hz v
     rwa [Pi.smul_apply, smul_eq_mul] at h2
   rw [hzv] at h
-  simpa only [abs_neg, abs_mul, abs_of_nonneg hr] using h
+  rw [abs_mul, abs_neg, abs_of_nonneg hr] at h
+  exact h
 
 omit [DecidableEq V] in
 /-- Equality in the triangle inequality on a row forces one sign: all values of
@@ -255,7 +257,6 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
       have hz0' : ∀ v, z v ≠ 0 := fun v ↦ abs_pos.1 (hpos v)
       refine ⟨Coloring.mk (fun v ↦ if 0 < z v then (0 : Fin 2) else 1) ?_⟩
       intro v w hvw
-      dsimp only
       rcases lt_trichotomy (z v) 0 with hv | hv | hv
       · have hw : 0 < z w := (sign_opposite_of_adj hz hr hAy hz0' hvw.symm).2 hv
         rw [ite_eq_right (not_lt.2 hv.le), ite_eq_left hw]
