@@ -63,6 +63,15 @@ theorem isFourierSymbol_iff : IsFourierSymbol μ m ↔
     (∃ B : ℝ, ∀ᵐ ξ ∂μ, ‖m ξ‖ ≤ B) ∧
       ∀ x, AEStronglyMeasurable (fun ξ ↦ m ξ x) μ := (Iff.rfl)
 
+/-- Precomposition by a quasi-measure-preserving map preserves the essential bound and
+almost-everywhere strongly measurable fixed-vector orbits of a Fourier symbol. -/
+theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace W]
+    {ν : Measure W} {f : W → V} (hm : IsFourierSymbol μ m)
+    (hf : QuasiMeasurePreserving f ν μ) : IsFourierSymbol ν (m ∘ f) := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  exact isFourierSymbol_iff.mpr ⟨⟨B, hf.ae hB⟩, fun x ↦
+    ((isFourierSymbol_iff.mp hm).2 x).comp_quasiMeasurePreserving hf⟩
+
 /-- Multiplication by a symbol preserves Bochner integrability of frequency data. -/
 theorem IsFourierSymbol.integrable_apply (hm : IsFourierSymbol μ m) {a : V → X}
     (ha : Integrable a μ) : Integrable (fun ξ ↦ m ξ (a ξ)) μ := by

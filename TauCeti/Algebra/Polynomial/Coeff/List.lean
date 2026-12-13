@@ -28,6 +28,10 @@ reads the coefficients off `Polynomial.coeffList`. Appending a coefficient to a 
 is Horner's recursion (`TauCeti.Polynomial.ofCoeffList_reverse_concat`). The polynomial is a
 `noncomputable` specification: the *lists* are what compute.
 
+`Polynomial.reverse_coeffList` describes the trailing end of the coefficient list: read from
+the constant term up, it consists of `natTrailingDegree` zeros followed by the coefficient list
+of the reversed polynomial, whose leading coefficient is `trailingCoeff`.
+
 `TauCeti.Polynomial.mulCoeffList` multiplies two such lists by convolving their coefficients, and
 `TauCeti.Polynomial.ofCoeffList_reverse_mulCoeffList` identifies the result with the product
 polynomial.

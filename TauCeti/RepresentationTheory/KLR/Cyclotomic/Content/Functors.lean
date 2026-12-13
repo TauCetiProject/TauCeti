@@ -43,6 +43,9 @@ and of cyclotomic induction `Fᵢ` satisfy the commutation relation of the quant
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestrictionCompToModuleCatIso` and
   `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestrictionCompToModuleCatIso`:
   forgetting the grading recovers ungraded restriction.
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedCornerFunctorCompRestrictScalarsIso`: graded
+  restriction is the graded corner functor at `e(β,ν)` followed by restriction of scalars along
+  the induction map, the graded form of `cornerFunctorCompRestrictScalarsIso`.
 
 ## Main results
 
@@ -474,6 +477,109 @@ theorem gradedRestrictionCompToModuleCatIso_inv_app :
     (gradedRestrictionCompToModuleCatIso P Λ β ν).inv.app M =
       (gradedRestrictionObjLinearEquiv P Λ β ν M).toModuleIso.inv :=
   NatIso.ofComponents_inv_app _ _ M
+
+/-- The graded block piece at `e(β,ν)` of the total-content corner, restricted along the
+induction map, has the same vectors as graded restriction. -/
+private def gradedCornerRestrictionLinearEquiv :
+    ((isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν).gradedCornerFunctor
+        (contentConcatIdempotent_mem_contentGradedPiece P Λ β ν) ⋙
+      restrictScalars (contentInductionMap P Λ β.degree ν.degree β ν)
+        (fun _ _ hx ↦ contentInductionMap_mem_grading P Λ β ν hx)).obj M ≃ₗ[
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner]
+      (gradedRestriction P Λ β ν).obj M where
+  toFun x := gradedRestrictionMk P Λ β ν M (Subtype.val x) (by
+    rw [← contentConcatIdempotent_def]
+    exact IsIdempotentElem.smul_eq_self_of_mem_smul_top
+      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν) x.property)
+  invFun y := ⟨gradedRestrictionInclusion P Λ β ν M y,
+    IsIdempotentElem.mem_smul_top_iff_smul_eq_self
+      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν) |>.2 (by
+        rw [contentConcatIdempotent_def]
+        exact concatIdempotent_smul_gradedRestrictionInclusion P Λ β ν M y)⟩
+  map_add' _ _ := gradedRestriction_ext P Λ β ν M (by
+    simp only [map_add, gradedRestrictionInclusion_gradedRestrictionMk]
+    -- The carrier is the corner submodule seen through the composite functor, so `simp` cannot
+    -- match `Submodule.coe_add` syntactically; apply it up to unfolding the composite.
+    exact Submodule.coe_add _ _)
+  map_smul' a x := gradedRestriction_ext P Λ β ν M (by
+    rw [gradedRestrictionInclusion_gradedRestrictionMk, RingHom.id_apply,
+      gradedRestrictionInclusion_smul, gradedRestrictionInclusion_gradedRestrictionMk,
+      ← val_contentInductionMap_apply]
+    -- On the restricted corner piece, `a` acts as the corner element `contentInductionMap a`.
+    rfl)
+  left_inv x := Subtype.ext (gradedRestrictionInclusion_gradedRestrictionMk P Λ β ν M _ _)
+  right_inv y := gradedRestriction_ext P Λ β ν M
+    (gradedRestrictionInclusion_gradedRestrictionMk P Λ β ν M _ _)
+
+variable {M} in
+private theorem gradedRestrictionInclusion_gradedCornerRestrictionLinearEquiv
+    (x : ((isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν).gradedCornerFunctor
+        (contentConcatIdempotent_mem_contentGradedPiece P Λ β ν) ⋙
+      restrictScalars (contentInductionMap P Λ β.degree ν.degree β ν)
+        (fun _ _ hx ↦ contentInductionMap_mem_grading P Λ β ν hx)).obj M) :
+    gradedRestrictionInclusion P Λ β ν M (gradedCornerRestrictionLinearEquiv P Λ β ν M x) =
+      Subtype.val x :=
+  -- The equivalence is `gradedRestrictionMk` on the underlying vector.
+  gradedRestrictionInclusion_gradedRestrictionMk P Λ β ν M (Subtype.val x) (by
+    rw [← contentConcatIdempotent_def]
+    exact IsIdempotentElem.smul_eq_self_of_mem_smul_top
+      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν) x.property)
+
+variable {M} in
+private theorem coe_gradedCornerRestrictionLinearEquiv_symm_apply
+    (y : (gradedRestriction P Λ β ν).obj M) :
+    Subtype.val ((gradedCornerRestrictionLinearEquiv P Λ β ν M).symm y) =
+      gradedRestrictionInclusion P Λ β ν M y :=
+  rfl
+
+/-- Graded restriction is the graded block piece at `e(β,ν)` of the total-content corner,
+restricted along the induction map into that nested corner. This is the graded form of
+`cornerFunctorCompRestrictScalarsIso`. -/
+def gradedCornerFunctorCompRestrictScalarsIso :
+    (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν).gradedCornerFunctor.{v}
+        (contentConcatIdempotent_mem_contentGradedPiece P Λ β ν) ⋙
+      restrictScalars (contentInductionMap P Λ β.degree ν.degree β ν)
+        (fun _ _ hx ↦ contentInductionMap_mem_grading P Λ β ν hx) ≅
+      gradedRestriction P Λ β ν :=
+  NatIso.ofComponents
+    (fun M ↦ isoMk (gradedCornerRestrictionLinearEquiv P Λ β ν M) fun _ x ↦ by
+      rw [mem_gradedRestriction_obj_piece_iff,
+        gradedRestrictionInclusion_gradedCornerRestrictionLinearEquiv]
+      exact IsIdempotentElem.mem_gradedCornerObj_piece_iff
+        (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+        (contentConcatIdempotent_mem_contentGradedPiece P Λ β ν) M)
+    fun _ ↦ GradedModuleCat.hom_ext (LinearMap.ext fun _ ↦ gradedRestriction_ext P Λ β ν _ (by
+      simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply, isoMk_hom_hom,
+        LinearEquiv.coe_toLinearMap, gradedRestrictionInclusion_map,
+        gradedRestrictionInclusion_gradedCornerRestrictionLinearEquiv, Functor.comp_map]
+      -- Restriction of scalars keeps the underlying map (`restrictScalars_map_hom_apply`), but its
+      -- argument type is stated through the composite functor, so `simp` cannot rewrite with it.
+      exact IsIdempotentElem.coe_gradedCornerFunctor_map_hom_apply _
+        (contentConcatIdempotent_mem_contentGradedPiece P Λ β ν) _ _))
+
+variable {M} in
+/-- The comparison `gradedCornerFunctorCompRestrictScalarsIso` keeps underlying vectors. Not
+`@[simp]`: the types in its left-hand side mention composite functors, which `simp` unfolds. -/
+theorem gradedRestrictionInclusion_gradedCornerFunctorCompRestrictScalarsIso_hom_app_apply
+    (x : ((isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν).gradedCornerFunctor
+        (contentConcatIdempotent_mem_contentGradedPiece P Λ β ν) ⋙
+      restrictScalars (contentInductionMap P Λ β.degree ν.degree β ν)
+        (fun _ _ hx ↦ contentInductionMap_mem_grading P Λ β ν hx)).obj M) :
+    gradedRestrictionInclusion P Λ β ν M
+        (((gradedCornerFunctorCompRestrictScalarsIso P Λ β ν).hom.app M).hom x) =
+      Subtype.val x :=
+  -- The component is `isoMk` of `gradedCornerRestrictionLinearEquiv`.
+  gradedRestrictionInclusion_gradedCornerRestrictionLinearEquiv P Λ β ν x
+
+variable {M} in
+/-- The inverse of `gradedCornerFunctorCompRestrictScalarsIso` keeps underlying vectors. Not
+`@[simp]`, for the same reason. -/
+theorem coe_gradedCornerFunctorCompRestrictScalarsIso_inv_app_apply
+    (x : (gradedRestriction P Λ β ν).obj M) :
+    Subtype.val (((gradedCornerFunctorCompRestrictScalarsIso P Λ β ν).inv.app M).hom x) =
+      gradedRestrictionInclusion P Λ β ν M x :=
+  -- The component is `isoMk` of `gradedCornerRestrictionLinearEquiv`.
+  coe_gradedCornerRestrictionLinearEquiv_symm_apply P Λ β ν x
 
 instance : (gradedRestriction.{v} P Λ β ν).Additive := by
   unfold gradedRestriction
