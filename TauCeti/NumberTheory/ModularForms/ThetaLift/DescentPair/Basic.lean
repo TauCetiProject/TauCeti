@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.AlgebraicWeight.Representation
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Lift
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
+import Mathlib.Algebra.Polynomial.Roots
 
 /-!
 # Descent pairs
@@ -34,7 +37,10 @@ Attached to it are the level `K_O` (`TauCeti.ThetaLift.DescentPair.levelGroup`),
 `TauCeti.ThetaLift.descentLevel` for the image of `r` in the basis of `V`, with its character
 `k ↦ ∏_{w ∈ Q} ψ_w⁻¹(det k_{w,00})` (`TauCeti.ThetaLift.DescentPair.levelChar`); the weight
 `(c_O, e_O)` with `c_O(τ, i) = k⁺(τ, i) + k⁻(τ, n - i)` and `e_O(τ) = -∑_{1 ≤ i < n} k⁻(τ, i)`;
-the forms on `V` of level `K_O` with this character (`TauCeti.ThetaLift.DescentPair.formsV`); the
+the representation `z ↦ ρ_{c_O,e_O}(z̄)` of `U(n)^Φ` of this weight
+(`TauCeti.ThetaLift.DescentPair.weightRep`, an instance of `TauCeti.ThetaLift.columnWeightRep`);
+the forms on `V` of this weight, of level `K_O` with this character
+(`TauCeti.ThetaLift.DescentPair.formsV`); the
 doubled parameter `l_O` of the weight (`TauCeti.ThetaLift.DescentPair.paramV`); the parameters on
 `W` that fit the pair (`TauCeti.ThetaLift.DescentPair.FitsParams`); the characters
 `ν_W = υ^{r₋}` and `ν_V = μ υ^{⌊n/2⌋}` (`TauCeti.ThetaLift.DescentPair.charW`,
@@ -42,8 +48,19 @@ doubled parameter `l_O` of the weight (`TauCeti.ThetaLift.DescentPair.paramV`); 
 (`TauCeti.ThetaLift.DescentPair.frobeniusValue`); and the lift Hecke polynomials of forms on `V`
 (`TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial`).
 
-The forms are taken for any coefficient representation `ρ` of the archimedean group of `V`. The
-forms of weight `(c_O, e_O)` are those where `ρ` is the representation of that weight.
+The representation of weight `(κ, e)` is that of AdelicUnitaryGroupsAndAlgebraicModularForms §6.1:
+at each infinite place `τ`, the component of `z` read through the embedding `Φ_τ`, conjugated
+entrywise, acts on the rational Weyl module of highest weight `μ_{τ,p} = e_τ + ∑_{p<h<n} κ_τ(h)`.
+
+## Main results
+
+* `TauCeti.ThetaLift.DescentPair.paramV_eq`: `l_O` is twice the Harish-Chandra parameter of the
+  highest weight of `weightRep`.
+* `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_injOn`,
+  `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_lt`: for a fitting parameter the numbering
+  of the vectors of each sign is a bijection onto an initial segment.
+* `TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial.eq`: a nonzero form has the lift Hecke
+  polynomial of at most one family `z(w)_i`, `i ≤ card r`, at the places off the level.
 
 ## Provenance
 
@@ -75,6 +92,43 @@ local notation "U" => MonoidHom.ker
 
 /-- The units of the residue field of `E` at a finite place `w`. -/
 local notation "𝔽ˣ" w => (IsLocalRing.ResidueField (HeightOneSpectrum.adicCompletionIntegers E w))ˣ
+
+/-! ### The representation of a weight -/
+
+/-- The highest weights `μ_{τ,p} = e_τ + ∑_{p<h<n} κ_τ(h)` of the weight `(κ, e)`, with `κ_τ(h)`
+columns of height `h` and the `e_τ`-th power of the determinant at each infinite place `τ`. -/
+def columnEmbeddingWeight (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) :
+    EmbeddingWeight (InfinitePlace E) n :=
+  EmbeddingWeight.ofAntitone (fun τ p ↦ columnHighestWeight n (κ τ) (e τ) p) fun τ ↦
+    (columnHighestWeight_antitone n (κ τ) (e τ)).comp_monotone Fin.val_strictMono.monotone
+
+omit [NumberField E] [IsCMField E] in
+/-- The entries of `columnEmbeddingWeight` are those of `columnHighestWeight`. -/
+@[simp]
+theorem columnEmbeddingWeight_apply_coe (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) (τ : InfinitePlace E) (p : Fin n) :
+    (columnEmbeddingWeight n κ e τ).val p = columnHighestWeight n (κ τ) (e τ) p := by
+  rw [columnEmbeddingWeight, EmbeddingWeight.ofAntitone_apply_coe]
+
+/-- The representation `ρ(z) = ρ_{κ,e}(z̄)` of `U(n)^Φ` of weight `(κ, e)`: at each infinite place
+`τ`, the component of `z` read through the embedding `Φ_τ` of the CM type, conjugated entrywise,
+acts on the rational Weyl module of highest weight `columnEmbeddingWeight n κ e τ`. -/
+def columnWeightRep (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) :
+    Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
+      (columnEmbeddingWeight n κ e).CoefficientSpace :=
+  (columnEmbeddingWeight n κ e).coefficientRep.comp <| MonoidHom.pi fun τ ↦
+    (GeneralLinearGroup.map (starRingEnd ℂ)).comp ((unitaryGroupOf _).subtype.comp
+      (Φ.unitaryAt τ (1 : Fin n → ℤˣ)))
+
+/-- The matrix by which `z` acts at `τ` in `columnWeightRep` is the entrywise conjugate of the
+component of `z` read through `Φ_τ`. -/
+theorem columnWeightRep_apply (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) :
+    columnWeightRep Φ n κ e z = (columnEmbeddingWeight n κ e).coefficientRep
+      (fun τ ↦ GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)) := by
+  rw [columnWeightRep, MonoidHom.comp_apply]
+  rfl
 
 /-- A descent pair: disjoint finite sets of chosen and twist places, none conjugate to itself or to
 another; a hermitian space `W` of rank `r` with signs, an embedding of the basis indices of `W` in
@@ -174,14 +228,18 @@ def columnWeight (τ : InfinitePlace E) (i : ℕ) : ℕ := O.colsPlus τ i + O.c
 on `V`. -/
 def detWeight (τ : InfinitePlace E) : ℤ := -∑ i ∈ Finset.Ico 1 n, (O.colsMinus τ i : ℤ)
 
-/-- The forms on `V = I_n` of coefficients `ρ` of level `K_O` with the character of the pair. For
-`ρ` the representation of weight `(c_O, e_O)` these are the forms of the pair; nothing here ties `ρ`
-to that weight. -/
-abbrev formsV {W : Type*} [AddCommMonoid W] [Module ℂ W]
-    (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) W) :
+/-- The representation `z ↦ ρ_{c_O,e_O}(z̄)` of `U(n)^Φ` of weight `(c_O, e_O)`. -/
+abbrev weightRep :
+    Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
+      (columnEmbeddingWeight n O.columnWeight O.detWeight).CoefficientSpace :=
+  columnWeightRep Φ n O.columnWeight O.detWeight
+
+/-- The forms on `V = I_n` of the pair: the algebraic forms of weight `(c_O, e_O)` of level `K_O`
+with the character of the pair. -/
+abbrev formsV :
     Submodule ℂ (coindV (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
-      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep ρ)) :=
-  (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel ρ O.levelGroup
+      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)) :=
+  (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel O.weightRep O.levelGroup
     O.levelChar
 
 /-- The doubled Harish-Chandra parameter `l_O` of the weight `(c_O, e_O)` on `V`: at `τ`, the
@@ -193,6 +251,13 @@ def paramV (τ : InfinitePlace E) (i : Fin n) : ℤ :=
 theorem isDoubledHCParameter_paramV (τ : InfinitePlace E) :
     IsDoubledHCParameter (O.columnWeight τ) (O.detWeight τ) (O.paramV τ) :=
   isDoubledHCParameter_doubledHCParameter n (O.columnWeight τ) (O.detWeight τ)
+
+/-- `l_O` is twice the Harish-Chandra parameter `μ + ρ` of the highest weight `μ` of the weight
+representation of the pair: `l_{O,τ,i} = 2 μ_{τ,i} + n - 1 - 2 i`. -/
+theorem paramV_eq (τ : InfinitePlace E) (i : Fin n) :
+    O.paramV τ i =
+      2 * (columnEmbeddingWeight n O.columnWeight O.detWeight τ).val i + n - 1 - 2 * i := by
+  rw [paramV, columnEmbeddingWeight_apply_coe, doubledHCParameter_def]
 
 /-! ### Parameters that fit the pair -/
 
@@ -217,6 +282,47 @@ structure FitsParams (l : InfinitePlace E → r → ℤ) : Prop where
     Fintype.card {c // O.signs c = 1} < i → O.colsPlus τ i = 0
   /-- `k⁻(τ, i) = 0` above the number `r₋` of signs `-1` of `W`. -/
   colsMinus_eq_zero (τ : InfinitePlace E) (i : ℕ) : O.negCount < i → O.colsMinus τ i = 0
+
+namespace FitsParams
+
+variable {O} {l : InfinitePlace E → r → ℤ}
+
+/-- For a fitting parameter, of two vectors of the same sign `ε`, the one with the larger `ε l` at
+some place has the smaller number. -/
+theorem numbering_lt_numbering (h : O.FitsParams l) (τ : InfinitePlace E) {c d : r}
+    (hcd : O.signs c = O.signs d) (hlt : (O.signs c : ℤ) * l τ c < (O.signs c : ℤ) * l τ d) :
+    O.numbering d < O.numbering c := by
+  rw [h.numbering_eq τ c, h.numbering_eq τ d, ← hcd]
+  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun c' hc' ↦ ?_).mpr ⟨d, ?_, ?_⟩)
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc' ⊢
+    exact ⟨hc'.1, hlt.trans hc'.2⟩
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcd.symm, hlt⟩
+  · simp
+
+/-- For a fitting parameter, distinct vectors of the same sign have distinct numbers. -/
+theorem numbering_injOn (h : O.FitsParams l) {c d : r} (hcd : O.signs c = O.signs d)
+    (hn : O.numbering c = O.numbering d) : c = d := by
+  obtain ⟨τ⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  by_contra hne
+  have hl : (O.signs c : ℤ) * l τ c ≠ (O.signs c : ℤ) * l τ d := fun e ↦
+    hne ((h.isBlockRule τ).left.injective (mul_left_cancel₀ (O.signs c).ne_zero e))
+  rcases hl.lt_or_gt with hlt | hlt
+  · exact (h.numbering_lt_numbering τ hcd hlt).ne' hn
+  · exact (h.numbering_lt_numbering τ hcd.symm (by rwa [hcd] at hlt)).ne hn
+
+/-- For a fitting parameter, the number of a vector is less than the number of vectors of its
+sign. -/
+theorem numbering_lt (h : O.FitsParams l) (c : r) :
+    O.numbering c < Fintype.card {c' // O.signs c' = O.signs c} := by
+  obtain ⟨τ⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  rw [h.numbering_eq τ c, Fintype.card_subtype]
+  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun c' hc' ↦ ?_).mpr ⟨c, ?_, ?_⟩)
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc' ⊢
+    exact hc'.1
+  · simp
+  · simp
+
+end FitsParams
 
 /-! ### The characters of `W` and `V` and the lift Hecke polynomials -/
 
@@ -247,13 +353,11 @@ rank `n` at the given uniformiser `ϖ_w`. -/
 def HasLiftHeckePolynomial (D : WeilData Φ)
     (ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
       (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)})
-    {W : Type*} [AddCommGroup W] [Module ℂ W]
-    {ρ : Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) W}
-    (y : O.formsV ρ) (z : HeightOneSpectrum (𝓞 E) → ℕ → ℂ) : Prop :=
+    (y : O.formsV) (z : HeightOneSpectrum (𝓞 E) → ℕ → ℂ) : Prop :=
   ∀ (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w), w ∉ O.levelPlaces →
     w.conjPlace ∉ O.levelPlaces →
     let π := coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
-      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep ρ)
+      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)
     let q : ℂ := Nat.card (𝓞 E ⧸ w.asIdeal)
     let ν := frobeniusValue D (O.charW D) (Fintype.card r) w (ϖ w)
     let ν' := frobeniusValue D (O.charV D) n w (ϖ w)
@@ -262,6 +366,60 @@ def HasLiftHeckePolynomial (D : WeilData Φ)
         ((∏ l ∈ Finset.range (n - Fintype.card r), (1 - q ^ l * ν * T)) *
           ∑ i ∈ Finset.range (Fintype.card r + 1),
             (-(q ^ (n - Fintype.card r) * ν * T / ν')) ^ i * q ^ i.choose 2 * z w i) • y.val
+
+open Polynomial in
+/-- If `∏_{l<m} (1 - a_l T) · ∑_{i ≤ k} (-(c T / d))^i b_i z_i` does not change when `z` is
+replaced by `z'`, for every `T`, with `c`, `d` and the `b_i` nonzero, then `z_i = z'_i` for
+`i ≤ k`. -/
+private theorem eq_of_forall_prod_mul_sum_eq {m k : ℕ} {a b z z' : ℕ → ℂ} {c d : ℂ} (hc : c ≠ 0)
+    (hd : d ≠ 0) (hb : ∀ i, b i ≠ 0)
+    (h : ∀ T : ℂ, (∏ l ∈ Finset.range m, (1 - a l * T)) *
+        ∑ i ∈ Finset.range (k + 1), (-(c * T / d)) ^ i * b i * z i =
+      (∏ l ∈ Finset.range m, (1 - a l * T)) *
+        ∑ i ∈ Finset.range (k + 1), (-(c * T / d)) ^ i * b i * z' i)
+    {i : ℕ} (hi : i ≤ k) : z i = z' i := by
+  let A : ℂ[X] := ∏ l ∈ Finset.range m, (1 - C (a l) * X)
+  let P (y : ℕ → ℂ) : ℂ[X] := ∑ j ∈ Finset.range (k + 1), C ((-(c / d)) ^ j * b j * y j) * X ^ j
+  have hev (y : ℕ → ℂ) (T : ℂ) : (A * P y).eval T = (∏ l ∈ Finset.range m, (1 - a l * T)) *
+      ∑ j ∈ Finset.range (k + 1), (-(c * T / d)) ^ j * b j * y j := by
+    rw [eval_mul, eval_prod, eval_finsetSum]
+    simp only [eval_sub, eval_one, eval_mul, eval_C, eval_X, eval_pow]
+    exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by ring)
+  have hA : A ≠ 0 := fun h0 ↦ by simpa [A, eval_prod] using congrArg (eval 0) h0
+  have hP : P z = P z' := mul_left_cancel₀ hA (Polynomial.funext fun T ↦ by rw [hev, hev, h])
+  have hcoeff := congrArg (fun p : ℂ[X] ↦ p.coeff i) hP
+  simp only [P, finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq,
+    Finset.mem_range, Nat.lt_succ_of_le hi, ite_true] at hcoeff
+  exact mul_left_cancel₀ (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr (div_ne_zero hc hd)))
+    (hb i)) hcoeff
+
+/-- A nonzero form on `V` has the lift Hecke polynomial of at most one family: if `y ≠ 0` has the
+lift Hecke polynomials of `z` and `z'`, then `z_i(w) = z'_i(w)` for `i ≤ card r` at every split
+place `w` such that neither `w` nor its conjugate is a level place. -/
+theorem HasLiftHeckePolynomial.eq {D : WeilData Φ}
+    {ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)}}
+    {y : O.formsV} {z z' : HeightOneSpectrum (𝓞 E) → ℕ → ℂ}
+    (h : O.HasLiftHeckePolynomial D ϖ y z) (h' : O.HasLiftHeckePolynomial D ϖ y z') (hy : y ≠ 0)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) (hO : w ∉ O.levelPlaces)
+    (hO' : w.conjPlace ∉ O.levelPlaces) {i : ℕ} (hi : i ≤ Fintype.card r) : z w i = z' w i := by
+  have hq : Nat.card (𝓞 E ⧸ w.asIdeal) ≠ 0 := by
+    rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
+    exact Ideal.absNorm_eq_zero_iff.not.mpr w.ne_bot
+  have hν (ν : normOneIdeles E⁺ E →ₜ* Circle) (m : ℕ) : frobeniusValue D ν m w (ϖ w) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (Circle.coe_ne_zero _) (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _))))
+      (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
+        (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hq)))))
+  have hy' : y.val ≠ 0 := fun h0 ↦ hy (Subtype.ext h0)
+  set q : ℂ := ((Nat.card (𝓞 E ⧸ w.asIdeal) : ℕ) : ℂ)
+  have hq' : q ≠ 0 := Nat.cast_ne_zero.mpr hq
+  refine eq_of_forall_prod_mul_sum_eq (m := n - Fintype.card r)
+    (a := fun l ↦ q ^ l * frobeniusValue D (O.charW D) (Fintype.card r) w (ϖ w))
+    (b := fun i ↦ q ^ i.choose 2) (z := z w) (z' := z' w)
+    (mul_ne_zero (pow_ne_zero (n - Fintype.card r) hq') (hν (O.charW D) (Fintype.card r)))
+    (hν (O.charV D) n)
+    (fun _ ↦ pow_ne_zero _ hq') (fun T ↦ ?_) hi
+  exact smul_left_injective ℂ hy' (((h w hw hO hO').2 T).symm.trans ((h' w hw hO hO').2 T))
 
 end DescentPair
 
