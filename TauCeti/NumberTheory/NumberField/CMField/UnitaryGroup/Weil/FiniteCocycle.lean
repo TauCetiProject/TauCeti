@@ -460,6 +460,43 @@ theorem unitaryFinMultiplier_cocycle_eq_one_of_forall_supportedOn
     fun w s hs ↦ (ReproducingModel.mem_cocycleRadical _ hc s).mpr (h w s hs)
   exact (ReproducingModel.mem_cocycleRadical _ hc s).mp (hR ▸ Subgroup.mem_top s) g
 
+open finiteAdelicUnitaryGroup HeightOneSpectrum in
+/-- **The Gauss sum identity along the support of `s`.** Let `S` be a set of finite places stable
+under conjugation, `s ∈ G_f` supported on `S`, and `a` the cut of `g ∈ G_f` along `S`. Then
+`c_f(g, s) Δ_f(s⁻¹) Δ_f(a s) = (Σ_q ψ₀(γ(q))) Δ_f(a)` for a finite `Ô`-module `Q` and a
+`γ : Q → 𝔸_f` hermitian modulo `ker ψ₀`, with `t Q = 0` whenever `t s⁻¹` is integral. -/
+theorem exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) {s : finiteAdelicUnitaryGroup E n} (hs : s ∈ supportedOn E n S)
+    (g : finiteAdelicUnitaryGroup E n) :
+    ∃ (Q : Type (max u v)) (_ : AddCommGroup Q) (_ : Module (integralAdeles (𝓞 E) E) Q)
+      (_ : Fintype Q) (γ : Q → 𝔸ᶠ[E]),
+      (W.unitaryFinMultiplier n).cocycle (W.finiteVacuum n) g s *
+          W.finMultiplier (s : GL n 𝔸ᶠ[E])⁻¹ *
+          W.finMultiplier ((cut E n S hS g : GL n 𝔸ᶠ[E]) * (s : GL n 𝔸ᶠ[E])) =
+        (∑ q, (W.selfDualAddChar (γ q) : ℂ)) * W.finMultiplier (cut E n S hS g : GL n 𝔸ᶠ[E]) ∧
+      ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
+        W.selfDualAddChar (γ (t • q)) = W.selfDualAddChar (star (t : 𝔸ᶠ[E]) * t * γ q) ∧
+        ((∀ i j, (t : 𝔸ᶠ[E]) * (((s : GL n 𝔸ᶠ[E])⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j ∈
+          integralAdeles (𝓞 E) E) → t • q = 0) := by
+  have hSc : conjPlace ⁻¹' Sᶜ = Sᶜ := by rw [Set.preimage_compl, hS]
+  obtain ⟨Q, i₁, i₂, i₃, γ, h_sum, h_smul⟩ :=
+    W.exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul g s
+  -- `g = a b` with `a` supported on `S` and `b` on its complement; `Δ_f(b)` cancels.
+  set a := cut E n S hS g
+  set b := cut E n Sᶜ hSc g
+  have ha : a ∈ supportedOn E n S := cut_mem_supportedOn hS g
+  have hab : a * b = g := cut_mul_cut_compl hS g
+  have hΔ {x : finiteAdelicUnitaryGroup E n} (hx : x ∈ supportedOn E n S) :
+      W.finMultiplier (x * b).val = W.finMultiplier x.val * W.finMultiplier b.val :=
+    W.finMultiplier_mul_of_mem_supportedOn_compl hS hx (cut_mem_supportedOn hSc g)
+  have hgs : g * s = a * s * b := by
+    rw [← hab, mul_assoc, mul_assoc, (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left
+      (cut_mem_supportedOn hSc g) hs).eq]
+  rw [hgs, hΔ (mul_mem ha hs), ← hab, hΔ ha, hab] at h_sum
+  refine ⟨Q, i₁, i₂, i₃, γ, ?_, h_smul⟩
+  rw [← Subgroup.coe_inv, ← Subgroup.coe_mul]
+  exact mul_right_cancel₀ (W.finMultiplier_ne_zero b.val) (by linear_combination h_sum)
+
 end TauCeti.WeilData
 
 /-! ### The finite cocycle is trivial -/
@@ -511,42 +548,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {n : Type v} [Fintype n] [DecidableEq n]
 
 open finiteAdelicUnitaryGroup HeightOneSpectrum
-
-/-- **The Gauss sum identity along the support of `s`.** Let `S` be a set of finite places stable
-under conjugation, `s ∈ G_f` supported on `S`, and `a` the cut of `g ∈ G_f` along `S`. Then
-`c_f(g, s) Δ_f(s⁻¹) Δ_f(a s) = (Σ_q ψ₀(γ(q))) Δ_f(a)` for a finite `Ô`-module `Q` and a
-`γ : Q → 𝔸_f` hermitian modulo `ker ψ₀`, with `t Q = 0` whenever `t s⁻¹` is integral. -/
-theorem exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hS : conjPlace ⁻¹' S = S) {s : finiteAdelicUnitaryGroup E n} (hs : s ∈ supportedOn E n S)
-    (g : finiteAdelicUnitaryGroup E n) :
-    ∃ (Q : Type v) (_ : AddCommGroup Q) (_ : Module (integralAdeles (𝓞 E) E) Q) (_ : Fintype Q)
-      (γ : Q → 𝔸ᶠ[E]),
-      (W.unitaryFinMultiplier n).cocycle (W.finiteVacuum n) g s *
-          W.finMultiplier (s : GL n 𝔸ᶠ[E])⁻¹ *
-          W.finMultiplier ((cut E n S hS g : GL n 𝔸ᶠ[E]) * (s : GL n 𝔸ᶠ[E])) =
-        (∑ q, (W.selfDualAddChar (γ q) : ℂ)) * W.finMultiplier (cut E n S hS g : GL n 𝔸ᶠ[E]) ∧
-      ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
-        W.selfDualAddChar (γ (t • q)) = W.selfDualAddChar (star (t : 𝔸ᶠ[E]) * t * γ q) ∧
-        ((∀ i j, (t : 𝔸ᶠ[E]) * (((s : GL n 𝔸ᶠ[E])⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j ∈
-          integralAdeles (𝓞 E) E) → t • q = 0) := by
-  have hSc : conjPlace ⁻¹' Sᶜ = Sᶜ := by rw [Set.preimage_compl, hS]
-  obtain ⟨Q, i₁, i₂, i₃, γ, h_sum, h_smul⟩ :=
-    W.exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul g s
-  -- `g = a b` with `a` supported on `S` and `b` on its complement; `Δ_f(b)` cancels.
-  set a := cut E n S hS g
-  set b := cut E n Sᶜ hSc g
-  have ha : a ∈ supportedOn E n S := cut_mem_supportedOn hS g
-  have hab : a * b = g := cut_mul_cut_compl hS g
-  have hΔ {x : finiteAdelicUnitaryGroup E n} (hx : x ∈ supportedOn E n S) :
-      W.finMultiplier (x * b).val = W.finMultiplier x.val * W.finMultiplier b.val :=
-    W.finMultiplier_mul_of_mem_supportedOn_compl hS hx (cut_mem_supportedOn hSc g)
-  have hgs : g * s = a * s * b := by
-    rw [← hab, mul_assoc, mul_assoc, (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left
-      (cut_mem_supportedOn hSc g) hs).eq]
-  rw [hgs, hΔ (mul_mem ha hs), ← hab, hΔ ha, hab] at h_sum
-  refine ⟨Q, i₁, i₂, i₃, γ, ?_, h_smul⟩
-  rw [← Subgroup.coe_inv, ← Subgroup.coe_mul]
-  exact mul_right_cancel₀ (W.finMultiplier_ne_zero b.val) (by linear_combination h_sum)
 
 /-- The finite cocycle `c_f(g, s)` is `1` for `s` supported on `{w, conj w}` whose inverse is
 integral at every place other than `conj w`, if `E` contains a primitive fourth and a primitive
