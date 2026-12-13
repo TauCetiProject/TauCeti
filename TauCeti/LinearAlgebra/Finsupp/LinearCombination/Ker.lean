@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.LinearAlgebra.Quotient.Basic
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Localization
@@ -35,13 +35,11 @@ Over a division ring `K`, if `v` spans `N`, then `LinearMap.ker V` has dimension
 
 ## Main results
 
-* `Fintype.isTorsionFree_quotient_ker_linearCombination`: `(ι → R) ⧸ ker V` is torsion-free when
-  `N` is torsion-free.
+* `LinearMap.isTorsionFree_quotient_ker` gives torsion-freeness of `(ι → R) ⧸ ker V` when `N`
+  is torsion-free.
 * `Fintype.finrank_ker_linearCombination_field`: dimension of `ker V` for a spanning family over a
   division ring.
-* `Fintype.finrank_ker_linearCombination_int` and
-  `Fintype.finrank_ker_linearCombination_eq_sub_two`: `ℤ`-rank of `ker V` when `v` spans
-  `ℚ ⊗[ℤ] N`.
+* `Fintype.finrank_ker_linearCombination_int`: `ℤ`-rank of `ker V` when `v` spans `ℚ ⊗[ℤ] N`.
 -/
 
 public section
@@ -49,14 +47,6 @@ public section
 open Module TensorProduct
 
 namespace Fintype
-
-/-- The quotient of `ι → R` by `ker (Fintype.linearCombination R v)` is torsion-free whenever `N`
-is torsion-free, so `ker V` is saturated in `ι → R`. -/
-theorem isTorsionFree_quotient_ker_linearCombination {R N ι : Type*} [Ring R] [AddCommGroup N]
-    [Module R N] [Module.IsTorsionFree R N] [Fintype ι] (v : ι → N) :
-    Module.IsTorsionFree R ((ι → R) ⧸ LinearMap.ker (Fintype.linearCombination R v)) :=
-  (Fintype.linearCombination R v).quotKerEquivRange.injective.moduleIsTorsionFree _
-    (map_smul _)
 
 section DivisionRing
 
@@ -79,8 +69,7 @@ section Int
 
 variable {N ι : Type*} [AddCommGroup N] [Fintype ι]
 
-/-- Over `ℤ`, if `v` spans `ℚ ⊗[ℤ] N`, then `ker V` is a free `ℤ`-module of rank
-`#ι - finrank ℤ N`. -/
+/-- Over `ℤ`, if `v` spans `ℚ ⊗[ℤ] N`, then `ker V` has `ℤ`-rank `#ι - finrank ℤ N`. -/
 theorem finrank_ker_linearCombination_int [Module.Free ℤ N] [Module.Finite ℤ N] {v : ι → N}
     (hspan : Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) = ⊤) :
     Module.finrank ℤ (LinearMap.ker (Fintype.linearCombination ℤ v)) =
@@ -113,13 +102,6 @@ theorem finrank_ker_linearCombination_int [Module.Free ℤ N] [Module.Finite ℤ
   have hfn := (Fintype.linearCombination ℤ v).finrank_range_add_finrank_ker
   rw [Module.finrank_pi, hfin_range] at hfn
   omega
-
-/-- In rank two, if `v` spans `ℚ ⊗[ℤ] N`, then `ker V` has rank `#ι - 2`. -/
-theorem finrank_ker_linearCombination_eq_sub_two [Module.Free ℤ N] [Module.Finite ℤ N]
-    (hN : Module.finrank ℤ N = 2) {v : ι → N}
-    (hspan : Submodule.span ℚ (Set.range fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] v i) = ⊤) :
-    Module.finrank ℤ (LinearMap.ker (Fintype.linearCombination ℤ v)) = Fintype.card ι - 2 := by
-  rw [finrank_ker_linearCombination_int hspan, hN]
 
 end Int
 

@@ -40,6 +40,8 @@ form a basis of the quotient by any submodule.
   it is saturated.
 * `Submodule.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
   along a linear map preserves torsion-freeness of the quotient.
+* `LinearMap.isTorsionFree_quotient_ker`: the quotient by the kernel of a linear map into a
+  torsion-free module is torsion-free.
 * `Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top`: a linear map restricted to `W`,
   followed by the quotient by `S`, is onto when the image of `W` and `S` span the target.
 * `Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq`: if moreover `W` has the dimension of the
@@ -181,6 +183,12 @@ theorem exists_linearIndependent_mkQ {K V : Type*} {ι : Type u} [DivisionRing K
 end Submodule
 
 namespace LinearMap
+
+/-- The quotient by the kernel of a linear map into a torsion-free module is torsion-free. -/
+instance isTorsionFree_quotient_ker {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [Module.IsTorsionFree R N] (f : M →ₗ[R] N) :
+    Module.IsTorsionFree R (M ⧸ LinearMap.ker f) :=
+  f.quotKerEquivRange.injective.moduleIsTorsionFree _ (map_smul _)
 
 open Submodule
 
