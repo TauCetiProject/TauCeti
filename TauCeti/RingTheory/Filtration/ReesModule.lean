@@ -27,9 +27,9 @@ with the associated graded module `⨁ₙ Iⁿ N ⧸ Iⁿ⁺¹ N`, compatibly wi
 `R[It] ⧸ I R[It]` with `gr_I R` (`Ideal.ReesQuotient.equivAssociatedGraded`). This is the module
 counterpart of that identification. Transporting the direct-sum coordinates gives the degree-`n`
 class of an element of `Iⁿ N`, the coefficient maps and inclusions of the quotient, and the product
-rule. Every element of `Iⁿ N` is a sum of products `a • x` with `a ∈ Iⁿ` and `x ∈ N`, so the
-quotient is generated over `R[It] ⧸ I R[It]` by the classes of constants, and it is a finite module
-when `N` is finitely generated.
+rule. Transporting generation in degree zero and finiteness of `gr_I(N)` along the isomorphism,
+the quotient is generated over `R[It] ⧸ I R[It]` by the classes of constants, and it is a finite
+module when `N` is finitely generated.
 
 ## Main definitions
 
@@ -54,13 +54,17 @@ when `N` is finitely generated.
   kernel of the symbol map is `I R_I(N)`.
 * `Ideal.ReesModuleQuotient.equivAssociatedGraded_smul`: the identification with `gr_I(N)`
   intertwines the actions of `R[It] ⧸ I R[It]` and of `gr_I R`.
-* `Ideal.ReesModuleQuotient.mk_eq_zero_iff` and `Ideal.ReesModuleQuotient.mk_smul_mk`: the class
-  of `x ∈ Iⁿ N` in degree `n` vanishes exactly when `x ∈ Iⁿ⁺¹ N`, and classes multiply with
-  degrees adding.
+* `Ideal.ReesModuleQuotient.quotientMk_eq_zero_iff`: a Rees polynomial has zero class exactly
+  when its `n`-th coefficient lies in `Iⁿ⁺¹ N` for every `n`.
+* `Ideal.ReesModuleQuotient.mk_eq_zero_iff`, `Ideal.ReesModuleQuotient.ker_mk` and
+  `Ideal.ReesModuleQuotient.mk_smul_mk`: the class of `x ∈ Iⁿ N` in degree `n` vanishes exactly
+  when `x ∈ Iⁿ⁺¹ N`, and classes multiply with degrees adding.
 * `Ideal.ReesModuleQuotient.coeff_of_self`, `Ideal.ReesModuleQuotient.coeff_of_of_ne`,
   `Ideal.ReesModuleQuotient.ext_coeff` and `Ideal.ReesModuleQuotient.sum_of_coeff`: the
   coefficient maps retract the inclusions, kill the other degrees, detect equality and reconstruct
   every element.
+* `Ideal.ReesModuleQuotient.sum_of_coeff_quotientMk`: reconstruction over the support of a Rees
+  polynomial representative.
 * `Ideal.ReesModuleQuotient.span_range_mk_zero` and `Ideal.ReesModuleQuotient.finite_of_fg`: the
   degree-zero classes generate the quotient over `R[It] ⧸ I R[It]`, which is a finite module when
   `N` is finitely generated.
@@ -132,6 +136,19 @@ theorem submodule_induction {motive : F.submodule.restrictScalars R → Prop}
     exact single n m hm
   | zero => exact zero
   | add f g hf' hg' ihf ihg => exact add ⟨f, hmem hf'⟩ ⟨g, hmem hg'⟩ (ihf _) (ihg _)
+
+variable {F} in
+/-- A Rees polynomial is the sum of its monomials over its support. -/
+private theorem sum_single_coeff (f : F.submodule.restrictScalars R) :
+    ∑ n ∈ (f : PolynomialModule R M).coeff.support,
+      (⟨single R n ((f : PolynomialModule R M).coeff n), single_mem_submodule (f.property n)⟩ :
+        F.submodule.restrictScalars R) = f := by
+  ext1
+  rw [Submodule.coe_sum]
+  ext1
+  rw [PolynomialModule.coeff_sum]
+  simp_rw [coeff_single]
+  exact Finsupp.sum_single _
 
 /-- **The symbol map** `R_F(M) → gr_F M` of an `I`-filtration. It sends a Rees polynomial
 `∑ mₙ tⁿ`, with `mₙ ∈ F.N n`, to the family of classes `[mₙ] ∈ F.N n ⧸ F.N (n + 1)`
@@ -217,7 +234,7 @@ theorem toAssociatedGraded_smul (r : reesAlgebra I) (f : F.submodule.restrictSca
 
 /-- For the `I`-adic filtration `Iⁿ N`, a Rees polynomial lies in `I R_I(N)` exactly when its
 `n`-th coefficient lies in `Iⁿ⁺¹ N` for every `n`. -/
-theorem mem_map_algebraMap_smul_top_iff {N : Submodule R M}
+theorem mem_map_algebraMap_smul_top_stableFiltration_iff {N : Submodule R M}
     (f : (I.stableFiltration N).submodule.restrictScalars R) :
     f ∈ (I.map (algebraMap R (reesAlgebra I)) • ⊤ :
         Submodule (reesAlgebra I) ((I.stableFiltration N).submodule.restrictScalars R)) ↔
@@ -249,15 +266,7 @@ theorem mem_map_algebraMap_smul_top_iff {N : Submodule R M}
               ⟨single R n m₂, single_mem_submodule (Submodule.smul_le_right hm₂)⟩ :=
           Subtype.ext (single_add n m₁ m₂)
         exact h ▸ add_mem (ih₁ _) (ih₂ _)
-    have hf : f = ∑ n ∈ (f : PolynomialModule R M).coeff.support,
-        ⟨single R n ((f : PolynomialModule R M).coeff n), single_mem_submodule (f.property n)⟩ := by
-      ext1
-      rw [Submodule.coe_sum]
-      ext1
-      rw [PolynomialModule.coeff_sum]
-      simp_rw [coeff_single]
-      exact (Finsupp.sum_single _).symm
-    rw [hf]
+    rw [← sum_single_coeff f]
     refine Submodule.sum_mem _ fun n _ ↦ hsingle n ?_ _
     rw [stableFiltration_N, ← Submodule.mul_smul, ← pow_succ']
     exact h n
@@ -269,7 +278,7 @@ theorem ker_toAssociatedGraded_stableFiltration (N : Submodule R M) :
         ((I.stableFiltration N).submodule.restrictScalars R)).restrictScalars R := by
   ext f
   rw [LinearMap.mem_ker, toAssociatedGraded_eq_zero_iff, Submodule.restrictScalars_mem,
-    mem_map_algebraMap_smul_top_iff]
+    mem_map_algebraMap_smul_top_stableFiltration_iff]
   simp only [stableFiltration_N]
 
 end Ideal.Filtration
@@ -281,7 +290,7 @@ variable (I) (N : Submodule R M)
 /-- The **Rees module quotient** `R_I(N) ⧸ I R_I(N)` of a submodule `N`: the quotient of the Rees
 module `⨁ₙ Iⁿ N tⁿ` of the `I`-adic filtration by the action of `I` in degree zero. Its elements
 are classes of Rees polynomials, and a Rees polynomial has zero class exactly when its `n`-th
-coefficient lies in `Iⁿ⁺¹ N` for every `n` (`Ideal.Filtration.mem_map_algebraMap_smul_top_iff`).
+coefficient lies in `Iⁿ⁺¹ N` for every `n` (`Ideal.ReesModuleQuotient.quotientMk_eq_zero_iff`).
 It is a module over the Rees quotient `R[It] ⧸ I R[It]`, isomorphic to the associated graded
 module `⨁ₙ Iⁿ N ⧸ Iⁿ⁺¹ N` (`Ideal.ReesModuleQuotient.equivAssociatedGraded`). -/
 -- The Rees module is taken with its scalars restricted to `R`, so that its additive group
@@ -306,16 +315,30 @@ theorem mk_apply (n : ℕ) (x : ↥((I.stableFiltration N).N n)) :
       ⟨single R n (x : M), Filtration.single_mem_submodule x.property⟩ :=
   (rfl)
 
+/-- The class of a Rees polynomial in the Rees module quotient vanishes exactly when its `n`-th
+coefficient lies in `Iⁿ⁺¹ N` for every `n`. -/
+theorem quotientMk_eq_zero_iff (f : (I.stableFiltration N).submodule.restrictScalars R) :
+    (Submodule.Quotient.mk f : I.ReesModuleQuotient N) = 0 ↔
+      ∀ n, (f : PolynomialModule R M).coeff n ∈ I ^ (n + 1) • N := by
+  rw [Submodule.Quotient.mk_eq_zero, Filtration.mem_map_algebraMap_smul_top_stableFiltration_iff]
+
 /-- The class of `x ∈ Iⁿ N` in degree `n` of the Rees module quotient vanishes exactly when
 `x ∈ Iⁿ⁺¹ N`. -/
 theorem mk_eq_zero_iff {n : ℕ} (x : ↥((I.stableFiltration N).N n)) :
     mk I N n x = 0 ↔ (x : M) ∈ (I.stableFiltration N).N (n + 1) := by
-  rw [mk_apply, Submodule.Quotient.mk_eq_zero, Filtration.mem_map_algebraMap_smul_top_iff]
+  rw [mk_apply, quotientMk_eq_zero_iff]
   refine ⟨fun h ↦ by simpa using h n, fun h i ↦ ?_⟩
   rw [coeff_single, Finsupp.single_apply]
   split_ifs with hi
   · exact hi ▸ h
   · exact zero_mem _
+
+/-- The kernel of the degree-`n` class map is `Iⁿ⁺¹ N`, inside `Iⁿ N`. -/
+theorem ker_mk (n : ℕ) :
+    LinearMap.ker (mk I N n) =
+      Submodule.comap ((I.stableFiltration N).N n).subtype ((I.stableFiltration N).N (n + 1)) := by
+  ext x
+  rw [LinearMap.mem_ker, mk_eq_zero_iff, Submodule.mem_comap, Submodule.subtype_apply]
 
 variable (I N) in
 /-- The inclusion `Iⁿ N ⧸ Iⁿ⁺¹ N → R_I(N) ⧸ I R_I(N)` of the degree-`n` piece, sending the class
@@ -413,6 +436,7 @@ theorem equivAssociatedGraded_smul (q : I.ReesQuotient) (x : I.ReesModuleQuotien
 
 /-- **Product rule.** The class of `a ∈ Iⁱ` in the Rees quotient times the class of `x ∈ Iʲ N` is
 the class of `a • x` in degree `i + j`. -/
+@[simp]
 theorem mk_smul_mk {i j : ℕ} (a : ↥(I ^ i)) (x : ↥((I.stableFiltration N).N j)) :
     ReesQuotient.mk I i a • mk I N j x =
       mk I N (i + j) ⟨(a : R) • (x : M), Filtration.smul_mem_add a.property x.property⟩ := by
@@ -484,81 +508,55 @@ theorem sum_of_coeff [∀ n (x : (I.stableFiltration N).GradedPiece n), Decidabl
   simp_rw [map_sum, equivAssociatedGraded_of, coeff_apply]
   exact DirectSum.sum_support_of _
 
-/-- The scalars `R` act on degree-zero classes through the Rees quotient. -/
-theorem algebraMap_smul_mk_zero (r : R) (x : ↥((I.stableFiltration N).N 0)) :
-    algebraMap R I.ReesQuotient r • mk I N 0 x = mk I N 0 (r • x) := by
-  rw [← ReesQuotient.mk_zero ⟨r, by simp⟩, mk_smul_mk]
-  -- The degrees `0 + 0` and `0` agree definitionally, and so do the two products `r • x`.
-  rfl
+/-- The class of a Rees polynomial `f` is the sum of the inclusions of its coefficients, over the
+support of `f`. -/
+theorem sum_of_coeff_quotientMk (f : (I.stableFiltration N).submodule.restrictScalars R) :
+    ∑ n ∈ (f : PolynomialModule R M).coeff.support,
+        of I N n (coeff I N n (Submodule.Quotient.mk f)) = Submodule.Quotient.mk f := by
+  simp only [coeff_quotientMk, of_mk, mk_apply]
+  conv_rhs => rw [← Filtration.sum_single_coeff f]
+  exact (map_sum (Submodule.mkQ _) _ _).symm
 
-/-- The class of an element of `Iⁿ N` in degree `n` is a combination of degree-zero classes. -/
-private theorem mk_mem_span_range_mk_zero (n : ℕ) (x : ↥((I.stableFiltration N).N n)) :
-    mk I N n x ∈ Submodule.span I.ReesQuotient (Set.range (mk I N 0)) := by
-  -- An element of `Iⁿ N` is a sum of products `a • y` with `a ∈ Iⁿ` and `y ∈ N`, and the class
-  -- of `a • y` in degree `n` is the class of `a` in the Rees quotient times that of `y`.
-  suffices h : ∀ y (hy : y ∈ I ^ n • N),
-      mk I N n ⟨y, hy⟩ ∈ Submodule.span I.ReesQuotient (Set.range (mk I N 0)) from h x x.property
-  intro y hy
-  induction hy using Submodule.smul_induction_on' with
-  | smul a ha y hy =>
-    have hy0 : y ∈ (I.stableFiltration N).N 0 := by simpa using hy
-    -- The degrees `n + 0` and `n` agree definitionally.
-    have h : mk I N n ⟨a • y, Submodule.smul_mem_smul ha hy⟩ =
-        ReesQuotient.mk I n ⟨a, ha⟩ • mk I N 0 ⟨y, hy0⟩ :=
-      (mk_smul_mk (N := N) ⟨a, ha⟩ ⟨y, hy0⟩).symm
-    rw [h]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-  | add y hy z hz ihy ihz =>
-    have h : (⟨y + z, add_mem hy hz⟩ : ↥((I.stableFiltration N).N n)) = ⟨y, hy⟩ + ⟨z, hz⟩ := rfl
-    rw [h, map_add]
-    exact add_mem ihy ihz
+variable (I N) in
+/-- The inverse isomorphism, as a map semilinear along `gr_I R ≃ R[It] ⧸ I R[It]`. -/
+private noncomputable def symmSemilinear :
+    (I.stableFiltration N).AssociatedGraded →ₛₗ[
+      ((ReesQuotient.equivAssociatedGraded I).symm.toRingEquiv :
+        I.AssociatedGraded →+* I.ReesQuotient)] I.ReesModuleQuotient N where
+  toFun := (equivAssociatedGraded I N).symm
+  map_add' := map_add _
+  map_smul' c y := by
+    apply (equivAssociatedGraded I N).injective
+    simp [equivAssociatedGraded_smul]
+
+private theorem symmSemilinear_apply (y : (I.stableFiltration N).AssociatedGraded) :
+    symmSemilinear I N y = (equivAssociatedGraded I N).symm y :=
+  (rfl)
+
+private theorem range_symmSemilinear : LinearMap.range (symmSemilinear I N) = ⊤ :=
+  LinearMap.range_eq_top.mpr (equivAssociatedGraded I N).symm.surjective
 
 variable (I N) in
 /-- **Generation in degree zero.** The degree-zero classes, that is, the classes of the constants
 `x ∈ N`, generate the Rees module quotient over the Rees quotient. -/
 theorem span_range_mk_zero :
     Submodule.span I.ReesQuotient (Set.range (mk I N 0)) = ⊤ := by
-  rw [eq_top_iff]
-  rintro q -
-  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  induction f using Filtration.submodule_induction with
-  | zero => exact zero_mem _
-  | single n m hm => exact mk_mem_span_range_mk_zero n ⟨m, hm⟩
-  | add f g hf hg =>
-    rw [Submodule.Quotient.mk_add]
-    exact add_mem hf hg
+  -- Transport generation in degree zero of `gr_I(N)` along the semilinear isomorphism.
+  have h := congrArg (Submodule.map (symmSemilinear I N))
+    (Filtration.AssociatedGraded.span_image_mk_zero_eq_top (F := I.stableFiltration N)
+      (fun k ↦ by simp) Submodule.span_univ)
+  rw [Submodule.map_span, Submodule.map_top, range_symmSemilinear, Set.image_image,
+    Set.image_univ] at h
+  simpa only [symmSemilinear_apply, equivAssociatedGraded_symm_mk] using h
 
 /-- If `N` is finitely generated, the Rees module quotient is a finite module over the Rees
-quotient, generated by the degree-zero classes of generators of `N`. -/
+quotient. -/
 theorem finite_of_fg (hN : N.FG) : Module.Finite I.ReesQuotient (I.ReesModuleQuotient N) := by
-  obtain ⟨s, hs⟩ := hN
-  have hmem {y : M} (hy : y ∈ Submodule.span R (s : Set M)) :
-      y ∈ (I.stableFiltration N).N 0 := by
-    simpa [hs] using hy
-  let t : Set ↥((I.stableFiltration N).N 0) := Subtype.val ⁻¹' (s : Set M)
-  have ht : t.Finite := s.finite_toSet.preimage Subtype.val_injective.injOn
-  refine ⟨⟨(ht.image (mk I N 0)).toFinset, eq_top_iff.mpr ?_⟩⟩
-  rw [Set.Finite.coe_toFinset, ← span_range_mk_zero I N, Submodule.span_le]
-  rintro _ ⟨⟨x, hx⟩, rfl⟩
-  -- Induct on `x` in the `R`-span of `s`, using that `R` acts on degree-zero classes through the
-  -- Rees quotient.
-  suffices h : ∀ y (hy : y ∈ Submodule.span R (s : Set M)),
-      mk I N 0 ⟨y, hmem hy⟩ ∈ Submodule.span I.ReesQuotient (mk I N 0 '' t) from
-    h x (by simpa [hs] using hx)
-  intro y hy
-  induction hy using Submodule.span_induction with
-  | mem y hy => exact Submodule.subset_span ⟨⟨y, _⟩, hy, rfl⟩
-  | zero =>
-    rw [show (⟨0, hmem (zero_mem _)⟩ : ↥((I.stableFiltration N).N 0)) = 0 from rfl, map_zero]
-    exact zero_mem _
-  | add y z hy hz ihy ihz =>
-    rw [show (⟨y + z, hmem (add_mem hy hz)⟩ : ↥((I.stableFiltration N).N 0)) =
-      ⟨y, hmem hy⟩ + ⟨z, hmem hz⟩ from rfl, map_add]
-    exact add_mem ihy ihz
-  | smul r y hy ih =>
-    rw [show (⟨r • y, hmem (Submodule.smul_mem _ r hy)⟩ : ↥((I.stableFiltration N).N 0)) =
-      r • ⟨y, hmem hy⟩ from rfl, ← algebraMap_smul_mk_zero]
-    exact Submodule.smul_mem _ _ ih
+  classical
+  -- Transport the finiteness of `gr_I(N)` over `gr_I R` along the semilinear isomorphism.
+  obtain ⟨s, hs⟩ := (Filtration.AssociatedGraded.finite_stableFiltration (I := I) hN).fg_top
+  refine ⟨⟨s.image (symmSemilinear I N), ?_⟩⟩
+  rw [Finset.coe_image, ← Submodule.map_span, hs, Submodule.map_top, range_symmSemilinear]
 
 end ReesModuleQuotient
 
