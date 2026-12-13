@@ -221,13 +221,8 @@ variable {n : ℕ} (μ : n.Partition)
 `x.choose 2` over its parts `x`. -/
 theorem sum_sq_parts_eq_add_two_mul_sum_choose_two :
     (μ.parts.map (· ^ 2)).sum = n + 2 * (μ.parts.map (·.choose 2)).sum := by
-  have hsq (x : ℕ) : x ^ 2 = x + 2 * x.choose 2 := by
-    simpa [sq, add_comm] using (Nat.two_mul_choose_two_add_mul x 1).symm
-  calc
-    (μ.parts.map (· ^ 2)).sum = (μ.parts.map fun x => x + 2 * x.choose 2).sum := by
-      rw [Multiset.map_congr rfl fun x _ => hsq x]
-    _ = n + 2 * (μ.parts.map (·.choose 2)).sum := by
-      rw [Multiset.sum_map_add, Multiset.map_id', parts_sum, Multiset.sum_map_mul_left]
+  simp_rw [Nat.sq_eq_add_two_mul_choose_two]
+  rw [Multiset.sum_map_add, Multiset.map_id', parts_sum, Multiset.sum_map_mul_left]
 
 /-- For every exponent `k ≠ 1`, the sum of the `k`-th powers of the parts of a partition of `n`
 equals `n` if and only if it is the finest partition `(1ⁿ)`. -/
@@ -237,32 +232,32 @@ theorem sum_pow_parts_eq_self_iff {k : ℕ} (hk : k ≠ 1) :
     simp [h, TauCeti.Nat.Partition.ones_parts]⟩
   by_contra hx1
   have hx2 : 1 < x := by have := μ.parts_pos hx; omega
+  have heq : (μ.parts.map (· ^ k)).sum = (μ.parts.map id).sum := by
+    rw [Multiset.map_id, parts_sum, h]
   rcases eq_or_ne k 0 with rfl | hk0
   · have hlt := Multiset.sum_lt_sum (s := μ.parts) (f := (· ^ 0)) (g := id)
       (fun y hy => μ.parts_pos hy) ⟨x, hx, by simpa using hx2⟩
-    simp [parts_sum] at h hlt
-    omega
+    exact hlt.ne heq
   · have hxpow : x < x ^ k := by simpa using Nat.pow_lt_pow_right hx2 (by omega : 1 < k)
     have hlt := Multiset.sum_lt_sum (s := μ.parts) (f := id) (g := (· ^ k))
       (fun y _ => Nat.le_self_pow hk0 y) ⟨x, hx, hxpow⟩
-    simp [parts_sum] at h hlt
-    omega
+    exact hlt.ne heq.symm
 
 private theorem exists_cons_of_ne_ones (h : μ ≠ TauCeti.Nat.Partition.ones n) :
-    ∃ (x : ℕ) (s : Multiset ℕ), 2 ≤ x ∧ μ.parts = x ::ₘ s := by
+    ∃ (x : ℕ) (s : Multiset ℕ), 2 ≤ x ∧ μ.parts = x ::ₘ s ∧ x + s.sum = n := by
   rw [Ne, eq_ones_iff] at h
   push Not at h
   obtain ⟨x, hx, hne⟩ := h
   obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hx
-  exact ⟨x, s, by have := μ.parts_pos hx; omega, hs⟩
+  refine ⟨x, s, by have := μ.parts_pos hx; omega, hs, ?_⟩
+  simpa only [hs, Multiset.sum_cons] using μ.parts_sum
 
 /-- Away from the finest partition `(1ⁿ)`, for every positive exponent `k`, the sum of the `k`-th
 powers of the parts of a partition of `n` satisfies `n + 2 ^ k ≤ ∑ᵢ μᵢᵏ + 2`. -/
 theorem add_two_pow_le_sum_pow_parts_add_two {k : ℕ} (hk : k ≠ 0)
     (h : μ ≠ TauCeti.Nat.Partition.ones n) :
     n + 2 ^ k ≤ (μ.parts.map (· ^ k)).sum + 2 := by
-  obtain ⟨x, s, hx, hs⟩ := exists_cons_of_ne_ones μ h
-  have hsum : x + s.sum = n := by simpa [hs] using μ.parts_sum
+  obtain ⟨x, s, hx, hs, hsum⟩ := exists_cons_of_ne_ones μ h
   have hle : s.sum ≤ (s.map (· ^ k)).sum :=
     Multiset.sum_le_sum_map _ fun y _ => Nat.le_self_pow hk y
   have hxpow : 2 ^ k + x ≤ x ^ k + 2 := by
@@ -286,9 +281,8 @@ theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
       intro hones
       rw [(sum_pow_parts_eq_self_iff μ hk).mpr hones, Nat.add_left_cancel_iff] at h
       exact hk (Nat.pow_right_injective (le_refl 2) (by simpa using h.symm))
-    obtain ⟨x, s, hx2, hs⟩ := exists_cons_of_ne_ones μ hne
+    obtain ⟨x, s, hx2, hs, hsum⟩ := exists_cons_of_ne_ones μ hne
     let ν : s.sum.Partition := ⟨s, fun hy => μ.parts_pos (by simp [hs, hy]), rfl⟩
-    have hsum : x + s.sum = n := by simpa [hs] using μ.parts_sum
     have hmap : x ^ k + (s.map (· ^ k)).sum + 2 = n + 2 ^ k := by simpa [hs] using h
     have hx_eq : x = 2 := by
       rcases eq_or_ne k 0 with rfl | hk0
@@ -307,11 +301,10 @@ theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
     have hssum : s.sum = n - 2 := by omega
     rw [hs, hx_eq, hsparts, hssum]
   · intro h
-    have hn : 2 ≤ n := by
-      have := congrArg Multiset.sum h
-      simp [parts_sum] at this
-      omega
-    simp [h]
+    have hsum := congrArg Multiset.sum h
+    simp only [parts_sum, Multiset.sum_cons, Multiset.sum_replicate, smul_eq_mul, mul_one] at hsum
+    simp only [h, Multiset.map_cons, Multiset.map_replicate, one_pow, Multiset.sum_cons,
+      Multiset.sum_replicate, smul_eq_mul, mul_one]
     omega
 
 end PowerSums

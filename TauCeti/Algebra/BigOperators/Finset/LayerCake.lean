@@ -86,8 +86,8 @@ theorem two_mul_sum_range_choose_add_sum_sum_tsub :
       (#s + 1) * ∑ i ∈ s, k i := by
   have hK (i : ι) (hi : i ∈ s) : k i ≤ s.sup k := le_sup hi
   have hchoose (N : ℕ) : 2 * (N + 1).choose 2 = N ^ 2 + N := by
-    simpa [Nat.succ_choose_two, sq, mul_add, two_mul, ← add_assoc] using
-      congrArg (· + N) (Nat.two_mul_choose_two_add_mul N 1)
+    rw [Nat.succ_choose_two, Nat.sq_eq_add_two_mul_choose_two]
+    ring
   calc 2 * ∑ j ∈ range (s.sup k), (#{i ∈ s | j < k i} + 1).choose 2 +
         ∑ i ∈ s, ∑ i' ∈ s, (k i' - k i)
       = ∑ i ∈ s, ∑ i' ∈ s, (min (k i) (k i') + (k i' - k i)) + ∑ i ∈ s, k i := by
