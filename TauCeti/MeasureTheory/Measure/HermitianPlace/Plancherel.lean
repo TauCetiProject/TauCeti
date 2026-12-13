@@ -10,6 +10,7 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.SchurTest
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 
 /-!
 # Plancherel's inequality at a place
@@ -21,16 +22,19 @@ standard hermitian pairing of `A^ι`, written `star v ⬝ᵥ w`. For a unit `η`
 `∫ |∫ ψ(η · v*w) f(w) dw|² dv ≤ (c_A / mod η) ^ |ι| · ∫ |f|²`
 
 holds (`TauCeti.HermitianPlace.lintegral_enorm_integral_sq_le`), where `c_A` is the Plancherel
-constant of the place. No Fourier inversion is part of the axioms of a place: the inequality is
-derived from the damping kernel `G` alone.
+constant of the place and `mod η = MeasureTheory.distribHaarChar A η` is the modulus of `η`. No
+Fourier inversion is part of the axioms of a place: the inequality is derived from the damping
+kernel `G` alone.
 
 The proof damps the integrand. For an integrable weight `W ≥ 0`, expanding the square and
 integrating in `v` first writes `∫ W(v) |F(v)|² dv` as `∫∫ f(w) conj f(w') K_W(w - w') dw dw'` with
 `K_W(z) = ∫ W(v) ψ(η · v*z) dv`, and Schur's test bounds this by `‖K_W‖₁ · ∫ |f|²`
 (`TauCeti.HermitianPlace.lintegral_ofReal_mul_enorm_integral_sq_le`). For the weight
 `W(v) = ∏ᵢ G(u vᵢ)`, with `G` the damping kernel of the place and `u` a unit, the change of
-variables `v ↦ u v` shows `‖K_W‖₁ ≤ (c_A / mod η) ^ |ι|` for every `u`. As `u` tends to `0`
-through units, `W` tends to `1` pointwise, and Fatou's lemma removes the damping.
+variables `v ↦ u v` (`MeasureTheory.integral_comp_smul_eq_inv_distribHaarChar_smul` on `A^ι`,
+where `u` scales Haar measure by `(mod u) ^ |ι|`, `MeasureTheory.distribHaarChar_pi`) shows
+`‖K_W‖₁ ≤ (c_A / mod η) ^ |ι|` for every `u`. As `u` tends to `0` through units, `W` tends to `1`
+pointwise, and Fatou's lemma removes the damping.
 
 More generally, for a matrix `J`, measures `ρ`, `ρ'` and sets `S`, `S'`, the kernel `ψ(ξ · v*Jy)`
 *multiplies square norms by at most `C`* from `(S, ρ)` to `(S', ρ')`
@@ -68,8 +72,8 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.HermitianPlace
 
-variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
-  (P : HermitianPlace A) {ι : Type*} [Fintype ι]
+variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [LocallyCompactSpace A] [MeasureSpace A] (P : HermitianPlace A) {ι : Type*} [Fintype ι]
 
 /-- The kernel of a real weight is conjugated by `z ↦ -z`. -/
 private theorem integral_mul_ψ_neg (η : A) (W : (ι → A) → ℝ) (z : ι → A) :
@@ -107,7 +111,7 @@ theorem FourierSqNormLe.mono {J : Matrix ι ι A} {ξ : A} {ρ ρ' : Measure (ι
   fun φ hφm hφ hφT ↦ (lintegral_mono_set hT').trans <|
     (h φ hφm hφ fun y hy ↦ hφT y fun hyT ↦ hy (hT hyT)).trans (by gcongr)
 
-variable [IsTopologicalRing A] [ContinuousStar A] [SecondCountableTopology A] [BorelSpace A]
+variable [ContinuousStar A] [SecondCountableTopology A] [BorelSpace A]
 
 /-- The transform `v ↦ ∫ ψ(η · v*w) f(w) dw` of a function `f` on `A^ι` is continuous. -/
 theorem continuous_integral_ψ_mul (η : A) (f : (ι → A) → ℂ) :
@@ -121,7 +125,7 @@ private theorem continuous_integral_mul_ψ (η : A) (W : (ι → A) → ℝ) :
   continuous_integral_mul_circle (k := fun z v ↦ P.ψ (η * (star v ⬝ᵥ z)))
     ((P.continuous_ψ_mul_dotProduct η).comp continuous_swap) _
 
-variable [LocallyCompactSpace A] [(volume : Measure A).IsAddHaarMeasure]
+variable [(volume : Measure A).IsAddHaarMeasure]
 
 /-- Expanding the square and integrating in `v` first: `∫ W(v) |F(v)|² dv` is
 `∫∫ f(w) conj f(w') K_W(w - w') dw dw'`. -/
@@ -244,31 +248,35 @@ private theorem lintegral_enorm_integral_prod_mul_ψ_le {G : A → ℝ} {c : ℝ
         rw [Finset.prod_const, Finset.card_univ]
         exact pow_le_pow_left hG _
 
-omit [ContinuousStar A] in
 /-- Damping by `v ↦ u • v` for a unit `u` leaves the `L¹` norm of the transform unchanged, and a
 unit frequency `η` divides it by `mod η ^ |ι|`. -/
 private theorem lintegral_enorm_integral_comp_smul_mul_ψ (η u : Aˣ) (D : (ι → A) → ℂ) :
     ∫⁻ z, ‖∫ v, D ((u : A) • v) * P.ψ (η * (star v ⬝ᵥ z))‖ₑ =
-      ((P.modulus η)⁻¹ ^ Fintype.card ι : ℝ≥0) * ∫⁻ z, ‖∫ v, D v * P.ψ (star v ⬝ᵥ z)‖ₑ := by
+      ((distribHaarChar A η)⁻¹ ^ Fintype.card ι : ℝ≥0) *
+        ∫⁻ z, ‖∫ v, D v * P.ψ (star v ⬝ᵥ z)‖ₑ := by
   set a : Aˣ := η * star u⁻¹
   have hpt (z : ι → A) : ∫ v, D ((u : A) • v) * P.ψ (η * (star v ⬝ᵥ z)) =
-      ((P.modulus u)⁻¹ ^ Fintype.card ι : ℝ≥0) • ∫ v, D v * P.ψ (star v ⬝ᵥ ((a : A) • z)) := by
-    rw [← P.integral_comp_smul u]
+      (distribHaarChar (ι → A) u)⁻¹ • ∫ v, D v * P.ψ (star v ⬝ᵥ ((a : A) • z)) := by
+    rw [NNReal.smul_def, NNReal.coe_inv, ← integral_comp_smul_eq_inv_distribHaarChar_smul volume]
     refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
     have : star ((u : A) • v) ⬝ᵥ ((a : A) • z) = η * (star v ⬝ᵥ z) := by
       simp only [a, star_smul, smul_dotProduct, dotProduct_smul, Units.val_mul, Units.coe_star,
         smul_eq_mul]
       rw [← mul_assoc, mul_assoc (η : A), ← star_mul, Units.mul_inv, star_one, mul_one]
     beta_reduce
-    rw [this]
-  have hc : (P.modulus u)⁻¹ ^ Fintype.card ι * (P.modulus a)⁻¹ ^ Fintype.card ι =
-      (P.modulus η)⁻¹ ^ Fintype.card ι := by
-    rw [← mul_pow]
-    simp [a, P.modulus_ne_zero u]
-  simp_rw [hpt, NNReal.smul_def, eNorm_smul, NNReal.eNorm_eq]
-  rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
-    P.lintegral_comp_smul a (fun z ↦ ‖∫ v, D v * P.ψ (star v ⬝ᵥ z)‖ₑ), ← mul_assoc,
-    ← ENNReal.coe_mul, hc]
+    rw [Units.smul_def, this]
+  -- The change of variables `z ↦ a • z` in the outer integral.
+  have he : MeasurableEmbedding (a • · : (ι → A) → (ι → A)) :=
+    (Homeomorph.smul a).measurableEmbedding
+  have hl := he.lintegral_map (μ := volume) fun z ↦ ‖∫ v, D v * P.ψ (star v ⬝ᵥ z)‖ₑ
+  rw [Measure.map_smul_eq_inv_distribHaarChar_smul, lintegral_smul_measure, ENNReal.smul_def,
+    smul_eq_mul] at hl
+  beta_reduce at hl
+  have hc : (distribHaarChar (ι → A) u)⁻¹ * (distribHaarChar (ι → A) a)⁻¹ =
+      (distribHaarChar A η)⁻¹ ^ Fintype.card ι := by
+    simp [a, mul_pow, distribHaarChar_pos.ne']
+  simp_rw [hpt, NNReal.smul_def, eNorm_smul, NNReal.eNorm_eq, ← Units.smul_def a]
+  rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top, ← hl, ← mul_assoc, ← ENNReal.coe_mul, hc]
 
 /-- **Plancherel's inequality** at a place: for a unit `η` and an integrable function `f` on
 `A^ι`, `∫ |∫ ψ(η · v*w) f(w) dw|² dv ≤ (c_A / mod η) ^ |ι| · ∫ |f|²`, where
@@ -276,7 +284,7 @@ private theorem lintegral_enorm_integral_comp_smul_mul_ψ (η u : Aˣ) (D : (ι 
 `c_A` is the Plancherel constant of the place. -/
 theorem lintegral_enorm_integral_sq_le (η : Aˣ) {f : (ι → A) → ℂ} (hf : Integrable f) :
     ∫⁻ v, ‖∫ w, (P.ψ (η * (star v ⬝ᵥ w)) : ℂ) * f w‖ₑ ^ 2 ≤
-      (P.plancherelConst / P.modulus η) ^ Fintype.card ι * ∫⁻ w, ‖f w‖ₑ ^ 2 := by
+      (P.plancherelConst / distribHaarChar A η) ^ Fintype.card ι * ∫⁻ w, ‖f w‖ₑ ^ 2 := by
   obtain ⟨G, hGc, hGi, hG0, hG1, hG⟩ := P.exists_damping_kernel
   obtain ⟨u, hu⟩ := P.exists_seq_units_tendsto_zero
   set F : (ι → A) → ℂ := fun v ↦ ∫ w, (P.ψ (η * (star v ⬝ᵥ w)) : ℂ) * f w
@@ -284,15 +292,20 @@ theorem lintegral_enorm_integral_sq_le (η : Aˣ) {f : (ι → A) → ℂ} (hf :
   have hD : Integrable D := Integrable.fintype_prod fun _ ↦ hGi
   have hDc : Continuous D := continuous_finsetProd _ fun i _ ↦ hGc.comp (continuous_apply i)
   -- The damped weights `v ↦ D (u n • v)`.
-  have hW (n : ℕ) : Integrable fun v ↦ D ((u n : A) • v) := P.integrable_comp_smul (u n) hD
+  have hW (n : ℕ) : Integrable fun v ↦ D ((u n : A) • v) := by
+    have he : MeasurableEmbedding (u n • · : (ι → A) → (ι → A)) :=
+      (Homeomorph.smul (u n)).measurableEmbedding
+    refine (he.integrable_map_iff (g := D)).mp ?_
+    rw [Measure.map_smul_eq_inv_distribHaarChar_smul]
+    exact hD.smul_measure_nnreal
   have hbound (n : ℕ) : ∫⁻ v, ENNReal.ofReal (D ((u n : A) • v)) * ‖F v‖ₑ ^ 2 ≤
-      (P.plancherelConst / P.modulus η) ^ Fintype.card ι * ∫⁻ w, ‖f w‖ₑ ^ 2 := by
+      (P.plancherelConst / distribHaarChar A η) ^ Fintype.card ι * ∫⁻ w, ‖f w‖ₑ ^ 2 := by
     refine (P.lintegral_ofReal_mul_enorm_integral_sq_le η
       (fun v ↦ Finset.prod_nonneg fun i _ ↦ hG0 _) (hW n) hf).trans (mul_le_mul_left ?_ _)
     have := P.lintegral_enorm_integral_comp_smul_mul_ψ η (u n) (fun v ↦ (D v : ℂ))
     simp only [D] at this ⊢
     rw [this, div_eq_mul_inv, mul_pow, mul_comm, ENNReal.coe_pow,
-      ENNReal.coe_inv (P.modulus_ne_zero η)]
+      ENNReal.coe_inv distribHaarChar_pos.ne']
     exact mul_le_mul_left (P.lintegral_enorm_integral_prod_mul_ψ_le hG) _
   -- As `u n → 0`, the weights tend to `D 0 = 1`, and Fatou's lemma removes them.
   have hlim (v : ι → A) : Tendsto (fun n ↦ ENNReal.ofReal (D ((u n : A) • v)) * ‖F v‖ₑ ^ 2)
@@ -315,7 +328,7 @@ theorem lintegral_enorm_integral_sq_le (η : Aˣ) {f : (ι → A) → ℂ} (hf :
 square norms on Haar measure of `A^ι` by at most `(c_A / mod η) ^ |ι|`. -/
 theorem fourierSqNormLe_one [DecidableEq ι] (η : Aˣ) :
     P.FourierSqNormLe (1 : Matrix ι ι A) η volume volume Set.univ Set.univ
-      ((P.plancherelConst / P.modulus η) ^ Fintype.card ι) :=
+      ((P.plancherelConst / distribHaarChar A η) ^ Fintype.card ι) :=
   fun _ _ hφ _ ↦ by simpa using P.lintegral_enorm_integral_sq_le η hφ
 
 end TauCeti.HermitianPlace

@@ -69,7 +69,8 @@ variable {A : Type*} [CommRing A] [StarRing A] {ι : Type*} [Fintype ι]
 
 /-! ### Quadric measures -/
 
-variable [TopologicalSpace A] [MeasureSpace A] (P : HermitianPlace A)
+variable [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+  (P : HermitianPlace A)
 
 /-- The chart `(t, w, a) ↦ ((star t)⁻¹ τ (δ⁻¹β - w*Tw) + t a) e + w + t e'` of the quadric
 `h(v, v) = δ⁻¹β` of a hyperbolic plane `(e, e')` plus `T`, with `(star t)⁻¹ = 0` when `star t`
@@ -120,7 +121,7 @@ theorem quadricMeasure_def : P.quadricMeasure T β =
 
 section Measurability
 
-variable [IsTopologicalRing A] [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
 /-- The chart of a quadric is measurable. -/
 theorem measurable_quadricChart : Measurable (P.quadricChart T β) := by
@@ -150,7 +151,7 @@ theorem quadricMeasure_apply {s : Set (SplitIndex 1 ι → A)} (hs : MeasurableS
       (P.quadricChart T β ⁻¹' s) := by
   rw [quadricMeasure_def, Measure.map_apply (P.measurable_quadricChart T β) hs]
 
-variable [LocallyCompactSpace A] [(volume : Measure A).IsAddHaarMeasure]
+variable [(volume : Measure A).IsAddHaarMeasure]
 
 /-- Integration against the quadric measure: `∫ f dl = ∫∫∫ f(chart(t, w, a)) dν(a) dw dt`. -/
 theorem lintegral_quadricMeasure {f : (SplitIndex 1 ι → A) → ℝ≥0∞} (hf : Measurable f) :
@@ -179,18 +180,17 @@ structure IsDisintegration (J : Matrix ι ι A) (μ : Measure (ι → A))
 
 /-- The fibres of a disintegration are regular: the integrals of compactly supported continuous
 functions against them are finite, so they are finite on compact sets. -/
-theorem IsDisintegration.regular [PolishSpace A] [BorelSpace A] [LocallyCompactSpace A]
-    {J : Matrix ι ι A} {μ : Measure (ι → A)} {l : skewAdjoint A → Measure (ι → A)}
-    (hl : P.IsDisintegration J μ l) (β : skewAdjoint A) : (l β).Regular :=
+theorem IsDisintegration.regular [PolishSpace A] [BorelSpace A] {J : Matrix ι ι A}
+    {μ : Measure (ι → A)} {l : skewAdjoint A → Measure (ι → A)} (hl : P.IsDisintegration J μ l)
+    (β : skewAdjoint A) : (l β).Regular :=
   have := isFiniteMeasureOnCompacts_of_lintegral_lt_top fun f ↦ hl.lintegral_lt_top f β
   Measure.Regular.of_sigmaCompactSpace_of_isLocallyFiniteMeasure _
 
 /-- **Disintegrations are unique**: two families that disintegrate the same measure along the
 same form agree at every skew element. -/
-theorem IsDisintegration.unique [IsTopologicalRing A] [ContinuousStar A] [PolishSpace A]
-    [BorelSpace A] [LocallyCompactSpace A] {J : Matrix ι ι A} {μ : Measure (ι → A)}
-    {l l' : skewAdjoint A → Measure (ι → A)} (hl : P.IsDisintegration J μ l)
-    (hl' : P.IsDisintegration J μ l') : l = l' := by
+theorem IsDisintegration.unique [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    {J : Matrix ι ι A} {μ : Measure (ι → A)} {l l' : skewAdjoint A → Measure (ι → A)}
+    (hl : P.IsDisintegration J μ l) (hl' : P.IsDisintegration J μ l') : l = l' := by
   classical
   have := hl.regular
   have := hl'.regular
