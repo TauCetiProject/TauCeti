@@ -126,8 +126,9 @@ theorem exists_mem_stabilizer_smul_eq (hn : 3 ≤ Fintype.card ι) (η : Euclide
   let e := QuadraticMap.reflectionPairSpecialOrthogonal Q z.ofLp (p.ofLp - q.ofLp)
   have hQ : Q p.ofLp = Q q.ofLp := by
     rw [hQnorm, hQnorm, hnorm]
-  have hdη' : Q.IsOrtho (p.ofLp - q.ofLp) η.ofLp :=
-    (EuclideanSpace.isOrtho_toQuadraticForm'_one_iff (p - q) η).mpr hdη
+  have hdη' : Q.IsOrtho (p.ofLp - q.ofLp) η.ofLp := by
+    simpa only [WithLp.ofLp_sub] using
+      (EuclideanSpace.isOrtho_toQuadraticForm'_one_iff (p - q) η).mpr hdη
   refine ⟨TauCeti.standardSpecialOrthogonalGroupEquiv
       ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e,
     MulAction.mem_stabilizer_iff.mpr ?_, ?_⟩ <;>
@@ -135,11 +136,11 @@ theorem exists_mem_stabilizer_smul_eq (hn : 3 ≤ Fintype.card ι) (η : Euclide
   · rw [QuadraticMap.reflectionPairSpecialOrthogonal_apply,
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _ hdη',
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _
-        ((EuclideanSpace.isOrtho_toQuadraticForm'_one_iff _ _).mpr hzη)]
+        ((EuclideanSpace.isOrtho_toQuadraticForm'_one_iff _ _).mpr hzη), WithLp.toLp_ofLp]
   · rw [QuadraticMap.reflectionPairSpecialOrthogonal_apply,
       TauCeti.QuadraticMap.reflection_sub_apply_eq_of_map_eq Q _ _ hQ,
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _
-        ((EuclideanSpace.isOrtho_toQuadraticForm'_one_iff _ _).mpr hzq)]
+        ((EuclideanSpace.isOrtho_toQuadraticForm'_one_iff _ _).mpr hzq), WithLp.toLp_ofLp]
 
 /-- **Double cosets.** For `n ≥ 3` and any vector `η`, `h ∈ K_η g K_η` exactly when
 `⟪η, g η⟫ = ⟪η, h η⟫`, where `K_η` is the stabilizer of `η`. -/
