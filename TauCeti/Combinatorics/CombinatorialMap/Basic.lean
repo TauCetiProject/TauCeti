@@ -117,6 +117,10 @@ variable {D : Type*} (M : CombinatorialMap D)
 theorem isPerfectMatching_α : IsPerfectMatching M.α :=
   isPerfectMatching_iff.2 ⟨M.α_involutive, M.α_free⟩
 
+/-- Crossing the edge of a dart twice returns to the dart. -/
+@[simp]
+theorem α_α (d : D) : M.α (M.α d) = d := M.α_involutive d
+
 /-! ### Faces and cells -/
 
 /-- The face permutation `φ = σ * α`: from `d`, cross the edge of `d`, then turn around the
@@ -182,6 +186,30 @@ theorem edgeOf_out (e : M.Edge) : M.edgeOf e.out = e := Quotient.out_eq e
 /-- The representative `f.out` of a face `f` lies in `f`. -/
 @[simp]
 theorem faceOf_out (f : M.Face) : M.faceOf f.out = f := Quotient.out_eq f
+
+/-- The rotation does not change the vertex of a dart. -/
+@[simp]
+theorem vertexOf_σ (d : D) : M.vertexOf (M.σ d) = M.vertexOf d :=
+  M.vertexOf_eq_vertexOf_iff.2 (Perm.sameCycle_apply_left.2 (Perm.SameCycle.refl _ _))
+
+/-- The inverse rotation does not change the vertex of a dart. -/
+@[simp]
+theorem vertexOf_σ_symm (d : D) : M.vertexOf (M.σ.symm d) = M.vertexOf d :=
+  M.vertexOf_eq_vertexOf_iff.2 (Perm.sameCycle_symm_apply_left.2 (Perm.SameCycle.refl _ _))
+
+/-- The opposite dart lies in the same edge. -/
+@[simp]
+theorem edgeOf_α (d : D) : M.edgeOf (M.α d) = M.edgeOf d :=
+  M.edgeOf_eq_edgeOf_iff.2 (Or.inr (M.α_α d).symm)
+
+/-- The face permutation does not change the face of a dart. -/
+theorem faceOf_facePerm (d : D) : M.faceOf (M.facePerm d) = M.faceOf d :=
+  M.faceOf_eq_faceOf_iff.2 (Perm.sameCycle_apply_left.2 (Perm.SameCycle.refl _ _))
+
+/-- The inverse face permutation does not change the face of a dart. -/
+@[simp]
+theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d :=
+  M.faceOf_eq_faceOf_iff.2 (Perm.sameCycle_symm_apply_left.2 (Perm.SameCycle.refl _ _))
 
 /-- The darts of the face of `d` are the points of the periodic orbit `d, φ d, φ² d, ...` of `d`
 under the face permutation `φ`. -/
@@ -256,6 +284,15 @@ theorem faceDegree_eq_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
     M.faceDegree d = M.faceDegree d' :=
   (M.faceOf_eq_faceOf_iff.1 h).minimalPeriod_eq
 
+/-- The rotation does not change the vertex degree of a dart. -/
+@[simp]
+theorem vertexDegree_σ (d : D) : M.vertexDegree (M.σ d) = M.vertexDegree d :=
+  M.vertexDegree_eq_of_vertexOf_eq (M.vertexOf_σ d)
+
+/-- The face permutation does not change the face degree of a dart. -/
+theorem faceDegree_facePerm (d : D) : M.faceDegree (M.facePerm d) = M.faceDegree d :=
+  M.faceDegree_eq_of_faceOf_eq (M.faceOf_facePerm d)
+
 /-- The vertex degrees sum to the number of darts. -/
 theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :
     ∑ v : M.Vertex, M.vertexDegree v.out = Fintype.card D := by
@@ -316,8 +353,7 @@ theorem isLoopAt_edgeOf_iff (d : D) :
 face. -/
 theorem isLink_edgeOf_facePerm (d : D) :
     M.multigraph.IsLink (M.edgeOf d) (M.vertexOf d) (M.vertexOf (M.facePerm d)) := by
-  have h : M.vertexOf (M.facePerm d) = M.vertexOf (M.α d) :=
-    M.vertexOf_eq_vertexOf_iff.2 (Perm.sameCycle_apply_left.2 (Perm.SameCycle.refl _ _))
+  have h : M.vertexOf (M.facePerm d) = M.vertexOf (M.α d) := M.vertexOf_σ (M.α d)
   exact h ▸ M.isLink_edgeOf d
 
 /-- **The boundary walk of a finite face.** Along the periodic orbit `d, φ d, φ² d, ...` of `d`
