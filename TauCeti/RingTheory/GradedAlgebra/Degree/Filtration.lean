@@ -162,4 +162,14 @@ theorem mem_degreeFiltration_ideal_iff {n : ℕ} {x : A} :
       ∀ i, d i < n → (_root_.DirectSum.decompose 𝒜 x i : A) = 0 := by
   rw [degreeFiltration_ideal, mem_degreeIdeal_iff, TauCeti.DirectSum.mem_degreeTail_iff]
 
+/-- For a grading by `ℕ` with its degree, membership in the degree ideal of order `n` means that
+all components of degree less than `n` vanish. -/
+theorem mem_degreeIdeal_natCast_iff (𝒜 : ℕ → Submodule R A) [_root_.GradedAlgebra 𝒜] {n : ℕ}
+    {x : A} :
+    x ∈ degreeIdeal 𝒜 (Nat.castAddMonoidHom ℤ)
+        (fun i hi => absurd hi (Int.natCast_nonneg i).not_gt) n ↔
+      ∀ i < n, _root_.DirectSum.decompose 𝒜 x i = 0 := by
+  rw [mem_degreeIdeal_iff, TauCeti.DirectSum.mem_degreeTail_iff]
+  simp only [Nat.coe_castAddMonoidHom, Nat.cast_lt, ZeroMemClass.coe_eq_zero]
+
 end TauCeti.GradedAlgebra
