@@ -79,7 +79,9 @@ private lemma hasDerivAt_heineKernel (ν : ℂ) {t : ℝ} (ht : 1 < t) (u : ℝ)
   field_simp
   linear_combination (ν + 1) * P * (t : ℂ) * cosh u * hr2
 
-/-- The argument derivative of Heine's Legendre function on `(1, ∞)` (DLMF 14.10.4). -/
+/-- The argument derivative of Heine's `Q_ν` on `(1, ∞)` for `-1 < ν.re`.
+This is DLMF 14.10.4 with `μ = 0`. The paragraph after 14.10.7 extends the identity to
+the associated Legendre function of the second kind. -/
 theorem hasDerivAt_legendreQ_right {ν : ℂ} (hν : -1 < ν.re) {t : ℝ} (ht : 1 < t) :
     HasDerivAt (legendreQ ν)
       ((ν + 1) / ((t : ℂ) ^ 2 - 1) * (legendreQ (ν + 1) t - t * legendreQ ν t)) t := by
