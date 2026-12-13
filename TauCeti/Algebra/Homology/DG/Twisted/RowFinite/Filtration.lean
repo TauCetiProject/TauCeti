@@ -240,13 +240,6 @@ theorem mapDomain_subtypeVal_mem_rowFiniteTotalGrading {p n : ℤ} {f : {x // in
   · rw [Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨y, rfl⟩; exact hx y.property)]
     exact zero_mem _
 
-/-- A family of coefficients on the generators of index `p`, extended by zero, lies in the stage
-of index `p` of the index filtration. -/
-theorem mapDomain_subtypeVal_mem_rowFiniteIndexFiltration {p : ℤ} (f : {x // ind x = p} →₀ M) :
-    f.mapDomain Subtype.val ∈ rowFiniteIndexFiltration (R := R) ind p :=
-  (mem_rowFiniteIndexFiltration_iff ind).2 fun _ hx ↦
-    Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨z, rfl⟩; exact hx.ne' z.property)
-
 /-- For cohomologically nonpositive coefficients, a vector of total degree `n` is carried by
 generators of index at most `-n`. -/
 theorem rowFiniteTotalGrading_le_rowFiniteIndexFiltration (hℳ : ∀ k, 0 < k → ℳ k = ⊥) (n : ℤ) :

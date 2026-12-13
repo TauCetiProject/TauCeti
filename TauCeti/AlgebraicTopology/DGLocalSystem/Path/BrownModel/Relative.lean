@@ -182,14 +182,16 @@ theorem exists_coefficientDifferential_sub_mem_and_fibrationComparison_add_sub_m
       obtain ⟨n, rfl⟩ : ∃ n : ℕ, q = (n : ℤ) - 1 := ⟨(q + 1).toNat, by omega⟩
       rw [sub_add_cancel] at hu hw ⊢
       refine M.exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_add_sub_mem τ p
+        (ι := Sum.inr ∘ Sigma.mk n)
         (comparison_mem_pathFromChainSkeleton_relCellIndex M τ hbaseD hcell)
         (fun _ _ h ↦ sigma_mk_injective (Sum.inr_injective h)) (fun x ↦ ?_) (fun j ↦ hcell ⟨n, j⟩)
         (fun x j hx ↦ ?_) (fun j y hy ↦ ?_) hu hw hDu huw
       · -- The generators of index `n` are the cells of dimension `n`.
-        rcases x with i | ⟨k, j⟩
+        rcases x with i | x
         · simp
-        · simp only [Sum.elim_inr, Nat.cast_inj, mem_range, Sum.inr.injEq]
-          exact ⟨by rintro rfl; exact ⟨j, rfl⟩, fun ⟨_, h⟩ ↦ (Sigma.mk.inj_iff.1 h).1.symm⟩
+        · rw [range_comp, Sum.inr_injective.mem_set_image, range_sigmaMk, mem_preimage,
+            mem_singleton_iff]
+          exact Nat.cast_inj
       · -- A generator of index at most `n` does not involve the `n`-cells in its row.
         rcases x with i | x
         · exact hbase i ⟨n, j⟩

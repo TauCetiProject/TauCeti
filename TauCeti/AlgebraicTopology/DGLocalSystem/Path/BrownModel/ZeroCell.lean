@@ -226,11 +226,18 @@ theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preim
     · exact hc' q hq
     · exact (notMem_support_iff.1 fun h ↦ hq (hcs h)).symm
   · -- Over each zero-cell the error vanishes, so the whole error is `-w₀`, a chain over the base.
+    have hcell : ∀ q ∈ s, coefficientPairing (fun q ↦ cubicalChainModuleLinearMap (G' := H) R
+          (MoorePathBetween.toMoorePathFrom b _) (pathChainPoint R (τ q)))
+          (Fiber.appendFromMap p b) (single q (c' q)) +
+        cubicalChainModuleDifferential (MooreReplacement p) H R
+          (cubicalChainModuleLinearMap (G' := H) R
+            (fiberVal (p := p) (zeroCellCenter C q : B)) (W' q)) =
+        cubicalChainModuleLinearMap (G' := H) R
+          (fiberVal (p := p) (zeroCellCenter C q : B)) (W q) := fun q hq ↦ by
+      rw [coefficientPairing_pathChainPoint_single, cubicalChainModuleDifferential_linearMap,
+        ← map_add, hW' q hq]
     convert neg_mem hw₀ using 1
-    rw [map_sum, map_sum, ← Finset.sum_add_distrib, ← sub_sub, sub_right_comm,
-      ← Finset.sum_sub_distrib, Finset.sum_eq_zero fun q hq ↦ ?_, zero_sub]
-    rw [coefficientPairing_pathChainPoint_single, cubicalChainModuleDifferential_linearMap,
-      ← map_add]
-    exact sub_eq_zero.2 (congrArg _ (hW' q hq))
+    rw [map_sum, map_sum, ← Finset.sum_add_distrib, Finset.sum_congr rfl hcell]
+    abel
 
 end TauCeti

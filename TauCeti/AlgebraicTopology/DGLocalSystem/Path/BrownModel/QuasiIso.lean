@@ -259,9 +259,7 @@ private theorem brownModel_exists_of_mem_rowFiniteIndexFiltration (n : ℕ)
           cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)) :=
   (brownModel H R τ hC).exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_add_sub_mem τ p
     (brownModel_comparison_mem_pathFromChainSkeleton τ hC) sigma_mk_injective
-    (fun ⟨k, j⟩ ↦ ⟨fun hk ↦ by
-      obtain rfl : k = n := by exact_mod_cast hk
-      exact ⟨j, rfl⟩, fun ⟨_, h⟩ ↦ by obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.1 h; rfl⟩)
+    (fun _ ↦ by rw [range_sigmaMk, mem_preimage, mem_singleton_iff, Nat.cast_inj])
     (fun j ↦ brownModel_comparison_sub_cellPathChain_mem_pathFromChainSkeleton τ hC ⟨n, j⟩)
     (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h)
     (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) hu hw hDu huw
