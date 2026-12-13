@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Mixed
 
 import Mathlib.NumberTheory.ModularForms.NormTrace
 import TauCeti.NumberTheory.ModularForms.LevelOne.FundamentalDomainBoundary.Stokes
+import TauCeti.NumberTheory.ModularForms.STransform
 
 /-!
 # Petersson detection of period cocycles
@@ -54,7 +55,7 @@ public section
 open Complex Filter MeasureTheory MvPolynomial Set Matrix Matrix.SpecialLinearGroup MulOpposite
 open TauCeti.ModularSymbols
 open UpperHalfPlane hiding I
-open scoped Real Topology Manifold MatrixGroups ModularForm OnePoint ComplexConjugate
+open scoped Real Topology Manifold MatrixGroups ModularForm Modular OnePoint ComplexConjugate
 
 namespace TauCeti
 
@@ -69,12 +70,10 @@ private theorem exists_sum_slash_eq {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] 
     (hG : ∀ γ ∈ Γ, G ∣[(2 : ℤ)] γ = G) :
     ∃ (ι : Type) (_ : Fintype ι) (_ : Nonempty ι) (δ : ι → SL(2, ℤ))
       (T : SlashInvariantForm 𝒮ℒ 2), ∀ τ, T τ = ∑ i, (G ∣[(2 : ℤ)] δ i) τ := by
-  let G' : SlashInvariantForm (Γ.map (mapGL ℝ)) 2 :=
-    { toFun := G
-      slash_action_eq' := fun γ hγ ↦ by
-        obtain ⟨γ', hγ', rfl⟩ := Subgroup.mem_map.mp hγ
-        rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash]
-        exact hG γ' hγ' }
+  let G' : SlashInvariantForm (Γ.map (mapGL ℝ)) 2 := .mk G fun γ hγ ↦ by
+    obtain ⟨γ', hγ', rfl⟩ := Subgroup.mem_map.mp hγ
+    rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash]
+    exact hG γ' hγ'
   let 𝒬 := 𝒮ℒ ⧸ (Γ.map (mapGL ℝ)).subgroupOf 𝒮ℒ
   have hrep (q : 𝒬) : ∃ δ : SL(2, ℤ), mapGL ℝ δ = (q.out : GL (Fin 2) ℝ) :=
     MonoidHom.mem_range.mp q.out.property
@@ -86,23 +85,7 @@ private theorem exists_sum_slash_eq {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] 
   conv_lhs => rw [← Quotient.out_eq q]
   rw [SlashInvariantForm.quotientFunc_mk, ← hδ q, ← map_inv,
     ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash]
-  rfl
-
-/-- A function invariant in weight two under `SL(2, ℤ)`, read on `ℂ`, satisfies
-`T(-1 / z) = z² T(z)`. -/
-private theorem slashInvariantForm_neg_one_div (T : SlashInvariantForm 𝒮ℒ 2) {z : ℂ}
-    (hz : 0 < z.im) : T (ofComplex (-1 / z)) = z ^ 2 * T (ofComplex z) := by
-  set τ : ℍ := ⟨z, hz⟩
-  have hτ : (τ : ℂ) = z := UpperHalfPlane.coe_mk z hz
-  have hz0 : z ≠ 0 := fun h0 ↦ by simp [h0] at hz
-  have h1 := congrFun (SlashInvariantFormClass.slash_action_eq T (mapGL ℝ ModularGroup.S)
-    ⟨ModularGroup.S, rfl⟩) τ
-  rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash,
-    ModularForm.SL_slash_apply, ModularGroup.denom_S] at h1
-  have hSτ : -1 / z = ((ModularGroup.S • τ : ℍ) : ℂ) := by
-    rw [modular_S_smul, UpperHalfPlane.coe_mk, hτ, inv_neg, neg_div, one_div]
-  rw [hSτ, ofComplex_apply, ofComplex_apply_of_im_pos hz, ← h1, hτ, _root_.zpow_neg, zpow_two]
-  field_simp
+  simp only [G', SlashInvariantForm.coe_mk]
 
 end Trace
 
@@ -110,25 +93,6 @@ section Density
 
 variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} {F : Type*} [FunLike F ℍ ℂ] [CuspFormClass F 𝒢 k]
   [𝒢.IsArithmetic]
-
-/-- The slash of the mixed integrand by `σ ∈ SL(2, ℤ)` is real `C¹` on the upper half-plane. -/
-private theorem contDiffOn_mixedEichlerIntegrand_slash (hk : k = w + 2) (f g : F)
-    (a b : homogeneousSubmodule (Fin 2) ℂ w →ₗ[ℂ] ℂ) (σ : SL(2, ℤ)) :
-    ContDiffOn ℝ 1 (fun z ↦ (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] σ) (ofComplex z))
-      {z : ℂ | 0 < z.im} := by
-  obtain ⟨𝒢', _, f', g', a', b', -, h⟩ := exists_mixedEichlerIntegrand_slash hk f g a b σ
-  rw [h]
-  exact contDiffOn_mixedEichlerIntegrand f' g' a' b'
-
-/-- The slash of the mixed integrand by `σ ∈ SL(2, ℤ)` tends to `0` at `i∞` on vertical
-strips. -/
-private theorem tendsto_mixedEichlerIntegrand_slash (hk : k = w + 2) (f g : F)
-    (a b : homogeneousSubmodule (Fin 2) ℂ w →ₗ[ℂ] ℂ) (σ : SL(2, ℤ)) (x₁ x₂ : ℝ) :
-    Tendsto (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] σ)
-      (atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc x₁ x₂}) (𝓝 0) := by
-  obtain ⟨𝒢', _, f', g', a', b', -, h⟩ := exists_mixedEichlerIntegrand_slash hk f g a b σ
-  rw [h]
-  exact tendsto_mixedEichlerIntegrand f' g' a' b' x₁ x₂
 
 /-- The `\bar∂` of a sum of slashes of the mixed integrand is `-(-2i)ʷ` times the density
 `(∑ |f ∣[k] δ i|²) (Im z)ʷ`. -/
@@ -141,7 +105,7 @@ private theorem conjWirtingerDeriv_sum_mixedEichlerIntegrand_slash (hk : k = w +
   have hd (i : ι) : DifferentiableAt ℝ
       (fun z ↦ (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] δ i) (ofComplex z)) z :=
     ((contDiffOn_mixedEichlerIntegrand_slash hk f g a b _).differentiableOn one_ne_zero z
-      hz).differentiableAt ((isOpen_lt continuous_const Complex.continuous_im).mem_nhds hz)
+      hz).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds hz)
   rw [conjWirtingerDeriv_fun_sum
       (g := fun i z ↦ (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] δ i) (ofComplex z))
       fun i _ ↦ hd i,
@@ -155,24 +119,6 @@ private theorem conjWirtingerDeriv_sum_mixedEichlerIntegrand_slash (hk : k = w +
     Complex.mul_conj, Complex.normSq_eq_norm_sq, Finset.sum_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
-omit [CuspFormClass F 𝒢 k] [𝒢.IsArithmetic] in
-/-- **The identity theorem.** A modular form whose slash by some `σ ∈ SL(2, ℤ)` vanishes on a
-nonempty open subset of `ℍ` is zero. -/
-private theorem eq_zero_of_slash_eqOn_zero [ModularFormClass F 𝒢 k] (f : F) (σ : SL(2, ℤ))
-    {W : Set ℂ} (hWo : IsOpen W) (hWU : W ⊆ {z | 0 < z.im}) {z₀ : ℂ} (hz₀ : z₀ ∈ W)
-    (h : ∀ z ∈ W, (⇑f ∣[k] σ) (ofComplex z) = 0) : ⇑f = 0 := by
-  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const Complex.continuous_im
-  have hd : DifferentiableOn ℂ (fun z ↦ (⇑f ∣[k] σ) (ofComplex z)) {z : ℂ | 0 < z.im} :=
-    mdifferentiable_iff.mp ((ModularFormClass.holo f).slash k (σ : GL (Fin 2) ℝ))
-  have hzero := (hd.analyticOnNhd hU).eqOn_zero_of_preconnected_of_eventuallyEq_zero
-    (convex_halfSpace_im_gt 0).isPreconnected (hWU hz₀)
-    (Filter.eventually_of_mem (hWo.mem_nhds hz₀) h)
-  have hslash0 : ⇑f ∣[k] σ = 0 := funext fun τ ↦ by
-    simpa [ofComplex_apply] using hzero τ.im_pos
-  have := congrArg (· ∣[k] σ⁻¹) hslash0
-  rwa [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one,
-    SlashAction.zero_slash] at this
-
 end Density
 
 section Detection
@@ -181,7 +127,8 @@ variable {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
 
 /-- **Positivity.** If the mixed integrand of `(f, g)` with the functionals `(a, b)` is invariant in
 weight two under `Γ`, then `f = 0`: the trace to level one of the integrand is a one-form on
-`SL(2, ℤ) \ ℍ` whose `\bar∂` is a negative multiple of the Petersson density of `f`, and it decays
+`SL(2, ℤ) \ ℍ` whose `\bar∂` is the nonzero multiple `-(-2i)ʷ` of the Petersson density of `f`,
+and it decays
 at `i∞`, so by Stokes' theorem that density vanishes. -/
 theorem _root_.CuspForm.eq_zero_of_mixedEichlerIntegrand_slash_eq (hk : k = w + 2)
     (f g : CuspForm (Γ.map (mapGL ℝ)) k) (a b : homogeneousSubmodule (Fin 2) ℂ w →ₗ[ℂ] ℂ)
@@ -195,25 +142,27 @@ theorem _root_.CuspForm.eq_zero_of_mixedEichlerIntegrand_slash_eq (hk : k = w + 
   have hW := ModularForm.eqOn_zero_of_conjWirtingerDeriv_eq_mul (G := fun z ↦ T (ofComplex z))
     (hTc ▸ ContDiffOn.sum fun i _ ↦ contDiffOn_mixedEichlerIntegrand_slash hk f g a b _)
     (SlashInvariantFormClass.periodic_comp_ofComplex T one_mem_strictPeriods_SL)
-    (fun z hz ↦ slashInvariantForm_neg_one_div T hz)
+    (fun z hz ↦ by
+      simpa using ModularForm.comp_ofComplex_S_transform (Γ := 𝒮ℒ) T
+        ⟨ModularGroup.S, (Matrix.SpecialLinearGroup.coe_GL_eq_mapGL _).symm⟩ hz)
     (by simpa [ofComplex_apply, hT] using tendsto_finsetSum Finset.univ fun i _ ↦
       tendsto_mixedEichlerIntegrand_slash hk f g a b (δ i) (-1 / 2) (1 / 2))
     (c := -((-2 * I) ^ w)) (by simp) (ψ := ψ)
     (fun z hz ↦ mul_nonneg (Finset.sum_nonneg fun i _ ↦ sq_nonneg _) (pow_nonneg hz.le _))
     fun z hz ↦ hTc ▸ conjWirtingerDeriv_sum_mixedEichlerIntegrand_slash hk f g a b δ hz
-  have hWo : IsOpen {z : ℂ | 0 < z.im ∧ |z.re| < 1 / 2 ∧ 1 < ‖z‖} := by
-    simp only [Set.ofPred_and]
-    exact (isOpen_lt (by fun_prop) (by fun_prop)).inter ((isOpen_lt (by fun_prop)
-      (by fun_prop)).inter (isOpen_lt (by fun_prop) (by fun_prop)))
-  refine CuspForm.ext fun τ ↦ congrFun (eq_zero_of_slash_eqOn_zero f (δ i₀) hWo
-    (fun z hz ↦ hz.1) (z₀ := (3 / 2 : ℝ) * I) ⟨by simp, by simp, by simp; norm_num⟩
+  have hU : UpperHalfPlane.coe '' 𝒟ᵒ ⊆ {z | 0 < z.im} :=
+    (image_subset_range _ _).trans range_coe.subset
+  have h0 : (⟨2 * I, by simp⟩ : ℍ) ∈ 𝒟ᵒ := ⟨by simp [Complex.normSq_apply]; norm_num, by simp⟩
+  refine CuspForm.ext fun τ ↦ congrFun (ModularFormClass.eq_zero_of_slash_eqOn_zero f (δ i₀)
+    (isOpenEmbedding_coe.isOpenMap _ ModularGroup.isOpen_fdo) hU ⟨_, _, h0, rfl⟩
     fun z hz ↦ ?_) τ
+  rw [Function.comp_apply, ← ModularForm.SL_slash, Pi.zero_apply]
   have h1 := hW hz
   simp only [hψ, Pi.zero_apply, mul_eq_zero, pow_eq_zero_iff', ne_eq] at h1
   rcases h1 with h1 | h1
   · simpa using (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _).mp h1 i₀
       (Finset.mem_univ _)
-  · exact absurd h1.1 hz.1.ne'
+  · exact absurd h1.1 (hU hz).ne'
 
 /-- The mixed integrand of `(f, g)` with the functionals `(a, b)` is invariant under `γ ∈ Γ` when
 the periods of `f` and `g` at `γ`, those of `f` conjugated through the real structure of the

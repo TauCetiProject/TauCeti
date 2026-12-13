@@ -42,7 +42,7 @@ interior of the domain.
 If moreover `G` tends to `0` at `i∞`, uniformly for `|Re z| ≤ 1/2`, the integral of `\bar∂G` over
 the truncated domain tends to `0` as `H → ∞`. When `\bar∂G = c ψ` for a constant `c ≠ 0` and a
 function `ψ ≥ 0`, the integrals of `ψ` increase with `H`, so they all vanish, and `ψ` vanishes on
-the interior of the fundamental domain
+the interior `𝒟ᵒ` of the fundamental domain
 (`TauCeti.ModularForm.eqOn_zero_of_conjWirtingerDeriv_eq_mul`). This is the analytic step of
 Petersson detection of period cocycles: for the integrand built from the Eichler integrals of two
 cusp forms, `ψ` is the Petersson density of the first one.
@@ -65,7 +65,7 @@ cusp forms, `ψ` is the Petersson density of the first one.
 public section
 
 open Complex Filter MeasureTheory Set Function UpperHalfPlane TauCeti.Contour
-open scoped Real Interval Topology
+open scoped Real Interval Topology Modular
 
 namespace TauCeti
 
@@ -143,20 +143,6 @@ private theorem windingNumber_fdBoundary_of_lt {H : ℝ} (hH : 1 < H) {z : ℂ} 
   ⟨fun ⟨t, _, ht⟩ ↦ fdBoundary_ne_of_abs_re_lt_half_of_one_lt_norm_of_im_lt hre hn hiH t ht,
     windingNumber_fdBoundary_eq_neg_one_of_interior hH hn hre hz hiH⟩
 
-/-- The boundary contour winds `0` around the points of `ℍ` outside the truncated fundamental
-domain and off the unit circle. -/
-private theorem windingNumber_fdBoundary_eq_zero {H : ℝ} (hH : 1 < H) {z : ℂ}
-    (hn : ‖z‖ ≠ 1) (hD : ¬(z.im ≤ H ∧ |z.re| ≤ 1 / 2 ∧ 1 ≤ ‖z‖)) :
-    Contour.windingNumber (fdBoundary H) 0 5 z = 0 := by
-  rcases lt_or_gt_of_ne hn with h | h
-  · exact windingNumber_fdBoundary_eq_zero_of_norm_lt_one hH.le h
-  rcases le_or_gt z.im H with hi | hi
-  · have hre : 1 / 2 < |z.re| := not_le.mp fun hre ↦ hD ⟨hi, hre, h.le⟩
-    rcases lt_abs.mp hre with hr | hr
-    · exact windingNumber_fdBoundary_eq_zero_of_half_lt_re (by linarith)
-    · exact windingNumber_fdBoundary_eq_zero_of_re_lt_neg_half (by linarith)
-  · exact windingNumber_fdBoundary_eq_zero_of_lt_im hH.le hi
-
 /-- Almost everywhere on `ℍ`, the winding weight of the boundary contour is minus the indicator
 of the truncated fundamental domain. -/
 private theorem ae_windingWeight_fdBoundary_eq {H : ℝ} (hH : 1 < H) (φ : ℂ → ℂ)
@@ -171,7 +157,7 @@ private theorem ae_windingWeight_fdBoundary_eq {H : ℝ} (hH : 1 < H) (φ : ℂ 
   have hNnull : volume N = 0 := by
     simp only [hN, measure_union_null_iff, Measure.addHaar_sphere, Complex.volume_setOf_re_eq,
       Complex.volume_setOf_im_eq, and_self]
-  filter_upwards [ae_restrict_mem (isOpen_lt continuous_const Complex.continuous_im).measurableSet,
+  filter_upwards [ae_restrict_mem isOpen_upperHalfPlaneSet.measurableSet,
     ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.mp hNnull)] with z (hz : 0 < z.im) hzN
   simp only [hN, mem_union, mem_ofPred_eq, Metric.mem_sphere, dist_zero_right, not_or] at hzN
   obtain ⟨⟨⟨hn1, hre1⟩, hre2⟩, hiH⟩ := hzN
@@ -192,7 +178,8 @@ private theorem ae_windingWeight_fdBoundary_eq {H : ℝ} (hH : 1 < H) (φ : ℂ 
     · rw [Cycle.windingWeight_eq_zero_of_mem _ (by rwa [Cycle.trace_of_raw])]
       simp
     · rw [Cycle.windingWeight_eq_of_notMem _ (by rwa [Cycle.trace_of_raw]),
-        Cycle.windingNumber_of_raw, windingNumber_fdBoundary_eq_zero hH hn1 fun h ↦ hzD ⟨hz.le, h⟩]
+        Cycle.windingNumber_of_raw, isNullHomologous_iff.mp (isNullHomologous_fdBoundary hH.le) z
+          (by rwa [ModularGroup.coe_truncatedFundamentalDomain])]
       simp
 
 /-- **Stokes' theorem on the truncated fundamental domain.** For `G` real `C¹` on `ℍ`, of
@@ -205,7 +192,7 @@ theorem intervalIntegral_add_mul_I_eq_setIntegral_conjWirtingerDeriv
       -(2 * I) * ∫ z in UpperHalfPlane.coe '' ModularGroup.truncatedFundamentalDomain H,
         conjWirtingerDeriv G z 1 := by
   set U : Set ℂ := {z | 0 < z.im}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_im
+  have hU : IsOpen U := isOpen_upperHalfPlaneSet
   have h32 : Real.sqrt 3 / 2 ≤ H := sqrt_three_div_two_lt_one.le.trans hH.le
   have hac := (isPiecewiseC1On_fdBoundary H).absolutelyContinuousOnInterval
   have hcl : fdBoundary H 0 = fdBoundary H 5 := (fdBoundary_closed H).symm
@@ -221,9 +208,8 @@ theorem intervalIntegral_add_mul_I_eq_setIntegral_conjWirtingerDeriv
   have hD : MeasurableSet (UpperHalfPlane.coe '' ModularGroup.truncatedFundamentalDomain H) :=
     ((ModularGroup.isCompact_truncatedFundamentalDomain H).image
       UpperHalfPlane.continuous_coe).isClosed.measurableSet
-  have hDU : UpperHalfPlane.coe '' ModularGroup.truncatedFundamentalDomain H ⊆ U := by
-    rintro _ ⟨τ, -, rfl⟩
-    exact τ.im_pos
+  have hDU : UpperHalfPlane.coe '' ModularGroup.truncatedFundamentalDomain H ⊆ U :=
+    (image_subset_range _ _).trans range_coe.subset
   rw [hC, Cycle.integral_of_raw, intervalIntegral_fdBoundary_eq hG.continuousOn hT hS h32,
     integral_congr_ae (ae_windingWeight_fdBoundary_eq hH _ hac hcl), integral_neg,
     setIntegral_indicator hD, inter_eq_self_of_subset_right hDU] at hgreen
@@ -267,7 +253,7 @@ theorem tendsto_setIntegral_conjWirtingerDeriv {G : ℂ → ℂ}
 
 /-- **Positivity.** If `\bar∂G = c ψ` on `ℍ` for a constant `c ≠ 0` and a function `ψ ≥ 0`, where
 `G` satisfies the hypotheses of `TauCeti.ModularForm.tendsto_setIntegral_conjWirtingerDeriv`, then
-`ψ` vanishes on the interior of the fundamental domain. Since `G` is `C¹`, `ψ` is continuous. -/
+`ψ` vanishes on the open fundamental domain `𝒟ᵒ`. Since `G` is `C¹`, `ψ` is continuous. -/
 theorem eqOn_zero_of_conjWirtingerDeriv_eq_mul {G : ℂ → ℂ}
     (hG : ContDiffOn ℝ 1 G {z | 0 < z.im}) (hT : Periodic G 1)
     (hS : ∀ z : ℂ, 0 < z.im → G (-1 / z) = z ^ 2 * G z)
@@ -275,10 +261,10 @@ theorem eqOn_zero_of_conjWirtingerDeriv_eq_mul {G : ℂ → ℂ}
       (𝓝 0))
     {c : ℂ} (hc : c ≠ 0) {ψ : ℂ → ℝ} (hψ0 : ∀ z : ℂ, 0 < z.im → 0 ≤ ψ z)
     (hdbar : ∀ z : ℂ, 0 < z.im → conjWirtingerDeriv G z 1 = c * ψ z) :
-    EqOn ψ 0 {z | 0 < z.im ∧ |z.re| < 1 / 2 ∧ 1 < ‖z‖} := by
+    EqOn ψ 0 (UpperHalfPlane.coe '' 𝒟ᵒ) := by
   have hψ : ContinuousOn ψ {z | 0 < z.im} := by
     have h1 : ContinuousOn (fun z ↦ conjWirtingerDeriv G z 1) {z : ℂ | 0 < z.im} := fun z hz ↦
-      ((hG.contDiffAt ((isOpen_lt continuous_const Complex.continuous_im).mem_nhds hz)
+      ((hG.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds hz)
         ).conjWirtingerDeriv_apply (m := 0) (by norm_num) 1).continuousAt.continuousWithinAt
     refine (Complex.continuous_re.comp_continuousOn
       ((continuousOn_const (c := c⁻¹)).mul h1)).congr fun z hz ↦ ?_
@@ -287,9 +273,7 @@ theorem eqOn_zero_of_conjWirtingerDeriv_eq_mul {G : ℂ → ℂ}
   set D : ℝ → Set ℂ := fun H ↦ UpperHalfPlane.coe '' ModularGroup.truncatedFundamentalDomain H
   have hDc (H : ℝ) : IsCompact (D H) :=
     (ModularGroup.isCompact_truncatedFundamentalDomain H).image UpperHalfPlane.continuous_coe
-  have hDU (H : ℝ) : D H ⊆ {z | 0 < z.im} := by
-    rintro _ ⟨τ, -, rfl⟩
-    exact τ.im_pos
+  have hDU (H : ℝ) : D H ⊆ {z | 0 < z.im} := (image_subset_range _ _).trans range_coe.subset
   have hint (H : ℝ) : IntegrableOn ψ (D H) := (hψ.mono (hDU H)).integrableOn_compact (hDc H)
   have hnonneg (H : ℝ) : 0 ≤ᵐ[volume.restrict (D H)] ψ :=
     (ae_restrict_iff' (hDc H).isClosed.measurableSet).mpr
@@ -305,22 +289,19 @@ theorem eqOn_zero_of_conjWirtingerDeriv_eq_mul {G : ℂ → ℂ}
       rw [setIntegral_congr_fun (hDc H).isClosed.measurableSet fun z hz ↦ hdbar z (hDU H hz),
         integral_const_mul, integral_complex_ofReal, ← mul_assoc, inv_mul_cancel₀ hc, one_mul]
     simpa [Function.comp_def] using (Complex.continuous_re.tendsto _).comp h'
-  intro z hz
-  have hzero : ∫ w in D (z.im + 1), ψ w = 0 :=
+  rintro _ ⟨τ, hτ, rfl⟩
+  have hzero : ∫ w in D (τ.im + 1), ψ w = 0 :=
     le_antisymm (hmono.ge_of_tendsto hlim _) (integral_nonneg_of_ae (hnonneg _))
-  have hae : ψ =ᵐ[volume.restrict (D (z.im + 1))] 0 :=
+  have hae : ψ =ᵐ[volume.restrict (D (τ.im + 1))] 0 :=
     (setIntegral_eq_zero_iff_of_nonneg_ae (hnonneg _) (hint _)).mp hzero
-  set W : Set ℂ := {w | 0 < w.im ∧ w.im < z.im + 1 ∧ |w.re| < 1 / 2 ∧ 1 < ‖w‖} with hW
-  have hWo : IsOpen W := by
-    simp only [hW, Set.ofPred_and]
-    exact (isOpen_lt (by fun_prop) (by fun_prop)).inter ((isOpen_lt (by fun_prop)
-      (by fun_prop)).inter ((isOpen_lt (by fun_prop) (by fun_prop)).inter
-        (isOpen_lt (by fun_prop) (by fun_prop))))
-  have hWD : W ⊆ D (z.im + 1) := by
-    simp only [D, ModularGroup.coe_truncatedFundamentalDomain]
-    exact fun w hw ↦ ⟨hw.1.le, hw.2.1.le, hw.2.2.1.le, hw.2.2.2.le⟩
+  set W : Set ℍ := 𝒟ᵒ ∩ {σ | σ.im < τ.im + 1}
+  have hWo : IsOpen (UpperHalfPlane.coe '' W) := isOpenEmbedding_coe.isOpenMap _
+    (ModularGroup.isOpen_fdo.inter (isOpen_lt UpperHalfPlane.continuous_im continuous_const))
+  have hWD : UpperHalfPlane.coe '' W ⊆ D (τ.im + 1) :=
+    image_mono fun σ hσ ↦ ⟨ModularGroup.fdo_subset_fd hσ.1, hσ.2.le⟩
   exact Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hWD hae) hWo
-    (hψ.mono fun w hw ↦ hw.1) continuousOn_const ⟨hz.1, lt_add_one _, hz.2⟩
+    (hψ.mono ((image_subset_range _ _).trans range_coe.subset)) continuousOn_const
+    ⟨τ, ⟨hτ, Set.mem_ofPred.mpr (lt_add_one _)⟩, rfl⟩
 
 end ModularForm
 

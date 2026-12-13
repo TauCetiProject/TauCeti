@@ -63,6 +63,8 @@ AINTLIB `LeanModularForms` project
 * `ModularForm.slash_comp_ofComplex_eventuallyEq`: for `det g > 0`, read through
   `UpperHalfPlane.ofComplex`, the slash `f ∣[k] g` is locally the automorphy factor times
   `f ∘ ofComplex` composed with the Möbius transformation.
+* `ModularFormClass.eq_zero_of_slash_eqOn_zero`: the identity theorem, a modular form whose slash
+  vanishes on a nonempty open subset of the upper half-plane is zero.
 * `ModularForm.slash_scalar`: a real scalar matrix acts by its scalar to the power `k - 2`
   under the weight-`k` slash action.
 * `SlashAction.slash_eq_of_rightCoset_eq`: slashing a `H₁`-invariant element by `x` depends
@@ -354,6 +356,24 @@ theorem _root_.ModularForm.slash_comp_ofComplex_eventuallyEq {g : GL (Fin 2) ℝ
   simp only [Function.comp_apply, ofComplex_apply, ModularForm.slash_apply,
     σ_eq_refl_of_det_pos hg, ContinuousAlgEquiv.refl_apply]
   ring
+
+/-- **The identity theorem for modular forms.** A modular form whose slash by some `g` vanishes on
+a nonempty open subset of the upper half-plane is zero. -/
+theorem _root_.ModularFormClass.eq_zero_of_slash_eqOn_zero {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} [ModularFormClass F Γ k] (f : F) (g : GL (Fin 2) ℝ)
+    {W : Set ℂ} (hWo : IsOpen W) (hWU : W ⊆ {z | 0 < z.im}) (hW : W.Nonempty)
+    (h : Set.EqOn ((⇑f ∣[k] g) ∘ ofComplex) 0 W) : ⇑f = 0 := by
+  obtain ⟨z₀, hz₀⟩ := hW
+  have hd := (UpperHalfPlane.mdifferentiable_iff.mp
+    ((ModularFormClass.holo f).slash k g)).analyticOnNhd isOpen_upperHalfPlaneSet
+  have hzero := hd.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+    (convex_halfSpace_im_gt 0).isPreconnected (hWU hz₀)
+    (Filter.eventually_of_mem (hWo.mem_nhds hz₀) h)
+  have hslash : ⇑f ∣[k] g = 0 := funext fun τ ↦ by
+    simpa [ofComplex_apply] using hzero τ.im_pos
+  have := congrArg (· ∣[k] g⁻¹) hslash
+  rwa [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one, SlashAction.zero_slash]
+    at this
 
 /-- **Scalars pass through the slash of a positive-determinant matrix.** Mathlib's
 `ModularForm.smul_slash` carries the twist `σ A c`, which is complex conjugation when the

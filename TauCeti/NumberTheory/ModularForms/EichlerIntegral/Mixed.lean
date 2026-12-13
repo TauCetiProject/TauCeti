@@ -36,8 +36,9 @@ is the Petersson density of `f ∣[k] σ`, and it tends to `0` at `i∞` on vert
 
 For `σ = γ` in the level, `G ∣[2] γ = G` when the conjugate of the period of `f` at `γ`, with
 conjugate coefficients on the binary forms, plus the period of `g` at `γ` is the coboundary of
-`(a, b)` at `γ`: this is how Petersson detection of period cocycles reads the cocycle
-condition.
+`(a, b)` at `γ` (`CuspForm.mixedEichlerIntegrand_slash_of_mem`, in
+`TauCeti.NumberTheory.ModularForms.ModularSymbols.Period.Detection`, where the periods are
+defined): this is how Petersson detection of period cocycles reads the cocycle condition.
 
 ## Main definitions
 
@@ -52,6 +53,9 @@ condition.
   transformation law under `SL(2, ℤ)`.
 * `TauCeti.exists_mixedEichlerIntegrand_slash`: its slash by `σ ∈ SL(2, ℤ)` is the mixed
   integrand of the translates of `f` and `g`, cusp forms on the conjugate subgroup.
+* `TauCeti.contDiffOn_mixedEichlerIntegrand_slash`,
+  `TauCeti.tendsto_mixedEichlerIntegrand_slash`: that slash is real `C¹` on `ℍ` and tends to `0`
+  at `i∞` on vertical strips.
 * `TauCeti.conjWirtingerDeriv_mixedEichlerIntegrand_slash`: the `\bar∂` of that slash is the
   Petersson density of `f ∣[k] σ`, up to the same factor.
 
@@ -175,7 +179,7 @@ theorem conjWirtingerDeriv_mixedEichlerIntegrand (f g : F)
     conjWirtingerDeriv (fun z ↦ mixedEichlerIntegrand w f g a b (ofComplex z)) z 1 =
       -(f (ofComplex z) * conj (f (ofComplex z))) * (conj z - z) ^ w := by
   set U : Set ℂ := {z | 0 < z.im}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_im
+  have hU : IsOpen U := isOpen_upperHalfPlaneSet
   have hf : DifferentiableOn ℂ (fun z ↦ f (ofComplex z)) U :=
     mdifferentiable_iff.mp (ModularFormClass.holo f)
   set h : Fin (w + 1) → ℂ → ℂ := fun j z ↦ f (ofComplex z) * ((w.choose j : ℂ) * (-z) ^ (w - j))
@@ -213,7 +217,7 @@ theorem conjWirtingerDeriv_mixedEichlerIntegrand (f g : F)
 theorem contDiffOn_mixedEichlerIntegrand (f g : F)
     (a b : homogeneousSubmodule (Fin 2) ℂ w →ₗ[ℂ] ℂ) :
     ContDiffOn ℝ 1 (fun z ↦ mixedEichlerIntegrand w f g a b (ofComplex z)) {z : ℂ | 0 < z.im} := by
-  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const Complex.continuous_im
+  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_upperHalfPlaneSet
   have hf : DifferentiableOn ℂ (fun z ↦ f (ofComplex z)) {z : ℂ | 0 < z.im} :=
     mdifferentiable_iff.mp (ModularFormClass.holo f)
   have hE (h : F) (j : Fin (w + 1)) (c : ℂ) : DifferentiableOn ℂ
@@ -381,6 +385,25 @@ theorem exists_mixedEichlerIntegrand_slash (hk : k = w + 2) (f g : F)
   exact ⟨_, this, CuspForm.translate f (σ : GL (Fin 2) ℝ),
     CuspForm.translate g (σ : GL (Fin 2) ℝ), _, _, hf,
     mixedEichlerIntegrand_slash hk f g a b σ _ _ hf hg⟩
+
+/-- The slash of the mixed integrand by `σ ∈ SL(2, ℤ)` is real `C¹` on the upper half-plane. -/
+theorem contDiffOn_mixedEichlerIntegrand_slash (hk : k = w + 2) (f g : F)
+    (a b : homogeneousSubmodule (Fin 2) ℂ w →ₗ[ℂ] ℂ) (σ : SL(2, ℤ)) :
+    ContDiffOn ℝ 1 (fun z ↦ (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] σ) (ofComplex z))
+      {z : ℂ | 0 < z.im} := by
+  obtain ⟨𝒢', _, f', g', a', b', -, h⟩ := exists_mixedEichlerIntegrand_slash hk f g a b σ
+  rw [h]
+  exact contDiffOn_mixedEichlerIntegrand f' g' a' b'
+
+/-- The slash of the mixed integrand by `σ ∈ SL(2, ℤ)` tends to `0` at `i∞` on vertical
+strips. -/
+theorem tendsto_mixedEichlerIntegrand_slash (hk : k = w + 2) (f g : F)
+    (a b : homogeneousSubmodule (Fin 2) ℂ w →ₗ[ℂ] ℂ) (σ : SL(2, ℤ)) (x₁ x₂ : ℝ) :
+    Tendsto (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] σ)
+      (atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc x₁ x₂}) (𝓝 0) := by
+  obtain ⟨𝒢', _, f', g', a', b', -, h⟩ := exists_mixedEichlerIntegrand_slash hk f g a b σ
+  rw [h]
+  exact tendsto_mixedEichlerIntegrand f' g' a' b' x₁ x₂
 
 /-- The `\bar∂` of the slash of the mixed integrand by `σ ∈ SL(2, ℤ)` is the Petersson density of
 `f ∣[k] σ`, up to the factor `-(conj τ - τ)ʷ / (Im τ)ʷ`. -/
