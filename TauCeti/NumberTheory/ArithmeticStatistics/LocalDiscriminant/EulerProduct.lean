@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.PNat.Prime
 import Mathlib.Analysis.Normed.Ring.InfiniteProd
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.NumberTheory.SumPrimeReciprocals
+import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.NumberTheory.ArithmeticStatistics.LocalDiscriminant.ValuationOne
 import TauCeti.NumberTheory.EulerProduct.ZetaTwo
@@ -56,7 +56,8 @@ product over odd primes of these limiting factors.
 * `TauCeti.monicLocalFactor_of_eq_two`: `λ_n(2) = 1/2` for `n ≥ 2`.
 * `TauCeti.monicLocalFactor_quadratic_of_odd`: `λ₂(p) = 1 - 1/p²` for odd `p`.
 * `TauCeti.monicLocalFactor_of_three_le`: the closed form of `λ_n(p)` for odd `p` and `n ≥ 3`.
-* `TauCeti.abs_monicLocalFactor_sub_one_le`: `|λ_n(p) - 1| ≤ 4/p²` at every prime and degree.
+* `TauCeti.abs_monicLocalFactor_sub_one_le`, `TauCeti.summable_abs_monicLocalFactor_sub_one`:
+  `|λ_n(p) - 1| ≤ 4/p²` at every prime and degree, so these defects are summable over the primes.
 * `TauCeti.multipliable_monicLocalFactor`, `TauCeti.hasProd_monicLocalFactor`,
   `TauCeti.monicEulerProduct_pos`: the factors `λ_n(p)` have convergent product `λ_n > 0`.
 * `TauCeti.hasProd_monicLocalFactor_two`, `TauCeti.monicEulerProduct_two`: the factors `λ₂(p)`
@@ -181,13 +182,13 @@ theorem monicLocalFactor_of_three_le {n : ℕ} (hn : 3 ≤ n) {p : ℕ+} (hp : (
     monicProportion_one_eq_of_three_le hn hp hp2]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [show (2 : ℤ) - ((m + 3 : ℕ) : ℤ) = -((m + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg,
-    zpow_natCast, neg_pow, mul_inv, ← inv_pow, inv_neg_one, show m + 3 - 1 = m + 2 by omega,
-    show m + 3 - 2 = m + 1 by omega, show (-1 : ℝ) ^ (m + 3) = (-1) ^ (m + 1) by ring]
-  generalize (-1 : ℝ) ^ (m + 1) = s
+    zpow_natCast, show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega]
   have hp0 : (p : ℝ) ≠ 0 := by positivity
   have hp1 : (p : ℝ) + 1 ≠ 0 := by positivity
+  -- Clearing denominators leaves a multiple of `((-1) ^ m) ^ 2 - 1`.
+  have hs : ((-1 : ℝ) ^ m) ^ 2 = 1 := by simp [← pow_mul, pow_mul']
   field_simp
-  ring
+  linear_combination (p : ℝ) ^ 3 * (p : ℝ) ^ m * ((p : ℝ) - 1) ^ 2 * hs
 
 /-- For odd `p` and `n ≥ 3`, `λ_n(p)` differs from `1 - (3 p - 1) / (p ^ 2 (p + 1))` by
 `-(p - 1) ^ 2 (-1/p) ^ n / (p + 1)`, which tends to `0` as `n` grows. -/
@@ -208,22 +209,16 @@ private theorem monicLocalFactor_eq_sub_mul_pow {n : ℕ} (hn : 3 ≤ n) {p : �
 `|λ_n(p) - 1| ≤ 4 / p ^ 2`. -/
 theorem abs_monicLocalFactor_sub_one_le (n : ℕ) {p : ℕ+} (hp : (p : ℕ).Prime) :
     |monicLocalFactor n p - 1| ≤ 4 / (p : ℝ) ^ 2 := by
-  have hp3 : (3 : ℝ) ≤ p ∨ (p : ℕ) = 2 := by
-    rcases hp.eq_two_or_odd' with h | ⟨k, hk⟩
-    · exact .inr h
-    · have := hp.two_le
-      exact .inl (by exact_mod_cast (show 3 ≤ (p : ℕ) by omega))
   rcases le_or_gt n 1 with hn | hn
   · rw [monicLocalFactor_of_le_one hn fun h ↦ hp.ne_one (by simp [h])]
     simp only [sub_self, abs_zero]
     positivity
-  rcases hp3 with hp3 | hp2
-  swap
+  by_cases hp2 : (p : ℕ) = 2
   · rw [monicLocalFactor_of_eq_two hn hp2, show (p : ℝ) = 2 by exact_mod_cast hp2]
     norm_num [abs_of_neg]
-  have hp2 : (p : ℕ) ≠ 2 := fun h ↦ by
-    rw [show (p : ℝ) = 2 by exact_mod_cast h] at hp3
-    norm_num at hp3
+  have hp3 : (3 : ℝ) ≤ p := by
+    have := hp.two_le
+    exact_mod_cast (show 3 ≤ (p : ℕ) by omega)
   have hp0 : (0 : ℝ) < p := by linarith
   rcases (show n = 2 ∨ 3 ≤ n by omega) with rfl | hn3
   · rw [monicLocalFactor_quadratic_of_odd (hp.odd_of_ne_two hp2), sub_sub_cancel_left, abs_neg,
@@ -250,10 +245,8 @@ theorem abs_monicLocalFactor_sub_one_le (n : ℕ) {p : ℕ+} (hp : (p : ℕ).Pri
         rw [abs_of_nonneg ha, abs_mul, abs_of_nonneg hb]
         gcongr
     _ ≤ 4 / (p : ℝ) ^ 2 := by
-        rw [div_mul_div_comm, mul_one, div_add_div _ _ (by positivity) (by positivity),
-          div_le_div_iff₀ (by positivity) (by positivity)]
-        have : 0 ≤ (p : ℝ) ^ 4 := by positivity
-        nlinarith [this, hp0, sq_nonneg ((p : ℝ) ^ 2)]
+        field_simp
+        nlinarith [hp0, sq_nonneg ((p : ℝ) ^ 2)]
 
 /-- The defects `4 / p ^ 2` of the local factors are summable over the primes. -/
 private theorem summable_four_div_prime_sq :
@@ -262,15 +255,19 @@ private theorem summable_four_div_prime_sq :
     (Real.summable_one_div_nat_pow.mpr one_lt_two).subtype _
   exact (h.mul_left 4).congr fun p ↦ by rw [Nat.Primes.coe_pnat_nat, mul_one_div]
 
+/-- In every degree `n`, the defects `|λ_n(p) - 1|` of the local factors are summable over the
+primes, since they are at most `4 / p ^ 2`. -/
+theorem summable_abs_monicLocalFactor_sub_one (n : ℕ) :
+    Summable fun p : Nat.Primes ↦ |monicLocalFactor n p - 1| :=
+  summable_four_div_prime_sq.of_nonneg_of_le (fun _ ↦ abs_nonneg _)
+    fun p ↦ abs_monicLocalFactor_sub_one_le n p.prop
+
 /-- **Convergence of the Euler product.** In every degree `n`, the local factors `λ_n(p)` have a
 convergent product over the primes, since `|λ_n(p) - 1| ≤ 4 / p ^ 2`. -/
 theorem multipliable_monicLocalFactor (n : ℕ) :
-    Multipliable fun p : Nat.Primes ↦ monicLocalFactor n p := by
-  have hsum : Summable fun p : Nat.Primes ↦ |monicLocalFactor n p - 1| :=
-    summable_four_div_prime_sq.of_nonneg_of_le (fun _ ↦ abs_nonneg _)
-      fun p ↦ abs_monicLocalFactor_sub_one_le n p.prop
-  exact Real.multipliable_of_summable_log (fun p ↦ monicLocalFactor_pos n p.prop)
-    (summable_log_of_summable_abs_sub_one hsum)
+    Multipliable fun p : Nat.Primes ↦ monicLocalFactor n p :=
+  Real.multipliable_of_summable_log (fun p ↦ monicLocalFactor_pos n p.prop)
+    (summable_log_of_summable_abs_sub_one (summable_abs_monicLocalFactor_sub_one n))
 
 /-- The local factors `λ_n(p)` have product `λ_n`. -/
 theorem hasProd_monicLocalFactor (n : ℕ) :
@@ -281,8 +278,7 @@ theorem hasProd_monicLocalFactor (n : ℕ) :
 positive and `|λ_n(p) - 1| ≤ 4 / p ^ 2`. -/
 theorem monicEulerProduct_pos (n : ℕ) : 0 < monicEulerProduct n :=
   tprod_pos_of_summable_abs_sub_one (fun p ↦ monicLocalFactor_pos n p.prop)
-    (summable_four_div_prime_sq.of_nonneg_of_le (fun _ ↦ abs_nonneg _)
-      fun p ↦ abs_monicLocalFactor_sub_one_le n p.prop)
+    (summable_abs_monicLocalFactor_sub_one n)
 
 /-- **The limit of the local factors.** As `n → ∞`, `λ_n(p)` tends to `1/2` at `p = 2` and to
 `1 - (3 p - 1) / (p ^ 2 (p + 1))` at odd primes `p`. -/
