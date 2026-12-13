@@ -120,7 +120,14 @@ theorem ofSeries_eqOffZero {b : ℕ → ℂ} (h : ∀ n, n ≠ 0 → a n = b n) 
   have hL : LSeries a = LSeries b := funext (LSeries_congr fun hn ↦ h _ hn)
   have hc : (ofSeries a N μ ν p).completed = (ofSeries b N μ ν p).completed := by
     simp only [ofSeries_completed, gammaFactor_def, ofSeries_gammaR, ofSeries_gammaC, hL]
-  exact ⟨h, rfl, rfl, rfl, by simp only [ofSeries_rootNumber, hc], hc, rfl⟩
+  exact
+    { coeff_eq := h
+      conductor_eq := by simp only [ofSeries_conductor]
+      gammaR_eq := by simp only [ofSeries_gammaR]
+      gammaC_eq := by simp only [ofSeries_gammaC]
+      rootNumber_eq := by simp only [ofSeries_rootNumber, hc]
+      completed_eq := hc
+      polarOrder_eq := by simp only [ofSeries_polarOrder] }
 
 /-- **The dual of a series card is the series card of the conjugate data.** Canonical
 continuation from `Re s > 1` commutes with the reflection `F ↦ conj ∘ F ∘ conj`, which carries
@@ -137,11 +144,11 @@ theorem ofSeries_dual :
       ofSeries_gammaC] at h ⊢
     exact h
   have hN (s : ℂ) : ((N : ℕ) : ℂ) ^ (s / 2) = conj (((N : ℕ) : ℂ) ^ (conj s / 2)) := by
-    have h := TauCeti.ofReal_cpow_conj (N : ℕ).cast_nonneg (conj s / 2)
-    rwa [Complex.ofReal_natCast, map_div₀, map_ofNat, Complex.conj_conj] at h
+    simpa only [Complex.conj_conj, d, ofSeries_conductor] using
+      d.conductor_cpow_conj_div_two (conj s)
   have hL (s : ℂ) : LSeries (conj ∘ a) s = conj (LSeries a (conj s)) := by
-    have hstar : (conj ∘ a : ℕ → ℂ) = star a := funext fun _ ↦ by simp
-    simpa [hstar, Complex.star_def] using TauCeti.LSeries.LSeries_star a (conj s)
+    rw [show (conj ∘ a : ℕ → ℂ) = d.dual.coeff from funext fun n ↦ by simp [d]]
+    exact d.LSeries_dual_coeff s
   have hc : e.completed = d.dual.completed := by
     rw [dual_completed, ofSeries_completed, ofSeries_completed,
       ← meromorphicContinuation_conj_conj]

@@ -168,6 +168,7 @@ theorem grossencharacterData_polarOrder :
 open scoped Classical in
 /-- The gamma factor of the card is `∏_{w real} Γ_ℝ(s + P_w) ∏_{w complex} Γ_ℂ(s + P_w / 2)`, with
 `P_w = χ.harmonicExponent w`. -/
+@[simp]
 theorem grossencharacterData_gammaFactor (s : ℂ) :
     (grossencharacterData χ).gammaFactor s =
       (∏ w : {w : InfinitePlace K // w.IsReal}, Gammaℝ (s + χ.harmonicExponent w.val)) *
