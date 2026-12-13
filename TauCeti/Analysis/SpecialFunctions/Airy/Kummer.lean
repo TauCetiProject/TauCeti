@@ -127,15 +127,14 @@ theorem deriv_airyBi_eq_kummer (z : ℂ) :
   have hΓ1 : Gamma (1 / 3) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have hΓ2 : Gamma (2 / 3) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have hΓ7 : Gamma (7 / 3) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
-  have hΓm : Gamma (-1 / 3) ≠ 0 := fun h => hΓ2 (by
-    rw [show (2 / 3 : ℂ) = -1 / 3 + 1 by norm_num, Gamma_add_one _ (by norm_num), h, mul_zero])
+  have hΓm : Gamma (-(1 / 3)) ≠ 0 := fun h => hΓ2 (by
+    rw [show (2 / 3 : ℂ) = -(1 / 3) + 1 by norm_num, Gamma_add_one _ (by norm_num), h, mul_zero])
   have hΓ5 : Gamma (5 / 3) = 2 / 3 * Gamma (2 / 3) := by
     rw [← Gamma_add_one _ (by norm_num)]
     norm_num
   have c1 : (3 : ℂ) ^ (1 / 6 : ℂ) * Gamma (-1 / 3) / Gamma (1 / 3) *
       (Gamma (1 / 3) / Gamma (-1 / 3)) = (3 : ℂ) ^ (1 / 6 : ℂ) := by
     field_simp
-    simpa only [neg_div] using div_self hΓm
   have c2 : (3 : ℂ) ^ (7 / 6 : ℂ) * (2 / 3 : ℂ) ^ (4 / 3 : ℂ) * Gamma (7 / 3) /
       ((2 : ℂ) ^ (7 / 3 : ℂ) * Gamma (2 / 3)) * (Gamma (5 / 3) / Gamma (7 / 3)) =
       (3 : ℂ) ^ (-1 / 6 : ℂ) / 3 := by

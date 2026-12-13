@@ -146,10 +146,9 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
     obtain ⟨n, hn⟩ := hpole
     obtain ⟨m, rfl | rfl⟩ := n.even_or_odd'
     · have ham : a = -(m : ℂ) := by push_cast at hn; linear_combination hn / 2
-      rw [hn, Gamma_neg_nat_eq_zero, div_zero, zero_mul,
-        regularizedHGFun_singleton_neg_natCast_right, ham,
-        ascPochhammer_eval_neg_natCast_of_lt (by omega)]
-      simp
+      have hm : m ≤ 2 * m := by omega
+      simp only [hn, Gamma_neg_nat_eq_zero, regularizedHGFun_singleton_neg_natCast_right]
+      simp [ham, hm]
     · exact (ha m (by push_cast at hn ⊢; linear_combination hn / 2)).elim
   simp only [not_exists] at hpole
   have hb (n : ℕ) : 2 * a + n ≠ 0 := fun h => hpole n (by linear_combination h)
@@ -163,7 +162,12 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
     apply DifferentiableAt.hasDerivAt
     dsimp [G']
     fun_prop
-  have hGode := regularizedHGFun_sq_div_four_ode (a + 1 / 2)
+  have hd : deriv (fun x => regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * x ^ 2)) = G' :=
+    funext fun x => (hG x).deriv
+  have hGode (x : ℂ) : x * deriv G' x + (2 * (a + 1 / 2) - 1) * G' x -
+      x * regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * x ^ 2) = 0 := by
+    have h := regularizedHGFun_sq_div_four_ode (a + 1 / 2) x
+    rwa [Function.iterate_succ_apply', Function.iterate_one, hd] at h
   set K := Gamma (a + 1 / 2) / Gamma (2 * a) with hK
   have hM0 : regularizedHGFun {a} {2 * a} (2 * 0) = (Gamma (2 * a))⁻¹ := by simp
   have hF0 : regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * 0 ^ 2) = (Gamma (a + 1 / 2))⁻¹ := by
