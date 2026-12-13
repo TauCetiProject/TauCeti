@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Ring.Basic
-public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
-import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Algebra.Support.Extend
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Instances.Matrix.LocallyConstant
