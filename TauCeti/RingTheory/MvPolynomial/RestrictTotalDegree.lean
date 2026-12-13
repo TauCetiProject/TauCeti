@@ -147,15 +147,16 @@ theorem totalDegreeLT_le_restrictTotalDegree (m : ℕ) :
   | zero => simp
   | succ n => simp
 
-/-- Among the polynomials of total degree at most `m - 1`, those of total degree `< m` are all of
-them for `m ≠ 0`, and only `0` for `m = 0`. -/
+/-- Among the polynomials of total degree at most `m - 1`, all belong to `totalDegreeLT σ R m`
+when `m ≠ 0`, and only `0` belongs when `m = 0`. -/
 theorem mem_totalDegreeLT_iff_of_mem_restrictTotalDegree {m : ℕ} {p : MvPolynomial σ R}
     (hp : p ∈ restrictTotalDegree σ R (m - 1)) : p ∈ totalDegreeLT σ R m ↔ (m = 0 → p = 0) := by
   cases m with
   | zero => simp
   | succ n => simpa using hp
 
-/-- Over finitely many variables the polynomials of total degree `< m` form a finite module. -/
+/-- Over finitely many variables, the polynomials of total degree `< m` together with `0`
+form a finite module. -/
 instance [Finite σ] (m : ℕ) : Module.Finite R (totalDegreeLT σ R m) := by
   cases m with
   | zero => rw [totalDegreeLT_zero]; infer_instance

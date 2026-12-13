@@ -211,18 +211,6 @@ private theorem annihilatesPolynomials_mapDomain {ι : Type*} [Fintype ι]
     (by simp) fun _ _ _ ↦ add_mul _ _ _]
   exact hann p hp
 
-/-- The quadratic form of `K` on the push-forward along `x` of a family `α` on a finite type is
-`∑ᵢ ∑ⱼ αᵢ K(xᵢ, xⱼ) αⱼ`. -/
-private theorem sum_sum_mapDomain {ι : Type*} [Fintype ι] (x : ι → EuclideanSpace ℝ (Fin d))
-    (α : ι → ℝ) :
-    (((Finsupp.equivFunOnFinite.symm α).mapDomain x).sum fun z a ↦
-      ((Finsupp.equivFunOnFinite.symm α).mapDomain x).sum fun w b ↦ a * K z w * b) =
-      ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
-  rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x (by simp)
-    fun _ _ _ ↦ by simp only [add_mul, Finsupp.sum_add]]
-  exact Finset.sum_congr rfl fun i _ ↦ Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
-    (g := fun w b ↦ α i * K (x i) w * b) (by simp) fun _ _ _ ↦ by ring
-
 /-- At centres indexed by a finite type, a conditionally positive semidefinite kernel has a
 nonnegative quadratic form on every coefficient family annihilating the polynomials of degree
 `< m`. -/
@@ -231,7 +219,7 @@ theorem IsCondPosSemidef.sum_sum_nonneg (hK : IsCondPosSemidef m K) {ι : Type*}
     (hann : ∀ p : MvPolynomial (Fin d) ℝ, p.totalDegree < m →
       ∑ j, α j * eval (⇑(x j)) p = 0) :
     0 ≤ ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
-  rw [← sum_sum_mapDomain]
+  rw [← Finsupp.sum_sum_mapDomain_equivFunOnFinite_symm α x K]
   exact hK _ (annihilatesPolynomials_mapDomain x hann)
 
 /-- At distinct centres indexed by a finite type, a conditionally positive definite kernel has
@@ -245,7 +233,7 @@ theorem IsCondPosDef.sum_sum_pos (hK : IsCondPosDef m K) {ι : Type*} [Fintype �
   have hc0 : (Finsupp.equivFunOnFinite.symm α).mapDomain x ≠ 0 := fun hc ↦ hα0 <| funext fun j ↦ by
     simpa using DFunLike.congr_fun
       (Finsupp.mapDomain_injective hx (hc.trans Finsupp.mapDomain_zero.symm)) j
-  rw [← sum_sum_mapDomain]
+  rw [← Finsupp.sum_sum_mapDomain_equivFunOnFinite_symm α x K]
   exact hK _ hc0 (annihilatesPolynomials_mapDomain x hann)
 
 /-- **Order `0` is positive semidefiniteness.** A symmetric kernel is conditionally positive
@@ -279,29 +267,22 @@ variable {m N : ℕ} {x : Fin N → EuclideanSpace ℝ (Fin d)}
 private def augmentedMap (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
     (x : Fin N → EuclideanSpace ℝ (Fin d)) (m : ℕ) :
     (Fin N → ℝ) × totalDegreeLT (Fin d) ℝ m →ₗ[ℝ]
-      (Fin N → ℝ) × Module.Dual ℝ (totalDegreeLT (Fin d) ℝ m) where
-  toFun αp :=
-    (fun i ↦ ∑ j, αp.1 j * K (x i) (x j) + eval (⇑(x i)) (αp.2 : MvPolynomial (Fin d) ℝ),
-      { toFun q := ∑ j, αp.1 j * eval (⇑(x j)) (q : MvPolynomial (Fin d) ℝ)
-        map_add' q q' := by simp [mul_add, Finset.sum_add_distrib]
-        map_smul' a q := by simp [Finset.mul_sum, mul_left_comm] })
-  map_add' αp αp' := by
-    refine Prod.ext (funext fun i ↦ ?_) (LinearMap.ext fun q ↦ ?_) <;>
-      simp [add_mul, Finset.sum_add_distrib, add_add_add_comm]
-  map_smul' a αp := by
-    refine Prod.ext (funext fun i ↦ ?_) (LinearMap.ext fun q ↦ ?_) <;>
-      simp [Finset.mul_sum, mul_add, mul_assoc]
+      (Fin N → ℝ) × Module.Dual ℝ (totalDegreeLT (Fin d) ℝ m) :=
+  let e (i : Fin N) := (MvPolynomial.aeval (⇑(x i))).toLinearMap.comp
+    (totalDegreeLT (Fin d) ℝ m).subtype
+  let A := Fintype.linearCombination ℝ (fun j i ↦ K (x i) (x j))
+  (A.coprod (LinearMap.pi e)).prod ((Fintype.linearCombination ℝ e).comp (LinearMap.fst ℝ _ _))
 
 private theorem augmentedMap_apply_fst (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
     (αp : (Fin N → ℝ) × totalDegreeLT (Fin d) ℝ m) (i : Fin N) :
     (augmentedMap K x m αp).1 i =
-      ∑ j, αp.1 j * K (x i) (x j) + eval (⇑(x i)) (αp.2 : MvPolynomial (Fin d) ℝ) :=
-  rfl
+      ∑ j, αp.1 j * K (x i) (x j) + eval (⇑(x i)) (αp.2 : MvPolynomial (Fin d) ℝ) := by
+  simp [augmentedMap, Fintype.linearCombination_apply, Finset.sum_apply]
 
 private theorem augmentedMap_apply_snd (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
     (αp : (Fin N → ℝ) × totalDegreeLT (Fin d) ℝ m) (q : totalDegreeLT (Fin d) ℝ m) :
-    (augmentedMap K x m αp).2 q = ∑ j, αp.1 j * eval (⇑(x j)) (q : MvPolynomial (Fin d) ℝ) :=
-  rfl
+    (augmentedMap K x m αp).2 q = ∑ j, αp.1 j * eval (⇑(x j)) (q : MvPolynomial (Fin d) ℝ) := by
+  simp [augmentedMap, Fintype.linearCombination_apply, LinearMap.sum_apply]
 
 /-- For a conditionally positive definite kernel and unisolvent distinct centres, the square
 map of the augmented system is injective. -/
