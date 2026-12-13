@@ -46,7 +46,7 @@ sums.
   polynomial chain `Θ` of degree `b` in the second slot, it commutes with taking homogeneous
   components, shifting the degree by `b + s`
   (`completedMonomialComponent_add_completedMinusTriangleMap`). This last property, with the
-  extension property, is what `TauCeti.comp_eq_comp_of_completion` and
+  extension property, is what `TauCeti.comp_eq_comp_of_completedMonomialComponent` and
   `TauCeti.completedMonomialHomologyEquivPi_homologyMap` ask of a completion of a chain map, such
   as the map `x ↦ F⁻(x, Θ)` for a cycle `Θ`, before passing to completed homology.
 

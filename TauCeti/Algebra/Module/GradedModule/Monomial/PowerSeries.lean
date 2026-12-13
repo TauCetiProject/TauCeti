@@ -411,15 +411,17 @@ theorem completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent
 
 omit [DecidableEq ι] in
 /-- **A map given by locally finite coefficients is homogeneous of degree `d`** when every term
-`U ^ j` of `coef x y` sends `U ^ k x` to `U ^ (k + j) y` of degree `deg x k + d`. This is the
-completed counterpart of `TauCeti.isHomogeneous_monomialGradedPiece`. -/
-theorem isHomogeneous_completedMonomialGradedPiece [Add ι] {d : ι}
-    {S : Type*} [Semiring S] [Module S (σ → R⟦X⟧)] (f : (σ → R⟦X⟧) →ₗ[S] σ → R⟦X⟧)
-    (coef : σ → σ → Polynomial R) (hfin : ∀ y, {x | coef x y ≠ 0}.Finite)
+`U ^ j` of `coef x y` sends `U ^ k x` to `U ^ (k + j) y` of degree `deg x k + d`, from the
+completed chains on `σ` graded by `deg` to those on another set `τ` of generators graded by `deg'`.
+This is the completed counterpart of `TauCeti.isHomogeneous_monomialGradedPiece`. -/
+theorem isHomogeneous_completedMonomialGradedPiece [Add ι] {τ : Type*} {deg' : τ → ℕ → ι}
+    {d : ι} {S : Type*} [Semiring S] [Module S (σ → R⟦X⟧)] [Module S (τ → R⟦X⟧)]
+    (f : (σ → R⟦X⟧) →ₗ[S] τ → R⟦X⟧)
+    (coef : σ → τ → Polynomial R) (hfin : ∀ y, {x | coef x y ≠ 0}.Finite)
     (hf : ∀ c y, f c y = ∑ᶠ x, (coef x y : R⟦X⟧) * c x)
-    (hcoef : ∀ x y k j, (coef x y).coeff j ≠ 0 → deg y (k + j) = deg x k + d) :
+    (hcoef : ∀ x y k j, (coef x y).coeff j ≠ 0 → deg' y (k + j) = deg x k + d) :
     LinearMap.IsHomogeneous f (completedMonomialGradedPiece R deg)
-      (completedMonomialGradedPiece R deg) d := by
+      (completedMonomialGradedPiece R deg') d := by
   rw [LinearMap.isHomogeneous_def]
   intro a c hc y n hn
   -- A nonzero coefficient of `U ^ n y` in `f c` comes from a nonzero term `U ^ j` of some
