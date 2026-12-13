@@ -59,6 +59,54 @@ namespace TauCeti.LazardDelineation
 variable {n : ℕ} [NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)]
   {F B : Finset (Polynomial (MvPolynomial (Fin n) ℝ))} {S : Set (Fin n → ℝ)}
 
+omit [NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)] in
+/-- Putting the distinguished variable last and moving it back into the coefficients is the
+coefficient swap of the squarefree-basis reconstruction of Lazard evaluations. -/
+private theorem optionEquivRight_rename_eq (f : Polynomial (MvPolynomial (Fin n) ℝ)) :
+    optionEquivRight ℝ (Fin n) (rename finSuccEquivLast
+      (rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f))) =
+      ((optionEquivLeft ℝ (Fin n)).symm.trans (optionEquivRight ℝ (Fin n))) f := by
+  rw [rename_rename, Equiv.self_comp_symm, rename_id_apply, AlgEquiv.trans_apply]
+
+omit [NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)] in
+/-- A root of the Lazard evaluation of a nonzero input is a root of a basis member, hence the
+value of a root function of a basis delineation. -/
+private theorem exists_root_eq_of_squarefreeBasis
+    (D : LazardDelineation
+      (fun b : B ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm b.val)) S)
+    (hB : F.IsSquarefreeBasis B) (hdvd : ∀ b ∈ B, ∃ f ∈ F, f ≠ 0 ∧ b ∣ f) (f : F) (x : S)
+    (hf : rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.val) ≠ 0) (t : ℝ)
+    (ht : ((optionEquivRight ℝ (Fin n) (rename finSuccEquivLast
+      (rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.val)))).lazardEval
+        (Polynomial.C ∘ x.val)).IsRoot t) :
+    ∃ i, D.root i x = t := by
+  rw [optionEquivRight_rename_eq] at ht
+  have hf0 : f.val ≠ 0 := by
+    rintro h
+    exact hf (by simp only [h, map_zero])
+  obtain ⟨b, hb, hbt⟩ := (hB.exists_isRoot_lazardEval_iff hdvd x.val t).1
+    ⟨f.val, f.property, hf0, ht⟩
+  refine D.exists_root_eq ⟨b, hb⟩ x ?_ t (by rwa [optionEquivRight_rename_eq])
+  exact (map_ne_zero_iff _ (rename_injective _ finSuccEquivLast.symm.injective)).2
+    (EmbeddingLike.map_ne_zero_iff.2 (hB.squarefree b hb).ne_zero)
+
+omit [NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)] in
+/-- Each root function of a basis delineation is a root of a basis member, which divides a
+nonzero input. -/
+private theorem exists_rootMultiplicity_pos_of_squarefreeBasis
+    (D : LazardDelineation
+      (fun b : B ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm b.val)) S)
+    (hB : F.IsSquarefreeBasis B) (hdvd : ∀ b ∈ B, ∃ f ∈ F, f ≠ 0 ∧ b ∣ f) (i : Fin D.count)
+    (x : S) :
+    ∃ f : F, 0 < ((((optionEquivLeft ℝ (Fin n)).symm.trans (optionEquivRight ℝ (Fin n)))
+      f.val).lazardEval (Polynomial.C ∘ x.val)).rootMultiplicity (D.root i x) := by
+  obtain ⟨⟨b, hb⟩, hpos⟩ := D.exists_multiplicity_pos i
+  rw [← D.rootMultiplicity_root ⟨b, hb⟩ i x, optionEquivRight_rename_eq] at hpos
+  obtain ⟨f, hf, hf0, hft⟩ := (hB.exists_isRoot_lazardEval_iff hdvd x.val (D.root i x)).2
+    ⟨b, hb, (Polynomial.rootMultiplicity_pos'.1 hpos).2⟩
+  exact ⟨⟨f, hf⟩, (Polynomial.rootMultiplicity_pos
+    (lazardEval_ne_zero (EmbeddingLike.map_ne_zero_iff.2 hf0) _)).2 hft⟩
+
 /-- **Lazard delineation of a family from a squarefree basis.** Let `B` be a squarefree basis of
 `F` each of whose members divides a nonzero member of `F`. A Lazard delineation of `B` over `S`
 induces a Lazard delineation of `F` with the same ordered root functions, provided the content of
@@ -74,20 +122,14 @@ noncomputable def ofSquarefreeBasis
       (fun f : F ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.val)) S :=
   let e := (optionEquivLeft ℝ (Fin n)).symm.trans (optionEquivRight ℝ (Fin n))
   let x₀ : S := ⟨D.nonempty.some, D.nonempty.some_mem⟩
-  -- Putting the distinguished variable last and moving it back into the coefficients is the
-  -- coefficient swap `e` of the squarefree-basis reconstruction of Lazard evaluations.
-  have hswap (f : Polynomial (MvPolynomial (Fin n) ℝ)) :
-      optionEquivRight ℝ (Fin n) (rename finSuccEquivLast
-        (rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f))) = e f := by
-    rw [rename_rename, Equiv.self_comp_symm, rename_id_apply, AlgEquiv.trans_apply]
   -- The basis data of `D`, restated through `e`.
   have hexp (b : Polynomial (MvPolynomial (Fin n) ℝ)) (hb : b ∈ B) (x : S) :
       (e b).lazardExponent (Polynomial.C ∘ x.val) = D.exponent ⟨b, hb⟩ := by
-    rw [← D.lazardExponent_eq ⟨b, hb⟩ x, hswap]
+    rw [← D.lazardExponent_eq ⟨b, hb⟩ x, optionEquivRight_rename_eq]
   have hmul (b : Polynomial (MvPolynomial (Fin n) ℝ)) (hb : b ∈ B) (i : Fin D.count) (x : S) :
       ((e b).lazardEval (Polynomial.C ∘ x.val)).rootMultiplicity (D.root i x) =
         D.multiplicity ⟨b, hb⟩ i := by
-    rw [← D.rootMultiplicity_root ⟨b, hb⟩ i x, hswap]
+    rw [← D.rootMultiplicity_root ⟨b, hb⟩ i x, optionEquivRight_rename_eq]
   { nonempty := D.nonempty
     count := D.count
     root := D.root
@@ -95,7 +137,7 @@ noncomputable def ofSquarefreeBasis
     strictMono_root := D.strictMono_root
     exponent f := (e f.val).lazardExponent (Polynomial.C ∘ x₀.val)
     lazardExponent_eq f x := by
-      rw [hswap]
+      rw [optionEquivRight_rename_eq]
       refine hB.lazardExponent_eq f.property ?_
         fun b hb ↦ (hexp b hb x).trans (hexp b hb x₀).symm
       -- Constant content valuation gives constant content exponents, including content `0`.
@@ -107,28 +149,11 @@ noncomputable def ofSquarefreeBasis
     multiplicity f i := ((e f.val).lazardEval (Polynomial.C ∘ x₀.val)).rootMultiplicity
         (D.root i x₀)
     rootMultiplicity_root f i x := by
-      rw [hswap]
+      rw [optionEquivRight_rename_eq]
       exact hB.rootMultiplicity_lazardEval_eq f.property fun b hb ↦
         (hmul b hb i x).trans (hmul b hb i x₀).symm
-    exists_root_eq f x hf t ht := by
-      rw [hswap] at ht
-      have hf0 : f.val ≠ 0 := by
-        rintro h
-        exact hf (by simp only [h, map_zero])
-      -- A root of a nonzero input is a root of a basis member, hence a section value.
-      obtain ⟨b, hb, hbt⟩ := (hB.exists_isRoot_lazardEval_iff hdvd x.val t).1
-        ⟨f.val, f.property, hf0, ht⟩
-      refine D.exists_root_eq ⟨b, hb⟩ x ?_ t (by rwa [hswap])
-      exact (map_ne_zero_iff _ (rename_injective _ finSuccEquivLast.symm.injective)).2
-        (EmbeddingLike.map_ne_zero_iff.2 (hB.squarefree b hb).ne_zero)
-    exists_multiplicity_pos i := by
-      -- Each section is a root of a basis member, which divides a nonzero input.
-      obtain ⟨⟨b, hb⟩, hpos⟩ := D.exists_multiplicity_pos i
-      rw [← hmul b hb i x₀] at hpos
-      obtain ⟨f, hf, hf0, hft⟩ := (hB.exists_isRoot_lazardEval_iff hdvd x₀.val (D.root i x₀)).2
-        ⟨b, hb, (Polynomial.rootMultiplicity_pos'.1 hpos).2⟩
-      exact ⟨⟨f, hf⟩, (Polynomial.rootMultiplicity_pos
-        (lazardEval_ne_zero (EmbeddingLike.map_ne_zero_iff.2 hf0) _)).2 hft⟩ }
+    exists_root_eq := exists_root_eq_of_squarefreeBasis D hB hdvd
+    exists_multiplicity_pos i := exists_rootMultiplicity_pos_of_squarefreeBasis D hB hdvd i x₀ }
 
 variable (D : LazardDelineation
     (fun b : B ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm b.val)) S)
