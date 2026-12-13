@@ -97,6 +97,8 @@ here.
   projection to `H₂(Y_φ; ℤ)`.
 * `TauCeti.SmoothMappingTorus.suspensionAreaHom_circleCrossHom`: the area of `χ c` is the time
   period of `c`.
+* `TauCeti.SmoothMappingTorus.closedFormHomologyPeriod_verticalForm_circleCrossHom`: the vertical
+  form `ω_v` has zero period on `χ c`.
 * `TauCeti.SmoothMappingTorus.circleCrossHom_closedOrbitHomologyClass`: `χ` sends the class of a
   closed orbit of least period to the class of its embedded orbit torus.
 * `TauCeti.SmoothMappingTorus.configurationCountSeries_range_orbitTorus_eq_mapRingHom_eulerProduct`:
@@ -184,6 +186,18 @@ theorem suspensionAreaHom_circleCrossHom (hσ : SmoothForm.mpullback φ φ.contM
     suspensionAreaHom hσ hσc (circleCrossHom φ c) = timePeriodHom φ c := by
   rw [suspensionAreaHom_apply, uliftIntHomologyIso_hom_circleCrossHom, map_neg, neg_neg,
     closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilinear_fundamentalClass]
+
+/-- **The vertical form has zero period on `χ c`.** For a class `c ∈ H₁(Y_φ; ℤ)`, the fiber form
+`ω_v` has zero period on `χ c = -[ℝ / ℤ] × c`. -/
+theorem closedFormHomologyPeriod_verticalForm_circleCrossHom
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (hσc : σ.IsClosed)
+    (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
+    closedFormHomologyPeriod (verticalForm hσ hσc)
+      ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom
+        (circleCrossHom φ c)) = 0 := by
+  rw [uliftIntHomologyIso_hom_circleCrossHom, map_neg,
+    closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero hσc rfl
+      one_ne_zero, neg_zero]
 
 variable (φ) in
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
