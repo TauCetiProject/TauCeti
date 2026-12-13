@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
-public import TauCeti.Geometry.Manifold.DeRham.MeanZeroPrimitive
+public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
+public import Mathlib.Geometry.Manifold.Diffeomorph
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Measure.OpenPos
+public import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.MeasureTheory.Integral.ConnectedComponent
 
@@ -36,8 +41,7 @@ The selector is computed component by component, from the restriction of `α` to
 * On a compact component `C`, `S α = f - ⨍_C f dμ` for every primitive `f` of `α` on `C`
   (`TauCeti.compactlySupportedPrimitive_apply_eq_sub_setAverage`): the mean is taken over all of
   `C`, wherever `α` is supported in it. In particular, on a compact manifold `S` is the mean-zero
-  primitive of `TauCeti.meanZeroPrimitive`
-  (`TauCeti.compactlySupportedPrimitive_eq_meanZeroPrimitive`).
+  primitive `TauCeti.meanZeroPrimitive`, which is defined as this selector.
 * On a noncompact component, `S α` agrees with every compactly supported primitive of `α` there
   (`TauCeti.compactlySupportedPrimitive_apply_eq_of_not_isCompact`); no normalization enters, so
   on a manifold without compact components `S α` is the unique compactly supported primitive and
@@ -72,8 +76,6 @@ group `Ham_c` of compactly supported Hamiltonian diffeomorphisms.
 * `TauCeti.compactlySupportedPrimitive_apply_eq_sub_setAverage` and
   `TauCeti.compactlySupportedPrimitive_apply_eq_of_not_isCompact`: `S α` on a compact and on a
   noncompact component, from any primitive of `α` there.
-* `TauCeti.compactlySupportedPrimitive_eq_meanZeroPrimitive`: on a compact manifold, `S` is the
-  mean-zero primitive.
 * `TauCeti.compactlySupportedPrimitive_eq_comp_of_measurePreserving`: naturality under
   measure-preserving diffeomorphisms.
 
@@ -175,19 +177,6 @@ private theorem hasCompactSupport_normalizeCompact {f : M → ℝ} (hf : HasComp
     · rwa [mem_ofPred_eq, hcx]
   · exact indicator_of_notMem hxc _
 
-omit [IsManifold I 2 M] [MeasurableSpace M] in
-/-- At a point, the differential of the difference of two functions differentiable there vanishes
-when their exterior derivatives agree. -/
-private theorem mfderiv_sub_eq_zero {f g : M → ℝ} {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, ℝ) f x)
-    (hg : MDifferentiableAt I 𝓘(ℝ, ℝ) g x)
-    (hfg : mextDeriv (RoughForm.ofFunction I f) x = mextDeriv (RoughForm.ofFunction I g) x) :
-    mfderiv I 𝓘(ℝ, ℝ) (f - g) x = 0 := by
-  rw [mfderiv_sub hf hg]
-  ext v
-  have h := congrArg (fun φ ↦ φ ![v]) hfg
-  simp only [mextDeriv_ofFunction_apply] at h
-  exact sub_eq_zero.mpr h
-
 variable [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
 
 /-- Two compactly supported differentiable functions with the same differential and the same
@@ -203,7 +192,7 @@ private theorem eq_of_hasCompactSupport_of_mextDeriv_eq {f g : M → ℝ}
     f = g := by
   have := I.locallyPathConnectedSpace_of_chartedSpace M
   have hlc : IsLocallyConstant (f - g) := (hf.sub hg).isLocallyConstant_of_mfderiv_eq_zero
-    fun x ↦ mfderiv_sub_eq_zero (hf x) (hg x) (congrFun hfg x)
+    fun x ↦ mfderiv_sub_eq_zero_of_mextDeriv_ofFunction_eq (hf x) (hg x) (congrFun hfg x)
   funext x
   refine sub_eq_zero.mp ?_
   by_cases hx : IsCompact (connectedComponent x)
@@ -252,6 +241,22 @@ private theorem mextDeriv_compactPrimitive (α : exactCompactlySupportedForms I 
   (exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms I
     α.property).choose_spec.2.2
 
+private theorem contMDiff_normalizeCompact_compactPrimitive
+    (α : exactCompactlySupportedForms I M 1) :
+    ContMDiff I 𝓘(ℝ, ℝ) ∞ (normalizeCompact μ (compactPrimitive α)) :=
+  contMDiff_normalizeCompact (contMDiff_compactPrimitive α)
+
+private theorem hasCompactSupport_normalizeCompact_compactPrimitive
+    (α : exactCompactlySupportedForms I M 1) :
+    HasCompactSupport (normalizeCompact μ (compactPrimitive α)) :=
+  hasCompactSupport_normalizeCompact (I := I) (hasCompactSupport_compactPrimitive α)
+
+private theorem integrable_normalizeCompact_compactPrimitive [OpensMeasurableSpace M]
+    [IsFiniteMeasureOnCompacts μ] (α : exactCompactlySupportedForms I M 1) :
+    Integrable (normalizeCompact μ (compactPrimitive α)) μ :=
+  (contMDiff_normalizeCompact_compactPrimitive α).continuous.integrable_of_hasCompactSupport
+    (hasCompactSupport_normalizeCompact_compactPrimitive α)
+
 variable [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
 
 /-- The normalized chosen primitive is the only compactly supported primitive with integral zero
@@ -262,8 +267,8 @@ private theorem eq_normalizeCompact_compactPrimitive {α : exactCompactlySupport
     (hint : ∀ x, IsCompact (connectedComponent x) → ∫ y in connectedComponent x, f y ∂μ = 0) :
     f = normalizeCompact μ (compactPrimitive α) :=
   eq_of_hasCompactSupport_of_mextDeriv_eq hf
-    ((contMDiff_normalizeCompact (contMDiff_compactPrimitive α)).mdifferentiable (by simp)) hfc
-    (hasCompactSupport_normalizeCompact (I := I) (hasCompactSupport_compactPrimitive α))
+    ((contMDiff_normalizeCompact_compactPrimitive α).mdifferentiable (by simp)) hfc
+    (hasCompactSupport_normalizeCompact_compactPrimitive α)
     (by rw [hdf, mextDeriv_normalizeCompact, mextDeriv_compactPrimitive])
     fun x hx ↦ by rw [hint x hx, setIntegral_normalizeCompact _ hx]
 
@@ -275,32 +280,28 @@ connected component of `M`. If `f` is any compactly supported primitive of `α`,
 `S α = f - ⨍_C f dμ` on each compact component `C`, and `S α = f` on the noncompact components.
 The selector `S` is linear. -/
 def compactlySupportedPrimitive : exactCompactlySupportedForms I M 1 →ₗ[ℝ] C^∞⟮I, M; ℝ⟯ where
-  toFun α := ⟨normalizeCompact μ (compactPrimitive α),
-    contMDiff_normalizeCompact (contMDiff_compactPrimitive α)⟩
+  toFun α :=
+    ⟨normalizeCompact μ (compactPrimitive α), contMDiff_normalizeCompact_compactPrimitive α⟩
   map_add' α β := by
-    have hα := contMDiff_normalizeCompact (μ := μ) (contMDiff_compactPrimitive α)
-    have hβ := contMDiff_normalizeCompact (μ := μ) (contMDiff_compactPrimitive β)
-    have hαc := hasCompactSupport_normalizeCompact (I := I) (μ := μ)
-      (hasCompactSupport_compactPrimitive α)
-    have hβc := hasCompactSupport_normalizeCompact (I := I) (μ := μ)
-      (hasCompactSupport_compactPrimitive β)
+    have hα := contMDiff_normalizeCompact_compactPrimitive (μ := μ) α
+    have hβ := contMDiff_normalizeCompact_compactPrimitive (μ := μ) β
     refine ContMDiffMap.ext fun x ↦ (congrFun (eq_normalizeCompact_compactPrimitive
-      ((hα.add hβ).mdifferentiable (by simp)) (hαc.add hβc) ?_ fun y hy ↦ ?_) x).symm
+      ((hα.add hβ).mdifferentiable (by simp))
+      ((hasCompactSupport_normalizeCompact_compactPrimitive α).add
+        (hasCompactSupport_normalizeCompact_compactPrimitive β)) ?_ fun y hy ↦ ?_) x).symm
     · rw [mextDeriv_ofFunction_add (hα.mdifferentiable (by simp)) (hβ.mdifferentiable (by simp)),
         mextDeriv_normalizeCompact, mextDeriv_normalizeCompact, mextDeriv_compactPrimitive,
         mextDeriv_compactPrimitive, Submodule.coe_add, Submodule.coe_add]
-    · rw [Pi.add_def, integral_add
-        (hα.continuous.integrable_of_hasCompactSupport hαc).integrableOn
-        (hβ.continuous.integrable_of_hasCompactSupport hβc).integrableOn,
+    · rw [Pi.add_def, integral_add (integrable_normalizeCompact_compactPrimitive α).integrableOn
+        (integrable_normalizeCompact_compactPrimitive β).integrableOn,
         setIntegral_normalizeCompact _ hy, setIntegral_normalizeCompact _ hy, add_zero]
   map_smul' c α := by
-    have hα := contMDiff_normalizeCompact (μ := μ) (contMDiff_compactPrimitive α)
-    have hαc := hasCompactSupport_normalizeCompact (I := I) (μ := μ)
-      (hasCompactSupport_compactPrimitive α)
     refine ContMDiffMap.ext fun x ↦ (congrFun (eq_normalizeCompact_compactPrimitive
       (f := c • normalizeCompact μ (compactPrimitive α))
-      (((contDiff_const_smul c).comp_contMDiff hα).mdifferentiable (by simp))
-      (hαc.smul_left (f := fun _ ↦ c)) ?_ fun y hy ↦ ?_) x).symm
+      (((contDiff_const_smul c).comp_contMDiff
+        (contMDiff_normalizeCompact_compactPrimitive α)).mdifferentiable (by simp))
+      ((hasCompactSupport_normalizeCompact_compactPrimitive α).smul_left (f := fun _ ↦ c)) ?_
+      fun y hy ↦ ?_) x).symm
     · rw [RoughForm.ofFunction_smul, mextDeriv_smul, mextDeriv_normalizeCompact,
         mextDeriv_compactPrimitive, Submodule.coe_smul, Submodule.coe_smul]
     · simp only [Pi.smul_apply, smul_eq_mul]
@@ -330,7 +331,7 @@ theorem mextDerivₗ_ofFunction_compactlySupportedPrimitive
 theorem hasCompactSupport_compactlySupportedPrimitive (α : exactCompactlySupportedForms I M 1) :
     HasCompactSupport (compactlySupportedPrimitive I μ α) := by
   rw [coe_compactlySupportedPrimitive]
-  exact hasCompactSupport_normalizeCompact (I := I) (hasCompactSupport_compactPrimitive α)
+  exact hasCompactSupport_normalizeCompact_compactPrimitive α
 
 /-- The compactly supported primitive has integral zero over every compact connected
 component. -/
@@ -354,6 +355,21 @@ theorem eq_compactlySupportedPrimitive_iff {α : exactCompactlySupportedForms I 
     mextDeriv_ofFunction_compactlySupportedPrimitive α,
     fun _ hx ↦ setIntegral_connectedComponent_compactlySupportedPrimitive α hx⟩
 
+/-- If the differential of `f` agrees with `α` on the connected component of `x`, then `S α - f`
+has zero differential there. -/
+private theorem mfderiv_compactlySupportedPrimitive_sub_eq_zero
+    {α : exactCompactlySupportedForms I M 1} {f : M → ℝ} {x : M}
+    (hf : MDifferentiableOn I 𝓘(ℝ, ℝ) f (connectedComponent x))
+    (hdf : ∀ y ∈ connectedComponent x, mextDeriv (RoughForm.ofFunction I f) y =
+      ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) y) :
+    ∀ z ∈ connectedComponent x,
+      mfderiv I 𝓘(ℝ, ℝ) (⇑(compactlySupportedPrimitive I μ α) - f) z = 0 :=
+  have := I.locallyPathConnectedSpace_of_chartedSpace M
+  fun z hz ↦ mfderiv_sub_eq_zero_of_mextDeriv_ofFunction_eq
+    ((compactlySupportedPrimitive I μ α).contMDiff.mdifferentiable (by simp) z)
+    (hf.mdifferentiableAt (isOpen_connectedComponent.mem_nhds hz))
+    (by rw [mextDeriv_ofFunction_compactlySupportedPrimitive, hdf z hz])
+
 /-- **The compactly supported primitive on a compact component.** Let `C` be a compact connected
 component of `M` and `f` a function differentiable on `C` whose differential agrees with `α` on
 `C`. Then at a point of `C`, the compactly supported primitive of `α` is `f - ⨍_C f dμ`. The mean
@@ -371,9 +387,7 @@ theorem compactlySupportedPrimitive_apply_eq_sub_setAverage
   -- On the open connected set `C`, the differential of `S - f` vanishes, so `S = f + c` there.
   have hc : ∀ y ∈ connectedComponent x, S y = f y + (S x - f x) := fun y hy ↦ by
     have h := (hS.mdifferentiableOn.sub hf).apply_eq_of_mfderiv_eq_zero isOpen_connectedComponent
-      isPreconnected_connectedComponent (fun z hz ↦ mfderiv_sub_eq_zero (hS z)
-        (hf.mdifferentiableAt (isOpen_connectedComponent.mem_nhds hz))
-        (by rw [mextDeriv_ofFunction_compactlySupportedPrimitive, hdf z hz]))
+      isPreconnected_connectedComponent (mfderiv_compactlySupportedPrimitive_sub_eq_zero hf hdf)
       hy mem_connectedComponent
     simp only [Pi.sub_apply] at h
     linarith
@@ -385,9 +399,9 @@ theorem compactlySupportedPrimitive_apply_eq_sub_setAverage
   have hpos : μ.real (connectedComponent x) ≠ 0 :=
     (measureReal_ne_zero_iff hx.measure_lt_top.ne).2 <|
       isOpen_connectedComponent.measure_ne_zero μ ⟨x, mem_connectedComponent⟩
-  rw [setAverage_eq, smul_eq_mul, eq_neg_of_add_eq_zero_left h0, mul_neg,
-    inv_mul_cancel_left₀ hpos]
-  ring
+  rw [setAverage_eq, smul_eq_mul]
+  field_simp
+  linarith
 
 /-- **The compactly supported primitive on a noncompact component.** Let `f` be a compactly
 supported function, differentiable on a noncompact connected component `C` of `M`, whose
@@ -404,9 +418,7 @@ theorem compactlySupportedPrimitive_apply_eq_of_not_isCompact
   set S := compactlySupportedPrimitive I μ α
   have hS : MDifferentiable I 𝓘(ℝ, ℝ) S := S.contMDiff.mdifferentiable (by simp)
   have h := (hS.mdifferentiableOn.sub hf).eqOn_zero_of_hasCompactSupport isOpen_connectedComponent
-    isPreconnected_connectedComponent (fun z hz ↦ mfderiv_sub_eq_zero (hS z)
-      (hf.mdifferentiableAt (isOpen_connectedComponent.mem_nhds hz))
-      (by rw [mextDeriv_ofFunction_compactlySupportedPrimitive, hdf z hz]))
+    isPreconnected_connectedComponent (mfderiv_compactlySupportedPrimitive_sub_eq_zero hf hdf)
     ((hasCompactSupport_compactlySupportedPrimitive α).sub hfc)
     (by rwa [isClosed_connectedComponent.closure_eq]) mem_connectedComponent
   exact sub_eq_zero.mp h
@@ -437,19 +449,6 @@ theorem compactlySupportedPrimitive_eq_of_forall_not_isCompact
     (hdf : mextDeriv (RoughForm.ofFunction I f) = ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1)) :
     ⇑(compactlySupportedPrimitive I μ α) = f :=
   ((eq_compactlySupportedPrimitive_iff hf).2 ⟨hfc, hdf, fun x hx ↦ (hM x hx).elim⟩).symm
-
-/-- **On a compact manifold the compactly supported primitive is the mean-zero primitive.** Every
-connected component of a compact manifold is compact, so the compactly supported primitive of `α`
-is the primitive with integral zero over every component. -/
-theorem compactlySupportedPrimitive_eq_meanZeroPrimitive [CompactSpace M]
-    (α : exactCompactlySupportedForms I M 1) :
-    compactlySupportedPrimitive I μ α =
-      meanZeroPrimitive I μ ⟨α, exactCompactlySupportedForms_le_exactForms I 1 α.property⟩ := by
-  have hS := (compactlySupportedPrimitive I μ α).contMDiff.mdifferentiable (n := ∞) (by simp)
-  refine ContMDiffMap.ext fun x ↦ congrFun ((eq_meanZeroPrimitive_iff hS).2
-    ⟨mextDeriv_ofFunction_compactlySupportedPrimitive α, fun y ↦ ?_⟩) x
-  exact setIntegral_connectedComponent_compactlySupportedPrimitive α
-    isClosed_connectedComponent.isCompact
 
 /-- The compactly supported primitive determines the form: `S` is injective. -/
 theorem compactlySupportedPrimitive_injective :
