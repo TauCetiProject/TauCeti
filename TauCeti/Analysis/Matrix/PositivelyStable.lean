@@ -88,6 +88,11 @@ theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
 
+/-- Every complex eigenvalue of a Hurwitz matrix has negative real part. -/
+theorem IsHurwitz.re_neg (hA : A.IsHurwitz) {μ : ℂ}
+    (hμ : μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ))) : μ.re < 0 :=
+  hA μ hμ
+
 /-- A real matrix is Hurwitz precisely when its negative is positively stable. -/
 theorem isHurwitz_iff_isPositivelyStable_neg :
     A.IsHurwitz ↔ (-A).IsPositivelyStable := by
