@@ -41,6 +41,11 @@ and finite `k` give a finite p-rank.
   exactly when `k` is finite and `e` is finite.
 * `Valuation.ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow`: if
   `Nat.card (O ⧸ (a)) = q ^ d` and `Nat.card k = q ^ f` with `1 < q`, then `e * f = d`.
+* `ValuationSubring.finite_Ico_of_finite_quotient`,
+  `ValuationSubring.natCard_quotient_span_singleton`,
+  `ValuationSubring.ncard_Ico_mul_eq_of_natCard_quotient_eq_pow`: the same results for a valuation
+  subring `V` and `a ∈ V`, with `e` the number of elements of the interval
+  `Set.Ico (V.valuation a) 1` of the value group.
 
 ## References
 
@@ -171,3 +176,68 @@ theorem ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow (ha0 : a ≠ 0) 
   exact Nat.pow_right_injective hq hd
 
 end Valuation
+
+namespace ValuationSubring
+
+/-! The forms of the lemmas above for a valuation subring `V` itself, with the interval
+`Set.Ico (V.valuation a) 1` of the value group: `V` is the valuation subring of `V.valuation`, and
+every element of the value group is a value of `V`. -/
+
+variable {K : Type*} [Field K] (V : ValuationSubring K) {a : V}
+
+/-- The valuation subring of `V.valuation` is `V`, as a ring isomorphism. -/
+private noncomputable def valuationSubringValuationEquiv : V.valuation.valuationSubring ≃+* V :=
+  RingEquiv.subringCongr (congrArg ValuationSubring.toSubring V.valuationSubring_valuation)
+
+/-- The element `a` of `V`, as an element of the valuation subring of `V.valuation`. -/
+private def toValuationSubringValuation (a : V) : V.valuation.valuationSubring :=
+  ⟨a, (V.valuation.mem_valuationSubring_iff _).2 (V.valuation_le_one a)⟩
+
+private theorem coe_toValuationSubringValuation (a : V) :
+    (V.toValuationSubringValuation a : K) = a :=
+  rfl
+
+/-- The principal quotient `V ⧸ (a)`, transported from the valuation subring of `V.valuation`. -/
+private noncomputable def quotientSpanSingletonEquiv (a : V) :
+    (V.valuation.valuationSubring ⧸ Ideal.span {V.toValuationSubringValuation a}) ≃+*
+      (V ⧸ Ideal.span {a}) :=
+  Ideal.quotientEquiv _ _ V.valuationSubringValuationEquiv <| by
+    rw [Ideal.map_span, Set.image_singleton]
+    rfl
+
+private theorem toValuationSubringValuation_ne_zero (ha0 : a ≠ 0) :
+    V.toValuationSubringValuation a ≠ 0 :=
+  fun h ↦ ha0 <| Subtype.ext <| by
+    simpa [coe_toValuationSubringValuation] using congrArg Subtype.val h
+
+/-- If `V ⧸ (a)` is finite, then `V` has only finitely many values in `[|a|, 1)`. -/
+theorem finite_Ico_of_finite_quotient [Finite (V ⧸ Ideal.span {a})] :
+    (Set.Ico (V.valuation a) 1).Finite := by
+  have := Finite.of_equiv _ (V.quotientSpanSingletonEquiv a).symm.toEquiv
+  simpa [V.valuation_surjective.range_eq, coe_toValuationSubringValuation] using
+    V.valuation.finite_range_inter_Ico_of_finite_quotient (a := V.toValuationSubringValuation a)
+
+/-- **The order of a principal quotient of a valuation subring.** For a nonzero `a ∈ V` such that
+`V` has only finitely many values in `[|a|, 1)`, the quotient `V ⧸ (a)` has `Nat.card k ^ e`
+elements, where `k` is the residue field and `e` is the number of these values. -/
+theorem natCard_quotient_span_singleton (ha0 : a ≠ 0) (hS : (Set.Ico (V.valuation a) 1).Finite) :
+    Nat.card (V ⧸ Ideal.span {a}) =
+      Nat.card (ResidueField V) ^ (Set.Ico (V.valuation a) 1).ncard := by
+  have hc := V.valuation.natCard_quotient_span_singleton (V.toValuationSubringValuation_ne_zero ha0)
+    (by simpa [V.valuation_surjective.range_eq, coe_toValuationSubringValuation] using hS)
+  rw [Nat.card_congr (V.quotientSpanSingletonEquiv a).toEquiv,
+    Nat.card_congr (ResidueField.mapEquiv V.valuationSubringValuationEquiv).toEquiv] at hc
+  simpa [V.valuation_surjective.range_eq, coe_toValuationSubringValuation] using hc
+
+/-- **`d = e · f`.** If `V ⧸ (a)` has `q ^ d` elements and the residue field has `q ^ f`
+elements, with `1 < q`, then `e * f = d`, where `e` is the number of values of `V` in
+`[|a|, 1)`. -/
+theorem ncard_Ico_mul_eq_of_natCard_quotient_eq_pow (ha0 : a ≠ 0) {q d f : ℕ} (hq : 1 < q)
+    (hd : Nat.card (V ⧸ Ideal.span {a}) = q ^ d) (hf : Nat.card (ResidueField V) = q ^ f) :
+    (Set.Ico (V.valuation a) 1).ncard * f = d := by
+  have : Finite (V ⧸ Ideal.span {a}) := Nat.finite_of_card_ne_zero (hd ▸ pow_ne_zero _ (by lia))
+  rw [V.natCard_quotient_span_singleton ha0 V.finite_Ico_of_finite_quotient, hf, ← pow_mul,
+    mul_comm] at hd
+  exact Nat.pow_right_injective hq hd
+
+end ValuationSubring
