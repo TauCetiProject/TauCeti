@@ -180,7 +180,8 @@ of norm at most `2` (`TauCeti.L1AddLinfty.norm_ofLp_le`). -/
 def ofLp : Lp E p μ →L[𝕜] L1AddLinfty 𝕜 E μ :=
   (l1Linfty 𝕜 E μ).toSum (lpToAmbient 𝕜 : Lp E p μ →L[𝕜] Ambient E μ) 2 fun f => by
     -- Split `f` where `‖f‖` exceeds `‖f‖_p` and where it does not.
-    obtain ⟨g, h, hgh, hg, hh⟩ := Lp.exists_add_ae_eq_of_le_of_le f (Fact.out : 1 ≤ p) le_top
+    obtain ⟨g, h, hgh, hg, hh⟩ :=
+      Lp.exists_add_ae_eq_of_le_of_le f one_ne_zero (Fact.out : 1 ≤ p) le_top
     refine ⟨(l1Linfty 𝕜 E μ).fstToSum g + (l1Linfty 𝕜 E μ).sndToSum h, ?_,
       (norm_fstToSum_add_sndToSum_le _ _ _).trans (by linarith)⟩
     simpa only [map_add, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, l1Linfty_embed₀,

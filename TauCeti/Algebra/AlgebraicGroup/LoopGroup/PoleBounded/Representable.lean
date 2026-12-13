@@ -146,7 +146,7 @@ variable {k x}
 larger than `N` whenever `f(x)` is the antipode of some `x i`. -/
 theorem poleBoundedIdeal_le_ker_iff {R : Type*} [CommRing R] [Algebra k R] {N : ℕ}
     (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R) :
-    poleBoundedIdeal k x N ≤ RingHom.ker ψ ↔
+    poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R) ↔
       (∀ f : MvPolynomial ι k, aeval x f = 0 →
         aeval (fun i ↦ (poleBoundedSeries ι k N i).map ψ) f = 0) ∧
       ∀ (f : MvPolynomial ι k) (i : ι), aeval x f = antipode k (x i) →
@@ -156,9 +156,10 @@ theorem poleBoundedIdeal_le_ker_iff {R : Type*} [CommRing R] [Algebra k R] {N : 
     ⟨fun h f i hf ↦ mem_lattice_iff.2 fun n hn ↦ ?_, fun h a ⟨f, i, n, hn, hf, ha⟩ ↦ ?_⟩
   · ext n
     exact h ⟨f, n, hf, rfl⟩
-  · rw [← ha, SetLike.mem_coe, RingHom.mem_ker, ← map_coeff (f := ψ), h f hf, coeff_zero]
+  · rw [← ha, SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, ← map_coeff (f := ψ), h f hf,
+      coeff_zero]
   · exact h ⟨f, i, n, hn, hf, rfl⟩
-  · rw [← ha, SetLike.mem_coe, RingHom.mem_ker, ← map_coeff (f := ψ)]
+  · rw [← ha, SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, ← map_coeff (f := ψ)]
     exact mem_lattice_iff.1 (h f i hf) n hn
 
 variable (x) (hx : Algebra.adjoin k (Set.range x) = ⊤)
@@ -168,23 +169,24 @@ variable {R : Type w} [CommRing R] [Algebra k R]
 /-- The loop attached to a map `ψ : k[a_(i,m)] → R` killing `J_N`: the unique `k`-algebra map
 `H → R⸨X⸩` sending `x i` to `Σ_m ψ(a_(i,m)) X^(m - N)`. -/
 private noncomputable def loopOfHom {N : ℕ} (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R)
-    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker ψ) : H →ₐ[k] R⸨X⸩ :=
+    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R)) : H →ₐ[k] R⸨X⸩ :=
   AlgHom.liftOfSurjective (aeval x) (aeval_surjective_iff_adjoin_range_eq_top.2 hx)
     (aeval fun i ↦ (poleBoundedSeries ι k N i).map ψ)
     fun f hf ↦ ((poleBoundedIdeal_le_ker_iff ψ).1 hψ).1 f hf
 
 private theorem loopOfHom_aeval {N : ℕ} (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R)
-    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker ψ) (f : MvPolynomial ι k) :
+    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R))
+    (f : MvPolynomial ι k) :
     loopOfHom x hx ψ hψ (aeval x f) = aeval (fun i ↦ (poleBoundedSeries ι k N i).map ψ) f :=
   AlgHom.liftOfSurjective_apply _ _ _ _ f
 
 private theorem coeff_loopOfHom {N : ℕ} (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R)
-    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker ψ) (i : ι) (m : ℕ) :
+    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R)) (i : ι) (m : ℕ) :
     (loopOfHom x hx ψ hψ (x i)).coeff (m - N) = ψ (X (i, m)) := by
   rw [← aeval_X (R := k) x i, loopOfHom_aeval, aeval_X, coeff_map_poleBoundedSeries]
 
 private theorem loopOfHom_mem {N : ℕ} (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R)
-    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker ψ) :
+    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R)) :
     toConv (loopOfHom x hx ψ hψ) ∈ poleBoundedLoops k x R N := by
   refine mem_poleBoundedLoops_iff_antipode.2 fun i ↦ ⟨?_, ?_⟩
   · rw [ofConv_toConv, ← aeval_X (R := k) x i, loopOfHom_aeval, aeval_X]
@@ -209,7 +211,7 @@ private theorem map_poleBoundedSeries_coeffHom {N : ℕ} {g : WithConv (H →ₐ
 
 private theorem poleBoundedIdeal_le_ker_coeffHom {N : ℕ} {g : WithConv (H →ₐ[k] R⸨X⸩)}
     (hg : g ∈ poleBoundedLoops k x R N) :
-    poleBoundedIdeal k x N ≤ RingHom.ker (coeffHom x N g) := by
+    poleBoundedIdeal k x N ≤ RingHom.ker (coeffHom x N g : MvPolynomial (ι × ℕ) k →+* R) := by
   have hval (f : MvPolynomial ι k) :
       aeval (fun i ↦ (poleBoundedSeries ι k N i).map (coeffHom x N g)) f =
         g.ofConv (aeval x f) := by
@@ -221,8 +223,10 @@ private theorem poleBoundedIdeal_le_ker_coeffHom {N : ℕ} {g : WithConv (H →�
     exact (mem_poleBoundedLoops_iff_antipode.1 hg i).2
 
 private theorem le_ker_comp_mkₐ {N : ℕ} (φ : poleBoundedAlgebra k x N →ₐ[k] R) :
-    poleBoundedIdeal k x N ≤ RingHom.ker (φ.comp (Ideal.Quotient.mkₐ k _)) := fun a ha ↦ by
-  rw [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    poleBoundedIdeal k x N ≤
+      RingHom.ker (φ.comp (Ideal.Quotient.mkₐ k _) : MvPolynomial (ι × ℕ) k →+* R) := by
+  intro a ha
+  rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
     Ideal.Quotient.eq_zero_iff_mem.2 ha, map_zero]
 
 variable (R) in

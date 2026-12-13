@@ -59,11 +59,13 @@ theorem exists_mem_inertiaGroup_apply_eq_neg (hι : ι ^ 2 = -1) [Q.IsPrime]
     norm_num
   -- so the prime `P = Q ∩ 𝓞 E` above it is ramified, as `E / ℚ` is Galois
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
-  have : (Q.comap (ringOfIntegersToIntegralClosure E)).LiesOver v.asIdeal :=
+  have : (Q.comap (ringOfIntegersToIntegralClosure E :
+      𝓞 E →+* integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))).LiesOver v.asIdeal :=
     Ideal.comap_liesOver Q v.asIdeal _
   let P : HeightOneSpectrum (𝓞 E) :=
-    { asIdeal := Q.comap (ringOfIntegersToIntegralClosure E)
-      isPrime := Ideal.comap_isPrime _ Q
+    { asIdeal := Q.comap (ringOfIntegersToIntegralClosure E :
+        𝓞 E →+* integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))
+      isPrime := Ideal.comap_isPrime _ (K := Q)
       ne_bot := Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot _ }
   have hPv : P.under (𝓞 ℚ) = v :=
     HeightOneSpectrum.ext (Ideal.over_def P.asIdeal v.asIdeal).symm

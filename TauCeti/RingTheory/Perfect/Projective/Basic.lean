@@ -70,7 +70,7 @@ theorem projective_of_addEquiv_iterateFrobenius {a : ℕ} (ha : a ≠ 0) (F : M 
     Projective R M := by
   -- `φ^a` as a ring automorphism, so that `F` is a semilinear equivalence along it.
   have hφ : (iterateFrobeniusEquiv R p a : R →+* R) = iterateFrobenius R p a :=
-    RingHom.ext fun r ↦ by rw [RingEquiv.coe_toRingHom, coe_iterateFrobeniusEquiv]
+    RingHom.ext fun r ↦ by rw [RingHom.coe_coe, coe_iterateFrobeniusEquiv]
   let e : M ≃ₛₗ[(iterateFrobeniusEquiv R p a : R →+* R)] M :=
     { F with map_smul' := fun r x ↦ by rw [hφ]; exact hF r x }
   refine (projective_iff_forall_isIdempotentElem_fittingIdeal).2 fun k ↦

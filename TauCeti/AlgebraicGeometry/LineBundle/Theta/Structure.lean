@@ -44,6 +44,9 @@ the conditions can be met.
 
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.unit`: the section `1` of the structure sheaf is a
   theta structure for the trivial index group, so the predicate is satisfiable.
+* `TauCeti.AlgebraicGeometry.IsThetaStructure.apply_add_left_eq_mul` and
+  `TauCeti.AlgebraicGeometry.IsThetaStructure.apply_zero_left_eq_one`: the characters of a theta
+  structure form a bicharacter.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.exists_eq_smul_of_intertwines`: a map that
   intertwines the shifts `U s` of the coordinates sends `X' s` to `a • X s` for one `a : R`.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.exists_pullback_iso_of_intertwines`: for a lift `T`
@@ -60,6 +63,9 @@ the conditions can be met.
   permalink
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Shimura/ThetaGroup.lean,
   Apache 2.0, Copyright 2026 Anthropic, PBC), cited for theta structures and their rigidity.
+  `IsThetaStructure.apply_add_left_eq_mul` and `IsThetaStructure.apply_zero_left_eq_one` are
+  adapted from the same file, as part of the port of
+  `New.Variety.IsThetaStructure.pull_eq_of_picClass_eq`.
 -/
 
 public section
@@ -146,6 +152,17 @@ theorem apply_add_eq_smul_of_mem (h : IsThetaStructure Lg z L X c) {l : H} (hl :
   simp only [hΦ, Units.val_one, smul_smul, ← AddChar.map_add_eq_mul, neg_add_cancel,
     AddChar.map_zero_eq_one, one_smul, add_zero] at h_Φ
   exact h_Φ
+
+/-- The characters of a theta structure are multiplicative in the index as well:
+`c (s + t) = c s * c t`. -/
+theorem apply_add_left_eq_mul (h : IsThetaStructure Lg z L X c) (s t u : H) :
+    c (s + t) u = c s u * c t u := by
+  rw [← h.apply_neg_eq_swap u, neg_add, AddChar.map_add_eq_mul, h.apply_neg_eq_swap,
+    h.apply_neg_eq_swap]
+
+/-- The character of a theta structure indexed by `0` is trivial. -/
+theorem apply_zero_left_eq_one (h : IsThetaStructure Lg z L X c) (t : H) : c 0 t = 1 := by
+  rw [← neg_neg t, h.apply_neg_eq_swap, AddChar.map_zero_eq_one]
 
 /-- The sum of the `U (-l)`, `l ∈ Lg`, sends every coordinate into the line through `X 0`. -/
 theorem sum_neg_apply_mem_span_singleton (h : IsThetaStructure Lg z L X c)

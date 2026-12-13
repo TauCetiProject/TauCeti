@@ -186,7 +186,9 @@ lemma mem_selmerGroupFactor_unit_iff (p : W.f.Factors) (u : (𝕃 p)ˣ) :
   -- through `mem_selmerGroupAbove_iff` rather than by unfolding: `selmerGroupAbove` is not
   -- `@[expose]`, so only its characterising lemma is available here.
   rw [selmerGroupFactor, mem_selmerGroupAbove_iff]
-  exact forall₂_congr fun w _ ↦ HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff w 2 u
+  exact forall₂_congr fun w _ ↦ by
+    rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff,
+      HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, Nat.cast_ofNat]
 
 /-- The class of `-1` lies in `A(S,2)` for every `S`: its image in each field factor is a square
 root of unity, so has valuation zero at every prime. -/
@@ -271,7 +273,7 @@ lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
   have hval : w.valuation (𝕃 p) (u : 𝕃 p) = 1 := by
     rw [hudef, IsUnit.unit_spec, W.projFactor_mk_C_sub_X_add_fCofactor x p]
     exact W.valuation_projFactor_torsion_eq_one R p (ha₂ _ hw) (ha₄ _ hw) (ha₆ _ hw) hx (hdx _ hw)
-  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1) (by simp [hval])
+  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (u := u) (z := 1) (by simp [hval])
 
 include hd in
 /-- The heart of Step 6: for a point `(x, y)` of `W` and a field factor `K[X] ⧸ (p)` of `W.A`,
