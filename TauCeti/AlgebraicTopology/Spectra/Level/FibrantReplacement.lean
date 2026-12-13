@@ -30,160 +30,16 @@ test `WeakEquivalence`. Only the implication from the former to the latter is us
 ## References
 
 * Hovey, Shipley and Smith, *Symmetric spectra*, §5.1.
+* M. Hovey, *Model Categories*, Lemma 1.1.12 (Ken Brown’s lemma).
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalClosed Limits MorphismProperty HomotopicalAlgebra
+open CategoryTheory MonoidalCategory Limits MorphismProperty HomotopicalAlgebra
 open SSet.modelCategoryQuillen
 open scoped Simplicial DayFunctor
 
-namespace CategoryTheory.MorphismProperty
-
-/-- The left lifting property against a class pulled back to an undercategory can be checked
-after forgetting the structure maps. In a lifting problem in the base category, the two
-horizontal maps induce the missing structure maps on the right. -/
-lemma llp_inverseImage_under_forget {C : Type*} [Category* C] (W : MorphismProperty C)
-    (A : C) : (W.inverseImage (CategoryTheory.Under.forget A)).llp =
-      W.llp.inverseImage (CategoryTheory.Under.forget A) := by
-  ext X Y i
-  constructor
-  · intro hi B D p hp
-    refine ⟨fun {a b} sq ↦ ?_⟩
-    change CommSq a i.right p b at sq
-    let j : CategoryTheory.Under.mk (X.hom ≫ a) ⟶ CategoryTheory.Under.mk (Y.hom ≫ b) :=
-      CategoryTheory.Under.homMk p (by
-        change (X.hom ≫ a) ≫ p = Y.hom ≫ b
-        rw [Category.assoc, sq.w, CategoryTheory.Under.w_assoc])
-    have := hi j hp
-    have sq' : CommSq (CategoryTheory.Under.homMk a rfl : X ⟶ CategoryTheory.Under.mk (X.hom ≫ a))
-        i j (CategoryTheory.Under.homMk b rfl) := ⟨CategoryTheory.Under.UnderMorphism.ext sq.w⟩
-    exact ⟨⟨{ l := sq'.lift.right
-              fac_left := congrArg (CategoryTheory.Under.forget A).map sq'.fac_left
-              fac_right := congrArg (CategoryTheory.Under.forget A).map sq'.fac_right }⟩⟩
-  · intro hi B D p hp
-    have : HasLiftingProperty i.right p.right := hi _ hp
-    exact HasLiftingProperty.under i p
-
-end CategoryTheory.MorphismProperty
-
 namespace TauCeti.SymmetricSpectrum
-
-open PointedSSet
-
-/-- A left lifting property of pointed maps passes to the individual levels of the free
-symmetric sequence: each is a coproduct indexed by the bijections between the two levels. -/
-lemma llp_free_sequence_level {W : MorphismProperty PointedSSet.{0}}
-    {K L : PointedSSet.{0}} {i : K ⟶ L} (hi : W.llp i) (n m : ℕ) :
-    W.llp (((SymmetricSequence.free n).map i).natTrans.app (FiniteBijection.mk m)) := by
-  let e := Arrow.isoMk' (((SymmetricSequence.free n).map i).natTrans.app
-      (FiniteBijection.mk m))
-    (Limits.Sigma.map (fun _ : FiniteBijection.mk n ⟶ FiniteBijection.mk m ↦ i))
-    (SymmetricSequence.freeLevelIso n m K) (SymmetricSequence.freeLevelIso n m L)
-    (SymmetricSequence.freeLevelIso_hom_naturality n m i).symm
-  rw [W.llp.arrow_mk_iso_iff e]
-  exact MorphismProperty.colimMap _ (fun _ ↦ hi)
-
-/-- Convolution with a fixed symmetric sequence preserves a left lifting property levelwise
-if cotensoring by its levels preserves the class of right maps. -/
-lemma llp_whiskerLeft_level {W : MorphismProperty PointedSSet.{0}}
-    (X : SymmetricSequence.{0})
-    (hX : ∀ (n : ℕ) ⦃E B : PointedSSet.{0}⦄ (p : E ⟶ B), W p →
-      W ((PointedSSet.ihom (X.functor.obj (FiniteBijection.mk n))).map p))
-    {Y Z : SymmetricSequence.{0}} {i : Y ⟶ Z}
-    (hi : ∀ n : ℕ, W.llp (i.natTrans.app (FiniteBijection.mk n))) (m : ℕ) :
-    W.llp ((X ◁ i).natTrans.app (FiniteBijection.mk m)) := by
-  let M := FiniteBijection.mk m
-  have hs (S : Finset (Fin m)) :
-      W.llp (X.functor.obj (FiniteBijection.mk S.card) ◁
-        i.natTrans.app (FiniteBijection.mk Sᶜ.card)) := by
-    intro E B p hp
-    exact ((CategoryTheory.ihom.adjunction _).hasLiftingProperty_iff _ _).2
-      (hi _ _ (hX _ _ hp))
-  refine IsStableUnderColimitsOfShape.condition (W := W.llp) _ _ _ _
-    (DayFunctor.isColimitShuffleCofan X Y M) (DayFunctor.isColimitShuffleCofan X Z M)
-    (Discrete.natTrans fun S ↦ X.functor.obj (FiniteBijection.mk S.as.card) ◁
-      i.natTrans.app (FiniteBijection.mk S.asᶜ.card)) (fun S ↦ hs S.as) _ ?_
-  rintro ⟨S⟩
-  change (DayFunctor.shuffleCofan X Y M).inj S ≫ _ =
-    _ ≫ (DayFunctor.shuffleCofan X Z M).inj S
-  erw [DayFunctor.shuffleCofan_inj, DayFunctor.shuffleCofan_inj, Category.assoc,
-    NatTrans.naturality, DayFunctor.η_app_comp_whiskerLeft_natTrans_app_assoc]
-  rfl
-
-/-- Cell complexes on `Fₙ(i₊)`, and their retracts, have the prescribed lifting property
-levelwise if the generating simplicial maps do and based mapping objects out of spheres
-preserve the right class. -/
-theorem retracts_freeCells_le_levelwise_llp {T W : MorphismProperty SSet.{0}}
-    (hT : T ≤ W.llp)
-    (hW : ∀ (n : ℕ) ⦃E B : PointedSSet.{0}⦄ (p : E ⟶ B), W p.right →
-      W ((PointedSSet.ihom (circle.smashPow (Fin n))).map p).right) :
-    (transfiniteCompositions.{0} (coproducts.{0} (freeCells T)).pushouts).retracts ≤
-      levelwise W.llp := by
-  intro X Y f hf
-  rw [levelwise_iff]
-  intro m
-  let P := W.inverseImage forgetBasepoint
-  have he : P.llp = W.llp.inverseImage forgetBasepoint :=
-    llp_inverseImage_under_forget W _
-  let Q := P.llp.inverseImage (evaluation m)
-  have hc : Q.IsStableUnderCobaseChange :=
-    ⟨fun sq h ↦ P.llp.of_isPushout (sq.map (evaluation m)) h⟩
-  have ht : IsStableUnderTransfiniteComposition.{0} Q := by
-    constructor
-    intro J _ _ _ _
-    have : PreservesWellOrderContinuousOfShape J (evaluation m) :=
-      ⟨fun _ _ ↦ inferInstance⟩
-    dsimp only [Q]
-    infer_instance
-  have h : (transfiniteCompositions.{0} (coproducts.{0} (freeCells T)).pushouts).retracts ≤
-      Q := by
-    rw [retracts_le_iff, transfiniteCompositions_le_iff, pushouts_le_iff, coproducts_le_iff]
-    intro A B g hg
-    obtain ⟨n, @⟨U, V, i, hi⟩⟩ := (freeCells_iff _).1 hg
-    have hP : P.llp (addBasepoint.map i) := by
-      rw [he]
-      exact addBasepoint_map_right_mem W.llp (hT _ hi)
-    exact llp_whiskerLeft_level (W := P) SymmetricSequence.sphere hW
-      (llp_free_sequence_level hP n) m
-  have hfm : P.llp ((evaluation m).map f) := h _ hf
-  rw [he] at hfm
-  exact hfm
-
-/-- A projective cofibration is a monomorphism at each level of underlying simplicial sets. -/
-theorem projectiveCofibrations_le_levelwise_monomorphisms :
-    projectiveCofibrations ≤ levelwise (monomorphisms SSet.{0}) := by
-  rw [projectiveCofibrations_eq_retracts_transfiniteCompositions, ← llp_rlp_I]
-  refine retracts_freeCells_le_levelwise_llp (le_llp_rlp _) ?_
-  rw [← SSet.rlp_monomorphisms]
-  exact fun n _ _ p hp ↦ rlp_monomorphisms_ihom_map _ p hp
-
-/-- Any map lifting against all level fibrations is an anodyne extension at each level. -/
-theorem llp_levelFibrations_le_levelwise_anodyneExtensions :
-    levelFibrations.llp ≤ levelwise SSet.anodyneExtensions := by
-  rw [llp_levelFibrations_eq_retracts_transfiniteCompositions,
-    SSet.anodyneExtensions_eq_llp_rlp]
-  refine retracts_freeCells_le_levelwise_llp (le_llp_rlp _) ?_
-  intro n E B p hp
-  have : Fibration p.right := (SSet.modelCategoryQuillen.fibration_iff _).2 hp
-  exact (SSet.modelCategoryQuillen.fibration_iff _).1 (fibration_ihom_map _ p)
-
-/-- The levels of a map in the left class satisfy the simplicial Kan-complex test for
-weak homotopy equivalences. -/
-lemma isWeakHomotopyEquivalence_level_of_llp_levelFibrations
-    {X Y : SymmetricSpectrum} {i : X ⟶ Y} (hi : levelFibrations.llp i) (n : ℕ) :
-    SSet.IsWeakHomotopyEquivalence ((evaluation n).map i).right :=
-  SSet.anodyneExtensions.isWeakHomotopyEquivalence
-    ((levelwise_iff _ _).1 (llp_levelFibrations_le_levelwise_anodyneExtensions _ hi) n)
-
-/-- The left class of the level-fibration factorization consists of level equivalences. -/
-theorem llp_levelFibrations_le_levelEquivalences :
-    levelFibrations.llp ≤ levelEquivalences := by
-  intro X Y i hi
-  rw [levelEquivalences_iff]
-  intro n
-  have := isWeakHomotopyEquivalence_level_of_llp_levelFibrations hi n
-  exact weakEquivalence_of_isWeakHomotopyEquivalence _
 
 /-! ### Functorial level fibrant replacement -/
 
@@ -198,12 +54,22 @@ noncomputable def levelFibrantReplacement :
           naturality := fun _ _ _ ↦ terminalIsTerminal.hom_ext _ _ }) :=
   factorizationData _ _ _
 
+/-- The terminal map of a functorial level fibrant replacement is a level fibration. -/
+lemma levelFibrations_terminal_from_levelFibrantReplacement (X : SymmetricSpectrum) :
+    levelFibrations (terminal.from (levelFibrantReplacement.Z.obj X)) :=
+  levelFibrations_terminal_from_Z (E := X) (W := levelFibrations.llp)
+    { Z := levelFibrantReplacement.Z.obj X
+      i := levelFibrantReplacement.i.app X
+      p := levelFibrantReplacement.p.app X
+      hi := levelFibrantReplacement.hi X
+      hp := levelFibrantReplacement.hp X
+      fac := terminalIsTerminal.hom_ext _ _ }
+
 /-- The levels of a level fibrant replacement are Kan complexes. -/
 instance kanComplex_levelFibrantReplacement (X : SymmetricSpectrum) (n : ℕ) :
-    SSet.KanComplex ((evaluation n).obj (levelFibrantReplacement.Z.obj X)).right := by
-  apply (levelFibrations_terminal_from_iff _).1 _ n
-  rw [terminalIsTerminal.hom_ext (terminal.from _) (levelFibrantReplacement.p.app X)]
-  exact levelFibrantReplacement.hp X
+    SSet.KanComplex ((evaluation n).obj (levelFibrantReplacement.Z.obj X)).right :=
+  (levelFibrations_terminal_from_iff _).1
+    (levelFibrations_terminal_from_levelFibrantReplacement X) n
 
 /-- The level fibrant replacement comparison is a level equivalence. -/
 lemma levelEquivalences_levelFibrantReplacement (X : SymmetricSpectrum) :
@@ -220,8 +86,8 @@ lemma levelEquivalences_levelFibrantReplacement_map_iff {X Y : SymmetricSpectrum
 /-! ### Invariance in a level fibrant target -/
 
 /-- The based mapping space out of a projectively cofibrant spectrum preserves levelwise
-simplicial weak homotopy equivalences between level fibrant spectra. Factor the graph using
-the level-fibration factorization, so that both projections are level trivial fibrations. -/
+simplicial weak homotopy equivalences between level fibrant spectra. This is the graph
+factorization argument of Ken Brown’s lemma. -/
 theorem isWeakHomotopyEquivalence_mappingSpace_map
     {X E F : SymmetricSpectrum} (hX : projectiveCofibrations (initial.to X))
     (hE : levelFibrations (terminal.from E)) (hF : levelFibrations (terminal.from F))
@@ -293,7 +159,7 @@ theorem isOmegaSpectrum_iff_of_levelwise_isWeakHomotopyEquivalence
 
 /-- The Ω-spectrum test on level fibrant replacements depends only on the levelwise
 simplicial weak homotopy type. This works for arbitrary choices of the two factorizations. -/
-theorem isOmegaSpectrum_levelFibrantReplacement_iff
+theorem isOmegaSpectrum_mapFactorizationData_Z_iff
     {E F : SymmetricSpectrum} {f : E ⟶ F}
     (hf : ∀ n, SSet.IsWeakHomotopyEquivalence ((evaluation n).map f).right)
     (D : MapFactorizationData levelFibrations.llp levelFibrations (terminal.from E))
@@ -302,13 +168,8 @@ theorem isOmegaSpectrum_levelFibrantReplacement_iff
   have := D.hi _ D'.hp
   have sq : CommSq (f ≫ D'.i) D.i D'.p (terminal.from D.Z) :=
     ⟨terminalIsTerminal.hom_ext _ _⟩
-  have hD : levelFibrations (terminal.from D.Z) := by
-    rw [terminalIsTerminal.hom_ext (terminal.from _) D.p]
-    exact D.hp
-  have hD' : levelFibrations (terminal.from D'.Z) := by
-    rw [terminalIsTerminal.hom_ext (terminal.from _) D'.p]
-    exact D'.hp
-  apply isOmegaSpectrum_iff_of_levelwise_isWeakHomotopyEquivalence hD hD' (f := sq.lift)
+  apply isOmegaSpectrum_iff_of_levelwise_isWeakHomotopyEquivalence
+    (levelFibrations_terminal_from_Z D) (levelFibrations_terminal_from_Z D') (f := sq.lift)
   intro n
   have := isWeakHomotopyEquivalence_level_of_llp_levelFibrations D.hi n
   have := isWeakHomotopyEquivalence_level_of_llp_levelFibrations D'.hi n

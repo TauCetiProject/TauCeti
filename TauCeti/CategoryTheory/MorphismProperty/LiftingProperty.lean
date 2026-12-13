@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+public import Mathlib.CategoryTheory.LiftingProperties.Over
 public import Mathlib.CategoryTheory.MorphismProperty.IsSmall
 public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 
@@ -65,6 +66,34 @@ instance isSmall_strictMap (T : MorphismProperty C) [IsSmall.{w} T] (F : C ⥤ D
   obtain ⟨ι, A, B, f, rfl⟩ := (isSmall_iff_eq_ofHoms.{w} T).1 inferInstance
   rw [strictMap_ofHoms]
   infer_instance
+
+/-- The left lifting property against a class pulled back to an undercategory can be checked
+after forgetting the structure maps. In a lifting problem in the base category, the two
+horizontal maps induce the missing structure maps on the right. -/
+lemma llp_inverseImage_under_forget (W : MorphismProperty C)
+    (A : C) : (W.inverseImage (CategoryTheory.Under.forget A)).llp =
+      W.llp.inverseImage (CategoryTheory.Under.forget A) := by
+  ext X Y i
+  constructor
+  · intro hi B D p hp
+    refine ⟨fun {a b} sq ↦ ?_⟩
+    -- The inverse image uses the underlying arrow. Expose it in the type of the square
+    -- before building the two objects under A, since the predicate is still folded.
+    change CommSq a i.right p b at sq
+    let j : CategoryTheory.Under.mk (X.hom ≫ a) ⟶ CategoryTheory.Under.mk (Y.hom ≫ b) :=
+      CategoryTheory.Under.homMk p (by
+        -- The endpoints are Under.mk objects, whose structure maps are these composites.
+        change (X.hom ≫ a) ≫ p = Y.hom ≫ b
+        rw [Category.assoc, sq.w, CategoryTheory.Under.w_assoc])
+    have := hi j hp
+    have sq' : CommSq (CategoryTheory.Under.homMk a rfl : X ⟶ CategoryTheory.Under.mk (X.hom ≫ a))
+        i j (CategoryTheory.Under.homMk b rfl) := ⟨CategoryTheory.Under.UnderMorphism.ext sq.w⟩
+    exact ⟨⟨{ l := sq'.lift.right
+              fac_left := congrArg (CategoryTheory.Under.forget A).map sq'.fac_left
+              fac_right := congrArg (CategoryTheory.Under.forget A).map sq'.fac_right }⟩⟩
+  · intro hi B D p hp
+    have : HasLiftingProperty i.right p.right := hi _ hp
+    exact HasLiftingProperty.under i p
 
 end MorphismProperty
 
