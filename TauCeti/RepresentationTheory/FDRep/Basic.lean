@@ -572,6 +572,32 @@ theorem toLinearEquiv_isoToEquiv {V W : FDRep R G} (i : V ≅ W) :
     (isoToEquiv i).toLinearEquiv = isoToLinearEquiv i :=
   (rfl)
 
+/-- The linear equivalence underlying an isomorphism in `FDRep R G` evaluates as the
+underlying morphism on vectors. -/
+-- Not `@[simp]`: as a simp lemma it rewrites inside downstream `simp` calls
+-- and changes their normal forms (it breaks `CharacterTable.TensorGeneration`);
+-- cite it explicitly where needed.
+theorem isoToLinearEquiv_apply {V W : FDRep R G} (i : V ≅ W) (v : V) :
+    isoToLinearEquiv i v = i.hom.hom.hom v :=
+  (rfl)
+
+/-- The equivalence of representations underlying an isomorphism in `FDRep R G`
+evaluates as the underlying linear equivalence on vectors. -/
+@[simp]
+theorem isoToEquiv_apply {V W : FDRep R G} (i : V ≅ W) (v : V) :
+    isoToEquiv i v = isoToLinearEquiv i v :=
+  (rfl)
+
+/-- Reading a morphism of `FDRep R G` through `ConcreteCategory.hom` at the
+`FGModuleCat` layer evaluates as the underlying morphism on vectors. -/
+-- Not `@[simp]`: as a simp lemma it changes the normal form produced by
+-- downstream `simp` calls, leaving explicitly passed simp arguments unused
+-- (it breaks `Induction.Clifford.Extension.Commutant`); cite it explicitly
+-- where needed.
+theorem concreteCategory_hom_hom_apply {V W : FDRep R G} (f : V ⟶ W) (v : V) :
+    (ConcreteCategory.hom f.hom.hom) v = f.hom.hom.hom v :=
+  (rfl)
+
 /-- The linear equivalence underlying the identity isomorphism is the identity. -/
 @[simp]
 theorem isoToLinearEquiv_refl (V : FDRep R G) :
@@ -615,5 +641,15 @@ noncomputable def _root_.LinearEquiv.toFDRepIso {R : Type u} {G : Type v} [CommR
     (he : ∀ (g : G) (x : X), e (X.ρ g x) = Y.ρ g (e x)) : X ≅ Y :=
   Action.mkIso e.toFGModuleCatIso fun g =>
     FGModuleCat.hom_ext (by simpa using LinearMap.ext (he g))
+
+/-- The isomorphism `LinearEquiv.toFDRepIso e he` evaluates as `e` on underlying
+vectors. -/
+@[simp]
+theorem _root_.LinearEquiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v} [CommRing R]
+    [Monoid G] {X Y : FDRep R G} (e : X ≃ₗ[R] Y)
+    (he : ∀ (g : G) (x : X), e (X.ρ g x) = Y.ρ g (e x)) (x : X) :
+    (e.toFDRepIso he).hom.hom.hom x = e x := by
+  simp only [LinearEquiv.toFDRepIso, Action.mkIso_hom_hom, LinearEquiv.toFGModuleCatIso_hom]
+  rfl
 
 end TauCeti

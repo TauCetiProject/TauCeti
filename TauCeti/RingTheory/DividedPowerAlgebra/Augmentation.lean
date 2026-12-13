@@ -130,16 +130,17 @@ variable (R M) in
 /-- The augmentation ideal `Γ_R(M)₊` of the divided power algebra, the kernel of the
 augmentation. -/
 def augmentationIdeal : Ideal (DividedPowerAlgebra R M) :=
-  RingHom.ker (augmentation R M)
+  RingHom.ker (augmentation R M : DividedPowerAlgebra R M →+* R)
 
 variable (R M) in
-theorem augmentationIdeal_eq_ker : augmentationIdeal R M = RingHom.ker (augmentation R M) :=
+theorem augmentationIdeal_eq_ker :
+    augmentationIdeal R M = RingHom.ker (augmentation R M : DividedPowerAlgebra R M →+* R) :=
   (rfl)
 
 @[simp]
 theorem mem_augmentationIdeal {z : DividedPowerAlgebra R M} :
     z ∈ augmentationIdeal R M ↔ augmentation R M z = 0 := by
-  rw [augmentationIdeal_eq_ker, RingHom.mem_ker]
+  rw [augmentationIdeal_eq_ker, RingHom.mem_ker, RingHom.coe_coe]
 
 theorem dp_mem_augmentationIdeal {n : ℕ} (hn : n ≠ 0) (m : M) :
     dp R n m ∈ augmentationIdeal R M := by
@@ -315,12 +316,13 @@ theorem dp_two_not_mem_span_dp_one :
     dp (ZMod 2) 2 (1 : ZMod 2) ∉ Ideal.span (Set.range fun m : ZMod 2 ↦ dp (ZMod 2) 1 m) := by
   obtain ⟨f, hf⟩ := exists_algHom_trivSqZeroExt_dp
   intro h
-  have hle : Ideal.span (Set.range fun m : ZMod 2 ↦ dp (ZMod 2) 1 m) ≤ RingHom.ker f :=
+  have hle : Ideal.span (Set.range fun m : ZMod 2 ↦ dp (ZMod 2) 1 m) ≤
+      RingHom.ker (f : DividedPowerAlgebra (ZMod 2) (ZMod 2) →+* TrivSqZeroExt (ZMod 2) (ZMod 2)) :=
     Ideal.span_le.mpr <| by
       rintro _ ⟨m, rfl⟩
       simp [hf]
   have h₂ := (RingHom.mem_ker).mp (hle h)
-  rw [hf] at h₂
+  rw [RingHom.coe_coe, hf] at h₂
   simpa using inr_injective (R := ZMod 2) (h₂.trans (inr_zero (R := ZMod 2)).symm)
 
 end CharTwo

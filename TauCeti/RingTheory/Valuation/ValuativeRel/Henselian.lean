@@ -175,7 +175,7 @@ theorem isEquiv_comap_valuation_iff_isNontrivial [IsNontrivial K]
   have hy_eq : y = y / x ^ n * x ^ n := (div_mul_cancel₀ y (pow_ne_zero n hx0)).symm
   rw [Valuation.comap_apply, hy_eq] at hy
   simp only [map_mul, map_pow] at hy
-  exact hy.not_ge (mul_le_one' hle (pow_le_one' hx n))
+  exact hy.not_ge (mul_le_one hle (pow_le_one hx n))
 
 end RingHom
 

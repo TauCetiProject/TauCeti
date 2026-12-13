@@ -144,7 +144,7 @@ theorem gradedExtEulerForm_eq_sum
     intro i _
     apply Finset.sum_congr rfl
     intro j _
-    simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       AlgEquiv.coe_toRingEquiv]
     ring
 

@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Exchangeability.ConditionallyIID.StrongLaw
 -- Non-public: the π-system criterion for weak convergence is used only inside proofs.
 import Mathlib.MeasureTheory.Measure.Portmanteau
+import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Probability.Exchangeability.ConditionallyIID.Const
 
 /-!
 # The empirical measures of a conditionally i.i.d. process converge weakly
@@ -35,6 +37,9 @@ with its Borel σ-algebra qualifies.
 
 * `ConditionallyIIDWith.tendsto_empiricalMeasure_ae` — almost surely, the empirical measures
   converge weakly to the directing measure.
+* `tendsto_pi_empiricalMeasureOfFintype_preimage_nhds` — the i.i.d. case in probability: under
+  the product law of `n + 1` copies of `μ`, the empirical measure lies in a given neighbourhood of
+  `μ` with probability tending to one.
 
 The de Finetti endpoint, where the directing measure of an *exchangeable* process has to be
 produced first, is `deFinetti_empiricalMeasure` in `DeFinetti/EmpiricalMeasure.lean`.
@@ -95,6 +100,50 @@ theorem ConditionallyIIDWith.tendsto_empiricalMeasure_ae [IsFiniteMeasure μ]
   · rintro _ ⟨s, rfl⟩
     exact NNReal.tendsto_coe.1 <| by
       simpa only [← ProbabilityMeasure.measureReal_eq_coe_coeFn, measureReal_def] using hω s
+
+/-- **Empirical measures of i.i.d. samples concentrate.** Under the product law of `n + 1`
+independent copies of a probability measure `μ`, the empirical measure of the sample lies in a
+given neighbourhood `U` of `μ` (for the topology of convergence in distribution) with probability
+tending to one. This is the in-probability form of Varadarajan's theorem, the i.i.d. case of
+`ConditionallyIIDWith.tendsto_empiricalMeasure_ae`. -/
+theorem tendsto_pi_empiricalMeasureOfFintype_preimage_nhds (μ : ProbabilityMeasure α)
+    {U : Set (ProbabilityMeasure α)} (hU : U ∈ 𝓝 μ) :
+    Tendsto (fun n : ℕ => Measure.pi (fun _ : Fin (n + 1) => (μ : Measure α))
+      (empiricalMeasureOfFintype ⁻¹' U)) atTop (𝓝 1) := by
+  set P : Measure (ℕ → α) := Measure.infinitePi fun _ => (μ : Measure α)
+  have hlaw (i : ℕ) : P.map (fun ω => ω i) = μ := Measure.infinitePi_map_eval _ i
+  have hindep : ProbabilityTheory.iIndepFun (fun i (ω : ℕ → α) => ω i) P :=
+    ProbabilityTheory.iIndepFun_infinitePi (X := fun _ x => x) fun _ => measurable_id
+  have hident (i : ℕ) : ProbabilityTheory.IdentDistrib (fun ω : ℕ → α => ω i) (fun ω => ω 0) P P :=
+    ⟨(measurable_pi_apply i).aemeasurable, (measurable_pi_apply 0).aemeasurable,
+      by rw [hlaw, hlaw]⟩
+  have hdir : (⟨P.map (fun ω => ω 0), (hlaw 0).symm ▸ inferInstance⟩ :
+      ProbabilityMeasure α) = μ := Subtype.ext (hlaw 0)
+  have hae :=
+    (ConditionallyIIDWith.of_iIndepFun_identDistrib hindep hident).tendsto_empiricalMeasure_ae
+  simp only [hdir] at hae
+  -- The sets where the empirical measures stay in `U` from time `n` on increase to a full set.
+  set B : ℕ → Set (ℕ → α) := fun n => {ω | ∀ m ≥ n, empiricalMeasure (fun i => ω i) m ∈ U}
+  have hB : Monotone B := fun n k hnk ω hω m hm => hω m (hnk.trans hm)
+  have hfull : P (⋃ n, B n) = 1 := by
+    rw [← measure_univ (μ := P)]
+    refine measure_congr (ae_eq_univ.2 (ae_iff.1 ?_))
+    filter_upwards [hae] with ω hω
+    exact Set.mem_iUnion.2 (eventually_atTop.1 (hω.eventually hU))
+  -- The first `n + 1` coordinates of the infinite product have the finite product law.
+  have hpi (n : ℕ) : P.map (fun ω (i : Fin (n + 1)) => ω i) =
+      Measure.pi fun _ : Fin (n + 1) => (μ : Measure α) := by
+    rw [Measure.map_infinitePi_infinitePi_of_inj Fin.val_injective, Measure.infinitePi_eq_pi]
+  have hle (n : ℕ) : P (B n) ≤ Measure.pi (fun _ : Fin (n + 1) => (μ : Measure α))
+      (empiricalMeasureOfFintype ⁻¹' U) := by
+    rw [← hpi n]
+    refine le_trans (measure_mono fun ω hω => ?_) (Measure.le_map_apply
+      (Measurable.of_eval fun i => measurable_pi_apply _).aemeasurable _)
+    have h := hω n le_rfl
+    rwa [empiricalMeasure_eq_empiricalMeasureOfFintype] at h
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
+    (hfull ▸ tendsto_measure_iUnion_atTop hB) tendsto_const_nhds hle fun n => ?_
+  exact prob_le_one
 
 end Probability
 

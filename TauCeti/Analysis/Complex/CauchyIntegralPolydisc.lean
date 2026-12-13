@@ -253,7 +253,7 @@ private theorem analyticAt_of_continuousOn_closedBall_pi [CompleteSpace E] {f : 
   let K : (Fin n → ℂ) → C((i : Fin n) → sphere (z i) |R|, ℂ) := fun w =>
     ∏ i, (⟨fun x => (x i : ℂ), by fun_prop⟩ - algebraMap ℂ _ (w i))
   have hKapply : ∀ w x, K w x = ∏ i, ((x i : ℂ) - w i) := fun w x => by
-    simp [K, ContinuousMap.prod_apply]
+    simp [K, prod_apply]
   have hK : AnalyticAt ℂ K z := by
     refine Finset.analyticAt_fun_prod _ fun i _ => analyticAt_const.sub ?_
     exact ((algebraMapCLM ℂ C((i : Fin n) → sphere (z i) |R|, ℂ)).comp
@@ -283,8 +283,8 @@ private theorem analyticAt_of_continuousOn_closedBall_pi [CompleteSpace E] {f : 
   rw [ball_pi z hR] at hwb
   have hinvw : ∀ x, Ring.inverse (K w) x = (∏ i, ((x i : ℂ) - w i))⁻¹ := fun x => by
     refine eq_inv_of_mul_eq_one_left ?_
-    rw [← hKapply, ← ContinuousMap.mul_apply, Ring.inverse_mul_cancel _ hw,
-      ContinuousMap.one_apply]
+    rw [← hKapply, ← mul_apply, Ring.inverse_mul_cancel _ hw,
+      one_apply]
   have hJ : J (Ring.inverse (K w)) =
       ∯ ζ in T(z, fun _ => R), (∏ i, (ζ i - w i))⁻¹ • f ζ := by
     apply torusIntegralCLM_eq_torusIntegral

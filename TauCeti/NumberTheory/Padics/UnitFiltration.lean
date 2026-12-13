@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
+public import TauCeti.NumberTheory.Padics.PrincipalUnits
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The `p`-adic unit filtration in terms of the norm
@@ -62,3 +64,31 @@ theorem mem_unitFiltration_zero_iff_norm_eq_one {x : ℚ_[p]ˣ} :
     valuation_eq_valuation_iff_norm_eq, norm_one]
 
 end Padic
+
+namespace TauCeti
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- Under the inclusion of integral units in `ℚ_pˣ`, the level-`n` principal units
+are exactly the local-field unit filtration at depth `n`, including depth zero. -/
+theorem map_unitsPrincipal_eq_unitFiltration (n : ℕ) :
+    (unitsPrincipal p n).map (Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom) =
+      unitFiltration ℚ_[p] n := by
+  have hmem (u : ℤ_[p]ˣ) :
+      Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom u ∈ unitFiltration ℚ_[p] n ↔
+        u ∈ unitsPrincipal p n := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [Padic.mem_unitFiltration_zero_iff_norm_eq_one, unitsPrincipal_zero]
+      simp only [Subgroup.mem_top, iff_true]
+      exact (PadicInt.norm_coe _).trans (PadicInt.norm_units u)
+    · rw [Padic.mem_unitFiltration_iff_norm_sub_one_le hn, mem_unitsPrincipal_iff_norm,
+        PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_one]
+      rfl
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun u hu ↦ (hmem u).2 hu) fun x hx ↦ ?_
+  have hnorm := Padic.mem_unitFiltration_zero_iff_norm_eq_one.mp
+    (unitFiltration_antitone (Nat.zero_le n) hx)
+  have heq : Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom (PadicInt.mkUnits hnorm) = x :=
+    PadicInt.units_map_coe_ringHom_mkUnits hnorm
+  exact ⟨PadicInt.mkUnits hnorm, (hmem _).1 (heq.symm ▸ hx), heq⟩
+
+end TauCeti

@@ -65,7 +65,7 @@ theorem comap_traceRadical_strandIncl (n : ℕ) :
     Ideal.comap (strandIncl (R := R) (δ := δ) (n := n)) (htr.traceRadical (n + 2)) =
       htr.traceRadical (n + 1) := by
   ext x
-  simp only [Ideal.mem_comap, mem_traceRadical_iff]
+  simp only [Ideal.mem_comap, RingHom.coe_coe, mem_traceRadical_iff]
   constructor
   · intro hx y
     have hz := hx (strandIncl y * e δ (Fin.last n))
@@ -94,7 +94,7 @@ theorem traceRadical_le_comap_strandInclAll (n : ℕ) :
     have h0 := hx 1
     rw [eq_algebraMap_aug_of_le_one (Nat.zero_le 1) x, Algebra.algebraMap_eq_smul_one, mul_one,
       map_smul, htr.map_one, pow_zero, smul_eq_mul, mul_one] at h0
-    rw [Ideal.mem_comap, strandInclAll_zero, h0, map_zero]
+    rw [Ideal.mem_comap, RingHom.coe_coe, strandInclAll_zero, h0, map_zero]
     exact (htr.traceRadical 1).zero_mem
   | succ n =>
     rw [strandInclAll_succ]
@@ -111,7 +111,7 @@ theorem comap_traceRadical_strandInclAll (n : ℕ)
   | zero =>
     ext x
     refine ⟨fun hx ↦ ?_, fun hx ↦ htr.traceRadical_le_comap_strandInclAll 0 hx⟩
-    rw [Ideal.mem_comap, mem_traceRadical_iff] at hx
+    rw [Ideal.mem_comap, RingHom.coe_coe, mem_traceRadical_iff] at hx
     have h1 := hx 1
     simp only [strandInclAll_zero, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
       map_smul, htr.map_one, zero_add, pow_one, smul_eq_mul] at h1
@@ -123,7 +123,7 @@ theorem comap_traceRadical_strandInclAll (n : ℕ)
 /-- Strand inclusion preserves and reflects trace-radical membership. -/
 theorem strandIncl_mem_traceRadical_iff {n : ℕ} (x : TemperleyLieb R δ (n + 1)) :
     strandIncl x ∈ htr.traceRadical (n + 2) ↔ x ∈ htr.traceRadical (n + 1) := by
-  rw [← Ideal.mem_comap, htr.comap_traceRadical_strandIncl]
+  rw [← htr.comap_traceRadical_strandIncl n, Ideal.mem_comap, RingHom.coe_coe]
 
 /-- Unital algebra strand map `htr.Quotient n →ₐ[R] htr.Quotient (n + 1)` (`n ≥ 0`),
 injective at every successor level `n + 1` and at level `0` whenever `(δ * ·)` is injective.

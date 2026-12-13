@@ -171,12 +171,11 @@ theorem IsEffectiveCartier.finrank_mul_subschemeι_comp_of_field {K : Type u} [F
   have (q : PrimeSpectrum Γ((I * J).subscheme, ⊤)) :
       IsLocalization.AtPrime ((I * J).subscheme.presheaf.stalk (hZ.fromSpec q)) q.asIdeal :=
     hZ.isLocalization_stalk' q trivial
-  refine (TauCeti.finrank_quotient_add_finrank_quotient_of_forall (RingHom.ker φI)
-    (RingHom.ker φJ) (fun q ↦ (I * J).subscheme.presheaf.stalk (hZ.fromSpec q))
-    fun q ↦ ?_).symm
+  refine (TauCeti.finrank_quotient_add_finrank_quotient_of_forall _ _
+    (fun q ↦ (I * J).subscheme.presheaf.stalk (hZ.fromSpec q)) fun q ↦ ?_).symm
   -- `φI` and `φJ` are the maps of global sections of the inclusions, recorded as `K`-linear.
-  have hkerI : RingHom.ker φI = RingHom.ker iI.appTop.hom := rfl
-  have hkerJ : RingHom.ker φJ = RingHom.ker iJ.appTop.hom := rfl
+  have hkerI : RingHom.ker (φI : _ →+* Γ(I.subscheme, ⊤)) = RingHom.ker iI.appTop.hom := rfl
+  have hkerJ : RingHom.ker (φJ : _ →+* Γ(J.subscheme, ⊤)) = RingHom.ker iJ.appTop.hom := rfl
   rw [hkerI, hkerJ]
   exact hI.exists_map_ker_inclusion_appTop_eq_span_singleton_and_annihilator hIle hJle
     (hZ.fromSpec q)

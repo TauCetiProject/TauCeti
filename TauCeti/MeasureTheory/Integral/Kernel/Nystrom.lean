@@ -121,10 +121,10 @@ theorem nystrom_iff_nodal_system (k : C(G × G, 𝕜)) {N : ℕ} (x : Fin N → 
     constructor
     · intro h y
       have := congrArg (fun g : C(G, 𝕜) ↦ g y) h
-      simp only [ContinuousMap.sub_apply, key] at this
+      simp only [sub_apply, key] at this
       rw [← this]; ring
     · intro h; ext y
-      simp only [ContinuousMap.sub_apply, key]
+      simp only [sub_apply, key]
       rw [h y]; ring
   refine ⟨fun φ ↦ ?_, fun c hc ↦ ?_⟩
   · rw [hφ]
@@ -132,8 +132,8 @@ theorem nystrom_iff_nodal_system (k : C(G × G, 𝕜)) {N : ℕ} (x : Fin N → 
   · intro φ
     have hval : ∀ y, φ y = f y + ∑ j, w j * k (y, x j) * c j := by
       intro y
-      simp only [φ, ContinuousMap.add_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-        ContinuousMap.smul_apply, ContinuousMap.comp_apply, smul_eq_mul]
+      simp only [φ, add_apply, FunLike.coe_sum, Finset.sum_apply,
+        smul_apply, ContinuousMap.comp_apply, smul_eq_mul]
       congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp only [ContinuousMap.prod_eval, ContinuousMap.id_apply, ContinuousMap.const_apply]
       ring
@@ -156,7 +156,7 @@ private theorem quadratureCLM_apply {N : ℕ} (x : Fin N → G) (w : Fin N → �
 private theorem nystromOperator_apply_eq_quadrature (k : C(G × G, 𝕜)) {N : ℕ} (x : Fin N → G)
     (w : Fin N → 𝕜) (φ : C(G, 𝕜)) (y : G) :
     nystromOperator k x w φ y = quadratureCLM x w (k.curry y * φ) := by
-  simp only [nystromOperator_apply, quadratureCLM_apply, ContinuousMap.mul_apply,
+  simp only [nystromOperator_apply, quadratureCLM_apply, mul_apply,
     ContinuousMap.curry_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
@@ -342,7 +342,7 @@ theorem isCollectivelyCompact_nystromOperator (μ : Measure G) [IsFiniteMeasure 
     nystromOperator_apply_eq_quadrature k (x n) (w n) g y
   have hpoint (g : C(G, 𝕜)) (y : G) :
       Tendsto (fun n ↦ L n (k.curry y * g)) atTop (𝓝 (A g y)) := by
-    simpa only [hL, isKernelOperator_iff.1 hA g y, ContinuousMap.mul_apply,
+    simpa only [hL, isKernelOperator_iff.1 hA g y, mul_apply,
       ContinuousMap.curry_apply] using hQ (k.curry y * g)
   refine ⟨isCollectivelyCompact_of_apply_curry_mul k L hM hB,
     fun φ ↦ tendsto_of_apply_curry_mul k L hM hB (hpoint φ), fun _ n ↦ ?_⟩
