@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Decreasing filtrations by two-sided ideals
@@ -107,6 +108,19 @@ instance instIsRingFiltration :
   is_sup B j h := h (OrderDual.toDual (j.ofDual + 1)) (Nat.lt_succ_self _)
   one_mem := by simp
   mul_mem := fun {_ _ _ _} hx hy => F.mul_mem hx hy
+
+section Ring
+
+variable {A : Type*} [Ring A] (F : AlgFiltration A)
+
+/-- In the quotient by the order-`k` ideal, an element of filtration order at least one has
+vanishing `k`-th power. -/
+theorem mk_pow_eq_zero_of_mem_ideal_one {x : A} (hx : x ∈ F.ideal 1) (k : ℕ) :
+    Ideal.Quotient.mk (F.ideal k) x ^ k = 0 := by
+  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+  exact F.ideal_one_pow_le k (Ideal.pow_mem_pow hx k)
+
+end Ring
 
 end AlgFiltration
 end TauCeti

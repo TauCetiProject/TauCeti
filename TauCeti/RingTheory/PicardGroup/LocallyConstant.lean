@@ -285,7 +285,8 @@ theorem smul_ofMul_eq_prod (f : LocallyConstant (PrimeSpectrum R) ℤ) {s : Fins
 theorem const_smul_ofMul (n : ℤ) (L : Pic R) :
     LocallyConstant.const (PrimeSpectrum R) n • Additive.ofMul L = .ofMul (L ^ n) := by
   have hn : LocallyConstant.const (PrimeSpectrum R) n = n := LocallyConstant.ext fun p ↦ by
-    rw [← LocallyConstant.evalRingHom_apply (Y := ℤ) p (n : LocallyConstant _ ℤ), map_intCast,
+    rw [← FunLike.evalRingHom_apply (LocallyConstant (PrimeSpectrum R) ℤ) p
+      (n : LocallyConstant _ ℤ), map_intCast,
       Int.cast_id, LocallyConstant.coe_const, Function.const_apply]
   rw [ofMul_zpow, ← Int.cast_smul_eq_zsmul (LocallyConstant (PrimeSpectrum R) ℤ), hn]
 

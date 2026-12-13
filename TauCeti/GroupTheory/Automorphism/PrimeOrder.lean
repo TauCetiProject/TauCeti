@@ -41,18 +41,18 @@ theorem orderOf_eq_of_card_eq_succ (f : MulAut G) {p : ℕ} (hp : p.Prime)
       rw [horder, hcard]
       have := hp.two_le
       omega)
-  have hsub : (toPerm G f).support ⊆ Finset.univ.erase 1 := by
+  have hsub : (toPerm G f).supportFinset ⊆ Finset.univ.erase 1 := by
     intro z hz
     simp only [Finset.mem_erase, Finset.mem_univ, and_true]
     rintro rfl
-    exact Equiv.Perm.mem_support.mp hz (by rw [toPerm_apply, map_one])
-  have hsupp : (toPerm G f).support = Finset.univ.erase 1 :=
+    exact Equiv.Perm.mem_supportFinset_iff.mp hz (by rw [toPerm_apply, map_one])
+  have hsupp : (toPerm G f).supportFinset = Finset.univ.erase 1 :=
     Finset.eq_of_subset_of_card_le hsub (by
       rw [← hcycle.orderOf, horder]
       simp [Finset.card_erase_of_mem, hcard])
   obtain ⟨n, hn⟩ := hcycle.exists_pow_eq (x := x) (y := y)
-    (Equiv.Perm.mem_support.mp (by rw [hsupp]; simp [hx]))
-    (Equiv.Perm.mem_support.mp (by rw [hsupp]; simp [hy]))
+    (Equiv.Perm.mem_supportFinset_iff.mp (by rw [hsupp]; simp [hx]))
+    (Equiv.Perm.mem_supportFinset_iff.mp (by rw [hsupp]; simp [hy]))
   have hxy : (f ^ n) x = y := by rwa [← toPerm_apply, map_pow]
   exact ((f ^ n).orderOf_eq x).symm.trans (congrArg orderOf hxy)
 

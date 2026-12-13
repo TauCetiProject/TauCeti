@@ -78,6 +78,17 @@ theorem toFractionalIdeal_finiteWeilIdele {R K : Type*} [CommRing R] [IsDedekind
     simp only [count_coe_toFractionalIdeal, adicOrd_def, inv_finiteWeilIdele_apply, hv,
       ite_false, map_one, WithZero.log_one, neg_zero, hzero]
 
+/-- When the selector is the inverted integer itself, the inverse finite Weil idele cuts out
+the ideal `(c)`. -/
+theorem toFractionalIdeal_inv_finiteWeilIdele_self {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] {c : R} (hc : c ≠ 0) :
+    (toFractionalIdeal (finiteWeilIdele K c hc)⁻¹ : FractionalIdeal R⁰ K) =
+      (span {c} : Ideal R) := by
+  have h := toFractionalIdeal_finiteWeilIdele (K := K) (β := c) hc (I := span {c}) (J := ⊤)
+    (mul_top _) (fun v hv ↦ hv (mem_span_singleton_self _))
+    (fun v hv ↦ (v.isPrime.ne_top (top_le_iff.mp hv)).elim)
+  rw [map_inv, Units.val_inv_eq_inv_val, h, inv_inv]
+
 /-- If `(c)` is invariant under `e`, `β` and `e β` are coprime, and their product is in the
 radical of `(c)`, then `(c) = I * I.map e`, where `I` is supported at the primes of `(c)`
 containing `β`. The finite Weil idele cuts out the inverse of this factor. -/
