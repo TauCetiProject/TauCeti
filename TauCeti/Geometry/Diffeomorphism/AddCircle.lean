@@ -260,9 +260,9 @@ private theorem exists_diffeomorph_coe_eq_straighten (hn : n ≠ 0)
     linear_combination (T : ℝ) * (by exact_mod_cast hd2 : (d : ℝ) * d = 1)
   have hG : ContDiff ℝ n fun y ↦ d * (F y - F 0) := contDiff_const.mul (hF.sub contDiff_const)
   -- The time slice of `diffeotopyOfLift` with interpolation weight `1 - t`.
-  obtain ⟨u, hu⟩ := exists_diffeotopyOfLift_apply_coe_eq hG hn' hGper hpos
+  obtain ⟨u, hu⟩ := exists_diffeotopyOfLift_apply_coe_eq hG hGper hpos
     (s := 1 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  refine ⟨((diffeotopyOfLift hG hn' hGper hpos).timeSlice u).trans
+  refine ⟨((diffeotopyOfLift hG hGper hpos).timeSlice u).trans
     (TauCeti.Lie.addZSMulDiffeomorph 𝓘(ℝ) n (f 0) d hd2), funext fun θ ↦ ?_⟩
   induction θ using QuotientAddGroup.induction_on with
   | H x =>

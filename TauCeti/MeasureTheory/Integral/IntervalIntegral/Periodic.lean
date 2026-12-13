@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Annulus
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Pushforwards of Haar measure along circle diffeomorphisms
@@ -170,16 +171,17 @@ theorem volume_le_smul_map_volume_of_lift (hpos : ∀ x, 0 < F' x) {M : ℝ} (hM
     fun x ↦ ?_)) hFc.measurable) AddCircle.measurable_mk'
   simpa [abs_of_pos (hpos x)] using ENNReal.ofReal_le_ofReal (hMF x)
 
-/-- If the lift `F` of `φ` has positive derivative, every left inverse `ψ` of `φ` is measurable:
-it is the inverse of the homeomorphism of the circle presented by `F`. -/
-private theorem measurable_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x)
+omit hF in
+/-- A continuous degree-one lift makes `φ` a quotient map, so any left inverse is measurable. -/
+private theorem measurable_of_lift_of_leftInverse (hFc : Continuous F)
     {ψ : AddCircle T → AddCircle T} (hψφ : Function.LeftInverse ψ φ) : Measurable ψ := by
-  have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF hpos
-  have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
-  set e := homeomorphOfLift φ hT.out.ne' hmono.injective hFc hper hφ
-  have hψ : ψ = e.symm := eq_homeomorphOfLift_symm_of_leftInverse _ _ _ _ _ hψφ
-  rw [hψ]
-  exact e.symm.continuous.measurable
+  have hs : Function.Surjective φ := by
+    intro y
+    obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
+    obtain ⟨x, rfl⟩ := hFc.surjective_of_forall_add_eq_add hT.out.ne' hper y
+    exact ⟨x, hφ x⟩
+  have hq := Topology.IsQuotientMap.of_surjective_continuous hs (continuous_of_lift hFc hφ)
+  exact (hq.continuous_iff.2 (by rw [hψφ.comp_eq_id]; exact continuous_id)).measurable
 
 /-- If the lift `F` of `φ` satisfies `0 < F' ≤ M` and `ψ` is a left inverse of `φ`, then `ψ` pushes
 the measure of the circle forward to at most `M` times itself. -/
@@ -188,7 +190,7 @@ theorem map_volume_le_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x) {M : ℝ}
     (hψφ : Function.LeftInverse ψ φ) :
     (volume : Measure (AddCircle T)).map ψ ≤ ENNReal.ofReal M • volume := by
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
-  have hψ := measurable_of_lift_of_leftInverse hF hper hφ hpos hψφ
+  have hψ := measurable_of_lift_of_leftInverse hper hφ hFc hψφ
   calc (volume : Measure (AddCircle T)).map ψ
       ≤ (ENNReal.ofReal M • (volume : Measure (AddCircle T)).map φ).map ψ :=
         Measure.map_mono (volume_le_smul_map_volume_of_lift hF hper hφ hpos hMF) hψ
@@ -211,7 +213,8 @@ theorem map_haarAddCircle_le_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x) {M 
     (hMF : ∀ x, F' x ≤ M) {ψ : AddCircle T → AddCircle T}
     (hψφ : Function.LeftInverse ψ φ) :
     (haarAddCircle : Measure (AddCircle T)).map ψ ≤ ENNReal.ofReal M • haarAddCircle := by
-  have hψ := measurable_of_lift_of_leftInverse hF hper hφ hpos hψφ
+  have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
+  have hψ := measurable_of_lift_of_leftInverse hper hφ hFc hψφ
   rw [haarAddCircle_eq_smul_volume,
     Measure.map_smul _ hψ.aemeasurable,
     smul_comm]

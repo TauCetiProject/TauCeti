@@ -19,18 +19,19 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Lift
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Derivatives of lifts of circle maps
 
-A map of the circle `AddCircle T` of degree one is described by a lift `F : ℝ → ℝ` with
-`F (x + T) = F x + T` (see `TauCeti.Topology.Instances.AddCircle.Lift`). The derivative of a
-differentiable lift is `T`-periodic, so for `T ≠ 0` a lift with continuous positive derivative has
-derivative bounded between two positive constants. Its inverse is again a lift, with derivative
-the reciprocal of `F'`. A bound on the derivative of a lift is a Lipschitz constant of the circle
-map for the quotient metric.
+A continuous lift `F : ℝ → ℝ` of a map `AddCircle p → AddCircle q` of degree `d` satisfies
+`F (x + p) = F x + d * q` (see `TauCeti.Topology.Instances.AddCircle.Lift`). The derivative
+is `p`-periodic. When `p ≠ 0`, a continuous positive derivative is bounded above and away from
+zero. When the increment is nonzero and the derivative never vanishes, the inverse lift has
+derivative `1 / F' (F⁻¹ y)` at `y`. A bound on the norm of the derivative gives a Lipschitz
+constant for the map of circles, even when the periods differ or vanish.
 
 ## Main declarations
 
@@ -43,8 +44,8 @@ map for the quotient metric.
 * `AddCircle.hasDerivAt_add_mul_sub`, `AddCircle.one_sub_add_mul_pos`: for a weight
   `c ∈ [0, 1]`, the interpolation `x ↦ x + c * (F x - x)` between the identity and a lift `F`
   with `F' > 0` (again a lift, `AddCircle.add_mul_sub_add_period`) has positive derivative.
-* `AddCircle.exists_pos_le_deriv_le_of_lift`: a lift with continuous positive derivative has
-  derivative in some interval `[c, M]` with `0 < c`.
+* `AddCircle.exists_pos_le_deriv_le_of_lift`: for a nonzero period, a continuous positive
+  derivative lies in some interval `[c, M]` with `0 < c`.
 * `AddCircle.exists_lift_inverse`: a lift with nonzero increment and nowhere vanishing derivative
   has an inverse lift `G` with derivative `G' y = (F' (G y))⁻¹`.
 * `AddCircle.exists_inverse_of_lift`: the inverse map of a circle map whose lift has derivative
@@ -75,11 +76,11 @@ constant. -/
 theorem iteratedFDeriv_lift_add_zsmul {p q : ℝ} {f : AddCircle p → AddCircle q}
     (hF : Continuous F) (hfF : ∀ x : ℝ, f x = F x) {m : ℕ} (hm : m ≠ 0) (j : ℤ) (v : ℝ) :
     iteratedFDeriv ℝ m F (v + j • p) = iteratedFDeriv ℝ m F v := by
-  obtain ⟨k, hk⟩ := exists_int_forall_eq_add_mul_of_lift (T := q) (F₁ := fun v ↦ F (v + j • p))
-    (by fun_prop) hF fun v ↦ by rw [← hfF, ← hfF, coe_add, coe_zsmul, coe_period, smul_zero,
-      add_zero]
+  obtain ⟨d, hd⟩ := exists_int_forall_add_period_eq_of_lift hF hfF
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  have hshift : (fun v ↦ F (v + j • p)) = fun v ↦ F v + k * q := funext hk
+  have hshift : (fun v ↦ F (v + j • p)) = fun v ↦ F v + j * (d * q) := by
+    funext x
+    rw [zsmul_eq_mul, lift_add_int_mul hd]
   rw [← iteratedFDeriv_comp_add_right, hshift, TauCeti.iteratedFDeriv_succ_add_const]
 
 /-- The derivative `F'` of a lift `F`, `F (x + T) = F x + T`, regarded as a continuous complex
@@ -133,10 +134,11 @@ theorem one_sub_add_mul_pos {c f' : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hf
   · exact add_pos_of_pos_of_nonneg (by linarith) (mul_nonneg hc₀ hf'.le)
   · simpa using hf'
 
-/-- For a nonzero period, a lift with continuous positive derivative has derivative bounded
-above and below by positive constants. -/
-theorem exists_pos_le_deriv_le_of_lift (hT : T ≠ 0) (hF : ∀ x, HasDerivAt F (F' x) x)
-    (hper : ∀ x, F (x + T) = F x + T) (hF' : Continuous F') (hpos : ∀ x, 0 < F' x) :
+/-- If `F (x + T) = F x + a` for a nonzero period `T` and any constant increment `a`, a
+continuous positive derivative of `F` is bounded above and away from zero. -/
+theorem exists_pos_le_deriv_le_of_lift {a : ℝ} (hT : T ≠ 0)
+    (hF : ∀ x, HasDerivAt F (F' x) x) (hper : ∀ x, F (x + T) = F x + a)
+    (hF' : Continuous F') (hpos : ∀ x, 0 < F' x) :
     ∃ c M : ℝ, 0 < c ∧ (∀ x, c ≤ F' x) ∧ ∀ x, F' x ≤ M := by
   have hK := (periodic_of_hasDerivAt_of_lift hF hper).compact_of_continuous hT hF'
   obtain ⟨_, ⟨x₀, rfl⟩, hmin⟩ := hK.exists_isLeast (Set.range_nonempty F')
@@ -214,34 +216,26 @@ theorem exists_inverse_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {c
   exact ⟨ψ, G, hψφ, hGF, hFG, hperG, hψ, hG, fun y ↦ inv_anti₀ (hpos _) (hMF _),
     fun y ↦ inv_anti₀ hc (hcF _)⟩
 
-/-- **A bound on the derivative of a lift is a Lipschitz constant.** If the lift `F` of `φ`,
-`φ x = F x`, has derivative bounded by `C` in norm, then `φ` is `C`-Lipschitz for the quotient
-metric of the circle. -/
-theorem lipschitzWith_of_lift {φ : AddCircle T → AddCircle T} (hF : ∀ x, HasDerivAt F (F' x) x)
-    (hφ : ∀ x : ℝ, φ x = F x) {C : NNReal} (hC : ∀ x, ‖F' x‖₊ ≤ C) : LipschitzWith C φ := by
+/-- **A bound on the derivative of a lift is a Lipschitz constant.** If a lift `F` of
+`φ : AddCircle p → AddCircle q` has derivative bounded by `C` in norm, then `φ` is `C`-Lipschitz
+for the quotient metrics. Neither period needs to be nonzero. -/
+theorem lipschitzWith_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q}
+    (hF : ∀ x, HasDerivAt F (F' x) x) (hφ : ∀ x : ℝ, φ x = F x) {C : NNReal}
+    (hC : ∀ x, ‖F' x‖₊ ≤ C) : LipschitzWith C φ := by
   have hL : LipschitzWith C F := lipschitzWith_of_nnNorm_deriv_le
     (fun x ↦ (hF x).differentiableAt) fun x ↦ (hF x).deriv ▸ hC x
   refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
   obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
-  -- Shift `y` by the multiple `k T` of the period which realizes the distance from `x` to `y`.
-  set k := round (T⁻¹ * (x - y))
-  have hk : ((k * T : ℝ) : AddCircle T) = 0 := by
-    rw [← zsmul_eq_mul, coe_zsmul, coe_period, smul_zero]
-  have hdist : dist (x : AddCircle T) y = |x - (y + k * T)| := by
-    rw [dist_eq_norm, ← coe_sub, norm_eq, sub_add_eq_sub_sub]
-  have hy : ((y : ℝ) : AddCircle T) = ((y + k * T : ℝ) : AddCircle T) := by
-    rw [coe_add, hk, add_zero]
-  calc dist (φ x) (φ y) = ‖((F x - F (y + k * T) : ℝ) : AddCircle T)‖ := by
-        rw [dist_eq_norm, hy, hφ, hφ, coe_sub]
-    _ ≤ ‖F x - F (y + k * T)‖ := QuotientAddGroup.norm_mk_le_norm
-    _ ≤ C * |x - (y + k * T)| := by
-        simpa only [dist_eq_norm, Real.norm_eq_abs] using hL.dist_le_mul x (y + k * T)
-    _ = C * dist (x : AddCircle T) y := by rw [hdist]
+  -- Lift the difference by a shortest representative, so the distance is preserved.
+  obtain ⟨t, ht, hnorm⟩ := (x - (y : AddCircle p)).exists_coe_eq_and_abs_eq_norm
+  have hx : ((t + y : ℝ) : AddCircle p) = x := by rw [coe_add, ht, sub_add_cancel]
+  rw [dist_eq_norm x, ← hnorm, ← hx, hφ, hφ, dist_eq_norm, ← coe_sub]
+  refine QuotientAddGroup.norm_mk_le_norm.trans ?_
+  simpa only [dist_eq_norm, add_sub_cancel_right, Real.norm_eq_abs] using hL.dist_le_mul (t + y) y
 
-/-- A map of the circle with lift `F`, `φ x = F x`, and derivative `0 ≤ F' ≤ M` is
-`M`-Lipschitz for the quotient metric of the circle. -/
-theorem lipschitzWith_toNNReal_of_lift {φ : AddCircle T → AddCircle T} {M : ℝ}
+/-- A map between circles with a lift `F` satisfying `0 ≤ F' ≤ M` is `M`-Lipschitz for the
+quotient metrics. -/
+theorem lipschitzWith_toNNReal_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {M : ℝ}
     (hF : ∀ x, HasDerivAt F (F' x) x) (hφ : ∀ x : ℝ, φ x = F x) (h0F : ∀ x, 0 ≤ F' x)
     (hMF : ∀ x, F' x ≤ M) : LipschitzWith M.toNNReal φ :=
   lipschitzWith_of_lift hF hφ fun x ↦ by
