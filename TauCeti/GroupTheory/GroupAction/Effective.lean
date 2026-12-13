@@ -26,7 +26,8 @@ faithfully acting type that are compatible with the same injective map are equal
 The faithful quotient acts freely exactly when every stabilizer is the action kernel
 (`TauCeti.isCancelSMul_quotientKerToPermHom_iff`), as happens when all points have the same
 stabilizer (`TauCeti.stabilizer_eq_ker_toPermHom_of_forall_stabilizer_eq`). Such actions, for
-instance on the points of a single orbit type, have the orbits of a free action.
+instance that of the normalizer `N(K)` of a subgroup `K` on the points whose stabilizer is exactly
+`K`, have the orbits of a free action.
 
 ## References
 

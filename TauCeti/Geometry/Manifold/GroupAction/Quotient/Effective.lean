@@ -19,10 +19,10 @@ Let a finite-dimensional real Lie group `G` act smoothly and properly on a finit
 boundaryless manifold `M`, and suppose that every point of `M` has the same stabilizer. That
 stabilizer is then the kernel `K` of the action
 (`TauCeti.stabilizer_eq_ker_toPermHom_of_forall_stabilizer_eq`), a closed normal subgroup of `G`
-(`TauCeti.isClosed_ker_toPermHom`). The action is not free unless `K` is trivial, but the orbit
-space `M ⧸ G` is still a smooth manifold, of dimension `dim M - dim G + dim K`, and the orbit
-projection `π : M → M ⧸ G` is a smooth submersion whose vertical tangent space at `x` is the orbit
-tangent space `𝔤 · x`.
+(`TauCeti.isClosed_ker_toPermHom_of_properSMul`). The action is not free unless `K` is trivial,
+but the orbit space `M ⧸ G` is still a smooth manifold, of dimension `dim M - dim G + dim K`, and
+the orbit projection `π : M → M ⧸ G` is a smooth submersion whose vertical tangent space at `x` is
+the orbit tangent space `𝔤 · x`.
 
 The proof passes to the faithful quotient. The quotient Lie group `G ⧸ K`
 (`Subgroup.lieGroup_quotientOfIsClosed`) acts smoothly on `M` by `[g] • x = g • x`
@@ -91,13 +91,12 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ E'] [I'.B
   [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M] in
 variable (I G M) in
 include I in
-/-- The kernel of a proper action of a Lie group is closed: the action is Hausdorff, so the kernel
-is an intersection of closed stabilizers. -/
-private theorem isClosed_ker_toPermHom [ProperSMul G M] :
-    IsClosed ((toPermHom G M).ker : Set G) := by
+/-- The kernel of a proper action of a Lie group is closed
+(`TauCeti.isClosed_ker_toPermHom_of_properSMul`), since a Lie group is Hausdorff. -/
+private theorem isClosed_ker_toPermHom_of_lieGroup [ProperSMul G M] :
+    IsClosed ((toPermHom G M).ker : Set G) :=
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  exact TauCeti.isClosed_ker_toPermHom G M fun x ↦ continuous_id.smul continuous_const
+  isClosed_ker_toPermHom_of_properSMul G M
 
 variable [ProperSMul G M]
 
@@ -105,7 +104,7 @@ omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] in
 /-- The hypotheses of the quotient manifold theorem for the faithful quotient `G ⧸ K` acting on
 `M`, when every stabilizer is the kernel `K`. -/
 private theorem quotient_hypotheses (hst : ∀ x : M, stabilizer G x = (toPermHom G M).ker) :
-    letI := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom I G M)
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
     LieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker) ∞
         (G ⧸ (toPermHom G M).ker) ∧
       ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker) I' ∞
@@ -115,17 +114,6 @@ private theorem quotient_hypotheses (hst : ∀ x : M, stabilizer G x = (toPermHo
   ⟨Subgroup.lieGroup_quotientOfIsClosed (I := I) _,
     contMDiffSMul_quotientKerToPermHom (I := I) (I' := I') _, inferInstance,
     isCancelSMul_quotientKerToPermHom_iff.2 hst⟩
-
-omit [TopologicalSpace G] [TopologicalSpace M] [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M]
-  [ProperSMul G M] in
-/-- The orbits of `G` are those of its faithful quotient. -/
-private theorem quotientMk_eq_quotientMk_iff (y y' : M) :
-    Quotient.mk (orbitRel G M) y = Quotient.mk (orbitRel G M) y' ↔
-      ∃ g : G ⧸ (toPermHom G M).ker, g • y = y' := by
-  rw [Quotient.eq, orbitRel_apply, mem_orbit_iff, QuotientGroup.mk_surjective.exists]
-  simp only [quotientKerToPermHom_mk_smul]
-  exact ⟨fun ⟨g, hg⟩ ↦ ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩,
-    fun ⟨g, hg⟩ ↦ ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩⟩
 
 /-! ### The orbit manifold -/
 
@@ -141,7 +129,7 @@ def orbitRelQuotientChartedSpaceOfStabilizerEq
     (hst : ∀ x : M, stabilizer G x = (toPermHom G M).ker) :
     ChartedSpace (QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E')
       (orbitRel.Quotient G M) :=
-  letI := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom I G M)
+  letI := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
   haveI := (quotient_hypotheses (I := I) (I' := I') hst).1
   haveI := (quotient_hypotheses (I := I) (I' := I') hst).2.1
   haveI := (quotient_hypotheses (I := I) (I' := I') hst).2.2.1
@@ -158,7 +146,7 @@ theorem isManifold_orbitRelQuotientOfStabilizerEq :
     letI := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
     IsManifold 𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞
       (orbitRel.Quotient G M) := by
-  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom I G M)
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
   obtain ⟨_, _, _, _⟩ := quotient_hypotheses (I := I) (I' := I') hst
   let _ := orbitRelQuotientChartedSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
     (G ⧸ (toPermHom G M).ker) I' M
@@ -172,7 +160,7 @@ theorem isSubmersion_orbitRelQuotientMkOfStabilizerEq :
     IsSubmersion I'
       𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E') ∞
       (Quotient.mk (orbitRel G M)) := by
-  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom I G M)
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
   obtain ⟨_, _, _, _⟩ := quotient_hypotheses (I := I) (I' := I') hst
   let _ := orbitRelQuotientChartedSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
     (G ⧸ (toPermHom G M).ker) I' M
@@ -197,15 +185,17 @@ theorem ker_mfderiv_orbitRelQuotientMkOfStabilizerEq (x : M) :
     (mfderiv I' 𝓘(ℝ, QuotientModelSpace (Subgroup.QuotientModelSpace I (toPermHom G M).ker) E')
         (Quotient.mk (orbitRel G M)) x).ker =
       (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
-  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom I G M)
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
   obtain ⟨_, _, _, _⟩ := quotient_hypotheses (I := I) (I' := I') hst
   let _ := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
   rw [← orbitTangent_fundamental_quotientKerToPermHom (I := I) (I' := I')
-    (isClosed_ker_toPermHom I G M) x]
+    (isClosed_ker_toPermHom_of_lieGroup I G M) x]
   exact ker_mfderiv_eq_orbitTangent_of_isSubmersion
     𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
     (isSubmersion_orbitRelQuotientMkOfStabilizerEq (I := I) (I' := I') hst)
-    quotientMk_eq_quotientMk_iff x
+    (fun _ _ ↦ by
+      rw [Quotient.eq, ← orbitRel_quotientKerToPermHom_iff, Setoid.comm', orbitRel_apply,
+        mem_orbit_iff]) x
 
 variable (I') in
 include I' hst in
@@ -217,15 +207,17 @@ theorem finrank_quotientModelSpace_add_finrank_eq_add_of_stabilizer_eq [Nonempty
       letI : T2Space G := I.t2Space_of_lieGroup ∞
       finrank ℝ E' +
         finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) (toPermHom G M).ker).toSubmodule := by
-  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom I G M)
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I (isClosed_ker_toPermHom_of_lieGroup I G M)
   obtain ⟨_, _, _, _⟩ := quotient_hypotheses (I := I) (I' := I') hst
   let _ := orbitRelQuotientChartedSpaceOfStabilizerEq I I' M hst
   have h := finrank_eq_add_of_isSubmersion
     (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker))
     (isSubmersion_orbitRelQuotientMkOfStabilizerEq (I := I) (I' := I') hst)
-    quotientMk_eq_quotientMk_iff
+    (fun _ _ ↦ by
+      rw [Quotient.eq, ← orbitRel_quotientKerToPermHom_iff, Setoid.comm', orbitRel_apply,
+        mem_orbit_iff])
   have hK := Subgroup.finrank_quotientModelSpace_add_finrank_lieSubalgebraOfSubgroup I
-    (K := (toPermHom G M).ker) (isClosed_ker_toPermHom I G M)
+    (K := (toPermHom G M).ker) (isClosed_ker_toPermHom_of_lieGroup I G M)
   omega
 
 end ProperSMul
