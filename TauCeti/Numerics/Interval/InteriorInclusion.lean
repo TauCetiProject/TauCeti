@@ -119,10 +119,9 @@ theorem spectralRadius_lt_one_of_intervalMulVec_of_fintype {ι : Type*} [Fintype
   intro x hx
   apply h
   refine mem_box.mpr fun i ↦ ?_
-  rw [Pi.add_apply, ← SetLike.mem_coe, NonemptyInterval.coe_add]
-  exact Set.add_mem_add
-    (SetLike.mem_coe.mpr (NonemptyInterval.mem_def.mpr ⟨le_rfl, (Z i).fst_le_snd⟩))
-    (SetLike.mem_coe.mpr (mulVec_apply_mem_intervalMulVec hC₀ (mem_box.mp hx) i))
+  rw [Pi.add_apply]
+  exact NonemptyInterval.add_mem_add (mem_box.mp (fst_mem_box Z) i)
+    (mulVec_apply_mem_intervalMulVec hC₀ (mem_box.mp hx) i)
 
 /-- **Interior inclusion for interval data.** If the box of the interval-arithmetic enclosure
 `Z + C X` is contained in the interior of `box X`, then every real matrix `C₀ ∈ matrixBox C`,

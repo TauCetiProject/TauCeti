@@ -51,10 +51,10 @@ private theorem generator_group_growthBound (α : CStarAction (Multiplicative �
   simp only [one_mul, toStronglyContinuousGroup_apply, StarAlgEquiv.norm_map, le_refl]
 
 /-- Every parameter off the imaginary axis belongs to the generator's complex resolvent set. -/
-theorem mem_resolventSet_generator (α : CStarAction (Multiplicative ℝ) A)
-    {z : ℂ} (hz : z.re ≠ 0) : z ∈ LinearPMap.resolventSet α.generator := by
+theorem mem_continuousResolventSet_generator (α : CStarAction (Multiplicative ℝ) A)
+    {z : ℂ} (hz : z.re ≠ 0) : z ∈ LinearPMap.continuousResolventSet α.generator := by
   rw [generator_def]
-  exact α.toStronglyContinuousGroup.mem_resolventSet_complexGenerator
+  exact α.toStronglyContinuousGroup.mem_continuousResolventSet_complexGenerator
     α.toStronglyContinuousGroup_isComplexLinear α.generator_group_growthBound
     (abs_pos.mpr hz)
 
@@ -93,8 +93,8 @@ theorem star_resolvent_generator (α : CStarAction (Multiplicative ℝ) A)
     {z : ℂ} (hz : z.re ≠ 0) (a : A) :
     star (LinearPMap.resolvent α.generator z a) =
       LinearPMap.resolvent α.generator (star z) (star a) := by
-  have hmem := α.mem_resolventSet_generator hz
-  have hc := α.mem_resolventSet_generator (z := star z) (by simpa using hz)
+  have hmem := α.mem_continuousResolventSet_generator hz
+  have hc := α.mem_continuousResolventSet_generator (z := star z) (by simpa using hz)
   have hr := LinearPMap.smul_sub_apply_resolvent hmem a
   have hstar := congrArg star hr
   rw [star_sub, star_smul, ← α.generator_star] at hstar

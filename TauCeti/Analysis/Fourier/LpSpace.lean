@@ -124,7 +124,8 @@ theorem eLpNorm_fourier_two_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
 
 /-- The Fourier integral of an integrable, square integrable function is square integrable. -/
 theorem memLp_fourier_two (hf : Integrable f) (hf₂ : MemLp f 2) : MemLp (𝓕 f) 2 :=
-  memLp_iff.2 ((hf.eLpNorm_fourier_two_eq hf₂).trans_lt hf₂.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((hf.eLpNorm_fourier_two_eq hf₂).trans_lt hf₂.eLpNorm_lt_top)
 
 open scoped ComplexInnerProductSpace in
 /-- **Parseval's identity on `L¹ ∩ L²`.** The Fourier integrals of two integrable, square
@@ -234,7 +235,8 @@ private theorem fourier_dilateLp_toLp {r : ℝ} (hr : 0 < r) (φ : 𝓢(E, F)) :
   set g : E → F := fun x ↦ r ^ (-((finrank ℝ E : ℝ) / 2)) • φ (r⁻¹ • x)
   -- The dilated class is represented by the dilated Schwartz function `g`.
   have hg : ⇑(dilateLp volume ℝ 2 r hr (φ.toLp 2)) =ᵐ[volume] g := by
-    simpa only [ENNReal.toReal_ofNat] using coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) hr (φ.coeFn_toLp 2)
+    simpa only [ENNReal.toReal_ofNat] using
+      coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) hr (φ.coeFn_toLp two_ne_zero)
   have hg₂ : MemLp g 2 volume := (Lp.memLp _).ae_eq hg
   have hg₁ : Integrable g volume := (φ.integrable.comp_smul (inv_ne_zero hr.ne')).smul _
   have hD : dilateLp volume ℝ 2 r hr (φ.toLp 2) = hg₂.toLp g :=
@@ -243,7 +245,7 @@ private theorem fourier_dilateLp_toLp {r : ℝ} (hr : 0 < r) (φ : 𝓢(E, F)) :
   refine Lp.ext ?_
   rw [SchwartzMap.toLp_fourier_eq]
   filter_upwards [hg₁.coeFn_fourier_toLp hg₂,
-    coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) (inv_pos.2 hr) ((𝓕 φ).coeFn_toLp 2)] with ξ h₁ h₂
+    coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) (inv_pos.2 hr) ((𝓕 φ).coeFn_toLp two_ne_zero)] with ξ h₁ h₂
   rw [h₁, h₂, ENNReal.toReal_ofNat]
   have hc : 𝓕 g ξ = r ^ (-((finrank ℝ E : ℝ) / 2)) • 𝓕 (fun x ↦ φ (r⁻¹ • x)) ξ := by
     simp only [g, Real.fourier_eq, smul_comm _ (r ^ (-((finrank ℝ E : ℝ) / 2))), integral_smul]

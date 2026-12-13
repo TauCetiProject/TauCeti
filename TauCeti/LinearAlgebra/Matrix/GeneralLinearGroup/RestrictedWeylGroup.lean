@@ -125,7 +125,8 @@ theorem mem_unitaryNormalizerPosDiagonal_iff_mem_normalizer {g : GL (Fin n) 𝕜
 diagonal matrix times a permutation matrix. -/
 theorem mem_unitaryNormalizerPosDiagonal_iff {g : GL (Fin n) 𝕜} :
     g ∈ unitaryNormalizerPosDiagonal 𝕜 n ↔ g ∈ unitarySubgroup (GL (Fin n) 𝕜) ∧
-      ∃ d : Fin n → 𝕜ˣ, ∃ σ : Equiv.Perm (Fin n), g = diagGL d * permutationGL σ := by
+      ∃ d : Fin n → 𝕜ˣ, ∃ σ : Equiv.Perm (Fin n), g = GeneralLinearGroup.diagonal d *
+          permutationGL σ := by
   rw [mem_unitaryNormalizerPosDiagonal_iff_mem_normalizer, mem_normalizer_diagonalTorus_iff_exists]
 
 variable (𝕜 n) in
@@ -175,8 +176,8 @@ permutation. In particular `N_K(A)` acts on `A` through its coordinate permutati
 @[simp]
 theorem unitaryNormalizerPosDiagonal_mul_diagGL_mul_inv (g : unitaryNormalizerPosDiagonal 𝕜 n)
     (t : Fin n → 𝕜ˣ) :
-    (g : GL (Fin n) 𝕜) * diagGL t * (g : GL (Fin n) 𝕜)⁻¹ =
-      diagGL fun i => t ((unitaryNormalizerPosDiagonalPerm g).symm i) := by
+    (g : GL (Fin n) 𝕜) * GeneralLinearGroup.diagonal t * (g : GL (Fin n) 𝕜)⁻¹ =
+      GeneralLinearGroup.diagonal fun i => t ((unitaryNormalizerPosDiagonalPerm g).symm i) := by
   rw [unitaryNormalizerPosDiagonalPerm_apply, ← diagonalNormalizer_mul_diagGL_mul_inv,
     Subgroup.coe_mk]
 
@@ -201,7 +202,7 @@ theorem unitaryNormalizerPosDiagonalPerm_permutationGL (σ : Equiv.Perm (Fin n))
 /-- A monomial factorization of an element of `N_K(A)` determines its coordinate permutation. -/
 theorem unitaryNormalizerPosDiagonalPerm_eq_of_eq_diagGL_mul_permutationGL
     (g : unitaryNormalizerPosDiagonal 𝕜 n) (d : Fin n → 𝕜ˣ) (σ : Equiv.Perm (Fin n))
-    (h : (g : GL (Fin n) 𝕜) = diagGL d * permutationGL σ) :
+    (h : (g : GL (Fin n) 𝕜) = GeneralLinearGroup.diagonal d * permutationGL σ) :
     unitaryNormalizerPosDiagonalPerm g = σ := by
   rw [unitaryNormalizerPosDiagonalPerm_apply]
   exact diagonalNormalizerPerm_eq_of_eq_diagGL_mul_permutationGL _ d σ h

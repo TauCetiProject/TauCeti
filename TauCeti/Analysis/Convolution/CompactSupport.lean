@@ -134,9 +134,10 @@ theorem _root_.HasCompactSupport.memLp_convolution_right_of_isBounded (hfc : Has
   have hH := integrable_indicator_image_sub hK hfc R
   have hYoung : MemLp (((fun p : G × G ↦ p.1 - p.2) '' (closedBall 0 R ×ˢ tsupport f)).indicator K
       ⋆[L, μ] f) p μ :=
-    (eLpNorm_convolution_le L hH.aestronglyMeasurable hf.aestronglyMeasurable hp).trans_lt
-      (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top
-        (memLp_one_iff_integrable.2 hH).eLpNorm_lt_top) hf.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 <|
+      (eLpNorm_convolution_le L hH.aestronglyMeasurable hf.aestronglyMeasurable hp).trans_lt
+        (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top
+          (memLp_one_iff_integrable.2 hH).eLpNorm_lt_top) hf.eLpNorm_lt_top)
   refine ((hYoung.restrict (closedBall 0 R)).ae_eq ?_).mono_measure
     (Measure.restrict_mono hsR le_rfl)
   exact (ae_restrict_iff' measurableSet_closedBall).2 (.of_forall fun x hx ↦

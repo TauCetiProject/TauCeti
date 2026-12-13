@@ -132,12 +132,12 @@ theorem exists_algHom_bijective_adicCompletion_of_formallySmooth {p : ℕ} [Fact
       Function.Bijective (AdicCompletion.map (Ideal.span {(p : W)}) k.toLinearMap) := by
   let coeff₀ : WittVector p B →ₐ[W] B :=
     { toRingHom := WittVector.constantCoeff, commutes' := h_comm }
-  have h_ker : RingHom.ker coeff₀ = Ideal.span {(p : WittVector p B)} :=
+  have h_ker : RingHom.ker (coeff₀ : WittVector p B →+* B) = Ideal.span {(p : WittVector p B)} :=
     WittVector.ker_constantCoeff
-  have : IsAdicComplete (RingHom.ker coeff₀) (WittVector p B) := by
+  have : IsAdicComplete (RingHom.ker (coeff₀ : WittVector p B →+* B)) (WittVector p B) := by
     rw [h_ker]
     infer_instance
-  let e : (WittVector p B ⧸ RingHom.ker coeff₀) ≃ₐ[W] B :=
+  let e : (WittVector p B ⧸ RingHom.ker (coeff₀ : WittVector p B →+* B)) ≃ₐ[W] B :=
     Ideal.quotientKerAlgEquivOfSurjective (f := coeff₀) (WittVector.constantCoeff_surjective p)
   obtain ⟨k, hk⟩ :=
     Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete (e.symm.toAlgHom.comp q)

@@ -52,6 +52,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   the same characteristic polynomial have this property over every commutative ring.
 * `SimpleGraph.adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix`: the adjacency matrix of the
   complement is `J - I - A`, where `J` is the all-ones matrix.
+* `SimpleGraph.eq_of_reachable_of_adjMatrix`: for `C = φ A` with `φ ≠ 0`, the symmetry condition
+  `C v w κ w = C w v κ v` forces `κ` to be constant on connected components.
 * `SimpleGraph.sum_filter_adjMatrix_apply`: the sum of row `v` of `A` over the vertices
   satisfying `p` is the number of neighbours of `v` satisfying `p`.
 * `SimpleGraph.one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset`: the adjacency
@@ -131,6 +133,23 @@ theorem adjMatrix_apply_eq_zero_of_connectedComponentMk_ne [DecidableRel G.Adj] 
     G.adjMatrix R v w = 0 := by
   rw [adjMatrix_apply, ite_eq_right]
   exact fun hvw ↦ (h (ConnectedComponent.connectedComponentMk_eq_of_adj hvw)).elim
+
+/-- For `C = φ N`, with `N` the adjacency matrix of a simple graph `G` and `φ ≠ 0`, the symmetry
+condition `C i j κ j = C j i κ i` forces `κ i = κ j` whenever `i` and `j` are joined by a path in
+`G`: `κ` is constant on each connected component. The coefficients may lie in any semiring with
+left cancellation by nonzero elements. -/
+theorem eq_of_reachable_of_adjMatrix {R : Type*} [Semiring R] [IsLeftCancelMulZero R]
+    [DecidableRel G.Adj] {φ : R} (hφ : φ ≠ 0) {κ : V → R}
+    (hsymm : ∀ i j, (φ • G.adjMatrix R) i j * κ j = (φ • G.adjMatrix R) j i * κ i)
+    {i j : V} (h : G.Reachable i j) : κ i = κ j := by
+  have h' := (reachable_iff_reflTransGen i j).1 h
+  clear h
+  induction h' with
+  | refl => rfl
+  | @tail b c _ hadj ih =>
+    refine ih.trans (mul_left_cancel₀ hφ ?_).symm
+    simpa only [Matrix.smul_apply, smul_eq_mul, adjMatrix_apply, hadj, hadj.symm, ↓reduceIte,
+      mul_one] using hsymm b c
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 

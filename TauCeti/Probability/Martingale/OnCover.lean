@@ -70,6 +70,13 @@ theorem martingaleOnCover_zero (ℱ : Filtration ι m) (μ : Measure Ω) :
 
 namespace MartingaleOnCover
 
+/-- The difference between any two levels of a martingale on a cover is almost everywhere
+strongly measurable for the ambient measure. -/
+theorem aestronglyMeasurable_sub (hf : MartingaleOnCover f ℱ μ) (i j : ι) :
+    AEStronglyMeasurable (f i - f j) μ :=
+  ((hf.stronglyAdapted i).mono (ℱ.le i)).aestronglyMeasurable.sub
+    ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable
+
 /-- A strongly adapted version of a martingale on a cover is a martingale on a cover. -/
 theorem congr (hf : MartingaleOnCover f ℱ μ) (hg : StronglyAdapted ℱ g)
     (hfg : ∀ i, f i =ᵐ[μ] g i) : MartingaleOnCover g ℱ μ :=
@@ -162,6 +169,24 @@ theorem eLpNorm_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} [SigmaFinite (μ
 theorem memLp_of_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} [SigmaFinite (μ.trim (ℱ.le i))]
     (hij : i ≤ j) {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (f j) p μ) : MemLp (f i) p μ :=
   (hf.isRelativeCondExp hij).memLp hp hj
+
+/-- On a discrete time interval, domination of jump norms propagates `Lᵖ` membership from
+the initial value of the subordinate martingale. Only the terminal value of the dominating
+martingale needs to belong to `Lᵖ`, with `1 ≤ p ≤ ∞`. The two target spaces may differ. -/
+theorem memLp_of_dominated_succ {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
+    [SuccOrder ι] [IsSuccArchimedean ι] [SigmaFiniteFiltration μ ℱ] {g : ι → Ω → K}
+    (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ) {a b : ι} (hab : a ≤ b)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hfb : MemLp (f b) p μ) (hga : MemLp (g a) p μ)
+    (hsub : ∀ j, a ≤ j → succ j ≤ b →
+      ∀ᵐ ω ∂μ, ‖g (succ j) ω - g j ω‖ ≤ ‖f (succ j) ω - f j ω‖) :
+    MemLp (g b) p μ := by
+  have hfm (j : ι) (hj : j ≤ b) := hf.memLp_of_le hj hp hfb
+  refine Succ.rec (P := fun j _ ↦ j ≤ b → MemLp (g j) p μ) (fun _ ↦ hga) ?_ hab le_rfl
+  intro j haj ih hjb
+  have hj : j ≤ b := (le_succ j).trans hjb
+  have hd := ((hfm (succ j) hjb).sub (hfm j hj)).of_le
+    (hg.aestronglyMeasurable_sub _ _) (hsub j haj hjb)
+  simpa only [add_sub_cancel] using (ih hj).add hd
 
 /-- Over every set of an earlier level, the integral of the norm is bounded by that at any later
 level. -/
