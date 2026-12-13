@@ -153,7 +153,7 @@ theorem exists_faithfullyFlat_kerLift_tiltRing [IsDomain V] [ValuationRing V] {t
     (hu : ¬IsUnit (algebraMap (PreTilt R p) V t)) :
     ∃ (c : PadicTest p R) (φ : V →ₐ[PreTilt R p] c.TiltRing),
       (φ : V →+* c.TiltRing).kerLift.FaithfullyFlat ∧
-        ∀ x ∈ RingHom.ker φ, algebraMap (PreTilt R p) V t ∣ x := by
+        ∀ x ∈ RingHom.ker (φ : V →+* c.TiltRing), algebraMap (PreTilt R p) V t ∣ x := by
   obtain ⟨ξ, -, hξ⟩ :=
     Perfectoid.IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span (p := p)
       (A := R)

@@ -584,6 +584,19 @@ theorem mem_chart_source_of_mem_signedPointTwistCore_trivializationAt_baseSet {x
   rw [signedPointTwistCore_trivializationAt_self] at hz
   exact hz.2
 
+/-- Away from `x`, in the charts at `x`, a vector of the point twist reads as the centred chart
+coordinate times its image under `TauCeti.pointTwistDiv`: reading a vector of `E(x)` as a vector of
+`E` divides its coordinate by the centred chart coordinate. -/
+theorem pointTwistCoord_smul_trivializationAt_pointTwistDiv {x z : X}
+    (hz : z ∈ (trivializationAt F E x).baseSet) (hzx : z ≠ x) (w : F) :
+    pointTwistCoord x z • (trivializationAt F E x ⟨z, pointTwistDiv F E x z w⟩).2 =
+      (trivializationAt F (pointTwistCore F E x).Fiber x ⟨z, w⟩).2 := by
+  classical
+  rw [signedPointTwistCore_trivializationAt_self, signedPointTwistCore_localTriv_apply,
+    decide_eq_false hzx, signedPointTwistFactor_true, pointTwistFactor_false_true,
+    Trivialization.coordChangeL_apply _ _ ⟨mem_baseSet_trivializationAt F E z, hz⟩,
+    pointTwistDiv_apply_of_ne hzx]
+
 /-- Away from `x`, the twisted vector vanishes exactly when the vector does. -/
 theorem pointTwistMul_eq_zero_iff_of_ne {x z : X} (h : z ≠ x) (v : E z) :
     pointTwistMul F E x z v = 0 ↔ v = 0 := by
@@ -755,6 +768,7 @@ theorem contMDiff_pointTwistMul_section {x : X} {σ : ∀ z, E z}
         (pointTwistMul F E x z (σ z))) :=
   fun z₀ ↦ contMDiffAt_pointTwistMul_section (hσ z₀)
 
+omit [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)] in
 /-- Away from `x`, a section of the point twist is `C^n` exactly when it is `C^n` as a section of
 `E`. -/
 theorem contMDiffAt_pointTwist_section_iff_of_ne {x z₀ : X} (h : z₀ ≠ x)
@@ -764,9 +778,7 @@ theorem contMDiffAt_pointTwist_section_iff_of_ne {x z₀ : X} (h : z₀ ≠ x)
         (fun z ↦ TotalSpace.mk' F z (pointTwistDiv F E x z (τ z))) z₀ := by
   have hz₀ : z₀ ∈ (pointTwistCore F E x).baseSet (z₀, false) :=
     ⟨mem_baseSet_trivializationAt F E z₀, h⟩
-  rw [(trivializationAt F (pointTwistCore F E x).Fiber z₀).contMDiffAt_section_iff
-      (mem_baseSet_trivializationAt F _ z₀),
-    (trivializationAt F E z₀).contMDiffAt_section_iff (mem_baseSet_trivializationAt F E z₀),
+  rw [contMDiffAt_section_iff, contMDiffAt_section_iff,
     signedPointTwistCore_trivializationAt_of_ne h]
   refine Filter.EventuallyEq.contMDiffAt_iff ?_
   filter_upwards [((pointTwistCore F E x).isOpen_baseSet _).mem_nhds hz₀] with z hz

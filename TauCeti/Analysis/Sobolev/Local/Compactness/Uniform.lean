@@ -91,7 +91,10 @@ private theorem memWkpLoc_one_of_forall_eLpNorm_le {f : ℕ → ℂ → F} {D : 
       ∃ M : ℝ≥0, ∀ m, eLpNorm (D m) p (volume.restrict K) ≤ M) (m : ℕ) :
     MemWkpLoc p Ω 1 (f m) :=
   memWkpLoc_succ_iff_of_isOpen.2 ⟨hf m, D m, hD m, memWkpLoc_zero_iff.2 <| memLpLoc_iff.2
-    fun K hKΩ hK => memLp_iff.2 (((hDbdd K hK hKΩ).choose_spec m).trans_lt ENNReal.coe_lt_top)⟩
+    fun K hKΩ hK =>
+      have : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.2 hK.measure_ne_top
+      memLp_iff_eLpNorm_of_isFiniteMeasure.2
+        (((hDbdd K hK hKΩ).choose_spec m).trans_lt ENNReal.coe_lt_top)⟩
 
 /-- **Uniform Cauchy property from `Lᵖ` Cauchy property and `W^{1,p}` bounds.** Let `2 < p ≤ ∞`.
 Let `f m` be locally `Lᵖ` on `Ω` with weak derivatives `D m` on `Ω` which are bounded in `Lᵖ(K)`
@@ -181,7 +184,8 @@ theorem tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm (hp :
   -- `Lᵖ` convergence to `g` makes `g` locally `Lᵖ` and the sequence `Lᵖ` Cauchy.
   have hg : MemLpLoc p Ω g := memLpLoc_iff.2 fun K hKΩ hK => by
     obtain ⟨m, hm⟩ := ((hfg K hK hKΩ).eventually (Iio_mem_nhds ENNReal.zero_lt_top)).exists
-    simpa only [sub_sub_cancel] using (memLpLoc_iff.1 (hf m) K hKΩ hK).sub (memLp_iff.2 hm)
+    simpa only [sub_sub_cancel] using (memLpLoc_iff.1 (hf m) K hKΩ hK).sub
+      ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2 hm)
   have hfc : ∀ K : Set ℂ, IsCompact K → K ⊆ Ω →
       Tendsto (fun mn : ℕ × ℕ => eLpNorm (f mn.1 - f mn.2) p (volume.restrict K))
         (atTop ×ˢ atTop) (𝓝 0) := fun K hK hKΩ =>
