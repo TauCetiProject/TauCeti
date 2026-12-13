@@ -153,7 +153,7 @@ end AdditiveCode
 
 section CoordinateSets
 
-variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι]
+variable {F ι : Type*} [Ring F] [DecidableEq F] [Fintype ι]
   (C : LinearCode F ι) (s : Set ι) [DecidablePred (· ∈ s)]
 
 /-- Puncturing loses at most one unit of minimum distance per deleted coordinate, including
@@ -183,7 +183,13 @@ theorem shorten_eq_bot_of_ncard_lt_hammingMinDist
     rw [LinearCode.shorten_toAddSubgroup, Submodule.bot_toAddSubgroup]
     exact AdditiveCode.shorten_eq_bot_of_ncard_lt_hammingMinDist C.toAddSubgroup s hs
 
-omit [DecidablePred (· ∈ s)] in
+end CoordinateSets
+
+section DualDistance
+
+variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι]
+  (C : LinearCode F ι) (s : Set ι)
+
 /-- **Fewer coordinates than the dual distance are independent.** Puncturing a linear code to
 fewer coordinates than the minimum distance of its Euclidean dual gives the whole word space: the
 dual of the punctured code is the shortened dual code, which is zero. -/
@@ -192,6 +198,12 @@ theorem puncture_eq_top_of_ncard_lt_hammingMinDist_euclideanDual
   classical
   rw [← Submodule.euclideanDual_euclideanDual C, ← euclideanDual_shorten,
     shorten_eq_bot_of_ncard_lt_hammingMinDist _ s hs, Submodule.euclideanDual_bot_eq_top]
+
+end DualDistance
+
+section SingleCoordinate
+
+variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι] (C : LinearCode F ι)
 
 /-- Deleting one coordinate reduces minimum distance by at most one. -/
 theorem hammingMinDist_le_hammingMinDist_punctureAt_add_one [DecidableEq ι] (i : ι) :
@@ -229,7 +241,7 @@ theorem hammingMinDist_le_hammingMinDist_shortenAt [DecidableEq ι] (i : ι)
   rw [shortenAt_def] at hS ⊢
   exact hammingMinDist_le_hammingMinDist_shorten C {i}ᶜ hS
 
-end CoordinateSets
+end SingleCoordinate
 
 section DirectSum
 
