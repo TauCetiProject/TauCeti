@@ -130,8 +130,7 @@ theorem MonoidHom.continuous_iff_continuous_val {G M : Type*} [Group G] [Topolog
   refine ⟨fun h => Units.continuous_val.comp h, fun h => Units.continuous_iff.2 ⟨h, ?_⟩⟩
   exact (h.comp continuous_inv).congr fun g => by rw [Function.comp_apply, map_inv]
 
-/-- A homomorphism from a group with continuous inversion into a subgroup `H` of `Mˣ` is continuous
-exactly when its values in `M` are. -/
+/-- A homomorphism into a subgroup `H ≤ Mˣ` is continuous exactly when its values in `M` are. -/
 theorem MonoidHom.continuous_iff_continuous_val_subgroup {G M : Type*} [Group G]
     [TopologicalSpace G] [ContinuousInv G] [Monoid M] [TopologicalSpace M] {H : Subgroup Mˣ}
     (ρ : G →* H) : Continuous ρ ↔ Continuous fun g => ((ρ g : Mˣ) : M) :=

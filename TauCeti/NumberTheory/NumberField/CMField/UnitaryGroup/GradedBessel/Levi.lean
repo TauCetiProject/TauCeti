@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
-import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -24,7 +23,6 @@ For `V = (J, x)` (Gram matrix `J`, adelic frame `x`, signs `s`) over a CM field 
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
 * `TauCeti.FramedHermitianSpace.besselLevi_besselLeviSection`: `p` retracts the section.
 * `TauCeti.FramedHermitianSpace.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent`:
   `r · σ(p(r))⁻¹` is unipotent in the graded coordinates.
@@ -49,20 +47,6 @@ variable {X : Type*} [Fintype X] [DecidableEq X] {E : Type*} [Field E] [NumberFi
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
   {m : ℕ} {N c : E} (Y : V.gram.Grading X m N c)
 
-/-- The infinite graded coordinates are continuous. -/
-theorem continuous_infiniteGradedCoords : Continuous (V.infiniteGradedCoords Y) := by
-  simp only [MonoidHom.continuous_iff_continuous_val_subgroup, coe_infiniteGradedCoords]; fun_prop
-
-/-- The finite graded coordinates are continuous. -/
-theorem continuous_finiteGradedCoords : Continuous (V.finiteGradedCoords Y) := by
-  simp only [MonoidHom.continuous_iff_continuous_val_subgroup, coe_finiteGradedCoords]; fun_prop
-
-/-- The adelic Bessel group `R(𝔸)` is closed in `G(s)`. -/
-theorem isClosed_besselGroup : IsClosed (V.besselGroup Y : Set (adelicUnitaryGroup E s)) := by
-  convert (isClosed_gradedBesselGroup.preimage (V.continuous_infiniteGradedCoords Y)).inter
-    (isClosed_gradedBesselGroup.preimage (V.continuous_finiteGradedCoords Y)) using 1
-  exact Set.ext fun _ ↦ V.mem_besselGroup_iff Y
-
 /-- The **Levi projection** `R(𝔸) → G(1) = U(X)(𝔸)`: the `X`-block of the graded coordinates. -/
 def besselLevi : V.besselGroup Y →* adelicUnitaryGroup E (1 : X → ℤˣ) :=
   (prodEquiv E 1).symm.toMonoidHom.comp <| MonoidHom.prod
@@ -74,15 +58,13 @@ def besselLevi : V.besselGroup Y →* adelicUnitaryGroup E (1 : X → ℤˣ) :=
         fun r ↦ ((V.mem_besselGroup_iff Y).1 r.property).2)
 
 /-- The archimedean part of the Levi projection is the `X`-block of the infinite coordinates. -/
-@[simp]
-theorem infinitePart_besselLevi (r : V.besselGroup Y) :
+@[simp] theorem infinitePart_besselLevi (r : V.besselGroup Y) :
     infinitePart E 1 (V.besselLevi Y r) = (unitaryEquivOfEq infiniteAdelicUnitaryGroup_one).symm
       (gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).1⟩) :=
   infinitePart_prodEquiv_symm _
 
 /-- The finite part of the Levi projection is the `X`-block of the finite graded coordinates. -/
-@[simp]
-theorem finitePart_besselLevi (r : V.besselGroup Y) :
+@[simp] theorem finitePart_besselLevi (r : V.besselGroup Y) :
     finitePart E 1 (V.besselLevi Y r) = (unitaryEquivOfEq rfl).symm
       (gradedBesselProj X m _ ⟨_, ((V.mem_besselGroup_iff Y).1 r.property).2⟩) :=
   finitePart_prodEquiv_symm _
@@ -108,15 +90,13 @@ def besselLeviSection : adelicUnitaryGroup E (1 : X → ℤˣ) →* adelicUnitar
     (prodEquiv E 1).toMonoidHom
 
 /-- The infinite graded coordinates of the section at `a` are `diag(a_∞, 1)`. -/
-@[simp]
-theorem infiniteGradedCoords_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
+@[simp] theorem infiniteGradedCoords_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
     V.infiniteGradedCoords Y (V.besselLeviSection Y a) = gradedInclusion X m _
       (unitaryEquivOfEq infiniteAdelicUnitaryGroup_one (infinitePart E 1 a)) := by
   ext : 3; simp [besselLeviSection, mul_assoc]
 
 /-- The finite graded coordinates of the section at `a` are `diag(a_f, 1)`. -/
-@[simp]
-theorem finiteGradedCoords_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
+@[simp] theorem finiteGradedCoords_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
     V.finiteGradedCoords Y (V.besselLeviSection Y a) =
       gradedInclusion X m _ (unitaryEquivOfEq rfl (finitePart E 1 a)) := by
   ext : 3; simp [besselLeviSection, mul_assoc]
@@ -136,8 +116,7 @@ theorem continuous_besselLeviSection : Continuous (V.besselLeviSection Y) := by
     Grading.coe_unitaryGroupEquiv_symm, coe_gradedInclusion, coe_unitaryEquivOfEq] <;> fun_prop
 
 /-- The Levi projection retracts the section. -/
-@[simp]
-theorem besselLevi_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
+@[simp] theorem besselLevi_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
     V.besselLevi Y ⟨V.besselLeviSection Y a, V.besselLeviSection_mem_besselGroup Y a⟩ = a := by
   refine (prodEquiv E 1).injective (Prod.ext ?_ ?_) <;> ext : 3 <;> simp
 
