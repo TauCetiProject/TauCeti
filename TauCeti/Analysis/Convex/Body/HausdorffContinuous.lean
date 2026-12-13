@@ -105,7 +105,10 @@ theorem isHausdorffContinuous_iff_hausdorffDist :
   constructor
   · intro h K hK hKc hKn ε hε
     obtain ⟨δ, hδ, H⟩ := h ⟨K, hKc, hK, hKn⟩ ε hε
-    exact ⟨δ, hδ, fun L hL hLc hLn hd ↦ H ⟨L, hLc, hL, hLn⟩ hd⟩
+    simp only [ConvexBody.coe_mk] at H
+    refine ⟨δ, hδ, fun L hL hLc hLn hd ↦ ?_⟩
+    simpa only [ConvexBody.coe_mk] using
+      H ⟨L, hLc, hL, hLn⟩ (by simpa only [ConvexBody.coe_mk] using hd)
   · intro h K ε hε
     obtain ⟨δ, hδ, H⟩ := h K K.isCompact K.convex K.nonempty ε hε
     exact ⟨δ, hδ, fun L hd ↦ H L L.isCompact L.convex L.nonempty hd⟩
