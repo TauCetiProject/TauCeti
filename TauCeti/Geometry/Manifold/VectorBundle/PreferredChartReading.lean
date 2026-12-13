@@ -34,6 +34,43 @@ namespace TauCeti
 
 section FiberBundle
 
+section ChartReading
+
+open Filter Topology
+
+variable {X K F : Type*} [TopologicalSpace X] [TopologicalSpace K] [TopologicalSpace F]
+  {E : X → Type*} [TopologicalSpace (TotalSpace F E)]
+
+/-- The fibre coordinate of a section in a base chart and a bundle trivialization. -/
+def sectionChartReading (c : OpenPartialHomeomorph X K) (t : Trivialization F (π F E))
+    (σ : ∀ x, E x) (z : K) : F :=
+  (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2
+
+/-- Evaluating the chart reading at a chart coordinate gives the section in the chosen frame. -/
+@[simp]
+theorem sectionChartReading_apply_chart (c : OpenPartialHomeomorph X K)
+    (t : Trivialization F (π F E)) (σ : ∀ x, E x) {y : X} (hy : y ∈ c.source) :
+    sectionChartReading c t σ (c y) = (t (TotalSpace.mk' F y (σ y))).2 := by
+  unfold sectionChartReading
+  rw [c.left_inv hy]
+
+/-- On a chart overlap the second reading is obtained by applying the fibre coordinate
+change to the first reading in the new base coordinate. -/
+theorem sectionChartReading_eventuallyEq_coordChangeL_apply (R : Type*) [Semiring R]
+    [AddCommMonoid F] [Module R F] [∀ z, AddCommMonoid (E z)] [∀ z, Module R (E z)]
+    {H : Type*} [TopologicalSpace H] {c : OpenPartialHomeomorph X K}
+    {c' : OpenPartialHomeomorph X H}
+    {t t' : Trivialization F (π F E)} [t.IsLinear R] [t'.IsLinear R] {x : X} (hx : x ∈ c.source)
+    (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet) (hxt' : x ∈ t'.baseSet) (σ : ∀ x, E x) :
+    sectionChartReading c' t' σ =ᶠ[𝓝 (c' x)] fun z ↦ t.coordChangeL R t' (c'.symm z)
+      (sectionChartReading c t σ (c (c'.symm z))) := by
+  filter_upwards [c'.tendsto_symm hx' (((c.open_source.inter t.open_baseSet).inter
+    t'.open_baseSet).mem_nhds ⟨⟨hx, hxt⟩, hxt'⟩)] with z hz
+  rw [sectionChartReading_apply_chart c t σ hz.1.1, t.coordChangeL_apply' t' ⟨hz.1.2, hz.2⟩]
+  exact (t.coordChange_apply_snd t' (p := ⟨_, σ (c'.symm z)⟩) hz.1.2).symm
+
+end ChartReading
+
 variable {E M F : Type*} [TopologicalSpace E] [TopologicalSpace M] [ChartedSpace E M]
   [TopologicalSpace F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
@@ -43,7 +80,7 @@ variable (E F) in
 at `c`: the function `y ↦ (e_c (s (φ_c⁻¹ y))).2` on the model space, where `φ_c = chartAt E c` and
 `e_c = trivializationAt F V c`. -/
 def preferredChartReading (s : ∀ x, V x) (c : M) (y : E) : F :=
-  (trivializationAt F V c (TotalSpace.mk' F ((chartAt E c).symm y) (s ((chartAt E c).symm y)))).2
+  sectionChartReading (chartAt E c) (trivializationAt F V c) s y
 
 variable (E F) in
 theorem preferredChartReading_apply (s : ∀ x, V x) (c : M) (y : E) :

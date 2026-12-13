@@ -7,16 +7,18 @@ module
 
 public import TauCeti.Analysis.Analytic.Order
 public import TauCeti.Geometry.Manifold.Complex.Chart
+public import TauCeti.Geometry.Manifold.VectorBundle.PreferredChartReading
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 
 /-!
-# Vanishing order in holomorphic line-bundle coordinates
+# Vanishing order in analytic vector-bundle coordinates
 
-A holomorphic coordinate change on the curve has nonzero derivative. A holomorphic change of
+The extended order of a section over an analytic curve is independent of its base chart and
+linear frame. The fibre may have any rank. In the special case of a complex line, a
+holomorphic coordinate change on the curve has nonzero derivative. A holomorphic change of
 line frame multiplies the scalar reading of a section by a nonvanishing analytic function.
-Thus the extended vanishing order of a holomorphic line section is independent of both choices.
 
 ## References
 
@@ -30,6 +32,55 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
+section VectorBundle
+
+variable {X K F : Type*} [TopologicalSpace X] [NontriviallyNormedField K]
+  [NormedAddCommGroup F] [NormedSpace K F] {E : X → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ z, AddCommMonoid (E z)] [∀ z, Module K (E z)]
+  {c c' : OpenPartialHomeomorph X K} {t t' : Trivialization F (π F E)}
+  [t.IsLinear K] [t'.IsLinear K] {x : X}
+
+variable [ChartedSpace K X] [∀ z, TopologicalSpace (E z)] [FiberBundle F E]
+
+private theorem analyticOrderAt_sectionChartReading_le (hc : c ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
+    (hc' : c' ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
+    (ht : t.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
+    (ht' : t'.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
+    (hx : x ∈ c.source) (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet)
+    (hxt' : x ∈ t'.baseSet) (σ : ∀ z, E z) :
+    analyticOrderAt (sectionChartReading c t σ) (c x) ≤
+      analyticOrderAt (sectionChartReading c' t' σ) (c' x) := by
+  let g := c ∘ c'.symm
+  let B := fun z ↦ (t.coordChangeL K t' (c'.symm z) : F →L[K] F)
+  have hinv := contMDiffAt_symm_of_mem_maximalAtlas hc' (c'.map_source hx')
+  have hg : AnalyticAt K g (c' x) :=
+    ((contMDiffAt_of_mem_maximalAtlas hc (by rwa [c'.left_inv hx'])).comp (c' x)
+      hinv).contDiffAt.analyticAt
+  have hB : AnalyticAt K B (c' x) :=
+    ((Trivialization.contMDiffAt_coordChangeL_of_mem_maximalAtlas ht ht'
+      (by rwa [c'.left_inv hx']) (by rwa [c'.left_inv hx'])).comp (c' x) hinv).contDiffAt.analyticAt
+  have heq := sectionChartReading_eventuallyEq_coordChangeL_apply K hx hx' hxt hxt' σ
+  rw [analyticOrderAt_congr heq]
+  have hgc : g (c' x) = c x := congrArg c (c'.left_inv hx')
+  rw [← hgc]
+  exact (hg.analyticOrderAt_le_comp (sectionChartReading c t σ)).trans
+    (hB.analyticOrderAt_le_clm_apply (sectionChartReading c t σ ∘ g))
+
+/-- The extended vanishing order of a section over an analytic curve is independent of the
+chosen chart and analytic linear frame at the point. -/
+theorem analyticOrderAt_sectionChartReading_eq (hc : c ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
+    (hc' : c' ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
+    (ht : t.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
+    (ht' : t'.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
+    (hx : x ∈ c.source) (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet)
+    (hxt' : x ∈ t'.baseSet) (σ : ∀ z, E z) :
+    analyticOrderAt (sectionChartReading c' t' σ) (c' x) =
+      analyticOrderAt (sectionChartReading c t σ) (c x) :=
+  le_antisymm (analyticOrderAt_sectionChartReading_le hc' hc ht' ht hx' hx hxt' hxt σ)
+    (analyticOrderAt_sectionChartReading_le hc hc' ht ht' hx hx' hxt hxt' σ)
+
+end VectorBundle
+
 variable {X : Type*} [TopologicalSpace X]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {E : X → Type*} [TopologicalSpace (TotalSpace F E)]
@@ -37,7 +88,7 @@ variable {X : Type*} [TopologicalSpace X]
 /-- The scalar reading of a line-bundle section in a base chart and a bundle trivialization. -/
 def scalarSectionChartReading (c : OpenPartialHomeomorph X ℂ) (t : Trivialization F (π F E))
     (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) : ℂ :=
-  q (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2
+  q (sectionChartReading c t σ z)
 
 /-- The scalar chart reading evaluates the section over the inverse chart point. -/
 theorem scalarSectionChartReading_apply (c : OpenPartialHomeomorph X ℂ)
@@ -76,7 +127,7 @@ theorem analyticAt_scalarSectionChartReading [VectorBundle ℂ F E]
 
 variable [t.IsLinear ℂ] [t'.IsLinear ℂ]
 
-omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] in
+omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [∀ z, TopologicalSpace (E z)] [FiberBundle F E] in
 /-- Changing the base chart composes the reading with its transition. Changing the line
 frame multiplies the scalar reading by the actual scalar frame change on the overlap. -/
 theorem scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul {x : X}
@@ -85,13 +136,10 @@ theorem scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul {x : X}
     scalarSectionChartReading c' t' q' σ =ᶠ[𝓝 (c' x)] fun z ↦
       t.scalarCoordChange t' q q' (c'.symm z) *
         scalarSectionChartReading c t q σ (c (c'.symm z)) := by
-  filter_upwards [c'.tendsto_symm hx' (((c.open_source.inter t.open_baseSet).inter
-    t'.open_baseSet).mem_nhds ⟨⟨hx, hxt⟩, hxt'⟩)] with z hz
-  rw [scalarSectionChartReading_apply_chart t q σ hz.1.1]
-  simpa only [scalarSectionChartReading_apply,
-    Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hz.1.2,
-    Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hz.2] using
-    (t.scalarCoordChange_mul_coordinate t' q q' hz.1.2 hz.2 (σ (c'.symm z))).symm
+  filter_upwards [sectionChartReading_eventuallyEq_coordChangeL_apply ℂ hx hx' hxt hxt' σ]
+    with z hz
+  change q' (sectionChartReading c' t' σ z) = _ * q (sectionChartReading c t σ _)
+  rw [hz, t.apply_coordChangeL_eq_scalarCoordChange_mul t' q q']
 
 /-- Changing the holomorphic base chart and the holomorphic line frame preserves the extended
 analytic order of a section. The model identifications with `ℂ` may also be chosen separately. -/
