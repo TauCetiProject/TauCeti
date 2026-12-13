@@ -79,8 +79,11 @@ theorem condCorr_gaussianLaw_coord (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ 
   have hcorr := (hQ.submatrix Subtype.val_injective).inv_apply_div_sqrt_eq_neg_apply_div_sqrt
     hab hcover
   simp only [Matrix.submatrix_apply] at hcorr
+  -- Reindex from the pair block `A` back to `ι`: the coercions of `a` and `b` are `i` and `j`.
+  have ha : (a : ι) = i := rfl
+  have hb : (b : ι) = j := rfl
   filter_upwards [hmul a b, hmul a a, hmul b b] with x hxy hxx hyy
-  simp only [← sq] at hxx hyy
+  simp only [← sq, ha, hb] at hxx hyy hxy hcorr
   rw [hxy, hxx, hyy]
   exact hcorr
 
