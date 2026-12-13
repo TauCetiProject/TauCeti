@@ -13,6 +13,7 @@ import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Gluing broken Floer cylinders
@@ -102,7 +103,7 @@ norm at most `r / 2`, the identification of the kernel directions with the gluin
 the translations, and the boundary of the one-dimensional moduli spaces are not treated here.
 
 The inputs on the ends are exponential rates of `C¹` convergence to `x`;
-`TauCeti.Floer.tendstoUniformly_ends_of_exp` turns them into the uniform convergence in `t` that
+`TauCeti.tendstoUniformly_ends_of_exp` turns them into the uniform convergence in `t` that
 the linear estimates of `TauCeti.SymplecticForm` take.
 
 ## References
@@ -133,31 +134,6 @@ private theorem floerZerothOrder_cylindrical (ω : SymplecticForm V) (J : ℝ �
       -J z.2 y (ω.hamiltonianVectorField (H z.2) y) := by
   simp [floerZerothOrder_def, hamiltonianVectorField_const]
 
-/-- The zeroth-order term `-J_t X_{H_t}` of the cylindrical datum is jointly continuous. -/
-private theorem continuous_uncurry_floerZerothOrder_cylindrical (ω : SymplecticForm V)
-    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} (hJ : Continuous (uncurry J))
-    (hH : ContDiff ℝ 2 (uncurry H)) :
-    Continuous (uncurry (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2))) := by
-  have hpt₂ : Continuous fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    continuous_fst.snd.prodMk continuous_snd
-  simp only [uncurry_def, floerZerothOrder_cylindrical]
-  exact ((hJ.comp hpt₂).clm_apply
-    ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous.comp hpt₂)).neg
-
-/-- The derivatives `J'_t` of `J_t` and `G'_t` of `-J_t X_{H_t}` in the target point are jointly
-continuous when `J` is `C¹` and `H` is `C²`. -/
-private theorem continuous_uncurry_derivatives_cylindrical (ω : SymplecticForm V)
-    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V}
-    {G' : ℝ → V → V →L[ℝ] V} (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H))
-    (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
-    (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y) :
-    Continuous (uncurry J') ∧ Continuous (uncurry G') := by
-  constructor
-  · simpa only [uncurry_def, fun t y ↦ (hJ' t y).fderiv] using continuous_fderiv_slice_right hJ
-  · simpa only [uncurry_def, fun t y ↦ (hG' t y).fderiv] using continuous_fderiv_slice_right
-      (f := fun t y ↦ -J t y (ω.hamiltonianVectorField (H t) y))
-      (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH)).neg
-
 /-- The hypotheses on the coefficients and on the reference map shared by the Newton iteration
 `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add` and by the persistence of right
 inverses `TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`, for the
@@ -183,16 +159,19 @@ private theorem exists_floer_hypotheses_preglue (ω : SymplecticForm V) {J : ℝ
         ∀ z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B' := by
   obtain ⟨B', hwB⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le (hH.of_le one_le_two) hx hxp
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) huB hvB
-  have hpt₂ : Continuous fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    continuous_fst.snd.prodMk continuous_snd
-  obtain ⟨hJ'c, hG'c⟩ := continuous_uncurry_derivatives_cylindrical ω hJ hH hJ' hG'
-  have hX1 := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).differentiable one_ne_zero
-  refine ⟨B', (norm_nonneg _).trans (hwB 0 0), hJ.continuous.comp hpt₂,
-    continuous_uncurry_floerZerothOrder_cylindrical ω hJ.continuous hH, hJ'c.comp hpt₂,
-    hG'c.comp hpt₂,
-    fun z y ↦ by rw [funext (floerZerothOrder_cylindrical ω J H z)]; exact hG' z.2 y,
-    fun y ↦ by simp [hamiltonianVectorField_const],
-    fun t ↦ hX1.comp ((differentiable_const t).prodMk differentiable_id), fun R ↦ ⟨?_, hwB R⟩⟩
+  have hpt₂ : ContDiff ℝ ⊤ fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
+    contDiff_fst.snd.prodMk contDiff_snd
+  have hG (z : ℝ × ℝ) (y : V) : HasFDerivAt
+      (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z) (G' z.2 y) y := by
+    rw [funext (floerZerothOrder_cylindrical ω J H z)]
+    exact hG' z.2 y
+  -- The continuity and differentiability hypotheses are those of `C¹` data.
+  obtain ⟨⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ :=
+    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
+      (ℓ := 1) le_rfl (J' := fun z ↦ J' z.2) (hJ.comp (hpt₂.of_le le_top)) contDiff_const
+      ((hH.of_le (by norm_num)).comp (contDiff_snd.prodMap contDiff_id)) (fun z y ↦ hJ' z.2 y) hG
+  refine ⟨B', (norm_nonneg _).trans (hwB 0 0), hJc, hGc, hJ'c, hG'c, hG, fun y ↦ (hX 0 y).1,
+    fun t y ↦ (hX (0, t) y).2, fun R ↦ ⟨?_, hwB R⟩⟩
   exact (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
     (hv.differentiable one_ne_zero)).continuous.aestronglyMeasurable
 

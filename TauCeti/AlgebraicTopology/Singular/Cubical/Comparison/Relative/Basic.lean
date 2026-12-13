@@ -729,9 +729,6 @@ theorem sub_d_mem_range_ofSubset_map_f_iff {S : Set X} {n : ℕ}
         NormalizedCubicalChain.supportedIn k S n := by
   rw [mem_range_normalizedCubicalChainComplex_map_f_iff, range_ofSubset_map, map_sub,
     normalizedCubicalChainComplexXEquiv_d_apply]
-  -- The two sides differ only in reading `S` and its chains on `TopCat.of X` or on `X`, whose
-  -- carriers and topologies agree by definition.
-  exact Iff.rfl
 
 /-- **Relative cycles of the pair `(X, S)`, on chains.** The boundary of a chain `u` of `X` is a
 chain of `S` exactly when `∂u` is supported in `S`. -/
@@ -745,9 +742,6 @@ theorem d_mem_range_ofSubset_map_f_iff {S : Set X} {n : ℕ}
         NormalizedCubicalChain.supportedIn k S n := by
   rw [mem_range_normalizedCubicalChainComplex_map_f_iff, range_ofSubset_map,
     normalizedCubicalChainComplexXEquiv_d_apply]
-  -- The two sides differ only in reading `S` and its chains on `TopCat.of X` or on `X`, whose
-  -- carriers and topologies agree by definition.
-  exact Iff.rfl
 
 end Support
 

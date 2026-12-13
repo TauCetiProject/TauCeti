@@ -30,12 +30,14 @@ action is such a group. It is `ι z = e⁻¹ (χ z • L z)`, where
 (`TauCeti.exists_equivariant_contMDiff_chart_of_compactSpace`), and `χ` is a smooth
 `K`-invariant cutoff equal to `1` near `0` that keeps `χ z • L z` inside a ball in the target of
 `e` (`TauCeti.exists_invariant_cutoff_smul_mem_ball`). Unlike `e⁻¹ ∘ L`, this
-map is defined on the whole of `Z`, as the slice theorem requires.
+map is defined and `K`-equivariant on the whole of `Z`, so the action map `[g, z] ↦ g • ι z` is
+defined on all of `G ×_K Z`.
 
-**The tube.** The slice theorem
-(`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation`) applied to `ι` gives a
-`G`-equivariant diffeomorphism `Φ : G ×_K V ≅ G • ι(V)`, `Φ [g, z] = g • ι z`, from a
-`K`-invariant open neighbourhood `V` of `0`, with `Φ [1, 0] = p`. Its differential at `[1, 0]`
+**The tube.** By the slice theorem (`TauCeti.exists_isLinearSlice_of_finiteDimensional`), `ι`
+restricts to a linear slice on a `K`-invariant open neighbourhood `V` of `0`, which is the fibre of
+a tube (`TauCeti.IsLinearSlice.exists_partialDiffeomorph_liftRightTranslation`): a `G`-equivariant
+diffeomorphism `Φ : G ×_K V ≅ G • ι(V)`, `Φ [g, z] = g • ι z`, with `Φ [1, 0] = p`. Its
+differential at `[1, 0]`
 is prescribed by `L`: for the projection `q : G × Z → G ×_K Z`,
 
 `dΦ_{[1, 0]} (dq_{(1, 0)} (ξ, z)) = ξ_M(p) + L z`
@@ -105,11 +107,10 @@ variable [I.Boundaryless] [IsClosed (K : Set G)] [ContMDiffSMul 𝓘(ℝ, F) I �
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- **The tube of a proper action with a prescribed linear slice.** Let `G` act properly on `M`,
-let `K` be the stabilizer of `p` with a Lie group structure of dimension `dim 𝔤_p`, as the
-closed-subgroup structure has, and let `L : Z → T_p M` be an injective linear map from a
-finite-dimensional representation `Z` of `K`, with range a complement of the orbit tangent space
-`𝔤 · p`, intertwining the action of `K` on `Z` with its tangent representation at `p`:
-`L (k • z) = dk_p (L z)`. Then there are
+let `K` be the stabilizer of `p`, with a Lie group structure, and let `L : Z → T_p M` be an
+injective linear map from a finite-dimensional representation `Z` of `K`, with range a complement
+of the orbit tangent space `𝔤 · p`, intertwining the action of `K` on `Z` with its tangent
+representation at `p`: `L (k • z) = dk_p (L z)`. Then there are
 
 * a smooth `K`-equivariant slice `ι : Z → M` with `ι 0 = p` and differential `L` at `0`;
 * a `K`-invariant open neighbourhood `V` of `0`;
@@ -121,7 +122,6 @@ such that the differential of `Φ` at `[1, 0]` is prescribed by `L`: for the pro
 `q : G × Z → G ×_K Z`, `dΦ_{[1, 0]} (dq_{(1, 0)} (ξ, z)) = ξ_M(p) + L z`. -/
 theorem exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq [CompleteSpace EM]
     [IM.Boundaryless] [ProperSMul G M] {p : M} (hK : (K : Set G) = stabilizer G p)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy p))
     (L : EZ →L[ℝ] TangentSpace IM p) (hLinj : Injective L)
     (hLc : IsCompl ((InfinitesimalAction.fundamental I G IM M).orbitTangent p)
       (LinearMap.range L.toLinearMap))
@@ -158,10 +158,15 @@ theorem exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq [CompleteSpace
   let ι' : EZ →ₑ[((↑) : K → G)] M := ⟨ι, hιK⟩
   -- `⇑ι'` is `ι` by definition, so the slice data transfer to `ι'` unchanged.
   have hι'L : mfderiv 𝓘(ℝ, EZ) IM ι' 0 = L := hιL
-  obtain ⟨V, Φ, hV, h0V, hVK, hΦ, hsource, htarget, hsymm⟩ :=
-    exists_partialDiffeomorph_liftRightTranslation (ι := ι') hι (z₀ := 0) (fun k ↦ smul_zero k)
-      hK (by rw [hι'L]; exact hLinj) (by rw [hι'L]; exact hLc) hF
-  refine ⟨ι', V, Φ, hι, rfl, hιL, hV, h0V, hVK, hΦ, hsource, htarget, hsymm, fun ξ z ↦ ?_⟩
+  have := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EZ)) (G := K) (M := EZ) ∞
+  -- `ι` restricts to a linear slice on `V`, which is the fibre of the tube `Φ`.
+  obtain ⟨V, hV⟩ := exists_isLinearSlice_of_finiteDimensional (I := I) (σ := ι')
+    (.of_forall fun z ↦ hι.contMDiffAt) (.of_forall fun z k ↦ hιK k z) hK
+    (by rw [hι'L]; exact hLinj) (by rw [hι'L]; exact hLc)
+  obtain ⟨Φ, hΦ, hsource, htarget, hsymm⟩ :=
+    hV.exists_partialDiffeomorph_liftRightTranslation (F := F)
+  refine ⟨ι', V, Φ, hι, rfl, hιL, hV.isOpen, hV.zero_mem, hV.smul_mem, hΦ, hsource, htarget,
+    hsymm, fun ξ z ↦ ?_⟩
   rw [hΦ, mfderiv_liftRightTranslation_mfderiv_quotientMk_one (ι := ι') hι 0 ξ z, hι'L]
   -- `ι' 0` is `ι 0` by definition.
   rfl

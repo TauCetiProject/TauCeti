@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ExponentialDecay.Manifold
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 
 /-!
 # The energy of a Floer pair of pants with nondegenerate ends at cap classes of its orbits
@@ -38,7 +39,7 @@ Hamiltonian vector field along it, the derivative of the stationary cylinder
 (`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical`). These
 are the end hypotheses of the energy identity at cap classes; on the output end they are read with
 the height reversed, which does not change the distance of the derivative to that of a stationary
-cylinder.
+cylinder (`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`).
 
 **The energy at cap classes.** Let `γ₀`, `γ₁`, `γ` be the loops in `M` to which the end loops of
 `u` converge, and `κ₀`, `κ₁`, `κ` cap classes of them. Then
@@ -47,8 +48,8 @@ cylinder.
   (`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`), where `A_H` is
   the capped action `TauCeti.Floer.SphericalCapClass.action` and `A = (κ₀ ⊔_u κ₁) -ᵥ κ` the class
   of `u`;
-- for almost complex structures tamed by `ω` and integrated curvature at least `-C`, the energy
-  of `u` over every region of `S` is at most
+- for almost complex structures tamed by `ω` and integrated curvature at least `-C`, with no
+  hypothesis on the energy of `u`, its energy over every region of `S` is at most
   `A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A) + C`
   (`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical`), and this
   combination is at least `-C`
@@ -157,16 +158,14 @@ private theorem exists_endHypotheses_of_cylindrical
   refine ⟨ξ, ⟨hξ₀, hp₀, ht₀, by simpa using hsrc₀, by simpa using hconv₀⟩,
     ⟨hξ₁, hp₁, ht₁, by simpa using hsrc₁, by simpa using hconv₁⟩, hξ', hp, ht,
     by simpa using hsrc, fun ε hε ↦ (hconv ε hε).mono fun s hs t ↦ ?_⟩
-  -- Reversing the height precomposes the derivative with the isometry `(s, t) ↦ (-s, t)`, which
-  -- fixes `dt ⊗ v`, so it does not change the distance to a stationary cylinder.
-  set S := (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .inf) t)
-  have hS : S = S.comp
-      ((LinearIsometryEquiv.negFst ℝ ℝ ℝ : ℝ × ℝ ≃ₗᵢ[ℝ] ℝ × ℝ) : ℝ × ℝ →L[ℝ] ℝ × ℝ) := by
-    ext <;> simp [S]
-  rw [fderiv_comp_neg_fst (u := fun z ↦ φ .inf (u (endChart .inf z)))]
-  conv_lhs => rw [hS]
-  rw [← ContinuousLinearMap.sub_comp, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
-  simpa [comp_def] using hs t
+  -- Reversing the height does not change the distance of the derivative to that of a stationary
+  -- cylinder.
+  have h₁ := norm_fderiv_comp_neg_fst_sub_snd_smulRight (u := φ .inf ∘ u ∘ endChart .inf)
+    (z := (s, t)) (deriv (ξ .inf) t)
+  have h₂ := hs t
+  simp only [comp_apply] at h₁
+  rw [Puncture.endSign_inf, neg_one_mul] at h₂
+  linarith
 
 end Ends
 
@@ -288,9 +287,10 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindric
 
 /-- **The energy cutoff of a Floer pair of pants with nondegenerate ends at cap classes of its
 asymptotic orbits.** Under the hypotheses of
-`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`, with finite energy
-in place of the integrability of the energy density, let the almost complex structures `J z` be
-tamed by `ω` and the integrated curvature be at least `-C`. Then the energy of `u` over every
+`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`, without the
+integrability of the energy density, let the almost complex structures `J z` be tamed by `ω` and
+the integrated curvature be at least `-C`; the energy density is then integrable
+(`integrableOn_floerEnergyDensity_of_isComplexLinearMap`). Then the energy of `u` over every
 region `Ω ⊆ S` is at most
 `A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + C`:
 bounding the actions and the area of the class of `u` bounds its energy. -/
@@ -306,9 +306,6 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cy
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
     (hA : IntegrableOn (fun z ↦ ω.val (u z)
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
       thricePuncturedSphereReal)
@@ -370,10 +367,16 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cy
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) + C := by
+  -- The energy density is integrable, so the energy is finite.
+  have hE := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH (hu.of_le (by simp))
+    (by simp_rw [eval₂_mfderiv_stdComplexLine ω]; exact hA) hR
+    (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn (fun q ↦ (hHs q).continuous)
+      hγ₀ hγ₁ hγ) hJ hfloer
   obtain ⟨ξ, ⟨hξ₀, hp₀, ht₀, hsrc₀, hconv₀⟩, ⟨hξ₁, hp₁, ht₁, hsrc₁, hconv₁⟩,
       hξ, hp, ht, hsrc, hconv⟩ :=
-    exists_endHypotheses_of_cylindrical hω hKH hH hHs (hu.of_le (by simp)) hfloer hE hs₀ hB huB hJq
-      hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL hnd
+    exists_endHypotheses_of_cylindrical hω hKH hH hHs (hu.of_le (by simp)) hfloer
+      hE.lintegral_lt_top.ne hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL
+      hnd
   exact hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hH
     (fun q ↦ (hHs q).continuous) hu hA hR hγ₀ hγ₁ hγ
       hξ₀ hp₀ ht₀ hsrc₀ hconv₀ hξ₁ hp₁ ht₁ hsrc₁ hconv₁ hξ hp ht hsrc hconv
@@ -400,9 +403,6 @@ theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap_of_cylindrical
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
     (hA : IntegrableOn (fun z ↦ ω.val (u z)
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
       thricePuncturedSphereReal)
@@ -463,7 +463,7 @@ theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap_of_cylindrical
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) := by
   have hcut := setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical hω
-    hK hKH hH hHs hu hfloer hE hA hR hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per
+    hK hKH hH hHs hu hfloer hA hR hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per
     hBW hL hnd hγ₀ hγ₁ hγ ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hC hJ (empty_subset _)
   rw [Measure.restrict_empty, integral_zero_measure] at hcut
   linarith

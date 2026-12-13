@@ -168,7 +168,8 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd
   have hR₁ {r : ℝ} (hr : max R₁ (R + 2) ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
   -- The limit loops of `w_R` are those of `u` on the input end and `y` on the output end.
   refine ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁
-    (x := update x inf y) (fun q hq ↦ ?_) hJe (R₁ := max R₁ (R + 2))
+    (x := update x inf y) (Puncture.forall_ne_zero_of_one_of_inf (by simpa using hxc)
+      (by simpa using hy)) hJe (R₁ := max R₁ (R + 2))
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
     (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz))) hFw hFw_inf
@@ -176,36 +177,10 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd
       (by decide) _ hδ hR)
     (tendstoUniformlyOn_sliceDefect_preglueAffineEnd_positiveEndChart_inf_add hxp hvp _ hδv
       (by linarith))
-  · match q with
-    | zero => exact absurd rfl hq
-    | one => rwa [update_of_ne (by decide : Puncture.one ≠ inf)]
-    | inf => rwa [update_self]
   · rw [update_of_ne (by decide : Puncture.one ≠ inf)]
     exact tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_of_ne_inf hc₀ hc₁ (by decide) hux hR
   · rw [update_self]
     exact tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_inf_add hxp hvp hvy (by linarith)
-
-omit [FiniteDimensional ℝ V] in
-/-- The end structures of the capped surface are values of `J` there, so they are compatible
-with `ω` when `J` is. -/
-private theorem compatible_capped_endStructure (ω : SymplecticForm V) {c : ℝ} (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
-    (hJc : ∀ z ∈ cappedDomain, ∀ y, ω.Compatible (J z y))
-    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
-    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
-    (q : Puncture) (hq : q ≠ zero) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
-  match q with
-  | zero => exact absurd rfl hq
-  | one =>
-    have h := hJc _ (thricePuncturedSphereReal_subset_cappedDomain
-      (positiveEndChart_mem_thricePuncturedSphereReal (q := one) (z := (max R₁ 1, t))
-        (zero_lt_one.trans_le (le_max_right R₁ 1)))) y
-    rwa [hJeq (max R₁ 1, t) (le_max_left _ _)] at h
-  | inf =>
-    have h := hJc _ (mem_cappedDomain.2 (equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one
-      (ζ := (max R₁ 1, t)) hc₀ hc₁ (zero_lt_one.trans_le (le_max_right R₁ 1)))) y
-    rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
 
 /-- **The linearized operator along the capped input-exchange family pre-glued at its output end
 has closed range.** Under the hypotheses of
@@ -287,15 +262,11 @@ theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_
     · simpa only [update_of_ne hqi] using hx q hq
   have hnd' : ∀ q (hq : q ≠ zero), IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q hq) 0 1)
-      (update x inf y q 0) := by
-    intro q hq
-    match q with
-    | zero => exact absurd rfl hq
-    | one => rwa [update_of_ne (by decide : Puncture.one ≠ inf)]
-    | inf => rwa [update_self]
+      (update x inf y q 0) :=
+    Puncture.forall_ne_zero_of_one_of_inf (by simpa using hnd) (by simpa using hndy)
   refine ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
     hc₁ hX hx' hnd' hJe
-    (fun q hq t ↦ ω.compatible_capped_endStructure hc₀ hc₁ hJc hJeq hJeq_inf q hq t _)
+    (fun q hq t ↦ ω.compatible_of_forall_compatible_cappedDomain hc₀ hc₁ hJc hJeq hJeq_inf q hq t _)
     (R₁ := max R₁ (R + 2))
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
@@ -485,17 +456,14 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd
   have hR₁ {r : ℝ} (hr : max R₁ (R + 2) ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
   -- The limit loops of `w_R` are `y` on the input end and those of `u` on the output end.
   refine ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁
-    (x := update x one y) (fun q hq ↦ ?_) hJe (R₁ := max R₁ (R + 2))
+    (x := update x one y) (Puncture.forall_ne_zero_of_one_of_inf (by simpa using hy)
+      (by simpa using hxc)) hJe (R₁ := max R₁ (R + 2))
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
     (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz))) hFw hFw_inf
     ?_ ?_ (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_self hxp hvp _ hδv
       (by linarith))
     (tendstoUniformlyOn_sliceDefect_preglueEnd_one_positiveEndChart_inf_add hc₀ hc₁ hR _ hδ_inf)
-  · match q with
-    | zero => exact absurd rfl hq
-    | one => rwa [update_self]
-    | inf => rwa [update_of_ne (by decide : Puncture.inf ≠ one)]
   · rw [update_self]
     exact tendstoUniformlyOn_preglueEnd_positiveEndChart_self hxp hvp hvy (by linarith)
   · rw [update_of_ne (by decide : Puncture.inf ≠ one)]
@@ -583,15 +551,11 @@ theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_
     · simpa only [update_of_ne hq1] using hx q hq
   have hnd' : ∀ q (hq : q ≠ zero), IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q hq) 0 1)
-      (update x one y q 0) := by
-    intro q hq
-    match q with
-    | zero => exact absurd rfl hq
-    | one => rwa [update_self]
-    | inf => rwa [update_of_ne (by decide : Puncture.inf ≠ one)]
+      (update x one y q 0) :=
+    Puncture.forall_ne_zero_of_one_of_inf (by simpa using hndy) (by simpa using hnd)
   refine ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
     hc₁ hX hx' hnd' hJe
-    (fun q hq t ↦ ω.compatible_capped_endStructure hc₀ hc₁ hJc hJeq hJeq_inf q hq t _)
+    (fun q hq t ↦ ω.compatible_of_forall_compatible_cappedDomain hc₀ hc₁ hJc hJeq hJeq_inf q hq t _)
     (R₁ := max R₁ (R + 2))
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)

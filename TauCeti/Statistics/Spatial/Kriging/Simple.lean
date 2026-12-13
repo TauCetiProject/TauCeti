@@ -45,7 +45,10 @@ vector of means.
   predictor exists, and any two agree almost surely, for every covariance matrix;
   `TauCeti.exists_isBestAffinePredictor_of_memLp` gives existence for general `Y` and `ψ`.
 * `TauCeti.isBestAffinePredictor_bestAffineWeights`, `TauCeti.integral_predictionError`: the
-  chosen predictor is best, and its error has mean zero.
+  chosen predictor is best, and its error has mean zero; under `P` its error has mean square at
+  most that of the predictor chosen under any other law (`TauCeti.integral_predictionError_sq_le`).
+* `TauCeti.exists_predictionError_eq_add_sum`: for centred variables the error of the chosen
+  predictor is a combination `ψ + ∑ cᵢ Yᵢ`.
 * `TauCeti.IsBestAffinePredictor.integral_mul_eq_zero`,
   `TauCeti.integral_predictionError_mul`: the normal equations, the error of a best affine
   predictor is orthogonal to every affine combination of the observations; for centred variables
@@ -194,6 +197,29 @@ theorem affineMSE_eq (hZ : IsSecondOrderField Z P) (c : ℝ) (w : ι → ℝ) :
   simp only [Pi.pow_apply] at hmom
   rw [hmean] at hmom
   linarith
+
+omit [IsProbabilityMeasure P] in
+/-- **The mean squared error of a centred field**: for a centred second-order
+field `ε` under a finite measure, `E(ε(x₀) − wᵀε)² = k₀ − 2wᵀ𝐤 + wᵀ𝐊w`. -/
+theorem affineMSE_zero_eq_of_integral_eq_zero [IsFiniteMeasure P] {ε : T → Ω → ℝ}
+    (hε : IsSecondOrderField ε P) (hc : ∀ t, P[ε t] = 0) (w : ι → ℝ) :
+    affineMSE P (fun i ↦ ε (x i)) (ε x₀) 0 w =
+      Var[ε x₀; P] - 2 * (w ⬝ᵥ crossCov P ε x x₀) + w ⬝ᵥ obsCov P ε x *ᵥ w := by
+  have hY : ∀ i, MemLp (ε (x i)) 2 P := fun i ↦ hε.memLp (x i)
+  have hS : MemLp (fun ω ↦ ∑ i, w i * ε (x i) ω) 2 P :=
+    memLp_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)
+  have hmean : P[fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω] = 0 := by
+    rw [integral_sub ((hε.memLp x₀).integrable one_le_two) (hS.integrable one_le_two),
+      integral_sum_mul (fun i ↦ (hY i).integrable one_le_two)]
+    simp [hc]
+  rw [affineMSE_def]
+  simp only [sub_zero]
+  rw [← variance_of_integral_eq_zero (X := fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω)
+      ((hε.memLp x₀).sub hS).aemeasurable hmean,
+    variance_fun_sub (hε.memLp x₀) hS,
+    covariance_fun_sum_right (fun i ↦ (hY i).const_mul (w i)) (hε.memLp x₀),
+    ← dotProduct_obsCov_mulVec hε]
+  simp [covariance_const_mul_left, covariance_comm (ε x₀), dotProduct]
 
 /-- **Completing the square**: if `𝐊v = 𝐤`, the mean squared error of `c + wᵀ𝐙` is
 `(m(x₀) − c − wᵀ𝐦)² + (k₀ − vᵀ𝐤) + (w − v)ᵀ𝐊(w − v)`. -/
@@ -366,11 +392,11 @@ theorem predictionError_apply (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω 
   (rfl)
 
 omit [IsProbabilityMeasure P] in
-/-- The second moment of the prediction error is the mean squared error of the chosen
-predictor. -/
-theorem integral_predictionError_sq (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) :
-    ∫ ω, predictionError P Y ψ ω ^ 2 ∂P =
-      affineMSE P Y ψ (bestAffineWeights P Y ψ).1 (bestAffineWeights P Y ψ).2 :=
+/-- Under `P`, the second moment of the prediction error of the predictor chosen under `P'`
+is its mean squared error. -/
+theorem integral_predictionError_sq (P P' : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) :
+    ∫ ω, predictionError P' Y ψ ω ^ 2 ∂P =
+      affineMSE P Y ψ (bestAffineWeights P' Y ψ).1 (bestAffineWeights P' Y ψ).2 :=
   (rfl)
 
 /-- The error of the best affine predictor has mean zero. -/
@@ -431,5 +457,22 @@ theorem predictionError_apply_of_integral_eq_zero {Y : ι → Ω → ℝ} (hY : 
     predictionError P Y ψ ω = ψ ω - ∑ i, (bestAffineWeights P Y ψ).2 i * Y i ω := by
   rw [predictionError_apply, (isBestAffinePredictor_bestAffineWeights hY
     hψ).eq_zero_of_integral_eq_zero hY hψ hcY hcψ, sub_zero]
+
+/-- **Optimality of the chosen predictor**: under `P`, the error of the chosen best affine
+predictor computed under `P` has mean square at most that of the chosen predictor computed under
+any other law `P'`. -/
+theorem integral_predictionError_sq_le {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ}
+    (hψ : MemLp ψ 2 P) (P' : Measure Ω) :
+    ∫ ω, predictionError P Y ψ ω ^ 2 ∂P ≤ ∫ ω, predictionError P' Y ψ ω ^ 2 ∂P := by
+  rw [integral_predictionError_sq, integral_predictionError_sq]
+  exact isBestAffinePredictor_iff_forall_le.1 (isBestAffinePredictor_bestAffineWeights hY hψ) _ _
+
+/-- For a centred predictand and centred observations, the error of the chosen best affine
+predictor is a linear combination `ψ + ∑ cᵢ Yᵢ` of the predictand and the observations. -/
+theorem exists_predictionError_eq_add_sum {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
+    {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (hcY : ∀ i, P[Y i] = 0) (hcψ : P[ψ] = 0) :
+    ∃ c : ι → ℝ, ∀ ω, predictionError P Y ψ ω = ψ ω + ∑ i, c i * Y i ω :=
+  ⟨-(bestAffineWeights P Y ψ).2, fun ω ↦ by
+    simp [predictionError_apply_of_integral_eq_zero hY hψ hcY hcψ, sub_eq_add_neg]⟩
 
 end TauCeti

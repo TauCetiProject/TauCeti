@@ -13,14 +13,14 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 For a measurable set `s : Set α` and a measure `μ : Measure α`, the subtype pullback measure
 `μ.comap ((↑) : s → α)` pushes forward along `(↑) : s → α` to `μ.restrict s`
-(`map_comap_subtype_coe`). Mathlib provides the lower Lebesgue integral, `IntegrableOn`, and
+(`map_comap_subtypeVal`). Mathlib provides the lower Lebesgue integral, `IntegrableOn`, and
 Bochner integral bridges `lintegral_subtype_comap`, `integrableOn_iff_comap_subtypeVal`, and
 `integral_subtype_comap`.
 
 This file completes that bridge in three directions:
 
-1. **`AEStronglyMeasurable`, `eLpNorm` and `MemLp` on `μ.comap (↑)`**: exact subtype counterparts
-   of `μ.restrict s`.
+1. **`AEStronglyMeasurable`, `eLpNorm`, `MemLp` and set integrals on `μ.comap (↑)`**: exact
+   subtype counterparts of `μ.restrict s`.
 2. **Agreement with ambient integrals and norms**: when `f =ᵐ[μ.restrict sᶜ] 0`, strong
    measurability, `lintegral`, `eLpNorm`, `MemLp`, `Integrable`, and the Bochner integral against
    `μ` on `α` agree with those of `x : s ↦ f x` against `μ.comap (↑)` on `s`.
@@ -33,6 +33,8 @@ This file completes that bridge in three directions:
 * `MeasureTheory.aestronglyMeasurable_restrict_iff_comap_subtypeVal`,
   `MeasureTheory.eLpNorm_comp_subtypeVal`, `MeasureTheory.memLp_restrict_iff_comap_subtypeVal`:
   restriction-to-subtype equivalences.
+* `MeasureTheory.setIntegral_subtype`: the Bochner integral over a set of the subtype is the
+  integral over its image.
 * `MeasureTheory.aestronglyMeasurable_iff_comap_subtypeVal_of_ae_eq_zero`,
   `MeasureTheory.lintegral_eq_subtype_comap_of_ae_eq_zero`,
   `MeasureTheory.eLpNorm_eq_comap_subtypeVal_of_ae_eq_zero`,
@@ -91,6 +93,17 @@ theorem memLp_restrict_iff_comap_subtypeVal {ε : Type*} [TopologicalSpace ε] [
   rw [← map_comap_subtypeVal hs,
     (MeasurableEmbedding.subtypeVal hs).memLp_map_measure_iff]
   rfl
+
+/-- The Bochner integral over a set `t` of the subtype `s` against `μ.comap (↑)` is the integral
+over its image against `μ`. This is the Bochner counterpart of Mathlib's `setLIntegral_subtype`. -/
+theorem setIntegral_subtype {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hs : MeasurableSet s) (t : Set s) (f : α → E) :
+    ∫ x in t, f x ∂(μ.comap ((↑) : s → α)) = ∫ x in (↑) '' t, f x ∂μ := by
+  have h := (MeasurableEmbedding.subtypeVal hs).setIntegral_map (μ := μ.comap ((↑) : s → α)) f
+    ((↑) '' t)
+  rw [map_comap_subtypeVal hs, Measure.restrict_restrict_of_subset (Subtype.coe_image_subset s t),
+    Set.preimage_image_eq t Subtype.val_injective] at h
+  exact h.symm
 
 end RestrictBridge
 

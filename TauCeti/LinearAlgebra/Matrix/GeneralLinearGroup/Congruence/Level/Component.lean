@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- `TauCeti.GL2K0`, the congruence level of `GL₂(A)` compared with the principal component; it also
--- brings `TauCeti.diagGL` and the action of `GL₂(K)` on the submodules of `K²`.
+-- brings `Matrix.GeneralLinearGroup.diagonal` and the action of `GL₂(K)` on the submodules of `K²`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 -- Fractional ideals and their inverses give the entry conditions.
 public import Mathlib.RingTheory.FractionalIdeal.Inverse
@@ -121,10 +121,11 @@ theorem fg_lattice {𝔞 : FractionalIdeal A⁰ K} (h𝔞 : (𝔞 : Submodule A 
 variable [IsLocalization A⁰ K] in
 /-- **Diagonal transport of column submodules**: `diag(1, x)` carries `A ⊕ 𝔞` onto `A ⊕ x𝔞`. -/
 theorem diagGL_smul_lattice (x : Kˣ) (𝔞 : FractionalIdeal A⁰ K) :
-    diagGL ![1, x] • lattice 𝔞 = lattice (spanSingleton A⁰ (x : K) * 𝔞) := by
+    GeneralLinearGroup.diagonal ![1, x] • lattice 𝔞 = lattice (spanSingleton A⁰ (x : K) * 𝔞) := by
   ext v
   refine Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans ?_
-  rw [← map_inv, Units.smul_def, Matrix.smul_eq_mulVec, diagGL_coe, mem_lattice, mem_lattice,
+  rw [← map_inv, Units.smul_def, Matrix.smul_eq_mulVec, GeneralLinearGroup.coe_diagonal_apply,
+      mem_lattice, mem_lattice,
     mem_singleton_mul]
   simp only [Matrix.mulVec_diagonal, Pi.inv_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     inv_one, Units.val_one, one_mul]
@@ -276,7 +277,7 @@ by `x`, and so carries `Γ₀(𝔫, 𝔞)` into `Γ₀(𝔫, x𝔞)`. It is a `s
 membership into entry conditions. -/
 @[simp high]
 theorem diagGL_mul_mul_inv_mem_iff (x : Kˣ) {γ : GL (Fin 2) K} :
-    diagGL ![1, x] * γ * (diagGL ![1, x])⁻¹ ∈
+    GeneralLinearGroup.diagonal ![1, x] * γ * (GeneralLinearGroup.diagonal ![1, x])⁻¹ ∈
         Gamma0Component 𝔫 (spanSingleton A⁰ (x : K) * 𝔞) ↔
       γ ∈ Gamma0Component 𝔫 𝔞 := by
   have hx : (x : K) ≠ 0 := x.ne_zero
@@ -305,7 +306,7 @@ theorem diagGL_mul_mul_inv_mem_iff (x : Kˣ) {γ : GL (Fin 2) K} :
 `Γ₀(𝔫, x𝔞)`. In particular the conjugacy class of `Γ₀(𝔫, 𝔞)` in `GL₂(K)` depends only on the
 class of `𝔞` modulo principal fractional ideals. -/
 theorem map_conj_diagGL (x : Kˣ) :
-    (Gamma0Component 𝔫 𝔞).map (MulAut.conj (diagGL ![1, x])).toMonoidHom =
+    (Gamma0Component 𝔫 𝔞).map (MulAut.conj (GeneralLinearGroup.diagonal ![1, x])).toMonoidHom =
       Gamma0Component 𝔫 (spanSingleton A⁰ (x : K) * 𝔞) := by
   ext γ
   rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← diagGL_mul_mul_inv_mem_iff 𝔫 x]

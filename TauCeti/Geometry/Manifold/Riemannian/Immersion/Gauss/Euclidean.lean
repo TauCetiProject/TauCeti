@@ -69,7 +69,8 @@ private theorem inner_connection_const {f : E → F} {x : E} (hf : ContDiffAt �
       inner ℝ (fderiv ℝ (fun y ↦ fderiv ℝ f y v) x u) (fderiv ℝ f x w) := by
     have hconn :=
       (isLeviCivitaConnection_leviCivitaConnection (I := J)).inner_apply_eq_inner_mvfderiv
-        hf.contMDiffAt hg ((contMDiff_constVectorField (n := ∞) u).mdifferentiable (by simp) x)
+        hf.contMDiffAt (Filter.Eventually.of_forall hg)
+        ((contMDiff_constVectorField (n := ∞) u).mdifferentiable (by simp) x)
         ((contMDiff_constVectorField (n := ∞) v).mdifferentiable (by simp) x) (C w x)
     simp_rw [TauCeti.mvfderiv_eq_fderiv_apply] at hconn
     simpa only [G, constVectorField_apply, NormedSpace.fromTangentSpace_symm_apply] using hconn

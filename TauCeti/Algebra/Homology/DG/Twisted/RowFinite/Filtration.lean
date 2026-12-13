@@ -232,27 +232,8 @@ theorem decompose_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
     (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) (n : ℤ) :
     (DirectSum.decompose (rowFiniteTotalGrading ℳ ind) f n : P →₀ M) ∈
       rowFiniteIndexFiltration (R := R) ind p := by
-  -- Restricting to the generators of index at most `p` preserves total degrees, fixes `f` and
-  -- lands in the stage `p`; so it fixes the components of `f` too.
-  let r := (Finsupp.supported M R {x | ind x ≤ p}).subtype ∘ₗ
-    Finsupp.restrictDom M R {x | ind x ≤ p}
-  have hr : LinearMap.IsHomogeneous r (rowFiniteTotalGrading ℳ ind)
-      (rowFiniteTotalGrading ℳ ind) 0 :=
-    LinearMap.isHomogeneous_def.mpr fun _ g hg ↦ by
-      rw [add_zero, mem_rowFiniteTotalGrading_iff]
-      intro x
-      simp only [r, LinearMap.comp_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
-        Finsupp.filter_apply]
-      split_ifs
-      · exact (mem_rowFiniteTotalGrading_iff ℳ ind).1 hg x
-      · exact zero_mem _
   rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
-  have hrf : r f = f := congrArg Subtype.val
-    (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := M) (R := R) _) ⟨f, hf⟩)
-  have key := hr.map_decompose n f
-  rw [add_zero, hrf] at key
-  rw [← key]
-  exact (Finsupp.restrictDom M R {x | ind x ≤ p} _).property
+  exact isHomogeneous_supported ℳ ind _ n hf
 
 end HomogeneousStage
 

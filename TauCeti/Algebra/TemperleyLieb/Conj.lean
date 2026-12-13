@@ -305,8 +305,10 @@ at `δ'`. -/
 theorem map_traceRadical_conjEquivOfStarEq (n : ℕ) :
     Ideal.map (conjEquivOfStarEq h n : TemperleyLieb R δ n →+* TemperleyLieb R δ' n)
       (htr.traceRadical n) = htr'.traceRadical n := by
-  rw [← htr.comap_traceRadical_conjEquivOfStarEq htr' h n, Ideal.map_coe, Ideal.comap_coe,
-    Ideal.map_comap_of_surjective _ (conjEquivOfStarEq h n).surjective]
+  rw [← htr.comap_traceRadical_conjEquivOfStarEq htr' h n,
+    Ideal.map_comap_of_surjective
+      (conjEquivOfStarEq h n : TemperleyLieb R δ n →+* TemperleyLieb R δ' n)
+      (conjEquivOfStarEq h n).surjective]
 
 /-- The ring isomorphism between the trace-radical quotients at `δ` and `δ' = star δ` induced by
 coefficient conjugation. -/

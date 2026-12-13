@@ -31,6 +31,9 @@ finitely generated algebra.
 
 * `TauCeti.totalDegree_X_le`: `(X i).totalDegree ≤ 1`, over any commutative semiring.
 * `MvPolynomial.degreeOf_map_le`: `degreeOf i (P.map f) ≤ degreeOf i P`.
+* `MvPolynomial.degreeOf_sum_C_mul_X_le` and `MvPolynomial.degreeOf_sum_C_mul_X_eq_zero`: a linear
+  form `∑ k ∈ s, c k X (f k)` has degree at most `1` in every variable, and degree `0` in every
+  variable outside the `f k`.
 * `MvPolynomial.exists_totalDegree_le_one_aeval_eq_of_mem_span`: every
   `t ∈ Submodule.span R (Set.range x)` is `aeval x P` for some `P` with `P.totalDegree ≤ 1`.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
@@ -119,5 +122,21 @@ theorem totalDegree_det_le {R σ ι : Type*} [CommRing R] [Fintype ι] [Decidabl
   refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
   calc ∑ i, (M (τ i) i).totalDegree ≤ ∑ _i : ι, d := Finset.sum_le_sum fun i _ ↦ h _ _
     _ = Fintype.card ι * d := by simp
+
+/-- A linear form `∑ k ∈ s, c k X (f k)` has degree at most one in every variable. -/
+theorem degreeOf_sum_C_mul_X_le {σ R κ : Type*} [CommSemiring R] (s : Finset κ) (c : κ → R)
+    (f : κ → σ) (i : σ) : degreeOf i (∑ k ∈ s, C (c k) * X (f k)) ≤ 1 := by
+  classical
+  refine (degreeOf_sum_le i s _).trans (Finset.sup_le fun k _ ↦ ?_)
+  exact (degreeOf_C_mul_le _ i _).trans
+    ((degreeOf_le_totalDegree _ i).trans (TauCeti.totalDegree_X_le _))
+
+/-- A linear form `∑ k ∈ s, c k X (f k)` has degree zero in a variable outside the `f k`. -/
+theorem degreeOf_sum_C_mul_X_eq_zero {σ R κ : Type*} [CommSemiring R] (s : Finset κ)
+    (c : κ → R) {f : κ → σ} {i : σ} (h : ∀ k, f k ≠ i) :
+    degreeOf i (∑ k ∈ s, C (c k) * X (f k)) = 0 := by
+  classical
+  refine Nat.le_zero.1 ((degreeOf_sum_le i s _).trans (Finset.sup_le fun k _ ↦ ?_))
+  exact (degreeOf_C_mul_le _ i _).trans (degreeOf_X_of_ne (h k).symm).le
 
 end MvPolynomial

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.SquareZero.Quotient
 public import TauCeti.LinearAlgebra.LinearMap.Range
+public import TauCeti.LinearAlgebra.Graded.Prod
+public import TauCeti.LinearAlgebra.Graded.Shift
 import TauCeti.Algebra.CharP.Two
 
 /-!
@@ -33,6 +35,11 @@ projection is a chain map (`LinearMap.fst_comp_mappingCone`), so does exactness 
 `H(M)` (`LinearMap.exact_homologyMap_inr_homologyMap_fst`,
 `LinearMap.exact_homologyMap_fst_homologyMap`). Over other rings the projection anticommutes with
 the differentials.
+
+For gradings `𝒜` of `M` and `ℬ` of `N`, if `d` and `e` have degree `q` and `f` has degree zero,
+then the cone has degree `q` for the grading of `M × N` by the product of the shift of `𝒜` by `q`
+and `ℬ` (`LinearMap.IsHomogeneous.mappingCone`): an element `m` of degree `p` of `M` sits in degree
+`p - q` of the cone.
 
 These constructions use the square-zero mapping cone `LinearMap.mappingCone`.
 They apply to differential modules without requiring a grading or a splitting of
@@ -442,5 +449,30 @@ theorem exact_homologyMap_fst_homologyMap [CharP S 2] :
     abel
 
 end ExactTriangle
+
+section Grading
+
+open TauCeti
+
+variable {S M N ι : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommMonoid N]
+  [Module S N] [AddZeroClass ι] {d : M →ₗ[S] M} {e : N →ₗ[S] N} {f : M →ₗ[S] N}
+  {𝒜 : ι → Submodule S M} {ℬ : ι → Submodule S N} {q : ι}
+
+/-- **The grading of a mapping cone.** If `d` and `e` have degree `q` and `f` has degree zero,
+the mapping cone `(m, n) ↦ (-d m, f m + e n)` has degree `q` for the grading of `M × N` by the
+product of the shift of `𝒜` by `q` and `ℬ`, in which an element of degree `p` of `M` has degree
+`p - q`. -/
+theorem IsHomogeneous.mappingCone (hd : IsHomogeneous d 𝒜 𝒜 q) (he : IsHomogeneous e ℬ ℬ q)
+    (hf : IsHomogeneous f 𝒜 ℬ 0) :
+    IsHomogeneous (mappingCone d e f) (Graded.prod (Graded.shift 𝒜 q) ℬ)
+      (Graded.prod (Graded.shift 𝒜 q) ℬ) q := by
+  rw [isHomogeneous_def]
+  intro p x hx
+  rw [Graded.mem_prod, Graded.shift_apply] at hx
+  rw [mappingCone_apply, Graded.mem_prod, Graded.shift_apply]
+  refine ⟨neg_mem (hd.map_mem hx.1), add_mem ?_ (he.map_mem hx.2)⟩
+  simpa using hf.map_mem hx.1
+
+end Grading
 
 end LinearMap
