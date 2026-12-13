@@ -167,4 +167,130 @@ theorem isWeightedHomogeneous_transverseNormSq (η : EuclideanSpace ℂ ι) :
   simpa using (isWeightedHomogeneous_complexLinearForm η).mul
     (isWeightedHomogeneous_conjLinearForm η)
 
+/-- The complex Laplacian annihilates `complexLinearForm η`. -/
+@[simp] theorem complexLaplacian_complexLinearForm (η : EuclideanSpace ℂ ι) :
+    complexLaplacian (complexLinearForm η) = 0 :=
+  (isWeightedHomogeneous_complexLinearForm η).complexLaplacian_eq_zero_right
+
+/-- Every power of `complexLinearForm η` is harmonic. -/
+@[simp] theorem complexLaplacian_complexLinearForm_pow (η : EuclideanSpace ℂ ι) (k : ℕ) :
+    complexLaplacian (complexLinearForm η ^ k) = 0 := by
+  simp [complexLaplacian_apply]
+
+/-- The complex Laplacian annihilates `conjLinearForm η`. -/
+@[simp] theorem complexLaplacian_conjLinearForm (η : EuclideanSpace ℂ ι) :
+    complexLaplacian (conjLinearForm η) = 0 :=
+  (isWeightedHomogeneous_conjLinearForm η).complexLaplacian_eq_zero_left
+
+/-- Every power of `conjLinearForm η` is harmonic. -/
+@[simp] theorem complexLaplacian_conjLinearForm_pow (η : EuclideanSpace ℂ ι) (k : ℕ) :
+    complexLaplacian (conjLinearForm η ^ k) = 0 := by
+  simp [complexLaplacian_apply]
+
+/-- `∑ⱼ conj ηⱼ ηⱼ = ‖η‖² = 1` for a unit vector `η`. -/
+private theorem sum_conj_mul_self {η : EuclideanSpace ℂ ι} (hη : ‖η‖ = 1) :
+    ∑ j, conj (η j) * η j = 1 := by
+  have := inner_self_eq_norm_sq_to_K (𝕜 := ℂ) η
+  simp only [hη, PiLp.inner_apply, RCLike.inner_apply'] at this
+  exact this.trans (by norm_num)
+
+section Unit
+
+variable {η : EuclideanSpace ℂ ι} (hη : ‖η‖ = 1)
+include hη
+
+private theorem sum_C_conj_mul_C : ∑ j, C (conj (η j)) * C (η j) =
+    (1 : MvPolynomial (ι ⊕ ι) ℂ) := by
+  simp_rw [← C_mul, ← map_sum, sum_conj_mul_self hη, C_1]
+
+/-- Multiplying `f` by `C (conj ηⱼ) C ηⱼ` and summing over `j` gives `f`, since `‖η‖ = 1`. -/
+private theorem sum_mul_C_conj_mul_C (f : MvPolynomial (ι ⊕ ι) ℂ) :
+    ∑ j, f * (C (conj (η j)) * C (η j)) = f := by
+  rw [← Finset.mul_sum, sum_C_conj_mul_C hη, mul_one]
+
+/-- For a unit axis, the complex Laplacian of `s` is the transverse dimension. -/
+theorem complexLaplacian_transverseNormSq :
+    complexLaplacian (transverseNormSq η) =
+      (Fintype.card ι : MvPolynomial (ι ⊕ ι) ℂ) - 1 := by
+  rw [transverseNormSq_def, map_sub, complexLaplacian_mul, complexLaplacian_complexNormSq]
+  simp [complexGradientPairing_def, sum_C_conj_mul_C hη]
+
+/-- For a unit axis, the gradient pairing of `s` with itself is `2s`. -/
+theorem complexGradientPairing_transverseNormSq_self :
+    complexGradientPairing (transverseNormSq η) (transverseNormSq η) = 2 * transverseNormSq η := by
+  have h1 : ∑ j, X (Sum.inr j) * X (Sum.inl j) = complexNormSq ι ℂ := by
+    rw [complexNormSq_def]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  have h2 : ∑ j, X (Sum.inr j) * (complexLinearForm η * C (η j)) =
+      complexLinearForm η * conjLinearForm η := by
+    rw [conjLinearForm_def, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  have h3 : ∑ j, C (conj (η j)) * conjLinearForm η * X (Sum.inl j) =
+      complexLinearForm η * conjLinearForm η := by
+    rw [complexLinearForm_def, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  have h4 : ∑ j, C (conj (η j)) * conjLinearForm η * (complexLinearForm η * C (η j)) =
+      complexLinearForm η * conjLinearForm η :=
+    (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
+  calc complexGradientPairing (transverseNormSq η) (transverseNormSq η) =
+      2 * (∑ j, X (Sum.inr j) * X (Sum.inl j) -
+        ∑ j, X (Sum.inr j) * (complexLinearForm η * C (η j)) -
+        ∑ j, C (conj (η j)) * conjLinearForm η * X (Sum.inl j) +
+        ∑ j, C (conj (η j)) * conjLinearForm η * (complexLinearForm η * C (η j))) := by
+        simp only [complexGradientPairing_def, pderiv_inl_transverseNormSq,
+          pderiv_inr_transverseNormSq, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
+          Finset.mul_sum]
+        exact Finset.sum_congr rfl fun j _ ↦ by ring
+    _ = 2 * transverseNormSq η := by rw [h1, h2, h3, h4, transverseNormSq_def]; ring
+
+/-- For a unit axis, the gradient pairing of `s` with `w` vanishes. -/
+theorem complexGradientPairing_transverseNormSq_complexLinearForm :
+    complexGradientPairing (transverseNormSq η) (complexLinearForm η) = 0 := by
+  have hA : ∑ j, X (Sum.inl j) * C (conj (η j)) = complexLinearForm η := by
+    rw [complexLinearForm_def]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  have hB : ∑ j, complexLinearForm η * C (η j) * C (conj (η j)) = complexLinearForm η :=
+    (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
+  simp only [complexGradientPairing_def, pderiv_inl_transverseNormSq, pderiv_inr_transverseNormSq,
+    pderiv_inl_complexLinearForm, pderiv_inr_complexLinearForm, mul_zero, zero_add, sub_mul,
+    Finset.sum_sub_distrib, hA, hB, sub_self]
+
+/-- For a unit axis, the gradient pairing of `s` with `v` vanishes. -/
+theorem complexGradientPairing_transverseNormSq_conjLinearForm :
+    complexGradientPairing (transverseNormSq η) (conjLinearForm η) = 0 := by
+  have hA : ∑ j, X (Sum.inr j) * C (η j) = conjLinearForm η := by
+    rw [conjLinearForm_def]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  have hB : ∑ j, C (conj (η j)) * conjLinearForm η * C (η j) = conjLinearForm η :=
+    (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
+  simp only [complexGradientPairing_def, pderiv_inl_transverseNormSq, pderiv_inr_transverseNormSq,
+    pderiv_inl_conjLinearForm, pderiv_inr_conjLinearForm, mul_zero, add_zero, sub_mul,
+    Finset.sum_sub_distrib, hA, hB, sub_self]
+
+/-- For a unit axis, the gradient pairing of `w^b` and `v^c` is `bc w^(b-1) v^(c-1)`. -/
+theorem complexGradientPairing_complexLinearForm_pow_conjLinearForm_pow (b c : ℕ) :
+    complexGradientPairing (complexLinearForm η ^ b) (conjLinearForm η ^ c) =
+      (b * c : MvPolynomial (ι ⊕ ι) ℂ) * complexLinearForm η ^ (b - 1) *
+        conjLinearForm η ^ (c - 1) := by
+  simp only [complexGradientPairing_def, pderiv_pow, pderiv_inl_complexLinearForm,
+    pderiv_inr_complexLinearForm, pderiv_inl_conjLinearForm, pderiv_inr_conjLinearForm, mul_zero,
+    add_zero]
+  exact (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
+
+/-- For a unit axis in dimension `n`, `L(s^(k+1)) = (k+1)(k+n-1)s^k`. -/
+theorem complexLaplacian_transverseNormSq_pow_succ (k : ℕ) :
+    complexLaplacian (transverseNormSq η ^ (k + 1)) =
+      ((k + 1) * (k + Fintype.card ι - 1) : MvPolynomial (ι ⊕ ι) ℂ) *
+        transverseNormSq η ^ k := by
+  induction k with
+  | zero => simp [complexLaplacian_transverseNormSq hη]
+  | succ k ih =>
+    rw [pow_succ', complexLaplacian_mul, ih, complexLaplacian_transverseNormSq hη,
+      complexGradientPairing_pow_right,
+      complexGradientPairing_transverseNormSq_self hη, Nat.add_sub_cancel]
+    push_cast
+    ring
+
+end Unit
+
 end TauCeti
