@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 public import TauCeti.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Restrict
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Descent
@@ -144,28 +143,31 @@ instance smoothOfRelativeDimension_smoothLocus_ι_comp {n : ℕ} {X Y : Scheme.{
   (TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension
     _).mpr ⟨inferInstance, inferInstance⟩
 
+/-- Smooth relative dimensions on two open neighbourhoods of the same point agree. -/
+theorem relativeDimension_eq_of_mem {X S : Scheme.{u}} (f : X ⟶ S)
+    {n₁ n₂ : ℕ} {U V : X.Opens} (hU : SmoothOfRelativeDimension n₁ (U.ι ≫ f))
+    (hV : SmoothOfRelativeDimension n₂ (V.ι ≫ f)) {x : X} (hxU : x ∈ U) (hxV : x ∈ V) :
+    n₁ = n₂ := by
+  have : Nonempty (U ⊓ V : X.Opens) := ⟨⟨x, hxU, hxV⟩⟩
+  have : SmoothOfRelativeDimension n₁ ((U ⊓ V : X.Opens).ι ≫ f) :=
+    IsZariskiLocalAtSource.ι_comp_of_le hU inf_le_left
+  have : SmoothOfRelativeDimension n₂ ((U ⊓ V : X.Opens).ι ≫ f) :=
+    IsZariskiLocalAtSource.ι_comp_of_le hV inf_le_right
+  exact TauCeti.AlgebraicGeometry.PureRelativeDimension.unique ((U ⊓ V : X.Opens).ι ≫ f)
+
 /-- Smooth relative dimensions on neighbourhoods of a point and its image along an étale
 morphism agree. -/
-theorem smoothOfRelativeDimension_eq_of_etale {Y X S : Scheme.{u}} {n₁ n₂ : ℕ}
+theorem relativeDimension_eq_of_etale {Y X S : Scheme.{u}} {n₁ n₂ : ℕ}
     (u : Y ⟶ X) (g : X ⟶ S) [Etale u] {U₁ : X.Opens} {W₂ : Y.Opens}
     (hn₁ : SmoothOfRelativeDimension n₁ (U₁.ι ≫ g))
     (hn₂ : SmoothOfRelativeDimension n₂ (W₂.ι ≫ u ≫ g)) {z : Y} (hzW : z ∈ W₂)
     (hzU : u z ∈ U₁) : n₁ = n₂ := by
-  let W := W₂ ⊓ u ⁻¹ᵁ U₁
-  have : Nonempty W := ⟨⟨z, hzW, hzU⟩⟩
-  have hnW2 : SmoothOfRelativeDimension n₂ (W.ι ≫ u ≫ g) :=
-    (u ≫ g).smoothOfRelativeDimension_ι_comp_of_le inf_le_left hn₂
-  have hcomp : u.resLE U₁ W inf_le_right ≫ U₁.ι ≫ g = W.ι ≫ u ≫ g := by
-    simp [Scheme.Hom.resLE_comp_ι_assoc]
-  have : SmoothOfRelativeDimension 0 (u.resLE U₁ W inf_le_right) :=
-    u.smoothOfRelativeDimension_resLE_of_ι_comp U₁ W inf_le_right
-      (IsZariskiLocalAtSource.comp (inferInstanceAs (SmoothOfRelativeDimension 0 u)) W.ι)
-  have h0 : SmoothOfRelativeDimension (0 + n₁) (u.resLE U₁ W inf_le_right ≫ U₁.ι ≫ g) :=
-    inferInstance
-  have hnW1 : SmoothOfRelativeDimension n₁ (W.ι ≫ u ≫ g) := by
-    rw [← hcomp, ← zero_add n₁]
-    exact h0
-  exact TauCeti.AlgebraicGeometry.PureRelativeDimension.unique (W.ι ≫ u ≫ g)
+  have : SmoothOfRelativeDimension 0 (u ∣_ U₁) := IsZariskiLocalAtTarget.restrict
+    (inferInstanceAs (SmoothOfRelativeDimension 0 u)) U₁
+  have hn₁' : SmoothOfRelativeDimension n₁ ((u ⁻¹ᵁ U₁).ι ≫ u ≫ g) := by
+    rw [← morphismRestrict_ι_assoc, ← zero_add n₁]
+    infer_instance
+  exact (u ≫ g).relativeDimension_eq_of_mem hn₁' hn₂ (u.mem_preimage.mpr hzU) hzW
 
 end AlgebraicGeometry.Scheme.Hom
 

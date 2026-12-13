@@ -8,14 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
-public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Restrict
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
@@ -33,13 +32,15 @@ crossings divisor* (`AlgebraicGeometry.Scheme.IdealSheafData.IsRelativeStrictNor
 `f` is smooth and `D` is the divisor `∏ D_i` of a global finite relatively transverse family
 `C : X.SNCData`. Matching `IsStrictNormalCrossings`, this requires a single global finite
 decomposition into components (bounding local branch counts by `Fintype.card C.ι`); on
-non-quasi-compact schemes it is strictly stronger than being locally strict normal crossings, and
-local chart equivalences apply to a given finite family `C : X.SNCData`.
+non-quasi-compact schemes it is strictly stronger than being locally strict normal crossings.
+The local chart characterization for a given finite family remains to be formalized.
 
 Relative transversality is stable under smooth morphisms `Y ⟶ X` (replacing `f` by `Y ⟶ S`),
 under arbitrary base change `S' ⟶ S` without flatness hypotheses, and under étale surjections on
 the source. Any finite set of coordinate hyperplanes in finite-dimensional affine space forms a
-model relatively strict normal crossings divisor over any base scheme `S`.
+model relatively strict normal crossings divisor over any base scheme `S`. The hyperplanes
+`coordHyperplane` and the isomorphism `coordStratumIso` identifying their intersections with
+smaller affine spaces come from `TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane`.
 
 Over a regular scheme `S`, relative strict normal crossings implies the absolute notion
 `AlgebraicGeometry.Scheme.IdealSheafData.IsStrictNormalCrossings`. Over a perfect field `k`, the
@@ -47,10 +48,8 @@ two notions coincide on regular schemes locally of finite type over `k`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.AffineSpace.coordHyperplane`,
-  `AlgebraicGeometry.AffineSpace.coordHyperplaneSNCData`: coordinate hyperplanes on affine space
-  over a scheme `S`, with `coordStratumIso` identifying their partial intersections with smaller
-  affine spaces over `S`.
+* `AlgebraicGeometry.AffineSpace.coordHyperplaneSNCData`: the family of hyperplanes indexed by
+  a finite set of coordinates.
 * `AlgebraicGeometry.AffineSpace.isRelativeStrictNormalCrossings_prod_coordHyperplane`: products of
   distinct coordinate hyperplanes are relatively strict normal crossings over `S`.
 * `AlgebraicGeometry.Scheme.SNCData.IsRelativeTransverse` and
@@ -83,6 +82,31 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
+namespace IdealSheafData
+
+variable {X S : Scheme.{u}} (I : X.IdealSheafData) (f : X ⟶ S) (k : ℕ)
+
+/-- The closed subscheme of `I` is smooth over `S` of relative codimension `k` if, near each of
+its points, both the ambient scheme and the closed subscheme are smooth over `S` with relative
+dimensions differing by `k`. -/
+def IsSmoothOfRelativeCodimension : Prop :=
+  Smooth (I.subschemeι ≫ f) ∧
+  ∀ y : I.subscheme, ∃ (U : X.Opens) (n m : ℕ),
+    I.subschemeι y ∈ U ∧ SmoothOfRelativeDimension n (U.ι ≫ f) ∧
+    SmoothOfRelativeDimension m ((I.subschemeι ⁻¹ᵁ U).ι ≫ I.subschemeι ≫ f) ∧ n = m + k
+
+/-- Smooth relative codimension is expressed by smoothness of the closed subscheme over the
+base and the difference of the two relative dimensions near each of its points. -/
+theorem isSmoothOfRelativeCodimension_iff :
+    I.IsSmoothOfRelativeCodimension f k ↔
+      Smooth (I.subschemeι ≫ f) ∧
+      ∀ y : I.subscheme, ∃ (U : X.Opens) (n m : ℕ),
+        I.subschemeι y ∈ U ∧ SmoothOfRelativeDimension n (U.ι ≫ f) ∧
+        SmoothOfRelativeDimension m ((I.subschemeι ⁻¹ᵁ U).ι ≫ I.subschemeι ≫ f) ∧ n = m + k :=
+  Iff.rfl
+
+end IdealSheafData
+
 namespace SNCData
 
 variable {X S : Scheme.{u}} (C : X.SNCData)
@@ -92,27 +116,13 @@ variable {X S : Scheme.{u}} (C : X.SNCData)
 point of `C.stratum J`, `f` and `C.stratum J ⟶ S` are smooth of relative dimensions `n` and `m`
 with `n = m + #J` (so `C.stratum J` is empty where `#J` exceeds the local relative dimension). -/
 def IsRelativeTransverse (f : X ⟶ S) : Prop :=
-  ∀ J : Finset C.ι, J.Nonempty →
-    Smooth ((C.stratum J).subschemeι ≫ f) ∧
-    ∀ y : (C.stratum J).subscheme,
-      ∃ (U : X.Opens) (n m : ℕ),
-        (C.stratum J).subschemeι y ∈ U ∧
-        SmoothOfRelativeDimension n (U.ι ≫ f) ∧
-        SmoothOfRelativeDimension m
-          (((C.stratum J).subschemeι ⁻¹ᵁ U).ι ≫ (C.stratum J).subschemeι ≫ f) ∧
-        n = m + J.card
+  ∀ J : Finset C.ι, J.Nonempty → (C.stratum J).IsSmoothOfRelativeCodimension f J.card
 
+/-- A family is relatively transverse exactly when each nonempty intersection is smooth over the
+base of relative codimension given by the number of intersecting components. -/
 theorem isRelativeTransverse_iff (f : X ⟶ S) :
     C.IsRelativeTransverse f ↔
-      ∀ J : Finset C.ι, J.Nonempty →
-        Smooth ((C.stratum J).subschemeι ≫ f) ∧
-        ∀ y : (C.stratum J).subscheme,
-          ∃ (U : X.Opens) (n m : ℕ),
-            (C.stratum J).subschemeι y ∈ U ∧
-            SmoothOfRelativeDimension n (U.ι ≫ f) ∧
-            SmoothOfRelativeDimension m
-              (((C.stratum J).subschemeι ⁻¹ᵁ U).ι ≫ (C.stratum J).subschemeι ≫ f) ∧
-            n = m + J.card :=
+      ∀ J : Finset C.ι, J.Nonempty → (C.stratum J).IsSmoothOfRelativeCodimension f J.card :=
   Iff.rfl
 
 namespace IsRelativeTransverse
@@ -124,26 +134,11 @@ theorem smooth_stratum (hC : C.IsRelativeTransverse f) {J : Finset C.ι} (hJ : J
     Smooth ((C.stratum J).subschemeι ≫ f) :=
   (hC J hJ).left
 
-private theorem stratum_transverse_of_eq {X S : Scheme.{u}} {f : X ⟶ S}
-    {I₁ I₂ : X.IdealSheafData} (h : I₁ = I₂) {k₁ k₂ : ℕ} (hk : k₁ = k₂)
-    (hI : Smooth (I₁.subschemeι ≫ f) ∧
-      ∀ y : I₁.subscheme, ∃ (U : X.Opens) (n m : ℕ), I₁.subschemeι y ∈ U ∧
-        SmoothOfRelativeDimension n (U.ι ≫ f) ∧
-        SmoothOfRelativeDimension m ((I₁.subschemeι ⁻¹ᵁ U).ι ≫ I₁.subschemeι ≫ f) ∧
-        n = m + k₁) :
-    Smooth (I₂.subschemeι ≫ f) ∧
-      ∀ y : I₂.subscheme, ∃ (U : X.Opens) (n m : ℕ), I₂.subschemeι y ∈ U ∧
-        SmoothOfRelativeDimension n (U.ι ≫ f) ∧
-        SmoothOfRelativeDimension m ((I₂.subschemeι ⁻¹ᵁ U).ι ≫ I₂.subschemeι ≫ f) ∧
-        n = m + k₂ := by
-  subst h hk
-  exact hI
-
 /-- The components of a relatively transverse datum are smooth over the base. -/
 theorem smooth_comp (hC : C.IsRelativeTransverse f) (i : C.ι) :
-    Smooth ((C.comp i).subschemeι ≫ f) :=
-  (stratum_transverse_of_eq (C.stratum_singleton i) rfl
-    (hC {i} (Finset.singleton_nonempty i))).left
+    Smooth ((C.comp i).subschemeι ≫ f) := by
+  rw [← C.stratum_singleton i]
+  exact hC.smooth_stratum (Finset.singleton_nonempty i)
 
 /-- **A repeated component is empty.** If two distinct indices of a relatively transverse datum
 carry the same ideal sheaf, its support is empty. -/
@@ -157,26 +152,13 @@ theorem support_eq_bot_of_comp_eq (hC : C.IsRelativeTransverse f) {i j : C.ι} (
     rwa [IdealSheafData.range_subschemeι, stratum_singleton]
   obtain ⟨y₁, rfl⟩ := hx₁
   obtain ⟨U₁, n₁, m₁, hyU₁, hn₁, hm₁, hdim₁⟩ := (hC {i} (Finset.singleton_nonempty i)).right y₁
-  obtain ⟨U₂, n₂, m₂, hyU₂, hn₂, hm₂, hdim₂⟩ :=
-    (stratum_transverse_of_eq hpair rfl (hC {i, j} (Finset.insert_nonempty i {j}))).right y₁
-  let U := U₁ ⊓ U₂
-  have hyU : (C.stratum {i}).subschemeι y₁ ∈ U := ⟨hyU₁, hyU₂⟩
-  have : Nonempty U := ⟨⟨_, hyU⟩⟩
-  have hn1' : SmoothOfRelativeDimension n₁ (U.ι ≫ f) :=
-    f.smoothOfRelativeDimension_ι_comp_of_le inf_le_left hn₁
-  have hn2' : SmoothOfRelativeDimension n₂ (U.ι ≫ f) :=
-    f.smoothOfRelativeDimension_ι_comp_of_le inf_le_right hn₂
-  have hn : n₁ = n₂ := TauCeti.AlgebraicGeometry.PureRelativeDimension.unique (U.ι ≫ f)
-  let V := (C.stratum {i}).subschemeι ⁻¹ᵁ U
-  have : Nonempty V := ⟨⟨y₁, hyU⟩⟩
-  have hm1' : SmoothOfRelativeDimension m₁ (V.ι ≫ (C.stratum {i}).subschemeι ≫ f) :=
-    ((C.stratum {i}).subschemeι ≫ f).smoothOfRelativeDimension_ι_comp_of_le
-      (Scheme.Hom.preimage_mono _ inf_le_left) hm₁
-  have hm2' : SmoothOfRelativeDimension m₂ (V.ι ≫ (C.stratum {i}).subschemeι ≫ f) :=
-    ((C.stratum {i}).subschemeι ≫ f).smoothOfRelativeDimension_ι_comp_of_le
-      (Scheme.Hom.preimage_mono _ inf_le_right) hm₂
-  have hm : m₁ = m₂ :=
-    TauCeti.AlgebraicGeometry.PureRelativeDimension.unique (V.ι ≫ (C.stratum {i}).subschemeι ≫ f)
+  have h₂ : (C.stratum {i}).IsSmoothOfRelativeCodimension f ({i, j} : Finset C.ι).card :=
+    hpair ▸ hC {i, j} (Finset.insert_nonempty i {j})
+  obtain ⟨U₂, n₂, m₂, hyU₂, hn₂, hm₂, hdim₂⟩ := h₂.right y₁
+  have hn : n₁ = n₂ := f.relativeDimension_eq_of_mem hn₁ hn₂ hyU₁ hyU₂
+  have hm : m₁ = m₂ := ((C.stratum {i}).subschemeι ≫ f).relativeDimension_eq_of_mem hm₁ hm₂
+    ((C.stratum {i}).subschemeι.mem_preimage.mpr hyU₁)
+    ((C.stratum {i}).subschemeι.mem_preimage.mpr hyU₂)
   rw [Finset.card_singleton] at hdim₁
   rw [Finset.card_pair hij] at hdim₂
   omega
@@ -190,10 +172,9 @@ theorem comp_eq_top_of_etale (hC : C.IsRelativeTransverse f) [Etale f] (i : C.ι
     rwa [IdealSheafData.range_subschemeι, stratum_singleton]
   obtain ⟨y, rfl⟩ := hx₁
   obtain ⟨U, n, m, hyU, hn, -, hnm⟩ := (hC {i} (Finset.singleton_nonempty i)).right y
-  have : Nonempty U := ⟨⟨_, hyU⟩⟩
-  have : SmoothOfRelativeDimension 0 (U.ι ≫ f) :=
+  have hz : SmoothOfRelativeDimension 0 ((⊤ : X.Opens).ι ≫ f) :=
     IsZariskiLocalAtSource.comp (inferInstanceAs (SmoothOfRelativeDimension 0 f)) _
-  have hn0 : n = 0 := TauCeti.AlgebraicGeometry.PureRelativeDimension.unique (U.ι ≫ f)
+  have hn0 : n = 0 := f.relativeDimension_eq_of_mem hn hz hyU (by simp)
   rw [Finset.card_singleton] at hnm
   omega
 
@@ -202,9 +183,12 @@ end IsRelativeTransverse
 /-- A subfamily of a relatively transverse datum is relatively transverse. -/
 theorem IsRelativeTransverse.restrict {C : X.SNCData} {f : X ⟶ S}
     (hC : C.IsRelativeTransverse f) (K : Finset C.ι) :
-    (C.restrict K).IsRelativeTransverse f := fun J hJ ↦
-  stratum_transverse_of_eq (C.stratum_restrict K J).symm (Finset.card_map _)
-    (hC (J.map (.subtype (· ∈ K))) hJ.map)
+    (C.restrict K).IsRelativeTransverse f := by
+  intro J hJ
+  have h := hC (J.map (.subtype (· ∈ K))) hJ.map
+  have hc : (J.map (.subtype (· ∈ K))).card = J.card := Finset.card_map _
+  rw [hc] at h
+  rwa [C.stratum_restrict K J]
 
 /-- When `f` is smooth of fixed relative dimension `n`, relative transversality simplifies to every
 nonempty partial intersection `C.stratum J` being smooth over `S`, with every point of
@@ -223,36 +207,32 @@ theorem isRelativeTransverse_iff_of_smoothOfRelativeDimension {C : X.SNCData} {f
             n = m + J.card := by
   refine ⟨fun hC J hJ ↦ ⟨(hC J hJ).left, fun y ↦ ?_⟩, fun hC J hJ ↦ ⟨(hC J hJ).left, fun y ↦ ?_⟩⟩
   · obtain ⟨U, n', m, hyU, hn', hm, hnm⟩ := (hC J hJ).right y
-    have : Nonempty U := ⟨⟨_, hyU⟩⟩
-    have : SmoothOfRelativeDimension n (U.ι ≫ f) := IsZariskiLocalAtSource.comp ‹_› U.ι
-    have hn : n' = n := TauCeti.AlgebraicGeometry.PureRelativeDimension.unique (U.ι ≫ f)
+    have ht : SmoothOfRelativeDimension n ((⊤ : X.Opens).ι ≫ f) :=
+      IsZariskiLocalAtSource.comp ‹_› _
+    have hn : n' = n := f.relativeDimension_eq_of_mem hn' ht hyU (by simp)
     exact ⟨U, m, hyU, hm, hn ▸ hnm⟩
   · obtain ⟨U, m, hyU, hm, hnm⟩ := (hC J hJ).right y
     have : SmoothOfRelativeDimension n (U.ι ≫ f) := IsZariskiLocalAtSource.comp ‹_› U.ι
     exact ⟨U, n, m, hyU, inferInstance, hm, hnm⟩
 
-private theorem exists_smoothOfRelativeDimension_opens {X S : Scheme.{u}}
+private theorem isSmoothOfRelativeCodimension_of_local_dimensions {X S : Scheme.{u}}
     (I : X.IdealSheafData) (f : X ⟶ S) [Smooth f] [Smooth (I.subschemeι ≫ f)] {k : ℕ}
-    (y : I.subscheme)
-    (hdim : ∀ (U₁ : X.Opens) (V₁ : I.subscheme.Opens) (n m : ℕ),
+    (hdim : ∀ (y : I.subscheme) (U₁ : X.Opens) (V₁ : I.subscheme.Opens) (n m : ℕ),
       I.subschemeι y ∈ U₁ → y ∈ V₁ →
       SmoothOfRelativeDimension n (U₁.ι ≫ f) →
       SmoothOfRelativeDimension m (V₁.ι ≫ I.subschemeι ≫ f) → n = m + k) :
-    ∃ (U : X.Opens) (n m : ℕ),
-      I.subschemeι y ∈ U ∧
-      SmoothOfRelativeDimension n (U.ι ≫ f) ∧
-      SmoothOfRelativeDimension m ((I.subschemeι ⁻¹ᵁ U).ι ≫ I.subschemeι ≫ f) ∧
-      n = m + k := by
+    I.IsSmoothOfRelativeCodimension f k := by
+  refine ⟨‹_›, fun y ↦ ?_⟩
   obtain ⟨U₁, n, hyU₁, hn⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth (I.subschemeι y)
   obtain ⟨V₁, m, hyV₁, hm⟩ :=
     (I.subschemeι ≫ f).exists_smoothOfRelativeDimension_ι_comp_of_smooth y
   obtain ⟨U₂s, hU₂o, hU₂pre⟩ := I.subschemeι.isClosedEmbedding.isInducing.isOpen_iff.mp V₁.isOpen
   let U₂ : X.Opens := ⟨U₂s, hU₂o⟩
   have hyU₂ : I.subschemeι y ∈ U₂ := (Set.ext_iff.mp hU₂pre y).mpr hyV₁
-  refine ⟨U₁ ⊓ U₂, n, m, ⟨hyU₁, hyU₂⟩, ?_, ?_, hdim U₁ V₁ n m hyU₁ hyV₁ hn hm⟩
-  · exact f.smoothOfRelativeDimension_ι_comp_of_le inf_le_left hn
+  refine ⟨U₁ ⊓ U₂, n, m, ⟨hyU₁, hyU₂⟩, ?_, ?_, hdim y U₁ V₁ n m hyU₁ hyV₁ hn hm⟩
+  · exact IsZariskiLocalAtSource.ι_comp_of_le hn inf_le_left
   · have hle : I.subschemeι ⁻¹ᵁ (U₁ ⊓ U₂) ≤ V₁ := fun z hz ↦ (Set.ext_iff.mp hU₂pre z).mp hz.right
-    exact (I.subschemeι ≫ f).smoothOfRelativeDimension_ι_comp_of_le hle hm
+    exact IsZariskiLocalAtSource.ι_comp_of_le hm hle
 
 /-- **Relative transversality pulls back along smooth morphisms.** For any smooth `u : Y ⟶ X`,
 the inverse image of a relatively transverse datum is relatively transverse over `S`. -/
@@ -260,7 +240,7 @@ theorem IsRelativeTransverse.comap {Y : Scheme.{u}} {C : X.SNCData} {f : X ⟶ S
     (hC : C.IsRelativeTransverse f) (u : Y ⟶ X) [Smooth u] :
     (C.comap u).IsRelativeTransverse (u ≫ f) := by
   intro J hJ
-  refine stratum_transverse_of_eq (C.stratum_comap u J).symm rfl ?_
+  rw [C.stratum_comap u J]
   let I := C.stratum J
   let v := IdealSheafData.subschemeMap (I.comap u) I u (I.le_map_comap u)
   have hpb : IsPullback (I.comap u).subschemeι v u I.subschemeι :=
@@ -278,8 +258,11 @@ theorem IsRelativeTransverse.comap {Y : Scheme.{u}} {C : X.SNCData} {f : X ⟶ S
     let W' := W ⊓ u ⁻¹ᵁ U
     have hW'U : W' ≤ u ⁻¹ᵁ U := inf_le_right
     have hk' : SmoothOfRelativeDimension k (W'.ι ≫ u) :=
-      u.smoothOfRelativeDimension_ι_comp_of_le inf_le_left hk
-    have hu_res := u.smoothOfRelativeDimension_resLE_of_ι_comp U W' hW'U hk'
+      IsZariskiLocalAtSource.ι_comp_of_le hk inf_le_left
+    have hu_res : SmoothOfRelativeDimension k (u.resLE U W' hW'U) :=
+      (MorphismProperty.IsStableUnderBaseChange.hasOfPostcompProperty_monomorphisms
+        (P := @SmoothOfRelativeDimension k)).of_postcomp _ U.ι
+        (inferInstanceAs (Mono U.ι)) ((u.resLE_comp_ι hW'U).symm ▸ hk')
     have hW'f : SmoothOfRelativeDimension (k + n₀) (W'.ι ≫ u ≫ f) := by
       rw [← Category.assoc W'.ι u f, ← u.resLE_comp_ι hW'U, Category.assoc]
       infer_instance
@@ -290,7 +273,7 @@ theorem IsRelativeTransverse.comap {Y : Scheme.{u}} {C : X.SNCData} {f : X ⟶ S
       ((I.comap u).subschemeι.preimage_mono hW'U).trans
         (IdealSheafData.preimage_subschemeMap (I.le_map_comap u) U).ge
     have hv' : SmoothOfRelativeDimension k (v.resLE Z₀ Z hZ) :=
-      MorphismProperty.of_isPullback (I.isPullback_resLE_subschemeMap u U W' hW'U) hu_res
+      MorphismProperty.of_isPullback (I.isPullback_resLE_subschemeMap u U W' hW'U hZ) hu_res
     have hcomp : v.resLE Z₀ Z hZ ≫ Z₀.ι ≫ I.subschemeι ≫ f =
         Z.ι ≫ (I.comap u).subschemeι ≫ u ≫ f := by
       rw [Scheme.Hom.resLE_comp_ι_assoc, ← Category.assoc v, ← hpb.w, Category.assoc]
@@ -304,7 +287,7 @@ theorem IsRelativeTransverse.baseChange {S' : Scheme.{u}} {C : X.SNCData} {f : X
     (hC : C.IsRelativeTransverse f) (g : S' ⟶ S) :
     (C.comap (pullback.fst f g)).IsRelativeTransverse (pullback.snd f g) := by
   intro J hJ
-  refine stratum_transverse_of_eq (C.stratum_comap (pullback.fst f g) J).symm rfl ?_
+  rw [C.stratum_comap (pullback.fst f g) J]
   let p := pullback.fst f g
   let f' := pullback.snd f g
   let I := C.stratum J
@@ -330,7 +313,7 @@ theorem IsRelativeTransverse.baseChange {S' : Scheme.{u}} {C : X.SNCData} {f : X
   have hpb_res : IsPullback ((I.comap p).subschemeι.resLE (p ⁻¹ᵁ U) Z le_rfl)
       (v.resLE Z₀ Z hZ) (p ∣_ U) (I.subschemeι.resLE U Z₀ le_rfl) := by
     rw [← Scheme.Hom.resLE_eq_morphismRestrict]
-    exact I.isPullback_resLE_subschemeMap p U (p ⁻¹ᵁ U) le_rfl
+    exact I.isPullback_resLE_subschemeMap p U (p ⁻¹ᵁ U) le_rfl hZ
   have hpb_Z : IsPullback (v.resLE Z₀ Z hZ)
       (Z.ι ≫ (I.comap p).subschemeι ≫ f') (Z₀.ι ≫ I.subschemeι ≫ f) g := by
     have hleft : ((I.comap p).subschemeι.resLE (p ⁻¹ᵁ U) Z le_rfl) ≫ (p ⁻¹ᵁ U).ι ≫ f' =
@@ -355,20 +338,22 @@ theorem IsRelativeTransverse.of_etale_surjective {Y : Scheme.{u}} {C : X.SNCData
     I.isPullback_comap_subschemeι u
   have hv_et : Etale v := MorphismProperty.of_isPullback hpb inferInstance
   have hv_surj : Surjective v := MorphismProperty.of_isPullback hpb inferInstance
-  obtain ⟨hs, hdim⟩ := stratum_transverse_of_eq (C.stratum_comap u J) rfl (hC J hJ)
+  have hI : (I.comap u).IsSmoothOfRelativeCodimension (u ≫ f) J.card :=
+    C.stratum_comap u J ▸ hC J hJ
+  obtain ⟨hs, hdim⟩ := hI
   have hcomp : v ≫ I.subschemeι ≫ f = (I.comap u).subschemeι ≫ u ≫ f := by
     rw [← Category.assoc, ← hpb.w, Category.assoc]
   have hcomp_sm : Smooth (v ≫ I.subschemeι ≫ f) := hcomp ▸ hs
   have : LocallyOfFinitePresentation (I.subschemeι ≫ f) :=
     LocallyOfFinitePresentation.of_comp_surjective v (I.subschemeι ≫ f)
   have : Smooth (I.subschemeι ≫ f) := Smooth.of_comp_surjective v (I.subschemeι ≫ f)
-  refine ⟨‹_›, fun y ↦ exists_smoothOfRelativeDimension_opens I f y
-      fun U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_⟩
+  refine isSmoothOfRelativeCodimension_of_local_dimensions I f
+    fun y U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_
   obtain ⟨y', rfl⟩ := v.surjective y
   obtain ⟨W₂, n₂, m₂, hyW₂, hn₂, hm₂, hnm₂⟩ := hdim y'
-  have hn : n₁ = n₂ := u.smoothOfRelativeDimension_eq_of_etale f hn₁ hn₂ hyW₂ (by
+  have hn : n₁ = n₂ := u.relativeDimension_eq_of_etale f hn₁ hn₂ hyW₂ (by
     rwa [← Scheme.Hom.comp_apply, hpb.w, Scheme.Hom.comp_apply])
-  have hm : m₁ = m₂ := v.smoothOfRelativeDimension_eq_of_etale (I.subschemeι ≫ f)
+  have hm : m₁ = m₂ := v.relativeDimension_eq_of_etale (I.subschemeι ≫ f)
     hm₁ (hcomp ▸ hm₂) (((I.comap u).subschemeι.mem_preimage).mpr hyW₂) hyV₁
   omega
 
@@ -385,7 +370,7 @@ variable {X S : Scheme.{u}}
 In alignment with `IsStrictNormalCrossings`, this requires a single global finite decomposition
 into components, globally bounding the number of branches by `Fintype.card C.ι`. On
 non-quasi-compact schemes this is strictly stronger than being locally strict normal crossings;
-local coordinate-hyperplane chart equivalences apply to a given finite family `C : X.SNCData`. -/
+the local chart characterization for a given finite family remains to be formalized. -/
 def IsRelativeStrictNormalCrossings (D : X.IdealSheafData) (f : X ⟶ S) : Prop :=
   Smooth f ∧ ∃ C : X.SNCData, D = C.divisor ∧ C.IsRelativeTransverse f
 
@@ -416,17 +401,13 @@ theorem isRelativeStrictNormalCrossings_top (f : X ⟶ S) [Smooth f] :
 
 /-- **A smooth divisor of relative codimension one is relatively strict normal crossings.** -/
 theorem isRelativeStrictNormalCrossings_of_smooth {D : X.IdealSheafData} (f : X ⟶ S) [Smooth f]
-    [Smooth (D.subschemeι ≫ f)]
-    (hdim : ∀ y : D.subscheme, ∃ (U : X.Opens) (n m : ℕ), D.subschemeι y ∈ U ∧
-      SmoothOfRelativeDimension n (U.ι ≫ f) ∧
-      SmoothOfRelativeDimension m ((D.subschemeι ⁻¹ᵁ U).ι ≫ D.subschemeι ≫ f) ∧ n = m + 1) :
-    D.IsRelativeStrictNormalCrossings f := by
-  refine ⟨‹_›, ⟨PUnit, fun _ ↦ D⟩, by simp [SNCData.divisor_def], fun J hJ ↦ ?_⟩
+    (hD : D.IsSmoothOfRelativeCodimension f 1) : D.IsRelativeStrictNormalCrossings f := by
+  let C : X.SNCData := ⟨PUnit, fun _ ↦ D⟩
+  refine ⟨‹_›, C, by simp [C, SNCData.divisor_def], fun J hJ ↦ ?_⟩
   obtain ⟨⟨⟩, hJ⟩ := hJ
   obtain rfl : J = {PUnit.unit} := Finset.eq_singleton_iff_unique_mem.mpr ⟨hJ, fun _ _ ↦ rfl⟩
-  exact SNCData.IsRelativeTransverse.stratum_transverse_of_eq
-    ((⟨PUnit, fun _ ↦ D⟩ : X.SNCData).stratum_singleton PUnit.unit).symm
-    (Finset.card_singleton _).symm ⟨inferInstance, hdim⟩
+  rw [C.stratum_singleton, Finset.card_singleton]
+  exact hD
 
 /-- **Relative strict normal crossings divisors pull back along smooth morphisms.** -/
 theorem IsRelativeStrictNormalCrossings.comap {Y : Scheme.{u}} {D : X.IdealSheafData} {f : X ⟶ S}
@@ -452,24 +433,29 @@ end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.AffineSpace
 
-/-- The family of coordinate hyperplanes indexed by a finite set of coordinates. -/
-noncomputable def coordHyperplaneSNCData (S : Scheme.{u}) {σ : Type u} (K : Finset σ) :
+/-- The family of coordinate hyperplanes indexed by a finite set of coordinates `K`.
+Its index type reduces to the subtype of coordinates in `K`. -/
+noncomputable abbrev coordHyperplaneSNCData (S : Scheme.{u}) {σ : Type u} (K : Finset σ) :
     (𝔸(σ; S)).SNCData where
   ι := K
   comp i := coordHyperplane S i
 
-/-- Identify the indices of the coordinate hyperplane family with the selected coordinates. -/
-noncomputable def coordHyperplaneSNCDataIndexEquiv (S : Scheme.{u}) {σ : Type u} (K : Finset σ) :
-    (coordHyperplaneSNCData S K).ι ≃ K :=
-  Equiv.refl _
-
 /-- The component at an index is the hyperplane of the corresponding coordinate. -/
 @[simp]
-theorem coordHyperplaneSNCData_comp (S : Scheme.{u}) {σ : Type u} (K : Finset σ)
-    (i : (coordHyperplaneSNCData S K).ι) :
-    (coordHyperplaneSNCData S K).comp i =
-      coordHyperplane S (coordHyperplaneSNCDataIndexEquiv S K i).val :=
+theorem coordHyperplaneSNCData_comp (S : Scheme.{u}) {σ : Type u} (K : Finset σ) (i : K) :
+    (coordHyperplaneSNCData S K).comp i = coordHyperplane S i.val :=
   (rfl)
+
+/-- A stratum of the coordinate hyperplane family is the intersection of the selected
+coordinate hyperplanes. -/
+@[simp]
+theorem coordHyperplaneSNCData_stratum (S : Scheme.{u}) {σ : Type u} (K : Finset σ)
+    (J : Finset K) :
+    (coordHyperplaneSNCData S K).stratum J =
+      ⨆ i ∈ J.map (.subtype (· ∈ K)), coordHyperplane S i := by
+  classical
+  rw [Scheme.SNCData.stratum_def, Finset.map_eq_image, Finset.iSup_finset_image]
+  simp only [Function.Embedding.subtype_apply]
 
 /-- Any finite set of coordinate hyperplanes in finite-dimensional affine space is relatively
 transverse over the base. -/
@@ -481,14 +467,8 @@ theorem isRelativeTransverse_coordHyperplaneSNCData (S : Scheme.{u}) {σ : Type 
     AffineSpace.smoothOfRelativeDimension_of_card_eq S (Nat.card_eq_fintype_card (α := σ))
   rw [Scheme.SNCData.isRelativeTransverse_iff_of_smoothOfRelativeDimension (Fintype.card σ)]
   intro J _
-  let e := (coordHyperplaneSNCDataIndexEquiv S K).toEmbedding.trans
-    (Function.Embedding.subtype (· ∈ K))
-  let J' := J.map e
-  have hstr : (coordHyperplaneSNCData S K).stratum J = ⨆ i ∈ J', coordHyperplane S i := by
-    dsimp only [J']
-    rw [Scheme.SNCData.stratum_def, Finset.map_eq_image, Finset.iSup_finset_image]
-    simp only [coordHyperplaneSNCData_comp, e, Function.Embedding.trans_apply,
-      Equiv.toEmbedding_apply, Function.Embedding.subtype_apply]
+  let J' := J.map (Function.Embedding.subtype (· ∈ K))
+  have hstr := coordHyperplaneSNCData_stratum S K J
   have hcard : J'.card = J.card := Finset.card_map _
   have hle : J.card ≤ Fintype.card σ := hcard ▸ Finset.card_le_univ J'
   have hsm : SmoothOfRelativeDimension (Fintype.card σ - J.card)
@@ -507,8 +487,6 @@ theorem isRelativeStrictNormalCrossings_prod_coordHyperplane (S : Scheme.{u}) {�
   refine ⟨inferInstance, coordHyperplaneSNCData S K, ?_,
     isRelativeTransverse_coordHyperplaneSNCData S K⟩
   rw [Scheme.SNCData.divisor_def, ← Finset.prod_coe_sort]
-  exact (Fintype.prod_equiv (coordHyperplaneSNCDataIndexEquiv S K) _ _
-    (coordHyperplaneSNCData_comp S K)).symm
 
 end AlgebraicGeometry.AffineSpace
 
@@ -595,10 +573,10 @@ theorem SNCData.isRelativeTransverse_iff_isTransverse_of_perfectField [PerfectFi
     have := hC.isRegular hJ
     have hj : Smooth ((C.stratum J).subschemeι ≫ f) :=
       ((C.stratum J).subschemeι ≫ f).smooth_of_isRegularLocalRing_stalk
-    refine ⟨hj, fun y ↦ SNCData.exists_smoothOfRelativeDimension_opens (C.stratum J) f y
-      fun _ _ _ _ hyU₁ hyV₁ hn hm ↦
-        (C.stratum J).subschemeι.smoothOfRelativeDimension_eq_add_of_stalk f y
-          hyU₁ hyV₁ hn hm (((SNCData.isTransverse_iff C).mp hC J hJ).right y)⟩
+    exact SNCData.isSmoothOfRelativeCodimension_of_local_dimensions (C.stratum J) f
+      fun y _ _ _ _ hyU₁ hyV₁ hn hm ↦
+        (C.stratum J).subschemeι.relativeDimension_eq_add_of_ringKrullDim_stalk_eq_add f y
+          hyU₁ hyV₁ hn hm (((SNCData.isTransverse_iff C).mp hC J hJ).right y)
 
 /-- **Over a perfect field, relative and absolute strict normal crossings coincide** on regular
 schemes locally of finite type. -/

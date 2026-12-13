@@ -116,18 +116,15 @@ theorem isPullback_comap_subschemeι (I : Y.IdealSheafData) (f : X ⟶ Y) :
 /-- Restricting the pullback square of a pullback ideal sheaf to opens `W ≤ f ⁻¹ᵁ U` gives
 the corresponding pullback square of open parts of its closed subschemes. -/
 theorem isPullback_resLE_subschemeMap (I : Y.IdealSheafData) (f : X ⟶ Y)
-    (U : Y.Opens) (W : X.Opens) (hWU : W ≤ f ⁻¹ᵁ U) :
-    let v := subschemeMap (I.comap f) I f (I.le_map_comap f)
-    let Z := (I.comap f).subschemeι ⁻¹ᵁ W
-    let Z₀ := I.subschemeι ⁻¹ᵁ U
-    have hZ : Z ≤ v ⁻¹ᵁ Z₀ :=
-      ((I.comap f).subschemeι.preimage_mono hWU).trans
-        (preimage_subschemeMap (I.le_map_comap f) U).ge
-    IsPullback ((I.comap f).subschemeι.resLE W Z le_rfl) (v.resLE Z₀ Z hZ)
-      (f.resLE U W hWU) (I.subschemeι.resLE U Z₀ le_rfl) := by
-  intro v Z Z₀ hZ
-  exact Scheme.Hom.isPullback_resLE (I.isPullback_comap_subschemeι f)
-    (UX := W) (UT := Z₀) le_rfl hWU (inf_eq_left.mpr hZ).symm
+    (U : Y.Opens) (W : X.Opens) (hWU : W ≤ f ⁻¹ᵁ U)
+    (hZ : (I.comap f).subschemeι ⁻¹ᵁ W ≤
+      subschemeMap (I.comap f) I f (I.le_map_comap f) ⁻¹ᵁ (I.subschemeι ⁻¹ᵁ U)) :
+    IsPullback ((I.comap f).subschemeι.resLE W ((I.comap f).subschemeι ⁻¹ᵁ W) le_rfl)
+      ((subschemeMap (I.comap f) I f (I.le_map_comap f)).resLE
+        (I.subschemeι ⁻¹ᵁ U) ((I.comap f).subschemeι ⁻¹ᵁ W) hZ)
+      (f.resLE U W hWU) (I.subschemeι.resLE U (I.subschemeι ⁻¹ᵁ U) le_rfl) :=
+  Scheme.Hom.isPullback_resLE (I.isPullback_comap_subschemeι f)
+    (UX := W) (UT := I.subschemeι ⁻¹ᵁ U) le_rfl hWU (inf_eq_left.mpr hZ).symm
 
 /-- **The fibre of a fibre product over a section of the base.** Let `X = Y ×_S Z` with projections
 `f` and `g`. If the closed subscheme `V(I)` of `Y` maps isomorphically onto `S`, for instance a

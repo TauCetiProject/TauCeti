@@ -94,8 +94,7 @@ private theorem isPullback_coordStratumι :
     have hnat : (Spec.map φ).appTop ((Scheme.ΓSpecIso _).inv (.X i)) =
         (Scheme.ΓSpecIso _).inv (coordStratumRingHom J (.X i)) := by
       rw [← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply]
-      -- Evaluation of the bundled ring map `φ` is evaluation of `coordStratumRingHom J`.
-      rfl
+      simp only [φ, ConcreteCategory.hom_ofHom]
     rw [hnat]
     by_cases hi : i ∈ J
     · have hnot : i ∉ Set.range (Subtype.val : {j : σ // j ∉ J} → σ) := by
@@ -107,9 +106,7 @@ private theorem isPullback_coordStratumι :
     · have hX : coordStratumRingHom J (.X i) = .X ⟨i, hi⟩ := by
         rw [← MvPolynomial.rename_X Subtype.val (⟨i, hi⟩ : {j : σ // j ∉ J})]
         exact MvPolynomial.killCompl_rename_app _ _
-      rw [hX, dite_eq_right hi]
-      -- Unfold the remaining coordinate as the section pulled back from the polynomial spectrum.
-      rfl
+      rw [hX, dite_eq_right hi, AffineSpace.coord, AffineSpace.toSpecMvPolyIntEquiv_apply]
   have hs : IsPullback (coordStratumι S J ≫ 𝔸(σ; S) ↘ S) (AffineSpace.toSpecMvPoly _ S)
       (terminal.from S) (Spec.map φ ≫ terminal.from _) := by
     rw [coordStratumι_over, terminal.comp_from]

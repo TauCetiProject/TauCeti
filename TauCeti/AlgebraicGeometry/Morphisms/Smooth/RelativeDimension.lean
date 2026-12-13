@@ -333,7 +333,8 @@ theorem coheight_eq_add_of_smoothOfRelativeDimension {Z X S : Scheme.{u}}
 /-- Over a field, a codimension difference of `c` at a point of a closed immersion gives
 a difference of `c` between the smooth relative dimensions on neighbourhoods of the point
 and its image. -/
-theorem smoothOfRelativeDimension_eq_add_of_stalk {k : Type u} [Field k] {Z : Scheme.{u}}
+theorem relativeDimension_eq_add_of_ringKrullDim_stalk_eq_add
+    {k : Type u} [Field k] {Z : Scheme.{u}}
     (ι : Z ⟶ X) (f : X ⟶ Spec (.of k))
     [IsClosedImmersion ι] {U₁ : X.Opens} {V₁ : Z.Opens} {n m card : ℕ} (y : Z)
     (hyU₁ : ι y ∈ U₁) (hyV₁ : y ∈ V₁) (hn : SmoothOfRelativeDimension n (U₁.ι ≫ f))
