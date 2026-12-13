@@ -40,7 +40,8 @@ transported to the degree `k + l + 1` of the left side, as in the Leibniz rule
 `TauCeti.SmoothForm.mextDerivₗ_wedgeWith` of the exterior derivative. The bracket terms are
 handled by `TauCeti.SmoothForm.wedgeWith_wedgeWith_of_derivation`: wedging with `A` along an
 action by derivations is a derivation of degree `1`. The case of a `1`-form and a function of the
-paired rule, written with `-d_A ξ`, is `TauCeti.wedgeWith_gaugeCovariantExtDeriv`.
+paired rule, written with `-d_A ξ` for a symmetric `B`, is
+`TauCeti.wedgeWith_gaugeCovariantExtDeriv`.
 
 ## References
 
@@ -84,18 +85,11 @@ theorem mextDerivₗ_wedgeWith_add_cast_wedgeWith (γ : 𝔨 →L[ℝ] F →L[�
         (-1 : ℝ) ^ k • LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F q)
           (show k + (l + 1) = k + l + 1 by omega)
           (SmoothForm.wedgeWith μ α (gaugeCovariantExtDeriv β A ψ)) := by
-  -- Transport of the left factor of a paired wedge across an equality of degrees.
-  have hcast {n m : ℕ} (hnm : n = m) (φ : SmoothForm I M 𝔨 n) :
-      SmoothForm.wedgeWith μ
-          (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M 𝔨 q) hnm φ) ψ =
-        LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F q)
-          (congrArg (· + l) hnm) (SmoothForm.wedgeWith μ φ ψ) := by
-    subst hnm
-    simp only [LinearEquiv.cast_apply, cast_eq]
   -- Expand `d_A` and the exterior derivative of the wedge; `[A ∧ ·]` is a derivation of degree 1.
   rw [SmoothForm.mextDerivₗ_wedgeWith, SmoothForm.wedgeWith_wedgeWith_of_derivation γ β β μ h,
     gaugeCovariantExtDeriv_def β A α, gaugeCovariantExtDeriv_def β A ψ]
-  simp only [map_add, LinearMap.add_apply, SmoothForm.wedgeWith_cast_right, hcast]
+  simp only [map_add, LinearMap.add_apply, SmoothForm.wedgeWith_cast_right,
+    SmoothForm.wedgeWith_cast_left]
   refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
     _root_.add_apply, _root_.smul_apply, SmoothForm.cast_apply, smul_add, Function.comp_def,
@@ -141,6 +135,25 @@ theorem mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] �
     Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
       simp [RoughForm.wedgeWith_apply]
   rwa [h0, map_zero, add_zero] at h
+
+/-- **The covariant Leibniz rule for a pairing.** For an `ad`-invariant symmetric bilinear form
+`B` and a skew-symmetric bracket, `B(d_A b, ξ) = d B(b, ξ) + B(-d_A ξ ∧ b)` for a `𝔨`-valued
+one-form `b` and a `𝔨`-valued function `ξ`: the case `k = 1`, `l = 0` of
+`TauCeti.mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv`, with the last wedge swapped by the
+symmetry of `B`. -/
+theorem wedgeWith_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ) (hB : ∀ u v, B u v = B v u)
+    (hBβ : ∀ u v w, B (β u v) w = B u (β v w)) (hβ : ∀ a b, β a b = -β b a)
+    (A b : SmoothForm I M 𝔨 1) (ξ : SmoothForm I M 𝔨 0) :
+    SmoothForm.wedgeWith B (gaugeCovariantExtDeriv β A b) ξ =
+      mextDerivₗ I 1 (SmoothForm.wedgeWith B b ξ) +
+        SmoothForm.wedgeWith B (-gaugeCovariantDeriv β A ξ) b := by
+  have h := mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv β B
+    (fun a u w ↦ by rw [hβ a u, map_neg, neg_apply, hBβ, neg_add_cancel]) A b ξ
+  rw [gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv,
+    SmoothForm.wedgeWith_comm_one_one B hB (gaugeCovariantDeriv β A ξ) b] at h
+  simp only [LinearEquiv.cast_apply, cast_eq] at h
+  rw [h, map_neg, LinearMap.neg_apply]
+  module
 
 end Leibniz
 

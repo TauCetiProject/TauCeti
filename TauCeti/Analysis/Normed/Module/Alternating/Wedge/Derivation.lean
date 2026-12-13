@@ -50,19 +50,6 @@ variable {E 𝔨 F₁ F₂ G : Type*} [AddCommGroup E] [Module ℝ E] [Topologic
   [SeminormedAddCommGroup F₂] [NormedSpace ℝ F₂]
   [SeminormedAddCommGroup G] [NormedSpace ℝ G] {j k l : ℕ}
 
-/-- A paired wedge `μ (X ∧ ψ)` is the evaluation wedge of `μ ∘ X` and `ψ`. -/
-private theorem pairedWedge_eq_pairedWedge_id_comp (μ : F₁ →L[ℝ] F₂ →L[ℝ] G)
-    (X : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂) :
-    pairedWedge μ μ.continuous₂ X ψ =
-      pairedWedge (ContinuousLinearMap.id ℝ (F₂ →L[ℝ] G))
-        (ContinuousLinearMap.id ℝ (F₂ →L[ℝ] G)).continuous₂
-        (μ.compContinuousAlternatingMap X) ψ := by
-  have h := compContinuousAlternatingMap_pairedWedge μ μ.continuous₂
-    (ContinuousLinearMap.id ℝ (F₂ →L[ℝ] G)) (ContinuousLinearMap.id ℝ (F₂ →L[ℝ] G)).continuous₂
-    μ (ContinuousLinearMap.id ℝ F₂) (ContinuousLinearMap.id ℝ G) (fun _ _ ↦ rfl) X ψ
-  rwa [ContinuousLinearMap.id_compContinuousAlternatingMap,
-    ContinuousLinearMap.id_compContinuousAlternatingMap] at h
-
 /-- **Wedging along a derivation pairing is a graded derivation.** If every `σ a` acts on the
 pairing `μ` as a derivation, `σ a (μ u w) = μ (σ₁ a u) w + μ u (σ₂ a w)`, then for alternating
 maps `α`, `φ`, `ψ` of degrees `j`, `k`, `l`,
@@ -90,26 +77,27 @@ theorem pairedWedge_pairedWedge_of_derivation (σ : 𝔨 →L[ℝ] G →L[ℝ] G
     simp [P, P₁, R, h]
   -- The left side is `ev ((α ∧_P φ) ∧ ψ)`.
   have h₀ := pairedWedge_assoc P ev μ σ P.continuous₂ ev.continuous₂ μ.continuous₂
-    σ.continuous₂ (fun a u w ↦ rfl) α φ ψ (v ∘ Fin.cast (Nat.add_assoc j k l))
+    σ.continuous₂ (fun a u w ↦ by simp [P, ev]) α φ ψ (v ∘ Fin.cast (Nat.add_assoc j k l))
   -- The first term on the right is `ev ((α ∧_P₁ φ) ∧ ψ)`.
   have h₁ : pairedWedge μ μ.continuous₂ (pairedWedge σ₁ σ₁.continuous₂ α φ) ψ =
       pairedWedge ev ev.continuous₂ (pairedWedge P₁ P₁.continuous₂ α φ) ψ := by
-    rw [pairedWedge_eq_pairedWedge_id_comp, ← pairedWedge_postcomp]
+    rw [pairedWedge_eq_pairedWedge_id_comp μ μ.continuous₂ ev.continuous₂, ← pairedWedge_postcomp]
   -- The second term on the right is `ev ((φ ∧_R' α) ∧ ψ)` for the transpose `R'` of `R`.
   have h₂ := pairedWedge_assoc R.flip ev σ₂ μ R.flip.continuous₂ ev.continuous₂ σ₂.continuous₂
-    μ.continuous₂ (fun u a w ↦ rfl) φ α ψ (v ∘ Fin.cast (by omega))
+    μ.continuous₂ (fun u a w ↦ by simp [R, ev]) φ α ψ (v ∘ Fin.cast (by omega))
   -- Moving `α` past `φ` turns it into `(-1) ^ (j k) ev ((α ∧_R φ) ∧ ψ)`.
   have h₃ := pairedWedge_apply_of_left_eq_smul_cast ev ev.continuous₂ (Nat.add_comm j k)
     ((-1 : ℝ) ^ (k * j))
     (fun w ↦ pairedWedge_flip_of_forall_apply_eq R.flip R.flip.continuous₂ R R.continuous₂
-      (fun _ _ ↦ rfl) φ α w) ψ (v ∘ Fin.cast (by omega))
+      (fun _ _ ↦ by simp) φ α w) ψ (v ∘ Fin.cast (by omega))
   have hPsum : pairedWedge P P.continuous₂ α φ =
       pairedWedge P₁ P₁.continuous₂ α φ + pairedWedge R R.continuous₂ α φ := by
     rw [hP]
     exact pairedWedge_add_pairing P₁ R P₁.continuous₂ R.continuous₂ α φ
   rw [hPsum, pairedWedge_add_left, _root_.add_apply] at h₀
   simp only [Function.comp_def, Fin.cast_cast, Fin.cast_eq_self] at h₀ h₂ h₃ ⊢
-  rw [← h₀, h₁, ← h₂, h₃, smul_smul, mul_comm k j, ← mul_pow, neg_one_mul, neg_neg, one_pow,
-    one_smul]
+  have hsign : (-1 : ℝ) ^ (j * k) * (-1) ^ (k * j) = 1 := by
+    rw [mul_comm k j, ← mul_pow]; simp
+  rw [← h₀, h₁, ← h₂, h₃, smul_smul, hsign, one_smul]
 
 end ContinuousAlternatingMap
