@@ -51,16 +51,19 @@ private def answerPrefix (L : List ℕ) : ℕ → List ℕ
 private def adviceAddress (n : ℕ) (L : List ℕ) (m : ℕ) : ℕ :=
   2 * Nat.pair n (Encodable.encode (answerPrefix L m))
 
+/-- One step of the search: the test at prefix length `m`, given the result `rest` of the search
+from `m + 1`. -/
+private def searchStep (n k : ℕ) (L : List ℕ) (m : ℕ) (rest : Option ℕ) : Option ℕ :=
+  if 2 * m ≤ k ∧ adviceAddress n L m < k then
+    if 0 < L.getD (adviceAddress n L m) 0 then some (L.getD (adviceAddress n L m) 0 - 1) else rest
+  else none
+
 /-- The bounded prefix search on the first `k` answers `L`, from prefix length `m`, with `fuel`
 steps: it returns the first positive visible entry minus one, and stops at the first prefix that is
 not yet visible. -/
 private def searchFrom (n k : ℕ) (L : List ℕ) : ℕ → ℕ → Option ℕ
   | 0, _ => none
-  | fuel + 1, m =>
-    if 2 * m ≤ k ∧ adviceAddress n L m < k then
-      if 0 < L.getD (adviceAddress n L m) 0 then some (L.getD (adviceAddress n L m) 0 - 1)
-      else searchFrom n k L fuel (m + 1)
-    else none
+  | fuel + 1, m => searchStep n k L m (searchFrom n k L fuel (m + 1))
 
 private theorem getD_map_range {O : ℕ → ℕ} {k j : ℕ} (hj : j < k) :
     ((List.range k).map O).getD j 0 = O j := by
@@ -91,7 +94,7 @@ private theorem searchFrom_sound :
         v = p (Nat.pair n (prefixCode x m)) - 1
   | 0, _, _, h => by simp [searchFrom] at h
   | fuel + 1, m₀, v, h => by
-    rw [searchFrom] at h
+    rw [searchFrom, searchStep] at h
     split_ifs at h with hc hpos
     · rw [adviceAddress_eq hc.1] at hc hpos h
       rw [getD_map_range hc.2, join_two_mul] at hpos h
@@ -115,7 +118,7 @@ private theorem searchFrom_eq_some {m : ℕ} (hpos : 0 < p (Nat.pair n (prefixCo
   | 0, _, _, h => by omega
   | fuel + 1, m₀, h₀, hf => by
     have h2 : 2 * m₀ ≤ k := by omega
-    rw [searchFrom,
+    rw [searchFrom, searchStep,
       ite_eq_left_of_eq_true _ _ (eq_true ⟨h2, by rw [adviceAddress_eq h2]; exact hA m₀ h₀⟩),
       adviceAddress_eq h2, getD_map_range (hA m₀ h₀), join_two_mul]
     rcases eq_or_lt_of_le h₀ with rfl | hlt
@@ -191,29 +194,25 @@ private theorem primrec_adviceAddress :
     (Primrec.encode.comp (primrec_answerPrefix.comp (Primrec.fst.comp Primrec.snd)
       (Primrec.snd.comp Primrec.snd))))
 
-/-- One step of the search: the test at prefix length `m`, given the result `rest` of the search
-from `m + 1`. -/
-private def searchStep (n k : ℕ) (L : List ℕ) (m : ℕ) (rest : Option ℕ) : Option ℕ :=
-  if 2 * m ≤ k ∧ adviceAddress n L m < k then
-    if 0 < L.getD (adviceAddress n L m) 0 then some (L.getD (adviceAddress n L m) 0 - 1) else rest
-  else none
-
 private theorem searchFrom_succ (n k : ℕ) (L : List ℕ) (fuel m : ℕ) :
-    searchFrom n k L (fuel + 1) m = searchStep n k L m (searchFrom n k L fuel (m + 1)) :=
-  rfl
+    searchFrom n k L (fuel + 1) m = searchStep n k L m (searchFrom n k L fuel (m + 1)) := by
+  rw [searchFrom]
 
 /-- The search run backwards from the last prefix length: stage `j` is the search from `k + 1 - j`
 with `j` steps of fuel. -/
 private def searchBack (n k : ℕ) (L : List ℕ) (j : ℕ) : Option ℕ :=
   Nat.rec none (fun j ih => searchStep n k L (k - j) ih) j
 
+private theorem searchBack_succ (n k : ℕ) (L : List ℕ) (j : ℕ) :
+    searchBack n k L (j + 1) = searchStep n k L (k - j) (searchBack n k L j) :=
+  rfl
+
 private theorem searchBack_eq (n k : ℕ) (L : List ℕ) :
     ∀ j ≤ k + 1, searchBack n k L j = searchFrom n k L j (k + 1 - j)
   | 0, _ => rfl
   | j + 1, hj => by
     have ih := searchBack_eq n k L j (by omega)
-    change searchStep n k L (k - j) (searchBack n k L j) = _
-    rw [ih, show k + 1 - (j + 1) = k - j by omega, searchFrom_succ,
+    rw [searchBack_succ, ih, show k + 1 - (j + 1) = k - j by omega, searchFrom_succ,
       show k - j + 1 = k + 1 - j by omega]
 
 private theorem prefixSearchStep_eq_searchBack (q : ℕ × ℕ × List ℕ) :
@@ -254,9 +253,9 @@ private theorem primrec_prefixSearchStep : Primrec prefixSearchStep := by
   exact (hrec.comp Primrec.id (Primrec.succ.comp (Primrec.fst.comp Primrec.snd))).of_eq
     fun q => (prefixSearchStep_eq_searchBack q).symm
 
-/-! ### The prefix-search program and the interpreter -/
+/-! ### The prefix-search program -/
 
-/-- §3.2, the prefix-search program: on input `n` it returns `p (Nat.pair n (prefixCode x m)) - 1`
+/-- The prefix-search program: on input `n` it returns `p (Nat.pair n (prefixCode x m)) - 1`
 for the least `m` at which that entry is positive, and diverges when there is no such `m`. -/
 theorem exists_prefixSearch :
     ∃ e : Code,
