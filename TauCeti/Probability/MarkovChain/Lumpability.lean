@@ -106,13 +106,6 @@ theorem IsLumping.map_markovChainLaw [Countable T] [MeasurableSingletonClass T]
     (markovChainLaw ν κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (ν.map f) κ' :=
   ν.markovChainLaw_map_comp κ κ' hf (h.map_apply hf)
 
-/-- The time-one marginal of the Markov chain started from `Measure.dirac x` is the one-step
-transition measure `κ x`. -/
-theorem markovChainLaw_dirac_map_eval_one (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
-    (markovChainLaw (Measure.dirac x) κ).map (fun ω : ℕ → S ↦ ω 1) = κ x := by
-  rw [markovChainLaw_map_eval_succ, markovChainLaw_map_eval_zero,
-    Measure.dirac_bind κ.measurable]
-
 /-- **The Kemeny–Snell criterion.** A Markov kernel `κ` is strongly lumpable along a measurable
 map `f : S → T` (with `T` countable and having measurable singletons) if and only if any two
 states in the same fibre of `f` have the same probability of stepping into every fibre of `f`. -/
