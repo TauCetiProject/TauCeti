@@ -62,8 +62,8 @@ coordinate by `c - d i`. -/
 theorem algebraMap_sub_diagonalCLM_apply (d : ℓ^∞(ι, 𝕜)) (c : 𝕜) (x : ℓ^p(ι, 𝕜)) (i : ι) :
     ((algebraMap 𝕜 (ℓ^p(ι, 𝕜) →L[𝕜] ℓ^p(ι, 𝕜)) c - diagonalCLM (p := p) d) x) i =
       (c - d i) * x i := by
-  simp only [sub_apply, ContinuousLinearMap.algebraMap_apply, FunLike.coe_sub, Pi.sub_apply,
-    lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, diagonalCLM_apply]
+  simp only [sub_apply, ContinuousLinearMap.algebraMap_apply, FunLike.coe_smul, Pi.smul_apply,
+    smul_eq_mul, diagonalCLM_apply]
   ring
 
 /-- Diagonal operators act diagonally on the coordinate vectors. -/

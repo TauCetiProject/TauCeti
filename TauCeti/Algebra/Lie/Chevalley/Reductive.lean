@@ -262,8 +262,8 @@ private theorem baseChangeEquiv_lie_root_reflectionPerm_fst
       (baseChangeEquiv c A x).2 i ⊗ₜ[ℤ] P.coroot i := by
   classical
   let toral := (LinearMap.fst ℤ Y (ι →₀ ℤ)).comp (equivProd c).toLinearMap
-  let coord := (FunLike.evalLinearMap _ _ i).comp ((LinearMap.snd ℤ Y (ι →₀ ℤ)).comp (equivProd
-      c).toLinearMap)
+  let coord := (FunLike.evalLinearMap ℤ (ι →₀ ℤ) i).comp
+    ((LinearMap.snd ℤ Y (ι →₀ ℤ)).comp (equivProd c).toLinearMap)
   have h : toral.comp ((bracketBilin c).flip (root c (P.reflectionPerm i i))) =
       coord.smulRight (P.coroot i) := by
     refine linearMap_ext (by simp [toral, coord]) fun j ↦ ?_

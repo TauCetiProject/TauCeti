@@ -210,7 +210,8 @@ private theorem _root_.UniversalEnvelopingAlgebra.characterForm_map_incl
     characterForm B hA bA bB χ α (map R A.incl y) = bA.pbwBasis.repr y α := by
   have hlin := bA.pbwBasis.ext
     (f₁ := characterForm B hA bA bB χ α ∘ₗ (map R A.incl).toLinearMap)
-    (f₂ := FunLike.evalLinearMap _ _ α ∘ₗ bA.pbwBasis.repr.toLinearMap) fun α' ↦ by
+    (f₂ := FunLike.evalLinearMap R ((ιA →₀ ℕ) →₀ R) α ∘ₗ bA.pbwBasis.repr.toLinearMap)
+    fun α' ↦ by
       have hmon : map R A.incl (bA.pbwBasis α') =
           complementMonomial (A := (A : Submodule R L)) bA α' * map R B.incl 1 := by
         rw [map_one, mul_one, complementMonomial, Basis.pbwBasis_apply, map_pbwMonomial]

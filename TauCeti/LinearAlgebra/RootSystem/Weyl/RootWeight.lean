@@ -150,7 +150,7 @@ theorem exists_pos_of_mem_closure_range_cartanMatrix_row [P.IsRootSystem] (b : P
     AddSubsemigroup.exists_nonneg_linearCombination_eq_of_mem_closure_range ℤ hχ
   have hn0 : (n : b.support → ℤ) ≠ 0 := fun h ↦
     b.linearIndependent_cartanMatrix_row.zero_notMem_closure_range <| by
-      rwa [Finsupp.coe_eq_zero.1 h, map_zero] at hχ
+      rwa [FunLike.coe_zero_iff.1 h, map_zero] at hχ
   have hcoord (k : b.support) : Finsupp.linearCombination ℤ b.cartanMatrix.row n k =
       Matrix.vecMul (⇑n) b.cartanMatrix k := by
     rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp)]

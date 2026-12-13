@@ -109,7 +109,8 @@ variable {R K : Type*}
 
 /-- The point of `K → ℝ` underlying an exponent `m ∈ ℤ^(K)` of a Laurent monomial. -/
 noncomputable def latticePoint : (K →₀ ℤ) →+ (K → ℝ) :=
-  FunLike.coeAddMonoidHom _ _ _.comp (Finsupp.mapRange.addMonoidHom (Int.castAddHom ℝ))
+  (FunLike.coeAddMonoidHom (K →₀ ℝ) K (fun _ ↦ ℝ)).comp
+    (Finsupp.mapRange.addMonoidHom (Int.castAddHom ℝ))
 
 @[simp]
 theorem latticePoint_apply (m : K →₀ ℤ) (i : K) : latticePoint m i = m i := by

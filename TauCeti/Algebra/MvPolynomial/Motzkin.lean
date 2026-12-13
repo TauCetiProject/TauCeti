@@ -152,7 +152,7 @@ theorem not_isSumSq_motzkin [IsFormallyReal R] [Nontrivial R] : ¬ IsSumSq (motz
       obtain ⟨hb₁, hb₂, hb₃⟩ := mem_triangle_of_motzkin_eq hq hi hb
       have h₀ := congr($he 0)
       have h₁ := congr($he 1)
-      simp only [coe_add, Pi.add_apply, single_apply] at h₀ h₁
+      simp only [FunLike.coe_add, Pi.add_apply, single_apply] at h₀ h₁
       norm_num at h₀ h₁
       refine ⟨?_, ?_⟩ <;> ext i <;> fin_cases i <;> simp <;> omega)
   have hβ : single 0 1 + single 1 1 + (single 0 1 + single 1 1) =

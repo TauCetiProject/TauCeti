@@ -75,7 +75,7 @@ variable {R K : Type*} [CommRing R]
 monomial `x^m` by the exponent `m_i`. It is the weight derivation of the `i`-th coordinate of the
 exponent lattice. -/
 noncomputable def eulerDerivation (i : K) : Derivation R (LaurentRing R K) (LaurentRing R K) :=
-  weightDerivation ((Int.castAddHom R).comp (FunLike.evalAddMonoidHom _ i))
+  weightDerivation ((Int.castAddHom R).comp (FunLike.evalAddMonoidHom (K →₀ ℤ) i))
 
 /-- The coefficient of `x^m` in `θ_i f` is `m_i` times that of `f`. -/
 @[simp]

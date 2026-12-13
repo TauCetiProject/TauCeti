@@ -236,8 +236,8 @@ noncomputable def exchangeOfDual (M : BasedChart u Λ B) (k : I)
   M.exchange k (LinearMap.BilinForm.isAlt_exchange k hΛ l)
     (fun _ _ ha hb ↦ Λ.exchange_apply_of_apply_eq_zero l ha hb) y
     (fun a ha ↦ by
-      have ha' : (⟨a.erase k, AddMonoidHom.mem_ker.mpr Finsupp.erase_same⟩ :
-          (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker) = ⟨a, AddMonoidHom.mem_ker.mpr ha⟩ :=
+      have ha' : (⟨a.erase k, LinearMap.mem_ker.mpr Finsupp.erase_same⟩ :
+          (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker) = ⟨a, LinearMap.mem_ker.mpr ha⟩ :=
         Subtype.ext (Finsupp.erase_of_notMem_support (Finsupp.notMem_support_iff.mpr ha))
       rw [LinearMap.BilinForm.exchange_single_self_apply, ha']
       exact hy ⟨a, _⟩)
@@ -272,7 +272,7 @@ theorem exchangeOfDual_monomial (M : BasedChart u Λ B) (k : I)
       M.subalgebra (FunLike.evalAddMonoidHom _ k).ker) (a : I →₀ ℤ) :
     (M.exchangeOfDual k hΛ l y hy hyx).monomial a =
       Units.map (algebraMap R B)
-          (u ^ (-(a k * l ⟨a.erase k, AddMonoidHom.mem_ker.mpr Finsupp.erase_same⟩))) *
+          (u ^ (-(a k * l ⟨a.erase k, LinearMap.mem_ker.mpr Finsupp.erase_same⟩))) *
         y ^ a k * M.monomial (a.erase k) := by
   simp [exchangeOfDual, exchange, exchangeMonomial]
 

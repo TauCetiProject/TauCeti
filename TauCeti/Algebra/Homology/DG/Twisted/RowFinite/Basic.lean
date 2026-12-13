@@ -189,7 +189,7 @@ instance instGradedSMulRowFiniteTotalGrading [SMulZeroClass A M] [SetLike.Graded
   smul_mem := by
     intro i n a f ha hf x
     have := SetLike.GradedSMul.smul_mem ha (hf x)
-    simpa only [vadd_eq_add, add_assoc, smul_apply] using this
+    simpa only [vadd_eq_add, add_assoc, _root_.smul_apply] using this
 
 end GradingSMul
 
@@ -590,7 +590,7 @@ theorem rowFiniteTwistedDifferential_smul (m : P → P →₀ A) (h : IsDGAlgebr
       d a • f + p.negOnePow • (a • Finsupp.mapRange.linearMap d f) := by
     ext x
     simpa only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      add_apply, smul_apply, smul_eq_mul] using h.leibniz ha (f x)
+      _root_.add_apply, _root_.smul_apply, smul_eq_mul] using h.leibniz ha (f x)
   simp only [rowFiniteTwistedDifferential, LinearMap.add_apply, hd,
     rowFiniteSignedMap_smul m ha, smul_add, add_assoc]
 
@@ -1133,7 +1133,7 @@ noncomputable def ofFintype (m : P → P → A) (hm : ∀ x y, m x y ∈ 𝒜 (i
   twisting x := by
     ext y
     simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      Finsupp.sum_apply, smul_apply, smul_eq_mul]
+      Finsupp.sum_apply, _root_.smul_apply, smul_eq_mul]
     rw [Finsupp.sum_fintype _ _ (by intro z; simp)]
     exact htw x y
 

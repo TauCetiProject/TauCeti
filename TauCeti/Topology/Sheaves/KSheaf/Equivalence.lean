@@ -53,7 +53,7 @@ sheaf is a K-sheaf (`TopCat.Presheaf.IsSheaf.isKSheaf_toKPresheaf`) and the pres
 is a sheaf (`TopCat.KPresheaf.IsKSheaf.isSheaf_toPresheaf`), this gives the equivalence of
 categories `TopCat.sheafEquivKSheaf C X : Sheaf C X ≌ KSheaf C X`. Its unit and counit are
 `toKPresheafUnit` and `toPresheafCounit` themselves, which satisfy the triangle identity
-`TopCat.Presheaf.toKPresheafMap_toKPresheafUnit_comp_toPresheafCounit`.
+`TopCat.Presheaf.toKPresheafFunctorMap_toKPresheafUnit_comp_toPresheafCounit`.
 
 ## References
 
@@ -79,7 +79,7 @@ namespace KPresheaf
 /-- The component on a compact set `K` of the counit `F.toPresheafCounit`. -/
 private noncomputable def toPresheafCounitApp (F : KPresheaf C X) (K : Compacts X) :
     F.toPresheaf.toKPresheaf.obj (op K) ⟶ F.obj (op K) :=
-  (F.toPresheaf.isColimitKGermCocone K).desc
+  (F.toPresheaf.isColimitToKPresheafObjCocone K).desc
     { pt := F.obj (op K)
       ι :=
         { app U := F.kRestrict U.unop.val K U.unop.property
@@ -96,7 +96,7 @@ noncomputable def toPresheafCounit (F : KPresheaf C X) : F.toPresheaf.toKPreshea
     refine F.toPresheaf.toKPresheaf_hom_ext fun U hU ↦ ?_
     have h (M : Compacts X) (hM : (M : Set X) ⊆ U) :
         F.toPresheaf.kGerm M U hM ≫ F.toPresheafCounitApp M = F.kRestrict U M hM :=
-      (F.toPresheaf.isColimitKGermCocone M).fac _ (op ⟨U, hM⟩)
+      (F.toPresheaf.isColimitToKPresheafObjCocone M).fac _ (op ⟨U, hM⟩)
     rw [Presheaf.kGerm_toKPresheaf_map_assoc, h, ← Category.assoc, h, kRestrict_map]
 
 /-- `F.toPresheafCounit` sends the germ along `K` of a section to its component on `K`. -/
@@ -104,15 +104,17 @@ noncomputable def toPresheafCounit (F : KPresheaf C X) : F.toPresheaf.toKPreshea
 theorem kGerm_toPresheafCounit_app (F : KPresheaf C X) (K : Compacts X) (U : Opens X)
     (h : (K : Set X) ⊆ U) :
     F.toPresheaf.kGerm K U h ≫ F.toPresheafCounit.app (op K) = F.kRestrict U K h :=
-  (F.toPresheaf.isColimitKGermCocone K).fac _ (op ⟨U, h⟩)
+  (F.toPresheaf.isColimitToKPresheafObjCocone K).fac _ (op ⟨U, h⟩)
 
 /-- The counit is natural in the K-presheaf. -/
 @[reassoc]
 theorem toPresheafCounit_naturality {F G : KPresheaf C X} (φ : F ⟶ G) :
-    Presheaf.toKPresheafMap (toPresheafFunctorMap φ) ≫ G.toPresheafCounit =
+    Presheaf.toKPresheafFunctorMap (toPresheafFunctorMap φ) ≫ G.toPresheafCounit =
       F.toPresheafCounit ≫ φ := by
   ext ⟨K⟩ U hU
-  simp
+  rw [NatTrans.comp_app, NatTrans.comp_app, Presheaf.toKPresheafFunctorMap_app,
+    Presheaf.kGerm_toKPresheafFunctorMapApp_assoc, kGerm_toPresheafCounit_app,
+    kGerm_toPresheafCounit_app_assoc, toPresheafFunctorMap_app_kRestrict]
 
 end KPresheaf
 
@@ -153,17 +155,21 @@ theorem toKPresheafUnit_app_kRestrict (P : Presheaf C X) (U : Opens X) (K : Comp
 @[reassoc]
 theorem toKPresheafUnit_naturality {P Q : Presheaf C X} (φ : P ⟶ Q) :
     φ ≫ Q.toKPresheafUnit =
-      P.toKPresheafUnit ≫ KPresheaf.toPresheafFunctorMap (toKPresheafMap φ) := by
+      P.toKPresheafUnit ≫ KPresheaf.toPresheafFunctorMap (toKPresheafFunctorMap φ) := by
   ext ⟨U⟩ K hK
-  simp
+  rw [NatTrans.comp_app, NatTrans.comp_app, Category.assoc, Category.assoc,
+    KPresheaf.toPresheafFunctorMap_app_kRestrict, toKPresheafUnit_app_kRestrict_assoc,
+    toKPresheafFunctorMap_app, kGerm_toKPresheafFunctorMapApp, toKPresheafUnit_app_kRestrict]
 
 /-- The triangle identity: the K-presheaf of the unit of `P`, followed by the counit of
 `P.toKPresheaf`, is the identity. -/
 @[reassoc (attr := simp)]
-theorem toKPresheafMap_toKPresheafUnit_comp_toPresheafCounit (P : Presheaf C X) :
-    toKPresheafMap P.toKPresheafUnit ≫ P.toKPresheaf.toPresheafCounit = 𝟙 _ := by
+theorem toKPresheafFunctorMap_toKPresheafUnit_comp_toPresheafCounit (P : Presheaf C X) :
+    toKPresheafFunctorMap P.toKPresheafUnit ≫ P.toKPresheaf.toPresheafCounit = 𝟙 _ := by
   ext ⟨K⟩ U hU
-  simp
+  rw [NatTrans.comp_app, toKPresheafFunctorMap_app, kGerm_toKPresheafFunctorMapApp_assoc,
+    KPresheaf.kGerm_toPresheafCounit_app, toKPresheafUnit_app_kRestrict, NatTrans.id_app]
+  exact (Category.comp_id _).symm
 
 end Presheaf
 
@@ -177,11 +183,12 @@ variable {D : Type*} [Category* D] [HasLimitsOfSize.{w, w} D] [HasColimitsOfSize
 theorem KPresheaf.map_toPresheafCounit_app (F : KPresheaf C X) (K : Compacts X) :
     G.map (F.toPresheafCounit.app (op K)) =
       (F.toPresheaf.toKPresheafCompIso G).hom.app (op K) ≫
-        (Presheaf.toKPresheafMap (F.toPresheafCompIso G).hom).app (op K) ≫
+        (Presheaf.toKPresheafFunctorMap (F.toPresheafCompIso G).hom).app (op K) ≫
           (KPresheaf.toPresheafCounit (F ⋙ G)).app (op K) :=
   Presheaf.toKPresheaf_hom_ext_of_preservesColimits G F.toPresheaf fun U hU ↦ by
     rw [← G.map_comp, KPresheaf.kGerm_toPresheafCounit_app,
-      Presheaf.kGerm_toKPresheafCompIso_hom_app_assoc, Presheaf.kGerm_toKPresheafMap_app_assoc,
+      Presheaf.kGerm_toKPresheafCompIso_hom_app_assoc, Presheaf.toKPresheafFunctorMap_app,
+      Presheaf.kGerm_toKPresheafFunctorMapApp_assoc,
       KPresheaf.kGerm_toPresheafCounit_app, KPresheaf.toPresheafCompIso_hom_app_kRestrict]
 
 /-- Up to the comparison isomorphisms, the image under `G` of the unit of `P` is the unit of
@@ -256,7 +263,8 @@ private theorem injective_toPresheafCounit_app (hF : F.IsKSheaf) (K : Compacts X
   refine (F.toPresheaf.kGerm_apply_eq_kGerm_apply_iff hU hV s t).2
     ⟨W, hKW, homOfLE (hWM.trans (hML.trans hLU)), homOfLE (hWM.trans (hML.trans hLV)),
       toPresheaf_ext fun N hN ↦ ?_⟩
-  rw [toPresheaf_map_kRestrict_apply, toPresheaf_map_kRestrict_apply,
+  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, toPresheaf_map_kRestrict,
+    toPresheaf_map_kRestrict,
     ← F.kRestrict_map_apply U (opHomOfLE (show N ≤ M.val from hN.trans hWM)) (hML.trans hLU),
     ← F.kRestrict_map_apply V (opHomOfLE (show N ≤ M.val from hN.trans hWM)) (hML.trans hLV), hst]
 
@@ -367,8 +375,8 @@ theorem KPresheaf.IsKSheaf.isIso_toPresheafCounit
     {F : KPresheaf C X} (hF : F.IsKSheaf) : IsIso F.toPresheafCounit := by
   have := PreservesLimitsOfSize.preservesFiniteLimits (forget C)
   have := (hF.comp (forget C)).isIso_toPresheafCounit_types
-  have : IsIso (Presheaf.toKPresheafMap (F.toPresheafCompIso (forget C)).hom) :=
-    inferInstanceAs (IsIso ((Presheaf.toKPresheafFunctor _ X).map _))
+  have : IsIso (Presheaf.toKPresheafFunctorMap (F.toPresheafCompIso (forget C)).hom) :=
+    inferInstanceAs (IsIso ((Presheaf.toKPresheafFunctor).map _))
   rw [NatTrans.isIso_iff_isIso_app]
   rintro ⟨K⟩
   have : IsIso ((forget C).map (F.toPresheafCounit.app (op K))) := by
@@ -413,7 +421,7 @@ noncomputable def sheafEquivKSheaf
     [ConcreteCategory C FC] [(forget C).ReflectsIsomorphisms]
     [PreservesLimitsOfSize.{w, w} (forget C)] [PreservesFilteredColimitsOfSize.{w, w} (forget C)]
     : Sheaf C X ≌ KSheaf C X where
-  functor := ObjectProperty.lift _ (sheafToPresheaf _ _ ⋙ Presheaf.toKPresheafFunctor _ X)
+  functor := ObjectProperty.lift _ (sheafToPresheaf _ _ ⋙ Presheaf.toKPresheafFunctor)
     fun P ↦ Presheaf.IsSheaf.isKSheaf_toKPresheaf P.property
   inverse := ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ KPresheaf.toPresheafFunctor)
     fun F ↦ KPresheaf.IsKSheaf.isSheaf_toPresheaf F.property
@@ -426,7 +434,7 @@ noncomputable def sheafEquivKSheaf
         (KPresheaf.IsKSheaf.isIso_toPresheafCounit F.property)))
     fun φ ↦ ObjectProperty.hom_ext _ (KPresheaf.toPresheafCounit_naturality φ.hom)
   functor_unitIso_comp P := ObjectProperty.hom_ext _
-    (Presheaf.toKPresheafMap_toKPresheafUnit_comp_toPresheafCounit P.obj)
+    (Presheaf.toKPresheafFunctorMap_toKPresheafUnit_comp_toPresheafCounit P.obj)
 
 end ConcreteCategory
 
