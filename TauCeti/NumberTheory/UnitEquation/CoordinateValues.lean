@@ -30,12 +30,12 @@ open Finset
 
 namespace TauCeti
 
-variable {K ι : Type*} [Field K] [Fintype ι] {Γ : Set Kˣ} {a : ι → K}
+variable {K ι : Type*} [Semiring K] [Nontrivial K] [Fintype ι] {Γ : Set Kˣ} {a : ι → K}
 
 /-- If the nondegenerate solutions of each subsystem avoiding a prescribed set `Z` of zero
 coefficients are finite, some indexed coordinate of every solution belongs to a fixed finite
 set. The coordinates lie in the fixed set `Γ` of units. -/
-theorem exists_finite_forall_exists_apply_mem_of_finite_restrict (Z : Finset ι)
+theorem _root_.Finset.exists_finite_forall_exists_apply_mem_of_finite_restrict (Z : Finset ι)
     (hZ : ∀ j ∈ Z, a j = 0)
     (hfin : ∀ I : Finset ι, Disjoint I Z → {z : I → Kˣ | (∀ j, z j ∈ Γ) ∧
       IsNondegenerateSolution (fun j : I ↦ a j) (fun j ↦ (z j : K))}.Finite) :
@@ -50,11 +50,7 @@ theorem exists_finite_forall_exists_apply_mem_of_finite_restrict (Z : Finset ι)
   obtain ⟨I, -, hI⟩ := exists_sum_eq_zero_and_isNondegenerateSolution_compl hx
   have hIZ : Disjoint Iᶜ Z := disjoint_left.mpr fun j hj hjZ ↦
     hI.ne_zero ⟨j, hj⟩ (by simp [hZ j hjZ])
-  have hne : Nonempty ↥(Iᶜ) := by
-    by_contra h
-    have : IsEmpty ↥(Iᶜ) := not_nonempty_iff.mp h
-    exact (zero_ne_one (α := K)) (by simpa using hI.sum_eq_one)
-  obtain ⟨j⟩ := hne
+  obtain ⟨j, -⟩ := Finset.nonempty_of_sum_ne_zero (hI.sum_eq_one.trans_ne one_ne_zero)
   exact ⟨j, Set.mem_iUnion_of_mem ⟨Iᶜ, hIZ⟩ (Set.mem_iUnion_of_mem j
     ⟨fun k ↦ x k, ⟨fun k ↦ hxΓ k, hI⟩, rfl⟩)⟩
 
@@ -66,7 +62,7 @@ theorem exists_finite_forall_exists_mul_mem_of_finite_restrict
       IsNondegenerateSolution (fun j : I ↦ a j) (fun j ↦ (z j : K))}.Finite) :
     ∃ Φ : Set K, Φ.Finite ∧ ∀ x : ι → Kˣ, (∀ j, x j ∈ Γ) →
       ∑ j, a j * (x j : K) = 1 → ∃ j, a j * (x j : K) ∈ Φ := by
-  obtain ⟨P, hP, hmem⟩ := exists_finite_forall_exists_apply_mem_of_finite_restrict
+  obtain ⟨P, hP, hmem⟩ := Finset.exists_finite_forall_exists_apply_mem_of_finite_restrict
     (a := a) ∅ (by simp) (fun I _ ↦ hfin I)
   let term (p : ι × Kˣ) : K := a p.1 * (p.2 : K)
   refine ⟨term '' P, hP.image term, fun x hxΓ hx ↦ ?_⟩

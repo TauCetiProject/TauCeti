@@ -93,12 +93,11 @@ private theorem exists_finite_forall_exists_apply_mem_of_mem_submodule
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hc
   let b (j : ι) := a j - (a i / c i) * c j
   have hbi : b i = 0 := sub_eq_zero.mpr (div_mul_cancel₀ _ hi).symm
-  obtain ⟨P, hP, hmem⟩ := exists_finite_forall_exists_apply_mem_of_finite_restrict (Γ := Γ)
-    (a := b) {i} (by simpa) fun I hI ↦ by
+  obtain ⟨P, hP, hmem⟩ := Finset.exists_finite_forall_exists_apply_mem_of_finite_restrict
+    (Γ := Γ) (a := b) {i} (by simpa) fun I hI ↦ by
       have hiI : i ∉ I := disjoint_singleton_right.mp hI
       have hcard : Fintype.card I < Fintype.card ι := by
-        rw [Fintype.card_coe, ← card_univ]
-        exact card_lt_card (ssubset_univ_iff.mpr fun h ↦ hiI (h ▸ mem_univ i))
+        simpa only [Fintype.card_coe] using Finset.card_lt_univ_of_notMem hiI
       exact hsmall I hcard fun k ↦ b k
   refine ⟨P, hP, fun x hxΓ hxa hxW ↦ ?_⟩
   have hxc : ∑ j, c j * (x j : K) = 0 := by
