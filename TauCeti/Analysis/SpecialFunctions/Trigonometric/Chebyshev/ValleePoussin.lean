@@ -49,14 +49,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E
 
 /-! ## Fejér sums -/
 
-/-- The first `n` projections sum to the Chebyshev series with triangular weights `n - j`. -/
-theorem sum_chebyshevProj_eq_sum (f : ℝ → E) (n : ℕ) (x : ℝ) :
-    ∑ k ∈ range n, chebyshevProj f k x =
-      ∑ j ∈ range n, ((n : ℝ) - j) • ((Chebyshev.T ℝ j).eval x • chebyshevCoeff f j) := by
-  simp_rw [chebyshevProj_def, range_eq_Ico, ← sum_Ico_Ico_comm]
-  refine sum_congr rfl fun j hj ↦ ?_
-  rw [sum_const, Nat.card_Ico, ← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_sub (mem_Ico.mp hj).2.le]
-
 -- The kernel for the sum, not the average: its mass on `[0, π]` is `n`.
 private def chebyshevFejerKernel (n : ℕ) (t s : ℝ) : ℝ :=
   ∑ j ∈ range n, ((n : ℝ) - j) * cos (j * t) * ((if j = 0 then 1 else 2) / π) * cos (j * s)
