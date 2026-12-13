@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
-public import Mathlib.Algebra.Lie.TensorProduct
-public import Mathlib.Algebra.Module.Submodule.Bilinear
+public import TauCeti.Algebra.Lie.Weights.TensorProduct
 
 /-!
 # The weight filtration of a tensor product
@@ -35,15 +34,17 @@ For example, for the standard module `V(1)` of `sl₂`, with weights `1` and `-1
 
 ## Main results
 
-* `TauCeti.tmul_mem_eigenspace_add`: a tensor of eigenvectors at `μ` and `ν` is an eigenvector at
-  `μ + ν`.
 * `TauCeti.map₂_mk_weightFiltration_le`: `W_a(M) ⊗ W_b(N) ≤ W_(a + b)(M ⊗ N)`, for any element.
-* `TauCeti.eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top` and
-  `TauCeti.weightFiltration_tensorProduct_eq_iSup_map₂_of_iSup_eq_top`: the eigenspaces and the
-  filtration steps of `M ⊗ N` when the integer eigenspaces span both factors.
+* `TauCeti.weightFiltration_tensorProduct_eq_iSup_map₂_of_iSup_eq_top`: the filtration steps of
+  `M ⊗ N` when the integer eigenspaces span both factors.
 * `TauCeti.IsSl2TripleOrZero.eigenspace_tensorProduct_eq_iSup_map₂` and
   `TauCeti.IsSl2TripleOrZero.weightFiltration_tensorProduct_eq_iSup_map₂`: the same for the neutral
   element of a zero-inclusive triple on finite-dimensional modules.
+
+The eigenspace statements for a general element, `TauCeti.tmul_mem_eigenspace_add`,
+`TauCeti.map₂_mk_eigenspace_le` and `TauCeti.eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top`,
+live with the other tensor-product weight-space results in
+`TauCeti.Algebra.Lie.Weights.TensorProduct`.
 
 ## References
 
@@ -62,21 +63,6 @@ section CommRing
 variable {K L M N : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
   [AddCommGroup N] [Module K N] [LieRingModule L N] [LieModule K L N] {h : L}
-
-/-- **Eigenvalues add on tensor products.** If `m` is an eigenvector of `h` at `μ` and `n` one
-at `ν`, then `m ⊗ₜ n` is an eigenvector of `h` at `μ + ν` on `M ⊗[K] N`. -/
-theorem tmul_mem_eigenspace_add {μ ν : K} {m : M} {n : N}
-    (hm : m ∈ (toEnd K L M h).eigenspace μ) (hn : n ∈ (toEnd K L N h).eigenspace ν) :
-    m ⊗ₜ[K] n ∈ (toEnd K L (M ⊗[K] N) h).eigenspace (μ + ν) := by
-  rw [End.mem_eigenspace_iff, toEnd_apply_apply] at hm hn ⊢
-  rw [LieModule.lie_tmul_right, hm, hn, tmul_smul, ← smul_tmul', add_smul]
-
-/-- The image of `M_μ ⊗ N_ν` in `M ⊗[K] N` lies in the eigenspace at `μ + ν`. -/
-theorem map₂_mk_eigenspace_le (μ ν : K) :
-    Submodule.map₂ (TensorProduct.mk K M N) ((toEnd K L M h).eigenspace μ)
-        ((toEnd K L N h).eigenspace ν) ≤
-      (toEnd K L (M ⊗[K] N) h).eigenspace (μ + ν) :=
-  Submodule.map₂_le.2 fun _ hm _ hn ↦ tmul_mem_eigenspace_add hm hn
 
 /-- **The filtration is submultiplicative.** The image of `W_a(M) ⊗ W_b(N)` in `M ⊗[K] N` lies in
 `W_(a + b)(M ⊗ N)`. This holds for every element, without a triple or a dimension hypothesis. -/
@@ -98,32 +84,6 @@ section Field
 variable {K L M N : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
   [AddCommGroup N] [Module K N] [LieRingModule L N] [LieModule K L N] {h : L}
-
-/-- **Eigenspaces of a tensor product.** If the eigenspaces of `h` at the integers span `M` and
-`N`, then the eigenspace of `h` on `M ⊗[K] N` at an integer `j` is the sum over `a` of the images
-of `M_a ⊗ N_(j - a)`. -/
-theorem eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top
-    (hM : ⨆ a : ℤ, (toEnd K L M h).eigenspace (a : K) = ⊤)
-    (hN : ⨆ b : ℤ, (toEnd K L N h).eigenspace (b : K) = ⊤) (j : ℤ) :
-    (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) =
-      ⨆ a : ℤ, Submodule.map₂ (TensorProduct.mk K M N) ((toEnd K L M h).eigenspace (a : K))
-        ((toEnd K L N h).eigenspace ((j - a : ℤ) : K)) := by
-  -- The candidate sums lie in the eigenspaces, the eigenspaces are independent, and the
-  -- candidate sums together span the tensor product.
-  set S : ℤ → Submodule K (M ⊗[K] N) := fun j ↦ ⨆ a : ℤ, Submodule.map₂ (TensorProduct.mk K M N)
-    ((toEnd K L M h).eigenspace (a : K)) ((toEnd K L N h).eigenspace ((j - a : ℤ) : K))
-  have hle : S ≤ fun j : ℤ ↦ (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) := fun j ↦
-    iSup_le fun a ↦ (map₂_mk_eigenspace_le _ _).trans_eq (by rw [← Int.cast_add, add_sub_cancel])
-  have htop : iSup S = ⊤ := by
-    refine top_unique ?_
-    rw [← map₂_mk_top_top_eq_top, ← hM, ← hN, Submodule.map₂_iSup_left]
-    refine iSup_le fun a ↦ ?_
-    rw [Submodule.map₂_iSup_right]
-    refine iSup_le fun b ↦ le_iSup_of_le (a + b) (le_iSup_of_le a ?_)
-    simp
-  have hind : iSupIndep fun j : ℤ ↦ (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) :=
-    (toEnd K L (M ⊗[K] N) h).eigenspaces_iSupIndep.comp Int.cast_injective
-  exact (congrFun ((hind.le_iff_eq_of_iSup_eq_top htop).1 hle) j).symm
 
 /-- **The filtration of a tensor product.** If the eigenspaces of `h` at the integers span `M` and
 `N`, then `W_i(M ⊗ N)` is the sum over `a` of the images of `W_a(M) ⊗ W_(i - a)(N)`. -/
