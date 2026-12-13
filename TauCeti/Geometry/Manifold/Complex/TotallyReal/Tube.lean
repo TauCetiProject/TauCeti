@@ -306,32 +306,26 @@ variable {k : ℕ∞ω}
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- **`J` identifies the tangent spaces of a totally real submanifold with its normal spaces.** For
-an embedding `f` that is maximal totally real of half the ambient dimension, the map
-`v ↦ [J df_y v]` from `T_y N` to the normal space of `f` at `y`, the quotient of `T_{f y} M` by
-the tangent image `df_y (T_y N)`, is bijective. -/
-theorem bijective_normalClass_apply_mfderiv [FiniteDimensional ℝ F]
-    (f : SmoothEmbedding I' I k N M) (hk : k ≠ 0)
-    (hJf : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f)
-    (hdim : 2 * Module.finrank ℝ F = Module.finrank ℝ E) (y : N) :
-    Bijective fun v : TangentSpace I' y ↦
-      f.isImmersion.normalClass y hk (J (f y) (mfderiv I' I f y v)) := by
-  let A := (mfderiv I' I f y).toLinearMap
-  let Jy := (J.toEndomorphism (f y)).toLinearMap
-  have hA : Injective A := hJf.mfderiv_injective hdim y
-  have hL : IsMaximalTotallyReal Jy (LinearMap.range A) := hJf.isMaximalTotallyReal_range_mfderiv y
+an immersion `f` that is maximal totally real, the map `v ↦ [J df_y v]` from `T_y N` to the normal
+space of `f` at `y`, the quotient of `T_{f y} M` by the tangent image `df_y (T_y N)`, is
+bijective. -/
+theorem bijective_normalClass_apply_mfderiv {f : N → M} (hf : IsImmersion I' I k f) (hk : k ≠ 0)
+    (hJf : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f) (y : N) :
+    Bijective fun v : TangentSpace I' y ↦ hf.normalClass y hk (J (f y) (mfderiv I' I f y v)) := by
   -- On the tangent image `L = df (T_y N)` the map is the normal identification `L ≃ T M ⧸ L`,
   -- `w ↦ [J w]`, of a maximal totally real subspace.
-  have hJ : Injective (Jy.domRestrict (LinearMap.range A)) :=
+  have hL : IsMaximalTotallyReal (J.toEndomorphism (f y)).toLinearMap (hf.tangentRange y hk) :=
+    hJf.isMaximalTotallyReal_range_mfderiv y
+  have hJ : Injective ((J.toEndomorphism (f y)).toLinearMap.domRestrict (hf.tangentRange y hk)) :=
     (J.injective (f y)).comp Subtype.val_injective
-  have hcomp : (fun v : TangentSpace I' y ↦
-      f.isImmersion.normalClass y hk (J (f y) (mfderiv I' I f y v))) =
-      ⇑((LinearEquiv.ofInjective A hA).trans (hL.normalEquiv hJ)) := by
+  have hcomp : (fun v : TangentSpace I' y ↦ hf.normalClass y hk (J (f y) (mfderiv I' I f y v))) =
+      ⇑((hf.tangentSpaceEquivTangentRange y hk).toLinearEquiv.trans
+        (hL.normalEquiv hJ)) := by
     funext v
-    rw [LinearEquiv.trans_apply, IsMaximalTotallyReal.normalEquiv_apply,
-      f.isImmersion.normalClass_def]
-    -- `mkQ` is `Submodule.Quotient.mk` and `LinearEquiv.ofInjective A hA v` is `A v`, both by
-    -- definition (`Submodule.mkQ_apply`, `LinearEquiv.ofInjective_apply`); the normal space is
-    -- only definitionally the quotient by the range of `A`, which blocks rewriting with them.
+    rw [LinearEquiv.trans_apply, hL.normalEquiv_apply, hf.normalClass_apply,
+      ContinuousLinearEquiv.coe_toLinearEquiv, hf.coe_tangentSpaceEquivTangentRange_apply]
+    -- `J (f y)` and the linear map of the fibre endomorphism `J.toEndomorphism (f y)` agree by
+    -- definition.
     rfl
   rw [hcomp]
   exact LinearEquiv.bijective _
