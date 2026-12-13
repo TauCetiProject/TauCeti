@@ -123,6 +123,20 @@ theorem constantCoeff_rescale [CommSemiring R] (a : σ → R) (f : MvPowerSeries
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, Finsupp.prod_zero_index, one_mul,
     coeff_zero_eq_constantCoeff_apply]
 
+/-- Suppose a product of rescalings of `F` is the image of `U` under an injective coefficient
+map. If the constant coefficient of `F` is the image of a unit, then the constant coefficient of
+`U` is a unit. -/
+theorem isUnit_constantCoeff_of_prod_rescale_eq_map {S I : Type*} [CommSemiring R]
+    [CommSemiring S] [Fintype I] (f : R →+* S) (hf : Function.Injective f) {a : R}
+    (U : MvPowerSeries σ R) (F : MvPowerSeries σ S) (δ : I → σ → S)
+    (ha : IsUnit a) (hz : constantCoeff F = f a)
+    (hU : ∏ i, rescale (δ i) F = U.map f) : IsUnit (constantCoeff U) := by
+  have heq : a ^ Fintype.card I = constantCoeff U := by
+    apply hf
+    simpa only [map_prod, constantCoeff_map, constantCoeff_rescale, hz, Finset.prod_const,
+      Finset.card_univ, map_pow] using congrArg constantCoeff hU
+  exact heq ▸ ha.pow _
+
 /-- Differentiating a rescaled series in the variable `i` contributes the factor `a i`. -/
 theorem pderiv_rescale [CommSemiring R] (a : σ → R) (i : σ) (f : MvPowerSeries σ R) :
     pderiv i (rescale a f) = a i • rescale a (pderiv i f) := by
@@ -131,6 +145,37 @@ theorem pderiv_rescale [CommSemiring R] (a : σ → R) (i : σ) (f : MvPowerSeri
     (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
     Finsupp.prod_single_index (h := fun j n ↦ a j ^ n) (pow_zero _), pow_one]
   ac_rfl
+
+/-- If rescaling kills `H` and preserves the variables in the support of `α` with nonzero
+scalars, a nonzero coefficient at `α` in `U * ∏ᵢ (∂ᵢ H)^βᵢ` forces the supports of `α` and
+`β` to be disjoint. -/
+theorem zero_on_support_of_rescale_eq_zero [CommSemiring R] [NoZeroDivisors R]
+    (U H : MvPowerSeries σ R) (α β : σ →₀ ℕ) (r : σ → R)
+    (hr : ∀ i ∈ α.support, r i ≠ 0) (hrH : rescale r H = 0)
+    (h : coeff α (U * β.prod fun i n ↦ pderiv i H ^ n) ≠ 0) :
+    ∀ i ∈ β.support, α i = 0 := by
+  classical
+  intro i hi
+  by_contra ha
+  have hri := hr i (Finsupp.mem_support_iff.mpr ha)
+  have := nontrivial_of_ne _ _ hri
+  have hd : rescale r (pderiv i H) = 0 := by
+    have h' := (pderiv_rescale r i H).symm
+    rw [hrH, map_zero] at h'
+    ext t
+    have hc := congrArg (coeff t) h'
+    rw [coeff_smul, map_zero, mul_eq_zero] at hc
+    simpa using hc.resolve_left hri
+  have hp : rescale r (β.prod fun k n ↦ pderiv k H ^ n) = 0 := by
+    rw [map_finsuppProd]
+    apply Finset.prod_eq_zero hi
+    -- The factor at this support index is the positive power of the vanishing derivative.
+    change rescale r (pderiv i H ^ β i) = 0
+    rw [map_pow, hd, zero_pow (Finsupp.mem_support_iff.mp hi)]
+  have hz := congrArg (coeff α) (show rescale r (U * β.prod fun k n ↦ pderiv k H ^ n) = 0 by
+    rw [map_mul, hp, mul_zero])
+  rw [coeff_rescale, map_zero] at hz
+  exact (mul_ne_zero (Finset.prod_ne_zero_iff.mpr (fun k hk ↦ pow_ne_zero _ (hr k hk))) h) hz
 
 /-- Rescaling the variables fixes constant power series. -/
 @[simp]

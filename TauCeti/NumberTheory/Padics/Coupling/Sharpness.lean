@@ -84,19 +84,6 @@ variable {K Φ B I : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K]
   [Fintype Φ] [Fintype B] [Fintype I] [DecidableEq I]
   {p : ℕ} {S : Set ℕ} {pr : ℕ → Φ → Φ} {l : ℕ → ℕ → Subring.unitClosedBall K}
 
-private theorem isUnit_constantCoeff_of_prod_rescale_eq_map {X I K : Type*} [CommRing K] [Fintype I]
-    (A : Subring K) (a : A) (U : MvPowerSeries X A) (F : MvPowerSeries X K) (δ : I → K)
-    (ha : IsUnit a) (hz : constantCoeff F = A.subtype a)
-    (hU : ∏ i : I, rescale (fun _ : X ↦ δ i) F = U.map A.subtype) : IsUnit (constantCoeff U) := by
-  have hres (i : I) : constantCoeff (rescale (fun _ : X ↦ δ i) F) = A.subtype a := by
-    rwa [constantCoeff_rescale]
-  have heq : a ^ Fintype.card I = constantCoeff U := by
-    apply A.subtype_injective
-    simpa only [map_prod, constantCoeff_map, hres, Finset.prod_const, Finset.card_univ, map_pow]
-      using congrArg constantCoeff hU
-  rw [← heq]
-  exact ha.pow _
-
 private theorem norm_coeff_mul_prod_pderiv_copySubst {K X J : Type*} [NormedField K]
     [IsUltrametricDist K] [Fintype J] (u : (Subring.unitClosedBall K)ˣ)
     (U W Wi Ξ : MvPowerSeries X (Subring.unitClosedBall K)) (hWI : W * Wi = 1)
@@ -125,8 +112,9 @@ private theorem norm_coeff_mul_prod_pderiv_copySubst {K X J : Type*} [NormedFiel
   let D := ∏ i : J, pderiv (y i) Ξ ^ j i
   have hP : killCompl ι₀ ((β.embDomain ι₁).prod fun x n ↦ pderiv x H ^ n) =
       rescale (fun _ ↦ (u : A)) D := by
-    rw [prod_embDomain, show β = _ from rfl, ← prod_finsetSum_index (fun _ ↦ pow_zero _)
-      (fun _ _ _ ↦ pow_add _ _ _)]
+    rw [prod_embDomain]
+    dsimp only [β]
+    rw [← prod_finsetSum_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
     simp [D, ι₁, Finsupp.smul_single, prod_single_index, hD]
   let S₀ := rescale (fun _ : X ↦ (↑u⁻¹ : A)) U
   have hS₀ : rescale (fun _ : X ↦ (u : A)) S₀ = U := by
@@ -209,7 +197,8 @@ theorem norm_factorial_mul_norm_coeff_prod_copySubst_couplingSubst
   have hz : constantCoeff F = f (constantCoeff W) := by
     rw [hF, map_mul, constantCoeff_map, PowerSeries.constantCoeff_subst_of_constantCoeff_zero hΞK]
     simp [f]
-  have hU0 := isUnit_constantCoeff_of_prod_rescale_eq_map A _ U F δ (hW.map constantCoeff) hz hU
+  have hU0 := isUnit_constantCoeff_of_prod_rescale_eq_map f A.subtype_injective U F
+    (fun i _ ↦ δ i) (hW.map constantCoeff) hz hU
   have hvec (m n : A) : (fun k ↦ f (![m, n] k)) = ![f m, f n] := by
     funext k
     fin_cases k <;> rfl

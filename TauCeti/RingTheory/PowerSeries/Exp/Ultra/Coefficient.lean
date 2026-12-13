@@ -185,33 +185,6 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one (U H : MvP
   field_simp [hc', hf] at he ⊢
   linear_combination he
 
-private theorem zero_on_support_of_rescale_eq_zero {K : Type*} [CommSemiring K] [IsDomain K]
-    (U H : MvPowerSeries σ K) (α β : σ →₀ ℕ) (r : σ → K)
-    (hr : ∀ i ∈ α.support, r i ≠ 0) (hrH : rescale r H = 0)
-    (h : coeff α (U * β.prod fun i n ↦ pderiv i H ^ n) ≠ 0) :
-    ∀ i ∈ β.support, α i = 0 := by
-  classical
-  intro i hi
-  by_contra ha
-  have hri := hr i (Finsupp.mem_support_iff.mpr ha)
-  have hd : rescale r (pderiv i H) = 0 := by
-    have h' := (pderiv_rescale r i H).symm
-    rw [hrH, map_zero] at h'
-    ext t
-    have hc := congrArg (coeff t) h'
-    rw [coeff_smul, map_zero, mul_eq_zero] at hc
-    simpa using hc.resolve_left hri
-  have hp : rescale r (β.prod fun k n ↦ pderiv k H ^ n) = 0 := by
-    rw [map_finsuppProd]
-    apply Finset.prod_eq_zero hi
-    -- The factor at this support index is the positive power of the vanishing derivative.
-    change rescale r (pderiv i H ^ β i) = 0
-    rw [map_pow, hd, zero_pow (Finsupp.mem_support_iff.mp hi)]
-  have hz := congrArg (coeff α) (show rescale r (U * β.prod fun k n ↦ pderiv k H ^ n) = 0 by
-    rw [map_mul, hp, mul_zero])
-  rw [coeff_rescale, map_zero] at hz
-  exact (mul_ne_zero (Finset.prod_ne_zero_iff.mpr (fun k hk ↦ pow_ne_zero _ (hr k hk))) h) hz
-
 /-- It suffices that the exponent vanishes under a rescaling that is nonzero on every variable of
 the residual multidegree. Variables outside the coefficient being read may be discarded. -/
 theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale_eq_zero

@@ -82,6 +82,7 @@ example {K I : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K] [Fintyp
   have hd : Disjoint (single (false, ()) (1 : ℕ)).support
       (single (true, ()) (3 : ℕ)).support := by simp
   have hc : β.prod (fun _ n ↦ (n.factorial : K)) = 6 := by
-    rw [show β = _ from rfl, prod_add_index_of_disjoint hd]
+    dsimp only [β]
+    rw [prod_add_index_of_disjoint hd]
     norm_num [Finsupp.prod_single_index, Nat.factorial]
   rwa [hc] at h
