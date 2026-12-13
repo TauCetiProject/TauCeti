@@ -50,8 +50,10 @@ The second part constructs the invariant form. `TauCeti.Sl2Std.invariantForm` pa
 
 * P. Etingof, *Lie Groups and Lie Algebras*, Proposition 32.14: the rank-one sign in the
   principal-`sl₂` proof of the invariant-form symmetry criterion.
-* A. Kirillov Jr., *An Introduction to Lie Groups and Lie Algebras*, Theorem 5.6: the action of
-  `sl₂` on the `f`-string of a highest weight vector, used for the normalisation of the form.
+* A. Kirillov Jr., *Introduction to Lie Groups and Lie Algebras*, lecture notes, Stony Brook,
+  <https://www.math.stonybrook.edu/~kirillov/mat552/liegroups.pdf>, Theorem 5.6, equation (5.4),
+  p. 61: the action of `sl₂` on the `f`-string of a highest weight vector, used for the
+  normalisation of the form.
 -/
 
 public section
@@ -251,6 +253,7 @@ theorem invariantForm_apply (v w : Sl2Std K n) :
 
 /-- The explicit invariant form on two vectors of the coordinate basis indexed by `ℕ`: it pairs
 `vₐ` with `v_b` by `(-1)^a * a! * (n - a)!` when `a + b = n`, and vanishes otherwise. -/
+@[simp]
 theorem invariantForm_basisVector (a b : ℕ) :
     invariantForm K n (basisVector K n a) (basisVector K n b) =
       if a + b = n then (-1 : K) ^ a * (a.factorial : K) * ((n - a).factorial : K) else 0 := by
@@ -271,6 +274,7 @@ theorem invariantForm_basisVector (a b : ℕ) :
     · simp
 
 /-- The explicit invariant form on two vectors of the coordinate basis. -/
+@[simp]
 theorem invariantForm_basis (i j : Fin (n + 1)) :
     invariantForm K n (basis K n i) (basis K n j) =
       if (i : ℕ) + (j : ℕ) = n then
