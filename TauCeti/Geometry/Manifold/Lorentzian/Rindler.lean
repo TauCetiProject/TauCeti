@@ -117,7 +117,7 @@ lemma hasDerivAt_deriv_time (τ : ℝ) :
 
 lemma hasDerivAt_deriv_space (τ : ℝ) :
     HasDerivAt (deriv (space a)) (a * Real.cosh (a * τ)) τ := by
-    by_cases ha : a = 0
+  by_cases ha : a = 0
   · subst ha
     have hspace : space 0 = fun _ => (0 : ℝ) := by
       funext s
