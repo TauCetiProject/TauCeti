@@ -103,13 +103,18 @@ private theorem sub_mulVec_add (w : ι → 𝕜) :
     b - A *ᵥ (x₀ + w) = (b - A *ᵥ x₀) - A *ᵥ w := by
   rw [mulVec_add, sub_add_eq_sub_sub]
 
+omit [DecidableEq ι] in
+/-- The residual of `y` is `r₀ - A (y - x₀)`. -/
+private theorem sub_mulVec_eq_sub_sub_mulVec_sub (y : ι → 𝕜) :
+    b - A *ᵥ y = (b - A *ᵥ x₀) - A *ᵥ (y - x₀) := by
+  rw [← sub_mulVec_add, add_sub_cancel]
+
 /-- A point of `x₀ + K_k(A, r₀)` is a `k`-th minimal residual iterate exactly when its step is a
 least-squares solution for the map `w ↦ A w` on `K_k(A, r₀)` and the vector `r₀`. -/
 private theorem isGMRESIterate_iff_isLeastSquares (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
     IsGMRESIterate A b x₀ k x ↔
       (krylovMap A (b - A *ᵥ x₀) k).IsLeastSquares (WithLp.toLp 2 (b - A *ᵥ x₀)) ⟨_, hx⟩ := by
-  have key (y : ι → 𝕜) : b - A *ᵥ y = (b - A *ᵥ x₀) - A *ᵥ (y - x₀) := by
-    rw [← sub_mulVec_add, add_sub_cancel]
+  have key := sub_mulVec_eq_sub_sub_mulVec_sub (A := A) (b := b) (x₀ := x₀)
   simp only [isGMRESIterate_def, LinearMap.isLeastSquares_def, krylovMap_apply,
     ← WithLp.toLp_sub, Subtype.forall, hx, true_and]
   refine ⟨fun h w hw ↦ ?_, fun h y hy ↦ ?_⟩
@@ -124,10 +129,8 @@ theorem isGMRESIterate_iff (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
       ∀ v ∈ krylov A (b - A *ᵥ x₀) k, star (A *ᵥ v) ⬝ᵥ (b - A *ᵥ x) = 0 := by
   rw [isGMRESIterate_iff_isLeastSquares hx, LinearMap.isLeastSquares_iff_sub_mem_orthogonal_range,
     Submodule.mem_orthogonal]
-  have key : b - A *ᵥ x₀ - A *ᵥ (x - x₀) = b - A *ᵥ x := by
-    rw [← sub_mulVec_add, add_sub_cancel]
   simp only [LinearMap.mem_range, forall_exists_index, Subtype.forall, krylovMap_apply,
-    ← WithLp.toLp_sub, key]
+    ← WithLp.toLp_sub, ← sub_mulVec_eq_sub_sub_mulVec_sub (x₀ := x₀) x]
   refine ⟨fun h v hv ↦ ?_, fun h _ v hv hu ↦ ?_⟩
   · rw [← dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp]
     exact h _ v hv rfl
@@ -152,10 +155,11 @@ theorem IsGMRESIterate.mulVec_eq {y : ι → 𝕜} (hx : IsGMRESIterate A b x₀
   simp only [krylovMap_apply, (WithLp.toLp_injective 2).eq_iff, mulVec_sub] at h
   simpa using h
 
-/-- The residual of `x₀ + q(A) r₀` is `(1 - X q)(A) r₀`. -/
-private theorem sub_mulVec_add_aeval_mulVec (q : 𝕜[X]) :
-    b - A *ᵥ (x₀ + aeval A q *ᵥ (b - A *ᵥ x₀)) = aeval A (1 - X * q) *ᵥ (b - A *ᵥ x₀) := by
-  rw [sub_mulVec_add, mulVec_mulVec, map_sub, map_one, map_mul, aeval_X, sub_mulVec, one_mulVec]
+/-- `r - A q(A) r = (1 - X q)(A) r`: the residual of a step `q(A) r₀` from `x₀` is
+`(1 - X q)(A) r₀`. -/
+private theorem sub_mulVec_aeval_mulVec (r : ι → 𝕜) (q : 𝕜[X]) :
+    r - A *ᵥ (aeval A q *ᵥ r) = aeval A (1 - X * q) *ᵥ r := by
+  simp [mulVec_mulVec, sub_mulVec]
 
 /-- **Polynomial form of the residual.** The residual of a `k`-th minimal residual iterate is
 `p(A) r₀` for a polynomial `p` of degree at most `k` with `p(0) = 1`. -/
@@ -170,7 +174,7 @@ theorem IsGMRESIterate.exists_sub_mulVec_eq_aeval_mulVec (hx : IsGMRESIterate A 
       rw [natDegree_X_mul hq0]
       exact (natDegree_lt_iff_degree_lt hq0).2 hq
     exact (natDegree_sub_le _ _).trans (max_le (by simp) hXq)
-  · rw [← sub_mulVec_add_aeval_mulVec, hqx, add_sub_cancel]
+  · rw [sub_mulVec_eq_sub_sub_mulVec_sub (x₀ := x₀) x, ← hqx, sub_mulVec_aeval_mulVec]
 
 /-- **Polynomial optimality.** The residual of a `k`-th minimal residual iterate has Euclidean norm
 at most `‖p(A) r₀‖` for every polynomial `p` of degree at most `k` with `p(0) = 1`. -/
@@ -180,7 +184,7 @@ theorem IsGMRESIterate.norm_sub_mulVec_le_norm_aeval_mulVec (hx : IsGMRESIterate
   -- Write `p = 1 - X q` with `q = -p.divX` of degree less than `k`.
   have hp : 1 - X * -p.divX = p := by
     conv_rhs => rw [← X_mul_divX_add p]
-    rw [coeff_zero_eq_eval_zero, hp0, map_one, mul_neg, sub_neg_eq_add, add_comm]
+    simp [coeff_zero_eq_eval_zero, hp0, add_comm]
   have hq : (-p.divX).degree < k := by
     rw [degree_neg, degree_lt_iff_coeff_zero]
     intro m hm
@@ -188,7 +192,7 @@ theorem IsGMRESIterate.norm_sub_mulVec_le_norm_aeval_mulVec (hx : IsGMRESIterate
     exact coeff_eq_zero_of_natDegree_lt (by omega)
   have hy := hx.2 (x₀ + aeval A (-p.divX) *ᵥ (b - A *ᵥ x₀))
     (by simpa using aeval_mulVec_mem_krylov (A := A) (r := b - A *ᵥ x₀) hq)
-  rwa [sub_mulVec_add_aeval_mulVec, hp] at hy
+  rwa [sub_mulVec_add, sub_mulVec_aeval_mulVec, hp] at hy
 
 /-- **The bound for normal matrices.** Let `A` be a normal complex matrix and `x` a `k`-th
 minimal residual iterate. If a polynomial `p` of degree at most `k` with `p(0) = 1` satisfies
@@ -207,8 +211,9 @@ theorem IsGMRESIterate.mulVec_eq_of_finrank_le (hA : IsUnit A) (hx : IsGMRESIter
     (hk : finrank 𝕜 (krylov A (b - A *ᵥ x₀) (Fintype.card ι)) ≤ k) : A *ᵥ x = b := by
   -- The point `x₀ + A⁻¹ r₀ = A⁻¹ b` of `x₀ + K_k(A, r₀)` has residual `0`.
   have hy := hx.2 (x₀ + A⁻¹ *ᵥ (b - A *ᵥ x₀)) (by simpa using inv_mulVec_mem_krylov hA hk)
-  rw [sub_mulVec_add, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA), sub_self,
-    WithLp.toLp_zero, norm_zero, norm_le_zero_iff, WithLp.toLp_eq_zero, sub_eq_zero] at hy
+  rw [sub_mulVec_add, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA)] at hy
+  simp only [sub_self, WithLp.toLp_zero, norm_zero, norm_le_zero_iff, WithLp.toLp_eq_zero,
+    sub_eq_zero] at hy
   exact hy.symm
 
 end Matrix
