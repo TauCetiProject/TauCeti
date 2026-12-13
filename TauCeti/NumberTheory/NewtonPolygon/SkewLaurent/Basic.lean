@@ -91,6 +91,13 @@ theorem newtonFace_zero (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
     (0 : SkewMonoidAlgebra K (Multiplicative ℤ)).newtonFace v σ = ∅ :=
   Set.eq_empty_iff_forall_notMem.mpr fun _ hi ↦ coeff_ne_zero_of_mem_newtonFace hi (by simp)
 
+/-- An operator with a singleton Newton face is nonzero. -/
+theorem ne_zero_of_newtonFace_eq_singleton {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} {σ : ℝ} {d : ℤ} (hface : P.newtonFace v σ = {d}) :
+    P ≠ 0 := by
+  rintro rfl
+  exact (Set.singleton_nonempty d).ne_empty (by simpa using hface.symm)
+
 /-- The contact set is finite since every contact index has a nonzero coefficient. -/
 theorem newtonFace_finite (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     (v : AddValuation K (WithTop ℝ)) (σ : ℝ) : (P.newtonFace v σ).Finite :=
@@ -494,9 +501,7 @@ theorem newtonFace_eq_singleton_zero_of_isTiltedBound_sub_one
     {γ ε : ℝ} (hε : 0 < ε) (hb : IsTiltedBound v γ ε (Q - 1)) :
     Q.newtonFace v γ = {0} ∧ Q.coeff 1 ≠ 0 := by
   have hb0 : (ε : WithTop ℝ) ≤ v (Q.coeff 1 - 1) := by
-    have h := hb 0
-    rwa [coeff_sub, Finsupp.sub_apply, one_def, coeff_single_apply, ofAdd_zero,
-      ite_eq_left rfl, Int.cast_zero, mul_zero, add_zero] at h
+    simpa using hb 0
   have hq0 : v (Q.coeff 1) = 0 :=
     (v.map_eq_of_lt_sub
       (by simpa [v.map_one] using lt_of_lt_of_le (WithTop.coe_pos.mpr hε) hb0)).trans
@@ -527,13 +532,11 @@ private theorem valuation_coeff_mul_summand (n : ℤ) (a : Multiplicative ℤ) :
     b ≤ w ∧ (b = w ↔ a.toAdd ∈ P.newtonFace v σ ∧ n - a.toAdd ∈ Q.newtonFace v σ) := by
   have hp := coe_le_intSupportingValue_iff.mp hc.ge a.toAdd
   have hq := coe_le_intSupportingValue_iff.mp hd.ge (n - a.toAdd)
-  have he : ofAdd (n - a.toAdd) = a⁻¹ * ofAdd n := by
-    rw [ofAdd_sub, ofAdd_toAdd, div_eq_mul_inv, mul_comm]
   have hline : c + d + σ * n = (c + σ * a.toAdd) + (d + σ * (n - a.toAdd : ℤ)) := by
     push_cast
     ring
   dsimp only
-  rw [hline, WithTop.coe_add, v.map_mul, hv, ← he,
+  rw [hline, WithTop.coe_add, v.map_mul, hv, inv_mul_ofAdd,
     mem_newtonFace_iff_of_intSupportingValue_eq hc, mem_newtonFace_iff_of_intSupportingValue_eq hd]
   simp only [ofAdd_toAdd] at hp ⊢
   refine ⟨add_le_add hp hq, ⟨fun h ↦ ?_, fun ⟨hp', hq'⟩ ↦ by rw [hp', hq']⟩⟩

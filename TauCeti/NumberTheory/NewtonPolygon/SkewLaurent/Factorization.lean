@@ -145,21 +145,19 @@ private theorem henselStep_supp
     have hEs : ∀ i : ℤ, i < a ∨ b < i → E.coeff (ofAdd i) = 0 := fun i hi ↦ by
       rw [coeff_sub, Finsupp.sub_apply, hsupp i hi, coeff_mul_eq_zero_outside hQs hRs (by omega),
         sub_zero]
-    refine ⟨fun i hi ↦ ?_, fun i hi ↦ ?_, by
-      dsimp [henselStep]
-      rw [coeff_add, Finsupp.add_apply, hRd, coeff_filter, toAdd_ofAdd,
-        ite_eq_right (lt_irrefl d), add_zero]⟩
-    · dsimp [henselStep]
-      rw [coeff_add, Finsupp.add_apply, hQs i hi, coeff_mul_single_ofAdd, toAdd_inv, toAdd_ofAdd,
-        sub_neg_eq_add, smul_one, mul_one, coeff_filter, toAdd_ofAdd]
-      split_ifs
-      exacts [by rw [hEs (i + d) (by omega), add_zero], add_zero 0]
-    · dsimp [henselStep]
-      rw [coeff_add, Finsupp.add_apply, hRs i hi, coeff_filter, toAdd_ofAdd]
-      rcases hi with hia | hdi
-      · split_ifs
-        exacts [by rw [hEs i (Or.inl hia), add_zero], add_zero 0]
-      · rw [ite_eq_right (by omega), add_zero]
+    refine ⟨fun i hi ↦ ?_, fun i hi ↦ ?_, ?_⟩
+    · change (Q + E.filter (fun a : Multiplicative ℤ ↦ d ≤ a.toAdd) * single (ofAdd d)⁻¹ 1).coeff
+          (ofAdd i) = 0
+      by_cases hdi : d ≤ i + d
+      · simp [hQs i hi, coeff_mul_single_ofAdd, sub_neg_eq_add, hdi, hEs (i + d) (by omega),
+          -coeff_mul_single, -ofAdd_add]
+      · simp [hQs i hi, coeff_mul_single_ofAdd, sub_neg_eq_add, hdi, -coeff_mul_single]
+    · change (R + E.filter (fun a : Multiplicative ℤ ↦ a.toAdd < d)).coeff (ofAdd i) = 0
+      by_cases hlt : i < d
+      · simp [hRs i hi, hlt, hEs i (by omega)]
+      · simp [hRs i hi, hlt]
+    · change (R + E.filter (fun a : Multiplicative ℤ ↦ a.toAdd < d)).coeff (ofAdd d) = 1
+      simp [hRd]
 
 private theorem henselStep_bound
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
@@ -328,19 +326,17 @@ private theorem eq_of_mul_eq_of_isTiltedBound_one
       have hle : d ≤ i + d := by omega
       rcases eq_or_lt_of_le hle with he | hgt
       exacts [by rw [← he, hR₁d, hR₂d, sub_self], by rw [hR₁s _ hgt, hR₂s _ hgt, sub_self]]
-    have hbi := hbound.le (i + d)
-    rw [coeff_sub, Finsupp.sub_apply, hdr0, sub_zero, coeff_mul_single_ofAdd, toAdd_ofAdd,
-      add_sub_cancel_right, smul_one, mul_one, hvi, WithTop.coe_le_coe] at hbi
-    push_cast at hbi; linarith
+    have hbi : ((-γ * d + r + ε + γ * (i + d : ℤ) : ℝ) : WithTop ℝ) ≤ v (dQ.coeff (ofAdd i)) := by
+      simpa [hdr0, coeff_mul_single_ofAdd, -coeff_mul_single, -ofAdd_add] using hbound.le (i + d)
+    rw [hvi, WithTop.coe_le_coe] at hbi; push_cast at hbi; linarith
   · have hjd : j < d := by_contra fun hge ↦ by
       rcases lt_or_eq_of_le (not_lt.mp hge) with hgt | rfl
       exacts [hj (by simp [hR₁s _ hgt, hR₂s _ hgt]), hj (by simp [hR₁d, hR₂d])]
-    have hbi := hbound.le j
-    rw [coeff_sub, Finsupp.sub_apply, coeff_mul_single_ofAdd, toAdd_ofAdd, smul_one, mul_one] at hbi
-    dsimp only [dQ] at hbi
-    rw [coeff_sub, Finsupp.sub_apply, hQ₁s _ (by omega), hQ₂s _ (by omega), sub_self, zero_sub,
-      v.map_neg, hvj, WithTop.coe_le_coe] at hbi
-    linarith
+    have hbi : ((-γ * d + r + ε + γ * j : ℝ) : WithTop ℝ) ≤ v (dR.coeff (ofAdd j)) := by
+      simpa [dQ, coeff_mul_single_ofAdd, hQ₁s _ (by omega : j - d < 0),
+        hQ₂s _ (by omega : j - d < 0), v.map_neg, -coeff_mul_single, -ofAdd_sub] using
+        hbound.le j
+    rw [hvj, WithTop.coe_le_coe] at hbi; linarith
 
 /-- Uniqueness of the right-monic threshold factorization at a singleton Newton face `{d}`. -/
 theorem eq_of_mul_eq_of_newtonFace_eq_singleton
@@ -445,8 +441,8 @@ theorem newtonSlopeMultiplicity_eq_of_mul_of_newtonFace_eq_singleton
     (fun σ ↦ by
       rw [← hPR]
       exact newtonSlopeMultiplicity_mul hv
-        (fun h ↦ (Set.singleton_nonempty (0 : ℤ)).ne_empty (by simpa [h] using hQf.symm))
-        (fun h ↦ (Set.singleton_nonempty d).ne_empty (by simpa [h] using hRf.symm)))
+        (ne_zero_of_newtonFace_eq_singleton hQf)
+        (ne_zero_of_newtonFace_eq_singleton hRf))
     hQs hQf hRs hRf
 
 /-- A left threshold factorization `R * Q = P` separates the Newton slope multiplicities below
@@ -464,8 +460,8 @@ theorem newtonSlopeMultiplicity_eq_of_left_mul_of_newtonFace_eq_singleton
     (fun σ ↦ by
       rw [← hPR]
       exact (newtonSlopeMultiplicity_mul hv
-        (fun h ↦ (Set.singleton_nonempty d).ne_empty (by simpa [h] using hRf.symm))
-        (fun h ↦ (Set.singleton_nonempty (0 : ℤ)).ne_empty (by simpa [h] using hQf.symm))).trans
+        (ne_zero_of_newtonFace_eq_singleton hRf)
+        (ne_zero_of_newtonFace_eq_singleton hQf)).trans
         (add_comm _ _))
     hQs hQf hRs hRf
 
@@ -524,10 +520,7 @@ private theorem leftFactorEquiv_snd_supp_iff (d : ℤ)
     (p : SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ)) :
     (∀ i : ℤ, i < 0 → p.2.coeff (ofAdd i) = 0) ↔
       (∀ i : ℤ, -d < i → (leftFactorEquiv K d p).2.coeff (ofAdd i) = 0) := by
-  have hsmul0 {x : K} : ofAdd d • x = 0 ↔ x = 0 :=
-    ⟨fun h ↦ by simpa [inv_smul_smul, smul_zero] using congrArg ((ofAdd d)⁻¹ • ·) h,
-      fun h ↦ by rw [h, smul_zero]⟩
-  simp only [leftFactorEquiv_snd_coeff, hsmul0]
+  simp only [leftFactorEquiv_snd_coeff, smul_eq_zero_iff_eq (ofAdd d)]
   exact ⟨fun h i hi ↦ h (-(i + d)) (by omega), fun h i hi ↦ by simpa using h (-(i + d)) (by omega)⟩
 
 private theorem leftFactorEquiv_snd_coeff_iff (d : ℤ)
