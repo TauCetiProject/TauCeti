@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
-import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
@@ -20,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Relative strict normal crossings divisors
@@ -117,24 +117,6 @@ section Stratum
 
 variable {σ : Type u} [DecidableEq σ] (J : Finset σ)
 
-omit [DecidableEq σ] in
-private theorem ker_killCompl_notMem :
-    RingHom.ker ((MvPolynomial.killCompl (R := ULift.{u} ℤ)
-        (Subtype.val_injective (p := (· ∉ J)))).toRingHom) =
-      Ideal.span (MvPolynomial.X '' (J : Set σ)) := by
-  classical
-  rw [MvPolynomial.span_X_image_eq_ker_aeval_ite_mem (J : Set σ),
-    ← RingHom.ker_comp_of_injective _
-      (MvPolynomial.rename_injective _ Subtype.val_injective)]
-  congr 1
-  refine MvPolynomial.ringHom_ext (fun c ↦ by simp [MvPolynomial.killCompl]) fun x ↦ ?_
-  by_cases hx : x ∈ J
-  · simp [MvPolynomial.killCompl, hx]
-  · have h₁ : x ∈ Set.range (Subtype.val : {i : σ // i ∉ J} → σ) := ⟨⟨x, hx⟩, rfl⟩
-    have h₃ : (Equiv.ofInjective (Subtype.val : {i : σ // i ∉ J} → σ)
-        Subtype.val_injective).symm ⟨x, h₁⟩ = ⟨x, hx⟩ := (Equiv.symm_apply_eq _).mpr rfl
-    simp [MvPolynomial.killCompl, hx, h₃]
-
 /-- The inclusion of the coordinate subspace `𝔸({i // i ∉ J}; S) ⟶ 𝔸(σ; S)` setting the
 coordinates in `J` to zero. -/
 private noncomputable def coordStratumι : 𝔸({i : σ // i ∉ J}; S) ⟶ 𝔸(σ; S) :=
@@ -224,7 +206,8 @@ private theorem ker_coordStratumι :
       (Spec.map (CommRingCat.ofHom φ)) (AffineSpace.toSpecMvPoly σ S)
     rw [← (isPullback_coordStratumι S J).isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso]
     exact this
-  rw [hker, Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, ker_killCompl_notMem,
+  rw [hker, Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom,
+    show φ.ker = _ from MvPolynomial.ker_killCompl_subtype (R := ULift.{u} ℤ) (J : Set σ),
     Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_map, Ideal.map_span, Set.image_image]
   have himg : (fun x ↦ ((AffineSpace.toSpecMvPoly σ S).appTop.hom.comp
       (Scheme.ΓSpecIso (.of (MvPolynomial σ (ULift ℤ)))).inv.hom) (MvPolynomial.X x)) ''
@@ -473,16 +456,6 @@ private theorem isPullback_resLE_subschemeMap {Y : Scheme.{u}} (I : X.IdealSheaf
     IdealSheafData.ker_subschemeι, IdealSheafData.ker_subschemeι,
     ← IdealSheafData.comap_comp, ← IdealSheafData.comap_comp, Scheme.Hom.resLE_comp_ι]
 
-private theorem smoothOfRelativeDimension_resLE {Y X : Scheme.{u}} {k : ℕ} (u : Y ⟶ X)
-    [SmoothOfRelativeDimension k u] (U : X.Opens) (W : Y.Opens) (hWU : W ≤ u ⁻¹ᵁ U) :
-    SmoothOfRelativeDimension k (u.resLE U W hWU) := by
-  have hres : Y.homOfLE hWU ≫ (u ∣_ U) = u.resLE U W hWU := by
-    rw [← cancel_mono U.ι, Category.assoc, morphismRestrict_ι, ← Category.assoc,
-      Scheme.homOfLE_ι, Scheme.Hom.resLE_comp_ι]
-  have hU : SmoothOfRelativeDimension k (u ∣_ U) := IsZariskiLocalAtTarget.restrict ‹_› U
-  rw [← hres]
-  exact IsZariskiLocalAtSource.comp hU _
-
 private theorem smoothOfRelativeDimension_resLE_of_ι_comp {Y X : Scheme.{u}} {k : ℕ}
     (u : Y ⟶ X) (U : X.Opens) (W : Y.Opens) (hWU : W ≤ u ⁻¹ᵁ U)
     (hk : SmoothOfRelativeDimension k (W.ι ≫ u)) :
@@ -508,13 +481,39 @@ private theorem eq_of_etale_resLE {Y X S : Scheme.{u}} {n₁ n₂ : ℕ} (u : Y 
   have hcomp : u.resLE U₁ W inf_le_right ≫ U₁.ι ≫ g = W.ι ≫ u ≫ g := by
     simp [Scheme.Hom.resLE_comp_ι_assoc]
   have : SmoothOfRelativeDimension 0 (u.resLE U₁ W inf_le_right) :=
-    smoothOfRelativeDimension_resLE u U₁ W inf_le_right
+    smoothOfRelativeDimension_resLE_of_ι_comp u U₁ W inf_le_right
+      (IsZariskiLocalAtSource.comp (inferInstanceAs (SmoothOfRelativeDimension 0 u)) W.ι)
   have h0 : SmoothOfRelativeDimension (0 + n₁) (u.resLE U₁ W inf_le_right ≫ U₁.ι ≫ g) :=
     inferInstance
   have hnW1 : SmoothOfRelativeDimension n₁ (W.ι ≫ u ≫ g) := by
     rw [← hcomp, ← zero_add n₁]
     exact h0
   exact TauCeti.AlgebraicGeometry.PureRelativeDimension.unique (W.ι ≫ u ≫ g)
+
+private theorem exists_smoothOfRelativeDimension_opens {X S : Scheme.{u}}
+    (I : X.IdealSheafData) (f : X ⟶ S) [Smooth f] [Smooth (I.subschemeι ≫ f)] {k : ℕ}
+    (y : I.subscheme)
+    (hdim : ∀ (U₁ : X.Opens) (V₁ : I.subscheme.Opens) (n m : ℕ),
+      I.subschemeι y ∈ U₁ → y ∈ V₁ →
+      SmoothOfRelativeDimension n (U₁.ι ≫ f) →
+      SmoothOfRelativeDimension m (V₁.ι ≫ I.subschemeι ≫ f) → n = m + k) :
+    ∃ (U : X.Opens) (n m : ℕ),
+      I.subschemeι y ∈ U ∧
+      SmoothOfRelativeDimension n (U.ι ≫ f) ∧
+      SmoothOfRelativeDimension m ((I.subschemeι ⁻¹ᵁ U).ι ≫ I.subschemeι ≫ f) ∧
+      n = m + k := by
+  obtain ⟨U₁, n, hyU₁, hn⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth (I.subschemeι y)
+  obtain ⟨V₁, m, hyV₁, hm⟩ :=
+    (I.subschemeι ≫ f).exists_smoothOfRelativeDimension_ι_comp_of_smooth y
+  obtain ⟨U₂s, hU₂o, hU₂pre⟩ := I.subschemeι.isClosedEmbedding.isInducing.isOpen_iff.mp V₁.isOpen
+  let U₂ : X.Opens := ⟨U₂s, hU₂o⟩
+  have hyU₂ : I.subschemeι y ∈ U₂ := (Set.ext_iff.mp hU₂pre y).mpr hyV₁
+  refine ⟨U₁ ⊓ U₂, n, m, ⟨hyU₁, hyU₂⟩, ?_, ?_, hdim U₁ V₁ n m hyU₁ hyV₁ hn hm⟩
+  · rw [← X.homOfLE_ι (U := U₁ ⊓ U₂) inf_le_left, Category.assoc]
+    exact IsZariskiLocalAtSource.comp hn _
+  · have hle : I.subschemeι ⁻¹ᵁ (U₁ ⊓ U₂) ≤ V₁ := fun z hz ↦ (Set.ext_iff.mp hU₂pre z).mp hz.right
+    rw [← I.subscheme.homOfLE_ι hle, Category.assoc]
+    exact IsZariskiLocalAtSource.comp hm _
 
 /-- **Relative transversality pulls back along smooth morphisms.** For any smooth `u : Y ⟶ X`,
 the inverse image of a relatively transverse datum is relatively transverse over `S`. -/
@@ -627,13 +626,8 @@ theorem IsRelativeTransverse.of_etale_surjective {Y : Scheme.{u}} {C : X.SNCData
   have : LocallyOfFinitePresentation (I.subschemeι ≫ f) :=
     LocallyOfFinitePresentation.of_comp_surjective v (I.subschemeι ≫ f)
   have : Smooth (I.subschemeι ≫ f) := Smooth.of_comp_surjective v (I.subschemeι ≫ f)
-  refine ⟨‹_›, fun y ↦ ?_⟩
-  obtain ⟨U₁, n₁, hyU₁, hn₁⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth (I.subschemeι y)
-  obtain ⟨V₁, m₁, hyV₁, hm₁⟩ :=
-    (I.subschemeι ≫ f).exists_smoothOfRelativeDimension_ι_comp_of_smooth y
-  obtain ⟨U₂s, hU₂o, hU₂pre⟩ := I.subschemeι.isClosedEmbedding.isInducing.isOpen_iff.mp V₁.isOpen
-  let U₂ : X.Opens := ⟨U₂s, hU₂o⟩
-  have hyU₂ : I.subschemeι y ∈ U₂ := (Set.ext_iff.mp hU₂pre y).mpr hyV₁
+  refine ⟨‹_›, fun y ↦ exists_smoothOfRelativeDimension_opens I f y
+      fun U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_⟩
   obtain ⟨y', rfl⟩ := v.surjective y
   obtain ⟨W₂, n₂, m₂, hyW₂, hn₂, hm₂, hnm₂⟩ := hdim y'
   have hn : n₁ = n₂ := eq_of_etale_resLE u f hn₁ hn₂ hyW₂ (by
@@ -642,12 +636,7 @@ theorem IsRelativeTransverse.of_etale_surjective {Y : Scheme.{u}} {C : X.SNCData
     exact hyU₁)
   have hm : m₁ = m₂ := eq_of_etale_resLE v (I.subschemeι ≫ f) hm₁ (by simpa [v] using hm₂)
     (show y' ∈ (I.comap u).subschemeι ⁻¹ᵁ W₂ from hyW₂) hyV₁
-  refine ⟨U₁ ⊓ U₂, n₁, m₁, ⟨hyU₁, hyU₂⟩, ?_, ?_, by omega⟩
-  · rw [← X.homOfLE_ι (U := U₁ ⊓ U₂) inf_le_left, Category.assoc]
-    exact IsZariskiLocalAtSource.comp hn₁ _
-  · have hle : I.subschemeι ⁻¹ᵁ (U₁ ⊓ U₂) ≤ V₁ := fun z hz ↦ (Set.ext_iff.mp hU₂pre z).mp hz.right
-    rw [← I.subscheme.homOfLE_ι hle, Category.assoc]
-    exact IsZariskiLocalAtSource.comp hm₁ _
+  omega
 
 end SNCData
 
@@ -955,24 +944,9 @@ theorem SNCData.isRelativeTransverse_iff_isTransverse_of_perfectField [PerfectFi
     have := hC.isRegular hJ
     have hj : Smooth ((C.stratum J).subschemeι ≫ f) :=
       ((C.stratum J).subschemeι ≫ f).smooth_of_isRegularLocalRing_stalk
-    refine ⟨hj, fun y ↦ ?_⟩
-    obtain ⟨U₁, n, hyU₁, hn⟩ :=
-      f.exists_smoothOfRelativeDimension_ι_comp_of_smooth ((C.stratum J).subschemeι y)
-    obtain ⟨V₁, m, hyV₁, hm⟩ :=
-      ((C.stratum J).subschemeι ≫ f).exists_smoothOfRelativeDimension_ι_comp_of_smooth y
-    obtain ⟨U₂s, hU₂o, hU₂pre⟩ :=
-      (C.stratum J).subschemeι.isClosedEmbedding.isInducing.isOpen_iff.mp V₁.isOpen
-    let U₂ : X.Opens := ⟨U₂s, hU₂o⟩
-    have hyU₂ : (C.stratum J).subschemeι y ∈ U₂ := (Set.ext_iff.mp hU₂pre y).mpr hyV₁
-    have hnm := eq_add_of_field_stalk (C.stratum J).subschemeι f y hyU₁ hyV₁ hn hm
-      (((SNCData.isTransverse_iff C).mp hC J hJ).right y)
-    refine ⟨U₁ ⊓ U₂, n, m, ⟨hyU₁, hyU₂⟩, ?_, ?_, hnm⟩
-    · rw [← X.homOfLE_ι (U := U₁ ⊓ U₂) inf_le_left, Category.assoc]
-      exact IsZariskiLocalAtSource.comp hn _
-    · have hle : (C.stratum J).subschemeι ⁻¹ᵁ (U₁ ⊓ U₂) ≤ V₁ := fun z hz ↦
-        (Set.ext_iff.mp hU₂pre z).mp hz.right
-      rw [← (C.stratum J).subscheme.homOfLE_ι hle, Category.assoc]
-      exact IsZariskiLocalAtSource.comp hm _
+    refine ⟨hj, fun y ↦ SNCData.exists_smoothOfRelativeDimension_opens (C.stratum J) f y
+      fun _ _ _ _ hyU₁ hyV₁ hn hm ↦ eq_add_of_field_stalk (C.stratum J).subschemeι f y
+        hyU₁ hyV₁ hn hm (((SNCData.isTransverse_iff C).mp hC J hJ).right y)⟩
 
 /-- **Over a perfect field, relative and absolute strict normal crossings coincide** on regular
 schemes locally of finite type. -/
