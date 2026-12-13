@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Regularized
 public import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.LowerSemicontinuity
+import Mathlib.LinearAlgebra.Transvection.Basic
 
 /-!
 # Directional Hilbert bounds from Riesz bounds
@@ -73,31 +74,31 @@ variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 of constant, by high-frequency dilation. This holds at every nonzero exponent. -/
 theorem FourierMultiplierBound.riesz_of_regularizedRiesz (hp : p ≠ 0) (a : ℝ≥0) (v : V)
     (h : FourierMultiplierBound p
-      (fun ξ : V ↦ regularizedRieszSymbol a v ξ • ContinuousLinearMap.id ℂ X) C) :
+      (fun ξ : V ↦ NNReal.regularizedRieszSymbol a v ξ • ContinuousLinearMap.id ℂ X) C) :
     FourierMultiplierBound p
       (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) C := by
   apply FourierMultiplierBound.of_ae_tendsto hp
-    (M := fun n ξ ↦ regularizedRieszSymbol a v (((n : ℝ) + 1) • ξ) •
+    (M := fun n ξ ↦ NNReal.regularizedRieszSymbol a v (((n : ℝ) + 1) • ξ) •
       ContinuousLinearMap.id ℂ X)
   · intro n
-    exact ((measurable_regularizedRieszSymbol a v).comp
+    exact ((NNReal.measurable_regularizedRieszSymbol a v).comp
       (measurable_const.smul measurable_id)).aestronglyMeasurable.smul
         aestronglyMeasurable_const
   · intro n
     let e : V ≃L[ℝ] V :=
       ContinuousLinearEquiv.smulLeft (Units.mk0 ((n : ℝ) + 1) (by positivity))
-    have he (ξ : V) : e ξ = ((n : ℝ) + 1) • ξ := rfl
+    have he (ξ : V) : e ξ = ((n : ℝ) + 1) • ξ := by simp [e, Units.smul_def]
     simpa only [he, add_zero] using h.comp_affine e 0
   · filter_upwards with ξ x
     simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
-      (tendsto_regularizedRieszSymbol_natCast_smul a v ξ).smul_const x
+      (NNReal.tendsto_regularizedRieszSymbol_natCast_smul a v ξ).smul_const x
 
 /-- Regularization cannot decrease the optimal Riesz multiplier norm, allowing infinite
 norms and arbitrary complex Banach fibres. -/
 theorem fourierMultiplierNorm_riesz_le_regularizedRiesz (hp : p ≠ 0) (a : ℝ≥0) (v : V) :
     fourierMultiplierNorm p (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) ≤
       fourierMultiplierNorm p
-        (fun ξ : V ↦ regularizedRieszSymbol a v ξ • ContinuousLinearMap.id ℂ X) := by
+        (fun ξ : V ↦ NNReal.regularizedRieszSymbol a v ξ • ContinuousLinearMap.id ℂ X) := by
   apply le_fourierMultiplierNorm_iff.mpr
   intro C hC
   exact (hC.riesz_of_regularizedRiesz hp a v).norm_le
@@ -110,23 +111,15 @@ theorem FourierMultiplierBound.directionalHilbert_of_riesz (hp : p ≠ 0) {v : V
       (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) C) :
     FourierMultiplierBound p
       (fun ξ : V ↦ rieszSymbol (1 : ℝ) ⟪ξ, v⟫ • ContinuousLinearMap.id ℂ X) C := by
-  let A (n : ℕ) : V →ₗ[ℝ] V := LinearMap.id + (n : ℝ) •
-    (InnerProductSpace.toDual ℝ V v).toLinearMap.smulRight v
-  have hA (n : ℕ) (ξ : V) : A n ξ = ξ + (n : ℝ) • (⟪ξ, v⟫ • v) := by
-    simp [A, real_inner_comm]
-  have hinj (n : ℕ) : Function.Injective (A n) := by
-    apply LinearMap.ker_eq_bot.mp
-    rw [LinearMap.ker_eq_bot']
-    intro ξ hξ
-    have hi := congrArg (fun y ↦ ⟪y, v⟫) hξ
-    rw [hA] at hi
-    have hzero : ⟪ξ, v⟫ = 0 := by
-      simp only [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hv,
-        one_pow, mul_one, inner_zero_left] at hi
-      nlinarith [Nat.cast_nonneg (α := ℝ) n]
-    simpa [hA, hzero] using hξ
-  let e (n : ℕ) : V ≃L[ℝ] V := (LinearEquiv.ofInjectiveEndo (A n) (hinj n)).toContinuousLinearEquiv
-  have he (n : ℕ) (ξ : V) : e n ξ = A n ξ := rfl
+  have hunit (n : ℕ) :
+      IsUnit (1 + ((n : ℝ) • (InnerProductSpace.toDual ℝ V v).toLinearMap) v) := by
+    simp only [LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
+      InnerProductSpace.toDual_apply_apply, real_inner_self_eq_norm_sq, hv, one_pow,
+      smul_eq_mul, mul_one, isUnit_iff_ne_zero]
+    positivity
+  let e (n : ℕ) : V ≃L[ℝ] V := (LinearEquiv.dilatransvection (hunit n)).toContinuousLinearEquiv
+  have he (n : ℕ) (ξ : V) : e n ξ = ξ + (n : ℝ) • (⟪ξ, v⟫ • v) := by
+    simp [e, LinearEquiv.dilatransvection.apply, real_inner_comm, smul_smul]
   apply FourierMultiplierBound.of_ae_tendsto hp
     (M := fun n ξ ↦ rieszSymbol v (e n ξ) • ContinuousLinearMap.id ℂ X)
   · intro n
@@ -135,7 +128,7 @@ theorem FourierMultiplierBound.directionalHilbert_of_riesz (hp : p ≠ 0) {v : V
   · intro n
     simpa using h.comp_affine (e n) 0
   · filter_upwards with ξ x
-    simpa only [he, hA, FunLike.coe_smul, Pi.smul_apply,
+    simpa only [he, FunLike.coe_smul, Pi.smul_apply,
       ContinuousLinearMap.id_apply] using
       (tendsto_rieszSymbol_add_natCast_inner_smul hv ξ).smul_const x
 

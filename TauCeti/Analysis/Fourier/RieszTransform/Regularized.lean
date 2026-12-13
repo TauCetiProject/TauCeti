@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Regularized Riesz symbols
@@ -24,10 +23,10 @@ multiplier norms, without any assumptions on the Banach space on which the multi
 
 public noncomputable section
 
-open Filter
+open Filter TauCeti
 open scoped Topology RealInnerProductSpace NNReal
 
-namespace TauCeti
+namespace NNReal
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
@@ -56,6 +55,18 @@ theorem regularizedRieszSymbol_zero_left (a : ℝ≥0) (ξ : V) :
 @[simp]
 theorem regularizedRieszSymbol_zero_right (a : ℝ≥0) (v : V) :
     regularizedRieszSymbol a v 0 = 0 := by
+  simp [regularizedRieszSymbol_apply]
+
+/-- The regularized Riesz symbol is odd in frequency. -/
+@[simp]
+theorem regularizedRieszSymbol_neg_right (a : ℝ≥0) (v ξ : V) :
+    regularizedRieszSymbol a v (-ξ) = -regularizedRieszSymbol a v ξ := by
+  simp [regularizedRieszSymbol_apply, neg_div]
+
+/-- Conjugating the regularized Riesz symbol negates it. -/
+@[simp]
+theorem star_regularizedRieszSymbol (a : ℝ≥0) (v ξ : V) :
+    star (regularizedRieszSymbol a v ξ) = -regularizedRieszSymbol a v ξ := by
   simp [regularizedRieszSymbol_apply]
 
 /-- The regularized Riesz symbol has the same pointwise upper bound as the homogeneous one. -/
@@ -120,4 +131,4 @@ theorem tendsto_regularizedRieszSymbol_natCast_smul (a : ℝ≥0) (v ξ : V) :
       Function.comp_apply] using he
   · rw [rieszSymbol_apply]
 
-end TauCeti
+end NNReal
