@@ -236,11 +236,6 @@ variable {cs}
 theorem rPolynomial_self (w : W) : rPolynomial cs w w = 1 :=
   (rConditions_rPolynomial cs).diagonal w
 
-/-- The R-polynomials vanish outside Bruhat order. -/
-theorem rPolynomial_eq_zero_of_not_bruhatLE {u w : W} (h : ¬cs.BruhatLE u w) :
-    rPolynomial cs u w = 0 :=
-  (rConditions_rPolynomial cs).zero_of_not_bruhatLE u w h
-
 /-- An R-polynomial vanishes exactly outside Bruhat order. -/
 @[simp]
 theorem rPolynomial_eq_zero_iff {u w : W} : rPolynomial cs u w = 0 ↔ ¬cs.BruhatLE u w :=

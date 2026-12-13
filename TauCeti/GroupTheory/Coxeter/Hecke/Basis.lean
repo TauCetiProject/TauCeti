@@ -210,9 +210,9 @@ section Ring
 variable {R : Type*} [CommRing R] {c : R} {cs}
 
 open scoped Classical in
-/-- The coefficient of `T_u` after right multiplication by `T_s - c`, the inverse of `T_s` up to
-the quadratic relation: it is the coefficient of `T_(us)`, minus `c` times the coefficient of
-`T_u` when `s` is not a right descent of `u`. -/
+/-- The coefficient of `T_u` in `x * (T_s - c)`, where `T_s - c` is the inverse of `T_s` in the
+Hecke algebra: it is the coefficient of `T_(us)` in `x`, minus `c` times the coefficient of `T_u`
+in `x` when `s` is not a right descent of `u`. -/
 theorem basisTw_repr_mul_T_sub_algebraMap (x : M.HeckeAlgebra c) (i : B) (u : W) :
     (basisTw c cs).repr (x * (T M c i - algebraMap R _ c)) u =
       (basisTw c cs).repr x (u * cs.simple i) -
