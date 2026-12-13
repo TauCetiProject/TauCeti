@@ -113,9 +113,8 @@ private theorem weakFDeriv_reflectL (hΩ : ∀ x, c - x ∈ Omega ↔ x ∈ Omeg
   simp [weakFDeriv_coe, reflectL]
 
 private theorem reflectL_reflectL (hΩ : ∀ x, c - x ∈ Omega ↔ x ∈ Omega')
-    (hΩ' : ∀ x, c - x ∈ Omega' ↔ x ∈ Omega)
     (u : WeakDerivStep mu Omega p (ι.compLpL p (mu.restrict Omega))) :
-    reflectL hΩ' (reflectL hΩ u) = u :=
+    reflectL (sub_mem_iff_symm hΩ) (reflectL hΩ u) = u :=
   ext (by rw [prev_reflectL, prev_reflectL, Measure.reflectLp_reflectLp])
 
 private theorem norm_reflectL (hΩ : ∀ x, c - x ∈ Omega ↔ x ∈ Omega')
@@ -138,7 +137,7 @@ def reflectLIE (hΩ : ∀ x, c - x ∈ Omega ↔ x ∈ Omega') :
   LinearIsometryEquiv.ofSurjective
     { toLinearMap := (reflectL hΩ).toLinearMap
       norm_map' := norm_reflectL hΩ }
-    fun u ↦ ⟨reflectL (fun x ↦ by rw [← hΩ, sub_sub_cancel]) u, reflectL_reflectL _ hΩ u⟩
+    fun u ↦ ⟨reflectL (sub_mem_iff_symm hΩ) u, reflectL_reflectL (sub_mem_iff_symm hΩ) u⟩
 
 /-- The reflection reflects the path in `Lᵖ`. -/
 @[simp]
@@ -175,18 +174,17 @@ theorem weakFDeriv_reflectLIE_ae (hΩ : ∀ x, c - x ∈ Omega ↔ x ∈ Omega')
 /-- Reflecting a path from `Ω` to `Ω'` and back gives the path back. -/
 @[simp]
 theorem reflectLIE_reflectLIE (hΩ : ∀ x, c - x ∈ Omega ↔ x ∈ Omega')
-    (hΩ' : ∀ x, c - x ∈ Omega' ↔ x ∈ Omega)
     (u : WeakDerivStep mu Omega p (ι.compLpL p (mu.restrict Omega))) :
-    reflectLIE c hΩ' (reflectLIE c hΩ u) = u :=
-  reflectL_reflectL hΩ hΩ' u
+    reflectLIE c (sub_mem_iff_symm hΩ) (reflectLIE c hΩ u) = u :=
+  reflectL_reflectL hΩ u
 
 /-- The inverse of the point reflection from `Ω` to `Ω'` is the point reflection from `Ω'` back to
 `Ω`. -/
-theorem reflectLIE_symm (hΩ : ∀ x, c - x ∈ Omega ↔ x ∈ Omega')
-    (hΩ' : ∀ x, c - x ∈ Omega' ↔ x ∈ Omega) :
-    (reflectLIE (mu := mu) (p := p) (ι := ι) c hΩ).symm = reflectLIE c hΩ' :=
+@[simp]
+theorem reflectLIE_symm (hΩ : ∀ x, c - x ∈ Omega ↔ x ∈ Omega') :
+    (reflectLIE (mu := mu) (p := p) (ι := ι) c hΩ).symm = reflectLIE c (sub_mem_iff_symm hΩ) :=
   LinearIsometryEquiv.ext fun u ↦
     (reflectLIE (mu := mu) (p := p) (ι := ι) c hΩ).symm_apply_eq.2
-      (reflectLIE_reflectLIE hΩ' hΩ u).symm
+      (reflectLIE_reflectLIE (sub_mem_iff_symm hΩ) u).symm
 
 end TauCeti.WeakDerivStep
