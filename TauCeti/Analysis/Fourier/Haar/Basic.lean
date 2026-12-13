@@ -67,7 +67,7 @@ theorem norm_haarStep_le (x : ℝ) : ‖haarStep x‖ ≤ 1 := by
   split_ifs <;> norm_num
 
 /-- The Haar step vanishes outside its defining unit interval. -/
-theorem haarStep_eq_zero_of_not_mem {x : ℝ} (hx : x ∉ Set.Ico (0 : ℝ) 1) :
+theorem haarStep_eq_zero_of_notMem {x : ℝ} (hx : x ∉ Set.Ico (0 : ℝ) 1) :
     haarStep x = 0 := by
   rw [haarStep_apply]
   simp only [Set.mem_Ico, not_and] at hx
@@ -108,7 +108,7 @@ theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)
     hIco 0 (1 / 2) (by norm_num), hIco (1 / 2) 1 (by norm_num)]
 
 /-- The Haar correlation of a unit-cell-supported generator vanishes outside `(-1, 1)`. -/
-theorem shiftCorrelation_eq_zero_of_not_mem {k : ℝ → E}
+theorem shiftCorrelation_eq_zero_of_notMem {k : ℝ → E}
     (hk : ∀ t ∉ Ico (0 : ℝ) 1, k t = 0) {t : ℝ} (ht : t ∉ Ioo (-1 : ℝ) 1) :
     shiftCorrelation k t = 0 := by
   apply integral_eq_zero_of_ae
@@ -116,6 +116,6 @@ theorem shiftCorrelation_eq_zero_of_not_mem {k : ℝ → E}
     simp only [Pi.zero_apply]
     by_cases hu : u ∈ Ico (0 : ℝ) 1
     · rw [hk (t + u) (by simp only [mem_Ico, mem_Ioo] at *; grind), smul_zero]
-    · rw [haarStep_eq_zero_of_not_mem hu, zero_smul]
+    · rw [haarStep_eq_zero_of_notMem hu, zero_smul]
 
 end TauCeti

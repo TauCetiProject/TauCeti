@@ -75,7 +75,7 @@ theorem haarShiftKernel_eq_single (k : ℝ → E) (s x y : ℝ) :
   rw [haarShiftKernel_def]
   apply tsum_eq_single
   intro n hn
-  rw [haarStep_eq_zero_of_not_mem, zero_smul]
+  rw [haarStep_eq_zero_of_notMem, zero_smul]
   intro h
   apply hn
   exact (Int.floor_eq_iff.mpr (by simp only [mem_Ico] at h; constructor <;> linarith)).symm
@@ -159,17 +159,19 @@ theorem integrableOn_haarShiftGeneration [CompleteSpace E] {k : ℝ → ℝ} {f 
   simp_rw [smul_comm (haarStep _), integral_smul] at h
   exact h
 
+private theorem integral_haarStep_smul_smul_const [CompleteSpace E]
+    (k : ℝ → ℝ) (x y : ℝ) (v : E) :
+    (∫ t, haarStep (y - t) • (k (x - t) • v)) = shiftCorrelation k (x - y) • v := by
+  simp only [← mul_smul, integral_smul_const]
+  congr 1
+  simpa only [smul_eq_mul] using integral_haarStep_smul_sub k x y
+
 /-- The Haar correlation can be convolved with an integrable input at every point. -/
 theorem integrable_shiftCorrelation_smul [CompleteSpace E] {k : ℝ → ℝ} {f : ℝ → E}
     (hk : Integrable k) (hf : Integrable f) (x : ℝ) :
     Integrable (fun y ↦ shiftCorrelation k (x - y) • f y) := by
   have h := (integrable_shiftGeneration_integrand hk hf x).integral_prod_right
-  have heq (y : ℝ) : (∫ t, haarStep (y - t) • (k (x - t) • f y)) =
-      shiftCorrelation k (x - y) • f y := by
-    simp only [← mul_smul, integral_smul_const]
-    congr 1
-    simpa only [smul_eq_mul] using integral_haarStep_smul_sub k x y
-  simpa only [heq] using h
+  simpa only [integral_haarStep_smul_smul_const] using h
 
 /-- For integrable inputs and generators, averaging a translated Haar-shift generation gives
 convolution with the Haar correlation. No support or smoothness assumption is needed. -/
@@ -178,24 +180,15 @@ theorem integral_haarShiftGeneration [CompleteSpace E] {k : ℝ → ℝ} {f : �
     (∫ s in Ioc (0 : ℝ) 1, haarShiftGeneration k f s x) =
       ∫ y, shiftCorrelation k (x - y) • f y := by
   have hprod := integrable_shiftGeneration_integrand hk hf x
-  have hperiod := hprod.integral_prod_left.integral_tsum_comp_add_int
   have heq (t : ℝ) : (∫ y, haarStep (y - t) • (k (x - t) • f y)) =
       k (x - t) • (∫ y, haarStep (y - t) • f y) := by
     rw [← integral_smul]
     congr 1
     ext y
     exact smul_comm _ _ _
-  simp_rw [heq] at hperiod
-  simp_rw [haarShiftGeneration_def]
-  rw [hperiod]
-  simp_rw [← heq]
-  rw [integral_integral_swap hprod]
-  apply integral_congr_ae
-  exact Filter.Eventually.of_forall fun y ↦ by
-    simp only [← mul_smul]
-    rw [integral_smul_const]
-    congr 1
-    simpa only [smul_eq_mul] using integral_haarStep_smul_sub k x y
+  simp_rw [haarShiftGeneration_def, ← heq]
+  rw [hprod.integral_prod_left.integral_tsum_comp_add_int, integral_integral_swap hprod]
+  simp only [integral_haarStep_smul_smul_const]
 
 private theorem haarShiftGeneration_indicator {k : ℝ → ℝ} (f : ℝ → E)
     (hk : ∀ t ∉ Ico (0 : ℝ) 1, k t = 0) (s x : ℝ) :
@@ -214,7 +207,7 @@ private theorem haarShiftGeneration_indicator {k : ℝ → ℝ} (f : ℝ → E)
           simp only [mem_Ico, mem_Icc] at *
           grind
         rw [indicator_of_mem hymem]
-      · rw [haarStep_eq_zero_of_not_mem hy, zero_smul, zero_smul]
+      · rw [haarStep_eq_zero_of_notMem hy, zero_smul, zero_smul]
   · rw [hk _ hn, zero_smul, zero_smul]
 
 private theorem shiftCorrelation_smul_indicator {k : ℝ → ℝ} (f : ℝ → E)
@@ -224,8 +217,14 @@ private theorem shiftCorrelation_smul_indicator {k : ℝ → ℝ} (f : ℝ → E
   funext y
   by_cases hy : y ∈ Icc (x - 1) (x + 1)
   · rw [indicator_of_mem hy]
-  · rw [shiftCorrelation_eq_zero_of_not_mem hk
+  · rw [shiftCorrelation_eq_zero_of_notMem hk
       (by simp only [mem_Icc, mem_Ioo] at *; grind), zero_smul, zero_smul]
+
+omit [NormedSpace ℝ E] in
+private theorem integrable_indicator_Icc_of_locallyIntegrable {f : ℝ → E}
+    (hf : LocallyIntegrable f) (x : ℝ) :
+    Integrable ((Icc (x - 1) (x + 1)).indicator f) :=
+  (hf.integrableOn_isCompact isCompact_Icc).integrable_indicator measurableSet_Icc
 
 /-- The correlation of a unit-cell-supported generator can be convolved with any locally
 integrable input at every point. -/
@@ -233,8 +232,7 @@ theorem integrable_shiftCorrelation_smul_of_locallyIntegrable [CompleteSpace E]
     {k : ℝ → ℝ} {f : ℝ → E} (hk : Integrable k)
     (hks : ∀ t ∉ Ico (0 : ℝ) 1, k t = 0) (hf : LocallyIntegrable f) (x : ℝ) :
     Integrable (fun y ↦ shiftCorrelation k (x - y) • f y) := by
-  have hi := (hf.integrableOn_isCompact (isCompact_Icc : IsCompact (Icc (x - 1) (x + 1))))
-    |>.integrable_indicator measurableSet_Icc
+  have hi := integrable_indicator_Icc_of_locallyIntegrable hf x
   simpa only [shiftCorrelation_smul_indicator f hks] using integrable_shiftCorrelation_smul hk hi x
 
 /-- For locally integrable inputs, averaging a unit-cell-supported Haar shift gives convolution
@@ -244,8 +242,7 @@ theorem integral_haarShiftGeneration_of_locallyIntegrable [CompleteSpace E]
     (hks : ∀ t ∉ Ico (0 : ℝ) 1, k t = 0) (hf : LocallyIntegrable f) (x : ℝ) :
     (∫ s in Ioc (0 : ℝ) 1, haarShiftGeneration k f s x) =
       ∫ y, shiftCorrelation k (x - y) • f y := by
-  have hi := (hf.integrableOn_isCompact (isCompact_Icc : IsCompact (Icc (x - 1) (x + 1))))
-    |>.integrable_indicator measurableSet_Icc
+  have hi := integrable_indicator_Icc_of_locallyIntegrable hf x
   simpa only [haarShiftGeneration_indicator f hks, shiftCorrelation_smul_indicator f hks] using
     integral_haarShiftGeneration hk hi x
 
@@ -255,8 +252,7 @@ theorem integrableOn_haarShiftGeneration_of_locallyIntegrable [CompleteSpace E]
     {k : ℝ → ℝ} {f : ℝ → E} (hk : Integrable k)
     (hks : ∀ t ∉ Ico (0 : ℝ) 1, k t = 0) (hf : LocallyIntegrable f) (x : ℝ) :
     IntegrableOn (fun s ↦ haarShiftGeneration k f s x) (Ioc 0 1) := by
-  have hi := (hf.integrableOn_isCompact (isCompact_Icc : IsCompact (Icc (x - 1) (x + 1))))
-    |>.integrable_indicator measurableSet_Icc
+  have hi := integrable_indicator_Icc_of_locallyIntegrable hf x
   simpa only [haarShiftGeneration_indicator f hks] using integrableOn_haarShiftGeneration hk hi x
 
 /-- Averaging the generation at any positive scale gives the normalized dilation of the
