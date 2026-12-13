@@ -59,13 +59,13 @@ fundamental-weight coordinate of the generated group's weight torus. -/
 def generatedCorootCocharacter (i : Fin 6) :
     generatedCoordinateHopfAlgebra R →ₐc[R] LaurentPolynomial R :=
   (generatedWeightTorusCoordinateMap R).hom.cocharacter
-    (FunLike.evalAddMonoidHom _ i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative
 
 /-- The cocharacter evaluates the `i`-th fundamental-weight coordinate. -/
 theorem generatedCorootCocharacter_def (i : Fin 6) :
     generatedCorootCocharacter R i =
       (generatedWeightTorusCoordinateMap R).hom.cocharacter
-        (FunLike.evalAddMonoidHom _ i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter is the Bourbaki-numbered simple coroot of the named

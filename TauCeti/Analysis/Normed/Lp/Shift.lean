@@ -470,7 +470,7 @@ noncomputable def kerLeftShiftPowEquiv (m : ℕ) :
   invFun v := ⟨∑ i : Fin m, lp.single p (i : ℕ) (v i), by
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
     ext n
-    rw [leftShift_pow_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [leftShift_pow_apply, FunLike.coe_zero, Pi.zero_apply]
     exact lp.sum_single_apply_eq_zero_of_forall_ne
       fun i _ ↦ (i.isLt.trans_le (Nat.le_add_left m n)).ne'⟩
   left_inv f := by

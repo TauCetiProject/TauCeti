@@ -751,7 +751,7 @@ theorem isCompact_setOf_lipschitzWith_apply_mem_of_isCompact_cthickening
   isCompact_setOf_lipschitzWith_apply_mem_of_forall_isCompact_cthickening C t₀ hK fun t ↦
     hKC.of_isClosed_subset Metric.isClosed_cthickening
       (Metric.cthickening_mono
-        (mul_le_of_le_one_right C.val_nonneg (Real.dist_le_of_mem_Icc_01 t.val_nonneg t₀.property))
+        (mul_le_of_le_one_right C.val_nonneg (Real.dist_le_of_mem_Icc_01 t.property t₀.property))
             K)
 
 /-- For a proper target `Y`, the `C`-Lipschitz maps whose value at `x₀` lies in a compact set `K`

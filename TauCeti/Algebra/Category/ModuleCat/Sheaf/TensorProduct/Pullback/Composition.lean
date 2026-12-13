@@ -53,21 +53,16 @@ variable {Z : TopCat.{u}} {𝒪Z : Sheaf (Opens.grothendieckTopology Z) CommRing
 /-- Pullback along the composite site functor has the braided structure of pullback
 along the composite map of spaces. -/
 instance (priority := 100) _root_.SheafOfModules.pullbackCompBraided :
-    (pullback.{u} (F := Opens.map f ⋙ Opens.map g) (R := ringCatSheaf 𝒪Z)
-      (φ ≫ ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).map ψ)).Braided := by
-  haveI : (pushforward.{u} (F := Opens.map (g ≫ f))
-      (S := ringCatSheaf 𝒪X) (R := ringCatSheaf 𝒪Z)
-      (φ ≫ ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).map ψ)).IsRightAdjoint :=
+    (pullback.{u} (pushforwardCompHom φ ψ)).Braided := by
+  haveI : (pushforward.{u} (F := Opens.map (g ≫ f)) (pushforwardCompHom φ ψ)).IsRightAdjoint :=
     Functor.isRightAdjoint_of_iso (pushforwardComp.{u} φ ψ)
-  exact pullbackBraided (𝒪X := 𝒪X) (𝒪Y := 𝒪Z) (f := g ≫ f)
-    (φ ≫ ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).map ψ)
+  exact pullbackBraided (𝒪X := 𝒪X) (𝒪Y := 𝒪Z) (f := g ≫ f) (pushforwardCompHom φ ψ)
 
 /-- The canonical comparison from iterated pullback to pullback along the composite is
 monoidal. -/
 instance isMonoidal_pullbackComp_hom :
     NatTrans.IsMonoidal (pullbackComp.{u} φ ψ).hom := by
-  let G := pullback.{u} (F := Opens.map f ⋙ Opens.map g) (R := ringCatSheaf 𝒪Z)
-    (φ ≫ ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).map ψ)
+  let G := pullback.{u} (pushforwardCompHom φ ψ)
   let e := pullbackComp.{u} φ ψ
   have hη : e.hom.app (𝟙_ _) ≫ η G = η (pullback.{u} φ ⋙ pullback.{u} ψ) := by
     dsimp only [G]

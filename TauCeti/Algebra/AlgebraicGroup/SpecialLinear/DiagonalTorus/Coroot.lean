@@ -47,12 +47,12 @@ variable (r : ℕ) (R : Type u) [CommRing R]
 noncomputable def simpleCorootCocharacter (i : Fin r) :
     coordinateHopfAlgebra R (r + 1) →ₐc[R] LaurentPolynomial R :=
   (diagonalTorusCoordinateMap r R).hom.cocharacter
-    (FunLike.evalAddMonoidHom _ (ULift.up i)).toMultiplicative
+    (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up i)).toMultiplicative
 
 /-- Unfolding `simpleCorootCocharacter` via `diagonalTorusCoordinateMap`. -/
 theorem simpleCorootCocharacter_def (i : Fin r) : simpleCorootCocharacter r R i =
     (diagonalTorusCoordinateMap r R).hom.cocharacter
-      (FunLike.evalAddMonoidHom _ (ULift.up i)).toMultiplicative := by rfl
+      (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up i)).toMultiplicative := by rfl
 
 variable {r R}
 
@@ -78,7 +78,7 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
     [Algebra R A] (i : Fin r) (u : Aˣ) : pointsMulEquiv (R := R) (A := A) (r + 1)
       (Cocharacter.pointsHom A (simpleCorootCocharacter r R i) u) =
       Matrix.SpecialLinearGroup.diag2nUnit (Fin.castSucc_lt_succ (i := i)).ne u := by
-  let ψ := (FunLike.evalAddMonoidHom _ (M := ℤ) (ULift.up.{u} i)).toMultiplicative
+  let ψ := (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up.{u} i)).toMultiplicative
   let q := DiagonalizableGroup.cocharPoints ψ
     ((DiagonalizableGroup.pointsMulEquiv (R := R) (A := A)).symm (zpowersHom Aˣ u))
   have hmap : BialgHom.mapDomain (diagonalTorusCoordinateMap r R).hom q =

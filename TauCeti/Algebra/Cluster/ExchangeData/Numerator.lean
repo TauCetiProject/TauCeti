@@ -61,13 +61,13 @@ noncomputable def exchangeExponent [Finite I] (d : ExchangeData 𝕂 row)
 @[simp]
 theorem exchangeExponent_apply_row_self [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) (l : ℕ) : d.exchangeExponent k l (row k) = -1 := by
-  simp [exchangeExponent, Finsupp.coe_equivFunOnFinite_symm]
+  simp [exchangeExponent]
 
 theorem exchangeExponent_apply_of_ne [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) (l : ℕ) {i : I} (hi : i ≠ row k) :
     d.exchangeExponent k l i =
       l * (d.dividedColumn k i)⁺ + ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
-  simp [exchangeExponent, Finsupp.coe_equivFunOnFinite_symm, hi]
+  simp [exchangeExponent, hi]
 
 theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) (l : ℕ) (i : I) [Decidable (i = row k)] :
@@ -242,7 +242,7 @@ theorem dividedColumn_mutation_erase {R : Type*} [CommSemiring R] [Finite I]
   dsimp only
   ext i
   by_cases hi : i = row k
-  · simp [hi, Finsupp.coe_equivFunOnFinite_symm]
+  · simp [hi]
   · simp only [Finsupp.erase_ne hi, add_apply, smul_apply,
       Finsupp.coe_equivFunOnFinite_symm, dividedColumn_mutation, hi, hj, or_self,
       ite_false, d.exchangeExponent_apply_of_ne k 0 hi, Nat.cast_zero, zero_mul,
@@ -426,7 +426,7 @@ theorem mapDomain_posExponent_add_negExponent [Finite I]
     simp [Finsupp.mapDomain_of_notMem_range (f := Subtype.val (p := (· ≠ row k))) _ (row k)
       (by simp)]
   · rw [add_apply, Finsupp.mapDomain_apply_of_injective Subtype.val_injective _ ⟨i, hi⟩]
-    simp [exchangeExponent_apply_of_ne d k l hi, hi, nsmul_eq_mul]
+    simp [exchangeExponent_apply_of_ne d k l hi, hi]
 
 /-- The positive-part monomial `M_k^+ = ∏_{i ≠ row k} X_i^{(β_k i)⁺}` in
 `LaurentRing R {i : I // i ≠ row k}`. -/

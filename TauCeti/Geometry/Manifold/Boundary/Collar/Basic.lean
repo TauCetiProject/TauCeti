@@ -343,11 +343,11 @@ open scoped NNReal
 coordinate. -/
 def euclideanHalfSpaceOneHomeomorphNNReal : EuclideanHalfSpace 1 ≃ₜ ℝ≥0 where
   toFun x := ⟨x.val 0, x.property⟩
-  invFun t := ⟨WithLp.toLp 2 fun _ ↦ (t : ℝ), t.property⟩
+  invFun t := ⟨WithLp.toLp 2 fun _ ↦ (t : ℝ), t.val_nonneg⟩
   left_inv x := Subtype.ext (PiLp.ext fun i ↦ by rw [Fin.fin_one_eq_zero i]; rfl)
   right_inv _ := (rfl)
   continuous_toFun :=
-    Continuous.subtype_mk ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal) _
+    Continuous.nonnegMk ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal) _
   continuous_invFun := Continuous.subtype_mk
     ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ ↦ NNReal.continuous_coe)) _
 

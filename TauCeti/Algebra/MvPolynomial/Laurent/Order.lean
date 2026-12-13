@@ -29,7 +29,7 @@ variable {R K F : Type*} [CommRing R] [IsDomain R] [Field F]
 variable (R) in
 /-- The order on the fraction field in the variable indexed by `i`. -/
 def variableOrder (i : K) : AddValuation F (WithTop ℤ) :=
-  AddMonoidAlgebra.fractionWeightValuation R (FunLike.evalAddMonoidHom _ i)
+  AddMonoidAlgebra.fractionWeightValuation R (FunLike.evalAddMonoidHom (K →₀ ℤ) i)
 
 /-- The order of a Laurent polynomial is the least exponent in its finite support. -/
 theorem variableOrder_algebraMap (i : K) (p : LaurentRing R K) :
