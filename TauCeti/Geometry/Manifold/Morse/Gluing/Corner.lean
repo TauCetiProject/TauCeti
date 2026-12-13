@@ -979,13 +979,8 @@ theorem exists_morseBoxes_of_twiceBroken (hf : IsMorse 𝓘(ℝ, E) f) {p q₁ q
   -- The first box, with round faces, at `q₁`, and the second box at `q₂`.
   obtain ⟨φ₁, ε, ρ₁, T₁, T₂, _, _, hφ₁, hε, hερ, hε₂, hloc₁, rfl, rfl, hy₁φ, hy₂φ, -, hy₁ε, -,
     hy₂ε, hy₁ρ, hy₂ρ⟩ := hX.exists_euclideanMorseBox_of_broken hf hpq₁ hq₁q₂ ha₁ ha₂
-  obtain ⟨φ₂, δ, ρ₂, T₃, T₄, _, _, hφ₂, hδ, hδρ, hδ₂, hloc₂, rfl, rfl, hy₃φ, hy₄φ, hy₃s, hy₃δ,
-    hy₄u, hy₄δ⟩ := hX.exists_morseBox_of_broken hf hq₁q₂ hq₂q₃ ha₂ ha₃
-  -- The faces of the second box lie in the cube of radius `δ`.
-  have hn₃ := φ₂.max_norm_fst_norm_snd_splitCoord (φ₂.coord (φ₂.toChart (hX.flow T₃ a₂)))
-  rw [hy₃s, norm_zero, max_eq_left (norm_nonneg _), hy₃δ] at hn₃
-  have hn₄ := φ₂.max_norm_fst_norm_snd_splitCoord (φ₂.coord (φ₂.toChart (hX.flow T₄ a₃)))
-  rw [hy₄u, norm_zero, max_eq_right (norm_nonneg _), hy₄δ] at hn₄
+  obtain ⟨φ₂, δ, ρ₂, T₃, T₄, _, _, hφ₂, hδ, hδρ, hδ₂, hloc₂, rfl, rfl, hy₃φ, hy₄φ, -, hy₃δ,
+    -, hy₄δ, hn₃, hn₄⟩ := hX.exists_morseBox_of_broken hf hq₁q₂ hq₂q₃ ha₂ ha₃
   refine ⟨φ₁, φ₂, ε, δ, ρ₁, ρ₂, T₁, T₂, T₃ - T₂, T₄, _, _, _, _, hφ₁, hφ₂, hε, hδ, hερ, hδρ, hε₂,
     hδ₂, hloc₁, hloc₂, rfl, rfl, by rw [← Flow.map_add, sub_add_cancel], rfl,
     hX.flow.isInvariant_unstableSet_inter_stableSet p q₁ T₁ ha₁, hy₁φ,

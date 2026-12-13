@@ -246,9 +246,7 @@ theorem eventually_exists_flow_mem_entranceFace (hX : IsAdaptedPseudoGradient f 
   -- The crossing point lies on the stable plane, so its contracting coordinate has norm `ε`.
   have hs := (hloc _ hT (hTε ▸ hερ)).1
     (hX.flow.isInvariant_unstableSet_inter_stableSet p q T ha₁).2
-  have hn := φ.max_norm_fst_norm_snd_splitCoord (φ.coord (φ.toChart (hX.flow T a₁)))
-  rw [hs, norm_zero, max_eq_left (norm_nonneg _), hTε] at hn
-  exact ⟨T, hT, hs, hn⟩
+  exact ⟨T, hT, hs, (φ.norm_fst_splitCoord_eq_norm_of_snd_eq_zero hs).trans hTε⟩
 
 /-- **Crossing the spheres of a Morse chart around a break.** Let `φ` be a Morse chart at `q` in
 which `X` is linear and on whose cube of radius `ρ` the stable and unstable sets of `q` are the
@@ -304,7 +302,7 @@ private theorem exists_flow_mem_sphere_of_broken (hX : IsAdaptedPseudoGradient f
 linear and a radius `ε` such that the cube of radius `2 ε` lies in the chart, the stable and
 unstable sets of `q` are the coordinate planes on a cube of radius larger than `2 ε`, and the two
 trajectories cross the entrance and exit faces of the box at points `y₁` and `y₂` of the
-coordinate planes. -/
+coordinate planes, on the sphere of radius `ε` of the coordinates. -/
 theorem exists_morseBox_of_broken (hX : IsAdaptedPseudoGradient f X)
     (hf : IsMorse 𝓘(ℝ, E) f) {p q r a₁ a₂ : M}
     (hpq : p ≠ q) (hqr : q ≠ r) (ha₁ : a₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
@@ -320,20 +318,17 @@ theorem exists_morseBox_of_broken (hX : IsAdaptedPseudoGradient f X)
       (φ.splitCoord (φ.coord (φ.toChart y₁))).snd = 0 ∧
       ‖(φ.splitCoord (φ.coord (φ.toChart y₁))).fst‖ = ε ∧
       (φ.splitCoord (φ.coord (φ.toChart y₂))).fst = 0 ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart y₂))).snd‖ = ε := by
+      ‖(φ.splitCoord (φ.coord (φ.toChart y₂))).snd‖ = ε ∧
+      ‖φ.coord (φ.toChart y₁)‖ = ε ∧ ‖φ.coord (φ.toChart y₂)‖ = ε := by
   obtain ⟨φ, ρ, hφ, hρ, hT, hloc⟩ :=
     hX.exists_morseChart_box hf (hX.mfderiv_eq_zero_of_mem_stableSet ha₁.2)
   obtain ⟨ε, T₁, T₂, hε, hερ, hy₁, hy₁s, hn₁, hy₂, hy₂u, hn₂⟩ :=
     hX.exists_flow_mem_sphere_of_broken hf φ hφ hρ hloc LinearMap.id (fun _ ↦ le_rfl) hpq hqr
       ha₁ ha₂
   rw [LinearMap.id_apply] at hn₁ hn₂
-  -- On the coordinate planes the sup norm of the coordinates is the norm of one split factor.
-  have h₁ := φ.max_norm_fst_norm_snd_splitCoord (φ.coord (φ.toChart (hX.flow T₁ a₁)))
-  rw [hy₁s, norm_zero, max_eq_left (norm_nonneg _), hn₁] at h₁
-  have h₂ := φ.max_norm_fst_norm_snd_splitCoord (φ.coord (φ.toChart (hX.flow T₂ a₂)))
-  rw [hy₂u, norm_zero, max_eq_right (norm_nonneg _), hn₂] at h₂
   exact ⟨φ, ε, ρ, T₁, T₂, _, _, hφ, hε, hερ, fun z hz ↦ hT z (by linarith), hloc, rfl, rfl, hy₁,
-    hy₂, hy₁s, h₁, hy₂u, h₂⟩
+    hy₂, hy₁s, (φ.norm_fst_splitCoord_eq_norm_of_snd_eq_zero hy₁s).trans hn₁, hy₂u,
+    (φ.norm_snd_splitCoord_eq_norm_of_fst_eq_zero hy₂u).trans hn₂, hn₁, hn₂⟩
 
 /-- **A Morse box with round faces at the middle of a broken trajectory.** A Morse box as in
 `TauCeti.IsAdaptedPseudoGradient.exists_morseBox_of_broken`, with the two split coordinates of its
@@ -659,7 +654,7 @@ theorem exists_morseBox_of_broken_of_isSliceChart (hX : IsAdaptedPseudoGradient 
     rintro rfl
     exact hyq (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hy, hyr⟩)
   obtain ⟨φ, ε, ρ, T₁, T₂, y₁, y₂, hφ, hε, hερ, hε₂, hloc, hT₁, hT₂, hy₁φ, hy₂φ, hy₁s, hy₁ε,
-    hy₂u, hy₂ε⟩ := hX.exists_morseBox_of_broken hf hpq hqr ha₁ ⟨hy, hyr⟩
+    hy₂u, hy₂ε, -, -⟩ := hX.exists_morseBox_of_broken hf hpq hqr ha₁ ⟨hy, hyr⟩
   obtain ⟨φ', hφ', hZ', hy₂φ', htr'⟩ := hX.exists_isSliceChart_preimage_flow hφZ hZ hyφZ htr T₂
   rw [hT₂] at hy₂φ' htr'
   refine ⟨r, φ, ε, ρ, T₁, T₂, y₁, y₂, φ', hqr, hφ, hε, hερ, hε₂, hloc, hT₁, hT₂, hy₁φ, hy₂φ,
@@ -801,7 +796,7 @@ private theorem IsMorseSmale.exists_mem_unstableSet_inter_flow_mem_of_isSliceCha
     ((hX.eventually_exists_flow_mem_entranceFace φ hφ hρ (fun w hw hwρ ↦ (hloc w hw hwρ).1) hpq
       ha₁).and hsmall).exists
   have hy₁ρ : ‖φ.coord (φ.toChart (hX.flow T₁ a₁))‖ < ρd := by
-    rw [← φ.max_norm_fst_norm_snd_splitCoord, hy₁s, hy₁f, norm_zero, max_eq_left hε.le]
+    rw [← φ.norm_fst_splitCoord_eq_norm_of_snd_eq_zero hy₁s, hy₁f]
     exact hερd
   have hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target := fun z hz ↦ hT z (by linarith)
   -- The trace of `W^u(p)` on the entrance face, from points whose orbits reach `N₁`.
