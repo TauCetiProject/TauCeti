@@ -18,9 +18,9 @@ operations `PrelaxDoubleFunctor.prod'`, `PseudoDoubleFunctor.prod'`, and
 and precomposition laws, yielding the diagonal `StrictPseudoDoubleFunctor.diag` as
 `(id D).prod' (id D)`.
 
-Whenever `PseudoDoubleFunctor (D × D) D` is a subsingleton, the diagonal is a strict isomorphism
-of pseudo double categories (`StrictPseudoDoubleFunctor.diagIsoOfSubsingleton`), with inverse
-`fst`.
+Whenever the two projections `fst D D` and `snd D D` coincide, the diagonal is a strict
+isomorphism of pseudo double categories (`StrictPseudoDoubleFunctor.diagIsoOfFstEqSnd`), with
+inverse `fst`.
 
 ## References
 
@@ -582,15 +582,14 @@ theorem PseudoDoubleFunctor.comp_diag (F : PseudoDoubleFunctor K D) :
     F.comp (StrictPseudoDoubleFunctor.diag D).toPseudoDoubleFunctor = F.prod' F := by
   rw [StrictPseudoDoubleFunctor.diag_toPseudoDoubleFunctor, comp_prod', comp_id]
 
-/-! ### The diagonal of a subsingleton-hom pseudo double category -/
+/-! ### The diagonal when the projections coincide -/
 
 namespace StrictPseudoDoubleFunctor
 
-variable (D) in
-/-- If `PseudoDoubleFunctor (D × D) D` is a subsingleton (for example when `D` is terminal),
+/-- If the two projections `fst D D` and `snd D D` coincide (for example when `D` is terminal),
 the diagonal `D ⥤ D × D` is a strict pseudo double isomorphism with inverse `fst`. -/
 -- Exposed so `hom` and `inv` reduce definitionally in equivalence and adjunction types.
-@[expose] def diagIsoOfSubsingleton [Subsingleton (PseudoDoubleFunctor (D × D) D)] :
+@[expose] def diagIsoOfFstEqSnd (h : fst D D = snd D D) :
     PseudoDoubleIso D (D × D) where
   hom := diag D
   inv := fst D D
@@ -598,16 +597,15 @@ the diagonal `D ⥤ D × D` is a strict pseudo double isomorphism with inverse `
   inv_hom_id := by
     apply prod_ext
     · rw [comp_assoc, diag_comp_fst, comp_id, id_comp]
-    · apply ext_toPseudo
-      exact Subsingleton.elim _ _
+    · rw [comp_assoc, diag_comp_snd, comp_id, id_comp, h]
 
 @[simp]
-theorem diagIsoOfSubsingleton_hom [Subsingleton (PseudoDoubleFunctor (D × D) D)] :
-    (diagIsoOfSubsingleton D).hom = diag D := (rfl)
+theorem diagIsoOfFstEqSnd_hom (h : fst D D = snd D D) :
+    (diagIsoOfFstEqSnd h).hom = diag D := (rfl)
 
 @[simp]
-theorem diagIsoOfSubsingleton_inv [Subsingleton (PseudoDoubleFunctor (D × D) D)] :
-    (diagIsoOfSubsingleton D).inv = fst D D := (rfl)
+theorem diagIsoOfFstEqSnd_inv (h : fst D D = snd D D) :
+    (diagIsoOfFstEqSnd h).inv = fst D D := (rfl)
 
 end StrictPseudoDoubleFunctor
 

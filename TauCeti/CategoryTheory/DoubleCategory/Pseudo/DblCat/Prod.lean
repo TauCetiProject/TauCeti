@@ -144,8 +144,10 @@ double categories with inverse `fst terminal terminal`. -/
 -- Exposed so `hom` and `inv` reduce to `diag` and `fst` in equivalence and adjunction types.
 @[expose] def diagTerminalIso :
     PseudoDoubleIso terminal.{u, w, x} (prod terminal.{u, w, x} terminal.{u, w, x}) :=
-  @StrictPseudoDoubleFunctor.diagIsoOfSubsingleton terminal.{u, w, x} _ _
-    (PseudoDoubleFunctor.subsingletonToTerminal (terminal.{u, w, x} × terminal.{u, w, x}))
+  StrictPseudoDoubleFunctor.diagIsoOfFstEqSnd
+    (StrictPseudoDoubleFunctor.ext_toPseudo
+      ((PseudoDoubleFunctor.subsingletonToTerminal
+        (terminal.{u, w, x} × terminal.{u, w, x})).elim _ _))
 
 @[simp]
 theorem diagTerminalIso_hom :
