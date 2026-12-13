@@ -80,7 +80,7 @@ theorem dividedPowerIdempotent_mem_gradedPiece :
 /-- **A homogeneous splitting of `e(cⁿ)` into divided powers.** There are elements `gₐ`, `tₐ` of
 `Rₙ`, indexed by the Artin exponents `a`, with `gₐ e(c^(n)) = gₐ`, `tₐ e(cⁿ) = tₐ`,
 `tₐ g_b = δ_(ab) e(c^(n))` and `∑ₐ gₐ tₐ = e(cⁿ)`, such that `gₐ` is homogeneous of degree
-`d_c (2|a| - 2 choose n 2)` and `tₐ` of the opposite degree. This is the homogeneous splitting of
+`d_c (2|a| - n(n-1))` and `tₐ` of the opposite degree. This is the homogeneous splitting of
 the regular nilHecke module transported into the corner `e(cⁿ) Rₙ e(cⁿ)`, where degrees are
 multiplied by `d_c`; it is the graded form of `exists_mul_eq_ite_and_sum_mul_eq_e`, and holds for
 all parameters. -/

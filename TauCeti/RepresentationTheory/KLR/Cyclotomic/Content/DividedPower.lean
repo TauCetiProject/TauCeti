@@ -34,10 +34,11 @@ along `mαᵢ` decomposes into `[m]ᵢ!` shifted copies of `Eᵢ^(m)M`:
 `(e(β, mαᵢ)M)⟨dᵢm(1 - ⟨hᵢ, Λ - β⟩) + dᵢm(m-1)⟩ ≅ ⊕ₐ (Eᵢ^(m)M)⟨dᵢ(2|a| - m(m-1)/2)⟩`,
 
 the sum over the Artin exponents `a`. The shifts `dᵢ(2|a| - m(m-1)/2)` are the exponents of the
-quantum factorial `[m]ᵢ!` in `qᵢ = q^(dᵢ)`, so this is the module form of
-`Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)`. The isomorphism is given by fixed elements of `R(mαᵢ)` on the last `m`
-strands, the same for every module, so it commutes with all module maps. It is obtained from the
-homogeneous splitting of `e(iᵐ)` into divided powers
+quantum factorial `[m]ᵢ!` in `qᵢ = q^(dᵢ)`. Once the `m`-fold composite `Eᵢ^m` is identified
+with graded restriction along `mαᵢ` (which is not proved here), this gives
+`Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)` on modules. The isomorphism is given by fixed elements of `R(mαᵢ)` on
+the last `m` strands, the same for every module, so it commutes with all module maps. It is
+obtained from the homogeneous splitting of `e(iᵐ)` into divided powers
 (`TauCeti.KLR.QuiverHeckeAlgebra.exists_mul_eq_ite_and_sum_mul_eq_e_and_mem_gradedPiece`).
 
 Everything holds over every commutative coefficient ring and for all parameters; the grading of
@@ -352,7 +353,7 @@ theorem exists_concat_mul_eq_ite_and_sum_mul_eq_concatIdempotent :
   · simpa only [zero_add] using concat_tmul_mem_gradedPiece
       (mkAlgHom_contentIdempotent_mem_gradedPiece (n := β.degree) P Λ β) (hTdeg a)
 
-/-! ### `Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)` -/
+/-! ### Graded restriction along `mαᵢ` splits into `[m]ᵢ!` copies of `Eᵢ^(m)` -/
 
 section Splitting
 
@@ -420,13 +421,15 @@ private def restrictionLinearEquivPi :
 
 end Splitting
 
-/-- **`Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)` on modules.** For every graded `R^Λ(β + mαᵢ)`-module `M`, graded
-restriction `e(β, mαᵢ)M` along `mαᵢ`, shifted by `dᵢm(1 - ⟨hᵢ, Λ - β⟩) + dᵢm(m-1)` (the total
-shift `∑ₜ dᵢ(1 - ⟨hᵢ, Λ - β⟩ + 2t)` of the `m`-fold composite of `Eᵢ`), is isomorphic as a
-graded `R^Λ(β)`-module to the direct sum over the Artin exponents `a` of
-`Eᵢ^(m)M⟨dᵢ(2|a| - m(m-1)/2)⟩`. The shifts are the exponents of `[m]ᵢ!`. The isomorphism and
-its inverse are given by fixed elements `tₐ`, `gₐ` of `R(mαᵢ)` acting on the last strands, the
-same for every `M`, so they commute with all module maps. -/
+/-- **Graded restriction along `mαᵢ` splits into `[m]ᵢ!` copies of `Eᵢ^(m)`.** For every graded
+`R^Λ(β + mαᵢ)`-module `M`, graded restriction `e(β, mαᵢ)M` along `mαᵢ`, shifted by
+`dᵢm(1 - ⟨hᵢ, Λ - β⟩) + dᵢm(m-1)` (the total shift `∑ₜ dᵢ(1 - ⟨hᵢ, Λ - β⟩ + 2t)` of the
+`m`-fold composite of `Eᵢ`), is isomorphic as a graded `R^Λ(β)`-module to the direct sum over the
+Artin exponents `a` of `Eᵢ^(m)M⟨dᵢ(2|a| - m(m-1)/2)⟩`. The shifts are the exponents of `[m]ᵢ!`.
+The isomorphism and its inverse are given by fixed elements `tₐ`, `gₐ` of `R(mαᵢ)` acting on the
+last strands, the same for every `M`, so they commute with all module maps. This gives
+`Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)` once `Eᵢ^m` is identified with graded restriction along `mαᵢ`, which
+is not proved here. -/
 theorem exists_iso_directSumObj_gradedDividedPowerRestriction :
     ∃ g t : ArtinExponent (Finsupp.single i m).degree →
         QuiverHeckeAlgebra P (Finsupp.single i m).degree,
