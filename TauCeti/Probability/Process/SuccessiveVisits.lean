@@ -168,6 +168,22 @@ theorem successiveVisit_ne_top_iff_lt_encard :
   · rw [Set.encard_eq_top_iff.mpr hf]
     exact iff_of_true (forall_successiveVisit_lt_top_iff.mpr hf k).ne (ENat.natCast_lt_top k)
 
+/-- Visit number `k` (numbering from zero) precedes a possibly infinite horizon exactly
+when more than `k` visits occur strictly before that horizon. -/
+theorem successiveVisit_lt_iff_lt_encard {t : WithTop ℕ} :
+    successiveVisit X a k ω < t ↔
+      (k : ℕ∞) < {n : ℕ | (n : WithTop ℕ) < t ∧ X n ω = a}.encard := by
+  classical
+  induction t using WithTop.recTopCoe with
+  | top => rw [lt_top_iff_ne_top, successiveVisit_ne_top_iff_lt_encard]; simp
+  | coe n =>
+    have hset : {i : ℕ | (i : WithTop ℕ) < WithTop.some n ∧ X i ω = a} =
+        ↑((Finset.range n).filter fun i => X i ω = a) := by
+      ext
+      simp
+    rw [hset, ← Nat.cast_withTop, Set.encard_coe_eq_coe_finsetCard, Nat.cast_lt,
+      successiveVisit_lt_iff, visitCount_eq_count, Nat.count_eq_card_filter_range]
+
 /-- Successive visits commute with a change of sample space. In particular, their laws
 can be transferred by composing the measurable path functional with a path-law identity. -/
 @[simp]
