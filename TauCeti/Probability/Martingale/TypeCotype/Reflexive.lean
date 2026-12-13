@@ -79,10 +79,9 @@ complex Banach space. The conclusion follows from finite cotype of its continuou
 theorem MartingaleTypeBound.surjective_inclusionInDoubleDual {t : ℝ} {C : ℝ≥0}
     (h : MartingaleTypeBound E t t C) (ht : 1 < t) :
     Function.Surjective (inclusionInDoubleDual 𝕜 E) := by
-  have ht' : t.HolderConjugate (t / (t - 1)) :=
-    (Real.holderConjugate_iff_eq_conjExponent ht).mpr rfl
+  have ht' := Real.HolderConjugate.conjExponent ht
   exact surjective_inclusionInDoubleDual_of_strongDual
     ((h.martingaleCotypeBound_strongDual 𝕜 ht').surjective_inclusionInDoubleDual
-      (zero_lt_one.trans ht'.symm.lt) (zero_lt_one.trans ht'.symm.lt))
+      ht'.symm.pos ht'.symm.pos)
 
 end TauCeti
