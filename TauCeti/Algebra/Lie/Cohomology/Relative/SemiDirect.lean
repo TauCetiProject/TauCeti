@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Cohomology.Relative.Map
 public import TauCeti.Algebra.Lie.SemiDirect.Basic
+public import TauCeti.Algebra.Lie.Subalgebra.IsLieTower
 
 /-!
 # The relative complex of a semidirect sum
@@ -15,8 +16,9 @@ Let `L` be a Lie algebra over a commutative ring `R` and `M` an `L`-module. If a
 algebra `L'` acts on `L` by derivations and on `M` compatibly (`IsLieTower L' L L` and
 `IsLieTower L' L M`), then `L'` acts on the Chevalley–Eilenberg complex of `L` by chain maps
 (`lie_d`), so the `L'`-invariant cochains form a subcomplex `C^•(L, M)^{L'}`
-(`invariantCochainComplex`). The main instance is an ideal `𝔫` of a Lie algebra `𝔤` with the
-adjoint action of a Lie subalgebra `𝔯`.
+(`invariantCochainComplex`, defined in `TauCeti.Algebra.Lie.Cohomology.Relative.Basic`). The main
+instance is an ideal `𝔫` of a Lie algebra `𝔤` with the
+adjoint action of a Lie subalgebra `𝔯`, studied here.
 
 Restricting cochains of `𝔤` to an ideal `𝔫` maps the relative complex `C^•(𝔤, 𝔯; M)` to
 `C^•(𝔫, M)^𝔯` (`relativeCochainComplexRestrict`). When `𝔤 = 𝔯 ⋉ 𝔫` is an internal semidirect sum,
@@ -28,14 +30,13 @@ invariant cochain of `𝔫` by precomposing with the projection `𝔤 → 𝔫` 
 `𝔯`, and it is `𝔯`-invariant because the projection is equivariant.
 
 This is the first step of the Hochschild–Serre reduction: when `𝔯` is moreover semisimple and
-finite-dimensional over a field of characteristic zero and `M` is locally finite, taking
+finite-dimensional over a field of characteristic zero, `𝔫` is finite-dimensional and `M` is
+locally finite, every cochain space `Hom(⋀ⁿ𝔫, M)` is a locally finite `𝔯`-module, so taking
 `𝔯`-invariants commutes with cohomology, and the isomorphism becomes `Hⁿ(𝔤, 𝔯; M) ≅ Hⁿ(𝔫, M)^𝔯`
 (Hochschild and Serre, §II).
 
 ## Main definitions
 
-* `TauCeti.LieModule.Cohomology.invariantCochainComplex`: the subcomplex of cochains invariant
-  under a Lie algebra acting by derivations.
 * `TauCeti.LieModule.Cohomology.relativeCochainComplexRestrict`: restriction of relative cochains
   to an ideal, as a map of complexes `C^•(𝔤, 𝔯; M) ⟶ C^•(𝔫, M)^𝔯`.
 * `TauCeti.LieModule.Cohomology.relativeCochainsRestrictEquiv`: for a semidirect sum, restriction
@@ -47,8 +48,6 @@ finite-dimensional over a field of characteristic zero and `M` is locally finite
 
 ## Main results
 
-* `TauCeti.LieModule.Cohomology.d_mem_maxTrivSubmodule`: the differential preserves invariant
-  cochains.
 * `TauCeti.LieModule.Cohomology.isIso_relativeCochainComplexRestrict`: for a semidirect sum,
   restriction to the ideal is an isomorphism of complexes.
 
@@ -64,31 +63,6 @@ open AlternatingMap CategoryTheory
 
 namespace TauCeti.LieModule.Cohomology
 
-/-! ### The invariant subcomplex -/
-
-section Invariant
-
-variable (R : Type*) [CommRing R] (L : Type*) [LieRing L] [LieAlgebra R L]
-  (M : Type*) [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
-  (L' : Type*) [LieRing L'] [LieAlgebra R L'] [LieRingModule L' L] [LieModule R L' L]
-  [LieRingModule L' M] [LieModule R L' M] [IsLieTower L' L L] [IsLieTower L' L M]
-
-variable {R L M L'} in
-/-- **The differential preserves invariant cochains**, for a Lie algebra `L'` acting on `L` by
-derivations and on `M` compatibly. -/
-theorem d_mem_maxTrivSubmodule {n : ℕ} {ω : L [⋀^Fin n]→ₗ[R] M}
-    (hω : ω ∈ LieModule.maxTrivSubmodule R L' (L [⋀^Fin n]→ₗ[R] M)) :
-    d R L M n ω ∈ LieModule.maxTrivSubmodule R L' (L [⋀^Fin (n + 1)]→ₗ[R] M) := fun x ↦ by
-  rw [lie_d, hω x, _root_.map_zero]
-
-/-- The subcomplex `C^•(L, M)^{L'}` of the Chevalley–Eilenberg complex consisting of the cochains
-invariant under a Lie algebra `L'` acting on `L` by derivations and on `M` compatibly. -/
-noncomputable abbrev invariantCochainComplex : CochainComplex (ModuleCat R) ℕ :=
-  cochainSubcomplex (fun n ↦ (LieModule.maxTrivSubmodule R L' (L [⋀^Fin n]→ₗ[R] M)).toSubmodule)
-    fun _ _ ↦ d_mem_maxTrivSubmodule
-
-end Invariant
-
 /-! ### Relative cochains of a semidirect sum -/
 
 section SemiDirect
@@ -100,14 +74,12 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 /-- Restricting a cochain to an ideal intertwines the actions of a Lie subalgebra. -/
 theorem cochainMap_incl_lie {n : ℕ} (y : H) (ω : L [⋀^Fin n]→ₗ[R] M) :
     cochainMap LinearMap.id I.incl n ⁅y, ω⁆ = ⁅y, cochainMap LinearMap.id I.incl n ω⁆ := by
+  have := compLinearMap_lie_eq_compAlternatingMap_lie (g := (I.incl : I →ₗ[R] L))
+    (f := LinearMap.id) (x := y) (y := y) (fun _ ↦ rfl) (fun _ ↦ rfl) (ω := ω)
+    (ω' := cochainMap LinearMap.id I.incl n ω)
+    (by ext v; exact (cochainMap_apply LinearMap.id I.incl ω v).symm)
   ext v
-  simp only [cochainMap_apply, LieSubalgebra.coe_bracket_of_module, lie_apply, LinearMap.id_apply]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg ω ?_
-  ext j
-  rcases eq_or_ne j i with rfl | hji
-  · simp
-  · simp [Function.update_of_ne hji]
+  exact (cochainMap_apply _ _ _ v).trans congr($this v)
 
 /-- Restricting an invariant cochain of `L` to an ideal gives an invariant cochain. -/
 theorem cochainMap_incl_mem_maxTrivSubmodule {n : ℕ} {ω : L [⋀^Fin n]→ₗ[R] M}
@@ -127,20 +99,17 @@ theorem compLinearMap_projectionOnto_mem_relativeCochains {n : ℕ} {ω : I [⋀
   refine mem_relativeCochains_iff.mpr ⟨fun v i hv ↦ ω.map_coord_zero i ?_, fun y hy ↦ ?_⟩
   · exact Submodule.projectionOnto_apply_of_mem_right h hv
   -- The projection is a map of `H`-modules, so it intertwines the actions of `y` on cochains.
-  · have := compLinearMap_lie_eq_compAlternatingMap_lie (x := (⟨y, hy⟩ : H)) (y := (⟨y, hy⟩ : H))
-      (M := I) (g := I.toSubmodule.projectionOnto H.toSubmodule h) (f := LinearMap.id)
-      (ω := ω) (ω' := ω.compLinearMap (I.toSubmodule.projectionOnto H.toSubmodule h))
-      (fun m ↦ Subtype.ext ((Submodule.coe_projectionOnto_apply h _).trans
-        ((LieIdeal.projection_lie h ⟨y, hy⟩ m).trans
-          (congrArg _ (Submodule.coe_projectionOnto_apply h m).symm))))
-      (fun _ ↦ rfl) (by ext; simp)
+  · have := compLinearMap_lie_eq_compAlternatingMap_lie (x := (⟨y, hy⟩ : H)) (y := y) (M := I)
+      (g := I.toSubmodule.projectionOnto H.toSubmodule h) (f := LinearMap.id) (ω := ω)
+      (ω' := ω.compLinearMap (I.toSubmodule.projectionOnto H.toSubmodule h))
+      (LieIdeal.projectionOnto_lie h ⟨y, hy⟩) (fun _ ↦ rfl) (by ext; simp)
     have h0 :
         ⁅(⟨y, hy⟩ : H), ω⁆.compLinearMap (I.toSubmodule.projectionOnto H.toSubmodule h) = 0 := by
       rw [show ⁅(⟨y, hy⟩ : H), ω⁆ = 0 from hω ⟨y, hy⟩, zero_compLinearMap]
     refine Eq.trans (AlternatingMap.ext fun v ↦ ?_) h0
-    have hv := congr($this v)
-    simp only [LinearMap.compAlternatingMap_apply, LinearMap.id_apply] at hv
-    exact hv.symm
+    -- `this` and `h0` act on cochains of `I` through the same restricted action, reached along
+    -- different instance paths, so they are matched up to definitional unfolding.
+    exact congr($this v).symm
 
 variable {h} in
 /-- Restricting a relative cochain to the ideal and extending back along the projection recovers
@@ -235,14 +204,17 @@ theorem relativeCochainComplexRestrict_f_apply (n : ℕ) (ω : relativeCochains 
     Subtype.val (α := I [⋀^Fin n]→ₗ[R] M) ((relativeCochainComplexRestrict R M I H).f n ω) =
       cochainMap LinearMap.id I.incl n ω.val := by
   rw [relativeCochainComplexRestrict_f]
+  -- `ModuleCat.ofHom f` applies `f`, and `LinearMap.restrict` computes the value of the
+  -- underlying map, both by definition (`ModuleCat.ofHom_apply`, `LinearMap.restrict_apply`).
   rfl
 
 /-- In each degree, the restriction map of complexes is `relativeCochainsRestrictEquiv`. -/
 theorem relativeCochainComplexRestrict_f_eq_toModuleIso_hom (n : ℕ) :
     (relativeCochainComplexRestrict R M I H).f n =
-      (relativeCochainsRestrictEquiv R M h n).toModuleIso.hom := by
-  rw [relativeCochainComplexRestrict_f]
-  rfl
+      (relativeCochainsRestrictEquiv R M h n).toModuleIso.hom :=
+  ModuleCat.hom_ext (LinearMap.ext fun ω ↦ Subtype.ext
+    ((relativeCochainComplexRestrict_f_apply n ω).trans
+      (coe_relativeCochainsRestrictEquiv_apply h ω).symm))
 
 include h in
 /-- If `L` is the internal semidirect sum of the ideal `I` and the Lie subalgebra `H`, restriction
@@ -277,6 +249,16 @@ theorem relativeCochainComplexIsoInvariant_inv_f (n : ℕ) :
       (relativeCochainsRestrictEquiv R M h n).toModuleIso.inv :=
   congrArg Iso.inv (Iso.ext (relativeCochainComplexRestrict_f_eq_toModuleIso_hom h n) :
     HomologicalComplex.Hom.isoApp (relativeCochainComplexIsoInvariant R M h) n = _)
+
+/-- In each degree, the inverse of `relativeCochainComplexIsoInvariant` extends an invariant
+cochain of `I` by precomposing with the projection onto `I` along `H`. -/
+@[simp]
+theorem relativeCochainComplexIsoInvariant_inv_f_apply (n : ℕ)
+    (ω : (LieModule.maxTrivSubmodule R H (I [⋀^Fin n]→ₗ[R] M)).toSubmodule) :
+    Subtype.val (α := L [⋀^Fin n]→ₗ[R] M) ((relativeCochainComplexIsoInvariant R M h).inv.f n ω) =
+      (ω : I [⋀^Fin n]→ₗ[R] M).compLinearMap (I.toSubmodule.projectionOnto H.toSubmodule h) := by
+  rw [relativeCochainComplexIsoInvariant_inv_f]
+  exact coe_relativeCochainsRestrictEquiv_symm_apply h ω
 
 /-- **The relative cohomology of a semidirect sum** `Hⁿ(L, H; M) ≅ Hⁿ(C^•(I, M)^H)`, induced by
 restricting cochains to the ideal `I`. -/

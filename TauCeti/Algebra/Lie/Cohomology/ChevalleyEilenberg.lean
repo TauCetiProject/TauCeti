@@ -59,6 +59,8 @@ using `HomologicalComplex.homologyEquivOfIncomingDEqZero` and the comparison
 * `TauCeti.LieModule.Cohomology.curryLeft_d_succ`: Cartan's formula.
 * `TauCeti.LieModule.Cohomology.lie_d`: the differential is a map of `L`-modules, and more
   generally commutes with a Lie algebra acting on `L` by derivations.
+* `TauCeti.LieModule.Cohomology.d_mem_maxTrivSubmodule`: the differential preserves the cochains
+  invariant under a Lie algebra acting on `L` by derivations.
 * `TauCeti.LieModule.Cohomology.d_d`: the differential squares to zero.
 * `TauCeti.LieModule.Cohomology.compLinearMap_d_eq_compAlternatingMap_d`: naturality of the
   differential along a Lie algebra morphism and a compatible map of coefficients.
@@ -217,6 +219,15 @@ theorem lie_d {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieRingModule L' L] [
     refine curryLeft_injective (LinearMap.ext fun y ↦ ?_)
     simp only [curryLeft_lie, curryLeft_d_succ, lie_sub, ih, map_sub, leibniz_lie x y ω]
     abel
+
+/-- **The differential preserves invariant cochains**, for a Lie algebra `L'` acting on `L` by
+derivations and on `M` compatibly. -/
+theorem d_mem_maxTrivSubmodule {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieRingModule L' L]
+    [LieModule R L' L] [LieRingModule L' M] [LieModule R L' M] [IsLieTower L' L L]
+    [IsLieTower L' L M] {n : ℕ} {ω : L [⋀^Fin n]→ₗ[R] M}
+    (hω : ω ∈ LieModule.maxTrivSubmodule R L' (L [⋀^Fin n]→ₗ[R] M)) :
+    d R L M n ω ∈ LieModule.maxTrivSubmodule R L' (L [⋀^Fin (n + 1)]→ₗ[R] M) := fun x ↦ by
+  rw [lie_d, hω x, _root_.map_zero]
 
 /-- The Chevalley–Eilenberg differential squares to zero. -/
 @[simp]
