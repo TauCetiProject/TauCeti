@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic.Card
-public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.IteratedQuotient
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -33,35 +32,9 @@ open Module
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} {X Y : Submodule K V}
 
-/-- Isotropic reduction by nested subspaces composes, after identifying the orthogonal
-quotients. The ambient space need not be nondegenerate. -/
-@[simp]
-theorem isotropicReduction_isotropicReduction [FiniteDimensional K X] [FiniteDimensional K Y]
-    [FiniteDimensional K (Q.polarBilin.symplecticNormalSubmodule X Y)]
-    (hY : Q.IsTotallyIsotropic Y) (hXY : X ≤ Y) (W : Q.maxIsotropicSubspaces) :
-    (Q.orthogonalQuotientForm X (hY.mono hXY)).isotropicReduction
-      (hY.symplecticNormalSubmodule (hY.mono hXY)) (Q.isotropicReduction (hY.mono hXY) W) =
-      (hY.orthogonalQuotientTowerIsometry hXY).maxIsotropicSubspacesEquiv
-        (Q.isotropicReduction hY W) := by
-  apply Subtype.ext
-  simp only [coe_isotropicReduction, IsometryEquiv.coe_maxIsotropicSubspacesEquiv_apply,
-    hY.map_orthogonalQuotientTowerIsometry_symplecticNormalSubmodule hXY]
-
-variable [FiniteDimensional K V]
-
-/-- Passing from reduction by `X` to reduction by `Y` costs `dim Y - dim X` dimensions. -/
-theorem finrank_isotropicReduction_of_le (hY : Q.IsTotallyIsotropic Y) (hXY : X ≤ Y)
-    (W : Q.maxIsotropicSubspaces) :
-    finrank K (Q.isotropicReduction hY W).val =
-      finrank K (Q.isotropicReduction (hY.mono hXY) W).val - (finrank K Y - finrank K X) := by
-  rw [finrank_isotropicReduction, finrank_isotropicReduction]
-  have := Submodule.finrank_mono hXY
-  omega
-
 -- Decompose the fibre over `U` into equal-sized fibres indexed by the residual reduction.
-omit [FiniteDimensional K V] in
 private theorem natCard_isotropicReduction_fiber_eq_mul [FiniteDimensional K X]
-    [FiniteDimensional K Y] [FiniteDimensional K (Q.polarBilin.symplecticNormalSubmodule X Y)]
+    [FiniteDimensional K Y]
     (hY : Q.IsTotallyIsotropic Y) (hXY : X ≤ Y)
     (U : (Q.orthogonalQuotientForm Y hY).maxIsotropicSubspaces) {d : ℕ}
     (hcard : ∀ T, Nat.card {Z : Q.maxIsotropicSubspaces //
@@ -85,7 +58,7 @@ private theorem natCard_isotropicReduction_fiber_eq_mul [FiniteDimensional K X]
 /-- **Fibres of isotropic reduction.** In a weakly metabolic space of dimension `2n`
 over a field of order `q`, every fibre of reduction by a `k`-dimensional totally
 isotropic subspace has cardinality `∏_{i=1}^k (q^(n-i) + 1)`. -/
-theorem IsWeaklyMetabolic.natCard_isotropicReduction_fiber [Finite K]
+theorem IsWeaklyMetabolic.natCard_isotropicReduction_fiber [FiniteDimensional K V] [Finite K]
     (hQ : Q.IsWeaklyMetabolic) {n : ℕ} (hV : finrank K V = 2 * n)
     (hY : Q.IsTotallyIsotropic Y) (U : (Q.orthogonalQuotientForm Y hY).maxIsotropicSubspaces) :
     Nat.card {Z : Q.maxIsotropicSubspaces // Q.isotropicReduction hY Z = U} =

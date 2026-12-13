@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.Quotient
 import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Iterated orthogonal quotients
@@ -123,25 +122,18 @@ theorem map_orthogonalQuotientTowerIsometry_symplecticNormalSubmodule (W : Submo
   have hX := hY.mono hXY
   have hle : Y ≤ X.orthogonalBilin Q.polarBilin :=
     hY.le_orthogonal_polarBilin.trans (orthogonalBilin_le hXY)
-  have hsup : Q.polarBilin.symplecticNormalSubmodule X W ⊔
-      Q.polarBilin.symplecticNormalSubmodule X Y =
-        Q.polarBilin.symplecticNormalSubmodule X (Y ⊔ W) := by
-    rw [sup_comm]
-    simp only [LinearMap.symplecticNormalSubmodule_eq_map, Submodule.map_sup,
-      comap_sup_eq_of_le_range (by rwa [range_subtype] : Y ≤ LinearMap.range
-        (X.orthogonalBilin Q.polarBilin).subtype)]
   ext u
   obtain ⟨u, rfl⟩ := (hY.orthogonalQuotientTowerIsometry hXY).toLinearEquiv.surjective u
   rw [mem_map_equiv, LinearEquiv.symm_apply_apply, IsometryEquiv.coe_toLinearEquiv]
   induction u using Submodule.Quotient.induction_on with
   | H v =>
-    -- The two tests reduce to membership in `W ⊔ Y` and `(Y ⊔ W) ⊔ X` respectively.
+    -- The two tests reduce to membership in `W ⊔ Y` and `(W ⊔ Y) ⊔ X` respectively.
     simp only [orthogonalQuotientTowerIsometry_mk, coe_orthogonalQuotientProjection,
       LinearMap.mk_mem_symplecticNormalSubmodule_iff_of_le hY.le_orthogonal_polarBilin,
       LinearMap.mk_mem_symplecticNormalSubmodule_iff_of_le
         (hY.symplecticNormalSubmodule hX).le_orthogonal_polarBilin,
-      hsup, LinearMap.mk_mem_symplecticNormalSubmodule_iff_of_le hX.le_orthogonal_polarBilin,
-      coe_inclusion]
-    rw [sup_eq_left.mpr (hXY.trans le_sup_left), sup_comm]
+      ← LinearMap.symplecticNormalSubmodule_sup_of_le_orthogonalBilin hle,
+      LinearMap.mk_mem_symplecticNormalSubmodule_iff_of_le hX.le_orthogonal_polarBilin,
+      coe_inclusion, sup_eq_left.mpr (hXY.trans le_sup_right)]
 
 end QuadraticMap.IsTotallyIsotropic
