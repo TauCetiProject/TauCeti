@@ -253,7 +253,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_sub 
       abel
   have hn : ‖sectionChartReading he ψ t ρ hρ b s.toNNReal ((T - Q) u)‖ =
       ‖S (ContMDiffSection.toLp 2 μ u)‖ := by
-    rw [← norm_neg (S _), ← hTQu, toSectionChartSobolevSpace, LinearMap.norm_toRangeClosure]
+    rw [← norm_neg (S _), ← hTQu, norm_toSectionChartSobolevSpace]
   have hle : s ≤ (s.toNNReal : ℝ) := Real.le_coe_toNNReal s
   calc ‖sectionChartReading he ψ t ρ hρ b s ((T - Q) u)‖
       ≤ ‖sectionChartReading he ψ t ρ hρ b s.toNNReal ((T - Q) u)‖ :=
