@@ -243,20 +243,6 @@ private theorem collocationPoint_mem {N m : ℕ} {t : Fin (N + 1) → ℝ} (ht :
   have := sub_pos.2 (ht (Fin.castSucc_lt_succ (i := i)))
   constructor <;> simp only [collocationPoint] <;> nlinarith [(hc01 j).1, (hc01 j).2]
 
-/-- The integrand `(τ - s)^(-α) K(τ, s) q(s)` is integrable on `[x, y]` for
-`0 ≤ x ≤ y ≤ τ ≤ T`. -/
-private theorem intervalIntegrable_rpow_mul_mul_eval {T α : ℝ} (hα1 : α < 1) {K : ℝ → ℝ → ℝ}
-    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) {τ x y : ℝ} (hx : 0 ≤ x)
-    (hxy : x ≤ y) (hy : y ≤ τ) (hτ : τ ≤ T) (q : ℝ[X]) :
-    IntervalIntegrable (fun s ↦ (τ - s) ^ (-α) * K τ s * q.eval s) volume x y := by
-  have h1 := (intervalIntegrable_sub_rpow (r := -α) (by linarith) x τ).mono_set (by
-    rw [uIcc_of_le hxy, uIcc_of_le (hxy.trans hy)]
-    exact Icc_subset_Icc_right hy)
-  refine (h1.mul_continuousOn ?_).mul_continuousOn (Polynomial.continuous q).continuousOn
-  rw [uIcc_of_le hxy]
-  exact hK.comp (continuousOn_const.prodMk continuousOn_id) fun s hs ↦
-    mem_volterraTriangle.2 ⟨hx.trans hs.1, hs.2.trans hy, hτ⟩
-
 /-- **Uniqueness, cell by cell**: on a mesh whose cells are small enough for
 `eq_zero_of_eval_eq_integral`, the homogeneous collocation equations have only the trivial
 solution. -/
@@ -307,9 +293,9 @@ theorem existsUnique_volterraCollocation {m : ℕ} (hm : 0 < m) {T α : ℝ} (h�
     calc A * _ ≤ A * (A + 1)⁻¹ := mul_le_mul_of_nonneg_left h1.le hA
       _ < 1 := by rw [mul_inv_lt_iff₀ (by positivity)]; linarith
   have hint (i : Fin N) (j : Fin m) {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y)
-      (hy : y ≤ collocationPoint t c i j) :=
-    intervalIntegrable_rpow_mul_mul_eval hα1 hK hx hxy hy
-      ((collocationPoint_mem ht hc01 i j).2.trans (hT _))
+      (hy : y ≤ collocationPoint t c i j) (q : ℝ[X]) :=
+    intervalIntegrable_sub_rpow_mul_volterra_mul hα1 hK hx hxy hy
+      ((collocationPoint_mem ht hc01 i j).2.trans (hT _)) (Polynomial.continuous q).continuousOn
   let Φ : (Fin N → degreeLT ℝ m) →ₗ[ℝ] Fin N → Fin m → ℝ :=
     { toFun := fun p ↦ collocationResidual t c (fun t s ↦ (t - s) ^ (-α) * K t s) fun i ↦ p i
       map_add' := fun p q ↦ collocationResidual_add
