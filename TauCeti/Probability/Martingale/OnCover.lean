@@ -130,6 +130,16 @@ theorem comp_measurePreserving (hf : MartingaleOnCover f ℱ μ) {Ω' : Type*}
       using 2
     exact hℱ' i
 
+/-- On a linearly ordered time set, every level is σ-integrable with respect to every level of
+the filtration: for earlier levels this is part of the definition, and for later levels the level
+is measurable there. -/
+theorem sigmaIntegrable_of_linearOrder {κ : Type*} [LinearOrder κ] {ℱ : Filtration κ m}
+    {f : κ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (i j : κ) :
+    SigmaIntegrable (ℱ i) (f j) μ := by
+  rcases le_total i j with hij | hji
+  · exact hf.sigmaIntegrable hij
+  · exact (hf.sigmaIntegrable le_rfl).mono_measurableSpace (ℱ.mono hji)
+
 end MartingaleOnCover
 
 variable [CompleteSpace E]
@@ -288,11 +298,6 @@ theorem MartingaleOnCover.sum_Ioc_indicator_sub {ℱ : Filtration ℤ m} {f : �
     (hf : MartingaleOnCover f ℱ μ) (k : ℤ) {C : ℤ → Set Ω}
     (hC : ∀ j, k < j → MeasurableSet[ℱ (j - 1)] (C j)) :
     MartingaleOnCover (fun n ↦ ∑ j ∈ Finset.Ioc k n, (C j).indicator (f j - f (j - 1))) ℱ μ := by
-  -- Every level of `f` is σ-integrable at every level of the filtration.
-  have hσ (i j : ℤ) : SigmaIntegrable (ℱ i) (f j) μ := by
-    rcases le_total i j with hij | hji
-    · exact hf.sigmaIntegrable hij
-    · exact (hf.sigmaIntegrable le_rfl).mono_measurableSpace (ℱ.mono hji)
   refine MartingaleOnCover.of_succ_sub (fun n ↦ ?_) (fun i n _ ↦ ?_) fun i ↦ ?_
   · refine Finset.stronglyMeasurable_sum _ fun j hj ↦ ?_
     rw [Finset.mem_Ioc] at hj
@@ -301,7 +306,8 @@ theorem MartingaleOnCover.sum_Ioc_indicator_sub {ℱ : Filtration ℤ m} {f : �
       (ℱ.mono (by omega) _ (hC j hj.1))
   · refine Finset.sum_induction _ (fun u ↦ SigmaIntegrable (ℱ i) u μ) (fun _ _ ↦ .add)
       ((integrable_zero Ω E μ).sigmaIntegrable) fun j hj ↦ ?_
-    exact ((hσ i j).sub (hσ i (j - 1))).indicator
+    exact ((hf.sigmaIntegrable_of_linearOrder i j).sub
+      (hf.sigmaIntegrable_of_linearOrder i (j - 1))).indicator
       (ℱ.le _ _ (hC j (Finset.mem_Ioc.1 hj).1))
   · rw [Order.succ_eq_add_one]
     rcases lt_or_ge i k with hik | hki
