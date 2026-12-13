@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Level
 import Mathlib.Topology.Algebra.Module.Cardinality
-import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -140,7 +139,7 @@ structure IsBubbleLevel (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → �
   /-- The scales of the level tend to `0⁺`. -/
   tendsto_scale : Tendsto ε' atTop (𝓝[>] 0)
   /-- The centres of the level tend to `w₀`. -/
-  tendsto_centre : Tendsto s' atTop (𝓝 w₀)
+  tendsto_center : Tendsto s' atTop (𝓝 w₀)
   /-- Eventually, the energy of `uₙ` over the composed unit disc, of radius `εₙ ε'ₙ` about
   `sₙ + εₙ s'ₙ`, is `a`. -/
   eventually_setIntegral_ball_eq : ∀ᶠ n in atTop,
@@ -188,7 +187,7 @@ theorem IsBubbleLevel.comp_strictMono
     (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
     IsBubbleLevel ω Ks Kt J₀ e (u ∘ ψ) (s ∘ ψ) (ε ∘ ψ) w₀ (ε' ∘ ψ) (s' ∘ ψ) Z v q m' a where
   tendsto_scale := h.tendsto_scale.comp hψ.tendsto_atTop
-  tendsto_centre := h.tendsto_centre.comp hψ.tendsto_atTop
+  tendsto_center := h.tendsto_center.comp hψ.tendsto_atTop
   eventually_setIntegral_ball_eq := hψ.tendsto_atTop.eventually h.eventually_setIntegral_ball_eq
   contMDiff := h.contMDiff
   isComplexLinearMap := h.isComplexLinearMap
@@ -218,7 +217,7 @@ theorem IsBubbleLevel.tendsto_add_smul
     (z : ℝ × ℝ) : Tendsto (fun n ↦ s n + ε n • s' n + (ε n * ε' n) • z) atTop (𝓝 z₀) := by
   have hk : Tendsto (fun n ↦ ε n * ε' n) atTop (𝓝 0) := by
     simpa using hε₀.mul (tendsto_nhds_of_tendsto_nhdsWithin h.tendsto_scale)
-  have h₁ := (tendsto_add_smul_of_tendsto_add_smul hε₀ hsw h.tendsto_centre).add
+  have h₁ := (tendsto_add_smul_of_tendsto_add_smul hε₀ hsw h.tendsto_center).add
     (hk.smul_const z)
   rwa [zero_smul, add_zero] at h₁
 
@@ -231,11 +230,9 @@ theorem IsBubbleLevel.tendsto_setIntegral_ball_sdiff
       (fun n ↦ ∫ y in ball (s n + ε n • s' n + (ε n * ε' n) • z) (ε n * ε' n * r),
         ω.floerEnergyDensity Ks Kt (u n) y) atTop
       (𝓝 (m' z + ∫ y in ball z r \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y)) := by
-  have hz0 : (volume : Measure (ℝ × ℝ)) {z} = 0 := by
-    rw [← singleton_prod_singleton, Measure.volume_eq_prod, Measure.prod_prod,
-      Real.volume_singleton, zero_mul]
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
   filter_upwards [h.tendsto_setIntegral_ball z hz] with r hr
-  rwa [setIntegral_congr_set (sdiff_null_ae_eq_self hz0)]
+  rwa [setIntegral_congr_set (sdiff_null_ae_eq_self (measure_singleton z))]
 
 /-! ### Trees -/
 
@@ -272,19 +269,6 @@ theorem IsBubbleTree.comp_strictMono {η m : ℝ}
     exact .intro (ε' ∘ ψ) (s' ∘ ψ) Z v q m' a (hlevel.comp_strictMono hψ) hunit hmass ih
 
 /-! ### Gluing a level from a disc and a sphere -/
-
-/-- A point `y` with `0 < ‖y‖ < 1 / 2` in complex coordinates is read, through the chart at
-infinity `y ↦ y⁻¹`, as a point outside the closed unit disc of the sup norm. -/
-private theorem realChart_inv_notMem_closedBall {y : ℝ × ℝ}
-    (hy : y ∈ Complex.equivRealProdCLM.symm ⁻¹' ball 0 2⁻¹) (hy₀ : y ≠ 0) :
-    Complex.realChart (fun ζ ↦ ζ⁻¹) y ∉ closedBall (0 : ℝ × ℝ) 1 := by
-  rw [mem_preimage, mem_ball_zero_iff] at hy
-  have hpos : 0 < ‖Complex.equivRealProdCLM.symm y‖ := norm_pos_iff.2 (by simpa using hy₀)
-  have h2 := norm_equivRealProdCLM_symm_le_two_mul (Complex.realChart (fun ζ ↦ ζ⁻¹) y)
-  rw [Complex.realChart_apply, ContinuousLinearEquiv.symm_apply_apply, norm_inv] at h2
-  have h2y : 2 < ‖Complex.equivRealProdCLM.symm y‖⁻¹ := (lt_inv_comm₀ two_pos hpos).2 hy
-  rw [mem_closedBall_zero_iff, not_le, Complex.realChart_apply]
-  linarith
 
 omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- Let `e` be continuous and injective, `w` continuous on `B_3(0)` and `v` continuous off
@@ -368,7 +352,7 @@ private theorem exists_eventuallyEq_and_isSphere {w v : ℝ × ℝ → M} {q : M
     rcases eq_or_ne y 0 with rfl | hy₀
     · rw [update_self, update_self]
     · rw [update_of_ne hy₀, update_of_ne hy₀]
-      exact hVv _ (realChart_inv_notMem_closedBall hy hy₀)
+      exact hVv _ (Complex.realChart_inv_notMem_closedBall hy₀ (by simpa using hy))
   have hDo : IsOpen (Complex.equivRealProdCLM.symm ⁻¹' ball 0 2⁻¹) :=
     isOpen_ball.preimage Complex.equivRealProdCLM.symm.continuous
   refine ⟨V, hVw', hVv', fun y ↦ (hcover y).elim
