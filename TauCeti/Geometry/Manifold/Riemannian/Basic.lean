@@ -150,6 +150,17 @@ theorem ofIsContMDiffRiemannianBundle_inner
       RiemannianBundle.g.inner x v w := by
   rfl
 
+/-- The bundled metric recovered from a Riemannian bundle agrees with the ambient fibre
+inner product. -/
+theorem ofIsContMDiffRiemannianBundle_inner_eq_inner
+    [RiemannianBundle V] [IsContMDiffRiemannianBundle IB n F V]
+    (x : B) (v w : V x) :
+    (ofIsContMDiffRiemannianBundle (IB := IB) (n := n) (F := F) (V := V)).inner x v w =
+      Inner.inner ℝ v w :=
+  (ofIsContMDiffRiemannianBundle_inner x v w).trans (by
+    -- The fibre inner-product instance is induced by the bundle metric.
+    rfl)
+
 /-- Forgetting regularity after packaging a Riemannian bundle recovers its metric. -/
 @[simp]
 theorem toRiemannianMetric_ofIsContMDiffRiemannianBundle
