@@ -276,6 +276,8 @@ theorem integral_pow_mul_one_sub_pow (p q : ℕ) :
   rw [hsum, Gamma_nat_eq_factorial, Gamma_nat_eq_factorial, Gamma_nat_eq_factorial,
     betaIntegral] at h
   simp only [add_sub_cancel_right, cpow_natCast] at h
-  rw [eq_div_iff (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)), mul_comm, ← h]
+  rw [eq_div_iff (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))]
+  -- `h` is the same identity with the two factors of the left side swapped.
+  exact (mul_comm _ _).trans h.symm
 
 end Complex

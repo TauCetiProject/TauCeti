@@ -133,13 +133,20 @@ theorem hasSum_borelConv {α β : ℕ → ℂ} {ϕ ψ : ℂ → ℂ} {R : ℝ}
       (pq.1 ! * pq.2 ! / (pq.1 + pq.2 + 1)!)) (borelConv ϕ ψ ξ) := by
   have hα := summable_norm_mul_pow_of_summable (fun z hz ↦ (hϕ z hz).summable) hξ
   have hβ := summable_norm_mul_pow_of_summable (fun z hz ↦ (hψ z hz).summable) hξ
-  -- On the segment, `s ξ` stays in the disc, with norm at most `‖ξ‖`.
+  -- On the segment, `t ξ` and `(1 - t) ξ` stay in the disc, with norm at most `‖ξ‖`.
   have hmem (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
       (s : ℂ) * ξ ∈ Metric.ball (0 : ℂ) R ∧ ‖(s : ℂ) * ξ‖ ≤ ‖ξ‖ := by
     have h : ‖(s : ℂ) * ξ‖ ≤ ‖ξ‖ := by
       rw [norm_mul, norm_real, Real.norm_of_nonneg hs0]
       exact mul_le_of_le_one_left (norm_nonneg ξ) hs1
     exact ⟨mem_ball_zero_iff.2 (h.trans_lt (mem_ball_zero_iff.1 hξ)), h⟩
+  have hseg (t : ℝ) (ht : t ∈ Set.uIoc 0 1) :
+      ((t : ℂ) * ξ ∈ Metric.ball (0 : ℂ) R ∧ ‖(t : ℂ) * ξ‖ ≤ ‖ξ‖) ∧
+        ((1 - (t : ℂ)) * ξ ∈ Metric.ball (0 : ℂ) R ∧ ‖(1 - (t : ℂ)) * ξ‖ ≤ ‖ξ‖) := by
+    rw [Set.uIoc_of_le zero_le_one] at ht
+    have h₂ := hmem (1 - t) (by linarith [ht.2]) (by linarith [ht.1])
+    rw [ofReal_sub, ofReal_one] at h₂
+    exact ⟨hmem t ht.1.le ht.2, h₂⟩
   have hnorm (c d z₁ z₂ : ℂ) (p q : ℕ) : ‖ξ * (c * z₁ ^ p * (d * z₂ ^ q))‖ =
       ‖ξ‖ * (‖c‖ * ‖z₁‖ ^ p * (‖d‖ * ‖z₂‖ ^ q)) := by
     simp only [norm_mul, norm_pow]
@@ -151,19 +158,13 @@ theorem hasSum_borelConv {α β : ℕ → ℂ} {ϕ ψ : ℂ → ℂ} {R : ℝ}
     (fun pq ↦ Continuous.aestronglyMeasurable (by fun_prop)) (fun pq ↦ ?_) ?_
     intervalIntegrable_const ?_
   · refine .of_forall fun t ht ↦ ?_
-    rw [Set.uIoc_of_le zero_le_one] at ht
-    have h₁ := (hmem t ht.1.le ht.2).2
-    have h₂ := (hmem (1 - t) (by linarith [ht.2]) (by linarith [ht.1])).2
-    rw [ofReal_sub, ofReal_one] at h₂
+    obtain ⟨⟨-, h₁⟩, -, h₂⟩ := hseg t ht
     rw [hnorm]
     gcongr
   · exact .of_forall fun t _ ↦ ((hα.mul_of_nonneg hβ (fun _ ↦ by positivity)
       fun _ ↦ by positivity).mul_left ‖ξ‖)
   · refine .of_forall fun t ht ↦ ?_
-    rw [Set.uIoc_of_le zero_le_one] at ht
-    have h₁ := hmem t ht.1.le ht.2
-    have h₂ := hmem (1 - t) (by linarith [ht.2]) (by linarith [ht.1])
-    rw [ofReal_sub, ofReal_one] at h₂
+    obtain ⟨h₁, h₂⟩ := hseg t ht
     have hs := summable_mul_of_summable_norm (f := fun n ↦ α n * ((t : ℂ) * ξ) ^ n)
       (g := fun n ↦ β n * ((1 - (t : ℂ)) * ξ) ^ n)
       (.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ by
@@ -216,7 +217,9 @@ theorem hasSum_minor_mul {a b : ℕ → ℂ} {ϕ ψ : ℂ → ℂ} {R : ℝ}
   convert h₁.add h₂ using 1
   funext m
   rcases m with _ | n
-  · simp [minor_def, sum_range_succ]
+  · simp only [sum_range_succ, tsub_self, minor_def, zero_add, range_one, sum_singleton,
+      tsub_zero, Nat.factorial_zero, Nat.cast_one, div_one, pow_zero, mul_one, ↓reduceIte, add_zero,
+      add_right_inj]
     ring
   · rw [minor_cauchyProduct_succ]
     simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel]
