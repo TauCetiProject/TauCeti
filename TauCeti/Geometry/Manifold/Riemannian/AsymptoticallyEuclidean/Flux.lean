@@ -180,6 +180,15 @@ theorem normalizedCoordinateFlux_const (a : Fin n → Fin n → ℝ) (r : ℝ) :
     normalizedCoordinateFlux (fun _ ↦ a) r = 0 := by
   simp [normalizedCoordinateFlux_def]
 
+/-- In dimensions `0` and `1`, the normalized coordinate ADM flux vanishes at every radius. -/
+theorem normalizedCoordinateFlux_eq_zero_of_lt_two
+    (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ) (hn : n < 2) (r : ℝ) :
+    normalizedCoordinateFlux g r = 0 := by
+  interval_cases n
+  · simp only [normalizedCoordinateFlux_def]
+    rw [setIntegral_eq_zero_of_forall_eq_zero fun x _ ↦ by simp [Subsingleton.elim x 0], zero_div]
+  · simp [normalizedCoordinateFlux_def]
+
 /-- The flux density at `x` only depends on the coefficients near `x`. -/
 theorem coordinateFluxIntegrand_congr_of_eventuallyEq
     {g g' : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}

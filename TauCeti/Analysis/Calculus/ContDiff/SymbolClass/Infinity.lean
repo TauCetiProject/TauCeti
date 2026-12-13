@@ -47,7 +47,10 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   is moreover `C^(max k 1)` at `c`, then `G ∘ f - G c` has order `ℓ`
   (`IsSymbolAtInfinity.comp_sub`);
 * **inversion**: in a complete normed algebra, if `a - 1` has negative order `ℓ`, then so does
-  `Ring.inverse a - 1` (`IsSymbolAtInfinity.ringInverse_sub_one`).
+  `Ring.inverse a - 1` (`IsSymbolAtInfinity.ringInverse_sub_one`);
+* **rigid motions**: precomposition with a translation (`IsSymbolAtInfinity.comp_add_right`) or a
+  linear isometric equivalence (`IsSymbolAtInfinity.comp_linearIsometryEquiv`) preserves regularity
+  and order.
 
 The bounds are only asked for along the cobounded filter: they concern large `‖x‖` and say nothing
 about a bounded region. The order `ℓ` is any real number, and the regularity `k` is finite, as
@@ -150,6 +153,11 @@ protected theorem fderiv (hf : IsSymbolAtInfinity (k + 1) ℓ f) :
 theorem fderiv_of_sub {c : F} (hf : IsSymbolAtInfinity (k + 1) ℓ fun x ↦ f x - c) :
     IsSymbolAtInfinity k (ℓ - 1) (fderiv ℝ f) := by
   simpa only [fderiv_sub_const_fun] using hf.fderiv
+
+/-- If `f - c` is a symbol of regularity `k` at infinity, then `f` is `Cᵏ` near infinity. -/
+theorem eventually_contDiffAt_of_sub {c : F} (hf : IsSymbolAtInfinity k ℓ fun x ↦ f x - c) :
+    ∀ᶠ x in cobounded E, ContDiffAt ℝ k f x :=
+  hf.eventually_contDiffAt.mono fun _ hx ↦ by simpa using hx.add (contDiffAt_const (c := c))
 
 /-- A symbol of regularity at least one at infinity is differentiable near infinity. -/
 theorem eventually_differentiableAt (hf : IsSymbolAtInfinity k ℓ f) (hk : 1 ≤ k) :
@@ -320,5 +328,44 @@ theorem IsSymbolAtInfinity.ringInverse_sub_one {k : ℕ} {ℓ : ℝ} {A : Type*}
     (hℓ : ℓ < 0) : IsSymbolAtInfinity k ℓ fun x ↦ Ring.inverse (a x) - 1 := by
   have h := ha.comp_sub hℓ (g := Ring.inverse) (by simpa using contDiffAt_ringInverse ℝ (1 : Aˣ))
   rwa [Ring.inverse_one] at h
+
+/-! ### Rigid motions at infinity -/
+
+/-- Translating the argument of a symbol at infinity preserves its regularity and order. -/
+theorem IsSymbolAtInfinity.comp_add_right {k : ℕ} {ℓ : ℝ} {f : E → F}
+    (hf : IsSymbolAtInfinity k ℓ f) (c : E) :
+    IsSymbolAtInfinity k ℓ fun x ↦ f (x + c) := by
+  have hΘ : (fun x : E ↦ ‖x + c‖) =Θ[cobounded E] fun x ↦ ‖x‖ := by
+    refine ⟨IsBigO.of_bound 2 ((eventually_cobounded_le_norm ‖c‖).mono fun x hx ↦ ?_),
+      IsBigO.of_bound 2 ((eventually_cobounded_le_norm (2 * ‖c‖)).mono fun x hx ↦ ?_)⟩
+    · rw [norm_norm, norm_norm]
+      linarith [norm_add_le x c]
+    · rw [norm_norm, norm_norm]
+      have hsub : ‖x‖ - ‖c‖ ≤ ‖x + c‖ := by
+        simpa [sub_neg_eq_add, norm_neg] using norm_sub_norm_le x (-c)
+      linarith
+  have hlim : Tendsto (fun x : E ↦ x + c) (cobounded E) (cobounded E) :=
+    tendsto_cobounded_of_isBigO_id hΘ.2.of_norm_left.of_norm_right
+  refine isSymbolAtInfinity_iff.2 ⟨(hlim.eventually hf.eventually_contDiffAt).mono fun x hx ↦
+    hx.comp x (contDiffAt_id.add contDiffAt_const), fun j hj ↦ ?_⟩
+  have h1 := ((hf.isBigO_iteratedFDeriv hj).comp_tendsto hlim).trans
+    (hΘ.rpow (r := ℓ - j) (.of_forall fun _ ↦ norm_nonneg _)
+      (.of_forall fun _ ↦ norm_nonneg _)).isBigO
+  exact h1.congr_left fun x ↦ (iteratedFDeriv_comp_add_right j c x).symm
+
+/-- Precomposing a symbol at infinity with a linear isometric equivalence preserves its regularity
+and order. -/
+theorem IsSymbolAtInfinity.comp_linearIsometryEquiv {k : ℕ} {ℓ : ℝ} {f : E → F}
+    (hf : IsSymbolAtInfinity k ℓ f) (A : G ≃ₗᵢ[ℝ] E) :
+    IsSymbolAtInfinity k ℓ fun x ↦ f (A x) := by
+  have hlim : Tendsto A (cobounded G) (cobounded E) :=
+    tendsto_norm_atTop_iff_cobounded.1 (by simpa [A.norm_map] using tendsto_norm_cobounded_atTop)
+  refine isSymbolAtInfinity_iff.2 ⟨(hlim.eventually hf.eventually_contDiffAt).mono fun x hx ↦
+    hx.comp x A.toContinuousLinearEquiv.contDiff.contDiffAt, fun j hj ↦ ?_⟩
+  have h1 := ((hf.isBigO_iteratedFDeriv hj).comp_tendsto hlim).norm_left
+  refine (h1.congr' (Eventually.of_forall fun x ↦ ?_)
+    (Eventually.of_forall fun x ↦ ?_)).of_norm_left
+  · exact (A.norm_iteratedFDeriv_comp_right f x j).symm
+  · simp [A.norm_map]
 
 end TauCeti

@@ -49,6 +49,9 @@ scalar curvature gives integrability of the linearized scalar curvature. That co
   (`TauCeti.linearizedScalarCurvature_smul`, `TauCeti.linearizedScalarCurvature_add`).
 * `TauCeti.normalizedCoordinateFlux_sub_eq_setIntegral_linearizedScalarCurvature`: the flux
   difference between two radii is the integral of the linearized scalar curvature over the shell.
+* `TauCeti.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature`: the
+  flux at radius `r₂` minus the translated flux at radius `r₁` is the integral of the linearized
+  scalar curvature over `ball 0 r₂ \ closedBall c r₁`.
 * `TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn`,
   `TauCeti.exists_tendsto_normalizedCoordinateFlux_of_integrableOn`: integrability of the
   linearized scalar curvature on an exterior region gives convergence of the flux.
@@ -248,6 +251,54 @@ theorem normalizedCoordinateFlux_sub_eq_setIntegral_linearizedScalarCurvature
       trace_fderiv_coordinateFluxField
         (hg x (sdiff_subset_sdiff ball_subset_closedBall ball_subset_closedBall hx)),
     hdiv]
+  simp only [coordinateFluxIntegrand_eq_inner_div_norm]
+
+/-- **The translated flux identity.** For a translation vector `c` and radii `0 ≤ r₁` and `r₂`
+with `r₁ + ‖c‖ ≤ r₂`, if the metric coefficients `g` are `C²` near the closed shell
+`closedBall 0 r₂ \ ball c r₁`, then the normalized ADM flux of `g` at radius `r₂` minus that of
+the translated coefficients `x ↦ g (x + c)` at radius `r₁` is the integral of the linearized scalar
+curvature over `ball 0 r₂ \ closedBall c r₁`, divided by `2 (n - 1) |Sⁿ⁻¹|`. -/
+theorem normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} (c : EuclideanSpace ℝ (Fin n))
+    {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hsub : r₁ + ‖c‖ ≤ r₂)
+    (hg : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r₂ \ ball c r₁, ∀ i j,
+      ContDiffAt ℝ 2 (fun y ↦ g y i j) x) :
+    normalizedCoordinateFlux g r₂ - normalizedCoordinateFlux (fun x ↦ g (x + c)) r₁ =
+      (∫ x in ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall c r₁,
+          linearizedScalarCurvature g x) /
+        (2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1)) := by
+  have hdiv := integral_divergence_ball_sdiff_closedBall_of_add_dist_le (c₁ := c) (c₂ := 0) hr₁
+    (by simpa [dist_zero_right] using hsub) fun x hx ↦ contDiffAt_coordinateFluxField (hg x hx)
+  simp only [finrank_euclideanSpace_fin, sub_zero] at hdiv
+  -- Transport the inner sphere integral over `sphere c r₁` to `sphere 0 r₁` by `x ↦ x + c`.
+  have htrans : ∫ x in sphere c r₁, ⟪coordinateFluxField g x, x - c⟫_ℝ / ‖x - c‖ ∂μHE[n - 1] =
+      ∫ x in sphere (0 : EuclideanSpace ℝ (Fin n)) r₁,
+        coordinateFluxIntegrand (fun y ↦ g (y + c)) x ∂μHE[n - 1] := by
+    rcases hr₁.eq_or_lt with rfl | hr₁pos
+    · simp only [sphere_zero]
+      rw [setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [mem_singleton_iff.1 hx],
+        setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [mem_singleton_iff.1 hx]]
+    · have h1 := setIntegral_sphere_eq_smul_integral_toSphere c hr₁pos
+        (fun x ↦ ⟪coordinateFluxField g x, x - c⟫_ℝ / ‖x - c‖)
+      have h2 := setIntegral_sphere_eq_smul_integral_toSphere (0 : EuclideanSpace ℝ (Fin n)) hr₁pos
+        (coordinateFluxIntegrand fun y ↦ g (y + c))
+      simp only [finrank_euclideanSpace_fin, zero_add] at h1 h2
+      rw [h1, h2]
+      congr 1
+      refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
+      simp only [coordinateFluxIntegrand_eq_inner_div_norm, add_comm c, add_sub_cancel_right]
+      congr 2
+      ext j
+      have hd (i k : Fin n) :
+          fderiv ℝ (fun y ↦ g (y + c) i k) (r₁ • (θ : EuclideanSpace ℝ (Fin n))) =
+            fderiv ℝ (fun y ↦ g y i k) (r₁ • (θ : EuclideanSpace ℝ (Fin n)) + c) :=
+        fderiv_comp_add_right (f := fun y ↦ g y i k) c
+      simp only [coordinateFluxField_apply, hd]
+  rw [normalizedCoordinateFlux_def, normalizedCoordinateFlux_def, ← sub_div,
+    ← setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun x hx ↦
+      trace_fderiv_coordinateFluxField
+        (hg x (sdiff_subset_sdiff ball_subset_closedBall ball_subset_closedBall hx)),
+    hdiv, htrans]
   simp only [coordinateFluxIntegrand_eq_inner_div_norm]
 
 /-- **Convergence of the flux.** If the metric coefficients are `C²` on the exterior `‖x‖ > R`
