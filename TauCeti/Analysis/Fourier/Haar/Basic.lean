@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The Haar step on the real line
@@ -15,7 +18,8 @@ The function `TauCeti.haarStep` is one on the left half of `[0, 1)`, minus one o
 right half, and zero elsewhere. Unlike the Haar basis on the unit interval, it is defined
 on the whole line, so its translates and dilates can be convolved with functions on ℝ.
 The correlation `TauCeti.shiftCorrelation k` averages a normed-space-valued shift generator
-against this real scalar step.
+against this real scalar step. It is convolution with the reflected step and preserves
+integrability.
 
 ## References
 
@@ -28,6 +32,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+open scoped Convolution
 
 namespace TauCeti
 
@@ -69,6 +74,20 @@ def shiftCorrelation (k : ℝ → E) (t : ℝ) : E := ∫ u, haarStep u • k (t
 /-- The defining integral of the Haar correlation. -/
 theorem shiftCorrelation_def (k : ℝ → E) (t : ℝ) :
     shiftCorrelation k t = ∫ u, haarStep u • k (t + u) := (rfl)
+
+/-- Haar correlation is convolution with the reflected Haar step. -/
+theorem shiftCorrelation_eq_convolution (k : ℝ → E) :
+    shiftCorrelation k = (fun u ↦ haarStep (-u)) ⋆ k := by
+  ext t
+  rw [shiftCorrelation_def, convolution_def]
+  simpa only [sub_eq_add_neg, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using
+    (integral_neg_eq_self (fun u ↦ haarStep u • k (t + u)) volume).symm
+
+/-- Correlation with the Haar step preserves integrability. -/
+theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
+    Integrable (shiftCorrelation k) := by
+  rw [shiftCorrelation_eq_convolution]
+  exact integrable_haarStep.comp_neg.integrable_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hk
 
 /-- Correlation with the Haar step is the difference of the integrals over its two halves. -/
 theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)
