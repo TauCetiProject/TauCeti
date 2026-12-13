@@ -80,14 +80,6 @@ variable {R : Type u} [CommRing R] {ι : Type v} [Fintype ι] [DecidableEq ι]
 
 section Conj
 
-/-- Two algebra morphisms out of the matrix-coordinate bialgebra are equal once their matrices
-are. -/
-private theorem algHom_ext_pointToMatrix {A : Type*} [CommSemiring A] [Algebra R A]
-    {f g : coordinateBialgebra R κ →ₐ[R] A}
-    (h : pointToMatrix (toConv f) = pointToMatrix (toConv g)) : f = g :=
-  coordinateBialgebra_algHom_ext R κ fun i j ↦ by
-    simpa using congr($h i j)
-
 variable (P : Matrix κ ι R) (Q : Matrix ι κ R)
 
 /-- The substitution `X' ↦ P X Q` of the generic matrix `X` for the generic matrix `X'`. -/
@@ -112,18 +104,6 @@ private theorem map_conjAlgHom_genericMatrix :
 
 variable {P Q}
 
-/-- Pushing the comultiplication of the generic matrix through `φ ⊗ φ` gives the product of the
-images of `X.map φ` under the two inclusions. -/
-private theorem map_tensorMap_comp_comulAlgHom_genericMatrix {B : Type*} [CommSemiring B]
-    [Algebra R B] (φ : coordinateBialgebra R κ →ₐ[R] B) :
-    (genericMatrix R κ).map
-        ((Algebra.TensorProduct.map φ φ).comp (Bialgebra.comulAlgHom R _)) =
-      ((genericMatrix R κ).map φ).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
-        ((genericMatrix R κ).map φ).map (Algebra.TensorProduct.includeRight (R := R)) := by
-  rw [AlgHom.coe_comp, ← Matrix.map_map, map_comulAlgHom_genericMatrix]
-  ext i j
-  simp [Matrix.mul_apply, map_sum]
-
 /-- For mutually inverse `P` and `Q`, the substitution `X' ↦ P X Q` is a bialgebra morphism. -/
 private noncomputable def conjBialgHom (hPQ : P * Q = 1) (hQP : Q * P = 1) :
     coordinateBialgebra R κ →ₐc[R] coordinateBialgebra R ι :=
@@ -138,9 +118,8 @@ private noncomputable def conjBialgHom (hPQ : P * Q = 1) (hQP : Q * P = 1) :
       -- and the right side is `Δ (P X Q) = P (X_L X_R) Q`.
       rw [← map_genericMatrix_eq_pointToMatrix, ← map_genericMatrix_eq_pointToMatrix,
         map_tensorMap_comp_comulAlgHom_genericMatrix, AlgHom.coe_comp, ← Matrix.map_map,
-        map_conjAlgHom_genericMatrix, Matrix.map_map_algebraMap_mul_mul_map_algebraMap,
-        Matrix.map_map_algebraMap_mul_mul_map_algebraMap,
-        Matrix.map_map_algebraMap_mul_mul_map_algebraMap, map_comulAlgHom_genericMatrix]
+        map_conjAlgHom_genericMatrix]
+      simp only [Matrix.map_map_algebraMap_mul_mul_map_algebraMap, map_comulAlgHom_genericMatrix]
       simp only [Matrix.mul_assoc]
       rw [← Matrix.mul_assoc (Q.map _) (P.map _), Matrix.map_mul_map_eq_one Q _ hQP,
         Matrix.one_mul])
@@ -221,17 +200,6 @@ theorem map_changeOfBasis_genericMatrix :
   have h := pointToMatrix_toConv_comp_changeOfBasis b b' (AlgHom.id R _)
   rw [AlgHom.id_comp, pointToMatrix_toConv_id] at h
   exact (map_genericMatrix_eq_pointToMatrix _).trans h
-
-/-- Two bialgebra isomorphisms out of the matrix-coordinate bialgebra are equal once they agree
-on the generic matrix. -/
-private theorem bialgEquiv_ext_genericMatrix {ν : Type*} [Fintype ν] [DecidableEq ν]
-    {e e' : coordinateBialgebra R κ ≃ₐc[R] coordinateBialgebra R ν}
-    (h : (genericMatrix R κ).map e = (genericMatrix R κ).map e') : e = e' := by
-  have h' : (e : coordinateBialgebra R κ →ₐ[R] coordinateBialgebra R ν) = e' :=
-    algHom_ext_pointToMatrix <| by
-      rw [← map_genericMatrix_eq_pointToMatrix, ← map_genericMatrix_eq_pointToMatrix]
-      exact h
-  exact BialgEquiv.ext fun x ↦ congr($h' x)
 
 /-- The change of basis from a basis to itself is the identity. -/
 @[simp]
