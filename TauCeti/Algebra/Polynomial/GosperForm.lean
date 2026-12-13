@@ -132,16 +132,6 @@ private theorem IsRep.ne_zero {p q a b c : K[X]} (hq : q ≠ 0) (hR : IsRep p q 
   rw [mul_zero, zero_mul] at this
   exact mul_ne_zero (mul_ne_zero hq hR.1.ne_zero) hR.2.1.ne_zero this
 
-/-- Two translates compose to one: `f(X + a)(X + b) = f(X + (a + b))`. -/
-private theorem comp_X_add_C_comp_X_add_C (f : K[X]) (a b : K) :
-    (f.comp (X + C a)).comp (X + C b) = f.comp (X + C (a + b)) := by
-  rw [← taylor_apply, ← taylor_apply, taylor_taylor, add_comm, taylor_apply]
-
-/-- A factorization `b(X + r) = u w` translates back to `b = u(X - r) w(X - r)`. -/
-private theorem eq_comp_mul_comp_of_comp_eq_mul {b u w : K[X]} {r : K}
-    (hw : b.comp (X + C r) = u * w) : b = u.comp (X + C (-r)) * w.comp (X + C (-r)) := by
-  rw [← mul_comp, ← hw, comp_X_add_C_comp_X_add_C, add_neg_cancel, C_0, add_zero, comp_X]
-
 /-- A common factor of `a(X)` and `b(X + h)` can be moved into `c`, lowering
 `deg a + deg b`. -/
 private theorem IsRep.reduce_shift {p q a b c u : K[X]} (hR : IsRep p q a b c) (ha : a ≠ 0)
@@ -168,8 +158,8 @@ private theorem IsRep.reduce_shift {p q a b c u : K[X]} (hR : IsRep p q a b c) (
       (p * a₁ * c.comp (X + C 1)) * htel
   · have hw₀ : w.comp (X + C (-(h : K))) ≠ 0 := comp_X_add_C_ne_zero_iff.2 hwm.ne_zero
     rw [natDegree_mul hu.ne_zero (right_ne_zero_of_mul ha), hb, natDegree_mul hU hw₀,
-      ← taylor_apply, natDegree_taylor]
-    have := natDegree_pos_iff_degree_pos.2 (degree_pos_of_irreducible hu)
+      natDegree_comp_X_add_C]
+    have := hu.natDegree_pos
     omega
 
 /-- A common factor of `a` and `c` can be removed from `c`, keeping `deg a + deg b` and lowering
@@ -186,10 +176,10 @@ private theorem IsRep.reduce_left {p q a b c u : K[X]} (hR : IsRep p q a b c) (h
     rw [mul_comp] at h0
     apply mul_left_cancel₀ hu.ne_zero
     linear_combination h0
-  · rw [natDegree_mul ha₁ (comp_X_add_C_ne_zero_iff.2 hu.ne_zero), ← taylor_apply,
-      natDegree_taylor, natDegree_mul hu.ne_zero ha₁, add_comm]
+  · rw [natDegree_mul ha₁ (comp_X_add_C_ne_zero_iff.2 hu.ne_zero), natDegree_comp_X_add_C,
+      natDegree_mul hu.ne_zero ha₁, add_comm]
   · rw [natDegree_mul hu.ne_zero hc₁.ne_zero]
-    have := natDegree_pos_iff_degree_pos.2 (degree_pos_of_irreducible hu)
+    have := hu.natDegree_pos
     omega
 
 /-- A common factor of `b(X)` and `c(X + 1)` can be removed from `c`, keeping `deg a + deg b`
@@ -210,11 +200,11 @@ private theorem IsRep.reduce_right {p q a b c u : K[X]} (hR : IsRep p q a b c)
     rw [comp_X_add_C_comp_X_add_C, neg_add_cancel, C_0, add_zero, comp_X]
     apply mul_left_cancel₀ hu.ne_zero
     linear_combination h0
-  · rw [natDegree_mul hb₁.ne_zero hU, ← taylor_apply, natDegree_taylor,
+  · rw [natDegree_mul hb₁.ne_zero hU, natDegree_comp_X_add_C,
       natDegree_mul hu.ne_zero hb₁.ne_zero, add_comm]
-  · rw [hc, natDegree_mul hU (comp_X_add_C_ne_zero_iff.2 hwm.ne_zero), ← taylor_apply,
-      ← taylor_apply, natDegree_taylor, natDegree_taylor]
-    have := natDegree_pos_iff_degree_pos.2 (degree_pos_of_irreducible hu)
+  · rw [hc, natDegree_mul hU (comp_X_add_C_ne_zero_iff.2 hwm.ne_zero), natDegree_comp_X_add_C,
+      natDegree_comp_X_add_C]
+    have := hu.natDegree_pos
     omega
 
 end GosperForm

@@ -57,6 +57,9 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   `Polynomial.taylor_X_sub_C_pow`: the Taylor expansion at `r` of `p * (X - C r) ^ m` is
   `taylor r p * X ^ m`, and that of `(X - C r) ^ m` is `X ^ m`, over any ring.
 * `Polynomial.taylor_neg_taylor`: the Taylor expansion at `-r` undoes that at `r`, over any ring.
+* `Polynomial.natDegree_comp_X_add_C`, `Polynomial.comp_X_add_C_comp_X_add_C` and
+  `Polynomial.eq_comp_mul_comp_of_comp_eq_mul`: translates `f(X + r)` keep the degree, compose
+  by adding the shifts, and a factorization of `b(X + r)` translates back to one of `b`.
 * `Polynomial.taylor_neg_natCast_mul_taylor_one_prod`: for `P = ∏_{j < m} u(X - j - 1)`, the
   telescoping identity `u(X - m) P(X + 1) = u(X) P(X)`, over a commutative ring.
 * `Polynomial.mem_span_X_sub_C_pow_iff_forall_eval_hasseDeriv_eq_zero`: `p = g * (X - C r) ^ n`
@@ -158,6 +161,23 @@ theorem taylor_neg_taylor {R : Type*} [Ring R] (r : R) (p : R[X]) :
     have h : X + C r = X - C (-r) := by rw [map_neg, sub_neg_eq_add]
     rw [taylor_monomial, ← smul_eq_C_mul, map_smul, h, taylor_X_sub_C_pow, smul_eq_C_mul,
       C_mul_X_pow_eq_monomial]
+
+/-- Translating the variable does not change the degree: `deg f(X + r) = deg f`. -/
+theorem natDegree_comp_X_add_C {R : Type*} [Semiring R] (f : R[X]) (r : R) :
+    (f.comp (X + C r)).natDegree = f.natDegree := by
+  rw [← taylor_apply, natDegree_taylor]
+
+/-- Two translates of the variable compose to one: `f(X + a)(X + b) = f(X + (a + b))`. This is
+the composition form of Mathlib's `Polynomial.taylor_taylor`. -/
+theorem comp_X_add_C_comp_X_add_C {R : Type*} [CommSemiring R] (f : R[X]) (a b : R) :
+    (f.comp (X + C a)).comp (X + C b) = f.comp (X + C (a + b)) := by
+  rw [← taylor_apply, ← taylor_apply, taylor_taylor, add_comm, taylor_apply]
+
+/-- A factorization of a translate translates back: if `b(X + r) = u w`, then
+`b = u(X - r) w(X - r)`. -/
+theorem eq_comp_mul_comp_of_comp_eq_mul {R : Type*} [CommRing R] {b u w : R[X]} {r : R}
+    (hw : b.comp (X + C r) = u * w) : b = u.comp (X + C (-r)) * w.comp (X + C (-r)) := by
+  rw [← mul_comp, ← hw, comp_X_add_C_comp_X_add_C, add_neg_cancel, C_0, add_zero, comp_X]
 
 /-- A telescoping product of translates: for `P = ∏_{j < m} u(X - j - 1)`,
 `u(X - m) P(X + 1) = u(X) P(X)`. -/
