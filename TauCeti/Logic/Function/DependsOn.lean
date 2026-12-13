@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Algebra.Notation.Pi.Defs
 public import Mathlib.Logic.Function.DependsOn
 
@@ -15,7 +16,8 @@ Mathlib's `DependsOn f s` says that `f x` only depends on the coordinates of `x`
 records that the predicate is preserved by pointwise operations: a pointwise product (or sum) of a
 function depending on `s` and one depending on `t` depends on `s ∪ t` (`DependsOn.mul`,
 `DependsOn.add`), and a scalar multiple of a function depending on `s` depends on `s`
-(`DependsOn.smul`, `DependsOn.vadd`).
+(`DependsOn.smul`, `DependsOn.vadd`). It also records that the indicator of the set of points
+agreeing with a fixed point on `s` depends on `s` (`TauCeti.dependsOn_setOf_eqOn_indicator_const`).
 -/
 
 public section
@@ -38,3 +40,13 @@ theorem smul {M : Type*} [SMul M β] (c : M) (hf : DependsOn f s) : DependsOn (c
   fun _ _ h ↦ congrArg (c • ·) (hf h)
 
 end DependsOn
+
+namespace TauCeti
+
+/-- The indicator, with constant value `c`, of the set of points agreeing with `u` on `S` depends
+only on the coordinates in `S`. -/
+theorem dependsOn_setOf_eqOn_indicator_const {M : Type*} [Zero M] (S : Set ι) (u : Π i, α i)
+    (c : M) : DependsOn ({x : Π i, α i | ∀ i ∈ S, x i = u i}.indicator fun _ ↦ c) S :=
+  fun _ _ hxy ↦ Set.indicator_const_eq_indicator_const (forall₂_congr fun i hi ↦ by rw [hxy i hi])
+
+end TauCeti

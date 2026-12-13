@@ -43,8 +43,6 @@ Delsarte's `t`-designs in the Hamming scheme with the orthogonal arrays of stren
 
 ## Main results
 
-* `TauCeti.dependsOn_cylinder_indicator_const`: the indicator of a cylinder over `S` depends on
-  `S`.
 * `TauCeti.dependsOn_iff_mem_span_indicator`: over a finite alphabet, a function depends on `S`
   exactly when it lies in the span of the indicators of the cylinders over `S`.
 * `TauCeti.juntaSpan_eq_span_indicator`, `TauCeti.juntaSpan_eq_span_indicator_of_le_card`:
@@ -71,16 +69,6 @@ open Finset Function
 namespace TauCeti
 
 variable {ι α : Type*}
-
-/-- The indicator, with constant value `c`, of the cylinder of words agreeing with `u` on `S`
-depends only on the coordinates in `S`. -/
-theorem dependsOn_cylinder_indicator_const {M : Type*} [Zero M] (S : Set ι) (u : ι → α) (c : M) :
-    DependsOn ({x | ∀ i ∈ S, x i = u i}.indicator fun _ ↦ c) S := fun x y hxy ↦ by
-  have hmem : (∀ i ∈ S, x i = u i) ↔ ∀ i ∈ S, y i = u i :=
-    forall₂_congr fun i hi ↦ by rw [hxy i hi]
-  by_cases hx : ∀ i ∈ S, x i = u i
-  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (hmem.1 hx)]
-  · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt hmem.2 hx)]
 
 section Semiring
 
@@ -146,7 +134,7 @@ theorem dependsOn_iff_mem_span_indicator [Finite α] {f : (ι → α) → R} {S 
     induction hf using Submodule.span_induction with
     | mem g hg =>
       obtain ⟨u, rfl⟩ := hg
-      exact dependsOn_cylinder_indicator_const _ u 1
+      exact dependsOn_setOf_eqOn_indicator_const _ u 1
     | zero => exact fun _ _ _ ↦ rfl
     | add g h _ _ hg hh => simpa using hg.add hh
     | smul c g _ hg => exact hg.smul c
@@ -161,7 +149,7 @@ theorem juntaSpan_eq_span_indicator [Finite α] (t : ℕ) :
     rintro _ ⟨u, rfl⟩
     exact ⟨S, hS, u, rfl⟩
   · rintro _ ⟨S, hS, u, rfl⟩
-    exact mem_juntaSpan_of_dependsOn (dependsOn_cylinder_indicator_const _ u 1) hS
+    exact mem_juntaSpan_of_dependsOn (dependsOn_setOf_eqOn_indicator_const _ u 1) hS
 
 /-- Over a finite alphabet, and when there are at least `t` coordinates, `juntaSpan R t` is spanned
 by the indicators of the cylinders over exactly `t` coordinates. -/
@@ -180,7 +168,7 @@ theorem juntaSpan_eq_span_indicator_of_le_card [Finite α] {t : ℕ} (ht : t ≤
     rintro _ ⟨u, rfl⟩
     exact ⟨T, hT, u, rfl⟩
   · rintro _ ⟨S, hS, u, rfl⟩
-    exact mem_juntaSpan_of_dependsOn (dependsOn_cylinder_indicator_const _ u 1) hS.le
+    exact mem_juntaSpan_of_dependsOn (dependsOn_setOf_eqOn_indicator_const _ u 1) hS.le
 
 /-- Every function on words of length at most `t` lies in `juntaSpan R t`. -/
 theorem juntaSpan_eq_top [Fintype ι] {t : ℕ} (ht : Fintype.card ι ≤ t) :
@@ -241,8 +229,8 @@ theorem juntaSpan_add [Finite α] (s t : ℕ) :
     simp only [← Finset.forall_mem_union, Finset.union_sdiff_of_subset hAS]
   rw [hcyl]
   refine Submodule.mul_mem_mul
-    (mem_juntaSpan_of_dependsOn (dependsOn_cylinder_indicator_const _ u 1) ?_)
-    (mem_juntaSpan_of_dependsOn (dependsOn_cylinder_indicator_const _ u 1) ?_)
+    (mem_juntaSpan_of_dependsOn (dependsOn_setOf_eqOn_indicator_const _ u 1) ?_)
+    (mem_juntaSpan_of_dependsOn (dependsOn_setOf_eqOn_indicator_const _ u 1) ?_)
   · exact hA.trans_le (min_le_left _ _)
   · rw [card_sdiff_of_subset hAS]
     omega
