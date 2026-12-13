@@ -62,14 +62,14 @@ variable {α : Type*} {a b c : α} (hab : a ≠ b) (hac : a ≠ c) (m n : ℤ)
 
 /-- The commutator of the transvections `g_a ↦ g_a g_b ^ m` and `g_a ↦ g_a g_c ^ n` sends `g_a`
 to `g_a ⁅g_b ^ m, g_c ^ n⁆`. -/
-theorem commutatorElement_nielsenMul_of_left :
+@[simp] theorem commutatorElement_nielsenMul_of_left :
     ⁅(nielsenMul a b hab m : MulAut (_root_.FreeGroup α)), nielsenMul a c hac n⁆ (of a) =
       of a * ⁅of b ^ m, of c ^ n⁆ := by
   simp [commutatorElement_def, MulAut.inv_apply, hab.symm, hac.symm, mul_assoc]
 
 /-- The commutator of the transvections `g_a ↦ g_a g_b ^ m` and `g_a ↦ g_a g_c ^ n` fixes every
 generator other than `g_a`. -/
-theorem commutatorElement_nielsenMul_of_ne {x : α} (hx : x ≠ a) :
+@[simp] theorem commutatorElement_nielsenMul_of_ne {x : α} (hx : x ≠ a) :
     ⁅(nielsenMul a b hab m : MulAut (_root_.FreeGroup α)), nielsenMul a c hac n⁆ (of x) = of x := by
   simp [commutatorElement_def, MulAut.inv_apply, hx]
 
