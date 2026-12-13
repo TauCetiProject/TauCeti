@@ -65,6 +65,7 @@ full set works. Components need not be relevant. -/
 def IsMonotoneSystem [Fintype ι] (W : Finset (Finset ι)) : Prop :=
   IsUpperSet (W : Set (Finset ι)) ∧ ∅ ∉ W ∧ Finset.univ ∈ W
 
+/-- The family of working sets of a coherent system is closed upwards. -/
 theorem IsCoherent.isUpperSet [DecidableEq ι] {W : Finset (Finset ι)} (hW : IsCoherent W) :
     IsUpperSet (W : Set (Finset ι)) :=
   hW.1
@@ -84,10 +85,12 @@ component `i` works with probability `p i`, independently. It is defined for eve
 noncomputable def reliability (W : Finset (Finset ι)) (p : ι → ℝ) : ℝ :=
   ∑ s ∈ W, (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i)
 
+/-- Unfolding lemma for `reliability`. -/
 theorem reliability_def (W : Finset (Finset ι)) (p : ι → ℝ) :
     reliability W p = ∑ s ∈ W, (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i) :=
   (rfl)
 
+/-- The system with no working set has reliability `0`. -/
 @[simp]
 theorem reliability_empty (p : ι → ℝ) : reliability (∅ : Finset (Finset ι)) p = 0 :=
   Finset.sum_empty

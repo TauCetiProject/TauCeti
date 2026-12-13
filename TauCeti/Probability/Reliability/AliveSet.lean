@@ -47,6 +47,7 @@ variable {ι : Type*} [Fintype ι]
 noncomputable def aliveSet (t : ℝ) (x : ι → ℝ) : Finset ι :=
   univ.filter fun i ↦ t < x i
 
+/-- A component is alive at `t` exactly when its lifetime exceeds `t`. -/
 @[simp]
 theorem mem_aliveSet {t : ℝ} {x : ι → ℝ} {i : ι} : i ∈ aliveSet t x ↔ t < x i := by
   simp [aliveSet]
