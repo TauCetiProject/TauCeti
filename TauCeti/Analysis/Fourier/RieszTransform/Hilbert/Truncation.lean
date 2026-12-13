@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Interval
 public import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
@@ -195,11 +196,7 @@ This form is for rewriting; simplification uses `Real.fourier_apply_zero` first.
 theorem fourier_truncatedHilbertKernel_zero (ε R : ℝ) :
     𝓕 (truncatedHilbertKernel ε R) 0 = 0 := by
   rw [Real.fourier_apply_zero]
-  have h : (∫ t, truncatedHilbertKernel ε R t) = -(∫ t, truncatedHilbertKernel ε R t) := by
-    calc
-      _ = ∫ t, truncatedHilbertKernel ε R (-t) := (integral_neg_eq_self _ volume).symm
-      _ = _ := by simp only [truncatedHilbertKernel_neg, integral_neg]
-  linear_combination h / 2
+  exact integral_eq_zero_of_odd (Filter.Eventually.of_forall (truncatedHilbertKernel_neg ε R))
 
 /-- Every positive annular truncation has Fourier multiplier symbol bounded in modulus by two. -/
 theorem norm_fourier_truncatedHilbertKernel_le {ε R : ℝ}
