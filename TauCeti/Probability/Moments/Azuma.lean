@@ -160,22 +160,17 @@ private theorem chord_le_exp_of_nonpos_of_nonneg {a b : ℝ} (ha : a ≤ 0) (hb 
   · push_cast; rfl
 
 /-- For `0 < a < b` the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `1`, by convexity
-of the exponential: `e^{ta}` lies below the chord of `exp` between `0` and `t b`. -/
+of the exponential: `e^{ta}` lies below the chord of `exp` between `0` and `t b`
+(`Real.exp_mul_le_add_mul` on `[0, b]`). -/
 private theorem chord_le_one_of_pos {a b : ℝ} (ha : 0 < a) (hab : a < b) (t : ℝ) :
     (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ 1 := by
   have hb : 0 < b := ha.trans hab
+  have h := exp_mul_le_add_mul hb ⟨ha.le, hab.le⟩ t
   rw [div_le_one (sub_pos.2 hab)]
-  have hconv := convexOn_exp.2 (Set.mem_univ (t * b)) (Set.mem_univ 0)
-    (div_nonneg ha.le hb.le) (sub_nonneg.2 ((div_le_one hb).2 hab.le)) (by ring)
-  simp only [smul_eq_mul, mul_zero, add_zero, Real.exp_zero, mul_one] at hconv
-  have hcancel : a / b * (t * b) = t * a := by
-    rw [mul_comm t b, ← mul_assoc, div_mul_cancel₀ a hb.ne', mul_comm]
-  have h : exp (t * a) ≤ a / b * exp (t * b) + (1 - a / b) := by
-    rwa [hcancel] at hconv
-  have h2 := mul_le_mul_of_nonneg_left h hb.le
-  have h3 : b * (a / b * exp (t * b) + (1 - a / b)) = a * exp (t * b) + (b - a) := by
+  simp only [mul_zero, Real.exp_zero, zero_mul, sub_zero, mul_one, div_self hb.ne'] at h
+  have hcancel : (exp (t * b) - 1) / b * a * b = (exp (t * b) - 1) * a := by
     field_simp
-  linarith
+  nlinarith [mul_le_mul_of_nonneg_left h hb.le]
 
 /-- The chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `exp (((b - a) / 2) ^ 2 t ^ 2 / 2)`
 for `a < b`: for `a ≤ 0 ≤ b` by Hoeffding's lemma, and when `0` lies outside `[a, b]` already by
