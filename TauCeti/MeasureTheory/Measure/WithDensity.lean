@@ -536,14 +536,10 @@ theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
     (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
     (h : ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) =
       ν.withDensity (fun x ↦ ENNReal.ofReal (q x))) :
-    p = q := by
-  have haeENN : (fun x ↦ ENNReal.ofReal (p x)) =ᵐ[ν] fun x ↦ ENNReal.ofReal (q x) :=
-    (withDensity_eq_iff_of_sigmaFinite hp.measurable.ennreal_ofReal.aemeasurable
-      hq.measurable.ennreal_ofReal.aemeasurable).1 h
-  have hae : p =ᵐ[ν] q := by
-    filter_upwards [haeENN] with x hx
-    exact (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).mp hx
-  exact (hp.ae_eq_iff_eq ν hq).1 hae
+    p = q :=
+  funext fun x ↦ (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).1 <| congrFun
+    ((withDensity_eq_iff_of_continuous (ENNReal.continuous_ofReal.comp hp)
+      (ENNReal.continuous_ofReal.comp hq)).1 h) x
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/
