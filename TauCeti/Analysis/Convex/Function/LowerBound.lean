@@ -26,7 +26,9 @@ whole space grows at least like `c ‖x‖ ^ 2` for every `c < m / 2`
 (`StrongConvexOn.exists_add_mul_sq_norm_le`). Subtracting `m / 2 * ‖x‖ ^ 2` leaves a finite
 convex function, which is continuous and so lies above a continuous affine function; the linear
 part of that affine function is absorbed by the margin `m / 2 - c`. For `m > 0` this quadratic
-growth makes `exp (-f)` integrable, so that `exp (-f)` normalises to a probability density.
+growth makes `exp (-g)` integrable (`StrongConvexOn.integrable_exp_neg`, in
+`TauCeti.MeasureTheory.Integral.Exp.StrongConvex`), so that `exp (-g)` normalises to a probability
+density.
 -/
 
 public section

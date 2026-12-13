@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Tactic.Linarith
 
 /-!
-# Continuity of monotone convex functions on a half-line
+# Continuity of convex and strongly convex functions
 
 A function `Φ : ℝ → ℝ` that is convex and monotone on `[a, ∞)` is continuous there, including at
 the endpoint `a` (`ConvexOn.continuousOn_Ici_of_monotoneOn`). Convexity alone gives continuity on
