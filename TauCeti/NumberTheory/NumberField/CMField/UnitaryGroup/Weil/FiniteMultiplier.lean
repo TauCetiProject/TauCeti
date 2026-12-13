@@ -76,6 +76,7 @@ elements supported at a set of places.
   `TauCeti.WeilData.finMultiplier_eq_one_of_mem`,
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
   `TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`,
+  `TauCeti.WeilData.finMultiplier_mul_of_mem_supportedOn_compl`,
   `TauCeti.WeilData.finMultiplier_eq_of_mem_supportedOn`: the laws on `G_f`.
 * `TauCeti.WeilData.finMultiplier_div_nonneg_of_mem_supportedOn`: for `S` disjoint from `conj S`
   and `a`, `s` supported on `S ∪ conj S`, `Δ_f(a) / Δ_f(a s) / Δ_f(s⁻¹)` is a nonnegative real.
@@ -110,6 +111,11 @@ the source evaluates its multiplier at a uniformizer place by place; here the cu
 saturating matrix of `g` is saturating for `g`, so `Δ_f(g) = χ_𝔸(δ)` for a finite idele `δ`
 concentrated at `w`, and `χ_𝔸` is `-r` at a uniformizer of `E_w` by
 `HeckeCharacter.IsSplitting.finiteComponent_apply_eq_neg_one`.
+
+`finMultiplier_mul_of_mem_supportedOn_compl` is the step `h_mul` of
+`New.stdLattice.mem_cocycleRadical` in `src/Lib/Weil/Construction/FiniteCocycle.lean` of the same
+repository and commit, proved there through `New.glMultiplier_mul_of_map_evalAt_eq_one`; here it
+follows from `finMultiplier_cutGL_mul_cutGL_one_sub`.
 -/
 
 public section
@@ -293,6 +299,30 @@ theorem finMultiplier_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempoten
     W.finMultiplier (he.cutGL g₁ * he.one_sub.cutGL g₂) =
       W.finMultiplier (he.cutGL g₁) * W.finMultiplier (he.one_sub.cutGL g₂) := by
   simp only [finMultiplier, glMultiplier_cutGL_mul_cutGL_one_sub, map_mul, Units.val_mul]
+
+/-- **Multiplicativity along complementary supports.** Let `S` be a set of finite places stable
+under conjugation. For `x ∈ G_f` supported on `S` and `y ∈ G_f` supported on the complement of `S`,
+`Δ_f(x y) = Δ_f(x) Δ_f(y)`. -/
+theorem finMultiplier_mul_of_mem_supportedOn_compl {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) {x y : finiteAdelicUnitaryGroup E n}
+    (hx : x ∈ finiteAdelicUnitaryGroup.supportedOn E n S)
+    (hy : y ∈ finiteAdelicUnitaryGroup.supportedOn E n Sᶜ) :
+    W.finMultiplier ((x : GL n 𝔸ᶠ[E]) * (y : GL n 𝔸ᶠ[E])) =
+      W.finMultiplier (x : GL n 𝔸ᶠ[E]) * W.finMultiplier (y : GL n 𝔸ᶠ[E]) := by
+  have he := isIdempotentElem_indicatorOne (K := E) S
+  have hSc : conjPlace ⁻¹' Sᶜ = Sᶜ := by rw [Set.preimage_compl, hS]
+  -- `x` and `y` are their own cuts along `e_S` and `e_{Sᶜ} = 1 - e_S`
+  have hx' := (finiteAdelicUnitaryGroup.coe_cut S hS x).symm.trans
+    (congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hS).2 hx))
+  have hy' := (finiteAdelicUnitaryGroup.coe_cut Sᶜ hSc y).symm.trans
+    (congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hSc).2 hy))
+  have h_cut {f f' : 𝔸ᶠ[E]} (hf : IsIdempotentElem f) (hf' : IsIdempotentElem f') (h : f = f') :
+      hf.cutGL (y : GL n 𝔸ᶠ[E]) = hf'.cutGL y := by
+    subst h
+    rfl -- the two proofs of idempotence are equal
+  have h := W.finMultiplier_cutGL_mul_cutGL_one_sub he (x : GL n 𝔸ᶠ[E]) (y : GL n 𝔸ᶠ[E])
+  rwa [hx', h_cut he.one_sub (isIdempotentElem_indicatorOne Sᶜ) (one_sub_indicatorOne S), hy']
+    at h
 
 /-- **The finite multiplier of an element supported on `S ∪ conj S`.** Let `S` be a set of finite
 places disjoint from its conjugate `conj S`, and let `g ∈ G_f` be `1` outside `S ∪ conj S`. Then
