@@ -10,21 +10,20 @@ public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Swap
 public import TauCeti.RingTheory.MvPolynomial.RationalMap
 import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
-import Mathlib.RingTheory.MatrixPolynomialAlgebra
 
 /-!
 # Multi-factor reordering of linear matrix polynomials
 
-For `A : Fin d → Matrix n n R`, `TauCeti.linearFactorProd A = ∏ i, (z I - Aᵢ)` is uniquely
-determined when `(Aᵢ).charpoly` and `(Bⱼ).charpoly` are cross-coprime for `i < j`
-(`TauCeti.eq_of_linearFactorProd_eq`), and in particular when the ordered characteristic
-polynomials are prescribed and pairwise coprime
+If two tuples `A` and `B` have the same ordered product of monic linear factors and
+`(A i).charpoly` and `(B j).charpoly` are coprime for `i < j`, then the tuples agree
+(`TauCeti.eq_of_linearFactorProd_eq`). In particular, the product determines the factors when
+their ordered characteristic polynomials are prescribed and pairwise coprime
 (`TauCeti.eq_of_linearFactorProd_eq_of_charpoly_eq`).
-Over a field `K`, composing `Matrix.factorSwap` along adjacent transpositions produces an affine
-rational map `Equiv.Perm.permRefactorRat σ n K` (`Equiv.Perm.permRefactor`) whose complement
-of definition is Zariski-closed, which is defined on pairwise-disjoint diagonal tuples, and
-which satisfies uniqueness, composition, inversion, conjugation, and block-diagonal
-compatibilities.
+Over a field `K`, composing `Matrix.factorSwap` along a chosen word of adjacent transpositions
+gives the affine rational map `Equiv.Perm.permRefactorRat σ n K`. The chosen word determines its
+Zariski-open domain, which contains diagonal tuples with pairwise disjoint spectra. On the stated
+domains, `Equiv.Perm.permRefactor` satisfies uniqueness, composition, inversion, conjugation, and
+block-diagonal compatibility.
 
 ## References
 
@@ -35,45 +34,6 @@ compatibilities.
 public section
 
 open Polynomial Matrix
-
-namespace Matrix
-
-variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-
-/-- **Right-factor uniqueness.** If `P * (z I - U) = Q * (z I - V)`
-and `IsCoprime P.det V.charpoly`,
-then `U = V` and `P = Q`. -/
-theorem eq_and_eq_of_mul_charmatrix_eq {P Q : Matrix n n R[X]} {U V : Matrix n n R}
-    (h : P * U.charmatrix = Q * V.charmatrix) (hc : IsCoprime P.det V.charpoly) :
-    U = V ∧ P = Q := by
-  have h1 : P.det • (U.charmatrix * V.charmatrix.adjugate) = V.charpoly • (P.adjugate * Q) := by
-    calc P.det • (U.charmatrix * V.charmatrix.adjugate)
-        = (P.adjugate * P) * (U.charmatrix * V.charmatrix.adjugate) := by
-            rw [adjugate_mul, smul_mul_assoc, one_mul]
-      _ = P.adjugate * (Q * V.charmatrix) * V.charmatrix.adjugate := by
-            rw [← h]; simp [Matrix.mul_assoc]
-      _ = V.charpoly • (P.adjugate * Q) := by simp [Matrix.mul_assoc, mul_adjugate, charpoly]
-  choose Rmat hR using fun i j ↦ hc.symm.dvd_of_dvd_mul_left ⟨(P.adjugate * Q) i j, by
-    simpa [smul_apply] using congrFun (congrFun h1 i) j⟩
-  have hRmat : U.charmatrix * V.charmatrix.adjugate = V.charpoly • of Rmat := by
-    refine Matrix.ext fun i j ↦ ?_
-    rw [Matrix.smul_apply, of_apply, smul_eq_mul]
-    exact hR i j
-  have h2 := congrArg (· * V.charmatrix) hRmat
-  rw [Matrix.mul_assoc, adjugate_mul, smul_mul_assoc, mul_smul_one] at h2
-  have hUV : U.charmatrix = of Rmat * V.charmatrix := Matrix.ext fun i j ↦
-    V.charpoly_monic.isRegular.left (by
-      simpa [charpoly, smul_mul_assoc, smul_apply] using congrFun (congrFun h2 i) j)
-  have hmp := congrArg matPolyEquiv hUV
-  rw [map_mul, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix] at hmp
-  have hVU : V - U = 0 := by
-    simpa [Polynomial.eval_mul_X_sub_C] using congrArg (Polynomial.eval V) hmp
-  have hUV' : U = V := (sub_eq_zero.1 hVU).symm
-  subst hUV'
-  exact ⟨rfl, matPolyEquiv.injective ((monic_X_sub_C U).isRegular.right (by
-    simpa [map_mul, matPolyEquiv_charmatrix] using congrArg matPolyEquiv h))⟩
-
-end Matrix
 
 namespace TauCeti
 
@@ -91,12 +51,11 @@ theorem linearFactorProd_succ {m : ℕ} (A : Fin (m + 1) → Matrix n n R) :
   simp [linearFactorProd, List.ofFn_succ]
 theorem linearFactorProd_snoc {m : ℕ} (A : Fin (m + 1) → Matrix n n R) :
     linearFactorProd A = linearFactorProd (A ∘ Fin.castSucc) * (A (Fin.last m)).charmatrix := by
-  rw [linearFactorProd, List.ofFn_succ', List.prod_concat]; rfl
+  simp only [linearFactorProd, List.ofFn_succ', List.prod_concat, Function.comp_def]
 @[simp] theorem det_linearFactorProd {d : ℕ} (A : Fin d → Matrix n n R) :
     (linearFactorProd A).det = ∏ i : Fin d, (A i).charpoly := by
-  change Matrix.detMonoidHom (linearFactorProd A) = ∏ i : Fin d, (A i).charpoly
-  rw [linearFactorProd, map_list_prod, ← List.ofFn_comp', Fin.prod_ofFn]
-  rfl
+  rw [← Matrix.coe_detMonoidHom, linearFactorProd, map_list_prod, ← List.ofFn_comp', Fin.prod_ofFn]
+  simp only [Matrix.coe_detMonoidHom, Matrix.charpoly]
 
 /-- **Multi-factor uniqueness.** Two linear factorizations with the same product and
 `IsCoprime (A i).charpoly (B j).charpoly` (`i < j`) agree factor by factor. -/
@@ -130,13 +89,16 @@ section Coordinates
 
 /-- Equivalence between `d`-tuples of `n × n` matrices and affine coordinate points
 `Fin d × n × n → R`. -/
-@[expose] def tuplePointEquiv {d : ℕ} {n R : Type*} :
+def tuplePointEquiv {d : ℕ} {n R : Type*} :
     (Fin d → Matrix n n R) ≃ (Fin d × n × n → R) :=
   ((Equiv.curry (Fin d) (n × n) R).trans
     (Equiv.piCongrRight fun _ ↦ (Equiv.curry n n R).trans Matrix.of)).symm
 
 @[simp] theorem tuplePointEquiv_apply {d : ℕ} {n R : Type*} (X : Fin d → Matrix n n R)
-    (p : Fin d × n × n) : tuplePointEquiv X p = X p.1 p.2.1 p.2.2 := rfl
+    (p : Fin d × n × n) : tuplePointEquiv X p = X p.1 p.2.1 p.2.2 := (rfl)
+
+@[simp] theorem tuplePointEquiv_symm_apply {d : ℕ} {n R : Type*} (x : Fin d × n × n → R)
+    (i : Fin d) (r s : n) : tuplePointEquiv.symm x i r s = x (i, r, s) := (rfl)
 
 private noncomputable def univMat {m : ℕ} {n K : Type*} [Field K] (j : Fin (m + 1)) :
     Matrix n n (MvPolynomial (Fin (m + 1) × n × n) K) :=
@@ -149,7 +111,9 @@ private theorem eval_univMat {m : ℕ} {n K : Type*} [Field K]
   have hcomp :
       MvPolynomial.eval (tuplePointEquiv X) ∘ MvPolynomial.rename (fun p : n × n ↦ (j, p)) =
         MvPolynomial.eval₂ (RingHom.id K) (fun p : n × n ↦ X j p.1 p.2) := by
-    funext p; rw [Function.comp_apply, MvPolynomial.eval_rename]; rfl
+    funext p
+    rw [Function.comp_apply, MvPolynomial.eval_rename_prod_mk, MvPolynomial.eval₂_id]
+    simp only [tuplePointEquiv_apply]
   rw [hcomp, Matrix.mvPolynomialX_map_eval₂]
 
 end Coordinates
@@ -171,6 +135,7 @@ theorem adjacentSwap_of_ne {m : ℕ} (k : Fin m) (X : Fin (m + 1) → Matrix n n
     {i : Fin (m + 1)} (hi1 : i ≠ k.castSucc) (hi2 : i ≠ k.succ) :
     adjacentSwap k X i = X i := by simp [adjacentSwap, hi1, hi2]
 
+/-- Swapping an adjacent pair on its swap domain preserves the ordered product of linear factors. -/
 theorem linearFactorProd_adjacentSwap {m : ℕ} (k : Fin m) (X : Fin (m + 1) → Matrix n n K)
     (h : CanSwap (X k.castSucc) (X k.succ)) :
     linearFactorProd (adjacentSwap k X) = linearFactorProd X := by
@@ -196,6 +161,7 @@ theorem linearFactorProd_adjacentSwap {m : ℕ} (k : Fin m) (X : Fin (m + 1) →
           Function.update_comp_eq_of_injective _ (Fin.succ_injective _), Function.comp_apply]
       rw [h0, hrec, ih j (X ∘ Fin.succ) h]
 
+/-- On the swap domain, the adjacent transposition permutes the characteristic polynomials. -/
 theorem charpoly_adjacentSwap {m : ℕ} (k : Fin m) (X : Fin (m + 1) → Matrix n n K)
     (h : CanSwap (X k.castSucc) (X k.succ)) (i : Fin (m + 1)) :
     (adjacentSwap k X i).charpoly = (X (Equiv.swap k.castSucc k.succ i)).charpoly := by
@@ -205,14 +171,19 @@ theorem charpoly_adjacentSwap {m : ℕ} (k : Fin m) (X : Fin (m + 1) → Matrix 
       charpoly_factorSwap_snd h, Equiv.comp_swap_eq_update, Function.comp_apply]
   exact congrFun hfun i
 
+/-- If the selected pair satisfies `CanSwap`, an adjacent swap commutes with simultaneous
+conjugation of the tuple. -/
 theorem adjacentSwap_conj {m : ℕ} (k : Fin m) (G : (Matrix n n K)ˣ)
     (X : Fin (m + 1) → Matrix n n K) (h : CanSwap (X k.castSucc) (X k.succ)) :
     adjacentSwap k (fun i ↦ (G : Matrix n n K) * X i * (↑G⁻¹ : Matrix n n K)) =
       fun i ↦ (G : Matrix n n K) * adjacentSwap k X i * (↑G⁻¹ : Matrix n n K) := by
+  -- Express pointwise conjugation as composition so `Function.comp_update` rewrites it.
   change adjacentSwap k ((fun M ↦ (G : Matrix n n K) * M * (↑G⁻¹ : Matrix n n K)) ∘ X) =
     (fun M ↦ (G : Matrix n n K) * M * (↑G⁻¹ : Matrix n n K)) ∘ adjacentSwap k X
   simp only [adjacentSwap, Function.comp_update, Function.comp_apply, factorSwap_conj G h]
 
+/-- An adjacent swap acts blockwise when both selected block pairs satisfy `CanSwap` and the
+combined Sylvester determinant is nonzero. -/
 theorem adjacentSwap_fromBlocks {p : Type*} [Fintype p] [DecidableEq p] {m : ℕ} (k : Fin m)
     (X₁ : Fin (m + 1) → Matrix n n K) (X₂ : Fin (m + 1) → Matrix p p K)
     (h₁ : CanSwap (X₁ k.castSucc) (X₁ k.succ)) (h₂ : CanSwap (X₂ k.castSucc) (X₂ k.succ))
@@ -220,26 +191,22 @@ theorem adjacentSwap_fromBlocks {p : Type*} [Fintype p] [DecidableEq p] {m : ℕ
         (fromBlocks (X₁ k.castSucc) 0 0 (X₂ k.castSucc)) ≠ 0) :
     adjacentSwap k (fun i ↦ fromBlocks (X₁ i) 0 0 (X₂ i)) =
       fun i ↦ fromBlocks (adjacentSwap k X₁ i) 0 0 (adjacentSwap k X₂ i) := by
-  funext i; dsimp only [adjacentSwap]
-  have h1 : (fun k_1 ↦ fromBlocks
-      (Function.update X₁ k.succ (factorSwap (X₁ k.castSucc) (X₁ k.succ)).2 k_1) 0 0
-      (Function.update X₂ k.succ (factorSwap (X₂ k.castSucc) (X₂ k.succ)).2 k_1)) =
-      Function.update (fun k_1 ↦ fromBlocks (X₁ k_1) 0 0 (X₂ k_1)) k.succ
-        (fromBlocks (factorSwap (X₁ k.castSucc) (X₁ k.succ)).2 0 0
-          (factorSwap (X₂ k.castSucc) (X₂ k.succ)).2) :=
-    funext fun k_1 ↦ Function.apply_update₂ (fun _ A B ↦ fromBlocks A 0 0 B) X₁ X₂ k.succ
-      (factorSwap (X₁ k.castSucc) (X₁ k.succ)).2
-      (factorSwap (X₂ k.castSucc) (X₂ k.succ)).2 k_1
-  have h2 := Function.apply_update₂ (fun _ A B ↦ fromBlocks A 0 0 B)
-    (Function.update X₁ k.succ (factorSwap (X₁ k.castSucc) (X₁ k.succ)).2)
-    (Function.update X₂ k.succ (factorSwap (X₂ k.castSucc) (X₂ k.succ)).2) k.castSucc
-    (factorSwap (X₁ k.castSucc) (X₁ k.succ)).1 (factorSwap (X₂ k.castSucc) (X₂ k.succ)).1 i
-  rw [h2, h1, factorSwap_fromBlocks h₁ h₂ h]
+  funext i
+  by_cases hcs : i = k.castSucc
+  · subst i
+    simp only [adjacentSwap_castSucc, factorSwap_fromBlocks h₁ h₂ h]
+  by_cases hs : i = k.succ
+  · subst i
+    simp only [adjacentSwap_succ, factorSwap_fromBlocks h₁ h₂ h]
+  simp only [adjacentSwap_of_ne _ _ hcs hs]
 
+/-- On a diagonal tuple, the adjacent swap exchanges the selected factors if their spectra
+are disjoint. -/
 theorem adjacentSwap_diagonal {m : ℕ} (k : Fin m) (a : Fin (m + 1) → n → K)
     (h : ∀ r s, a k.castSucc r ≠ a k.succ s) :
     adjacentSwap k (fun i ↦ diagonal (a i)) =
       fun i ↦ diagonal (a (Equiv.swap k.castSucc k.succ i)) := by
+  -- Express the diagonal tuple as a composition to use `Equiv.comp_swap_eq_update`.
   change adjacentSwap k (diagonal ∘ a) = diagonal ∘ (a ∘ Equiv.swap k.castSucc k.succ)
   rw [Equiv.comp_swap_eq_update, adjacentSwap, Function.comp_update, Function.comp_update,
     Function.comp_apply, Function.comp_apply, factorSwap_diagonal h]
@@ -255,6 +222,7 @@ noncomputable def adjacentSwapRat (m : ℕ) (n K : Type*) [Fintype n] [Decidable
       else if j = k.succ then Δ * A.det * MvPolynomial.X (k.succ, r, s) - Δ ^ 2 * A.adjugate r s
       else Δ * A.det * MvPolynomial.X (j, r, s) }
 
+/-- The rational adjacent swap is defined exactly where the selected pair satisfies `CanSwap`. -/
 theorem mem_dom_adjacentSwapRat_iff {m : ℕ} (k : Fin m) (X : Fin (m + 1) → Matrix n n K) :
     tuplePointEquiv X ∈ (adjacentSwapRat m n K k).dom ↔ CanSwap (X k.castSucc) (X k.succ) := by
   rw [AffineRationalMap.mem_dom_iff]
@@ -262,54 +230,47 @@ theorem mem_dom_adjacentSwapRat_iff {m : ℕ} (k : Fin m) (X : Fin (m + 1) → M
   rw [map_mul, map_sylvesterDet, RingHom.map_det, RingHom.mapMatrix_apply, sylvesterAdj_map,
     eval_univMat, eval_univMat, mul_ne_zero_iff, canSwap_iff]
 
+/-- On its domain, the rational adjacent swap evaluates to `adjacentSwap` in tuple coordinates. -/
 theorem eval_adjacentSwapRat {m : ℕ} (k : Fin m) {X : Fin (m + 1) → Matrix n n K}
     (h : CanSwap (X k.castSucc) (X k.succ)) :
     tuplePointEquiv.symm ((adjacentSwapRat m n K k).eval (tuplePointEquiv X)) =
       adjacentSwap k X := by
-  have h1 := h.sylvesterDet_ne_zero
-  have h2 := h.det_sylvesterAdj_ne_zero
-  let ev := MvPolynomial.eval (tuplePointEquiv X)
-  have hev_det : ev (sylvesterDet (univMat k.succ) (univMat k.castSucc)) =
-      sylvesterDet (X k.succ) (X k.castSucc) := by
-    simp only [ev, map_sylvesterDet, eval_univMat]
-  have hev_adj_det : ev (sylvesterAdj (univMat k.succ) (univMat k.castSucc)).det =
-      (sylvesterAdj (X k.succ) (X k.castSucc)).det := by
-    simp only [ev, RingHom.map_det, RingHom.mapMatrix_apply, sylvesterAdj_map, eval_univMat]
-  have hev_adj_adj (r s : n) :
-      ev ((sylvesterAdj (univMat k.succ) (univMat k.castSucc)).adjugate r s) =
+  have ev_det : MvPolynomial.eval (tuplePointEquiv X)
+      (sylvesterDet (univMat k.succ) (univMat k.castSucc)) =
+        sylvesterDet (X k.succ) (X k.castSucc) := by
+    simp only [map_sylvesterDet, eval_univMat]
+  have ev_adj : (sylvesterAdj (univMat k.succ) (univMat k.castSucc)).map
+      (MvPolynomial.eval (tuplePointEquiv X)) = sylvesterAdj (X k.succ) (X k.castSucc) := by
+    simp only [sylvesterAdj_map, eval_univMat]
+  have ev_adj_det : MvPolynomial.eval (tuplePointEquiv X)
+      (sylvesterAdj (univMat k.succ) (univMat k.castSucc)).det =
+        (sylvesterAdj (X k.succ) (X k.castSucc)).det := by
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, ev_adj]
+  have ev_adj_adj (r s : n) : MvPolynomial.eval (tuplePointEquiv X)
+      ((sylvesterAdj (univMat k.succ) (univMat k.castSucc)).adjugate r s) =
         (sylvesterAdj (X k.succ) (X k.castSucc)).adjugate r s := by
-    have hadj := congrArg (fun M ↦ M r s) (by
-      rw [← RingHom.mapMatrix_apply, RingHom.map_adjugate, RingHom.mapMatrix_apply,
-        sylvesterAdj_map, eval_univMat, eval_univMat] :
-      (sylvesterAdj (univMat k.succ) (univMat k.castSucc)).adjugate.map ev =
-        (sylvesterAdj (X k.succ) (X k.castSucc)).adjugate)
-    simpa [ev] using hadj
+    have hadj : (sylvesterAdj (univMat k.succ) (univMat k.castSucc)).adjugate.map
+        (MvPolynomial.eval (tuplePointEquiv X)) =
+          (sylvesterAdj (X k.succ) (X k.castSucc)).adjugate := by
+      rw [← RingHom.mapMatrix_apply, RingHom.map_adjugate, RingHom.mapMatrix_apply, ev_adj]
+    simpa only [Matrix.map_apply] using congrArg (fun M ↦ M r s) hadj
   ext j r s
-  change ((adjacentSwapRat m n K k).eval (tuplePointEquiv X)) (j, r, s) = adjacentSwap k X j r s
-  rw [AffineRationalMap.eval_apply]
+  rw [tuplePointEquiv_symm_apply, AffineRationalMap.eval_apply]
   dsimp only [adjacentSwapRat]
   split_ifs with hcs hs
-  · subst hcs
-    simp only [map_add, map_mul, map_pow, MvPolynomial.eval_X, tuplePointEquiv_apply,
-      adjacentSwap_castSucc, factorSwap_def, Matrix.add_apply, inv_sylvesterSol, Matrix.smul_apply,
-      smul_eq_mul]
-    rw [show MvPolynomial.eval (tuplePointEquiv X) _ = _ from hev_det,
-      show MvPolynomial.eval (tuplePointEquiv X) _ = _ from hev_adj_det,
-      show MvPolynomial.eval (tuplePointEquiv X) _ = _ from hev_adj_adj r s]
-    field_simp [h1, h2]
-  · subst hs
-    simp only [map_sub, map_mul, map_pow, MvPolynomial.eval_X, tuplePointEquiv_apply,
-      adjacentSwap_succ, factorSwap_def, Matrix.sub_apply, inv_sylvesterSol, Matrix.smul_apply,
-      smul_eq_mul]
-    rw [show MvPolynomial.eval (tuplePointEquiv X) _ = _ from hev_det,
-      show MvPolynomial.eval (tuplePointEquiv X) _ = _ from hev_adj_det,
-      show MvPolynomial.eval (tuplePointEquiv X) _ = _ from hev_adj_adj r s]
-    field_simp [h1, h2]
-  · simp only [map_mul, MvPolynomial.eval_X, tuplePointEquiv_apply,
-      adjacentSwap_of_ne _ _ hcs hs]
-    rw [show MvPolynomial.eval (tuplePointEquiv X) _ = _ from hev_det,
-      show MvPolynomial.eval (tuplePointEquiv X) _ = _ from hev_adj_det]
-    field_simp [h1, h2]
+  all_goals
+    simp only [map_add, map_sub, map_mul, map_pow, MvPolynomial.eval_X, tuplePointEquiv_apply,
+      ev_det, ev_adj_det, ev_adj_adj]
+  · subst j
+    simp only [adjacentSwap_castSucc, factorSwap_def, Matrix.add_apply, inv_sylvesterSol,
+      Matrix.smul_apply, smul_eq_mul]
+    field_simp [h.sylvesterDet_ne_zero, h.det_sylvesterAdj_ne_zero]
+  · subst j
+    simp only [adjacentSwap_succ, factorSwap_def, Matrix.sub_apply, inv_sylvesterSol,
+      Matrix.smul_apply, smul_eq_mul]
+    field_simp [h.sylvesterDet_ne_zero, h.det_sylvesterAdj_ne_zero]
+  · rw [adjacentSwap_of_ne _ _ hcs hs]
+    field_simp [h.sylvesterDet_ne_zero, h.det_sylvesterAdj_ne_zero]
 
 end AdjacentSwap
 
@@ -331,25 +292,25 @@ private noncomputable def swapWord {m : ℕ} (l : List (Fin m)) (X : Fin (m + 1)
     Fin (m + 1) → Matrix n n K :=
   tuplePointEquiv.symm ((swapWordRat m n K l).eval (tuplePointEquiv X))
 
+private theorem swapWordRat_append {m : ℕ} (l : List (Fin m)) (k : Fin m) :
+    swapWordRat m n K (l ++ [k]) = (adjacentSwapRat m n K k).comp (swapWordRat m n K l) := by
+  simp only [swapWordRat, List.foldl_concat]
+
 private theorem mem_dom_swapWordRat_append {m : ℕ} (l : List (Fin m)) (k : Fin m)
     {X : Fin (m + 1) → Matrix n n K} :
     tuplePointEquiv X ∈ (swapWordRat m n K (l ++ [k])).dom ↔
       tuplePointEquiv X ∈ (swapWordRat m n K l).dom ∧
         CanSwap (swapWord l X k.castSucc) (swapWord l X k.succ) := by
-  rw [swapWordRat, List.foldl_concat, AffineRationalMap.mem_dom_comp_iff]
-  exact and_congr_right fun _ ↦ by
-    rw [← mem_dom_adjacentSwapRat_iff, swapWord, Equiv.apply_symm_apply]; rfl
+  rw [swapWordRat_append, AffineRationalMap.mem_dom_comp_iff, ← mem_dom_adjacentSwapRat_iff,
+    swapWord, Equiv.apply_symm_apply]
 
 private theorem swapWord_append {m : ℕ} (l : List (Fin m)) (k : Fin m)
     {X : Fin (m + 1) → Matrix n n K} (hx : tuplePointEquiv X ∈ (swapWordRat m n K (l ++ [k])).dom) :
     swapWord (l ++ [k]) X = adjacentSwap k (swapWord l X) := by
   obtain ⟨_, hcan⟩ := (mem_dom_swapWordRat_append l k).1 hx
-  have hfold : swapWordRat m n K (l ++ [k]) =
-      (adjacentSwapRat m n K k).comp (swapWordRat m n K l) := by
-    simp only [swapWordRat, List.foldl_concat]
   have hcomp : tuplePointEquiv X ∈ ((adjacentSwapRat m n K k).comp (swapWordRat m n K l)).dom :=
-    hfold ▸ hx
-  rw [swapWord, hfold, AffineRationalMap.eval_comp _ _ hcomp,
+    by simpa only [swapWordRat_append] using hx
+  rw [swapWord, swapWordRat_append, AffineRationalMap.eval_comp _ _ hcomp,
     ← eval_adjacentSwapRat k hcan, swapWord, Equiv.apply_symm_apply]
 
 private theorem linearFactorProd_and_charpoly_swapWord {m : ℕ} (l : List (Fin m))
@@ -424,18 +385,70 @@ private theorem eval_swapWordRat_diagonal {m : ℕ} (l : List (Fin m)) (a : Fin 
     refine ⟨hdom, ?_⟩
     rw [swapWord_append l k hdom, hev, adjacentSwap_diagonal k _ hne]; simp [Equiv.Perm.mul_apply]
 
-/-- Rational refactorization map for a permutation `σ : Equiv.Perm (Fin d)`. -/
+private theorem exists_freeMonoid_lift_swap_eq {m : ℕ} (σ : Perm (Fin (m + 1))) :
+    ∃ w : FreeMonoid (Fin m), FreeMonoid.lift (fun k ↦ Equiv.swap k.castSucc k.succ) w = σ := by
+  simpa only [← MonoidHom.mem_mrange, FreeMonoid.mrange_lift,
+    Equiv.Perm.mclosure_swap_castSucc_succ] using Submonoid.mem_top σ
+
+/-- Choose the empty word for the identity and a one-letter word for an adjacent transposition. -/
+private noncomputable def swapWordOf {m : ℕ} (σ : Perm (Fin (m + 1))) : List (Fin m) := by
+  classical
+  exact if σ = 1 then []
+    else if h : ∃ k : Fin m, σ = Equiv.swap k.castSucc k.succ then [Classical.choose h]
+    else (Classical.choose (exists_freeMonoid_lift_swap_eq σ)).toList
+
+private theorem swapWordOf_prod {m : ℕ} (σ : Perm (Fin (m + 1))) :
+    ((swapWordOf σ).map fun k ↦ Equiv.swap k.castSucc k.succ).prod = σ := by
+  classical
+  unfold swapWordOf
+  split_ifs with h₁ h₂
+  · simpa using h₁.symm
+  · simpa using (Classical.choose_spec h₂).symm
+  · rw [← FreeMonoid.lift_apply]
+    exact Classical.choose_spec (exists_freeMonoid_lift_swap_eq σ)
+
+private theorem adjacentTransposition_injective {m : ℕ} :
+    Function.Injective (fun k : Fin m ↦ Equiv.swap k.castSucc k.succ) := by
+  have not_lt (i j : Fin m) (h : Equiv.swap i.castSucc i.succ = Equiv.swap j.castSucc j.succ) :
+      ¬ i < j := by
+    intro hij
+    have h₁ : i.castSucc ≠ j.castSucc := (Fin.castSucc_injective _).ne hij.ne
+    have h₂ : i.castSucc ≠ j.succ := by
+      intro he
+      have := congrArg Fin.val he
+      simp only [Fin.val_castSucc, Fin.val_succ] at this
+      omega
+    have happ := DFunLike.congr_fun h i.castSucc
+    rw [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne h₁ h₂] at happ
+    exact Fin.castSucc_lt_succ.ne happ.symm
+  intro i j h
+  exact le_antisymm (le_of_not_gt (not_lt j i h.symm)) (le_of_not_gt (not_lt i j h))
+
+/-- The rational map for `σ` composes adjacent swaps along a chosen word, which determines its
+domain. The identity uses the empty word, and an adjacent transposition uses a single swap. -/
 noncomputable def permRefactorRat {d : ℕ} (σ : Equiv.Perm (Fin d))
     (n K : Type*) [Fintype n] [DecidableEq n] [Field K] :
     AffineRationalMap (Fin d × n × n) (Fin d × n × n) K :=
   match d with
   | 0 => AffineRationalMap.id _ K
-  | m + 1 =>
-    let h : ∃ w : FreeMonoid (Fin m),
-        FreeMonoid.lift (fun k : Fin m ↦ Equiv.swap k.castSucc k.succ) w = σ := by
-      simpa only [← MonoidHom.mem_mrange, FreeMonoid.mrange_lift,
-        Equiv.Perm.mclosure_swap_castSucc_succ] using Submonoid.mem_top σ
-    swapWordRat m n K (Classical.choose h).toList
+  | m + 1 => swapWordRat m n K (swapWordOf σ)
+
+/-- The identity permutation has the identity rational presentation, with domain all tuples. -/
+@[simp] theorem permRefactorRat_one (d : ℕ) (n K : Type*) [Fintype n] [DecidableEq n] [Field K] :
+    (1 : Perm (Fin d)).permRefactorRat n K = AffineRationalMap.id _ K := by
+  cases d <;> simp [permRefactorRat, swapWordOf, swapWordRat]
+
+/-- An adjacent transposition uses the single-swap rational presentation, whose domain is
+characterized by `TauCeti.mem_dom_adjacentSwapRat_iff`. -/
+@[simp] theorem permRefactorRat_swap {m : ℕ} (k : Fin m)
+    (n K : Type*) [Fintype n] [DecidableEq n] [Field K] :
+    (Equiv.swap k.castSucc k.succ).permRefactorRat n K = adjacentSwapRat m n K k := by
+  classical
+  have hne : Equiv.swap k.castSucc k.succ ≠ 1 :=
+    fun h ↦ Fin.castSucc_lt_succ.ne (Equiv.swap_eq_refl_iff.mp h)
+  have h : ∃ i : Fin m, Equiv.swap k.castSucc k.succ = Equiv.swap i.castSucc i.succ := ⟨k, rfl⟩
+  have hk : Classical.choose h = k := adjacentTransposition_injective (Classical.choose_spec h).symm
+  simp [permRefactorRat, swapWordOf, hne, h, hk, swapWordRat]
 
 /-- Reorder a tuple of `n × n` matrices by a permutation `σ` using `permRefactorRat`. -/
 noncomputable def permRefactor {d : ℕ} (σ : Equiv.Perm (Fin d))
@@ -445,6 +458,14 @@ noncomputable def permRefactor {d : ℕ} (σ : Equiv.Perm (Fin d))
 theorem permRefactor_def {d : ℕ} (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K) :
     σ.permRefactor X = tuplePointEquiv.symm ((σ.permRefactorRat n K).eval (tuplePointEquiv X)) :=
   by rfl
+
+/-- The identity permutation fixes every tuple. -/
+@[simp] theorem permRefactor_one {d : ℕ} (X : Fin d → Matrix n n K) :
+    (1 : Perm (Fin d)).permRefactor X = X := by
+  simp [permRefactor_def]
+
+private theorem permRefactor_succ {m : ℕ} (σ : Perm (Fin (m + 1)))
+    (X : Fin (m + 1) → Matrix n n K) : σ.permRefactor X = swapWord (swapWordOf σ) X := (rfl)
 
 /-- Any tuple of diagonal matrices with pairwise disjoint spectra
 (`∀ i j, i ≠ j → ∀ r s, a i r ≠ a j s`) lies in the Zariski-open domain of
@@ -462,13 +483,8 @@ theorem permRefactor_diagonal {d : ℕ} (σ : Equiv.Perm (Fin d)) (a : Fin d →
   cases d with
   | zero => funext i; exact i.elim0
   | succ m =>
-    have hw : ∃ w : FreeMonoid (Fin m),
-        FreeMonoid.lift (fun k : Fin m ↦ Equiv.swap k.castSucc k.succ) w = σ := by
-      simpa only [← MonoidHom.mem_mrange, FreeMonoid.mrange_lift,
-        Equiv.Perm.mclosure_swap_castSucc_succ] using Submonoid.mem_top σ
-    have h := (eval_swapWordRat_diagonal (Classical.choose hw).toList a ha).2
-    change swapWord (Classical.choose hw).toList (fun i ↦ diagonal (a i)) = _
-    simpa [← FreeMonoid.lift_apply, Classical.choose_spec hw] using h
+    rw [permRefactor_succ]
+    simpa only [swapWordOf_prod] using (eval_swapWordRat_diagonal (swapWordOf σ) a ha).2
 
 /-- Whenever `tuplePointEquiv X ∈ (σ.permRefactorRat n K).dom`, `σ.permRefactor X` preserves the
 ordered linear-factor product `linearFactorProd X`. -/
@@ -486,13 +502,9 @@ theorem charpoly_permRefactor {d : ℕ} (σ : Equiv.Perm (Fin d)) {X : Fin d →
   cases d with
   | zero => exact i.elim0
   | succ m =>
-    have hw : ∃ w : FreeMonoid (Fin m),
-        FreeMonoid.lift (fun k : Fin m ↦ Equiv.swap k.castSucc k.succ) w = σ := by
-      simpa only [← MonoidHom.mem_mrange, FreeMonoid.mrange_lift,
-        Equiv.Perm.mclosure_swap_castSucc_succ] using Submonoid.mem_top σ
-    have h := (linearFactorProd_and_charpoly_swapWord (Classical.choose hw).toList hx).2 i
-    change (swapWord (Classical.choose hw).toList X i).charpoly = _
-    simpa [← FreeMonoid.lift_apply, Classical.choose_spec hw] using h
+    rw [permRefactor_succ]
+    simp only [permRefactorRat] at hx
+    simpa only [swapWordOf_prod] using (linearFactorProd_and_charpoly_swapWord _ hx).2 i
 
 /-- When `tuplePointEquiv X ∈ (σ.permRefactorRat n K).dom` and the characteristic polynomials of `X`
 are pairwise coprime, `σ.permRefactor X` is the unique tuple with the same `linearFactorProd` and
@@ -511,7 +523,7 @@ theorem existsUnique_permRefactor_of_mem_dom {d : ℕ} (σ : Equiv.Perm (Fin d))
 /-- Compatibility of `permRefactor` with permutation multiplication, assuming `X`,
 `σ.permRefactor X`, and `X` lie in the respective domains of `σ`, `τ`, and `σ * τ` and the
 characteristic polynomials of `X` are pairwise coprime. -/
-theorem permRefactor_comp {d : ℕ} (σ τ : Equiv.Perm (Fin d)) {X : Fin d → Matrix n n K}
+theorem permRefactor_permRefactor {d : ℕ} (σ τ : Equiv.Perm (Fin d)) {X : Fin d → Matrix n n K}
     (hxσ : tuplePointEquiv X ∈ (σ.permRefactorRat n K).dom)
     (hxτ : tuplePointEquiv (σ.permRefactor X) ∈ (τ.permRefactorRat n K).dom)
     (hxστ : tuplePointEquiv X ∈ ((σ * τ).permRefactorRat n K).dom)
@@ -529,7 +541,7 @@ theorem permRefactor_comp {d : ℕ} (σ τ : Equiv.Perm (Fin d)) {X : Fin d → 
 /-- Inversion law for `permRefactor`: when `X` is in the domain of `σ`, `σ.permRefactor X` is in
 the domain of `σ⁻¹`, and the characteristic polynomials of `X` are pairwise coprime, applying `σ⁻¹`
 recovers `X`. -/
-theorem permRefactor_inv {d : ℕ} (σ : Equiv.Perm (Fin d)) {X : Fin d → Matrix n n K}
+theorem inv_permRefactor_permRefactor {d : ℕ} (σ : Equiv.Perm (Fin d)) {X : Fin d → Matrix n n K}
     (hxσ : tuplePointEquiv X ∈ (σ.permRefactorRat n K).dom)
     (hxinv : tuplePointEquiv (σ.permRefactor X) ∈ (σ⁻¹.permRefactorRat n K).dom)
     (hcop : Pairwise fun i j ↦ IsCoprime (X i).charpoly (X j).charpoly) :

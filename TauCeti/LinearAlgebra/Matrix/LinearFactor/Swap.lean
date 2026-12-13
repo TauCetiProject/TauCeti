@@ -24,8 +24,10 @@ This module defines the polynomial determinant `Matrix.sylvesterDet` and adjugat
 `Matrix.sylvesterAdj` of `Y * Λ - Λ * X = Δ • 1`, and the two-factor swap `Matrix.factorSwap`:
 `(z I - X) (z I - Y) = (z I - (X + Λ⁻¹)) (z I - (Y - Λ⁻¹))`. On the Zariski-open locus
 `Matrix.CanSwap X Y` (`sylvesterDet Y X ≠ 0 ∧ (sylvesterAdj Y X).det ≠ 0`), `factorSwap` is
-involutive, preserves products and characteristic polynomials, and commutes with conjugation,
-block-diagonal matrices, and diagonal matrices.
+involutive, preserves the ordered product, exchanges characteristic polynomials, and commutes with
+simultaneous conjugation. It acts blockwise when each block pair satisfies `Matrix.CanSwap` and the
+combined Sylvester determinant is nonzero. On diagonal pairs with disjoint spectra it exchanges the
+two matrices.
 
 ## References
 
@@ -45,62 +47,64 @@ section CommRing
 variable {R n : Type*} [CommRing R] [DecidableEq n]
 
 /-- The matrix of `A ↦ Y * A - A * X` on `n × n` matrices, indexed by `n × n`. -/
-def sylvesterMatrix (Y X : Matrix n n R) : Matrix (n × n) (n × n) R :=
+def sylvesterOpMatrix (Y X : Matrix n n R) : Matrix (n × n) (n × n) R :=
   Y ⊗ₖ 1 - 1 ⊗ₖ Xᵀ
 
-@[simp] theorem sylvesterMatrix_map {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
-    (sylvesterMatrix Y X).map f = sylvesterMatrix (Y.map f) (X.map f) := by
-  ext ⟨i, j⟩ ⟨k, l⟩; simp [sylvesterMatrix, Matrix.one_apply, apply_ite f]
+@[simp] theorem sylvesterOpMatrix_map {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
+    (sylvesterOpMatrix Y X).map f = sylvesterOpMatrix (Y.map f) (X.map f) := by
+  ext ⟨i, j⟩ ⟨k, l⟩; simp [sylvesterOpMatrix, Matrix.one_apply, apply_ite f]
 
 variable [Fintype n]
 
-theorem sylvesterMatrix_mulVec (Y X A : Matrix n n R) :
-    sylvesterMatrix Y X *ᵥ vec Aᵀ = vec (Y * A - A * X)ᵀ := by
-  rw [sylvesterMatrix, sub_mulVec, kronecker_mulVec_vec, kronecker_mulVec_vec]
+theorem sylvesterOpMatrix_mulVec (Y X A : Matrix n n R) :
+    sylvesterOpMatrix Y X *ᵥ vec Aᵀ = vec (Y * A - A * X)ᵀ := by
+  rw [sylvesterOpMatrix, sub_mulVec, kronecker_mulVec_vec, kronecker_mulVec_vec]
   simp [transpose_mul]
 
 /-- The determinant of the Sylvester operator `A ↦ Y * A - A * X`. -/
-def sylvesterDet (Y X : Matrix n n R) : R := (sylvesterMatrix Y X).det
+def sylvesterDet (Y X : Matrix n n R) : R := (sylvesterOpMatrix Y X).det
 
 /-- The adjugate solution to `Y * Λ - Λ * X = sylvesterDet Y X • 1`. -/
 def sylvesterAdj (Y X : Matrix n n R) : Matrix n n R :=
-  of (Function.curry (cramer (sylvesterMatrix Y X) (Function.uncurry (1 : Matrix n n R))))
+  of (Function.curry (cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))))
 
 @[simp] theorem map_sylvesterDet {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
     f (sylvesterDet Y X) = sylvesterDet (Y.map f) (X.map f) := by
-  simp only [sylvesterDet, RingHom.map_det, RingHom.mapMatrix_apply, sylvesterMatrix_map]
+  simp only [sylvesterDet, RingHom.map_det, RingHom.mapMatrix_apply, sylvesterOpMatrix_map]
 
 @[simp] theorem sylvesterAdj_map {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
     (sylvesterAdj Y X).map f = sylvesterAdj (Y.map f) (X.map f) := by
   ext i j
   simp only [sylvesterAdj, map_apply, of_apply, Function.curry_apply, cramer_apply,
-    RingHom.map_det, RingHom.mapMatrix_apply, map_updateCol, sylvesterMatrix_map]
+    RingHom.map_det, RingHom.mapMatrix_apply, map_updateCol, sylvesterOpMatrix_map]
   congr 2; ext ⟨a, b⟩; simp [Function.uncurry, Matrix.one_apply, apply_ite f]
 
 /-- `Y * sylvesterAdj Y X - sylvesterAdj Y X * X = sylvesterDet Y X • 1`. -/
 theorem mul_sylvesterAdj_sub_sylvesterAdj_mul (Y X : Matrix n n R) :
     Y * sylvesterAdj Y X - sylvesterAdj Y X * X = sylvesterDet Y X • 1 := by
-  apply transpose_injective; rw [← vec_inj, ← sylvesterMatrix_mulVec]
+  apply transpose_injective; rw [← vec_inj, ← sylvesterOpMatrix_mulVec]
   have h1 : vec (1 : Matrix n n R) = Function.uncurry (1 : Matrix n n R) := by
     ext ⟨i, j⟩; simp [Function.uncurry, Matrix.one_apply, eq_comm]
   rw [transpose_smul, transpose_one, vec_smul, h1, sylvesterDet]
-  exact mulVec_cramer (sylvesterMatrix Y X) (Function.uncurry (1 : Matrix n n R))
+  exact mulVec_cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))
 
+/-- The Sylvester determinant is a unit exactly when the Sylvester operator is invertible. -/
 theorem isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight (Y X : Matrix n n R) :
     IsUnit (sylvesterDet Y X) ↔ IsUnit (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
   let e : Matrix n n R ≃ₗ[R] (n × n → R) := (LinearEquiv.curry R R n n).symm
-  have hcomp : toLinAlgEquiv' (sylvesterMatrix Y X) ∘ₗ e.toLinearMap =
+  have hcomp : toLinAlgEquiv' (sylvesterOpMatrix Y X) ∘ₗ e.toLinearMap =
       e.toLinearMap ∘ₗ (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
     ext A ⟨i, j⟩
-    exact congrFun (sylvesterMatrix_mulVec Y X A) (i, j)
-  have hbij : Function.Bijective (toLinAlgEquiv' (sylvesterMatrix Y X)) ↔
+    exact congrFun (sylvesterOpMatrix_mulVec Y X A) (i, j)
+  have hbij : Function.Bijective (toLinAlgEquiv' (sylvesterOpMatrix Y X)) ↔
       Function.Bijective (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
     simpa [Function.Bijective.of_comp_iff, e.bijective] using
       congrArg (fun f : Matrix n n R →ₗ[R] (n × n → R) ↦ Function.Bijective f) hcomp
-  have hu : IsUnit (sylvesterMatrix Y X) ↔ IsUnit (toLinAlgEquiv' (sylvesterMatrix Y X)) :=
+  have hu : IsUnit (sylvesterOpMatrix Y X) ↔ IsUnit (toLinAlgEquiv' (sylvesterOpMatrix Y X)) :=
     ⟨fun h ↦ h.map _, fun h ↦ by simpa using h.map (toLinAlgEquiv' (n := n × n) (R := R)).symm⟩
   rw [sylvesterDet, ← isUnit_iff_isUnit_det, hu, Module.End.isUnit_iff, Module.End.isUnit_iff, hbij]
 
+/-- Coprime characteristic polynomials make the Sylvester determinant a unit. -/
 theorem isUnit_sylvesterDet_of_isCoprime {X Y : Matrix n n R}
     (h : IsCoprime X.charpoly Y.charpoly) : IsUnit (sylvesterDet Y X) :=
   (isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight Y X).2
@@ -108,9 +112,9 @@ theorem isUnit_sylvesterDet_of_isCoprime {X Y : Matrix n n R}
 
 theorem sylvesterDet_eq_neg_one_pow_mul (X Y : Matrix n n R) :
     sylvesterDet X Y = (-1) ^ Fintype.card (n × n) * sylvesterDet Y X := by
-  have hmat : sylvesterMatrix X Y =
-      -((sylvesterMatrix Y X)ᵀ.submatrix (Equiv.prodComm n n) (Equiv.prodComm n n)) := by
-    ext ⟨i, j⟩ ⟨k, l⟩; simp [sylvesterMatrix, Matrix.one_apply, eq_comm]
+  have hmat : sylvesterOpMatrix X Y =
+      -((sylvesterOpMatrix Y X)ᵀ.submatrix (Equiv.prodComm n n) (Equiv.prodComm n n)) := by
+    ext ⟨i, j⟩ ⟨k, l⟩; simp [sylvesterOpMatrix, Matrix.one_apply, eq_comm]
   rw [sylvesterDet, hmat, det_neg, det_submatrix_equiv_self (Equiv.prodComm n n), det_transpose,
     sylvesterDet]
 
@@ -206,6 +210,8 @@ theorem factorSwap_snd_eq_conj {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).2 = sylvesterSol Y X * X * (sylvesterSol Y X)⁻¹ :=
   ((swapUnit h).mul_mul_inv_eq_sub_inv (sylvesterSol_spec h.1)).symm
 
+/-- Independent conjugations of the two matrices preserve nonvanishing of the Sylvester
+determinant. -/
 theorem sylvesterDet_conj_ne_zero {Y X : Matrix n n K} (P Q : (Matrix n n K)ˣ)
     (h : sylvesterDet Y X ≠ 0) :
     sylvesterDet ((P : Matrix n n K) * Y * (↑P⁻¹ : Matrix n n K))
@@ -229,6 +235,8 @@ private theorem sylvesterDet_factorSwap_ne_zero {X Y : Matrix n n K} (h : CanSwa
   rw [factorSwap_snd_eq_conj h, factorSwap_fst_eq_conj h]
   exact sylvesterDet_conj_ne_zero (swapUnit h) (swapUnit h)⁻¹ hYX
 
+/-- On the swap domain, the solution for the reordered pair is the negative of the original
+Sylvester solution. -/
 theorem sylvesterSol_factorSwap {X Y : Matrix n n K} (h : CanSwap X Y) :
     sylvesterSol (factorSwap X Y).2 (factorSwap X Y).1 = -sylvesterSol Y X :=
   (sylvesterSol_eq_of_mul_sub_mul_eq (sylvesterDet_factorSwap_ne_zero h)
@@ -249,6 +257,7 @@ theorem factorSwap_factorSwap {X Y : Matrix n n K} (h : CanSwap X Y) :
       inv_neg, inv_one, neg_one_smul]
   rw [factorSwap, hsol]; refine Prod.ext ?_ ?_ <;> (ext i j; simp [factorSwap])
 
+/-- For a nonzero Sylvester determinant, the solution commutes with simultaneous conjugation. -/
 theorem sylvesterSol_conj (G : (Matrix n n K)ˣ) {Y X : Matrix n n K} (h : sylvesterDet Y X ≠ 0) :
     sylvesterSol ((G : Matrix n n K) * Y * (↑G⁻¹ : Matrix n n K))
       ((G : Matrix n n K) * X * (↑G⁻¹ : Matrix n n K)) =
@@ -262,6 +271,7 @@ theorem sylvesterSol_conj (G : (Matrix n n K)ˣ) {Y X : Matrix n n K} (h : sylve
           (↑G⁻¹ : Matrix n n K) := by simp [mul_sub, sub_mul, mul_assoc]
     _ = 1 := by rw [sylvesterSol_spec h]; simp
 
+/-- Simultaneous conjugation preserves and reflects membership in the swap domain. -/
 theorem canSwap_conj_iff (G : (Matrix n n K)ˣ) (X Y : Matrix n n K) :
     CanSwap ((G : Matrix n n K) * X * (↑G⁻¹ : Matrix n n K))
       ((G : Matrix n n K) * Y * (↑G⁻¹ : Matrix n n K)) ↔ CanSwap X Y := by
@@ -290,6 +300,8 @@ theorem factorSwap_conj (G : (Matrix n n K)ˣ) {X Y : Matrix n n K} (h : CanSwap
 section Blocks
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
+/-- The Sylvester solution is block diagonal with the two individual solutions when the
+individual and combined Sylvester determinants are nonzero. -/
 theorem sylvesterSol_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m m K}
     (h₁ : sylvesterDet Y₁ X₁ ≠ 0) (h₂ : sylvesterDet Y₂ X₂ ≠ 0)
     (h : sylvesterDet (fromBlocks Y₁ 0 0 Y₂) (fromBlocks X₁ 0 0 X₂) ≠ 0) :
@@ -298,6 +310,8 @@ theorem sylvesterSol_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m
   refine (sylvesterSol_eq_of_mul_sub_mul_eq h ?_).symm
   rw [← fromBlocks_one, ← sylvesterSol_spec h₁, ← sylvesterSol_spec h₂, fromBlocks_multiply,
     fromBlocks_multiply]; ext (i | i) (j | j) <;> simp
+/-- Two swappable block pairs give a swappable block-diagonal pair when the combined
+Sylvester determinant is also nonzero. -/
 theorem canSwap_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m m K}
     (h₁ : CanSwap X₁ Y₁) (h₂ : CanSwap X₂ Y₂)
     (h : sylvesterDet (fromBlocks Y₁ 0 0 Y₂) (fromBlocks X₁ 0 0 X₂) ≠ 0) :
@@ -326,13 +340,17 @@ theorem factorSwap_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m m
     simp [factorSwap, sylvesterSol_fromBlocks h₁.1 h₂.1 h, hinv])
 end Blocks
 section Diagonal
+/-- The Sylvester determinant of a diagonal pair is the product of all cross differences
+of diagonal entries. -/
 theorem sylvesterDet_diagonal (b a : n → K) :
     sylvesterDet (diagonal b) (diagonal a) = ∏ p : n × n, (b p.1 - a p.2) := by
-  have hmat : sylvesterMatrix (diagonal b) (diagonal a) =
+  have hmat : sylvesterOpMatrix (diagonal b) (diagonal a) =
       diagonal fun p : n × n ↦ b p.1 - a p.2 := by
-    simp [sylvesterMatrix, diagonal_transpose, ← diagonal_one, diagonal_kronecker_diagonal,
+    simp [sylvesterOpMatrix, diagonal_transpose, ← diagonal_one, diagonal_kronecker_diagonal,
       ← diagonal_sub]
   rw [sylvesterDet, hmat, det_diagonal]
+/-- For a diagonal pair with disjoint spectra, the Sylvester solution has diagonal entries
+given by the reciprocals of the differences at matching indices. -/
 theorem sylvesterSol_diagonal {b a : n → K} (h : ∀ i j, a i ≠ b j) :
     sylvesterSol (diagonal b) (diagonal a) = diagonal fun i ↦ (b i - a i)⁻¹ := by
   have hdet : sylvesterDet (diagonal b) (diagonal a) ≠ 0 := by
@@ -342,6 +360,7 @@ theorem sylvesterSol_diagonal {b a : n → K} (h : ∀ i j, a i ≠ b j) :
   ext i j; by_cases hij : i = j
   · subst hij; have hne := sub_ne_zero.2 (h i i).symm; simp; field_simp [hne]
   · simp [hij, diagonal_apply_ne]
+/-- Diagonal matrices with disjoint spectra lie in the two-factor swap domain. -/
 theorem canSwap_diagonal {a b : n → K} (h : ∀ i j, a i ≠ b j) :
     CanSwap (diagonal a) (diagonal b) := by
   rw [canSwap_iff_det_sylvesterSol_ne_zero, sylvesterDet_diagonal, sylvesterSol_diagonal h,

@@ -21,9 +21,10 @@ substitution via `MvPolynomial.homogenizeEquiv` and scales by `f.denom` so
 ## Main definitions
 
 * `TauCeti.AffineRationalMap`: rational map `σ → τ` with common polynomial denominator.
-* `TauCeti.AffineRationalMap.dom`, `TauCeti.AffineRationalMap.eval`,
-  `TauCeti.AffineRationalMap.id`, `TauCeti.AffineRationalMap.comp`: domain, evaluation, identity,
-  and composition over a field.
+* `TauCeti.AffineRationalMap.dom`, `TauCeti.AffineRationalMap.eval`: domain and evaluation
+  over a field.
+* `TauCeti.AffineRationalMap.id`, `TauCeti.AffineRationalMap.comp`: identity and composition
+  over a commutative semiring.
 -/
 
 public section
@@ -87,21 +88,10 @@ noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
         ((Finset.le_sup (f := fun v ↦ (g.num v).totalDegree) (Finset.mem_univ u)).trans
           (le_max_right _ _))⟩ : MvPolynomial (Option τ) R)) }
 
-private theorem eval_aeval_homogenizeEquiv {σ τ K : Type*} [Field K] {N : ℕ}
-    (p : MvPolynomial.restrictTotalDegree τ K N) (g : τ → MvPolynomial σ K)
-    (d : MvPolynomial σ K) {x : σ → K} (hd : MvPolynomial.eval x d ≠ 0) :
-    MvPolynomial.eval x (MvPolynomial.aeval (Option.elim' d g)
-      (MvPolynomial.homogenizeEquiv τ K N p : MvPolynomial (Option τ) K)) =
-      MvPolynomial.eval x d ^ N *
-        MvPolynomial.eval (fun t ↦ MvPolynomial.eval x (g t) / MvPolynomial.eval x d)
-          (p : MvPolynomial τ K) := by
-  have hcomp : (fun o ↦ MvPolynomial.aeval x (Option.elim' d g o)) = MvPolynomial.eval x d •
-      Option.elim' 1 (fun t ↦ MvPolynomial.eval x (g t) / MvPolynomial.eval x d) := by
-    ext (_ | t) <;> simp [MvPolynomial.aeval_eq_eval, mul_div_cancel₀ _ hd]
-  conv_lhs =>
-    rw [← MvPolynomial.aeval_eq_eval, MvPolynomial.comp_aeval_apply, hcomp,
-      MvPolynomial.aeval_eq_eval, (MvPolynomial.homogenizeEquiv τ K N p).property.eval_smul,
-      ← MvPolynomial.eval_aeval_option_elim_one_X, MvPolynomial.aeval_homogenizeEquiv_one_X]
+/-- Composing on the right with the identity preserves the polynomial presentation. -/
+@[simp] theorem comp_id {σ τ R : Type*} [CommSemiring R] [Fintype τ]
+    (g : AffineRationalMap σ τ R) : g.comp (id σ R) = g := by
+  ext <;> simp [comp, id]
 
 @[simp] theorem mem_dom_comp_iff {σ τ υ K : Type*} [Field K] [Fintype υ]
     (g : AffineRationalMap τ υ K) (f : AffineRationalMap σ τ K) (x : σ → K) :
