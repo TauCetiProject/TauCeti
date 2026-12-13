@@ -59,13 +59,22 @@ the class shatters the deeper trees.
 * `Set.littlestoneDim_le_log_ncard`: a finite class has dimension at most `⌊log₂ |H|⌋`.
 * `Set.littlestoneDim_pair_not`: on a nonempty type, a classifier and its negation form a class
   of dimension `1`.
+* `Set.littlestoneDim_univ`: the class of all classifiers on `X` has dimension the number of
+  elements of `X`; on a finite type, where `⌊log₂ |H|⌋` is also the number of elements of `X`
+  (`Set.natCast_log_ncard_univ`), it attains the bound by `⌊log₂ |H|⌋`
+  (`Set.littlestoneDim_univ_eq_log_ncard`).
+* `Set.littlestoneDim_le_one_of_forall_exists_subsingleton`: if at every instance one of the two
+  labels is given by at most one member, the dimension is at most `1`.
+* `Set.littlestoneDim_range_decide_eq_one`: on a type with at least two elements, the indicators
+  of the singletons form a class of dimension `1`.
 
 ## References
 
 * N. Littlestone, *Learning quickly when irrelevant attributes abound: a new linear-threshold
   algorithm*, Machine Learning 2 (1988), 285–318.
 * S. Shalev-Shwartz and S. Ben-David, *Understanding Machine Learning: From Theory to
-  Algorithms*, Cambridge University Press (2014), Definitions 21.4 and 21.5, Example 21.2.
+  Algorithms*, Cambridge University Press (2014), Definitions 21.4 and 21.5, Examples 21.2
+  and 21.3.
 -/
 
 public section
@@ -251,5 +260,65 @@ theorem littlestoneDim_pair_not [Nonempty X] (h : X → Bool) :
     exact_mod_cast (Nat.log_pow one_lt_two 1).le
   · rw [Order.one_le_iff_ne_zero, ne_eq, littlestoneDim_eq_zero_iff]
     exact fun hs ↦ hne (hs (mem_insert _ _) (mem_insert_of_mem _ rfl))
+
+/-- On a finite type, `⌊log₂ |H|⌋` for the class `H` of all classifiers is the size of the type:
+there are `2 ^ |X|` classifiers. -/
+theorem natCast_log_ncard_univ [Finite X] :
+    (Nat.log 2 (univ : Set (X → Bool)).ncard : ℕ∞) = ENat.card X := by
+  simpa [Nat.card_fun, Nat.log_pow] using ENat.natCast_toNat (ENat.card_lt_top.2 ‹_›).ne
+
+/-- The class of all classifiers on `X` has Littlestone dimension the number of elements of `X`,
+`⊤` when `X` is infinite. -/
+@[simp]
+theorem littlestoneDim_univ : (univ : Set (X → Bool)).littlestoneDim = ENat.card X := by
+  refine le_antisymm ?_ (ENat.forall_natCast_le_iff_le.1 fun d hd ↦ ?_)
+  · cases finite_or_infinite X
+    · exact (littlestoneDim_le_log_ncard (toFinite _)).trans_eq natCast_log_ncard_univ
+    · simp [ENat.card_eq_top_of_infinite]
+  · cases d with
+    | zero => simp
+    | succ d =>
+      rw [← Cardinal.toENat_mk, Cardinal.natCast_le_toENat] at hd
+      obtain ⟨e⟩ : Nonempty (Fin (d + 1) ↪ X) := Cardinal.lift_mk_le'.1 (by simpa using hd)
+      -- The node at depth `i` carries `e i`, so the nodes on each path are distinct, and every
+      -- path is followed by a classifier that takes the value `y i` at `e i`.
+      refine IsShatteredTree.le_littlestoneDim (t := fun l ↦ e (Fin.ofNat (d + 1) l.length))
+        (IsShatteredTree.iff_forall.2 fun y ↦
+          ⟨Function.extend e y fun _ ↦ false, mem_univ _, fun i ↦ ?_⟩)
+      simp [e.injective.extend_apply]
+
+/-- On a finite type, the class of all classifiers attains the bound
+`Set.littlestoneDim_le_log_ncard`. -/
+theorem littlestoneDim_univ_eq_log_ncard [Finite X] :
+    (univ : Set (X → Bool)).littlestoneDim = Nat.log 2 (univ : Set (X → Bool)).ncard :=
+  littlestoneDim_univ.trans natCast_log_ncard_univ.symm
+
+/-- If at every instance one of the two labels is given by at most one member of `H`, then `H`
+has Littlestone dimension at most `1`. -/
+theorem littlestoneDim_le_one_of_forall_exists_subsingleton
+    (hH : ∀ x, ∃ b, {h ∈ H | h x = b}.Subsingleton) : H.littlestoneDim ≤ 1 := by
+  rw [← not_lt, ← Nat.cast_one, natCast_lt_littlestoneDim_iff]
+  rintro ⟨t, ht⟩
+  obtain ⟨b, hb⟩ := hH (t [])
+  have h1 := (isShatteredTree_succ.1 ht b).le_littlestoneDim
+  simp [littlestoneDim_eq_zero_iff.2 hb] at h1
+
+/-- On a type with at least two elements, the indicators of the singletons form a class of
+Littlestone dimension `1`. -/
+theorem littlestoneDim_range_decide_eq_one [DecidableEq X] [Nontrivial X] :
+    (range fun a x : X ↦ decide (x = a)).littlestoneDim = 1 := by
+  refine le_antisymm (littlestoneDim_le_one_of_forall_exists_subsingleton fun x ↦ ⟨true, ?_⟩) ?_
+  · rintro _ ⟨⟨a, rfl⟩, ha⟩ _ ⟨⟨b, rfl⟩, hb⟩
+    simp_all
+  · obtain ⟨a, b, hab⟩ := exists_pair_ne X
+    rw [Order.one_le_iff_ne_zero, ne_eq, littlestoneDim_eq_zero_iff]
+    intro hs
+    simpa [hab] using congrFun (hs ⟨a, rfl⟩ ⟨b, rfl⟩) a
+
+/-- On a type with at most one element, the indicators of the singletons form a class of
+Littlestone dimension `0`. -/
+theorem littlestoneDim_range_decide_eq_zero [DecidableEq X] [Subsingleton X] :
+    (range fun a x : X ↦ decide (x = a)).littlestoneDim = 0 :=
+  littlestoneDim_eq_zero_iff.2 (subsingleton_range _)
 
 end Set

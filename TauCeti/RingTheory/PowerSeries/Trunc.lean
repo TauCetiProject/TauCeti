@@ -36,6 +36,8 @@ This file collects facts used to compare power series to a finite order `m`:
   `m`-truncation.
 * `PowerSeries.exists_coe_eq_iff`: a series is a polynomial exactly when its coefficients vanish
   from some degree on.
+* `PowerSeries.coeff_mul_coe_eq_zero`: if the coefficients of `φ` vanish from degree `b` on and
+  `p` is a polynomial of degree at most `c`, those of `φ * p` vanish from degree `b + c` on.
 * `PowerSeries.trunc_mul_eq_of_trunc_eq`, `PowerSeries.trunc_pow_eq_of_trunc_eq`,
   `PowerSeries.trunc_prod_eq_of_trunc_eq`: the `m`-th truncation of a product, power, or finite
   product depends only on `trunc m` of the factors.
@@ -128,6 +130,19 @@ theorem exists_coe_eq_iff {φ : R⟦X⟧} :
   rintro ⟨p, rfl⟩
   exact ⟨p.natDegree + 1, fun n hn ↦ by
     rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]⟩
+
+/-- If the coefficients of `φ` vanish from degree `b` on and the polynomial `p` has degree at
+most `c`, then the coefficients of `φ * p` vanish from degree `b + c` on. -/
+theorem coeff_mul_coe_eq_zero {φ : R⟦X⟧} {p : Polynomial R} {b c n : ℕ}
+    (hφ : ∀ k, b ≤ k → coeff k φ = 0) (hp : p.natDegree ≤ c) (hn : b + c ≤ n) :
+    coeff n (φ * (p : R⟦X⟧)) = 0 := by
+  rw [coeff_mul]
+  refine Finset.sum_eq_zero fun ij hij ↦ ?_
+  rw [Finset.mem_antidiagonal] at hij
+  by_cases hj : c < ij.2
+  · rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt (hp.trans_lt hj),
+      mul_zero]
+  · rw [hφ ij.1 (by omega), zero_mul]
 
 /-- Equality of truncations at `m` implies equality of truncations at any `n ≤ m`. -/
 theorem trunc_eq_of_trunc_eq_of_le {n m : ℕ} {φ ψ : R⟦X⟧} (h : trunc m φ = trunc m ψ)

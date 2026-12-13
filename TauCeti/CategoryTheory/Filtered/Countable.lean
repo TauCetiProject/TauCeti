@@ -18,7 +18,8 @@ numbers. By `Functor.Initial.limitIso`, its inverse limits can be computed over 
 is the countable step of the cardinal induction for limits of diamonds in Scholze's *Étale
 cohomology of diamonds*, Lemma 11.22. Countability can be tested on the total arrow type by
 `TauCeti.countable_arrow_iff`. The chosen `TauCeti.Cofiltered.countableSequence` is the identity
-on `ℕᵒᵖ`. Dually, every countable filtered category admits a final sequence.
+on `ℕᵒᵖ`. Dually, every countable filtered category admits a final sequence, so colimits
+indexed by it exist once sequential colimits do (`CategoryTheory.hasColimitsOfShape_of_nat`).
 
 We use Deligne's directed presentation of a filtered category (SGA 4, Exposé I, 8.1.6), as
 formalized in `Mathlib.CategoryTheory.Presentable.Directed`. For a countable category the finite
@@ -57,6 +58,14 @@ theorem IsFiltered.exists_final_nat (J : Type*) [Category* J] [CountableCategory
   have : (functor L Cardinal.aleph0).Final := final_functor L _ hL
   exact ⟨Limits.IsFiltered.sequentialFunctor P ⋙ functor L _ ⋙ CategoryTheory.Prod.fst K ℕ ⋙
     e.functor, inferInstance⟩
+
+/-- If colimits indexed by `ℕ` exist, so do colimits indexed by a countable filtered category `J`,
+such as `ℤᵒᵖ`, along a final functor `ℕ ⥤ J` (`TauCeti.IsFiltered.exists_final_nat`). -/
+theorem _root_.CategoryTheory.hasColimitsOfShape_of_nat (C : Type*) [Category* C]
+    [Limits.HasColimitsOfShape ℕ C] (J : Type*) [Category* J] [CountableCategory J]
+    [IsFiltered J] : Limits.HasColimitsOfShape J C :=
+  have ⟨F, _⟩ := IsFiltered.exists_final_nat J
+  Functor.Final.hasColimitsOfShape_of_final F
 
 /-- A countable cofiltered category admits an initial tower. Restricting a diagram along this
 functor computes its limit over the original category. -/

@@ -51,7 +51,7 @@ theorem pullbackDifferential_frobeniusIsogeny : (frobeniusIsogeny W).pullbackDif
   have hq : ((Nat.card F : ℕ) : W.FunctionField) = 0 := by
     have := Fintype.ofFinite F
     rw [Nat.card_eq_fintype_card, ← map_natCast (algebraMap F W.FunctionField),
-      FiniteField.cast_card_eq_zero, map_zero]
+      Nat.cast_card_eq_zero, map_zero]
   refine LinearMap.ext fun η ↦ ?_
   have hη : η ∈ Submodule.span W.FunctionField
       (Set.range (KaehlerDifferential.D F W.FunctionField)) := by

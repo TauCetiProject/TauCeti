@@ -101,6 +101,19 @@ theorem weakFDeriv_mapL (u : WeakDerivStep mu Omega p base) :
       (ContinuousLinearMap.compL ℝ E F F' M).compLpL p (mu.restrict Omega) (weakFDeriv base u) := by
   simp [weakFDeriv_coe, mapL]
 
+/-- If `A' ∘ (M ∘ ·) = N ∘ A`, then reading the weak derivative through `A'` after `mapL` is
+reading it through `A` and then applying `N`. -/
+theorem compLpL_comp_weakFDerivL_comp_mapL {G G' : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedAddCommGroup G'] [NormedSpace ℝ G'] (A : (E →L[ℝ] F) →L[ℝ] G)
+    (A' : (E →L[ℝ] F') →L[ℝ] G') (N : G →L[ℝ] G')
+    (hA : A'.comp (ContinuousLinearMap.compL ℝ E F F' M) = N.comp A) :
+    ((A'.compLpL p (mu.restrict Omega)).comp (weakFDerivL base')).comp (mapL base base' L M h) =
+      (N.compLpL p (mu.restrict Omega)).comp
+        ((A.compLpL p (mu.restrict Omega)).comp (weakFDerivL base)) := by
+  ext1 u
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, weakFDerivL_apply,
+    weakFDeriv_mapL, ContinuousLinearMap.compLpL_compLpL, hA]
+
 end Map
 
 section Compat

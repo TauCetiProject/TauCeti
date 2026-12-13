@@ -15,12 +15,14 @@ import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 For a table of integer Chevalley structure constants, this file gives the absolute values of the
 constants occurring in two G₂ configurations of roots `α` and `β`:
 
-* the triple string, in which `α + β`, `2α + β`, `3α + β` and `3α + 2β` are roots; here `α` is short
-  and `β` is long;
-* the short pair, in which `α + β`, `2α + β` and `α + 2β` are roots; here `α` and `β` are short.
+* `RootPairing.ChevalleyConstants.natAbs_structConst_of_triple_chain` assumes that `α + β`,
+  `2α + β` and `3α + β` are roots. It derives that `3α + 2β` is a root from
+  `RootPairing.root_add_root_mem_range_root_of_three_le_chainTopCoeff`; in this configuration
+  `⟨β, α^∨⟩ = -3` by `RootPairing.pairingIn_eq_neg_three_of_three_le_chainTopCoeff`.
+* `RootPairing.ChevalleyConstants.natAbs_structConst_of_g2_short_pair` assumes that `α + β`,
+  `2α + β` and `α + 2β` are roots.
 
-Only these root sums are assumed. The lengths in the local G₂ are consequences, and the root
-pairing may have further components.
+No other root sums are assumed, and the root pairing may have further components.
 
 ## References
 

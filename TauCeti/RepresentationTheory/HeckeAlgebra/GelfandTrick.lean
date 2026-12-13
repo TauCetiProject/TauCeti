@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.RepresentationTheory.HeckeOperator
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
@@ -20,7 +21,9 @@ Let `G` be a group, `K : Subgroup G`, `A` a commutative semiring, and `π : Repr
 a representation of `G` on an `A`-module `W`. A function `f : G → A` is a **Hecke function**
 (`Subgroup.IsHeckeFunction K f`) if it is left and right `K`-invariant and supported on finitely
 many left cosets `g K`. On `K`-fixed vectors `v` (`∀ k ∈ K, π k v = v`), `f` acts by the finite
-sum `Representation.heckeOp π K f v = ∑ᶠ q : G ⧸ K, f q.out • π q.out v`.
+sum `Representation.heckeOp π K f v = ∑ᶠ q : G ⧸ K, f q.out • π q.out v`. For `f` supported on
+finitely many left cosets this is the bundled Hecke operator `Representation.heckeOperator π K f`
+applied to `v` (`Representation.heckeOperator_apply_eq_heckeOp`).
 
 The convolution of two Hecke functions `f'` and `f` is defined by
 `Subgroup.heckeConv K f' f x = ∑ᶠ q : G ⧸ K, f' q.out * f (q.out⁻¹ * x)`, is again a Hecke
@@ -159,6 +162,14 @@ theorem Representation.heckeOp_eq_finsum_of_mk {K : Subgroup G} (π : Representa
   obtain ⟨⟨k, hk⟩, hsq⟩ := QuotientGroup.mk_out_eq_mul K (s q)
   rw [hs q] at hsq
   rw [hsq, hf _ _ hk, map_mul, mul_apply_eq_comp, hv k hk]
+
+/-- For `f` supported on finitely many left cosets of `K`, the bundled Hecke operator
+`Representation.heckeOperator π K f` applied to `v` is `Representation.heckeOp π K f v`. -/
+theorem Representation.heckeOperator_apply_eq_heckeOp {K : Subgroup G} (π : Representation A G W)
+    {f : G → A} (hf : {q : G ⧸ K | f q.out ≠ 0}.Finite) (v : W) :
+    π.heckeOperator K f v = π.heckeOp K f v := by
+  rw [heckeOperator_def, heckeOp_def]
+  exact map_finsum (LinearMap.applyₗ v) (Function.HasFiniteSupport.smul_left hf _)
 
 @[simp] theorem Representation.heckeOp_zero_right (π : Representation A G W) (K : Subgroup G)
     (f : G → A) : π.heckeOp K f 0 = 0 := by

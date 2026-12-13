@@ -85,13 +85,14 @@ The `quality-pass` review angle checks it.
   (the source guard allows exactly this line, never the `... in` form). In such a module every
   code span in a docstring needs a role, or the build fails: `{name}` for a constant,
   `{lean}` for a term (declaration variables are in scope), `{tactic}`, `{module}`, or
-  `{lit}` for literal text. Maths is `` $`x^2` `` inline and `` $$`\sum_i i` `` displayed.
-  Emphasis is `_italic_` and `*bold*` (Markdown's `*italic*` and `**bold**` change meaning).
-  A module docstring is elaborated before the file's declarations exist, so `{name}` cannot
-  refer to them: write `` {forward}`TauCeti.Foo.bar` `` (fully qualified) and add
-  `import scripts.DocRoles`. For a declaration in a module this one does not import, write
-  `` {name (scope := "TauCeti.Other.Module")}`TauCeti.Other.decl` ``. The audit checks both kinds
-  once everything is built, and doc-gen4 links them; keep `{lit}` for text that is not a name.
+  `{lit}` for literal text. Maths is LaTeX, `` $`x^2` `` inline and `` $$`\sum_i i` ``
+  displayed. Emphasis is `_italic_` and `*bold*` (Markdown's `*italic*` and `**bold**` change
+  meaning). A docstring that names a declaration of its own module that is declared after it
+  writes `` {forward}`TauCeti.Foo.bar` `` and adds `import scripts.DocRoles`; the audit checks
+  these once everything is built, and doc-gen4 links them. Citations are
+  `{cite "key"}[text]`, and tables go in a `table` code block. Read
+  [docs/verso-docstrings.md](docs/verso-docstrings.md) before converting a module: it lists the
+  remaining rules and the mistakes that compile but render wrongly.
 - One topic per PR. Ship a prerequisite refactor as its own PR.
 - Stacked PRs are prohibited, including drafts and PRs labelled keep/hold/human.
   Wait for each prerequisite to land on main before opening its dependent PR;

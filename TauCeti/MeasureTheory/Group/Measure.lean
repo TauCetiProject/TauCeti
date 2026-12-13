@@ -63,6 +63,8 @@ compact.
 * `Measure.measure_inter_addSubgroup_eq_zero_of_encard_le`: if `x + w j ∈ Z` holds for at most
   `D` indices `j`, for every `x`, where the translations `w j` range over infinitely many indices
   in a subgroup `H` of finite measure, then `Z ∩ H` is null.
+* `Measure.measure_sub_pair_add_measure_inter_vadd`: for a translation-invariant measure and a
+  measurable set `K`, `μ(K − {x, y}) + μ(K ∩ (K + (x − y))) = 2 μ(K)`.
 * `Measure.isProbabilityMeasure_inv`, `Measure.isProbabilityMeasure_neg`: the inverse and the
   negation of a probability measure are probability measures.
 * `Measure.map_inv_comp`, `Measure.map_neg_comp`: composing a pushforward from the inverted or
@@ -87,6 +89,12 @@ compact.
   hypotheses on the subgroup.
 * `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`: the push-forward of a
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
+* `Measure.isInvInvariant_map`, `Measure.isNegInvariant_map`: the push-forward of an
+  inversion-invariant measure along an almost everywhere measurable homomorphism is
+  inversion-invariant (adapted from the inversion-invariance instance for `volume.map embedH` in
+  `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC).
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
 * `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
@@ -218,6 +226,27 @@ theorem _root_.MeasureTheory.Measure.measure_inter_addSubgroup_eq_zero_of_encard
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
+`K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
+`2 μ(K)`: inclusion–exclusion for the two translates of `K`. -/
+theorem measure_sub_pair_add_measure_inter_vadd {E : Type*}
+    [MeasurableSpace E] [AddCommGroup E] [MeasurableAdd E] (μ : Measure E)
+    [μ.IsAddLeftInvariant] {K : Set E} (hK : MeasurableSet K) (x y : E) :
+    μ (K - {x, y}) + μ (K ∩ ((x - y) +ᵥ K)) = 2 * μ K := by
+  have hpair : K - {x, y} = (-x +ᵥ K) ∪ (-y +ᵥ K) := by
+    ext z
+    simp only [Set.mem_sub, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_union,
+      Set.mem_vadd_set, vadd_eq_add]
+    constructor
+    · rintro ⟨k, hk, b, rfl | rfl, rfl⟩
+      exacts [Or.inl ⟨k, hk, by abel⟩, Or.inr ⟨k, hk, by abel⟩]
+    · rintro (⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩)
+      exacts [⟨k, hk, x, Or.inl rfl, by abel⟩, ⟨k, hk, y, Or.inr rfl, by abel⟩]
+  have hinter : (-x +ᵥ K) ∩ (-y +ᵥ K) = -x +ᵥ (K ∩ ((x - y) +ᵥ K)) := by
+    rw [Set.vadd_set_inter, vadd_vadd, show -x + (x - y) = -y by abel]
+  rw [hpair, ← measure_vadd μ (-x) (K ∩ _), ← hinter,
+    measure_union_add_inter _ (hK.const_vadd _), measure_vadd, measure_vadd, two_mul]
 
 /-- **The pullback of a left-invariant measure along a group homomorphism is left-invariant**,
 without any measurability assumption on the homomorphism: if the pullback is undefined, it is the
@@ -447,6 +476,24 @@ theorem isInvInvariant_withDensity [μ.IsInvInvariant] {f : G → ℝ≥0∞} (h
     (MeasurableEquiv.inv G).measurableEmbedding f t
 
 end InvolutiveInv
+
+/-- **Images of inversion-invariant measures.** The image of an inversion-invariant measure under
+an almost everywhere measurable group homomorphism is inversion-invariant. The measurability
+hypothesis cannot simply be dropped: Mathlib sends the image of a nonzero measure under a map that
+is not almost everywhere measurable to a Dirac mass at an arbitrary point
+(`Measure.map_of_not_aemeasurable_of_ne_zero`). -/
+@[to_additive /-- **Images of negation-invariant measures.** The image of a negation-invariant
+measure under an almost everywhere measurable additive group homomorphism is negation-invariant.
+-/]
+theorem isInvInvariant_map {G H F : Type*} [Group G] [MeasurableSpace G] [DivisionMonoid H]
+    [MeasurableSpace H] [MeasurableInv G] [MeasurableInv H] [FunLike F G H] [MonoidHomClass F G H]
+    (μ : Measure G) [μ.IsInvInvariant] {f : F} (hf : AEMeasurable f μ) :
+    (μ.map f).IsInvInvariant := by
+  have hf' : AEMeasurable f (μ.map Inv.inv) := by rwa [map_inv_eq_self]
+  have h_comm : Inv.inv ∘ (f : G → H) = f ∘ Inv.inv := funext fun x ↦ (map_inv f x).symm
+  refine ⟨?_⟩
+  rw [Measure.inv, measurable_inv.aemeasurable.map_map_of_aemeasurable hf, h_comm,
+    ← hf'.map_map_of_aemeasurable measurable_inv.aemeasurable, map_inv_eq_self]
 
 section LeftInvariant
 
