@@ -79,7 +79,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_iff`: `Γ_{V,f}` consists of the
   `x_f⁻¹ γ x_f`, and `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
-  `Γ_V` in `G_f`.
+  `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
+  `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
   matrix `J` of a space is hermitian and invertible, and
   `TauCeti.FramedHermitianSpace.posDef_map_gram`: for a definite frame it is positive definite at
@@ -90,6 +91,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
+* `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
+  the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
   rectangular) matrix `Y` lie in `Λ_V` exactly when all entries of `x_f⁻¹ Y` are integral finite
@@ -410,6 +413,24 @@ theorem finiteRationalPoints_eq_map :
   rw [finiteRationalPoints_def, rationalPoints_def, ← MonoidHom.range_comp]
   exact congrArg MonoidHom.range (MonoidHom.ext fun γ ↦ (V.finitePart_rationalEmbedding γ).symm)
 
+/-- The bijection `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`: both are images of `U(J)(E⁺)` under injective
+embeddings. -/
+def rationalPointsEquivFinite : V.rationalPoints ≃* V.finiteRationalPoints :=
+  (MulEquiv.subgroupCongr V.rationalPoints_def).trans <|
+    (MonoidHom.ofInjective V.rationalEmbedding_injective).symm.trans <|
+      (MonoidHom.ofInjective V.finiteRationalEmbedding_injective).trans
+        (MulEquiv.subgroupCongr V.finiteRationalPoints_def).symm
+
+/-- `rationalPointsEquivFinite` is the finite component. -/
+@[simp]
+theorem coe_rationalPointsEquivFinite (γ : V.rationalPoints) :
+    (V.rationalPointsEquivFinite γ : finiteAdelicUnitaryGroup E ι) =
+      adelicUnitaryGroup.finitePart E s γ := by
+  rw [rationalPointsEquivFinite, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply, MonoidHom.ofInjective_apply,
+    ← finitePart_rationalEmbedding, MonoidHom.apply_ofInjective_symm,
+    MulEquiv.subgroupCongr_apply]
+
 /-- `Γ_{V,f}` consists of the conjugates `x_f⁻¹ γ x_f` of the elements `γ ∈ U(J)(E⁺)` by the
 finite component `x_f` of the frame. -/
 theorem mem_finiteRationalPoints_iff {g : finiteAdelicUnitaryGroup E ι} :
@@ -687,6 +708,25 @@ theorem gram_standard : (standard E ι).gram = 1 :=
 @[simp]
 theorem frame_standard : (standard E ι).frame = 1 :=
   (rfl)
+
+/-- **The rational points of the standard space** are the elements of `G_f` whose entries lie in
+`E`. -/
+theorem mem_finiteRationalPoints_standard_iff {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ (standard E ι).finiteRationalPoints ↔
+      ∀ i j, ((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j ∈ (algebraMap E 𝔸ᶠ[E]).range := by
+  rw [← GeneralLinearGroup.mem_range_map_iff, mem_finiteRationalPoints_iff]
+  simp only [frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
+  refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨γ, hγ⟩, fun ⟨γ, hγ⟩ ↦ ⟨⟨γ, ?_⟩, hγ⟩⟩
+  -- `γ` preserves the standard form, as its image `g` does.
+  have hγ' : (γ : Matrix ι ι E).map (algebraMap E 𝔸ᶠ[E]) = (g : GL ι 𝔸ᶠ[E]) :=
+    congrArg Units.val hγ
+  have hg := mem_unitaryGroupOf_iff.1 (unitaryGroupOf_one.ge g.property)
+  rw [← hγ'] at hg
+  rw [gram_standard, mem_unitaryGroupOf_iff]
+  refine Matrix.map_injective (FiniteAdeleRing.algebraMap_injective E
+    (RingOfIntegers.not_isField E)) ?_
+  simpa only [Matrix.map_mul, star_eq_conjTranspose, Matrix.map_one _ (map_zero _) (map_one _),
+    conjTranspose_map _ fun x ↦ algebraMap_star_comm x] using hg
 
 /-- **The lattice of the standard space is `𝓞_E^n`.** -/
 theorem mem_lattice_standard_iff {y : ι → E} :

@@ -336,20 +336,8 @@ theorem exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq
   filter_upwards [eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd ω hH q hHs
     hJq hJqp hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv1 hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM hQu
     hQv C₁] with R hR Q hQ hQn
-  refine le_antisymm (fun η hη ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 (Subtype.mem _))
   -- Every element of the kernel is glued from `(0, c ξ)`, since `D_u` has zero kernel.
-  obtain ⟨k, hk⟩ := (hR Q hQ hQn).2 ⟨η, hη⟩
-  have hk₁ : (k.1 : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight) = 0 := by
-    simpa [hDu] using k.1.property
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (by rw [← hspan]; exact k.2.property)
-  refine Submodule.mem_span_singleton.2 ⟨c, ?_⟩
-  have hk' : _ = η := congrArg Subtype.val hk
-  beta_reduce at hk'
-  rw [← hk', hk₁, ← hc]
-  have hsmul : (((0 : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight), ()),
-      (c • ξ, ())) = c • (((0 : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight),
-        ()), (ξ, ())) := by
-    simp
-  rw [hsmul, map_smul, Prod.smul_fst, map_smul, Submodule.coe_smul]
+  exact ConformalBandChart.ker_eq_span_singleton_of_surjective_projKerOfRightInverse_endPreglue
+    (hR Q hQ hQn).2 hDu hspan
 
 end TauCeti.SymplecticForm

@@ -11,7 +11,8 @@ public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Induction.LinearCharacter
 -- `TauCeti.GL2ScalarUnipotent` and `TauCeti.jordanGL` occur in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
--- `TauCeti.diagGL` occurs in the statements below: the contributing cosets are those of the
+-- `Matrix.GeneralLinearGroup.diagonal` occurs in the statements below: the contributing cosets are
+-- those of the
 -- diagonal matrices `diag (c, 1)`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.GL2NonSplitTorusHom` occurs in the elliptic statement below.
@@ -215,11 +216,11 @@ private theorem mem_gl2Borel_of_conj_mem (a : Fˣ) {b : F} (hb : b ≠ 0) {x : G
 it as `!![p, q; 0, s]`, the factor `diag (p s⁻¹, 1)` clears the ratio of the diagonal entries. -/
 private theorem exists_quotient_mk_eq_diagGL {x : GL (Fin 2) F} (hx : x ∈ GL2Borel F) :
     ∃ c : Fˣ, (QuotientGroup.mk x : GL (Fin 2) F ⧸ GL2ScalarUnipotent F) =
-      QuotientGroup.mk (diagGL ![c, 1]) := by
+      QuotientGroup.mk (GeneralLinearGroup.diagonal ![c, 1]) := by
   obtain ⟨p, s, q, rfl⟩ := GL2Borel.mem_iff_exists_mk.mp hx
   refine ⟨p * s⁻¹, ?_⟩
   have hsplit : (GL2Borel.mk p s q : GL (Fin 2) F) =
-      diagGL ![p * s⁻¹, 1] * jordanGL s (q * (s : F) * ((p⁻¹ : Fˣ) : F)) := by
+      GeneralLinearGroup.diagonal ![p * s⁻¹, 1] * jordanGL s (q * (s : F) * ((p⁻¹ : Fˣ) : F)) := by
     have hp : (p : F) ≠ 0 := p.ne_zero
     have hs : (s : F) ≠ 0 := s.ne_zero
     refine Units.ext ?_
@@ -236,12 +237,14 @@ with `TauCeti.GL2ScalarUnipotent.exists_quotient_mk_eq_diagGL` this enumerates t
 of `Z U` inside the Borel subgroup. -/
 private theorem quotient_mk_diagGL_injective :
     Function.Injective fun c : Fˣ =>
-      (QuotientGroup.mk (diagGL ![c, 1]) : GL (Fin 2) F ⧸ GL2ScalarUnipotent F) := by
+      (QuotientGroup.mk (GeneralLinearGroup.diagonal ![c,
+          1]) : GL (Fin 2) F ⧸ GL2ScalarUnipotent F) := by
   intro c d hcd
   rw [QuotientGroup.eq] at hcd
   obtain ⟨v, w, hvw⟩ := mem_gl2ScalarUnipotent_iff.mp hcd
-  have hval : ((diagGL ![d, 1] : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) =
-      ((diagGL ![c, 1] * jordanGL v w : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) :=
+  have hval : ((GeneralLinearGroup.diagonal ![d, 1] : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) =
+      ((GeneralLinearGroup.diagonal ![c, 1] * jordanGL v w : GL (Fin 2) F) : Matrix (Fin 2)
+          (Fin 2) F) :=
     congrArg Units.val (by rw [← hvw, mul_inv_cancel_left])
   have h00 : (d : F) = (c : F) * (v : F) := by
     simpa [Matrix.mul_apply, Matrix.diagonal] using congrFun₂ hval 0 0
@@ -251,9 +254,10 @@ private theorem quotient_mk_diagGL_injective :
 
 /-- Conjugating a Jordan block by `diag (c, 1)` rescales its off-diagonal entry by `c⁻¹`. -/
 private theorem inv_diagGL_mul_jordanGL_mul_diagGL (a : Fˣ) (b : F) (c : Fˣ) :
-    (diagGL ![c, 1])⁻¹ * jordanGL a b * diagGL ![c, 1] = jordanGL a (((c⁻¹ : Fˣ) : F) * b) := by
-  have hprod : (jordanGL a b : GL (Fin 2) F) * diagGL ![c, 1] =
-      diagGL ![c, 1] * jordanGL a (((c⁻¹ : Fˣ) : F) * b) := by
+    (GeneralLinearGroup.diagonal ![c, 1])⁻¹ * jordanGL a b * GeneralLinearGroup.diagonal ![c,
+        1] = jordanGL a (((c⁻¹ : Fˣ) : F) * b) := by
+  have hprod : (jordanGL a b : GL (Fin 2) F) * GeneralLinearGroup.diagonal ![c, 1] =
+      GeneralLinearGroup.diagonal ![c, 1] * jordanGL a (((c⁻¹ : Fˣ) : F) * b) := by
     have hc : (c : F) ≠ 0 := c.ne_zero
     refine Units.ext ?_
     rw [Units.val_mul, Units.val_mul]
@@ -305,7 +309,7 @@ differed from a scalar `u` by a square-zero matrix then `(a - u)² = (b - u)² =
 `a = u = b`. -/
 @[simp]
 theorem indClassFun_diagGL (f : GL2ScalarUnipotent F → k) {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1) :
-    Subgroup.indClassFun (GL2ScalarUnipotent F) f (diagGL t) = 0 := by
+    Subgroup.indClassFun (GL2ScalarUnipotent F) f (GeneralLinearGroup.diagonal t) = 0 := by
   refine indClassFun_eq_zero_of_forall_sq_ne_zero f fun u hu => ht ?_
   have hentry : ∀ i : Fin 2, ((t i : F) - (u : F)) ^ 2 = 0 := fun i => by
     have hii := congrFun₂ hu i i
@@ -376,7 +380,8 @@ theorem indClassFun_jordanGL (f : GL2ScalarUnipotent F → k) (a : Fˣ) {b : F} 
   -- the cosets that contribute are exactly those of the `diag (c, 1)`
   have hT : ∀ t : GL (Fin 2) F ⧸ GL2ScalarUnipotent F, jordanGL a b • t = t →
       t ∈ (Finset.univ.image fun c : Fˣ =>
-        (QuotientGroup.mk (diagGL ![c, 1]) : GL (Fin 2) F ⧸ GL2ScalarUnipotent F)) := by
+        (QuotientGroup.mk (GeneralLinearGroup.diagonal ![c,
+            1]) : GL (Fin 2) F ⧸ GL2ScalarUnipotent F)) := by
     intro t htfix
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective t
     obtain ⟨c, hc⟩ := exists_quotient_mk_eq_diagGL (mem_gl2Borel_of_conj_mem a hb
@@ -385,11 +390,12 @@ theorem indClassFun_jordanGL (f : GL2ScalarUnipotent F → k) (a : Fˣ) {b : F} 
   -- and each of them contributes the value of `f` at a rescaled Jordan block
   have hterm : ∀ c : Fˣ,
       Function.indTerm f (jordanGL a b) (Quotient.out
-          (QuotientGroup.mk (diagGL ![c, 1]) : GL (Fin 2) F ⧸ GL2ScalarUnipotent F)) =
+          (QuotientGroup.mk (GeneralLinearGroup.diagonal ![c,
+              1]) : GL (Fin 2) F ⧸ GL2ScalarUnipotent F)) =
         f ⟨jordanGL a (((c⁻¹ : Fˣ) : F) * b),
           jordanGL_mem_gl2ScalarUnipotent a (((c⁻¹ : Fˣ) : F) * b)⟩ := fun c => by
     rw [Function.indTerm_eq_of_mk_eq_of_conj f (fun y s => congrArg f (conj_eq_self s y)) _ _
-        (diagGL ![c, 1]) (QuotientGroup.out_eq' _),
+        (GeneralLinearGroup.diagonal ![c, 1]) (QuotientGroup.out_eq' _),
       Function.indTerm_apply, dite_eq_left ((inv_diagGL_mul_jordanGL_mul_diagGL a b c) ▸
         jordanGL_mem_gl2ScalarUnipotent a (((c⁻¹ : Fˣ) : F) * b))]
     exact congrArg f (Subtype.ext (inv_diagGL_mul_jordanGL_mul_diagGL a b c))
@@ -524,7 +530,7 @@ theorem character_GL2ScalarUnipotentInduction_scalar (a : Fˣ) :
 /-- **The scalar--unipotent induced character vanishes on split regular semisimple elements.** -/
 @[simp]
 theorem character_GL2ScalarUnipotentInduction_diagGL {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1) :
-    (GL2ScalarUnipotentInduction F μ ψ).character (diagGL t) = 0 := by
+    (GL2ScalarUnipotentInduction F μ ψ).character (GeneralLinearGroup.diagonal t) = 0 := by
   rw [character_GL2ScalarUnipotentInduction_eq_indClassFun]
   exact GL2ScalarUnipotent.indClassFun_diagGL _ ht
 

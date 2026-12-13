@@ -199,7 +199,7 @@ theorem wordRatio_pos (w : List ι) : 0 < F.wordRatio w := by
 theorem wordRatio_le_one (w : List ι) : F.wordRatio w ≤ 1 := by
   induction w with
   | nil => simp
-  | cons i w ih => simpa using mul_le_one' (F.ratio_le_one i) ih
+  | cons i w ih => simpa using mul_le_one (F.ratio_le_one i) ih
 
 /-- The ratio of a word of length `n` is at most the `n`-th power of the largest ratio. -/
 theorem wordRatio_le_maxRatio_pow (w : List ι) : F.wordRatio w ≤ F.maxRatio ^ w.length := by

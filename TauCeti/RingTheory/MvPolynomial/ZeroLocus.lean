@@ -135,7 +135,7 @@ open Matrix
 /-- The points over `K` of the pullback of an ideal `I` along the linear change of variables by
 an invertible matrix `M` are the images under `M` of the points of `I`. -/
 theorem zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k) :
-    zeroLocus K (I.comap (linearSubst M.val)) =
+    zeroLocus K (I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k)) =
       (M.val.map (algebraMap k K)).mulVec '' zeroLocus K I := by
   have hinv : M.val.map (algebraMap k K) * M⁻¹.val.map (algebraMap k K) = 1 := by
     rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
@@ -153,7 +153,8 @@ theorem zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k
 
 /-- An invertible linear change of variables preserves the number of points of an ideal. -/
 theorem card_zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k) :
-    Nat.card (zeroLocus K (I.comap (linearSubst M.val))) = Nat.card (zeroLocus K I) := by
+    Nat.card (zeroLocus K (I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k))) =
+      Nat.card (zeroLocus K I) := by
   rw [zeroLocus_comap_linearSubst]
   exact Nat.card_image_of_injective
     (mulVec_injective_iff_isUnit.mpr (M.isUnit.map (RingHom.mapMatrix (algebraMap k K)))) _

@@ -54,6 +54,8 @@ norm.
   `|f x| ≤ ‖f‖`.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
+* `TauCeti.instIsBoundedSMulContinuousMap`: on a compact domain, pointwise scalar multiplication
+  satisfies `‖g • f‖ ≤ ‖g‖ * ‖f‖` for the sup norms.
 * `ContinuousMap.norm_evalCLM_le_one`, `ContinuousMap.norm_evalCLM`: point evaluation on `C(K, E)`
   for compact `K` has operator norm at most `1`, and exactly `1` when `E` has nontrivial topology.
 * `LinearMap.apply_nonpos_of_forall_uniformlyPositive_lt`: a linear functional on `C(X, 𝕜)` that
@@ -79,7 +81,7 @@ theorem convex_uniformlyPositive {𝕜 : Type*} [Semiring 𝕜] [LinearOrder �
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun f ↦ ?_⟩
   have e₁ := (min_le_left δ₁ δ₂).trans (h₁δ f)
   have e₂ := (min_le_right δ₁ δ₂).trans (h₂δ f)
-  simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul]
+  simp only [add_apply, smul_apply, smul_eq_mul]
   calc
     min δ₁ δ₂ = a * min δ₁ δ₂ + b * min δ₁ δ₂ := by rw [← add_mul, hab, one_mul]
     _ ≤ a * h₁ f + b * h₂ f := by gcongr
@@ -160,6 +162,20 @@ theorem norm_evalCLM {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K]
     (evalCLM 𝕜 (M := E) x).ratio_le_opNorm (const K v)
 
 end ContinuousMap
+
+namespace TauCeti
+
+/-- On a compact domain, pointwise scalar multiplication of continuous functions is bounded by
+the product of their sup norms: `‖g • f‖ ≤ ‖g‖ * ‖f‖`. -/
+instance instIsBoundedSMulContinuousMap {R E : Type*} [CompactSpace X] [SeminormedRing R]
+    [SeminormedAddCommGroup E] [Module R E] [IsBoundedSMul R E] :
+    IsBoundedSMul C(X, R) C(X, E) :=
+  .of_norm_smul_le fun g f ↦ (ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ by
+    rw [ContinuousMap.smul_apply']
+    exact (norm_smul_le (g x) (f x)).trans
+      (mul_le_mul (g.norm_coe_le_norm x) (f.norm_coe_le_norm x) (norm_nonneg _) (norm_nonneg _))
+
+end TauCeti
 
 namespace LinearMap
 
