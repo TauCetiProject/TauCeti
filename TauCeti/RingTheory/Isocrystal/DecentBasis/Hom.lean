@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import Mathlib.Tactic.ApplyAt
 import TauCeti.LinearAlgebra.Basis.LinearMap
 
 /-!
@@ -49,8 +50,10 @@ theorem HasNewtonSlopes.hom {ι κ : Type*} [Finite ι] [Finite κ] {π : L}
   classical
   let := Fintype.ofFinite ι
   let := Fintype.ofFinite κ
-  obtain ⟨e, r, a, hr, ha, he⟩ := hs.exists_basis_iterate_mul hπ hσπ
-  obtain ⟨f, q, b, hq, hb, hf⟩ := ht.exists_basis_iterate_mul hπ hσπ
+  apply HasNewtonSlopes.exists_basis_iterate_mul at hs <;> try assumption
+  apply HasNewtonSlopes.exists_basis_iterate_mul at ht <;> try assumption
+  obtain ⟨e, r, a, hr, ha, he⟩ := hs
+  obtain ⟨f, q, b, hq, hb, hf⟩ := ht
   refine hasNewtonSlopes_iff.2 ⟨e.linearMap f, r * q, fun p => b p.1 * r - a p.2 * q,
     Nat.mul_pos hr hq, fun p => ?_, fun p => ?_⟩
   · push_cast
