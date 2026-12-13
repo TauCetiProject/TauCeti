@@ -36,7 +36,8 @@ constructs the alternating bilinear form that Ω induces on it, as symplectic re
   `Ω(a, b) = 0` whenever `a` is exact and `b` closed. Since Ω does not depend on the base
   connection, this one bilinear form is the reduced form at every point of the moduli space.
   Through the comparison map `H¹_c(M) → H¹_dR(M)` it is the Poincaré pairing
-  (`TauCeti.deRhamCohomology.intersectionForm_toDeRhamCohomology`).
+  (`TauCeti.deRhamCohomology.atiyahBottForm_eq_intersectionForm` and
+  `TauCeti.deRhamCohomology.intersectionForm_toDeRhamCohomology`).
 * **Nondegeneracy.** By Poincaré duality in degree one
   (`TauCeti.deRhamCohomology.intersectionForm_nondegenerate`), the reduced form is nondegenerate
   (`TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`), so it is a symplectic form on
@@ -118,12 +119,17 @@ moduli space of flat connections on the trivial circle bundle. -/
 def atiyahBottForm : LinearMap.BilinForm ℝ (deRhamCohomology I M 1) :=
   intersectionForm (k := 1) o
 
+/-- The reduced Atiyah–Bott form is the degree-one intersection form, so the
+`TauCeti.deRhamCohomology.intersectionForm` API applies to it. -/
+theorem atiyahBottForm_eq_intersectionForm : atiyahBottForm o = intersectionForm (k := 1) o :=
+  (rfl)
+
 /-- **The reduced form pulls back to the Atiyah–Bott form along the flat level.** On the classes of
 two flat connections, the reduced form is the Atiyah–Bott form `Ω(a, b) = ∫_M a ∧ b`. -/
 @[simp]
 theorem atiyahBottForm_mk (a b : closedForms I M 1) :
     atiyahBottForm o (mk I 1 a) (mk I 1 b) = TauCeti.atiyahBottForm o a.val b.val := by
-  rw [atiyahBottForm, intersectionForm_mk, TauCeti.atiyahBottForm_apply]
+  rw [atiyahBottForm_eq_intersectionForm, intersectionForm_mk, TauCeti.atiyahBottForm_apply]
 
 /-- **Uniqueness of the reduced form.** A bilinear form on `H¹_dR(M)` is the reduced
 Atiyah–Bott form exactly when it pulls back to the Atiyah–Bott form along the quotient map of the
@@ -145,8 +151,9 @@ theorem atiyahBottForm_isAlt : (atiyahBottForm o).IsAlt := fun x ↦ by
   exact TauCeti.atiyahBottForm_isAlt o a.val
 
 /-- **The reduced Atiyah–Bott form is nondegenerate**, so it is a symplectic form on `H¹_dR(M)`. -/
-theorem atiyahBottForm_nondegenerate : (atiyahBottForm o).Nondegenerate :=
-  intersectionForm_nondegenerate (k := 1) o
+theorem atiyahBottForm_nondegenerate : (atiyahBottForm o).Nondegenerate := by
+  rw [atiyahBottForm_eq_intersectionForm]
+  exact intersectionForm_nondegenerate (k := 1) o
 
 end deRhamCohomology
 

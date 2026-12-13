@@ -91,20 +91,13 @@ theorem intersectionForm_swap (x y : deRhamCohomology I M k) :
     intersectionForm o y x = (-1 : ℝ) ^ (k * k) * intersectionForm o x y := by
   obtain ⟨φ, rfl⟩ := mk_surjective I k x
   obtain ⟨ψ, rfl⟩ := mk_surjective I k y
-  have h : SmoothForm.wedge ψ.val φ.val = (-1 : ℝ) ^ (k * k) • SmoothForm.wedge φ.val ψ.val :=
-    Subtype.ext (funext fun p ↦ ContinuousAlternatingMap.ext fun v ↦ by
-      rw [SmoothForm.wedge_comm, Fin.cast_refl, Function.comp_id, Submodule.coe_smul,
-        Pi.smul_apply, _root_.smul_apply])
-  rw [intersectionForm_mk, intersectionForm_mk, ← SmoothForm.coe_wedge, ← SmoothForm.coe_wedge, h,
-    Submodule.coe_smul, integralTopForm_smul]
+  rw [intersectionForm_mk, intersectionForm_mk, ← SmoothForm.coe_wedge, ← SmoothForm.coe_wedge,
+    SmoothForm.wedge_comm_self ψ.val, Submodule.coe_smul, integralTopForm_smul]
 
 /-- **The intersection form is symmetric in even middle degree.** -/
-theorem isSymm_intersectionForm (hk : Even k) : (intersectionForm o).IsSymm := by
-  refine LinearMap.BilinForm.isSymm_def.2 fun x y ↦ ?_
-  obtain ⟨φ, rfl⟩ := mk_surjective I k x
-  obtain ⟨ψ, rfl⟩ := mk_surjective I k y
-  rw [intersectionForm_mk, intersectionForm_mk, ← SmoothForm.coe_wedge, ← SmoothForm.coe_wedge,
-    SmoothForm.wedge_comm_of_even hk]
+theorem isSymm_intersectionForm (hk : Even k) : (intersectionForm o).IsSymm :=
+  LinearMap.BilinForm.isSymm_def.2 fun x y ↦ by
+    rw [intersectionForm_swap o x y, (hk.mul_right k).neg_one_pow, one_mul]
 
 /-- **The intersection form is nondegenerate** (Poincaré duality), in every middle degree. -/
 theorem intersectionForm_nondegenerate : (intersectionForm o).Nondegenerate := by
