@@ -90,6 +90,8 @@ theorem coe_coneDivisorSectionsRestrictHom_apply {σ τ : Φ.cones} (h : τ ≤ 
   coe_coneDivisorSectionsRestrictOverChart h f
 
 /-- Face restriction carries a Cartier generator to the generator for the same character. -/
+-- Match the restriction morphism before simp simplifies its chart ring map.
+@[simp↓]
 theorem coneDivisorSectionsRestrictHom_cartierEquiv_one {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
     {m : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (h : τ ≤ σ) :

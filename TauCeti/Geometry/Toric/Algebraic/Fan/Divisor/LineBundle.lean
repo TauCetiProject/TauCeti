@@ -82,7 +82,7 @@ theorem divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom {σ
         (tilde.functor _).map (coneDivisorSectionsCartierEquiv (R := R) hm).toModuleIso.hom := by
   dsimp only [divisorSheafChartTrivialization, Iso.trans_hom, Iso.symm_hom]
   rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  exact ((tilde.functor _).mapIso_hom _).symm ▸ rfl
+  exact congrArg (tildeSelf.inv ≫ ·) ((tilde.functor _).mapIso_hom _)
 
 variable (Φ) in
 /-- Restricting `divisorSheafChartTrivialization` along a face morphism `f : τ ⟶ σ` in the fan
@@ -111,18 +111,17 @@ private theorem restrict_tildeCartier_eq {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
       (cartierFrameIso R (fun ρ hρ ↦ hm ρ (hρ.trans (leOfHom f)))).hom := by
   let g := Spec.map (chartRestrictRingHom R (leOfHom f))
   apply (Scheme.Modules.unitHomEquivTop _).injective
-  -- The restricted tensor unit is computed as a sheaf of modules on the face chart.
+  -- The tensor unit in `Scheme.Modules` unfolds to the unit of the underlying module sheaves.
   erw [← Category.assoc, Scheme.Modules.unitHomEquivTop_comp, Scheme.Modules.unitHomEquivTop_comp]
   have hunit : (Scheme.Modules.unitHomEquivTop _ (Scheme.Modules.restrictUnitIso g).inv) =
-      (1 : Γ(affineChart R Φ.lattice σ, g ''ᵁ ⊤)) := by
-    erw [Scheme.Modules.unitHomEquivTop_apply]
-    exact map_one (g.appIso ⊤).inv.hom
-  -- The restricted morphism evaluates as the original morphism over the image open.
+      (1 : Γ(affineChart R Φ.lattice σ, g ''ᵁ ⊤)) :=
+    (Scheme.Modules.unitHomEquivTop_apply _ _).trans (map_one (g.appIso ⊤).inv.hom)
+  -- A section of a restricted sheaf is computed over the image open in the original sheaf.
   erw [hunit, cartierFrameIso_hom_app_one R hm (g ''ᵁ ⊤)]
   rw [TauCeti.AlgebraicGeometry.restrictAdjunction_symm_tildeToPushforward_app_toOpen,
     coneDivisorSectionsRestrictHom_cartierEquiv_one]
-  erw [Scheme.Modules.unitHomEquivTop_apply]
-  exact (cartierFrameIso_hom_app_one R _ ⊤).symm
+  exact ((Scheme.Modules.unitHomEquivTop_apply _ _).trans
+    (cartierFrameIso_hom_app_one R _ ⊤)).symm
 
 /-- Restricting a chart trivialization from `σ` to a face `τ ≤ σ` gives the chart trivialization
 on `τ` associated to the same character `m`. -/
@@ -148,23 +147,18 @@ theorem divisorSheafChartTrivializationRestrict_trans_symm {σ τ δ : Φ.cones}
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) (hδ : δ ≤ σ ⊓ τ) :
     (Φ.divisorSheafChartTrivializationRestrict R hm (homOfLE (hδ.trans inf_le_left))).hom ≫
         (Φ.divisorSheafChartTrivializationRestrict R hn (homOfLE (hδ.trans inf_le_right))).inv =
-      (tilde.functor _).map
-        (ModuleCat.ofHom (LinearMap.mulLeft (affineChartRing R Φ.lattice δ.val)
-          ((chartRestrictRingHom R hδ).hom
-            (cartierTransitionUnit R hm hn :
-              affineChartRing R Φ.lattice (σ ⊓ τ).val)))) := by
+      (tildeSelf (R := CommRingCat.of (affineChartRing R Φ.lattice δ.val))).inv ≫
+        (tilde.functor _).map
+          (ModuleCat.ofHom (LinearMap.mulLeft (affineChartRing R Φ.lattice δ.val)
+            ((chartRestrictRingHom R hδ).hom
+              (cartierTransitionUnit R hm hn :
+                affineChartRing R Φ.lattice (σ ⊓ τ).val)))) ≫ tildeSelf.hom := by
   rw [divisorSheafChartTrivializationRestrict_eq R hm,
     divisorSheafChartTrivializationRestrict_eq R hn]
-  let B := CommRingCat.of (affineChartRing R Φ.lattice δ.val)
-  let t := (chartRestrictRingHom R hδ).hom
-    (cartierTransitionUnit R hm hn : affineChartRing R Φ.lattice (σ ⊓ τ).val)
-  let u : ModuleCat.of B B ⟶ ModuleCat.of B B := ModuleCat.ofHom (LinearMap.mulLeft B t)
-  -- Read the endomorphism of the associated sheaf on the structure sheaf via `tildeSelf`.
-  change _ = (tildeSelf (R := B)).inv ≫ (tilde.functor B).map u ≫ tildeSelf.hom
   rw [Iso.comp_inv_eq, ← cancel_mono (Φ.restrictDivisorSheafIso R a δ).hom, Category.assoc,
     Φ.divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom R]
   simp only [Φ.divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom R]
-  -- Both affine chart identifications are on `Spec B`, which is hidden in the chart abbreviation.
+  -- The face chart unfolds to the spectrum used by both copies of `tildeSelf`.
   erw [Category.assoc, Category.assoc, Iso.hom_inv_id_assoc, ← Functor.map_comp]
   congr 2
   apply ModuleCat.hom_ext
@@ -180,7 +174,7 @@ theorem divisorSheafChartTrivializationRestrict_trans_symm {σ τ δ : Φ.cones}
   rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe, hmap] at h
   have hframe := coneDivisorSectionsRestrictHom_cartierEquiv_one R hm (hδ.trans inf_le_left)
   have h' := (LinearEquiv.symm_apply_eq _).mp h
-  simp only [u, LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
+  simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
     LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_one, LinearEquiv.coe_toLinearMap]
   -- The two restriction maps preserve the same Laurent polynomial.
   apply Subtype.ext
@@ -246,8 +240,8 @@ private theorem cartierFrame_transition_toOpen {τ σ : Φ.cones} (f : τ ⟶ σ
       tilde.toOpen (Φ.coneDivisorSectionsModuleCat R τ a)
         (colimit.ι (Φ.affineChartDiagram R) τ ⁻¹ᵁ U)
         (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1) := by
-  -- The gluing maps use the underlying presheaf on the preimage opens.
-  erw [(Φ.divisorSheafGlueData R a).transition_app_apply f U]
+  refine ((Φ.divisorSheafGlueData R a).transition_app_apply f U _).trans ?_
+  -- The gluing formula uses `Hom.app`, whose underlying map is the presheaf's `val.app`.
   erw [Φ.divisorSheafGlueData_map_toOpen R a f (colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ U)
     (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1)]
   rw [coneDivisorSectionsRestrictHom_cartierEquiv_one]
@@ -276,11 +270,14 @@ private theorem cartierFrame_compat {τ σ : Φ.cones} (f : τ ⟶ σ) :
             (cartierFrameIso R (fun ρ _ ↦ hm ρ)).hom)) =
       tilde.toOpen (Φ.coneDivisorSectionsModuleCat R ρ a) (Φ.affineChartι R ρ ⁻¹ᵁ ⊤)
         (coneDivisorSectionsCartierEquiv (R := R) (fun ρ _ ↦ hm ρ) 1) := by
-    rw [Scheme.Modules.unitHomEquivTop_apply]
-    -- Evaluating the pushforward on the unit first applies the chart ring map.
-    change (cartierFrameIso R (σ := ρ) (fun ρ _ ↦ hm ρ)).hom.app (Φ.affineChartι R ρ ⁻¹ᵁ ⊤)
-      ((Φ.affineChartι R ρ).app ⊤ 1) = _
-    rw [map_one ((Φ.affineChartι R ρ).app ⊤).hom, cartierFrameIso_hom_app_one]
+    -- The scheme module unit and pushforward unfold to the sheaves used by the unit map.
+    erw [Scheme.Modules.unitHomEquivTop_comp, Scheme.Modules.pushforward_map_app,
+      Scheme.Modules.unitHomEquivTop_apply]
+    have hunit := (SheafOfModules.unitToPushforwardObjUnit_val_app_apply
+      (Φ.affineChartι R ρ).toRingCatSheafHom (X := .op ⊤) 1).trans
+      (map_one ((Φ.affineChartι R ρ).app ⊤).hom)
+    exact (congrArg _ hunit).trans (cartierFrameIso_hom_app_one R _ _)
+  -- The preimages on the glued chart diagram are the preimages under `affineChartι`.
   erw [hchart σ, hchart τ]
   exact Φ.cartierFrame_transition_toOpen R hm f ⊤
 
@@ -310,8 +307,6 @@ private theorem restrict_divisorSheafHomOfGlobalCartier (σ : Φ.cones) :
           (Φ.divisorSheafHomOfGlobalCartier R hm) =
       (Φ.divisorSheafChartTrivialization R (fun ρ _ ↦ hm ρ)).hom := by
   let j := Φ.affineChartι R σ
-  have hunit := (Equiv.symm_apply_eq _).2
-    (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom j).symm
   have hchart : (Φ.restrictDivisorSheafIso R a σ).hom =
       (Scheme.Modules.restrictFunctorIsoPullback j).hom.app (Φ.divisorSheaf R a) ≫
         ((Scheme.Modules.pullbackPushforwardAdjunction j).homEquiv _ _).symm
@@ -321,13 +316,26 @@ private theorem restrict_divisorSheafHomOfGlobalCartier (σ : Φ.cones) :
         (Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm j _).symm)
   have hnat := (Scheme.Modules.restrictFunctorIsoPullback j).hom.naturality
     (Φ.divisorSheafHomOfGlobalCartier R hm)
+  have hframe :
+      ((Scheme.Modules.pullbackPushforwardAdjunction j).homEquiv _ _).symm
+          (Φ.divisorSheafHomOfGlobalCartier R hm ≫ (Φ.divisorSheafGlueData R a).π σ) =
+        (Scheme.Modules.pullbackObjUnitIso j).hom ≫
+          ((Φ.divisorSheafChartTrivialization R (fun ρ _ ↦ hm ρ)).hom ≫
+            (Φ.restrictDivisorSheafIso R a σ).hom) := by
+    refine (congrArg _ (Φ.divisorSheafHomOfGlobalCartier_comp_π R hm σ)).trans ?_
+    -- The projection's target is given using the chart diagram, which unfolds to the affine chart.
+    erw [Adjunction.homEquiv_naturality_right_symm]
+    exact congrArg (· ≫ _) ((Equiv.symm_apply_eq _).2
+      (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom j).symm)
   apply (cancel_mono (Φ.restrictDivisorSheafIso R a σ).hom).mp
-  -- Read the glued chart projection through the restriction–pullback comparison.
-  conv_lhs =>
-    erw [Category.assoc, hchart, reassoc_of% hnat, ← Adjunction.homEquiv_naturality_left_symm,
-      Φ.divisorSheafHomOfGlobalCartier_comp_π R hm, Adjunction.homEquiv_naturality_right_symm,
-      hunit, ← Category.assoc ((Scheme.Modules.restrictFunctorIsoPullback j).hom.app _),
-      Scheme.Modules.restrictFunctorIsoPullback_unit, Iso.inv_hom_id_assoc]
+  -- Expand the chart projection on the restriction side, identifying its source with the
+  -- sheaf computed by the restriction functor on the affine chart.
+  conv_lhs => erw [Category.assoc, hchart, reassoc_of% hnat]
+  -- Transpose the composite on the colimit scheme, identified with the fan scheme.
+  erw [← Adjunction.homEquiv_naturality_left_symm, hframe]
+  -- The restriction and pullback comparisons compose to the unit isomorphism on the chart.
+  erw [← Category.assoc ((Scheme.Modules.restrictFunctorIsoPullback j).hom.app _),
+    Scheme.Modules.restrictFunctorIsoPullback_unit, Iso.inv_hom_id_assoc]
 
 /-- The global Cartier morphism is an isomorphism by its restriction to the chart cover. -/
 instance isIso_divisorSheafHomOfGlobalCartier : IsIso (Φ.divisorSheafHomOfGlobalCartier R hm) := by

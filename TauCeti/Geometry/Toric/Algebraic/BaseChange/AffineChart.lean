@@ -93,6 +93,8 @@ theorem faceAffineChartRingMap_toRingHom (hτσ : τ.IsFaceOf σ) :
   apply AddMonoidAlgebra.ringHom_ext <;> simp
 
 /-- Viewing a chart function in the character algebra is unchanged by face restriction. -/
+-- Rewrite before `mapDomainRingHom_apply` turns the outer application into `mapDomain`.
+@[simp↓]
 theorem mapDomain_faceAffineChartRingMap (hτσ : τ.IsFaceOf σ) (x : affineChartRing R hi σ) :
     mapDomainRingHom R (dualSemigroup hi τ).subtype (faceAffineChartRingMap R hi hτσ x) =
       mapDomainRingHom R (dualSemigroup hi σ).subtype x := by

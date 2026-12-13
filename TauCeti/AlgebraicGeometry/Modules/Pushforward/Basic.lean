@@ -42,6 +42,7 @@ theorem subsingleton_sections_pushforward_of_disjoint {X : Scheme.{u}} {U V : X.
   exact hempty ▸ Module.subsingleton Γ(U.toScheme, ⊥) _
 
 /-- The comparison of pushforwards along a reflexive equality acts as the identity. -/
+@[simp]
 theorem pushforwardCongr_hom_app_rfl {X Y : Scheme.{u}} (f : X ⟶ Y) (M : X.Modules) :
     (pushforwardCongr (rfl : f = f)).hom.app M = 𝟙 _ :=
   Scheme.Modules.hom_ext _ _ fun U ↦ by simp

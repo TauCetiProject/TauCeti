@@ -191,7 +191,7 @@ theorem faceAffineChartMap_comp_affineChartι {τ σ : Φ.cones} (h : τ.val.IsF
   colimit.w (Φ.affineChartDiagram R) (homOfLE h.le)
 
 /-- The spectrum map of a face restriction commutes with the chart inclusions. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem specMap_chartRestrictRingHom_comp_affineChartι {τ σ : Φ.cones} (h : τ ≤ σ) :
     Spec.map (chartRestrictRingHom R h) ≫ Φ.affineChartι R σ = Φ.affineChartι R τ := by
   rw [spec_map_chartRestrictRingHom R (homOfLE h)]
