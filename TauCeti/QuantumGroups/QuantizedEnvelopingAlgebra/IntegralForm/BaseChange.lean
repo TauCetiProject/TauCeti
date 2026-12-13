@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.LocalizedModule.Submodule
+public import TauCeti.Algebra.TensorProduct.Subalgebra
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 
 /-!
@@ -20,8 +20,9 @@ is an isomorphism of `K`-algebras. So `U_A` is an `A`-form of `U_v`: every eleme
 
 The spanning half holds more generally. As soon as `vᵢ ≠ vᵢ⁻¹` for every `i`, the divided powers
 `Eᵢ^(1)`, `Fᵢ^(1)` are the generators `Eᵢ`, `Fᵢ`, so `U_A` contains all the generators of `U_v`
-and spans it over `K`. Over the field of fractions, a spanning `A`-submodule of a `K`-vector space
-is a base change (`Submodule.isBaseChange_subtype_of_span_eq_top`), which gives the isomorphism.
+and spans it over `K`. Over the field of fractions, a spanning `A`-subalgebra of a `K`-algebra
+is a base change (`Subalgebra.isBaseChange_val`), and `IsBaseChange.algEquiv` turns this into the
+isomorphism of algebras.
 
 ## Main results
 
@@ -79,32 +80,25 @@ variable [IsFractionRing ℤ[T;T⁻¹] K]
 `U_A → U_v` exhibits `U_v` as the base change of `U_A` to `K`. -/
 theorem isBaseChange_integralForm :
     IsBaseChange K (integralForm D K).val.toLinearMap :=
-  Submodule.isBaseChange_subtype_of_span_eq_top (Subalgebra.toSubmodule (integralForm D K))
-    ℤ[T;T⁻¹]⁰ <| span_integralForm_eq_top D K fun i =>
-      ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)).sub_inv_ne_zero
+  (integralForm D K).isBaseChange_val ℤ[T;T⁻¹]⁰ <| span_integralForm_eq_top D K fun i =>
+    ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)).sub_inv_ne_zero
 
 /-- The isomorphism of `K`-algebras `K ⊗_A U_A ≃ U_v`, `c ⊗ x ↦ c • x`, from the base change of
 Lusztig's integral form to the field of fractions `K` of `A = ℤ[v, v⁻¹]`. -/
 noncomputable def integralFormBaseChangeEquiv :
     K ⊗[ℤ[T;T⁻¹]] integralForm D K ≃ₐ[K] QuantizedEnvelopingAlgebra D (laurentParameter K) :=
-  AlgEquiv.ofLinearEquiv (isBaseChange_integralForm D K).equiv fun x y => by
-    induction x with
-    | add x x' hx hx' => simp only [add_mul, map_add, hx, hx']
-    | tmul c u =>
-      induction y with
-      | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
-      | tmul c' u' => simp [IsBaseChange.equiv_tmul, mul_comm c c', mul_smul]
+  (isBaseChange_integralForm D K).algEquiv
 
 /-- The base-change isomorphism sends `c ⊗ x` to `c • x`. -/
 @[simp]
 theorem integralFormBaseChangeEquiv_tmul (c : K) (x : integralForm D K) :
-    integralFormBaseChangeEquiv D K (c ⊗ₜ x) = c • (x : QuantizedEnvelopingAlgebra D _) := by
-  simp [integralFormBaseChangeEquiv, IsBaseChange.equiv_tmul]
+    integralFormBaseChangeEquiv D K (c ⊗ₜ x) = c • (x : QuantizedEnvelopingAlgebra D _) :=
+  IsBaseChange.algEquiv_tmul _ c x
 
 /-- The inverse of the base-change isomorphism sends an element `x` of `U_A` to `1 ⊗ x`. -/
 @[simp]
 theorem integralFormBaseChangeEquiv_symm_coe (x : integralForm D K) :
-    (integralFormBaseChangeEquiv D K).symm (x : QuantizedEnvelopingAlgebra D _) = 1 ⊗ₜ x := by
-  rw [AlgEquiv.symm_apply_eq, integralFormBaseChangeEquiv_tmul, one_smul]
+    (integralFormBaseChangeEquiv D K).symm (x : QuantizedEnvelopingAlgebra D _) = 1 ⊗ₜ x :=
+  IsBaseChange.algEquiv_symm_apply _ x
 
 end TauCeti.QuantizedEnvelopingAlgebra
