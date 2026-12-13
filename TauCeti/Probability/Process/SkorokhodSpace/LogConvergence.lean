@@ -54,28 +54,24 @@ private theorem stoppedEDist_le_of_uIcc_edist_le [PseudoEMetricSpace E]
   let a := min t u
   let b := min t v
   have hclock : min (clock t) u = clock b := by
-    change min (clock t) u = clock (min t (clock.symm u))
-    simpa only [clock.apply_symm_apply] using
+    simpa only [b, v, clock.apply_symm_apply] using
       (clock.monotone.map_min (a := t) (b := clock.symm u)).symm
   rw [hclock]
   by_cases hab : a = b
   · refine min_le_min_left 1 ?_
-    change edist (y a) (x (clock b)) ≤ c + c + d
-    rw [hab, edist_comm]
-    refine (hx b (min_le_right _ _)).trans ?_
-    calc
-      d = 0 + 0 + d := by simp
-      _ ≤ c + c + d := add_le_add (add_le_add bot_le bot_le) le_rfl
+    have htu : min t u = b := by simpa only [a] using hab
+    rw [htu, edist_comm]
+    exact (hx b (min_le_right _ _)).trans le_add_self
   have hmin : min u v ≤ t := by
     by_contra! ht
     apply hab
     simp [a, b, min_eq_left (lt_min_iff.1 ht).1.le, min_eq_left (lt_min_iff.1 ht).2.le]
   have ha : a ∈ uIcc u v := by
-    change min u v ≤ a ∧ a ≤ max u v
+    rw [Set.uIcc, Set.mem_Icc]
     exact ⟨le_min hmin (min_le_left _ _),
       (min_le_right _ _).trans (le_max_left _ _)⟩
   have hb : b ∈ uIcc u v := by
-    change min u v ≤ b ∧ b ≤ max u v
+    rw [Set.uIcc, Set.mem_Icc]
     exact ⟨le_min hmin (min_le_right _ _),
       (min_le_right _ _).trans (le_max_right _ _)⟩
   refine min_le_min_left 1 ((edist_triangle _ (y u) _).trans ?_)
@@ -170,11 +166,9 @@ private theorem tendsto_j1EDist_of_logSlope [PseudoEMetricSpace E]
     intro T
     obtain ⟨n, hn⟩ := exists_nat_ge (T : ℝ)
     have hTn : T ≤ (n : ℝ≥0) := by exact_mod_cast hn
-    rw [ENNReal.tendsto_nhds_zero]
-    intro ε hε
-    filter_upwards [(hkn n).eventually_lt_const hε] with i hi
-    refine (iSup_le fun t ↦ iSup_le fun ht ↦ ?_).trans hi.le
-    exact le_iSup_of_le t (le_iSup_of_le (mem_Iic.2 ((mem_Iic.1 ht).trans hTn)) le_rfl)
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (hkn n)
+      (Eventually.of_forall fun _ ↦ bot_le) (Eventually.of_forall fun i ↦
+        biSup_mono fun t ht ↦ (mem_Iic.1 ht).trans hTn)
   let _ : k.IsCountablyGenerated := by
     dsimp only [k]
     infer_instance
@@ -198,11 +192,10 @@ private theorem tendsto_j1EDist_of_logSlope [PseudoEMetricSpace E]
       (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) *
         stoppedEDist y (x i) (clocks i) u.toNNReal)) k (𝓝 0) := by
     simpa using hklog.max hint
-  have hk : Tendsto (fun i ↦ j1EDist y (x i)) k (𝓝 0) := by
-    rw [ENNReal.tendsto_nhds_zero]
-    intro ε hε
-    filter_upwards [hkmax.eventually_lt_const hε] with i hi
-    exact ((j1EDist_le y (x i) (clocks i)).trans_lt hi).le
+  have hk : Tendsto (fun i ↦ j1EDist y (x i)) k (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hkmax
+      (Eventually.of_forall fun _ ↦ bot_le)
+      (Eventually.of_forall fun i ↦ j1EDist_le y (x i) (clocks i))
   exact hk.mono_left hlk
 
 private theorem stateDiscrepancy_le_of_clock_lt [PseudoEMetricSpace E]
@@ -213,37 +206,40 @@ private theorem stateDiscrepancy_le_of_clock_lt [PseudoEMetricSpace E]
         min 1 ε) :
     (⨆ t ∈ Iic T, edist (x (clock t)) (y t)) ≤ ε := by
   let a : ℝ := (T : ℝ) + 1
+  let w : ℝ≥0∞ := ENNReal.ofReal (Real.exp (-(a + 1)))
   have ha : 0 ≤ a := by positivity
-  -- Adapted from the weighted lower-bound argument in the private
-  -- `J1EDist.exists_mem_Ioo_stoppedEDist_lt`; no interval-extraction lemma is exported.
-  obtain ⟨u, hu, hstop⟩ : ∃ u ∈ Ioo a (a + 1),
-      stoppedEDist y x clock u.toNNReal < min 1 ε := by
-    by_contra! hall
-    refine hint.not_ge ?_
-    calc ENNReal.ofReal (Real.exp (-(a + 1))) * min 1 ε
-        = ∫⁻ _ in Ioo a (a + 1), ENNReal.ofReal (Real.exp (-(a + 1))) * min 1 ε := by
+  have hw0 : w ≠ 0 := (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
+  have hwtop : w ≠ ∞ := ENNReal.ofReal_ne_top
+  have hclockT : (clock T : ℝ) < a := by exact_mod_cast hclock
+  refine iSup_le fun t ↦ iSup_le fun ht ↦ ?_
+  have ht : t ≤ T := mem_Iic.1 ht
+  have hclockt : (clock t : ℝ) ≤ (clock T : ℝ) := by exact_mod_cast clock.monotone ht
+  let e := min 1 (edist (y t) (x (clock t)))
+  -- Pointwise form of the weighted lower bound in `J1EDist.exists_mem_Ioo_stoppedEDist_lt`.
+  have hpoint (u : ℝ) (hu : u ∈ Ioo a (a + 1)) :
+      w * e ≤ ENNReal.ofReal (Real.exp (-u)) * stoppedEDist y x clock u.toNNReal := by
+    have hu0 : 0 ≤ u := ha.trans hu.1.le
+    have hTu : T ≤ u.toNNReal := (Real.le_toNNReal_iff_coe_le hu0).2
+      ((lt_add_one (T : ℝ)).trans hu.1).le
+    have hclocku : clock t ≤ u.toNNReal := (Real.le_toNNReal_iff_coe_le hu0).2
+      (hclockt.trans_lt (hclockT.trans hu.1)).le
+    have he : e ≤ stoppedEDist y x clock u.toNNReal := by
+      simpa only [e, min_eq_left (ht.trans hTu), min_eq_left hclocku] using
+        min_one_edist_le_stoppedEDist y x clock u.toNNReal t
+    exact mul_le_mul'
+      (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (neg_le_neg hu.2.le))) he
+  have hlower : w * e ≤ ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) *
+      stoppedEDist y x clock u.toNNReal := by
+    calc w * e = ∫⁻ _ in Ioo a (a + 1), w * e := by
           rw [setLIntegral_const, Real.volume_Ioo, add_sub_cancel_left,
             ENNReal.ofReal_one, mul_one]
       _ ≤ ∫⁻ u in Ioo a (a + 1), ENNReal.ofReal (Real.exp (-u)) *
           stoppedEDist y x clock u.toNNReal :=
-        setLIntegral_mono' measurableSet_Ioo fun u hu ↦ mul_le_mul'
-          (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (neg_le_neg hu.2.le))) (hall u hu)
+        setLIntegral_mono' measurableSet_Ioo hpoint
       _ ≤ _ := lintegral_mono_set fun u hu ↦ mem_Ioi.2 (ha.trans_lt hu.1)
-  have hu0 : 0 ≤ u := ha.trans hu.1.le
-  have hu1 : (T : ℝ) + 1 < u := hu.1
-  have hTu : T ≤ u.toNNReal := (Real.le_toNNReal_iff_coe_le hu0).2
-    ((lt_add_one (T : ℝ)).trans hu1).le
-  refine iSup_le fun t ↦ iSup_le fun ht ↦ ?_
-  have ht : t ≤ T := mem_Iic.1 ht
-  have htu : min t u.toNNReal = t := min_eq_left (ht.trans hTu)
-  have hclockT : (clock T : ℝ) < (T : ℝ) + 1 := by exact_mod_cast hclock
-  have hclockt : (clock t : ℝ) ≤ (clock T : ℝ) := by exact_mod_cast clock.monotone ht
-  have hclocku : clock t ≤ u.toNNReal := (Real.le_toNNReal_iff_coe_le hu0).2
-    (hclockt.trans_lt (hclockT.trans hu1)).le
-  have hm : min 1 (edist (y t) (x (clock t))) < min 1 ε := by
-    simpa only [htu, min_eq_left hclocku] using
-      (min_one_edist_le_stoppedEDist y x clock u.toNNReal t).trans_lt hstop
-  rcases min_lt_iff.1 hm with hone | he
+  have he : e < min 1 ε :=
+    (ENNReal.mul_right_strictMono hw0 hwtop).lt_iff_lt.1 (hlower.trans_lt hint)
+  rcases min_lt_iff.1 he with hone | he
   · exact (not_lt_of_ge (min_le_left 1 ε) hone).elim
   · rw [edist_comm]
     exact he.le.trans (min_le_right 1 ε)
@@ -276,11 +272,9 @@ private theorem exists_logSlope_of_tendsto [PseudoEMetricSpace E]
       exact ⟨clock, hlogi.le, hinti.le⟩
   choose clocks hlogle hintle using hchoice
   have hsum : Tendsto (fun i ↦ d i + d i) l (𝓝 0) := by simpa using hd.add hd
-  have hlogs : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0) := by
-    rw [ENNReal.tendsto_nhds_zero]
-    intro ε hε
-    filter_upwards [hsum.eventually_lt_const hε] with i hi
-    exact ((hlogle i).trans_lt hi).le
+  have hlogs : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
+      (Eventually.of_forall fun _ ↦ bot_le) (Eventually.of_forall hlogle)
   refine ⟨clocks, hlogs, fun T ↦ ?_⟩
   rw [ENNReal.tendsto_nhds_zero]
   intro ε hε
