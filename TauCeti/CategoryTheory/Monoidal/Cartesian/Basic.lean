@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 
 /-!
 # The product comparison map, lifts and the braiding
@@ -42,3 +43,39 @@ lemma map_braiding_hom_comp_prodComparison (A B : C) :
   ext <;> simp [← Functor.map_comp]
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.CartesianMonoidalCategory
+
+open MonoidalCategory Limits
+
+variable {C : Type*} [Category* C] [CartesianMonoidalCategory C] {G X Y Z : C}
+
+/-- Whiskering on the left pulls a morphism back along the second projection. -/
+lemma isPullback_whiskerLeft_snd (G : C) (z : Z ⟶ X) :
+    IsPullback (G ◁ z) (snd G Z) (snd G X) z := by
+  refine IsPullback.mk' (whiskerLeft_snd _ _) ?_ ?_
+  · intro T f g h h'
+    refine hom_ext f g ?_ h'
+    simpa using congrArg (· ≫ fst G X) h
+  · intro T f g h
+    refine ⟨lift (f ≫ fst _ _) g, ?_, by simp⟩
+    apply hom_ext <;> simp [h]
+
+/-- Whiskering on the right pulls a morphism back along the first projection. -/
+lemma isPullback_whiskerRight_fst (z : Z ⟶ X) (G : C) :
+    IsPullback (z ▷ G) (fst Z G) (fst X G) z := by
+  refine IsPullback.mk' (whiskerRight_fst _ _) ?_ ?_
+  · intro T f g h h'
+    refine hom_ext f g h' ?_
+    simpa using congrArg (· ≫ snd X G) h
+  · intro T f g h
+    refine ⟨lift g (f ≫ snd _ _), ?_, by simp⟩
+    apply hom_ext <;> simp [h]
+
+/-- If the second projection and a translation form the kernel pair of `p`, translating
+a lift `z` identifies the pullback of `p` along `z ≫ p` with `G ⊗ Z`. -/
+lemma isPullback_translate (p : X ⟶ Y) (a : G ⊗ X ⟶ X) (h : IsKernelPair p (snd G X) a)
+    (z : Z ⟶ X) : IsPullback (G ◁ z ≫ a) (snd G Z) p (z ≫ p) :=
+  (isPullback_whiskerLeft_snd G z).paste_horiz h.flip
+
+end CategoryTheory.CartesianMonoidalCategory
