@@ -54,12 +54,6 @@ namespace ValuationSubring
 
 variable {K : Type*} [Field K]
 
-/-- Every unit of the value group of `R` is the valuation `|x|` of some nonzero `x`. -/
-theorem exists_mk0_valuation_eq {R : ValuationSubring K} (γ : R.ValueGroupˣ) :
-    ∃ x : K, ∃ hx : x ≠ 0, Units.mk0 (R.valuation x) (by simpa using hx) = γ := by
-  obtain ⟨x, hx⟩ := R.valuation_surjective γ
-  exact ⟨x, (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero), Units.ext hx⟩
-
 section MapOfLE
 
 variable (R S : ValuationSubring K) (h : R ≤ S)
