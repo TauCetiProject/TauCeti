@@ -208,7 +208,7 @@ theorem alongMap_apply_of_mem_baseSet
     exact Finset.sum_congr rfl fun i _ ↦ by
       dsimp only [c, X]
       rw [(b.coord i).toContinuousLinearMap.mvfderiv_comp_apply hg v, map_smul,
-        symmL_basis_eq_localFrame b ha]
+        symmL_basis_eq_localFrame b]
       simp only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, e]
   let hcov := cov.isCovariantDerivativeOn (s := e.baseSet)
   have hΓ : e.symmL ℝ (f x) (christoffelMap b hcov (f x) (g x) u) =
