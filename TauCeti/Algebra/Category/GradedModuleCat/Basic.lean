@@ -11,6 +11,7 @@ public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Module.GradedModule.Shift
 import Mathlib.Order.Int.LeastGreatest
+public import TauCeti.RingTheory.GradedAlgebra.Trivial
 
 /-!
 # The category of graded modules
@@ -32,6 +33,8 @@ graded algebras are formed in this category with this shift.
 ## Main definitions
 
 * `TauCeti.GradedModuleCat 𝒜`: the category of graded `𝒜`-modules.
+* `TauCeti.GradedModuleCat.ofInternalGrading`: an internally graded module over the trivially
+  graded coefficient ring.
 * `TauCeti.GradedModuleCat.ofHom`: the morphism given by an `A`-linear map of degree zero.
 * `TauCeti.GradedModuleCat.isoMk`: the isomorphism given by an `A`-linear equivalence which
   preserves and reflects degrees.
@@ -81,6 +84,12 @@ variable {𝒜}
 
 instance : CoeSort (GradedModuleCat.{v} 𝒜) (Type v) :=
   ⟨GradedModuleCat.carrier⟩
+
+/-- A module with an integer grading, as a graded module over the trivially graded
+coefficient ring. -/
+abbrev ofInternalGrading {Q : Type v} [AddCommGroup Q] [Module k Q]
+    (H : InternalGrading k Q ℤ) : GradedModuleCat.{v} (trivialGrading k k) :=
+  { carrier := Q, grading := H }
 
 /-- When the coefficient algebra is the base ring itself, its action on a graded
 module agrees with the carried base-ring action. -/
@@ -166,6 +175,14 @@ theorem hom_ext {f g : M ⟶ N} (h : f.hom = g.hom) : f = g := by
 
 theorem hom_injective : Function.Injective (fun f : M ⟶ N ↦ f.hom) :=
   fun _ _ ↦ hom_ext
+
+/-- An idempotent endomorphism in a full subcategory of graded modules has an idempotent
+underlying linear map, since composition of graded maps is composition of linear maps. -/
+theorem isIdempotentElem_hom_hom {Q : ObjectProperty (GradedModuleCat.{v} 𝒜)}
+    {X : Q.FullSubcategory} {φ : X ⟶ X} (hφ : φ ≫ φ = φ) : IsIdempotentElem φ.hom.hom := by
+  rw [IsIdempotentElem, Module.End.mul_eq_comp]
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, hom_comp] using
+    congrArg (fun ψ => ψ.hom.hom) hφ
 
 /-- A morphism of graded modules sends elements of degree `p` to elements of degree `p`. -/
 theorem map_mem (f : M ⟶ N) {p : ℤ} {x : M} (hx : x ∈ M.grading.piece p) :
