@@ -144,8 +144,8 @@ The type-`G₂` Killing-simplicity of `Der 𝕆` is in `TauCeti/Algebra/Octonion
 identification with `LieAlgebra.g₂` in `TauCeti/Algebra/Octonion/G2.lean`.
 
 * T. A. Springer and F. D. Veldkamp, *Octonions, Jordan Algebras and Exceptional Groups*, §2.
-* R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, where the skewness of a
-  derivation of a composition algebra for its norm form is Lemma 3.4.
+* R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, §8, pp. 79–80
+  (derivations of a composition algebra are skew for its norm form; Lemma 3.4).
 -/
 
 public section
