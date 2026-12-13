@@ -27,7 +27,11 @@ The words of a level are listed in increasing order of the points `x`, and
 of the sequence and comparing consecutive images. The words of a level thus lie in the
 corresponding member of the stabilizer chain and move `p` to distinct points, and
 `Subgroup.prod_length_le_natCard_of_transversalCheck` bounds the order below by the product of
-their numbers.
+their numbers. The first level has `3510` words, which send the point `0` to every point; this is
+the transitivity of the model, by `Subgroup.isPretransitive_of_transversalCheck`. The second level
+has `693` words, which fix the point `0` and send the point `1` to the points `1`, …, `693`, so
+these points lie in one orbit of the stabilizer of the point `0`
+(`TauCeti.Sporadic.Fi22.mem_orbit_stabilizer_zero_one`).
 
 The words were found by a computer search in the Cayley graph of the model. They are private
 computation data: only the kernel-checked evaluations of the words at the seven points enter the
@@ -43,6 +47,9 @@ of an infinite group is `0`.
 
 ## Main declarations
 
+* `TauCeti.Sporadic.Fi22.instIsPretransitive`: the model is transitive on its `3510` points.
+* `TauCeti.Sporadic.Fi22.mem_orbit_stabilizer_zero_one`: the points `1`, …, `693` lie in the orbit
+  of the point `1` under the stabilizer of the point `0`.
 * `TauCeti.Sporadic.le_natCard_Fi22`: the model has at least `64561751654400` elements.
 * `TauCeti.Sporadic.le_natCard_group_Fi22`: the presented group, when finite, has at least
   `64561751654400` elements.
@@ -65,6 +72,8 @@ that file; the generators, the points and the words are those of the model of `F
 -/
 
 public section
+
+open MulAction
 
 namespace TauCeti.Sporadic
 
@@ -101,6 +110,9 @@ private theorem word_mem (w : ℕ) : word w ∈ Fi22 :=
 continued by `0`. -/
 private def basePoint (i : ℕ) : Fin 3510 :=
   Fin.ofNat 3510 ([0, 1, 2, 4, 10, 46, 694].getD i 0)
+
+private theorem basePoint_zero : basePoint 0 = 0 :=
+  rfl
 
 /-- The words of the first level for the points `0, …, 1169`: field `x` of width `27`, that is
 nine octal digits, encodes a word sending the point `0` to the point `x`. As for the tables of the
@@ -819,6 +831,38 @@ private theorem sortedTransversalCheck_eq_true :
 private theorem prod_length_transversal :
     ∏ i ∈ Finset.range 7, (transversal i).length = 64561751654400 := by
   decide +kernel
+
+/-! ### Transitivity and the second basic orbit -/
+
+/-- The permutation model of the Fischer group `Fi₂₂` is transitive on its `3510` points. -/
+instance instIsPretransitive : IsPretransitive Fi22 (Fin 3510) :=
+  Subgroup.isPretransitive_of_transversalCheck (by decide)
+    (List.forall_mem_map.2 fun w _ ↦ word_mem w)
+    (transversalCheck_eq_true_of_sortedTransversalCheck sortedTransversalCheck_eq_true)
+    (by simp [transversal, levelWords])
+
+/-- The finite check: the elements of the second level send the point `1` to the points `1`, …,
+`693`, in this order. -/
+private theorem map_transversal_one_apply_one :
+    (transversal 1).map (fun r ↦ (r 1).val) = List.range' 1 693 := by
+  decide +kernel
+
+/-- Each of the points `1`, …, `693` lies in the orbit of the point `1` under the stabilizer of
+the point `0` in the permutation model of the Fischer group `Fi₂₂`. -/
+theorem mem_orbit_stabilizer_zero_one {x : Fin 3510} (hx : x ≠ 0) (h : x ≤ 693) :
+    x ∈ orbit (stabilizer Fi22 (0 : Fin 3510)) 1 := by
+  have hmem : x.val ∈ (transversal 1).map fun r ↦ (r 1).val := by
+    rw [map_transversal_one_apply_one, List.mem_range'_1]
+    have := Fin.val_ne_zero_iff.2 hx
+    omega
+  obtain ⟨r, hr, hrx⟩ := List.mem_map.1 hmem
+  have hfix := (sortedTransversalCheck_eq_true_iff.1 sortedTransversalCheck_eq_true 1
+    (by decide)).2.1 r hr 0 Nat.zero_lt_one
+  obtain ⟨w, -, rfl⟩ := List.mem_map.1 hr
+  refine mem_orbit_iff.mpr
+    ⟨⟨⟨word w, word_mem w⟩, mem_stabilizer_iff.mpr ?_⟩, Fin.ext ?_⟩
+  · simpa only [Subgroup.mk_smul, basePoint_zero] using hfix
+  · simpa only [Subgroup.mk_smul, Equiv.Perm.smul_def] using hrx
 
 end Fi22
 
