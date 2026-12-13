@@ -203,13 +203,12 @@ theorem dataWeilRep_realIntegrated (g : adelicUnitaryGroup E s)
         (Fock.weilRep _ (fockBlockUnitary Φ s (adelicUnitaryGroup.infinitePart E s g)) v)
         (W.dataWeilRep s h₄ h₇
           (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)) f) := by
-  set S := W.adelicOrthogonalSum s
   -- The real insertion of `v` into a pure tensor `a ⊗ b` is `a 0 • v ⊗ b`.
   have h_ins (u a : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s))
       (b : ReproducingModel (W.finiteDatum ι) (finiteVectorMeasure (𝓞 E) E ι)
         (W.finiteVacuum ι)) :
-      W.realIntegrated s u (S.tmul (W.vacuumMeasure ι) a b) =
-        a 0 • S.tmul (W.vacuumMeasure ι) u b := by
+      W.realIntegrated s u ((W.adelicOrthogonalSum s).tmul (W.vacuumMeasure ι) a b) =
+        a 0 • (W.adelicOrthogonalSum s).tmul (W.vacuumMeasure ι) u b := by
     rw [realIntegrated_eq_tmul, finiteRestriction_tmul, map_smul]
   -- Both sides are bounded in `f`; compare them on translates of the vacuum, which are pure
   -- tensors of translates of the two vacua.
@@ -219,12 +218,12 @@ theorem dataWeilRep_realIntegrated (g : adelicUnitaryGroup E s)
         W.dataWeilRep s h₄ h₇
           (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)) from
     DFunLike.congr_fun h_comp f
-  refine hom_ext (S.equiv.surjective.forall.mpr fun ⟨a, b⟩ ↦ ?_)
-  rw [S.heisenbergRep_equiv_vacuum (μ₁ := Fock.measure _) (μ₂ := finiteVectorMeasure (𝓞 E) E ι),
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h_ins, map_smul,
-    W.dataWeilRep_tmul, W.dataWeilRep_tmul, adelicUnitaryGroup.infinitePart_ofFinite,
-    adelicUnitaryGroup.finitePart_ofFinite, map_one, map_one, ContinuousLinearMap.one_def,
-    ContinuousLinearMap.id_apply, h_ins]
+  refine hom_ext ((W.adelicOrthogonalSum s).equiv.surjective.forall.mpr fun ⟨a, b⟩ ↦ ?_)
+  rw [(W.adelicOrthogonalSum s).heisenbergRep_equiv_vacuum (μ₁ := Fock.measure _)
+    (μ₂ := finiteVectorMeasure (𝓞 E) E ι)]
+  simp only [ContinuousLinearMap.comp_apply, h_ins, map_smul, dataWeilRep_tmul,
+    adelicUnitaryGroup.infinitePart_ofFinite, adelicUnitaryGroup.finitePart_ofFinite, map_one,
+    one_apply_eq_self]
 
 /-- **The tensor factorisation of `ω_V` on external products**: for Fock vectors `v_w` at the
 infinite places, `ω_V(g)((⊗_w v_w) ⊗ f) = (⊗_w ω(Φ_w g_w) v_w) ⊗ ω_V(g_f) f`, where `⊗_w` is the

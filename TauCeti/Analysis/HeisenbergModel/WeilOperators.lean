@@ -365,10 +365,8 @@ theorem hom_ext_weilRep {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [
       L' (weilRep e Δ hc g (heisenbergRep y vacuum))) :
     L = L' := by
   have h_comp : L ∘L weilRep e Δ hc g = L' ∘L weilRep e Δ hc g := hom_ext h
-  have h_inv : weilRep e Δ hc g ∘L weilRep e Δ hc g⁻¹ = 1 := by
-    rw [← ContinuousLinearMap.mul_def, ← map_mul, mul_inv_cancel, map_one]
-  rw [← L.comp_id, ← L'.comp_id, ← ContinuousLinearMap.one_def, ← h_inv,
-    ← ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc, h_comp]
+  ext x
+  simpa [← mul_apply_eq_comp, ← map_mul] using congr($h_comp (weilRep e Δ hc g⁻¹ x))
 
 end WeilRep
 
