@@ -91,12 +91,9 @@ theorem Compatible.esymm_relEigenvalueFunction_pos_iff
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · simp
   -- Evaluate on a tangent basis positively oriented for the complex orientation.
-  have : Nonempty (Fin (2 * finrank ℂ E)) := ⟨⟨0, by omega⟩⟩
-  let b := ((complexManifoldOrientation E X).orientationAt x).someBasis
-    ((Fintype.card_fin _).trans (finrank_real_of_complex E).symm)
-  have hb : 0 < (κ.val x).wedgePow (finrank ℂ E) b := by
-    simpa only [SmoothForm.wedgePow_apply] using
-      hκ.wedgePow_apply_pos b (Orientation.someBasis_orientation _ _)
+  have : NeZero (finrank ℂ E) := ⟨by omega⟩
+  obtain ⟨b, -, hb⟩ := hκ.tames.exists_basis_wedgePow_apply_pos x
+  rw [SmoothForm.wedgePow_apply] at hb
   have hpos := h b hb
   rw [hκ.pairedWedge_wedgePow_add_ddbarForm_eq_esymm_mul hχ hφ (Nat.add_sub_cancel' hj)] at hpos
   exact (mul_pos_iff_of_pos_left hC).1 ((mul_pos_iff_of_pos_right hb).1 hpos)
