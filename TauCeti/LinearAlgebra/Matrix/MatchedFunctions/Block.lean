@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.NumberTheory.MulChar.Lemmas
 
 /-!
 # Block functions are matched
@@ -60,6 +62,11 @@ theorem blockRowDatum_map (x : Matrix a (b ⊕ a) O) :
       χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) :=
   (Matrix.map_injective O.subtype_injective).extend_apply _ _ x
 
+/-- The row block function vanishes off integral matrices. -/
+theorem blockRowDatum_eq_zero (x : Matrix a (b ⊕ a) A)
+    (hx : ¬∃ x' : Matrix a (b ⊕ a) O, x'.map Subtype.val = x) : O.blockRowDatum χ f x = 0 :=
+  Function.extend_apply' _ _ x hx
+
 end Row
 
 section Col
@@ -79,6 +86,11 @@ theorem blockColDatum_map (y : Matrix (b ⊕ a) b O) :
       χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹)) :=
   (Matrix.map_injective O.subtype_injective).extend_apply _ _ y
 
+/-- The column block function vanishes off integral matrices. -/
+theorem blockColDatum_eq_zero (y : Matrix (b ⊕ a) b A)
+    (hy : ¬∃ y' : Matrix (b ⊕ a) b O, y'.map Subtype.val = y) : O.blockColDatum χ f y = 0 :=
+  Function.extend_apply' _ _ y hy
+
 end Col
 
 variable [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
@@ -89,12 +101,8 @@ private theorem blockRowDatum_toRows₂_inv (g : GL (b ⊕ a) O) :
         f ((g⁻¹.val.toRows₂.toCols₂)⁻¹ * g⁻¹.val.toRows₂.toCols₁) =
       χ g.val.det * (χ⁻¹ (g.val.toCols₁.toRows₁).det *
         f (-(g.val.toCols₁.toRows₂ * (g.val.toCols₁.toRows₁)⁻¹))) := by
-  -- Jacobi's identity for the rows `[1 | 0]` gives `det y₁ = det x₂ * det g`.
-  have h_det : (g.val.toCols₁.toRows₁).det = (g⁻¹.val.toRows₂.toCols₂).det * g.val.det := by
-    have h := det_fromRows_toRows₂_inv_mul_det (fromCols (1 : Matrix b b O) 0) g
-    rwa [← fromCols_toCols g⁻¹.val.toRows₂, fromRows_fromCols_eq_fromBlocks,
-      det_fromBlocks_zero₁₂, det_one, one_mul, ← fromRows_toRows g.val.toCols₁,
-      fromCols_mul_fromRows, Matrix.one_mul, Matrix.zero_mul, add_zero, eq_comm] at h
+  -- Jacobi's identity for complementary minors gives `det y₁ = det x₂ * det g`.
+  have h_det := GeneralLinearGroup.det_toCols₁_toRows₁ g
   have h_ker : g⁻¹.val.toRows₂.toCols₁ * g.val.toCols₁.toRows₁ +
       g⁻¹.val.toRows₂.toCols₂ * g.val.toCols₁.toRows₂ = 0 := by
     rw [← fromCols_mul_fromRows, fromCols_toCols, fromRows_toRows]
@@ -125,7 +133,7 @@ the column block function `χ⁻¹ (det y₁) * f (-(y₂ * y₁⁻¹))` of any 
 theorem areMatrixPartners_blockData :
     O.AreMatrixPartners χ (O.blockRowDatum χ f) (O.blockColDatum χ f) := by
   refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, fun g ↦ ?_⟩
-  · obtain ⟨x, rfl⟩ := not_not.mp (mt (Function.extend_apply' _ _ x) hx)
+  · obtain ⟨x, rfl⟩ := not_not.mp (mt (O.blockRowDatum_eq_zero χ f x) hx)
     rw [blockRowDatum_map] at hx
     have hu : IsUnit (fromBlocks 1 0 x.toCols₁ x.toCols₂).det := by
       rw [det_fromBlocks_zero₁₂, det_one, one_mul]
@@ -133,7 +141,7 @@ theorem areMatrixPartners_blockData :
     refine ⟨(GeneralLinearGroup.mk'' _ hu)⁻¹, congrArg (Matrix.map · Subtype.val) ?_⟩
     rw [inv_inv, GeneralLinearGroup.val_mk'', ← fromRows_fromCols_eq_fromBlocks,
       toRows₂_fromRows, fromCols_toCols]
-  · obtain ⟨y, rfl⟩ := not_not.mp (mt (Function.extend_apply' _ _ y) hy)
+  · obtain ⟨y, rfl⟩ := not_not.mp (mt (O.blockColDatum_eq_zero χ f y) hy)
     rw [blockColDatum_map] at hy
     have hu : IsUnit (fromBlocks y.toRows₁ 0 y.toRows₂ 1).det := by
       rw [det_fromBlocks_zero₁₂, det_one, mul_one]
@@ -143,21 +151,6 @@ theorem areMatrixPartners_blockData :
       fromRows_toRows]
   · rw [blockRowDatum_map, blockColDatum_map]
     exact blockRowDatum_toRows₂_inv O χ f g
-
-/-- Over `⊤`, the factor `χ⁻¹ (det M) * g M⁻¹` is the same whether it is computed in `⊤` or
-in `A`. -/
-private theorem inv_domRestrict_top_det_mul {n : Type*} [Fintype n] [DecidableEq n]
-    (χ : MulChar A C) (M : Matrix n n (⊤ : Subring A)) (g : Matrix n n A → C) :
-    (χ.domRestrict ⊤)⁻¹ M.det * g (M⁻¹.map Subtype.val) =
-      χ⁻¹ (M.map Subtype.val).det * g (M.map Subtype.val)⁻¹ := by
-  have hdet : (M.map Subtype.val).det = (M.det : A) := ((⊤ : Subring A).subtype.map_det M).symm
-  rw [MulChar.inv_apply_eq_inv, MulChar.inv_apply_eq_inv, MulChar.domRestrict_apply, hdet]
-  by_cases h : IsUnit M.det
-  · rw [ite_eq_left h, inv_eq_left_inv (B := M⁻¹.map Subtype.val)]
-    rw [← Subring.coe_subtype ⊤, ← Matrix.map_mul, nonsing_inv_mul _ h]
-    exact Matrix.map_one _ rfl rfl
-  · have h' : ¬IsUnit (M.det : A) := fun h' ↦ h ((isUnit_map_iff Subring.topEquiv _).mp h')
-    rw [ite_eq_right h, χ.map_nonunit h', Ring.inverse_zero, zero_mul, zero_mul]
 
 /-- **Block functions over the ring itself are matched.** For `χ` and `f` over `A`, the row block
 function `χ⁻¹ (det x₂) * f (x₂⁻¹ * x₁)` and the column block function
@@ -170,10 +163,17 @@ theorem areMatrixPartners_top_blockData (χ : MulChar A C) (f : Matrix a b A →
     using 1 <;> funext x <;>
     obtain ⟨x, rfl⟩ : ∃ x' : Matrix _ _ (⊤ : Subring A), x'.map Subtype.val = x :=
       ⟨x.map (⟨·, trivial⟩), rfl⟩
-  · rw [blockRowDatum_map, Function.comp_apply, ← Subring.coe_subtype ⊤, Matrix.map_mul]
-    exact (inv_domRestrict_top_det_mul χ _ (fun M ↦ f (M * _))).symm
-  · rw [blockColDatum_map, Function.comp_apply, ← Subring.coe_subtype ⊤,
-      Matrix.map_neg _ (map_neg _), Matrix.map_mul]
-    exact (inv_domRestrict_top_det_mul χ _ (fun M ↦ f (-(_ * M)))).symm
+  · have hinv : x.toCols₂⁻¹.map (⊤ : Subring A).subtype =
+        (x.toCols₂.map (⊤ : Subring A).subtype)⁻¹ := map_nonsing_inv Subring.topEquiv _
+    rw [blockRowDatum_map, Function.comp_apply, MulChar.domRestrict_inv,
+      MulChar.domRestrict_top_apply, ← Subring.coe_subtype ⊤, Matrix.map_mul, hinv,
+      RingHom.map_det, RingHom.mapMatrix_apply]
+    rfl
+  · have hinv : x.toRows₁⁻¹.map (⊤ : Subring A).subtype =
+        (x.toRows₁.map (⊤ : Subring A).subtype)⁻¹ := map_nonsing_inv Subring.topEquiv _
+    rw [blockColDatum_map, Function.comp_apply, MulChar.domRestrict_inv,
+      MulChar.domRestrict_top_apply, ← Subring.coe_subtype ⊤, Matrix.map_neg _ (map_neg _),
+      Matrix.map_mul, hinv, RingHom.map_det, RingHom.mapMatrix_apply]
+    rfl
 
 end Subring
