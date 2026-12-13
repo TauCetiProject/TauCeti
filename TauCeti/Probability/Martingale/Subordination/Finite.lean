@@ -1,0 +1,230 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.Burkholder.Integrability
+public import TauCeti.Probability.Martingale.Difference.Hilbert
+public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.Probability.Martingale.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
+
+/-!
+# Differential subordination of Hilbert-valued martingales
+
+Domination of the initial norm and of every jump norm through a finite horizon implies
+the terminal Lᵖ comparison with coefficient `max p (Real.conjExponent p) - 1`.
+The two martingales may take values in different Hilbert spaces, and their ranges need
+not be finite. Only the terminal value of the dominating martingale must belong to Lᵖ.
+The measure trimmed to the initial conditioning level must be sigma-finite. The version
+for martingales on a cover also allows levels outside L¹ on infinite measure spaces.
+
+The expected radial Burkholder function decreases at each step. Its affine supporting
+vectors are localized on increasing past-measurable sets where they are bounded;
+martingale cancellation then applies, and integrability of the radial function allows
+passage to the whole space. No integrability assumption on the supporting vectors is needed.
+The pointwise input is `TauCeti.burkholderU_add_le`; the bounded pairings cancel by
+`MeasureTheory.Martingale.integrable_inner_increment_and_integral_eq_zero`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  §4.5, pp. 344–353.
+* D. L. Burkholder, *Sharp inequalities for martingales and stochastic integrals*,
+  Astérisque 157–158 (1988), pp. 75–94.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Filter
+open scoped ENNReal NNReal RealInnerProductSpace Topology
+
+namespace MeasureTheory.Martingale
+
+open TauCeti
+
+variable {Ω H K : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
+
+section Increment
+
+variable {ι : Type*} [Preorder ι] {F : Filtration ι m} {f : ι → Ω → H} {g : ι → Ω → K}
+
+private theorem setIntegral_burkholderU_le_of_bounded_support
+    (hf : Martingale f F μ) (hg : Martingale g F μ) {p : ℝ} (hp : 1 < p)
+    {i j : ι} (hij : i ≤ j) [SigmaFinite (μ.trim (F.le i))]
+    (hUi : Integrable (fun ω ↦ burkholderU p ‖f i ω‖ ‖g i ω‖) μ)
+    (hUj : Integrable (fun ω ↦ burkholderU p ‖f j ω‖ ‖g j ω‖) μ)
+    (hsub : ∀ᵐ ω ∂μ, ‖g j ω - g i ω‖ ≤ ‖f j ω - f i ω‖)
+    {s : Set Ω} (hs : MeasurableSet[F i] s) {B : ℝ} (hB : 0 ≤ B)
+    (hsB : ∀ ω ∈ s, ‖burkholderSlope p (f i ω) (g i ω)‖ ≤ B) :
+    ∫ ω in s, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ ≤
+      ∫ ω in s, burkholderU p ‖f i ω‖ ‖g i ω‖ ∂μ := by
+  let S := s.indicator (fun ω ↦ burkholderSlope p (f i ω) (g i ω))
+  have hSm : StronglyMeasurable[F i] S :=
+    ((hf.stronglyAdapted i).burkholderSlope (hg.stronglyAdapted i) p).indicator hs
+  have hStop : MemLp S ∞ μ := memLp_top_of_bound
+    (hSm.mono (F.le i)).aestronglyMeasurable B (.of_forall fun ω ↦ by
+      by_cases hω : ω ∈ s
+      · simpa only [S, indicator_of_mem hω] using hsB ω hω
+      · simp [S, hω, hB])
+  obtain ⟨hleft, hzF⟩ := hf.integrable_inner_increment_and_integral_eq_zero hij
+    hSm.fst.aestronglyMeasurable hStop.fst
+  obtain ⟨hright, hzG⟩ := hg.integrable_inner_increment_and_integral_eq_zero hij
+    hSm.snd.aestronglyMeasurable hStop.snd
+  have hle := integral_mono_ae (hUj.indicator (F.le i s hs))
+    (((hUi.indicator (F.le i s hs)).add hleft).add hright) (hsub.mono fun ω hω ↦ by
+      by_cases hωs : ω ∈ s
+      · simpa only [indicator_of_mem hωs, S, Pi.add_apply, add_sub_cancel] using
+          burkholderU_add_le hp (f i ω) (f j ω - f i ω) (g i ω) (g j ω - g i ω) hω
+      · simp [S, hωs])
+  rw [integral_add' ((hUi.indicator (F.le i s hs)).add hleft) hright,
+    integral_add' (hUi.indicator (F.le i s hs)) hleft, hzF, hzG, add_zero,
+    add_zero, integral_indicator (F.le i s hs), integral_indicator (F.le i s hs)] at hle
+  exact hle
+
+/-- The expected radial Burkholder function decreases across any subordinate Hilbert
+martingale increment whose later values belong to Lᵖ. The time index may be any preorder.
+Localization of the supporting vectors removes boundedness and finite-range requirements. -/
+theorem integral_burkholderU_le_of_differential_subordination
+    (hf : Martingale f F μ) (hg : Martingale g F μ) {p : ℝ} (hp : 1 < p)
+    {i j : ι} (hij : i ≤ j) [SigmaFinite (μ.trim (F.le i))]
+    (hfj : MemLp (f j) (.ofReal p) μ) (hgj : MemLp (g j) (.ofReal p) μ)
+    (hsub : ∀ᵐ ω ∂μ, ‖g j ω - g i ω‖ ≤ ‖f j ω - f i ω‖) :
+    ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ ≤
+      ∫ ω, burkholderU p ‖f i ω‖ ‖g i ω‖ ∂μ := by
+  let s (n : ℕ) := {ω | ‖burkholderSlope p (f i ω) (g i ω)‖ ≤ (n : ℝ)}
+  have hs (n : ℕ) : MeasurableSet[F i] (s n) :=
+    measurableSet_le ((hf.stronglyAdapted i).burkholderSlope
+      (hg.stronglyAdapted i) p).norm.measurable measurable_const
+  have hsmono : Monotone s := by
+    intro n k hnk ω hω
+    simp only [s, mem_ofPred_eq] at hω ⊢
+    exact le_trans hω (Nat.cast_le.mpr hnk)
+  have hsall : ⋃ n, s n = univ := by
+    apply eq_univ_of_forall
+    intro ω
+    obtain ⟨n, hn⟩ := exists_nat_gt ‖burkholderSlope p (f i ω) (g i ω)‖
+    exact mem_iUnion.mpr ⟨n, hn.le⟩
+  have hUi := (hf.memLp_of_le hij (ENNReal.one_le_ofReal.mpr hp.le) hfj).integrable_burkholderU
+    hp.le (hg.memLp_of_le hij (ENNReal.one_le_ofReal.mpr hp.le) hgj)
+  have hUj := hfj.integrable_burkholderU hp.le hgj
+  have hlim (u : Ω → ℝ) (hu : Integrable u μ) :
+      Tendsto (fun n ↦ ∫ ω in s n, u ω ∂μ) atTop (𝓝 (∫ ω, u ω ∂μ)) := by
+    simpa only [hsall, Measure.restrict_univ] using
+      tendsto_setIntegral_of_monotone (fun n ↦ F.le i _ (hs n)) hsmono hu.integrableOn
+  exact le_of_tendsto_of_tendsto (hlim _ hUj) (hlim _ hUi) (.of_forall fun n ↦
+    hf.setIntegral_burkholderU_le_of_bounded_support hg hp hij hUi hUj hsub (hs n)
+      (Nat.cast_nonneg n) (fun _ hω ↦ hω))
+
+end Increment
+
+variable {F : Filtration ℕ m} {f : ℕ → Ω → H} {g : ℕ → Ω → K}
+
+/-- For Hilbert-valued martingales, initial norm domination and subordinate jumps give
+the terminal Lᵖ estimate with coefficient `max p (Real.conjExponent p) - 1` for p > 1.
+Only the dominating terminal value is required to lie in Lᵖ. The initial conditioning
+measure is sigma-finite; the ambient measure may be infinite. -/
+theorem eLpNorm_le_of_differential_subordination
+    (hf : Martingale f F μ) (hg : Martingale g F μ)
+    [SigmaFinite (μ.trim (F.le 0))] {p : ℝ} (hp : 1 < p) {n : ℕ}
+    (hL : MemLp (f n) (.ofReal p) μ)
+    (h₀ : ∀ᵐ ω ∂μ, ‖g 0 ω‖ ≤ ‖f 0 ω‖)
+    (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
+    eLpNorm (g n) (.ofReal p) μ ≤
+      .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
+  let : SigmaFiniteFiltration μ F := ⟨fun j ↦
+    sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
+  have hfm (j : ℕ) (hj : j ≤ n) : MemLp (f j) (.ofReal p) μ :=
+    hf.martingaleOnCover.memLp_of_le hj (ENNReal.one_le_ofReal.mpr hp.le) hL
+  have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le (hg.integrable 0).aestronglyMeasurable h₀
+  have hgm (j : ℕ) (hj : j ≤ n) : MemLp (g j) (.ofReal p) μ :=
+    hf.martingaleOnCover.memLp_of_dominated_succ hg.martingaleOnCover (Nat.zero_le j)
+      (ENNReal.one_le_ofReal.mpr hp.le) (hfm j hj) hgm₀
+      (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))
+  have hanti : AntitoneOn (fun j ↦ ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ) (Iic n) :=
+    antitoneOn_of_succ_le ordConnected_Iic fun j _ _ hj ↦ by
+      have hjn : j + 1 ≤ n := hj
+      exact hf.integral_burkholderU_le_of_differential_subordination hg hp j.le_succ
+        (hfm (j + 1) hjn) (hgm (j + 1) hjn)
+        (hsub j (by omega))
+  have hnonpos := (hanti (by simp) (by simp) (Nat.zero_le n)).trans
+    (integral_nonpos_of_ae (h₀.mono fun ω hω ↦
+      burkholderU_nonpos hp (norm_nonneg _) (norm_nonneg _) hω))
+  let C : ℝ≥0 := .mk (max p (Real.conjExponent p) - 1)
+    (sub_nonneg.mpr (le_max_of_le_left hp.le))
+  have hnorm := hL.eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos
+    (hg.integrable n).aestronglyMeasurable ENNReal.ofReal_ne_top (C := C)
+    (hL.integrable_burkholderU hp.le (hgm n le_rfl))
+    (.of_forall fun ω ↦ by
+      simpa only [ENNReal.toReal_ofReal (by linarith : 0 ≤ p), C, NNReal.coe_mk] using
+        rpow_sub_mul_rpow_le_burkholderU hp (norm_nonneg (f n ω)) (norm_nonneg (g n ω)))
+    hnonpos
+  simpa only [ENNReal.coe_nnreal_eq, C, NNReal.coe_mk] using hnorm
+
+end MeasureTheory.Martingale
+
+namespace TauCeti.MartingaleOnCover
+
+variable {Ω H K : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
+  {F : Filtration ℕ m} {f : ℕ → Ω → H} {g : ℕ → Ω → K}
+
+/-- Differential subordination for Hilbert-valued martingales on a cover, including
+infinite measures and Lᵖ levels outside L¹. Domination of the initial norm and of the
+jump norms through `n` gives the coefficient `max p (Real.conjExponent p) - 1`. -/
+theorem eLpNorm_le_of_differential_subordination
+    (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
+    [SigmaFinite (μ.trim (F.le 0))] {p : ℝ} (hp : 1 < p) {n : ℕ}
+    (hL : MemLp (f n) (.ofReal p) μ)
+    (h₀ : ∀ᵐ ω ∂μ, ‖g 0 ω‖ ≤ ‖f 0 ω‖)
+    (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
+    eLpNorm (g n) (.ofReal p) μ ≤
+      .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
+  let : SigmaFiniteFiltration μ F := ⟨fun j ↦
+    sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
+  have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
+  have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp₁ hL
+  have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le
+    ((hg.stronglyAdapted 0).mono (F.le 0)).aestronglyMeasurable h₀
+  have hgm (j : ℕ) (hj : j ≤ n) : MemLp (g j) (.ofReal p) μ :=
+    hf.memLp_of_dominated_succ hg (Nat.zero_le j) hp₁ (hfm j hj) hgm₀
+      (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))
+  let A := spanningSets (μ.trim (F.le 0))
+  have hA (k : ℕ) : MeasurableSet[F 0] (A k) := measurableSet_spanningSets _ k
+  apply eLpNorm_le_of_forall_eLpNorm_indicator_le
+    ((hg.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable (fun k ↦ F.le 0 _ (hA k))
+  · intro k
+    have : IsFiniteMeasure (μ.restrict (A k)) :=
+      ⟨by simpa using measure_spanningSets_trim_lt_top (F.le 0) μ k⟩
+    let t (j : ℕ) := min j n
+    have ht : Monotone t := monotone_id.min monotone_const
+    have hAm (j : ℕ) : MeasurableSet[(F.comp ht) j] (A k) := by
+      rw [Filtration.comp_apply]
+      exact F.mono (Nat.zero_le (t j)) _ (hA k)
+    have hfr := (hf.comp ht).restrict hAm
+    have hgr := (hg.comp ht).restrict hAm
+    have hford := (martingaleOnCover_iff (fun j ↦
+      ((hfm (t j) (min_le_right j n)).restrict (A k)).integrable hp₁)).mp hfr
+    have hgord := (martingaleOnCover_iff (fun j ↦
+      ((hgm (t j) (min_le_right j n)).restrict (A k)).integrable hp₁)).mp hgr
+    have htest := hford.eLpNorm_le_of_differential_subordination hgord hp (n := n)
+      (by simpa only [t, Nat.min_self] using hL.restrict (A k))
+      (by simpa only [t, zero_min] using ae_restrict_of_ae h₀)
+      (fun j hj ↦ by simpa only [t, Nat.min_eq_left (by omega : j + 1 ≤ n),
+        Nat.min_eq_left (by omega : j ≤ n)] using ae_restrict_of_ae (hsub j hj))
+    rw [eLpNorm_indicator_eq_eLpNorm_restrict (F.le 0 _ (hA k)).nullMeasurableSet]
+    simp only [t, Nat.min_self] at htest
+    exact htest.trans (mul_le_mul' le_rfl
+      (eLpNorm_mono_measure (f n) Measure.restrict_le_self))
+  · exact .of_forall fun ω _ ↦ eventually_mem_spanningSets (μ.trim (F.le 0)) ω
+
+end TauCeti.MartingaleOnCover
