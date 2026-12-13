@@ -26,8 +26,9 @@ The `Lᵖ` argument factors through the family-agnostic `memLp_eval_of_forall_in
 (`TauCeti.MeasureTheory.Function.PolynomialMemLp`), which holds for any reference measure on `ℝ`
 all of whose polynomial moments are finite.  The Gaussian instance supplies that moment hypothesis
 `∀ k, Integrable (x ↦ xᵏ)` from Mathlib's `memLp_id_gaussianReal'` (all moments of a real Gaussian
-are finite).  The envelope statement transports the polynomial's integrability against the Gaussian
-measure across `gaussianReal μ v = volume.withDensity (gaussianPDF μ v)`.
+are finite).  The density statement transports the polynomial's integrability against the Gaussian
+measure across `gaussianReal μ v = volume.withDensity (gaussianPDF μ v)`, and the envelope
+statement rescales it by the normalizing constant `√(2πv)`.
 
 Mathlib's `memLp_id_gaussianReal'` (Fernique) and Gaussian density API
 (`gaussianReal_of_var_ne_zero`, `measurable_gaussianPDF`, `gaussianPDFReal_def`) are consumed, not
@@ -102,26 +103,10 @@ theorem memLp_eval_gaussianReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) {p : ℝ�
 
 /-! ## Polynomial times a Gaussian envelope -/
 
-/-- A real polynomial evaluated pointwise, times a Gaussian envelope
-`exp (-(x - μ)²/(2v))` of positive variance `v` centered at `μ`, is Lebesgue-integrable.
-Transported from the polynomial's integrability against the Gaussian measure `gaussianReal μ v`
-across `gaussianReal μ v = volume.withDensity (gaussianPDF μ v)`. -/
-theorem integrable_eval_mul_gaussianEnvelope (μ : ℝ) (q : ℝ[X]) {w : ℝ≥0} (hw : w ≠ 0) :
-    Integrable (fun x : ℝ => q.eval x * Real.exp (-(x - μ) ^ 2 / (2 * (w : ℝ)))) volume := by
-  have hint : Integrable (fun x : ℝ => q.eval x) (gaussianReal μ w) :=
-    integrable_eval_of_forall_integrable_pow (fun k => integrable_pow_gaussianReal μ w k) q
-  rw [gaussianReal_of_var_ne_zero μ hw,
-    integrable_withDensity_iff (measurable_gaussianPDF μ w)
-      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)] at hint
-  simp only [toReal_gaussianPDF] at hint
-  have hsqrt : Real.sqrt (2 * Real.pi * (w : ℝ)) ≠ 0 :=
-    (Real.sqrt_pos.mpr (by positivity)).ne'
-  refine (hint.const_mul (Real.sqrt (2 * Real.pi * (w : ℝ)))).congr (ae_of_all _ fun x => ?_)
-  simp only [gaussianPDFReal_def]
-  field_simp
-
 /-- A real polynomial evaluated pointwise, times the Gaussian density `gaussianPDFReal μ v`, is
-Lebesgue-integrable. At zero variance the density is `0`. -/
+Lebesgue-integrable. Transported from the polynomial's integrability against the Gaussian measure
+`gaussianReal μ v` across `gaussianReal μ v = volume.withDensity (gaussianPDF μ v)`; at zero
+variance the density is `0`. -/
 theorem integrable_eval_mul_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) :
     Integrable (fun x : ℝ => q.eval x * gaussianPDFReal μ v x) volume := by
   rcases eq_or_ne v 0 with rfl | hv
@@ -132,6 +117,18 @@ theorem integrable_eval_mul_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]
     integrable_withDensity_iff (measurable_gaussianPDF μ v)
       (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)] at hint
   simpa only [toReal_gaussianPDF] using hint
+
+/-- A real polynomial evaluated pointwise, times a Gaussian envelope
+`exp (-(x - μ)²/(2v))` of positive variance `v` centered at `μ`, is Lebesgue-integrable:
+the envelope is `√(2πv)` times the density `gaussianPDFReal μ v`. -/
+theorem integrable_eval_mul_gaussianEnvelope (μ : ℝ) (q : ℝ[X]) {w : ℝ≥0} (hw : w ≠ 0) :
+    Integrable (fun x : ℝ => q.eval x * Real.exp (-(x - μ) ^ 2 / (2 * (w : ℝ)))) volume := by
+  have hsqrt : Real.sqrt (2 * Real.pi * (w : ℝ)) ≠ 0 :=
+    (Real.sqrt_pos.mpr (by positivity)).ne'
+  refine ((integrable_eval_mul_gaussianPDFReal μ w q).const_mul
+    (Real.sqrt (2 * Real.pi * (w : ℝ)))).congr (ae_of_all _ fun x => ?_)
+  simp only [gaussianPDFReal_def]
+  field_simp
 
 /-- A real polynomial times the envelope `exp(-x²)` is Lebesgue-integrable — the centered
 `v = ½` case of `integrable_eval_mul_gaussianEnvelope`. -/
