@@ -41,6 +41,8 @@ follows by the duplication formula. The integral of `log (1 - 1 / (4 cos² θ))`
 
 * `TauCeti.Polylog.lobachevsky_pi_div_four`, `TauCeti.Polylog.lobachevsky_pi_div_three`,
   `TauCeti.Polylog.lobachevsky_pi_div_six`: the three values of `Λ`.
+* `TauCeti.Polylog.sin_two_mul_natCast_mul_pi_div_three_eq_quadraticChar`:
+  `sin (2πm / 3) = (√3 / 2) (m / 3)` for natural `m`.
 * `TauCeti.Polylog.integral_log_two_mul_sin_zero_pi_div_four`,
   `TauCeti.Polylog.integral_log_two_mul_sin_zero_pi_div_three`,
   `TauCeti.Polylog.integral_log_two_mul_sin_zero_pi_div_six`: the same values as integrals.
@@ -75,32 +77,35 @@ namespace TauCeti.Polylog
     Complex.exp_pi_div_two_mul_I, blochWigner_I] at h
   linarith
 
+/-- On the natural numbers, `sin (2πm / 3)` is `√3 / 2` times the Legendre symbol `(m / 3)`,
+the character `χ₋₃`. -/
+theorem sin_two_mul_natCast_mul_pi_div_three_eq_quadraticChar (m : ℕ) :
+    sin (2 * m * (π / 3)) = √3 / 2 * (quadraticChar (ZMod 3) m : ℝ) := by
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 3 ∧ m = r + 3 * q :=
+    ⟨m / 3, m % 3, m.mod_lt (by norm_num), (Nat.mod_add_div m 3).symm⟩
+  have hcast : ((r + 3 * q : ℕ) : ZMod 3) = r := by
+    rw [ZMod.natCast_eq_natCast_iff']
+    simp
+  rw [hcast, show 2 * ((r + 3 * q : ℕ) : ℝ) * (π / 3) = 2 * r * (π / 3) + q * (2 * π) by
+    push_cast; ring, sin_add_nat_mul_two_pi]
+  interval_cases r
+  · simp [show quadraticChar (ZMod 3) 0 = 0 by decide]
+  · rw [show 2 * ((1 : ℕ) : ℝ) * (π / 3) = π - π / 3 by push_cast; ring, sin_pi_sub,
+      sin_pi_div_three, show quadraticChar (ZMod 3) ((1 : ℕ) : ZMod 3) = 1 by decide]
+    simp
+  · rw [show 2 * ((2 : ℕ) : ℝ) * (π / 3) = π / 3 + π by push_cast; ring, sin_add_pi,
+      sin_pi_div_three, show quadraticChar (ZMod 3) ((2 : ℕ) : ZMod 3) = -1 by decide]
+    simp
+
 /-- `Λ(π/3) = √3 L(2, χ₋₃) / 4`. -/
 @[simp] theorem lobachevsky_pi_div_three : lobachevsky (π / 3) = √3 * lchi3 / 4 := by
-  -- On the natural numbers, `sin (2πm / 3)` is `√3 / 2` times the Legendre symbol `(m / 3)`.
-  have hsin (m : ℕ) : sin (2 * m * (π / 3)) = √3 / 2 * (quadraticChar (ZMod 3) m : ℝ) := by
-    obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 3 ∧ m = r + 3 * q :=
-      ⟨m / 3, m % 3, m.mod_lt (by norm_num), (Nat.mod_add_div m 3).symm⟩
-    have hcast : ((r + 3 * q : ℕ) : ZMod 3) = r := by
-      rw [ZMod.natCast_eq_natCast_iff']
-      simp
-    rw [hcast, show 2 * ((r + 3 * q : ℕ) : ℝ) * (π / 3) = 2 * r * (π / 3) + q * (2 * π) by
-      push_cast; ring, sin_add_nat_mul_two_pi]
-    interval_cases r
-    · simp [show quadraticChar (ZMod 3) 0 = 0 by decide]
-    · rw [show 2 * ((1 : ℕ) : ℝ) * (π / 3) = π - π / 3 by push_cast; ring, sin_pi_sub,
-        sin_pi_div_three, show quadraticChar (ZMod 3) ((1 : ℕ) : ZMod 3) = 1 by decide]
-      simp
-    · rw [show 2 * ((2 : ℕ) : ℝ) * (π / 3) = π / 3 + π by push_cast; ring, sin_add_pi,
-        sin_pi_div_three, show quadraticChar (ZMod 3) ((2 : ℕ) : ZMod 3) = -1 by decide]
-      simp
   have h := (hasSum_nat_add_iff' 1).mpr hasSum_quadraticChar_zmod_three_div_sq
   simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, div_zero, sub_zero] at h
   rw [show √3 * lchi3 / 4 = √3 / 4 * lchi3 by ring]
   refine (hasSum_lobachevsky (π / 3)).unique ((h.mul_left (√3 / 4)).congr_fun fun k ↦ ?_)
   rw [show 2 * ((k : ℝ) + 1) * (π / 3) = 2 * ((k + 1 : ℕ) : ℝ) * (π / 3) by push_cast; ring,
-    hsin]
+    sin_two_mul_natCast_mul_pi_div_three_eq_quadraticChar]
   push_cast
   field_simp
   ring
@@ -129,6 +134,11 @@ theorem integral_log_two_mul_sin_zero_pi_div_six :
 
 /-! ### The integral of `log (1 - 1 / (4 cos² θ))` -/
 
+/-- The function `θ ↦ sin 3θ` is analytic on `ℝ`. -/
+private lemma analyticOnNhd_sin_three_mul {s : Set ℝ} :
+    AnalyticOnNhd ℝ (fun θ : ℝ ↦ sin (3 * θ)) s :=
+  analyticOnNhd_sin.comp (analyticOnNhd_const.mul analyticOnNhd_id) (mapsTo_univ _ _)
+
 /-- Off a discrete set,
 `log (1 - 1 / (4 cos² θ)) = log |2 sin 3θ| - log |2 sin θ| - 2 log |2 cos θ|`, from
 `4 cos² θ - 1 = sin 3θ / sin θ`. -/
@@ -140,8 +150,8 @@ private lemma log_one_sub_inv_four_mul_cos_sq_eventuallyEq :
   have hc : cos ⁻¹' {0}ᶜ ∈ codiscrete ℝ :=
     analyticOnNhd_cos.preimage_zero_mem_codiscrete (x := 0) (by simp)
   have hs3 : (fun θ : ℝ ↦ sin (3 * θ)) ⁻¹' {0}ᶜ ∈ codiscrete ℝ :=
-    (analyticOnNhd_sin.comp (analyticOnNhd_const.mul analyticOnNhd_id) (mapsTo_univ _ _)
-      ).preimage_zero_mem_codiscrete (x := π / 6) (by norm_num [show 3 * (π / 6) = π / 2 by ring])
+    analyticOnNhd_sin_three_mul.preimage_zero_mem_codiscrete (x := π / 6)
+      (by norm_num [show 3 * (π / 6) = π / 2 by ring])
   filter_upwards [hs, hc, hs3] with θ hsθ hcθ hs3θ
   simp only [mem_preimage, mem_compl_iff, mem_singleton_iff] at hsθ hcθ hs3θ
   have hkey : 1 - (4 * cos θ ^ 2)⁻¹ = 2 * sin (3 * θ) / (2 * sin θ * (2 * cos θ) ^ 2) := by
@@ -159,8 +169,7 @@ theorem integral_log_one_sub_inv_four_mul_cos_sq (a : ℝ) :
     ∫ θ in 0..a, log (1 - (4 * cos θ ^ 2)⁻¹) =
       lobachevsky (2 * a) - lobachevsky a - lobachevsky (3 * a) / 3 := by
   have hs3 : IntervalIntegrable (fun θ ↦ log (2 * sin (3 * θ))) MeasureTheory.volume 0 a :=
-    (analyticOnNhd_const.mul (analyticOnNhd_sin.comp (analyticOnNhd_const.mul analyticOnNhd_id)
-      (mapsTo_univ _ _))).meromorphicOn.intervalIntegrable_log
+    (analyticOnNhd_const.mul analyticOnNhd_sin_three_mul).meromorphicOn.intervalIntegrable_log
   have hc : IntervalIntegrable (fun θ ↦ log (2 * cos θ)) MeasureTheory.volume 0 a :=
     (analyticOnNhd_const.mul analyticOnNhd_cos).meromorphicOn.intervalIntegrable_log
   have hdil : ∫ θ in 0..a, log (2 * sin (3 * θ)) = -(lobachevsky (3 * a) / 3) := by
