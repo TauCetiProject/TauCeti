@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Spectra.PullbackHom
+public import TauCeti.AlgebraicTopology.Spectra.Free
+public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Closed
 
 /-!
 # Smash products of free symmetric spectra
@@ -13,12 +14,16 @@ public import TauCeti.AlgebraicTopology.Spectra.PullbackHom
 The Day convolution of two free symmetric sequences represents the choice of a map on
 the smash of their generators in the sum of their degrees. Extension of scalars to the
 sphere then computes the smash product of two free spectra.
+
+## References
+
+* M. Hovey, B. Shipley and J. Smith, *Symmetric spectra*, J. Amer. Math. Soc. 13 (2000),
+  Proposition 2.2.6(1).
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalClosed Limits MorphismProperty HomotopicalAlgebra
-open SSet.modelCategoryQuillen
+open CategoryTheory MonoidalCategory Limits
 open scoped Simplicial DayFunctor ExternalProduct
 
 namespace TauCeti.SymmetricSequence
@@ -27,16 +32,8 @@ namespace TauCeti.SymmetricSequence
 noncomputable def isColimitFreeLevel (n : ℕ) (K : PointedSSet.{0}) (p : FiniteBijection) :
     IsColimit (Cofan.mk (((free n).obj K).functor.obj p)
       (fun σ : FiniteBijection.mk n ⟶ p ↦ freeι n K ≫ ((free n).obj K).functor.map σ)) := by
-  refine Cofan.IsColimit.mk _
-    (fun s ↦ (freeLevelIso n p.len K).hom ≫ Limits.Sigma.desc s.inj) ?_ ?_
-  · intro s σ
-    change (freeι n K ≫ ((free n).obj K).functor.map σ) ≫ _ = _
-    erw [Category.assoc, freeι_comp_map_comp_freeLevelIso_hom_assoc, Limits.Sigma.ι_comp_desc]
-  · intro s f h
-    apply free_level_hom_ext
-    intro σ
-    erw [freeι_comp_map_comp_freeLevelIso_hom_assoc, Limits.Sigma.ι_comp_desc]
-    exact (Category.assoc _ _ _).symm.trans (h σ)
+  exact IsColimit.ofIsoColimit (coproductIsCoproduct _)
+    (Cofan.ext (freeLevelIso n p.len K).symm fun σ ↦ ι_comp_freeLevelIso_inv _ _ _ σ)
 
 /-- Pairs of translates generate the tensor product of two free levels. -/
 noncomputable def isColimitFreeLevelTensor (n m : ℕ) (K L : PointedSSet.{0})
@@ -69,6 +66,17 @@ noncomputable def isColimitFreeLevelTensor (n m : ℕ) (K L : PointedSSet.{0})
 
 variable {n m : ℕ} {K L : PointedSSet.{0}} {Z : SymmetricSequence.{0}}
 
+/-- Descent from two levels evaluates on the pair of translates indexing the summand. -/
+@[reassoc (attr := simp)]
+lemma tensorHom_comp_isColimitFreeLevelTensor_desc {p q : FiniteBijection}
+    {Y : PointedSSet.{0}}
+    (g : (FiniteBijection.mk n ⟶ p) × (FiniteBijection.mk m ⟶ q) → (K ⊗ L ⟶ Y))
+    (σ : FiniteBijection.mk n ⟶ p) (τ : FiniteBijection.mk m ⟶ q) :
+    ((freeι n K ≫ ((free n).obj K).functor.map σ) ⊗ₘ
+      (freeι m L ≫ ((free m).obj L).functor.map τ)) ≫
+      Cofan.IsColimit.desc (isColimitFreeLevelTensor n m K L p q) g = g (σ, τ) :=
+  Cofan.IsColimit.fac (isColimitFreeLevelTensor n m K L p q) g (σ, τ)
+
 /-- Extend a map on the two generators by the block action. -/
 private noncomputable def freePairDesc
     (f : K ⊗ L ⟶ Z.functor.obj (FiniteBijection.mk n ⊗ FiniteBijection.mk m)) :
@@ -80,24 +88,33 @@ private noncomputable def freePairDesc
     rintro ⟨p, q⟩ ⟨p', q'⟩ g
     apply Cofan.IsColimit.hom_ext (isColimitFreeLevelTensor n m K L p q)
     rintro ⟨σ, τ⟩
-    let h (p q : FiniteBijection) (a : FiniteBijection.mk n ⟶ p)
-        (b : FiniteBijection.mk m ⟶ q) :=
-      Cofan.IsColimit.fac (isColimitFreeLevelTensor n m K L p q)
-        (fun στ ↦ f ≫ Z.functor.map (στ.1 ⊗ₘ στ.2)) (a, b)
     dsimp only [cofan_mk_inj, externalProductBifunctor_obj_map, Functor.comp_map, tensor_map]
-    rw [← MonoidalCategory.tensorHom_def, ← Category.assoc, tensorHom_comp_tensorHom,
-      Category.assoc, Category.assoc,
-      ← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp]
-    have h₁ := h _ _ (σ ≫ g.1) (τ ≫ g.2)
-    have h₂ := h _ _ σ τ
-    dsimp only [cofan_mk_inj] at h₁ h₂
-    rw [h₁, ← Category.assoc, h₂, Category.assoc, ← CategoryTheory.Functor.map_comp,
-      tensorHom_comp_tensorHom]
+    rw [← MonoidalCategory.tensorHom_def, ← Category.assoc, tensorHom_comp_tensorHom]
+    simp only [Category.assoc, ← CategoryTheory.Functor.map_comp,
+      tensorHom_comp_isColimitFreeLevelTensor_desc]
+    rw [← Category.assoc, tensorHom_comp_isColimitFreeLevelTensor_desc, Category.assoc,
+      ← CategoryTheory.Functor.map_comp, tensorHom_comp_tensorHom]
 
 /-- The universal bilinear generator at the sum of the two generating degrees. -/
 noncomputable def freeTensorι (n m : ℕ) (K L : PointedSSet.{0}) :
     K ⊗ L ⟶ (((free n).obj K ⊗ (free m).obj L).functor.obj (FiniteBijection.mk (n + m))) :=
   (freeι n K ⊗ₘ freeι m L) ≫ (DayFunctor.η _ _).app (FiniteBijection.mk n, FiniteBijection.mk m)
+
+/-- The generating tensor commutes with maps in both input variables. -/
+@[reassoc (attr := simp)]
+lemma freeTensorι_naturality (n m : ℕ) {K' L' : PointedSSet.{0}} (f : K ⟶ K') (g : L ⟶ L') :
+    (f ⊗ₘ g) ≫ freeTensorι n m K' L' =
+      freeTensorι n m K L ≫ ((free n).map f ⊗ₘ (free m).map g).natTrans.app
+        (FiniteBijection.mk (n + m)) := by
+  unfold freeTensorι
+  refine Eq.trans ?_ (Category.assoc _ _ _).symm
+  refine Eq.trans ?_ (congrArg (_ ≫ ·) (DayFunctor.η_app_comp_tensorHom_natTrans_app
+    ((free n).map f) ((free m).map g) (FiniteBijection.mk n) (FiniteBijection.mk m))).symm
+  refine (Category.assoc _ _ _).symm.trans ?_
+  refine Eq.trans ?_ (Category.assoc _ _ _)
+  rw [tensorHom_comp_tensorHom, tensorHom_comp_tensorHom, freeι_naturality, freeι_naturality]
+  -- Both Day units are evaluated on free symmetric sequences.
+  rfl
 
 private lemma freeTensorι_desc
     (f : K ⊗ L ⟶ Z.functor.obj (FiniteBijection.mk n ⊗ FiniteBijection.mk m)) :
@@ -105,13 +122,27 @@ private lemma freeTensorι_desc
       (DayFunctor.tensorDesc (freePairDesc (Z := Z) (n := n) (m := m) f)).natTrans.app
       (FiniteBijection.mk (n + m)) = f := by
   unfold freeTensorι
-  erw [Category.assoc, DayFunctor.η_comp_tensorDesc_app]
-  have h := Cofan.IsColimit.fac
-    (isColimitFreeLevelTensor n m K L (FiniteBijection.mk n) (FiniteBijection.mk m))
-    (fun στ ↦ f ≫ Z.functor.map (στ.1 ⊗ₘ στ.2)) (𝟙 _, 𝟙 _)
-  dsimp only [cofan_mk_inj] at h
-  simp only [CategoryTheory.Functor.map_id, Category.comp_id,
-    MonoidalCategory.tensorHom_def (𝟙 _) (𝟙 _), whiskerLeft_id, id_whiskerRight] at h
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) (DayFunctor.η_comp_tensorDesc_app _ _ _)).trans ?_
+  have h := tensorHom_comp_isColimitFreeLevelTensor_desc (n := n) (m := m) (K := K) (L := L)
+    (p := FiniteBijection.mk n) (q := FiniteBijection.mk m)
+    (fun στ ↦ f ≫ Z.functor.map (στ.1 ⊗ₘ στ.2)) (𝟙 _) (𝟙 _)
+  simp only [CategoryTheory.Functor.map_id, Category.comp_id, id_tensorHom_id] at h
+  exact h
+
+/-- The Day pairing associated to a morphism is natural in the two finite bijections. -/
+@[reassoc]
+lemma tensorHom_comp_η_app_comp_natTrans_app {X Y : SymmetricSequence.{0}} (α : X ⊗ Y ⟶ Z)
+    {p q p' q' : FiniteBijection} (σ : p ⟶ p') (τ : q ⟶ q') :
+    (X.functor.map σ ⊗ₘ Y.functor.map τ) ≫
+        (DayFunctor.η X Y).app (p', q') ≫ α.natTrans.app (p' ⊗ q') =
+      (DayFunctor.η X Y).app (p, q) ≫ α.natTrans.app (p ⊗ q) ≫ Z.functor.map (σ ⊗ₘ τ) := by
+  let δ := DayFunctor.η X Y ≫ Functor.whiskerLeft (tensor FiniteBijection) α.natTrans
+  have h := δ.naturality (CategoryTheory.Prod.mkHom σ τ)
+  simp only [δ, NatTrans.comp_app, Functor.whiskerLeft_app, Category.assoc,
+    externalProductBifunctor_obj_map, Functor.comp_map, tensor_map, tensor_obj,
+    MonoidalCategory.tensorHom_def] at h
+  rw [MonoidalCategory.tensorHom_def, MonoidalCategory.tensorHom_def σ τ]
   exact h
 
 private lemma pair_fac (α : ((free n).obj K ⊗ (free m).obj L) ⟶ Z)
@@ -121,18 +152,14 @@ private lemma pair_fac (α : ((free n).obj K ⊗ (free m).obj L) ⟶ Z)
       (DayFunctor.η _ _).app (p, q) ≫ α.natTrans.app (p ⊗ q) =
       (freeTensorι n m K L ≫ α.natTrans.app (FiniteBijection.mk (n + m))) ≫
         Z.functor.map (σ ⊗ₘ τ) := by
-  let δ := DayFunctor.η ((free n).obj K) ((free m).obj L) ≫
-    Functor.whiskerLeft (tensor FiniteBijection) α.natTrans
   rw [← tensorHom_comp_tensorHom, Category.assoc]
-  conv_rhs =>
-    unfold freeTensorι
-    erw [Category.assoc, Category.assoc]
-  apply congrArg ((freeι n K ⊗ₘ freeι m L) ≫ ·)
-  simpa only [δ, NatTrans.comp_app, Functor.whiskerLeft_app, Category.assoc,
-    externalProductBifunctor_obj_map, Functor.comp_map, tensor_map, tensor_obj,
-    MonoidalCategory.tensorHom_def] using! δ.naturality (CategoryTheory.Prod.mkHom σ τ)
+  refine (congrArg ((freeι n K ⊗ₘ freeι m L) ≫ ·)
+    (tensorHom_comp_η_app_comp_natTrans_app α σ τ)).trans ?_
+  unfold freeTensorι
+  exact ((Category.assoc _ _ _).trans (Category.assoc _ _ _)).symm
 
 /-- A map out of the product of two free sequences is determined on one generator. -/
+@[ext]
 lemma freeTensor_hom_ext {α β : ((free n).obj K ⊗ (free m).obj L) ⟶ Z}
     (h : freeTensorι n m K L ≫ α.natTrans.app (FiniteBijection.mk (n + m)) =
       freeTensorι n m K L ≫ β.natTrans.app (FiniteBijection.mk (n + m))) : α = β := by
@@ -159,37 +186,147 @@ noncomputable def freeTensorFreeIso (n m : ℕ) (K L : PointedSSet.{0}) :
       freeTensorι_desc, DayFunctor.id_natTrans, NatTrans.id_app, Category.comp_id]
 
 /-- The free product comparison takes the bilinear generator to the free generator. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma freeTensorι_comp_freeTensorFreeIso_hom (n m : ℕ) (K L : PointedSSet.{0}) :
     freeTensorι n m K L ≫ (freeTensorFreeIso n m K L).hom.natTrans.app
       (FiniteBijection.mk (n + m)) = freeι (n + m) (K ⊗ L) :=
   freeTensorι_desc (n := n) (m := m) (Z := (free (n + m)).obj (K ⊗ L))
     (freeι (n + m) (K ⊗ L))
 
+/-- The inverse sends the free generator to the tensor of the two generators. -/
+@[reassoc (attr := simp)]
+lemma freeι_comp_freeTensorFreeIso_inv (n m : ℕ) (K L : PointedSSet.{0}) :
+    freeι (n + m) (K ⊗ L) ≫ (freeTensorFreeIso n m K L).inv.natTrans.app
+      (FiniteBijection.mk (n + m)) = freeTensorι n m K L :=
+  freeι_comp_homEquiv_symm (n + m) (freeTensorι n m K L)
+
 /-- The free tensor identification is natural in both generators. -/
 @[reassoc]
-lemma freeTensorFreeIso_naturality (n m : ℕ) {K' L' : PointedSSet.{0}}
+lemma freeTensorFreeIso_hom_naturality (n m : ℕ) {K' L' : PointedSSet.{0}}
     (f : K ⟶ K') (g : L ⟶ L') :
     ((free n).map f ⊗ₘ (free m).map g) ≫ (freeTensorFreeIso n m K' L').hom =
       (freeTensorFreeIso n m K L).hom ≫ (free (n + m)).map (f ⊗ₘ g) := by
   apply freeTensor_hom_ext
-  rw [DayFunctor.comp_natTrans, NatTrans.comp_app, DayFunctor.comp_natTrans, NatTrans.comp_app,
-    freeTensorι_comp_freeTensorFreeIso_hom_assoc, ← freeι_naturality]
-  rw [← freeTensorι_comp_freeTensorFreeIso_hom n m K' L', freeTensorι, freeTensorι]
-  erw [Category.assoc, DayFunctor.η_app_comp_tensorHom_natTrans_app_assoc,
-    ← Category.assoc, tensorHom_comp_tensorHom, ← freeι_naturality, ← freeι_naturality,
-    ← tensorHom_comp_tensorHom, Category.assoc]
+  simp only [DayFunctor.comp_natTrans, NatTrans.comp_app,
+    freeTensorι_comp_freeTensorFreeIso_hom_assoc]
+  rw [← Category.assoc, ← freeTensorι_naturality, Category.assoc,
+    freeTensorι_comp_freeTensorFreeIso_hom, freeι_naturality]
+
+/-- The inverse free tensor comparison is natural on generators. -/
+@[reassoc]
+lemma freeTensorFreeIso_inv_naturality (n m : ℕ) {K' L' : PointedSSet.{0}}
+    (f : K ⟶ K') (g : L ⟶ L') :
+    (free (n + m)).map (f ⊗ₘ g) ≫ (freeTensorFreeIso n m K' L').inv =
+      (freeTensorFreeIso n m K L).inv ≫ ((free n).map f ⊗ₘ (free m).map g) :=
+  (CommSq.mk (freeTensorFreeIso_hom_naturality n m f g) :
+    CommSq ((free n).map f ⊗ₘ (free m).map g) (freeTensorFreeIso n m K L).hom
+      (freeTensorFreeIso n m K' L').hom ((free (n + m)).map (f ⊗ₘ g))).vert_inv.w
+
+/-- The free tensor comparison as a natural isomorphism in the second variable. -/
+noncomputable def freeTensorFreeNatIso (n m : ℕ) (K : PointedSSet.{0}) :
+    free m ⋙ tensorLeft ((free n).obj K) ≅ tensorLeft K ⋙ free (n + m) :=
+  NatIso.ofComponents (fun L ↦ freeTensorFreeIso n m K L) (by
+    intro L L' g
+    simpa using freeTensorFreeIso_hom_naturality n m (𝟙 K) g)
 
 end TauCeti.SymmetricSequence
 
 namespace TauCeti.SymmetricSpectrum
 
+/-- Acting by a free sequence on a free spectrum adds their generating degrees.
+This is the unbalanced comparison used both by level smash and by the spectrum smash. -/
+noncomputable def freeTensorSequenceIso (n m : ℕ) (K : PointedSSet.{0}) :
+    SymmetricSequence.free m ⋙ Mod.tensorLeft ((free n).obj K) ≅
+      MonoidalCategory.tensorLeft K ⋙ free (n + m) :=
+  Functor.isoWhiskerLeft (SymmetricSequence.free m)
+      (Mod.tensorLeftFreeIso (A := SymmetricSequence.sphere) ((SymmetricSequence.free n).obj K)) ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerRight (SymmetricSequence.freeTensorFreeNatIso n m K)
+      (freeMod SymmetricSequence.sphere) ≪≫
+    Functor.associator _ _ _
+
+/-- The inverse unbalanced comparison is the inverse free tensor comparison extended
+to the sphere module, followed by reassociation. -/
+lemma freeTensorSequenceIso_inv_app (n m : ℕ) (K L : PointedSSet.{0}) :
+    (freeTensorSequenceIso n m K).inv.app L =
+      (freeMod SymmetricSequence.sphere).map (SymmetricSequence.freeTensorFreeIso n m K L).inv ≫
+        (Mod.tensorLeftFreeIso (A := SymmetricSequence.sphere)
+          ((SymmetricSequence.free n).obj K)).inv.app ((SymmetricSequence.free m).obj L) := by
+  simp [freeTensorSequenceIso, SymmetricSequence.freeTensorFreeNatIso]
+
 /-- The smash product of free symmetric spectra is free in the sum of their degrees. -/
 noncomputable def freeSmashFreeIso (n m : ℕ) (K L : PointedSSet.{0}) :
     ((free n).obj K ⊗ (free m).obj L) ≅ (free (n + m)).obj (K ⊗ L) :=
   (Mod.tensorFreeIso ((free n).obj K)).app ((SymmetricSequence.free m).obj L) ≪≫
-    (Mod.tensorLeftFreeIso (A := SymmetricSequence.sphere)
-      ((SymmetricSequence.free n).obj K)).app ((SymmetricSequence.free m).obj L) ≪≫
-    (freeMod SymmetricSequence.sphere).mapIso (SymmetricSequence.freeTensorFreeIso n m K L)
+    (freeTensorSequenceIso n m K).app L
+
+/-- On the generating sequence the inverse comparison inserts the two module units
+and projects to the balanced tensor. -/
+@[reassoc]
+lemma freeModι_comp_freeSmashFreeIso_inv_hom (n m : ℕ) (K L : PointedSSet.{0}) :
+    freeModι SymmetricSequence.sphere ((SymmetricSequence.free (n + m)).obj (K ⊗ L)) ≫
+        (freeSmashFreeIso n m K L).inv.hom =
+      (SymmetricSequence.freeTensorFreeIso n m K L).inv ≫
+        (freeModι SymmetricSequence.sphere ((SymmetricSequence.free n).obj K) ⊗ₘ
+          freeModι SymmetricSequence.sphere ((SymmetricSequence.free m).obj L)) ≫
+          Mod.tensorπ ((free n).obj K) ((free m).obj L) := by
+  simp only [freeSmashFreeIso, Iso.trans_inv, Iso.app_inv, freeTensorSequenceIso_inv_app,
+    Mod.comp_hom', Mod.tensorLeftFreeIso_inv_app_hom, Mod.tensorFreeIso_inv_app_hom,
+    Category.assoc]
+  rw [← freeModι_naturality_assoc, freeModι_tensor_assoc, MonoidalCategory.tensorHom_def,
+    Category.assoc]
+  -- The underlying sequence of a free spectrum is the free sphere module.
+  rfl
+
+/-- The inverse smash comparison carries the generator in degree `n + m` to the product
+of generators in the balanced tensor. -/
+@[reassoc]
+lemma freeι_comp_evaluation_map_freeSmashFreeIso_inv (n m : ℕ) (K L : PointedSSet.{0}) :
+    freeι (n + m) (K ⊗ L) ≫ (evaluation (n + m)).map (freeSmashFreeIso n m K L).inv =
+      SymmetricSequence.freeTensorι n m K L ≫
+        ((freeModι SymmetricSequence.sphere ((SymmetricSequence.free n).obj K) ⊗ₘ
+          freeModι SymmetricSequence.sphere ((SymmetricSequence.free m).obj L)) ≫
+          Mod.tensorπ ((free n).obj K) ((free m).obj L)).natTrans.app
+            (FiniteBijection.mk (n + m)) := by
+  have h := congrArg (fun g : (SymmetricSequence.free (n + m)).obj (K ⊗ L) ⟶ _ ↦
+    g.natTrans.app (FiniteBijection.mk (n + m))) (freeModι_comp_freeSmashFreeIso_inv_hom n m K L)
+  simp only [DayFunctor.comp_natTrans, NatTrans.comp_app] at h
+  dsimp only [evaluation]
+  rw [freeι_eq, Category.assoc, h, ← Category.assoc,
+    SymmetricSequence.freeι_comp_freeTensorFreeIso_inv]
+  simp only [DayFunctor.comp_natTrans, NatTrans.comp_app]
+
+/-- The inverse smash comparison is natural in both generators. -/
+@[reassoc]
+lemma freeSmashFreeIso_inv_naturality (n m : ℕ) {K L K' L' : PointedSSet.{0}}
+    (f : K ⟶ K') (g : L ⟶ L') :
+    (free (n + m)).map (f ⊗ₘ g) ≫ (freeSmashFreeIso n m K' L').inv =
+      (freeSmashFreeIso n m K L).inv ≫ ((free n).map f ⊗ₘ (free m).map g) := by
+  apply freeMod_hom_ext
+  rw [Mod.comp_hom', Mod.comp_hom']
+  -- The free spectrum functor is the composite with the free module functor.
+  -- Reassociate explicitly to keep the latter's map visible to naturality.
+  erw [← freeModι_naturality_assoc SymmetricSequence.sphere
+    ((SymmetricSequence.free (n + m)).map (f ⊗ₘ g))]
+  rw [freeModι_comp_freeSmashFreeIso_inv_hom,
+    ← Category.assoc _ (freeSmashFreeIso n m K L).inv.hom,
+    freeModι_comp_freeSmashFreeIso_inv_hom, ← Category.assoc,
+    SymmetricSequence.freeTensorFreeIso_inv_naturality]
+  simp only [Category.assoc, Mod.tensorπ_tensorHom_hom]
+  apply congrArg ((SymmetricSequence.freeTensorFreeIso n m K L).inv ≫ ·)
+  rw [← Category.assoc, ← Category.assoc, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom,
+    freeModι_naturality, freeModι_naturality]
+  -- The map of each free module is the underlying map of the free spectrum.
+  rfl
+
+/-- The smash comparison is natural in both generators. -/
+@[reassoc]
+lemma freeSmashFreeIso_hom_naturality (n m : ℕ) {K L K' L' : PointedSSet.{0}}
+    (f : K ⟶ K') (g : L ⟶ L') :
+    ((free n).map f ⊗ₘ (free m).map g) ≫ (freeSmashFreeIso n m K' L').hom =
+      (freeSmashFreeIso n m K L).hom ≫ (free (n + m)).map (f ⊗ₘ g) :=
+  (CommSq.mk (freeSmashFreeIso_inv_naturality n m f g) :
+    CommSq ((free (n + m)).map (f ⊗ₘ g)) (freeSmashFreeIso n m K L).symm.hom
+      (freeSmashFreeIso n m K' L').symm.hom ((free n).map f ⊗ₘ (free m).map g)).vert_inv.w
 
 end TauCeti.SymmetricSpectrum
