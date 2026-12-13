@@ -188,7 +188,8 @@ theorem ofReal_kFunctional_l1Linfty_le_two_mul {u : L1AddLinfty 𝕜 E μ} {f : 
     have hfin := ((integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu
       zero_le_one).trans_lt ENNReal.ofReal_lt_top).ne
     have hlim := ENNReal.Tendsto.const_mul
-      (μ.tendsto_integratedDecreasingRearrangement_nhdsGT_zero hfin) (a := 2) (Or.inr (by simp))
+      (μ.tendsto_integratedDecreasingRearrangement_nhdsGT_zero one_pos hfin)
+      (a := 2) (Or.inr (by simp))
     rw [mul_zero] at hlim
     refine ge_of_tendsto hlim ?_
     filter_upwards [Ioc_mem_nhdsGT (show (0 : ℝ) < 1 from zero_lt_one)] with s ⟨hs, _⟩
@@ -235,7 +236,8 @@ theorem ofReal_kFunctional_l1Linfty {u : L1AddLinfty 𝕜 E μ} {f : α → E}
       rw [← ofReal_kFunctional_l1Linfty_of_pos hu one_pos]
       exact ENNReal.ofReal_ne_top
     refine le_antisymm
-      (ge_of_tendsto (μ.tendsto_integratedDecreasingRearrangement_nhdsGT_zero hfin) ?_) bot_le
+      (ge_of_tendsto (μ.tendsto_integratedDecreasingRearrangement_nhdsGT_zero one_pos hfin) ?_)
+      bot_le
     filter_upwards [Ioc_mem_nhdsGT (show (0 : ℝ) < 1 from zero_lt_one)] with s ⟨hs, _⟩
     rw [← ofReal_kFunctional_l1Linfty_of_pos hu hs]
     exact ENNReal.ofReal_le_ofReal (kFunctional_mono le_rfl hs.le u)
