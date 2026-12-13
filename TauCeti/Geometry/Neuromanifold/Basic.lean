@@ -85,8 +85,9 @@ theorem realizedFunctions_def (f : W → X → Y) : realizedFunctions f = Set.ra
 neuromanifold. -/
 theorem realizedFunctions_eq_singleton [Subsingleton W] (f : W → X → Y) (w : W) :
     realizedFunctions f = {f w} := by
-  let := uniqueOfSubsingleton w
-  exact Set.range_unique
+  have : Nonempty W := ⟨w⟩
+  rw [realizedFunctions_def]
+  exact Set.range_eq_singleton fun v => congrArg f (Subsingleton.elim v w)
 
 /-- With a single parameter the neuromanifold consists of the one function it realizes. -/
 theorem realizedFunctions_unique [Unique W] (f : W → X → Y) :
