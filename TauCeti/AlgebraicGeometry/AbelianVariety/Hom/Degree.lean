@@ -179,12 +179,15 @@ theorem deg_inv (f : A ⟶ B) : deg f⁻¹ = deg f := by
     rw [mulBy_neg, mulBy_one, Hom.inv_comp, Category.id_comp]
   rw [← hinv, deg_comp _ _ le_rfl, deg_eq_one_of_isIso, one_mul]
 
-/-- The degree of multiplication is multiplicative: `deg [m n] = deg [m] · deg [n]`. -/
+/-- The degree of multiplication is multiplicative: `deg [m n] = deg [m] · deg [n]`. It is a
+pre-simp lemma so that it applies before `mulBy_mul` splits `[m n]` into a composite. -/
+@[simp↓]
 theorem deg_mulBy_mul (A : AbelianVariety K) (m n : ℤ) :
     deg (mulBy A (m * n)) = deg (mulBy A m) * deg (mulBy A n) := by
   rw [mulBy_mul, deg_comp _ _ le_rfl, mul_comm]
 
 /-- The degree of multiplication by a power is the power of the degree. -/
+@[simp]
 theorem deg_mulBy_pow (A : AbelianVariety K) (n : ℤ) (k : ℕ) :
     deg (mulBy A (n ^ k)) = deg (mulBy A n) ^ k := by
   induction k with

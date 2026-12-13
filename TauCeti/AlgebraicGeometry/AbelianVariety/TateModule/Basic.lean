@@ -6,16 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule
-public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
-public import Mathlib.FieldTheory.SeparableClosure
+public import TauCeti.AlgebraicGeometry.AbelianVariety.GeometricPoints
 
 /-!
 # The Tate module of an abelian variety over a field
 
 The integral Tate module is the inverse limit of the prime-power torsion of the points over the
-separable closure, with multiplication by the prime as transition maps. A homomorphism of abelian
-varieties acts by postcomposition on each torsion level and gives a continuous linear map on the
-inverse limit.
+separable closure (`TauCeti.AlgebraicGeometry.AbelianVariety.geometricPoints`), with
+multiplication by the prime as transition maps. A homomorphism of abelian varieties acts by
+postcomposition on each torsion level and gives a continuous linear map on the inverse limit.
 
 ## References
 
@@ -32,11 +31,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 universe u
 
 variable {K : Type u} [Field K]
-
-/-- The additive group of points of an abelian variety over the separable closure of its base
-field. -/
-noncomputable abbrev geometricPoints (A : AbelianVariety K) :=
-  Additive (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))) ⟶ A.toOver)
 
 /-- The integral `ℓ`-adic Tate module, formed from the `ℓ`-power torsion in the points of `A`
 over the separable closure. -/
