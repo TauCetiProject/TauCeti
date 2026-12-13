@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Terminal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.TightTrans.Prod
 
 /-!
-# Finite products and the diagonal in DblCat
+# Binary products and the diagonal in DblCat
 
 `DblCat.prod` bundles the Cartesian product `D × E` as an object of the strict 2-category `DblCat`
 of pseudo double categories, pseudo double functors, and tight transformations. It comes equipped
