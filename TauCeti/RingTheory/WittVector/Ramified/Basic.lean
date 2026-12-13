@@ -342,10 +342,10 @@ theorem ghostMap_injective (h : algebraMap O A π ∈ nonZeroDivisors A) :
     simpa only [ghostMap_apply, ghostComponent_apply] using congrFun hxy n
   exact RamifiedWittVector.ext (ramifiedGhost_injective h (funext heq))
 
-/-- If `π` is a nonzerodivisor of `A`, it is a nonzerodivisor of `W_π(A)`: the ghost map is
-injective and every ghost component of `x * π` is `π` times the ghost component of `x`. -/
+/-- If `π` is a nonzerodivisor of `A`, then it is a nonzerodivisor of `W_π(A)`. -/
 theorem algebraMap_mem_nonZeroDivisors (h : algebraMap O A π ∈ nonZeroDivisors A) :
     algebraMap O (W A) π ∈ nonZeroDivisors (W A) := by
+  -- The ghost map is injective, and each ghost component of `x * π` is `π` times that of `x`.
   refine mem_nonZeroDivisors_iff_right.2 fun x hx ↦ ghostMap_injective h (funext fun n ↦ ?_)
   have hn := congrArg (ghostComponent n) hx
   rw [map_mul, AlgHom.commutes, map_zero] at hn
@@ -385,6 +385,13 @@ theorem map_comp (f : A →ₐ[O] B) (g : B →ₐ[O] D) :
     map (π := π) (g.comp f) = (map g).comp (map f) := by
   ext x n
   simp
+
+/-- A commuting square of coefficient maps induces a commuting square of ramified Witt vectors. -/
+theorem map_comm {B' : Type*} [CommRing B'] [Algebra O B'] {f : B →ₐ[O] D} {g : A →ₐ[O] B}
+    {f' : B' →ₐ[O] D} {g' : A →ₐ[O] B'} (h : ∀ a, f (g a) = f' (g' a)) (x : W A) :
+    map f (map g x) = map f' (map g' x) := by
+  ext n
+  simp [h]
 
 /-- Taking a ghost component commutes with an algebra map on coefficients. -/
 @[simp]
