@@ -50,8 +50,10 @@ open scoped ComplexConjugate RealInnerProductSpace InnerProductSpace
 
 namespace MeasureTheory.Measure
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E]
+section
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E]
 
 /-- The plane wave `ω ↦ exp(i⟪ω, t⟫)` is square integrable for a finite measure: it has
 modulus `1`. -/
@@ -85,6 +87,11 @@ difference of their frequencies. -/
   rw [hs, ht, RCLike.inner_apply, ← exp_conj, map_mul, conj_ofReal, conj_I, ← exp_add,
     inner_sub_right, ofReal_sub]
   ring_nf
+
+end
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E]
 
 /-- For `E` complete and second countable, the plane waves span a dense subspace of `L²(F)`. -/
 theorem span_expLp_closure_eq_top [CompleteSpace E] [SecondCountableTopology E]

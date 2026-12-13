@@ -39,9 +39,10 @@ open scoped ComplexConjugate RealInnerProductSpace
 
 namespace MeasureTheory.Integrable
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+section
 
-variable [BorelSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E]
 
 /-- Multiplying an integrable function by the plane wave `ω ↦ exp(i⟪ω, t⟫)` preserves
 integrability. -/
@@ -50,7 +51,10 @@ theorem mul_exp_inner_mul_I {F : Measure E} {g : E → ℂ} (hg : Integrable g F
   hg.mul_bdd (by fun_prop : Continuous fun ω : E ↦ exp ((⟪ω, t⟫ : ℂ) * I)).aestronglyMeasurable
     (ae_of_all _ fun ω ↦ (norm_exp_ofReal_mul_I _).le)
 
-variable [CompleteSpace E] [SecondCountableTopology E]
+end
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [CompleteSpace E] [SecondCountableTopology E]
 
 /-- A real integrable function whose Fourier integrals against a measure `F` all vanish is zero
 `F`-almost everywhere. -/

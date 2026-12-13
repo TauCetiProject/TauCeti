@@ -53,7 +53,7 @@ open scoped ENNReal FourierTransform NNReal Real RealInnerProductSpace
 
 namespace MeasureTheory
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+variable {E : Type*} [MeasurableSpace E] [Inner ℝ E]
 
 /-- The characteristic function of `F` with an almost everywhere nonnegative measurable real
 density `k` is the Fourier integral of `k` against `F`. -/
