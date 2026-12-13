@@ -41,13 +41,15 @@ For a nondecreasing knot sequence `t`:
 * `TauCeti.bSpline_eq_zero_of_notMem`, `TauCeti.bSpline_nonneg`, `TauCeti.bSpline_pos`: the
   B-spline `bSpline t k i` vanishes outside `[t i, t (i + k + 1))`, is nonnegative, and is positive
   on `(t i, t (i + k + 1))`.
+* `TauCeti.sum_mul_bSpline_succ`: the Cox–de Boor recurrence rewrites a combination of B-splines
+  of degree `k + 1` on `[t (k + 1), t n)` as a combination of B-splines of degree `k`.
 * `TauCeti.sum_bSpline_eq_one`: the partition of unity `∑_{i < n} N_{i,k}(x) = 1` for
   `x ∈ [t k, t n)`.
 
 For an arbitrary knot sequence:
 
-* `TauCeti.bSplinePoly_eq_zero`: the polynomial piece of `bSpline t k i` on a knot interval
-  outside `[t i, t (i + k + 1))` is zero.
+* `TauCeti.bSplinePoly_eq_zero`: the polynomial piece `bSplinePoly t k i l` on the knot interval
+  `[t l, t (l + 1))` is zero for `l < i` or `i + k < l`.
 * `TauCeti.bSpline_comp_add_right`: shifting the knot sequence shifts the index.
 
 ## References
@@ -126,8 +128,8 @@ theorem natDegree_bSplinePoly_le (t : ℕ → ℝ) (k i l : ℕ) : (bSplinePoly 
         (Nat.add_comm 1 k).le
       exact (natDegree_sub_le_of_le (natDegree_C _).le natDegree_X_le).trans (by simp)
 
-/-- The polynomial piece `bSplinePoly t k i l` vanishes when the knot interval
-`[t l, t (l + 1))` lies outside the knot indices `i, …, i + k + 1` of the B-spline. -/
+/-- The polynomial piece `bSplinePoly t k i l` on the knot interval `[t l, t (l + 1))` vanishes
+for `l < i` or `i + k < l`. -/
 theorem bSplinePoly_eq_zero (t : ℕ → ℝ) {k i l : ℕ} (h : l < i ∨ i + k < l) :
     bSplinePoly t k i l = 0 := by
   induction k generalizing i with
@@ -251,6 +253,40 @@ theorem sum_range_bSpline_zero {t : ℕ → ℝ} (ht : Monotone t) (n : ℕ) (x 
     · have h₂ : ¬t (n + 1) ≤ x := fun h => h₁ ((ht (Nat.le_succ n)).trans h)
       simp only [h₁, h₂, false_and, ite_false, add_zero]
 
+/-- The Cox–de Boor recurrence in a B-spline expansion: for `x ∈ [t (k + 1), t n)`, a
+combination `∑_{i < n} cᵢ N_{i,k+1}(x)` of B-splines of degree `k + 1` is the combination of the
+B-splines `N_{i,k}` of degree `k` with the coefficients
+`((x - tᵢ) cᵢ + (t_{i+k+1} - x) c_{i-1}) / (t_{i+k+1} - tᵢ)`. -/
+theorem sum_mul_bSpline_succ {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : ℝ}
+    (hx : x ∈ Ico (t (k + 1)) (t n)) (c : ℕ → ℝ) :
+    ∑ i ∈ Finset.range n, c i * bSpline t (k + 1) i x =
+      ∑ i ∈ Finset.range n, (c i * (x - t i) + c (i - 1) * (t (i + k + 1) - x)) /
+        (t (i + k + 1) - t i) * bSpline t k i x := by
+  let G := fun i : ℕ =>
+    c (i - 1) * ((t (i + k + 1) - x) / (t (i + k + 1) - t i) * bSpline t k i x)
+  have hG0 : G 0 = 0 := by
+    have hnot : x ∉ Ico (t 0) (t (0 + k + 1)) := fun h =>
+      not_lt.2 hx.1 (by simpa only [Nat.zero_add] using h.2)
+    dsimp only [G]
+    rw [bSpline_eq_zero_of_notMem ht k 0 hnot, mul_zero, mul_zero]
+  have hGn : G n = 0 := by
+    dsimp only [G]
+    rw [bSpline_eq_zero_of_notMem ht k n fun h => not_le.2 hx.2 h.1, mul_zero, mul_zero]
+  have hsum := (Finset.sum_range_succ' G n).symm.trans (Finset.sum_range_succ G n)
+  rw [hG0, hGn, add_zero, add_zero] at hsum
+  calc
+    _ = ∑ i ∈ Finset.range n,
+        (c i * ((x - t i) / (t (i + k + 1) - t i) * bSpline t k i x) + G (i + 1)) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have hindex : i + 1 + k + 1 = i + k + 2 := by omega
+      simp only [bSpline_succ, G, hindex, Nat.add_sub_cancel, mul_add]
+    _ = ∑ i ∈ Finset.range n,
+        (c i * ((x - t i) / (t (i + k + 1) - t i) * bSpline t k i x) + G i) := by
+      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsum]
+    _ = _ := Finset.sum_congr rfl fun i _ => by
+      simp only [G]
+      ring
+
 /-- **Partition of unity** for B-splines: for nondecreasing knots and `x ∈ [t k, t n)`, the
 B-splines of degree `k` with indices `0, …, n - 1` sum to one at `x`. -/
 theorem sum_bSpline_eq_one {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : ℝ}
@@ -259,33 +295,12 @@ theorem sum_bSpline_eq_one {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : 
   | zero =>
     simp only [sum_range_bSpline_zero ht, hx.1, not_le.2 hx.2, ite_true, ite_false, sub_zero]
   | succ k ih =>
-    let F := fun i : ℕ => (x - t i) / (t (i + k + 1) - t i) * bSpline t k i x
-    let G := fun i : ℕ => (t (i + k + 1) - x) / (t (i + k + 1) - t i) * bSpline t k i x
-    have hFG (i : ℕ) : F i + G i = bSpline t k i x := by
-      dsimp only [F, G]
-      by_cases hi : x ∈ Ico (t i) (t (i + k + 1))
-      · have hcoeff : x - t i + (t (i + k + 1) - x) = t (i + k + 1) - t i := by ring
-        rw [← add_mul, ← add_div, hcoeff,
-          div_self (sub_ne_zero.2 (hi.1.trans_lt hi.2).ne'), one_mul]
-      · rw [bSpline_eq_zero_of_notMem ht k i hi, mul_zero, mul_zero, add_zero]
-    have hG0 : G 0 = 0 := by
-      have hnot : x ∉ Ico (t 0) (t (0 + k + 1)) := fun h =>
-        not_lt.2 hx.1 (by simpa only [Nat.zero_add] using h.2)
-      dsimp only [G]
-      rw [bSpline_eq_zero_of_notMem ht k 0 hnot, mul_zero]
-    have hGn : G n = 0 := by
-      dsimp only [G]
-      rw [bSpline_eq_zero_of_notMem ht k n fun h => not_le.2 hx.2 h.1, mul_zero]
-    have hsum := (Finset.sum_range_succ' G n).symm.trans (Finset.sum_range_succ G n)
-    rw [hG0, hGn, add_zero, add_zero] at hsum
-    calc
-      _ = ∑ i ∈ Finset.range n, (F i + G (i + 1)) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have hindex : i + 1 + k + 1 = i + k + 2 := by omega
-        simp only [bSpline_succ, F, G, hindex]
-      _ = ∑ i ∈ Finset.range n, (F i + G i) := by
-        rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsum]
-      _ = ∑ i ∈ Finset.range n, bSpline t k i x := Finset.sum_congr rfl fun i _ => hFG i
-      _ = 1 := ih ⟨(ht (Nat.le_succ k)).trans hx.1, hx.2⟩
+    have h := sum_mul_bSpline_succ ht hx fun _ => 1
+    simp only [one_mul] at h
+    rw [h, ← ih ⟨(ht (Nat.le_succ k)).trans hx.1, hx.2⟩]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases hi : x ∈ Ico (t i) (t (i + k + 1))
+    · rw [sub_add_sub_cancel', div_self (sub_ne_zero.2 (hi.1.trans_lt hi.2).ne'), one_mul]
+    · rw [bSpline_eq_zero_of_notMem ht k i hi, mul_zero]
 
 end TauCeti
