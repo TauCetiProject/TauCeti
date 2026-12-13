@@ -38,7 +38,7 @@ variable {X : Type*} [MeasurableSpace X]
 /-- As the order increases to one, the Hellinger integral of a σ-finite measure relative to a
 finite measure tends to the mass of the absolutely continuous part of the first measure relative
 to the second, which may be infinite. -/
-theorem tendsto_hellingerIntegral_nhdsLT_one (P Q : Measure X) [SigmaFinite P]
+theorem tendsto_hellingerIntegral_nhdsLT_one {P Q : Measure X} [SigmaFinite P]
     [IsFiniteMeasure Q] :
     Tendsto (fun α : ℝ ↦ hellingerIntegral α P Q) (𝓝[<] 1)
       (𝓝 (∫⁻ x, P.rnDeriv Q x ∂Q)) :=

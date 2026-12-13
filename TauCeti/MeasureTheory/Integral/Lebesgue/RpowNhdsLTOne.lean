@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Lebesgue integrals of powers as the exponent increases to one
@@ -23,23 +23,9 @@ infinite. When `∫⁻ x, f x ∂μ` is finite, dominated convergence applies wi
 public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal NNReal Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
-
-/-- An extended nonnegative real power `x ^ p` tends to `x` as `p` increases to one. -/
-private lemma tendsto_rpow_nhdsLT_one (x : ℝ≥0∞) :
-    Tendsto (fun p : ℝ ↦ x ^ p) (𝓝[<] 1) (𝓝 x) := by
-  have hpos : ∀ᶠ p : ℝ in 𝓝[<] 1, 0 < p :=
-    mem_of_superset (Ioo_mem_nhdsLT zero_lt_one) fun _ hp ↦ hp.1
-  rcases eq_or_ne x ∞ with rfl | hx
-  · exact tendsto_const_nhds.congr' (hpos.mono fun p hp ↦ (ENNReal.top_rpow_of_pos hp).symm)
-  have h := ENNReal.continuous_coe.continuousAt.tendsto.comp (tendsto_const_nhds.nnrpow
-    (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id : Tendsto (fun p : ℝ ↦ p) (𝓝[<] 1) (𝓝 1))
-    (x := x.toNNReal) (.inr zero_lt_one))
-  simp only [Function.comp_def, NNReal.rpow_one, ENNReal.coe_toNNReal hx] at h
-  exact h.congr' (hpos.mono fun p hp ↦ by
-    rw [ENNReal.coe_rpow_of_nonneg _ hp.le, ENNReal.coe_toNNReal hx])
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
@@ -48,7 +34,9 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 theorem tendsto_lintegral_rpow_nhdsLT_one [IsFiniteMeasure μ] {f : X → ℝ≥0∞}
     (hf : AEMeasurable f μ) :
     Tendsto (fun p : ℝ ↦ ∫⁻ x, f x ^ p ∂μ) (𝓝[<] 1) (𝓝 (∫⁻ x, f x ∂μ)) := by
-  have hlim (x : X) := tendsto_rpow_nhdsLT_one (f x)
+  have hlim (x : X) : Tendsto (fun p : ℝ ↦ f x ^ p) (𝓝[<] 1) (𝓝 (f x)) := by
+    simpa using (ENNReal.continuousAt_const_rpow_of_pos (f x) one_pos).tendsto.mono_left
+      nhdsWithin_le_nhds
   rcases eq_or_ne (∫⁻ x, f x ∂μ) ∞ with htop | htop
   · have hfatou := lintegral_liminf_le' (μ := μ) (u := 𝓝[<] (1 : ℝ)) fun p ↦ hf.pow_const p
     simp only [fun x ↦ (hlim x).liminf_eq, htop] at hfatou
@@ -57,10 +45,8 @@ theorem tendsto_lintegral_rpow_nhdsLT_one [IsFiniteMeasure μ] {f : X → ℝ≥
   refine tendsto_lintegral_filter_of_dominated_convergence' (fun x ↦ 1 + f x)
     (Eventually.of_forall fun p ↦ hf.pow_const p) ?_ ?_ (ae_of_all _ hlim)
   · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with p hp
-    refine ae_of_all _ fun x ↦ ?_
-    rcases le_total (f x) 1 with hx | hx
-    · exact (ENNReal.rpow_le_one hx hp.1.le).trans le_self_add
-    · exact (ENNReal.rpow_le_rpow_of_exponent_le hx hp.2.le).trans (by simp)
+    exact ae_of_all _ fun x ↦ (ENNReal.rpow_le_rpow le_add_self hp.1.le).trans
+      (ENNReal.rpow_le_self_of_one_le le_self_add hp.2.le)
   · rw [lintegral_add_left measurable_const, lintegral_one]
     exact ENNReal.add_ne_top.mpr ⟨measure_ne_top μ univ, htop⟩
 

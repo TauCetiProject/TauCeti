@@ -705,6 +705,18 @@ theorem continuous_const_rpow (a : ℝ≥0∞) (h0 : a ≠ 0) (htop : a ≠ ∞)
   simp_rw [ofReal_rpow_of_pos ha]
   exact continuous_ofReal.comp (Real.continuous_const_rpow ha.ne')
 
+/-- At a positive exponent `y`, the power `p ↦ x ^ p` is continuous in the real exponent for
+every base `x`, including `0` and `∞`, whose powers are constant near `y`. -/
+theorem continuousAt_const_rpow_of_pos (x : ℝ≥0∞) {y : ℝ} (hy : 0 < y) :
+    ContinuousAt (fun p : ℝ ↦ x ^ p) y := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · exact continuousAt_const.congr ((eventually_gt_nhds hy).mono fun p hp ↦
+      (zero_rpow_of_pos hp).symm)
+  rcases eq_or_ne x ∞ with rfl | htop
+  · exact continuousAt_const.congr ((eventually_gt_nhds hy).mono fun p hp ↦
+      (top_rpow_of_pos hp).symm)
+  exact (continuous_const_rpow x h0 htop).continuousAt
+
 /-- For a finite nonzero `c`, the roots `c ^ (1 / p)` tend to `1` as the real exponent `p` tends
 to infinity. -/
 theorem tendsto_rpow_one_div_atTop {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) :
