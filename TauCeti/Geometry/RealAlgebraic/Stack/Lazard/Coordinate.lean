@@ -359,7 +359,7 @@ theorem LazardDelineation.isRoot_zero_of_lazardValuation_coeff_zero_eq
   -- coefficient swap of the two `Option` equivalences.
   have hswap : optionEquivRight ℝ (Fin n) (rename finSuccEquivLast (F k)) =
       ((optionEquivLeft ℝ (Fin n)).symm.trans (optionEquivRight ℝ (Fin n))) f := by
-    rw [hf, optionEquivRight_rename_finSuccEquivLast_rename_symm]
+    rw [hf, Polynomial.optionEquivRight_rename_rename_symm]
   have hv := hval x x.property y y.property
   rw [← map_constantCoeff_optionEquivRight_optionEquivLeft_symm] at hv
   have hexp := (D.lazardExponent_eq k x).trans (D.lazardExponent_eq k y).symm
