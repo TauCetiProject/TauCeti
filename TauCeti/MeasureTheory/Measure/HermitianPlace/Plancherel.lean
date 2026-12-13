@@ -242,7 +242,7 @@ private theorem lintegral_enorm_integral_prod_mul_ψ_le {G : A → ℝ} {c : ℝ
         TauCeti.lintegral_fintype_prod_eq_prod (fun _ ↦ volume) fun _ ↦ hGhat.eNorm.measurable
     _ ≤ c ^ Fintype.card ι := by
         rw [Finset.prod_const, Finset.card_univ]
-        exact pow_le_pow_left' hG _
+        exact pow_le_pow_left hG _
 
 omit [ContinuousStar A] in
 /-- Damping by `v ↦ u • v` for a unit `u` leaves the `L¹` norm of the transform unchanged, and a

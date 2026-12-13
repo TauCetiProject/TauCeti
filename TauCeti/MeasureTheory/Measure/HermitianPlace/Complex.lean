@@ -7,8 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -154,9 +155,10 @@ theorem lintegral_enorm_integral_gaussian_mul_complexChar :
       ‖(π : ℂ) * Complex.exp (-‖w‖ ^ 2)‖ₑ = ENNReal.ofReal (π * Real.exp (-‖w‖ ^ 2)) := by
     rw [← ofReal_norm, norm_mul, Complex.norm_exp]
     simp [abs_of_pos Real.pi_pos, ← ofReal_pow]
-  have hi := integrable_rexp_neg_mul_sq_norm (E := ℂ) one_pos
+  have hi : Integrable fun w : ℂ ↦ Real.exp (-‖w‖ ^ 2) := by
+    simpa using integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (E := ℂ) one_pos 0
   have hg := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := ℂ) (b := 1) one_pos
-  simp only [neg_mul, one_mul, Complex.finrank_real_complex, div_one] at hi hg
+  simp only [neg_mul, one_mul, Complex.finrank_real_complex, div_one] at hg
   simp_rw [integral_gaussian_mul_complexChar, h]
   rw [← ofReal_integral_eq_lintegral_ofReal (hi.const_mul π)
     (Filter.Eventually.of_forall fun w ↦ by positivity), integral_const_mul, hg]
@@ -186,7 +188,7 @@ noncomputable def complex : HermitianPlace ℂ where
   continuous_ψ := continuous_complexChar
   plancherelConst := ENNReal.ofReal (π ^ 2)
   exists_damping_kernel := ⟨fun v ↦ Real.exp (-‖v‖ ^ 2), by fun_prop,
-    by simpa using integrable_rexp_neg_mul_sq_norm (E := ℂ) one_pos,
+    by simpa using integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (E := ℂ) one_pos 0,
     fun _ ↦ (Real.exp_pos _).le, by simp,
     (lintegral_enorm_integral_gaussian_mul_complexChar).le⟩
   ae_isUnit := (Measure.ae_ne volume 0).mono fun _ hx ↦ isUnit_iff_ne_zero.2 hx
