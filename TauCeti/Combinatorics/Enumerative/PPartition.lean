@@ -41,13 +41,17 @@ Two further facts:
 * on a locally finite poset, the strictness conditions need only be imposed on covering pairs
   `s ⋖ t`, so the `(P, γ)`-partitions depend on `γ` only through the covering pairs it labels
   decreasingly (`TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`); for a
-  chain `Fin (n + 1)` these are the adjacent pairs (`TauCeti.isPPartition_fin_iff`);
+  chain `Fin (n + 1)` these are the adjacent pairs (`TauCeti.isPPartition_fin_iff`), so the
+  partitions of the chain `Fin n` labelled by a word `u` are the monotone maps that increase
+  strictly from `i` to `i + 1` at each descent `i` of `u`, a position with `u (i + 1) < u i`
+  (`TauCeti.descentSet`, `TauCeti.isPPartition_fin_iff_monotone_descentSet`);
 * on a disjoint union of posets, with no relations between the two parts, a function is a
   partition exactly when its two restrictions are (`TauCeti.isPPartition_sumElim_iff`).
 
 ## Main definitions
 
 * `TauCeti.IsPPartition γ f`: `f` is a `(P, γ)`-partition.
+* `TauCeti.descentSet u`: the positions `i` of a word `u : Fin n → L` with `u (i + 1) < u i`.
 
 ## Main results
 
@@ -60,6 +64,8 @@ Two further facts:
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter.
 * `TauCeti.isPPartition_fin_iff`: the P-partitions of a labelled chain `Fin (n + 1)`.
+* `TauCeti.isPPartition_fin_iff_monotone_descentSet`: the P-partitions of the chain `Fin n`
+  labelled by a word, through the descent set of the word.
 
 ## References
 
@@ -169,6 +175,38 @@ theorem isPPartition_congr_label [LocallyFiniteOrder P] {L' : Type*} [LinearOrde
   simp only [isPPartition_iff_covBy]
   exact forall₂_congr fun s t => forall_congr' fun hst => and_congr_right' (imp_congr_left (h hst))
 
+/-- The **descent set** of a word `u : Fin n → L`: the positions `i`, counted from `0`, at which
+the next letter is smaller, `u (i + 1) < u i`. -/
+def descentSet {n : ℕ} (u : Fin n → L) : Finset ℕ :=
+  {i ∈ Finset.range n | ∃ h : i + 1 < n, u ⟨i + 1, h⟩ < u ⟨i, by omega⟩}
+
+/-- A position `i` is a descent of `u` exactly when `i + 1 < n` and `u (i + 1) < u i`. -/
+theorem mem_descentSet {n : ℕ} {u : Fin n → L} {i : ℕ} :
+    i ∈ descentSet u ↔ ∃ h : i + 1 < n, u ⟨i + 1, h⟩ < u ⟨i, by omega⟩ := by
+  rw [descentSet, Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
+  exact fun ⟨h, _⟩ => by omega
+
+/-- A position `i` of a word `u` is a descent exactly when `u j < u i` for the next position
+`j = i + 1`. -/
+theorem mem_descentSet_iff_lt {n : ℕ} {u : Fin n → L} {i j : Fin n} (hij : (j : ℕ) = i + 1) :
+    (i : ℕ) ∈ descentSet u ↔ u j < u i := by
+  have hj : (⟨i + 1, hij ▸ j.isLt⟩ : Fin n) = j := Fin.ext hij.symm
+  rw [mem_descentSet]
+  exact ⟨fun ⟨_, h⟩ => by rwa [hj, Fin.eta] at h, fun h => ⟨hij ▸ j.isLt, by rwa [hj, Fin.eta]⟩⟩
+
+/-- **P-partitions of a labelled chain through its descent set**: on the chain `Fin n`, `f` is a
+`(Fin n, u)`-partition exactly when it is monotone and increases strictly from `i` to `i + 1` at
+every descent `i` of the word `u`. -/
+theorem isPPartition_fin_iff_monotone_descentSet {n : ℕ} {u : Fin n → L} {f : Fin n → σ} :
+    IsPPartition u f ↔
+      Monotone f ∧ ∀ i j : Fin n, (i : ℕ) ∈ descentSet u → (j : ℕ) = i + 1 → f i < f j := by
+  refine ⟨fun h => ⟨h.monotone, fun i j hi hij =>
+    h.lt (Fin.lt_def.mpr (by omega)) ((mem_descentSet_iff_lt hij).mp hi)⟩, fun ⟨hm, hs⟩ =>
+    isPPartition_iff_covBy.mpr fun s t hst => ⟨hm hst.le, fun hγ => ?_⟩⟩
+  -- a covering pair of `Fin n` is an adjacent pair `s, s + 1`
+  have hst' : (t : ℕ) = s + 1 := (Nat.covBy_iff_add_one_eq.mp (Fin.covBy_iff.mp hst)).symm
+  exact hs s t ((mem_descentSet_iff_lt hst').mpr hγ) hst'
+
 /-- **P-partitions of a labelled chain**: on the chain `Fin (n + 1)`, `f` is a
 `(Fin (n + 1), γ)`-partition exactly when `f i.castSucc ≤ f i.succ` for every `i : Fin n`, with
 `f i.castSucc < f i.succ` when moreover `γ i.succ < γ i.castSucc`. -/
@@ -176,13 +214,14 @@ theorem isPPartition_fin_iff {n : ℕ} {γ : Fin (n + 1) → L} {f : Fin (n + 1)
     IsPPartition γ f ↔
       ∀ i : Fin n,
         f i.castSucc ≤ f i.succ ∧ (γ i.succ < γ i.castSucc → f i.castSucc < f i.succ) := by
-  rw [isPPartition_iff_covBy]
-  refine ⟨fun h i => h (by simp [Fin.covBy_iff]), fun h s t hst => ?_⟩
-  -- A covering pair of `Fin (n + 1)` is an adjacent pair `i.castSucc ⋖ i.succ`.
-  have hst' : (s : ℕ) + 1 = t := by simpa [Fin.covBy_iff] using hst
-  obtain ⟨i, rfl⟩ : ∃ i : Fin n, i.castSucc = s := ⟨⟨s, by have := t.isLt; omega⟩, rfl⟩
-  obtain rfl : i.succ = t := Fin.ext (by simpa using hst')
-  exact h i
+  rw [isPPartition_fin_iff_monotone_descentSet, Fin.monotone_iff_le_succ]
+  have hsucc (k : Fin n) : (k.succ : ℕ) = k.castSucc + 1 := by simp
+  refine ⟨fun ⟨hm, hs⟩ k => ⟨hm k, fun hγ => hs _ _ ((mem_descentSet_iff_lt (hsucc k)).mpr hγ)
+    (hsucc k)⟩, fun h => ⟨fun k => (h k).1, fun i j hi hij => ?_⟩⟩
+  -- an adjacent pair of `Fin (n + 1)` is a pair `k.castSucc, k.succ`
+  obtain ⟨k, rfl⟩ : ∃ k : Fin n, k.castSucc = i := ⟨⟨i, by have := j.isLt; omega⟩, rfl⟩
+  obtain rfl : k.succ = j := Fin.ext (by rw [hij, hsucc])
+  exact (h k).2 ((mem_descentSet_iff_lt (hsucc k)).mp hi)
 
 end Covering
 
