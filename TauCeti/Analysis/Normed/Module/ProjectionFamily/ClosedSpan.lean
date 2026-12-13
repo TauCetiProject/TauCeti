@@ -138,14 +138,11 @@ theorem onClosedSpan_phase_bound_iff {C : ℝ≥0} :
     have h := hC s y ε hε
     simp only [← Submodule.norm_coe, Submodule.coe_sum, Submodule.coe_smul_of_tower,
       D.coe_onClosedSpan_component, partialSum_apply] at h
-    have hcomp (i : ι) (hi : i ∈ s) : D.component i (y : E) = D.component i x := by
-      exact (D.component_partialSum s i x).trans (ite_eq_left hi)
     have heq : (∑ i ∈ s, ε i • D.component i (y : E)) =
         ∑ i ∈ s, ε i • D.component i x :=
-      Finset.sum_congr rfl fun i hi ↦ congrArg (ε i • ·) (hcomp i hi)
+      Finset.sum_congr rfl fun i hi ↦ by simp only [y, D.component_partialSum, ite_eq_left hi]
     rw [heq] at h
-    rwa [← partialSum_apply, ← ContinuousLinearMap.comp_apply, D.partialSum_comp,
-      Finset.inter_self] at h
+    simpa only [y, ← D.partialSum_apply, D.partialSum_partialSum] using h
   · intro hC s x ε hε
     simpa only [← Submodule.norm_coe, Submodule.coe_sum, Submodule.coe_smul_of_tower,
       D.coe_onClosedSpan_component, partialSum_apply] using hC s x ε hε
