@@ -47,6 +47,9 @@ The main results are the measure half of Hutchinson's theorem.
   the mass of its thickening by `max rᵢ · δ`, and the thickenings by large `δ` exhaust `X`.
   The weights are arbitrary here; evaluating the invariance equation on `X` shows that they sum
   to `1` (`TauCeti.IFS.IsSelfSimilarMeasure.sum_eq_one`).
+  When the image `F i '' K` is disjoint from the other images, a set `A` that meets the attractor
+  `K` only inside `F i '' K` has mass `p i * μ.map (F i) A`
+  (`TauCeti.IFS.IsAttractor.measure_eq_mul_map_apply`).
 
 Consequently a system with an attractor has, for every family of weights summing to `1`, exactly
 one self-similar probability measure (`TauCeti.IFS.IsAttractor.existsUnique_isSelfSimilarMeasure`),
@@ -102,6 +105,14 @@ theorem measure_eq (hμ : F.IsSelfSimilarMeasure p μ) {A : Set X} (hA : Measura
 /-- The weights of a self-similar probability measure sum to `1`. -/
 theorem sum_eq_one [IsProbabilityMeasure μ] (hμ : F.IsSelfSimilarMeasure p μ) : ∑ i, p i = 1 := by
   simpa using (hμ.measure_eq MeasurableSet.univ).symm
+
+/-- A constant multiple `c • μ` of a self-similar measure `μ` is self-similar with the same
+weights. -/
+protected theorem smul (hμ : F.IsSelfSimilarMeasure p μ) (c : ℝ≥0∞) :
+    F.IsSelfSimilarMeasure p (c • μ) := by
+  have h (i : ι) : p i • (c • μ).map (F i) = c • (p i • μ.map (F i)) := by
+    rw [Measure.map_smul c (F.continuous i).aemeasurable, smul_comm]
+  exact ⟨by rw [Finset.sum_congr rfl fun i _ ↦ h i, ← Finset.smul_sum, hμ.sum_smul_map_eq]⟩
 
 end IsSelfSimilarMeasure
 
@@ -178,6 +189,27 @@ theorem measure_eq_one [IsProbabilityMeasure μ] (hK : F.IsAttractor K)
   tendsto_nhds_unique (tendsto_measure_thickening_of_isClosed ⟨1, one_pos, measure_ne_top μ _⟩
     hK.isCompact.isClosed) (tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono
       fun _ hε ↦ (hK.measure_thickening_eq_one hμ hε).symm))
+
+/-- **Mass of a set inside one image.** Let `K` be an attractor of `F` and `μ` a self-similar
+probability measure with weights `p`. If the image `F i '' K` is disjoint from the other images
+and a set `A` meets `K` only inside `F i '' K`, then `μ A = p i * μ.map (F i) A`: the other terms
+of the invariance equation vanish. -/
+theorem measure_eq_mul_map_apply [IsProbabilityMeasure μ] (hK : F.IsAttractor K)
+    (hμ : F.IsSelfSimilarMeasure p μ) {i : ι} (hd : ∀ j, j ≠ i → Disjoint (F i '' K) (F j '' K))
+    {A : Set X} (hAi : A ∩ K ⊆ F i '' K) : μ A = p i * μ.map (F i) A := by
+  have hKc : μ Kᶜ = 0 :=
+    (prob_compl_eq_zero_iff hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
+  calc μ A = (∑ j, p j • μ.map (F j)) A := by rw [hμ.sum_smul_map_eq]
+    _ = ∑ j, p j * μ.map (F j) A := by simp
+    _ = p i * μ.map (F i) A := by
+      refine Finset.sum_eq_single i (fun j _ hji ↦ mul_eq_zero_of_right _ ?_) (by simp)
+      -- `A` misses the image `F j '' K`, whose preimage under `F j` contains `K`.
+      have hAj : A ⊆ (F j '' K)ᶜ := fun a ha ↦ mem_compl fun haj ↦
+        disjoint_left.1 (hd j hji) (hAi ⟨ha, hK.image_subset j haj⟩) haj
+      refine measure_mono_null hAj ?_
+      rw [Measure.map_apply (F.continuous j).measurable
+        (hK.isCompact.image (F.continuous j)).isClosed.measurableSet.compl, preimage_compl]
+      exact measure_mono_null (compl_subset_compl.2 (subset_preimage_image _ _)) hKc
 
 end IsAttractor
 

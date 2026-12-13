@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.Analysis.Calculus.LogDeriv.TaylorSeries
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
+import TauCeti.Analysis.Complex.AppellHumbert.Translation.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.LogDeriv
 
@@ -64,39 +64,44 @@ namespace PeriodPair
 
 variable (L : PeriodPair)
 
+private theorem logDeriv_translatedTheta_eq_logDeriv_twistedTranslate {t : ℂ}
+    (ht : t ∉ L.lattice) :
+    logDeriv (L.translatedTheta t) =
+      logDeriv ((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma) := by
+  let D := ZLattice.sigmaSignData L.lattice
+  let F := D.twistedTranslate t L.reducedSigma
+  have h₀ : F 0 ≠ 0 := by
+    simpa only [F, ne_eq, D.twistedTranslate_apply_eq_zero_iff, zero_add,
+      L.reducedSigma_eq_zero_iff] using ht
+  have heq : F = fun w ↦ F 0 * L.translatedTheta t w := by
+    funext w
+    simpa only [Pi.smul_apply, smul_eq_mul] using
+      congrFun (L.twistedTranslate_reducedSigma_eq_smul_translatedTheta ht) w
+  funext z
+  calc
+    logDeriv (L.translatedTheta t) z = logDeriv (fun w ↦ F 0 * L.translatedTheta t w) z :=
+      (logDeriv_const_mul z (F 0) h₀).symm
+    _ = logDeriv F z := by rw [← heq]
+
 /-- For `t ∉ Λ` and `z + t ∉ Λ`, the logarithmic derivative of `L.translatedTheta t` at `z` is
 that of `L.reducedSigma` at `z + t`, shifted by the constant `-π conj(t) / area(ℂ/Λ)` coming
 from the exponential factor. -/
 theorem logDeriv_translatedTheta {t z : ℂ} (ht : t ∉ L.lattice) (hzt : z + t ∉ L.lattice) :
     logDeriv (L.translatedTheta t) z =
       logDeriv L.reducedSigma (z + t) - ↑π / ↑(ZLattice.covolume L.lattice) * conj t := by
-  set c : ℂ := -(↑π / ↑(ZLattice.covolume L.lattice) * conj t)
-  have hfun : L.translatedTheta t =
-      fun x ↦ exp (c * x) * ((L.reducedSigma t)⁻¹ * L.reducedSigma (x + t)) := by
-    ext x
-    simp only [L.translatedTheta_def, ZLattice.form_sigmaSignData_apply, c, div_eq_inv_mul]
-    ring_nf
-  have hσt : (L.reducedSigma t)⁻¹ ≠ 0 := inv_ne_zero (mt L.reducedSigma_eq_zero_iff.mp ht)
-  rw [hfun, TauCeti.logDeriv_cexp_mul (L := fun x ↦ c * x)
-      (g := fun x ↦ (L.reducedSigma t)⁻¹ * L.reducedSigma (x + t))
-      (mul_ne_zero hσt (mt L.reducedSigma_eq_zero_iff.mp hzt)) (by fun_prop) (by fun_prop),
-    deriv_const_mul_id, logDeriv_const_mul _ _ hσt, logDeriv_apply, deriv_comp_add_const,
-    ← logDeriv_apply]
-  ring
+  rw [L.logDeriv_translatedTheta_eq_logDeriv_twistedTranslate ht,
+    TauCeti.AppellHumbertData.logDeriv_twistedTranslate _ (L.differentiable_reducedSigma _)
+      (mt L.reducedSigma_eq_zero_iff.mp hzt), ZLattice.form_sigmaSignData_apply, mul_one]
 
 /-- For `t ∉ Λ` and `z + t ∉ Λ`, the second logarithmic derivative of `L.translatedTheta t` is
 `-℘[L] (z + t) - L.sigmaCorrection`. -/
 theorem hasDerivAt_logDeriv_translatedTheta {t z : ℂ} (ht : t ∉ L.lattice)
     (hzt : z + t ∉ L.lattice) :
     HasDerivAt (logDeriv (L.translatedTheta t)) (-℘[L] (z + t) - L.sigmaCorrection) z := by
-  have hd : HasDerivAt
-      (fun w ↦ logDeriv L.reducedSigma (w + t) - ↑π / ↑(ZLattice.covolume L.lattice) * conj t)
-      (-℘[L] (z + t) - L.sigmaCorrection) z := by
-    simpa only [zero_add] using
-      ((L.hasDerivAt_logDeriv_reducedSigma hzt).comp_add_const z t).sub_const _
-  refine hd.congr_of_eventuallyEq ?_
-  filter_upwards [(L.isOpen_setOf_add_notMem_lattice t).mem_nhds hzt] with w hw using
-    L.logDeriv_translatedTheta ht hw
+  rw [L.logDeriv_translatedTheta_eq_logDeriv_twistedTranslate ht]
+  exact TauCeti.AppellHumbertData.hasDerivAt_logDeriv_twistedTranslate _
+    (Eventually.of_forall L.differentiable_reducedSigma) (mt L.reducedSigma_eq_zero_iff.mp hzt)
+    (L.hasDerivAt_logDeriv_reducedSigma hzt)
 
 /-- For `t ∉ Λ`, `w + t ∉ Λ` and `z + t ∉ Λ`,
 `(θ' / θ)'(w) - (θ' / θ)'(z) = ℘(z + t) - ℘(w + t)`: the constant `L.sigmaCorrection` cancels. -/

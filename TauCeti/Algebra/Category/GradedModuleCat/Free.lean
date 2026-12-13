@@ -204,6 +204,23 @@ theorem hom_regularShiftHomEquiv_symm_apply (M : GradedModuleCat.{uA} 𝒜) (n :
     ((regularShiftHomEquiv M n).symm m).hom = LinearMap.toSpanSingleton A M m :=
   (rfl)
 
+/-- Graded morphisms agree if their composites with every shifted regular probe agree. -/
+theorem hom_ext_regularShift {M N : GradedModuleCat.{uA} 𝒜} {f g : M ⟶ N}
+    (h : ∀ (n : ℤ) (u : (regular (𝒜 := 𝒜)).shiftObj n ⟶ M),
+      u ≫ f = u ≫ g) : f = g := by
+  apply hom_ext
+  apply M.grading.linearMap_ext
+  intro n x hx
+  let u := (regularShiftHomEquiv M n).symm ⟨x, hx⟩
+  have hu : f.hom (u.hom 1) = g.hom (u.hom 1) := by
+    simpa only [hom_comp, LinearMap.comp_apply] using
+      congrArg (fun a : (regular (𝒜 := 𝒜)).shiftObj n ⟶ N => a.hom 1) (h n u)
+  have hx' : u.hom 1 = x := by
+    dsimp only [u]
+    rw [hom_regularShiftHomEquiv_symm_apply]
+    simp only [LinearMap.toSpanSingleton_apply, one_smul]
+  simpa only [hx'] using hu
+
 /-- The element `1` of the shifted regular module `A{n}` has degree `n`. -/
 theorem one_mem_regular_shiftObj_piece (n : ℤ) :
     (1 : A) ∈ ((regular (𝒜 := 𝒜)).shiftObj n).grading.piece n := by

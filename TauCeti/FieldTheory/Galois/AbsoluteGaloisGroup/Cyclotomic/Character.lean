@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Units
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
@@ -13,6 +14,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Surjectivity
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
@@ -36,8 +38,9 @@ image of `G_L` lies in that of `G_K` for every extension `L/K`
 
 For `N` nonzero in `K`, `localModularCyclotomicCharacter K N` is the companion character mod `N`:
 Mathlib's `modularCyclotomicCharacter` on `G_K`, the action on the `N`-th roots of unity, with its
-power equation, its uniqueness, continuity for the Krull topology, and surjectivity when the `N`-th
-cyclotomic polynomial is irreducible over `K`.
+power equation, its uniqueness, continuity for the Krull topology, its open kernel (the fixing
+subgroup of `K(ζ)` for a primitive `N`-th root of unity `ζ`), compatibility with reduction to a
+divisor of `N`, and surjectivity when the `N`-th cyclotomic polynomial is irreducible over `K`.
 -/
 
 public section
@@ -187,6 +190,42 @@ theorem continuous_localModularCyclotomicCharacter :
     Continuous (localModularCyclotomicCharacter K N) :=
   haveI : NeZero N := .of_neZero_natCast K
   modularCyclotomicCharacter.continuous _
+
+/-- The kernel of the cyclotomic character mod `N` is open in the Krull topology. -/
+theorem isOpen_ker_localModularCyclotomicCharacter :
+    IsOpen ((localModularCyclotomicCharacter K N).ker : Set (Field.absoluteGaloisGroup K)) :=
+  (continuous_localModularCyclotomicCharacter K N).isOpen_preimage _ (isOpen_discrete {1})
+
+variable {N} in
+/-- Reducing the cyclotomic character mod `M` modulo a divisor `N` of `M` gives the cyclotomic
+character mod `N`. -/
+@[simp]
+theorem unitsMap_localModularCyclotomicCharacter {M : ℕ} [NeZero (M : K)] (h : N ∣ M)
+    (σ : Field.absoluteGaloisGroup K) :
+    ZMod.unitsMap h (localModularCyclotomicCharacter K M σ) =
+      localModularCyclotomicCharacter K N σ := by
+  have : NeZero N := .of_neZero_natCast K
+  have : NeZero M := .of_neZero_natCast K
+  rw [localModularCyclotomicCharacter_apply, localModularCyclotomicCharacter_apply]
+  exact modularCyclotomicCharacter.unitsMap h _ _ _
+
+open IntermediateField in
+variable {N} in
+/-- The kernel of the cyclotomic character mod `N` fixes exactly `K(ζ)` for a primitive `N`-th root
+of unity `ζ` of `AlgebraicClosure K`. -/
+theorem ker_localModularCyclotomicCharacter_eq_fixingSubgroup {ζ : AlgebraicClosure K}
+    (hζ : IsPrimitiveRoot ζ N) :
+    (localModularCyclotomicCharacter K N).ker = K⟮ζ⟯.fixingSubgroup := by
+  have : NeZero N := .of_neZero_natCast K
+  ext σ
+  have hfix (τ : Gal(AlgebraicClosure K/K)) :
+      τ ∈ K⟮ζ⟯.fixingSubgroup ↔ hζ.autToPow K τ = 1 := by
+    rw [hζ.adjoin_singleton_eq_adjoin_nth_roots,
+      hζ.fixingSubgroup_adjoin_nth_roots_eq_ker_autToPow, MonoidHom.mem_ker]
+  -- `Field.absoluteGaloisGroup K` is by definition `Gal(AlgebraicClosure K/K)`, so the two
+  -- memberships are compared through `Iff.trans` rather than by rewriting.
+  refine MonoidHom.mem_ker.trans (Iff.trans ?_ (hfix σ).symm)
+  rw [hζ.autToPow_eq_modularCyclotomicCharacter N K σ, localModularCyclotomicCharacter_apply]
 
 variable {K N} in
 /-- If the `N`-th cyclotomic polynomial is irreducible over `K`, the cyclotomic character mod `N`

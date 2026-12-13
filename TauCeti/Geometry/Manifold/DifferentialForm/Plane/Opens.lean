@@ -120,8 +120,7 @@ theorem mpullback_mpullback_subtype_val_complexDz_apply_one_eq_fderiv
         hA.eq_of_nhds.symm
         (eq_of_heq (heq_tangentSpaceCast (I := 𝓘(ℝ, ℂ)) hA.eq_of_nhds.symm _))).symm
     _ = mvfderiv 𝓘(ℝ, ℂ) A (x : ℂ) v :=
-      (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) (A (x : ℂ)) _).trans
-        (mvfderiv_apply_eq_mfderiv_apply A (x : ℂ) v).symm
+      (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply A (x : ℂ) v).symm
     _ = _ := mvfderiv_eq_fderiv_apply A (x : ℂ) v
 
 end Complex

@@ -8,20 +8,24 @@ module
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 
 /-!
-# Level-one cusp forms: odd-weight vanishing and the dimension formula
+# Level-one forms: odd-weight vanishing, the dimension formula and `E₄`
 
 Mathlib's `Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula` proves that every level-one
 modular form of odd weight vanishes (`ModularForm.levelOne_odd_weight_eq_zero`), and computes the
 dimension of the space of level-one modular forms of even weight
 (`ModularForm.dimension_level_one`). This file records the `CuspForm` companions: the first via the
 injective inclusion `CuspForm.toModularFormₗ`, the second from the decomposition
-`dim M_k = 1 + dim S_k` (`ModularForm.rank_eq_one_add_rank_cuspForm`) in weight `k ≥ 3`.
+`dim M_k = 1 + dim S_k` (`ModularForm.rank_eq_one_add_rank_cuspForm`) in weight `k ≥ 3`. It also
+records that the Eisenstein series `E₄` spans the modular forms of weight `4`, which form a line
+(`ModularForm.levelOne_weight_four_rank_one`).
 
 ## Main results
 
 * `CuspForm.levelOne_odd_weight_eq_zero`: every cusp form of odd weight on `SL(2, ℤ)` is zero.
 * `CuspForm.dimension_level_one`: for even `k`, `dim S_k(SL(2, ℤ))` is `⌊k / 12⌋ - 1` if
   `k ≡ 2 (mod 12)` and `⌊k / 12⌋` otherwise.
+* `ModularForm.span_singleton_E₄_eq_top`: `E₄` spans the modular forms of weight `4` on
+  `SL(2, ℤ)`.
 -/
 
 public section
@@ -55,3 +59,14 @@ theorem dimension_level_one (k : ℕ) (hk2 : Even k) :
     split_ifs at hM ⊢ <;> omega
 
 end CuspForm
+
+namespace ModularForm
+
+/-- **`E₄` spans the modular forms of weight `4` and level one**: they form a line
+(`ModularForm.levelOne_weight_four_rank_one`), and `E₄` is not zero. -/
+theorem span_singleton_E₄_eq_top : ℂ ∙ E₄ = ⊤ :=
+  (Submodule.span_singleton_eq_top_iff _ _).2 <|
+    (finrank_eq_one_iff_of_ne_zero' _ (EisensteinSeries.E_ne_zero _ ⟨2, rfl⟩)).1
+      (rank_eq_one_iff_finrank_eq_one.1 levelOne_weight_four_rank_one)
+
+end ModularForm

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 
 /-!
 # Angular operators and graph subspaces
