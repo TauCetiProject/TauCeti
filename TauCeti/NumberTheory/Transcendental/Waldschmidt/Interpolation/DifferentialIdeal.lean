@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.BigOperators.ZPow
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
 
 /-!
@@ -45,11 +46,6 @@ variable {n : ℕ}
 section Translation
 
 variable {R : Type*} [CommRing R]
-
-/-- The torus coordinate of a sum of grid indices is the product of their torus coordinates. -/
-private theorem prod_zpow_add {G ι : Type*} [CommGroup G] [Fintype ι] (α : ι → G)
-    (s t : ι → ℤ) : ∏ j, α j ^ (s + t) j = (∏ j, α j ^ s j) * ∏ j, α j ^ t j := by
-  simp [zpow_add, Finset.prod_mul_distrib]
 
 /-- Pullback by translation by `(s · y, α^s)` in the additive group times the torus.
 It sends `zᵢ` to `zᵢ + (s · y)ᵢ` and `Y` to `α^s Y`. -/
@@ -90,7 +86,7 @@ theorem waldschmidtTranslate_add (α : Fin (n + 1) → Rˣ)
   cases i with
   | none =>
     simp only [AlgHom.comp_apply, waldschmidtTranslate_X_none, map_mul, algHom_C, algebraMap_eq,
-      prod_zpow_add, Units.val_mul, mul_assoc]
+      Finset.prod_zpow_add, Units.val_mul, mul_assoc]
   | some i => simp [waldschmidtPoint_add, add_comm, add_left_comm]
 
 /-- Translation cannot annihilate a nonzero polynomial. -/
@@ -147,7 +143,7 @@ theorem eval_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
   have h : (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ t j) : R) (waldschmidtPoint b t))).comp
       (waldschmidtTranslate α b s) =
       aeval (fun i ↦ i.elim (↑(∏ j, α j ^ (s + t) j) : R) (waldschmidtPoint b (s + t))) := by
-    rw [prod_zpow_add]
+    rw [Finset.prod_zpow_add]
     ext i : 1
     cases i <;> simp [waldschmidtPoint_add, add_comm]
   exact AlgHom.congr_fun h F
@@ -295,32 +291,47 @@ end Translation
 
 section Jets
 
-variable {K : Type*} [Field K] [CharZero K]
+variable {K : Type*} [Field K]
+
+/-- In field coordinates, evaluating a translated polynomial adds the grid indices.
+This identifies the unit-valued translation with the field-valued Waldschmidt jet points. -/
+theorem eval_waldschmidtTranslate_mk0 (α : Fin (n + 1) → K) (hα : ∀ j, α j ≠ 0)
+    (b : Fin (n + 1) → K) (s t : Fin (n + 1) → ℤ)
+    (F : MvPolynomial (Option (Fin (n + 1))) K) :
+    eval (fun i ↦ i.elim (∏ j, α j ^ t j) (waldschmidtPoint b t))
+        (waldschmidtTranslate (fun j ↦ Units.mk0 (α j) (hα j)) b s F) =
+      eval (fun i ↦ i.elim (∏ j, α j ^ (s + t) j) (waldschmidtPoint b (s + t))) F := by
+  simpa only [Units.coe_prod, Units.val_zpow_eq_zpow_val, Units.val_mk0] using
+    eval_waldschmidtTranslate (fun j ↦ Units.mk0 (α j) (hα j)) b s t F
+
+variable [CharZero K]
 
 /-- Translation transports the entire directional vanishing condition to the translated point. -/
-theorem waldschmidtDerivation_curveJet_waldschmidtTranslate_eq_zero_iff (α : Fin (n + 1) → Kˣ)
+theorem waldschmidtDerivation_curveJet_waldschmidtTranslate_eq_zero_iff
+    (α : Fin (n + 1) → K) (hα : ∀ j, α j ≠ 0)
     (b : Fin (n + 1) → K) (s t : Fin (n + 1) → ℤ) (N : ℕ)
     (F : MvPolynomial (Option (Fin (n + 1))) K) :
     waldschmidtDerivation.curveJet
-        (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ t j) : K) (waldschmidtPoint b t))) N
-        (waldschmidtTranslate α b s F) = 0 ↔
+        (aeval (fun i ↦ i.elim (∏ j, α j ^ t j) (waldschmidtPoint b t))) N
+        (waldschmidtTranslate (fun j ↦ Units.mk0 (α j) (hα j)) b s F) = 0 ↔
       waldschmidtDerivation.curveJet
-        (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ (s + t) j) : K)
+        (aeval (fun i ↦ i.elim (∏ j, α j ^ (s + t) j)
           (waldschmidtPoint b (s + t)))) N F = 0 := by
   simp only [Derivation.curveJet_eq_zero_iff, iterate_waldschmidtDerivation_waldschmidtTranslate,
-    aeval_eq_eval, eval_waldschmidtTranslate]
+    aeval_eq_eval, eval_waldschmidtTranslate_mk0]
 
 /-- Differentiating up to order `N` and translating by `A` consumes at most `N` units
 of the jet budget, uniformly for every element of the resulting ideal. -/
-theorem waldschmidtDifferentialTranslateIdeal_le_ker_curveJet (α : Fin (n + 1) → Kˣ)
+theorem waldschmidtDifferentialTranslateIdeal_le_ker_curveJet
+    (α : Fin (n + 1) → K) (hα : ∀ j, α j ≠ 0)
     (b : Fin (n + 1) → K) (F : MvPolynomial (Option (Fin (n + 1))) K)
     (A : Set (Fin (n + 1) → ℤ)) (t : Fin (n + 1) → ℤ) (N M : ℕ)
     (hF : ∀ s ∈ A, waldschmidtDerivation.curveJet
-      (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ (s + t) j) : K)
+      (aeval (fun i ↦ i.elim (∏ j, α j ^ (s + t) j)
         (waldschmidtPoint b (s + t)))) (N + M) F = 0) :
-    waldschmidtDifferentialTranslateIdeal α b F A N ≤
+    waldschmidtDifferentialTranslateIdeal (fun j ↦ Units.mk0 (α j) (hα j)) b F A N ≤
       RingHom.ker (waldschmidtDerivation.curveJet
-        (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ t j) : K) (waldschmidtPoint b t))) M :
+        (aeval (fun i ↦ i.elim (∏ j, α j ^ t j) (waldschmidtPoint b t))) M :
           MvPolynomial (Option (Fin (n + 1))) K →+*
             AdjoinRoot (Polynomial.X ^ M : Polynomial K)) := by
   rw [waldschmidtDifferentialTranslateIdeal_le_iff]
@@ -335,14 +346,14 @@ theorem waldschmidtDifferentialTranslateIdeal_le_ker_curveJet (α : Fin (n + 1) 
 /-- On a sumset, the ideals in the multiplicity argument retain the unused derivative budget:
 `I(r A, r S₀)` vanishes to order `q S₀ + 1` at every point of `q A`. -/
 theorem waldschmidtDifferentialTranslateIdeal_nsmul_le_ker_curveJet
-    (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K)
+    (α : Fin (n + 1) → K) (hα : ∀ j, α j ≠ 0) (b : Fin (n + 1) → K)
     (F : MvPolynomial (Option (Fin (n + 1))) K) (A : Set (Fin (n + 1) → ℤ)) (r q S₀ : ℕ)
     (hF : ∀ s ∈ (r + q) • A, waldschmidtDerivation.curveJet
-      (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ s j) : K) (waldschmidtPoint b s)))
+      (aeval (fun i ↦ i.elim (∏ j, α j ^ s j) (waldschmidtPoint b s)))
       ((r + q) * S₀ + 1) F = 0) {t : Fin (n + 1) → ℤ} (ht : t ∈ q • A) :
-    waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀) ≤
+    waldschmidtDifferentialTranslateIdeal (fun j ↦ Units.mk0 (α j) (hα j)) b F (r • A) (r * S₀) ≤
       RingHom.ker (waldschmidtDerivation.curveJet
-        (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ t j) : K) (waldschmidtPoint b t))) (q * S₀ + 1) :
+        (aeval (fun i ↦ i.elim (∏ j, α j ^ t j) (waldschmidtPoint b t))) (q * S₀ + 1) :
           MvPolynomial (Option (Fin (n + 1))) K →+*
             AdjoinRoot (Polynomial.X ^ (q * S₀ + 1) : Polynomial K)) := by
   apply waldschmidtDifferentialTranslateIdeal_le_ker_curveJet
@@ -355,18 +366,20 @@ theorem waldschmidtDifferentialTranslateIdeal_nsmul_le_ker_curveJet
 /-- Vanishing on the larger sumset makes each intermediate differential-translation ideal
 proper, including the last one where only evaluation at the identity remains. -/
 theorem waldschmidtDifferentialTranslateIdeal_nsmul_ne_top
-    (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K)
+    (α : Fin (n + 1) → K) (hα : ∀ j, α j ≠ 0) (b : Fin (n + 1) → K)
     (F : MvPolynomial (Option (Fin (n + 1))) K) {A : Set (Fin (n + 1) → ℤ)}
     (hA : A.Nonempty) (r q S₀ : ℕ)
     (hF : ∀ s ∈ (r + q) • A, waldschmidtDerivation.curveJet
-      (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ s j) : K) (waldschmidtPoint b s)))
+      (aeval (fun i ↦ i.elim (∏ j, α j ^ s j) (waldschmidtPoint b s)))
       ((r + q) * S₀ + 1) F = 0) :
-    waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀) ≠ ⊤ := by
+    waldschmidtDifferentialTranslateIdeal (fun j ↦ Units.mk0 (α j) (hα j)) b F
+      (r • A) (r * S₀) ≠ ⊤ := by
   obtain ⟨t, ht⟩ := hA.nsmul (n := q)
   intro htop
-  have hle := waldschmidtDifferentialTranslateIdeal_nsmul_le_ker_curveJet α b F A r q S₀ hF ht
+  have hle := waldschmidtDifferentialTranslateIdeal_nsmul_le_ker_curveJet α hα b F A r q S₀ hF ht
   have hmem : (1 : MvPolynomial (Option (Fin (n + 1))) K) ∈
-      waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀) := by simp [htop]
+      waldschmidtDifferentialTranslateIdeal (fun j ↦ Units.mk0 (α j) (hα j)) b F
+        (r • A) (r * S₀) := by simp [htop]
   have hzero := (Derivation.curveJet_eq_zero_iff _ _ _ _).mp (hle hmem) 0 (by omega)
   simp at hzero
 
