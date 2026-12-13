@@ -13,8 +13,8 @@ public import Mathlib.Algebra.Ring.Hom.Defs
 
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Field.Rat
-import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Nondegenerate solutions of linear unit equations
@@ -191,17 +191,10 @@ theorem exists_sum_eq_zero_and_isNondegenerateSolution_compl [DecidableEq ι]
     (h : ∑ i, α i * x i = 1) :
     ∃ I : Finset ι, ∑ i ∈ I, α i * x i = 0 ∧
       IsNondegenerateSolution (fun i : ↥(Iᶜ) ↦ α i) (fun i ↦ x i) := by
-  classical
-  let s : Finset (Finset ι) := univ.filter fun I ↦ ∑ i ∈ I, α i * x i = 0
-  obtain ⟨I, hI⟩ := s.exists_maximal ⟨∅, by simp [s]⟩
-  have hI0 : ∑ i ∈ I, α i * x i = 0 := (mem_filter.mp hI.prop).2
-  refine ⟨I, hI0, IsNondegenerateSolution.restrict h hI0 fun J hJ hJI hJ0 ↦ ?_⟩
-  have hunion : I ∪ J ∈ s := by
-    simp [s, sum_union hJI.symm, hI0, hJ0]
-  have hsub : J ⊆ I :=
-    subset_union_right.trans (hI.le_of_ge hunion subset_union_left)
-  obtain ⟨j, hj⟩ := hJ
-  exact disjoint_left.mp hJI hj (hsub hj)
+  obtain ⟨I, -, hI, hmin⟩ :=
+    exists_sum_eq_zero_and_forall_sum_sdiff_ne_zero univ (fun i ↦ α i * x i)
+  exact ⟨I, hI, IsNondegenerateSolution.restrict h hI fun J hJ hJI ↦
+    hmin J (subset_sdiff.mpr ⟨subset_univ J, hJI⟩) hJ⟩
 
 /-- A solution in two unknowns is nondegenerate exactly when both terms are nonzero. -/
 theorem isNondegenerateSolution_fin_two_iff {α x : Fin 2 → R} :
