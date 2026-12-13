@@ -22,7 +22,7 @@ Likewise the root multiplicities of an input's Lazard evaluation are weighted su
 basis multiplicities, with weights independent of the base point, including where ordinary
 specialization is nullified. So invariant basis multiplicities give invariant input
 multiplicities; zero inputs have multiplicity zero. When every basis member divides a nonzero
-input, the roots of the inputs' Lazard evaluations are exactly the roots of the basis
+input, the roots of the nonzero inputs' Lazard evaluations are exactly the roots of the basis
 evaluations.
 
 ## References

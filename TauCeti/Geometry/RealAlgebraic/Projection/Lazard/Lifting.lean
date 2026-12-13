@@ -70,7 +70,8 @@ theorem nonempty_lazardDelineation_subfamily_of_lazardProjection
       (fun q hq ↦ hproj q hq x hx y hy))
     (fun x hx y hy ↦ Finset.lazardValuation_trailingCoeff_prod_eq_of_lazardProjection hAB x y
       (fun q hq ↦ hproj q hq x hx y hy))
-    (fun x hx y hy ↦ hB.lazardValuation_discr_prod_eq_of_lazardProjection hAB x y
+    (fun x hx y hy ↦ Finset.lazardValuation_discr_prod_eq_of_lazardProjection hAB
+      (fun b hb ↦ hB.natDegree_pos b (hAB hb)) x y
       (fun q hq ↦ hproj q hq x hx y hy))
   -- The two equivalences and renaming preserve products. Restate the singleton product
   -- family extensionally before transporting its dependent delineation type.
