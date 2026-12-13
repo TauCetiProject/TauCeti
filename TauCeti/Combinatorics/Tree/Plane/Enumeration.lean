@@ -41,7 +41,7 @@ theorem card_planeTree_size {n : ℕ} (hn : 1 ≤ n) :
     Nat.card {t : PlaneTree Unit // t.size = n} = catalan (n - 1) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   have hcard :
-      Nat.card {t : PlaneTree Unit // t.size = k + 1} * (k + 1) = (k + k).choose k := by
+      Nat.card {t : PlaneTree Unit // t.size = k + 1} * (k + 1) = k.centralBinom := by
     calc
       _ = Nat.card ({t : PlaneTree Unit // t.size = k + 1} × Fin (k + 1)) := by
         rw [Nat.card_prod, Nat.card_fin]
@@ -52,9 +52,15 @@ theorem card_planeTree_size {n : ℕ} (hn : 1 ≤ n) :
         exact Equiv.subtypeEquivRight fun w => by
           constructor <;> rintro ⟨hl, hs⟩ <;> exact ⟨hl, by omega⟩
       _ = ((k + 1) + k - 1).choose k := List.card_length_sum_eq_choose (k + 1) k
-      _ = (k + k).choose k := by congr 1; omega
+      _ = k.centralBinom := by
+        rw [Nat.centralBinom_eq_two_mul_choose]
+        congr 1
+        omega
   apply Nat.eq_of_mul_eq_mul_right (Nat.succ_pos k)
   simp only [Nat.succ_sub_one]
-  rw [hcard, Nat.mul_comm, succ_mul_catalan_eq_centralBinom, Nat.centralBinom, two_mul]
+  calc
+    _ = k.centralBinom := hcard
+    _ = (k + 1) * catalan k := (succ_mul_catalan_eq_centralBinom k).symm
+    _ = catalan k * (k + 1) := Nat.mul_comm (k + 1) (catalan k)
 
 end TauCeti.PlaneTree
