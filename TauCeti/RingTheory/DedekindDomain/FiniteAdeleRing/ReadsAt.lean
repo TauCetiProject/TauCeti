@@ -149,13 +149,14 @@ as section. -/
 theorem readsAt_restrictAway : ReadsAt Away.integers Sᶜ
     (FiniteAdeleRing.restrictAway K S : FiniteAdeleRing R K →+* Away R K S) where
   mem_iff x := by
-    simp only [Away.mem_integers, mem_integralAdeles, FiniteAdeleRing.mul_apply, Subtype.forall]
-    exact forall_congr' fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
+    rw [← awayEquiv_symm_zero_restrictAway hS x, awayEquiv_symm_zero_mem_integralAdeles_iff]
+    rfl
   continuous := (FiniteAdeleRing.restrictAway K S).continuous
-  exists_section := ⟨.mk' (fun y ↦ (awayEquiv R K hS).symm (0, y)) fun y z ↦ by
-      rw [← map_add, Prod.mk_add_mk, zero_add],
+  exists_section := ⟨(awayEquiv R K hS).symm.toAlgEquiv.toRingEquiv.toAddMonoidHom.comp
+      (AddMonoidHom.inr _ _),
     (awayEquiv R K hS).symm.continuous.comp (continuous_const.prodMk continuous_id),
-    fun y ↦ by simpa using (awayEquiv_apply_snd R K hS ((awayEquiv R K hS).symm (0, y))).symm,
+    fun y ↦ (awayEquiv_apply_snd R K hS ((awayEquiv R K hS).symm (0, y))).symm.trans
+      (congrArg Prod.snd ((awayEquiv R K hS).apply_symm_apply (0, y))),
     awayEquiv_symm_zero_restrictAway hS⟩
 
 end TauCeti
