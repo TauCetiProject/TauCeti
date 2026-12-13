@@ -95,7 +95,7 @@ private theorem exists_eq_mul_fisherRao_const
   have hc : (fun _ : Fin n ↦ (n : ℝ)⁻¹) ∈ openStdSimplex ℝ (Fin n) :=
     mem_openStdSimplex_iff_sum_eq_one.2 ⟨fun _ ↦ inv_pos.2 (Nat.cast_pos.2 hn), by simp [hn']⟩
   obtain ⟨a, ha⟩ := (h n fun _ ↦ (n : ℝ)⁻¹).exists_eq_mul_sum_mul_of_forall_comp_perm
-    fun σ u hu v hv ↦ by
+    (fun _ ↦ by simpa only [Fintype.card_fin] using hn') fun σ u hu v hv ↦ by
       simpa only [CongruentEmbedding.toLinearMap_ofPerm_apply, Function.comp_def] using
         hinv n n (CongruentEmbedding.ofPerm σ) _ hc u hu v hv
   refine ⟨a / n, fun u hu v hv ↦ ?_⟩
