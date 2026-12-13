@@ -31,8 +31,7 @@ and transfers the vanishing and torus-value formulas for `moebius` directly to `
   `St_{n+1}(g) = (-1) ^ (n + 1 + d) * |F| ^ binom(d, 2)` (equivalently
   `(-1) ^ (n + 1) * ∏_{0 ≤ i < d} (-|F| ^ i)`).
 * At an element with irreducible characteristic polynomial, `St_{n+1}(g) = (-1)^n` by
-  `Matrix.GeneralLinearGroup.steinbergClassFunction_apply_of_irreducible_charpoly`. Here
-  `TauCeti.HallAlgebra.steinbergClassFunction_apply` uses the Hall value on a two-element lattice.
+  `Matrix.GeneralLinearGroup.steinbergClassFunction_apply_of_irreducible_charpoly`.
 * At the identity, `St_{n+1}(1) = |k| ^ binom(n + 1, 2)`.
 
 ## Main definitions

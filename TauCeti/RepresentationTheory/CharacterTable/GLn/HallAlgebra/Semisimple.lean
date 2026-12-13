@@ -96,7 +96,8 @@ theorem isSemisimple_of_moebius_ne_zero (g : Module.End k V) (h : moebius (ofEnd
   exact key.ge
 
 /-- The Hall Möbius function takes the value `-1` on the class of an endomorphism over a finite
-field whose characteristic polynomial is irreducible. -/
+field whose characteristic polynomial is irreducible. Its only invariant subspaces are zero and
+the whole space. -/
 @[simp]
 theorem moebius_ofEnd_of_irreducible_charpoly (f : Module.End k V)
     (hf : Irreducible f.charpoly) : moebius (ofEnd f) = -1 := by
