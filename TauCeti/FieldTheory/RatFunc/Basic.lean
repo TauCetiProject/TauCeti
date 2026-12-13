@@ -26,6 +26,8 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 * `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
   `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: `X - u = -u (1 - X/u)` for a unit `u` of `K`, and
   `1 - X/u` is nonzero for every `u : K`.
+* `TauCeti.RatFunc.isUnit_X_zpow_sub_X_zpow_neg`: `X ^ j - X ^ (-j)` is a unit of `K(X)` for
+  `j > 0`.
 -/
 
 public section
@@ -84,5 +86,20 @@ theorem one_sub_X_div_C_ne_zero (u : K) : (1 - X / C u : RatFunc K) ≠ 0 := by
   · simp at h
   · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (C_injective.ne_iff' (map_zero _) |>.mpr hu)] at h
     exact X_sub_C_ne_zero u (sub_eq_zero.mpr h)
+
+/-- For `j > 0`, `X ^ j - X ^ (-j)` is a unit of `K(X)`. -/
+theorem isUnit_X_zpow_sub_X_zpow_neg {j : ℕ} (hj : 0 < j) :
+    IsUnit ((X : RatFunc K) ^ (j : ℤ) - X ^ (-(j : ℤ))) := by
+  have hX : (X : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (0 : K)
+  refine isUnit_iff_ne_zero.mpr fun h0 ↦ ?_
+  have hpx : (X : RatFunc K) ^ (2 * j) = 1 := by
+    have h := congrArg (· * (X : RatFunc K) ^ (j : ℤ)) (sub_eq_zero.mp h0)
+    simp only [← zpow_add₀ hX, neg_add_cancel, zpow_zero] at h
+    rw [two_mul, ← zpow_natCast, Nat.cast_add, h]
+  have hp : (Polynomial.X ^ (2 * j) : Polynomial K) = 1 :=
+    algebraMap_injective K (by rw [map_pow, algebraMap_X, hpx, map_one])
+  have hdeg := congrArg Polynomial.natDegree hp
+  rw [Polynomial.natDegree_X_pow, Polynomial.natDegree_one] at hdeg
+  omega
 
 end TauCeti.RatFunc

@@ -89,7 +89,7 @@ noncomputable def conj (σ : k ≃+* k') (X : AlgebraicBelyiPair k) : AlgebraicB
   have hτ (x : RatFunc k) : RingEquiv.refl X (algebraMap (RatFunc k) X x) =
       algebraMap (RatFunc k') X (RatFunc.mapRingEquiv σ x) := by
     rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, ← RatFunc.mapRingEquiv_symm, RingEquiv.symm_apply_apply,
+      RingHom.coe_coe, ← RatFunc.mapRingEquiv_symm, RingEquiv.symm_apply_apply,
       RingEquiv.refl_apply]
   haveI : FiniteDimensional (RatFunc k') X :=
     .of_equiv_equiv (RatFunc.mapRingEquiv σ) (RingEquiv.refl X) (RingHom.ext fun x ↦ (hτ x).symm)

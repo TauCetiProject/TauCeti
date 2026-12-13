@@ -13,7 +13,9 @@ public import Mathlib.Probability.Process.Adapted
 For a process `u` strongly adapted to a filtration `ℱ`, the value `u n` is `ℱ i`-strongly
 measurable at every later time `i ≥ n`. Consequently the extended norm `‖u n - u l‖ₑ` of an
 increment is `ℱ i`-measurable as soon as `n ≤ i` and `l ≤ i`
-(`MeasureTheory.StronglyAdapted.measurable_eNorm_sub_of_le`). Such increments are the raw
+(`MeasureTheory.StronglyAdapted.measurable_eNorm_sub_of_le`), and an increment over `[s, t]`
+restricted to an event known at time `s` is `ℱ t`-strongly measurable
+(`MeasureTheory.StronglyAdapted.stronglyMeasurable_indicator_sub`). Such increments are the raw
 material of oscillation and crossing arguments for adapted sequences. With countable time, the
 running oscillation `⨆ n ≥ k, ‖u n - u l‖ₑ` is measurable
 (`MeasureTheory.StronglyAdapted.measurable_iSup_eNorm_sub`), and the running maximum
@@ -39,6 +41,13 @@ respect to `ℱ i` at every time `i` after both `n` and `l`. -/
 theorem StronglyAdapted.measurable_eNorm_sub_of_le (hu : StronglyAdapted ℱ u) {n l i : ι}
     (hn : n ≤ i) (hl : l ≤ i) : Measurable[ℱ i] fun ω ↦ ‖u n ω - u l ω‖ₑ :=
   ((hu.stronglyMeasurable_le hn).sub (hu.stronglyMeasurable_le hl)).eNorm
+
+/-- The increment over `[s, t]` of a strongly adapted process, restricted to an event known at
+time `s`, is strongly measurable at time `t`. -/
+theorem StronglyAdapted.stronglyMeasurable_indicator_sub (hu : StronglyAdapted ℱ u) {s t : ι}
+    (hst : s ≤ t) {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    StronglyMeasurable[ℱ t] (A.indicator (u t - u s)) :=
+  ((hu t).sub ((hu s).mono (ℱ.mono hst))).indicator (ℱ.mono hst _ hA)
 
 /-- The running oscillation `⨆ n ≥ k, ‖u n - u l‖ₑ` of a strongly adapted process with countable
 time is measurable. -/
