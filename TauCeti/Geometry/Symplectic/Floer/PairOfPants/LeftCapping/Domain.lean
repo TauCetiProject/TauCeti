@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 
@@ -20,7 +21,9 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 The input-exchange family capped at `0` lives on the capped surface `ℂ ∖ {1}`
 (`TauCeti.Floer.cappedDomain`): the input end at `1` is read in the positive end chart `φ'_1` of
 the pair of pants, the output end in the chart `c + φ'_∞` recentred at a point `c ∈ [0, 1]`, and
-the capped puncture `0` is an interior point. This file sets up that geometry, in the namespace
+the capped puncture `0` is an interior point. The capped surface is open
+(`TauCeti.Floer.isOpen_cappedDomain`) and is the plane minus one point
+(`TauCeti.Floer.finite_compl_cappedDomain`). This file sets up that geometry, in the namespace
 `TauCeti.Floer`: the charts `TauCeti.Floer.cappedEndChart c e` of the ends, with longitudinal
 coordinates `TauCeti.Floer.cappedEndCoord c e`, indexed by `e : Bool` with `true` the input end,
 and the cores `TauCeti.Floer.cappedCore c T`, the annuli
@@ -96,9 +99,17 @@ theorem mem_cappedDomain {z : ℝ × ℝ} :
     z ∈ cappedDomain ↔ Complex.equivRealProdCLM.symm z ≠ 1 :=
   Iff.rfl
 
+/-- The defining equation of the capped surface in real coordinates, for rewriting between it and
+the set of points that are not `1` as complex numbers. -/
+theorem cappedDomain_def : cappedDomain = {z | Complex.equivRealProdCLM.symm z ≠ 1} := (rfl)
+
 /-- The capped surface is open. -/
 theorem isOpen_cappedDomain : IsOpen cappedDomain :=
   isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const
+
+/-- The capped surface `ℂ ∖ {1}` is the plane minus one point. -/
+theorem finite_compl_cappedDomain : cappedDomainᶜ.Finite :=
+  finite_compl_setOf_equivRealProdCLM_symm_ne 1
 
 /-- The pair of pants lies in the capped surface. -/
 theorem thricePuncturedSphereReal_subset_cappedDomain :

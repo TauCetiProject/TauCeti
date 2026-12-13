@@ -35,6 +35,14 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 
 ## Main results
 
+* `TauCeti.WeightedGraph.normalizedLaplacian_mulVec_sqrt_degree`: with positive degrees, the
+  vector of square roots of the degrees lies in the kernel of the normalized Laplacian.
+* `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
+  degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
+* `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
+  of a weighted graph is at most the number of vertices.
+* `TauCeti.WeightedGraph.trace_normalizedLaplacian_eq_card`: without loops and with positive
+  degrees, the trace of the normalized Laplacian equals the number of vertices.
 * `TauCeti.WeightedGraph.isHermitian_normalizedLaplacian`: the normalized Laplacian of a
   symmetric weight matrix is symmetric.
 * `SimpleGraph.laplacian_adjMatrix`: for a simple graph `G`, the Laplacian of its adjacency
@@ -71,7 +79,9 @@ graph, live in the namespace `SimpleGraph`.
 The definitions and original lemmas were written from scratch, with AI assistance (Claude).
 The degree-zero Laplacian lemmas and normalized-Laplacian symmetry and scaling lemmas are
 adapted from `ASGT/StandIns/KernelsAndSpectralMethods.lean` of lean-ASGT
-(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude).
+(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude). The quadratic-form
+splitting identities are adapted from `ASGT/StandIns/KernelsAndSpectralMethods/Cheeger.lean`
+of the same source.
 
 ## References
 
@@ -132,6 +142,11 @@ theorem degree_def (W : Matrix V V ℝ) (i : V) : degree W i = ∑ j, W i j := (
 to every vertex of a weighted graph. -/
 theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 ≤ degree W i :=
   sum_nonneg fun j _ ↦ h j
+
+/-- For nonnegative degrees, the degree-weighted sum of squares is nonnegative. -/
+theorem sum_degree_mul_sq_nonneg {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
+    (u : V → ℝ) : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
+  sum_nonneg fun i _ ↦ mul_nonneg (hdeg i) (sq_nonneg _)
 
 variable [DecidableEq V]
 
@@ -212,6 +227,40 @@ theorem dotProduct_laplacian_mulVec_self {W : Matrix V V ℝ} (hW : W.IsSymm) (f
     f ⬝ᵥ (laplacian W *ᵥ f) = (∑ i, ∑ j, W i j * (f i - f j) ^ 2) / 2 := by
   simpa only [pow_two, mul_assoc] using dotProduct_laplacian_mulVec hW f f
 
+/-- For symmetric weights with nonnegative off-diagonal entries, the Laplacian quadratic forms of
+the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f` about a level `c` sum to at most that
+of `f`. -/
+theorem dotProduct_laplacian_mulVec_max_add_le {W : Matrix V V ℝ} (hW : W.IsSymm)
+    (hWnonneg : ∀ i j, i ≠ j → 0 ≤ W i j) (f : V → ℝ) (c : ℝ) :
+    (fun i ↦ max (f i - c) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (f i - c) 0) +
+      (fun i ↦ max (c - f i) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (c - f i) 0) ≤
+      f ⬝ᵥ (laplacian W *ᵥ f) := by
+  simp only [dotProduct_laplacian_mulVec_self hW]
+  rw [← add_div, ← sum_add_distrib]
+  refine div_le_div_of_nonneg_right (sum_le_sum fun i _ ↦ ?_) zero_le_two
+  rw [← sum_add_distrib]
+  refine sum_le_sum fun j _ ↦ ?_
+  rw [← mul_add]
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  refine mul_le_mul_of_nonneg_left ?_ (hWnonneg i j hij)
+  simp only [max_def]
+  split_ifs <;> nlinarith
+
+omit [DecidableEq V] in
+/-- The degree-weighted square sums of the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f`
+about a level `c` add up to `∑ᵢ dᵢ (fᵢ - c)²`. -/
+theorem sum_degree_mul_max_sq_add (W : Matrix V V ℝ) (f : V → ℝ) (c : ℝ) :
+    ∑ i, degree W i * max (f i - c) 0 ^ 2 + ∑ i, degree W i * max (c - f i) 0 ^ 2 =
+      ∑ i, degree W i * f i ^ 2 - 2 * c * ∑ i, degree W i * f i + c ^ 2 * ∑ i, degree W i := by
+  rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  have hsplit : max (f i - c) 0 ^ 2 + max (c - f i) 0 ^ 2 = (f i - c) ^ 2 := by
+    simp only [max_def]
+    split_ifs <;> nlinarith
+  rw [← mul_add, hsplit]
+  ring
+
 /-- Symmetric weights with nonnegative off-diagonal entries give a positive
 semidefinite Laplacian. -/
 theorem posSemidef_laplacian_of_nonneg_offDiag {W : Matrix V V ℝ} (hW : W.IsSymm)
@@ -247,6 +296,54 @@ theorem normalizedLaplacian_def (W : Matrix V V ℝ) :
 theorem normalizedLaplacian_apply (W : Matrix V V ℝ) (i j : V) :
     normalizedLaplacian W i j = (√(degree W i))⁻¹ * laplacian W i j * (√(degree W j))⁻¹ := by
   simp [normalizedLaplacian_def, diagonal_mul, mul_diagonal]
+
+/-- With positive degrees, inverse square-root degree scaling cancels square-root degree
+scaling on any vector. -/
+theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
+    (hdeg : ∀ i, 0 < degree W i) (g : V → ℝ) :
+    diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i) * g i) = g := by
+  ext i
+  simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
+
+/-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
+normalized Laplacian. -/
+@[simp] theorem normalizedLaplacian_mulVec_sqrt_degree {W : Matrix V V ℝ}
+    (hdeg : ∀ i, 0 < degree W i) :
+    normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
+  have h1 := diagonal_inv_sqrt_degree_mulVec_sqrt_mul hdeg (1 : V → ℝ)
+  simp only [Pi.one_apply, mul_one] at h1
+  rw [normalizedLaplacian_def, ← mulVec_mulVec, h1, ← mulVec_mulVec, laplacian_mulVec_one,
+    mulVec_zero]
+
+/-- At a vertex of nonnegative degree, the diagonal entry of the normalized Laplacian is
+`(dᵢ - Wᵢᵢ) / dᵢ`. -/
+theorem normalizedLaplacian_apply_self_of_nonneg {W : Matrix V V ℝ} {i : V}
+    (hd : 0 ≤ degree W i) :
+    normalizedLaplacian W i i = (degree W i - W i i) / degree W i := by
+  rw [normalizedLaplacian_apply, laplacian_apply_self]
+  calc
+    _ = (degree W i - W i i) * ((√(degree W i))⁻¹ * (√(degree W i))⁻¹) := by ring
+    _ = (degree W i - W i i) / degree W i := by
+      rw [← mul_inv, Real.mul_self_sqrt hd, div_eq_mul_inv]
+
+/-- The trace `∑ᵢ ((dᵢ - Wᵢᵢ) / dᵢ)` of the normalized Laplacian of a weighted graph is at most the
+number of vertices; a vertex of degree `0` contributes `0`. -/
+theorem trace_normalizedLaplacian_le {W : Matrix V V ℝ} (hW : IsWeightedGraph W) :
+    (normalizedLaplacian W).trace ≤ Fintype.card V := by
+  rw [trace]
+  refine (sum_le_sum fun i _ ↦ (?_ : diag (normalizedLaplacian W) i ≤ 1)).trans_eq (by simp)
+  rcases (degree_nonneg (hW.nonneg i)).eq_or_lt with hd | hd
+  · simp [diag_apply, normalizedLaplacian_apply, ← hd]
+  rw [diag_apply, normalizedLaplacian_apply_self_of_nonneg hd.le, div_le_one hd]
+  linarith [hW.nonneg i i]
+
+/-- Without loops and with positive degrees, every diagonal entry of the normalized Laplacian is
+`1`, so its trace is the number of vertices. -/
+theorem trace_normalizedLaplacian_eq_card {W : Matrix V V ℝ} (hdeg : ∀ i, 0 < degree W i)
+    (hloop : ∀ i, W i i = 0) : (normalizedLaplacian W).trace = Fintype.card V := by
+  rw [trace]
+  refine (sum_congr rfl fun i _ ↦ (?_ : diag (normalizedLaplacian W) i = 1)).trans (by simp)
+  simp [diag_apply, normalizedLaplacian_apply_self_of_nonneg (hdeg i).le, hloop, (hdeg i).ne']
 
 /-- The normalized Laplacian of a symmetric weight matrix is symmetric. -/
 theorem isHermitian_normalizedLaplacian {W : Matrix V V ℝ} (hW : W.IsSymm) :

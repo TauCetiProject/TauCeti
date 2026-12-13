@@ -279,15 +279,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a log-uniform law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_logUniformMeasure (hX : HasLaw X (logUniformMeasure a b) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_logUniformPDF a b).aemeasurable
-    (by rwa [logUniformMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [logUniformMeasure_eq_withDensity] at hX)
+    (measurable_logUniformPDF a b).aemeasurable
 
 /-- The canonical density of a log-uniform variable is `logUniformPDF` almost everywhere. -/
 theorem pdf_eq_logUniformPDF_of_hasLaw_logUniformMeasure
     (hX : HasLaw X (logUniformMeasure a b) P) :
     pdf X P volume =ᵐ[volume] logUniformPDF a b :=
-  pdf_eq_of_hasLaw_withDensity (measurable_logUniformPDF a b).aemeasurable
-    (by rwa [logUniformMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [logUniformMeasure_eq_withDensity] at hX)
+    (measurable_logUniformPDF a b).aemeasurable
 
 /-- The Radon--Nikodym derivative of a log-uniform law is its named density. -/
 theorem rnDeriv_logUniformMeasure (a b : ℝ) :

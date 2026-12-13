@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import TauCeti.Algebra.OreExtension.Degree
+public import TauCeti.Algebra.OreExtension.Division
 
 import Mathlib.Tactic
 
@@ -32,8 +32,8 @@ difference or Frobenius module, `R[X; σ, 0]` is the skew polynomial ring and `P
 corresponding `σ`-difference equation.
 
 The key step is division by a monic Ore polynomial on the right
-(`TauCeti.OreExtension.exists_eq_mul_add_of_coeff_eq_one`, in
-`TauCeti.Algebra.OreExtension.Degree`): if `P` has degree `n` and leading coefficient `1`, every
+(`TauCeti.OreExtension.exists_eq_mul_left_add_of_isUnit_coeff`, in
+`TauCeti.Algebra.OreExtension.Division`): if `P` has degree `n` and leading coefficient `1`, every
 `Q` is `A * P + B` with `B` of degree less than `n`. Since `P • v = 0`, the class of `Q` acts on
 `v` as the remainder `B`, which is a combination of the basis vectors `Xⁱ • v` with `i < n` and
 vanishes only when `B = 0`.
@@ -151,8 +151,8 @@ theorem smul_eq_zero_iff_mem_span_cyclicRelation (Q : OreExtension σ δ) :
   rw [Submodule.mem_span_singleton]
   constructor
   · intro hQ
-    obtain ⟨A, B, rfl, hB⟩ := exists_eq_mul_add_of_coeff_eq_one (natDegree_cyclicRelation_le b v)
-      (coeff_cyclicRelation_self b v) Q
+    obtain ⟨A, B, rfl, hB⟩ := exists_eq_mul_left_add_of_isUnit_coeff
+      (natDegree_cyclicRelation_le b v) (by rw [coeff_cyclicRelation_self]; exact isUnit_one) Q
     refine ⟨A, ?_⟩
     rw [eq_zero_of_smul_eq_zero hb hB, add_zero, smul_eq_mul]
     rw [add_smul, mul_smul, cyclicRelation_smul hb, smul_zero, zero_add] at hQ

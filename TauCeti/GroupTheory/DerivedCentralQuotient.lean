@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.GroupTheory.Commutator.Subgroup
 public import Mathlib.GroupTheory.Coset.Card
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Basic
@@ -46,6 +47,10 @@ depends only on the isomorphism class of `G`.
   subgroup.
 * `TauCeti.DerivedCentralQuotient.quotientCenterEquivOfPerfect`: a perfect group modulo its centre
   is the derived central quotient of every isomorphic group.
+* `TauCeti.DerivedCentralQuotient.equivOfCommutatorEq`: if the derived subgroup `⁅H, H⁆` of a
+  subgroup `H` is `N`, then the derived central quotient of `H` is `N` modulo its centre. It is
+  built from the isomorphism `TauCeti.Subgroup.commutatorEquivOfEq` of the derived subgroup of the
+  group `↥H` with `N`.
 
 ## Main results
 
@@ -287,6 +292,33 @@ theorem quotientCenterEquivOfPerfect_mk (h : commutator G = ⊤) (ψ : G ≃* G'
   let _ : Group.IsPerfect G := ⟨h⟩
   rw [quotientCenterEquivOfPerfect, MulEquiv.trans_apply, ← mulEquivQuotientCenter_mk,
     MulEquiv.symm_apply_apply, congr_mk]
+
+end DerivedCentralQuotient
+
+/-! ## The derived central quotient of a subgroup -/
+
+namespace DerivedCentralQuotient
+
+/-- **The derived central quotient of a subgroup whose derived subgroup is known.** If the
+derived subgroup `⁅H, H⁆` of a subgroup `H` of `G` is `N`, then the derived central quotient of
+`H` is `N` modulo its centre. This is how the recipe is evaluated on a group `H` lying between a
+perfect group `N` and a group in which `N` is the derived subgroup, such as a classical group
+between its elementary subgroup and the full isometry group. -/
+noncomputable def equivOfCommutatorEq {H N : Subgroup G} (h : ⁅H, H⁆ = N) :
+    DerivedCentralQuotient ↥H ≃* ↥N ⧸ center ↥N :=
+  QuotientGroup.congr _ _ (Subgroup.commutatorEquivOfEq h) (Subgroup.map_center_eq _)
+
+@[simp]
+theorem equivOfCommutatorEq_mk {H N : Subgroup G} (h : ⁅H, H⁆ = N) (x : ↥(commutator ↥H)) :
+    equivOfCommutatorEq h (x : DerivedCentralQuotient ↥H) =
+      (Subgroup.commutatorEquivOfEq h x : ↥N ⧸ center ↥N) :=
+  (rfl)
+
+@[simp]
+theorem equivOfCommutatorEq_symm_mk {H N : Subgroup G} (h : ⁅H, H⁆ = N) (y : ↥N) :
+    (equivOfCommutatorEq h).symm (y : ↥N ⧸ center ↥N) =
+      ((Subgroup.commutatorEquivOfEq h).symm y : DerivedCentralQuotient ↥H) :=
+  (rfl)
 
 end DerivedCentralQuotient
 

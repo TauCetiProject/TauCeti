@@ -169,6 +169,15 @@ theorem additiveContent_ne_zero_of_factorial_ne_zero {Q : R} (hQ : Q = 1) {n : �
   obtain ⟨c, hc⟩ := Nat.dvd_factorial hd hdn
   exact hn (by rw [hc, Nat.cast_mul, h, zero_mul])
 
+/-- At `Q = 1` the split-semisimplicity criterion `[d]_Q ≠ 0`, `0 < d ≤ n`, implies that `n!` is
+nonzero. -/
+theorem factorial_ne_zero_of_additiveContent_ne_zero {Q : R} (hQ : Q = 1) {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) : (n.factorial : R) ≠ 0 := by
+  rw [Nat.factorial_eq_prod_range_add_one, Nat.cast_prod]
+  refine Finset.prod_ne_zero_iff.mpr fun i hi => ?_
+  have h := hn (i + 1) i.succ_pos (Finset.mem_range.mp hi)
+  rwa [hQ, additiveContent_one, Int.cast_natCast] at h
+
 /-- Consecutive additive contents differ by `Q ^ c`. This identity also holds
 at `Q = 1`, unlike a computation using division by `Q - 1`. -/
 theorem additiveContent_add_one (Q : R) (c : ℤ) :
@@ -294,6 +303,12 @@ theorem additiveContent_natCast_ne_zero_of_pos [LinearOrder R] [IsStrictOrderedR
     {Q : R} (hQ : 0 < Q) {d : ℕ} (hd : 0 < d) : additiveContent Q d ≠ 0 := by
   simpa only [additiveContent_zero] using
     (strictMono_additiveContent hQ (Int.natCast_pos.mpr hd)).ne'
+
+/-- Squares of positive parameters have nonzero additive contents at positive natural indices. -/
+theorem additiveContent_sq_ne_zero [LinearOrder R] [IsStrictOrderedRing R]
+    {q : R} (hq : 0 < q) {m : ℕ} :
+    ∀ d : ℕ, 0 < d → d ≤ m → additiveContent (q ^ 2) d ≠ 0 :=
+  fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
 
 /-- The positive-real additive content family is continuous through `Q = 1`. -/
 @[fun_prop]
