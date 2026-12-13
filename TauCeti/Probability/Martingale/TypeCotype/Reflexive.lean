@@ -73,11 +73,9 @@ theorem MartingaleCotypeBound.surjective_inclusionInDoubleDual {q r : ℝ} {C : 
     have ha : a ≤ C := hlow.trans ((h.eLpNorm_jumpNorm_le hfm n).trans
       ((mul_le_mul_right hup (C : ℝ≥0∞)).trans_eq (mul_one _)))
     simpa only [a, one_div, ENNReal.rpow_inv_rpow hq.ne'] using ENNReal.rpow_le_rpow ha hq.le
-  obtain ⟨n, hn⟩ := exists_nat_gt ((C : ℝ) ^ q / θ ^ q)
-  have hn' := ENNReal.toReal_mono (by finiteness : (C : ℝ≥0∞) ^ q ≠ ∞) (hbound n)
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← ENNReal.toReal_rpow,
-    ENNReal.toReal_ofReal hθ.le, ENNReal.coe_toReal] at hn'
-  exact (not_lt_of_ge hn') ((div_lt_iff₀ (Real.rpow_pos_of_pos hθ q)).mp hn)
+  obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt (a := ENNReal.ofReal θ ^ q)
+    (by positivity) (by finiteness : (C : ℝ≥0∞) ^ q ≠ ∞)
+  exact (not_lt_of_ge (hbound n)) hn
 
 /-- Nontrivial martingale type with matching exponents implies reflexivity of a real or
 complex Banach space. The conclusion follows from finite cotype of its continuous dual. -/
