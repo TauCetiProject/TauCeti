@@ -63,14 +63,6 @@ private lemma integrable_exp_mul_of_mem {η : ℝ} (hη : η ∈ naturalParamete
     Integrable (fun x ↦ exp (η * T x)) ν := by
   rwa [naturalParameterSpace_eq_integrableExpSet] at hη
 
-/-- Off the natural parameter space, `P_η` is the zero measure, so every integral against it
-vanishes. -/
-private lemma integral_exponentialFamilyMeasure_of_notMem {η : ℝ}
-    (hη : η ∉ naturalParameterSpace ν T) (g : X → ℝ) :
-    ∫ x, g x ∂exponentialFamilyMeasure ν T η = 0 := by
-  rw [mem_naturalParameterSpace] at hη
-  rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη, integral_zero_measure]
-
 omit [MeasurableSpace X] in
 /-- If `F ≤ G` on `[c₁, c₂]` and `G ≤ F` outside `(c₁, c₂)`, an interval test is `1` where
 `F < G` and `0` where `G < F`. -/
@@ -117,7 +109,7 @@ private lemma integral_le_of_threshold_alternative [NeZero ν] {η₁ η₂ η :
     ∫ x, ψ x ∂exponentialFamilyMeasure ν T η ≤ ∫ x, φ x ∂exponentialFamilyMeasure ν T η := by
   by_cases hη : η ∈ naturalParameterSpace ν T
   swap
-  · simp only [integral_exponentialFamilyMeasure_of_notMem hη, le_refl]
+  · simp only [exponentialFamilyMeasure_of_notMem hη, integral_zero_measure, le_refl]
   have e₁ := integrable_exp_mul_of_mem hη₁
   have e₂ := integrable_exp_mul_of_mem hη₂
   simp only [integral_exponentialFamilyMeasure_eq_div_mgf] at h₁ h₂ ⊢
@@ -146,7 +138,7 @@ private lemma integral_le_of_threshold_null [NeZero ν] {η₁ η₂ η α : ℝ
     ∫ x, φ x ∂exponentialFamilyMeasure ν T η ≤ α := by
   by_cases hη : η ∈ naturalParameterSpace ν T
   swap
-  · rw [integral_exponentialFamilyMeasure_of_notMem hη]
+  · rw [exponentialFamilyMeasure_of_notMem hη, integral_zero_measure]
     exact hα.1
   have e₁ := integrable_exp_mul_of_mem hη₁
   have e₂ := integrable_exp_mul_of_mem hη₂

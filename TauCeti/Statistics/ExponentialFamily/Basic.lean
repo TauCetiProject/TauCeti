@@ -28,8 +28,9 @@ natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequali
 `exp (a ⟪η, T x⟫) = (exp ⟪η, T x⟫) ^ a`. In a minimal family it is strictly midpoint convex
 (`TauCeti.IsMinimalExponentialFamily.logPartition_midpoint_lt`), by the equality case of the
 Cauchy–Schwarz inequality. For a real statistic, integrals under the law are reference integrals
-divided by the moment-generating function, and off the interior of the natural parameter space the
-family vanishes at parameters arbitrarily close by. Changing the natural parameter is an
+divided by the moment-generating function. Off the natural parameter space the family is the zero
+measure (`TauCeti.exponentialFamilyMeasure_of_notMem`), and off its interior the family vanishes at
+parameters arbitrarily close by. Changing the natural parameter is an
 exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`).
 
 ## References
@@ -123,6 +124,11 @@ theorem integral_exponentialFamilyMeasure_eq_zero_iff {F : Type*} [NormedAddComm
 theorem exponentialFamilyMeasure_zero_measure (T : X → E) (η : E) :
     exponentialFamilyMeasure (0 : Measure X) T η = 0 := by
   rw [exponentialFamilyMeasure_def, tilted_zero_measure]
+
+/-- Off the natural parameter space the exponential-family measure is the zero measure. -/
+theorem exponentialFamilyMeasure_of_notMem (hη : η ∉ naturalParameterSpace ν T) :
+    exponentialFamilyMeasure ν T η = 0 := by
+  rw [exponentialFamilyMeasure_def, tilted_of_not_integrable (mem_naturalParameterSpace.not.1 hη)]
 
 /-- An exponential tilt is either a probability measure or the zero measure. -/
 instance isZeroOrProbabilityMeasure_exponentialFamilyMeasure :

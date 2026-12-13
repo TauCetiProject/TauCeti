@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Quantile
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.WindowContinuity
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Interval weights and windows of levels
@@ -276,7 +276,7 @@ theorem exists_setIntegral_Ioo_add_quantile_eq_mul (hμ : ∀ c, ¬ ∀ᵐ t ∂
   have hs₁ := setIntegral_Ioo_zero_one_eq_add hg ⟨hα₀.le, hα₁.le⟩
   have hs₂ := setIntegral_Ioo_zero_one_eq_add hg ⟨(sub_pos.2 hα₁).le, sub_le_self 1 hα₀.le⟩
   obtain ⟨a, ha, hFa⟩ := intermediate_value_Ioo (by linarith : (0 : ℝ) ≤ 1 - α)
-    (TauCeti.continuousOn_setIntegral_Ioo_add hg α)
+    (TauCeti.intervalIntegral.continuousOn_setIntegral_Ioo_add hg α)
     (show (α * ∫ u in Ioo 0 1, h (μ.quantile u)) ∈ Ioo _ _ from
       ⟨by rw [zero_add, hs₁]; linarith, by rw [sub_add_cancel, hs₂]; linarith⟩)
   exact ⟨a, ha.1, by linarith [ha.2], hFa⟩
