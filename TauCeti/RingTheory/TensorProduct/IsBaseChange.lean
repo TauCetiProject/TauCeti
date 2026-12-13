@@ -174,11 +174,9 @@ theorem IsBaseChange.bijective_iff_of_comp_eq {N' : Type*} [AddCommMonoid N'] [M
     [Module S N'] [IsScalarTower R S N'] {f : M →ₗ[R] N} (hf : IsBaseChange S f)
     {g : M →ₗ[R] N'} (φ : N →ₗ[S] N') (h : ∀ m, φ (f m) = g m) :
     Function.Bijective φ ↔ IsBaseChange S g := by
-  have hcomp : φ ∘ₗ hf.equiv.toLinearMap = g.liftBaseChange S := by
-    ext m
-    simp [h]
-  rw [IsBaseChange.iff_liftBaseChange_bijective, ← hcomp, LinearMap.coe_comp,
-    LinearEquiv.coe_toLinearMap, Function.Bijective.of_comp_iff _ hf.equiv.bijective]
+  have hcomp : φ.restrictScalars R ∘ₗ f = g := LinearMap.ext h
+  rw [IsBaseChange.iff_liftBaseChange_bijective, ← hcomp, ← LinearMap.comp_liftBaseChange,
+    LinearMap.coe_comp, Function.Bijective.of_comp_iff _ hf.liftBaseChange_bijective]
 
 /-- If `f` exhibits `N` as the base change of `M` along `R → S`, then the induced `S`-linear map
 `f.liftBaseChange S : S ⊗[R] M →ₗ[S] N` is injective, since it is the equivalence `hf.equiv`. -/
@@ -192,10 +190,9 @@ injective. -/
 theorem LinearMap.injective_iff_tensorProduct_mk_injective {f : M →ₗ[R] N}
     (hf : Function.Injective (f.liftBaseChange S)) :
     Function.Injective f ↔ Function.Injective (TensorProduct.mk R S M 1) := by
-  have h : ⇑f = ⇑(f.liftBaseChange S) ∘ ⇑(TensorProduct.mk R S M 1) := by
-    ext m
-    simp
-  rw [h, hf.of_comp_iff]
+  have h : ⇑(f.liftBaseChange S) ∘ ⇑(TensorProduct.mk R S M 1) = ⇑f :=
+    funext (f.liftBaseChange_one_tmul S)
+  rw [← h, hf.of_comp_iff]
 
 /-- A bijective `R`-linear map `f : M →ₗ[R] N` into an `S`-module exhibits `N` as the base change
 of `M` to `S` if and only if the `R`- and `S`-actions satisfy
@@ -203,17 +200,13 @@ of `M` to `S` if and only if the `R`- and `S`-actions satisfy
 is a localization of `R`). -/
 theorem IsBaseChange.iff_compatibleSMul_of_bijective {f : M →ₗ[R] N} (hf : Function.Bijective f) :
     IsBaseChange S f ↔ TensorProduct.CompatibleSMul R S S N := by
-  let e := LinearEquiv.ofBijective f hf
-  refine ⟨fun h ↦ ⟨fun s s' n ↦ ?_⟩, fun _ ↦
-    IsBaseChange.of_equiv (e.baseChange R S M N ≪≫ₗ TensorProduct.lidOfCompatibleSMul R S N)
-      fun m ↦ by simp [e, TensorProduct.lidOfCompatibleSMul_tmul]⟩
-  have heq (t : S) (y : N) :
-      h.equiv ((e.baseChange R S M N).symm (t ⊗ₜ[R] y)) = t • y := by
-    obtain ⟨m, rfl⟩ := e.surjective y
-    simp [e, IsBaseChange.equiv_tmul]
-  apply (e.baseChange R S M N).symm.injective
-  apply h.equiv.injective
-  rw [heq, heq, smul_eq_mul, mul_smul, smul_comm]
+  -- Transport along `f` reduces the base-change question to the identity on `N`.
+  rw [IsBaseChange.iff_of_equiv_comm (f' := LinearMap.id) (LinearEquiv.ofBijective f hf)
+    (LinearEquiv.refl S N) (by ext; simp)]
+  refine ⟨fun h ↦ ⟨fun s s' n ↦ h.equiv.injective ?_⟩, fun _ ↦
+    IsBaseChange.of_equiv (TensorProduct.lidOfCompatibleSMul R S N)
+      fun n ↦ by simp [TensorProduct.lidOfCompatibleSMul_tmul]⟩
+  simp only [h.equiv_tmul, LinearMap.id_apply, smul_eq_mul, mul_smul, smul_comm s s']
 
 /-- **Base change along a surjection.** If `algebraMap R S` is surjective, every bijective
 `R`-linear map `f : M → N` to an `S`-module exhibits `N` as the base change of `M` to `S`. -/
