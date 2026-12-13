@@ -6,30 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
 /-!
 # Reparametrizing integrals over rectangles of maps defined near a rectangle
 
 The integral `TauCeti.rectangleIntegral φ u a b` of a two-form over a map of the plane is
-invariant under a `C¹` change of parameter `σ` in the first coordinate:
-`∫_{u ∘ (σ × id)} φ` over the rectangle with corners `a`, `b` is `∫_u φ` over the rectangle with
-corners `(σ a.1, a.2)`, `(σ b.1, b.2)` (`TauCeti.rectangleIntegral_comp_prodMap`). That statement
-asks `u` to be `C¹` on the whole plane. This file proves it for a map `u` that is only `C¹` on an
-open set `U` containing a rectangle `[[c, d]] × [[a.2, b.2]]` into whose first factor `σ` maps
-`[[a.1, b.1]]` (`TauCeti.rectangleIntegral_comp_prodMap_of_contMDiffOn`), and the additivity
-over two adjacent rectangles (`TauCeti.rectangleIntegral_add_adjacent_fst_of_contMDiffOn`) in the
-same setting. These are the forms needed for a map of a punctured surface read in a coordinate
-rectangle that does not reach the punctures, such as a cylindrical end reparametrized in its height,
-where the map is not defined on the whole plane.
+invariant under a `C¹` change of parameter `σ` in the first coordinate, also for a map `u` that is
+only `C¹` on an open set `U` containing a rectangle `[[c, d]] × [[a.2, b.2]]` into whose first
+factor `σ` maps `[[a.1, b.1]]` (`TauCeti.rectangleIntegral_comp_prodMap_of_contMDiffOn`, in
+`Integration.Homotopy`). This file proves the additivity over two adjacent rectangles
+(`TauCeti.rectangleIntegral_add_adjacent_fst_of_contMDiffOn`) in the same setting. These are the
+forms needed for a map of a punctured surface read in a coordinate rectangle that does not reach the
+punctures, such as a cylindrical end reparametrized in its height, where the map is not defined on
+the whole plane.
 
 Both rest on the continuity of the inner integral in the first coordinate over `[[c, d]]`
-(`TauCeti.continuousOn_integral_mpullback`): there it agrees with the inner integral of the
-continuous map obtained by projecting both coordinates onto the rectangle. The change of variables
-`s ↦ σ s` in the outer integral (`intervalIntegral.integral_deriv_smul_comp'`) only asks for this
-continuity on the image of `σ`.
+(`TauCeti.continuousOn_integral_mpullback`, in `Integration.Homotopy`).
 
 Two consequences concern the half-cylinder `[0, ∞) × [0, 1]`, over which the ends of a punctured
 surface are read. If a map reparametrized in the height by a `C¹` function that is constant at
@@ -50,54 +43,6 @@ namespace TauCeti
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold I 1 M]
-
-/-- For a continuous form and a map `C¹` on an open set `U` containing the rectangle
-`[[c, d]] × [[a, b]]`, the inner integral defining `TauCeti.rectangleIntegral` is continuous in the
-first coordinate on `[[c, d]]`. -/
-theorem continuousOn_integral_mpullback {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
-    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
-    {a b c d : ℝ} (hcd : [[c, d]] ×ˢ [[a, b]] ⊆ U) :
-    ContinuousOn (fun s ↦ ∫ t in a..b, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)])
-      [[c, d]] := by
-  have hF : ContinuousOn (fun z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ z ![(1, 0), (0, 1)]) U :=
-    (hφ.continuousOn_apply_mfderiv hU hu (1, 0) (0, 1)).congr fun z _ ↦
-      mpullback_apply_pair _ _ _ _ _
-  -- Projecting both coordinates onto the rectangle gives a continuous map of the plane which
-  -- agrees with the integrand over the rectangle.
-  set P : ℝ × ℝ → ℝ × ℝ := fun z ↦
-    (projIcc (c ⊓ d) (c ⊔ d) inf_le_sup z.1, projIcc (a ⊓ b) (a ⊔ b) inf_le_sup z.2)
-  have hP : Continuous P := by fun_prop
-  have hPU (z : ℝ × ℝ) : P z ∈ U :=
-    hcd ⟨(projIcc (c ⊓ d) (c ⊔ d) inf_le_sup z.1).property,
-      (projIcc (a ⊓ b) (a ⊔ b) inf_le_sup z.2).property⟩
-  refine (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-    (f := fun s t ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (P (s, t)) ![(1, 0), (0, 1)])
-    (hF.comp_continuous hP hPU) a b).continuousOn.congr fun s hs ↦
-      intervalIntegral.integral_congr fun t ht ↦ ?_
-  -- `projIcc` fixes the points of the rectangle.
-  rw [show P (s, t) = (s, t) from Prod.ext (congrArg Subtype.val (projIcc_of_mem inf_le_sup hs))
-    (congrArg Subtype.val (projIcc_of_mem inf_le_sup ht))]
-
-/-- **Reparametrization invariance in the first coordinate, for a map `C¹` near the rectangle.**
-For a continuous form `φ`, a `C¹` change of parameter `σ` mapping `[[a.1, b.1]]` into `[[c, d]]`,
-and a map `u` which is `C¹` on an open set containing `[[c, d]] × [[a.2, b.2]]`, the integral over
-`(s, t) ↦ u (σ s, t)` is the integral over `u` on the rectangle between the image corners. The
-change of parameter need not be monotone. -/
-theorem rectangleIntegral_comp_prodMap_of_contMDiffOn {φ : RoughForm I M F 2}
-    (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) {σ σ' : ℝ → ℝ} {a b : ℝ × ℝ} {c d : ℝ}
-    (hσ : ∀ s ∈ [[a.1, b.1]], HasDerivAt σ (σ' s) s) (hσ' : ContinuousOn σ' [[a.1, b.1]])
-    (hσcd : MapsTo σ [[a.1, b.1]] [[c, d]]) (hcd : [[c, d]] ×ˢ [[a.2, b.2]] ⊆ U) :
-    rectangleIntegral φ (u ∘ Prod.map σ id) a b =
-      rectangleIntegral φ u (σ a.1, a.2) (σ b.1, b.2) := by
-  rw [rectangleIntegral_def, rectangleIntegral_def,
-    ← intervalIntegral.integral_deriv_smul_comp' hσ hσ'
-      ((continuousOn_integral_mpullback hφ hU hu hcd).mono (image_subset_iff.2 hσcd))]
-  refine intervalIntegral.integral_congr fun s hs ↦ ?_
-  rw [Function.comp_apply, ← intervalIntegral.integral_smul]
-  refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  simpa using mpullback_comp_prodMap_apply φ (hσ s hs) (hasDerivAt_id t)
-    ((hu.contMDiffAt (hU.mem_nhds (hcd ⟨hσcd hs, ht⟩))).mdifferentiableAt one_ne_zero)
 
 /-- **Additivity over adjacent rectangles, for a map `C¹` near the rectangle.** For a continuous
 form `φ` and a map `u` which is `C¹` on an open set containing `[[a.1, b.1]] × [[a.2, b.2]]`, the

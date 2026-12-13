@@ -103,6 +103,9 @@ the class of `u` to its energy, is computed in
   `0 ≤ s ≤ L`, lies in `Σ_L`.
 * `TauCeti.Floer.plumbedInsertedMap_endChart`: on the part `s ≥ 0` of its input ends the inserted
   half is `u ∘ ψ`.
+* `TauCeti.Floer.plumbedReceivingMap_endChart_self`,
+  `TauCeti.Floer.plumbedInsertedMap_endChart_inf`: along the neck the two halves are `u` with the
+  height reparametrized by the clamp height.
 * `TauCeti.Floer.plumbedReceivingMap_eq_of_le`, `TauCeti.Floer.plumbedInsertedMap_eq_of_le`,
   `TauCeti.Floer.plumbedReceivingMap_endChart_of_le`,
   `TauCeti.Floer.plumbedInsertedMap_endChart_of_le`: the two halves are `u` and `u ∘ ψ` off the
@@ -178,16 +181,21 @@ theorem plumbedReceivingMap_eq_of_le {z : ℝ × ℝ}
     ContinuousLinearEquiv.apply_symm_apply]
 
 omit [TopologicalSpace X] in
+/-- **The receiving half along the end `q`.** Read in the end chart of `q`, the receiving half is
+`u` with the height reparametrized by the clamp height. -/
+theorem plumbedReceivingMap_endChart_self (q : Puncture) (L : ℝ) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
+    plumbedReceivingMap q L u (endChart q z) =
+      u (endChart q (q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) z.1, z.2)) := by
+  rw [plumbedReceivingMap_apply, TauCeti.Complex.realChart_apply, equivRealProdCLM_symm_endChart,
+    radialClamp_cylindricalEndLift_clampHeight (q.endRadius_pos _), endChart_mk]
+  simp [Complex.equivRealProdCLM_symm_apply]
+
+omit [TopologicalSpace X] in
 /-- **The receiving half beyond the middle circle**: at the height `s ≥ L/2` of the end `q` it
 takes the value of `u` at the height `L/2`, at the same angle. -/
 theorem plumbedReceivingMap_endChart_of_le {s : ℝ} (hs : L / 2 ≤ s) (t : ℝ) :
     plumbedReceivingMap q L u (endChart q (s, t)) = u (endChart q (L / 2, t)) := by
-  rw [plumbedReceivingMap_apply, endChart_mk, endChart_mk, TauCeti.Complex.realChart_apply,
-    ContinuousLinearEquiv.symm_apply_apply, radialClamp_cylindricalEndLift]
-  · simp
-  · refine div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 ((q.endRadius_le_endRadius_iff).2 ?_))
-      (sub_nonneg.2 ((q.endRadius_le_endRadius_iff).2 (by linarith)))
-    simpa using hs
+  rw [plumbedReceivingMap_endChart_self, clampHeight_eq_of_ge (by linarith) hs]
 
 omit [TopologicalSpace X] in
 /-- **The inserted half is `u ∘ ψ` off the clamp annulus**: it agrees with `u` read through the
@@ -202,18 +210,27 @@ theorem plumbedInsertedMap_eq_of_le {z : ℝ × ℝ}
     Function.comp_apply, radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))]
 
 omit [TopologicalSpace X] in
+/-- **The inserted half along its output end.** Read in the end chart of the output end with its
+height reversed, the inserted half is `u` read in the end chart of `q`, with the height `s` sent to
+`L - s` and then reparametrized by the clamp height. -/
+theorem plumbedInsertedMap_endChart_inf (q : Puncture) (L : ℝ) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
+    plumbedInsertedMap q L u (endChart inf (-z.1, z.2)) =
+      u (endChart q
+        (q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - z.1), z.2)) := by
+  rw [plumbedInsertedMap_apply, TauCeti.Complex.realChart_apply, Function.comp_apply,
+    equivRealProdCLM_symm_endChart, ← cylindricalEndLift_add_ofReal,
+    radialClamp_cylindricalEndLift_clampHeight (q.endRadius_pos _), endChart_mk]
+  simp [Complex.equivRealProdCLM_symm_apply, neg_add_eq_sub]
+
+omit [TopologicalSpace X] in
 /-- **The inserted half beyond the middle circle**: at the height `s ≤ -L/2` of the output end of
 the inserted pair of pants it takes the value of `u` at the height `L/2` of the end `q`, at the
 same angle, since the plumbing map carries the circle `s_∞ = s` onto the circle `s_q = s + L`. -/
 theorem plumbedInsertedMap_endChart_of_le {s : ℝ} (hs : s ≤ -(L / 2)) (t : ℝ) :
     plumbedInsertedMap q L u (endChart inf (s, t)) = u (endChart q (L / 2, t)) := by
-  simp only [plumbedInsertedMap_apply, endChart_mk, TauCeti.Complex.realChart_apply,
-    ContinuousLinearEquiv.symm_apply_apply, Function.comp_apply, ← cylindricalEndLift_add_ofReal]
-  rw [radialClamp_cylindricalEndLift]
-  · simp
-  · refine div_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 ((q.endRadius_le_endRadius_iff).2 ?_))
-      (sub_nonpos.2 ((q.endRadius_le_endRadius_iff).2 (by linarith)))
-    simpa using (by linarith : s + L ≤ L / 2)
+  have h := plumbedInsertedMap_endChart_inf q L u (-s, t)
+  rw [neg_neg, clampHeight_eq_of_le (by linarith) (by linarith)] at h
+  exact h
 
 /-- The radial clamp of the receiving half is continuous on the pair of pants. -/
 private theorem continuousOn_realChart_radialClamp_receiving (q : Puncture) (L : ℝ) :
@@ -255,7 +272,7 @@ theorem endChart_mem_plumbedSphere (hq : q ≠ inf) (hL : 0 < L) {ρ : ℝ}
       rw [equivRealProdCLM_symm_endChart, equivRealProdCLM_symm_endChart,
         ← cylindricalEndLift_add_ofReal]
       congr 1
-      simp [Complex.equivRealProdCLM_symm_apply]
+      simp only [Complex.equivRealProdCLM_symm_apply, Complex.ofReal_sub]
       ring
     simp only [mem_ofPred_eq, he]
     exact plumbingMap_mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq hL
@@ -367,17 +384,6 @@ theorem plumbedReceivingMap_endChart_inf {z : ℝ × ℝ} (hz : z.1 ≤ min 0 (L
     Real.one_le_exp (by nlinarith [min_le_left 0 (L / 2 - 1), Real.pi_pos])
   nlinarith [mul_nonneg (sub_nonneg.2 h₅) (by linarith [norm_nonneg q.endCenter] :
     0 ≤ 2 - ‖q.endScale‖)]
-
-omit hu [TopologicalSpace X] in
-/-- For a neck of length `L > 2` the plumbing map carries the disc `‖w‖ ≤ 2` inside the circle
-`s_q = L/2 + 1` of the end `q`. -/
-theorem norm_plumbingMap_sub_endCenter_lt (hq : q ≠ inf) (hL : 2 < L) {w : ℂ} (hw : ‖w‖ ≤ 2) :
-    ‖q.plumbingMap L w - q.endCenter‖ < q.endRadius (L / 2 + 1) := by
-  rw [plumbingMap_apply, add_sub_cancel_left, norm_mul, norm_plumbingFactor_of_ne_inf hq,
-    endRadius_of_ne_inf hq]
-  have : Real.exp (-(2 * π * L)) < Real.exp (-(2 * π * (L / 2 + 1))) :=
-    Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
-  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
 
 omit hu [TopologicalSpace X] in
 /-- **The inserted half along an input end is `u ∘ ψ`**: on the part `s ≥ 0` of an input end `p`

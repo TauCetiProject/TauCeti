@@ -39,14 +39,16 @@ relative to these cap classes to its energy.
 * **The halves along the neck.** The receiving half is `u` composed with a radial clamp about the
   center `c_q` of the end `q`. A radial clamp keeps the angle of the end, so read in the end chart
   of `q` it reparametrizes the height alone
-  (`TauCeti.ThricePuncturedSphere.Puncture.radialClamp_cylindricalEndLift_of_endRadius_eq`): by a
-  smooth function equal to the identity up to `L/2 - 1` and to `L/2` from `L/2` on. By the change
+  (`TauCeti.Floer.plumbedReceivingMap_endChart_self`): by the clamp height
+  `TauCeti.ThricePuncturedSphere.Puncture.clampHeight`, a smooth function equal to the identity up
+  to `L/2 - 1` and to `L/2` from `L/2` on. By the change
   of variables in the height (`TauCeti.rectangleIntegral_comp_prodMap_of_contMDiffOn`), the end
   `q` of the receiving half has the area of `u` on the half `[0, L/2] × [0, 1]` of the neck
   (`TauCeti.Floer.integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap`). The plumbing
   map carries the height `s` of the output end of `S'` to the height `s + L` of the end `q`, so the
-  output end of the inserted half, read with its height reversed, has minus the area of `u` on the
-  other half `[L/2, L] × [0, 1]`
+  output end of the inserted half, read with its height reversed
+  (`TauCeti.Floer.plumbedInsertedMap_endChart_inf`), has minus the area of `u` on the other half
+  `[L/2, L] × [0, 1]`
   (`TauCeti.Floer.integrableOn_and_setIntegral_comp_endChart_inf_plumbedInsertedMap`).
 * **The halves away from the neck.** The clamps move only points near the middle circle, so the
   other ends and the cores of the halves are those of `u` and of `u ∘ ψ`.
@@ -81,113 +83,6 @@ open TauCeti.Complex (realChart)
 open scoped Topology _root_.Manifold Interval
 
 namespace TauCeti.Floer
-
-/-! ### The radial clamps of the two halves, in the height of the end -/
-
-section Height
-
-variable {q : Puncture} {a b L : ℝ}
-
-/-- The height of the circle of the end `q` onto which the radial clamp `radialClamp c_q a b`
-moves the circle at the height `s`. -/
-private def clampHeight (q : Puncture) (a b s : ℝ) : ℝ :=
-  -Real.log (smoothLowerTruncation a b (q.endRadius s) / ‖q.endScale‖) / (2 * π)
-
-/-- For a positive level `a` the clamped radius is positive. -/
-private theorem smoothLowerTruncation_endRadius_pos (ha : 0 < a) (s : ℝ) :
-    0 < smoothLowerTruncation a b (q.endRadius s) :=
-  (lt_min ha (q.endRadius_pos s)).trans_le (smoothLowerTruncation_mem_uIcc a b _).1
-
-private theorem endRadius_clampHeight (ha : 0 < a) (s : ℝ) :
-    q.endRadius (clampHeight q a b s) = smoothLowerTruncation a b (q.endRadius s) :=
-  endRadius_neg_log_div q (smoothLowerTruncation_endRadius_pos ha s)
-
-/-- The clamp height is the height `y` whose circle has the clamped radius. -/
-private theorem clampHeight_eq (ha : 0 < a) {s y : ℝ}
-    (hy : smoothLowerTruncation a b (q.endRadius s) = q.endRadius y) : clampHeight q a b s = y :=
-  q.strictAnti_endRadius.injective ((endRadius_clampHeight ha s).trans hy)
-
-/-- The clamp onto the circle at the height `h` moves the height `s` between `h` and `s`. -/
-private theorem clampHeight_mem_uIcc {h : ℝ} (s : ℝ) :
-    clampHeight q (q.endRadius h) b s ∈ [[h, s]] := by
-  have hx := endRadius_clampHeight (q := q) (b := b) (q.endRadius_pos h) s
-  have hT := smoothLowerTruncation_mem_uIcc (q.endRadius h) b (q.endRadius s)
-  rw [← hx, mem_uIcc, endRadius_le_endRadius_iff, endRadius_le_endRadius_iff,
-    endRadius_le_endRadius_iff, endRadius_le_endRadius_iff] at hT
-  rw [mem_uIcc]
-  tauto
-
-private theorem contDiff_clampHeight (ha : 0 < a) {n : ℕ∞} : ContDiff ℝ n (clampHeight q a b) := by
-  have hr : ContDiff ℝ n (q.endRadius) := by
-    simp only [funext (endRadius_def q)]
-    fun_prop
-  exact ((((contDiff_smoothLowerTruncation a b).comp hr).div_const _).log fun s ↦
-    (div_pos (smoothLowerTruncation_endRadius_pos ha s)
-      (norm_pos_iff.2 q.endScale_ne_zero)).ne').neg.div_const _
-
-/-- The clamp of the receiving half fixes the heights up to `L/2 - 1`. -/
-private theorem clampHeight_receiving_of_le {s : ℝ} (hs : s ≤ L / 2 - 1) :
-    clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) s = s :=
-  clampHeight_eq (q.endRadius_pos _) (smoothLowerTruncation_of_right_le
-    ((q.endRadius_lt_endRadius_iff).2 (by linarith)) ((q.endRadius_le_endRadius_iff).2 hs))
-
-/-- The clamp of the receiving half moves the heights from `L/2` on to `L/2`. -/
-private theorem clampHeight_receiving_of_ge {s : ℝ} (hs : L / 2 ≤ s) :
-    clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) s = L / 2 :=
-  clampHeight_eq (q.endRadius_pos _) (smoothLowerTruncation_of_le_left
-    ((q.endRadius_le_endRadius_iff).2 (by linarith)) ((q.endRadius_le_endRadius_iff).2 hs))
-
-/-- The clamp of the inserted half fixes the heights from `L/2 + 1` on. -/
-private theorem clampHeight_inserted_of_ge {s : ℝ} (hs : L / 2 + 1 ≤ s) :
-    clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) s = s := by
-  have hba := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
-  refine clampHeight_eq (q.endRadius_pos _) (smoothLowerTruncation_of_one_le_div ?_)
-  rw [one_le_div_of_neg (sub_neg.2 hba)]
-  linarith [(q.endRadius_le_endRadius_iff (x := s) (y := L / 2 + 1)).2 hs]
-
-/-- The clamp of the inserted half moves the heights up to `L/2` to `L/2`. -/
-private theorem clampHeight_inserted_of_le {s : ℝ} (hs : s ≤ L / 2) :
-    clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) s = L / 2 := by
-  have hba := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
-  refine clampHeight_eq (q.endRadius_pos _) (smoothLowerTruncation_of_div_nonpos ?_)
-  exact div_nonpos_of_nonneg_of_nonpos
-    (sub_nonneg.2 ((q.endRadius_le_endRadius_iff).2 hs)) (sub_nonpos.2 hba.le)
-
-end Height
-
-/-! ### The two halves along the neck -/
-
-section Neck
-
-variable {M : Type*} {q : Puncture} {L : ℝ}
-
-/-- **The receiving half along the neck.** Read in the end chart of `q`, the receiving half is `u`
-with the height reparametrized by the clamp. -/
-private theorem plumbedReceivingMap_endChart (q : Puncture) (L : ℝ) (u : ℝ × ℝ → M) (z : ℝ × ℝ) :
-    plumbedReceivingMap q L u (endChart q z) =
-      u (endChart q (clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) z.1, z.2)) := by
-  rw [plumbedReceivingMap_apply, TauCeti.Complex.realChart_apply, equivRealProdCLM_symm_endChart,
-    radialClamp_cylindricalEndLift_of_endRadius_eq (endRadius_clampHeight (q.endRadius_pos _) _),
-    endChart_mk]
-  simp [Complex.equivRealProdCLM_symm_apply]
-
-/-- **The inserted half along the neck.** Read in the end chart of the output end with its height
-reversed, the inserted half is `u` read in the end chart of `q`, with the height `s` sent to
-`L - s` and then reparametrized by the clamp. -/
-private theorem plumbedInsertedMap_endChart_inf (q : Puncture) (L : ℝ) (u : ℝ × ℝ → M)
-    (z : ℝ × ℝ) :
-    plumbedInsertedMap q L u (endChart inf (-z.1, z.2)) =
-      u (endChart q
-        (clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - z.1), z.2)) := by
-  rw [plumbedInsertedMap_apply, TauCeti.Complex.realChart_apply, Function.comp_apply,
-    equivRealProdCLM_symm_endChart, ← cylindricalEndLift_add_ofReal,
-    radialClamp_cylindricalEndLift_of_endRadius_eq (endRadius_clampHeight (q.endRadius_pos _) _),
-    endChart_mk]
-  simp [Complex.equivRealProdCLM_symm_apply, neg_add_eq_sub]
-
-
-end Neck
-
 
 /-! ### The area of the two halves along the neck -/
 
@@ -228,17 +123,17 @@ theorem integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap (hφ : Is
           mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (0, 1)] =
       rectangleIntegral φ (u ∘ endChart q) (0, 0) (L / 2, 1) := by
   have hcomp : plumbedReceivingMap q L u ∘ endChart q = (u ∘ endChart q) ∘
-      Prod.map (clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1))) id :=
-    funext fun z ↦ plumbedReceivingMap_endChart q L u z
+      Prod.map (q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1))) id :=
+    funext fun z ↦ plumbedReceivingMap_endChart_self q L u z
   -- The clamp keeps the heights `s ≥ 0` in `[0, L/2]`, and is constant beyond `L/2`.
   have hgI (s : ℝ) (hs : 0 ≤ s) :
-      clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) s ∈ [[0, L]] := by
+      q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) s ∈ [[0, L]] := by
     rw [uIcc_of_le (by linarith)]
     rcases le_total s (L / 2) with h | h
     · have := clampHeight_mem_uIcc (q := q) (h := L / 2) (b := q.endRadius (L / 2 - 1)) s
       rw [uIcc_of_ge h] at this
       exact ⟨hs.trans this.1, this.2.trans (by linarith)⟩
-    · rw [clampHeight_receiving_of_ge h]
+    · rw [clampHeight_eq_of_ge (by linarith) h]
       exact ⟨by linarith, by linarith⟩
   have key := integrableOn_Ici_prod_Icc_and_setIntegral_comp_prodMap hφ
     ((isOpen_plumbedSphere q L).preimage (contDiff_endChart q 0).continuous)
@@ -247,15 +142,16 @@ theorem integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap (hφ : Is
     hgI (fun z hz ↦ endChart_mem_plumbedSphere hq (by linarith)
       (by simpa [uIcc_of_le (by linarith : (0 : ℝ) ≤ L)] using hz.1) z.2)
     (fun s hs ↦ by
-      have : clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) =ᶠ[𝓝 s]
+      have : q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) =ᶠ[𝓝 s]
           fun _ ↦ L / 2 :=
-        (eventually_gt_nhds hs).mono fun x hx ↦ clampHeight_receiving_of_ge hx.le
+        (eventually_gt_nhds hs).mono fun x hx ↦ clampHeight_eq_of_ge (by linarith) hx.le
       rw [this.deriv_eq, deriv_const])
     (contMDiff_comp_endClampChart (contMDiffOn_plumbedReceivingMap hu hq (by linarith)) q)
     fun z hz ↦ by
       simp only [Function.comp_apply]
-      rw [← plumbedReceivingMap_endChart q L u z, endClampChart_of_ne_inf_of_nonneg hq hz]
-  rw [← hcomp, clampHeight_receiving_of_le (by linarith), clampHeight_receiving_of_ge le_rfl]
+      rw [← plumbedReceivingMap_endChart_self q L u z, endClampChart_of_ne_inf_of_nonneg hq hz]
+  rw [← hcomp, clampHeight_eq_self_of_le (by linarith) (by linarith),
+    clampHeight_eq_of_ge (by linarith) le_rfl]
     at key
   exact key
 
@@ -283,32 +179,32 @@ theorem integrableOn_and_setIntegral_comp_endChart_inf_plumbedInsertedMap
       -rectangleIntegral φ (u ∘ endChart q) (L / 2, 0) (L, 1) := by
   have hcomp : (fun z : ℝ × ℝ ↦ plumbedInsertedMap q L u (endChart inf (-z.1, z.2))) =
       (u ∘ endChart q) ∘
-        Prod.map (fun s ↦ clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s))
+        Prod.map (fun s ↦ q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s))
           id :=
     funext fun z ↦ plumbedInsertedMap_endChart_inf q L u z
   -- The heights `s ≥ 0` go to `[L/2, L]`, and to `L/2` beyond `L/2`.
   have hkI (s : ℝ) (hs : 0 ≤ s) :
-      clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s) ∈ [[0, L]] := by
+      q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s) ∈ [[0, L]] := by
     rw [uIcc_of_le (by linarith)]
     rcases le_total s (L / 2) with h | h
     · have := clampHeight_mem_uIcc (q := q) (h := L / 2) (b := q.endRadius (L / 2 + 1)) (L - s)
       rw [uIcc_of_le (by linarith)] at this
       exact ⟨(by linarith : (0 : ℝ) ≤ L / 2).trans this.1, this.2.trans (by linarith)⟩
-    · rw [clampHeight_inserted_of_le (by linarith)]
+    · rw [clampHeight_eq_of_le (by linarith) (by linarith)]
       exact ⟨by linarith, by linarith⟩
   have hneg : ContDiff ℝ 1 fun z : ℝ × ℝ ↦ (-z.1, z.2) := by fun_prop
   have key := integrableOn_Ici_prod_Icc_and_setIntegral_comp_prodMap hφ
     ((isOpen_plumbedSphere q L).preimage (contDiff_endChart q 0).continuous)
     (contMDiffOn_comp_endChart hu) (S := L / 2)
-    (g := fun s ↦ clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s))
+    (g := fun s ↦ q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s))
     ((contDiff_clampHeight (q.endRadius_pos _)).comp (contDiff_const.sub contDiff_id))
     (by linarith) hkI
     (fun z hz ↦ endChart_mem_plumbedSphere hq (by linarith)
       (by simpa [uIcc_of_le (by linarith : (0 : ℝ) ≤ L)] using hz.1) z.2)
     (fun s hs ↦ by
-      have : (fun s ↦ clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s))
+      have : (fun s ↦ q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s))
           =ᶠ[𝓝 s] fun _ ↦ L / 2 :=
-        (eventually_gt_nhds hs).mono fun x hx ↦ clampHeight_inserted_of_le (by linarith)
+        (eventually_gt_nhds hs).mono fun x hx ↦ clampHeight_eq_of_le (by linarith) (by linarith)
       rw [this.deriv_eq, deriv_const])
     ((contMDiff_comp_endClampChart (contMDiffOn_plumbedInsertedMap hu hq hL) inf).comp
       hneg.contMDiff)
@@ -316,8 +212,9 @@ theorem integrableOn_and_setIntegral_comp_endChart_inf_plumbedInsertedMap
       simp only [Function.comp_apply]
       rw [← plumbedInsertedMap_endChart_inf q L u z,
         endClampChart_of_nonneg (q := inf) (z := (-z.1, z.2)) (by simpa using hz)]
-  rw [← hcomp, sub_zero, sub_half, clampHeight_inserted_of_ge (by linarith),
-    clampHeight_inserted_of_le le_rfl, rectangleIntegral_def, intervalIntegral.integral_symm] at key
+  rw [← hcomp, sub_zero, sub_half, clampHeight_eq_self_of_ge (by linarith) (by linarith),
+    clampHeight_eq_of_le (by linarith) le_rfl, rectangleIntegral_def,
+    intervalIntegral.integral_symm] at key
   rw [rectangleIntegral_def]
   exact key
 
@@ -466,6 +363,95 @@ private theorem contDiff_neckLoop (hq : q ≠ inf) (hL : 0 < L)
   exact contMDiff_iff_contDiff.1 (Φ.contMDiffOn.comp_contMDiff h₂ hneck)
 
 end Neck
+
+section ReceivingHalf
+
+variable {E H M V Vn : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn] {σ : RoughForm I M ℝ 2} {q : Puncture} {L : ℝ}
+  {u : ℝ × ℝ → M}
+
+/-- **The receiving half along the neck, the output end and the core.** For a smooth map `u` of
+`Σ_L`, along the end `q` the receiving half converges in `C¹` to the neck loop, through a chart
+containing it, and its area there is that of `u` on the half `[0, L/2] × [0, 1]` of the neck. Along
+the output end it converges in `C¹` and is integrable as `u` is, with the same area, and its area
+over the core `S₀` is that of `u`. These are the facts about the receiving half shared by the two
+plumbed spheres. -/
+private theorem plumbedReceivingMap_neck_output_core (hσ : IsSmoothForm I 0 σ) (hq : q ≠ inf)
+    (hL : 4 < L) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
+      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
+    {Φn : PartialDiffeomorph I 𝓘(ℝ, Vn) M Vn ((⊤ : ℕ∞) : WithTop ℕ∞)}
+    (hneck : ∀ t, u (endChart q (L / 2, t)) ∈ Φn.source)
+    {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
+    (hsrc : ∀ᶠ s in atTop, ∀ t, u (endChart inf (-s, t)) ∈ Φ.source)
+    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart inf (-s, t))) - ξ t‖ +
+      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart inf (-z.1, z.2)))) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hint : IntegrableOn (fun z ↦ σ (u (endChart inf (-z.1, z.2)))
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (1, 0),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (0, 1)])
+      (Ici 0 ×ˢ Icc 0 1)) :
+    (ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun t ↦ Φn (u (endChart q (L / 2, t)))) ∧
+      Periodic (fun t ↦ Φn (u (endChart q (L / 2, t)))) 1 ∧
+      (∀ᶠ s in atTop, ∀ t, plumbedReceivingMap q L u (endChart q (s, t)) ∈ Φn.source) ∧
+      (∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
+        ‖Φn (plumbedReceivingMap q L u (endChart q (s, t))) - Φn (u (endChart q (L / 2, t)))‖ +
+        ‖fderiv ℝ (Φn ∘ plumbedReceivingMap q L u ∘ endChart q) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+            (deriv (fun t ↦ Φn (u (endChart q (L / 2, t)))) t)‖ ≤ ε) ∧
+      IntegrableOn (fun z ↦ σ (plumbedReceivingMap q L u (endChart q z))
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (0, 1)])
+        (Ici 0 ×ˢ Icc 0 1) ∧
+      ∫ z in Ici 0 ×ˢ Icc 0 1, σ (plumbedReceivingMap q L u (endChart q z))
+          ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (1, 0),
+            mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (0, 1)] =
+        rectangleIntegral σ (u ∘ endChart q) (0, 0) (L / 2, 1)) ∧
+    ((∀ᶠ s in atTop, ∀ t, plumbedReceivingMap q L u (endChart inf (-s, t)) ∈ Φ.source) ∧
+      (∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (plumbedReceivingMap q L u (endChart inf (-s, t))) - ξ t‖ +
+        ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (plumbedReceivingMap q L u (endChart inf (-z.1, z.2))))
+            (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) ∧
+      IntegrableOn (fun z ↦ σ (plumbedReceivingMap q L u (endChart inf (-z.1, z.2)))
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I
+            (fun z : ℝ × ℝ ↦ plumbedReceivingMap q L u (endChart inf (-z.1, z.2))) z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I
+            (fun z : ℝ × ℝ ↦ plumbedReceivingMap q L u (endChart inf (-z.1, z.2))) z (0, 1)])
+        (Ici 0 ×ˢ Icc 0 1) ∧
+      ∫ z in Ici 0 ×ˢ Icc 0 1, σ (plumbedReceivingMap q L u (endChart inf (-z.1, z.2)))
+          ![mfderiv 𝓘(ℝ, ℝ × ℝ) I
+              (fun z : ℝ × ℝ ↦ plumbedReceivingMap q L u (endChart inf (-z.1, z.2))) z (1, 0),
+            mfderiv 𝓘(ℝ, ℝ × ℝ) I
+              (fun z : ℝ × ℝ ↦ plumbedReceivingMap q L u (endChart inf (-z.1, z.2))) z (0, 1)] =
+        ∫ z in Ici 0 ×ˢ Icc 0 1, σ (u (endChart inf (-z.1, z.2)))
+          ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (1, 0),
+            mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (0, 1)]) ∧
+    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0, σ (plumbedReceivingMap q L u z)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u) z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u) z (0, 1)] =
+      ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
+        σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
+  have hξn := contDiff_neckLoop hq (by linarith) hu hneck
+  obtain ⟨hsrcn, hconvn⟩ := source_and_conv_of_eq (L := L)
+    (v := plumbedReceivingMap q L u ∘ endChart q) hneck
+    (fun s t hs ↦ plumbedReceivingMap_endChart_of_le hs t) (hξn.differentiable (by simp))
+  -- On the output end, at positive heights, the receiving half is `u`.
+  have hEq : EqOn (fun z : ℝ × ℝ ↦ plumbedReceivingMap q L u (endChart inf (-z.1, z.2)))
+      (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z (hz : 0 < z.1) ↦
+    plumbedReceivingMap_endChart_inf
+      (le_min (by linarith) (by linarith) : -z.1 ≤ min 0 (L / 2 - 1))
+  obtain ⟨hsrc', hconv'⟩ := source_and_conv_of_eqOn hEq hsrc hconv
+  have hE := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
+    hEq.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
+  obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedReceivingMap (u := u) hq hL
+  exact ⟨⟨hξn, fun t ↦ by simp [endChart_add_one], hsrcn, hconvn,
+    integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap (hu.of_le (by simp)) hσ hq
+      (by linarith)⟩, ⟨hsrc', hconv', hE.1.2 hint, hE.2⟩,
+    setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
+      fun z hz ↦ hEO.eventuallyEq_of_mem (hO.mem_nhds (hSO hz))⟩
+
+end ReceivingHalf
 
 namespace SphericalCapClass
 
@@ -739,30 +725,15 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
   have hL0 : 0 < L := by linarith
   have hu₁ := hu.of_le (m := 1) (by simp)
   have hσ₀ : IsSmoothForm I 0 σ := hσ.of_le (by norm_num)
-  have hξn := contDiff_neckLoop (q := zero) (by decide) hL0 hu hneck
-  have hξpn : Periodic (fun t ↦ Φn (u (endChart zero (L / 2, t)))) 1 := fun t ↦ by
-    simp [endChart_add_one]
   -- The receiving half: its input `0` is the neck, its input `1` and output are those of `u`.
-  obtain ⟨hsrc₀, hconv₀⟩ := source_and_conv_of_eq (L := L)
-    (v := plumbedReceivingMap zero L u ∘ endChart zero) hneck
-    (fun s t hs ↦ plumbedReceivingMap_endChart_of_le hs t) (hξn.differentiable (by simp))
+  obtain ⟨⟨hξn, hξpn, hsrc₀, hconv₀, hint₀, hneckArea⟩, ⟨hsrc', hconv', hint', hout⟩, hcore⟩ :=
+    plumbedReceivingMap_neck_output_core hσ₀ (q := zero) (by decide) hL hu hneck hsrc hconv hint
   have hEq₁ : EqOn (plumbedReceivingMap zero L u ∘ endChart one) (u ∘ endChart one)
       {z | 0 < z.1} := fun z hz ↦ plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
     (by decide) (by decide) (le_of_lt hz)
-  have hEq : EqOn (fun z : ℝ × ℝ ↦ plumbedReceivingMap zero L u (endChart inf (-z.1, z.2)))
-      (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z (hz : 0 < z.1) ↦
-    plumbedReceivingMap_endChart_inf
-      (le_min (by linarith) (by linarith) : -z.1 ≤ min 0 (L / 2 - 1))
   obtain ⟨hsrc₃', hconv₃'⟩ := source_and_conv_of_eqOn hEq₁ hsrc₃ hconv₃
-  obtain ⟨hsrc', hconv'⟩ := source_and_conv_of_eqOn hEq hsrc hconv
-  obtain ⟨hint₀, hneckArea⟩ := integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap hu₁
-    hσ₀ (q := zero) (by decide) (by linarith)
-  have hpos : IsOpen {z : ℝ × ℝ | 0 < z.1} := isOpen_lt continuous_const continuous_fst
   have hE₁ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
-    hEq₁.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
-  have hE := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
-    hEq.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
-  obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedReceivingMap (u := u) (q := zero) (by decide) hL
+    hEq₁.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
   have hA := area_pantsGlue_pairOfPantsHom
     (contMDiffOn_plumbedReceivingMap hu (by decide) (by linarith))
     (tendsto_plumbedReceivingMap_endChart_self hu.continuousOn (by decide) hL0)
@@ -770,7 +741,7 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
       (by decide) (hγ₃ t))
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t))
     hξn hξpn (fun t ↦ Φn.map_source (hneck t)) hsrc₀ hconv₀ hint₀ hξ₃ hξp₃ hξΦ₃ hsrc₃' hconv₃'
-    (hE₁.1.2 hint₃) hξ hξp hξΦ hsrc' hconv' (hE.1.2 hint) (hω _) (hω _) (hω _) (hω _) hn hc₃
+    (hE₁.1.2 hint₃) hξ hξp hξΦ hsrc' hconv' hint' (hω _) (hω _) (hω _) (hω _) hn hc₃
     hR₀₁ hR₀ hR₁ h
     (pantsGlue (plumbedInsertedHom hu.continuousOn (by decide) hL hγ₁ hγ₂)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₁) q₁)
@@ -780,10 +751,7 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
   rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₁ hγ₂ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hint₁
     hξ₂ hξp₂ hξΦ₂ hsrc₂ hconv₂ hint₂ hneck hω hc₁ hc₂ hn hI₀₁ hI₀ hI₁ q₁ q₂]
   simp only [Function.comp_apply] at hE₁
-  rw [hE₁.2, hE.2, hneckArea,
-    setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
-      fun z hz ↦ hEO.eventuallyEq_of_mem (hO.mem_nhds (hSO hz)),
-    ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
+  rw [hE₁.2, hout, hneckArea, hcore, ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
   ring
 
 /-- **The area of the cap class glued along the seamed four-holed sphere of a map of the sphere
@@ -919,30 +887,15 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
   have hL0 : 0 < L := by linarith
   have hu₁ := hu.of_le (m := 1) (by simp)
   have hσ₀ : IsSmoothForm I 0 σ := hσ.of_le (by norm_num)
-  have hξn := contDiff_neckLoop (q := one) (by decide) hL0 hu hneck
-  have hξpn : Periodic (fun t ↦ Φn (u (endChart one (L / 2, t)))) 1 := fun t ↦ by
-    simp [endChart_add_one]
   -- The receiving half: its input `1` is the neck, its input `0` and output are those of `u`.
-  obtain ⟨hsrcn, hconvn⟩ := source_and_conv_of_eq (L := L)
-    (v := plumbedReceivingMap one L u ∘ endChart one) hneck
-    (fun s t hs ↦ plumbedReceivingMap_endChart_of_le hs t) (hξn.differentiable (by simp))
+  obtain ⟨⟨hξn, hξpn, hsrcn, hconvn, hintn, hneckArea⟩, ⟨hsrc', hconv', hint', hout⟩, hcore⟩ :=
+    plumbedReceivingMap_neck_output_core hσ₀ (q := one) (by decide) hL hu hneck hsrc hconv hint
   have hEq₀ : EqOn (plumbedReceivingMap one L u ∘ endChart zero) (u ∘ endChart zero)
       {z | 0 < z.1} := fun z hz ↦ plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
     (by decide) (by decide) (le_of_lt hz)
-  have hEq : EqOn (fun z : ℝ × ℝ ↦ plumbedReceivingMap one L u (endChart inf (-z.1, z.2)))
-      (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z (hz : 0 < z.1) ↦
-    plumbedReceivingMap_endChart_inf
-      (le_min (by linarith) (by linarith) : -z.1 ≤ min 0 (L / 2 - 1))
   obtain ⟨hsrc₁', hconv₁'⟩ := source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
-  obtain ⟨hsrc', hconv'⟩ := source_and_conv_of_eqOn hEq hsrc hconv
-  obtain ⟨hintn, hneckArea⟩ := integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap hu₁
-    hσ₀ (q := one) (by decide) (by linarith)
-  have hpos : IsOpen {z : ℝ × ℝ | 0 < z.1} := isOpen_lt continuous_const continuous_fst
   have hE₀ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
-    hEq₀.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
-  have hE := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
-    hEq.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
-  obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedReceivingMap (u := u) (q := one) (by decide) hL
+    hEq₀.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
   have hA := area_pantsGlue_pairOfPantsHom
     (contMDiffOn_plumbedReceivingMap hu (by decide) (by linarith))
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
@@ -950,7 +903,7 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
     (tendsto_plumbedReceivingMap_endChart_self hu.continuousOn (by decide) hL0)
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t))
     hξ₁ hξp₁ hξΦ₁ hsrc₁' hconv₁' (hE₀.1.2 hint₁) hξn hξpn (fun t ↦ Φn.map_source (hneck t))
-    hsrcn hconvn hintn hξ hξp hξΦ hsrc' hconv' (hE.1.2 hint) (hω _) (hω _) (hω _) (hω _) hc₁ hn
+    hsrcn hconvn hintn hξ hξp hξΦ hsrc' hconv' hint' (hω _) (hω _) (hω _) (hω _) hc₁ hn
     hR₀₁ hR₀ hR₁ h q₁
     (pantsGlue (plumbedInsertedHom hu.continuousOn (by decide) hL hγ₂ hγ₃)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₂) q₂)
@@ -960,10 +913,7 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
   rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₂ hγ₃ hξ₂ hξp₂ hξΦ₂ hsrc₂ hconv₂ hint₂
     hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃ hint₃ hneck hω hc₂ hc₃ hn hI₀₁ hI₀ hI₁ q₂ q₃]
   simp only [Function.comp_apply] at hE₀
-  rw [hE₀.2, hE.2, hneckArea,
-    setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
-      fun z hz ↦ hEO.eventuallyEq_of_mem (hO.mem_nhds (hSO hz)),
-    ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
+  rw [hE₀.2, hout, hneckArea, hcore, ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
   ring
 
 end SphericalCapClass
