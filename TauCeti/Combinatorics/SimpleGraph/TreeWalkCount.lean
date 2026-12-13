@@ -123,13 +123,14 @@ variable {V : Type*} (G : SimpleGraph V) [DecidableEq V] [LocallyFinite G]
 omit [DecidableEq V] in
 private def stepWalkTo {v : V} (w : V) (p : G.Walk w v) :
     G.neighborFinset w ↪ Σ u, G.Walk u v where
-  toFun u := ⟨u.1, .cons ((G.mem_neighborFinset w u.1).1 u.2).symm p⟩
+  toFun u := ⟨u.val, .cons ((G.mem_neighborFinset w u.val).1 u.property).symm p⟩
   inj' _ _ h := Subtype.ext (congrArg Sigma.fst h)
 
 omit [DecidableEq V] in
 @[simp]
 private theorem stepWalkTo_apply {v w : V} (p : G.Walk w v) (u : G.neighborFinset w) :
-    stepWalkTo G w p u = ⟨u.1, .cons ((G.mem_neighborFinset w u.1).1 u.2).symm p⟩ := (rfl)
+    stepWalkTo G w p u =
+      ⟨u.val, .cons ((G.mem_neighborFinset w u.val).1 u.property).symm p⟩ := (rfl)
 
 omit [DecidableEq V] in
 private theorem stepWalkTo_disjoint {v : V} {x y : Σ u, G.Walk u v} (hxy : x ≠ y) :
@@ -195,7 +196,7 @@ private theorem card_reducedWalksTo_zero (v : V) (h : ℕ) :
 private def stepFiber {v : V} (x : Σ u, G.Walk u v) (k : ℕ) :
     Finset {u // u ∈ G.neighborFinset x.1} :=
   {a ∈ (G.neighborFinset x.1).attach |
-    (Walk.cons ((G.mem_neighborFinset x.1 a.1).1 a.2).symm x.2).reduce.length = k}
+    (Walk.cons ((G.mem_neighborFinset x.1 a.val).1 a.property).symm x.2).reduce.length = k}
 
 private theorem card_reducedWalksTo_succ (v : V) (ℓ k : ℕ) :
     #(reducedWalksTo G v (ℓ + 1) k) =
@@ -215,8 +216,8 @@ private theorem card_stepFiber_zero {v : V} (x : Σ u, G.Walk u v) :
   · simp [Walk.reduce_cons, hp]
   · have hy : y ∈ G.neighborFinset w := (G.mem_neighborFinset w y).2 h'
     have hpred : ∀ a : {u // u ∈ G.neighborFinset w},
-        (Walk.cons ((G.mem_neighborFinset w a.1).1 a.2).symm p).reduce.length = 0 ↔
-          q.length = 0 ∧ a.1 = y := by
+        (Walk.cons ((G.mem_neighborFinset w a.val).1 a.property).symm p).reduce.length = 0 ↔
+          q.length = 0 ∧ a.val = y := by
       intro a
       rw [Walk.reduce_cons, hp]
       dsimp only
@@ -224,7 +225,7 @@ private theorem card_stepFiber_zero {v : V} (x : Σ u, G.Walk u v) :
     simp only [hpred, Walk.length_cons]
     by_cases hq : q.length = 0
     · simp only [hq, true_and, zero_add, ↓reduceIte]
-      have hsing : {a ∈ (G.neighborFinset w).attach | a.1 = y} = {⟨y, hy⟩} := by
+      have hsing : {a ∈ (G.neighborFinset w).attach | a.val = y} = {⟨y, hy⟩} := by
         ext a
         simp [Subtype.ext_iff]
       rw [hsing, card_singleton]
@@ -245,8 +246,8 @@ private theorem card_stepFiber_succ {v : V} (x : Σ u, G.Walk u v) (h : ℕ) :
     · simp
   · have hy : y ∈ G.neighborFinset w := (G.mem_neighborFinset w y).2 h'
     have hpred : ∀ a : {u // u ∈ G.neighborFinset w},
-        (Walk.cons ((G.mem_neighborFinset w a.1).1 a.2).symm p).reduce.length = h + 1 ↔
-          (q.length + 1 = h ∧ a.1 ≠ y) ∨ (q.length = h + 1 ∧ a.1 = y) := by
+        (Walk.cons ((G.mem_neighborFinset w a.val).1 a.property).symm p).reduce.length = h + 1 ↔
+          (q.length + 1 = h ∧ a.val ≠ y) ∨ (q.length = h + 1 ∧ a.val = y) := by
       intro a
       rw [Walk.reduce_cons, hp]
       dsimp only
@@ -262,17 +263,17 @@ private theorem card_stepFiber_succ {v : V} (x : Σ u, G.Walk u v) (h : ℕ) :
       have hh2 : ¬(h = h + 2) := by omega
       simp only [hq1, true_and, hq2, false_and, or_false, ↓reduceIte, hh0, hh2, add_zero]
       have hcard :
-          #{a ∈ (G.neighborFinset w).attach | a.1 ≠ y} = #((G.neighborFinset w).erase y) := by
-        refine card_bij (fun a _ => a.1) (fun a ha => ?_)
+          #{a ∈ (G.neighborFinset w).attach | a.val ≠ y} = #((G.neighborFinset w).erase y) := by
+        refine card_bij (fun a _ => a.val) (fun a ha => ?_)
           (fun _ _ _ _ h => Subtype.ext h) (fun u hu => ?_)
-        · exact mem_erase.2 ⟨(mem_filter.1 ha).2, a.2⟩
+        · exact mem_erase.2 ⟨(mem_filter.1 ha).2, a.property⟩
         · exact ⟨⟨u, mem_of_mem_erase hu⟩,
             mem_filter.2 ⟨mem_attach _ _, (mem_erase.1 hu).1⟩, rfl⟩
       rw [hcard, card_erase_of_mem hy, card_neighborFinset_eq_degree]
     · by_cases hq2 : q.length = h + 1
       · have hh2 : ¬(h + 1 + 1 = h) := by omega
         simp only [hq2, hh2, false_and, true_and, false_or, ↓reduceIte, zero_add]
-        have hsing : {a ∈ (G.neighborFinset w).attach | a.1 = y} = {⟨y, hy⟩} := by
+        have hsing : {a ∈ (G.neighborFinset w).attach | a.val = y} = {⟨y, hy⟩} := by
           ext a
           simp [Subtype.ext_iff]
         rw [hsing, card_singleton]
