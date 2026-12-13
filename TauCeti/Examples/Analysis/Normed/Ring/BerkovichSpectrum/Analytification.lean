@@ -54,25 +54,18 @@ theorem padic_invPrime_apply (n : ℤ) : padic p (invPrime p) n = padicNorm p n 
   rw [padic_apply_eq_padicNorm_rpow p one_pos (by simp [invPrime, Real.rpow_neg_one]),
     Real.rpow_one]
 
-/-- The `p`-adic absolute value of `ℤ` is nonarchimedean. -/
-theorem isNonarchimedean_padic_invPrime : IsNonarchimedean (padic p (invPrime p)) := by
-  intro m n
-  have h := padicNorm.nonarchimedean (p := p) (q := (m : ℚ)) (r := (n : ℚ))
-  rw [← Int.cast_add] at h
-  simp only [padic_invPrime_apply]
-  exact_mod_cast h
-
 /-- The Gauss point of radius `r` of `(𝔸¹_ℤ / ℤ)^an` over the `p`-adic absolute value lies over
 it, gives the coordinate the value `r`, and has kernel zero; its image in `𝔸¹_ℤ`, the generic
 point, is not a closed point. -/
 example {r : ℝ} (hr : 0 < r) :
-    toSpectrum (gaussPoint _ (isNonarchimedean_padic_invPrime p) r hr) = padic p (invPrime p) ∧
-      gaussPoint _ (isNonarchimedean_padic_invPrime p) r hr X = r ∧
-      (toPrimeSpectrum (gaussPoint _ (isNonarchimedean_padic_invPrime p) r hr)).asIdeal = ⊥ ∧
-      ¬(toPrimeSpectrum (gaussPoint _ (isNonarchimedean_padic_invPrime p) r hr)).asIdeal.IsMaximal
+    toSpectrum (gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr) = padic p (invPrime p) ∧
+      gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr X = r ∧
+      (toPrimeSpectrum (gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr)).asIdeal = ⊥ ∧
+      ¬(toPrimeSpectrum
+        (gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr)).asIdeal.IsMaximal
     := by
-  have hker : (toPrimeSpectrum (gaussPoint _ (isNonarchimedean_padic_invPrime p) r hr)).asIdeal =
-      ⊥ := by
+  have hker : (toPrimeSpectrum
+      (gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr)).asIdeal = ⊥ := by
     ext f
     simp only [mem_toPrimeSpectrum_gaussPoint_asIdeal, padic_invPrime_apply, Ideal.mem_bot,
       Rat.cast_eq_zero]
