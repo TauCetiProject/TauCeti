@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+
+/-!
+# Lifting smooth quotients through linear maps
+
+Suppose that multiplying a smooth map `g` by a power of a nonzero linear form gives a
+map with a smooth lift through a continuous linear map `J`. Differentiating transversely
+to the kernel of the form recovers a preimage of each value of `g`. If `J` is a linear
+isometry, the lift of `g` is smooth even when the range is not closed. In particular
+this applies to quotients constructed in the completion of a normed space.
+-/
+
+public section
+
+open scoped ContDiff
+
+universe u v w
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {v : E} {m : ℕ}
+
+/-- Let `ℓ` be a nonzero linear form and `g` a `C^m` map. If `x ↦ ℓ x ^ m • g x` has a
+`C^m` lift through `J`, then every value of `g` lies in the range of `J`, even on the
+kernel of `ℓ`. -/
+theorem ContinuousLinearMap.exists_lift_of_pow_smul {F G : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (J : F →L[ℝ] G) {ℓ : E →L[ℝ] ℝ} (hv : ℓ v = 1) {f : E → F} {g : E → G}
+    (hf : ContDiff ℝ m f) (hg : ContDiff ℝ m g)
+    (he : J ∘ f = fun x ↦ ℓ x ^ m • g x) (x : E) : ∃ y, J y = g x := by
+  by_cases hx : ℓ x = 0
+  · let line := fun t : ℝ ↦ x + t • v
+    have hl : ContDiff ℝ m line := by unfold line; fun_prop
+    have he' : J ∘ (f ∘ line) = fun t ↦ (t - 0) ^ m • (g ∘ line) t := by
+      rw [← Function.comp_assoc, he]
+      simp [Function.comp_def, line, hx, hv]
+    have h := congrArg (fun q : ℝ → G ↦ iteratedDeriv m q 0) he'
+    rw [J.iteratedDeriv_comp_left (hf.comp hl).contDiffAt le_rfl,
+      TauCeti.iteratedDeriv_pow_sub_smul_self (hg.comp hl).contDiffAt] at h
+    refine ⟨(m.factorial : ℝ)⁻¹ • iteratedDeriv m (f ∘ line) 0, ?_⟩
+    rw [map_smul, h, ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ (by positivity)]
+    simp [line]
+  · refine ⟨(ℓ x ^ m)⁻¹ • f x, ?_⟩
+    rw [map_smul, ← Function.comp_apply (f := J), he]
+    exact inv_smul_smul₀ (pow_ne_zero _ hx) _
+
+-- Induct on the order with target universes closed under taking derivative spaces.
+private theorem LinearIsometry.contDiff_lift_of_pow_smul_nat
+    {F : Type (max u v)} {G : Type (max u w)}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (J : F →ₗᵢ[ℝ] G) {ℓ : E →L[ℝ] ℝ} (hv : ℓ v = 1) {f : E → F} {g : E → G}
+    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
+    (he : J.toContinuousLinearMap ∘ f = fun x ↦ ℓ x ^ m • g x)
+    {q : E → F} (hq : J.toContinuousLinearMap ∘ q = g) (n : ℕ) : ContDiff ℝ n q := by
+  induction n generalizing F G m with
+  | zero =>
+    rw [Nat.cast_zero, contDiff_zero]
+    apply J.isometry.isEmbedding.isInducing.continuous_iff.mpr
+    exact hq.symm ▸ hg.continuous
+  | succ n ih =>
+    let p := fun x ↦ ℓ x ^ m
+    have hp : ContDiff ℝ ∞ p := ℓ.contDiff.pow m
+    obtain ⟨df, hdf⟩ := contDiff_infty_iff_fderiv.mp hf
+    obtain ⟨dg, hdg⟩ := contDiff_infty_iff_fderiv.mp hg
+    obtain ⟨dp, hdp⟩ := contDiff_infty_iff_fderiv.mp hp
+    let J' : (E →L[ℝ] F) →ₗᵢ[ℝ] (E →L[ℝ] G) := J.postcomp
+    let r := fun x ↦ p x • fderiv ℝ f x - (fderiv ℝ p x).smulRight (f x)
+    have hr : ContDiff ℝ ∞ r := (hp.smul hdf).sub (hdp.smulRight hf)
+    have he' : J'.toContinuousLinearMap ∘ r = fun x ↦ ℓ x ^ (m + m) • fderiv ℝ g x := by
+      funext x
+      rw [pow_add]
+      -- Clear the square of the denominator in the quotient rule.
+      have h := J.toContinuousLinearMap.hasFDerivAt.comp x (df x).hasFDerivAt
+      rw [he] at h
+      have h' := h.unique ((dp x).hasFDerivAt.smul (dg x).hasFDerivAt)
+      ext y
+      have hy := DFunLike.congr_fun h' y
+      simp at hy
+      have hx : J (f x) = p x • g x := congrFun he x
+      simp [J', r, LinearIsometry.postcomp, hy, hx, smul_add, smul_smul, mul_comm, p]
+    choose D hD using J'.toContinuousLinearMap.exists_lift_of_pow_smul hv
+      (contDiff_infty.mp hr _) (contDiff_infty.mp hdg _) he'
+    rw [Nat.cast_succ, contDiff_succ_iff_hasFDerivAt]
+    refine ⟨D, ih J' hr hdg he' (funext hD), fun x ↦ ?_⟩
+    apply (J.toContinuousLinearMap.hasFDerivAt_comp_left_iff_of_isEmbedding
+      J.isometry.isEmbedding).mp
+    have hDx : J.toContinuousLinearMap.comp (D x) = fderiv ℝ g x := hD x
+    rw [hq, hDx]
+    exact (dg x).hasFDerivAt
+
+/-- A lift of a smooth map through a linear isometry is smooth if multiplying the map
+by a power of a nonzero linear form gives a map with a smooth lift. -/
+theorem LinearIsometry.contDiff_lift_of_pow_smul {F G : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (J : F →ₗᵢ[ℝ] G) {ℓ : E →L[ℝ] ℝ} (hv : ℓ v = 1) {f : E → F} {g : E → G}
+    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (he : J ∘ f = fun x ↦ ℓ x ^ m • g x)
+    {q : E → F} (hq : J ∘ q = g) : ContDiff ℝ ∞ q := by
+  let i : ULift.{u} F ≃ₗᵢ[ℝ] F := LinearIsometryEquiv.ulift ℝ F
+  let j : ULift.{u} G ≃ₗᵢ[ℝ] G := LinearIsometryEquiv.ulift ℝ G
+  let K := j.symm.toLinearIsometry.comp (J.comp i.toLinearIsometry)
+  apply i.symm.toContinuousLinearEquiv.comp_contDiff_iff.mp
+  refine contDiff_infty.mpr (K.contDiff_lift_of_pow_smul_nat hv
+    (i.symm.contDiff.comp hf) (j.symm.contDiff.comp hg) (m := m) ?_ ?_)
+  · funext x
+    simpa [K] using congrArg j.symm (congrFun he x)
+  · funext x
+    simpa [K] using congrArg j.symm (congrFun hq x)

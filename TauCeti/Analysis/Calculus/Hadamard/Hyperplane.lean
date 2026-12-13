@@ -8,10 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.Normed.Module.Completion
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.ContDiff.Lift
 import TauCeti.Analysis.Calculus.Hadamard.Basic
-import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Topology.Algebra.Module.Baire
 
 /-!
@@ -28,84 +26,11 @@ The same argument applies to its successive derivatives after clearing powers of
 
 public section
 
+open UniformSpace
 open scoped ContDiff
 
-universe u v
-
-variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-section Lift
-
-variable {F G : Type (max u v)} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] {ℓ : E →L[ℝ] ℝ} {v : E}
-  {f : E → F} {g : E → G} {m : ℕ}
-
--- Recover the quotient in the original target, including at points on the hyperplane.
-private theorem exists_lift_of_pow_smul (J : F →L[ℝ] G) (hv : ℓ v = 1)
-    (hf : ContDiff ℝ m f) (hg : ContDiff ℝ m g)
-    (he : J ∘ f = fun x ↦ ℓ x ^ m • g x) (x : E) : ∃ y, J y = g x := by
-  by_cases hx : ℓ x = 0
-  · let line := fun t : ℝ ↦ x + t • v
-    have hl : ContDiff ℝ m line := by unfold line; fun_prop
-    have he' : J ∘ (f ∘ line) = fun t ↦ (t - 0) ^ m • (g ∘ line) t := by
-      rw [← Function.comp_assoc, he]
-      simp [Function.comp_def, line, hx, hv]
-    have h := congrArg (fun q : ℝ → G ↦ iteratedDeriv m q 0) he'
-    rw [J.iteratedDeriv_comp_left (hf.comp hl).contDiffAt le_rfl,
-      TauCeti.iteratedDeriv_pow_sub_smul_self (hg.comp hl).contDiffAt] at h
-    refine ⟨(m.factorial : ℝ)⁻¹ • iteratedDeriv m (f ∘ line) 0, ?_⟩
-    rw [map_smul, h, ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ (by positivity)]
-    simp [line]
-  · refine ⟨(ℓ x ^ m)⁻¹ • f x, ?_⟩
-    rw [map_smul, ← Function.comp_apply (f := J), he]
-    exact inv_smul_smul₀ (pow_ne_zero _ hx) _
-
--- Differentiating doubles the exponent that suffices to clear the denominator.
-private theorem contDiff_lift_of_pow_smul (n : ℕ) (J : F →ₗᵢ[ℝ] G) (hv : ℓ v = 1)
-    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
-    (he : J.toContinuousLinearMap ∘ f = fun x ↦ ℓ x ^ m • g x)
-    {q : E → F} (hq : J.toContinuousLinearMap ∘ q = g) : ContDiff ℝ n q := by
-  induction n generalizing F G m with
-  | zero =>
-    rw [Nat.cast_zero, contDiff_zero]
-    apply J.isometry.isEmbedding.isInducing.continuous_iff.mpr
-    exact hq.symm ▸ hg.continuous
-  | succ n ih =>
-    let p := fun x ↦ ℓ x ^ m
-    have hp : ContDiff ℝ ∞ p := ℓ.contDiff.pow m
-    obtain ⟨df, hdf⟩ := contDiff_infty_iff_fderiv.mp hf
-    obtain ⟨dg, hdg⟩ := contDiff_infty_iff_fderiv.mp hg
-    obtain ⟨dp, hdp⟩ := contDiff_infty_iff_fderiv.mp hp
-    let J' : (E →L[ℝ] F) →ₗᵢ[ℝ] (E →L[ℝ] G) := J.postcomp
-    let r := fun x ↦ p x • fderiv ℝ f x - (fderiv ℝ p x).smulRight (f x)
-    have hr : ContDiff ℝ ∞ r := (hp.smul hdf).sub (hdp.smulRight hf)
-    have he' : J'.toContinuousLinearMap ∘ r = fun x ↦ ℓ x ^ (m + m) • fderiv ℝ g x := by
-      funext x
-      rw [pow_add]
-      -- Clear the square of the denominator in the quotient rule.
-      have h := J.toContinuousLinearMap.hasFDerivAt.comp x (df x).hasFDerivAt
-      rw [he] at h
-      have h' := h.unique ((dp x).hasFDerivAt.smul (dg x).hasFDerivAt)
-      ext y
-      have hy := DFunLike.congr_fun h' y
-      simp at hy
-      have hx : J (f x) = p x • g x := congrFun he x
-      simp [J', r, LinearIsometry.postcomp, hy, hx, smul_add, smul_smul, mul_comm, p]
-    choose D hD using exists_lift_of_pow_smul J'.toContinuousLinearMap hv
-      (contDiff_infty.mp hr _) (contDiff_infty.mp hdg _) he'
-    rw [Nat.cast_succ, contDiff_succ_iff_hasFDerivAt]
-    refine ⟨D, ih J' hr hdg he' (funext hD), fun x ↦ ?_⟩
-    apply (J.toContinuousLinearMap.hasFDerivAt_comp_left_iff_of_isEmbedding
-      J.isometry.isEmbedding).mp
-    have hDx : J.toContinuousLinearMap.comp (D x) = fderiv ℝ g x := hD x
-    rw [hq, hDx]
-    exact (dg x).hasFDerivAt
-
-end Lift
-
-open UniformSpace
-
-variable {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
 
 /-- A smooth function vanishing on the kernel of a real linear form is a smooth multiple
 of the form. The target need not be complete. -/
@@ -117,37 +42,28 @@ theorem ContDiff.exists_contDiff_eq_smul_of_eq_zero_on_ker (hf : ContDiff ℝ �
   obtain ⟨v, hw⟩ := LinearMap.surjective (f := ℓ.toLinearMap)
     (fun h ↦ hℓ (ContinuousLinearMap.coe_injective h)) 1
   have hv : ℓ v = 1 := hw
-  -- The derivative spaces in the induction above must live in the same universe as the target.
-  let e : ULift.{u} F ≃L[ℝ] F := ContinuousLinearEquiv.ulift
-  let r := e.symm ∘ f
-  have hr : ContDiff ℝ ∞ r := e.symm.contDiff.comp hf
-  let J : ULift.{u} F →ₗᵢ[ℝ] Completion (ULift.{u} F) := Completion.toComplₗᵢ
-  let f' := J.toContinuousLinearMap ∘ r
-  have hf' : ContDiff ℝ ∞ f' := J.toContinuousLinearMap.contDiff.comp hr
+  let J : F →ₗᵢ[ℝ] Completion F := Completion.toComplₗᵢ
+  let f' := J ∘ f
+  have hf' : ContDiff ℝ ∞ f' := J.contDiff.comp hf
   let π := fun x ↦ x - ℓ x • v
   let g := fun x ↦ hadamardFactor f' (π x) x v
   have hg : ContDiff ℝ ∞ g :=
     ((hf'.contDiff_hadamardFactor_uncurry f').comp
       (by unfold π; fun_prop : ContDiff ℝ ∞ fun x ↦ (π x, x))).clm_apply contDiff_const
-  have he : J.toContinuousLinearMap ∘ r = fun x ↦ ℓ x ^ 1 • g x := by
+  have he : J ∘ f = fun x ↦ ℓ x ^ 1 • g x := by
     funext x
     have hπ : f' (π x) = 0 := by
-      simp [f', r, hzero _ (by simp [π, hv] : ℓ (π x) = 0)]
+      simp [f', hzero _ (by simp [π, hv] : ℓ (π x) = 0)]
     have h := ContDiff.sub_eq_hadamardFactor_apply f' (hf'.of_le (by simp)) (π x) x
     rw [hπ, sub_zero, sub_sub_cancel, map_smul] at h
     rw [pow_one]
     exact h
-  choose q hq using exists_lift_of_pow_smul J.toContinuousLinearMap hv
-    (contDiff_infty.mp hr _) (contDiff_infty.mp hg _) he
-  have hq' := contDiff_infty.mpr fun n ↦
-    contDiff_lift_of_pow_smul n J hv hr hg he (funext hq)
-  refine ⟨e ∘ q, e.contDiff.comp hq', fun x ↦ ?_⟩
-  have h : r x = ℓ x • q x := by
-    apply J.injective
-    have hx : J (r x) = ℓ x ^ 1 • g x := congrFun he x
-    have hqx : J (q x) = g x := hq x
-    rw [map_smul, hx, pow_one, hqx]
-  simpa [r] using congrArg e h
+  choose q hq using J.toContinuousLinearMap.exists_lift_of_pow_smul hv
+    (contDiff_infty.mp hf _) (contDiff_infty.mp hg _) he
+  refine ⟨q, J.contDiff_lift_of_pow_smul hv hf hg he (funext hq), fun x ↦ ?_⟩
+  apply J.injective
+  have hqx : J (q x) = g x := hq x
+  simpa [hqx] using congrFun he x
 
 /-- A smooth function vanishing on each of finitely many distinct hyperplanes, away from
 the others, factors smoothly through the product of their defining linear forms.

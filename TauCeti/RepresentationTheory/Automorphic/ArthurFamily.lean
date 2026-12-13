@@ -106,7 +106,8 @@ private theorem prod_compl_mul_inv_eq {x : E} {i : ι} {s : Finset ι} (hi : i �
     by_cases hji : j = i <;> simp [hji, hi]
   have hn : (∏ j ∈ s.erase i, (ℓ j x : ℂ)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun j hj ↦ Complex.ofReal_ne_zero.mpr (hx j hj)
-  rw [← prod_sdiff hs, he, theta, mul_inv_rev, ← mul_assoc, mul_inv_cancel_right₀ hn]
+  rw [← prod_sdiff hs, he, theta]
+  field_simp
 
 variable [Fintype P]
 
@@ -173,8 +174,9 @@ private theorem exists_contDiff_eq_sum :
   refine sum_congr rfl fun p _ ↦ ?_
   have hs : (∏ i ∈ S p, (ℓ i x : ℂ)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hx i)
-  rw [smul_smul, ← prod_mul_prod_compl (S p), theta, mul_inv_rev, ← mul_assoc,
-    mul_comm (∏ i ∈ S p, (ℓ i x : ℂ)), mul_inv_cancel_right₀ hs]
+  rw [smul_smul, ← prod_mul_prod_compl (S p), theta]
+  congr 1
+  field_simp
 
 /-- The regularized sum, defined everywhere, including intersections of walls. -/
 def regularizedSum (h : IsCompatible ℓ S a σ c) : E → F :=
@@ -235,8 +237,10 @@ theorem regularizedSum_zero_eq_sum_iteratedDeriv [Finite ι] (h : IsCompatible �
     rw [sub_zero, h.regularizedSum_eq _ hty, ← Complex.coe_smul, Complex.ofReal_pow,
       Finset.smul_sum]
     refine sum_congr rfl fun p _ ↦ ?_
-    rw [theta_smul, hn, mul_inv, smul_smul, ← mul_assoc, mul_inv_cancel₀
-      (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr ht')), one_mul]
+    rw [theta_smul, hn, smul_smul]
+    dsimp only [u]
+    congr 1
+    field_simp [Complex.ofReal_ne_zero.mpr ht']
   have hder := TauCeti.iteratedDeriv_pow_sub_smul_self (a := 0) hg.contDiffAt
   rw [he, iteratedDeriv_fun_sum (fun p _ ↦ (hu p).contDiffAt)] at hder
   rw [eq_inv_smul_iff₀ (by positivity), Nat.cast_smul_eq_nsmul]
