@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Forms definite off the origin separate vectors
@@ -147,16 +147,8 @@ theorem SeparatingLeft.exists_forall_apply_eq {K V W : Type*}
     {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingLeft) {ι : Type*} [Finite ι]
     {v : ι → V} (hv : LinearIndependent K v) (c : ι → K) :
     ∃ w : W, ∀ i, B (v i) w = c i := by
-  have hli : LinearIndependent K (fun i ↦ ⇑(B (v i))) :=
-    (hv.map' B (separatingLeft_iff_ker_eq_bot.mp hB)).map'
-      (LinearMap.ltoFun K W K K) (LinearMap.ker_eq_bot.mpr DFunLike.coe_injective)
-  have hsurj : Function.Surjective (LinearMap.pi fun i ↦ B (v i)) := by
-    rw [← LinearMap.range_eq_top, eq_top_iff, ← span_flip_eq_top_iff_linearIndependent.mpr hli,
-      Submodule.span_le]
-    rintro _ ⟨w, rfl⟩
-    exact ⟨w, funext fun i ↦ LinearMap.pi_apply _ w i⟩
-  obtain ⟨w, hw⟩ := hsurj c
-  exact ⟨w, fun i ↦ by simpa only [LinearMap.pi_apply] using congrFun hw i⟩
+  obtain ⟨w, hw⟩ := (hv.map' B (separatingLeft_iff_ker_eq_bot.mp hB)).pi_surjective c
+  exact ⟨w, fun i ↦ by simpa only [LinearMap.pi_apply, Function.comp_apply] using congrFun hw i⟩
 
 /-- **Prescribing finitely many pairings through a right-separating pairing.** Over a field, let
 `B` pair `V` with `W` and separate the vectors of `W`. For any finite linearly independent family
