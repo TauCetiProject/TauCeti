@@ -37,10 +37,12 @@ cocycle and of its image.
 
 This is the row-finite form of `TauCeti.Algebra.Homology.DG.Twisted.Map`, which treats finite
 generator sets; the two agree through `TauCeti.TwistingCocycle.toRowFinite`
-(`TauCeti.TwistingCocycle.toRowFinite_map`). Its use is the change of DG algebra under a twisted
-complex with infinitely many generators: the twisted complex of a pulled-back DG local system,
-restricted along the morphism of loop-chain algebras induced by a map of spaces, is the twisted
-complex of the pushed-forward cocycle.
+(`TauCeti.TwistingCocycle.toRowFinite_map`), and on finitely many generators the intertwining of
+the twisted differentials reads on functions
+(`TauCeti.TwistingCocycle.twistedDifferential_map_comp`). Its use is the change of DG algebra
+under a twisted complex with infinitely many generators: the twisted complex of a pulled-back DG
+local system, restricted along the morphism of loop-chain algebras induced by a map of spaces, is
+the twisted complex of the pushed-forward cocycle.
 
 ## Main definitions
 
@@ -196,6 +198,24 @@ theorem TwistingCocycle.toRowFinite_map [Fintype P] (f : DGAlgHom hA hB)
     (m : TwistingCocycle 𝒜 dA P indP) : (m.map f).toRowFinite = m.toRowFinite.map f := by
   ext x y
   simp
+
+/-- **On finitely many generators, applying a DG algebra morphism to every coefficient intertwines
+the twisted differentials** of a twisting cocycle and of its image, on the free modules written as
+functions: the image of `D_m g` is `D_{f ∘ m} (f ∘ g)`. -/
+theorem TwistingCocycle.twistedDifferential_map_comp [Fintype P] (f : DGAlgHom hA hB)
+    (m : TwistingCocycle 𝒜 dA P indP) (g : P → A) :
+    twistedDifferential (m.map f).m ℬ dB (f ∘ g) = f ∘ twistedDifferential m.m 𝒜 dA g := by
+  obtain ⟨g, rfl⟩ := (Finsupp.linearEquivFunOnFinite R A P).surjective g
+  have hf (v : P →₀ A) : f ∘ Finsupp.linearEquivFunOnFinite R A P v =
+      Finsupp.linearEquivFunOnFinite R B P (Finsupp.mapRange f (map_zero f) v) := by
+    ext
+    simp
+  have hm : (m.map f).toRowFinite.m =
+      fun x ↦ Finsupp.mapRange f (map_zero f) (m.toRowFinite.m x) := by
+    rw [toRowFinite_map]
+    exact funext (RowFiniteTwistingCocycle.map_m f _)
+  simp only [← linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite, hf, hm,
+    mapRange_rowFiniteTwistedDifferential]
 
 namespace RowFiniteContinuationCocycle
 

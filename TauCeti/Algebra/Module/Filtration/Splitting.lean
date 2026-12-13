@@ -86,14 +86,14 @@ private theorem toGradedPiece_apply (a : ℤ) (c : 𝒜 a) :
 private theorem toGradedPiece_bijective (a : ℤ) : Function.Bijective (h.toGradedPiece a) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun c hc => ?_, fun q => ?_⟩
   · -- An element of `𝒜 a` lying in `F (a - 1)` vanishes.
-    rw [toGradedPiece_apply, GradedPiece.mk_eq_zero_iff] at hc
+    rw [toGradedPiece_apply, Submodule.Subquotient.mk_eq_zero_iff] at hc
     exact Subtype.ext (Submodule.disjoint_def.mp (h.disjoint a) c c.property hc)
   · -- A representative `y + z` with `y ∈ 𝒜 a` and `z ∈ F (a - 1)` has the class of `y`.
     induction q using Submodule.Quotient.induction_on with
     | _ c =>
       obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp (h.le_sup a c.property)
       refine ⟨⟨y, hy⟩, ?_⟩
-      rw [toGradedPiece_apply, GradedPiece.mk_eq_mk_iff, ← hyz, sub_add_cancel_left]
+      rw [toGradedPiece_apply, Submodule.Subquotient.mk_eq_mk_iff, ← hyz, sub_add_cancel_left]
       exact neg_mem hz
 
 /-- **The graded pieces of a split filtration are the splitting submodules.** The graded piece
@@ -123,7 +123,7 @@ element of `𝒜 a` which agrees with `c` modulo `F (a - 1)`. -/
 theorem gradedPieceEquiv_mk_eq_of_sub_mem {a : ℤ} {c : F a} {c' : 𝒜 a}
     (hc : (c : M) - c' ∈ F (a - 1)) : h.gradedPieceEquiv a (Submodule.Quotient.mk c) = c' := by
   refine (h.gradedPieceEquiv a).symm.injective ?_
-  rw [LinearEquiv.symm_apply_apply, gradedPieceEquiv_symm_apply, GradedPiece.mk_eq_mk_iff]
+  rw [LinearEquiv.symm_apply_apply, gradedPieceEquiv_symm_apply, Submodule.Subquotient.mk_eq_mk_iff]
   exact hc
 
 /-- **A filtered map induces its part preserving the splitting on the graded pieces.** If a
@@ -137,7 +137,7 @@ theorem gradedPieceEquiv_map {d : M →ₗ[S] M} (hd : ∀ p, F p ≤ (F p).coma
   obtain ⟨c, rfl⟩ := (h.gradedPieceEquiv a).symm.surjective q
   refine (h.gradedPieceEquiv a).symm.injective ?_
   rw [LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply, gradedPieceEquiv_symm_apply,
-    gradedPieceEquiv_symm_apply, GradedPiece.map_mk, GradedPiece.mk_eq_mk_iff]
+    gradedPieceEquiv_symm_apply, GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff]
   exact hdδ c c.property
 
 end IsFiltrationSplitting
