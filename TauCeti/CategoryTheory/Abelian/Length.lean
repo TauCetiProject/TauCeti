@@ -146,10 +146,12 @@ theorem epi_of_length_image_eq (f : X ⟶ Y) (h : length (image f) = length Y)
   rw [← image.fac f]
   infer_instance
 
-/-- **A morphism between images of the same finite length is an isomorphism.** Let
-`g : M ⟶ X`, `f : X ⟶ Y` and `h : Y ⟶ Z` be morphisms. If the image of `g ≫ f ≫ h` has finite
-length, and is at least as long as the images of `g` and of `h`, then `f` induces an isomorphism
-`image.ι g ≫ f ≫ factorThruImage h` from the image of `g` onto the image of `h`. -/
+/-- **`f` induces an isomorphism from the image of `g` onto the image of `h`** when the image of
+`g ≫ f ≫ h` has finite length and is at least as long as both. Precisely, let `g : M ⟶ X`,
+`f : X ⟶ Y` and `h : Y ⟶ Z` be morphisms. If the image of `g ≫ f ≫ h` has finite length, and is
+at least as long as the images of `g` and of `h`, then the induced morphism
+`image.ι g ≫ f ≫ factorThruImage h` from the image of `g` to the image of `h` is an
+isomorphism. -/
 theorem isIso_image_ι_comp_comp_factorThruImage {M Z : C} {g : M ⟶ X} {f : X ⟶ Y} {h : Y ⟶ Z}
     (hfin : length (image (g ≫ f ≫ h)) ≠ ⊤) (hg : length (image g) ≤ length (image (g ≫ f ≫ h)))
     (hh : length (image h) ≤ length (image (g ≫ f ≫ h))) :
