@@ -9,11 +9,11 @@ public import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Fourier.Kronecker
+import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.Topology.MetricSpace.UniformConvergence
 
 /-!
 # Averaging rapidly oscillating periodic functions
@@ -122,28 +122,21 @@ theorem tendsto_integral_periodic_smul {k : EuclideanSpace ℝ d → E} (hk : In
   have hB (g : C(UnitAddTorus d, ℂ)) : B g = (∫ z, g z) • ∫ x, k x := by
     simp [B, mFourierCoeff_zero_eq_integral]
   have hbound (R : ℝ) : ‖A R‖ ≤ ∫ x, ‖k x‖ := norm_periodicAverage_le hk R
-  have hEq : Equicontinuous (fun R g ↦ A R g) :=
-    (LipschitzWith.uniformEquicontinuous _ (Real.toNNReal (∫ x, ‖k x‖)) fun R ↦
-      (A R).lipschitzWith.weaken (by
-        exact_mod_cast (hbound R).trans (Real.le_coe_toNNReal _))).equicontinuous
   let S : Submodule ℂ C(UnitAddTorus d, ℂ) :=
     { carrier := {g | Tendsto (fun R : ℝ ↦ A R g) atTop (𝓝 (B g))}
       zero_mem' := by simp
       add_mem' := fun {g h} hg hh ↦ by simpa using hg.add hh
       smul_mem' := fun c {g} hg ↦ by simpa using hg.const_smul c }
-  have hclosed : IsClosed (S : Set C(UnitAddTorus d, ℂ)) :=
-    hEq.isClosed_setOfPred_tendsto B.continuous
   have hspan : Submodule.span ℂ (range (mFourier (d := d))) ≤ S := by
     apply Submodule.span_le.mpr
     rintro _ ⟨n, rfl⟩
     have h := tendsto_periodicAverage_mFourier hk n
     rw [← hB] at h
     exact h
-  have htop : (⊤ : Submodule ℂ C(UnitAddTorus d, ℂ)) ≤ S := by
-    rw [← span_mFourier_closure_eq_top]
-    exact Submodule.topologicalClosure_minimal _ hspan hclosed
   have h : Tendsto (fun R ↦ A R g) atTop (𝓝 (B g)) :=
-    htop (Submodule.mem_top : g ∈ ⊤)
+    ContinuousLinearMap.tendsto_apply_of_dense
+      (Submodule.dense_iff_topologicalClosure_eq_top.mpr span_mFourier_closure_eq_top)
+      (.of_forall hbound) (fun u hu ↦ hspan hu) g
   simpa only [A, periodicAverage_apply, hB] using h
 
 /-- Real-valued periodic averaging against an arbitrary integrable real window. -/
