@@ -125,7 +125,9 @@ families of operators.
   norm of `Op(a)` are bounded by finitely many seminorms of the position derivatives of `a`,
   uniformly over the symbols vanishing outside a fixed compact set.
   `TauCeti.Symbol.exists_forall_norm_quantizeSobolev_le` turns uniform seminorm bounds on a
-  family of such symbols into a uniform operator-norm bound.
+  family of such symbols into a uniform operator-norm bound, and
+  `TauCeti.Symbol.exists_norm_quantizeSobolev_ofSpatial_comp_le` does the same for a family of
+  symbols with uniformly bounded seminorms localized by a compactly supported `ψ`.
 * `TauCeti.Symbol.quantizeSobolev_add`, `TauCeti.Symbol.quantizeSobolev_smul`,
   `TauCeti.Symbol.quantizeSobolev_sub`, `TauCeti.Symbol.toDistr_quantizeSobolev_sub_apply`:
   linearity of `Op(a)` in the symbol.
@@ -897,6 +899,26 @@ theorem exists_norm_quantizeSobolev_smulLeft_le {ι : Type*} (K : Compacts (Coor
     fun i ↦ (hop _ _ fun x hx ξ ↦ ?_).trans
       (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hb α i) hC)⟩
   simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψK h)]
+
+/-- **Uniform Sobolev bounds for a localized bounded family of symbols.** Let `τ i` be symbols of
+order `m` each of whose seminorms is bounded uniformly in `i`, and `ψ` a compactly supported smooth
+real function of the position. Then the localized operators `Op(ψ τ i) : H^s → H^{s - m}` are
+bounded uniformly in `i`, for every `s`. -/
+theorem exists_norm_quantizeSobolev_ofSpatial_comp_le {ι : Type*} {τ : ι → Symbol n V W m}
+    (hτ : ∀ (L : Compacts (CoordinateSpace n)) (α β : List (Fin n)),
+      ∃ C, ∀ i, Symbol.seminorm L α β (τ i) ≤ C)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (s : ℝ) :
+    ∃ C, ∀ i, ∀ hc : ((ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const)).comp (τ i)).HasCompactSpatialSupport,
+        ‖quantizeSobolev _ hc s‖ ≤ C := by
+  set L : Compacts (CoordinateSpace n) := ⟨tsupport ψ, hψc⟩
+  set Ψ := ofSpatial (n := n) (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)
+  obtain ⟨C, hC⟩ := exists_forall_norm_quantizeSobolev_le (fun i ↦ Ψ.comp (τ i)) (K := L)
+    (fun i x hx ξ ↦ by simp [Ψ, image_eq_zero_of_notMem_tsupport hx]) (fun α ↦
+      let ⟨D, hD⟩ := exists_seminorm_comp_le L (b := fun _ : ι ↦ Ψ) (a := τ)
+        (fun _ _ ↦ ⟨_, fun _ ↦ le_rfl⟩) (hτ L) α []
+      ⟨D, by rintro _ ⟨i, rfl⟩; exact hD i⟩) s
+  exact ⟨C, fun i _ ↦ hC i⟩
 
 /-- The operator `Op(a)` does not depend on the proof that `a` has compact spatial support, and
 equal symbols give equal operators. -/
