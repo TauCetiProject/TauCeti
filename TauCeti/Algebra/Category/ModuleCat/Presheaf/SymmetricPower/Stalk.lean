@@ -157,10 +157,6 @@ private def comparisonSection (U : Opens X) (hx : x ∈ U) :
     (P M n).obj (op U) →+ homogeneousSubmodule (R.stalk x) ↑(stalk M.presheaf x) n :=
   (homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n).toAddMonoidHom
 
-private theorem comparisonSection_apply (U : Opens X) (hx : x ∈ U) (t : (P M n).obj (op U)) :
-    comparisonSection M x n U hx t = homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n t :=
-  rfl
-
 private theorem comparisonSection_res {U V : Opens X} (i : U ⟶ V) (hx : x ∈ U)
     (t : (P M n).obj (op V)) :
     comparisonSection M x n U hx ((P M n).map i.op t) =

@@ -253,6 +253,14 @@ theorem exists_mul_toLaurent_monomial_add {f : LaurentRing R K} {n : K →₀ �
   refine ⟨p * monomial k 1, ?_⟩
   rw [map_mul, ← hp, mul_assoc, ← map_mul, monomial_mul_monomial, one_mul]
 
+/-- Clearing denominators in powers: if `p = toLaurent N * single (-d) 1`, then multiplying
+`p ^ m` by the monomial `single ((m : ℤ) • d) 1` recovers the polynomial `N ^ m`. -/
+theorem pow_mul_single_eq_toLaurent_pow {p : LaurentRing R K} {N : MvPolynomial K R}
+    {d : K →₀ ℤ} (hp : p = MvPolynomial.toLaurent N * single (-d) (1 : R)) (m : ℕ) :
+    p ^ m * single ((m : ℤ) • d) (1 : R) = MvPolynomial.toLaurent (N ^ m) := by
+  rw [hp, mul_pow, mul_assoc, single_pow, one_pow, single_mul_single, mul_one, smul_neg,
+    ← natCast_zsmul, neg_add_cancel, ← AddMonoidAlgebra.one_def, mul_one, map_pow]
+
 /-- Finitely many Laurent polynomials become polynomials after multiplication by one monomial. -/
 theorem exists_forall_mul_toLaurent_monomial (s : Finset (LaurentRing R K)) :
     ∃ n : K →₀ ℕ, ∀ f ∈ s, ∃ p : MvPolynomial K R, f * toLaurent (monomial n 1) = toLaurent p := by

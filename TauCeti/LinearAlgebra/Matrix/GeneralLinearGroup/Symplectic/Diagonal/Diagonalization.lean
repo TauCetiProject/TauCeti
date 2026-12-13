@@ -152,13 +152,13 @@ some rational symplectic matrix `P` conjugates `M` into the paired diagonal toru
 theorem exists_mul_map_eq_map_mul_diagonal (M : GLSymplecticFin m Q)
     {P₀ : GL (Fin (m + m)) k} {t : Fin (m + m) → Qˣ}
     (h : (M : GL (Fin (m + m)) Q) * GeneralLinearGroup.map (algebraMap k Q) P₀ =
-      GeneralLinearGroup.map (algebraMap k Q) P₀ * diagGL t) :
+      GeneralLinearGroup.map (algebraMap k Q) P₀ * GeneralLinearGroup.diagonal t) :
     ∃ (P : GLSymplecticFin m k) (u : Fin m → Qˣ),
       M * map m k (algebraMap k Q) P = map m k (algebraMap k Q) P * diagonal u := by
   classical
   set e : Fin m ⊕ Fin m ≃ Fin (m + m) := finSumFinEquiv
   have hsub := congrArg (fun X : GL (Fin (m + m)) Q ↦ (X : Matrix _ _ Q).submatrix e e) h
-  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, diagGL_coe,
+  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.coe_diagonal_apply,
     ← submatrix_mul_equiv _ _ _ e _, submatrix_map, submatrix_diagonal_equiv] at hsub
   have hP₀ : IsUnit ((P₀ : Matrix _ _ k).submatrix e e) := by
     rw [isUnit_iff_isUnit_det, det_submatrix_equiv_self, ← isUnit_iff_isUnit_det]
@@ -176,7 +176,8 @@ theorem exists_mul_map_eq_map_mul_diagonal (M : GLSymplecticFin m Q)
   refine ⟨P, u, Subtype.ext (Units.ext ?_)⟩
   apply (reindex e.symm e.symm).injective
   simp only [reindex_apply, Equiv.symm_symm, Subgroup.coe_mul, Units.val_mul, coe_map,
-    GeneralLinearGroup.val_map_apply, coe_diagonal, diagGL_coe, ← submatrix_mul_equiv _ _ _ e _,
+    GeneralLinearGroup.val_map_apply, coe_diagonal, GeneralLinearGroup.coe_diagonal_apply,
+        ← submatrix_mul_equiv _ _ _ e _,
     submatrix_map, hP, submatrix_diagonal_equiv]
   rw [hu]
   congr 2

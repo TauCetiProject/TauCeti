@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.DecompositionRestrict
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbsoluteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
@@ -44,6 +45,8 @@ This is the common construction behind the nonarchimedean local Artin map
   of `x`.
 * `TauCeti.ClassFieldTheory.decompositionRestrict_ofMul` compares `decompositionRestrict` with
   `NormalLayer.abelianizationRestrict` and `layerGalEquiv`.
+* `TauCeti.ClassFieldTheory.eq_of_forall_decompositionRestrict_eq`: the finite abelian layers
+  separate the points of `G_F^ab`.
 -/
 
 public noncomputable section
@@ -119,4 +122,23 @@ theorem decompositionRestrict_ofMul (ι : E →ₐ[F] SeparableClosure F)
     MulEquiv.toAdditive_apply_apply, Group.abelianizationCongr_of, layerGalEquiv_mk]
 
 end Finite
+
+/-- **The finite abelian layers separate the points of `G_F^ab`.** Two elements of the
+abelianized absolute Galois group of a field `F` are equal if their restrictions to the
+abelianized Galois group of every finite abelian extension of `F` agree. -/
+theorem eq_of_forall_decompositionRestrict_eq {F : Type} [Field F]
+    {a b : Field.absoluteGaloisGroupAbelianization F}
+    (h : ∀ (L : Type) [Field L] [Algebra F L] [FiniteDimensional F L] [IsAbelianGalois F L],
+      decompositionRestrict F F L a = decompositionRestrict F F L b) :
+    a = b := by
+  apply (absoluteGaloisGroupRestrictEquiv F).topologicalAbelianizationCongr.injective
+  refine Additive.ofMul.injective
+    (NormalLayer.eq_of_forall_isAbelianClassFieldLayer_abelianizationRestrict_eq fun V hV ↦ ?_)
+  let ι := (classField F V).val
+  let _ : IsAbelianGalois F (classField F V) := isAbelianGalois_classField_iff.mpr hV
+  rw [← fixingOpenNormalSubgroup_classField V]
+  apply (MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr).injective
+  rw [← decompositionRestrict_ofMul ι, ← decompositionRestrict_ofMul ι]
+  exact congrArg Additive.ofMul (h (classField F V))
+
 end TauCeti.ClassFieldTheory

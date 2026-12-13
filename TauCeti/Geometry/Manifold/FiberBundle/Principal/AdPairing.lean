@@ -52,6 +52,8 @@ Atiyah–Bott form of the space of connections of `P`.
 * `TauCeti.PrincipalBundle.eq_adPairing_iff`: `κ(η ∧ η')_B` is the unique form on the base pulling
   back to `κ(η ∧ η')`.
 * `TauCeti.PrincipalBundle.adPairing_gaugePullback`: the pairing is gauge invariant.
+* `TauCeti.PrincipalBundle.adPairing_eq_wedgeWith_adTensorialFormsEquiv`: for a commutative
+  structure group, the pairing is the paired wedge of the `𝔤`-valued forms on the base.
 
 ## References
 
@@ -216,6 +218,17 @@ theorem adPairing_swap (hκs : ∀ u v, κ u v = κ v u) (η η' : adTensorialFo
     adPairing κ hκ η' η = -adPairing κ hκ η η' := by
   refine (eq_adPairing_iff.2 ?_).symm
   rw [map_neg, mpullback_proj_adPairing, SmoothForm.wedgeWith_comm_one_one κ hκs, neg_neg]
+
+/-- **For a commutative structure group the pairing is the wedge of the forms on the base**:
+`κ(η ∧ η')_B = κ(a ∧ a')` for the `𝔤`-valued forms `a`, `a'` on the base to which `η`, `η'`
+descend (`TauCeti.PrincipalBundle.adTensorialFormsEquiv`). -/
+theorem adPairing_eq_wedgeWith_adTensorialFormsEquiv [IsMulCommutative G] :
+    adPairing κ hκ η η' =
+      SmoothForm.wedgeWith κ (adTensorialFormsEquiv G P IB IG k η)
+        (adTensorialFormsEquiv G P IB IG l η') :=
+  (eq_adPairing_iff.2 (by
+    rw [SmoothForm.mpullback_wedgeWith, mpullback_proj_adTensorialFormsEquiv,
+      mpullback_proj_adTensorialFormsEquiv])).symm
 
 end Pairing
 
