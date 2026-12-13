@@ -30,11 +30,11 @@ of derivations with `f`, so it runs `Der_Λ(S, k) → Der_Λ(R, k)`, opposite to
 
 * `TauCeti.Deformation.PredeformationFunctor.tangentMap η`: the differential `T_F →ₗ[k] T_G` of a
   morphism `η : F ⟶ G` of predeformation functors satisfying (H2).
-* `TauCeti.Deformation.prorepMap f`: the morphism `h_S ⟶ h_R` given by precomposition with
-  `f : R ⟶ S`.
 
 ## Main results
 
+* `TauCeti.Deformation.PredeformationFunctor.hom_app_smul`: with no hypothesis on `F` or `G`, a
+  morphism commutes with scalar multiplication on tangent spaces.
 * `TauCeti.Deformation.PredeformationFunctor.prodEquiv_app`: under (H2), a morphism commutes with
   the identifications `F(A' ×_k k[ε]) ≃ F(A') × T_F`.
 * `TauCeti.Deformation.PredeformationFunctor.tangentMap_id` and `tangentMap_comp`: functoriality of
@@ -67,7 +67,7 @@ variable {F G H : PredeformationFunctor.{w} Λ k}
 /-- A morphism of predeformation functors commutes with scalar multiplication on tangent spaces.
 This needs no hypothesis on `F` or `G`: the scalings of `k[ε]` act on every predeformation
 functor. -/
-private theorem app_smul (η : F ⟶ G) (c : k) (v : F.TangentSpace) :
+theorem hom_app_smul (η : F ⟶ G) (c : k) (v : F.TangentSpace) :
     η.hom.app (dualNumbers Λ k) (c • v) = c • (η.hom.app (dualNumbers Λ k) v : G.TangentSpace) := by
   rw [smul_def, smul_def, η.hom.naturality_apply]
 
@@ -98,7 +98,7 @@ Definition 90.12.3 (06II) and Lemma 90.12.4 (06IJ). -/
 def tangentMap (η : F ⟶ G) : F.TangentSpace →ₗ[k] G.TangentSpace where
   toFun := η.hom.app (dualNumbers Λ k)
   map_add' := app_add η
-  map_smul' := app_smul η
+  map_smul' := hom_app_smul η
 
 /-- The differential of `η` is the component of `η` at the dual numbers. -/
 @[simp]
@@ -124,45 +124,6 @@ theorem tangentMap_comp (η : F ⟶ G) (θ : G ⟶ H) :
 end PredeformationFunctor
 
 open PredeformationFunctor
-
-section Prorep
-
-variable {R S T : Over (CommAlgCat.of Λ k)}
-
-/-- The morphism `h_S ⟶ h_R` of predeformation functors given by precomposition with a morphism
-`f : R ⟶ S` of `Λ`-algebras over `k`. -/
-def prorepMap (f : R ⟶ S) : prorep S ⟶ prorep R :=
-  ObjectProperty.homMk (Functor.whiskerLeft _ (coyoneda.map f.op))
-
-/-- The morphism `h_S ⟶ h_R` takes a point `x : S ⟶ A` to `f ≫ x`. -/
-@[simp]
-theorem prorepMap_hom_app_apply (f : R ⟶ S) {A : ArtinLocalAlg Λ k}
-    (x : (prorep S).obj.obj A) : (prorepMap f).hom.app A x = f ≫ x :=
-  (rfl)
-
-/-- The algebra map of the image of a point `x` of `h_S` under `h_S ⟶ h_R` is the composite of the
-algebra maps of `f` and `x`. Not a `simp` lemma, as `prorepMap_hom_app_apply` rewrites its left
-side; it is used before that rewrite, because `Over.comp_left` does not apply to `f ≫ x`, in which
-`x` is an `Over` morphism only after unfolding `prorep`. -/
-theorem prorepMap_hom_app_left_hom_apply (f : R ⟶ S) {A : ArtinLocalAlg Λ k}
-    (x : (prorep S).obj.obj A) (r : R.left) :
-    ((prorepMap f).hom.app A x).left.hom r = x.left.hom (f.left.hom r) :=
-  (rfl)
-
-/-- Precomposition with the identity is the identity. -/
-@[simp]
-theorem prorepMap_id : prorepMap (𝟙 R) = 𝟙 (prorep R) := by
-  ext A x
-  exact Category.id_comp x
-
-/-- Precomposition with a composite `f ≫ g` is precomposition with `g`, then with `f`. -/
-@[simp]
-theorem prorepMap_comp (f : R ⟶ S) (g : S ⟶ T) :
-    prorepMap (f ≫ g) = prorepMap g ≫ prorepMap f := by
-  ext A x
-  exact Category.assoc f g x
-
-end Prorep
 
 section Tangent
 
