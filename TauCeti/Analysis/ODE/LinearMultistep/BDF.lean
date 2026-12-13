@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Backward differentiation formulas
@@ -105,11 +106,10 @@ theorem bdf_orderConditions (k : ℕ) :
   have h0 (j : Fin (k + 1)) :
       (Lagrange.nodal (Finset.range (k + 1)) (fun i : ℕ ↦ (i : ℝ))).eval ((j : ℕ) : ℝ) = 0 :=
     Lagrange.eval_nodal_at_node (Finset.mem_range.2 j.isLt)
-  rw [Lagrange.eval_nodal_derivative_eval_node_eq (v := fun i : ℕ ↦ (i : ℝ))
-    (Finset.mem_range.2 k.lt_succ_self), Lagrange.eval_nodal] at hω
+  have hk := Lagrange.eval_derivative_nodal_ne_zero (v := fun i : ℕ ↦ (i : ℝ))
+    (Finset.mem_range.2 k.lt_succ_self) fun j _ hj ↦ Nat.cast_injective.ne hj.symm
   simp only [h0, mul_zero, Finset.sum_const_zero] at hω
-  refine Finset.prod_ne_zero_iff.2 (fun i hi ↦ sub_ne_zero.2 ?_) hω.symm
-  exact_mod_cast (Finset.ne_of_mem_erase hi).symm
+  exact hk hω.symm
 
 /-- The one-step backward differentiation formula is the implicit Euler method:
 `α = (-1, 1)` and `β = (0, 1)`. -/
