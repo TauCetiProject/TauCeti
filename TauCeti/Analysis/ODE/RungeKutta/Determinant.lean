@@ -64,20 +64,10 @@ private noncomputable def stabAux : ℝ[X] :=
 `Q = A.charpolyRev`. -/
 private noncomputable def stabNum : ℝ[X] := T.A.charpolyRev + X * T.stabAux
 
-/-- Evaluating `1 - X A` at `x` gives `1 - x A`. -/
-private theorem mapMatrix_one_sub_X_smul (x : ℝ) :
-    (evalRingHom x).mapMatrix (1 - (X : ℝ[X]) • T.A.map C) = 1 - x • T.A := by
-  ext i j
-  simp [Matrix.one_apply, apply_ite, mul_comm (T.A _ _)]
-
 /-- `bᵀ adj (1 - X A) 𝟙` evaluated at `x`. -/
 private theorem eval_stabAux (x : ℝ) :
     T.stabAux.eval x = ∑ i, T.b i * ((1 - x • T.A).adjugate *ᵥ fun _ ↦ 1) i := by
-  simp only [stabAux, eval_finsetSum, eval_mul, eval_C]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← coe_evalRingHom, RingHom.map_mulVec, ← RingHom.mapMatrix_apply, RingHom.map_adjugate,
-    mapMatrix_one_sub_X_smul]
-  simp [Function.comp_def]
+  simp [stabAux, mulVec, dotProduct, eval_finsetSum, eval_adjugate_one_sub_X_smul_apply]
 
 /-- `P(x) = det (1 - x A) + x bᵀ adj (1 - x A) 𝟙`. -/
 private theorem eval_stabNum (x : ℝ) : T.stabNum.eval x = (1 - x • T.A).det +
@@ -98,10 +88,9 @@ private theorem stage_and_eq_div {x : ℝ} (hx : T.A.charpolyRev.eval x ≠ 0) :
   have hu : M *ᵥ u = fun _ ↦ 1 := by
     rw [hu_def, mulVec_mulVec, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hx), one_mulVec]
   refine ⟨fun i ↦ ?_, ?_⟩
-  · have := congrFun hu i
-    rw [hM, sub_mulVec, one_mulVec, smul_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at this
-    rw [← this, mulVec, dotProduct]
-    ring
+  · apply sub_eq_iff_eq_add.mp
+    change u i - x * (T.A *ᵥ u) i = 1
+    simpa [hM, sub_mulVec, smul_mulVec] using congrFun hu i
   · have hw : u = M.det⁻¹ • (M.adjugate *ᵥ fun _ ↦ 1) := by
       rw [hu_def, inv_def, Ring.inverse_eq_inv', smul_mulVec]
     rw [hw, eq_div_iff hx]
@@ -122,10 +111,7 @@ private theorem hasDerivAt_stab : HasDerivAt T.stab (∑ i, T.b i) 0 := by
   convert h using 1
   · ext x
     rw [stab, Pi.div_apply]
-  rw [eval_zero_stabNum, Matrix.eval_charpolyRev, stabNum, derivative_add, derivative_mul,
-    derivative_X, eval_add, eval_add, eval_mul, eval_mul, eval_X, eval_one, eval_stabAux,
-    zero_smul, sub_zero, adjugate_one, one_mulVec]
-  simp
+  simp [stabNum, eval_stabAux]
 
 /-- The step on `Y' = A₀ Y` from `Y₀ = 1` with `h = 1`, for stages that are diagonal matrices. -/
 private theorem of_one_add_sum_diagonal {n : ℕ} (β : Fin s → ℝ) (v : Fin s → Fin n → ℝ) :
@@ -222,7 +208,7 @@ theorem exists_det_step_ne {n : ℕ} (hn : 3 ≤ n) (hb : ∑ i, T.b i = 1) :
   have hlog (t : ℝ) (ht : |t| < ε / 2) : Real.log (T.stab t) = t := by
     have hd : HasDerivAt (fun x ↦ Real.log (T.stab x)) 1 0 := by
       simpa [stab_zero] using hR.log (by rw [stab_zero]; exact one_ne_zero)
-    simpa using eq_smul_of_hasDerivAt_of_two_mul hd
+    simpa using hd.eq_smul_of_two_mul
       (fun t ht ↦ by rw [hdouble t ht, Real.log_pow, smul_eq_mul, Nat.cast_ofNat]) ht
   have hQ0 : T.A.charpolyRev ≠ 0 := fun h ↦ by simpa [h] using T.A.eval_charpolyRev
   have hP0 : -T.stabNum ≠ 0 := fun h ↦ by simpa [neg_eq_zero.mp h] using T.eval_zero_stabNum

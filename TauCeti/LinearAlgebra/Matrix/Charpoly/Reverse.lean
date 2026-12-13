@@ -168,6 +168,20 @@ theorem coeff_charpolyRev_card_sub_of_mem_unitaryGroup [StarRing R] {A : Matrix 
     ← A.coeff_charpolyRev_card_sub hk, starRingEnd_apply] at h
   simpa [mul_comm] using congrArg star h
 
+/-- Evaluating the polynomial matrix `1 - X A` at `t` gives `1 - t A`. -/
+theorem mapMatrix_evalRingHom_one_sub_X_smul (A : Matrix ι ι R) (t : R) :
+    (evalRingHom t).mapMatrix (1 - (X : R[X]) • A.map C) = 1 - t • A := by
+  ext i j
+  simp [Matrix.one_apply, apply_ite, mul_comm (A _ _)]
+
+/-- Evaluating an entry of the adjugate of `1 - X A` at `t` gives the corresponding entry
+of the adjugate of `1 - t A`. -/
+theorem eval_adjugate_one_sub_X_smul_apply (A : Matrix ι ι R) (t : R) (i j : ι) :
+    ((1 - (X : R[X]) • A.map C).adjugate i j).eval t = (1 - t • A).adjugate i j := by
+  change ((evalRingHom t).mapMatrix (1 - (X : R[X]) • A.map C).adjugate) i j = _
+  rw [RingHom.map_adjugate,
+    mapMatrix_evalRingHom_one_sub_X_smul]
+
 /-- Evaluating `det (1 - X A)` at `X = t` gives `det (1 - t A)`. -/
 theorem eval_charpolyRev_eq_det_one_sub_smul (A : Matrix ι ι R) (t : R) :
     A.charpolyRev.eval t = (1 - t • A).det := by

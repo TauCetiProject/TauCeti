@@ -39,7 +39,7 @@ turns the difference quotients of `g` at `0` along `t / 2 ^ n` into the constant
   identity fails somewhere in every ball around `0`.
 * `HasFDerivAt.apply_self_eq_of_eventually_homogeneous`: Euler's identity `f' x = f x` for a
   function with `f (t • x) = t • f x` for `t` near `1`.
-* `TauCeti.eq_smul_of_hasDerivAt_of_two_mul`: if `g (2 t) = 2 • g t` for `|t| < r` and `g` has
+* `HasDerivAt.eq_smul_of_two_mul`: if `g (2 t) = 2 • g t` for `|t| < r` and `g` has
   derivative `g'` at `0`, then `g t = t • g'` for `|t| < r`.
 -/
 
@@ -136,7 +136,7 @@ theorem _root_.HasFDerivAt.apply_self_eq_of_eventually_homogeneous {𝕜 E' F' :
 
 /-- **Homogeneity under doubling forces linearity.** If `g` has derivative `g'` at `0` and
 `g (2 t) = 2 • g t` whenever `|t| < r`, then `g t = t • g'` whenever `|t| < r`. -/
-theorem eq_smul_of_hasDerivAt_of_two_mul {g : ℝ → F} {g' : F} {r : ℝ} (hd : HasDerivAt g g' 0)
+theorem _root_.HasDerivAt.eq_smul_of_two_mul {g : ℝ → F} {g' : F} {r : ℝ} (hd : HasDerivAt g g' 0)
     (hg : ∀ t, |t| < r → g (2 * t) = (2 : ℝ) • g t) {t : ℝ} (ht : |t| < r) : g t = t • g' := by
   have hpow (n : ℕ) : (2 : ℝ) ^ n • g (t / 2 ^ n) = g t := by
     induction n with
@@ -163,7 +163,8 @@ theorem eq_smul_of_hasDerivAt_of_two_mul {g : ℝ → F} {g' : F} {r : ℝ} (hd 
   have hconst : ((fun u ↦ u⁻¹ • (g (0 + u) - g 0)) ∘ fun n : ℕ ↦ t / 2 ^ n) =
       fun _ ↦ t⁻¹ • g t := by
     funext n
-    rw [Function.comp_apply, zero_add, h0, sub_zero, ← hpow n, smul_smul, inv_div, div_eq_inv_mul]
+    rw [← hpow n]
+    simp [h0, smul_smul, div_eq_mul_inv, mul_comm]
   rw [hconst] at hs
   rw [← tendsto_nhds_unique tendsto_const_nhds hs, smul_smul, mul_inv_cancel₀ ht0, one_smul]
 
