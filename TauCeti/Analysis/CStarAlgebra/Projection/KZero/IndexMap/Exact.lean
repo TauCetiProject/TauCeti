@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.IndexMap.Basic
 import TauCeti.Analysis.CStarAlgebra.Unitary.Lift
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Polar
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
 # Exactness of the index map
@@ -71,15 +71,6 @@ namespace UnitizationKOne
 variable {J A Q : Type*} [NonUnitalSemiring J] [StarRing J] [Module ℂ J] [IsScalarTower ℂ J J]
   [SMulCommClass ℂ J J] [StarModule ℂ J] [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra Q]
   {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] Q} {n : Type*} [Fintype n] [DecidableEq n]
-
-omit [StarModule ℂ J] in
-/-- Modulo `J`, a matrix over `J⁺` is its scalar part. -/
-private theorem map_map_starMap_eq (h : Function.Exact ι π) {l m : Type*}
-    (M : Matrix l m (Unitization ℂ J)) :
-    (M.map (Unitization.starMap ι)).map (Unitization.starMap π) =
-      (M.map (Unitization.fstStarAlgHom ℂ J)).map (algebraMap ℂ (Unitization ℂ Q)) := by
-  refine Matrix.ext fun i j ↦ Unitization.ext ?_ ?_ <;>
-    simp [h.apply_apply_eq_zero, Unitization.fstStarAlgHom_apply]
 
 /-- **The index from a block-diagonal lift.** If a unitary `W` over `A⁺` lifts a block-diagonal
 unitary `diag(u, v)`, where `v` is any unitary, possibly of another size, and `e` is a projection
@@ -167,9 +158,8 @@ private theorem exists_mem_unitary_map_fst_eq_one {m : Type*} [Fintype m] [Decid
       simp [Unitization.fstStarAlgHom_apply]
     rw [Matrix.map_mul, hS, Unitary.star_mul_self_of_mem hF]
   · have hS : ((star F).map (algebraMap ℂ (Unitization ℂ J))).map (Unitization.starMap ι) =
-        (star F).map (algebraMap ℂ (Unitization ℂ A)) := by
-      rw [Matrix.map_map]
-      exact congrArg _ (funext fun r ↦ AlgHomClass.commutes (Unitization.starMap ι) r)
+        (star F).map (algebraMap ℂ (Unitization ℂ A)) :=
+      Matrix.map_map_algebraMap (Unitization.starMap ι).toAlgHom (star F)
     simp only [Matrix.map_mul, star_map, hS, fromBlocks_map, Matrix.map_zero _ (map_zero _),
       ← hwE, star_mul, Matrix.mul_assoc]
 
@@ -184,8 +174,8 @@ private theorem map_mul_fromBlocks_one_zero_mul_star_eq (h : Function.Exact ι �
     (heW : e.map (Unitization.starMap ι) = W * fromBlocks 1 0 0 0 * star W) :
     W.map (Unitization.starMap π) * fromBlocks 1 0 0 0 * star (W.map (Unitization.starMap π)) =
       fromBlocks 1 0 0 0 := by
-  have hfst : e.map (Unitization.fstStarAlgHom ℂ J) = fromBlocks 1 0 0 0 := by
-    have h' : e.map (Unitization.fstStarAlgHom ℂ J) =
+  have hfst : e.map (Unitization.fstHom ℂ J) = fromBlocks 1 0 0 0 := by
+    have h' : e.map (Unitization.fstHom ℂ J) =
         (e.map (Unitization.starMap ι)).map (Unitization.fstStarAlgHom ℂ A) := by
       ext i j
       simp [Unitization.fstStarAlgHom_apply]
@@ -195,7 +185,7 @@ private theorem map_mul_fromBlocks_one_zero_mul_star_eq (h : Function.Exact ι �
     _ = (W * fromBlocks 1 0 0 0 * star W).map (Unitization.starMap π) := by
       simp [Matrix.map_mul, star_map, fromBlocks_map, Matrix.map_one]
     _ = fromBlocks 1 0 0 0 := by
-      rw [← heW, map_map_starMap_eq h, hfst]
+      rw [← heW, map_map_starMap_eq_map_map_fst h.apply_apply_eq_zero, hfst]
       simp [fromBlocks_map, Matrix.map_one]
 
 /-- **Projections whose image is trivial are indices.** If `ι⁺(E)` is Murray–von Neumann
@@ -231,24 +221,6 @@ private theorem exists_coe_unitaryIndex_eq (hι : Function.Injective ι)
   refine ⟨_, hu, ?_⟩
   rw [coe_unitaryIndex_eq_of_map_eq_fromBlocks hι hπ h hu hW hblock hEe.isStarProjection_right
     heW, ← ProjectionMonoid.mk_eq_mk hEe, ProjectionMonoid.mk_zero_fromBlocks]
-
-/-- Every unitary matrix over `Q⁺`, indexed by any finite type, has a class in `K₁(Q)` whose image
-under the index map is its index. -/
-private theorem exists_indexMap_eq (hι : Function.Injective ι) (hπ : Function.Surjective π)
-    (h : Function.Exact ι π) {u : Matrix n n (Unitization ℂ Q)}
-    (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q))) :
-    ∃ x, indexMap ι π hι hπ h x = unitaryIndex ι π hι hπ h u hu := by
-  set σ := Fintype.equivFin n
-  have hu' : reindex σ σ u ∈ unitary _ := submatrix_equiv_mem_unitary.2 hu
-  obtain ⟨g, hg⟩ : ∃ g : GL (Fin (Fintype.card n)) (Unitization ℂ Q),
-      (g : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) (Unitization ℂ Q)) =
-        reindex σ σ u :=
-    ⟨Unitary.toUnits ⟨_, hu'⟩, rfl⟩
-  refine ⟨Additive.ofMul ⟨StableComponentGroup.mk _ _ g, by
-    rw [UnitizationKOne.eq_top]; exact Subgroup.mem_top _⟩, ?_⟩
-  rw [indexMap_eq hι hπ h (hg ▸ hu') rfl]
-  simp only [hg]
-  exact unitaryIndex_reindex hι hπ h σ hu
 
 end KZero
 
@@ -296,52 +268,14 @@ private theorem exists_mem_unitary_map_eq_mul (h : Function.Exact ι π) {j : Ty
       simp
     rw [hVV, hY, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc E, hEE, hB]
     simp [fromBlocks_conjTranspose, fromBlocks_multiply, star_eq_conjTranspose, Matrix.mul_assoc]
-  refine ⟨V * Y, mem_unitary_iff_conjTranspose.2 ⟨?_, ?_⟩,
-    V₀.map (Unitization.fstStarAlgHom ℂ J) *
+  refine ⟨V * Y, mul_mem_unitary_of_mul_conjTranspose_eq_conjTranspose_mul hVV' hYY hYY',
+    V₀.map (Unitization.fstHom ℂ J) *
       (fromBlocks (fromRows 1 0) 0 0 1 : Matrix ((n ⊕ n) ⊕ j) (n ⊕ j) ℂ), ?_⟩
-  · calc (V * Y)ᴴ * (V * Y) = (Yᴴ * Y) * (Yᴴ * Y) := by
-          rw [conjTranspose_mul]
-          calc Yᴴ * Vᴴ * (V * Y) = Yᴴ * (Vᴴ * V) * Y := by simp only [Matrix.mul_assoc]
-            _ = _ := by rw [← hYY']; simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [hYY, Matrix.mul_one]
-  · calc V * Y * (V * Y)ᴴ = (V * Vᴴ) * (V * Vᴴ) := by
-          rw [conjTranspose_mul]
-          calc V * Y * (Yᴴ * Vᴴ) = V * (Y * Yᴴ) * Vᴴ := by simp only [Matrix.mul_assoc]
-            _ = _ := by rw [hYY']; simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [hVV', Matrix.mul_one]
-  · rw [hY, Matrix.map_mul, Matrix.map_mul, hV, map_map_starMap_eq h, hB, fromBlocks_map, hWu,
-      Matrix.map_mul, Matrix.mul_assoc]
-    congr 1
-    simp [E, fromBlocks_map, fromRows_map, fromBlocks_multiply, fromBlocks_mul_fromRows,
-      Matrix.map_one]
-
-omit [StarModule ℂ J] in
-/-- **Removing a scalar factor.** If a unitary `b` over `A⁺` lifts `T X` for a scalar matrix `T`
-and a unitary `X` over `Q⁺`, then `T` is unitary and the unitary `T⋆ b` lifts `X`. -/
-private theorem exists_mem_unitary_map_eq_of_map_eq_mul {m : Type*} [Fintype m] [DecidableEq m]
-    {X : Matrix m m (Unitization ℂ Q)} (hX : X ∈ unitary (Matrix m m (Unitization ℂ Q)))
-    {b : Matrix m m (Unitization ℂ A)} (hb : b ∈ unitary (Matrix m m (Unitization ℂ A)))
-    {T : Matrix m m ℂ} (hbT : b.map (Unitization.starMap π) =
-      T.map (algebraMap ℂ (Unitization ℂ Q)) * X) :
-    ∃ a ∈ unitary (Matrix m m (Unitization ℂ A)), a.map (Unitization.starMap π) = X := by
-  -- `T` is unitary, since `T.map algebraMap = π⁺(b) X⋆` is.
-  have hT : T ∈ unitary (Matrix m m ℂ) := by
-    rw [← Matrix.map_mem_unitary_iff (FaithfulSMul.algebraMap_injective ℂ (Unitization ℂ Q))
-      algebraMap_star_comm]
-    have h' : T.map (algebraMap ℂ (Unitization ℂ Q)) = b.map (Unitization.starMap π) * star X := by
-      rw [hbT, Matrix.mul_assoc, Unitary.mul_star_self_of_mem hX, Matrix.mul_one]
-    rw [h']
-    exact mul_mem (Matrix.map_mem_unitary
-      (Unitization.starMap π : Unitization ℂ A →+* Unitization ℂ Q)
-      (map_star (Unitization.starMap π)) hb) (Unitary.star_mem hX)
-  refine ⟨(star T).map (algebraMap ℂ (Unitization ℂ A)) * b,
-    mul_mem (Matrix.map_mem_unitary _ algebraMap_star_comm (Unitary.star_mem hT)) hb, ?_⟩
-  have hπT : ((star T).map (algebraMap ℂ (Unitization ℂ A))).map (Unitization.starMap π) =
-      (star T).map (algebraMap ℂ (Unitization ℂ Q)) := by
-    rw [Matrix.map_map]
-    exact congrArg _ (funext fun r ↦ AlgHomClass.commutes (Unitization.starMap π) r)
-  rw [Matrix.map_mul, hπT, hbT, ← Matrix.mul_assoc, ← Matrix.map_mul,
-    Unitary.star_mul_self_of_mem hT, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
+  rw [hY, Matrix.map_mul, Matrix.map_mul, hV, map_map_starMap_eq_map_map_fst h.apply_apply_eq_zero,
+    hB, fromBlocks_map, hWu, Matrix.map_mul, Matrix.mul_assoc]
+  congr 1
+  simp [E, fromBlocks_map, fromRows_map, fromBlocks_multiply, fromBlocks_mul_fromRows,
+    Matrix.map_one]
 
 end KOne
 
@@ -378,14 +312,14 @@ theorem range_indexMap_eq_ker_map (hι : Function.Injective ι) (hπ : Function.
         (Unitization.starMap ι)) := by
     simpa [fromBlocks_map, Matrix.map_one, fromBlocks_one] using hk'.symm
   obtain ⟨u, hu, hux⟩ := exists_coe_unitaryIndex_eq hι hπ h hE hEι
-  obtain ⟨y, hy⟩ := exists_indexMap_eq hι hπ h hu
-  refine ⟨y, Subtype.ext ?_⟩
+  refine ⟨_, (indexMap_mk_toUnits_reindex hι hπ h (Fintype.equivFin _) hu).trans
+    (Subtype.ext ?_)⟩
   have h1 : ProjectionMonoid.mk (1 : Matrix (Fin l ⊕ Fin k') (Fin l ⊕ Fin k') (Unitization ℂ J))
       (.one _) = ProjectionMonoid.mk (1 : Matrix (Fin l) (Fin l) _) (.one _) +
         ProjectionMonoid.mk (1 : Matrix (Fin k') (Fin k') _) (.one _) := by
     rw [← ProjectionMonoid.mk_fromBlocks]
     simp only [fromBlocks_one]
-  rw [hy, hux, hxp, ProjectionMonoid.mk_fromBlocks hp (.one _), h1, map_add, map_add,
+  rw [hux, hxp, ProjectionMonoid.mk_fromBlocks hp (.one _), h1, map_add, map_add,
     add_sub_add_right_eq_sub]
 
 /-- **Exactness at `K₁(Q)`.** For an extension `0 → J → A → Q → 0`, the kernel of the index map
@@ -409,15 +343,13 @@ theorem range_map_eq_ker_indexMap (hι : Function.Injective ι) (hπ : Function.
   rw [fromBlocks_one] at hj
   -- So `u ⊕ 1ⱼ`, the stabilization of `u`, lifts to a unitary `a` over `A⁺`.
   obtain ⟨b, hb, T, hbT⟩ := exists_mem_unitary_map_eq_mul h hW hWu heW hj
-  obtain ⟨a, ha, hau⟩ := exists_mem_unitary_map_eq_of_map_eq_mul
-    (X := fromBlocks (u : Matrix (Fin k) (Fin k) (Unitization ℂ Q)) 0 0 1)
+  obtain ⟨a, ha, hau⟩ := Unitary.exists_mem_unitary_matrix_map_eq_of_map_eq_map_algebraMap_mul
+    (Unitization.starMap π) (X := fromBlocks (u : Matrix (Fin k) (Fin k) (Unitization ℂ Q)) 0 0 1)
     (fromBlocks_zero_zero_mem_unitary_iff.2 ⟨hu, one_mem _⟩) hb hbT
   set σ : Fin k ⊕ Fin j ≃ Fin (k + j) := finSumFinEquiv
-  obtain ⟨g, hg⟩ : ∃ g : GL (Fin (k + j)) (Unitization ℂ A),
-      (g : Matrix (Fin (k + j)) (Fin (k + j)) (Unitization ℂ A)) = reindex σ σ a :=
-    ⟨Unitary.toUnits ⟨_, submatrix_equiv_mem_unitary.2 ha⟩, rfl⟩
-  refine ⟨Additive.ofMul ⟨StableComponentGroup.mk _ _ g, by
-    rw [UnitizationKOne.eq_top]; exact Subgroup.mem_top _⟩,
+  set g : GL (Fin (k + j)) (Unitization ℂ A) :=
+    Unitary.toUnits ⟨reindex σ σ a, submatrix_equiv_mem_unitary.2 ha⟩ with hg
+  refine ⟨Additive.ofMul (equivStableComponentGroup.symm (StableComponentGroup.mk _ _ g)),
     Additive.toMul.injective (Subtype.ext ?_)⟩
   have hgu : Units.map ((Unitization.starMap π : Unitization ℂ A →+* Unitization ℂ Q).mapMatrix
       (m := Fin (k + j))).toMonoidHom g = stabilizeGL _ (Nat.le_add_right k j) u := by
@@ -425,7 +357,8 @@ theorem range_map_eq_ker_indexMap (hι : Function.Injective ι) (hπ : Function.
     ext : 1
     simp [σ, hg, ← hau, reindex_apply, ← submatrix_map]
   rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_ofMul, UnitizationKOne.coe_map,
-    StableComponentGroup.map_mk, hgu, StableComponentGroup.mk_stabilizeGL, hux]
+    coe_equivStableComponentGroup_symm_apply, StableComponentGroup.map_mk, hgu,
+    StableComponentGroup.mk_stabilizeGL, hux]
 
 end UnitizationKOne
 
