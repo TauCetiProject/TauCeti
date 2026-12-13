@@ -165,8 +165,8 @@ theorem
   -- The flag member of index `0.succ.castSucc = 1` is the line `k e₀`.
   have hidx : ((0 : Fin (n + 1)).succ.castSucc : Fin (n + 3)) = (0 : Fin (n + 2)).succ :=
     Fin.ext (by simp)
-  rw [weightParabolicDefiningHopfIdeal_standardWeight_compl_singleton, hidx, Basis.flag_succ,
-    Fin.castSucc_zero, Basis.flag_zero, sup_bot_eq, Pi.basisFun_apply]
+  rw [weightParabolicDefiningHopfIdeal_standardWeight_compl_singleton, hidx, Basis.flag_succ]
+  simp
 
 /-- **The upper-triangular subgroup of `GL₂` is the stabilizer of a line.** The upper-triangular
 subgroup `B` of `GL₂` is the scheme-theoretic stabilizer of the line `k e₀` of the standard

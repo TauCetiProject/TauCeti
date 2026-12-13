@@ -88,20 +88,13 @@ theorem fppfHomogeneousQuotientProjection_comp_standardWeightComplZeroIsoProject
       Comodule.toProjectiveOrbitPoints (H := coordinateHopfAlgebra k (n + 2))
         (Pi.single 0 1 : Fin (n + 2) → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) := by
   let _ : IsReduced (coordinateHopfAlgebra k (n + 2)) := isReduced_of_smooth k _
-  -- Transport the line-stabilizer projection law along the equality of Hopf ideals.
-  have key : ∀ {I : HopfIdeal k (coordinateHopfAlgebra k (n + 2))}
-      (h : I = (k ∙ (Pi.single 0 1 : Fin (n + 2) → k)).stabilizerHopfIdeal _),
-      CommHopfAlgCat.fppfHomogeneousQuotientProjection _ I ≫
-          (eqToIso (congrArg (CommHopfAlgCat.fppfHomogeneousQuotient _) h) ≪≫
-            Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints _
-              (IsUnit.isUnimodular_pi (i := 0) isUnit_one)).hom.hom =
-        Comodule.toProjectiveOrbitPoints (H := coordinateHopfAlgebra k (n + 2))
-          (Pi.single 0 1 : Fin (n + 2) → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) := by
-    rintro _ rfl
-    simp
-  exact key
-    (stabilizerHopfIdeal_span_single_eq_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero
-      k).symm
+  simp only [standardWeightComplZeroIsoProjectiveOrbitPoints, Iso.trans_hom,
+    ObjectProperty.FullSubcategory.comp_hom]
+  rw [← Category.assoc,
+    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_hom _
+      (stabilizerHopfIdeal_span_single_eq_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero
+        k).symm]
+  simp
 
 variable (k n) in
 /-- The quotient projection of schemes `GL_(n+2) ⟶ ℙ^(n+1)` attached to the representing
@@ -113,19 +106,9 @@ theorem projectiveOrbitQuotientProjection_standardWeightComplZeroIsoProjectiveOr
         (Pi.single 0 1 : Fin (n + 2) → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one)
         (standardWeightComplZeroIsoProjectiveOrbitPoints k n) =
       Comodule.toProjectiveOrbit (H := coordinateHopfAlgebra k (n + 2))
-        (Pi.single 0 1 : Fin (n + 2) → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) := by
-  -- Both sides are determined by their composites with the projection on sheaves of points.
-  have h : CommHopfAlgCat.representedQuotientProjection _ _
-      (standardWeightComplZeroIsoProjectiveOrbitPoints k n) =
-      Over.homMk (Comodule.toProjectiveOrbit (H := coordinateHopfAlgebra k (n + 2))
-          (Pi.single 0 1 : Fin (n + 2) → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one))
-        (Comodule.toProjectiveOrbit_projectiveOrbitToSpec _ _) :=
-    (CommHopfAlgCat.specPointsHomEquiv _ _).injective <| by
-      rw [CommHopfAlgCat.specPointsHomEquiv_representedQuotientProjection,
-        Comodule.specPointsHomEquiv_toProjectiveOrbit,
-        fppfHomogeneousQuotientProjection_comp_standardWeightComplZeroIsoProjectiveOrbitPoints_hom]
-  rw [Comodule.projectiveOrbitQuotientProjection_def, h]
-  rfl
+        (Pi.single 0 1 : Fin (n + 2) → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) :=
+  Comodule.projectiveOrbitQuotientProjection_eq_of_comp_hom _ _ _ _
+    (fppfHomogeneousQuotientProjection_comp_standardWeightComplZeroIsoProjectiveOrbitPoints_hom k n)
 
 variable {M : Type u} [AddCommGroup M] [Module k M]
   [Comodule k (coordinateHopfAlgebra k (n + 2)) M] [Module.Finite k M]

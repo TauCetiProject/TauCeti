@@ -98,17 +98,12 @@ theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProject
         (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k).hom.hom =
       Comodule.toProjectiveOrbitPoints (H := GeneralLinear.coordinateHopfAlgebra k 2)
         (Pi.single 0 1 : Fin 2 → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) := by
-  -- Transport the rank-`(n + 2)` projection law along the equality of Hopf ideals.
-  have key : ∀ {I : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k 2)}
-      (h : I = weightParabolicDefiningHopfIdeal k (standardWeight ({0}ᶜ : Finset (Fin 1)))),
-      CommHopfAlgCat.fppfHomogeneousQuotientProjection _ I ≫
-          (eqToIso (congrArg (CommHopfAlgCat.fppfHomogeneousQuotient _) h) ≪≫
-            standardWeightComplZeroIsoProjectiveOrbitPoints k 0).hom.hom =
-        Comodule.toProjectiveOrbitPoints (H := GeneralLinear.coordinateHopfAlgebra k 2)
-          (Pi.single 0 1 : Fin 2 → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) := by
-    rintro _ rfl
-    simp
-  exact key (definingHopfIdeal_two_eq k)
+  simp only [fppfHomogeneousQuotientIsoProjectiveOrbitPoints, Iso.trans_hom,
+    ObjectProperty.FullSubcategory.comp_hom]
+  rw [← Category.assoc,
+    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_hom _
+      (definingHopfIdeal_two_eq k)]
+  simp
 
 variable (k) in
 /-- The quotient projection of schemes `GL₂ ⟶ ℙ¹` attached to the representing isomorphism of
@@ -119,19 +114,9 @@ theorem projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOr
         (Pi.single 0 1 : Fin 2 → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one)
         (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k) =
       Comodule.toProjectiveOrbit (H := GeneralLinear.coordinateHopfAlgebra k 2)
-        (Pi.single 0 1 : Fin 2 → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) := by
-  -- Both sides are determined by their composites with the projection on sheaves of points.
-  have h : CommHopfAlgCat.representedQuotientProjection _ _
-      (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k) =
-      Over.homMk (Comodule.toProjectiveOrbit (H := GeneralLinear.coordinateHopfAlgebra k 2)
-          (Pi.single 0 1 : Fin 2 → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one))
-        (Comodule.toProjectiveOrbit_projectiveOrbitToSpec _ _) :=
-    (CommHopfAlgCat.specPointsHomEquiv _ _).injective <| by
-      rw [CommHopfAlgCat.specPointsHomEquiv_representedQuotientProjection,
-        Comodule.specPointsHomEquiv_toProjectiveOrbit,
-        fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom]
-  rw [Comodule.projectiveOrbitQuotientProjection_def, h]
-  rfl
+        (Pi.single 0 1 : Fin 2 → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) :=
+  Comodule.projectiveOrbitQuotientProjection_eq_of_comp_hom _ _ _ _
+    (fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom k)
 
 variable {M : Type u} [AddCommGroup M] [Module k M]
   [Comodule k (GeneralLinear.coordinateHopfAlgebra k 2) M] [Module.Finite k M]

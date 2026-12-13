@@ -23,8 +23,6 @@ with `GL_N` in arbitrary rank in place of `SL₂`.
 
 All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
-* `exists_span_basePointsRepresentation_eq`: the rational points of `GL_N` carry every line of
-  `kᴺ` onto every other.
 * `isIso_projectiveOrbitι`, `isProper_projectiveOrbitToSpec`: the orbit scheme of every line of
   `kᴺ` is all of `P(kᴺ)`, hence proper.
 
@@ -44,24 +42,7 @@ universe u
 
 attribute [local instance] standardComodule
 
-/-- **`GL_N` acts transitively on the lines of `kᴺ`.** For nonzero vectors `w` and `v` of `kᴺ`,
-some rational point of `GL_N` carries the line `k ∙ w` onto the line `k ∙ v`. -/
-theorem exists_span_basePointsRepresentation_eq {k : Type u} [Field k] {N : ℕ} {w : Fin N → k}
-    (hw : w ≠ 0) (v : Fin N → k) (hv : v ≠ 0) :
-    ∃ g : WithConv (coordinateHopfAlgebra k N →ₐ[k] k),
-      k ∙ Comodule.basePointsRepresentation (Fin N → k) g w = k ∙ v := by
-  obtain ⟨g, hg⟩ := exists_basePointsRepresentation_eq hw hv
-  exact ⟨g, by rw [hg]⟩
-
 variable {k : Type u} [Field k] [IsAlgClosed k] {N : ℕ} (w : Fin N → k) (hw : IsUnimodular k w)
-
-omit [IsAlgClosed k] in
-include hw in
-/-- A unimodular vector of `kᴺ` is nonzero. -/
-private theorem ne_zero_of_isUnimodular : w ≠ 0 := by
-  rintro rfl
-  obtain ⟨f, hf⟩ := isUnimodular_iff.mp hw
-  simp at hf
 
 /-- **The projective orbit of any line of `kᴺ` under `GL_N` is the whole projective space.**
 Over an algebraically closed field, the inclusion of the orbit scheme of `[w]` into `P(kᴺ)` is
@@ -69,12 +50,12 @@ an isomorphism. -/
 theorem isIso_projectiveOrbitι :
     IsIso (Comodule.projectiveOrbitι (H := coordinateHopfAlgebra k N) w hw) :=
   Comodule.isIso_projectiveOrbitι_of_forall_exists_span_eq _ _
-    (exists_span_basePointsRepresentation_eq (ne_zero_of_isUnimodular w hw))
+    (fun v hv ↦ (exists_basePointsRepresentation_eq hw.ne_zero hv).imp fun _ h ↦ by rw [h])
 
 /-- The orbit scheme of every line of `kᴺ` under `GL_N` is proper over `k`. -/
 theorem isProper_projectiveOrbitToSpec :
     IsProper (Comodule.projectiveOrbitToSpec (H := coordinateHopfAlgebra k N) w hw) :=
   Comodule.isProper_projectiveOrbitToSpec_of_forall_exists_span_eq _ _
-    (exists_span_basePointsRepresentation_eq (ne_zero_of_isUnimodular w hw))
+    (fun v hv ↦ (exists_basePointsRepresentation_eq hw.ne_zero hv).imp fun _ h ↦ by rw [h])
 
 end TauCeti.GeneralLinear
