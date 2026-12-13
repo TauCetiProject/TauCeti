@@ -19,7 +19,10 @@ statements only:
 * equality of first coordinates on Baire space has countably infinite normal form `ℕ`;
 * finite equality relations are classified by their size, including the empty space;
 * `E₀` is Borel and not smooth, equality on Cantor space reduces to it, and no relation above it
-  is smooth.
+  is smooth;
+* the universal relation is smooth, and so is the empty intersection, which is that relation;
+* the countable intersection of the kernels of the coordinates of Cantor space is smooth, and so
+  is a kernel of one coordinate refined by the kernel of another.
 -/
 
 open Setoid
@@ -81,3 +84,19 @@ example : MeasurableSet {p : (ℕ → Bool) × (ℕ → Bool) | TauCeti.eZero p.
 example {X : Type*} [MeasurableSpace X] (E : Setoid X) (h : TauCeti.eZero.BorelReducible E) :
     ¬ E.IsSmooth :=
   TauCeti.not_isSmooth_of_borelReducible_eZero h
+
+-- The universal relation is smooth.
+example : (⊤ : Setoid (ℕ → Bool)).IsSmooth :=
+  isSmooth_top
+
+-- The empty intersection of relations is the universal relation, and it is smooth.
+example (F : Empty → Setoid (ℕ → Bool)) : (⨅ i, F i) = ⊤ ∧ (⨅ i, F i).IsSmooth :=
+  ⟨iInf_of_empty F, isSmooth_iInf fun i => i.elim⟩
+
+-- The intersection of the kernels of the coordinates of Cantor space is smooth.
+example : (⨅ n : ℕ, ker fun x : ℕ → Bool => x n).IsSmooth :=
+  isSmooth_iInf fun n => isSmooth_ker (measurable_pi_apply n)
+
+-- Refining the kernel of the first coordinate by the kernel of the second keeps it smooth.
+example : (ker (fun x : ℕ → Bool => x 0) ⊓ ker fun x => x 1).IsSmooth :=
+  (isSmooth_ker (measurable_pi_apply 0)).inf_ker (measurable_pi_apply 1)

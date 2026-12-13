@@ -181,7 +181,7 @@ private noncomputable def coneEval {S : Type u} [CommRing S] [Algebra k S] (v : 
     (h₀ : v 0 * v 2 = 0) (h₁ : v 1 * v 2 = 0) : Cone k →ₐ[k] S :=
   Ideal.Quotient.liftₐ _ (aeval v) fun a ha ↦ by
     have : Ideal.span {(X 0 * X 2 : MvPolynomial (Fin 3) k), X 1 * X 2} ≤
-        RingHom.ker (aeval (R := k) v) := by
+        RingHom.ker (aeval (R := k) v : MvPolynomial (Fin 3) k →+* S) := by
       rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
       simp [h₀, h₁]
     exact this ha
@@ -200,8 +200,8 @@ private theorem cone_algHom_ext {S : Type u} [Semiring S] [Algebra k S] {f g : C
 /-- If `h` factors as `g ∘ f`, then the kernel of `f` lies in the kernel of `h`. -/
 private theorem ker_le_ker_of_eq_comp {A S T : Type*} [CommRing A] [Semiring S] [Semiring T]
     [Algebra k A] [Algebra k S] [Algebra k T] {f : A →ₐ[k] S} {g : S →ₐ[k] T} {h : A →ₐ[k] T}
-    (hgf : h = g.comp f) : RingHom.ker f ≤ RingHom.ker h :=
-  hgf ▸ Ideal.ker_le_comap (K := RingHom.ker g) f
+    (hgf : h = g.comp f) : RingHom.ker (f : A →+* S) ≤ RingHom.ker (h : A →+* T) :=
+  hgf ▸ Ideal.ker_le_comap (K := RingHom.ker (g : S →+* T)) (f : A →+* S)
 
 /-- In `k[x, y, z] ⧸ (xz, yz)`, both `x` and `y` kill `z`. -/
 private theorem coneX_mul_coneX_two {i : Fin 3} (hi : i = 0 ∨ i = 1) :
@@ -215,11 +215,13 @@ private noncomputable abbrev coneLine : Cone k →ₐ[k] Polynomial k :=
   coneEval ![0, 0, Polynomial.X] (by simp) (by simp)
 
 /-- The line `P = (x, y)` is a minimal prime of `k[x, y, z] ⧸ (xz, yz)`: it kills `z ∉ P`. -/
-private theorem height_ker_coneLine : (RingHom.ker (coneLine k)).height = 0 := by
-  have : (RingHom.ker (coneLine k)).IsPrime := RingHom.ker_isPrime _
-  have hzP : coneX k 2 ∉ RingHom.ker (coneLine k) := by
+private theorem height_ker_coneLine :
+    (RingHom.ker (coneLine k : Cone k →+* Polynomial k)).height = 0 := by
+  have : (RingHom.ker (coneLine k : Cone k →+* Polynomial k)).IsPrime := RingHom.ker_isPrime _
+  have hzP : coneX k 2 ∉ RingHom.ker (coneLine k : Cone k →+* Polynomial k) := by
     simp [coneEval_coneX, Polynomial.X_ne_zero]
-  have hPz (a : Cone k) (ha : a ∈ RingHom.ker (coneLine k)) : a * coneX k 2 = 0 := by
+  have hPz (a : Cone k) (ha : a ∈ RingHom.ker (coneLine k : Cone k →+* Polynomial k)) :
+      a * coneX k 2 = 0 := by
     -- Modulo `K = (x, y)` the ring is `k[z]`, so `a ∈ P` lies in `K`.
     let K := Ideal.span {coneX k 0, coneX k 1}
     let g : Polynomial k →ₐ[k] Cone k ⧸ K := Polynomial.aeval (Ideal.Quotient.mk K (coneX k 2))
@@ -231,7 +233,8 @@ private theorem height_ker_coneLine : (RingHom.ker (coneLine k)).height = 0 := b
       rw [AlgHom.comp_apply, coneEval_coneX, Ideal.Quotient.mkₐ_eq_mk]
       fin_cases i <;> simp [g, hK]
     have haK := ker_le_ker_of_eq_comp hg ha
-    rw [RingHom.mem_ker, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at haK
+    rw [RingHom.mem_ker, RingHom.coe_coe, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem] at haK
     obtain ⟨b, c, rfl⟩ := Ideal.mem_span_pair.1 haK
     rw [add_mul, mul_assoc, mul_assoc, coneX_mul_coneX_two (.inl rfl),
       coneX_mul_coneX_two (.inr rfl), mul_zero, mul_zero, add_zero]
@@ -241,15 +244,17 @@ private theorem height_ker_coneLine : (RingHom.ker (coneLine k)).height = 0 := b
 
 /-- A prime above the line `P` has height at most `dim k[z] = 1` in the quotient by `P`. -/
 private theorem height_map_ker_coneLine_le_one (Q : Ideal (Cone k)) [Q.IsPrime]
-    (hPQ : RingHom.ker (coneLine k) ≤ Q) :
-    (Q.map (Ideal.Quotient.mk (RingHom.ker (coneLine k)))).height ≤ 1 := by
+    (hPQ : RingHom.ker (coneLine k : Cone k →+* Polynomial k) ≤ Q) :
+    Ideal.height (R := Cone k ⧸ RingHom.ker (coneLine k : Cone k →+* Polynomial k))
+      (Q.map (Ideal.Quotient.mk (RingHom.ker (coneLine k : Cone k →+* Polynomial k)))) ≤ 1 := by
   have hφ : Function.Surjective (coneLine k) := fun f ↦ ⟨Polynomial.aeval (coneX k 2) f, by
     rw [← Polynomial.aeval_algHom_apply, coneEval_coneX]
     simp⟩
-  have : (Q.map (Ideal.Quotient.mk (RingHom.ker (coneLine k)))).IsPrime :=
+  have : (Q.map (Ideal.Quotient.mk (RingHom.ker (coneLine k : Cone k →+* Polynomial k))) :
+      Ideal (Cone k ⧸ _)).IsPrime :=
     Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective (by rwa [Ideal.mk_ker])
   have h := Ideal.height_le_ringKrullDim_of_ne_top
-    (I := Q.map (Ideal.Quotient.mk (RingHom.ker (coneLine k)))) this.ne_top
+    (R := Cone k ⧸ RingHom.ker (coneLine k : Cone k →+* Polynomial k)) this.ne_top
   rw [ringKrullDim_eq_of_ringEquiv (Ideal.quotientKerAlgEquivOfSurjective hφ).toRingEquiv,
     Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field, zero_add] at h
   exact_mod_cast h
@@ -267,14 +272,15 @@ example : ¬ (Spec (CommRingCat.of (Cone k))).IsCohenMacaulay := by
   let ε := coneEval (k := k) (S := k) (fun _ ↦ 0) (by simp) (by simp)
   let ψ₁ := coneEval (k := k) (S := MvPolynomial (Fin 2) k) ![X 0, X 1, 0] (by simp) (by simp)
   let ψ₂ := coneEval (k := k) (S := Polynomial k) ![Polynomial.X, 0, 0] (by simp) (by simp)
-  let Q := RingHom.ker ε
-  let P₁ := RingHom.ker ψ₁
-  let P₂ := RingHom.ker ψ₂
-  have : Q.IsPrime := RingHom.ker_isPrime ε
-  have : (RingHom.ker (coneLine k)).IsPrime := RingHom.ker_isPrime _
-  have : P₁.IsPrime := RingHom.ker_isPrime ψ₁
-  have : P₂.IsPrime := RingHom.ker_isPrime ψ₂
-  have hPQ : RingHom.ker (coneLine k) ≤ Q := ker_le_ker_of_eq_comp (g := Polynomial.aeval 0)
+  let Q := RingHom.ker (ε : Cone k →+* k)
+  let P₁ := RingHom.ker (ψ₁ : Cone k →+* MvPolynomial (Fin 2) k)
+  let P₂ := RingHom.ker (ψ₂ : Cone k →+* Polynomial k)
+  have : Q.IsPrime := RingHom.ker_isPrime _
+  have : (RingHom.ker (coneLine k : Cone k →+* Polynomial k)).IsPrime := RingHom.ker_isPrime _
+  have : P₁.IsPrime := RingHom.ker_isPrime _
+  have : P₂.IsPrime := RingHom.ker_isPrime _
+  have hPQ : RingHom.ker (coneLine k : Cone k →+* Polynomial k) ≤ Q :=
+    ker_le_ker_of_eq_comp (g := Polynomial.aeval 0)
     (cone_algHom_ext fun i ↦ by fin_cases i <;> simp [ε, coneEval_coneX])
   -- The chain `P₁ < P₂ < Q` gives `ht Q ≥ 2`.
   have h₁₂ : P₁ < P₂ := lt_iff_le_and_exists_mem_notMem.2

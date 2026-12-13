@@ -120,13 +120,14 @@ theorem ofLE_eq_mk {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) :
 /-- The points of `M` separate sections: a section lying in `ker (ev x) • Γ(V)` for every point
 `x` is zero. -/
 theorem eq_zero_of_forall_mem_ker_evalAlgHom_smul_top (s : Cₛ^n⟮I; F, V⟯)
-    (hs : ∀ x, s ∈ RingHom.ker (ContMDiffMap.evalAlgHom x : C^n⟮I, M; 𝕜⟯ →ₐ[𝕜] 𝕜) •
+    (hs : ∀ x, s ∈ RingHom.ker
+      ((ContMDiffMap.evalAlgHom x : C^n⟮I, M; 𝕜⟯ →ₐ[𝕜] 𝕜) : C^n⟮I, M; 𝕜⟯ →+* 𝕜) •
       (⊤ : Submodule C^n⟮I, M; 𝕜⟯ Cₛ^n⟮I; F, V⟯)) :
     s = 0 := by
   ext x
   refine Submodule.smul_induction_on (p := fun t : Cₛ^n⟮I; F, V⟯ ↦ t x = 0) (hs x) ?_ ?_
   · intro f hf t _
-    rw [RingHom.mem_ker, ContMDiffMap.evalAlgHom_apply] at hf
+    rw [RingHom.mem_ker, RingHom.coe_coe, ContMDiffMap.evalAlgHom_apply] at hf
     simp [hf]
   · intro t u ht hu
     simp [ht, hu]
