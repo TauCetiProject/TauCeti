@@ -105,6 +105,7 @@ The Laplace integral on the right is holomorphic in `ζ` on the slit plane: ther
 * `Complex.integrable_exp_neg_mul_cosh_mul_cosh` and
   `Complex.differentiableOn_integral_exp_neg_mul_cosh_mul_cosh_Ioi`: Schläfli's integrand is
   integrable on the line, and Schläfli's integral is holomorphic in `ζ` on the right half-plane.
+  `Real.integrable_cosh_mul_mul_exp_neg_mul_cosh` is the integrability of the real integrand.
 * `Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_Ioi_one` and
   `Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_two_add`: the Laplace form of `Q_a`
   over `(1, ∞)`, and after the substitution `r = 1 + t/ζ`.
@@ -345,6 +346,16 @@ theorem integrable_exp_neg_mul_cosh_mul_cosh {ζ : ℂ} (hζ : 0 < ζ.re) (p : �
     (Measurable.aestronglyMeasurable (by fun_prop)) (Eventually.of_forall fun u ↦ ?_)
   rw [Pi.add_apply, mul_comm, neg_mul]
   exact norm_cosh_mul_le _ _
+
+/-- For `ζ > 0` and every real `ρ`, the real Schläfli integrand `u ↦ cosh(ρ u) e^{-ζ cosh u}` is
+integrable on the real line. -/
+theorem _root_.Real.integrable_cosh_mul_mul_exp_neg_mul_cosh (ρ : ℝ) {ζ : ℝ} (hζ : 0 < ζ) :
+    Integrable (fun u : ℝ ↦ Real.cosh (ρ * u) * Real.exp (-(ζ * Real.cosh u))) := by
+  refine (integrable_exp_neg_mul_cosh_mul_cosh (ζ := ζ) (by simpa using hζ) ρ).norm.congr
+    (Eventually.of_forall fun u ↦ ?_)
+  dsimp only
+  rw [norm_mul, norm_exp_neg_mul_ofReal, ofReal_re, ← ofReal_mul, ← ofReal_cosh, norm_real,
+    Real.norm_of_nonneg (Real.cosh_pos _).le, mul_comm]
 
 /-- **Schläfli's integral is holomorphic** in `ζ` on the right half-plane: for every complex `p`,
 `ζ ↦ ∫₀^∞ e^{-ζ cosh u} cosh (p u) du` is complex differentiable on `Re ζ > 0`. -/

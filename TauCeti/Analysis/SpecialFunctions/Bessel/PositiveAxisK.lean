@@ -322,16 +322,11 @@ theorem re_positiveAxisBesselK_ofReal_le_of_abs_le {σ τ : ℝ} (h : |σ| ≤ |
     (positiveAxisBesselK σ c).re ≤ (positiveAxisBesselK τ c).re := by
   rcases le_or_gt c 0 with hc | hc
   · simp [positiveAxisBesselK_of_nonpos _ hc]
-  have hi (ρ : ℝ) :
-      Integrable fun t : ℝ ↦ Real.cosh (ρ * t) * Real.exp (-(c * Real.cosh t)) := by
-    refine (((Real.integrable_exp_mul_mul_exp_neg_mul_cosh ρ hc).add
-      (Real.integrable_exp_mul_mul_exp_neg_mul_cosh (-ρ) hc)).div_const 2).congr
-      (Eventually.of_forall fun t ↦ ?_)
-    simp only [Pi.add_apply, Real.cosh_eq (_ * t)]
-    ring_nf
   rw [re_positiveAxisBesselK_ofReal_eq_integral_cosh σ hc,
     re_positiveAxisBesselK_ofReal_eq_integral_cosh τ hc]
-  refine mul_le_mul_of_nonneg_left (integral_mono (hi σ) (hi τ) fun t ↦ ?_) one_half_pos.le
+  refine mul_le_mul_of_nonneg_left (integral_mono
+    (Real.integrable_cosh_mul_mul_exp_neg_mul_cosh σ hc)
+    (Real.integrable_cosh_mul_mul_exp_neg_mul_cosh τ hc) fun t ↦ ?_) one_half_pos.le
   gcongr
   rw [Real.cosh_le_cosh, abs_mul, abs_mul]
   exact mul_le_mul_of_nonneg_right h (abs_nonneg t)
@@ -432,23 +427,17 @@ theorem positiveAxisBesselK_one_half (c : ℝ) :
   · rw [positiveAxisBesselK_of_nonpos _ hc,
       Real.sqrt_eq_zero'.mpr (div_nonpos_of_nonneg_of_nonpos pi_pos.le (by linarith)), zero_mul,
       ofReal_zero]
-  -- `K_{±1/2}(c) = ½ I(±1/2)` with `I(σ) = ∫_ℝ e^{σ t} e^{−c cosh t} dt`
-  have hK := positiveAxisBesselK_ofReal_eq_integral (1 / 2) c
-  have hK' := positiveAxisBesselK_ofReal_eq_integral (-(1 / 2)) c
-  -- evenness makes `I(1/2) = I(−1/2)`, and `I(1/2) + I(−1/2) = 2 ∫_ℝ cosh(t / 2) e^{−c cosh t} dt`
-  rw [ofReal_neg, positiveAxisBesselK_neg, hK, ofReal_inj] at hK'
-  have hsum : (∫ t : ℝ, Real.exp (1 / 2 * t) * Real.exp (-(c * Real.cosh t))) +
-      ∫ t : ℝ, Real.exp (-(1 / 2) * t) * Real.exp (-(c * Real.cosh t)) =
-      2 * ∫ t : ℝ, Real.cosh (t / 2) * Real.exp (-(c * Real.cosh t)) := by
-    rw [← integral_add (Real.integrable_exp_mul_mul_exp_neg_mul_cosh _ hc)
-      (Real.integrable_exp_mul_mul_exp_neg_mul_cosh _ hc), ← integral_const_mul]
-    refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-    dsimp only
-    rw [Real.cosh_eq (t / 2)]
-    ring_nf
-  rw [integral_cosh_half_mul_exp_neg_mul_cosh c] at hsum
-  rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, hK, ofReal_inj]
-  linarith
+  -- the even form at `σ = 1/2`, with `cosh (1/2 · t) = cosh (t / 2)`
+  have hint : ∫ t : ℝ, Real.cosh (1 / 2 * t) * Real.exp (-(c * Real.cosh t)) =
+      2 * √(π / (2 * c)) * Real.exp (-c) := by
+    simpa only [one_div, inv_mul_eq_div] using integral_cosh_half_mul_exp_neg_mul_cosh c
+  have h := re_positiveAxisBesselK_ofReal_eq_integral_cosh (1 / 2) hc
+  rw [hint] at h
+  rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num]
+  apply Complex.ext
+  · rw [h, ofReal_re]
+    ring
+  · rw [im_positiveAxisBesselK_ofReal, ofReal_im]
 
 /-- **The bound by the half-integer order.** For a real order with `|σ| ≤ 1/2`,
 `K_σ(c) ≤ K_{1/2}(c) = (π / (2c))^{1/2} e^{−c}`. -/
