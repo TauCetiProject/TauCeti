@@ -185,6 +185,13 @@ section HullSpan
 variable {R V : Type*} [DivisionRing R] [PartialOrder R] [IsOrderedRing R]
   [AddCommGroup V] [Module R V]
 
+/-- In a finite-dimensional space, a pointed cone spans a zero-dimensional subspace exactly
+when it is the zero cone. -/
+theorem finrank_span_coe_eq_zero_iff [FiniteDimensional R V] {C : PointedCone R V} :
+    Module.finrank R (Submodule.span R (C : Set V)) = 0 ↔ C = ⊥ := by
+  rw [Submodule.finrank_eq_zero, Submodule.span_eq_bot, eq_bot_iff]
+  simp only [IsMemLE.le_iff_mem_imp_mem, SetLike.mem_coe, Submodule.mem_bot]
+
 /-- The linear span of the cone hull of a nonzero vector is the line it spans, of dimension one.
 Passing from the cone hull to the linear span extends scalars from the nonnegative elements of the
 ordered division ring to the ring itself. -/

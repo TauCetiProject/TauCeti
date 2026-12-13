@@ -185,6 +185,27 @@ theorem isPrimitive (b : Module.Basis ι ℤ M) (j : ι) : TauCeti.IsPrimitive (
 
 end Module.Basis
 
+namespace Module.Basis
+
+variable {M : Type*} [AddCommGroup M]
+
+/-- A vector in a rank-two integer module is primitive exactly when its coordinates in an
+integral basis are coprime. -/
+theorem isPrimitive_iff_isCoprime_repr (b : Basis (Fin 2) ℤ M) {v : M} :
+    TauCeti.IsPrimitive v ↔ IsCoprime (b.repr v 0) (b.repr v 1) := by
+  rw [TauCeti.isPrimitive_def]
+  constructor
+  · rintro ⟨f, hf⟩
+    refine ⟨f (b 0), f (b 1), ?_⟩
+    have h := congrArg f (b.sum_repr v)
+    rw [Fin.sum_univ_two] at h
+    simpa [map_add, map_zsmul, smul_eq_mul, mul_comm, hf] using h
+  · rintro ⟨x, y, hxy⟩
+    refine ⟨(x • b.coord 0 + y • b.coord 1).toAddMonoidHom.toIntLinearMap, ?_⟩
+    simpa [LinearMap.add_apply, LinearMap.smul_apply, Basis.coord_apply, smul_eq_mul] using hxy
+
+end Module.Basis
+
 namespace LinearEquiv
 
 variable {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module ℤ M] [Module ℤ N]
