@@ -126,8 +126,8 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
     (h𝒜 : ∀ p < 0, 𝒜 p = ⊥) (bM : ℤ) (hM : ∀ p < bM, G.piece p = ⊥) :
     Function.Bijective (σ.liftBaseChange A) := by
   have hqs (x : Q) : q (σ x) = x := LinearMap.congr_fun hqσ x
-  have hqa := q.map_smul_of_ker_eq_positive_smul_top 𝒜 ε
-    (by simpa only [positivePart_def] using hqker) (by simpa only [positivePart_def] using hε)
+  have hqa := q.map_smul_of_positive_smul_top_le_ker 𝒜 ε
+    (by simpa only [positivePart_def] using hqker.ge) (by simpa only [positivePart_def] using hε)
   let f := fiberComparison 𝒜 G H σ hσ
   have hQ : ∀ p < bM, H.piece p = ⊥ := by
     intro p hp
