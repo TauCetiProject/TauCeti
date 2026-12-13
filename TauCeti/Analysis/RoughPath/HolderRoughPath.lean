@@ -57,7 +57,7 @@ in the step-2 nilpotent group and is not proved here.
   §2.2, p. 20 (weakly geometric and geometric rough paths).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -83,11 +83,12 @@ def outer (x y : Vec d) : Ten2 d := WithLp.toLp 2 fun ij ↦ x ij.1 * y ij.2
 def transpose2 (A : Ten2 d) : Ten2 d := WithLp.toLp 2 fun ij ↦ A (ij.2, ij.1)
 
 @[simp]
-theorem outer_apply (x y : Vec d) (ij : Fin d × Fin d) : outer x y ij = x ij.1 * y ij.2 := rfl
+theorem outer_apply (x y : Vec d) (ij : Fin d × Fin d) : outer x y ij = x ij.1 * y ij.2 :=
+  (rfl)
 
 @[simp]
 theorem transpose2_apply (A : Ten2 d) (ij : Fin d × Fin d) : transpose2 A ij = A (ij.2, ij.1) :=
-  rfl
+  (rfl)
 
 theorem outer_add_left (x x' y : Vec d) : outer (x + x') y = outer x y + outer x' y := by
   ext ij
@@ -144,7 +145,7 @@ theorem transpose2_outer (x y : Vec d) : transpose2 (outer x y) = outer y x := b
 `Equiv.prodComm`. -/
 theorem transpose2_eq (A : Ten2 d) :
     transpose2 A = LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.prodComm (Fin d) (Fin d)) A :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem transpose2_zero : transpose2 (0 : Ten2 d) = 0 := by
@@ -184,7 +185,7 @@ def outerCLM : Vec d →L[ℝ] Vec d →L[ℝ] Ten2 d :=
     outer_smul_right) 1 fun x y ↦ by simp [norm_outer]
 
 @[simp]
-theorem outerCLM_apply (x y : Vec d) : outerCLM x y = outer x y := rfl
+theorem outerCLM_apply (x y : Vec d) : outerCLM x y = outer x y := (rfl)
 
 theorem continuous_outer : Continuous fun p : Vec d × Vec d ↦ outer p.1 p.2 :=
   outerCLM.continuous₂
@@ -214,6 +215,11 @@ structure IsHolderRoughPath (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ �
 def IsWeaklyGeometric (T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) : Prop :=
   ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
     XX s t + transpose2 (XX s t) = outer (X t - X s) (X t - X s)
+
+theorem isWeaklyGeometric_iff {T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d} :
+    IsWeaklyGeometric T X XX ↔ ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
+      XX s t + transpose2 (XX s t) = outer (X t - X s) (X t - X s) :=
+  Iff.rfl
 
 /-- The inhomogeneous `α`-Hölder rough path distance on `[0, T]`, in `ℝ≥0∞`:
 `sup ‖ΔX - ΔY‖ / (t - s) ^ α + sup ‖XX - YY‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`. -/
@@ -284,6 +290,10 @@ theorem roughPathDist_triangle (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → �
 def canonicalLift (X : ℝ → Vec d) (s t : ℝ) : Ten2 d :=
   ∫ r in s..t, outer (X r - X s) (deriv X r)
 
+theorem canonicalLift_def (X : ℝ → Vec d) (s t : ℝ) :
+    canonicalLift X s t = ∫ r in s..t, outer (X r - X s) (deriv X r) :=
+  (rfl)
+
 @[simp]
 theorem canonicalLift_self (X : ℝ → Vec d) (s : ℝ) : canonicalLift X s s = 0 :=
   integral_same
@@ -293,6 +303,23 @@ of `C¹` paths in the `α`-Hölder rough path distance. -/
 def IsGeometric (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) : Prop :=
   IsHolderRoughPath α T X XX ∧ ∃ Xn : ℕ → ℝ → Vec d, (∀ n, ContDiff ℝ 1 (Xn n)) ∧
     Tendsto (fun n ↦ roughPathDist α T (Xn n) (canonicalLift (Xn n)) X XX) atTop (𝓝 0)
+
+theorem isGeometric_iff {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d} :
+    IsGeometric α T X XX ↔ IsHolderRoughPath α T X XX ∧ ∃ Xn : ℕ → ℝ → Vec d,
+      (∀ n, ContDiff ℝ 1 (Xn n)) ∧
+        Tendsto (fun n ↦ roughPathDist α T (Xn n) (canonicalLift (Xn n)) X XX) atTop (𝓝 0) :=
+  Iff.rfl
+
+/-- A geometric rough path is a rough path. -/
+theorem IsGeometric.isHolderRoughPath {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
+    (h : IsGeometric α T X XX) : IsHolderRoughPath α T X XX :=
+  (isGeometric_iff.1 h).1
+
+/-- A geometric rough path is a limit of canonical lifts of `C¹` paths. -/
+theorem IsGeometric.exists_tendsto {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
+    (h : IsGeometric α T X XX) : ∃ Xn : ℕ → ℝ → Vec d, (∀ n, ContDiff ℝ 1 (Xn n)) ∧
+      Tendsto (fun n ↦ roughPathDist α T (Xn n) (canonicalLift (Xn n)) X XX) atTop (𝓝 0) :=
+  (isGeometric_iff.1 h).2
 
 section CanonicalLift
 
@@ -422,7 +449,8 @@ canonical lifts passes to the limit at `s < t`; at `s = t` and `s > t` it follow
 relation. -/
 theorem IsGeometric.isWeaklyGeometric {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
     (h : IsGeometric α T X XX) : IsWeaklyGeometric T X XX := by
-  obtain ⟨hX, Xn, hXn, hlim⟩ := h
+  have hX := h.isHolderRoughPath
+  obtain ⟨Xn, hXn, hlim⟩ := h.exists_tendsto
   -- The identity at `s < t`, by passing to the limit.
   have hlt : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, s < t →
       XX s t + transpose2 (XX s t) = outer (X t - X s) (X t - X s) := by
@@ -434,7 +462,7 @@ theorem IsGeometric.isWeaklyGeometric {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ
   -- Chen's relation at `s = u = t` gives `XX s s = 0`.
   have hdiag : ∀ s ∈ Icc 0 T, XX s s = 0 := fun s hs ↦ by
     simpa [sub_self] using hX.chen s hs s hs s hs
-  intro s hs t ht
+  refine isWeaklyGeometric_iff.2 fun s hs t ht ↦ ?_
   rcases lt_trichotomy s t with hst | rfl | hts
   · exact hlt s hs t ht hst
   · ext ij

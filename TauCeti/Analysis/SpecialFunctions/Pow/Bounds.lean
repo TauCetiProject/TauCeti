@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
@@ -224,8 +225,7 @@ theorem rpow_le_rpow_sub_mul_rpow_of_le {x T β γ : ℝ} (hx : 0 ≤ x) (hxT : 
   rcases hx.eq_or_lt with rfl | hx
   · rw [zero_rpow hγ.ne']
     exact mul_nonneg (rpow_nonneg hxT _) (rpow_nonneg le_rfl _)
-  · calc x ^ γ = x ^ (γ - β) * x ^ β := by rw [← rpow_add hx, sub_add_cancel]
-      _ ≤ T ^ (γ - β) * x ^ β := by gcongr
+  · exact rpow_le_rpow_sub_mul_rpow hx (rpow_le_rpow hx.le hxT (sub_nonneg.2 hβγ))
 
 /-- For `b ≥ 0` and `q ≠ 0`, `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p`. -/
 theorem rpow_neg_div_pow {b : ℝ} {p q : ℕ} (hb : 0 ≤ b) (hq : q ≠ 0) :
