@@ -190,7 +190,7 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F
 /-- The canonical embedding of finite-rank operators from `E` to `F` in `S_p(E, F)`,
 for `1 ≤ p ≤ ∞`. -/
 def finiteRankToSchatten : ContinuousLinearMap.finiteRange 𝕜 E F →ₗ[𝕜] SchattenClass 𝕜 p E F :=
-  OperatorGauge.Carrier.lift (ContinuousLinearMap.finiteRange 𝕜 E F).subtype fun A ↦ by
+  (ContinuousLinearMap.finiteRange 𝕜 E F).subtype.liftOperatorGaugeCarrier fun A ↦ by
     obtain ⟨k, hk⟩ := (mem_finiteRange_iff_exists_rank_le ..).mp A.property
     exact mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p hk
 

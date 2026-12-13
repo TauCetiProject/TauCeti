@@ -292,13 +292,14 @@ variable {D : Type*} [AddCommMonoid D] [Module 𝕜 D]
   (T : D →ₗ[𝕜] E →L[𝕜] F) (hT : ∀ x, T x ∈ g.finiteSubmodule)
 
 /-- The linear map into the carrier whose underlying operator at `x` is `T x`. -/
-def lift : D →ₗ[𝕜] g.Carrier :=
+def _root_.LinearMap.liftOperatorGaugeCarrier : D →ₗ[𝕜] g.Carrier :=
   T.codRestrictOfInjective (toContinuousLinearMapL g).toLinearMap toContinuousLinearMap_injective
     fun x ↦ ⟨⟨T x, hT x⟩, rfl⟩
 
 @[simp]
-theorem toContinuousLinearMap_lift (x : D) : (lift T hT x).toContinuousLinearMap = T x := by
-  unfold lift
+theorem _root_.LinearMap.toContinuousLinearMap_liftOperatorGaugeCarrier (x : D) :
+    (T.liftOperatorGaugeCarrier hT x).toContinuousLinearMap = T x := by
+  unfold LinearMap.liftOperatorGaugeCarrier
   exact LinearMap.codRestrictOfInjective_comp_apply T (toContinuousLinearMapL g).toLinearMap _ _ x
 
 end Lift
@@ -307,7 +308,7 @@ variable {h : OperatorGauge 𝕜 E F} (hle : ∀ A, h A ≤ g A)
 
 /-- The contractive inclusion between carriers of pointwise ordered operator gauges. -/
 def inclusion : g.Carrier →L[𝕜] h.Carrier :=
-  let f := lift (toContinuousLinearMapL g).toLinearMap fun A ↦
+  let f := (toContinuousLinearMapL g).toLinearMap.liftOperatorGaugeCarrier fun A ↦
     OperatorGauge.mem_finiteSubmodule.mpr ((hle _).trans_lt A.gauge_lt_top)
   f.mkContinuous 1 fun A ↦ by
     simpa [f, ← eNorm_le_iff_norm_le] using hle A.toContinuousLinearMap

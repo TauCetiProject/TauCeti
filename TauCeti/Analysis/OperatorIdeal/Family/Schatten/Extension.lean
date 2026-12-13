@@ -13,7 +13,7 @@ import Mathlib.Analysis.Normed.Operator.Extend
 
 The finite-rank operators from `E` to `F` form a common dense domain for the Schatten
 classes `S_p(E, F)` with `1 ≤ p ≤ ∞`. A bound in the extended Schatten gauge places the
-images in the target class and controls the norm of the unique continuous extension.
+images in the target class and controls the norm of the unique continuous linear extension.
 At `p = ∞` the target consists of compact operators. For `p ≤ q`, if the underlying
 operators of the two extensions agree on every finite-rank input, they agree on all of `S_p`.
 
@@ -59,7 +59,7 @@ private def denseExtensionWithSpec (hi : DenseRange i)
   -- `extendOfNorm` needs additive inverses on D. Scalar multiplication by -1 supplies
   -- them, with the given additive monoid as the underlying monoid.
   letI := Module.addCommMonoidToAddCommGroup 𝕜 (M := D)
-  let f : D →ₗ[𝕜] SchattenClass 𝕜 p E' F' := OperatorGauge.Carrier.lift T fun A ↦ by
+  let f : D →ₗ[𝕜] SchattenClass 𝕜 p E' F' := T.liftOperatorGaugeCarrier fun A ↦ by
     rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
     exact (hT A).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
   have hf (A) : (f A).toContinuousLinearMap = T A := by
@@ -125,7 +125,7 @@ theorem schattenExtension_apply (A) :
 theorem opNorm_schattenExtension_le : ‖schattenExtension p T C hT‖ ≤ C :=
   opNorm_schattenExtensionOfDenseRange_le ..
 
-/-- A continuous map on `S_p` agreeing with `T` on finite-rank inputs equals its extension. -/
+/-- The continuous linear extension of `T` from finite-rank operators to `S_p` is unique. -/
 theorem schattenExtension_unique (R : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F')
     (hR : ∀ A, (R (finiteRankToSchatten p A)).toContinuousLinearMap = T A) :
     schattenExtension p T C hT = R :=
