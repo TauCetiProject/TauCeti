@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.LocalRing.Pullback
 
 import TauCeti.Algebra.Category.Ring.Pullback
 import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Basic
-import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Localization.Pullback
 

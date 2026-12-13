@@ -570,10 +570,42 @@ private theorem exists_comp_some {A T : TopCat.{u}}
   ext x
   simp [hψ]
 
+/-- A commutative square in `TopCat` whose corner `Z` is covered by the images of `X` and `Y` is a
+pushout as soon as compatible maps out of `X` and `Y` glue to a map out of `Z`: the covering makes
+the glued map unique. -/
+private theorem of_exists_desc (w : i ≫ f = j ≫ g)
+    (hsurj : ∀ z, (∃ x, f x = z) ∨ ∃ y, g y = z)
+    (hdesc : ∀ (T : TopCat.{u}) (a : X ⟶ T) (b : Y ⟶ T), i ≫ a = j ≫ b →
+      ∃ φ : Z ⟶ T, f ≫ φ = a ∧ g ≫ φ = b) :
+    IsPushout i j f g := by
+  have hext {T : TopCat.{u}} {φ ψ : Z ⟶ T} (hφf : f ≫ φ = f ≫ ψ) (hφg : g ≫ φ = g ≫ ψ) :
+      φ = ψ := by
+    refine ConcreteCategory.hom_ext _ _ fun z ↦ ?_
+    obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := hsurj z
+    exacts [ConcreteCategory.congr_hom hφf x, ConcreteCategory.congr_hom hφg y]
+  choose φ hφf hφg using hdesc
+  exact .of_isColimit' ⟨w⟩ (PushoutCocone.IsColimit.mk _ (fun s ↦ φ _ s.inl s.inr s.condition)
+    (fun s ↦ hφf _ _ _ _) (fun s ↦ hφg _ _ _ _)
+    fun s m hm₁ hm₂ ↦ hext (hm₁.trans (hφf _ _ _ _).symm) (hm₂.trans (hφg _ _ _ _).symm))
+
 section Restriction
 
 variable {W' X' Y' Z' : TopCat.{u}} {i' : W' ⟶ X'} {j' : W' ⟶ Y'} {f' : X' ⟶ Z'} {g' : Y' ⟶ Z'}
   {ιW : W' ⟶ W} {ιX : X' ⟶ X} {ιY : Y' ⟶ Y} {ιZ : Z' ⟶ Z}
+
+/-- In the situation of `CategoryTheory.IsPushout.of_isOpenEmbedding`, the image in `Z` of every
+point of `Z'` is the image of a point of `X'` or of `Y'`. -/
+private theorem exists_eq_or_exists_eq_of_isPushout (h : IsPushout i j f g)
+    (hf : f' ≫ ιZ = ιX ≫ f) (hg : g' ≫ ιZ = ιY ≫ g)
+    (hX : ∀ x, f x ∈ Set.range ιZ → x ∈ Set.range ιX)
+    (hY : ∀ y, g y ∈ Set.range ιZ → y ∈ Set.range ιY) (z' : Z') :
+    (∃ x', ιZ (f' x') = ιZ z') ∨ ∃ y', ιZ (g' y') = ιZ z' := by
+  obtain ⟨x, hx⟩ | ⟨y, hy⟩ :=
+    (Set.ext_iff.mp (TauCeti.TopCat.range_union_range_of_isPushout h) (ιZ z')).mpr trivial
+  · obtain ⟨x', rfl⟩ := hX x (hx ▸ ⟨z', rfl⟩)
+    exact Or.inl ⟨x', by rw [← hx]; exact ConcreteCategory.congr_hom hf x'⟩
+  · obtain ⟨y', rfl⟩ := hY y (hy ▸ ⟨z', rfl⟩)
+    exact Or.inr ⟨y', by rw [← hy]; exact ConcreteCategory.congr_hom hg y'⟩
 
 /-- The existence half of `CategoryTheory.IsPushout.of_isOpenEmbedding`: compatible maps out of
 `X'` and `Y'` glue to a map out of `Z'`. They are extended by `none` to `X` and `Y`, glued on the
@@ -608,12 +640,9 @@ private theorem exists_desc_of_isOpenEmbedding (h : IsPushout i j f g)
     rw [hgZ, ← ConcreteCategory.comp_apply g φ, h.inr_desc, extendNone_apply]
   -- Over the image of `Z'` the glued map takes values in `T`.
   obtain ⟨ψ, hψ⟩ := exists_comp_some (ιZ ≫ φ) fun z' ↦ by
-    obtain ⟨x, hx⟩ | ⟨y, hy⟩ :=
-      (Set.ext_iff.mp (TauCeti.TopCat.range_union_range_of_isPushout h) (ιZ z')).mpr trivial
-    · obtain ⟨x', rfl⟩ := hX x (hx ▸ ⟨z', rfl⟩)
-      exact ⟨a x', by rw [ConcreteCategory.comp_apply, ← hx, ← hfZ, hφf]⟩
-    · obtain ⟨y', rfl⟩ := hY y (hy ▸ ⟨z', rfl⟩)
-      exact ⟨b y', by rw [ConcreteCategory.comp_apply, ← hy, ← hgZ, hφg]⟩
+    obtain ⟨x', hx'⟩ | ⟨y', hy'⟩ := exists_eq_or_exists_eq_of_isPushout h hf hg hX hY z'
+    · exact ⟨a x', by rw [ConcreteCategory.comp_apply, ← hx', hφf]⟩
+    · exact ⟨b y', by rw [ConcreteCategory.comp_apply, ← hy', hφg]⟩
   refine ⟨ψ, ConcreteCategory.hom_ext _ _ fun x' ↦ ?_, ConcreteCategory.hom_ext _ _ fun y' ↦ ?_⟩
   · apply Option.some_injective
     rw [ConcreteCategory.comp_apply, hψ, ConcreteCategory.comp_apply, hφf]
@@ -636,25 +665,11 @@ theorem of_isOpenEmbedding (h : IsPushout i j f g)
   have w : i' ≫ f' = j' ≫ g' := by
     rw [← cancel_mono ιZ, Category.assoc, Category.assoc, hf, hg, reassoc_of% hi,
       reassoc_of% hj, h.w]
-  -- Every point of `Z'` comes from `X'` or from `Y'`.
-  have hcover (z' : Z') : (∃ x', f' x' = z') ∨ ∃ y', g' y' = z' := by
-    obtain ⟨x, hx⟩ | ⟨y, hy⟩ :=
-      (Set.ext_iff.mp (TauCeti.TopCat.range_union_range_of_isPushout h) (ιZ z')).mpr trivial
-    · obtain ⟨x', rfl⟩ := hX x (hx ▸ ⟨z', rfl⟩)
-      exact Or.inl ⟨x', hιZ (by rw [← hx]; exact ConcreteCategory.congr_hom hf x')⟩
-    · obtain ⟨y', rfl⟩ := hY y (hy ▸ ⟨z', rfl⟩)
-      exact Or.inr ⟨y', hιZ (by rw [← hy]; exact ConcreteCategory.congr_hom hg y')⟩
-  have hext {T : TopCat.{u}} {φ ψ : Z' ⟶ T} (hφf : f' ≫ φ = f' ≫ ψ) (hφg : g' ≫ φ = g' ≫ ψ) :
-      φ = ψ := by
-    refine ConcreteCategory.hom_ext _ _ fun z' ↦ ?_
-    obtain ⟨x', rfl⟩ | ⟨y', rfl⟩ := hcover z'
-    exacts [ConcreteCategory.congr_hom hφf x', ConcreteCategory.congr_hom hφg y']
-  have hdesc (s : PushoutCocone i' j') :=
-    exists_desc_of_isOpenEmbedding h hi hj hf hg hιX hιY hW hX hY s.inl s.inr s.condition
-  exact .of_isColimit' ⟨w⟩ (PushoutCocone.IsColimit.mk _ (fun s ↦ (hdesc s).choose)
-    (fun s ↦ (hdesc s).choose_spec.1) (fun s ↦ (hdesc s).choose_spec.2)
-    fun s m hm₁ hm₂ ↦ hext (hm₁.trans (hdesc s).choose_spec.1.symm)
-      (hm₂.trans (hdesc s).choose_spec.2.symm))
+  -- Every point of `Z'` comes from `X'` or from `Y'`, as `Z' → Z` is injective.
+  refine of_exists_desc w (fun z' ↦ ?_) fun T a b hab ↦
+    exists_desc_of_isOpenEmbedding h hi hj hf hg hιX hιY hW hX hY a b hab
+  exact (exists_eq_or_exists_eq_of_isPushout h hf hg hX hY z').imp
+    (fun ⟨x', hx'⟩ ↦ ⟨x', hιZ hx'⟩) fun ⟨y', hy'⟩ ↦ ⟨y', hιZ hy'⟩
 
 end Restriction
 
@@ -729,18 +744,9 @@ theorem of_isOpenEmbedding_cover (w : i ≫ f = j ≫ g)
     (hιZ : ∀ k, IsOpenEmbedding (ιZ k)) (hX : ∀ k x, f x ∈ Set.range (ιZ k) → x ∈ Set.range (ιX k))
     (hY : ∀ k y, g y ∈ Set.range (ιZ k) → y ∈ Set.range (ιY k))
     (hcover : ∀ z, ∃ k, z ∈ Set.range (ιZ k)) :
-    IsPushout i j f g := by
-  have hext {T : TopCat.{u}} {φ ψ : Z ⟶ T} (hφf : f ≫ φ = f ≫ ψ) (hφg : g ≫ φ = g ≫ ψ) :
-      φ = ψ := by
-    refine ConcreteCategory.hom_ext _ _ fun z ↦ ?_
-    obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := exists_eq_or_exists_eq_of_cover hk hf hg hcover z
-    exacts [ConcreteCategory.congr_hom hφf x, ConcreteCategory.congr_hom hφg y]
-  have hdesc (s : PushoutCocone i j) :=
-    exists_desc_of_isOpenEmbedding_cover hk hi hj hf hg hιZ hX hY hcover s.inl s.inr s.condition
-  exact .of_isColimit' ⟨w⟩ (PushoutCocone.IsColimit.mk _ (fun s ↦ (hdesc s).choose)
-    (fun s ↦ (hdesc s).choose_spec.1) (fun s ↦ (hdesc s).choose_spec.2)
-    fun s m hm₁ hm₂ ↦ hext (hm₁.trans (hdesc s).choose_spec.1.symm)
-      (hm₂.trans (hdesc s).choose_spec.2.symm))
+    IsPushout i j f g :=
+  of_exists_desc w (exists_eq_or_exists_eq_of_cover hk hf hg hcover) fun _ a b hab ↦
+    exists_desc_of_isOpenEmbedding_cover hk hi hj hf hg hιZ hX hY hcover a b hab
 
 end Cover
 

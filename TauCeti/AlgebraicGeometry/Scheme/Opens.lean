@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.Topology.Sheaves.SheafCondition.Sites
 
 /-!
 # Open subsets of schemes
@@ -79,6 +80,14 @@ This file records general-purpose facts about open subsets of schemes.
   square induce equal inverse images and equal section maps.
 * `CategoryTheory.CommSq.rightSheafMap` and `CategoryTheory.CommSq.rightSheafMap_app`: the
   transported structure-sheaf map across an arbitrary commutative square and its components.
+* `AlgebraicGeometry.Scheme.Hom.sheafMap` and
+  `CategoryTheory.CommSq.sheafMap_comp_map_sheafMap`: the structure-sheaf map of a morphism of
+  schemes as a map of sheaves, and the commutative square of sheaves around a commutative square
+  of schemes whose components are its section squares.
+* `CategoryTheory.CommSq.isPullback_app_of_isBasis`: for a commutative square of schemes, the
+  section squares over all opens of the bottom vertex are pullbacks once those over a basis of
+  opens are; `CategoryTheory.CommSq.isPullback_appLE_iff` restates a section square with opens
+  equal to the inverse images.
 * `AlgebraicGeometry.IsAffineOpen.span_restrict_basicOpen_le_eq_top`: for affine opens `V ≤ U`,
   the restrictions of the functions on `U` whose basic open lies in `V` generate the unit ideal of
   `Γ(X, V)`.
@@ -788,6 +797,16 @@ theorem Scheme.Hom.resLE_appTop_topIso_inv {U : Y.Opens} {V : X.Opens} (e : V �
   rw [Scheme.Hom.appTop, Scheme.Hom.resLE_app_top, CommRingCat.comp_apply,
     CommRingCat.comp_apply, Iso.inv_hom_id_apply]
 
+/-- The structure-sheaf map of a morphism of schemes `f : X ⟶ Y`, as a morphism from the
+structure sheaf of `Y` to the direct image of the structure sheaf of `X`. -/
+@[expose] def Scheme.Hom.sheafMap : Y.sheaf ⟶ (TopCat.Sheaf.pushforward _ f.base).obj X.sheaf :=
+  ⟨f.c⟩
+
+/-- On an open `U`, the structure-sheaf map of `f` is the pullback of sections `f.app U`. -/
+@[simp]
+theorem Scheme.Hom.sheafMap_app (U : Y.Opens) : f.sheafMap.hom.app (Opposite.op U) = f.app U :=
+  rfl
+
 end AlgebraicGeometry
 
 namespace CategoryTheory
@@ -842,5 +861,50 @@ theorem CommSq.rightSheafMap_app (h : CommSq i j f g) (U : Z.Opens) :
   change j.app (g ⁻¹ᵁ U) ≫ 𝟙 _ ≫ W.presheaf.map
     (homOfLE (h.preimage_preimage_eq U).le).op ≫ 𝟙 _ = _
   rw [Category.id_comp, Category.comp_id, Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_map]
+
+/-- The structure-sheaf maps around a commutative square of schemes, as maps of sheaves on its
+bottom vertex, form a commutative square: the left path is `f.sheafMap` followed by the direct
+image of `i.sheafMap`, and the right path is `g.sheafMap` followed by `h.rightSheafMap`. -/
+theorem CommSq.sheafMap_comp_map_sheafMap (h : CommSq i j f g) :
+    f.sheafMap ≫ (TopCat.Sheaf.pushforward _ f.base).map i.sheafMap =
+      g.sheafMap ≫ h.rightSheafMap := by
+  refine Sheaf.hom_ext (NatTrans.ext (funext fun U ↦ ?_))
+  induction U with | op U => ?_
+  rw [TopCat.Sheaf.comp_app, TopCat.Sheaf.comp_app, rightSheafMap_app]
+  -- The remaining components are the section maps `f.app U` and `i.app (f ⁻¹ᵁ U)`.
+  exact h.app_comp_app_eq_app_comp_appLE U
+
+/-- The section square of a commutative square of schemes over an open `U` of `Z`, written with
+`Scheme.Hom.appLE` for opens equal to `U` and to its inverse images, is a pullback exactly when the
+square written with `Scheme.Hom.app` is. -/
+theorem CommSq.isPullback_appLE_iff (h : CommSq i j f g) {U U' : Z.Opens} {U₁ : X.Opens}
+    {U₂ : Y.Opens} {U₀ : W.Opens} (hU : U' = U) (h₁ : U₁ = f ⁻¹ᵁ U) (h₂ : U₂ = g ⁻¹ᵁ U)
+    (h₀ : U₀ = i ⁻¹ᵁ f ⁻¹ᵁ U) :
+    IsPullback (f.appLE U' U₁ (by subst hU h₁; exact le_rfl))
+        (g.appLE U' U₂ (by subst hU h₂; exact le_rfl))
+        (i.appLE U₁ U₀ (by subst h₁ h₀; exact le_rfl))
+        (j.appLE U₂ U₀ (by subst h₂ h₀; exact (h.preimage_preimage_eq U).le)) ↔
+      IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+        (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le) := by
+  subst hU h₁ h₂ h₀
+  simp only [Scheme.Hom.app_eq_appLE]
+
+/-- **Section squares are pullbacks once they are on a basis.** For a commutative square of
+schemes, if the square of section rings over each open of a basis of `Z` and its inverse images
+is a pullback, then so is the square over every open of `Z`. -/
+theorem CommSq.isPullback_app_of_isBasis (h : CommSq i j f g) {ι : Type*} {B : ι → Z.Opens}
+    (hB : Opens.IsBasis (Set.range B))
+    (hsec : ∀ k, IsPullback (f.app (B k)) (g.app (B k)) (i.app (f ⁻¹ᵁ B k))
+      (j.appLE (g ⁻¹ᵁ B k) (i ⁻¹ᵁ f ⁻¹ᵁ B k) (h.preimage_preimage_eq (B k)).le))
+    (U : Z.Opens) :
+    IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le) := by
+  -- The section squares are the components of one square of sheaves on `Z`.
+  have hsq := TopCat.Sheaf.isPullback_of_isBasis h.sheafMap_comp_map_sheafMap hB fun k ↦ by
+    rw [rightSheafMap_app]
+    exact hsec k
+  rw [← h.rightSheafMap_app]
+  -- Forgetting that the maps are maps of sheaves leaves their components.
+  exact (hsq.map (TopCat.Sheaf.forget CommRingCat _)).app (Opposite.op U)
 
 end CategoryTheory
