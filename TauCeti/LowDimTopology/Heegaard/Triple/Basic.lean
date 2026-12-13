@@ -600,6 +600,13 @@ theorem IsTriangleDomain.add_isAlphaGammaDomainBetween (hE : T.IsTriangleDomain 
     ext (p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
       Pi.neg_apply, Pi.zero_apply] <;> ring
 
+/-- Adding copies of the whole surface to a triangle domain gives a triangle domain with the same
+corners. -/
+theorem IsTriangleDomain.add_zsmul_one (hD : T.IsTriangleDomain x y w D) (k : ℤ) :
+    T.IsTriangleDomain x y w (D + k • 1) := by
+  simpa only [isTriangleDomain_iff, map_add, map_zsmul, alphaBoundary_one, betaBoundary_one,
+    gammaBoundary_one, smul_zero, map_zero, add_zero] using hD
+
 end Domain
 
 section Periodic
@@ -829,11 +836,7 @@ theorem IsTriangleDomain.sub_mem_doublyPeriodicDomains_sup_zmultiples_one [Subsi
     (hle : T.triplyPeriodicDomains ≤ T.doublyPeriodicDomains) (hD : T.IsTriangleDomain x y w D)
     (hE : T.IsTriangleDomain x y w E) :
     E - D ∈ T.doublyPeriodicDomains ⊔ AddSubgroup.zmultiples 1 :=
-  -- Adding copies of the whole surface to a triangle domain keeps its corners.
-  sub_mem_sup_zmultiples_one T.basepoint
-    (fun _ hD k => by
-      simpa only [isTriangleDomain_iff, map_add, map_zsmul, alphaBoundary_one, betaBoundary_one,
-        gammaBoundary_one, smul_zero, map_zero, add_zero] using hD)
+  sub_mem_sup_zmultiples_one T.basepoint (fun _ hD k => hD.add_zsmul_one k)
     (fun _ _ hD hE => hD.sub_mem_doublyPeriodicDomains_of_triplyPeriodicDomains_le hle hE) hD hE
 
 end Periodic
