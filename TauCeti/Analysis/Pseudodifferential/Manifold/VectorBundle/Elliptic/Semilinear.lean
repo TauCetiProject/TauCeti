@@ -202,7 +202,7 @@ theorem exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_contMDiffSecti
   -- The Sobolev embedding `W^{k,q}(E) ⊆ L^{q⋆}(E)` and Hölder's inequality place `Q(s, …, s)` in
   -- `Lʳ`, read in the charts of `B`.
   obtain ⟨g, hg⟩ :=
-    SobolevSection.exists_represents_contMDiffSection_apply_const_of_inv_add_card_mul_inv_eq_inv A
+    SobolevSection.exists_represents_contMDiffSection_apply_const_of_card_mul_inv_eq_inv A
       B hqstar (by simpa using hexp) hr Q hs
   exact exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_of_represents A B hP hPe hq hqr
     hr_top hg hf

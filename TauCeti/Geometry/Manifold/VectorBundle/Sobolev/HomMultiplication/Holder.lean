@@ -43,7 +43,7 @@ fibrewise bilinear map `Q` and `f ∈ W^{1,3}` give `f ∈ L^{12}` and `Q(f, f) 
 regularity of solutions of quadratic elliptic equations `D f = Q(f, f)`. When `V₁` and `V₂` are
 smooth and the coefficient is a continuous section `Q`, the condition on the charts of `A` can be
 dropped and the product read in any finite bundle atlas of `V₂`
-(`exists_represents_contMDiffSection_apply_const_of_inv_add_card_mul_inv_eq_inv`, in the namespace
+(`exists_represents_contMDiffSection_apply_const_of_card_mul_inv_eq_inv`, in the namespace
 `TauCeti.SobolevSection`): the product is built in an atlas of `V₁` satisfying the condition
 (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`), and Sobolev sections of smooth
 bundles transfer between atlases
@@ -71,7 +71,7 @@ follows from the closed graph theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
   multilinear Hölder products lie in `Lʳ`.
 * `TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`:
   polynomial nonlinearities of `W^{k,p}` sections lie in a Lebesgue space.
-* `exists_represents_contMDiffSection_apply_const_of_inv_add_card_mul_inv_eq_inv`, in the
+* `exists_represents_contMDiffSection_apply_const_of_card_mul_inv_eq_inv`, in the
   namespace `TauCeti.SobolevSection`: the same for continuous coefficients, in any atlases of smooth
   bundles `V₁` and `V₂`.
 
@@ -251,7 +251,7 @@ without boundary of dimension `n`, given by a finite bundle atlas `A` of a smoot
 of `V₂` for every finite bundle atlas `B` of `V₂`. Unlike
 `TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`,
 no condition relates the charts of `A` to the trivializations of `V₂`. -/
-theorem exists_represents_contMDiffSection_apply_const_of_inv_add_card_mul_inv_eq_inv
+theorem exists_represents_contMDiffSection_apply_const_of_card_mul_inv_eq_inv
     [T2Space M] [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
     [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] (B : FiniteBundleAtlas E M F₂ V₂) {p q : ℝ≥0∞}
     {k : ℕ} [Fact (1 ≤ p)] (hq : q ≠ ⊤) (hexp : q⁻¹ + k * (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
