@@ -102,23 +102,6 @@ private theorem powFamily_basis {c : H K n 1} (hc : Submodule.span K {c} = ⊤) 
     have := ModuleCat.isZero_iff_subsingleton.1 hZ
     exact ⟨linearIndependent_empty_type, fun x _ ↦ (Subsingleton.elim x 0) ▸ Submodule.zero_mem _⟩
 
-/-- The homology of `CPⁿ` is finitely generated in every degree. -/
-private theorem finite_singularHomology (p : ℕ) :
-    Module.Finite K (((singularHomologyFunctor (ModuleCat K) p).obj (𝟙_ (ModuleCat K))).obj
-      (TopCat.of (ComplexProjectiveSpace n))) := by
-  by_cases hp : ∃ i ≤ n, 2 * i = p
-  · obtain ⟨i, hi, rfl⟩ := hp
-    exact Module.Finite.equiv (singularHomologyIso (𝟙_ (ModuleCat K)) hi).toLinearEquiv.symm
-  · have hZ : IsZero (((singularHomologyFunctor (ModuleCat K) p).obj (𝟙_ (ModuleCat K))).obj
-        (TopCat.of (ComplexProjectiveSpace n))) := by
-      rcases Nat.even_or_odd p with ⟨i, rfl⟩ | hodd
-      · exact isZero_singularHomology_of_lt _ (by
-          by_contra! h
-          exact hp ⟨i, by omega, by omega⟩)
-      · exact isZero_singularHomology_of_odd _ hodd
-    have := ModuleCat.isZero_iff_subsingleton.1 hZ
-    infer_instance
-
 variable (X : TopCat.{0})
 
 local notation "Hev" X:max => ⨁ i, (TopCat.singularCohomology (𝟙_ (ModuleCat K)) K
@@ -155,7 +138,7 @@ private abbrev lofPow (d : ℕ) (i : Fin (n + 1)) {j : ℕ} (h : j + i = d) :=
 `H²(CPⁿ; K)`, in degree `q`. -/
 private def lerayHirschPowEquiv {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (q : ℕ) :=
   TopCat.lerayHirschProdEquiv X (F := TopCat.of (ComplexProjectiveSpace n)) (n := q)
-    (powFamily c) (fun p _ ↦ powFamily_basis hc p) fun p _ ↦ finite_singularHomology p
+    (powFamily c) (fun p _ ↦ powFamily_basis hc p) fun _ _ ↦ inferInstance
 
 private theorem lerayHirschPowEquiv_apply {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (d : ℕ)
     (t : ⨁ j : LHIndex n d, LHSummand (K := K) X n d j) :
