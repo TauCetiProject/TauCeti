@@ -334,9 +334,7 @@ theorem finMultiplier_eq_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E)
     subst h
     rfl -- the two proofs of idempotence are equal
   -- `g` is its own cut along `S ∪ conj S`, whose indicator is `e + conj e`.
-  have hT := Function.Involutive.preimage_union_preimage HeightOneSpectrum.conjPlace_conjPlace S
-  have hg' := congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hT).2 hg)
-  rw [finiteAdelicUnitaryGroup.coe_cut] at hg'
+  have hg' := finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hg
   have h_ee : e * star e = 0 := by
     rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint hS]
   -- The cut `b` of `g` along `1 - e` is `(a⁻¹)*`: both are the cut of `g` along `conj e`.
@@ -454,11 +452,9 @@ theorem exists_finMultiplier_eq_neg_pow {w : HeightOneSpectrum (𝓞 E)} (hw : w
     (hg : g ∈ finiteAdelicUnitaryGroup.supportedOn E n {w}) :
     ∃ k : ℕ, W.finMultiplier (g : GL n 𝔸ᶠ[E]) = (-(r : ℂ)) ^ k := by
   have he := isIdempotentElem_indicatorOne (K := E) {w}
-  have hS : conjPlace ⁻¹' {w} = {w} := by simpa [hw] using preimage_conjPlace_pair w
   -- `g` is its own cut along `w`, so the cut along `w` of a saturating matrix of `g` is one too
   have hg' : he.cutGL (g : GL n 𝔸ᶠ[E]) = g :=
-    (finiteAdelicUnitaryGroup.coe_cut {w} hS g).symm.trans
-      (congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hS).2 hg))
+    finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hg
   obtain ⟨u, hu⟩ := exists_isSaturating (g : GL n 𝔸ᶠ[E])
   have h_one : IsSaturating (integralAdeles (𝓞 E) E) (1 : GL n 𝔸ᶠ[E]) 1 :=
     isSaturating_one_of_mem (by rw [Units.val_one]; exact one_mem _)
