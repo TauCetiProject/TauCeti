@@ -78,16 +78,16 @@ def prod : CovariantDerivative I (F₁ × F₂) (V₁ ×ᵇ V₂) where
         rw [Bundle.mdifferentiableAt_section_prod_iff] at hσ hσ'
         have h₁ := cov₁.isCovariantDerivativeOnUniv.add hσ.1 hσ'.1
         have h₂ := cov₂.isCovariantDerivativeOnUniv.add hσ.2 hσ'.2
-        refine ContinuousLinearMap.ext fun v ↦ Prod.ext ?_ ?_
-        · exact DFunLike.congr_fun h₁ v
-        · exact DFunLike.congr_fun h₂ v
+        rw [Pi.add_def] at h₁ h₂
+        simp only [Pi.add_apply, Prod.fst_add, Prod.snd_add, h₁, h₂]
+        ext v <;> simp
       leibniz := fun {σ g x} hσ hg _ ↦ by
         rw [Bundle.mdifferentiableAt_section_prod_iff] at hσ
         have h₁ := cov₁.isCovariantDerivativeOnUniv.leibniz hσ.1 hg
         have h₂ := cov₂.isCovariantDerivativeOnUniv.leibniz hσ.2 hg
-        refine ContinuousLinearMap.ext fun v ↦ Prod.ext ?_ ?_
-        · exact (DFunLike.congr_fun h₁ v).trans rfl
-        · exact (DFunLike.congr_fun h₂ v).trans rfl }
+        rw [Pi.smul_def'] at h₁ h₂
+        simp only [Pi.smul_apply', Prod.smul_fst, Prod.smul_snd, h₁, h₂]
+        ext v <;> simp [-mvfderiv_apply_eq_mfderiv_apply] }
 
 /-- **The direct-sum connection in components**: `(∇¹ ⊕ ∇²)_v σ = (∇¹_v σ₁, ∇²_v σ₂)`. -/
 @[simp]
