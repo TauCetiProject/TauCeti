@@ -372,6 +372,11 @@ theorem app_comp_appLE_of_comp_eq_id (U : S.Opens) :
     exact S.presheaf.map_id _
   exact key _ hσ _
 
+/-- Restricting along a section `σ` of `g` recovers a function pulled back along `g`. -/
+theorem app_comp_appLE_of_comp_eq_id_apply (U : S.Opens) (b : Γ(S, U)) :
+    σ.appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hσ U).ge (g.app U b) = b :=
+  congr($(app_comp_appLE_of_comp_eq_id g hσ U).hom b)
+
 /-- The `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` of a section `σ` of `g`, over an open
 `U` of `S`. -/
 noncomputable def sectionAlgHom (U : S.Opens) :

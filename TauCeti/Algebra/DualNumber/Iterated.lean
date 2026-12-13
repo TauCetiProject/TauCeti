@@ -258,8 +258,8 @@ theorem aeval_inl_eps_eps_surjective :
 @[simp]
 theorem ker_aeval_inl_eps_eps :
     RingHom.ker
-        (MvPolynomial.aeval ![inl (ε : R[ε]), (ε : R[ε][ε])] :
-          MvPolynomial (Fin 2) R →ₐ[R] R[ε][ε]) =
+        ((MvPolynomial.aeval ![inl (ε : R[ε]), (ε : R[ε][ε])] :
+          MvPolynomial (Fin 2) R →ₐ[R] R[ε][ε]) : MvPolynomial (Fin 2) R →+* R[ε][ε]) =
       Ideal.span {MvPolynomial.X 0 ^ 2, MvPolynomial.X 1 ^ 2} := by
   have hspan :
       ({MvPolynomial.X 0 ^ 2, MvPolynomial.X 1 ^ 2} : Set (MvPolynomial (Fin 2) R)) =

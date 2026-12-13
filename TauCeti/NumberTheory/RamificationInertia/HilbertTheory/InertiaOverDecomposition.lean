@@ -57,7 +57,8 @@ namespace IsDecompositionField
 variable (K L : Type*) {B : Type*} [Field K] [Field L] [Algebra K L] [CommRing B] (P : Ideal B)
   [Algebra B L] [IsFractionRing B L] [MulSemiringAction Gal(L/K) B]
   [SMulDistribClass Gal(L/K) B L]
-  (D 𝓞D : Type*) [Field D] [Algebra D L] [IsDecompositionField K L P D] [CommRing 𝓞D]
+  (D 𝓞D : Type*) [Field D] [Algebra D L]
+  [IsGaloisGroup (MulAction.stabilizer Gal(L/K) P) D L] [CommRing 𝓞D]
   [Algebra 𝓞D D] [IsFractionRing 𝓞D D] [Algebra 𝓞D B] [Algebra 𝓞D L] [IsScalarTower 𝓞D D L]
   [IsScalarTower 𝓞D B L]
 
@@ -86,11 +87,13 @@ variable (A K L : Type*) {B : Type*} [Field K] [Field L] [Algebra K L] [CommRing
   [IsScalarTower A B L] [IsFractionRing B L] [MulSemiringAction Gal(L/K) B]
   [SMulDistribClass Gal(L/K) B L]
 
-variable (D 𝓞D : Type*) [Field D] [Algebra D L] [IsDecompositionField K L P D] [CommRing 𝓞D]
+variable (D 𝓞D : Type*) [Field D] [Algebra D L]
+  [IsGaloisGroup (MulAction.stabilizer Gal(L/K) P) D L] [CommRing 𝓞D]
   [Algebra 𝓞D D] [IsFractionRing 𝓞D D] [Algebra 𝓞D B] [Algebra 𝓞D L] [IsScalarTower 𝓞D D L]
   [IsScalarTower 𝓞D B L]
 
-variable (E 𝓞E : Type*) [Field E] [Algebra E L] [IsInertiaField K L P E] [CommRing 𝓞E]
+variable (E 𝓞E : Type*) [Field E] [Algebra E L]
+  [IsGaloisGroup (Ideal.inertia Gal(L/K) P) E L] [CommRing 𝓞E]
   [Algebra 𝓞E E] [IsFractionRing 𝓞E E] [Algebra 𝓞E B] [Algebra 𝓞E L] [IsScalarTower 𝓞E E L]
   [IsScalarTower 𝓞E B L] [Algebra 𝓞D 𝓞E] [IsScalarTower 𝓞D 𝓞E B]
 
