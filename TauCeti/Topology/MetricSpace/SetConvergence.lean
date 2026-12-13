@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.MetricSpace.ProperSpace
+public import TauCeti.Topology.MetricSpace.Reach
 public import TauCeti.Topology.Sets.OuterInnerLimit
 
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Painlevé–Kuratowski convergence through distance functions
@@ -31,6 +32,10 @@ distance `⊤` from every point and empty sets and empty limits need no separate
   (`TauCeti.isKuratowskiLimit_iff_tendsto_infEDist`). The converse half holds in every extended
   metric space (`TauCeti.isKuratowskiLimit_of_tendsto_infEDist`); the direct half uses that closed
   balls are compact.
+* **Nearest points.** In a proper pseudometric space, if the limit has a unique nearest point
+  to `x`, every choice of nearest points to `x` converges to it
+  (`TauCeti.IsKuratowskiLimit.tendsto_of_mem_nearestPoints`). In the other direction, one
+  converging choice for each `x` suffices (`TauCeti.isKuratowskiLimit_of_tendsto_nearestPoints`).
 * **Pompeiu–Hausdorff distance.** If `hausdorffEDist (C i) D` tends to `0` and `D` is closed, then
   `C i` converges to `D` (`TauCeti.isKuratowskiLimit_of_tendsto_hausdorffEDist`). Conversely, if
   the sets `C i` eventually lie in a compact set (in a proper metric space: in a bounded set), then
@@ -45,7 +50,7 @@ The criterion for closed subsets of a compact space, stated for the type
 ## References
 
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Grundlehren 317, Springer, 1998,
-  Chapter 4: Corollary 4.7 (p. 113) and Example 4.13 (p. 117), in `ℝⁿ`.
+  Chapter 4: Corollary 4.7 (p. 113), Proposition 4.9 (p. 114) and Example 4.13 (p. 117), in `ℝⁿ`.
 -/
 
 public section
@@ -182,6 +187,21 @@ theorem isKuratowskiLimit_iff_tendsto_hausdorffEDist {K : Set X} (hK : IsCompact
 
 end PseudoEMetricSpace
 
+/-- If for each `x` some choice of nearest points in `C i` converges to a nearest point in the
+closed set `D`, then the sets converge to `D` in the sense of Kuratowski. -/
+theorem isKuratowskiLimit_of_tendsto_nearestPoints [PseudoMetricSpace X] (hD : IsClosed D)
+    (h : ∀ x, ∃ (p : ι → X) (q : X), (∀ᶠ i in l, p i ∈ nearestPoints (C i) x) ∧
+      q ∈ nearestPoints D x ∧ Tendsto p l (𝓝 q)) :
+    IsKuratowskiLimit l C D := by
+  refine isKuratowskiLimit_of_tendsto_infEDist hD fun x ↦ ?_
+  obtain ⟨p, q, hp, hq, hpq⟩ := h x
+  obtain ⟨hqD, hdist⟩ := mem_nearestPoints_iff.1 hq
+  rw [(infEDist_eq_ofReal_iff ⟨q, hqD⟩ dist_nonneg).2 hdist.symm]
+  refine (ENNReal.tendsto_ofReal (tendsto_const_nhds.dist hpq)).congr' ?_
+  filter_upwards [hp] with i hi
+  obtain ⟨hiC, hi'⟩ := mem_nearestPoints_iff.1 hi
+  exact ((infEDist_eq_ofReal_iff ⟨p i, hiC⟩ dist_nonneg).2 hi'.symm).symm
+
 section ProperSpace
 
 variable [PseudoMetricSpace X] [ProperSpace X]
@@ -214,6 +234,28 @@ convergence to `∅` is the statement that the sets eventually leave every ball.
 theorem isKuratowskiLimit_iff_tendsto_infEDist (hD : IsClosed D) :
     IsKuratowskiLimit l C D ↔ ∀ x, Tendsto (fun i => infEDist x (C i)) l (𝓝 (infEDist x D)) :=
   ⟨IsKuratowskiLimit.tendsto_infEDist, isKuratowskiLimit_of_tendsto_infEDist hD⟩
+
+/-- If `q` is the unique point of the Kuratowski limit nearest to `x`, any choice of nearest
+points to `x` in the approximating sets converges to `q`. -/
+theorem IsKuratowskiLimit.tendsto_of_mem_nearestPoints (h : IsKuratowskiLimit l C D)
+    {x q : X} {p : ι → X} (hp : ∀ᶠ i in l, p i ∈ nearestPoints (C i) x)
+    (hq : nearestPoints D x = {q}) : Tendsto p l (𝓝 q) := by
+  have hqD := nearestPoints_subset D x (eq_singleton_iff_unique_mem.1 hq).1
+  have hd : Tendsto (fun i ↦ dist x (p i)) l (𝓝 (infDist x D)) := by
+    rw [infDist]
+    refine ((ENNReal.tendsto_toReal (infEDist_ne_top ⟨q, hqD⟩)).comp
+      (h.tendsto_infEDist x)).congr' ?_
+    filter_upwards [hp] with i hi
+    simpa only [Function.comp_apply, infDist] using (mem_nearestPoints_iff.1 hi).2.symm
+  -- A compact ball traps the nearest points. Each cluster point realizes the limiting distance.
+  obtain ⟨r, hr⟩ := exists_gt (infDist x D)
+  refine (isCompact_closedBall x r).tendsto_nhds_of_unique_mapClusterPt
+    ((hd.eventually (gt_mem_nhds hr)).mono fun i hi ↦ mem_closedBall'.2 hi.le) fun y _ hy ↦ ?_
+  obtain ⟨U, hU, hpy⟩ := mapClusterPt_iff_ultrafilter.1 hy
+  have hyD : y ∈ D := (h.comp (tendsto_id.mono_left hU)).mem_of_tendsto
+    ((hp.filter_mono hU).mono fun i hi ↦ nearestPoints_subset (C i) x hi) hpy
+  rw [← mem_singleton_iff, ← hq, mem_nearestPoints_iff]
+  exact ⟨hyD, tendsto_nhds_unique (tendsto_const_nhds.dist hpy) (hd.mono_left hU)⟩
 
 end ProperSpace
 
