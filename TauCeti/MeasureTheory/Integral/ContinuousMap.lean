@@ -177,7 +177,7 @@ theorem MeasureTheory.Measure.lipschitzWith_integral_continuousMap (μ : Measure
     [IsFiniteMeasure μ] : LipschitzWith (μ univ).toNNReal fun f : C(X, E) ↦ ∫ x, f x ∂μ :=
   LipschitzWith.of_dist_le_mul fun f g ↦ by
     simpa only [dist_eq_norm, ← integral_sub (f.integrable μ) (g.integrable μ),
-      ContinuousMap.sub_apply, mul_comm, measureReal_def, ENNReal.coe_toNNReal_eq_toReal] using
+      sub_apply, mul_comm, measureReal_def, ENNReal.coe_toNNReal_eq_toReal] using
       norm_integral_le_of_norm_le_const (ae_of_all μ fun x ↦ (f - g).norm_coe_le_norm x)
 
 /-- On a compact space whose measurable sets include the open sets, integration against a finite
@@ -238,11 +238,11 @@ noncomputable def continuousMapIntegralCLM (B : E →L[𝕜] F →L[𝕜] G) {g 
   LinearMap.mkContinuous
     { toFun f := ∫ x, B (f x) (g x) ∂μ
       map_add' f₁ f₂ := by
-        simp only [ContinuousMap.add_apply, map_add, add_apply]
+        simp only [add_apply, map_add, add_apply]
         exact integral_add (B.integrable_bilin_continuousMap_left f₁ hg)
           (B.integrable_bilin_continuousMap_left f₂ hg)
       map_smul' c f := by
-        simp only [ContinuousMap.smul_apply, map_smul, smul_apply, RingHom.id_apply]
+        simp only [smul_apply, map_smul, smul_apply, RingHom.id_apply]
         exact integral_smul c _ }
     (‖B‖ * ∫ x, ‖g x‖ ∂μ) fun f ↦ by
       calc ‖∫ x, B (f x) (g x) ∂μ‖

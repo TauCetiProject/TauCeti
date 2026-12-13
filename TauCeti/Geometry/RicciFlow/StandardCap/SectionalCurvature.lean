@@ -161,13 +161,12 @@ theorem exists_sectionalCurvature_metric_eq_puncturedMetric [Fact (finrank ℝ V
         (leviCivitaConnection (𝓘(ℝ).prod (𝓡 n))
           (radiusDomain × sphere (0 : V) 1)).sectionalCurvature
           (isMetricCompatible_leviCivitaConnection (𝓘(ℝ).prod (𝓡 n))) p a b) := by
-  obtain ⟨p, rfl⟩ : x ∈ range (parametrization ((↑) : sphere (0 : V) 1 → V)) := by
-    rwa [Manifold.Cone.range_parametrization_coe_sphere]
+  obtain ⟨p, rfl, hp⟩ := Manifold.Cone.exists_parametrization_coe_sphere_eq hx
   have hsurj :=
     (Manifold.Cone.isInvertible_mfderiv_parametrization_coe_sphere (n := n) p).surjective
   obtain ⟨a, rfl⟩ := hsurj u
   obtain ⟨b, rfl⟩ := hsurj v
-  refine ⟨p, a, b, (Manifold.Cone.norm_parametrization_coe_sphere p).symm, fun huv ↦ ?_,
+  refine ⟨p, a, b, hp, fun huv ↦ ?_,
     hf.sectionalCurvature_metric_coneParametrization p a b⟩
   refine LinearIndependent.of_comp (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, V)
     (parametrization ((↑) : sphere (0 : V) 1 → V)) p).toLinearMap ?_
