@@ -300,6 +300,7 @@ theorem mates_map_interchange {a b c d e f g k i : B}
         ((rightAdjointDoubleCategory B).vComp
           ((matesDoubleIso B).hom.map β) ((matesDoubleIso B).hom.map δ)) := by
   rw [(leftAdjointDoubleCategory B).interchange, mates_map_hComp, mates_map_vComp, mates_map_vComp]
+  -- `(matesDoubleIso B).hom` acts definitionally as the identity on all path boundaries.
   rfl
 
 /-- Taking the inverse mate commutes with middle-four interchange on any `2 × 2` grid of
@@ -326,6 +327,7 @@ theorem mates_inv_map_interchange {a b c d e f g k i : B}
           ((matesDoubleIso B).inv.map β) ((matesDoubleIso B).inv.map δ)) := by
   rw [(rightAdjointDoubleCategory B).interchange, mates_inv_map_hComp, mates_inv_map_vComp,
     mates_inv_map_vComp]
+  -- `(matesDoubleIso B).inv` acts definitionally as the identity on all path boundaries.
   rfl
 
 /-- Horizontal identity squares have the right and inverse left unitors of the

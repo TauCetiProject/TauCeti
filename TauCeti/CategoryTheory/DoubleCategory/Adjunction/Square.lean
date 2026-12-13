@@ -296,21 +296,11 @@ theorem mates_inv_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : 
     (β : (rightAdjointDoubleCategory B).Square q t m n) :
     (matesDoubleIso B).inv.map ((representation B).hComp α β) =
       (leftAdjointDoubleCategory.representation B).hComp
-        ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β) := by
-  let α' : (leftAdjointDoubleCategory B).Square p r l m := (matesDoubleIso B).inv.map α
-  let β' : (leftAdjointDoubleCategory B).Square q t m n := (matesDoubleIso B).inv.map β
-  have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
-  have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
-  rw [← hα, ← hβ]
-  calc
-    _ = (matesDoubleIso B).inv.map
-        ((matesDoubleIso B).hom.map
-          ((leftAdjointDoubleCategory.representation B).hComp α' β')) :=
-      congrArg (matesDoubleIso B).inv.map (mates_map_representation_hComp α' β').symm
-    _ = _ := by
-      rw [mates_inv_map_map]
-      exact congrArg₂ (leftAdjointDoubleCategory.representation B).hComp
-        (mates_inv_map_map α').symm (mates_inv_map_map β').symm
+        ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β) :=
+  (Equiv.symm_apply_eq (leftAdjointDoubleCategory.mateCellEquiv B)).2
+    ((mates_map_representation_hComp ((matesDoubleIso B).inv.map α)
+      ((matesDoubleIso B).inv.map β)).trans
+        (congrArg₂ (representation B).hComp (mates_map_inv_map α) (mates_map_inv_map β))).symm
 
 /-- Taking the inverse mate preserves represented vertical pasting of singleton squares. -/
 theorem mates_inv_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
@@ -320,20 +310,10 @@ theorem mates_inv_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : 
     (β : (rightAdjointDoubleCategory B).Square q r n t) :
     (matesDoubleIso B).inv.map ((representation B).vComp α β) =
       (leftAdjointDoubleCategory.representation B).vComp
-        ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β) := by
-  let α' : (leftAdjointDoubleCategory B).Square p q l m := (matesDoubleIso B).inv.map α
-  let β' : (leftAdjointDoubleCategory B).Square q r n t := (matesDoubleIso B).inv.map β
-  have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
-  have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
-  rw [← hα, ← hβ]
-  calc
-    _ = (matesDoubleIso B).inv.map
-        ((matesDoubleIso B).hom.map
-          ((leftAdjointDoubleCategory.representation B).vComp α' β')) :=
-      congrArg (matesDoubleIso B).inv.map (mates_map_representation_vComp α' β').symm
-    _ = _ := by
-      rw [mates_inv_map_map]
-      exact congrArg₂ (leftAdjointDoubleCategory.representation B).vComp
-        (mates_inv_map_map α').symm (mates_inv_map_map β').symm
+        ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β) :=
+  (Equiv.symm_apply_eq (leftAdjointDoubleCategory.mateCellEquiv B)).2
+    ((mates_map_representation_vComp ((matesDoubleIso B).inv.map α)
+      ((matesDoubleIso B).inv.map β)).trans
+        (congrArg₂ (representation B).vComp (mates_map_inv_map α) (mates_map_inv_map β))).symm
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory

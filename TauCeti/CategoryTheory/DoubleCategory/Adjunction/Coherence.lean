@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 public import TauCeti.CategoryTheory.Bicategory.Path.Bracketing
 
 /-!
-# Bracketing and associator coherence for mates
+# Bracketing, associator, and unitor coherence for mates
 
 In an arbitrary bicategory without strictness, the represented mates double isomorphism
 commutes with length-three path reductions and arbitrary rebracketings in `FreeBicategory`.
@@ -27,6 +27,12 @@ for any formal bracketing. For three consecutive specified adjunctions, the same
 evaluates to the adjunction associator, whose right-adjoint component reverses the order
 of factors. These formulas identify the coherence squares on both sides of the mates
 double isomorphism.
+
+The horizontal generator left and right unitors of `L(B)` likewise evaluate to the
+ambient unitors flanked by the horizontal globular unitors (simplifying to
+`(ρ_ (𝟙 a ≫ f)).hom` for the left unitor), and taking mates sends both the horizontal
+and vertical left and right unitor cells of `L(B)` to the corresponding unitor cells
+of `R(B)`.
 
 ## References
 
