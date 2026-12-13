@@ -149,6 +149,17 @@ theorem maximalSpectrumComap_toSections_comapSections (U : AffinoidSubdomain K A
   rw [comapSections_comp_toSections, IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out] at this
   exact this.symm
 
+/-- If a classical point `y` of `U.comap φ` maps to `x` in `U`, with images `y'` in `Sp B` and
+`x'` in `Sp A`, then `φ` maps `y'` to `x'`. -/
+theorem maximalSpectrumComap_eq_of_comapSections (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B)
+    {x : MaximalSpectrum U.sections} {y : MaximalSpectrum (U.comap φ).sections}
+    {x' : MaximalSpectrum A} {y' : MaximalSpectrum B}
+    (h : (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comapSections φ) y = x)
+    (hx : U.isAffinoidAlgebra.maximalSpectrumComap U.toSections x = x')
+    (hy : (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comap φ).toSections y = y') :
+    hB.out.maximalSpectrumComap φ y' = x' := by
+  rw [← hy, ← maximalSpectrumComap_toSections_comapSections, h, hx]
+
 /-- A classical point of `Sp B` over `U` comes from a classical point of `U.comap φ`. -/
 theorem exists_maximalSpectrumComap_toSections_eq (U : AffinoidSubdomain K A)
     (φ : A →ₐ[K] B) {b : MaximalSpectrum B} (hb : hB.out.maximalSpectrumComap φ b ∈ U) :
@@ -187,17 +198,17 @@ theorem comapSections_surjective (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B
     -- because both agree on the image of `φ`, which is all of `B`.
     have hI : I ≤ RingHom.ker β := Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by
       simp [← AlgHom.comp_apply, hβγ, RingHom.mem_ker.mp ha]
-    refine ⟨Ideal.Quotient.liftₐ I β fun _ hs ↦ RingHom.mem_ker.mp (hI hs),
-      ⟨Ideal.Quotient.liftₐ_comp _ _ _, ?_⟩, fun δ ⟨hδ, _⟩ ↦ Ideal.Quotient.algHom_ext K
+    let L := Ideal.Quotient.liftₐ I β fun _ hs ↦ RingHom.mem_ker.mp (hI hs)
+    refine ⟨L, ⟨Ideal.Quotient.liftₐ_comp _ _ _, ?_⟩, fun δ ⟨hδ, _⟩ ↦ Ideal.Quotient.algHom_ext K
         (hδ.trans (Ideal.Quotient.liftₐ_comp _ _ _).symm)⟩
-    rw [← AlgHom.cancel_right hφ, AlgHom.comp_assoc, hθ, ← AlgHom.comp_assoc,
-      Ideal.Quotient.liftₐ_comp, hβγ]
+    refine AlgHom.ext fun b ↦ ?_
+    obtain ⟨a, rfl⟩ := hφ b
+    exact (congrArg L (AlgHom.congr_fun hθ a)).trans (AlgHom.congr_fun hβγ a)
   have he : ((U.comap φ).sectionsAlgEquiv hrep).toAlgHom.comp (U.comapSections φ) =
       Ideal.Quotient.mkₐ K I :=
     U.isAffinoidSubdomainMap.algHom_ext hQ <| by
-      rw [AlgHom.comp_assoc, comapSections_comp_toSections, ← AlgHom.comp_assoc, ← hθ]
       ext a
-      simp
+      simpa using congr($hθ a)
   refine Function.Surjective.of_comp_left (f := (U.comap φ).sectionsAlgEquiv hrep) ?_
     ((U.comap φ).sectionsAlgEquiv hrep).injective
   rw [← AlgEquiv.coe_toAlgHom, ← AlgHom.coe_comp, he]

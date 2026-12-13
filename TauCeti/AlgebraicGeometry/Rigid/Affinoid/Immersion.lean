@@ -358,8 +358,8 @@ closed immersion, then so is its restriction `U.comap φ → U` over every affin
 theorem IsAffinoidLocallyClosedImmersion.comapSections (hφ : φ.IsAffinoidLocallyClosedImmersion)
     (U : AffinoidSubdomain K A) : (U.comapSections φ).IsAffinoidLocallyClosedImmersion :=
   ⟨U.maximalSpectrumComap_comapSections_injective φ hφ.maximalSpectrumComap_injective,
-    fun {_ y} h ↦ (U.stalkMap_comapSections_surjective_iff φ h rfl rfl
-      ((U.maximalSpectrumComap_toSections_comapSections φ y).symm.trans (by rw [h]))).mpr
+    fun h ↦ (U.stalkMap_comapSections_surjective_iff φ h rfl rfl
+      (U.maximalSpectrumComap_eq_of_comapSections φ h rfl rfl)).mpr
         (hφ.stalkMap_surjective _)⟩
 
 /-- **Open immersions restrict over affinoid subdomains.** If `Sp B → Sp A` is an open immersion,
@@ -367,8 +367,8 @@ then so is its restriction `U.comap φ → U` over every affinoid subdomain `U`.
 theorem IsAffinoidOpenImmersion.comapSections (hφ : φ.IsAffinoidOpenImmersion)
     (U : AffinoidSubdomain K A) : (U.comapSections φ).IsAffinoidOpenImmersion :=
   ⟨U.maximalSpectrumComap_comapSections_injective φ hφ.maximalSpectrumComap_injective,
-    fun {_ y} h ↦ (U.stalkMap_comapSections_bijective_iff φ h rfl rfl
-      ((U.maximalSpectrumComap_toSections_comapSections φ y).symm.trans (by rw [h]))).mpr
+    fun h ↦ (U.stalkMap_comapSections_bijective_iff φ h rfl rfl
+      (U.maximalSpectrumComap_eq_of_comapSections φ h rfl rfl)).mpr
         (hφ.stalkMap_bijective _)⟩
 
 /-- **Being a locally closed immersion is local on the target.** For affinoid subdomains `Uᵢ`
