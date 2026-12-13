@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.CompositionSeries.Basic
-public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Equivariance
+public import TauCeti.GroupTheory.GroupAction.FixedPoints
+public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Correspondence
+import TauCeti.GroupTheory.Solvable.Composition.Series
 
 /-!
 # Glauberman's correspondence along a composition series
@@ -58,30 +60,33 @@ variable {k Γ S : Type*} [Field k] [Group Γ] [Group S] [MulDistribMulAction S 
 
 /-- **One step of Glauberman's composition-series construction.** For subgroups `U ≤ T` of `S`
 with `U` normal in `T`, the quotient `T ⧸ U` acts on `C_Γ(U)` with fixed subgroup `C_Γ(T)`. For
-a function `μ` on `Γ` whose restriction to `C_Γ(T)` is an irreducible character, this is the
-`T ⧸ U`-invariant irreducible character of `C_Γ(U)` whose cyclic correspondent is that
-restriction, extended by zero to `Γ`. -/
+a function `μ` on `Γ`, this is the inverse cyclic correspondent, for `T ⧸ U` acting on `C_Γ(U)`,
+of the restriction of `μ` to `C_Γ(T)`, extended by zero to `Γ`. When moreover `T ⧸ U` is cyclic,
+`T` is finite of order coprime to `|Γ|`, `Γ` is finite, `k` is algebraically closed of
+characteristic zero and the restriction of `μ` to `C_Γ(T)` is an irreducible character, its
+restriction to `C_Γ(U)` is the `T ⧸ U`-invariant irreducible character whose cyclic correspondent
+is that restriction (`TauCeti.glaubermanStep_mem_irreducibleCharacters`). -/
 noncomputable def glaubermanStep (U T : Subgroup S) [(U.subgroupOf T).Normal] (μ : Γ → k) :
     Γ → k :=
   Function.extend (fun x : FixedPoints.subgroup (U.subgroupOf T) Γ ↦ (x : Γ))
     (cyclicCorrespondentInv (T ⧸ U.subgroupOf T)
       fun t ↦ μ ((t : FixedPoints.subgroup (U.subgroupOf T) Γ) : Γ)) 0
 
-/-- On `C_Γ(U)`, the step is the inverse cyclic correspondent of the restriction of `μ`. -/
+/-- On the fixed subgroup of `U`, viewed as a subgroup of `T` (this is `C_Γ(U)` when `U ≤ T`, by
+`FixedPoints.subgroup_subgroupOf`), the step is the inverse cyclic correspondent of the
+restriction of `μ`. -/
+@[simp]
 theorem glaubermanStep_apply_coe (U T : Subgroup S) [(U.subgroupOf T).Normal] (μ : Γ → k)
     (x : FixedPoints.subgroup (U.subgroupOf T) Γ) :
     glaubermanStep U T μ x = cyclicCorrespondentInv (T ⧸ U.subgroupOf T)
       (fun t ↦ μ ((t : FixedPoints.subgroup (U.subgroupOf T) Γ) : Γ)) x :=
   Subtype.val_injective.extend_apply _ _ x
 
-/-- Restricting a function on `Γ` to two equal subgroups gives an irreducible character of one
-exactly when it gives one of the other. -/
-private theorem restrict_mem_irreducibleCharacters_congr {H K : Subgroup Γ} (h : H = K)
-    {f : Γ → k} :
-    (fun x : H ↦ f x) ∈ irreducibleCharacters k H ↔
-      (fun x : K ↦ f x) ∈ irreducibleCharacters k K := by
-  subst h
-  rfl
+/-- Off the fixed subgroup of `U`, viewed as a subgroup of `T`, the step vanishes. -/
+@[simp]
+theorem glaubermanStep_apply_of_notMem (U T : Subgroup S) [(U.subgroupOf T).Normal] (μ : Γ → k)
+    {x : Γ} (hx : x ∉ FixedPoints.subgroup (U.subgroupOf T) Γ) : glaubermanStep U T μ x = 0 :=
+  Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
 /-- The restriction to `C_Γ(T)` of `μ`, read on the fixed points of `T ⧸ U` in `C_Γ(U)`, is an
 irreducible character there when it is one of `C_Γ(T)`. -/
@@ -152,23 +157,15 @@ private theorem glaubermanStage_last_apply (θ : FixedPoints.subgroup S Γ → k
   rw [glaubermanStage_last]
   exact Subtype.val_injective.extend_apply _ _ x
 
-/-- Each factor of a composition series of a solvable group is cyclic: it is simple and
-solvable, hence commutative. -/
-private theorem isCyclic_quotient [Group.IsSolvable S] (i : Fin s.length) :
-    IsCyclic (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) := by
-  have := s.isSimpleGroup_quotient i
-  let : CommGroup (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) :=
-    { mul_comm := IsSimpleGroup.comm_iff_isSolvable.2 inferInstance }
-  exact IsSimpleGroup.isCyclic
-
 end GroupCompositionSeries
 
-variable [IsAlgClosed k] [CharZero k] [Finite Γ] [Finite S]
+variable [IsAlgClosed k] [CharZero k] [Finite Γ]
 
 /-- **One step preserves irreducibility.** If `T ⧸ U` is cyclic and `T` has order coprime to
 `|Γ|`, and the restriction of `μ` to `C_Γ(T)` is an irreducible character, then the restriction
 of `glaubermanStep U T μ` to `C_Γ(U)` is an irreducible character. -/
-theorem glaubermanStep_mem_irreducibleCharacters {U T : Subgroup S} [(U.subgroupOf T).Normal]
+theorem glaubermanStep_mem_irreducibleCharacters {U T : Subgroup S} [Finite T]
+    [(U.subgroupOf T).Normal]
     [IsCyclic (T ⧸ U.subgroupOf T)] (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (Nat.card T))
     {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
@@ -184,7 +181,7 @@ theorem glaubermanStep_mem_irreducibleCharacters {U T : Subgroup S} [(U.subgroup
 
 /-- **One step is injective.** Two functions whose restrictions to `C_Γ(T)` are irreducible
 characters, and whose steps agree on `C_Γ(U)`, agree on `C_Γ(T)`. -/
-theorem eqOn_of_eqOn_glaubermanStep {U T : Subgroup S} [(U.subgroupOf T).Normal]
+theorem eqOn_of_eqOn_glaubermanStep {U T : Subgroup S} [Finite T] [(U.subgroupOf T).Normal]
     [IsCyclic (T ⧸ U.subgroupOf T)] (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (Nat.card T))
     {μ ν : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
@@ -205,7 +202,7 @@ theorem eqOn_of_eqOn_glaubermanStep {U T : Subgroup S} [(U.subgroupOf T).Normal]
 
 namespace GroupCompositionSeries
 
-variable (s : GroupCompositionSeries S) [Group.IsSolvable S]
+variable [Finite S] (s : GroupCompositionSeries S) [Group.IsSolvable S]
 
 /-- **Every stage is irreducible.** For `S` solvable of order coprime to `|Γ|` and an irreducible
 character `θ` of `C_Γ(S)`, the stage `θ_i` of Glauberman's construction restricts to an
