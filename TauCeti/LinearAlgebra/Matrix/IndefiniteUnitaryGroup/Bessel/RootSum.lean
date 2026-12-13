@@ -5,27 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.LevelDilation
 
 /-!
 # Change of coordinates for the Bessel simple-root sum
 
 Conjugating by the level dilation with parameter `t` scales the sum of the adjacent frame entries
-by `t⁻¹` (`TauCeti.sum_inv_levelDilation_mul_mul_apply_besselFrame`). At a principal congruence
-level `g` the quotient of the simple-root sum by `g` is integral
-(`TauCeti.inv_mul_besselSimpleRootSum_mem_of_mem_besselCongruenceSubgroup`), and so is the
-quotient of the difference of the simple-root sums of two Bessel elements that agree modulo the
-level after conjugation (`TauCeti.inv_mul_sub_besselSimpleRootSum_mem_of_conj_congruent`).
-Together with the compatibility of `besselS` and the simple-root sum with entrywise ring maps
+by `t⁻¹` (`TauCeti.sum_inv_levelDilation_mul_mul_apply_besselFrame`). Together with the
+compatibility of `besselS` and the simple-root sum with entrywise ring maps
 (`TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`, which applies to `besselS`, and
-`TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`), these let the same simple-root sum be compared
+`TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`), this lets the same simple-root sum be compared
 across a ring map and a level.
 
 ## References
 
-* The dilation follows `New.Filling.simpleRootSum_adelicToInf` and the conjugated congruence
-  follows `New.Filling.unipotentChar_eq_of_mem_principalLevel` in grh-lean
+* The dilation follows `New.Filling.simpleRootSum_adelicToInf` in grh-lean
   (https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC), in the file
   `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean`.
@@ -57,35 +52,5 @@ theorem sum_inv_levelDilation_mul_mul_apply_besselFrame (u : unitaryGroupOf (spl
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [inv_levelDilation_mul_mul_apply, splitLevel_besselFrame, splitLevel_besselFrame]
   simp
-
-/-- For an element of the principal congruence subgroup of level `g` over `𝒪`, dividing its
-simple-root sum by `g` gives an element of `𝒪`. -/
-theorem inv_mul_besselSimpleRootSum_mem_of_mem_besselCongruenceSubgroup
-    {𝒪 : Subring R} {g : Rˣ} {u : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselCongruenceSubgroup ϱ T 𝒪 g) : (↑g⁻¹ : R) * besselSimpleRootSum u ∈ 𝒪 := by
-  have h := (mem_subringCongruenceSubgroup.mp (mem_besselCongruenceSubgroup.mp hu)).2.2
-  rw [besselSimpleRootSum_def, Finset.mul_sum]
-  refine sum_mem fun a _ ↦ ?_
-  have hne := besselFrame_injective (ϱ := ϱ) (κ := κ) |>.ne (Fin.castSucc_lt_succ (i := a)).ne
-  have hentry := (Set.mem_matrix.mp h) (besselFrame a.castSucc) (besselFrame a.succ)
-  simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply, one_apply_ne hne, sub_zero,
-    SetLike.mem_coe, Subsemiring.mem_toAddSubmonoid, Subring.mem_toSubsemiring] using hentry
-
-/-- The simple-root sum modulo the level is unchanged if two Bessel elements agree modulo the
-principal congruence subgroup after conjugation by a Bessel element. The conjugating element
-need not itself be integral. -/
-theorem inv_mul_sub_besselSimpleRootSum_mem_of_conj_congruent
-    {𝒪 : Subring R} {g : Rˣ} {u k h : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselS ϱ T) (hk : k ∈ besselS ϱ T) (hh : h ∈ besselS ϱ T)
-    (hcong : k⁻¹ * (h⁻¹ * u * h) ∈ besselCongruenceSubgroup ϱ T 𝒪 g) :
-    (↑g⁻¹ : R) * (besselSimpleRootSum u - besselSimpleRootSum k) ∈ 𝒪 := by
-  have hσ : besselSimpleRootSum (k⁻¹ * (h⁻¹ * u * h)) =
-      besselSimpleRootSum u - besselSimpleRootSum k := by
-    simp only [besselSimpleRootSum_mul (inv_mem hk) (mul_mem (mul_mem (inv_mem hh) hu) hh),
-      besselSimpleRootSum_mul (mul_mem (inv_mem hh) hu) hh,
-      besselSimpleRootSum_mul (inv_mem hh) hu, besselSimpleRootSum_inv hk,
-      besselSimpleRootSum_inv hh]
-    abel
-  simpa only [hσ] using inv_mul_besselSimpleRootSum_mem_of_mem_besselCongruenceSubgroup hcong
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.BesselFunction
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.RootSum
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.AddChar
@@ -51,7 +52,7 @@ noncomputable def levelScale {E : Type*} [Field E] (φ : E →+* ℂ) (x : Eˣ) 
 @[simp]
 theorem coe_levelScale {E : Type*} [Field E] (φ : E →+* ℂ) (x : Eˣ) :
     (levelScale φ x : ℂ) = φ x / (2 * Real.pi * I) := by
-  rw [levelScale, Units.val_div_eq_div_val, Units.coe_map, Units.val_mk0, MonoidHom.coe_ofClass]
+  simp [levelScale]
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ} {κ : Type*} [Fintype κ]
   [DecidableEq κ]
@@ -110,7 +111,7 @@ theorem prod_besselAddChar_eq_finiteAdeleAddChar_of_conj_congruent
       div_eq_mul_inv, mul_inv, inv_inv]
     ring
   simp only [sum_inv_levelDilation_mul_mul_apply_besselFrame, hphase, besselAddChar_apply]
-  rw [Φ.prod_exp_sub_conj_eq_finiteAdeleAddChar, map_mul, ← hσ, hscale, mul_assoc, hfin,
-    ← mul_assoc]
+  rw [Φ.prod_exp_sub_conj_eq_finiteAdeleAddChar, map_mul, ← hσ, hscale]
+  simpa only [mul_assoc] using congrArg ((↑) : Circle → ℂ) hfin
 
 end TauCeti
