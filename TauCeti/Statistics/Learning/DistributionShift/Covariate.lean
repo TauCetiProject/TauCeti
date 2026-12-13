@@ -40,6 +40,8 @@ mean squared error at most `B / n`, and by Bernstein's inequality deviates from 
   `TauCeti.hDeltaHDivergence_of_subsingleton`: basic properties.
 * `TauCeti.two_mul_abs_measureReal_sub_le_hDeltaHDivergence`: each pair of classifiers in `H`
   contributes at most the divergence.
+* `TauCeti.hDeltaHDivergence_le_of_forall`: a common bound on the contributions of all pairs
+  bounds the divergence.
 * `TauCeti.classificationError_target_le`: the domain-adaptation bound.
 * `TauCeti.importanceWeighted_risk_spec`: unbiasedness, mean squared error and the Bernstein
   deviation bound of importance-weighted validation.
@@ -124,14 +126,23 @@ theorem two_mul_abs_measureReal_sub_le_hDeltaHDivergence {H : Set (X → Bool)}
   mul_le_mul_of_nonneg_left
     (le_ciSup (bddAbove_abs_measureReal_sub H PS PT) (⟨h, hh⟩, ⟨h', hh'⟩)) zero_le_two
 
+/-- If twice the difference of the masses of every disagreement region `{h ≠ h'}`, `h, h' ∈ H`,
+under the two laws is at most `c ≥ 0`, then the `HΔH`-divergence is at most `c`. -/
+theorem hDeltaHDivergence_le_of_forall {H : Set (X → Bool)} {PS PT : Measure (X × Bool)} {c : ℝ}
+    (hc : 0 ≤ c) (hle : ∀ h ∈ H, ∀ h' ∈ H,
+      2 * |PS.real {z | h z.1 ≠ h' z.1} - PT.real {z | h z.1 ≠ h' z.1}| ≤ c) :
+    hDeltaHDivergence H PS PT ≤ c := by
+  rw [hDeltaHDivergence_def, Real.mul_iSup_of_nonneg zero_le_two]
+  exact Real.iSup_le (fun p ↦ hle _ p.1.property _ p.2.property) hc
+
 /-- For probability measures (or zero measures) the `HΔH`-divergence is at most `2`. -/
 theorem hDeltaHDivergence_le_two (H : Set (X → Bool)) (PS PT : Measure (X × Bool))
     [IsZeroOrProbabilityMeasure PS] [IsZeroOrProbabilityMeasure PT] :
     hDeltaHDivergence H PS PT ≤ 2 := by
-  rw [hDeltaHDivergence_def]
-  refine mul_le_of_le_one_right zero_le_two (Real.iSup_le (fun p ↦ ?_) zero_le_one)
+  refine hDeltaHDivergence_le_of_forall zero_le_two fun h _ h' _ ↦ ?_
+  refine mul_le_of_le_one_right zero_le_two ?_
   -- both masses of the disagreement region lie in `[0, 1]`
-  set s := {z : X × Bool | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1}
+  set s := {z : X × Bool | h z.1 ≠ h' z.1}
   refine abs_sub_le_iff.2 ⟨?_, ?_⟩
   · linarith [measureReal_le_one (μ := PS) (s := s), measureReal_nonneg (μ := PT) (s := s)]
   · linarith [measureReal_le_one (μ := PT) (s := s), measureReal_nonneg (μ := PS) (s := s)]
@@ -202,9 +213,8 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y] (PS : Measu
   have hR1 : ∫ u, g u ∂PS ≤ 1 := hw1 ▸ integral_mono_ae hgint hwint hgw
   have hunb : ∫ z, empiricalMean g z ∂Q = ∫ u, g u ∂PS := integral_empiricalMean PS hgint
   refine ⟨hunb, ?_, ?_⟩
-  · -- The mean squared error is `Var(g) / n ≤ (B - E[g]) E[g] / n ≤ B E[g] / n ≤ B / n`.
-    have hL2 : MemLp g 2 PS := MemLp.of_bound hgm B (by
-      filter_upwards [hgIcc] with u hu; rw [Real.norm_eq_abs, abs_of_nonneg hu.1]; exact hu.2)
+  · -- The mean squared error is `Var(g) / n ≤ B E[g] / n ≤ B / n`.
+    have hL2 : MemLp g 2 PS := memLp_of_bounded hgIcc hgm 2
     have hvar := variance_finiteMean_pi (ι := Fin n) hL2
     have hfun : (fun z : Fin n → X × Y ↦ finiteMean ℝ fun i ↦ g (z i)) =
         fun z ↦ empiricalMean g z :=
@@ -213,13 +223,8 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y] (PS : Measu
       (integrable_empiricalMean PS hgint).aemeasurable, hunb] at hvar
     rw [hvar, inv_mul_eq_div]
     gcongr
-    have hR0 : 0 ≤ ∫ u, g u ∂PS := integral_nonneg_of_ae hg0
-    calc variance g PS ≤ (B - ∫ u, g u ∂PS) * (∫ u, g u ∂PS - 0) :=
-          variance_le_sub_mul_sub hgIcc hgm.aemeasurable
-      _ ≤ B * ∫ u, g u ∂PS := by
-          rw [sub_zero]
-          exact mul_le_mul_of_nonneg_right (sub_le_self _ hR0) hR0
-      _ ≤ B := mul_le_of_le_one_right (by linarith) hR1
+    exact (variance_le_mul_integral_of_ae_mem_Icc hgIcc hgm.aemeasurable).trans
+      (mul_le_of_le_one_right (by linarith) hR1)
   · intro δ hδ
     simpa only [mul_one] using measureReal_lt_abs_empiricalMean_sub_le PS hgm hgIcc hR1 hδ
 

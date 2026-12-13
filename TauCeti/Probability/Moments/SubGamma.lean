@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Moments.Bernstein.Basic
+import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -35,12 +36,17 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `TauCeti.HasSubgammaMGF.measureReal_ge_le`: `P(X ≥ ε) ≤ exp (-ε² / (2 (v + c ε)))` for `ε ≥ 0`;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: a finite sum of independent sub-gamma variables is
   sub-gamma, with the sum of the variance factors and any common bound of the scale parameters;
+* `TauCeti.HasSubgammaMGF.sum_pi`: the sum over `n` independent draws `Measure.pi fun _ ↦ μ` of
+  a sub-gamma variable is sub-gamma, with `n` times the variance factor and the same scale;
 * `TauCeti.HasSubgammaMGF.integral_sup'_le`: the expected maximum of `N ≥ 1` sub-gamma variables
   with common parameters under a zero or probability measure, without any independence, is at
   most `√(2 v log N) + c log N`;
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
   integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
+* `TauCeti.hasSubgammaMGF_sub_integral_div`: for `0 ≤ g ≤ b` with `∫ g dμ ≤ m` and `s > 0`, the
+  centred variables `± (g - ∫ g dμ) / s` are sub-gamma with variance factor `b m / s²` and scale
+  `b / (3 s)`;
 * `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and
   its negative are sub-gamma with scale parameter `0`;
 * `TauCeti.hasSubgammaMGF_zero_measure` and `TauCeti.hasSubgammaMGF_zero_iff`: `@[simp]` normal
@@ -284,6 +290,23 @@ theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepF
   rw [Finset.sum_coe_sort] at this
   exact this.congr (ae_of_all _ fun ω ↦ Finset.sum_coe_sort s fun i ↦ X i ω)
 
+/-- For `n` independent draws `z` from a probability law `μ`, the sum `∑ᵢ X (z i)` of a variable
+`X` that is sub-gamma under `μ` with variance factor `v` and scale `c` is sub-gamma under
+`Measure.pi fun _ ↦ μ` with variance factor `n v` and scale `c`. -/
+theorem sum_pi [IsProbabilityMeasure μ] (h : HasSubgammaMGF X v c μ) (n : ℕ) :
+    HasSubgammaMGF (fun z : Fin n → Ω ↦ ∑ i, X (z i)) (n * v) c (Measure.pi fun _ ↦ μ) := by
+  have hi (i : Fin n) :
+      HasSubgammaMGF (fun z : Fin n → Ω ↦ X (z i)) v c (Measure.pi fun _ ↦ μ) :=
+    ⟨fun t ht hct ↦ integrable_comp_eval (μ := fun _ : Fin n ↦ μ) (i := i)
+      (f := fun y ↦ exp (t * X y)) (h.integrable_exp_mul ht hct),
+      fun t ht hct ↦ by
+        rw [mgf]
+        exact (integral_comp_eval (μ := fun _ : Fin n ↦ μ) (i := i) (f := fun y ↦ exp (t * X y))
+          (h.integrable_exp_mul ht hct).aestronglyMeasurable).trans_le (h.mgf_le ht hct)⟩
+  simpa using sum_of_iIndepFun
+    (iIndepFun_pi (μ := fun _ : Fin n ↦ μ) (X := fun _ ↦ X) fun _ ↦ h.aemeasurable)
+    (s := Finset.univ) (fun i _ ↦ hi i) (fun _ _ ↦ le_rfl)
+
 /-- The expected maximum of sub-gamma variables, at a fixed admissible `l`:
 `E maxᵢ Zᵢ ≤ (log #s + v l² / (2 (1 - c l))) / l`. -/
 private lemma integral_sup'_le_div [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
@@ -406,6 +429,53 @@ theorem _root_.MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le [IsProbabilityMeasure
   push_cast
   rw [show (b : ℝ) / 3 * t = t * b / 3 by ring]
   gcongr
+
+variable (μ) in
+/-- **Bernstein's condition for a bounded function.** If `0 ≤ g ≤ b` almost everywhere and
+`∫ g dμ ≤ m` for a probability law `μ`, then for every `s > 0` the centred variables
+`(g - ∫ g dμ) / s` and `(∫ g dμ - g) / s` are sub-gamma with variance factor `b m / s²` and scale
+`b / (3 s)`. -/
+theorem hasSubgammaMGF_sub_integral_div [IsProbabilityMeasure μ] {g : Ω → ℝ} {b : ℝ}
+    (hgm : AEStronglyMeasurable g μ) (hg : ∀ᵐ u ∂μ, g u ∈ Set.Icc 0 b) {m : ℝ}
+    (hm : ∫ u, g u ∂μ ≤ m) {s : ℝ} (hs : 0 < s) :
+    HasSubgammaMGF (fun u ↦ (g u - ∫ u, g u ∂μ) / s) (b * m / s ^ 2).toNNReal
+        ((b / s).toNNReal / 3) μ ∧
+      HasSubgammaMGF (fun u ↦ (∫ u, g u ∂μ - g u) / s) (b * m / s ^ 2).toNNReal
+        ((b / s).toNNReal / 3) μ := by
+  set μg := ∫ u, g u ∂μ
+  have hb : 0 ≤ b := by obtain ⟨u, hu⟩ := hg.exists; exact hu.1.trans hu.2
+  have hμ0 : 0 ≤ μg := integral_nonneg_of_ae (hg.mono fun _ hu ↦ hu.1)
+  have hL2 : MemLp g 2 μ := memLp_of_bounded hg hgm 2
+  have hgint : Integrable g μ := hL2.integrable one_le_two
+  have hμb : μg ≤ b := (integral_mono_ae hgint (integrable_const b) (hg.mono fun _ hu ↦ hu.2)).trans
+    (by simp)
+  have hbs : ((b / s).toNNReal : ℝ) = b / s := Real.coe_toNNReal _ (div_nonneg hb hs.le)
+  -- The second moment: `∫ (g - ∫ g)² = Var g ≤ b ∫ g ≤ b m`.
+  have hvar : ∫ u, ((g u - μg) / s) ^ 2 ∂μ ≤ (b * m / s ^ 2).toNNReal := by
+    have h : ∫ u, (g u - μg) ^ 2 ∂μ ≤ b * m := by
+      rw [← variance_eq_integral hgm.aemeasurable]
+      exact (variance_le_mul_integral_of_ae_mem_Icc hg hgm.aemeasurable).trans
+        (mul_le_mul_of_nonneg_left hm hb)
+    simp only [div_pow, integral_div]
+    exact (div_le_div_of_nonneg_right h (sq_nonneg s)).trans (Real.le_coe_toNNReal _)
+  have hX : MemLp (fun u ↦ (g u - μg) / s) 2 μ := by
+    simpa only [div_eq_mul_inv, Pi.sub_apply] using (hL2.sub (memLp_const μg)).mul_const s⁻¹
+  have hX' : MemLp (fun u ↦ (μg - g u) / s) 2 μ := by
+    simpa only [div_eq_mul_inv, Pi.sub_apply] using ((memLp_const μg).sub hL2).mul_const s⁻¹
+  constructor
+  · refine hX.hasSubgammaMGF_of_ae_le ?_
+      (hg.mono fun u hu ↦ ?_) hvar
+    · rw [integral_div, integral_sub hgint (integrable_const _)]
+      simp [μg]
+    · rw [hbs]
+      exact div_le_div_of_nonneg_right (by linarith [hu.2]) hs.le
+  · refine hX'.hasSubgammaMGF_of_ae_le ?_
+      (hg.mono fun u hu ↦ ?_) ?_
+    · rw [integral_div, integral_sub (integrable_const _) hgint]
+      simp [μg]
+    · rw [hbs]
+      exact div_le_div_of_nonneg_right (by linarith [hu.1]) hs.le
+    · simpa only [← neg_sub (g _) μg, neg_div, neg_sq] using hvar
 
 /-- Any real random variable is sub-gamma on the right under the zero measure. -/
 @[simp]
