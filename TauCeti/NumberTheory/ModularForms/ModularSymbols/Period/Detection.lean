@@ -93,18 +93,15 @@ private theorem exists_sum_slash_eq {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] 
 private theorem slashInvariantForm_neg_one_div (T : SlashInvariantForm 𝒮ℒ 2) {z : ℂ}
     (hz : 0 < z.im) : T (ofComplex (-1 / z)) = z ^ 2 * T (ofComplex z) := by
   set τ : ℍ := ⟨z, hz⟩
+  have hτ : (τ : ℂ) = z := UpperHalfPlane.coe_mk z hz
   have hz0 : z ≠ 0 := fun h0 ↦ by simp [h0] at hz
   have h1 := congrFun (SlashInvariantFormClass.slash_action_eq T (mapGL ℝ ModularGroup.S)
     ⟨ModularGroup.S, rfl⟩) τ
   rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash,
     ModularForm.SL_slash_apply, ModularGroup.denom_S] at h1
   have hSτ : -1 / z = ((ModularGroup.S • τ : ℍ) : ℂ) := by
-    rw [modular_S_smul]
-    change -1 / z = (-z)⁻¹
-    rw [inv_neg, neg_div, one_div]
-  rw [hSτ, ofComplex_apply, ofComplex_apply_of_im_pos hz, ← h1]
-  change T (ModularGroup.S • τ) = z ^ 2 * (T (ModularGroup.S • τ) * z ^ (-2 : ℤ))
-  rw [_root_.zpow_neg, zpow_two]
+    rw [modular_S_smul, UpperHalfPlane.coe_mk, hτ, inv_neg, neg_div, one_div]
+  rw [hSτ, ofComplex_apply, ofComplex_apply_of_im_pos hz, ← h1, hτ, _root_.zpow_neg, zpow_two]
   field_simp
 
 end Trace
@@ -148,7 +145,7 @@ private theorem conjWirtingerDeriv_sum_mixedEichlerIntegrand_slash (hk : k = w +
   rw [conjWirtingerDeriv_fun_sum
       (g := fun i z ↦ (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] δ i) (ofComplex z))
       fun i _ ↦ hd i,
-    show ∀ L : ι → ℂ →L⋆[ℂ] ℂ, (∑ i, L i) 1 = ∑ i, L i 1 from fun L ↦ by simp,
+    sum_apply,
     Finset.sum_congr rfl fun i _ ↦ conjWirtingerDeriv_mixedEichlerIntegrand_slash hk f g a b _ hz]
   have hc : conj z - z = (-2 * I) * (z.im : ℂ) := by
     rw [← neg_sub, Complex.sub_conj]
@@ -171,7 +168,7 @@ private theorem eq_zero_of_slash_eqOn_zero [ModularFormClass F 𝒢 k] (f : F) (
     (convex_halfSpace_im_gt 0).isPreconnected (hWU hz₀)
     (Filter.eventually_of_mem (hWo.mem_nhds hz₀) h)
   have hslash0 : ⇑f ∣[k] σ = 0 := funext fun τ ↦ by
-    simpa [ofComplex_apply] using hzero (show (τ : ℂ) ∈ {z : ℂ | 0 < z.im} from τ.im_pos)
+    simpa [ofComplex_apply] using hzero τ.im_pos
   have := congrArg (· ∣[k] σ⁻¹) hslash0
   rwa [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one,
     SlashAction.zero_slash] at this
@@ -240,8 +237,8 @@ theorem _root_.CuspForm.mixedEichlerIntegrand_slash_of_mem (hk : k = w + 2)
       eichlerFunctional ℂ w h τ (binaryFormRep ℂ w (op (γ : Matrix (Fin 2) (Fin 2) ℤ)) P) =
         eichlerFunctional ℂ w h (γ • τ) P +
           periodMap ℂ Γ hk h (symbol Γ (mapGL ℚ γ • ∞) ∞ P) := by
-    change _ = eichlerFunctional ℂ w h (mapGL ℝ γ • τ) P + _
-    rw [CuspForm.eichlerFunctional_mapGL_smul_of_mem hk h hγ τ P]
+    rw [ModularGroup.sl_moeb, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+      CuspForm.eichlerFunctional_mapGL_smul_of_mem hk h hγ τ P]
     ring
   funext τ
   rw [mixedEichlerIntegrand_slash_apply hk f g a b γ f g hf _ _ (hK f) (hK g) τ,
@@ -278,8 +275,7 @@ theorem _root_.CuspForm.eq_zero_of_periodMap_add_conj_eq (hk : k = w + 2)
   have hconj (P : homogeneousSubmodule (Fin 2) ℂ w) :
       mapHomogeneousSubmodule (starRingEnd ℂ) w (mapHomogeneousSubmodule (starRingEnd ℂ) w P) =
         P := by
-    rw [mapHomogeneousSubmodule_mapHomogeneousSubmodule,
-      show (starRingEnd ℂ).comp (starRingEnd ℂ) = RingHom.id ℂ from RingHom.ext conj_conj,
+    rw [mapHomogeneousSubmodule_mapHomogeneousSubmodule, RingHomInvPair.comp_eq₂,
       mapHomogeneousSubmodule_id_apply]
   refine ⟨f.eq_zero_of_mixedEichlerIntegrand_slash_eq hk g c 0 fun γ hγ ↦
       f.mixedEichlerIntegrand_slash_of_mem hk g c 0 hγ fun R ↦ ?_,

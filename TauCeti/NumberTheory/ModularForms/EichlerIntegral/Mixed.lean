@@ -20,8 +20,10 @@ binary forms `V_w` of degree `w`. Write `Q_u = (X - uY)ʷ`. The **mixed Eichler 
 
 `G(τ) = f(τ) · (conj (E_f(τ)(Q_(conj τ)) - a(Q_(conj τ))) + E_g(τ)(Q_τ) - b(Q_τ))`
 
-(`TauCeti.mixedEichlerIntegrand f g a b`). Its holomorphic part `f · (E_g - b)` and the conjugate
-of `E_f - a`, which is antiholomorphic, make it a one-form `G(τ) dτ` with
+(`TauCeti.mixedEichlerIntegrand f g a b`). The term `E_g(τ)(Q_τ) - b(Q_τ)` is holomorphic, and on
+the monomial basis `conj (E_f(τ)(Q_(conj τ)) - a(Q_(conj τ)))` is a sum of polynomials in `τ` times
+the conjugates of the holomorphic functions `E_f(τ)(M) - a(M)`, `M` a monomial. Only these
+conjugates contribute to the `\bar∂` of the one-form `G(τ) dτ`:
 
 `\bar∂G = -f · conj f · (conj τ - τ)ʷ = -(-2i)ʷ |f(τ)|² (Im τ)ʷ`
 
@@ -32,9 +34,10 @@ functional (`TauCeti.mixedEichlerIntegrand_slash`); in particular it is again re
 is the Petersson density of `f ∣[k] σ`, and it tends to `0` at `i∞` on vertical strips, since
 `f ∣[k] σ` decays exponentially while the Eichler functionals grow polynomially.
 
-For `σ = γ` in the level, `G ∣[2] γ = G` exactly when the period cocycle of `f` plus the conjugate
-of that of `g` is the coboundary of `(a, b)`: this is how Petersson detection of period cocycles
-reads the cocycle condition.
+For `σ = γ` in the level, `G ∣[2] γ = G` when the conjugate of the period of `f` at `γ`, with
+conjugate coefficients on the binary forms, plus the period of `g` at `γ` is the coboundary of
+`(a, b)` at `γ`: this is how Petersson detection of period cocycles reads the cocycle
+condition.
 
 ## Main definitions
 
@@ -84,27 +87,6 @@ private theorem sum_choose_mul_neg_pow_mul_pow (u z : ℂ) :
   rw [sub_eq_add_neg, add_pow, ← Fin.sum_univ_eq_sum_range]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
-/-- `(X - uY)ʷ ∣ σ⁻¹ = (cu + d)ʷ (X - (σ • u) Y)ʷ`. -/
-private theorem binaryFormRep_inv_linearFormPow (σ : SL(2, ℤ)) {u : ℂ}
-    (hu : (σ 1 0 : ℂ) * u + σ 1 1 ≠ 0) :
-    binaryFormRep ℂ w (op ((σ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ))
-        (linearFormPow ℂ w (-u) (-1)) =
-      ((σ 1 0 : ℂ) * u + σ 1 1) ^ w •
-        linearFormPow ℂ w (-(((σ 0 0 : ℂ) * u + σ 0 1) / ((σ 1 0 : ℂ) * u + σ 1 1))) (-1) := by
-  rw [Matrix.SpecialLinearGroup.coe_inv, ← linearFormPow_mul_mul]
-  have h := binaryFormRep_adjugate_linearFormPow (R := ℂ) (w := w)
-    (σ : Matrix (Fin 2) (Fin 2) ℤ) ![-u, -1]
-  have e0 : ((σ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.cast : ℤ → ℂ) *ᵥ ![-u, -1]) 0 =
-      -((σ 0 0 : ℂ) * u + σ 0 1) := by
-    simp [mulVec, dotProduct, Fin.sum_univ_two]
-    ring
-  have e1 : ((σ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.cast : ℤ → ℂ) *ᵥ ![-u, -1]) 1 =
-      -((σ 1 0 : ℂ) * u + σ 1 1) := by
-    simp [mulVec, dotProduct, Fin.sum_univ_two]
-    ring
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
-  rw [h, e0, e1, mul_neg, mul_div_cancel₀ _ hu, mul_neg, mul_one]
-
 /-- The algebraic core of the transformation law: if `A' (P ∣ σ) = A P + K P` for every `P`, the
 value of `A - a` at `Q_{σ • u}` is that of `A' - (K + a) ∘ (· ∣ σ⁻¹)` at `Q_u`, divided by
 `(cu + d)ʷ`. -/
@@ -123,8 +105,8 @@ private theorem apply_linearFormPow_sub_eq (σ : SL(2, ℤ))
     (linearFormPow ℂ w (-u) (-1)) with hR
   have hA' : A' (linearFormPow ℂ w (-u) (-1)) = A R + K R := by
     rw [hR, ← binaryFormSLRep_apply, ← hrel, binaryFormRep_binaryFormSLRep]
-  rw [hA', hR, binaryFormRep_inv_linearFormPow σ hu, map_smul, map_smul, smul_eq_mul,
-    smul_eq_mul]
+  rw [hA', hR, Matrix.SpecialLinearGroup.coe_inv, binaryFormRep_adjugate_linearFormPow_neg_one _ hu,
+    map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   set P' := linearFormPow ℂ w (-(((σ 0 0 : ℂ) * u + σ 0 1) / ((σ 1 0 : ℂ) * u + σ 1 1))) (-1)
   have hj : (((σ 1 0 : ℂ) * u + σ 1 1) ^ w)⁻¹ * ((σ 1 0 : ℂ) * u + σ 1 1) ^ w = 1 :=
     inv_mul_cancel₀ (pow_ne_zero _ hu)
@@ -136,33 +118,6 @@ private theorem coe_specialLinearGroup_smul (σ : SL(2, ℤ)) (τ : ℍ) :
   simp
 
 end Algebra
-
-section Calculus
-
-/-- The `\bar∂` of `h · (conj u + v)` for holomorphic `h`, `u`, `v` is `h · conj u'`. -/
-private theorem conjWirtingerDeriv_mul_conj_add {h u v : ℂ → ℂ} {z : ℂ}
-    (hh : DifferentiableAt ℂ h z) (hu : DifferentiableAt ℂ u z) (hv : DifferentiableAt ℂ v z) :
-    conjWirtingerDeriv (fun z ↦ h z * (conj (u z) + v z)) z 1 = h z * conj (deriv u z) := by
-  have hu' : DifferentiableAt ℝ (fun z ↦ conj (u z)) z := (hu.restrictScalars ℝ).star
-  have hw : DifferentiableAt ℝ (fun z ↦ conj (u z) + v z) z := hu'.add (hv.restrictScalars ℝ)
-  have h1 := conjWirtingerDeriv_smul_apply (c := h) (g := fun z ↦ conj (u z) + v z)
-    (hh.restrictScalars ℝ) hw (1 : ℂ)
-  simp only [smul_eq_mul] at h1
-  rw [h1, hh.conjWirtingerDeriv_eq_zero,
-    show (fun z ↦ conj (u z) + v z) = (fun z ↦ conj (u z)) + v from rfl,
-    conjWirtingerDeriv_add hu' (hv.restrictScalars ℝ), hv.conjWirtingerDeriv_eq_zero, add_zero,
-    conjWirtingerDeriv_conj_comp_apply, hu.wirtingerDeriv_eq_fderiv, fderiv_apply_one_eq_deriv]
-  simp
-
-private theorem contDiffOn_mul_conj_add {h u v : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hh : DifferentiableOn ℂ h U) (hu : DifferentiableOn ℂ u U) (hv : DifferentiableOn ℂ v U) :
-    ContDiffOn ℝ 1 (fun z ↦ h z * (conj (u z) + v z)) U := by
-  have hh' := (hh.contDiffOn hU (n := 1)).restrict_scalars ℝ
-  have hu' := (hu.contDiffOn hU (n := 1)).restrict_scalars ℝ
-  have hv' := (hv.contDiffOn hU (n := 1)).restrict_scalars ℝ
-  exact hh'.mul ((conjCLE.contDiff.comp_contDiffOn hu').add hv')
-
-end Calculus
 
 variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} {F : Type*} [FunLike F ℍ ℂ] {k : ℤ}
   [CuspFormClass F 𝒢 k] [𝒢.IsArithmetic]
@@ -247,7 +202,7 @@ theorem conjWirtingerDeriv_mixedEichlerIntegrand (f g : F)
       ((hdv j).restrictScalars ℝ))
   rw [heq.conjWirtingerDeriv_eq, conjWirtingerDeriv_fun_sum
       (g := fun j z ↦ h j z * (conj (u j z) + v j z)) hdj,
-    show ∀ L : Fin (w + 1) → ℂ →L⋆[ℂ] ℂ, (∑ j, L j) 1 = ∑ j, L j 1 from fun L ↦ by simp,
+    sum_apply,
     Finset.sum_congr rfl fun j _ ↦ conjWirtingerDeriv_mul_conj_add (hdh j)
       (hdu j).differentiableAt (hdv j)]
   simp only [h, (hdu _).deriv, map_neg, map_mul, map_pow]
@@ -266,11 +221,15 @@ theorem contDiffOn_mixedEichlerIntegrand (f g : F)
       {z : ℂ | 0 < z.im} := fun z hz ↦
     ((hasDerivAt_eichlerFunctional_binaryFormMonomialBasis h hz j).differentiableAt.sub_const
       c).differentiableWithinAt
-  refine (ContDiffOn.sum (s := Finset.univ) fun (j : Fin (w + 1)) _ ↦ contDiffOn_mul_conj_add hU
-    (hf.mul (b := fun z : ℂ ↦ (w.choose j : ℂ) * (-z) ^ (w - j)) (by fun_prop))
-    (hE f j (a (binaryFormMonomialBasis ℂ w j)))
-    (hE g j (b (binaryFormMonomialBasis ℂ w j)))).congr fun z hz ↦ ?_
-  simp only [mixedEichlerIntegrand_eq_sum, Pi.mul_apply, ofComplex_apply_of_im_pos hz]
+  have hC {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h {z : ℂ | 0 < z.im}) :
+      ContDiffOn ℝ 1 h {z : ℂ | 0 < z.im} :=
+    (hh.contDiffOn hU (n := 1)).restrict_scalars ℝ
+  refine (ContDiffOn.sum (s := Finset.univ) fun (j : Fin (w + 1)) _ ↦
+    (hC (hf.mul (b := fun z : ℂ ↦ (w.choose j : ℂ) * (-z) ^ (w - j)) (by fun_prop))).mul
+      ((conjCLE.contDiff.comp_contDiffOn (hC (hE f j (a (binaryFormMonomialBasis ℂ w j))))).add
+        (hC (hE g j (b (binaryFormMonomialBasis ℂ w j)))))).congr fun z hz ↦ ?_
+  simp only [mixedEichlerIntegrand_eq_sum, Pi.mul_apply, Function.comp_apply, conjCLE_apply,
+    ofComplex_apply_of_im_pos hz]
 
 /-- The mixed integrand tends to `0` at `i∞` on vertical strips: `f` decays exponentially, and
 the Eichler functionals grow at most like `(Im τ)ʷ`. -/
@@ -353,9 +312,9 @@ theorem mixedEichlerIntegrand_slash_apply (hk : k = w + 2) (f g : F)
     rw [ModularForm.SL_slash_apply, ModularGroup.denom_apply, ← hj] at h
     rw [h, mul_assoc, ← zpow_add₀ hj0, neg_add_cancel, zpow_zero, mul_one]
   have hjk : j ^ k = j ^ w * j ^ 2 := by
-    rw [hk, show ((w : ℤ) + 2) = ((w + 2 : ℕ) : ℤ) by push_cast; ring, zpow_natCast, pow_add]
+    rw [hk, zpow_add₀ hj0, zpow_natCast, zpow_ofNat]
   have hj2 : j ^ (-2 : ℤ) = (j ^ 2)⁻¹ := by
-    rw [_root_.zpow_neg, show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, zpow_natCast]
+    rw [_root_.zpow_neg, zpow_ofNat]
   rw [ModularForm.SL_slash_apply, mixedEichlerIntegrand, hconj, coe_specialLinearGroup_smul,
     apply_linearFormPow_sub_eq σ _ _ a Kf (hKf τ) hjbar0,
     apply_linearFormPow_sub_eq σ _ _ b Kg (hKg τ) (by rwa [← hj]), hf, ModularGroup.denom_apply,
@@ -396,8 +355,7 @@ theorem mixedEichlerIntegrand_slash (hk : k = w + 2) (f g : F)
     have h1 := hK UpperHalfPlane.I (binaryFormSLRep ℂ w σ R)
     rw [binaryFormRep_binaryFormSLRep, binaryFormSLRep_apply] at h1
     simp only [LinearMap.sub_apply, LinearMap.comp_apply]
-    change _ = _ - (eichlerFunctional ℂ w h (mapGL ℝ σ • UpperHalfPlane.I) _ - _)
-    rw [h1]
+    rw [ModularGroup.sl_moeb, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, h1]
     ring
   rw [key f f' a hKf, key g g' b hKg]
 

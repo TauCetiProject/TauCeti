@@ -36,7 +36,7 @@ truncated fundamental domain `ModularGroup.truncatedFundamentalDomain H` gives
 for every height `H > 1`. The two verticals of the contour cancel by periodicity
 (`TauCeti.ModularForm.intervalIntegral_fdBoundarySegment4_eq_neg_segment1`), and the two halves of
 the arc by the `S`-invariance (`TauCeti.ModularForm.intervalIntegral_fdBoundary_arc_eq_zero`), so
-only the top edge is left, traversed from right to left; the contour winds `-1` around the
+only the top edge is left, traversed from left to right; the contour winds `-1` around the
 interior of the domain.
 
 If moreover `G` tends to `0` at `i∞`, uniformly for `|Re z| ≤ 1/2`, the integral of `\bar∂G` over
@@ -177,7 +177,7 @@ private theorem ae_windingWeight_fdBoundary_eq {H : ℝ} (hH : 1 < H) (φ : ℂ 
   obtain ⟨⟨⟨hn1, hre1⟩, hre2⟩, hiH⟩ := hzN
   rw [ModularGroup.coe_truncatedFundamentalDomain]
   by_cases hzD : z ∈ {z : ℂ | 0 ≤ z.im ∧ z.im ≤ H ∧ |z.re| ≤ 1 / 2 ∧ 1 ≤ ‖z‖}
-  · obtain ⟨-, hiH', hre, hnorm⟩ := hzD
+  · have ⟨_, hiH', hre, hnorm⟩ := hzD
     have hre' : |z.re| < 1 / 2 := lt_of_le_of_ne hre fun h ↦ by
       rcases abs_eq (by norm_num : (0 : ℝ) ≤ 1 / 2) |>.mp h with h | h
       · exact hre1 h
@@ -185,8 +185,7 @@ private theorem ae_windingWeight_fdBoundary_eq {H : ℝ} (hH : 1 < H) (φ : ℂ 
     obtain ⟨hnot, hw⟩ := windingNumber_fdBoundary_of_lt hH hz (lt_of_le_of_ne hiH' hiH) hre'
       (lt_of_le_of_ne hnorm (Ne.symm hn1))
     rw [Cycle.windingWeight_eq_of_notMem _ (by rwa [Cycle.trace_of_raw]),
-      indicator_of_mem (show z ∈ {z : ℂ | 0 ≤ z.im ∧ z.im ≤ H ∧ |z.re| ≤ 1 / 2 ∧ 1 ≤ ‖z‖} from
-        ⟨hz.le, hiH', hre, hnorm⟩), Cycle.windingNumber_of_raw, hw]
+      indicator_of_mem hzD, Cycle.windingNumber_of_raw, hw]
     simp
   · rw [indicator_of_notMem hzD]
     by_cases hmem : z ∈ fdBoundary H '' uIcc 0 5
@@ -318,8 +317,7 @@ theorem eqOn_zero_of_conjWirtingerDeriv_eq_mul {G : ℂ → ℂ}
       (by fun_prop)).inter ((isOpen_lt (by fun_prop) (by fun_prop)).inter
         (isOpen_lt (by fun_prop) (by fun_prop))))
   have hWD : W ⊆ D (z.im + 1) := by
-    change W ⊆ UpperHalfPlane.coe '' ModularGroup.truncatedFundamentalDomain _
-    rw [ModularGroup.coe_truncatedFundamentalDomain]
+    simp only [D, ModularGroup.coe_truncatedFundamentalDomain]
     exact fun w hw ↦ ⟨hw.1.le, hw.2.1.le, hw.2.2.1.le, hw.2.2.2.le⟩
   exact Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hWD hae) hWo
     (hψ.mono fun w hw ↦ hw.1) continuousOn_const ⟨hz.1, lt_add_one _, hz.2⟩

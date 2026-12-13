@@ -78,7 +78,8 @@ the invariant pairing.
 * `TauCeti.trace_binaryFormRep_eq_dickson_eval`: the trace is the Dickson weight polynomial
   evaluated at the matrix trace and determinant.
 * `TauCeti.binaryFormRep_adjugate_linearFormPow`: `(xY - yX)ʷ ∣ adj M = (x'Y - y'X)ʷ` for
-  `(x', y') = M (x, y)`.
+  `(x', y') = M (x, y)`; over a field, `TauCeti.binaryFormRep_adjugate_linearFormPow_neg_one`
+  normalizes it: `(X - uY)ʷ ∣ adj M = (cu + d)ʷ (X - u'Y)ʷ` with `u' = (au + b) / (cu + d)`.
 * `TauCeti.eval_binaryFormDual`: `D φ` takes the value `φ ((xY - yX)ʷ)` at `(x, y)`.
 * `TauCeti.binaryFormRep_binaryFormDual`: `(D φ) ∣ M = D (φ ∘ (· ∣ adj M))`.
 * `TauCeti.binaryFormDual_injective`: `D` is injective when the binomial coefficients
@@ -398,6 +399,24 @@ theorem linearFormPow_mul_mul (t x y : R) :
   simp only [coe_linearFormPow, Submodule.coe_smul, smul_eq_C_mul, map_mul, map_pow]
   rw [← mul_pow]
   ring
+
+/-- Substituting the adjugate of `M = !![a, b; c, d]` into `(X - uY)ʷ` gives
+`(cu + d)ʷ (X - u'Y)ʷ` with `u' = (au + b) / (cu + d)`, the Möbius image of `u`, when
+`cu + d ≠ 0`. -/
+theorem binaryFormRep_adjugate_linearFormPow_neg_one {K : Type*} [Field K]
+    (M : Matrix (Fin 2) (Fin 2) ℤ) {u : K} (hu : (M 1 0 : K) * u + M 1 1 ≠ 0) :
+    binaryFormRep K w (op (adjugate M)) (linearFormPow K w (-u) (-1)) =
+      ((M 1 0 : K) * u + M 1 1) ^ w •
+        linearFormPow K w (-(((M 0 0 : K) * u + M 0 1) / ((M 1 0 : K) * u + M 1 1))) (-1) := by
+  have h := binaryFormRep_adjugate_linearFormPow (R := K) (w := w) M ![-u, -1]
+  have e0 : (M.map (Int.cast : ℤ → K) *ᵥ ![-u, -1]) 0 = -((M 0 0 : K) * u + M 0 1) := by
+    simp [mulVec, dotProduct, Fin.sum_univ_two]
+    ring
+  have e1 : (M.map (Int.cast : ℤ → K) *ᵥ ![-u, -1]) 1 = -((M 1 0 : K) * u + M 1 1) := by
+    simp [mulVec, dotProduct, Fin.sum_univ_two]
+    ring
+  simp only [cons_val_zero, cons_val_one] at h
+  rw [← linearFormPow_mul_mul, h, e0, e1, mul_neg, mul_div_cancel₀ _ hu, mul_neg, mul_one]
 
 /-- Changing coefficients sends `(xY - yX)ʷ` to `(f(x)Y - f(y)X)ʷ`. -/
 @[simp]
