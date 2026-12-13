@@ -7,7 +7,6 @@ module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.Isomorphism
 public import TauCeti.ModelTheory.Scott.Stabilization
-import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.ModelTheory.RelationalConfiguration.LanguageMap
 
 /-!
@@ -31,25 +30,6 @@ namespace TauCeti.RelationalConfiguration
 open FirstOrder FirstOrder.Language
 
 variable {L : Language} [L.IsRelational] {V : Type*}
-
-/-- A configuration fixed by every permutation has internal stabilization ordinal zero. -/
-theorem selfStabilizationOrdinal_eq_zero_of_forall_smul_eq
-    {c : RelationalConfiguration L V} (hc : ∀ σ : Equiv.Perm V, σ • c = c) :
-    @selfStabilizationOrdinal L _ V c.toStructure = 0 := by
-  let _ := c.toStructure
-  apply le_antisymm _ bot_le
-  rw [selfStabilizationOrdinal_le_iff, selfStabilizesCompletely_def]
-  intro n a b
-  refine ⟨fun h => ?_, fun h => h.mono le_self_add⟩
-  obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : V => ())
-    (BFEquiv.zero.mp h).eq_iff fun _ => rfl
-  let e : V ≃[L] V :=
-    { toEquiv := σ
-      map_fun' := fun f => isEmptyElim f
-      map_rel' := (mem_stabilizer_iff c σ).mp (MulAction.mem_stabilizer_iff.mpr (hc σ)) }
-  have he : e ∘ a = b := funext hσ
-  rw [← he]
-  exact e.bfEquiv _ a
 
 -- The first two arguments of the unique true atom distinguish its entries at level one.
 private theorem not_selfStabilizationOrdinal_le_zero_of_single_atom
@@ -102,8 +82,9 @@ theorem not_measurableSet_setOf_selfStabilizationOrdinal_le_zero [Nontrivial V]
   let c : RelationalConfiguration L V := mk fun _ => false
   let d : RelationalConfiguration L V := mk fun a => decide (a = atom R t)
   have hc : @selfStabilizationOrdinal L _ V c.toStructure = 0 :=
-    selfStabilizationOrdinal_eq_zero_of_forall_smul_eq fun σ =>
-      ext fun a => by simp [eval_perm_smul, c]
+    @selfStabilizationOrdinal_eq_zero_of_forall_perm L _ V c.toStructure fun σ =>
+      (mem_stabilizer_iff c σ).mp (MulAction.mem_stabilizer_iff.mpr
+        (ext fun a => by simp [eval_perm_smul, c]))
   have hd := not_selfStabilizationOrdinal_le_zero_of_single_atom R hxy f
     (by simp [f]) (by simp [f]) (c := d) (by simp [d, t])
   -- The two codes have exactly the same reduct to the proposed support.

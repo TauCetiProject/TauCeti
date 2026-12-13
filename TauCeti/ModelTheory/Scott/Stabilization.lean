@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.BackAndForth.Equivalence
 public import Mathlib.SetTheory.Cardinal.Regular
+import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.SetTheory.Cardinal.EventuallyConst
 
 /-!
@@ -241,6 +242,26 @@ theorem selfStabilizationOrdinal_lt_omega_one [Countable M] :
     selfStabilizationOrdinal (L := L) M < ω₁ := by
   obtain ⟨α, hα, hs⟩ := exists_complete_self_stabilization (L := L) M
   exact (selfStabilizationOrdinal_le M hs).trans_lt hα
+
+/-- A relational structure in which every permutation preserves all relations stabilizes
+internally at zero. -/
+theorem selfStabilizationOrdinal_eq_zero_of_forall_perm
+    (hperm : ∀ (σ : Equiv.Perm M) {l : ℕ} (R : L.Relations l) (v : Fin l → M),
+      Language.Structure.RelMap R (σ ∘ v) ↔ Language.Structure.RelMap R v) :
+    selfStabilizationOrdinal (L := L) M = 0 := by
+  apply le_antisymm _ bot_le
+  rw [selfStabilizationOrdinal_le_iff, selfStabilizesCompletely_def]
+  intro n a b
+  refine ⟨fun h => ?_, fun h => h.mono le_self_add⟩
+  obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : M => ())
+    (BFEquiv.zero.mp h).eq_iff fun _ => rfl
+  let e : M ≃[L] M :=
+    { toEquiv := σ
+      map_fun' := fun f => isEmptyElim f
+      map_rel' := hperm σ }
+  have he : e ∘ a = b := funext hσ
+  rw [← he]
+  exact e.bfEquiv _ a
 
 end TauCeti
 
