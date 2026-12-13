@@ -55,6 +55,20 @@ theorem scalarTransform_apply (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (
       v 0 ω • f 0 ω + ∑ j ∈ Finset.range n, v (j + 1) ω • (f (j + 1) ω - f j ω) :=
   (rfl)
 
+/-- Changing a path almost everywhere through the terminal time preserves its scalar
+transform almost everywhere. No condition on the multipliers is needed. -/
+theorem scalarTransform_congr_ae {m : MeasurableSpace Ω} {μ : Measure Ω}
+    (v : ℕ → Ω → 𝕜) {f g : ℕ → Ω → E} {n : ℕ}
+    (hfg : ∀ j ≤ n, f j =ᵐ[μ] g j) :
+    scalarTransform v f n =ᵐ[μ] scalarTransform v g n := by
+  filter_upwards [ae_all_iff.2 fun j : Fin (n + 1) ↦ hfg j (by omega)] with ω hω
+  simp only [scalarTransform_apply]
+  rw [hω ⟨0, by omega⟩]
+  congr 1
+  exact Finset.sum_congr rfl fun j hj ↦ by
+    rw [hω ⟨j + 1, by simpa using Finset.mem_range.mp hj⟩,
+      hω ⟨j, by have := Finset.mem_range.mp hj; omega⟩]
+
 @[simp]
 theorem scalarTransform_zero (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (ω : Ω) :
     scalarTransform v f 0 ω = v 0 ω • f 0 ω := by
@@ -85,7 +99,24 @@ theorem scalarTransform_comp_apply {Ω' : Type*} (v : ℕ → Ω → 𝕜) (f : 
     scalarTransform (fun j ↦ v j ∘ e) (fun j ↦ f j ∘ e) n x = scalarTransform v f n (e x) := by
   simp only [scalarTransform_apply, Function.comp_apply]
 
+/-- The scalar transform depends only on the coefficients through the terminal time. -/
+theorem scalarTransform_congr_coeff {v w : ℕ → Ω → 𝕜} (f : ℕ → Ω → E) {n : ℕ}
+    (h : ∀ i ≤ n, v i = w i) : scalarTransform v f n = scalarTransform w f n := by
+  ext ω
+  simp only [scalarTransform_apply, h 0 (Nat.zero_le n)]
+  congr 1
+  exact Finset.sum_congr rfl fun i hi ↦ by
+    rw [h (i + 1) (Nat.succ_le_iff.mpr (Finset.mem_range.mp hi))]
+
 end ScalarTransform
+
+/-- The scalar transform with all coefficients equal to one recovers the original process. -/
+@[simp]
+theorem scalarTransform_one [AddCommGroup E] [Monoid 𝕜] [MulAction 𝕜 E]
+    (f : ℕ → Ω → E) (n : ℕ) : scalarTransform (fun _ _ ↦ (1 : 𝕜)) f n = f n := by
+  ext ω
+  simp only [scalarTransform_apply, one_smul]
+  exact (Finset.eq_sum_range_sub (fun k ↦ f k ω) n).symm
 
 section Refinement
 

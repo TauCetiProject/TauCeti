@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Inflation
-import TauCeti.RepresentationTheory.Induction.Basic
+import TauCeti.RepresentationTheory.Induction.Transitivity
 
 /-!
 # Harish-Chandra induction and restriction
@@ -172,6 +172,23 @@ theorem harishChandraIndResAdjunction_counit_app (N : Rep.{max w u v} k G) :
           ((resKerInvariantsAdjunction k π hπ).counit.app (res P.subtype N)) ≫
         (indResAdjunction.{w} k P.subtype).counit.app N :=
   Adjunction.comp_counit_app _ _ N
+
+/-- The counit of `Rep.harishChandraIndResAdjunction` sends `⟦g ⊗ₜ v⟧`, for a `ker π`-invariant
+vector `v` of `N`, to `g⁻¹ • v`. -/
+theorem harishChandraIndResAdjunction_counit_app_hom_apply_mk (N : Rep.{max w u v} k G) (g : G)
+    (v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :
+    ((harishChandraIndResAdjunction k P π hπ).counit.app N).hom
+        (Representation.IndV.mk P.subtype (res π (kerInvariants π hπ (res P.subtype N))).ρ g v) =
+      N.ρ g⁻¹ v := by
+  have h := coe_harishChandraIndResAdjunction_homEquiv_apply_hom_apply k P π hπ
+    ((harishChandraIndResAdjunction k P π hπ).counit.app N) v
+  rw [Adjunction.homEquiv_unit, Adjunction.right_triangle_components, hom_id] at h
+  refine (TauCeti.Rep.ind_hom_apply_mk P.subtype
+    (B := res π (kerInvariants π hπ (res P.subtype N))) _ g v).trans (congrArg (N.ρ g⁻¹) ?_)
+  -- The left side of `h` is the identity intertwining map applied to `v`. Rewriting by
+  -- `Representation.IntertwiningMap.id_apply` fails, since `v` is typed as an invariant vector and
+  -- not as an element of `(harishChandraRes k P π hπ).obj N`.
+  exact h.symm
 
 section Finite
 
