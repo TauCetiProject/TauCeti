@@ -21,8 +21,9 @@ preserving the product of the original norms.
 
 In a dagger monoidal C*-category, let `P` and `Q` be exact pairings of an object `X` with scalar
 endomorphisms, with right duals `Y` and `Y'`. The comparison `T = rightDualIso P Q` then has
-`T ≫ dagger T` and `dagger T ≫ T` equal to `‖T‖ ^ 2` times the identity, and transporting the
-cups along `T` multiplies their squared norms by `‖T‖ ^ 2`. Consequently:
+`T ≫ dagger T` and `dagger T ≫ T` equal to `‖T‖ ^ 2` times the identity. Transport along `T`
+multiplies squared norms by `‖T‖ ^ 2` for coevaluation from `P` to `Q` and evaluation from `Q`
+to `P`. Consequently:
 
 * the product `‖η‖ * ‖ε‖` of the two cup norms is the same for every solution of the conjugate
   equations for `X`, and for a standard solution it is `‖η‖ ^ 2`, the intrinsic dimension of `X`;
