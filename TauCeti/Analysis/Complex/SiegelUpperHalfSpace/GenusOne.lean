@@ -38,22 +38,14 @@ open Matrix UpperHalfPlane
 
 namespace TauCeti
 
-private theorem finSumFinEquiv_symm_zero :
-    (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm 0 = Sum.inl 0 :=
-  finSumFinEquiv_symm_apply_castAdd (n := 1) (0 : Fin 1)
-
-private theorem finSumFinEquiv_symm_one :
-    (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm 1 = Sum.inr 0 :=
-  finSumFinEquiv_symm_apply_natAdd (m := 1) (0 : Fin 1)
-
 /-- **The genus-one automorphy factor is `c τ + d`**: for a real block matrix
 `M = [[a, b], [c, d]]`, `det (C Ω + D) = c Ω₀₀ + d`, Mathlib's `UpperHalfPlane.denom` of `M` read
 as a `2 × 2` matrix. -/
 theorem det_siegelFactor_eq_denom (M : GL (Fin 1 ⊕ Fin 1) ℝ) (Ω : Matrix (Fin 1) (Fin 1) ℂ) :
     (siegelFactor (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) Ω).det =
       denom (GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv M) (Ω 0 0) := by
-  simp [det_unique, siegelFactor_def, denom, finSumFinEquiv_symm_zero, finSumFinEquiv_symm_one,
-    Matrix.mul_apply, toBlocks₂₁, toBlocks₂₂]
+  simp [det_unique, siegelFactor_def, denom, finSumFinEquiv, Fin.addCases, Matrix.mul_apply,
+    toBlocks₂₁, toBlocks₂₂]
 
 /-- **The genus-one action is `(a τ + b) / (c τ + d)`**: for a real block matrix
 `M = [[a, b], [c, d]]`, the entry of `M · Ω` is `(a Ω₀₀ + b) / (c Ω₀₀ + d)`, Mathlib's
@@ -63,10 +55,9 @@ theorem siegelAction_apply_eq_num_div_denom (M : GL (Fin 1 ⊕ Fin 1) ℝ)
     siegelAction (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) Ω i j =
       num (GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv M) (Ω 0 0) /
         denom (GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv M) (Ω 0 0) := by
-  rw [Subsingleton.elim i 0, Subsingleton.elim j 0, ← det_siegelFactor_eq_denom, det_unique,
-    siegelAction_def, Matrix.mul_apply, Fin.sum_univ_one, div_eq_mul_inv]
-  simp [siegelNumerator_def, num, finSumFinEquiv_symm_zero, finSumFinEquiv_symm_one,
-    Matrix.mul_apply, toBlocks₁₁, toBlocks₁₂]
+  rw [Subsingleton.elim i 0, Subsingleton.elim j 0, ← det_siegelFactor_eq_denom]
+  simp [det_unique, siegelAction_def, siegelNumerator_def, num, finSumFinEquiv, Fin.addCases,
+    Matrix.mul_apply, div_eq_mul_inv, toBlocks₁₁, toBlocks₁₂]
 
 /-- **The action of `GSp⁺_2(ℝ)` on `H_1` is the Möbius action**: under
 `TauCeti.siegelUpperHalfSpaceOneEquiv`, `γ · Ω` is Mathlib's action on the upper half plane of `γ`
@@ -81,9 +72,8 @@ theorem siegelUpperHalfSpaceOneEquiv_symm_smul (γ : GSpPos (Fin 1) ℝ)
     have hγ := (mem_glpos _).1 (GSpPos.eq_GLPos.le γ.property)
     simpa [GeneralLinearGroup.val_det_apply, det_reindex_self] using hγ
   ext
-  rw [coe_siegelUpperHalfSpaceOneEquiv_symm_apply, coe_smul_of_det_pos hdet,
-    SiegelUpperHalfSpace.coe_smul, siegelAction_apply_eq_num_div_denom,
-    coe_siegelUpperHalfSpaceOneEquiv_symm_apply]
+  rw [coe_smul_of_det_pos hdet]
+  simp [SiegelUpperHalfSpace.coe_smul, siegelAction_apply_eq_num_div_denom]
 
 /-- **The Möbius action is the action of `GSp⁺_2(ℝ)` on `H_1`**: the form of
 `TauCeti.siegelUpperHalfSpaceOneEquiv_symm_smul` read in the other direction. -/

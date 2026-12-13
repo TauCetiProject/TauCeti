@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.GenusOne
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
 public import TauCeti.RepresentationTheory.ClassicalGroups.Determinant
-import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Map
+import TauCeti.NumberTheory.ModularForms.Basic
 
 /-!
 # Slash operators for Siegel modular forms
@@ -19,7 +20,8 @@ operator** `(f ∣_ρ γ)(Ω) = ρ(C Ω + D)⁻¹ f(γ · Ω)` for `γ = [[A, B]
 `C Ω + D = j(γ, Ω)` is the automorphy factor (`TauCeti.SiegelUpperHalfSpace.autFactor`). The
 cocycle relation `j(γ δ, Ω) = j(γ, δ · Ω) j(δ, Ω)` makes this a right action,
 `f ∣ (γ δ) = (f ∣ γ) ∣ δ`, so it is a Mathlib `SlashAction` indexed by the representation, and
-Mathlib's notation `f ∣[ρ] γ` applies.
+Mathlib's notation `f ∣[ρ] γ` applies. It is the slash action
+`TauCeti.AutomorphicBundles.slashActionOfAutomorphyFactor` of the automorphy factors `ρ ∘ j`.
 The symplectic group `Sp_{2g}(ℝ)`, and through it every arithmetic subgroup, acts through its
 inclusion in `GSp⁺_{2g}(ℝ)`. A Siegel modular form of weight `ρ` for `Γ ≤ Sp_{2g}(ℝ)` is a
 holomorphic `f` with `f ∣[ρ] γ = f` for `γ ∈ Γ` and a growth condition.
@@ -82,31 +84,29 @@ variable {g : ℕ} {V : Type*} [AddCommMonoid V] [Module ℂ V]
 `(f ∣_ρ γ)(Ω) = ρ(C Ω + D)⁻¹ f(γ · Ω)`. -/
 @[no_expose]
 noncomputable instance : SlashAction (Representation ℂ (GL (Fin g) ℂ) V) (GSpPos (Fin g) ℝ)
-    (SiegelUpperHalfSpace g → V) where
-  map ρ γ f Ω := ρ (autFactor γ Ω)⁻¹ (f (γ • Ω))
-  zero_slash ρ γ := funext fun Ω ↦ map_zero _
-  slash_one ρ f := funext fun Ω ↦ by simp
-  slash_mul ρ γ δ f := funext fun Ω ↦ by
-    simp only [autFactor_mul, _root_.mul_inv_rev, map_mul, mul_apply_eq_comp, mul_smul]
-  add_slash ρ γ f f' := funext fun Ω ↦ map_add _ _ _
+    (SiegelUpperHalfSpace g → V) :=
+  AutomorphicBundles.slashActionOfAutomorphyFactor fun ρ ↦ autFactor.map ρ.asGroupHom
 
 /-- The value of a slashed function: `(f ∣_ρ γ)(Ω) = ρ(C Ω + D)⁻¹ f(γ · Ω)`. -/
 theorem slash_apply (ρ : Representation ℂ (GL (Fin g) ℂ) V) (γ : GSpPos (Fin g) ℝ)
     (f : SiegelUpperHalfSpace g → V) (Ω : SiegelUpperHalfSpace g) :
-    (f ∣[ρ] γ) Ω = ρ (autFactor γ Ω)⁻¹ (f (γ • Ω)) :=
-  (rfl)
+    (f ∣[ρ] γ) Ω = ρ (autFactor γ Ω)⁻¹ (f (γ • Ω)) := by
+  rw [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply
+    (fun ρ : Representation ℂ (GL (Fin g) ℂ) V ↦ autFactor.map ρ.asGroupHom)]
+  simp [← map_inv, Units.smul_def, Representation.asGroupHom_apply]
 
 /-- The slashed function is `Ω ↦ ρ(C Ω + D)⁻¹ f(γ · Ω)`. -/
 theorem slash_def (ρ : Representation ℂ (GL (Fin g) ℂ) V) (γ : GSpPos (Fin g) ℝ)
     (f : SiegelUpperHalfSpace g → V) :
     f ∣[ρ] γ = fun Ω ↦ ρ (autFactor γ Ω)⁻¹ (f (γ • Ω)) :=
-  (rfl)
+  funext (slash_apply ρ γ f)
 
 /-- **The slash is complex-linear.** -/
 @[simp]
 theorem smul_slash (ρ : Representation ℂ (GL (Fin g) ℂ) V) (γ : GSpPos (Fin g) ℝ) (c : ℂ)
     (f : SiegelUpperHalfSpace g → V) : (c • f) ∣[ρ] γ = c • f ∣[ρ] γ :=
-  funext fun Ω ↦ by simp only [slash_apply, Pi.smul_apply, map_smul]
+  AutomorphicBundles.slashActionOfAutomorphyFactor_map_smul
+    (fun ρ : Representation ℂ (GL (Fin g) ℂ) V ↦ autFactor.map ρ.asGroupHom) ρ γ c f
 
 /-- The slash action of the real symplectic group `Sp_{2g}(ℝ)`, through its inclusion in
 `GSp⁺_{2g}(ℝ)`. -/
@@ -142,8 +142,8 @@ theorem slash_detPowerRep_apply (k : ℤ) (γ : GSpPos (Fin g) ℝ) (f : SiegelU
     (f ∣[detPowerRep ℂ g k] γ) Ω =
       (siegelFactor (γ : GL (Fin g ⊕ Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ)).det ^ (-k) *
         f (γ • Ω) := by
-  rw [slash_apply, detPowerRep_apply, map_inv, _root_.inv_zpow', Units.val_zpow_eq_zpow_val,
-    GeneralLinearGroup.val_det_apply, coe_autFactor]
+  rw [slash_apply, detPowerRep_apply]
+  simp [GeneralLinearGroup.val_det_apply]
 
 /-- **The scalar slash is multiplicative**: `(f h) ∣_{k + l} γ = (f ∣_k γ) (h ∣_l γ)`. -/
 theorem mul_slash_detPowerRep (k l : ℤ) (γ : GSpPos (Fin g) ℝ)
@@ -245,9 +245,8 @@ theorem multiplierSlash_detPowerRep_comp_symm (k : ℤ) (γ : GSpPos (Fin 1) ℝ
     hμ ▸ GSpPos.multiplier_pos γ
   funext Ω
   simp only [Function.comp_apply, multiplierSlash_def, Pi.smul_apply, slash_detPowerRep_apply,
-    smul_eq_mul, ModularForm.slash_apply, σ_eq_refl_of_det_pos hdet,
-    ContinuousAlgEquiv.refl_apply, GeneralLinearGroup.val_det_apply, abs_of_pos hdet, hμ,
-    det_siegelFactor_eq_denom, siegelUpperHalfSpaceOneEquiv_symm_smul,
+    smul_eq_mul, ModularForm.slash_apply_of_det_pos k hdet, GeneralLinearGroup.val_det_apply,
+    abs_of_pos hdet, hμ, det_siegelFactor_eq_denom, siegelUpperHalfSpaceOneEquiv_symm_smul,
     coe_siegelUpperHalfSpaceOneEquiv_symm_apply]
   ring
 

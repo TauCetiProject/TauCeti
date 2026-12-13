@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Data.Matrix.Block
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Positive
@@ -61,7 +62,8 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.siegelUpperHalfSpaceOneEquiv`: the genus-one Siegel space is the upper half plane.
 * `TauCeti.SiegelUpperHalfSpace.basePoint`: the base point `i·1` of `H_g`.
 * `TauCeti.SiegelUpperHalfSpace.autFactor γ Ω`: the automorphy factor `C Ω + D` of
-  `γ ∈ GSp⁺_{2g}(ℝ)` at `Ω ∈ H_g`, as an element of `GL_g(ℂ)`.
+  `γ ∈ GSp⁺_{2g}(ℝ)` at `Ω ∈ H_g`, as a `TauCeti.AutomorphicBundles.AutomorphyFactor` with values
+  in `GL_g(ℂ)`.
 * The instance `MulAction (TauCeti.GSpPos (Fin g) ℝ) (TauCeti.SiegelUpperHalfSpace g)`, with
   `TauCeti.SiegelUpperHalfSpace.coe_smul`.
 * The instance `MulAction (TauCeti.GLSymplectic (Fin g) ℝ) (TauCeti.SiegelUpperHalfSpace g)`,
@@ -103,9 +105,7 @@ This is the period domain and its symplectic action, in the column convention fo
   invertible.
 * `TauCeti.siegelAction_mul` and `TauCeti.siegelFactor_mul`: `(M N) · Ω = M · (N · Ω)` and
   `j(M N, Ω) = j(M, N · Ω) j(N, Ω)` for `N` with `Nᵀ J N = ν J`, `ν ≠ 0`, and `Ω ∈ H_g`.
-* `TauCeti.SiegelUpperHalfSpace.siegelFactor_mul_smul` and
-  `TauCeti.SiegelUpperHalfSpace.autFactor_mul`: the cocycle relation on `GSp⁺_{2g}(ℝ)`, for the
-  matrix and for the element of `GL_g(ℂ)`.
+* `TauCeti.SiegelUpperHalfSpace.siegelFactor_mul_smul`: the cocycle relation on `GSp⁺_{2g}(ℝ)`.
 * `TauCeti.transpose_map_intCast_mul_J_mul` and `TauCeti.isUnit_det_siegelFactor_map_intCast`:
   the real image of an integral symplectic matrix satisfies `Mᵀ J M = J`, so its automorphy
   factor is invertible on `H_g`.
@@ -693,9 +693,16 @@ theorem siegelFactor_mul_smul (γ δ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalf
 
 /-- The **automorphy factor** `j(γ, Ω) = C Ω + D` of `γ ∈ GSp⁺_{2g}(ℝ)` at `Ω ∈ H_g`, as an element
 of `GL_g(ℂ)`: the matrix `TauCeti.siegelFactor γ Ω`, which is invertible on the Siegel space
-(`TauCeti.SiegelUpperHalfSpace.isUnit_det_siegelFactor`). -/
-noncomputable def autFactor (γ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) : GL (Fin g) ℂ :=
-  ((Matrix.isUnit_iff_isUnit_det _).2 (SiegelUpperHalfSpace.isUnit_det_siegelFactor γ Ω)).unit
+(`TauCeti.SiegelUpperHalfSpace.isUnit_det_siegelFactor`). The cocycle relation
+`j(γ δ, Ω) = j(γ, δ · Ω) j(δ, Ω)` (`TauCeti.SiegelUpperHalfSpace.siegelFactor_mul_smul`) makes it
+an automorphy factor in the sense of `TauCeti.AutomorphicBundles.AutomorphyFactor`. -/
+noncomputable def autFactor :
+    AutomorphicBundles.AutomorphyFactor (GSpPos (Fin g) ℝ) (SiegelUpperHalfSpace g)
+      (GL (Fin g) ℂ) where
+  toFun γ Ω :=
+    ((Matrix.isUnit_iff_isUnit_det _).2 (SiegelUpperHalfSpace.isUnit_det_siegelFactor γ Ω)).unit
+  map_one' _ := Units.ext <| by simp
+  map_mul' γ δ Ω := Units.ext <| siegelFactor_mul_smul γ δ Ω
 
 /-- The underlying matrix of `j(γ, Ω)` is `C Ω + D`. -/
 @[simp]
@@ -703,18 +710,6 @@ theorem coe_autFactor (γ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) :
     (autFactor γ Ω : Matrix (Fin g) (Fin g) ℂ) =
       siegelFactor (γ : GL (Fin g ⊕ Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) :=
   (rfl)
-
-/-- `j(1, Ω) = 1`. -/
-@[simp]
-theorem autFactor_one (Ω : SiegelUpperHalfSpace g) : autFactor 1 Ω = 1 :=
-  Units.ext <| by rw [coe_autFactor, OneMemClass.coe_one, Units.val_one, siegelFactor_one,
-    Units.val_one]
-
-/-- **The cocycle relation** `j(γ δ, Ω) = j(γ, δ · Ω) j(δ, Ω)` in `GL_g(ℂ)`. -/
-theorem autFactor_mul (γ δ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) :
-    autFactor (γ * δ) Ω = autFactor γ (δ • Ω) * autFactor δ Ω :=
-  Units.ext <| by rw [Units.val_mul, coe_autFactor, coe_autFactor, coe_autFactor,
-    siegelFactor_mul_smul]
 
 /-- The automorphy factor of a scalar similitude `c • 1` is the scalar `c • 1` of `GL_g(ℂ)`. -/
 theorem coe_autFactor_of_coe_eq_smul_one {γ : GSpPos (Fin g) ℝ} {c : ℝ}
