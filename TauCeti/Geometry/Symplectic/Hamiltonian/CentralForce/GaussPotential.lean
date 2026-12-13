@@ -50,13 +50,14 @@ namespace TauCeti
 
 open Filter Topology
 
-variable {m ℓ k r : ℝ} {d : ℕ}
+variable {k r : ℝ} {d : ℕ}
 
 /-- The potential of an attractive point source of strength `k` in `d ≠ 2` spatial dimensions:
 `-(k / (d - 2)) r^{2-d}`. -/
 noncomputable def gaussPotential (k : ℝ) (d : ℕ) (r : ℝ) : ℝ :=
   -(k / ((d : ℝ) - 2)) * r ^ (2 - (d : ℤ))
 
+omit d in
 /-- In three dimensions the Gauss-law potential is the Kepler potential `-k / r`. -/
 theorem gaussPotential_three (k r : ℝ) : gaussPotential k 3 r = -k / r := by
   simp [gaussPotential, div_eq_mul_inv]
@@ -86,6 +87,8 @@ theorem hasDerivAt_deriv_gaussPotential (hd : d ≠ 2) (hr : r ≠ 0) :
   refine h.congr_of_eventuallyEq ?_
   filter_upwards [eventually_ne_nhds hr] with s hs
   exact (hasDerivAt_gaussPotential hd hs).deriv
+
+variable {m ℓ : ℝ} in
 
 /-- A circular orbit of radius `r` is an equilibrium of the radial motion exactly when
 `ℓ² = m k r^{4-d}`. -/
@@ -119,6 +122,7 @@ theorem hasDerivAt_deriv_effectivePotential_gaussPotential (hd : d ≠ 2) (hm : 
   field_simp
   ring
 
+omit m ℓ in
 theorem four_sub_mul_pos_iff (hk : 0 < k) (hr : 0 < r) :
     0 < ((4 : ℝ) - d) * k * r ^ (-(d : ℤ)) ↔ d < 4 := by
   have hpos : 0 < k * r ^ (-(d : ℤ)) := mul_pos hk (zpow_pos hr _)
