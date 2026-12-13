@@ -29,14 +29,6 @@ namespace IsLinearTopology
 
 variable {A S : Type*} [Ring A] [TopologicalSpace A] [SetLike S A] [SubringClass S A]
 
-/-- A subring of a ring with a (left) linear topology has a linear topology, for the preimages of
-the open left ideals of the ambient ring. -/
-instance subringClass [IsLinearTopology A A] (s : S) : IsLinearTopology s s := by
-  refine .mk_of_hasBasis (S := Ideal s) s (p := fun I : Ideal A ↦ (I : Set A) ∈ 𝓝 0)
-    (s := fun I ↦ Ideal.comap (SubringClass.subtype s) I) ?_
-  rw [nhds_subtype, ZeroMemClass.coe_zero]
-  exact (hasBasis_ideal (R := A)).comap _
-
 /-- The topology induced by a ring homomorphism `f : R →+* A` into a ring with a (left) linear
 topology is (left) linear, for the preimages of the open left ideals of `A`. -/
 theorem induced {R : Type*} [Ring R] [IsLinearTopology A A] (f : R →+* A) :
@@ -46,6 +38,11 @@ theorem induced {R : Type*} [Ring R] [IsLinearTopology A A] (f : R →+* A) :
     (s := fun I ↦ I.comap f) ?_
   rw [nhds_induced, map_zero]
   exact (hasBasis_ideal (R := A)).comap _
+
+/-- A subring of a ring with a (left) linear topology has a linear topology, for the preimages of
+the open left ideals of the ambient ring. -/
+instance subringClass [IsLinearTopology A A] (s : S) : IsLinearTopology s s :=
+  induced (SubringClass.subtype s)
 
 /-- The infimum of a family of `R`-linear topologies on an `R`-module `M`, the coarsest topology
 finer than all of them, is `R`-linear: every neighbourhood of zero for one of the topologies

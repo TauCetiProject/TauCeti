@@ -966,9 +966,12 @@ end SpecialCasesAndOpenTopology
 section Completeness
 variable (X : FormalScheme.{u}) (W : Opens X)
 
+/-- The affine formal opens contained in an open `W`, indexing the restriction maps out of
+`Γ(X, W)` used below. -/
+private abbrev AffineOpensLE : Type u := {U : Opens X // X.IsAffineOpen U ∧ U ≤ W}
+
 /-- The affine formal opens contained in an open `W` cover it. -/
-private theorem le_iSup_isAffineOpen_le :
-    W ≤ ⨆ U : {U : Opens X // X.IsAffineOpen U ∧ U ≤ W}, U.val := fun _ hx ↦
+private theorem le_iSup_isAffineOpen_le : W ≤ ⨆ U : AffineOpensLE X W, U.val := fun _ hx ↦
   let ⟨U, hU, hxU, hUW⟩ := X.exists_isAffineOpen_mem_le hx
   Opens.mem_iSup.mpr ⟨⟨U, hU, hUW⟩, hxU⟩
 
@@ -981,45 +984,61 @@ theorem openSectionsTopology_isLinearTopology :
   IsLinearTopology.iInf fun _ ↦ IsLinearTopology.iInf fun hU ↦ IsLinearTopology.iInf fun hUW ↦
     IsLinearTopology.induced (A := hU.Sections) (X.presheaf.map (homOfLE hUW).op).hom
 
+/-- Restricting a section over `W` to every affine formal open `U ≤ W` embeds `Γ(X, W)`, with
+`X.openSectionsTopology W`, into the product of the adic rings `hU.Sections`. Here `hU.Sections`
+is by definition `Γ(X, U)` with `X.sectionsTopology U hU`, which is `X.openSectionsTopology U`
+(`openSectionsTopology_eq_sectionsTopology`). -/
+private theorem isEmbedding_pi_restrict_sections :
+    @Topology.IsEmbedding (X.presheaf.obj (op W)) (∀ i : AffineOpensLE X W, i.property.1.Sections)
+      (X.openSectionsTopology W) _ (fun s i ↦ X.presheaf.map (homOfLE i.property.2).op s) := by
+  have hpi : (@Pi.topologicalSpace (AffineOpensLE X W) _ fun i ↦ X.openSectionsTopology i.val) =
+      @Pi.topologicalSpace (AffineOpensLE X W) (fun i ↦ i.property.1.Sections) fun _ ↦
+        inferInstance :=
+    congrArg _ (funext fun i ↦ X.openSectionsTopology_eq_sectionsTopology _ i.property.1)
+  exact hpi ▸ X.isEmbedding_pi_restrict_openSectionsTopology
+    (V := fun i : AffineOpensLE X W ↦ i.val) (fun i ↦ i.property.2) (le_iSup_isAffineOpen_le X W)
+
 /-- `X.openSectionsTopology W` is Hausdorff: `Γ(X, W)` embeds into the product of the rings of
 sections over the affine formal opens `U ≤ W`, which are adic rings. -/
 theorem openSectionsTopology_t2Space :
     @T2Space (X.presheaf.obj (op W)) (X.openSectionsTopology W) :=
-  let ι := {U : Opens X // X.IsAffineOpen U ∧ U ≤ W}
-  have h2 (i : ι) : @T2Space (X.presheaf.obj (op i.val)) (X.openSectionsTopology i.val) := by
-    rw [X.openSectionsTopology_eq_sectionsTopology _ i.property.1]
-    exact inferInstanceAs (T2Space i.property.1.Sections)
-  @Topology.IsEmbedding.t2Space _ _ (X.openSectionsTopology W)
-    (@Pi.topologicalSpace ι _ fun i ↦ X.openSectionsTopology i.val)
-    (@Pi.t2Space ι _ (fun i ↦ X.openSectionsTopology i.val) h2) _
-    (X.isEmbedding_pi_restrict_openSectionsTopology (V := fun i : ι ↦ i.val)
-      (fun i ↦ i.property.2) (le_iSup_isAffineOpen_le X W))
+  @Topology.IsEmbedding.t2Space _ _ (X.openSectionsTopology W) _ _ _
+    (isEmbedding_pi_restrict_sections X W)
 
 /-- A family of sections over the affine formal opens `U ≤ W` that is compatible with restriction
 between them is the family of restrictions of a section over `W`. -/
 private theorem range_pi_restrict :
-    Set.range (fun (s : X.presheaf.obj (op W)) (i : {U : Opens X // X.IsAffineOpen U ∧ U ≤ W}) ↦
-      X.presheaf.map (homOfLE i.property.2).op s) =
-      {y : ∀ i : {U : Opens X // X.IsAffineOpen U ∧ U ≤ W}, X.presheaf.obj (op i.val) |
-        ∀ (i k : {U : Opens X // X.IsAffineOpen U ∧ U ≤ W}) (h : k.val ≤ i.val),
-        X.presheaf.map (homOfLE h).op (y i) = y k} := by
+    Set.range (fun (s : X.presheaf.obj (op W)) (i : AffineOpensLE X W) ↦
+      (X.presheaf.map (homOfLE i.property.2).op s : i.property.1.Sections)) =
+      {y : ∀ i : AffineOpensLE X W, i.property.1.Sections |
+        ∀ (i k : AffineOpensLE X W) (h : k.val ≤ i.val),
+        y k = X.presheaf.map (homOfLE h).op (y i)} := by
   ext y
   refine ⟨?_, fun hy ↦ ?_⟩
   · rintro ⟨s, rfl⟩ i k h
     simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
+    rfl
   obtain ⟨s, hs, -⟩ := TopCat.Sheaf.existsUnique_gluing' X.sheaf
-    (fun i : {U : Opens X // X.IsAffineOpen U ∧ U ≤ W} ↦ i.val) W
+    (fun i : AffineOpensLE X W ↦ i.val) W
     (fun i ↦ homOfLE i.property.2) (le_iSup_isAffineOpen_le X W) y fun i j ↦ by
       -- two members agree on their overlap, as they agree on every affine formal open in it
-      refine X.sheaf.eq_of_locally_eq' (fun k : {U : Opens X // X.IsAffineOpen U ∧ U ≤ _} ↦ k.val)
+      refine X.sheaf.eq_of_locally_eq' (fun k : AffineOpensLE X _ ↦ k.val)
         _ (fun k ↦ homOfLE k.property.2) (le_iSup_isAffineOpen_le X _) _ _ fun k ↦ ?_
       have hi := hy i ⟨k.val, k.property.1, k.property.2.trans (inf_le_left.trans i.property.2)⟩
         (k.property.2.trans inf_le_left)
       have hj := hy j ⟨k.val, k.property.1, k.property.2.trans (inf_le_right.trans j.property.2)⟩
         (k.property.2.trans inf_le_right)
       simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp] at hi hj ⊢
-      exact hi.trans hj.symm
+      exact hi.symm.trans hj
   exact ⟨s, funext hs⟩
+
+/-- Restriction between affine formal opens `V ≤ U` is continuous for their adic topologies. -/
+private theorem continuous_restrict_sections {U V : Opens X} (hU : X.IsAffineOpen U)
+    (hV : X.IsAffineOpen V) (h : V ≤ U) :
+    Continuous (X := hU.Sections) (Y := hV.Sections) (X.presheaf.map (homOfLE h).op) := by
+  have := X.continuous_restrict_openSectionsTopology h
+  rwa [X.openSectionsTopology_eq_sectionsTopology _ hU,
+    X.openSectionsTopology_eq_sectionsTopology _ hV] at this
 
 /-- `Γ(X, W)` is complete for every additive uniformity inducing `X.openSectionsTopology W`: it is
 a closed subspace of the product of the complete adic rings of sections over the affine formal
@@ -1028,32 +1047,21 @@ theorem openSectionsTopology_completeSpace [u : UniformSpace (X.presheaf.obj (op
     [IsUniformAddGroup (X.presheaf.obj (op W))]
     (hu : u.toTopologicalSpace = X.openSectionsTopology W) :
     CompleteSpace (X.presheaf.obj (op W)) := by
-  let ι := {U : Opens X // X.IsAffineOpen U ∧ U ≤ W}
-  let D (i : ι) := i.property.1.Sections
-  let _ (i : ι) : UniformSpace (D i) := IsTopologicalAddGroup.rightUniformSpace (D i)
-  have _ (i : ι) : IsUniformAddGroup (D i) := isUniformAddGroup_of_addCommGroup
-  let Φ : (X.presheaf.obj (op W) : Type u) →+ ∀ i : ι, D i :=
+  let _ (i : AffineOpensLE X W) : UniformSpace i.property.1.Sections :=
+    IsTopologicalAddGroup.rightUniformSpace _
+  have _ (i : AffineOpensLE X W) : IsUniformAddGroup i.property.1.Sections :=
+    isUniformAddGroup_of_addCommGroup
+  let Φ : (X.presheaf.obj (op W) : Type u) →+ ∀ i : AffineOpensLE X W, i.property.1.Sections :=
     AddMonoidHom.mk' (fun s i ↦ X.presheaf.map (homOfLE i.property.2).op s) fun s t ↦
       funext fun i ↦ map_add _ s t
-  obtain ⟨⟨heq⟩, -⟩ := X.isEmbedding_pi_restrict_openSectionsTopology (V := fun i : ι ↦ i.val)
-    (fun i ↦ i.property.2) (le_iSup_isAffineOpen_le X W)
-  have hpi : (@Pi.topologicalSpace ι _ fun i ↦ X.openSectionsTopology i.val) =
-      (inferInstance : TopologicalSpace (∀ i : ι, D i)) :=
-    congrArg _ (funext fun i ↦ X.openSectionsTopology_eq_sectionsTopology _ i.property.1)
-  have hind : Topology.IsInducing Φ :=
-    ⟨hu.trans (heq.trans (congrArg (TopologicalSpace.induced _) hpi))⟩
+  obtain ⟨⟨heq⟩, -⟩ := isEmbedding_pi_restrict_sections X W
+  have hind : Topology.IsInducing Φ := ⟨hu.trans heq⟩
   refine (AddMonoidHom.isUniformInducing_of_isInducing hind).completeSpace (IsClosed.isComplete ?_)
-  have hrange : Set.range Φ = {y : ∀ i : ι, D i |
-      ∀ (i k : ι) (h : k.val ≤ i.val), @Eq (D k) (X.presheaf.map (homOfLE h).op (y i)) (y k)} :=
-    range_pi_restrict X W
-  rw [hrange]
+  rw [show Set.range Φ = _ from range_pi_restrict X W]
   simp only [Set.ofPred_forall]
   refine isClosed_iInter fun i ↦ isClosed_iInter fun k ↦ isClosed_iInter fun h ↦ ?_
-  have hres : Continuous (X := D i) (Y := D k) (X.presheaf.map (homOfLE h).op) := by
-    have := X.continuous_restrict_openSectionsTopology h
-    rwa [X.openSectionsTopology_eq_sectionsTopology _ i.property.1,
-      X.openSectionsTopology_eq_sectionsTopology _ k.property.1] at this
-  exact isClosed_eq (hres.comp (continuous_apply i)) (continuous_apply k)
+  exact isClosed_eq (continuous_apply k)
+    ((continuous_restrict_sections X i.property.1 k.property.1 h).comp (continuous_apply i))
 
 end Completeness
 
