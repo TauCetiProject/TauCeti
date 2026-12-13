@@ -266,12 +266,12 @@ theorem DirectSum.isInternal_map {ι M N S T F : Type*} [DecidableEq ι]
   let p (i : ι) : N →+ N :=
     { toFun y := f (DirectSum.decompose ℳ (Function.surjInv hf y) i)
       map_zero' := by
-        rw [hfib _ 0 (by rw [Function.surjInv_eq hf, map_zero]), DirectSum.decompose_zero,
-          DirectSum.zero_apply, ZeroMemClass.coe_zero, map_zero]
+        rw [hfib _ 0 (by simp [Function.surjInv_eq hf])]
+        simp
       map_add' y z := by
         rw [hfib _ (Function.surjInv hf y + Function.surjInv hf z)
-          (by rw [map_add, Function.surjInv_eq hf, Function.surjInv_eq hf, Function.surjInv_eq hf]),
-          DirectSum.decompose_add, DirectSum.add_apply, AddMemClass.coe_add, map_add] }
+          (by simp [Function.surjInv_eq hf])]
+        simp }
   have hp (i : ι) (x : M) : p i (f x) = f (DirectSum.decompose ℳ x i) :=
     hfib _ _ (Function.surjInv_eq hf _) i
   have hpN (i j : ι) (y : 𝓝 j) : p i y = if i = j then (y : N) else 0 := by

@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.RepresentationTheory.KLR.CoefficientGrading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
-import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.TwoSidedIdeal.Homogeneous
 
 /-!
@@ -103,6 +103,7 @@ theorem totalGradedPiece_def (d : ℤ) :
 
 /-- A cyclotomic element of total degree `d` has a quiver Hecke representative of total
 degree `d`. -/
+@[simp]
 theorem mem_totalGradedPiece_iff {d : ℤ} {x : CyclotomicQuiverHeckeAlgebra P n Λ} :
     x ∈ totalGradedPiece P 𝓑 n Λ d ↔
       ∃ a ∈ QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n d, mkAlgHom a = x :=
@@ -161,6 +162,12 @@ def mkGradedRingHom :
 theorem mkGradedRingHom_apply (a : QuiverHeckeAlgebra P n) :
     mkGradedRingHom (𝓑 := 𝓑) Λ a = mkAlgHom a := (rfl)
 
+/-- The underlying ring hom of the graded quotient map is the quotient map. -/
+@[simp]
+theorem mkGradedRingHom_toRingHom :
+    (mkGradedRingHom (P := P) (𝓑 := 𝓑) (n := n) Λ).toRingHom = mkAlgHom.toRingHom :=
+  (rfl)
+
 variable [SetLike.GradedOne 𝓑]
 
 /-- Sequence idempotents have total degree `0` in the cyclotomic quotient. -/
@@ -197,13 +204,13 @@ an internal direct sum of the cyclotomic quotient. -/
 theorem isInternal_totalGradedPiece (hP : P.IsHomogeneousOver 𝓑) :
     DirectSum.IsInternal (totalGradedPiece P 𝓑 n Λ) := by
   have : Fact (P.IsHomogeneousOver 𝓑) := ⟨hP⟩
-  refine TauCeti.DirectSum.isInternal_map (QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n) _
-    (mkAlgHom (Λ := Λ)) mkAlgHom_surjective (fun _ _ => AddSubgroup.mem_map)
-    fun a b hab d => ?_
-  -- Representatives with the same image differ by an element of the homogeneous ideal.
-  rw [mkAlgHom_eq_mkAlgHom_iff, ← TwoSidedIdeal.mem_asIdeal] at hab ⊢
-  simpa only [DirectSum.decompose_sub, DirectSum.sub_apply, AddSubgroupClass.coe_sub] using
-    isHomogeneous_cyclotomicIdeal_totalGradedPiece d hab
+  refine TauCeti.DirectSum.isInternal_map_of_isHomogeneous_ker
+    (QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n) _ (mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom
+    mkAlgHom_surjective (fun _ _ => mem_totalGradedPiece_iff) ?_
+  -- The kernel of the quotient map is the homogeneous cyclotomic ideal.
+  convert isHomogeneous_cyclotomicIdeal_totalGradedPiece (P := P) (𝓑 := 𝓑) (n := n) (Λ := Λ)
+  ext a
+  simp
 
 /-- For parameters homogeneous over `𝓑`, the total-degree pieces grade the cyclotomic quotient. -/
 instance instGradedRingTotalGradedPiece [Fact (P.IsHomogeneousOver 𝓑)] :
