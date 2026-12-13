@@ -66,6 +66,14 @@ open scoped Nat Real
 
 namespace Polynomial
 
+/-- For `Re p > 0`, also `Re (2p) > 0`. -/
+private theorem re_two_mul_pos {p : ℂ} (hp : 0 < p.re) : 0 < (2 * p).re := by
+  simpa using mul_pos two_pos hp
+
+/-- For `Re p > 0`, also `Re (p + 1/2) > 0`. -/
+private theorem re_add_half_pos {p : ℂ} (hp : 0 < p.re) : 0 < (p + 1 / 2).re := by
+  simpa using add_pos hp one_half_pos
+
 /-- The `k`-th term of the contraction sum in degree `l`:
 `(-1)ᵏ / (Γ(2p) k! (p + 1/2)_k) · l(l - 1)⋯(l - k + 1) (2p + l)_k sin^{2k} (r / (2l))`. -/
 private noncomputable def contractionTerm (p : ℂ) (r : ℝ) (l k : ℕ) : ℂ :=
@@ -84,7 +92,7 @@ terms. -/
 private theorem sum_contractionTerm {p : ℂ} (hp : 0 < p.re) (r : ℝ) (l : ℕ) :
     (l ! : ℂ) / Complex.Gamma (2 * p + l) * (gegenbauer p l).eval (Real.cos (r / l) : ℂ) =
       ∑ k ∈ range (l + 1), contractionTerm p r l k := by
-  have h2p : 0 < (2 * p).re := by simpa using mul_pos two_pos hp
+  have h2p : 0 < (2 * p).re := re_two_mul_pos hp
   have hcos : (Real.cos (r / l) : ℂ) = 1 + -2 * (Real.sin (r / l / 2) : ℂ) ^ 2 := by
     have h := Real.cos_two_mul_eq_one_sub (r / l / 2)
     rw [mul_div_cancel₀ _ two_ne_zero] at h
@@ -99,8 +107,7 @@ private theorem sum_contractionTerm {p : ℂ} (hp : 0 < p.re) (r : ℝ) (l : ℕ
   have hA := TauCeti.ascPochhammer_eval_ne_zero (Complex.ne_neg_natCast_of_re_pos h2p) l
   have hP := TauCeti.ascPochhammer_eval_ne_zero (Complex.ne_neg_natCast_of_re_pos hp) k
   have hQ := TauCeti.ascPochhammer_eval_ne_zero
-    (Complex.ne_neg_natCast_of_re_pos (b := p + 1 / 2) (by
-      simpa using add_pos hp one_half_pos)) k
+    (Complex.ne_neg_natCast_of_re_pos (re_add_half_pos hp)) k
   -- `(2p)_{2k} (2p + 2k)_{l-k} = (2p)_{l+k} = (2p)_l (2p + l)_k`, with the duplication formula
   have hPE : (ascPochhammer ℂ (l - k)).eval (2 * p + 2 * k) =
       (ascPochhammer ℂ l).eval (2 * p) * (ascPochhammer ℂ k).eval (2 * p + l) /
@@ -153,7 +160,7 @@ private theorem norm_contractionTerm_le {p : ℂ} (hp : 0 < p.re) (r : ℝ) {l :
     positivity
   have hl1 : (1 : ℝ) ≤ l := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hl)
   have hG : 0 < ‖Complex.Gamma (2 * p)‖ :=
-    norm_pos_iff.2 (Complex.Gamma_ne_zero_of_re_pos (by simpa using mul_pos two_pos hp))
+    norm_pos_iff.2 (Complex.Gamma_ne_zero_of_re_pos (re_two_mul_pos hp))
   have hQ : (1 / 2 : ℝ) ^ k ≤ ‖(ascPochhammer ℂ k).eval (p + 1 / 2)‖ :=
     TauCeti.pow_le_norm_ascPochhammer_eval (by norm_num) fun j _ ↦ by
       refine le_trans ?_ (Complex.re_le_norm _)
@@ -201,12 +208,11 @@ private theorem hasSum_limit_contractionTerm {p : ℂ} (hp : 0 < p.re) {r : ℝ}
         (ascPochhammer ℂ k).eval (p + 1 / 2)) * ((r / 2 : ℝ) : ℂ) ^ (2 * k))
       (Real.sqrt π / ((2 * r : ℂ) ^ (p - 1 / 2) * Complex.Gamma p) *
         Complex.besselJ (p - 1 / 2) r) := by
-  have hq : 0 < (p + 1 / 2).re := by
-    simpa using add_pos hp one_half_pos
+  have hq : 0 < (p + 1 / 2).re := re_add_half_pos hp
   have hr2 : ((r / 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast div_ne_zero hr two_ne_zero
   have hG := Complex.Gamma_ne_zero_of_re_pos hp
   have := Complex.Gamma_ne_zero_of_re_pos hq
-  have hG2 := Complex.Gamma_ne_zero_of_re_pos (s := 2 * p) (by simpa using mul_pos two_pos hp)
+  have hG2 := Complex.Gamma_ne_zero_of_re_pos (re_two_mul_pos hp)
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 Real.pi_pos).ne'
   have h2ν : (2 : ℂ) ^ (p - 1 / 2) ≠ 0 := (Complex.cpow_ne_zero_iff).2 (Or.inl two_ne_zero)
   have hrν : ((r / 2 : ℝ) : ℂ) ^ (p - 1 / 2) ≠ 0 := (Complex.cpow_ne_zero_iff).2 (Or.inl hr2)
@@ -217,9 +223,8 @@ private theorem hasSum_limit_contractionTerm {p : ℂ} (hp : 0 < p.re) {r : ℝ}
       Complex.ofReal_mul_cpow (by norm_num), Complex.ofReal_mul_cpow (by norm_num),
       Complex.ofReal_ofNat, mul_assoc]
   have h22 : (2 : ℂ) ^ (p - 1 / 2) * (2 : ℂ) ^ (p - 1 / 2) * (2 : ℂ) ^ (1 - 2 * p) = 1 := by
-    rw [← Complex.cpow_add _ _ two_ne_zero, ← Complex.cpow_add _ _ two_ne_zero]
-    ring_nf
-    exact Complex.cpow_zero 2
+    rw [← Complex.cpow_add _ _ two_ne_zero, ← Complex.cpow_add _ _ two_ne_zero,
+      show p - 1 / 2 + (p - 1 / 2) + (1 - 2 * p) = 0 by ring, Complex.cpow_zero]
   have hdup := Complex.Gamma_mul_Gamma_add_half p
   convert (Complex.hasSum_besselJ (p - 1 / 2) r).mul_left
     (Real.sqrt π / ((2 * r : ℂ) ^ (p - 1 / 2) * Complex.Gamma p)) using 1
@@ -230,7 +235,8 @@ private theorem hasSum_limit_contractionTerm {p : ℂ} (hp : 0 < p.re) {r : ℝ}
       (ascPochhammer ℂ k).eval (p + 1 / 2) * Complex.Gamma (p + 1 / 2) := by
     rw [← Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul
       (Complex.ne_neg_natCast_of_re_pos hq)]
-    ring_nf
+    congr 1
+    ring
   have hpow : ((r : ℂ) / 2) ^ (2 * (k : ℂ) + (p - 1 / 2)) =
       ((r / 2 : ℝ) : ℂ) ^ (2 * k) * ((r / 2 : ℝ) : ℂ) ^ (p - 1 / 2) := by
     rw [show (r : ℂ) / 2 = ((r / 2 : ℝ) : ℂ) by push_cast; ring, Complex.cpow_add _ _ hr2,
@@ -285,7 +291,7 @@ theorem tendsto_gegenbauer_div_eval_one_besselZonal {n : ℕ} (hn : 2 ≤ n) (r 
   have hp : 0 < p.re := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     simpa [hpdef] using (by linarith : (0 : ℝ) < ((n : ℝ) - 1) / 2)
-  have h2p : 0 < (2 * p).re := by simpa using mul_pos two_pos hp
+  have h2p : 0 < (2 * p).re := re_two_mul_pos hp
   have hG2 := Complex.Gamma_ne_zero_of_re_pos h2p
   have hq : p + 1 / 2 = n / 2 := by rw [hpdef]; ring
   have h := (tendsto_gegenbauer_tsum hp r).const_mul (Complex.Gamma (2 * p))
@@ -298,10 +304,10 @@ theorem tendsto_gegenbauer_div_eval_one_besselZonal {n : ℕ} (hn : 2 ≤ n) (r 
     have hl! : (l ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 l.factorial_ne_zero
     push_cast
     field_simp
-  · rw [TauCeti.besselZonal_def, ← tsum_mul_left]
+  · rw [TauCeti.besselZonal_def, one_pow,
+      show -1 * (r : ℂ) ^ 2 / 4 = -1 * ((r : ℂ) / 2) ^ 2 by ring, ← tsum_mul_left]
     refine tsum_congr fun k ↦ ?_
-    have hq0 : 0 < (p + 1 / 2).re := by
-      simpa using add_pos hp one_half_pos
+    have hq0 : 0 < (p + 1 / 2).re := re_add_half_pos hp
     have hQ := TauCeti.ascPochhammer_eval_ne_zero (Complex.ne_neg_natCast_of_re_pos hq0) k
     have hG' := Complex.Gamma_ne_zero_of_re_pos hq0
     have hk! : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
@@ -311,7 +317,7 @@ theorem tendsto_gegenbauer_div_eval_one_besselZonal {n : ℕ} (hn : 2 ≤ n) (r 
     generalize p + 1 / 2 = q at hQ hG' ⊢
     generalize Complex.Gamma (2 * p) = G at hG2 ⊢
     push_cast
-    rw [show (-1 ^ 2 * (r : ℂ) ^ 2 / 4) = -1 * ((r : ℂ) / 2) ^ 2 by ring, mul_pow]
+    rw [mul_pow]
     field_simp
 
 end Polynomial
