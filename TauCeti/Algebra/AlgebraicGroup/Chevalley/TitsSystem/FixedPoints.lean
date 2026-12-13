@@ -30,8 +30,10 @@ reflection normalizes the fixed points `B^F`. With the Bruhat decomposition of t
 on the fixed points `E^F`, by `TauCeti.SplitTitsSystem.fixedPoints`. Its Weyl group and its simple
 reflections are those of `D`, so it is irreducible. A fixed representative `n₀` of the longest
 Weyl element satisfies `U ∩ n₀ B n₀⁻¹ = 1`, so `U^F` meets the intersection of the conjugates of
-`B^F` in `E^F` trivially, and `U^F` contains `x_α(1) ≠ 1`. These are the hypotheses on the Tits
-system of the simplicity criterion `TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient`.
+`B^F` in `E^F` trivially, and `U^F` contains `x_α(1) ≠ 1`. These are three of the hypotheses of
+the simplicity criterion `TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient`. The
+criterion has two more, which this file does not prove: that the normal closure of `U^F` in `E^F`
+is the derived subgroup `[E^F, E^F]`, and that this derived subgroup is perfect.
 
 The Tits system lives on the fixed points `E^F` of the extended elementary subgroup, for an
 arbitrary endomorphism `σ` of an arbitrary field: no perfectness, finiteness or surjectivity
