@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.GroupTheory.FixedSubgroup
+public import TauCeti.GroupTheory.TwistedConjClasses
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
@@ -53,7 +54,7 @@ theorem mem_stabilizer_fixedSubgroupPowEnd_twistedConjAction_iff_inv (y δ : G�
 
 /-- Twisted conjugacy classes of the `F^d`-fixed subgroup, under the action twisted by `F`. -/
 abbrev FixedSubgroupPowTwistedConjClasses :=
-  @MulAction.orbitRel.Quotient Gₙ Gₙ _ (F.fixedSubgroupPowEnd d).twistedConjAction
+  (F.fixedSubgroupPowEnd d).TwistedConjClasses
 
 /-- The twisted classes of `a` and `b` coincide exactly when some `y` in the `F^d`-fixed subgroup
 satisfies `y⁻¹ * a * F y = b` in the ambient group. -/
