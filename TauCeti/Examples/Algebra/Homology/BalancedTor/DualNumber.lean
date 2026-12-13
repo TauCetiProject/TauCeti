@@ -31,8 +31,9 @@ map is `x ↦ x ε` (`TauCeti.dualNumberResidueToFree`) and whose second map is 
 sequence of `Tor` give `Tor_{n+1}(k, k) ≅ Tor_n(k, k)` for `n ≥ 1`
 (`CategoryTheory.ShortComplex.ShortExact.balancedTorSuccIso`). The same holds for
 `n = 0`, because `k ⊗ (x ↦ x ε)` is zero: `y ⊗ x ε = y ε ⊗ x = 0`. Finally
-`Tor_0(k, k) = k ⊗_{k[ε]} k ≅ k`. This is the periodic resolution
-`⋯ → k[ε] → k[ε] → k[ε] → k` whose maps are all multiplication by `ε`, used one step at a time.
+`Tor_0(k, k) = k ⊗_{k[ε]} k ≅ k`. This is the periodic free resolution
+`⋯ → k[ε] → k[ε] → k`, whose maps between copies of `k[ε]` are multiplication by `ε` and whose
+augmentation is `fst`, used one step at a time.
 
 ## References
 
@@ -60,16 +61,11 @@ attribute [local instance] moduleMulOppositeBase
 /-- The short exact sequence `0 → k → k[ε] → k → 0` of left `k[ε]`-modules. -/
 private def shortComplex : ShortComplex (ModuleCat.{u} k[ε]) :=
   ShortComplex.moduleCatMk (dualNumberResidueToFree k) (dualNumberProj k).hom
-    (LinearMap.ext fun x ↦ (dualNumberProj_apply k _).trans
-      ((congrArg fst (dualNumberResidueToFree_apply k x)).trans (fst_inr k _)))
+    (exact_dualNumberResidueToFree_dualNumberProj k).linearMap_comp_eq_zero
 
-private theorem shortComplex_shortExact : (shortComplex k).ShortExact where
-  exact := (ShortComplex.moduleCat_exact_iff _).2 fun (b : k[ε]) hb ↦
-    ⟨(dualNumberResidueEquiv k).symm (snd b), (dualNumberResidueToFree_apply k _).trans <|
-      ext ((fst_inr k _).trans ((dualNumberProj_apply k b).symm.trans hb).symm)
-        ((snd_inr k _).trans ((dualNumberResidueEquiv k).apply_symm_apply _))⟩
-  mono_f := (ModuleCat.mono_iff_injective _).2 (dualNumberResidueToFree_injective k)
-  epi_g := (ModuleCat.epi_iff_surjective _).2 (dualNumberProj_surjective k)
+private theorem shortComplex_shortExact : (shortComplex k).ShortExact :=
+  ModuleCat.shortComplex_shortExact _ (exact_dualNumberResidueToFree_dualNumberProj k)
+    (dualNumberResidueToFree_injective k) (dualNumberProj_surjective k)
 
 section TensorProduct
 
@@ -77,8 +73,7 @@ attribute [local instance] TrivSqZeroExt.algebraBase
 
 /-- `k ⊗_{k[ε]} k ≃+ k`, `x ⊗ y ↦ x y`, for the tensor product formed over `ℤ`. -/
 private def intTensorAddEquiv : BalancedTensorProduct ℤ k[ε] k (dualNumberResidue k) ≃+ k :=
-  haveI : IsCentralScalar k[ε] k := ⟨fun b x ↦ by
-    rw [moduleMulOppositeBase_smul, unop_op, algebraBase_smul, mul_comm]⟩
+  haveI := isCentralScalar_base k k
   haveI : TensorProduct.CompatibleSMul k[ε] k k k := .of_algebraMap_surjective _ _ fst_surjective
   (tensorProductEquiv ℤ k[ε] k k).toAddEquiv.trans
     (Algebra.TensorProduct.lmulEquiv k[ε] k).toAddEquiv
@@ -93,8 +88,9 @@ private theorem tensorHom_dualNumberResidueToFree :
       0 := by
   refine tensorObj_hom_ext R fun x y ↦ ?_
   have h (z : k) : (inr z : k[ε]) = (ε : k[ε]) • (inl z : k[ε]) := ext (by simp) (by simp)
-  rw [tensorHom_tmul, ModuleCat.id_apply, ModuleCat.ofHom_apply, dualNumberResidueToFree_apply, h,
-    ← balance, moduleMulOppositeBase_smul, unop_op, DualNumber.fst_eps, mul_zero, zero_tmul]
+  rw [tensorHom_tmul, ModuleCat.id_apply, ModuleCat.ofHom_apply, dualNumberResidueToFree_apply]
+  -- `y ⊗ x ε = y ε ⊗ x`, and `ε` acts on the right module `k` by zero.
+  rw [h, ← balance]
   simp
 
 /-- `Tor_0(k, -)` kills the first map `x ↦ x ε` of the short exact sequence. -/
