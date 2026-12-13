@@ -10,6 +10,7 @@ import TauCeti.Analysis.Normed.Module.Dual.Bidual
 import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # The Grothendieck property
@@ -86,13 +87,10 @@ theorem isGrothendieck_iff_tendsto_zero :
     IsGrothendieck 𝕜 E ↔ ∀ u : ℕ → StrongDual 𝕜 E,
       Tendsto (fun n ↦ StrongDual.toWeakDual (u n)) atTop (𝓝 0) →
       Tendsto (fun n ↦ toWeakSpace 𝕜 (StrongDual 𝕜 E) (u n)) atTop (𝓝 0) := by
-  have hzero (y : E) : (0 : WeakDual 𝕜 E) y = 0 := by
-    rw [← WeakDual.pairing_apply_apply, map_zero, LinearMap.zero_apply]
   rw [← map_zero (toWeakSpace 𝕜 (StrongDual 𝕜 E)),
     isGrothendieck_iff_forall_eval_tendsto_zero]
-  simp only [WeakDual.tendsto_iff_forall_eval_tendsto, StrongDual.toWeakDual_apply, hzero,
-    tendsto_toWeakSpace_iff_forall_eval_tendsto]
-  simp only [map_zero]
+  simp_rw [WeakDual.tendsto_iff_forall_eval_tendsto, StrongDual.toWeakDual_apply, zero_apply,
+    tendsto_toWeakSpace_iff_forall_eval_tendsto, map_zero]
 
 /-- Reflexive spaces are Grothendieck. This uses the bidual evaluation argument from
 `GM.IsReflexive.isGrothendieck` in van den Bosch's formalization. -/
@@ -118,9 +116,8 @@ theorem IsGrothendieck.of_surjective_bidual (hE : IsGrothendieck 𝕜 E) (T : E 
 /-- A continuous linear retract of a Grothendieck space is Grothendieck.
 Adapted from `GM.IsGrothendieck.of_retract` in van den Bosch's formalization. -/
 theorem IsGrothendieck.of_retract (hE : IsGrothendieck 𝕜 E) (P : E →L[𝕜] F) (J : F →L[𝕜] E)
-    (hPJ : Function.LeftInverse P J) : IsGrothendieck 𝕜 F := by
-  exact hE.of_surjective_bidual P
-    ((hPJ.precomp (G := 𝕜)).precomp (G := 𝕜)).surjective
+    (hPJ : Function.LeftInverse P J) : IsGrothendieck 𝕜 F :=
+  hE.of_surjective_bidual P ((hPJ.precomp (G := 𝕜)).precomp (G := 𝕜)).surjective
 
 /-- A continuous linear equivalence preserves the Grothendieck property. -/
 theorem _root_.ContinuousLinearEquiv.isGrothendieck_iff (e : E ≃L[𝕜] F) :

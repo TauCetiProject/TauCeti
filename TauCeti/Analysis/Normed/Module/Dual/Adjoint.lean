@@ -168,10 +168,9 @@ theorem exists_norm_le_mul_norm_precomp_of_isOpenMap
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
     (T : E →L[𝕜] F) (hT : IsOpenMap T) :
-    ∃ C : ℝ≥0, 0 < C ∧ ∀ v : StrongDual 𝕜 F, ‖v‖ ≤ C * ‖T.precomp 𝕜 v‖ := by
-  obtain ⟨C, hC, hbound⟩ := T.exists_norm_le_mul_norm_precomp_of_isOpenMap_separationQuotient
+    ∃ C : ℝ≥0, 0 < C ∧ ∀ v : StrongDual 𝕜 F, ‖v‖ ≤ C * ‖T.precomp 𝕜 v‖ :=
+  T.exists_norm_le_mul_norm_precomp_of_isOpenMap_separationQuotient
     (SeparationQuotient.isOpenMap_mk.comp hT)
-  exact ⟨C, hC, hbound⟩
 
 section HahnBanach
 
