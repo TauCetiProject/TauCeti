@@ -211,9 +211,9 @@ private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) (Y : ℝ) :
     have h4 : (I / (4 * Y)).im ≤ 0 := by
       rw [← ofReal_ofNat, ← ofReal_mul, div_ofReal_im, I_im, one_div, inv_nonpos]
       exact mul_nonpos_of_nonneg_of_nonpos (by norm_num) hY
+    have hshift : (1 / (2 * (N : ℂ))).im = 0 := by simp
     have hτ : (1 / (2 * (N : ℂ)) + I / (4 * Y)).im ≤ 0 := by
-      rw [add_im, show (1 / (2 * (N : ℂ))).im = 0 by simp, zero_add]
-      exact h4
+      simpa only [add_im, hshift, zero_add] using h4
     simp only [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂_undef _ hτ, jacobiTheta₂_undef _ h1,
       jacobiTheta₂_undef _ h4, mul_zero, add_zero, Finset.sum_const_zero]
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
@@ -224,8 +224,8 @@ private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) (Y : ℝ) :
   set s : ℂ := Complex.sqrt u
   have hs2 : s ^ 2 = u := Complex.sq_sqrt u
   have hsre : 0 < s.re := (Complex.sqrt_re_pos_iff u).2 huslit
-  have hsim : 0 ≤ s.im := Complex.sqrt_im_nonneg (by
-    simpa [hu] using (show 0 ≤ (N : ℝ) / 2 by positivity))
+  have hNhalf : 0 ≤ (N : ℝ) / 2 := (half_pos hNpos).le
+  have hsim : 0 ≤ s.im := Complex.sqrt_im_nonneg (by simpa [hu] using hNhalf)
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hsre
   set τ : ℂ := I / u with hτ
   obtain ⟨hδim, hT, hTinv⟩ := im_sub_pos_and_sq_mul_sub_eq N hY hu hτ
@@ -235,8 +235,7 @@ private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) (Y : ℝ) :
   have hF := jacobiTheta_eq_mul_jacobiTheta_I_mul_sub hu hτ
     (cpow_one_div_two_neg_I_mul_eq_inv hs2 hsre hτ)
   have hB := jacobiTheta_sub_natCast_div_two N (τ := I * Y)
-  rw [show (4 : ℂ) * (I * Y) = I * (4 * Y) by ring, jacobiTheta_I_mul_four_mul,
-    jacobiTheta_I_mul] at hB
+  rw [mul_left_comm (4 : ℂ) I, jacobiTheta_I_mul_four_mul, jacobiTheta_I_mul] at hB
   have hI : (1 + I) ≠ 0 := fun h ↦ by simpa using congrArg re h
   have hsN : ((√N : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hNpos).ne'
   have hsY : ((√Y : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hY).ne'

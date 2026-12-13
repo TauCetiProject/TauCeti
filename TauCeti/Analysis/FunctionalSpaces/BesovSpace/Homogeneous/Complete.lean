@@ -182,13 +182,13 @@ private theorem exists_tendsto_blockSum_atTop_and_norm_le :
     (fun k ↦ by simpa using rpow_mul_norm_block_le u ((k : ℤ) + 1)) hgn
   refine ⟨w, ?_, hwn⟩
   · -- `J^{1-s} J^{s-1} P_{k+1} u = P_{k+1} u`.
+    have hcancel : s - 1 + (1 - s) = 0 := (sub_add_sub_cancel s 1 s).trans (sub_self s)
     have hhigh : HasSum
         (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (0 + (k : ℤ) + 1) u.toDistr)
         ((besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p) w) := by
       simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
         Lp.toTemperedDistributionCLM_apply, ← hg, besselPotential_besselPotential_apply,
-        show s - 1 + (1 - s) = 0 by ring, besselPotential_zero, ContinuousLinearMap.id_apply,
-        hΔ, coe_block, zero_add] using
+        hcancel, besselPotential_zero, ContinuousLinearMap.id_apply, hΔ, coe_block, zero_add] using
         hw.map (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p)
           (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p).continuous
     simp only [blockSum_apply, ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply]
