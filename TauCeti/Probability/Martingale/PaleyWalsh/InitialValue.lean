@@ -134,17 +134,13 @@ theorem eLpNorm_paleyWalshCube_symmetrized [SeminormedAddCommGroup E]
         (uniformOn Set.univ) =
       eLpNorm (paleyWalshCube x v n) p (uniformOn Set.univ) := by
   obtain ⟨Ω, m, μ, r, hr, hind, hfair, _⟩ := exists_independent_fair_bits ℕ
-  have hlaw : IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ := by
-    refine ⟨(measurable_bitPrefix (fun k ↦ hr (k + 1))).aemeasurable,
-      (measurable_bitPrefix (fun k ↦ hr k)).aemeasurable, ?_⟩
-    rw [map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1))
-      (hind.precomp Nat.succ_injective) (fun k ↦ hfair (k + 1)),
-      map_bitPrefix_eq_uniformOn hr hind hfair]
-  have h := eLpNorm_paleyWalshProcess_symmetrized x v n p
-    (measurable_bitPrefix (fun k ↦ hr k)).aemeasurable hlaw
+  have h := eLpNorm_paleyWalshProcess_symmetrized (μ := μ) x v n p
+    (measurable_bitPrefix (fun k ↦ hr k)).aemeasurable
+    (IdentDistrib.refl (measurable_bitPrefix (fun k ↦ hr (k + 1))).aemeasurable)
   rw [← Nat.cast_add_one] at h
   rwa [eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair,
-    eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair] at h
+    eLpNorm_paleyWalshProcess_eq_cube_of_independent (fun k ↦ hr (k + 1))
+      (hind.precomp Nat.succ_injective) (fun k ↦ hfair (k + 1))] at h
 
 /-- Absorbing the initial value commutes with applying scalar coefficients, with the
 initial coefficient occupying the new first position. -/
