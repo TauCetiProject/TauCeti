@@ -611,16 +611,10 @@ theorem dataHeisenbergRep_realIntegrated_of_dataHeisenbergRep_snd_eq_self (s : n
       (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n))) :
     W.dataHeisenbergRep s x (W.realIntegrated s v f) =
       W.realIntegrated s (ReproducingModel.heisenbergRep (W.realCoord.symm x.1) v) f := by
-  have hx : x = W.realVec (W.realCoord.symm x.1) + W.finVec (W.α⁻¹ • x.2) := by
-    rw [realVec_apply, finVec_apply, smul_inv_smul]
-    simp
-  rw [realIntegrated_heisenbergRep]
-  conv_lhs => rw [hx]
-  rw [HeisenbergDatum.Representation.apply_add_of_apply_eq_one _
-      (W.adelicHeisenbergDatum_realVec_finVec s _ _),
-    dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, ← realIntegrated_finHeisenbergOp,
-    ← map_smul, ← dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, finVec_apply,
-    smul_inv_smul, hf]
+  conv_lhs => rw [← W.coordEquiv.apply_symm_apply x, coordEquiv_symm_apply]
+  rw [dataHeisenbergRep_coordEquiv, ← realIntegrated_finHeisenbergOp, ← map_smul, ← map_smul,
+    ← dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, finVec_apply, finCoord_symm_apply,
+    smul_inv_smul, hf, realIntegrated_heisenbergRep]
 
 /-- **The values of the real projection**: `(pr_∞ f)(κ y, α z) = e_∞(y) · f(0, α z)`, for the
 Gaussian `e_∞` of the Fock model of the real coordinates. -/

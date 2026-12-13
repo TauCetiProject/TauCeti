@@ -19,7 +19,8 @@ all `a, b`. On the image the operators compose without a phase, `ϱ (φ (a + b))
 For a subgroup `Γ` of `A` and a bounded form `ℓ` on `X` with `ℓ (ϱ (φ γ) v) = ℓ v` for `γ ∈ Γ`,
 the function `a ↦ ℓ (ϱ (φ a) v)` is therefore continuous and `Γ`-periodic, and its mean over
 `A ⧸ Γ` for a finite measure `ν` is again a bounded form, of norm at most `ν(A ⧸ Γ) ‖ℓ‖`. For a
-right-invariant `ν` this mean is invariant under all the operators `ϱ (φ a)`.
+probability measure, `ℓ - ℓ₀` at `v` is the mean of the differences `ℓ v - ℓ (ϱ (φ a) v)`. For a
+right-invariant `ν` the mean is invariant under all the operators `ϱ (φ a)`.
 
 ## Main definitions
 
@@ -34,6 +35,8 @@ right-invariant `ν` this mean is invariant under all the operators `ϱ (φ a)`.
   `‖ℓ₀‖ ≤ ν(A ⧸ Γ) ‖ℓ‖`.
 * `TauCeti.HeisenbergDatum.Representation.isotropicMean_apply_map`: for a right-invariant `ν`,
   the mean `ℓ₀` satisfies `ℓ₀ (ϱ (φ a) v) = ℓ₀ v` for every `a`.
+* `TauCeti.HeisenbergDatum.Representation.norm_sub_isotropicMean_apply_le`: for a probability
+  measure, any bound of the differences `‖ℓ v - ℓ (ϱ (φ a) v)‖` bounds `‖(ℓ - ℓ₀) v‖`.
 
 ## Provenance
 
@@ -83,7 +86,10 @@ theorem continuous_apply_map_out (hφ : ∀ a b, β (φ a) (φ b) = 1)
     fun a _ hγ ↦ ϱ.apply_map_add_of_mem hφ hℓ v a hγ
 
 variable [MeasurableSpace (A ⧸ Γ)] [OpensMeasurableSpace (A ⧸ Γ)] (ν : Measure (A ⧸ Γ))
-  [IsFiniteMeasure ν]
+
+section IsFiniteMeasure
+
+variable [IsFiniteMeasure ν]
 
 /-- On an isotropic image, the integrand `q ↦ ℓ (ϱ (φ a) v)` of the mean, `a` the representative
 of `q`, is integrable for a finite measure on `A ⧸ Γ`. -/
@@ -138,5 +144,21 @@ theorem isotropicMean_apply_map [MeasurableAdd (A ⧸ Γ)] [ν.IsAddRightInvaria
         fun b _ hγ ↦ ϱ.apply_map_add_of_mem hφ hℓ v b hγ]
   simp only [isotropicMean_apply, h_shift]
   exact integral_add_right_eq_self (fun q : A ⧸ Γ ↦ ℓ (ϱ (φ (Quotient.out q)) v)) _
+
+end IsFiniteMeasure
+
+/-- For a probability measure on `A ⧸ Γ`, the difference `ℓ - ℓ₀` between an invariant form and
+its mean is bounded at `v` by any bound `B` of the differences `‖ℓ v - ℓ (ϱ (φ a) v)‖`, `a ∈ A`:
+it is their mean. -/
+theorem norm_sub_isotropicMean_apply_le [IsProbabilityMeasure ν]
+    (hφ : ∀ a b, β (φ a) (φ b) = 1) (hℓ : ∀ γ ∈ Γ, ∀ v, ℓ (ϱ (φ γ) v) = ℓ v) (v : X) {B : ℝ}
+    (hB : ∀ a, ‖ℓ v - ℓ (ϱ (φ a) v)‖ ≤ B) :
+    ‖(ℓ - ϱ.isotropicMean ν hφ hℓ) v‖ ≤ B := by
+  have h_int : (ℓ - ϱ.isotropicMean ν hφ hℓ) v =
+      ∫ q, (ℓ v - ℓ (ϱ (φ (Quotient.out q)) v)) ∂ν := by
+    rw [integral_sub (integrable_const _) (ϱ.integrable_apply_map_out ν hφ hℓ v), integral_const,
+      probReal_univ, one_smul, _root_.sub_apply, isotropicMean_apply]
+  rw [h_int]
+  simpa using norm_integral_le_of_norm_le_const (μ := ν) (.of_forall fun q ↦ hB (Quotient.out q))
 
 end TauCeti.HeisenbergDatum.Representation

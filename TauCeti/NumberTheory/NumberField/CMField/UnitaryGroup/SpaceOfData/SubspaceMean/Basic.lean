@@ -21,9 +21,9 @@ the coordinates `x⁻¹ a = V.frameCoords.symm a` the adelic Heisenberg datum `�
 `Z(𝔸)` (`TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one`), so
 for a bounded form `Λ` on the space of data `𝒮(V)` with `Λ (ϱ (x⁻¹ γ) f) = Λ f` for `γ ∈ Z` and
 a finite measure on `Z(𝔸) / Z(E)` for a measurable structure in which open sets are measurable,
-the mean `Λ₀ f` of `Λ (ϱ (x⁻¹ a) f)` over `a ∈ Z(𝔸) / Z(E)` is again a bounded form. When addition
-on `Z(𝔸) / Z(E)` is measurable and the measure is right-invariant (for instance the Haar
-probability), `Λ₀` is invariant under the operators `ϱ (x⁻¹ a)` for all `a ∈ Z(𝔸)`.
+the mean `Λ₀ f` of `Λ (ϱ (x⁻¹ a) f)` over `a ∈ Z(𝔸) / Z(E)` is again a bounded form. When the
+translations of `Z(𝔸) / Z(E)` are measurable and the measure is right-invariant (for instance the
+Haar probability), `Λ₀` is invariant under the operators `ϱ (x⁻¹ a)` for all `a ∈ Z(𝔸)`.
 
 ## Main definitions
 
@@ -39,8 +39,8 @@ probability), `Λ₀` is invariant under the operators `ϱ (x⁻¹ a)` for all `
 * `TauCeti.FramedHermitianSpace.apply_dataHeisenbergRep_frameCoords_symm_algebraMap_comp_add`:
   `Λ (ϱ (x⁻¹ (γ + a)) f) = Λ (ϱ (x⁻¹ a) f)` for `γ ∈ Z` and `a ∈ Z(𝔸)`.
 * `TauCeti.FramedHermitianSpace.norm_subspaceMean_le`: `‖Λ₀‖ ≤ ν(Z(𝔸) / Z(E)) ‖Λ‖`.
-* `TauCeti.FramedHermitianSpace.subspaceMean_apply_dataHeisenbergRep`: for measurable addition
-  and a right-invariant measure, `Λ₀ (ϱ (x⁻¹ a) f) = Λ₀ f` for `a ∈ Z(𝔸)`.
+* `TauCeti.FramedHermitianSpace.subspaceMean_apply_dataHeisenbergRep`: for measurable
+  translations and a right-invariant measure, `Λ₀ (ϱ (x⁻¹ a) f) = Λ₀ f` for `a ∈ Z(𝔸)`.
 * `TauCeti.FramedHermitianSpace.norm_sub_subspaceMean_apply_le`: for a probability measure,
   `|(Λ - Λ₀) f|` is at most any bound of the differences `|Λ f - Λ (ϱ (x⁻¹ a) f)|`, `a ∈ Z(𝔸)`.
 
@@ -105,16 +105,21 @@ theorem apply_dataHeisenbergRep_frameCoords_symm_algebraMap_comp_add {γ : ι �
     {a : ι → 𝔸[E]} (ha : a ∈ Z.adelicPoints) (f : W.spaceOfData s) :
     ℓ (W.dataHeisenbergRep s (V.frameCoords.symm (algebraMap E 𝔸[E] ∘ γ + a)) f) =
       ℓ (W.dataHeisenbergRep s (V.frameCoords.symm a) f) := by
-  have h_iso := V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one (W.j / 2)
-    W.half_j_mem_skewAdjoint hZ ⟨algebraMap E 𝔸[E] ∘ γ,
-      Submodule.algebraMap_comp_mem_adelicPoints hγ⟩ ⟨a, ha⟩
-  simp only [adelicPointsFrameCoords_apply] at h_iso
-  rw [map_add, HeisenbergDatum.Representation.apply_add_of_apply_eq_one _ h_iso,
-    ← rationalVectors_eq_frameCoords_symm, hℓ γ hγ]
+  rw [add_comm]
+  simpa only [adelicPointsFrameCoords_apply, Submodule.coe_add] using
+    (W.dataHeisenbergRep s).apply_map_add_of_mem
+      (V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one _ _ hZ)
+      (fun _ hγ ↦ V.apply_dataHeisenbergRep_adelicPointsFrameCoords_of_mem W hℓ hγ) f ⟨a, ha⟩
+      (γ := ⟨algebraMap E 𝔸[E] ∘ γ, Submodule.algebraMap_comp_mem_adelicPoints hγ⟩)
+      (Submodule.mem_rationalPoints_iff.mpr ⟨γ, hγ, rfl⟩)
 
 variable [MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints)]
   [OpensMeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints)]
-  (ν : Measure (Z.adelicPoints ⧸ Z.rationalPoints)) [IsFiniteMeasure ν]
+  (ν : Measure (Z.adelicPoints ⧸ Z.rationalPoints))
+
+section IsFiniteMeasure
+
+variable [IsFiniteMeasure ν]
 
 include hZ hℓ in
 /-- The **mean of an invariant form over the adelic points of an isotropic subspace**: for `Z`
@@ -153,7 +158,7 @@ theorem subspaceMean_apply (f : W.spaceOfData s) :
 theorem norm_subspaceMean_le : ‖V.subspaceMean W hZ hℓ ν‖ ≤ ν.real Set.univ * ‖ℓ‖ :=
   HeisenbergDatum.Representation.norm_isotropicMean_le _ _ _ _
 
-/-- For measurable addition on `Z(𝔸) / Z(E)` and a right-invariant measure, such as the Haar
+/-- For measurable translations of `Z(𝔸) / Z(E)` and a right-invariant measure, such as the Haar
 probability, the mean `Λ₀` of an invariant form satisfies `Λ₀ (ϱ (x⁻¹ a) f) = Λ₀ f` for every
 adelic point `a` of `Z`. -/
 theorem subspaceMean_apply_dataHeisenbergRep [MeasurableAdd (Z.adelicPoints ⧸ Z.rationalPoints)]
@@ -163,19 +168,16 @@ theorem subspaceMean_apply_dataHeisenbergRep [MeasurableAdd (Z.adelicPoints ⧸ 
   rw [← V.adelicPointsFrameCoords_apply Z ⟨a, ha⟩]
   exact HeisenbergDatum.Representation.isotropicMean_apply_map _ _ _ _ _ f
 
+end IsFiniteMeasure
+
 /-- For a probability measure, the difference `Λ - Λ₀` between an invariant form and its mean is
 bounded at `f` by any bound `B` of the differences `‖Λ f - Λ (ϱ (x⁻¹ a) f)‖`, `a ∈ Z(𝔸)`: it is
 their mean. -/
 theorem norm_sub_subspaceMean_apply_le [IsProbabilityMeasure ν] (f : W.spaceOfData s) {B : ℝ}
     (hB : ∀ a ∈ Z.adelicPoints,
       ‖ℓ f - ℓ (W.dataHeisenbergRep s (V.frameCoords.symm a) f)‖ ≤ B) :
-    ‖(ℓ - V.subspaceMean W hZ hℓ ν) f‖ ≤ B := by
-  have h_int : (ℓ - V.subspaceMean W hZ hℓ ν) f = ∫ q, (ℓ f - ℓ (W.dataHeisenbergRep s
-      (V.frameCoords.symm (Quotient.out q : Z.adelicPoints)) f)) ∂ν := by
-    rw [integral_sub (integrable_const _) (V.integrable_apply_dataHeisenbergRep_out W hZ hℓ ν f),
-      integral_const, probReal_univ, one_smul, _root_.sub_apply, subspaceMean_apply]
-  rw [h_int]
-  simpa using norm_integral_le_of_norm_le_const (μ := ν)
-    (.of_forall fun q ↦ hB _ (Quotient.out q).property)
+    ‖(ℓ - V.subspaceMean W hZ hℓ ν) f‖ ≤ B :=
+  (W.dataHeisenbergRep s).norm_sub_isotropicMean_apply_le ν _ _ f fun a ↦ by
+    simpa only [adelicPointsFrameCoords_apply] using hB a a.property
 
 end TauCeti.FramedHermitianSpace

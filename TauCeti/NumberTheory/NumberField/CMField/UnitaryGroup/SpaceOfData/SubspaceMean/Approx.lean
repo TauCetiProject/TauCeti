@@ -23,8 +23,8 @@ part. Let `z_i` (`i ∈ κ`, a finite set) be vectors of the lattice of `V` move
 length at most `δ`, spanning a subspace `Z` that is isotropic for `J`, and let `Λ` be a bounded
 form on `𝒮(V)` invariant under the operators `ϱ (x⁻¹ γ)`, `γ ∈ Z`, with mean `Λ₀` over
 `Z(𝔸) / Z(E)` for a right-invariant probability measure, the measurable structure of the quotient
-making open sets and addition measurable. Then, for Fock vectors `v` of the real coordinates with
-finite moment `M_l(v)`,
+making open sets and translations measurable. Then, for Fock vectors `v` of the real coordinates
+with finite moment `M_l(v)`,
 `|(Λ - Λ₀)(ω(g)(v ⊗ f₀))| ≤ C ‖Λ ∘ ω(g)‖ δ ^ l M_l(v)`, with `C` depending only on `W`, `f₀`,
 `l` and `κ`, the same for all spaces `V` of signs `s`
 (`TauCeti.FramedHermitianSpace.exists_norm_sub_subspaceMean_apply_le`).
@@ -36,7 +36,7 @@ of an adelic point along the `z i` are reduced modulo `E` to `ρ` times adeles w
 infinite part and integral finite part, for the image `ρ ∈ E` of a nonzero `r ∈ 𝓞_E` such that the
 finite vectors `r Ôⁿ` fix `f₀`
 (`TauCeti.WeilData.exists_ne_zero_forall_dataHeisenbergRep_smul_eq_self`). The estimate then
-follows from the bound of Fock vectors by short differences
+follows from the moment bound for linear forms controlled by short Heisenberg differences
 (`TauCeti.Fock.exists_enorm_le_mul_moment_of_norm_sub_le`), as `Λ - Λ₀` is the mean of the
 differences of `Λ` along `Z(𝔸)` (`TauCeti.FramedHermitianSpace.norm_sub_subspaceMean_apply_le`)
 and `‖Λ₀ ∘ ω(g)‖ ≤ ‖Λ ∘ ω(g)‖`.
@@ -73,8 +73,9 @@ action on `v ⊗ f` is `dataHeisenbergRep_realIntegrated_of_dataHeisenbergRep_sn
 `ArchimedeanCoordinates.lean` and `norm_realCoord_symm_le` in `RealCoordinates.lean`,
 `New.Space.exists_rho_nsmul_eq_self` is `exists_ne_zero_forall_dataHeisenbergRep_smul_eq_self` in
 `SpaceOfData/FinImageApprox.lean`, and the mean of differences is `norm_sub_subspaceMean_apply_le`
-in `SpaceOfData/SubspaceMean/Basic.lean`. There the reduction uses a natural number `M`; here a
-nonzero `r ∈ 𝓞_E`. The differences step is part of the proof of
+in `SpaceOfData/SubspaceMean/Basic.lean`, the case of the adelic points of `Z` of
+`TauCeti.HeisenbergDatum.Representation.norm_sub_isotropicMean_apply_le`. There the reduction uses
+a natural number `M`; here a nonzero `r ∈ 𝓞_E`. The differences step is part of the proof of
 `exists_norm_sub_subspaceMean_apply_le`, where the mean is
 `TauCeti.FramedHermitianSpace.subspaceMean` for a right-invariant probability measure.
 -/
@@ -90,7 +91,7 @@ namespace TauCeti
 
 namespace WeilData
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι] [DecidableEq ι]
   {Φ : CMType E} (W : WeilData Φ) {s : ι → ℤˣ} [DecidableEq (InfinitePlace E)]
 
 omit [DecidableEq (InfinitePlace E)] in
@@ -171,7 +172,7 @@ theorem exists_dataHeisenbergRep_frameCoords_symm_realIntegrated_eq {f₀ : W.sp
       · simp
       · exact mul_nonneg (by positivity) ((V.vectorLength_nonneg _).trans (hz_len i))
     refine (W.norm_realCoord_symm_le h_nonneg fun k u ↦ V.norm_inv_frame_mulVec_sum_apply_le z _
-      hz_len (fun i u ↦ ?_) k u).trans_eq (by ring)
+      hz_len k u fun i ↦ ?_).trans_eq (by ring)
     rw [Pi.mul_apply, norm_mul]
     exact mul_le_mul (Finset.single_le_sum (f := fun w ↦
       ‖algebraMap E (InfiniteAdeleRing E) ρ w‖) (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ u))
@@ -238,7 +239,7 @@ fourth and seventh roots of unity, `f₀` lie in the finite part of the space of
 signs `s`, every `g ∈ G(s)`, `δ ≥ 0` and vectors `z i` (`i ∈ κ`) of the lattice of `V · g` of
 length at most `δ` spanning a subspace `Z` isotropic for `J`, every bounded form `Λ` with
 `Λ (ϱ (x⁻¹ γ) f) = Λ f` for `γ ∈ Z`, every right-invariant probability measure on `Z(𝔸) / Z(E)`
-for a measurable structure in which open sets and addition are measurable, with `Λ₀` the mean of
+for a measurable structure in which open sets and translations are measurable, with `Λ₀` the mean of
 `Λ` for it, and every Fock vector `v` of the real coordinates with finite moment `M_l(v)`:
 `‖(Λ - Λ₀) (ω(g) (v ⊗ f₀))‖ ≤ C ‖Λ ∘ ω(g)‖ δ ^ l M_l(v)`. -/
 theorem exists_norm_sub_subspaceMean_apply_le {f₀ : W.spaceOfData s}
