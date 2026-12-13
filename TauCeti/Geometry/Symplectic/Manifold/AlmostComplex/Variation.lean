@@ -174,6 +174,7 @@ private theorem exists_localizedVariation
   have hF : (fun z ↦ P z ((ρ' • average J A) (u z))) = fun z ↦ ρ (u z) * G z := by
     funext z
     rw [ContMDiffSection.smul_apply, map_smul, smul_eq_mul]
+    -- `ρ'` is `ρ` as a smooth map, and the second factor is `G z` unfolded.
     rfl
   have hmemK : ∀ z, ρ (u z) ≠ 0 → z ∈ K := fun z hz ↦
     hW₀K (mem_preimage.2 (hρ (subset_tsupport _ hz)).1)
@@ -202,8 +203,8 @@ private def applyPairing (w : (z : S) → TangentSpace I (u z))
   map_smul' _ _ := by simp
 
 /-- **Variations of almost complex structures detect linear pairings at injective points.**
-Let `J` be a smooth almost complex structure on `M`, let `z₀` be an injective point of a map
-`u : S → M` continuous near `z₀`, in the sense that points whose image is close to `u z₀` are
+Let `J` be a smooth almost complex structure on `M`, let `u : S → M` be continuous near `z₀` and
+let `z₀` be an injective point of `u`, in the sense that points whose image is close to `u z₀` are
 close to `z₀`, and let `P z` be linear pairings on the endomorphisms of `T_{u z} M` such that
 `P z (Y (u z))` is continuous near `z₀` for every smooth section `Y` of `End(TM)` anticommuting
 with `J`. If `P z₀` is positive at an endomorphism `A₀` anticommuting with `J (u z₀)`, then for any

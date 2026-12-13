@@ -12,6 +12,8 @@ public import TauCeti.Topology.VectorBundle.Complex.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.Pullback
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 public import TauCeti.Topology.FiberBundle.Separation
+import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -128,16 +130,13 @@ def structureVariationForm (z : S) :
   map_add' B B' := by
     ext v
     apply ((Jf).fiberEquiv z).injective
-    rw [add_apply, map_add, fiberEquiv_structureVariationFormAux_apply,
-      fiberEquiv_structureVariationFormAux_apply, fiberEquiv_structureVariationFormAux_apply,
-      add_apply]
+    simp only [add_apply, map_add, fiberEquiv_structureVariationFormAux_apply]
+    -- The fibre of `f *ᵖ TN` at `z` is `T_{f z} N`, with the same addition.
     exact smul_add (2⁻¹ : ℝ) (_ : TangentSpace I (f z)) _
   map_smul' c B := by
     ext v
     apply ((Jf).fiberEquiv z).injective
-    rw [RingHom.id_apply, smul_apply, map_smul,
-      fiberEquiv_structureVariationFormAux_apply, fiberEquiv_structureVariationFormAux_apply,
-      smul_apply]
+    simp only [RingHom.id_apply, smul_apply, map_smul, fiberEquiv_structureVariationFormAux_apply]
     exact smul_comm (2⁻¹ : ℝ) c (_ : TangentSpace I (f z))
 
 /-- The value of the variation form at `v`, read in `f *ᵖ TN`: `½ B (df_z (i v))`. -/
@@ -186,31 +185,12 @@ theorem isZeroOneForm_structureVariationForm {z : S}
   have key (w : TangentSpace I (f z)) :
       (2⁻¹ : ℝ) • B (J.toEndomorphism (f z) (J.toEndomorphism (f z) w)) =
         -J.toEndomorphism (f z) ((2⁻¹ : ℝ) • B (J.toEndomorphism (f z) w)) := by
-    rw [hJJ, hBJ, map_neg, map_smul, map_neg, hJJ, smul_neg, smul_neg, _root_.neg_neg, smul_neg]
+    simp only [hJJ, hBJ, map_neg, map_smul, smul_neg, _root_.neg_neg]
   exact key _
 
 /-! ### Variations detect cokernel elements -/
 
 section Cokernel
-
-/-- The vector field near `z₀` which is `1` in the trivialization of `TS` at `z₀`. -/
-private def refVector (z₀ z : S) : TangentSpace 𝓘(ℝ, ℂ) z :=
-  (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : S → Type _) z₀).symm z 1
-
-/-- Near `z₀`, the reference vector field is continuous and nonzero. -/
-private theorem eventually_continuousAt_refVector_and_ne_zero (z₀ : S) :
-    ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace 𝓘(ℝ, ℂ)) y
-      (refVector z₀ y)) z ∧ refVector z₀ z ≠ 0 := by
-  set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : S → Type _) z₀
-  filter_upwards [e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' z₀)]
-    with z hz
-  refine ⟨(e.continuousOn_symm.comp (continuous_id.prodMk continuous_const).continuousOn
-    fun y hy ↦ ⟨hy, mem_univ _⟩).continuousAt (e.open_baseSet.mem_nhds hz), ?_⟩
-  intro h0
-  have h : ((e.continuousLinearEquivAt ℝ z hz).symm : ℂ → TangentSpace 𝓘(ℝ, ℂ) z) 1 = 0 := by
-    rw [e.symm_continuousLinearEquivAt_eq hz, e.symmL_apply hz]
-    exact h0
-  exact one_ne_zero ((e.continuousLinearEquivAt ℝ z hz).symm.map_eq_zero_iff.1 h)
 
 variable [FiniteDimensional ℝ E] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
   [FiniteDimensional ℂ G] [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)]
@@ -282,19 +262,6 @@ private theorem variationPairing_apply_eq_inner_div
   rw [structureVariationForm_apply, real_inner_smul_right]
   ring
 
-omit [FiniteDimensional ℝ E] [RiemannianBundle fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z] in
-/-- A nonzero `(0,1)`-form at `z` vanishes at no nonzero tangent vector: it intertwines
-multiplication by `i` with `-i`. -/
-private theorem apply_ne_zero_of_isZeroOneForm {z : S}
-    {η : TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z} (hη : (ofComplexManifold ℂ S).IsZeroOneForm η)
-    (hη₀ : η ≠ 0) {v : TangentSpace 𝓘(ℝ, ℂ) z} (hv : v ≠ 0) : η v ≠ 0 := by
-  let A : (Jf).Fiber z →ₗ[ℝ] (Jf).Fiber z := -(Complex.I • LinearMap.id)
-  have hI := isZeroOneForm_iff.1 hη ((1 : ℂ) : TangentSpace 𝓘(ℝ, ℂ) z)
-  rw [ofComplexManifold_apply, smul_eq_mul, mul_one] at hI
-  exact fun h₀ ↦ hη₀ <| ContinuousLinearMap.coe_injective <|
-    η.toLinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero (A := A) hI
-      (fun v ↦ by simp [A, smul_smul]) hv h₀
-
 omit [FiniteDimensional ℝ E] [RiemannianBundle fun x : N ↦ TangentSpace I x]
   [RiemannianBundle fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z] in
 /-- The derivative of a pseudoholomorphic map at a point where it is nonzero vanishes at no
@@ -313,8 +280,8 @@ private theorem mfderiv_apply_ne_zero {z : S}
 
 /-- Near a point `z₀` near which `f` is pseudoholomorphic and `η` is a continuous `(0,1)`-form,
 the pairing of `η` with the variation form of a smooth variation `Y` of `J` is continuous: near
-each point it is `⟪η y (e y), Y (f y) (df (j (e y)))⟫ / ⟪e y, e y⟫` for the reference vector
-field `e`. -/
+each point it is `⟪η y (e y), Y (f y) (df (j (e y)))⟫ / ⟪e y, e y⟫` for a tangent field `e`
+continuous and nonzero near `z₀`. -/
 private theorem eventually_continuousAt_variationPairing
     [IsContinuousRiemannianBundle E (fun x : N ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)]
@@ -327,9 +294,11 @@ private theorem eventually_continuousAt_variationPairing
     (hη01 : ∀ᶠ z in 𝓝 z₀, (ofComplexManifold ℂ S).IsZeroOneForm (η z))
     (Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯)
     (hY : ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
-      (J.almostComplexStructureAt x).tangentSpace) :
+      (J.almostComplexStructureAt x).tangentSpace)
+    {e : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z}
+    (he : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace 𝓘(ℝ, ℂ)) y
+      (e y)) z ∧ e z ≠ 0) :
     ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ variationPairing η z (Y (f z))) z := by
-  have he := eventually_continuousAt_refVector_and_ne_zero (S := S) z₀
   filter_upwards [eventually_eventually_nhds.2 (hf.and (hη01.and he)), hη, he]
     with z hz hηz hez
   have hjz := ((ofComplexManifold ℂ S).toEndomorphism.contMDiff.continuous.continuousAt
@@ -375,12 +344,22 @@ theorem eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq
       ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0) :
     η z₀ = 0 := by
   by_contra hη₀
-  have he := eventually_continuousAt_refVector_and_ne_zero (S := S) z₀
+  -- The first vector field `e` of the local frame of `TS` at `z₀` is continuous and nonzero
+  -- near `z₀`.
+  set t := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : S → Type _) z₀
+  let e := t.localFrame Complex.basisOneI 0
+  have he : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace 𝓘(ℝ, ℂ)) y
+      (e y)) z ∧ e z ≠ 0 := by
+    filter_upwards [t.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' z₀)]
+      with z hz
+    refine ⟨(contMDiffAt_localFrame_of_mem (I := 𝓘(ℝ, ℂ)) (n := ∞) t _ 0 hz).continuousAt, ?_⟩
+    rw [show e z = _ from t.localFrame_apply_of_mem_baseSet _ hz]
+    exact (t.basisAt _ hz).ne_zero 0
   -- At `z₀`: a nonzero value `η z₀ e₀` and a nonzero vector `df (j e₀)`.
   obtain ⟨-, he₀⟩ := he.self_of_nhds
-  set e₀ := refVector z₀ z₀
+  set e₀ := e z₀
   have hf₀ := hf.self_of_nhds
-  have hηe₀ := apply_ne_zero_of_isZeroOneForm hη01.self_of_nhds hη₀ he₀
+  have hηe₀ := hη01.self_of_nhds.apply_ne_zero hη₀ he₀
   have hdf₀ := mfderiv_apply_ne_zero hf₀ hdf he₀
   -- A variation `A₀` of `J (f z₀)` sending `df (j e₀)` to `η z₀ e₀` pairs positively with `η`.
   obtain ⟨A₀, hA₀, hA₀e⟩ := (J.almostComplexStructureAt (f z₀)).exists_mem_tangentSpace_apply_eq
@@ -392,7 +371,8 @@ theorem eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq
   have := ChartedSpace.locallyCompactSpace ℂ S
   obtain ⟨Y, hYc, hYW, hYJ, hYpos⟩ := J.exists_contMDiffSection_mem_tangentSpace_pairing_pos
     (μ := μ) (variationPairing η) (Eventually.of_forall fun z ↦ f.contMDiff.continuous.continuousAt)
-    (eventually_continuousAt_variationPairing hj hf hη hη01) hinj (by simpa using hA₀) hpos hW
+    (fun Y hY ↦ eventually_continuousAt_variationPairing hj hf hη hη01 Y hY he) hinj
+    (by simpa using hA₀) hpos hW
   simp only [variationPairing_apply] at hYpos
   exact hYpos.ne' (h Y hYc hYW hYJ)
 
@@ -426,11 +406,10 @@ theorem eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_e
     have hinj : (𝓝 (f z)).comap f ≤ 𝓝 z := by
       simpa only [(isInjectivePoint_iff.1 hz).2, nhdsSet_singleton] using
         f.contMDiff.continuous.isClosedMap.comap_nhds_le (y := f z)
-    have hdf : mfderiv 𝓘(ℝ, ℂ) I f z ≠ 0 := fun h₀ ↦ one_ne_zero (α := ℂ) <|
-      hz.injective_mfderiv (a₁ := (1 : ℂ)) (a₂ := 0) (by rw [h₀]; rfl)
     exact eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero (μ := μ) hj
       (Eventually.of_forall hf.isPseudoholomorphicAt) (Eventually.of_forall fun y ↦ hη.continuousAt)
-      (Eventually.of_forall hη01) hinj hdf univ_mem fun Y hYc _ hYJ ↦ h Y hYc hYJ
+      (Eventually.of_forall hη01) hinj (mfderiv_ne_zero_of_injective hz.injective_mfderiv)
+      univ_mem fun Y hYc _ hYJ ↦ h Y hYc hYJ
   -- The injective points are dense, and the zero set of the continuous section `η` is closed.
   have hD := hfi.dense_setOf_isInjectivePoint (f.contMDiff.of_le (by simp)) hf
   funext z
