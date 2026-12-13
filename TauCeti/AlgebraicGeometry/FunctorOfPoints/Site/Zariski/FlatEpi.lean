@@ -121,12 +121,7 @@ theorem exists_away_of_flat_epi {ι : Type*} {A : CommAlgCat.{u} R}
     obtain ⟨i, q, hq⟩ := hcov ⟨m, hm.isPrime⟩
     obtain ⟨a, ha, hbij⟩ := (f i).hom.toRingHom.exists_bijective_awayMap_of_flat_epi
       (hflat i) (hfp i) q.asIdeal
-    have heq : (awayMap (f i) a).hom.toRingHom = Localization.awayMap (f i).hom.toRingHom a := by
-      symm
-      apply IsLocalization.ringHom_ext (Submonoid.powers a)
-      rw [Localization.awayMap, IsLocalization.Away.map, IsLocalization.map_comp]
-      exact (RingHom.ext (awayMap_algebraMap (f i) a)).symm
-    rw [← heq] at hbij
+    rw [← awayMap_hom_toRingHom] at hbij
     have hma : a ∈ m := hle (Ideal.subset_span (s := T)
       ⟨i, (ConcreteCategory.isIso_iff_bijective _).mpr hbij⟩)
     have hqm : q.asIdeal.comap (f i).hom.toRingHom = m := congrArg PrimeSpectrum.asIdeal hq
