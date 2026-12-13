@@ -269,6 +269,12 @@ noncomputable abbrev evaluation (n : ℕ) : SymmetricSpectrum ⥤ PointedSSet.{0
   obj E := E.X.functor.obj (FiniteBijection.mk n)
   map f := f.hom.natTrans.app (FiniteBijection.mk n)
 
+/-- Evaluation on a map is the component of its underlying natural transformation. -/
+@[simp]
+lemma evaluation_map (n : ℕ) {E F : SymmetricSpectrum} (f : E ⟶ F) :
+    (evaluation n).map f = f.hom.natTrans.app (FiniteBijection.mk n) :=
+  rfl
+
 /-- The free symmetric spectrum `F_n K`: freely adjoin the symmetric action in
 level `n`, then freely adjoin the sphere action. -/
 -- Reducibility identifies the target of freeι with the concrete sphere-module level

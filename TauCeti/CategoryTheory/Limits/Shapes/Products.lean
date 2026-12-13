@@ -470,6 +470,58 @@ lemma isIso_inj_of_isInitial {C : Type*} [Category* C] {ι : Type*} {X : ι → 
     simp [fac_assoc]
   · exact (h j hj).hom_ext _ _
 
+variable {C : Type*} [Category* C] {I J : Type*} {A : I → C} {c : Cofan A}
+  (hc : IsColimit c) {Y : C} (p : c.pt ⟶ Y) (h : ∀ i, IsIso (c.inj i ≫ p))
+  (e : J ≃ I)
+  [HasCoproduct (fun _ : J ↦ Y)]
+
+/-- If `p` identifies each summand with `Y`, the coproduct is a coproduct of copies of `Y`.
+The equivalence `e` permits reindexing at the same time. -/
+noncomputable def foldIso : (∐ fun _ : J ↦ Y) ≅ c.pt :=
+  letI : ∀ i, IsIso (c.inj i ≫ p) := h
+  (coproductIsCoproduct _).coconePointUniqueUpToIso
+    (Cofan.isColimitOfEquiv c hc e fun j ↦ (asIso (c.inj (e j) ≫ p)).symm)
+
+/-- The normalized summand first inverts its identification with `Y` and then includes
+the original summand. -/
+lemma ι_foldIso_hom (j : J) :
+    Sigma.ι (fun _ : J ↦ Y) j ≫ (foldIso hc p h e).hom =
+      @inv _ _ _ _ _ (h (e j)) ≫ c.inj (e j) := by
+  let : ∀ i, IsIso (c.inj i ≫ p) := h
+  exact IsColimit.comp_coconePointUniqueUpToIso_hom (coproductIsCoproduct _)
+    (Cofan.isColimitOfEquiv c hc e fun k ↦ (asIso (c.inj (e k) ≫ p)).symm) (Discrete.mk j)
+
+/-- In the coordinates given by `foldIso`, the map identifying each summand with `Y` is the
+fold map. -/
+@[reassoc (attr := simp)]
+lemma ι_foldIso_hom_comp (j : J) :
+    Sigma.ι (fun _ : J ↦ Y) j ≫ (foldIso hc p h e).hom ≫ p = 𝟙 Y := by
+  let : ∀ i, IsIso (c.inj i ≫ p) := h
+  rw [← Category.assoc, ι_foldIso_hom, Category.assoc, IsIso.inv_hom_id]
+
+/-- The original coproduct injection factors through the corresponding copy of `Y`
+by its identification with that copy. -/
+@[reassoc]
+lemma inj_comp_ι_foldIso_hom (i : I) :
+    c.inj i ≫ p ≫ Sigma.ι (fun _ : J ↦ Y) (e.symm i) ≫ (foldIso hc p h e).hom = c.inj i := by
+  obtain ⟨j, rfl⟩ := e.surjective i
+  have := h (e j)
+  rw [Equiv.symm_apply_apply, ← Category.assoc _ p, ι_foldIso_hom, IsIso.hom_inv_id_assoc]
+
+/-- A commuting square respecting a pair of summands acts between the corresponding
+normalized copies by the map of targets. -/
+lemma ι_foldIso_hom_naturality {I' J' : Type*} {A' : I' → C} {c' : Cofan A'}
+    (hc' : IsColimit c') {Y' : C} (p' : c'.pt ⟶ Y') (h' : ∀ i, IsIso (c'.inj i ≫ p'))
+    (e' : J' ≃ I') [HasCoproduct (fun _ : J' ↦ Y')]
+    {i : I} {i' : I'} {f : c.pt ⟶ c'.pt} {g : Y ⟶ Y'} (w : f ≫ p' = p ≫ g)
+    {t : A i ⟶ A' i'} (ht : c.inj i ≫ f = t ≫ c'.inj i') :
+    Sigma.ι (fun _ : J ↦ Y) (e.symm i) ≫ (foldIso hc p h e).hom ≫ f =
+      g ≫ Sigma.ι (fun _ : J' ↦ Y') (e'.symm i') ≫ (foldIso hc' p' h' e').hom := by
+  have := h i
+  apply (cancel_epi (c.inj i ≫ p)).1
+  rw [Category.assoc, inj_comp_ι_foldIso_hom_assoc, Category.assoc, ← reassoc_of% w,
+    reassoc_of% ht, inj_comp_ι_foldIso_hom, ht]
+
 end IsColimit
 
 end CategoryTheory.Limits.Cofan
