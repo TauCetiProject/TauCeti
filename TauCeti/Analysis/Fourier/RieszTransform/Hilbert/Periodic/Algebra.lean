@@ -128,7 +128,7 @@ theorem exists_apply_eq_iff_integral_eq_zero_of_periodicHilbert
 
 end LinearMap
 
-namespace TauCeti
+namespace Real
 
 /-- On scalar `L²` the periodic Hilbert symbol has a bounded realization with norm one.
 Together with the square identity, this supplies the normalization on the mean-zero modes. -/
@@ -151,4 +151,4 @@ theorem exists_periodicHilbertTransform_L2 (T : ℝ) [Fact (0 < T)] :
     simpa only [AddCircle.fourierBasis_repr, smul_eq_mul] using
       AddCircle.fourierBasis.repr_diagonal m f n
 
-end TauCeti
+end Real
