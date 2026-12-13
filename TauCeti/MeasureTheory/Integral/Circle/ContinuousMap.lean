@@ -6,18 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
-public import Mathlib.Analysis.Analytic.IsolatedZeros
-public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-public import Mathlib.Topology.ContinuousMap.Compact
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.Circle.Integral
+import TauCeti.Topology.ContinuousOn.Extension
 
 /-! # Circle integration on continuous boundary functions
 
 `TauCeti.circleIntegralCLM` integrates a continuous function on the circle, viewed as a
 subtype of `ℂ`. Its operator norm is at most the circumference `2 * π * |R|`, with equality
 for every nontrivial complete codomain. Continuity lets us integrate uniformly convergent
-series term by term without extending the functions off the circle.
+series term by term using only their boundary values.
 
 For complete spaces, `ContinuousLinearMap.map_circleIntegralCLM` moves a continuous complex
 linear map inside the integral. `ContinuousLinearMap.comp_circleIntegralCLM` gives the same
@@ -85,6 +82,7 @@ theorem norm_circleIntegralCLM_le (c : ℂ) (R : ℝ) :
 /-- For a nontrivial complete codomain, the operator norm of circle integration equals the
 circumference `2 * π * |R|`. For `R ≠ 0`, the boundary function `z ↦ (z - c)⁻¹ • v` with
 `‖v‖ = |R|` has norm one and attains the bound. -/
+@[simp]
 theorem norm_circleIntegralCLM [CompleteSpace E] [Nontrivial E] (c : ℂ) (R : ℝ) :
     ‖circleIntegralCLM (E := E) c R‖ = 2 * π * |R| := by
   refine le_antisymm (norm_circleIntegralCLM_le c R) ?_
@@ -114,7 +112,9 @@ theorem circleIntegralCLM_zero_radius (c : ℂ) : circleIntegralCLM (E := E) c 0
 theorem circleIntegralCLM_of_not_completeSpace (hE : ¬CompleteSpace E) (c : ℂ) (R : ℝ) :
     circleIntegralCLM (E := E) c R = 0 := by
   ext f
-  simp [circleIntegralCLM_apply, intervalIntegral.integral_of_not_completeSpace hE]
+  obtain ⟨g, _, hg⟩ := f.continuous.exists_continuousOn_eq
+  simp [circleIntegralCLM_eq_circleIntegral c R f g (fun z => (hg z).symm),
+    circleIntegral.integral_of_not_completeSpace hE]
 
 /-- Circle integration of a constant boundary function vanishes. -/
 @[simp]
@@ -135,15 +135,17 @@ open TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace E] [CompleteSpace F]
 
-/-- A continuous complex linear map can be applied before or after integrating a continuous
-boundary function. -/
+/-- A continuous complex linear map between complete spaces can be applied before or after
+integrating a continuous boundary function. -/
 theorem map_circleIntegralCLM (L : E →L[ℂ] F) (c : ℂ) (R : ℝ) (f : C(sphere c |R|, E)) :
     L (circleIntegralCLM c R f) = circleIntegralCLM c R (L.toContinuousMap.comp f) := by
-  rw [circleIntegralCLM_apply, circleIntegralCLM_apply,
-    ← L.intervalIntegral_comp_comm (intervalIntegrable_boundary c R f)]
-  simp only [map_smul, ContinuousMap.comp_apply, coe_toContinuousMap]
+  obtain ⟨g, hcont, hg⟩ := f.continuous.exists_continuousOn_eq
+  rw [circleIntegralCLM_eq_circleIntegral c R f g (fun z => (hg z).symm),
+    ← L.circleIntegral_comp_comm hcont.circleIntegrable']
+  exact (circleIntegralCLM_eq_circleIntegral c R _ (L ∘ g) (fun z => by simp [hg])).symm
 
-/-- Circle integration commutes with postcomposition by a continuous complex linear map. -/
+/-- Circle integration commutes with postcomposition by a continuous complex linear map
+between complete spaces. -/
 theorem comp_circleIntegralCLM (L : E →L[ℂ] F) (c : ℂ) (R : ℝ) :
     L.comp (circleIntegralCLM c R) =
       (circleIntegralCLM c R).comp (L.compLeftContinuous ℂ (sphere c |R|)) := by
