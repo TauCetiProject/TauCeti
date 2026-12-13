@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # `ℤ_p`-extensions and their layers
@@ -37,13 +38,15 @@ are compatible with restriction of automorphisms and reduction `ℤ / pᵐ ℤ �
 A character `χ` of `Γ` factors through `Gal(Kₙ / K)` exactly when it is trivial on `Γₙ`
 (`TauCeti.ZpExtension.exists_comp_restrictNormalHom_eq_iff`). Its **conductor exponent**
 (`TauCeti.ZpExtension.conductorExponent`) is `0` for the trivial character and `n + 1` for a
-nontrivial character first factoring through `Gal(Kₙ / K)`. Splitting the characters that factor
-through some layer by the parity of this exponent is how Burungale, Kobayashi and Ota cut out the
-signed submodules of local units along the anticyclotomic `ℤ_p`-extension. Since `Γₙ` consists of
-the `pⁿ`-th powers, `χ` is trivial on `Γₙ` exactly when `χ ^ (pⁿ) = 1`. So the characters that
-factor through some layer are those of finite order; these have `p`-power order, and a nontrivial
-character of exact order `p ^ r` has conductor exponent `r + 1`. The parity of the conductor
-exponent is therefore not that of `r`: a character of order `p` has conductor exponent `2`.
+nontrivial character first factoring through `Gal(Kₙ / K)`; a character factoring through no
+layer is assigned `0` (`TauCeti.ZpExtension.conductorExponent_eq_zero_of_not_exists`).
+Splitting the characters that factor through some layer by the parity of this exponent is how
+Burungale, Kobayashi and Ota cut out the signed submodules of local units along the
+anticyclotomic `ℤ_p`-extension. Since `Γₙ` consists of the `pⁿ`-th powers, `χ` is trivial on `Γₙ`
+exactly when `χ ^ (pⁿ) = 1`. So the characters that factor through some layer are those of finite
+order; these have `p`-power order, and a nontrivial character of exact order `p ^ r` has conductor
+exponent `r + 1`. The parity of the conductor exponent is therefore not that of `r`: a character
+of order `p` has conductor exponent `2`.
 
 ## Main definitions
 
@@ -143,6 +146,16 @@ theorem mem_layerSubgroup_iff_exists_pow_eq {n : ℕ} {σ : Gal(L/K)} :
     simp [hz]
   · rintro ⟨τ, rfl⟩
     exact ⟨(E.galEquiv τ).toAdd, by simp⟩
+
+include E in
+/-- **Every automorphism is an `m`-th power for `p ∤ m`**: such an `m` is a unit of `ℤ_p`. -/
+theorem exists_pow_eq_of_not_dvd {m : ℕ} (hm : ¬p ∣ m) (σ : Gal(L/K)) :
+    ∃ τ : Gal(L/K), τ ^ m = σ := by
+  have hu : IsUnit (m : ℤ_[p]) := PadicInt.isUnit_natCast_iff.mpr hm
+  refine ⟨E.galEquiv.symm (Multiplicative.ofAdd (↑hu.unit⁻¹ * (E.galEquiv σ).toAdd)),
+    E.galEquiv.injective <| Multiplicative.toAdd.injective ?_⟩
+  simp only [map_pow, ContinuousMulEquiv.apply_symm_apply, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul,
+    ← mul_assoc, hu.mul_val_inv, one_mul]
 
 /-- The subgroups `Γ ^ (pⁿ)` do not depend on the identification of the Galois group with
 `ℤ_p`. -/
@@ -341,18 +354,22 @@ variable {H H' : Type*} [Monoid H] [Monoid H']
 
 /-- **A character factors through the `n`-th layer** exactly when it is trivial on `Γ ^ (pⁿ)`:
 `χ = ψ ∘ res` for a character `ψ` of `Gal(Kₙ/K)`, where `res` restricts automorphisms to `Kₙ`. -/
-theorem exists_comp_restrictNormalHom_eq_iff {G : Type*} [Group G] (χ : Gal(L/K) →* G)
-    (n : ℕ) :
-    (∃ ψ : Gal(E.layer n/K) →* G, ψ.comp (AlgEquiv.restrictNormalHom (E.layer n)) = χ) ↔
+theorem exists_comp_restrictNormalHom_eq_iff (χ : Gal(L/K) →* H) (n : ℕ) :
+    (∃ ψ : Gal(E.layer n/K) →* H, ψ.comp (AlgEquiv.restrictNormalHom (E.layer n)) = χ) ↔
       (E.layerSubgroup n).toSubgroup ≤ χ.ker := by
   have := E.isGalois
   have hker : (AlgEquiv.restrictNormalHom (E.layer n)).ker = (E.layerSubgroup n).toSubgroup := by
     rw [IntermediateField.restrictNormalHom_ker, fixingSubgroup_layer]
   rw [← hker]
-  refine ⟨?_, fun h ↦ ⟨_, MonoidHom.liftOfRightInverse_comp _ _
-    (Function.rightInverse_surjInv (AlgEquiv.restrictNormalHom_surjective L)) ⟨χ, h⟩⟩⟩
-  rintro ⟨ψ, rfl⟩ σ hσ
-  simp [MonoidHom.mem_ker.mp hσ]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨ψ, rfl⟩ σ hσ
+    simp [MonoidHom.mem_ker.mp hσ]
+  -- `χ` is trivial on the kernel of the surjective restriction, so it factors through its image.
+  let e := QuotientGroup.quotientKerEquivOfSurjective _
+    (AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := E.layer n) L)
+  refine ⟨(QuotientGroup.lift _ χ h).comp e.symm.toMonoidHom, MonoidHom.ext fun σ ↦ ?_⟩
+  exact (congrArg (QuotientGroup.lift _ χ h)
+    ((e.symm_apply_eq (y := QuotientGroup.mk σ)).mpr rfl)).trans (QuotientGroup.lift_mk _ h σ)
 
 open scoped Classical in
 /-- The **conductor exponent** of a character `χ` of the Galois group `Γ` of a `ℤ_p`-extension
@@ -361,8 +378,9 @@ when `n` is the least index for which `χ` factors through `Gal(Kₙ/K)`
 (`exists_comp_restrictNormalHom_eq_iff`), that is, is trivial on `Γ ^ (pⁿ)`
 (`conductorExponent_eq_succ_iff`). A nontrivial character of exact order `p ^ r` has conductor
 exponent `r + 1` (`conductorExponent_eq_of_orderOf_eq`). A character that factors through no
-layer is assigned the value `0`; for characters to a commutative monoid these are the characters
-of infinite order (`exists_layerSubgroup_le_ker_iff_isOfFinOrder`). -/
+layer is assigned the value `0` (`conductorExponent_eq_zero_of_not_exists`); for characters to
+a commutative monoid these are the characters of infinite order
+(`exists_layerSubgroup_le_ker_iff_isOfFinOrder`). -/
 noncomputable def conductorExponent (χ : Gal(L/K) →* H) : ℕ :=
   if h : χ ≠ 1 ∧ ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker then Nat.find h.2 + 1 else 0
 
@@ -395,7 +413,7 @@ theorem layerSubgroup_le_ker_iff_conductorExponent_le {χ : Gal(L/K) →* H}
   exact ⟨Nat.find_min' h, fun hn _ hσ ↦ Nat.find_spec h (E.layerSubgroup_antitone hn hσ)⟩
 
 /-- **No character has conductor exponent `1`**: a nontrivial character is not trivial on
-`Γ ^ (p⁰) = Γ`, so its conductor exponent is at least `2`. -/
+`Γ ^ (p⁰) = Γ`. -/
 theorem conductorExponent_ne_one (χ : Gal(L/K) →* H) : E.conductorExponent χ ≠ 1 := by
   intro h1
   have hχ : χ ≠ 1 := by
@@ -416,6 +434,12 @@ theorem conductorExponent_eq_zero_iff {χ : Gal(L/K) →* H}
   rw [conductorExponent, dite_eq_left ⟨hχ, h⟩] at h0
   exact Nat.succ_ne_zero _ h0
 
+/-- A character that factors through no layer has conductor exponent `0`. -/
+theorem conductorExponent_eq_zero_of_not_exists {χ : Gal(L/K) →* H}
+    (h : ¬∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) : E.conductorExponent χ = 0 := by
+  classical
+  rw [conductorExponent, dite_eq_right fun h' ↦ h h'.2]
+
 /-- The conductor exponent of a character depends only on its kernel. -/
 theorem conductorExponent_congr_ker {χ : Gal(L/K) →* H} {ψ : Gal(L/K) →* H'}
     (h : χ.ker = ψ.ker) : E.conductorExponent χ = E.conductorExponent ψ := by
@@ -431,11 +455,16 @@ theorem conductorExponent_congr_ker {χ : Gal(L/K) →* H} {ψ : Gal(L/K) →* H
     | zero => rfl
     | succ n => exact absurd ((key n).mpr hc') (by omega)
 
+private theorem ker_comp_of_injective {G : Type*} [Monoid G] {f : G →* H}
+    (hf : Function.Injective f) (χ : Gal(L/K) →* G) : (f.comp χ).ker = χ.ker := by
+  ext σ
+  simp [hf.eq_iff' (map_one f)]
+
 /-- **Coefficient embeddings preserve the conductor exponent.** -/
 @[simp]
-theorem conductorExponent_comp {G : Type*} [Group G] {f : G →* H} (hf : Function.Injective f)
+theorem conductorExponent_comp {G : Type*} [Monoid G] {f : G →* H} (hf : Function.Injective f)
     (χ : Gal(L/K) →* G) : E.conductorExponent (f.comp χ) = E.conductorExponent χ :=
-  E.conductorExponent_congr_ker (MonoidHom.ker_comp_of_injective _ _ hf)
+  E.conductorExponent_congr_ker (ker_comp_of_injective hf χ)
 
 /-- **A character and its inverse have the same conductor exponent.** -/
 @[simp]
@@ -459,9 +488,8 @@ theorem layerSubgroup_le_ker_iff_pow_eq_one (χ : Gal(L/K) →* M) (n : ℕ) :
   · obtain ⟨τ, rfl⟩ := E.mem_layerSubgroup_iff_exists_pow_eq.mp hσ
     rw [MonoidHom.mem_ker, map_pow, ← MonoidHom.pow_apply, h, MonoidHom.one_apply]
 
-/-- **A character factors through some layer exactly when it has finite order.** Since every
-integer prime to `p` is a unit of `ℤ_p`, a character killed by `pᵃ m` with `p ∤ m` is killed by
-`pᵃ`. -/
+/-- **A character to a commutative monoid factors through some layer, that is, is trivial on
+some `Γ ^ (pⁿ)`, exactly when it has finite order.** -/
 theorem exists_layerSubgroup_le_ker_iff_isOfFinOrder (χ : Gal(L/K) →* M) :
     (∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker) ↔ IsOfFinOrder χ := by
   simp_rw [layerSubgroup_le_ker_iff_pow_eq_one]
@@ -470,15 +498,11 @@ theorem exists_layerSubgroup_le_ker_iff_isOfFinOrder (χ : Gal(L/K) →* M) :
   obtain ⟨a, m, hpm, hk⟩ := Nat.exists_eq_pow_mul_and_not_dvd hχ.orderOf_pos.ne' p
     (Fact.out : p.Prime).ne_one
   refine ⟨a, MonoidHom.ext fun σ ↦ ?_⟩
-  -- `m` is prime to `p`, hence a unit of `ℤ_p`, so `σ` is the `m`-th power of some `τ`.
-  have hu : IsUnit (m : ℤ_[p]) := PadicInt.isUnit_iff.mpr <|
-    PadicInt.norm_natCast_eq_one_iff.mpr <| ((Fact.out : p.Prime).coprime_iff_not_dvd).mpr hpm
-  set τ := E.galEquiv.symm (Multiplicative.ofAdd (↑hu.unit⁻¹ * (E.galEquiv σ).toAdd))
-  have hτ : τ ^ m = σ := E.galEquiv.injective <| Multiplicative.toAdd.injective <| by
-    simp only [τ, map_pow, ContinuousMulEquiv.apply_symm_apply, toAdd_pow, toAdd_ofAdd,
-      nsmul_eq_mul, ← mul_assoc, hu.mul_val_inv, one_mul]
-  rw [MonoidHom.pow_apply, MonoidHom.one_apply, ← hτ, map_pow, ← pow_mul, mul_comm, ← hk,
-    ← MonoidHom.pow_apply, pow_orderOf_eq_one, MonoidHom.one_apply]
+  -- Since every integer prime to `p` is a unit of `ℤ_p`, `σ` is an `m`-th power, so a character
+  -- killed by `pᵃ m` is killed by `pᵃ`.
+  obtain ⟨τ, rfl⟩ := E.exists_pow_eq_of_not_dvd hpm σ
+  rw [map_pow, ← MonoidHom.pow_apply, ← pow_mul, ← hk, pow_orderOf_eq_one, MonoidHom.one_apply,
+    MonoidHom.one_apply]
 
 include E in
 /-- **A character of finite order of the Galois group of a `ℤ_p`-extension has order a power
@@ -486,9 +510,18 @@ of `p`.** -/
 theorem exists_orderOf_eq_prime_pow {χ : Gal(L/K) →* M} (hχ : IsOfFinOrder χ) :
     ∃ r, orderOf χ = p ^ r := by
   obtain ⟨n, hn⟩ := (E.exists_layerSubgroup_le_ker_iff_isOfFinOrder χ).mpr hχ
-  rw [layerSubgroup_le_ker_iff_pow_eq_one, ← orderOf_dvd_iff_pow_eq_one] at hn
-  obtain ⟨r, -, hr⟩ := (Nat.dvd_prime_pow Fact.out).mp hn
-  exact ⟨r, hr⟩
+  exact exists_orderOf_eq_prime_pow_iff.mpr ⟨n, (E.layerSubgroup_le_ker_iff_pow_eq_one χ n).mp hn⟩
+
+/-- A character of order `p ^ r` is trivial on `Γ ^ (pʳ)`. -/
+theorem layerSubgroup_le_ker_of_orderOf_eq {χ : Gal(L/K) →* M} {r : ℕ}
+    (hχ : orderOf χ = p ^ r) : (E.layerSubgroup r).toSubgroup ≤ χ.ker :=
+  (E.layerSubgroup_le_ker_iff_pow_eq_one χ r).mpr (hχ ▸ pow_orderOf_eq_one χ)
+
+/-- A character of infinite order to a commutative monoid has conductor exponent `0`. -/
+theorem conductorExponent_eq_zero_of_not_isOfFinOrder {χ : Gal(L/K) →* M}
+    (hχ : ¬IsOfFinOrder χ) : E.conductorExponent χ = 0 :=
+  E.conductorExponent_eq_zero_of_not_exists
+    (mt (E.exists_layerSubgroup_le_ker_iff_isOfFinOrder χ).mp hχ)
 
 /-- **A nontrivial character of exact order `p ^ r` has conductor exponent `r + 1`**: it first
 factors through the layer `Kᵣ`, of degree `p ^ r`. -/
@@ -569,7 +602,7 @@ theorem mem_evenConductorCharacters_iff_of_orderOf_eq {M : Type*} [CommMonoid M]
     {χ : Gal(L/K) →* M} {r : ℕ} (hχ : orderOf χ = p ^ r) :
     χ ∈ E.evenConductorCharacters M ↔ r = 0 ∨ Odd r := by
   have hfin : ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker :=
-    ⟨r, (E.layerSubgroup_le_ker_iff_pow_eq_one χ r).mpr (hχ ▸ pow_orderOf_eq_one χ)⟩
+    ⟨r, E.layerSubgroup_le_ker_of_orderOf_eq hχ⟩
   rcases eq_or_ne r 0 with rfl | hr
   · rw [pow_zero, orderOf_eq_one_iff] at hχ
     simp [hχ, E.one_mem_evenConductorCharacters]
@@ -581,23 +614,23 @@ theorem mem_oddConductorCharacters_iff_of_orderOf_eq {M : Type*} [CommMonoid M]
     {χ : Gal(L/K) →* M} {r : ℕ} (hχ : orderOf χ = p ^ r) :
     χ ∈ E.oddConductorCharacters M ↔ r ≠ 0 ∧ Even r := by
   have hfin : ∃ n, (E.layerSubgroup n).toSubgroup ≤ χ.ker :=
-    ⟨r, (E.layerSubgroup_le_ker_iff_pow_eq_one χ r).mpr (hχ ▸ pow_orderOf_eq_one χ)⟩
+    ⟨r, E.layerSubgroup_le_ker_of_orderOf_eq hχ⟩
   rcases eq_or_ne r 0 with rfl | hr
   · rw [pow_zero, orderOf_eq_one_iff] at hχ
     simp [hχ]
   simp [hfin, E.conductorExponent_eq_of_orderOf_eq hχ hr, hr, Nat.odd_add_one]
 
 /-- **Coefficient embeddings preserve characters of even conductor exponent.** -/
-theorem comp_mem_evenConductorCharacters_iff {G : Type*} [Group G] {f : G →* H}
+theorem comp_mem_evenConductorCharacters_iff {G : Type*} [Monoid G] {f : G →* H}
     (hf : Function.Injective f) {χ : Gal(L/K) →* G} :
     f.comp χ ∈ E.evenConductorCharacters H ↔ χ ∈ E.evenConductorCharacters G := by
-  simp [MonoidHom.ker_comp_of_injective _ _ hf, E.conductorExponent_comp hf]
+  simp [ker_comp_of_injective hf χ, E.conductorExponent_comp hf]
 
 /-- **Coefficient embeddings preserve characters of odd conductor exponent.** -/
-theorem comp_mem_oddConductorCharacters_iff {G : Type*} [Group G] {f : G →* H}
+theorem comp_mem_oddConductorCharacters_iff {G : Type*} [Monoid G] {f : G →* H}
     (hf : Function.Injective f) {χ : Gal(L/K) →* G} :
     f.comp χ ∈ E.oddConductorCharacters H ↔ χ ∈ E.oddConductorCharacters G := by
-  simp [MonoidHom.ker_comp_of_injective _ _ hf, E.conductorExponent_comp hf]
+  simp [ker_comp_of_injective hf χ, E.conductorExponent_comp hf]
 
 /-- **A character has even conductor exponent exactly when its inverse does.** -/
 theorem inv_mem_evenConductorCharacters_iff {G : Type*} [CommGroup G] {χ : Gal(L/K) →* G} :
