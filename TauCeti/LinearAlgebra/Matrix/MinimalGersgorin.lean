@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.BrualdiLemniscates
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
 
 /-!
 # Varga's minimal Geršgorin set
@@ -19,11 +22,17 @@ sense for entries in any seminormed additive commutative group.
   nonnegative, so the Collatz–Wielandt formula applies even for reducible matrices.
 * `Matrix.mem_minimalGersgorinSet_iff_exists_nonneg` gives a simultaneous witness for all rows.
   Unlike the weights in the intersection, this vector may have zero coordinates.
+* `Matrix.minimalGersgorinSet_subset_brualdiSet` shows that the minimal Geršgorin set of a weakly
+  irreducible matrix lies in its Brualdi set.
+* `Matrix.spectrum_subset_minimalGersgorinSet` shows that every eigenvalue of a square matrix over
+  a normed field lies in its minimal Geršgorin set.
 
 ## References
 
 * R. S. Varga, *Minimal Gerschgorin sets*, Pacific J. Math. 15 (1965), 719–729,
   equation (4) and Theorem 1 (the irreducible case).
+* R. S. Varga, *Geršgorin-type eigenvalue inclusion theorems and their sharpness*,
+  Electron. Trans. Numer. Anal. 12 (2001), 113–133, Theorem 1, (3.1).
 -/
 
 public section
@@ -32,7 +41,11 @@ open Finset Metric
 
 namespace Matrix
 
-variable {n K : Type*} [DecidableEq n] [SeminormedAddCommGroup K]
+variable {n K : Type*} [DecidableEq n]
+
+section SeminormedAddCommGroup
+
+variable [SeminormedAddCommGroup K]
 
 /-- Varga's comparison matrix shifted by `c`. Its diagonal records the distances from `z`
 to the diagonal entries of `A`, subtracted from the shift. -/
@@ -131,5 +144,30 @@ theorem mem_minimalGersgorinSet_iff_exists_nonneg :
   · rintro ⟨v, hv, hv₀, h⟩
     exact ofReal_le_spectralRadius_of_smul_le_mulVec (vargaMatrix_nonneg hk) hv hv₀
       fun i ↦ (le_vargaMatrix_mulVec_iff _ _ _ _ _).mpr (h i)
+
+/-- **Varga's minimal Geršgorin set lies in Brualdi's set**: for every weakly irreducible
+square matrix `A`, the minimal Geršgorin set of `A` lies in its Brualdi set. -/
+theorem minimalGersgorinSet_subset_brualdiSet (hA : A.IsWeaklyIrreducible) :
+    A.minimalGersgorinSet ⊆ A.brualdiSet := by
+  intro z hz
+  obtain ⟨v, hv, hv₀, h⟩ := mem_minimalGersgorinSet_iff_exists_nonneg.mp hz
+  exact mem_brualdiSet_of_le_sum hA hv hv₀ h
+
+end SeminormedAddCommGroup
+
+section NormedField
+
+variable [Fintype n] [NormedField K]
+
+/-- Every eigenvalue of a square matrix over a normed field lies in its minimal Geršgorin set. -/
+theorem spectrum_subset_minimalGersgorinSet (A : Matrix n n K) :
+    spectrum K A ⊆ A.minimalGersgorinSet := by
+  intro μ hμ
+  obtain ⟨x, hx0, hx⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
+  refine mem_minimalGersgorinSet_iff_exists_nonneg.mpr
+    ⟨fun i ↦ ‖x i‖, fun i ↦ norm_nonneg (x i), ?_, norm_sub_diag_mul_le_of_mulVec_eq_smul hx⟩
+  exact mt (fun h ↦ funext fun i ↦ norm_eq_zero.mp (congrFun h i)) hx0
+
+end NormedField
 
 end Matrix
