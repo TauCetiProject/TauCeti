@@ -152,13 +152,17 @@ theorem StandardForm.exists_value_eq_transvectionUnit_conj {i j : Fin (n + 1)} (
         (transvectionUnit h₁ r)⁻¹)
         ((transvectionUnit h₁ r : Matrix (Fin n) (Fin n) A) *ᵥ s.y) := by
     rw [transvectionUnit_congr hij ((Fin.castLE_injective n.le_succ).ne h₁) rfl rfl,
-      ← stabilizeGL_transvectionUnit, ← leftCornerGL_zero, leftCornerGL_mul_leftCornerGL_mul_inv]
+      ← stabilizeGL_transvectionUnit _ h₁, ← leftCornerGL_zero]
+    simp only [leftCornerGL_inv, leftCornerGL_mul_leftCornerGL, Matrix.mulVec_zero, neg_zero,
+      add_zero, zero_add]
   have eR : transvectionUnit hij r * rightCornerGL (s.b : GL (Fin n) A) s.p *
       (transvectionUnit hij r)⁻¹ = rightCornerGL (transvectionUnit h₂ r * (s.b : GL (Fin n) A) *
         (transvectionUnit h₂ r)⁻¹) (s.p ᵥ* (((transvectionUnit h₂ r)⁻¹ : GL (Fin n) A) :
           Matrix (Fin n) (Fin n) A)) := by
     rw [transvectionUnit_congr hij ((Fin.succ_injective n).ne h₂) hi₂.symm hj₂.symm,
-      transvectionUnit_succ_eq_rightCornerGL h₂, rightCornerGL_mul_rightCornerGL_mul_inv]
+      transvectionUnit_succ_eq_rightCornerGL h₂]
+    simp only [rightCornerGL_inv, rightCornerGL_mul_rightCornerGL, Matrix.zero_vecMul, neg_zero,
+      add_zero, zero_add]
   have hε : transvectionUnit hij r * transvectionUnit Fin.last_pos'.ne' s.t *
       (transvectionUnit hij r)⁻¹ = transvectionUnit Fin.last_pos'.ne' s.t := by
     rw [(commute_transvectionUnit hij Fin.last_pos'.ne' (Fin.castSucc_ne_last j₁) hi₀.symm r
@@ -194,23 +198,22 @@ theorem StandardForm.exists_value_eq_transvectionUnit_zero_conj
   obtain ⟨k, hk⟩ := Fin.exists_succ_eq.2 (Fin.last_pos' (n := n)).ne'
   have h₁ : (0 : Fin n) ≠ j₁ := fun h ↦ hj₀ (by rw [← h, Fin.castSucc_zero])
   have hkj : k ≠ j₂ := fun h ↦ Fin.castSucc_ne_last j₁ (by rw [← hj₂, ← hk, h])
-  have hr : -(s.t * r) ∈ I := I.neg_mem (I.mul_mem_right _ s.t_mem)
-  have hkI : transvectionUnit hkj (-(s.t * r)) ∈
-      (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker := by
-    rw [MonoidHom.mem_ker, map_transvectionUnit, Ideal.Quotient.eq_zero_iff_mem.2 hr,
-      transvectionUnit_zero]
+  have hkI := transvectionUnit_mem_ker_map_quotientMk hkj (I.neg_mem (I.mul_mem_right r s.t_mem))
   have eL : transvectionUnit hj₀ r * leftCornerGL (s.a : GL (Fin n) A) s.y *
       (transvectionUnit hj₀ r)⁻¹ = leftCornerGL (transvectionUnit h₁ r * (s.a : GL (Fin n) A) *
         (transvectionUnit h₁ r)⁻¹)
         ((transvectionUnit h₁ r : Matrix (Fin n) (Fin n) A) *ᵥ s.y) := by
     rw [transvectionUnit_congr hj₀ ((Fin.castLE_injective n.le_succ).ne h₁)
-        Fin.castSucc_zero.symm rfl, ← stabilizeGL_transvectionUnit, ← leftCornerGL_zero,
-      leftCornerGL_mul_leftCornerGL_mul_inv]
+        Fin.castSucc_zero.symm rfl, ← stabilizeGL_transvectionUnit _ h₁, ← leftCornerGL_zero]
+    simp only [leftCornerGL_inv, leftCornerGL_mul_leftCornerGL, Matrix.mulVec_zero, neg_zero,
+      add_zero, zero_add]
   have eR : transvectionUnit hj₀ r * rightCornerGL (s.b : GL (Fin n) A) s.p *
       (transvectionUnit hj₀ r)⁻¹ = rightCornerGL (s.b : GL (Fin n) A) (s.p + Pi.single j₂ r ᵥ*
         ((s.b : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) - Pi.single j₂ r) := by
     rw [transvectionUnit_congr hj₀ (Fin.succ_ne_zero j₂).symm rfl hj₂.symm,
-      transvectionUnit_zero_succ_eq_rightCornerGL, rightCornerGL_one_mul_rightCornerGL_mul_inv]
+      transvectionUnit_zero_succ_eq_rightCornerGL]
+    simp only [rightCornerGL_inv, rightCornerGL_mul_rightCornerGL, inv_one, one_mul, mul_one,
+      Units.val_one, Matrix.vecMul_one, neg_add_eq_sub]
   have hR := (MonoidHom.normal_ker _).conj_mem _
     ((rightCornerGL_mem_ker_map_quotientMk_iff I _ _).2 ⟨s.b.property, s.p_mem⟩)
     (transvectionUnit hj₀ r)
@@ -256,14 +259,13 @@ theorem StandardForm.exists_value_eq_transvectionUnit_last_conj
   obtain ⟨k, hk⟩ := Fin.exists_succ_eq.2 (Fin.last_pos' (n := n)).ne'
   have h₁ : i₁ ≠ 0 := fun h ↦ hi₀ (by rw [h, Fin.castSucc_zero])
   have h₂ : i₂ ≠ k := fun h ↦ Fin.castSucc_ne_last i₁ (by rw [← hi₂, ← hk, h])
-  have hkI : transvectionUnit h₁ (r * s.t) ∈
-      (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker := by
-    rw [MonoidHom.mem_ker, map_transvectionUnit,
-      Ideal.Quotient.eq_zero_iff_mem.2 (I.mul_mem_left _ s.t_mem), transvectionUnit_zero]
+  have hkI := transvectionUnit_mem_ker_map_quotientMk h₁ (I.mul_mem_left r s.t_mem)
   have eL : transvectionUnit hi r * leftCornerGL (s.a : GL (Fin n) A) s.y *
       (transvectionUnit hi r)⁻¹ = leftCornerGL (s.a : GL (Fin n) A) (s.y + Pi.single i₁ r -
         ((s.a : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ Pi.single i₁ r) := by
-    rw [transvectionUnit_castSucc_last_eq_leftCornerGL, leftCornerGL_one_mul_leftCornerGL_mul_inv]
+    rw [transvectionUnit_castSucc_last_eq_leftCornerGL]
+    simp only [leftCornerGL_inv, leftCornerGL_mul_leftCornerGL, inv_one, one_mul, mul_one,
+      Units.val_one, Matrix.one_mulVec, Matrix.mulVec_neg, neg_add_eq_sub]
   have hL := (MonoidHom.normal_ker _).conj_mem _
     ((leftCornerGL_mem_ker_map_quotientMk_iff I _ _).2 ⟨s.a.property, s.y_mem⟩)
     (transvectionUnit hi r)
@@ -273,7 +275,9 @@ theorem StandardForm.exists_value_eq_transvectionUnit_last_conj
         (transvectionUnit h₂ r)⁻¹) (s.p ᵥ* (((transvectionUnit h₂ r)⁻¹ : GL (Fin n) A) :
           Matrix (Fin n) (Fin n) A)) := by
     rw [transvectionUnit_congr hi ((Fin.succ_injective n).ne h₂) hi₂.symm hk.symm,
-      transvectionUnit_succ_eq_rightCornerGL h₂, rightCornerGL_mul_rightCornerGL_mul_inv]
+      transvectionUnit_succ_eq_rightCornerGL h₂]
+    simp only [rightCornerGL_inv, rightCornerGL_mul_rightCornerGL, Matrix.zero_vecMul, neg_zero,
+      add_zero, zero_add]
   have hε : transvectionUnit hi r * transvectionUnit Fin.last_pos'.ne' s.t *
       (transvectionUnit hi r)⁻¹ = leftCornerGL (transvectionUnit h₁ (r * s.t)) 0 *
         transvectionUnit Fin.last_pos'.ne' s.t := by
@@ -403,7 +407,8 @@ theorem mem_leftMultipliers_of_forall_apply_last
 /-- **The conjugation stabilizer normalizes the left multipliers** (Bass–Milnor–Serre,
 Lemma 9.1 b)): conjugating a left multiplier by a matrix of `GL_{n+1}(A)` that preserves every
 value of the value function gives a left multiplier. This is
-`OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype` for the normal subgroup `GL_{n+1}(A, I)`. -/
+`OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype` for the normal subgroup `GL_{n+1}(A, I)`,
+which every matrix normalizes. -/
 theorem mul_mul_inv_mem_leftMultipliers {g : GL (Fin (n + 1)) A}
     (hg : g ∈ conjStabilizer (I.standardFormValue κ))
     {h : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker}
@@ -411,7 +416,8 @@ theorem mul_mul_inv_mem_leftMultipliers {g : GL (Fin (n + 1)) A}
     ⟨g * h * g⁻¹, (MonoidHom.normal_ker _).conj_mem _ h.property g⟩ ∈
       (I.standardFormValueOneHom κ hrel hconj).leftMultipliers :=
   OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype
-    ⟨I.standardFormValue κ, standardFormValue_one κ hrel hconj⟩ hg hh
+    ⟨I.standardFormValue κ, standardFormValue_one κ hrel hconj⟩
+    (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g)) hg hh
 
 /-- If conjugation by the signed cyclic permutation matrix `σ` preserves the values of the value
 function, then a lower left elementary matrix `e_{n,0}(t)` of `GL_{n+1}(A, I)` is a left
@@ -443,10 +449,7 @@ theorem transvectionUnit_mem_leftMultipliers
     · obtain ⟨k, hk⟩ := Fin.exists_castSucc_eq.2 h
       have h0k : (0 : Fin n) ≠ k := fun h0 ↦
         Fin.succ_ne_zero (0 : Fin n) (by rw [← hk, ← h0, Fin.castSucc_zero])
-      have hkI : transvectionUnit h0k (-t) ∈
-          (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker := by
-        rw [MonoidHom.mem_ker, map_transvectionUnit, Ideal.Quotient.eq_zero_iff_mem.2 htI,
-          transvectionUnit_zero]
+      have hkI := transvectionUnit_mem_ker_map_quotientMk h0k htI
       convert leftCornerGL_mem_leftMultipliers_of_map_eq_one hrel hconj ⟨_, hkI⟩
         (fun _ ↦ I.zero_mem) (map_eq_one_of_coe_eq_transvectionUnit hrel hconj h0k _ rfl) using 2
       rw [transvectionUnit_congr _ ((Fin.castLE_injective n.le_succ).ne h0k)
@@ -508,9 +511,8 @@ theorem leftMultipliers_standardFormValueOneHom_eq_top
   refine eq_top_iff.2 fun g _ ↦ ?_
   obtain ⟨s⟩ := hex g g.property
   have ht : transvectionUnit Fin.last_pos'.ne' s.t ∈
-      (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker := by
-    rw [MonoidHom.mem_ker, map_transvectionUnit, Ideal.Quotient.eq_zero_iff_mem.2 s.t_mem,
-      transvectionUnit_zero]
+      (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker :=
+    transvectionUnit_mem_ker_map_quotientMk _ s.t_mem
   convert Subgroup.mul_mem _ (Subgroup.mul_mem _
     (leftCornerGL_mem_leftMultipliers hrel hconj hex s.a s.y_mem)
     (transvectionUnit_mem_leftMultipliers hrel hconj hσ ht))
