@@ -206,16 +206,14 @@ private theorem coordC_apply (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpa
     coordC i x = (complexEuclideanEquivRealProd ι).symm x i :=
   (rfl)
 
+-- Rewrite the bundled map directly in the rotation and smooth factorization proofs below.
 private theorem norm_coordC_sq (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     ‖coordC i x‖ ^ 2 = 2 * halfSqRadii x i := by
-  rw [coordC_apply, complexEuclideanEquivRealProd_symm_apply, Complex.sq_norm,
-    Complex.normSq_add_mul_I, halfSqRadii_apply]
-  ring
+  rw [coordC_apply, norm_complexEuclideanEquivRealProd_symm_apply_sq]
 
 private theorem coordC_eq_zero_iff (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     coordC i x = 0 ↔ halfSqRadii x i = 0 := by
-  rw [← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, norm_coordC_sq, mul_eq_zero]
-  simp
+  rw [coordC_apply, complexEuclideanEquivRealProd_symm_apply_eq_zero_iff]
 
 end Coordinates
 

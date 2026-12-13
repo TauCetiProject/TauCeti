@@ -75,8 +75,9 @@ theorem complexEuclideanRealLinearIsometryEquiv_apply {n : ℕ}
         (v (Fin.cast (Nat.mul_comm 2 n) k).divNat).im]
         (Fin.cast (Nat.mul_comm 2 n) k).modNat := by
   have hk : complexRealIndexEquiv n
-      ((Fin.cast (Nat.mul_comm 2 n) k).divNat, (Fin.cast (Nat.mul_comm 2 n) k).modNat) = k :=
-    Fin.ext (by simp [Fin.divNat, Fin.modNat, Nat.div_add_mod])
+      ((Fin.cast (Nat.mul_comm 2 n) k).divNat, (Fin.cast (Nat.mul_comm 2 n) k).modNat) = k := by
+    rw [complexRealIndexEquiv_apply]
+    exact (finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))).apply_symm_apply k
   conv_lhs => rw [← hk]
   rw [complexEuclideanRealLinearIsometryEquiv_apply_complexRealIndexEquiv]
   simp
