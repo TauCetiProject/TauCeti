@@ -51,7 +51,7 @@ theorem measure_card_filter_mem_ge {ι α : Type*} [Fintype ι] [MeasurableSpace
   set N := Fintype.card ι
   have hlaw := Probability.hasLaw_card_filter_mem_pi P (s := fun _ ↦ s) fun _ ↦ hs
   have hp : (fun i ↦ (⟨(P i).real s, by simp⟩ : unitInterval)) =
-      fun _ ↦ ⟨1 / 2, by norm_num, by norm_num⟩ := by
+      fun _ ↦ unitInterval.half := by
     funext i
     ext
     simp [measureReal_def, hP i]
@@ -62,7 +62,8 @@ theorem measure_card_filter_mem_ge {ι α : Type*} [Fintype ι] [MeasurableSpace
       (fun x ↦ (Finset.univ.filter fun i ↦ x i ∈ s).card) ⁻¹' {j | k ≤ j} from rfl,
     ← Measure.map_apply_of_aemeasurable hlaw.aemeasurable hT, hlaw.map_eq,
     ← ENNReal.ofReal_toReal (measure_ne_top _ _), ← measureReal_def,
-    Probability.binomial_tail_eq_sum, ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
+    Probability.binomial_tail_eq_sum, unitInterval.coe_half,
+    ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hjN : j ≤ N := (Finset.mem_Icc.1 hj).2
   -- the binomial weight with `p = 1/2` is `C(N, j) / 2 ^ N`

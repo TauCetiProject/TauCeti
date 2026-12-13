@@ -11,6 +11,7 @@ public import TauCeti.Data.Fin.Tuple.Rank
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The Wilcoxon signed-rank statistic
@@ -87,16 +88,15 @@ signed-rank statistic in terms of the signs listed by absolute rank. -/
 private noncomputable abbrev rankSum (c : Fin n → Bool) : ℝ :=
   ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) * if c j then 1 else 0
 
-/-- The point `1/2` of the unit interval, the success probability of a fair coin. -/
-private noncomputable abbrev half : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
-
 /-- The fair coin on `Bool`. -/
-private noncomputable abbrev fairCoin : Measure Bool := bernoulliMeasure true false half
+private noncomputable abbrev fairCoin : Measure Bool :=
+  bernoulliMeasure true false unitInterval.half
 
 /-- Pushing the fair coin forward by the indicator `if b then 1 else 0` gives the fair Bernoulli
 law on `{0, 1}`. -/
 private theorem map_fairCoin_indicator :
-    fairCoin.map (fun b : Bool ↦ if b then (1 : ℝ) else 0) = bernoulliMeasure (1 : ℝ) 0 half := by
+    fairCoin.map (fun b : Bool ↦ if b then (1 : ℝ) else 0) =
+      bernoulliMeasure (1 : ℝ) 0 unitInterval.half := by
   simp only [fairCoin, map_bernoulliMeasure, ite_true, Bool.false_eq_true, ite_false]
 
 open scoped Classical in
@@ -156,7 +156,7 @@ private theorem measure_signedRankStatistic_preimage (P : Measure ℝ) [IsProbab
 /-- The law of `∑ j, (j + 1) B j` for independent fair Bernoulli variables, as the law of
 `rankSum` under the uniform law on sign vectors. -/
 private theorem map_sum_pi_bernoulliMeasure_half :
-    (Measure.pi fun _ : Fin n ↦ bernoulliMeasure (1 : ℝ) 0 half).map
+    (Measure.pi fun _ : Fin n ↦ bernoulliMeasure (1 : ℝ) 0 unitInterval.half).map
         (fun b ↦ ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) * b j) =
       (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum := by
   have h := Measure.pi_map_pi (μ := fun _ : Fin n ↦ fairCoin)
@@ -170,15 +170,7 @@ private theorem map_sum_pi_bernoulliMeasure_half :
 
 /-- The fair coin gives each outcome probability `1/2`. -/
 private theorem fairCoin_singleton (b : Bool) : fairCoin {b} = 2⁻¹ := by
-  have h2 : ENNReal.ofReal (1 / 2) = 2⁻¹ := by
-    rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  cases b <;>
-  · simp only [fairCoin, MeasurableSpace.measurableSet_top, Set.mem_singleton_iff,
-      Bool.true_eq_false, Bool.false_eq_true, not_false_eq_true,
-      bernoulliMeasure_apply_of_notMem_of_mem, bernoulliMeasure_apply_of_mem_of_notMem,
-      unitInterval.toNNReal_mk]
-    rw [← ENNReal.ofReal_coe_nnreal]
-    norm_num [h2]
+  cases b <;> simp [fairCoin]
 
 open scoped Classical in
 /-- The uniform law on sign vectors gives `rankSum` a value in `S` with probability
@@ -206,6 +198,8 @@ theorem map_signedRankStatistic_pi (P : Measure ℝ) [IsProbabilityMeasure P]
       (Measure.pi fun _ : Fin n ↦
           bernoulliMeasure (1 : ℝ) 0 ⟨1 / 2, by norm_num, by norm_num⟩).map
         fun b ↦ ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) * b j := by
+  -- The fair-coin parameter `⟨1 / 2, _, _⟩` of the statement is `unitInterval.half` by definition.
+  rw [show (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half from rfl]
   ext S hS
   rw [Measure.map_apply measurable_signedRankStatistic hS,
     measure_signedRankStatistic_preimage P hsymm hS, map_sum_pi_bernoulliMeasure_half,
@@ -230,7 +224,7 @@ private theorem integral_variance_rankSum :
   set ν := Measure.pi fun _ : Fin n ↦ fairCoin
   -- The coordinates `1_{c j}` are independent fair Bernoulli variables under `ν`.
   let B : Fin n → (Fin n → Bool) → ℝ := fun j c ↦ if c j then 1 else 0
-  have hB (j : Fin n) : HasLaw (B j) (bernoulliMeasure (1 : ℝ) 0 half) ν := by
+  have hB (j : Fin n) : HasLaw (B j) (bernoulliMeasure (1 : ℝ) 0 unitInterval.half) ν := by
     have h2 := (hasLaw_map (P := fairCoin) (X := fun b : Bool ↦ if b then (1 : ℝ) else 0)
       (measurable_of_finite _).aemeasurable).comp
         (measurePreserving_eval (fun _ : Fin n ↦ fairCoin) j).hasLaw
@@ -264,8 +258,10 @@ theorem integral_variance_signedRankStatistic (P : Measure ℝ) [IsProbabilityMe
     ∫ x, signedRankStatistic x ∂(Measure.pi fun _ : Fin n ↦ P) = n * (n + 1) / 4 ∧
       Var[signedRankStatistic; Measure.pi fun _ : Fin n ↦ P] =
         n * (n + 1) * (2 * n + 1) / 24 := by
-  have hlaw := map_signedRankStatistic_pi (n := n) P hsymm
-  rw [map_sum_pi_bernoulliMeasure_half] at hlaw
+  -- `Trans` unifies the parameter `⟨1 / 2, _, _⟩` with `unitInterval.half` by definition.
+  have hlaw : (Measure.pi fun _ : Fin n ↦ P).map signedRankStatistic =
+      (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum :=
+    (map_signedRankStatistic_pi P hsymm).trans map_sum_pi_bernoulliMeasure_half
   have hW := measurable_signedRankStatistic (n := n)
   have hR : Measurable (rankSum (n := n)) := measurable_of_finite _
   have e1 : ∫ x, signedRankStatistic x ∂(Measure.pi fun _ : Fin n ↦ P) =
