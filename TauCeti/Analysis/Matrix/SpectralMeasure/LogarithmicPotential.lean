@@ -49,13 +49,8 @@ theorem integrable_eigenvalueMeasure (A : Matrix ι ι ℂ) {E : Type*} [NormedA
     (f : ℂ → E) :
     Integrable f (A.eigenvalueMeasure : Measure ℂ) := by
   rw [eigenvalueMeasure_def, ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    TauCeti.Probability.toFiniteMeasure_empiricalMeasureOfFintype,
-    TauCeti.Probability.empiricalFiniteMeasure_toMeasure, integrable_finsetSum_measure]
-  intro i _
-  have : Nonempty A.charpoly.roots.ToType := ⟨i⟩
-  apply (integrable_dirac (by simp)).smul_measure
-  apply ENNReal.inv_ne_top.mpr
-  exact_mod_cast (Fintype.card_ne_zero (α := A.charpoly.roots.ToType))
+    TauCeti.Probability.toFiniteMeasure_empiricalMeasureOfFintype]
+  exact TauCeti.Probability.integrable_empiricalFiniteMeasure f
 
 /-- The logarithmic potential of a complex matrix's eigenvalue measure is locally integrable
 with respect to planar Lebesgue measure. -/

@@ -31,7 +31,7 @@ Lax–Milgram solution operator.
 * `∇*∇` is self-adjoint (`CovariantDerivative.SobolevH1.isSelfAdjoint_roughLaplacian`) and
   nonnegative (`CovariantDerivative.SobolevH1.inner_roughLaplacian_self_nonneg`), since `Q` is
   symmetric and nonnegative, and `-1` lies in its resolvent set
-  (`CovariantDerivative.SobolevH1.neg_one_mem_resolventSet_roughLaplacian`): the operator
+  (`CovariantDerivative.SobolevH1.neg_one_mem_continuousResolventSet_roughLaplacian`): the operator
   `1 + ∇*∇` is invertible on `L²(V)`.
 * Its eigenvectors are the values of the weak eigensections
   (`CovariantDerivative.SobolevH1.exists_roughLaplacian_apply_eq_smul_iff`), and its eigenvalues
@@ -158,8 +158,9 @@ theorem nonneg_of_roughLaplacian_apply_eq_smul {μ : ℝ}
   exact nonneg_of_mul_nonneg_left h' (pow_pos (norm_pos_iff.2 hf₀) 2)
 
 /-- **`1 + ∇*∇` is invertible**: `-1` lies in the resolvent set of the rough Laplacian. -/
-theorem neg_one_mem_resolventSet_roughLaplacian : -1 ∈ (roughLaplacian cov).resolventSet :=
-  isCoercive_innerSL.neg_mem_resolventSet_formOperator denseRange_toLp
+theorem neg_one_mem_continuousResolventSet_roughLaplacian :
+    -1 ∈ (roughLaplacian cov).continuousResolventSet :=
+  isCoercive_innerSL.neg_mem_continuousResolventSet_formOperator denseRange_toLp
 
 /-- **The eigenvectors of the rough Laplacian are the weak eigensections.** `f` lies in the domain
 of `∇*∇` with `∇*∇ f = μ f` exactly when `f` is the value of some `w ∈ H¹(V)` with

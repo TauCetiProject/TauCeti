@@ -126,7 +126,7 @@ omit [MeasurableSpace K] [BorelSpace K] in
 private theorem sub_compactlySupportedRep_apply_zero (a : Kˣ) (f : compactlySupported ℂ K ℂ) :
     ((f - compactlySupportedRep ℂ Kˣ K ℂ a f : compactlySupported ℂ K ℂ) :
       LocallyConstant K ℂ) 0 = 0 := by
-  simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,
+  simp only [Submodule.coe_sub, FunLike.coe_sub, Pi.sub_apply,
     compactlySupportedRep_apply_coe, smul_zero, sub_self]
 
 /-! ### The regularized zeta distribution -/
@@ -166,13 +166,13 @@ def regularizedZetaFunctional : Module.Dual ℂ (compactlySupported ℂ K ℂ) w
       (integrable_sub_indicator ν ω s g)]
     congr 1
     ext x
-    simp only [Submodule.coe_add, coe_add, Pi.add_apply]
+    simp only [Submodule.coe_add, FunLike.coe_add, Pi.add_apply]
     ring
   map_smul' c f := by
     rw [RingHom.id_apply, smul_eq_mul, ← localZetaIntegral_const_mul]
     congr 1
     ext x
-    simp only [Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul]
+    simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     ring
 
 theorem regularizedZetaFunctional_apply (f : compactlySupported ℂ K ℂ) :
@@ -252,8 +252,8 @@ theorem regularizedZetaFunctional_compactlySupportedRep (a : Kˣ) (f : compactly
           (compactlySupportedRep ℂ Kˣ K ℂ a (indicatorInteger K)) := by
   set k := f - (f : LocallyConstant K ℂ) 0 • indicatorInteger K
   have hk : (k : LocallyConstant K ℂ) 0 = 0 := by
-    simp only [k, Submodule.coe_sub, Submodule.coe_smul, LocallyConstant.coe_sub,
-      LocallyConstant.coe_smul, Pi.sub_apply, Pi.smul_apply, coe_indicatorInteger,
+    simp only [k, Submodule.coe_sub, Submodule.coe_smul, FunLike.coe_sub,
+      FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, coe_indicatorInteger,
       Set.indicator_of_mem (zero_mem 𝒪[K]), Pi.one_apply, smul_eq_mul, mul_one, sub_self]
   have hf : f = k + (f : LocallyConstant K ℂ) 0 • indicatorInteger K := by
     rw [sub_add_cancel]
@@ -308,7 +308,7 @@ theorem regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer
   rw [regularizedZetaFunctional_compactlySupportedRep,
     regularizedZetaFunctional_compactlySupportedRep_indicatorInteger_of_isUniformizer _ _ _ hϖ,
     setIntegral_congr_fun (isOpen_unitFiltration 0).measurableSet h1, setIntegral_const,
-    ContinuousMonoidHom.mul_apply, Units.val_mul,
+    mul_apply, Units.val_mul,
     coe_normalizedAbsCpowCharacter_apply_of_isUniformizer s hϖ, Complex.real_smul, mul_one]
   ring
 
@@ -358,7 +358,7 @@ theorem exists_apply_extendByZeroUnits_ne_integral {T : Module.Dual ℂ (compact
       exact (sub_compactlySupportedRep_apply_zero ϖ (indicatorInteger K)).symm
     · lift x to Kˣ using isUnit_iff_ne_zero.2 hx
       rw [extendByZeroUnits_apply_val]
-      simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,
+      simp only [Submodule.coe_sub, FunLike.coe_sub, Pi.sub_apply,
         coe_compactlySupportedRep_units, coe_indicatorInteger]
       rw [indicator_integer_sub_indicator_integer_inv_mul hϖ]
       exact congrFun hU1 x
@@ -432,7 +432,7 @@ theorem normalizedZetaFunctional_apply_of_unramified (hω : unitFiltration K 0 �
       LocallyConstant K ℂ) = fun x ↦ (f : LocallyConstant K ℂ) x -
         (f : LocallyConstant K ℂ) ((ϖ⁻¹ : Kˣ) * x) := by
     ext x
-    rw [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply, coe_compactlySupportedRep_units]
+    rw [Submodule.coe_sub, FunLike.coe_sub, Pi.sub_apply, coe_compactlySupportedRep_units]
   rw [← hfun, ← regularizedZetaFunctional_apply_of_apply_zero ν ω s
     (sub_compactlySupportedRep_apply_zero ϖ f), map_sub,
     regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer ν s hω hϖ,
@@ -539,8 +539,7 @@ theorem normalizedZetaFunctional_eq_smul_evalₗ_zero
     normalizedZetaFunctional ν ω s =
       (ν.real (unitFiltration K 0 : Set Kˣ) : ℂ) • compactlySupported.evalₗ ℂ ℂ (0 : K) := by
   have hωx (x : Kˣ) : (ω x : ℂ) * (normalizedAbsCpowCharacter K s x : ℂ) = 1 := by
-    rw [← Units.val_mul, ← ContinuousMonoidHom.mul_apply, h, ContinuousMonoidHom.coe_one,
-      Pi.one_apply, Units.val_one]
+    simpa using congr((($h : Kˣ →ₜ* ℂˣ) x : ℂ))
   have hω : unitFiltration K 0 ≤ ω.ker := fun u hu ↦ MonoidHom.mem_ker.2 <| Units.ext <| by
     simpa [coe_normalizedAbsCpowCharacter_apply,
       normalizedAbsoluteValue_of_mem_unitFiltration_zero hu]

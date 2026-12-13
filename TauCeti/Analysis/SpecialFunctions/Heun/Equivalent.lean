@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.Apollonius
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Heun.Moebius
+import Mathlib.Analysis.Analytic.Uniqueness
 
 /-!
 # Equivalent expressions of the local Heun function
