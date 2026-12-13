@@ -98,7 +98,8 @@ theorem three_pow_sub_one_le_doubleFactorial_two_mul_sub_one (n : ℕ) :
     3 ^ (n - 1) ≤ (2 * n - 1)‼ := by
   rcases n with _ | m
   · simp
-  rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega, Nat.add_sub_cancel, doubleFactorial_eq_prod_odd]
+  have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
+  rw [hm, Nat.add_sub_cancel, doubleFactorial_eq_prod_odd]
   simpa using Finset.pow_card_le_prod (Finset.range m) _ 3 fun i _ ↦ by omega
 
 end Nat

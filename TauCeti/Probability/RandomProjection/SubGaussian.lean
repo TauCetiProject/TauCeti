@@ -78,13 +78,15 @@ theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
   set u : n → ℝ := fun j ↦ (√v)⁻¹ * x j with hu_def
   have hsv : √v ≠ 0 := (sqrt_pos.2 hv).ne'
   have hx (j : n) : x j = √v * u j := by rw [hu_def, ← mul_assoc, mul_inv_cancel₀ hsv, one_mul]
+  have hxv : ∑ j, x j ^ 2 = v := by simp [v, dotProduct, sq]
   have hu : ∑ j, u j ^ 2 = 1 := by
     simp_rw [hu_def, mul_pow, inv_pow, sq_sqrt hv.le, ← Finset.mul_sum]
-    rw [show ∑ j, x j ^ 2 = v by simp [v, dotProduct, sq]]
+    rw [hxv]
     exact inv_mul_cancel₀ hv.ne'
   set Q : m → Ω → ℝ := fun i ω ↦ R ω i ⬝ᵥ u
+  have hxu : x = √v • u := funext hx
   have hS (ω : Ω) : (R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x) = v * ∑ i, Q i ω ^ 2 := by
-    rw [show x = √v • u from funext hx, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul,
+    rw [hxu, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul,
       smul_eq_mul, smul_eq_mul, ← mul_assoc, mul_self_sqrt hv.le]
     simp [dotProduct, Q, Matrix.mulVec, sq]
   have hQind : iIndepFun Q μ := by
@@ -109,8 +111,9 @@ theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
   -- `Q i`, bounded in `TauCeti.Probability.Moments.SubGaussian.SquaredSum`.
   refine le_trans (measureReal_mono fun ω hω ↦ ?_)
     (hQind.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le hsubQ h2Q hε)
-  rw [mem_ofPred_eq, hS, show (Fintype.card m : ℝ)⁻¹ * (v * ∑ i, Q i ω ^ 2) - v =
-      v * ((Fintype.card m : ℝ)⁻¹ * ∑ i, Q i ω ^ 2 - 1) by ring, abs_mul, abs_of_pos hv,
+  have hfac : (Fintype.card m : ℝ)⁻¹ * (v * ∑ i, Q i ω ^ 2) - v =
+      v * ((Fintype.card m : ℝ)⁻¹ * ∑ i, Q i ω ^ 2 - 1) := by ring
+  rw [mem_ofPred_eq, hS, hfac, abs_mul, abs_of_pos hv,
     mul_comm ε v, mul_lt_mul_iff_of_pos_left hv] at hω
   exact hω
 
