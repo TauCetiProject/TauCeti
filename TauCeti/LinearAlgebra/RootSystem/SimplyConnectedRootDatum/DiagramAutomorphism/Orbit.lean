@@ -41,7 +41,8 @@ two roots of one orbit is a root. In the excluded case `²A₂ₙ` the orbits `{
 
 The last section treats an orbit containing two roots `α` and `β` whose sum is a root. Then the
 type is `A₂ₙ` and `σ` is its chain reversal, an involution; neither `2α + β` nor `α + 2β` is a
-root; and the sum of two roots exchanged by `ρ` is fixed by `ρ`. These are the classes
+root; and the sum of two roots exchanged by `ρ` is fixed by `ρ`
+(`TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`). These are the classes
 `{α, ρ α, α + ρ α}` of type `A₂` of the twisted root system of type `²A₂ₙ`.
 
 ## Main results
@@ -74,9 +75,6 @@ root; and the sum of two roots exchanged by `ρ` is fixed by `ρ`. These are the
   `TauCeti.DynkinType.sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root`: a diagram
   symmetry with two non-orthogonal roots in one orbit is the chain reversal of type `A₂ₙ`, an
   involution.
-* `TauCeti.DynkinType.diagramRootPerm_pow_eq_one`: if `σ ^ n = 1` then `ρ ^ n = 1`.
-* `TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`: the sum of two roots exchanged by
-  `ρ` is fixed by `ρ`.
 
 ## References
 
@@ -294,30 +292,5 @@ theorem sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root (hσ : σ ∈ t.d
     ((root_add_root_mem_range_root_iff_of_sameCycle ht hσ h hne).mp hmem)
   refine Equiv.Perm.ext fun i => ?_
   rw [pow_two, Equiv.Perm.mul_apply, hrev, hrev, Fin.rev_rev, Equiv.Perm.one_apply]
-
-/-- The root permutation of a diagram symmetry `σ` with `σ ^ n = 1` has `n`-th power one. -/
-theorem diagramRootPerm_pow_eq_one (hσ : σ ∈ t.diagramSymmetry) {n : ℕ} (hn : σ ^ n = 1) :
-    diagramRootPerm ht hσ ^ n = 1 := by
-  have aux {τ : Equiv.Perm (Fin t.rank)} (hτ : τ ∈ t.diagramSymmetry) (h : τ = 1) :
-      diagramRootPerm ht hτ = 1 := by
-    subst h
-    exact diagramRootPerm_one ht
-  rw [← diagramRootPerm_pow]
-  exact aux _ hn
-
-/-- **The sum of two roots exchanged by a diagram symmetry is fixed by it.** -/
-theorem diagramRootPerm_eq_self_of_root_eq_add (hσ : σ ∈ t.diagramSymmetry)
-    {α β γ : Fin t.numRoots}
-    (hγ : (t.simplyConnectedRootDatum ht).root γ =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
-    (hα : diagramRootPerm ht hσ α = β) (hβ : diagramRootPerm ht hσ β = α) :
-    diagramRootPerm ht hσ γ = γ := by
-  apply (t.simplyConnectedRootDatum ht).root.injective
-  have hadd : (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ γ) =
-      (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α) +
-        (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ β) := by
-    ext j
-    simpa only [root_diagramRootPerm, Pi.add_apply] using congrFun hγ (σ.symm j)
-  rw [hadd, hα, hβ, hγ, add_comm]
 
 end TauCeti.DynkinType
