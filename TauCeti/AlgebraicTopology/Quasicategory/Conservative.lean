@@ -32,7 +32,7 @@ open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonoidalClosed Si
 
 namespace SSet
 
-variable {X Y K : SSet.{u}}
+variable {X Y : SSet.{u}}
 
 /-- A functor of quasicategories is conservative exactly when it reflects equivalences of
 edges. In the reverse direction, every morphism of the source homotopy category has an edge
@@ -69,14 +69,6 @@ theorem reflectsIsomorphisms_mapHomotopyCategory_iff_preimage_core [Quasicategor
   · intro h x y e he
     rw [← Edge.edge_mem_core_iff, ← h]
     exact (Edge.edge_mem_core_iff _).2 he
-
-/-- Evaluation commutes with postcomposition. -/
-@[reassoc]
-lemma ihom_map_evalAt (x : K _⦋0⦌) (f : X ⟶ Y) :
-    (ihom K).map f ≫ evalAt x Y = evalAt x X ≫ f := by
-  rw [evalAt_eq, evalAt_eq, Category.assoc, ← ihom.ev_naturality,
-    lift_whiskerLeft_assoc, comp_lift_assoc]
-  simp
 
 /-- Postcomposition by a conservative functor is conservative on coherent diagrams of any
 shape. Only the source needs to be a quasicategory. -/

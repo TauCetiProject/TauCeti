@@ -49,7 +49,8 @@ Kan–Quillen model structure and is not proved here.
 ## Main declarations
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
-  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`); `SSet.curry_evalAt`
+  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Evaluation commutes with
+  postcomposition (`SSet.ihom_map_evalAt`). The lemma `SSet.curry_evalAt`
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
@@ -98,6 +99,15 @@ variable {K} in
 lemma evalAt_eq (x : K _⦋0⦌) (Z : SSet.{u}) :
     evalAt x Z = lift (const x) (𝟙 _) ≫ (ihom.ev K).app Z :=
   (rfl)
+
+variable {K} in
+/-- Evaluation commutes with postcomposition. -/
+@[reassoc]
+lemma ihom_map_evalAt {X Y : SSet.{u}} (x : K _⦋0⦌) (f : X ⟶ Y) :
+    (ihom K).map f ≫ evalAt x Y = evalAt x X ≫ f := by
+  rw [evalAt_eq, evalAt_eq, Category.assoc, ← ihom.ev_naturality,
+    lift_whiskerLeft_assoc, comp_lift_assoc]
+  simp
 
 variable {K} in
 /-- Evaluating a curried map at a vertex `x` of `K` restricts it to `x` on the first factor. -/
