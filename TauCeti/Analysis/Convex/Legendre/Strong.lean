@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Convex.Legendre.Basic
 public import TauCeti.Analysis.Convex.Superlinear
 public import TauCeti.Analysis.Convex.Subdifferential.Strong
 import TauCeti.Analysis.Convex.Cocoercive
-import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Young
 
 /-!
@@ -80,11 +79,9 @@ theorem _root_.StrongConvexOn.strongConcaveOn_legendreTransformToReal
       rw [legendreTransformToReal_apply,
         not_ne_iff.1 fun hq ↦ h₀ (hH.fenchelConjugate_coe_ne_top_of_ne_top hθ hq q₀),
         EReal.toReal_top]
-    refine ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
-    simp only [h0, smul_zero, zero_add]
-    have := mul_nonneg (mul_nonneg ha hb)
-      (mul_nonneg (div_nonneg (inv_nonneg.2 hθ.le) zero_le_two) (sq_nonneg ‖x - y‖))
-    linarith
+    rw [funext h0]
+    exact StrongConcaveOn.mono (neg_nonpos.2 (inv_nonneg.2 hθ.le))
+      (strongConcaveOn_zero.mpr (concaveOn_const 0 convex_univ))
   have happrox (q : E) (ε : ℝ) (hε : 0 < ε) :
       ∃ p, legendreTransformToReal H q - ε < ⟪p, q⟫_ℝ - H p := by
     by_contra! h

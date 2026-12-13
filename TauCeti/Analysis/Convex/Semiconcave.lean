@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
-import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.Tactic.Module
+import Mathlib.Analysis.InnerProductSpace.Basic
 import TauCeti.Analysis.Convex.Midpoint.Basic
 
 /-!

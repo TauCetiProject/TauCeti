@@ -25,15 +25,14 @@ statements hold for any uniform concavity modulus `ψ`.
   over `z` of the translates `x ↦ g (x - z) + t L (t⁻¹ z)` of `g`, which keep its modulus.
 * Semiconcavity of the Lagrangian with modulus `ψ` passes to `u (t, ·)` with modulus
   `r ↦ t ψ (t⁻¹ r)`, for every datum: each penalty `x ↦ g y + t L (t⁻¹ (x - y))` has it. For the
-  Legendre transform `L = H*` of a `θ`-strongly convex Hamiltonian, which is semiconcave with
-  constant `θ⁻¹`, this makes `u (t, ·)` semiconcave with constant `(θ t)⁻¹` for every Lipschitz
-  datum.
+  Legendre transform `L = H*` of a `θ`-strongly convex Hamiltonian with `θ > 0`, the constant
+  for `L` is `θ⁻¹`. Thus `u (t, ·)` has constant `(θ t)⁻¹` for every Lipschitz datum and `t ≥ 0`.
 
 Both need the infimum to be finite. For a Lipschitz datum it is finite at every point or at none,
 and in the second case `TauCeti.hopfLax` takes the value `0` everywhere, which is semiconcave
 with every nonnegative constant. Thus neither Lipschitz-data result needs a separate finiteness
-hypothesis. Lemma 3 assumes a modulus for the datum; Lemma 4 assumes a strongly convex
-Hamiltonian on a real inner product space and nonnegative time.
+hypothesis. Lemma 3 assumes a modulus for the datum; Lemma 4 assumes a positive strong convexity
+parameter on a real inner product space and nonnegative time.
 
 ## Main results
 
@@ -44,7 +43,8 @@ Hamiltonian on a real inner product space and nonnegative time.
 * `UniformConcaveOn.hopfLax_of_lagrangian`: a modulus `ψ` of the Lagrangian gives the modulus
   `r ↦ t ψ (t⁻¹ r)` of `u (t, ·)`, `t ≥ 0`, whenever the infimum is finite.
 * `StrongConvexOn.strongConcaveOn_hopfLax_legendreTransformToReal`: Lemma 4, for a `θ`-strongly
-  convex Hamiltonian and any Lipschitz datum, `u (t, ·)` is semiconcave with constant `(θ t)⁻¹`.
+  convex Hamiltonian with `θ > 0` and any Lipschitz datum, `u (t, ·)` is semiconcave with
+  constant `(θ t)⁻¹` for `t ≥ 0`.
 
 ## Provenance
 
@@ -143,11 +143,8 @@ theorem _root_.StrongConvexOn.strongConcaveOn_hopfLax_legendreTransformToReal
     exact (hH.strongConcaveOn_legendreTransformToReal hθ).hopfLax_of_lagrangian ht hb
   obtain ⟨x₀, h₀⟩ := not_forall.1 hb
   rw [hg.hopfLax_eq_zero_of_not_bddBelow h₀]
-  refine ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ ?_⟩
-  simp only [Pi.zero_apply, smul_zero, zero_add]
-  have := mul_nonneg (mul_nonneg ha hb) (mul_nonneg
-    (div_nonneg (inv_nonneg.2 (mul_nonneg hθ.le ht)) zero_le_two) (sq_nonneg ‖x - y‖))
-  linarith
+  exact StrongConcaveOn.mono (neg_nonpos.2 (inv_nonneg.2 (mul_nonneg hθ.le ht)))
+    (strongConcaveOn_zero.mpr (concaveOn_const 0 convex_univ))
 
 end InnerProduct
 
