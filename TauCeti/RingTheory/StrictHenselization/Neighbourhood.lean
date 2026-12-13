@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
-import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.Etale.JacobianOpen
 
 /-!
@@ -256,12 +255,12 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
         (Polynomial.aeval (MvPolynomial.X ()) r) = r.eval₂ B.point.toRingHom a := by
     rw [← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X, Polynomial.aeval_def,
       RingHom.algebraMap_toAlgebra]
-  have hq_eval : ∀ i, MvPolynomial.aeval (fun _ : Unit ↦ a) (q i) = 0 :=
-    fun _ ↦ (heval p).trans ha
+  have hq_eval (i : Unit) : MvPolynomial.aeval (fun _ : Unit ↦ a) (q i) = 0 := by
+    simpa only [q, heval] using ha
   have hq_jac : IsUnit (MvPolynomial.aeval (fun _ : Unit ↦ a) (TauCeti.jacobian q)) := by
     have hpartial : MvPolynomial.pderiv () (q ()) =
-        Polynomial.aeval (MvPolynomial.X ()) p.derivative :=
-      MvPolynomial.iterate_pderiv_aeval_X_self () 1 p
+        Polynomial.aeval (MvPolynomial.X ()) p.derivative := by
+      simp only [q, Derivation.map_aeval, MvPolynomial.pderiv_X_self, smul_eq_mul, mul_one]
     rw [TauCeti.aeval_jacobian, Matrix.det_unique, Matrix.of_apply, hpartial, heval]
     exact hderiv
   let A := TauCeti.JacobianOpenAlgebra q
@@ -282,7 +281,7 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
   have hrootA : (p.map (algebraMap B.obj.left A)).IsRoot
       (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) := by
     rw [Polynomial.IsRoot.def, Polynomial.eval_map_algebraMap, Polynomial.aeval_algHom_apply]
-    exact TauCeti.JacobianOpenAlgebra.ofMvPolynomial_apply_self q ()
+    simpa only [q] using TauCeti.JacobianOpenAlgebra.ofMvPolynomial_apply_self q ()
   have hptA : (pt.restrictScalars R)
       (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) = a := by
     rw [AlgHom.coe_restrictScalars', TauCeti.JacobianOpenAlgebra.lift_ofMvPolynomial,
