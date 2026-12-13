@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RealChart
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -16,7 +17,9 @@ The multiplication `w ↦ a w` of the plane by a complex number `a`, read in the
 (`TauCeti.Complex.realChart_mul_realChart_div`, `TauCeti.Complex.realChart_div_realChart_mul`),
 and its derivative at every point sends `v` to the real coordinates of `a v`
 (`TauCeti.Complex.fderiv_realChart_mul_apply`). These are the linear cases `c = 0` of the affine
-maps `w ↦ c + a w` treated in `TauCeti.Analysis.Complex.RealChart`.
+maps `w ↦ c + a w` treated in `TauCeti.Analysis.Complex.RealChart`. The derivative of the inverse
+affine map `w ↦ (w - c) / a` has norm at most a constant multiple of `‖a‖⁻¹`
+(`TauCeti.Complex.norm_fderiv_realChart_sub_div_le`).
 -/
 
 public section
@@ -43,5 +46,19 @@ theorem fderiv_realChart_mul_apply (a : ℂ) (w v : ℝ × ℝ) :
     fderiv ℝ (realChart fun z ↦ a * z) w v =
       Complex.equivRealProdCLM (a * Complex.equivRealProdCLM.symm v) :=
   fderiv_realChart_apply (by simpa using (hasDerivAt_id _).const_mul a) v
+
+/-- In real coordinates, the affine map `w ↦ (w - c) / a` has at every point a derivative of norm
+at most `‖a‖⁻¹` times the norms of the real coordinates `ℂ ≃ ℝ × ℝ` and of their inverse. -/
+theorem norm_fderiv_realChart_sub_div_le (c a : ℂ) (z : ℝ × ℝ) :
+    ‖fderiv ℝ (realChart fun w ↦ (w - c) / a) z‖ ≤
+      ‖a‖⁻¹ * (‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
+        ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖) := by
+  rw [(hasFDerivAt_realChart (((hasDerivAt_id' _).sub_const c).div_const a)).fderiv]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  refine (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _)
+    (norm_nonneg _)).trans_eq ?_
+  rw [ContinuousLinearMap.norm_restrictScalars, ContinuousLinearMap.norm_toSpanSingleton,
+    norm_div, norm_one, one_div]
+  ring
 
 end TauCeti.Complex

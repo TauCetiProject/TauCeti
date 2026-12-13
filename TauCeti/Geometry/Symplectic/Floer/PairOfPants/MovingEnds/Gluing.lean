@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart.OfAeMem
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
+import TauCeti.Analysis.Complex.RealChart.Mul
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.EquivRealProd
 
@@ -119,28 +120,20 @@ def movingEndBandChart (c a : ι → ℂ) :
 theorem movingEndBandChart_chart (e : Option ι) (ha : ∀ i, e = some i → a i ≠ 0) :
     (movingEndBandChart c a e ha).chart = movingEndChart c a e := by
   cases e with
-  | none =>
-    rw [movingEndBandChart, ConformalBandChart.ofAeMem_chart, positiveEndBandChart_chart,
-      movingEndChart_none]
+  | none => simp [movingEndBandChart]
   | some i =>
     funext ζ
-    rw [movingEndBandChart, ConformalBandChart.ofAeMem_chart, ConformalBandChart.translate_chart,
-      ConformalBandChart.mulLeft_chart, positiveEndBandChart_chart, movingEndChart_some,
-      ← realChart_add_mul_positiveEndChart_zero, realChart_apply, realChart_apply, ← map_add,
-      add_comm]
+    rw [movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero]
+    simp [movingEndBandChart, realChart_apply, add_comm]
 
 /-- The center of the band chart of an end is the center of the end. -/
 @[simp]
 theorem movingEndBandChart_center (e : Option ι) (ha : ∀ i, e = some i → a i ≠ 0) :
     (movingEndBandChart c a e ha).center = Complex.equivRealProdCLM (movingEndCenter c e) := by
   cases e with
-  | none =>
-    rw [movingEndBandChart, ConformalBandChart.ofAeMem_center, positiveEndBandChart_center,
-      endCenter_inf, movingEndCenter_none]
+  | none => simp [movingEndBandChart]
   | some i =>
-    rw [movingEndBandChart, ConformalBandChart.ofAeMem_center, ConformalBandChart.translate_center,
-      ConformalBandChart.mulLeft_center, positiveEndBandChart_center, endCenter_zero,
-      realChart_equivRealProdCLM, mul_zero, map_zero, zero_add, movingEndCenter_some]
+    simp [movingEndBandChart, realChart_apply, -Complex.equivRealProdCLM_apply]
 
 /-- A point of the plane is not the center of the band chart of an end exactly when, read in `ℂ`,
 it is not the center of the end. -/
@@ -156,15 +149,11 @@ theorem ne_movingEndBandChart_center_iff {e : Option ι} {ha : ∀ i, e = some i
 theorem fst_movingEndBandChart_bandCoord (e : Option ι) (ha : ∀ i, e = some i → a i ≠ 0)
     (z : ℝ × ℝ) : ((movingEndBandChart c a e ha).bandCoord z).1 = movingEndCoord c a e z := by
   cases e with
-  | none =>
-    rw [movingEndBandChart, ConformalBandChart.ofAeMem_bandCoord, positiveEndBandChart_bandCoord,
-      endBandCoord_apply, movingEndCoord_none]
+  | none => simp [movingEndBandChart, endBandCoord_apply]
   | some i =>
-    rw [movingEndBandChart, ConformalBandChart.ofAeMem_bandCoord,
-      ConformalBandChart.translate_bandCoord, ConformalBandChart.mulLeft_bandCoord,
-      positiveEndBandChart_bandCoord, endBandCoord_apply,
-      movingEndCoord_some_eq_fst_positiveEndCoord,
-      realChart_apply, realChart_apply, map_sub, ContinuousLinearEquiv.symm_apply_apply]
+    rw [movingEndCoord_some_eq_fst_positiveEndCoord]
+    simp [movingEndBandChart, endBandCoord_apply, realChart_apply,
+      -Complex.equivRealProdCLM_apply]
 
 /-- **The conformal scale of the band chart of an end** at `ζ` is `2π |w - c_e|`, for the point
 `w` that the chart reaches and the center `c_e` of the end. -/
@@ -172,15 +161,10 @@ theorem movingEndBandChart_scale (e : Option ι) (ha : ∀ i, e = some i → a i
     (movingEndBandChart c a e ha).scale ζ =
       2 * π * ‖Complex.equivRealProdCLM.symm (movingEndChart c a e ζ) - movingEndCenter c e‖ := by
   cases e with
-  | none =>
-    rw [movingEndBandChart, ConformalBandChart.ofAeMem_scale, positiveEndBandChart_scale,
-      positiveEndChartScale_apply, movingEndChart_none, endCenter_inf, movingEndCenter_none]
+  | none => simp [movingEndBandChart, positiveEndChartScale_apply]
   | some i =>
-    rw [movingEndBandChart, ConformalBandChart.ofAeMem_scale, ConformalBandChart.translate_scale,
-      ConformalBandChart.mulLeft_scale, positiveEndBandChart_scale, positiveEndChartScale_apply,
-      movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero,
-      equivRealProdCLM_symm_realChart, endCenter_zero, sub_zero, movingEndCenter_some,
-      add_sub_cancel_left, norm_mul]
+    rw [movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero]
+    simp [movingEndBandChart, positiveEndChartScale_apply, equivRealProdCLM_symm_realChart]
     ring
 
 /-- **The band coordinates of an end read sections of the cylinder as smooth maps away from its
@@ -384,15 +368,8 @@ theorem exists_forall_norm_sub_mul_norm_fderiv_movingEndFarCutoff_le (c a : ι �
     rw [movingEndCenter_some, fderiv_movingEndFarCutoff_some]
     set A := realChart fun w ↦ (w - c i) / a i with hA
     have hdA : ‖fderiv ℝ A z‖ ≤ ‖a i‖⁻¹ * (‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
-        ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖) := by
-      rw [hA, (TauCeti.Complex.hasFDerivAt_realChart
-        (((hasDerivAt_id' _).sub_const (c i)).div_const (a i))).fderiv]
-      refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-      refine (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _)
-        (norm_nonneg _)).trans_eq ?_
-      rw [ContinuousLinearMap.norm_restrictScalars, ContinuousLinearMap.norm_toSpanSingleton,
-        norm_div, norm_one, one_div]
-      ring
+        ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖) :=
+      TauCeti.Complex.norm_fderiv_realChart_sub_div_le (c i) (a i) z
     have hAz : ‖Complex.equivRealProdCLM.symm (A z)‖ =
         ‖Complex.equivRealProdCLM.symm z - c i‖ * ‖a i‖⁻¹ := by
       rw [hA, equivRealProdCLM_symm_realChart, norm_div, div_eq_mul_inv]
