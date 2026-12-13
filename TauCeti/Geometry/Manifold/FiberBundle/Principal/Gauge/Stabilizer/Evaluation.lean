@@ -158,28 +158,16 @@ theorem mem_gaugeStabilizer_iff_forall_mfderiv_apply_eq_zero (hA : IsConnectionF
   have hus := contMDiff_of_mem_gaugeGroup u.property
   have hA' := hA.mpullback_gaugeMap u.property
   rw [mem_gaugeStabilizer_iff]
-  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
-  -- Split `v` into its horizontal part `w` and the fundamental vector field of `ξ = A(v)`.
-  set ξ : GroupLieAlgebra IG G := A.val x ![v]
-  set w := v - rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) ξ x
-  have hw : w ∈ horizontalDistribution A x :=
-    mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v)
-  have hv : v = w + rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) ξ x :=
-    (sub_add_cancel _ _).symm
-  -- On the horizontal part `Φ_u^* A` takes the value `θ(du w) = 0`.
-  have hhor : (SmoothForm.mpullback (gaugeMap (u : ManifoldTotalSpace G P → G))
-      (contMDiff_gaugeMap hus) A).val x ![w] = (0 : EG) := by
+  refine hA.smoothForm_ext (fun x w hw ↦ ?_) fun x ξ ↦ ?_
+  · -- On a horizontal vector both `Φ_u^* A`, of value `θ(du w) = 0`, and `A` vanish.
     have hgauge := hA.mpullback_gaugeMap_apply_sub_mpullback_apply hus x w
-    rwa [SmoothForm.mpullback_apply_one _ hus, leftMaurerCartanForm_apply_eq_zero_iff.2 (h x w hw),
+    rw [SmoothForm.mpullback_apply_one _ hus, leftMaurerCartanForm_apply_eq_zero_iff.2 (h x w hw),
       adjointContinuousLinearMap_apply_eq_zero_of_mem_horizontalDistribution _ hw,
       sub_zero] at hgauge
-  -- On the vertical part the two connection forms agree.
-  have hver := hA'.sub_apply_rightFundamentalVectorField_eq_zero hA x ξ
-  rw [Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply, sub_eq_zero] at hver
-  have hadd (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-      (a b : TangentSpace (IB.prod IG) x) : φ.val x ![a + b] = φ.val x ![a] + φ.val x ![b] :=
-    (φ.val x).toAlternatingMap.map_vecCons_add ![] a b
-  rw [hv, hadd, hhor, hver, hA.apply_rightFundamentalVectorField, zero_add]
+    exact hgauge.trans (mem_horizontalDistribution.mp hw).symm
+  · -- On vertical vectors the two connection forms agree.
+    have hver := hA'.sub_apply_rightFundamentalVectorField_eq_zero hA x ξ
+    rwa [Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply, sub_eq_zero] at hver
 
 /-- **A gauge function fixing a connection form is constant along horizontal curves**: if
 `c : N → P` is a differentiable map from a preconnected real manifold all of whose tangent

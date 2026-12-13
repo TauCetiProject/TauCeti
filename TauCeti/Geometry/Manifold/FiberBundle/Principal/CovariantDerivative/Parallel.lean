@@ -79,8 +79,7 @@ Lie algebra `𝔤` is finite-dimensional.
   Roy. Soc. London Ser. A 308 (1983), 523–615, Section 6 (parallel sections of the adjoint bundle
   and the holonomy).
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §7 (parallel sections of associated bundles are determined by a holonomy-invariant
-  value at one point).
+  Chapter II, §§3–4 (parallel displacement of fibres and the holonomy group).
 -/
 
 public section
@@ -162,22 +161,13 @@ theorem gaugeCovariantDeriv_eq_zero_iff (hβ : ∀ a b : GroupLieAlgebra IG G, �
       ∀ v ∈ horizontalDistribution A x,
         mfderiv (IB.prod IG) 𝓘(ℝ, EG) (fun y ↦ ξ.val y 0) x v = 0 := by
   refine ⟨fun hd x v hv ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd hv,
-    fun h ↦ SmoothBundleForm.ext_eval₁ fun x v ↦ ?_⟩
-  -- Split `v` into its horizontal part `w` and the fundamental vector field of `ζ = A(v)`.
-  set ζ : GroupLieAlgebra IG G := A.val x ![v]
-  set w := v - rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) ζ x
-  have hw : w ∈ horizontalDistribution A x :=
-    mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v)
-  have hv : v = w + rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) ζ x :=
-    (sub_add_cancel _ _).symm
-  -- The tensorial one-form `d_A ξ` vanishes on the vertical part.
-  have hver := (isAdTensorialForm_one_iff.1 (hA.isAdTensorialForm_gaugeCovariantDeriv hβ hξ)).1 x ζ
-  have hadd (a b : TangentSpace (IB.prod IG) x) :
-      (gaugeCovariantDeriv β A ξ).val x ![a + b] =
-        (gaugeCovariantDeriv β A ξ).val x ![a] + (gaugeCovariantDeriv β A ξ).val x ![b] :=
-    ((gaugeCovariantDeriv β A ξ).val x).toAlternatingMap.map_vecCons_add ![] a b
-  rw [hv, hadd, hver, add_zero, SmoothBundleForm.val_zero_apply]
-  exact (gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hw).trans (h x w hw)
+    fun h ↦ hA.smoothForm_ext (fun x v hv ↦ ?_) fun x ζ ↦ ?_⟩
+  · -- On a horizontal vector `d_A ξ` is the derivative of `ξ`, which vanishes.
+    rw [SmoothBundleForm.val_zero_apply]
+    exact (gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hv).trans (h x v hv)
+  · -- The tensorial one-form `d_A ξ` vanishes on vertical vectors.
+    rw [SmoothBundleForm.val_zero_apply]
+    exact (isAdTensorialForm_one_iff.1 (hA.isAdTensorialForm_gaugeCovariantDeriv hβ hξ)).1 x ζ
 
 end IsConnectionForm
 

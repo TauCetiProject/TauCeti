@@ -146,6 +146,25 @@ theorem isCompl_horizontalDistribution [PrincipalBundle G P] (hA : IsConnectionF
       mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v),
       LinearMap.mem_ker.2 (mfderiv_proj_rightFundamentalVectorField x ξ), sub_add_cancel _ _⟩
 
+/-- **A one-form is determined by its values on horizontal and on fundamental vectors**: for a
+connection form `A`, every tangent vector `v` is the sum of the horizontal vector `v - A(v)♯` and
+the fundamental vector `A(v)♯`, so two one-forms that agree on the horizontal distribution of `A`
+and on every fundamental vector field are equal. -/
+theorem smoothForm_ext (hA : IsConnectionForm A) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {φ ψ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F 1}
+    (hhor : ∀ (x : ManifoldTotalSpace G P), ∀ v ∈ horizontalDistribution A x,
+      φ.val x ![v] = ψ.val x ![v])
+    (hver : ∀ (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G),
+      φ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x] =
+        ψ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x]) :
+    φ = ψ := by
+  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+  -- The forms agree on the horizontal part `v - A(v)♯` of `v` and on its vertical part `A(v)♯`.
+  have h := hhor x _
+    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v))
+  rw [ContinuousAlternatingMap.map_vecCons_sub, ContinuousAlternatingMap.map_vecCons_sub] at h
+  exact sub_left_inj.mp (h.trans (congrArg (ψ.val x ![v] - ·) (hver x _).symm))
+
 /-- A connection form maps every tangent space onto the Lie algebra: `A(ξ♯) = ξ`. -/
 theorem degreeOneEquiv_surjective (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) :
     Surjective (SmoothForm.degreeOneEquiv A x) := fun ξ ↦
