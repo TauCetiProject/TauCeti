@@ -61,8 +61,9 @@ almost everywhere, for a constant `a` depending on the ball. The main results:
 
 * E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
   Integrals*, Chapter IV, §4.1.
-* L. Grafakos, *Modern Fourier Analysis*, Section 3.4.1 (the definition of `T` on `L^∞` and the
-  `L^∞ → BMO` bound).
+* L. Grafakos, *Modern Fourier Analysis*, 3rd ed., Graduate Texts in Mathematics 250, Springer,
+  2014, Section 4.1.3 (Calderón–Zygmund operators acting on bounded functions: the definition of
+  `T` on `L^∞` and the `L^∞ → BMO` bound).
 -/
 
 public section
