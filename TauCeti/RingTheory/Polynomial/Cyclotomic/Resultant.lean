@@ -95,9 +95,8 @@ theorem natAbs_resultant_cyclotomic (m n : ℕ) :
   · exact absurd rfl hmn
   · have hn : n ≠ 0 := by rintro rfl; simp at hmn
     rw [cycloAdjIndex_mul_prime_pow_self hn hp ha.ne', Nat.gcd_eq_right (dvd_mul_right n _),
-      resultant_comm, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_neg, Int.natAbs_one, one_pow,
-      one_mul]
-    exact natAbs_resultant_cyclotomic_mul_prime_pow n hp ha.ne'
+      resultant_comm]
+    simpa [Int.natAbs_mul] using natAbs_resultant_cyclotomic_mul_prime_pow n hp ha.ne'
   · have hm : m ≠ 0 := by rintro rfl; simp at hmn
     rw [cycloAdjIndex_self_mul_prime_pow hm hp ha.ne', Nat.gcd_eq_left (dvd_mul_right m _)]
     exact natAbs_resultant_cyclotomic_mul_prime_pow m hp ha.ne'
