@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
 # The lowering relation of the entire regularized hypergeometric series
@@ -54,34 +55,8 @@ theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} {z : ℂ}
     (hz : ‖z‖ₑ < (regularizedHGFunSeries a b).radius) :
     HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
       (z * deriv (regularizedHGFun a b) z) := by
-  obtain ⟨r, hzr, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hz
-  rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm] at hzr
-  -- the series converges on the closed ball of radius `r` about `0`
-  have hball (w : ℂ) (hw : ‖w‖ ≤ r) :
-      w ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius := by
-    rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm]
-    exact lt_of_le_of_lt (ENNReal.coe_le_coe.mpr (NNReal.coe_le_coe.mp hw)) hr
-  have heq : regularizedHGFun a b =ᶠ[nhds z]
-      fun w => ∑' n, regularizedHGFunCoeff a b n * w ^ n := by
-    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hzr)] with w hw
-    exact (hasSum_regularizedHGFun_of_mem_eball
-      (hball w (mem_ball_zero_iff.mp hw).le)).tsum_eq.symm
-  have hd := hasSum_deriv_of_summable_norm
-    (summable_norm_regularizedHGFun_of_mem_eball (hball (r : ℂ) (by simp)))
-    (F := fun n w => regularizedHGFunCoeff a b n * w ^ n) (U := Metric.ball 0 r)
-    (fun n => ((differentiable_pow n).const_mul _).differentiableOn) Metric.isOpen_ball
-    (fun n w hw => ?_) (mem_ball_zero_iff.mpr hzr)
-  · rw [heq.deriv_eq]
-    refine (hd.mul_left z).congr_fun fun n => ?_
-    simp only [deriv_const_mul_field', deriv_pow_field]
-    rcases n with _ | n
-    · simp
-    · rw [add_tsub_cancel_right]
-      push_cast
-      ring
-  · rw [mem_ball_zero_iff] at hw
-    rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_real, Real.norm_of_nonneg r.coe_nonneg]
-    gcongr
+  exact HasFPowerSeriesOnBall.hasSum_mul_deriv_ofScalars
+    ((regularizedHGFunSeries a b).hasFPowerSeriesOnBall (bot_le.trans_lt hz)) hz
 
 /-- The lowering relation for a lower parameter `u` of the entire regularized hypergeometric
 series: `(u − 1) 𝐅(𝐚; 𝐛; z) + z 𝐅′(𝐚; 𝐛; z) = 𝐅(𝐚; 𝐛 with u replaced by u − 1; z)`, for all
@@ -106,10 +81,7 @@ theorem mul_regularizedHGFunCoeff_cons_left (a₀ : ℂ) (a b : Multiset ℂ) (n
       a₀ * regularizedHGFunCoeff ((a₀ + 1) ::ₘ a) b n := by
   -- `(n + a₀) (a₀)ₙ = a₀ (a₀ + 1)ₙ`, both being `(a₀)ₙ₊₁`.
   have hpoch : (n + a₀) * (ascPochhammer ℂ n).eval a₀ = a₀ * (ascPochhammer ℂ n).eval (a₀ + 1) := by
-    have h₁ := ascPochhammer_succ_eval n a₀
-    have h₂ : (ascPochhammer ℂ (n + 1)).eval a₀ = a₀ * (ascPochhammer ℂ n).eval (a₀ + 1) := by
-      simp [ascPochhammer_succ_left, Polynomial.eval_comp]
-    linear_combination h₂ - h₁
+    simpa only [mul_comm, add_comm] using (ascPochhammer_eval_succ n a₀).symm
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
   rw [mul_div_assoc', mul_div_assoc']
   congr 1
