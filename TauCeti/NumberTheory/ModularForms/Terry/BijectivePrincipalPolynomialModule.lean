@@ -43,6 +43,14 @@ def gaugedComponent (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)) (exponents
     (F : ℍ → Fin d → ℂ) (i : Fin d) : ℍ → ℂ :=
   fun τ ↦ Complex.exp (-(2 * Real.pi * Complex.I) * exponents i * (τ : ℂ)) * B (F τ) i
 
+/-- With zero cusp exponents, the gauge of the constant function with value
+`B⁻¹v` is the constant function with value `v`. -/
+theorem gaugedComponent_zero_exponents_const
+    (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)) (v : Fin d → ℂ) (i : Fin d) :
+    gaugedComponent B (fun _ ↦ 0) (fun _ ↦ B.symm v) i = fun _ ↦ v i := by
+  ext τ
+  simp [gaugedComponent]
+
 /-- The zero actual function has zero gauged components. -/
 theorem gaugedComponent_zero (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ))
     (exponents : Fin d → ℂ) (i : Fin d) :
@@ -158,6 +166,21 @@ def weakFunctionSpace
   zero_mem' := weakFunctionProperties_zero ρ k B exponents
   add_mem' hF hG := weakFunctionProperties_add ρ k B exponents _ _ hF hG
   smul_mem' c F hF := weakFunctionProperties_smul ρ k B exponents c F hF
+
+/-- Membership in the actual weak-function space is exactly the bundled
+holomorphy, covariance, periodic-gauge and meromorphic-cusp predicate. -/
+theorem mem_weakFunctionSpace_iff
+    (ρ : Representation ℂ SL(2, ℤ) (Fin d → ℂ)) (k : ℤ)
+    (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)) (exponents : Fin d → ℂ)
+    (F : ℍ → Fin d → ℂ) :
+    F ∈ weakFunctionSpace ρ k B exponents ↔
+      (∀ i, MDiff (fun τ ↦ F τ i)) ∧
+      (∀ γ i, (fun τ ↦ F τ i) ∣[k] γ = fun τ ↦ ρ γ (F τ) i) ∧
+      (∀ i, Function.Periodic
+        (gaugedComponent B exponents F i ∘ _root_.UpperHalfPlane.ofComplex) 1) ∧
+      ∀ i, MeromorphicAt (_root_.UpperHalfPlane.cuspFunction 1
+        (gaugedComponent B exponents F i)) 0 :=
+  Iff.rfl
 
 /-- The actual modular invariant preserves the full weak vector-valued space.
 Both the group covariance and the meromorphic cusp condition are preserved. -/
