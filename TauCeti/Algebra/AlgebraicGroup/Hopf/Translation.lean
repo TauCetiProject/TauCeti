@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.HopfAlgebra.Augmentation
 public import Mathlib.RingTheory.Ideal.Height
 import TauCeti.Algebra.Coalgebra.Convolution
-import TauCeti.LinearAlgebra.End.Exp
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!

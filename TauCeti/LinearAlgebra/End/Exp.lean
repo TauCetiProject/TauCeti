@@ -56,10 +56,6 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   endomorphisms intertwines their exponentials.
 * `Module.End.exists_restrict_toRatLinearMap_pow_eq_zero`: a vector killed by `f ^ n` lies in an
   `f`-stable `ℚ`-subspace on which `f ^ n` vanishes.
-* `Module.End.map_pow_sub_one_apply`: an additive map intertwining `u` and `u'` intertwines the
-  powers of `u - 1` and `u' - 1`.
-* `Module.End.pow_locallyNilpotentSeries_apply_eq_zero`: a rational power series in `f` without
-  constant term is killed, at a vector killed by `f ^ n`, by its own `n`-th power.
 * `Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero`: the exponential of a locally
   nilpotent endomorphism is locally unipotent.
 * `Module.End.locallyNilpotentExp_add_of_commute`: the exponential of a sum of commuting locally
@@ -201,17 +197,6 @@ theorem locallyNilpotentExp_symm :
   rw [locallyNilpotentExp_symm_apply_eq_sum f hf hk,
     locallyNilpotentExp_apply_eq_sum (-f) _ ((neg_pow_apply_eq_zero_iff f k x).2 hk)]
 
-/-- An additive map `g` with `g ∘ u = u' ∘ g` intertwines the powers of `u - 1` and `u' - 1`. The
-two endomorphisms may be linear over different semirings. -/
-theorem map_pow_sub_one_apply {M : Type*} [AddCommGroup M] [Module R M] {S N F : Type*}
-    [Semiring S] [AddCommGroup N] [Module S N] [FunLike F M N] [AddMonoidHomClass F M N]
-    {u : Module.End R M} {u' : Module.End S N} (g : F) (hg : Function.Semiconj g u u') (i : ℕ)
-    (x : M) : g (((u - 1) ^ i) x) = ((u' - 1) ^ i) (g x) := by
-  have hg' : Function.Semiconj g (u - 1 : Module.End R M) (u' - 1 : Module.End S N) := fun y ↦ by
-    simp [map_sub, hg.eq y]
-  rw [_root_.pow_apply_eq_iterate, _root_.pow_apply_eq_iterate]
-  exact hg'.iterate_right i x
-
 /-- **Naturality of the exponential.** An additive map `g` with `g ∘ f = f' ∘ g` carries the
 exponential of `f` to that of `f'`. The two endomorphisms may be linear over different semirings. -/
 theorem map_locallyNilpotentExp {S N F : Type*} [Semiring S] [AddCommGroup N] [Module S N]
@@ -305,33 +290,6 @@ theorem map_exp {S N F : Type*} [Semiring S] [AddCommGroup N] [Module S N] [Modu
     ← LinearMap.congr_fun (locallyNilpotentExp_eq_exp f' hnil') (g x), LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap]
   exact map_locallyNilpotentExp f _ _ g hg x
-
-section Series
-
-variable (c : ℕ → ℚ)
-
-/-- A rational power series in `f` without constant term lowers the order of nilpotence of `f`
-at a vector: if `f ^ (k + 1)` kills `x`, then `f ^ k` kills the value of the series at `x`. -/
-theorem pow_apply_locallyNilpotentSeries_eq_zero (hc : c 0 = 0) {x : M} {k : ℕ}
-    (hk : (f ^ (k + 1)) x = 0) : (f ^ k) (locallyNilpotentSeries f hf c x) = 0 := by
-  rw [locallyNilpotentSeries_apply_eq_sum f hf c hk, map_sum]
-  refine sum_eq_zero fun i _ ↦ ?_
-  rcases i with _ | i
-  · rw [hc, zero_smul, map_zero]
-  · rw [map_rat_smul, ← _root_.mul_apply_eq_comp, ← pow_add,
-      pow_map_zero_of_le (by lia) hk, smul_zero]
-
-/-- A rational power series in `f` without constant term is locally nilpotent with the same
-orders as `f`: at a vector killed by `f ^ n`, its `n`-th power vanishes. -/
-theorem pow_locallyNilpotentSeries_apply_eq_zero (hc : c 0 = 0) {x : M} {n : ℕ}
-    (hn : (f ^ n) x = 0) : (locallyNilpotentSeries f hf c ^ n) x = 0 := by
-  induction n generalizing x with
-  | zero => simpa using hn
-  | succ n ih =>
-    rw [pow_succ, _root_.mul_apply_eq_comp]
-    exact ih (pow_apply_locallyNilpotentSeries_eq_zero f hf c hc hn)
-
-end Series
 
 /-- The exponential of a locally nilpotent endomorphism `f` is unipotent at each vector with the
 same order as `f`. -/
