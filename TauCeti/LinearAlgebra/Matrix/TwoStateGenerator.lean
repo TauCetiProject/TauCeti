@@ -86,9 +86,10 @@ theorem twoStateGenerator_eq_birthDeathGenerator [AddGroup R] (a b : R) :
   fin_cases i <;> fin_cases j <;> simp [birthDeathGenerator_apply]
 
 /-- The square of the two-state generator is `-(a + b)` times the generator. -/
-theorem twoStateGenerator_mul_self [CommRing R] (a b : R) :
+theorem twoStateGenerator_mul_self [NonUnitalCommRing R] (a b : R) :
     twoStateGenerator a b * twoStateGenerator a b = -(a + b) • twoStateGenerator a b := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, add_mul, mul_comm b a, add_comm]
 
 end TauCeti
