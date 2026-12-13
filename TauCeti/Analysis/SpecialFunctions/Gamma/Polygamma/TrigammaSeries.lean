@@ -79,7 +79,7 @@ private theorem sum_range_neg_one_pow_deriv_digamma (N : ℕ) :
       have hnext : 2 * (M + 1) = 2 * M + 1 + 1 := by omega
       rw [hnext, sum_range_succ, sum_range_succ, ih,
         sum_range_succ, e1, e2]
-      have hd := Real.deriv_digamma_eq_inv_sq_add_deriv_digamma_add_one
+      have hd := Real.deriv_digamma_eq_one_div_sq_add_deriv_digamma_add_one
         (Real.ne_neg_natCast_of_pos (x := 2 * (M : ℝ) + 1) (by positivity))
       push_cast
       linear_combination -hd
@@ -221,7 +221,7 @@ private theorem tsum_ite_ofReal (j : ℕ) :
     (mul_nonneg (by positivity)
       (Real.deriv_digamma_pos (Real.ne_neg_natCast_of_pos (by positivity))).le)]
   congr 1
-  have hrec := Real.deriv_digamma_eq_inv_sq_add_deriv_digamma_add_one
+  have hrec := Real.deriv_digamma_eq_one_div_sq_add_deriv_digamma_add_one
     (Real.ne_neg_natCast_of_pos (x := (j : ℝ) + 1) (by positivity))
   have hnext : (j : ℝ) + 1 + 1 = j + 2 := by ring
   rw [hnext] at hrec

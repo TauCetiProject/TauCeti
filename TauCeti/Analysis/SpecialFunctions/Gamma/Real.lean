@@ -221,7 +221,7 @@ theorem deriv_digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ
   linarith
 
 /-- The one-step trigamma recurrence `ψ′(x) = 1/x² + ψ′(x + 1)` at every regular real point. -/
-theorem deriv_digamma_eq_inv_sq_add_deriv_digamma_add_one {x : ℝ}
+theorem deriv_digamma_eq_one_div_sq_add_deriv_digamma_add_one {x : ℝ}
     (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
     deriv digamma x = 1 / x ^ 2 + deriv digamma (x + 1) := by
   have h := deriv_digamma_apply_add_nat hx 1
