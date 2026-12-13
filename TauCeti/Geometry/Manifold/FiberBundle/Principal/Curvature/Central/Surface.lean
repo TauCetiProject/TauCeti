@@ -30,8 +30,8 @@ and no metric enters its definition.
 **The affine space of central curvatures.** Suppose that some `ξ ∈ 𝔤` fixed by the adjoint
 action has `L ξ = 1`. For a compact connected group and `L ≠ 0` such a `ξ` exists in the centre,
 which the adjoint action fixes and on which `L` does not vanish identically. Then
-the one-form `π^* β ⊗ ξ` is tensorial for every one-form `β` on the base, and adding it to `A`
-adds `dβ` to the central curvature. So the central curvatures of the connections on `P` are
+the one-form `π^* b ⊗ ξ` is tensorial for every one-form `b` on the base, and adding it to `A`
+adds `db` to the central curvature. So the central curvatures of the connections on `P` are
 exactly the forms `c_L(A) + η` with `η` exact
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_curvaturePairing_eq_add_iff`): the central
 tangent of the curvature map is the space of exact two-forms. On a closed connected oriented

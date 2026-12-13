@@ -67,8 +67,8 @@ does not see, so the central curvature form itself is gauge invariant, `c_L(Φ_u
 gauge group and whether or not `G` is connected.
 
 **The affine space of central curvatures.** For real-valued `L`, suppose that some `ξ ∈ 𝔤` fixed
-by the adjoint action has `L ξ = 1`. Then the one-form `π^* β ⊗ ξ` is tensorial for every one-form
-`β` on the base, and adding it to `A` adds `dβ` to the central curvature. So the central
+by the adjoint action has `L ξ = 1`. Then the one-form `π^* b ⊗ ξ` is tensorial for every one-form
+`b` on the base, and adding it to `A` adds `db` to the central curvature. So the central
 curvatures of the connections on `P` are exactly the forms `c_L(A) + η` with `η` exact
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_curvaturePairing_eq_add_iff`).
 
@@ -283,8 +283,8 @@ theorem deRhamCohomology_mk_curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero
 /-! ### The affine space of central curvatures -/
 
 omit [FiniteDimensional ℝ EG] in
-/-- The tensorial one-form `π^* β ⊗ ξ` of a one-form `β` on the base and an element `ξ` fixed by
-the adjoint action, with descended pairing `⟨L, π^* β ⊗ ξ⟩ = L(ξ) β`. -/
+/-- The tensorial one-form `π^* b ⊗ ξ` of a one-form `b` on the base and an element `ξ` fixed by
+the adjoint action, with descended pairing `⟨L, π^* b ⊗ ξ⟩ = L(ξ) b`. -/
 private theorem exists_descendedPairing_eq {ξ : EG}
     (hξ : ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g ξ = ξ) (hLξ : L ξ = 1)
     (b : SmoothForm IB B ℝ 1) :

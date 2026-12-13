@@ -66,6 +66,8 @@ The Green operators of the two top degrees commute with `d` and `d*`:
 * `TauCeti.integralTopForm_inner_sub_harmonicProjectionTop_eq_zero`: `φ - H φ` is orthogonal to
   the harmonic forms.
 * `TauCeti.integralTopForm_harmonicProjectionTop`: `∫_M H φ = ∫_M φ`.
+* `TauCeti.coe_harmonicProjectionTop_eq_smul`: on a connected manifold,
+  `H φ = (∫_M φ / ∫_M vol) vol`.
 * `TauCeti.range_hodgeLaplacian_eq_ker_harmonicProjectionTop`: the Poisson equation `Δβ = φ` is
   solvable exactly when `φ` is exact.
 * `TauCeti.hodgeLaplacian_greenOperatorTop`, `TauCeti.harmonicProjectionTop_greenOperatorTop`,
