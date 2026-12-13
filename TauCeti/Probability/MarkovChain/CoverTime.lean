@@ -107,13 +107,13 @@ time `T`. -/
 theorem toENNReal_coverTime_le_add_indicator [DecidableEq S] (B : Finset S) (y : S)
     (ω : ℕ → S) :
     ENat.toENNReal (coverTime B ω) ≤ ENat.toENNReal (coverTime (B.erase y) ω) +
-      {w | coverTime (B.erase y) w < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 w}.indicator
-        (fun w => ENat.toENNReal (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0
-          (stoppedValue (fun n => (shift S)^[n]) (coverTime (B.erase y)) w))) ω := by
+      {w | coverTime (B.erase y) w < Function.hittingAfter w {y} 0}.indicator
+        (fun w => ENat.toENNReal (Function.hittingAfter
+          (stoppedValue (fun n => (shift S)^[n]) (coverTime (B.erase y)) w) {y} 0)) ω := by
   have hB : coverTime B ω ≤
-      max (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω) (coverTime (B.erase y) ω) :=
+      max (Function.hittingAfter ω {y} 0) (coverTime (B.erase y) ω) :=
     (coverTime_mono (insert_erase_subset y B) ω).trans_eq (coverTime_insert _ _ _)
-  by_cases hlt : coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω
+  by_cases hlt : coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0
   · rw [max_eq_left hlt.le] at hB
     rw [Set.indicator_of_mem hlt]
     refine (ENat.toENNReal_mono (hB.trans ?_)).trans_eq (ENat.toENNReal_add _ _)
@@ -123,7 +123,7 @@ theorem toENNReal_coverTime_le_add_indicator [DecidableEq S] (B : Finset S) (y :
       simp only [stoppedValue, ← hn, WithTop.untopA, WithTop.untopD_coe]
     have hshift := hittingAfter_coord_add {y} 0 n ω
     rw [zero_add] at hshift
-    have h := (hittingAfter_mono _ _ (Nat.zero_le n) ω).trans_eq hshift
+    have h := (Function.hittingAfter_start_monotone ω {y} (Nat.zero_le n)).trans_eq hshift
     rw [add_comm] at h
     rw [hθ, ← hn]
     exact_mod_cast h
@@ -135,7 +135,7 @@ have all been visited: the events `{coverTime (B.erase y) < τ_y}`, `y ∈ B`, a
 disjoint. -/
 theorem pairwiseDisjoint_setOf_coverTime_erase_lt [DecidableEq S] (B : Finset S) :
     (B : Set S).PairwiseDisjoint fun y =>
-      {ω | coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} := by
+      {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} := by
   intro y hy z hz hyz
   refine Set.disjoint_left.mpr fun ω h1 h2 => ?_
   rw [Set.mem_ofPred_eq] at h1 h2
@@ -157,7 +157,7 @@ the σ-algebra of the cover time of `A`. -/
 theorem measurableSet_coverTime_lt_hittingAfter [MeasurableSpace S] {A : Finset S}
     (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S} (hy : MeasurableSet ({y} : Set S)) :
     MeasurableSet[(isStoppingTime_coverTime A hA).measurableSpace]
-      {ω | coverTime A ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} := by
+      {ω | coverTime A ω < Function.hittingAfter ω {y} 0} := by
   simpa only [Set.compl_ofPred, not_le] using (IsStoppingTime.measurableSet_stopping_time_le
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter hy) (isStoppingTime_coverTime A hA)).compl
 
@@ -210,8 +210,8 @@ theorem meanCoverTime_dirac_insert_self [MeasurableSingletonClass S] [DecidableE
     κ.meanCoverTime (Measure.dirac x) (insert x A) = κ.meanCoverTime (Measure.dirac x) A := by
   rw [meanCoverTime_def, meanCoverTime_def]
   refine lintegral_congr_ae ((markovChainLaw_dirac_ae_apply_zero κ x).mono fun ω hω => ?_)
-  have hx : hittingAfter (fun n (w : ℕ → S) => w n) {x} 0 ω ≤ coverTime A ω :=
-    (hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω)).trans
+  have hx : Function.hittingAfter ω {x} 0 ≤ coverTime A ω :=
+    (Function.hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω)).trans
       (by exact_mod_cast zero_le)
   simp only [coverTime_insert, max_eq_right hx]
 

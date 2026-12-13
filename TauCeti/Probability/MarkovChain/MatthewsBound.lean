@@ -63,10 +63,10 @@ variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S] {κ : Kern
 theorem meanCoverTime_le_meanCoverTime_erase_add [DecidableEq S] (B : Finset S) (y : S) :
     κ.meanCoverTime ν B ≤ κ.meanCoverTime ν (B.erase y) +
       (⨆ a, ⨆ b, κ.meanHittingTime (Measure.dirac a) {b}) * markovChainLaw ν κ
-        {ω | coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} := by
+        {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} := by
   set t := ⨆ a, ⨆ b, κ.meanHittingTime (Measure.dirac a) {b}
   set T := coverTime (B.erase y)
-  set E := {ω | T ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω}
+  set E := {ω | T ω < Function.hittingAfter ω {y} 0}
   set P := markovChainLaw ν κ
   have hT := isStoppingTime_coverTime (B.erase y) fun z _ => measurableSet_singleton z
   have hEF : MeasurableSet[hT.measurableSpace] E := measurableSet_coverTime_lt_hittingAfter
@@ -75,7 +75,7 @@ theorem meanCoverTime_le_meanCoverTime_erase_add [DecidableEq S] (B : Finset S) 
   have hEsub : E ∩ {ω | T ω ≠ ⊤} = E :=
     Set.inter_eq_left.mpr fun _ hω => hω.out.ne_top
   have hg : Measurable fun w : ℕ → S =>
-      ENat.toENNReal (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 w) :=
+      ENat.toENNReal (Function.hittingAfter w {y} 0) :=
     (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
       (measurable_hittingAfter_coord (measurableSet_singleton y) 0)
   have hTm : Measurable fun ω => ENat.toENNReal (T ω) :=
@@ -83,7 +83,7 @@ theorem meanCoverTime_le_meanCoverTime_erase_add [DecidableEq S] (B : Finset S) 
       (measurable_coverTime fun z _ => measurableSet_singleton z)
   -- The strong Markov property at `T` bounds the mean of the second term by `t * P E`.
   have hsecond : ∫⁻ ω, E.indicator (fun w => ENat.toENNReal
-      (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 (stoppedValue (fun n => (shift S)^[n]) T w)))
+      (Function.hittingAfter (stoppedValue (fun n => (shift S)^[n]) T w) {y} 0))
       ω ∂P ≤ t * P E := by
     rw [lintegral_indicator hE, ← hEsub,
       Measure.setLIntegral_stoppedValue_shift_iterate_markovChainLaw ν κ hT hEF hg]
@@ -94,8 +94,7 @@ theorem meanCoverTime_le_meanCoverTime_erase_add [DecidableEq S] (B : Finset S) 
   rw [meanCoverTime_def]
   calc ∫⁻ ω, ENat.toENNReal (coverTime B ω) ∂P
       ≤ ∫⁻ ω, (ENat.toENNReal (T ω) + E.indicator (fun w => ENat.toENNReal
-          (hittingAfter (fun n (w : ℕ → S) => w n) {y} 0
-            (stoppedValue (fun n => (shift S)^[n]) T w))) ω) ∂P :=
+          (Function.hittingAfter (stoppedValue (fun n => (shift S)^[n]) T w) {y} 0)) ω) ∂P :=
         lintegral_mono fun ω => toENNReal_coverTime_le_add_indicator B y ω
     _ ≤ κ.meanCoverTime ν (B.erase y) + t * P E := by
         rw [lintegral_add_left hTm, meanCoverTime_def]
@@ -109,18 +108,18 @@ theorem card_mul_meanCoverTime_le [IsProbabilityMeasure ν] [DecidableEq S] (B :
   set t := ⨆ a, ⨆ b, κ.meanHittingTime (Measure.dirac a) {b}
   have hdisj := pairwiseDisjoint_setOf_coverTime_erase_lt B
   have hmeas : ∀ y ∈ B, MeasurableSet
-      {ω | coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} :=
+      {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} :=
     fun y _ => (isStoppingTime_coverTime (B.erase y) fun z _ => measurableSet_singleton z)
       |>.measurableSpace_le _ (measurableSet_coverTime_lt_hittingAfter
         (fun z _ => measurableSet_singleton z) (measurableSet_singleton y))
   have hprob : ∑ y ∈ B, markovChainLaw ν κ
-      {ω | coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω} ≤ 1 := by
+      {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} ≤ 1 := by
     rw [← measure_biUnion_finset hdisj hmeas]
     exact prob_le_one
   calc (#B : ℝ≥0∞) * κ.meanCoverTime ν B = ∑ _y ∈ B, κ.meanCoverTime ν B := by
         rw [Finset.sum_const, nsmul_eq_mul]
     _ ≤ ∑ y ∈ B, (κ.meanCoverTime ν (B.erase y) + t * markovChainLaw ν κ
-          {ω | coverTime (B.erase y) ω < hittingAfter (fun n (w : ℕ → S) => w n) {y} 0 ω}) :=
+          {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0}) :=
         Finset.sum_le_sum fun y _ => meanCoverTime_le_meanCoverTime_erase_add B y
     _ ≤ ∑ y ∈ B, κ.meanCoverTime ν (B.erase y) + t := by
         rw [Finset.sum_add_distrib, ← Finset.mul_sum]

@@ -272,8 +272,7 @@ omit [MeasurableSpace α] in
 from time `n`, delayed by `n` steps. Both sides are `⊤` when the path never enters `s` after time
 `m + n`. -/
 theorem hittingAfter_coord_add (s : Set α) (m n : ℕ) (x : ℕ → α) :
-    hittingAfter (fun k (x : ℕ → α) => x k) s (m + n) x =
-      hittingAfter (fun k (x : ℕ → α) => x k) s m ((shift α)^[n] x) + n := by
+    Function.hittingAfter x s (m + n) = Function.hittingAfter ((shift α)^[n] x) s m + n := by
   induction n generalizing x with
   | zero => simp
   | succ n ih =>
