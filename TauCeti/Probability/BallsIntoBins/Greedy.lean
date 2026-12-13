@@ -84,8 +84,8 @@ def allocLoads (A : AllocationRule n d) : (t : ℕ) → (Fin t → Fin d → Fin
 @[simp] theorem allocLoads_zero (A : AllocationRule n d) (c : Fin 0 → Fin d → Fin n) :
     allocLoads A 0 c = 0 := (rfl)
 
-/-- Ball `t + 1` adds one to the offered bin chosen by the rule, given the earlier offers and the
-current loads. -/
+/-- Ball `t` (the last of the first `t + 1` balls) adds one to the offered bin chosen by the rule,
+given the earlier offers and the current loads. -/
 theorem allocLoads_succ (A : AllocationRule n d) (t : ℕ) (c : Fin (t + 1) → Fin d → Fin n) :
     allocLoads A (t + 1) c = allocLoads A t (Fin.init c) +
       Pi.single (c (Fin.last t) (A t (Fin.init c) (allocLoads A t (Fin.init c)) (c (Fin.last t))))
