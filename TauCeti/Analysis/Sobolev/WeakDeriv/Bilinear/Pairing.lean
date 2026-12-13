@@ -341,7 +341,7 @@ theorem HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul [CompleteSpace V] [Com
   have hOΩ' : (O : Set ℝ) ⊆ Ω := subset_closure.trans hOΩ
   have hOfin : volume (O : Set ℝ) < ∞ := (measure_mono subset_closure).trans_lt hOc.measure_lt_top
   obtain ⟨φ, hφ, hsupp⟩ :=
-    ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hOc Ω.isOpen hOΩ
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hOc (Ω.isOpen.mem_nhdsSet.2 hOΩ)
   have hval : Tendsto (fun n ↦ ∫⁻ t in O, ‖⟪ι (u t), ι (((φ n).normed volume ⋆[lsmul ℝ ℝ, volume]
       (Ω : Set ℝ).indicator w) t)⟫_ℝ - ⟪ι (u t), ι (w t)⟫_ℝ‖ₑ) atTop (𝓝 0) := by
     simpa only [comp_apply, gelfandDual_apply] using

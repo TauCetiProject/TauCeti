@@ -22,7 +22,7 @@ differentiable function with simultaneous control of its value, gradient and Hes
 localized state region. No third derivative of the original function is required.
 
 The construction combines normalized-bump uniform approximation with
-`HasCompactSupport.iteratedFDeriv_convolution_right` and the compactly supported extension
+`ContDiffBump.iteratedFDeriv_normed_convolution` and the compactly supported extension
 `ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact`.
 
 ## References

@@ -14,19 +14,21 @@ import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Holder
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Uniform approximation by normalized bumps
 
-Convolution with normalized smooth bumps whose radii tend to zero converges uniformly to
-any uniformly continuous Banach-valued function, uniformly on a set `s` to a function that is
-uniformly continuous on a neighbourhood of `s` (with no measurability assumption off that
-neighbourhood), and uniformly on any compact subset of an open set on which the function is
-continuous (`ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn`). For uniformly
-continuous functions, this upgrades the pointwise convergence of Mathlib's
+Convolution with normalized smooth bumps whose radii tend to zero approximates uniformly
+continuous Banach-valued functions uniformly. On a set `s`, uniform continuity on a fixed
+thickening of `s` suffices, with no measurability assumption elsewhere. On a compact set,
+continuity on a neighbourhood suffices
+(`ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn`).
+For uniformly continuous functions, this upgrades the pointwise convergence of Mathlib's
 `ContDiffBump.convolution_tendsto_right_of_continuous` to uniform convergence, and allows
 simultaneous approximation of the derivatives of a compactly supported smooth function.
-Mollifying a locally integrable function by a normalized bump gives a smooth function
+For translation-invariant measures, mollifying a locally integrable function gives a smooth one
 (`ContDiffBump.contDiff_normed_convolution`).
 Normalized-bump convolution also preserves an almost-everywhere bound on a function
 (`ContDiffBump.norm_normed_convolution_le`), almost-everywhere membership in a closed convex set
@@ -36,7 +38,7 @@ For `K`-Lipschitz data, the pointwise approximation error is at most `K * ρ.rOu
 (`LipschitzWith.dist_normed_convolution_le`).
 The convolution at a point only reads the function on the ball of radius `ρ.rOut` around it
 (`ContDiffBump.normed_convolution_eq_of_eqOn`), so it commutes with every available derivative
-of a `C^N` function, with no support or growth condition
+of a `C^N` function whenever open sets are measurable, with no support or growth condition
 (`ContDiffBump.iteratedFDeriv_normed_convolution`).
 
 Integrals against the mollifications of a uniformly continuous function converge, along any filter
@@ -116,27 +118,17 @@ theorem tendsto_rOut_shrinking (hR : 0 < R) :
   simp only [rOut_shrinking]
   exact tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
 
-/-- On a compact subset `K` of an open set `Ω`, a shrinking sequence of normalized bump kernels
-has every translated support `x - tsupport ((φ n).normed μ)` inside `Ω`. -/
+/-- Given a neighbourhood `Ω` of a compact set `K`, there is a shrinking sequence of bumps
+with `x - tsupport ((φ n).normed μ)` inside `Ω` for every `x ∈ K` and every `n`. -/
 theorem exists_seq_sub_tsupport_subset {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [HasContDiffBump E] [MeasurableSpace E] {μ : Measure E} {K Ω : Set E}
-    (hK : IsCompact K) (hΩ : IsOpen Ω) (hKΩ : K ⊆ Ω) :
+    (hK : IsCompact K) (hΩ : Ω ∈ 𝓝ˢ K) :
     ∃ φ : ℕ → ContDiffBump (0 : E),
       Tendsto (fun n => (φ n).rOut) atTop (𝓝 0) ∧
       ∀ n, ∀ x ∈ K, ∀ y ∈ tsupport ((φ n).normed μ), x - y ∈ Ω := by
-  obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ hKΩ
+  obtain ⟨δ, hδ, hδΩ⟩ := (hasBasis_nhdsSet_cthickening hK).mem_iff.1 hΩ
   refine ⟨shrinking hδ, tendsto_rOut_shrinking hδ, fun n x hx y hy ↦ ?_⟩
-  have hsub : tsupport ((shrinking hδ n : ContDiffBump (0 : E)).normed μ) ⊆
-      closedBall 0 (shrinking hδ n : ContDiffBump (0 : E)).rOut := by
-    rw [← (shrinking hδ n : ContDiffBump (0 : E)).tsupport_eq]
-    have hnorm : ((shrinking hδ n : ContDiffBump (0 : E)).normed μ) =
-        fun z ↦ (shrinking hδ n : ContDiffBump (0 : E)) z *
-          (∫ w, (shrinking hδ n : ContDiffBump (0 : E)) w ∂μ)⁻¹ :=
-      funext fun z ↦ by rw [normed_def, div_eq_mul_inv]
-    rw [hnorm]
-    exact tsupport_mul_subset_left
-  have hy' : ‖y‖ ≤ (shrinking hδ n : ContDiffBump (0 : E)).rOut := by
-    simpa [mem_closedBall, dist_zero_right] using hsub hy
+  have hy' := mem_closedBall_zero_iff.1 ((shrinking hδ n).tsupport_normed_subset μ hy)
   refine hδΩ (mem_cthickening_of_dist_le _ x δ _ hx ?_)
   rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
   exact hy'.trans (rOut_shrinking_le hδ n)
@@ -186,9 +178,7 @@ theorem normed_convolution_eq_of_eqOn (ρ : ContDiffBump (0 : G)) {g₁ g₂ : G
   congr 1 with t
   by_cases ht : ρ.normed μ t = 0
   · simp [ht]
-  · have hρt : ρ t ≠ 0 := fun h0 ↦ ht (by simp [ContDiffBump.normed_def, h0])
-    have htr : t ∈ ball (0 : G) ρ.rOut := ρ.support_eq ▸ Function.mem_support.2 hρt
-    rw [h (by simpa [dist_eq_norm] using htr)]
+  · rw [h (by simpa [dist_eq_norm] using ρ.support_normed_subset μ ht)]
 
 /-- Convolution with a nonnegative normalized bump averages the differences of translates: if
 `dist (g (x - t)) (g (y - t)) ≤ B` for every `t` in the support `ball 0 ρ.rOut` of the bump, then
@@ -198,47 +188,10 @@ theorem dist_normed_convolution_le_of_dist_sub_le [OpensMeasurableSpace G]
     (ρ : ContDiffBump (0 : G)) {x y : G} {B : ℝ}
     (hB : ∀ t ∈ Metric.ball (0 : G) ρ.rOut, dist (g (x - t)) (g (y - t)) ≤ B) :
     dist ((ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x) ((ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) y) ≤ B := by
-  have hB0 : 0 ≤ B := dist_nonneg.trans (hB 0 (mem_ball_self ρ.rOut_pos))
-  by_cases hI : Integrable ρ μ ∧ ∫ t, ρ t ∂μ ≠ 0
-  · obtain ⟨hρi, hIne⟩ := hI
-    have hρni : Integrable (ρ.normed μ) μ := hρi.div_const _
-    have hρn1 : ∫ t, ρ.normed μ t ∂μ = 1 := by
-      simp_rw [normed_def, div_eq_mul_inv]
-      rw [integral_mul_const, mul_inv_cancel₀ hIne]
-    have hbound (t : G) :
-        ‖lsmul ℝ ℝ (ρ.normed μ t) (g (x - t)) - lsmul ℝ ℝ (ρ.normed μ t) (g (y - t))‖ ≤
-          ρ.normed μ t * B := by
-      simp only [lsmul_apply, ← smul_sub, norm_smul, Real.norm_of_nonneg (ρ.nonneg_normed t)]
-      by_cases ht : t ∈ Metric.ball (0 : G) ρ.rOut
-      · exact mul_le_mul_of_nonneg_left (by simpa only [dist_eq_norm] using hB t ht)
-          (ρ.nonneg_normed t)
-      · have h0 : ρ t = 0 := Function.notMem_support.1 (ρ.support_eq ▸ ht)
-        simp [normed_def, h0]
-    have hmeas (z : G) : AEStronglyMeasurable (fun t ↦ lsmul ℝ ℝ (ρ.normed μ t) (g (z - t))) μ :=
-      hρni.aestronglyMeasurable.smul
-        (hg.comp (continuous_const.sub continuous_id)).aestronglyMeasurable
-    have hdiff : Integrable (fun t ↦
-        lsmul ℝ ℝ (ρ.normed μ t) (g (x - t)) - lsmul ℝ ℝ (ρ.normed μ t) (g (y - t))) μ :=
-      (hρni.mul_const B).mono' ((hmeas x).sub (hmeas y)) (.of_forall hbound)
-    by_cases hx : Integrable (fun t ↦ lsmul ℝ ℝ (ρ.normed μ t) (g (x - t))) μ
-    · have hy : Integrable (fun t ↦ lsmul ℝ ℝ (ρ.normed μ t) (g (y - t))) μ :=
-        (hx.sub hdiff).congr (.of_forall fun t ↦ by simp)
-      rw [dist_eq_norm, convolution_def, convolution_def, ← integral_sub hx hy]
-      calc ‖∫ t, (lsmul ℝ ℝ (ρ.normed μ t) (g (x - t)) -
-              lsmul ℝ ℝ (ρ.normed μ t) (g (y - t))) ∂μ‖
-          ≤ ∫ t, ρ.normed μ t * B ∂μ :=
-            norm_integral_le_of_norm_le (hρni.mul_const B) (.of_forall hbound)
-        _ = B := by rw [integral_mul_const, hρn1, one_mul]
-    · have hy : ¬ Integrable (fun t ↦ lsmul ℝ ℝ (ρ.normed μ t) (g (y - t))) μ := fun hy ↦
-        hx ((hy.add hdiff).congr (.of_forall fun t ↦ by simp))
-      rw [convolution_def, convolution_def, integral_undef hx, integral_undef hy, dist_self]
-      exact hB0
-  · have hI0 : ∫ t, ρ t ∂μ = 0 := by
-      by_cases hρi : Integrable ρ μ
-      · exact not_ne_iff.1 fun hne ↦ hI ⟨hρi, hne⟩
-      · exact integral_undef hρi
-    have h0 : ρ.normed μ = 0 := funext fun t ↦ by simp [normed_def, hI0]
-    simpa [h0, zero_convolution] using hB0
+  simp only [convolution_def, lsmul_apply]
+  refine ρ.dist_integral_normed_smul_le ?_ hB
+  exact ((hg.comp (continuous_const.sub continuous_id)).sub
+    (hg.comp (continuous_const.sub continuous_id))).aestronglyMeasurable
 
 end Local
 
@@ -254,8 +207,7 @@ theorem tsupport_normed_convolution_subset (ρ : ContDiffBump (0 : G)) :
     tsupport (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ closedBall 0 ρ.rOut + tsupport g := by
   apply closure_minimal
   · exact (support_convolution_subset _).trans
-      (Set.add_subset_add (fun t ht ↦ ball_subset_closedBall <|
-        ρ.support_eq ▸ fun h0 ↦ ht (by simp [normed_def, h0])) subset_closure)
+      (Set.add_subset_add ((ρ.support_normed_subset μ).trans ball_subset_closedBall) subset_closure)
   · exact (isClosed_tsupport g).add_left_of_isCompact (isCompact_closedBall _ _)
 
 /-- Shrinking normalized-bump convolutions and the original function have a common compact
@@ -273,89 +225,44 @@ theorem _root_.HasCompactSupport.exists_shrinking_normed_convolution_tsupport_su
   · exact (shrinking hδ n).tsupport_normed_convolution_subset.trans
       (Set.add_subset_add (closedBall_subset_closedBall (rOut_shrinking_le hδ n)) Set.Subset.rfl)
 
-variable [BorelSpace G]
-
-private theorem normed_eq_zero_or_isFiniteMeasureOnCompacts_and_isNegInvariant
-    [μ.IsAddLeftInvariant] (ρ : ContDiffBump (0 : G)) :
-    ρ.normed μ = 0 ∨ (IsFiniteMeasureOnCompacts μ ∧ μ.IsNegInvariant) := by
-  by_cases hμ : μ (closedBall (0 : G) ρ.rIn) = ⊤
-  · left
-    have hnot : ¬ Integrable ρ μ := fun hi ↦ by
-      have hle : μ (closedBall (0 : G) ρ.rIn) ≤ ∫⁻ x, ‖ρ x‖ₑ ∂μ := by
-        calc μ (closedBall (0 : G) ρ.rIn)
-            = ∫⁻ _ in closedBall (0 : G) ρ.rIn, 1 ∂μ := by simp
-          _ ≤ ∫⁻ x in closedBall (0 : G) ρ.rIn, ‖ρ x‖ₑ ∂μ := setLIntegral_mono'
-              measurableSet_closedBall fun x hx ↦ by simp [ρ.one_of_mem_closedBall hx]
-          _ ≤ ∫⁻ x, ‖ρ x‖ₑ ∂μ := setLIntegral_le_lintegral _ _
-      exact hi.hasFiniteIntegral.ne (top_unique (hμ ▸ hle))
-    funext t
-    simp [normed_def, integral_undef hnot]
-  · right
-    have hfin : IsFiniteMeasureOnCompacts μ := ⟨fun K hK ↦ by
-      obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x ↦ ball x ρ.rIn) (fun _ ↦ isOpen_ball)
-        fun x _ ↦ Set.mem_iUnion.2 ⟨x, mem_ball_self ρ.rIn_pos⟩
-      refine (measure_mono ht).trans_lt ((measure_biUnion_finset_le t _).trans_lt
-        (ENNReal.sum_lt_top.2 fun x _ ↦ ?_))
-      have hball : μ (ball x ρ.rIn) = μ (ball (0 : G) ρ.rIn) := by
-        have heq : ball x ρ.rIn = (-x + ·) ⁻¹' ball (0 : G) ρ.rIn := by
-          ext y; simp [dist_eq_norm, add_comm, sub_eq_add_neg]
-        rw [heq, measure_preimage_add]
-      rw [hball]
-      exact (measure_mono ball_subset_closedBall).trans_lt (lt_top_iff_ne_top.2 hμ)⟩
-    refine ⟨hfin, ?_⟩
-    rw [Measure.isAddLeftInvariant_eq_smul μ Measure.addHaar]
-    exact ⟨Measure.ext fun s hs ↦ by
-      simp [Measure.neg_def, Measure.map_apply measurable_neg hs]⟩
-
-/-- Mollifying a locally integrable function by a normalized bump gives a smooth function. -/
-theorem contDiff_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (0 : G))
-    (hg : LocallyIntegrable g μ) {n : ℕ∞} : ContDiff ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) := by
-  rcases normed_eq_zero_or_isFiniteMeasureOnCompacts_and_isNegInvariant (μ := μ) ρ with
-    h0 | ⟨_, _⟩
-  · rw [h0, zero_convolution]
-    exact contDiff_const
-  · exact (ρ.hasCompactSupport.comp_left (g := fun r ↦ r / ∫ x, ρ x ∂μ)
-      (zero_div _)).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
-
 /-- Every available Fréchet derivative of a `C^N` function commutes with normalized-bump
-convolution: `Dᵏ (ρ ⋆ f) = ρ ⋆ Dᵏ f` for `k ≤ N`. No support or growth condition on `f` is
-needed, since near each point the convolution only reads `f` on a bounded set. -/
-theorem iteratedFDeriv_normed_convolution [μ.IsAddLeftInvariant]
+convolution: `Dᵏ (ρ ⋆ f) = ρ ⋆ Dᵏ f` for `k ≤ N`. The kernel has compact support, so this
+holds whenever open sets are measurable, without a support or growth condition on `f`. -/
+theorem iteratedFDeriv_normed_convolution [OpensMeasurableSpace G]
     {f : G → F} {N : WithTop ℕ∞} {k : ℕ} (hf : ContDiff ℝ N f) (ρ : ContDiffBump (0 : G))
     (hk : (k : WithTop ℕ∞) ≤ N) :
     iteratedFDeriv ℝ k (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) =
       ρ.normed μ ⋆[lsmul ℝ ℝ, μ] iteratedFDeriv ℝ k f := by
-  rcases normed_eq_zero_or_isFiniteMeasureOnCompacts_and_isNegInvariant (μ := μ) ρ with
-    h0 | ⟨_, _⟩
-  · simp [h0, zero_convolution]
-  · have hL : (compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ G) F F).comp
-        (lsmul ℝ ℝ) = lsmul ℝ ℝ := by
-      ext a m
-      simp
-    have hfk : ContDiff ℝ (k : ℕ∞) f := hf.of_le hk
-    funext x₀
-    -- Near `x₀` the convolution only reads `f` on `ball x₀ (ρ.rOut + 1)`, where `f` agrees with
-    -- the compactly supported cutoff `f₁ = χ f`.
-    let χ : ContDiffBump x₀ := ⟨ρ.rOut + 1, ρ.rOut + 2, by linarith [ρ.rOut_pos], by linarith⟩
-    set f₁ : G → F := fun x ↦ χ x • f x
-    have hf₁ : ContDiff ℝ (k : ℕ∞) f₁ := χ.contDiff.smul hfk
-    have hc₁ : HasCompactSupport f₁ := χ.hasCompactSupport.smul_right
-    have heq : Set.EqOn f₁ f (ball x₀ (ρ.rOut + 1)) := fun y hy ↦ by
-      simp [f₁, χ.one_of_mem_closedBall (ball_subset_closedBall hy)]
-    have hsub (x : G) (hx : x ∈ ball x₀ 1) : ball x ρ.rOut ⊆ ball x₀ (ρ.rOut + 1) :=
-      ball_subset_ball' (by rw [mem_ball] at hx; linarith)
-    have hnear : ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁ =ᶠ[𝓝 x₀] ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f :=
-      eventually_of_mem (ball_mem_nhds x₀ one_pos) fun x hx ↦
-        ρ.normed_convolution_eq_of_eqOn (heq.mono (hsub x hx))
-    have hD : Set.EqOn (iteratedFDeriv ℝ k f₁) (iteratedFDeriv ℝ k f) (ball x₀ (ρ.rOut + 1)) :=
-      fun y hy ↦ ((eventuallyEq_of_mem (isOpen_ball.mem_nhds hy) heq).iteratedFDeriv ℝ k).eq_of_nhds
-    have hcomp : iteratedFDeriv ℝ k (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) =
-        ρ.normed μ ⋆[lsmul ℝ ℝ, μ] iteratedFDeriv ℝ k f₁ := by
-      rw [← hL]
-      exact hc₁.iteratedFDeriv_convolution_right (lsmul ℝ ℝ)
-        ρ.continuous_normed.locallyIntegrable hf₁ le_rfl
-    rw [← (hnear.iteratedFDeriv ℝ k).eq_of_nhds, hcomp]
-    exact ρ.normed_convolution_eq_of_eqOn (hD.mono (hsub x₀ (mem_ball_self one_pos)))
+  by_cases h : ∫ t, ρ t ∂μ = 0
+  · simp [ρ.normed_eq_zero_of_integral_eq_zero h, zero_convolution]
+  have hi : Integrable (ρ.normed μ) μ := (Integrable.of_integral_ne_zero h).div_const _
+  have hc : HasCompactSupport (ρ.normed μ) :=
+    (isCompact_closedBall _ _).of_isClosed_subset (isClosed_tsupport _) (ρ.tsupport_normed_subset μ)
+  have hL : (compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ G) F F).comp
+      (lsmul ℝ ℝ) = lsmul ℝ ℝ := by
+    ext a m
+    simp
+  rw [← hL]
+  exact hc.iteratedFDeriv_convolution_right_of_integrable (lsmul ℝ ℝ) hi
+    (hf.of_le hk : ContDiff ℝ (k : ℕ∞) f) le_rfl
+
+variable [BorelSpace G]
+
+/-- For translation-invariant measures, mollification smooths locally integrable functions. -/
+theorem contDiff_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (0 : G))
+    (hg : LocallyIntegrable g μ) {n : ℕ∞} : ContDiff ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) := by
+  by_cases h : ∫ t, ρ t ∂μ = 0
+  · rw [ρ.normed_eq_zero_of_integral_eq_zero h, zero_convolution]
+    exact contDiff_const
+  -- The bump is one on its inner ball, so integrability gives a finite open neighbourhood.
+  have hfin := (Integrable.of_integral_ne_zero h).measure_ge_lt_top one_pos
+  have : IsLocallyFiniteMeasure μ := by
+    refine isLocallyFiniteMeasure_of_vaddInvariant G isOpen_ball ⟨0, mem_ball_self ρ.rIn_pos⟩ ?_
+    exact ((measure_mono fun t ht ↦ (ρ.one_of_mem_closedBall
+      (ball_subset_closedBall ht)).ge).trans_lt hfin).ne
+  have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
+  exact (ρ.hasCompactSupport.comp_left (g := fun r ↦ r / ∫ x, ρ x ∂μ)
+    (zero_div _)).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
 
 /-- On a product `X × G`, multiplying a function `H` that is continuous on `X × ball 0 δ` and
 vanishes off `k × G` (with `k` compact) by a normalized bump of outer radius at most `δ / 2` in
@@ -372,8 +279,7 @@ private theorem integrable_prod_normed_smul [IsLocallyFiniteMeasure μ] {X : Typ
   have hf_van : ∀ q ∉ k ×ˢ closedBall (0 : G) (δ / 2), f q = 0 := fun q hq ↦ by
     by_contra hne
     have hq' : ρ.normed μ q.2 ≠ 0 ∧ H q ≠ 0 := by simpa [f, not_or] using hne
-    have hy : q.2 ∈ ball (0 : G) ρ.rOut :=
-      ρ.support_eq ▸ fun h0 ↦ hq'.1 (by simp [normed_def, h0])
+    have hy := ρ.support_normed_subset μ hq'.1
     exact hq ⟨by_contra fun hx ↦ hq'.2 (hHk _ _ hx),
       mem_closedBall_zero_iff.2 ((mem_ball_zero_iff.1 hy).le.trans hρ)⟩
   have hf_cont : Continuous f := by
@@ -417,8 +323,6 @@ theorem norm_normed_convolution_le (ρ : ContDiffBump (0 : G)) {M : ℝ} (hM : �
     TauCeti.norm_integral_kernel_smul_sub_le (μ := μ) ρ.integrable_normed
       ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
 
-variable [CompleteSpace F]
-
 /-- **Normalized bumps in the second factor of a product.** Let `H : X × G → F` be continuous on
 `X × ball 0 δ` and vanish for `x` outside a compact set. Along any filter of normalized bumps
 `ρ i` with outer radii tending to `0`, `∫ (ρ i).normed μ y • H (x, y) d(x, y) → ∫ H (x, 0) dx`.
@@ -426,15 +330,24 @@ This is the convergence `ρ_i ⋆ g → g` at `0` (`ContDiffBump.convolution_ten
 function `g y = ∫ H (x, -y) dx`, which is continuous near `0`. -/
 theorem tendsto_integral_prod_normed_smul {X ι : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {ν : Measure X} [IsFiniteMeasureOnCompacts ν]
-    [SFinite ν] {l : Filter ι} {ρ : ι → ContDiffBump (0 : G)}
+    {l : Filter ι} {ρ : ι → ContDiffBump (0 : G)}
     (hρ : Tendsto (fun i ↦ (ρ i).rOut) l (𝓝 0)) {H : X × G → F} {k : Set X} (hk : IsCompact k)
     (hHk : ∀ x y, x ∉ k → H (x, y) = 0) {δ : ℝ} (hδ : 0 < δ)
     (hH : ContinuousOn H (Set.univ ×ˢ ball (0 : G) δ)) :
     Tendsto (fun i ↦ ∫ q, (ρ i).normed μ q.2 • H q ∂ν.prod μ)
       l (𝓝 (∫ x, H (x, 0) ∂ν)) := by
   have hball : closedBall (0 : G) (δ / 2) ⊆ ball 0 δ := closedBall_subset_ball (half_lt_self hδ)
-  -- `g y = ∫ H (x, -y) dx` is continuous on `closedBall 0 (δ / 2)`.
-  set g : G → F := fun y ↦ ∫ x, H (x, -y) ∂ν
+  by_cases hF : CompleteSpace F
+  swap
+  · simp only [integral_of_not_completeSpace hF]
+    exact tendsto_const_nhds
+  -- Fubini only needs the finite restriction to a measurable hull of the support.
+  let s := toMeasurable ν k
+  have hs : MeasurableSet s := measurableSet_toMeasurable _ _
+  have hks : k ⊆ s := subset_toMeasurable _ _
+  have : IsFiniteMeasure (ν.restrict s) :=
+    isFiniteMeasure_restrict.2 (by simpa only [s, measure_toMeasurable] using hk.measure_lt_top.ne)
+  set g : G → F := fun y ↦ ∫ x in s, H (x, -y) ∂ν
   have hg : ContinuousOn g (closedBall 0 (δ / 2)) :=
     continuousOn_integral_of_compact_support (f := fun y x ↦ H (x, -y)) hk
       (hH.comp (continuous_snd.prodMk continuous_fst.neg).continuousOn fun q hq ↦
@@ -450,21 +363,30 @@ theorem tendsto_integral_prod_normed_smul {X ι : Type*} [TopologicalSpace X]
     tendsto_const_nhds
   have hg₀0 : g₀ 0 = ∫ x, H (x, 0) ∂ν := by
     simp only [g₀, Set.indicator_of_mem (mem_closedBall_self (half_pos hδ).le), g, neg_zero]
+    exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
+      hHk x 0 (fun hxk ↦ hx (hks hxk))
   rw [hg₀0] at hconv
   refine hconv.congr' ?_
   filter_upwards [hρ.eventually (ge_mem_nhds (half_pos hδ))] with i hi
   -- By Fubini, `∫ ρ_i (y) • H (x, y)` is the convolution `(ρ_i ⋆ g₀) (0) = ∫ ρ_i (y) • g₀ (-y) dy`.
   have hsupp (y : G) (hy : (ρ i).normed μ y ≠ 0) : -y ∈ closedBall (0 : G) (δ / 2) := by
-    have hy' : y ∈ ball (0 : G) (ρ i).rOut := (ρ i).support_normed_eq (μ := μ) ▸ hy
+    have hy' := (ρ i).support_normed_subset μ hy
     rw [mem_ball_zero_iff] at hy'
     rw [mem_closedBall_zero_iff, norm_neg]
     exact hy'.le.trans hi
-  rw [convolution_def, integral_prod_symm _ (integrable_prod_normed_smul hk hHk hδ hH hi)]
+  have hz : ∀ q : X × G, q ∉ s ×ˢ Set.univ → (ρ i).normed μ q.2 • H q = 0 := by
+    rintro ⟨x, y⟩ hq
+    rw [hHk x y (fun hx ↦ hq ⟨hks hx, Set.mem_univ _⟩), smul_zero]
+  rw [convolution_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero hz,
+    ← Measure.restrict_prod_eq_prod_univ_of_measurableSet ν μ hs,
+    integral_prod_symm _ (integrable_prod_normed_smul hk hHk hδ hH hi)]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   simp only [zero_sub, ContinuousLinearMap.lsmul_apply]
   by_cases hy : (ρ i).normed μ y = 0
   · simp [hy]
   · simp [g₀, g, Set.indicator_of_mem (hsupp y hy), integral_smul]
+
+variable [CompleteSpace F]
 
 /-- Averages against normalized bumps `ρ i` of outer radii tending to `0`, centred at `c`,
 recover the value at `c` of an almost-everywhere strongly measurable function continuous at `c`:
@@ -505,15 +427,15 @@ theorem tendstoUniformlyOn_normed_convolution {ι : Type*} {l : Filter ι}
   exact (hgη y (mem_thickening_iff.2 ⟨x, hx, hyx.trans_le (min_le_right _ _)⟩) x
     (self_subset_thickening hδ s hx) (hyx.trans_le (min_le_left _ _))).le
 
-/-- Normalized bumps of shrinking radius approximate a function continuous on an open set `U`
-uniformly on every compact subset `K ⊆ U`. -/
+/-- Normalized bumps of shrinking radius approximate `g` uniformly on a compact set `K` if `g`
+is continuous on a neighbourhood `U` of `K`. -/
 theorem tendstoUniformlyOn_normed_convolution_of_continuousOn {ι : Type*} {l : Filter ι}
     {ρ : ι → ContDiffBump (0 : G)} (hρ : Tendsto (fun i => (ρ i).rOut) l (𝓝 0)) {U K : Set G}
-    (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) (hg : ContinuousOn g U) :
+    (hK : IsCompact K) (hU : U ∈ 𝓝ˢ K) (hg : ContinuousOn g U) :
     TendstoUniformlyOn (fun i => (ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] g) g l K := by
-  obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
+  obtain ⟨δ, hδ, hδU⟩ := (hasBasis_nhdsSet_cthickening hK).mem_iff.1 hU
   exact tendstoUniformlyOn_normed_convolution hρ hδ
-    (((hK.cthickening.uniformContinuousOn_of_continuous (hg.mono hδU))).mono
+    ((hK.cthickening.uniformContinuousOn_of_continuous (hg.mono hδU)).mono
       (thickening_subset_cthickening δ K))
 
 /-- Normalized bumps of shrinking radius approximate a uniformly continuous function
@@ -583,20 +505,9 @@ theorem normed_convolution_mem_of_convex (φ : ContDiffBump (0 : G)) {s : Set F}
   have heq : (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x = ∫ t, g (x - t) ∂φ.normedMeasure μ := by
     rw [convolution_def, φ.integral_normedMeasure]
     simp only [lsmul_apply]
-  have hae : ∀ᵐ t ∂φ.normedMeasure μ, g (x - t) ∈ s := by
-    have hμ : ∀ᵐ t ∂μ, g (x - t) ∈ s :=
-      (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hgs
-    obtain ⟨M, hsub, hMm, hM0⟩ := exists_measurable_superset_of_null (ae_iff.1 hμ)
-    refine ae_iff.2 (measure_mono_null hsub ?_)
-    have hreal : (φ.normedMeasure μ).real M = 0 := by
-      have hind : ∫ t, M.indicator (1 : G → ℝ) t ∂φ.normedMeasure μ = 0 := by
-        rw [φ.integral_normedMeasure]
-        refine integral_eq_zero_of_ae ?_
-        filter_upwards [compl_mem_ae_iff.2 hM0] with t ht
-        simp [Set.indicator_of_notMem ht]
-      rw [integral_indicator_one hMm] at hind
-      exact hind
-    exact (ENNReal.toReal_eq_zero_iff _).1 hreal |>.resolve_right (measure_ne_top _ _)
+  have hae : ∀ᵐ t ∂φ.normedMeasure μ, g (x - t) ∈ s :=
+    (φ.normedMeasure_absolutelyContinuous μ).ae_le
+      ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hgs)
   rw [heq]
   refine hs.integral_mem hsc hae ?_
   simpa only [φ.integrable_normedMeasure_iff, ConvolutionExistsAt, lsmul_apply] using hexists
@@ -629,29 +540,13 @@ theorem LipschitzWith.dist_normed_convolution_le {E F : Type*}
     [μ.IsOpenPosMeasure] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {f : E → F} {K : ℝ≥0} (hf : LipschitzWith K f) (φ : ContDiffBump (0 : E)) (x : E) :
     dist ((φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x) (f x) ≤ K * φ.rOut := by
-  have hint : Integrable (fun t ↦ φ.normed μ t • f (x - t)) μ :=
-    (φ.continuous_normed.smul
-      (hf.continuous.comp (continuous_const.sub continuous_id))).integrable_of_hasCompactSupport
-      φ.hasCompactSupport_normed.smul_right
-  have hconst : Integrable (fun t ↦ φ.normed μ t • f x) μ := φ.integrable_normed.smul_const (f x)
-  rw [dist_eq_norm, convolution_def]
-  conv_lhs => rw [← φ.integral_normed_smul μ (f x)]
-  simp only [lsmul_apply]
-  rw [← integral_sub hint hconst]
-  calc ‖∫ t, (φ.normed μ t • f (x - t) - φ.normed μ t • f x) ∂μ‖
-      ≤ ∫ t, φ.normed μ t * ((K : ℝ) * φ.rOut) ∂μ := by
-        refine norm_integral_le_of_norm_le (φ.integrable_normed.mul_const _) (.of_forall fun t ↦ ?_)
-        rw [← smul_sub, norm_smul, Real.norm_of_nonneg (φ.nonneg_normed t)]
-        by_cases ht : t ∈ ball (0 : E) φ.rOut
-        · refine mul_le_mul_of_nonneg_left ?_ (φ.nonneg_normed t)
-          rw [← dist_eq_norm]
-          exact (hf.dist_le_mul (x - t) x).trans
-            (mul_le_mul_of_nonneg_left (by simpa [mem_ball_zero_iff] using (mem_ball.1 ht).le)
-              K.coe_nonneg)
-        · have h0 : φ.normed μ t = 0 :=
-            Function.notMem_support.1 (φ.support_normed_eq (μ := μ) ▸ ht)
-          simp [h0]
-    _ = K * φ.rOut := by rw [integral_mul_const, φ.integral_normed, one_mul]
+  simp only [convolution_def, lsmul_apply]
+  conv_lhs => rhs; rw [← φ.integral_normed_smul μ (f x)]
+  refine φ.dist_integral_normed_smul_le
+    (((hf.continuous.comp (continuous_const.sub continuous_id)).sub
+      continuous_const).aestronglyMeasurable) fun t ht ↦ ?_
+  refine (hf.dist_le_mul (x - t) x).trans (mul_le_mul_of_nonneg_left ?_ K.coe_nonneg)
+  simpa using (mem_ball.1 ht).le
 
 /-- **Smooth bounded approximation in `L¹`.** In `L¹` of a finite measure `ν`, a continuous
 function `h` with `‖h x‖ ≤ M` is approximated by smooth functions with `‖ψ x‖ ≤ M`, supported in

@@ -162,10 +162,9 @@ theorem HasWeakLineDerivOn.bilin_self {B : V →L[ℝ] V →L[ℝ] ℝ} (hB : B.
   rw [hasWeakLineDerivOn_iff_forall_isCompact_closure]
   intro W hWc hWΩ
   have hWΩ' : (W : Set E) ⊆ Ω := subset_closure.trans hWΩ
-  have hWμ : μ (W : Set E) < ⊤ := lt_of_le_of_lt (measure_mono subset_closure)
-    hWc.measure_lt_top
+  have hWμ : μ (W : Set E) < ⊤ := (measure_mono subset_closure).trans_lt hWc.measure_lt_top
   obtain ⟨φ, hφ, hsupp⟩ :=
-    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc Ω.isOpen hWΩ
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc (Ω.isOpen.mem_nhdsSet.2 hWΩ)
   -- Each mollified quadratic form has its classical derivative as weak derivative on `W`.
   set g : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U
   set k : ℕ → E → StrongDual ℝ V := fun n ↦
@@ -374,7 +373,7 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_of_isCompact_closure {H 
   have hdloc := hd.locallyIntegrable one_le_two
   have hιu : MemLp (fun x ↦ ι (u x)) 2 (μ.restrict W) := ι.comp_memLp' (hu.restrict W)
   obtain ⟨φ, hφ, hsupp⟩ :=
-    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc Ω.isOpen hWΩ
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc (Ω.isOpen.mem_nhdsSet.2 hWΩ)
   set x : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] u
   set y : ℕ → E → StrongDual ℝ V := fun n ↦
     (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] d
