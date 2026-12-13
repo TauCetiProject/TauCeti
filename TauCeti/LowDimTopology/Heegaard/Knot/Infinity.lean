@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.Algebra.MvPolynomial.Fin.Two
 public import TauCeti.LowDimTopology.Heegaard.Knot.Differential
 public import TauCeti.RingTheory.MvPolynomial.Basic
+import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
 
 /-!
 # The doubly filtered infinity knot complex and `CFK^∞`
@@ -115,6 +116,8 @@ As for the knot differential, these are counts of domains rather than of holomor
   pointed at `w`.
 * `HeegaardRegionSystem.knotInfinityAlexanderEquiv_knotInfinityAlexanderShift`: this isomorphism
   turns the action of `U` on `CFK^∞` into multiplication by `U` on `CF^∞`.
+* `TauCeti.HeegaardRegionSystem.minusDifferential_withBasepoints_comp_self_eq_zero`: `CF⁻` of the
+  diagram pointed at `w` squares to zero when the knot differential does.
 
 ## References
 
@@ -760,6 +763,21 @@ theorem knotInfinityAlexanderEquiv_restrict_knotInfinityDifferential
       (H.withBasepoints fun _ : Unit => H.basepoint w).infinityDifferential χ
         (H.knotInfinityAlexanderEquiv A c) := by
   simp [LinearMap.restrict_apply]
+
+/-- **`CF⁻` of the diagram pointed at `w` squares to zero when the knot differential does.**
+Forgetting the second index is onto `CF^∞` and intertwines the infinity knot differential with the
+infinity differential of the diagram pointed at `w`, whose restriction to `CF⁻` is the minus
+differential. -/
+theorem minusDifferential_withBasepoints_comp_self_eq_zero
+    (hd : H.knotDifferential χ w z ∘ₗ H.knotDifferential χ w z = 0) :
+    (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ ∘ₗ
+      (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ = 0 := by
+  refine (infinityDifferential_comp_self_eq_zero_iff
+    (H := H.withBasepoints fun _ : Unit => H.basepoint w)).mp (LinearMap.ext fun c => ?_)
+  -- Write `c` as the image of a chain `d` of `CFK^∞` for the grading `0`.
+  obtain ⟨d, rfl⟩ := (H.knotInfinityAlexanderEquiv 0).surjective c
+  simpa using congr(H.knotInfinityForget
+    ($(knotInfinityDifferential_comp_self_eq_zero_iff.mpr hd) d))
 
 end AlexanderEquiv
 
