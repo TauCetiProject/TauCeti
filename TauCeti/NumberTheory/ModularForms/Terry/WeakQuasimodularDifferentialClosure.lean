@@ -183,7 +183,7 @@ private theorem gradedCoe_mem_weakFormAlgebra [Γ.FiniteIndex]
     ModularForm.gradedCoe (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F ∈
       weakFormAlgebra Γ := by
   induction F using DirectSum.induction_on with
-  | zero => exact (weakFormAlgebra Γ).zero_mem
+  | zero => simpa only [map_zero] using (weakFormAlgebra Γ).zero_mem
   | of k F =>
       rw [ModularForm.gradedCoe_of]
       exact Algebra.subset_adjoin ⟨k, ModularFormClass.isWeakForm F⟩
@@ -563,7 +563,7 @@ theorem normalizedDifferentialClosure_isClosed (A : Subalgebra ℂ (ℍ → ℂ)
   exact hB.2 f (hf B hB)
 
 /-- The `q`-derivative in the roadmap normalization: `θ_q = 2D`. -/
-def thetaQ (f : ℍ → ℂ) : ℍ → ℂ :=
+@[expose] def thetaQ (f : ℍ → ℂ) : ℍ → ℂ :=
   (2 : ℂ) • Derivative.normalizedDerivOfComplex f
 
 theorem thetaQ_eq_two_smul_normalizedDerivOfComplex (f : ℍ → ℂ) :
