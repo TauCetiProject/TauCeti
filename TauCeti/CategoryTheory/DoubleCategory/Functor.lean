@@ -619,21 +619,21 @@ theorem inv_map_hom_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₁} {p 
 
 /-- A double isomorphism followed by its inverse fixes every horizontal edge after transporting
 its endpoints along `inv_obj_hom_obj`. -/
-@[simp]
+@[simp↓]
 theorem inv_hMap_hom_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge H₁ a b) :
     edgeCast H₁ (e.inv_obj_hom_obj a) (e.inv_obj_hom_obj b) (e.inv.hMap (e.hom.hMap f)) = f :=
   StrictDoubleFunctor.congr_hMap e.hom_inv_id f
 
 /-- A double isomorphism followed by its inverse fixes every vertical edge after transporting its
 endpoints along `inv_obj_hom_obj`. -/
-@[simp]
+@[simp↓]
 theorem inv_vMap_hom_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge V₁ a b) :
     edgeCast V₁ (e.inv_obj_hom_obj a) (e.inv_obj_hom_obj b) (e.inv.vMap (e.hom.vMap f)) = f :=
   StrictDoubleFunctor.congr_vMap e.hom_inv_id f
 
 /-- A double isomorphism followed by its inverse fixes every cell after transporting its corner
 objects and boundary edges. -/
-@[simp]
+@[simp↓]
 theorem inv_map_hom_map (e : StrictDoubleIso D₁ D₂) {a b c d : O₁} {p : Edge H₁ a b}
     {q : Edge H₁ c d} {l : Edge V₁ a c} {r : Edge V₁ b d} (α : D₁.Cell p q l r) :
     (e.inv.map (e.hom.map α)).castObj
@@ -693,21 +693,21 @@ theorem hom_map_inv_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₂} {p 
 
 /-- The inverse of a double isomorphism followed by the isomorphism fixes every horizontal edge
 after transporting its endpoints along `hom_obj_inv_obj`. -/
-@[simp]
+@[simp↓]
 theorem hom_hMap_inv_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₂} (f : Edge H₂ a b) :
     edgeCast H₂ (e.hom_obj_inv_obj a) (e.hom_obj_inv_obj b) (e.hom.hMap (e.inv.hMap f)) = f :=
   StrictDoubleFunctor.congr_hMap e.inv_hom_id f
 
 /-- The inverse of a double isomorphism followed by the isomorphism fixes every vertical edge
 after transporting its endpoints along `hom_obj_inv_obj`. -/
-@[simp]
+@[simp↓]
 theorem hom_vMap_inv_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₂} (f : Edge V₂ a b) :
     edgeCast V₂ (e.hom_obj_inv_obj a) (e.hom_obj_inv_obj b) (e.hom.vMap (e.inv.vMap f)) = f :=
   StrictDoubleFunctor.congr_vMap e.inv_hom_id f
 
 /-- The inverse of a double isomorphism followed by the isomorphism fixes every cell after
 transporting its corner objects and boundary edges. -/
-@[simp]
+@[simp↓]
 theorem hom_map_inv_map (e : StrictDoubleIso D₁ D₂) {a b c d : O₂} {p : Edge H₂ a b}
     {q : Edge H₂ c d} {l : Edge V₂ a c} {r : Edge V₂ b d} (α : D₂.Cell p q l r) :
     (e.hom.map (e.inv.map α)).castObj

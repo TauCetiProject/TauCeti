@@ -294,13 +294,16 @@ def _root_.TauCeti.DoubleCategoryStruct.Cell.castObj
 theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_rfl_obj
     {a b c d : O} {p p' : Edge H a b} {q q' : Edge H c d}
     {l l' : Edge V a c} {r r' : Edge V b d}
-    (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
+    (hp : edgeCast H rfl rfl p = p') (hq : edgeCast H rfl rfl q = q')
+    (hl : edgeCast V rfl rfl l = l') (hr : edgeCast V rfl rfl r = r')
     (α : D.Cell p q l r) :
-    α.castObj (rfl : a = a) (rfl : b = b) (rfl : c = c) (rfl : d = d)
-        ((edgeCast_rfl H p).trans hp) ((edgeCast_rfl H q).trans hq)
-        ((edgeCast_rfl V l).trans hl) ((edgeCast_rfl V r).trans hr) =
-      α.cast hp hq hl hr := by
-  subst hp hq hl hr
+    α.castObj (rfl : a = a) (rfl : b = b) (rfl : c = c) (rfl : d = d) hp hq hl hr =
+      α.cast ((edgeCast_rfl H p).symm.trans hp) ((edgeCast_rfl H q).symm.trans hq)
+        ((edgeCast_rfl V l).symm.trans hl) ((edgeCast_rfl V r).symm.trans hr) := by
+  cases (edgeCast_rfl H p).symm.trans hp
+  cases (edgeCast_rfl H q).symm.trans hq
+  cases (edgeCast_rfl V l).symm.trans hl
+  cases (edgeCast_rfl V r).symm.trans hr
   rfl
 
 /-- Composing two corner-and-boundary transports combines the corner and boundary equalities. -/
@@ -641,6 +644,42 @@ theorem hComp_castObj_castObj {a b c d e f a' b' c' d' e' f' : O}
   subst ha hb hc hd he hf hp hq hr ht hl hm hn
   rfl
 
+/-- Corner-and-boundary transport of the left factor of a horizontal pasting, away from the
+common edge. -/
+@[simp]
+theorem hComp_castObj_left {a b c d e f a' d' : O}
+    (ha : a = a') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b} {q : Edge H b c}
+    {r : Edge H d e} {r' : Edge H d' e} {t : Edge H e f}
+    {l : Edge V a d} {l' : Edge V a' d'} {m : Edge V b e} {n : Edge V c f}
+    (hp : edgeCast H ha rfl p = p') (hr : edgeCast H hd rfl r = r')
+    (hl : edgeCast V ha hd l = l')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp (α.castObj ha rfl hd rfl hp hr hl (edgeCast_rfl V m)) β =
+      (D.hComp α β).castObj ha rfl hd rfl
+        (by rw [edgeCast_edgeComp H ha rfl rfl, hp, edgeCast_rfl])
+        (by rw [edgeCast_edgeComp H hd rfl rfl, hr, edgeCast_rfl]) hl (edgeCast_rfl V n) := by
+  subst ha hd hp hr hl
+  rfl
+
+/-- Corner-and-boundary transport of the right factor of a horizontal pasting, away from the
+common edge. -/
+@[simp]
+theorem hComp_castObj_right {a b c d e f c' f' : O}
+    (hc : c = c') (hf : f = f')
+    {p : Edge H a b} {q : Edge H b c} {q' : Edge H b c'}
+    {r : Edge H d e} {t : Edge H e f} {t' : Edge H e f'}
+    {l : Edge V a d} {m : Edge V b e} {n : Edge V c f} {n' : Edge V c' f'}
+    (hq : edgeCast H rfl hc q = q') (ht : edgeCast H rfl hf t = t')
+    (hn : edgeCast V hc hf n = n')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp α (β.castObj rfl hc rfl hf hq ht (edgeCast_rfl V m) hn) =
+      (D.hComp α β).castObj rfl hc rfl hf
+        (by rw [edgeCast_edgeComp H rfl rfl hc, edgeCast_rfl, hq])
+        (by rw [edgeCast_edgeComp H rfl rfl hf, edgeCast_rfl, ht]) (edgeCast_rfl V l) hn := by
+  subst hc hf hq ht hn
+  rfl
+
 /-- Corner-and-boundary transport commutes with vertical pasting. -/
 @[simp]
 theorem vComp_castObj_castObj {a b c d e f a' b' c' d' e' f' : O}
@@ -659,6 +698,42 @@ theorem vComp_castObj_castObj {a b c d e f a' b' c' d' e' f' : O}
         (by rw [edgeCast_edgeComp V ha hc he, hl, hn])
         (by rw [edgeCast_edgeComp V hb hd hf, hm, ht]) := by
   subst ha hb hc hd he hf hp hq hr hl hm hn ht
+  rfl
+
+/-- Corner-and-boundary transport of the upper factor of a vertical pasting, away from the
+common edge. -/
+@[simp]
+theorem vComp_castObj_top {a b c d e f a' b' : O}
+    (ha : a = a') (hb : b = b')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {r : Edge H e f}
+    {l : Edge V a c} {l' : Edge V a' c} {m : Edge V b d} {m' : Edge V b' d}
+    {n : Edge V c e} {t : Edge V d f}
+    (hp : edgeCast H ha hb p = p') (hl : edgeCast V ha rfl l = l')
+    (hm : edgeCast V hb rfl m = m')
+    (α : D.Cell p q l m) (β : D.Cell q r n t) :
+    D.vComp (α.castObj ha hb rfl rfl hp (edgeCast_rfl H q) hl hm) β =
+      (D.vComp α β).castObj ha hb rfl rfl hp (edgeCast_rfl H r)
+        (by rw [edgeCast_edgeComp V ha rfl rfl, hl, edgeCast_rfl])
+        (by rw [edgeCast_edgeComp V hb rfl rfl, hm, edgeCast_rfl]) := by
+  subst ha hb hp hl hm
+  rfl
+
+/-- Corner-and-boundary transport of the lower factor of a vertical pasting, away from the
+common edge. -/
+@[simp]
+theorem vComp_castObj_bottom {a b c d e f e' f' : O}
+    (he : e = e') (hf : f = f')
+    {p : Edge H a b} {q : Edge H c d} {r : Edge H e f} {r' : Edge H e' f'}
+    {l : Edge V a c} {m : Edge V b d} {n : Edge V c e} {n' : Edge V c e'}
+    {t : Edge V d f} {t' : Edge V d f'}
+    (hr : edgeCast H he hf r = r') (hn : edgeCast V rfl he n = n')
+    (ht : edgeCast V rfl hf t = t')
+    (α : D.Cell p q l m) (β : D.Cell q r n t) :
+    D.vComp α (β.castObj rfl rfl he hf (edgeCast_rfl H q) hr hn ht) =
+      (D.vComp α β).castObj rfl rfl he hf (edgeCast_rfl H p) hr
+        (by rw [edgeCast_edgeComp V rfl rfl he, edgeCast_rfl, hn])
+        (by rw [edgeCast_edgeComp V rfl rfl hf, edgeCast_rfl, ht]) := by
+  subst he hf hr hn ht
   rfl
 
 /-- Transporting the endpoints of a horizontal identity cell gives the horizontal identity cell
