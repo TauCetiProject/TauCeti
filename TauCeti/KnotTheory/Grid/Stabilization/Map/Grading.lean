@@ -81,11 +81,8 @@ private theorem exists_collapsedMonomialBidegree_eq_of_mem_support
   classical
   rw [Finsupp.mapRange_apply] at he
   -- The monomial `e` is the renaming of a monomial `u` of the coefficient before renaming.
-  obtain ⟨u, hu, rfl⟩ : ∃ u ∈ (G.stabilizeXOffCenterToCenter s R
-      (G.stabilizeXOffCenterProjection s R c) x).support, u.mapDomain s.predAbove = e := by
-    by_contra! h
-    exact (MvPolynomial.mem_support_iff.mp he) (coeff_rename_eq_zero _ _ _ fun u hu =>
-      MvPolynomial.notMem_support_iff.mp fun hu' => h u hu' hu)
+  obtain ⟨u, rfl, hu⟩ := coeff_rename_ne_zero _ _ _ (MvPolynomial.mem_support_iff.mp he)
+  replace hu := MvPolynomial.mem_support_iff.mpr hu
   -- The monomial `u` comes from a monomial `d` of `c` at an off-center state `y` and a rectangle
   -- `r` of the `X₂`-homotopy from `y` to the center state of `x`.
   rw [stabilizeXOffCenterToCenter_apply, Finsupp.sum] at hu

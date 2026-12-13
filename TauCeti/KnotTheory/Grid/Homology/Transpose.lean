@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Grid.Differential.Transpose
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Transpose
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Collapsed
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Relation
 
@@ -17,7 +17,8 @@ reflections, and it intertwines the unblocked differentials once the variables a
 the permutation `G.O` (`Differential/Transpose.lean`). This file descends that symmetry to
 unblocked grid homology: `GH⁻(G)` and `GH⁻(G.transpose)` are identified by a semilinear
 equivalence along the renaming of the variables. The reflection preserves the `O`-Maslov and
-Alexander gradings of grid states, so on chains and on homology it preserves the full bigrading.
+Alexander gradings of grid states, so on chains (`Grading/Unblocked/Transpose.lean`) and on
+homology it preserves the full bigrading.
 Hence for a knot grid the two homologies are isomorphic as bigraded `R[U]`-modules
 (`GridDiagram.IsKnot.bigradedUnblockedHomologyIsomorphic_transpose`), and so also as
 Alexander-graded `R[U]`-modules (`GridDiagram.IsKnot.unblockedHomologyIsomorphic_transpose`).
@@ -64,30 +65,6 @@ open MvPolynomial
 namespace TauCeti
 
 namespace GridDiagram
-
-/-- The diagonal reflection, including the renaming of the coefficient variables along `G.O`,
-preserves the (`O`-Maslov, collapsed Alexander) bigrading of unblocked chains, for a diagram with
-any number of components. -/
-theorem transposeRenameEquiv_mem_collapsedBigradedChainMinusPiece {n : ℕ} (G : GridDiagram n)
-    (R : Type*) [CommSemiring R] {g : ℤ × ℤ} {c : GridChainMinus R n}
-    (hc : c ∈ G.collapsedBigradedChainMinusPiece R g) :
-    G.transposeRenameEquiv R c ∈ G.transpose.collapsedBigradedChainMinusPiece R g := by
-  classical
-  rw [mem_collapsedBigradedChainMinusPiece] at hc ⊢
-  intro x e he
-  rw [transposeRenameEquiv_apply, support_rename_of_injective G.O.toPerm.injective,
-    Finset.mem_image] at he
-  obtain ⟨e, he, rfl⟩ := he
-  have hM := G.maslovOℤ_transpose x.transpose
-  have hA := G.collapsedAlexander_transpose x.transpose
-  rw [GridState.transpose_transpose] at hM hA
-  have hdegree : G.transpose.collapsedMonomialBidegree x (e.mapDomain G.O.toPerm) =
-      G.collapsedMonomialBidegree x.transpose e := by
-    apply Prod.ext <;>
-      simp only [collapsedMonomialBidegree_fst, collapsedMonomialBidegree_snd, hM, hA,
-        Finsupp.degree_mapDomain]
-  rw [hdegree]
-  exact hc x.transpose e he
 
 variable {n : ℕ} (G : GridDiagram n) (R : Type*) [CommRing R] [CharP R 2]
 
@@ -141,21 +118,6 @@ end GridDiagram
 
 namespace OddComponentGridDiagram
 
-section Chains
-
-variable {n : ℕ} (G : OddComponentGridDiagram n) (R : Type*) [CommSemiring R]
-
-/-- The diagonal reflection, including the renaming of the coefficient variables along `G.O`,
-preserves the full `O`-Maslov--Alexander bigrading of unblocked chains. -/
-theorem transposeRenameEquiv_mem_bigradedChainMinusPiece {g : ℤ × ℤ} {c : GridChainMinus R n}
-    (hc : c ∈ G.bigradedChainMinusPiece R g) :
-    G.val.transposeRenameEquiv R c ∈ G.transpose.bigradedChainMinusPiece R g := by
-  rw [← collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece] at hc ⊢
-  rw [val_transpose, GridDiagram.componentCount_transpose]
-  exact G.val.transposeRenameEquiv_mem_collapsedBigradedChainMinusPiece R hc
-
-end Chains
-
 variable {n : ℕ} (G : OddComponentGridDiagram n) (R : Type*) [CommRing R] [CharP R 2]
 
 /-- The equivalence induced by the diagonal reflection preserves the `O`-Maslov--Alexander
@@ -164,10 +126,11 @@ theorem unblockedHomologyTransposeEquiv_mem_bigradedUnblockedHomologyPiece {g : 
     {y : G.val.unblockedHomology R} (hy : y ∈ G.bigradedUnblockedHomologyPiece R g) :
     G.val.unblockedHomologyTransposeEquiv R y ∈
       G.transpose.bigradedUnblockedHomologyPiece R g := by
-  obtain ⟨z, hz, rfl⟩ := (G.mem_bigradedUnblockedHomologyPiece_iff R).mp hy
-  rw [GridDiagram.unblockedHomologyTransposeEquiv_unblockedHomologyClass]
-  exact G.transpose.unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece R
-    (G.transposeRenameEquiv_mem_bigradedChainMinusPiece R hz)
+  have hcount : G.transpose.val.componentCount = G.val.componentCount :=
+    G.val.componentCount_transpose
+  rw [← collapsedBigradedUnblockedHomologyGrading_piece_add_eq] at hy ⊢
+  rw [hcount]
+  exact G.val.unblockedHomologyTransposeEquiv_mem_collapsedBigradedPiece R hy
 
 end OddComponentGridDiagram
 

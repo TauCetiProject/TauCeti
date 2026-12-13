@@ -200,10 +200,11 @@ theorem unblockedHomologyCommutationMap_mem_bigradedUnblockedHomologyPiece_add
     (hy : y ∈ G.bigradedUnblockedHomologyPiece R g) :
     G.val.unblockedHomologyCommutationMap R C y ∈
       (G.swapColumns C).bigradedUnblockedHomologyPiece R (g + G.val.commutationBidegree C) := by
-  obtain ⟨z, hz, rfl⟩ := (G.mem_bigradedUnblockedHomologyPiece_iff R).mp hy
-  rw [GridDiagram.unblockedHomologyCommutationMap_unblockedHomologyClass]
-  apply unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece
-  exact G.commutationMap_mem_bigradedChainMinusPiece_add R C hz
+  have hcount : (G.swapColumns C).val.componentCount = G.val.componentCount :=
+    G.val.componentCount_swapColumns _ _
+  rw [← collapsedBigradedUnblockedHomologyGrading_piece_add_eq] at hy ⊢
+  rw [hcount, add_right_comm]
+  exact G.val.unblockedHomologyCommutationMap_mem_collapsedBigradedPiece_add R C hy
 
 /-- The commutation map of a column turn `C` on `GH⁻` raises the Alexander grading by the
 Alexander component of `G.commutationBidegree C`. -/

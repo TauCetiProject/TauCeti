@@ -86,10 +86,9 @@ theorem stabilizeXHomologyMap_mem_bigradedUnblockedHomologyPiece {g : ℤ × ℤ
       ⟨G.val.stabilizeX s.castSucc (G.val.X s).castSucc s,
         (G.val.componentCount_stabilizeX _ _ _).symm ▸ G.property⟩ R g) :
     G.val.stabilizeXHomologyMap s R y ∈ G.bigradedUnblockedHomologyPiece R g := by
-  obtain ⟨z, hz, rfl⟩ := (mem_bigradedUnblockedHomologyPiece_iff _ R).mp hy
-  rw [GridDiagram.stabilizeXHomologyMap_unblockedHomologyClass]
-  exact G.unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece R
-    (G.stabilizeXChainMap_mem_bigradedChainMinusPiece s R hz)
+  rw [← collapsedBigradedUnblockedHomologyGrading_piece_add_eq] at hy ⊢
+  simp only [GridDiagram.componentCount_stabilizeX] at hy
+  exact G.val.stabilizeXHomologyMap_mem_collapsedBigradedPiece s R hy
 
 /-- The comparison reflects homology bidegrees as well as preserving them. -/
 @[simp]

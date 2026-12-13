@@ -24,7 +24,8 @@ Chain-level bigrading preservation holds over any commutative ring. In character
 the bigrading descends to the specified bijective semilinear map on unblocked homology. An odd
 component count is required only to use integer Alexander degrees: for a diagram with any number
 of components the same maps preserve the (`O`-Maslov, collapsed Alexander) bigrading
-(`TauCeti.GridDiagram.stabilizeXSuccHomologyMap_mem_collapsedBigradedPiece`).
+(`TauCeti.GridDiagram.stabilizeXSuccHomologyMap_mem_collapsedBigradedPiece`), and the
+odd-component statements are derived from these.
 
 ## References
 
@@ -33,57 +34,6 @@ Manolescu--Ozsváth--Szabó--Thurston, *On combinatorial link Floer homology*, S
 -/
 
 public section
-
-namespace TauCeti.OddComponentGridDiagram
-
-variable {n : ℕ} (G : OddComponentGridDiagram n) (s : Fin n)
-
-/-- The north-east corner `X`-stabilization of a diagram with an odd number of components. -/
-abbrev stabilizeXSucc : OddComponentGridDiagram (n + 1) :=
-  ⟨G.val.stabilizeX s.succ (G.val.X s).succ s,
-    (G.val.componentCount_stabilizeX _ _ _).symm ▸ G.property⟩
-
-/-- The underlying north-east stabilized diagram. -/
-@[simp]
-theorem val_stabilizeXSucc :
-    (G.stabilizeXSucc s).val = G.val.stabilizeX s.succ (G.val.X s).succ s :=
-  (rfl)
-
-/-- A half-turn exchanges the north-east and south-west corner stabilizations. -/
-@[simp]
-theorem rotate_stabilizeXSucc : (G.stabilizeXSucc s).rotate = G.rotate.stabilizeX s.rev := by
-  apply Subtype.ext
-  simp only [val_stabilizeX, GridDiagram.rotate_stabilizeX_succ]
-
-variable (R : Type*) [CommRing R]
-
-/-- The north-east stabilization chain map preserves the `O`-Maslov--Alexander bigrading. -/
-theorem stabilizeXSuccChainMap_mem_bigradedChainMinusPiece {g : ℤ × ℤ}
-    {c : GridChainMinus R (n + 1)}
-    (hc : c ∈ (G.stabilizeXSucc s).bigradedChainMinusPiece R g) :
-    G.val.stabilizeXSuccChainMap s R c ∈ G.bigradedChainMinusPiece R g := by
-  have hturn := (G.stabilizeXSucc s).halfTurnRenameEquiv_mem_bigradedChainMinusPiece R hc
-  rw [rotate_stabilizeXSucc] at hturn
-  have hmap := G.rotate.stabilizeXCoefficientFormula_mem_bigradedChainMinusPiece s.rev R hturn
-  have hout := G.rotate.halfTurnRenameEquiv_mem_bigradedChainMinusPiece R hmap
-  rw [rotate_rotate] at hout
-  rw [GridDiagram.stabilizeXSuccChainMap_apply, GridDiagram.stabilizeXChainMap_apply]
-  exact hout
-
-variable [CharP R 2]
-
-/-- The specified north-east stabilization comparison preserves the `O`-Maslov--Alexander
-bigrading on `GH⁻`. -/
-theorem stabilizeXSuccHomologyMap_mem_bigradedUnblockedHomologyPiece {g : ℤ × ℤ}
-    {y : (G.stabilizeXSucc s).val.unblockedHomology R}
-    (hy : y ∈ (G.stabilizeXSucc s).bigradedUnblockedHomologyPiece R g) :
-    G.val.stabilizeXSuccHomologyMap s R y ∈ G.bigradedUnblockedHomologyPiece R g := by
-  obtain ⟨z, hz, rfl⟩ := ((G.stabilizeXSucc s).mem_bigradedUnblockedHomologyPiece_iff R).mp hy
-  rw [GridDiagram.stabilizeXSuccHomologyMap_unblockedHomologyClass]
-  exact G.unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece R
-    (G.stabilizeXSuccChainMap_mem_bigradedChainMinusPiece s R hz)
-
-end TauCeti.OddComponentGridDiagram
 
 namespace TauCeti.GridDiagram
 
@@ -121,3 +71,51 @@ theorem stabilizeXSuccHomologyMap_mem_collapsedBigradedPiece {g : ℤ × ℤ}
     (G.stabilizeXSuccChainMap_mem_collapsedBigradedChainMinusPiece s R hz)
 
 end TauCeti.GridDiagram
+
+namespace TauCeti.OddComponentGridDiagram
+
+variable {n : ℕ} (G : OddComponentGridDiagram n) (s : Fin n)
+
+/-- The north-east corner `X`-stabilization of a diagram with an odd number of components. -/
+abbrev stabilizeXSucc : OddComponentGridDiagram (n + 1) :=
+  ⟨G.val.stabilizeX s.succ (G.val.X s).succ s,
+    (G.val.componentCount_stabilizeX _ _ _).symm ▸ G.property⟩
+
+/-- The underlying north-east stabilized diagram. -/
+@[simp]
+theorem val_stabilizeXSucc :
+    (G.stabilizeXSucc s).val = G.val.stabilizeX s.succ (G.val.X s).succ s :=
+  (rfl)
+
+/-- A half-turn exchanges the north-east and south-west corner stabilizations. -/
+@[simp]
+theorem rotate_stabilizeXSucc : (G.stabilizeXSucc s).rotate = G.rotate.stabilizeX s.rev := by
+  apply Subtype.ext
+  simp only [val_stabilizeX, GridDiagram.rotate_stabilizeX_succ]
+
+variable (R : Type*) [CommRing R]
+
+/-- The north-east stabilization chain map preserves the `O`-Maslov--Alexander bigrading. -/
+theorem stabilizeXSuccChainMap_mem_bigradedChainMinusPiece {g : ℤ × ℤ}
+    {c : GridChainMinus R (n + 1)}
+    (hc : c ∈ (G.stabilizeXSucc s).bigradedChainMinusPiece R g) :
+    G.val.stabilizeXSuccChainMap s R c ∈ G.bigradedChainMinusPiece R g := by
+  rw [← collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece] at hc ⊢
+  rw [val_stabilizeXSucc, GridDiagram.componentCount_stabilizeX] at hc
+  exact G.val.stabilizeXSuccChainMap_mem_collapsedBigradedChainMinusPiece s R hc
+
+variable [CharP R 2]
+
+/-- The specified north-east stabilization comparison preserves the `O`-Maslov--Alexander
+bigrading on `GH⁻`. -/
+theorem stabilizeXSuccHomologyMap_mem_bigradedUnblockedHomologyPiece {g : ℤ × ℤ}
+    {y : (G.stabilizeXSucc s).val.unblockedHomology R}
+    (hy : y ∈ (G.stabilizeXSucc s).bigradedUnblockedHomologyPiece R g) :
+    G.val.stabilizeXSuccHomologyMap s R y ∈ G.bigradedUnblockedHomologyPiece R g := by
+  have hcount : (G.stabilizeXSucc s).val.componentCount = G.val.componentCount :=
+    G.val.componentCount_stabilizeX _ _ _
+  rw [← collapsedBigradedUnblockedHomologyGrading_piece_add_eq, hcount] at hy
+  rw [← collapsedBigradedUnblockedHomologyGrading_piece_add_eq]
+  exact G.val.stabilizeXSuccHomologyMap_mem_collapsedBigradedPiece s R hy
+
+end TauCeti.OddComponentGridDiagram

@@ -207,11 +207,13 @@ theorem finrank_piece_eq (h : G.CollapsedBigradedUnblockedHomologyIsomorphic G' 
           (renameEquiv R e).commutes r
         rw [hr, algebraMap_smul, algebraMap_smul] at h
         exact h }
+  -- `F` is built from `f.toAddEquiv`, so it has the underlying function of `f`.
+  have hFf (x : G.unblockedHomology R) : F x = f x := rfl
   refine (F.ofSubmodules _ _ ?_).finrank_eq
   ext y
   rw [Submodule.mem_map_equiv]
   have h := hf g (F.symm y)
-  rw [show f (F.symm y) = y from F.apply_symm_apply y] at h
+  rw [← hFf, F.apply_symm_apply] at h
   exact h.symm
 
 end CollapsedBigradedUnblockedHomologyIsomorphic
