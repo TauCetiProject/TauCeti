@@ -236,13 +236,22 @@ private theorem finrank_mul_finrank_rayClassField (M : Type*) [Field M] [Algebra
   exact Module.finrank_mul_finrank K M (rayClassField 𝔫)
 
 /-- **Relative degree of ray class fields**: for `h : 𝔪 ∣ 𝔫`,
-`[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`. -/
+`[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`.
+The degree is independent of the chosen embedding between the two class fields. -/
 theorem finrank_rayClassField_rayClassField {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
-    [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
-    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
-    Module.finrank (rayClassField 𝔪) (rayClassField 𝔫) = Nat.card (classMap h).ker :=
+    [Algebra (rayClassField 𝔪) (rayClassField 𝔫)] :
+    Module.finrank (rayClassField 𝔪) (rayClassField 𝔫) = Nat.card (classMap h).ker := by
+  -- Switch to the canonical inclusion via absolute degrees. Specializing the tower law
+  -- at abstract number fields avoids a typeclass timeout on the concrete class fields.
+  have degree (L M : Type) [Field L] [Field M] [NumberField L] [NumberField M] [Algebra L M] :=
+    Module.finrank_div_finrank_cancel_left_of_nontrivial ℚ L M
+  rw [← degree (rayClassField 𝔪) (rayClassField 𝔫)]
+  let := (IntermediateField.inclusion (rayClassField_mono h)).toAlgebra
+  have : IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  rw [degree (rayClassField 𝔪) (rayClassField 𝔫)]
   have := isGalois_rayClassField_of_tower (K := K) (rayClassField 𝔪) (𝔫 := 𝔫)
-  (classMap h).finrank_eq_natCard_ker_of_restrictNormalHom (rayClassArtinEquiv 𝔫)
+  exact (classMap h).finrank_eq_natCard_ker_of_restrictNormalHom (rayClassArtinEquiv 𝔫)
     (rayClassArtinEquiv 𝔪) (rayClassArtinEquiv 𝔪).injective
     (restrictNormalHom_rayClassArtinEquiv h)
 
@@ -259,8 +268,7 @@ theorem finrank_rayClassField_mul_card (𝔪 𝔫 : Modulus K)
 /-- **Degree of a ray class field over the Hilbert class field**:
 `[rayClassField 𝔪 : hilbertClassField K] = #(rayClassToClassGroup 𝔪).ker`. -/
 theorem finrank_hilbertClassField_rayClassField (𝔪 : Modulus K)
-    [Algebra (hilbertClassField K) (rayClassField 𝔪)]
-    [IsScalarTower K (hilbertClassField K) (rayClassField 𝔪)] :
+    [Algebra (hilbertClassField K) (rayClassField 𝔪)] :
     Module.finrank (hilbertClassField K) (rayClassField 𝔪) =
       Nat.card (rayClassToClassGroup 𝔪).ker := by
   rw [finrank_rayClassField_rayClassField (Modulus.one_dvd 𝔪),
@@ -298,8 +306,7 @@ theorem finrank_hilbertClassField_mul_finrank_rayClassField (𝔪 𝔫 : Modulus
 `[rayClassField 𝔪 : hilbertClassField K] * [(𝓞 K)ˣ : unitsCongruenceSubgroup 𝔪] =
 #(𝓞 K ⧸ 𝔪.finitePart)ˣ * 2 ^ #𝔪.infinitePart`. -/
 theorem finrank_hilbertClassField_rayClassField_mul_index (𝔪 : Modulus K)
-    [Algebra (hilbertClassField K) (rayClassField 𝔪)]
-    [IsScalarTower K (hilbertClassField K) (rayClassField 𝔪)] :
+    [Algebra (hilbertClassField K) (rayClassField 𝔪)] :
     Module.finrank (hilbertClassField K) (rayClassField 𝔪) * (unitsCongruenceSubgroup 𝔪).index =
       Nat.card (𝓞 K ⧸ 𝔪.finitePart)ˣ * 2 ^ 𝔪.infinitePart.card := by
   rw [finrank_hilbertClassField_rayClassField, card_ker_rayClassToClassGroup_mul_index]
@@ -307,8 +314,7 @@ theorem finrank_hilbertClassField_rayClassField_mul_index (𝔪 : Modulus K)
 /-- Purely finite specialization of `finrank_hilbertClassField_rayClassField_mul_index`. -/
 theorem finrank_hilbertClassField_rayClassField_mul_index_of_infinitePart_eq_empty
     {𝔪 : Modulus K} (h : 𝔪.infinitePart = ∅)
-    [Algebra (hilbertClassField K) (rayClassField 𝔪)]
-    [IsScalarTower K (hilbertClassField K) (rayClassField 𝔪)] :
+    [Algebra (hilbertClassField K) (rayClassField 𝔪)] :
     Module.finrank (hilbertClassField K) (rayClassField 𝔪) * (unitsCongruenceSubgroup 𝔪).index =
       Nat.card (𝓞 K ⧸ 𝔪.finitePart)ˣ := by
   rw [finrank_hilbertClassField_rayClassField,

@@ -64,8 +64,7 @@ variable [IsTotallyComplex K]
 `TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr`. -/
 theorem finrank_hilbertClassField_rayClassField_spanNat_mul_card_units
     (hK : finrank ℚ K = 2) {N : ℕ} [NeZero N] (hN : 3 ≤ N)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
+    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K N)) *
         Nat.card (𝓞 K)ˣ =
       Nat.card (𝓞 K ⧸ Ideal.span {(N : 𝓞 K)})ˣ := by
@@ -79,8 +78,7 @@ theorem finrank_hilbertClassField_rayClassField_spanNat_mul_card_units
 `#(𝓞 K)ˣ` evaluated by discriminant. -/
 private theorem intCast_finrank_hilbertClassField_rayClassField_spanNat_mul_card_units
     (hK : finrank ℚ K = 2) {N : ℕ} [NeZero N] (hN : 3 ≤ N)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
+    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
     (Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K N)) : ℤ) *
         (if discr K = -4 then 4 else if discr K = -3 then 6 else 2) =
       (Nat.card (𝓞 K ⧸ Ideal.span {(N : 𝓞 K)})ˣ : ℤ) := by
@@ -118,8 +116,7 @@ private theorem discr_cases_char_two_three (hK : finrank ℚ K = 2) :
 fourth or sixth roots of unity surject onto `(𝓞 K ⧸ (2))ˣ`), and `(2 - χ_D(2)).toNat` (`1`, `2`,
 or `3` according as `2` splits, ramifies, or is inert) for `D < -4`. -/
 theorem finrank_hilbertClassField_rayClassField_two (hK : finrank ℚ K = 2)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 2))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 2))] :
+    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 2))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K 2)) =
       if discr K = -4 ∨ discr K = -3 then 1
       else (2 - fundamentalDiscriminantChar (discr K)
@@ -138,8 +135,7 @@ theorem finrank_hilbertClassField_rayClassField_two (hK : finrank ℚ K = 2)
 `(3 - χ_D(3)).toNat` (`2`, `3`, or `4` according as `3` splits, ramifies, or is inert) for
 `D < -4`. -/
 theorem finrank_hilbertClassField_rayClassField_three (hK : finrank ℚ K = 2)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 3))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 3))] :
+    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 3))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K 3)) =
       if discr K = -4 then 2 else if discr K = -3 then 1
       else (3 - fundamentalDiscriminantChar (discr K)
@@ -153,8 +149,7 @@ theorem finrank_hilbertClassField_rayClassField_three (hK : finrank ℚ K = 2)
 
 /-- **Degree of `K_(6)` over the Hilbert class field** for all imaginary quadratic fields. -/
 theorem finrank_hilbertClassField_rayClassField_six (hK : finrank ℚ K = 2)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 6))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 6))] :
+    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 6))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K 6)) =
       (if discr K = -4 ∨ discr K = -3 then 1
         else (2 - fundamentalDiscriminantChar (discr K)
@@ -173,8 +168,7 @@ theorem finrank_hilbertClassField_rayClassField_six (hK : finrank ℚ K = 2)
 
 /-- **Degree of `K_(8)` over the Hilbert class field** for all imaginary quadratic fields. -/
 theorem finrank_hilbertClassField_rayClassField_eight (hK : finrank ℚ K = 2)
-    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 8))]
-    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K 8))] :
+    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K 8))] :
     Module.finrank (hilbertClassField K) (rayClassField (Modulus.spanNat K 8)) =
       8 * (if discr K = -4 ∨ discr K = -3 then 1
         else (2 - fundamentalDiscriminantChar (discr K)

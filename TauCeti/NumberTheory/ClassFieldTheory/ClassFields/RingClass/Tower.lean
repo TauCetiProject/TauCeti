@@ -119,14 +119,23 @@ theorem kerMapPicArtinEquiv_apply (h : O.toSubalgebra ≤ O'.toSubalgebra)
 
 /-- **The relative degree in the tower of ring class fields**: for orders `O ⊆ O'`,
 `[ringClassField O : ringClassField O']` is the order of the kernel of extension
-`Pic O → Pic O'`. -/
+`Pic O → Pic O'`.
+The degree is independent of the chosen embedding between the two class fields. -/
 theorem finrank_ringClassField_ringClassField (h : O.toSubalgebra ≤ O'.toSubalgebra)
-    [Algebra (ringClassField O') (ringClassField O)]
-    [IsScalarTower K (ringClassField O') (ringClassField O)] :
+    [Algebra (ringClassField O') (ringClassField O)] :
     Module.finrank (ringClassField O') (ringClassField O) =
-      Nat.card (Hom.ofLE h).mapPic.ker :=
+      Nat.card (Hom.ofLE h).mapPic.ker := by
+  -- Switch to the canonical inclusion via absolute degrees. Specializing the tower law
+  -- at abstract number fields avoids a typeclass timeout on the concrete class fields.
+  have degree (L M : Type) [Field L] [Field M] [NumberField L] [NumberField M] [Algebra L M] :=
+    Module.finrank_div_finrank_cancel_left_of_nontrivial ℚ L M
+  rw [← degree (ringClassField O') (ringClassField O)]
+  let := (IntermediateField.inclusion (ringClassField_le_ringClassField h)).toAlgebra
+  have : IsScalarTower K (ringClassField O') (ringClassField O) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  rw [degree (ringClassField O') (ringClassField O)]
   have := IsGalois.tower_top_of_isGalois K (ringClassField O') (ringClassField O)
-  (Hom.ofLE h).mapPic.finrank_eq_natCard_ker_of_restrictNormalHom (ringClassArtinEquiv O)
+  exact (Hom.ofLE h).mapPic.finrank_eq_natCard_ker_of_restrictNormalHom (ringClassArtinEquiv O)
     (ringClassArtinEquiv O') (ringClassArtinEquiv O').injective
     (restrictNormalHom_ringClassArtinEquiv h)
 
