@@ -19,6 +19,9 @@ grading, every power of the shift becomes the identity functor on underlying mod
 (`TauCeti.GradedModuleCat.shiftPowCompToModuleCatIso`), identifying the underlying module of
 `M{d}` with that of `M`. Properties preserved by isomorphisms, `shift 𝒜`, and its inverse
 propagate to all explicit shifts `M{d}` via `TauCeti.GradedModuleCat.shiftObj_induction`.
+The explicit internal shifts by opposite integers are inverse equivalences
+(`TauCeti.GradedModuleCat.shiftFunctorEquivalence`) and adjoint functors
+(`TauCeti.GradedModuleCat.shiftFunctorAdjunction`).
 
 ## References
 
@@ -74,6 +77,33 @@ theorem hom_shiftFunctorAddIso_hom_app (a b : ℤ) (M : GradedModuleCat.{v} 𝒜
 theorem hom_shiftFunctorAddIso_inv_app (a b : ℤ) (M : GradedModuleCat.{v} 𝒜) :
     ((shiftFunctorAddIso 𝒜 a b).inv.app M).hom = LinearMap.id :=
   (rfl)
+
+/-- Internal shifts by opposite integers are inverse equivalences. -/
+def shiftFunctorEquivalence (n : ℤ) : GradedModuleCat.{v} 𝒜 ≌ GradedModuleCat.{v} 𝒜 where
+  functor := shiftFunctor n
+  inverse := shiftFunctor (-n)
+  unitIso := NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by simp)
+    fun _ ↦ by ext; rfl
+  counitIso := NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by simp)
+    fun _ ↦ by ext; rfl
+  functor_unitIso_comp M := by
+    ext x
+    rfl
+
+/-- The forward functor of the internal-shift equivalence is shift by `n`. -/
+@[simp]
+theorem shiftFunctorEquivalence_functor (n : ℤ) :
+    (shiftFunctorEquivalence 𝒜 n).functor = shiftFunctor n := (rfl)
+
+/-- The inverse functor of the internal-shift equivalence is shift by `-n`. -/
+@[simp]
+theorem shiftFunctorEquivalence_inverse (n : ℤ) :
+    (shiftFunctorEquivalence 𝒜 n).inverse = shiftFunctor (-n) := (rfl)
+
+/-- Shifting degrees by `n` is left adjoint to shifting degrees by `-n`. -/
+def shiftFunctorAdjunction (n : ℤ) :
+    shiftFunctor (𝒜 := 𝒜) n ⊣ shiftFunctor (-n) :=
+  (shiftFunctorEquivalence 𝒜 n).toAdjunction
 
 private def shiftPowNatIso : ∀ n : ℕ,
     ((shift 𝒜).powNat n).functor ≅ shiftFunctor (𝒜 := 𝒜) n
