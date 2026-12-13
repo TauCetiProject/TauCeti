@@ -77,6 +77,12 @@ theorem jsWhite_node_cons (a b : α) (ws bs : PlaneForest α) :
     (node a (node b ws :: bs)).jsWhite = node b (ws.map jsWhite ++ [(node a bs).jsWhite]) := by
   rw [jsWhite_node, PlaneForest.jsChain_cons, label_node, children_node, jsWhite_node]
 
+/-- The transformed root carries the first black child's label, or the original label for a leaf. -/
+@[simp] theorem label_jsWhite (t : PlaneTree α) :
+    t.jsWhite.label = t.children.head?.elim t.label (fun b ↦ b.label) := by
+  cases t with
+  | node a bs => cases bs <;> simp
+
 /-- The transformed root has the total degree of the first black child, or zero for a leaf. -/
 @[simp] theorem length_children_jsWhite (t : PlaneTree α) :
     t.jsWhite.children.length = t.children.head?.elim 0 (fun b ↦ b.children.length + 1) := by
@@ -87,24 +93,19 @@ theorem jsWhite_node_cons (a b : α) (ws bs : PlaneForest α) :
 child supplies the white parent and the remaining black siblings. -/
 def jsExpand : PlaneTree α → PlaneTree α
   | node b ts =>
-    match (ts.map jsExpand).reverse with
-    | [] => leaf b
-    | node a bs :: ws => node a (node b ws.reverse :: bs)
-
-@[simp] theorem jsExpand_node_nil (a : α) : (node a []).jsExpand = leaf a := by
-  rw [jsExpand]
-  simp
+    let es := ts.map jsExpand
+    match es.getLast? with
+    | none => leaf b
+    | some t => node t.label (node b es.dropLast :: t.children)
 
 @[simp] theorem jsExpand_leaf (a : α) : (leaf a).jsExpand = leaf a := by
-  rw [leaf_def, jsExpand_node_nil, leaf_def]
+  simp [leaf_def, jsExpand]
 
 /-- Expanding a nonleaf prepends one black child to the children of the recovered root. -/
 @[simp] theorem jsExpand_node_append_singleton (b : α) (ts : PlaneForest α) (t : PlaneTree α) :
     (node b (ts ++ [t])).jsExpand =
       node t.jsExpand.label (node b (ts.map jsExpand) :: t.jsExpand.children) := by
-  rw [jsExpand]
-  cases h : t.jsExpand
-  simp [h]
+  simp [jsExpand]
 
 /-- Induction along the Janson–Stefánsson decomposition. In the nonleaf case one may
 recurse on the white grandchildren below the first black child, and on the tree left
@@ -119,9 +120,10 @@ theorem jsWhite_induction_on {P : PlaneTree α → Prop} (t : PlaneTree α)
   | case2 a => exact nil a
   | case3 b ws bs a hw hb => exact cons a b ws bs hw hb
 
+/-- Expanding the Janson–Stefánsson image recovers the original alternating tree. -/
 @[simp] theorem jsExpand_jsWhite (t : PlaneTree α) : t.jsWhite.jsExpand = t := by
   induction t using jsWhite_induction_on with
-  | nil => simp [leaf_def]
+  | nil => simp [← leaf_def]
   | cons a b ws bs hw hb =>
     have hs : (ws.map jsWhite).map jsExpand = ws := by
       rw [List.map_map]
@@ -133,11 +135,12 @@ theorem jsWhite_induction_on {P : PlaneTree α → Prop} (t : PlaneTree α)
     (PlaneForest.jsChain bs a).jsExpand = node a bs := by
   rw [← jsWhite_node, jsExpand_jsWhite]
 
+/-- Applying the Janson–Stefánsson transformation after expansion recovers the starting tree. -/
 @[simp] theorem jsWhite_jsExpand (t : PlaneTree α) : t.jsExpand.jsWhite = t := by
   induction t with
   | step b ts ih =>
     induction ts using List.reverseRecOn with
-    | nil => simp [leaf_def]
+    | nil => simp [← leaf_def]
     | append_singleton ts t _ =>
       have ht := ih t (by simp)
       have hs : (ts.map jsExpand).map jsWhite = ts := by
@@ -204,9 +207,9 @@ private theorem jsDegrees_node (a : α) (ts : PlaneForest α) (i : ℕ) :
   induction ts generalizing j with
   | nil => simp
   | cons t ts ih =>
-    rw [PlaneForest.verticesFrom_cons, List.flatMap_cons, List.flatMap_cons,
-      List.zipWith_append (by simp), ih, List.zipWith_map, List.zipWith_self]
-    simp [jsDegrees, f, Nat.add_right_comm, ← Nat.add_assoc]
+    simp only [PlaneForest.verticesFrom_cons, List.flatMap_cons]
+    rw [List.zipWith_append (by simp), ih]
+    simp [List.zipWith_map, List.zipWith_self, jsDegrees, f, Nat.add_right_comm, ← Nat.add_assoc]
 
 /-- The degrees of the Janson–Stefánsson tree, up to permutation, are zero for every
 white vertex and one plus the original number of children for every black vertex. -/
