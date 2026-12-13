@@ -79,12 +79,13 @@ lemma integer_map_asIdeal_ne_top {v : HeightOneSpectrum R} (hv : v ∉ S) :
   have hle : Ideal.map f v.asIdeal ≤ 𝔪 :=
     Ideal.map_le_iff_le_comap.mpr fun a ha ↦
       (_root_.Valuation.mem_maximalIdeal_iff K (v.valuation K)).mpr <| by
-        rw [Subring.coe_inclusion, Subalgebra.coe_algebraMap]
+        change v.valuation K (algebraMap R K a) < 1
         exact (v.valuation_lt_one_iff_mem a).mpr ha
   intro htop
   -- if the extension were `⊤` then `1` would lie in `𝔪`, i.e. would have `v`-valuation `< 1`
   have hmem : (1 : S.integer K) ∈ 𝔪 := le_trans htop.ge hle Submodule.mem_top
-  have h1 := (_root_.Valuation.mem_maximalIdeal_iff K (v.valuation K)).mp hmem
+  have h1 : v.valuation K 1 < 1 :=
+    (_root_.Valuation.mem_maximalIdeal_iff K (v.valuation K)).mp hmem
   simp at h1
 
 /-- For `v ∉ S`, the extension of `v` to `𝒪_S` is maximal. -/

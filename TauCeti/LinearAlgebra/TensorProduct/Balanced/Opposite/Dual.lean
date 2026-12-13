@@ -52,7 +52,7 @@ private def leftDualAddEquiv : O L ≃+ D := by
   let eV : O V ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.opOp S).symm] V :=
     { __ := c V
       map_smul' := fun s x ↦ by
-        simpa only [AddEquiv.toFun_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.opOp_symm_apply] using
+        simpa only [AddEquiv.toFun_eq_coe, RingHom.coe_coe, RingEquiv.opOp_symm_apply] using
           carrierAddEquiv_opOp_smul k S V s x }
   let eS := (RingEquiv.opOp S).toSemilinearEquiv
   let transport : L ≃+ Module.Dual Sᵐᵒᵖᵐᵒᵖ (O V) := eV.symm.arrowCongrAddEquiv eS

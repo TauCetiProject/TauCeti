@@ -150,7 +150,8 @@ theorem isotropy_fundamental_specialOrthogonalGroup_unitSphere
   have hinj : Function.Injective (mfderiv (𝓡 m) 𝓘(ℝ, EuclideanSpace ℝ n)
       ((↑) : sphere (0 : EuclideanSpace ℝ n) 1 → EuclideanSpace ℝ n) x) := fun v w hvw ↦
     injective_mvfderiv_subtypeVal_sphere x <| by
-      rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, hvw]
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hvw]
   refine isotropy_fundamental_eq_of_map_smul
     (φ := fun y : sphere (0 : EuclideanSpace ℝ n) 1 ↦ ofLp (y : EuclideanSpace ℝ n))
     (hφ ▸ (EuclideanSpace.equiv n ℝ).mdifferentiableAt.comp x hι) (fun g ↦ ?_) ?_

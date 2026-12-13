@@ -135,10 +135,12 @@ theorem not_isPrincipal_span_two_integralSqrt_sub_one :
     ¬ (Ideal.span {(2 : 𝓞 (QuadraticAlgebra ℚ ((-5 : ℤ) : ℚ) 0)),
       integralSqrt (omega_sq_eq_algebraMap_int (d := -5)) - 1}).IsPrincipal := by
   intro h
-  have h' := h.map_ringHom (ringOfIntegersEquiv squarefree_neg_five (by decide))
+  have h' := h.map_ringHom
+    (ringOfIntegersEquiv squarefree_neg_five (by decide) :
+      𝓞 (QuadraticAlgebra ℚ ((-5 : ℤ) : ℚ) 0) →+* QuadraticAlgebra ℤ (-5) 0)
   rw [Ideal.map_span, Set.image_pair, map_ofNat, map_sub, map_one,
     ← ringOfIntegersEquiv_symm_omega squarefree_neg_five (by decide),
-    AlgEquiv.apply_symm_apply] at h'
+    RingHom.coe_coe, AlgEquiv.apply_symm_apply] at h'
   exact not_isPrincipal_span_two_omega_sub_one h'
 
 end TauCeti.NumberField.SqrtNegFive

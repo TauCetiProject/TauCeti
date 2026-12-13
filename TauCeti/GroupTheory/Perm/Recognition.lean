@@ -81,7 +81,7 @@ classification and for the prime-degree branch of the `Sₙ` realization argumen
 theorem exists_isCycle_mem_of_isPretransitive_of_prime_card
     {G : Subgroup (Equiv.Perm α)} (hG : IsPretransitive G α)
     (hp : Nat.Prime (Fintype.card α)) :
-    ∃ g : Equiv.Perm α, g ∈ G ∧ g.IsCycle ∧ g.support = Finset.univ := by
+    ∃ g : Equiv.Perm α, g ∈ G ∧ g.IsCycle ∧ g.supportFinset = Finset.univ := by
   classical
   let _ : Fintype G := Fintype.ofFinite G
   let a : α := Classical.choice (Fintype.card_pos_iff.mp (Nat.pos_of_ne_zero hp.ne_zero))
@@ -97,8 +97,8 @@ theorem exists_isCycle_mem_of_isPretransitive_of_prime_card
     (Subgroup.orderOf_coe g).trans hg
   have hcycle : (g : Equiv.Perm α).IsCycle :=
     Equiv.Perm.isCycle_of_prime_order'' hp horder
-  have hsupport : (g : Equiv.Perm α).support = Finset.univ :=
-    Finset.eq_univ_of_card (g : Equiv.Perm α).support (hcycle.orderOf.symm.trans horder)
+  have hsupport : (g : Equiv.Perm α).supportFinset = Finset.univ :=
+    Finset.eq_univ_of_card (g : Equiv.Perm α).supportFinset (hcycle.orderOf.symm.trans horder)
   exact ⟨g, g.property, hcycle, hsupport⟩
 
 /-- A transitive subgroup of a symmetric group of prime degree that contains a transposition is
@@ -144,7 +144,7 @@ theorem _root_.Equiv.Perm.isSwap_pow_prod_erase_two_cycleType_and_odd {σ : Equi
     (σ ^ (σ.cycleType.erase 2).prod).IsSwap ∧ Odd (σ.cycleType.erase 2).prod := by
   have hmem : 2 ∈ σ.cycleType := Multiset.count_pos.mp (by omega)
   obtain ⟨c, τ, hσ, hdisj, hc, hcard⟩ := Equiv.Perm.mem_cycleType_iff.mp hmem
-  have hcSwap : c.IsSwap := Equiv.Perm.card_support_eq_two.mp hcard
+  have hcSwap : c.IsSwap := Equiv.Perm.card_supportFinset_eq_two.mp hcard
   have hcycleType : σ.cycleType = {2} + τ.cycleType := by
     rw [hσ, hdisj.cycleType_mul, hc.cycleType, hcard]
   have herase : σ.cycleType.erase 2 = τ.cycleType := by

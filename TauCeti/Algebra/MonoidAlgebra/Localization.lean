@@ -81,6 +81,17 @@ section Additive
 
 variable {A B : Type*} [AddCommMonoid A] [AddCommMonoid B]
 
+/-- Algebra maps out of a localization of an additive monoid algebra are determined by
+their values on the images of the basis monomials. -/
+theorem AddMonoidAlgebra.localization_algHom_ext {R S T : Type*}
+    [CommSemiring R] [CommSemiring S] [Semiring T] [Algebra (AddMonoidAlgebra R A) S]
+    [Algebra R S] [IsScalarTower R (AddMonoidAlgebra R A) S] [Algebra R T]
+    (M : Submonoid (AddMonoidAlgebra R A)) [IsLocalization M S] {f g : S →ₐ[R] T}
+    (h : ∀ a : A, f (algebraMap (AddMonoidAlgebra R A) S (AddMonoidAlgebra.single a 1)) =
+      g (algebraMap (AddMonoidAlgebra R A) S (AddMonoidAlgebra.single a 1))) :
+    f = g :=
+  IsLocalization.algHom_ext M (_root_.AddMonoidAlgebra.algHom_ext h (Subsingleton.elim _ _))
+
 /-- Let `f : A →+ B` be an injective homomorphism of commutative additive monoids, and let `x : A`
 map to an additive unit of `B` such that every element of `B` lands in the image of `f` after
 adding a multiple of `f x`. Then the induced map of additive monoid algebras `R[A] → R[B]` is the

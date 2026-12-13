@@ -77,8 +77,8 @@ theorem toAdicPointHom_comp_adicPoint (σ : Field.absoluteGaloisGroup K) :
   exact RingHom.ext fun x ↦ by
     simpa only [ofPairHomEquiv_comp, Pair.Hom.toRingHom_comp, ofPairHomEquiv_toAdicPointHom,
       CompletedAlgClosure.ofPairHomEquiv_adicPoint, RingHom.comp_apply,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
-      ContinuousAlgEquiv.coe_toAlgEquiv] using
+      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingHom.coe_coe,
+      AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv] using
       σ.toContinuousAlgEquiv.toAlgEquiv.commutes x
 
 /-- The identity Galois automorphism induces the identity adic map. -/
