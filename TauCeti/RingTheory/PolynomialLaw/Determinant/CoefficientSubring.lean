@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Nilpotent.Span
 import TauCeti.RingTheory.Polynomial.TensorProduct
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
+import TauCeti.RingTheory.PolynomialLaw.Nilpotent
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -166,20 +167,16 @@ private theorem coeff_rid_toFun_line_mem_range (σ : S →+* T)
       algebraMap B (AdjoinRoot (X ^ (k + 1) : T[X])) (D.charCoeff i (m g)) ∈ σk.range := by
     obtain ⟨s, hs⟩ := h g i
     exact ⟨AdjoinRoot.of _ s, by rw [hof, hs, AlgHom.commutes, AlgHom.commutes]⟩
-  -- Modulo `X^(k+1)`, the line is the image of `1 + X • x` in the truncated coefficient rings.
-  have hz : qT.toLinearMap.rTensor R
-      (c.toLinearMap.rTensor R 1 + (X : T[X]) • c.toLinearMap.rTensor R (sumTmul B m σ x)) =
-      1 + σk (AdjoinRoot.root _) • (qT.comp c).toLinearMap.rTensor R (sumTmul B m σ x) := by
-    simp only [map_add, AlgHom.rTensor_toLinearMap_apply_smul, ← LinearMap.rTensor_comp_apply,
-      ← AlgHom.comp_toLinearMap, AlgHom.rTensor_toLinearMap_apply R (qT.comp c) 1, _root_.map_one]
-    simp [σk, qT]
-  -- So the value of `D` on the line, modulo `X^(k+1)`, is its value at `1 + X • x` there.
+  have h1 : (qT.comp c).toLinearMap.rTensor R (1 : T ⊗[B] R) = 1 := by
+    rw [AlgHom.rTensor_toLinearMap_apply, _root_.map_one]
+  have hX : qT X = σk (AdjoinRoot.root _) := by simp [σk, qT]
+  -- Modulo `X^(k+1)`, the value of `D` on the line is its value at `1 + X • x` there.
   have hval : qT (Algebra.TensorProduct.rid B B T[X] (D.toLaw.toFun T[X]
       (c.toLinearMap.rTensor R 1 + (X : T[X]) • c.toLinearMap.rTensor R (sumTmul B m σ x)))) =
       Algebra.TensorProduct.rid B B _ (D.toLaw.toFun _ (sumTmul B m σk
         (1 + AdjoinRoot.root (X ^ (k + 1) : S[X]) •
           MonoidAlgebra.mapRingHom M (AdjoinRoot.of (X ^ (k + 1) : S[X])) x))) := by
-    rw [AlgHom.apply_tensorProduct_rid, PolynomialLaw.isCompat_apply, hz, map_add, _root_.map_one,
+    rw [D.toLaw.apply_rid_toFun_rTensor_C_add_X_smul, h1, hX, map_add, _root_.map_one,
       sumTmul_smul, sumTmul_mapRingHom m σ σk _ (qT.comp c) hof]
   have hline : qT (Algebra.TensorProduct.rid B B T[X] (D.toLaw.toFun T[X]
       (c.toLinearMap.rTensor R 1 + (X : T[X]) • c.toLinearMap.rTensor R (sumTmul B m σ x)))) ∈
