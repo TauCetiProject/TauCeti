@@ -26,11 +26,10 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Conti
 
 /-- **Fermat's rule.** If `g` has Fréchet derivative `g'` at a local extremum, then `g' = 0`.
 This extends Mathlib's `IsLocalExtr.hasFDerivAt_eq_zero` to domains without a norm.
-`HasFDerivAt.hasLineDerivAt'` obtains the directional limit from `HasFDerivAt.lim`, and
-`IsLocalExtr.hasLineDerivAt_eq_zero` (the common form of `IsLocalMin.hasLineDerivAt_eq_zero`
-and `IsLocalMax.hasLineDerivAt_eq_zero`) makes it vanish in every direction. -/
+See also Mathlib's `HasFDerivAt.lim` and `IsLocalExtr.hasLineDerivAt_eq_zero`. -/
 theorem IsLocalExtr.hasFDerivAt_eq_zero' (h : IsLocalExtr g x) (hg : HasFDerivAt g g' x) :
     g' = 0 := by
+  -- The restriction to each line has derivative g' v and inherits the extremum at zero.
   ext v
   exact h.hasLineDerivAt_eq_zero (hg.hasLineDerivAt' v)
 
