@@ -151,8 +151,7 @@ noncomputable def cornerBallFacesCollar (δ : ℝ) :
     refine Prod.ext (Subtype.ext (Subtype.ext (Prod.ext (funext fun i ↦ ?_) rfl))) (Subtype.ext ?_)
     · simp only [minCoord_add, h0, zero_add, add_sub_cancel_right]
     · simp only [minCoord_add, maxCoord_add, h0, zero_add]
-      -- The denominator is `δ - maxCoord a` up to `ring`, nonzero by `hg`.
-      rw [div_eq_iff (by convert hg using 1; ring)]
+      rw [div_eq_iff (ne_of_eq_of_ne (by ring) hg)]
       ring
   right_inv s := by
     obtain ⟨⟨a, v⟩, hs⟩ := s
