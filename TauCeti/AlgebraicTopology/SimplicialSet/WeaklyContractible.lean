@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Groupoid
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.SingleObj
 public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
@@ -183,6 +184,26 @@ class IsWeaklyContractible : Prop where
       Nonempty (Homotopy (g ≫ constMaps K Z) (𝟙 _))
 
 variable {K}
+
+/-- Evaluation at a vertex is restriction along a point, followed by the identification
+of the point functor category with the target. -/
+lemma evalAt_eq_pre (k : K _⦋0⦌) (Y : SSet.{u}) :
+    evalAt k Y = (pre (const k : Δ[0] ⟶ K)).app Y ≫ (sHomObj₀Iso Y).hom := by
+  ext n s
+  rw [evalAt_eq]
+  exact (sHomObj₀Iso_hom_app Y n (((pre (const k : Δ[0] ⟶ K)).app Y).app n s)).symm
+
+variable {X Y : SSet.{u}} in
+/-- Evaluation is natural in the target. -/
+@[reassoc]
+lemma ihom_map_evalAt (k : K _⦋0⦌) (F : X ⟶ Y) :
+    (ihom K).map F ≫ evalAt k Y = evalAt k X ≫ F := by
+  erw [evalAt_eq, evalAt_eq, Category.assoc, ← (ihom.ev K).naturality F]
+  -- Naturality uses (tensorLeft K).map, definitionally left whiskering.
+  -- Expose the whiskering so lift_whiskerLeft_assoc matches the composite.
+  change _ = _ ≫ K ◁ (ihom K).map F ≫ _
+  simp only [comp_lift_assoc, comp_const, Category.comp_id,
+    lift_whiskerLeft_assoc, Category.id_comp]
 
 /-- Evaluating at `x` and then taking the constant map is adjoint to evaluation at `x` on the
 second factor of `K ⊗ Fun(K, Z)`. -/

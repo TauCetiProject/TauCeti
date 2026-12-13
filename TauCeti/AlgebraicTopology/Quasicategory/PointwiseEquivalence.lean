@@ -70,4 +70,17 @@ theorem isEquivalence_iff_forall_isEquivalence_map_evalAt [Quasicategory C] {K :
 
 end Edge
 
+open CartesianMonoidalCategory in
+variable {K P Y : SSet.{u}} in
+/-- Landing in the diagram core can be tested after evaluation at every object.
+For the walking arrow, this tests the two sides of each naturality square. -/
+lemma range_curry_le_core_iff [Quasicategory Y] (D : K ⊗ P ⟶ Y) :
+    Subcomplex.range (curry D) ≤ ((ihom K).obj Y).core ↔
+      ∀ i : K _⦋0⦌, Subcomplex.range (lift (const i) (𝟙 P) ≫ D) ≤ Y.core := by
+  simp only [← curry_evalAt, range_le_core_iff,
+    Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
+  rw [forall_comm]
+  exact forall_congr' fun i ↦ forall_congr' fun x ↦
+    Edge.isEquivalence_iff_of_edge_eq rfl
+
 end SSet

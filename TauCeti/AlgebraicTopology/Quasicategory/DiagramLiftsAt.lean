@@ -38,36 +38,8 @@ open modelCategoryQuillen
 
 variable {K X Y P : SSet.{u}}
 
-/-- Evaluation at a vertex is restriction along a point, followed by the identification
-of the point functor category with the target. -/
-lemma evalAt_eq_pre (k : K _⦋0⦌) (Y : SSet.{u}) :
-    evalAt k Y = (pre (const k : Δ[0] ⟶ K)).app Y ≫ (sHomObj₀Iso Y).hom := by
-  ext n s
-  rw [evalAt_eq]
-  exact (sHomObj₀Iso_hom_app Y n (((pre (const k : Δ[0] ⟶ K)).app Y).app n s)).symm
-
-/-- Evaluation of diagrams in a quasicategory at any vertex is a categorical fibration. -/
-instance categoricalFibration_evalAt (k : K _⦋0⦌) (Y : SSet.{u}) [Quasicategory Y] :
-    CategoricalFibration (evalAt k Y) := by
-  rw [evalAt_eq_pre]
-  have : Mono (const k : Δ[0] ⟶ K) :=
-    ⟨fun _ _ _ ↦ stdSimplex.isTerminalObj₀.hom_ext _ _⟩
-  have h := CategoricalFibration.of_isIso (sHomObj₀Iso Y).hom
-  exact @CategoricalFibration.comp _ _ _ ((pre (const k : Δ[0] ⟶ K)).app Y)
-    (sHomObj₀Iso Y).hom (categoricalFibration_pre_app _ _) h
-
-/-- Evaluation is natural in the target. -/
-@[reassoc]
-lemma ihom_map_evalAt (k : K _⦋0⦌) (F : X ⟶ Y) :
-    (ihom K).map F ≫ evalAt k Y = evalAt k X ≫ F := by
-  erw [evalAt_eq, evalAt_eq, Category.assoc, ← (ihom.ev K).naturality F]
-  change _ = _ ≫ K ◁ (ihom K).map F ≫ _
-  simp only [comp_lift_assoc, comp_const, Category.comp_id,
-    lift_whiskerLeft_assoc, Category.id_comp]
-
 /-- Diagrams in `Y` with a prescribed lift along `F` of their value at `k`, with natural
 equivalences between diagrams compatible with the lift. -/
-@[expose]
 noncomputable def diagramLiftsAt (F : X ⟶ Y) (k : K _⦋0⦌) : SSet.{u} :=
   pullback (core.map F) (core.map (evalAt k Y))
 
@@ -82,6 +54,11 @@ noncomputable def value : diagramLiftsAt F k ⟶ X.core :=
 /-- The diagram in the target. -/
 noncomputable def diagram : diagramLiftsAt F k ⟶ ((ihom K).obj Y).core :=
   pullback.snd (core.map F) (core.map (evalAt k Y))
+
+/-- The projections exhibit the space of lifts as a pullback of cores. -/
+lemma isPullback : IsPullback (value F k) (diagram F k) (core.map F)
+    (core.map (evalAt k Y)) :=
+  IsPullback.of_hasPullback _ _
 
 /-- The space of lifts projects by a Kan fibration to the space of lifted values. -/
 instance fibration_value [Fibration (core.map (evalAt k Y))] : Fibration (value F k) := by
@@ -112,7 +89,6 @@ lemma forget_value : forget F k ≫ value F k = core.map (evalAt k X) :=
 lemma forget_diagram : forget F k ≫ diagram F k = core.map ((ihom K).map F) :=
   pullback.lift_snd _ _ _
 
-
 /-- A family parametrized by `P`: a diagram in `Y` varying by natural equivalences,
 a family of lifts in `X` varying by equivalences, and compatibility at `k`. -/
 @[ext]
@@ -126,14 +102,26 @@ structure Family (P : SSet.{u}) where
   compatibility : value ≫ F = lift (const k) (𝟙 P) ≫ diagram
 
 /-- For Kan parameters the equivalence conditions hold automatically. -/
-@[expose, simps]
 noncomputable def Family.ofKan [KanComplex P] (x : P ⟶ X) (D : K ⊗ P ⟶ Y)
     (h : x ≫ F = lift (const k) (𝟙 P) ≫ D) : Family F k P :=
   ⟨x, D, range_le_core_of_kanComplex _, range_le_core_of_kanComplex _, h⟩
 
+@[simp]
+lemma Family.ofKan_value [KanComplex P] (x : P ⟶ X) (D : K ⊗ P ⟶ Y)
+    (h : x ≫ F = lift (const k) (𝟙 P) ≫ D) :
+    (Family.ofKan F k x D h).value = x := by
+  unfold Family.ofKan
+  rfl
+
+@[simp]
+lemma Family.ofKan_diagram [KanComplex P] (x : P ⟶ X) (D : K ⊗ P ⟶ Y)
+    (h : x ≫ F = lift (const k) (𝟙 P) ≫ D) :
+    (Family.ofKan F k x D h).diagram = D := by
+  unfold Family.ofKan
+  rfl
+
 /-- Giving a map into the pullback is equivalent to giving a family, including
 the compatibility with the chosen lifts over every simplex of `P`. -/
-@[expose, simps apply_value apply_diagram]
 noncomputable def homEquiv (P : SSet.{u}) : (P ⟶ diagramLiftsAt F k) ≃ Family F k P where
   toFun f :=
     { value := (f ≫ value F k) ≫ X.core.ι
@@ -163,6 +151,30 @@ noncomputable def homEquiv (P : SSet.{u}) : (P ⟶ diagramLiftsAt F k) ≃ Famil
       erw [pullback.lift_fst, Subcomplex.lift_ι]
     · dsimp only [diagram]
       erw [pullback.lift_snd, Subcomplex.lift_ι, uncurry_curry]
+
+@[simp]
+lemma homEquiv_apply_value (P : SSet.{u}) (f : P ⟶ diagramLiftsAt F k) :
+    (homEquiv F k P f).value = (f ≫ value F k) ≫ X.core.ι := by
+  unfold homEquiv
+  rfl
+
+@[simp]
+lemma homEquiv_apply_diagram (P : SSet.{u}) (f : P ⟶ diagramLiftsAt F k) :
+    (homEquiv F k P f).diagram =
+      uncurry ((f ≫ diagram F k) ≫ ((ihom K).obj Y).core.ι) := by
+  unfold homEquiv
+  rfl
+
+@[reassoc (attr := simp)]
+lemma homEquiv_symm_value (a : Family F k P) :
+    (homEquiv F k P).symm a ≫ value F k = Subcomplex.lift a.value a.value_mem :=
+  pullback.lift_fst _ _ _
+
+@[reassoc (attr := simp)]
+lemma homEquiv_symm_diagram (a : Family F k P) :
+    (homEquiv F k P).symm a ≫ diagram F k =
+      Subcomplex.lift (curry a.diagram) a.diagram_mem :=
+  pullback.lift_snd _ _ _
 
 /-- Reindexing a family pulls back its diagram in the parameter variable. -/
 lemma homEquiv_comp_diagram {P' : SSet.{u}} (g : P' ⟶ P) (f : P ⟶ diagramLiftsAt F k) :
@@ -217,17 +229,6 @@ lemma forget_map (a : X ⟶ X') (b : Y ⟶ Y') (h : F ≫ b = a ≫ F') :
       ← core.map_comp, ihom_map_evalAt]
   · simp only [Category.assoc, map_diagram, forget_diagram_assoc, forget_diagram,
       ← core.map_comp, ← Functor.map_comp, h]
-
-/-- Landing in the diagram core can be tested after evaluation at every object.
-For the walking arrow, this tests the two sides of each naturality square. -/
-lemma range_curry_le_core_iff [Quasicategory Y] (D : K ⊗ P ⟶ Y) :
-    Subcomplex.range (curry D) ≤ ((ihom K).obj Y).core ↔
-      ∀ i : K _⦋0⦌, Subcomplex.range (lift (const i) (𝟙 P) ≫ D) ≤ Y.core := by
-  simp only [← curry_evalAt, range_le_core_iff,
-    Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
-  rw [forall_comm]
-  exact forall_congr' fun i ↦ forall_congr' fun x ↦
-    Edge.isEquivalence_iff_of_edge_eq rfl
 
 @[simp]
 lemma map_id :
