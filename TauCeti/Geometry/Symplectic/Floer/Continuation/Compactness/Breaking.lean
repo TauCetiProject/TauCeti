@@ -60,8 +60,12 @@ structures need to be regular; nothing is assumed of `J` between the ends beyond
 results are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 These are the first levels of the broken limit along the two ends. That consecutive levels meet is
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`; the selection of the heights of
-all levels with no loss of energy, and the bubbles at the points of `Z`, are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`; the bubbles at the points of
+`Z` are not treated here. The reductions of the two ends to Floer half-cylinders,
+`floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one` and
+`floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero`, also give the
+whole chain of levels along each end, with heights chosen so that no energy is lost between them
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.BrokenLimit`).
 
 ## References
 
@@ -92,7 +96,7 @@ cylinder from `H₀` to `H₁` for structures tamed by `ω`, with integrable ene
 strip `ℝ × [0, 1)` and energy at most `E₀` there, solves the Floer equation for `H₁(t) dt` and
 `J(1, t)` on the half-cylinder `s ≥ 1`, with integrable energy density over the half-strip
 `[1, ∞) × [0, 1)` and energy at most `E₀` there. -/
-private theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one
+theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one
     (hω : ω.IsNondegenerate) (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
     (hJ₁ : ∀ s t, 1 ≤ s → J (s, t) = J (1, t)) {u : ℝ × ℝ → M} {E₀ : ℝ}
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
@@ -125,7 +129,7 @@ strip `ℝ × [0, 1)` and energy at most `E₀` there. Then the reflected map `w
 Floer equation for the reflected Hamiltonian `-H₀(-t)` and the structures `J(0, -t)` on the
 half-cylinder `s ≥ 0`, with integrable energy density over the half-strip `[0, ∞) × [0, 1)` and
 energy at most `E₀` there; it has period one in `t`. -/
-private theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero
+theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero
     (hω : ω.IsNondegenerate) (hH₀per : Periodic H₀ 1) (hH₁per : Periodic H₁ 1)
     (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
     (hJ₀ : ∀ s t, s ≤ 0 → J (s, t) = J (0, t)) {u : ℝ × ℝ → M} {E₀ : ℝ}

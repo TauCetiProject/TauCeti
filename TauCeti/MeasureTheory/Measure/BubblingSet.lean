@@ -537,6 +537,32 @@ theorem exists_forall_lt_abs_fst_notMem (Z : Finset (ℝ × ℝ)) :
   ⟨∑ z ∈ Z, |z.1|, fun y hy hyZ ↦ hy.not_ge (Finset.single_le_sum (f := fun z : ℝ × ℝ ↦ |z.1|)
     (a := (y.1, Int.fract y.2)) (fun _ _ ↦ abs_nonneg _) hyZ)⟩
 
+/-- The point reflection `y ↦ -y` carries the complement of the translates of the reflected set
+`Z' = {(-s, fract (-t)) | (s, t) ∈ Z}` into the complement of the translates `Z + (0, n)` of `Z`:
+the reflection maps translates of points of `Z'` to translates of points of `Z`. -/
+theorem neg_mem_setOf_fract_snd_notMem {Z : Finset (ℝ × ℝ)} {y : ℝ × ℝ}
+    (hy : y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z.image fun z ↦ (-z.1, Int.fract (-z.2))}) :
+    -y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} := fun h ↦ hy <| Finset.mem_image.2
+  ⟨_, h, by
+    -- `fract (-fract (-t)) = fract (t + ⌊-t⌋) = fract t`.
+    have ht : -Int.fract (-y.2) = y.2 + (⌊-y.2⌋ : ℤ) := by rw [Int.fract]; ring
+    simp only [Prod.fst_neg, Prod.snd_neg, neg_neg, ht, Int.fract_add_intCast]⟩
+
+/-- If maps `wₙ` converge to `v` at every point off the translates `Z + (0, n)` of a finite set
+`Z`, then they converge to `v` at the points `(c s, 0)` for every `c ≠ 0` and every large `s`: far
+out along either end of the strip there are no translates of points of `Z`. -/
+theorem eventually_tendsto_of_forall_fract_snd_notMem {X ι : Type*} [TopologicalSpace X]
+    {l : Filter ι} {w : ι → ℝ × ℝ → X} {v : ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)}
+    (h : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) l (𝓝 (v z)))
+    {c : ℝ} (hc : c ≠ 0) :
+    ∀ᶠ s in atTop, Tendsto (fun n ↦ w n (c * s, 0)) l (𝓝 (v (c * s, 0))) := by
+  obtain ⟨a, ha⟩ := exists_forall_lt_abs_fst_notMem Z
+  filter_upwards [eventually_gt_atTop (|a| / |c|)] with s hs
+  have hc' : 0 < |c| := abs_pos.2 hc
+  refine h _ (ha _ ((le_abs_self a).trans_lt ?_))
+  rw [abs_mul, abs_of_pos ((div_nonneg (abs_nonneg a) hc'.le).trans_lt hs)]
+  exact (div_lt_iff₀' hc').1 hs
+
 /-- A band `ℝ × (a, a + 1)` with `a ∈ (-1, 0)`, and a translate `τ z = z + (0, n)` of every point
 `z` of a finite set `Z` in the strip `ℝ × [0, 1)` into it, such that the translates of `Z` in the
 band are the points `τ z`. -/
