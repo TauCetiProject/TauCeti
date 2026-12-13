@@ -35,7 +35,9 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
 * `TauCeti.DeRham.zeroEquiv_pullback`, `TauCeti.DeRham.oneEquiv_pullback`: in degrees zero and
   one the pullback is `f` and `KaehlerDifferential.mapSemilinear f`.
 * `TauCeti.DeRham.pullback_d`: pullback commutes with the de Rham differential.
-* `TauCeti.DeRham.pullback_wedge`: pullback preserves wedge products.
+* `TauCeti.DeRham.pullback_toAlgHom_smul`: pullback along a scalar-tower map is `B`-linear.
+* `TauCeti.DeRham.pullback_wedge`, `TauCeti.DeRham.pullback_wedgeLeft`: pullback preserves wedge
+  products and left wedging with a `1`-form.
 * `TauCeti.DeRham.pullback_id`, `TauCeti.DeRham.pullback_comp`,
   `TauCeti.DeRham.pullbackLinear_comp`: functoriality of pullback.
 * `TauCeti.DeRham.complexMap_id`, `TauCeti.DeRham.complexMap_comp`: functoriality of the
@@ -101,6 +103,13 @@ theorem coe_pullback (ω : Forms A B n) :
 theorem pullback_base_smul (a : A) (ω : Forms A B n) :
     pullback f n (a • ω) = a • pullback f n ω := by
   rw [← algebraMap_smul B a ω, map_smulₛₗ, RingHom.coe_coe, AlgHom.commutes, algebraMap_smul]
+
+/-- Pullback along a scalar-tower homomorphism `IsScalarTower.toAlgHom A B C` is `B`-linear. -/
+theorem pullback_toAlgHom_smul [Algebra B C] [IsScalarTower A B C] (b : B) (ω : Forms A B n) :
+    pullback (IsScalarTower.toAlgHom A B C) n (b • ω) =
+      b • pullback (IsScalarTower.toAlgHom A B C) n ω := by
+  rw [map_smulₛₗ, RingHom.coe_coe, IsScalarTower.coe_toAlgHom',
+    ← IsScalarTower.algebraMap_smul (R := B) (A := C)]
 
 /-- Pullback of a wedge product of `1`-forms: `f* (ω₀ ∧ ⋯ ∧ ωₙ₋₁)` is the wedge product of the
 images of the `ωᵢ` under `KaehlerDifferential.mapSemilinear f`. -/
@@ -175,6 +184,14 @@ theorem pullback_wedge {m : ℕ} (α : Forms A B m) (β : Forms A B n) :
     pullback f (m + n) (GradedMonoid.GMul.mul (A := fun i => Forms A B i) α β) =
       GradedMonoid.GMul.mul (A := fun i => Forms A C i) (pullback f m α) (pullback f n β) :=
   Subtype.ext (map_mul (KaehlerDeRham.map f) α.val β.val)
+
+/-- Pullback commutes with left wedging by a Kähler differential. -/
+@[simp]
+theorem pullback_wedgeLeft (θ : Ω[B⁄A]) (ω : Forms A B n) :
+    pullback f (n + 1) (TauCeti.ExteriorAlgebra.wedgeLeft θ n ω) =
+      TauCeti.ExteriorAlgebra.wedgeLeft (mapSemilinear f θ) n (pullback f n ω) := by
+  apply Subtype.ext
+  simp [TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply, TauCeti.KaehlerDeRham.map_ι]
 
 /-- Pullback along the identity fixes every form. -/
 @[simp]

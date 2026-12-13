@@ -29,6 +29,8 @@ In a commutative monoid with zero:
 
 * `Finset.prod_primes_dvd_of_pairwise_not_dvd`: the product of a finite family of primes, each
   dividing `n` and none dividing another, divides `n`.
+* `Finset.prod_dvd_of_forall_dvd`: the product of a finite family whose members each cancel the
+  product of the others divides any element divisible by each member.
 * `Prime.dvd_of_dvd_finsetProd_mul`: a prime `p` cancels a finite product from
   `p ∣ (∏ j ∈ s, f j) * y` if it divides none of the factors `f j`.
 * `TauCeti.dvd_prime_pow_mul_iff`: `q ∣ p ^ n * a` if and only if `q` is associated to `p ^ i * b`
@@ -64,6 +66,34 @@ theorem prod_primes_dvd_of_pairwise_not_dvd {s : Finset ι} {f : ι → M} {n : 
       hndvd (mem_insert_self a s) (mem_insert_of_mem hi) fun hai ↦ ha (hai ▸ hi)
     obtain ⟨v, rfl⟩ := (hpa.dvd_or_dvd (hdvd a (mem_insert_self a s))).resolve_left hnot
     exact ⟨v, by ac_rfl⟩
+
+end Finset
+
+namespace Finset
+
+variable {ι M : Type*} [CommMonoid M]
+
+/-- If each member `f i` for `i ∈ s` cancels the product of the other factors `∏ j ∈ s.erase i, f j`
+in divisibility, then `∏ i ∈ s, f i` divides any `n` divisible by every `f i` for `i ∈ s`. -/
+theorem prod_dvd_of_forall_dvd [DecidableEq ι] {s : Finset ι} {f : ι → M} {n : M}
+    (hcancel : ∀ i ∈ s, ∀ y, f i ∣ (∏ j ∈ s.erase i, f j) * y → f i ∣ y)
+    (hdvd : ∀ i ∈ s, f i ∣ n) : ∏ i ∈ s, f i ∣ n := by
+  induction s using Finset.induction_on generalizing n with
+  | empty => simp
+  | @insert a s ha ih =>
+    obtain ⟨n', rfl⟩ := hdvd a (Finset.mem_insert_self a s)
+    rw [Finset.prod_insert ha]
+    refine mul_dvd_mul_left (f a) (ih (fun i hi y hy ↦ ?_) fun i hi ↦ ?_)
+    · refine hcancel i (Finset.mem_insert_of_mem hi) y ?_
+      have haer : a ∉ s.erase i := fun h ↦ ha (Finset.mem_of_mem_erase h)
+      rw [Finset.erase_insert_of_ne (ne_of_mem_of_not_mem hi ha).symm,
+        Finset.prod_insert haer, mul_assoc]
+      exact dvd_mul_of_dvd_right hy (f a)
+    · refine hcancel i (Finset.mem_insert_of_mem hi) n' ?_
+      have haer : a ∉ s.erase i := fun h ↦ ha (Finset.mem_of_mem_erase h)
+      rw [Finset.erase_insert_of_ne (ne_of_mem_of_not_mem hi ha).symm,
+        Finset.prod_insert haer, mul_assoc, mul_left_comm (f a)]
+      exact dvd_mul_of_dvd_right (hdvd i (Finset.mem_insert_of_mem hi)) _
 
 end Finset
 
