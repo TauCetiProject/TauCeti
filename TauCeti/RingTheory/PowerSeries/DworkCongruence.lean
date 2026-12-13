@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.PowerSeries.Expand
+public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.PowerSeries.Cartier
+import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.Int.Units
 
@@ -30,12 +32,13 @@ For the power series `F⁽ⁱ⁾ = ∑ B⁽ⁱ⁾(j) X^j` and their block trunca
 
   `F⁽⁰⁾(X) F⁽¹⁾_{m,s}(X^p) - F⁽⁰⁾_{m,s+1}(X) F⁽¹⁾(X^p) ∈ p^{s+1} B⁽ˢ⁺¹⁾(m) R⟦X⟧`.
 
-Under the signed condition the same difference lies in `p^s B⁽ˢ⁺¹⁾(m) R⟦X⟧`, and in
-`p^{s+1} B⁽ˢ⁺¹⁾(m) R⟦X⟧` again as soon as the sign `ε_0` of the first sequence is trivial
-(Xu–Zhu, Theorem A.5(i′)). These congruences are the input to Dwork's proof that the ratios
-`F⁽⁰⁾_{s+1}(X) / F⁽¹⁾_s(X^p)` converge `p`-adically, which is not done here. The signed version is
-needed at `p = 2`: the constant datum `B⁽ⁱ⁾(j) = (-2)^{3j} / (j!)^3`, for instance, satisfies the
-signed condition with `ε_i = -1` and not the ordinary one.
+Under the signed condition the same difference lies in `p^s B⁽ˢ⁺¹⁾(m) R⟦X⟧` (Xu–Zhu, Theorem
+A.5(i′)). This file also shows that it lies in `p^{s+1} B⁽ˢ⁺¹⁾(m) R⟦X⟧` again as soon as the sign
+`ε_0` of the first sequence is trivial; this refinement is not stated by Xu–Zhu, and Dwork's
+congruence is its special case with all signs trivial. These congruences are the input to Dwork's
+proof that the ratios `F⁽⁰⁾_{s+1}(X) / F⁽¹⁾_s(X^p)` converge `p`-adically, which is not done here.
+The signed version is needed at `p = 2`: the constant datum `B⁽ⁱ⁾(j) = (-2)^{3j} / (j!)^3`, for
+instance, satisfies the signed condition with `ε_i = -1` and not the ordinary one.
 
 ## Main definitions
 
@@ -44,11 +47,17 @@ signed condition with `ε_i = -1` and not the ordinary one.
 ## Main statements
 
 * `TauCeti.cartier_dworkBlock`: the Cartier components of a block are blocks of the sections.
+* `TauCeti.dworkBlock_succ_eq_sum`: a block of length `p^{s+1}` is the sum of the expanded blocks
+  of length `p^s` of its sections.
+* `TauCeti.sum_range_dworkBlock`: the first `M` blocks of length `p^s` add up to the truncation
+  of `∑ B(j) X^j` at `M p^s`; in particular `TauCeti.dworkBlock_eq_trunc`: the block `m = 0` is
+  the truncation `F_s` at `p^s`.
 * `TauCeti.dwork_congruence_of_sign`: the congruence modulo `p^s B⁽ˢ⁺¹⁾(m)` for a signed datum.
 * `TauCeti.dwork_congruence_of_sign_of_eq_one`: the congruence modulo `p^{s+1} B⁽ˢ⁺¹⁾(m)` when
   the sign of the first sequence is trivial.
 * `TauCeti.dwork_congruence`: Dwork's congruence for sequences in the fraction field of `R`.
-* `TauCeti.signed_dwork_congruence`: the signed `2`-adic congruence modulo `2^s B⁽ˢ⁺¹⁾(m)`.
+* `TauCeti.signed_dwork_congruence`: the signed `2`-adic congruence modulo `2^s B⁽ˢ⁺¹⁾(m)`
+  (Xu–Zhu, Theorem A.5(i′)).
 
 ## Implementation notes
 
@@ -104,6 +113,7 @@ theorem dworkBlock_zero (p : ℕ) (B : ℕ → K) (m : ℕ) :
 
 /-- For a residue `a < p`, the `a`-th Cartier component of a block of length `p ^ (s + 1)` is the
 block of length `p ^ s` of the section `n ↦ B (p * n + a)`. -/
+@[simp]
 theorem cartier_dworkBlock {p a : ℕ} (ha : a < p) (B : ℕ → K) (m s : ℕ) :
     cartier K p a (dworkBlock p B m (s + 1)) = dworkBlock p (fun n ↦ B (p * n + a)) m s := by
   ext n
@@ -116,7 +126,54 @@ theorem cartier_dworkBlock {p a : ℕ} (ha : a < p) (B : ℕ → K) (m s : ℕ) 
     rw [← Nat.div_lt_iff_lt_mul hp, hdiv]
   simp only [coeff_cartier, coeff_dworkBlock, pow_succ, ← mul_assoc, ← h₁, ← h₂]
 
+/-- The block truncation is additive in the coefficient sequence. -/
+@[simp]
+theorem dworkBlock_add (p : ℕ) (f g : ℕ → K) (m s : ℕ) :
+    dworkBlock p (fun n ↦ f n + g n) m s = dworkBlock p f m s + dworkBlock p g m s := by
+  ext n
+  simp only [coeff_dworkBlock, map_add]
+  split_ifs <;> simp
+
+/-- Multiplying a block by a constant `c` multiplies its coefficient sequence on the left by `c`. -/
+theorem C_mul_dworkBlock (p : ℕ) (c : K) (f : ℕ → K) (m s : ℕ) :
+    C c * dworkBlock p f m s = dworkBlock p (fun n ↦ c * f n) m s := by
+  ext n
+  simp only [coeff_dworkBlock, coeff_C_mul]
+  split_ifs <;> simp
+
+/-- The first `M` blocks of length `p ^ s` add up to the truncation of `mk B` at `M p^s`. -/
+theorem sum_range_dworkBlock (p : ℕ) (B : ℕ → K) (M s : ℕ) :
+    ∑ m ∈ range M, dworkBlock p B m s = (trunc (M * p ^ s) (mk B) : K⟦X⟧) := by
+  induction M with
+  | zero => simp
+  | succ M ih =>
+    ext j
+    rw [sum_range_succ, map_add, ih, Polynomial.coeff_coe, Polynomial.coeff_coe, coeff_trunc,
+      coeff_trunc, coeff_dworkBlock, coeff_mk, add_mul, one_mul]
+    generalize M * p ^ s = a
+    split_ifs <;> first | omega | simp
+
+/-- The block `m = 0` of length `p ^ s` is the truncation `F_s` of `mk B` at `p ^ s`. -/
+theorem dworkBlock_eq_trunc (p : ℕ) (B : ℕ → K) (s : ℕ) :
+    dworkBlock p B 0 s = (trunc (p ^ s) (mk B) : K⟦X⟧) := by
+  simpa using sum_range_dworkBlock p B 1 s
+
 end Block
+
+section BlockCommRing
+
+variable {K : Type*} [CommRing K]
+
+/-- A block of length `p ^ (s + 1)` is the sum over residues `a < p` of `X ^ a` times the expanded
+block of length `p ^ s` of the section `n ↦ B (p * n + a)`. -/
+theorem dworkBlock_succ_eq_sum {p : ℕ} (hp : p ≠ 0) (B : ℕ → K) (m s : ℕ) :
+    dworkBlock p B m (s + 1) =
+      ∑ a ∈ range p, X ^ a * expand p hp (dworkBlock p (fun n ↦ B (p * n + a)) m s) := by
+  conv_lhs => rw [sum_X_pow_mul_expand_cartier p hp (dworkBlock p B m (s + 1))]
+  refine sum_congr rfl fun a ha ↦ ?_
+  rw [cartier_dworkBlock (mem_range.mp ha)]
+
+end BlockCommRing
 
 section Congruence
 
@@ -279,79 +336,38 @@ private lemma blockDiff_comm (p m s : ℕ) (f g : ℕ → K) :
   rw [blockDiff, blockDiff]
   ring
 
-private lemma mk_add_mul (f g : ℕ → K) (c : K) :
-    mk (fun n ↦ f n + c * g n) = mk f + C c * mk g := by
-  ext n
-  simp
-
-private lemma dworkBlock_add_mul (p m s : ℕ) (f g : ℕ → K) (c : K) :
-    dworkBlock p (fun n ↦ f n + c * g n) m s = dworkBlock p f m s + C c * dworkBlock p g m s := by
-  ext n
-  simp only [coeff_dworkBlock, map_add, coeff_C_mul]
-  split_ifs <;> simp
-
 private lemma blockDiff_add_mul_left (p m s : ℕ) (f g h : ℕ → K) (c : K) :
     blockDiff p m s (fun n ↦ f n + c * g n) h =
       blockDiff p m s f h + C c * blockDiff p m s g h := by
-  simp only [blockDiff, mk_add_mul, dworkBlock_add_mul]
+  simp only [blockDiff, mk_add, dworkBlock_add, ← C_mul_mk, ← C_mul_dworkBlock]
   ring
 
 private lemma blockDiff_add_mul_right (p m s : ℕ) (f g h : ℕ → K) (c : K) :
     blockDiff p m s h (fun n ↦ f n + c * g n) =
       blockDiff p m s h f + C c * blockDiff p m s h g := by
-  simp only [blockDiff, mk_add_mul, dworkBlock_add_mul]
+  simp only [blockDiff, mk_add, dworkBlock_add, ← C_mul_mk, ← C_mul_dworkBlock]
   ring
 
 private lemma blockDiff_mul_left (p m s : ℕ) (f g : ℕ → K) (c : K) :
     blockDiff p m s (fun n ↦ c * f n) g = C c * blockDiff p m s f g := by
-  have hmk : mk (fun n ↦ c * f n) = C c * mk f := by
-    ext n
-    simp
-  have hblk : dworkBlock p (fun n ↦ c * f n) m s = C c * dworkBlock p f m s := by
-    ext n
-    simp only [coeff_dworkBlock, coeff_C_mul]
-    split_ifs <;> simp
-  rw [blockDiff, blockDiff, hmk, hblk]
+  rw [blockDiff, blockDiff, ← C_mul_mk, ← C_mul_dworkBlock]
   ring
 
 private lemma blockDiff_mul_right (p m s : ℕ) (f g : ℕ → K) (c : K) :
     blockDiff p m s f (fun n ↦ c * g n) = C c * blockDiff p m s f g := by
   rw [blockDiff_comm, blockDiff_mul_left, blockDiff_comm p m s g f]
   ring
+
 private lemma coeff_blockDiff_zero (p m n : ℕ) (f g : ℕ → K) :
     coeff n (blockDiff p m 0 f g) = if m ≤ n then f (n - m) * g m - f m * g (n - m) else 0 := by
-  have hmono : ∀ c : K, (monomial m c : K⟦X⟧) = C c * X ^ m := fun c ↦ by
-    ext j
-    simp [coeff_monomial]
-  rw [blockDiff, dworkBlock_zero, dworkBlock_zero, hmono, hmono, map_sub,
-    mul_comm (C (f m) * X ^ m), ← mul_assoc, ← mul_assoc, coeff_mul_X_pow', coeff_mul_X_pow']
-  split_ifs
-  · rw [coeff_mul_C, coeff_mul_C, coeff_mk, coeff_mk]
-    ring
-  · rw [sub_self]
-
-/-- `mk f` is the sum of its expanded sections. -/
-private lemma mk_eq_sum_X_pow_mul_expand {p : ℕ} (hp : p ≠ 0) (f : ℕ → K) :
-    mk f = ∑ a ∈ range p, X ^ a * expand p hp (mk fun n ↦ f (p * n + a)) := by
-  conv_lhs => rw [sum_X_pow_mul_expand_cartier p hp (mk f)]
-  refine sum_congr rfl fun a _ ↦ ?_
-  congr 2
-  ext n
-  simp
-
-/-- A block of length `p ^ (s + 1)` is the sum of the expanded blocks of length `p ^ s` of its
-sections. -/
-private lemma dworkBlock_succ_eq_sum {p : ℕ} (hp : p ≠ 0) (f : ℕ → K) (m s : ℕ) :
-    dworkBlock p f m (s + 1) =
-      ∑ a ∈ range p, X ^ a * expand p hp (dworkBlock p (fun n ↦ f (p * n + a)) m s) := by
-  conv_lhs => rw [sum_X_pow_mul_expand_cartier p hp (dworkBlock p f m (s + 1))]
-  refine sum_congr rfl fun a ha ↦ ?_
-  rw [cartier_dworkBlock (mem_range.mp ha)]
+  simp only [blockDiff, dworkBlock_zero, monomial_eq_C_mul_X_pow, map_sub, mul_left_comm (mk f),
+    mul_assoc (C (f m)), coeff_C_mul, coeff_mul_X_pow', coeff_X_pow_mul', coeff_mk]
+  split_ifs <;> ring
 
 private lemma blockDiff_succ {p : ℕ} (hp : p ≠ 0) (m s : ℕ) (f g : ℕ → K) :
     blockDiff p m (s + 1) f g = ∑ a ∈ range p, ∑ b ∈ range p, X ^ (a + b) *
       expand p hp (blockDiff p m s (fun n ↦ f (p * n + a)) (fun n ↦ g (p * n + b))) := by
-  rw [blockDiff, mk_eq_sum_X_pow_mul_expand hp f, mk_eq_sum_X_pow_mul_expand hp g,
+  rw [blockDiff, mk_eq_sum_X_pow_mul_expand p hp f, mk_eq_sum_X_pow_mul_expand p hp g,
     dworkBlock_succ_eq_sum hp f, dworkBlock_succ_eq_sum hp g, sum_mul_sum, sum_mul_sum,
     ← sum_sub_distrib]
   refine sum_congr rfl fun a _ ↦ ?_
@@ -365,7 +381,7 @@ differences of the sections of the first sequence against the second. -/
 private lemma mk_mul_expand_dworkBlock_sub {p : ℕ} (hp : p ≠ 0) (m s : ℕ) (f g : ℕ → K) :
     mk f * expand p hp (dworkBlock p g m s) - dworkBlock p f m (s + 1) * expand p hp (mk g) =
       ∑ a ∈ range p, X ^ a * expand p hp (blockDiff p m s (fun n ↦ f (p * n + a)) g) := by
-  rw [mk_eq_sum_X_pow_mul_expand hp f, dworkBlock_succ_eq_sum hp f, sum_mul, sum_mul,
+  rw [mk_eq_sum_X_pow_mul_expand p hp f, dworkBlock_succ_eq_sum hp f, sum_mul, sum_mul,
     ← sum_sub_distrib]
   refine sum_congr rfl fun a _ ↦ ?_
   rw [blockDiff, map_sub, map_mul, map_mul]
@@ -541,7 +557,21 @@ private lemma exists_coeff_eq_of_coeffMem (hp : 1 < p)
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hmem N)
   exact ⟨c, by rw [← hc, Algebra.smul_def, mul_comm]⟩
 
-/-- **Dwork's congruence with signs.** Let `B⁽ⁱ⁾ : ℕ → K` satisfy `B⁽ⁱ⁾(0) ∈ R` and
+/-- The hypotheses of Dwork's congruence in the form used by the induction: the recursion with
+the residue on the right, integrality of all values, and the congruences of the ratios. -/
+private lemma dwork_hyps_normalize (hp : 1 < p) (hB0 : ∀ i, ∃ c : R, B i 0 = algebraMap R K c)
+    (hBr : ∀ i a n, a < p → B i (a + p * n) = algebraMap R K (r i a n) * B (i + 1) n)
+    {ε : ℕ → R} (hr : ∀ i a n m t, a < p →
+      (p : R) ^ (t + 1) ∣ r i a (n + m * p ^ t) - (if t = 1 then ε i ^ m else 1) * r i a n) :
+    (∀ i a n, a < p → B i (p * n + a) = algebraMap R K (r i a n) * B (i + 1) n) ∧
+      (∀ j i, ∃ c : R, B i j = algebraMap R K c) ∧
+      ∀ i a, a < p → IsDworkCongruent p (ε i) (r i a) := by
+  have hBr' : ∀ i a n, a < p → B i (p * n + a) = algebraMap R K (r i a n) * B (i + 1) n :=
+    fun i a n ha ↦ by rw [add_comm]; exact hBr i a n ha
+  exact ⟨hBr', exists_algebraMap_eq hp hBr' hB0, fun i a ha t ν j ↦ hr i a ν j t ha⟩
+
+/-- **Dwork's congruence with signs.** Let `p > 1` be a non-zero-divisor of `R`, and let
+`B⁽ⁱ⁾ : ℕ → K` satisfy `B⁽ⁱ⁾(0) ∈ R` and
 `B⁽ⁱ⁾(a + p n) = r⁽ⁱ⁾_a(n) B⁽ⁱ⁺¹⁾(n)` for `a < p`, where the ratios `r⁽ⁱ⁾_a : ℕ → R` satisfy
 `r⁽ⁱ⁾_a(n + m p^t) ≡ ε_i^m r⁽ⁱ⁾_a(n)` modulo `p^{t+1}` for `t = 1` and
 `r⁽ⁱ⁾_a(n + m p^t) ≡ r⁽ⁱ⁾_a(n)` modulo `p^{t+1}` otherwise, for signs `ε_i` with `ε_i ^ p = 1` and
@@ -557,10 +587,7 @@ theorem dwork_congruence_of_sign (hp : 1 < p) (hpR : IsLeftRegular (p : R))
     ∃ c : R, coeff N (mk (B 0) * expand p (Nat.ne_zero_of_lt hp) (dworkBlock p (B 1) m s) -
       dworkBlock p (B 0) m (s + 1) * expand p (Nat.ne_zero_of_lt hp) (mk (B 1))) =
         (p : K) ^ s * B (s + 1) m * algebraMap R K c := by
-  have hBr' : ∀ i a n, a < p → B i (p * n + a) = algebraMap R K (r i a n) * B (i + 1) n :=
-    fun i a n ha ↦ by rw [add_comm]; exact hBr i a n ha
-  have hint := exists_algebraMap_eq hp hBr' hB0
-  have hr' : ∀ i a, a < p → IsDworkCongruent p (ε i) (r i a) := fun i a ha t ν j ↦ hr i a ν j t ha
+  obtain ⟨hBr', hint, hr'⟩ := dwork_hyps_normalize hp hB0 hBr hr
   refine exists_coeff_eq_of_coeffMem hp hBr' (fun a ha ↦ ?_) N
   cases s with
   | zero =>
@@ -589,10 +616,7 @@ theorem dwork_congruence_of_sign_of_eq_one (hp : 1 < p) (hpR : IsLeftRegular (p 
     ∃ c : R, coeff N (mk (B 0) * expand p (Nat.ne_zero_of_lt hp) (dworkBlock p (B 1) m s) -
       dworkBlock p (B 0) m (s + 1) * expand p (Nat.ne_zero_of_lt hp) (mk (B 1))) =
         (p : K) ^ (s + 1) * B (s + 1) m * algebraMap R K c := by
-  have hBr' : ∀ i a n, a < p → B i (p * n + a) = algebraMap R K (r i a n) * B (i + 1) n :=
-    fun i a n ha ↦ by rw [add_comm]; exact hBr i a n ha
-  have hint := exists_algebraMap_eq hp hBr' hB0
-  have hr' : ∀ i a, a < p → IsDworkCongruent p (ε i) (r i a) := fun i a ha t ν j ↦ hr i a ν j t ha
+  obtain ⟨hBr', hint, hr'⟩ := dwork_hyps_normalize hp hB0 hBr hr
   refine exists_coeff_eq_of_coeffMem hp hBr' (fun a ha ↦ ?_) N
   have h := blockDiff_bound hp hpR hBr' hint hεp hε hr' m s 1 1 (one_pow p) (by simp) _ _
     (hε0 ▸ hr' 0 a ha) (isDworkCongruent_one p)
@@ -603,10 +627,6 @@ theorem dwork_congruence_of_sign_of_eq_one (hp : 1 < p) (hpR : IsLeftRegular (p 
 section FractionRing
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {B : ℕ → ℕ → K}
-
-private lemma isLeftRegular_of_algebraMap_ne_zero {x : R} (hx : algebraMap R K x ≠ 0) :
-    IsLeftRegular x := fun y z hyz ↦ IsFractionRing.injective R K <|
-  mul_left_cancel₀ hx (by simpa only [map_mul] using congrArg (algebraMap R K) hyz)
 
 omit [IsFractionRing R K] in
 /-- The ratios `B⁽ⁱ⁾(a + p n) / B⁽ⁱ⁺¹⁾(n)`, as elements of `R`. -/
@@ -648,15 +668,15 @@ theorem dwork_congruence {p : ℕ} (hp : 1 < p) (hpR : (p : R) ≠ 0) (hB : ∀ 
     ∃ c : R, coeff N (mk (B 0) * expand p (Nat.ne_zero_of_lt hp) (dworkBlock p (B 1) m s) -
       dworkBlock p (B 0) m (s + 1) * expand p (Nat.ne_zero_of_lt hp) (mk (B 1))) =
         (p : K) ^ (s + 1) * B (s + 1) m * algebraMap R K c := by
+  have : NoZeroDivisors R := (IsFractionRing.injective R K).noZeroDivisors _ (map_zero _)
+    (map_mul _)
   obtain ⟨r, hr⟩ := exists_ratio hb
   have hcR : ∀ i a n m t, a < p → (p : R) ^ (t + 1) ∣
       r i a (n + m * p ^ t) - (if t = 1 then (1 : R) ^ m else 1) * r i a n :=
     fun i a n m t hap ↦ by
       simpa only [one_pow, ite_self] using
         dvd_ratio_sub hr hap 1 (by simpa only [map_one, one_mul] using hc i a n m t hap)
-  exact dwork_congruence_of_sign_of_eq_one hp
-    (isLeftRegular_of_algebraMap_ne_zero
-      (by rwa [ne_eq, IsFractionRing.to_map_eq_zero_iff (K := K)]))
+  exact dwork_congruence_of_sign_of_eq_one hp (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero hpR)
     ha (fun i a n hap ↦ by rw [← hr i a n hap, div_mul_cancel₀ _ (hB _ _)]) (fun _ ↦ 1)
     (fun _ ↦ one_pow p) (fun _ ↦ by simp) rfl hcR m s N
 
@@ -705,12 +725,13 @@ private lemma units_eq_pow (h2 : ¬IsUnit (2 : R)) (h2R : IsLeftRegular (2 : R))
     rwa [pow_succ, ← ih, Units.val_mul, Int.cast_mul, mul_comm (((u m : ℤ) : R))]
 
 /-- **The signed `2`-adic Dwork congruence** (Xu–Zhu, Theorem A.5(i′)). Let `R` have fraction
-field `K` of characteristic zero, with `2` not a unit of `R`, and let `B⁽ⁱ⁾ : ℕ → Kˣ` satisfy:
+field `K`, with `2` nonzero and not a unit in `R`, and let `B⁽ⁱ⁾ : ℕ → Kˣ` satisfy:
 `B⁽ⁱ⁾(0)` is a unit of `R`; `B⁽ⁱ⁾(a + 2n) / B⁽ⁱ⁺¹⁾(n) ∈ R` for `a ∈ {0, 1}`; and the signed
 congruence `B⁽ⁱ⁾(a + 2n + m 2^{s+1}) / B⁽ⁱ⁺¹⁾(n + m 2^s) ≡ u(i,s,m) B⁽ⁱ⁾(a + 2n) / B⁽ⁱ⁺¹⁾(n)`
 modulo `2^{s+1} R`, with signs `u(i,s,m) = ±1` independent of `a, n` and equal to `1` for `s ≠ 1`.
 Then `F⁽⁰⁾(X) F⁽¹⁾_{m,s}(X²) - F⁽⁰⁾_{m,s+1}(X) F⁽¹⁾(X²)` lies in `2^s B⁽ˢ⁺¹⁾(m) R⟦X⟧`. -/
-theorem signed_dwork_congruence [CharZero K] (h2 : ¬IsUnit (2 : R)) (hB : ∀ i j, B i j ≠ 0)
+theorem signed_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R))
+    (hB : ∀ i j, B i j ≠ 0)
     (u : ℕ → ℕ → ℕ → ℤˣ) (hu : ∀ i s m, s ≠ 1 → u i s m = 1)
     (ha : ∀ i, ∃ r : Rˣ, B i 0 = algebraMap R K r)
     (hb : ∀ i a n, a < 2 → ∃ r : R, B i (a + 2 * n) / B (i + 1) n = algebraMap R K r)
@@ -723,8 +744,9 @@ theorem signed_dwork_congruence [CharZero K] (h2 : ¬IsUnit (2 : R)) (hB : ∀ i
         (mk (B 0) * expand 2 two_ne_zero (dworkBlock 2 (B 1) m s)
           - dworkBlock 2 (B 0) m (s + 1) * expand 2 two_ne_zero (mk (B 1)))
       = 2 ^ s * B (s + 1) m * algebraMap R K r := by
-  have h2R : IsLeftRegular (2 : R) :=
-    isLeftRegular_of_algebraMap_ne_zero (K := K) (by rw [map_ofNat]; exact two_ne_zero)
+  have : NoZeroDivisors R := (IsFractionRing.injective R K).noZeroDivisors _ (map_zero _)
+    (map_mul _)
+  replace h2R : IsLeftRegular (2 : R) := IsLeftCancelMulZero.mul_left_cancel_of_ne_zero h2R
   obtain ⟨r, hr⟩ := exists_ratio hb
   have hBr : ∀ i a n, a < 2 → B i (a + 2 * n) = algebraMap R K (r i a n) * B (i + 1) n :=
     fun i a n hap ↦ by rw [← hr i a n hap, div_mul_cancel₀ _ (hB _ _)]
@@ -751,7 +773,7 @@ theorem signed_dwork_congruence [CharZero K] (h2 : ¬IsUnit (2 : R)) (hB : ∀ i
     let ⟨c, hc⟩ := ha i
     ⟨c, hc⟩
   have hεp : ∀ i, ((u i 1 1 : ℤ) : R) ^ 2 = 1 := fun i ↦ by
-    rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq, Units.val_one, Int.cast_one]
+    rcases Int.units_eq_one_or (u i 1 1) with h | h <;> simp [h]
   have hε : ∀ i, ((2 : ℕ) : R) ∣ ((u i 1 1 : ℤ) : R) - 1 := fun i ↦ by
     rcases Int.units_eq_one_or (u i 1 1) with h | h <;> rw [h] <;> norm_num
   have hrε : ∀ i a n m t, a < 2 → ((2 : ℕ) : R) ^ (t + 1) ∣ r i a (n + m * 2 ^ t) -
