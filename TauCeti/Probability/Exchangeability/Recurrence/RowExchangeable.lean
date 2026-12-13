@@ -105,7 +105,7 @@ private theorem wordSeq_apply (u : Fin (m + 1) → α) (j : ℕ) :
 private theorem wordSeq_of_le (u : Fin (m + 1) → α) {i : ℕ} (hi : i ≤ m) :
     wordSeq u i = u ⟨i, Nat.lt_succ_of_le hi⟩ := by
   rw [wordSeq_apply]
-  exact congrArg u (Fin.ext ((Fin.coe_clamp i m).trans (Nat.min_eq_left hi)))
+  exact congrArg u (Fin.ext ((Fin.val_clamp i m).trans (Nat.min_eq_left hi)))
 
 private theorem wordSeq_val (u : Fin (m + 1) → α) (i : Fin (m + 1)) : wordSeq u i.val = u i := by
   rw [wordSeq_of_le u (Nat.lt_succ_iff.1 i.isLt)]

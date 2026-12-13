@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Connected.Basic
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Geometry.Manifold.ConnectedSum.Basic
 
 import Mathlib.Topology.DiscreteSubset
@@ -42,6 +43,8 @@ connected manifolds, such as two closed `3`-manifolds, among the closed connecte
 
 * `TauCeti.ConnectedSum.isPreconnected_puncture`: a preconnected space with the centre of a ball of
   dimension at least two removed is preconnected.
+* `TauCeti.ConnectedSum.pathConnectedSpace_puncture`: a locally path-connected preconnected
+  space with the centre of such a ball removed is path connected.
 * `TauCeti.ConnectedSum.compactSpace`: the connected sum of compact spaces is compact.
 * `TauCeti.ConnectedSum.connectedSpace`: the connected sum of connected spaces along balls of
   dimension at least two is connected.
@@ -77,6 +80,42 @@ theorem isPreconnected_puncture [NormedSpace ℝ E] [PreconnectedSpace M]
   rw [mem_singleton_iff] at hx
   subst hx
   exact exists_mem_nhds_subset_isConnected_sdiff_singleton_of_mem_source h φ hφ hU
+
+omit [InnerProductSpace ℝ E] in
+/-- The punctured summand is locally path connected when the ambient space is. -/
+instance [LocallyPathConnectedSpace M] {e : E → M} :
+    LocallyPathConnectedSpace (puncture e) :=
+  (puncture e).isOpen.locallyPathConnectedSpace
+
+omit [InnerProductSpace ℝ E] in
+private theorem exists_ne_zero_apply_mem_puncture [NormedSpace ℝ E]
+    (h : 1 < Module.rank ℝ E) {e : E → M} (he : IsOpenEmbedding e) :
+    ∃ v : E, v ≠ 0 ∧ e v ∈ puncture e := by
+  have : Nontrivial E := rank_pos_iff_nontrivial.1 (zero_lt_one.trans h)
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  exact ⟨v, hv, mem_puncture.2 (he.injective.ne hv)⟩
+
+/-- In dimension at least two the overlap contains points from both punctured summands
+with the same image in the connected sum. -/
+theorem exists_glued_puncture_points (h : 1 < Module.rank ℝ E)
+    (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
+    ∃ v : E, v ≠ 0 ∧ ∃ (hx : e₁ v ∈ puncture e₁)
+      (hy : e₂ (inversion 0 1 v) ∈ puncture e₂),
+      inl e₁ e₂ ⟨e₁ v, hx⟩ = inr e₁ e₂ ⟨e₂ (inversion 0 1 v), hy⟩ := by
+  obtain ⟨v, hv, hx⟩ := exists_ne_zero_apply_mem_puncture h h₁
+  have hy := apply_inversion_mem_puncture h₂.injective hv
+  exact ⟨v, hv, hx, hy, inl_eq_inr v hx hy⟩
+
+omit [InnerProductSpace ℝ E] in
+/-- Removing the centre of an open embedded real normed space of dimension at least two from
+a locally path-connected preconnected space leaves a path-connected space. -/
+theorem pathConnectedSpace_puncture [NormedSpace ℝ E] [PreconnectedSpace M]
+    [LocallyPathConnectedSpace M] (h : 1 < Module.rank ℝ E) {e : E → M}
+    (he : IsOpenEmbedding e) : PathConnectedSpace (puncture e) := by
+  obtain ⟨v, _, hx⟩ := exists_ne_zero_apply_mem_puncture h he
+  have : PreconnectedSpace (puncture e) := Subtype.preconnectedSpace (isPreconnected_puncture h he)
+  have : ConnectedSpace (puncture e) := { toNonempty := ⟨⟨e v, hx⟩⟩ }
+  exact .of_locallyPathConnectedSpace
 
 omit [InnerProductSpace ℝ E] in
 /-- A compact summand with the open unit ball of `e` removed is a compact subset of the punctured
@@ -130,17 +169,30 @@ product space of dimension at least two. The two punctured summands are connecte
 the glued punctured balls. -/
 theorem connectedSpace [ConnectedSpace M] [ConnectedSpace N] (h : 1 < Module.rank ℝ E)
     (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) : ConnectedSpace (ConnectedSum e₁ e₂) := by
-  have : Nontrivial E := rank_pos_iff_nontrivial.1 (zero_lt_one.trans h)
-  obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  have hx : e₁ v ∈ puncture e₁ := mem_puncture.2 (h₁.injective.ne hv)
-  have hy := apply_inversion_mem_puncture h₂.injective hv
+  obtain ⟨v, _, hx, _, hxy⟩ := exists_glued_puncture_points h h₁ h₂
   have := Subtype.preconnectedSpace (isPreconnected_puncture h h₁)
   have := Subtype.preconnectedSpace (isPreconnected_puncture h h₂)
-  have hmem : inl e₁ e₂ ⟨_, hx⟩ ∈ range (inr e₁ e₂) := ⟨_, (inl_eq_inr v hx hy).symm⟩
+  have hmem : inl e₁ e₂ ⟨_, hx⟩ ∈ range (inr e₁ e₂) := ⟨_, hxy.symm⟩
   have : PreconnectedSpace (ConnectedSum e₁ e₂) := ⟨by
     rw [← range_inl_union_range_inr]
     exact (isPreconnected_range (continuous_inl e₁ e₂)).union _ (mem_range_self _) hmem
       (isPreconnected_range (continuous_inr e₁ e₂))⟩
   exact { toNonempty := ⟨inl e₁ e₂ ⟨_, hx⟩⟩ }
+
+/-- The connected sum of locally path-connected spaces is locally path connected. -/
+theorem locallyPathConnectedSpace [LocallyPathConnectedSpace M] [LocallyPathConnectedSpace N]
+    (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
+    LocallyPathConnectedSpace (ConnectedSum e₁ e₂) :=
+  (isOpenQuotientMap_mk h₁ h₂).isQuotientMap.locallyPathConnectedSpace
+
+/-- In dimension at least two, the connected sum of connected locally path-connected spaces
+is path connected. -/
+theorem pathConnectedSpace [ConnectedSpace M] [ConnectedSpace N]
+    [LocallyPathConnectedSpace M] [LocallyPathConnectedSpace N]
+    (h : 1 < Module.rank ℝ E) (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
+    PathConnectedSpace (ConnectedSum e₁ e₂) := by
+  have := connectedSpace h h₁ h₂
+  have := locallyPathConnectedSpace h₁ h₂
+  exact .of_locallyPathConnectedSpace
 
 end TauCeti.ConnectedSum

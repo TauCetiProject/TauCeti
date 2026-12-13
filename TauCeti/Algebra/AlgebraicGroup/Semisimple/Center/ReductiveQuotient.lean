@@ -106,8 +106,8 @@ theorem semisimple_of_kernel_eq_center
 center-coinvariant functions, is semisimple in characteristic zero. -/
 theorem semisimple_centerQuotient
     (hG : reductiveCommHopfAlgProperty k G) :
-    semisimpleCommHopfAlgProperty k hG.centerQuotient :=
-  hG.semisimple_of_kernel_eq_center hG.centerQuotientι
-    hG.faithfullyFlat_centerQuotientι hG.kernelHopfIdeal_centerQuotientι_eq
+    semisimpleCommHopfAlgProperty k G.centerQuotient :=
+  hG.semisimple_of_kernel_eq_center G.centerQuotientι
+    G.faithfullyFlat_centerQuotientι hG.kernelHopfIdeal_centerQuotientι_eq
 
 end TauCeti.reductiveCommHopfAlgProperty
