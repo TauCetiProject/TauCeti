@@ -125,9 +125,20 @@ theorem sum_range_add_mul_add_div_two {K : Type*} [DivisionSemiring K] [NeZero (
   have htwo (x : K) : Commute (2⁻¹ : K) x := (Nat.commute_cast x 2).symm.inv_left₀
   have hn : Commute (n : K) a := (Nat.commute_cast a n).symm
   have ha : a / 2 = 2⁻¹ * a := by rw [div_eq_mul_inv, (htwo a).eq]
-  rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul]
-  simp only [ha, ← add_mul, ← sum_mul, sum_range_natCast_add_inv_two, hn.mul_pow]
-  simp only [sq, div_eq_mul_inv, mul_assoc, (htwo _).left_comm, (htwo X).eq]
+  rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul, ← mul_assoc]
+  congr 1
+  -- Factor out the common right multiplier before moving the central half past it.
+  calc
+    _ = (∑ k ∈ range n, ((k : K) + 2⁻¹)) * (a ^ 2 * X) := by
+      rw [sum_mul]
+      refine sum_congr rfl fun k _ ↦ ?_
+      rw [ha, ← add_mul]
+      simp only [sq, mul_assoc]
+    _ = (n : K) ^ 2 * (a ^ 2 * X) / 2 := by
+      rw [sum_range_natCast_add_inv_two]
+      simp only [div_eq_mul_inv]
+      exact (htwo (a ^ 2 * X)).right_comm _
+    _ = _ := by rw [hn.mul_pow, mul_assoc]
 
 /-- The sum of the natural numbers below `n`, cast into a division ring where `2 ≠ 0`. -/
 theorem sum_range_natCast {K : Type*} [DivisionRing K] [NeZero (2 : K)] (n : ℕ) :
@@ -232,10 +243,14 @@ private theorem inv_mul_add_one_eq_inv_sub_inv {K : Type*} [DivisionRing K] {x :
 theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [DivisionRing K] [CharZero K] {k N : ℕ}
     (hkN : k ≤ N) :
     ∑ n ∈ Ico k N, (((n : K) + 1) * ((n : K) + 2))⁻¹ = ((k : K) + 1)⁻¹ - ((N : K) + 1)⁻¹ := by
-  have hstep (n : ℕ) := inv_mul_add_one_eq_inv_sub_inv (K := K) (Nat.cast_add_one_ne_zero n)
-    (by simpa using Nat.cast_add_one_ne_zero (R := K) (n + 1))
-  simpa only [neg_sub_neg, Nat.cast_succ, ← one_add_one_eq_two, ← add_assoc, ← hstep] using
-    sum_Ico_sub (fun n ↦ -((n : K) + 1)⁻¹) hkN
+  have hstep (n : ℕ) : (((n : K) + 1) * ((n : K) + 2))⁻¹ =
+      ((n : K) + 1)⁻¹ - (↑(n + 1) + 1 : K)⁻¹ := by
+    simpa [add_assoc, one_add_one_eq_two] using
+      inv_mul_add_one_eq_inv_sub_inv (K := K) (Nat.cast_add_one_ne_zero n)
+        (by simpa using Nat.cast_add_one_ne_zero (R := K) (n + 1))
+  rw [sum_congr rfl fun n _ ↦ hstep n]
+  -- The reciprocal difference is the forward difference of the negative reciprocal.
+  simpa only [neg_sub_neg] using sum_Ico_sub (fun n ↦ -((n : K) + 1)⁻¹) hkN
 
 /-- **A telescoping product.** In a field of characteristic zero,
 `∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))`, since `1 - m⁻² = (m - 1)(m + 1) / m ^ 2`. -/
