@@ -16,7 +16,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Group.Coset.Average
-import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.NumberField.CMField.FiniteAdeleGaussSum
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField

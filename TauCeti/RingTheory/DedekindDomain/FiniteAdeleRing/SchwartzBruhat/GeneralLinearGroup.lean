@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
+import Mathlib.Data.Set.Pointwise.Support
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -36,6 +37,7 @@ descended from https://github.com/lsernau/grh-lean).
 public section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix Function
+open scoped Pointwise
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -48,17 +50,17 @@ variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
 theorem IsSchwartzBruhatAbove.comp_smul (hf : IsSchwartzBruhatAbove S f)
     (g : GL ι (FiniteAdeleRing R K)) :
     IsSchwartzBruhatAbove S fun x ↦ f (g • x) := by
-  -- `g` commutes with the projection onto `S`, which is a scalar.
-  have hproj (x : ι → FiniteAdeleRing R K) : projectPlaces S (g • x) = g • projectPlaces S x := by
+  -- Every `h` commutes with the projection onto `S`, which is a scalar.
+  have hproj (h : GL ι (FiniteAdeleRing R K)) (x : ι → FiniteAdeleRing R K) :
+      projectPlaces S (h • x) = h • projectPlaces S x := by
     rw [projectPlaces_eq_smul, projectPlaces_eq_smul, smul_comm]
-  refine isSchwartzBruhatAbove_iff.2 ⟨hf.isLocallyConstant.comp_continuous
-    (continuous_const_smul g), fun x ↦ by rw [← hproj, hf.project_eq],
-    (g⁻¹ • ·) '' (projectPlaces S '' support f),
-    hf.isCompact_image_support.image (continuous_const_smul _), ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  exact ⟨projectPlaces S (g • x), ⟨g • x, hx, rfl⟩, by
-    rw [hproj]
-    exact inv_smul_smul g _⟩
+  refine ⟨hf.isLocallyConstant.comp_continuous (continuous_const_smul g),
+    fun x ↦ by rw [← hproj, hf.project_eq], ?_⟩
+  -- The support of `x ↦ f(g x)` is `g⁻¹ • support f`.
+  have hsupp : (support fun x ↦ f (g • x)) = g⁻¹ • support f := by
+    simpa only [inv_inv] using support_comp_inv_smul g⁻¹ f
+  rw [hsupp, Set.image_smul_comm _ _ _ (hproj g⁻¹)]
+  exact hf.isCompact_image_support.smul g⁻¹
 
 /-- **Integrality of a transformed vector at `S`.** For a vector `x` integral at every place
 outside `S` and `g ∈ GL_n(𝔸_f)`, `g x` is integral at every place of `S` exactly when `g_S x` is

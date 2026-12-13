@@ -201,23 +201,23 @@ theorem measureReal_setOf_mem_piIntegralAdeles_and_smul_mem (g : GL n 𝔸ᶠ[E]
     (finiteVectorMeasure (𝓞 E) E n).real
         {x | x ∈ piIntegralAdeles (𝓞 E) E n ∧ g • x ∈ piIntegralAdeles (𝓞 E) E n} =
       (‖W.finMultiplier g‖ ^ 2)⁻¹ := by
-  have hO := (isOpen_piIntegralAdeles (𝓞 E) E n).measurableSet
-  have hg := W.norm_finMultiplier_sq g
-  -- `[Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ] = |Δ_f(g)|²` is finite, and times the volume of `Ôⁿ ∩ g⁻¹Ôⁿ` gives that
-  -- of `Ôⁿ`, which is one.
-  have : (piIntegralAdeles (𝓞 E) E n ⊓ (piIntegralAdeles (𝓞 E) E n).comap
-      (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).IsFiniteRelIndex
-        (piIntegralAdeles (𝓞 E) E n) := ⟨(AddSubgroup.inf_relIndex_left _ _).trans_ne <|
-    Nat.cast_ne_zero (R := ℝ) |>.mp (hg ▸ by simp [finMultiplier_ne_zero])⟩
-  have h := congrArg ENNReal.toReal <| AddSubgroup.relIndex_mul_measure_of_le
-    (inf_le_left : _ ⊓ (piIntegralAdeles (𝓞 E) E n).comap
-      (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom ≤ _) hO
-    (hO.inter ((continuous_const.matrix_mulVec continuous_id).measurable hO))
-    (finiteVectorMeasure _ E n)
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← MeasureTheory.measureReal_def,
-    measureReal_piIntegralAdeles, AddSubgroup.inf_relIndex_left] at h
-  rw [hg]
-  exact eq_inv_of_mul_eq_one_right h
+  set O := piIntegralAdeles (𝓞 E) E n
+  set H := O.comap (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom
+  -- The set is `H ∩ Ôⁿ` for the open subgroup `H = g⁻¹Ôⁿ`, and `Ôⁿ` is compact of mass one.
+  have hset : {x | x ∈ O ∧ g • x ∈ O} = ((H ⊓ O : AddSubgroup (n → 𝔸ᶠ[E])) : Set _) := by
+    ext x
+    simp only [Set.mem_ofPred_eq, SetLike.mem_coe, AddSubgroup.mem_inf, H, O,
+      mem_comap_piIntegralAdeles, mem_piIntegralAdeles, Units.smul_def, Matrix.smul_eq_mulVec]
+    exact and_comm
+  have hH : IsOpen (H : Set (n → 𝔸ᶠ[E])) := by
+    rw [AddSubgroup.coe_comap]
+    exact (isOpen_piIntegralAdeles (𝓞 E) E n).preimage
+      (continuous_const.matrix_mulVec continuous_id)
+  have hO : IsCompact (O : Set (n → 𝔸ᶠ[E])) :=
+    (coe_piIntegralAdeles (𝓞 E) E n).symm ▸ isCompact_univ_pi fun _ ↦ isCompact_integralAdeles
+  rw [hset, MeasureTheory.measureReal_def, AddSubgroup.measure_inf_eq_inv_relIndex hO hH _
+    (finiteVectorMeasure_piIntegralAdeles _ E n), ENNReal.toReal_inv, ENNReal.toReal_natCast,
+    W.norm_finMultiplier_sq]
 
 /-- **The finite multiplier of the transpose.** `Δ_f(gᵀ) = Δ_f(g)`. -/
 @[simp]

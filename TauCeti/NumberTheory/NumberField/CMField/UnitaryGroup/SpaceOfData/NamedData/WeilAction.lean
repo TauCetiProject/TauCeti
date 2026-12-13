@@ -193,7 +193,10 @@ theorem dataWeilRep_schrodingerOp_schrodingerCombination_comp
   have hT (c : (n → 𝔸ᶠ[E]) →₀ ℂ) : (⟨fun x ↦ W.schrodingerCombination S c (k • x),
       W.mem_range_schrodingerCombination hc
         ((W.isSchwartzBruhatAbove_schrodingerCombination S c).comp_smul _)⟩ :
-      LinearMap.range (W.schrodingerCombination (n := n) S)) = T c := rfl
+      LinearMap.range (W.schrodingerCombination (n := n) S)) = T c := by
+    refine Subtype.ext (funext fun x ↦ ?_)
+    simp only [T, LinearMap.comp_apply, LinearMap.coe_restrict_apply, LinearMap.codRestrict_apply,
+      LinearMap.funLeft_apply]
   rw [hT]
   -- Both sides are linear in `c`, and agree on a single translate by
   -- `dataWeilRep_schrodingerOp_schrodingerAct_comp`.
