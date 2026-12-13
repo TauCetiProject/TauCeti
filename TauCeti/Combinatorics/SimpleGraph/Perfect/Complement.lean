@@ -57,14 +57,7 @@ variable {V W : Type*} {G : SimpleGraph V}
 /-! ### The perfect graph theorem -/
 
 /-- A nonempty finite perfect graph has a clique that meets every independent set with as many
-vertices as the independence number.
-
-Take one copy of each independent set of `G` with `α(G)` vertices, and replace each vertex `v` by
-the clique on its copies. The new graph `B` is perfect (`SimpleGraph.IsPerfect.compl_comap_compl`)
-and its independent sets have at most `α(G)` vertices. It has `#I * α(G)` vertices, where `I` is
-the set of these independent sets, so a colouring with `ω(B)` colours gives
-`#I * α(G) ≤ ω(B) * α(G)`, that is `#I ≤ ω(B)`. The copies are the classes of a colouring of `B`
-by `I`, so a maximum clique of `B` meets every copy, and its image in `G` is the clique. -/
+vertices as the independence number. -/
 theorem IsPerfect.exists_isClique_forall_isNIndepSet_indepNum_not_disjoint [Finite V]
     [Nonempty V] (hG : G.IsPerfect) :
     ∃ K : Finset V, G.IsClique (K : Set V) ∧
@@ -74,6 +67,9 @@ theorem IsPerfect.exists_isClique_forall_isNIndepSet_indepNum_not_disjoint [Fini
   -- one copy of each maximum independent set, and the map to `V`
   let I := {A : Finset V // G.IsNIndepSet G.indepNum A}
   let f : (Σ A : I, A.val) → V := fun p ↦ p.2
+  -- `B` replaces each vertex `v` by the clique on its copies; it is perfect by
+  -- `IsPerfect.compl_comap_compl`. A colouring of `B` with `ω(B)` colours gives
+  -- `#I * α(G) ≤ ω(B) * α(G)`, so `#I ≤ ω(B)`, and a maximum clique of `B` meets every copy.
   let B := (Gᶜ.comap f)ᶜ
   have hα := G.indepNum_pos
   -- the copies give `#I * α` vertices, and colour classes of `B` have at most `α` vertices
@@ -136,11 +132,11 @@ private theorem IsPerfect.colorable_compl_of_indepNum_le [Finite V] (hG : G.IsPe
     exact ((isIndepSet_compl G).2 hK).colorable_succ h
 
 /-- The complement of a perfect graph without independent sets of `n + 1` vertices can be
-coloured with `n` colours. The graph can be infinite: each finite subgraph of the complement is
-coloured by the finite case, and compactness
-(`SimpleGraph.nonempty_hom_of_forall_finite_subgraph_hom`) gives a colouring of the whole graph. -/
+coloured with `n` colours. The graph can be infinite. -/
 theorem IsPerfect.colorable_compl_of_indepSetFree (hG : G.IsPerfect) {n : ℕ}
     (h : G.IndepSetFree (n + 1)) : Gᶜ.Colorable n := by
+  -- each finite subgraph of the complement is coloured by the finite case, and compactness
+  -- (`SimpleGraph.nonempty_hom_of_forall_finite_subgraph_hom`) colours the whole graph
   refine nonempty_hom_of_forall_finite_subgraph_hom (F := ⊤) fun G' hG' ↦ ?_
   have : Finite G'.verts := hG'.to_subtype
   -- the subgraph of `G` induced on the vertices of `G'` has independence number at most `n`

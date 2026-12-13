@@ -274,7 +274,6 @@ section ComplComapCompl
 
 /-- If `f a = f b` for distinct `a` and `b`, then `(Gᶜ.comap f)ᶜ` is obtained by replicating the
 vertex `a` of the same graph on the vertices other than `b`; the new vertex is `b`. -/
-@[expose]
 def replicateIsoComplComapCompl [DecidableEq W] {f : W → V} {a b : W} (hab : a ≠ b)
     (hf : f a = f b) :
     (Gᶜ.comap (f ∘ Subtype.val : {w // w ≠ b} → V))ᶜ.replicate ⟨a, hab⟩ ≃g (Gᶜ.comap f)ᶜ where
@@ -304,20 +303,20 @@ def replicateIsoComplComapCompl [DecidableEq W] {f : W → V} {a b : W} (hab : a
 theorem replicateIsoComplComapCompl_toEquiv [DecidableEq W] {f : W → V} {a b : W} (hab : a ≠ b)
     (hf : f a = f b) :
     (replicateIsoComplComapCompl (G := G) hab hf).toEquiv = Equiv.optionSubtypeNe b :=
-  rfl
+  (rfl)
 
 /-- `SimpleGraph.replicateIsoComplComapCompl` sends the new vertex to `b`. -/
 @[simp]
 theorem replicateIsoComplComapCompl_apply_none [DecidableEq W] {f : W → V} {a b : W}
     (hab : a ≠ b) (hf : f a = f b) : replicateIsoComplComapCompl (G := G) hab hf none = b :=
-  rfl
+  (rfl)
 
 /-- `SimpleGraph.replicateIsoComplComapCompl` sends each old vertex to itself. -/
 @[simp]
 theorem replicateIsoComplComapCompl_apply_some [DecidableEq W] {f : W → V} {a b : W}
     (hab : a ≠ b) (hf : f a = f b) (v : {w // w ≠ b}) :
     replicateIsoComplComapCompl (G := G) hab hf (some v) = v :=
-  rfl
+  (rfl)
 
 /-- Pulling a perfect graph back along an injective map gives a perfect graph; in this case
 `(Gᶜ.comap f)ᶜ` is `G.comap f`. -/
@@ -350,7 +349,7 @@ theorem IsPerfect.compl_comap_compl (hG : G.IsPerfect) (f : W → V) :
   refine isPerfect_def.2 fun s ↦ ?_
   -- the subgraph induced on `s` is the same construction along the restriction of `f`, since
   -- `comap` along `Subtype.val` after `comap` along `f` is `comap` along `f ∘ Subtype.val`
-  rw [induce_compl]
+  rw [induce_compl, SimpleGraph.induce, comap_comap, Function.Embedding.coe_subtype]
   exact (hG.compl_comap_compl_of_finite (f ∘ Subtype.val)).chromaticNumber_eq_cliqueNum
 
 end ComplComapCompl
