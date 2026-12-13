@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.LinearAlgebra.Dual.Lattice
+public import TauCeti.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Finiteness.Bilinear
 
 /-!

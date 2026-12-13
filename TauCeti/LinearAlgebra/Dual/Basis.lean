@@ -10,10 +10,8 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Dual.Defs
-public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.LinearAlgebra.Pi
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
 -- Private: used only inside the proof of `TauCeti.Module.dual_finrank_eq`: vanishing of `finrank`
 -- in infinite rank, and the strong rank condition for commutative rings.
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -46,8 +44,6 @@ finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and ot
 ## Main results
 
 * `Module.Basis.dualBasis_dualBasis`: the double dual basis is the evaluation image of the basis.
-* `Module.Basis.dualBasis_tensorProduct_apply`: the dual basis of a tensor product basis is the
-  image of the tensor products of the dual bases under `TensorProduct.dualDistrib`.
 * `LinearMap.dualMap_dualBasis_castAdd_eq_natAdd`: a dual map sends blocks of dual bases of
   adapted bases to blocks of dual bases.
 * `TauCeti.Module.dual_finrank_eq`: `finrank R (Dual R M) = finrank R M` for a free module
@@ -92,15 +88,6 @@ variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Finit
 theorem dualBasis_dualBasis (b : Basis ι R M) (i : ι) :
     b.dualBasis.dualBasis i = Module.Dual.eval R M (b i) :=
   b.dualBasis.ext fun j ↦ by simp
-
-/-- The dual basis of a tensor product basis is the image of the tensor products of the dual
-bases under `TensorProduct.dualDistrib`. -/
-theorem dualBasis_tensorProduct_apply {N κ : Type*} [AddCommMonoid N] [Module R N] [Finite κ]
-    [DecidableEq κ] (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
-    (b.tensorProduct c).dualBasis (i, j) =
-      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) :=
-  (b.tensorProduct c).ext fun ⟨k, l⟩ ↦ by
-    simp [mul_comm]
 
 end DualBasis
 
