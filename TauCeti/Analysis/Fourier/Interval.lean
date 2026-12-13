@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -25,6 +26,58 @@ open Complex MeasureTheory Real Set
 open scoped FourierTransform
 
 namespace TauCeti
+
+section Samples
+
+open Filter
+open scoped RealInnerProductSpace
+
+/-- Sampling an inverse Fourier transform on the reciprocal grid of a frequency interval
+gives the Fourier coefficients on that interval, with reversed index. -/
+theorem fourierInv_div_eq_smul_fourierCoeffOn {a b : ℝ} (hab : a < b) {G : ℝ → ℂ}
+    (hs : ∀ x ∉ Icc a b, G x = 0) (n : ℤ) :
+    𝓕⁻ G (n / (b - a)) = (b - a) • AddCircle.fourierCoeffOn hab G (-n) := by
+  rw [Real.fourierInv_eq', AddCircle.fourierCoeffOn_eq_integral, neg_neg, one_div,
+    smul_inv_smul₀ (sub_pos.mpr hab).ne', intervalIntegral.integral_of_le hab.le,
+    ← integral_Icc_eq_integral_Ioc, setIntegral_eq_integral_of_forall_compl_eq_zero]
+  · refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    dsimp only
+    rw [AddCircle.fourier_coe_apply, Real.inner_apply]
+    congr 2
+    push_cast
+    ring
+  · intro x hx
+    rw [hs x hx, smul_zero]
+
+/-- The sample energy at the reciprocal spacing of a frequency interval equals its width
+times the energy of the spectrum. For `b ≤ a` the spectrum vanishes almost everywhere
+and both energies are zero. -/
+theorem hasSum_norm_sq_fourierInv_div {a b : ℝ} {G : ℝ → ℂ}
+    (hG : MemLp G 2) (hs : ∀ x ∉ Icc a b, G x = 0) :
+    HasSum (fun n : ℤ => ‖𝓕⁻ G (n / (b - a))‖ ^ 2) ((b - a) * ∫ x, ‖G x‖ ^ 2) := by
+  by_cases hab : a < b
+  case neg =>
+    have hz : G =ᵐ[volume] 0 := by
+      filter_upwards [Measure.ae_ne volume a] with x hx
+      exact hs x fun h => hx (le_antisymm (h.2.trans (not_lt.mp hab)) h.1)
+    have hi : (∫ x, ‖G x‖ ^ 2) = 0 := by
+      calc
+        _ = ∫ _ : ℝ, (0 : ℝ) := integral_congr_ae (hz.mono fun x h => by simp [h])
+        _ = 0 := by simp
+    simp_rw [Real.fourierInv_congr_ae hz]
+    simp [Real.fourierInv_eq, hi]
+  have h := AddCircle.hasSum_sq_fourierCoeffOn hab (hG.restrict (Ioc a b))
+  have hz (x : ℝ) (hx : x ∉ Icc a b) : ‖G x‖ ^ 2 = 0 := by simp [hs x hx]
+  rw [intervalIntegral.integral_of_le hab.le, ← integral_Icc_eq_integral_Ioc,
+    setIntegral_eq_integral_of_forall_compl_eq_zero hz, smul_eq_mul] at h
+  have hh := ((Equiv.neg ℤ).hasSum_iff.mpr h).mul_left ((b - a) ^ 2)
+  have he : (b - a) ^ 2 * (b - a)⁻¹ = b - a := by
+    rw [sq, mul_assoc, mul_inv_cancel₀ (sub_pos.mpr hab).ne', mul_one]
+  rw [← mul_assoc, he] at hh
+  simpa only [fourierInv_div_eq_smul_fourierCoeffOn hab hs, norm_smul, Real.norm_eq_abs,
+    mul_pow, sq_abs, Function.comp_apply, Equiv.neg_apply] using hh
+
+end Samples
 
 /-- The Fourier transform of the indicator truncation to `[a, b]` is the interval integral
 of the function against the Fourier kernel. -/
