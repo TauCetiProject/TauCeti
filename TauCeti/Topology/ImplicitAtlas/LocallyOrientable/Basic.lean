@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import TauCeti.RepresentationTheory.Pi.External
+public import TauCeti.Topology.Homeomorph.Action
 public import TauCeti.Topology.ImplicitAtlas.Basic
 
 /-!
@@ -70,7 +71,7 @@ def IsLocallyOrientable (𝒜 : ImplicitAtlas Γ E ρ T act X d) : Prop :=
     ∀ (g : (α : I) → Γ α) (hg : act I g x = x) (n : ℕ),
       (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) →
       localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-          (act_preimage_singleton_subset hg) n =
+          (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
         (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
           𝟙 _
 
@@ -81,7 +82,7 @@ theorem isLocallyOrientable_iff {𝒜 : ImplicitAtlas Γ E ρ T act X d} :
         ∀ (g : (α : I) → Γ α) (hg : act I g x = x) (n : ℕ),
           (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) →
           localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-              (act_preimage_singleton_subset hg) n =
+              (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
             (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) :
               ℤ) • 𝟙 _ :=
   Iff.rfl
@@ -94,7 +95,7 @@ theorem IsLocallyOrientable.localHomologyMap_eq {𝒜 : ImplicitAtlas Γ E ρ T 
     (hx₀ : x ∈ kuranishiZeroSet 𝒜.kuranishi ∅ I) {g : (α : I) → Γ α} (hg : act I g x = x)
     {n : ℕ} (hn : (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ)) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-        (act_preimage_singleton_subset hg) n =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
         𝟙 _ :=
   h I x hx hx₀ g hg n hn

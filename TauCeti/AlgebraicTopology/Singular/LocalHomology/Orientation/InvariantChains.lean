@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.AlgebraicTopology.Singular.EquivariantChains
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Representation
 public import TauCeti.CategoryTheory.Limits.Shapes.SingleObj
+import TauCeti.RepresentationTheory.SignDet
 
 /-!
 # Invariant local chains with coefficients in the dual orientation line

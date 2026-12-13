@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Basic
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Representation
+import TauCeti.RepresentationTheory.SignDet
 
 /-!
 # Transport of orientation lines between the lifts of a point of a footprint
@@ -92,14 +92,14 @@ noncomputable def orientationTransport (g : (α : I) → Γ α) {x x' : T I} (hg
       localHomology (ModuleCat.of ℤ (ULift.{w} ℤ)) {x'} k :=
   (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
     localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-      (act_preimage_singleton_subset hg) k
+      (Homeomorph.preimage_singleton_subset_of_apply_eq hg) k
 
 theorem orientationTransport_def (g : (α : I) → Γ α) {x x' : T I} (hg : act I g x = x')
     (k : ℕ) :
     orientationTransport ρ g hg k =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
         localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-          (act_preimage_singleton_subset hg) k :=
+          (Homeomorph.preimage_singleton_subset_of_apply_eq hg) k :=
   (rfl)
 
 /-- The orientation transport depends only on the group element, not on the proof that it sends
@@ -126,7 +126,7 @@ transporting along `g' g`. -/
 theorem orientationTransport_comp {g g' : (α : I) → Γ α} {x x' x'' : T I}
     (hg : act I g x = x') (hg' : act I g' x' = x'') (k : ℕ) :
     orientationTransport ρ g hg k ≫ orientationTransport ρ g' hg' k =
-      orientationTransport ρ (g' * g) (act_mul_apply_eq hg hg') k := by
+      orientationTransport ρ (g' * g) (Homeomorph.map_mul_apply_eq hg hg') k := by
   simp only [orientationTransport_def, Preadditive.zsmul_comp, Preadditive.comp_zsmul, smul_smul,
     localHomologyMap_comp]
   -- The signs multiply, and the maps compose to the map of the product.
@@ -142,7 +142,7 @@ noncomputable def orientationTransportIso (g : (α : I) → Γ α) {x x' : T I}
     localHomology (ModuleCat.of ℤ (ULift.{w} ℤ)) {x} k ≅
       localHomology (ModuleCat.of ℤ (ULift.{w} ℤ)) {x'} k where
   hom := orientationTransport ρ g hg k
-  inv := orientationTransport ρ g⁻¹ (act_inv_eq_of_act_eq hg) k
+  inv := orientationTransport ρ g⁻¹ (Homeomorph.map_inv_apply_eq hg) k
   hom_inv_id := by
     rw [orientationTransport_comp, orientationTransport_congr ρ (inv_mul_cancel g),
       orientationTransport_one]
@@ -159,7 +159,7 @@ theorem orientationTransportIso_hom (g : (α : I) → Γ α) {x x' : T I} (hg : 
 theorem orientationTransportIso_inv (g : (α : I) → Γ α) {x x' : T I} (hg : act I g x = x')
     (k : ℕ) :
     (orientationTransportIso ρ g hg k).inv =
-      orientationTransport ρ g⁻¹ (act_inv_eq_of_act_eq hg) k :=
+      orientationTransport ρ g⁻¹ (Homeomorph.map_inv_apply_eq hg) k :=
   (rfl)
 
 /-- A sign-twisted map is the identity exactly when the map itself is the sign times the identity,
@@ -168,7 +168,7 @@ theorem orientationTransport_eq_id_iff {g : (α : I) → Γ α} {x : T I} (hg : 
     (k : ℕ) :
     orientationTransport ρ g hg k = 𝟙 _ ↔
       localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act I g).toContinuousMap
-          (act_preimage_singleton_subset hg) k =
+          (Homeomorph.preimage_singleton_subset_of_apply_eq hg) k =
         (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
           𝟙 _ := by
   set s : ℤ := (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ)
@@ -220,7 +220,8 @@ theorem orientationTransport_eq (h : 𝒜.IsLocallyOrientable) {x x' : T I}
     (hn : (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ)) :
     orientationTransport ρ g hg n = orientationTransport ρ g' hg' n := by
   -- `g'⁻¹ g` fixes `x`, so its transport is the identity, and `g = g' (g'⁻¹ g)`.
-  have hfix : act I (g'⁻¹ * g) x = x := act_mul_apply_eq hg (act_inv_eq_of_act_eq hg')
+  have hfix : act I (g'⁻¹ * g) x = x :=
+    Homeomorph.map_mul_apply_eq hg (Homeomorph.map_inv_apply_eq hg')
   rw [orientationTransport_congr ρ (mul_inv_cancel_left g' g).symm hg,
     ← orientationTransport_comp ρ hfix hg', h.orientationTransport_eq_id hx hx₀ hfix hn,
     Category.id_comp]
