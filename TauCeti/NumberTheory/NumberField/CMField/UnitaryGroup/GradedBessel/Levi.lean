@@ -25,7 +25,7 @@ For `V = (J, x)` (Gram matrix `J`, adelic frame `x`, signs `s`) over a CM field 
 
 * `TauCeti.FramedHermitianSpace.besselLevi_besselLeviSection`: `p` retracts the section.
 * `TauCeti.FramedHermitianSpace.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent`:
-  `r · σ(p(r))⁻¹` is unipotent in the graded coordinates.
+  for `N ≠ 0`, `r · σ(p(r))⁻¹` is unipotent in the graded coordinates.
 
 ## Attribution
 
