@@ -104,9 +104,12 @@ theorem LSeries_E₄_hasMeromorphicContinuationAt_four :
       MeromorphicAt F 4 ∧ meromorphicOrderAt F 4 = -1 := by
   refine ⟨fun _ hs ↦ LSeries_E₄ hs, ?_, ?_⟩
   · fun_prop
-  · change meromorphicOrderAt ((240 : ℂ) • (riemannZeta * (riemannZeta ∘ (· - 3)))) 4 = -1
+  · have hproduct : (fun s : ℂ ↦ 240 * (riemannZeta s * riemannZeta (s - 3))) =
+        (240 : ℂ) • (riemannZeta * (riemannZeta ∘ (· - 3))) := by
+      funext s
+      simp only [Pi.smul_apply, Pi.mul_apply, smul_eq_mul, Function.comp_apply]
     have hz : riemannZeta 4 ≠ 0 := by rw [riemannZeta_four]; positivity
-    rw [meromorphicOrderAt_const_smul_eq_meromorphicOrderAt (by norm_num),
+    rw [hproduct, meromorphicOrderAt_const_smul_eq_meromorphicOrderAt (by norm_num),
       meromorphicOrderAt_mul_of_ne_zero (analyticOn_riemannZeta 4 (by norm_num)) hz,
       meromorphicOrderAt_comp_sub_const_eq_meromorphicOrderAt]
     norm_num
