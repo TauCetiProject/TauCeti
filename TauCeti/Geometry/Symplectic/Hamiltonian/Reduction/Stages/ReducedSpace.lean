@@ -103,6 +103,7 @@ structure DirectReductionData
   hσ : σ.IsNondegenerate
   hfree : ∀ x, μ x = c → MulAction.stabilizer G x = ⊥
   hn : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = n
+  /-- The coadjoint stabilizer `G_c` as an embedded Lie subgroup. -/
   d : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c) F
 
 namespace DirectReductionData
@@ -506,7 +507,9 @@ structure NormalSecondStageData
     (S₁ : NormalFirstStageData I I' σ μ N n₁) (n₂ : ℕ) (F₂ : Type*)
     [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂] where
   hfree : ∀ x, μ x = 0 → MulAction.stabilizer G x = ⊥
+  /-- The reduced symplectic form on the first-stage space `S₁.Quot`. -/
   η₁ : SmoothTwoForm 𝓘(ℝ, S₁.QuotModel) S₁.Quot
+  /-- The residual moment map for `G ⧸ N` on the first-stage space. -/
   μ₁ : S₁.Quot →
     Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) S₁.GroupQuot)
   h₁ : η₁.IsEquivariantMomentMap μ₁
@@ -518,6 +521,7 @@ structure NormalSecondStageData
       𝓘(ℝ, Subgroup.QuotientModelSpace I N)).toLinearMap = μ (S₁.incl z)
   hn₂ : finrank ℝ S₁.QuotModel -
     finrank ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) S₁.GroupQuot) = n₂
+  /-- The coadjoint stabilizer of `0` in `G ⧸ N` as an embedded Lie subgroup. -/
   d₂ : Lie.EmbeddedLieSubgroupData 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
     ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
       S₁.GroupQuot).stabilizer 0) F₂
