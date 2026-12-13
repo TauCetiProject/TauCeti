@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Order.Interval.Finset.Fin
+public import TauCeti.Combinatorics.Additive.RestrictedSumset
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.BigOperators.Fin.StrictMono
@@ -130,48 +130,6 @@ end MvPolynomial
 namespace TauCeti
 
 variable {σ R : Type*} [Fintype σ] [DecidableEq σ] [DecidableEq R]
-
-section AddCommMonoid
-
-variable [AddCommMonoid R]
-
-/-- Sums of pairwise distinct representatives of a family of finite sets. -/
-def restrictedSumset (A : σ → Finset R) : Finset R :=
-  ((Fintype.piFinset A).filter fun x ↦ Function.Injective x).image fun x ↦ ∑ i, x i
-
-theorem restrictedSumset_def (A : σ → Finset R) :
-    restrictedSumset A =
-      ((Fintype.piFinset A).filter fun x ↦ Function.Injective x).image fun x ↦ ∑ i, x i := (rfl)
-
-@[simp]
-theorem mem_restrictedSumset {A : σ → Finset R} {a : R} :
-    a ∈ restrictedSumset A ↔
-      ∃ x : σ → R, (∀ i, x i ∈ A i) ∧ Function.Injective x ∧ ∑ i, x i = a := by
-  simp only [restrictedSumset_def, mem_image, mem_filter, Fintype.mem_piFinset, and_assoc]
-
-/-- Enlarging the sets preserves all sums of distinct representatives. -/
-theorem restrictedSumset_mono {A B : σ → Finset R} (h : ∀ i, A i ⊆ B i) :
-    restrictedSumset A ⊆ restrictedSumset B := by
-  intro a ha
-  obtain ⟨x, hx, hi, he⟩ := mem_restrictedSumset.mp ha
-  exact mem_restrictedSumset.mpr ⟨x, fun i ↦ h i (hx i), hi, he⟩
-
-/-- Reindexing the family does not change the sums of distinct representatives. -/
-@[simp]
-theorem restrictedSumset_comp_equiv {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : σ → Finset R) (e : ι ≃ σ) :
-    restrictedSumset (A ∘ e) = restrictedSumset A := by
-  ext a
-  rw [mem_restrictedSumset, mem_restrictedSumset]
-  constructor
-  · rintro ⟨x, hx, hi, he⟩
-    refine ⟨x ∘ e.symm, ?_, hi.comp e.symm.injective, (e.symm.sum_comp x).trans he⟩
-    intro i
-    simpa using hx (e.symm i)
-  · rintro ⟨x, hx, hi, he⟩
-    exact ⟨x ∘ e, fun i ↦ hx (e i), hi.comp e.injective, (e.sum_comp x).trans he⟩
-
-end AddCommMonoid
 
 section Domain
 
