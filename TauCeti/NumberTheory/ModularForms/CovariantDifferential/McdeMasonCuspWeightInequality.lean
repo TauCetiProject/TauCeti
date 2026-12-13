@@ -1,7 +1,14 @@
-import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
-import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.Analysis.SpecialFunctions.Complex.Log
-import Mathlib.RingTheory.PowerSeries.Basic
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
+public import Mathlib.Analysis.Normed.Ring.InfiniteSum
+public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.RingTheory.PowerSeries.Basic
 
 /-!
 # The Mason cusp-weight inequality for covariant jets
@@ -13,6 +20,8 @@ Wronskian transformation law and an independently supplied exponent killing that
 
 No irreducibility, distinctness of cusp shifts, finite image, or inferred character order is used.
 -/
+
+public noncomputable section
 
 open scoped Manifold Matrix MatrixGroups ModularForm UpperHalfPlane
 open Complex Matrix UpperHalfPlane
@@ -32,10 +41,13 @@ noncomputable def shiftFactor (r : ℚ) (τ : ℍ) : ℂ :=
 /-- Actual covariant jets with a normally convergent semisimple cusp expansion.  The power series
 indices are natural numbers, so negative integer indices are excluded by construction. -/
 structure SemisimpleCuspJets (s : ℕ) where
+  /-- The matrix of holomorphic jet functions. -/
   jet : Matrix (Fin s) (Fin s) (ℍ → ℂ)
+  /-- The rational cusp shift attached to each row. -/
   shift : Fin s → ℚ
   shift_nonneg : ∀ i, 0 ≤ shift i
   shift_lt_one : ∀ i, shift i < 1
+  /-- The coefficients of the unshifted power series for each jet entry. -/
   coeff : Matrix (Fin s) (Fin s) (ℕ → ℂ)
   summable_norm : ∀ i j τ, Summable (fun n ↦ ‖coeff i j n * qParam τ ^ n‖)
   expansion : ∀ i j τ, jet i j τ =
@@ -43,12 +55,13 @@ structure SemisimpleCuspJets (s : ℕ) where
 
 variable {s : ℕ}
 
-private theorem hasSum_coeff_finset_prod {ι : Type*} [DecidableEq ι]
+private theorem hasSum_coeff_finset_prod {ι : Type*}
     (u : Finset ι) (f : ι → PowerSeries ℂ) (z : ℂ)
     (hf : ∀ i ∈ u, Summable (fun n ↦ ‖PowerSeries.coeff n (f i) * z ^ n‖)) :
     Summable (fun n ↦ ‖PowerSeries.coeff n (∏ i ∈ u, f i) * z ^ n‖) ∧
       HasSum (fun n ↦ PowerSeries.coeff n (∏ i ∈ u, f i) * z ^ n)
         (∏ i ∈ u, ∑' n, PowerSeries.coeff n (f i) * z ^ n) := by
+  classical
   induction u using Finset.induction_on with
   | empty =>
       have hterm (n : ℕ) :
@@ -289,7 +302,9 @@ theorem SemisimpleCuspJets.hasSum_coreValue (E : SemisimpleCuspJets s) (i j) (τ
 /-- Actual covariant jet columns.  Column `j` has supplied weight `k + 2j`, while `rho`
 accounts for the common component transformation on the left. -/
 structure CovariantJets (s : ℕ) (k : ℤ) where
+  /-- The matrix of covariant jet functions. -/
   jet : Matrix (Fin s) (Fin s) (ℍ → ℂ)
+  /-- The representation governing the jet transformation law. -/
   rho : GL (Fin 2) ℝ → Matrix (Fin s) (Fin s) ℂ
   covariance : ∀ A : GL (Fin 2) ℝ,
     A ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) → ∀ τ,
@@ -357,7 +372,9 @@ theorem CovariantJets.wronskian_transform {k : ℤ} (J : CovariantJets s k)
 
 /-- Transformation data for an actual determinant carrying a possibly nontrivial character. -/
 structure DeterminantCharacterData (K : ℤ) (t : ℕ) where
+  /-- The determinant function to which the scalar transformation law applies. -/
   W : ℍ → ℂ
+  /-- The scalar character occurring in the determinant transformation law. -/
   character : GL (Fin 2) ℝ → ℂ
   covariance : ∀ γ : GL (Fin 2) ℝ, γ ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) →
     W ∣[K] γ = character γ • W
@@ -386,6 +403,7 @@ noncomputable def CovariantJets.determinantCharacterData {k : ℤ} (J : Covarian
   bounded_pow := hbdd
 
 /-- Killing the determinant character constructs an honest native level-one modular form. -/
+@[expose]
 noncomputable def DeterminantCharacterData.modularForm {K : ℤ} {t : ℕ}
     (D : DeterminantCharacterData K t) :
       _root_.ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K) where
@@ -447,7 +465,9 @@ theorem exists_int_eq_of_exp_two_pi_I_eq_one {x : ℚ}
   rcases Complex.exp_eq_one_iff.mp h with ⟨n, hn⟩
   refine ⟨n, ?_⟩
   have hc : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) Complex.I_ne_zero
+    exact mul_ne_zero
+      (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero))
+      Complex.I_ne_zero
   have hx : (x : ℂ) = (n : ℂ) := by
     apply (mul_left_cancel₀ hc)
     calc
