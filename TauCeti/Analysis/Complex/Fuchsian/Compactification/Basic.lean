@@ -66,6 +66,7 @@ the complex structure at the cusps are not part of this file.
 public section
 
 open Filter MulAction Set Topology TauCeti.Subgroup.CuspDatum UpperHalfPlane
+open UpperHalfPlane (I)
 open scoped MatrixGroups Pointwise
 
 namespace Subgroup
@@ -115,6 +116,12 @@ theorem equivSum_symm_inr (C : Γ.CuspOrbit) : (equivSum Γ).symm (Sum.inr C) = 
 (compare `Sum.inl_injective`). -/
 theorem ofQuotient_injective : Function.Injective (ofQuotient (Γ := Γ)) :=
   fun _ _ h ↦ ofQuotient.inj h
+
+/-- The pullback of a function on the compactified quotient is invariant under `Γ`. -/
+theorem apply_smul_of_forall_eq {α : Type*} {F : Γ.CompactifiedQuotient → α} {f : ℍ → α}
+    (hF : ∀ z, F (ofQuotient (Quotient.mk _ z)) = f z) (g : Γ) (z : ℍ) : f (g • z) = f z := by
+  rw [← hF, ← hF]
+  exact congrArg (fun p ↦ F (ofQuotient p)) (Quotient.sound (orbitRel_apply.mpr (mem_orbit z g)))
 
 /-- The coarse quotient fills the compactification exactly when there are no cusp orbits. -/
 theorem ofQuotient_surjective_iff :

@@ -109,8 +109,7 @@ theorem gradedExtEuler_gradedVertexSimple (i : Q)
         T (-1) * ∑ a : (j : Q) × (i ⟶ j), Y.smulGradedDimension (vertexIdempotent k a.1) := by
   let _ := integerGradedAlgebra k Q
   let hA := isGradedEulerAdmissible_gradedArrowSum.{u, v, w, t} k Q i Y
-  have hs := shortExact_gradedVertexSimpleResolution k Q i
-  rw [gradedVertexSimpleResolution_def] at hs
+  have hs := shortExact_gradedArrowSumToVertexProjective k Q i
   have hadd := gradedExtEuler_shortExact₁ hs Y hA h
   have hval := gradedExtEuler_gradedVertexProjective k Q i Y (hA.of_shortExact₂' hs h)
   rw [gradedExtEuler_gradedArrowSum] at hadd

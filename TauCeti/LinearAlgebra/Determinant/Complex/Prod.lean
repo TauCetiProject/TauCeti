@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Complex.LinearMap
-public import TauCeti.LinearAlgebra.Determinant.DirectSum
+public import TauCeti.LinearAlgebra.Determinant.DirectSum.LinearMap
 
 /-!
 # Complex orientations and determinant lines of direct sums
@@ -225,7 +225,8 @@ private theorem cokerRestrictScalarsEquiv_symm_trans_cokerProdMapEquiv
   induction q using Submodule.Quotient.induction_on
   simp only [LinearEquiv.trans_apply, cokerRestrictScalarsEquiv_symm_mk,
     Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.refl_symm, LinearEquiv.coe_coe, LinearEquiv.refl_apply, cokerProdMapEquiv_mk,
+    LinearEquiv.refl_symm, LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply,
+        cokerProdMapEquiv_mk,
     LinearEquiv.prodCongr_apply, cokerRestrictScalarsEquiv_mk, LinearEquiv.restrictScalars_apply]
 
 variable [FiniteDimensional ℂ (ker f)] [FiniteDimensional ℂ (N ⧸ range f)]
@@ -285,7 +286,7 @@ theorem IsComplexPositiveDetLine.detLineCongrOfEq_detLineProdMapEquiv_symm_tmul
       (by rw [LinearEquiv.refl_toLinearMap, Submodule.map_id, hh])]
     refine LinearMap.ext fun w ↦ ?_
     simp only [LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.dualMap_apply, LinearEquiv.detLineCongr_symm,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.dualMap_apply, LinearEquiv.detLineCongr_symm,
       LinearEquiv.symm_symm, ← detLineDualProdEquiv_tmul_comp_detLineCongr_prodCongr]
 
 /-- **The complex orientation of a direct sum splits.** Let `f` and `g` be complex-linear maps
@@ -354,7 +355,7 @@ theorem IsComplexPositiveDetLine.exists_detLineCongr_neg_prodCongr
     (LinearEquiv.neg ℝ) (LinearEquiv.neg ℝ) j₁ j₂ (comp_neg_eq_neg_comp T) hj
     ((detLineProdMapEquiv T (D.restrictScalars ℝ)).symm (x ⊗ₜ z))
   refine h.trans ?_
-  simp only [LinearEquiv.apply_symm_apply, map_smul, map_tmul, LinearEquiv.coe_coe,
+  simp only [LinearEquiv.apply_symm_apply, map_smul, map_tmul, LinearEquiv.coe_toLinearMap,
     detLineCongr_neg_apply, tmul_smul, smul_tmul', smul_smul, ← pow_add]
   -- The exponents differ by the even number `c + c`.
   rw [add_assoc _ c c, pow_add _ _ (c + c), Even.neg_one_pow ⟨c, rfl⟩, mul_one]

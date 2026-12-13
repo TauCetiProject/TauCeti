@@ -25,6 +25,12 @@ every `x`. Its modulus is then almost invariant, hence almost everywhere constan
 `2πa` of the Koopman group (`TauCeti.toLp_mem_eigenspace_koopmanGroup`). This passes between
 measurable eigenfunctions and the `L²` eigenvectors of the spectral theory of the Koopman group.
 
+For `a ≠ 0` the factor `exp(2πiat)` is `-1` at `t = 1/(2a)`
+(`TauCeti.exp_two_pi_mul_one_div_two_mul_mul_I_eq_neg_one`), so the equation there reads
+`f(t +ᵥ x) = -f(x)`. Consequently, for any invariant measure, an eigenfunction of nonzero
+frequency that is not almost everywhere zero is not almost everywhere constant
+(`TauCeti.not_exists_ae_eq_const_of_eigenfunction`); no ergodicity is needed for this.
+
 The constant-modulus step is `ErgodicVAdd.ae_eq_const_of_forall_ae_eq_comp_vadd₀`: for an
 ergodic action, an almost invariant function is almost everywhere constant.
 
@@ -42,7 +48,33 @@ open scoped ENNReal
 
 namespace TauCeti
 
+/-- At `t = 1/(2a)` the factor `exp(2πiat)` of the eigenfunction equation of frequency `a ≠ 0`
+is `-1`. -/
+theorem exp_two_pi_mul_one_div_two_mul_mul_I_eq_neg_one {a : ℝ} (ha : a ≠ 0) :
+    Complex.exp (2 * Real.pi * a * (1 / (2 * a) : ℝ) * Complex.I) = -1 := by
+  have ha' : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 ha
+  rw [show (2 * Real.pi * a * (1 / (2 * a) : ℝ) * Complex.I : ℂ) = Real.pi * Complex.I by
+    push_cast; field_simp, Complex.exp_pi_mul_I]
+
 variable {X : Type*} [MeasurableSpace X] [AddAction ℝ X] {μ : Measure X}
+
+/-- **A nonzero frequency forces a nonconstant eigenfunction.** For an action preserving `μ`, if
+`f` satisfies the eigenfunction equation `f(t +ᵥ x) = exp(2πiat) f(x)` for some `a ≠ 0` and is not
+almost everywhere zero, then `f` is not almost everywhere constant. -/
+theorem not_exists_ae_eq_const_of_eigenfunction [MeasurableConstVAdd ℝ X]
+    [VAddInvariantMeasure ℝ X μ] {f : X → ℂ} {a : ℝ} (ha : a ≠ 0)
+    (heig : ∀ t : ℝ, (fun x => f (t +ᵥ x)) =ᵐ[μ]
+      fun x => Complex.exp (2 * Real.pi * a * t * Complex.I) * f x)
+    (hf : ¬ f =ᵐ[μ] 0) : ¬ ∃ c : ℂ, f =ᵐ[μ] const X c := by
+  rintro ⟨c, hc⟩
+  have hc' : (fun x => f ((1 / (2 * a) : ℝ) +ᵥ x)) =ᵐ[μ] fun _ => c :=
+    (measurePreserving_vadd ((1 / (2 * a) : ℝ)) μ).quasiMeasurePreserving.ae_eq_comp hc
+  refine hf ?_
+  filter_upwards [hc, hc', heig (1 / (2 * a))] with x h₁ h₂ h₃
+  rw [exp_two_pi_mul_one_div_two_mul_mul_I_eq_neg_one ha, h₂, h₁, const_apply,
+    neg_one_mul] at h₃
+  rw [h₁, const_apply, Pi.zero_apply]
+  linear_combination h₃ / 2
 
 /-- **Koopman eigenvectors are a.e. eigenfunctions.** A class `g` in complex `L²(μ)` lies in the
 eigenspace at angular frequency `ω` of the Koopman group if and only if, for every `t`,

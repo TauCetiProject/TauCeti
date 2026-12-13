@@ -371,6 +371,22 @@ variable {R : Type*} [Ring R]
     (n • f).eval x y = n • f.eval x y :=
   map_zsmul (evalLinearMap x y) n f
 
+/-- A binary quadratic form is determined by its values: `a` and `c` are the values at `(1, 0)`
+and `(0, 1)`, and `a + b + c` is the value at `(1, 1)`. -/
+theorem eval_injective : Function.Injective (eval : BinaryQuadraticForm R → R → R → R) := by
+  intro f g h
+  have h₁ := congrFun (congrFun h 1) 0
+  have h₂ := congrFun (congrFun h 0) 1
+  have h₃ := congrFun (congrFun h 1) 1
+  rw [eval_one_zero, eval_one_zero] at h₁
+  rw [eval_zero_one, eval_zero_one] at h₂
+  simp only [eval_def, one_pow, mul_one] at h₃
+  ext
+  · exact h₁
+  · rw [h₁, h₂] at h₃
+    exact add_left_cancel (add_right_cancel h₃)
+  · exact h₂
+
 end Ring
 
 variable {R : Type*} [CommRing R]
@@ -564,6 +580,18 @@ entrywise map `SL(2, R) →* SL(2, S)`. -/
 theorem smul_map (φ : R →+* S) (γ : SL(2, R)) (f : BinaryQuadraticForm R) :
     SpecialLinearGroup.map φ γ • f.map φ = (γ • f).map φ := by
   ext <;> simp [map_ofNat]
+
+/-- The action of a mapped determinant-one matrix preserves and reflects membership in the
+image of coefficient change. -/
+theorem smul_mem_range_map_iff (φ : R →+* S) (γ : SL(2, R)) (Q : BinaryQuadraticForm S) :
+    SpecialLinearGroup.map φ γ • Q ∈ Set.range (map φ) ↔ Q ∈ Set.range (map φ) := by
+  have preserve (δ : SL(2, R)) {P : BinaryQuadraticForm S}
+      (hP : P ∈ Set.range (map φ)) :
+      SpecialLinearGroup.map φ δ • P ∈ Set.range (map φ) := by
+    obtain ⟨P₀, rfl⟩ := hP
+    rw [smul_map]
+    exact Set.mem_range_self _
+  exact ⟨fun h ↦ by simpa using preserve γ⁻¹ h, preserve γ⟩
 
 /-- An automorph of `f` over `R` maps to an automorph of `f.map φ` over `S`. -/
 theorem map_mem_stabilizer_map (φ : R →+* S) {f : BinaryQuadraticForm R} {γ : SL(2, R)}

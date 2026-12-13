@@ -6,13 +6,14 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.WrappedCauchy.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Complex.Poisson.Series
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Density of the wrapped Cauchy law
@@ -237,14 +238,14 @@ theorem integral_wrappedCauchyPDFReal (m : AddCircle (2 * π)) {γ : ℝ≥0} (h
 
 private theorem integral_wrappedCauchyPDFReal_smul_fourier_nat
     (m : AddCircle (2 * π)) {γ : ℝ≥0} (hγ : 0 < γ) (n : ℕ) :
-    ∫ θ, wrappedCauchyPDFReal m γ θ • fourier (n : ℤ) θ
+    ∫ θ, wrappedCauchyPDFReal m γ θ • AddCircle.fourier (n : ℤ) θ
         ∂AddCircle.haarAddCircle =
-      fourier (n : ℤ) m * (Real.exp (-(γ : ℝ)) : ℂ) ^ n := by
+      AddCircle.fourier (n : ℤ) m * (Real.exp (-(γ : ℝ)) : ℂ) ^ n := by
   rw [AddCircle.integral_haarAddCircle_eq_circleAverage_arg]
   calc
     circleAverage
         (fun z ↦ wrappedCauchyPDFReal m γ (Complex.arg z) •
-          fourier (n : ℤ) (Complex.arg z : AddCircle (2 * π))) 0 1 =
+          AddCircle.fourier (n : ℤ) (Complex.arg z : AddCircle (2 * π))) 0 1 =
       circleAverage
         (poissonKernel 0 ((Real.exp (-(γ : ℝ)) : ℂ) *
           (AddCircle.toCircle m : ℂ)) • fun z : ℂ ↦ z ^ n) 0 1 := by
@@ -252,45 +253,45 @@ private theorem integral_wrappedCauchyPDFReal_smul_fourier_nat
       intro z hz
       have harg := AddCircle.toCircle_arg_of_mem_sphere (by simpa only [abs_one] using hz)
       dsimp only [Pi.smul_apply']
-      rw [fourier_apply, AddCircle.toCircle_zsmul,
+      rw [AddCircle.fourier_apply, AddCircle.toCircle_zsmul,
         Circle.coe_zpow, zpow_natCast, ← poissonKernel_eq_wrappedCauchyPDFReal, harg]
     _ = ((Real.exp (-(γ : ℝ)) : ℂ) *
           (AddCircle.toCircle m : ℂ)) ^ n := by
       apply (differentiable_id.pow n).diffContOnCl.circleAverage_poissonKernel_smul
       simpa only [abs_one] using wrappedCauchy_pole_mem_ball m hγ
-    _ = fourier (n : ℤ) m * (Real.exp (-(γ : ℝ)) : ℂ) ^ n := by
+    _ = AddCircle.fourier (n : ℤ) m * (Real.exp (-(γ : ℝ)) : ℂ) ^ n := by
       rw [mul_pow, mul_comm]
       congr 1
-      rw [fourier_apply]
+      rw [AddCircle.fourier_apply]
       exact congrArg Subtype.val (AddCircle.toCircle_zsmul (n := (n : ℤ)) (x := m)).symm
 
 private theorem integral_wrappedCauchyPDFReal_smul_fourier
     (m : AddCircle (2 * π)) {γ : ℝ≥0} (hγ : 0 < γ) (n : ℤ) :
-    ∫ θ, wrappedCauchyPDFReal m γ θ • fourier n θ ∂AddCircle.haarAddCircle =
-      fourier n m * (Real.exp (-(γ : ℝ)) : ℂ) ^ n.natAbs := by
+    ∫ θ, wrappedCauchyPDFReal m γ θ • AddCircle.fourier n θ ∂AddCircle.haarAddCircle =
+      AddCircle.fourier n m * (Real.exp (-(γ : ℝ)) : ℂ) ^ n.natAbs := by
   cases n with
   | ofNat n => simpa using integral_wrappedCauchyPDFReal_smul_fourier_nat m hγ n
   | negSucc n =>
       have hpos := integral_wrappedCauchyPDFReal_smul_fourier_nat m hγ (n + 1)
       have hn : (.negSucc n : ℤ) = -((n + 1 : ℕ) : ℤ) := by omega
       calc
-        ∫ θ, wrappedCauchyPDFReal m γ θ • fourier (.negSucc n) θ
+        ∫ θ, wrappedCauchyPDFReal m γ θ • AddCircle.fourier (.negSucc n) θ
             ∂AddCircle.haarAddCircle =
             ∫ θ, starRingEnd ℂ
-              (wrappedCauchyPDFReal m γ θ • fourier (n + 1 : ℕ) θ)
+              (wrappedCauchyPDFReal m γ θ • AddCircle.fourier (n + 1 : ℕ) θ)
                 ∂AddCircle.haarAddCircle := by
           apply integral_congr_ae
           filter_upwards with θ
-          rw [hn, fourier_neg, Complex.real_smul, Complex.real_smul, map_mul,
+          rw [hn, AddCircle.fourier_neg, Complex.real_smul, Complex.real_smul, map_mul,
             Complex.conj_ofReal]
         _ = starRingEnd ℂ
-              (∫ θ, wrappedCauchyPDFReal m γ θ • fourier (n + 1 : ℕ) θ
+              (∫ θ, wrappedCauchyPDFReal m γ θ • AddCircle.fourier (n + 1 : ℕ) θ
                 ∂AddCircle.haarAddCircle) := integral_conj
-        _ = fourier (.negSucc n) m *
+        _ = AddCircle.fourier (.negSucc n) m *
               (Real.exp (-(γ : ℝ)) : ℂ) ^ Int.natAbs (.negSucc n) := by
           rw [hpos, map_mul, map_pow]
           simp only [Int.natAbs_negSucc, conj_ofReal]
-          rw [hn, fourier_neg]
+          rw [hn, AddCircle.fourier_neg]
 
 /-- At positive scale the wrapped Cauchy law is normalized Haar measure weighted by its named
 Poisson-kernel density. -/
@@ -345,7 +346,7 @@ theorem hasPDF_of_hasLaw_wrappedCauchyMeasure {Ω : Type*} [MeasurableSpace Ω]
     (hX : HasLaw X (wrappedCauchyMeasure m γ) P) (hγ : 0 < γ) :
     HasPDF X P AddCircle.haarAddCircle := by
   rw [wrappedCauchyMeasure_eq_withDensity m hγ] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_wrappedCauchyPDF m γ).aemeasurable hX
+  exact hX.hasPDF (measurable_wrappedCauchyPDF m γ).aemeasurable
 
 /-- The density of a random angle with a positive-scale wrapped Cauchy law agrees almost
 everywhere with the named wrapped Cauchy density. -/
@@ -355,6 +356,6 @@ theorem pdf_eq_wrappedCauchyPDF_of_hasLaw_wrappedCauchyMeasure
     (hX : HasLaw X (wrappedCauchyMeasure m γ) P) (hγ : 0 < γ) :
     pdf X P AddCircle.haarAddCircle =ᵐ[AddCircle.haarAddCircle] wrappedCauchyPDF m γ := by
   rw [wrappedCauchyMeasure_eq_withDensity m hγ] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_wrappedCauchyPDF m γ).aemeasurable hX
+  exact hX.pdf_eq (measurable_wrappedCauchyPDF m γ).aemeasurable
 
 end TauCeti.Probability

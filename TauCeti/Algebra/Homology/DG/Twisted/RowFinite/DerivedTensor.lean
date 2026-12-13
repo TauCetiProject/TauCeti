@@ -36,9 +36,10 @@ For a DG left module `N`, tensoring with its semi-free resolution
 (`TauCeti.semifreeResolution`) is the **derived tensor product** `- ⊗^L_A N`
 (`TauCeti.derivedTensorLocalizerMorphism`). Any two semi-free resolutions of `N` are homologous
 (`TauCeti.exists_rowFiniteHomologous_homotopy`); in particular any other semi-free resolution of
-`N`, whose generators live in the same universe, is homologous to the canonical one
-(`TauCeti.nonempty_rowFiniteHomologous_semifreeResolution`), so tensoring with it computes the
-same functor up to isomorphism (`TauCeti.nonempty_localizedFunctor_iso_derivedTensor`).
+`N` is homologous to the canonical one
+(`TauCeti.nonempty_rowFiniteHomologous_semifreeResolution`). When its generators live in the
+universe of those of the canonical one, tensoring with it computes the same functor up to
+isomorphism (`TauCeti.nonempty_localizedFunctor_iso_derivedTensor`).
 
 ## Main definitions
 
@@ -272,12 +273,12 @@ variable [IsScalarTower R A N] [SetLike.GradedSMul 𝒜 𝒩] [DirectSum.Decompo
   [L₂.IsLocalization (HomologicalComplex.quasiIso _ (ComplexShape.up ℤ))]
 
 /-- **A semi-free resolution is homologous to the canonical one.** Let `mP` be a semi-free
-cocycle, with generators in the universe of those of the canonical resolution, and
-`ε : K_{mP} → N`, given on generators, a quasi-isomorphism of DG left modules: a degree-preserving
-chain map whose relative cycles are relative boundaries. Then `mP` and the canonical semi-free
-resolution of `N` (`TauCeti.semifreeResolution`) are homologous. -/
+cocycle, with generators in any universe, and `ε : K_{mP} → N`, given on generators, a
+quasi-isomorphism of DG left modules: a degree-preserving chain map whose relative cycles are
+relative boundaries. Then `mP` and the canonical semi-free resolution of `N`
+(`TauCeti.semifreeResolution`) are homologous. -/
 theorem nonempty_rowFiniteHomologous_semifreeResolution (hN : IsDGLeftModule hA 𝒩 dN)
-    {P : Type (max uA uN)} {ind : P → ℤ} {mP : RowFiniteTwistingCocycle 𝒜 d P ind}
+    {P : Type uP} {ind : P → ℤ} {mP : RowFiniteTwistingCocycle 𝒜 d P ind}
     (hmP : WellFounded fun y x ↦ y ∈ (mP.m x).support) {ε : P → N}
     (hε : ∀ x, ε x ∈ 𝒩 (-ind x))
     (hεd : ∀ x, Finsupp.linearCombination A ε (mP.m x) = dN (ε x))

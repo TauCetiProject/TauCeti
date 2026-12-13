@@ -268,15 +268,6 @@ theorem d4SixthGlueModuleIsometry_mem_d4SixGlueSubgroup_iff (w : d4Sixth.glueMod
   rw [← map_glueSubgroup_d4Sixth]
   exact AddSubgroup.mem_map_iff_mem d4SixthGlueModuleIsometry.injective
 
-/-- **The table glue subgroup of `D₄⁶` is the hexacode**: a glue word of the row lies in
-`d4Sixth.glueSubgroup` exactly when its image under `d4SixthGlueModuleIsometry` and
-`d4SixHexacodeIsometry` belongs to `Hexacode.code ω`. -/
-theorem mem_glueSubgroup_d4Sixth_iff_hexacode {F : Type*} [Field F] [Finite F]
-    (hF : Nat.card F = 4) {ω : F} (hω : ω ^ 2 + ω + 1 = 0) (w : d4Sixth.glueModule) :
-    w ∈ d4Sixth.glueSubgroup ↔
-      d4SixHexacodeIsometry hF hω (d4SixthGlueModuleIsometry w) ∈ Hexacode.code ω := by
-  rw [← d4SixthGlueModuleIsometry_mem_d4SixGlueSubgroup_iff, mem_d4SixGlueSubgroup_iff hF hω]
-
 /-- **The table glue subgroup of `D₄⁶` has the displayed order `64`.** -/
 theorem natCard_glueSubgroup_d4Sixth : Nat.card d4Sixth.glueSubgroup = d4Sixth.glueOrder :=
   (natCard_glueSubgroup_of_map_glueModuleIsometry map_glueSubgroup_d4Sixth).trans <| by

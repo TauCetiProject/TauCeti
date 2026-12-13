@@ -77,7 +77,7 @@ theorem not_isConj_diagonalPow {n : ℕ} (hF : IsProP p F) (e : F ≃ₜ* freePr
   let w : Fin (n + 3) → HeisenbergGroup ℤ_[p] :=
     Fin.cons a (Fin.cons b (Fin.cons (a * b)⁻¹ 1))
   let f : F →ₜ* HeisenbergGroup ℤ_[p] :=
-    (freeProP.lift hH w).comp (e : F →ₜ* freeProP p (Fin (n + 3)))
+    (freeProP.lift hH w).comp e.toContinuousMonoidHom
   have hf : ∀ i, f (basis e i) = w i := fun i ↦ by
     simp [f, ContinuousMonoidHom.comp_toFun]
   have hfpow : ∀ i, f (hF.padicPow (basis e i) u) = hH.padicPow (w i) u := fun i ↦ by

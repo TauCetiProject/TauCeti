@@ -141,7 +141,8 @@ private lemma finite_zeroLocus_sdiff_regularLocus_of_mem_minimalPrimes (hπ : π
     (hreg : IsRegularLocalRing (Localization.AtPrime q)) :
     (PrimeSpectrum.zeroLocus (q : Set A) \ regularLocus A).Finite := by
   have hle : Ideal.span {π} ≤ q := hq.1.2
-  have hheight : q.height = 1 := Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton hπ hq
+  have hheight : q.height = 1 := Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton
+    (fun _ hq' h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq' hπ) hq
   -- `A ⧸ q` is a Nagata domain of dimension at most one, regular on some `D(b)`.
   have : Ring.IsNagata (A ⧸ q) := (DoubleQuot.quotQuotEquivQuotOfLE hle).isNagata
   have : Ring.KrullDimLE 1 (A ⧸ q) := Ring.krullDimLE_iff.mpr <|

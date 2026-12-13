@@ -164,7 +164,7 @@ theorem projectiveSeminormOf_reindex (p : ∀ i, Seminorm 𝕜 (E i)) (e : ι �
   have hforward : ∀ y, r (T y) ≤ q y := by
     apply (PiTensorProduct.le_projectiveSeminormOf_iff p (r.comp T.toLinearMap)).mpr
     intro m
-    simp only [Seminorm.comp_apply, LinearEquiv.coe_coe, T, PiTensorProduct.reindex_tprod]
+    simp only [Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, T, PiTensorProduct.reindex_tprod]
     exact (PiTensorProduct.projectiveSeminormOf_tprod_le _ _).trans_eq
       (e.symm.prod_comp (fun i => p i (m i)))
   have hbackward : ∀ y, q (T.symm y) ≤ r y := by
@@ -172,7 +172,7 @@ theorem projectiveSeminormOf_reindex (p : ∀ i, Seminorm 𝕜 (E i)) (e : ι �
       (q.comp T.symm.toLinearMap)).mpr
     intro m
     obtain ⟨m, rfl⟩ := (Equiv.piCongrLeft' E e).surjective m
-    simp only [Seminorm.comp_apply, LinearEquiv.coe_coe, Equiv.piCongrLeft'_apply, T,
+    simp only [Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.piCongrLeft'_apply, T,
       PiTensorProduct.reindex_symm_tprod]
     exact (PiTensorProduct.projectiveSeminormOf_tprod_le p m).trans_eq
       (e.symm.prod_comp (fun i => p i (m i))).symm

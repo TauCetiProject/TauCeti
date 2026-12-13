@@ -16,6 +16,7 @@ public import TauCeti.Analysis.SpringSystem.Basic
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Two particles on a spring: symmetry, normal modes, and the failure of the linearization
@@ -551,7 +552,8 @@ both particles and reverses their vertical displacements, acting on `(x₁, y₁
 matrix `diag(1, -1, 1, -1)`. -/
 noncomputable def axisReflection : (Fin 4 → ℝ) ≃ₗ[ℝ] (Fin 4 → ℝ) :=
   have h : toLin' (diagonal ![(1 : ℝ), -1, 1, -1]) ∘ₗ toLin' (diagonal ![1, -1, 1, -1]) = .id := by
-    rw [← toLin'_mul, diagonal_mul_diagonal, ← toLin'_one, ← diagonal_one]
+    simp only [Matrix.toLin'_apply']
+    rw [← Matrix.mulVecLin_mul, diagonal_mul_diagonal, ← Matrix.mulVecLin_one, ← diagonal_one]
     congr 2
     ext i
     fin_cases i <;> simp
@@ -568,7 +570,7 @@ theorem axisReflection_apply (u : Fin 4 → ℝ) :
 theorem toMatrix'_axisReflection :
     LinearMap.toMatrix' (axisReflection : (Fin 4 → ℝ) →ₗ[ℝ] Fin 4 → ℝ) =
       diagonal ![1, -1, 1, -1] :=
-  LinearMap.toMatrix'_toLin' _
+  Matrix.toMatrix'_mulVecLin _
 
 /-- The **reflection in the perpendicular bisector** `x = 1/2` of the spring: it exchanges the two
 particles and reverses horizontal displacements, acting on `(x₁, y₁, x₂, y₂)` by the matrix
@@ -576,7 +578,8 @@ particles and reverses horizontal displacements, acting on `(x₁, y₁, x₂, y
 noncomputable def bisectorReflection : (Fin 4 → ℝ) ≃ₗ[ℝ] (Fin 4 → ℝ) :=
   have h : toLin' !![(0 : ℝ), 0, -1, 0; 0, 0, 0, 1; -1, 0, 0, 0; 0, 1, 0, 0] ∘ₗ
       toLin' !![0, 0, -1, 0; 0, 0, 0, 1; -1, 0, 0, 0; 0, 1, 0, 0] = .id := by
-    rw [← toLin'_mul, ← toLin'_one]
+    simp only [Matrix.toLin'_apply']
+    rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_one]
     congr 1
     ext i j
     fin_cases i <;> fin_cases j <;> simp
@@ -593,7 +596,7 @@ theorem bisectorReflection_apply (u : Fin 4 → ℝ) :
 theorem toMatrix'_bisectorReflection :
     LinearMap.toMatrix' (bisectorReflection : (Fin 4 → ℝ) →ₗ[ℝ] Fin 4 → ℝ) =
       !![0, 0, -1, 0; 0, 0, 0, 1; -1, 0, 0, 0; 0, 1, 0, 0] :=
-  LinearMap.toMatrix'_toLin' _
+  Matrix.toMatrix'_mulVecLin _
 
 /-- The axis reflection is an involution. -/
 theorem axisReflection_sq : axisReflection ^ 2 = 1 := by
@@ -962,7 +965,8 @@ trivial character, so its eigenvalue is `-2` on the stretching mode and `0` on t
 isotypic lines. -/
 theorem toLin'_forceMatrix : toLin' forceMatrix = (-2 : ℝ) • isotypicProjector 1 := by
   refine LinearMap.ext fun u ↦ funext fun i ↦ ?_
-  rw [LinearMap.smul_apply, isotypicProjector_one_apply, toLin'_apply]
+  rw [LinearMap.smul_apply, isotypicProjector_one_apply, Matrix.toLin'_apply',
+    Matrix.mulVecLin_apply]
   fin_cases i <;> simp [forceMatrix, mulVec, dotProduct, Fin.sum_univ_four] <;> ring
 
 end TauCeti.TwoParticleSpring

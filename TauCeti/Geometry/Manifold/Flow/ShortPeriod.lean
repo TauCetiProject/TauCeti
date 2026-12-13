@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import TauCeti.Analysis.ODE.Yorke
-import TauCeti.Geometry.Manifold.Flow.Basic
+import TauCeti.Geometry.Manifold.Flow.RestPoint
+import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
@@ -37,14 +39,29 @@ smaller than a constant depending only on the model space
 (`TauCeti.exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic`). Finitely many such
 neighbourhoods cover the compact manifold, and `T₀` is the least of their times.
 
+The same covering argument applies to a compact subset `K` of a manifold that need not be compact:
+periodic trajectories of small period starting in `K` are constant
+(`TauCeti.exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact`), and so are the
+`1`-periodic solutions of `ε v` starting in `K` for small `ε > 0`
+(`TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact`). This is the form
+used on a noncompact symplectic manifold, such as the completion of a Liouville domain, for a
+Hamiltonian that is a small multiple of a fixed function only on a compact region.
+
 ## Main results
 
 * `TauCeti.exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic`: near every point,
   periodic trajectories of small period are constant.
+* `TauCeti.exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact`,
+  `TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact`: the same through a
+  compact set of an arbitrary boundaryless manifold.
 * `TauCeti.exists_pos_forall_isMIntegralCurve_eq_const_of_periodic`: on a compact manifold,
   periodic trajectories of period at most some `T₀ > 0` are constant.
 * `TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const`: on a compact manifold, for
   every small `ε > 0` the `1`-periodic solutions of `ε v` are constant.
+* `TauCeti.exists_pos_forall_flowOf_eq_self_iff_of_isCompact`,
+  `TauCeti.exists_pos_forall_flowOf_eq_self_iff`: on a compact set, where the flow is defined, or on
+  a compact manifold, for every small `t ≠ 0` the time-`t` map of the flow fixes exactly the zeros
+  of the field.
 
 ## References
 
@@ -124,6 +141,73 @@ theorem exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic
   funext t
   exact φ.injOn (hγN t).1 (hγN 0).1 (congrFun hconst t)
 
+/-- **Periodic trajectories of small period through a compact set are constant.** For a `C¹`
+vector field `v` on a boundaryless manifold modelled on a finite-dimensional space and a compact
+set `K`, there is `T₀ > 0` such that every `T`-periodic integral curve of `v` starting in `K`, with
+`0 < T ≤ T₀`, is constant. -/
+theorem exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K) :
+    ∃ T₀ > (0 : ℝ), ∀ γ : ℝ → M, IsMIntegralCurve γ v → γ 0 ∈ K →
+      ∀ T, 0 < T → T ≤ T₀ → Periodic γ T → γ = fun _ ↦ γ 0 := by
+  choose W hW δ hδ hγ using exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic hv
+  obtain ⟨s, -, hs⟩ := hK.elim_nhds_subcover W fun p _ ↦ hW p
+  -- A time below each of the finitely many times `δ p`, `p ∈ s`.
+  obtain ⟨T₀, hle, hT₀⟩ := ((eventually_all_finset s).2 fun p _ ↦
+    eventually_nhdsWithin_of_eventually_nhds (eventually_le_nhds (hδ p))).and
+      (self_mem_nhdsWithin : Ioi (0 : ℝ) ∈ 𝓝[>] 0) |>.exists
+  refine ⟨T₀, hT₀, fun γ hγv hγK T hT hTT₀ hper ↦ ?_⟩
+  obtain ⟨p, hps, hp⟩ := mem_iUnion₂.1 (hs hγK)
+  exact hγ p γ hγv hp T hT (hTT₀.trans (hle p hps)) hper
+
+/-- **Small multiples of a vector field have only constant `1`-periodic solutions through a
+compact set.** For a `C¹` vector field `v` on a boundaryless manifold modelled on a
+finite-dimensional space and a compact set `K`, there is `ε₀ > 0` such that for `0 < ε ≤ ε₀`
+every `1`-periodic solution of the field `ε v` starting in `K` is constant. -/
+theorem exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
+      ∀ γ ∈ periodicSolutions (fun _ ↦ ε • v) 1, γ 0 ∈ K → γ = fun _ ↦ γ 0 := by
+  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact hv hK
+  refine ⟨T₀, hT₀, fun ε hε hεT₀ γ hγ hγK ↦ ?_⟩
+  obtain ⟨hγv, hγper⟩ := mem_periodicSolutions_const_iff.1 hγ
+  -- `t ↦ γ (t / ε)` is an `ε`-periodic integral curve of `v`.
+  have hδ : IsMIntegralCurve (γ ∘ (· * ε⁻¹)) v := by
+    simpa [smul_smul, inv_mul_cancel₀ hε.ne'] using hγv.comp_mul ε⁻¹
+  have hper : Periodic (γ ∘ (· * ε⁻¹)) ε := fun t ↦ by
+    simp [add_mul, mul_inv_cancel₀ hε.ne', hγper _]
+  have hconst := h _ hδ (by simpa using hγK) ε hε hεT₀ hper
+  funext t
+  simpa [hε.ne'] using congrFun hconst (t * ε)
+
+/-- **Short-time fixed points of the flow through a compact set are rest points.** For a `C¹`
+vector field `v` on a boundaryless manifold modelled on a finite-dimensional space and a compact
+set `K`, there is `T₀ > 0` such that for every time `t` with `0 < |t| ≤ T₀` the points `x` of `K`
+at which the flow is defined at time `t` and returns to `x` are exactly the zeros of `v` in `K`.
+The field need not be complete. -/
+theorem exists_pos_forall_flowOf_eq_self_iff_of_isCompact
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K) :
+    ∃ T₀ > (0 : ℝ), ∀ t, t ≠ 0 → |t| ≤ T₀ → ∀ x ∈ K,
+      (t, x) ∈ flowDomain v ∧ flowOf v t x = x ↔ v x = 0 := by
+  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact hv hK
+  refine ⟨T₀, hT₀, fun t ht htT₀ x hx ↦ ⟨fun ⟨hdom, hfix⟩ ↦ ?_,
+    fun h0 ↦ ⟨mem_flowDomain_of_eq_zero h0 t, flowOf_eq_self_of_eq_zero hv h0 t⟩⟩⟩
+  -- The flow line through `x` returns to `x` at time `t ≠ 0`, so it is defined for all time and
+  -- `|t|`-periodic.
+  have hper := periodic_flowOf_of_flowOf_eq hv hdom hfix
+  have hper' : Periodic (fun s ↦ flowOf v s x) |t| := by
+    rcases abs_cases t with ⟨habs, -⟩ | ⟨habs, -⟩ <;> rw [habs]
+    exacts [hper, hper.neg]
+  have hγ : IsMIntegralCurve (fun s ↦ flowOf v s x) v := by
+    have hγ := isMIntegralCurveOn_flowOf hv x
+    rwa [show {s | (s, x) ∈ flowDomain v} = univ from
+        eq_univ_of_forall (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hdom hfix ht),
+      ← isMIntegralCurve_iff_isMIntegralCurveOn] at hγ
+  -- A periodic flow line of period at most `T₀` is constant, so `x` is a rest point.
+  have hconst := h _ hγ (by rwa [flowOf_zero]) |t| (abs_pos.2 ht) htT₀ hper'
+  rw [flowOf_zero] at hconst
+  rw [hconst] at hγ
+  exact isMIntegralCurve_const_iff.1 hγ
+
 variable [CompactSpace M]
 
 /-- **Periodic trajectories of small period are constant.** For a `C¹` vector field `v` on a
@@ -133,15 +217,9 @@ theorem exists_pos_forall_isMIntegralCurve_eq_const_of_periodic
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
     ∃ T₀ > (0 : ℝ), ∀ γ : ℝ → M, IsMIntegralCurve γ v →
       ∀ T, 0 < T → T ≤ T₀ → Periodic γ T → γ = fun _ ↦ γ 0 := by
-  choose W hW δ hδ hγ using exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic hv
-  obtain ⟨s, -, hs⟩ := isCompact_univ.elim_nhds_subcover W fun p _ ↦ hW p
-  -- A time below each of the finitely many times `δ p`, `p ∈ s`.
-  obtain ⟨T₀, hle, hT₀⟩ := ((eventually_all_finset s).2 fun p _ ↦
-    eventually_nhdsWithin_of_eventually_nhds (eventually_le_nhds (hδ p))).and
-      (self_mem_nhdsWithin : Ioi (0 : ℝ) ∈ 𝓝[>] 0) |>.exists
-  refine ⟨T₀, hT₀, fun γ hγv T hT hTT₀ hper ↦ ?_⟩
-  obtain ⟨p, hps, hp⟩ := mem_iUnion₂.1 (hs (mem_univ (γ 0)))
-  exact hγ p γ hγv hp T hT (hTT₀.trans (hle p hps)) hper
+  obtain ⟨T₀, hT₀, h⟩ :=
+    exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact hv isCompact_univ
+  exact ⟨T₀, hT₀, fun γ hγ ↦ h γ hγ (mem_univ _)⟩
 
 /-- **Small multiples of a vector field have only constant `1`-periodic solutions.** For a `C¹`
 vector field `v` on a compact boundaryless manifold modelled on a finite-dimensional space, there
@@ -151,16 +229,21 @@ theorem exists_pos_forall_mem_periodicSolutions_smul_eq_const
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
       ∀ γ ∈ periodicSolutions (fun _ ↦ ε • v) 1, γ = fun _ ↦ γ 0 := by
-  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_isMIntegralCurve_eq_const_of_periodic hv
-  refine ⟨T₀, hT₀, fun ε hε hεT₀ γ hγ ↦ ?_⟩
-  obtain ⟨hγv, hγper⟩ := mem_periodicSolutions_const_iff.1 hγ
-  -- `t ↦ γ (t / ε)` is an `ε`-periodic integral curve of `v`.
-  have hδ : IsMIntegralCurve (γ ∘ (· * ε⁻¹)) v := by
-    simpa [smul_smul, inv_mul_cancel₀ hε.ne'] using hγv.comp_mul ε⁻¹
-  have hper : Periodic (γ ∘ (· * ε⁻¹)) ε := fun t ↦ by
-    simp [add_mul, mul_inv_cancel₀ hε.ne', hγper _]
-  have hconst := h _ hδ ε hε hεT₀ hper
-  funext t
-  simpa [hε.ne'] using congrFun hconst (t * ε)
+  obtain ⟨ε₀, hε₀, h⟩ :=
+    exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact hv isCompact_univ
+  exact ⟨ε₀, hε₀, fun ε hε hεε₀ γ hγ ↦ h ε hε hεε₀ γ hγ (mem_univ _)⟩
+
+/-- **Short-time fixed points of the flow are rest points.** For a `C¹` vector field `v` on a
+compact boundaryless manifold modelled on a finite-dimensional space, there is `T₀ > 0` such that
+for every time `t` with `0 < |t| ≤ T₀` the time-`t` map of the flow fixes exactly the zeros of
+`v`. -/
+theorem exists_pos_forall_flowOf_eq_self_iff
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
+    ∃ T₀ > (0 : ℝ), ∀ t, t ≠ 0 → |t| ≤ T₀ → ∀ x, flowOf v t x = x ↔ v x = 0 := by
+  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_flowOf_eq_self_iff_of_isCompact hv isCompact_univ
+  -- On a compact manifold the field is complete, so the flow is defined at every time.
+  exact ⟨T₀, hT₀, fun t ht htT₀ x ↦ by
+    rw [← h t ht htT₀ x (mem_univ x),
+      and_iff_right ((isCompleteVectorField_of_compactSpace hv).mem_flowDomain t x)]⟩
 
 end TauCeti

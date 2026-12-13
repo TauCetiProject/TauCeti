@@ -35,6 +35,8 @@ a functor, with the normalization quotient a natural chain map onto the normaliz
 
 * `TauCeti.isZero_normalizedCubicalChainComplex_obj_of_isEmpty`: the normalized cubical chains of
   an empty space vanish.
+* `TauCeti.isZero_normalizedCubicalChainComplex_homology_of_isEmpty`: and so does its normalized
+  cubical homology.
 * `TauCeti.NormalizedCubicalChain.exists_boundary_eq_of_isZero_homology`: if the normalized
   cubical homology vanishes in dimension `n + 1`, every `(n + 1)`-cycle is a boundary.
 * `TauCeti.normalizedCubicalChainComplex_homologyπ_eq_iff`: two cycles have the same homology
@@ -171,6 +173,12 @@ theorem isZero_normalizedCubicalChainComplex_obj_of_isEmpty (X : TopCat.{u}) [Is
   have : Subsingleton (NormalizedCubicalChain X R n) :=
     (Submodule.Quotient.mk_surjective _).subsingleton
   exact this.elim _ _
+
+/-- The normalized cubical homology of an empty space vanishes. -/
+theorem isZero_normalizedCubicalChainComplex_homology_of_isEmpty (X : TopCat.{u}) [IsEmpty X]
+    (n : ℕ) : Limits.IsZero (((normalizedCubicalChainComplex R).obj X).homology n) :=
+  (HomologicalComplex.homologyFunctor _ _ n).map_isZero
+    (isZero_normalizedCubicalChainComplex_obj_of_isEmpty X)
 
 /-- If the normalized cubical homology of `X` vanishes in dimension `n + 1`, every normalized
 cubical `(n + 1)`-cycle of `X` is a boundary. -/

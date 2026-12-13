@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Divergence
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.UnboundedEdge
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Data.Fin.Basic
 
 /-!

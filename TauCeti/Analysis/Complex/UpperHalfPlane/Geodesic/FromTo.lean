@@ -214,7 +214,7 @@ theorem exists_isGeodesicFromTo {p q : ℍ ⊕ OnePoint ℝ} (hpq : p ≠ q) :
     exact ⟨g, ⟨0, hg₀⟩, hg⟩
   · obtain ⟨g, hg₀, hg⟩ := exists_geodesicLine_zero_eq_and_smul_infty_eq w ξ
     exact ⟨g * pslS, isGeodesicFromTo_mul_pslS_iff.2 ⟨⟨0, hg₀⟩, hg⟩⟩
-  · exact exists_smul_zero_eq_and_smul_infty_eq fun hξη ↦ hpq (congrArg _ hξη)
+  · exact OnePoint.exists_psl_smul_zero_infty_eq fun hξη ↦ hpq (congrArg _ hξη)
 
 /-- Two elements whose reparametrisations by dilations agree differ by a dilation. -/
 private theorem exists_eq_mul_dilation_of_mul_dilation_eq {g g' : PSL(2, ℝ)} {s s' : ℝ}

@@ -14,6 +14,7 @@ public import TauCeti.Data.Fin.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 public import TauCeti.Topology.CWComplex.Classical.Product
+public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
 /-!
 # The CW structure on complex projective space
@@ -47,6 +48,15 @@ of the real coordinates `TauCeti.complexEuclideanRealCoords`.
   `cellMap` (`TauCeti.ComplexProjectiveSpace.map_cwComplex`); it is finite
   (`TauCeti.ComplexProjectiveSpace.finite_cwComplex`) with one cell in each even dimension
   `m ≤ 2n` and none otherwise (`TauCeti.ComplexProjectiveSpace.nat_card_cell_cwComplex`).
+* `TauCeti.ComplexProjectiveSpace.exists_openCell_cwComplex_eq`,
+  `TauCeti.ComplexProjectiveSpace.exists_openCell_cwComplex_eq_openCell`: the cells of
+  `cwComplex n` are exactly the open cells `openCell n i`, in dimension `2i`.
+* `TauCeti.ComplexProjectiveSpace.skeletonLT_cwComplex_eq_univ`: there are no cells above dimension
+  `2n`.
+* `TauCeti.ComplexProjectiveSpace.mk_mem_skeletonLT_cwComplex_iff`: the `2m`-skeleton is `CPᵐ`,
+  the classes of the unit vectors whose coordinates beyond `m` vanish;
+  `TauCeti.ComplexProjectiveSpace.image_homeomorphProjectivization_skeletonLT_cwComplex` reads it
+  in the projectivization as the lines in the span of the first `m + 1` coordinate vectors.
 * `TauCeti.ComplexProjectiveSpace.finiteCWType`: `CPⁿ` has finite CW type.
 * `TauCeti.finiteCWType_projectivization_complex`: the projectivization `ℙ ℂ V` of a
   finite-dimensional complex space has finite CW type.
@@ -56,7 +66,7 @@ of the real coordinates `TauCeti.complexEuclideanRealCoords`.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Chapter 0, Example 0.6.
 * The construction adapts Tau Ceti's CW structure on real projective space in
-  `TauCeti/Topology/CWComplex/Classical/RealProjective.lean`.
+  `TauCeti/Topology/CWComplex/Classical/RealProjective/Basic.lean`.
 -/
 
 public section
@@ -469,6 +479,87 @@ theorem nat_card_cell_cwComplex (m : ℕ) :
   · have : IsEmpty (Cell n m) := ⟨fun c => h ⟨⟨c.val, by have := c.property; omega⟩, by
       have := c.val.is_lt; have := c.property; omega⟩⟩
     exact Nat.card_of_isEmpty
+
+/-- **Every cell of `CPⁿ` is an open cell `openCell n i`**, in dimension `2i`. -/
+theorem exists_openCell_cwComplex_eq {m : ℕ}
+    (j : letI := cwComplex n; cell (univ : Set (ComplexProjectiveSpace n)) m) :
+    ∃ i : Fin (n + 1), 2 * (i : ℕ) = m ∧
+      (letI := cwComplex n; RelCWComplex.openCell (C := univ) m j) = openCell n i := by
+  let := cwComplex n
+  have hm : Nat.card (cell (univ : Set (ComplexProjectiveSpace n)) m) ≠ 0 :=
+    Nat.card_ne_zero.2 ⟨⟨j⟩, finite_cwComplex.finite_cell m⟩
+  rw [nat_card_cell_cwComplex, ne_eq, ite_eq_right_iff, not_forall] at hm
+  obtain ⟨⟨hev, hle⟩, -⟩ := hm
+  obtain ⟨i, rfl⟩ := hev.two_dvd
+  refine ⟨⟨i, by omega⟩, rfl, ?_⟩
+  rw [RelCWComplex.openCell, map_cwComplex ⟨i, by omega⟩ j, image_cellMap_ball]
+
+/-- **Every open cell `openCell n i` is a cell of `CPⁿ`**, in dimension `2i`. -/
+theorem exists_openCell_cwComplex_eq_openCell (i : Fin (n + 1)) :
+    letI := cwComplex n
+    ∃ j : cell (univ : Set (ComplexProjectiveSpace n)) (2 * i),
+      RelCWComplex.openCell (C := univ) (2 * i) j = openCell n i := by
+  let := cwComplex n
+  have hm : Nat.card (cell (univ : Set (ComplexProjectiveSpace n)) (2 * i)) ≠ 0 := by
+    rw [nat_card_cell_cwComplex]
+    split_ifs with h
+    · exact one_ne_zero
+    · exact absurd ⟨even_two_mul _, by omega⟩ h
+  obtain ⟨j⟩ := (Nat.card_ne_zero.1 hm).1
+  exact ⟨j, by rw [RelCWComplex.openCell, map_cwComplex i j, image_cellMap_ball]⟩
+
+/-- The `2n`-skeleton (`skeletonLT` at `2n + 1`) of `CPⁿ` is all of `CPⁿ`: there are no cells of
+dimension above `2n`. -/
+theorem skeletonLT_cwComplex_eq_univ :
+    letI := cwComplex n
+    (skeletonLT (univ : Set (ComplexProjectiveSpace n)) ((2 * n + 1 : ℕ) : ℕ∞) :
+      Set (ComplexProjectiveSpace n)) = univ :=
+  letI := cwComplex n
+  skeletonLT_eq_complex_of_isEmpty_cell _ (2 * n + 1) fun m hm ↦
+    have := (finite_cwComplex (n := n)).finite_cell m
+    Finite.card_eq_zero_iff.1 <| by
+      rw [nat_card_cell_cwComplex, ite_eq_right_iff]
+      exact fun h ↦ absurd h.2 (by omega)
+
+/-- **The skeleta of `CPⁿ`.** The class of a unit vector `y` lies in `skeletonLT k`, the union of
+the cells of dimension below `k`, exactly when the coordinates `yⱼ` with `k ≤ 2j` vanish. So the
+`2m`-skeleton is `CPᵐ ⊆ CPⁿ`, the classes of the unit vectors whose coordinates beyond `m`
+vanish. -/
+theorem mk_mem_skeletonLT_cwComplex_iff (k : ℕ)
+    (y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
+    letI := cwComplex n
+    mk n y ∈ (skeletonLT (univ : Set (ComplexProjectiveSpace n)) (k : ℕ∞) :
+      Set (ComplexProjectiveSpace n)) ↔
+      ∀ j : Fin (n + 1), k ≤ 2 * (j : ℕ) → (y : EuclideanSpace ℂ (Fin (n + 1))) j = 0 := by
+  let := cwComplex n
+  rw [← CWComplex.iUnion_openCell_eq_skeletonLT]
+  simp only [mem_iUnion]
+  constructor
+  · rintro ⟨m, hm, c, hc⟩ j hj
+    obtain ⟨i, rfl, hci⟩ := exists_openCell_cwComplex_eq c
+    rw [hci, mk_mem_openCell_iff] at hc
+    exact hc.2 j (Fin.lt_def.2 (by norm_cast at hm; omega))
+  · intro hy
+    obtain ⟨i, hi, hyi⟩ := exists_lt_mk_mem_openCell y (k := (k + 1) / 2) fun j hj ↦ hy j (by omega)
+    obtain ⟨c, hc⟩ := exists_openCell_cwComplex_eq_openCell i
+    exact ⟨2 * i, by norm_cast; omega, c, hc ▸ hyi⟩
+
+/-- **The skeleta of `CPⁿ` as linear subspaces.** The homeomorphism
+`CPⁿ ≃ₜ ℙ ℂ (Fin (n + 1) → ℂ)` carries `skeletonLT k`, the union of the cells of dimension
+below `k`, onto the lines in the span of the coordinate vectors `eⱼ` with `2j < k`. -/
+theorem image_homeomorphProjectivization_skeletonLT_cwComplex (k : ℕ) :
+    letI := cwComplex n
+    homeomorphProjectivization n '' (skeletonLT (univ : Set (ComplexProjectiveSpace n)) (k : ℕ∞) :
+      Set (ComplexProjectiveSpace n)) =
+      (Pi.spanSubset ℂ {j : Fin (n + 1) | 2 * (j : ℕ) < k}).projectivization := by
+  let := cwComplex n
+  ext x
+  obtain ⟨p, rfl⟩ := (homeomorphProjectivization n).surjective x
+  obtain ⟨y, rfl⟩ := mk_surjective n p
+  rw [(homeomorphProjectivization n).injective.mem_set_image, mk_mem_skeletonLT_cwComplex_iff,
+    homeomorphProjectivization_mk, SetLike.mem_coe, Submodule.mk_mem_projectivization_iff,
+    Pi.mem_spanSubset_iff]
+  simp only [mem_ofPred_eq, not_lt]
 
 /-- Complex projective space has finite CW type. -/
 instance finiteCWType : FiniteCWType (ComplexProjectiveSpace n) :=

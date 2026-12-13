@@ -45,6 +45,7 @@ Concrete circle and torus examples are respectively in
 * `TauCeti.IsAspherical.prod`, `TauCeti.IsAspherical.pi`,
   `TauCeti.IsEilenbergMacLaneSpaceOne.prod`, `TauCeti.IsEilenbergMacLaneSpaceOne.pi`:
   closure under products.
+* `TauCeti.not_isAspherical_sum`: a disjoint union of two nonempty spaces is not aspherical.
 -/
 
 public section
@@ -125,6 +126,17 @@ theorem pi (h : ∀ i, IsAspherical (Z i) (z i)) :
   exact inferInstance
 
 end IsAspherical
+
+/-- **A disjoint union of two nonempty spaces is not aspherical**, at any base point: it is not
+path connected, since each summand is a nonempty proper clopen subset. -/
+theorem not_isAspherical_sum {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
+    [Nonempty X] [Nonempty Y] (p : X ⊕ Y) : ¬IsAspherical (X ⊕ Y) p := fun h ↦ by
+  have := h.pathConnectedSpace
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨y⟩ := ‹Nonempty Y›
+  rcases isClopen_iff.1 (isClopen_range_inl (X := X) (Y := Y)) with h | h
+  · exact h.subset (Set.mem_range_self x)
+  · obtain ⟨_, ⟨⟩⟩ := h.symm.subset (Set.mem_univ (Sum.inr y))
 
 /-- **Asphericity along a map bijective on higher homotopy groups.** If `f : Y → X` induces
 bijections `π_(n + 2)(Y, y) → π_(n + 2)(X, f y)` for every `n`, then `X` is aspherical exactly when

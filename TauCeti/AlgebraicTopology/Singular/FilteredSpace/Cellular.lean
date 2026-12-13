@@ -118,31 +118,6 @@ private def firstPageXIsoAux (pq : ℤ × ℤ) (n : ℕ) (hn : pq.1 + pq.2 = -n)
       (eq_skeletonLT_of_add_one_eq hXs hq)
       (eq_skeletonLT_of_add_one_eq hXs (by lia : pq.2 + 1 + 1 = (n + 1 : ℕ)))))
 
-/-- The identifications of the first page with relative homology for two presentations of the
-same indices differ by the transport along the equality of the pairs. -/
-private lemma filteredSpaceSpectralSequenceFirstPageXIso_inv_congr {Y : TopCat.{w}} {X : ℤ → Set Y}
-    (hX : Monotone X) (pq : ℤ × ℤ) (a b a' b' : ℤ) (ha : a = pq.2) (hb : b = pq.2 + 1)
-    (ha' : a' = pq.2) (hb' : b' = pq.2 + 1) (m m' : ℤ) (hm : m = pq.1 + pq.2)
-    (hm' : m' = pq.1 + pq.2) (n : ℕ) (hn : m = -n) (hn' : m' = -n) :
-    (filteredSpaceSpectralSequenceFirstPageXIso R hX pq a b ha hb m hm n hn).inv =
-      eqToHom (by subst ha hb ha' hb'; rfl) ≫
-        (filteredSpaceSpectralSequenceFirstPageXIso R hX pq a' b' ha' hb' m' hm' n hn').inv := by
-  subst ha hb ha' hb' hm hm'
-  rw [eqToHom_refl, Category.id_comp]
-
-/-- The connecting maps of two triples of subsets agree, up to transport, when the subsets do. -/
-@[reassoc]
-private lemma singularHomologyδ_ofInclusions_congr {Y : TopCat.{w}} {s t x s' t' x' : Set Y}
-    (hst : s ⊆ t) (htx : t ⊆ x) (hst' : s' ⊆ t') (htx' : t' ⊆ x') (hs : s = s') (ht : t = t')
-    (hx : x = x') (n : ℕ) {Z : A}
-    (h : (TopTriple.innerPair.obj (TopTriple.ofInclusions hst htx)).singularHomology R n = Z)
-    (h' : (TopTriple.innerPair.obj (TopTriple.ofInclusions hst' htx')).singularHomology R n = Z) :
-    (TopTriple.ofInclusions hst htx).singularHomologyδ R (n + 1) n ≫ eqToHom h =
-      eqToHom (by subst hs ht hx; rfl) ≫
-        (TopTriple.ofInclusions hst' htx').singularHomologyδ R (n + 1) n ≫ eqToHom h' := by
-  subst hs ht hx h
-  rw [eqToHom_refl, eqToHom_refl, Category.id_comp]
-
 include hXs in
 /-- The first differential along the line is the cellular differential. -/
 private theorem page_two_d_eq_aux (pq pq' : ℤ × ℤ) (n : ℕ) (hn : pq.1 + pq.2 = -(n + 1 : ℕ))
@@ -163,7 +138,7 @@ private theorem page_two_d_eq_aux (pq pq' : ℤ × ℤ) (n : ℕ) (hn : pq.1 + p
   rw [filteredSpaceSpectralSequenceFirstPageXIso_inv_congr R _ (p + 2, q - 1) (q - 1) q (q - 1)
     (q - 1 + 1) rfl (by lia) rfl rfl (p + q + 1) (p + 2 + (q - 1)) (by lia) rfl n (by lia) hn']
   congr 1
-  exact singularHomologyδ_ofInclusions_congr_assoc R _ _
+  exact TopTriple.singularHomologyδ_ofInclusions_congr_assoc R _ _
       (skeletonLT_subset_skeletonLT_succ (Set.univ : Set B) n)
       (skeletonLT_subset_skeletonLT_succ (Set.univ : Set B) (n + 1))
       (eq_skeletonLT_of_add_one_eq hXs hq')

@@ -133,7 +133,7 @@ theorem coordinateMap_surjective : Function.Surjective (coordinateMap A).hom := 
 /-- The kernel of the specialized carrier coordinate morphism is the transported defining ideal. -/
 @[simp]
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap A).hom.toAlgHom =
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap A).hom.toAlgHom) =
       (baseChangeDefiningIdeal A).toIdeal := by
   unfold coordinateMap
   exact CommHopfAlgCat.mkQuotient_ker
@@ -328,7 +328,7 @@ theorem baseChangeCoordinateIso_hom_comp_rootSubgroupBaseChangeMap (k : Fin 6 �
     (baseChangeCoordinateIso A).hom ≫
           CommHopfAlgCat.baseChangeMap (rootSubgroupIntegralCoordinateMap k) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
       rootSubgroupToBaseChangeCoordinateMap A k := by
   rw [baseChangeCoordinateIso, rootSubgroupIntegralCoordinateMap,
     rootSubgroupToBaseChangeCoordinateMap]
@@ -413,9 +413,8 @@ theorem baseChangeCoordinateIso_hom_comp_weightTorusBaseChangeMap :
     (baseChangeCoordinateIso A).hom ≫
           CommHopfAlgCat.baseChangeMap weightTorusIntegralCoordinateMap ≫
         (_root_.CommHopfAlgCat.ofHom
-          (BialgHomClass.toBialgHom
-            (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-              (G := SplitTorus.characterGroup (Fin 6))))) =
+          (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
+            (G := SplitTorus.characterGroup (Fin 6))).toBialgHom) =
       weightTorusToBaseChangeCoordinateMap A := by
   rw [baseChangeCoordinateIso, weightTorusIntegralCoordinateMap,
     weightTorusToBaseChangeCoordinateMap]

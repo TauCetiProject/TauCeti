@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.LinearAlgebra.BilinearForm.Contact.NormalForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Contact forms
@@ -42,8 +43,9 @@ no global regularity. For a smooth one-form it agrees with the canonical contact
 function that are both differentiable at `x`, rescaling by the function preserves the pointwise
 condition whenever its value at `x` is nonzero (`TauCeti.isContactFormAt_fun_smul_iff`). The
 condition at `x` only depends on the value of the form at `x` and on its exterior derivative at `x`
-restricted to the hyperplane (`TauCeti.isContactFormAt_congr`). At an interior point the
-condition can be checked in the preferred chart
+restricted to the hyperplane (`TauCeti.isContactFormAt_congr`), and it is unchanged when both are
+multiplied by a common nonzero factor (`TauCeti.isContactFormAt_congr_smul`). At an interior point
+the condition can be checked in the preferred chart
 (`TauCeti.isContactFormAt_inChartAt_iff`), which reduces local questions about contact forms on
 manifolds, such as the existence of Darboux charts, to open subsets of the model space.
 On a normed space it is the linear condition `Module.Dual.IsContact` for the covector `α(x)` and the
@@ -66,7 +68,8 @@ bilinear form of `dα(x)` (`TauCeti.isContactFormAt_modelSpace_iff_isContact`).
   form and its exterior derivative are standard in suitable linear coordinates.
 * `TauCeti.IsContactFormAt`: the pointwise contact condition for a rough one-form, with
   `TauCeti.isContactFormAt_neg_iff`, `TauCeti.isContactFormAt_fun_smul_iff`,
-  `TauCeti.isContactFormAt_congr`, `TauCeti.SmoothForm.isContactFormAt_iff_isContact` and
+  `TauCeti.isContactFormAt_congr`, `TauCeti.isContactFormAt_congr_smul`,
+  `TauCeti.SmoothForm.isContactFormAt_iff_isContact` and
   `TauCeti.SmoothForm.isContactForm_iff_forall_isContactFormAt`.
 * `TauCeti.isContactFormAt_inChartAt_iff`: at an interior point, the pointwise contact condition
   holds exactly when it holds for the coordinate expression in the preferred chart.
@@ -111,6 +114,13 @@ theorem kerDistribution_eq_ker (α : SmoothForm I M ℝ 1) (x : M) :
   ext
   rw [mem_kerDistribution, RoughForm.mem_ker]
 
+/-- The kernel of a smooth one-form at `x` is the whole tangent space exactly when the form
+vanishes at `x`. -/
+@[simp]
+theorem kerDistribution_eq_top_iff {α : SmoothForm I M ℝ 1} {x : M} :
+    α.kerDistribution x = ⊤ ↔ α.val x = 0 := by
+  rw [kerDistribution_eq_ker, RoughForm.ker_eq_top_iff]
+
 /-- At each point, `kerDistribution α` is the kernel of the covector `α_x`. -/
 theorem kerDistribution_def (α : SmoothForm I M ℝ 1) (x : M) :
     α.kerDistribution x = LinearMap.ker (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) := by
@@ -149,6 +159,23 @@ theorem isContactForm_iff {α : SmoothForm I M ℝ 1} :
   simp only [degreeOneEquiv_coe_apply, ← mextDeriv_eq_bilinFormAt, ne_eq, LinearMap.ext_iff,
     LinearMap.zero_apply, not_forall]
 
+/-- On a one-dimensional manifold every nowhere vanishing one-form is a contact form: its kernel
+is zero at each point, so the nondegeneracy condition on the kernel holds vacuously. -/
+theorem isContactForm_of_finrank_eq_one (hdim : finrank ℝ E = 1) {α : SmoothForm I M ℝ 1}
+    (hα : ∀ x, α.val x ≠ 0) : α.IsContactForm := by
+  refine isContactForm_iff.2 fun x ↦ ?_
+  have : FiniteDimensional ℝ (TangentSpace I x) := .of_finrank_eq_succ hdim
+  have ha : (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) ≠ 0 :=
+    mt degreeOneEquiv_coe_eq_zero_iff.1 (hα x)
+  have hinj : Function.Injective (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      ((finrank_tangentSpace x).trans (hdim.trans (finrank_self ℝ).symm))).2
+      (surjective_of_ne_zero_of_finrank_eq_one (finrank_self ℝ) ha)
+  refine ⟨?_, fun v hv _ ↦ hinj ?_⟩
+  · obtain ⟨v, hv⟩ := not_forall.1 (mt LinearMap.ext ha)
+    exact ⟨v, by rwa [← degreeOneEquiv_coe_apply]⟩
+  · rw [map_zero, degreeOneEquiv_coe_apply, hv]
+
 /-- A contact form does not vanish. -/
 theorem IsContactForm.exists_ne_zero {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm) (x : M) :
     ∃ v : TangentSpace I x, α.val x ![v] ≠ 0 :=
@@ -172,7 +199,7 @@ theorem kerDistribution_of_eq_smul {α β : SmoothForm I M ℝ 1} {f : M → ℝ
     (hf₀ : ∀ x, f x ≠ 0) (hβ : ∀ x, β.val x = f x • α.val x) :
     β.kerDistribution = α.kerDistribution := by
   ext x v
-  rw [mem_kerDistribution, mem_kerDistribution, hβ, ContinuousAlternatingMap.smul_apply,
+  rw [mem_kerDistribution, mem_kerDistribution, hβ, _root_.smul_apply,
     smul_eq_mul, mul_eq_zero, or_iff_right (hf₀ x)]
 
 /-- Conversely, if the kernel of `α` at `x` lies in that of `β`, then `β` is proportional to `α`
@@ -190,7 +217,7 @@ theorem apply_eq_smul_of_kerDistribution_le {α β : SmoothForm I M ℝ 1} {x : 
       degreeOneEquiv_coe_apply, hv, smul_eq_mul, mul_one, sub_self]
   rw [kerDistribution_def, LinearMap.mem_ker, map_sub, map_smul, degreeOneEquiv_coe_apply,
     degreeOneEquiv_coe_apply, smul_eq_mul, sub_eq_zero] at hmem
-  rw [ContinuousAlternatingMap.smul_apply, hmem, smul_eq_mul, mul_comm]
+  rw [_root_.smul_apply, hmem, smul_eq_mul, mul_comm]
 
 /-- **Rescaling of contact forms.** If `β = f α` for a nowhere vanishing `C¹` function `f`, then
 `β` is a contact form exactly when `α` is. -/
@@ -202,7 +229,7 @@ theorem isContactForm_iff_of_eq_smul {α β : SmoothForm I M ℝ 1} {f : M → �
   have ha : ∀ v, a v = α.val x ![v] := degreeOneEquiv_coe_apply α x
   have hb : (degreeOneEquiv β x : TangentSpace I x →ₗ[ℝ] ℝ) = f x • a := by
     ext v
-    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, _root_.smul_apply,
       ha]
   -- On `ker α`, the Leibniz rule `d(f α) = df ∧ α + f dα` reduces `dβ` to `f dα`.
   have hdβ : ∀ v w, a v = 0 → a w = 0 →
@@ -266,7 +293,7 @@ theorem IsContactForm.exists_linearEquiv_eq_stdContact [FiniteDimensional ℝ E]
         ∀ v w, mextDeriv α.val x ![v, w] = stdContactBilinForm ℝ n (e v) (e w) := by
   obtain ⟨n, e, ha, hB⟩ := (hα x).exists_linearEquiv_eq_stdContact (isAlt_bilinFormAt _ x)
   refine ⟨n, e, fun v ↦ ?_, fun v w ↦ ?_⟩
-  · rw [← degreeOneEquiv_coe_apply, ← ha, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  · rw [← degreeOneEquiv_coe_apply, ← ha, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   · simpa [bilinFormAt_apply, SmoothBundleForm.eval₂_apply, mextDerivₗ_apply] using
       (LinearMap.congr_fun₂ hB v w).symm
 
@@ -330,6 +357,35 @@ theorem isContactFormAt_inChartAt_iff [IsManifold I 1 M] {α : RoughForm I M ℝ
       fun w hw ↦ (congrArg (fun A ↦ A ![v, w]) hd).symm.trans (hvw w ?_)
     exact RoughForm.mem_ker.2 ((hev w).trans (RoughForm.mem_ker.1 hw))
 
+/-- **The contact condition at a point is congruent up to a nonzero factor.** If `β x = c α x` for
+a nonzero real number `c`, and the exterior derivatives satisfy `dβ x = c dα x` on the common
+hyperplane `ker α_x`, then `β` and `α` are contact at `x` together. Their exterior derivatives may
+differ off `ker α_x`. -/
+theorem isContactFormAt_congr_smul {α β : RoughForm I M ℝ 1} {x : M} {c : ℝ} (hc : c ≠ 0)
+    (hval : β x = c • α x)
+    (hd : ∀ v ∈ α.ker x, ∀ w ∈ α.ker x, mextDeriv β x ![v, w] = c * mextDeriv α x ![v, w]) :
+    IsContactFormAt β x ↔ IsContactFormAt α x := by
+  have hker {v : TangentSpace I x} : v ∈ β.ker x ↔ v ∈ α.ker x := by
+    rw [RoughForm.mem_ker, RoughForm.mem_ker, hval, _root_.smul_apply,
+      smul_eq_mul, mul_eq_zero, or_iff_right hc]
+  refine ⟨fun h ↦ ⟨fun h0 ↦ h.ne_zero (by rw [hval, h0, smul_zero]), fun v hv hvw ↦
+      h.nondegenerate v (hker.2 hv) fun w hw ↦ ?_⟩,
+    fun h ↦ ⟨fun h0 ↦ h.ne_zero ((smul_eq_zero.1 (hval ▸ h0)).resolve_left hc), fun v hv hvw ↦
+      h.nondegenerate v (hker.1 hv) fun w hw ↦ ?_⟩⟩
+  · rw [hd v hv w (hker.1 hw), hvw w (hker.1 hw), mul_zero]
+  · have h := hvw w (hker.2 hw)
+    rw [hd v (hker.1 hv) w hw] at h
+    exact (mul_eq_zero.1 h).resolve_left hc
+
+/-- **The contact condition at a point is congruent.** Two one-forms with the same value at `x`
+whose exterior derivatives at `x` agree on the common hyperplane `ker α_x` are contact at `x`
+together. Their exterior derivatives may differ off `ker α_x`. -/
+theorem isContactFormAt_congr {α β : RoughForm I M ℝ 1} {x : M} (hval : β x = α x)
+    (hd : ∀ v ∈ α.ker x, ∀ w ∈ α.ker x, mextDeriv β x ![v, w] = mextDeriv α x ![v, w]) :
+    IsContactFormAt β x ↔ IsContactFormAt α x :=
+  isContactFormAt_congr_smul one_ne_zero (by rw [hval, one_smul]) fun v hv w hw ↦ by
+    rw [hd v hv w hw, one_mul]
+
 section Rescaling
 
 variable [IsManifold I 1 M] {α : RoughForm I M ℝ 1} {f : M → ℝ} {x : M}
@@ -340,45 +396,13 @@ differentiable at `x` with `f x ≠ 0`, the one-form `f α` is a contact form at
 theorem isContactFormAt_fun_smul_iff (hf : MDifferentiableAt I 𝓘(ℝ, ℝ) f x)
     (hα : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)) x) (hfx : f x ≠ 0) :
-    IsContactFormAt (fun y ↦ f y • α y) x ↔ IsContactFormAt α x := by
-  have hd : ∀ v ∈ α.ker x, ∀ w ∈ α.ker x,
-      mextDeriv (fun y ↦ f y • α y) x ![v, w] = f x * mextDeriv α x ![v, w] := by
-    intro v hv w hw
+    IsContactFormAt (fun y ↦ f y • α y) x ↔ IsContactFormAt α x :=
+  isContactFormAt_congr_smul hfx rfl fun v hv w hw ↦ by
     rw [RoughForm.mem_ker] at hv hw
     rw [mextDeriv_fun_smul_apply hf hα, hv, hw]
     ring
-  constructor
-  · intro h
-    refine ⟨(smul_ne_zero_iff.mp h.ne_zero).2, fun v hv hvw ↦ ?_⟩
-    refine h.nondegenerate v (by rwa [RoughForm.ker_fun_smul hfx]) fun w hw ↦ ?_
-    rw [RoughForm.ker_fun_smul hfx] at hw
-    rw [hd v hv w hw, hvw w hw, mul_zero]
-  · intro h
-    refine ⟨smul_ne_zero hfx h.ne_zero, fun v hv hvw ↦ ?_⟩
-    rw [RoughForm.ker_fun_smul hfx] at hv hvw
-    refine h.nondegenerate v hv fun w hw ↦ ?_
-    have := hvw w hw
-    rw [hd v hv w hw] at this
-    exact (mul_eq_zero.mp this).resolve_left hfx
 
 end Rescaling
-
-/-- **The contact condition at a point is congruent.** Two one-forms with the same value at `x`
-whose exterior derivatives at `x` agree on the common hyperplane `ker α_x` are contact at `x`
-together. Their exterior derivatives may differ off `ker α_x`. -/
-theorem isContactFormAt_congr {α β : RoughForm I M ℝ 1} {x : M} (hval : β x = α x)
-    (hd : ∀ v ∈ α.ker x, ∀ w ∈ α.ker x, mextDeriv β x ![v, w] = mextDeriv α x ![v, w]) :
-    IsContactFormAt β x ↔ IsContactFormAt α x := by
-  have hker {v : TangentSpace I x} : v ∈ β.ker x ↔ v ∈ α.ker x := by
-    rw [RoughForm.mem_ker, RoughForm.mem_ker, hval]
-  refine ⟨fun h ↦ ⟨fun h0 ↦ h.ne_zero (hval.trans h0), fun v hv hvw ↦
-      h.nondegenerate v (hker.2 hv) fun w hw ↦ ?_⟩,
-    fun h ↦ ⟨fun h0 ↦ h.ne_zero (hval.symm.trans h0), fun v hv hvw ↦
-      h.nondegenerate v (hker.1 hv) fun w hw ↦ ?_⟩⟩
-  · rw [hd v hv w (hker.1 hw)]
-    exact hvw w (hker.1 hw)
-  · rw [← hd v (hker.1 hv) w hw]
-    exact hvw w (hker.2 hw)
 
 /-- For a smooth one-form, the pointwise contact condition at `x` is the linear contact condition
 `Module.Dual.IsContact` for the covector `α_x` and the bilinear form of `dα_x`. -/
@@ -401,7 +425,7 @@ theorem SmoothForm.isContactFormAt_iff_isContact [IsManifold I 2 M] {α : Smooth
         ext i
         fin_cases i
         rfl
-      simpa only [hv, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] using hn (v 0)
+      simpa only [hv, FunLike.coe_zero, Pi.zero_apply] using hn (v 0)
     · simpa only [RoughForm.mem_ker] using h.nondegenerate
   · rintro ⟨⟨v, hv⟩, h⟩
     refine ⟨fun hz ↦ hv (by rw [hz]; rfl), ?_⟩

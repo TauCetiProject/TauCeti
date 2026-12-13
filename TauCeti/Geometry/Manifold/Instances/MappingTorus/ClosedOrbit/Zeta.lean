@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.MappingTorus
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.Basic
-import TauCeti.Dynamics.PeriodicPts.PeriodicPair
+import TauCeti.RingTheory.NovikovSeries.OrbitZeta.FixedPoint
 
 /-!
 # The orbit zeta function of a mapping torus as a sum over fixed points
@@ -48,8 +48,9 @@ is `k [γ_(x i)]`
 (`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_const_mul`,
 `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_apply_iterate`), its sign is that of
 `x i` (`TauCeti.det_id_sub_fixedPointDerivative_apply_iterate`), and the `d i` points of the orbit
-together contribute `d i / (d i * k) = 1 / k`
-(`TauCeti.NovikovSeries.hasSum_orbitLog_sigma_fin`). Exponentiating,
+together contribute `d i / (d i * k) = 1 / k`; this is the fixed-point form of the orbit logarithm
+for any orbit-compatible labelling (`TauCeti.NovikovSeries.hasSum_single_div_orbitLog`).
+Exponentiating,
 
 `orbitZeta = exp (∑_{n, y} sgn det (1 - d(φ^[n])_y) / n · e^[γ_(y, n)])`
 
@@ -81,6 +82,8 @@ evaluation at `t` both commute with the exponential (`TauCeti.NovikovSeries.mapR
   is the exponential of that sum.
 * `TauCeti.SmoothMappingTorus.mapRingHom_intTimePeriodHom_orbitZeta`: its specialization along the
   time period is `exp (∑_{n ≥ 1} (∑_{φ^[n] y = y} sgn det (1 - d(φ^[n])_y)) tⁿ / n)`.
+* `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_singularHomologyMap_of_forall_proj_eq`: a map
+  of mapping tori over the circle transports orbit zeta functions.
 
 ## References
 
@@ -129,28 +132,21 @@ theorem hasSum_single_sign_det_div_orbitLog :
           fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))) := by
   have hx : Injective x :=
     injective_of_existsUnique_iterate (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep
-  have key := hasSum_orbitLog_sigma_fin (K := K)
+  refine hasSum_single_div_orbitLog K hmin hd hrep
     (fun i ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
-    (tendsto_timePeriodHom_closedOrbitHomologyClass hfin hx hxd hd)
-    (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-      fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))
-    (fun i ↦ (hd i).ne')
-  rw [← (periodicPairEquiv hmin hd hrep).hasSum_iff]
-  convert key using 2 with q
-  obtain ⟨⟨i, k⟩, j⟩ := q
-  -- The pair `(n, y)` is `(d i * (k + 1), φ^[j] (x i))`. The closed orbit through `y` of period
-  -- `n` has class `(k + 1) • [γ_(x i)]` and the sign of `x i`.
-  have hq := coe_periodicPairEquiv_apply hmin hd hrep ⟨(i, k), j⟩
-  have hn := congrArg Prod.fst hq
-  have hy := congrArg Prod.snd hq
-  dsimp only [Function.comp_apply]
-  congr 1
-  · simp only [hn, hy, Nat.mul_comm (d i)]
-    rw [closedOrbitHomologyClass_apply_iterate ((hxd i).const_mul (k + 1)) j,
-      closedOrbitHomologyClass_const_mul]
-  · rw [det_id_sub_fixedPointDerivative_congr _ (((hxd i).mul_const (k + 1)).apply_iterate j).eq
-      (congrArg _ hn) hy, det_id_sub_fixedPointDerivative_apply_iterate
-      ((hxd i).mul_const (k + 1)) (fun _ ↦ φ.contMDiff.mdifferentiable (by simp) _) j, hn]
+    (tendsto_timePeriodHom_closedOrbitHomologyClass hfin hx hxd hd) _ _ _ (fun i k j h ↦ ?_)
+    fun i k j h ↦ ?_
+  · -- The closed orbit through `φ^[j] (x i)` of period `d i * (k + 1)` has class
+    -- `(k + 1) • [γ_(x i)]`.
+    have key (n : ℕ) (hn : n = (k + 1) * d i) (h' : IsPeriodicPt φ n ((⇑φ)^[j] (x i))) :
+        closedOrbitHomologyClass h' = (k + 1) • closedOrbitHomologyClass (hxd i) := by
+      subst hn
+      rw [closedOrbitHomologyClass_apply_iterate ((hxd i).const_mul (k + 1)) j,
+        closedOrbitHomologyClass_const_mul]
+    exact key _ (Nat.mul_comm _ _) h.2
+  · -- Its sign is that of `x i`.
+    rw [det_id_sub_fixedPointDerivative_apply_iterate ((hxd i).mul_const (k + 1))
+      (fun _ ↦ φ.contMDiff.mdifferentiable (by simp) _) j]
 
 include hfin hxd hd hmin hrep in
 /-- **The orbit zeta function as a sum over fixed points.** Under the hypotheses of
@@ -187,24 +183,20 @@ private theorem finsum_coeff_single_natCast (n : ℕ) :
     exact finsum_eq_zero_of_forall_eq_zero fun q ↦
       coeff_single_of_ne (by exact_mod_cast q.property.1.ne) _
   -- The fixed points `y` of `φ^[n]` are the pairs `(n, y)` contributing to the coefficient of `n`.
-  let e : {y : M // (⇑φ)^[n] y = y} → {q : ℕ × M // 0 < q.1 ∧ IsPeriodicPt φ q.1 q.2} :=
-    fun y ↦ ⟨(n, y), hn, y.property⟩
-  have he : Injective e := fun y y' h ↦ Subtype.ext (congrArg (fun q ↦ q.val.2) h)
-  have hsupp : (Function.support fun q : {q : ℕ × M // 0 < q.1 ∧ IsPeriodicPt φ q.1 q.2} ↦
+  refine (finsum_congr fun q ↦ ?_).trans
+    ((Function.finsum_ite_fst_eq_finsum_fixedPoints_iterate hn (fun q ↦
       (single (q.val.1 : ℤ) (algebraMap ℚ K
         ((SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative I (⇑φ)^[q.val.1] ⟨q.val.2, q.property.2.eq⟩)) : ℤ) / q.val.1)) :
-        NovikovSeries K ℤ (Int.castAddHom ℝ)).coeff n) ⊆ Set.range e := by
-    intro q hq
-    by_cases hqn : (q.val.1 : ℤ) = n
-    · exact ⟨⟨q.val.2, (Nat.cast_injective hqn) ▸ q.property.2⟩,
-        Subtype.ext (Prod.ext (Nat.cast_injective hqn).symm rfl)⟩
-    · exact absurd (coeff_single_of_ne (Ne.symm hqn) _) hq
+        NovikovSeries K ℤ (Int.castAddHom ℝ)).coeff n)).trans ?_)
+  · -- The coefficient of `n` vanishes off the pairs of period `n`.
+    split_ifs with hqn
+    · rfl
+    · exact coeff_single_of_ne (by exact_mod_cast Ne.symm hqn) _
   have : Finite {y : M // (⇑φ)^[n] y = y} := (hfin n hn).to_subtype
   have := Fintype.ofFinite {y : M // (⇑φ)^[n] y = y}
-  rw [← Set.indicator_eq_self.2 hsupp, ← finsum_mem_def, finsum_mem_range he,
-    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  simp only [e, coeff_single_same, Int.cast_sum, Finset.smul_sum]
+  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
+  simp only [coeff_single_same, Int.cast_sum, Finset.smul_sum]
   exact Finset.sum_congr rfl fun y _ ↦ by
     rw [div_eq_inv_mul, _root_.map_mul, map_intCast, Algebra.smul_def]
 
@@ -243,5 +235,33 @@ theorem mapRingHom_intTimePeriodHom_orbitZeta :
   · lift h to ℕ using hnn with n
     rw [finsum_coeff_single_natCast hfin, show (n : ℤ) = n • (1 : ℤ) by simp,
       coeff_ofPowerSeries_nsmul, PowerSeries.coeff_mk]
+
+section Map
+
+variable {E' H' N : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [IsManifold J ∞ N] [T2Space N] [LocallyCompactSpace N] {ψ : N ≃ₘ⟮J, J⟯ N}
+
+include hfin hd hrep in
+/-- **Maps over the circle transport orbit zeta functions.** Let `F : Y_φ → Y_ψ` be a continuous
+map of mapping tori lying over the circle, and let the points `x i`, one on each periodic orbit
+of `φ`, have positive periods `d i`, the positive iterates of `φ` having finitely many fixed
+points. The pushforward along `F` of the orbit zeta function of the closed orbits of `φ`, with
+any signs `ε`, is the orbit zeta function of the transported classes `F_* [γ_(x i)] ∈ H₁(Y_ψ; ℤ)`
+in the Novikov completion along the time period of `ψ`. -/
+theorem mapRingHom_orbitZeta_singularHomologyMap_of_forall_proj_eq
+    (F : C(SmoothMappingTorus φ, SmoothMappingTorus ψ)) (hF : ∀ z, proj ψ (F z) = proj φ z)
+    (ε : ι → ℕ → ℤ) :
+    mapRingHom (RingHom.id K) (ContinuousMap.singularHomologyMap ℤ 1 F).toAddMonoidHom
+        (exists_period_rescale_singularHomologyMap_of_forall_proj_eq F hF)
+        (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i)) ε) =
+      orbitZeta K (timePeriodHom ψ) (fun i ↦ ContinuousMap.singularHomologyMap ℤ 1 F
+        (closedOrbitHomologyClass (hxd i))) ε :=
+  mapRingHom_orbitZeta _ _ _ (fun i ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
+    (tendsto_timePeriodHom_closedOrbitHomologyClass hfin
+      (injective_of_existsUnique_iterate (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd)
+    ε
+
+end Map
 
 end TauCeti.SmoothMappingTorus

@@ -344,7 +344,7 @@ theorem span_range_charTwistOrbitVector
     conv_rhs => rw [← hg, (mem_invariants_charTwist_ofMulAction_iff χ).1 v.property]
     exact mul_comm _ _
   · rw [coeff_linearCombination_charTwistOrbitVector_of_notMem _ hy]
-    rw [mk_mem_charTrivialOrbits_iff, IsConcreteLE.not_le_iff_exists] at hy
+    rw [mk_mem_charTrivialOrbits_iff, not_le_iff_exists_mem_notMem] at hy
     obtain ⟨h, hh, hχh⟩ := hy
     exact (coeff_eq_zero_of_mem_invariants_charTwist χ v.property hh (hχ h hχh)).symm
 

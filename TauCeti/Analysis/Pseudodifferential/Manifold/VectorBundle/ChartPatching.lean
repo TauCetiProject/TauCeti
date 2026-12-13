@@ -58,15 +58,19 @@ then
 coefficient `χ ℓ(t' (P (Ψ u)))` is the sum over `k` of the entries
 `f ↦ χ ℓ(t' (P (f · ρ t⁻¹ b_k)))` applied to `Ψ · ρ b_k*(t u)`. The scalar estimate between two
 charts bounds the reading of each term. The estimate for a partition then follows by writing
-`u = ∑ᵢ Ψᵢ u`.
+`u = ∑ᵢ Ψᵢ u`. It only needs `∑ᵢ Ψᵢ = 1` on a set `K` such that `P` only sees its input on `K`
+near the support of the target cutoff; a properly supported `P` has a compact such `K`, so the
+estimate also holds near a compact set of a noncompact manifold.
 
 ## Main results
 
 * `TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_smul_le`: the estimate between
   two charts.
-* `TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum`: one frame coefficient
-  of `P u`, read in one chart, is bounded in `‖Lt ·‖` by the `‖Ls ·‖` norms of the readings of `u`
-  for a partition.
+* `TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum_of_eqOn`: one frame
+  coefficient of `P u`, read in one chart, is bounded in `‖Lt ·‖` by the `‖Ls ·‖` norms of the
+  readings of `u` for cutoffs adding up to `1` on a set `K` on which `P` sees its input.
+* `TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum`: the same for a
+  partition of `M`.
 * `TauCeti.exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum`: the same for
   finitely many readings of `P u`.
 
@@ -156,6 +160,74 @@ theorem exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_smul_le
   refine (hC k _).trans (mul_le_mul_of_nonneg_right ((le_abs_self _).trans ?_) (norm_nonneg _))
   exact Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ k)
 
+/-- **Patching in one chart for operators between bundles, near a compact set.** Let `P`, `Ls`
+and `Lt` be as in `TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_smul_le`, `φ` a
+cutoff in a chart `e`, and `K ⊆ M` a set such that `P u` and `P v` agree on `e⁻¹(supp φ)` whenever
+the sections `u` and `v` agree on `K`. Let `ψᵢ` be finitely many cutoffs in charts `e'ᵢ` whose
+readings `Ψᵢ = ψᵢ ∘ e'ᵢ` on `M`, extended by `0`, add up to `1` on `K`, with trivializations `tᵢ` of
+`E` and smooth functions `ρᵢ` supported in their base sets and equal to `1` on `e'ᵢ⁻¹(supp ψᵢ)`.
+Let `(b_k)` be a basis of `V`. For a trivialization `t'` of `F` with a cutoff `χ` and a functional
+`ℓ` on `W`, there is a constant `C` such that every smooth section `u` of `E` satisfies
+
+`‖Lt (φ · (χ ℓ(t' (P u)) ∘ e⁻¹))‖ ≤ C ∑ᵢ ∑ₖ ‖Ls (ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ e'ᵢ⁻¹))‖`.
+
+For `K = M` the agreement hypothesis is automatic
+(`TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum`). For a properly supported
+`P`, a compact such `K` exists (`TauCeti.IsSectionProperlySupported.exists_isCompact_forall_eqOn`),
+so `M` need not be compact. -/
+theorem exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum_of_eqOn
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {Ls : Gs} (hLs : Function.Injective Ls)
+    (hcov : ∀ {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)},
+      ContDiffOn ℝ ∞ κ κ.source → ContDiffOn ℝ ∞ κ.symm κ.target →
+      ∀ {θ : CoordinateSpace n → ℝ}, ContDiff ℝ ∞ θ → HasCompactSupport θ →
+        tsupport θ ⊆ κ.source → ∃ C, ∀ u v : 𝓢(CoordinateSpace n, ℂ),
+          (∀ x, v x = θ x • u (κ x)) → ‖Ls v‖ ≤ C * ‖Ls u‖)
+    (Lt : Gt) (hq : ∀ a : Symbol n ℂ ℂ m, ∀ ha : a.HasCompactSpatialSupport, ∃ A,
+      ∀ w, ‖Lt (Symbol.quantizeUniformCLM a ha.isUniform w)‖ ≤ A * ‖Ls w‖)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {K : Set M}
+    (hPK : ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      (∀ x ∈ K, u x = v x) → ∀ x ∈ e.symm '' tsupport φ, P u x = P v x)
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+    {κ : Type*} [Fintype κ] {e' : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e' i).target, (e' i).open_target⟩, ℝ))
+    (hψ : ∀ x ∈ K, ∑ i, (e' i).cutoffPullback (he' i) (ψ i) 1 x = 1)
+    (t : κ → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+    (ρ : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e' i).symm y) = 1) (b : Module.Basis ι ℂ V) :
+    ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      ‖Lt (e.cutoffPushforwardSchwartz he φ (t'.cutoffFrameCoeff χ hχ ℓ (P u)))‖ ≤
+        C * ∑ i, ∑ k, ‖Ls ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i)
+          ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖ := by
+  choose C hC using fun i ↦
+    exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_smul_le hP hLs hcov Lt hq he (he' i) φ
+      t' χ hχ ℓ (ψ i) (t i) (ρ i) (hρ i) (hρψ i) b
+  refine ⟨∑ i, |C i|, fun u ↦ ?_⟩
+  -- Since `u = ∑ᵢ Ψᵢ u` on `K`, the reading of `P u` is the sum of the readings of `P (Ψᵢ u)`,
+  -- and each piece is estimated in the chart `e'ᵢ`.
+  have hu : e.cutoffPushforwardSchwartz he φ (t'.cutoffFrameCoeff χ hχ ℓ (P u)) =
+      ∑ i, e.cutoffPushforwardSchwartz he φ (t'.cutoffFrameCoeff χ hχ ℓ
+        (P (ContMDiffMap.ofReal ((e' i).cutoffPullback (he' i) (ψ i) 1) • u))) := by
+    rw [← map_sum, ← map_sum, ← map_sum]
+    ext y
+    rw [cutoffPushforwardSchwartz_apply, cutoffPushforwardSchwartz_apply]
+    by_cases hy : y ∈ tsupport φ
+    · refine congrArg _ ?_
+      rw [Trivialization.cutoffFrameCoeff_apply, Trivialization.cutoffFrameCoeff_apply,
+        hPK u _ (fun x hx ↦ ?_) _ (mem_image_of_mem _ hy)]
+      simp [ContMDiffSection.smul_apply_of_normedAlgebra, ← Finset.sum_smul,
+        ← Complex.ofReal_sum, hψ x hx]
+    · simp [image_eq_zero_of_notMem_tsupport hy]
+  rw [hu, map_sum, Finset.mul_sum]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ (hC i u).trans ?_)
+  exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (Finset.single_le_sum
+    (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i)))
+    (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
+
 /-- **Patching in one chart for operators between bundles.** Let `P`, `Ls` and `Lt` be as in
 `TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_smul_le`, and let `ψᵢ` be finitely
 many cutoffs in charts `e'ᵢ` whose readings `Ψᵢ = ψᵢ ∘ e'ᵢ` on `M`, extended by `0`, add up to
@@ -190,22 +262,10 @@ theorem exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum
     ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       ‖Lt (e.cutoffPushforwardSchwartz he φ (t'.cutoffFrameCoeff χ hχ ℓ (P u)))‖ ≤
         C * ∑ i, ∑ k, ‖Ls ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i)
-          ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖ := by
-  choose C hC using fun i ↦
-    exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_smul_le hP hLs hcov Lt hq he (he' i) φ
-      t' χ hχ ℓ (ψ i) (t i) (ρ i) (hρ i) (hρψ i) b
-  refine ⟨∑ i, |C i|, fun u ↦ ?_⟩
-  -- `u = ∑ᵢ Ψᵢ u`, and each piece is estimated in the chart `e'ᵢ`.
-  have hu : u = ∑ i, ContMDiffMap.ofReal ((e' i).cutoffPullback (he' i) (ψ i) 1) • u := by
-    ext x
-    simp [ContMDiffSection.smul_apply_of_normedAlgebra, ← Finset.sum_smul, ← Complex.ofReal_sum,
-      hψ x]
-  conv_lhs => rw [hu, map_sum, map_sum, map_sum, map_sum]
-  rw [Finset.mul_sum]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ (hC i u).trans ?_)
-  exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (Finset.single_le_sum
-    (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i)))
-    (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
+          ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖ :=
+  exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum_of_eqOn hP hLs hcov Lt hq he φ
+    (K := univ) (fun u v huv _ _ ↦ by rw [ContMDiffSection.ext fun x ↦ huv x (mem_univ x)]) t' χ
+    hχ ℓ he' ψ (fun x _ ↦ hψ x) t ρ hρ hρψ b
 
 /-- **Patching chart estimates for operators between bundles.** Let `P`, `Ls` and `Lt` be as in
 `TauCeti.exists_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_smul_le`, and let `ψᵢ` be finitely

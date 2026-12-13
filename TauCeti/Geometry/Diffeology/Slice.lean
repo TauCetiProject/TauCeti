@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.SMul
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Geometry.Diffeology.Induced
 public import TauCeti.Geometry.Diffeology.Manifold
 public import TauCeti.Geometry.Diffeology.Quotient

@@ -31,6 +31,8 @@ component. This is why gonality tables record the `K`-gonality of a component ra
 
 * `TauCeti.gonality_eq_finrank_mul_gonality`: `gonality k F = [K : k] · gonality K F` for an
   algebraic extension `K / k` inside `F`.
+* `TauCeti.gonality_eq_of_ringEquiv`: a ring isomorphism `F₁ ≃+* F₂` matching the constant
+  fields along a ring isomorphism `k₁ ≃+* k₂` preserves the gonality.
 * `TauCeti.gonality_eq_finrank_mul_gonality_algebraicClosure`: the case of the field of
   constants `K = algebraicClosure k F`.
 * `TauCeti.gonality_ratFunc_of_isAlgebraic`: `gonality k K(t) = [K : k]`, the genuine gonality of
@@ -73,6 +75,24 @@ theorem gonality_eq_finrank_mul_gonality [Algebra.IsAlgebraic k K] :
     rw [← hrank', IntermediateField.finrank_adjoin_simple_eq_finrank_mul_finrank_adjoin_simple
       ((htr y).1 hy)]
     exact Nat.mul_le_mul_left _ (gonality_le_finrank_adjoin ((htr y).1 hy))
+
+/-- **Gonality is invariant under semilinear isomorphisms**: if `τ : F₁ ≃+* F₂` carries the
+constant field `k₁` onto `k₂` along a ring isomorphism `σ : k₁ ≃+* k₂`, then
+`gonality k₁ F₁ = gonality k₂ F₂`. Unlike `AlgEquiv.gonality_eq`, the two fields need not be
+algebras over a common base; this is the gonality analogue of `TauCeti.genus_eq_of_ringEquiv`. -/
+theorem gonality_eq_of_ringEquiv {k₁ k₂ F₁ F₂ : Type*} [Field k₁] [Field k₂] [Field F₁]
+    [Field F₂] [Algebra k₁ F₁] [Algebra k₂ F₂] (σ : k₁ ≃+* k₂) (τ : F₁ ≃+* F₂)
+    (h : ∀ c, τ (algebraMap k₁ F₁ c) = algebraMap k₂ F₂ (σ c)) :
+    gonality k₁ F₁ = gonality k₂ F₂ := by
+  -- Make `k₂` and `F₂` algebras over `k₁` through `σ`; then `τ` is a `k₁`-algebra isomorphism and
+  -- `k₂ / k₁` has degree one.
+  let : Algebra k₁ k₂ := σ.toRingHom.toAlgebra
+  let : Algebra k₁ F₂ := ((algebraMap k₂ F₂).comp σ.toRingHom).toAlgebra
+  have : IsScalarTower k₁ k₂ F₂ := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let σ' : k₁ ≃ₐ[k₁] k₂ := AlgEquiv.ofCommutes σ fun _ ↦ rfl
+  have : Module.Finite k₁ k₂ := .equiv σ'.toLinearEquiv
+  rw [(AlgEquiv.ofCommutes τ h).gonality_eq, gonality_eq_finrank_mul_gonality (K := k₂),
+    ← σ'.toLinearEquiv.finrank_eq, Module.finrank_self, one_mul]
 
 /-- **The gonality is the degree of the field of constants times the gonality over it**:
 `gonality k F = [K : k] · gonality K F` for the field of constants `K = algebraicClosure k F`.

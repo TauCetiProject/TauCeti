@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Henselian
 public import TauCeti.NumberTheory.LocalField.GaloisAction
 public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
 # The zero-preserving Teichmüller lift of a nonarchimedean local field
@@ -86,9 +87,7 @@ theorem residue_teichmullerLift (a : 𝓀[K]) : residue 𝒪[K] (teichmullerLift
 /-- Each Teichmüller representative is fixed by the `q`-th power map. -/
 theorem teichmullerLift_pow_natCard (a : 𝓀[K]) :
     teichmullerLift K a ^ Nat.card 𝓀[K] = teichmullerLift K a := by
-  classical
-  let _ := Fintype.ofFinite 𝓀[K]
-  rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card]
+  rw [← map_pow, TauCeti.pow_natCard]
 
 /-- The simplifier-normalized form of the Frobenius equation for the zero-preserving lift. -/
 @[simp]
@@ -140,21 +139,8 @@ theorem eq_teichmullerLift_iff {a : 𝓀[K]} {x : 𝒪[K]} :
   refine ⟨?_, fun ⟨hres, hpow⟩ ↦ ?_⟩
   · rintro rfl
     exact ⟨residue_teichmullerLift K a, teichmullerLift_pow_natCard K a⟩
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [← hres, map_zero, map_zero]
-  have hq : Nat.card 𝓀[K] ≠ 0 := Nat.card_pos.ne'
-  have hq₁ : Nat.card 𝓀[K] - 1 ≠ 0 := Nat.sub_ne_zero_of_lt Finite.one_lt_card
-  have hunit : x ^ (Nat.card 𝓀[K] - 1) = 1 :=
-    mul_right_cancel₀ hx (by rw [pow_sub_one_mul hq, hpow, one_mul])
-  let u := Units.ofPowEqOne x _ hunit hq₁
-  have ha : a ≠ 0 := by
-    rw [← hres]
-    exact (residue_ne_zero_iff_isUnit x).2 u.isUnit
-  have hres' : residue 𝒪[K] (u : 𝒪[K]) = (Units.mk0 a ha : 𝓀[K]ˣ) := by
-    simpa [u] using hres
-  have h := (TauCeti.teichmuller_eq_iff 𝒪[K]
-    (x := Units.mk0 a ha) (u := u)).2 ⟨Units.pow_ofPowEqOne hunit hq₁, hres'⟩
-  rw [← Units.val_mk0 ha, ← coe_teichmuller_apply, h, Units.val_ofPowEqOne]
+  exact (TauCeti.bijOn_residue_setOf_pow_card_residueField_eq_self 𝒪[K]).injOn hpow
+    (teichmullerLift_pow_natCard K a) (by rw [hres, residue_teichmullerLift])
 
 /-- The zero-preserving Teichmüller lift is the unique multiplicative section of reduction. -/
 theorem teichmullerLift_unique (f : 𝓀[K] →*₀ 𝒪[K])

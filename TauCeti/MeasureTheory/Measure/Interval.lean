@@ -33,7 +33,9 @@ longer windows linearly in their length, and so makes the measure locally finite
   `μ (x, a) → μ (-∞, a)` and `μ [x, a] → μ (-∞, a]` as `x → -∞`.
 * `MeasureTheory.tendsto_measure_Iio_nhdsGT`, `MeasureTheory.tendsto_measure_Iic_nhdsGT`:
   `μ (-∞, x) → μ (-∞, a]` and `μ (-∞, x] → μ (-∞, a]` as `x → a⁺`, provided some `μ (-∞, r)`,
-  respectively `μ (-∞, r]`, with `r > a` is finite.
+  respectively `μ (-∞, r]`, with `r > a` is finite;
+  `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
+  measure.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
   atomless measure is left-continuous, without a finiteness assumption.
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
@@ -59,6 +61,9 @@ longer windows linearly in their length, and so makes the measure locally finite
   `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Icc_add_one_le`: a measure on `ℝ`
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
+* `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
+  `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
+  `k` to `k + 1` adds the mass at `k`.
 -/
 
 public section
@@ -221,6 +226,17 @@ theorem tendsto_measure_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
   exact tendsto_measure_biInter_gt (fun _ _ => measurableSet_Iic.nullMeasurableSet)
     (fun _ _ _ hij => Iic_subset_Iic.2 hij) hf
 
+/-- For a finite measure, the real mass of `(-∞, x)` tends to the real mass of `(-∞, a]` as
+`x → a⁺`. -/
+theorem tendsto_measureReal_Iio_nhdsGT [IsFiniteMeasure μ] (a : α) :
+    Tendsto (fun x => μ.real (Iio x)) (𝓝[>] a) (𝓝 (μ.real (Iic a))) := by
+  by_cases h : ∃ r, a < r
+  · obtain ⟨r, hr⟩ := h
+    exact (ENNReal.tendsto_toReal (measure_ne_top μ _)).comp
+      (tendsto_measure_Iio_nhdsGT ⟨r, hr, measure_ne_top μ _⟩)
+  · rw [show Ioi a = ∅ from eq_empty_of_forall_notMem fun r hr => h ⟨r, hr⟩, nhdsWithin_empty]
+    exact tendsto_bot
+
 namespace Measure
 
 omit [OpensMeasurableSpace α] in
@@ -359,6 +375,22 @@ theorem isLocallyFiniteMeasure_of_measure_Icc_add_one_le {η : Measure ℝ} {C :
     (hC : ∀ a : ℝ, η (Icc a (a + 1)) ≤ C) : IsLocallyFiniteMeasure η :=
   ⟨fun x ↦ ⟨Icc (x - 2⁻¹) (x - 2⁻¹ + 1), Icc_mem_nhds (by linarith) (by linarith),
     (hC _).trans_lt ENNReal.coe_lt_top⟩⟩
+
+/-- For a finite measure on `ℕ`, moving the cut of `A` from `k` to `k + 1` adds the mass of
+`A ∩ {k}`. -/
+theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A : Set ℕ) (k : ℕ) :
+    μ.real (A ∩ Iio (k + 1)) = μ.real (A ∩ Iio k) + μ.real (A ∩ {k}) := by
+  rw [← measureReal_union (Set.disjoint_left.2 fun n h₁ h₂ ↦ by
+    simp only [mem_inter_iff, mem_Iio, mem_singleton_iff] at h₁ h₂; omega) .of_discrete]
+  congr 1
+  ext n
+  simp only [mem_inter_iff, mem_Iio, mem_union, mem_singleton_iff]
+  grind
+
+/-- For a finite measure on `ℕ`, moving the cut from `k` to `k + 1` adds the mass of `{k}`. -/
+theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
+    μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
+  simpa using measureReal_inter_Iio_add_one μ univ k
 
 end Measure
 

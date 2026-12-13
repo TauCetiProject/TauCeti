@@ -17,7 +17,9 @@ For families of functors `G i : A i ⥤ B i`, the product functor `Functor.pi G`
 when every `G i` is (`CategoryTheory.Functor.FullyFaithful.pi`), and essentially surjective when
 every `G i` is (`CategoryTheory.Functor.essSurj_pi`). The automorphism group of an object of a
 product category is the product of the automorphism groups of its components
-(`CategoryTheory.Pi.autMulEquiv`).
+(`CategoryTheory.Pi.autMulEquiv`). Any functor out of a product category sends a tuple of
+identities to the identity (`CategoryTheory.Functor.map_pi_id`) and a tuple of composites to the
+composite of the images (`CategoryTheory.Functor.map_pi_comp`).
 -/
 
 @[expose] public section
@@ -38,6 +40,21 @@ instance Functor.essSurj_pi (G : ∀ i, A i ⥤ B i) [∀ i, (G i).EssSurj] :
     (Functor.pi G).EssSurj where
   mem_essImage Y :=
     ⟨fun i ↦ (G i).objPreimage (Y i), ⟨Pi.isoMk fun i ↦ (G i).objObjPreimageIso (Y i)⟩⟩
+
+variable {D : Type*} [Category* D] (Φ : (∀ i, A i) ⥤ D)
+
+/-- A functor out of a product category sends the tuple of identities, which is the identity of
+the tuple, to the identity. -/
+@[simp]
+theorem Functor.map_pi_id (X : ∀ i, A i) : Φ.map (fun i ↦ 𝟙 (X i)) = 𝟙 (Φ.obj X) :=
+  Φ.map_id X
+
+/-- A functor out of a product category sends the tuple of composites, which is the composite of
+the tuples, to the composite of the images. -/
+@[simp, reassoc]
+theorem Functor.map_pi_comp {X Y Z : ∀ i, A i} (f : ∀ i, X i ⟶ Y i) (g : ∀ i, Y i ⟶ Z i) :
+    Φ.map (fun i ↦ f i ≫ g i) = Φ.map f ≫ Φ.map g :=
+  Φ.map_comp f g
 
 end CategoryTheory
 

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Cyclotomic Frobenius fibres and arithmetic progressions
@@ -133,10 +134,7 @@ theorem finite_symmDiff_frobeniusPrimeSet_galEquivZMod_symm (a : (ZMod n)ˣ) :
     (symmDiff
       (frobeniusPrimeSet ℚ F (ConjClasses.mk ((Rat.galEquivZMod n F).symm a)))
       {𝔭 : HeightOneSpectrum (𝓞 ℚ) | (Ideal.absNorm 𝔭.asIdeal : ZMod n) = a}).Finite := by
-  have hn : Ideal.span {(n : 𝓞 ℚ)} ≠ ⊥ := by
-    simpa using (NeZero.ne (n : 𝓞 ℚ))
-  refine (Ideal.finite_factors hn).subset fun 𝔭 h𝔭 ↦ ?_
-  rw [Set.mem_ofPred_eq, Ideal.dvd_span_singleton]
+  refine (TauCeti.finite_setOf_mem_asIdeal (NeZero.ne (n : 𝓞 ℚ))).subset fun 𝔭 h𝔭 ↦ ?_
   by_contra hm
   have hiff := mem_frobeniusPrimeSet_galEquivZMod_symm_iff F n hm a
   rcases h𝔭 with ⟨hmem, hnot⟩ | ⟨hmem, hnot⟩

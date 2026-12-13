@@ -44,7 +44,11 @@ variable {F A₁ A₂ : Type*} [NonUnitalCStarAlgebra A₁]
   [CompletelyPositiveMapClass F A₁ A₂]
 
 @[simp] theorem coe_toCompletelyPositiveLinearMap (f : F) :
-    ⇑(toCompletelyPositiveLinearMap (A₁ := A₁) (A₂ := A₂) f) = f := (rfl)
+    ⇑(CompletelyPositiveMap.ofClass (A₁ := A₁) (A₂ := A₂) f) = f := (rfl)
+
+@[simp] theorem toLinearMap_toCompletelyPositiveLinearMap (f : F) :
+    (CompletelyPositiveMap.ofClass (A₁ := A₁) (A₂ := A₂) f).toLinearMap = (f : A₁ →ₗ[ℂ] A₂) :=
+  (rfl)
 
 end CompletelyPositiveMapClass
 
@@ -200,9 +204,9 @@ def comp (ψ : A₂ →CP A₃) (φ : A₁ →CP A₂) : A₁ →CP A₃ :=
 composes the converted maps. -/
 @[simp] theorem _root_.CompletelyPositiveMapClass.toCompletelyPositiveLinearMap_comp
     (ψ : A₂ →⋆ₙₐ[ℂ] A₃) (φ : A₁ →⋆ₙₐ[ℂ] A₂) :
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap (ψ.comp φ) =
-      (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap ψ).comp
-        (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap φ) :=
+    CompletelyPositiveMap.ofClass (ψ.comp φ) =
+      (CompletelyPositiveMap.ofClass ψ).comp
+        (CompletelyPositiveMap.ofClass φ) :=
   ext fun _ ↦ rfl
 
 /-- Composition is compatible with `ℝ≥0`-scaling on the left factor. -/
@@ -345,7 +349,7 @@ variable (B : Type*) [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B] in
 `a ↦ ω a • 1` into a unital C⋆-algebra `B`, i.e. `ω` followed by `StarAlgHom.ofId ℂ B`. -/
 noncomputable def toCompletelyPositiveMapOfId (ω : A →ₚ[ℂ] ℂ) : A →CP B :=
   CompletelyPositiveMap.comp
-    (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap (StarAlgHom.ofId ℂ B))
+    (CompletelyPositiveMap.ofClass (StarAlgHom.ofId ℂ B))
     ω.toCompletelyPositiveMap
 
 section OfId

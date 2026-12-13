@@ -400,6 +400,29 @@ lemma toStackificationNatIso_hom_app_comp_pullFunctorComp_hom_app {U V W : C} (q
   -- step is closed by `rfl`.
   rfl
 
+/-- The composition condition for the naturality isomorphisms `toStackificationNatIso`, stated
+with their inverses. -/
+lemma pullFunctorComp_hom_app_comp_toStackificationNatIso_inv_app {U V W : C} (q : V ⟶ U)
+    (r : W ⟶ V) (M : F.obj (.mk (op U))) :
+    (pullFunctorComp J F q r (r ≫ q) rfl).hom.app ((toObjFunctor.{w} J F U).obj M) ≫
+        (pullFunctor J F r).map ((toStackificationNatIso.{w} J F q).inv.app M) ≫
+          (toStackificationNatIso.{w} J F r).inv.app ((F.map q.op.toLoc).toFunctor.obj M) =
+      (toStackificationNatIso.{w} J F (r ≫ q)).inv.app M ≫
+        (toObjFunctor.{w} J F W).map
+          ((F.mapComp' q.op.toLoc r.op.toLoc (r ≫ q).op.toLoc rfl).hom.toNatTrans.app M) := by
+  -- The goal is not type correct at implicit transparency (as in
+  -- `toStackificationNatIso_hom_app_comp_pullFunctorComp_hom_app`), so it is not rewritten
+  -- directly: the hom form is inverted for arbitrary morphisms of descent data.
+  have key {A B E F' H : Obj.{w} J F W} (a : A ≅ B) (b : B ⟶ E) (c : A ⟶ F')
+      (d : F' ≅ H) (e : H ≅ E) (h : a.hom ≫ b = c ≫ d.hom ≫ e.hom) :
+      b ≫ e.inv ≫ d.inv = a.inv ≫ c := by
+    rw [← cancel_epi a.hom, reassoc_of% h]
+    simp
+  exact key ((toStackificationNatIso.{w} J F (r ≫ q)).app M) _ _
+    ((toStackificationNatIso.{w} J F r).app _)
+    ((pullFunctor J F r).mapIso ((toStackificationNatIso.{w} J F q).app M))
+    (toStackificationNatIso_hom_app_comp_pullFunctorComp_hom_app.{w} J F q r M)
+
 /-- Every descent datum `A` over `U` is locally in the image of `toObjFunctor`: there is a
 covering sieve of `U` along every member of which the pullback of `A` is isomorphic to the
 descent datum given by an object of `F` (part of Stacks, Lemma 02ZN). -/

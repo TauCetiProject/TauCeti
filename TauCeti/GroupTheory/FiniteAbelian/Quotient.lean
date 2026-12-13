@@ -33,7 +33,7 @@ with cyclic quotient contains `A` but not `B`. -/
 theorem exists_isCyclic_quotient_of_not_le {G : Type*} [CommGroup G]
     {A B : Subgroup G} [A.FiniteIndex] (h : ¬B ≤ A) :
     ∃ H : Subgroup G, A ≤ H ∧ ¬B ≤ H ∧ IsCyclic (G ⧸ H) := by
-  obtain ⟨b, hb, hbA⟩ := IsConcreteLE.not_le_iff_exists.1 h
+  obtain ⟨b, hb, hbA⟩ := not_le_iff_exists_mem_notMem.1 h
   obtain ⟨φ, hφ⟩ := CommGroup.exists_apply_ne_one_of_hasEnoughRootsOfUnity (G ⧸ A)
     (AlgebraicClosure ℚ) (a := (b : G ⧸ A)) (by rwa [ne_eq, QuotientGroup.eq_one_iff])
   let f : G →* (AlgebraicClosure ℚ)ˣ := φ.comp (QuotientGroup.mk' A)

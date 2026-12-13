@@ -9,8 +9,6 @@ public import TauCeti.Probability.Independence.CondExp
 public import TauCeti.Probability.Distributions.Tilted
 import Mathlib.Probability.Independence.Integration
 
-import TauCeti.Probability.Distributions.Gaussian.Basic
-
 /-!
 # Gaussian change of measure with a known random drift
 
@@ -24,7 +22,8 @@ change of measure. In particular, this calculation applies to a predictable
 Brownian drift frozen at the left endpoint of an interval. It does not assert
 normality of the uncorrected randomly shifted variable.
 
-The calculation uses `gaussianReal_tilted_mul` for each fixed coefficient and
+The calculation uses the Cameron–Martin formula
+`lintegral_ofReal_exp_mul_comp_sub_gaussianReal` for each fixed coefficient and
 `map_restrict_prodMk_eq_prod_of_indep` to freeze a coefficient on a past event.
 
 ## References
@@ -83,28 +82,8 @@ theorem withDensity_exp_inter_preimage_of_indep_gaussian (hm : m ≤ mΩ)
         ((measurable_const.indicator hB).comp (by fun_prop))
   -- For each fixed coefficient, tilt the Gaussian and translate its mean back to zero.
   have hfreeze (c : ℝ) : ∫⁻ y, F (c, y) ∂gaussianReal 0 v = gaussianReal 0 v B := by
-    have htilt : (gaussianReal 0 v).withDensity
-        (fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) =
-        gaussianReal (v * c) v := by
-      have ht := gaussianReal_tilted_mul 0 v c
-      simp only [zero_add, zero_mul, Measure.tilted, integral_exp_mul_gaussianReal, exp_sub] at ht ⊢
-      exact ht
-    have hmap : (gaussianReal (v * c) v).map (fun y ↦ y - v * c) =
-        gaussianReal 0 v := by
-      simpa using (gaussianReal_map_sub_const (μ := (v : ℝ) * c) (v := v) (v * c))
-    calc
-      _ = ∫⁻ y, B.indicator 1 (y - v * c) ∂(gaussianReal 0 v).withDensity
-          (fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) := by
-        exact (lintegral_withDensity_eq_lintegral_mul (gaussianReal 0 v)
-          (f := fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) (by fun_prop)
-          (g := fun y ↦ B.indicator 1 (y - v * c))
-          ((measurable_one.indicator hB).comp (by fun_prop))).symm
-      _ = ∫⁻ y, B.indicator 1 y ∂gaussianReal 0 v := by
-        rw [htilt]
-        exact (lintegral_map (measurable_const.indicator hB)
-          (by fun_prop : Measurable fun y : ℝ ↦ y - v * c)).symm.trans
-            (congrArg (fun μ : Measure ℝ ↦ ∫⁻ y, B.indicator 1 y ∂μ) hmap)
-      _ = _ := lintegral_indicator_one hB
+    have h := lintegral_ofReal_exp_mul_comp_sub_gaussianReal 0 v c (B.indicator 1)
+    simpa only [F, zero_mul, zero_add, lintegral_indicator_one hB] using h
   -- Independence gives the product law even after restriction to the past event A.
   have hAB : NullMeasurableSet (A ∩ (fun ω ↦ Y ω - v * a ω) ⁻¹' B) P :=
     (hm A hA).nullMeasurableSet.inter

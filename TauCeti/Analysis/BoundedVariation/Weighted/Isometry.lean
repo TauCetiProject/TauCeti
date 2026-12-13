@@ -103,7 +103,7 @@ theorem weightedVariation_comp (e : E ≃ₗᵢ[ℝ] E') (hVO : MapsTo e V Ω)
 along a linear isometry equivalence, with the pulled-back domain written canonically as the
 preimage open set. -/
 theorem weightedVariation_comap (e : E ≃ₗᵢ[ℝ] E') :
-    weightedVariation (W ∘ e) (Opens.comap (e : C(E, E')) Ω) (u ∘ e) =
+    weightedVariation (W ∘ e) (Opens.comap (ContinuousMap.ofClass e) Ω) (u ∘ e) =
       weightedVariation W Ω u :=
   weightedVariation_comp e (fun _ hx => Opens.mem_comap.mp hx)
     fun y hy => Opens.mem_comap.mpr (by simpa using hy)
@@ -136,7 +136,7 @@ theorem weightedPerimeter_preimage (e : E ≃ₗᵢ[ℝ] E') (hVO : MapsTo e V �
 a linear isometry equivalence, with the pulled-back domain written canonically as the preimage open
 set. -/
 theorem weightedPerimeter_comap (e : E ≃ₗᵢ[ℝ] E') (s : Set E') :
-    weightedPerimeter (W ∘ e) (Opens.comap (e : C(E, E')) Ω) (e ⁻¹' s) =
+    weightedPerimeter (W ∘ e) (Opens.comap (ContinuousMap.ofClass e) Ω) (e ⁻¹' s) =
       weightedPerimeter W Ω s := by
   rw [weightedPerimeter_preimage_eq_weightedVariation, weightedPerimeter_def]
   exact weightedVariation_comap e

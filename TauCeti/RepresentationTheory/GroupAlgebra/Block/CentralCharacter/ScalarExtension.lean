@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.CenterMap
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.CentralCharacter
 public import TauCeti.RingTheory.Idempotents.Corner.Line
@@ -65,13 +64,8 @@ theorem IsBlockIdempotent.centerMapRingHom (f : k →+* k')
   have := Fintype.ofFinite G
   refine IsPrimitiveIdempotent.map_of_span_eq_top hb hφ f
     (MonoidAlgebra.centerMapRingHom G f) (centerMapRingHom_algebraMap G f) ?_ fun h => hb.ne_zero ?_
-  · -- The class sums of `k'[G]` span its centre, and they are images of class sums.
-    rw [eq_top_iff, ← (classSumBasis (k := k') (G := G)).span_eq, Submodule.span_le]
-    rintro _ ⟨C, rfl⟩
-    exact Submodule.subset_span
-      ⟨classSumCenter C, by rw [classSumBasis_apply, centerMapRingHom_classSumCenter]⟩
-  · exact Subtype.ext <| mapRingHom_injective f.injective <| by
-      simpa using congrArg Subtype.val h
+  · exact span_range_centerMapRingHom f
+  · exact (map_eq_zero_iff _ (centerMapRingHom_injective G f.injective)).mp h
 
 /-- **Blocks over an algebraically closed field stay blocks.** For `k` algebraically closed and
 `f : k →+* k'` a homomorphism of fields, the image of a block idempotent of `k[G]` in `k'[G]` is a

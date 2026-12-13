@@ -37,6 +37,8 @@ maximal ideal `𝓂[·]`, and residue field `𝓀[·]` of `Completion K`:
 
 ## Main results
 
+* `UniformSpace.Completion.coe_mem_integer_iff`: the completion embedding reflects
+  valuation-ring membership.
 * `UniformSpace.Completion.exists_coe_veq` and
   `UniformSpace.Completion.mapValueGroupWithZero_surjective`: completion introduces no new
   valuation values.
@@ -71,6 +73,12 @@ theorem exists_coe_veq (x : Completion K) : ∃ r : K, (r : Completion K) =ᵥ x
   obtain ⟨r, hr⟩ := (valuation K).exists_extension_eq_map x
   refine ⟨r, ((valuation K).extension.veq_iff_eq).2 ?_⟩
   simpa using hr.symm
+
+/-- Membership in the completed valuation ring is detected on the original field. -/
+@[simp]
+theorem coe_mem_integer_iff (a : K) : (a : Completion K) ∈ 𝒪[Completion K] ↔ a ∈ 𝒪[K] := by
+  simp only [Valuation.mem_integer_iff, ← Valuation.vle_one_iff]
+  rw [← Completion.coe_one, Completion.coe_vle_coe_iff]
 
 /-- The canonical map on value groups from a valued field to its completion is surjective. -/
 theorem mapValueGroupWithZero_surjective :

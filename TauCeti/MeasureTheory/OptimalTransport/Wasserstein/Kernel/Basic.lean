@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Duality.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Duality
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
+import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
 # The Wasserstein distance under Markov kernels
@@ -37,7 +38,9 @@ have finite `p`-moment.
 * `TauCeti.wassersteinEDist_comp_le_eLpNorm` — the Wasserstein distance of two mixtures is at most
   the `L^p (π)` seminorm of any almost-everywhere bound on the pointwise distances of the kernels;
 * `TauCeti.wassersteinEDist_comp_le_mul` — a Markov kernel with `W_p (κ x, κ y) ≤ L d(x, y)`
-  satisfies `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)`.
+  satisfies `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)`;
+* `ProbabilityTheory.Kernel.wassersteinEDist_pow_comp_le` — on a bounded space, iterating gives
+  `W_p ((κ ^ t) ∘ₘ μ, (κ ^ t) ∘ₘ ν) ≤ L ^ t W_p (μ, ν)` for a Markov kernel `κ` on it.
 
 ## References
 
@@ -288,3 +291,30 @@ theorem wassersteinEDist_comp_le_mul [PseudoEMetricSpace X] (hp1 : 1 ≤ p) (hp 
   exact (hcoupling π hπ).not_gt hobj
 
 end TauCeti
+
+namespace ProbabilityTheory.Kernel
+
+open TauCeti
+
+variable {S : Type*} [MeasurableSpace S] [PseudoMetricSpace S] [OpensMeasurableSpace S]
+  [TopologicalSpace.SeparableSpace S] [StandardBorelSpace S] [BoundedSpace S] {p : ℝ≥0∞}
+  {c : ℝ≥0}
+
+/-- **Contraction of the `t`-step laws.** On a bounded separable pseudometric space with a standard
+Borel measurable structure containing the open sets, if the rows of a Markov kernel `κ` satisfy
+`W_p (κ x, κ y) ≤ c * edist x y` for all pairs, with `1 ≤ p < ∞`, then
+`W_p ((κ ^ t) ∘ₘ μ, (κ ^ t) ∘ₘ ν) ≤ c ^ t * W_p (μ, ν)` for all probability measures `μ` and `ν`. -/
+theorem wassersteinEDist_pow_comp_le (κ : Kernel S S) [IsMarkovKernel κ] (hp1 : 1 ≤ p)
+    (hp : p ≠ ∞) (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ c * edist x y) (t : ℕ)
+    (μ ν : Measure S) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist p ((κ ^ t : Kernel S S) ∘ₘ μ) ((κ ^ t : Kernel S S) ∘ₘ ν) ≤
+      c ^ t * wassersteinEDist p μ ν := by
+  have : Nonempty S := nonempty_of_isProbabilityMeasure μ
+  induction t with
+  | zero => simp [one_def]
+  | succ t ih =>
+    rw [pow_succ', mul_def, ← Measure.comp_assoc, ← Measure.comp_assoc, pow_succ', mul_assoc]
+    exact (wassersteinEDist_comp_le_mul hp1 hp (hasFiniteMoment_of_boundedSpace _)
+      (hasFiniteMoment_of_boundedSpace _) hκ).trans (by gcongr)
+
+end ProbabilityTheory.Kernel

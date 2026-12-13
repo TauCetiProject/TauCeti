@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import TauCeti.NumberTheory.Multiquadratic.Degree
 public import TauCeti.NumberTheory.Multiquadratic.Galois.Basic
+import TauCeti.Data.ZMod.Two
 
 /-!
 # The Galois group of a multiquadratic field is `(ℤ/2)ⁿ`
@@ -149,8 +150,6 @@ private theorem signed_pow_add_mul (x : adjoin K (Set.range root)) (a b : ZMod 2
   rw [← mul_assoc, ← pow_add, ZMod.val_add, neg_one_pow_eq_pow_mod_two (b.val + a.val),
     add_comm b.val a.val]
 
-private theorem zmod_two_eq_zero_or_one (t : ZMod 2) : t = 0 ∨ t = 1 := by revert t; decide
-
 private theorem aut_mul_gen_eq_signPattern_add (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i))
     (σ τ : adjoin K (Set.range root) ≃ₐ[K] adjoin K (Set.range root)) (i : ι) : (σ * τ) (gen root i)
       = (-1) ^ (signPattern root σ i + signPattern root τ i).val * gen root i := by
@@ -165,7 +164,7 @@ theorem signPattern_mul_apply (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i))
   by_cases hne : gen (K := K) root i ≠ -gen root i
   · have hmul := aut_mul_gen_eq_signPattern_add hroot σ τ i
     generalize hsum : signPattern root σ i + signPattern root τ i = s
-    rcases zmod_two_eq_zero_or_one s with rfl | rfl
+    rcases ZMod.eq_zero_or_eq_one s with rfl | rfl
     · refine signPattern_eq_zero _ _ ?_
       rw [hmul, hsum, ZMod.val_zero, pow_zero, one_mul]
     · refine signPattern_eq_one _ _ hne ?_

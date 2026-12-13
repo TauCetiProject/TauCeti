@@ -25,6 +25,10 @@ finite equipartition `P : Finpartition s` (`Finpartition.IsEquipartition`):
   `(#s : K) ^ 2 / #P.parts` in any linearly ordered semifield `K`.
 * `Finpartition.IsEquipartition.le_card_part_of_mul_le`: if `#P.parts ≤ k` and `k * m ≤ #s`, every
   cell of `P` has size at least `m`.
+* `Finpartition.IsEquipartition.mul_average_div_le_card_part` and
+  `Finpartition.IsEquipartition.card_part_le_mul_average_div_add_one`: with
+  `q = #s / #P.parts / a`, every cell of `P` has size at least `a * q`, and, for `a ≠ 0`, at most
+  `a * (q + 1)`, so it can be split into `a` pieces of sizes `q` and `q + 1`.
 * `Finpartition.IsEquipartition.le_mul_card_part_of_sup_mul_le`: if `#s` is at least `k` times the
   supremum of `⌈a / g j⌉₊` over `j ≤ k`, then `a ≤ g t * #C` for every cell `C ∈ P.parts` and every
   `t ≤ k` with `0 < g t`.
@@ -69,6 +73,18 @@ theorem IsEquipartition.le_card_part_of_mul_le (hP : P.IsEquipartition) {k m : �
   have hk_pos : 0 < k := hP_pos.trans_le hk
   have hm_le : m ≤ #s / k := (Nat.le_div_iff_mul_le hk_pos).2 (by rwa [mul_comm])
   exact hm_le.trans ((Nat.div_le_div_left hk hP_pos).trans (hP.average_le_card_part hC))
+
+/-- Every part of an equipartition `P` of `s` has at least `a * (#s / #P.parts / a)` elements. -/
+theorem IsEquipartition.mul_average_div_le_card_part (hP : P.IsEquipartition) (a : ℕ)
+    {A : Finset α} (hA : A ∈ P.parts) : a * (#s / #P.parts / a) ≤ #A :=
+  (Nat.mul_div_le _ _).trans (hP.average_le_card_part hA)
+
+/-- For `a ≠ 0`, every part of an equipartition `P` of `s` has at most
+`a * (#s / #P.parts / a + 1)` elements. -/
+theorem IsEquipartition.card_part_le_mul_average_div_add_one (hP : P.IsEquipartition) {a : ℕ}
+    (ha : a ≠ 0) {A : Finset α} (hA : A ∈ P.parts) : #A ≤ a * (#s / #P.parts / a + 1) :=
+  (hP.card_part_le_average_add_one hA).trans
+    (Nat.add_one_le_of_lt (Nat.lt_mul_div_succ _ (Nat.pos_of_ne_zero ha)))
 
 /-- If `#s` is at least `k` times the supremum of `⌈a / g j⌉₊` over `j ≤ k`, then every part `C` of
 an equipartition `P` of `s` with `#P.parts ≤ k` satisfies `a ≤ g t * #C` whenever `t ≤ k` and

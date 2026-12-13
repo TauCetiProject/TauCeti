@@ -90,6 +90,9 @@ hypothesis is `dω = 0` (`TauCeti.SeibergWitten.sum_ι_apply_sub_inner_smul_eq_z
   of `dω`.
 * `TauCeti.SeibergWitten.sum_ι_apply_eq_zero_of_twoVectorAlternatingSum_eq_zero`:
   `D_{A₀} u₀ = 0` when `dω = 0`.
+* `TauCeti.SeibergWitten.sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq`: the same in terms of the
+  vector form `c(J v) u₀ = i c(v) u₀` of the canonical line and of its derivative, the form in
+  which the bundle-level identity produces its data.
 * `TauCeti.SeibergWitten.sum_ι_apply_cliffordProjection_neg_apply`: without a frame,
   `∑ₖ c(vₖ) P_β ψ'ₖ = -(i / 2) c(∑ₖ vₖ ⌟ ω'ₖ) ψ`.
 * `TauCeti.SeibergWitten.sum_ι_apply_cliffordProjection_neg_apply_eq_zero` and, on a spin module,
@@ -268,6 +271,47 @@ theorem sum_ι_apply_eq_zero_of_twoVectorAlternatingSum_eq_zero
     ∑ k, ρ (ι Q (e k)) (u (e k)) = 0 := by
   rw [sum_ι_apply_eq_of_cliffordProjection_apply_eq_zero hQ h₀ h₂ hu₀ hθ hu hL]
   simp [hdθ]
+
+include hQ hkl h₀ h₂ in
+/-- **`D_{A₀} u₀ = 0` from the vector form of the canonical line, at a point.** In a positively
+oriented unitary frame `e` of an oriented Euclidean four-space with complex structure `J`, let `u₀`
+be a unit positive half-spinor with `c(J v) u₀ = i c(v) u₀` for every `v`, which places it on the
+canonical line. For each direction `v` let `θ v` be an endomorphism anticommuting with `J`, the
+derivative of `J`, whose bilinear form `⟪θ v ·, ·⟫` is represented by the two-vector `Θ v`, the
+derivative of the Kähler form, and let `ψ v` be orthogonal to the complex line `ℂ u₀` and satisfy
+the derivative `c(θ v a) u₀ + c(J a) (ψ v) = i c(a) (ψ v)` of the canonical-line identity, as do
+the derivatives of `u₀` for the connection adapted to it. If every alternating sum of `Θ`
+vanishes, as it does when the Kähler form is closed, then `∑ₖ c(eₖ) (ψ eₖ) = 0`. -/
+theorem sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq (he : e.toBasis.orientation = o)
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) {u₀ : W}
+    (hu₀ : u₀ ∈ positiveHalfSpinors o ρ) (hu₀₁ : ‖u₀‖ = 1)
+    (hJu₀ : ∀ v, ρ (ι Q (J v)) u₀ = Complex.I • ρ (ι Q v) u₀) {θ : V → V →ₗ[ℝ] V}
+    (hθJ : ∀ v a, θ v (J a) = -J (θ v a)) {Θ : V → ⋀[ℝ]^2 V}
+    (hΘ : ∀ v a b, ⟪Θ v, ιMulti ℝ 2 ![a, b]⟫ = ⟪θ v a, b⟫)
+    (hdΘ : ∀ a b c, twoVectorAlternatingSum Θ a b c = 0) {ψ : V → W}
+    (hψ : ∀ v a, ρ (ι Q (θ v a)) u₀ + ρ (ι Q (J a)) (ψ v) = Complex.I • ρ (ι Q a) (ψ v))
+    (hψu₀ : ∀ v, ⟪u₀, ψ v⟫_ℂ = 0) :
+    ∑ k, ρ (ι Q (e k)) (ψ (e k)) = 0 := by
+  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
+  have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂ hkl he
+  let u₀' : positiveHalfSpinors o ρ := ⟨u₀, hu₀⟩
+  -- `u₀` lies on the canonical line: `c₂(ω) u₀ = -2i u₀`.
+  have hP : cliffordProjection o ρ J.kahlerForm u₀' = u₀' :=
+    (cliffordProjection_kahlerForm_apply_eq_self_iff hQ hJ).2 hJu₀
+  -- Each `ψ v` satisfies the differentiated eigenvalue equation, so it is a positive spinor.
+  have hL (v : V) :=
+    AlmostComplexStructure.bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq hQ hJ
+      (hΘ v) (hψ v)
+  have hpos (v : V) : ψ v ∈ positiveHalfSpinors o ρ :=
+    mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq hQ hkl hω hu₀
+      (.of_ne_zero (by simp)) (hL v)
+  refine sum_ι_apply_eq_zero_of_twoVectorAlternatingSum_eq_zero hQ h₀ h₂ hP (θ := Θ)
+    (fun v a b ↦ ?_) hdΘ (u := fun v ↦ ⟨ψ v, hpos v⟩) (fun v ↦ ?_) hL
+  · rw [hΘ, hΘ, hθJ, inner_neg_left, hJ]
+  · rw [cliffordProjection_apply_eq_inner_smul o hQ hkl hω hρ hW hP hu₀₁]
+    ext
+    simp [u₀', hψu₀]
 
 include hQ h₀ h₂ in
 /-- **The norm of `D_{A₀} u₀`.** Under the hypotheses of

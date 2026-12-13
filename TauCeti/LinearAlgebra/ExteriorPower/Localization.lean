@@ -21,7 +21,7 @@ In particular, a map on exterior powers sending each wedge to the wedge of the i
 localization when `f` is a localization. This allows the sectionwise exterior power of a
 quasicoherent sheaf to be computed on basic affine opens.
 
-The construction combines `TauCeti.exteriorPower.equivBaseChange` with Mathlib's
+The construction combines Mathlib's `exteriorPower.baseChangeEquiv` with
 `IsBaseChange.equiv` and `IsLocalizedModule.isBaseChange`.
 
 ## References
@@ -44,7 +44,7 @@ namespace IsBaseChange
 /-- Exterior powers commute with a specified scalar extension. -/
 def exteriorPowerEquiv (h : IsBaseChange A f) (n : ℕ) :
     A ⊗[R] (⋀[R]^n M) ≃ₗ[A] ⋀[A]^n N :=
-  (TauCeti.exteriorPower.equivBaseChange A n).symm.trans (h.equiv.exteriorPower n)
+  (exteriorPower.baseChangeEquiv R M A n).trans (h.equiv.exteriorPower n)
 
 /-- The scalar-extension comparison sends a pure tensor of a wedge to the scaled wedge of
 the images. -/
@@ -101,7 +101,7 @@ theorem exteriorPowerEquiv_naturality (h : IsBaseChange A f) (h' : IsBaseChange 
     apply AlternatingMap.ext
     intro m
     simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
       exteriorPowerEquiv_tmul_ιMulti, LinearMap.baseChange_tmul,
       exteriorPower.map_apply_ιMulti, map_smul]
     congr 2
@@ -137,7 +137,7 @@ theorem isLocalizedModule_exteriorPower (n : ℕ) [extR : Module R (⋀[A]^n N)]
     apply AlternatingMap.ext
     intro m
     simpa only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+      LinearMap.restrictScalars_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
       IsBaseChange.exteriorPowerEquiv_tmul_ιMulti, one_smul] using (hg m).symm
   exact fun x ↦ LinearMap.congr_fun h x
 

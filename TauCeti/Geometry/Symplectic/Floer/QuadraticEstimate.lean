@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import TauCeti.Analysis.Sobolev.Cylinder.Morrey
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # The quadratic estimate for the Floer operator
@@ -589,13 +589,12 @@ theorem exists_pos_forall_eLpNorm_floerOperator_sub_floerOperator_sub_floerLinea
   obtain ⟨δ, hδ, C, hC⟩ := ω.exists_pos_forall_eLpNorm_floerRemainder_sub_le hK hJ hKs hKt
   refine ⟨δ, hδ, C, fun μ p hp s φ w ξ₁ ξ₂ a A b hs hφ hw hξ₁ hξ₂ hK' haδ ha₁ ha₂ hb hA ↦ ?_⟩
   -- Measurability of the maps, which are continuous on `s`, and of their slice velocities.
-  borelize V
   have hcont {f : ℝ × ℝ → V} (hf : ∀ z ∈ s, DifferentiableAt ℝ f z) :
       AEStronglyMeasurable f (μ.restrict s) :=
     ContinuousOn.aestronglyMeasurable (fun z hz ↦ (hf z hz).continuousAt.continuousWithinAt) hs
   have hder (f : ℝ × ℝ → V) :
       AEStronglyMeasurable (fun z ↦ fderiv ℝ f z stdComplexLineImag) (μ.restrict s) :=
-    (measurable_fderiv_apply_const ℝ f _).aestronglyMeasurable
+    aestronglyMeasurable_fderiv_apply_const ℝ f _
   have hb' := hC (μ.restrict s) hp hφ (hcont hw) (hder w) (hcont hξ₁) (hcont hξ₂) (hder ξ₁)
     (hder ξ₂) (ae_restrict_of_forall_mem hs hK') haδ (ae_restrict_of_forall_mem hs ha₁)
     (ae_restrict_of_forall_mem hs ha₂) (ae_restrict_of_forall_mem hs hb)

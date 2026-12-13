@@ -55,6 +55,8 @@ ambient space.
   reversal: a sequence converging into a stable (respectively unstable) manifold from outside it
   has orbit points, at times tending to `+∞` (respectively `-∞`), converging to the unstable
   (respectively stable) manifold.
+* `IsAdaptedPseudoGradient.tendsto_atTop_of_tendsto_flow_of_mem_stableSet`: the times taking points
+  near `W^s(x)` to points near `W^u(x)` below them tend to `+∞`.
 * `IsAdaptedPseudoGradient.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet`
   and its time reversal: limits of trajectories break at a critical point.
 * `reflTransGen_of_mem_closure_unstableSet` and its time reversal
@@ -156,6 +158,37 @@ theorem exists_tendsto_mem_stableSet_of_tendsto_mem_unstableSet (hf : IsMorse �
   refine ⟨z, hz, fun h ↦ ?_, n, t, hn, ht, hlim⟩
   rw [h, dist_self] at hzx
   exact (half_pos hε).ne hzx
+
+/-- **Passage times near a critical point diverge.** Let `yₙ` tend to a point `y₀` of `W^s(x)`,
+and let times `tₙ` carry `yₙ` along the flow to points tending to a point `z₀` of `W^u(x)` below
+`y₀`, `f z₀ < f y₀`, as for the two points of a trajectory broken at `x`. Then `tₙ → +∞`: no time
+takes `y₀` to `z₀`, so the times are unbounded (`Flow.tendsto_abs_atTop_of_forall_apply_ne`), and
+they are eventually positive since `f` decreases along the flow. -/
+theorem tendsto_atTop_of_tendsto_flow_of_mem_stableSet {y₀ z₀ : M}
+    (hy₀ : y₀ ∈ hX.flow.stableSet x) (hz₀ : z₀ ∈ hX.flow.unstableSet x) (hlt : f z₀ < f y₀)
+    {ι : Type*} {l : Filter ι} {y : ι → M} {t : ι → ℝ} (hy : Tendsto y l (𝓝 y₀))
+    (hz : Tendsto (fun n ↦ hX.flow (t n) (y n)) l (𝓝 z₀)) :
+    Tendsto t l atTop := by
+  have hcont : Continuous f := hX.mdifferentiable.continuous
+  -- A time taking `y₀` to `z₀` would put both on `W^u(x) ∩ W^s(x)`, where `f` is `f x`.
+  have hne : ∀ s, hX.flow s y₀ ≠ z₀ := fun s hs ↦ by
+    have h₁ := Flow.le_of_mem_unstableSet_of_antitone
+      ((Flow.apply_mem_unstableSet_iff hX.flow s).1 (hs ▸ hz₀)) hcont.continuousAt
+      (hX.antitone_flow y₀)
+    have h₂ := Flow.le_of_mem_stableSet_of_antitone
+      (hs ▸ (Flow.apply_mem_stableSet_iff hX.flow s).2 hy₀) hcont.continuousAt
+      (hX.antitone_flow z₀)
+    exact (lt_of_lt_of_le hlt (h₁.trans h₂)).false
+  have habs := hX.flow.tendsto_abs_atTop_of_forall_apply_ne hne hy hz
+  -- Eventually `f` is lower at `Φ_{tₙ} yₙ` than at `yₙ`, so `tₙ > 0`.
+  obtain ⟨m, hzm, hmy⟩ := exists_between hlt
+  have hpos : ∀ᶠ n in l, 0 < t n := by
+    filter_upwards [((hcont.tendsto z₀).comp hz).eventually (gt_mem_nhds hzm),
+      ((hcont.tendsto y₀).comp hy).eventually (lt_mem_nhds hmy)] with n hn₁ hn₂
+    refine (hX.antitone_flow (y n)).reflect_lt ?_
+    rw [Flow.map_zero_apply]
+    exact hn₁.trans hn₂
+  exact habs.congr' (hpos.mono fun _ hn ↦ abs_of_pos hn)
 
 /-- **Limits of trajectories break at a critical point.** Let `x` be a critical point of the Morse
 function `f`, and `S` a set invariant under the flow and disjoint from the stable manifold `W^s(x)`.

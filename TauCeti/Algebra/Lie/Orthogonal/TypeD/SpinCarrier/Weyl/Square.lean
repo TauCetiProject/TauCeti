@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Weyl.
 /-!
 # Weyl squares in the full-weight type-D spin carrier
 
-For each Bourbaki node and every unit `u` of a commutative value ring, the pinned word
+For each node and every unit `u` of a commutative value ring, the pinned word
 `xᵢ(u) x₋ᵢ(-u⁻¹) xᵢ(u)` squares to the simple-coroot value at `-1` in the spin weight torus.
 Consequently its fourth power is the identity. These are relations in the actual carrier,
 including in characteristic two and over nonreduced rings; no exact order is asserted.

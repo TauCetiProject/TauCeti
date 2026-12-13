@@ -190,6 +190,13 @@ theorem newtonPolygon_ne_top (hg : f.IsPureSlopeFactorization v g) (m : ℝ) :
 theorem dvd (hg : f.IsPureSlopeFactorization v g) (m : ℝ) : g m ∣ f :=
   hg.finprod_eq ▸ finprod_mem_dvd m hg.finite_mulSupport
 
+/-- Every root of a factor `g m` in a nontrivial `R`-algebra is nonzero. -/
+theorem ne_zero_of_aeval_eq_zero {A : Type*} [Semiring A] [Algebra R A] [Nontrivial A]
+    (hg : f.IsPureSlopeFactorization v g) {m : ℝ} {α : A} (hroot : aeval α (g m) = 0) :
+    α ≠ 0 := by
+  rintro rfl
+  simp [aeval_def, hg.coeff_zero m] at hroot
+
 /-- The constant family `1` is a pure slope factorisation of `1`. -/
 theorem one (v : AddValuation R (WithTop ℝ)) : (1 : R[X]).IsPureSlopeFactorization v 1 :=
   ⟨by simp, fun _ => by simp, fun _ _ hs => by
@@ -769,11 +776,8 @@ theorem setOf_norm_eq_and_evalAt_eq_zero {L : Type*} [NormedField L]
         (Real.rpow_right_inj (zero_lt_one.trans hb) hb.ne').mp (hnorm'.symm.trans hnorm)
       rwa [← hmm']
   · intro hroot
-    have hx_ne : x ≠ 0 := by
-      rintro rfl
-      simp [Polynomial.aeval_def, Polynomial.eval₂_at_zero, hc0 m] at hroot
     have hnorm := Polynomial.norm_eq_rpow_of_forall_mem_newtonSlopes_eq v hb hv
-      (hg_fact.apply_ne_zero m) (hslopes m) hx_ne hroot
+      (hg_fact.apply_ne_zero m) (hslopes m) (hg_fact.ne_zero_of_aeval_eq_zero hroot) hroot
     refine ⟨hnorm, ?_⟩
     have hgm_ne_one : g m ≠ 1 := by
       rintro h1

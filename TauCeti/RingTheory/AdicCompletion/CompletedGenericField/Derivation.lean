@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.CompletedGenericField.Basic
 public import TauCeti.RingTheory.Derivation.AdicCompletion
+import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.RingTheory.Derivation.Localization
 import TauCeti.RingTheory.Derivation.ValuationIntegers
 
@@ -60,6 +61,11 @@ itself.
 * `TauCeti.AdicCompletion.eq_completedGenericIntegersDerivationLift` and
   `TauCeti.AdicCompletion.eq_completedGenericFieldDerivationLift`: the extensions of `D : A → Ô`
   are the only ones agreeing with `D` on `A` (and, on `E`, mapping the valuation ring into itself).
+
+* `TauCeti.AdicCompletion.valuation_completedGenericField_derivation_le` and
+  `TauCeti.AdicCompletion.continuous_completedGenericField_derivation_of_le_one`: a derivation
+  preserving the valuation ring and vanishing on the uniformizer does not increase valuations
+  and is continuous.
 
 ## References
 
@@ -239,6 +245,13 @@ noncomputable def completedGenericFieldDerivation
     (((Algebra.linearMap (genericLocalRing π) (completedGenericIntegers π)).compDer
       D).compAlgebraMap A)
 
+/-- The extension of a derivation of the generic local ring maps the valuation ring into itself. -/
+theorem valuation_completedGenericFieldDerivation_le_one
+    (D : Derivation R (genericLocalRing π) (genericLocalRing π))
+    {x : completedGenericField π hπ} (hx : Valued.v x ≤ 1) :
+    Valued.v (completedGenericFieldDerivation π hπ D x) ≤ 1 :=
+  valuation_completedGenericFieldDerivationLift_le_one π hπ _ hx
+
 /-- On the valuation ring, the derivation of the completed generic field is the derivation of the
 completed generic ring. -/
 @[simp]
@@ -261,6 +274,65 @@ theorem completedGenericFieldDerivation_algebraMap_genericLocalRing
   simp only [IsScalarTower.algebraMap_apply (genericLocalRing π) (completedGenericIntegers π)
     (completedGenericField π hπ), completedGenericFieldDerivation_algebraMap,
     completedGenericIntegersDerivation_algebraMap]
+
+/-- If the uniformizer comes from the coefficient ring, every derivation over that ring
+vanishes on the uniformizer. -/
+theorem completedGenericField_derivation_uniformizer_eq_zero (ϖ : R)
+    (hϖ : algebraMap R A ϖ = π)
+    (D : Derivation R (completedGenericField π hπ) (completedGenericField π hπ)) :
+    D (algebraMap A (completedGenericField π hπ) π) = 0 := by
+  have : IsScalarTower R A (completedGenericField π hπ) :=
+    .to₁₂₄ R A (completedGenericIntegers π) _
+  have ht := (IsScalarTower.algebraMap_apply R A (completedGenericField π hπ) ϖ).trans
+    (congrArg (algebraMap A (completedGenericField π hπ)) hϖ)
+  rw [← ht, D.map_algebraMap]
+
+open scoped WithZero in
+/-- A derivation preserving the valuation ring and vanishing on the uniformizer does not increase
+the valuation of any element of the completed generic field. -/
+theorem valuation_completedGenericField_derivation_le
+    (D : Derivation R (completedGenericField π hπ) (completedGenericField π hπ))
+    (hDt : D (algebraMap A (completedGenericField π hπ) π) = 0)
+    (hD : ∀ a, Valued.v a ≤ 1 → Valued.v (D a) ≤ 1) (a : completedGenericField π hπ) :
+    Valued.v (D a) ≤ Valued.v a := by
+  let v : Valuation (completedGenericField π hπ) ℤᵐ⁰ := Valued.v
+  let t := algebraMap A (completedGenericField π hπ) π
+  have ht : v t = WithZero.exp (-1 : ℤ) := valuation_completedGenericField_algebraMap π hπ
+  by_cases ha : a = 0
+  · simp [ha]
+  -- Divide by a power of the uniformizer with the same valuation as `a`.
+  have hva : v a ≠ 0 := by simpa [v] using ha
+  let n := -WithZero.log (v a)
+  have hn : v (t ^ n) = v a := by
+    rw [map_zpow₀, ht, ← WithZero.exp_zsmul]
+    simpa [n] using WithZero.exp_log hva
+  have huv : v (a / t ^ n) ≤ 1 := by rw [map_div₀, hn, div_self hva]
+  have hDu : v (D (a / t ^ n)) ≤ 1 := hD _ huv
+  have hDpow : D (t ^ n) = 0 := by rw [D.leibniz_zpow, hDt, smul_zero, smul_zero]
+  have hne : t ^ n ≠ 0 := by
+    intro hz
+    exact hva (by simpa [hz] using hn.symm)
+  have hmul : t ^ n * (a / t ^ n) = a := by rw [mul_comm, div_mul_cancel₀ _ hne]
+  have hcalc : D a = t ^ n * D (a / t ^ n) := calc
+    D a = D (t ^ n * (a / t ^ n)) := congrArg D hmul.symm
+    _ = _ := by simp [D.leibniz, hDpow, smul_eq_mul]
+  calc
+    v (D a) = v (t ^ n) * v (D (a / t ^ n)) := by rw [hcalc, map_mul]
+    _ ≤ v a := hn ▸ mul_le_of_le_one_right zero_le hDu
+
+open scoped WithZero in
+/-- A derivation preserving the valuation ring and vanishing on the uniformizer is continuous. -/
+theorem continuous_completedGenericField_derivation_of_le_one
+    (D : Derivation R (completedGenericField π hπ) (completedGenericField π hπ))
+    (hDt : D (algebraMap A (completedGenericField π hπ) π) = 0)
+    (hD : ∀ a, Valued.v a ≤ 1 → Valued.v (D a) ≤ 1) : Continuous D := by
+  refine (uniformContinuous_of_continuousAt_zero D ?_).continuous
+  have hb := Valued.hasBasis_nhds_zero (completedGenericField π hπ) ℤᵐ⁰
+  rw [ContinuousAt, map_zero, hb.tendsto_iff hb]
+  simp only [true_and, forall_const]
+  exact fun γ ↦ ⟨γ, fun a ha ↦
+    (Valued.v.restrict_le_iff.mpr
+      (valuation_completedGenericField_derivation_le π hπ D hDt hD a)).trans_lt ha⟩
 
 end Field
 

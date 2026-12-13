@@ -25,8 +25,8 @@ of `κ → ℤ`; such a map is bounded by the sup norm, with the sum of the norm
 the standard basis vectors as constant (`LinearMap.norm_pi_apply_le_sum` over `ℤ`). In general
 `G` is free of finite rank, as a subgroup of `κ → ℤ`, and `f` is bounded through the coordinates
 of a basis, which are real-valued after casting. A nonzero integer vector has sup norm at least `1`
-(`TauCeti.one_le_pi_norm_of_ne_zero`), so these are bounds on the whole lattice with no restriction
-on the size of the coefficients, and `‖n g‖` is a norm detecting `g ≠ 0`.
+(`TauCeti.one_le_pi_norm_iff_ne_zero`), so these are bounds on the whole lattice with no
+restriction on the size of the coefficients, and `‖n g‖` is a norm detecting `g ≠ 0`.
 
 The bound is the arithmetic of the winding argument by which Ozsváth and Szabó make a Heegaard
 diagram admissible. For two additive maps `n` and `b` from `G` to `κ → ℤ` with `n` injective,
@@ -159,7 +159,7 @@ theorem exists_forall_exists_lt_add_mul_or_lt_sub_mul [Finite κ] {a : κ → G 
   -- At a coordinate `i` attaining the sup norm `S`, the winding term `N S` dominates.
   obtain ⟨i, hi⟩ := Pi.exists_norm_apply_eq_norm (pi a g)
   set S := ‖pi a g‖
-  have hS : 1 ≤ S := TauCeti.one_le_pi_norm_of_ne_zero hg'
+  have hS : 1 ≤ S := TauCeti.one_le_pi_norm_iff_ne_zero.2 hg'
   rw [pi_apply, Int.norm_eq_abs] at hi
   have hp : |(p i g : ℝ)| ≤ Mp * S := by
     simpa [Int.norm_eq_abs] using (norm_le_pi_norm (pi p g) i).trans (hMp g)

@@ -314,25 +314,18 @@ theorem rectifiableCurveIntegral_eq_intervalIntegral_deriv
     rectifiableCurveIntegral ω γ a b = ∫ t in a..b, ω (γ t) (deriv γ t) := by
   have hBV : BoundedVariationOn γ (Icc a b) := uIcc_of_le hab ▸ hγ.boundedVariationOn
   have hcont : ContinuousOn γ (Icc a b) := uIcc_of_le hab ▸ hγ.continuousOn
+  obtain ⟨hθa, hθb, hθ, hθm, hfactor⟩ := hγ.arclength_factorization hab
   set θ := variationOnFromTo γ (Icc a b) a
   set η := naturalParameterization γ (Icc a b) a
-  have hθa : θ a = 0 := variationOnFromTo.self _ _ _
-  have hθb : θ b = (eVariationOn γ (Icc a b)).toReal := by
-    simp only [θ, variationOnFromTo.eq_of_le _ _ hab, inter_self]
-  have hθ : AbsolutelyContinuousOnInterval θ a b := by
-    simpa only [θ, uIcc_of_le hab] using hγ.absolutelyContinuousOnInterval_variationOnFromTo
-  have hθm : MonotoneOn θ (Icc a b) :=
-    variationOnFromTo.monotoneOn hBV.locallyBoundedVariationOn (left_mem_Icc.2 hab)
-  have hfactor : EqOn (η ∘ θ) γ (Icc a b) := fun t ht ↦
-    hBV.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo (left_mem_Icc.2 hab) ht
   have hη : AbsolutelyContinuousOnInterval η (θ a) (θ b) := by
     rw [hθa, hθb]
     exact hBV.absolutelyContinuousOnInterval_naturalParameterization hcont hab
   have hint : IntervalIntegrable (fun u ↦ ω (η u) (deriv η u)) volume (θ a) (θ b) := by
     rw [hθa, hθb]
     exact intervalIntegrable_oneForm_naturalParameterization hcont hω
-  rw [← integral_oneForm_congr (uIcc_of_le hab ▸ hfactor),
-    integral_oneForm_comp hη hθ hab (Or.inl hθm) hint, hθa, hθb, rectifiableCurveIntegral_def]
+  rw [← integral_oneForm_congr hfactor.symm,
+    integral_oneForm_comp hη hθ hab (.inl (uIcc_of_le hab ▸ hθm)) hint, hθa, hθb,
+    rectifiableCurveIntegral_def]
 
 end AbsolutelyContinuousOnInterval
 

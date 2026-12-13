@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.MayerVietoris
 public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Finite
 public import TauCeti.AlgebraicGeometry.Curves.AffineCover
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.FieldTheory.RatFunc.Transcendental
@@ -159,13 +159,9 @@ finite type is finite-dimensional over `k` in every degree. -/
 theorem finiteDimensional_cohomology_of_smooth_of_connected [IsProper (X ↘ Spec (.of k))]
     [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))] [ConnectedSpace X] (M : X.Modules)
     [M.IsQuasicoherent] [M.IsFiniteType] (n : ℕ) : FiniteDimensional k (Cohomology M n) := by
-  -- a smooth connected curve is integral with regular local rings
+  have := IsCurveOver.of_smooth_of_connected k X
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
-  have := IsCurveOver.of_smooth k X
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
   exact finiteDimensional_cohomology_of_isCurveOver k M n
 
 end AlgebraicGeometry.Scheme.Modules

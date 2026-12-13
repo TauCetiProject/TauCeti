@@ -43,7 +43,7 @@ transport as hypotheses: constructing the wound diagrams of an actual Heegaard d
 identifying the Maslov index of transported periodic domains with the Chern class pairing, are
 separate geometric steps.
 
-The criteria of `TauCeti.LowDimTopology.Heegaard.PeriodicNorm` start instead from regions whose
+The criteria of `TauCeti.LowDimTopology.Heegaard.Periodic.Norm` start instead from regions whose
 multiplicities dominate a norm of the periodic domains of one fixed region system, with a
 threshold depending on that system. Here the winding regions are hypotheses about the transport
 `e`, so one `N₀`, depending only on `L`, the `aᵢ`, `p_i`, `q_i` and the Maslov functional, serves

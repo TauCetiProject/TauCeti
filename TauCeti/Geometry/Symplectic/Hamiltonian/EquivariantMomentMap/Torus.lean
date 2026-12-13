@@ -65,6 +65,8 @@ manifolds.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.apply_smul_eq`: `μ (g • x) = μ x`.
 * `TauCeti.SmoothTwoForm.hamiltonianTorusData_iff`: Hamiltonian torus data are exactly an action
   preserving `σ` with a `T`-invariant moment map.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_fundamentalVectorField_fundamentalVectorField`:
+  the orbits are isotropic, `σ(ξ_M, η_M) = 0`.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.add_const`,
   `TauCeti.SmoothTwoForm.HamiltonianTorusData.hamiltonianTorusData_iff_exists_eq_add`: the
   moment maps of a Hamiltonian torus action on a preconnected manifold are the constant shifts of
@@ -165,6 +167,19 @@ torus data for the opposite form `-σ`. -/
 theorem neg (h : σ.HamiltonianTorusData μ) : (-σ).HamiltonianTorusData fun x ↦ -μ x where
   toIsEquivariantMomentMap := h.toIsEquivariantMomentMap.neg
   mpullback_smul g := by rw [map_neg, h.mpullback_smul]
+
+/-- **The orbits of a Hamiltonian torus action are isotropic**: `σ(ξ_M, η_M) = dμ_ξ(η_M) = 0`,
+since the moment map is invariant. -/
+theorem eval₂_fundamentalVectorField_fundamentalVectorField
+    (h : σ.HamiltonianTorusData μ) (ξ η : GroupLieAlgebra I G) (z : M) :
+    SmoothBundleForm.eval₂ σ z (fundamentalVectorField I' ξ z)
+      (fundamentalVectorField I' η z) = 0 := by
+  rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ]
+  refine ((isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField ξ)) z _).trans ?_
+  exact mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant
+    ((h.contMDiff ξ).mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (n := 1) z).mdifferentiableAt one_ne_zero)
+    (fun g ↦ by rw [h.apply_smul_eq]) η
 
 /-- **Uniqueness of torus moment maps.** On a preconnected manifold, the moment maps of a
 Hamiltonian torus action are exactly the shifts `x ↦ μ x + ν` of any one of them `μ` by constants

@@ -12,21 +12,33 @@ public import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 /-!
 # Changing the model space along a diffeomorphism
 
-Let `Φ : H ≃ₘ^n⟮I, I'⟯ H'` be a `C^n` diffeomorphism between two model spaces. Conjugating a
-`C^n` chart change of `H` by `Φ` gives a `C^n` chart change of `H'`
-(`Diffeomorph.symm_trans_trans_mem_contDiffGroupoid`). Consequently, a `C^n` manifold modelled
-on `I` is a `C^n` manifold modelled on `I'` for the charts `Φ.toHomeomorph.chartedSpaceComp M`
-(`Diffeomorph.isManifold_chartedSpaceComp`). For any charted space `M` on `H`, the identity of `M`
-is a `C^n` diffeomorphism between the two atlases (`Diffeomorph.chartedSpaceCompDiffeomorph`), so
-`C^n` smoothness of maps into `M` is unchanged (`Diffeomorph.contMDiffAt_chartedSpaceComp_iff`,
-`Diffeomorph.contMDiff_chartedSpaceComp_iff`).
+Let `e : OpenPartialHomeomorph H H'` be defined on all of `H`, `C^n` from `I` to `I'`, with inverse
+`C^n` on its target; for instance, a `C^n` diffeomorphism between two model spaces, or a `C^n` open
+embedding of `H` into `H'` whose inverse is `C^n` on its range. Conjugating a `C^n` chart change of
+`H` by `e` gives a `C^n` chart change of `H'`
+(`OpenPartialHomeomorph.symm_trans_trans_mem_contDiffGroupoid`). Consequently, a `C^n` manifold
+modelled on `I` is a `C^n` manifold modelled on `I'` for the charts `e.chartedSpaceComp he M`
+(`OpenPartialHomeomorph.isManifold_chartedSpaceComp`). For any charted space `M` on `H`, the
+identity of `M` is a `C^n` diffeomorphism between the two atlases
+(`OpenPartialHomeomorph.chartedSpaceCompDiffeomorph`), so `C^n` smoothness of maps into `M` is
+unchanged (`OpenPartialHomeomorph.contMDiffAt_chartedSpaceComp_iff`,
+`OpenPartialHomeomorph.contMDiff_chartedSpaceComp_iff`).
 
-For instance, a model with corners described as a subset of `ℂ` can be compared with Mathlib's
-native half-spaces in this way.
+For a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`, these are
+`Diffeomorph.symm_trans_trans_mem_contDiffGroupoid`, `Diffeomorph.isManifold_chartedSpaceComp`,
+`Diffeomorph.chartedSpaceCompDiffeomorph`, `Diffeomorph.contMDiffAt_chartedSpaceComp_iff` and
+`Diffeomorph.contMDiff_chartedSpaceComp_iff`, for the charts `Φ.toHomeomorph.chartedSpaceComp M`.
+Smoothness of maps out of `M` is unchanged as well
+(`Diffeomorph.contMDiffWithinAt_chartedSpaceComp_left_iff`,
+`Diffeomorph.contMDiffAt_chartedSpaceComp_left_iff`,
+`Diffeomorph.contMDiffOn_chartedSpaceComp_left_iff`,
+`Diffeomorph.contMDiff_chartedSpaceComp_left_iff`). For instance, a model with corners described as
+a subset of `ℂ` can be compared with Mathlib's native half-spaces in this way.
 -/
 
 public section
 
+open Set
 open scoped Manifold ContDiff
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -35,6 +47,137 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H']
   {I' : ModelWithCorners 𝕜 E' H'} {n : ℕ∞ω}
 
+namespace OpenPartialHomeomorph
+
+variable (e : OpenPartialHomeomorph H H')
+
+/-- Conjugating a member of the `C^n` groupoid of `I` by an open partial homeomorphism of models
+`e`, `C^n` on all of `H` with inverse `C^n` on its target, gives a member of the `C^n` groupoid
+of `I'`. -/
+theorem symm_trans_trans_mem_contDiffGroupoid (hd : ContMDiff I I' n e)
+    (hd' : ContMDiffOn I' I n e.symm e.target) {f : OpenPartialHomeomorph H H}
+    (hf : f ∈ contDiffGroupoid n I) :
+    e.symm ≫ₕ (f ≫ₕ e) ∈ contDiffGroupoid n I' := by
+  -- Each groupoid member `g` read through `e` is `C^n` where `e.symm` lands in its source.
+  have key : ∀ g ∈ contDiffGroupoid n I,
+      ContMDiffOn I' I' n (e ∘ g ∘ e.symm) (e.target ∩ e.symm ⁻¹' g.source) := fun g hg ↦
+    hd.comp_contMDiffOn
+      ((contMDiffOn_of_mem_contDiffGroupoid hg).comp (hd'.mono inter_subset_left) fun _ hv ↦ hv.2)
+  have hrefl : OpenPartialHomeomorph.refl H' ∈ IsManifold.maximalAtlas I' n H' :=
+    StructureGroupoid.subset_maximalAtlas _ (chartedSpaceSelf_atlas.mpr rfl)
+  have h := symm_trans_trans_mem_contDiffGroupoid_of_contMDiffOn hrefl hrefl
+    (f := e.symm ≫ₕ (f ≫ₕ e)) ?_ ?_
+  · simpa only [refl_symm, refl_trans, trans_refl] using h
+  · refine (key f hf).congr_mono (fun v _ ↦ ?_) fun v hv ↦ ?_
+    · simp [coe_trans]
+    · simp only [trans_source, symm_source, mem_inter_iff, mem_preimage] at hv
+      exact ⟨hv.1, hv.2.1⟩
+  · refine (key f.symm ((contDiffGroupoid n I).symm hf)).congr_mono (fun v _ ↦ ?_)
+      fun v hv ↦ ?_
+    · simp [coe_trans_symm]
+    · simp only [trans_target, mem_inter_iff, mem_preimage] at hv
+      exact hv.1
+
+/-- A `C^n` manifold modelled on `I` is a `C^n` manifold modelled on `I'` for the charts
+`e.chartedSpaceComp he M` obtained by following its charts with an open partial homeomorphism of
+models `e`, defined and `C^n` on all of `H` with inverse `C^n` on its target. -/
+theorem isManifold_chartedSpaceComp (he : e.source = univ) (hd : ContMDiff I I' n e)
+    (hd' : ContMDiffOn I' I n e.symm e.target) (M : Type*) [TopologicalSpace M]
+    [ChartedSpace H M] [IsManifold I n M] :
+    letI := e.chartedSpaceComp he M
+    IsManifold I' n M := by
+  let := e.chartedSpaceComp he M
+  refine { compatible := ?_ }
+  rw [e.atlas_chartedSpaceComp he M]
+  rintro _ _ ⟨c, hc, rfl⟩ ⟨c', hc', rfl⟩
+  rw [trans_symm_eq_symm_trans_symm, trans_assoc, ← trans_assoc c.symm]
+  exact e.symm_trans_trans_mem_contDiffGroupoid hd hd' (HasGroupoid.compatible hc hc')
+
+/-- The identity of a charted space `M` on `H` is a `C^n` diffeomorphism from the charts
+`e.chartedSpaceComp he M`, modelled on `I'`, to the charts of `M`, modelled on `I`, when `e` is
+defined and `C^n` on all of `H` with inverse `C^n` on its target. -/
+def chartedSpaceCompDiffeomorph (he : e.source = univ) (hd : ContMDiff I I' n e)
+    (hd' : ContMDiffOn I' I n e.symm e.target) (M : Type*) [TopologicalSpace M]
+    [ChartedSpace H M] :
+    letI := e.chartedSpaceComp he M
+    M ≃ₘ^n⟮I', I⟯ M :=
+  letI := e.chartedSpaceComp he M
+  { toEquiv := Equiv.refl M
+    contMDiff_toFun := fun x ↦ by
+      -- In the charts at `x`, the identity reads as `e⁻¹` on the target of the new chart.
+      have hc := e.chartAt_chartedSpaceComp he x
+      have hxs : chartAt H x x ∈ e.source := he ▸ mem_univ _
+      refine contMDiffAt_iff.2 ⟨continuousAt_id, ?_⟩
+      have h := (contMDiffAt_iff.1 (hd'.contMDiffAt
+        (e.open_target.mem_nhds (e.map_source hxs)))).2
+      simp only [mfld_simps] at h
+      have hx : extChartAt I' x x = I' (e (chartAt H x x)) := by simp [hc]
+      have ht := extChartAt_target_mem_nhdsWithin (I := I') x
+      rw [hx] at ht ⊢
+      refine h.congr_of_eventuallyEq ?_ ?_
+      · filter_upwards [ht] with y hy
+        simp only [hc, mfld_simps] at hy
+        simp [hc, (chartAt H x).right_inv hy.2.2]
+      · simp [hc, e.left_inv hxs]
+    contMDiff_invFun := fun x ↦ by
+      -- In the charts at `x`, the identity reads as `e` on the target of the old chart.
+      have hc := e.chartAt_chartedSpaceComp he x
+      refine contMDiffAt_iff.2 ⟨continuousAt_id, ?_⟩
+      have h := (contMDiffAt_iff.1 (hd (chartAt H x x))).2
+      simp only [mfld_simps] at h
+      refine h.congr_of_eventuallyEq ?_ ?_
+      · filter_upwards [extChartAt_target_mem_nhdsWithin (I := I) x] with y hy
+        simp only [mfld_simps] at hy
+        simp [hc, (chartAt H x).right_inv hy.2]
+      · simp [hc] }
+
+/-- The diffeomorphism `e.chartedSpaceCompDiffeomorph he hd hd' M` is the identity of `M`. -/
+@[simp]
+theorem coe_chartedSpaceCompDiffeomorph (he : e.source = univ) (hd : ContMDiff I I' n e)
+    (hd' : ContMDiffOn I' I n e.symm e.target) (M : Type*) [TopologicalSpace M]
+    [ChartedSpace H M] :
+    letI := e.chartedSpaceComp he M
+    ⇑(e.chartedSpaceCompDiffeomorph he hd hd' M) = id :=
+  (rfl)
+
+/-- The inverse of `e.chartedSpaceCompDiffeomorph he hd hd' M` is the identity of `M`. -/
+@[simp]
+theorem coe_chartedSpaceCompDiffeomorph_symm (he : e.source = univ) (hd : ContMDiff I I' n e)
+    (hd' : ContMDiffOn I' I n e.symm e.target) (M : Type*) [TopologicalSpace M]
+    [ChartedSpace H M] :
+    letI := e.chartedSpaceComp he M
+    ⇑(e.chartedSpaceCompDiffeomorph he hd hd' M).symm = id :=
+  (rfl)
+
+/-- Changing the model space of `M` along an open partial homeomorphism of models `e`, defined and
+`C^n` on all of `H` with inverse `C^n` on its target, leaves `C^n` smoothness at `x` of any map
+`f : X → M` unchanged. -/
+theorem contMDiffAt_chartedSpaceComp_iff (he : e.source = univ) (hd : ContMDiff I I' n e)
+    (hd' : ContMDiffOn I' I n e.symm e.target)
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {f : X → M} {x : X} :
+    (letI := e.chartedSpaceComp he M
+     ContMDiffAt I'' I' n f x) ↔ ContMDiffAt I'' I n f x :=
+  letI := e.chartedSpaceComp he M
+  ((e.chartedSpaceCompDiffeomorph he hd hd' M).contMDiffAt_diffeomorph_comp_iff le_rfl).symm
+
+/-- Changing the model space of `M` along an open partial homeomorphism of models `e`, defined and
+`C^n` on all of `H` with inverse `C^n` on its target, leaves `C^n` smoothness of any map
+`f : X → M` unchanged. -/
+theorem contMDiff_chartedSpaceComp_iff (he : e.source = univ) (hd : ContMDiff I I' n e)
+    (hd' : ContMDiffOn I' I n e.symm e.target)
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {f : X → M} :
+    (letI := e.chartedSpaceComp he M
+     ContMDiff I'' I' n f) ↔ ContMDiff I'' I n f :=
+  forall_congr' fun _ ↦ e.contMDiffAt_chartedSpaceComp_iff he hd hd'
+
+end OpenPartialHomeomorph
+
 namespace Diffeomorph
 
 /-- Conjugating a member of the `C^n` groupoid of `I` by a `C^n` diffeomorphism of models gives a
@@ -42,26 +185,9 @@ member of the `C^n` groupoid of `I'`. -/
 theorem symm_trans_trans_mem_contDiffGroupoid (Φ : H ≃ₘ^n⟮I, I'⟯ H')
     {e : OpenPartialHomeomorph H H} (he : e ∈ contDiffGroupoid n I) :
     Φ.toHomeomorph.toOpenPartialHomeomorph.symm ≫ₕ
-        (e ≫ₕ Φ.toHomeomorph.toOpenPartialHomeomorph) ∈ contDiffGroupoid n I' := by
-  -- Each groupoid member `f` read through `Φ` is `C^n` where `Φ.symm` lands in its source.
-  have key : ∀ f ∈ contDiffGroupoid n I,
-      ContMDiffOn I' I' n (Φ ∘ f ∘ Φ.symm) (Φ.symm ⁻¹' f.source) := fun f hf ↦
-    Φ.contMDiff.comp_contMDiffOn
-      ((contMDiffOn_of_mem_contDiffGroupoid hf).comp Φ.symm.contMDiff.contMDiffOn fun _ hv ↦ hv)
-  have hrefl : OpenPartialHomeomorph.refl H' ∈ IsManifold.maximalAtlas I' n H' :=
-    StructureGroupoid.subset_maximalAtlas _ (chartedSpaceSelf_atlas.mpr rfl)
-  have h := symm_trans_trans_mem_contDiffGroupoid_of_contMDiffOn hrefl hrefl
-    (f := Φ.toHomeomorph.toOpenPartialHomeomorph.symm ≫ₕ
-      (e ≫ₕ Φ.toHomeomorph.toOpenPartialHomeomorph)) ?_ ?_
-  · simpa only [OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_trans,
-      OpenPartialHomeomorph.trans_refl] using h
-  · refine (key e he).congr_mono (fun v _ ↦ ?_) fun v hv ↦ ?_
-    · simp [OpenPartialHomeomorph.coe_trans]
-    · simpa [OpenPartialHomeomorph.trans_source] using hv
-  · refine (key e.symm ((contDiffGroupoid n I).symm he)).congr_mono (fun v _ ↦ ?_)
-      fun v hv ↦ ?_
-    · simp [OpenPartialHomeomorph.coe_trans_symm]
-    · simpa [OpenPartialHomeomorph.trans_target] using hv
+        (e ≫ₕ Φ.toHomeomorph.toOpenPartialHomeomorph) ∈ contDiffGroupoid n I' :=
+  Φ.toHomeomorph.toOpenPartialHomeomorph.symm_trans_trans_mem_contDiffGroupoid Φ.contMDiff
+    Φ.symm.contMDiff.contMDiffOn he
 
 /-- A `C^n` manifold modelled on `I` is a `C^n` manifold modelled on `I'` for the charts
 `Φ.toHomeomorph.chartedSpaceComp M` obtained by following its charts with a `C^n`
@@ -70,13 +196,9 @@ theorem isManifold_chartedSpaceComp (Φ : H ≃ₘ^n⟮I, I'⟯ H') (M : Type*) 
     [ChartedSpace H M] [IsManifold I n M] :
     letI := Φ.toHomeomorph.chartedSpaceComp M
     IsManifold I' n M := by
-  let := Φ.toHomeomorph.chartedSpaceComp M
-  refine { compatible := ?_ }
-  rw [Φ.toHomeomorph.atlas_chartedSpaceComp M]
-  rintro _ _ ⟨c, hc, rfl⟩ ⟨c', hc', rfl⟩
-  rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_assoc,
-    ← OpenPartialHomeomorph.trans_assoc c.symm]
-  exact Φ.symm_trans_trans_mem_contDiffGroupoid (HasGroupoid.compatible hc hc')
+  rw [Homeomorph.chartedSpaceComp_def]
+  exact Φ.toHomeomorph.toOpenPartialHomeomorph.isManifold_chartedSpaceComp _ Φ.contMDiff
+    Φ.symm.contMDiff.contMDiffOn M
 
 /-- The identity of a charted space `M` on `H` is a `C^n` diffeomorphism from the charts
 `Φ.toHomeomorph.chartedSpaceComp M`, modelled on `I'`, to the charts of `M`, modelled on `I`. -/
@@ -84,34 +206,20 @@ def chartedSpaceCompDiffeomorph (Φ : H ≃ₘ^n⟮I, I'⟯ H') (M : Type*) [Top
     [ChartedSpace H M] :
     letI := Φ.toHomeomorph.chartedSpaceComp M
     M ≃ₘ^n⟮I', I⟯ M :=
+  -- The identity is `C^n` both ways for the general change of model along
+  -- `Φ.toHomeomorph.toOpenPartialHomeomorph`, which `Homeomorph.chartedSpaceComp_def` identifies
+  -- with `Φ.toHomeomorph.chartedSpaceComp M`.
+  have h : letI := Φ.toHomeomorph.chartedSpaceComp M
+      ContMDiff I' I n (id : M → M) ∧ ContMDiff I I' n (id : M → M) := by
+    rw [Homeomorph.chartedSpaceComp_def]
+    let := Φ.toHomeomorph.toOpenPartialHomeomorph.chartedSpaceComp (by simp) M
+    let D := Φ.toHomeomorph.toOpenPartialHomeomorph.chartedSpaceCompDiffeomorph (by simp)
+      Φ.contMDiff Φ.symm.contMDiff.contMDiffOn M
+    exact ⟨D.contMDiff, D.symm.contMDiff⟩
   letI := Φ.toHomeomorph.chartedSpaceComp M
   { toEquiv := Equiv.refl M
-    contMDiff_toFun := fun x ↦ by
-      -- In the charts at `x`, the identity reads as `Φ⁻¹` on the target of the new chart.
-      have hc := Φ.toHomeomorph.chartAt_chartedSpaceComp x
-      refine contMDiffAt_iff.2 ⟨continuousAt_id, ?_⟩
-      have h := (contMDiffAt_iff.1 (Φ.symm.contMDiff (Φ (chartAt H x x)))).2
-      simp only [mfld_simps] at h
-      have hx : extChartAt I' x x = I' (Φ (chartAt H x x)) := by simp [hc]
-      have ht := extChartAt_target_mem_nhdsWithin (I := I') x
-      rw [hx] at ht ⊢
-      refine h.congr_of_eventuallyEq ?_ ?_
-      · filter_upwards [ht] with y hy
-        simp only [hc, mfld_simps] at hy
-        have hy' : Φ.symm (I'.symm y) ∈ (chartAt H x).target := hy.2
-        simp [hc, (chartAt H x).right_inv hy']
-      · simp [hc]
-    contMDiff_invFun := fun x ↦ by
-      -- In the charts at `x`, the identity reads as `Φ` on the target of the old chart.
-      have hc := Φ.toHomeomorph.chartAt_chartedSpaceComp x
-      refine contMDiffAt_iff.2 ⟨continuousAt_id, ?_⟩
-      have h := (contMDiffAt_iff.1 (Φ.contMDiff (chartAt H x x))).2
-      simp only [mfld_simps] at h
-      refine h.congr_of_eventuallyEq ?_ ?_
-      · filter_upwards [extChartAt_target_mem_nhdsWithin (I := I) x] with y hy
-        simp only [mfld_simps] at hy
-        simp [hc, (chartAt H x).right_inv hy.2]
-      · simp [hc] }
+    contMDiff_toFun := h.1
+    contMDiff_invFun := h.2 }
 
 /-- The diffeomorphism `Φ.chartedSpaceCompDiffeomorph M` is the identity of `M`. -/
 @[simp]
@@ -151,5 +259,47 @@ theorem contMDiff_chartedSpaceComp_iff (Φ : H ≃ₘ^n⟮I, I'⟯ H')
     (letI := Φ.toHomeomorph.chartedSpaceComp M
      ContMDiff I'' I' n f) ↔ ContMDiff I'' I n f :=
   forall_congr' fun _ ↦ Φ.contMDiffAt_chartedSpaceComp_iff
+
+section Left
+
+variable (Φ : H ≃ₘ^n⟮I, I'⟯ H')
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+  {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+  {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {f : M → X}
+
+/-- Changing the model space of `M` along a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`
+leaves `C^n` smoothness within a set at a point of any map `f : M → X` unchanged. -/
+theorem contMDiffWithinAt_chartedSpaceComp_left_iff {s : Set M} {x : M} :
+    (letI := Φ.toHomeomorph.chartedSpaceComp M
+     ContMDiffWithinAt I' I'' n f s x) ↔ ContMDiffWithinAt I I'' n f s x :=
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  (Φ.chartedSpaceCompDiffeomorph M).contMDiffWithinAt_comp_diffeomorph_iff le_rfl
+
+/-- Changing the model space of `M` along a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`
+leaves `C^n` smoothness at `x` of any map `f : M → X` unchanged. -/
+theorem contMDiffAt_chartedSpaceComp_left_iff {x : M} :
+    (letI := Φ.toHomeomorph.chartedSpaceComp M
+     ContMDiffAt I' I'' n f x) ↔ ContMDiffAt I I'' n f x :=
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  (Φ.chartedSpaceCompDiffeomorph M).contMDiffAt_comp_diffeomorph_iff le_rfl
+
+/-- Changing the model space of `M` along a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`
+leaves `C^n` smoothness on a set of any map `f : M → X` unchanged. -/
+theorem contMDiffOn_chartedSpaceComp_left_iff {s : Set M} :
+    (letI := Φ.toHomeomorph.chartedSpaceComp M
+     ContMDiffOn I' I'' n f s) ↔ ContMDiffOn I I'' n f s :=
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  (Φ.chartedSpaceCompDiffeomorph M).contMDiffOn_comp_diffeomorph_iff le_rfl
+
+/-- Changing the model space of `M` along a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`
+leaves `C^n` smoothness of any map `f : M → X` unchanged. -/
+theorem contMDiff_chartedSpaceComp_left_iff :
+    (letI := Φ.toHomeomorph.chartedSpaceComp M
+     ContMDiff I' I'' n f) ↔ ContMDiff I I'' n f :=
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  (Φ.chartedSpaceCompDiffeomorph M).contMDiff_comp_diffeomorph_iff le_rfl
+
+end Left
 
 end Diffeomorph

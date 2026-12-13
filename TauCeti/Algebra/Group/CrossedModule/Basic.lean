@@ -208,6 +208,13 @@ theorem id_right : (Hom.id M).right = MonoidHom.id H :=
 variable {M} {M' : CrossedModule T' H'} {M'' : CrossedModule T'' H''}
   {M''' : CrossedModule T''' H'''}
 
+/-- The homomorphism `left` of a morphism of crossed modules is equivariant along `right` for the
+inverse actions. -/
+@[simp]
+theorem left_act_symm (f : Hom M M') (h : H) (x : T) :
+    f.left ((M.act h).symm x) = (M'.act (f.right h)).symm (f.left x) := by
+  rw [eq_comm, MulEquiv.symm_apply_eq, ← f.left_act, MulEquiv.apply_symm_apply]
+
 /-- The composite of two morphisms of crossed modules. -/
 def comp (g : Hom M' M'') (f : Hom M M') : Hom M M'' where
   left := g.left.comp f.left

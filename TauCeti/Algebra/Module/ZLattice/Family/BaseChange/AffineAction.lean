@@ -681,10 +681,9 @@ theorem isOpenEmbedding_orbitRelQuotientMap_torusFamilyAffineBaseChangeHom
   let _ := baseChangeAffineMulAction P b hb R ρ hP hone hmul hbmul σ hf
   have := hsmul
   let φ := torusFamilyAffineBaseChangeHom P b hb R ρ hP hone hmul hbmul σ f hf
-  have hφ_cont : Continuous (MulActionHom.orbitRelQuotientMap φ) := by
-    rw [isQuotientMap_quotient_mk'.continuous_iff]
-    exact MulActionHom.orbitRelQuotientMap_comp_mk φ ▸
-      continuous_quot_mk.comp (continuous_torusFamilyBaseChangeMap P f hf_open.continuous)
+  have hφ_cont : Continuous (MulActionHom.orbitRelQuotientMap φ) :=
+    φ.continuous_orbitRelQuotientMap
+      (continuous_torusFamilyBaseChangeMap P f hf_open.continuous)
   refine .of_continuous_injective_isOpenMap hφ_cont
     (orbitRelQuotientMap_torusFamilyAffineBaseChangeHom_injective R hone hmul P ρ hP b hb
       hbmul σ hf hf_open.injective hslice) fun U hU ↦ ?_

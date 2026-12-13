@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.CompactApproximation
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Approximation
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Component
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.VertexSlide
-public import TauCeti.Topology.Category.TopCat.Fiber
+public import TauCeti.Topology.Homotopy.CompactApproximation
 
 /-!
 # The singular homology of the free loop space from broken geodesics
@@ -24,7 +24,8 @@ for cut-offs `δ n i < r` which grow from each stage to the next, `δ n i ≤ δ
 `i` and `j`. They form a sequence `𝓛⁰M → 𝓛¹M → ⋯` whose maps repeat the first vertex
 (`TauCeti.cyclicDistanceCutFunctor`), and the closed broken geodesics through the tuples,
 `geoⁿ : 𝓛ⁿM → 𝓛M`, are compatible with these maps, so they form a cocone over the sequence
-(`TauCeti.Manifold.cyclicDistanceCutCocone`).
+(`TauCeti.Manifold.cyclicDistanceCutCocone`): `geoᵐ ∘ ι = geoⁿ` for every map `ι : 𝓛ⁿM → 𝓛ᵐM` of
+the sequence (`TauCeti.Manifold.cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map`).
 
 If the first cut-off `δ 0 0` is positive, singular homology with coefficients in any module turns
 this cocone into a colimit cocone:
@@ -44,8 +45,7 @@ the approximation with the free loop space.
   on `K` the samples of the broken geodesics are homotopic to the map of the sequence, since
   sampling a broken geodesic slides its vertices back to the subdivided tuple
   (`TauCeti.Manifold.exists_basepoint_coherent_cyclicDistanceCutSample`). Both homotopies, the arc
-  straightening and the vertex slide, keep the base point, which twisted homology with
-  coefficients pulled back along the evaluation at the base point needs.
+  straightening and the vertex slide, keep the base point.
 
 No topology is put on the colimit of the spaces `𝓛ⁿM`: the statement is about their homology.
 
@@ -60,8 +60,9 @@ restrictions of `geoⁿ` (`CategoryTheory.Limits.Cocone.restrictPreimage`), and
 The two halves of the comparison hold over `S` because homotopies do not leave path components:
 a compact family of loops of `S` is homotopic within `S` to the broken geodesics through its
 samples (`TauCeti.Manifold.exists_restrictPreimage_cyclicDistanceCutBrokenGeodesic_comp_homotopic`),
-and the vertex slide stays in `(geoⁿ⁺ᵏ)⁻¹(S)`
-(`TauCeti.Manifold.exists_basepoint_coherent_restrictPreimage_cyclicDistanceCutSample`).
+and the sampling, the straightening and the vertex slide restrict to `S` and to `(geoⁿ⁺ᵏ)⁻¹(S)`
+(`CategoryTheory.Limits.Cocone.exists_restrictPreimage_homotopy`,
+`TauCeti.Manifold.exists_basepoint_coherent_restrictPreimage_cyclicDistanceCutSample`).
 
 ## Main definitions
 
@@ -148,6 +149,16 @@ theorem cyclicDistanceCutCocone_ι_app_hom (hlt : ∀ n i, δ n i < r) (h0 : 0 �
     ((cyclicDistanceCutCocone hr hlt h0 hδ).ι.app n).hom =
       cyclicDistanceCutBrokenGeodesic hr (hlt n) :=
   (rfl)
+
+/-- **`geoᵐ ∘ ι = geoⁿ`** for every map `ι : 𝓛ⁿM → 𝓛ᵐM` of the sequence of distance cuts, which
+repeats the first vertex: the broken geodesics through a tuple and through its image are equal
+free Moore loops. -/
+theorem cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map (hlt : ∀ n i, δ n i < r)
+    (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n m : ℕ} (f : n ⟶ m)
+    (q : cyclicDistanceCut (X := M) (δ n)) :
+    cyclicDistanceCutBrokenGeodesic hr (hlt m) (((cyclicDistanceCutFunctor M h0 hδ).map f).hom q) =
+      cyclicDistanceCutBrokenGeodesic hr (hlt n) q :=
+  ConcreteCategory.congr_hom ((cyclicDistanceCutCocone hr hlt h0 hδ).w f) q
 
 include hr in
 /-- **Sampling, straightening and sliding at a common stage, keeping the base point.** Let the
@@ -288,33 +299,19 @@ theorem exists_basepoint_coherent_restrictPreimage_cyclicDistanceCutSample
       -- to unfolding `CategoryTheory.Limits.Cocone.preimageFunctor`.
       ∀ p, (H.toContinuousMap p).val.val 0 = p.2.val.val.val 0 := by
   -- Run the construction for all free loops on the images of `K` and `L`, and restrict it.
-  have hKL₀ : MapsTo (cyclicDistanceCutBrokenGeodesic hr (hlt n)) (Subtype.val '' K)
+  have hKL₀ : MapsTo ((cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app n) (Subtype.val '' K)
       (Subtype.val '' L) := by
     rintro _ ⟨q, hq, rfl⟩
     exact ⟨_, hKL hq, rfl⟩
-  obtain ⟨k, e₀, G₀, H₀, he, hG, hH⟩ := exists_basepoint_coherent_cyclicDistanceCutSample hr hpos
-    hlt hδ (hL.image continuous_subtypeVal) hKL₀
-  let φ : C(L, Subtype.val '' L) := ⟨(mapsTo_image _ L).restrict, continuous_subtypeVal.restrict _⟩
-  let ψ : C(K, Subtype.val '' K) := ⟨(mapsTo_image _ K).restrict, continuous_subtypeVal.restrict _⟩
-  -- The broken geodesics through the samples of the loops of `L` lie in `S`.
-  have hmem (γ : L) : cyclicDistanceCutBrokenGeodesic hr (hlt (n + k)) (e₀ (φ γ)) ∈ S :=
-    (ContinuousMap.Homotopic.symm ⟨G₀⟩).apply_mem hS γ.val.property
-  refine ⟨k,
-    ⟨fun γ ↦ ⟨e₀ (φ γ), hmem γ⟩, ((map_continuous e₀).comp (map_continuous φ)).subtype_mk _⟩,
-    ContinuousMap.Homotopy.codRestrict hS ((G₀.compContinuousMap φ).cast
-      (ContinuousMap.ext fun _ ↦ rfl) (ContinuousMap.ext fun _ ↦ rfl)),
-    ContinuousMap.Homotopy.codRestrict
-      (fun _ hq ↦ (map_continuous _).pathComponent_subset_preimage hS hq)
-      ((H₀.compContinuousMap ψ).cast (ContinuousMap.ext fun _ ↦ rfl)
-        (ContinuousMap.ext fun q ↦ (Cocone.coe_preimageFunctor_map_apply
-          (cyclicDistanceCutCocone hr hlt hpos.le hδ) S _ q.val).symm)), fun γ ↦ he (φ γ),
-    fun p ↦ ?_, fun p ↦ ?_⟩
-  · rw [ContinuousMap.Homotopy.coe_codRestrict_apply, ContinuousMap.Homotopy.cast_apply,
-      ContinuousMap.Homotopy.compContinuousMap_apply, hG]
-    -- `φ` sends a loop of `L` to itself.
-    rfl
-  · exact (congrArg (fun q : cyclicDistanceCut (X := M) (δ (n + k)) ↦ q.val 0)
-      (ContinuousMap.Homotopy.coe_codRestrict_apply _ _ p)).trans (hH (p.1, ψ p.2))
+  obtain ⟨k, e₀, G₀, H₀, he₀, hG₀, hH₀⟩ := exists_basepoint_coherent_cyclicDistanceCutSample hr
+    hpos hlt hδ (hL.image continuous_subtypeVal) hKL₀
+  obtain ⟨e, G, H, he, hG, hH⟩ :=
+    (cyclicDistanceCutCocone hr hlt hpos.le hδ).exists_restrictPreimage_homotopy hS
+      (homOfLE (Nat.le_add_right n k)) hKL hKL₀ e₀ G₀ H₀
+  exact ⟨k, e, G, H, fun γ ↦ (congrArg Subtype.val (he γ)).trans (he₀ _),
+    fun p ↦ (congrArg MooreFreeLoopSpace.basepoint (hG p)).trans (hG₀ _),
+    fun p ↦ (congrArg (fun q : cyclicDistanceCut (X := M) (δ (n + k)) ↦ q.val 0) (hH p)).trans
+      (hH₀ _)⟩
 
 /-- **Compact families of free loops in a union of components are broken geodesics up to
 homotopy within it.** Let `S` be a union of path components of the free loop space and let the

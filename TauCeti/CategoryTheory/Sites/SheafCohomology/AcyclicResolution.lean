@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Category.Grp.Zero
+import TauCeti.CategoryTheory.Sites.Homology
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
 public import TauCeti.Algebra.Homology.Ext.AcyclicResolution
 public import TauCeti.Algebra.Homology.HomologicalComplex.FunctorCategory
+public import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 
 /-!
@@ -72,6 +76,8 @@ shown to vanish.
   and the comparison `homologyIsoCohomologyPresheaf` are natural in morphisms of resolutions.
 * `CategoryTheory.InjectiveResolution.presheafComplex`: the complex of presheaves underlying an
   injective resolution of an abelian sheaf.
+* `CategoryTheory.InjectiveResolution.ι₀_comp_d_hom_app_apply`: on sections, the augmentation
+  `F ⟶ I⁰` of an injective resolution is killed by the differential.
 
 ## References
 
@@ -514,6 +520,40 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 /-- The cochain complex of presheaves underlying an injective resolution of an abelian sheaf. -/
 abbrev presheafComplex (R : InjectiveResolution F) : CochainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{v}) ℕ :=
   ((sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _).obj R.cocomplex
+
+/-- The differential `I⁰ ⟶ I¹` of an injective resolution kills the sections coming from the
+resolved sheaf: the elementwise form of `CategoryTheory.InjectiveResolution.ι₀_comp_d`. -/
+@[simp]
+theorem ι₀_comp_d_hom_app_apply (R : InjectiveResolution F) (U : Cᵒᵖ) (f : F.obj.obj U) :
+    (R.cocomplex.d 0 1).hom.app U (R.ι₀.hom.app U f) = 0 := by
+  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+    ← ObjectProperty.FullSubcategory.comp_hom, ι₀_comp_d]
+  simp only [ObjectProperty.zero_hom, zero_app, AddCommGrpCat.hom_zero,
+    AddMonoidHom.zero_apply]
+
+/-- Every positive-degree cohomology class restricts to zero on a covering sieve.
+The objectwise cohomology presheaf becomes zero after sheafification, since the
+injective resolution is exact as a complex of sheaves. See Stacks Project, Lemma 21.7.3
+(tag 01FW). -/
+theorem cohomologyPresheaf_equalizerSieve_zero_mem
+    [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+    (R : InjectiveResolution F) (n : ℕ)
+    {U : Cᵒᵖ} (x : (F.cohomologyPresheaf (n + 1)).obj U) :
+    Presheaf.equalizerSieve x 0 ∈ J U.unop := by
+  let A := AddCommGrpCat.{v}
+  let P := F.cohomologyPresheaf (n + 1)
+  let e := Sheaf.H'.homologyIsoCohomologyPresheaf (R.ι.f 0)
+    R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ
+    (fun _ j k ↦ Abelian.Ext.subsingleton_of_injective _ (R.cocomplex.X j) k) (n + 1)
+  have h : IsZero ((presheafToSheaf J A).obj P) :=
+    ((HomologicalComplex.exactAt_iff_isZero_homology _ _).mp
+      (R.cocomplex_exactAt_succ n)).of_iso
+        (((J.homologyFunctorIsoSheafify A (ComplexShape.up ℕ) (n + 1)).app
+          R.cocomplex ≪≫ (presheafToSheaf J A).mapIso e).symm)
+  have hU := (evaluation Cᵒᵖ A).obj U |>.map_isZero ((sheafToPresheaf J A).map_isZero h)
+  have hsub := (AddCommGrpCat.isZero_iff_subsingleton : IsZero _ ↔ Subsingleton _).mp hU
+  exact Presheaf.equalizerSieve_mem J (toSheafify J P) x 0
+    (@Subsingleton.elim _ hsub _ _)
 
 end InjectiveResolution
 

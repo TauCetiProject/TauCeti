@@ -15,6 +15,11 @@ tensor product `TensorProduct.map` of their underlying linear maps. This file re
 identity pointwise. Combined with `TensorProduct.map_map` it evaluates a tensor product of linear
 maps applied after a tensor product of algebra maps, which is the form needed to evaluate linear
 functionals on one tensor factor after an algebra map has been applied to the other.
+
+This file also records that tensoring a `k`-algebra map on the right factor with the identity
+on a `k`-algebra `L` is independent of whether the identity is viewed as an `L`-algebra map or
+as a `k`-algebra map (`Algebra.TensorProduct.map_id_left_restrictScalars_apply`): both send a pure
+tensor `l ⊗ₜ x` to `l ⊗ₜ f x`.
 -/
 
 public section
@@ -31,5 +36,23 @@ maps. -/
 theorem map_apply_eq_map (f : A →ₐ[R] C) (g : B →ₐ[R] D) (z : A ⊗[R] B) :
     map f g z = _root_.TensorProduct.map f.toLinearMap g.toLinearMap z := by
   rw [← AlgHom.toLinearMap_apply, toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq]
+
+section MapId
+
+variable {k A B : Type*} [CommSemiring k] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
+  (L : Type*) [CommSemiring L] [Algebra k L]
+
+/-- Tensoring a `k`-algebra map `f : A →ₐ[k] B` on the right factor with the identity on a
+`k`-algebra `L` agrees, pointwise, whether the identity is viewed as the `L`-algebra identity
+`AlgHom.id L L` or as the `k`-algebra identity `AlgHom.id k L`: both send a pure tensor
+`l ⊗ₜ x` to `l ⊗ₜ f x`. -/
+theorem map_id_left_restrictScalars_apply (f : A →ₐ[k] B) (x : L ⊗[k] A) :
+    Algebra.TensorProduct.map (AlgHom.id L L) f x =
+      Algebra.TensorProduct.map (AlgHom.id k L) f x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul l a => simp
+  | add x y hx hy => simp [hx, hy]
+
+end MapId
 
 end Algebra.TensorProduct

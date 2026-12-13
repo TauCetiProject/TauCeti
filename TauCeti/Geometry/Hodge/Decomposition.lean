@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.Geometry.Hodge.Structure
+public import TauCeti.LinearAlgebra.End.DiagonalAction
+
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # The Hodge decomposition
@@ -43,7 +46,6 @@ Hodge II*, §1.2.1, and Voisin, *Hodge Theory and Complex Algebraic Geometry I*,
 * `TauCeti.Hodge.HodgeStructureOn.isInternal_piece`: the Hodge components form an internal direct
   sum of the ambient complex vector space.
 * `TauCeti.Hodge.HodgeStructureOn.decomposition`: that direct sum as a linear equivalence.
-* `TauCeti.Hodge.HodgeStructureOn.piece_induction_on`: induction along the Hodge decomposition.
 * `TauCeti.Hodge.HodgeStructureOn.proj`: the projection onto a Hodge component along that
   decomposition.
 * `TauCeti.Hodge.HodgeStructureOn.proj_mem_F` and
@@ -74,7 +76,7 @@ public section
 
 namespace TauCeti.Hodge
 
-open scoped DirectSum
+open scoped _root_.DirectSum
 
 universe u
 
@@ -198,16 +200,6 @@ theorem decomposition_apply_of_mem (hs : HodgeStructureOn W ω n) {p : ℤ} {x :
     hs.decomposition x = DirectSum.lof ℂ ℤ (fun q ↦ hs.piece q) p ⟨x, hx⟩ :=
   hs.decomposition.symm.injective (by simp)
 
-/-- Induction along the Hodge decomposition: a property that is stable under addition and holds on
-every Hodge component holds everywhere. -/
-theorem piece_induction_on (hs : HodgeStructureOn W ω n) {motive : W → Prop} (x : W)
-    (mem : ∀ p, ∀ y ∈ hs.piece p, motive y)
-    (add : ∀ y z, motive y → motive z → motive (y + z)) : motive x := by
-  have hx : x ∈ ⨆ p, hs.piece p := by
-    rw [hs.iSup_piece_eq_top]
-    exact Submodule.mem_top
-  exact Submodule.iSup_induction (motive := motive) hs.piece hx mem (mem 0 0 (zero_mem _)) add
-
 /-- Two additive maps out of the ambient space that agree on every Hodge component are equal.
 This applies to any additive homomorphism class, including linear and semilinear maps. -/
 theorem addHom_ext_of_piece {F N : Type*} [AddZero N] [FunLike F W N]
@@ -215,7 +207,8 @@ theorem addHom_ext_of_piece {F N : Type*} [AddZero N] [FunLike F W N]
     (h : ∀ p, ∀ x ∈ hs.piece p, f x = g x) : f = g := by
   apply DFunLike.ext f g
   intro x
-  refine hs.piece_induction_on x h fun y z hy hz ↦ ?_
+  refine DirectSum.IsInternal.induction hs.isInternal_piece h
+    (by rw [map_zero, map_zero]) (fun y z hy hz ↦ ?_) x
   rw [map_add, map_add, hy, hz]
 
 /-! ### The Hodge projections -/
@@ -266,9 +259,9 @@ theorem sum_proj_eq (hs : HodgeStructureOn W ω n) {S : Finset ℤ} (x : W)
 /-- **Conjugation exchanges the Hodge projections of degrees `p` and `n - p`.** -/
 theorem conj_proj (hs : HodgeStructureOn W ω n) (p : ℤ) (x : W) :
     ω.toEquiv (hs.proj p x) = hs.proj (n - p) (ω.toEquiv x) := by
-  refine hs.piece_induction_on (motive := fun x ↦
-    ω.toEquiv (hs.proj p x) = hs.proj (n - p) (ω.toEquiv x)) x (fun q y hy ↦ ?_)
-    fun y z hy hz ↦ ?_
+  refine DirectSum.IsInternal.induction hs.isInternal_piece (motive := fun x ↦
+    ω.toEquiv (hs.proj p x) = hs.proj (n - p) (ω.toEquiv x)) (fun q y hy ↦ ?_)
+    (by simp) (fun y z hy hz ↦ ?_) x
   · rcases eq_or_ne q p with rfl | hqp
     · rw [hs.proj_apply_of_mem hy, hs.proj_apply_of_mem (hs.conj_mem_piece hy)]
     · rw [hs.proj_apply_eq_zero_of_mem_of_ne hy hqp, map_zero,
@@ -374,14 +367,12 @@ theorem proj_eq_zero_of_mem_F_of_lt (hs : HodgeStructureOn W ω n) {p q : ℤ} {
 /-- The complex-linear map acting on each Hodge component `H^{p,n-p}` by the scalar `c p`, through
 the Hodge decomposition. -/
 noncomputable def pieceSMul (hs : HodgeStructureOn W ω n) (c : ℤ → ℂ) : W →ₗ[ℂ] W :=
-  (DirectSum.toModule ℂ ℤ W fun p ↦ c p • (hs.piece p).subtype) ∘ₗ hs.decomposition.toLinearMap
+  hs.isInternal_piece.diagonalAlgHom c
 
 /-- `pieceSMul c` acts on the Hodge component `H^{p,n-p}` by `c p`. -/
 theorem pieceSMul_apply_of_mem (hs : HodgeStructureOn W ω n) (c : ℤ → ℂ) {p : ℤ} {x : W}
-    (hx : x ∈ hs.piece p) : hs.pieceSMul c x = c p • x := by
-  rw [pieceSMul, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    hs.decomposition_apply_of_mem hx, DirectSum.toModule_lof, LinearMap.smul_apply,
-    Submodule.subtype_apply]
+    (hx : x ∈ hs.piece p) : hs.pieceSMul c x = c p • x :=
+  hs.isInternal_piece.diagonalAlgHom_apply_of_mem c hx
 
 /-- `pieceSMul c` is the only additive map acting on each Hodge component `H^{p,n-p}` by
 `c p`. -/
@@ -392,22 +383,21 @@ theorem eq_pieceSMul (hs : HodgeStructureOn W ω n) (c : ℤ → ℂ) (f : W →
 /-- `pieceSMul` of the constant scalar `1` is the identity. -/
 @[simp]
 theorem pieceSMul_one (hs : HodgeStructureOn W ω n) : hs.pieceSMul 1 = 1 :=
-  (hs.eq_pieceSMul 1 1 fun _ _ _ ↦ by rw [Pi.one_apply, one_smul, one_apply_eq_self]).symm
+  map_one hs.isInternal_piece.diagonalAlgHom
 
 /-- `pieceSMul` turns pointwise products of scalars into composition. -/
 theorem pieceSMul_mul (hs : HodgeStructureOn W ω n) (c d : ℤ → ℂ) :
     hs.pieceSMul (c * d) = hs.pieceSMul c * hs.pieceSMul d :=
-  (hs.eq_pieceSMul _ _ fun p x hx ↦ by
-    rw [mul_apply_eq_comp, hs.pieceSMul_apply_of_mem d hx, map_smul,
-      hs.pieceSMul_apply_of_mem c hx, smul_smul, Pi.mul_apply, mul_comm (d p)]).symm
+  map_mul hs.isInternal_piece.diagonalAlgHom c d
 
 /-- The projection to the Hodge component `H^{q,n-q}` turns `pieceSMul c` into the scalar
 `c q`. -/
 @[simp]
 theorem proj_pieceSMul (hs : HodgeStructureOn W ω n) (c : ℤ → ℂ) (q : ℤ) (x : W) :
     hs.proj q (hs.pieceSMul c x) = c q • hs.proj q x := by
-  refine hs.piece_induction_on (motive := fun x ↦ hs.proj q (hs.pieceSMul c x) =
-    c q • hs.proj q x) x (fun p y hy ↦ ?_) fun y z hy hz ↦ ?_
+  refine DirectSum.IsInternal.induction hs.isInternal_piece
+    (motive := fun x ↦ hs.proj q (hs.pieceSMul c x) = c q • hs.proj q x)
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ ?_) x
   · rw [hs.pieceSMul_apply_of_mem c hy, map_smul]
     by_cases hpq : p = q
     · subst hpq

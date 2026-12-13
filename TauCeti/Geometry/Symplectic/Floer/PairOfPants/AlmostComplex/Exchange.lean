@@ -244,7 +244,7 @@ theorem exchangeAlmostComplex_add_cylindricalEndLift_inf (h₀ : ω.Compatible J
     exchangeAlmostComplex h₀ J hJ c (c + inf.cylindricalEndLift z) x = J inf z.im x := by
   have hφ : 2 * Real.exp (2 * π) < ‖inf.cylindricalEndLift z‖ := by
     have h := norm_cylindricalEndLift_sub_endCenter inf z
-    rw [endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at h
+    rw [endRadius_def, endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at h
     rw [h]
     exact mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])) two_pos
   rw [exchangeAlmostComplex_of_lt_norm h₀ (by rwa [add_sub_cancel_left]), add_sub_cancel_left,

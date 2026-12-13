@@ -29,7 +29,8 @@ downstream consumers. The identities
 
 and the lowering character with its negative. The results below substitute these identities into
 the carrier's conjugation equations. They therefore certify that the tripled carrier and
-`DynkinType.simplyConnectedRootDatum` use the same Bourbaki numbering and character lattice.
+`DynkinType.simplyConnectedRootDatum` use the same node numbering, that of `CartanMatrix.D 4`,
+and the same character lattice.
 
 This file does not assert reductivity, maximality of the weight torus, existence of all root
 subgroups, or an identification of the carrier with an independently defined algebraic group. It

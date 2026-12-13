@@ -13,7 +13,7 @@ import TauCeti.RingTheory.DedekindDomain.Factorization
 
 Let `R` be a Dedekind domain, `P` a finite set of height one primes of `R`, `h > 0`, and for each
 `v ∈ P` let `π v ∈ R` generate `v ^ h`. When the class group of `R` is finite, such generators
-exist for `h` the order of the class group (`Ideal.isPrincipal_pow_natCard_classGroup`).
+exist for `h` the order of the class group (`ClassGroup.isPrincipal_pow_card`).
 
 Fix `m ≠ 0`. This file shows that the nonzero `β ∈ R` which divide `m` away from `P`, that is,
 with `ord_v(β) ≤ ord_v(m)` at every height one prime `v ∉ P`, fall into finitely many classes

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Spectrum.Box
+public import TauCeti.Analysis.PDE.Spectrum.Mixed.MinMax
 public import TauCeti.Analysis.PDE.Spectrum.Operator.PoincareFriedrichs
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.Gradient
@@ -46,7 +48,7 @@ So `k²` is the best constant in `C ‖u‖² ≤ ‖∇u‖²` on `H¹_Γ(Ω)`,
 optimal Poincaré–Friedrichs constant, and `k² = ‖(-Δ_Γ)⁻¹‖⁻¹`. When `Ω` has the Rellich property
 this is the least point of the spectrum of `-Δ_Γ`
 (`TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_of_poincare`). The unit square `(0, 1)²`
-has it, being a Lipschitz domain (`TauCeti.W1p.isCompactOperator_valueL_boxDomain_zero_one`), so
+has it, being a Lipschitz domain (`TauCeti.W1p.isCompactOperator_value_boxDomain_zero_one`), so
 its mixed Laplacian with one Dirichlet side has first eigenvalue `π² / 4`.
 
 ## Main declarations
@@ -59,6 +61,8 @@ its mixed Laplacian with one Dirichlet side has first eigenvalue `π² / 4`.
 * `TauCeti.PDE.inv_norm_resolvent_mixedOperator_laplacian_zero_boxDomain`: `‖(-Δ_Γ)⁻¹‖⁻¹ = k²`.
 * `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_boxDomain`: under the Rellich property, `k²`
   is the least point of the spectrum of `-Δ_Γ`.
+* `TauCeti.PDE.mixedEigenvalue_laplacian_boxDomain_zero`: under the Rellich property, `k²` is also
+  the least min–max mixed eigenvalue `λ₀(Γ)`.
 * `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_boxDomain_zero_one`: the first mixed
   eigenvalue of the unit square with one Dirichlet side is `π² / 4`.
 
@@ -126,9 +130,8 @@ theorem mul_norm_value_sq_le_norm_gradient_sq_of_mem_w1pVanishingOnSubmodule_box
   -- The inequality is a closed condition, so it suffices to check it on the generators.
   have hclosed : IsClosed {u : W1p mu (boxDomain a b) 2 |
       (π / (2 * (b i - a i))) ^ 2 * ‖W1p.value u‖ ^ 2 ≤ ‖W1p.gradient u‖ ^ 2} := by
-    simp only [← W1p.valueL_apply, ← W1p.gradientL_apply]
-    exact isClosed_le (continuous_const.mul ((W1p.valueL).continuous.norm.pow 2))
-      ((W1p.gradientL).continuous.norm.pow 2)
+    exact isClosed_le (continuous_const.mul ((W1p.value).continuous.norm.pow 2))
+      ((W1p.gradient).continuous.norm.pow 2)
   refine w1pVanishingOnSubmodule_subset_of_isClosed hclosed (fun φ hφ => ?_) hu
   -- A generator is a test function `φ` vanishing on `closure Γ`, hence on the face.
   have hφ0 (x : ι → ℝ) (hx : ∀ j ≠ i, x j ∈ Ioo (a j) (b j)) :
@@ -296,13 +299,30 @@ theorem isLeast_spectrum_mixedOperator_laplacian_boxDomain (hab : ∀ j, a j < b
     (hΓ : ∀ x ∈ Γ, x i = a i)
     (hface : ∀ x : EuclideanSpace ℝ ι, x i = a i → (∀ j ≠ i, x j ∈ Ioo (a j) (b j)) →
       x ∈ closure Γ)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := boxDomain a b) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := boxDomain a b) (p := 2))) :
     IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := boxDomain a b) (1 : Matrix ι ι ℝ)) Γ).spectrum ((π / (2 * (b i - a i))) ^ 2) := by
   rw [← inv_norm_resolvent_mixedOperator_laplacian_zero_boxDomain (mu := mu) hab hΓ hface]
   exact isLeast_spectrum_mixedOperator_laplacian_of_poincare
     (disjoint_boxDomain_of_forall_apply_eq_left hΓ) (nonempty_boxDomain hab)
     (isLeast_norm_value_le_mul_norm_gradient_boxDomain (mu := mu) hab hΓ hface).1.2 hK
+
+variable [DecidableEq ι] in
+/-- **The least mixed eigenvalue of `-Δ` on a box with a Dirichlet face.** Under the hypotheses of
+`TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_boxDomain`, the least min–max mixed
+eigenvalue `λ₀(Γ)` of `-Δ` is `(π / (2 (bᵢ - aᵢ)))²`. -/
+theorem mixedEigenvalue_laplacian_boxDomain_zero (hab : ∀ j, a j < b j)
+    (hΓ : ∀ x ∈ Γ, x i = a i)
+    (hface : ∀ x : EuclideanSpace ℝ ι, x i = a i → (∀ j ≠ i, x j ∈ Ioo (a j) (b j)) →
+      x ∈ closure Γ)
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := boxDomain a b) (p := 2))) :
+    mixedEigenvalue mu (boxDomain a b) Γ (fun _ ↦ 1) 0 0 0 = (π / (2 * (b i - a i))) ^ 2 := by
+  have : Nonempty ι := ⟨i⟩
+  have hΓΩ := disjoint_boxDomain_of_forall_apply_eq_left (b := b) hΓ
+  have h := isLeast_spectrum_mixedOperator_laplacian_boxDomain hab hΓ hface hK
+  rw [spectrum_mixedOperator_laplacian_eq_range hΓΩ hK (nonempty_boxDomain hab)] at h
+  exact (isLeast_range_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓΩ
+    (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK (nonempty_boxDomain hab)).unique h
 
 /-! ### The unit square -/
 
@@ -319,7 +339,7 @@ theorem isLeast_spectrum_mixedOperator_laplacian_boxDomain_zero_one {i : Fin 2}
       (Omega := boxDomain (0 : Fin 2 → ℝ) 1) (1 : Matrix (Fin 2) (Fin 2) ℝ)) Γ).spectrum
       (π ^ 2 / 4) := by
   have h := isLeast_spectrum_mixedOperator_laplacian_boxDomain (a := 0) (b := 1)
-    (fun _ => zero_lt_one) hΓ hface W1p.isCompactOperator_valueL_boxDomain_zero_one
+    (fun _ => zero_lt_one) hΓ hface W1p.isCompactOperator_value_boxDomain_zero_one
   convert h using 1
   simp only [Pi.one_apply, Pi.zero_apply, sub_zero, mul_one, div_pow]
   ring

@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.GaloisRepresentation.GoodDihedral.Basic
+public import TauCeti.NumberTheory.GaloisRepresentation.GoodDihedral.Solvable
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Character
+public import TauCeti.RepresentationTheory.Dihedral
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Data.ZMod.Pow
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
@@ -20,13 +21,20 @@ import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 Concrete checks of `MonoidHom.IsGoodDihedralAt` and `MonoidHom.IsLocallyGoodDihedral`.
 
 * For a unit `u` of order `7` in a commutative semiring `K`, the dihedral group `D₇` acts on
-  `K²` by sending the rotation `r i` to `diag(uⁱ, u⁻ⁱ)` and the reflection `sr i` to the swap
-  composed with it. With inertia the rotation subgroup `TauCeti.dihedralRotations 7`,
-  characteristic `p = 2` and conductor `N = 41²`, the prime `41` is good-dihedral, with `t = 7`:
-  the character `TauCeti.dihedralRotationChar` sending `r i` to `uⁱ` has exact order `7`,
-  `u⁴¹ = u⁻¹`, `7 ∣ 42`, `7 > max(Q(1), 5, 2)`, and `41 ≡ 1` modulo `8` and `2`. Over
-  `𝔽₈ = GaloisField 2 3` such a unit exists, so this representation is locally good-dihedral.
-  This is an algebraic example; it does not assert a Galois realization.
+  `K²` through `AddChar.dihedralRep` of the character `i ↦ uⁱ`, sending the rotation `r i` to
+  `diag(uⁱ, u⁻ⁱ)` and the reflection `sr i` to the swap composed with it. With inertia the
+  rotation subgroup `TauCeti.dihedralRotations 7`, characteristic `p = 2` and conductor
+  `N = 41²`, the prime `41` is good-dihedral, with `t = 7`: the character
+  `TauCeti.dihedralRotationChar` sending `r i` to `uⁱ` has exact order `7`, `u⁴¹ = u⁻¹`,
+  `7 ∣ 42`, `7 > max(Q(1), 5, 2)`, and `41 ≡ 1` modulo `8` and `2`. Over `𝔽₈ = GaloisField 2 3`
+  such a unit exists, so this representation is locally good-dihedral. This is an algebraic
+  example; it does not assert a Galois realization.
+* In this example the reflection `sr 0` plays the part of a Frobenius element at `41`: it acts on
+  the rotations through the `41`-st power, since `41 ≡ -1 (mod 7)`, so the irreducibility
+  theorem for good-dihedral primes applies to it. The image of `D₇` is solvable, so the theorem
+  on solvable images gives a quadratic character of `D₇`, trivial on the kernel of the
+  representation and nontrivial on `sr 0`: in the Galois picture `41` would be inert in the
+  quadratic field it cuts out.
 * `13` is never good-dihedral, since `13 ≢ 1 (mod 8)`.
 * For `p = 7`, `q = 241` and `N = 9 · 241²`, the congruences modulo `8`, `2`, `3` and `5` hold
   but `241 ≢ 1 (mod 7)`, so `241` is not good-dihedral: the range of the congruence conditions
@@ -44,41 +52,13 @@ variable {K : Type*} [CommSemiring K]
 
 section Dihedral
 
-/-- The matrices of `dihedralRep`: `r i ↦ diag(uⁱ, u⁻ⁱ)` and `sr i ↦ (0, u⁻ⁱ; uⁱ, 0)`. -/
-private def dihedralMatrix (u : Kˣ) (hu : u ^ 7 = 1) :
-    DihedralGroup 7 → Matrix (Fin 2) (Fin 2) K
-  | r i => !![(zmodChar 7 hu i : K), 0; 0, (zmodChar 7 hu (-i) : K)]
-  | sr i => !![0, (zmodChar 7 hu (-i) : K); (zmodChar 7 hu i : K), 0]
-
-/-- The two-dimensional representation of the dihedral group `D₇` induced from the character
-`i ↦ uⁱ` of its rotation subgroup (`AddChar.zmodChar`). Its values are `coe_dihedralRep_r` and
-`coe_dihedralRep_sr`. -/
-def dihedralRep (u : Kˣ) (hu : u ^ 7 = 1) : DihedralGroup 7 →* GL (Fin 2) K :=
-  MonoidHom.toHomUnits
-    { toFun := dihedralMatrix u hu
-      map_one' := by rw [one_def]; simp [dihedralMatrix, one_fin_two]
-      map_mul' := by
-        rintro (i | i) (j | j) <;> ext a b <;> fin_cases a <;> fin_cases b <;>
-          simp [dihedralMatrix, map_add_eq_mul, sub_eq_add_neg, mul_comm] }
-
-/-- `dihedralRep u hu` sends the rotation `r i` to `diag(uⁱ, u⁻ⁱ)`. -/
-theorem coe_dihedralRep_r (u : Kˣ) (hu : u ^ 7 = 1) (i : ZMod 7) :
-    (dihedralRep u hu (r i) : Matrix (Fin 2) (Fin 2) K) =
-      !![(zmodChar 7 hu i : K), 0; 0, (zmodChar 7 hu (-i) : K)] :=
-  (rfl)
-
-/-- `dihedralRep u hu` sends the reflection `sr i` to `(0, u⁻ⁱ; uⁱ, 0)`. -/
-theorem coe_dihedralRep_sr (u : Kˣ) (hu : u ^ 7 = 1) (i : ZMod 7) :
-    (dihedralRep u hu (sr i) : Matrix (Fin 2) (Fin 2) K) =
-      !![0, (zmodChar 7 hu (-i) : K); (zmodChar 7 hu i : K), 0] :=
-  (rfl)
-
 /-- For a unit `u` of order `7`, the prime `41` is good-dihedral for the dihedral
-representation `dihedralRep`, with inertia the rotation subgroup, characteristic `2` and
-conductor `41²`; the witnesses are `t = 7`, `a = 1`, the character
-`TauCeti.dihedralRotationChar : r i ↦ uⁱ` and `B = 1`. -/
+representation `AddChar.dihedralRep` of the character `i ↦ uⁱ` (`AddChar.zmodChar`), with
+inertia the rotation subgroup, characteristic `2` and conductor `41²`; the witnesses are
+`t = 7`, `a = 1`, the character `TauCeti.dihedralRotationChar : r i ↦ uⁱ` and `B = 1`. -/
 theorem isGoodDihedralAt_dihedralRep (u : Kˣ) (hu : orderOf u = 7) :
-    (dihedralRep u (hu ▸ pow_orderOf_eq_one u)).IsGoodDihedralAt
+    ((Units.coeHom K).compAddChar
+        (zmodChar 7 (hu ▸ pow_orderOf_eq_one u))).dihedralRep.IsGoodDihedralAt
       (fun _ ↦ (dihedralRotations 7).subtype) 2 (41 ^ 2) 41 := by
   have hu7 : u ^ 7 = 1 := hu ▸ pow_orderOf_eq_one u
   -- `ψ⁴¹ = ψ⁻¹` pointwise, since `41 ≡ -1 (mod 7)`.
@@ -93,8 +73,8 @@ theorem isGoodDihedralAt_dihedralRep (u : Kˣ) (hu : orderOf u = 7) :
     rw [pow_one, hψ, MulEquiv.orderOf_eq, orderOf_toMonoidHom_zmodChar, hu]
   · obtain ⟨i, rfl⟩ := mem_dihedralRotations_iff.mp hx
     rw [inv_one, one_mul, mul_one, diagonal_fin_two]
-    simp only [Subgroup.coe_subtype, coe_dihedralRep_r, dihedralRotationChar_r, zmodChar_apply,
-      hpow]
+    simp only [Subgroup.coe_subtype, coe_dihedralRep_r, MonoidHom.coe_compAddChar,
+      Function.comp_apply, Units.coeHom_apply, dihedralRotationChar_r, zmodChar_apply, hpow]
     simp
   · norm_num at hs2
     obtain rfl : s = 2 := le_antisymm hs2 hs.two_le
@@ -110,6 +90,47 @@ theorem exists_isLocallyGoodDihedral_galoisField :
     rw [hu, Nat.card_units, GaloisField.card 2 3 (by norm_num)]
     norm_num
   exact ⟨_, (isGoodDihedralAt_dihedralRep u hu).isLocallyGoodDihedral⟩
+
+/-- In `D₇` the reflection `sr 0` acts on the rotations through the `41`-st power, as a
+Frobenius element at `41` acts on tame inertia: `sr 0 * r i * (sr 0)⁻¹ = r (-i) = (r i) ^ 41`,
+since `41 ≡ -1 (mod 7)`. -/
+theorem sr_zero_mul_mul_inv_eq_pow (x : dihedralRotations 7) :
+    sr 0 * (x : DihedralGroup 7) * (sr 0)⁻¹ = (x : DihedralGroup 7) ^ 41 := by
+  obtain ⟨_, hx⟩ := x
+  obtain ⟨i, rfl⟩ := mem_dihedralRotations_iff.mp hx
+  rw [sr_mul_r, inv_sr, sr_mul_sr, r_pow]
+  congr 1
+  have : ((41 : ℕ) : ZMod 7) = -1 := by decide
+  rw [this]
+  ring
+
+/-- Over a field with a unit `u` of order `7`, the irreducibility theorem for good-dihedral primes
+applies to the dihedral representation of `D₇` attached to `i ↦ uⁱ`, with the reflection `sr 0` as
+Frobenius element at `41`; it recovers the irreducibility over `F` that
+`AddChar.isIrreducible_ofGL_dihedralRep` proves directly. -/
+example {F : Type*} [Field F] (u : Fˣ) (hu : orderOf u = 7) :
+    (Representation.ofGL ((GeneralLinearGroup.map (RingHom.id F)).comp
+      ((Units.coeHom F).compAddChar
+        (zmodChar 7 (hu ▸ pow_orderOf_eq_one u))).dihedralRep)).IsIrreducible :=
+  (isGoodDihedralAt_dihedralRep u hu).isIrreducible_ofGL_map (φ := sr 0)
+    (fun x ↦ by rw [Subgroup.coe_subtype, sr_zero_mul_mul_inv_eq_pow, map_pow]) _
+
+/-- The image of the dihedral representation of `D₇` is solvable, so over a field with a unit `u`
+of order `7` the good-dihedral prime `41` yields a quadratic character `ε` of `D₇` with
+`ker ρ ≤ ker ε` that is nontrivial on the reflection `sr 0`, the Frobenius element at `41` of this
+example. In the Galois picture, `41` is inert in the quadratic field cut out by `ε`; this is why
+Khare and Wintenberger impose congruences making `q` split in every such field. -/
+example {F : Type*} [Field F] (u : Fˣ) (hu : orderOf u = 7) :
+    ∃ ε : DihedralGroup 7 →* ℤˣ, ((Units.coeHom F).compAddChar
+        (zmodChar 7 (hu ▸ pow_orderOf_eq_one u))).dihedralRep.ker ≤ ε.ker ∧ ε (sr 0) ≠ 1 := by
+  have : Group.IsSolvable (DihedralGroup 7) := isSolvable_of_derivedLength_ne_zero <| by
+    rw [derivedLength_dihedralGroup (by decide) (by decide)]
+    decide
+  have : Group.IsSolvable ((Units.coeHom F).compAddChar
+      (zmodChar 7 (hu ▸ pow_orderOf_eq_one u))).dihedralRep.range :=
+    Group.isSolvable_of_surjective (MonoidHom.rangeRestrict_surjective _)
+  exact (isGoodDihedralAt_dihedralRep u hu).exists_ker_le_ker_of_isSolvable_range (φ := sr 0)
+    fun x ↦ by rw [Subgroup.coe_subtype, sr_zero_mul_mul_inv_eq_pow, map_pow]
 
 end Dihedral
 

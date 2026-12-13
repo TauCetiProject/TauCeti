@@ -21,6 +21,9 @@ as `(a + b) + c` and then `a + b`, or by first splitting `n` as `a + (b + c)` an
 This associativity of the antidiagonal convolution is what makes a comultiplication
 `xₙ ↦ ∑_{i + j = n} xᵢ ⊗ xⱼ` coassociative.
 
+A sum over `i + j = n k` whose terms vanish unless `n` divides `i` (and hence `j`) is a sum over
+`i + j = k`, by the substitution `(i, j) ↦ (n i, n j)`.
+
 A sum over `i + j = k + 1`, weighted by `k + 1 = i + j`, splits into the parts weighted by `i` and
 by `j`, each reindexed over `i + j = k`. It is the step that turns a recursion
 `(k + 1) T (k + 1) = D (T k)` for the degree-`k` terms of a formal product, in which the
@@ -42,6 +45,8 @@ equations of a formal inverse, the first part is `e`.
   `a + b + c = n`.
 * `Finset.Nat.prod_antidiagonal_prod_antidiagonal_fst_swap`: commutativity of the last two indices
   of a product over the triples `(a + b) + c = n`.
+* `Finset.Nat.sum_antidiagonal_mul`: a sum over `i + j = n k` supported on `n ∣ i` as a sum over
+  `i + j = k`.
 * `Finset.Nat.natCast_add_one_smul_sum_antidiagonal_succ`: the weighted split of a sum over
   `i + j = k + 1`.
 * `Finset.Nat.sum_range_sum_antidiagonal`: the sum over the antidiagonals below `N` as a sum over a
@@ -50,6 +55,9 @@ equations of a formal inverse, the first part is `e`.
   vanish beyond the first.
 * `Finset.Nat.sum_range_sum_range_eq_add`: the split of a sum over a rectangle into the
   antidiagonals below `L` and the remaining terms.
+* `Finset.Nat.sum_range_sum_range_sub_sum_range_sub_eq`: the terms of a rectangle that the
+  antidiagonals below `K + 1` miss, for families whose second index enters the degree shifted by
+  one.
 -/
 
 public section
@@ -99,6 +107,25 @@ theorem prod_antidiagonal_prod_antidiagonal_fst_swap [CommMonoid M] (n : ℕ) (f
   rw [prod_antidiagonal_prod_antidiagonal_fst n f,
     prod_antidiagonal_prod_antidiagonal_fst n fun a b c ↦ f a c b]
   exact (prod_antidiagonal_prod_antidiagonal_swap n f).symm
+
+/-- **A sum over `i + j = n k` whose terms vanish unless `n ∣ i`** is the sum over `i + j = k` of
+the terms at `(n i, n j)`. -/
+theorem sum_antidiagonal_mul [AddCommMonoid M] {n : ℕ} (hn : n ≠ 0) (k : ℕ) {f : ℕ × ℕ → M}
+    (hf : ∀ p ∈ antidiagonal (n * k), ¬n ∣ p.1 → f p = 0) :
+    ∑ p ∈ antidiagonal (n * k), f p = ∑ p ∈ antidiagonal k, f (n * p.1, n * p.2) := by
+  have hinj : Set.InjOn (fun p : ℕ × ℕ ↦ (n * p.1, n * p.2)) (antidiagonal k) :=
+    fun p _ q _ h ↦ by simp_all [Prod.ext_iff, Nat.mul_left_cancel_iff (Nat.pos_of_ne_zero hn)]
+  rw [← sum_image hinj]
+  refine (sum_subset (fun p hp ↦ ?_) fun p hp hp' ↦ ?_).symm
+  · obtain ⟨q, hq, rfl⟩ := mem_image.1 hp
+    rw [mem_antidiagonal] at hq ⊢
+    rw [← mul_add, hq]
+  · refine hf p hp fun ⟨c, hc⟩ ↦ hp' (mem_image.2 ⟨(c, k - c), ?_, ?_⟩) <;>
+      rw [mem_antidiagonal] at hp
+    · have hck : c ≤ k := Nat.le_of_mul_le_mul_left (hc ▸ hp ▸ Nat.le_add_right _ _)
+        (Nat.pos_of_ne_zero hn)
+      rw [mem_antidiagonal, Nat.add_sub_cancel' hck]
+    · rw [Nat.mul_sub, ← hc, ← hp, Nat.add_sub_cancel_left]
 
 /-- Weighting the terms `f (i, j)` with `i + j = k + 1` by `k + 1 = i + j` splits their sum into
 the parts weighted by `i` and by `j`, reindexed over `i + j = k`:
@@ -150,5 +177,30 @@ theorem sum_range_sum_range_eq_add [AddCommMonoid M] (g : ℕ → ℕ → M) {N 
     rw [← Nat.add_sub_cancel' hN, sum_range_add]
     simp
   rw [sum_congr rfl fun i _ ↦ hsplit i, sum_add_distrib, hlow]
+
+
+/-- Let `f j l k` be indexed by `j < N` and by `l, k`, entering the degree `(l + 1) + k`. For each
+`j`, the antidiagonal sums `∑_{l < k} f j l (k - 1 - l)` of the degrees `k ≤ K` contain the terms
+with `l < K` and `k < K - l`; the rectangle `l < K`, `k ≤ K` contains in addition the terms with
+`l < K` and `K - l ≤ k`, written `k = K - l + i`. Subtracting the rectangle and further terms
+`E j k` from the antidiagonal sums leaves minus these additional terms and the `E j k`. -/
+theorem sum_range_sum_range_sub_sum_range_sub_eq {M : Type*} [AddCommGroup M]
+    (f : ℕ → ℕ → ℕ → M) (E : ℕ → ℕ → M) (N K : ℕ) :
+    ∑ k ∈ range (K + 1), ∑ j ∈ range N,
+        (∑ l ∈ range k, f j l (k - 1 - l) - ∑ l ∈ range K, f j l k - E j k) =
+      -∑ j ∈ range N, ∑ l ∈ range K, ∑ i ∈ range (K + 1 - (K - l)), f j l (K - l + i) -
+        ∑ j ∈ range N, ∑ k ∈ range (K + 1), E j k := by
+  have h (j : ℕ) : ∑ k ∈ range (K + 1), ∑ l ∈ range k, f j l (k - 1 - l) =
+      ∑ l ∈ range K, ∑ k ∈ range (K - l), f j l k := by
+    rw [sum_range_succ', range_zero, sum_empty, add_zero, ← sum_range_diag_flip]
+    exact sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ by
+      rw [show k + 1 - 1 - l = k - l by omega]
+  have h' (j : ℕ) : ∑ l ∈ range K, ∑ k ∈ range (K + 1), f j l k =
+      ∑ l ∈ range K, ∑ k ∈ range (K - l), f j l k +
+        ∑ l ∈ range K, ∑ i ∈ range (K + 1 - (K - l)), f j l (K - l + i) :=
+    sum_range_sum_range_eq_add (f j) le_rfl K.le_succ
+  rw [sum_comm]
+  simp only [sum_sub_distrib, h, sum_comm (s := range (K + 1)) (t := range K), h',
+    sub_add_cancel_left, sum_neg_distrib]
 
 end Finset.Nat

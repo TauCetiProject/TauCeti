@@ -150,6 +150,16 @@ theorem _root_.IntermediateField.finrank_sup_adjoin_simple_eq_mul_two
         rw [Module.finrank_mul_finrank]
     _ = Module.finrank K F * 2 := by rw [hfinL]
 
+/-- If `x² ∈ F`, adjoining `x` increases the `K`-finrank of `F` by at most a factor of two. -/
+theorem _root_.IntermediateField.finrank_sup_adjoin_simple_le_mul_two
+    (F : IntermediateField K L) {x : L} (hx2 : x ^ 2 ∈ F) :
+    Module.finrank K ((F ⊔ IntermediateField.adjoin K {x}) : IntermediateField K L)
+      ≤ Module.finrank K F * 2 := by
+  by_cases hxF : x ∈ F
+  · rw [sup_eq_left.mpr (adjoin_simple_le_iff.mpr hxF)]
+    omega
+  · exact (F.finrank_sup_adjoin_simple_eq_mul_two hx2 hxF).le
+
 /-- **A square root of a nonsquare radicand generates a quadratic extension.** If `x ^ 2 = a` for
 some `a ∈ K` that is not a square in `K`, then `[K(x) : K] = 2`: the square already lies in the
 base field, and nonsquareness of `a` is exactly what keeps `x` out of it.
@@ -334,7 +344,7 @@ theorem exists_sq_mem_range_adjoin_simple_eq_of_finrank_eq_two [NeZero (2 : K)]
     refine bot_le.lt_of_ne fun h => ?_
     rw [← h, IntermediateField.finrank_bot] at hE
     omega
-  obtain ⟨y, hyE, hyb⟩ := IsConcreteLE.exists_of_lt hEbot
+  obtain ⟨y, hyE, hyb⟩ := exists_mem_notMem_of_lt hEbot
   obtain ⟨hEeq, hdeg⟩ := adjoin_simple_eq_of_finrank_eq_two hE hyE hyb
   obtain ⟨b, c, hrel⟩ := TauCeti.Algebra.exists_quadratic_relation_of_natDegree_minpoly_eq_two hdeg
   -- The discriminant identity gives `(2y + b)² = b² - 4c` in the base field.
@@ -387,7 +397,7 @@ theorem exists_sq_sub_self_eq_algebraMap_adjoin_simple_eq_top_of_finrank_eq_two 
     refine bot_le.lt_of_ne fun h => ?_
     rw [← h, IntermediateField.finrank_bot] at hE
     omega
-  obtain ⟨z, -, hzb⟩ := IsConcreteLE.exists_of_lt hbot
+  obtain ⟨z, -, hzb⟩ := exists_mem_notMem_of_lt hbot
   obtain ⟨hzadj, hdeg⟩ := adjoin_simple_eq_of_finrank_eq_two hE IntermediateField.mem_top hzb
   obtain ⟨b, c, hmin⟩ := Polynomial.isMonicOfDegree_two_iff.mp
     ⟨hdeg, minpoly.monic (Algebra.IsSeparable.isIntegral K z)⟩

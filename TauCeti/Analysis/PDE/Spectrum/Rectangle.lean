@@ -13,9 +13,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Fourier.SineCosineSeries
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
 /-!

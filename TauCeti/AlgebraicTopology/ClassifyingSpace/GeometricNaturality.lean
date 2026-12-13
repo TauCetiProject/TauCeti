@@ -200,7 +200,8 @@ theorem universalGSpaceCellularRepIso_hom_naturality (φ : G →* H) (n : ℕ) :
   refine (cellularChainBasis (univ : Set (universalGSpace G)) k n).ext fun i ↦ ?_
   obtain ⟨c, rfl⟩ := (realizationCellEquiv _ n).symm.surjective i
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap, LinearMap.comp_apply,
-    Rep.resMap_hom_toLinearMap, universalGSpaceCellularRepIso_hom_toLinearMap, LinearEquiv.coe_coe,
+    Rep.resMap_hom_toLinearMap, universalGSpaceCellularRepIso_hom_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
     Representation.IntertwiningMap.toLinearMap_apply]
   rw [φ.universalGSpaceCellularChainHom_hom_cellularChainBasis c,
     universalGSpaceCellularChainLinearEquiv_cellularChainBasis,

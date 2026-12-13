@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Height.Arakelov.Absolute
 import TauCeti.NumberTheory.Height.Arakelov.Subspace.Bounds
 import TauCeti.NumberTheory.Height.Arakelov.Subspace.Extension
+import TauCeti.NumberTheory.Height.Rat
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.FieldTheory.PrimitiveElement
@@ -70,6 +71,10 @@ conjugation preserves absolute heights (`RingHom.absoluteHeight2_comp`).
   `K`-rational solutions in `𝓞_K^ι` with bounded product of heights.
 * `Matrix.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le`: a small nonzero `K`-rational
   solution when `[F : K] · #m < #ι`.
+* `Matrix.exists_ne_zero_int_mulVec_eq_zero_abs_le`: for `K = ℚ`, a nonzero solution in `ℤ^ι`
+  whose entries are at most `(∏ i, H_F(A i)) ^ (1 / (#ι - [F : ℚ] · #m))` in absolute value.
+* `Matrix.exists_ne_zero_mulVec_algebraMap_eq_zero_logHeight_le`: the same in logarithmic heights,
+  `h(x) ≤ log |discr K| / 2 + (∑ i, h₂(A i)) / (#ι - [F : K] · #m)`.
 
 ## References
 
@@ -322,5 +327,89 @@ theorem exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le (A : Matrix m ι F
         Real.rpow_le_rpow (subspaceHeight_pos W).le (subspaceHeight_ker_restrictScalars_comp_le A)
           (inv_nonneg.2 hk₀.le)
     _ = _ := by rw [← Real.rpow_mul hP, mul_inv]
+
+omit [LinearOrder ι] in
+/-- **Siegel's lemma relative to a field extension, in logarithmic heights.** Let `F / K` be an
+extension of number fields and let `A : Matrix m ι F` have fewer than `#ι / [F : K]` rows. Then
+`A x = 0` has a nonzero solution `x ∈ 𝓞_K^ι` with
+`h(x) ≤ log |discr K| / 2 + (∑ i, h₂(A i)) / (#ι - [F : K] #m)`,
+where `h` is the logarithmic height relative to `K` and `h₂` the relative logarithmic Arakelov
+height over `F`. This is `exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le` multiplied by
+`[K : ℚ]` in logarithms, the factor `(2 / π) ^ r₂` being at most one. -/
+theorem exists_ne_zero_mulVec_algebraMap_eq_zero_logHeight_le (A : Matrix m ι F)
+    (hA : finrank K F * Fintype.card m < Fintype.card ι) :
+    ∃ x : ι → 𝓞 K, x ≠ 0 ∧ A *ᵥ (fun i ↦ algebraMap K F (x i)) = 0 ∧
+      Height.logHeight (fun i ↦ (x i : K)) ≤ Real.log |(discr K : ℝ)| / 2 +
+        (∑ i, arakelovLogHeight (A i)) /
+          (Fintype.card ι - finrank K F * Fintype.card m : ℕ) := by
+  obtain ⟨x, hx0, hAx, h⟩ := A.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le (K := K) hA
+  refine ⟨x, hx0, hAx, ?_⟩
+  set k : ℝ := ((Fintype.card ι - finrank K F * Fintype.card m : ℕ) : ℝ)
+  have hc : 0 < ∏ i, arakelovMulHeight (A i) :=
+    Finset.prod_pos fun i _ ↦ arakelovMulHeight_pos _
+  have hk : 0 < k := Nat.cast_pos.2 (Nat.sub_pos_of_lt hA)
+  have hD : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
+  have hdisc : (0 : ℝ) < |(discr K : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K))
+  have hsum : ∑ i, arakelovLogHeight (A i) = Real.log (∏ i, arakelovMulHeight (A i)) := by
+    simp only [arakelovLogHeight_eq_log_arakelovMulHeight]
+    exact (Real.log_prod fun i _ ↦ (arakelovMulHeight_pos _).ne').symm
+  have hlog := Real.log_le_log (absoluteProjectiveTupleHeight_pos _) h
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
+    Real.log_rpow (by positivity), Real.log_rpow hdisc, Real.log_rpow hc] at hlog
+  -- The factor `(2 / π) ^ r₂` is at most `1`.
+  have h2π : (nrComplexPlaces K : ℝ) * Real.log (2 / Real.pi) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _)
+      (Real.log_nonpos (by positivity) ((div_le_one Real.pi_pos).2 Real.two_le_pi))
+  have := mul_le_mul_of_nonneg_left hlog hD.le
+  rw [logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight, hsum]
+  calc _ ≤ nrComplexPlaces K * Real.log (2 / Real.pi) + Real.log |(discr K : ℝ)| / 2 +
+        Real.log (∏ i, arakelovMulHeight (A i)) / k := by
+        convert this using 1
+        field_simp
+    _ ≤ _ := by linarith
+
+omit [LinearOrder ι] in
+/-- **Siegel's lemma over a number field, with rational integer unknowns** (Bombieri–Gubler,
+Theorem 2.9.19, for the extension `F / ℚ`). Let `F` be a number field of degree `D` and let
+`A : Matrix m ι F` have `D · #m < #ι`. Then `A y = 0` has a nonzero solution `y ∈ ℤ^ι` with
+`|y_i| ≤ (∏ j, H_F(A j)) ^ (1 / (#ι - D · #m))` for every `i`, where `H_F` is the relative
+Arakelov height over `F`. -/
+theorem exists_ne_zero_int_mulVec_eq_zero_abs_le (A : Matrix m ι F)
+    (hA : finrank ℚ F * Fintype.card m < Fintype.card ι) :
+    ∃ y : ι → ℤ, y ≠ 0 ∧ A *ᵥ (fun i ↦ (y i : F)) = 0 ∧
+      ∀ i, |(y i : ℝ)| ≤ (∏ j, arakelovMulHeight (A j)) ^
+        ((Fintype.card ι - finrank ℚ F * Fintype.card m : ℕ) : ℝ)⁻¹ := by
+  obtain ⟨x, hx0, hAx, hH⟩ := A.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le (K := ℚ) hA
+  -- Over `ℚ` the solution is a tuple of rational integers `z = g y` with `|y i| ≤ H(z)`.
+  set z : ι → ℤ := fun i ↦ Rat.ringOfIntegersEquiv (x i)
+  have hzx : ((↑) : ℤ → ℚ) ∘ z = fun i ↦ ((x i : 𝓞 ℚ) : ℚ) :=
+    funext fun i ↦ Rat.ringOfIntegersEquiv_apply_coe (x i)
+  have hz0 : z ≠ 0 := fun h ↦ hx0 <| funext fun i ↦
+    (map_eq_zero_iff _ Rat.ringOfIntegersEquiv.injective).mp (congrFun h i)
+  obtain ⟨g, y, hg, hzy, hy⟩ := Rat.exists_eq_mul_abs_le_mulHeight z
+  refine ⟨y, fun h ↦ hz0 (funext fun i ↦ by rw [hzy, congrFun h i]; simp), ?_, fun i ↦ ?_⟩
+  · -- `A z = g A y` and `g ≠ 0`.
+    have hgA : A *ᵥ (fun i ↦ algebraMap ℚ F (x i)) = (g : F) • A *ᵥ (fun i ↦ (y i : F)) := by
+      rw [← mulVec_smul]
+      congr 1
+      ext i
+      rw [← congrFun hzx i, Function.comp_apply, hzy, map_intCast, Int.cast_mul, Pi.smul_apply,
+        smul_eq_mul]
+    rw [hAx] at hgA
+    exact (smul_eq_zero.mp hgA.symm).resolve_left (Int.cast_ne_zero.mpr hg)
+  -- Over `ℚ` the absolute height is the height, and the constants are at most `1`.
+  have hHz : absoluteProjectiveTupleHeight (fun i ↦ ((x i : 𝓞 ℚ) : ℚ)) =
+      Height.mulHeight (((↑) : ℤ → ℚ) ∘ z) := by
+    rw [absoluteProjectiveTupleHeight_eq, hzx]
+    simp
+  have hπ : (2 / Real.pi) ^ ((nrComplexPlaces ℚ : ℝ) / finrank ℚ ℚ) ≤ 1 :=
+    Real.rpow_le_one (by positivity) ((div_le_one Real.pi_pos).mpr Real.two_le_pi)
+      (by positivity)
+  refine (hy i).trans (hHz ▸ hH.trans ?_)
+  rw [Rat.numberField_discr]
+  simp only [finrank_self, Nat.cast_one, Int.cast_one, abs_one, Real.one_rpow, mul_one, one_mul,
+    div_one] at hπ ⊢
+  exact mul_le_of_le_one_left (Real.rpow_nonneg
+    (Finset.prod_nonneg fun j _ ↦ arakelovMulHeight_nonneg _) _) hπ
 
 end Matrix

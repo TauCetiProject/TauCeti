@@ -7,11 +7,12 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.ChainRule
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Grid
-public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
+public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Rat.Floor
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Nonzero Hasse jets on bounded integer grids in linear subspaces

@@ -27,13 +27,15 @@ point `s = k / 2`, and hence makes the analytic rank of the newform positive.
 
 ## Main results
 
-* `CuspForm.frickeCompletedL_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul`: the one-form
-  functional equation `Λ_N(k - s, f) = i^k ε Λ_N(s, f)` on a Fricke eigenvector.
+* `CuspForm.frickeCompletedL_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul`: the companion-form
+  functional equation `Λ_N(k - s, f) = i^k ε Λ_N(s, g)` when `𝒲_N f = ε • g`.
 * `CuspForm.Λ_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul`: the same equation for Mathlib's
   `ModularForm.Λ`, where the change of normalization contributes a factor `N ^ (s - k / 2)`.
 * `CuspForm.Λ_eq_zero_of_normalizedFrickeOperatorCusp_eq_smul`,
   `CuspForm.L_eq_zero_of_normalizedFrickeOperatorCusp_eq_smul`: a sign different from `1` kills
   the central value of the completed and of the ordinary L-function.
+* `HeckeRing.GL2.Newform.Λ_sub_eq_mul_conj`: the functional equation of an arbitrary newform,
+  with its conjugate as companion, in Mathlib's normalization.
 * `HeckeRing.GL2.Newform.IsSelfDual.frickeCompletedL_sub_eq`: the functional equation of a
   self-dual newform, with sign `i^k λ_N(f)`.
 * `HeckeRing.GL2.Newform.IsSelfDual.analyticRank_pos_of_I_zpow_mul_frickePseudoEigenvalue_ne_one`:
@@ -61,42 +63,40 @@ namespace CuspForm
 
 variable {N : ℕ} [NeZero N] {k : ℤ} (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) {ε : ℂ}
 
-/-! ### The functional equation of a Fricke eigenvector -/
+/-! ### The functional equation with a scalar multiple of a companion -/
 
-/-- **The one-form functional equation.** If a cusp form of level `Γ₁(N)` and weight `k`
-is an eigenvector of the normalized Fricke operator with eigenvalue `ε`, then its level-`N`
-completed L-function satisfies
+/-- **The companion-form functional equation.** If the normalized Fricke operator sends
+`f` to `ε • g`, then their level-`N` completed L-functions satisfy
 
-`Λ_N(k - s, f) = i^k ε Λ_N(s, f)`.
+`Λ_N(k - s, f) = i^k ε Λ_N(s, g)`.
 
-The sign of the functional equation is therefore `i^k ε`; the factor `i^k` comes from the
-two-form equation `frickeCompletedL_functional_equation_gamma1`. -/
+For a Fricke eigenvector, take `g = f`; the sign is then `i^k ε`. -/
 theorem frickeCompletedL_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul
-    (hε : normalizedFrickeOperatorCusp k f = ε • f) (s : ℂ) :
+    {g : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hε : normalizedFrickeOperatorCusp k f = ε • g) (s : ℂ) :
     frickeCompletedL f (N.toPNat (NeZero.pos N)) ((k : ℂ) - s) =
-      Complex.I ^ k * ε * frickeCompletedL f (N.toPNat (NeZero.pos N)) s := by
+      Complex.I ^ k * ε * frickeCompletedL g (N.toPNat (NeZero.pos N)) s := by
   rw [frickeCompletedL_functional_equation_gamma1 f s, hε, frickeCompletedL_smul, mul_assoc]
 
-/-- **The functional equation in Mathlib's normalization.** For a Fricke eigenvector with
-eigenvalue `ε`, Mathlib's completed L-function satisfies
+/-- **The companion equation in Mathlib's normalization.** If the normalized Fricke operator
+sends `f` to `ε • g`, Mathlib's completed L-function satisfies
 
-`Λ(k - s, f) = i^k ε N^(s - k/2) Λ(s, f)`,
+`Λ(k - s, f) = i^k ε N^(s - k/2) Λ(s, g)`,
 
 the level-dependent factor `N^(s - k/2)` being what distinguishes `ModularForm.Λ` from the
 level-`N` completion `Λ_N = N^(s/2) Λ`; it is `1` at the central point `s = k / 2`. -/
 theorem Λ_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul (hk : 0 < k)
-    (hε : normalizedFrickeOperatorCusp k f = ε • f) (s : ℂ) :
+    {g : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hε : normalizedFrickeOperatorCusp k f = ε • g) (s : ℂ) :
     ModularForm.Λ hk f ((k : ℂ) - s) =
-      Complex.I ^ k * ε * (N : ℂ) ^ (s - (k : ℂ) / 2) * ModularForm.Λ hk f s := by
+      Complex.I ^ k * ε * (N : ℂ) ^ (s - (k : ℂ) / 2) * ModularForm.Λ hk g s := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   have hA : (N : ℂ) ^ (((k : ℂ) - s) / 2) ≠ 0 :=
     fun h ↦ hN ((Complex.cpow_eq_zero_iff _ _).mp h).1
   have h := frickeCompletedL_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul f hε s
-  -- `Nat.toPNat` is the subtype constructor, so its coercion back to `ℕ` is definitional; there
-  -- is no `Nat.toPNat_coe` in Mathlib to rewrite with.
   rw [frickeCompletedL_eq_cpow_mul_Λ f (N.toPNat (NeZero.pos N)) hk,
-    frickeCompletedL_eq_cpow_mul_Λ f (N.toPNat (NeZero.pos N)) hk,
-    show ((N.toPNat (NeZero.pos N) : ℕ+) : ℕ) = N from rfl] at h
+    frickeCompletedL_eq_cpow_mul_Λ g (N.toPNat (NeZero.pos N)) hk,
+    Nat.toPNat, PNat.mk_coe] at h
   have hexponent : ((k : ℂ) - s) / 2 + (s - (k : ℂ) / 2) = s / 2 := by ring
   have hcpow : (N : ℂ) ^ (s / 2) =
       (N : ℂ) ^ (((k : ℂ) - s) / 2) * (N : ℂ) ^ (s - (k : ℂ) / 2) := by
@@ -144,6 +144,18 @@ end CuspForm
 namespace HeckeRing.GL2.Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
+
+/-! ### The functional equation of a newform -/
+
+/-- The functional equation of a newform in Mathlib's normalization, with the conjugate
+newform as companion. The level factor is `N^(s-k/2)` and the scalar is `i^k λ_N(f)`;
+no self-duality or character hypothesis is required. -/
+theorem Λ_sub_eq_mul_conj (f : Newform N k) (hk : 0 < k) (s : ℂ) :
+    ModularForm.Λ hk f.toCuspForm ((k : ℂ) - s) =
+      Complex.I ^ k * f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
+        ModularForm.Λ hk f.conj.toCuspForm s :=
+  CuspForm.Λ_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul f.toCuspForm hk
+    f.normalizedFrickeOperatorCusp_eq_frickePseudoEigenvalue_smul s
 
 /-! ### The functional equation of a self-dual newform -/
 

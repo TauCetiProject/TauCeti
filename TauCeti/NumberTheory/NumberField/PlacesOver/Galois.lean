@@ -32,13 +32,12 @@ those that lie over `v`. This file proves that it permutes them transitively:
 * Together these give `NumberField.exists_smul_eq_of_liesOver` and
   `NumberField.setOf_liesOver_eq_orbit` for any base place satisfying
   `IsInfinitePlace v ∨ IsFinitePlace v`.
-* Given an absolute value `w' v` of `F` over each place `v` of `K`, `NumberField.conjPair w' u`
-  chooses, as a function of an absolute value `u` of `F` alone, a place `v` of `K` below it and an
-  automorphism of `F / K` carrying `w' v` to the absolute value that `u` induces over `v`. When
-  `w' v` lies over `v`, at an infinite place `W` of `F` above `v` this place is `v` and the
-  automorphism carries `w' v` to `W` itself (`NumberField.conjPair_infinitePlace`); at a finite
-  place `W` above `v` the place is again `v` but the target is the local-degree root
-  `W.relativeAbsValue K`, which in general differs from `W` (`NumberField.conjPair_finitePlace`).
+* For any extension of number fields, `NumberField.conjPair w' u` selects the place `v` of `K`
+  below an infinite or finite place `u` of `F` (`NumberField.InfinitePlace.conjPair_fst`,
+  `NumberField.FinitePlace.conjPair_fst`). If `F / K` is Galois and `w' v` lies over `v`, it also
+  chooses an automorphism carrying `w' v` to the infinite place itself
+  (`NumberField.conjPair_infinitePlace`) or to the local-degree root `W.relativeAbsValue K` of a
+  finite place `W` (`NumberField.conjPair_finitePlace`).
 
 ## Implementation notes
 
@@ -154,15 +153,12 @@ theorem setOf_liesOver_eq_orbit [IsGalois K F] {v : AbsoluteValue K ℝ}
 
 section conjPair
 
-variable [IsGalois K F]
-
 open Classical in
-/-- For an absolute value `u` of `F`, a place `v` of `K` below it together with an automorphism
-`σ` of `F / K` carrying `w' v` to the absolute value that `u` induces over `v`: `u` itself when
-`u` is an infinite place of `F`, and the local-degree root of `u` when `u` is a finite place.
-When `u` is a place of `F` above a place `v` at which `w' v` lies over `v`, the pair has first
-component `v` (`NumberField.conjPair_infinitePlace`, `NumberField.conjPair_finitePlace`); when no
-such pair exists, `(u.under K, 1)` is returned. -/
+/-- At an infinite or finite place `u` of `F`, the first component is the place `v` of `K` below
+it. The second component is an automorphism of `F / K` carrying `w' v` to the absolute value
+that `u` induces over `v`, when one exists. The target is `u` itself at an infinite place and
+its local-degree root at a finite place. The second component defaults to the identity, and
+the first component at an absolute value outside the two kinds of places is `u.under K`. -/
 noncomputable def conjPair (w' : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (u : AbsoluteValue F ℝ) :
     AbsoluteValue K ℝ × (F ≃ₐ[K] F) :=
   if h : ∃ p : AbsoluteValue K ℝ × (F ≃ₐ[K] F),
@@ -170,7 +166,9 @@ noncomputable def conjPair (w' : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (u
         p.2 • w' v.val = W.val) ∨
       (∃ (W : FinitePlace F) (v : FinitePlace K), W.val = u ∧ v.val = p.1 ∧ W.LiesOver v ∧
         p.2 • w' v.val = W.relativeAbsValue K)
-  then h.choose else (u.under K, 1)
+  then h.choose
+  else if hfin : ∃ W : FinitePlace F, W.val = u then ((hfin.choose.under K).val, 1)
+  else (u.under K, 1)
 
 variable {w' : AbsoluteValue K ℝ → AbsoluteValue F ℝ}
 
@@ -189,32 +187,64 @@ private theorem conjPair_spec {u : AbsoluteValue F ℝ}
   split_ifs
   exact h.choose_spec
 
+/-- At an infinite place `W` above `v`, the first component of `conjPair` is `v`. -/
+theorem InfinitePlace.conjPair_fst (W : InfinitePlace F) (v : InfinitePlace K) [W.LiesOver v] :
+    (conjPair w' W.val).1 = v.val := by
+  unfold conjPair
+  split
+  · rename_i h
+    rcases h.choose_spec with ⟨W₀, v₀, hW, hv, hWv, -⟩ | ⟨W₀, -, hW, -, -, -⟩
+    · obtain rfl : W₀ = W := Subtype.ext hW
+      calc
+        _ = v₀.val := hv.symm
+        _ = W₀.val.under K := (AbsoluteValue.LiesOver.under_eq W₀.val v₀.val).symm
+        _ = v.val := AbsoluteValue.LiesOver.under_eq W₀.val v.val
+    · exact (FinitePlace.val_ne_infinitePlace_val W₀ W hW).elim
+  · split
+    · rename_i hfin
+      exact (FinitePlace.val_ne_infinitePlace_val hfin.choose W hfin.choose_spec).elim
+    · exact AbsoluteValue.LiesOver.under_eq W.val v.val
+
+/-- At a finite place `W` above `v`, the first component of `conjPair` is `v`. -/
+theorem FinitePlace.conjPair_fst (W : FinitePlace F) (v : FinitePlace K) [W.LiesOver v] :
+    (conjPair w' W.val).1 = v.val := by
+  unfold conjPair
+  split
+  · rename_i h
+    rcases h.choose_spec with ⟨W₀, -, hW, -, -, -⟩ | ⟨W₀, v₀, hW, hv, hWv, -⟩
+    · exact (FinitePlace.val_ne_infinitePlace_val W W₀ hW.symm).elim
+    · obtain rfl : W₀ = W := Subtype.ext hW
+      rw [← hv, FinitePlace.eq_of_liesOver (w := W₀) (v₁ := v₀) (v₂ := v)]
+  · have hfin : ∃ W₀ : FinitePlace F, W₀.val = W.val := ⟨W, rfl⟩
+    rw [dite_eq_left hfin, Subtype.ext hfin.choose_spec,
+      FinitePlace.eq_of_liesOver (w := W) (v₁ := W.under K) (v₂ := v)]
+
 /-- At an infinite place `W` of `F` above `v`, with `w' v` lying over `v`, the place of `K` chosen
 by `conjPair` is `v`, and its automorphism carries `w' v` to `W`. -/
-theorem conjPair_infinitePlace (W : InfinitePlace F) (v : InfinitePlace K) [W.LiesOver v]
-    (hw : (w' v.val).LiesOver v.val) :
+theorem conjPair_infinitePlace [IsGalois K F] (W : InfinitePlace F) (v : InfinitePlace K)
+    [W.LiesOver v] (hw : (w' v.val).LiesOver v.val) :
     (conjPair w' W.val).1 = v.val ∧ (conjPair w' W.val).2 • w' v.val = W.val := by
+  have hbase := W.conjPair_fst (w' := w') v
+  refine ⟨hbase, ?_⟩
   obtain ⟨σ, hσ⟩ := exists_smul_eq_of_liesOver_infinitePlace v (w' v.val) W.val
   rcases conjPair_spec (w' := w') ⟨(v.val, σ), .inl ⟨W, v, rfl, rfl, inferInstance, hσ⟩⟩ with
-    ⟨W₀, v₀, hW, hv, hWv, hσ₀⟩ | ⟨W₀, v₀, hW, -, -, -⟩
-  · obtain rfl : W₀ = W := Subtype.ext hW
-    obtain rfl : v₀ = v :=
-      (InfinitePlace.LiesOver.comap_eq W₀ v₀).symm.trans (InfinitePlace.LiesOver.comap_eq W₀ v)
-    exact ⟨hv.symm, hσ₀⟩
+    ⟨W₀, v₀, hW, hv, -, hσ₀⟩ | ⟨W₀, v₀, hW, -, -, -⟩
+  · simpa only [hW, hv.trans hbase] using hσ₀
   · exact absurd hW (FinitePlace.val_ne_infinitePlace_val W₀ W)
 
 /-- At a finite place `W` of `F` above `v`, with `w' v` lying over `v`, the place of `K` chosen by
 `conjPair` is `v`, and its automorphism carries `w' v` to the local-degree root of `W`. -/
-theorem conjPair_finitePlace (W : FinitePlace F) (v : FinitePlace K) [W.LiesOver v]
+theorem conjPair_finitePlace [IsGalois K F] (W : FinitePlace F) (v : FinitePlace K) [W.LiesOver v]
     (hw : (w' v.val).LiesOver v.val) :
     (conjPair w' W.val).1 = v.val ∧ (conjPair w' W.val).2 • w' v.val = W.relativeAbsValue K := by
+  have hbase := W.conjPair_fst (w' := w') v
+  refine ⟨hbase, ?_⟩
   obtain ⟨σ, hσ⟩ := exists_smul_eq_of_liesOver_finitePlace v (w' v.val) (W.relativeAbsValue K)
   rcases conjPair_spec (w' := w') ⟨(v.val, σ), .inr ⟨W, v, rfl, rfl, inferInstance, hσ⟩⟩ with
-    ⟨W₀, v₀, hW, -, -, -⟩ | ⟨W₀, v₀, hW, hv, hWv, hσ₀⟩
+    ⟨W₀, -, hW, -, -, -⟩ | ⟨W₀, v₀, hW, hv, -, hσ₀⟩
   · exact absurd hW.symm (FinitePlace.val_ne_infinitePlace_val W W₀)
   · obtain rfl : W₀ = W := Subtype.ext hW
-    obtain rfl : v₀ = v := FinitePlace.eq_of_liesOver (w := W₀)
-    exact ⟨hv.symm, hσ₀⟩
+    simpa only [hv.trans hbase] using hσ₀
 
 end conjPair
 

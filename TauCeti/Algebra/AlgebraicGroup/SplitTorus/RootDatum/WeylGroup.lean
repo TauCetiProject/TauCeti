@@ -78,7 +78,7 @@ private noncomputable def coordinatePermRootDatumAut (e : Equiv.Perm σ) :
   weight_coweight_transpose := by
     refine LinearMap.ext fun y => LinearMap.ext fun x => ?_
     simp only [LinearMap.coe_comp, LinearMap.dualMap_apply, Function.comp_apply,
-      LinearEquiv.coe_coe, LinearMap.toLinearMap_toPerfPair,
+      LinearEquiv.coe_toLinearMap, LinearMap.toLinearMap_toPerfPair,
       RootPairing.flip_toLinearMap, coordinateRootDatum_toLinearMap,
       LinearMap.flip_apply]
     exact dotPairing_domLCongr e x y
@@ -89,7 +89,7 @@ private noncomputable def coordinatePermRootDatumAut (e : Equiv.Perm σ) :
   coroot_coweightMap := by
     classical
     funext p
-    simp only [Function.comp_apply, LinearEquiv.coe_coe]
+    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [coordinateRootDatum_coroot, coordinateRootDatum_coroot,
       coordinatePermRootIndex_symm, coordinatePermRootIndex_coe]
     ext a
@@ -107,7 +107,7 @@ private theorem coordinatePermRootDatumAut_weightMap_apply
       Finsupp.domLCongr (R := ℤ) e x :=
   by
     rw [coordinatePermRootDatumAut]
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
 
 private theorem coordinatePermRootDatumAut_indexEquiv (e : Equiv.Perm σ) :
     (coordinatePermRootDatumAut e).indexEquiv = coordinatePermRootIndex e := by
@@ -240,7 +240,7 @@ theorem coordinatePermMulEquivWeylGroup_coweightMap_apply
     (e : Equiv.Perm σ) (x : σ → ℤ) (a : σ) :
     (coordinatePermMulEquivWeylGroup e).val.coweightMap x a = x (e a) := by
   rw [coordinatePermMulEquivWeylGroup_val, coordinatePermRootDatumAut]
-  simp only [LinearEquiv.coe_coe, LinearEquiv.piCongrLeft'_apply, Equiv.symm_symm]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.piCongrLeft'_apply, Equiv.symm_symm]
 
 /-- The Weyl-group action is the restriction of Mathlib's root-datum automorphism action, which
 is implemented by `RootPairing.Equiv.weightHom`. -/

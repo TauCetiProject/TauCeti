@@ -60,7 +60,7 @@ is small only below some radius, are not covered. The a priori estimate
   that of `a`, since the operator of `Aᵀ` is the adjoint of that of `A`
   (`Matrix.bmoSeminorm_toEuclideanCLM_transpose`). So the case
   `p' > 2` gives `‖∇w‖_{L^{p'}} ≤ C ‖H‖_{L^{p'}}`. Testing the two equations with each other
-  (`TauCeti.PDE.integral_matrixBilinearForm_eq_integral_inner_of_forall`),
+  (`TauCeti.PDE.integral_inner_eq_integral_inner_of_forall_transpose`),
   `∫ ⟨∇u, H⟩ = ∫ ⟨aᵀ ∇w, ∇u⟩ = ∫ ⟨a ∇u, ∇w⟩ = ∫ ⟨G, ∇w⟩`,
   which is at most `‖G‖_{Lᵖ} C ‖H‖_{L^{p'}}` by Hölder's inequality. Since such fields `H` norm
   `Lᵖ` (`AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`), this bounds
@@ -151,8 +151,9 @@ private theorem exists_memLp_and_eLpNorm_le_of_two_lt {p : ℝ≥0∞} (hp : 2 <
       simpa using (ENNReal.toReal_lt_toReal (by simp) hp_top).2 hp
     linarith [inv_strictAnti₀ two_pos hp2]
   -- The interior estimate on every ball `B(0, R)`, with the norms on the right taken globally.
-  refine (fun hle => ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top),
-    hle⟩) (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hgm hexp hg2 ENNReal.coe_ne_top
+  refine (fun hle => ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩)
+    (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hgm hexp hg2 ENNReal.coe_ne_top
       fun R hR => ?_)
   set B : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball 0 R, isOpen_ball⟩
   obtain ⟨v, hv⟩ := D1p0.exists_w1p_gradient_ae_eq (le_top : B ≤ ⊤) (convex_ball 0 R)
@@ -172,48 +173,6 @@ private theorem exists_memLp_and_eLpNorm_le_of_two_lt {p : ℝ≥0∞} (hp : 2 <
   refine hle.trans ?_
   gcongr
   all_goals exact Measure.restrict_le_self
-
-/-- **Testing two finite-energy solutions with each other.** Let `a` be measurable and bounded, let
-`u ∈ D^{1,2}(ℝ^{n+1})` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` and `w ∈ D^{1,2}(ℝ^{n+1})` solve the adjoint
-equation `-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) = -div H`, with `G, H ∈ L²`. Then `∫ ⟨∇u, H⟩ = ∫ ⟨G, ∇w⟩`: both are
-`∫ ⟨a ∇u, ∇w⟩`. -/
-private theorem integral_inner_eq_integral_inner_of_transpose
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
-    (ha : AEStronglyMeasurable a volume) (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
-    {u w : D1p0 volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
-    {G H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hG : MemLp G 2 volume) (hH : MemLp H 2 volume)
-    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
-      ∫ x, matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)
-          ((u : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
-          (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
-            Set (EuclideanSpace ℝ (Fin (n + 1)))))) x) =
-        ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ)
-    (hw : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
-      ∫ x, matrixBilinearForm (a x)ᵀ (∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)
-          ((w : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
-          (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
-            Set (EuclideanSpace ℝ (Fin (n + 1)))))) x) =
-        ∫ x, ⟪H x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) :
-    ∫ x, ⟪(u : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
-        (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
-          Set (EuclideanSpace ℝ (Fin (n + 1)))))) x, H x⟫_ℝ =
-      ∫ x, ⟪G x, (w : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
-        (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
-          Set (EuclideanSpace ℝ (Fin (n + 1)))))) x⟫_ℝ := by
-  have haT : AEStronglyMeasurable (fun x => (a x)ᵀ) volume :=
-    (continuous_id.matrix_transpose).comp_aestronglyMeasurable ha
-  have e1 := integral_matrixBilinearForm_eq_integral_inner_of_forall (Omega := ⊤)
-    (a := fun x => (a x)ᵀ) haT.restrict
-    (fun x _ => (norm_matrixBilinearForm_transpose (a x)).trans_le (hbd x))
-    (hH.restrict _)
-    (forall_setIntegral_top_iff.2 hw) u
-  have e2 := integral_matrixBilinearForm_eq_integral_inner_of_forall (Omega := ⊤)
-    ha.restrict (fun x _ => hbd x)
-    (hG.restrict _) (forall_setIntegral_top_iff.2 hu) w
-  simp only [Opens.coe_top, Measure.restrict_univ, matrixBilinearForm_transpose_apply] at e1 e2
-  rw [← e2, e1]
-  exact integral_congr_ae (ae_of_all _ fun x => real_inner_comm _ _)
 
 /-- **The estimate for `1 < p < 2`, by duality.** The case of the conjugate exponent `q > 2`,
 applied to the transposed coefficients and a bounded datum `H` of finite-measure support, bounds
@@ -256,8 +215,11 @@ private theorem exists_memLp_and_eLpNorm_le_of_lt_two {p : ℝ≥0∞} (hp : 1 <
     (Omega := ⊤) (hell.transpose.mono_set (subset_univ _))
     haT.restrict (hH2.restrict _)
   have hw' := forall_setIntegral_top_iff.1 hw
-  rw [integral_inner_eq_integral_inner_of_transpose ha
-    (fun x => hell.opNorm_matrixBilinearForm_le (mem_univ x)) hG2 hH2 hu hw']
+  have hrec := integral_inner_eq_integral_inner_of_forall_transpose (Omega := ⊤) ha.restrict
+    (ae_of_all _ fun x => hell.opNorm_matrixBilinearForm_le (mem_univ x)) (hG2.restrict _)
+    (hH2.restrict _) (forall_setIntegral_top_iff.2 hu) hw
+  simp only [Opens.coe_top, Measure.restrict_univ] at hrec
+  rw [hrec]
   calc _ ≤ eLpNorm G p volume * eLpNorm (w : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
           (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
             Set (EuclideanSpace ℝ (Fin (n + 1)))))) q volume :=
@@ -346,10 +308,12 @@ theorem exists_memLp_and_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_
   · obtain ⟨C, δ, hδ, h⟩ := exists_memLp_and_eLpNorm_le_of_lt_two (n := n) hp hp2 lam Lam
     refine ⟨C, δ, hδ, fun ha hell hbmo u G hu hG2 hG => ?_⟩
     have hle := h ha hell hbmo u G hu hG2
-    exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top), hle⟩
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩
   · refine ⟨Real.toNNReal lam⁻¹, 1, one_pos, fun ha hell _ u G hu hG2 _ => ?_⟩
     have hle := eLpNorm_coe_d1p0_le_of_uniformlyEllipticOn ha hell hu hG2
-    exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG2.eLpNorm_lt_top), hle⟩
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG2.eLpNorm_lt_top)), hle⟩
   · obtain ⟨C, δ, hδ, h⟩ := exists_memLp_and_eLpNorm_le_of_two_lt (n := n) hp2 hp_top lam Lam
     exact ⟨C, δ, hδ, fun ha hell hbmo u G hu _ hG => h ha hell hbmo u G hu hG⟩
 

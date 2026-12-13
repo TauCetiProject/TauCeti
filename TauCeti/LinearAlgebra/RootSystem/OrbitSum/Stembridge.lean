@@ -1,0 +1,277 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Base.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Realization
+public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Restrict
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Hom
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Balanced
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Dominance
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Positive
+import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Chamber
+import TauCeti.LinearAlgebra.RootSystem.Stembridge
+
+/-!
+# The invariant Stembridge step by orbit sums
+
+Let `b` be a base of a finite crystallographic root pairing `P` over a linearly ordered commutative
+ring, and let `σ` be an automorphism of `P` permuting the simple roots. Stembridge's lemma
+(`RootPairing.stembridge_step`) climbs from a dominant weight `λ` to a dominant weight `μ` above it
+in the integral root order by a single positive root. When `λ` and `μ` are fixed by `σ`, one wants
+a `σ`-fixed step. This file shows that the distinct orbit sum `β = ∑_{j ∈ O} αⱼ` of a suitably
+chosen orbit `O` of positive roots works: `λ + β` is dominant and `μ - (λ + β)` is still a natural
+combination of simple roots (`RootPairing.OrbitSumRealization.invariant_step`).
+
+The orbit has to be chosen. In `D₄`, with central node `2` and triality permuting the outer nodes
+`1, 3, 4`, take `λ = 2ρ` and `μ = λ + θ` for the highest root `θ = α₁ + 2α₂ + α₃ + α₄`. Each
+translate of `α₁ + α₂` is a valid ordinary step from `λ` towards `μ`, but their orbit sum
+`α₁ + 3α₂ + α₃ + α₄` is not below `θ` in the integral root order; the fixed root `θ` is a valid
+invariant step.
+
+The proof passes to the fold. For any orbit-sum realization `F` of `(P, b, σ)`, a fixed weight is
+dominant for `b` exactly when it is dominant for `F.base`
+(`RootPairing.OrbitSumRealization.coe_mem_dominantChamber_iff`), and a fixed vector lies in the
+positive root monoid of `b` exactly when it lies in that of `F.base`
+(`RootPairing.OrbitSumRealization.coe_mem_posRootCone_iff`). Stembridge's lemma in the folded root
+pairing gives a positive folded root, and a positive folded root is the orbit sum of a positive
+root of `P` (`RootPairing.OrbitSumRealization.isPos_iff_exists_isPos`). Every orbit-sum
+realization therefore yields the step; for instance the orthogonal fold of a simply laced root
+system whose simple orbits are pairwise orthogonal does, by applying
+`RootPairing.OrbitSumRealization.invariant_step` to `RootPairing.orthogonalOrbitSumRealization`.
+
+The roots of `P` need not span. Over a linearly ordered field, the weights may have central
+components outside the root span: projecting them to the root span along the common kernel of the
+coroots (`RootPairing.rootSpanProj`) and applying the step to the restriction of `P` to its root
+span gives a step from `λ` itself (`RootPairing.OrbitSumRealization.ambient_invariant_step`). Since
+an orbit sum is a sum of roots, the step keeps the central component of `λ`, and `λ + β` stays in
+any additive subgroup that contains `λ` and the roots (`RootPairing.orbitSum_mem`).
+
+The step also holds in an abelian group `A`, possibly with torsion, given lifts of the roots to `A`
+and an additive realization `A → M` injective on the subgroup the lifts generate, again over a
+linearly ordered field and given an orbit-sum realization of the restriction of `P` to its root
+span (`RootPairing.OrbitSumRealization.torsion_invariant_step`). Fixedness and the natural-sum
+condition are then required and obtained in `A` itself, so the step keeps the torsion of the
+endpoints; this is the form needed for coinvariant cocharacter lattices. Applied to the flipped
+root pairing and the flipped base, these results give steps by orbit sums of positive coroots
+between fixed dominant coweights.
+
+## Main results
+
+* `RootPairing.OrbitSumRealization.invariant_step`: for any orbit-sum realization of `(P, b, σ)`,
+  two distinct `σ`-fixed dominant weights `λ ≤ μ` admit a step `λ + β` by the orbit sum `β` of a
+  positive root.
+* `RootPairing.OrbitSumRealization.ambient_invariant_step`: the step for weights with central
+  components, given an orbit-sum realization of the restriction of `P` to its root span.
+* `RootPairing.OrbitSumRealization.torsion_invariant_step`: the step in an abelian group of lifts,
+  keeping torsion, given an orbit-sum realization of the restriction of `P` to its root span.
+
+## References
+
+* M. Rapoport, *A positivity property of the Satake isomorphism*, Manuscripta Math. 101 (2000),
+  153–166, Lemma 2.3.
+* J. R. Stembridge, *Folding by automorphisms*, note of 20 August 2008, Claim 4.
+* M. Kisin, R. Zhou, *Independence of ℓ for Frobenius conjugacy classes attached to abelian
+  varieties*, Ann. of Math. 202 (2025), 1077–1156, proof of Proposition 5.2.3.
+-/
+
+public section
+
+namespace RootPairing
+
+open TauCeti
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N]
+
+/-- An element of the group generated by root lifts whose image under an injective realization is
+a natural combination of simple roots is the same natural combination of the simple lifts. -/
+private theorem mem_closure_image_support_of_injOn {R : Type*} [CommRing R] [Module R M]
+    [Module R N] {P : RootPairing ι R M N} {b : P.Base} {A : Type*} [AddCommGroup A] {r : ι → A}
+    {f : A →+ M} (hfr : ∀ i, f (r i) = P.root i)
+    (hf : Set.InjOn f (AddSubgroup.closure (Set.range r))) {v : A}
+    (hv : v ∈ AddSubgroup.closure (Set.range r)) (hfv : f v ∈ posRootCone P b) :
+    v ∈ AddSubmonoid.closure (r '' b.support) := by
+  obtain ⟨n, hn⟩ := (mem_posRootCone P b).mp hfv
+  have hsum : ∑ j ∈ b.support, n j • r j ∈ AddSubgroup.closure (Set.range r) :=
+    sum_mem fun j _ ↦ nsmul_mem (AddSubgroup.subset_closure (Set.mem_range_self j)) _
+  rw [hf hv hsum (by simp [hn, hfr])]
+  exact sum_mem fun j hj ↦ nsmul_mem (AddSubmonoid.subset_closure (Set.mem_image_of_mem r hj)) _
+
+section Ordered
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Module R M] [Module R N]
+
+namespace OrbitSumRealization
+
+variable {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic] {b : P.Base} {σ : P.Aut}
+
+/-- **The invariant Stembridge step.** Let `F` be an orbit-sum realization of a based automorphism
+`σ`, and let `lam ≠ mu` be `σ`-fixed dominant weights with `mu - lam` in the positive root monoid
+`Q⁺`. Then there is a positive root whose distinct orbit sum `β` makes `lam + β` dominant with
+`mu - (lam + β)` still in `Q⁺`.
+
+The orbit sum `β` is nonzero and lies in `Q⁺` (`RootPairing.orbitSum_ne_zero`,
+`RootPairing.orbitSum_mem_posRootCone`), so the step strictly increases `lam` in the integral root
+order, and `lam + β` is again `σ`-fixed (`RootPairing.orbitSum_mem_fixedSubmodule`). Neither
+endpoint needs integral simple-coroot values. -/
+theorem invariant_step (F : P.OrbitSumRealization b σ)
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {lam mu : M}
+    (hlamσ : lam ∈ LinearMap.fixedSubmodule σ.weightMap)
+    (hmuσ : mu ∈ LinearMap.fixedSubmodule σ.weightMap)
+    (hlam : lam ∈ dominantChamber P b) (hmu : mu ∈ dominantChamber P b) (hne : lam ≠ mu)
+    (hle : mu - lam ∈ posRootCone P b) :
+    ∃ i, b.IsPos i ∧ lam + P.orbitSum σ i ∈ dominantChamber P b ∧
+      mu - (lam + P.orbitSum σ i) ∈ posRootCone P b := by
+  -- Move the endpoints into the fold, where Stembridge's lemma applies.
+  let x : LinearMap.fixedSubmodule σ.weightMap := ⟨lam, hlamσ⟩
+  let y : LinearMap.fixedSubmodule σ.weightMap := ⟨mu, hmuσ⟩
+  have hx : x ∈ dominantChamber F.pairing F.base := (F.coe_mem_dominantChamber_iff hσ x).mp hlam
+  have hy : y ∈ dominantChamber F.pairing F.base := (F.coe_mem_dominantChamber_iff hσ y).mp hmu
+  have hxy : x ≠ y := fun h ↦ hne (congrArg Subtype.val h)
+  have hyx : y - x ∈ posRootCone F.pairing F.base := (F.coe_mem_posRootCone_iff hσ).mp hle
+  obtain ⟨u, hu, hdom, hcone⟩ := stembridge_step F.pairing F.base hx hy hxy hyx
+  -- The positive folded root is the orbit sum of a positive root of `P`.
+  obtain ⟨i, hi, hiu⟩ := (F.isPos_iff_exists_isPos hσ u).mp hu
+  have hcoe : ((x + F.pairing.root u : LinearMap.fixedSubmodule σ.weightMap) : M) =
+      lam + P.orbitSum σ i := by
+    rw [Submodule.coe_add, F.coe_root, ← hiu]
+  refine ⟨i, hi, ?_, ?_⟩
+  · rw [← hcoe]
+    exact (F.coe_mem_dominantChamber_iff hσ _).mpr hdom
+  · have h := (F.coe_mem_posRootCone_iff hσ).mpr hcone
+    rwa [Submodule.coe_sub, hcoe] at h
+
+end OrbitSumRealization
+
+end Ordered
+
+section Ambient
+
+variable {L : Type*} [Field L] [LinearOrder L] [IsStrictOrderedRing L] [Module L M] [Module L N]
+  {P : RootPairing ι L M N} [Finite ι] [P.IsCrystallographic] [P.IsBalanced] {b : P.Base}
+  {σ : P.Aut}
+
+namespace OrbitSumRealization
+
+/-- **The invariant Stembridge step for weights with central components.** Let `P` be a finite
+crystallographic root pairing over a linearly ordered field, whose roots need not span, and let `F`
+be an orbit-sum realization of the restriction of a based automorphism `σ` to the root span. If
+`lam ≠ mu` are `σ`-fixed dominant weights with `mu - lam` in `Q⁺`, there is a positive root whose
+distinct orbit sum `β` makes `lam + β` dominant with `mu - (lam + β)` still in `Q⁺`.
+
+The step is taken from `lam` itself, not from its projection to the root span: since `β` lies in
+the root span, `lam + β` has the central component of `lam`, and it lies in every additive subgroup
+containing `lam` and the roots. -/
+theorem ambient_invariant_step
+    (F : (P.restrictScalars' L).OrbitSumRealization (b.restrictScalars' L) (σ.restrictScalars' L))
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {lam mu : M}
+    (hlamσ : lam ∈ LinearMap.fixedSubmodule σ.weightMap)
+    (hmuσ : mu ∈ LinearMap.fixedSubmodule σ.weightMap)
+    (hlam : lam ∈ dominantChamber P b) (hmu : mu ∈ dominantChamber P b) (hne : lam ≠ mu)
+    (hle : mu - lam ∈ posRootCone P b) :
+    ∃ i, b.IsPos i ∧ lam + P.orbitSum σ i ∈ dominantChamber P b ∧
+      mu - (lam + P.orbitSum σ i) ∈ posRootCone P b := by
+  have hsub : mu - lam ∈ P.rootSpan L :=
+    P.sub_mem_rootSpan_of_rootLE b ((rootLE_iff_sub_mem_posRootCone P b).mpr hle)
+  -- The root-span projection of a `σ`-fixed weight is fixed by the restriction of `σ`.
+  have hfix {z : M} (hz : z ∈ LinearMap.fixedSubmodule σ.weightMap) :
+      P.rootSpanProj z ∈ LinearMap.fixedSubmodule (σ.restrictScalars' L).weightMap := by
+    rw [LinearMap.mem_fixedSubmodule_iff] at hz ⊢
+    refine Subtype.ext ?_
+    rw [Equiv.toHom_restrictScalars', Hom.coe_weightMap_restrictScalars',
+      ← Hom.coe_rootSpanProj_weightMap, hz]
+  have hσ' : ∀ j ∈ (b.restrictScalars' L).support,
+      (σ.restrictScalars' L).indexEquiv j ∈ (b.restrictScalars' L).support := by
+    simpa only [Base.support_restrictScalars', Equiv.indexEquiv_restrictScalars'] using hσ
+  have hne' : P.rootSpanProj lam ≠ P.rootSpanProj mu :=
+    (P.rootSpanProj_inj_of_sub_mem hsub).not.mpr hne
+  have hle' : P.rootSpanProj mu - P.rootSpanProj lam ∈
+      posRootCone (P.restrictScalars' L) (b.restrictScalars' L) := by
+    rwa [mem_posRootCone_restrictScalars'_iff, P.coe_sub_rootSpanProj_eq_sub_of_sub_mem hsub]
+  obtain ⟨i, hi, hidom, hicone⟩ :=
+    F.invariant_step hσ' (hfix hlamσ) (hfix hmuσ)
+      ((P.rootSpanProj_mem_dominantChamber_iff b).mpr hlam)
+      ((P.rootSpanProj_mem_dominantChamber_iff b).mpr hmu) hne' hle'
+  -- Projecting `lam + β` to the root span gives the projection of `lam` plus the folded orbit sum.
+  rw [← P.rootSpanProj_orbitSum, ← map_add] at hidom hicone
+  have hsub' : mu - (lam + P.orbitSum σ i) ∈ P.rootSpan L := by
+    rw [← sub_sub]
+    exact sub_mem hsub (orbitSum_mem fun j ↦ Submodule.subset_span (Set.mem_range_self j))
+  refine ⟨i, (b.isPos_restrictScalars'_iff L i).mp hi,
+    (P.rootSpanProj_mem_dominantChamber_iff b).mp hidom, ?_⟩
+  rwa [mem_posRootCone_restrictScalars'_iff, P.coe_sub_rootSpanProj_eq_sub_of_sub_mem hsub']
+    at hicone
+
+/-- **The invariant Stembridge step in an abelian group with torsion.** Let `P` be a finite
+crystallographic root pairing over a linearly ordered field, whose roots need not span, and let `F`
+be an orbit-sum realization of the restriction of a based automorphism `σ` to the root span. Let `A`
+be an abelian group, possibly with torsion, with lifts `r i ∈ A` of the roots under an additive
+realization `f : A →+ M` that is injective on the subgroup generated by the lifts, and an additive
+endomorphism `τ` of `A`, for instance an automorphism, compatible with `σ` on `f` and on the
+lifts. Let `lam ≠ mu` be `τ`-fixed elements of `A`
+with dominant images such that `mu - lam` is a natural combination of the lifts of the simple roots.
+Then for some positive root, the sum `β` of the lifts of its distinct `σ`-orbit is such that
+`lam + β` is `τ`-fixed with dominant image, and `β` and `mu - (lam + β)` are natural combinations of
+the lifts of the simple roots.
+
+Fixedness and the comparison hold in `A` itself, not only after realization, so the step keeps the
+torsion of `lam` and `mu`. Fixedness of the image of `lam` alone would not suffice: a `τ` acting
+trivially on `M` can move a torsion class. -/
+theorem torsion_invariant_step {A : Type*} [AddCommGroup A]
+    (F : (P.restrictScalars' L).OrbitSumRealization (b.restrictScalars' L) (σ.restrictScalars' L))
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {r : ι → A} {f : A →+ M}
+    (hfr : ∀ i, f (r i) = P.root i) (hf : Set.InjOn f (AddSubgroup.closure (Set.range r)))
+    {τ : A →+ A} (hτf : ∀ x, f (τ x) = σ.weightMap (f x))
+    (hτr : ∀ i, τ (r i) = r (σ.indexEquiv i)) {lam mu : A} (hlamτ : τ lam = lam)
+    (hmuτ : τ mu = mu) (hlam : f lam ∈ dominantChamber P b) (hmu : f mu ∈ dominantChamber P b)
+    (hne : lam ≠ mu) (hle : mu - lam ∈ AddSubmonoid.closure (r '' b.support)) :
+    ∃ i, b.IsPos i ∧
+      τ (lam + ∑ j ∈ P.orbitIndices σ i, r j) = lam + ∑ j ∈ P.orbitIndices σ i, r j ∧
+      f (lam + ∑ j ∈ P.orbitIndices σ i, r j) ∈ dominantChamber P b ∧
+      ∑ j ∈ P.orbitIndices σ i, r j ∈ AddSubmonoid.closure (r '' b.support) ∧
+      mu - (lam + ∑ j ∈ P.orbitIndices σ i, r j) ∈ AddSubmonoid.closure (r '' b.support) := by
+  have hcl : AddSubmonoid.closure (r '' b.support) ≤
+      (AddSubgroup.closure (Set.range r)).toAddSubmonoid :=
+    AddSubmonoid.closure_le.mpr fun _ ⟨j, _, hj⟩ ↦ AddSubgroup.subset_closure ⟨j, hj⟩
+  have hmap : (AddSubmonoid.closure (r '' b.support)).map f = posRootCone P b := by
+    rw [AddMonoidHom.map_mclosure, Set.image_image, posRootCone_def]
+    simp only [hfr]
+  have hsub : mu - lam ∈ AddSubgroup.closure (Set.range r) := hcl hle
+  have hfix {z : A} (hz : τ z = z) : f z ∈ LinearMap.fixedSubmodule σ.weightMap := by
+    rw [LinearMap.mem_fixedSubmodule_iff, ← hτf, hz]
+  have hfne : f lam ≠ f mu := by
+    intro h
+    refine hne (sub_eq_zero.mp (hf hsub (zero_mem _) ?_)).symm
+    rw [map_sub, h, sub_self, map_zero]
+  have hfle : f mu - f lam ∈ posRootCone P b := by
+    rw [← map_sub, ← hmap]
+    exact AddSubmonoid.mem_map_of_mem f hle
+  obtain ⟨i, hi, hdom, hcone⟩ :=
+    F.ambient_invariant_step hσ (hfix hlamτ) (hfix hmuτ) hlam hmu hfne hfle
+  -- The sum of the lifts of the orbit realizes the orbit sum and is fixed by `τ`.
+  have hfβ : f (∑ j ∈ P.orbitIndices σ i, r j) = P.orbitSum σ i := by
+    simp only [map_sum, hfr, orbitSum_def]
+  have hτβ : τ (∑ j ∈ P.orbitIndices σ i, r j) = ∑ j ∈ P.orbitIndices σ i, r j := by
+    rw [map_sum]
+    exact Finset.sum_equiv σ.indexEquiv (fun _ ↦ indexEquiv_mem_orbitIndices_iff.symm)
+      fun j _ ↦ hτr j
+  have hβ : ∑ j ∈ P.orbitIndices σ i, r j ∈ AddSubgroup.closure (Set.range r) :=
+    sum_mem fun j _ ↦ AddSubgroup.subset_closure (Set.mem_range_self j)
+  refine ⟨i, hi, by rw [map_add, hlamτ, hτβ], by rwa [map_add, hfβ], ?_, ?_⟩
+  · refine mem_closure_image_support_of_injOn hfr hf hβ ?_
+    rw [hfβ]
+    exact orbitSum_mem_posRootCone hσ hi
+  · refine mem_closure_image_support_of_injOn hfr hf ?_ ?_
+    · rw [← sub_sub]
+      exact sub_mem hsub hβ
+    · rwa [map_sub, map_add, hfβ]
+
+end OrbitSumRealization
+
+end Ambient
+
+end RootPairing

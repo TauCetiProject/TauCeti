@@ -35,6 +35,29 @@ theorem isSubDPIdeal_pow {A : Type*} [CommSemiring A] {I : Ideal A} (hI : Divide
   simpa [SubDPIdeal.prod, smul_eq_mul, ← pow_succ'] using
     (SubDPIdeal.prod (hI := hI) (I ^ k)).toIsSubDPIdeal
 
+/-- Every positive ordinary power of a sub-divided-power ideal is again a
+sub-divided-power ideal of the original structure. -/
+theorem IsSubDPIdeal.pow {A : Type*} [CommSemiring A] {I J : Ideal A}
+    {hI : DividedPowers I} (hJ : hI.IsSubDPIdeal J) {e : ℕ} (he : e ≠ 0) :
+    hI.IsSubDPIdeal (J ^ e) := by
+  classical
+  have h := (hJ.dividedPowers hI).isSubDPIdeal_pow he
+  refine ⟨(Ideal.pow_le_self he).trans hJ.isSubideal, fun n hn x hx ↦ ?_⟩
+  have hxJ : x ∈ J := Ideal.pow_le_self he hx
+  simpa only [IsSubDPIdeal.dpow_eq_of_mem hI hJ hxJ] using h.dpow_mem n hn hx
+
+/-- Divided powers preserve congruences modulo every power of a sub-divided-power ideal,
+including the zeroth power. -/
+theorem IsSubDPIdeal.dpow_sub_mem_pow {A : Type*} [CommRing A] {I J : Ideal A}
+    {hI : DividedPowers I} (hJ : hI.IsSubDPIdeal J) {x y : A} (hx : x ∈ I) (hy : y ∈ I)
+    {e : ℕ} (hxy : x - y ∈ J ^ e) (n : ℕ) : hI.dpow n x - hI.dpow n y ∈ J ^ e := by
+  by_cases he : e = 0
+  · simp [he]
+  · have h := hJ.pow he
+    have h' : hI.IsSubDPIdeal (J ^ e ⊓ I) := by
+      rwa [inf_of_le_left h.isSubideal]
+    exact (isSubDPIdeal_inf_iff hI).mp h' hx hy hxy
+
 /-- If `A : ℕ → Ideal R` satisfies `A 0 = ⊤` and `A i * A j ≤ A (i + j)`, and
 `hI.dpow k s ∈ A k` for all `k` and all generators `s ∈ S ⊆ I`, then `hI.dpow k x ∈ A k`
 for all `x ∈ Ideal.span S`. -/

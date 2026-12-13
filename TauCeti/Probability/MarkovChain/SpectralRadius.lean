@@ -1,0 +1,228 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
+public import TauCeti.Analysis.Matrix.Normed
+public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
+public import TauCeti.Probability.MarkovChain.Mixing
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
+import TauCeti.LinearAlgebra.Matrix.Stochastic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.Probability.MarkovChain.FundamentalMatrix
+import TauCeti.Probability.MarkovChain.RelaxationTime
+
+/-!
+# The spectral radius of `P - Π` and the Gelfand limit of the mixing distance
+
+Let `κ` be a Markov kernel on a finite state space with transition matrix `P`, and let `π` be a
+probability measure with stationary matrix `Π`, every row of which is the mass vector of `π`.
+Write `λ⋆ = 1 - γ⋆` for the largest modulus of a complex eigenvalue of `P` other than `1`
+(`ProbabilityTheory.Kernel.absSpectralGap`).
+
+If `κ` is irreducible, the complex eigenvalues of `P - Π` are `0` together with the eigenvalues of
+`P` other than `1`, for every probability measure `π`, invariant or not. Since `P` fixes the
+constant function `1` and `Π` is the rank-one matrix `1 mᵀ`, where `m` is the mass vector of `π`,
+the characteristic polynomials satisfy `(X - 1) χ_{P - Π} = X χ_P` (Brauer's theorem, a case of
+the rank-one identity `Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul`). So `0` is an eigenvalue
+of `P - Π`, and `P - Π` and `P` have the same eigenvalues outside `{0, 1}`. The value `1` is
+excluded because `1 - P + Π` is invertible
+(`ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`). Hence the
+spectral radius of `P - Π` is `λ⋆`.
+
+The distance to `π` is half the `L∞` operator norm (the largest absolute row sum) of
+`P ^ t - Π`, which for `t ≥ 1` is `(P - Π) ^ t` when `π` is invariant. Gelfand's formula then
+shows that `d(t) ^ (1 / t)` tends to the spectral radius of `P - Π`, that is to `λ⋆`. The lower
+half of this limit is also the elementary bound `λ⋆ ^ t ≤ 2 d(t)` for `t ≠ 0`
+(`ProbabilityTheory.Kernel.Invariant.one_sub_absSpectralGap_pow_le_two_mul_tvToStationary`).
+
+Irreducibility cannot be dropped: for the identity kernel on two states and the uniform law `π`,
+`λ⋆ = 0` while `d(t) = 1 / 2` for every `t`
+(`TauCeti.Examples.GelfandLimit.not_tendsto_tvToStationary_rpow`).
+
+## Main declarations
+
+* `ProbabilityTheory.Kernel.spectrum_transitionMatrix_sub_stationaryMatrix`: for an irreducible
+  chain and a probability measure `π`, the complex spectrum of `P - Π` is
+  `{0} ∪ (spectrum P \ {1})`.
+* `ProbabilityTheory.Kernel.spectralRadius_transitionMatrix_sub_stationaryMatrix`: the spectral
+  radius of `P - Π` is `1 - γ⋆`.
+* `ProbabilityTheory.Kernel.tvToStationary_eq_linfty_opNorm_div_two`: `d(t) = ‖P ^ t - Π‖ / 2`
+  for the `L∞` operator norm.
+* `ProbabilityTheory.Kernel.Invariant.tendsto_tvToStationary_rpow`: for an irreducible chain,
+  `d(t) ^ (1 / t) → 1 - γ⋆` as `t → ∞`.
+
+## References
+
+* D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
+  second edition, American Mathematical Society, 2017, Corollary 12.7 (stated there for
+  reversible aperiodic chains; the argument here needs only irreducibility).
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Filter Topology
+open scoped Matrix ENNReal
+
+namespace ProbabilityTheory.Kernel
+
+variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableSingletonClass S]
+  {κ : Kernel S S} {π : Measure S}
+
+/-! ### The spectrum of `P - Π` -/
+
+section Spectrum
+
+variable [IsMarkovKernel κ] [IsIrreducible Measure.count κ]
+
+variable [IsProbabilityMeasure π]
+
+omit [IsIrreducible Measure.count κ] in
+open Polynomial in
+/-- **Brauer's identity** `(X - 1) χ_{P - Π} = X χ_P`. The stationary matrix `Π` is the rank-one
+matrix `1 mᵀ` built on the eigenvector `1` of `P`, where `m` is the mass vector of `π`, so
+subtracting it moves the eigenvalue `1` of that eigenvector to `1 - π(S) = 0`. -/
+private theorem charpoly_transitionMatrix_sub_stationaryMatrix :
+    (X - 1) * ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)).charpoly =
+      X * (κ.transitionMatrix.map (algebraMap ℝ ℂ)).charpoly := by
+  have hu : κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ (fun _ ↦ 1) = (1 : ℂ) • fun _ ↦ 1 := by
+    rw [Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic, one_smul]
+  have hrank : (κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ) =
+      κ.transitionMatrix.map (algebraMap ℝ ℂ) +
+        Matrix.vecMulVec (fun _ ↦ 1) fun y ↦ -(π.real {y} : ℂ) := by
+    ext x y
+    simp [Matrix.vecMulVec_apply, sub_eq_add_neg]
+  have hdot : ((fun y ↦ -(π.real {y} : ℂ)) ⬝ᵥ fun _ ↦ 1) = -1 := by
+    simp [dotProduct, ← Complex.ofReal_sum]
+  have h := Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul hu fun y ↦ -(π.real {y} : ℂ)
+  rwa [hdot, add_neg_cancel, C_0, sub_zero, C_1, ← hrank] at h
+
+open Polynomial in
+/-- **The spectrum of `P - Π`.** For an irreducible Markov kernel and a probability measure `π`,
+the complex eigenvalues of `P - Π` are `0` and the complex eigenvalues of `P` other than `1`. The
+measure `π` need not be invariant. -/
+theorem spectrum_transitionMatrix_sub_stationaryMatrix :
+    spectrum ℂ ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)) =
+      insert 0 (spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)) \ {1}) := by
+  -- `1` is not an eigenvalue of `P - Π`, since `1 - (P - Π) = 1 - P + Π` is invertible.
+  have h1 : (1 : ℂ) ∉ spectrum ℂ ((κ.transitionMatrix - π.stationaryMatrix).map
+      (algebraMap ℝ ℂ)) := by
+    have hunit := (isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π).map
+      (algebraMap ℝ ℂ).mapMatrix
+    rw [sub_add, map_sub, map_one, RingHom.mapMatrix_apply] at hunit
+    exact spectrum.notMem_iff.2 (by rwa [map_one])
+  ext z
+  rcases eq_or_ne z 1 with rfl | hz1
+  · simpa using h1
+  -- Otherwise compare the characteristic polynomials through Brauer's identity at `z`.
+  have h := congrArg (eval z) (charpoly_transitionMatrix_sub_stationaryMatrix (κ := κ) (π := π))
+  simp only [eval_mul, eval_sub, eval_X, eval_one] at h
+  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, IsRoot.def, Set.mem_insert_iff, Set.mem_sdiff,
+    Set.mem_singleton_iff, Matrix.mem_spectrum_iff_isRoot_charpoly, IsRoot.def]
+  rcases eq_or_ne z 0 with rfl | hz
+  · simpa using h
+  rw [← mul_eq_zero_iff_left (sub_ne_zero.2 hz1), h, mul_eq_zero_iff_left hz]
+  simp [hz, hz1]
+
+/-- **The spectral radius of `P - Π`.** For an irreducible Markov kernel and a probability measure
+`π`, the spectral radius of `P - Π` is `λ⋆ = 1 - γ⋆`, the largest modulus of a complex eigenvalue
+of `P` other than `1`. The measure `π` need not be invariant. -/
+theorem spectralRadius_transitionMatrix_sub_stationaryMatrix :
+    spectralRadius ℂ ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)) =
+      ENNReal.ofReal (1 - κ.absSpectralGap) := by
+  rw [spectralRadius_eq_of_unital, spectrum_transitionMatrix_sub_stationaryMatrix]
+  refine le_antisymm (iSup₂_le fun z hz ↦ ?_) ?_
+  · rcases hz with rfl | ⟨hz, hz1⟩
+    · simp
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (norm_le_one_sub_absSpectralGap hz hz1)
+  · by_cases h : ∃ z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)), z ≠ 1
+    · obtain ⟨z, hz, hz1, hnorm⟩ := exists_norm_eq_one_sub_absSpectralGap h
+      rw [← hnorm, ofReal_norm]
+      exact le_iSup₂ (f := fun z (_ : z ∈ insert 0 _) ↦ ‖z‖ₑ) z (Or.inr ⟨hz, hz1⟩)
+    · push Not at h
+      rw [absSpectralGap_eq_one_of_subset h, sub_self, ENNReal.ofReal_zero]
+      exact zero_le
+
+end Spectrum
+
+/-! ### The Gelfand limit -/
+
+section Gelfand
+
+open scoped Matrix.Norms.Operator
+
+/-- The worst-case distance `κ.tvToStationary π t` to a finite measure `π` after `t` steps is half
+the `L∞` operator norm (the largest absolute row sum) of `P ^ t - Π`. -/
+theorem tvToStationary_eq_linfty_opNorm_div_two (κ : Kernel S S) [IsFiniteKernel κ] (π : Measure S)
+    [IsFiniteMeasure π] (t : ℕ) :
+    κ.tvToStationary π t = ‖κ.transitionMatrix ^ t - π.stationaryMatrix‖ / 2 := by
+  -- Each row distance is the absolute row sum of `P ^ t - Π`.
+  have hrow (x : S) : tvDist ((κ ^ t) x) π =
+      ∑ y, ‖(κ.transitionMatrix ^ t - π.stationaryMatrix) x y‖ := by
+    rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
+    simp [← transitionMatrix_pow, transitionMatrix_apply]
+  rcases isEmpty_or_nonempty S with hS | hS
+  · simp [tvToStationary_def, Matrix.linfty_opNorm_def]
+  refine le_antisymm (tvToStationary_le_iff.2 fun x ↦ ?_) ?_
+  · rw [hrow]
+    gcongr
+    exact Matrix.sum_norm_le_linfty_opNorm _ x
+  · rw [div_le_iff₀ two_pos]
+    refine Matrix.linfty_opNorm_le_of_sum_norm_le (mul_nonneg tvToStationary_nonneg zero_le_two)
+      fun x ↦ ?_
+    rw [← hrow]
+    linarith [tvDist_pow_apply_div_two_le_tvToStationary κ (π := π) (t := t) x]
+
+/-- **The Gelfand limit of the distance to stationarity.** For an irreducible Markov kernel on a
+finite state space with an invariant probability measure `π`, the `t`-th root of the distance to
+stationarity `d(t)` tends to `λ⋆ = 1 - γ⋆`, the largest modulus of a complex eigenvalue of the
+transition matrix other than `1`. -/
+theorem Invariant.tendsto_tvToStationary_rpow [IsMarkovKernel κ] [IsIrreducible Measure.count κ]
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π) :
+    Tendsto (fun t : ℕ ↦ κ.tvToStationary π t ^ (1 / t : ℝ)) atTop
+      (𝓝 (1 - κ.absSpectralGap)) := by
+  set M := (κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)
+  have hlam0 : 0 ≤ 1 - κ.absSpectralGap := sub_nonneg.2 absSpectralGap_le_one
+  -- Upper bound: Gelfand's formula for `M = P - Π`, whose spectral radius is `λ⋆`.
+  have hgelfand : Tendsto (fun t : ℕ ↦ ‖M ^ t‖ ^ (1 / t : ℝ)) atTop
+      (𝓝 (1 - κ.absSpectralGap)) := by
+    have h := (ENNReal.tendsto_toReal ENNReal.ofReal_ne_top).comp
+      ((spectralRadius_transitionMatrix_sub_stationaryMatrix (κ := κ) (π := π)) ▸
+        spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius M)
+    rw [ENNReal.toReal_ofReal hlam0] at h
+    exact h.congr fun t ↦ ENNReal.toReal_ofReal (by positivity)
+  -- Lower bound: `λ⋆ ^ t ≤ 2 d(t)`, so `λ⋆ (1 / 2) ^ (1 / t) ≤ d(t) ^ (1 / t)`.
+  have hlower : Tendsto (fun t : ℕ ↦ (1 - κ.absSpectralGap) * (1 / 2 : ℝ) ^ (1 / t : ℝ)) atTop
+      (𝓝 (1 - κ.absSpectralGap)) := by
+    simpa only [Function.comp_def, one_div, mul_one] using
+      ((Real.tendsto_const_rpow_inv_atTop (B := 1 / 2) (by norm_num)).comp
+        tendsto_natCast_atTop_atTop).const_mul (1 - κ.absSpectralGap)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hgelfand ?_ ?_
+  · filter_upwards [eventually_ne_atTop 0] with t ht
+    have hle := hπ.one_sub_absSpectralGap_pow_le_two_mul_tvToStationary (.inl ht)
+    calc (1 - κ.absSpectralGap) * (1 / 2 : ℝ) ^ (1 / t : ℝ)
+        = ((1 - κ.absSpectralGap) ^ t * (1 / 2)) ^ (1 / t : ℝ) := by
+          rw [Real.mul_rpow (by positivity) (by norm_num), one_div (t : ℝ),
+            Real.pow_rpow_inv_natCast hlam0 ht]
+      _ ≤ κ.tvToStationary π t ^ (1 / t : ℝ) := by
+          gcongr
+          linarith
+  · filter_upwards [eventually_ne_atTop 0] with t ht
+    gcongr
+    · exact tvToStationary_nonneg
+    rw [tvToStationary_eq_linfty_opNorm_div_two,
+      ← transitionMatrix_sub_stationaryMatrix_pow κ hπ ht, ← Matrix.map_pow,
+      Matrix.linfty_opNorm_map_eq _ _ fun a ↦ by simp]
+    linarith [norm_nonneg ((κ.transitionMatrix - π.stationaryMatrix) ^ t)]
+
+end Gelfand
+
+end ProbabilityTheory.Kernel

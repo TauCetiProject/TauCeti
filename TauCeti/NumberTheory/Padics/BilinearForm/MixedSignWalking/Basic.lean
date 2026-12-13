@@ -111,7 +111,7 @@ theorem equivalent_toBilin'_unary_smul_binary_two_three_mul (c s : ℤ_[2])
     rfl
   refine ⟨⟨f, fun x y ↦ ?_⟩⟩
   have he := e.map_app (Fin.tail y) (Fin.tail x)
-  simp only [LinearMap.coe_toAddHom, AddHom.toFun_eq_coe, LinearEquiv.coe_coe, hf]
+  simp only [LinearMap.coe_toAddHom, AddHom.toFun_eq_coe, LinearEquiv.coe_toLinearMap, hf]
   simp [toBilin'_apply', dotProduct, mulVec, Fin.sum_univ_two, Fin.sum_univ_three,
     Fin.tail, -LinearMap.BilinForm.IsometryEquiv.map_app] at he ⊢
   linear_combination s * he

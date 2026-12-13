@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.Boundary.Basic
 import Mathlib.Analysis.Convex.Measure
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.LocallyNull
+import TauCeti.MeasureTheory.Measure.PartialEquiv
 
 /-!
 # Null sets on manifolds
@@ -32,7 +34,10 @@ pass to manifolds. Likewise, for an open set `U ⊆ M` and an open partial homeo
 extended-chart domain `(φ.extend I).target ∩ (φ.extend I).symm ⁻¹' U` differs from its interior only
 along the Haar-null boundary of `range I`
 (`OpenPartialHomeomorph.measure_diff_interior_extend_eq_zero`,
-`OpenPartialHomeomorph.measure_restrict_interior_extend_eq`).
+`OpenPartialHomeomorph.measure_restrict_interior_extend_eq`). Consequently a subset of an open set
+on which a map `u` to another manifold is continuous is null once, for every pair of preferred
+charts, almost every point of the interior of the chart overlap lies outside its chart image
+(`TauCeti.isNullSet_of_forall_ae_extChartAt_symm_notMem`).
 -/
 
 public section
@@ -66,6 +71,22 @@ theorem IsNullSet.chartwise {I : ModelWithCorners ℝ E H} [MeasurableSpace E] [
     {s : Set M} (hs : IsNullSet I s) (x : M) (μ : Measure E) [μ.IsAddHaarMeasure] :
     μ (extChartAt I x '' (s ∩ (extChartAt I x).source)) = 0 :=
   (isNullSet_iff I s).1 hs x μ
+
+/-- If `A \ (extChartAt I α).source` is a null set, then in every preferred chart `β` and for every
+Haar measure `μ`, almost every point `y` outside the coordinate image of the chart overlap either
+lies outside `(extChartAt I β).target` or maps under `(extChartAt I β).symm` outside `A`. -/
+theorem IsNullSet.ae_extChartAt_symm_notMem_of_sdiff_source {I : ModelWithCorners ℝ E H}
+    [MeasurableSpace E] [BorelSpace E] {A : Set M} {α : M}
+    (hs : IsNullSet I (A \ (extChartAt I α).source)) (β : M)
+    (μ : Measure E) [μ.IsAddHaarMeasure] :
+    ∀ᵐ y ∂μ, y ∉ (extChartAt I β) '' ((extChartAt I β).source ∩ (extChartAt I α).source) →
+      y ∈ (extChartAt I β).target → (extChartAt I β).symm y ∉ A := by
+  have hs' := (PartialEquiv.measure_image_setOf_not_inter_source_eq_zero_iff
+    (extChartAt I β) μ (p := fun x ↦ x ∉ A \ (extChartAt I α).source)).mp (by
+      simpa only [not_not, ofPred_mem_eq] using hs.chartwise β μ)
+  rw [(extChartAt I β).image_source_inter_eq']
+  filter_upwards [hs'] with y hy ho ht hA
+  exact hy ht ⟨hA, fun ha ↦ ho ⟨ht, ha⟩⟩
 
 /-- A subset of a null set is null. -/
 theorem IsNullSet.mono {I : ModelWithCorners ℝ E H} [MeasurableSpace E] [hE : BorelSpace E]
@@ -199,6 +220,56 @@ theorem _root_.OpenPartialHomeomorph.measure_restrict_interior_extend_eq
       μ.restrict ((φ.extend I).target ∩ (φ.extend I).symm ⁻¹' U) :=
   Measure.restrict_congr_set (ae_eq_set.2 ⟨by rw [sdiff_eq_empty.2 interior_subset, measure_empty],
     φ.measure_diff_interior_extend_eq_zero hU μ⟩)
+
+section ChartNull
+
+variable {H' N : Type*} [TopologicalSpace H'] [TopologicalSpace N] [ChartedSpace H' N]
+  {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {u : M → N} {s A : Set M}
+
+/-- A subset `A` of an open set `s` on which `u` is continuous is null as soon as, for one additive
+Haar measure `μ` on the model and every pair of preferred charts at `a ∈ M` and `b ∈ N`, almost
+every point of the interior of the chart overlap is sent outside `A` by the inverse chart at `a`. -/
+theorem isNullSet_of_forall_ae_extChartAt_symm_notMem
+    (hAs : A ⊆ s) (hs : IsOpen s) (hu : ContinuousOn u s) (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hA : ∀ (a : M) (b : N), ∀ᵐ z ∂μ.restrict (interior ((extChartAt I a).target ∩
+      (extChartAt I a).symm ⁻¹' (s ∩ u ⁻¹' (chartAt H' b).source))),
+        (extChartAt I a).symm z ∉ A) : IsNullSet I A := by
+  rw [isNullSet_iff]
+  intro a ν _
+  -- The boundary of the overlap is null, and countably many target charts cover its interior.
+  let e := extChartAt I a
+  let W := e.target ∩ e.symm ⁻¹' s
+  let V (b : N) := interior W ∩ (u ∘ e.symm) ⁻¹' (chartAt H' b).source
+  have hVo (b : N) : IsOpen (V b) :=
+    (hu.comp ((continuousOn_extChartAt_symm a).mono (interior_subset.trans inter_subset_left))
+      fun _ hz ↦ (interior_subset hz).2).isOpen_inter_preimage
+        isOpen_interior (chartAt H' b).open_source
+  have hVsub (b : N) : V b ⊆ interior (e.target ∩ e.symm ⁻¹' (s ∩ u ⁻¹' (chartAt H' b).source)) :=
+    interior_maximal (fun _ hz ↦ ⟨(interior_subset hz.1).1, (interior_subset hz.1).2, hz.2⟩)
+      (hVo b)
+  have hVnull (b : N) : ν (V b ∩ e.symm ⁻¹' A) = 0 := by
+    apply Measure.absolutelyContinuous_isAddHaarMeasure ν μ
+    have h := (ae_restrict_iff' isOpen_interior.measurableSet).1 (hA a b)
+    refine measure_mono_null (t := {z | z ∈ _ → e.symm z ∉ A}ᶜ) ?_ (mem_ae_iff.1 h)
+    exact fun z hz hi ↦ hi (hVsub b hz.1) hz.2
+  obtain ⟨B, hB, hBcov⟩ := TopologicalSpace.isOpen_iUnion_countable V hVo
+  have hWnull : ν (W \ interior W) = 0 := (chartAt H a).measure_diff_interior_extend_eq_zero hs ν
+  refine measure_mono_null ?_ (measure_union_null hWnull
+    ((measure_biUnion_null_iff hB).2 fun b _ ↦ hVnull b))
+  rintro z ⟨x, ⟨hxA, hxe⟩, rfl⟩
+  have hzx : e.symm (e x) = x := e.left_inv hxe
+  have hzW : e x ∈ W := ⟨e.map_source hxe, by simpa only [mem_preimage, hzx] using hAs hxA⟩
+  by_cases hzi : e x ∈ interior W
+  · have hzV : e x ∈ V (u x) := ⟨hzi, by
+      simpa only [mem_preimage, Function.comp_apply, hzx] using mem_chart_source H' (u x)⟩
+    have hmem : e x ∈ ⋃ b, V b := mem_iUnion.2 ⟨u x, hzV⟩
+    obtain ⟨b, hb, hzVb⟩ := mem_iUnion₂.1 (hBcov ▸ hmem)
+    have hpre : e x ∈ e.symm ⁻¹' A := by rwa [mem_preimage, hzx]
+    exact Or.inr (mem_iUnion₂.2 ⟨b, hb, hzVb, hpre⟩)
+  · exact Or.inl ⟨hzW, hzi⟩
+
+end ChartNull
 
 section Image
 

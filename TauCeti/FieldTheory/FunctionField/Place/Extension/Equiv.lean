@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 
 /-!
@@ -95,7 +95,7 @@ theorem relativeDegree_equivOfRingEquiv_of_comm [Algebra k K] [Algebra k' K']
     (IsLocalRing.ResidueField.mapEquiv (integersEquivOfRingEquiv σ τ h Q))
     (RingHom.ext fun x ↦ ?_)).symm
   obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue,
     IsLocalRing.ResidueField.algebraMap_residue]
   congr 1

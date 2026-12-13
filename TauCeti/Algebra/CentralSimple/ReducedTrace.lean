@@ -108,9 +108,10 @@ variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 of a matrix algebra, which is inner by Skolem-Noether. -/
 private theorem trace_splitting_eq [IsSimpleRing A] [FiniteDimensional K A]
     {L : Type*} [Field L] [Algebra K L]
-    {m m' : Type*} [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m']
+    {m m' : Type*} [Fintype m] [Fintype m']
     (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (e' : L ⊗[K] A ≃ₐ[L] Matrix m' m' L) (x : L ⊗[K] A) :
     (e x).trace = (e' x).trace := by
+  classical
   -- Both matrix sizes square to `finrank K A`, which is positive.
   have hm := finrank_eq_sq_of_algEquiv_matrix K A L
     (e.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m)))
@@ -134,10 +135,11 @@ private theorem trace_splitting_eq [IsSimpleRing A] [FiniteDimensional K A]
 /-- A splitting over `L` extends to a splitting over any field `Ω` above `L`, and the trace
 moves along `L → Ω`. -/
 private theorem exists_splitting_trace_eq_algebraMap {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
+    {m : Type*} [Fintype m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
     (Ω : Type*) [Field Ω] [Algebra K Ω] [Algebra L Ω] [IsScalarTower K L Ω] :
     ∃ e' : Ω ⊗[K] A ≃ₐ[Ω] Matrix m m Ω, ∀ a : A,
       (e' (1 ⊗ₜ a)).trace = algebraMap L Ω (e (1 ⊗ₜ a)).trace := by
+  classical
   refine ⟨(TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans
     ((Algebra.TensorProduct.congr AlgEquiv.refl e).trans (matrixBaseChangeAlgEquiv L Ω m)),
     fun a ↦ ?_⟩
@@ -153,9 +155,10 @@ variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 /-- The trace of a splitting over a Galois extension, evaluated on `1 ⊗ a`, is fixed by the Galois
 group: twisting the splitting by `σ` is another splitting, whose trace is the `σ`-image. -/
 private theorem galois_trace_splitting {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
+    {m : Type*} [Fintype m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
     (σ : L ≃ₐ[K] L) (a : A) :
     σ (e (1 ⊗ₜ a)).trace = (e (1 ⊗ₜ a)).trace := by
+  classical
   -- The `σ`-twist of `e` by the `L`-algebra automorphism `splittingAut e σ` is again a splitting.
   have h : (e.trans (splittingAut e σ).symm) (1 ⊗ₜ a) = (e (1 ⊗ₜ a)).map σ := by
     rw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_eq, splittingAut_map, AlgEquiv.symm_apply_apply]
@@ -211,8 +214,9 @@ variable {K A}
 `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the trace of `e (1 ⊗ a)` is the reduced
 trace of `a`, viewed in `L`. -/
 theorem algebraMap_reducedTrace {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
+    {m : Type*} [Fintype m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
     algebraMap K L (reducedTrace K A a) = (e (1 ⊗ₜ a)).trace := by
+  classical
   -- Compare `e` with the separable-closure splitting in an algebraically closed field `Ω`
   -- containing both `L` and a copy of the separable closure of `K`.
   let Ω := AlgebraicClosure L
@@ -229,8 +233,9 @@ theorem algebraMap_reducedTrace {L : Type*} [Field L] [Algebra K L]
 
 /-- Over the base field itself: if `f : A ≃ₐ[K] Matrix m m K` presents `A` as a matrix algebra, the
 reduced trace is the matrix trace. -/
-theorem reducedTrace_eq_trace {m : Type*} [Fintype m] [DecidableEq m]
+theorem reducedTrace_eq_trace {m : Type*} [Fintype m]
     (f : A ≃ₐ[K] Matrix m m K) (a : A) : reducedTrace K A a = (f a).trace := by
+  classical
   simpa using algebraMap_reducedTrace ((Algebra.TensorProduct.lid K A).trans f) a
 
 /-- The reduced trace of the identity is the degree. -/
@@ -280,7 +285,8 @@ theorem reducedTrace_algEquiv {B : Type*} [Ring B] [Algebra K B] [Algebra.IsCent
   apply (algebraMap K (SeparableClosure K)).injective
   rw [algebraMap_reducedTrace (sepClosureSplitting K B),
     algebraMap_reducedTrace
-      ((Algebra.TensorProduct.congr AlgEquiv.refl f).trans (sepClosureSplitting K B))]
+      ((Algebra.TensorProduct.congr (AlgEquiv.refl (R := SeparableClosure K)
+        (A₁ := SeparableClosure K)) f).trans (sepClosureSplitting K B))]
   simp
 
 /-- The reduced trace of the opposite algebra is the reduced trace: `Trd (op a) = Trd a`. -/
@@ -303,7 +309,7 @@ theorem reducedTrace_star [StarRing K] [TrivialStar K] [StarRing A] [StarModule 
     reducedTrace K A (star a) = reducedTrace K A a := by
   -- The involution is a `K`-algebra isomorphism `A ≃ₐ[K] Aᵐᵒᵖ`.
   let f : A ≃ₐ[K] Aᵐᵒᵖ :=
-    { starRingEquiv with commutes' := fun c ↦ by simp [← algebraMap_star_comm] }
+    { starRingEquiv with map_smul' := fun c x ↦ by simp [star_smul] }
   -- `f` is `starRingEquiv` with the commutation proof attached, so it evaluates through
   -- `starRingEquiv_apply`.
   have hf : f a = MulOpposite.op (star a) := starRingEquiv_apply a
@@ -336,8 +342,11 @@ theorem trace_mulLeft_eq_deg_mul_reducedTrace (a : A) :
   rw [map_mul, map_natCast, algebraMap_reducedTrace e, ← LinearMap.trace_baseChange,
     show (LinearMap.mulLeft K a).baseChange (SeparableClosure K) =
       LinearMap.mulLeft (SeparableClosure K) (1 ⊗ₜ a) from Algebra.baseChange_lmul a,
-    ← LinearMap.trace_conj' _ e.toLinearEquiv, AlgEquiv.linearEquivConj_mulLeft,
-    Matrix.trace_mulLeft, Fintype.card_fin]
+    ← LinearMap.trace_conj' _ e.toLinearEquiv]
+  -- `rw` no longer matches the coercion of `e.toLinearEquiv` produced by `trace_conj'`.
+  erw [AlgEquiv.linearEquivConj_mulLeft]
+  rw [Matrix.trace_mulLeft, Fintype.card_fin]
+  rfl
 
 end Def
 

@@ -541,7 +541,7 @@ private theorem exists_symm_apply_eq_of_bivectorExterior_apply {μ : ℂ}
   refine ⟨⟨j.symm β, hmem⟩, rfl, ?_⟩
   have h := map_apply_of_forall_ιₛₗ (fun r ↦ Complex.conj_ofReal r)
     (U := j.symm.toLinearMap) hj' (bivectorExterior Q J.kahlerForm) β
-  simp only [LinearEquiv.coe_coe, hβ, map_smulₛₗ] at h
+  simp only [LinearEquiv.coe_toLinearMap, hβ, map_smulₛₗ] at h
   exact h.symm
 
 include hj in
@@ -819,12 +819,12 @@ theorem det_unitaryLift (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (ho : J.orie
   set g := (unitaryGroupFrameEquiv hQ h₀ h₂).symm A
   let C := (AlmostComplexStructure.basisOfOrthonormalBasisFinFour h₀ h₂).equivFun
   rw [unitaryLift_eq_spinCUnitary (ρ := ρ) hQ h₀ h₂ ho hQ₀ A, e.det_spinCUnitary hQ hQ₀,
-    Matrix.UnitaryGroup.coe_detCircle, ← LinearMap.det_toLin', ← LinearMap.det_conj _ C.symm]
+    Matrix.UnitaryGroup.coe_detCircle, ← Matrix.det_mulVecLin, ← LinearMap.det_conj _ C.symm]
   congr 1
   refine LinearMap.ext fun v ↦ C.injective ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_symm,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
     LinearEquiv.apply_symm_apply, IsComplexLinearMap.toComplexLinearMap_apply,
-    Matrix.toLin'_apply]
+    Matrix.mulVecLin_apply]
   rw [AlmostComplexStructure.basisOfOrthonormalBasisFinFour_equivFun_apply,
     AlmostComplexStructure.basisOfOrthonormalBasisFinFour_equivFun_apply]
   have hAg : (unitaryGroupFrameEquiv hQ h₀ h₂ g :

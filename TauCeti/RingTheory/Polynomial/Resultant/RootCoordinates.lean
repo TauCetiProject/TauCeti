@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Normalization
 import TauCeti.RingTheory.Polynomial.RootEnumeration
 public import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Polynomial.Taylor
 
 /-!
@@ -126,14 +127,10 @@ private theorem discr_reverse_of_splits {K : Type*} [Field K] {f : K[X]}
     exact reverse_C_mul_prod_X_sub_C univ r _ fun i _ ↦ hr0 i
   -- Each root occurs in exactly `n - 1` unordered pairs. Squaring removes
   -- the signs introduced by reciprocal differences and reversed leading coefficients.
-  have hpair : ∏ i, ∏ j ∈ Ioi i, r i * r j =
-      (∏ i, r i) ^ (f.natDegree - 1) := by
-    rw [prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ r j)]
-    simp [Finset.card_compl, ← prod_pow]
   have hexp : 2 * f.natDegree - 2 = 2 * (f.natDegree - 1) := by omega
   have hden : ∏ i, ∏ j ∈ Ioi i, (r i * r j) ^ 2 =
       (∏ i, r i) ^ (2 * f.natDegree - 2) := by
-    simp only [prod_pow, hpair, ← pow_mul, hexp]
+    simp only [prod_pow, Fin.prod_prod_Ioi_mul, ← pow_mul, hexp]
     rw [Nat.mul_comm (f.natDegree - 1)]
   have hdiff (i j : Fin f.natDegree) :
       ((r i)⁻¹ - (r j)⁻¹) ^ 2 = (r i - r j) ^ 2 / (r i * r j) ^ 2 := by

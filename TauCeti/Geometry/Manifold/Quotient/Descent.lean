@@ -44,7 +44,7 @@ that is only smooth after restricting scalars to `ℝ` gives the real statement 
   the descent of an invariant map is `C^m`, at the orbit of a point or globally, exactly when the
   map is.
 * `TauCeti.contMDiff_orbitRelQuotientMap`: the map of orbit spaces induced by an equivariant
-  `C^m` map is `C^m`.
+  `C^m` map is `C^m`; `TauCeti.contMDiff_addOrbitRelQuotientMap` is the additive version.
 * `TauCeti.isSubmersionOfComplement_orbitRelQuotientMap`: the map of orbit spaces induced by an
   equivariant `C^n` submersion with complement `F` is a `C^n` submersion with complement `F`;
   `TauCeti.isSubmersion_orbitRelQuotientMap` is the version without a fixed complement.
@@ -106,6 +106,9 @@ variable {K N' : Type*} [Group K] [MulAction K N'] [TopologicalSpace N'] [Charte
 
 /-- For free properly discontinuous actions by `C^n` maps on `C^n` manifolds and `m ≤ n`, a
 `C^m` map carrying one action to the other along `σ` induces a `C^m` map of orbit spaces. -/
+@[to_additive contMDiff_addOrbitRelQuotientMap /-- For free properly discontinuous additive
+actions by `C^n` maps on `C^n` manifolds and `m ≤ n`, a `C^m` map carrying one action to the other
+along `σ` induces a `C^m` map of orbit spaces. -/]
 theorem contMDiff_orbitRelQuotientMap (hm : m ≤ n) {φ : M →ₑ[σ] N'}
     (hφ : ContMDiff I I' m φ) : ContMDiff I I' m (MulActionHom.orbitRelQuotientMap φ) := by
   rw [← (isLocalDiffeomorph_quotientMk (I := I) (n := n) (G := G)).contMDiff_comp_iff

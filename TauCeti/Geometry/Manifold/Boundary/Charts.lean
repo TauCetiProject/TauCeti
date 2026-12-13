@@ -52,6 +52,8 @@ step and are not proved here.
 ## Main definitions
 
 * `TauCeti.boundaryChartedSpace`: the charted-space structure on `I.boundary M`.
+* `TauCeti.EuclideanHalfSpace.boundaryDiffeomorph`: for the half-space charted by itself, deleting
+  the zeroth coordinate is a `C^k` diffeomorphism `∂ℍⁿ⁺¹ ≃ ℝⁿ`, the preferred boundary chart.
 
 ## Main results
 
@@ -355,5 +357,81 @@ theorem isSmoothEmbedding_subtypeVal_boundary :
   ⟨isImmersion_subtypeVal_boundary (n := n) (k := k) M, IsEmbedding.subtypeVal⟩
 
 end Boundary
+
+namespace EuclideanHalfSpace
+
+/-! ### The boundary of the half-space -/
+
+variable (n : ℕ)
+
+/-- The preferred boundary chart of the half-space is the deletion of the zeroth coordinate. -/
+theorem chartAt_boundary_apply (p q : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1))) :
+    chartAt (EuclideanSpace ℝ (Fin n)) p q = boundaryProj n q.val := by
+  rw [boundaryChartedSpace_chartAt_apply, chartAt_self_eq, OpenPartialHomeomorph.refl_apply,
+    id_eq]
+
+/-- The preferred boundary chart of the half-space is defined on the whole boundary. -/
+theorem chartAt_boundary_source (p : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1))) :
+    (chartAt (EuclideanSpace ℝ (Fin n)) p).source = univ := by
+  rw [boundaryChartedSpace_chartAt_source, chartAt_self_eq, OpenPartialHomeomorph.refl_source,
+    preimage_univ]
+
+/-- The preferred boundary chart of the half-space is onto `ℝⁿ`. -/
+theorem chartAt_boundary_target (p : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1))) :
+    (chartAt (EuclideanSpace ℝ (Fin n)) p).target = univ := by
+  rw [boundaryChartedSpace_chartAt_target, chartAt_self_eq, OpenPartialHomeomorph.refl_target,
+    preimage_univ]
+
+/-- The inverse of the preferred boundary chart of the half-space is the boundary
+parametrization. -/
+theorem chartAt_boundary_symm_apply
+    (p : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1))) (y : EuclideanSpace ℝ (Fin n)) :
+    (chartAt (EuclideanSpace ℝ (Fin n)) p).symm y =
+      ⟨boundaryParam n y, boundaryParam_mem_boundary n y⟩ := by
+  apply Subtype.ext
+  rw [boundaryChartedSpace_chartAt_symm_apply _ p
+      (by rw [chartAt_self_eq, OpenPartialHomeomorph.refl_target]; exact mem_univ _),
+    chartAt_self_eq, OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_apply, id_eq]
+
+/-- The boundary point `(0, 0)` of the half-space, at which the global boundary chart is read. -/
+private noncomputable def boundaryZero : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1)) :=
+  ⟨boundaryParam n 0, boundaryParam_mem_boundary n 0⟩
+
+attribute [local instance] isManifold_boundary
+
+variable {n} in
+/-- **The boundary of the half-space is `ℝⁿ`.** Deleting the zeroth coordinate is a `C^k`
+diffeomorphism from the boundary of `ℍⁿ⁺¹`, with Tau Ceti's boundary manifold structure, to `ℝⁿ`;
+its inverse is the boundary parametrization `y ↦ (0, y)`. Both maps are the preferred boundary
+chart and its inverse, whose source and target are everything. -/
+noncomputable def boundaryDiffeomorph (k : WithTop ℕ∞) :
+    Diffeomorph (𝓡 n) (𝓡 n) ((𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1)))
+      (EuclideanSpace ℝ (Fin n)) k where
+  toFun q := boundaryProj n q.val
+  invFun y := ⟨boundaryParam n y, boundaryParam_mem_boundary n y⟩
+  left_inv q := Subtype.ext <| (congrArg (boundaryParam n) (boundaryProj_coe q.val)).trans
+    (boundaryParam_boundaryProj (coe_boundary_apply_zero q))
+  right_inv y := boundaryProj_boundaryParam y
+  contMDiff_toFun := by
+    have h := contMDiffOn_chart (I := 𝓡 n) (n := k) (x := boundaryZero n)
+    rw [chartAt_boundary_source, contMDiffOn_univ] at h
+    exact h.congr fun q ↦ (chartAt_boundary_apply n _ q).symm
+  contMDiff_invFun := by
+    have h := contMDiffOn_chart_symm (I := 𝓡 n) (n := k) (x := boundaryZero n)
+    rw [chartAt_boundary_target, contMDiffOn_univ] at h
+    exact h.congr fun y ↦ (chartAt_boundary_symm_apply n _ y).symm
+
+@[simp]
+theorem boundaryDiffeomorph_apply {k : WithTop ℕ∞}
+    (q : (𝓡∂ (n + 1)).boundary (EuclideanHalfSpace (n + 1))) :
+    boundaryDiffeomorph k q = boundaryProj n q.val :=
+  (rfl)
+
+@[simp]
+theorem coe_boundaryDiffeomorph_symm_apply {k : WithTop ℕ∞} (y : EuclideanSpace ℝ (Fin n)) :
+    ((boundaryDiffeomorph k).symm y : EuclideanHalfSpace (n + 1)) = boundaryParam n y :=
+  (rfl)
+
+end EuclideanHalfSpace
 
 end TauCeti

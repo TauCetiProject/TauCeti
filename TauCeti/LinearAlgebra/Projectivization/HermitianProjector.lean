@@ -221,7 +221,7 @@ theorem rankOneHermitianProjector_col_eq_self {A : Matrix ι ι K}
   have hB : IsIdempotentElem (A - rankOneHermitianProjector v) :=
     ((isStarProjection_rankOneHermitianProjector v).sub_of_mul_eq_right ⟨hI, hS⟩
       hAP).isIdempotentElem
-  exact (sub_eq_zero.mp (Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero hB
+  exact (sub_eq_zero.mp ((Matrix.IsIdempotentElem.trace_eq_zero_iff hB).mp
     (by rw [trace_sub, htr, trace_rankOneHermitianProjector hv, sub_self]))).symm
 
 /-- Every matrix in the Hermitian projector locus is the Hermitian projector of a nonzero

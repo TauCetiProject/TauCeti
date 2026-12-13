@@ -657,7 +657,7 @@ private theorem coe_arrowTensorDifferential_homotopy (v : 𝒜ᵉ) :
     refine tensorProduct_op_linearMap_ext fun x s t q ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.mulRight_apply,
       LinearMap.restrictScalars_apply, Submodule.subtype_apply, TensorProduct.mk_apply,
-      LinearMap.flip_apply, LinearEquiv.coe_coe, LinearMap.toSpanSingleton_apply]
+      LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, LinearMap.toSpanSingleton_apply]
     rw [tmul_mul_vertexTensorIdempotent_of_vertexIdempotent_mul x (vertexIdempotent_mul_ofPath q),
       homotopy_tmul, coe_arrowTensorDifferential_homotopyPath, Bimodule.smul_of,
       LinearEquiv.symm_apply_apply, ← op_one,
@@ -707,7 +707,7 @@ theorem coe_arrowTensorDifferential_arrowTensorDerivation (y : 𝒜) :
     obtain ⟨s, t, q⟩ := q
     simp only [coe_pathAlgebraBasis, LinearMap.comp_apply, LinearMap.sub_apply,
       LinearMap.mulRight_apply, LinearMap.restrictScalars_apply, Submodule.subtype_apply,
-      TensorProduct.mk_apply, LinearMap.flip_apply, LinearEquiv.coe_coe, coe_opLinearEquiv]
+      TensorProduct.mk_apply, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv]
     rw [arrowTensorDerivation_apply, homotopy_tmul, coe_arrowTensorDifferential_homotopyPath,
       sub_mul, ← op_one,
       tmul_mul_vertexTensorIdempotent_of_mul_vertexIdempotent (ofPath_mul_vertexIdempotent q),

@@ -33,6 +33,8 @@ by prime elements.
 * `Ideal.exists_notMem_forall_le_of_mem_minimalPrimes`: for a minimal prime `P` over an ideal
   with finitely many minimal primes, there is `g ∉ P` such that every prime over that ideal not
   containing `g` contains `P`.
+* `Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes`: in a reduced ring with finitely
+  many minimal primes, each minimal prime `P` is killed by a single element outside `P`.
 * `Ideal.mem_minimalPrimes_iff_disjoint_nonZeroDivisors`: in a reduced ring with finitely many
   minimal primes, a prime ideal is minimal if and only if it consists of zero divisors.
 * `Ideal.IsRadical.exists_ne_zero_eq_span_singleton`: finitely many minimal primes generated
@@ -64,6 +66,21 @@ theorem exists_notMem_forall_le_of_mem_minimalPrimes {A : Type*} [CommSemiring A
   · exact hQq
   · have hQs : Q ∈ hfin.toFinset.erase P := by simpa using ⟨hQP, hQ⟩
     exact absurd (hQq (Finset.inf_le (f := id) hQs hg)) hgq
+
+/-- In a reduced ring with finitely many minimal primes, every minimal prime `P` is killed by a
+single element outside `P`: an element of the other minimal primes not in `P`. -/
+theorem exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes {A : Type*} [CommSemiring A]
+    [IsReduced A] (hfin : (minimalPrimes A).Finite) {P : Ideal A} (hP : P ∈ minimalPrimes A) :
+    ∃ s ∉ P, ∀ x ∈ P, s * x = 0 := by
+  obtain ⟨s, hsP, hs⟩ := exists_notMem_forall_le_of_mem_minimalPrimes ⊥ hfin hP
+  refine ⟨s, hsP, fun x hx => ?_⟩
+  -- `s * x` lies in every minimal prime: in those containing `s`, and in the others, which
+  -- contain `P`, through `x`.
+  have : s * x ∈ sInf (minimalPrimes A) := Submodule.mem_sInf.2 fun Q hQ => by
+    by_cases hsQ : s ∈ Q
+    · exact Ideal.mul_mem_right x Q hsQ
+    · exact Ideal.mul_mem_left Q s (hs Q hQ.1.1 bot_le hsQ hx)
+  rwa [minimalPrimes, Ideal.sInf_minimalPrimes, Ideal.radical_bot_of_isReduced] at this
 
 /-- In a reduced ring with finitely many minimal primes, a prime ideal is minimal if and only if
 it consists of zero divisors. -/

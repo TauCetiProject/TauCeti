@@ -76,8 +76,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_sum_poissonMeasure
     funext ω
     exact (Finset.sum_apply ω s X).symm
   rw [hfun, hsum]
-  rw [Finset.prod_congr rfl (fun i hi => HasLaw.pgf_eq (hlaw i hi) z)]
-  simp_rw [pgf_poissonMeasure]
+  rw [Finset.prod_congr rfl (fun i hi => congrFun (hlaw i hi).pgf_poissonMeasure z)]
+  rw [pgf_poissonMeasure]
   rw [← Real.exp_sum, ← Finset.sum_mul, NNReal.coe_sum]
 
 /-- The sum pushforward of independent Poisson laws has rate equal to the sum of their rates. -/

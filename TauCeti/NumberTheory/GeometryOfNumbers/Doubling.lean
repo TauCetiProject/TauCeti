@@ -12,6 +12,8 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Algebra.Module.ZLattice.Basic
 
+import TauCeti.Combinatorics.Additive.ImageCard
+
 /-!
 # A measure-free lattice-point packing and doubling engine
 
@@ -254,20 +256,6 @@ private theorem sub_mem_pi_closedBall_one_of_coarseCellMap_eq {r : ι → ℝ}
   have hc := congr_fun h i
   exact norm_sub_le_of_coarseCell_eq (hr i) (congr_arg Prod.fst hc) (congr_arg Prod.snd hc)
 
-/-- A `g`-fibre of `sA` has at most `sB.card` elements when the difference of any two
-same-fibre points of `sA` lies in `sB`: translating the fibre to a fixed representative
-injects it into `sB`. -/
-private theorem card_filter_le_of_sub_mem {G : Type*} [AddGroup G] {σ : Type*} [DecidableEq σ]
-    {sA sB : Finset G} {g : G → σ} (h : ∀ y ∈ sA, ∀ x ∈ sA, g y = g x → y - x ∈ sB) (b : σ) :
-    (sA.filter (fun a => g a = b)).card ≤ sB.card := by
-  rcases (sA.filter (fun a => g a = b)).eq_empty_or_nonempty with he | ⟨x₀, hx₀⟩
-  · simp [he]
-  · rw [Finset.mem_filter] at hx₀
-    exact Finset.card_le_card_of_injOn (· - x₀)
-      (fun y hy => h y (Finset.mem_filter.1 (Finset.mem_coe.1 hy)).1 x₀ hx₀.1
-        ((Finset.mem_filter.1 (Finset.mem_coe.1 hy)).2.trans hx₀.2.symm))
-      (fun a _ c _ hac => by simpa using congrArg (· + x₀) hac)
-
 variable [Fintype ι]
 
 open scoped Classical in
@@ -321,7 +309,7 @@ theorem ncard_inter_pi_closedBall_two_le_pow_mul (r : ι → ℝ) (hr : ∀ i, 0
     exact ⟨Λ.sub_mem (hfin.mem_toFinset.mp hy).1 (hfin.mem_toFinset.mp hx).1,
       sub_mem_pi_closedBall_one_of_coarseCellMap_eq hr hyx⟩
   have hmul : sA.card ≤ sB.card * (sA.image (coarseCellMap r)).card :=
-    Finset.card_le_mul_card_image sA sB.card fun b _ => card_filter_le_of_sub_mem hsub b
+    Finset.card_le_card_mul_card_image_of_sub_mem hsub
   have h49 : ((sA.image (coarseCellMap r)).card : ℝ) ≤ 49 ^ Fintype.card ι := by
     exact_mod_cast card_image_coarseCellMap_le hr fun z hz => (hfin.mem_toFinset.mp hz).2
   rw [Set.ncard_eq_toFinset_card A hfin, Set.ncard_eq_toFinset_card B hBfin, ← hsA, ← hsB]

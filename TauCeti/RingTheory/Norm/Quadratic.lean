@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Norm.Transitivity
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.Algebra.Ring.Involution
 public import TauCeti.FieldTheory.Galois.Basic
 public import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
@@ -31,7 +32,9 @@ of `GL₂(K)`.
 
 For a quadratic extension `L/K` with a nontrivial automorphism `σ` (which then makes `L/K`
 Galois) the trace and norm are the two elementary symmetric functions of the pair `{x, σx}`:
-`tr x = x + σx` and `N x = x · σx` (`algebraMap_trace_eq_add`, `algebraMap_norm_eq_mul`). For a
+`tr x = x + σx` and `N x = x · σx` (`algebraMap_trace_eq_add`, `algebraMap_norm_eq_mul`), so the
+norm-one units `{c ∈ Lˣ | σ c * c = 1}` are the kernel of the norm `Lˣ → Kˣ`
+(`TauCeti.normOneSubgroup_eq_ker`). For a
 separable quadratic extension, which has such a `σ`, these give the discriminant
 characterisation of the generators:
 
@@ -44,7 +47,7 @@ characterisation of the generators:
 * `exists_discrim_ne_zero` turns that into a choice principle: some `θ` has nonzero
   discriminant, hence generates. This is what a construction over `L/K` picks its generator by.
 
-Three results hold for a commutative quadratic algebra over any nontrivial commutative base
+Five results hold for a commutative quadratic algebra over any nontrivial commutative base
 ring `K`, including bases with zero divisors. `Algebra.IsQuadraticExtension K L` supplies
 freeness and rank two; module-finiteness follows from the positive rank. No Euclidean division,
 domain, or separability hypothesis is needed. This covers quadratic orders over `ℤ`, the split
@@ -55,7 +58,9 @@ algebra `K × K`, and the non-reduced `K[X]/(X²)`:
   `2 × 2` identity `det (b • 1 + a • M) = b² + ab · tr M + a² · det M`. This is how a statement
   about one generator transfers to another;
 * `discrim_eq_zero_of_mem_range_algebraMap`, the easy half of the characterisation: a scalar
-  `θ = c` has `t = 2c` and `n = c²`, so `t² - 4n = 0`.
+  `θ = c` has `t = 2c` and `n = c²`, so `t² - 4n = 0`;
+* `sq_two_mul_sub_trace` and `norm_two_mul_sub_trace`: the element `2θ - t`, the derivative at
+  `θ` of `X² - tX + n`, squares to the discriminant `t² - 4n` and has norm `-(t² - 4n)`.
 
 `Module.Basis.norm_eq_of_apply_zero_eq_one` reads the norm formula in the coordinates of a basis
 `(1, θ)`: the norm of `x + y θ` is the binary form `x² + x y Tr(θ) + y² N(θ)`.
@@ -204,6 +209,26 @@ theorem discrim_eq_zero_of_mem_range_algebraMap {θ : L} (hθ : θ ∈ Set.range
   obtain ⟨c, rfl⟩ := hθ
   rw [Algebra.trace_algebraMap, Algebra.norm_algebraMap, finrank_eq_two K L]
   simp only [nsmul_eq_mul, Nat.cast_ofNat]
+  ring
+
+/-- In a commutative quadratic algebra, `2θ - tr(θ)`, the derivative at `θ` of its characteristic
+polynomial, squares to the discriminant `tr(θ)² - 4 N(θ)`. -/
+theorem sq_two_mul_sub_trace (θ : L) :
+    (2 * θ - algebraMap K L (Algebra.trace K L θ)) ^ 2 =
+      algebraMap K L (Algebra.trace K L θ ^ 2 - 4 * Algebra.norm K θ) := by
+  have h := sq_eq_trace_smul_sub_norm K θ
+  rw [Algebra.smul_def] at h
+  simp only [map_sub, map_mul, map_pow, map_ofNat]
+  linear_combination 4 * h
+
+/-- In a commutative quadratic algebra, `2θ - tr(θ)` has norm `-(tr(θ)² - 4 N(θ))`, minus the
+discriminant. -/
+theorem norm_two_mul_sub_trace (θ : L) :
+    Algebra.norm K (2 * θ - algebraMap K L (Algebra.trace K L θ)) =
+      -(Algebra.trace K L θ ^ 2 - 4 * Algebra.norm K θ) := by
+  rw [show 2 * θ - algebraMap K L (Algebra.trace K L θ) =
+      algebraMap K L (-Algebra.trace K L θ) + algebraMap K L 2 * θ by
+    rw [map_neg, map_ofNat]; ring, norm_algebraMap_add_algebraMap_mul]
   ring
 
 end Algebra.IsQuadraticExtension
@@ -428,6 +453,21 @@ theorem algebraMap_norm_eq_mul {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) (x : L) :
   have := isGalois_of_algEquiv_ne_one K L hσ
   rw [Algebra.norm_eq_prod_automorphisms, univ_eq_pair K L hσ, Finset.prod_pair (Ne.symm hσ)]
   simp
+
+end Algebra.IsQuadraticExtension
+
+variable {K L} in
+/-- For a quadratic extension `L/K` with nontrivial automorphism `σ`, the norm-one units are the
+kernel of the norm `Lˣ → Kˣ`. -/
+theorem TauCeti.normOneSubgroup_eq_ker {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) :
+    TauCeti.normOneSubgroup (σ : L →+* L) = (TauCeti.Algebra.normUnits K : Lˣ →* Kˣ).ker := by
+  ext c
+  simp only [TauCeti.mem_normOneSubgroup, MonoidHom.mem_ker, Units.ext_iff,
+    TauCeti.Algebra.coe_normUnits]
+  rw [← (algebraMap K L).injective.eq_iff]
+  simp [Algebra.IsQuadraticExtension.algebraMap_norm_eq_mul K L hσ, mul_comm]
+
+namespace Algebra.IsQuadraticExtension
 
 variable [Algebra.IsSeparable K L]
 

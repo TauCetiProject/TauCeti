@@ -141,8 +141,7 @@ private theorem decompose_finiteApprox (k : ℕ) (x : ∀ n, ℳ n) (n : N)
   by_cases hP : n ∈ d.monoid
   · have hn' : n ∈ (d.finite_cutoff k).toFinset := by simp [hP, hn]
     simp only [finiteApprox, LinearMap.sum_apply, LinearMap.comp_apply,
-      LinearMap.proj_apply, Submodule.subtype_apply, decompose_sum, DirectSum.sum_apply,
-      Submodule.coe_sum]
+      LinearMap.proj_apply, Submodule.subtype_apply, DirectSum.coe_decompose_sum]
     rw [Finset.sum_eq_single n]
     · exact decompose_of_mem_same ℳ (x n).property
     · intro m _ hmn
@@ -267,7 +266,7 @@ theorem completionComponent_limQuotientsMap_eq_sum {m k : ℕ}
     split_ifs with h
     · exact decompose_of_mem_same 𝓝 (h ▸ hn)
     · exact decompose_of_mem_ne 𝓝 hn h
-  simp only [decompose_sum, DirectSum.sum_apply, Submodule.coe_sum]
+  simp only [DirectSum.coe_decompose_sum]
   simp_rw [hproj]
   rw [Finset.sum_filter]
 

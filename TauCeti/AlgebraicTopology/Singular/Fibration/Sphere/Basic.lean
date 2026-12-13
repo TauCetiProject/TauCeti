@@ -152,7 +152,7 @@ def uniqueCellSphereRelCWComplex (hn : 1 ≤ n) :
 
 /-- The centre of the `n`-cell of the CW structure on the sphere is
 `TauCeti.sphereTopCellCenter h`. -/
-private lemma map_sphereRelCWComplex_zero (hn : n ≠ 0)
+lemma map_sphereRelCWComplex_zero (hn : n ≠ 0)
     (i : letI := sphereRelCWComplex h; cell (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) n) :
     letI := sphereRelCWComplex h
     map (C := (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1))) n i 0 = sphereTopCellCenter h := by

@@ -15,8 +15,11 @@ import Mathlib.Tactic.Group
 Enlarging either subgroup coarsens the double-coset relation.  This file packages the resulting
 surjections, records their values on representatives, and proves their identity and composition
 laws.  It also transports a double-coset space along a group isomorphism, identifies the
-quotients by conjugate right subgroups by right translation, and carries a single double coset
-along a multiplicative map: `DoubleCoset.image_doubleCoset` computes the image,
+quotients by conjugate right subgroups by right translation, identifies `H \ G / K` with `G ⧸ K`
+when `H` lies in the normal core of `K` (`DoubleCoset.quotientEquivOfLENormalCore`), and carries
+a single double coset along a multiplicative map: `DoubleCoset.image_doubleCoset` computes the
+image, `DoubleCoset.map_mem_doubleCoset` transports membership when the left and right factors
+map into target sets,
 `DoubleCoset.mem_doubleCoset_image_iff` transports membership along an injective multiplicative
 map, and `DoubleCoset.image_doubleCoset_subgroupOf` and `DoubleCoset.mem_doubleCoset_subgroupOf_iff`
 specialize these to double cosets of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`.
@@ -52,19 +55,19 @@ theorem quotientMapOfLELeft_apply_mk {H H' : Subgroup G} (h : H ≤ H')
 @[simp]
 theorem quotientMapOfLELeft_refl (H K : Subgroup G) :
     quotientMapOfLELeft (le_refl H) K = id :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Double-coset quotient maps compose along inclusions of left subgroups. -/
 theorem quotientMapOfLELeft_trans {H H' H'' : Subgroup G} (h : H ≤ H') (h' : H' ≤ H'')
     (K : Subgroup G) :
     quotientMapOfLELeft (h.trans h') K =
       quotientMapOfLELeft h' K ∘ quotientMapOfLELeft h K :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Enlarging the left subgroup gives a surjection on double-coset quotients. -/
 theorem quotientMapOfLELeft_surjective {H H' : Subgroup G} (h : H ≤ H') (K : Subgroup G) :
     Function.Surjective (quotientMapOfLELeft h K) :=
-  fun q ↦ q.inductionOn' fun g ↦ ⟨mk H K g, rfl⟩
+  fun q ↦ q.inductionOn fun g ↦ ⟨mk H K g, rfl⟩
 
 /-- The map `H \ G / K → H \ G / K'` induced by an inclusion `K ≤ K'`. -/
 def quotientMapOfLERight (H : Subgroup G) {K K' : Subgroup G} (h : K ≤ K') :
@@ -84,19 +87,19 @@ theorem quotientMapOfLERight_apply_mk (H : Subgroup G) {K K' : Subgroup G} (h : 
 @[simp]
 theorem quotientMapOfLERight_refl (H K : Subgroup G) :
     quotientMapOfLERight H (le_refl K) = id :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Double-coset quotient maps compose along inclusions of right subgroups. -/
 theorem quotientMapOfLERight_trans {K K' K'' : Subgroup G} (H : Subgroup G)
     (h : K ≤ K') (h' : K' ≤ K'') :
     quotientMapOfLERight H (h.trans h') =
       quotientMapOfLERight H h' ∘ quotientMapOfLERight H h :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Enlarging the right subgroup gives a surjection on double-coset quotients. -/
 theorem quotientMapOfLERight_surjective (H : Subgroup G) {K K' : Subgroup G} (h : K ≤ K') :
     Function.Surjective (quotientMapOfLERight H h) :=
-  fun q ↦ q.inductionOn' fun g ↦ ⟨mk H K g, rfl⟩
+  fun q ↦ q.inductionOn fun g ↦ ⟨mk H K g, rfl⟩
 
 /-- Right translation by `g` identifies quotients by `K` and by the conjugate `g⁻¹Kg`. -/
 def quotientConjRight (H K : Subgroup G) (g : G) :
@@ -132,6 +135,29 @@ Not a `simp` lemma, for the same dependent-type reason as `quotientConjRight_app
 theorem quotientConjRight_symm_apply_mk (H K : Subgroup G) (g y : G) :
     (quotientConjRight H K g).symm
         (mk H (K.map (MulAut.conj g).symm) y) = mk H K (y * g⁻¹) :=
+  (rfl)
+
+/-- If `H` lies in the normal core of `K`, the double cosets `H g K` are the left cosets `g K`,
+so `H \ G / K` is `G ⧸ K`. -/
+def quotientEquivOfLENormalCore {H K : Subgroup G} (hH : H ≤ K.normalCore) :
+    Quotient (H : Set G) K ≃ G ⧸ K :=
+  Quotient.congrRight fun a b ↦ by
+    rw [rel_iff, QuotientGroup.leftRel_apply]
+    constructor
+    · rintro ⟨c, hc, d, hd, rfl⟩
+      simpa [mul_assoc] using K.mul_mem (hH hc a⁻¹) hd
+    · exact fun hab ↦ ⟨1, H.one_mem, a⁻¹ * b, hab, by group⟩
+
+/-- The double coset of `g` corresponds to the left coset `g K`. -/
+@[simp]
+theorem quotientEquivOfLENormalCore_apply_mk {H K : Subgroup G} (hH : H ≤ K.normalCore)
+    (g : G) : quotientEquivOfLENormalCore hH (mk H K g) = (g : G ⧸ K) :=
+  (rfl)
+
+/-- The left coset `g K` corresponds to the double coset of `g`. -/
+@[simp]
+theorem quotientEquivOfLENormalCore_symm_apply_mk {H K : Subgroup G} (hH : H ≤ K.normalCore)
+    (g : G) : (quotientEquivOfLENormalCore hH).symm (g : G ⧸ K) = mk H K g :=
   (rfl)
 
 variable {G' : Type*} [Group G']
@@ -174,6 +200,16 @@ variable {α β F : Type*} [Mul α] [Mul β] [FunLike F α β] [MulHomClass F α
 theorem image_doubleCoset (f : F) (a : α) (s t : Set α) :
     f '' doubleCoset a s t = doubleCoset (f a) (f '' s) (f '' t) := by
   simp only [doubleCoset, Set.image_mul, Set.image_singleton]
+
+/-- A multiplicative map sending `s` into `s'` and `t` into `t'` maps the double coset `s a t`
+into `s' (f a) t'`. -/
+theorem map_mem_doubleCoset (f : F) {s t : Set α} {s' t' : Set β} {a b : α}
+    (hs : ∀ x ∈ s, f x ∈ s') (ht : ∀ y ∈ t, f y ∈ t') (hb : b ∈ doubleCoset a s t) :
+    f b ∈ doubleCoset (f a) s' t' := by
+  have hmem : f b ∈ doubleCoset (f a) (f '' s) (f '' t) :=
+    image_doubleCoset f a s t ▸ Set.mem_image_of_mem f hb
+  exact Set.mul_subset_mul (Set.mul_subset_mul (Set.image_subset_iff.mpr hs) le_rfl)
+    (Set.image_subset_iff.mpr ht) hmem
 
 /-- An injective multiplicative map transports membership in a double coset. -/
 theorem mem_doubleCoset_image_iff {f : F} (hf : Function.Injective f) (a : α) (s t : Set α)

@@ -518,7 +518,7 @@ theorem PeriodRelation.trace_periodAction_restrict {k : ℤ} {w : ℕ}
     refine LinearMap.ext fun P ↦ Subtype.ext ?_
     obtain ⟨fg, rfl⟩ := (periodPolynomialEquiv hk).surjective P
     rw [LinearMap.coe_restrict_apply, LinearEquiv.conj_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       (periodPolynomialEquiv hk).symm_apply_apply]
     exact h.periodAction_periodPolynomialEquiv hk hw n fg
   exact (congrArg (LinearMap.trace ℂ (periodPolynomials ℂ w)) hconj).trans

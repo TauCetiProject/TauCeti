@@ -10,13 +10,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.ODE.ExistUnique
-import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Normed.Algebra.Exponential.Polynomial
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -36,6 +33,8 @@ space. The norm bounds for exponentials in a general normed algebra live in
   scalar multiples of a bounded operator compose additively.
 * `ContinuousLinearMap.hasDerivAt_exp_smul_apply`, `ContinuousLinearMap.apply_exp_smul_apply`: the
   orbit `t ↦ exp (t • A) z` has derivative `exp (t • A) (A z)`, and `A` commutes with `exp (t • A)`.
+* `ContinuousLinearMap.comp_exp_of_comp_eq`: a bounded operator intertwining `A` with `B`
+  intertwines `exp A` with `exp B`.
 * `ContinuousLinearMap.expEquiv`: the exponential of a bounded operator as a continuous linear
   automorphism with inverse `exp (-B)`, with `ContinuousLinearMap.coe_expEquiv` and
   `ContinuousLinearMap.coe_expEquiv_symm` identifying it and its inverse with `exp B` and
@@ -47,14 +46,14 @@ space. The norm bounds for exponentials in a general normed algebra live in
 * `ContinuousLinearMap.exp_apply_of_apply_eq_zero`: the exponential of an operator fixes its kernel.
 * `ContinuousLinearMap.exp_apply_eq_self_iff`: if `‖B‖ < log 2`, the fixed vectors of `exp B` are
   the kernel of `B`.
-* `ContinuousLinearMap.spectrum_exp`: in finite dimension, the spectrum of `exp N` is the image of
-  the spectrum of `N` under the exponential.
 * `ContinuousLinearMap.toMatrix_exp`: in a basis of a finite-dimensional space, the matrix of
   `exp L` is the matrix exponential of the matrix of `L`.
 * `ContinuousLinearMap.exp_smul_apply_sub_eq_intervalIntegral`: the Duhamel identity
   `exp (t • B) x - x = ∫₀ᵗ exp (u • B) (B x) du` for the orbits of a real bounded operator.
 * `ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt`: a continuous function on `[0, ∞)`
   with right derivative `A (z t)` is the linear flow `t ↦ exp (t • A) (z 0)` of its initial value.
+* `ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt_Iic`: the same for a continuous
+  function on `(-∞, 0]` with left derivative `A (z t)`.
 -/
 
 public section
@@ -114,6 +113,24 @@ omit [CompleteSpace X] in
 theorem apply_exp_smul_apply (A : X →L[𝕜] X) (t : 𝕜) (z : X) :
     A (exp (t • A) z) = exp (t • A) (A z) := by
   simpa [mul_apply_eq_comp] using congr($(((Commute.refl A).smul_right t).exp_right) z)
+
+/-- **Intertwiners intertwine exponentials.** If a bounded operator `ι : X → Y` intertwines `A`
+with `B`, `ι ∘ A = B ∘ ι`, then it intertwines their exponentials: `ι ∘ exp A = exp B ∘ ι`. For
+instance, the inclusion of an invariant subspace intertwines the restriction of an operator with
+the operator itself. -/
+theorem comp_exp_of_comp_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [CompleteSpace Y] (ι : X →L[𝕜] Y) {A : X →L[𝕜] X} {B : Y →L[𝕜] Y}
+    (h : ι.comp A = B.comp ι) : ι.comp (exp A) = (exp B).comp ι := by
+  have hpow (n : ℕ) : ι.comp (A ^ n) = (B ^ n).comp ι := by
+    induction n with
+    | zero => rfl
+    | succ n hn =>
+      rw [pow_succ, pow_succ, mul_def, mul_def, ← comp_assoc, hn, comp_assoc, h, comp_assoc]
+  -- compose the exponential series of `A` with `ι` on the left and that of `B` on the right
+  have hA := (exp_series_hasSum_exp' (𝕂 := 𝕜) A).mapL (compL 𝕜 X X Y ι)
+  have hB := (exp_series_hasSum_exp' (𝕂 := 𝕜) B).mapL ((compL 𝕜 X Y Y).flip ι)
+  simp only [compL_apply, flip_apply, comp_smul, smul_comp, hpow] at hA hB
+  exact hA.unique hB
 
 /-- The exponential `exp B` of a continuous endomorphism of a Banach space, as a continuous linear
 automorphism with inverse `exp (-B)`. -/
@@ -188,38 +205,6 @@ theorem _root_.ContinuousLinearMap.exp_apply_eq_self_iff {B : X →L[𝕜] X} (h
   rwa [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self, map_zero] at h'
 
 end Operator
-
-section FiniteDimensional
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-
-open Polynomial in
-/-- **Spectral mapping for the exponential in finite dimension.** For an operator `N` on a
-finite-dimensional complex normed space, the spectrum of `exp N` is the image of the spectrum of
-`N` under the exponential. -/
-theorem spectrum_exp (N : V →L[ℂ] V) :
-    spectrum ℂ (exp N) = exp '' spectrum ℂ N := by
-  have := FiniteDimensional.completeSpace ℂ V
-  -- The inclusion `⊇` is `exp_mem_spectrum_exp`. For `⊆`, `exp N` is a polynomial `P (N)`, so its
-  -- spectrum consists of the values `P (μ)` at the eigenvalues `μ` of `N`, and an eigenvector for
-  -- `μ` shows `P (μ) = exp μ`.
-  refine subset_antisymm (fun z hz ↦ ?_)
-    (Set.image_subset_iff.mpr fun μ hμ ↦ exp_mem_spectrum_exp N hμ)
-  rcases subsingleton_or_nontrivial V with hV | hV
-  · simp [spectrum.of_subsingleton] at hz
-  obtain ⟨P, hP⟩ := TauCeti.exists_aeval_eq_exp (𝕜 := ℂ) N
-  rw [← hP, spectrum.map_polynomial_aeval_of_nonempty _ _ (spectrum.nonempty N)] at hz
-  obtain ⟨μ, hμ, rfl⟩ := hz
-  refine ⟨μ, hμ, ?_⟩
-  rw [ContinuousLinearMap.spectrum_eq, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
-  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
-  -- `P (N)` acts on the eigenvector `v` by `P (μ)`, and `exp N` by `exp μ`.
-  have h := Module.End.aeval_apply_of_hasEigenvector (p := P) hv
-  rw [← ContinuousLinearMap.toLinearMap_aeval, ContinuousLinearMap.coe_coe, hP,
-    ContinuousLinearMap.exp_apply_of_apply_eq_smul N (Module.End.mem_eigenspace_iff.mp hv.1)] at h
-  exact smul_left_injective ℂ hv.2 h
-
-end FiniteDimensional
 
 section Matrix
 
@@ -304,6 +289,22 @@ theorem eq_exp_smul_apply_of_hasDerivWithinAt {A : X →L[ℝ] X}
     (fun t _ ↦ ((hasDerivAt_exp_smul_const' A t).clm_apply
       (hasDerivAt_const t (z 0))).hasDerivWithinAt.congr_deriv (by simp [mul_apply_eq_comp]))
     (fun _ _ ↦ Set.mem_univ _) (by simp) ⟨ht, le_rfl⟩
+
+/-- A continuous function on `(-∞, 0]` with left derivative `A (z t)` at every `t ≤ 0` is the linear
+flow `t ↦ exp (t • A) (z 0)` of its value at `0`: reversing time turns it into a forward solution
+for `-A`. -/
+theorem eq_exp_smul_apply_of_hasDerivWithinAt_Iic {A : X →L[ℝ] X}
+    {z : ℝ → X} (hz_cont : ContinuousOn z (Set.Iic 0))
+    (hz : ∀ t ∈ Set.Iic (0 : ℝ), HasDerivWithinAt z (A (z t)) (Set.Iic t) t)
+    {t : ℝ} (ht : t ≤ 0) :
+    z t = exp (t • A) (z 0) := by
+  have h := eq_exp_smul_apply_of_hasDerivWithinAt (A := -A) (z := fun s ↦ z (-s))
+    (hz_cont.comp continuous_neg.continuousOn fun _ hs ↦ neg_nonpos.2 hs)
+    (fun s hs ↦ by
+      simpa [Function.comp_def] using (hz (-s) (neg_nonpos.2 hs)).scomp s
+        (hasDerivWithinAt_neg s (Set.Ici s)) fun _ hu ↦ neg_le_neg hu)
+    (neg_nonneg.2 ht)
+  simpa using h
 
 end Real
 

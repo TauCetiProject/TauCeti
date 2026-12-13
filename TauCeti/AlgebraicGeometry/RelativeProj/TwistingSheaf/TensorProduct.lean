@@ -45,6 +45,9 @@ the group of line-bundle classes satisfy `[𝒪(n)] = [𝒪(1)] ^ n` for every `
 
 ## Main results
 
+* `CategoryTheory.CommMon.relativeProjTwistingSheafMul_assoc`,
+  `CategoryTheory.CommMon.relativeProjTwistingSheafMul_comm`: the multiplication of sections is
+  associative and commutative, up to the identifications of twisting sheaves of equal degree.
 * `CategoryTheory.CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow`: when `A` is generated
   in degree one, `[𝒪(n)] = [𝒪(1)] ^ n` in the group of line-bundle classes of the relative `Proj`;
   `CategoryTheory.CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow_of_iSup_eq_top` under
@@ -236,6 +239,32 @@ theorem _root_.CategoryTheory.CommMon.res_relativeProjTwistingSheafMul {W' : A.r
         (chartSection_res A n U i t).symm).trans
       (chartSection_relativeProjTwistingSheafMul U _ _).symm
 
+/-- **Multiplication of sections of the twisting sheaves of a relative `Proj` is associative**, up
+to the identification of `𝒪((l + m) + n)` with `𝒪(l + (m + n))`. -/
+theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_assoc {l : ℤ}
+    (s : Γ(A.relativeProjTwistingSheaf l, W)) (t : Γ(A.relativeProjTwistingSheaf m, W))
+    (u : Γ(A.relativeProjTwistingSheaf n, W)) :
+    Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_assoc l m n))) W
+        (A.relativeProjTwistingSheafMul W (l + m) n (A.relativeProjTwistingSheafMul W l m s t) u) =
+      A.relativeProjTwistingSheafMul W l (m + n) s (A.relativeProjTwistingSheafMul W m n t u) :=
+  (A.relativeProjTwistingSheafGlueData (l + (m + n))).π_ext fun U ↦ Proj.twistingSheaf.ext fun x ↦
+    (CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply (add_assoc l m n) U _ x).trans <| by
+      rw [CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul,
+        CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul]
+      exact Proj.twistingSheaf.mul_assoc_apply _ _ _ x
+
+/-- **Multiplication of sections of the twisting sheaves of a relative `Proj` is commutative**, up
+to the identification of `𝒪(n + m)` with `𝒪(m + n)`. -/
+theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_comm
+    (s : Γ(A.relativeProjTwistingSheaf m, W)) (t : Γ(A.relativeProjTwistingSheaf n, W)) :
+    Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_comm n m))) W
+        (A.relativeProjTwistingSheafMul W n m t s) =
+      A.relativeProjTwistingSheafMul W m n s t :=
+  (A.relativeProjTwistingSheafGlueData (m + n)).π_ext fun U ↦ Proj.twistingSheaf.ext fun x ↦
+    (CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply (add_comm n m) U _ x).trans <| by
+      rw [CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul]
+      exact Proj.twistingSheaf.mul_comm_apply _ _ x
+
 end MulCharts
 
 variable (m n : ℤ)
@@ -369,7 +398,7 @@ private theorem bijective_lift_relativeProjTwistingSheafMul
     TensorProduct.ext' fun s t ↦ by
       obtain ⟨a, rfl⟩ := (chartLinearEquiv f hW hf m).surjective s
       obtain ⟨b, rfl⟩ := (chartLinearEquiv f hW hf n).surjective t
-      simp only [e, LinearEquiv.coe_coe, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+      simp only [e, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
         LinearEquiv.symm_apply_apply, TensorProduct.lid_tmul, TensorProduct.lift.tmul]
       -- the substantive step: the basis sections `fᵐ` and `fⁿ` multiply to `fᵐ⁺ⁿ`
       simp only [chartLinearEquiv_apply, map_smul, LinearMap.smul_apply, mul_chartGen,

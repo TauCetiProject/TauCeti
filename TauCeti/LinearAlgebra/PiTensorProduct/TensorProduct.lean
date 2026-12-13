@@ -166,7 +166,7 @@ theorem tensorDistribEquiv_reindex {ι₂ : Type*} [Finite ι₂] (e : ι ≃ ι
         (tensorDistribEquiv R M N).toLinearMap := by
     apply ext_tprod_tmul
     intro m n
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, reindex_tprod,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, reindex_tprod,
       tensorDistribEquiv_tprod, TensorProduct.map_tmul]
   exact LinearMap.congr_fun H z
 

@@ -139,7 +139,7 @@ def IsMaximalTorus.weylOrbitHomeomorph (hT : IsMaximalTorus T) :
   have hsurj : Function.Surjective fun X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule ↦
       Quotient.mk (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.orbitRel
         (X : LeftInvariantDerivation I G) := fun y ↦ by
-    induction y using Quotient.inductionOn' with | h X => ?_
+    induction y using Quotient.inductionOn with | h X => ?_
     obtain ⟨g, hg⟩ := hT.exists_Ad_mem_lieSubalgebraOfSubgroup X
     refine ⟨⟨Ad (I := I) g X, hg⟩,
       Quotient.sound' ((Representation.orbitRel_apply _).mpr ⟨g, ?_⟩)⟩
@@ -270,7 +270,7 @@ def IsMaximalTorus.weylCoadjointOrbitHomeomorph (hT : IsMaximalTorus T)
   have hsurj : Function.Surjective fun X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule ↦
       Quotient.mk (coadjointRepresentation ℝ I G).orbitRel
         (B (evalOne (X : LeftInvariantDerivation I G))) := fun y ↦ by
-    induction y using Quotient.inductionOn' with | h ν => ?_
+    induction y using Quotient.inductionOn with | h ν => ?_
     obtain ⟨g, X, hX, hgX⟩ := hT.exists_coadjointRepresentation_apply_eq hB hB' ν
     refine ⟨⟨X, hX⟩, ?_⟩
     dsimp only

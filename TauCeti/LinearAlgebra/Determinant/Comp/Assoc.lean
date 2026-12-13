@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Comp.Basic
-import TauCeti.Algebra.Module.Submodule.LinearMap
+import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.RingTheory.PicardGroup.Contraction

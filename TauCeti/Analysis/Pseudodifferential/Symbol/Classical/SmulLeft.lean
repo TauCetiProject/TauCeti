@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Comp
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 
 /-!
 # Multiplying classical symbols by smooth functions of the position
@@ -17,7 +18,13 @@ symbol is `TauCeti.Symbol.smulLeft` (`TauCeti.ClassicalSymbol.toSymbol_smulLeft`
 coefficient and quantization are `TauCeti.Symbol.coefficient_smulLeft` and
 `TauCeti.Symbol.quantizeSchwartzValue_smulLeft`, its homogeneous terms are `ψ(x) aⱼ(x, ξ)`
 (`TauCeti.ClassicalSymbol.coefficient_term_smulLeft`), and its principal symbol is
-`ψ(x) σ(a)(x, ξ)` (`TauCeti.ClassicalSymbol.coefficient_principal_smulLeft`).
+`ψ(x) σ(a)(x, ξ)` (`TauCeti.ClassicalSymbol.coefficient_principal_smulLeft`), whose frequency
+derivatives are `ψ(x)` times those of `σ(a)`
+(`TauCeti.ClassicalSymbol.coefficient_frequencyDeriv_principal_smulLeft`) and whose spatial
+derivatives are those of `σ(a)` near a point where `ψ = 1`
+(`TauCeti.ClassicalSymbol.coefficient_spatialDeriv_principal_smulLeft_of_eventually_eq_one`).
+For compactly supported `ψ` it has compact spatial support
+(`TauCeti.ClassicalSymbol.hasCompactSpatialSupport_smulLeft`).
 -/
 
 public section
@@ -63,5 +70,41 @@ theorem coefficient_term_smulLeft (j : ℕ) (x ξ : CoordinateSpace n) :
 theorem coefficient_principal_smulLeft (x ξ : CoordinateSpace n) :
     (smulLeft hψ a).principal.coefficient (x, ξ) = ψ x • a.principal.coefficient (x, ξ) := by
   simp
+
+/-- The frequency derivatives of the principal symbol of `ψ(x) a(x, ξ)` are `ψ(x)` times those of
+`σ(a)`. -/
+@[simp]
+theorem coefficient_frequencyDeriv_principal_smulLeft (w x ξ : CoordinateSpace n) :
+    ((smulLeft hψ a).principal.frequencyDeriv w).coefficient (x, ξ) =
+      ψ x • (a.principal.frequencyDeriv w).coefficient (x, ξ) := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  rw [HomogeneousSymbol.coefficient_frequencyDeriv _ _ hξ,
+    HomogeneousSymbol.coefficient_frequencyDeriv _ _ hξ]
+  have hd : DifferentiableAt ℝ (fun η ↦ a.principal.coefficient (x, η)) ξ :=
+    (a.principal.differentiableAt_coefficient (p := (x, ξ)) hξ).comp ξ
+      (hasFDerivAt_prodMk_right x ξ).differentiableAt
+  simp only [coefficient_principal_smulLeft]
+  exact congrArg (fun L ↦ L w) (fderiv_const_smul hd (ψ x))
+
+/-- Near a position where `ψ` is `1`, multiplying by `ψ` does not change the spatial derivatives of
+the principal symbol. -/
+theorem coefficient_spatialDeriv_principal_smulLeft_of_eventually_eq_one {x : CoordinateSpace n}
+    (hψx : ∀ᶠ x' in nhds x, ψ x' = 1) (v ξ : CoordinateSpace n) :
+    ((smulLeft hψ a).principal.spatialDeriv v).coefficient (x, ξ) =
+      (a.principal.spatialDeriv v).coefficient (x, ξ) := by
+  have h : (fun x' ↦ (smulLeft hψ a).principal.coefficient (x', ξ)) =ᶠ[nhds x]
+      fun x' ↦ a.principal.coefficient (x', ξ) := by
+    filter_upwards [hψx] with x' hx'
+    simp [hx']
+  rw [HomogeneousSymbol.coefficient_spatialDeriv, HomogeneousSymbol.coefficient_spatialDeriv,
+    h.fderiv_eq]
+
+/-- Multiplying a classical symbol by a compactly supported smooth function of the position gives a
+symbol with compact spatial support, so it can be the right factor of a composition symbol. -/
+theorem hasCompactSpatialSupport_smulLeft (hψc : HasCompactSupport ψ) :
+    (smulLeft hψ a).toSymbol.HasCompactSpatialSupport := by
+  rw [toSymbol_smulLeft]
+  exact Symbol.hasCompactSpatialSupport_smulLeft hψ hψc a.toSymbol
 
 end TauCeti.ClassicalSymbol

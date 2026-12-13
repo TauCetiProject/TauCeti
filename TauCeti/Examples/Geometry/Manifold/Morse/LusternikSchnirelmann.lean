@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
 public import TauCeti.Geometry.Manifold.Morse.Torus.Basic
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.RealProjective
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.Sphere
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Icc
 
 /-!
 # The Lusternik–Schnirelmann bound on small manifolds
@@ -221,12 +222,7 @@ example : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ (Subtype.val : Icc x y → ℝ) �
     lsCategoryCount (Icc x y) univ = 1 ∧
     ¬lsCategoryCount (Icc x y) univ ≤ totalCriticalCount (𝓡∂ 1) (Subtype.val : Icc x y → ℝ) := by
   have hcrit : totalCriticalCount (𝓡∂ 1) (Subtype.val : Icc x y → ℝ) = 0 := by
-    rw [totalCriticalCount_def]
-    refine encard_eq_zero.2 (eq_empty_of_forall_notMem fun z hz ↦ ?_)
-    have h := congrArg (· 1) (mem_criticalPoints_iff_mfderiv_eq_zero.1 hz)
-    simp only [mfderiv_subtypeVal_Icc_one, zero_apply] at h
-    -- The tangent spaces of `ℝ` are `ℝ` itself, with its own unit.
-    exact one_ne_zero (α := ℝ) h
+    rw [totalCriticalCount_def, criticalPoints_subtypeVal_Icc, encard_empty]
   have : ContractibleSpace (Icc x y) :=
     (convex_Icc x y).contractibleSpace (nonempty_Icc.2 (Fact.out : x < y).le)
   refine ⟨contMDiff_subtypeVal_Icc, hcrit, lsCategoryCount_univ_of_contractibleSpace, ?_⟩

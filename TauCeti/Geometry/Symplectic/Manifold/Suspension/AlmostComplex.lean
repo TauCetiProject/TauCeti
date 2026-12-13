@@ -71,7 +71,8 @@ structure is compatible with `Ω`.
 * `TauCeti.SmoothMappingTorus.contMDiff_suspensionAlmostComplexStructure_family`: vertical
   families depending smoothly on a parameter descend to structures depending smoothly on it.
 * `TauCeti.SmoothMappingTorus.mfderiv_iterate_symm_apply_eq_apply_mfderiv`: the seam identity
-  iterates along orbits, `dφ⁻ʲ ∘ K_((s, t), y) = K_((s, t + j), φ⁻ʲ y) ∘ dφ⁻ʲ`.
+  of any family of maps `A_(q, y)` of the tangent spaces iterates along orbits,
+  `dφ⁻ʲ ∘ A_(q, y) = A_(q + (0, j), φ⁻ʲ y) ∘ dφ⁻ʲ`.
 * `TauCeti.SmoothMappingTorus.apply_apply_add_eq_apply_apply_of_hasMFDerivAt_iterate`: at a
   periodic point `x` of period `d`, the linearized return map `P = dφ^d_x` satisfies
   `P ∘ K_((s, t + d), x) = K_((s, t), x) ∘ P`.
@@ -348,30 +349,30 @@ variable {φ}
 
 omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [FiniteDimensional ℝ E]
 
-include ht
-
-/-- **The seam identity along an orbit.** If a vertical family `K` satisfies the seam identity
-`dφ⁻¹ ∘ K_((s, t), y) = K_((s, t + 1), φ⁻¹ y) ∘ dφ⁻¹`, then for every `j : ℕ` the differential of
-`φ⁻ʲ` intertwines `K_((s, t), y)` with `K_((s, t + j), φ⁻ʲ y)`. -/
-theorem mfderiv_iterate_symm_apply_eq_apply_mfderiv (j : ℕ) (s t : ℝ) (y : M)
-    (v : TangentSpace I y) :
-    mfderiv I I (⇑φ.symm)^[j] y (K ((s, t), y) v) =
-      K ((s, t + j), (⇑φ.symm)^[j] y) (mfderiv I I (⇑φ.symm)^[j] y v) := by
-  -- The point and the time sit inside the argument of `K`, on which the type of `K p` depends,
-  -- so they are normalized with `rw` (which abstracts the motive) rather than `simp`.
-  induction j generalizing t y v with
+/-- **The seam identity along an orbit.** If a family `A_(q, y)` of maps of the tangent spaces of
+`M`, indexed by the time plane, satisfies the seam identity
+`dφ⁻¹ ∘ A_(q, y) = A_(q + (0, 1), φ⁻¹ y) ∘ dφ⁻¹`, then for every `j : ℕ` the differential of `φ⁻ʲ`
+intertwines `A_(q, y)` with `A_(q + (0, j), φ⁻ʲ y)`. -/
+theorem mfderiv_iterate_symm_apply_eq_apply_mfderiv {A : ℝ × ℝ → M → E → E}
+    (hA : ∀ q y (v : TangentSpace I y),
+      mfderiv I I φ.symm y (A q y v) = A (q + (0, 1)) (φ.symm y) (mfderiv I I φ.symm y v))
+    (j : ℕ) (q : ℝ × ℝ) (y : M) (v : TangentSpace I y) :
+    mfderiv I I (⇑φ.symm)^[j] y (A q y v) =
+      A (q + (0, (j : ℝ))) ((⇑φ.symm)^[j] y) (mfderiv I I (⇑φ.symm)^[j] y v) := by
+  induction j generalizing q y v with
   | zero =>
-    rw [Nat.cast_zero, add_zero, iterate_zero, id_eq, mfderiv_id, ContinuousLinearMap.id_apply,
+    rw [Nat.cast_zero, Prod.mk_zero_zero, add_zero, iterate_zero, id_eq, mfderiv_id,
       ContinuousLinearMap.id_apply]
+    exact ContinuousLinearMap.id_apply _
   | succ j ih =>
     have hg : MDifferentiableAt I I (⇑φ.symm)^[j] (φ.symm y) :=
       (φ.symm.contMDiff.iterate j).mdifferentiableAt (by simp)
     have hh : MDifferentiableAt I I φ.symm y := φ.symm.contMDiff.mdifferentiableAt (by simp)
-    have h := ht ((s, t), y) v
-    rw [Prod.mk_add_mk, add_zero] at h
-    rw [show t + ((j + 1 : ℕ) : ℝ) = t + 1 + j by push_cast; ring, iterate_succ_apply,
-      iterate_succ, mfderiv_comp y hg hh, ContinuousLinearMap.comp_apply, h, ih,
-      ContinuousLinearMap.comp_apply]
+    rw [show q + (0, ((j + 1 : ℕ) : ℝ)) = q + (0, 1) + (0, (j : ℝ)) by ext <;> simp; ring,
+      iterate_succ_apply, iterate_succ, mfderiv_comp y hg hh]
+    exact (congrArg (mfderiv I I (⇑φ.symm)^[j] (φ.symm y)) (hA q y v)).trans (ih _ _ _)
+
+include ht
 
 /-- **The seam identity of the return map.** Let `K` be a vertical family satisfying the seam
 identity, let `x` be a periodic point of `φ` of period `d`, and let `P` be the differential of
@@ -396,7 +397,9 @@ theorem apply_apply_add_eq_apply_apply_of_hasMFDerivAt_iterate {d : ℕ} {x : M}
     have h := mfderiv_apply_mfderiv_of_eventuallyEq_comp
       (Filter.Eventually.of_forall (funext_iff.1 hl.comp_eq_id)) (hg _) hf w
     rwa [hx.eq, hP.mfderiv, mfderiv_id] at h
-  have h := mfderiv_iterate_symm_apply_eq_apply_mfderiv ht d s t x (P v)
+  have h := mfderiv_iterate_symm_apply_eq_apply_mfderiv (A := fun q y v ↦ K (q, y) v)
+    (fun q y ↦ ht (q, y)) d (s, t) x (P v)
+  rw [Prod.mk_add_mk, add_zero] at h
   rw [hQP, hxs] at h
   rw [← h]
   exact hPQ _

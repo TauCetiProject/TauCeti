@@ -115,19 +115,17 @@ theorem isIso_restrictScalarsExteriorPowerComparison_app_of_bijective
   -- Opposite coefficient changes make both composites linear over their source rings.
   let c : N.exteriorPower n →ₛₗ[e.toRingHom] M.exteriorPower n :=
     (ModuleCat.semilinearMapAddEquiv e.toRingHom _ _).symm
-      ((restrictScalarsExteriorPowerComparison e.toRingHom n).app M)
+      (restrictScalarsExteriorPowerApp e.toRingHom n M)
   let h : M.exteriorPower n →ₛₗ[e.symm.toRingHom] N.exteriorPower n :=
     (ModuleCat.semilinearMapAddEquiv e.symm.toRingHom _ _).symm
       (restrictScalarsExteriorPowerInvAux e n M)
-  -- Mathlib's evaluation lemma explicitly identifies the semilinear and restricted maps.
+  -- `(ModuleCat.semilinearMapAddEquiv _ _ _).symm g` evaluates as `g` by definition.
   have hc (m : Fin n → N) :
       c (ModuleCat.exteriorPower.mk m) = ModuleCat.exteriorPower.mk (M := M) m := by
-    exact (ModuleCat.semilinearMapAddEquiv_symm_apply_apply e.toRingHom _ _ _ _).trans
-      (restrictScalarsExteriorPowerApp_mk e.toRingHom n M m)
+    exact restrictScalarsExteriorPowerApp_mk e.toRingHom n M m
   have hh (m : Fin n → M) :
       h (ModuleCat.exteriorPower.mk m) = ModuleCat.exteriorPower.mk (M := N) m := by
-    exact (ModuleCat.semilinearMapAddEquiv_symm_apply_apply e.symm.toRingHom _ _ _ _).trans
-      (restrictScalarsExteriorPowerInvAux_mk e n M m)
+    exact restrictScalarsExteriorPowerInvAux_mk e n M m
   -- Both composites fix decomposable wedges, so they are the identity.
   let ce : N.exteriorPower n ≃ₛₗ[e.toRingHom] M.exteriorPower n :=
     .ofLinearMap c h

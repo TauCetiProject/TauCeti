@@ -133,7 +133,7 @@ private theorem splitInvariantsMap_single
   have h := (groupAlgebraInvariantsCharacterEquiv_apply_eq_iff tau
     (BialgHom.mapGroupLike (Bialgebra.TensorProduct.map (BialgHom.id L L) F)
       ((groupAlgebraInvariantsCharacterEquiv rho).symm m)) _).mp rfl
-  simpa only [splitInvariantsMap, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe,
+  simpa only [splitInvariantsMap, BialgHom.comp_apply,
     BialgEquiv.coe_toBialgHom, BialgHom.val_mapGroupLike,
     groupAlgebraInvariantsCharacterEquiv_symm_apply_val,
     groupAlgebraInvariantsCharacterMap_apply, ofAdd_toAdd] using h
@@ -143,7 +143,7 @@ private theorem splitInvariantsMap_apply_invariant
     (x : groupAlgebraInvariants rho) :
     splitInvariantsMap F (x : MonoidAlgebra L (Multiplicative M)) =
       (F x : MonoidAlgebra L (Multiplicative N)) := by
-  simp only [splitInvariantsMap, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe,
+  simp only [splitInvariantsMap, BialgHom.comp_apply,
     BialgEquiv.coe_toBialgHom,
     groupAlgebraInvariantsBaseChangeBialgEquiv_symm_apply, Bialgebra.TensorProduct.map_tmul,
     BialgHom.id_apply, groupAlgebraInvariantsBaseChangeBialgEquiv_tmul, one_smul]

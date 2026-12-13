@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Mollification
-public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # Local approximation of bounded Sobolev functions

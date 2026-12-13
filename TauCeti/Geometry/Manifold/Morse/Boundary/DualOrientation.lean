@@ -44,8 +44,9 @@ proof of Poincaré duality; its mod-two form is
 identities of boundary maps only. In particular the coefficients of `∂ ∘ ∂` for `-f` are those of
 `∂ ∘ ∂` for `f`, transposed and negated (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 `IsMorseSmale.signedMorseBoundary_dual_signedMorseBoundary_dual_single_apply`), so the relation
-`∂ ∘ ∂ = 0` holds for `-f` exactly when it holds for `f`; the integral relation `∂ ∘ ∂ = 0`
-itself, needed to speak of an integral Morse complex and its homology, is not proved here.
+`∂ ∘ ∂ = 0` holds for `-f` exactly when it holds for `f`. The integral relation `∂ ∘ ∂ = 0` itself
+is `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential`.
 
 ## Main definitions
 
@@ -203,11 +204,8 @@ theorem IsMorseSmale.signedMorseBoundaryCoeff_dual (hMS : hX.IsMorseSmale)
       ((𝔬.dual hX hf oM).orientation q)
       (reindex_unstableFrameOrientation_complementaryOrientation _ hf hp oM _)
       (reindex_unstableFrameOrientation_complementaryOrientation _ hf hq oM _) hMS hpq
-  · have hq' : manifoldMorseIndex 𝓘(ℝ, E) (-f) q ≠ manifoldMorseIndex 𝓘(ℝ, E) (-f) p + 1 := by
-      have := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-      have := hq.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-      omega
-    rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hq',
+  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
+      (hp.manifoldMorseIndex_neg_ne_add_one_of_ne_add_one hq hpq),
       signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq, mul_zero]
 
 section Ring
@@ -301,7 +299,7 @@ theorem IsMorseSmale.toDual_comp_signedMorseBoundary_dual {R : Type*} [CommRing 
       (Finsupp.basisSingleOne q) = Finsupp.basisSingleOne (Set.equivOfEq criticalPoints_neg q) := by
     simp only [Finsupp.coe_basisSingleOne, Finsupp.domLCongr_single]
   -- Both sides are `(-1) ^ ind_f p` times the coefficient of `q` in the boundary of `p` for `f`.
-  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe, hq,
+  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, hq,
     Module.Basis.toDual_apply_left, Module.Basis.toDual_apply_right,
     Finsupp.basisSingleOne_repr]
   simp only [LinearEquiv.refl_apply, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,

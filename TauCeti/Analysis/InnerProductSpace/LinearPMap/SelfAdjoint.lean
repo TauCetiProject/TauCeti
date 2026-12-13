@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.SmulSub
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.SmulSub
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
+import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -42,19 +43,33 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.add`: formal adjointness is preserved by sums; in particular a sum
   of symmetric partial linear maps is symmetric.
 * `IsSelfAdjoint.isFormalAdjoint`: a self-adjoint partial linear map is formally self-adjoint.
+* `LinearPMap.mem_graph_adjoint_iff`: for densely defined `A`, `(x, y)` lies on the graph of `A†`
+  exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`, and
+  `IsSelfAdjoint.mem_graph_iff_forall_inner_eq`: its self-adjoint case.
 * `LinearPMap.IsFormalAdjoint.im_inner_self_apply`: the quadratic form of a formally self-adjoint
   map is real.
+* `LinearPMap.IsFormalAdjoint.re_inner_apply_eq_zero_iff` and
+  `LinearPMap.IsFormalAdjoint.ker_eq_bot_of_mul_re_inner_le`: the quadratic form of a symmetric
+  operator with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0` is definite, so a form dominating
+  it has trivial kernel.
 * `LinearPMap.IsFormalAdjoint.norm_smul_sub_sq`: the square-sum identity for a shift, and the
   graph-norm lower bounds `abs_im_mul_norm_le_norm_smul_sub` (equivalently the resolvent bound
   `norm_le_inv_abs_im_mul_norm_smul_sub`) and `norm_apply_le_mul_norm_smul_sub`.
+* `LinearPMap.IsFormalAdjoint.norm_apply_sq_le`: the interpolation inequality
+  `‖A x‖ ^ 2 ≤ ‖x‖ ‖A (A x)‖` of a symmetric map.
 * `LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`: the variational inequality of a
   symmetric map bounded below by `t`, with the quadratic form of the real shift `A - t` computed
   by `LinearPMap.re_inner_apply_sub_smul_self`.
+* `LinearPMap.sub_mul_norm_le_norm_smul_sub` and `LinearPMap.norm_apply_le_max_mul_norm_smul_sub`:
+  for a map bounded below by `γ` and real `t`, the shift `t - A` dominates `(γ - t) ‖x‖`, and
+  for `t < γ` also `‖A x‖ / max 1 (|γ| / (γ - t))`.
 * `LinearPMap.IsFormalAdjoint.eq_zero_of_apply_eq_smul`: a formally self-adjoint map has no
   eigenvector for a nonreal eigenvalue,
   `LinearPMap.IsFormalAdjoint.inner_apply_eq_mul_inner`: pairing an eigenvector `v` for `c` with
-  `A x` gives `c * ⟪v, x⟫`, and `LinearPMap.IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul`: its
-  eigenvectors for distinct eigenvalues are orthogonal.
+  `A x` gives `c * ⟪v, x⟫`, `LinearPMap.IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul`: its
+  eigenvectors for distinct eigenvalues are orthogonal, and
+  `LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul`: an eigenvector of `A`
+  has zero commutator expectation with any `B : E →ₗ.[𝕜] E` on `D(AB) ∩ D(BA)`.
 * `LinearPMap.forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq`: a vector is orthogonal
   to the range of the shift `c • x - A x` exactly when it is an eigenvector of the adjoint `A†` for
   the eigenvalue `conj c`, and
@@ -70,6 +85,18 @@ linear maps used by the semigroup development.
   map is orthogonal to its kernel, and `range T† ≤ (ker T)ᗮ`), and for a self-adjoint map
   `(range A)ᗮ = ker A`; `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
   component of a vector of the domain without changing its image.
+* `LinearPMap.IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul`: an eigenvector of a
+  symmetric map for a nonzero eigenvalue is orthogonal to the kernel.
+* `IsSelfAdjoint.range_eq_orthogonal_ker`, `IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker`
+  and `IsSelfAdjoint.isCompl_ker_range`: for a self-adjoint operator with closed range on a
+  Hilbert space, the range is `(ker A)ᗮ` (the Fredholm alternative), `A u = f` is solvable exactly
+  when `f ⊥ ker A`, and `E = ker A ⊕ range A` is an orthogonal splitting.
+* `IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines` and
+  `IsSelfAdjoint.starProjection_ker_map_of_intertwines`: a continuous map `J`, possibly between
+  spaces over different fields, with `A (J v) = J (T v)` on the domain of a self-adjoint `T` and
+  `A` symmetric, sends `(ker T)ᗮ` into `(ker A)ᗮ`, and, if additive, carries the orthogonal
+  projection onto `ker T` to that onto `ker A`. The example is `1 ⊗ ·` from a real operator to a
+  complex one restricting to it.
 * `IsSelfAdjoint.denseRange_smul_sub_of_norm_le` and
   `IsSelfAdjoint.smul_sub_surjective_of_norm_le`: the range of a shift of a self-adjoint operator
   that is bounded below is dense, and is the whole space.
@@ -110,6 +137,8 @@ public section
 
 noncomputable section
 
+open scoped InnerProductSpace
+
 namespace LinearPMap
 
 /-- Formal adjointness is preserved by sums: if `S₁` and `S₂` are formal adjoints of `T₁` and
@@ -130,6 +159,27 @@ theorem _root_.IsSelfAdjoint.isFormalAdjoint [CompleteSpace E] {A : E →ₗ.[�
   have h := adjoint_isFormalAdjoint hA.dense_domain
   rwa [LinearPMap.isSelfAdjoint_def.mp hA] at h
 
+/-- **The graph of the adjoint by duality.** For a densely defined `A`, a pair `(x, y)` lies on
+the graph of the adjoint `A†` exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of
+`A`. -/
+theorem mem_graph_adjoint_iff {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    [CompleteSpace E] {A : E →ₗ.[𝕜] F} (hA : Dense (A.domain : Set E)) {x : F} {y : E} :
+    (x, y) ∈ A†.graph ↔ ∀ z : A.domain, inner 𝕜 y (z : E) = inner 𝕜 x (A z) := by
+  refine ⟨fun h z ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨x, rfl, rfl⟩ := (A†.mem_graph_iff (x := (x, y))).1 h
+    exact adjoint_isFormalAdjoint hA x z
+  have hmem : x ∈ A†.domain := mem_adjoint_domain_of_exists _ ⟨_, h⟩
+  exact (A†.mem_graph_iff (x := (x, y))).2 ⟨⟨x, hmem⟩, rfl, adjoint_apply_eq hA ⟨x, hmem⟩ h⟩
+
+/-- **The graph of a self-adjoint operator by duality.** A pair `(x, y)` lies on the graph of a
+self-adjoint `A` exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`: such an `x`
+lies in the domain of the adjoint `A† = A`, with value `y`. -/
+theorem _root_.IsSelfAdjoint.mem_graph_iff_forall_inner_eq [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) {x y : E} :
+    (x, y) ∈ A.graph ↔ ∀ z : A.domain, inner 𝕜 y (z : E) = inner 𝕜 x (A z) := by
+  conv_lhs => rw [← isSelfAdjoint_def.1 hA]
+  exact mem_graph_adjoint_iff hA.dense_domain
+
 /-- The quadratic form of a formally self-adjoint partial linear map is real. -/
 theorem IsFormalAdjoint.im_inner_self_apply {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
     (x : A.domain) : RCLike.im (inner 𝕜 (x : E) (A x)) = 0 := by
@@ -138,6 +188,47 @@ theorem IsFormalAdjoint.im_inner_self_apply {A : E →ₗ.[𝕜] E} (hA : A.IsFo
     (starRingEnd 𝕜) (inner 𝕜 (x : E) (A x)) = inner 𝕜 (A x) (x : E) :=
       inner_conj_symm (A x) (x : E)
     _ = inner 𝕜 (x : E) (A x) := hA x x
+
+/-- The quadratic form of a strictly positive symmetric operator is definite: if `A` is symmetric
+with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `re ⟪A u, u⟫ = 0` only for `u = 0`. By
+the kernel identity for the nonnegative Hermitian form `⟪A u, v⟫` on `D(A)`
+(`LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero`), `re ⟪A u, u⟫ = 0` makes `A u`
+orthogonal to the dense domain. -/
+theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    (hker : A.ker = ⊥) {u : A.domain} :
+    RCLike.re ⟪A u, (u : E)⟫_𝕜 = 0 ↔ u = 0 := by
+  refine ⟨fun hu ↦ ?_, by rintro rfl; simp⟩
+  -- The Hermitian form `a x y = ⟪A x, y⟫` on `D(A)`; by this definition, `hpos` and `hu` state
+  -- that `re (a v v) ≥ 0` for all `v` and `re (a u u) = 0`.
+  let a : A.domain →ₗ⋆[𝕜] A.domain →ₗ[𝕜] 𝕜 :=
+    ((innerₛₗ 𝕜).comp A.toFun).compl₂ A.domain.subtype
+  have ha (x y : A.domain) : a x y = star (a y x) := by
+    simp only [a, LinearMap.compl₂_apply, LinearMap.comp_apply, innerₛₗ_apply_apply,
+      Submodule.coe_subtype, RCLike.star_def, inner_conj_symm]
+    exact hA x y
+  have hAu : A u = 0 := hd.eq_zero_of_inner_left 𝕜 fun v hv ↦
+    (LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero ha hpos).2 hu ⟨v, hv⟩
+  have hmem : (u : E) ∈ A.ker := coe_mem_ker_iff.2 hAu
+  rw [hker, Submodule.mem_bot] at hmem
+  exact Subtype.ext hmem
+
+/-- A quadratic form that dominates that of a strictly positive symmetric operator has trivial
+kernel: if `D(B) ⊆ D(A)` and `c re ⟪A u, u⟫ ≤ re ⟪B u, u⟫` on `D(B)` for some `c > 0`, where `A`
+is symmetric with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `ker B = 0`. -/
+theorem IsFormalAdjoint.ker_eq_bot_of_mul_re_inner_le {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    (hker : A.ker = ⊥) {B : E →ₗ.[𝕜] E} (hdom : B.domain ≤ A.domain) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ u : B.domain, c * RCLike.re ⟪A (Submodule.inclusion hdom u), (u : E)⟫_𝕜 ≤
+      RCLike.re ⟪B u, (u : E)⟫_𝕜) :
+    B.ker = ⊥ := by
+  refine eq_bot_iff.2 fun f hf ↦ ?_
+  obtain ⟨u, rfl, hu⟩ := mem_ker_iff.1 hf
+  -- `c re ⟪A u, u⟫ ≤ re ⟪B u, u⟫ = 0` forces `u = 0`, since the form of `A` is definite.
+  have h0 := (hle u).trans_eq (by rw [hu, inner_zero_left, _root_.map_zero])
+  have hu0 := (hA.re_inner_apply_eq_zero_iff hd hpos hker).1
+    (le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (hpos _))
+  exact (Submodule.mem_bot 𝕜).2 (congrArg Subtype.val hu0)
 
 /-- **Deficiency vectors are adjoint eigenvectors.** For a densely defined partial linear map, a
 vector is orthogonal to the range of the shift `c • x - A x` exactly when it lies in the domain of
@@ -187,6 +278,14 @@ theorem IsFormalAdjoint.apply_mem_orthogonal_ker {F : Type*} [NormedAddCommGroup
   obtain ⟨z, rfl, hz⟩ := mem_ker_iff.1 hx
   rw [← h.symm z y, hz, inner_zero_left]
 
+/-- An eigenvector of a symmetric partial linear map for a nonzero eigenvalue lies in the range,
+so it is orthogonal to the kernel. -/
+theorem IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul {A : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) (x : A.domain) {μ : 𝕜} (hμ : μ ≠ 0) (hx : A x = μ • (x : E)) :
+    (x : E) ∈ A.kerᗮ := by
+  rw [← inv_smul_smul₀ hμ (x : E), ← hx]
+  exact Submodule.smul_mem _ _ (hA.apply_mem_orthogonal_ker x)
+
 /-- The range of a formal adjoint `S` of `T` is orthogonal to the kernel of `T`. In particular
 the range of a symmetric partial linear map is orthogonal to its kernel, and so is the range of
 the adjoint `T†` of a densely defined `T` (`adjoint_isFormalAdjoint`). -/
@@ -226,6 +325,93 @@ theorem _root_.IsSelfAdjoint.orthogonal_range_eq_ker [CompleteSpace E] {A : E �
     (hA : IsSelfAdjoint A) : (LinearMap.range A.toFun)ᗮ = A.ker := by
   conv_rhs => rw [← isSelfAdjoint_def.mp hA]
   exact orthogonal_range_eq_ker_adjoint hA.dense_domain
+
+/-- **Fredholm alternative.** The range of a self-adjoint operator with closed range, for instance
+one with compact resolvent (`LinearPMap.HasCompactResolvent.isClosed_range`), is the orthogonal
+complement of its kernel. -/
+theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) :
+    LinearMap.range A.toFun = A.kerᗮ := by
+  rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
+    hR.submodule_topologicalClosure_eq]
+
+/-- **Solvability.** For a self-adjoint operator with closed range, `A u = f` has a solution
+`u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
+theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker [CompleteSpace E]
+    {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A)
+    (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) {f : E} :
+    (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
+  rw [← hA.range_eq_orthogonal_ker hR, LinearMap.mem_range]
+  rfl
+
+/-- **Hodge splitting.** For a self-adjoint operator with closed range, `E` is the orthogonal
+direct sum of the kernel and the range. -/
+theorem _root_.IsSelfAdjoint.isCompl_ker_range [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) :
+    IsCompl A.ker (LinearMap.range A.toFun) := by
+  have : A.ker.HasOrthogonalProjection := by
+    rw [← hA.orthogonal_range_eq_ker]
+    infer_instance
+  rw [hA.range_eq_orthogonal_ker hR]
+  exact A.ker.isCompl_orthogonal
+
+section Intertwining
+
+/-! ### Maps intertwining two operators
+
+Let `J : E → K` be a map between inner product spaces, possibly over different fields, sending the
+domain of `T` into that of `A` with `A (J v) = J (T v)`. If `T` is self-adjoint, `A` is symmetric
+and `J` is continuous, it sends `(ker T)ᗮ` into `(ker A)ᗮ`; if `J` is moreover additive, it sends
+`ker T` into `ker A` (`LinearPMap.map_mem_ker_of_intertwines`) and so carries the orthogonal
+projection onto `ker T` to that onto `ker A`. The main example is `1 ⊗ · : E → ℂ ⊗ E` for a real
+self-adjoint operator `T` and a complex self-adjoint operator `A` restricting to it. -/
+
+variable {𝕜' K 𝓕 : Type*} [RCLike 𝕜'] [NormedAddCommGroup K] [InnerProductSpace 𝕜' K]
+  {T : E →ₗ.[𝕜] E} {A : K →ₗ.[𝕜'] K}
+
+/-- **Orthogonal complements of the kernels.** Let `T` be self-adjoint and `A` symmetric, and let
+`J` be a continuous map sending the domain of `T` into that of `A`, with `A (J v) = J (T v)`. Then
+`J` sends `(ker T)ᗮ` into `(ker A)ᗮ`: `(ker T)ᗮ` is the closure of the range of `T`, which `J` sends
+into the range of `A`, and `(ker A)ᗮ` is closed. -/
+theorem _root_.IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A) {J : E → K} (hJc : Continuous J)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {u : E}
+    (hu : u ∈ T.kerᗮ) : J u ∈ A.kerᗮ := by
+  rw [← hT.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure, ← SetLike.mem_coe,
+    Submodule.topologicalClosure_coe] at hu
+  refine closure_minimal (t := J ⁻¹' A.kerᗮ) ?_ ((Submodule.isClosed_orthogonal _).preimage hJc) hu
+  rintro _ ⟨v, rfl⟩
+  obtain ⟨h, hAv⟩ := hJ v
+  rw [Set.mem_preimage, toFun_eq_coe, ← hAv]
+  exact hA.apply_mem_orthogonal_ker _
+
+variable [FunLike 𝓕 E K] [AddMonoidHomClass 𝓕 E K] [ContinuousMapClass 𝓕 E K] {J : 𝓕}
+
+/-- **Kernel projections along an intertwining map.** Under the hypotheses of
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`, with `J` additive, if `u` splits as
+`u = v + (u - v)` with `v ∈ ker T` and `u - v ⊥ ker T`, then the orthogonal projection onto
+`ker A` sends `J u` to `J v`. -/
+theorem _root_.IsSelfAdjoint.starProjection_ker_map_eq_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v))
+    [A.ker.HasOrthogonalProjection] {u v : E} (hv : v ∈ T.ker) (huv : u - v ∈ T.kerᗮ) :
+    A.ker.starProjection (J u) = J v := by
+  refine Submodule.eq_starProjection_of_mem_orthogonal (map_mem_ker_of_intertwines hJ hv) ?_
+  rw [← _root_.map_sub]
+  exact hT.map_mem_orthogonal_ker_of_intertwines hA (map_continuous J) hJ huv
+
+/-- **An intertwining map commutes with the kernel projections.** Under the hypotheses of
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`, with `J` additive, `Π_A (J u) = J (Π_T u)`,
+where `Π_T` and `Π_A` are the orthogonal projections onto `ker T` and `ker A`. -/
+theorem _root_.IsSelfAdjoint.starProjection_ker_map_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v))
+    [T.ker.HasOrthogonalProjection] [A.ker.HasOrthogonalProjection] (u : E) :
+    A.ker.starProjection (J u) = J (T.ker.starProjection u) :=
+  hT.starProjection_ker_map_eq_of_intertwines hA hJ (T.ker.starProjection_apply_mem u)
+    (T.ker.sub_starProjection_mem_orthogonal u)
+
+end Intertwining
 
 section Range
 
@@ -276,6 +462,59 @@ theorem re_inner_apply_sub_smul_self (A : E →ₗ.[𝕜] E) (t : ℝ) (x : A.do
     RCLike.re (inner 𝕜 (A x - (t : 𝕜) • (x : E)) (x : E)) =
       RCLike.re (inner 𝕜 (A x) (x : E)) - t * ‖(x : E)‖ ^ 2 := by
   simp [inner_sub_left, inner_smul_left]
+
+/-- **A real shift of a semibounded map is bounded below.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on the
+domain of `A`, then `(γ - t) ‖x‖ ≤ ‖t • x - A x‖` for every real `t`. -/
+theorem sub_mul_norm_le_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ : ℝ}
+    (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (t : ℝ)
+    (x : A.domain) : (γ - t) * ‖(x : E)‖ ≤ ‖(t : 𝕜) • (x : E) - A x‖ := by
+  have hle := re_inner_le_norm (𝕜 := 𝕜) (A x - (t : 𝕜) • (x : E)) (x : E)
+  rw [re_inner_apply_sub_smul_self, norm_sub_rev] at hle
+  rcases (norm_nonneg (x : E)).eq_or_lt with h0 | hpos
+  · rw [← h0, mul_zero]
+    exact norm_nonneg _
+  · exact le_of_mul_le_mul_right (by nlinarith [hγ x]) hpos
+
+/-- **Graph-norm bound for a real shift of a semibounded map.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on
+the domain of `A` and `t < γ`, then `‖A x‖ ≤ max 1 (|γ| / (γ - t)) * ‖t • x - A x‖`. The constant
+is the supremum of `|s| / (s - t)` over `s ≥ γ`, which is attained by `A = γ` on a nonzero space
+when `|γ| ≥ γ - t`. -/
+theorem norm_apply_le_max_mul_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ t : ℝ}
+    (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (ht : t < γ)
+    (x : A.domain) :
+    ‖A x‖ ≤ max 1 (|γ| / (γ - t)) * ‖(t : 𝕜) • (x : E) - A x‖ := by
+  set M := max 1 (|γ| / (γ - t))
+  set p := RCLike.re (inner 𝕜 (A x) (x : E))
+  set n := ‖(x : E)‖
+  have hd : 0 < γ - t := sub_pos.2 ht
+  have hM1 : 1 ≤ M := le_max_left _ _
+  have hMγ : |γ| ≤ M * (γ - t) := (div_le_iff₀ hd).1 (le_max_right _ _)
+  have hp : γ * n ^ 2 ≤ p := hγ x
+  have hpq : |p| ≤ ‖A x‖ * n := (RCLike.abs_re_le_norm _).trans (norm_inner_le_norm _ _)
+  have hsq : ‖(t : 𝕜) • (x : E) - A x‖ ^ 2 = ‖A x‖ ^ 2 - 2 * t * p + t ^ 2 * n ^ 2 := by
+    rw [norm_sub_rev, @norm_sub_sq 𝕜]
+    simp [inner_smul_right, norm_smul, mul_pow]
+    ring
+  -- The scalar inequality `|s| ≤ M (s - t)` for `s ≥ γ`, at the Rayleigh quotient `s = p / n²`.
+  have key : |p| ≤ M * (p - t * n ^ 2) := by
+    have h1 : p - γ * n ^ 2 ≤ M * (p - γ * n ^ 2) := le_mul_of_one_le_left (by linarith) hM1
+    have h2 : |γ| * n ^ 2 ≤ M * (γ - t) * n ^ 2 := mul_le_mul_of_nonneg_right hMγ (sq_nonneg _)
+    rw [abs_le]
+    constructor <;> nlinarith [neg_abs_le γ, le_abs_self γ, sq_nonneg n]
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [mul_pow, hsq]
+  rcases (show 0 ≤ n from norm_nonneg _).eq_or_lt with h0 | hn
+  · have hp0 : p = 0 := abs_nonpos_iff.1 (by simpa [← h0] using hpq)
+    rw [← h0, hp0]
+    simpa using mul_le_mul_of_nonneg_right (one_le_pow₀ hM1 (n := 2)) (sq_nonneg ‖A x‖)
+  · -- Multiply by `n²`: Cauchy–Schwarz `p² ≤ (‖A x‖ n)²` and `key` give the bound.
+    have ha : (M ^ 2 - 1) * p ^ 2 ≤ (M ^ 2 - 1) * (‖A x‖ * n) ^ 2 :=
+      mul_le_mul_of_nonneg_left (sq_le_sq' (abs_le.1 hpq).1 (abs_le.1 hpq).2)
+        (by nlinarith)
+    have hb : p ^ 2 ≤ (M * (p - t * n ^ 2)) ^ 2 :=
+      sq_le_sq' (by linarith [neg_abs_le p, le_abs_self p]) (le_trans (le_abs_self p) key)
+    refine le_of_mul_le_mul_left ?_ (pow_pos hn 2)
+    nlinarith [ha, hb]
 
 /-- **The variational inequality of a semibounded symmetric operator.** If `A` is symmetric with
 `t ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on its domain, then for `y, u` in the domain,
@@ -358,6 +597,13 @@ theorem IsFormalAdjoint.norm_apply_le_mul_norm_smul_sub {A : E →ₗ.[𝕜] E}
         exact mul_le_mul_of_nonneg_left hxN (abs_nonneg _)
       · exact hA.norm_re_smul_sub_le_norm_smul_sub c x
     _ = (1 + |RCLike.re c| * |RCLike.im c|⁻¹) * ‖c • (x : E) - A x‖ := by ring
+
+/-- **The interpolation inequality for a symmetric operator.** If `A` is symmetric and both `x`
+and `A x` lie in the domain of `A`, then `‖A x‖ ^ 2 = re ⟪x, A (A x)⟫ ≤ ‖x‖ ‖A (A x)‖`. -/
+theorem IsFormalAdjoint.norm_apply_sq_le {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (x : A.domain) (hx : A x ∈ A.domain) : ‖A x‖ ^ 2 ≤ ‖(x : E)‖ * ‖A ⟨A x, hx⟩‖ := by
+  rw [@norm_sq_eq_re_inner 𝕜, hA x ⟨A x, hx⟩]
+  exact re_inner_le_norm _ _
 
 /-- The range of a nonreal shift of a closed, formally self-adjoint partial linear map is closed:
 the shift is bounded below by `|im c|` (`LinearPMap.isClosed_range_smul_sub_of_norm_le`). -/
@@ -461,6 +707,21 @@ theorem IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul {A : E →ₗ.[𝕜] E}
   have h := hA.inner_apply_eq_mul_inner hx y
   rw [hy, inner_smul_right, ← sub_eq_zero, ← sub_mul] at h
   exact (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hcd.symm)
+
+/-- **Zero commutator expectation at an eigenvector of a symmetric operator.** If `A` is formally
+self-adjoint and `ψ` is an eigenvector of `A` in `D(AB) ∩ D(BA)` for any `B : E →ₗ.[𝕜] E`, then
+`⟪ψ, A (B ψ) - B (A ψ)⟫ = 0`. -/
+theorem IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul {A B : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) {ψ : E} (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
+    (hAB : B ⟨ψ, hψB⟩ ∈ A.domain) (hBA : A ⟨ψ, hψA⟩ ∈ B.domain)
+    {lam : 𝕜} (hlam : A ⟨ψ, hψA⟩ = lam • ψ) :
+    inner 𝕜 ψ (A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩) = 0 := by
+  have hB_smul : B ⟨A ⟨ψ, hψA⟩, hBA⟩ = lam • B ⟨ψ, hψB⟩ := by
+    have hdom : (⟨A ⟨ψ, hψA⟩, hBA⟩ : B.domain) = lam • ⟨ψ, hψB⟩ :=
+      Subtype.ext (by simpa using hlam)
+    rw [hdom, map_smul]
+  rw [inner_sub_right, hA.inner_apply_eq_mul_inner (v := ⟨ψ, hψA⟩) hlam ⟨B ⟨ψ, hψB⟩, hAB⟩,
+    hB_smul, inner_smul_right, sub_self]
 
 /-- **The range of a shift bounded below is dense.** If a shift `x ↦ c • x - A x` of a
 self-adjoint partial linear map dominates `K * ‖x‖` for some `K > 0`, its range is dense: a vector

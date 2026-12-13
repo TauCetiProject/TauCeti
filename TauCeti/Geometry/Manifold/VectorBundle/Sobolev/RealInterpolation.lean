@@ -106,20 +106,17 @@ variable (s₀ s₁ : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
 distributions on the model space, by the localizations of the represented functional. -/
 private def besselPotentialEmbed (s : ℝ) :
     A.besselPotentialSpace s p →L[ℝ] (ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ)) :=
-  (ContinuousLinearMap.pi fun k : ι × Fin (Module.finrank ℝ F) ↦
-      BesselPotentialSpace.toDistrCLM E ℂ s p ∘L
-        ContinuousLinearMap.proj (R := ℂ) (φ := fun _ ↦ H^{s, p}(E, ℂ)) k).restrictScalars ℝ ∘L
+  (BesselPotentialSpace.toDistrPiCLM E ℂ s p).restrictScalars ℝ ∘L
     (A.besselPotentialSpace s p).subtypeL
 
 private theorem besselPotentialEmbed_apply (s : ℝ) (u : A.besselPotentialSpace s p)
     (k : ι × Fin (Module.finrank ℝ F)) :
     A.besselPotentialEmbed p s u k = (u.val k).toDistr :=
-  BesselPotentialSpace.toDistrCLM_apply _
+  congrFun (BesselPotentialSpace.toDistrPiCLM_apply u.val) k
 
 private theorem besselPotentialEmbed_injective (s : ℝ) :
-    Function.Injective (A.besselPotentialEmbed p s) := fun u u' h ↦
-  Subtype.ext <| funext fun k ↦ BesselPotentialSpace.ext <| by
-    simpa [besselPotentialEmbed_apply] using congrFun h k
+    Function.Injective (A.besselPotentialEmbed p s) := fun _ _ h ↦
+  Subtype.ext <| BesselPotentialSpace.toDistrPiCLM_injective h
 
 /-- The **compatible couple `(H^{s₀,p}, H^{s₁,p})`** of the Bessel-potential spaces of the square
 chart partition `A`, as real Banach spaces, both embedded in the tuples of tempered distributions

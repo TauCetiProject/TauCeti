@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-public import TauCeti.Geometry.Symplectic.Liouville.Collar
+public import TauCeti.Geometry.Manifold.VectorField.Constant
+public import TauCeti.Geometry.Symplectic.Liouville.Collar.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Completion
 public import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
@@ -291,7 +292,7 @@ private theorem contMDiffAt_extend_glueInr_and_mvfderiv
   refine ⟨hf, ?_⟩
   rw [← mfderiv_glueInr_apply_prodVectorField hω hZ y, ← mvfderiv_comp_apply y
     (hf.mdifferentiableAt (by simp)) ((hr y).mdifferentiableAt (by simp)), heq.mvfderiv_eq,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   have h₁ := congrArg (fun L ↦ L
       (prodVectorField (constVectorField (1 : ℝ)) (0 : (s : S) → TangentSpace J s) y))
     (mfderiv_fst (x := y) : mfderiv (𝓘(ℝ).prod J) 𝓘(ℝ) Prod.fst y = _)

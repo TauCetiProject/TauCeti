@@ -101,7 +101,7 @@ theorem exists_indecomposable_iso_biproduct (M : QuiverRep.{u, v, w, t} k Q)
   exact Functor.indecomposable_obj_of_map_bijective E.inverse (hP i)
     ⟨Functor.map_injective _, Functor.map_surjective _⟩
 
-variable {ι κ : Type} [Finite ι] [Finite κ]
+variable {ι κ : Type*} [Finite ι] [Finite κ]
   {P : ι → QuiverRep.{u, v, w, t} k Q} {R : κ → QuiverRep.{u, v, w, t} k Q}
 
 /-- **The Krull-Schmidt theorem for quiver representations.** If a pointwise finite-dimensional

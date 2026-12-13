@@ -17,11 +17,15 @@ of the composition-product `κ ⊗ₖ η` is the composition of `η` with `Kerne
 `(Kernel.id ×ₖ κ) a` on pairs `(a, b)`. When `κ` is not s-finite both sides are `0`. For probability
 kernels: drawing `b` from `κ a`, then `c` from `η (a, b)`, and keeping `c`. Mathlib's
 `ProbabilityTheory.Kernel.snd_compProd_prodMkLeft` is the special case where `η` ignores `a`.
+When `η` ignores `b` instead and `κ` is a Markov kernel, the second marginal is `η` itself: the
+draw from `κ` is integrated out.
 
 ## Main statements
 
 * `ProbabilityTheory.Kernel.snd_compProd_eq_comp_id_prod` —
   `(κ ⊗ₖ η).snd = η ∘ₖ (Kernel.id ×ₖ κ)`.
+* `ProbabilityTheory.Kernel.snd_compProd_prodMkRight` — `(κ ⊗ₖ prodMkRight β η).snd = η` for a
+  Markov kernel `κ`.
 -/
 
 public section
@@ -45,5 +49,14 @@ theorem snd_compProd_eq_comp_id_prod (κ : Kernel α β) (η : Kernel (α × β)
   rw [Measure.compProd_eq_comp_prod, Measure.comp_assoc] at h
   simp only [Measure.dirac_bind (Kernel.measurable _)] at h
   rw [h, snd_apply, Measure.snd]
+
+/-- If `η` does not depend on the output of the Markov kernel `κ`, then the second marginal of
+`κ ⊗ₖ prodMkRight β η` is `η`. -/
+@[simp]
+theorem snd_compProd_prodMkRight (κ : Kernel α β) [IsMarkovKernel κ] (η : Kernel α γ)
+    [IsSFiniteKernel η] : (κ ⊗ₖ prodMkRight β η).snd = η := by
+  ext a s hs
+  rw [snd_apply' _ _ hs, compProd_apply (measurable_snd hs)]
+  simp [← Set.preimage_comp]
 
 end ProbabilityTheory.Kernel

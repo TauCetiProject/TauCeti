@@ -96,8 +96,7 @@ theorem modEq_iff_inv_mul_mem {N : R} (hN : N ≠ 0) {x y : FiniteAdeleRing R K}
 `NÔ` of the ideal `(N)`. -/
 theorem modEq_iff_sub_mem_completedIdeal {N : R} (x y : integralAdeles R K) :
     ModEq N (x : FiniteAdeleRing R K) y ↔ x - y ∈ completedIdeal K (Ideal.span {N}) := by
-  rw [modEq_iff, completedIdeal_def, Ideal.map_span, Set.image_singleton,
-    Ideal.mem_span_singleton']
+  rw [modEq_iff, completedIdeal_span_singleton, Ideal.mem_span_singleton']
   constructor
   · rintro ⟨z, hz, h⟩
     refine ⟨⟨z, hz⟩, Subtype.ext ?_⟩

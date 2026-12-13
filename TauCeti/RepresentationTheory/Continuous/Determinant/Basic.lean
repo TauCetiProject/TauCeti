@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
+public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.Topology.Algebra.Group.Units
 
@@ -38,6 +39,8 @@ commutes with extension of scalars (`ContinuousRep.coe_det_baseChange_apply`).
 * `TauCeti.ContinuousRep.continuous_det`: the determinant character is continuous.
 * `TauCeti.ContinuousRep.coe_det_apply_eq_linearMap_det`: on a free carrier it is
   `LinearMap.det (ρ g)`.
+* `TauCeti.ContinuousRep.det_eq_detChar`: on a free carrier it is the determinant character
+  `Representation.detChar` of the underlying representation.
 * `TauCeti.ContinuousRep.Iso.det_eq`: isomorphic representations have the same determinant
   character.
 * `TauCeti.ContinuousRep.det_of_subsingleton`: on the zero module it is trivial.
@@ -72,6 +75,13 @@ theorem coe_det_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem coe_det_apply_eq_linearMap_det [Module.Free A M] (ρ : ContinuousRep Γ A M) (g : Γ) :
     (ρ.det g : A) = LinearMap.det (ρ g) := by
   rw [coe_det_apply, LinearMap.projectiveDet_eq_det]
+
+/-- On a finite free module, the determinant character `TauCeti.ContinuousRep.det` is the
+determinant character `Representation.detChar` of the underlying representation. -/
+theorem det_eq_detChar [Module.Free A M] (ρ : ContinuousRep Γ A M) :
+    ρ.det = ρ.toRepresentation.detChar := by
+  ext g
+  rw [coe_det_apply_eq_linearMap_det, Representation.coe_detChar_apply, coe_toRepresentation]
 
 /-- On the zero module the determinant character is trivial. -/
 theorem det_of_subsingleton [Subsingleton M] (ρ : ContinuousRep Γ A M) : ρ.det = 1 := by

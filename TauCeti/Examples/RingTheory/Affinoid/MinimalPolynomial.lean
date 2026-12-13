@@ -28,12 +28,12 @@ open Polynomial
 section Product
 
 -- A product with two components, over a base which is not a field.
-example {p : ℤ[X]} (hp : aeval ((0, 1) : ℤ × ℤ) p = 0) :
-    minpoly ℤ ((0, 1) : ℤ × ℤ) ∣ p := by
+example (p : ℤ[X]) :
+    minpoly ℤ ((0, 1) : ℤ × ℤ) ∣ p ↔ aeval ((0, 1) : ℤ × ℤ) p = 0 := by
   have hs : IsIntegral ℤ ((0, 1) : ℤ × ℤ) :=
     ⟨X * (X - 1), monic_X.mul (monic_X_sub_C 1), by
       ext <;> simp⟩
-  exact TauCeti.minpoly.isIntegrallyClosed_dvd_of_isTorsionFree hs hp
+  exact TauCeti.minpoly.isIntegrallyClosed_dvd_iff_of_isTorsionFree hs
 
 end Product
 
@@ -66,7 +66,8 @@ theorem tateDualNumbers_minpoly_and_supSeminorm :
     (AdjoinRoot.root ((X : T[X]) ^ 2))
   have hs := AdjoinRoot.isIntegral_root' (monic_X_pow (R := T) 2)
   have hmin : minpoly T (AdjoinRoot.root ((X : T[X]) ^ 2)) = X ^ 2 := by
-    have hdiv := TauCeti.minpoly.isIntegrallyClosed_dvd_of_isTorsionFree (p := X ^ 2) hs (by simp)
+    have hdiv :=
+      (TauCeti.minpoly.isIntegrallyClosed_dvd_iff_of_isTorsionFree (p := X ^ 2) hs).mpr (by simp)
     have hrev : X ^ 2 ∣ minpoly T (AdjoinRoot.root ((X : T[X]) ^ 2)) := by
       rw [← AdjoinRoot.mk_eq_zero, ← AdjoinRoot.aeval_eq]
       exact minpoly.aeval _ _

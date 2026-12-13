@@ -52,9 +52,10 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 compatible pair `(e, 𝟙)` induces `Hⁿ(G, X) ≅ Hⁿ(H, Res_e X)`, with inverse the compatible pair of
 `e⁻¹` and the identity of `X`. -/
 noncomputable def continuousCohomologyIso (e : H ≃ₜ* G) (X : TopRep R G) (n : ℕ) :
-    continuousCohomology n X ≅ continuousCohomology n (TopRep.res ((e : H →ₜ* G) : H →* G) X) where
-  hom := ContinuousCohomology.map (e : H →ₜ* G) (𝟙 _) n
-  inv := ContinuousCohomology.map (e.symm : G →ₜ* H)
+    continuousCohomology n X ≅
+      continuousCohomology n (TopRep.res (e.toContinuousMonoidHom : H →* G) X) where
+  hom := ContinuousCohomology.map e.toContinuousMonoidHom (𝟙 _) n
+  inv := ContinuousCohomology.map e.symm.toContinuousMonoidHom
     (eqToHom (TopRep.res_symm_res e.toMulEquiv X)) n
   hom_inv_id := by
     refine (ContinuousCohomology.map_comp _ _ _ _ n).symm.trans
@@ -72,7 +73,8 @@ noncomputable def continuousCohomologyIso (e : H ≃ₜ* G) (X : TopRep R G) (n 
 /-- `continuousCohomologyIso` is the map of the compatible pair `(e, 𝟙)`. -/
 @[simp]
 theorem continuousCohomologyIso_hom (e : H ≃ₜ* G) (X : TopRep R G) (n : ℕ) :
-    (e.continuousCohomologyIso X n).hom = ContinuousCohomology.map (e : H →ₜ* G) (𝟙 _) n :=
+    (e.continuousCohomologyIso X n).hom =
+      ContinuousCohomology.map e.toContinuousMonoidHom (𝟙 _) n :=
   (rfl)
 
 /-- The inverse of `continuousCohomologyIso` is the map of the compatible pair `(e⁻¹, 𝟙)`, the
@@ -80,14 +82,14 @@ identity being transported along `TopRep.res_symm_res`. -/
 @[simp]
 theorem continuousCohomologyIso_inv (e : H ≃ₜ* G) (X : TopRep R G) (n : ℕ) :
     (e.continuousCohomologyIso X n).inv =
-      ContinuousCohomology.map (e.symm : G →ₜ* H)
+      ContinuousCohomology.map e.symm.toContinuousMonoidHom
         (eqToHom (TopRep.res_symm_res e.toMulEquiv X)) n :=
   (rfl)
 
 /-- Restriction along an isomorphism of topological groups does not change the cardinality of
 continuous cohomology. -/
 theorem natCard_continuousCohomology_res (e : H ≃ₜ* G) (X : TopRep R G) (n : ℕ) :
-    Nat.card (continuousCohomology n (TopRep.res ((e : H →ₜ* G) : H →* G) X)) =
+    Nat.card (continuousCohomology n (TopRep.res (e.toContinuousMonoidHom : H →* G) X)) =
       Nat.card (continuousCohomology n X) :=
   (Nat.card_congr (e.continuousCohomologyIso X n).toContinuousLinearEquiv.toEquiv).symm
 

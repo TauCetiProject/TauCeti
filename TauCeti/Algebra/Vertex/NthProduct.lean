@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Fedor K. Popov, jcguu95
 -/
 module
 
@@ -9,9 +9,11 @@ public import TauCeti.Algebra.Vertex.HasseDeriv
 public import TauCeti.Algebra.Vertex.ResidueProduct
 public import TauCeti.Algebra.Vertex.NormalOrder
 public import Mathlib.Algebra.Lie.OfAssociative
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Binomial
 import Mathlib.Tactic.Module
+import Mathlib.Tactic.NormNum
 
 /-!
 # Integer residue products of vertex operators
@@ -43,7 +45,9 @@ products (`lie_ncoeff_nthProduct`).
 
 ## Main results
 
-* `VertexOperator.ncoeff_nthProduct_apply_eq_sum`: unified mode formula for all `n, m : ℤ`.
+* `VertexOperator.ncoeff_nthProduct_apply_eq_sum` and
+  `VertexOperator.ncoeff_nthProduct_apply_eq_finsum`: unified mode formula for all `n, m : ℤ` in
+  finite-sum and `finsum` forms.
 * `VertexOperator.comp_ncoeff_nthProduct`: `n`-th products are natural for linear maps
   intertwining the modes of their factors.
 * `VertexOperator.nthProduct_derivative_left`: `(∂A)₍ₙ₎ B = -n • A₍ₙ₋₁₎ B`.
@@ -62,6 +66,9 @@ products (`lie_ncoeff_nthProduct`).
 * E. Frenkel, D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed., §2.3–§2.4 and §3.1.
 * H. Li, *Local systems of vertex operators, vertex superalgebras and modules*, J. Pure Appl.
   Algebra 109 (1996), §2.
+* Identity-field products use the vacuum-collapse law adapted from Popov and Rastelli's
+  Lean_VOA `VOA/Modules/Translation.lean`, revision
+  faedf8eb9e3fe275d3ac09e645aac694e496e965.
 -/
 
 public section
@@ -128,6 +135,19 @@ theorem nthProduct_neg_natCast_sub_one (k : ℕ) (A B : VertexOperator R V) :
   rw [nthProduct_of_neg (by omega)]
   have hk : (-(-(k : ℤ) - 1) - 1).toNat = k := by omega
   rw [hk]
+
+/-- Products of negative index with the identity field are Hasse derivatives. -/
+@[simp]
+theorem nthProduct_neg_natCast_sub_one_idField (F : VertexOperator R V) (k : ℕ) :
+    nthProduct (-(k : ℤ) - 1) F idField = hasseDeriv k F := by
+  rw [nthProduct_neg_natCast_sub_one, normalOrder_idField]
+
+/-- The product of index `-2` with the identity field is the formal derivative. -/
+@[simp]
+theorem nthProduct_neg_two_idField (F : VertexOperator R V) :
+    nthProduct (-2) F idField = derivative F := by
+  have hidx : -((1 : ℕ) : ℤ) - 1 = -2 := by norm_num
+  simpa only [hidx, hasseDeriv_one] using nthProduct_neg_natCast_sub_one_idField F 1
 
 namespace IsLocalOfOrder
 
@@ -438,5 +458,24 @@ theorem ncoeff_neg_one_nthProduct_apply {A B : VertexOperator R V} {vac : V}
   rw [ncoeff_nthProduct_apply_eq_sum n A B (-1) vac (K := 1)
     (fun i _ ↦ hA i (Nat.cast_nonneg i)) (fun i hi ↦ hB (-1 + i) (by omega))]
   simp [hA 0 le_rfl]
+
+/-- **Mode iterate formula** (`m = 0` case of the Borcherds identity) for any two vertex operators
+over a commutative ring, in `finsum` form:
+`((A_{(n)} B)_{(r)}) v = ∑ᶠ i : ℕ, (-1)ⁱ (n choose i) (A₍ₙ₋ᵢ₎ (B₍ᵣ₊ᵢ₎ v) - (-1)ⁿ B₍ₙ₊ᵣ₋ᵢ₎ (A₍ᵢ₎ v))`
+for all `A, B : VertexOperator R V`, `n, r : ℤ`, and `v : V`. -/
+theorem ncoeff_nthProduct_apply_eq_finsum (A B : VertexOperator R V) (n r : ℤ) (v : V) :
+    ((nthProduct n A B)[[r]]) v =
+      ∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
+        ((A[[n - i]]) ((B[[r + i]]) v) -
+          (n.negOnePow : ℤ) • (B[[n + r - i]]) ((A[[(i : ℤ)]]) v)) := by
+  obtain ⟨P, hP⟩ := B.exists_forall_ncoeff_add_apply_eq_zero v r
+  obtain ⟨Q, hQ⟩ := A.exists_forall_ncoeff_apply_eq_zero v
+  let K := max P Q
+  rw [TauCeti.finsum_eq_sum_range_of_forall_eq_zero (K := K) fun i hi ↦ by
+      simp [hP i (le_trans (le_max_left _ _) hi), hQ i (by omega)],
+    ncoeff_nthProduct_apply_eq_sum n A B r v (K := K) (fun i hi ↦ hQ i (by omega))
+      (fun i hi ↦ hP i (le_trans (le_max_left _ _) hi))]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [mul_smul, Units.smul_def]
 
 end VertexOperator

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import Mathlib.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
 # Tangent spaces of the dynamic Levi decomposition
@@ -151,15 +152,8 @@ noncomputable def leviDecompositionTangentEquiv (l : H →ₐc[R] LaurentPolynom
       (parabolicDefiningHopfIdeal l).lieSubalgebra (B := B) := by
   let U := (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B)).toSubmodule
   let Z := ((leviDefiningHopfIdeal l).lieSubalgebra (B := B)).toSubmodule
-  let s := U.subtype.coprod Z.subtype
-  have hinj : Function.Injective s := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range,
-      Submodule.ker_subtype, Submodule.ker_subtype, Submodule.prod_bot]
-    simpa only [Submodule.range_subtype] using disjoint_lieSubalgebra_unipotent_levi
-      (B := B) l
-  exact (LinearEquiv.ofInjective s hinj).trans
-    (LinearEquiv.ofEq _ _ ((Submodule.sup_eq_range U Z).symm.trans
-      (sup_lieSubalgebra_unipotent_levi l)))
+  exact (U.prodEquivSupOfDisjoint Z (disjoint_lieSubalgebra_unipotent_levi (B := B) l)).trans
+    (LinearEquiv.ofEq _ _ (sup_lieSubalgebra_unipotent_levi l))
 
 /-- The tangent Levi decomposition sends a pair to the sum of its ambient derivations. -/
 @[simp]
@@ -167,6 +161,8 @@ theorem coe_leviDecompositionTangentEquiv_apply (l : H →ₐc[R] LaurentPolynom
     (x : (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B)) ×
       ((leviDefiningHopfIdeal l).lieSubalgebra (B := B))) :
     (leviDecompositionTangentEquiv l x : Derivation R H (Bialgebra.CounitAlgebra R H B)) =
-      x.1.val + x.2.val := (rfl)
+      x.1.val + x.2.val := by
+  rw [leviDecompositionTangentEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_prodEquivSupOfDisjoint_apply]
 
 end BialgHom

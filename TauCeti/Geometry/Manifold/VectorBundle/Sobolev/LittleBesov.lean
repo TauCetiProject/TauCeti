@@ -185,6 +185,16 @@ theorem isLocallyMemLittleBesovAt_zero [I.Boundaryless] (x : M) :
     IsLocallyMemLittleBesovAt φ s p (0 : BundleTest I F V →L_c[ℝ] ℝ) x :=
   isLocallyAt_zero _ (Distribution.isLocalRegularity_isLocallyMemLittleBesovAt φ p s) x
 
+/-- **Smooth functionals are little Besov of every order.** On a manifold without boundary, a real
+functional on bundle tests that is smooth near `x`, that is `x` lies outside its singular support,
+is `b^s_{p,∞}` near `x` for every real `s` and `1 ≤ p ≤ ∞`. -/
+theorem isLocallyMemLittleBesovAt_of_notMem_singularSupport [I.Boundaryless]
+    (hx : x ∉ singularSupport I T) : IsLocallyMemLittleBesovAt φ s p T x := by
+  obtain ⟨c, hc, hcs, hct, hxc⟩ := exists_chart_source_subset_baseSet F I V (n := ∞) x
+  exact (isLocallyMemLittleBesovAt_iff T hc hcs hct hxc).2 fun v ↦
+    Distribution.isLocallyMemLittleBesovAt_of_notMem_singularSupport (c.map_source hxc)
+      ((notMem_singularSupport_iff T hc hcs hct hxc).1 hx v)
+
 end TauCeti.BundleTest
 
 namespace TauCeti
@@ -480,6 +490,15 @@ theorem memLittleBesov_iff_forall_isLocallyMemLittleBesovAt {T : BundleTest I F 
     fun _ _ _ ↦
       Distribution.memLittleBesov_cutoffTempered_of_forall_isLocallyMemLittleBesovAt).trans <|
     forall_congr' fun _ ↦ BundleTest.isLocallyMemLittleBesovAt_def.symm
+
+/-- **Smooth functionals are little Besov of every order.** On a manifold without boundary, a real
+functional on bundle tests with empty singular support is `b^s_{p,∞}` with respect to `A` for
+every real `s` and every `1 ≤ p ≤ ∞`. -/
+theorem memLittleBesov_of_singularSupport_eq_empty [I.Boundaryless]
+    {T : BundleTest I F V →L_c[ℝ] ℝ} (hT : BundleTest.singularSupport I T = ∅) :
+    A.MemLittleBesov φ s p T :=
+  (A.memLittleBesov_iff_forall_isLocallyMemLittleBesovAt φ).2 fun _ ↦
+    BundleTest.isLocallyMemLittleBesovAt_of_notMem_singularSupport <| by simp [hT]
 
 /-- **Independence of the partition.** A real functional on bundle tests is `b^s_{p,∞}` with
 respect to one square chart partition of `V` exactly when it is `b^s_{p,∞}` with respect to any

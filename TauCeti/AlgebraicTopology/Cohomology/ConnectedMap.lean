@@ -129,8 +129,8 @@ private theorem singularCohomologyMap_eq (m : ℕ) :
       TopCat.singularCohomologyMap (TopCat.ofHom (MappingCylinder.proj f)) m ≫
         TopCat.singularCohomologyMap
           (TopCat.ofHom (ContinuousMap.subtypeVal (Set.range (MappingCylinder.incl f)))) m ≫
-        TopCat.singularCohomologyMap (TopCat.ofHom (MappingCylinder.inclHomeomorph f :
-          C(X, Set.range (MappingCylinder.incl f)))) m := by
+        TopCat.singularCohomologyMap
+          (TopCat.ofHom (MappingCylinder.inclHomeomorph f).toContinuousMap) m := by
   rw [← TopCat.singularCohomologyMap_comp, ← TopCat.singularCohomologyMap_comp]
   congr 2
   ext x
@@ -143,8 +143,7 @@ private theorem isIso_singularCohomologyMap_proj_inclHomeomorph (m : ℕ) :
     IsIso (TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
         (TopCat.ofHom (MappingCylinder.proj f)) m) ∧
       IsIso (TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-        (TopCat.ofHom (MappingCylinder.inclHomeomorph f :
-          C(X, Set.range (MappingCylinder.incl f)))) m) :=
+        (TopCat.ofHom (MappingCylinder.inclHomeomorph f).toContinuousMap) m) :=
   ⟨MappingCylinder.homotopyEquiv_toFun (f := f) ▸
       (MappingCylinder.homotopyEquiv f).isIso_singularCohomologyMap _ k M m,
     (MappingCylinder.inclHomeomorph f).toHomotopyEquiv.isIso_singularCohomologyMap _ k M m⟩
@@ -293,7 +292,7 @@ private theorem twistedCohomologyMap_mem (P : MorphismProperty (ModuleCat.{v} k)
     P (twistedCohomologyMap k M (TopCat.ofHom f) L m) := by
   let A : Set (TopCat.of (MappingCylinder f)) := Set.range (MappingCylinder.incl f)
   let ψ : TopCat.of X ⟶ TopCat.of A :=
-    TopCat.ofHom (MappingCylinder.inclHomeomorph f : C(X, A))
+    TopCat.ofHom (MappingCylinder.inclHomeomorph f).toContinuousMap
   let i : TopCat.of A ⟶ TopCat.of (MappingCylinder f) := TopCat.ofHom (ContinuousMap.subtypeVal A)
   let p : TopCat.of (MappingCylinder f) ⟶ TopCat.of Y := TopCat.ofHom (MappingCylinder.proj f)
   have hf' : TopCat.ofHom f = ψ ≫ i ≫ p := by

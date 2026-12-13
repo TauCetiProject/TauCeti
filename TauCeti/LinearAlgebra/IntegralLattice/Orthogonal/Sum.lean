@@ -16,13 +16,14 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 The orthogonal sum has product carrier and block-diagonal form, the product
 `LinearMap.BilinForm.prod` of the two ambient forms. This file constructs the lattice,
 its canonical carrier maps and product bases, and proves several invariant laws: rank is additive,
-Gram matrices are block diagonal, determinant and discriminant are multiplicative, and evenness
-and nondegeneracy are componentwise. Orthogonal sums are functorial under lattice isometries and
-are associative and commutative up to canonical lattice isometry, and the product of the isometry
-groups `O(L) × O(M)` embeds in `O(L ⊕ M)`, acting componentwise. This embedding need not be onto:
-when the ambient space of `L` is nonzero, the factor swap of `L ⊕ L` is a self-isometry of `L ⊕ L`
-outside the range of `O(L) × O(L) → O(L ⊕ L)`. The radical is the product of the component
-radicals, and the signature is componentwise additive.
+Gram matrices are block diagonal, determinant and discriminant are multiplicative, and evenness,
+positive definiteness and nondegeneracy are componentwise. Orthogonal sums are functorial under
+lattice isometries and are associative and commutative up to canonical lattice isometry, and the
+product of the isometry groups `O(L) × O(M)` embeds in `O(L ⊕ M)`, acting componentwise. This
+embedding need not be onto: when the ambient space of `L` is nonzero, the factor swap of `L ⊕ L`
+is a self-isometry of `L ⊕ L` outside the range of `O(L) × O(L) → O(L ⊕ L)`. Conversely, an
+isometry of orthogonal sums that maps each summand into the corresponding summand is a product.
+The radical is the product of the component radicals, and the signature is componentwise additive.
 
 ## Main definitions
 
@@ -43,12 +44,15 @@ radicals, and the signature is componentwise additive.
 ## Main statements
 
 * `TauCeti.IntegralLattice.isEven_orthogonalSum_iff`,
-  `TauCeti.IntegralLattice.nondegenerate_orthogonalSum_iff`: evenness and nondegeneracy of an
-  orthogonal sum are componentwise.
+  `TauCeti.IntegralLattice.isPosDef_orthogonalSum_iff`,
+  `TauCeti.IntegralLattice.nondegenerate_orthogonalSum_iff`: evenness, positive definiteness and
+  nondegeneracy of an orthogonal sum are componentwise.
 * `TauCeti.IntegralLattice.radical_orthogonalSum`: the radical is the product of the radicals.
 * `TauCeti.IntegralLattice.signature_orthogonalSum`: signature is additive componentwise.
 * `TauCeti.IntegralLattice.Isometry.orthogonalSumHom_injective`: `O(L) × O(M)` embeds in
   `O(L ⊕ M)`.
+* `TauCeti.IntegralLattice.Isometry.exists_eq_orthogonalSum`: an isometry `L ⊕ M → L' ⊕ M'`
+  mapping `L` into `L'` and `M` into `M'` is an orthogonal sum of isometries.
 
 ## References
 
@@ -176,6 +180,16 @@ theorem orthogonalSumSnd_inr (L : IntegralLattice V) (M : IntegralLattice W) (b 
     orthogonalSumSnd L M (orthogonalSumInr L M b) = b := by
   simp
 
+/-- The first inclusion into an orthogonal sum is injective. -/
+theorem orthogonalSumInl_injective (L : IntegralLattice V) (M : IntegralLattice W) :
+    Function.Injective (orthogonalSumInl L M) := fun a b h ↦ by
+  simpa only [orthogonalSumFst_inl] using congrArg (orthogonalSumFst L M) h
+
+/-- The second inclusion into an orthogonal sum is injective. -/
+theorem orthogonalSumInr_injective (L : IntegralLattice V) (M : IntegralLattice W) :
+    Function.Injective (orthogonalSumInr L M) := fun a b h ↦ by
+  simpa only [orthogonalSumSnd_inr] using congrArg (orthogonalSumSnd L M) h
+
 /-- The first component of the carrier-product equivalence, read in the ambient space, is the first
 coordinate. -/
 @[simp]
@@ -248,7 +262,7 @@ def orthogonalSumCarrierIsometry (L : IntegralLattice V) (M : IntegralLattice W)
     (L.orthogonalSum M).integralForm.IsometryEquiv (L.integralForm.prod M.integralForm) where
   toLinearEquiv := L.orthogonalSumCarrierEquiv M
   map_app' x y := by
-    simpa only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+    simpa only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
       LinearMap.BilinForm.prod_apply, orthogonalSumFst_apply,
       orthogonalSumSnd_apply] using (L.integralForm_orthogonalSum M x y).symm
 
@@ -340,6 +354,13 @@ theorem isEven_orthogonalSum_iff (L : IntegralLattice V) (M : IntegralLattice W)
     rcases i with i | j
     · simpa using (isEven_iff_basis L e).mp hL i
     · simpa using (isEven_iff_basis M f).mp hM j
+
+/-- An orthogonal sum is positive definite exactly when both summands are. -/
+@[simp]
+theorem isPosDef_orthogonalSum_iff (L : IntegralLattice V) (M : IntegralLattice W) :
+    (L.orthogonalSum M).IsPosDef ↔ L.IsPosDef ∧ M.IsPosDef := by
+  rw [IsPosDef, orthogonalSum_form, LinearMap.BilinForm.toQuadraticMap_prod,
+    QuadraticMap.posDef_prod_iff]
 
 /-- The ambient form of an orthogonal sum is nondegenerate exactly when both summand forms are. -/
 theorem nondegenerate_orthogonalSum_iff (L : IntegralLattice V) (M : IntegralLattice W) :
@@ -563,6 +584,40 @@ theorem orthogonalSumComm_carrierEquiv_inr (L : IntegralLattice V) (M : Integral
   simp only [Isometry.coe_carrierEquiv_apply, orthogonalSumInr_apply,
     orthogonalSumInl_apply, orthogonalSumComm_apply]
 
+/-- The commutativity isometry maps the first summand of `L ⊕ M` onto the second summand of
+`M ⊕ L`. -/
+theorem map_range_orthogonalSumInl_orthogonalSumComm (L : IntegralLattice V)
+    (M : IntegralLattice W) :
+    (LinearMap.range (orthogonalSumInl L M)).map (orthogonalSumComm L M).carrierEquiv.toLinearMap =
+      LinearMap.range (orthogonalSumInr M L) := by
+  rw [← LinearMap.range_comp]
+  exact congrArg LinearMap.range (LinearMap.ext (orthogonalSumComm_carrierEquiv_inl L M))
+
+/-- The commutativity isometry maps the second summand of `L ⊕ M` onto the first summand of
+`M ⊕ L`. -/
+theorem map_range_orthogonalSumInr_orthogonalSumComm (L : IntegralLattice V)
+    (M : IntegralLattice W) :
+    (LinearMap.range (orthogonalSumInr L M)).map (orthogonalSumComm L M).carrierEquiv.toLinearMap =
+      LinearMap.range (orthogonalSumInl M L) := by
+  rw [← LinearMap.range_comp]
+  exact congrArg LinearMap.range (LinearMap.ext (orthogonalSumComm_carrierEquiv_inr L M))
+
+/-- The first projection after the commutativity isometry is the second projection. -/
+-- Not a `simp` lemma: the `simp` lemma `orthogonalSumFst_apply` unfolds its left-hand side.
+theorem orthogonalSumFst_orthogonalSumComm_carrierEquiv (L : IntegralLattice V)
+    (M : IntegralLattice W) (p : L.orthogonalSum M) :
+    orthogonalSumFst M L ((orthogonalSumComm L M).carrierEquiv p) = orthogonalSumSnd L M p := by
+  apply Subtype.ext
+  simp
+
+/-- The second projection after the commutativity isometry is the first projection. -/
+-- Not a `simp` lemma: the `simp` lemma `orthogonalSumSnd_apply` unfolds its left-hand side.
+theorem orthogonalSumSnd_orthogonalSumComm_carrierEquiv (L : IntegralLattice V)
+    (M : IntegralLattice W) (p : L.orthogonalSum M) :
+    orthogonalSumSnd M L ((orthogonalSumComm L M).carrierEquiv p) = orthogonalSumFst L M p := by
+  apply Subtype.ext
+  simp
+
 /-- The inverse commutativity isometry swaps the factors in the opposite order. -/
 @[simp]
 theorem orthogonalSumComm_symm (L : IntegralLattice V) (M : IntegralLattice W) :
@@ -671,6 +726,108 @@ theorem orthogonalSumComm_notMem_range_orthogonalSumHom (L : IntegralLattice V) 
   have h := congrArg (fun e : Isometry (L.orthogonalSum L) (L.orthogonalSum L) ↦ (e (x, 0)).2) hp
   simp only [orthogonalSumHom_apply, orthogonalSum_apply, map_zero, orthogonalSumComm_apply] at h
   exact hx h.symm
+
+/-! ### Isometries preserving the summands -/
+
+section Restrict
+
+variable (φ : Isometry (L.orthogonalSum M) (L'.orthogonalSum M'))
+
+/-- An isometry of orthogonal sums mapping the first summand into the first summand sends `a` to
+the first inclusion of the first component of its image. -/
+private theorem carrierEquiv_orthogonalSumInl_eq
+    (h₁ : ∀ a, orthogonalSumSnd L' M' (φ.carrierEquiv (orthogonalSumInl L M a)) = 0) (a : L) :
+    φ.carrierEquiv (orthogonalSumInl L M a) =
+      orthogonalSumInl L' M'
+        (orthogonalSumFst L' M' (φ.carrierEquiv (orthogonalSumInl L M a))) := by
+  conv_lhs => rw [← orthogonalSumInl_fst_add_inr_snd_eq L' M' (φ.carrierEquiv _), h₁ a, map_zero,
+    add_zero]
+
+/-- An isometry of orthogonal sums mapping the second summand into the second summand sends `b` to
+the second inclusion of the second component of its image. -/
+private theorem carrierEquiv_orthogonalSumInr_eq
+    (h₂ : ∀ b, orthogonalSumFst L' M' (φ.carrierEquiv (orthogonalSumInr L M b)) = 0) (b : M) :
+    φ.carrierEquiv (orthogonalSumInr L M b) =
+      orthogonalSumInr L' M'
+        (orthogonalSumSnd L' M' (φ.carrierEquiv (orthogonalSumInr L M b))) := by
+  conv_lhs => rw [← orthogonalSumInl_fst_add_inr_snd_eq L' M' (φ.carrierEquiv _), h₂ b, map_zero,
+    zero_add]
+
+/-- The first block `L → L'` of an isometry of orthogonal sums preserving both summands, as a
+carrier map. -/
+private noncomputable def fstBlock : L →ₗ[ℤ] L' :=
+  (orthogonalSumFst L' M').comp (φ.carrierEquiv.toLinearMap.comp (orthogonalSumInl L M))
+
+private theorem fstBlock_apply (a : L) :
+    fstBlock φ a = orthogonalSumFst L' M' (φ.carrierEquiv (orthogonalSumInl L M a)) := (rfl)
+
+/-- The first block of an isometry preserving both summands is bijective. -/
+private theorem bijective_fstBlock
+    (h₁ : ∀ a, orthogonalSumSnd L' M' (φ.carrierEquiv (orthogonalSumInl L M a)) = 0)
+    (h₂ : ∀ b, orthogonalSumFst L' M' (φ.carrierEquiv (orthogonalSumInr L M b)) = 0) :
+    Function.Bijective (fstBlock φ) := by
+  refine ⟨fun a b hab ↦ orthogonalSumInl_injective L M (φ.carrierEquiv.injective ?_), fun a' ↦ ?_⟩
+  · rw [carrierEquiv_orthogonalSumInl_eq φ h₁, carrierEquiv_orthogonalSumInl_eq φ h₁ b]
+    exact congrArg (orthogonalSumInl L' M') hab
+  -- The preimage of `a'` is the first component of the preimage of its inclusion.
+  obtain ⟨p, hp⟩ : ∃ p, φ.carrierEquiv p = orthogonalSumInl L' M' a' :=
+    ⟨_, φ.carrierEquiv.apply_symm_apply _⟩
+  refine ⟨orthogonalSumFst L M p, ?_⟩
+  have h := congrArg (orthogonalSumFst L' M') hp
+  rw [← orthogonalSumInl_fst_add_inr_snd_eq L M p] at h
+  simpa only [fstBlock_apply, map_add, orthogonalSumFst_inl, h₂, add_zero] using h
+
+/-- The first block of an isometry preserving both summands preserves the integral forms. -/
+private theorem integralForm_fstBlock
+    (h₁ : ∀ a, orthogonalSumSnd L' M' (φ.carrierEquiv (orthogonalSumInl L M a)) = 0) (x y : L) :
+    L'.integralForm (fstBlock φ x) (fstBlock φ y) = L.integralForm x y := by
+  have h := φ.carrierEquiv_map_integralForm (orthogonalSumInl L M x) (orthogonalSumInl L M y)
+  rw [integralForm_orthogonalSum, integralForm_orthogonalSum, h₁, h₁] at h
+  simpa [fstBlock_apply] using h
+
+/-- The isometry `L → L'` induced by an isometry of orthogonal sums preserving both summands. -/
+private noncomputable def fstIsometry
+    (h₁ : ∀ a, orthogonalSumSnd L' M' (φ.carrierEquiv (orthogonalSumInl L M a)) = 0)
+    (h₂ : ∀ b, orthogonalSumFst L' M' (φ.carrierEquiv (orthogonalSumInr L M b)) = 0) :
+    Isometry L L' :=
+  ofCarrierEquiv (LinearEquiv.ofBijective (fstBlock φ) (bijective_fstBlock φ h₁ h₂))
+    fun x y ↦ by simpa only [LinearEquiv.ofBijective_apply] using integralForm_fstBlock φ h₁ x y
+
+private theorem carrierEquiv_fstIsometry
+    (h₁ : ∀ a, orthogonalSumSnd L' M' (φ.carrierEquiv (orthogonalSumInl L M a)) = 0)
+    (h₂ : ∀ b, orthogonalSumFst L' M' (φ.carrierEquiv (orthogonalSumInr L M b)) = 0) (a : L) :
+    (fstIsometry φ h₁ h₂).carrierEquiv a = fstBlock φ a := by
+  rw [fstIsometry, carrierEquiv_ofCarrierEquiv, LinearEquiv.ofBijective_apply]
+
+/-- **An isometry of orthogonal sums preserving the summands is an orthogonal sum of isometries.**
+If an isometry `φ : L ⊕ M → L' ⊕ M'` maps `L` into `L'` and `M` into `M'`, then `φ = f ⊕ g` for
+isometries `f : L → L'` and `g : M → M'`. -/
+theorem exists_eq_orthogonalSum
+    (h₁ : ∀ a, orthogonalSumSnd L' M' (φ.carrierEquiv (orthogonalSumInl L M a)) = 0)
+    (h₂ : ∀ b, orthogonalSumFst L' M' (φ.carrierEquiv (orthogonalSumInr L M b)) = 0) :
+    ∃ (f : Isometry L L') (g : Isometry M M'), φ = f.orthogonalSum g := by
+  -- The second block is the first block of `φ` conjugated by the two exchanges.
+  set ψ := (orthogonalSumComm M L).trans (φ.trans (orthogonalSumComm L' M'))
+  have hψ (b : M) : ψ.carrierEquiv (orthogonalSumInl M L b) =
+      (orthogonalSumComm L' M').carrierEquiv (φ.carrierEquiv (orthogonalSumInr L M b)) := by
+    simp only [ψ, carrierEquiv_trans, LinearEquiv.trans_apply,
+      orthogonalSumComm_carrierEquiv_inl]
+  have hψ' (a : L) : ψ.carrierEquiv (orthogonalSumInr M L a) =
+      (orthogonalSumComm L' M').carrierEquiv (φ.carrierEquiv (orthogonalSumInl L M a)) := by
+    simp only [ψ, carrierEquiv_trans, LinearEquiv.trans_apply,
+      orthogonalSumComm_carrierEquiv_inr]
+  have h₁' (b : M) : orthogonalSumSnd M' L' (ψ.carrierEquiv (orthogonalSumInl M L b)) = 0 := by
+    rw [hψ, orthogonalSumSnd_orthogonalSumComm_carrierEquiv, h₂]
+  have h₂' (a : L) : orthogonalSumFst M' L' (ψ.carrierEquiv (orthogonalSumInr M L a)) = 0 := by
+    rw [hψ', orthogonalSumFst_orthogonalSumComm_carrierEquiv, h₁]
+  refine ⟨fstIsometry φ h₁ h₂, fstIsometry ψ h₁' h₂',
+    carrierEquiv_injective (LinearEquiv.ext fun p ↦ ?_)⟩
+  rw [← orthogonalSumInl_fst_add_inr_snd_eq L M p]
+  simp only [map_add, orthogonalSum_carrierEquiv_inl, orthogonalSum_carrierEquiv_inr,
+    carrierEquiv_fstIsometry, fstBlock_apply, hψ, orthogonalSumFst_orthogonalSumComm_carrierEquiv,
+    ← carrierEquiv_orthogonalSumInl_eq φ h₁, ← carrierEquiv_orthogonalSumInr_eq φ h₂]
+
+end Restrict
 
 end Isometry
 

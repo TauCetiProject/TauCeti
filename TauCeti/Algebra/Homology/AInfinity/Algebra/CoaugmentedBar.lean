@@ -217,7 +217,7 @@ theorem leftUnaryDifferential_comp_self (hdd : d ∘ₗ d = 0) :
     rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, koszulTwist_grading,
       map_koszulTwist_coaugmentedBarDifferential, add_neg_cancel, LinearMap.zero_apply]
   rw [leftUnaryDifferential_def, ← LinearMap.lTensor_comp_rTensor,
-    LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self _ _ d
+    LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id _ _ d
       (InternalGrading.koszulTwist_comp_self _ _) hodd,
     coaugmentedBarDifferential_sq, hdd, LinearMap.rTensor_zero, LinearMap.lTensor_zero, add_zero]
 

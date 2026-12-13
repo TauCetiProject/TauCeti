@@ -9,6 +9,7 @@ public import TauCeti.Data.Nat.Factorization.PowDvd
 public import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
 public import TauCeti.RepresentationTheory.Induction.Restriction
 public import TauCeti.RepresentationTheory.Tensor.External
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The degree of an irreducible character divides the index of a central subgroup
@@ -168,7 +169,7 @@ theorem finrank_dvd_index_of_le_center [Finite H] (ρ : Representation k H V) [�
   have hscal (z : Z) : ∃ c : k, ∀ v, ρ z v = c • v :=
     IsIrreducible.exists_forall_apply_eq_smul (ρ z) fun g v => by
       have hzg : Commute (z : H) g := (Subgroup.mem_center_iff.mp (hZ z.property) g).symm
-      rw [← mul_apply_eq_comp, (hzg.map ρ).eq, mul_apply_eq_comp]
+      exact (hzg.map ρ).apply_apply v
   choose lam hlam using hscal
   have hZc : Nat.card Z ≠ 0 := Nat.card_pos.ne'
   refine Nat.dvd_of_forall_pow_dvd_mul_pow hZc fun m => ?_

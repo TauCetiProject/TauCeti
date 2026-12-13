@@ -149,24 +149,18 @@ private theorem endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm
   have hR := tangentScalarExtensionEquiv_adjointComodule_endOfPoint (R := R) (H := H)
     (CommAlgCat.of R A) (toConv f) z
   rw [hS]
-  ext w
-  induction w using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul s h =>
-    rw [← mul_one s, ← smul_eq_mul, ← TensorProduct.smul_tmul', Derivation.map_smul,
-      Derivation.map_smul]
-    congr 1
-    apply (Bialgebra.CounitAlgebra.algEquivSelf S (S ⊗[R] H) A).injective
-    rw [tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul]
-    rw [hR]
-    rw [adDerivation_apply_one_tmul _ _ (pointInCounitAlgebra (CommAlgCat.of R A) (toConv f))
-      (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) z)]
-    · intro h
-      simp only [pointInCounitAlgebra_apply, AlgHom.liftEquiv_tmul, one_smul]
-      exact (Bialgebra.CounitAlgebra.algEquivSelf_apply _ _ _ _).trans
-        (Bialgebra.CounitAlgebra.algEquivSelf_apply _ _ _ _).symm
-    · intro h
-      exact (tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul z h).symm
+  ext h
+  apply (Bialgebra.CounitAlgebra.algEquivSelf S (S ⊗[R] H) A).injective
+  rw [tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul]
+  rw [hR]
+  rw [adDerivation_apply_one_tmul _ _ (pointInCounitAlgebra (CommAlgCat.of R A) (toConv f))
+    (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) z)]
+  · intro h
+    simp only [pointInCounitAlgebra_apply, AlgHom.liftEquiv_tmul, one_smul]
+    exact (Bialgebra.CounitAlgebra.algEquivSelf_apply _ _ _ _).trans
+      (Bialgebra.CounitAlgebra.algEquivSelf_apply _ _ _ _).symm
+  · intro h
+    exact (tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul z h).symm
 
 /-- **The adjoint representation commutes with base change.** The identification
 `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` intertwines the base change of the adjoint coaction of `H` with the adjoint
@@ -196,7 +190,7 @@ theorem map_coact_cotangentDualBaseChangeEquiv :
     (k := R) (K := S) (H := H) (M := Module.Dual R (Bialgebra.CotangentSpace R H)) f) z
   rw [LinearEquiv.conjRingEquiv_apply_apply] at h
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearEquiv.coe_baseChange,
-    LinearEquiv.coe_coe, (LinearEquiv.eq_symm_apply _).mpr h,
+    LinearEquiv.coe_toLinearMap, (LinearEquiv.eq_symm_apply _).mpr h,
     endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm]
 
 end Adjoint

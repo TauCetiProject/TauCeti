@@ -163,6 +163,12 @@ theorem veronese_apply (x : σ → R) (m : Monomials σ d) :
     veronese x m = ∏ i, x i ^ (m : σ →₀ ℕ) i :=
   (rfl)
 
+/-- The coordinate of the Veronese vector `ν(x)` at the pure power `X_k ^ d` is `x k ^ d`. -/
+theorem veronese_single (x : σ → R) (k : σ) :
+    veronese x (⟨Finsupp.single k d, by simp⟩ : Monomials σ d) = x k ^ d := by
+  rw [veronese_apply, ← Finsupp.prod_pow]
+  exact Finsupp.prod_single_index (pow_zero _)
+
 /-- **The coefficient evaluation identity.** Evaluating `f_a` at `x` pairs the coefficient vector
 with the Veronese vector: `f_a(x) = ∑ₘ aₘ xᵐ`. -/
 theorem eval_form (x : σ → R) (a : Monomials σ d → R) : eval x (form a) = a ⬝ᵥ veronese x := by

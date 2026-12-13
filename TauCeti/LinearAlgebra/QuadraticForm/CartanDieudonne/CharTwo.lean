@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -370,7 +370,7 @@ private theorem mem_of_apply_eq_self {e f : V} (hef : polar Q e f = 1)
   set W := LinearMap.BilinForm.orthogonal Q.polarBilin P
   obtain ⟨g', hg', hg'W, hg'P⟩ :
       orthogonalGroup.restrict g (map_orthogonal_polarBilin_of_mem_orthogonalGroup g.property
-        (by rw [Submodule.map_span, Set.image_pair, LinearEquiv.coe_coe, hge, hgf])) ∈
+        (by rw [Submodule.map_span, Set.image_pair, LinearEquiv.coe_toLinearMap, hge, hgf])) ∈
         extensionSubgroup H W P := by
     rw [ih _ (reflectionOrthogonalOfNeZero_mem_extensionSubgroup hH le_rfl)]
     exact Subgroup.mem_top _
@@ -379,10 +379,10 @@ private theorem mem_of_apply_eq_self {e f : V} (hef : polar Q e f = 1)
     (LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal Q.isAlt_polarBilin
       (polarBilin_apply_eq_one_of_polar_eq_one hef)).symm.codisjoint
     (fun w hw ↦ ?_) (fun z hz ↦ ?_)))
-  · simp only [LinearEquiv.coe_coe]
+  · simp only [LinearEquiv.coe_toLinearMap]
     rw [hg'W ⟨w, hw⟩, orthogonalGroup.coe_restrict_apply]
   · obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.mp hz
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [hg'P _ hz, map_add, map_smul, map_smul, hge, hgf]
 
 end Restriction

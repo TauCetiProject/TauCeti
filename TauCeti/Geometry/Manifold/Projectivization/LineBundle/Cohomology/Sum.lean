@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Cohomology
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Sum
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Finrank
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Čech cohomology of the split bundles `⨁ₗ 𝒪(k l)` on complex projective space
@@ -22,8 +25,8 @@ makes this precise on sheaves and passes it to Čech cohomology:
   sections of the `𝒪(k l)` (`Projectivization.twistSumSectionBiconeIsBilimit`);
 * since Čech cohomology is an additive functor of the sheaf, in every degree `p` the cohomology
   `Hᵖ(ℂℙⁿ, ⨁ₗ 𝒪(k l))` is the biproduct of the `Hᵖ(ℂℙⁿ, 𝒪(k l))`
-  (`Projectivization.twistSumCechIso`), and it vanishes when every summand does
-  (`Projectivization.isZero_holomorphicSectionCechCohomology_twistSumCore`).
+  (`Projectivization.twistSumCechIso`), and it vanishes exactly when every summand does
+  (`Projectivization.isZero_holomorphicSectionCechCohomology_twistSumCore_iff`).
 
 On the projective line this gives `H¹(ℂℙ¹, ⨁ₗ 𝒪(k l)) = 0` as soon as every `k l ≥ -1`
 (`Projectivization.isZero_holomorphicSectionCechCohomology_one_twistSumCore_of_neg_one_le`), from
@@ -64,6 +67,8 @@ theorem twistSumSectionProj_app_apply (l : κ) {U : (Opens (TopCat.of (ℙ ℂ (
       (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber).obj.obj U) (x : ↥(unop U)) :
     (twistSumSectionProj k l).hom.app U s x = (s x : κ → ℂ) l :=
   holomorphicSectionSheaf.homOfLinearMap_app_apply _ _ s x
+
+section
 
 variable [DecidableEq κ]
 
@@ -218,8 +223,44 @@ theorem ι_twistSumCechIso_inv (p : ℕ) (l : κ) :
         (twistSumSectionSingle k l).hom :=
   biproduct.ι_desc _ l
 
-omit [DecidableEq κ]
-variable {n k}
+end
+
+/-- Cohomology of a split holomorphic bundle on `ℂℙⁿ` is finite-dimensional in every degree
+in which the cohomology of each summand is finite-dimensional. -/
+instance (q : ℕ)
+    [∀ i, FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) ℂ
+      (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q)] :
+    FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) (κ → ℂ)
+      (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber q) := by
+  classical
+  have := ModuleCat.finite_biproduct fun i ↦ holomorphicSectionCechCohomology
+    𝓘(ℂ, Fin n → ℂ) ℂ (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q
+  exact Module.Finite.equiv (twistSumCechIso n k q).symm.toLinearEquiv
+
+/-- In every degree, the dimension of the cohomology of a split holomorphic bundle on
+`ℂℙⁿ` is the sum of the dimensions of the summand cohomologies when these are finite. -/
+theorem finrank_holomorphicSectionCechCohomology_twistSumCore (q : ℕ)
+    [∀ i, FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) ℂ
+      (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q)] :
+    Module.finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) (κ → ℂ)
+      (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber q) =
+        ∑ i, Module.finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) ℂ
+          (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q) := by
+  classical
+  rw [(twistSumCechIso n k q).toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct]
+
+variable {k}
+
+/-- **The cohomology of a split bundle vanishes exactly when that of every summand does.** The
+Čech cohomology `Hᵖ(ℂℙⁿ, ⨁ₗ 𝒪(k l))` is zero if and only if every `Hᵖ(ℂℙⁿ, 𝒪(k l))` is zero,
+since it is their biproduct (`Projectivization.twistSumCechBiconeIsBilimit`). -/
+theorem isZero_holomorphicSectionCechCohomology_twistSumCore_iff (p : ℕ) :
+    IsZero (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) (κ → ℂ)
+        (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber p) ↔
+      ∀ l, IsZero (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) ℂ
+        (twistCore (𝕜 := ℂ) (n := n) (k l)).Fiber p) := by
+  classical
+  exact (twistSumCechBiconeIsBilimit n k p).isZero_pt_iff
 
 /-- The Čech cohomology of `⨁ₗ 𝒪(k l)` in degree `p` vanishes when the cohomology of every
 summand `𝒪(k l)` in degree `p` does. -/

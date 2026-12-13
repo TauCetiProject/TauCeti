@@ -189,11 +189,11 @@ section Invariant
 variable [IsManifold I 2 M] [ContMDiffConstSMul I ∞ G M] {α : SmoothForm I M ℝ 1}
 
 omit [TopologicalSpace G] in
-/-- **Translation by an invariant one-form is equivariant.** If a one-form `α` is invariant under
-the action of `G`, translating the fibres by `α` commutes with the cotangent-lifted action. -/
-theorem vectorBundleTranslateDiffeomorph_smul
-    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g) α = α)
-    (g : G) (z : CotangentBundle I M) :
+/-- **Translation by a one-form invariant under one element.** If a one-form `α` is invariant
+under `g⁻¹`, translating the fibres by `α` commutes with the cotangent lift of `g`. -/
+theorem vectorBundleTranslateDiffeomorph_smul_of_mpullback_inv_smul_eq {g : G}
+    (hg : SmoothForm.mpullback (fun x : M ↦ g⁻¹ • x) (contMDiff_const_smul g⁻¹) α = α)
+    (z : CotangentBundle I M) :
     vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
         (SmoothForm.degreeOneEquiv α).contMDiff (g • z) =
       g • vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
@@ -203,8 +203,20 @@ theorem vectorBundleTranslateDiffeomorph_smul
   refine CotangentBundle.ext rfl fun w ↦
     congrArg (z.snd (mfderiv I I (fun x : M ↦ g⁻¹ • x) (g • z.proj) w) + ·) ?_
   exact (SmoothForm.degreeOneEquiv_apply_apply_vec α _ w).trans
-    ((SmoothForm.apply_smul_eq_apply_mfderiv_of_mpullback_inv_smul_eq (hinv g⁻¹) z.proj w).trans
+    ((SmoothForm.apply_smul_eq_apply_mfderiv_of_mpullback_inv_smul_eq hg z.proj w).trans
       (SmoothForm.degreeOneEquiv_apply_apply_vec α _ _).symm)
+
+omit [TopologicalSpace G] in
+/-- **Translation by an invariant one-form is equivariant.** If a one-form `α` is invariant under
+the action of `G`, translating the fibres by `α` commutes with the cotangent-lifted action. -/
+theorem vectorBundleTranslateDiffeomorph_smul
+    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g) α = α)
+    (g : G) (z : CotangentBundle I M) :
+    vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
+        (SmoothForm.degreeOneEquiv α).contMDiff (g • z) =
+      g • vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
+        (SmoothForm.degreeOneEquiv α).contMDiff z :=
+  vectorBundleTranslateDiffeomorph_smul_of_mpullback_inv_smul_eq (hinv g⁻¹) z
 
 end Invariant
 

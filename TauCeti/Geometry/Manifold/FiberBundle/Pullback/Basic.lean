@@ -41,6 +41,8 @@ base is.
   their lift to the original total space are.
 * `TauCeti.ManifoldTotalSpace.contMDiff_pullbackLift`: the canonical map from the total space of
   the pullback to the original total space is `C^n`.
+* `TauCeti.ManifoldTotalSpace.pullbackLift_smul`: the canonical map commutes with fibrewise scalar
+  actions.
 
 ## References
 
@@ -133,6 +135,18 @@ theorem contMDiff_pullbackLift (hf : ContMDiff IB' IB n f) :
     ContMDiff (IB'.prod IF) (IB.prod IF) n fun z : ManifoldTotalSpace F ((f : B' → B) *ᵖ E) ↦
       homeomorph F E (Pullback.lift f ((homeomorph F ((f : B' → B) *ᵖ E)).symm z)) :=
   ((contMDiff_pullback_iff f hf).1 <| contMDiff_id.congr fun z ↦ by simp).2
+
+omit [TopologicalSpace B] [TopologicalSpace F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+  [∀ b, Nonempty (E b)] [ContinuousMapClass K B' B] in
+/-- The canonical map `Bundle.Pullback.lift f` between charted total spaces commutes with
+fibrewise scalar actions, since it is the identity on fibres, `(f *ᵖ E) b' = E (f b')`. -/
+theorem pullbackLift_smul {α : Type*} [∀ b, SMul α (E b)] (a : α)
+    (z : ManifoldTotalSpace F ((f : B' → B) *ᵖ E)) :
+    homeomorph F E (Pullback.lift f ((homeomorph F ((f : B' → B) *ᵖ E)).symm (a • z))) =
+      a • homeomorph F E (Pullback.lift f ((homeomorph F ((f : B' → B) *ᵖ E)).symm z)) := by
+  obtain ⟨⟨b', p⟩, rfl⟩ := (homeomorph F ((f : B' → B) *ᵖ E)).surjective z
+  simp only [smul_homeomorph, Homeomorph.symm_apply_apply]
+  rfl
 
 end UniversalProperty
 

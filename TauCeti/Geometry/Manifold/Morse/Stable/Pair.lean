@@ -59,6 +59,12 @@ For a Morse–Smale pair the following hold, for critical points `a` of `f₀` a
 Reversing both fields exchanges their roles: if `(X₀, X₁)` is Morse–Smale then so is
 `(-X₁, -X₀)` (`IsMorseSmalePair.neg`), as for the continuation along the reversed path.
 
+When every critical point of `f₀` and of `f₁` has index `0` or `n`, as on a manifold of dimension
+`1`, the only intersections that can fail to be transverse are those of a point `W^u_{X₀}(a)`, for
+`a` of index `0`, with a point `W^s_{X₁}(b)`, for `b` of index `n`. So the pair is Morse–Smale as
+soon as no critical point of index `0` of `f₀` is a critical point of index `n` of `f₁`
+(`IsMorseSmalePair.of_manifoldMorseIndex_eq_zero_or_eq_finrank`).
+
 ## Main declarations
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -69,6 +75,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `unstableSet_inter_stableSet_eq_neg`: reversing both fields exchanges the unstable and stable
   sets in an intersection.
 * `IsMorseSmalePair.neg`: reversing the pair.
+* `IsMorseSmalePair.of_manifoldMorseIndex_eq_zero_or_eq_finrank`: when all critical points have
+  index `0` or `n`, the pair is Morse–Smale unless a minimum of `f₀` is a maximum of `f₁`.
+* `IsMorseSmalePair.of_finrank_eq_one`: in dimension one, a pair of adapted pseudo-gradients is
+  Morse–Smale unless a critical point of index `0` of the first function is one of index `1` of the
+  second.
 * `IsMorseSmalePair.exists_isSliceChart_unstableSet_inter_stableSet`,
   `IsMorseSmalePair.span_mtangentConeAt_unstableSet_inter_stableSet` and
   `IsMorseSmalePair.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_add_manifoldMorseIndex`:
@@ -156,6 +167,50 @@ theorem span_mtangentConeAt_sup_eq_top (h : IsMorseSmalePair hX₀ hX₁)
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y) ⊔
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y) = ⊤ :=
   h hy
+
+/-- **Extremal indices and distinct extrema force the Morse–Smale condition for a pair.** If every
+critical point of `f₀` and of `f₁` has Morse index `0` or `n`, and no critical point of index `0` of
+`f₀` is a critical point of index `n` of `f₁`, then `(X₀, X₁)` is a Morse–Smale pair: an unstable
+manifold of index `n` and a stable manifold of index `0` are open, and the remaining unstable and
+stable manifolds are single critical points. -/
+theorem of_manifoldMorseIndex_eq_zero_or_eq_finrank (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hind₀ : ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ x = 0 →
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 ∨ manifoldMorseIndex 𝓘(ℝ, E) f₀ x = Module.finrank ℝ E)
+    (hind₁ : ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁ x = 0 →
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ x = 0 ∨ manifoldMorseIndex 𝓘(ℝ, E) f₁ x = Module.finrank ℝ E)
+    (hne : ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ x = 0 → manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁ x = 0 → manifoldMorseIndex 𝓘(ℝ, E) f₁ x ≠ Module.finrank ℝ E) :
+    IsMorseSmalePair hX₀ hX₁ := by
+  intro a b y hy
+  have ha := hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1
+  have hb := hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2
+  have hu := hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hy.1
+  have hs := hX₁.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex hy.2
+  rcases hind₀ a ha with ha0 | han
+  · rcases hind₁ b hb with hb0 | hbn
+    · rw [Submodule.eq_top_of_finrank_eq (by omega : Module.finrank ℝ (Submodule.span ℝ
+        (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y)) = Module.finrank ℝ E), sup_top_eq]
+    · -- Both manifolds are single critical points, which would have to coincide.
+      have hya : y = a := by
+        simpa [hX₀.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf₀ ha ha0] using hy.1
+      have hyb : y = b := by
+        simpa [hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank hb hbn] using hy.2
+      subst hya
+      subst hyb
+      exact (hne y ha ha0 hb hbn).elim
+  · rw [Submodule.eq_top_of_finrank_eq (hu.trans han), top_sup_eq]
+
+/-- **Morse–Smale pairs in dimension one.** On a manifold of dimension `1`, pseudo-gradients `X₀`
+and `X₁` adapted to Morse functions `f₀` and `f₁` form a Morse–Smale pair as soon as no critical
+point of index `0` of `f₀` is a critical point of index `1` of `f₁`; for instance when `f₀` and
+`f₁` have no common critical point. -/
+theorem of_finrank_eq_one (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hE : Module.finrank ℝ E = 1)
+    (hne : ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ x = 0 → manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁ x = 0 → manifoldMorseIndex 𝓘(ℝ, E) f₁ x ≠ Module.finrank ℝ E) :
+    IsMorseSmalePair hX₀ hX₁ :=
+  .of_manifoldMorseIndex_eq_zero_or_eq_finrank hf₀
+    (fun x _ ↦ manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f₀ x)
+    (fun x _ ↦ manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f₁ x) hne
 
 /-- **Reversing a Morse–Smale pair.** If `(X₀, X₁)` is a Morse–Smale pair of pseudo-gradients
 adapted to Morse functions `f₀` and `f₁`, then `(-X₁, -X₀)`, adapted to `(-f₁, -f₀)`, is a

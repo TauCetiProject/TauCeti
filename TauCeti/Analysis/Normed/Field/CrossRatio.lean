@@ -5,6 +5,7 @@ Authors: Tau Ceti
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Scalar
 import Mathlib.Analysis.Normed.Field.Lemmas
 

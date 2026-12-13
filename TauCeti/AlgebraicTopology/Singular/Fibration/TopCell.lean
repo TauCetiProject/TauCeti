@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
+public import TauCeti.AlgebraicTopology.Singular.Fibration.PuncturedBase
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LivesOver
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Puncture
 
@@ -33,9 +34,12 @@ When `j` is the only `n`-cell, the pair `(p⁻¹(Xⁿ ∖ {b}), p⁻¹(Xⁿ⁻¹
 in any module `M` (`TauCeti.TopCat.isZero_singularHomology_preimage_skeletonDiffCenter`), so the
 map `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ ∖ {b}))` is an isomorphism in every degree
 (`TauCeti.TopCat.isIso_singularHomologyMap_preimageSkeletonPairToComplFiber`). If moreover `B` is
-the `n`-skeleton, as for a closed `n`-manifold with a CW structure having a single top cell, this
-says that `Hₖ(E, p⁻¹(Xⁿ⁻¹); M) ⟶ Hₖ(E, E ∖ F; M)` is an isomorphism
-(`TauCeti.TopCat.isIso_singularHomologyMap_preimageSkeletonLTToComplFiber`). Barraud, Damian,
+the `n`-skeleton, as for a closed `n`-manifold with a CW structure having a single top cell, the
+pair `(E ∖ F, p⁻¹(Xⁿ⁻¹))` is acyclic
+(`TauCeti.TopCat.isZero_singularHomology_complFiber_preimageSkeletonLT`), so
+`Hₖ(E, p⁻¹(Xⁿ⁻¹); M) ⟶ Hₖ(E, E ∖ F; M)` is an isomorphism
+(`TauCeti.TopCat.isIso_singularHomologyMap_preimageToComplFiber`, which holds for any subspace `A`
+of the base missing `b` with `(E ∖ F, p⁻¹(A))` acyclic). Barraud, Damian,
 Humilière and Oancea read the shriek map of the inclusion of `b` as the composite
 `Hₖ(E) ⟶ Hₖ(E, p⁻¹(Xⁿ⁻¹)) ≅ Hₖ₋ₙ(F)` for such a CW structure (their Lemma 2.9), while
 `TauCeti.LivesOverFundamentalClass` uses the localization `Hₖ(E) ⟶ Hₖ(E, E ∖ F)` at the fibre. The
@@ -86,8 +90,9 @@ The long exact sequence of the triple `(p⁻¹(Xⁿ), p⁻¹(Xⁿ ∖ {b}), p⁻
   the pair `(p⁻¹(Xⁿ ∖ {b}), p⁻¹(Xⁿ⁻¹))` is acyclic with any coefficients.
 * `TauCeti.TopCat.isIso_singularHomologyMap_preimageSkeletonPairToComplFiber`: over a single
   `n`-cell, `Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ≅ Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ ∖ {b}); M)` with any coefficients.
-* `TauCeti.TopCat.isIso_singularHomologyMap_preimageSkeletonLTToComplFiber`: over an
-  `n`-dimensional complex with a single `n`-cell, `Hₖ(E, p⁻¹(Xⁿ⁻¹); M) ≅ Hₖ(E, E ∖ F; M)`.
+* `TauCeti.TopCat.isZero_singularHomology_complFiber_preimageSkeletonLT`: over an
+  `n`-dimensional complex with a single `n`-cell, the pair `(E ∖ F, p⁻¹(Xⁿ⁻¹))` is acyclic, so
+  `Hₖ(E, p⁻¹(Xⁿ⁻¹); M) ≅ Hₖ(E, E ∖ F; M)`.
 * `TauCeti.TopCat.livesOverFundamentalClass_iff_singularHomologyπ_ne_zero`,
   `TauCeti.TopCat.livesOverFundamentalClass_iff_notMem_range`: over an `n`-dimensional complex
   with a single `n`-cell, a class lives over the fundamental class at the centre of the top cell
@@ -144,20 +149,6 @@ def preimageSkeletonPairToComplFiber (n : ℕ) {b : B} (hb : b ∉ (skeletonLT C
 lemma preimageSkeletonPairToComplFiber_fst (n : ℕ) {b : B} (hb : b ∉ (skeletonLT C n : Set B)) :
     TopPair.Hom.fst (preimageSkeletonPairToComplFiber p C n hb) = 𝟙 _ :=
   (rfl)
-
-/-- The identity of `E` sends the part over `skeletonLT C n` off the fibre over the centre of an
-`n`-cell: this is the condition for it to be a map of pairs `(E, p⁻¹(Xⁿ⁻¹)) ⟶ (E, E ∖ p⁻¹(b))`. -/
-lemma mapsTo_preimage_skeletonLT_compl_fiber (n : ℕ) (j : cell C n) :
-    MapsTo (𝟙 E) (p ⁻¹' (skeletonLT C n : Set B)) (p ⁻¹' {map n j 0})ᶜ :=
-  fun _ hx h ↦ map_zero_notMem_skeletonLT j (mem_singleton_iff.1 h ▸ hx)
-
-variable (p C) in
-/-- The map of pairs `(E, p⁻¹(Xⁿ⁻¹)) ⟶ (E, E ∖ p⁻¹(χⱼ(0)))` given by the identity of `E`, for the
-centre `χⱼ(0)` of an `n`-cell `j`. -/
-abbrev preimageSkeletonLTToComplFiber (n : ℕ) (j : cell C n) :
-    TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B)) ⟶
-      TopPair.ofSubset (p ⁻¹' {map n j 0})ᶜ :=
-  TopPair.ofSubsetMap (𝟙 E) (mapsTo_preimage_skeletonLT_compl_fiber n j)
 
 end Pairs
 
@@ -315,17 +306,6 @@ private lemma isIso_singularHomologyMap_cellDiskPullbackBallPairι
     · exact Or.inl fun x hx ↦ by rw [TopPair.range_ofSubset_map]; exact hx
     · exact Or.inr fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
 
-end CellPullback
-
-section Cell
-
-variable [T2Space B] (n : ℕ) (j : cell C n)
-
-private lemma mem_preimage_skeletonLT_succ (x : (cellDiskPullbackPair p C n j).fst) :
-    x.val.2 ∈ p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) := by
-  rw [mem_preimage, apply_cellDiskPullback]
-  exact map_mem_skeletonLT_succ j (norm_down_cellDiskPullback_le_one n j x)
-
 /-- A point of `Pⱼ` off the fibre over the centre of the disk lies off the fibre of `p` over the
 centre of the cell. -/
 private lemma apply_cellDiskPullback_ne (x : (cellDiskPullbackPair p C n j).fst)
@@ -333,13 +313,20 @@ private lemma apply_cellDiskPullback_ne (x : (cellDiskPullbackPair p C n j).fst)
   rw [apply_cellDiskPullback, Ne, map_eq_map_zero_iff j (norm_down_cellDiskPullback_le_one n j x)]
   exact fun h ↦ hx (ULift.ext h)
 
+end CellPullback
+
+section Cell
+
+variable [T2Space B] (n : ℕ) (j : cell C n)
+
 variable (p C) in
 /-- The projection `(Pⱼ, Pⱼ ∖ Fⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ ∖ {χⱼ(0)}))`. -/
 private def cellDiskPullbackComplFiberPairMap :
     cellDiskPullbackComplFiberPair p C n j ⟶ preimageSkeletonComplFiberPair p C n (map n j 0) :=
-  TopPair.ofHom (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2, mem_preimage_skeletonLT_succ n j x⟩,
-      by fun_prop⟩)
-    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.val.2, mem_preimage_skeletonLT_succ n j x.val,
+  TopPair.ofHom (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2,
+      cellDiskPullback_mem_preimage_skeletonLT (Nat.lt_succ_self n) j x⟩, by fun_prop⟩)
+    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.val.2,
+      cellDiskPullback_mem_preimage_skeletonLT (Nat.lt_succ_self n) j x.val,
       fun h ↦ apply_cellDiskPullback_ne n j x.val x.property h⟩, by fun_prop⟩)
     rfl
 
@@ -443,8 +430,9 @@ theorem singularHomologyMap_cellDiskPullbackPairMap_comp_preimageSkeletonPairToC
   refine TopPair.singularHomologyMap_eq_zero_of_fac
     (cellDiskPullbackPairMap p C n j' ≫
       preimageSkeletonPairToComplFiber p C n (map_zero_notMem_skeletonLT j)) M
-    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2, mem_preimage_skeletonLT_succ n j' x,
-      fun h ↦ hne x h⟩, by fun_prop⟩) ?_ k
+    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2,
+      cellDiskPullback_mem_preimage_skeletonLT (Nat.lt_succ_self n) j' x, fun h ↦ hne x h⟩,
+      by fun_prop⟩) ?_ k
   ext x
   exact Subtype.ext (coe_cellDiskPullbackPairMap_fst_apply n j' x).symm
 
@@ -458,7 +446,7 @@ variable [T2Space B] {n : ℕ}
 
 /-- Over the `n`-skeleton, the complement of the fibre over the centre of the `n`-cell `j` is the
 part over the punctured skeleton. -/
-private lemma preimage_skeletonDiffCenter_eq {j : cell C n}
+lemma preimage_skeletonDiffCenter_eq {j : cell C n}
     (hB : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) = univ) :
     p ⁻¹' skeletonDiffCenter j = (p ⁻¹' {map n j 0})ᶜ := by
   ext x
@@ -541,25 +529,21 @@ theorem isIso_singularHomologyMap_preimageSkeletonPairToComplFiber (k : ℕ) :
 variable {j} (hB : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) = univ)
 include hB
 
-/-- **The skeletal quotient of an `n`-dimensional complex with a single `n`-cell is the local
-homology along the fibre over its centre.** For a Serre fibration `p : E ⟶ B` and a relative CW
+/-- **The part of a Serre fibration off the fibre over the centre of the only top cell is acyclic
+modulo the part over the lower skeleton.** For a Serre fibration `p : E ⟶ B` and a relative CW
 complex `C ⊆ B` whose `n`-skeleton `Xⁿ = skeletonLT C (n + 1)` is all of `B` and which has a single
-`n`-cell `j`, with centre `b = χⱼ(0)`, the identity of `E` induces isomorphisms
-`Hₖ(E, p⁻¹(Xⁿ⁻¹); M) ≅ Hₖ(E, E ∖ p⁻¹(b); M)` in every degree, with coefficients in every
-module `M`. -/
-theorem isIso_singularHomologyMap_preimageSkeletonLTToComplFiber (k : ℕ) :
-    IsIso (TopPair.singularHomologyMap (preimageSkeletonLTToComplFiber p C n j) M k) := by
-  have hsub : p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ :=
-    mapsTo_preimage_skeletonLT_compl_fiber n j
-  have hz (m : ℕ) := (TopPair.isZero_singularHomology_ofInclusion_congr M
-    (preimage_mono (f := p) (skeletonLT_subset_skeletonDiffCenter j)) hsub
+`n`-cell `j`, with centre `b = χⱼ(0)`, `Hₘ(E ∖ p⁻¹(b), p⁻¹(Xⁿ⁻¹); M) = 0` for every `m`. So
+`TauCeti.TopCat.isIso_singularHomologyMap_preimageToComplFiber` identifies
+`Hₖ(E, p⁻¹(Xⁿ⁻¹); M)` with `Hₖ(E, E ∖ p⁻¹(b); M)`. -/
+theorem isZero_singularHomology_complFiber_preimageSkeletonLT (m : ℕ) :
+    IsZero ((TopPair.ofInclusion (X := E)
+      (preimage_subset_compl_fiber (p := p) (map_zero_notMem_skeletonLT j))).singularHomology
+        M m) :=
+  (TopPair.isZero_singularHomology_ofInclusion_congr M
+    (preimage_mono (f := p) (skeletonLT_subset_skeletonDiffCenter j))
+    (preimage_subset_compl_fiber (map_zero_notMem_skeletonLT j))
     (preimage_skeletonDiffCenter_eq hB) rfl m).1
     (isZero_singularHomology_preimage_skeletonDiffCenter j hp M m)
-  -- The pair `(E ∖ p⁻¹(b), p⁻¹(Xⁿ⁻¹))` is acyclic, so the triple's outer map is an isomorphism.
-  have := TopTriple.isIso_singularHomologyMap_totalToOuter_of_isZero
-    (TopTriple.ofSubset (X := E) hsub) M k (hz k) fun m _ ↦ hz m
-  rw [TopTriple.totalToOuter_app_ofSubset] at this
-  exact this
 
 /-- **Living over the fundamental class through the skeletal quotient**: the nonvanishing
 criterion corresponding to Lemma 2.9 of Barraud–Damian–Humilière–Oancea, and the equivalence of
@@ -571,16 +555,9 @@ theorem livesOverFundamentalClass_iff_singularHomologyπ_ne_zero {k : ℕ}
     (α : ((_root_.TopCat.toSSet.obj E).homology M k : ModuleCat.{u} R)) :
     LivesOverFundamentalClass M p (map n j 0) α ↔
       ((TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B))).singularHomologyπ M k).hom α ≠
-        0 := by
-  have := isIso_singularHomologyMap_preimageSkeletonLTToComplFiber (j := j) hp M hB k
-  -- The localization at the fibre factors through the skeletal quotient.
-  have h' : (TopPair.singularHomologyMap (preimageSkeletonLTToComplFiber p C n j) M k).hom
-        (((TopPair.ofSubset (p ⁻¹' (skeletonLT C n : Set B))).singularHomologyπ M k).hom α) =
-      (fiberLocalization M p (map n j 0) k).hom α :=
-    congrArg (fun g ↦ g.hom α) (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id M
-      (mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j) k)
-  rw [livesOverFundamentalClass_iff, ← h', not_iff_not]
-  exact ((ModuleCat.mono_iff_injective _).1 inferInstance).eq_iff' (map_zero _)
+        0 :=
+  livesOverFundamentalClass_iff_singularHomologyπ_ne_zero_of_isZero (map_zero_notMem_skeletonLT j) M
+    (isZero_singularHomology_complFiber_preimageSkeletonLT hp M hB) α
 
 /-- **Living over the fundamental class and the skeletal filtration**: the skeletal-filtration form
 of Proposition 2.6 of Barraud–Damian–Humilière–Oancea. For a Serre fibration `p : E ⟶ B` and a
@@ -591,13 +568,9 @@ theorem livesOverFundamentalClass_iff_notMem_range {k : ℕ}
     (α : ((_root_.TopCat.toSSet.obj E).homology M k : ModuleCat.{u} R)) :
     LivesOverFundamentalClass M p (map n j 0) α ↔
       α ∉ LinearMap.range (SSet.homologyMap (_root_.TopCat.toSSet.map
-        (TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B))).map) M k).hom := by
-  -- By exactness of the sequence of the pair, the image is the kernel of the map to the
-  -- skeletal quotient.
-  rw [livesOverFundamentalClass_iff_singularHomologyπ_ne_zero (j := j) hp M hB, not_iff_not,
-    ((TopPair.ofSubset (p ⁻¹' (skeletonLT C n : Set B))).singularHomology_exact_space
-      M k).moduleCat_range_eq_ker]
-  exact LinearMap.mem_ker.symm
+        (TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B))).map) M k).hom :=
+  livesOverFundamentalClass_iff_notMem_range_of_isZero (map_zero_notMem_skeletonLT j) M
+    (isZero_singularHomology_complFiber_preimageSkeletonLT hp M hB) α
 
 end SingleTopCell
 

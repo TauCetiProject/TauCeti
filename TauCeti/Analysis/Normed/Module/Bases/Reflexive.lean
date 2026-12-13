@@ -143,7 +143,7 @@ theorem isBoundedlyComplete_of_surjective_inclusionInDoubleDual
       exact Eventually.of_forall fun n ↦ ⟨s n,
         by simpa only [Metric.mem_closedBall, dist_zero_right] using hbound n, rfl⟩)
   refine ⟨(toWeakSpace 𝕜 E).symm w, fun i ↦ ?_⟩
-  have heval := WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip (b.coord i)
+  have heval := LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) (b.coord i)
   have hc := hw.continuousAt_comp heval.continuousAt
   have ht : Tendsto (fun n ↦ b.coord i (s n)) atTop (𝓝 (a i)) :=
     tendsto_const_nhds.congr' (eventually_atTop.2 ⟨i + 1,

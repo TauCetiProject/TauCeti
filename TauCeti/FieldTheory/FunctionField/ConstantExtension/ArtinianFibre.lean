@@ -56,13 +56,14 @@ noncomputable def inseparableFibreEquiv (ha : ∀ c : k, c ^ p ≠ a)
   -- own inherited algebra instances, before applying tensor-product functoriality.
   let e' : AdjoinRoot (X ^ p - C a) ≃ₐ[k]
       (adicOfIrreducible (irreducible_X_pow_sub_C_of_prime Fact.out ha)).ResidueField :=
-    { toFun := e
-      invFun := e.symm
-      left_inv := e.left_inv
-      right_inv := e.right_inv
-      map_mul' := e.map_mul
-      map_add' := e.map_add
-      commutes' := e.commutes }
+    .ofCommutes
+      { toFun := e
+        invFun := e.symm
+        left_inv := e.left_inv
+        right_inv := e.right_inv
+        map_mul' := e.map_mul
+        map_add' := e.map_add }
+      e.commutes
   exact (Algebra.TensorProduct.congr (AlgEquiv.refl (R := K) (A₁ := K)) e'.symm).trans
     ((AdjoinRoot.algebraTensorAlgEquiv K (X ^ p - C a)).trans
       (AdjoinRoot.algEquivOfEq K _ _ (by

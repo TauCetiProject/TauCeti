@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 public import TauCeti.NumberTheory.RamificationInertia.Tower
 public import TauCeti.RingTheory.RamificationInertia.Bijective
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Friendly places
@@ -136,10 +137,7 @@ theorem isFriendly_rat (v : HeightOneSpectrum (𝓞 ℚ)) : IsFriendly v := by
 when it is inert over `ℚ` (inertia degree `2` forces ramification index `1`). -/
 theorem isFriendly_iff_inertiaDeg_eq_two [IsCMField K] (hK : Module.finrank ℚ K = 2)
     (v : HeightOneSpectrum (𝓞 K)) : IsFriendly v ↔ v.asIdeal.inertiaDeg ℤ = 2 := by
-  have hKp : Module.finrank ℚ (maximalRealSubfield K) = 1 := by
-    have h := Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K
-    rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, hK] at h
-    omega
+  have hKp := NumberField.IsCMField.finrank_maximalRealSubfield_eq_one_of_finrank_eq_two hK
   -- The place of `K⁺ = ℚ` below `v` has inertia degree `1`.
   have hw : (v.asIdeal.under (𝓞 (maximalRealSubfield K))).inertiaDeg ℤ = 1 := by
     have h := TauCeti.RamificationInertia.inertiaDeg_le_finrank ℤ

@@ -21,7 +21,8 @@ component of `x₀`. When `f` is onto, its deck group is `A`
 (`TauCeti.UniversalCover.deckAdditiveKerEquiv`): `f a` acts by transport around the loop `a`
 (`TauCeti.UniversalCover.deckAdditiveKerEquiv_vadd_mk`), so every fibre is an `A`-torsor whose
 differences are the values of `f` on the loops relating its points
-(`TauCeti.UniversalCover.deckAdditiveKerEquiv_vsub_mk`).
+(`TauCeti.UniversalCover.deckAdditiveKerEquiv_vsub_mk`), also when the second point is only
+known to be equal to a translate (`TauCeti.UniversalCover.deckAdditiveKerEquiv_vsub_mk_of_eq_smul`).
 
 This is `TauCeti.UniversalCover.deckSubgroupQuotientProjKerEquivOfSurjective` read additively,
 with the action and the fibre torsors of `TauCeti.Deck.addActionOfMulEquiv` and
@@ -175,5 +176,23 @@ theorem deckAdditiveKerEquiv_vsub_mk (hf : Function.Surjective f) {x : X}
   exact Subtype.ext ((deckAdditiveKerEquiv_vadd_mk x₀ f hf a e).symm.trans
     (Deck.coe_fiberAddTorsorOfMulEquiv_vadd _ _ (deckAdditiveKerEquiv x₀ f hf)
       (f (Additive.ofMul a)) ⟨_, h₂⟩).symm)
+
+/-- **The difference of the images of two related points of the universal cover**: when `e'` is
+obtained from `e` by the action of a loop `a` and both images lie over `x`, their difference in the
+fibre of the cover attached to the kernel of `f` is the value of `f` on `a`. -/
+theorem deckAdditiveKerEquiv_vsub_mk_of_eq_smul (hf : Function.Surjective f) {x : X}
+    (a : HomotopyGroup (Fin 1) X x₀) {e e' : UniversalCover x₀}
+    (he : e' = HomotopyGroup.pi1MulEquivFundamentalGroup a • e)
+    (h₁ : (Quotient.mk'' e' : SubgroupQuotient x₀ (additiveKerSubgroup x₀ f)) ∈
+      subgroupQuotientProj x₀ (additiveKerSubgroup x₀ f) ⁻¹' {x})
+    (h₂ : (Quotient.mk'' e : SubgroupQuotient x₀ (additiveKerSubgroup x₀ f)) ∈
+      subgroupQuotientProj x₀ (additiveKerSubgroup x₀ f) ⁻¹' {x}) :
+    letI := Deck.fiberAddTorsorOfMulEquiv (isCoveringMap_subgroupQuotientProj x₀ _)
+      ((isRegular_subgroupQuotientProj_iff_normal _ _).mpr inferInstance)
+      (deckAdditiveKerEquiv x₀ f hf) x
+    (⟨_, h₁⟩ : subgroupQuotientProj x₀ (additiveKerSubgroup x₀ f) ⁻¹' {x}) -ᵥ ⟨_, h₂⟩ =
+      f (Additive.ofMul a) := by
+  subst he
+  exact deckAdditiveKerEquiv_vsub_mk x₀ f hf a e h₁ h₂
 
 end TauCeti.UniversalCover

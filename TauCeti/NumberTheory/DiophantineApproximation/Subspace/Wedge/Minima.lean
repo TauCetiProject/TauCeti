@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Rank
+public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.SuccessiveMinima.Bounds
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Wedge.Domain
+public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Wedge.Rank
 
 import TauCeti.LinearAlgebra.LinearIndependent.Unitriangular
 
@@ -28,9 +29,13 @@ because the `M - 1` Plücker vectors above lie in `S(Q)` and span a hyperplane, 
 (`TauCeti.finrank_wedgeSpan_add_one`). For the second, Minkowski's second theorem over `K` bounds
 `∏ l, ν l ^ d`, with `d = [K : ℚ]`, below by a constant times `Q ^ (-w)`, where `w` is the weight of
 `S(Q)`; since every minimum but the last is at most `1`, the same lower bound holds for
-`ν (M - 1) ^ d` (`TauCeti.NumberField.exists_pos_mul_rpow_le_successiveMinimum_pow`). `Q` raised to
-the weight of `S(Q)` is at most a constant times `(μ (k - 1) / μ k) ^ d` by Minkowski's second
-theorem for the original domain (`TauCeti.NumberField.rpow_approxWeight_wedgeExponent_le`).
+`ν (M - 1) ^ d` (`TauCeti.NumberField.approxLowerConst_mul_rpow_le_last_successiveMinimum_pow`).
+For every choice of the bijections `σ`, `Q` raised to the weight of `S(Q)` is at most a constant
+times `(μ (k - 1) / μ k) ^ d` by Minkowski's second theorem for the original domain
+(`TauCeti.NumberField.rpow_approxWeight_wedgeExponent_le`); since moving the minima to one infinite
+place does not change the weight, the same bound holds for the exponents `wedgeExponentAt`
+(`TauCeti.NumberField.rpow_approxWeight_wedgeExponentAt_le`). The bound on the first `M - 1` minima
+uses the bijections from the Plücker construction.
 
 A large jump between consecutive minima exists whenever the domain has rank `R` with
 `1 ≤ R < N` (Bombieri–Gubler (7.41)): some `k ∈ [R, N)` has
@@ -44,6 +49,18 @@ has rank exactly `M - 1`.
 
 ## Main results
 
+* `TauCeti.NumberField.rpow_approxWeight_wedgeExponent_le`: the weight bound in terms of the
+  ratio of consecutive minima of the original domain.
+* `TauCeti.NumberField.rpow_approxWeight_wedgeExponentAt_le`: the same bound for the wedge domain
+  with the minima at one infinite place.
+* `TauCeti.NumberField.exists_pos_rpow_approxWeight_wedgeExponent_le`: the weight power bound
+  uniform over all positive levels and degrees.
+* `TauCeti.NumberField.exists_pos_mul_approxWeight_wedgeExponent_le_add_logb` combines that bound
+  with the Minkowski lower bound on the last minimum to bound the wedge weight.
+* `TauCeti.NumberField.eventually_approxWeight_wedgeExponent_le`: a uniform negative margin
+  after a large jump when the original weight is bounded above by a strictly negative constant.
+* `TauCeti.NumberField.exists_pos_forall_mul_div_le_successiveMinimum_wedge`: the lower bound
+  on the last minimum, uniform over exterior degrees and bijections when the others are at most `1`.
 * `TauCeti.NumberField.exists_successiveMinimum_wedge`: Lemma 7.5.31, the successive minima of
   the wedge domain.
 * `TauCeti.NumberField.exists_successiveMinimum_wedge_pow`: Lemma 7.5.31 combined with (7.41).
@@ -65,36 +82,243 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
 
-/-! ### The successive minima of the wedge domain -/
+/-! ### The weight of the wedge domain -/
 
-/-- For fixed forms, exterior degree `0 < p`, jump index `k` with `k + p = card ι` and constant
-`C > 0`, there is `A > 0` such that `Q ^ approxWeight` of the wedge exponents is at most
-`A · (μ (k - 1) / μ k) ^ [K : ℚ]` for all exponents `c`, levels `0 < Q ≠ 1` and bijections `σ`,
-where `μ` are the successive minima over `K` of `approxDomain S₀ L c Q`. -/
-private theorem exists_pos_rpow_approxWeight_wedgeExponent_le {S₀ : Finset (FinitePlace K)}
+/-- **The wedge domain of the successive minima is small after a large jump** (Bombieri–Gubler
+7.5.30, toward Lemma 7.5.31). Let `μ` be the successive minima over `K` of an approximation domain
+of level `0 < Q ≠ 1` with forms independent at the infinite places and at `S₀`. For `0 < p`,
+`k + p = card ι` and `0 < C`, `Q ^ approxWeight` of the wedge exponents is at most
+`A ^ e · C ^ (M · [K : ℚ]) · (μ (k - 1) / μ k) ^ [K : ℚ]`, where `A = approxUpperConst S₀ L` is
+the constant of Minkowski's second theorem for the domain, `e = (card ι - 1).choose (p - 1)` and
+`M = (card ι).choose p`. -/
+theorem rpow_approxWeight_wedgeExponent_le {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) {k p : ℕ} (hp : 0 < p)
-    (hkp : k + p = Fintype.card ι) {C : ℝ} (hC : 0 < C) :
-    ∃ A : ℝ, 0 < A ∧ ∀ (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ}, 0 < Q → Q ≠ 1 →
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (c : AbsoluteValue K ℝ → ι → ℝ)
+    {p k : ℕ} (hp : 0 < p) (hkp : k + p = Fintype.card ι)
+    (σ : AbsoluteValue K ℝ → Fin (Fintype.card ι) ≃ ι)
+    (hC : 0 < C) (hQ₀ : 0 < Q) (hQ₁ : Q ≠ 1) :
+    Q ^ approxWeight S₀ (wedgeExponent c p k σ
+        ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)) C Q) ≤
+      approxUpperConst S₀ L ^ (Fintype.card ι - 1).choose (p - 1) *
+        C ^ ((Fintype.card ι).choose p * finrank ℚ K) *
+          ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) (k - 1) /
+            (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) k) ^ finrank ℚ K := by
+  set μ := (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
+  have hμ (l : ℕ) (hl : l < Fintype.card ι) : 0 < μ l :=
+    successiveMinimum_approx_pos hLinf hLfin c hQ₀ hl
+  set A := approxUpperConst S₀ L
+  set e := (Fintype.card ι - 1).choose (p - 1)
+  set d := finrank ℚ K
+  -- Minkowski's second theorem: `Q ^ weight · ∏ l, μ l ^ d ≤ A`.
+  have hmink : Q ^ approxWeight S₀ c * (∏ l : Fin (Fintype.card ι), μ l) ^ d ≤ A := by
+    have h := prod_successiveMinimum_approx_le hLinf hLfin c hQ₀
+    rw [Real.rpow_neg hQ₀.le, ← div_eq_mul_inv] at h
+    rw [← prod_pow, mul_comm]
+    exact (le_div_iff₀ (Real.rpow_pos_of_pos hQ₀ _)).1 h
+  have hP : 0 ≤ Q ^ approxWeight S₀ c * (∏ l : Fin (Fintype.card ι), μ l) ^ d :=
+    mul_nonneg (Real.rpow_pos_of_pos hQ₀ _).le
+      (pow_nonneg (prod_nonneg fun (l : Fin _) _ ↦ (hμ l l.isLt).le) _)
+  rw [rpow_approxWeight_wedgeExponent S₀ c hp hkp σ hμ hC hQ₀ hQ₁, mul_comm (e : ℝ),
+    Real.rpow_mul hQ₀.le, Real.rpow_natCast]
+  calc (Q ^ approxWeight S₀ c) ^ e *
+        (C ^ (Fintype.card ι).choose p * (∏ l : Fin (Fintype.card ι), μ l) ^ e *
+          (μ (k - 1) / μ k)) ^ d
+      = (Q ^ approxWeight S₀ c * (∏ l : Fin (Fintype.card ι), μ l) ^ d) ^ e *
+          C ^ ((Fintype.card ι).choose p * d) * (μ (k - 1) / μ k) ^ d := by
+        ring
+    _ ≤ A ^ e * C ^ ((Fintype.card ι).choose p * d) * (μ (k - 1) / μ k) ^ d := by
+        have hr : 0 ≤ μ (k - 1) / μ k := div_nonneg
+          (Submodule.successiveMinimum_nonneg (approxModule S₀ L c Q) (approxBody L c Q) _)
+          (Submodule.successiveMinimum_nonneg (approxModule S₀ L c Q) (approxBody L c Q) _)
+        gcongr
+
+/-- **The wedge domain at `w₀` of the successive minima is small after a large jump.** Let `μ` be
+the successive minima over `K` of an approximation domain of level `0 < Q ≠ 1` with forms
+independent at the infinite places and at `S₀`. For `0 < p`, `k + p = card ι` and `0 < C`,
+`Q ^ approxWeight` of the exponents `wedgeExponentAt c p k w₀ σ μ C Q` is at most
+`A ^ e · C ^ (M · [K : ℚ]) · (μ (k - 1) / μ k) ^ [K : ℚ]`, with the constants of
+`rpow_approxWeight_wedgeExponent_le`. -/
+theorem rpow_approxWeight_wedgeExponentAt_le {S₀ : Finset (FinitePlace K)}
+    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (c : AbsoluteValue K ℝ → ι → ℝ)
+    {p k : ℕ} (hp : 0 < p) (hkp : k + p = Fintype.card ι) (w₀ : InfinitePlace K)
+    (σ : Fin (Fintype.card ι) ≃ ι) (hC : 0 < C) (hQ₀ : 0 < Q) (hQ₁ : Q ≠ 1) :
+    Q ^ approxWeight S₀ (wedgeExponentAt c p k w₀ σ
+        ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)) C Q) ≤
+      approxUpperConst S₀ L ^ (Fintype.card ι - 1).choose (p - 1) *
+        C ^ ((Fintype.card ι).choose p * finrank ℚ K) *
+          ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) (k - 1) /
+            (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) k) ^ finrank ℚ K := by
+  rw [approxWeight_wedgeExponentAt S₀ c hp w₀ σ
+    fun _ ↦ successiveMinimum_approx_pos hLinf hLfin c hQ₀]
+  exact rpow_approxWeight_wedgeExponent_le hLinf hLfin c hp hkp (fun _ ↦ σ) hC hQ₀ hQ₁
+
+/-- For forms independent at the infinite places and at `S₀` and a nonzero constant `C`,
+the constant in the wedge weight power bound can be chosen uniformly over all positive levels,
+degrees `0 < p` and jump indices `k` with `k + p = card ι`
+(Bombieri–Gubler, 7.5.30, toward Lemma 7.5.31). -/
+theorem exists_pos_rpow_approxWeight_wedgeExponent_le {S₀ : Finset (FinitePlace K)}
+    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) {C : ℝ} (hC : C ≠ 0) :
+    ∃ A : ℝ, 0 < A ∧ ∀ {k p : ℕ}, 0 < p → k + p = Fintype.card ι →
+      ∀ (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ}, 0 < Q →
       ∀ σ : AbsoluteValue K ℝ → Fin (Fintype.card ι) ≃ ι,
       Q ^ approxWeight S₀ (wedgeExponent c p k σ
           ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)) C Q) ≤
         A * ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) (k - 1) /
           (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) k) ^ finrank ℚ K := by
-  have := approxConst_pos hLinf hLfin
-  have : 0 < ∏ v ∈ S₀, (v.maximalIdeal.asIdeal.absNorm : ℝ) ^ Fintype.card ι :=
-    prod_pos fun v _ ↦ pow_pos (by
-      exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).pos) _
-  exact ⟨_, by positivity, fun c Q hQ hQ₁ σ ↦
-    rpow_approxWeight_wedgeExponent_le hLinf hLfin c hp hkp σ hC hQ hQ₁⟩
+  let N := Fintype.card ι
+  let d := finrank ℚ K
+  let μ₁ := (approxModule S₀ L 0 1).successiveMinimum (approxBody L 0 1)
+  let A (k : ℕ) := max ((μ₁ (k - 1) / μ₁ k) ^ d)⁻¹
+    (approxUpperConst S₀ L ^ (N - 1).choose (N - k - 1) * |C| ^ (N.choose (N - k) * d))
+  let s := range (N + 1)
+  have hCabs : 0 < |C| := abs_pos.2 hC
+  have hupper := approxUpperConst_pos hLinf hLfin
+  have hA : 0 < A 0 := (mul_pos (pow_pos hupper _) (pow_pos hCabs _)).trans_le (le_max_right _ _)
+  refine ⟨s.sup' nonempty_range_add_one A,
+    hA.trans_le (le_sup' A (mem_range.2 (by omega))), fun {k p} hp hkp c Q hQ σ ↦ ?_⟩
+  have hk : k < N := by omega
+  have hkA : A k ≤ s.sup' nonempty_range_add_one A := le_sup' A (mem_range.2 (by omega))
+  set μ := (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) with hμ_def
+  have hnonneg (i : ℕ) : 0 ≤ μ i := Submodule.successiveMinimum_nonneg _ _ _
+  have hr : 0 ≤ (μ (k - 1) / μ k) ^ d := pow_nonneg (div_nonneg (hnonneg _) (hnonneg _)) _
+  have hbound : Q ^ approxWeight S₀ (wedgeExponent c p k σ μ C Q) ≤
+      A k * (μ (k - 1) / μ k) ^ d := by
+    by_cases hQ₁ : Q = 1
+    · subst Q
+      have hmodule : approxModule S₀ L c 1 = approxModule S₀ L 0 1 := by
+        ext x
+        simp only [mem_approxModule, abs_one, Real.one_rpow]
+      have hbody : approxBody L c 1 = approxBody L 0 1 := by
+        ext x
+        simp only [mem_approxBody, Real.one_rpow]
+      have hμ (i : ℕ) (hi : i < N) : 0 < μ₁ i :=
+        successiveMinimum_approx_pos hLinf hLfin 0 zero_lt_one hi
+      have hr₁ := pow_pos (div_pos (hμ (k - 1) (by omega)) (hμ k hk)) d
+      rw [Real.one_rpow, hμ_def, hmodule, hbody, ← div_le_iff₀ hr₁, one_div]
+      exact le_max_left _ _
+    · have h := rpow_approxWeight_wedgeExponent_le hLinf hLfin c hp hkp σ hCabs hQ hQ₁
+      rw [wedgeExponent_abs] at h
+      have hp' : N - k = p := by omega
+      exact h.trans (mul_le_mul_of_nonneg_right (hp' ▸ le_max_right _ _) hr)
+  exact hbound.trans (mul_le_mul_of_nonneg_right hkA hr)
+
+/-- A large jump between successive minima forces a weight gap for the wedge exponents
+(Bombieri–Gubler, 7.5.30–7.5.32). For `N = card ι`, the wedge weight multiplied by `N²` is
+bounded above by the original weight plus `logb Q D`. For nonzero wedge constant, `D > 0`
+is independent of the exponents, the level, the exterior degree, the jump index and the
+bijections. The forms are independent at the infinite places and at `S₀`, `Q > 1`, and
+`0 < p` with `k + p = N`. The jump criterion is `(μ (k - 1) / μ k)^N ≤ μ (N - 1)⁻¹`. -/
+theorem exists_pos_mul_approxWeight_wedgeExponent_le_add_logb {S₀ : Finset (FinitePlace K)}
+    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) {C : ℝ} (hC : C ≠ 0) :
+    ∃ D : ℝ, 0 < D ∧ ∀ (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ}, 1 < Q →
+      ∀ {k p : ℕ}, 0 < p → k + p = Fintype.card ι →
+      ∀ σ : AbsoluteValue K ℝ → Fin (Fintype.card ι) ≃ ι,
+        ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) (k - 1) /
+          (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) k) ^ Fintype.card ι ≤
+          ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
+            (Fintype.card ι - 1))⁻¹ →
+        (Fintype.card ι : ℝ) ^ 2 * approxWeight S₀ (wedgeExponent c p k σ
+          ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)) C Q) ≤
+          approxWeight S₀ c + Real.logb Q D := by
+  let N := Fintype.card ι
+  let d := finrank ℚ K
+  let A := approxLowerConst S₀ L
+  have hA : 0 < A := approxLowerConst_pos hLinf hLfin
+  obtain ⟨U, hU, hupper⟩ := exists_pos_rpow_approxWeight_wedgeExponent_le hLinf hLfin hC
+  refine ⟨U ^ (N ^ 2) / A, by positivity, fun c Q hQ k p hp hkp σ hjump ↦ ?_⟩
+  set μ := (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
+  set r := μ (k - 1) / μ k
+  set w := approxWeight S₀ c
+  set W := approxWeight S₀ (wedgeExponent c p k σ μ C Q)
+  have hQ₀ : 0 < Q := zero_lt_one.trans hQ
+  have hμ (l : ℕ) (hl : l < N) : 0 < μ l := successiveMinimum_approx_pos hLinf hLfin c hQ₀ hl
+  have hr : 0 < r := div_pos (hμ _ (by omega)) (hμ _ (by omega))
+  have h₁ : Real.logb Q A - w ≤ ((d * N : ℕ) : ℝ) * Real.logb Q (μ (N - 1)) := by
+    have h := Real.logb_le_logb_of_le hQ (mul_pos hA (Real.rpow_pos_of_pos hQ₀ _))
+      (approxLowerConst_mul_rpow_le_last_successiveMinimum_pow_dim hLinf hLfin c hQ₀)
+    rwa [Real.logb_mul hA.ne' (Real.rpow_pos_of_pos hQ₀ _).ne',
+      Real.logb_rpow hQ₀ hQ.ne', Real.logb_pow, ← sub_eq_add_neg] at h
+  have h₂ : W ≤ Real.logb Q U + d * Real.logb Q r := by
+    have h : Q ^ W ≤ U * r ^ d := hupper hp hkp c hQ₀ σ
+    rw [← Real.logb_pow, ← Real.logb_mul hU.ne' (pow_ne_zero _ hr.ne')]
+    exact (Real.le_logb_iff_rpow_le hQ (mul_pos hU (pow_pos hr _))).2 h
+  have h₃ : (N : ℝ) * Real.logb Q r ≤ -Real.logb Q (μ (N - 1)) := by
+    have h := Real.logb_le_logb_of_le hQ (pow_pos hr _) hjump
+    rwa [Real.logb_pow, Real.logb_inv] at h
+  have h₄ : (N : ℝ) ^ 2 * W ≤ w + (N : ℝ) ^ 2 * Real.logb Q U - Real.logb Q A := by
+    calc
+      (N : ℝ) ^ 2 * W ≤ (N : ℝ) ^ 2 * (Real.logb Q U + d * Real.logb Q r) := by gcongr
+      _ = (N : ℝ) ^ 2 * Real.logb Q U + ((d * N : ℕ) : ℝ) * (N * Real.logb Q r) := by
+        push_cast
+        ring
+      _ ≤ (N : ℝ) ^ 2 * Real.logb Q U - ((d * N : ℕ) : ℝ) * Real.logb Q (μ (N - 1)) := by
+        rw [sub_eq_add_neg, ← mul_neg]
+        gcongr
+      _ ≤ _ := by linarith
+  rw [Real.logb_div (pow_ne_zero _ hU.ne') hA.ne', Real.logb_pow]
+  push_cast
+  linarith
+
+/-- Beyond a level uniform in the exponents and bijections, a sufficiently large jump yields
+wedge weight at most `-ε / (2 * (card ι)^2)` when the original weight is at most `-ε < 0`.
+The degree and jump conditions are those of `exists_pos_mul_approxWeight_wedgeExponent_le_add_logb`,
+and the constant `C` may be zero. This margin allows an upward perturbation of the wedge exponents
+while keeping negative weight (Bombieri–Gubler, 7.5.30–7.5.32). -/
+theorem eventually_approxWeight_wedgeExponent_le {S₀ : Finset (FinitePlace K)}
+    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (C : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ Q : ℝ in Filter.atTop,
+      ∀ (c : AbsoluteValue K ℝ → ι → ℝ), approxWeight S₀ c ≤ -ε →
+      ∀ {k p : ℕ}, 0 < p → k + p = Fintype.card ι →
+      ∀ σ : AbsoluteValue K ℝ → Fin (Fintype.card ι) ≃ ι,
+        ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) (k - 1) /
+          (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) k) ^ Fintype.card ι ≤
+          ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
+            (Fintype.card ι - 1))⁻¹ →
+        approxWeight S₀ (wedgeExponent c p k σ
+          ((approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)) C Q) ≤
+          -ε / (2 * (Fintype.card ι : ℝ) ^ 2) := by
+  by_cases hC : C = 0
+  · subst C
+    apply Filter.Eventually.of_forall
+    intro Q c hc k p hp hkp σ _
+    rw [approxWeight_wedgeExponent_zero hp]
+    have he : 1 ≤ (Fintype.card ι - 1).choose (p - 1) :=
+      Nat.choose_pos (by omega)
+    have hN : 1 ≤ Fintype.card ι := by omega
+    have he' : (1 : ℝ) ≤ ((Fintype.card ι - 1).choose (p - 1) : ℝ) := Nat.one_le_cast.mpr he
+    have hN' : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.mpr hN
+    have hdenom : (1 : ℝ) ≤ 2 * (Fintype.card ι : ℝ) ^ 2 := by nlinarith
+    have hw := mul_le_mul_of_nonpos_right he' (hc.trans (neg_nonpos.mpr hε.le))
+    apply (le_div_iff₀ (zero_lt_one.trans_le hdenom)).2
+    nlinarith only [hw, hc, hdenom, hε]
+  obtain ⟨D, -, hD⟩ := exists_pos_mul_approxWeight_wedgeExponent_le_add_logb hLinf hLfin hC
+  filter_upwards [Filter.eventually_gt_atTop (1 : ℝ),
+    Real.tendsto_log_atTop.eventually_ge_atTop (2 * Real.log D / ε)]
+    with Q hQ hlog c hc k p hp hkp σ hjump
+  have hlogb : Real.logb Q D ≤ ε / 2 := by
+    rw [← Real.log_div_log, div_le_iff₀ (Real.log_pos hQ)]
+    have h := (div_le_iff₀ hε).1 hlog
+    linarith
+  have hcard : 0 < Fintype.card ι := by omega
+  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr hcard
+  have h := hD c hQ hp hkp σ hjump
+  apply (le_div_iff₀ (mul_pos (by norm_num) (pow_pos hN 2))).2
+  nlinarith only [h, hc, hlogb]
+
+/-! ### The successive minima of the wedge domain -/
 
 variable [LinearOrder ι]
 
-/-- For fixed forms, exterior degree `p` and constant `C > 0`, the last successive minimum of the
-wedge domain with jump index `k = card ι - p` is at least `c₀ · μ k / μ (k - 1)` whenever the
-others are at most `1`, with `c₀ > 0` independent of the exponents, the level and the bijections.
--/
+/-- The last-minimum bound at a fixed exterior degree, before choosing a uniform constant. -/
 private theorem exists_pos_mul_div_le_successiveMinimum_wedge {S₀ : Finset (FinitePlace K)}
     {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
@@ -122,18 +346,20 @@ private theorem exists_pos_mul_div_le_successiveMinimum_wedge {S₀ : Finset (Fi
   have hd : d ≠ 0 := finrank_pos.ne'
   have hMcard : Fintype.card (Set.powersetCard ι p) = N.choose p := fintypeCard p
   -- Minkowski's lower bound for the wedge domain, and the upper bound on its weight.
-  obtain ⟨A₁, hA₁, h₁⟩ := exists_pos_mul_rpow_le_successiveMinimum_pow (S₀ := S₀)
-    (L := fun v ↦ wedgeForms (L v) p) (fun v ↦ linearIndependent_wedgeForms (hLinf v) p)
-    (fun v hv ↦ linearIndependent_wedgeForms (hLfin v hv) p)
-    (by rw [hMcard]; exact Nat.choose_pos hpN.2)
-  obtain ⟨A₂, hA₂, h₂⟩ :=
-    exists_pos_rpow_approxWeight_wedgeExponent_le (k := N - p) hLinf hLfin hpN.1 (by omega) hC
+  set L' : AbsoluteValue K ℝ → Set.powersetCard ι p → Dual K (Set.powersetCard ι p → K) :=
+    fun v ↦ wedgeForms (L v) p
+  have hL'inf (v : InfinitePlace K) : LinearIndependent K (L' v.val) :=
+    linearIndependent_wedgeForms (hLinf v) p
+  have hL'fin (v : FinitePlace K) (hv : v ∈ S₀) : LinearIndependent K (L' v.val) :=
+    linearIndependent_wedgeForms (hLfin v hv) p
+  set A₁ := approxLowerConst S₀ L'
+  have hA₁ : 0 < A₁ := approxLowerConst_pos hL'inf hL'fin
+  set A₂ := approxUpperConst S₀ L ^ (N - 1).choose (p - 1) * C ^ (N.choose p * d)
+  have hA₂ : 0 < A₂ := mul_pos (pow_pos (approxUpperConst_pos hLinf hLfin) _) (pow_pos hC _)
   refine ⟨(A₁ / A₂) ^ (d⁻¹ : ℝ), Real.rpow_pos_of_pos (div_pos hA₁ hA₂) _,
     fun k _ hkp c Q hQ hQ₁ σ hν ↦ ?_⟩
   obtain rfl : k = N - p := by omega
   set μ := (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
-  set L' : AbsoluteValue K ℝ → Set.powersetCard ι p → Dual K (Set.powersetCard ι p → K) :=
-    fun v ↦ wedgeForms (L v) p
   set c' := wedgeExponent c p (N - p) σ μ C Q
   set ν := (approxModule S₀ L' c' Q).successiveMinimum (approxBody L' c' Q)
   have hμ₀ : 0 < μ (N - p) := successiveMinimum_approx_pos hLinf hLfin c hQ (by omega)
@@ -141,9 +367,11 @@ private theorem exists_pos_mul_div_le_successiveMinimum_wedge {S₀ : Finset (Fi
   have hr : 0 < μ (N - p) / μ (N - p - 1) := div_pos hμ₀ hμ₁
   have hQw : 0 < Q ^ approxWeight S₀ c' := Real.rpow_pos_of_pos hQ _
   have h₁' : A₁ * Q ^ (-approxWeight S₀ c') ≤ ν (N.choose p - 1) ^ d := by
-    have h := h₁ c' hQ fun l hl ↦ hν l (by rwa [hMcard] at hl)
+    have h := approxLowerConst_mul_rpow_le_last_successiveMinimum_pow hL'inf hL'fin
+      (by rw [hMcard]; exact Nat.choose_pos hpN.2) c' hQ fun l hl ↦ hν l (by rwa [hMcard] at hl)
     rwa [hMcard] at h
-  have h₂' : Q ^ approxWeight S₀ c' ≤ A₂ * (μ (N - p - 1) / μ (N - p)) ^ d := h₂ c hQ hQ₁ σ
+  have h₂' : Q ^ approxWeight S₀ c' ≤ A₂ * (μ (N - p - 1) / μ (N - p)) ^ d :=
+    rpow_approxWeight_wedgeExponent_le hLinf hLfin c hpN.1 hkp σ hC hQ hQ₁
   refine (pow_le_pow_iff_left₀ (mul_pos (Real.rpow_pos_of_pos (div_pos hA₁ hA₂) _) hr).le
     (Submodule.successiveMinimum_nonneg _ _ _) hd).1 ?_
   calc ((A₁ / A₂) ^ (d⁻¹ : ℝ) * (μ (N - p) / μ (N - p - 1))) ^ d
@@ -154,9 +382,11 @@ private theorem exists_pos_mul_div_le_successiveMinimum_wedge {S₀ : Finset (Fi
     _ = A₁ * Q ^ (-approxWeight S₀ c') := by rw [Real.rpow_neg hQ.le, div_eq_mul_inv]
     _ ≤ ν (N.choose p - 1) ^ d := h₁'
 
-/-- The constant of `exists_pos_mul_div_le_successiveMinimum_wedge` can be chosen uniformly in the
-exterior degree `p`. -/
-private theorem exists_pos_forall_mul_div_le_successiveMinimum_wedge
+/-- For forms independent at the infinite places and at `S₀` and fixed `C > 0`, there is
+`c₀ > 0` uniform over degrees `0 < p ≤ card ι`, levels `0 < Q ≠ 1`, exponents and bijections.
+If all earlier wedge minima are at most `1`, the last is at least `c₀ · μ k / μ (k - 1)`,
+where `k = card ι - p` and `μ` are the original minima. -/
+theorem exists_pos_forall_mul_div_le_successiveMinimum_wedge
     {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
     (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) {C : ℝ} (hC : 0 < C) :
@@ -229,7 +459,8 @@ theorem exists_successiveMinimum_wedge :
               ((Fintype.card ι).choose p - 1) := by
   obtain ⟨C, hC, hE⟩ := exists_plucker_mem_approxDomain_wedgeForms (K := K) (ι := ι)
   refine ⟨C, hC, fun {S₀ L} hLinf hLfin ↦ ?_⟩
-  obtain ⟨c₀, hc₀, hlast⟩ := exists_pos_forall_mul_div_le_successiveMinimum_wedge hLinf hLfin hC
+  obtain ⟨c₀, hc₀, hlast⟩ :=
+    exists_pos_forall_mul_div_le_successiveMinimum_wedge hLinf hLfin hC
   set N := Fintype.card ι
   refine ⟨c₀, hc₀, fun c Q k p x hQ hQ₁ hp hkp hx hxΛ hxB ↦ ?_⟩
   set μ := (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
@@ -240,23 +471,11 @@ theorem exists_successiveMinimum_wedge :
   set L' : AbsoluteValue K ℝ → Set.powersetCard ι p → Dual K (Set.powersetCard ι p → K) :=
     fun v ↦ wedgeForms (L v) p
   set c' := wedgeExponent c p k σ μ C Q
-  have hL'inf (v : InfinitePlace K) : LinearIndependent K (L' v.val) :=
-    linearIndependent_wedgeForms (hLinf v) p
-  have hL'fin (v : FinitePlace K) (hv : v ∈ S₀) : LinearIndependent K (L' v.val) :=
-    linearIndependent_wedgeForms (hLfin v hv) p
-  have hMc : Fintype.card (Set.powersetCard ι p) = N.choose p := fintypeCard p
-  -- The Plücker vectors meeting the first `k` indices span a hyperplane inside the span of `S(Q)`.
-  have hrank : N.choose p - 1 ≤ finrank K (approxSpan S₀ L' c' Q) := by
-    have hy := hx.of_sub_mem_span hspan
-    have h₁ := finrank_wedgeSpan_add_one hy hkp
-    have h₂ := Submodule.finrank_mono (wedgeSpan_le_iff.2 fun J hJ ↦
-      mem_approxSpan_of_mem (hmem k p J hJ) : wedgeSpan k p y ≤ approxSpan S₀ L' c' Q)
-    rw [hMc] at h₁
-    omega
-  have hν (l : ℕ) (hl : l < N.choose p - 1) :
+  have hy := hx.of_eq_add_mem_span_image_Iio fun j ↦
+    ⟨_, hspan j, (add_sub_cancel _ _).symm⟩
+  have hν (l : ℕ) (hl : l < (Fintype.card ι).choose p - 1) :
       (approxModule S₀ L' c' Q).successiveMinimum (approxBody L' c' Q) l ≤ 1 :=
-    (successiveMinimum_approx_le_one_iff hL'inf hL'fin c' hQ
-      (by rw [hMc]; omega)).2 (by omega)
+    successiveMinimum_le_one_of_forall_plucker_mem hkp hy (hmem k p) hl
   exact ⟨y, σ, hspan, hmem k p, hν, hlast k p hp hkp c hQ hQ₁ σ hν⟩
 
 /-- **The successive minima of the wedge domain after a large jump** (Bombieri–Gubler, (7.41) and

@@ -26,7 +26,7 @@ changes agree on chart overlaps.
 
 public section
 
-open Complex Filter Topology Bundle
+open Complex Filter Topology Bundle Set
 open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 noncomputable section
@@ -59,6 +59,38 @@ theorem IsSmoothForm.tendsto_twoFormHermitianForm_tangentCoordChange
   have hre := hα.tendsto_apply tendsto_id (hvec u (I • v))
   have him := hα.tendsto_apply tendsto_id (hvec u v)
   simp only [map_smul, id] at hre
+  simp only [twoFormHermitianForm_def, Complex.mk_eq_add_mul_I]
+  exact ((continuous_ofReal.tendsto _).comp hre).add
+    (((continuous_ofReal.tendsto _).comp him).mul_const I)
+
+/-- In a fixed complex tangent chart, a continuous two-form has continuous Hermitian
+coefficients on the entire chart source. -/
+theorem IsSmoothForm.continuousOn_twoFormHermitianForm_tangentCoordChange
+    {α : RoughForm 𝓘(ℝ, E) X ℝ 2} (hα : IsSmoothForm 𝓘(ℝ, E) 0 α) (x₀ : X) (u v : E) :
+    ContinuousOn (fun x ↦ twoFormHermitianForm E α x (tangentCoordChange 𝓘(ℂ, E) x₀ x x u)
+      (tangentCoordChange 𝓘(ℂ, E) x₀ x x v)) (chartAt E x₀).source := by
+  let B (x : X) (w : E) : E := tangentCoordChange 𝓘(ℂ, E) x₀ x x w
+  have hvec (w : E) : ContinuousOn (fun x ↦ (⟨x, B x w⟩ : TangentBundle 𝓘(ℝ, E) X))
+      (chartAt E x₀).source := by
+    have h := TangentBundle.continuousOn_mk_tangentCoordChange (I := 𝓘(ℝ, E)) x₀ w
+    rw [extChartAt_source] at h
+    apply h.congr
+    intro x hx
+    have hB := tangentCoordChange_modelWithCornersSelf_restrictScalars_apply ℝ (𝕜' := ℂ)
+      ⟨hx, mem_chart_source E x⟩ w
+    exact congrArg (Bundle.TotalSpace.mk' E x) hB.symm
+  intro x hx
+  have hev (w w' : E) (j : Fin 2) :
+      Tendsto (fun y ↦ (⟨y, ![B y w, B y w'] j⟩ : TangentBundle 𝓘(ℝ, E) X))
+        (𝓝[(chartAt E x₀).source] x) (𝓝 ⟨x, ![B x w, B x w'] j⟩) := by
+    fin_cases j
+    · exact hvec w x hx
+    · exact hvec w' x hx
+  have hid : Tendsto (fun y : X ↦ y) (𝓝[(chartAt E x₀).source] x) (𝓝 x) :=
+    tendsto_id.mono_left nhdsWithin_le_nhds
+  have hre := hα.tendsto_apply hid (hev u (I • v))
+  have him := hα.tendsto_apply hid (hev u v)
+  simp only [B, map_smul] at hre
   simp only [twoFormHermitianForm_def, Complex.mk_eq_add_mul_I]
   exact ((continuous_ofReal.tendsto _).comp hre).add
     (((continuous_ofReal.tendsto _).comp him).mul_const I)

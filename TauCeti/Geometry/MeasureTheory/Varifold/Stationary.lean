@@ -10,6 +10,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Analysis.Distribution.TestFunction.SmoothDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -97,6 +98,15 @@ def firstVariationMass (V : Measure (W × grassmannian ℝ E k)) (U : Set E) : �
 /-- Unfolding lemma for `Euclidean.IsStationary`. -/
 theorem isStationary_iff : IsStationary V ↔ ∀ X : 𝓓^{1}(W, E), firstVariation V X = 0 :=
   (ContinuousLinearMap.ext_iff)
+
+/-- Stationarity is equivalent to vanishing of the first variation on smooth compactly supported
+test fields. The inclusion `monoCLM` regards each smooth field as a `C¹` field. -/
+theorem isStationary_iff_forall_smooth_test :
+    IsStationary V ↔ ∀ X : 𝓓(W, E), firstVariation V (TestFunction.monoCLM ℝ X) = 0 := by
+  rw [isStationary_iff]
+  refine ⟨fun h X ↦ h _, fun h X ↦ ?_⟩
+  have hzero := Distribution.eq_zero_of_forall_monoCLM_apply_eq_zero (firstVariation V) le_top h
+  rw [hzero, zero_apply]
 
 /-- Unfolding lemma for `Euclidean.firstVariationMass`. -/
 theorem firstVariationMass_def (V : Measure (W × grassmannian ℝ E k)) (U : Set E) :

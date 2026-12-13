@@ -22,6 +22,9 @@ uses the classical logarithmic integral for the Euler--Mascheroni constant.  For
 the difference of two independent identically distributed Gumbel variables is logistic, so its
 variance is twice the Gumbel variance.
 
+The corresponding results in `ProbabilityTheory.HasLaw` transfer this moment theory to every
+random variable with a Gumbel law.
+
 ## References
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 1, 2nd ed.,
@@ -101,3 +104,28 @@ theorem variance_id_gumbelMeasure (hs : 0 < s) (m : ℝ) :
   linarith
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {m s : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A random variable with a Gumbel law belongs to every finite `Lᵖ` space, including when the
+totalized law is zero. -/
+theorem memLp_gumbelMeasure (hX : HasLaw X (gumbelMeasure m s) P) (p : ℝ≥0) :
+    MemLp X p P :=
+  hX.memLp (TauCeti.Probability.memLp_id_gumbelMeasure m s p)
+
+/-- The expectation of a positive-scale Gumbel random variable is its location plus its scale
+times the Euler--Mascheroni constant. -/
+theorem integral_gumbelMeasure (hX : HasLaw X (gumbelMeasure m s) P) (hs : 0 < s) :
+    ∫ ω, X ω ∂P = m + s * Real.eulerMascheroniConstant := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_gumbelMeasure hs]
+
+/-- The variance of a positive-scale Gumbel random variable is `π²s² / 6`. -/
+theorem variance_gumbelMeasure (hX : HasLaw X (gumbelMeasure m s) P) (hs : 0 < s) :
+    variance X P = π ^ 2 * s ^ 2 / 6 := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_gumbelMeasure hs]
+
+end ProbabilityTheory.HasLaw

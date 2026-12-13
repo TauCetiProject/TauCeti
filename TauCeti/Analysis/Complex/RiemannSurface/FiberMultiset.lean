@@ -17,26 +17,28 @@ import TauCeti.Data.Multiset.FinsumImage
 
 Let `f : X → Y` be a map between Riemann surfaces. Its **fibre multiset** over `y`
 (`TauCeti.RiemannSurface.fiberMultiset f y`) is the multiset of points of `f ⁻¹' {y}`, each repeated
-according to the local multiplicity of `f` there. For a finite holomorphic map from a compact
-Riemann surface to a connected one, it has as many elements as the degree of `f`,
-whatever `y` is.
+according to the local multiplicity of `f` there. For a proper finite holomorphic map to a
+connected Riemann surface, such as a finite holomorphic map from a compact Riemann surface, it has
+as many elements as the degree of `f`, whatever `y` is.
 
 The main result of this file is that symmetric functions of the values of a holomorphic function
 along the fibres vary holomorphically, also across the branch values of `f`. Precisely, let `g` be
 holomorphic near the fibre of `f` over `y₀`. Then `y ↦ ∑ g(x)`, the sum running over the fibre
-multiset of `y`, is holomorphic at `y₀` when read in a chart
-(`TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset`). By Newton's identities the same then
-holds for the elementary symmetric functions of the values of `g` on the fibre multiset
-(`TauCeti.RiemannSurface.analyticAt_esymm_map_fiberMultiset`), that is, for the coefficients of
-`∏ (T - g(x))`.
+multiset of `y`, is holomorphic at `y₀` when read in a chart, for every proper holomorphic map `f`
+which is constant near no point
+(`TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset_of_isProperMap`, and
+`TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset` for a compact source). By Newton's
+identities the same then holds for the elementary symmetric functions of the values of `g` on the
+fibre multiset (`TauCeti.RiemannSurface.analyticAt_esymm_map_fiberMultiset_of_isProperMap`), that
+is, for the coefficients of `∏ (T - g(x))`.
 
 At a point `x` of the fibre of local multiplicity `m`, the local normal form gives a chart at `x` in
 which `f` becomes `w ↦ w ^ m` in the coordinate `z` of a chart at `y₀` centred at `y₀`. So the
 points of the fibre of `y` near `x` are the images of the `m`-th roots of `z(y)`. Away from `y₀`
 these are `m` distinct points of local multiplicity `1`, while at `y₀` they collide at `x`, which
 has multiplicity `m`: in both cases the fibre multiset near `x` is the image of the multiset of
-`m`-th roots of `z(y)`. Since `f` is a closed map, for `y` near `y₀` the whole fibre lies in these
-charts. The sum of `g` over the `m`-th roots of `s` is analytic in `s` at `0`
+`m`-th roots of `z(y)`. Since the proper map `f` is closed, for `y` near `y₀` the whole fibre lies
+in these charts. The sum of `g` over the `m`-th roots of `s` is analytic in `s` at `0`
 (`TauCeti.analyticAt_sum_map_nthRoots`), even though for `m ≥ 2` no single root is, which gives
 the result.
 
@@ -54,12 +56,16 @@ functions of the values of the meromorphic function along the fibres of `β`.
 
 * `TauCeti.RiemannSurface.count_fiberMultiset` and `TauCeti.RiemannSurface.mem_fiberMultiset`: the
   multiplicity of a point in a finite fibre multiset is its local multiplicity.
-* `TauCeti.RiemannSurface.FiniteHolomorphicMap.card_fiberMultiset`: every fibre multiset of a
-  finite holomorphic map from a compact Riemann surface to a connected one has the
-  degree as cardinality.
-* `TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset`: sums of a holomorphic function over
-  the fibre multisets are holomorphic on the target, across branch values included.
-* `TauCeti.RiemannSurface.analyticAt_esymm_map_fiberMultiset`: the same for the elementary
+* `TauCeti.RiemannSurface.FiniteHolomorphicMap.card_fiberMultiset_of_isProperMap` and
+  `TauCeti.RiemannSurface.FiniteHolomorphicMap.card_fiberMultiset`: every fibre multiset of a
+  proper finite holomorphic map to a connected Riemann surface, for instance one with compact
+  source, has the degree as cardinality.
+* `TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset_of_isProperMap` and
+  `TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset`: sums of a holomorphic function over
+  the fibre multisets of a proper map, for instance one with compact source, are holomorphic on
+  the target, across branch values included.
+* `TauCeti.RiemannSurface.analyticAt_esymm_map_fiberMultiset_of_isProperMap` and
+  `TauCeti.RiemannSurface.analyticAt_esymm_map_fiberMultiset`: the same for the elementary
   symmetric functions of the values.
 
 ## References
@@ -129,13 +135,21 @@ theorem card_fiberMultiset (hy : (f ⁻¹' {y}).Finite) :
 
 variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
 
-/-- **The fibre multisets of a finite holomorphic map have the degree as cardinality.** -/
+/-- **The fibre multisets of a proper finite holomorphic map have the degree as cardinality**,
+for a connected target. -/
+theorem FiniteHolomorphicMap.card_fiberMultiset_of_isProperMap [T2Space X] [PreconnectedSpace Y]
+    (f : FiniteHolomorphicMap X Y) (hp : IsProperMap f) (y : Y) :
+    Multiset.card (fiberMultiset f y) = degree f := by
+  rw [RiemannSurface.card_fiberMultiset (f.finite_fiber y),
+    fiberMultiplicitySum_eq_degree_of_isProperMap f.holomorphic hp f.not_eventuallyConst y]
+
+/-- **The fibre multisets of a finite holomorphic map have the degree as cardinality**, for a
+compact source and a connected target. -/
 @[simp]
 theorem FiniteHolomorphicMap.card_fiberMultiset [CompactSpace X] [T2Space X] [T2Space Y]
     [PreconnectedSpace Y] (f : FiniteHolomorphicMap X Y) (y : Y) :
-    Multiset.card (fiberMultiset f y) = degree f := by
-  rw [RiemannSurface.card_fiberMultiset (f.finite_fiber y),
-    fiberMultiplicitySum_eq_sum (f.finite_fiber y), degree_eq_fiber_sum f y]
+    Multiset.card (fiberMultiset f y) = degree f :=
+  f.card_fiberMultiset_of_isProperMap f.holomorphic.continuous.isProperMap y
 
 /-! ### The fibre multiset in local normal form -/
 
@@ -222,14 +236,14 @@ private theorem exists_chart_sum_replicate_inter_source_eq {x : X}
       fun w hw w' hw' h ↦ e.symm.injOn (hroot w ((mem_nthRoots hm).1 hw))
         (hroot w' ((mem_nthRoots hm).1 hw')) h
 
-/-- **The fibre multiset near `y₀` from charts at the points of the fibre.** For a holomorphic map
-from a compact Riemann surface which is constant near no point, a chart `e'` at `y₀` and charts
+/-- **The fibre multiset near `y₀` from charts at the points of the fibre.** For a proper
+holomorphic map which is constant near no point, a chart `e'` at `y₀` and charts
 `e x` at the points `x` of the fibre of `y₀` with pairwise disjoint domains, such that near
 `e' y₀` the part of each fibre in the domain of `e x` is counted by the `m`-th roots of
 `z - e' y₀`, the fibre multiset of `e'.symm z` is the sum over `x` of those images, for `z` near
 `e' y₀`. -/
-private theorem eventually_fiberMultiset_eq_of_charts [CompactSpace X] [T2Space Y]
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
+private theorem eventually_fiberMultiset_eq_of_charts (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hp : IsProperMap f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
     {e' : OpenPartialHomeomorph Y ℂ} {y₀ : Y} (hy₀ : y₀ ∈ e'.source)
     (e : X → OpenPartialHomeomorph X ℂ) (hxe : ∀ x ∈ f ⁻¹' {y₀}, x ∈ (e x).source)
     (hdisj : (f ⁻¹' {y₀}).PairwiseDisjoint fun x ↦ (e x).source)
@@ -240,15 +254,11 @@ private theorem eventually_fiberMultiset_eq_of_charts [CompactSpace X] [T2Space 
     ∀ᶠ z in 𝓝 (e' y₀), fiberMultiset f (e'.symm z) =
       ∑ᶠ x ∈ f ⁻¹' {y₀}, (nthRoots (localMultiplicity f x) (z - e' y₀)).map (e x).symm := by
   classical
-  have hS : (f ⁻¹' {y₀}).Finite := finite_preimage_singleton hf hne y₀
-  -- Outside the chart domains the map misses `y₀`, hence a whole neighbourhood of `y₀`.
-  have hK : IsCompact (⋃ x ∈ f ⁻¹' {y₀}, (e x).source)ᶜ :=
-    (isOpen_biUnion fun x _ ↦ (e x).open_source).isClosed_compl.isCompact
-  have hyK : y₀ ∉ f '' (⋃ x ∈ f ⁻¹' {y₀}, (e x).source)ᶜ := by
-    rintro ⟨x, hxK, hfx⟩
-    exact hxK (mem_iUnion₂.2 ⟨x, hfx, hxe x hfx⟩)
-  have hV₀ : (f '' (⋃ x ∈ f ⁻¹' {y₀}, (e x).source)ᶜ)ᶜ ∈ 𝓝 y₀ :=
-    (hK.image hf.continuous).isClosed.isOpen_compl.mem_nhds hyK
+  have hS : (f ⁻¹' {y₀}).Finite := finite_preimage_singleton_of_isProperMap hf hp hne y₀
+  -- Since `f` is a closed map, the fibres near `y₀` stay inside the chart domains.
+  have hV₀ : ∀ᶠ y in 𝓝 y₀, ∀ x' ∈ f ⁻¹' {y}, x' ∈ ⋃ x ∈ f ⁻¹' {y₀}, (e x).source :=
+    hp.isClosedMap.eventually_nhds_fiber y₀ fun x hx ↦
+      (isOpen_biUnion fun x _ ↦ (e x).open_source).mem_nhds (mem_iUnion₂.2 ⟨x, hx, hxe x hx⟩)
   have hsymm : Tendsto e'.symm (𝓝 (e' y₀)) (𝓝 y₀) := by
     have h := (e'.continuousAt_symm (e'.map_source hy₀)).tendsto
     rwa [e'.left_inv hy₀] at h
@@ -257,27 +267,24 @@ private theorem eventually_fiberMultiset_eq_of_charts [CompactSpace X] [T2Space 
   have hfib : f ⁻¹' {e'.symm z} = ⋃ x ∈ f ⁻¹' {y₀}, (f ⁻¹' {e'.symm z} ∩ (e x).source) := by
     ext x'
     refine ⟨fun hx' ↦ ?_, fun hx' ↦ ?_⟩
-    · have hx'U : x' ∈ ⋃ x ∈ f ⁻¹' {y₀}, (e x).source := by
-        by_contra h
-        exact hz ⟨x', h, hx'⟩
-      obtain ⟨x, hx, hx'U⟩ := mem_iUnion₂.1 hx'U
+    · obtain ⟨x, hx, hx'U⟩ := mem_iUnion₂.1 (hz x' hx')
       exact mem_iUnion₂.2 ⟨x, hx, hx', hx'U⟩
     · obtain ⟨x, -, hx'⟩ := mem_iUnion₂.1 hx'
       exact hx'.1
   have hdisj' : (f ⁻¹' {y₀}).PairwiseDisjoint fun x ↦ f ⁻¹' {e'.symm z} ∩ (e x).source :=
     hdisj.mono_on fun x _ ↦ inter_subset_right
-  have hfin := finite_preimage_singleton hf hne (e'.symm z)
+  have hfin := finite_preimage_singleton_of_isProperMap hf hp hne (e'.symm z)
   rw [fiberMultiset_def, hfib,
     finsum_mem_biUnion hdisj' hS fun x _ ↦ hfin.subset inter_subset_left]
   exact finsum_mem_congr rfl hzev
 
-/-- **The fibre multisets near `y₀` in normal-form charts.** For a holomorphic map from a compact
-Riemann surface which is constant near no point, and a chart `e'` at `y₀`, there are charts
+/-- **The fibre multisets near `y₀` in normal-form charts.** For a proper holomorphic map which is
+constant near no point, and a chart `e'` at `y₀`, there are charts
 `e x` centred at the points `x` of the fibre of `y₀` such that for `z` near `e' y₀` the fibre
 multiset of `e'.symm z` is the sum over `x` of the images under `(e x).symm` of the `m`-th roots of
 `z - e' y₀`, where `m` is the local multiplicity of `f` at `x`. -/
-private theorem exists_charts_eventually_fiberMultiset_eq [CompactSpace X] [T2Space X]
-    [T2Space Y] (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
+private theorem exists_charts_eventually_fiberMultiset_eq [T2Space X]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
     {e' : OpenPartialHomeomorph Y ℂ} (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 Y) {y₀ : Y}
     (hy₀ : y₀ ∈ e'.source) :
     ∃ e : X → OpenPartialHomeomorph X ℂ,
@@ -285,7 +292,7 @@ private theorem exists_charts_eventually_fiberMultiset_eq [CompactSpace X] [T2Sp
       ∀ᶠ z in 𝓝 (e' y₀), fiberMultiset f (e'.symm z) =
         ∑ᶠ x ∈ f ⁻¹' {y₀}, (nthRoots (localMultiplicity f x) (z - e' y₀)).map (e x).symm := by
   classical
-  have hS : (f ⁻¹' {y₀}).Finite := finite_preimage_singleton hf hne y₀
+  have hS : (f ⁻¹' {y₀}).Finite := finite_preimage_singleton_of_isProperMap hf hp hne y₀
   -- Pairwise disjoint open neighbourhoods of the finitely many points of the fibre of `y₀`, and
   -- normal-form charts inside them.
   obtain ⟨O, hO, hOdisj⟩ := hS.t2_separation
@@ -315,28 +322,28 @@ private theorem exists_charts_eventually_fiberMultiset_eq [CompactSpace X] [T2Sp
         (nthRoots (localMultiplicity f x) (z - e' y₀)).map (e x).symm :=
     he_eq x hx ▸ hev₀ x hx
   refine ⟨e, he, ?_⟩
-  exact eventually_fiberMultiset_eq_of_charts hf hne hy₀ e (fun x hx ↦ (he x hx).2.1)
+  exact eventually_fiberMultiset_eq_of_charts hf hp hne hy₀ e (fun x hx ↦ (he x hx).2.1)
     (hOdisj.mono_on fun x hx ↦ hsub x hx) hev
 
 /-! ### Holomorphy of symmetric functions of fibre values -/
 
 section Holomorphy
 
-variable [CompactSpace X] [T2Space X] [T2Space Y] (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
-  (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) {e' : OpenPartialHomeomorph Y ℂ}
+variable (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hne : ∀ x, ¬ EventuallyConst f (𝓝 x))
+  {e' : OpenPartialHomeomorph Y ℂ}
   (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 Y) {y₀ : Y} (hy₀ : y₀ ∈ e'.source) {g : X → ℂ}
   (hg : ∀ x ∈ f ⁻¹' {y₀}, ∀ᶠ x' in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g x')
 include hf hne he' hy₀ hg
 
-/-- **Sums along the fibres are holomorphic, across branch values.** Let `f` be a holomorphic map
-from a compact Riemann surface which is constant near no point, and let `g` be holomorphic near the
-fibre of `f` over `y₀`. Then the sum of the values of `g` over the fibre multiset of `y`, read in a
-chart `e'` at `y₀`, is analytic at the coordinate of `y₀`. No hypothesis is made on the
-ramification of `f` over `y₀`. -/
-theorem analyticAt_sum_map_fiberMultiset :
+/-- **Sums along the fibres of a proper map are holomorphic, across branch values.** Let `f` be a
+proper holomorphic map which is constant near no point, and let `g` be holomorphic near the fibre
+of `f` over `y₀`. Then the sum of the values of `g` over the fibre multiset of `y`, read in a chart
+`e'` at `y₀`, is analytic at the coordinate of `y₀`. No hypothesis is made on the ramification of
+`f` over `y₀`. -/
+theorem analyticAt_sum_map_fiberMultiset_of_isProperMap [T2Space X] (hp : IsProperMap f) :
     AnalyticAt ℂ (fun z ↦ ((fiberMultiset f (e'.symm z)).map g).sum) (e' y₀) := by
-  obtain ⟨e, he, hev⟩ := exists_charts_eventually_fiberMultiset_eq hf hne he' hy₀
-  have hS : (f ⁻¹' {y₀}).Finite := finite_preimage_singleton hf hne y₀
+  obtain ⟨e, he, hev⟩ := exists_charts_eventually_fiberMultiset_eq hf hp hne he' hy₀
+  have hS : (f ⁻¹' {y₀}).Finite := finite_preimage_singleton_of_isProperMap hf hp hne y₀
   refine AnalyticAt.congr (f := fun z ↦ ∑ x ∈ hS.toFinset,
       ((nthRoots (localMultiplicity f x) (z - e' y₀)).map (g ∘ (e x).symm)).sum)
     (Finset.analyticAt_fun_sum _ fun x hx ↦ ?_) ?_
@@ -353,16 +360,36 @@ theorem analyticAt_sum_map_fiberMultiset :
       ← Multiset.coe_sumAddMonoidHom, map_sum]
     simp only [Multiset.coe_mapAddMonoidHom, Multiset.coe_sumAddMonoidHom, Multiset.map_map]
 
+/-- **Elementary symmetric functions of fibre values of a proper map are holomorphic, across
+branch values.** Under the hypotheses of
+`TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset_of_isProperMap`, each elementary
+symmetric function of the values of `g` on the fibre multiset of `y`, read in a chart at `y₀`, is
+analytic at the coordinate of `y₀`. -/
+theorem analyticAt_esymm_map_fiberMultiset_of_isProperMap [T2Space X] (hp : IsProperMap f)
+    (k : ℕ) : AnalyticAt ℂ (fun z ↦ ((fiberMultiset f (e'.symm z)).map g).esymm k) (e' y₀) :=
+  analyticAt_esymm_of_forall_analyticAt_sum_map_pow k fun j _ _ ↦ by
+    simpa only [Multiset.map_map, Function.comp_def] using
+      analyticAt_sum_map_fiberMultiset_of_isProperMap hf hne he' hy₀ (g := fun x ↦ g x ^ j)
+        (fun x hx ↦ (hg x hx).mono fun _ h ↦ h.pow j) hp
+
+variable [CompactSpace X] [T2Space X] [T2Space Y]
+
+/-- **Sums along the fibres are holomorphic, across branch values.** Let `f` be a holomorphic map
+from a compact Riemann surface which is constant near no point, and let `g` be holomorphic near the
+fibre of `f` over `y₀`. Then the sum of the values of `g` over the fibre multiset of `y`, read in a
+chart `e'` at `y₀`, is analytic at the coordinate of `y₀`. No hypothesis is made on the
+ramification of `f` over `y₀`. -/
+theorem analyticAt_sum_map_fiberMultiset :
+    AnalyticAt ℂ (fun z ↦ ((fiberMultiset f (e'.symm z)).map g).sum) (e' y₀) :=
+  analyticAt_sum_map_fiberMultiset_of_isProperMap hf hne he' hy₀ hg hf.continuous.isProperMap
+
 /-- **Elementary symmetric functions of fibre values are holomorphic, across branch values.**
 Under the hypotheses of `TauCeti.RiemannSurface.analyticAt_sum_map_fiberMultiset`, each elementary
 symmetric function of the values of `g` on the fibre multiset of `y`, read in a chart at `y₀`, is
 analytic at the coordinate of `y₀`. -/
 theorem analyticAt_esymm_map_fiberMultiset (k : ℕ) :
     AnalyticAt ℂ (fun z ↦ ((fiberMultiset f (e'.symm z)).map g).esymm k) (e' y₀) :=
-  analyticAt_esymm_of_forall_analyticAt_sum_map_pow k fun j _ _ ↦ by
-    simpa only [Multiset.map_map, Function.comp_def] using
-      analyticAt_sum_map_fiberMultiset hf hne he' hy₀ (g := fun x ↦ g x ^ j)
-        fun x hx ↦ (hg x hx).mono fun _ h ↦ h.pow j
+  analyticAt_esymm_map_fiberMultiset_of_isProperMap hf hne he' hy₀ hg hf.continuous.isProperMap k
 
 end Holomorphy
 

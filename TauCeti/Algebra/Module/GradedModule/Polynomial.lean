@@ -32,7 +32,7 @@ when `X` shifts both gradings by the same integer, without a sign condition on t
 ## Main results
 
 * `TauCeti.InternalGrading.X_pow_smul_mem_piece`: if `X` lowers degree by `d`, then `X ^ n` lowers
-  degree by `n * d`.
+  degree by `n • d`.
 * `TauCeti.InternalGrading.bddAbove_setOf_piece_ne_bot`: a finitely generated graded `k[X]`-module
   on which `X` lowers degree has no nonzero homogeneous elements above some degree.
 * `TauCeti.InternalGrading.coe_decompose_smul_of_mem`: when `X` lowers degree by a nonzero `d`, the
@@ -67,21 +67,21 @@ namespace InternalGrading
 
 section Powers
 
-variable {k M : Type*} [Semiring k]
-  [AddCommMonoid M] [Module k M] [MulAction k[X] M]
-  {G : InternalGrading k M ℤ} {d : ℕ}
+variable {k M ι : Type*} [Semiring k]
+  [AddCommMonoid M] [Module k M] [MulAction k[X] M] [DecidableEq ι] [AddCommGroup ι]
+  {G : InternalGrading k M ι} {d : ι}
 
-/-- If `X` lowers degree by `d`, then `X ^ n` lowers degree by `n * d`. -/
+/-- If `X` lowers degree by `d`, then `X ^ n` lowers degree by `n • d`. The degrees lie in any
+additive commutative group, such as `ℤ` or `ℚ`. -/
 theorem X_pow_smul_mem_piece
-    (hX : ∀ ⦃p : ℤ⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d)) (n : ℕ)
-    {p : ℤ} {x : M} (hx : x ∈ G.piece p) : (X ^ n : k[X]) • x ∈ G.piece (p - n * d) := by
+    (hX : ∀ ⦃p : ι⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d)) (n : ℕ)
+    {p : ι} {x : M} (hx : x ∈ G.piece p) : (X ^ n : k[X]) • x ∈ G.piece (p - n • d) := by
   induction n generalizing p x with
   | zero => simpa using hx
   | succ n ih =>
     rw [pow_succ, mul_smul]
     convert ih (hX hx) using 2
-    push_cast
-    ring
+    rw [succ_nsmul, sub_sub, add_comm]
 
 end Powers
 
@@ -139,9 +139,9 @@ theorem coe_decompose_smul_of_mem (hd : d ≠ 0)
     rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
   have hmem : ∀ l : ℕ, a.coeff l • (X ^ l : k[X]) • x ∈ G.piece (p - l * d) :=
     fun l ↦ Submodule.smul_mem _ _ (X_pow_smul_mem_piece hX l hx)
-  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.decompose_sum]
+  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.coe_decompose_sum]
   simp only [hterm]
-  rw [DFinsupp.finsetSum_apply, Submodule.coe_sum, Finset.sum_eq_single n]
+  rw [Finset.sum_eq_single n]
   · exact DirectSum.decompose_of_mem_same _ (hmem n)
   · intro l _ hl
     refine DirectSum.decompose_of_mem_ne _ (hmem l) fun h ↦ hl ?_
@@ -163,7 +163,7 @@ theorem coe_decompose_X_pow_smul
       G.piece G.piece (-(n : ℤ) * d) := by
     apply LinearMap.isHomogeneous_def.mpr
     intro q y hy
-    simpa only [neg_mul, sub_eq_add_neg, _root_.LinearMap.lsmul_apply] using
+    simpa only [neg_mul, sub_eq_add_neg, nsmul_eq_mul, _root_.LinearMap.lsmul_apply] using
       X_pow_smul_mem_piece hX n hy
   have key := hf.map_decompose (p + n * d) x
   have hi : p + (n : ℤ) * (d : ℤ) + (-(n : ℤ)) * (d : ℤ) = p := by ring
@@ -183,9 +183,9 @@ theorem coe_decompose_smul_of_support_le (hd : d ≠ 0)
   have hterm (n : ℕ) : (C (a.coeff n) * X ^ n) • x =
       a.coeff n • (X ^ n : k[X]) • x := by
     rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
-  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.decompose_sum]
+  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.coe_decompose_sum]
   simp only [hterm, DirectSum.decompose_smul]
-  rw [DFinsupp.finsetSum_apply, Submodule.coe_sum, Finset.sum_eq_single 0]
+  rw [Finset.sum_eq_single 0]
   · simp [DirectSum.smul_apply]
   · intro n _ hn
     rw [DirectSum.smul_apply, SetLike.val_smul, coe_decompose_X_pow_smul hX, hx]

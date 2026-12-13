@@ -27,7 +27,9 @@ determinant with respect to every basis of `V` (`Module.Basis.det_finCons_ne_zer
 Reindexing a basis along `finCongr` and then precomposing with a `Fin.cast` is the original basis
 precomposed with the composite cast (`Module.Basis.reindex_finCongr_comp_cast`). This identifies
 the families on which top-degree forms are evaluated when the dimension is written in different
-but equal ways.
+but equal ways. A basis `b` indexed by `Fin n` shows that `finrank R M = n`
+(`Module.Basis.finrank_eq_of_fin`), so it can be reindexed by `Fin (finrank R M)`
+(`Module.Basis.reindexFinrank`), for coordinates indexed by the dimension.
 
 The product of bases `b` of `M` and `c` of `N` indexed by `Fin m` and `Fin n`, reindexed by
 `Fin (m + n)`, is `(b 0, 0), …, (b (m - 1), 0), (0, c 0), …, (0, c (n - 1))`
@@ -53,6 +55,7 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
 ## Main definitions
 
 * `Module.Basis.mkFinConsOfNotMem`: the basis `v, b 0, …, b (k - 1)` of `V`.
+* `Module.Basis.reindexFinrank`: a basis indexed by `Fin n`, reindexed by `Fin (finrank R M)`.
 
 ## Main results
 
@@ -66,6 +69,9 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
   on `v`, then `v` followed by a basis of its kernel is a basis.
 * `Module.Basis.reindex_finCongr_comp_cast`: a basis reindexed along `finCongr` and precomposed
   with a `Fin.cast` is the original basis precomposed with a `Fin.cast`.
+* `Module.Basis.finrank_eq_of_fin`, `Module.Basis.reindexFinrank_apply`,
+  `Module.Basis.reindexFinrank_repr_apply`: a basis indexed by `Fin n` shows `finrank R M = n`,
+  and reindexed by `Fin (finrank R M)` it has the same vectors and coordinates.
 * `Module.Basis.coe_prod_reindex_finSumFinEquiv`,
   `Module.Basis.coe_prod_reindex_finSumFinEquiv_trans_finCongr`: the product basis indexed by
   `Fin (m + n)` or by `Fin k` for `m + n = k`.
@@ -96,6 +102,35 @@ theorem reindex_finCongr_comp_cast {R M : Type*} [Semiring R] [AddCommMonoid M] 
     ⇑(b.reindex (finCongr h)) ∘ Fin.cast h' = ⇑b ∘ Fin.cast (h'.trans h.symm) := by
   funext i
   simp
+
+section Finrank
+
+variable {R M : Type*} [Semiring R] [StrongRankCondition R] [AddCommMonoid M] [Module R M]
+  {n : ℕ}
+
+/-- A module with a basis indexed by `Fin n` has dimension `n`. -/
+theorem finrank_eq_of_fin (b : Basis (Fin n) R M) : finrank R M = n := by
+  rw [finrank_eq_card_basis b, Fintype.card_fin]
+
+/-- A basis indexed by `Fin n`, reindexed by `Fin (finrank R M)`, which has the same size. -/
+def reindexFinrank (b : Basis (Fin n) R M) : Basis (Fin (finrank R M)) R M :=
+  b.reindex (finCongr b.finrank_eq_of_fin.symm)
+
+/-- The vectors of `b.reindexFinrank` are those of `b`, read through the cast
+`Fin (finrank R M) ≃ Fin n`. -/
+@[simp]
+theorem reindexFinrank_apply (b : Basis (Fin n) R M) (i : Fin (finrank R M)) :
+    b.reindexFinrank i = b (finCongr b.finrank_eq_of_fin i) := by
+  simp [reindexFinrank]
+
+/-- The coordinates of `v` in `b.reindexFinrank` are those in `b`, read through the cast
+`Fin (finrank R M) ≃ Fin n`. -/
+@[simp]
+theorem reindexFinrank_repr_apply (b : Basis (Fin n) R M) (v : M) (i : Fin (finrank R M)) :
+    b.reindexFinrank.repr v i = b.repr v (finCongr b.finrank_eq_of_fin i) := by
+  simp [reindexFinrank]
+
+end Finrank
 
 section Prod
 
@@ -288,7 +323,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {k : ℕ} {W : Su
 codimension one and `v ∉ W`, their determinant with respect to any basis of `V` is nonzero. -/
 theorem det_finCons_ne_zero (e : Basis (Fin (k + 1)) K V) (b : Basis (Fin k) K W) {v : V}
     (hv : v ∉ W) : e.det (Fin.cons v (W.subtype ∘ b)) ≠ 0 := by
-  have hV : finrank K V = k + 1 := by rw [finrank_eq_card_basis e, Fintype.card_fin]
+  have hV : finrank K V = k + 1 := e.finrank_eq_of_fin
   rw [← coe_mkFinConsOfNotMem v b hv hV]
   exact (e.isUnit_det _).ne_zero
 

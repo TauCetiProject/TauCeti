@@ -23,13 +23,19 @@ of a preconnected space from second-countable pieces with countably many neighbo
   second countable, covering `SetLike` carriers as well as `Set` subtypes.
 * `TauCeti.secondCountableTopology_of_isOpen_cover`: a preconnected space covered by open
   second-countable subsets, each meeting only countably many cover members, is second countable.
+* `TauCeti.secondCountableTopology_union`: the union of two open second-countable subsets is
+  second countable.
 * `TauCeti.secondCountableTopology_of_preimage_isOpen_cover`: a preconnected space mapping into a
   second-countable space whose image is covered by open sets with preimages covered by pairwise
   disjoint open second-countable pieces is second countable.
+* `WellFounded.countable_range_min_of_isOpen_cover`: a least-index choice in a well-ordered open
+  cover takes countably many values on any second-countable subset of the union.
 * `TauCeti.mk_le_continuum_of_secondCountableTopology`: a second-countable `T₀` space has at most
   `𝔠` points; in particular so does every Polish space.
 * `Pairwise.lift_mk_le_of_isOpen_disjoint_of_denseRange`: a pairwise disjoint family of nonempty
   open sets has cardinality at most that of any dense-range index type.
+* `countable_setOf_eventually_nhdsNE_of_asymm`: a countable basis bounds the number of
+  points where an asymmetric relation holds against all sufficiently close distinct points.
 
 ## References
 
@@ -42,6 +48,31 @@ of a preconnected space from second-countable pieces with countably many neighbo
 public section
 
 open Set Function Cardinal TopologicalSpace
+
+open scoped Topology
+
+namespace TauCeti
+
+/-- For an asymmetric relation `r` on a second-countable space, there are only countably many
+points `x` such that `r y x` holds for all sufficiently close `y ≠ x`. -/
+theorem countable_setOf_eventually_nhdsNE_of_asymm {α : Type*} [TopologicalSpace α]
+    [SecondCountableTopology α] (r : α → α → Prop) [Std.Asymm r] :
+    {x | ∀ᶠ y in 𝓝[≠] x, r y x}.Countable := by
+  let points (U : countableBasis α) : Set α :=
+    {x ∈ (U : Set α) | ∀ y ∈ (U : Set α), y ≠ x → r y x}
+  have hpoints (U : countableBasis α) : (points U).Subsingleton := by
+    intro x hx y hy
+    by_contra hxy
+    have hyx : y ≠ x := fun h ↦ hxy h.symm
+    exact Std.Asymm.asymm _ _ (hy.2 x hx.1 hxy) (hx.2 y hy.1 hyx)
+  refine (countable_iUnion fun U ↦ (hpoints U).countable).mono ?_
+  intro x hx
+  have hn : {y | y ≠ x → r y x} ∈ 𝓝 x :=
+    (eventually_nhdsWithin_iff.mp hx).mono fun _ hy hne ↦ hy (mem_compl_singleton_iff.mpr hne)
+  obtain ⟨U, hU, hxU, hsub⟩ := (isBasis_countableBasis α).mem_nhds_iff.mp hn
+  exact mem_iUnion.mpr ⟨⟨U, hU⟩, hxU, fun y hy ↦ hsub hy⟩
+
+end TauCeti
 
 universe u v
 
@@ -152,5 +183,47 @@ theorem secondCountableTopology_of_preimage_isOpen_cover [PreconnectedSpace E]
       (fun j₁ _ j₂ _ hne ↦ (hSd i.val hne).preimage _)
       (fun j _ ↦ (hSo i.val j).preimage continuous_subtypeVal)
       (fun j ⟨e, he, he'⟩ ↦ ⟨⟨e, he⟩, he'⟩)
+
+/-- The union of two open subsets that are second countable in the subspace topology is second
+countable. -/
+theorem secondCountableTopology_union {X : Type*} [TopologicalSpace X] {s t : Set X}
+    (hs : IsOpen s) (ht : IsOpen t) [SecondCountableTopology s] [SecondCountableTopology t] :
+    SecondCountableTopology ↥(s ∪ t) := by
+  -- Cover `s ∪ t` by the preimages of `s` and `t`, each homeomorphic to `s` or `t`.
+  have (b : Bool) : SecondCountableTopology
+      ↥(cond b (Subtype.val ⁻¹' s : Set ↥(s ∪ t)) (Subtype.val ⁻¹' t)) := by
+    cases b
+    · exact ((Topology.IsEmbedding.subtypeVal.comp .subtypeVal).codRestrict t
+        fun x ↦ x.property).secondCountableTopology
+    · exact ((Topology.IsEmbedding.subtypeVal.comp .subtypeVal).codRestrict s
+        fun x ↦ x.property).secondCountableTopology
+  refine secondCountableTopology_of_countable_cover
+    (U := fun b ↦ cond b (Subtype.val ⁻¹' s : Set ↥(s ∪ t)) (Subtype.val ⁻¹' t))
+    (fun b ↦ by cases b <;> exact IsOpen.preimage continuous_subtypeVal ‹_›) ?_
+  rw [← union_eq_iUnion, ← preimage_union, Subtype.coe_preimage_self]
+
+/-- Let `V` be an open cover, indexed by a well-founded trichotomous order, of a subset `t` of
+`X` that is second countable in the subspace topology. Choosing for each point of `t` the least
+index of a cover member containing it takes only countably many values. -/
+theorem _root_.WellFounded.countable_range_min_of_isOpen_cover {X ι : Type*} [TopologicalSpace X]
+    {r : ι → ι → Prop} [Std.Trichotomous r] (wf : WellFounded r) {V : ι → Set X}
+    (hV : ∀ i, IsOpen (V i)) {t : Set X} [SecondCountableTopology t] (ht : t ⊆ ⋃ i, V i) :
+    (range fun x : t ↦ wf.min {i | x.val ∈ V i} (mem_iUnion.mp (ht x.property))).Countable := by
+  let B := {b : Set t | b ∈ countableBasis t ∧ ∃ i, b ⊆ Subtype.val ⁻¹' V i}
+  have hB : B.Countable := (countable_countableBasis t).mono fun _ hb ↦ hb.1
+  have : Countable B := hB.to_subtype
+  let m (b : B) := wf.min {i | b.val ⊆ Subtype.val ⁻¹' V i} b.property.2
+  refine (countable_range m).mono ?_
+  rintro _ ⟨x, rfl⟩
+  set j := wf.min {i | x.val ∈ V i} (mem_iUnion.mp (ht x.property))
+  have hxj : x.val ∈ V j := wf.prop_min (mem_iUnion.mp (ht x.property))
+  obtain ⟨b, hb, hxb, hbj⟩ := (isBasis_countableBasis t).mem_nhds_iff.mp
+    (((hV j).preimage continuous_subtypeVal).mem_nhds (mem_preimage.2 hxj))
+  refine ⟨⟨b, hb, j, hbj⟩, ?_⟩
+  -- The least index for `b` is at most `j`, and it contains `x`, so it is also at least `j`.
+  apply Std.Trichotomous.trichotomous (r := r)
+  · exact wf.not_lt_min {i | x.val ∈ V i} ((wf.prop_min (p := fun i ↦ b ⊆ Subtype.val ⁻¹' V i)
+      ⟨j, hbj⟩) hxb)
+  · exact wf.not_lt_min {i | b ⊆ Subtype.val ⁻¹' V i} hbj
 
 end TauCeti

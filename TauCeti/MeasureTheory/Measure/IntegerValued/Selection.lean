@@ -111,7 +111,8 @@ private theorem exists_measurable_one_le_singleton_real {α : Type*} [Measurable
     apply Measurable.subtype_mk
     exact ((((Measure.measurable_coe MeasurableSet.univ).comp hm).ennreal_toReal).add_const 1).inv
   refine ⟨fun a => (ν a).quantile (p a),
-    (measurable_quantile_cdf_family ν hν hprob).comp (measurable_id.prodMk hp), fun a => ?_⟩
+    (measurable_quantile_cdf_family ν hν hprob).comp
+      (measurable_id.prodMk (measurable_subtypeVal.comp hp)), fun a => ?_⟩
   have := hfinite a
   exact one_le_singleton_low_quantile (hint a) (hne a)
 

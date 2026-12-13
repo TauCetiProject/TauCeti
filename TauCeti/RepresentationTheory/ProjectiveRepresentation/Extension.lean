@@ -301,7 +301,7 @@ theorem isProjectiveRep_of_representation_canonicalSection
     simp [hπ'def, Representation.asGroupHom_apply]
   have hρ' : ρ = fun g ↦ π' (α.canonicalSection g) :=
     funext fun g ↦ LinearEquiv.ext fun v ↦ by
-      rw [hπ'apply, ← LinearEquiv.coe_coe, hρ]
+      rw [hπ'apply, ← LinearEquiv.coe_toLinearMap, hρ]
   rw [hρ']
   exact isProjectiveRep_comp_canonicalSection htriv π' fun a ↦
     LinearEquiv.ext fun v ↦ by

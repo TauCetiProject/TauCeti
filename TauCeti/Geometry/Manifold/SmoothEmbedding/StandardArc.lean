@@ -175,8 +175,8 @@ private theorem exists_slabChart_comp_eq (F : Concordance f g) (z₀ : M) {p : s
     rw [← hχo.isEmbedding.toHomeomorph_apply_coe]
     simp only [β, Homeomorph.apply_symm_apply]
   have hβ : ContMDiff 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × ℝ) ∞ β :=
-    ContMDiff.of_comp_isLocalDiffeomorph hχ
-      (hχo.isEmbedding.toHomeomorph.symm.continuous.comp (hγ.continuous.subtype_mk _))
+    (hχ.comp_contMDiff_iff (f := β)
+      (hχo.isEmbedding.toHomeomorph.symm.continuous.comp (hγ.continuous.subtype_mk _))).1
       (by rwa [show χ ∘ β = γ from funext hχβ])
   have hFinj : Injective F := by
     rw [← coe_toSmoothEmbedding]

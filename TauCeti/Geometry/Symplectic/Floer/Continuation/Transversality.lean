@@ -99,7 +99,7 @@ theorem exists_finset_subset_hamiltonianVariations_range_sup_span_eq_top_continu
     ∃ t : Finset (Lp F 2 stripMeasure), (t : Set _) ⊆ ω.hamiltonianVariations
         (fun w y ↦ (continuationAlmostComplex h₀ Jm Jp hJmt hJpt w y).toLinearMap
           |>.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (continuationHomotopy Hm Hp) u W ∧
+        (fun _ _ ↦ 0) (continuationHomotopy Hm Hp) u 2 W ∧
       (ω.floerSobolevOperator 2
         (fun w y ↦ (continuationAlmostComplex h₀ Jm Jp hJmt hJpt w y).toLinearMap
           |>.toContinuousLinearMap)

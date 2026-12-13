@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.LinearPMap
+public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.Topology.Sequences
 
 /-!
 # The graph space of a partial linear map
@@ -44,6 +47,8 @@ of bounded Fredholm operators applies. The bounded operator has the same range a
   of `x` is at most `√(1 + C²) ‖x‖`; `ContinuousLinearMap.norm_toGraphSpace_toPMap_le` is the case
   of the restriction of a continuous linear map to a submodule.
 * `LinearPMap.tendsto_toGraphSpace_iff`: convergence in the graph norm.
+* `LinearPMap.IsClosed.hasCore_of_denseRange_toGraphSpace`: a submodule of a closed
+  operator's domain with dense graph-space image is a core.
 * `LinearPMap.graphFst` and `LinearPMap.graphSnd`: the inclusion of the graph space into `E` and
   the operator `f` itself, as continuous linear maps of norm at most one.
 * `LinearPMap.isClosed_graphSpace_iff`: the graph space is closed exactly when `f` is.
@@ -52,6 +57,9 @@ of bounded Fredholm operators applies. The bounded operator has the same range a
 * `LinearPMap.isClosed_iff_completeSpace_graphSpace`: between Banach spaces, `f` is closed exactly
   when its graph space is complete.
 * `LinearPMap.kerGraphSndEquiv`: the kernel of `f.graphSnd` is isometric to the kernel of `f`.
+* `LinearPMap.IsClosed.graphSpaceLift`: a bounded operator with values in the domain of a closed
+  operator `f` between Banach spaces is bounded into the graph space of `f`, by the closed graph
+  theorem.
 
 ## References
 
@@ -172,6 +180,13 @@ theorem graphSnd_apply_eq_apply_toGraphSpace_symm (z : f.graphSpace) :
     f.graphSnd z = f (f.toGraphSpace.symm z) :=
   (f.apply_toGraphSpace_symm z).symm
 
+/-- On the graph space, `f.graphSnd` is `f` at the first coordinate. -/
+theorem graphSnd_apply_eq_apply_graphFst (z : f.graphSpace) :
+    f.graphSnd z =
+      f ⟨f.graphFst z, f.graphFst_apply z ▸ f.fst_mem_domain_of_mem_graphSpace z.property⟩ := by
+  rw [graphSnd_apply_eq_apply_toGraphSpace_symm]
+  exact congrArg f (Subtype.ext ((f.coe_toGraphSpace_symm z).trans (f.graphFst_apply z).symm))
+
 theorem norm_graphFst_apply_le (z : f.graphSpace) : ‖f.graphFst z‖ ≤ ‖z‖ :=
   (WithLp.norm_fst_le (p := 2) (α := E) (β := F) z).trans_eq (Submodule.norm_coe z)
 
@@ -254,8 +269,7 @@ theorem range_graphSnd : f.graphSnd.range = LinearMap.range f.toFun := by
 coordinate lies in the kernel of `f`. -/
 theorem graphSnd_apply_eq_zero_iff (z : f.graphSpace) :
     f.graphSnd z = 0 ↔ f.graphFst z ∈ f.ker := by
-  rw [graphSnd_apply_eq_apply_toGraphSpace_symm, ← coe_mem_ker_iff, coe_toGraphSpace_symm,
-    graphFst_apply]
+  rw [graphSnd_apply_eq_apply_graphFst, ← coe_mem_ker_iff]
 
 /-- The first projection maps the kernel of `f.graphSnd` onto the kernel of `f`. -/
 theorem map_ker_graphSnd : f.graphSnd.ker.map (f.graphFst : f.graphSpace →ₗ[𝕜] E) =
@@ -314,6 +328,69 @@ Banach spaces is closed exactly when its domain is complete for the graph norm. 
 theorem isClosed_iff_completeSpace_graphSpace [CompleteSpace E] [CompleteSpace F] :
     f.IsClosed ↔ CompleteSpace f.graphSpace :=
   ⟨IsClosed.completeSpace_graphSpace, f.isClosed_of_completeSpace_graphSpace⟩
+
+section GraphSpaceLift
+
+variable [CompleteSpace E] [CompleteSpace F] {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [CompleteSpace X] {f} (hf : f.IsClosed) (B : X →L[𝕜] E) (hB : ∀ x, B x ∈ f.domain)
+
+/-- **Bounded maps into the domain of a closed operator.** Let `f` be a closed operator between
+Banach spaces and `B : X →L[𝕜] E` a bounded operator from a Banach space with values in the domain
+of `f`. Then `x ↦ (B x, f (B x))` is a bounded operator into the graph space of `f`: by the closed
+graph theorem, `f ∘ B` is bounded. -/
+noncomputable def IsClosed.graphSpaceLift : X →L[𝕜] f.graphSpace :=
+  have := hf.completeSpace_graphSpace
+  let L : X →ₗ[𝕜] f.graphSpace :=
+    f.toGraphSpace.toLinearMap ∘ₗ (B : X →ₗ[𝕜] E).codRestrict f.domain hB
+  { toLinearMap := L
+    cont := L.continuous_of_isClosed_graph <| by
+      -- The graph of `L` is the closed set of pairs `(x, z)` with `graphFst z = B x`.
+      have hgraph : (L.graph : Set (X × f.graphSpace)) = {p | f.graphFst p.2 = B p.1} := by
+        ext ⟨x, z⟩
+        simp only [SetLike.mem_coe, LinearMap.mem_graph_iff, Set.mem_ofPred_eq]
+        refine ⟨fun h ↦ h ▸ f.graphFst_toGraphSpace _, fun h ↦ f.graphFst_injective ?_⟩
+        exact h.trans (f.graphFst_toGraphSpace ⟨B x, hB x⟩).symm
+      rw [hgraph]
+      exact isClosed_eq (f.graphFst.continuous.comp continuous_snd)
+        (B.continuous.comp continuous_fst) }
+
+@[simp]
+theorem IsClosed.graphSpaceLift_apply (x : X) :
+    hf.graphSpaceLift B hB x = f.toGraphSpace ⟨B x, hB x⟩ :=
+  (rfl)
+
+theorem IsClosed.graphFst_graphSpaceLift (x : X) : f.graphFst (hf.graphSpaceLift B hB x) = B x :=
+  f.graphFst_toGraphSpace _
+
+theorem IsClosed.graphSnd_graphSpaceLift (x : X) :
+    f.graphSnd (hf.graphSpaceLift B hB x) = f ⟨B x, hB x⟩ :=
+  f.graphSnd_toGraphSpace _
+
+end GraphSpaceLift
+
+/-- A submodule of the domain of a closed partial map is a core if its image is dense
+in the graph space. No completeness assumption on either normed space is needed. -/
+theorem IsClosed.hasCore_of_denseRange_toGraphSpace {T : E →ₗ.[𝕜] F}
+    (hT : T.IsClosed) {S : Submodule 𝕜 E} (hS : S ≤ T.domain)
+    (h : DenseRange (fun x : S ↦ T.toGraphSpace ⟨x, hS x.property⟩)) :
+    T.HasCore S := by
+  classical
+  refine (hT.hasCore_iff_graph_subset_closure hS).mpr ?_
+  intro p hp
+  obtain ⟨x, hx, hTx⟩ := T.mem_graph_iff.mp hp
+  have hpEq : p = ((x : E), T x) := Prod.ext hx.symm hTx.symm
+  rw [hpEq]
+  obtain ⟨v, hv, hlim⟩ := mem_closure_iff_seq_limit.mp (h (T.toGraphSpace x))
+  choose z hz using hv
+  let u : ℕ → T.domain := fun n ↦ ⟨z n, hS (z n).property⟩
+  have hu : Tendsto (fun n ↦ T.toGraphSpace (u n)) atTop (𝓝 (T.toGraphSpace x)) :=
+    hlim.congr fun n ↦ (hz n).symm
+  obtain ⟨hu₁, hu₂⟩ := (tendsto_toGraphSpace_iff (f := T)).mp hu
+  apply isClosed_closure.mem_of_tendsto (hu₁.prodMk_nhds hu₂)
+  refine .of_forall fun n ↦ subset_closure ?_
+  apply (T.domRestrict S).mem_graph_iff.mpr
+  refine ⟨⟨z n, ⟨(z n).property, hS (z n).property⟩⟩, rfl, ?_⟩
+  exact domRestrict_apply (f := T) (y := u n) rfl
 
 end LinearPMap
 

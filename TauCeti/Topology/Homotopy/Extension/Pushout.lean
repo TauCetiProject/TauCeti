@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Category.TopCat.Limits.Basic
 public import TauCeti.Topology.Category.TopCat.Pushout
 public import TauCeti.Topology.Homotopy.Extension.Basic
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!

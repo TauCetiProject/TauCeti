@@ -30,10 +30,12 @@ its Laurent expansion at every cusp has finite principal part.
 
 Weak forms are stable under restriction to a subgroup, sums, scalar multiples, products (adding
 the weights) and powers, and slashing by `g ∈ SL₂(ℤ)` takes a weak form on `Γ` to one on
-`g⁻¹ Γ g`. For finite-index `Γ` the modular forms are exactly the weak forms bounded at every cusp
-(`TauCeti.exists_modularForm_coe_eq_iff`). The inverse `Δ⁻¹` of the discriminant is a weak form of
-weight `-12` on `SL₂(ℤ)` that is unbounded at `i∞`, hence not a modular form. In odd weight a weak
-form on a subgroup containing `-1` vanishes.
+`g⁻¹ Γ g`. On a finite-index `Γ`, the inverse of a weak form without zeros on `ℍ` is a weak form of
+the opposite weight, since its cusp germs are meromorphic, so weak forms are also stable under
+quotients by weak forms without zeros on `ℍ`. For finite-index `Γ` the modular forms are exactly
+the weak forms bounded at every cusp (`TauCeti.exists_modularForm_coe_eq_iff`). The inverse `Δ⁻¹`
+of the discriminant is a weak form of weight `-12` on `SL₂(ℤ)` that is unbounded at `i∞`, hence not
+a modular form. In odd weight a weak form on a subgroup containing `-1` vanishes.
 
 Conversely, the poles of a weak form at the cusps can be cleared with a power of `Δ`: on a
 finite-index `Γ`, `f` is a weak form of weight `k` exactly when `f Δᵐ` is a modular form of weight
@@ -49,16 +51,26 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm`: the predicate.
 * `TauCeti.IsWeakForm.mono`, `TauCeti.IsWeakForm.add`, `TauCeti.IsWeakForm.smul`,
   `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`: closure properties.
-* `TauCeti.IsWeakForm.slash`: slashing by `g` gives a weak form on the conjugate `g⁻¹ Γ g`.
+* `TauCeti.IsWeakForm.of_slash_eq`: a weak form on one subgroup that is invariant under another is
+  a weak form on the other.
+* `TauCeti.IsWeakForm.slash`: slashing by `g` gives a weak form on the conjugate `g⁻¹ Γ g`;
+  `TauCeti.IsWeakForm.slash_of_normal`: on a normal subgroup, a weak form on `Γ` itself.
 * `ModularFormClass.isWeakForm`, `TauCeti.exists_modularForm_coe_eq_iff`: modular forms are the
   weak forms bounded at every cusp.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash`,
   `TauCeti.isWeakForm_iff_meromorphicAt_cuspFunction`: weak forms are the holomorphic invariant
   functions with meromorphic cusp germs.
+* `TauCeti.IsWeakForm.inv`, `TauCeti.IsWeakForm.div`: inverses of and quotients by weak forms
+  without zeros on `ℍ`.
 * `TauCeti.IsWeakForm.eq_zero_of_neg_one_mem`: in odd weight, a weak form on a subgroup containing
   `-1` vanishes.
 * `TauCeti.isWeakForm_inv_discriminant`, `TauCeti.not_exists_modularForm_coe_eq_inv_discriminant`:
   `Δ⁻¹` is a weak form and not a modular form.
+* `TauCeti.IsWeakForm.tendsto_slash_atImInfty`, `ModularFormClass.analyticAt_cuspFunction_slash`:
+  regularity at the cusps when the Laurent expansion has no negative powers of `q`, and for
+  modular forms.
+* `TauCeti.isWeakForm_discriminant_zpow`: every integer power `Δ ^ m` is a weak form of weight
+  `12 m`.
 * `TauCeti.IsWeakForm.exists_forall_isBigO_exp`: on a finite-index subgroup, one exponential
   growth rate bounds a weak form at every cusp.
 * `TauCeti.IsWeakForm.eventually_exists_modularForm_coe_eq_mul_discriminant_pow`,
@@ -105,6 +117,11 @@ namespace IsWeakForm
 /-- A weak form on `Γ` is a weak form on every subgroup of `Γ`, in the same weight. -/
 theorem mono (hf : IsWeakForm Γ k f) (h : Γ' ≤ Γ) : IsWeakForm Γ' k f :=
   ⟨hf.mdifferentiable, fun γ hγ ↦ hf.slash_eq γ (h hγ), hf.exists_isBigO_exp⟩
+
+/-- A weak form on `Γ'` that is invariant under the weight-`k` slash action of `Γ` is a weak form
+on `Γ`: holomorphy and the growth at the cusps do not depend on the group. -/
+theorem of_slash_eq (hf : IsWeakForm Γ' k f) (h : ∀ γ ∈ Γ, f ∣[k] γ = f) : IsWeakForm Γ k f :=
+  ⟨hf.mdifferentiable, h, hf.exists_isBigO_exp⟩
 
 /-- The sum of two weak forms of the same weight is a weak form. -/
 theorem add (hf : IsWeakForm Γ k f) (hf' : IsWeakForm Γ k f') : IsWeakForm Γ k (f + f') where
@@ -211,6 +228,11 @@ theorem slash (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
     rw [← SlashAction.slash_mul]
     exact hf.exists_isBigO_exp (g * g')
 
+/-- Slashing a weak form on a normal subgroup `Γ` by `g ∈ SL₂(ℤ)` gives a weak form on `Γ`. -/
+theorem slash_of_normal [Γ.Normal] (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
+    IsWeakForm Γ k (f ∣[k] g) := by
+  simpa only [Subgroup.Normal.conjAct ‹Γ.Normal›] using hf.slash g
+
 /-- On a finite-index subgroup, the cusp germ of a weak form at every cusp is meromorphic: the
 cusp function of `f ∣[k] g` in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, is
 meromorphic at `0`. -/
@@ -222,6 +244,29 @@ theorem meromorphicAt_cuspFunction_slash [Γ.FiniteIndex] (hf : IsWeakForm Γ k 
     (.of_forall fun τ ↦ ?_) hC
   rw [SL_slash]
   exact hf.mdifferentiable.slash k _ τ
+
+/-- A weak form on `Γ(N)` has period `N`. -/
+theorem periodic_level {N : ℕ} (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
+    Function.Periodic (f ∘ ofComplex) N := by
+  simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
+    periodic_slash_comp_ofComplex hf.slash_eq 1
+
+/-- The cusp function of a weak form on `Γ(N)` at period `N` is meromorphic at `0`. -/
+theorem meromorphicAt_cuspFunction_level {N : ℕ} [NeZero N]
+    (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
+    _root_.MeromorphicAt (cuspFunction N f) 0 := by
+  simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
+    hf.meromorphicAt_cuspFunction_slash 1
+
+/-- On a finite-index subgroup, a translate `f ∣[k] g` of a weak form whose Laurent expansion at
+`∞` in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has no negative powers of `q` tends
+at `i∞` to the constant coefficient of that expansion. -/
+theorem tendsto_slash_atImInfty [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : SL(2, ℤ))
+    (h0 : 0 ≤ (UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[k] g)).orderTop) :
+    Tendsto (f ∣[k] g) atImInfty
+      (nhds ((UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[k] g)).coeff 0)) :=
+  UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero (by exact_mod_cast Γ.strictLevel_pos)
+    (periodic_slash_comp_ofComplex hf.slash_eq g) (hf.meromorphicAt_cuspFunction_slash g) h0
 
 end IsWeakForm
 
@@ -239,6 +284,32 @@ theorem isWeakForm_iff_meromorphicAt_cuspFunction [Γ.FiniteIndex] :
   obtain ⟨h, hh, hper, hm⟩ := hmero g
   exact UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction (by exact_mod_cast hh)
     hper hm
+
+/-! ### Inverses and quotients -/
+
+namespace IsWeakForm
+
+/-- On a finite-index subgroup, the inverse of a weak form without zeros on `ℍ` is a weak form of
+the opposite weight: its cusp germs are the inverses of the meromorphic cusp germs of `f`. -/
+theorem inv [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (hf₀ : ∀ τ, f τ ≠ 0) :
+    IsWeakForm Γ (-k) f⁻¹ := by
+  have hslash (g : SL(2, ℤ)) : f⁻¹ ∣[-k] g = (f ∣[k] g)⁻¹ := by
+    simpa only [neg_neg] using ModularForm.inv_slash_SL2 (-k) g f
+  refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr ⟨hf.mdifferentiable.inv hf₀,
+    fun γ hγ ↦ by rw [hslash, hf.slash_eq γ hγ], fun g ↦
+      ⟨Γ.strictLevel, Γ.strictLevel_pos, ?_, ?_⟩⟩
+  · rw [hslash]
+    exact (periodic_slash_comp_ofComplex hf.slash_eq g).comp (·⁻¹)
+  · rw [hslash]
+    exact UpperHalfPlane.meromorphicAt_cuspFunction_inv (hf.meromorphicAt_cuspFunction_slash g)
+
+/-- On a finite-index subgroup, the quotient of a weak form by a weak form without zeros on `ℍ` is
+a weak form, of the difference of the weights. -/
+theorem div [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (hf' : IsWeakForm Γ l f')
+    (hf'₀ : ∀ τ, f' τ ≠ 0) : IsWeakForm Γ (k - l) (f / f') := by
+  simpa only [sub_eq_add_neg, div_eq_mul_inv] using hf.mul (hf'.inv hf'₀)
+
+end IsWeakForm
 
 /-! ### Odd weight -/
 
@@ -260,6 +331,17 @@ theorem _root_.ModularFormClass.isWeakForm {F : Type*} [FunLike F ℍ ℂ]
   exists_isBigO_exp g :=
     ⟨0, (ModularFormClass.bdd_at_infty_slash f g).trans (isBigO_of_le _ fun _ ↦ by simp)⟩
 
+/-- On a finite-index subgroup `Γ`, every translate `f ∣[k] g`, `g ∈ SL₂(ℤ)`, of a modular form
+`f` has a cusp function in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, analytic at
+`0`. -/
+theorem _root_.ModularFormClass.analyticAt_cuspFunction_slash {F : Type*} [FunLike F ℍ ℂ]
+    [ModularFormClass F (Γ.map (mapGL ℝ)) k] [Γ.FiniteIndex] (f : F) (g : SL(2, ℤ)) :
+    AnalyticAt ℂ (cuspFunction Γ.strictLevel (f ∣[k] g)) 0 := by
+  have hf := ModularFormClass.isWeakForm (Γ := Γ) f
+  exact analyticAt_cuspFunction_zero (by exact_mod_cast Γ.strictLevel_pos)
+    (periodic_slash_comp_ofComplex hf.slash_eq g) (hf.slash g).mdifferentiable
+    (ModularFormClass.bdd_at_infty_slash f g)
+
 /-- **Modular forms are the weak forms bounded at every cusp.** On a finite-index subgroup `Γ`, a
 function is the function of a modular form of weight `k` on `Γ` exactly when it is a weak form of
 weight `k` on `Γ` whose translates `f ∣[k] g`, `g ∈ SL₂(ℤ)`, are all bounded at `i∞`. The modular
@@ -280,20 +362,21 @@ theorem exists_modularForm_coe_eq_iff [Γ.FiniteIndex] :
     rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
     exact (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hbdd γ
 
-/-! ### The inverse of the discriminant -/
+/-! ### The discriminant and its inverse -/
 
-/-- The inverse `Δ⁻¹` of the discriminant is a weak form of weight `-12` on `SL₂(ℤ)`: it is
-holomorphic since `Δ` has no zeros on `ℍ`, and it grows like `exp (2 π Im τ)` at `i∞`. -/
-theorem isWeakForm_inv_discriminant : IsWeakForm ⊤ (-12) discriminant⁻¹ := by
-  have hslash (γ : SL(2, ℤ)) : discriminant⁻¹ ∣[(-12 : ℤ)] γ = discriminant⁻¹ := by
-    have h := div_discriminant_slash (k := -12) 1 γ
-    rwa [show (-12 : ℤ) + 12 = 0 by norm_num, is_invariant_one, one_div] at h
-  refine ⟨CuspForm.discriminant.holo'.inv discriminant_ne_zero, fun γ _ ↦ hslash γ,
-    fun g ↦ ⟨2 * Real.pi, ?_⟩⟩
-  rw [hslash]
-  refine (exp_isBigO_discriminant.inv_rev (.of_forall fun τ h ↦ ?_)).congr_right fun τ ↦ ?_
-  · exact absurd h (Real.exp_pos _).ne'
-  · rw [← Real.exp_neg, neg_mul, neg_mul, neg_neg]
+/-- The discriminant `Δ` is a weak form of weight `12` on `SL₂(ℤ)`. -/
+theorem isWeakForm_discriminant : IsWeakForm ⊤ 12 discriminant where
+  mdifferentiable := CuspForm.discriminant.holo'
+  slash_eq γ _ := discriminant_slash γ
+  exists_isBigO_exp g := ⟨0, by
+    rw [discriminant_slash]
+    exact discriminant_isZeroAtImInfty.isBoundedAtImInfty.trans
+      (isBigO_of_le _ fun _ ↦ by simp)⟩
+
+/-- The inverse `Δ⁻¹` of the discriminant is a weak form of weight `-12` on `SL₂(ℤ)`, since `Δ`
+has no zeros on `ℍ`. -/
+theorem isWeakForm_inv_discriminant : IsWeakForm ⊤ (-12) discriminant⁻¹ :=
+  isWeakForm_discriminant.inv discriminant_ne_zero
 
 /-- The inverse `Δ⁻¹` of the discriminant is unbounded at `i∞`, since `Δ` tends to `0` there. -/
 theorem not_isBoundedAtImInfty_inv_discriminant : ¬ IsBoundedAtImInfty discriminant⁻¹ := by
@@ -318,14 +401,24 @@ theorem not_exists_modularForm_coe_eq_inv_discriminant :
 
 /-! ### Clearing the poles at the cusps with `Δ` -/
 
-/-- The discriminant `Δ` is a weak form of weight `12` on `SL₂(ℤ)`. -/
-theorem isWeakForm_discriminant : IsWeakForm ⊤ 12 discriminant where
-  mdifferentiable := CuspForm.discriminant.holo'
-  slash_eq γ _ := discriminant_slash γ
-  exists_isBigO_exp g := ⟨0, by
-    rw [discriminant_slash]
-    exact discriminant_isZeroAtImInfty.isBoundedAtImInfty.trans
-      (isBigO_of_le _ fun _ ↦ by simp)⟩
+/-- Every integer power `Δ ^ m` of the discriminant is a weak form of weight `12 m` on
+`SL₂(ℤ)`. -/
+theorem isWeakForm_discriminant_zpow (m : ℤ) :
+    IsWeakForm ⊤ (12 * m) (fun τ ↦ discriminant τ ^ m) := by
+  cases m with
+  | ofNat n =>
+    convert isWeakForm_discriminant.pow n using 1
+    · rw [Int.ofNat_eq_natCast]
+      ring
+    · funext τ
+      simp
+  | negSucc n =>
+    convert isWeakForm_inv_discriminant.pow (n + 1) using 1
+    · rw [Int.negSucc_eq]
+      push_cast
+      ring
+    · funext τ
+      simp [zpow_negSucc]
 
 /-- **Uniform growth at the cusps.** On a finite-index subgroup `Γ`, a single real `C` bounds the
 growth of a weak form at every cusp: `f ∣[k] g = O(exp (C · Im τ))` as `Im τ → ∞` for every

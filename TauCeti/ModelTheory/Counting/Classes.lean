@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.RelationalConfiguration.ClassIso
 public import TauCeti.ModelTheory.RelationalConfiguration.ModelsOf
 public import TauCeti.SetTheory.Descriptive.Antichain
 import TauCeti.SetTheory.Descriptive.Silver
@@ -15,11 +14,10 @@ import TauCeti.SetTheory.Descriptive.Silver
 
 Let `L` be a relational language and `φ` an infinitary sentence. A countable structure is
 isomorphic to one on `ℕ` or on some `Fin n`, so the isomorphism classes of the countable models of
-`φ` are the classes of its model classes on these carriers, under isomorphism of the decoded
-structures:
+`φ` are the classes of its model classes on these carriers, under the restricted isomorphism
+setoid `TauCeti.RelationalConfiguration.isoSetoidOn V φ` (defined in
+`TauCeti.ModelTheory.RelationalConfiguration.ModelsOf`):
 
-* `TauCeti.RelationalConfiguration.isoSetoidOn V φ`: isomorphism restricted to the configurations
-  on `V` decoding to models of `φ`;
 * `TauCeti.CountableModelClasses φ`: the disjoint union of the quotient on `ℕ` (the countably
   infinite models) and the quotients on each `Fin n` (the models with `n` elements);
 * `TauCeti.countableModelCount φ`: its cardinality, the number of countable models of `φ` up to
@@ -99,14 +97,6 @@ namespace TauCeti
 namespace RelationalConfiguration
 
 variable {L : Language.{u, v}} [L.IsRelational] {ι : Type uι}
-
-variable (V : Type w) in
-/-- Isomorphism of decoded structures, restricted to the configurations on `V` that decode to
-models of `φ`: isomorphism on the class `modelsOf φ`. Its classes are the isomorphism classes of
-the models of `φ` with carrier `V`. It is an abbreviation, so results stated for `classIso` apply
-to it. -/
-abbrev isoSetoidOn (φ : L.SentenceInf ι) : Setoid (modelsOf (V := V) φ) :=
-  classIso (modelsOf φ)
 
 /-- If every model of `φ` on `V` is a model of `ψ`, the models of `φ` on `V` have at most as many
 isomorphism classes as those of `ψ`: the inclusion of model classes is injective on classes. -/
@@ -417,16 +407,21 @@ theorem HasPerfectlyManyCountableModels.of_fin {φ : L.SentenceInf ι} {n : ℕ}
     HasPerfectlyManyCountableModels φ :=
   hasPerfectlyManyCountableModels_iff.2 (.inr ⟨n, h⟩)
 
+/-- A perfect set of pairwise non-isomorphic models at any countable tier gives at least continuum
+many countable models, for every relational language. -/
+theorem HasPerfectlyManyCountableModels.continuum_le_countableModelCount
+    {φ : L.SentenceInf ι} (h : HasPerfectlyManyCountableModels φ) : 𝔠 ≤ countableModelCount φ := by
+  rcases h with h | ⟨n, h⟩
+  · exact h.continuum_le_mk_quotient_comap.trans
+      (mk_quotient_isoSetoidOn_nat_le_countableModelCount φ)
+  · exact h.continuum_le_mk_quotient_comap.trans
+      (mk_quotient_isoSetoidOn_fin_le_countableModelCount φ n)
+
 /-- In a language with countably many relation symbols of each arity, a sentence with perfectly
 many countable models has exactly continuum many. -/
 theorem HasPerfectlyManyCountableModels.countableModelCount_eq [∀ n, Countable (L.Relations n)]
-    {φ : L.SentenceInf ι} (h : HasPerfectlyManyCountableModels φ) : countableModelCount φ = 𝔠 := by
-  refine (countableModelCount_le_continuum φ).antisymm ?_
-  rcases h with h | ⟨n, h⟩
-  · exact h.hasCantorAntichainOn.continuum_le_mk_quotient_comap.trans
-      (mk_quotient_isoSetoidOn_nat_le_countableModelCount φ)
-  · exact h.hasCantorAntichainOn.continuum_le_mk_quotient_comap.trans
-      (mk_quotient_isoSetoidOn_fin_le_countableModelCount φ n)
+    {φ : L.SentenceInf ι} (h : HasPerfectlyManyCountableModels φ) : countableModelCount φ = 𝔠 :=
+  (countableModelCount_le_continuum φ).antisymm h.continuum_le_countableModelCount
 
 /-! ### The finite-tier dichotomy -/
 

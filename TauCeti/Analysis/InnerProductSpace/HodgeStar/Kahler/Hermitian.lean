@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.ComplexStructure
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # The Hermitian part of a two-form and its extreme eigenvalues in dimension four
@@ -59,8 +61,13 @@ that the orientation is the complex one.
 In the namespace `TauCeti.AlmostComplexStructure`:
 
 * `hermitianForm_apply_self`: `B(v, v) = F(v, J v)`.
+* `hermitianForm_alternatingFormEquiv_symm_apply_self`: the same for the two-vector representing
+  a continuous alternating form `F`.
 * `hermitianForm_kahlerForm`: the Hermitian part of `ω` is the inner product.
+* `abs_hermitianForm_apply_self_le`: `|B(v, v)| ≤ ‖F‖ ‖v‖²` for an orthogonal `J`.
 * `continuousHermitianForm_apply`: the continuous trilinear map evaluates to `B(v, w)`.
+* `continuousOn_hermitianForm_apply`, `contDiffAt_hermitianForm_apply`: `y ↦ B_y(v y, w y)` is
+  continuous, respectively `Cⁿ`, along continuous, respectively `Cⁿ`, fields `F`, `v` and `w`.
 * `twoVectorContraction_apply_apply_of_lieMap_eq_zero`, `hermitianForm_apply_of_lieMap_eq_zero`:
   for an orthogonal `J` and a `J`-invariant `η`, the contraction by `η` commutes with `J` and
   `B(v, w) = η(v, J w)`.
@@ -77,6 +84,8 @@ In the namespace `TauCeti.AlmostComplexStructure`:
   `c ∓ ‖F⁻‖ / √2` of `B` on the unit sphere are attained.
 * `norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm_apply_self`,
   `forall_le_hermitianForm_apply_self_iff`: `B ≥ -C g` holds exactly when `‖F⁻‖ ≤ √2 (c + C)`.
+* `norm_le_of_add_hodgeStar_eq_smul_of_forall_le_hermitianForm_apply_self`: if `F + ⋆F = c ω`
+  and `B ≥ -C g`, then `‖F‖ ≤ √2 (|c| + C)`.
 
 ## References
 
@@ -126,6 +135,12 @@ theorem hermitianForm_apply_self (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 
     twoVectorContractionₗ_apply, LinearMap.compl₂_apply, innerₗ_apply_apply,
     inner_twoVectorContraction_apply]
 
+/-- The Hermitian part of the two-vector representing a two-form `F` is `B(v, v) = F(v, J v)`. -/
+theorem hermitianForm_alternatingFormEquiv_symm_apply_self (J : AlmostComplexStructure V)
+    (F : V [⋀^Fin 2]→L[ℝ] ℝ) (v : V) :
+    J.hermitianForm ((alternatingFormEquiv V 2).symm F) v v = F ![v, J v] := by
+  rw [hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
+
 omit [FiniteDimensional ℝ V] in
 /-- The Hermitian part of a two-form is symmetric. -/
 theorem isSymm_hermitianForm (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 V) :
@@ -145,6 +160,24 @@ theorem continuousHermitianForm_apply (J : AlmostComplexStructure V) (F : ⋀[�
     J.continuousHermitianForm F v w = J.hermitianForm F v w := by
   simp [continuousHermitianForm]
 
+/-- The Hermitian part `y ↦ B_y(v y, w y)` of a field of two-forms `F`, evaluated along fields of
+vectors `v` and `w`, is continuous on `s` when `F`, `v` and `w` are. -/
+theorem continuousOn_hermitianForm_apply {X : Type*} [TopologicalSpace X]
+    (J : AlmostComplexStructure V) {s : Set X} {F : X → ⋀[ℝ]^2 V} {v w : X → V}
+    (hF : ContinuousOn F s) (hv : ContinuousOn v s) (hw : ContinuousOn w s) :
+    ContinuousOn (fun y ↦ J.hermitianForm (F y) (v y) (w y)) s := by
+  simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn hF).clm_apply hv).clm_apply
+    hw
+
+/-- The Hermitian part `y ↦ B_y(v y, w y)` of a field of two-forms `F`, evaluated along fields of
+vectors `v` and `w`, is `Cⁿ` at `x` when `F`, `v` and `w` are. -/
+theorem contDiffAt_hermitianForm_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (J : AlmostComplexStructure V) {F : X → ⋀[ℝ]^2 V} {v w : X → V} {x : X} {n : WithTop ℕ∞}
+    (hF : ContDiffAt ℝ n F x) (hv : ContDiffAt ℝ n v x) (hw : ContDiffAt ℝ n w x) :
+    ContDiffAt ℝ n (fun y ↦ J.hermitianForm (F y) (v y) (w y)) x := by
+  simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x hF).clm_apply hv).clm_apply
+    hw
+
 /-- **The Hermitian part of the Kähler form is the metric**: for an orthogonal `J`,
 `ω(v, J w) = ⟪v, w⟫`. -/
 theorem hermitianForm_kahlerForm {J : AlmostComplexStructure V}
@@ -152,6 +185,16 @@ theorem hermitianForm_kahlerForm {J : AlmostComplexStructure V}
   ext v w
   rw [hermitianForm_apply, inner_kahlerForm_ιMulti hJ, inner_kahlerForm_ιMulti hJ, hJ, hJ,
     innerₗ_apply_apply, real_inner_comm w v, add_self_div_two]
+
+/-- **The Hermitian part is bounded by the norm of the form**: for an orthogonal `J`,
+`|B(v, v)| ≤ ‖F‖ ‖v‖²`, since `B(v, v) = ⟪F, v ∧ J v⟫` and `‖v ∧ J v‖ = ‖v‖²`. -/
+theorem abs_hermitianForm_apply_self_le {J : AlmostComplexStructure V}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (F : ⋀[ℝ]^2 V) (v : V) :
+    |J.hermitianForm F v v| ≤ ‖F‖ * ‖v‖ ^ 2 := by
+  have hx : ‖ιMulti ℝ 2 ![v, J v]‖ = ‖v‖ ^ 2 := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), norm_ιMulti_apply_sq hJ, ← pow_mul]
+  rw [hermitianForm_apply_self, ← hx]
+  exact abs_real_inner_le_norm _ _
 
 /-- **The contraction by a `J`-invariant two-vector commutes with `J`**: for an orthogonal `J` and
 `D_J η = 0`, `(J u) ⌟ η = J (u ⌟ η)`. -/
@@ -250,7 +293,7 @@ theorem hermitianForm_apply_of_hodgeStar_eq_self {η : ⋀[ℝ]^2 V} (hη : o.ho
   have h := congrArg (⟪η, ·⟫) (ιMulti_sub_ιMulti_add_hodgeStar h₀ h₂ hkl he v w)
   have hs := o.isSymmetric_hodgeStar_of_even even_two hkl η
     (ιMulti ℝ 2 ![v, J w] - ιMulti ℝ 2 ![J v, w])
-  simp only [LinearEquiv.coe_coe, hη] at hs
+  simp only [LinearEquiv.coe_toLinearMap, hη] at hs
   simp only [inner_add_right, ← hs, inner_sub_right, real_inner_smul_right] at h
   -- Antisymmetry `η(w, J v) = -η(J v, w)`, read through the skew contraction by `η`.
   rw [hermitianForm_apply, ← inner_twoVectorContraction_apply η w,
@@ -422,6 +465,36 @@ theorem forall_le_hermitianForm_apply_self_iff (F : ⋀[ℝ]^2 V) {C : ℝ} :
     rw [div_le_iff₀ (by positivity), mul_comm]
     exact hC
   nlinarith [neg_abs_le (J.hermitianForm F v v - ⟪J.kahlerForm, F⟫ / 2 * ‖v‖ ^ 2)]
+
+/-- **A lower bound on the Hermitian part bounds a form whose self-dual part lies along `ω`**: if
+`F + ⋆F = c ω` and `B ≥ -C g`, then `‖F‖ ≤ √2 (|c| + C)`. The self-dual part `F⁺ = (c / 2) ω` has
+norm `|c| / √2`, and `⟪ω, F⟫ = c`, so the anti-self-dual part has `‖F⁻‖ ≤ √2 (c / 2 + C)`
+(`norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm_apply_self`). -/
+theorem norm_le_of_add_hodgeStar_eq_smul_of_forall_le_hermitianForm_apply_self
+    {F : ⋀[ℝ]^2 V} {c C : ℝ} (hF : F + o.hodgeStar hkl F = c • J.kahlerForm)
+    (hC : ∀ v, -C * ‖v‖ ^ 2 ≤ J.hermitianForm F v v) : ‖F‖ ≤ √2 * (|c| + C) := by
+  have hJ := inner_apply_apply_of_orthonormalBasis h₀ h₂
+  have hω₂ := norm_kahlerForm_sq_eq_two hJ
+  -- `⟪ω, F⟫ = c`, since `⟪ω, ⋆F⟫ = ⟪ω, F⟫` and `‖ω‖² = 2`.
+  have hω : ⟪J.kahlerForm, F⟫ = c := by
+    have h := congrArg (⟪J.kahlerForm, ·⟫) hF
+    simp only [inner_add_right, inner_kahlerForm_hodgeStar h₀ h₂ hkl he, real_inner_smul_right,
+      real_inner_self_eq_norm_sq, hω₂] at h
+    linarith
+  have hminus := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm_apply_self h₀ h₂ hkl he F hC
+  rw [hω] at hminus
+  have hωn : ‖J.kahlerForm‖ = √2 := by
+    rw [← hω₂, Real.sqrt_sq (norm_nonneg _)]
+  have hplus : ‖(c / 2) • J.kahlerForm‖ = |c| / 2 * √2 := by
+    rw [norm_smul, hωn, Real.norm_eq_abs, abs_div, abs_two]
+  have h2 : (0 : ℝ) ≤ √2 := Real.sqrt_nonneg 2
+  -- `F = F⁺ + F⁻` with `F⁺ = (c / 2) ω`.
+  calc ‖F‖ ≤ ‖(c / 2) • J.kahlerForm‖ + ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ := by
+        have h := norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub (R := ℝ) F
+          (o.hodgeStar hkl F)
+        rwa [hF, smul_smul, inv_mul_eq_div] at h
+    _ ≤ |c| / 2 * √2 + √2 * (c / 2 + C) := by rw [hplus]; linarith
+    _ ≤ √2 * (|c| + C) := by nlinarith [le_abs_self c]
 
 end Four
 

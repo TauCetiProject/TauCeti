@@ -17,7 +17,9 @@ The root discriminant is the weighted geometric mean of the archimedean absolute
 of a generator of the different. In a totally complex field all the weights are two, so
 an unweighted product suffices. Both the multiplicative and logarithmic forms transfer
 uniform placewise bounds to the root discriminant, without selecting representatives of
-infinite places.
+infinite places. The multiplicity-weighted product
+`prod_different_generator_pow_mult_eq_abs_discr` gives the absolute discriminant via
+`absNorm_differentIdeal` and `InfinitePlace.prod_eq_abs_norm`.
 
 The totally complex product and the comparison up to twice the logarithmic error are used in
 `New.Parameters.prod_deltaE_eq_rootDiscr_pow` and
@@ -33,21 +35,25 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
 
+/-- The multiplicity-weighted product of the infinite-place sizes of a generator of
+the absolute different equals the absolute discriminant. -/
+theorem prod_different_generator_pow_mult_eq_abs_discr {δ : 𝓞 K}
+    (hδ : differentIdeal ℤ (𝓞 K) = Ideal.span {δ}) :
+    (∏ v : InfinitePlace K, v (δ : K) ^ v.mult) = |(discr K : ℝ)| := by
+  rw [prod_eq_abs_norm, ← Algebra.coe_norm_int]
+  have hnorm := absNorm_differentIdeal K (𝓞 K)
+  rw [hδ, Ideal.absNorm_span_singleton] at hnorm
+  have h : |Algebra.norm ℤ δ| = |discr K| := by simp only [Int.abs_eq_natAbs, hnorm]
+  exact_mod_cast h
+
 /-- The multiplicity-weighted product at infinity for a different generator is the root
 discriminant raised to the field degree. -/
 theorem prod_different_generator_pow_mult_eq_rootDiscr_pow {δ : 𝓞 K}
     (hδ : differentIdeal ℤ (𝓞 K) = Ideal.span {δ}) :
     (∏ v : InfinitePlace K, v (δ : K) ^ v.mult) = rootDiscr K ^ finrank ℚ K := by
   have hn : (finrank ℚ K : ℝ) ≠ 0 := by exact_mod_cast (finrank_pos (R := ℚ) (M := K)).ne'
-  calc
-    (∏ v : InfinitePlace K, v (δ : K) ^ v.mult) = |(discr K : ℝ)| := by
-      rw [prod_eq_abs_norm, ← Algebra.coe_norm_int]
-      have hnorm := absNorm_differentIdeal K (𝓞 K)
-      rw [hδ, Ideal.absNorm_span_singleton] at hnorm
-      have h : |Algebra.norm ℤ δ| = |discr K| := by simp only [Int.abs_eq_natAbs, hnorm]
-      exact_mod_cast h
-    _ = rootDiscr K ^ finrank ℚ K := by
-      rw [rootDiscr_def, Int.cast_abs, ← rpow_natCast, rpow_inv_rpow (abs_nonneg _) hn]
+  rw [prod_different_generator_pow_mult_eq_abs_discr hδ, rootDiscr_def, Int.cast_abs,
+    ← rpow_natCast, rpow_inv_rpow (abs_nonneg _) hn]
 
 /-- In a totally complex field, the product of the absolute values of a different generator
 is the root discriminant to the power of the number of infinite places. -/

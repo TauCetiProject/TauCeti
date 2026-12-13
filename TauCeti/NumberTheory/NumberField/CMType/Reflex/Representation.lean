@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.RingTheory.Unramified.Field
 import Mathlib.RingTheory.Unramified.Pi
+import TauCeti.NumberTheory.NumberField.CMType.Reflex.SelectedFactor
 import TauCeti.RingTheory.Etale.Trace
 import TauCeti.RingTheory.Unramified.TraceRepresentation
 
@@ -60,6 +61,8 @@ embeddings.
   exists iff `E* ⊆ k`; `TauCeti.CMType.exists_trace_eq_typeTrace_iff_pi` states it for a finite
   product of number fields.
 * `TauCeti.CMType.trace_typeRepresentation`: `ℂ^Φ` has the type trace.
+* `TauCeti.CMType.finrank_mul_two_eq_finrank`: for a number field `K` and `k` of finite degree, a
+  representation of `K` over `k` with the type trace has dimension `[k : ℚ] / 2` over `K`.
 
 ## References
 
@@ -137,35 +140,14 @@ theorem exists_trace_eq_typeTrace [Algebra.FormallyUnramified ℚ E] (Φ : CMTyp
   have : Algebra.FormallyEtale ℚ E := .of_formallyUnramified_of_field ℚ E
   have : Algebra.Etale ℚ E :=
     { finitePresentation := Algebra.FinitePresentation.of_finiteType.mp inferInstance }
-  -- The complex embeddings of `E` are the `k`-algebra maps `k ⊗_ℚ E → ℂ`.
-  let e : (E →+* ℂ) ≃ (k ⊗[ℚ] E →ₐ[k] ℂ) :=
-    (RingHom.equivRatAlgHom E ℂ).trans (Algebra.TensorProduct.liftEquivRight ℚ k E ℂ)
-  have he (φ : E →+* ℂ) (r : k) (a : E) : e φ (r ⊗ₜ a) = r * φ a := by
-    simp [e, Algebra.TensorProduct.liftEquivRight]
-  -- The embeddings in `Φ` have a `k`-valued partial trace.
-  have hΦ (y : k ⊗[ℚ] E) : ∑ᶠ ψ ∈ e '' Φ, ψ y ∈ Set.range (algebraMap k ℂ) := by
-    simp_rw [finsum_mem_image e.injective.injOn]
-    induction y using TensorProduct.inductionOn with
-    | tmul r a =>
-      obtain ⟨t, ht⟩ : Φ.typeTrace a ∈ Set.range (algebraMap k ℂ) :=
-        ⟨⟨_, hk (Φ.typeTrace_mem_reflexField a)⟩, rfl⟩
-      refine ⟨r * t, ?_⟩
-      simp_rw [he, map_mul, ht, typeTrace_apply]
-      exact mul_finsum_mem' _ _ (Set.toFinite _)
-    | add y z hy hz =>
-      obtain ⟨s, hs⟩ := hy
-      obtain ⟨t, ht⟩ := hz
-      refine ⟨s + t, ?_⟩
-      simp_rw [map_add, hs, ht]
-      exact (finsum_mem_add_distrib (Set.toFinite _)).symm
-  -- They are cut out by an idempotent `c` of the étale `k`-algebra `k ⊗_ℚ E`, and `k ⊗_ℚ E` acts
-  -- on the ideal `c (k ⊗_ℚ E)` with that partial trace.
+  -- The selected idempotent gives a module with the descended partial trace.
   obtain ⟨n, ρ, hρ⟩ := TauCeti.Algebra.Etale.exists_trace_eq_finsum (K := k)
-    (A := k ⊗[ℚ] E) (Ω := ℂ) _ hΦ
+    (A := k ⊗[ℚ] E) (Ω := ℂ) _
+    (Φ.finsum_ratTensorProductAlgHomEquiv_image_mem_range hk)
   refine ⟨n, ρ.toRingHom.comp Algebra.TensorProduct.includeRight.toRingHom, fun a ↦ ?_⟩
   have h := hρ (1 ⊗ₜ a)
-  rw [finsum_mem_image e.injective.injOn] at h
-  simpa [he, typeTrace_apply] using h
+  rw [finsum_mem_image (ratTensorProductAlgHomEquiv k E ℂ).injective.injOn] at h
+  simpa [typeTrace_apply] using h
 
 /-- **Representations with the type trace (Milne, *Complex Multiplication*, Proposition 1.21).**
 Let `E` be a finite-dimensional formally unramified `ℚ`-algebra, such as a finite product of CM
@@ -192,6 +174,33 @@ theorem exists_trace_eq_typeTrace_iff_pi {ι : Type*} [Finite ι] (F : ι → Ty
   exact exists_trace_eq_typeTrace_iff Φ k
 
 end Existence
+
+/-- **Dimension of the representation with the type trace.** For a CM type `Φ` on a number field
+`K` and a subfield `k ⊆ ℂ` of finite degree, a representation `V` of `K` over `k` with the type
+trace has dimension `[k : ℚ] / 2` over `K`: it has dimension `|Φ|` over `k`, and
+`2 |Φ| = [K : ℚ]`. -/
+theorem finrank_mul_two_eq_finrank {K : Type*} [Field K] [NumberField K] (Φ : CMType K)
+    {k : IntermediateField ℚ ℂ} [FiniteDimensional ℚ k] {V : Type*} [AddCommGroup V] [Module K V]
+    [Module k V] [SMulCommClass K k V] [FiniteDimensional k V] [Module ℚ V] [IsScalarTower ℚ K V]
+    [IsScalarTower ℚ k V]
+    (hV : ∀ c : K, (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c) :
+    Module.finrank K V * 2 = Module.finrank ℚ k := by
+  -- `dim_k V = |Φ|`: the trace of `1` is the dimension.
+  have hk : Module.finrank k V = Nat.card Φ := by
+    have h := hV 1
+    rw [typeTrace_one, show DistribSMul.toLinearMap k V (1 : K) = LinearMap.id from
+      LinearMap.ext fun v ↦ one_smul K v, LinearMap.trace_id] at h
+    exact_mod_cast h
+  have hE := Module.finrank_mul_finrank ℚ K V
+  have hK := Module.finrank_mul_finrank ℚ k V
+  have h2 := Φ.two_mul_card_eq_finrank
+  have hpos : 0 < Nat.card Φ := by
+    have := Module.finrank_pos (R := ℚ) (M := K)
+    omega
+  rw [← hK, hk, ← h2] at hE
+  -- `2 |Φ| dim_K V = [k : ℚ] |Φ|`.
+  refine Nat.eq_of_mul_eq_mul_left hpos ?_
+  linarith
 
 /-- **The representation of `E` on `ℂ^Φ`**: `a` acts by the diagonal matrix
 `diag (φ a)_{φ ∈ Φ}`. Its trace is the type trace (`TauCeti.CMType.trace_typeRepresentation`). -/

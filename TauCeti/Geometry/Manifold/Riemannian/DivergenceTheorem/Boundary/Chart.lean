@@ -12,8 +12,6 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Boundary
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
-import TauCeti.Geometry.Manifold.VectorField.Chart.Flux
-import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 import TauCeti.LinearAlgebra.Alternating.Uncurry.Fin
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.HalfSpace
 import TauCeti.Topology.Algebra.Support
@@ -168,12 +166,7 @@ private theorem sum_fderivWithin_stdChartFluxE {α : M} {X : (x : M) → Tangent
     rw [stdChartVolumeDensity_mul_divergence α (by simpa using hy)
       ((hX _).mdifferentiableAt one_ne_zero)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [(stdBasis (n + 1)).mvfderiv_localFrame_trivializationAt_eq_fderivWithin α hy _ i,
-      ec.right_inv hz]
-    congr 1; exact Filter.EventuallyEq.fderivWithin_eq
-      (Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin_of_mem hz) fun _ h ↦
-        (stdBasis (n + 1)).chartFlux_apply_of_mem _ i h)
-      ((stdBasis (n + 1)).chartFlux_apply_of_mem _ i hz)
+    exact (stdBasis (n + 1)).fderivWithin_chartFlux_apply_eq_mvfderiv _ i hz
   · rw [indicator_of_notMem hz]; refine Finset.sum_eq_zero fun i _ ↦ ?_
     have h0 := ((hasFDerivAt_const (𝕜 := ℝ) (0 : ℝ) z).congr_of_eventuallyEq
       ((stdBasis (n + 1)).chartFlux_eventuallyEq_zero
@@ -346,17 +339,15 @@ theorem integral_divergence_eq_boundaryFlux_of_tsupport_subset_chart {α : M}
   have himage := ((extChartAt (𝓡∂ (n + 1)) α).mapsTo.mono_left hKs').image_subset
   -- Stage 1: apply the coordinate half-space divergence theorem to the chart fluxes `f`.
   let f : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ) := fun x i ↦ stdChartFluxE α X i (piToE (n + 1) x)
-  have hflux_diff (i) := (stdBasis (n + 1)).contDiffOn_chartFlux
-    (contMDiffOn_stdChartVolumeDensity α) hX.contMDiffOn hKc himage i
+  have hflux_data (i) := (stdBasis (n + 1)).contDiffOn_hasCompactSupport_chartFlux
+    (contMDiffOn_stdChartVolumeDensity α) hX.contMDiffOn hK hKs i
   have hL_maps : MapsTo (piToE (n + 1)) (piHalfSpace n) (range (𝓡∂ (n + 1))) := by
     rw [piHalfSpace, ← preimage_euclideanSpace_equiv_symm_range_modelWithCornersEuclideanHalfSpace]
     exact mapsTo_preimage _ _
   have hf_diff : ContDiffOn ℝ 1 f (piHalfSpace n) := contDiffOn_pi.2 fun i ↦
-    (hflux_diff i).comp (piToE (n + 1)).contDiff.contDiffOn hL_maps
+    (hflux_data i).1.comp (piToE (n + 1)).contDiff.contDiffOn hL_maps
   have hsupp_i (i : Fin (n + 1)) : HasCompactSupport fun x ↦ f x i :=
-    ((stdBasis (n + 1)).hasCompactSupport_chartFlux
-      (stdChartVolumeDensity (I := 𝓡∂ (n + 1)) α) hKc i).comp_homeomorph
-        (piToE (n + 1)).toHomeomorph
+    (hflux_data i).2.1.comp_homeomorph (piToE (n + 1)).toHomeomorph
   have hf_supp : HasCompactSupport f := TauCeti.hasCompactSupport_pi_iff.2 hsupp_i
   obtain ⟨-, -, hdiv_coord⟩ := hf_diff.integral_divergence_coordinate_halfSpace hf_supp
   -- Stage 2: transport `∫ div X dV` to the coordinate half-space divergence integral.

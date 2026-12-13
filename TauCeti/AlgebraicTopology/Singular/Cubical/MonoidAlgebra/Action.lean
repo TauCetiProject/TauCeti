@@ -42,6 +42,7 @@ algebra already acts on itself, and the wrapper keeps the two actions apart.
 * `TauCeti.cubicalChainModule Y G R`: the DG right module `⨁ n, C^□_n(Y; R)`.
 * `TauCeti.cubicalChainModuleDG Y G R`: it, as an object of `DGRightModuleCat`.
 * `TauCeti.cubicalChainModuleMap R f hf`: the morphism induced by an equivariant map.
+* `TauCeti.cubicalChainModuleIso R e he`: the isomorphism induced by an equivariant homeomorphism.
 * `TauCeti.cubicalChainModulePhantomEquiv Y G G' R`: the change of phantom monoid, induced by the
   identity of `Y`.
 
@@ -50,6 +51,10 @@ algebra already acts on itself, and the wrapper keeps the two actions apart.
 * `TauCeti.NormalizedCubicalChain.act_assoc`, `TauCeti.NormalizedCubicalChain.act_one`: the
   action is strictly associative and unital.
 * `TauCeti.NormalizedCubicalChain.boundary_act`: the Leibniz rule.
+* `TauCeti.NormalizedCubicalChain.cast_act_ofCube_point_left`: a point `y` acts on chains of `G`
+  by push-forward along any map `f` with `f g = y · g`, such as its orbit map.
+* `TauCeti.NormalizedCubicalChain.act_ofCube_point_right`: a point `g` acts on chains of `Y` by
+  push-forward along any map `f` with `f y = y · g`, such as the action of `g`.
 * `TauCeti.cubicalChainModule_isDGRightModule`: the chains form a DG right module.
 * `TauCeti.cubicalChainModuleMap_id`, `TauCeti.cubicalChainModuleMap_comp`: functoriality.
 
@@ -119,6 +124,34 @@ theorem act_ofCube_point (y : Y) (g : G) :
   ext t
   rw [ContinuousMap.comp_apply, SingularCube.crossProduct_zero_left, actMap_apply,
     SingularCube.point_apply, SingularCube.point_apply, SingularCube.point_apply]
+
+/-- **A point acts by its orbit map**: the action of a chain `a` of `G` on the `0`-cube at `y` is
+the push-forward of `a` along any map `f` with `f g = y · g`, such as the orbit map of `y`. -/
+theorem cast_act_ofCube_point_left (y : Y) {q : ℕ} (a : NormalizedCubicalChain G R q)
+    (f : C(G, Y)) (hf : ∀ g, f g = op g • y) :
+    cast R (Nat.zero_add q) (act Y G R 0 q (ofCube Y R (SingularCube.point y)) a) =
+      map R f q a := by
+  have h : (actMap Y G).comp ((ContinuousMap.const G y).prodMk (ContinuousMap.id G)) = f := by
+    ext g
+    simp [hf]
+  -- Crossing with the point `y` is the push-forward along `g ↦ (y, g)`
+  -- (`crossProduct_point_left`), so `[y] · a` is the push-forward along the action map composed
+  -- with it, which is `f`.
+  rw [act_def, ← map_cast, crossProduct_point_left, ← h, map_comp, LinearMap.comp_apply]
+
+/-- **A point acts on the right by its action map**: the `0`-cube at `g` acts on a chain `c` of
+`Y` as the push-forward of `c` along any map `f` with `f y = y · g`, such as the action of `g`. -/
+theorem act_ofCube_point_right {p : ℕ} (c : NormalizedCubicalChain Y R p) (g : G) (f : C(Y, Y))
+    (hf : ∀ y, f y = op g • y) :
+    act Y G R p 0 c (ofCube G R (SingularCube.point g)) = map R f p c := by
+  have h : (actMap Y G).comp
+      (ContinuousMap.prodMk (ContinuousMap.id Y) (ContinuousMap.const Y g)) = f := by
+    ext y
+    simp [hf]
+  -- Crossing with the point `g` is the push-forward along `y ↦ (y, g)`
+  -- (`crossProduct_point_right`, up to the cast along `p + 0 = p`), so `c · [g]` is the
+  -- push-forward along the action map composed with it, which is `f`.
+  rw [← h, map_comp, LinearMap.comp_apply, ← crossProduct_point_right, map_cast, cast_rfl, act_def]
 
 /-- **The Leibniz rule for the action**: for `c` of degree `p + 1` and `a` of degree `q + 1`,
 `∂ (c · a) = ∂ c · a + (-1) ^ (p + 1) • (c · ∂ a)`, in degree `p + q + 1`. -/
@@ -347,7 +380,7 @@ theorem mem_cubicalChainModuleGrading_iff {i : ℤ} {m : cubicalChainModule Y G 
     m ∈ cubicalChainModuleGrading Y G R i ↔
       m = 0 ∨ ∃ (n : ℕ) (c : NormalizedCubicalChain Y R n), (n : ℤ) = -i ∧
         cubicalChainModuleLof Y G R n c = m := by
-  rw [cubicalChainModuleGrading, Submodule.mem_comap, LinearEquiv.coe_coe,
+  rw [cubicalChainModuleGrading, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     mem_cubicalChainGrading_iff, ← (cubicalChainModuleEquiv Y G R).map_eq_zero_iff]
   refine or_congr Iff.rfl (exists_congr fun n ↦ exists_congr fun c ↦ and_congr Iff.rfl ?_)
   rw [← cubicalChainModuleEquiv_lof (G := G), (cubicalChainModuleEquiv Y G R).injective.eq_iff]
@@ -379,6 +412,45 @@ theorem eq_zero_of_mem_cubicalChainModuleGrading {i : ℤ} {x : cubicalChainModu
   rcases mem_cubicalChainModuleGrading_iff.1 hx with rfl | ⟨n, c, hn, rfl⟩
   · rfl
   · omega
+
+variable (Y G R) in
+/-- The chains of dimension `n` are the homogeneous elements of degree `-n` of the cubical chain
+module. -/
+def cubicalChainModuleGradingEquiv (n : ℕ) :
+    NormalizedCubicalChain Y R n ≃ₗ[R] cubicalChainModuleGrading Y G R (-(n : ℤ)) :=
+  LinearEquiv.ofBijective ((cubicalChainModuleLof Y G R n).codRestrict _ cubicalChainModuleLof_mem)
+    ⟨fun c c' h ↦ by
+        have := congrArg (fun x : cubicalChainModuleGrading Y G R (-(n : ℤ)) ↦
+          cubicalChainModuleEquiv Y G R x n) h
+        simpa [cubicalChainModuleEquiv_lof, DirectSum.lof_eq_of] using this,
+      fun x ↦ (exists_cubicalChainModuleLof_eq x.property n (neg_neg _).symm).imp fun _ h ↦
+        Subtype.ext h⟩
+
+/-- The equivalence `TauCeti.cubicalChainModuleGradingEquiv` sends a chain of dimension `n` to
+itself, as an element of the cubical chain module. -/
+@[simp]
+theorem coe_cubicalChainModuleGradingEquiv (n : ℕ) (c : NormalizedCubicalChain Y R n) :
+    (cubicalChainModuleGradingEquiv Y G R n c : cubicalChainModule Y G R) =
+      cubicalChainModuleLof Y G R n c :=
+  (rfl)
+
+/-- A homogeneous element of degree `-n` is the chain of dimension `n` it corresponds to under
+`TauCeti.cubicalChainModuleGradingEquiv`. -/
+@[simp]
+theorem cubicalChainModuleLof_cubicalChainModuleGradingEquiv_symm (n : ℕ)
+    (x : cubicalChainModuleGrading Y G R (-(n : ℤ))) :
+    cubicalChainModuleLof Y G R n ((cubicalChainModuleGradingEquiv Y G R n).symm x) = x := by
+  rw [← coe_cubicalChainModuleGradingEquiv, LinearEquiv.apply_symm_apply]
+
+/-- The chains of dimension `n` embed in the cubical chain module. -/
+theorem cubicalChainModuleLof_injective (n : ℕ) :
+    Function.Injective (cubicalChainModuleLof Y G R n) :=
+  Subtype.val_injective.comp (cubicalChainModuleGradingEquiv Y G R n).injective
+
+/-- The cubical chain module has no nonzero element of positive degree. -/
+theorem cubicalChainModuleGrading_eq_bot {i : ℤ} (hi : 0 < i) :
+    cubicalChainModuleGrading Y G R i = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun _ hx ↦ eq_zero_of_mem_cubicalChainModuleGrading hx hi
 
 variable (Y G R) in
 /-- The decomposition of the module along its grading. -/
@@ -877,6 +949,37 @@ theorem cubicalChainModuleMap_comp (f : C(Y, Y')) (g : C(Y', Y''))
   ext x
   rw [DGRightModuleCat.comp_apply]
   exact LinearMap.congr_fun (cubicalChainModuleLinearMap_comp (G := G) (R := R) f g) x
+
+variable (R) in
+/-- The isomorphism of DG right modules induced by an equivariant homeomorphism `e : Y ≃ₜ Y'`:
+the push-forward of chains along `e`, with inverse the push-forward along `e.symm`. -/
+def cubicalChainModuleIso (e : Y ≃ₜ Y') (he : ∀ (g : G) (y : Y), e (op g • y) = op g • e y) :
+    cubicalChainModuleDG Y G R ≅ cubicalChainModuleDG Y' G R where
+  hom := cubicalChainModuleMap R e.toContinuousMap he
+  inv := cubicalChainModuleMap R e.symm.toContinuousMap fun g y ↦ by
+    rw [Homeomorph.coe_toContinuousMap, e.symm_apply_eq, he, Homeomorph.apply_symm_apply]
+  hom_inv_id := DGRightModuleCat.hom_ext fun x ↦ by
+    rw [DGRightModuleCat.comp_apply, DGRightModuleCat.id_apply]
+    exact cubicalChainModuleLinearMap_linearMap_of_comp_eq_id e.symm_comp_toContinuousMap x
+  inv_hom_id := DGRightModuleCat.hom_ext fun x ↦ by
+    rw [DGRightModuleCat.comp_apply, DGRightModuleCat.id_apply]
+    exact cubicalChainModuleLinearMap_linearMap_of_comp_eq_id e.toContinuousMap_comp_symm x
+
+/-- The isomorphism induced by an equivariant homeomorphism is the push-forward of chains. -/
+@[simp]
+theorem cubicalChainModuleIso_hom_apply (e : Y ≃ₜ Y')
+    (he : ∀ (g : G) (y : Y), e (op g • y) = op g • e y) (x : cubicalChainModule Y G R) :
+    (cubicalChainModuleIso R e he).hom x = cubicalChainModuleLinearMap R e.toContinuousMap x :=
+  (rfl)
+
+/-- The inverse of the isomorphism induced by an equivariant homeomorphism is the push-forward of
+chains along the inverse homeomorphism. -/
+@[simp]
+theorem cubicalChainModuleIso_inv_apply (e : Y ≃ₜ Y')
+    (he : ∀ (g : G) (y : Y), e (op g • y) = op g • e y) (x : cubicalChainModule Y' G R) :
+    (cubicalChainModuleIso R e he).inv x =
+      cubicalChainModuleLinearMap R e.symm.toContinuousMap x :=
+  (rfl)
 
 end Map
 

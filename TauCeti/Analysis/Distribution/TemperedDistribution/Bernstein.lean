@@ -8,11 +8,14 @@ module
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -88,6 +91,9 @@ annulus.
   `TauCeti.exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier`: Bernstein's inequality
   for the Laplacian, `‖Δ f‖_p ≤ C R² ‖f‖_p`, and for its iterates on band-limited Schwartz
   functions, `‖Δᵏ φ‖_p ≤ (C R²)ᵏ ‖φ‖_p`, with a constant independent of `p` and `k`.
+* `TauCeti.eq_zero_of_forall_norm_le_norm_toLp_iterate_laplacian_mul_pow_div_factorial`: a
+  quantity bounded by `‖Δᵏ⁺¹ φ‖_p A Bᵏ / k!` for every `k`, with `𝓕 φ` compactly supported,
+  vanishes.
 * `OrthonormalBasis.exists_eq_sum_lineDerivOp_and_norm_le`: on an annulus of radius `R`, a
   function is a sum of derivatives of functions smaller by a factor of order `R⁻¹`.
 * `OrthonormalBasis.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq`,
@@ -150,20 +156,13 @@ theorem exists_eq_and_norm_le_of_isVanishingOn_fourier {p q : ℝ≥0∞} [hp : 
       ∃ g : Lp F q (volume : Measure E), (f : 𝓢'(E, F)) = g ∧
         ‖g‖ ≤ C * R ^ ((finrank ℝ E : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹)) * ‖f‖ := by
   -- The exponent `r` of Young's inequality, with `1/p + 1/r = 1 + 1/q`.
+  obtain ⟨hr, hrpq, he⟩ := ENNReal.inv_one_add_inv_sub_inv_spec hp.out hpq
   set r : ℝ≥0∞ := (1 + q⁻¹ - p⁻¹)⁻¹
-  have hqp : q⁻¹ ≤ p⁻¹ := ENNReal.inv_le_inv.2 hpq
-  have hp1 : p⁻¹ ≤ 1 + q⁻¹ := (ENNReal.inv_le_one.2 hp.out).trans le_self_add
-  have hq1 : q⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le Fact.out).ne'
-  have hr : 1 ≤ r := ENNReal.one_le_inv.2 (tsub_le_iff_right.2 (by gcongr))
-  have hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹ := by rw [inv_inv, add_tsub_cancel_of_le hp1]
+  have hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹ := by rw [add_comm, hrpq]
   have hrexp : (finrank ℝ E : ℝ) - finrank ℝ E / r.toReal =
       finrank ℝ E * (p.toReal⁻¹ - q.toReal⁻¹) := by
-    have : r.toReal⁻¹ = 1 + q.toReal⁻¹ - p.toReal⁻¹ := by
-      rw [← ENNReal.toReal_inv, inv_inv, ENNReal.toReal_sub_of_le hp1
-        (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, hq1⟩),
-        ENNReal.toReal_add ENNReal.one_ne_top hq1, ENNReal.toReal_inv, ENNReal.toReal_inv,
-        ENNReal.toReal_one]
-    rw [div_eq_mul_inv, this]
+    simp only [one_div] at he
+    rw [div_eq_mul_inv, ← he]
     ring
   refine ⟨(eLpNorm (𝓕⁻ ((bump (E := E)).lowPassSchwartz one_ne_zero : E → ℂ)) r volume).toReal,
     ENNReal.toReal_nonneg, fun {R} hR f hf ↦ ?_⟩
@@ -330,6 +329,36 @@ theorem exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier :
     refine (ih ψ hψf).trans ?_
     rw [hΔ, pow_succ (C * R ^ 2) k, mul_assoc]
     gcongr
+
+/-- **Band-limited Schwartz functions with factorially small iterated Laplacian bounds.** If the
+Fourier transform of a Schwartz function `φ` has compact support and, for some `1 ≤ p ≤ ∞` and
+some `A`, `B`, an element `z` of a normed group satisfies `‖z‖ ≤ ‖Δᵏ⁺¹ φ‖_p A Bᵏ / k!` for every
+`k`, then `z = 0`: by Bernstein's inequality the bounds are at most
+`(C R²)ᵏ⁺¹ ‖φ‖_p |A| |B|ᵏ / k!`, which tends to zero. -/
+theorem eq_zero_of_forall_norm_le_norm_toLp_iterate_laplacian_mul_pow_div_factorial
+    {G : Type*} [NormedAddCommGroup G] {p : ℝ≥0∞} [Fact (1 ≤ p)] {φ : 𝓢(E, F)}
+    (hφ : HasCompactSupport ((𝓕 φ : 𝓢(E, F)) : E → F)) {z : G} {A B : ℝ}
+    (hz : ∀ k : ℕ, ‖z‖ ≤ ‖(Δ^[k + 1] φ : 𝓢(E, F)).toLp p volume‖ * A * B ^ k / k.factorial) :
+    z = 0 := by
+  obtain ⟨C, -, hB⟩ := exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier (E := E)
+    (F := F)
+  -- The Fourier transform of `φ` vanishes outside a closed ball.
+  obtain ⟨R, hR, hφR⟩ := exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport hφ
+  have hle (k : ℕ) : ‖z‖ ≤
+      C * R ^ 2 * ‖φ.toLp p volume‖ * |A| * ((C * R ^ 2 * |B|) ^ k / k.factorial) := by
+    have habs := le_abs_self (‖(Δ^[k + 1] φ : 𝓢(E, F)).toLp p volume‖ * A * B ^ k)
+    rw [abs_mul, abs_mul, abs_norm, abs_pow] at habs
+    calc ‖z‖ ≤ ‖(Δ^[k + 1] φ : 𝓢(E, F)).toLp p volume‖ * |A| * |B| ^ k / k.factorial :=
+          (hz k).trans (by gcongr)
+      _ ≤ (C * R ^ 2) ^ (k + 1) * ‖φ.toLp p volume‖ * |A| * |B| ^ k / k.factorial := by
+          gcongr
+          exact hB hR (k + 1) φ hφR
+      _ = _ := by ring
+  -- The bounds tend to zero, since `xᵏ / k! → 0`.
+  have hlim := (FloorSemiring.tendsto_pow_div_factorial_atTop (C * R ^ 2 * |B|)).const_mul
+    (C * R ^ 2 * ‖φ.toLp p volume‖ * |A|)
+  rw [mul_zero] at hlim
+  exact norm_le_zero_iff.1 (ge_of_tendsto' hlim hle)
 
 /-- **Bernstein's inequality for derivatives at a fixed exponent**, by induction on the number of
 derivatives: `‖∂_{m₁} ⋯ ∂_{mₖ} f‖_p ≤ (C R) ^ k ‖m₁‖ ⋯ ‖mₖ‖ ‖f‖_p`. -/

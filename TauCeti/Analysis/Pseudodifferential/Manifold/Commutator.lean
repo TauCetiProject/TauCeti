@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Algebra.Bilinear
+import TauCeti.Algebra.Module.LinearMap.Basic
 import TauCeti.Analysis.Pseudodifferential.Composition.Compression
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
-import TauCeti.Analysis.Pseudodifferential.Symbol.HighFrequency
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
-# Commutators with multiplication operators on a manifold
+# Commutators of pseudodifferential operators on a manifold
 
 Let `P` be a classical pseudodifferential operator of order `m` on a manifold `M` modelled on `ℝⁿ`
 (`TauCeti.classicalPseudodifferentialOperators`) and `f` a real smooth function on `M`. The
@@ -28,7 +29,27 @@ formula (Hörmander III, Theorem 18.1.8; Taylor, Lecture I, (2.5)–(2.7)): at a
 `σ_{m-1}(⁅f, P⁆)(x, ξ) = i d/dt σ_m(P)(x, ξ + t df_x)|_{t = 0}`
 
 (`TauCeti.classicalPrincipalSymbol_lie_mulLeft_ofReal`), the derivative of `σ_m(P)(x, ·)` in the
-direction of the covector `df_x`. In coordinates this is `i ∑ₖ ∂ₖf ∂_{ξₖ} σ_m(P)`.
+direction of the covector `df_x`. In coordinates this is `i ∑ₖ ∂ₖf ∂_{ξₖ} σ_m(P)`. Iterating, the
+`k`-fold commutator `[⋯[P, f], …, f]` (`TauCeti.smulCommutator`) has order `m - k`
+(`TauCeti.smulCommutator_pow_mem_classicalPseudodifferentialOperators`) and principal symbol
+`(-i) ^ k d^k/dt^k σ_m(P)(x, ξ + t df_x)|_{t = 0}`
+(`TauCeti.classicalPrincipalSymbol_smulCommutator_pow_ofReal`).
+
+More generally, if `P` and `Q` are classical pseudodifferential operators of orders `m'` and `m`,
+the commutator `⁅P, Q⁆` has order `m' + m - 1`
+(`TauCeti.lie_mem_classicalPseudodifferentialOperators`), and its principal symbol is `-i` times the
+Poisson bracket of the principal symbols `p = σ_{m'}(P)` and `q = σ_m(Q)`. In a chart `e`, where
+the principal symbols are functions of a position `y` and a frequency `η`
+(`TauCeti.chartClassicalPrincipalSymbol`), this reads
+
+`σ_{m'+m-1}(⁅P, Q⁆)(y, η) = -i ∑ₖ (∂_{ηₖ} p ∂_{yₖ} q - ∂_{yₖ} p ∂_{ηₖ} q)`
+
+at nonzero frequencies (`TauCeti.chartClassicalPrincipalSymbol_lie`). The proof reads `⁅P, Q⁆` in
+the chart as `φ Op(a # b - b # a) φ` up to an operator of order `-∞`, for the chart symbols `a`, `b`
+of `P`, `Q` and a cutoff `φ` equal to `1` near `y`: the part of `⁅P, Q⁆` that leaves the chart is
+removed by pseudolocality. The Euclidean Poisson bracket formula
+(`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator_of_scalar`) then applies to `a` and
+`b`, whose principal symbols near `y` are those of `P` and `Q` read in the chart.
 
 It then treats **square partitions of unity**, smooth functions `gᵢ` with `∑ᵢ gᵢ² = 1`. The
 operator `∑ᵢ gᵢ P gᵢ` is `P` up to order `m - 2`, not only `m - 1`
@@ -57,9 +78,9 @@ to `1` on the support of `φ`, and let `c` be the symbol of the chart compressio
 `u ↦ h Op(c) (φ u) - φ Op(c) (h u)`, the quantization of the difference `h (c # φ) - φ (c # h)` of
 two compressions (`TauCeti.Symbol.compress`). Their expansions to second order
 (`TauCeti.Symbol.exists_coefficient_compress_eq`) leave `i ∑ₖ ∂ₖh ∂_{ξₖ} c` at `e x`, up to a symbol
-of order `m - 2`, and the principal symbol is the high-frequency limit of the full symbol
-(`TauCeti.ClassicalSymbol.tendsto_rpow_neg_smul_coefficient_smul`). Reading the frequency
-derivative of `σ(c)(e x, ·)` on `T*ₓM` gives the formula.
+of order `m - 2`, which does not change the principal symbol at `e x`
+(`TauCeti.ClassicalSymbol.coefficient_principal_eq_of_forall_coefficient_eq_add`). Reading the
+frequency derivative of `σ(c)(e x, ·)` on `T*ₓM` gives the formula.
 
 ## Main results
 
@@ -67,6 +88,11 @@ derivative of `σ(c)(e x, ·)` on `T*ₓM` gives the formula.
   `u ↦ P (g u) - g P u` (`TauCeti.smulCommutator`) has order `m - 1`; this is
   `-⁅g, P⁆`.
 * `TauCeti.classicalPrincipalSymbol_lie_mulLeft_ofReal`: the principal symbol of `⁅f, P⁆`.
+* `TauCeti.smulCommutator_pow_mem_classicalPseudodifferentialOperators`,
+  `TauCeti.classicalPrincipalSymbol_smulCommutator_pow_ofReal`: the order and the principal symbol
+  of the `k`-fold commutator `[⋯[P, f], …, f]`.
+* `TauCeti.chartClassicalPrincipalSymbol_lie`: the Poisson bracket formula for the principal symbol
+  of `⁅P, Q⁆`, in a chart.
 * `TauCeti.sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodifferentialOperators`: square
   partitions of unity reproduce `P` up to order `m - 2`.
 * `TauCeti.sum_chartQuantization_sub_mem_classicalPseudodifferentialOperators` and
@@ -106,7 +132,7 @@ private theorem coefficient_principal_eq_of_coefficient_eq_compress_sub
     (hh : ContDiff ℝ ∞ h) (hhc : HasCompactSupport h)
     (hs : ∀ p, s.toSymbol.coefficient p = (c.toSymbol.compress h φ hh hφ hφc).coefficient p -
       (c.toSymbol.compress φ h hφ hh hhc).coefficient p)
-    {y : CoordinateSpace n} (hφy : φ =ᶠ[𝓝 y] fun _ ↦ 1) {η : CoordinateSpace n} (hη : η ≠ 0) :
+    {y : CoordinateSpace n} (hφy : φ =ᶠ[𝓝 y] fun _ ↦ 1) (η : CoordinateSpace n) :
     s.principal.coefficient (y, η) = Complex.I • ∑ k, coordinateDeriv [k] h y •
       (c.principal.frequencyDeriv (EuclideanSpace.single k 1)).coefficient (y, η) := by
   obtain ⟨r₁, hr₁⟩ := c.toSymbol.exists_coefficient_compress_eq hh hφ hφc
@@ -115,31 +141,22 @@ private theorem coefficient_principal_eq_of_coefficient_eq_compress_sub
   have hdφ (k : Fin n) : coordinateDeriv [k] φ y = 0 := by
     rw [coordinateDeriv_singleton, hφy.fderiv_eq]
     simp
-  -- Along the ray through `η`, `s = i ∑ₖ ∂ₖh(y) ∂_{ξₖ} c + (r₁ - r₂)` with `r₁ - r₂` of order
-  -- `m - 2`.
+  -- At `y`, `s = i ∑ₖ ∂ₖh(y) ∂_{ξₖ} c + (r₁ - r₂)` with `r₁ - r₂` of order `m - 2`.
+  set c' : ClassicalSymbol n ℂ ℂ (m - 1) :=
+    Complex.I • ∑ k, ((coordinateDeriv [k] h y : ℝ) : ℂ) • ClassicalSymbol.frequencyDeriv k c
   have hcoef (ζ : CoordinateSpace n) : s.toSymbol.coefficient (y, ζ) =
-      Complex.I • ∑ k, coordinateDeriv [k] h y •
-        (Symbol.frequencyDeriv k c.toSymbol).coefficient (y, ζ) + (r₁ - r₂).coefficient (y, ζ) := by
+      c'.toSymbol.coefficient (y, ζ) + (r₁ - r₂).coefficient (y, ζ) := by
+    simp_rw [c', ClassicalSymbol.toSymbol_smul, ClassicalSymbol.toSymbol_sum,
+      ClassicalSymbol.toSymbol_smul, ClassicalSymbol.toSymbol_frequencyDeriv,
+      Symbol.coefficient_smul, Symbol.coefficient_sum, Symbol.coefficient_smul]
     rw [hs, hr₁, hr₂, Symbol.coefficient_sub]
     simp only [hφ1, hdφ, mul_one, one_mul, mul_zero, zero_smul, Finset.sum_const_zero, smul_zero,
-      sub_zero, Pi.sub_apply]
+      sub_zero, Pi.sub_apply, Pi.smul_apply, Finset.sum_apply, Complex.coe_smul]
     abel
-  have ht : Tendsto (fun t : ℝ ↦ (t, (y, η))) atTop (atTop ×ˢ 𝓝 (y, η)) :=
-    tendsto_id.prodMk tendsto_const_nhds
-  refine tendsto_nhds_unique ((s.tendsto_rpow_neg_smul_coefficient_smul hη).comp ht) ?_
-  have hk (k : Fin n) :=
-    ((ClassicalSymbol.frequencyDeriv k c).tendsto_rpow_neg_smul_coefficient_smul hη).comp ht
-  have hr := ((r₁ - r₂).tendsto_rpow_neg_smul_coefficient_smul_zero (m := m - 1) (by linarith)
-    hη).comp ht
-  have hlim := ((tendsto_finsetSum Finset.univ fun k _ ↦
-    (hk k).const_smul (coordinateDeriv [k] h y)).const_smul Complex.I).add hr
-  simp only [ClassicalSymbol.principal_frequencyDeriv, add_zero] at hlim
-  refine hlim.congr fun t ↦ ?_
-  simp only [Function.comp_apply, hcoef, ClassicalSymbol.toSymbol_frequencyDeriv, smul_add,
-    Finset.smul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [smul_comm (t ^ _) Complex.I, smul_comm (t ^ _) (coordinateDeriv [k] h y)]
+  rw [ClassicalSymbol.coefficient_principal_eq_of_forall_coefficient_eq_add (by linarith) hcoef]
+  simp_rw [c', ClassicalSymbol.principal_smul, ClassicalSymbol.principal_sum,
+    ClassicalSymbol.principal_smul, ClassicalSymbol.principal_frequencyDeriv]
+  simp [Complex.coe_smul]
 
 end Euclidean
 
@@ -173,8 +190,6 @@ private theorem complexChartCompression_lie_mulLeft_ofReal_apply {m : ℝ}
         φ y • quantizeSchwartzValue c.toSymbol.coefficient
           (SchwartzMap.smulLeftCLM ℂ ⇑(e.cutoffPushforward he φ f) u) y := by
   set h := e.cutoffPushforward he φ f
-  have hφt : (⇑φ : CoordinateSpace n → ℝ).HasTemperateGrowth :=
-    φ.hasCompactSupport.hasTemperateGrowth φ.contDiff
   have hh : (⇑h : CoordinateSpace n → ℝ) = fun y ↦ φ y * f (e.symm y) :=
     funext (e.cutoffPushforward_apply he φ f)
   have hht : (⇑h : CoordinateSpace n → ℝ).HasTemperateGrowth :=
@@ -183,15 +198,8 @@ private theorem complexChartCompression_lie_mulLeft_ofReal_apply {m : ℝ}
   set g := e.complexCutoffPullback he φ (ContMDiffMap.ofContDiff u (u.smooth ⊤))
   -- Read on `M` through `χ`, the inputs `φ u` and `h u` are `g` and `f g`.
   have h₁ : e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff
-      (SchwartzMap.smulLeftCLM ℂ ⇑φ u) (SchwartzMap.smooth _ ⊤)) = g := by
-    ext q
-    by_cases hq : q ∈ e.source
-    · simp only [g, OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hq,
-        ContMDiffMap.coe_ofContDiff, SchwartzMap.smulLeftCLM_apply_apply hφt]
-      by_cases hφq : φ (e q) = 0
-      · simp [hφq]
-      · rw [hχ _ (subset_tsupport _ hφq), one_smul]
-    · simp [g, OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hq]
+      (SchwartzMap.smulLeftCLM ℂ ⇑φ u) (SchwartzMap.smooth _ ⊤)) = g :=
+    e.complexCutoffPullback_ofContDiff_smulLeftCLM he hχ u
   have h₂ : e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff
       (SchwartzMap.smulLeftCLM ℂ ⇑h u) (SchwartzMap.smooth _ ⊤)) = ContMDiffMap.ofReal f * g := by
     ext q
@@ -381,12 +389,197 @@ theorem classicalPrincipalSymbol_lie_mulLeft_ofReal {m : ℝ}
   rw [hφ1, mul_one, Complex.ofReal_one, one_mul] at hL'
   rw [← hL', coefficient_principal_eq_of_coefficient_eq_compress_sub c s φ.contDiff
     φ.hasCompactSupport hhd hhc (coefficient_eq_compress_sub_of_lie_mulLeft_ofReal he hχ1 hc f hs
-      hhd hhc) hφx (toDual_symm_comp_inverse_mvfderiv_ne_zero
-        (IsManifold.maximalAtlas_subset_of_le (by simp) he) hx hξ),
+      hhd hhc) hφx,
     deriv_classicalPrincipalSymbol_eq_sum_coefficient_frequencyDeriv hP he hc hx hχx hξ f hhe,
     smul_apply, smul_eq_mul]
 
 end PrincipalSymbol
+
+/-! ### The Poisson bracket formula -/
+
+section PoissonBracket
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+
+include he
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+
+/-- **The commutator away from the diagonal.** With `X = χ` and `Θ = θ` read on `M` and `χ = 1`
+near the support of `θ`, the parts `Θ P (1 - X) Q` and `Θ Q (1 - X) P` of `Θ ⁅P, Q⁆` have order
+`-∞` by pseudolocality, so their difference has order `m' + m - 2`. -/
+private theorem mulLeft_comp_comp_mulLeft_one_sub_comp_sub_mem {m m' : ℝ}
+    (hP : P ∈ classicalPseudodifferentialOperators m')
+    (hQ : Q ∈ classicalPseudodifferentialOperators m) {θ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχ : ∀ᶠ z in 𝓝ˢ (tsupport θ), χ z = 1) :
+    (LinearMap.mulLeft ℂ (e.complexCutoffPullback he θ 1) ∘ₗ P ∘ₗ
+          LinearMap.mulLeft ℂ (1 - e.complexCutoffPullback he χ 1)) ∘ₗ Q -
+        (LinearMap.mulLeft ℂ (e.complexCutoffPullback he θ 1) ∘ₗ Q ∘ₗ
+          LinearMap.mulLeft ℂ (1 - e.complexCutoffPullback he χ 1)) ∘ₗ P ∈
+      classicalPseudodifferentialOperators (m' + m - 1 - 1) := by
+  have hdisj := e.disjoint_tsupport_complexCutoffPullback_one_sub he hχ
+  refine sub_mem ?_ ?_
+  · have h := comp_mem_classicalPseudodifferentialOperators
+      (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators (m' - 2)
+        (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP hdisj)) hQ
+    rwa [show m' - 2 + m = m' + m - 1 - 1 by ring] at h
+  · have h := comp_mem_classicalPseudodifferentialOperators
+      (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators (m - 2)
+        (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hQ hdisj)) hP
+    rwa [show m - 2 + m' = m' + m - 1 - 1 by ring] at h
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The commutator in a chart.** Let `a` and `b` be the symbols of the chart compressions of `P`
+and `Q` by `χ` and `χ₂`, where `χ = 1` near the support of `θ`, `θ = 1` on the support of `φ`,
+and `χ₂ = 1` on the support of `χ`. Then the chart compression of `⁅P, Q⁆` by `φ` and `φ` is
+`u ↦ φ Op(a # b - b # a) (φ u) + Op(d) u`, where `d` is the chart symbol of the part of `⁅P, Q⁆`
+away from the diagonal (`mulLeft_comp_comp_mulLeft_one_sub_comp_sub_mem`). -/
+private theorem complexChartCompression_lie_apply {m m' : ℝ}
+    {φ θ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hθφ : ∀ z ∈ tsupport φ, θ z = 1)
+    (hχφ : ∀ z ∈ tsupport φ, χ z = 1) (hχ₂χ : ∀ z ∈ tsupport χ, χ₂ z = 1)
+    {a : ClassicalSymbol n ℂ ℂ m'} {b : ClassicalSymbol n ℂ ℂ m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        e.complexChartCompression he χ χ₂ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    (hb : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue b.toSymbol.coefficient u y =
+        e.complexChartCompression he χ χ₂ Q (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    (u : 𝓢(CoordinateSpace n, ℂ)) (z : CoordinateSpace n) :
+    e.complexChartCompression he φ φ ⁅P, Q⁆ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) z =
+      φ z • (quantizeSchwartzValue (a.sharp b
+            (hasCompactSpatialSupport_of_eq_complexChartCompression he hb)).toSymbol.coefficient
+            (SchwartzMap.smulLeftCLM ℂ ⇑φ u) z -
+          quantizeSchwartzValue (b.sharp a
+            (hasCompactSpatialSupport_of_eq_complexChartCompression he ha)).toSymbol.coefficient
+            (SchwartzMap.smulLeftCLM ℂ ⇑φ u) z) +
+        e.complexChartCompression he φ φ
+          ((LinearMap.mulLeft ℂ (e.complexCutoffPullback he θ 1) ∘ₗ P ∘ₗ
+              LinearMap.mulLeft ℂ (1 - e.complexCutoffPullback he χ 1)) ∘ₗ Q -
+            (LinearMap.mulLeft ℂ (e.complexCutoffPullback he θ 1) ∘ₗ Q ∘ₗ
+              LinearMap.mulLeft ℂ (1 - e.complexCutoffPullback he χ 1)) ∘ₗ P)
+          (ContMDiffMap.ofContDiff u (u.smooth ⊤)) z := by
+  -- Split `⁅P, Q⁆ = (P X Q - Q X P) + (P (1 - X) Q - Q (1 - X) P)`; `φ` sees the second part
+  -- only through `Θ`, and the first one is `φ Op(a # b - b # a) φ`.
+  set X := e.complexCutoffPullback he χ 1
+  have hχ₂φ : ∀ z ∈ tsupport φ, χ₂ z = 1 := fun z hz ↦
+    hχ₂χ z (subset_tsupport _ (by simp [hχφ z hz]))
+  rw [quantizeSchwartzValue_sharp_eq_complexChartCompression_comp_mulLeft_comp he hχ₂χ ha hb,
+    quantizeSchwartzValue_sharp_eq_complexChartCompression_comp_mulLeft_comp he hχ₂χ hb ha,
+    smul_sub, OpenPartialHomeomorph.smul_complexChartCompression_smulLeftCLM he hχφ hχ₂φ,
+    OpenPartialHomeomorph.smul_complexChartCompression_smulLeftCLM he hχφ hχ₂φ, Ring.lie_def,
+    Module.End.mul_eq_comp, Module.End.mul_eq_comp,
+    LinearMap.comp_eq_comp_mulLeft_comp_add_comp_mulLeft_one_sub_comp P Q X,
+    LinearMap.comp_eq_comp_mulLeft_comp_add_comp_mulLeft_one_sub_comp Q P X]
+  simp only [X, map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
+    ContMDiffMap.coe_add, ContMDiffMap.coe_sub, Pi.add_apply, Pi.sub_apply, LinearMap.comp_assoc,
+    OpenPartialHomeomorph.complexChartCompression_mulLeft_comp_of_eq_one he hθφ]
+  ring
+
+/-- **The commutator symbol in a chart.** Let `a` and `b` be the symbols of the chart compressions
+of `P` and `Q` by cutoffs `χ` and `χ₂` equal to `1` near `y`. The classical symbol `c₀` of order
+`m' + m - 1` of their commutator `a # b - b # a` has, at `(y, η)` with `η ≠ 0`, the principal
+symbol `-i {p, q}`, for the principal symbols `p` of `P` and `q` of `Q` read in the chart. -/
+private theorem exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq {m m' : ℝ}
+    (hP : P ∈ classicalPseudodifferentialOperators m')
+    (hQ : Q ∈ classicalPseudodifferentialOperators m) {χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {a : ClassicalSymbol n ℂ ℂ m'} {b : ClassicalSymbol n ℂ ℂ m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        e.complexChartCompression he χ χ₂ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    (hb : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue b.toSymbol.coefficient u y =
+        e.complexChartCompression he χ χ₂ Q (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    {y η : CoordinateSpace n} (hy : y ∈ e.target) (hχ : ∀ᶠ z in 𝓝 y, χ z = 1)
+    (hχ₂ : ∀ᶠ z in 𝓝 y, χ₂ z = 1) (hη : η ≠ 0) :
+    ∃ c₀ : ClassicalSymbol n ℂ ℂ (m' + m - 1),
+      ClassicalSymbol.inclusion 1 (by simp) c₀ = a.sharpCommutator b
+        (hasCompactSpatialSupport_of_eq_complexChartCompression he ha)
+        (hasCompactSpatialSupport_of_eq_complexChartCompression he hb) ∧
+      c₀.principal.coefficient (y, η) 1 = -Complex.I * ∑ k,
+        (fderiv ℝ (chartClassicalPrincipalSymbol m' P e) (y, η) (0, EuclideanSpace.single k 1) *
+            fderiv ℝ (chartClassicalPrincipalSymbol m Q e) (y, η) (EuclideanSpace.single k 1, 0) -
+          fderiv ℝ (chartClassicalPrincipalSymbol m' P e) (y, η) (EuclideanSpace.single k 1, 0) *
+            fderiv ℝ (chartClassicalPrincipalSymbol m Q e) (y, η)
+              (0, EuclideanSpace.single k 1)) := by
+  obtain ⟨c₀, hc₀, hσ₀⟩ := ClassicalSymbol.exists_inclusion_eq_sharpCommutator_of_scalar a b
+    (hasCompactSpatialSupport_of_eq_complexChartCompression he ha)
+    (hasCompactSpatialSupport_of_eq_complexChartCompression he hb)
+  refine ⟨c₀, hc₀, ?_⟩
+  have hlin (f : ℂ →L[ℂ] ℂ) (w : ℂ) : f w = f 1 * w := by
+    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+  rw [hσ₀]
+  simp only [smul_apply, sum_apply, sub_apply, ContinuousLinearMap.comp_apply, smul_eq_mul,
+    fderiv_chartClassicalPrincipalSymbol hP he ha hy hχ hχ₂ hη,
+    fderiv_chartClassicalPrincipalSymbol hQ he hb hy hχ hχ₂ hη,
+    HomogeneousSymbol.coefficient_frequencyDeriv_eq_fderiv _ _ hη,
+    HomogeneousSymbol.coefficient_spatialDeriv_eq_fderiv]
+  refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
+  rw [hlin (fderiv ℝ a.principal.coefficient (y, η) (0, EuclideanSpace.single k 1)),
+    hlin (fderiv ℝ a.principal.coefficient (y, η) (EuclideanSpace.single k 1, 0))]
+
+/-- **The Poisson bracket formula.** Let `P` and `Q` be classical pseudodifferential operators of
+orders `m'` and `m` on `M`, so that their commutator `⁅P, Q⁆ = P ∘ Q - Q ∘ P` has order
+`m' + m - 1`. Read the principal symbols `p = σ_{m'}(P)` and `q = σ_m(Q)` in a chart `e` as
+functions of a position `y` and a frequency `η` (`TauCeti.chartClassicalPrincipalSymbol`). Then at
+every point of the chart target and every nonzero frequency,
+
+`σ_{m'+m-1}(⁅P, Q⁆) = -i {p, q}`, `{p, q} = ∑ₖ (∂_{ηₖ} p ∂_{yₖ} q - ∂_{yₖ} p ∂_{ηₖ} q)`,
+
+`-i` times the Poisson bracket of the principal symbols. -/
+theorem chartClassicalPrincipalSymbol_lie {m m' : ℝ}
+    (hP : P ∈ classicalPseudodifferentialOperators m')
+    (hQ : Q ∈ classicalPseudodifferentialOperators m) {y η : CoordinateSpace n}
+    (hy : y ∈ e.target) (hη : η ≠ 0) :
+    chartClassicalPrincipalSymbol (m' + m - 1) ⁅P, Q⁆ e (y, η) =
+      -Complex.I * ∑ k,
+        (fderiv ℝ (chartClassicalPrincipalSymbol m' P e) (y, η) (0, EuclideanSpace.single k 1) *
+            fderiv ℝ (chartClassicalPrincipalSymbol m Q e) (y, η) (EuclideanSpace.single k 1, 0) -
+          fderiv ℝ (chartClassicalPrincipalSymbol m' P e) (y, η) (EuclideanSpace.single k 1, 0) *
+            fderiv ℝ (chartClassicalPrincipalSymbol m Q e) (y, η)
+              (0, EuclideanSpace.single k 1)) := by
+  -- Cutoffs in the chart: `φ = 1` near `y`, `θ = 1` near the support of `φ`, `χ = 1` near the
+  -- support of `θ`, and `χ₂ = 1` near the support of `χ`.
+  obtain ⟨φ, hφy⟩ := TestFunction.exists_eventually_eq_one_nhds (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) hy
+  obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) φ.hasCompactSupport.isCompact φ.tsupport_subset
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) θ.hasCompactSupport.isCompact θ.tsupport_subset
+  obtain ⟨χ₂, hχ₂, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) χ.hasCompactSupport.isCompact χ.tsupport_subset
+  have hθφ : ∀ z ∈ tsupport φ, θ z = 1 := fun z hz ↦ hθ.self_of_nhdsSet z hz
+  have hχ₂χ : ∀ z ∈ tsupport χ, χ₂ z = 1 := fun z hz ↦ hχ₂.self_of_nhdsSet z hz
+  have hχφ : ∀ z ∈ tsupport φ, χ z = 1 := fun z hz ↦
+    hχ.self_of_nhdsSet z (subset_tsupport _ (by simp [hθφ z hz]))
+  have hχ₂φ : ∀ z ∈ tsupport φ, χ₂ z = 1 := fun z hz ↦
+    hχ₂χ z (subset_tsupport _ (by simp [hχφ z hz]))
+  have hφsupp : ∀ᶠ z in 𝓝 y, z ∈ tsupport φ :=
+    hφy.mono fun z hz ↦ subset_tsupport _ (by simp [hz])
+  -- The chart symbols: `a` of `P` and `b` of `Q` by `χ` and `χ₂`, `s` of `⁅P, Q⁆` by `φ` and
+  -- `φ`, `d` of its part away from the diagonal, and `c₀` of the commutator `a # b - b # a`.
+  obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he χ χ₂
+  obtain ⟨b, hb⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hQ).2 e he χ χ₂
+  have hPQ := lie_mem_classicalPseudodifferentialOperators hP hQ
+  obtain ⟨s, hs⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hPQ).2 e he φ φ
+  obtain ⟨d, hd⟩ := (mem_classicalPseudodifferentialOperators_iff.1
+    (mulLeft_comp_comp_mulLeft_one_sub_comp_sub_mem he hP hQ hχ)).2 e he φ φ
+  obtain ⟨c₀, hc₀, hσ₀⟩ := exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq he
+    hP hQ ha hb hy (hφsupp.mono hχφ) (hφsupp.mono hχ₂φ) hη
+  -- In the chart `s = φ (c₀ # φ) + d`, so `s` and `c₀` have the same principal symbol at `y`.
+  have hσ := c₀.coefficient_principal_eq_of_coefficient_eq_compress_add s d.toSymbol φ.contDiff
+    φ.hasCompactSupport (ClassicalSymbol.coefficient_eq_compress_add_of_sharpCommutator hc₀
+      φ.contDiff φ.hasCompactSupport fun u z ↦ by
+      rw [hs, complexChartCompression_lie_apply he hθφ hχφ hχ₂χ ha hb, hd]) hφy η
+  have hL : s.principal.coefficient (y, η) 1 =
+      chartClassicalPrincipalSymbol (m' + m - 1) ⁅P, Q⁆ e (y, η) :=
+    (eventuallyEq_chartClassicalPrincipalSymbol hPQ he hs hy hφy hφy η).self_of_nhds
+  rw [← hL, hσ, hσ₀]
+
+end PoissonBracket
 
 /-! ### Square partitions of unity -/
 
@@ -405,10 +598,22 @@ theorem smulCommutator_mem_classicalPseudodifferentialOperators
     (hP : P ∈ classicalPseudodifferentialOperators m)
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     smulCommutator ℂ g P ∈ classicalPseudodifferentialOperators (m - 1) := by
-  have h : smulCommutator ℂ g P = -⁅LinearMap.mulLeft ℂ g, P⁆ := by
-    rw [smulCommutator_eq_lie, Algebra.lsmul_eq_mulLeft, Ring.lie_def, Ring.lie_def, neg_sub]
-  rw [h]
+  rw [smulCommutator_eq_neg_lie_mulLeft]
   exact neg_mem (lie_mulLeft_mem_classicalPseudodifferentialOperators hP g)
+
+/-- **Sums of double commutators with multiplication operators lose two orders.** If `P` is a
+classical pseudodifferential operator of order `m` and the `gᵢ` are complex-valued smooth functions
+on `M`, then `∑ᵢ [[P, gᵢ], gᵢ]` (`TauCeti.smulCommutator`) is a classical pseudodifferential
+operator of order `m - 2`. -/
+theorem sum_smulCommutator_smulCommutator_mem_classicalPseudodifferentialOperators
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
+      classicalPseudodifferentialOperators (m - 2) :=
+  Submodule.sum_mem _ fun i _ ↦ by
+    simpa [sub_sub, one_add_one_eq_two] using
+      smulCommutator_mem_classicalPseudodifferentialOperators
+        (smulCommutator_mem_classicalPseudodifferentialOperators hP (g i)) (g i)
 
 /-- **Square partitions reproduce an operator modulo order `m - 2`.** If `P` is a classical
 pseudodifferential operator of order `m` and the smooth functions `gᵢ` satisfy `∑ᵢ gᵢ² = 1`, then
@@ -419,19 +624,14 @@ theorem sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodifferentialOperato
     {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg : ∑ i ∈ s, g i ^ 2 = 1) :
     ∑ i ∈ s, LinearMap.mulLeft ℂ (g i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g i) - P ∈
       classicalPseudodifferentialOperators (m - 2) := by
-  have hmem : ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
-      classicalPseudodifferentialOperators (m - 2) :=
-    Submodule.sum_mem _ fun i _ ↦ by
-      simpa [sub_sub, one_add_one_eq_two] using
-        smulCommutator_mem_classicalPseudodifferentialOperators
-          (smulCommutator_mem_classicalPseudodifferentialOperators hP (g i)) (g i)
   -- `gᵢ P gᵢ` is `gᵢ • P ∘ₗ Algebra.lsmul ℂ ℂ _ gᵢ`.
   have hcomp : ∑ i ∈ s, LinearMap.mulLeft ℂ (g i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g i) =
       ∑ i ∈ s, g i • P ∘ₗ Algebra.lsmul ℂ ℂ _ (g i) := by
     simp only [← Algebra.lsmul_eq_mulLeft, Algebra.lsmul_eq_smul_one, LinearMap.smul_comp,
       Module.End.one_eq_id, LinearMap.id_comp]
   rw [hcomp, ← neg_mem_iff, neg_sub, sub_sum_smul_comp_lsmul_eq hg]
-  exact Submodule.smul_mem _ _ hmem
+  exact Submodule.smul_mem _ _
+    (sum_smulCommutator_smulCommutator_mem_classicalPseudodifferentialOperators hP g)
 
 variable {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
@@ -494,5 +694,74 @@ theorem sum_chartQuantization_sub_sum_chartQuantization_mem_classicalPseudodiffe
       (sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators hP hρ' hχ' hb hφ' hψ'))
 
 end SquarePartition
+
+/-! ### Iterated commutators with a function -/
+
+section IteratedCommutator
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m : ℝ}
+
+/-- **Iterated commutators with a function lose one order each.** If `P` is a classical
+pseudodifferential operator of order `m` and `g` a complex-valued smooth function, the `k`-fold
+commutator `[⋯[P, g], …, g]` (`TauCeti.smulCommutator`) has order `m - k`. -/
+theorem smulCommutator_pow_mem_classicalPseudodifferentialOperators
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (k : ℕ) :
+    (smulCommutator ℂ g ^ k) P ∈ classicalPseudodifferentialOperators (m - k) := by
+  induction k with
+  | zero => simpa using hP
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← sub_sub]
+    exact smulCommutator_mem_classicalPseudodifferentialOperators ih g
+
+/-- **The principal symbol of an iterated commutator with a real function.** For a classical
+pseudodifferential operator `P` of order `m` and a real smooth function `f`, the `k`-fold
+commutator `[⋯[P, f], …, f]` of order `m - k` has the principal symbol
+
+`σ_{m-k}([⋯[P, f], …, f])(x, ξ) = (-i) ^ k d^k/dt^k σ_m(P)(x, ξ + t df_x)|_{t = 0}`
+
+at every nonzero covector `ξ ∈ T*ₓM`: up to the factor `(-i) ^ k`, the `k`-th derivative of
+`σ_m(P)(x, ·)` at `ξ` in the direction of `df_x`. For `k = 1` this is
+`TauCeti.classicalPrincipalSymbol_lie_mulLeft_ofReal`, since `[P, f] = -⁅f, P⁆`; for instance
+`[D, x] = -i` for `D = -i d/dx` on `ℝ`, whose principal symbol is `ξ`. -/
+theorem classicalPrincipalSymbol_smulCommutator_pow_ofReal
+    (hP : P ∈ classicalPseudodifferentialOperators m) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (k : ℕ) (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    classicalPrincipalSymbol (m - k) ((smulCommutator ℂ (ContMDiffMap.ofReal f) ^ k) P) x ξ =
+      (-Complex.I) ^ k * iteratedDeriv k (fun t : ℝ ↦ classicalPrincipalSymbol m P x
+        (ξ + t • mvfderiv 𝓘(ℝ, CoordinateSpace n) f x)) 0 := by
+  set v := mvfderiv 𝓘(ℝ, CoordinateSpace n) f x
+  induction k generalizing ξ with
+  | zero => simp
+  | succ k ih =>
+    set g : ℝ → ℂ := fun s ↦ classicalPrincipalSymbol m P x (ξ + s • v)
+    -- Near `t = 0` the covector `ξ + t df_x` is nonzero, so the formula of order `k` applies.
+    have hne : ∀ᶠ t : ℝ in 𝓝 0, ξ + t • v ≠ 0 :=
+      (show Continuous fun t : ℝ ↦ ξ + t • v by fun_prop).continuousAt.eventually_ne
+        (by simpa using hξ)
+    have hd : (fun t : ℝ ↦ classicalPrincipalSymbol (m - k)
+          ((smulCommutator ℂ (ContMDiffMap.ofReal f) ^ k) P) x (ξ + t • v)) =ᶠ[𝓝 0]
+        fun t ↦ (-Complex.I) ^ k * iteratedDeriv k g t := by
+      filter_upwards [hne] with t ht
+      rw [ih ht]
+      congr 1
+      have hshift := congrFun (iteratedDeriv_comp_add_const (n := k) (f := g) (s := t)) 0
+      rw [zero_add] at hshift
+      rw [← hshift]
+      congr 2
+      ext s
+      simp only [g, add_smul, add_assoc, add_comm (s • v)]
+    -- The commutator with `f` is `-⁅f, ·⁆`, whose principal symbol is a derivative along `df_x`.
+    rw [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← sub_sub, smulCommutator_eq_neg_lie_mulLeft,
+      classicalPrincipalSymbol_neg,
+      classicalPrincipalSymbol_lie_mulLeft_ofReal
+        (smulCommutator_pow_mem_classicalPseudodifferentialOperators hP _ k) f x hξ,
+      hd.deriv_eq, deriv_const_mul_field', iteratedDeriv_succ, pow_succ]
+    ring
+
+end IteratedCommutator
 
 end TauCeti

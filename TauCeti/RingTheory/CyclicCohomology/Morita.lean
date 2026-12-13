@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.HochschildCohomology.Matrix
+public import TauCeti.RingTheory.HochschildCohomology.Matrix.Basic
 public import TauCeti.RingTheory.CyclicCohomology.PeriodicCohomology
 import Mathlib.Algebra.FiveLemma
 import TauCeti.Algebra.Algebra.NatCast

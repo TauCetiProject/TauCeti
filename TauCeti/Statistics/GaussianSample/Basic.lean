@@ -9,6 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 public import TauCeti.Probability.Distributions.Gaussian.Isotropic
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
 
+import TauCeti.Probability.Distributions.Gaussian.Affine
+
 /-!
 # Sample mean and residuals of a Gaussian sample
 
@@ -109,8 +111,7 @@ private theorem hasLaw_toLp_gaussianSample [DecidableEq ι]
       (multivariateGaussian (m • (ones : EuclideanSpace ℝ ι))
         ((v : ℝ) • (1 : Matrix ι ι ℝ))) P := by
   refine (HasLaw.mk (X := WithLp.toLp 2) (by fun_prop) ?_).fun_comp hX
-  simpa [ones] using
-    (m • (ones : EuclideanSpace ℝ ι)).map_pi_gaussianReal_eq_multivariateGaussian v
+  simpa [ones] using (multivariateGaussian_smul_one_eq_map_pi (m • ones) v).symm
 
 /-- Standardizing the coordinates of a Gaussian sample gives a standard Gaussian vector. -/
 theorem HasLaw.standardize_gaussianSample
@@ -183,7 +184,7 @@ theorem HasLaw.ae_pos_residualSumSquares_gaussianSample
   have hdf : (0 : ℝ) < (Fintype.card ι - 1 : ℕ) := Nat.cast_pos.mpr (by omega)
   have hSS := hX.residualSumSquares_div_gaussianSample hv
   have hpos := (hSS.ae_iff (measurableSet_setOfPred.mp measurableSet_Ioi)).2
-    (ae_pos_chiSquaredMeasure hdf)
+    (TauCeti.Probability.ae_pos_chiSquaredMeasure hdf)
   have hv' : (0 : ℝ) < v := by exact_mod_cast hv
   exact hpos.mono fun _ h ↦ (div_pos_iff_of_pos_right hv').mp h
 

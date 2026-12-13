@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
+public import TauCeti.Geometry.Manifold.IsManifold.Pi
 
 /-!
 # Restricting scalars in boundaryless models
 
 A boundaryless model can be regarded over a smaller scalar field without changing its
-coordinate maps or the carrier of its charts. This operation commutes with products,
-so the product comparison requires no new atlas.
+coordinate maps or the carrier of its charts. This operation commutes with binary and finite
+products, so the product comparison requires no new atlas.
 
 The construction uses Mathlib's `ModelWithCorners.ofTargetUniv`; no scalar structure is
 replaced on the model vector space.
@@ -71,6 +72,18 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace �
 @[simp]
 theorem restrictScalars_prod :
     (I.prod J).restrictScalars 𝕜 = (I.restrictScalars 𝕜).prod (J.restrictScalars 𝕜) := by
+  ext <;> rfl
+
+variable {ι : Type*} [Fintype ι] {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
+  [∀ i, NormedSpace 𝕜 (E' i)] [∀ i, NormedSpace 𝕜' (E' i)] {H' : ι → Type*}
+  [∀ i, TopologicalSpace (H' i)] (I' : ∀ i, ModelWithCorners 𝕜' (E' i) (H' i))
+  [∀ i, (I' i).Boundaryless]
+
+/-- Restricting scalars commutes with the finite product model. -/
+@[simp]
+theorem restrictScalars_pi :
+    (ModelWithCorners.pi I').restrictScalars 𝕜 =
+      ModelWithCorners.pi fun i ↦ (I' i).restrictScalars 𝕜 := by
   ext <;> rfl
 
 end ModelWithCorners

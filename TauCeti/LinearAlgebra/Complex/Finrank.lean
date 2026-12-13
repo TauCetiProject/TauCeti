@@ -26,7 +26,8 @@ space with a complex basis of size `k` has real dimension `2 * k`
 map has real dimension twice its complex dimension
 (`LinearMap.finrank_range_restrictScalars_eq_two_mul`), also when transported to a real-linear
 map along real isomorphisms (`LinearMap.finrank_range_eq_two_mul_of_comp_eq`), and its cokernel
-has even real dimension (`LinearMap.even_finrank_quotient_range_restrictScalars`).
+has even real dimension (`LinearMap.even_finrank_quotient_range_restrictScalars`). It also records
+`Complex.one_lt_rank_real_complex : 1 < Module.rank ℝ ℂ`.
 -/
 
 public section
@@ -45,6 +46,12 @@ theorem finrank_real_eq_two_mul_finrank_complex [Module ℂ V] [IsScalarTower �
   rw [← Module.finrank_mul_finrank ℝ ℂ V, Complex.finrank_real_complex]
 
 end TauCeti
+
+/-- Restricting a complex submodule to real scalars doubles its dimension. -/
+theorem Submodule.finrank_restrictScalars_real {V : Type*} [AddCommGroup V]
+    [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V] (P : Submodule ℂ V) :
+    Module.finrank ℝ (P.restrictScalars ℝ) = 2 * Module.finrank ℂ P := by
+  rw [TauCeti.finrank_real_eq_two_mul_finrank_complex, (P.restrictScalarsEquiv ℝ).finrank_eq]
 
 /-- Real-linearly isomorphic complex modules have the same complex dimension, since the real
 dimension is twice the complex one (`TauCeti.finrank_real_eq_two_mul_finrank_complex`). -/
@@ -99,7 +106,7 @@ variable {V W V' W' : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] [IsS
 theorem finrank_range_restrictScalars_eq_two_mul (f : V →ₗ[ℂ] W) :
     Module.finrank ℝ (range (f.restrictScalars ℝ)) = 2 * Module.finrank ℂ (range f) := by
   rw [range_restrictScalars]
-  exact TauCeti.finrank_real_eq_two_mul_finrank_complex (V := (range f).restrictScalars ℝ)
+  exact (range f).finrank_restrictScalars_real
 
 /-- The cokernel of a complex-linear map has even real dimension. -/
 theorem even_finrank_quotient_range_restrictScalars (f : V →ₗ[ℂ] W) :
@@ -118,3 +125,8 @@ theorem finrank_range_eq_two_mul_of_comp_eq [AddCommGroup V'] [Module ℝ V'] [A
     LinearEquiv.finrank_map_eq, finrank_range_restrictScalars_eq_two_mul]
 
 end LinearMap
+
+/-- The complex plane has real dimension strictly greater than one (`rank ℝ ℂ = 2`). -/
+theorem _root_.Complex.one_lt_rank_real_complex : 1 < Module.rank ℝ ℂ := by
+  rw [Complex.rank_real_complex]
+  exact Nat.one_lt_ofNat

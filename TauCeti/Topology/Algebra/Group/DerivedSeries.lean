@@ -50,6 +50,8 @@ groups: an indiscrete group has `G^[n] = G` for every `n`
   homomorphism `G →* H`.
 * `ContinuousMulEquiv.solvableQuotientCongr`: the isomorphism `G^n ≃ₜ* H^n` induced by an
   isomorphism of topological groups `G ≃ₜ* H`.
+* `TauCeti.SolvableQuotient.mapEquivOfKerLE`: the isomorphism `G^n ≃ₜ* H^n` induced by a quotient
+  map `G →* H` whose kernel lies in `G^[n]`.
 
 ## Main results
 
@@ -62,7 +64,10 @@ groups: an indiscrete group has `G^[n] = G` for every `n`
 * `TauCeti.closedDerivedSeries_le_iff_derivedSeries_quotient_eq_bot`: `G^n` is the maximal
   `n`-step solvable quotient by a closed normal subgroup.
 * `MonoidHom.map_closedDerivedSeries_le`, `MonoidHom.map_closedDerivedSeries_eq_of_surjective`,
+  `MonoidHom.map_closedDerivedSeries_eq_of_isQuotientMap`,
   `ContinuousMulEquiv.map_closedDerivedSeries_eq`: functoriality of the closed derived series.
+* `TauCeti.SolvableQuotient.map_injective_iff`: the map of solvable quotients induced by a
+  quotient map is injective exactly when its kernel lies in `G^[n]`.
 
 ## References
 
@@ -74,7 +79,7 @@ public section
 
 namespace TauCeti
 
-open Subgroup
+open Subgroup Topology
 
 section Basic
 
@@ -240,6 +245,20 @@ theorem _root_.MonoidHom.map_closedDerivedSeries_eq_of_surjective (f : G →* H)
   rw [closedDerivedSeries_le_iff hclosed, ← Subgroup.map_derivedSeries_eq hsurj n]
   exact map_mono (derivedSeries_le_closedDerivedSeries G n)
 
+/-- A quotient map whose kernel lies in `G^[n]` carries `G^[n]` onto `H^[n]`. No compactness is
+needed: the kernel condition makes `G^[n]` saturated, so its image is closed. -/
+theorem _root_.MonoidHom.map_closedDerivedSeries_eq_of_isQuotientMap (f : G →* H)
+    (hf : IsQuotientMap f) {n : ℕ} (hker : f.ker ≤ closedDerivedSeries G n) :
+    (closedDerivedSeries G n).map f = closedDerivedSeries H n := by
+  refine le_antisymm (f.map_closedDerivedSeries_le hf.continuous n) ?_
+  have hpre : f ⁻¹' ((closedDerivedSeries G n).map f : Set H) = closedDerivedSeries G n := by
+    rw [← coe_comap, comap_map_eq, sup_eq_left.mpr hker]
+  have hclosed : IsClosed ((closedDerivedSeries G n).map f : Set H) := by
+    rw [← hf.isCoinducing.isClosed_preimage, hpre]
+    exact isClosed_closedDerivedSeries G n
+  rw [closedDerivedSeries_le_iff hclosed, ← Subgroup.map_derivedSeries_eq hf.surjective n]
+  exact map_mono (derivedSeries_le_closedDerivedSeries G n)
+
 /-- An isomorphism of topological groups carries `G^[n]` onto `H^[n]`. -/
 theorem _root_.ContinuousMulEquiv.map_closedDerivedSeries_eq (e : G ≃ₜ* H) (n : ℕ) :
     (closedDerivedSeries G n).map e.toMulEquiv.toMonoidHom = closedDerivedSeries H n :=
@@ -284,6 +303,55 @@ theorem map_surjective (f : G →* H) (hf : Continuous f) (hsurj : Function.Surj
     Function.Surjective (map f hf n) :=
   QuotientGroup.map_surjective_of_surjective _ _ f
     ((QuotientGroup.mk'_surjective (closedDerivedSeries H n)).comp hsurj) _
+
+/-- The homomorphism of solvable quotients induced by a quotient map `f` is injective exactly when
+the kernel of `f` lies in `G^[n]`. -/
+theorem map_injective_iff (f : G →* H) (hf : IsQuotientMap f) {n : ℕ} :
+    Function.Injective (map f hf.continuous n) ↔ f.ker ≤ closedDerivedSeries G n := by
+  refine ⟨fun hinj x hx ↦ ?_, fun hker ↦ ?_⟩
+  · rw [← QuotientGroup.eq_one_iff]
+    exact hinj (by simp [(MonoidHom.mem_ker).mp hx])
+  · rw [map, QuotientGroup.map_injective_iff,
+      ← f.map_closedDerivedSeries_eq_of_isQuotientMap hf hker, comap_map_eq, sup_eq_left.mpr hker]
+
+/-- A quotient map of topological groups `f : G →* H` whose kernel lies in `G^[n]` induces an
+isomorphism `G^n ≃ₜ* H^n` of the solvable quotients. This applies to a continuous surjection from a
+compact group onto a Hausdorff group, which is a closed map and hence a quotient map. -/
+noncomputable def mapEquivOfKerLE (f : G →* H) (hf : IsQuotientMap f) {n : ℕ}
+    (hker : f.ker ≤ closedDerivedSeries G n) :
+    SolvableQuotient G n ≃ₜ* SolvableQuotient H n :=
+  let e := MulEquiv.ofBijective (map f hf.continuous n)
+    ⟨(map_injective_iff f hf).mpr hker, map_surjective f hf.continuous hf.surjective n⟩
+  { e with
+    continuous_toFun := continuous_map f hf.continuous n
+    continuous_invFun := by
+      -- Both `QuotientGroup.mk` and `f` are quotient maps, so it suffices that the inverse sends
+      -- the class of `f x` to the class of `x`.
+      refine (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr (hf.continuous_iff.mpr ?_)
+      refine QuotientGroup.continuous_mk.congr fun x ↦ (e.symm_apply_eq.mpr ?_).symm
+      exact (map_mk f hf.continuous n x).symm }
+
+/-- `mapEquivOfKerLE f hf hker` sends the class of `x : G` to the class of `f x`. -/
+@[simp]
+theorem mapEquivOfKerLE_mk (f : G →* H) (hf : IsQuotientMap f) {n : ℕ}
+    (hker : f.ker ≤ closedDerivedSeries G n) (x : G) :
+    mapEquivOfKerLE f hf hker (x : SolvableQuotient G n) = (f x : SolvableQuotient H n) :=
+  map_mk f hf.continuous n x
+
+/-- The inverse of `mapEquivOfKerLE f hf hker` sends the class of `f x` to the class of `x`. -/
+@[simp]
+theorem mapEquivOfKerLE_symm_mk (f : G →* H) (hf : IsQuotientMap f) {n : ℕ}
+    (hker : f.ker ≤ closedDerivedSeries G n) (x : G) :
+    (mapEquivOfKerLE f hf hker).symm (f x : SolvableQuotient H n) = (x : SolvableQuotient G n) :=
+  (mapEquivOfKerLE f hf hker).symm_apply_eq.mpr (mapEquivOfKerLE_mk f hf hker x).symm
+
+/-- The underlying homomorphism of `mapEquivOfKerLE f hf hker` is the induced homomorphism
+`map f hf.continuous n`. -/
+theorem coe_mapEquivOfKerLE (f : G →* H) (hf : IsQuotientMap f) {n : ℕ}
+    (hker : f.ker ≤ closedDerivedSeries G n) :
+    ((mapEquivOfKerLE f hf hker : SolvableQuotient G n ≃* SolvableQuotient H n) :
+        SolvableQuotient G n →* SolvableQuotient H n) = map f hf.continuous n :=
+  QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun x ↦ by simp)
 
 end SolvableQuotient
 

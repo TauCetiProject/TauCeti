@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Stabilizer
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.Geometry.Manifold.GroupAction.Restrict
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 
+import TauCeti.GroupTheory.GroupAction.SubMulAction
 import TauCeti.Topology.Algebra.GroupAction.SubMulAction
 
 /-!
@@ -55,7 +56,11 @@ hypotheses on the action, and regularity also uses the moment-map equation.
 * An action of a monoid `L` on `M` preserving `μ` restricts to an action on `Z`
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelMulAction`), which commutes with that of
   `G_c` when `L` commutes with `G`
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.smulCommClass_levelMulAction`).
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.smulCommClass_levelMulAction`). For a group `L`
+  the restricted action is proper when the action on `M` is, and free when `L` acts freely at the
+  points of `Z` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.properSMul_levelMulAction`,
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isCancelSMul_levelMulAction`). For instance a
+  torus preserves its moment map, and so acts on each of its levels.
 
 * The action is smooth: for a manifold structure on `G_c` with smooth inclusion into `G`, such as
   its closed-subgroup Lie group structure, and a manifold structure on `Z` whose inclusion into
@@ -181,6 +186,16 @@ theorem orbitRel_levelSubMulAction_iff (h : σ.IsEquivariantMomentMap μ)
     h.mem_stabilizer_coadjointRepresentation_of_apply_eq (h.mem_levelSubMulAction.1 hy)
       (h.mem_levelSubMulAction.1 hgy)
 
+/-- **The fibres of the projection onto the reduced space are `G`-orbits.** Two points of the
+level `μ⁻¹(c)` have the same class in `μ⁻¹(c) / G_c` exactly when an element of `G` carries the
+second to the first in `M`. -/
+theorem quotientMk_eq_quotientMk_iff_levelSubMulAction (h : σ.IsEquivariantMomentMap μ)
+    (z z' : h.levelSubMulAction c) :
+    Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+        (h.levelSubMulAction c)) z = Quotient.mk _ z' ↔ ∃ g : G, g • (z' : M) = z := by
+  rw [Quotient.eq, h.orbitRel_levelSubMulAction_iff, MulAction.orbitRel_apply,
+    MulAction.mem_orbit_iff]
+
 /-! ### Freeness -/
 
 /-- **Stabilizers on the level.** The stabilizer in `G_c` of a point `z` of the level `μ⁻¹(c)` is
@@ -298,6 +313,34 @@ theorem smulCommClass_levelMulAction [SMulCommClass L G M] (h : σ.IsEquivariant
   ⟨fun l k z ↦ Subtype.ext (smul_comm l (k : G) (z : M))⟩
 
 end Symmetry
+
+section GroupSymmetry
+
+variable {L : Type*} [Group L] [MulAction L M]
+
+/-- **A proper symmetry preserving `μ` acts properly on the level.** If a group `L` acts properly
+on `M` preserving `μ`, then it acts properly on the level `μ⁻¹(c)`. -/
+theorem properSMul_levelMulAction [TopologicalSpace L] [ProperSMul L M]
+    (h : σ.IsEquivariantMomentMap μ) (hμL : ∀ (l : L) (x : M), μ (l • x) = μ x) :
+    letI := h.levelMulAction c hμL
+    ProperSMul L (h.levelSubMulAction c) :=
+  letI := h.levelMulAction c hμL
+  Topology.IsEmbedding.subtypeVal.properSMul (h.coe_smul_levelMulAction hμL)
+
+/-- **A free symmetry preserving `μ` acts freely on the level.** If a group `L` preserving `μ`
+acts freely at every point of the level `μ⁻¹(c)`, then it acts freely on the level. -/
+theorem isCancelSMul_levelMulAction (h : σ.IsEquivariantMomentMap μ)
+    (hμL : ∀ (l : L) (x : M), μ (l • x) = μ x)
+    (hfree : ∀ x, μ x = c → MulAction.stabilizer L x = ⊥) :
+    letI := h.levelMulAction c hμL
+    IsCancelSMul L (h.levelSubMulAction c) :=
+  letI := h.levelMulAction c hμL
+  isCancelSMul_iff_stabilizer_eq_bot.2 fun z ↦ eq_bot_iff.2 fun l hl ↦ by
+    rw [← hfree z (h.mem_levelSubMulAction.1 z.property)]
+    exact MulAction.mem_stabilizer_iff.2 <| (h.coe_smul_levelMulAction hμL l z).symm.trans
+      (congrArg Subtype.val (MulAction.mem_stabilizer_iff.1 hl))
+
+end GroupSymmetry
 
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
 

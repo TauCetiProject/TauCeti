@@ -7,14 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Map
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.FiniteChart
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # Finite chart maps induced by an extension of function fields
 
 An embedding of function fields over `k` induces maps between their two normalization charts.
-Each map is finite: the larger chart is finite over the polynomial ring in the chosen function,
-and therefore finite over the intermediate normalization chart. These are the affine finiteness
-statements needed to make the induced morphism of two-chart models finite.
+When the chosen function is transcendental over `k`, each map is finite: the larger chart is
+finite over the polynomial ring in the chosen function, and therefore finite over the intermediate
+normalization chart. The induced maps of affine schemes on both charts are also finite.
 
 The argument uses finiteness of polynomial normalization, including inseparable extensions,
 and does not assume that the function-field extension is separable.
@@ -55,13 +56,12 @@ theorem finiteChartMap_finite (hF' : IsFunctionField k F') {x : F} {x' : F'}
 theorem infinityChartMap_finite (hF' : IsFunctionField k F') {x : F} {x' : F'}
     (hx : Transcendental k x) (h : algebraMap F F' x = x') :
     (infinityChartMap (k := k) h).Finite := by
-  have hxinv : Transcendental k x⁻¹ := fun ha ↦ hx (IsAlgebraic.inv_iff.mp ha)
   have hinv : algebraMap F F' x⁻¹ = x'⁻¹ := by rw [map_inv₀, h]
   have heq : infinityChartMap (k := k) h = finiteChartMap (k := k) hinv := by
     ext z
     simp [coe_infinityChartMap_apply, coe_finiteChartMap_apply]
   rw [heq]
-  exact finiteChartMap_finite hF' hxinv hinv
+  exact finiteChartMap_finite hF' hx.inv hinv
 
 /-- The induced map of affine schemes on the finite charts is finite. -/
 theorem isFinite_specMap_finiteChartMap (hF' : IsFunctionField k F') {x : F} {x' : F'}

@@ -174,7 +174,7 @@ noncomputable def unitizationSndL : WithLp 1 (Unitization 𝕜 A) →L[𝕜] A :
   ((Unitization.sndHom 𝕜 𝕜 A).comp
     (WithLp.linearEquiv 1 𝕜 (Unitization 𝕜 A)).toLinearMap).mkContinuous
     1 fun u ↦ by
-      simpa only [LinearMap.comp_apply, Unitization.sndHom_apply, LinearEquiv.coe_coe,
+      simpa only [LinearMap.comp_apply, Unitization.sndHom_apply, LinearEquiv.coe_toLinearMap,
         WithLp.coe_linearEquiv,
         one_mul, unitization_norm_def] using
           (le_add_of_nonneg_left (norm_nonneg (ofLp u).fst) :
@@ -206,7 +206,7 @@ theorem unitizationInrL_mul (a b : A) :
 /-- The scalar coordinate projection (augmentation) on the external ℓ¹ unitization as a continuous
 unital algebra homomorphism. -/
 noncomputable def unitizationFstA : WithLp 1 (Unitization 𝕜 A) →A[𝕜] 𝕜 :=
-  { (Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom with
+  { toAlgHom := (Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom
     cont := AddMonoidHomClass.continuous_of_bound
       ((Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom) 1 fun u ↦ by
         rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, unitizationAlgEquiv_apply,

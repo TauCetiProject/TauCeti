@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Quotient
 public import TauCeti.Algebra.Lie.Cohomology.Map
 public import TauCeti.Algebra.Lie.Quotient
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 
 /-!
 # Relative Lie algebra cohomology
@@ -260,18 +260,15 @@ def kerRelativeDZeroEquiv :
     LinearMap.ker (cochainSubcomplexD (relativeCochains R M H)
         (fun _ _ ↦ d_mem_relativeCochains) 0) ≃ₗ[R]
       LieModule.maxTrivSubmodule R L M where
-  toFun ω := ⟨(ω : L [⋀^Fin 0]→ₗ[R] M) ![], (LieModule.mem_maxTrivSubmodule R L M _).mpr
-    fun x ↦ by
-      have h : d R L M 0 ω = 0 :=
-        (coe_cochainSubcomplexD (relativeCochains R M H) (fun _ _ ↦ d_mem_relativeCochains)
-          ω.val).symm.trans (congrArg Subtype.val (LinearMap.mem_ker.mp ω.property))
-      simpa using congr($h ![x])⟩
+  toFun ω := ⟨(ω : L [⋀^Fin 0]→ₗ[R] M) ![], (d_zero_eq_zero_iff _).mp <|
+    (coe_cochainSubcomplexD (relativeCochains R M H) (fun _ _ ↦ d_mem_relativeCochains)
+      ω.val).symm.trans (congrArg Subtype.val (LinearMap.mem_ker.mp ω.property))⟩
   invFun m :=
     ⟨⟨constOfIsEmpty R L (Fin 0) (m : M), mem_relativeCochains_zero_iff.mpr fun x _ ↦ by
       simpa using (LieModule.mem_maxTrivSubmodule R L M m).mp m.property x⟩,
-      LinearMap.mem_ker.mpr <| by
-        ext v
-        simpa using (LieModule.mem_maxTrivSubmodule R L M m).mp m.property (v 0)⟩
+      LinearMap.mem_ker.mpr <| Subtype.ext <| by
+        rw [coe_cochainSubcomplexD]
+        exact (d_zero_eq_zero_iff (constOfIsEmpty R L (Fin 0) (m : M))).mpr m.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv ω := by

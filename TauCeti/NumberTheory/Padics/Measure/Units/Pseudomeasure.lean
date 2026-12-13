@@ -92,7 +92,7 @@ private def toPadicRingHom : D(ℤ_[p]ˣ, ℤ_[p]) →+* ℚ_[p] :=
 /-- For the algebra structure on `ℚ_p` given by `toPadicRingHom κ`, `algebraMap` is `μ ↦ μ κ`. -/
 private theorem algebraMap_toAlgebra_apply (μ : D(ℤ_[p]ˣ, ℤ_[p])) :
     letI := (toPadicRingHom κ).toAlgebra
-    algebraMap D(ℤ_[p]ˣ, ℤ_[p]) ℚ_[p] μ = (μ κ : ℚ_[p]) := by
+    algebraMap D(ℤ_[p]ˣ, ℤ_[p]) ℚ_[p] μ = (μ κ.toContinuousMap : ℚ_[p]) := by
   let := (toPadicRingHom κ).toAlgebra
   rw [RingHom.algebraMap_toAlgebra]
   simp [toPadicRingHom]
@@ -143,7 +143,7 @@ private theorem unitCharacterEval_apply (hκ : κ ≠ 1) (z : unitsPseudomeasure
 `(κ g - 1) E_κ(z) = n_g(z)(κ)`, where `n_g(z) = (δ_g - 1) z` is the cleared numerator. -/
 theorem unitCharacterEval_spec (hκ : κ ≠ 1) (g : ℤ_[p]ˣ) (z : unitsPseudomeasures p) :
     ((κ g : ℚ_[p]) - 1) * κ.unitCharacterEval hκ z =
-      (numerator (diracHom (R := ℤ_[p])) _ g z κ : ℚ_[p]) := by
+      (numerator (diracHom (R := ℤ_[p])) _ g z κ.toContinuousMap : ℚ_[p]) := by
   let := (toPadicRingHom κ).toAlgebra
   rw [unitCharacterEval_apply, ← algebraMap_toAlgebra_dirac_sub_one,
     ← algebraMap_toAlgebra_apply]
@@ -154,14 +154,16 @@ theorem unitCharacterEval_spec (hκ : κ ≠ 1) (g : ℤ_[p]ˣ) (z : unitsPseudo
 theorem unitCharacterEval_eq_div (hκ : κ ≠ 1) {g : ℤ_[p]ˣ} (hg : κ g ≠ 1)
     (z : unitsPseudomeasures p) :
     κ.unitCharacterEval hκ z =
-      (numerator (diracHom (R := ℤ_[p])) _ g z κ : ℚ_[p]) / ((κ g : ℚ_[p]) - 1) := by
+      (numerator (diracHom (R := ℤ_[p])) _ g z κ.toContinuousMap : ℚ_[p]) / ((κ g : ℚ_[p]) - 1) :=
+        by
   rw [eq_div_iff (coe_apply_sub_one_ne_zero κ hg), mul_comm, unitCharacterEval_spec]
 
 /-- The evaluation at `κ` extends the character integral `μ ↦ μ κ` from measures to
 pseudo-measures. -/
 @[simp]
 theorem unitCharacterEval_integral (hκ : κ ≠ 1) (μ : D(ℤ_[p]ˣ, ℤ_[p])) :
-    κ.unitCharacterEval hκ (integral (diracHom (R := ℤ_[p])) _ μ) = (μ κ : ℚ_[p]) := by
+    κ.unitCharacterEval hκ (integral (diracHom (R := ℤ_[p])) _ μ) =
+      (μ κ.toContinuousMap : ℚ_[p]) := by
   let := (toPadicRingHom κ).toAlgebra
   rw [unitCharacterEval_apply, ← algebraMap_toAlgebra_apply]
   exact evalAt_integral _ _ μ
@@ -169,7 +171,7 @@ theorem unitCharacterEval_integral (hκ : κ ≠ 1) (μ : D(ℤ_[p]ˣ, ℤ_[p]))
 /-- The evaluation at `κ` is compatible with the action of measures on pseudo-measures:
 `E_κ(μ z) = μ(κ) E_κ(z)`. -/
 theorem unitCharacterEval_smul (hκ : κ ≠ 1) (μ : D(ℤ_[p]ˣ, ℤ_[p])) (z : unitsPseudomeasures p) :
-    κ.unitCharacterEval hκ (μ • z) = (μ κ : ℚ_[p]) * κ.unitCharacterEval hκ z := by
+    κ.unitCharacterEval hκ (μ • z) = (μ κ.toContinuousMap : ℚ_[p]) * κ.unitCharacterEval hκ z := by
   let := (toPadicRingHom κ).toAlgebra
   rw [unitCharacterEval_apply, unitCharacterEval_apply, ← algebraMap_toAlgebra_apply,
     ← Algebra.smul_def]
@@ -178,8 +180,9 @@ theorem unitCharacterEval_smul (hκ : κ ≠ 1) (μ : D(ℤ_[p]ˣ, ℤ_[p])) (z 
 /-- Uniqueness of the evaluation at `κ`: an additive map on pseudo-measures which extends the
 character integral `μ ↦ μ κ` and is compatible with the action of measures is `E_κ`. -/
 theorem unitCharacterEval_unique (hκ : κ ≠ 1) (L : unitsPseudomeasures p →+ ℚ_[p])
-    (hsmul : ∀ (μ : D(ℤ_[p]ˣ, ℤ_[p])) z, L (μ • z) = (μ κ : ℚ_[p]) * L z)
-    (hint : ∀ μ : D(ℤ_[p]ˣ, ℤ_[p]), L (integral (diracHom (R := ℤ_[p])) _ μ) = (μ κ : ℚ_[p])) :
+    (hsmul : ∀ (μ : D(ℤ_[p]ˣ, ℤ_[p])) z, L (μ • z) = (μ κ.toContinuousMap : ℚ_[p]) * L z)
+    (hint : ∀ μ : D(ℤ_[p]ˣ, ℤ_[p]), L (integral (diracHom (R := ℤ_[p])) _ μ) =
+      (μ κ.toContinuousMap : ℚ_[p])) :
     L = κ.unitCharacterEval hκ := by
   let := (toPadicRingHom κ).toAlgebra
   -- `L` is `D(ℤ_pˣ, ℤ_p)`-linear for the algebra structure given by `μ ↦ μ κ`.
@@ -203,7 +206,7 @@ continuously on the parameter `s` ranging over `{s | κ s ≠ 1}`. -/
 theorem continuous_unitCharacterEval {S : Type*} [TopologicalSpace S]
     {κ : S → ℤ_[p]ˣ →ₜ* ℤ_[p]} (hκ : Continuous κ) (z : unitsPseudomeasures p) :
     Continuous fun s : {s // κ s ≠ 1} => (κ s).unitCharacterEval s.property z := by
-  have hκ' : Continuous fun s => (κ s : C(ℤ_[p]ˣ, ℤ_[p])) :=
+  have hκ' : Continuous fun s => (κ s).toContinuousMap :=
     (ContinuousMonoidHom.isInducing_toContinuousMap _ _).continuous.comp hκ
   rw [continuous_iff_continuousAt]
   rintro ⟨s₀, hs₀⟩
@@ -214,7 +217,8 @@ theorem continuous_unitCharacterEval {S : Type*} [TopologicalSpace S]
   have hV : IsOpen {s : {s // κ s ≠ 1} | κ s g ≠ 1} :=
     isOpen_ne_fun (hval.comp continuous_subtypeVal) continuous_const
   refine ContinuousAt.congr (f := fun s : {s // κ s ≠ 1} =>
-      (numerator (diracHom (R := ℤ_[p])) _ g z (κ s) : ℚ_[p]) / ((κ s g : ℚ_[p]) - 1)) ?_ ?_
+      (numerator (diracHom (R := ℤ_[p])) _ g z (κ s).toContinuousMap : ℚ_[p]) / ((κ s g : ℚ_[p]) -
+        1)) ?_ ?_
   · refine ContinuousAt.div ?_ ?_ (coe_apply_sub_one_ne_zero _ hg)
     · exact (continuous_subtypeVal.comp ((map_continuous _).comp
         (hκ'.comp continuous_subtypeVal))).continuousAt
@@ -240,7 +244,8 @@ theorem unitsPseudomeasure_eq_zero_of_positive_moments (z : unitsPseudomeasures 
   have hn : numerator (diracHom (R := ℤ_[p])) _ a z = 0 := by
     refine units_eq_zero_of_positive_moments _ fun k hk => ?_
     have h := unitCharacterEval_spec _ (unitsPowCharacter_ne_one hk) a z
-    rwa [hz k hk, mul_zero, eq_comm, PadicInt.coe_eq_zero] at h
+    rw [hz k hk, mul_zero, eq_comm, PadicInt.coe_eq_zero] at h
+    simpa using h
   -- Since `δ_a - 1` is regular, it becomes a unit in the total quotient ring.
   have hz' := algebraMap_numerator a z
   rw [hn, map_zero, eq_comm, diracHom_apply,
@@ -273,7 +278,7 @@ example (κ : ℤ_[p]ˣ →ₜ* ℤ_[p]) (hκ : κ ≠ 1) (a : ℤ_[p]ˣ) :
 -- divided by `4 ^ k - 1`.
 example (k : ℕ) (hk : 0 < k) (a b : ℤ_[3]ˣ) (ha : (a : ℤ_[3]) = 4) (hb : (b : ℤ_[3]) = 2) :
     numerator (diracHom (R := ℤ_[3])) _ a (integral (diracHom (R := ℤ_[3]))
-        (FractionRing D(ℤ_[3]ˣ, ℤ_[3])) (dirac ℤ_[3] b)) (unitsPowCharacter 3 k) =
+        (FractionRing D(ℤ_[3]ˣ, ℤ_[3])) (dirac ℤ_[3] b)) (unitsPowCharacter 3 k).toContinuousMap =
         2 ^ k * (4 ^ k - 1) ∧
       (unitsPowCharacter 3 k).unitCharacterEval (unitsPowCharacter_ne_one hk)
         (integral (diracHom (R := ℤ_[3])) _ (dirac ℤ_[3] b)) = ((2 ^ k : ℤ_[3]) : ℚ_[3]) := by

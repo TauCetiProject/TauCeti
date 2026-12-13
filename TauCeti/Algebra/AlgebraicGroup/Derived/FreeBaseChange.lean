@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # The derived subgroup commutes with free base change
@@ -20,7 +21,7 @@ and take coefficients. The largest-Hopf-ideal characterization of the derived su
 provides the reverse of the usual base-change containment.
 
 The coefficient construction and its proof follow the existing common-kernel base-change
-argument in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
+argument in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`.
 
 ## References
 

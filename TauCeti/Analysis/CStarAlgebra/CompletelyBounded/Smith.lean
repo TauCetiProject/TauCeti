@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyBounded.Basic
 import Mathlib.Analysis.CStarAlgebra.Hom
+import TauCeti.Analysis.CStarAlgebra.Matrix.Compression
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Factor
 
 /-!

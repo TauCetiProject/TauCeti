@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
-public import TauCeti.RingTheory.AdicCompletion.Frobenius
 public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.Uniform
 import TauCeti.RingTheory.AdicCompletion.Principal
@@ -20,8 +19,7 @@ pseudouniformiser it contains. Its subspace topology is the corresponding adic t
 In a Tate ring, `A⁺` is then also complete for any topologically nilpotent element, such as `p`
 when `p` is topologically nilpotent, since some power of that element is divisible by a
 pseudouniformiser. These facts allow integral constructions to be made on an arbitrary plus
-ring, not only on `A°`. Adic completeness also upgrades surjectivity of Frobenius modulo `p`
-in `A⁺` to roots modulo `ϖ p` whenever `ϖ ^ p ∣ p` in `A⁺`.
+ring, not only on `A°`.
 
 Inverting the pseudouniformiser recovers the ambient ring by
 `Subring.isLocalizationAway_of_isOpen`; this requires only openness, not uniformity or
@@ -111,10 +109,7 @@ theorem IsRingOfIntegralElements.isAdicComplete_span_singleton_of_isTopologicall
     ⟨⟨_, hmem⟩, Subtype.ext <| by simp [← hu, mul_comm (u : A)]⟩
   have := IsAdicComplete.span_singleton_of_dvd (M := Aplus) hdvd
   -- the `a ^ n`-adic and `a`-adic topologies agree
-  refine IsAdicComplete.of_pow_le_of_pow_le (I := Ideal.span {a ^ n}) (k := n) (l := 1) ?_ ?_
-  · rw [Ideal.span_singleton_pow]
-  · rw [pow_one, Ideal.span_singleton_le_span_singleton]
-    exact dvd_pow_self a hn.ne'
+  exact .of_span_singleton_pow_eq hn.ne' rfl
 
 /-- A ring of integral elements in a complete Hausdorff uniform Tate ring is `p`-adically complete
 when `p` is topologically nilpotent. -/
@@ -122,17 +117,4 @@ theorem IsRingOfIntegralElements.isAdicComplete_span_natCast [IsTateRing A]
     (h : IsRingOfIntegralElements Aplus) (p : ℕ) (hp : IsTopologicallyNilpotent (p : A)) :
     IsAdicComplete (Ideal.span {(p : Aplus)}) Aplus :=
   h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent (by simpa using hp)
-
-/-- Surjectivity of Frobenius modulo `p` in a ring of integral elements gives roots modulo
-`ϖ p` for every pseudouniformiser with `ϖ ^ p ∣ p` in that ring. -/
-theorem IsRingOfIntegralElements.exists_mul_natCast_dvd_sub_pow_of_forall_exists_natCast_dvd_sub_pow
-    {p : ℕ} [Fact p.Prime]
-    (h : IsRingOfIntegralElements Aplus) {ϖ : Aplus}
-    (hϖ : IsPseudoUniformizer (ϖ : A)) (hdvd : ϖ ^ p ∣ (p : Aplus))
-    (hs : ∀ x : Aplus, ∃ y : Aplus, (p : Aplus) ∣ x - y ^ p) (x : Aplus) :
-    ∃ y : Aplus, ϖ * p ∣ x - y ^ p := by
-  have := h.isAdicComplete_span_singleton ϖ hϖ
-  have hiff := (tfae_forall_exists_dvd_sub_pow ϖ hdvd).out 2 3
-  exact hiff.mp hs x
-
 end TauCeti.Huber

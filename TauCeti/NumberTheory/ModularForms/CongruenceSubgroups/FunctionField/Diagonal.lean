@@ -237,8 +237,8 @@ theorem forall_modularFunctionFieldDiagAction_apply_eq_iff {F : modularFunctionF
       ← laurentQExpansion_modularFunctionFieldDiagAction hd F, hF d]
   · intro hF d
     let σ : ℂ ≃ₐ[(⊥ : Subfield ℂ)] ℂ :=
-      { diagLift d with commutes' := fun c ↦ (bot_le : (⊥ : Subfield ℂ) ≤
-          (diagLift d : ℂ →+* ℂ).eqLocusField (RingHom.id ℂ)) c.property }
+      AlgEquiv.ofCommutes (diagLift d) fun c ↦ (bot_le : (⊥ : Subfield ℂ) ≤
+          (diagLift d : ℂ →+* ℂ).eqLocusField (RingHom.id ℂ)) c.property
     apply Subtype.ext
     rw [coe_modularFunctionFieldDiagAction_apply (σ := diagLift d) (diagLift_apply d)]
     exact hF σ

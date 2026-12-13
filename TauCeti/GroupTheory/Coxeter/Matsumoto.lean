@@ -139,6 +139,21 @@ theorem matsumoto {G : Type*} [Monoid G] (f : B → G)
     (hprod : cs.wordProd ω = cs.wordProd ω') : (ω.map f).prod = (ω'.map f).prod :=
   (braidEquivalent_of_isReduced_wordProd_eq cs hω hω' hprod).prod_map_eq f hbraid
 
+/-- For generators satisfying the braid relations, evaluation of a reduced word factors
+through any left descent, followed by evaluation of another reduced word. -/
+theorem _root_.CoxeterSystem.exists_isReduced_prod_map_eq_mul_of_isLeftDescent
+    {G : Type*} [Monoid G] (f : B → G)
+    (hbraid : ∀ i j, ((braidWord M i j).map f).prod = ((braidWord M j i).map f).prod)
+    {ω : List B} (hω : cs.IsReduced ω) {i : B}
+    (hi : cs.IsLeftDescent (cs.wordProd ω) i) :
+    ∃ σ : List B, cs.IsReduced σ ∧ (ω.map f).prod = f i * (σ.map f).prod := by
+  obtain ⟨σ, hσ, hσw⟩ := cs.exists_isReduced (cs.simple i * cs.wordProd ω)
+  have hred := cs.isReduced_cons_of_isLeftDescent hi hσ hσw.symm
+  have hprod : cs.wordProd (i :: σ) = cs.wordProd ω := by
+    rw [cs.wordProd_cons, ← hσw, cs.simple_mul_simple_cancel_left]
+  refine ⟨σ, hσ, ?_⟩
+  simpa only [List.map_cons, List.prod_cons] using matsumoto cs f hbraid hω hred hprod.symm
+
 /-- **Alternating words are reduced up to the Coxeter-matrix entry**: the word
 `alternatingWord i i' m` is reduced whenever `m ≤ M i i'`, and for every `m` when `M i i' = 0`
 (read as `∞`). This is the converse of Mathlib's `CoxeterSystem.not_isReduced_alternatingWord`. -/

@@ -44,6 +44,8 @@ formal multilinear series with the same coefficient norms. Through this comparis
   particular `PowerSeries.radius_coe`: polynomials have infinite radius.
 * `PowerSeries.radius_pos_iff`: the radius is positive exactly when the series is restricted at
   some positive radius.
+* `PowerSeries.radius_le_radius_ofScalars`: the scalar formal multilinear series has radius at
+  least that of the power series, without assuming `NormOneClass`.
 * `PowerSeries.radius_eq_radius_of_norm_eq` and `PowerSeries.radius_eq_radius_ofScalars`: the
   radius is the radius of any formal multilinear series with the same coefficient norms.
 * `PowerSeries.radius_eq_liminf` and `PowerSeries.radius_inv_eq_limsup`: the Cauchy–Hadamard
@@ -236,6 +238,20 @@ theorem radius_mk_pow [NormMulClass R] (a : R) :
       mul_inv_cancel₀ (norm_ne_zero_iff.mpr ha), one_pow]
 
 end NormedRing
+
+/-- The radius of a scalar power series `f` is a lower bound for the radius of
+`FormalMultilinearSeries.ofScalars E (coeff · f)` in any normed algebra `E`. -/
+theorem radius_le_radius_ofScalars {K : Type*} [NontriviallyNormedField K] (E : Type*)
+    [NormedRing E] [NormedAlgebra K E] (f : K⟦X⟧) :
+    f.radius ≤ (FormalMultilinearSeries.ofScalars E fun n ↦ coeff n f).radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
+  obtain ⟨A, -, hA⟩ :=
+    (isRestricted_of_lt_radius (r := r) (by simpa using hr)).exists_nonneg_norm_coeff_mul_pow_le
+  refine FormalMultilinearSeries.le_radius_of_eventually_le _ A
+    ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
+  exact (mul_le_mul_of_nonneg_right
+    (FormalMultilinearSeries.ofScalars_norm_le E _ n hn) (by positivity)).trans
+      (by simpa only [abs_of_nonneg r.coe_nonneg] using hA n)
 
 /-- Over a nontrivially normed field `K`, the radius of `f` is the radius of the scalar formal
 multilinear series `FormalMultilinearSeries.ofScalars E (coeff · f)` in any normed `K`-algebra

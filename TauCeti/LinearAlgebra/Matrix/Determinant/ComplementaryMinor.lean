@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Jacobi's complementary-minor identity
@@ -50,8 +51,25 @@ matrices in it.
   form it takes for a matrix and its nonsingular inverse.
 * `Matrix.det_submatrix_comp_inl_eq_det_mul_det_submatrix_comp_inr_nonsing_inv`: its form for
   complementary principal minors, `det A₁₁ = det A * det (A⁻¹)₂₂`.
-* `Matrix.inv_submatrix_nonsing_inv_mul_eq_neg_submatrix_mul_inv`: the off-diagonal blocks of a
-  matrix and of its inverse, `((A⁻¹)₂₂)⁻¹ (A⁻¹)₂₁ = -A₂₁ A₁₁⁻¹`.
+* `Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv`: the form it takes for a
+  restricted Leibniz sum, the part of the Leibniz expansion of `det A` made of the permutations
+  sending prescribed rows to prescribed columns.
+
+## Restricted Leibniz sums
+
+Fix rows `f i` and columns `h i` of a square matrix `A`, indexed by a finite type `k`, with the
+rows distinct. The permutations `π` with `π (f i) = h i` for every `i` contribute to the Leibniz
+expansion of `det A` the terms `sign π * ∏ₓ A x (π x)`; dropping from each of them the prescribed
+factors `A (f i) (h i)` leaves the restricted Leibniz sum
+`∑_{π (f i) = h i} sign π * ∏_{x ∉ f (k)} A x (π x)`. Up to the sign of one such permutation it is
+the complementary minor of `A` on the rows and columns outside `f (k)` and `h (k)`, so by Jacobi's
+identity it is `det A` times the minor of `A⁻¹` on the rows `h i` and the columns `f j`. This is
+the form in which determinantal correlations of perfect matchings are read off an inverse
+Kasteleyn matrix. It is proved directly: the restricted Leibniz sum is the determinant of `A` with
+each row `f i` replaced by the standard basis row at `h i`, a perturbation of `A` of rank at most
+`card k`, and the generalized matrix determinant lemma `Matrix.det_add_mul` evaluates it. The
+determinant of the minor of `A⁻¹` vanishes when two of the columns `h i` coincide, as does the
+restricted Leibniz sum, so the columns need not be distinct.
 
 ## References
 
@@ -170,48 +188,57 @@ theorem det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl_nonsin
   det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl A A⁻¹
     (mul_nonsing_inv A hA) e σ τ
 
-section Principal
-
-variable [Fintype n] [DecidableEq n] (A : Matrix n n R) (hA : IsUnit A.det) (e : m ⊕ p ≃ n)
-
-include hA
-
 /-- **Jacobi's identity for principal minors.** For a matrix `A` with invertible determinant and
 a splitting `e : m ⊕ p ≃ n`, the principal minor of `A` on `e (m)` is `det A` times the
 complementary principal minor of `A⁻¹`, on `e (p)`. -/
-theorem det_submatrix_comp_inl_eq_det_mul_det_submatrix_comp_inr_nonsing_inv :
+theorem det_submatrix_comp_inl_eq_det_mul_det_submatrix_comp_inr_nonsing_inv [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) (hA : IsUnit A.det) (e : m ⊕ p ≃ n) :
     (A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)).det =
       A.det * (A⁻¹.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr)).det := by
   simpa [Function.comp_def] using
     det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl_nonsing_inv A hA
       ((Equiv.sumComm p m).trans e) 1 1
 
-/-- **The off-diagonal blocks of a matrix and of its inverse.** For a matrix `A` with invertible
-determinant and a splitting `e : m ⊕ p ≃ n`, write `A₁₁`, `A₂₁` for the blocks of `A` on the
-columns `e (m)` and the rows `e (m)`, `e (p)`, and `B₂₂`, `B₂₁` for the blocks of `B = A⁻¹` on the
-rows `e (p)` and the columns `e (p)`, `e (m)`. Then `B₂₂⁻¹ B₂₁ = -A₂₁ A₁₁⁻¹`. When `B₂₂` is
-singular so is `A₁₁`, by `det A₁₁ = det A * det B₂₂`, and both sides vanish. -/
-theorem inv_submatrix_nonsing_inv_mul_eq_neg_submatrix_mul_inv :
-    (A⁻¹.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr))⁻¹ * A⁻¹.submatrix (e ∘ Sum.inr) (e ∘ Sum.inl) =
-      -(A.submatrix (e ∘ Sum.inr) (e ∘ Sum.inl) * (A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl))⁻¹) := by
-  have hjac := det_submatrix_comp_inl_eq_det_mul_det_submatrix_comp_inr_nonsing_inv A hA e
-  by_cases hu : IsUnit (A⁻¹.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr)).det
-  · -- The block `(p, m)` of `A⁻¹ * A = 1`.
-    have hrel : A⁻¹.submatrix (e ∘ Sum.inr) (e ∘ Sum.inl) * A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)
-        + A⁻¹.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr) * A.submatrix (e ∘ Sum.inr) (e ∘ Sum.inl) =
-          0 := by
-      ext i j
-      have := congrArg (fun M : Matrix n n R ↦ M (e (.inr i)) (e (.inl j))) (nonsing_inv_mul A hA)
-      simpa [Matrix.mul_apply, ← e.sum_comp, Fintype.sum_sum_type, Matrix.one_apply] using this
-    rw [← mul_nonsing_inv_cancel_right _ (A⁻¹.submatrix (e ∘ Sum.inr) (e ∘ Sum.inl))
-      (hjac ▸ hA.mul hu), eq_neg_of_add_eq_zero_left hrel, Matrix.neg_mul, Matrix.mul_neg,
-      ← Matrix.mul_assoc, ← Matrix.mul_assoc, nonsing_inv_mul _ hu, Matrix.one_mul]
-  · have hu' : ¬IsUnit (A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)).det := by
-      rw [hjac, IsUnit.mul_iff]
-      exact fun h ↦ hu h.2
-    rw [nonsing_inv_apply_not_isUnit _ hu, nonsing_inv_apply_not_isUnit _ hu', Matrix.zero_mul,
-      Matrix.mul_zero, neg_zero]
-
-end Principal
+/-- **Jacobi's identity for restricted Leibniz sums.** Let `A` be a square matrix with invertible
+determinant, `f` a family of distinct rows and `h` a family of columns, indexed by the same finite
+type. The sum, over the permutations `π` sending every row `f i` to the column `h i`, of
+`sign π` times the product of the entries `A x (π x)` at the rows `x` outside the family `f`, is
+`det A` times the determinant of the minor of `A⁻¹` with rows `h i` and columns `f j`. -/
+theorem sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) (hA : IsUnit A.det) {k : Type*} [Fintype k] [DecidableEq k] (f h : k → n)
+    (hf : Function.Injective f) :
+    ∑ π : Perm n with ∀ i, π (f i) = h i,
+        (Perm.sign π : R) * ∏ x ∈ (Finset.univ.image f)ᶜ, A x (π x) =
+      A.det * (A⁻¹.submatrix h f).det := by
+  -- `A + U * V` is `A` with each row `f i` replaced by the standard basis row at `h i`.
+  set U : Matrix n k R := (1 : Matrix n n R).submatrix id f with hU
+  set V : Matrix k n R := (1 : Matrix n n R).submatrix h id - A.submatrix f id with hV
+  have hVU : 1 + V * A⁻¹ * U = A⁻¹.submatrix h f := by
+    have h₁ : (1 : Matrix n n R).submatrix h id * A⁻¹ = A⁻¹.submatrix h id :=
+      one_submatrix_mul h (Equiv.refl n) A⁻¹
+    have h₂ : A.submatrix f id * A⁻¹ = (1 : Matrix n n R).submatrix f id := by
+      rw [← submatrix_id_id A⁻¹, ← submatrix_mul _ _ f id id Function.bijective_id,
+        mul_nonsing_inv _ hA]
+    have h₃ (B : Matrix k n R) : B * U = B.submatrix id f :=
+      mul_submatrix_one (Equiv.refl n) f B
+    rw [hV, Matrix.sub_mul, h₁, h₂, h₃]
+    ext i j
+    simp [Matrix.one_apply, hf.eq_iff]
+  have hrow (i : k) : (A + U * V) (f i) = Pi.single (h i) 1 := by
+    ext y
+    simp [hU, hV, Matrix.mul_apply, Matrix.one_apply, hf.eq_iff, Pi.single_apply, eq_comm]
+  have hrow' (x : n) (hx : x ∉ Finset.univ.image f) : (A + U * V) x = A x := by
+    have hx' : ∀ i, x ≠ f i := fun i hi => hx (by simp [hi])
+    ext y
+    simp [hU, hV, Matrix.mul_apply, hx']
+  -- In the Leibniz expansion of `det (A + U * V)`, the rows `f i` select the permutations with
+  -- `π (f i) = h i`, and the other rows contribute their entries of `A`.
+  rw [← hVU, ← det_add_mul U V hA, ← det_transpose, det_apply', Finset.sum_filter]
+  refine Finset.sum_congr rfl fun π _ => ?_
+  rw [← Finset.prod_mul_prod_compl (Finset.univ.image f), Finset.prod_image hf.injOn]
+  simp only [transpose_apply, hrow, Pi.single_apply]
+  rw [Finset.prod_congr rfl fun x hx => congrFun (hrow' x (Finset.mem_compl.1 hx)) (π x),
+    Finset.prod_boole]
+  split_ifs <;> simp_all
 
 end Matrix

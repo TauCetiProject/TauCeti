@@ -13,6 +13,7 @@ import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.DirichletEulerLog
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
@@ -187,9 +188,7 @@ theorem exists_neg_re_logDeriv_riemannZeta_le_inv_add_mul_log_of_im_ne_zero :
     linarith
   · have hnorm : -(logDeriv riemannZeta s).re ≤ C₉ := by
       refine ((neg_le_abs _).trans ((abs_re_le_norm _).trans ?_)).trans (le_max_right _ _)
-      simpa [LFunction_modOne_eq] using
-        (1 : DirichletCharacter ℂ 1).norm_logDeriv_LFunction_le_of_le_re
-          (σ := 9 / 8) (by norm_num) hs9.le
+      exact norm_logDeriv_riemannZeta_le_of_le_re (by norm_num) hs9.le
     linarith
 
 /-- **3-4-1 inputs for `-Re (ζ′/ζ)` at height `t`.** For every `t₀ > 1` there is `C`

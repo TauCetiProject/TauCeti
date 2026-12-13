@@ -9,9 +9,9 @@ public import TauCeti.Probability.Exchangeability.CondExp
 public import TauCeti.Probability.Process.Cylinder
 public import TauCeti.Probability.Process.Tail.ConditionalLaw.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.DeFinetti.ViaL2.WindowProduct
 import TauCeti.Probability.Process.Tail.ConditionalLaw.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # The finite-block factorization, via `L²`
@@ -43,9 +43,9 @@ The tuples appearing in a product of disjoint-window block averages are exactly 
 factor `i` reads its own window, and the windows are ordered, so `window_lt_window` makes each
 tuple strictly monotone.
 
-*Averaging.* `prod_blockAverage_window_eq_expect` writes a product of disjoint-window block
-averages as a plain average over those tuples, so conditioning it on the tail returns the single
-common value. Meanwhile the same product converges in `L¹` to `∏ i, (tailConditionalMeasure ω).real
+*Averaging.* `prod_blockAverage_eq_smul_sum` writes a product of disjoint-window block averages
+as a plain average over those tuples, so conditioning it on the tail returns the single common
+value. Meanwhile the same product converges in `L¹` to `∏ i, (tailConditionalMeasure ω).real
 (B i)` by the disjoint-window convergence theorem in `ViaL2/WindowProduct.lean`.
 A constant sequence that converges must equal its limit, which is the factorization.
 
@@ -139,7 +139,9 @@ private theorem condExp_prod_blockAverage_disjointWindow_ae_eq {μ : Measure Ω}
     rw [Finset.sum_apply, Finset.sum_congr rfl fun js hjs => hω js hjs]
     simp [hc, Finset.card_univ]
   calc _ =ᵐ[μ] μ[c⁻¹ • ∑ js, G js | tailProcess X] := by
-        rw [prod_blockAverage_disjointWindow_eq_smul_sum _ n]
+        refine .of_eq <| congrArg (μ[· | tailProcess X]) ?_
+        rw [prod_blockAverage_eq_smul_sum ℝ _ (fun i : Fin r => disjointWindow (i : ℕ) n)]
+        simp only [disjointWindow_apply, hc, G]
     _ =ᵐ[μ] c⁻¹ • μ[∑ js, G js | tailProcess X] := condExp_smul _ _ _
     _ =ᵐ[μ] _ := by
         filter_upwards [hsum] with ω hω
@@ -176,10 +178,10 @@ theorem condExp_blockIndicatorProd_strictMono_tailProcess_ae_eq_prod_directingMe
     fun n ω => ∏ i : Fin r, blockAverage (Y i) (disjointWindow (i : ℕ) n) ω with hP
   have hP_int : ∀ n, Integrable (P n) μ := by
     intro n
-    simp only [hP, prod_blockAverage_disjointWindow_eq_smul_sum Y n]
+    simp only [hP, prod_blockAverage_eq_smul_sum ℝ Y (fun i : Fin r => disjointWindow (i : ℕ) n),
+      disjointWindow_apply]
     exact (integrable_finsetSum' _ fun js _ =>
-      integrable_prod_indicator_comp (fun i => (hX_meas _).aemeasurable) hB).smul
-      (((Fintype.card (Fin r → Fin (n + 1)) : ℝ))⁻¹)
+      integrable_prod_indicator_comp (fun i => (hX_meas _).aemeasurable) hB).smul _
   have hconst : ∀ n, μ[P n | tailProcess X] =ᵐ[μ] μ[Z | tailProcess X] :=
     condExp_prod_blockAverage_disjointWindow_ae_eq hX hX_meas hk hB
   -- `L¹` convergence of the same product to `W`.

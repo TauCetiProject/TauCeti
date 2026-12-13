@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Subsequence
 import TauCeti.MeasureTheory.Integral.LayerCake
-import TauCeti.MeasureTheory.Integral.Lebesgue.Cutoff
+import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 
 /-!
 # Compactness of families of bounded variation
@@ -157,8 +157,14 @@ theorem totallyBounded_of_setLIntegral_le_of_totalVariationOn_le (hK : IsCompact
     rwa [abs_of_nonneg h0]
   -- The cut-off functions `χ u` are integrable, and bounded in `L¹` and in variation on the
   -- whole space.
-  have hnorm (u : E → ℝ) : ∫⁻ x, ‖(χ * u) x‖ₑ ∂μ ≤ ∫⁻ x in Ω, ‖u x‖ₑ ∂μ :=
-    lintegral_enorm_mul_le_setLIntegral_of_support_subset hχ1 ((subset_tsupport χ).trans hχΩ) u
+  have hχΩ1 (x : E) : ‖χ x‖₊ ≤ (Ω : Set E).indicator (fun _ => (1 : ℝ≥0)) x := by
+    by_cases hx : x ∈ (Ω : Set E)
+    · rw [Set.indicator_of_mem hx, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
+      simpa using hχ1 x
+    · rw [Set.indicator_of_notMem hx,
+        image_eq_zero_of_notMem_tsupport fun hmem => hx (hχΩ hmem), nnNorm_zero]
+  have hnorm (u : E → ℝ) : ∫⁻ x, ‖(χ * u) x‖ₑ ∂μ ≤ ∫⁻ x in Ω, ‖u x‖ₑ ∂μ := by
+    simpa using lintegral_enorm_smul_le_mul_setLIntegral (.of_forall hχΩ1) u
   have huΩ (u : E → ℝ) (hu : u ∈ S) : IntegrableOn u Ω μ :=
     ⟨hmeas u hu, (hbdd u hu).trans_lt hM.lt_top⟩
   have hint (u : E → ℝ) (hu : u ∈ S) : Integrable (χ * u) μ :=

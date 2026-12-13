@@ -151,7 +151,8 @@ private theorem inclusion_source_depth_one :
     rw [isAssociatedPrime_iff_exists_injective_linearMap]
     exact ⟨inferInstance, LinearMap.id, Function.injective_id⟩
   have quotient_depth :=
-    (TauCeti.depth_localizedModule_eq_zero_iff (p := origin field)).mpr quotient_associated
+    (Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian (origin field))).mpr
+      quotient_associated
   have inclusion_injective : Function.Injective localizedInclusion :=
     LocalizedModule.map_injective (origin field).primeCompl (origin field).subtype
       Subtype.val_injective
@@ -218,7 +219,8 @@ theorem _root_.LinearMap.bijective_of_depth.test_maximal_ideal_bound_one :
       right
       constructor
       · rw [inclusion_source_depth_one]
-      · exact (TauCeti.one_le_depth_localizedModule_iff (p := origin field)).mp
+      · exact (Ideal.FG.one_le_depth_localizedModule_iff
+          (IsNoetherian.noetherian (origin field))).mp
           (one_le_two.trans (ambient_depth_at_origin field))
     · exact Or.inl (inclusion_localized_bijective field prime equal)
   · exact fun bijective ↦ inclusion_not_surjective field bijective.2

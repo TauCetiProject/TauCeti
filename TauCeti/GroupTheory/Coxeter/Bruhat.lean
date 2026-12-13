@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.GroupTheory.Coxeter.StrongExchange
 public import Mathlib.Order.RelSeries
+public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Data.List.GetD
+import Mathlib.Data.List.Sublists
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
 # The Bruhat order on a Coxeter group
@@ -63,6 +66,12 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   below the product of the whole word.
 * `CoxeterSystem.bruhatLE_iff_exists_sublist_wordProd_eq`: the full subword characterization of
   Bruhat order.
+* `CoxeterSystem.bruhatLE_map_iff`: a group isomorphism carries the Bruhat order of a Coxeter system
+  to that of the transported system.
+* `CoxeterSystem.finite_setOf_bruhatLE` and `CoxeterSystem.interval_finite`: principal lower sets
+  and intervals are finite, even for infinite groups and infinite sets of simple reflections.
+  `CoxeterSystem.bruhatLocallyFiniteOrder` makes finite interval sums available for the Bruhat
+  partial order.
 * `CoxeterSystem.BruhatLE.bruhatLE_mul_simple`: the lifting property in the form `u ≤ w * s` when
   `u ≤ w` and `s` lengthens `u`.
 * `CoxeterSystem.BruhatLE.simple_mul_of_isLeftDescent`,
@@ -483,6 +492,47 @@ theorem bruhatLE_iff_exists_sublist_wordProd_eq {u : W} {ω : List B} (hω : cs.
   · rintro ⟨σ, hσ, rfl⟩
     exact cs.bruhatLE_wordProd_of_sublist hω hσ
 
+/-- Pushing a Coxeter system through a group isomorphism preserves the Bruhat order. -/
+@[simp]
+theorem bruhatLE_map_iff {H : Type*} [Group H] (e : W ≃* H) {u w : W} :
+    (cs.map e).BruhatLE (e u) (e w) ↔ cs.BruhatLE u w := by
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  have hω' : (cs.map e).IsReduced ω := by
+    rw [IsReduced, wordProd_map, length_map, hω.eq]
+  rw [← wordProd_map, bruhatLE_iff_exists_sublist_wordProd_eq _ hω',
+    bruhatLE_iff_exists_sublist_wordProd_eq _ hω]
+  simp
+
+/-! ### Finite intervals -/
+
+/-- Every principal lower set of Bruhat order is finite. No finiteness assumption on the
+Coxeter group or its simple reflections is needed. -/
+theorem finite_setOf_bruhatLE (w : W) : {u : W | cs.BruhatLE u w}.Finite := by
+  -- A fixed word for the upper endpoint has finitely many subwords, and every element of the
+  -- lower set is the product of one of them.
+  obtain ⟨ω, -, hω⟩ := cs.exists_isReduced w
+  refine ((ω.sublists.finite_toSet).image cs.wordProd).subset ?_
+  intro u hu
+  obtain ⟨σ, hσ, rfl⟩ := hu.exists_sublist_wordProd_eq ω hω.symm
+  exact ⟨σ, List.mem_sublists.mpr hσ, rfl⟩
+
+/-- Every closed Bruhat interval is finite, including when its endpoints are incomparable
+(in which case the interval is empty). -/
+theorem interval_finite (u v : W) :
+    {w : W | cs.BruhatLE u w ∧ cs.BruhatLE w v}.Finite :=
+  (cs.finite_setOf_bruhatLE v).subset fun _ hw => hw.2
+
+/-- The locally finite order structure for the Bruhat partial order. Install it locally with
+`letI := cs.bruhatPartialOrder` and `letI := cs.bruhatLocallyFiniteOrder` to use finite intervals
+and incidence algebras. Like `bruhatPartialOrder`, this is data rather than a global instance,
+since a group may carry more than one Coxeter system or order. -/
+@[instance_reducible]
+noncomputable def bruhatLocallyFiniteOrder :
+    letI := cs.bruhatPartialOrder
+    LocallyFiniteOrder W := by
+  letI := cs.bruhatPartialOrder
+  exact LocallyFiniteOrder.ofFiniteIcc (fun u v => cs.interval_finite u v)
+
 section
 
 variable {cs}
@@ -558,9 +608,8 @@ theorem IsMinimalCosetRep.bruhatLE_mul {J : Set B} {u : W} (hu : cs.IsMinimalCos
   have hlen := cs.length_mul_of_isMinimalCosetRep hu hv
   obtain ⟨α, hα, rfl⟩ := cs.exists_isReduced u
   obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced v
-  rw [← cs.wordProd_append] at hlen ⊢
-  have hαω : cs.IsReduced (α ++ ω) := by
-    rw [CoxeterSystem.IsReduced, hlen, hα.eq, hω.eq, List.length_append]
+  have hαω := hα.append_of_length_mul hω hlen
+  rw [← cs.wordProd_append]
   exact cs.bruhatLE_wordProd_of_sublist hαω (List.sublist_append_left α ω)
 
 /-- **Minimal coset representatives are the Bruhat-least elements of their cosets.** -/

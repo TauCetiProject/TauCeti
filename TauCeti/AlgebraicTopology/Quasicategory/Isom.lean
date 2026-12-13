@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 
 /-!
 # The quasicategory of equivalences
@@ -39,6 +38,8 @@ the evaluations, being trivial fibrations, induce weak equivalences of right map
 
 ## Main results
 
+* `SSet.range_ihomSwapEquiv_le_isom_iff`: a natural transformation of functors to a quasicategory
+  `C` is an equivalence exactly when its family of components factors through `SSet.isom C`.
 * `SSet.isom.range_constMaps_le`: the identity edges are equivalences.
 * `SSet.isom.rlp_evalAt`: for a quasicategory `C`, evaluation `SSet.isom C ⟶ C` at either vertex
   of `Δ[1]` is a trivial fibration.
@@ -99,6 +100,22 @@ lemma range_le_isom_iff {Z : SSet.{u}} (f : Z ⟶ (ihom Δ[1]).obj C) :
     Subcomplex.range f ≤ isom C ↔ ∀ z : Z _⦋0⦌, (Edge.mk' ((ihomObj₀Equiv _ C (f.app _ z)).app _
       (stdSimplex.edge 1 0 1 (Fin.zero_le _)))).IsEquivalence :=
   range_le_fullEnhancedSubcategory_iff _ f
+
+/-- **Natural equivalences are families of equivalences.** Let `C` be a quasicategory. A natural
+transformation `α : Δ[1] ⟶ Fun(K, C)` is an equivalence of `Fun(K, C)` exactly when the
+corresponding family `K ⟶ Fun(Δ[1], C)` of its components factors through the quasicategory of
+equivalences of `C`. -/
+lemma range_ihomSwapEquiv_le_isom_iff [Quasicategory C] {K : SSet.{u}}
+    (α : Δ[1] ⟶ (ihom K).obj C) :
+    Subcomplex.range (ihomSwapEquiv K Δ[1] C α) ≤ isom C ↔
+      (Edge.mk' (yonedaEquiv α)).IsEquivalence := by
+  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
+    ext i
+    fin_cases i <;> rfl
+  rw [range_le_isom_iff, Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
+  refine forall_congr' fun x ↦ Edge.isEquivalence_iff_of_edge_eq ?_
+  rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, h, ← yonedaEquiv_comp, Category.id_comp,
+    yonedaEquiv_comp, Edge.map_edge, Edge.mk'_edge]
 
 namespace isom
 

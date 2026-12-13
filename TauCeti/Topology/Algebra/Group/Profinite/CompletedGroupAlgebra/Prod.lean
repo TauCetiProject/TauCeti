@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 import TauCeti.Algebra.MonoidAlgebra.ComapDomain
+import TauCeti.Topology.Algebra.Group.Generation.Basic
 
 /-!
 # The completed group algebra of a product with a finite group
@@ -49,6 +50,9 @@ treatment of the even-rank case with `q = 2`.
 
 ## Main results
 
+* `TauCeti.completedGroupAlgebra.algHom_ext_of_continuous_prod`: continuous algebra maps out of
+  a product completed group algebra agree if they agree on embedded generating sets of both
+  factors.
 * `TauCeti.completedGroupAlgebra.monoidAlgebraProdHom_single_of`: the monomial `γ · c` goes to the
   group element `(c, γ)`.
 * `TauCeti.completedGroupAlgebra.coeff_proj_monoidAlgebraProdHom`: the levelwise description at
@@ -159,6 +163,37 @@ theorem mapDomain_mapOfLE_comapDomain_botProdMk {U V : OpenNormalSubgroup Γ} (h
 end BotProd
 
 namespace completedGroupAlgebra
+
+/-- Continuous algebra maps out of a product completed group algebra into a Hausdorff algebra
+agree if they agree on the images of topological generating sets of the two factors. -/
+theorem algHom_ext_of_continuous_prod {R G H B : Type*} [CommRing R] [TopologicalSpace R]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    [Semiring B] [Algebra R B] [TopologicalSpace B] [T2Space B]
+    {s : Set G} {t : Set H} (hs : (Subgroup.closure s).topologicalClosure = ⊤)
+    (ht : (Subgroup.closure t).topologicalClosure = ⊤)
+    {f g : completedGroupAlgebra R (G × H) →ₐ[R] B} (hf : Continuous f) (hg : Continuous g)
+    (hl : s.EqOn (fun a ↦ f (of R _ (a, 1))) (fun a ↦ g (of R _ (a, 1))))
+    (hr : t.EqOn (fun b ↦ f (of R _ (1, b))) (fun b ↦ g (of R _ (1, b)))) : f = g := by
+  apply algHom_ext_of_continuous hf hg
+  let F := f.toMonoidHom.comp (of R (G × H))
+  let K := g.toMonoidHom.comp (of R (G × H))
+  have hF : Continuous F := hf.comp (continuous_of _ _)
+  have hK : Continuous K := hg.comp (continuous_of _ _)
+  have el : F.comp (MonoidHom.inl G H) = K.comp (MonoidHom.inl G H) :=
+    MonoidHom.eq_of_eqOn_of_topologicalClosure_closure_eq_top hs
+      (hF.comp (continuous_id.prodMk continuous_const))
+      (hK.comp (continuous_id.prodMk continuous_const)) hl
+  have er : F.comp (MonoidHom.inr G H) = K.comp (MonoidHom.inr G H) :=
+    MonoidHom.eq_of_eqOn_of_topologicalClosure_closure_eq_top ht
+      (hF.comp (continuous_const.prodMk continuous_id))
+      (hK.comp (continuous_const.prodMk continuous_id)) hr
+  intro x
+  have hx : MonoidHom.inl G H x.1 * MonoidHom.inr G H x.2 = x := by simp
+  have e₁ : F (MonoidHom.inl G H x.1) = K (MonoidHom.inl G H x.1) := DFunLike.congr_fun el x.1
+  have e₂ : F (MonoidHom.inr G H x.2) = K (MonoidHom.inr G H x.2) := DFunLike.congr_fun er x.2
+  calc F x = F (MonoidHom.inl G H x.1) * F (MonoidHom.inr G H x.2) := by rw [← map_mul, hx]
+    _ = K x := by rw [e₁, e₂, ← map_mul, hx]
 
 /-- The inclusion of the second factor `γ ↦ (1, γ)` is continuous. -/
 theorem continuous_inr : Continuous (MonoidHom.inr C Γ) :=

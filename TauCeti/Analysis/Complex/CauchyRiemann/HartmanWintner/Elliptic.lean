@@ -124,6 +124,25 @@ theorem ellipticStructure_ellipticStructure {a b c : ℝ} (h : 0 < a * c - b ^ 2
   · field_simp
     linear_combination v.im * hs
 
+/-- The complex structure of the principal part `a (∂ₛ² + ∂ₜ²)`, `a > 0`, is multiplication by
+`i`. -/
+theorem ellipticStructure_self_zero_self {a : ℝ} (ha : 0 < a) :
+    ellipticStructure a 0 a = I • ContinuousLinearMap.id ℝ ℂ := by
+  have hs : √(a * a - 0 ^ 2) = a := by
+    rw [sq, mul_zero, sub_zero, Real.sqrt_mul_self ha.le]
+  have ha' : (a : ℂ) ≠ 0 := by exact_mod_cast ha.ne'
+  ext w
+  rw [ellipticStructure_apply, hs, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
+  simp only [Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_zero, zero_add, zero_mul]
+  conv_rhs => rw [← Complex.re_add_im w]
+  field_simp
+  linear_combination -((a : ℂ) * w.im) * I_sq
+
+/-- The complex structure of the principal part `a (∂ₛ² + ∂ₜ²)`, `a > 0`, sends `w` to `i w`. -/
+theorem ellipticStructure_self_zero_self_apply {a : ℝ} (ha : 0 < a) (w : ℂ) :
+    ellipticStructure a 0 a w = I * w := by
+  rw [ellipticStructure_self_zero_self ha, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
+
 /-- The complex structure depends smoothly on the coefficients where the principal part is
 elliptic. -/
 private theorem contDiffAt_ellipticStructure {q : ℝ × ℝ × ℝ}

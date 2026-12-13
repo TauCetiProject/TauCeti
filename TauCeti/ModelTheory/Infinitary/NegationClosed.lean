@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Closure
 public import TauCeti.ModelTheory.Infinitary.Fragment
 
 /-!
@@ -14,21 +15,22 @@ A fragment of `L_{ω₁ω}` is **negation-closed** when the negation of each mem
 syntax has no formal negation: `¬φ` is `φ.imp ⊥`. Since a fragment is closed under components, a
 negation-closed fragment contains `⊥` at every arity at which it has a member, but at no other
 arity: no `⊥` is added unconditionally. In particular the empty fragment is negation-closed, and
-the negation closure of the empty set is empty.
+so is its own negation closure.
 
-The **negation closure** of a set `S` of formulas is the least negation-closed fragment containing
-it. It contains, for instance, the iterated negations `¬φ`, `¬¬φ`, … of each member `φ` of `S`
-and of its components. Unlike the formation closure, the negation closure adds no atomic formulas
-and introduces no new function or relation symbols, so the negation closure of a countable set is
-countable over every language, however many symbols it has. Along any language homomorphism
+The **negation closure** of a fragment `A` is the least negation-closed fragment containing it,
+packaged as a `ClosureOperator` on fragments; the negation closure of a set `S` of formulas is that
+of `generated S`. It contains, for instance, the iterated negations `¬φ`, `¬¬φ`, … of each member
+`φ` of `A`. Unlike the formation closure, the negation closure adds no atomic formulas
+and introduces no new function or relation symbols, so the negation closure of a countable fragment
+is countable over every language, however many symbols it has. Along any language homomorphism
 `g : L →ᴸ L'`, `NegationClosed` is preserved by both `map g` and `comap g`, and `negationClosure`
 commutes with `map g`; reflecting `NegationClosed` along `map g` requires `g` to be injective.
 
 ## Main definitions
 
 * `FirstOrder.Language.Fragment.NegationClosed`: a fragment containing the negation of each member.
-* `FirstOrder.Language.Fragment.negationClosure`: the least negation-closed fragment containing a
-  set of formulas.
+* `FirstOrder.Language.Fragment.negationClosure`: the closure operator sending a fragment to the
+  least negation-closed fragment containing it.
 
 ## Main results
 
@@ -36,11 +38,12 @@ commutes with `map g`; reflecting `NegationClosed` along `map g` requires `g` to
   negation is a member exactly when the formula is.
 * `FirstOrder.Language.Fragment.NegationClosed.bot_mem`: a negation-closed fragment contains `⊥` at
   the arity of each member.
-* `FirstOrder.Language.Fragment.negationClosure_le_iff`: leastness of the negation closure.
-* `FirstOrder.Language.Fragment.negationClosure_empty`: the negation closure of the empty set is
-  the empty fragment.
-* `FirstOrder.Language.Fragment.negationClosure_countable`: over any language, a countable set has
-  a countable negation closure.
+* `FirstOrder.Language.Fragment.isClosed_negationClosure`: the closed fragments of the negation
+  closure are the negation-closed ones.
+* `FirstOrder.Language.Fragment.negationClosure_bot`: the negation closure of the empty fragment is
+  empty.
+* `FirstOrder.Language.Fragment.negationClosure_countable`: over any language, a countable fragment
+  has a countable negation closure.
 * `FirstOrder.Language.Fragment.functionsIn_negationClosure`,
   `FirstOrder.Language.Fragment.relationsIn_negationClosure`: negation closure adds no occurring
   symbols.
@@ -114,107 +117,47 @@ theorem NegationClosed.inf {A B : Fragment L} (hA : A.NegationClosed) (hB : B.Ne
   rw [← sInf_pair]
   exact NegationClosed.sInf (by simp [hA, hB])
 
-/-- The **negation closure** of a set of formulas: the least negation-closed fragment containing
-it. -/
-def negationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
-  sInf {A | A.NegationClosed ∧ S ⊆ A}
+/-- The **negation closure** of a fragment: the least negation-closed fragment containing it.
+It is built with Mathlib's `ClosureOperator.ofCompletePred` from `NegationClosed.sInf`, and
+leastness, monotonicity and idempotence come from the `ClosureOperator` API. -/
+def negationClosure : ClosureOperator (Fragment L) :=
+  .ofCompletePred NegationClosed fun _ => NegationClosed.sInf
 
-/-- A formula belongs to the negation closure of `S` exactly when it belongs to every
-negation-closed fragment containing `S`. -/
-theorem mem_negationClosure {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    {p : Σ n, L.BoundedFormulaω Empty n} :
-    p ∈ negationClosure S ↔ ∀ A : Fragment L, A.NegationClosed → S ⊆ A → p ∈ A := by
-  simp [negationClosure, and_imp]
+/-- The closed fragments of the negation closure are the negation-closed ones. -/
+@[simp]
+theorem isClosed_negationClosure {A : Fragment L} :
+    negationClosure.IsClosed A ↔ A.NegationClosed :=
+  Iff.rfl
 
 /-- The negation closure is negation-closed. -/
-theorem negationClosed_negationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    (negationClosure S).NegationClosed :=
-  NegationClosed.sInf fun _ hA => hA.1
+theorem negationClosed_negationClosure (A : Fragment L) : (negationClosure A).NegationClosed :=
+  isClosed_negationClosure.1 (negationClosure.isClosed_closure A)
 
-/-- A set of formulas lies in its negation closure. -/
-theorem subset_negationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    S ⊆ negationClosure S :=
-  fun _ hp => mem_negationClosure.2 fun _ _ hS => hS hp
+/-- A formula belongs to the negation closure of `A` exactly when it belongs to every
+negation-closed fragment containing `A`. -/
+theorem mem_negationClosure {A : Fragment L} {p : Σ n, L.BoundedFormulaω Empty n} :
+    p ∈ negationClosure A ↔ ∀ B : Fragment L, B.NegationClosed → A ≤ B → p ∈ B :=
+  ⟨fun hp _ hB hAB => negationClosure.closure_min hAB (isClosed_negationClosure.2 hB) hp,
+    fun h => h _ (negationClosed_negationClosure A) (negationClosure.le_closure A)⟩
 
-/-- **Leastness.** The negation closure of `S` lies below a negation-closed fragment exactly
-when `S` does. -/
-theorem negationClosure_le_iff {S : Set (Σ n, L.BoundedFormulaω Empty n)} {A : Fragment L}
-    (hA : A.NegationClosed) : negationClosure S ≤ A ↔ S ⊆ A :=
-  ⟨fun h => (subset_negationClosure S).trans (SetLike.coe_subset_coe.2 h),
-    fun h => sInf_le ⟨hA, h⟩⟩
-
-/-- The negation closure is monotone. -/
-theorem negationClosure_mono {S T : Set (Σ n, L.BoundedFormulaω Empty n)} (h : S ⊆ T) :
-    negationClosure S ≤ negationClosure (L := L) T :=
-  (negationClosure_le_iff (negationClosed_negationClosure T)).2
-    (h.trans (subset_negationClosure T))
-
-/-- The fragment generated by `S` lies below its negation closure. -/
-theorem generated_le_negationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    generated S ≤ negationClosure S :=
-  generated_le_iff.2 (subset_negationClosure S)
-
-/-- A negation-closed fragment is its own negation closure. -/
-theorem NegationClosed.negationClosure_eq {A : Fragment L} (hA : A.NegationClosed) :
-    negationClosure (A : Set (Σ n, L.BoundedFormulaω Empty n)) = A :=
-  le_antisymm ((negationClosure_le_iff hA).2 subset_rfl) (subset_negationClosure _)
-
-/-- The negation closure of the empty set is empty: no `⊥` is added at an arity without a
+/-- The negation closure of the empty fragment is empty: no `⊥` is added at an arity without a
 member. -/
 @[simp]
-theorem negationClosure_empty : negationClosure (∅ : Set (Σ n, L.BoundedFormulaω Empty n)) = ⊥ :=
-  le_bot_iff.1 ((negationClosure_le_iff negationClosed_bot).2 (Set.empty_subset _))
+theorem negationClosure_bot : negationClosure (⊥ : Fragment L) = ⊥ :=
+  (isClosed_negationClosure.2 negationClosed_bot).closure_eq
 
-/-! ### Countability of the negation closure
+/-! ### Countability of the negation closure -/
 
-The negation closure of `S` is the union of countably many stages: start from `S`, and at each
-stage add the negations of the members of the previous stage, closing under components. Each stage
-of a countable set is countable, whatever the language, since generating a fragment preserves
-countability. -/
-
-/-- One stage: the members of `X` and their negations, closed under components. -/
-private def negationStep (X : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
-  generated (X ∪ (fun p => (⟨p.1, p.2.not⟩ : Σ n, L.BoundedFormulaω Empty n)) '' X)
-
-private theorem subset_negationStep (X : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    X ⊆ negationStep X :=
-  fun _ hp => subset_generated _ (Or.inl hp)
-
-/-- The stages of the negation closure of `S`. -/
-private def negationStage (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    ℕ → Set (Σ n, L.BoundedFormulaω Empty n)
-  | 0 => S
-  | k + 1 => negationStep (negationStage S k)
-
-private theorem negationStage_countable {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    (hS : S.Countable) (k : ℕ) : (negationStage S k).Countable := by
-  induction k with
-  | zero => exact hS
-  | succ k ih => exact generated_countable (ih.union (ih.image _))
-
-/-- The union of the stages of the negation closure of `S`, as a fragment. -/
-private def negationLimit (S : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
-  ⨆ k, negationStep (negationStage S k)
-
-private theorem mem_negationLimit {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    {p : Σ n, L.BoundedFormulaω Empty n} : p ∈ negationLimit S ↔ ∃ k, p ∈ negationStage S k := by
-  rw [negationLimit, _root_.iSup, mem_sSup, Set.exists_range_iff]
-  exact ⟨fun ⟨k, hk⟩ => ⟨k + 1, hk⟩, fun ⟨k, hk⟩ => ⟨k, subset_negationStep _ hk⟩⟩
-
-private theorem negationClosed_negationLimit (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    (negationLimit S).NegationClosed :=
-  ⟨fun hφ => by
-    obtain ⟨k, hk⟩ := mem_negationLimit.1 hφ
-    exact mem_negationLimit.2 ⟨k + 1, subset_generated _ (Or.inr ⟨_, hk, rfl⟩)⟩⟩
-
-/-- **Countability.** The negation closure of a countable set of formulas is countable, over any
-language. -/
-theorem negationClosure_countable {S : Set (Σ n, L.BoundedFormulaω Empty n)} (hS : S.Countable) :
-    ((negationClosure S : Fragment L) : Set (Σ n, L.BoundedFormulaω Empty n)).Countable := by
-  refine ((Set.countable_iUnion (negationStage_countable hS)).mono
-    fun p hp => Set.mem_iUnion.2 (mem_negationLimit.1 hp)).mono
-    (SetLike.coe_subset_coe.2 ((negationClosure_le_iff (negationClosed_negationLimit S)).2 ?_))
-  exact fun p hp => mem_negationLimit.2 ⟨0, hp⟩
+/-- **Countability.** The negation closure of a countable fragment is countable, over any language:
+it lies in a countable fragment closed under negation (`exists_countable_closed`). -/
+theorem negationClosure_countable {A : Fragment L}
+    (hA : (A : Set (Σ n, L.BoundedFormulaω Empty n)).Countable) :
+    ((negationClosure A : Fragment L) : Set (Σ n, L.BoundedFormulaω Empty n)).Countable := by
+  obtain ⟨B, hAB, hB, hc⟩ := exists_countable_closed
+    (next := fun p => {(⟨p.1, p.2.not⟩ : Σ n, L.BoundedFormulaω Empty n)})
+    (fun _ => Set.countable_singleton _) hA
+  exact hc.mono (SetLike.coe_subset_coe.2 (negationClosure.closure_min
+    (SetLike.coe_subset_coe.1 hAB) (isClosed_negationClosure.2 ⟨fun h => hB _ h rfl⟩)))
 
 /-! ### Occurring symbols and transport along language maps -/
 
@@ -225,27 +168,25 @@ theorem negationClosed_ofSymbols (F : Set (Σ k, L.Functions k)) (R : Set (Σ k,
     rw [mem_ofSymbols, BoundedFormulaInf.functionsIn_not, BoundedFormulaInf.relationsIn_not]
     exact mem_ofSymbols.1 h⟩
 
-/-- Negation closure adds no function symbols: the function symbols of `negationClosure S` are
-exactly those occurring in `S`. -/
-@[simp]
-theorem functionsIn_negationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    (negationClosure S).functionsIn = ⋃ s ∈ S, s.2.functionsIn := by
-  refine Set.Subset.antisymm ?_
-    (functionsIn_generated S ▸ functionsIn_mono (generated_le_negationClosure S))
-  exact (le_ofSymbols_iff.1 ((negationClosure_le_iff (negationClosed_ofSymbols _ _)).2
-    fun s hs => mem_ofSymbols.2 ⟨fun _ hs' => Set.mem_iUnion₂.2 ⟨s, hs, hs'⟩,
-      fun _ hs' => Set.mem_iUnion₂.2 ⟨s, hs, hs'⟩⟩)).1
+/-- The negation closure of `A` lies in the fragment bounded by the symbols occurring in `A`. -/
+private theorem negationClosure_le_ofSymbols (A : Fragment L) :
+    negationClosure A ≤ ofSymbols A.functionsIn A.relationsIn :=
+  negationClosure.closure_min (le_ofSymbols_iff.2 ⟨subset_rfl, subset_rfl⟩)
+    (isClosed_negationClosure.2 (negationClosed_ofSymbols _ _))
 
-/-- Negation closure adds no relation symbols: the relation symbols of `negationClosure S` are
-exactly those occurring in `S`. -/
+/-- Negation closure adds no function symbols. -/
 @[simp]
-theorem relationsIn_negationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    (negationClosure S).relationsIn = ⋃ s ∈ S, s.2.relationsIn := by
-  refine Set.Subset.antisymm ?_
-    (relationsIn_generated S ▸ relationsIn_mono (generated_le_negationClosure S))
-  exact (le_ofSymbols_iff.1 ((negationClosure_le_iff (negationClosed_ofSymbols _ _)).2
-    fun s hs => mem_ofSymbols.2 ⟨fun _ hs' => Set.mem_iUnion₂.2 ⟨s, hs, hs'⟩,
-      fun _ hs' => Set.mem_iUnion₂.2 ⟨s, hs, hs'⟩⟩)).2
+theorem functionsIn_negationClosure (A : Fragment L) :
+    (negationClosure A).functionsIn = A.functionsIn :=
+  Set.Subset.antisymm (le_ofSymbols_iff.1 (negationClosure_le_ofSymbols A)).1
+    (functionsIn_mono (negationClosure.le_closure A))
+
+/-- Negation closure adds no relation symbols. -/
+@[simp]
+theorem relationsIn_negationClosure (A : Fragment L) :
+    (negationClosure A).relationsIn = A.relationsIn :=
+  Set.Subset.antisymm (le_ofSymbols_iff.1 (negationClosure_le_ofSymbols A)).2
+    (relationsIn_mono (negationClosure.le_closure A))
 
 section LanguageMap
 
@@ -275,15 +216,14 @@ theorem negationClosed_map_iff {g : L →ᴸ L'} (hg : g.Injective) {A : Fragmen
     exact h.comap g, fun h => h.map g⟩
 
 /-- **Mapping commutes with negation closure**, along any language homomorphism. -/
-theorem map_negationClosure (g : L →ᴸ L') (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    (negationClosure S).map g =
-      negationClosure ((fun p : Σ n, L.BoundedFormulaω Empty n =>
-        (⟨p.1, g.onBoundedFormulaInf p.2⟩ : Σ n, L'.BoundedFormulaω Empty n)) '' S) := by
-  refine le_antisymm ?_ ((negationClosure_le_iff ((negationClosed_negationClosure S).map g)).2 ?_)
-  · rw [map_le_iff_le_comap, negationClosure_le_iff ((negationClosed_negationClosure _).comap g)]
-    exact fun p hp => mem_comap.2 (subset_negationClosure _ ⟨p, hp, rfl⟩)
-  · rintro _ ⟨⟨n, φ⟩, hp, rfl⟩
-    exact onBoundedFormulaInf_mem_map g (subset_negationClosure S hp)
+theorem map_negationClosure (g : L →ᴸ L') (A : Fragment L) :
+    (negationClosure A).map g = negationClosure (A.map g) :=
+  le_antisymm
+    (map_le_iff_le_comap.2 (negationClosure.closure_min
+      (map_le_iff_le_comap.1 (negationClosure.le_closure _))
+      (isClosed_negationClosure.2 ((negationClosed_negationClosure _).comap g))))
+    (negationClosure.closure_min (monotone_map g (negationClosure.le_closure A))
+      (isClosed_negationClosure.2 ((negationClosed_negationClosure A).map g)))
 
 end LanguageMap
 

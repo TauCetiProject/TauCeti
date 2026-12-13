@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.KrullDimension.Zero
 public import TauCeti.RingTheory.Depth.Basic
 
@@ -20,6 +21,9 @@ the closed point. The corresponding open inclusion is dominant by
 `AlgebraicGeometry.Opens.isDominant_ι`.
 
 A set generating an ideal with maximal radical vanishes exactly at the closed point.
+
+A local ring of dimension at most one (`Ring.DimensionLEOne`) whose spectrum has a point other
+than the closed point is a domain (`TauCeti.IsLocalRing.isDomain_of_ne_closedPoint`).
 
 ## References
 
@@ -76,5 +80,15 @@ theorem zeroLocus_eq_singleton_closedPoint [CommSemiring R] [IsLocalRing R] {s :
     PrimeSpectrum.zeroLocus s = {closedPoint R} := by
   rw [← PrimeSpectrum.zeroLocus_span, ← PrimeSpectrum.zeroLocus_radical, hs]
   exact PrimeSpectrum.zeroLocus_eq_singleton (maximalIdeal R)
+
+/-- A local ring of Krull dimension at most one whose spectrum has a point other than the closed
+point is a domain: that point is a prime ideal that is not maximal, hence the zero ideal. -/
+theorem isDomain_of_ne_closedPoint [CommRing R] [IsLocalRing R]
+    [Ring.DimensionLEOne R] {p : PrimeSpectrum R} (hp : p ≠ closedPoint R) : IsDomain R := by
+  have hbot : p.asIdeal = ⊥ := by
+    by_contra hne
+    exact hp (PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal (p.isPrime.isMaximal hne)))
+  have : (⊥ : Ideal R).IsPrime := hbot ▸ p.isPrime
+  exact IsDomain.of_bot_isPrime R
 
 end TauCeti.IsLocalRing

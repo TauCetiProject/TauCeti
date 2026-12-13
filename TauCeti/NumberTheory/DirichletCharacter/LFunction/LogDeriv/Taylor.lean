@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.Deriv
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
-import TauCeti.NumberTheory.LSeries.Landau
+import TauCeti.NumberTheory.LSeries.Landau.Basic
 
 /-!
 # Taylor coefficients of Dirichlet logarithmic derivatives

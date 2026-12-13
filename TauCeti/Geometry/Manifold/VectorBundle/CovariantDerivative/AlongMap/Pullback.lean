@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 /-!
 # The pullback of a covariant derivative
 
@@ -24,12 +27,21 @@ with the coordinate reading `sectionCoord` used by `alongMap`
 (`TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback`). Hence the
 additivity and Leibniz laws of `alongMap` give those of the pullback.
 
+The pullback of a smooth connection along a smooth map is smooth
+(`CovariantDerivative.contMDiffCovariantDerivative_pullback`), since covariant differentiation
+along a smooth map of smooth sections along smooth vector fields is smooth
+(`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`).
+
 ## Main declarations
 
 * `CovariantDerivative.pullback`: the pullback of a covariant derivative along a continuous map.
 * `CovariantDerivative.pullback_apply`: it is covariant differentiation along the map.
 * `CovariantDerivative.pullback_apply_comp`: on a pulled-back section it is the ambient covariant
   derivative composed with the differential of the map.
+* `CovariantDerivative.contMDiffCovariantDerivative_pullback`: the pullback of a smooth connection
+  along a smooth map is smooth.
+* `CovariantDerivative.contMDiffCovariantDerivative_pullback_ofClass`: the same, as an instance for
+  the pullback along the continuous map underlying a bundled smooth map.
 
 ## References
 
@@ -82,5 +94,50 @@ theorem pullback_apply_comp {X : ∀ y, B y} {x : N} (hf : MDifferentiableAt J I
     (hX : MDifferentiableAt I (I.prod 𝓘(𝕜, F₀)) (T% X) (f x)) :
     cov.pullback (J := J) f (fun y ↦ X (f y)) x = (cov X (f x)).comp (mfderiv J I f x) :=
   cov.alongMap_pullback f hf hX
+
+end CovariantDerivative
+
+/-! ### Smoothness of the pullback connection -/
+
+namespace CovariantDerivative
+
+open Filter TauCeti.Manifold
+open scoped ContDiff
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀]
+  {B : M → Type*} [TopologicalSpace (TotalSpace F₀ B)]
+  [∀ x, AddCommGroup (B x)] [∀ x, Module ℝ (B x)] [∀ x, TopologicalSpace (B x)]
+  [∀ x, IsTopologicalAddGroup (B x)] [∀ x, ContinuousSMul ℝ (B x)]
+  [FiberBundle F₀ B] [VectorBundle ℝ F₀ B] [ContMDiffVectorBundle ∞ F₀ B I]
+  {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
+  {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
+  (cov : CovariantDerivative I F₀ B) [ContMDiffCovariantDerivative cov ∞]
+
+/-- **The pullback of a smooth connection along a smooth map is smooth.** -/
+theorem contMDiffCovariantDerivative_pullback [FiniteDimensional ℝ F] [T2Space N]
+    {f : C(N, M)} (hf : ContMDiff J I ∞ f) :
+    ContMDiffCovariantDerivative (cov.pullback (J := J) f) ∞ := by
+  have : ContMDiffVectorBundle ∞ F₀ ((f : N → M) *ᵖ B) J :=
+    Bundle.Pullback.contMDiffVectorBundle hf
+  refine ⟨⟨fun {σ} hσ ↦ ?_⟩⟩
+  rw [contMDiffOn_univ] at hσ ⊢
+  -- Test against smooth vector fields `X`, and read sections of `f *ᵖ B` as sections along `f`.
+  refine (contMDiff_hom_iff _).2 fun X hX x ↦ ?_
+  rw [Bundle.Pullback.contMDiffAt_iff f (hf x)]
+  refine ⟨contMDiffAt_id, ?_⟩
+  have : ContMDiffVectorBundle (∞ + 1) F₀ B I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F₀ B I)
+  exact cov.contMDiffAt_alongMap_apply_of_contMDiffAt (n := ∞) ((hf x).of_le (by simp))
+    (((Bundle.Pullback.contMDiffAt_iff f (hf x)).1 (hσ x)).2.of_le (by simp)) (hX x)
+
+/-- **The pullback of a smooth connection along a smooth map is smooth**, as an instance for
+the pullback bundle `f*B` along the continuous map underlying a smooth map `f`. -/
+instance contMDiffCovariantDerivative_pullback_ofClass [FiniteDimensional ℝ F] [T2Space N]
+    (f : C^∞⟮J, N; I, M⟯) :
+    ContMDiffCovariantDerivative (cov.pullback (J := J) (ContinuousMap.ofClass f)) ∞ :=
+  cov.contMDiffCovariantDerivative_pullback (f := ContinuousMap.ofClass f) f.contMDiff
 
 end CovariantDerivative

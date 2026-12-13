@@ -12,8 +12,9 @@ public import Mathlib.Topology.VectorBundle.Constructions
 /-!
 # Dual vector-bundle charts
 
-The induced dual-bundle chart pairs with the original bundle chart by evaluation.
-This follows from Mathlib's hom-bundle chart formula and its inverse law.
+The induced dual-bundle chart reads a functional as its precomposition with the inverse of the
+original bundle chart, and pairs with the original bundle chart by evaluation. This follows from
+Mathlib's hom-bundle chart formula and its inverse law.
 
 Continuous linear functionals separate the points of every fibre of a vector bundle whose model
 fibre has this property (`TauCeti.separatingDual_fiber`), since a trivialization identifies each
@@ -40,6 +41,15 @@ theorem mem_dual_trivializationAt_baseSet (a : M) {x : M} :
     x ∈ (trivializationAt (StrongDual 𝕜 F) (fun y ↦ StrongDual 𝕜 (V y)) a).baseSet ↔
       x ∈ (trivializationAt F V a).baseSet := by
   simp [hom_trivializationAt_baseSet, Trivial.eq_trivialization]
+
+/-- The preferred dual-bundle chart at `a` reads a functional `ψ` on `V x` as `ψ` precomposed with
+the inverse, at `x`, of the preferred chart of `V` at `a`. -/
+@[simp]
+theorem dual_trivializationAt_apply_snd (a : M) {x : M} (ψ : StrongDual 𝕜 (V x)) :
+    (trivializationAt (StrongDual 𝕜 F) (fun y ↦ StrongDual 𝕜 (V y)) a ⟨x, ψ⟩).2 =
+      ψ ∘L (trivializationAt F V a).symmL 𝕜 x := by
+  ext v
+  simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, Trivial.eq_trivialization]
 
 /-- The inverse dual chart preserves evaluation when paired with the inverse original chart. -/
 theorem dual_trivializationAt_symm_apply (a : M) {x : M}

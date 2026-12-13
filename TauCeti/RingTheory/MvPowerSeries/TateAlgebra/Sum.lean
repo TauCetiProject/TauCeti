@@ -205,7 +205,7 @@ coefficients, `restrictedSumEquiv` is an `S`-algebra isomorphism `R{X/c, Y/d} �
 -/
 noncomputable def restrictedSumAlgEquiv {S : Type*} [CommSemiring S] [Algebra S R] :
     Flat ≃ₐ[S] Iter :=
-  AlgEquiv.ofRingEquiv restrictedSumEquiv_algebraMap
+  AlgEquiv.ofCommutes restrictedSumEquiv restrictedSumEquiv_algebraMap
 
 /-- `restrictedSumAlgEquiv` has the same underlying map as `restrictedSumEquiv`. -/
 @[simp]
@@ -455,7 +455,7 @@ noncomputable def restrictedFinAddAlgEquiv {S : Type*} [CommSemiring S] [Algebra
       IsRestricted.subring
         (R := IsRestricted.subring (R := R) (r ∘ Fin.castAdd m))
         (r ∘ Fin.natAdd k) :=
-  AlgEquiv.ofRingEquiv restrictedFinAddEquiv_algebraMap
+  AlgEquiv.ofCommutes restrictedFinAddEquiv restrictedFinAddEquiv_algebraMap
 
 /-- `restrictedFinAddAlgEquiv` has the same underlying map as `restrictedFinAddEquiv`. -/
 @[simp]

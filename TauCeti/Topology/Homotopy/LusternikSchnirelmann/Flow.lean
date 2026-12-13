@@ -60,10 +60,8 @@ theorem lsCategoryCount_univ_le_encard (hX : LocallyContractibleSpace α) (hWc :
   refine index_univ_le_encard hWc hW (fun _ _ ↦ lsCategoryCount_mono) lsCategoryCount_empty
     (fun _ _ ↦ lsCategoryCount_union_le) (fun t _ A ↦ ?_) fun x _ ↦ ?_
   · -- The time-`t` map is homotopic to the identity through the time-`u t` maps, `u ∈ [0, 1]`.
-    refine lsCategoryCount_le_of_homotopic_id ⟨ϕ t, ϕ.continuous_toFun t⟩ ?_ fun x hx ↦ hx
-    exact ϕ.homotopic_of_eq_apply Topology.IsEmbedding.id continuous_id continuous_const
-      continuous_const (τ₀ := fun _ ↦ t) (τ₁ := fun _ ↦ 0) (fun _ ↦ rfl)
-      (fun x ↦ (map_zero_apply ϕ x).symm) fun x u _ ↦ mem_range_self _
+    exact lsCategoryCount_le_of_homotopic_id ⟨ϕ t, ϕ.continuous_toFun t⟩ (ϕ.homotopic_id t)
+      fun x hx ↦ hx
   · obtain ⟨U, hUo, hxU, hU⟩ := exists_isOpen_mem_lsCategoryCount_le_one hX x
     exact ⟨U, hUo.mem_nhds hxU, hU⟩
 

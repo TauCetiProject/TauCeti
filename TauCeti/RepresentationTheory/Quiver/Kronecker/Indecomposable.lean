@@ -85,9 +85,9 @@ used.
 ## References
 
 The path-algebra counterpart of this classification is
-`TauCeti.RepresentationTheory.Quiver.Kronecker.UpperTriangular`. See Assem--Simson--Skowroński,
-*Elements of the Representation Theory of Associative Algebras I*, Ch. II and VII, and Schiffler,
-*Quiver Representations*, Ch. 2.
+`TauCeti.RepresentationTheory.Quiver.Kronecker.UpperTriangular.Basic`. See
+Assem--Simson--Skowroński, *Elements of the Representation Theory of Associative Algebras I*,
+Ch. II and VII, and Schiffler, *Quiver Representations*, Ch. 2.
 -/
 
 public section

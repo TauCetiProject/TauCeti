@@ -61,26 +61,26 @@ theorem antiInvariantPart_def (τ : X → X) (φ : RoughForm I X F k) :
 /-- The invariant part of the zero form is zero. -/
 @[simp]
 theorem invariantPart_zero (τ : X → X) : invariantPart τ (0 : RoughForm I X F k) = 0 := by
-  rw [invariantPart, mpullback_zero, add_zero, smul_zero]
+  rw [invariantPart, map_zero, add_zero, smul_zero]
 
 /-- The anti-invariant part of the zero form is zero. -/
 @[simp]
 theorem antiInvariantPart_zero (τ : X → X) :
     antiInvariantPart τ (0 : RoughForm I X F k) = 0 := by
-  rw [antiInvariantPart, mpullback_zero, sub_zero, smul_zero]
+  rw [antiInvariantPart, map_zero, sub_zero, smul_zero]
 
 /-- The invariant part is additive. -/
 @[simp]
 theorem invariantPart_add (τ : X → X) (φ ψ : RoughForm I X F k) :
     invariantPart τ (φ + ψ) = invariantPart τ φ + invariantPart τ ψ := by
-  rw [invariantPart, invariantPart, invariantPart, mpullback_add]
+  rw [invariantPart, invariantPart, invariantPart, map_add]
   module
 
 /-- The anti-invariant part is additive. -/
 @[simp]
 theorem antiInvariantPart_add (τ : X → X) (φ ψ : RoughForm I X F k) :
     antiInvariantPart τ (φ + ψ) = antiInvariantPart τ φ + antiInvariantPart τ ψ := by
-  rw [antiInvariantPart, antiInvariantPart, antiInvariantPart, mpullback_add]
+  rw [antiInvariantPart, antiInvariantPart, antiInvariantPart, map_add]
   module
 
 /-- The invariant part commutes with real scalar multiplication. -/
@@ -104,7 +104,7 @@ theorem invariantPart_apply (τ : X → X) (φ : RoughForm I X F k) (x : X) :
       (2 : ℝ)⁻¹ • (φ x + (φ (τ x)).compContinuousLinearMap (mfderiv I I τ x)) := by
   ext v
   simp only [invariantPart, Pi.smul_apply, Pi.add_apply, mpullback_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    add_apply, smul_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
   congr 2
 
@@ -115,7 +115,7 @@ theorem antiInvariantPart_apply (τ : X → X) (φ : RoughForm I X F k) (x : X) 
       (2 : ℝ)⁻¹ • (φ x - (φ (τ x)).compContinuousLinearMap (mfderiv I I τ x)) := by
   ext v
   simp only [antiInvariantPart, Pi.smul_apply, Pi.sub_apply, mpullback_apply,
-    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+    sub_apply, smul_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
   congr 2
 
@@ -169,7 +169,6 @@ section Involution
 
 variable {τ : X → X}
 
-omit [IsTopologicalAddGroup F] [ContinuousConstSMul ℝ F] in
 /-- Pulling a form back twice by a differentiable involution fixes it. -/
 @[simp]
 theorem mpullback_mpullback_of_involutive (hτ : Function.Involutive τ)
@@ -184,7 +183,7 @@ theorem mpullback_mpullback_of_involutive (hτ : Function.Involutive τ)
 theorem mpullback_invariantPart (hτ : Function.Involutive τ)
     (hτd : MDifferentiable I I τ) (φ : RoughForm I X F k) :
     mpullback I I τ (invariantPart τ φ) = invariantPart τ φ := by
-  rw [invariantPart, mpullback_smul, mpullback_add,
+  rw [invariantPart, mpullback_smul, map_add,
     mpullback_mpullback_of_involutive hτ hτd]
   module
 
@@ -193,10 +192,7 @@ theorem mpullback_invariantPart (hτ : Function.Involutive τ)
 theorem mpullback_antiInvariantPart (hτ : Function.Involutive τ)
     (hτd : MDifferentiable I I τ) (φ : RoughForm I X F k) :
     mpullback I I τ (antiInvariantPart τ φ) = -antiInvariantPart τ φ := by
-  rw [antiInvariantPart, mpullback_smul]
-  have hneg (ψ : RoughForm I X F k) : mpullback I I τ (-ψ) = -mpullback I I τ ψ := by
-    rw [← neg_one_smul ℝ ψ, mpullback_smul, neg_one_smul]
-  rw [sub_eq_add_neg, mpullback_add, hneg,
+  rw [antiInvariantPart, mpullback_smul, map_sub,
     mpullback_mpullback_of_involutive hτ hτd]
   module
 

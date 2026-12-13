@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Riemannian.HalfSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Completeness
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
@@ -34,11 +35,14 @@ hyperbolic distance, for instance for Dirichlet domains.
 ## Main results
 
 * `TauCeti.UpperHalfSpace.instCompleteSpace`: in finite dimension the distance is complete.
+* `TauCeti.UpperHalfSpace.instProperSpace`: in finite dimension closed balls are compact.
 * `TauCeti.UpperHalfSpace.lipschitzWith_one_of_coe_comp_eq`: a map between upper half-spaces
   that is the restriction of a `C¹`, `1`-Lipschitz map of the ambient Euclidean spaces and does
   not decrease height is `1`-Lipschitz for the hyperbolic distances.
 * `TauCeti.UpperHalfSpace.dist_eq`: `dist p q = 2 arsinh (‖p - q‖ / (2 √(s t)))`.
 * `TauCeti.UpperHalfSpace.cosh_dist`: `cosh (dist p q) = 1 + ‖p - q‖² / (2 s t)`.
+* `TauCeti.UpperHalfSpace.dist_eq_dist_iff_height_mul_dist_sq_eq`: `dist x p = dist x q` holds
+  exactly when `height q * ‖x - p‖² = height p * ‖x - q‖²` in `WithLp 2 (E × ℝ)`.
 * `TauCeti.UpperHalfSpace.dist_of_fst_eq`: on a vertical line, `dist p q = |log t - log s|`.
 
 ## Implementation notes
@@ -79,6 +83,10 @@ instance instMetricSpace : MetricSpace (UpperHalfSpace E) :=
 /-- In finite dimension the hyperbolic distance on the upper half-space model is complete. -/
 instance instCompleteSpace [FiniteDimensional ℝ E] : CompleteSpace (UpperHalfSpace E) :=
   completeSpace_of_riemannianMetric
+
+/-- In finite dimension the closed hyperbolic balls in upper half-space are compact. -/
+instance instProperSpace [FiniteDimensional ℝ E] : ProperSpace (UpperHalfSpace E) :=
+  TauCeti.Manifold.properSpace_of_completeSpace 𝓘(ℝ, WithLp 2 (E × ℝ))
 
 /-- A map between upper half-spaces that is the restriction of a `C¹` map `A` of the ambient
 Euclidean spaces is `1`-Lipschitz for the hyperbolic distances when `A` is `1`-Lipschitz for the
@@ -292,6 +300,21 @@ theorem cosh_dist (p q : UpperHalfSpace E) :
   rw [dist_eq, cosh_two_mul, cosh_sq', sinh_arsinh, div_pow, mul_pow, sq_sqrt (by positivity)]
   field_simp
   ring
+
+/-- A point `x` of the upper half-space is at equal hyperbolic distance from `p` and `q` exactly
+when `height q * ‖x - p‖² = height p * ‖x - q‖²` for the Euclidean distance of `E × ℝ`. -/
+theorem dist_eq_dist_iff_height_mul_dist_sq_eq {p q : UpperHalfSpace E} (x : UpperHalfSpace E) :
+    dist x p = dist x q ↔
+      height q * dist (x : WithLp 2 (E × ℝ)) p ^ 2 =
+        height p * dist (x : WithLp 2 (E × ℝ)) q ^ 2 := by
+  have hx := height_pos x
+  have hp := height_pos p
+  have hq := height_pos q
+  rw [← cosh_injOn.eq_iff (Set.mem_Ici.2 dist_nonneg) (Set.mem_Ici.2 dist_nonneg), cosh_dist,
+    cosh_dist, add_right_inj, div_eq_div_iff (by positivity) (by positivity)]
+  constructor <;> intro h
+  · exact mul_left_cancel₀ (by positivity : 2 * height x ≠ 0) (by linear_combination h)
+  · linear_combination 2 * height x * h
 
 /-- On a vertical line the hyperbolic distance is the distance of the logarithms of the heights:
 `dist (x, s) (x, t) = |log t - log s|`. -/

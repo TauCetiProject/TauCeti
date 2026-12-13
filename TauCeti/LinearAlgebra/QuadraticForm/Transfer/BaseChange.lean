@@ -50,7 +50,7 @@ theorem scharlauTransfer_baseChange_comp_cancelBaseChange_symm
       (Q.scharlauTransfer s).baseChange E := by
   apply baseChange_ext
   intro v
-  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Algebra.IsPushout.cancelBaseChange_symm_tmul, scharlauTransfer_apply,
     QuadraticForm.baseChange_tmul, map_one, mul_one, Algebra.smul_def]
   exact IsBaseChange.toDual_comp_apply _ s (Q v)
@@ -65,7 +65,7 @@ noncomputable def IsometryEquiv.scharlauTransferBaseChange
   refine { toLinearEquiv := Algebra.IsPushout.cancelBaseChange K E L F V, map_app' := ?_ }
   intro x
   simpa only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+    LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
       (DFunLike.congr_fun (Q.scharlauTransfer_baseChange_comp_cancelBaseChange_symm (F := F) s)
         (Algebra.IsPushout.cancelBaseChange K E L F V x)).symm
 

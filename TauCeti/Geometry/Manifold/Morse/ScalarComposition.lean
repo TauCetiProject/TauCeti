@@ -48,6 +48,8 @@ assert properness of the reciprocal function or extension to a compactification.
 * `TauCeti.manifoldMorseIndex_scalar_comp_eq_one_of_iteratedDeriv_two_neg`: there, if
   `φ''(f x) < 0` and `x` is a regular point of `f`, the Morse index of `φ ∘ f` is `1`.
 * `TauCeti.IsMorse.scalar_comp`: a scalar change with nonzero derivative preserves Morse functions.
+* `TauCeti.IsMorseOn.const_smul`, `TauCeti.IsMorse.const_smul` and `TauCeti.isMorse_const_smul_iff`:
+  scaling by a nonzero constant preserves Morse functions.
 
 ## References
 
@@ -243,6 +245,22 @@ theorem IsMorse.scalar_comp (h : IsMorse I f)
     IsMorse I (φ ∘ f) :=
   isMorseOn_univ.mp <|
     (isMorseOn_univ.mpr h).scalar_comp (fun x _ ↦ hφ x) (fun x _ ↦ hφ' x)
+
+/-- Scaling a function by a nonzero constant preserves the property of being Morse on a set. -/
+theorem IsMorseOn.const_smul {s : Set M} (h : IsMorseOn I f s) {c : ℝ} (hc : c ≠ 0) :
+    IsMorseOn I (c • f) s :=
+  h.scalar_comp (φ := fun t ↦ c * t) (fun _ _ ↦ (contDiffAt_const.mul contDiffAt_id))
+    fun _ _ ↦ by simpa using hc
+
+/-- Scaling a Morse function by a nonzero constant gives a Morse function. -/
+theorem IsMorse.const_smul (h : IsMorse I f) {c : ℝ} (hc : c ≠ 0) : IsMorse I (c • f) :=
+  isMorseOn_univ.mp <| (isMorseOn_univ.mpr h).const_smul hc
+
+/-- Being Morse is invariant under scaling the function by a nonzero constant. -/
+@[simp]
+theorem isMorse_const_smul_iff {c : ℝ} (hc : c ≠ 0) : IsMorse I (c • f) ↔ IsMorse I f :=
+  ⟨fun h ↦ by simpa [smul_smul, inv_mul_cancel₀ hc] using h.const_smul (inv_ne_zero hc),
+    fun h ↦ h.const_smul hc⟩
 
 /-- The reciprocal of one plus a Morse function is Morse wherever the denominator is nonzero. -/
 theorem IsMorse.inv_one_add (h : IsMorse I f) (hf : ∀ x, 1 + f x ≠ 0) :

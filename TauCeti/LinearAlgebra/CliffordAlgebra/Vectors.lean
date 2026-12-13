@@ -120,7 +120,7 @@ def ιInv : CliffordAlgebra Q →ₗ[R] M :=
 
 @[simp]
 theorem ιInv_ι (m : M) : ιInv Q (ι Q m) = m := by
-  rw [ιInv, LinearMap.comp_apply, LinearEquiv.coe_coe, equivExterior_ι,
+  rw [ιInv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, equivExterior_ι,
     ExteriorAlgebra.ι_leftInverse m]
 
 theorem ι_leftInverse : Function.LeftInverse (ιInv Q) (ι Q) := ιInv_ι Q
@@ -131,7 +131,7 @@ The exterior-algebra half of the argument is that `ExteriorAlgebra.map 0` fixes 
 kills vector parts (`ExteriorAlgebra.ιInv_comp_map`). -/
 @[simp]
 theorem ιInv_algebraMap (r : R) : ιInv Q (algebraMap R (CliffordAlgebra Q) r) = 0 := by
-  rw [ιInv, LinearMap.comp_apply, LinearEquiv.coe_coe, equivExterior_algebraMap,
+  rw [ιInv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, equivExterior_algebraMap,
     ← (ExteriorAlgebra.map (0 : M →ₗ[R] M)).commutes r, ← AlgHom.toLinearMap_apply,
     ← LinearMap.comp_apply, ExteriorAlgebra.ιInv_comp_map, LinearMap.comp_apply,
     LinearMap.zero_apply]

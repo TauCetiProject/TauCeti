@@ -316,7 +316,7 @@ theorem hallInner_frobeniusCharacteristic (h : n ≤ Fintype.card σ)
     refine LinearMap.BilinForm.ext_basis (spechtCharacterBasis n) fun μ ν => ?_
     have hν := spechtCharacterBasis_repr (spechtCharacterBasis n ν) μ
     rw [← spechtCharacterBasis_apply, Module.Basis.repr_self] at hν
-    rw [← hν, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, frobeniusCharacteristic,
+    rw [← hν, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, frobeniusCharacteristic,
       Module.Basis.equiv_apply, Module.Basis.equiv_apply, hallInner_schurPolyBasis,
       Finsupp.single_apply]
     exact if_congr ((partitionEquivSchurIndex σ n h).injective.eq_iff.trans eq_comm) rfl rfl

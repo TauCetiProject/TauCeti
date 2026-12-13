@@ -41,7 +41,8 @@ lower-order term in the elliptic estimate.
 * *The invertible operator `1 + Δ = 1 - ∂²`.* For `T ≠ 0`, it multiplies the `n`-th coefficient
   by `1 + λₙ ≥ 1`, so it is an isomorphism `H^(s + 2) ≃ H^s` for every `s`, whose inverse has
   symbol `(1 + λₙ)⁻¹` on every mode, including `n = 0`
-  (`CircleSobolev.laplacianAddInclusionEquiv`).
+  (`CircleSobolev.laplacianAddInclusionEquiv`). Its real powers `(1 + λₙ) ^ r` are elliptic
+  symbols of order `2 r` (`CircleSobolev.isTheta_one_add_laplacianSymbol_rpow`).
 * *Fredholm property.* For finite-dimensional `E` and `T ≠ 0`, `Δ : H^(s + 2) → H^s` is a
   Fredholm operator as an elliptic Fourier multiplier (`CircleSobolev.isFredholm_laplacian`). For
   `T ≠ 0`, its kernel (the constants) and cokernel (detected by the mean) are both copies of `E`,
@@ -64,8 +65,9 @@ lower-order term in the elliptic estimate.
 * `TauCeti.CircleSobolev.laplacian T h`: for `h : s + 2 ≤ t`, the Laplacian `-∂²` as a bounded
   operator `H^t → H^s`.
 * `TauCeti.CircleSobolev.greenOperator T`: the Green operator `H^s → H^(s + 2)`.
-* `TauCeti.CircleSobolev.laplacianAddInclusionEquiv T hT`: for `hT : T ≠ 0`, the isomorphism
-  `1 + Δ : H^(s + 2) ≃ H^s`, written `Δ + inclusion` between the two spaces.
+* `TauCeti.CircleSobolev.laplacianAddInclusionEquiv T hT h`: for `hT : T ≠ 0` and
+  `h : s + 2 = t`, the isomorphism `1 + Δ : H^t ≃ H^s`, written `Δ + inclusion` between the two
+  spaces.
 
 ## References
 
@@ -214,6 +216,32 @@ theorem laplacian_eq_fourierMultiplier (hT : T ≠ 0) (h : s + 2 ≤ t) :
   ContinuousLinearMap.ext fun a ↦ CircleSobolev.ext (funext fun n ↦ by
     rw [coeff_laplacian, coeff_fourierMultiplier, laplacianSymbol_def])
 
+/-- The kernel of the Laplacian minus a scalar multiple of the inclusion consists of the
+elements supported on frequencies where the Laplacian symbol equals that scalar. -/
+theorem ker_laplacian_sub_smul_inclusion (T : ℝ) (h : s + 2 ≤ t) (μ : ℂ) :
+    LinearMap.ker ((laplacian T h : CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap -
+      μ • (inclusion (by linarith : s ≤ t)).toLinearMap) =
+      supported t E {n | laplacianSymbol T n = μ} := by
+  have hp : laplacianSymbol T =O[cofinite] weight 2 :=
+    IsBigO.of_bound ((2 * π / T) ^ 2) (Eventually.of_forall fun n ↦ by
+      rw [norm_weight]
+      exact norm_laplacianSymbol_le T n)
+  have hc : (fun _ : ℤ ↦ μ) =O[cofinite] weight 2 :=
+    IsBigO.of_bound ‖μ‖ (Eventually.of_forall fun n ↦ by
+      rw [norm_weight]
+      exact le_mul_of_one_le_right (norm_nonneg _) (one_le_weight (by norm_num) n))
+  have he : (laplacian T h : CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap -
+      μ • (inclusion (by linarith : s ≤ t)).toLinearMap =
+      (fourierMultiplier (fun n ↦ laplacianSymbol T n - μ) (hp.sub hc) h :
+        CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap := by
+    apply LinearMap.ext
+    intro a
+    apply coeff_injective
+    funext n
+    simp [laplacianSymbol_def, sub_smul]
+  rw [he, ker_fourierMultiplier]
+  simp only [sub_eq_zero]
+
 /-- The Laplacian is minus the square of the derivative, through any intermediate order. -/
 theorem laplacian_eq_neg_derivative_comp_derivative (T : ℝ) [Fact (0 < T)] {u : ℝ}
     (h₁ : s + 1 ≤ u) (h₂ : u + 1 ≤ t) :
@@ -241,6 +269,16 @@ theorem laplacian_eq_zero_iff (hT : T ≠ 0) (h : s + 2 ≤ t) (a : CircleSobole
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [hn, hT, Real.pi_ne_zero]
+
+/-- **The Laplacian is symmetric**: for `a, b ∈ H^t` and `s + 2 ≤ t`, `⟪Δ a, ι b⟫ = ⟪ι a, Δ b⟫`
+for the inner product of `H^s`, where `ι : H^t → H^s` is the inclusion. -/
+theorem inner_laplacian_inclusion_comm {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    (T : ℝ) (h : s + 2 ≤ t) (hst : s ≤ t) (a b : CircleSobolev t F) :
+    inner ℂ (laplacian T h a) (inclusion hst b) = inner ℂ (inclusion hst a) (laplacian T h b) := by
+  rw [inner_eq_tsum, inner_eq_tsum]
+  congr 1
+  ext n
+  simp only [coeff_laplacian, coeff_inclusion, inner_smul_left, inner_smul_right, conj_ofReal]
 
 /-! ### The Green operator -/
 
@@ -348,20 +386,18 @@ private theorem one_add_laplacianSymbol (T : ℝ) (n : ℤ) :
     1 + laplacianSymbol T n = ((1 + (2 * π * n / T) ^ 2 : ℝ) : ℂ) := by
   rw [laplacianSymbol_def, ofReal_add, ofReal_one]
 
-/-- For `T ≠ 0`, the symbol `1 + (2πn/T)²` of `1 + Δ` is elliptic of order `2`. -/
+/-- For `T ≠ 0`, the symbol `(1 + (2πn/T)²) ^ r` of `(1 - ∂²) ^ r` is elliptic of order `2 r`. -/
+theorem isTheta_one_add_laplacianSymbol_rpow (hT : T ≠ 0) (r : ℝ) :
+    (fun n : ℤ ↦ (((1 + (2 * π * n / T) ^ 2) ^ r : ℝ) : ℂ)) =Θ[cofinite] weight (2 * r) := by
+  simpa only [mul_div_right_comm] using
+    isTheta_one_add_mul_sq_rpow (div_ne_zero two_pi_pos.ne' hT) r
+
+/-- For `T ≠ 0`, the symbol `1 + (2πn/T)²` of `1 + Δ` is elliptic of order `2`: the case
+`r = 1` of `CircleSobolev.isTheta_one_add_laplacianSymbol_rpow`. -/
 private theorem isTheta_one_add_laplacianSymbol (hT : T ≠ 0) :
     (fun n ↦ 1 + laplacianSymbol T n) =Θ[cofinite] weight 2 := by
-  have h1 : (fun _ : ℤ ↦ (1 : ℂ)) =O[cofinite] weight 2 :=
-    IsBigO.of_bound 1 (Eventually.of_forall fun n ↦ by
-      rw [norm_one, norm_weight, one_mul]
-      exact one_le_weight (by norm_num) n)
-  have hle (n : ℤ) : ‖laplacianSymbol T n‖ ≤ ‖1 + laplacianSymbol T n‖ := by
-    rw [one_add_laplacianSymbol, laplacianSymbol_def, norm_real, norm_real,
-      Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg (by positivity)]
-    linarith
-  exact ⟨h1.add (isTheta_laplacianSymbol hT).1,
-    (isTheta_laplacianSymbol hT).2.trans
-      (IsBigO.of_bound 1 (Eventually.of_forall fun n ↦ by simpa using hle n))⟩
+  simpa only [one_add_laplacianSymbol, Real.rpow_one, mul_one] using
+    isTheta_one_add_laplacianSymbol_rpow hT 1
 
 /-- The symbol `1 + (2πn/T)²` of `1 + Δ` never vanishes. -/
 private theorem one_add_laplacianSymbol_ne_zero (T : ℝ) (n : ℤ) :
@@ -369,26 +405,27 @@ private theorem one_add_laplacianSymbol_ne_zero (T : ℝ) (n : ℤ) :
   rw [one_add_laplacianSymbol]
   exact_mod_cast (by positivity : (0 : ℝ) < 1 + (2 * π * n / T) ^ 2).ne'
 
-/-- **`1 + Δ = 1 - ∂²` is an isomorphism `H^(s + 2) ≃ H^s`** for every real `s` and `T ≠ 0`,
+/-- **`1 + Δ = 1 - ∂²` is an isomorphism `H^t ≃ H^s`** for `s + 2 = t` and `T ≠ 0`,
 written `Δ + inclusion` since its two summands act between different spaces. It multiplies the
 `n`-th Fourier coefficient by `1 + (2πn/T)² ≥ 1`, and its inverse multiplies it by
 `(1 + (2πn/T)²)⁻¹` (`CircleSobolev.coeff_laplacianAddInclusionEquiv_symm`), on every mode
 including the constant one. -/
-def laplacianAddInclusionEquiv (T : ℝ) (hT : T ≠ 0) :
-    CircleSobolev (s + 2) E ≃L[ℂ] CircleSobolev s E :=
+def laplacianAddInclusionEquiv (T : ℝ) (hT : T ≠ 0) (h : s + 2 = t) :
+    CircleSobolev t E ≃L[ℂ] CircleSobolev s E :=
   fourierMultiplierEquiv (isTheta_one_add_laplacianSymbol hT)
-    (one_add_laplacianSymbol_ne_zero T) rfl
+    (one_add_laplacianSymbol_ne_zero T) h
 
 @[simp]
-theorem laplacianAddInclusionEquiv_apply (hT : T ≠ 0) (a : CircleSobolev (s + 2) E) :
-    laplacianAddInclusionEquiv T hT a = laplacian T le_rfl a + inclusion (by linarith) a :=
+theorem laplacianAddInclusionEquiv_apply (hT : T ≠ 0) (h : s + 2 = t) (a : CircleSobolev t E) :
+    laplacianAddInclusionEquiv T hT h a = laplacian T h.le a + inclusion (by linarith) a :=
   CircleSobolev.ext (funext fun n ↦ by
     simp [laplacianAddInclusionEquiv, laplacianSymbol_def, add_smul, add_comm])
 
 /-- The inverse of `1 + Δ` multiplies the `n`-th Fourier coefficient by `(1 + (2πn/T)²)⁻¹`. -/
 @[simp]
-theorem coeff_laplacianAddInclusionEquiv_symm (hT : T ≠ 0) (b : CircleSobolev s E) (n : ℤ) :
-    ((laplacianAddInclusionEquiv T hT).symm b).coeff n =
+theorem coeff_laplacianAddInclusionEquiv_symm (hT : T ≠ 0) (h : s + 2 = t) (b : CircleSobolev s E)
+    (n : ℤ) :
+    ((laplacianAddInclusionEquiv T hT h).symm b).coeff n =
       (((1 + (2 * π * n / T) ^ 2)⁻¹ : ℝ) : ℂ) • b.coeff n := by
   simp [laplacianAddInclusionEquiv, laplacianSymbol_def]
 

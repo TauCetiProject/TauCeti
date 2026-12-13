@@ -57,6 +57,12 @@ components of `M_k(Γ₁(N))`.
   (over any field) or semisimple (over an algebraically closed field), and decompose every
   invariant submodule — with the character-indexed forms (`…_unitHom…`) for group
   representations.
+* `Submodule.mem_of_sum_mem_iInf_eigenspace`: over a field, a submodule invariant under any
+  family of endomorphisms contains the components of each of its elements that is a sum of joint
+  eigenvectors for pairwise distinct eigenvalue functions.
+* `Submodule.inf_iSup_iInf_eigenspace`: consequently such a submodule meets a sum of joint
+  eigenspaces in the sum of its intersections with them; here no commutation, finiteness or
+  distinctness of the eigenvalue functions is assumed.
 * `iInf_eigenspace_eq_of_iSup_eq_top`, `iInf_eigenspace_eq_bot_of_iSup_eq_top`: if spanning
   summands carry pairwise distinct joint scalars of any family of endomorphisms, every summand is
   a joint eigenspace, and every other joint eigenspace is zero.
@@ -298,6 +304,76 @@ theorem _root_.MonoidHom.natCard_nonzeroJointWeights_le_finrank [Module.Finite K
   exact iSupIndep_iInf_eigenspace_unitHom.subtype_ne_bot_le_finrank
 
 end DomainScalars
+
+/-! ### Invariant submodules of sums of joint eigenspaces
+
+Over a field, a submodule mapped into itself by every member of a family of endomorphisms is
+compatible with any sum of joint eigenspaces of the family: it contains every component of each of
+its elements. No commutation, finiteness or semisimplicity is assumed.
+-/
+
+section InvariantSubmodule
+
+variable [Field K] [Module K V]
+
+/-- **An invariant submodule contains the components of its sums of joint eigenvectors.** Let `p`
+be mapped into itself by every member of a family `f` of endomorphisms. If a finite sum
+`∑ j ∈ s, v j` of joint eigenvectors `v j` of `f`, with pairwise distinct eigenvalue functions
+`g j`, lies in `p`, then so does every `v j`. -/
+theorem _root_.Submodule.mem_of_sum_mem_iInf_eigenspace {ι κ : Type*}
+    {f : ι → Module.End K V} (p : Submodule K V) (hp : ∀ i, Set.MapsTo (f i) p p)
+    {g : κ → ι → K} {s : Finset κ} (hg : Set.InjOn g s) {v : κ → V}
+    (hv : ∀ j ∈ s, v j ∈ ⨅ i, (f i).eigenspace (g j i)) (hs : ∑ j ∈ s, v j ∈ p) {k : κ}
+    (hk : k ∈ s) : v k ∈ p := by
+  classical
+  induction s using Finset.induction_on generalizing v k with
+  | empty => simp at hk
+  | insert a s ha ih =>
+    have hvi (j : κ) (hj : j ∈ insert a s) (i : ι) : f i (v j) = g j i • v j :=
+      Module.End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp (hv j hj) i)
+    rw [Finset.sum_insert ha] at hs
+    have hrest : ∀ j ∈ s, v j ∈ p := by
+      intro j hj
+      obtain ⟨i, hi⟩ : ∃ i, g j i ≠ g a i := by
+        by_contra! h
+        exact ha (hg (Finset.mem_insert_of_mem hj) (Finset.mem_insert_self a s) (funext h) ▸ hj)
+      -- `f i - g a i` kills the `a`-component and scales the `j'`-component by `g j' i - g a i`.
+      have hsum : ∑ j' ∈ s, (g j' i - g a i) • v j' =
+          f i (v a + ∑ j' ∈ s, v j') - g a i • (v a + ∑ j' ∈ s, v j') := by
+        rw [map_add, map_sum, hvi a (Finset.mem_insert_self a s),
+          Finset.sum_congr rfl fun j' hj' => hvi j' (Finset.mem_insert_of_mem hj') i, smul_add,
+          Finset.smul_sum]
+        simp only [sub_smul, Finset.sum_sub_distrib]
+        abel
+      have hmem := ih (v := fun j' => (g j' i - g a i) • v j')
+        (hg.mono (Finset.coe_subset.mpr (Finset.subset_insert a s)))
+        (fun j' hj' => Submodule.smul_mem _ _ (hv j' (Finset.mem_insert_of_mem hj')))
+        (hsum ▸ p.sub_mem (hp i hs) (p.smul_mem _ hs)) hj
+      exact (p.smul_mem_iff (sub_ne_zero.mpr hi)).mp hmem
+    rcases Finset.mem_insert.mp hk with rfl | hk
+    · simpa using p.sub_mem hs (p.sum_mem hrest)
+    · exact hrest k hk
+
+/-- **Invariant submodules are graded by joint eigenspaces.** If `p` is mapped into itself by
+every member of a family `f` of endomorphisms, then the part of `p` lying in a sum of joint
+eigenspaces of `f`, with eigenvalue functions `g j`, is the sum of the parts of `p` lying in each of
+them. The functions `g j` need not be distinct. -/
+theorem _root_.Submodule.inf_iSup_iInf_eigenspace {ι κ : Type*} {f : ι → Module.End K V}
+    (p : Submodule K V) (hp : ∀ i, Set.MapsTo (f i) p p) (g : κ → ι → K) :
+    p ⊓ ⨆ j, ⨅ i, (f i).eigenspace (g j i) = ⨆ j, p ⊓ ⨅ i, (f i).eigenspace (g j i) := by
+  -- Repeated eigenvalue functions change neither supremum: reindex both by the range of `g`.
+  rw [← iSup_range' (fun c : ι → K => ⨅ i, (f i).eigenspace (c i)) g,
+    ← iSup_range' (fun c : ι → K => p ⊓ ⨅ i, (f i).eigenspace (c i)) g]
+  refine le_antisymm (fun m hm => ?_) (iSup_le fun c => inf_le_inf_left p
+    (le_iSup (fun c : Set.range g => ⨅ i, (f i).eigenspace ((c : ι → K) i)) c))
+  obtain ⟨hmp, hm⟩ := Submodule.mem_inf.mp hm
+  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp hm
+  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hs
+  exact sum_mem fun c hc => Submodule.mem_iSup_of_mem c (Submodule.mem_inf.mpr
+    ⟨p.mem_of_sum_mem_iInf_eigenspace hp Subtype.val_injective.injOn
+      (fun c' _ => (μ c').property) hmp hc, (μ c).property⟩)
+
+end InvariantSubmodule
 
 /-! ### Simultaneous diagonalization
 

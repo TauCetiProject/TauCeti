@@ -43,6 +43,13 @@ pullback `i_Q^* η₀` of the Viterbo twist along the constant loops with `o_Q`.
 around itself sweeps out a torus that factors through the circle, so the torus sign is also trivial
 along the rotation of every loop (`TauCeti.RankOneLocalSystem.torusSign_ρ_rotationLoop`).
 
+The torus sign is natural under the free loop map `𝓛f : 𝓛P → 𝓛Q` of a map `f : P → Q`
+(`TauCeti.MooreFreeLoopSpace.map`): its pullback along `𝓛f` is the torus sign of `c ∘ f_*`, with
+`f_*` the push-forward on `H₂(-; ℤ)` (`TauCeti.RankOneLocalSystem.pullback_map_torusSign`), since
+the torus classes correspond under `f_*` (`TauCeti.MooreFreeLoopSpace.torusClassHom_map`). For the
+bundle projection `π : T^*Q → Q` this computes the sign factor of the pullback of `η₀` along
+`𝓛π : 𝓛T^*Q → 𝓛Q`, the transfer of local systems in the Viterbo isomorphism.
+
 The torus class, and so the torus sign, is defined for spaces `Q` in the lowest universe, as the
 singular torus class `TauCeti.freeLoopTorusClassHom` is.
 
@@ -66,6 +73,8 @@ singular torus class `TauCeti.freeLoopTorusClassHom` is.
   loops.
 * `TauCeti.RankOneLocalSystem.torusSign_ρ_rotationLoop`: it is trivial along the rotation of every
   loop.
+* `TauCeti.MooreFreeLoopSpace.torusSignCharacter_comp_mapOfEq`,
+  `TauCeti.RankOneLocalSystem.pullback_map_torusSign`: it is natural under free loop maps.
 
 ## References
 
@@ -95,14 +104,14 @@ the character of `π₁(𝓛Q, γ)` sending a loop of free loops to `(-1) ^ c(a)
 of the torus it sweeps out. -/
 def torusSignCharacter (γ : MooreFreeLoopSpace Q) :
     FundamentalGroup (MooreFreeLoopSpace Q) γ →* ℤˣ where
-  toFun g := hilbertSign (c (γ.torusClassHom (Additive.ofMul g)))
-  map_one' := by rw [ofMul_one, map_zero, map_zero, hilbertSign_zero]
-  map_mul' g h := by rw [ofMul_mul, map_add, map_add, hilbertSign_add]
+  toFun g := (-1 : ℤˣ) ^ c (γ.torusClassHom (Additive.ofMul g))
+  map_one' := by rw [ofMul_one, map_zero, map_zero, uzpow_zero]
+  map_mul' g h := by rw [ofMul_mul, map_add, map_add, uzpow_add]
 
 @[simp]
 theorem torusSignCharacter_apply (γ : MooreFreeLoopSpace Q)
     (g : FundamentalGroup (MooreFreeLoopSpace Q) γ) :
-    torusSignCharacter c γ g = hilbertSign (c (γ.torusClassHom (Additive.ofMul g))) :=
+    torusSignCharacter c γ g = (-1 : ℤˣ) ^ c (γ.torusClassHom (Additive.ofMul g)) :=
   (rfl)
 
 /-- The torus sign character is trivial exactly when `c` vanishes on the torus classes of all
@@ -110,7 +119,17 @@ loops of free loops at `γ`. -/
 theorem torusSignCharacter_eq_one_iff (γ : MooreFreeLoopSpace Q) :
     torusSignCharacter c γ = 1 ↔ ∀ g, c (γ.torusClassHom (Additive.ofMul g)) = 0 := by
   simp only [MonoidHom.ext_iff, torusSignCharacter_apply, MonoidHom.one_apply,
-    hilbertSign_eq_one_iff]
+    neg_one_uzpow_eq_one_iff]
+
+/-- **The torus sign character is natural under free loop maps**: precomposed with the map that
+the free loop map of `f : P → Q` induces on fundamental groups, the torus sign character of `c` is
+the torus sign character of `c ∘ f_*`, where `f_*` is the push-forward along `f` on `H₂(-; ℤ)`. -/
+theorem torusSignCharacter_comp_mapOfEq {P : Type} [TopologicalSpace P] (f : C(P, Q))
+    {γ : MooreFreeLoopSpace P} {δ : MooreFreeLoopSpace Q} (hf : map f γ = δ) :
+    (torusSignCharacter c δ).comp (FundamentalGroup.mapOfEq (map f) hf) =
+      torusSignCharacter (c.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
+        (ModuleCat.of ℤ ℤ)).map (TopCat.ofHom f)).hom.toAddMonoidHom) γ :=
+  MonoidHom.ext fun g ↦ by simp [torusClassHom_map f hf]
 
 end MooreFreeLoopSpace
 
@@ -136,8 +155,8 @@ theorem torusSign_def (γ : MooreFreeLoopSpace Q) :
 theorem torusSign_ρ_apply (γ : MooreFreeLoopSpace Q)
     (Λ : MooreLoopSpace (MooreFreeLoopSpace Q) γ) :
     (torusSign R c γ).ρ Λ = Units.map (Int.castRingHom R).toMonoidHom
-      (hilbertSign (c (γ.torusClassHom
-        (Additive.ofMul (MooreLoopSpace.fundamentalGroupHom γ Λ))))) := by
+      ((-1 : ℤˣ) ^ c (γ.torusClassHom
+        (Additive.ofMul (MooreLoopSpace.fundamentalGroupHom γ Λ)))) := by
   rw [torusSign_def, ofMonodromy_unitsMap_comp_ρ_apply, torusSignCharacter_apply]
 
 /-- The monodromy of the torus sign is the torus sign character, read in `Rˣ`. -/
@@ -158,7 +177,7 @@ theorem torusSign_add
       (TopCat.of Q) →+ ZMod 2) (γ : MooreFreeLoopSpace Q) :
     torusSign R (c + c') γ = torusSign R c γ * torusSign R c' γ :=
   RankOneLocalSystem.ext <| MonoidHom.ext fun Λ ↦ by
-    simp [torusSign_ρ_apply, hilbertSign_add]
+    simp [torusSign_ρ_apply, uzpow_add]
 
 /-- **The torus sign is its own inverse.** -/
 @[simp]
@@ -205,8 +224,20 @@ around itself sweeps out a torus that factors through the circle, so its class v
 @[simp]
 theorem torusSign_ρ_rotationLoop (γ : MooreFreeLoopSpace Q) :
     (torusSign R c γ).ρ γ.rotationLoop = 1 := by
-  rw [torusSign_ρ_apply, torusClassHom_fundamentalGroupHom_rotationLoop, map_zero, hilbertSign_zero,
+  rw [torusSign_ρ_apply, torusClassHom_fundamentalGroupHom_rotationLoop, map_zero, uzpow_zero,
     map_one]
+
+/-- **The torus sign is natural under free loop maps**: the pullback of the torus sign of `c` along
+the free loop map of `f : P → Q` (`TauCeti.MooreFreeLoopSpace.map`) is the torus sign of `c ∘ f_*`,
+where `f_*` is the push-forward along `f` on `H₂(-; ℤ)`. A loop of free loops of `P` and its image
+sweep out tori whose classes correspond under `f_*`. -/
+theorem pullback_map_torusSign {P : Type} [TopologicalSpace P] (f : C(P, Q))
+    {γ : MooreFreeLoopSpace P} {δ : MooreFreeLoopSpace Q} (hf : map f γ = δ) :
+    pullback (map f) hf (torusSign R c δ) =
+      torusSign R (c.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
+        (ModuleCat.of ℤ ℤ)).map (TopCat.ofHom f)).hom.toAddMonoidHom) γ :=
+  RankOneLocalSystem.ext <| MonoidHom.ext fun Λ ↦ by
+    simp [torusSign_ρ_apply, torusClassHom_map f hf]
 
 /-- **The torus sign is defined over `ℤ`**: extending its coefficients along a ring homomorphism
 `φ : R →+* R'` gives the torus sign with coefficients in `R'`. -/

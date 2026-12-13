@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Attachment
+public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Reattachment.Basic
 import TauCeti.Topology.Homotopy.Trans
 
 /-!

@@ -139,6 +139,7 @@ theorem isCohenMacaulay_iff_isCohenMacaulay_of_surjective {M : Type w} [AddCommG
     [Module R M] [Module T M] [IsScalarTower R T M] [Module.Finite T M] [Small.{w} R]
     [Small.{w} T] (hsurj : Function.Surjective (algebraMap R T)) :
     IsCohenMacaulay R M ↔ IsCohenMacaulay T M := by
+  have : IsNoetherianRing T := isNoetherianRing_of_surjective R T (algebraMap R T) hsurj
   rw [isCohenMacaulay_iff, isCohenMacaulay_iff, depth_eq_depth_of_surjective hsurj,
     supportDim_eq_of_surjective hsurj]
 
@@ -199,7 +200,8 @@ theorem isCohenMacaulay_of_krullDimLE_zero [Ring.KrullDimLE 0 R] : IsCohenMacaul
     have := hp.isPrime
     rwa [← IsLocalRing.eq_maximalIdeal (Ideal.isMaximal_of_isPrime p)]
   have hdepth : depth (ModuleCat.of R M) = 0 :=
-    depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.2 hmem
+    (Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes
+      (IsNoetherian.noetherian _)).2 hmem
   rw [isCohenMacaulay_iff_depth_eq, hdepth]
   refine le_antisymm ?_ ?_
   · obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.1 (supportDim_ne_bot_of_nontrivial R M)

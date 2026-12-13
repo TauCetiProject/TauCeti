@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.RemainderMellin
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Analysis.Contour.Residue.Germ
+import TauCeti.Analysis.Meromorphic.Basic
 import TauCeti.Analysis.Meromorphic.Order
 
 /-!
@@ -67,7 +68,7 @@ theorem residue_sum_rieszRemainderMellin (c : ι → ℂ)
     Contour.residue (∑ i ∈ t, c i • rieszRemainderMellin (L i)) z =
       (∑ i ∈ t, c i * ((meromorphicOrderAt (L i) z).untop₀ : ℂ)) / (z * (1 - z)) := by
   rw [Finset.sum_div, Contour.residue_sum t (fun i _ ↦
-    (meromorphicAt_rieszRemainderMellin (L i) z).const_smul (c i))]
+    ((meromorphicAt_rieszRemainderMellin (L i) z).const_smul (c i)).eventually_differentiableAt)]
   exact sum_congr rfl fun i hi ↦ by
     rw [Contour.residue_const_smul, (hL i hi).residue_rieszRemainderMellin hz,
       smul_eq_mul, mul_div_assoc]

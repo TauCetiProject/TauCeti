@@ -32,8 +32,11 @@ mass all their measurable cells and preimages have real mass zero
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
-(`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq_of_identDistrib`). Preimages of measurable
-sets under the coordinates of an independent family are independent events, whether or not the
+(`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq_of_identDistrib`). Without identical
+distribution, an independent family whose coordinates indexed by a set `s` are almost everywhere
+measurable agrees almost everywhere on `s` with a measurable independent family that is constant
+off `s` (`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq`). Preimages of measurable sets
+under the coordinates of an independent family are independent events, whether or not the
 coordinates are measurable (`ProbabilityTheory.iIndepFun.iIndepSet_preimage`).
 
 Under a finite measure, two measurable random variables with countably many values are independent
@@ -62,6 +65,29 @@ variable {Ω ι : Type*} {β : ι → Type*} [MeasurableSpace Ω]
   [∀ i, MeasurableSpace (β i)] {μ : Measure Ω}
 
 open scoped Classical in
+/-- If the intersection of `A` with any `q` distinct events in a row has mass at most `c`,
+the mass of `A` occurring together with at least `q` successes in some row is at most `c`
+times the total number of `q`-subsets of the rows. -/
+theorem measure_inter_exists_le_card_filter_mem_le {κ : ι → Type*} [Fintype ι]
+    [∀ i, Fintype (κ i)] (A : Set Ω) (E : (i : ι) → κ i → Set Ω) (q : ℕ) {c : ℝ≥0∞}
+    (hc : ∀ i (S : Finset (κ i)), S.card = q → μ (A ∩ ⋂ j ∈ S, E i j) ≤ c) :
+    μ (A ∩ {ω | ∃ i, q ≤ (Finset.univ.filter fun j ↦ ω ∈ E i j).card}) ≤
+      ∑ i, ((Fintype.card (κ i)).choose q : ℝ≥0∞) * c := by
+  let U (i : ι) := ⋃ S ∈ (Finset.univ : Finset (κ i)).powersetCard q, A ∩ ⋂ j ∈ S, E i j
+  have hcover : A ∩ {ω | ∃ i, q ≤ (Finset.univ.filter fun j ↦ ω ∈ E i j).card} ⊆ ⋃ i, U i := by
+    rintro ω ⟨hA, i, hi⟩
+    obtain ⟨S, hsub, hcard⟩ := Finset.exists_subset_card_eq hi
+    refine mem_iUnion.2 ⟨i, mem_iUnion₂.2 ⟨S, Finset.mem_powersetCard.2 ⟨
+      Finset.subset_univ _, hcard⟩, hA, ?_⟩⟩
+    exact mem_iInter₂.2 fun j hj ↦ (Finset.mem_filter.1 (hsub hj)).2
+  refine ((measure_mono hcover).trans (measure_iUnion_fintype_le μ U)).trans ?_
+  refine Finset.sum_le_sum fun i _ ↦ (measure_biUnion_finset_le _ _).trans ?_
+  calc
+    _ ≤ ∑ _S ∈ (Finset.univ : Finset (κ i)).powersetCard q, c :=
+      Finset.sum_le_sum fun S hS ↦ hc i S (Finset.mem_powersetCard.1 hS).2
+    _ = _ := by simp [Finset.card_powersetCard, nsmul_eq_mul]
+
+open scoped Classical in
 /-- For a finite array of events, each row consisting of independent events with measures at
 most `p`, the measure that some row contains at least `q` occurring events is bounded by
 `p ^ q` times the sum, over rows, of the number of `q`-element subsets of entry indices
@@ -71,21 +97,10 @@ theorem measure_exists_le_card_filter_mem_le {κ : ι → Type*} [Fintype ι]
     {p : ℝ≥0∞} (hp : ∀ i j, μ (E i j) ≤ p) (q : ℕ) :
     μ {ω | ∃ i, q ≤ (Finset.univ.filter fun j ↦ ω ∈ E i j).card} ≤
       ∑ i, ((Fintype.card (κ i)).choose q : ℝ≥0∞) * p ^ q := by
-  let U (i : ι) := ⋃ S ∈ (Finset.univ : Finset (κ i)).powersetCard q, ⋂ j ∈ S, E i j
-  have hcover : {ω | ∃ i, q ≤ (Finset.univ.filter fun j ↦ ω ∈ E i j).card} ⊆ ⋃ i, U i := by
-    rintro ω ⟨i, hi⟩
-    obtain ⟨S, hsub, hcard⟩ := Finset.exists_subset_card_eq hi
-    refine mem_iUnion.2 ⟨i, mem_iUnion₂.2 ⟨S, Finset.mem_powersetCard.2 ⟨
-      Finset.subset_univ _, hcard⟩, ?_⟩⟩
-    exact mem_iInter₂.2 fun j hj ↦ (Finset.mem_filter.1 (hsub hj)).2
-  refine ((measure_mono hcover).trans (measure_iUnion_fintype_le μ U)).trans ?_
-  refine Finset.sum_le_sum fun i _ ↦ (measure_biUnion_finset_le _ _).trans ?_
-  calc
-    _ ≤ ∑ _S ∈ (Finset.univ : Finset (κ i)).powersetCard q, p ^ q := by
-      refine Finset.sum_le_sum fun S hS ↦ ?_
-      rw [(hE i).meas_biInter, ← (Finset.mem_powersetCard.1 hS).2, ← Finset.prod_const]
-      exact Finset.prod_le_prod fun j _ ↦ hp i j
-    _ = _ := by simp [Finset.card_powersetCard, nsmul_eq_mul]
+  simpa only [univ_inter] using
+    (measure_inter_exists_le_card_filter_mem_le univ E q fun i S hS ↦ by
+      rw [univ_inter, (hE i).meas_biInter, ← hS, ← Finset.prod_const]
+      exact Finset.prod_le_prod fun j _ ↦ hp i j)
 
 variable [IsProbabilityMeasure μ]
 
@@ -206,6 +221,30 @@ theorem iIndepFun.exists_measurable_ae_eq_of_identDistrib {Ω ι α : Type*}
     fun i ↦ ((hid i).aemeasurable_fst.identDistrib_mk.symm.trans (hid i)).trans
       (hid i₀).aemeasurable_fst.identDistrib_mk,
     fun i ↦ (hid i).aemeasurable_fst.identDistrib_mk.symm⟩
+
+/-- An independent family whose coordinates with index in `s` are almost everywhere measurable
+admits a measurable independent family agreeing with it almost everywhere at each index of `s`
+and equal to the constant `c` at every index outside `s`. No measurability is assumed outside
+`s`. -/
+theorem iIndepFun.exists_measurable_ae_eq {Ω ι α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} {X : ι → Ω → α} (hindep : iIndepFun X P) {s : Set ι}
+    (hX : ∀ i ∈ s, AEMeasurable (X i) P) (c : α) :
+    ∃ X' : ι → Ω → α, (∀ i, Measurable (X' i)) ∧ (∀ i ∈ s, X i =ᵐ[P] X' i) ∧
+      (∀ i ∉ s, X' i = fun _ ↦ c) ∧ iIndepFun X' P := by
+  classical
+  let X' : ι → Ω → α := fun i ↦ if hi : i ∈ s then (hX i hi).mk (X i) else fun _ ↦ c
+  have hX' (i : ι) (hi : i ∈ s) : X i =ᵐ[P] X' i := by
+    simpa [X', hi] using (hX i hi).ae_eq_mk
+  have hX'c (i : ι) (hi : i ∉ s) : X' i = fun _ ↦ c := by simp [X', hi]
+  refine ⟨X', fun i ↦ ?_, hX', hX'c, (hindep.comp (fun i (x : α) ↦ if i ∈ s then x else c)
+    fun i ↦ ?_).congr fun i ↦ ?_⟩
+  · by_cases hi : i ∈ s
+    · simpa [X', hi] using (hX i hi).measurable_mk
+    · simp [hX'c i hi]
+  · by_cases hi : i ∈ s <;> simp only [hi, ↓reduceIte] <;> fun_prop
+  · by_cases hi : i ∈ s
+    · simpa [hi, Function.comp_def] using hX' i hi
+    · simp [hi, hX'c i hi, Function.comp_def]
 
 /-- Preimages of measurable sets under the coordinates of an independent family are independent
 events. The coordinates need not be measurable, so these events need not be measurable in the

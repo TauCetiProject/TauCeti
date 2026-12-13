@@ -150,7 +150,7 @@ private noncomputable def rightAdjointIsoElements {R : Module S ⥤ ModuleCat.{u
       ext x
       -- Both sides are the adjoint of the map `V → R N'`, `1 ↦ R f x`.
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe, rightAdjointElementsEquiv_apply,
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, rightAdjointElementsEquiv_apply,
         elements_map_hom_apply]
       have h : ModuleCat.ofHom (LinearMap.toSpanSingleton V _ x) ≫ R.map f =
           ModuleCat.ofHom (LinearMap.toSpanSingleton V _ ((R.map f).hom x)) := by

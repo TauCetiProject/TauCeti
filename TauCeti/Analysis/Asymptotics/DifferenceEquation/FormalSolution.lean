@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Binomial
+public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -59,6 +60,14 @@ term is the residual estimated here (Wong and Li); for the root of smaller modul
   `N` terms differ by `O(|ρ|ⁿ n^{Re α - N})`.
 * `TauCeti.isEquivalent_formalDifferenceSolution`: for `M ≥ 1` and `a₀ = 1`, the truncation
   after `M` terms is asymptotic to `ρⁿ n^α`.
+* `TauCeti.isEquivalent_of_isBigO_sub_formalDifferenceSolution_one`: for `a₀ = 1`, a sequence
+  within `O(|ρ|ⁿ n^{Re α - 1})` of the leading term is asymptotic to `ρⁿ n^α`.
+* `TauCeti.hasAsymptoticExpansion_of_isBigO_sub_formalDifferenceSolution`: a sequence within
+  `O(|ρ|ⁿ n^{Re α - N})` of the truncation after `N` terms, for every `N`, has the asymptotic
+  expansion `ρⁿ n^α ∑ aₛ n⁻ˢ`.
+* `TauCeti.exists_hasAsymptoticExpansion_of_forall_isBigO_sub`: sequences close to the truncations
+  to each finite order, any two of which agree to all orders, give a sequence with the asymptotic
+  expansion `ρⁿ n^α ∑ aₛ n⁻ˢ`.
 * `TauCeti.isBigO_formalDifferenceSolution_residual_sub`: for arbitrary coefficients `a`, the
   residual of the truncation after `N + 1` terms is
   `ρⁿ n^α ∑_{t ≤ N} (differenceResidualCoeff fs gs ρ α a t) n⁻ᵗ + O(|ρ|ⁿ n^{Re α - N - 1})`.
@@ -303,17 +312,64 @@ theorem isBigO_formalDifferenceSolution_sub (a : ℕ → ℂ) (ρ α : ℂ) {N M
   have : (N : ℝ) ≤ s := by exact_mod_cast this
   linarith
 
+/-- For `a₀ = 1`, a sequence that differs from the truncation after one term, `ρⁿ n^α`, by
+`O(|ρ|ⁿ n^{Re α - 1})` is asymptotic to `ρⁿ n^α`. -/
+theorem isEquivalent_of_isBigO_sub_formalDifferenceSolution_one {a v : ℕ → ℂ} (ha : a 0 = 1)
+    {ρ α : ℂ} (hv : (fun n ↦ v n - formalDifferenceSolution a ρ α 1 n) =O[atTop]
+      fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - 1)) :
+    v ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α := by
+  refine IsLittleO.isEquivalent ((hv.trans_isLittleO
+    (isLittleO_norm_pow_mul_rpow_pow_mul_cpow ρ (sub_one_lt α.re))).congr_left fun n ↦ ?_)
+  simp [formalDifferenceSolution_def, ha]
+
 /-- For `M ≥ 1` and `a₀ = 1`, the truncation `ρⁿ n^α ∑_{s < M} aₛ n⁻ˢ` is asymptotic to its
 leading term `ρⁿ n^α`. -/
 theorem isEquivalent_formalDifferenceSolution {a : ℕ → ℂ} (ha : a 0 = 1) (ρ α : ℂ) {M : ℕ}
     (hM : 1 ≤ M) :
-    formalDifferenceSolution a ρ α M ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α := by
-  have hu₁ : formalDifferenceSolution a ρ α 1 = fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α := by
-    ext n
-    simp [formalDifferenceSolution_def, ha]
-  have h := isBigO_formalDifferenceSolution_sub a ρ α hM
-  rw [hu₁, Nat.cast_one] at h
-  exact h.trans_isLittleO (isLittleO_norm_pow_mul_rpow_pow_mul_cpow ρ (sub_one_lt α.re))
+    formalDifferenceSolution a ρ α M ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α :=
+  isEquivalent_of_isBigO_sub_formalDifferenceSolution_one ha
+    (by simpa only [Nat.cast_one] using isBigO_formalDifferenceSolution_sub a ρ α hM)
+
+/-- If, for every `N`, `w` differs from the truncation `ρⁿ n^α ∑_{s < N} aₛ n⁻ˢ` by
+`O(|ρ|ⁿ n^{Re α - N})`, then `w` has the asymptotic expansion `ρⁿ n^α ∑ aₛ n⁻ˢ`. -/
+theorem hasAsymptoticExpansion_of_isBigO_sub_formalDifferenceSolution {a w : ℕ → ℂ} {ρ α : ℂ}
+    (h : ∀ N, (fun n ↦ w n - formalDifferenceSolution a ρ α N n) =O[atTop]
+      fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - N)) :
+    HasAsymptoticExpansion atTop (fun s (n : ℕ) ↦ ρ ^ n * (n : ℂ) ^ α * (n : ℂ)⁻¹ ^ s) a w := by
+  refine .of_isBigO fun N ↦ ((h N).trans (IsBigO.of_bound 1 ?_)).congr_left fun n ↦ ?_
+  · filter_upwards [eventually_ge_atTop 1] with n hn
+    rw [one_mul, norm_pow_mul_cpow_mul_inv_pow ρ α N (by omega),
+      Real.norm_of_nonneg (by positivity)]
+  · simp only [formalDifferenceSolution_def, mul_sum, smul_eq_mul]
+    exact congrArg _ (sum_congr rfl fun s _ ↦ by ring)
+
+/-- **Assembling an expansion from solutions to each order.** Let `P` be a property of sequences
+(such as solving a difference equation for large `n`), and let `a₀ = 1`. Suppose that for every
+`N` some `w` with `P w` differs from each truncation `ρⁿ n^α ∑_{s < N'} aₛ n⁻ˢ` with `N' ≤ N` by
+`O(|ρ|ⁿ n^{Re α - N'})`, and that any two `w, w'` with `P` that are asymptotic to `ρⁿ n^α` differ
+by `O(|ρ|ⁿ n^{Re α - N})` for every `N`. Then some `w` with `P w` has the asymptotic expansion
+`ρⁿ n^α ∑ aₛ n⁻ˢ`. -/
+theorem exists_hasAsymptoticExpansion_of_forall_isBigO_sub {a : ℕ → ℂ} (ha : a 0 = 1) {ρ α : ℂ}
+    {P : (ℕ → ℂ) → Prop}
+    (hex : ∀ N, ∃ w, P w ∧ ∀ N' ≤ N, (fun n ↦ w n - formalDifferenceSolution a ρ α N' n)
+      =O[atTop] fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - N'))
+    (hsub : ∀ w w', P w → P w' → (w ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) →
+      (w' ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) → ∀ N : ℕ,
+      (fun n ↦ w' n - w n) =O[atTop] fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - N)) :
+    ∃ w, P w ∧
+      HasAsymptoticExpansion atTop (fun s (n : ℕ) ↦ ρ ^ n * (n : ℂ) ^ α * (n : ℂ)⁻¹ ^ s) a w := by
+  -- a solution to order `1` or more is asymptotic to the leading term
+  have hlead {v : ℕ → ℂ} (hv : (fun n ↦ v n - formalDifferenceSolution a ρ α 1 n) =O[atTop]
+      fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - (1 : ℕ))) :
+      v ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α :=
+    isEquivalent_of_isBigO_sub_formalDifferenceSolution_one ha
+      (by simpa only [Nat.cast_one] using hv)
+  obtain ⟨w, hw, hwO⟩ := hex 1
+  refine ⟨w, hw, hasAsymptoticExpansion_of_isBigO_sub_formalDifferenceSolution fun N ↦ ?_⟩
+  -- the solution `w'` built to order `N + 1` differs from `w` by `O(|ρ|ⁿ n^{Re α - N})`
+  obtain ⟨w', hw', hw'O⟩ := hex (N + 1)
+  have hsub' := hsub w w' hw hw' (hlead (hwO 1 le_rfl)) (hlead (hw'O 1 (by omega))) N
+  exact ((hw'O N (by omega)).sub hsub').congr_left fun n ↦ by ring
 
 /-- **Residual of a truncated formal solution.** Let `f` and `g` have the expansions
 `f n = ∑_{q ≤ N} f_q n^{-q} + O(n^{-N-1})` and `g n = ∑_{q ≤ N} g_q n^{-q} + O(n^{-N-1})`. For
@@ -431,6 +487,18 @@ theorem mul_differenceCoeff {fs gs : ℕ → ℂ} {ρ : ℂ} (hρ₀ : ρ * (fs 
   | succ s =>
     rw [differenceCoeff_succ, ← mul_assoc, Nat.cast_succ,
       mul_inv_cancel₀ (mul_ne_zero hρ₀ (Nat.cast_add_one_ne_zero s)), one_mul]
+
+/-- A root `ρ` of `ρ² + f₀ ρ + g₀ = 0` whose modulus differs from that of the other root `g₀ / ρ`,
+that is `‖ρ‖ ^ 2 ≠ ‖g₀‖`, is nonzero and simple: `ρ (f₀ + 2ρ) ≠ 0`, as
+`TauCeti.mul_differenceCoeff` requires. -/
+theorem mul_ne_zero_of_norm_sq_ne {fs gs : ℕ → ℂ} {ρ : ℂ} (hρ : ρ ^ 2 + fs 0 * ρ + gs 0 = 0)
+    (hne : ‖ρ‖ ^ 2 ≠ ‖gs 0‖) : ρ * (fs 0 + 2 * ρ) ≠ 0 := by
+  refine mul_ne_zero (fun h ↦ hne ?_) fun h ↦ hne ?_
+  · subst h
+    have : gs 0 = 0 := by linear_combination hρ
+    simp [this]
+  · have : gs 0 = ρ ^ 2 := by linear_combination hρ - ρ * h
+    rw [this, norm_pow]
 
 /-- For an equation with constant coefficients, `f n = f₀` and `g n = g₀`, and `α = 0`, all the
 coefficients `aₛ` with `s ≥ 1` vanish, for every `ρ`. So when `ρ` is a root of the characteristic

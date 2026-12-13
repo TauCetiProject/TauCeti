@@ -316,7 +316,8 @@ theorem conjugateLinearEquiv_pullback (f : B' → B) (y : B')
         (conjugateLinearEquiv (F := F) (E := E) (f y)).toLinearMap ∘ₗ
           (linearEquiv ℂ (Conjugate F) (ConjugateBundle E) (f y)).symm.toLinearMap := by
     refine exteriorPower.linearMap_ext (AlternatingMap.ext fun a => ?_)
-    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       LinearEquiv.conjugate_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
     have hl := (congrArg (conjugateLinearEquiv (F := F) (E := f *ᵖ E) y)
       (pullbackEquiv_ιMulti (𝕜 := ℂ) (F := Conjugate F) (E := ConjugateBundle E) f y a)).trans
@@ -328,7 +329,7 @@ theorem conjugateLinearEquiv_pullback (f : B' → B) (y : B')
   have hv := LinearMap.congr_fun h (linearEquiv ℂ (Conjugate F) (ConjugateBundle E) (f y) v)
   rw [LinearMap.comp_apply
     (f := (pullbackEquiv (𝕜 := ℂ) (F := F) (E := E) f y).toLinearEquiv.conjugate.toLinearMap),
-    LinearEquiv.coe_coe, LinearEquiv.conjugate_apply] at hv
+    LinearEquiv.coe_toLinearMap, LinearEquiv.conjugate_apply] at hv
   -- `hv` is evaluated at `linearEquiv … v`; since `DetBundle.linearEquiv` is the identity
   -- (`LinearEquiv.refl`), `(linearEquiv …).symm (linearEquiv … v)` and the remaining `∘ₗ`
   -- application on the left reduce to the stated terms by definition.

@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Convex.StdSimplex.Faces
+import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
 # The secant estimate on a simplex
@@ -55,6 +56,9 @@ on a fine subdivision is again non-degenerate.
 * `IsCompact.exists_pos_mul_sum_abs_le_norm`: a continuous family of linear maps injective on the
   directions of the simplex has such a lower bound, uniformly over a compact set.
 * `ContinuousLinearMap.exists_pos_mul_sum_abs_le_norm`: the case of a single linear map.
+* `ContinuousLinearMap.eventually_forall_apply_ne`: for such a map, approximate solutions of
+  `A v = u` on the directions of the simplex avoid any coordinate value that exact ones avoid.
+* `ContinuousLinearMap.norm_apply_inv_smul_sub_le`: rescaling a first-order estimate.
 * `HasFDerivWithinAt.apply_eq_of_sum_eq_zero`: derivatives within the standard simplex agree on
   its directions.
 * `ContDiffOn.exists_continuousOn_hasFDerivWithinAt_stdSimplex`: a `C¹` map within the standard
@@ -72,6 +76,7 @@ on a fine subdivision is again non-degenerate.
 public section
 
 open Set
+open scoped Topology
 
 /-- **The secant estimate.** Let `F` be differentiable within a convex set `s`, with derivative
 within `ε` of a linear map `A` everywhere on `s`, and let `p` be finitely many points of `s` at
@@ -250,6 +255,61 @@ theorem exists_pos_mul_sum_abs_le_norm (A : (α → ℝ) →L[ℝ] E)
   obtain ⟨c, hc, h⟩ := isCompact_singleton.exists_pos_mul_sum_abs_le_norm
     (continuousOn_const (c := A) (s := {()})) fun _ _ => hA
   exact ⟨c, hc, h () rfl⟩
+
+/-- Approximate solutions on the directions of the simplex stay near exact ones. Let `A` be
+injective on the directions of the simplex, the vectors with coordinate sum zero, and let `l` be
+a value which is not the `i`-th coordinate of a direction `v` with `A v = u`. Then for all small
+`ε > 0`, no direction `v` with `‖A v - u‖ ≤ ε * ‖v‖ + ε` has `i`-th coordinate `l`. -/
+theorem eventually_forall_apply_ne (A : (α → ℝ) →L[ℝ] E)
+    (hA : ∀ v : α → ℝ, ∑ a, v a = 0 → A v = 0 → v = 0) {u : E} (i : α) {l : ℝ}
+    (hl : ∀ v : α → ℝ, ∑ a, v a = 0 → A v = u → v i ≠ l) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ v : α → ℝ, ∑ a, v a = 0 → ‖A v - u‖ ≤ ε * ‖v‖ + ε → v i ≠ l := by
+  obtain ⟨c, hc, hcA⟩ := A.exists_pos_mul_sum_abs_le_norm hA
+  set R := 2 * (‖u‖ + 1) / c
+  have hR : 0 < R + 1 := by positivity
+  -- On the bounded part of the hyperplane `v i = l` of directions, `‖A v - u‖` is bounded below.
+  have hK : IsCompact ({v : α → ℝ | ∑ a, v a = 0 ∧ v i = l} ∩ Metric.closedBall 0 R) :=
+    (isCompact_closedBall 0 R).inter_left
+      ((isClosed_eq (continuous_finsetSum _ fun a _ => continuous_apply a) continuous_const).inter
+        (isClosed_eq (continuous_apply i) continuous_const))
+  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le' (f := fun v => ‖A v - u‖)
+    (A.continuous.sub continuous_const).norm.continuousOn (a := 0) fun v hv =>
+      norm_pos_iff.2 (sub_ne_zero.2 fun h => hl v hv.1.1 h hv.1.2)
+  filter_upwards [Ioo_mem_nhdsGT (half_pos hc), Ioo_mem_nhdsGT one_pos,
+    Ioo_mem_nhdsGT (div_pos hm hR)] with ε hεc hε1 hεm v hv hvε hvi
+  have hεm' : ε * (R + 1) < m := (lt_div_iff₀ hR).mp hεm.2
+  -- Directions whose image is close to `u` are bounded.
+  have hnorm : ‖v‖ ≤ ∑ a, |v a| := by simpa using Pi.norm_pow_le_sum_norm_pow v one_ne_zero
+  have hcv : c * ‖v‖ ≤ ‖A v‖ := (mul_le_mul_of_nonneg_left hnorm hc.le).trans (hcA v hv)
+  have hAv : ‖A v‖ ≤ ‖u‖ + (ε * ‖v‖ + ε) :=
+    calc ‖A v‖ = ‖u + (A v - u)‖ := by rw [add_sub_cancel]
+      _ ≤ ‖u‖ + ‖A v - u‖ := norm_add_le _ _
+      _ ≤ ‖u‖ + (ε * ‖v‖ + ε) := by gcongr
+  have hvR : ‖v‖ ≤ R := by
+    rw [le_div_iff₀ hc]
+    nlinarith [mul_le_mul_of_nonneg_right hεc.2.le (norm_nonneg v), hε1.2]
+  have hm' := hmK v ⟨⟨hv, hvi⟩, mem_closedBall_zero_iff.2 hvR⟩
+  nlinarith [mul_le_mul_of_nonneg_left hvR hεc.1.le]
+
+/-- **Rescaling a first-order estimate.** If `g` is within `ε * ‖v‖` of `A v` and within `ε * t`
+of `t • u` for some `t > 0`, then `A` maps the rescaled vector `t⁻¹ • v` to within
+`ε * ‖t⁻¹ • v‖ + ε` of `u`. Typically `g` is the increment of a map between two points at
+distance proportional to `t`, `v` the corresponding increment of the argument and `A` its
+derivative. -/
+theorem norm_apply_inv_smul_sub_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (A : V →L[ℝ] E) {v : V} {g u : E} {t ε : ℝ} (ht : 0 < t) (hv : ‖g - A v‖ ≤ ε * ‖v‖)
+    (hu : ‖g - t • u‖ ≤ ε * t) :
+    ‖A (t⁻¹ • v) - u‖ ≤ ε * ‖t⁻¹ • v‖ + ε := by
+  have hAv : ‖A v - t • u‖ ≤ ε * ‖v‖ + ε * t :=
+    calc ‖A v - t • u‖ = ‖(g - t • u) - (g - A v)‖ := by congr 1; abel
+      _ ≤ ‖g - t • u‖ + ‖g - A v‖ := norm_sub_le _ _
+      _ ≤ ε * ‖v‖ + ε * t := by linarith
+  have hscale : A (t⁻¹ • v) - u = t⁻¹ • (A v - t • u) := by
+    rw [map_smul, smul_sub, smul_smul, inv_mul_cancel₀ ht.ne', one_smul]
+  rw [hscale, norm_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le)]
+  calc t⁻¹ * ‖A v - t • u‖ ≤ t⁻¹ * (ε * ‖v‖ + ε * t) :=
+        mul_le_mul_of_nonneg_left hAv (inv_nonneg.2 ht.le)
+    _ = ε * (t⁻¹ * ‖v‖) + ε := by field_simp
 
 end ContinuousLinearMap
 

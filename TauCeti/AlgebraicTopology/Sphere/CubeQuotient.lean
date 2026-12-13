@@ -64,6 +64,7 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   constant on the boundary at each time, as a family of maps out of the sphere.
 * `TauCeti.cubeQuotientHomeomorphSphere`: the pointed homeomorphism `Iⁿ / ∂Iⁿ ≃ₜ Sⁿ`.
 * `TauCeti.sphereGenLoop`: `TauCeti.cubeToSphere` as a generalized loop of the sphere.
+* `TauCeti.sphereGenLoopClass`: its class in `πₙ(Sⁿ)`.
 * `GenLoop.toSphere` and `GenLoop.sphereEquiv`: generalized loops are pointed maps out of the
   sphere, compatible with products (`GenLoop.toSphere_prod`); `p` is the image of
   `TauCeti.sphereGenLoop` under `GenLoop.toSphere p` (`GenLoop.map_toSphere_sphereGenLoop`).
@@ -333,9 +334,8 @@ exactly the boundary of the cube, to the north pole (`TauCeti.cubeToSphere_eq_sp
 (`TauCeti.isQuotientMap_cubeToSphere`). -/
 def cubeToSphere : C(I^(Fin n), sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :=
   (closedBallToSphere n).comp <|
-    (Homeomorph.ulift.{0} (X := closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      C(ULift.{0} (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1), _)).comp
-      ((diskHomeomorphCube.{0} n).symm : C(I^(Fin n), TopCat.disk.{0} n))
+    (Homeomorph.ulift.{0} (X := closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).toContinuousMap.comp
+      ((diskHomeomorphCube.{0} n).symm).toContinuousMap
 
 lemma cubeToSphere_apply (y : I^(Fin n)) :
     cubeToSphere n y =
@@ -369,6 +369,17 @@ def sphereGenLoop :
 
 @[simp]
 lemma sphereGenLoop_apply (y : I^(Fin n)) : sphereGenLoop n y = cubeToSphere n y :=
+  (rfl)
+
+variable (n) in
+/-- **The class `[ι] ∈ πₙ(Sⁿ)` of the tautological loop** `TauCeti.sphereGenLoop n`, the collapse
+`Iⁿ → Sⁿ` of the boundary of the cube to the north pole. -/
+def sphereGenLoopClass :
+    HomotopyGroup (Fin n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n) :=
+  ⟦sphereGenLoop n⟧
+
+variable (n) in
+theorem sphereGenLoopClass_def : sphereGenLoopClass n = ⟦sphereGenLoop n⟧ :=
   (rfl)
 
 variable (n) in
@@ -412,10 +423,10 @@ theorem exists_genLoop_sphere {V : Type*} [NormedAddCommGroup V] [InnerProductSp
     (e₀.unitSphereIsometryEquiv (sphereNorthPole n)) u₀
   let F := e₀.unitSphereIsometryEquiv.toHomeomorph.trans r
   -- `F` applies `e₀` and then `r`, so this is `hr` by unfolding `Homeomorph.trans`.
-  have he : F (sphereNorthPole n) = u₀ := hr
-  refine ⟨GenLoop.map F he (sphereGenLoop n), fun q hq ↦ ?_, fun y z h ↦ ?_⟩
+  have he : F.toContinuousMap (sphereNorthPole n) = u₀ := hr
+  refine ⟨GenLoop.map F.toContinuousMap he (sphereGenLoop n), fun q hq ↦ ?_, fun y z h ↦ ?_⟩
   · obtain ⟨y, hy⟩ := exists_cubeToSphere_eq_of_ne (s := F.symm q) fun h ↦
-      hq (by rw [← F.apply_symm_apply q, h, he])
+      hq (by rw [← F.apply_symm_apply q, h]; exact he)
     exact ⟨y, by rw [GenLoop.map_apply, sphereGenLoop_apply, hy]; exact F.apply_symm_apply q⟩
   · rw [GenLoop.map_apply, GenLoop.map_apply, sphereGenLoop_apply, sphereGenLoop_apply] at h
     exact cubeToSphere_eq_cubeToSphere_iff.1 (F.injective h)
@@ -769,7 +780,7 @@ variable {n : ℕ} {X : TopCat.{u}} {x : X}
 `TauCeti.diskHomeomorphCube`. When `TopCat.diskBoundary n` is attached at `x` along a constant
 map, this is the map onto `γ` of the resulting sphere. -/
 def diskMap (γ : Ω^ (Fin n) X x) : TopCat.disk.{u} n ⟶ X :=
-  TopCat.ofHom (γ.val.comp (diskHomeomorphCube n : C(TopCat.disk.{u} n, I^(Fin n))))
+  TopCat.ofHom (γ.val.comp (diskHomeomorphCube n).toContinuousMap)
 
 @[simp]
 theorem diskMap_apply (γ : Ω^ (Fin n) X x) (s : TopCat.disk.{u} n) :

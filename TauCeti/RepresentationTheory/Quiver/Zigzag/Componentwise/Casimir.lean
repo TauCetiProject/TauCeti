@@ -93,7 +93,7 @@ theorem tmul_one_mul_zigzagCasimir (a : 𝒵) :
   have key := (zigzagAlgebraTrace k G).sum_mul_tmul_eq_sum_tmul_mul
     (zigzagAlgebraTrace_mul_comm k G) hx hy a
   have := congrArg (TensorProduct.map LinearMap.id (opLinearEquiv k).toLinearMap) key
-  simp only [map_sum, TensorProduct.map_tmul, LinearMap.id_coe, id_eq, LinearEquiv.coe_coe,
+  simp only [map_sum, TensorProduct.map_tmul, LinearMap.id_coe, id_eq, LinearEquiv.coe_toLinearMap,
     coe_opLinearEquiv] at this
   rw [zigzagCasimir_eq_sum, Finset.mul_sum, Finset.mul_sum]
   simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, ← op_mul]

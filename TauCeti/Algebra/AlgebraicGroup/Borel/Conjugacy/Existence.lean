@@ -26,6 +26,8 @@ supplies a proper closed subgroup containing conjugates of every Borel candidate
 its reduction and identity component retains these containments and produces a smooth
 connected group of strictly smaller dimension. Conjugacy there transfers to the original
 group. Finally the reduced identity component handles an arbitrary ambient group.
+Consequently the Borel subgroups are exactly the conjugates of any one of them
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_exists_eq_conjugate`).
 
 The proof combines the proper-subgroup construction in `Borel.ProjectiveOrbit`,
 `HopfIdeal.finrank_quotientLie_lt`, and the closed-subgroup transfers in
@@ -139,5 +141,16 @@ theorem IsBorelOverAlgClosed.exists_conjugate_eq
   apply exists_conjugate_eq_of_isBorelOverAlgClosed_of_smooth_connected _ hI hJ
   intro K hsm hconn
   exact exists_conjugate_eq_of_smooth_connected _ K hsm hconn le_rfl
+
+omit [IsAlgClosed k] in
+/-- **The Borel subgroups are exactly the conjugates of any one of them.** Over an
+algebraically closed field, once `B` is a Borel subgroup of a finite-type affine group, a closed
+subgroup is a Borel subgroup exactly when it is a conjugate of `B` by a rational point. -/
+theorem IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_exists_eq_conjugate
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {B : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k H B) (I : HopfIdeal k H) :
+    IsBorelOverAlgClosed k H I ↔ ∃ g : WithConv (H →ₐ[k] k), I = B.conjugate g :=
+  ⟨fun hI ↦ (hB.exists_conjugate_eq hI).imp fun _ hg ↦ hg.symm,
+    fun ⟨g, hg⟩ ↦ hg ▸ hB.conjugate g⟩
 
 end TauCeti.HopfIdeal

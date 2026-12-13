@@ -31,8 +31,8 @@ Apache-2.0 do Carmo formalization at revision `24f32e4d600878bfaac6bc2f2f9324175
 ## Main results
 
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.exists_contMDiff_pathELength_eq`: **corner smoothing**,
-  every piecewise `C¹` path has a globally `C¹` path on `[0, 1]` with the same endpoints and the
-  same length, whose image stays in the original path's image.
+  every piecewise `Cⁿ` path of positive regularity has a globally `Cⁿ` path on `[0, 1]` with the
+  same endpoints and length, whose image stays in the original path's image.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.exists_contMDiff_pathELength_eq_of_mapsTo`: smooth a
   piecewise path while keeping it inside any set containing the original path.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.riemannianEDist_le_pathELength`: a piecewise `C¹` path
@@ -112,17 +112,17 @@ private theorem riemannianEDist_le_pathELength_of_partition :
                 rfl rfl hmt
           _ = Manifold.pathELength I γ s t := Manifold.pathELength_add hsm hmt
 
-/-- **Corner smoothing along an explicit partition.** A path which is `C¹` on every piece of a
-finite ordered partition is replaced by a globally `C¹` path on `[0, 1]` with the same endpoints
+/-- **Corner smoothing along an explicit partition.** A path which is `Cⁿ` on every piece of a
+finite ordered partition is replaced by a globally `Cⁿ` path on `[0, 1]` with the same endpoints
 whose length is the sum of the lengths of the pieces.
 
 The induction concatenates the smoothed pieces one at a time with
 `TauCeti.Manifold.exists_contMDiff_pathELength_eq_add`, which is available precisely because each
 smoothed piece is constant near its endpoints. -/
-private theorem exists_contMDiff_pathELength_eq_sum (γ : ℝ → M) :
+private theorem exists_contMDiff_pathELength_eq_sum {n : ℕ∞} (hn : n ≠ 0) (γ : ℝ → M) :
     ∀ (k : ℕ) (τ : Fin (k + 2) → ℝ), (∀ i : Fin (k + 1), τ i.castSucc ≤ τ i.succ) →
-      (∀ i : Fin (k + 1), ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc (τ i.castSucc) (τ i.succ))) →
-      ∃ η : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I 1 η ∧ η 0 = γ (τ 0) ∧
+      (∀ i : Fin (k + 1), ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc (τ i.castSucc) (τ i.succ))) →
+      ∃ η : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I n η ∧ η 0 = γ (τ 0) ∧
         η 1 = γ (τ (Fin.last (k + 1))) ∧
         Manifold.pathELength I η 0 1 =
           ∑ i : Fin (k + 1), Manifold.pathELength I γ (τ i.castSucc) (τ i.succ) ∧
@@ -132,19 +132,19 @@ private theorem exists_contMDiff_pathELength_eq_sum (γ : ℝ → M) :
   | zero =>
       intro τ hτ hγ
       obtain ⟨η, hη, hη₀, hη₁, hlen, -, -, hmaps⟩ :=
-        exists_contMDiff_pathELength_eq_of_le (hτ 0) (hγ 0) one_ne_zero
+        exists_contMDiff_pathELength_eq_of_le (hτ 0) (hγ 0) hn
       exact ⟨η, hη, by simpa using hη₀, by simpa using hη₁, by simpa using hlen,
         by simpa using hmaps⟩
   | succ k ih =>
       intro τ hτ hγ
       obtain ⟨α, hα, hα₀, hα₁, hαlen, -, -, hαmaps⟩ :=
-        exists_contMDiff_pathELength_eq_of_le (hτ 0) (hγ 0) one_ne_zero
+        exists_contMDiff_pathELength_eq_of_le (hτ 0) (hγ 0) hn
       obtain ⟨β, hβ, hβ₀, hβ₁, hβlen, hβmaps⟩ := ih (fun i ↦ τ i.succ)
         (fun i ↦ by simpa only [Fin.succ_castSucc] using hτ i.succ)
         (fun i ↦ by simpa only [Fin.succ_castSucc] using hγ i.succ)
       obtain ⟨η, hη, hη₀, hη₁, hηlen, -, -, hηmaps⟩ :=
         exists_contMDiff_pathELength_eq_add hα.contMDiffOn hβ.contMDiffOn
-          (hα₁.trans hβ₀.symm) one_ne_zero
+          (hα₁.trans hβ₀.symm) hn
       refine ⟨η, hη, ?_, ?_, ?_, ?_⟩
       · rw [hη₀, hα₀, Fin.castSucc_zero]
       · rw [hη₁, hβ₁, Fin.succ_last]
@@ -162,36 +162,30 @@ private theorem exists_contMDiff_pathELength_eq_sum (γ : ℝ → M) :
           exact ⟨u, ⟨(Fin.monotone_iff_le_succ.mpr hτ (Fin.zero_le _)).trans hu.1,
             hu.2⟩, hus.trans hst⟩
 
-/-- **Corner smoothing.** Every piecewise `C¹` path admits a globally `C¹` path on `[0, 1]` with
-the same endpoints and exactly the same `Manifold.pathELength`, whose image stays in the image of
-the original path.
-
-This is the theorem which makes the piecewise `C¹` and the `C¹` descriptions of the Riemannian
-distance agree: a broken competitor can always be rounded off at its corners without gaining or
-losing length. The regularity index is `1` throughout because `Manifold.riemannianEDist` is an
-infimum over `C¹` paths; the smoothed path is only claimed to be `C¹`, since the affine
-reparametrization of a piece is composed with a transition function which flattens it at the
-junctions. -/
-theorem IsPiecewiseContMDiffOn.exists_contMDiff_pathELength_eq
-    (h : IsPiecewiseContMDiffOn I 1 γ a b) :
-    ∃ η : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I 1 η ∧ η 0 = γ a ∧ η 1 = γ b ∧
+/-- **Corner smoothing.** A piecewise `Cⁿ` path of positive regularity admits a globally `Cⁿ`
+path on `[0, 1]` with the same endpoints and length, whose image stays in the original image.
+At regularity `C¹`, this identifies the piecewise and globally `C¹` length infima for
+`Manifold.riemannianEDist`. -/
+theorem IsPiecewiseContMDiffOn.exists_contMDiff_pathELength_eq {n : ℕ∞}
+    (h : IsPiecewiseContMDiffOn I n γ a b) (hn : n ≠ 0 := by simp) :
+    ∃ η : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I n η ∧ η 0 = γ a ∧ η 1 = γ b ∧
       Manifold.pathELength I η 0 1 = Manifold.pathELength I γ a b ∧
       MapsTo η (Icc 0 1) (γ '' Icc a b) := by
   obtain ⟨k, τ, hτa, hτb, hτ, hpieces, hsum⟩ := h.exists_partition_sum_pathELength_eq
   obtain ⟨η, hη, hη₀, hη₁, hlen, hmaps⟩ :=
-    exists_contMDiff_pathELength_eq_sum γ k τ (fun i ↦ (hτ i).le) hpieces
+    exists_contMDiff_pathELength_eq_sum hn γ k τ (fun i ↦ (hτ i).le) hpieces
   exact ⟨η, hη, by rw [hη₀, hτa], by rw [hη₁, hτb], by rw [hlen, hsum], by
     simpa only [hτa, hτb] using hmaps⟩
 
-/-- **Corner smoothing inside a set.** If a piecewise `C¹` path stays in `S`, it can be replaced
-by a globally `C¹` path on `[0, 1]` with the same endpoints and length that also stays in `S`.
-No openness or other property of `S` is required. -/
-theorem IsPiecewiseContMDiffOn.exists_contMDiff_pathELength_eq_of_mapsTo
-    (h : IsPiecewiseContMDiffOn I 1 γ a b) {S : Set M} (hγS : MapsTo γ (Icc a b) S) :
-    ∃ η : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I 1 η ∧ η 0 = γ a ∧ η 1 = γ b ∧
+/-- **Corner smoothing inside a set.** A piecewise `Cⁿ` path of positive regularity in `S`
+admits a globally `Cⁿ` path on `[0, 1]` in `S` with the same endpoints and length. -/
+theorem IsPiecewiseContMDiffOn.exists_contMDiff_pathELength_eq_of_mapsTo {n : ℕ∞}
+    (h : IsPiecewiseContMDiffOn I n γ a b) {S : Set M} (hγS : MapsTo γ (Icc a b) S)
+    (hn : n ≠ 0 := by simp) :
+    ∃ η : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I n η ∧ η 0 = γ a ∧ η 1 = γ b ∧
       Manifold.pathELength I η 0 1 = Manifold.pathELength I γ a b ∧
       MapsTo η (Icc 0 1) S := by
-  obtain ⟨η, hη, hη₀, hη₁, hlen, hmaps⟩ := h.exists_contMDiff_pathELength_eq
+  obtain ⟨η, hη, hη₀, hη₁, hlen, hmaps⟩ := h.exists_contMDiff_pathELength_eq hn
   refine ⟨η, hη, hη₀, hη₁, hlen, ?_⟩
   intro t ht
   obtain ⟨s, hs, hst⟩ := hmaps ht
@@ -203,7 +197,7 @@ competitors. -/
 theorem IsPiecewiseContMDiffOn.riemannianEDist_le_pathELength
     (h : IsPiecewiseContMDiffOn I 1 γ a b) :
     Manifold.riemannianEDist I (γ a) (γ b) ≤ Manifold.pathELength I γ a b := by
-  obtain ⟨η, hη, hη₀, hη₁, hlen, -⟩ := h.exists_contMDiff_pathELength_eq
+  obtain ⟨η, hη, hη₀, hη₁, hlen, -⟩ := h.exists_contMDiff_pathELength_eq one_ne_zero
   calc Manifold.riemannianEDist I (γ a) (γ b)
       ≤ Manifold.pathELength I η 0 1 :=
         Manifold.riemannianEDist_le_pathELength hη.contMDiffOn hη₀ hη₁ zero_le_one
@@ -262,7 +256,7 @@ theorem riemannianEDist_eq_iInf_pathELength_piecewise_zero_one (x y : M) :
       (iInf_le_of_le h (iInf_le_of_le hx (iInf_le_of_le hy le_rfl)))))
   · refine le_iInf fun γ ↦ le_iInf fun a ↦ le_iInf fun b ↦ le_iInf fun h ↦
       le_iInf fun hx ↦ le_iInf fun hy ↦ ?_
-    obtain ⟨η, hη, hη₀, hη₁, hlen, -⟩ := h.exists_contMDiff_pathELength_eq
+    obtain ⟨η, hη, hη₀, hη₁, hlen, -⟩ := h.exists_contMDiff_pathELength_eq one_ne_zero
     refine le_trans (iInf_le_of_le η (iInf_le_of_le
       (IsPiecewiseContMDiffOn.of_contMDiffOn zero_lt_one hη.contMDiffOn)
       (iInf_le_of_le (hη₀.trans hx) (iInf_le_of_le (hη₁.trans hy) le_rfl)))) hlen.le

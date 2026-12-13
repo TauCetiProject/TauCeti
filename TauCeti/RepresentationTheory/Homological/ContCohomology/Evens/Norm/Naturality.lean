@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Evens.Norm.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Evens.Norm.CharTwo
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.ChangeOfGroup
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeCast
-public import TauCeti.RepresentationTheory.Tensor.Induction.Naturality.Discrete
+public import TauCeti.RepresentationTheory.Tensor.Induction.Naturality.Group
 
 /-!
 # Naturality of the Evens norm in the group
@@ -25,26 +26,33 @@ the image of `U`, so inflating the norm from `G ⧸ N` is the norm of the inflat
 (`OpenSubgroup.trivialF2Map_quotientMkContinuousMonoidHom_evensNorm`). No closedness of `N` is
 needed.
 
-The norm of the class of a cocycle `z` is the class of the diagonal tensor `z ⊗ ⋯ ⊗ z` in the
-tensor induction of the total coinduced resolution. Relabelling the tensor factors along `e`
-(`DiscreteRep.tensorInducedMapIso`) and pulling each factor back along `ψ`
-(`TopRep.gradedResolutionMap`) is a morphism of complexes from the restriction along `φ` of the
-tensor-induced resolution for `U` to the one for `V`. It preserves the total degree, commutes with
-the slot-sum differentials, and lies over the corresponding comparison of the tensor-induced
-coefficients, which in turn lies over the identity of `𝔽₂` because both identifications multiply
-the factors. It carries the diagonal tensor of `z` to the diagonal tensor of the pullback of `z`,
-so `TopRep.ResolutionContraction.map_gradedCohomologyClass` computes the pullback of the norm.
+The same holds for the norm in characteristic two with coefficients in a discrete commutative ring
+(`OpenSubgroup.map_evensNormCharTwo`): for a discrete commutative `G`-ring `A` and a discrete
+commutative `H`-ring `B`, both with `2 = 0`, and a ring homomorphism `f : A → B` with
+`f (φ h • a) = h • f a`, pulling back along `(φ, f)` commutes with the norm. Here the actions are
+arbitrary; for `φ` the identity this is naturality in the coefficient ring.
+
+Both norms push the class of the diagonal tensor `z ⊗ ⋯ ⊗ z` of a cocycle forward along a
+multiplication of the tensor factors. The class of the diagonal tensor is natural in the group
+(`TauCeti.map_smoothTensorInducedDiagonalClass`), along the comparison of the tensor-induced
+coefficients that relabels the factors along `e` (`TauCeti.smoothTensorInducedPairHom`). What
+remains is that this comparison lies over the pullback of the coefficients: for `𝔽₂` because both
+identifications with the trivial coefficients multiply the factors, and for `A` because `f`
+carries Evens's twisted product `∏ x, t(x) • a x` along the image transversal to the twisted
+product along the original one.
 
 ## Main results
 
 * `OpenSubgroup.trivialF2Map_evensNorm`: the Evens norm is natural in the group.
 * `OpenSubgroup.trivialF2Map_quotientMkContinuousMonoidHom_evensNorm`: the Evens norm commutes
   with inflation.
+* `OpenSubgroup.map_evensNormCharTwo`: the Evens norm in characteristic two is natural in the
+  group and in the coefficient ring.
 
 ## References
 
 * L. Evens, *A generalization of the transfer map in the cohomology of groups*,
-  Trans. Amer. Math. Soc. **108** (1963), Sections 2–5.
+  Trans. Amer. Math. Soc. **108** (1963), Sections 2–5 and §6, Proposition 3.
 -/
 
 public section
@@ -52,7 +60,6 @@ public section
 namespace OpenSubgroup
 
 open TauCeti CategoryTheory
-open scoped TensorProduct
 
 universe u
 
@@ -71,83 +78,21 @@ variable {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   {e : H ⧸ V.toSubgroup ≃ G ⧸ U.toSubgroup} (he : ∀ h : H, e h = (φ h : G ⧸ U.toSubgroup))
   (s : V.toSubgroup.LeftTransversal)
 
-section Comparison
-
-variable [U.toSubgroup.FiniteIndex] [V.toSubgroup.FiniteIndex]
-  {A : DiscreteRep.{0, u, u} ℤ U.toSubgroup} {B : DiscreteRep.{0, u, u} ℤ V.toSubgroup}
-  (Φ : Representation.IntertwiningMap (A.ρ.comp (ψ : V.toSubgroup →* U.toSubgroup)) B.ρ)
-
-/-- Tensor induction compared along `φ`, as a morphism of topological `H`-representations from
-the restriction along `φ`: relabel the tensor factors along `e`
-(`DiscreteRep.tensorInducedMapIso`) and apply `Φ` to each of them. -/
-private noncomputable def tensorComparisonHom :
-    TopRep.res (φ : H →* G) ((toSmoothDiscrete ℤ G).obj
-        (DiscreteRep.tensorInduced U.toSubgroup U.isOpen' (s.map (φ : H →* G) e he) A)).obj ⟶
-      ((toSmoothDiscrete ℤ H).obj (DiscreteRep.tensorInduced V.toSubgroup V.isOpen' s B)).obj :=
-  ((toSmoothDiscrete ℤ H).map
-    ((DiscreteRep.tensorInducedMapIso V.isOpen' U.isOpen' φ.continuous hψ he s A).inv ≫
-      (DiscreteRep.tensorInductionFunctor V.toSubgroup V.isOpen' s).map Φ)).hom
-
-/-- The comparison relabels the factors along `e` and applies `Φ` to each one. -/
-private theorem tensorComparisonHom_apply (x : ⨂[ℤ] _ : G ⧸ U.toSubgroup, A.V) :
-    (tensorComparisonHom φ ψ hψ he s Φ).hom x =
-      PiTensorProduct.map (fun _ ↦ Φ.toLinearMap)
-        (PiTensorProduct.reindex ℤ (fun _ ↦ A.V) e.symm x) := by
-  have h : ((DiscreteRep.tensorInducedMapIso V.isOpen' U.isOpen' φ.continuous hψ he s A).inv ≫
-      (DiscreteRep.tensorInductionFunctor V.toSubgroup V.isOpen' s).map Φ).toLinearMap =
-        PiTensorProduct.map (fun _ ↦ Φ.toLinearMap) ∘ₗ
-          (PiTensorProduct.reindex ℤ (fun _ ↦ A.V) e.symm).toLinearMap := by
-    refine PiTensorProduct.ext (MultilinearMap.ext fun m ↦ ?_)
-    -- The carriers of the composite are the tensor powers only after unfolding
-    -- `DiscreteRep.tensorInduced`, which `rw` and `simp` do not do, so the pure-tensor rules of
-    -- the two factors, and of the right-hand side, are composed as terms.
-    have hinv := DiscreteRep.tensorInducedMapIso_inv_apply_tprod V.isOpen' U.isOpen' φ.continuous
-      hψ he s A m
-    exact ((congrArg _ hinv).trans (Φ.tensorInduced_apply_tprod s _)).trans
-      ((congrArg _ (PiTensorProduct.reindex_tprod e.symm m)).trans
-        (PiTensorProduct.map_tprod _ _)).symm
-  -- `toSmoothDiscrete` keeps the underlying map.
-  change ((DiscreteRep.tensorInducedMapIso V.isOpen' U.isOpen' φ.continuous hψ he s A).inv ≫
-    (DiscreteRep.tensorInductionFunctor V.toSubgroup V.isOpen' s).map Φ).toLinearMap x = _
-  exact LinearMap.congr_fun h x
-
-end Comparison
-
-section Resolution
-
-open scoped TopRep.GradedResolution
-
 /-- The trivial `𝔽₂` coefficients, as a smooth discrete representation. -/
 private noncomputable abbrev coeffs (K : Type u) [Group K] [TopologicalSpace K] :
     SmoothDiscreteTopRep.{0, u, u} ℤ K :=
   ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩
 
-/-- The total resolution of the coefficients, as the discrete representation that is
-tensor-induced. -/
-private noncomputable abbrev resolutionRep (K : Type u) [Group K] [TopologicalSpace K]
-    [IsTopologicalGroup K] [CompactSpace K] : DiscreteRep.{0, u, u} ℤ K :=
-  (ofSmoothDiscrete ℤ K).obj (smoothGradedResolutionFunctor.obj (coeffs K))
-
-/-- Pulling back along `ψ`, as an intertwining map of the coefficients. -/
-private noncomputable def coeffPullback :
-    Representation.IntertwiningMap
-      ((DiscreteRep.trivialF2 U.toSubgroup).ρ.comp (ψ : V.toSubgroup →* U.toSubgroup))
-      (DiscreteRep.trivialF2 V.toSubgroup).ρ where
-  toLinearMap := ((trivialF2Equiv U.toSubgroup).trans
-    (trivialF2Equiv V.toSubgroup).symm).toIntLinearEquiv
-      (modM := (DiscreteRep.trivialF2 U.toSubgroup).module)
-      (modM₂ := (DiscreteRep.trivialF2 V.toSubgroup).module).toLinearMap
-  isIntertwining' v := by
-    ext x
-    exact congrArg _ (congrArg _ (trivialF2_ρ_apply_apply U.toSubgroup _ x)) |>.trans
-      (trivialF2_ρ_apply_apply V.toSubgroup v _).symm
-
-/-- Pulling back along `ψ` does not change the underlying element of `𝔽₂`. -/
-private theorem coeffPullback_apply (a : (DiscreteRep.trivialF2 U.toSubgroup).V) :
-    trivialF2Equiv V.toSubgroup (coeffPullback ψ a) = trivialF2Equiv U.toSubgroup a :=
-  (trivialF2Equiv V.toSubgroup).apply_symm_apply _
-
-section
+omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
+/-- Pulling back the trivial coefficients along `ψ` does not change the underlying element of
+`𝔽₂`. -/
+private theorem trivialF2Equiv_eqToHom_apply (a : (trivialF2 U.toSubgroup).V) :
+    trivialF2Equiv V.toSubgroup
+        ((eqToHom (res_trivialF2_hom (ψ : V.toSubgroup →* U.toSubgroup))).hom a) =
+      trivialF2Equiv U.toSubgroup a :=
+  (congrArg (trivialF2Equiv V.toSubgroup) (TopRep.eqToHom_hom_apply
+    (res_trivialF2_hom (ψ : V.toSubgroup →* U.toSubgroup)) a)).trans
+    (trivialF2Equiv_cast U.toSubgroup _ a)
 
 variable [U.toSubgroup.FiniteIndex] [V.toSubgroup.FiniteIndex]
 
@@ -159,218 +104,96 @@ private theorem coeffComparison_trivialF2Iso :
         (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen'
           (s.map (φ : H →* G) e he)).hom.hom ≫
       eqToHom (res_trivialF2_hom (φ : H →* G)) =
-    tensorComparisonHom φ ψ hψ he s (coeffPullback ψ) ≫
+    smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s
+        (ofSmoothDiscretePair (X := coeffs U.toSubgroup) (Y := coeffs V.toSubgroup)
+          (eqToHom (res_trivialF2_hom (ψ : V.toSubgroup →* U.toSubgroup)))) ≫
       (smoothTensorInducedTrivialF2Iso H V.toSubgroup V.isOpen' s).hom.hom := by
   classical
   -- Instance search would pick `AddCommGroup.toIntModule` on the target carrier, which is not
   -- the module structure of the topological representation.
   let : Module ℤ (trivialF2 H).V := TopRep.hV2 _
-  refine TopRep.hom_ext (ContIntertwiningMap.ext (ContinuousLinearMap.ext fun x ↦ ?_))
+  refine res_tensorInduced_hom_ext U.isOpen' φ fun m ↦ ?_
   -- Composition in `TopRep` evaluates to composition of the underlying maps.
   change (eqToHom (res_trivialF2_hom (φ : H →* G))).hom
       ((smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen'
-        (s.map (φ : H →* G) e he)).hom.hom.hom x) =
+        (s.map (φ : H →* G) e he)).hom.hom.hom (PiTensorProduct.tprod ℤ m)) =
     (smoothTensorInducedTrivialF2Iso H V.toSubgroup V.isOpen' s).hom.hom.hom
-      ((tensorComparisonHom φ ψ hψ he s (coeffPullback ψ)).hom x)
+      ((smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s
+        (ofSmoothDiscretePair (X := coeffs U.toSubgroup) (Y := coeffs V.toSubgroup)
+          (eqToHom (res_trivialF2_hom (ψ : V.toSubgroup →* U.toSubgroup))))).hom
+        (PiTensorProduct.tprod ℤ m))
   apply (trivialF2Equiv H).injective
   refine ((congrArg (trivialF2Equiv H) (TopRep.eqToHom_hom_apply
     (res_trivialF2_hom (φ : H →* G)) _)).trans (trivialF2Equiv_cast G _ _)).trans ?_
-  -- Both sides are additive in `x`; on a pure tensor both multiply the factors.
-  have htprod (m : G ⧸ U.toSubgroup → (DiscreteRep.trivialF2 U.toSubgroup).V) :
-      trivialF2Equiv G ((smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen'
-          (s.map (φ : H →* G) e he)).hom.hom.hom (PiTensorProduct.tprod ℤ m)) =
-        trivialF2Equiv H ((smoothTensorInducedTrivialF2Iso H V.toSubgroup V.isOpen' s).hom.hom.hom
-          ((tensorComparisonHom φ ψ hψ he s (coeffPullback ψ)).hom
-            (PiTensorProduct.tprod ℤ m))) := by
-    have hm : (tensorComparisonHom φ ψ hψ he s (coeffPullback ψ)).hom
-        (PiTensorProduct.tprod ℤ m) = PiTensorProduct.tprod ℤ fun j ↦ coeffPullback ψ (m (e j)) :=
-      (tensorComparisonHom_apply φ ψ hψ he s _ _).trans
-        ((congrArg _ (PiTensorProduct.reindex_tprod _ m)).trans (PiTensorProduct.map_tprod _ _))
-    rw [hm, smoothTensorInducedTrivialF2Iso_hom_apply_piTensorProduct_tprod,
-      smoothTensorInducedTrivialF2Iso_hom_apply_piTensorProduct_tprod]
-    -- The identification of the coefficients of `G` multiplies over its own enumeration of the
-    -- cosets, which `convert` identifies with ours.
-    convert (Fintype.prod_equiv e
-      (fun j ↦ trivialF2Equiv V.toSubgroup (coeffPullback ψ (m (e j))))
-      (fun i ↦ trivialF2Equiv U.toSubgroup (m i)) fun j ↦ coeffPullback_apply ψ (m (e j))).symm
-      using 3
-  induction x using PiTensorProduct.induction_on with
-  | smul_tprod r m =>
-    -- Absorb the scalar into one factor, so that the pure-tensor case applies.
-    obtain ⟨i⟩ := (inferInstance : Nonempty (G ⧸ U.toSubgroup))
-    have hr := (PiTensorProduct.tprod ℤ).map_update_smul m i r (m i)
-    rw [Function.update_eq_self, RingHom.id_apply] at hr
-    rw [← hr]
-    exact htprod _
-  | add x y hx hy =>
-    -- The carrier of `x + y` is the tensor power only after unfolding `DiscreteRep.tensorInduced`,
-    -- so `simp` and `rw` cannot use `map_add` here and additivity is applied as terms.
-    refine ((congrArg (trivialF2Equiv G) (map_add _ x y)).trans (map_add _ _ _)).trans ?_
-    refine Eq.trans ?_ ((congrArg (trivialF2Equiv H) ((congrArg _ (map_add _ x y)).trans
-      (map_add _ _ _))).trans (map_add _ _ _)).symm
-    exact congrArg₂ (· + ·) hx hy
+  -- Both identifications multiply the factors.
+  rw [smoothTensorInducedPairHom_hom_apply_tprod,
+    smoothTensorInducedTrivialF2Iso_hom_apply_piTensorProduct_tprod,
+    smoothTensorInducedTrivialF2Iso_hom_apply_piTensorProduct_tprod]
+  -- The identification of the coefficients of `G` multiplies over its own enumeration of the
+  -- cosets, which `convert` identifies with ours.
+  convert (Fintype.prod_equiv e
+    (fun j ↦ trivialF2Equiv V.toSubgroup
+      (ofSmoothDiscretePair (X := coeffs U.toSubgroup) (Y := coeffs V.toSubgroup)
+        (eqToHom (res_trivialF2_hom (ψ : V.toSubgroup →* U.toSubgroup))) (m (e j))))
+    (fun i ↦ trivialF2Equiv U.toSubgroup (m i))
+    fun j ↦ (congrArg _ (ofSmoothDiscretePair_apply _ _)).trans
+      (trivialF2Equiv_eqToHom_apply ψ (m (e j)))).symm using 3
 
-end
+variable [CompactSpace U.toSubgroup] [Fintype (G ⧸ U.toSubgroup)]
+  [CompactSpace V.toSubgroup] [Fintype (H ⧸ V.toSubgroup)]
 
-variable [CompactSpace U.toSubgroup] [CompactSpace V.toSubgroup]
-
-/-- Pulling back along `ψ`, as an intertwining map of the total resolutions. -/
-private noncomputable def resolutionPullback :
-    Representation.IntertwiningMap
-      ((resolutionRep U.toSubgroup).ρ.comp (ψ : V.toSubgroup →* U.toSubgroup))
-      (resolutionRep V.toSubgroup).ρ where
-  toLinearMap := TopRep.gradedResolutionMap ψ (eqToHom (res_trivialF2_hom _))
-  isIntertwining' v := by
-    ext x
-    exact TopRep.gradedResolutionMap_equivariant ψ _ v x
-
-/-- Pulling back along `ψ` carries the augmentation of the coefficients of `U` to that of `V`. -/
-private theorem resolutionPullback_augmentation (a : (DiscreteRep.trivialF2 U.toSubgroup).V) :
-    resolutionPullback ψ ((trivialF2 U.toSubgroup).gradedResolutionAugmentation a) =
-      (trivialF2 V.toSubgroup).gradedResolutionAugmentation (coeffPullback ψ a) := by
-  refine (TopRep.gradedResolutionMap_augmentation ψ _ a).trans (congrArg _ ?_)
-  apply (trivialF2Equiv V.toSubgroup).injective
-  exact ((congrArg (trivialF2Equiv V.toSubgroup) (TopRep.eqToHom_hom_apply
-    (res_trivialF2_hom (ψ : V.toSubgroup →* U.toSubgroup)) a)).trans
-    (trivialF2Equiv_cast U.toSubgroup _ a)).trans
-    (coeffPullback_apply ψ a).symm
-
-/-- Pulling back along `ψ` carries an included homogeneous cochain to the included pullback of
-the cochain. -/
-private theorem resolutionPullback_cochainToGradedResolution {n : ℕ}
-    (z : (TopRep.homogeneousCochains (trivialF2 U.toSubgroup)).X n) :
-    resolutionPullback ψ ((trivialF2 U.toSubgroup).cochainToGradedResolution n z) =
-      (trivialF2 V.toSubgroup).cochainToGradedResolution n
-        (((ContinuousCohomology.cochainsMap ψ (eqToHom (res_trivialF2_hom _))).f n).hom z) := by
-  classical
-  rw [TopRep.cochainToGradedResolution_apply, TopRep.cochainToGradedResolution_apply]
-  exact TopRep.gradedResolutionMap_lof ψ _ n _
-
-variable [U.toSubgroup.FiniteIndex] [V.toSubgroup.FiniteIndex]
-
-/-- The comparison of the tensor-induced total resolutions carries the diagonal tensor of an
-included cochain to the diagonal tensor of its pullback. -/
-private theorem resolutionComparison_tprod {n : ℕ}
-    (z : (TopRep.homogeneousCochains (trivialF2 U.toSubgroup)).X n) :
-    (tensorComparisonHom φ ψ hψ he s (resolutionPullback ψ)).hom
-        (PiTensorProduct.tprod ℤ fun _ ↦ (trivialF2 U.toSubgroup).cochainToGradedResolution n z) =
-      PiTensorProduct.tprod ℤ fun _ ↦ (trivialF2 V.toSubgroup).cochainToGradedResolution n
-        (((ContinuousCohomology.cochainsMap ψ (eqToHom (res_trivialF2_hom _))).f n).hom z) :=
-  (tensorComparisonHom_apply φ ψ hψ he s _ _).trans <|
-    ((congrArg _ (PiTensorProduct.reindex_tprod _ _)).trans (PiTensorProduct.map_tprod _ _)).trans
-      (congrArg _ (funext fun _ ↦ resolutionPullback_cochainToGradedResolution ψ z))
-
-variable [Fintype (G ⧸ U.toSubgroup)] [Fintype (H ⧸ V.toSubgroup)]
-
-/-- The comparison of the tensor-induced total resolutions preserves the total degree. -/
-private theorem isHomogeneous_resolutionComparison :
-    LinearMap.IsHomogeneous
-      (tensorComparisonHom φ ψ hψ he s (resolutionPullback ψ)).hom.toLinearMap
-      (smoothTensorInducedGradedResolutionPiece U.toSubgroup U.isOpen' (s.map (φ : H →* G) e he)
-        (coeffs U.toSubgroup))
-      (smoothTensorInducedGradedResolutionPiece V.toSubgroup V.isOpen' s
-        (coeffs V.toSubgroup)) 0 := by
-  have h1 := PiTensorProduct.isHomogeneous_reindex (R := ℤ)
-    (M := fun _ ↦ (resolutionRep U.toSubgroup).V)
-    (ℳ := fun _ ↦ (trivialF2 U.toSubgroup).gradedResolutionPiece) e.symm
-  have h2 := PiTensorProduct.isHomogeneous_map (ι := H ⧸ V.toSubgroup)
-    (ℳ := fun _ ↦ (trivialF2 V.toSubgroup).gradedResolutionPiece)
-    (𝒩 := fun _ ↦ (trivialF2 U.toSubgroup).gradedResolutionPiece)
-    (g := fun _ ↦ (resolutionPullback ψ).toLinearMap)
-    (fun _ ↦ TopRep.isHomogeneous_gradedResolutionMap ψ (eqToHom (res_trivialF2_hom _)))
-  rw [Finset.sum_const_zero] at h2
-  have h := h2.comp h1
-  rw [add_zero] at h
-  exact LinearMap.isHomogeneous_def.2 fun p x hx ↦
-    (congrArg (· ∈ _) (tensorComparisonHom_apply φ ψ hψ he s _ x)).mpr (h.map_mem hx)
-
-/-- The comparison of the tensor-induced total resolutions commutes with the differentials: both
-are slot sums of the total differential, which commutes with relabelling the factors and with
-pulling back along `ψ`. -/
-private theorem resolutionComparison_differential :
-    (TopRep.resFunctor (φ : H →* G)).map
-        (smoothTensorInducedGradedResolutionDifferential U.toSubgroup U.isOpen'
-          (s.map (φ : H →* G) e he) (coeffs U.toSubgroup)).hom ≫
-      tensorComparisonHom φ ψ hψ he s (resolutionPullback ψ) =
-    tensorComparisonHom φ ψ hψ he s (resolutionPullback ψ) ≫
-      (smoothTensorInducedGradedResolutionDifferential V.toSubgroup V.isOpen' s
-        (coeffs V.toSubgroup)).hom := by
-  classical
-  have hΨ : (trivialF2 V.toSubgroup).gradedResolutionDifferential ∘ₗ
-      (resolutionPullback ψ).toLinearMap =
-        (resolutionPullback ψ).toLinearMap ∘ₗ
-          (trivialF2 U.toSubgroup).gradedResolutionDifferential :=
-    LinearMap.ext fun x ↦ (TopRep.gradedResolutionMap_differential ψ _ x).symm
-  apply TopRep.hom_ext
-  apply ContIntertwiningMap.ext
-  apply ContinuousLinearMap.ext
-  intro x
-  have h := (LinearMap.congr_fun (PiTensorProduct.slotSum_comp_map (ι := H ⧸ V.toSubgroup)
-    (fun _ ↦ (resolutionPullback ψ).toLinearMap) fun _ ↦ hΨ)
-    (PiTensorProduct.reindex ℤ (fun _ ↦ (resolutionRep U.toSubgroup).V) e.symm x)).symm
-  have h' := LinearMap.congr_fun (PiTensorProduct.slotSum_comp_reindex
-    (fun _ : G ⧸ U.toSubgroup ↦ (trivialF2 U.toSubgroup).gradedResolutionDifferential) e.symm) x
-  simp only [LinearMap.comp_apply] at h h'
-  -- Composition in `TopRep` evaluates to composition of the underlying maps.
-  change (tensorComparisonHom φ ψ hψ he s (resolutionPullback ψ)).hom
-      ((smoothTensorInducedGradedResolutionDifferential U.toSubgroup U.isOpen'
-        (s.map (φ : H →* G) e he) (coeffs U.toSubgroup)).hom.hom x) =
-    (smoothTensorInducedGradedResolutionDifferential V.toSubgroup V.isOpen' s
-      (coeffs V.toSubgroup)).hom.hom
-        ((tensorComparisonHom φ ψ hψ he s (resolutionPullback ψ)).hom x)
-  rw [smoothTensorInducedGradedResolutionDifferential_apply]
-  -- The carriers of the comparison are the tensor powers only after unfolding
-  -- `DiscreteRep.tensorInduced`, so `rw` cannot rewrite with `tensorComparisonHom_apply` here and
-  -- the square is composed as terms: relabel and pull back, then commute each with the slot sum.
-  exact (tensorComparisonHom_apply φ ψ hψ he s _ _).trans <|
-    (congrArg (PiTensorProduct.map fun _ ↦ (resolutionPullback ψ).toLinearMap) h'.symm).trans <|
-      h.trans <| (congrArg _ (tensorComparisonHom_apply φ ψ hψ he s _ x).symm).trans
-        (smoothTensorInducedGradedResolutionDifferential_apply V.toSubgroup V.isOpen' s
-          (coeffs V.toSubgroup) _).symm
-
-/-- The comparison of the tensor-induced total resolutions lies over the comparison of the
-tensor-induced coefficients: it carries the augmentation of the contraction for `U` to that for
-`V`. -/
-private theorem resolutionComparison_ι [LinearOrder (G ⧸ U.toSubgroup)]
-    [LinearOrder (H ⧸ V.toSubgroup)]
-    (x : ((toSmoothDiscrete ℤ G).obj (DiscreteRep.tensorInduced U.toSubgroup U.isOpen'
-      (s.map (φ : H →* G) e he) (DiscreteRep.trivialF2 U.toSubgroup))).obj.V) :
-    (tensorComparisonHom φ ψ hψ he s (resolutionPullback ψ)).hom
-        ((smoothTensorInducedGradedResolutionContraction U.toSubgroup U.isOpen'
-          (s.map (φ : H →* G) e he) (coeffs U.toSubgroup)
-          (trivialF2_add_self U.toSubgroup)).ι.hom x).val =
-      ((smoothTensorInducedGradedResolutionContraction V.toSubgroup V.isOpen' s
-          (coeffs V.toSubgroup) (trivialF2_add_self V.toSubgroup)).ι.hom
-        ((tensorComparisonHom φ ψ hψ he s (coeffPullback ψ)).hom x)).val := by
-  have key : PiTensorProduct.map (fun _ ↦ (resolutionPullback ψ).toLinearMap) ∘ₗ
-      (PiTensorProduct.reindex ℤ (fun _ ↦ (resolutionRep U.toSubgroup).V) e.symm).toLinearMap ∘ₗ
-        PiTensorProduct.map (fun _ ↦ (coeffs U.toSubgroup).obj.gradedResolutionAugmentation) =
-      PiTensorProduct.map (fun _ ↦ (coeffs V.toSubgroup).obj.gradedResolutionAugmentation) ∘ₗ
-        PiTensorProduct.map (fun _ ↦ (coeffPullback ψ).toLinearMap) ∘ₗ
-          (PiTensorProduct.reindex ℤ (fun _ ↦ (DiscreteRep.trivialF2 U.toSubgroup).V)
-            e.symm).toLinearMap := by
-    apply PiTensorProduct.ext
-    apply MultilinearMap.ext
-    intro m
-    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply]
-    -- Both sides are the pure tensor of the augmented, pulled-back factors, relabelled along `e`.
-    -- The factor maps carry the semiring structure `Int.instRing.toSemiring` while the
-    -- `PiTensorProduct` lemmas are stated with `CommSemiring.toSemiring`, so `rw` and `simp` cannot
-    -- match them and the pure-tensor rules are applied as terms.
-    refine ((congrArg _ ((congrArg _ (PiTensorProduct.map_tprod _ m)).trans
-      (PiTensorProduct.reindex_tprod _ _))).trans (PiTensorProduct.map_tprod _ _)).trans ?_
-    refine Eq.trans ?_ ((congrArg _ ((congrArg _ (PiTensorProduct.reindex_tprod _ m)).trans
-      (PiTensorProduct.map_tprod _ _))).trans (PiTensorProduct.map_tprod _ _)).symm
-    exact congrArg _ (funext fun i ↦ resolutionPullback_augmentation ψ _)
-  rw [smoothTensorInducedGradedResolutionContraction_ι_apply,
-    smoothTensorInducedGradedResolutionContraction_ι_apply]
-  exact (tensorComparisonHom_apply φ ψ hψ he s _ _).trans ((LinearMap.congr_fun key x).trans
-    (congrArg _ (tensorComparisonHom_apply φ ψ hψ he s _ x).symm))
-
-end Resolution
-
-variable [U.toSubgroup.FiniteIndex] [CompactSpace U.toSubgroup] [Fintype (G ⧸ U.toSubgroup)]
-  [V.toSubgroup.FiniteIndex] [CompactSpace V.toSubgroup] [Fintype (H ⧸ V.toSubgroup)]
+/-- The common step of both norm naturality laws. Let `P` and `Q` push the tensor-induced
+coefficients forward to coefficients `M` and `N`, compatibly with a pullback `f : Res_φ M ⟶ N` and
+the comparison of the tensor-induced coefficients along `F`. Then pulling back along `f` the
+pushed-forward norm of an included cocycle `z` gives the pushed-forward norm of the inclusion of
+its pullback along `F`, after transporting the degree `[H : V] n` to `[G : U] n`. -/
+private theorem map_coeffMap_smoothTensorInducedDiagonalClass
+    {X : SmoothDiscreteTopRep.{0, u, u} ℤ U.toSubgroup}
+    {Y : SmoothDiscreteTopRep.{0, u, u} ℤ V.toSubgroup}
+    (F : TopRep.res (ψ : V.toSubgroup →* U.toSubgroup) X.obj ⟶ Y.obj)
+    (hX : ∀ a : X.obj.V, a + a = 0) (hY : ∀ b : Y.obj.V, b + b = 0)
+    {M : TopRep.{u} ℤ G} {N : TopRep.{u} ℤ H}
+    (P : ((toSmoothDiscrete ℤ G).obj (DiscreteRep.tensorInduced U.toSubgroup U.isOpen'
+      (s.map (φ : H →* G) e he) ((ofSmoothDiscrete ℤ U.toSubgroup).obj X))).obj ⟶ M)
+    (Q : ((toSmoothDiscrete ℤ H).obj (DiscreteRep.tensorInduced V.toSubgroup V.isOpen' s
+      ((ofSmoothDiscrete ℤ V.toSubgroup).obj Y))).obj ⟶ N)
+    (f : TopRep.res (φ : H →* G) M ⟶ N)
+    (hsq : (TopRep.resFunctor (φ : H →* G)).map P ≫ f =
+      smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s (ofSmoothDiscretePair F) ≫ Q)
+    {n : ℕ} (z : (TopRep.homogeneousCochains X.obj).X n)
+    (hz : ((TopRep.homogeneousCochains X.obj).d n (n + 1)).hom z = 0) :
+    _root_.ContinuousCohomology.map φ f (Fintype.card (G ⧸ U.toSubgroup) * n)
+        (ContinuousCohomology.coeffMap P (Fintype.card (G ⧸ U.toSubgroup) * n)
+          (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen'
+            (s.map (φ : H →* G) e he) X hX (X.obj.cochainToGradedResolution n z)
+            (X.obj.cochainToGradedResolution_mem n z)
+            (X.obj.cochainToGradedResolution_invariant n z)
+            (by rw [TopRep.gradedResolutionDifferential_cochainToGradedResolution, hz,
+              map_zero]))) =
+      (ContinuousCohomology.degreeCast N (by rw [Fintype.card_congr e])).hom
+        (ContinuousCohomology.coeffMap Q (Fintype.card (H ⧸ V.toSubgroup) * n)
+          (smoothTensorInducedDiagonalClass.{0, u, u} V.toSubgroup V.isOpen' s Y hY
+            (Y.obj.cochainToGradedResolution n
+              (((_root_.ContinuousCohomology.cochainsMap ψ F).f n).hom z))
+            (Y.obj.cochainToGradedResolution_mem n _)
+            (Y.obj.cochainToGradedResolution_invariant n _)
+            (by rw [TopRep.gradedResolutionDifferential_cochainToGradedResolution,
+              ← ConcreteCategory.comp_apply, HomologicalComplex.Hom.comm,
+              ConcreteCategory.comp_apply, hz, map_zero, map_zero]))) := by
+  -- Pulling back along `φ` commutes with pushing the tensor-induced coefficients forward.
+  refine (ConcreteCategory.comp_apply _ _ _).symm.trans <|
+    (ConcreteCategory.congr_hom
+      (TauCeti.ContinuousCohomology.map_comp_coeffMap φ _ f P Q hsq _).symm _).trans
+      ((ConcreteCategory.comp_apply _ _ _).trans ?_)
+  -- The norm of a cocycle is natural in the group.
+  rw [map_smoothTensorInducedDiagonalClass.{0, u, u} U.isOpen' V.isOpen' φ hψ he s F hX hY]
+  -- Move the push-forward past the degree transport.
+  refine (ConcreteCategory.comp_apply _ _ _).symm.trans <|
+    (ConcreteCategory.congr_hom (ContinuousCohomology.degreeCast_naturality
+      (fun k ↦ ContinuousCohomology.coeffMap Q k) (by rw [Fintype.card_congr e])).symm _).trans
+      ((ConcreteCategory.comp_apply _ _ _).trans ?_)
+  -- Pulling back the included cocycle is including the pulled-back cocycle.
+  simp only [TopRep.gradedResolutionMap_cochainToGradedResolution]
 
 include hψ he in
 /-- **Naturality of the Evens norm.** Let `φ : H → G` be a continuous homomorphism restricting to
@@ -385,39 +208,124 @@ theorem trivialF2Map_evensNorm {n : ℕ} (x : continuousCohomology n (trivialF2 
   classical
   obtain ⟨z, hz, rfl⟩ := TopRep.exists_cochainClass_eq x
   let s : V.toSubgroup.LeftTransversal := default
-  let : LinearOrder (G ⧸ U.toSubgroup) :=
-    LinearOrder.lift' _ (Fintype.equivFin (G ⧸ U.toSubgroup)).injective
-  let : LinearOrder (H ⧸ V.toSubgroup) :=
-    LinearOrder.lift' _ (Fintype.equivFin (H ⧸ V.toSubgroup)).injective
-  have : LocallyCompactSpace H :=
-    (isCompact_iff_compactSpace.2
-      ‹CompactSpace V.toSubgroup›).locallyCompactSpace_of_mem_nhds_of_group
-        (V.isOpen'.mem_nhds V.one_mem)
   rw [evensNorm_cochainClass U (s.map (φ : H →* G) e he), trivialF2Map_def ψ,
     TauCeti.ContinuousCohomology.map_cochainClass, evensNorm_cochainClass V s,
-    tensorNormCocycleClass_def, tensorNormCocycleClass_def, smoothTensorInducedDiagonalClass_eq,
-    smoothTensorInducedDiagonalClass_eq]
-  -- Pulling back along `φ` commutes with the identifications of the tensor-induced coefficients.
-  have hsq := TauCeti.ContinuousCohomology.map_comp_coeffMap φ
-    (tensorComparisonHom φ ψ hψ he s (coeffPullback ψ)) (eqToHom (res_trivialF2_hom (φ : H →* G)))
-    (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' (s.map (φ : H →* G) e he)).hom.hom
-    (smoothTensorInducedTrivialF2Iso H V.toSubgroup V.isOpen' s).hom.hom
-    (coeffComparison_trivialF2Iso φ ψ hψ he s) (Fintype.card (G ⧸ U.toSubgroup) * n)
-  rw [trivialF2Map_def]
-  refine (ConcreteCategory.comp_apply _ _ _).symm.trans <|
-    (ConcreteCategory.congr_hom hsq.symm _).trans ((ConcreteCategory.comp_apply _ _ _).trans ?_)
-  -- The comparison of the tensor-induced resolutions lies over the comparison of the
-  -- coefficients and carries the diagonal tensor of `z` to that of its pullback.
-  refine (congrArg (ContinuousCohomology.coeffMap
-    (smoothTensorInducedTrivialF2Iso H V.toSubgroup V.isOpen' s).hom.hom _)
-    (TopRep.ResolutionContraction.map_gradedCohomologyClass φ _ _ _
-      (tensorComparisonHom φ ψ hψ he s (resolutionPullback ψ))
-      (isHomogeneous_resolutionComparison φ ψ hψ he s)
-      (resolutionComparison_differential φ ψ hψ he s)
-      (resolutionComparison_ι φ ψ hψ he s) _ _ _)).trans ?_
-  exact TopRep.ResolutionContraction.coeffMap_gradedCohomologyClass_degreeCast _ _
-    (by rw [Fintype.card_congr e])
-    (resolutionComparison_tprod φ ψ hψ he s z) _ _ _ _ _ _
+    tensorNormCocycleClass_def, tensorNormCocycleClass_def, trivialF2Map_def]
+  exact map_coeffMap_smoothTensorInducedDiagonalClass φ ψ hψ he s
+    (X := coeffs U.toSubgroup) (Y := coeffs V.toSubgroup) _ (trivialF2_add_self U.toSubgroup)
+    (trivialF2_add_self V.toSubgroup) _ _ _ (coeffComparison_trivialF2Iso φ ψ hψ he s) z hz
+
+section CharTwo
+
+variable (A : Type u) [CommRing A] [TopologicalSpace A] [DiscreteTopology A]
+  [MulSemiringAction G A] [ContinuousSMul G A] (hA : ∀ a : A, a + a = 0)
+  (B : Type u) [CommRing B] [TopologicalSpace B] [DiscreteTopology B]
+  [MulSemiringAction H B] [ContinuousSMul H B] (hB : ∀ b : B, b + b = 0)
+  {f : A →+* B} (hf : ∀ (h : H) (a : A), f (φ h • a) = h • f a)
+
+omit [IsTopologicalGroup G] [IsTopologicalGroup H] [TopologicalSpace A] [DiscreteTopology A]
+  [ContinuousSMul G A] [TopologicalSpace B] [DiscreteTopology B] [ContinuousSMul H B]
+  [U.toSubgroup.FiniteIndex] [V.toSubgroup.FiniteIndex] [CompactSpace U.toSubgroup]
+  [CompactSpace V.toSubgroup] [Fintype (G ⧸ U.toSubgroup)] [Fintype (H ⧸ V.toSubgroup)] in
+include hψ hf in
+/-- `f` is equivariant along the restriction `ψ` of `φ`. -/
+private theorem map_smul_restrict (v : V.toSubgroup) (a : A) : f (ψ v • a) = v • f a :=
+  (congrArg f (congrArg (· • a) (hψ v))).trans (hf v a)
+
+omit [CompactSpace U.toSubgroup] [CompactSpace V.toSubgroup] [Fintype (G ⧸ U.toSubgroup)]
+  [Fintype (H ⧸ V.toSubgroup)] in
+/-- Evens's twisted multiplication commutes with the comparisons of the tensor-induced
+coefficients along `φ` and along `f`: relabelling the tensor factors along `e` and applying `f` to
+each turns the product `∏ x, t(x) • a x` along the image transversal into
+`∏ y, s(y) • f (a (e y))`. -/
+private theorem coeffComparison_smoothTensorInducedMulHom :
+    (TopRep.resFunctor (φ : H →* G)).map
+        (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A
+          (s.map (φ : H →* G) e he)).hom ≫
+      ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf =
+    smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s
+        (ofSmoothDiscretePair
+          (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+          (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B)
+          (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
+            f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf))) ≫
+      (smoothTensorInducedMulHom.{0, u, 0} V.toSubgroup V.isOpen' B s).hom := by
+  classical
+  let : Fintype (G ⧸ U.toSubgroup) := Fintype.ofFinite _
+  let : Fintype (H ⧸ V.toSubgroup) := Fintype.ofFinite _
+  refine res_tensorInduced_hom_ext U.isOpen' φ fun m ↦ ?_
+  -- Composition in `TopRep` evaluates to composition of the underlying maps.
+  change (ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf).hom
+      ((smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A
+        (s.map (φ : H →* G) e he)).hom.hom (PiTensorProduct.tprod ℤ m)) =
+    (smoothTensorInducedMulHom.{0, u, 0} V.toSubgroup V.isOpen' B s).hom.hom
+      ((smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s
+        (ofSmoothDiscretePair (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+          (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B)
+          (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
+            f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf)))).hom
+        (PiTensorProduct.tprod ℤ m))
+  -- The equivariance hypotheses are stated for `f`, and the pairs for its linear map, so the
+  -- goal is type-correct only up to unfolding and the evaluation rules are applied as terms.
+  refine (ofDiscreteModulePair_hom_apply _ _ _ _).trans <|
+    (congrArg f (smoothTensorInducedMulHom_hom_hom_apply_tprod U.toSubgroup U.isOpen' A _
+      m)).trans ?_
+  refine Eq.trans ?_ ((congrArg _ (smoothTensorInducedPairHom_hom_apply_tprod.{0, u, u}
+    U.isOpen' V.isOpen' φ hψ he s
+    (ofSmoothDiscretePair (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+      (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B)
+      (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
+        f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf))) m)).trans
+      (smoothTensorInducedMulHom_hom_hom_apply_tprod V.toSubgroup V.isOpen' B s _)).symm
+  -- Both sides are twisted products; reindex the left one along `e`.
+  rw [map_prod]
+  refine (Fintype.prod_equiv e _ _ fun j ↦ ?_).symm
+  rw [Subgroup.leftTransversalRep_map_apply]
+  refine Eq.trans (congrArg (fun b : B ↦ Subgroup.leftTransversalRep V.toSubgroup s j • b)
+    ((ofSmoothDiscretePair_apply (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+      (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B)
+      (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
+        f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf)) (m (e j))).trans
+      (ofDiscreteModulePair_hom_apply (ψ : V.toSubgroup →* U.toSubgroup)
+        f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf) (m (e j))))) ?_
+  exact (hf _ _).symm
+
+include hψ he hf in
+/-- **Naturality of the Evens norm in characteristic two.** Let `φ : H → G` be a continuous
+homomorphism restricting to `ψ : V → U` on compact open subgroups of finite index and inducing a
+bijection `e : H ⧸ V ≃ G ⧸ U`, and let `f : A → B` be a ring homomorphism from a discrete
+commutative `G`-ring to a discrete commutative `H`-ring, both of characteristic two, with
+`f (φ h • a) = h • f a`. Then pulling back the norm `N_U^G x` along `(φ, f)` gives the norm of the
+pullback of `x` along `(ψ, f)`: `(φ, f)^* (N_U^G x) = N_V^H ((ψ, f)^* x)`, after transporting the
+degree `[H : V] n` to `[G : U] n`. For `φ` a quotient map this is compatibility with inflation, and
+for `φ` the identity it is naturality in the coefficient ring. -/
+theorem map_evensNormCharTwo {n : ℕ}
+    (x : continuousCohomology n (ofDiscreteModule ℤ U.toSubgroup A)) :
+    _root_.ContinuousCohomology.map φ
+        (ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf)
+        (Fintype.card (G ⧸ U.toSubgroup) * n) (U.evensNormCharTwo A hA x) =
+      (ContinuousCohomology.degreeCast (ofDiscreteModule ℤ H B)
+        (by rw [Fintype.card_congr e])).hom
+        (V.evensNormCharTwo B hB (_root_.ContinuousCohomology.map ψ
+          (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
+            f.toAddMonoidHom.toIntLinearMap
+            -- The public statement cannot name the private `map_smul_restrict`.
+            fun v a ↦ (congrArg f (congrArg (· • a) (hψ v))).trans (hf v a)) n x)) := by
+  classical
+  obtain ⟨z, hz, rfl⟩ := TopRep.exists_cochainClass_eq x
+  let s : V.toSubgroup.LeftTransversal := default
+  rw [evensNormCharTwo_cochainClass U A hA (s.map (φ : H →* G) e he),
+    TauCeti.ContinuousCohomology.map_cochainClass, evensNormCharTwo_cochainClass V B hB s]
+  -- The carrier of `ofDiscreteModule ℤ K A` is `A` by definition, so `hA` and `hB` are the
+  -- characteristic-two hypotheses on the coefficients of the tensor inductions.
+  exact map_coeffMap_smoothTensorInducedDiagonalClass φ ψ hψ he s
+    (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+    (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B) _
+    (show ∀ a : (ofDiscreteModule ℤ U.toSubgroup A).V, a + a = 0 from hA)
+    (show ∀ b : (ofDiscreteModule ℤ V.toSubgroup B).V, b + b = 0 from hB) _ _ _
+    (coeffComparison_smoothTensorInducedMulHom φ ψ hψ he s A B hf) z hz
+
+end CharTwo
 
 end Pullback
 

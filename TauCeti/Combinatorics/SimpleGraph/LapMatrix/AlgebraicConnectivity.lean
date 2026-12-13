@@ -1,0 +1,220 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
+import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
+
+/-!
+# The algebraic connectivity of a graph
+
+The algebraic connectivity `a(G) = SimpleGraph.algebraicConnectivity G` of a finite simple graph
+on `n ≥ 2` vertices is its second smallest Laplacian eigenvalue. Since the all-ones vector `𝟙`
+spans part of the kernel of the Laplacian `L`, `a(G)` is the least value of the Rayleigh quotient
+`xᵀLx / xᵀx` over the nonzero vectors `x` orthogonal to `𝟙`, that is with `∑ v, x v = 0`:
+
+* `SimpleGraph.algebraicConnectivity_mul_dotProduct_self_le`: `a(G) · xᵀx ≤ xᵀLx` whenever
+  `∑ v, x v = 0` (for every `n`, as `a(G) = 0` when `n ≤ 1`);
+* `SimpleGraph.exists_dotProduct_mulVec_le_algebraicConnectivity_mul`: for `n ≥ 2` some nonzero
+  `x` with `∑ v, x v = 0` has `xᵀLx ≤ a(G) · xᵀx`.
+
+Both are the case `v = 𝟙` of the matrix statements
+`Matrix.PosSemidef.eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero` and
+`Matrix.IsHermitian.exists_dotProduct_mulVec_le_eigenvalues₀_mul`.
+
+From this variational form follow three theorems of Fiedler.
+
+* `SimpleGraph.algebraicConnectivity_add_le_sup`: for edge-disjoint graphs `G` and `H` on the same
+  vertices, `a(G) + a(H) ≤ a(G ⊔ H)`.
+* `SimpleGraph.algebraicConnectivity_le_card`: if the subgraph induced on the complement of a
+  vertex set `D` is not connected (for instance empty), then `a(G) ≤ |D|`. The test vector is
+  `|C₂|` on a component `C₁` of that subgraph, `-|C₁|` on the rest `C₂` of the complement, and
+  `0` on `D`; only the edges at `D` contribute to its quadratic form.
+* `SimpleGraph.algebraicConnectivity_le_card_mul_degree_div`: on `n` vertices,
+  `a(G) ≤ n d(v) / (n - 1)` for every vertex `v`, and so
+  `SimpleGraph.algebraicConnectivity_le_card_mul_minDegree_div`: `a(G) ≤ n δ / (n - 1)` for the
+  minimum degree `δ`. The test vector is `e_v - 𝟙 / n`, with quadratic form `d(v)` and squared
+  norm `(n - 1) / n`.
+
+## References
+
+* M. Fiedler, *Algebraic connectivity of graphs*, Czechoslovak Math. J. 23 (1973), 298–305.
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
+  Propositions 1.7.1 and 1.7.2.
+* D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
+  LMS Student Texts 75, Cambridge University Press, 2010, Remarks 7.1.4.
+-/
+
+public section
+
+open Finset Matrix
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- **The variational lower bound for the algebraic connectivity.** For every vector `x`
+orthogonal to the all-ones vector, `a(G) · xᵀx ≤ xᵀLx`. -/
+theorem algebraicConnectivity_mul_dotProduct_self_le {x : V → ℝ} (hx : ∑ v, x v = 0) :
+    G.algebraicConnectivity * (x ⬝ᵥ x) ≤ x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) := by
+  by_cases hn : 2 ≤ Fintype.card V
+  swap
+  · rw [G.algebraicConnectivity_of_lt_two (by omega), zero_mul]
+    simpa using (posSemidef_lapMatrix ℝ G).dotProduct_mulVec_nonneg x
+  have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+  rw [G.algebraicConnectivity_of_two_le hn, lapEigenvalues_def]
+  exact (posSemidef_lapMatrix ℝ G).eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero hn
+    one_ne_zero (G.lapMatrix_mulVec_one_eq_zero (R := ℝ))
+    (by simpa only [star_trivial, dotProduct_one] using hx)
+
+/-- **The variational upper bound for the algebraic connectivity.** On at least two vertices,
+some nonzero vector `x` orthogonal to the all-ones vector has `xᵀLx ≤ a(G) · xᵀx`. Together with
+`SimpleGraph.algebraicConnectivity_mul_dotProduct_self_le`, `a(G)` is the least Rayleigh quotient
+`xᵀLx / xᵀx` over these vectors. -/
+theorem exists_dotProduct_mulVec_le_algebraicConnectivity_mul (h : 2 ≤ Fintype.card V) :
+    ∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧
+      x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ G.algebraicConnectivity * (x ⬝ᵥ x) := by
+  obtain ⟨x, hx0, hx1, hle⟩ :=
+    (G.isHermitian_lapMatrix ℝ).exists_dotProduct_mulVec_le_eigenvalues₀_mul h 1
+  simp only [star_trivial, dotProduct_one, RCLike.re_to_real] at hx1 hle
+  exact ⟨x, hx0, hx1, by rwa [G.algebraicConnectivity_of_two_le h, lapEigenvalues_def]⟩
+
+/-- **Fiedler's superadditivity of the algebraic connectivity.** For edge-disjoint graphs `G` and
+`H` on the same vertex type, `a(G) + a(H) ≤ a(G ⊔ H)` (Brouwer–Haemers, Proposition 1.7.1). -/
+theorem algebraicConnectivity_add_le_sup {G H : SimpleGraph V} [DecidableRel G.Adj]
+    [DecidableRel H.Adj] [DecidableRel (G ⊔ H).Adj] (hGH : Disjoint G H) :
+    G.algebraicConnectivity + H.algebraicConnectivity ≤ (G ⊔ H).algebraicConnectivity := by
+  by_cases hn : 2 ≤ Fintype.card V
+  · obtain ⟨x, hx0, hx, hle⟩ := (G ⊔ H).exists_dotProduct_mulVec_le_algebraicConnectivity_mul hn
+    have hpos : 0 < x ⬝ᵥ x := by simpa using dotProduct_star_self_pos_iff.mpr hx0
+    have hG := G.algebraicConnectivity_mul_dotProduct_self_le hx
+    have hH := H.algebraicConnectivity_mul_dotProduct_self_le hx
+    rw [lapMatrix_sup_of_disjoint ℝ hGH, add_mulVec, dotProduct_add] at hle
+    nlinarith
+  · simp [algebraicConnectivity_of_lt_two, Nat.lt_of_not_le hn]
+
+/-- If `x` vanishes on a vertex set `D` and is constant along the edges outside `D`, then
+`xᵀLx ≤ |D| · xᵀx`: only the edges between `D` and its complement contribute to the quadratic
+form, and each vertex has at most `|D|` neighbours in `D`. -/
+private theorem dotProduct_mulVec_le_card_mul_dotProduct_self (D : Finset V) {x : V → ℝ}
+    (hxD : ∀ v ∈ D, x v = 0) (hedge : ∀ i j, G.Adj i j → i ∉ D → j ∉ D → x i = x j) :
+    x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ #D * (x ⬝ᵥ x) := by
+  have hterm (i j : V) : (if G.Adj i j then (x i - x j) ^ 2 else 0) ≤
+      (if i ∈ D then 1 else 0) * x j ^ 2 + x i ^ 2 * (if j ∈ D then 1 else 0) := by
+    by_cases hadj : G.Adj i j
+    · by_cases hi : i ∈ D <;> by_cases hj : j ∈ D
+      · simp [hadj, hi, hj, hxD]
+      · simp [hadj, hi, hj, hxD]
+      · simp [hadj, hi, hj, hxD]
+      · simp [hadj, hi, hj, hedge i j hadj hi hj]
+    · simp only [hadj, ↓reduceIte]
+      positivity
+  rw [← toLinearMap₂'_apply', lapMatrix_toLinearMap₂', div_le_iff₀ two_pos]
+  refine (sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ hterm i j).trans_eq ?_
+  simp only [sum_add_distrib, ← sum_mul_sum, sum_boole, filter_mem_eq_inter, univ_inter,
+    dotProduct, sq]
+  ring
+
+/-- **Fiedler's vertex-cut bound for the algebraic connectivity.** If deleting a vertex set `D`
+leaves a subgraph that is not connected, then `a(G) ≤ |D|` (Brouwer–Haemers, Proposition 1.7.2).
+The deleted set may be everything, as the graph on no vertices is not connected. -/
+theorem algebraicConnectivity_le_card (D : Finset V)
+    (h : ¬(G.induce (D : Set V)ᶜ).Connected) : G.algebraicConnectivity ≤ #D := by
+  classical
+  simp only [connected_iff_exists_forall_reachable, not_exists, not_forall] at h
+  by_cases hD : ∃ u, u ∉ D
+  swap
+  · -- With nothing outside `D`, the bound is `a(G) ≤ ν₁ ≤ n`.
+    simp only [not_exists, not_not] at hD
+    rw [Finset.eq_univ_of_forall hD, card_univ]
+    by_cases hn : 2 ≤ Fintype.card V
+    · have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+      rw [G.algebraicConnectivity_of_two_le hn]
+      exact (G.lapEigenvalues_le_largestLapEigenvalue _).trans G.largestLapEigenvalue_le_card
+    · rw [G.algebraicConnectivity_of_lt_two (by omega)]
+      positivity
+  obtain ⟨u, hu⟩ := hD
+  obtain ⟨w, hw⟩ := h ⟨u, hu⟩
+  -- `p v`: `v` lies outside `D`, in the component of `u` in the induced subgraph.
+  let p : V → Prop := fun v ↦ ∃ hv : v ∉ D, (G.induce (D : Set V)ᶜ).Reachable ⟨u, hu⟩ ⟨v, hv⟩
+  let c₁ : ℝ := #{v | v ∉ D ∧ p v}
+  let c₂ : ℝ := #{v | v ∉ D ∧ ¬p v}
+  let x : V → ℝ := fun v ↦ if v ∈ D then 0 else if p v then c₂ else -c₁
+  have hxD (v : V) (hv : v ∈ D) : x v = 0 := by simp [x, hv]
+  -- `x` is constant along the edges outside `D`.
+  have hedge (i j : V) (hij : G.Adj i j) (hi : i ∉ D) (hj : j ∉ D) : x i = x j := by
+    have hadj : (G.induce (D : Set V)ᶜ).Adj ⟨i, hi⟩ ⟨j, hj⟩ := induce_adj.mpr hij
+    have hp : p i ↔ p j := ⟨fun ⟨_, hr⟩ ↦ ⟨hj, hr.trans hadj.reachable⟩,
+      fun ⟨_, hr⟩ ↦ ⟨hi, hr.trans hadj.symm.reachable⟩⟩
+    simp only [x, hi, hj, hp, ↓reduceIte]
+  have hsum : ∑ v, x v = 0 := by
+    have hx (v : V) : x v = c₂ * (if v ∉ D ∧ p v then 1 else 0) -
+        c₁ * (if v ∉ D ∧ ¬p v then 1 else 0) := by
+      by_cases hv : v ∈ D <;> by_cases hpv : p v <;> simp [x, hv, hpv]
+    simp only [hx, sum_sub_distrib, ← mul_sum, sum_boole]
+    ring
+  have hx0 : x ≠ 0 := by
+    have hc₂ : 0 < c₂ := by
+      have : w.val ∈ ({v | v ∉ D ∧ ¬p v} : Finset V) :=
+        mem_filter.mpr ⟨mem_univ _, w.property, fun ⟨_, hr⟩ ↦ hw hr⟩
+      exact Nat.cast_pos.mpr (card_pos.mpr ⟨_, this⟩)
+    intro h0
+    have hpu : p u := ⟨hu, .rfl⟩
+    have hxu : x u = c₂ := by simp [x, hu, hpu]
+    rw [h0, Pi.zero_apply] at hxu
+    exact hc₂.ne hxu
+  have hquad := G.dotProduct_mulVec_le_card_mul_dotProduct_self D hxD hedge
+  have hpos : 0 < x ⬝ᵥ x := by simpa using dotProduct_star_self_pos_iff.mpr hx0
+  have hlow := G.algebraicConnectivity_mul_dotProduct_self_le hsum
+  exact le_of_mul_le_mul_right (hlow.trans hquad) hpos
+
+
+/-- **Fiedler's degree bound for the algebraic connectivity.** For every vertex `v` of a graph on
+`n` vertices, `a(G) ≤ n d(v) / (n - 1)`. On fewer than two vertices both sides are `0`. -/
+theorem algebraicConnectivity_le_card_mul_degree_div (v : V) :
+    G.algebraicConnectivity ≤ Fintype.card V * G.degree v / (Fintype.card V - 1 : ℝ) := by
+  by_cases hn : 2 ≤ Fintype.card V
+  swap
+  · have h1 : Fintype.card V = 1 := by have := Fintype.card_pos_iff.2 ⟨v⟩; omega
+    simp [G.algebraicConnectivity_of_lt_two (by omega), h1]
+  set n : ℝ := (Fintype.card V : ℝ) with hn_def
+  have hn1 : 1 < n := by rw [hn_def]; exact_mod_cast hn
+  have hn0 : 0 < n := by linarith
+  -- The test vector `x = e_v - 𝟙 / n` is orthogonal to `𝟙`, with `xᵀx = (n - 1) / n` and
+  -- `xᵀLx = e_vᵀLe_v = L v v = d(v)`.
+  let x : V → ℝ := Pi.single v 1 - n⁻¹ • 1
+  have hsum : ∑ w, x w = 0 := by simp [x, sum_sub_distrib, ← hn_def, hn0.ne']
+  have hxx : x ⬝ᵥ x = (n - 1) / n := by
+    simp [x, dotProduct_sub, ← hn_def]
+    field_simp
+    ring
+  have hLx : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) = G.degree v := by
+    -- `L 𝟙 = 0` and `𝟙 ⬝ᵥ L y = 0` leave `e_vᵀLe_v`, the diagonal entry `L v v`.
+    have hmul : G.lapMatrix ℝ *ᵥ x = G.lapMatrix ℝ *ᵥ Pi.single v 1 := by
+      simp [x, mulVec_sub, mulVec_smul, G.lapMatrix_mulVec_one_eq_zero ℝ]
+    rw [hmul, sub_dotProduct, smul_dotProduct, G.one_dotProduct_mulVec_lapMatrix]
+    simp [lapMatrix, degMatrix]
+  have h := G.algebraicConnectivity_mul_dotProduct_self_le hsum
+  rw [hxx, hLx] at h
+  rw [le_div_iff₀ (by linarith)]
+  rw [mul_div_assoc', div_le_iff₀ hn0] at h
+  linarith
+
+/-- **Fiedler's minimum-degree bound for the algebraic connectivity.** On `n` vertices with
+minimum degree `δ`, `a(G) ≤ n δ / (n - 1)`. On fewer than two vertices both sides are `0`. -/
+theorem algebraicConnectivity_le_card_mul_minDegree_div :
+    G.algebraicConnectivity ≤ Fintype.card V * G.minDegree / (Fintype.card V - 1 : ℝ) := by
+  cases isEmpty_or_nonempty V
+  · simp [G.algebraicConnectivity_of_lt_two (by simp)]
+  · obtain ⟨v, hv⟩ := G.exists_minimal_degree_vertex
+    rw [hv]
+    exact G.algebraicConnectivity_le_card_mul_degree_div v
+
+end SimpleGraph

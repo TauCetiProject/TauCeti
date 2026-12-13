@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.MeasureTheory.Constructions.PiNat
 import TauCeti.MeasureTheory.MeasurableSpace.Analytic
 import TauCeti.Topology.MetricSpace.PiNat
 
@@ -159,25 +160,8 @@ theorem AnalyticSet.exists_measurable_uniformization [T1Space X] [MeasurableSpac
   have hcyl := measurableSet_range_inter_preimage_cylinder hp hs
   -- each coordinate of `s` is measurable: over the range of `p` its level sets are countable
   -- unions of cylinder events, and off the range `s` vanishes
-  have hs_meas : Measurable s := by
-    refine measurable_pi_iff.2 fun k => measurable_to_countable' fun m => ?_
-    have heq : (fun x => s x k) ⁻¹' {m} =
-        (⋃ v : Fin k → ℕ,
-          range p ∩ s ⁻¹' cylinder (fun i => if h : i < k then v ⟨i, h⟩ else m) (k + 1)) ∪
-        ((range p)ᶜ ∩ {_x | (0 : ℕ) = m}) := by
-      ext x
-      by_cases hx : x ∈ range p
-      · simp only [mem_preimage, mem_singleton_iff, mem_union, mem_iUnion, mem_inter_iff, hx,
-          true_and, mem_compl_iff, not_true_eq_false, false_and, or_false, mem_cylinder_iff]
-        refine ⟨fun h => ⟨fun i => s x i, fun i hi => ?_⟩,
-          fun ⟨v, hv⟩ => by simpa using hv k k.lt_succ_self⟩
-        rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-        · simp [hi]
-        · simp [h]
-      · simp [hx, hs0 x hx, eq_comm]
-    rw [heq]
-    exact (MeasurableSet.iUnion fun v => hcyl _ _).union
-      (hrange.compl.inter (MeasurableSet.const _))
+  have hs_meas : Measurable s :=
+    measurable_of_measurableSet_inter_preimage_cylinder hcyl hs0
   refine ⟨fun x => if x ∈ range p then (g (s x)).2 else Classical.arbitrary Y,
     Measurable.ite hrange (hg.snd.measurable.comp hs_meas) measurable_const, ?_⟩
   rintro _ ⟨_, ⟨β, rfl⟩, rfl⟩

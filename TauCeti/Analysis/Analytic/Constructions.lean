@@ -66,6 +66,13 @@ theorem AnalyticAt.eventually_analyticAt_curry_right {f : E × E' → F} {p : E 
 
 namespace TauCeti
 
+/-- Multiplying two coordinates while retaining an additional parameter is analytic. -/
+theorem analyticAt_mul_prod {R : Type*} [NormedRing R] [NormedAlgebra 𝕜 R]
+    {z : R × R} {t : E} :
+    AnalyticAt 𝕜 (fun w : (R × R) × E ↦ (w.1.1 * w.1.2, w.2)) (z, t) :=
+  ((analyticAt_fst.comp analyticAt_fst).mul (analyticAt_snd.comp analyticAt_fst)).prod
+    analyticAt_snd
+
 /-- Concatenating two finite families of vectors, `p ↦ Sum.elim p.1 p.2`, is analytic. -/
 theorem analyticAt_sumElim {ι ι' : Type*} [Fintype ι] [Fintype ι'] {p : (ι → E) × (ι' → E)} :
     AnalyticAt 𝕜 (fun p : (ι → E) × (ι' → E) ↦ Sum.elim p.1 p.2) p := by

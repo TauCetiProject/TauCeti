@@ -31,6 +31,7 @@ source of homotopies between collapse maps.
 * `TauCeti.onePointCollapse_apply`, `TauCeti.onePointCollapse_eq_infty_iff`: its values.
 * `TauCeti.onePointCollapse_eq_onePointCollapse_iff`: its fibres, for injective `e` and `g`.
 * `TauCeti.preimage_onePointCollapse`: the preimage of a set not containing `∞`.
+* `TauCeti.onePointCollapse_equiv_comp`: transport of the collapse along a bijection of `M`.
 * `TauCeti.continuous_onePointCollapse`: continuity for an open embedding `e` into a Hausdorff
   space and a proper map `g`.
 * `TauCeti.continuous_onePointCollapse_slice`: continuity of a family of collapses.
@@ -134,6 +135,19 @@ theorem onePointCollapse_comp {Y : Type*} (he : Injective e) {φ : Y → X} (hφ
       (onePointCollapse_apply he g (φ y)).symm
   · rw [onePointCollapse_of_notMem_range hm, onePointCollapse_of_notMem_range]
     rwa [range_comp, hφ.2.range_eq, image_univ]
+
+/-- **Transport of the collapse along a bijection of the target.** Following `e` by a bijection
+`ψ : M ≃ M'` precomposes the collapse along `e` and `g` with `ψ⁻¹`. -/
+theorem onePointCollapse_equiv_comp {M' : Type*} (he : Injective e) (ψ : M ≃ M') :
+    onePointCollapse (ψ ∘ e) g = onePointCollapse e g ∘ ψ.symm := by
+  ext1 m
+  by_cases hm : ψ.symm m ∈ range e
+  · obtain ⟨x, hx⟩ := hm
+    obtain rfl : m = ψ (e x) := by rw [hx, ψ.apply_symm_apply]
+    rw [comp_apply, ψ.symm_apply_apply, onePointCollapse_apply he]
+    exact onePointCollapse_apply (ψ.injective.comp he) g x
+  · have hm' : m ∉ range (ψ ∘ e) := fun ⟨x, hx⟩ ↦ hm ⟨x, by simp [← hx]⟩
+    rw [comp_apply, onePointCollapse_of_notMem_range hm, onePointCollapse_of_notMem_range hm']
 
 /-- The collapse along the slices `x ↦ e (t, x)` of a map `e : T × X → M`, as a function of
 `(t, m)`, is the collapse of `T × M` along `(t, x) ↦ (t, e (t, x))`. -/

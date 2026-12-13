@@ -160,7 +160,7 @@ theorem expSMulHom_mem_hopfIdealPointsSubgroup
   subst hdX
   have hd := exists_iterate_leftInvariantDerivation_eq_zero n d hX
   rw [← pointsMulEquiv_expPointAt n d hd hX t]
-  exact pointsMulEquiv_mem_hopfIdealPointsSubgroup n I A _
+  exact (pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff n I A _).mpr
     (I.expPointAt_mem_quotientPointsSubgroup hdI hd t)
 
 /-- The exponential of a nilpotent matrix in the Lie algebra of a closed subgroup of `GLₙ` is a

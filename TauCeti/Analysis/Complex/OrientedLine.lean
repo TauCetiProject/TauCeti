@@ -26,7 +26,8 @@ An oriented line of the plane `ℂ` is represented by a pair `(e, c) ∈ Circle 
   point set exactly when they are equal or opposite;
 * `TauCeti.isOpen_setOf_orientedLineSet_inter_nonempty`: the oriented lines meeting an open set
   form an open set, and `TauCeti.neg_mem_setOf_orientedLineSet_inter_nonempty_iff`: reversing the
-  orientation preserves the oriented lines meeting any set.
+  orientation preserves the oriented lines meeting any set, so it is a homeomorphism of the space
+  of those lines (`TauCeti.orientedLineReversal`).
 -/
 
 public section
@@ -145,6 +146,32 @@ theorem neg_mem_setOf_orientedLineSet_inter_nonempty_iff {U : Set ℂ} {p : Circ
     -p ∈ {q : Circle × ℝ | (orientedLineSet q ∩ U).Nonempty} ↔
       p ∈ {q : Circle × ℝ | (orientedLineSet q ∩ U).Nonempty} := by
   rw [mem_ofPred_eq, mem_ofPred_eq, orientedLineSet_neg]
+
+/-- **Reversing the orientation** `(e, c) ↦ (−e, −c)`, as a homeomorphism of the space of oriented
+lines meeting a set `U`. -/
+def orientedLineReversal (U : Set ℂ) :
+    {p : Circle × ℝ // (orientedLineSet p ∩ U).Nonempty} ≃ₜ
+      {p : Circle × ℝ // (orientedLineSet p ∩ U).Nonempty} :=
+  (Homeomorph.neg (Circle × ℝ)).subtype fun _ =>
+    neg_mem_setOf_orientedLineSet_inter_nonempty_iff.symm
+
+@[simp]
+theorem coe_orientedLineReversal_apply (U : Set ℂ)
+    (p : {p : Circle × ℝ // (orientedLineSet p ∩ U).Nonempty}) :
+    (orientedLineReversal U p : Circle × ℝ) = -(p : Circle × ℝ) :=
+  (rfl)
+
+@[simp]
+theorem orientedLineReversal_orientedLineReversal (U : Set ℂ)
+    (p : {p : Circle × ℝ // (orientedLineSet p ∩ U).Nonempty}) :
+    orientedLineReversal U (orientedLineReversal U p) = p :=
+  Subtype.ext (by rw [coe_orientedLineReversal_apply, coe_orientedLineReversal_apply, neg_neg])
+
+@[simp]
+theorem orientedLineReversal_symm (U : Set ℂ) :
+    (orientedLineReversal U).symm = orientedLineReversal U :=
+  Homeomorph.ext fun p =>
+    (orientedLineReversal U).symm_apply_eq.2 (orientedLineReversal_orientedLineReversal U p).symm
 
 /-- **The lines meeting an open set form an open set.** -/
 theorem isOpen_setOf_orientedLineSet_inter_nonempty {U : Set ℂ} (hU : IsOpen U) :

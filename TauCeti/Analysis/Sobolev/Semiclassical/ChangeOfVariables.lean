@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal
+public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -149,7 +149,7 @@ private theorem memLp_and_pow_mul_lpNorm_iteratedFDeriv_comp_le (hf : ContDiff �
   have hfin : eLpNorm (iteratedFDeriv ℝ i (f ∘ Φ)) 2 volume < ⊤ :=
     ENNReal.lt_top_of_mul_ne_top_right (hle.trans_lt ENNReal.ofReal_lt_top).ne
       (ENNReal.ofReal_pos.2 (pow_pos hh i)).ne'
-  refine ⟨hfin, ?_⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hfin, ?_⟩
   rw [← toReal_eLpNorm, ← ENNReal.toReal_ofReal (pow_nonneg hh.le i), ← ENNReal.toReal_mul]
   exact ENNReal.toReal_le_of_le_ofReal (mul_nonneg (by positivity) hS) hle
 

@@ -32,6 +32,9 @@ scalars and their action. Balls and closed balls require `0 < ‖c‖`; spheres 
 pulls `Metric.ball (c • x) (‖c‖ * r)` back to `Metric.ball x r`
 (`TauCeti.preimage_smul_ball_smul_norm`).
 
+For `r ≠ 0`, the blow-up map `y ↦ x + r • y` pulls `closedBall x (|r| * ρ)` back to
+`closedBall 0 ρ` (`TauCeti.preimage_add_smul_closedBall`); for `r > 0` it pulls `closedBall x ρ`
+back to `closedBall 0 (ρ / r)` (`TauCeti.preimage_add_smul_closedBall_div`).
 Sets that agree on `ball x (r * R)` have preimages under the blow-up map `y ↦ x + r • y`,
 `r > 0`, that agree on `ball 0 R` (`TauCeti.preimage_add_smul_inter_ball_eq`), and hence the same
 symmetric difference with any set inside it (`TauCeti.preimage_add_smul_symmDiff_inter_eq`).
@@ -41,14 +44,16 @@ with the sphere of that radius about zero, respectively about `a`, in a seminorm
 space. Two points on a sphere of nonzero radius
 centered at zero lie on the same line exactly when they are equal or antipodal.
 
-The normalization lemmas compute the norm of `R⁻¹ • z` when `R ≥ 0` and characterize the unit
-norm conditions for `R⁻¹ • z` when `R > 0`.
+The normalization lemmas compute the norm of `R⁻¹ • z` when `R ≥ 0`, and for `R > 0` they
+characterize the unit norm conditions for `R⁻¹ • z` and transport bounds `‖z‖ ≤ R * r` and
+`R * r ≤ ‖z‖` to `‖R⁻¹ • z‖ ≤ r` and `r ≤ ‖R⁻¹ • z‖` (`TauCeti.norm_inv_smul_le_iff`,
+`TauCeti.le_norm_inv_smul_iff`).
 They need only a norm homogeneous under real scalar multiplication; no additive structure
 or metric on the vector type is required.
 
 For `0 < ε`, the rescaling `z ↦ ε⁻¹ • (z - y)` pulls `closedBall 0 R` back to
 `closedBall y (ε * R)` (`TauCeti.inv_smul_sub_mem_closedBall_zero_iff`), so composing it with a
-function supported in the closed unit ball gives a function supported in `closedBall y ε`
+function supported in `closedBall 0 R` gives a function supported in `closedBall y (ε * R)`
 (`TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall`). It likewise pulls `ball 0 R` back to
 `ball y (ε * R)` (`TauCeti.preimage_inv_smul_sub_ball_zero`).
 
@@ -68,11 +73,15 @@ zero (`TauCeti.subset_closedBall_of_one_add_norm_sq_le`).
 For `t ≥ 0`, the outer parallel set `K + t • closedBall 0 1` of a compact set `K` is its closed
 `t`-thickening (`IsCompact.add_smul_closedBall_eq_cthickening`). If `x ∈ S` and
 `2 ‖x - y‖ ≤ δ`, the ball of radius `‖x - y‖` about the midpoint of `x` and `y` lies in the closed
-`δ`-thickening of `S` (`TauCeti.ball_midpoint_subset_cthickening`).
+`δ`-thickening of `S` (`TauCeti.ball_midpoint_subset_cthickening`). In a seminormed real affine
+space, the open ball of radius `dist x y / 2` about the midpoint of `x` and `y` lies in the ball of
+radius `dist x y` about `x` (`TauCeti.ball_midpoint_subset_ball`).
 
 A scalar of norm one maps the product of a set with a ball about zero to itself when it acts on the
 ball factor (`TauCeti.mapsTo_prodMk_smul_ball`). A scalar `c` maps the ball of radius `R` about
-zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`).
+zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`),
+and `t • v`, for a unit vector `v` and `0 ≤ t < R`, lies in the ball of radius `R`
+(`TauCeti.smul_mem_ball_zero_of_norm_eq_one`).
 
 A closed ball of positive radius is homeomorphic to the closed unit ball by a rescaling that
 matches the boundary spheres (`TauCeti.exists_homeomorph_closedBall_one_norm_eq`).
@@ -152,6 +161,19 @@ open scoped symmDiff
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : E} {r R : ℝ}
 
+/-- The blow-up map `y ↦ x + r • y`, `r ≠ 0`, pulls `Metric.closedBall x (|r| * ρ)` back to
+`Metric.closedBall 0 ρ`. -/
+theorem preimage_add_smul_closedBall (x : E) (hr : r ≠ 0) (ρ : ℝ) :
+    (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x (|r| * ρ) = Metric.closedBall 0 ρ := by
+  simpa [vadd_eq_add, add_comm, Real.norm_eq_abs] using
+    preimage_smul_vadd_closedBall x (c := r) (norm_pos_iff.2 hr) ρ
+
+/-- The blow-up map `y ↦ x + r • y`, `r > 0`, pulls `Metric.closedBall x ρ` back to
+`Metric.closedBall 0 (ρ / r)`. -/
+theorem preimage_add_smul_closedBall_div (x : E) (hr : 0 < r) (ρ : ℝ) :
+    (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x ρ = Metric.closedBall 0 (ρ / r) := by
+  rw [← preimage_add_smul_closedBall x hr.ne' (ρ / r), abs_of_pos hr, mul_div_cancel₀ _ hr.ne']
+
 /-- Sets that agree on `Metric.ball x (r * R)` have preimages under `y ↦ x + r • y`, `r > 0`, that
 agree on `Metric.ball 0 R`. -/
 theorem preimage_add_smul_inter_ball_eq {a b : Set E} (hr : 0 < r)
@@ -204,6 +226,12 @@ theorem smul_mem_ball_zero_of_norm_mul_lt {c : 𝕜} {R ρ : ℝ} (hc : ‖c‖ 
   rw [mem_ball_zero_iff] at hz ⊢
   rw [norm_smul]
   exact (mul_le_mul_of_nonneg_left hz.le (norm_nonneg c)).trans_lt hc
+
+/-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R` about zero. -/
+theorem smul_mem_ball_zero_of_norm_eq_one {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : F} {t R : ℝ} (hv : ‖v‖ = 1) (ht : 0 ≤ t) (htR : t < R) :
+    t • v ∈ ball (0 : F) R := by
+  simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht, hv] using htR
 
 end SMulBall
 
@@ -277,6 +305,18 @@ theorem norm_inv_smul_eq_one_iff {z : E} {R : ℝ} (hR : 0 < R) :
 theorem norm_inv_smul_of_nonneg {z : E} {R : ℝ} (hR : 0 ≤ R) : ‖R⁻¹ • z‖ = ‖z‖ / R := by
   rw [norm_smul, norm_inv, Real.norm_of_nonneg hR, inv_mul_eq_div]
 
+/-- Rescaling by the inverse of a positive real `R` turns an upper bound `‖z‖ ≤ R * r` into
+`‖R⁻¹ • z‖ ≤ r`. -/
+theorem norm_inv_smul_le_iff {z : E} {R r : ℝ} (hR : 0 < R) :
+    ‖R⁻¹ • z‖ ≤ r ↔ ‖z‖ ≤ R * r := by
+  rw [norm_inv_smul_of_nonneg hR.le, div_le_iff₀ hR, mul_comm]
+
+/-- Rescaling by the inverse of a positive real `R` turns a lower bound `R * r ≤ ‖z‖` into
+`r ≤ ‖R⁻¹ • z‖`. -/
+theorem le_norm_inv_smul_iff {z : E} {R r : ℝ} (hR : 0 < R) :
+    r ≤ ‖R⁻¹ • z‖ ↔ R * r ≤ ‖z‖ := by
+  rw [norm_inv_smul_of_nonneg hR.le, le_div_iff₀ hR, mul_comm]
+
 end Normalization
 
 section Rescaling
@@ -297,14 +337,13 @@ theorem preimage_inv_smul_sub_ball_zero {ε : ℝ} (hε : 0 < ε) (y : E) (R : �
   ext z
   simp [norm_smul, abs_of_pos hε, dist_eq_norm, inv_mul_lt_iff₀ hε]
 
-/-- Rescaling a function supported in the closed unit ball to `z ↦ χ (ε⁻¹ • (z - y))` gives a
-function supported in `closedBall y ε`. -/
-theorem tsupport_comp_inv_smul_sub_subset_closedBall {α : Type*} [Zero α] {χ : E → α}
-    (hχs : tsupport χ ⊆ closedBall 0 1) {ε : ℝ} (hε : 0 < ε) (y : E) :
-    tsupport (fun z ↦ χ (ε⁻¹ • (z - y))) ⊆ closedBall y ε := by
-  intro z hz
-  have h := hχs (tsupport_comp_subset_preimage χ (f := fun z ↦ ε⁻¹ • (z - y)) (by fun_prop) hz)
-  rwa [inv_smul_sub_mem_closedBall_zero_iff hε, mul_one] at h
+/-- Rescaling a function supported in `closedBall 0 r` to `z ↦ χ (ε⁻¹ • (z - y))` gives a
+function supported in `closedBall y (ε * r)`. -/
+theorem tsupport_comp_inv_smul_sub_subset_closedBall {α : Type*} [Zero α] {χ : E → α} {r : ℝ}
+    (hχs : tsupport χ ⊆ closedBall 0 r) {ε : ℝ} (hε : 0 < ε) (y : E) :
+    tsupport (fun z ↦ χ (ε⁻¹ • (z - y))) ⊆ closedBall y (ε * r) := fun z hz ↦
+  (inv_smul_sub_mem_closedBall_zero_iff hε).1
+    (hχs (tsupport_comp_subset_preimage χ (f := fun z ↦ ε⁻¹ • (z - y)) (by fun_prop) hz))
 
 end Rescaling
 
@@ -539,6 +578,15 @@ theorem exists_pos_add_smul_notMem_closedBall (z x : E) {v : E} (hv : ‖v‖ �
   rw [hsub, norm_smul, Real.norm_of_nonneg hT_pos.le, hnorm, norm_sub_rev x z] at htri
   linarith [le_max_left R 0]
 
+/-- **A ray along a vector of nonzero norm leaves every bounded set**: a sufficiently large positive
+ray parameter pushes `z` outside `s`. -/
+theorem _root_.Bornology.IsBounded.exists_pos_add_smul_notMem {s : Set E}
+    (hs : Bornology.IsBounded s) (z : E) {v : E} (hv : ‖v‖ ≠ 0) :
+    ∃ T : ℝ, 0 < T ∧ z + T • v ∉ s := by
+  obtain ⟨R, hR⟩ := hs.subset_closedBall 0
+  obtain ⟨T, hT, hTR⟩ := exists_pos_add_smul_notMem_closedBall z 0 hv R
+  exact ⟨T, hT, fun h ↦ hTR (hR h)⟩
+
 end Escape
 
 section Midpoint
@@ -553,6 +601,12 @@ theorem ball_midpoint_subset_cthickening {S : Set E} {δ : ℝ} {x y : E} (hx : 
     (closedBall_subset_cthickening hx _).trans <| cthickening_mono (by
       rw [dist_midpoint_left, ← dist_eq_norm, Real.norm_ofNat]
       linarith [dist_nonneg (x := x) (y := y)]) S
+
+/-- The open ball of radius `dist x y / 2` about the midpoint of `x` and `y` lies in the ball of
+radius `dist x y` about `x`. -/
+theorem ball_midpoint_subset_ball {P : Type*} [PseudoMetricSpace P] [NormedAddTorsor E P]
+    (x y : P) : ball (midpoint ℝ x y) (dist x y / 2) ⊆ ball x (dist x y) :=
+  ball_subset_ball' (by rw [dist_midpoint_left, Real.norm_ofNat]; linarith)
 
 end Midpoint
 

@@ -114,9 +114,9 @@ private theorem livesOverFundamentalClass_actionClass_iff (b : G) {k : ℕ}
   let Φ : C(G × BasedMap Sphere2 G Sphere2.north 1, C(Sphere2, G)) :=
     BasedMap.actionMap Sphere2.north 1
   -- The action map of `G` on itself is the homeomorphism `(g, f) ↦ g · f`.
-  have hτ : (Ψ.symm : C(C(Sphere2, G), G × BasedMap Sphere2 G Sphere2.north 1)).comp Φ =
+  have hτ : Ψ.symm.toContinuousMap.comp Φ =
       ContinuousMap.id _ := by
-    have hΦ : Φ = Ψ := by
+    have hΦ : Φ = Ψ.toContinuousMap := by
       ext p s
       simp [Φ, Ψ, mappingSpaceGroupHomeomorph_apply]
     rw [hΦ]
@@ -129,7 +129,7 @@ private theorem livesOverFundamentalClass_actionClass_iff (b : G) {k : ℕ}
   -- with `ℤ`, and use that the cross product with `[G]` is injective.
   rw [BasedMap.actionClass_apply]
   refine (livesOverFundamentalClass_homologyMap_iff_of_comp_eq_id (ModuleCat.of ℤ (ULift.{0} ℤ))
-    Φ (Ψ.symm : C(C(Sphere2, G), G × BasedMap Sphere2 G Sphere2.north 1)) hτ h h'
+    Φ Ψ.symm.toContinuousMap hτ h h'
       (b := b)).trans ?_
   exact (livesOverFundamentalClass_homologyMap_coefficient_iff _
     (ModuleCat.uliftTensorSelfIso ℤ)).trans
@@ -164,7 +164,7 @@ theorem isAbundantWithTwoSpheres_of_homologyMap_const_ne (b : G)
     {α : ((TopCat.toSSet.obj (TopCat.of (BasedMap Sphere2 G Sphere2.north 1))).homology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) 0 : ModuleCat.{0} ℤ)}
     (hα : (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom
-      (ContinuousMap.const (BasedMap Sphere2 G Sphere2.north 1) ⟨1, ContinuousMap.one_apply _⟩)))
+      (ContinuousMap.const (BasedMap Sphere2 G Sphere2.north 1) ⟨1, one_apply _⟩)))
         (ModuleCat.of ℤ (ULift.{0} ℤ)) 0).hom α ≠ α) :
     IsAbundantWithTwoSpheres G n b := by
   refine isAbundantWithTwoSpheres_of_livesOverFundamentalClass_sub
@@ -183,7 +183,7 @@ theorem isAbundantWithTwoSpheres_of_not_isAspherical [PathConnectedSpace G] (b :
     (hG : ¬IsAspherical G 1) : IsAbundantWithTwoSpheres G n b := by
   let R := ModuleCat.of ℤ (ULift.{0} ℤ)
   let Y := BasedMap Sphere2 G Sphere2.north 1
-  let y₀ : Y := ⟨1, ContinuousMap.one_apply _⟩
+  let y₀ : Y := ⟨1, one_apply _⟩
   by_cases h₂ : Subsingleton (π_ 2 G 1)
   · -- By Lemma 3.41 of the source the double loop space of `G` has a nonzero integral homology
     -- class of positive degree, to which `isAbundantWithTwoSpheres_of_ne_zero` applies.

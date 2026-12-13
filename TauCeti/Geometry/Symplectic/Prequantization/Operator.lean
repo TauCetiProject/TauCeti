@@ -33,7 +33,8 @@ where `X_f` is the Hamiltonian vector field of `f`, normalized by `ι_{X_f} σ =
   commutes with complex scalars (`TauCeti.SmoothTwoForm.prequantumOperator_const_smul_right`).
 * **Leibniz rule.** For a real function `g`, `Q_f (g s) = g Q_f s - iℏ {f, g} s`
   (`TauCeti.SmoothTwoForm.prequantumOperator_smul_right`), where `{f, g} = σ(X_f, X_g)` is the
-  Poisson bracket.
+  Poisson bracket. Dually, `∇_v (Q_g s) = iℏ ∇_v (∇_{X_g} s) + g ∇_v s + dg(v) s` for a connection
+  commuting with complex scalars (`TauCeti.SmoothTwoForm.covariantDerivative_prequantumOperator`).
 * **The commutator.** If `σ` is symplectic, `∇` commutes with complex scalars and has curvature
   `R(X, Y) = -(i/ℏ) σ(X, Y)` at `x`, then for `C²` functions `f`, `g` and a `C²` section `s`,
 
@@ -152,9 +153,10 @@ theorem prequantumOperator_smul_right (f : M → ℝ) (hg : MDifferentiableAt I 
     poissonBracket_eq_neg_mvfderiv, Complex.real_smul, Complex.ofReal_neg]
   ring
 
-/-- The covariant derivative of `Q_g s`, expanded by additivity, complex linearity and the
-Leibniz rule. -/
-private theorem prequantumOperator_covariantDerivative
+/-- **The covariant derivative of a prequantum operator.** If `∇` is a `C¹` connection commuting
+with complex scalars, then for a `C²` function `g` with `C¹` Hamiltonian vector field and a `C²`
+section `s`, `∇_v (Q_g s) = iℏ ∇_v (∇_{X_g} s) + g ∇_v s + dg(v) s`. -/
+theorem covariantDerivative_prequantumOperator
     [CovariantDerivative.ContMDiffCovariantDerivative cov 1]
     (hc : ∀ (c : ℂ) (t : M → ℂ), cov (c • t) = c • cov t)
     (hX : ContMDiff I I.tangent 1 (T% (σ.hamiltonianVectorField g)))
@@ -239,8 +241,8 @@ theorem prequantumOperator_commutator [FiniteDimensional ℝ E] (hσ : σ.IsSymp
     rcases eq_or_ne (ℏ : ℂ) 0 with h | h
     · simp [h]
     · field_simp
-  simp only [prequantumOperator_def, σ.prequantumOperator_covariantDerivative cov ℏ hc hXg hg hs,
-    σ.prequantumOperator_covariantDerivative cov ℏ hc hXf hf hs]
+  simp only [prequantumOperator_def, σ.covariantDerivative_prequantumOperator cov ℏ hc hXg hg hs,
+    σ.covariantDerivative_prequantumOperator cov ℏ hc hXf hf hs]
   push_cast at hcurv ⊢
   -- Both sides differ by `(iℏ)²` times the curvature identity `hcurv` and `iℏ s` times the
   -- first-order terms; `i² = -1` and `ℏ² ({f, g}/ℏ) = ℏ {f, g}` (also when `ℏ = 0`) then close it.
@@ -295,7 +297,7 @@ theorem prequantumOperator_exactPrequantumConnection_neg_commutator [FiniteDimen
   have h := σ.prequantumOperator_commutator _ (-ℏ) hσ
     (fun c t ↦ exactPrequantumConnection_const_smul (-θ) ℏ t c) (fun X Y hX hY ↦ by
       rw [curvatureOperator_exactPrequantumConnection_of_mextDeriv_eq_neg (-θ) (-σ) ℏ hθ' hX hY
-        (hs x), NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, neg_div,
+        (hs x), NegMemClass.coe_neg, Pi.neg_apply, _root_.neg_apply, neg_div,
         div_neg])
     hf hg hs
   rw [h, Complex.ofReal_neg, mul_neg, neg_neg]

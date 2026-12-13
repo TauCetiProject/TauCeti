@@ -317,7 +317,7 @@ private theorem symm_apply_eq_normalHessianNormalization_apply {P : Type*} [Norm
   set φ := (e.linearEquivAt ℝ s hs).symm
   have hφ (w : P) : φ w = e.symm s w := Trivialization.linearEquivAt_symm_apply ..
   have hsymm : e.symmₗ ℝ s = (φ : P →ₗ[ℝ] i.isImmersion.NormalSpace s hn) :=
-    LinearMap.ext fun w ↦ by rw [e.symmₗ_apply hs, LinearEquiv.coe_coe, hφ]
+    LinearMap.ext fun w ↦ by rw [e.symmₗ_apply hs, LinearEquiv.coe_toLinearMap, hφ]
   have hGφ : G.toBilinForm = (g.inner s).toBilinForm.compl₁₂ (φ : P →ₗ[ℝ] _) φ := by
     ext w w'
     simp [hGg, hφ]
@@ -343,7 +343,7 @@ private theorem symm_apply_eq_normalHessianNormalization_apply {P : Type*} [Norm
     · simp
     · exact (hpos w hw).le
   have hu := congr(φ ($hΨ u))
-  simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply] at hu
   rwa [hφ, hφ] at hu
 

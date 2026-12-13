@@ -234,7 +234,7 @@ theorem isHomogeneous_span_piece (d : ℤ) :
   classical
   intro p x hx
   obtain ⟨n, c, g, rfl⟩ := Submodule.mem_span_set'.mp hx
-  rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
+  rw [DirectSum.coe_decompose_sum]
   refine Submodule.sum_mem _ fun i _ => ?_
   have h := _root_.DirectSum.coe_decompose_smul_add_of_right_mem 𝒜 G.piece (g i).property
     (a := c i) (i := p - d)
@@ -251,7 +251,7 @@ theorem decompose_mem_span_piece_eq_zero_of_lt (h𝒜 : ∀ i < 0, 𝒜 i = ⊥)
     (DirectSum.decompose G.piece x p : M) = 0 := by
   classical
   obtain ⟨n, c, g, rfl⟩ := Submodule.mem_span_set'.mp hx
-  rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
+  rw [DirectSum.coe_decompose_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have h := _root_.DirectSum.coe_decompose_smul_add_of_right_mem 𝒜 G.piece (g i).property
     (a := c i) (i := p - d)
@@ -269,8 +269,8 @@ theorem IsGeneratedInDegree.piece_add_eq_smul (hG : G.IsGeneratedInDegree A d) (
   refine le_antisymm (fun x hx ↦ ?_) (Submodule.smul_le.2 fun a ha y hy ↦
     SetLike.GradedSMul.smul_mem ha hy)
   obtain ⟨n, c, g, rfl⟩ := Submodule.mem_span_set'.1 ((G.isGeneratedInDegree_iff d).1 hG x)
-  rw [← DirectSum.decompose_of_mem_same G.piece hx, DirectSum.decompose_sum,
-    DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
+  rw [← DirectSum.decompose_of_mem_same G.piece hx,
+    DirectSum.coe_decompose_sum]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   rw [_root_.DirectSum.coe_decompose_smul_add_of_right_mem 𝒜 G.piece (g i).property]
   exact Submodule.smul_mem_smul (DirectSum.decompose 𝒜 (c i) m).property (g i).property

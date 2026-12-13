@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Distribution.Regularization
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -233,7 +234,7 @@ theorem apply_eq_integral_fourierInv_mul_localFourier (T : 𝓓'(Ω, ℂ)) {φ :
     T ψ = ∫ η, 𝓕⁻ (fun x ↦ (ψ x : ℂ)) η * T.localFourier φ η := by
   rw [← fourierInv_toSchwartzMapCLM_postcompCLM_ofRealCLM, ← complexPairing_postcompCLM_ofRealCLM,
     complexPairing_eq_integral_fourierInv_mul_localFourier T fun x hx ↦
-      hφ x (tsupport_comp_subset (g := ofRealCLM) (by simp) ψ hx)]
+      hφ x (tsupport_postcompCLM_subset _ ψ hx)]
 
 /-- **Fourier inversion for `φ T`, shifted.** Averaging the localized Fourier transform of `T`
 against the inverse Fourier transform of a Schwartz function `a` multiplies the cutoff by `a`:

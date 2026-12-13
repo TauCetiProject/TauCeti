@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Bernoulli
 public import TauCeti.Algebra.Algebra.NatCast
 public import TauCeti.RingTheory.PowerSeries.Exp.Basic
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!

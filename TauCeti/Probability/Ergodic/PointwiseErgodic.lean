@@ -559,6 +559,18 @@ theorem ae_tendsto_card_filter_iterate_mem_div_of_isProbabilityMeasure [IsProbab
       atTop (𝓝 (μ.real s)) := by
   simpa only [probReal_univ, div_one] using hT.ae_tendsto_card_filter_iterate_mem_div hs
 
+/-- **Eventual bound on visits.** For an ergodic map `T` on a probability space `(Ω, μ)` and a
+null-measurable set `s` with `μ.real s < α`, almost every orbit visits `s` at most `⌊α n⌋` times
+before time `n`, for all large `n`. -/
+theorem ae_eventually_card_filter_iterate_mem_le_floor [IsProbabilityMeasure μ] (hT : Ergodic T μ)
+    {s : Set Ω} [DecidablePred (· ∈ s)] (hs : NullMeasurableSet s μ) {α : ℝ}
+    (hα : μ.real s < α) :
+    ∀ᵐ x ∂μ, ∀ᶠ n in atTop, ((Finset.range n).filter (fun k ↦ T^[k] x ∈ s)).card ≤ ⌊α * n⌋₊ := by
+  filter_upwards [hT.ae_tendsto_card_filter_iterate_mem_div_of_isProbabilityMeasure hs] with x hx
+  filter_upwards [(tendsto_order.1 hx).2 α hα, eventually_gt_atTop 0] with n hn hn0
+  rw [div_lt_iff₀ (by exact_mod_cast hn0)] at hn
+  exact Nat.le_floor hn.le
+
 end Ergodic
 
 end ErgodicSpecializations

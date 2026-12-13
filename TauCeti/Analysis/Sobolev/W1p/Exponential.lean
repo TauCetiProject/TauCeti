@@ -153,6 +153,39 @@ theorem integral_pow_le_mul_factorial_sq_mul (hE : finrank ℝ E = 2) {f : E →
       _ = (G * A) ^ (k + 1) * ((k + 1 + 1)! : ℝ) ^ 2 * ∫ x, f x ^ 2 ∂μ := by
           rw [Nat.factorial_succ (k + 1), Nat.cast_mul]; push_cast; ring
 
+/-- The `n`-th term of the series `2 t² cosh (2 t) = ∑ 2 · 4ⁿ t ^ (2n + 2) / (2n)!` evaluated at
+`t = f x` and integrated is at most `2 ∫ f² · (16 G ∫ ‖Df‖²) ^ n`, where `G` is the constant of the
+Gagliardo–Nirenberg–Sobolev inequality. -/
+private theorem lintegral_ofReal_mul_pow_le (hE : finrank ℝ E = 2) {f : E → ℝ}
+    (hf : ContDiff ℝ 1 f) (hfs : HasCompactSupport f) (n : ℕ) :
+    ∫⁻ x, ENNReal.ofReal (2 * 4 ^ n / (2 * n)! * f x ^ (2 * n + 2)) ∂μ ≤
+      ENNReal.ofReal (2 * ∫ x, f x ^ 2 ∂μ) *
+        ENNReal.ofReal (16 * ((lintegralPowLePowLIntegralFDerivConst μ 2 : ℝ) *
+          ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ)) ^ n := by
+  set G : ℝ := (lintegralPowLePowLIntegralFDerivConst μ 2 : ℝ)
+  set A := ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ
+  set M := ∫ x, f x ^ 2 ∂μ
+  have hint : Integrable (fun x ↦ 2 * 4 ^ n / (2 * n)! * f x ^ (2 * n + 2)) μ :=
+    ((hf.continuous.pow _).integrable_of_hasCompactSupport
+      (hfs.comp_left (g := (· ^ (2 * n + 2))) (by simp))).const_mul _
+  rw [← ofReal_integral_eq_lintegral_ofReal hint
+    (Eventually.of_forall fun x ↦
+      mul_nonneg (by positivity) (Even.pow_nonneg ⟨n + 1, by ring⟩ _)),
+    ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hmom := integral_pow_le_mul_factorial_sq_mul μ hE hf hfs n
+  have hfac : ((n + 1)! : ℝ) ^ 2 ≤ 4 ^ n * (2 * n)! := by
+    exact_mod_cast Nat.factorial_succ_sq_le_four_pow_mul_factorial_two_mul n
+  have hpos : (0 : ℝ) < (2 * n)! := by positivity
+  rw [integral_const_mul, div_mul_eq_mul_div, div_le_iff₀ hpos]
+  calc 2 * 4 ^ n * ∫ x, f x ^ (2 * n + 2) ∂μ
+      ≤ 2 * 4 ^ n * ((G * A) ^ n * ((n + 1)! : ℝ) ^ 2 * M) := by gcongr
+    _ = 2 * 4 ^ n * (G * A) ^ n * M * ((n + 1)! : ℝ) ^ 2 := by ring
+    _ ≤ 2 * 4 ^ n * (G * A) ^ n * M * (4 ^ n * (2 * n)!) := by gcongr
+    _ = 2 * M * (16 * (G * A)) ^ n * (2 * n)! := by
+        have h16 : (16 : ℝ) ^ n = 4 ^ n * 4 ^ n := by rw [← mul_pow]; norm_num
+        rw [mul_pow (16 : ℝ), h16]; ring
+
 /-- **Exponential square integrability for small energy.** For a compactly supported `C¹`
 function `f` with `32 G ∫ ‖Df‖² ≤ 1`, where `G` is the constant of the Gagliardo–Nirenberg–Sobolev
 inequality, `∫ (exp f - 1)² ≤ 4 ∫ f²`. -/
@@ -169,8 +202,6 @@ theorem lintegral_exp_sub_one_sq_le (hE : finrank ℝ E = 2) {f : E → ℝ} (hf
   -- The terms of the series `2 t² cosh (2t) = ∑ 2 · 4ⁿ t ^ (2n + 2) / (2n)!`.
   obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ, c = fun n ↦ (2 * 4 ^ n / (2 * n)! : ℝ) := ⟨_, rfl⟩
   have hc0 (n : ℕ) : 0 ≤ c n := by rw [hc]; positivity
-  have heven (n : ℕ) (t : ℝ) : 0 ≤ t ^ (2 * n + 2) := by
-    rw [show 2 * n + 2 = 2 * (n + 1) by ring, pow_mul]; positivity
   have hsum (x : E) :
       HasSum (fun n ↦ c n * f x ^ (2 * n + 2)) (2 * f x ^ 2 * Real.cosh (2 * f x)) := by
     have h := (Real.hasSum_cosh (2 * f x)).mul_left (2 * f x ^ 2)
@@ -180,31 +211,15 @@ theorem lintegral_exp_sub_one_sq_le (hE : finrank ℝ E = 2) {f : E → ℝ} (hf
     ring
   have hpt (x : E) : ENNReal.ofReal ((Real.exp (f x) - 1) ^ 2) ≤
       ∑' n, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ mul_nonneg (hc0 n) (heven n _))
+    rw [← ENNReal.ofReal_tsum_of_nonneg
+      (fun n ↦ mul_nonneg (hc0 n) (Even.pow_nonneg ⟨n + 1, by ring⟩ _))
       (hsum x).summable, (hsum x).tsum_eq]
     exact ENNReal.ofReal_le_ofReal (exp_sub_one_sq_le_two_mul_sq_mul_cosh (f x))
-  have hint (n : ℕ) : Integrable (fun x ↦ c n * f x ^ (2 * n + 2)) μ :=
-    ((hfc.pow _).integrable_of_hasCompactSupport
-      (hfs.comp_left (g := (· ^ (2 * n + 2))) (by simp))).const_mul _
   -- Each term is bounded by the moment bound and `((n + 1)!)² ≤ 4ⁿ (2n)!`.
   have hterm (n : ℕ) : ∫⁻ x, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) ∂μ ≤
       ENNReal.ofReal (2 * M) * ENNReal.ofReal (16 * (G * A)) ^ n := by
-    rw [← ofReal_integral_eq_lintegral_ofReal (hint n)
-      (Eventually.of_forall fun x ↦ mul_nonneg (hc0 n) (heven n _)),
-      ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hmom := integral_pow_le_mul_factorial_sq_mul μ hE hf hfs n
-    have hfac : ((n + 1)! : ℝ) ^ 2 ≤ 4 ^ n * (2 * n)! := by
-      exact_mod_cast Nat.factorial_succ_sq_le_four_pow_mul_factorial_two_mul n
-    have hpos : (0 : ℝ) < (2 * n)! := by positivity
-    rw [integral_const_mul, hc, div_mul_eq_mul_div, div_le_iff₀ hpos]
-    calc 2 * 4 ^ n * ∫ x, f x ^ (2 * n + 2) ∂μ
-        ≤ 2 * 4 ^ n * ((G * A) ^ n * ((n + 1)! : ℝ) ^ 2 * M) := by gcongr
-      _ = 2 * 4 ^ n * (G * A) ^ n * M * ((n + 1)! : ℝ) ^ 2 := by ring
-      _ ≤ 2 * 4 ^ n * (G * A) ^ n * M * (4 ^ n * (2 * n)!) := by gcongr
-      _ = 2 * M * (16 * (G * A)) ^ n * (2 * n)! := by
-          have h16 : (16 : ℝ) ^ n = 4 ^ n * 4 ^ n := by rw [← mul_pow]; norm_num
-          rw [mul_pow (16 : ℝ), h16]; ring
+    subst hc
+    exact lintegral_ofReal_mul_pow_le μ hE hf hfs n
   -- Sum the termwise bounds: a geometric series with ratio `16 G A ≤ 1 / 2`.
   have hq : ENNReal.ofReal (16 * (G * A)) ≤ 2⁻¹ := by
     rw [show (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal 2⁻¹ by
@@ -213,7 +228,7 @@ theorem lintegral_exp_sub_one_sq_le (hE : finrank ℝ E = 2) {f : E → ℝ} (hf
   calc ∫⁻ x, ENNReal.ofReal ((Real.exp (f x) - 1) ^ 2) ∂μ
       ≤ ∫⁻ x, ∑' n, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) ∂μ := lintegral_mono hpt
     _ = ∑' n, ∫⁻ x, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) ∂μ :=
-        lintegral_tsum fun n ↦ (hint n).aemeasurable.ennreal_ofReal
+        lintegral_tsum fun n ↦ ((hfc.pow _).const_mul (c n)).aemeasurable.ennreal_ofReal
     _ ≤ ∑' n, ENNReal.ofReal (2 * M) * ENNReal.ofReal (16 * (G * A)) ^ n :=
         tsum_le_tsum hterm
     _ = ENNReal.ofReal (2 * M) * (1 - ENNReal.ofReal (16 * (G * A)))⁻¹ := by
@@ -265,12 +280,12 @@ theorem W1p.lintegral_exp_value_sub_one_sq_le (hE : finrank ℝ E = 2) (u : W1p 
     (W1p.denseRange_ofTestFunctionₗ_top (mu := μ) (p := 2) ENNReal.ofNat_ne_top u)
   choose ψ hψ using hU
   have hval : Tendsto (fun n ↦ W1p.value (U n)) atTop (𝓝 (W1p.value u)) := by
-    have h := ((W1p.valueL (mu := μ) (Omega := ⊤) (p := 2)).continuous.tendsto u).comp hlim
-    simpa only [Function.comp_def, W1p.valueL_apply] using h
+    have h := ((W1p.value (mu := μ) (Omega := ⊤) (p := 2)).continuous.tendsto u).comp hlim
+    simpa only [Function.comp_def] using h
   have hgrad : Tendsto (fun n ↦ 32 * G * ‖W1p.gradient (U n)‖ ^ 2) atTop
       (𝓝 (32 * G * ‖W1p.gradient u‖ ^ 2)) := by
-    have h := ((W1p.gradientL (mu := μ) (Omega := ⊤) (p := 2)).continuous.tendsto u).comp hlim
-    simp only [Function.comp_def, W1p.gradientL_apply] at h
+    have h := ((W1p.gradient (mu := μ) (Omega := ⊤) (p := 2)).continuous.tendsto u).comp hlim
+    simp only [Function.comp_def] at h
     exact (h.norm.pow 2).const_mul _
   have hsmall : ∀ᶠ n in atTop, 32 * G * ‖W1p.gradient (U n)‖ ^ 2 ≤ 1 :=
     hgrad.eventually (ge_mem_nhds hu)

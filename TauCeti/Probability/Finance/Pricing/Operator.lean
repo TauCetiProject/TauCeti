@@ -159,6 +159,33 @@ theorem weightedLogSpotZerothOrderCoeff_apply (p : slab (E := ℝ) t₀ t₁) (v
   simp [weightedLogSpotZerothOrderCoeff]
   ring
 
+@[simp]
+theorem weightedLogSpotSecondOrderCoeff_sub
+    (a' : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ) :
+    weightedLogSpotSecondOrderCoeff (a - a') =
+      weightedLogSpotSecondOrderCoeff a - weightedLogSpotSecondOrderCoeff a' :=
+  HolderSpace.ext fun p ↦ ContinuousLinearMap.ext fun H ↦ by
+    simp only [weightedLogSpotSecondOrderCoeff_apply, HolderSpace.sub_apply, _root_.sub_apply]
+    ring
+
+@[simp]
+theorem weightedLogSpotFirstOrderCoeff_sub
+    (a' r' : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ) :
+    weightedLogSpotFirstOrderCoeff hα (a - a') (r - r') =
+      weightedLogSpotFirstOrderCoeff hα a r - weightedLogSpotFirstOrderCoeff hα a' r' :=
+  HolderSpace.ext fun p ↦ ContinuousLinearMap.ext fun D ↦ by
+    simp only [weightedLogSpotFirstOrderCoeff_apply, HolderSpace.sub_apply, _root_.sub_apply]
+    ring
+
+@[simp]
+theorem weightedLogSpotZerothOrderCoeff_sub
+    (r' : HolderSpace α (slab (E := ℝ) t₀ t₁) ℝ) :
+    weightedLogSpotZerothOrderCoeff hα (r - r') =
+      weightedLogSpotZerothOrderCoeff hα r - weightedLogSpotZerothOrderCoeff hα r' :=
+  HolderSpace.ext fun p ↦ ContinuousLinearMap.ext fun v ↦ by
+    simp only [weightedLogSpotZerothOrderCoeff_apply, HolderSpace.sub_apply, _root_.sub_apply]
+    ring
+
 /-- The backward pricing operator after division by `1 + exp y`, as a bounded linear
 map from bounded order-two parabolic Hölder functions to parabolic Hölder functions. -/
 def weightedLogSpotPricingOperatorL :
@@ -458,7 +485,7 @@ theorem injective_weightedLogSpotPricingOperatorL_prod_spatialTraceL (ha : ∀ p
   intro u v h
   simp only [ContinuousLinearMap.prod_apply, Prod.mk.injEq] at h
   exact eq_of_weightedLogSpotPricingOperatorL_eq hα ha h.1 fun y ↦ by
-    simpa [spatialTraceL_apply, spatialTrace_apply] using
+    simpa [spatialTraceL_apply] using
       congrArg (fun f : CkHolderSpace 2 α ℝ ℝ ↦ f y) h.2
 
 /-- The classical spot pricing operator applied to `weightedLogSpotPrice u` at `(s, t)` equals

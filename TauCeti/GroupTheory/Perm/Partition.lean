@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.GroupTheory.Perm.Cycle.PossibleTypes
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Data.Multiset.Replicate
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
@@ -68,12 +69,16 @@ the API that a comparison with a multiset of factor degrees needs, on that multi
 * `Equiv.Perm.fullCycleType_eq_singleton_iff`: a permutation has full cycle type `{n}` exactly when
   its action has exactly one orbit, counting a fixed point as a one-element orbit, and the carrier
   has `n` points.
+* `Equiv.Perm.fullCycleType_addRight_eq_singleton_of_zmultiples_eq_top`: translation by an
+  additive generator of a finite group has full cycle type consisting of the group order.
 * `Equiv.Perm.fullCycleType_eq_map_card_orbit`: the full cycle type is the multiset of the sizes
   of the orbits of `⟨σ⟩` on the carrier, with `Equiv.Perm.sameCycle_iff_mem_orbit_zpowers`,
   `Equiv.Perm.coe_support_cycleOf_eq_orbit_zpowers` and `Equiv.Perm.orbit_zpowers_eq_singleton`
   identifying those orbits with the cycle supports and the fixed points.
 * `Equiv.Perm.mem_fullCycleType_iff`: the parts of the full cycle type are exactly the lengths
   of the cycles, the minimal periods of the points.
+* `Equiv.Perm.cycleType_eq_replicate_of_forall_minimalPeriod_eq`: if every moved point has
+  minimal period `k`, the cycle type consists of `#σ.support / k` parts equal to `k`.
 * `Equiv.Perm.count_one_fullCycleType_eq_card_filter`: the parts equal to one in the full cycle
   type count the fixed points.
 
@@ -117,7 +122,7 @@ variable [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
 Unlike `Equiv.Perm.cycleType`, this is a partition of the cardinality of the whole carrier. It
 is the permutation-side cycle invariant used to compare a Galois action with factor degrees. -/
 def fullCycleType (σ : Equiv.Perm α) : Multiset ℕ :=
-  σ.cycleType + Multiset.replicate (Fintype.card α - σ.support.card) 1
+  σ.cycleType + Multiset.replicate (Fintype.card α - σ.supportFinset.card) 1
 
 /-! ### The two halves of the multiset -/
 
@@ -126,7 +131,7 @@ def fullCycleType (σ : Equiv.Perm α) : Multiset ℕ :=
 the correction neither gains nor loses information. -/
 @[simp]
 theorem count_one_parts_partition (σ : Equiv.Perm α) :
-    σ.partition.parts.count 1 = Fintype.card α - σ.support.card := by
+    σ.partition.parts.count 1 = Fintype.card α - σ.supportFinset.card := by
   rw [parts_partition, Multiset.count_add, Multiset.count_replicate_self,
     Multiset.count_eq_zero_of_notMem fun h => (one_lt_of_mem_cycleType h).false, zero_add]
 
@@ -142,7 +147,7 @@ least two together with its fixed points. -/
 @[simp]
 theorem card_parts_partition (σ : Equiv.Perm α) :
     Multiset.card σ.partition.parts =
-      Multiset.card σ.cycleType + (Fintype.card α - σ.support.card) := by
+      Multiset.card σ.cycleType + (Fintype.card α - σ.supportFinset.card) := by
   rw [parts_partition, Multiset.card_add, Multiset.card_replicate]
 
 /-! ### The correction term -/
@@ -151,7 +156,7 @@ theorem card_parts_partition (σ : Equiv.Perm α) :
 place where the parts of `Equiv.Perm.partition` and `Equiv.Perm.cycleType` may be exchanged, and
 the hypothesis is about `σ`, not about the ambient type. -/
 theorem parts_partition_eq_cycleType_iff {σ : Equiv.Perm α} :
-    σ.partition.parts = σ.cycleType ↔ σ.support = Finset.univ := by
+    σ.partition.parts = σ.cycleType ↔ σ.supportFinset = Finset.univ := by
   constructor
   · intro h
     have hsum := σ.partition.parts_sum
@@ -163,7 +168,7 @@ theorem parts_partition_eq_cycleType_iff {σ : Equiv.Perm α} :
 /-- For a permutation with no fixed point, the parts of `Equiv.Perm.partition` are
 `Equiv.Perm.cycleType`. -/
 theorem parts_partition_eq_cycleType {σ : Equiv.Perm α}
-    (hσ : σ.support = Finset.univ) : σ.partition.parts = σ.cycleType :=
+    (hσ : σ.supportFinset = Finset.univ) : σ.partition.parts = σ.cycleType :=
   parts_partition_eq_cycleType_iff.2 hσ
 
 /-! ### Special values -/
@@ -173,7 +178,7 @@ underlying finite type. -/
 @[simp]
 theorem parts_partition_one :
     (1 : Equiv.Perm α).partition.parts = Multiset.replicate (Fintype.card α) 1 := by
-  rw [parts_partition, cycleType_one, support_one, Finset.card_empty, Nat.sub_zero, zero_add]
+  rw [parts_partition, cycleType_one, supportFinset_one, Finset.card_empty, Nat.sub_zero, zero_add]
 
 /-- The identity is the only permutation all of whose parts are one. -/
 @[simp]
@@ -186,14 +191,14 @@ theorem parts_partition_eq_replicate_one_iff {σ : Equiv.Perm α} :
 /-- The cycle type of a cycle, with its fixed points restored. -/
 theorem parts_partition_of_isCycle {σ : Equiv.Perm α} (hσ : σ.IsCycle) :
     σ.partition.parts =
-      σ.support.card ::ₘ Multiset.replicate (Fintype.card α - σ.support.card) 1 := by
+      σ.supportFinset.card ::ₘ Multiset.replicate (Fintype.card α - σ.supportFinset.card) 1 := by
   rw [parts_partition, hσ.cycleType, Multiset.singleton_add]
 
 /-- The cycle type of a transposition, with its fixed points restored: on a type with `n` points
 a transposition has parts `{2, 1, …, 1}` with `n - 2` parts equal to one. -/
 theorem parts_partition_swap {x y : α} (hxy : x ≠ y) :
     (swap x y).partition.parts = 2 ::ₘ Multiset.replicate (Fintype.card α - 2) 1 := by
-  rw [parts_partition_of_isCycle (isCycle_swap hxy), card_support_swap hxy]
+  rw [parts_partition_of_isCycle (isCycle_swap hxy), card_supportFinset_swap hxy]
 
 /-- On an empty type there is nothing to partition. -/
 @[simp]
@@ -215,7 +220,7 @@ theorem parts_partition_conj (g σ : Equiv.Perm α) :
 @[simp]
 theorem parts_partition_inv (σ : Equiv.Perm α) :
     σ⁻¹.partition.parts = σ.partition.parts := by
-  rw [parts_partition, parts_partition, cycleType_inv, support_inv]
+  rw [parts_partition, parts_partition, cycleType_inv, supportFinset_inv]
 
 /-! ### Order and parity
 
@@ -229,7 +234,7 @@ bound on the order of a group directly, without first discarding its fixed point
 @[simp]
 theorem lcm_parts_partition (σ : Equiv.Perm α) :
     σ.partition.parts.lcm = orderOf σ := by
-  have h1 : (Multiset.replicate (Fintype.card α - σ.support.card) 1).lcm = 1 :=
+  have h1 : (Multiset.replicate (Fintype.card α - σ.supportFinset.card) 1).lcm = 1 :=
     Nat.dvd_one.1 <| Multiset.lcm_dvd.2 fun _ hb => dvd_of_eq (Multiset.eq_of_mem_replicate hb)
   simp [parts_partition, Multiset.lcm_add, lcm_cycleType, h1]
 
@@ -245,10 +250,11 @@ in the convention that keeps the fixed points, and the parity invariant of a Gal
 computed from it. -/
 theorem sign_of_parts_partition (σ : Equiv.Perm α) :
     sign σ = (-1 : ℤˣ) ^ (Fintype.card α + Multiset.card σ.partition.parts) := by
-  have hle : σ.support.card ≤ Fintype.card α := by
-    simpa using σ.support.card_le_univ
+  have hle : σ.supportFinset.card ≤ Fintype.card α := by
+    simpa using σ.supportFinset.card_le_univ
   have h : Fintype.card α + Multiset.card σ.partition.parts =
-      σ.cycleType.sum + Multiset.card σ.cycleType + 2 * (Fintype.card α - σ.support.card) := by
+      σ.cycleType.sum + Multiset.card σ.cycleType +
+        2 * (Fintype.card α - σ.supportFinset.card) := by
     rw [card_parts_partition, sum_cycleType]
     omega
   rw [h, pow_add, pow_mul, sign_of_cycleType]
@@ -308,7 +314,7 @@ theorem cycleType_permCongr (e : α ≃ β) (σ : Equiv.Perm α) :
 moves. -/
 @[simp]
 theorem card_support_permCongr (e : α ≃ β) (σ : Equiv.Perm α) :
-    (e.permCongr σ).support.card = σ.support.card := by
+    (e.permCongr σ).supportFinset.card = σ.supportFinset.card := by
   rw [← sum_cycleType, ← sum_cycleType, cycleType_permCongr]
 
 /-- The parts of `Equiv.Perm.partition` are natural in the underlying type: a relabelling
@@ -340,7 +346,7 @@ theorem filter_fullCycleType_eq_cycleType {σ : Equiv.Perm α} :
 moving `n` points. -/
 @[simp]
 theorem cycleType_eq_singleton_iff {σ : Equiv.Perm α} {n : ℕ} :
-    σ.cycleType = {n} ↔ σ.IsCycle ∧ σ.support.card = n := by
+    σ.cycleType = {n} ↔ σ.IsCycle ∧ σ.supportFinset.card = n := by
   refine ⟨fun h => ⟨card_cycleType_eq_one.mp (by rw [h, Multiset.card_singleton]), ?_⟩,
     fun h => by rw [h.1.cycleType, h.2]⟩
   rw [← sum_cycleType, h, Multiset.sum_singleton]
@@ -404,13 +410,13 @@ theorem fullCycleType_eq_zero_iff {σ : Equiv.Perm α} :
 
 /-- The full cycle type agrees with the cycle type exactly when there are no fixed points. -/
 theorem fullCycleType_eq_cycleType_iff {σ : Equiv.Perm α} :
-    fullCycleType σ = σ.cycleType ↔ σ.support = Finset.univ := by
+    fullCycleType σ = σ.cycleType ↔ σ.supportFinset = Finset.univ := by
   simpa only [fullCycleType_def] using
     (parts_partition_eq_cycleType_iff (σ := σ))
 
 /-- A fixed-point-free permutation has no one-parts in its full cycle type. -/
 theorem fullCycleType_eq_cycleType {σ : Equiv.Perm α}
-    (hσ : σ.support = Finset.univ) :
+    (hσ : σ.supportFinset = Finset.univ) :
     fullCycleType σ = σ.cycleType :=
   fullCycleType_eq_cycleType_iff.2 hσ
 
@@ -435,7 +441,7 @@ theorem fullCycleType_permCongr (e : α ≃ β) (σ : Equiv.Perm α) :
 /-- The parts equal to one in the full cycle type are precisely the fixed points. -/
 @[simp]
 theorem count_one_fullCycleType (σ : Equiv.Perm α) :
-    (fullCycleType σ).count 1 = Fintype.card α - σ.support.card := by
+    (fullCycleType σ).count 1 = Fintype.card α - σ.supportFinset.card := by
   rw [fullCycleType_def]
   exact count_one_parts_partition σ
 
@@ -443,22 +449,22 @@ open scoped Classical in
 /-- The fibres of `m` meeting the support of `σ` have the sizes of the cycles of `σ`. -/
 private theorem map_card_filter_image_eq_cycleType {γ : Type*}
     (σ : Equiv.Perm α) (m : α → γ) (hm : ∀ x y, σ.SameCycle x y ↔ m x = m y) :
-    (((Finset.univ.image m).filter fun c => ∃ x ∈ σ.support, m x = c).val.map fun c =>
+    (((Finset.univ.image m).filter fun c => ∃ x ∈ σ.supportFinset, m x = c).val.map fun c =>
       (Finset.univ.filter fun x => m x = c).card) = σ.cycleType := by
   set T := Finset.univ.image m
-  set R : γ → Prop := fun c => ∃ x ∈ σ.support, m x = c
+  set R : γ → Prop := fun c => ∃ x ∈ σ.supportFinset, m x = c
   rw [cycleType_def, Function.comp_def]
   refine (Multiset.map_eq_map_of_bij_of_nodup _ _ σ.cycleFactorsFinset.nodup
     (T.filter R).nodup
-    (fun c hc => m (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support.choose)
+    (fun c hc => m (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_supportFinset.choose)
     ?_ ?_ ?_ ?_).symm
   · intro c hc
-    have hx := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support.choose_spec
+    have hx := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_supportFinset.choose_spec
     exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_univ _),
-      _, mem_cycleFactorsFinset_support_le hc hx, rfl⟩
+      _, mem_cycleFactorsFinset_supportFinset_le hc hx, rfl⟩
   · intro c hc d hd hcd
-    have hx := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support.choose_spec
-    have hy := (mem_cycleFactorsFinset_iff.mp hd).1.nonempty_support.choose_spec
+    have hx := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_supportFinset.choose_spec
+    have hy := (mem_cycleFactorsFinset_iff.mp hd).1.nonempty_supportFinset.choose_spec
     rw [cycle_is_cycleOf hx hc, cycle_is_cycleOf hy hd]
     exact ((hm _ _).mpr hcd).cycleOf_eq
   · intro c hc
@@ -466,28 +472,28 @@ private theorem map_card_filter_image_eq_cycleType {γ : Type*}
     have hmem : σ.cycleOf x ∈ σ.cycleFactorsFinset :=
       cycleOf_mem_cycleFactorsFinset_iff.mpr hx
     refine ⟨_, hmem, ?_⟩
-    have hy := (mem_cycleFactorsFinset_iff.mp hmem).1.nonempty_support.choose_spec
-    exact ((hm _ _).mp ((mem_support_cycleOf_iff' (mem_support.mp hx)).mp hy)).symm
+    have hy := (mem_cycleFactorsFinset_iff.mp hmem).1.nonempty_supportFinset.choose_spec
+    exact ((hm _ _).mp ((mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hx)).mp hy)).symm
   · intro c hc
-    have hx := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support.choose_spec
-    set x := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support.choose
-    have hxs : σ x ≠ x := mem_support.mp (mem_cycleFactorsFinset_support_le hc hx)
+    have hx := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_supportFinset.choose_spec
+    set x := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_supportFinset.choose
+    have hxs : σ x ≠ x := mem_supportFinset_iff.mp (mem_cycleFactorsFinset_supportFinset_le hc hx)
     rw [cycle_is_cycleOf hx hc]
     congr 1
     ext y
-    rw [mem_support_cycleOf_iff' hxs, hm]
+    rw [mem_supportFinset_cycleOf_iff' hxs, hm]
     simp [eq_comm]
 
 open scoped Classical in
 /-- The fibres of `m` missing the support of `σ` are singletons, one for each fixed point. -/
 private theorem map_card_filter_image_not_eq_replicate {γ : Type*}
     (σ : Equiv.Perm α) (m : α → γ) (hm : ∀ x y, σ.SameCycle x y ↔ m x = m y) :
-    (((Finset.univ.image m).filter fun c => ¬ ∃ x ∈ σ.support, m x = c).val.map fun c =>
+    (((Finset.univ.image m).filter fun c => ¬ ∃ x ∈ σ.supportFinset, m x = c).val.map fun c =>
       (Finset.univ.filter fun x => m x = c).card) =
-      Multiset.replicate (Fintype.card α - σ.support.card) 1 := by
+      Multiset.replicate (Fintype.card α - σ.supportFinset.card) 1 := by
   set T := Finset.univ.image m
-  set R : γ → Prop := fun c => ∃ x ∈ σ.support, m x = c
-  have himage : T.filter (fun c => ¬ R c) = σ.supportᶜ.image m := by
+  set R : γ → Prop := fun c => ∃ x ∈ σ.supportFinset, m x = c
+  have himage : T.filter (fun c => ¬ R c) = σ.supportFinsetᶜ.image m := by
     ext c
     simp only [T, R, Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and,
       Finset.mem_compl, not_exists, not_and]
@@ -495,13 +501,13 @@ private theorem map_card_filter_image_not_eq_replicate {γ : Type*}
     · rintro ⟨⟨x, rfl⟩, hx⟩
       exact ⟨x, fun h => hx x h rfl, rfl⟩
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨⟨x, rfl⟩, fun y hy hxy => mem_support.mp hy
-        (((hm y x).mpr hxy).apply_eq_self_iff.mpr (notMem_support.mp hx))⟩
+      exact ⟨⟨x, rfl⟩, fun y hy hxy => mem_supportFinset_iff.mp hy
+        (((hm y x).mpr hxy).apply_eq_self_iff.mpr (notMem_supportFinset_iff.mp hx))⟩
   rw [himage, Multiset.eq_replicate]
   refine ⟨?_, fun n hn => ?_⟩
   · rw [Multiset.card_map, Finset.card_val, Finset.card_image_of_injOn, Finset.card_compl]
     intro x hx y _ hxy
-    exact ((hm x y).mpr hxy).eq_of_left (notMem_support.mp (Finset.mem_compl.mp hx))
+    exact ((hm x y).mpr hxy).eq_of_left (notMem_supportFinset_iff.mp (Finset.mem_compl.mp hx))
   · obtain ⟨c, hc, rfl⟩ := Multiset.mem_map.mp hn
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hc
     refine Finset.card_eq_one.mpr ⟨x, ?_⟩
@@ -509,7 +515,7 @@ private theorem map_card_filter_image_not_eq_replicate {γ : Type*}
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     refine ⟨fun hxy => ?_, fun h => h ▸ rfl⟩
     exact (((hm x y).mpr hxy.symm).eq_of_left
-      (notMem_support.mp (Finset.mem_compl.mp hx))).symm
+      (notMem_supportFinset_iff.mp (Finset.mem_compl.mp hx))).symm
 
 open scoped Classical in
 /-- If the fibres of `m : α → γ` are the orbits of `σ`, then the full cycle type of `σ` is the
@@ -521,6 +527,19 @@ theorem fullCycleType_eq_map_card_filter {γ : Type*}
   rw [fullCycleType, ← map_card_filter_image_eq_cycleType σ m hm,
     ← map_card_filter_image_not_eq_replicate σ m hm, ← Multiset.map_add, Finset.filter_val,
     Finset.filter_val, Multiset.filter_add_not]
+
+/-- If a surjection `q : α → γ` onto a finite type has the orbits of `σ` as its fibres and
+`d c = Nat.card {x : α // q x = c}`, then `fullCycleType σ` is the multiset of values of `d`. -/
+theorem fullCycleType_eq_map_degree {γ : Type*} [Fintype γ]
+    (σ : Equiv.Perm α) (q : α → γ) (hq : Function.Surjective q)
+    (hm : ∀ x y, σ.SameCycle x y ↔ q x = q y) (d : γ → ℕ)
+    (hd : ∀ c, d c = Nat.card {x : α // q x = c}) :
+    fullCycleType σ = (Finset.univ : Finset γ).val.map d := by
+  classical
+  rw [fullCycleType_eq_map_card_filter σ q hm]
+  refine Multiset.map_congr (congrArg Finset.val (by convert Finset.image_univ_of_surjective hq))
+    fun c _ => ?_
+  rw [hd c, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 open scoped Classical in
 /-- If `σ` preserves the fibres of `π : α → ι`, then the full cycle type of `σ` is the sum, over
@@ -634,10 +653,10 @@ end
 variable [Fintype α] [DecidableEq α] (σ : Equiv.Perm α)
 
 /-- The `⟨σ⟩`-orbit of a moved point is the support of its cycle. -/
-theorem coe_support_cycleOf_eq_orbit_zpowers {x : α} (hx : x ∈ σ.support) :
-    ((σ.cycleOf x).support : Set α) = orbit (Subgroup.zpowers σ) x := by
+theorem coe_support_cycleOf_eq_orbit_zpowers {x : α} (hx : x ∈ σ.supportFinset) :
+    ((σ.cycleOf x).supportFinset : Set α) = orbit (Subgroup.zpowers σ) x := by
   ext y
-  rw [Finset.mem_coe, mem_support_cycleOf_iff, ← sameCycle_iff_mem_orbit_zpowers]
+  rw [Finset.mem_coe, mem_supportFinset_cycleOf_iff, ← sameCycle_iff_mem_orbit_zpowers]
   exact and_iff_left hx
 
 open scoped Classical in
@@ -654,13 +673,10 @@ theorem fullCycleType_eq_map_univ {γ : Type*} [Fintype γ] (e : Quotient (SameC
     (e.injective.eq_iff.trans Quotient.eq).symm
   have hs : Function.Surjective fun x => e (Quotient.mk _ x) :=
     e.surjective.comp Quotient.mk_surjective
-  rw [fullCycleType_eq_map_card_filter σ _ hm, Finset.image_univ_of_surjective hs]
-  refine Multiset.map_congr rfl fun c _ => ?_
+  refine fullCycleType_eq_map_degree σ (fun x => e (Quotient.mk _ x)) hs hm f fun c => ?_
   obtain ⟨x, rfl⟩ := hs c
-  rw [hf, ← ncard_setOf_sameCycle, ← Set.ncard_coe_finset]
-  congr 1
-  ext y
-  simp [hm, eq_comm]
+  rw [hf, ← ncard_setOf_sameCycle, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun y => by simp [hm, eq_comm])
 
 /-- The parts equal to one in the full cycle type of `σ` count its fixed points. -/
 theorem count_one_fullCycleType_eq_card_filter :
@@ -678,7 +694,7 @@ theorem count_one_fullCycleType_eq_card_filter :
 def cycleFactorOrFixedPoint (x : α) :
     σ.cycleFactorsFinset ⊕ Function.fixedPoints σ :=
   if hx : σ x = x then Sum.inr ⟨x, hx⟩
-  else Sum.inl ⟨σ.cycleOf x, cycleOf_mem_cycleFactorsFinset_iff.mpr (mem_support.mpr hx)⟩
+  else Sum.inl ⟨σ.cycleOf x, cycleOf_mem_cycleFactorsFinset_iff.mpr (mem_supportFinset_iff.mpr hx)⟩
 
 /-- At a fixed point `x`, `cycleFactorOrFixedPoint` returns `x` in the right summand. -/
 @[simp]
@@ -690,7 +706,8 @@ theorem cycleFactorOrFixedPoint_of_apply_eq {x : α} (hx : σ x = x) :
 @[simp]
 theorem cycleFactorOrFixedPoint_of_apply_ne {x : α} (hx : σ x ≠ x) :
     σ.cycleFactorOrFixedPoint x =
-      Sum.inl ⟨σ.cycleOf x, cycleOf_mem_cycleFactorsFinset_iff.mpr (mem_support.mpr hx)⟩ :=
+      Sum.inl ⟨σ.cycleOf x,
+        cycleOf_mem_cycleFactorsFinset_iff.mpr (mem_supportFinset_iff.mpr hx)⟩ :=
   dite_eq_right hx
 
 /-- The orbits of a permutation are its nontrivial cycle factors together with its fixed points.
@@ -710,7 +727,7 @@ noncomputable def orbitQuotientEquivCycleFactorsSumFixedPoints :
       exact congrArg Sum.inl (Subtype.ext hxy.cycleOf_eq)
   invFun := Sum.elim
     (fun c => Quotient.mk (SameCycle.setoid σ)
-      (IsCycle.nonempty_support (mem_cycleFactorsFinset_iff.mp c.property).1).choose)
+      (IsCycle.nonempty_supportFinset (mem_cycleFactorsFinset_iff.mp c.property).1).choose)
     (fun x => Quotient.mk (SameCycle.setoid σ) x.val)
   left_inv q := by
     induction q using Quotient.ind with
@@ -718,14 +735,15 @@ noncomputable def orbitQuotientEquivCycleFactorsSumFixedPoints :
       by_cases hx : σ x = x
       · rw [Quotient.lift_mk, cycleFactorOrFixedPoint_of_apply_eq σ hx, Sum.elim_inr]
       · rw [Quotient.lift_mk, cycleFactorOrFixedPoint_of_apply_ne σ hx, Sum.elim_inl]
-        exact Quotient.sound ((mem_support_cycleOf_iff' hx).mp (IsCycle.nonempty_support
+        exact Quotient.sound ((mem_supportFinset_cycleOf_iff' hx).mp (IsCycle.nonempty_supportFinset
           (mem_cycleFactorsFinset_iff.mp (cycleOf_mem_cycleFactorsFinset_iff.mpr
-            (mem_support.mpr hx))).1).choose_spec).symm
+            (mem_supportFinset_iff.mpr hx))).1).choose_spec).symm
   right_inv := by
     rintro (c | x)
-    · have hc := (IsCycle.nonempty_support (mem_cycleFactorsFinset_iff.mp c.property).1).choose_spec
+    · have hc :=
+        (IsCycle.nonempty_supportFinset (mem_cycleFactorsFinset_iff.mp c.property).1).choose_spec
       rw [Sum.elim_inl, Quotient.lift_mk, cycleFactorOrFixedPoint_of_apply_ne σ
-        (mem_support.mp (mem_cycleFactorsFinset_support_le c.property hc))]
+        (mem_supportFinset_iff.mp (mem_cycleFactorsFinset_supportFinset_le c.property hc))]
       exact congrArg Sum.inl (Subtype.ext (cycle_is_cycleOf hc c.property).symm)
     · rw [Sum.elim_inr, Quotient.lift_mk, cycleFactorOrFixedPoint_of_apply_eq σ x.property]
 
@@ -762,6 +780,16 @@ theorem fullCycleType_eq_singleton_iff {n : ℕ} :
   refine ⟨fun h => ⟨⟨n, h⟩, by rw [← sum_fullCycleType, h, Multiset.sum_singleton]⟩, ?_⟩
   rintro ⟨⟨a, ha⟩, rfl⟩
   rw [ha, ← sum_fullCycleType σ, ha, Multiset.sum_singleton]
+
+/-- Translation by a generator `b` of a finite additive group `G` has full cycle type
+`{Fintype.card G}`. -/
+theorem fullCycleType_addRight_eq_singleton_of_zmultiples_eq_top {G : Type*}
+    [AddGroup G] [Fintype G] [DecidableEq G] {b : G} (hb : AddSubgroup.zmultiples b = ⊤) :
+    (Equiv.addRight b).fullCycleType = {Fintype.card G} := by
+  have hcycle : (Equiv.addRight b).IsCycleOn _root_.Set.univ :=
+    Equiv.isCycleOn_addRight_univ_iff.mpr hb
+  exact (fullCycleType_eq_singleton_iff (Equiv.addRight b)).mpr
+    ⟨⟨0, fun y => hcycle.2 (_root_.Set.mem_univ 0) (_root_.Set.mem_univ y)⟩, rfl⟩
 
 open scoped Classical in
 /-- The full cycle type of `σ` is the multiset of the sizes of the orbits of `⟨σ⟩` on the
@@ -803,6 +831,23 @@ theorem minimalPeriod_mem_fullCycleType (x : α) :
     Function.minimalPeriod σ x ∈ fullCycleType σ :=
   mem_fullCycleType_iff.mpr ⟨x, rfl⟩
 
+/-- If every point moved by `σ` has minimal period `k`, then every cycle of `σ` has length `k`:
+the cycle type of `σ` consists of `#σ.support / k` parts equal to `k`. -/
+theorem cycleType_eq_replicate_of_forall_minimalPeriod_eq {σ : Equiv.Perm α} {k : ℕ}
+    (h : ∀ x ∈ σ.supportFinset, Function.minimalPeriod σ x = k) :
+    σ.cycleType = Multiset.replicate (#σ.supportFinset / k) k := by
+  have hmem : ∀ n ∈ σ.cycleType, n = k := by
+    intro n hn
+    rw [← filter_fullCycleType_eq_cycleType, Multiset.mem_filter, mem_fullCycleType_iff] at hn
+    obtain ⟨⟨x, rfl⟩, h2⟩ := hn
+    refine h x (mem_supportFinset_iff.mpr fun hx => ?_)
+    rw [Function.minimalPeriod_eq_one_iff_isFixedPt.mpr hx] at h2
+    omega
+  rw [← sum_cycleType]
+  exact Multiset.eq_replicate_sum_div_of_forall_eq hmem fun h0 => by
+    have := two_le_of_mem_cycleType h0
+    omega
+
 end OrbitSizes
 
 /-! ### Worked examples
@@ -815,12 +860,12 @@ example : fullCycleType (1 : Equiv.Perm (Fin 4)) = {1, 1, 1, 1} := by
 
 example : fullCycleType (swap 0 1 : Equiv.Perm (Fin 4)) = {2, 1, 1} := by
   have h : (0 : Fin 4) ≠ 1 := by decide
-  simp only [fullCycleType, support_swap h, Finset.card_pair h,
+  simp only [fullCycleType, supportFinset_swap h, Finset.card_pair h,
     Fintype.card_fin, isSwap_iff_cycleType.mp (swap_isSwap_iff.mpr h)]
   rfl
 
 example : fullCycleType (finRotate 4) = {4} := by
-  rw [fullCycleType_eq_cycleType (support_finRotate_of_le (by norm_num)),
+  rw [fullCycleType_eq_cycleType (supportFinset_finRotate_of_le (by norm_num)),
     cycleType_finRotate_of_le (by norm_num)]
 
 end Equiv.Perm

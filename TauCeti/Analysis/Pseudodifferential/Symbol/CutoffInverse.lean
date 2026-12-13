@@ -263,7 +263,7 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace
 private abbrev compR (V₁ V₂ V₃ : Type*) [NormedAddCommGroup V₁] [NormedSpace ℂ V₁]
     [NormedAddCommGroup V₂] [NormedSpace ℂ V₂] [NormedAddCommGroup V₃] [NormedSpace ℂ V₃] :
     (V₂ →L[ℂ] V₃) →L[ℝ] (V₁ →L[ℂ] V₂) →L[ℝ] (V₁ →L[ℂ] V₃) :=
-  (ContinuousLinearMap.compL ℂ V₁ V₂ V₃).bilinearRestrictScalars ℝ
+  (ContinuousLinearMap.compL ℂ V₁ V₂ V₃).bilinearRestrictScalars ℝ ℝ
 
 private theorem isOpen_setOf_isInvertible (a : Symbol n V W m) :
     IsOpen {p | (a.coefficient p).IsInvertible} :=
@@ -535,7 +535,8 @@ private theorem exists_bound_inverse (a : Symbol n V W m)
       exact h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hw0.le)
   let e : Symbol n W W 0 := const (.id ℂ W)
   simpa only [e, coefficient_const, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearMap.compL_apply,
     ContinuousLinearMap.comp_id, zero_add] using
     exists_bound_bilinear_inverse (compR W W V).flip a e.contDiff_coefficient
       isClosed_univ (fun p hp => absurd (mem_univ p) hp) (fun p _ => hinv p)
@@ -665,6 +666,15 @@ theorem IsEllipticOn.closure {a : Symbol n V W m} (ha : a.IsEllipticOn S) :
   refine ⟨hinv.of_mul_norm_sub_lt hM h, (hinv.norm_inverse_le_of_mul_norm_sub_lt hM h).trans ?_⟩
   rw [div_le_iff₀ (by linarith)]
   nlinarith [mul_nonneg hC0 hwp.le]
+
+omit [CompleteSpace V] in
+/-- A symbol of order `0` that is the identity on a set `S` is elliptic on `S`. -/
+theorem isEllipticOn_of_coefficient_eq_id {c : Symbol n V V 0}
+    (hc : ∀ p ∈ S, c.coefficient p = ContinuousLinearMap.id ℂ V) : c.IsEllipticOn S :=
+  isEllipticOn_iff.2 fun _ _ ↦ ⟨1, fun p hp _ ↦ by
+    rw [hc p hp, ContinuousLinearMap.inverse_id]
+    exact ⟨⟨ContinuousLinearEquiv.refl ℂ V, rfl⟩, by
+      simpa using ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := V)⟩⟩
 
 variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] {μ : ℝ}
 

@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Data.Nat.Interval
 
 /-!
 # The Liouville function, the squares and the Möbius function
@@ -104,5 +105,14 @@ theorem moebius_apply_eq_sum (n : ℕ) :
   have h := mul_dilateSq_apply liouville (μ : ArithmeticFunction ℤ) n
   rw [liouville_mul_dilateSq_moebius] at h
   exact h.trans (sum_congr rfl fun d _ ↦ mul_comm _ _)
+
+/-- **The Liouville sum over the multiples of `d`.** For all `d` and `N`,
+`∑_{1 ≤ n ≤ N, d ∣ n} λ(n) = λ(d) ∑_{1 ≤ m ≤ N / d} λ(m)`, by complete multiplicativity. For
+`d = 0` both sides are `0`. -/
+theorem sum_Icc_filter_dvd_liouville (d N : ℕ) :
+    ∑ n ∈ Finset.Icc 1 N with d ∣ n, liouville n =
+      liouville d * ∑ m ∈ Finset.Icc 1 (N / d), liouville m := by
+  rw [Nat.sum_Icc_filter_dvd_eq, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun m _ ↦ liouville_apply_mul d m
 
 end ArithmeticFunction

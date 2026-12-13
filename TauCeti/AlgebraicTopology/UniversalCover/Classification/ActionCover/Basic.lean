@@ -169,14 +169,15 @@ private theorem actionCoverFiberTransport_apply_monodromy (g : FundamentalGroup 
         (actionCoverFiberTransport x₀ A e) := by
   have hmonodromy := IsCoveringMap.fiberMap_monodromy
     (actionCoveringSpace x₀ A).isCoveringMap_proj (isCoveringMap_actionCoverProj x₀ A)
-    (actionCoverTotalSpaceHomeomorph x₀ A)
+    (actionCoverTotalSpaceHomeomorph x₀ A).toContinuousMap
     (funext (actionCoverProj_actionCoverTotalSpaceHomeomorph x₀ A)) g.toPath e
   have hfiberMap (e' : ⇑(actionCoveringSpace x₀ A).proj ⁻¹' {x₀}) :
-      Function.fiberMap (actionCoverTotalSpaceHomeomorph x₀ A : C(_, _))
+      Function.fiberMap (actionCoverTotalSpaceHomeomorph x₀ A).toContinuousMap
           (funext (actionCoverProj_actionCoverTotalSpaceHomeomorph x₀ A)) x₀ e' =
         actionCoverFiberTransport x₀ A e' :=
     Subtype.ext (Function.fiberMap_apply_coe _ _ x₀ e')
-  simpa only [hfiberMap] using hmonodromy
+  rw [← hfiberMap, ← hfiberMap]
+  exact hmonodromy
 
 omit [TopologicalSpace A] [DiscreteTopology A] in
 /-- **The fibre of the cover attached to `A` over `x₀` is `A`.** A point of `A` labels the class

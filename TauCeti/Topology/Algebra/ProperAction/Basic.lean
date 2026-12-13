@@ -140,7 +140,7 @@ theorem Topology.IsEmbedding.properSMul_of_isEmbedding {G H X Y : Type*} [Group 
     (hrange : ∀ (g : G) (y y' : Y), g • f y = f y' → ∃ h : H, φ h = g) :
     ProperSMul H Y where
   isProperMap_smul_pair := by
-    refine ProperSMul.isProperMap_smul_pair.of_isEmbedding_of_range_eq (hφ.prodMap hf)
+    refine ProperSMul.isProperMap_smul_pair.of_isEmbedding_of_range_eq (hφ.prodMap hf).isInducing
       (hf.prodMap hf) (funext fun p ↦ by simp [hsmul]) (Set.ext fun ⟨g, x⟩ ↦ ⟨?_, ?_⟩)
     · rintro ⟨⟨h, y⟩, hp⟩
       simp only [Prod.map_apply, Prod.mk.injEq] at hp

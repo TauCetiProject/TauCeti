@@ -26,8 +26,8 @@ of level `h` is the linear map `LocallyAnalyticDistribution.stage h`, and
 `LocallyAnalyticDistribution.stagesEquiv` identifies distributions with compatible families. The
 operator norms of the restrictions are the stage seminorms
 `LocallyAnalyticDistribution.stageSeminorm h`. They increase with `h`, since re-expansion does
-not increase norms, and together they separate distributions. No topology is put on the space of
-distributions here.
+not increase norms, and together they separate distributions. The projective-limit topology they
+define is in `TauCeti.NumberTheory.Padics.Distribution.Topology`.
 
 A measure, a continuous linear functional on `C(ℤ_p, K)`, defines a distribution by integrating
 evaluated coefficient vectors (`LocallyAnalyticDistribution.ofMeasure`). Its stage seminorms are

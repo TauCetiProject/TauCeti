@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Volume
 
 /-!
@@ -280,7 +281,7 @@ theorem IsCalibratedImmersion.comp_diffeomorph_of_isOrientationPreservingAt {k :
     (Φ : N' ≃ₘ^∞⟮I'', I'⟯ N) (o' : Manifold.Orientation I'' N' (Fin k))
     (ho : ∀ x, o'.IsOrientationPreservingAt o Φ x) :
     IsCalibratedImmersion g φ (f ∘ Φ) (hf.comp Φ.contMDiff)
-      (fun x ↦ (Φ.mfderiv_comp_diffeomorph_injective_iff (by simp)).2 (hinj (Φ x))) o' :=
+      (fun x ↦ ((Φ.isLocalDiffeomorph x).injective_mfderiv_comp_iff (by simp)).2 (hinj (Φ x))) o' :=
   (isCalibratedImmersion_congr rfl).1
     (hcal.comp_of_isOrientationPreservingAt Φ.contMDiff o' ho)
 
@@ -294,7 +295,8 @@ theorem isCalibratedImmersion_comp_diffeomorph_iff_of_isOrientationPreservingAt 
     (Φ : N' ≃ₘ^∞⟮I'', I'⟯ N) (o' : Manifold.Orientation I'' N' (Fin k))
     (ho : ∀ x, o'.IsOrientationPreservingAt o Φ x) :
     IsCalibratedImmersion g φ (f ∘ Φ) (hf.comp Φ.contMDiff)
-        (fun x ↦ (Φ.mfderiv_comp_diffeomorph_injective_iff (by simp)).2 (hinj (Φ x))) o' ↔
+        (fun x ↦ ((Φ.isLocalDiffeomorph x).injective_mfderiv_comp_iff (by simp)).2 (hinj (Φ x)))
+          o' ↔
       IsCalibratedImmersion g φ f hf hinj o :=
   ⟨fun h ↦ (isCalibratedImmersion_congr (funext fun y ↦ congrArg f (Φ.apply_symm_apply y))).1
     (h.comp_diffeomorph_of_isOrientationPreservingAt Φ.symm o

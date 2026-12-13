@@ -229,7 +229,7 @@ theorem exists_subseq_tendsto_broken_of_mem_level (h : hX.IsMorseSmale)
   -- The point `y` where this component crosses the level `c`. Shifting every time by `τ` moves
   -- the points `z i'` along their orbits, and makes `y` the point of this component.
   obtain ⟨τ, hτ, -⟩ :=
-    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hne i) (hz i) hlo hhi
+    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hz i) hlo hhi
   set y := hX.flow τ (z i)
   have hy : y ∈ hX.flow.unstableSet (x i.castSucc) ∩ hX.flow.stableSet (x i.succ) :=
     ⟨Flow.isInvariant_unstableSet _ _ τ (hz i).1, Flow.isInvariant_stableSet _ _ τ (hz i).2⟩

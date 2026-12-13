@@ -55,6 +55,8 @@ invariants is bijective (`explicitResConj1_bijective_of_coprime`).
 * `TauCeti.ContCohomology.explicitResConj1_bijective_of_coprime`: restriction
   `H¹(G, M) → H¹(N, M)^{G/N}` is bijective for an open normal subgroup of index prime to an
   exponent of `M`.
+* `TauCeti.ContCohomology.explicitResConj1_top_bijective`: for `N = G`, restriction is bijective
+  in degree one. The case `N = 1` is `TauCeti.ContCohomology.explicitInfl1_bot_bijective`.
 * `TauCeti.h1CoprimeDescentEquiv`: for `ZMod n`-module coefficients, the same restriction is a
   linear equivalence.
 
@@ -196,6 +198,14 @@ theorem explicitResConj1_bijective_of_coprime (N : Subgroup G) [N.Normal] [N.Fin
       (nsmul_H1_eq_zero (G := N) he) hcop).injective ?_)⟩
     simp only [coe_explicitResConj1, ← map_nsmul, hx,
       explicitRes1_explicitCor1_of_mem_H1ConjInvariants G M N hN y.property]
+
+variable (G M) in
+/-- **Restriction to `N = G` is bijective in degree one.** The subgroup `⊤` is open of index `1`,
+which is prime to the exponent `0` of `M`, so restriction `H¹(G, M) → H¹(⊤, M)^{G ⧸ ⊤}` is
+bijective. -/
+theorem explicitResConj1_top_bijective : Function.Bijective (explicitResConj1 G M ⊤) :=
+  explicitResConj1_bijective_of_coprime ⊤ isOpen_univ (e := 0) (fun y ↦ zero_nsmul y)
+    (by rw [Subgroup.index_top]; exact Nat.coprime_one_left 0)
 
 end Cohomology
 

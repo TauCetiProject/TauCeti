@@ -14,22 +14,62 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 
 /-!
-# Flag incidence over an affine base
+# Flag and transition incidence over an affine base
 
 For an `R`-module `M` and a list of quotient ranks `q`, take the product over
 `Spec R` of the Grassmannians of quotients of `M` of ranks `q i`. On an affine
 test scheme `Spec A`, its points are families of submodules `N i` of `A ⊗[R] M`
-with finite projective quotients of the prescribed ranks. The flag incidence ideal
-is the sum of the content ideals of `N i → (A ⊗[R] M) ⧸ N j` for `i < j`. Thus its
-closed subscheme classifies nested families over arbitrary test algebras.
+with finite projective quotients of the prescribed ranks
+(`TauCeti.AlgebraicGeometry.flagGrassmannianProductHomEquiv`). The ambient product has a lift
+and projectionwise extensionality for arbitrary test schemes over `Spec R`, in addition to its
+affine-point classification.
 
-The ambient product has a lift and projectionwise extensionality for arbitrary
-test schemes over `Spec R`, in addition to its affine-point classification.
+A *family of transitions* is a family of endomorphisms `α a` of `M`, indexed by `a : ι`, each
+with a source index `s a` and a target index `t a` in `Fin n`. The transition scheme is the
+closed subscheme of the ambient product over which every transition is compatible with the
+family, `α a (N (s a)) ⊆ N (t a)` for the base change of `α a` to `A`; its points are classified
+over arbitrary, possibly nonreduced, test algebras. The equations are the incidence ideals
+`Module.Grassmannian.mapIncidenceLocus`: the content of the image of `N (s a)` under `α a` in the
+finite projective quotient by `N (t a)`. Their formation commutes with base change, so they glue
+to an ideal sheaf on the product.
 
-For finite projective `M` of constant rank `d`, the submodule ranks of such
+When `M` is free of rank `h`, this is the shape of the lattice-chain models of Rapoport and Zink:
+after choosing bases of the lattices `Λ₀ ⊋ Λ₁ ⊋ ⋯` of a periodic lattice chain, every lattice is
+identified with `M`, and the inclusions `Λ_{i+1} ⊆ Λ_i`, together with the periodicity map
+`π Λ₀ ⊆ Λ_{r-1}`, become endomorphisms of `M`.
+
+The flag scheme is the transition scheme of the identity transitions from the `i`th to the `j`th
+step for `i < j`. Its incidence ideal is the sum of the content ideals of
+`N i → (A ⊗[R] M) ⧸ N j` for `i < j`, so it classifies nested families over arbitrary test
+algebras. For finite projective `M` of constant rank `d`, the submodule ranks of such
 flags are `d - q i`. Using quotient ranks lets the construction work for any
-ambient module and includes the empty list. See M. Brion, *Lectures on the
-geometry of flag varieties*, §1.2, for the incidence model over the complex numbers.
+ambient module and includes the empty list.
+
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.flagGrassmannianProduct`: the product of the Grassmannians.
+* `TauCeti.AlgebraicGeometry.transitionIncidence`, `TauCeti.AlgebraicGeometry.transitionScheme`:
+  the ideal sheaf cut out by the transition conditions and its closed subscheme.
+* `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
+  incidence ideal sheaf and the flag scheme.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.transitionSchemeHomEquiv`: affine points of the transition scheme
+  are families of Grassmannian points compatible with every transition.
+* `TauCeti.AlgebraicGeometry.isIso_transitionSchemeι_left_of_eq_smul_one`: transitions that are
+  scalar self-maps impose no condition.
+* `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv`: affine points of the flag scheme are nested
+  families of Grassmannian points.
+
+## References
+
+* M. Brion, *Lectures on the geometry of flag varieties*, §1.2, for the incidence model over the
+  complex numbers.
+* M. Rapoport, Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
+  141 (1996), Definition 3.27.
+* U. Görtz, *On the flatness of models of certain Shimura varieties of PEL-type*, Math. Ann. 321
+  (2001), §4, for the coordinate description of the lattice-chain models.
 -/
 
 public section
@@ -163,57 +203,264 @@ theorem flagGrassmannianProductHomEquiv_symm_apply_π
       toSchemeHom (N i) :=
   productPoint_left_π N i
 
-private theorem productPointFamily_map (f : A →ₐ[R] B)
-    {g : affineOver (R := R) A ⟶ flagGrassmannianProduct R M q}
-    {g' : affineOver (R := R) B ⟶ flagGrassmannianProduct R M q}
-    (h : Spec.map (CommRingCat.ofHom f.toRingHom) ≫ g.left = g'.left) (i : Fin n) :
-    productPointFamily g' i = map f (productPointFamily g i) := by
+/-- **Naturality.** Precomposition by an affine algebra map base changes each Grassmannian point
+of an affine point of the ambient product. -/
+theorem flagGrassmannianProductHomEquiv_apply_of_comp (f : A →ₐ[R] B)
+    {g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagGrassmannianProduct R M q}
+    {g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ flagGrassmannianProduct R M q}
+    (h : Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ g.left = g'.left) (i : Fin n) :
+    flagGrassmannianProductHomEquiv g' i = map f (flagGrassmannianProductHomEquiv g i) := by
   apply toSchemeHom_injective
-  rw [toSchemeHom_productPointFamily, toSchemeHom_map, toSchemeHom_productPointFamily,
-    ← Category.assoc, ← AlgHom.toRingHom_eq_coe, h]
+  rw [toSchemeHom_flagGrassmannianProductHomEquiv_apply, toSchemeHom_map,
+    toSchemeHom_flagGrassmannianProductHomEquiv_apply, ← Category.assoc, h]
 
-private noncomputable def flagPointIdeal
+/-! ### Transition schemes -/
+
+variable {ι : Type*} {s t : ι → Fin n} {α : ι → Module.End R M}
+
+variable (s t α) in
+/-- The ideal of an affine point of the ambient product: the sum over the transitions of the
+incidence ideals imposing `α a (N (s a)) ⊆ N (t a)`. -/
+private noncomputable def transitionPointIdeal
     (g : affineOver (R := R) A ⟶ flagGrassmannianProduct R M q) : Ideal A :=
-  ⨆ (i : Fin n) (j : Fin n) (_ : i < j),
-    (productPointFamily g i).incidenceLocus (productPointFamily g j)
+  ⨆ a, (flagGrassmannianProductHomEquiv g (s a)).mapIncidenceLocus ((α a).baseChange A)
+    (flagGrassmannianProductHomEquiv g (t a))
 
-private theorem flagPointIdeal_eq_bot_iff
+private theorem transitionPointIdeal_eq_bot_iff
     (g : affineOver (R := R) A ⟶ flagGrassmannianProduct R M q) :
-    flagPointIdeal g = ⊥ ↔ ∀ ⦃i j⦄, i < j →
-      (productPointFamily g i).toSubmodule ≤ (productPointFamily g j).toSubmodule := by
-  simp [flagPointIdeal, iSup_eq_bot]
+    transitionPointIdeal s t α g = ⊥ ↔ ∀ a,
+      (flagGrassmannianProductHomEquiv g (s a)).toSubmodule.map ((α a).baseChange A) ≤
+        (flagGrassmannianProductHomEquiv g (t a)).toSubmodule := by
+  simp [transitionPointIdeal, iSup_eq_bot]
 
-private theorem flagPointIdeal_map (f : A →ₐ[R] B)
+private theorem transitionPointIdeal_map (f : A →ₐ[R] B)
     {g : affineOver (R := R) A ⟶ flagGrassmannianProduct R M q}
     {g' : affineOver (R := R) B ⟶ flagGrassmannianProduct R M q}
     (h : Spec.map (CommRingCat.ofHom f.toRingHom) ≫ g.left = g'.left) :
-    flagPointIdeal g' = Ideal.map f (flagPointIdeal g) := by
-  simp only [flagPointIdeal, productPointFamily_map f h, incidenceLocus_map, Ideal.map_iSup]
+    transitionPointIdeal s t α g' = Ideal.map f (transitionPointIdeal s t α g) := by
+  rw [AlgHom.toRingHom_eq_coe] at h
+  simp only [transitionPointIdeal, flagGrassmannianProductHomEquiv_apply_of_comp f h,
+    mapIncidenceLocus_map, Ideal.map_iSup]
+
+variable (R M q s t α)
+
+/-- The ideal sheaf of the transition incidence in the product of the Grassmannians: over an
+affine point it is generated by the coefficients of the maps from the `s a`th submodule, through
+`α a`, to the `t a`th quotient, for every transition `a`. -/
+noncomputable def transitionIncidence : (flagGrassmannianProduct R M q).left.IdealSheafData :=
+  (flagGrassmannianProduct R M q).hom.idealSheafOfAffinePoints
+    (fun g ↦ transitionPointIdeal s t α (Over.homMk g.val g.property))
+    (fun f _ _ h ↦ transitionPointIdeal_map f h)
+
+/-- The scheme of families of Grassmannian points of the specified quotient ranks that are
+compatible with the transitions `α`. -/
+noncomputable def transitionScheme : Over (Spec (.of R)) :=
+  Over.mk ((transitionIncidence R M q s t α).subschemeι ≫ (flagGrassmannianProduct R M q).hom)
+
+/-- The closed immersion of the transition scheme into the product of its Grassmannians. -/
+noncomputable def transitionSchemeι :
+    transitionScheme R M q s t α ⟶ flagGrassmannianProduct R M q :=
+  Over.homMk (transitionIncidence R M q s t α).subschemeι rfl
+
+/-- The ideal of the closed immersion of the transition scheme is the transition incidence. -/
+theorem ker_transitionSchemeι :
+    (transitionSchemeι R M q s t α).left.ker = transitionIncidence R M q s t α :=
+  Scheme.IdealSheafData.ker_subschemeι _
+
+instance : IsClosedImmersion (transitionSchemeι R M q s t α).left :=
+  inferInstanceAs (IsClosedImmersion (transitionIncidence R M q s t α).subschemeι)
+
+/-- The morphism remembering the `i`th Grassmannian point of a compatible family. -/
+noncomputable def transitionSchemeπ (i : Fin n) :
+    (transitionScheme R M q s t α).left ⟶ Module.Grassmannian.scheme R M (q i) :=
+  (transitionSchemeι R M q s t α).left ≫ flagGrassmannianProductπ R M q i
+
+/-- The projection is the corresponding ambient projection after the closed immersion. -/
+@[reassoc (attr := simp)]
+theorem transitionSchemeι_comp_flagGrassmannianProductπ (i : Fin n) :
+    (transitionSchemeι R M q s t α).left ≫ flagGrassmannianProductπ R M q i =
+      transitionSchemeπ R M q s t α i :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem transitionSchemeπ_toSpec (i : Fin n) :
+    transitionSchemeπ R M q s t α i ≫ Module.Grassmannian.toSpec R M (q i) =
+      (transitionScheme R M q s t α).hom := by
+  rw [transitionSchemeπ, Category.assoc, flagGrassmannianProductπ_toSpec, Over.w]
+
+variable {R M q s t α}
+
+/-- The pullback of the transition incidence to an affine point of the ambient product is the sum
+of the incidence ideals of its transitions. -/
+theorem comap_transitionIncidence
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagGrassmannianProduct R M q) :
+    (transitionIncidence R M q s t α).comap g.left = Scheme.IdealSheafData.ofIdealTop
+      ((⨆ a, (flagGrassmannianProductHomEquiv g (s a)).mapIncidenceLocus ((α a).baseChange A)
+        (flagGrassmannianProductHomEquiv g (t a))).map (Scheme.ΓSpecIso (.of A)).inv.hom) :=
+  Scheme.Hom.comap_idealSheafOfAffinePoints (flagGrassmannianProduct R M q).hom
+    (fun p ↦ transitionPointIdeal s t α (Over.homMk p.val p.property))
+    (fun f _ _ h ↦ transitionPointIdeal_map f h) ⟨g.left, Over.w g⟩
+
+private theorem transitionIncidence_le_ker_iff
+    (g : affineOver (R := R) A ⟶ flagGrassmannianProduct R M q) :
+    transitionIncidence R M q s t α ≤ g.left.ker ↔ ∀ a,
+      (flagGrassmannianProductHomEquiv g (s a)).toSubmodule.map ((α a).baseChange A) ≤
+        (flagGrassmannianProductHomEquiv g (t a)).toSubmodule := by
+  rw [transitionIncidence, Scheme.Hom.idealSheafOfAffinePoints_le_ker_iff
+    _ _ (fun f _ _ h ↦ transitionPointIdeal_map f h) ⟨g.left, Over.w g⟩]
+  simpa only [Over.homMk_eta] using transitionPointIdeal_eq_bot_iff g
+
+/-- A morphism into the transition scheme is determined by its structure map to the base and its
+projections to the Grassmannians. -/
+theorem transitionScheme_hom_ext {T : Scheme} {f g : T ⟶ (transitionScheme R M q s t α).left}
+    (hbase : f ≫ (transitionScheme R M q s t α).hom = g ≫ (transitionScheme R M q s t α).hom)
+    (hπ : ∀ i, f ≫ transitionSchemeπ R M q s t α i = g ≫ transitionSchemeπ R M q s t α i) :
+    f = g := by
+  let f' : Over.mk (f ≫ (transitionScheme R M q s t α).hom) ⟶ transitionScheme R M q s t α :=
+    Over.homMk f rfl
+  let g' : Over.mk (f ≫ (transitionScheme R M q s t α).hom) ⟶ transitionScheme R M q s t α :=
+    Over.homMk g hbase.symm
+  apply (cancel_mono (transitionSchemeι R M q s t α).left).1
+  have h : f' ≫ transitionSchemeι R M q s t α = g' ≫ transitionSchemeι R M q s t α := by
+    apply flagGrassmannianProduct_hom_ext R M q
+    intro i
+    exact (Category.assoc _ _ _).trans ((hπ i).trans (Category.assoc _ _ _).symm)
+  exact congrArg Over.Hom.left h
+
+variable (q s t α) in
+/-- The families of Grassmannian points of `A ⊗[R] M` of the ranks `q` that are compatible with
+the transitions `α`. -/
+private abbrev CompatibleFamily (A : Type u) [CommRing A] [Algebra R A] :=
+  {N : ∀ i, G(q i, A ⊗[R] M; A) //
+    ∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule}
+
+private theorem transitionIncidence_le_ker_of_point (N : CompatibleFamily q s t α A) :
+    transitionIncidence R M q s t α ≤ (flagGrassmannianProductHomEquiv.symm N.val).left.ker := by
+  rw [transitionIncidence_le_ker_iff]
+  simpa only [Equiv.apply_symm_apply] using N.property
+
+private theorem transitionPoint_compatible
+    (g : affineOver (R := R) A ⟶ transitionScheme R M q s t α) (a : ι) :
+    (flagGrassmannianProductHomEquiv (g ≫ transitionSchemeι R M q s t α) (s a)).toSubmodule.map
+        ((α a).baseChange A) ≤
+      (flagGrassmannianProductHomEquiv (g ≫ transitionSchemeι R M q s t α) (t a)).toSubmodule := by
+  revert a
+  rw [← transitionIncidence_le_ker_iff, Over.comp_left, ← ker_transitionSchemeι]
+  exact Scheme.Hom.le_ker_comp _ _
+
+private noncomputable def transitionPointLift (N : CompatibleFamily q s t α A) :
+    affineOver (R := R) A ⟶ transitionScheme R M q s t α :=
+  Over.homMk (IsClosedImmersion.lift (transitionSchemeι R M q s t α).left
+    (flagGrassmannianProductHomEquiv.symm N.val).left
+    ((ker_transitionSchemeι R M q s t α).trans_le (transitionIncidence_le_ker_of_point N))) (by
+      rw [← Over.w (transitionSchemeι R M q s t α), IsClosedImmersion.lift_fac_assoc,
+        Over.w (flagGrassmannianProductHomEquiv.symm N.val)])
+
+private theorem transitionPointLift_comp (N : CompatibleFamily q s t α A) :
+    transitionPointLift N ≫ transitionSchemeι R M q s t α =
+      flagGrassmannianProductHomEquiv.symm N.val := by
+  apply Over.OverMorphism.ext
+  exact IsClosedImmersion.lift_fac (transitionSchemeι R M q s t α).left
+    (flagGrassmannianProductHomEquiv.symm N.val).left _
+
+/-- **The universal property.** Affine points of the transition scheme are the families of
+submodules of `A ⊗[R] M` with finite projective quotients of the specified ranks, compatible with
+the base change of every transition. -/
+noncomputable def transitionSchemeHomEquiv :
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ transitionScheme R M q s t α) ≃
+      {N : ∀ i, G(q i, A ⊗[R] M; A) //
+        ∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule} where
+  toFun g := ⟨flagGrassmannianProductHomEquiv (g ≫ transitionSchemeι R M q s t α),
+    transitionPoint_compatible g⟩
+  invFun := transitionPointLift
+  left_inv g := by
+    apply Over.OverMorphism.ext
+    apply (cancel_mono (transitionSchemeι R M q s t α).left).1
+    rw [← Over.comp_left, ← Over.comp_left, transitionPointLift_comp, Equiv.symm_apply_apply]
+  right_inv N := by
+    apply Subtype.ext
+    simp only [transitionPointLift_comp, Equiv.apply_symm_apply]
+
+/-- The `i`th Grassmannian point of a compatible family is classified by its `i`th projection. -/
+@[simp]
+theorem toSchemeHom_transitionSchemeHomEquiv_apply
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ transitionScheme R M q s t α)
+    (i : Fin n) :
+    toSchemeHom ((transitionSchemeHomEquiv g).val i) = g.left ≫ transitionSchemeπ R M q s t α i :=
+  (toSchemeHom_flagGrassmannianProductHomEquiv_apply (g ≫ transitionSchemeι R M q s t α) i).trans
+    (Category.assoc _ _ _)
+
+/-- The morphism to the transition scheme associated to a compatible family classifies each of
+its Grassmannian points under the corresponding projection. -/
+@[reassoc (attr := simp)]
+theorem transitionSchemeHomEquiv_symm_apply_π
+    (N : {N : ∀ i, G(q i, A ⊗[R] M; A) //
+      ∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule})
+    (i : Fin n) :
+    (transitionSchemeHomEquiv.symm N).left ≫ transitionSchemeπ R M q s t α i =
+      toSchemeHom (N.val i) := by
+  rw [← toSchemeHom_transitionSchemeHomEquiv_apply, Equiv.apply_symm_apply]
+
+/-- **Naturality.** Precomposition by an affine algebra map base changes each Grassmannian point
+of a compatible family. -/
+theorem transitionSchemeHomEquiv_apply_of_comp (f : A →ₐ[R] B)
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ transitionScheme R M q s t α)
+    (g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ transitionScheme R M q s t α)
+    (h : Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ g.left = g'.left) (i : Fin n) :
+    (transitionSchemeHomEquiv g').val i = map f ((transitionSchemeHomEquiv g).val i) := by
+  apply toSchemeHom_injective
+  rw [toSchemeHom_transitionSchemeHomEquiv_apply, toSchemeHom_map,
+    toSchemeHom_transitionSchemeHomEquiv_apply, ← Category.assoc, h]
+
+variable (R M q s t α) in
+/-- **Scalar self-transitions impose no condition.** If every transition goes from an index to
+itself and is multiplication by a scalar, the transition scheme is the whole product of
+Grassmannians. -/
+theorem isIso_transitionSchemeι_left_of_eq_smul_one (hst : ∀ a, s a = t a) (c : ι → R)
+    (hα : ∀ a, α a = c a • 1) : IsIso (transitionSchemeι R M q s t α).left := by
+  refine IsClosedImmersion.isIso_iff_ker_eq_bot.mpr
+    ((ker_transitionSchemeι R M q s t α).trans ?_)
+  refine Scheme.IdealSheafData.eq_bot_of_le_ker_Spec_isLocalRing fun S _ _ g ↦ ?_
+  let φ := Spec.preimage (g ≫ (flagGrassmannianProduct R M q).hom)
+  let _ : Algebra R S := φ.hom.toAlgebra
+  have hg : g ≫ (flagGrassmannianProduct R M q).hom =
+      Spec.map (CommRingCat.ofHom (algebraMap R S)) := (Spec.map_preimage _).symm
+  let g' : affineOver (R := R) S ⟶ flagGrassmannianProduct R M q := Over.homMk g hg
+  refine (transitionIncidence_le_ker_iff g').2 fun a ↦ ?_
+  -- every submodule is stable under multiplication by a scalar
+  rw [← hst a, hα a, LinearMap.baseChange_smul, LinearMap.baseChange_one, ← algebraMap_smul S]
+  exact (Submodule.map_smul_le_map _ _ _).trans (Submodule.map_id _).le
+
+/-! ### Flag schemes -/
 
 variable (R M q)
 
-/-- The ideal sheaf of the flag incidence in the product of the Grassmannians:
-over an affine point it is generated by the coefficients of the maps
-from the `i`th submodule to the `j`th quotient for every `i < j`. -/
+/-- The ideal sheaf of the flag incidence in the product of the Grassmannians: the transition
+incidence of the identity transitions from the `i`th to the `j`th step for every `i < j`. Over an
+affine point it is generated by the coefficients of the maps from the `i`th submodule to the
+`j`th quotient. -/
 noncomputable def flagIncidence : (flagGrassmannianProduct R M q).left.IdealSheafData :=
-  (flagGrassmannianProduct R M q).hom.idealSheafOfAffinePoints
-    (fun g ↦ flagPointIdeal (Over.homMk g.val g.property))
-    (fun f _ _ h ↦ flagPointIdeal_map f h)
+  transitionIncidence R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
+    fun _ ↦ 1
 
-/-- The scheme of flags of the specified quotient ranks in the base changes of `M`. -/
+/-- The scheme of flags of the specified quotient ranks in the base changes of `M`: the
+transition scheme of the identity transitions from the `i`th to the `j`th step for `i < j`. -/
 noncomputable def flagScheme : Over (Spec (.of R)) :=
-  Over.mk ((flagIncidence R M q).subschemeι ≫ (flagGrassmannianProduct R M q).hom)
+  transitionScheme R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
+    fun _ ↦ 1
 
 /-- The closed immersion of the flag scheme into the product of its Grassmannians. -/
 noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R M q :=
-  Over.homMk (flagIncidence R M q).subschemeι rfl
+  transitionSchemeι R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
+    fun _ ↦ 1
 
 /-- The ideal of the closed immersion of the flag scheme is the incidence ideal. -/
 theorem ker_flagSchemeι : (flagSchemeι R M q).left.ker = flagIncidence R M q :=
-  Scheme.IdealSheafData.ker_subschemeι _
+  ker_transitionSchemeι R M q _ _ _
 
 instance : IsClosedImmersion (flagSchemeι R M q).left :=
-  inferInstanceAs (IsClosedImmersion (flagIncidence R M q).subschemeι)
+  inferInstanceAs (IsClosedImmersion (transitionSchemeι R M q
+    (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2) fun _ ↦ 1).left)
 
 /-- The morphism remembering the `i`th step of a flag. -/
 noncomputable def flagSchemeπ (i : Fin n) :
@@ -228,8 +475,8 @@ theorem flagSchemeι_comp_flagGrassmannianProductπ (i : Fin n) :
 
 @[reassoc (attr := simp)]
 theorem flagSchemeπ_toSpec (i : Fin n) :
-    flagSchemeπ R M q i ≫ Module.Grassmannian.toSpec R M (q i) = (flagScheme R M q).hom := by
-  rw [flagSchemeπ, Category.assoc, flagGrassmannianProductπ_toSpec, Over.w]
+    flagSchemeπ R M q i ≫ Module.Grassmannian.toSpec R M (q i) = (flagScheme R M q).hom :=
+  transitionSchemeπ_toSpec R M q _ _ _ i
 
 variable {R M q}
 
@@ -241,87 +488,33 @@ theorem comap_flagIncidence
       ((⨆ (i : Fin n) (j : Fin n) (_ : i < j),
         (flagGrassmannianProductHomEquiv g i).incidenceLocus
           (flagGrassmannianProductHomEquiv g j)).map (Scheme.ΓSpecIso (.of A)).inv.hom) := by
-  exact Scheme.Hom.comap_idealSheafOfAffinePoints (flagGrassmannianProduct R M q).hom
-    (fun p ↦ flagPointIdeal (Over.homMk p.val p.property))
-    (fun f _ _ h ↦ flagPointIdeal_map f h) ⟨g.left, Over.w g⟩
-
-private theorem flagIncidence_le_ker_iff
-    (g : affineOver (R := R) A ⟶ flagGrassmannianProduct R M q) :
-    flagIncidence R M q ≤ g.left.ker ↔ ∀ ⦃i j⦄, i < j →
-      (productPointFamily g i).toSubmodule ≤ (productPointFamily g j).toSubmodule := by
-  rw [flagIncidence, Scheme.Hom.idealSheafOfAffinePoints_le_ker_iff
-    _ _ (fun f _ _ h ↦ flagPointIdeal_map f h) ⟨g.left, Over.w g⟩]
-  simpa only [Over.homMk_eta] using flagPointIdeal_eq_bot_iff g
+  rw [flagIncidence, comap_transitionIncidence, iSup_subtype, iSup_prod]
+  simp only [Module.End.one_eq_id, LinearMap.baseChange_id, mapIncidenceLocus_id]
 
 /-- A morphism into the flag scheme is determined by its structure map to the base
 and its projections to the Grassmannians. -/
 theorem flagScheme_hom_ext {T : Scheme} {f g : T ⟶ (flagScheme R M q).left}
     (hbase : f ≫ (flagScheme R M q).hom = g ≫ (flagScheme R M q).hom)
-    (hπ : ∀ i, f ≫ flagSchemeπ R M q i = g ≫ flagSchemeπ R M q i) : f = g := by
-  let f' : Over.mk (f ≫ (flagScheme R M q).hom) ⟶ flagScheme R M q := Over.homMk f rfl
-  let g' : Over.mk (f ≫ (flagScheme R M q).hom) ⟶ flagScheme R M q := Over.homMk g hbase.symm
-  apply (cancel_mono (flagSchemeι R M q).left).1
-  have h : f' ≫ flagSchemeι R M q = g' ≫ flagSchemeι R M q := by
-    apply flagGrassmannianProduct_hom_ext R M q
-    intro i
-    exact (Category.assoc _ _ _).trans ((hπ i).trans (Category.assoc _ _ _).symm)
-  exact congrArg Over.Hom.left h
-
-private theorem flagIncidence_le_ker_of_point
-    (N : {N : ∀ i, G(q i, A ⊗[R] M; A) // ∀ ⦃i j⦄, i < j →
-      (N i).toSubmodule ≤ (N j).toSubmodule}) :
-    flagIncidence R M q ≤ (productPoint N.val).left.ker := by
-  rw [flagIncidence_le_ker_iff]
-  simpa only [productPointFamily_productPoint] using N.property
-
-private theorem flagPoint_nested (g : affineOver (R := R) A ⟶ flagScheme R M q) :
-    ∀ ⦃i j⦄, i < j →
-      (productPointFamily (g ≫ flagSchemeι R M q) i).toSubmodule ≤
-        (productPointFamily (g ≫ flagSchemeι R M q) j).toSubmodule := by
-  rw [← flagIncidence_le_ker_iff, Over.comp_left, ← ker_flagSchemeι]
-  exact Scheme.Hom.le_ker_comp _ _
-
-private noncomputable def flagPointLift
-    (N : {N : ∀ i, G(q i, A ⊗[R] M; A) // ∀ ⦃i j⦄, i < j →
-      (N i).toSubmodule ≤ (N j).toSubmodule}) :
-    affineOver (R := R) A ⟶ flagScheme R M q :=
-  Over.homMk (IsClosedImmersion.lift (flagSchemeι R M q).left (productPoint N.val).left
-    ((ker_flagSchemeι R M q).trans_le (flagIncidence_le_ker_of_point N))) (by
-      rw [← Over.w (flagSchemeι R M q), IsClosedImmersion.lift_fac_assoc,
-        Over.w (productPoint N.val)])
-
-private theorem flagPointLift_comp
-    (N : {N : ∀ i, G(q i, A ⊗[R] M; A) // ∀ ⦃i j⦄, i < j →
-      (N i).toSubmodule ≤ (N j).toSubmodule}) :
-    flagPointLift N ≫ flagSchemeι R M q = productPoint N.val := by
-  apply Over.OverMorphism.ext
-  exact IsClosedImmersion.lift_fac (flagSchemeι R M q).left (productPoint N.val).left _
+    (hπ : ∀ i, f ≫ flagSchemeπ R M q i = g ≫ flagSchemeπ R M q i) : f = g :=
+  transitionScheme_hom_ext hbase hπ
 
 /-- Affine points of the flag scheme are nested families of submodules of `A ⊗[R] M` with
 finite projective quotients of the specified ranks. -/
 noncomputable def flagSchemeHomEquiv :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagScheme R M q) ≃
       {N : ∀ i, G(q i, A ⊗[R] M; A) // ∀ ⦃i j⦄, i < j →
-        (N i).toSubmodule ≤ (N j).toSubmodule} where
-  toFun g := ⟨productPointFamily (g ≫ flagSchemeι R M q), flagPoint_nested g⟩
-  invFun := flagPointLift
-  left_inv g := by
-    apply Over.OverMorphism.ext
-    apply (cancel_mono (flagSchemeι R M q).left).1
-    rw [← Over.comp_left, ← Over.comp_left, flagPointLift_comp, productPoint_productPointFamily]
-  right_inv N := by
-    apply Subtype.ext
-    funext i
-    exact (congrArg (fun g ↦ productPointFamily g i) (flagPointLift_comp N)).trans
-      (productPointFamily_productPoint N.val i)
+        (N i).toSubmodule ≤ (N j).toSubmodule} :=
+  transitionSchemeHomEquiv.trans <| Equiv.subtypeEquivRight fun N ↦ by
+    simp only [Module.End.one_eq_id, LinearMap.baseChange_id, Submodule.map_id, Subtype.forall,
+      Prod.forall]
 
 /-- The `i`th Grassmannian point of a flag is classified by its `i`th projection. -/
 @[simp]
 theorem toSchemeHom_flagSchemeHomEquiv_apply
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagScheme R M q)
     (i : Fin n) :
-    toSchemeHom ((flagSchemeHomEquiv g).val i) = g.left ≫ flagSchemeπ R M q i := by
-  exact (toSchemeHom_productPointFamily (g ≫ flagSchemeι R M q) i).trans (Category.assoc _ _ _)
+    toSchemeHom ((flagSchemeHomEquiv g).val i) = g.left ≫ flagSchemeπ R M q i :=
+  toSchemeHom_transitionSchemeHomEquiv_apply g i
 
 /-- The map to the flag scheme associated to a nested family classifies each of its steps
 under the corresponding Grassmannian projection. -/
@@ -337,26 +530,14 @@ theorem flagSchemeHomEquiv_apply_of_comp (f : A →ₐ[R] B)
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagScheme R M q)
     (g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ flagScheme R M q)
     (h : Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ g.left = g'.left) (i : Fin n) :
-    (flagSchemeHomEquiv g').val i = map f ((flagSchemeHomEquiv g).val i) := by
-  apply toSchemeHom_injective
-  rw [toSchemeHom_flagSchemeHomEquiv_apply, toSchemeHom_map,
-    toSchemeHom_flagSchemeHomEquiv_apply, ← Category.assoc, h]
-
-private theorem flagIncidence_eq_bot_of_subsingleton [Subsingleton (Fin n)] :
-    flagIncidence R M q = ⊥ := by
-  refine Scheme.IdealSheafData.eq_bot_of_le_ker_Spec_isLocalRing fun S _ _ g ↦ ?_
-  let φ := Spec.preimage (g ≫ (flagGrassmannianProduct R M q).hom)
-  let _ : Algebra R S := φ.hom.toAlgebra
-  have hg : g ≫ (flagGrassmannianProduct R M q).hom =
-      Spec.map (CommRingCat.ofHom (algebraMap R S)) := (Spec.map_preimage _).symm
-  let g' : affineOver (R := R) S ⟶ flagGrassmannianProduct R M q := Over.homMk g hg
-  exact (flagIncidence_le_ker_iff g').2 fun {i j} hij ↦
-    (hij.ne (Subsingleton.elim i j)).elim
+    (flagSchemeHomEquiv g').val i = map f ((flagSchemeHomEquiv g).val i) :=
+  transitionSchemeHomEquiv_apply_of_comp f g g' h i
 
 private theorem isIso_flagSchemeι_left [Subsingleton (Fin n)] :
     IsIso (flagSchemeι R M q).left :=
-  IsClosedImmersion.isIso_iff_ker_eq_bot.mpr
-    ((ker_flagSchemeι R M q).trans flagIncidence_eq_bot_of_subsingleton)
+  -- with at most one step there are no pairs `i < j`, so no transitions
+  isIso_transitionSchemeι_left_of_eq_smul_one R M q _ _ _
+    (fun p ↦ (p.property.ne (Subsingleton.elim _ _)).elim) (fun _ ↦ 1) fun _ ↦ (one_smul _ _).symm
 
 variable (R M)
 
@@ -377,16 +558,20 @@ instance isIso_flagScheme_hom_empty (q : Fin 0 → ℕ) : IsIso (flagScheme R M 
   rw [← Over.w (flagSchemeι R M q), ← he]
   infer_instance
 
-/-- For a single rank, the flag scheme is isomorphic to its Grassmannian via the
+/-- For a single rank, the ambient product is isomorphic to its Grassmannian via the
 projection. -/
-instance isIso_flagSchemeπ_singleton (q : Fin 1 → ℕ) : IsIso (flagSchemeπ R M q 0) := by
+instance isIso_flagGrassmannianProductπ_singleton (q : Fin 1 → ℕ) :
+    IsIso (flagGrassmannianProductπ R M q 0) := by
   let e := productUniqueIso (flagFactors R M q)
   have he : e.hom.left = flagGrassmannianProductπ R M q 0 :=
     congrArg Over.Hom.left (productUniqueIso_hom (flagFactors R M q))
   have he' : IsIso e.hom.left := (Over.forget _).map_isIso e.hom
+  exact he ▸ he'
+
+/-- For a single rank, the flag scheme is isomorphic to its Grassmannian via the
+projection. -/
+instance isIso_flagSchemeπ_singleton (q : Fin 1 → ℕ) : IsIso (flagSchemeπ R M q 0) := by
   have hι : IsIso (flagSchemeι R M q).left := isIso_flagSchemeι_left
-  have hc : IsIso ((flagSchemeι R M q).left ≫ flagGrassmannianProductπ R M q 0) :=
-    he ▸ IsIso.comp_isIso' hι he'
-  exact hc
+  exact IsIso.comp_isIso' hι inferInstance
 
 end TauCeti.AlgebraicGeometry

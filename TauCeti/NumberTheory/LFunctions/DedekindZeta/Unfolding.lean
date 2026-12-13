@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.DedekindZeta.UnitQuotient
 public import TauCeti.NumberTheory.LFunctions.Theta.Mellin.Pair
 public import TauCeti.NumberTheory.LFunctions.Theta.UnitCone
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
+import Mathlib.LinearAlgebra.Countable
 
 /-!
 # Hecke's unfolding of the theta integral over a unit cone

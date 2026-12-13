@@ -7,16 +7,28 @@ module
 
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import Mathlib.Topology.Semicontinuity.Lindelof
+import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Operator.Norming
 
 /-!
-# Countable norming subsets of the continuous dual
+# Norming subsets of the continuous dual
 
 On a separable subset of a seminormed space, any prescribed family of continuous linear
 functionals recovering the norm has a countable subfamily with the same property.
 The family need not be norm separable, and the space need not be complete.
-
 The extraction uses Mathlib's `exists_countable_lowerSemicontinuous_isLUB`.
 This is useful for reducing scalar measurability tests to countably many functions.
+Applied to the differences of points of a separable set in a real or complex normed space, it
+gives a sequence of functionals of norm at most one separating the points of that set
+(`TopologicalSpace.IsSeparable.exists_seq_dual_injOn`).
+
+A finite-dimensional subspace of a real or complex normed space has a finite norming set of
+functionals in the dual unit ball, with any prescribed loss `A > 1`
+(`Submodule.exists_finset_strongDual_norming`). This is the dual form of the operator statement
+`Submodule.exists_finset_norming`, applied in the bidual.
+
+A norming subspace of the dual also admits, for each `t < 1`, a choice of norm-one-bounded
+functionals almost attaining the norm at every point (`TauCeti.exists_norming_selection`).
 
 ## References
 
@@ -91,4 +103,70 @@ theorem TopologicalSpace.IsSeparable.exists_countable_dual_norming
   obtain ⟨D, hD, hDc, hDn⟩ := hs.exists_countable_dual_norming_subset (fun x _ ↦ hnorm x)
   exact ⟨D, hDc, hD, hDn⟩
 
+variable (𝕜) in
+/-- Countably many continuous linear functionals of norm at most one separate the points of a
+norm-separable set in a real or complex normed space. -/
+theorem TopologicalSpace.IsSeparable.exists_seq_dual_injOn {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {s : Set F} (hs : IsSeparable s) :
+    ∃ f : ℕ → StrongDual 𝕜 F, (∀ n, ‖f n‖ ≤ 1) ∧ InjOn (fun x n ↦ f n x) s := by
+  -- Functionals norming the separable set of differences `x - y` separate the points of `s`.
+  obtain ⟨D, hDc, hD, hDn⟩ :=
+    ((hs.prod hs).image (continuous_fst.sub continuous_snd)).exists_countable_dual_norming (𝕜 := 𝕜)
+  obtain ⟨f, hf⟩ := (hDc.insert 0).exists_eq_range (insert_nonempty 0 D)
+  have hf1 : ∀ φ ∈ range f, ‖φ‖ ≤ 1 := hf ▸ forall_mem_insert.2 ⟨by simp, hD⟩
+  refine ⟨f, forall_mem_range.1 hf1, fun x hx y hy hxy ↦ ?_⟩
+  have hxy0 : ‖x - y‖ ≤ 0 := (hDn _ ⟨(x, y), ⟨hx, hy⟩, rfl⟩).2 <| by
+    rintro _ ⟨φ, hφ, rfl⟩
+    obtain ⟨n, rfl⟩ : φ ∈ range f := hf ▸ mem_insert_of_mem 0 hφ
+    simp [congrFun hxy n]
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 hxy0)
+
 end RCLike
+
+section Finite
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- A finite-dimensional subspace of a normed space has a finite norming set of functionals in
+the dual unit ball, with any loss `A > 1`. This also covers the zero subspace. -/
+theorem Submodule.exists_finset_strongDual_norming (F : Submodule 𝕜 E) [FiniteDimensional 𝕜 F]
+    {A : ℝ} (hA : 1 < A) :
+    ∃ t : Finset (StrongDual 𝕜 E), (∀ g ∈ t, ‖g‖ ≤ 1) ∧ ∀ x ∈ F, ∃ g ∈ t, ‖x‖ ≤ A * ‖g x‖ := by
+  -- Apply the operator statement to the image of `F` under the isometric bidual inclusion.
+  let J := NormedSpace.inclusionInDoubleDualLi (E := E) 𝕜
+  -- `J x` evaluates functionals at `x`; this holds by definition of the bidual inclusion.
+  have hJ (x : E) (g : StrongDual 𝕜 E) : J x g = g x := rfl
+  obtain ⟨t, ht, hnorm⟩ := (F.map J.toLinearMap).exists_finset_norming hA
+  refine ⟨t, ht, fun x hx ↦ ?_⟩
+  obtain ⟨g, hg, hxg⟩ := hnorm (J x) (Submodule.mem_map_of_mem hx)
+  exact ⟨g, hg, by rwa [J.norm_map, hJ] at hxg⟩
+
+end Finite
+
+section Selection
+
+namespace TauCeti
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {Y : Submodule 𝕜 (StrongDual 𝕜 X)}
+
+/-- A norming subspace `Y` admits, for each `t < 1`, a choice of functionals `ψ c ∈ Y` of norm
+at most one with `t ‖c‖ ≤ ‖ψ c c‖`, and `ψ 0 = 0`. -/
+theorem exists_norming_selection
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {t : ℝ} (ht : t < 1) :
+    ∃ ψ : X → StrongDual 𝕜 X, ψ 0 = 0 ∧ ∀ c, ψ c ∈ Y ∧ ‖ψ c‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖ψ c c‖ := by
+  classical
+  -- Where `‖c‖ = 0` the zero functional works; elsewhere `t ‖c‖ < ‖c‖`.
+  have H (c : X) (hc : ‖c‖ ≠ 0) : ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖y c‖ := by
+    obtain ⟨y, hy, hy1, hlt⟩ :=
+      hY c (t * ‖c‖) (by nlinarith [(norm_nonneg c).lt_of_ne' hc])
+    exact ⟨y, hy, hy1, hlt.le⟩
+  choose ψ hψY hψ1 hψ using H
+  refine ⟨fun c ↦ if hc : ‖c‖ = 0 then 0 else ψ c hc, by simp, fun c ↦ ?_⟩
+  by_cases hc : ‖c‖ = 0
+  · simp [hc]
+  · simpa [hc] using ⟨hψY c hc, hψ1 c hc, hψ c hc⟩
+
+end TauCeti
+
+end Selection

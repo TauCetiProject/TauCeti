@@ -227,10 +227,8 @@ theorem coe_compactOperatorMulOppositeStarAlgEquiv_apply (a : A) :
 /-- The inverse of `compactOperatorMulOppositeStarAlgEquiv` sends `θ_{a,b}` to `a * star b`. -/
 @[simp]
 theorem compactOperatorMulOppositeStarAlgEquiv_symm_rankOne (a b : A) :
-    (compactOperatorMulOppositeStarAlgEquiv A).symm
-        ⟨rankOne Aᵐᵒᵖ a b, mem_compactOperatorIdeal.mpr (rankOne_mem_compactOperator a b)⟩ =
-      a * star b :=
-  (StarAlgEquiv.symm_apply_eq _).mpr <| Subtype.ext <|
+    (compactOperatorMulOppositeStarAlgEquiv A).symm (rankOneIdeal Aᵐᵒᵖ a b) = a * star b :=
+  (StarAlgEquiv.symm_apply_eq _).mpr <| Subtype.ext <| (coe_rankOneIdeal a b).trans <|
     (rankOne_eq_mulLeft a b).trans (coe_compactOperatorMulOppositeStarAlgEquiv_apply _).symm
 
 /-- Left multiplication by the preimage of a module-compact operator `T` under

@@ -9,8 +9,8 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Topology.ConnectedComponents
 import TauCeti.Geometry.Manifold.Diffeomorph.ClopenSwap
+import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Diffeomorph.PointMotion
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Orbits of the diffeomorphism group
@@ -29,6 +29,11 @@ target component and as the identity elsewhere (`Diffeomorph.clopenSwap`), and w
 the orbit is everything because orbits are open and closed. Components are open because manifolds
 are locally connected (`ModelWithCorners.locallyPathConnectedSpace_of_chartedSpace`).
 
+So on a disjoint union `M₁ ⊕ M₂` of two connected manifolds that are not homeomorphic, the orbit
+of a point of `M₁` is exactly `M₁` (`TauCeti.orbit_diffeomorph_inl_eq_range_inl`): a
+diffeomorphism carrying a point of `M₁` into `M₂` would carry the connected set `M₁` into `M₂`
+and `M₂` back into `M₁`, hence restrict to a homeomorphism `M₁ ≃ₜ M₂`.
+
 ## Main results
 
 * `TauCeti.isOpen_orbit_diffeomorph`: the orbits of the diffeomorphism group are open.
@@ -40,6 +45,8 @@ are locally connected (`ModelWithCorners.locallyPathConnectedSpace_of_chartedSpa
   connected component of `y` is diffeomorphic to the connected component of `x₀`.
 * `TauCeti.orbit_diffeomorph_eq_iUnion`: the orbit of `x₀` is the union of the connected
   components diffeomorphic to the component of `x₀`.
+* `TauCeti.orbit_diffeomorph_inl_eq_range_inl`: on a disjoint union of two connected manifolds
+  that are not homeomorphic, the orbit of a point of the first summand is that summand.
 
 ## References
 
@@ -82,7 +89,7 @@ theorem isClopen_orbit_diffeomorph (hm : 1 ≤ m) (x₀ : M) :
 manifold acts transitively. -/
 theorem orbit_diffeomorph_eq_univ [PreconnectedSpace M] (hm : 1 ≤ m) (x₀ : M) :
     orbit (M ≃ₘ^m⟮I, I⟯ M) x₀ = univ :=
-  (isClopen_orbit_diffeomorph (I := I) hm x₀).eq_univ ⟨x₀, mem_orbit_self x₀⟩
+  orbit_eq_univ_of_forall_isOpen_orbit (isOpen_orbit_diffeomorph hm) x₀
 
 section Components
 
@@ -135,5 +142,41 @@ theorem orbit_diffeomorph_eq_iUnion (hm : 1 ≤ m) (x₀ : M) :
     exists_eq_right', mem_orbit_diffeomorph_iff hm]
 
 end Components
+
+section DisjointUnion
+
+variable {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace H M₁] [TopologicalSpace M₂]
+  [ChartedSpace H M₂] [T2Space M₁] [T2Space M₂] [IsManifold I m M₁] [IsManifold I m M₂]
+  [BoundarylessManifold I (M₁ ⊕ M₂)]
+
+/-- **Orbits on a disjoint union of non-homeomorphic connected manifolds.** If `M₁` and `M₂` are
+connected and not homeomorphic, the orbit of a point `x` of `M₁` under the group of `C^m`
+self-diffeomorphisms of `M₁ ⊕ M₂` is the summand `M₁`. -/
+theorem orbit_diffeomorph_inl_eq_range_inl [PreconnectedSpace M₁] [PreconnectedSpace M₂]
+    (hm : 1 ≤ m) (h : IsEmpty (M₁ ≃ₜ M₂)) (x : M₁) :
+    orbit ((M₁ ⊕ M₂) ≃ₘ^m⟮I, I⟯ (M₁ ⊕ M₂)) (Sum.inl x : M₁ ⊕ M₂) = range Sum.inl := by
+  -- The open and closed orbit contains the connected summand `M₁` through `x`.
+  refine Subset.antisymm ?_ ((isPreconnected_range continuous_inl).subset_isClopen
+    (isClopen_orbit_diffeomorph hm _) ⟨_, mem_range_self x, mem_orbit_self _⟩)
+  rintro _ ⟨g, rfl⟩
+  dsimp only
+  rw [Diffeomorph.smul_def]
+  rcases hgx : g (Sum.inl x) with a | z
+  · exact mem_range_self a
+  · -- If `g` moves `x` into `M₂`, then `g` maps the connected summands onto each other.
+    have h₁ : g '' range Sum.inl ⊆ range Sum.inr :=
+      ((isPreconnected_range continuous_inl).image _ g.continuous.continuousOn).subset_isClopen
+        isClopen_range_inr ⟨_, mem_image_of_mem g (mem_range_self x), hgx ▸ mem_range_self z⟩
+    have h₂ : g.symm '' range Sum.inr ⊆ range Sum.inl :=
+      ((isPreconnected_range continuous_inr).image _ g.symm.continuous.continuousOn).subset_isClopen
+        isClopen_range_inl ⟨_, mem_image_of_mem g.symm (mem_range_self z),
+          by rw [← hgx, Diffeomorph.symm_apply_apply]; exact mem_range_self x⟩
+    have hiff (w : M₁ ⊕ M₂) : w ∈ range Sum.inl ↔ g.toHomeomorph w ∈ range Sum.inr :=
+      ⟨fun hw ↦ h₁ (mem_image_of_mem g hw), fun hw ↦ by
+        simpa using h₂ (mem_image_of_mem g.symm hw)⟩
+    exact (h.false (Topology.IsEmbedding.inl.toHomeomorph.trans
+      ((g.toHomeomorph.subtype hiff).trans Topology.IsEmbedding.inr.toHomeomorph.symm))).elim
+
+end DisjointUnion
 
 end TauCeti

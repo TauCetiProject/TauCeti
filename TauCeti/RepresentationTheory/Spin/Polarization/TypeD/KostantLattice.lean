@@ -169,58 +169,61 @@ theorem typeDSpinRep_rootGenerator_mem_evenOdd (k : Fin n ⊕ Fin n)
   cases k with
   | inl i =>
     rw [TauCeti.serreRootGenerator_inl, P.typeDSpinRep_serreE_eq_spinAction b hn,
-      P.typeDSimpleRootBivector_def b]
+      P.typeDSimpleRootBivector_eq b, P.typeDBourbakiRootBivector_def b]
     split_ifs
     · exact P.spinAction_ι_mul_ι_mem_evenOdd (hW _) (hW' _) hs
     · exact P.spinAction_ι_mul_ι_mem_evenOdd (hW _) (hW _) hs
   | inr i =>
     rw [TauCeti.serreRootGenerator_inr, P.typeDSpinRep_serreF_eq_spinAction b hn,
-      P.typeDSimpleNegativeRootBivector_def b]
+      P.typeDSimpleNegativeRootBivector_eq b, P.typeDBourbakiNegativeRootBivector_def b]
     split_ifs
     · exact P.spinAction_ι_mul_ι_mem_evenOdd (hW _) (hW' _) hs
     · exact P.spinAction_ι_mul_ι_mem_evenOdd (hW' _) (hW' _) hs
 
-/-- At a chain node, the positive type-`D` root generator moves the singleton exterior-basis
-vector at `i + 1` to the singleton at `i`. -/
+/-- At the chain node `i.rev`, for a coordinate `i` with `i + 1 < n`, the positive type-`D` root
+generator moves the singleton exterior-basis vector at `i + 1` to the singleton at `i`. -/
 theorem typeDSpinRep_serreE_exteriorBasis_singleton {i : Fin n}
     (hnext : (i : ℕ) + 1 < n) :
     P.typeDSpinRep b hn
-        (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreE ℚ (CartanMatrix.D n) i))
+        (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreE ℚ (CartanMatrix.D n) i.rev))
         (b.ExteriorAlgebra {⟨(i : ℕ) + 1, hnext⟩}) =
       b.ExteriorAlgebra {i} := by
   rw [P.typeDSpinRep_serreE_eq_spinAction b hn,
-    P.typeDSimpleRootBivector_def b, dite_eq_left hnext, map_mul, mul_apply_eq_comp,
+    P.typeDSimpleRootBivector_rev b, P.typeDBourbakiRootBivector_def b,
+    dite_eq_left hnext, map_mul, mul_apply_eq_comp,
     TauCeti.spinAction_ι_wedge, TauCeti.spinAction_ι_contract, P.pairingEquiv_dualVector,
     TauCeti.ExteriorAlgebra.basis_singleton, CliffordAlgebra.contractLeft_ι]
   simp [TauCeti.ExteriorAlgebra.basis_singleton]
 
-/-- At a chain node, the negative type-`D` root generator moves the singleton exterior-basis
-vector at `i` to the singleton at `i + 1`. -/
+/-- At the chain node `i.rev`, for a coordinate `i` with `i + 1 < n`, the negative type-`D` root
+generator moves the singleton exterior-basis vector at `i` to the singleton at `i + 1`. -/
 theorem typeDSpinRep_serreF_exteriorBasis_singleton {i : Fin n}
     (hnext : (i : ℕ) + 1 < n) :
     P.typeDSpinRep b hn
-        (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreF ℚ (CartanMatrix.D n) i))
+        (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreF ℚ (CartanMatrix.D n) i.rev))
         (b.ExteriorAlgebra {i}) =
       b.ExteriorAlgebra {⟨(i : ℕ) + 1, hnext⟩} := by
   rw [P.typeDSpinRep_serreF_eq_spinAction b hn,
-    P.typeDSimpleNegativeRootBivector_def b, dite_eq_left hnext, map_mul,
+    P.typeDSimpleNegativeRootBivector_rev b, P.typeDBourbakiNegativeRootBivector_def b,
+    dite_eq_left hnext, map_mul,
     mul_apply_eq_comp, TauCeti.spinAction_ι_wedge, TauCeti.spinAction_ι_contract,
     P.pairingEquiv_dualVector, TauCeti.ExteriorAlgebra.basis_singleton,
     CliffordAlgebra.contractLeft_ι]
   simp [TauCeti.ExteriorAlgebra.basis_singleton]
 
-/-- At the fork node, the positive type-`D` root generator creates the last two coordinates from
-the exterior vacuum. -/
+/-- At the fork node `i.rev = 0`, the positive type-`D` root generator creates the last two
+coordinates from the exterior vacuum. -/
 theorem typeDSpinRep_serreE_exteriorBasis_empty {i : Fin n}
     (hlast : ¬(i : ℕ) + 1 < n) :
     P.typeDSpinRep b hn
-        (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreE ℚ (CartanMatrix.D n) i))
+        (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreE ℚ (CartanMatrix.D n) i.rev))
         (b.ExteriorAlgebra ∅) =
       TauCeti.ExteriorAlgebra.basisEraseSign (⟨n - 2, by omega⟩ : Fin n)
           {(⟨n - 2, by omega⟩ : Fin n), (⟨n - 1, by omega⟩ : Fin n)} •
         b.ExteriorAlgebra {⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩} := by
   rw [P.typeDSpinRep_serreE_eq_spinAction b hn,
-    P.typeDSimpleRootBivector_def b, dite_eq_right hlast, map_mul, mul_apply_eq_comp,
+    P.typeDSimpleRootBivector_rev b, P.typeDBourbakiRootBivector_def b,
+    dite_eq_right hlast, map_mul, mul_apply_eq_comp,
     TauCeti.spinAction_ι_wedge, TauCeti.spinAction_ι_wedge]
   have hEmpty : b.ExteriorAlgebra (∅ : Finset (Fin n)) = 1 := by
     rw [ExteriorAlgebra.basis_apply]
@@ -238,19 +241,20 @@ theorem typeDSpinRep_serreE_exteriorBasis_empty {i : Fin n}
     omega)] at h
   exact h
 
-/-- At the fork node, the negative type-`D` root generator annihilates the last two coordinates
-to the exterior vacuum. -/
+/-- At the fork node `i.rev = 0`, the negative type-`D` root generator annihilates the last two
+coordinates to the exterior vacuum. -/
 theorem typeDSpinRep_serreF_exteriorBasis_pair {i : Fin n}
     (hlast : ¬(i : ℕ) + 1 < n) :
     P.typeDSpinRep b hn
-        (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreF ℚ (CartanMatrix.D n) i))
+        (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreF ℚ (CartanMatrix.D n) i.rev))
         (b.ExteriorAlgebra {⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩}) =
       (TauCeti.ExteriorAlgebra.basisEraseSign (⟨n - 2, by omega⟩ : Fin n)
           {(⟨n - 2, by omega⟩ : Fin n), (⟨n - 1, by omega⟩ : Fin n)} *
         TauCeti.ExteriorAlgebra.basisEraseSign (⟨n - 1, by omega⟩ : Fin n)
           {(⟨n - 1, by omega⟩ : Fin n)}) • b.ExteriorAlgebra ∅ := by
   rw [P.typeDSpinRep_serreF_eq_spinAction b hn,
-    P.typeDSimpleNegativeRootBivector_def b, dite_eq_right hlast, map_mul,
+    P.typeDSimpleNegativeRootBivector_rev b, P.typeDBourbakiNegativeRootBivector_def b,
+    dite_eq_right hlast, map_mul,
     mul_apply_eq_comp, TauCeti.spinAction_ι_contract, P.pairingEquiv_dualVector,
     TauCeti.spinAction_ι_contract, P.pairingEquiv_dualVector,
     TauCeti.ExteriorAlgebra.contractLeft_coord_basis]

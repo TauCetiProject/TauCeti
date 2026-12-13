@@ -225,7 +225,7 @@ omit [Finite (ResidueField O)] [Module.Finite O⟦X⟧ M] in
 the quotient of `O` by `Res(F_M, ν_{n₀,k})` has `#(O ⧸ Res(F_M, ν_{n₀,a})) · q ^ (e λ(M) (k - a))`
 elements: each cyclotomic factor `ξ_{j+1}`, `a ≤ j < k`, contributes a factor associated to
 `p ^ λ(M)`. -/
-private theorem natCard_quotient_resultant_growthTransition {e : ℕ} (he : 0 < e)
+private theorem natCard_quotient_resultant_growthTransition {e : ℕ}
     (hpe : Ideal.span {(p : O)} = maximalIdeal O ^ e) {n₀ a k : ℕ} (h₀ : n₀ ≤ a + 1)
     (ha : lambdaInvariant O M * e < a) (hak : a ≤ k) :
     Nat.card (O ⧸ Ideal.span {(charPoly O M).resultant (growthTransition p O n₀ k)}) =
@@ -233,12 +233,9 @@ private theorem natCard_quotient_resultant_growthTransition {e : ℕ} (he : 0 < 
         Nat.card (ResidueField O) ^ (e * lambdaInvariant O M * (k - a)) := by
   have hF := isDistinguishedAt_charPoly (O := O) (M := M)
   have H := hF.isWeierstrassFactorizationAt
-  have hpJ : (p : O) ∈ (⊥ : Ideal O).jacobson := by
-    rw [jacobson_eq_maximalIdeal ⊥ bot_ne_top]
-    exact natCast_mem_maximalIdeal he hpe
   -- The norm of `ξ_{a+1} ⋯ ξ_k` on `O⟦X⟧ ⧸ (F_M)` is associated to `p ^ (λ (k - a))`.
   rw [lambdaInvariant_def] at ha
-  have hassoc := hF.associated_norm_mk_prod_cyclotomic_prime_pow_comp_X_add_one hpe.ge hpJ ha k
+  have hassoc := hF.associated_norm_mk_prod_cyclotomic_prime_pow_comp_X_add_one hpe.ge ha k
   have hcoe : ((∏ j ∈ Finset.Ico a k,
       (Polynomial.cyclotomic (p ^ (j + 1)) O).comp (Polynomial.X + 1) : O[X]) : O⟦X⟧) =
       ∏ j ∈ Finset.Ico a k, ((Polynomial.cyclotomic (p ^ (j + 1)) O).comp (Polynomial.X + 1) :
@@ -279,7 +276,7 @@ private theorem natCard_quotSMulTop_growthTransition_eq_mul {e : ℕ} (he : 0 < 
   have hD := isDistinguishedAt_growthTransition (p := p) (natCast_mem_maximalIdeal he hpe) n₀ k
   have := finite_torsionBy_of_finite_quotSMulTop hD.monic hfin
   have hE := natCard_quotSMulTop_div_natCard_torsionBy hD hfin
-  rw [natCard_quotient_resultant_growthTransition he hpe h₀ ha hak,
+  rw [natCard_quotient_resultant_growthTransition hpe h₀ ha hak,
     div_eq_iff (Nat.cast_ne_zero.mpr Nat.card_pos.ne'), hker] at hE
   apply Nat.cast_injective (R := ℚ)
   rw [hE]

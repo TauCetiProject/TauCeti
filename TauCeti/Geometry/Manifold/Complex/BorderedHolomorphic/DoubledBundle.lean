@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.SchottkyDouble.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.DoubleAlong
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+public import Mathlib.Geometry.Manifold.Diffeomorph
 
 /-!
 # The doubled bundle over the Schottky double
@@ -53,7 +54,8 @@ smooth when `C` is constant along the fibres of a collar projection near the bou
   fibres of such a `ρ`, then the chart expressions of the doubled bundle map
   `TauCeti.FiniteRankBundleCore.doubleAlongMap φ` are real `C^n` on the Schottky double.
 * `TauCeti.SchottkyDouble.contMDiff_doubleAlongSwap`: the lifted involution is real `C^n` on the
-  total space of the doubled bundle, with no regularity hypothesis on `C`.
+  total space of the doubled bundle, with no regularity hypothesis on `C`, so it is a real `C^n`
+  diffeomorphism (`TauCeti.SchottkyDouble.doubleAlongSwapDiffeomorph`), its own inverse.
 
 If `M` is Hausdorff (`T2Space`) and second countable (`SecondCountableTopology`) with compact
 boundary, every bundle pair `(C, F)` with real `C^n` transitions is isomorphic, by an isomorphism
@@ -314,5 +316,34 @@ theorem contMDiff_doubleAlongSwap (C : FiniteRankBundleCore ℂ M) (hC : C.IsRea
     FiniteRankBundleCore.snd_doubleAlongSwap]
   exact FiniteRankBundleCore.doubleAlongCoordChange_swap C hC (D.mem_baseSet_self q.proj) hq
     q.snd
+
+/-- The lifted sheet swap on the double is a real `C^n` diffeomorphism of the native total
+space. Its underlying equivalence is the conjugation lift `FiniteRankBundleCore.doubleAlongSwap`. -/
+noncomputable def doubleAlongSwapDiffeomorph (C : FiniteRankBundleCore ℂ M) (hC : C.IsRealAlong A)
+    (n : ℕ∞ω) :
+    (C.doubleAlong hC).core.TotalSpace ≃ₘ^n⟮
+      𝓘(ℝ, ℂ).prod 𝓘(ℝ, Fin (C.doubleAlong hC).rank → ℂ),
+      𝓘(ℝ, ℂ).prod 𝓘(ℝ, Fin (C.doubleAlong hC).rank → ℂ)⟯
+        (C.doubleAlong hC).core.TotalSpace where
+  toEquiv := (C.doubleAlongSwap hC).toEquiv
+  contMDiff_toFun := contMDiff_doubleAlongSwap C hC
+  contMDiff_invFun := by
+    rw [Homeomorph.coe_symm_toEquiv, FiniteRankBundleCore.symm_doubleAlongSwap]
+    exact contMDiff_doubleAlongSwap C hC
+
+/-- The smooth sheet swap is the topological conjugation lift on points. -/
+@[simp]
+theorem doubleAlongSwapDiffeomorph_apply (C : FiniteRankBundleCore ℂ M) (hC : C.IsRealAlong A)
+    (n : ℕ∞ω) (p : (C.doubleAlong hC).core.TotalSpace) :
+    doubleAlongSwapDiffeomorph C hC n p = C.doubleAlongSwap hC p := by
+  unfold doubleAlongSwapDiffeomorph
+  rfl
+
+/-- The smooth sheet swap is its own inverse. -/
+@[simp]
+theorem doubleAlongSwapDiffeomorph_symm (C : FiniteRankBundleCore ℂ M) (hC : C.IsRealAlong A)
+    (n : ℕ∞ω) : (doubleAlongSwapDiffeomorph C hC n).symm = doubleAlongSwapDiffeomorph C hC n :=
+  Diffeomorph.ext fun p ↦ (doubleAlongSwapDiffeomorph C hC n).injective (by
+    simp [FiniteRankBundleCore.doubleAlongSwap_doubleAlongSwap])
 
 end TauCeti.SchottkyDouble

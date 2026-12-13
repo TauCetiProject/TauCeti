@@ -29,6 +29,9 @@ uniquely `r`-divisible abelian group into a module over `R[r⁻¹]`.
 
 * `IsLocalizedModule.Away.pow_smul_eq_zero_of_pow_smul_eq`: if `fᵏ σ = φ x` and `(f g)ⁿ x = 0`,
   then `gⁿ σ = 0`.
+* `IsLocalizedModule.Away.eq_zero_iff`: `φ x = 0` exactly when a power of `f` kills `x`.
+* `IsLocalizedModule.injective_of_isSMulRegular_powers`: `l : M →ₗ[R] Mᵣ` is injective when `r` is
+  `M`-regular.
 * `TauCeti.isLocalizedModule_id_of_bijective_smul` (in `LocalizedModule/Basic.lean`): if every
   element of a submonoid `S` acts bijectively, the identity is a localization map at `S`.
 * `Function.Bijective.isLocalizedModule_id_powers`: if multiplication by `r` is bijective, the
@@ -55,7 +58,23 @@ theorem pow_smul_eq_zero_of_pow_smul_eq {x : N} {σ : N'} {k n : ℕ} (hk : f ^ 
   have h : f ^ (n + k) • g ^ n • σ = (f * g) ^ n • f ^ k • σ := by module
   rw [h, hk, ← map_smul, hn, map_zero]
 
+/-- In a localization `φ : N → N_f`, an element maps to zero exactly when a power of `f` kills
+it. -/
+theorem eq_zero_iff {x : N} : φ x = 0 ↔ ∃ n : ℕ, f ^ n • x = 0 :=
+  (IsLocalizedModule.eq_zero_iff (Submonoid.powers f) φ).trans
+    ⟨fun ⟨⟨_, n, rfl⟩, h⟩ ↦ ⟨n, h⟩, fun ⟨n, h⟩ ↦ ⟨⟨_, n, rfl⟩, h⟩⟩
+
 end IsLocalizedModule.Away
+
+/-- If `r : R` is `M`-regular, then the localization map `l : M →ₗ[R] Mᵣ` at `Submonoid.powers r`
+is injective. -/
+theorem IsLocalizedModule.injective_of_isSMulRegular_powers {R M Mᵣ : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid Mᵣ] [Module R Mᵣ] {r : R} (l : M →ₗ[R] Mᵣ)
+    [IsLocalizedModule (.powers r) l] (hr : IsSMulRegular M r) : Function.Injective l :=
+  (IsLocalizedModule.injective_iff_isRegular (.powers r) l).mpr fun s _ _ hxy ↦ by
+    obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : R) r).mp s.property
+    simp only [Submonoid.smul_def, ← hd] at hxy
+    exact hr.pow d hxy
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 

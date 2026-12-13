@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Analysis.Real.PowerClasses
 import TauCeti.FieldTheory.IsAlgClosed.PowerClasses
 
@@ -42,11 +43,15 @@ is compared with the index `n ^ (#S + r₁ + r₂)` of the `n`-th powers in the 
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.coe_normalizedAbsoluteValue_adicCompletion`: the norm of
-  `K_v` is its normalized absolute value as a nonarchimedean local field.
 * `IsDedekindDomain.HeightOneSpectrum.card_powerClasses_adicCompletion_mul_normalizedAbsValue`
   and `NumberField.InfinitePlace.card_powerClasses_completion_mul_normalizedAbsValue`: the local
   count `#(K_vˣ ⧸ (K_vˣ)ⁿ) · ‖n‖_v = n · #μ_n(K_v)` at a finite and at an infinite place.
+* `IsDedekindDomain.HeightOneSpectrum.card_powerClasses_adicCompletion_le`: with no assumption on
+  the roots of unity, `#(K_vˣ ⧸ (K_vˣ)ⁿ) ≤ n² · N(v) ^ a` at a finite place `v`, where `a` is the
+  exponent of `v` in `(n)`; in absolute-value form
+  `card_powerClasses_adicCompletion_mul_normalizedAbsValue_le`.
+* `TauCeti.GlobalNumberFields.prod_card_powerClasses_adicCompletion_le`: for `n ≠ 0` and any finite
+  set `S` of finite places, `∏_{v ∈ S} #(K_vˣ ⧸ (K_vˣ)ⁿ) ≤ n ^ (2 #S + [K : ℚ])`.
 * `TauCeti.GlobalNumberFields.prod_card_powerClasses`: the product of the local counts over `S`
   and the infinite places is `n ^ (2 (#S + r₁ + r₂))` when `μ_n ⊆ K`.
 
@@ -64,26 +69,6 @@ namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The norm of the completion `K_v` of a number field is its normalized absolute value as a
-nonarchimedean local field: both send a nonzero `x` to `(N v) ^ (-v(x))`, the residue field of
-`K_v` having `N v` elements. -/
-theorem coe_normalizedAbsoluteValue_adicCompletion (v : HeightOneSpectrum (𝓞 K))
-    (x : v.adicCompletion K) :
-    (TauCeti.normalizedAbsoluteValue (v.adicCompletion K) x : ℝ) = ‖x‖ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  -- The adic valuation of `x` is the inverse of its normalized valuation.
-  have hv : Valued.v x = WithZero.exp
-      (-(TauCeti.normalizedValuation (v.adicCompletion K) (Units.mk0 x hx)).toAdd) := by
-    have h := v.normalizedValuationWithZero_adicCompletion (K := K) (Units.mk0 x hx)
-    rw [TauCeti.normalizedValuationWithZero_coe, Units.val_mk0] at h
-    rw [← inv_inv (Valued.v x), ← h, ← WithZero.coe_inv]
-    rfl
-  rw [TauCeti.normalizedAbsoluteValue_apply_ne_zero x hx, FinitePlace.norm_def, hv,
-    WithZeroMulInt.toNNReal_neg_apply _ WithZero.exp_ne_zero, WithZero.log_exp,
-    v.natCard_residueField_adicCompletion_eq_absNorm]
-  simp
-
 open TauCeti TauCeti.GlobalNumberFields in
 /-- **The power classes at a finite place.** For `n ≠ 0` and a finite place `v` of a number field
 `K`, `#(K_vˣ ⧸ (K_vˣ)ⁿ) · ‖n‖_v = n · #μ_n(K_v)`. -/
@@ -96,9 +81,50 @@ theorem card_powerClasses_adicCompletion_mul_normalizedAbsValue (v : HeightOneSp
   have h := congrArg ((↑) : ℚ≥0 → ℝ) (card_powerClasses_eq_mul_inv_normalizedAbsoluteValue hn')
   have h0 : (normalizedAbsoluteValue (v.adicCompletion K) (n : v.adicCompletion K) : ℝ) ≠ 0 := by
     simpa using hn'
+  have hnorm : (normalizedAbsoluteValue (v.adicCompletion K) (n : v.adicCompletion K) : ℝ) =
+      ‖(n : v.adicCompletion K)‖ :=
+    congrArg ((↑) : NNReal → ℝ) (v.normalizedAbsoluteValue_adicCompletion_eq_nnnorm _)
   push_cast at h
-  rw [normalizedAbsValue_inl, ← FinitePlace.norm_embedding, map_natCast,
-    ← v.coe_normalizedAbsoluteValue_adicCompletion, h, mul_assoc, inv_mul_cancel₀ h0, mul_one]
+  rw [normalizedAbsValue_inl, ← FinitePlace.norm_embedding, map_natCast, ← hnorm, h, mul_assoc,
+    inv_mul_cancel₀ h0, mul_one]
+
+open TauCeti.GlobalNumberFields in
+/-- **The power classes at a finite place, bound with the absolute value.** For every `n` and
+every finite place `v` of a number field `K`, `#(K_vˣ ⧸ (K_vˣ)ⁿ) · ‖n‖_v ≤ n²`. -/
+theorem card_powerClasses_adicCompletion_mul_normalizedAbsValue_le (v : HeightOneSpectrum (𝓞 K))
+    (n : ℕ) :
+    (Nat.card ((v.adicCompletion K)ˣ ⧸ (powMonoidHom n : (v.adicCompletion K)ˣ →* _).range) : ℝ) *
+        normalizedAbsValue (.inl v) (n : K) ≤ n ^ 2 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have : NeZero n := ⟨hn⟩
+  rw [v.card_powerClasses_adicCompletion_mul_normalizedAbsValue hn, sq]
+  gcongr
+  exact_mod_cast card_rootsOfUnity _ n
+
+open TauCeti.GlobalNumberFields in
+/-- **The power classes at a finite place, bound with the norm.** For every `n` and every finite
+place `v` of a number field `K`, `#(K_vˣ ⧸ (K_vˣ)ⁿ) ≤ n² · N(v) ^ a`, where `a` is the exponent of
+`v` in the ideal `(n)` of `𝓞 K`. For `n ≠ 0` the left side is nonzero, since `(K_vˣ)ⁿ` has finite
+index (`TauCeti.finiteIndex_range_powMonoidHom`); for `n = 0` both sides are `0`. -/
+theorem card_powerClasses_adicCompletion_le (v : HeightOneSpectrum (𝓞 K)) (n : ℕ) :
+    Nat.card ((v.adicCompletion K)ˣ ⧸ (powMonoidHom n : (v.adicCompletion K)ˣ →* _).range) ≤
+      n ^ 2 * Ideal.absNorm v.asIdeal ^ multiplicity v.asIdeal (Ideal.span {(n : 𝓞 K)}) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- The `0`-th powers are trivial, and `K_vˣ` is infinite.
+    have h0 : (powMonoidHom 0 : (v.adicCompletion K)ˣ →* _).range = ⊥ := by
+      ext x
+      simp [eq_comm]
+    simp [← Subgroup.index_eq_card, h0]
+  have hn' : (n : 𝓞 K) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have habs : normalizedAbsValue (.inl v) (n : K) =
+      ((Ideal.absNorm v.asIdeal ^ multiplicity v.asIdeal (Ideal.span {(n : 𝓞 K)}) : ℕ) : ℝ)⁻¹ := by
+    simpa using normalizedAbsValue_inl_algebraMap_eq_absNorm_zpow v _ hn'
+  have hpos := normalizedAbsValue_pos (.inl v) (Nat.cast_ne_zero.2 hn : (n : K) ≠ 0)
+  rw [habs, inv_pos] at hpos
+  have h := v.card_powerClasses_adicCompletion_mul_normalizedAbsValue_le n
+  rw [habs, ← div_eq_mul_inv, div_le_iff₀ hpos] at h
+  exact_mod_cast h
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -143,6 +169,37 @@ namespace TauCeti
 namespace GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- **The product of the local power indices, bounded.** For `n ≠ 0` and a finite set `S` of
+finite places of a number field `K`, `∏_{v ∈ S} #(K_vˣ ⧸ (K_vˣ)ⁿ) ≤ n ^ (2 #S + [K : ℚ])`. No
+assumption is made on the roots of unity in `K` or on the places in `S`. -/
+theorem prod_card_powerClasses_adicCompletion_le (S : Finset (HeightOneSpectrum (𝓞 K))) {n : ℕ}
+    (hn : n ≠ 0) :
+    ∏ v ∈ S, Nat.card ((v.adicCompletion K)ˣ ⧸
+        (powMonoidHom n : (v.adicCompletion K)ˣ →* _).range) ≤
+      n ^ (2 * S.card + Module.finrank ℚ K) := by
+  have hnK : (n : K) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have hpos : 0 < ∏ v ∈ S, normalizedAbsValue (.inl v) (n : K) :=
+    Finset.prod_pos fun v _ ↦ normalizedAbsValue_pos _ hnK
+  -- The finite part of the product formula bounds the product of the `‖n‖_v` from below.
+  have hlow := inv_abs_norm_le_prod_normalizedAbsValue_inl (n : 𝓞 K) S
+  have hnorm : Algebra.norm ℚ (algebraMap (𝓞 K) K n) = (n : ℚ) ^ Module.finrank ℚ K := by
+    rw [map_natCast, ← map_natCast (algebraMap ℚ K), Algebra.norm_algebraMap]
+  rw [hnorm, map_natCast] at hlow
+  have hinv : (∏ v ∈ S, normalizedAbsValue (.inl v) (n : K))⁻¹ ≤ (n : ℝ) ^ Module.finrank ℚ K :=
+    inv_le_of_inv_le₀ (by positivity) (by simpa using hlow)
+  -- The local bounds, multiplied over `S`.
+  have hup : (∏ v ∈ S, (Nat.card ((v.adicCompletion K)ˣ ⧸
+      (powMonoidHom n : (v.adicCompletion K)ˣ →* _).range) : ℝ)) *
+        ∏ v ∈ S, normalizedAbsValue (.inl v) (n : K) ≤ ((n : ℝ) ^ 2) ^ S.card := by
+    rw [← Finset.prod_mul_distrib, ← Finset.prod_const (s := S) ((n : ℝ) ^ 2)]
+    exact Finset.prod_le_prod₀
+      (fun v _ ↦ mul_nonneg (Nat.cast_nonneg _) (normalizedAbsValue_nonneg _ _))
+      fun v _ ↦ v.card_powerClasses_adicCompletion_mul_normalizedAbsValue_le n
+  rw [← le_div_iff₀ hpos, div_eq_mul_inv] at hup
+  have key : _ ≤ (n : ℝ) ^ (2 * S.card + Module.finrank ℚ K) :=
+    (hup.trans (mul_le_mul_of_nonneg_left hinv (by positivity))).trans_eq (by ring)
+  exact_mod_cast key
 
 /-- **The product of the local power indices.** Let `K` be a number field containing the `n`-th
 roots of unity and let `S` be a finite set of finite places of `K` containing every place above a

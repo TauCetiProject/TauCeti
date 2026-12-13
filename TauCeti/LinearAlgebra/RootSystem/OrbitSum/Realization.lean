@@ -27,9 +27,11 @@ independent and positively generate all positive orbit sums.
 `RootPairing.OrbitSumRealization P b σ` bundles a reduced crystallographic root system on
 `LinearMap.fixedSubmodule σ.weightMap` and its linear dual, indexed by `P.foldedIndices σ`, paired
 by evaluation, with orbit-sum roots and simple-orbit base. Over a characteristic-zero domain it is
-unique (`ext`, `Subsingleton`); when `σ` stabilizes `b` over a characteristic-zero ring, positivity
-in `F.base` matches `b`. We also construct `OrbitSumRealization.one` (`equivOne`) and transport
-along intertwining based equivalences (`map`, `mapEquiv`, `equivOfMap`).
+unique (`ext`, `Subsingleton`), and a folded coroot is determined by any automorphism of `P`
+commuting with `σ` that acts on fixed weights as the corresponding reflection
+(`OrbitSumRealization.coroot_eq_of_commute`); when `σ` stabilizes `b` over a characteristic-zero
+ring, positivity in `F.base` matches `b`. We also construct `OrbitSumRealization.one`
+(`equivOne`) and transport along intertwining based equivalences (`map`, `mapEquiv`, `equivOfMap`).
 
 The folded integral structures are the invariant parts of the original ones: when `σ` stabilizes
 `b.support`, a `σ`-fixed vector lies in the positive root monoid, respectively the root lattice, of
@@ -78,7 +80,7 @@ private theorem equivFun_comp_weightMap (hσ : ∀ j ∈ b.support, σ.indexEqui
         b.toWeightBasis.equivFun.toLinearMap := by
   refine b.toWeightBasis.ext fun i ↦ funext fun j ↦ ?_
   classical
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.Basis.equivFun_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply,
     b.toWeightBasis_apply i, Hom.root_weightMap_apply P P i σ.toHom,
     LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
   have hπ : P.root (σ.indexEquiv i) = b.toWeightBasis (b.supportPerm hσ i) := by
@@ -275,6 +277,16 @@ theorem orbitSum_mem_support_base {j : ι} (hj : j ∈ b.support) :
     ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ ∈ F.base.support :=
   F.mem_support_base_iff.mpr ⟨j, hj, rfl⟩
 
+/-- A property holds at every simple index of `F.base` exactly when it holds at the orbit sum of
+every simple root of `b`. -/
+theorem forall_mem_support_base_iff {p : P.foldedIndices σ → Prop} :
+    (∀ u ∈ F.base.support, p u) ↔
+      ∀ j ∈ b.support, p ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := by
+  refine ⟨fun h j hj ↦ h _ (F.orbitSum_mem_support_base hj), fun h u hu ↦ ?_⟩
+  obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp hu
+  obtain rfl : u = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hju.symm
+  exact h j hj
+
 end Basic
 
 /-! ### Uniqueness -/
@@ -300,6 +312,37 @@ theorem pairing_eq (F₁ F₂ : P.OrbitSumRealization b σ) : F₁.pairing = F�
   exact Base.ext (Finset.ext fun i ↦ (bs₁ i).trans (bs₂ i).symm)
 
 instance : Subsingleton (P.OrbitSumRealization b σ) := ⟨ext⟩
+
+/-- **Folded coroots from block reflections.** In an orbit-sum realization over a
+characteristic-zero domain, the folded coroot of `u` is any functional `φ` with `φ u = 2` for which
+some automorphism of `P` commuting with `σ` acts on `σ`-fixed weights by `x ↦ x - φ x • u`. -/
+theorem coroot_eq_of_commute (F : P.OrbitSumRealization b σ) (u : P.foldedIndices σ) {g : P.Aut}
+    (hg : g * σ = σ * g) {φ : Module.Dual R (LinearMap.fixedSubmodule σ.weightMap)}
+    (hφ : φ (F.pairing.root u) = 2)
+    (hgφ : ∀ x : LinearMap.fixedSubmodule σ.weightMap, g • (x : M) = x - φ x • (u : M)) :
+    F.pairing.coroot u = φ := by
+  -- `P.Aut` acts on `M` through `weightMap`.
+  have hsmul (x : M) : g • x = g.weightMap x := rfl
+  have : Module.IsReflexive R (LinearMap.fixedSubmodule σ.weightMap) :=
+    .of_isPerfPair F.pairing.toLinearMap
+  have hf₁ : F.pairing.coroot u (F.pairing.root u) = 2 :=
+    (F.toLinearMap_apply _ _).symm.trans (F.pairing.coroot_root_two u)
+  have hf₂ : MapsTo (Module.preReflection (F.pairing.root u) (F.pairing.coroot u))
+      (range F.pairing.root) (range F.pairing.root) := by
+    have heq_fn : ⇑(Module.preReflection (F.pairing.root u) (F.pairing.coroot u)) =
+        ⇑(F.pairing.reflection u) := funext fun x ↦ by
+      rw [Module.preReflection_apply, reflection_apply, F.coroot'_apply]
+    exact heq_fn ▸ F.pairing.mapsTo_reflection_root u
+  have hg₂ : MapsTo (Module.preReflection (F.pairing.root u) φ)
+      (range F.pairing.root) (range F.pairing.root) := by
+    rintro _ ⟨v, rfl⟩
+    obtain ⟨t, ht⟩ := mem_foldedIndices.mp v.property
+    refine ⟨⟨P.orbitSum σ (g.indexEquiv t), P.orbitSum_mem_foldedIndices σ _⟩, Subtype.ext ?_⟩
+    rw [Module.preReflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root u,
+      ← hgφ, hsmul, F.coe_root, F.coe_root, ← ht]
+    exact (weightMap_orbitSum g (fun z ↦ congrArg (fun q : P.Aut ↦ q.indexEquiv z) hg) t).symm
+  exact Module.Dual.eq_of_preReflection_mapsTo (finite_range F.pairing.root)
+    IsRootSystem.span_root_eq_top hf₁ hf₂ hφ hg₂
 
 end Uniqueness
 
@@ -532,34 +575,6 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P : RootPairing ι R M N} {P₂ : RootPairing ι₂ R M₂ N₂} [Finite ι] [Finite ι₂]
 
-private noncomputable def foldedIndicesCongr (e : P.Equiv P₂) {σ : P.Aut} {τ : P₂.Aut}
-    (hw : e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap) :
-    P.foldedIndices σ ≃ P₂.foldedIndices τ where
-  toFun u := ⟨e.weightEquiv u.val, mem_foldedIndices.mpr <| by
-    obtain ⟨i, hi⟩ := mem_foldedIndices.mp u.property
-    exact ⟨e.indexEquiv i, (weightMap_orbitSum e
-      (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw) i).symm.trans
-      (congrArg e.weightMap hi)⟩⟩
-  invFun v := ⟨e.weightEquiv.symm v.val, mem_foldedIndices.mpr <| by
-    have hwsymm : (e.symm P P₂).weightEquiv.toLinearMap ∘ₗ τ.weightMap =
-        σ.weightMap ∘ₗ (e.symm P P₂).weightEquiv.toLinearMap :=
-      LinearMap.ext fun y ↦ e.weightEquiv.injective <| by
-        simpa using (LinearMap.congr_fun hw (e.weightEquiv.symm y)).symm
-    obtain ⟨i, hi⟩ := mem_foldedIndices.mp v.property
-    exact ⟨(e.symm P P₂).indexEquiv i, (weightMap_orbitSum (e.symm P P₂)
-      ((e.symm P P₂).indexEquiv_apply_of_weightEquiv_comp_weightMap hwsymm) i).symm.trans
-      (congrArg (e.symm P P₂).weightMap hi)⟩⟩
-  left_inv u := Subtype.ext (e.weightEquiv.symm_apply_apply u.val)
-  right_inv v := Subtype.ext (e.weightEquiv.apply_symm_apply v.val)
-
-@[simp] private theorem coe_foldedIndicesCongr_apply (e : P.Equiv P₂) {σ : P.Aut} {τ : P₂.Aut}
-    (hw : e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap)
-    (u : P.foldedIndices σ) : (foldedIndicesCongr e hw u : M₂) = e.weightMap (u : M) := by rfl
-@[simp] private theorem coe_foldedIndicesCongr_symm_apply (e : P.Equiv P₂) {σ : P.Aut} {τ : P₂.Aut}
-    (hw : e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap)
-    (v : P₂.foldedIndices τ) :
-    ((foldedIndicesCongr e hw).symm v : M) = e.weightEquiv.symm (v : M₂) := by rfl
-
 section MapEquiv
 
 variable {b : P.Base} {b₂ : P₂.Base} {σ : P.Aut} {τ : P₂.Aut}
@@ -569,7 +584,7 @@ variable {b : P.Base} {b₂ : P₂.Base} {σ : P.Aut} {τ : P₂.Aut}
 
 /-- **Transport an orbit-sum realization along an intertwining based equivalence.** -/
 noncomputable def map : P₂.OrbitSumRealization b₂ τ :=
-  let e_idx := foldedIndicesCongr e hw
+  let e_idx := foldedIndicesCongr e (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw)
   let f_fix := e.weightEquiv.fixedSubmoduleCongr hw
   let eqv := F.pairing.equivMapDual e_idx f_fix
   have hidx := e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw
@@ -598,7 +613,9 @@ noncomputable def map : P₂.OrbitSumRealization b₂ τ :=
 
 /-- The canonical based equivalence from `F.pairing` to `(F.map e hw hb).pairing`. -/
 noncomputable def mapEquiv : F.pairing.Equiv (F.map e hw hb).pairing :=
-  F.pairing.equivMapDual (foldedIndicesCongr e hw) (e.weightEquiv.fixedSubmoduleCongr hw)
+  F.pairing.equivMapDual
+    (foldedIndicesCongr e (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw))
+    (e.weightEquiv.fixedSubmoduleCongr hw)
 
 @[simp] theorem coe_weightMap_mapEquiv (x : LinearMap.fixedSubmodule σ.weightMap) :
     ((F.mapEquiv e hw hb).weightMap x : M₂) = e.weightMap (x : M) := by simp [mapEquiv, map]

@@ -39,8 +39,8 @@ systems need not come from the same section.
 The proof restricts both coordinate systems to the open submanifold `F⁻¹(U)`, where they become
 global action–angle coordinates of the regular Lagrangian torus fibration `F⁻¹(U) → U`, and
 applies the uniqueness of global action–angle coordinates over a ball of actions
-(`exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle` in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`).
+(`exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle_of_starConvex` in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`).
 
 ## Main results
 
@@ -167,8 +167,8 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
     ext
     simp
   obtain ⟨P, b₀, S, hP, hS, hΦ'x⟩ :=
-    hfib.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle p
-      (a := fun c : U ↦ a c) (a' := fun c : U ↦ a' c) hΦV hΦVσ (fun y ↦ hΦa y y.property)
+    hfib.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle_of_starConvex
+      p (a := fun c : U ↦ a c) (a' := fun c : U ↦ a' c) hΦV hΦVσ (fun y ↦ hΦa y y.property)
       hΦ'V hΦ'Vσ (fun y ↦ hΦ'a y y.property) (hrange ▸ hst)
       hΦi.injective hΦ'i.injective
   exact ⟨P, b₀, S, fun c hc ↦ hP ⟨c, hc⟩, hrange ▸ hS, fun y hy θ hθ ↦ hΦ'x ⟨y, hy⟩ θ hθ⟩

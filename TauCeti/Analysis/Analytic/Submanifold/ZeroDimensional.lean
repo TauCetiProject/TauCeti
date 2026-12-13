@@ -58,7 +58,7 @@ theorem _root_.IsDiscrete.isAnalyticSubmanifold_zero (hS : IsDiscrete S) (hne : 
   obtain ⟨e, hxe, he⟩ := (isAnalyticSubmanifold_singleton x).exists_isAnalyticChart x
     (mem_singleton x)
   have hxU : x ∈ U := (hUS.symm ▸ mem_singleton x).1
-  refine ⟨e.restrOpen U hU, ⟨hxe, hxU⟩, (he.restrOpen hU).congr_set ?_⟩
+  refine ⟨e.restrOpen U hU, ⟨hxe, hxU⟩, (isAnalyticChart_congr_set ?_).1 (he.restrOpen hU)⟩
   ext y
   simp only [OpenPartialHomeomorph.restrOpen_source, ← hUS, mem_inter_iff]
   tauto

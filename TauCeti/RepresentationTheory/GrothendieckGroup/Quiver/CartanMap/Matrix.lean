@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Specialization
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Matrix
-public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.ExtEuler
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.ForgetGrading
+public import TauCeti.RepresentationTheory.GrothendieckGroup.UnimodularCartanMatrix
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.GradedCartanMatrix
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Projective
 import TauCeti.RepresentationTheory.Quiver.LastArrow
@@ -47,6 +49,8 @@ input; here both matrices are computed explicitly instead.
   matrix is the number of paths from `j` to `i`.
 * `TauCeti.PathAlgebra.one_sub_transpose_mul_cartanMatrix_vertexProjective_eq_one` and
   `TauCeti.PathAlgebra.cartanMatrix_vertexProjective_eq_inv`: the Cartan matrix is `(1 - Aᵀ)⁻¹`.
+* `TauCeti.PathAlgebra.inverseCartanMatrix_vertexProjective_eq_one_sub_transpose`: the inverse
+  Cartan matrix is `1 - Aᵀ`.
 * `TauCeti.PathAlgebra.cartanMap_vertexProjective`: the Cartan map sends `[kQ eⱼ]` to the sum of
   the vertex simple classes weighted by path counts.
 * `TauCeti.PathAlgebra.extEulerMatrix_vertexSimple`: the Ext-Euler matrix of the vertex simples
@@ -112,7 +116,7 @@ theorem cartanMatrix_vertexProjective_eq_map_gradedCartanMatrix :
     -- vertex simples.
     rw [simpleClassBasis_apply, LaurentSpecialization.basis_apply,
       gradedVertexSimpleClassBasis_apply, ← gradedFiniteModulesForgetK0Equiv_symm_vertexSimple,
-      ← gradedFiniteModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_coe,
+      ← gradedFiniteModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply]
 
 variable [DecidableEq Q]
@@ -152,6 +156,27 @@ theorem cartanMatrix_vertexProjective_eq_inv :
       (1 - (Matrix.of fun i j : Q ↦ (Nat.card (i ⟶ j) : ℤ))ᵀ)⁻¹ :=
   (Matrix.inv_eq_right_inv (one_sub_transpose_mul_cartanMatrix_vertexProjective_eq_one k Q)).symm
 
+/-- **The inverse Cartan matrix of a path algebra is `1 - Aᵀ`**, where the `(i, j)` entry of `A`
+counts arrows `i ⟶ j`. -/
+theorem inverseCartanMatrix_vertexProjective_eq_one_sub_transpose :
+    inverseCartanMatrix (vertexProjective k Q) (vertexSimpleModuleFG k Q)
+        (isIndecomposableModule_vertexProjective k Q)
+        (pairwise_isEmpty_linearEquiv_vertexProjective k Q)
+        (isExhaustiveIndecomposableProjectiveFamily_vertexProjective k Q)
+        (pairwise_isEmpty_linearEquiv_vertexSimpleModuleFG k Q)
+        (isExhaustiveSimpleFamily_vertexSimpleModuleFG k Q)
+        (finiteModules_le_admitsFiniteResolution k Q) =
+      1 - (Matrix.of fun i j : Q ↦ (Nat.card (i ⟶ j) : ℤ))ᵀ :=
+  Matrix.left_inv_eq_left_inv
+    (inverseCartanMatrix_mul_cartanMatrix (vertexProjective k Q) (vertexSimpleModuleFG k Q)
+      (isIndecomposableModule_vertexProjective k Q)
+      (pairwise_isEmpty_linearEquiv_vertexProjective k Q)
+      (isExhaustiveIndecomposableProjectiveFamily_vertexProjective k Q)
+      (pairwise_isEmpty_linearEquiv_vertexSimpleModuleFG k Q)
+      (isExhaustiveSimpleFamily_vertexSimpleModuleFG k Q)
+      (finiteModules_le_admitsFiniteResolution k Q))
+    (one_sub_transpose_mul_cartanMatrix_vertexProjective_eq_one k Q)
+
 omit [DecidableEq Q] in
 /-- **The Cartan matrix of a path algebra counts paths**: in the bases of vertex projectives and
 vertex simples, its `(i, j)` entry `[kQ eⱼ : Sᵢ]` is the number of paths from `j` to `i`. -/
@@ -166,10 +191,7 @@ theorem cartanMatrix_vertexProjective_apply (i j : Q) :
   classical
   have : ∀ a b : Q, Finite (a ⟶ b) :=
     finite_hom_of_module_finite_pathAlgebra k Q inferInstance
-  have : Finite (Quiver.TotalPath Q) := (module_finite_pathAlgebra_iff k Q).1 inferInstance
-  have : ∀ a b : Q, Finite (Quiver.Path a b) := fun a b ↦
-    Finite.of_injective (fun p : Quiver.Path a b ↦ (⟨a, b, p⟩ : Quiver.TotalPath Q))
-      fun _ _ h ↦ by cases h; rfl
+  have := (module_finite_pathAlgebra_iff k Q).mp inferInstance
   set M := 1 - (Matrix.of fun i j : Q ↦ (Nat.card (i ⟶ j) : ℤ))ᵀ
   set N := Matrix.of fun i j : Q ↦ (Nat.card (Quiver.Path j i) : ℤ)
   -- The last-arrow recursion for paths says that `N` also inverts `M`.

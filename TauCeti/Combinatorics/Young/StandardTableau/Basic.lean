@@ -68,6 +68,14 @@ theorem toTableau_apply {μ : YoungDiagram} (T : StandardYoungTableau μ) (c : �
     T.toTableau c = T c :=
   rfl
 
+/-- Transporting a standard tableau across a shape equality preserves its numeric entries. -/
+@[simp]
+theorem apply_cast_val {μ ν : YoungDiagram} (h : μ = ν)
+    (T : StandardYoungTableau μ) (d : ↥ν.cells) :
+    ((h ▸ T) d).val = (T ⟨d.val, h.symm ▸ d.property⟩).val := by
+  subst ν
+  rfl
+
 /-- Two standard Young tableaux are equal when all of their entries agree. -/
 @[ext]
 theorem ext {μ : YoungDiagram} {T U : StandardYoungTableau μ} (h : ∀ c, T c = U c) : T = U :=

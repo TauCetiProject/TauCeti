@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Coordinate
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.LaurentSeries.Substitution.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -215,24 +216,25 @@ theorem valuation_substAlgHom (f : K⸨X⸩) :
     valuation_coe_of_isUnit hg, mul_one, valuation_eq_exp_neg_order hf, ← exp_zsmul,
     ← exp_nsmul, exp_inj, smul_neg, smul_neg, smul_eq_mul, nsmul_eq_mul, mul_comm]
 
+/-- Substitution multiplies the order by `ord φ`, including the value `⊤` of the zero series. -/
+theorem orderTop_substAlgHom (f : K⸨X⸩) :
+    (substAlgHom hφ hφ₀ f).orderTop = φ.order.toNat • f.orderTop := by
+  let d : ℕ+ := ⟨φ.order.toNat, Nat.pos_of_ne_zero (toNat_order_ne_zero hφ hφ₀)⟩
+  let u := Unit_of_divided_by_X_pow_order φ
+  apply orderTop_map_of_subst_X_pow_mul d u (substAlgHom hφ hφ₀).toRingHom
+  intro p
+  simp [d, u, Unit_of_divided_by_X_pow_order_nonzero hφ₀, X_pow_order_mul_divXPowOrder,
+    substAlgHom_coe]
+
 /-- Substituting `φ` multiplies the order by `ord φ`. -/
 theorem order_substAlgHom (f : K⸨X⸩) :
     (substAlgHom hφ hφ₀ f).order = φ.order.toNat * f.order := by
   rcases eq_or_ne f 0 with rfl | hf
-  · rw [map_zero, HahnSeries.order_zero, mul_zero]
-  have h := valuation_substAlgHom hφ hφ₀ f
-  rwa [valuation_eq_exp_neg_order ((map_ne_zero _).mpr hf), valuation_eq_exp_neg_order hf,
-    ← exp_nsmul, exp_inj, smul_neg, neg_inj, nsmul_eq_mul] at h
-
-/-- Substituting `φ` multiplies the order by `ord φ`: `ord (f (φ)) = ord φ * ord f`, including
-`ord 0 = ⊤`. -/
-theorem orderTop_substAlgHom (f : K⸨X⸩) :
-    (substAlgHom hφ hφ₀ f).orderTop = φ.order.toNat • f.orderTop := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (toNat_order_ne_zero hφ hφ₀)
-    rw [map_zero, orderTop_zero, hm, succ_nsmul, WithTop.add_top]
+  · simp
+  have h := orderTop_substAlgHom hφ hφ₀ f
   rw [← order_eq_orderTop_of_ne_zero ((map_ne_zero _).mpr hf), ← order_eq_orderTop_of_ne_zero hf,
-    order_substAlgHom, ← WithTop.coe_nsmul, nsmul_eq_mul]
+    ← WithTop.coe_nsmul, nsmul_eq_mul] at h
+  exact WithTop.coe_eq_coe.mp h
 
 /-- Substitution into Laurent series is continuous for the valuation topology. -/
 theorem continuous_substAlgHom : Continuous (substAlgHom hφ hφ₀) := by
@@ -246,7 +248,7 @@ theorem continuous_substAlgHom : Continuous (substAlgHom hφ hφ₀) := by
     rw [← map_pow, Valuation.restrict_inj, map_pow, valuation_substAlgHom]
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (toNat_order_ne_zero hφ hφ₀)
   rw [h, hm, pow_succ]
-  exact (mul_le_of_le_one_left' (pow_le_one' hf.2.le m)).trans_lt hf.1
+  exact (mul_le_of_le_one_left' (pow_le_one hf.2.le m)).trans_lt hf.1
 
 /-- **Chain rule for Laurent series substitution.** The derivative of `f (φ)` is
 `(Df)(φ) * Dφ`. -/
@@ -288,7 +290,7 @@ theorem coeff_neg_one_substAlgHom_mul_derivative_eq_nsmul (f : K⸨X⸩) :
       ← _root_.LaurentSeries.algebraMap_apply, AlgHom.commutes]
   · intro g hg
     rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, valuation_substAlgHom]
-    exact pow_le_one' hg _
+    exact pow_le_one hg _
 
 /-- **Coordinate-change invariance of the residue (`ord φ = 1`).** If `φ` has order one, then
 `Res(f(φ) Dφ dX) = Res(f dX)`. -/
@@ -379,9 +381,14 @@ theorem substAlgHom_X_pow_eq_expand (d : ℕ+) :
 /-- Rescaling by `a` is the substitution `X ↦ a X`, so it inherits, for instance, continuity and
 the chain rule from `substAlgHom`. -/
 theorem rescale_toAlgHom (a : Kˣ) :
-    (rescale a : K⸨X⸩ →ₐ[K] K⸨X⸩) = substAlgHom (φ := C (a : K) * X) (by simp) (by simp) := by
-  refine AlgHom.toRingHom_injective (IsFractionRing.ringHom_ext (A := K⟦X⟧) fun f ↦ ?_)
-  simp [rescale_coe, substAlgHom_coe, ← smul_eq_C_mul, ← rescale_eq_subst]
+    ⇑(rescale a) = substAlgHom (φ := PowerSeries.C (a : K) * X) (by simp) (by simp) := by
+  -- `rescale a` is linear for the coefficientwise `K`-action on `K⸨X⸩`, so it is compared with
+  -- `substAlgHom` as a ring homomorphism.
+  have h := IsFractionRing.ringHom_ext (A := K⟦X⟧) (f1 := (rescale a : K⸨X⸩ →+* K⸨X⸩))
+    (f2 := (substAlgHom (φ := PowerSeries.C (a : K) * X) (by simp) (by simp) :
+      K⸨X⸩ →+* K⸨X⸩)) fun f ↦ by
+    simp [rescale_coe, substAlgHom_coe, ← smul_eq_C_mul, ← rescale_eq_subst]
+  exact congr(⇑$h)
 
 /-- Substituting `X ↦ a X`, for `a ≠ 0`, multiplies the coefficient of `Xⁿ` by `a ^ n`, for every
 integer `n`. -/
@@ -389,7 +396,7 @@ integer `n`. -/
 theorem coeff_substAlgHom_C_mul_X {a : K} (ha : a ≠ 0) (f : K⸨X⸩) (n : ℤ) :
     (substAlgHom (φ := C a * X) (by simp) (by simp [ha]) f).coeff n = a ^ n * f.coeff n := by
   obtain ⟨u, rfl⟩ : ∃ u : Kˣ, (u : K) = a := ⟨Units.mk0 a ha, rfl⟩
-  rw [← rescale_toAlgHom u, AlgEquiv.coe_toAlgHom, coeff_rescale,
+  rw [← rescale_toAlgHom u, coeff_rescale,
     Units.val_zpow_eq_zpow_val]
 
 /-! ### Naturality in the coefficient field -/

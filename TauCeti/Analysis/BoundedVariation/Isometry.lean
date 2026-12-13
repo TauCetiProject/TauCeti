@@ -221,7 +221,7 @@ theorem totalVariationOn_comp (e : E ≃ₗᵢ[ℝ] E')
 measurable inverse, with the pulled-back domain written canonically as the preimage open set. -/
 theorem totalVariationOn_comap (e : E ≃ₗᵢ[ℝ] E')
     (he : MeasurePreserving e μ ν) (hinv : Measurable e.symm) :
-    totalVariationOn μ (Opens.comap (e : C(E, E')) Ω) (u ∘ e) = totalVariationOn ν Ω u :=
+    totalVariationOn μ (Opens.comap (ContinuousMap.ofClass e) Ω) (u ∘ e) = totalVariationOn ν Ω u :=
   e.toAffineIsometryEquiv.totalVariationOn_comap he hinv
 
 /-- Pulling a set back along a measure-preserving linear isometry equivalence `e` with measurable
@@ -244,7 +244,7 @@ theorem perimeter_preimage (e : E ≃ₗᵢ[ℝ] E')
 measure-preserving linear isometry equivalence with measurable inverse. -/
 theorem perimeter_comap (e : E ≃ₗᵢ[ℝ] E')
     (he : MeasurePreserving e μ ν) (hinv : Measurable e.symm) :
-    perimeter μ (Opens.comap (e : C(E, E')) Ω) (e ⁻¹' s) = perimeter ν Ω s :=
+    perimeter μ (Opens.comap (ContinuousMap.ofClass e) Ω) (e ⁻¹' s) = perimeter ν Ω s :=
   e.toAffineIsometryEquiv.perimeter_comap he hinv
 
 /-- The image of a set under a measure-preserving linear isometry equivalence `e` with measurable

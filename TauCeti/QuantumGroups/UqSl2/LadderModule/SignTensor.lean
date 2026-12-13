@@ -135,7 +135,7 @@ theorem signTensorEquiv_symm_vec (j : ℤ) :
     (signTensorEquiv q m ε).symm (vec q m (-ε) j) =
       tmul ℂ (UqSl2 q) (vec q 0 (-1) 0) (vec q m ε j) := by
   rw [signTensorEquiv, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply, homOfVec_apply,
-    LinearEquiv.coe_coe, signTensorLinearEquiv_vec]
+    LinearEquiv.coe_toLinearMap, signTensorLinearEquiv_vec]
 
 /-- `signTensorEquiv` sends `w ⊗ v_j` to `v_j`. -/
 @[simp]
@@ -208,7 +208,7 @@ theorem tensorSignEquiv_symm_vec (j : ℤ) :
     (tensorSignEquiv q m ε).symm (vec q m (-ε) j) =
       (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (vec q m ε j) (vec q 0 (-1) 0) := by
   rw [tensorSignEquiv, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply, homOfVec_apply,
-    LinearEquiv.coe_coe, tensorSignLinearEquiv_vec]
+    LinearEquiv.coe_toLinearMap, tensorSignLinearEquiv_vec]
 
 /-- `tensorSignEquiv` sends `v_j ⊗ w` to `(-1)^j v_j`. -/
 @[simp]

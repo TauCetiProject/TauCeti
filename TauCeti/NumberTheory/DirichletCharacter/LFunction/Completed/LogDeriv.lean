@@ -17,9 +17,9 @@ The archimedean factor of a Dirichlet character `χ` has the logarithmic derivat
 derivatives are bounded by one constant for all characters of all moduli, and on the real interval
 `[1, 2]` their norm is bounded explicitly by `TauCeti.gammaLogDerivBound`.
 
-On the positive half-plane, away from the zeros of `L(χ, ·)`, the logarithmic derivative of
-Mathlib's completed function `Λ(χ, s)` is the sum of those of the archimedean factor and of
-`L(χ, s)`.
+Away from the poles of the completed function and the zeros of `L(χ, ·)`, the logarithmic
+derivative of Mathlib's completed function `Λ(χ, s)` is the sum of those of the archimedean
+factor and of `L(χ, s)`.
 
 ## References
 
@@ -130,18 +130,28 @@ theorem norm_logDeriv_gammaFactor_ofReal_le {σ : ℝ} (hσ : σ ∈ Set.Icc 1 2
 
 variable [NeZero N]
 
-/-- On the positive half-plane, away from the zeros of `L(χ, ·)`, the logarithmic derivative of
-the completed function splits into its archimedean and Dirichlet-series parts. -/
-theorem logDeriv_completedLFunction {s : ℂ} (hs : 0 < s.re) (hs₁ : s ≠ 1 ∨ χ ≠ 1)
+/-- Away from the exceptional point `s = 0` at level one, a nonzero L-value implies that
+both the completed L-value and the archimedean factor are nonzero. -/
+theorem completedLFunction_ne_zero_and_gammaFactor_ne_zero {s : ℂ} (hs₀ : s ≠ 0 ∨ N ≠ 1)
+    (hL : χ.LFunction s ≠ 0) : χ.completedLFunction s ≠ 0 ∧ χ.gammaFactor s ≠ 0 := by
+  rwa [χ.LFunction_eq_completed_div_gammaFactor s hs₀, div_ne_zero_iff] at hL
+
+/-- Away from the poles of the completed function and the zeros of `L(χ, ·)`, its logarithmic
+derivative splits into its archimedean and ordinary L-function parts. -/
+theorem logDeriv_completedLFunction {s : ℂ} (hs₀ : s ≠ 0 ∨ N ≠ 1) (hs₁ : s ≠ 1 ∨ χ ≠ 1)
     (hL : χ.LFunction s ≠ 0) :
     logDeriv χ.completedLFunction s = logDeriv χ.gammaFactor s + logDeriv χ.LFunction s := by
-  have he : χ.completedLFunction =ᶠ[𝓝 s] χ.gammaFactor * χ.LFunction := by
-    filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds hs] with z hz
-    rw [Pi.mul_apply, χ.LFunction_eq_completed_div_gammaFactor z
-      (.inl fun h ↦ by simp [h] at hz), mul_div_cancel₀ _ (χ.gammaFactor_ne_zero_of_re_pos hz)]
-  rw [(logDeriv_congr_nhds he).eq_of_nhds]
-  exact logDeriv_mul s (χ.gammaFactor_ne_zero_of_re_pos hs) hL
-    (χ.analyticAt_gammaFactor_of_re_pos hs).differentiableAt
-    (χ.differentiableAt_LFunction s hs₁)
+  obtain ⟨hΛ, hΓ⟩ := χ.completedLFunction_ne_zero_and_gammaFactor_ne_zero hs₀ hL
+  have he : χ.LFunction =ᶠ[𝓝 s] χ.completedLFunction / χ.gammaFactor := by
+    rcases hs₀ with hs₀ | hN
+    · filter_upwards [eventually_ne_nhds hs₀] with z hz
+      exact χ.LFunction_eq_completed_div_gammaFactor z (.inl hz)
+    · exact Eventually.of_forall fun z ↦ χ.LFunction_eq_completed_div_gammaFactor z (.inr hN)
+  have hdΓ : DifferentiableAt ℂ χ.gammaFactor s := by
+    simpa only [Pi.inv_def, inv_inv] using
+      (χ.differentiable_inv_gammaFactor s).inv (inv_ne_zero hΓ)
+  rw [(logDeriv_congr_nhds he).eq_of_nhds,
+    logDeriv_div s hΛ hΓ (χ.differentiableAt_completedLFunction s hs₀ hs₁) hdΓ]
+  ring
 
 end DirichletCharacter

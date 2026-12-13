@@ -11,7 +11,7 @@ public import TauCeti.Topology.VectorBundle.Riemannian.Pullback
 import TauCeti.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
-import TauCeti.MeasureTheory.Integral.Bochner.Subtype
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
@@ -148,14 +148,14 @@ private theorem integral_inner_restrict_eq_of_isCompact
           -- The zero of the fibre of `W|_U` over `x` is the zero of the fibre of `W`.
           exact (inner_zero_left _).trans (inner_zero_left _).symm
     _ = ∫ x, ⟪P₀ S x, T x⟫ ∂μ :=
-        integral_subtype_comap_of_ae_restrict_compl_eq_zero (f := fun x ↦ ⟪P₀ S x, T x⟫) hU
+        (integral_eq_subtype_comap_of_ae_eq_zero (f := fun x ↦ ⟪P₀ S x, T x⟫) hU
           (ae_restrict_of_forall_mem hU.compl fun x hx ↦ by
-            simp [T.eq_zero_of_notMem_tsupport fun h ↦ hx (hTU h)])
+            simp [T.eq_zero_of_notMem_tsupport fun h ↦ hx (hTU h)])).symm
     _ = ∫ x, ⟪S x, Q₀ T x⟫ ∂μ := h.integral_inner_eq (.inl hSc)
     _ = ∫ x : U, ⟪S x, Q₀ T x⟫ ∂μ.comap Subtype.val :=
-        (integral_subtype_comap_of_ae_restrict_compl_eq_zero (f := fun x ↦ ⟪S x, Q₀ T x⟫) hU
+        integral_eq_subtype_comap_of_ae_eq_zero (f := fun x ↦ ⟪S x, Q₀ T x⟫) hU
           (ae_restrict_of_forall_mem hU.compl fun x hx ↦ by
-            simp [S, ContMDiffSection.extendByZero_apply_of_notMem _ hx])).symm
+            simp [S, ContMDiffSection.extendByZero_apply_of_notMem _ hx])
     _ = ∫ x, ⟪s x, QU t x⟫ ∂μ.comap Subtype.val := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
         by_cases hx : x ∈ s.tsupport

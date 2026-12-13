@@ -54,7 +54,8 @@ and Tate lines, pure of no weight.
 
 ## Main definitions
 
-* `Representation.IsUnramifiedOutside ρ I T`: each `I v` with `v ∉ T` acts trivially.
+* `Representation.IsUnramifiedOutside ρ I T`: each `I v` with `v ∉ T` acts trivially, that is,
+  lies in the kernel of `ρ` (`Representation.isUnramifiedOutside_iff_le_ker`).
 * `Representation.IsPureOutside ρ I F q T w`: `ρ` is pure of weight `w` outside `T`.
 * `Representation.IsIotaPureOutside ι ρ I F q T r`: `ρ` is `ι`-pure of weight `r` outside `T`.
 * `Representation.HasIntegralCharpolyOutside ρ I F T`: the characteristic polynomials of the
@@ -72,8 +73,14 @@ and Tate lines, pure of no weight.
   polynomials have roots integral over `ℤ`.
 * `Representation.IsPureOutside.unique`, `Representation.IsIotaPureOutside.unique`: the weight of
   a nonzero representation is unique when one place lies outside `T`.
+* `Representation.IsPureOutside.one_lt`: a pure representation of positive rank has residue sizes
+  greater than `1` outside `T`.
 * `Representation.isPureOutside_ofLinearCharacter_iff` and its analogues: the predicates for the
-  line on which `G` acts through a character `χ`.
+  line on which `G` acts through a character `χ`. The line of `χ⁻¹` has the opposite weight
+  (`Representation.isPureOutside_ofLinearCharacter_inv_iff`).
+* `Representation.isPureOutside_ofLinearCharacter_of_apply_eq_zpow` and its analogues: a character
+  acting on Frobenius at `v` by `q v ^ (-n)`, as the Tate twist `ℚ_ℓ(n)` does, has weight `-2 * n`,
+  and integral characteristic polynomials when `n ≤ 0`.
 
 ## References
 
@@ -114,6 +121,19 @@ theorem IsUnramifiedOutside.apply_eq_one (h : ρ.IsUnramifiedOutside I T) {v : �
 theorem IsUnramifiedOutside.mono (h : ρ.IsUnramifiedOutside I T) (hT : T ⊆ T') :
     ρ.IsUnramifiedOutside I T' :=
   fun v hv ↦ h v fun hvT ↦ hv (hT hvT)
+
+/-- A representation is unramified outside `T` exactly when every inertia subgroup outside `T`
+lies in its kernel. -/
+theorem isUnramifiedOutside_iff_le_ker : ρ.IsUnramifiedOutside I T ↔ ∀ v ∉ T, I v ≤ ρ.ker := by
+  simp only [isUnramifiedOutside_iff, IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker]
+
+/-- A representation whose kernel contains that of a representation unramified outside `T` is
+unramified outside `T`. -/
+theorem IsUnramifiedOutside.of_ker_le {W : Type*} [AddCommMonoid W] [Module k W]
+    {σ : Representation k G W} (h : ρ.IsUnramifiedOutside I T) (hle : ρ.ker ≤ σ.ker) :
+    σ.IsUnramifiedOutside I T := by
+  rw [isUnramifiedOutside_iff_le_ker] at h ⊢
+  exact fun v hv ↦ (h v hv).trans hle
 
 /-- A representation of rank zero is unramified everywhere. -/
 theorem isUnramifiedOutside_of_subsingleton [Subsingleton V] : ρ.IsUnramifiedOutside I T :=
@@ -205,6 +225,13 @@ theorem unique [Nontrivial V] (h : ρ.IsPureOutside I F q T w) (h' : ρ.IsPureOu
     LinearMap.exists_mem_roots_map_charpoly (algebraMap E (AlgebraicClosure E)) (ρ (F v))
   exact (h.isWeilNumber v hv α hα).unique (h'.isWeilNumber v hv α hα)
 
+/-- A pure representation of positive rank has residue size greater than `1` at every place
+outside the exceptional set. -/
+theorem one_lt [Nontrivial V] (h : ρ.IsPureOutside I F q T w) {v : κ} (hv : v ∉ T) : 1 < q v := by
+  obtain ⟨α, hα⟩ :=
+    LinearMap.exists_mem_roots_map_charpoly (algebraMap E (AlgebraicClosure E)) (ρ (F v))
+  exact_mod_cast (h.isWeilNumber v hv α hα).one_lt
+
 end IsPureOutside
 
 /-- A representation of rank zero is pure of every weight: its characteristic polynomials are `1`
@@ -234,6 +261,28 @@ theorem isPureOutside_ofLinearCharacter_iff (χ : G →* Eˣ) {w : ℤ} :
   · simp only [charpoly_ofLinearCharacter_apply, aroots_X_sub_C, Multiset.mem_singleton] at hα
     rw [hα, isWeilNumber_map_iff]
     exact h.2 v hv
+
+/-- The line on which `G` acts through `χ⁻¹` is pure of weight `w` outside `T` exactly when the
+line of `χ` is pure of weight `-w` outside `T`. -/
+@[simp]
+theorem isPureOutside_ofLinearCharacter_inv_iff {χ : G →* Eˣ} {w : ℤ} :
+    (ofLinearCharacter χ⁻¹).IsPureOutside I F q T w ↔
+      (ofLinearCharacter χ).IsPureOutside I F q T (-w) := by
+  simp only [isPureOutside_ofLinearCharacter_iff, MonoidHom.inv_apply, inv_eq_one,
+    Units.val_inv_eq_inv_val, isWeilNumber_inv_iff]
+
+/-- A character unramified outside `T` that sends each Frobenius element `F v`, `v ∉ T`, to
+`q v ^ (-n)` has a line pure of weight `-2 * n` outside `T`, when the residue sizes outside `T`
+exceed `1`. This is the numerical form of the Tate twist `ℚ_ℓ(n)`, on which geometric Frobenius
+at `v` acts by `q v ^ (-n)`. -/
+theorem isPureOutside_ofLinearCharacter_of_apply_eq_zpow {χ : G →* Eˣ} {n : ℤ}
+    (hI : ∀ v ∉ T, ∀ g ∈ I v, χ g = 1) (hq : ∀ v ∉ T, 1 < q v)
+    (hχ : ∀ v ∉ T, (χ (F v) : E) = (q v : E) ^ (-n)) :
+    (ofLinearCharacter χ).IsPureOutside I F q T (-2 * n) := by
+  refine (isPureOutside_ofLinearCharacter_iff χ).mpr ⟨hI, fun v hv ↦ ?_⟩
+  have := isWeilNumber_ratCast_zpow (K := E) (q := (q v : ℚ)) (by exact_mod_cast hq v hv) (-n)
+  rw [hχ v hv, neg_mul, ← mul_neg]
+  simpa using this
 
 end IsPureOutside
 
@@ -314,6 +363,26 @@ theorem isIotaPureOutside_ofLinearCharacter_iff (χ : G →* Eˣ) {r : ℝ} :
   rw [isIotaPureOutside_iff, isUnramifiedOutside_ofLinearCharacter_iff]
   refine and_congr Iff.rfl (forall₂_congr fun v _ ↦ ?_)
   simp [charpoly_ofLinearCharacter_apply]
+
+/-- The line on which `G` acts through `χ⁻¹` is `ι`-pure of weight `r` outside `T` exactly when
+the line of `χ` is `ι`-pure of weight `-r` outside `T`. -/
+@[simp]
+theorem isIotaPureOutside_ofLinearCharacter_inv_iff {χ : G →* Eˣ} {r : ℝ} :
+    (ofLinearCharacter χ⁻¹).IsIotaPureOutside ι I F q T r ↔
+      (ofLinearCharacter χ).IsIotaPureOutside ι I F q T (-r) := by
+  simp only [isIotaPureOutside_ofLinearCharacter_iff, MonoidHom.inv_apply,
+    Units.val_inv_eq_inv_val, map_inv₀, norm_inv, neg_div, Real.rpow_neg (Nat.cast_nonneg _),
+    inv_eq_iff_eq_inv, inv_one]
+
+/-- A character unramified outside `T` that sends each Frobenius element `F v`, `v ∉ T`, to
+`q v ^ (-n)` has a line `ι`-pure of weight `-2 * n` outside `T`, as the Tate twist `ℚ_ℓ(n)`
+does. -/
+theorem isIotaPureOutside_ofLinearCharacter_of_apply_eq_zpow {χ : G →* Eˣ} {n : ℤ}
+    (hI : ∀ v ∉ T, ∀ g ∈ I v, χ g = 1) (hχ : ∀ v ∉ T, (χ (F v) : E) = (q v : E) ^ (-n)) :
+    (ofLinearCharacter χ).IsIotaPureOutside ι I F q T (-2 * n) := by
+  have hn : -2 * (n : ℝ) / 2 = ((-n : ℤ) : ℝ) := by push_cast; ring
+  refine (isIotaPureOutside_ofLinearCharacter_iff χ).mpr ⟨hI, fun v hv ↦ ?_⟩
+  rw [hχ v hv, map_zpow₀, map_natCast, norm_zpow, Complex.norm_natCast, hn, Real.rpow_intCast]
 
 /-- Purity of weight `w` implies `ι`-purity of weight `w` for every field embedding
 `ι : E →+* ℂ`. -/
@@ -403,6 +472,15 @@ theorem hasIntegralCharpolyOutside_ofLinearCharacter_iff (χ : G →* Rˣ) :
     exact ⟨-n, by simp [hn']⟩
   · obtain ⟨n, hn⟩ := h.2 v hv
     exact ⟨X - C n, by simp [charpoly_ofLinearCharacter_apply, hn]⟩
+
+/-- A character unramified outside `T` that sends each Frobenius element `F v`, `v ∉ T`, to
+`q v ^ m` for a natural number `m` has integral characteristic polynomials outside `T`. This is
+the integrality of the nonpositive Tate twists `ℚ_ℓ(-m)`. -/
+theorem hasIntegralCharpolyOutside_ofLinearCharacter_of_apply_eq_pow {χ : G →* Rˣ} {m : ℕ}
+    (hI : ∀ v ∉ T, ∀ g ∈ I v, χ g = 1) (hχ : ∀ v ∉ T, (χ (F v) : R) = (q v : R) ^ m) :
+    (ofLinearCharacter χ).HasIntegralCharpolyOutside I F T :=
+  (hasIntegralCharpolyOutside_ofLinearCharacter_iff χ).mpr
+    ⟨hI, fun v hv ↦ ⟨(q v : ℤ) ^ m, by simp [hχ v hv]⟩⟩
 
 end HasIntegralCharpolyOutside
 

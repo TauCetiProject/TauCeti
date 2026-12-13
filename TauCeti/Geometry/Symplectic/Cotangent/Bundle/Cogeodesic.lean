@@ -140,7 +140,8 @@ theorem mvfderiv_kineticEnergy_vectorBundleEulerField (z : CotangentBundle I M) 
   · have h0 : ‖(0 : TangentSpace I q →L[ℝ] ℝ)‖ = 0 := (ContinuousLinearMap.opNorm_zero_iff _).2 rfl
     rw [vectorBundleEulerField_zero, map_zero, h0, sq, zero_mul]
   rw [mvfderiv_kineticEnergy hp, smul_apply,
-    mvfderiv_apply_eq_mfderiv_apply, mfderiv_norm_snd_vectorBundleEulerField hp, smul_eq_mul, sq]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_norm_snd_vectorBundleEulerField hp, smul_eq_mul, sq]
 
 /-- **Nonzero values of the kinetic energy are regular.** The radial field differentiates `K`
 to `2K`, which vanishes nowhere on a level `K = c` with `c ≠ 0`. -/
@@ -182,7 +183,7 @@ theorem liouvilleForm_hamiltonianVectorField_kineticEnergy (z : CotangentBundle 
     (α := -liouvilleForm I M) (z := vectorBundleEulerField I z)
     (fun v ↦ by rw [Submodule.coe_neg, ← symplecticForm_interior_vectorBundleEulerField,
       RoughForm.interior_apply]) (kineticEnergy I M)
-  rwa [Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, neg_inj,
+  rwa [Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply, neg_inj,
     mvfderiv_kineticEnergy_vectorBundleEulerField] at h
 
 end Liouville
@@ -212,7 +213,8 @@ theorem mfderiv_coe_reebVectorField_cosphereBundle (z : cosphereBundle I M) :
   · rw [range_mfderiv_coe_cosphereBundle, mvfderiv_kineticEnergy (snd_ne_zero_of_mem_cosphereBundle
       z.property), hz, one_smul]
     ext v
-    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply]
+    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     -- The tangent spaces of `ℝ` are `ℝ` itself.
     exact Iff.rfl
 

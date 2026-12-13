@@ -12,9 +12,9 @@ public import TauCeti.RepresentationTheory.Quiver.Preprojective.GraphOrientation
 /-!
 # Source--sink orientations of the named ADE examples
 
-The Bourbaki-labelled `D₄` and `E₈` diagrams, and the arm-labelled affine `E₈` diagram,
-admit explicit two-colourings. They choose source--sink orientations of the three quivers,
-with arrows directed from the false class to the true class. The resulting algebra
+The `D₄` and `E₈` diagrams, labelled as their standard Cartan matrices, and the arm-labelled
+affine `E₈` diagram admit explicit two-colourings. They choose source--sink orientations of the
+three quivers, with arrows directed from the false class to the true class. The resulting algebra
 equivalences identify the signless quadratic-dual presentation with the signed additive
 preprojective presentation. The representative formula fixes the arrow identification,
 including the path-product convention.
@@ -36,9 +36,10 @@ open DoubledQuiver PathAlgebra
 
 /-! ### Explicit colour classes -/
 
-/-- The two-colouring of `D₄` with its trivalent Bourbaki vertex `1` coloured true. -/
+/-- The two-colouring of `D₄` with its trivalent vertex `2`, numbered as in `CartanMatrix.D`,
+coloured true. -/
 def zigzagD4Coloring : zigzagD4Graph.Coloring Bool :=
-  SimpleGraph.Coloring.mk (fun i : Fin 4 => decide (i = 1)) (by
+  SimpleGraph.Coloring.mk (fun i : Fin 4 => decide (i = 2)) (by
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all [zigzagD4Graph_adj])
 
@@ -56,7 +57,7 @@ def zigzagAffineE8Coloring : zigzagAffineE8Graph.Coloring Bool :=
 
 /-- The selected colour of a `D₄` vertex. -/
 @[simp] theorem zigzagD4Coloring_apply (i : Fin 4) :
-    zigzagD4Coloring i = decide (i = 1) := by
+    zigzagD4Coloring i = decide (i = 2) := by
   simp [zigzagD4Coloring, SimpleGraph.Coloring.mk]
 
 /-- The selected colour of an `E₈` vertex. -/

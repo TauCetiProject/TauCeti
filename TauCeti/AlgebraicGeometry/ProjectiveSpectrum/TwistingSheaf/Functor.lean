@@ -98,6 +98,14 @@ def localizationsMap (y : ProjectiveSpectrum ℬ) :
     Localizations 𝒜 (ProjectiveSpectrum.comap f hf y) →+* Localizations ℬ y :=
   Localization.localRingHom _ _ f rfl
 
+/-- The map on prime localizations underlying pullback of sections is `Localization.localRingHom`.
+-/
+theorem localizationsMap_def (y : ProjectiveSpectrum ℬ) :
+    localizationsMap f hf y =
+      Localization.localRingHom (ProjectiveSpectrum.comap f hf y).asHomogeneousIdeal.toIdeal
+        y.asHomogeneousIdeal.toIdeal f.toRingHom rfl :=
+  (rfl)
+
 /-- The map of localizations sends the fraction `r / s` to `f r / f s`. -/
 @[simp]
 theorem localizationsMap_mk (y : ProjectiveSpectrum ℬ) (r : A)
@@ -454,6 +462,17 @@ theorem res_twistingSheafMap_app_res_of_comp_eq (g : ℬ →+*ᵍ 𝒟) (hg : �
     rintro h _ rfl _ _ _ _
     rfl
   exact (k.symm.trans (key _ _ e _ _ _ _)).trans k'
+
+/-- **Pulling back sections of `𝒪(0)` is pulling back functions**: under the identifications
+`Proj.sectionsLinearEquivTwistingSheafZero` of the sections of `𝒪(0)` with those of the structure
+sheaf, the pullback of sections of `𝒪(0)` along `Proj.map f hf` is the map of structure sheaves. -/
+@[simp]
+theorem twistingSheaf.comap_sectionsLinearEquivTwistingSheafZero {U : (Proj 𝒜).Opens}
+    {V : (Proj ℬ).Opens} (hUV : V.carrier ⊆ ProjectiveSpectrum.comap f hf ⁻¹' U.carrier)
+    (a : Γ(Proj 𝒜, U)) :
+    comap f hf hUV (sectionsLinearEquivTwistingSheafZero 𝒜 U a) =
+      sectionsLinearEquivTwistingSheafZero ℬ V ((map f hf).appLE U V hUV a) :=
+  ext fun y ↦ (comap_apply f hf hUV _ y).trans (val_map_appLE_apply f hf hUV a y).symm
 
 end Proj
 

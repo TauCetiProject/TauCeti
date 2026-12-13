@@ -55,11 +55,11 @@ theorem isHomogeneous_assoc :
   have h : f x ∈ (GR).piece (p + q) :=
     map_mem_of_tmul (𝒜 := ℬ) G H (GR).piece f q (fun hm hn ↦ by
       simp only [f, LinearMap.comp_apply, LinearMap.flip_apply, mk_apply,
-        LinearEquiv.coe_coe, assoc_tmul]
+        LinearEquiv.coe_toLinearMap, assoc_tmul]
       simpa only [add_assoc] using tmul_mem_grading (𝒜 := ℬ) G (grading (𝒜 := 𝒞) H I) hm
         (tmul_mem_grading (𝒜 := 𝒞) H I hn hy)) hx
   simpa only [f, LinearMap.comp_apply, LinearMap.flip_apply, mk_apply,
-    LinearEquiv.coe_coe, add_zero] using h
+    LinearEquiv.coe_toLinearMap, add_zero] using h
 
 /-- The inverse balanced associator also preserves total degree. -/
 theorem isHomogeneous_assoc_symm :
@@ -73,11 +73,11 @@ theorem map_assoc_grading_piece (p : ℤ) :
     ((GL).piece p).map assoc.toLinearMap = (GR).piece p := by
   apply le_antisymm
   · exact Submodule.map_le_iff_le_comap.mpr fun x hx ↦ by
-      simpa only [add_zero, Submodule.mem_comap, LinearEquiv.coe_coe] using
+      simpa only [add_zero, Submodule.mem_comap, LinearEquiv.coe_toLinearMap] using
         (isHomogeneous_assoc G H I).map_mem hx
   · intro x hx
     refine ⟨assoc.symm x, ?_, LinearEquiv.apply_symm_apply _ x⟩
-    simpa only [add_zero, LinearEquiv.coe_coe, SetLike.mem_coe] using
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap, SetLike.mem_coe] using
       (isHomogeneous_assoc_symm G H I).map_mem hx
 
 end TauCeti.BalancedTensorProduct

@@ -76,7 +76,7 @@ theorem IsOptimalCoupling.eq_of_isMinOn_klDiv [IsFiniteMeasure μ]
   have heq : klDiv σ (μ.prod ν) = klDiv π (μ.prod ν) :=
     le_antisymm (hσmin hπ) (hπmin hσ)
   by_contra hne
-  have hmix := hπ.smul_add_smul hσ (a := 2⁻¹) (b := 2⁻¹) (by norm_num)
+  have hmix := hπ.smul_add_smul hσ (a := (2⁻¹ : ℝ≥0)) (b := 2⁻¹) (by norm_num)
   have hlt := klDiv_smul_add_smul_lt
     (a := (2⁻¹ : ℝ≥0)) (b := (2⁻¹ : ℝ≥0)) (by norm_num) (by norm_num) (by norm_num)
     hπfin (heq ▸ hπfin) hne

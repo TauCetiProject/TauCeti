@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.IntegralBasis.Al
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Conorm
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.FieldTheory.Separable.PrimeDegree

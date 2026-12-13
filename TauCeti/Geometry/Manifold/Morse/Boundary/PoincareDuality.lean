@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.DualOrientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 import TauCeti.Algebra.Homology.CochainComplex.Antidiagonal
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Poincaré duality for the integral Morse complex
@@ -21,16 +22,9 @@ manifolds. The opposite function `-f`, with the pseudo-gradient `-X` and the dua
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeff_dual`). This file turns that
 identity of boundary maps into an identification of complexes and of their (co)homology.
 
-The integral Morse cochain complex of `f`, and with it every complex and duality statement below,
-is built under the hypothesis `hsq` that the integral Morse boundary of `f` squares to zero. That
-hypothesis, which needs the orientations of the compactified spaces of index-two trajectories, is
-not proved in the library yet, so the results here are conditional on it.
+The pseudo-gradient `-X` of `-f` is Morse–Smale as well (`IsMorseSmale.neg`), so the integral
+Morse complexes of `f` and of `-f` are both defined.
 
-* **`∂² = 0` for `-f`.** The Morse boundary of `-f` squares to zero exactly when that of `f` does
-  (`IsMorseSmale.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff`, in
-  `TauCeti.Geometry.Manifold.Morse.Boundary.DualOrientation`). In particular the integral Morse
-  complex of `-f` is defined whenever that of `f` is
-  (`IsMorseSmale.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int`).
 * **Cochains of `f` are chains of `-f`.** Reading an additive map `a` from the integral chains of
   `f` of index `i` to a ring `R` as the chain of `-f` of index `k` whose coefficient at `q` is
   `a q * (-1) ^ ((i + 1).choose 2)` (`TauCeti.IsMorse.signedCochainToNegChain`) is an isomorphism
@@ -58,8 +52,6 @@ not proved in the library yet, so the results here are conditional on it.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `IsMorseSmale.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int`: the Morse
-  boundary of `-f` squares to zero whenever the integral Morse boundary of `f` does.
 * `IsMorseSmale.signedCochainToNegChain_comp_signedMorseBoundaryAt`: the identification carries
   the coboundary of `f` to the boundary of `-f`.
 * `IsMorseSmale.signedMorseCohomologyEquivNegHomology`: the Morse cohomology of `f` in degree `i`
@@ -89,27 +81,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-
-/-! ### `∂² = 0` for the opposite function -/
-
-namespace IsAdaptedPseudoGradient
-
-variable {hX : IsAdaptedPseudoGradient f X} (𝔬 : MorseOrientation f X) (hf : IsMorse 𝓘(ℝ, E) f)
-  (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (Module.finrank ℝ E)))
-
-/-- **`∂² = 0` over `ℤ` for `f` gives `∂² = 0` for `-f` over every ring.** For the dual orientation
-data, if the integral Morse boundary of `f` squares to zero, so does the Morse boundary of `-f` with
-coefficients in any ring `R`. -/
-theorem IsMorseSmale.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int
-    (hMS : hX.IsMorseSmale)
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
-    (R : Type*) [Ring R] :
-    (hX.neg hf).signedMorseBoundary (𝔬.dual hX hf oM) hf.neg R ∘ₗ
-        (hX.neg hf).signedMorseBoundary (𝔬.dual hX hf oM) hf.neg R = 0 :=
-  (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff 𝔬 hf oM).2
-    (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_int hsq R)
-
-end IsAdaptedPseudoGradient
 
 /-! ### Cochains of `f` as chains of `-f` -/
 
@@ -198,22 +169,21 @@ theorem bijective_signedCochainToNegChain {i k : ℕ} (hik : i + k = finrank ℝ
     Function.Bijective (hf.signedCochainToNegChain R i k) := by
   have := hf.neg.finite_criticalPoints.to_subtype
   set e := hf.criticalPointsIndexNegEquiv ((add_comm k i).trans hik)
-  have hε : (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) =
-      1 := by
-    rw [← Int.cast_mul, ← mul_pow, neg_one_mul, neg_neg, one_pow, Int.cast_one]
   refine ⟨fun a b hab ↦ Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_, fun c ↦ ?_⟩
   · -- The values of `a` and `b` at `p` are recovered from the coefficients at `p` read as a
     -- critical point of `-f`, since the sign squares to `1`.
     have h := DFunLike.congr_fun hab (e.symm p)
     rw [signedCochainToNegChain_apply_of_add_eq hf hik,
       signedCochainToNegChain_apply_of_add_eq hf hik, e.apply_symm_apply] at h
-    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_assoc, hε, mul_one] using
+    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_assoc, ← Int.cast_mul,
+      neg_one_pow_mul_neg_one_pow, Int.cast_one, mul_one] using
       congrArg (· * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R)) h
   · -- The cochain with values `c q * (-1) ^ ((i + 1).choose 2)` is sent to `c`.
     refine ⟨Finsupp.linearCombination ℤ
       fun p ↦ c (e.symm p) * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R), Finsupp.ext fun q ↦ ?_⟩
     rw [signedCochainToNegChain_apply_of_add_eq hf hik, Finsupp.linearCombination_single, one_smul,
-      e.symm_apply_apply, mul_assoc, hε, mul_one]
+      e.symm_apply_apply, mul_assoc, ← Int.cast_mul, neg_one_pow_mul_neg_one_pow, Int.cast_one,
+      mul_one]
 
 end IsMorse
 
@@ -249,14 +219,8 @@ theorem IsMorseSmale.signedCochainToNegChain_comp_signedMorseBoundaryAt (hMS : h
       exact P.property
     -- The value of `a` on the boundary of `P` is the sum of its values at the critical points `q`
     -- of index `i` weighted by the boundary coefficients from `P` to `q`.
-    have ha : a (hX.signedMorseBoundaryAt 𝔬 hf ℤ i (Finsupp.single P 1)) =
-        ∑ q, a (Finsupp.single q 1) * (hX.signedMorseBoundaryCoeff 𝔬 P q : R) := by
-      conv_lhs => rw [← Finsupp.univ_sum_single (hX.signedMorseBoundaryAt 𝔬 hf ℤ i _)]
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun q _ ↦ ?_
-      rw [signedMorseBoundaryAt_single_apply, one_mul, Int.cast_id, ← Finsupp.smul_single_one,
-        map_zsmul, zsmul_eq_mul']
-    rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), LinearMap.comp_apply, ha,
+    rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), LinearMap.comp_apply,
+      apply_signedMorseBoundaryAt_single, finsum_eq_sum_of_fintype,
       signedMorseBoundaryAt_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _, Finset.sum_mul]
     refine Fintype.sum_equiv e.symm _ _ fun q ↦ ?_
     rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), e.apply_symm_apply,
@@ -270,13 +234,12 @@ theorem IsMorseSmale.signedCochainToNegChain_comp_signedMorseBoundaryAt (hMS : h
     have hq' : Set.equivOfEq criticalPoints_neg (e.symm q).val = q.val := by
       ext
       simp [e]
-    rw [hP', hq', hP, Nat.choose_succ_succ' (i + 1), Nat.choose_one_right, pow_add]
+    rw [hP', hq', hP, neg_one_pow_add_one_choose_two (i + 1)]
     ring
   · rw [hf.signedCochainToNegChain_eq_zero (by omega), hf.signedCochainToNegChain_eq_zero hik,
       LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
 
 variable {𝔬 hf} (hMS : hX.IsMorseSmale)
-  (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
 
 /-- **Reading cochains of `f` as chains of `-f` commutes with the differentials.** For the dual
 orientation data, it intertwines the coboundary of the integral Morse cochain complex of `f` with
@@ -284,71 +247,56 @@ coefficients in `R` from index `i` to index `i + 1` with the differential of the
 of `-f` with coefficients in `R` from index `k + 1` to index `k`. The maps are bijective only in
 complementary degrees (`TauCeti.IsMorse.bijective_signedCochainToNegChain`). -/
 theorem IsMorseSmale.signedMorseCochainComplex_d_comp_ofHom_signedCochainToNegChain (i k : ℕ) :
-    (hX.signedMorseCochainComplex 𝔬 hf R hsq).d i (i + 1) ≫
+    (hMS.signedMorseCochainComplex 𝔬 hf R).d i (i + 1) ≫
         ModuleCat.ofHom (hf.signedCochainToNegChain R (i + 1) k) =
       ModuleCat.ofHom (hf.signedCochainToNegChain R i (k + 1)) ≫
-        ((hX.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R
-          (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int 𝔬 hf oM hsq
-            R)).d (k + 1) k := by
-  rw [signedMorseComplex_d, signedMorseCochainComplex_d]
+        ((hMS.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R).d (k + 1) k := by
+  rw [IsMorseSmale.signedMorseComplex_d, IsMorseSmale.signedMorseCochainComplex_d]
   ext a : 2
   exact hMS.signedCochainToNegChain_comp_signedMorseBoundaryAt 𝔬 hf oM i k a
 
 /-- **Poincaré duality for Morse (co)homology.** On a manifold of dimension `n` oriented by `oM`,
 for `i + k = n`, reading integral cochains of `f` as chains of `-f` identifies the Morse cohomology
 of `f` with coefficients in `R` in degree `i` with the Morse homology of `-f`, for the
-pseudo-gradient `-X` and the dual orientation data, with coefficients in `R` in degree `k`.
-This is conditional on the hypothesis `hsq` that the integral Morse boundary of `f` squares to
-zero, which builds both complexes and is not proved in the library yet. -/
+pseudo-gradient `-X` and the dual orientation data, with coefficients in `R` in degree `k`. -/
 noncomputable def IsMorseSmale.signedMorseCohomologyEquivNegHomology {i k : ℕ}
     (hik : i + k = finrank ℝ E) :
-    (hX.signedMorseCochainComplex 𝔬 hf R hsq).homology i ≃ₗ[R]
-      ((hX.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R
-        (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int 𝔬 hf oM hsq
-          R)).homology k :=
-  ((hX.signedMorseCochainComplex 𝔬 hf R hsq).homologyIsoOfAntidiagonal
-    ((hX.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R
-      (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int 𝔬 hf oM hsq R))
+    (hMS.signedMorseCochainComplex 𝔬 hf R).homology i ≃ₗ[R]
+      ((hMS.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R).homology k :=
+  ((hMS.signedMorseCochainComplex 𝔬 hf R).homologyIsoOfAntidiagonal
+    ((hMS.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R)
     (fun i k ↦ ModuleCat.ofHom (hf.signedCochainToNegChain R i k))
-    (hMS.signedMorseCochainComplex_d_comp_ofHom_signedCochainToNegChain oM hsq)
+    (hMS.signedMorseCochainComplex_d_comp_ofHom_signedCochainToNegChain oM)
     (fun _ _ hik ↦ (ConcreteCategory.isIso_iff_bijective _).2
       (hf.bijective_signedCochainToNegChain (R := R) hik))
     -- The cochains of `f` and the chains of `-f` of index `n + 1` vanish.
-    (isZero_signedMorseCochainComplex_X_of_finrank_lt (R := R) hsq (by omega))
-    (isZero_signedMorseComplex_X_of_finrank_lt
-      (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int 𝔬 hf oM hsq R)
+    (hMS.isZero_signedMorseCochainComplex_X_of_finrank_lt (R := R) (by omega))
+    ((hMS.neg hf).isZero_signedMorseComplex_X_of_finrank_lt
       (by omega)) hik).toLinearEquiv
 
 /-- A cocycle of `f` of index `i`, read as a chain of `-f` of index `k`, is a cycle of `-f`. -/
 theorem IsMorseSmale.iCycles_comp_ofHom_signedCochainToNegChain_comp_d (i k : ℕ) :
-    ((hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles i ≫
+    ((hMS.signedMorseCochainComplex 𝔬 hf R).iCycles i ≫
         ModuleCat.ofHom (hf.signedCochainToNegChain R i k)) ≫
-      ((hX.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R
-        (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int 𝔬 hf oM hsq
-          R)).d k (k - 1) = 0 :=
-  (hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles_comp_comp_d_of_comm
-    ((hX.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R
-      (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int 𝔬 hf oM hsq R))
+      ((hMS.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R).d k (k - 1) = 0 :=
+  (hMS.signedMorseCochainComplex 𝔬 hf R).iCycles_comp_comp_d_of_comm
+    ((hMS.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R)
     (fun i k ↦ ModuleCat.ofHom (hf.signedCochainToNegChain R i k))
-    (hMS.signedMorseCochainComplex_d_comp_ofHom_signedCochainToNegChain oM hsq) i k
+    (hMS.signedMorseCochainComplex_d_comp_ofHom_signedCochainToNegChain oM) i k
 
 /-- **Poincaré duality for Morse (co)homology on classes.** For `i + k = n`, the identification of
 the Morse cohomology of `f` with the Morse homology of `-f` sends the class of a cocycle of `f` to
 the class of the same cocycle read as a cycle of `-f`. -/
 theorem IsMorseSmale.signedMorseCohomologyEquivNegHomology_homologyπ {i k : ℕ}
-    (hik : i + k = finrank ℝ E) (x : (hX.signedMorseCochainComplex 𝔬 hf R hsq).cycles i) :
-    hMS.signedMorseCohomologyEquivNegHomology oM hsq hik
-        ((hX.signedMorseCochainComplex 𝔬 hf R hsq).homologyπ i x) =
-      ((hX.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R
-        (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int 𝔬 hf oM hsq
-          R)).homologyπ k
-        (((hX.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R
-          (hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_of_int 𝔬 hf oM hsq
-            R)).liftCycles
-          ((hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles i ≫
+    (hik : i + k = finrank ℝ E) (x : (hMS.signedMorseCochainComplex 𝔬 hf R).cycles i) :
+    hMS.signedMorseCohomologyEquivNegHomology oM hik
+        ((hMS.signedMorseCochainComplex 𝔬 hf R).homologyπ i x) =
+      ((hMS.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R).homologyπ k
+        (((hMS.neg hf).signedMorseComplex (𝔬.dual hX hf oM) hf.neg R).liftCycles
+          ((hMS.signedMorseCochainComplex 𝔬 hf R).iCycles i ≫
             ModuleCat.ofHom (hf.signedCochainToNegChain R i k))
           (k - 1) (by rcases k with _ | k <;> simp)
-          (hMS.iCycles_comp_ofHom_signedCochainToNegChain_comp_d oM hsq i k) x) := by
+          (hMS.iCycles_comp_ofHom_signedCochainToNegChain_comp_d oM i k) x) := by
   rw [signedMorseCohomologyEquivNegHomology, Iso.toLinearEquiv_apply,
     ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
   exact ConcreteCategory.congr_hom (CochainComplex.homologyπ_comp_homologyIsoOfAntidiagonal_hom

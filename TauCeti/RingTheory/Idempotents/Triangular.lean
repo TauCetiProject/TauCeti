@@ -28,9 +28,10 @@ strictly triangular elements are nilpotent, with `a ^ Fintype.card I = 0`
 (`TauCeti.IsStrictlyTriangular.pow_card_eq_zero`), and over a ring `1 + a` is a unit. This is what
 makes homological perturbation along the arrows of a cube a finite computation.
 
-The proof of nilpotence uses the rank `#{k | k < i}`, which strictly increases along `<`
-(`TauCeti.card_filter_lt_lt_card_filter_lt`): by induction, the component of `a ^ n` from `i` to
-`j` vanishes unless the rank of `j` exceeds the rank of `i` by at least `n`.
+The proof of nilpotence uses the strict rank `strictRank id i = #{k | k < i}`, which strictly
+increases along `<` (`TauCeti.strictRank_lt_strictRank_of_lt`): by induction, the component of
+`a ^ n` from `i` to `j` vanishes unless the strict rank of `j` exceeds the strict rank of `i` by at
+least `n`.
 
 ## Main definitions
 
@@ -148,11 +149,11 @@ theorem mul_mul_mul_eq_sum_Ioo [LocallyFiniteOrder I] (he : CompleteOrthogonalId
   · rw [hb hik, mul_zero]
   · rw [ha hkj, zero_mul]
 
-/-- The component of `a ^ n` from `i` to `j` vanishes unless the rank of `j` exceeds the rank of
-`i` by at least `n`. -/
+/-- The component of `a ^ n` from `i` to `j` vanishes unless the strict rank of `j` exceeds the
+strict rank of `i` by at least `n`. -/
 private theorem mul_pow_mul_eq_zero [DecidableRel ((· < ·) : I → I → Prop)]
     (he : CompleteOrthogonalIdempotents e) (ha : IsStrictlyTriangular e a) (n : ℕ) {i j : I}
-    (h : #{k | k < j} < #{k | k < i} + n) : e j * a ^ n * e i = 0 := by
+    (h : strictRank id j < strictRank id i + n) : e j * a ^ n * e i = 0 := by
   induction n generalizing i with
   | zero =>
     have hij : j ≠ i := by
@@ -164,7 +165,7 @@ private theorem mul_pow_mul_eq_zero [DecidableRel ((· < ·) : I → I → Prop)
     rw [pow_succ, he.mul_mul_mul_eq_sum]
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     by_cases hik : i < k
-    · have := card_filter_lt_lt_card_filter_lt hik
+    · have := strictRank_lt_strictRank_of_lt (x := id) hik
       rw [ih (by omega), zero_mul]
     · rw [ha hik, mul_zero]
 
@@ -175,7 +176,7 @@ theorem pow_card_eq_zero (he : CompleteOrthogonalIdempotents e) (ha : IsStrictly
     a ^ Fintype.card I = 0 := by
   classical
   have hc (i j : I) : e j * a ^ Fintype.card I * e i = 0 :=
-    mul_pow_mul_eq_zero he ha _ (by have := card_filter_lt_lt_card (I := I) j; omega)
+    mul_pow_mul_eq_zero he ha _ (by have := strictRank_lt_card id j; omega)
   calc a ^ Fintype.card I = (∑ j, e j) * a ^ Fintype.card I * ∑ i, e i := by
         rw [he.complete, one_mul, mul_one]
     _ = 0 := by

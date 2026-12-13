@@ -1,0 +1,176 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Idempotents.Karoubi
+public import TauCeti.CategoryTheory.Preadditive.Mat
+public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
+
+/-!
+# The Karoubi envelope of the matrices over a commutative ring
+
+Let `R` be a commutative ring. A morphism of `Mat_ (SingleObj R)` is a matrix over `R`, and
+composition is matrix multiplication (`CategoryTheory.Mat_.singleObjHomEquiv`). So an object of
+the Karoubi envelope `Karoubi (Mat_ (SingleObj R))` is an idempotent matrix over `R`, and two
+objects are isomorphic exactly when their idempotents are equivalent
+(`Matrix.IdempotentEquivalent`).
+
+Hence the class of the idempotent identifies the isomorphism classes of objects with the monoid
+`TauCeti.IdempotentMonoid R` of classes of idempotent matrices, and biproducts go to sums
+(block sums of matrices).
+
+## Main results
+
+* `CategoryTheory.Idempotents.Karoubi.nonempty_iso_iff_idempotentEquivalent`: `P ≅ Q` exactly when
+  the idempotents of `P` and `Q` are equivalent.
+* `CategoryTheory.Idempotents.Karoubi.idempotentClass`: the class of the idempotent of an object
+  in `TauCeti.IdempotentMonoid R`, with `idempotentClass_eq_iff` (it classifies objects up to
+  isomorphism), `idempotentClass_biprod` (biproducts add), `idempotentClass_eq_zero_iff` (it
+  detects zero objects) and `idempotentClass_surjective`.
+-/
+
+public section
+
+namespace CategoryTheory
+
+open Limits Matrix TauCeti
+
+universe u
+
+variable {R : Type u}
+
+namespace Idempotents.Karoubi
+
+open Mat_
+
+/-- The idempotent of an object of `Karoubi (Mat_ (SingleObj R))`, as a matrix. -/
+abbrev matrix [Ring R] (P : Karoubi (Mat_ (SingleObj R))) : Matrix P.X.ι P.X.ι R :=
+  singleObjHomEquiv P.p
+
+variable [CommRing R]
+
+theorem isIdempotentElem_matrix (P : Karoubi (Mat_ (SingleObj R))) :
+    IsIdempotentElem (matrix P) := by
+  rw [IsIdempotentElem, ← singleObjHomEquiv_comp, P.idem]
+
+variable {P Q S : Karoubi (Mat_ (SingleObj R))}
+
+theorem singleObjHomEquiv_comp_f (f : P ⟶ Q) (g : Q ⟶ S) :
+    singleObjHomEquiv (f ≫ g).f = singleObjHomEquiv f.f * singleObjHomEquiv g.f :=
+  singleObjHomEquiv_comp _ _
+
+@[simp]
+theorem matrix_mul_singleObjHomEquiv (f : P ⟶ Q) :
+    matrix P * singleObjHomEquiv f.f = singleObjHomEquiv f.f := by
+  rw [← singleObjHomEquiv_comp, p_comp]
+
+@[simp]
+theorem singleObjHomEquiv_mul_matrix (f : P ⟶ Q) :
+    singleObjHomEquiv f.f * matrix Q = singleObjHomEquiv f.f := by
+  rw [← singleObjHomEquiv_comp, comp_p]
+
+/-- A morphism `P ⟶ Q` from a matrix `x` with `e x = x = x f`. -/
+def homOfMatrix (x : Matrix P.X.ι Q.X.ι R) (h₁ : matrix P * x = x) (h₂ : x * matrix Q = x) :
+    P ⟶ Q :=
+  ⟨singleObjHomEquiv.symm x, by
+    apply singleObjHomEquiv.injective
+    simp only [singleObjHomEquiv_comp, Equiv.apply_symm_apply]
+    rw [h₂]
+    exact h₁⟩
+
+@[simp]
+theorem singleObjHomEquiv_homOfMatrix_f (x : Matrix P.X.ι Q.X.ι R) (h₁ : matrix P * x = x)
+    (h₂ : x * matrix Q = x) : singleObjHomEquiv (homOfMatrix x h₁ h₂).f = x :=
+  Equiv.apply_symm_apply _ _
+
+/-- **Objects of `Karoubi (Mat_ (SingleObj R))` are isomorphic exactly when their idempotents
+are equivalent.** -/
+theorem nonempty_iso_iff_idempotentEquivalent :
+    Nonempty (P ≅ Q) ↔ IdempotentEquivalent (matrix P) (matrix Q) := by
+  constructor
+  · rintro ⟨e⟩
+    refine idempotentEquivalent_iff.2 ⟨singleObjHomEquiv e.hom.f, singleObjHomEquiv e.inv.f, ?_, ?_,
+      matrix_mul_singleObjHomEquiv _, singleObjHomEquiv_mul_matrix _,
+      matrix_mul_singleObjHomEquiv _, singleObjHomEquiv_mul_matrix _⟩
+    · rw [← singleObjHomEquiv_comp_f, e.hom_inv_id, id_f]
+    · rw [← singleObjHomEquiv_comp_f, e.inv_hom_id, id_f]
+  · intro h
+    obtain ⟨x, y, hxy, hyx, hex, hxf, hfy, hye⟩ := idempotentEquivalent_iff.1 h
+    refine ⟨⟨homOfMatrix x hex hxf, homOfMatrix y hfy hye, ?_, ?_⟩⟩ <;>
+      refine hom_ext _ _ (singleObjHomEquiv.injective ?_) <;>
+      rwa [singleObjHomEquiv_comp_f, singleObjHomEquiv_homOfMatrix_f,
+        singleObjHomEquiv_homOfMatrix_f, id_f]
+
+/-- The idempotent of a biproduct is equivalent to the block sum of the idempotents of the
+summands, through the projections and the inclusions. -/
+theorem idempotentEquivalent_biprod :
+    IdempotentEquivalent (matrix (P ⊞ Q)) (fromBlocks (matrix P) 0 0 (matrix Q)) := by
+  have h (f : P ⊞ Q ⟶ P ⊞ Q) (g : P ⊞ Q ⟶ P ⊞ Q) (h : f + g = 𝟙 _) :
+      singleObjHomEquiv f.f + singleObjHomEquiv g.f = matrix (P ⊞ Q) := by
+    have hfg : (f + g).f = f.f + g.f := by rw [add_def]
+    rw [← singleObjHomEquiv_add, ← hfg, h, id_f]
+  have hc {X Y Z : Karoubi (Mat_ (SingleObj R))} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+      (hfg : f ≫ g = h) : singleObjHomEquiv f.f * singleObjHomEquiv g.f = singleObjHomEquiv h.f :=
+    by rw [← singleObjHomEquiv_comp_f, hfg]
+  refine idempotentEquivalent_iff.2 ⟨fromCols (singleObjHomEquiv (biprod.fst : P ⊞ Q ⟶ P).f)
+      (singleObjHomEquiv (biprod.snd : P ⊞ Q ⟶ Q).f),
+    fromRows (singleObjHomEquiv (biprod.inl : P ⟶ P ⊞ Q).f)
+      (singleObjHomEquiv (biprod.inr : Q ⟶ P ⊞ Q).f), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [fromCols_mul_fromRows, hc rfl, hc rfl]
+    exact h _ _ biprod.total
+  · rw [fromRows_mul_fromCols, hc biprod.inl_fst, hc biprod.inl_snd, hc biprod.inr_fst,
+      hc biprod.inr_snd, id_f, id_f]
+    simp only [zero_def, singleObjHomEquiv_zero]
+  · rw [mul_fromCols, matrix_mul_singleObjHomEquiv, matrix_mul_singleObjHomEquiv]
+  · rw [fromCols_mul_fromBlocks, Matrix.mul_zero, Matrix.mul_zero, add_zero, zero_add,
+      singleObjHomEquiv_mul_matrix, singleObjHomEquiv_mul_matrix]
+  · rw [fromBlocks_mul_fromRows, Matrix.zero_mul, Matrix.zero_mul, add_zero, zero_add,
+      matrix_mul_singleObjHomEquiv, matrix_mul_singleObjHomEquiv]
+  · rw [fromRows_mul, singleObjHomEquiv_mul_matrix, singleObjHomEquiv_mul_matrix]
+
+variable (P) in
+/-- The class of the idempotent of `P` in the monoid of classes of idempotent matrices. -/
+noncomputable def idempotentClass : IdempotentMonoid R :=
+  IdempotentMonoid.mk (matrix P) (isIdempotentElem_matrix P)
+
+variable (P) in
+theorem idempotentClass_def :
+    idempotentClass P = IdempotentMonoid.mk (matrix P) (isIdempotentElem_matrix P) :=
+  (rfl)
+
+/-- **The class of the idempotent classifies the objects of `Karoubi (Mat_ (SingleObj R))` up to
+isomorphism.** -/
+theorem idempotentClass_eq_iff : idempotentClass P = idempotentClass Q ↔ Nonempty (P ≅ Q) := by
+  rw [idempotentClass, idempotentClass, IdempotentMonoid.mk_eq_mk_iff,
+    nonempty_iso_iff_idempotentEquivalent]
+
+/-- **Biproducts add the classes.** -/
+@[simp]
+theorem idempotentClass_biprod :
+    idempotentClass (P ⊞ Q) = idempotentClass P + idempotentClass Q := by
+  rw [idempotentClass, idempotentClass, idempotentClass, IdempotentMonoid.mk_add_mk]
+  exact IdempotentMonoid.mk_eq_mk idempotentEquivalent_biprod
+
+/-- An object is zero exactly when its class is zero. -/
+theorem idempotentClass_eq_zero_iff : idempotentClass P = 0 ↔ IsZero P := by
+  rw [idempotentClass, IdempotentMonoid.mk_eq_zero_iff, IsZero.iff_id_eq_zero, hom_eq_zero_iff,
+    id_f, ← singleObjHomEquiv_zero]
+  exact singleObjHomEquiv.injective.eq_iff
+
+/-- Every class of idempotent matrices is the class of an object. -/
+theorem idempotentClass_surjective :
+    Function.Surjective (idempotentClass : Karoubi (Mat_ (SingleObj R)) → IdempotentMonoid R) := by
+  intro c
+  induction c using IdempotentMonoid.ind with | mk n e he =>
+  let X : Mat_ (SingleObj R) := ⟨Fin n, fun _ ↦ SingleObj.star R⟩
+  refine ⟨⟨X, singleObjHomEquiv.symm e, ?_⟩, ?_⟩
+  · apply singleObjHomEquiv.injective
+    rw [singleObjHomEquiv_comp, Equiv.apply_symm_apply, he.eq]
+  · simp only [idempotentClass_def, matrix, Equiv.apply_symm_apply]
+
+end Idempotents.Karoubi
+
+end CategoryTheory

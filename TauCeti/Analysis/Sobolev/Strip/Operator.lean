@@ -56,7 +56,9 @@ each geometry supplies its own semi-Fredholm estimate and its own Rellich theore
   stability `ContinuousOn.isFredholm_of_isPreconnected`, which needs the target `L²` space to be a
   Hilbert space, so `W` is an inner product space there. Convergence in `L^∞` along any filter
   follows from uniform closeness on the strip
-  (`TauCeti.StripSobolev.tendsto_eLpNorm_sub_of_forall_dist_lt`).
+  (`TauCeti.StripSobolev.tendsto_eLpNorm_sub_of_forall_dist_lt`), and in particular, for a real
+  parameter, from a bound `dist (M y z) (M x z) ≤ |y - x| B` on the strip
+  (`TauCeti.StripSobolev.tendsto_eLpNorm_sub_of_dist_le`).
 
 ## References
 
@@ -142,9 +144,9 @@ theorem norm_jetLp_le_of_setIntegral_le {M : ℝ × ℝ → V × V × V →L[ℝ
         ∫ z in Icc (-T) T ×ˢ Icc (0 : ℝ) 1, ‖(ξ : ℝ × ℝ → V) z‖ ^ 2)) :
     ‖jetLp 2 S ξ‖ ≤
       √(max C 0) *
-        (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue T (jetLp 2 S ξ)‖) := by
+        (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue 2 T (jetLp 2 S ξ)‖) := by
   set x := ‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖
-  set y := ‖restrictValue T (jetLp 2 S ξ)‖
+  set y := ‖restrictValue 2 T (jetLp 2 S ξ)‖
   -- The squared norms of the two terms of the estimate as integrals.
   have hx : x ^ 2 = ∫ z in Icc (-R) R ×ˢ Icc (0 : ℝ) 1, ‖M z (jet (ξ : ℝ × ℝ → V) z)‖ ^ 2 := by
     rw [sq_norm_jetOperator_jetLp hM]
@@ -158,7 +160,7 @@ theorem norm_jetLp_le_of_setIntegral_le {M : ℝ × ℝ → V × V × V →L[ℝ
     _ ≤ max C 0 * (x + y) ^ 2 := by
         refine mul_le_mul_of_nonneg_left ?_ (le_max_right _ _)
         nlinarith [norm_nonneg (jetOperator 2 stripMeasure M (jetLp 2 S ξ)),
-          norm_nonneg (restrictValue T (jetLp 2 S ξ))]
+          norm_nonneg (restrictValue 2 T (jetLp 2 S ξ))]
 
 /-- An `L²` bound `∫ ‖ξ‖² ≤ C' ∫ ‖D ξ‖²` over the strip, for a continuous element `ξ` of a space
 `S` of sections with square integrable jets vanishing for `|s| ≥ R`, bounds the restricted value
@@ -168,7 +170,7 @@ theorem norm_restrictValue_jetLp_le {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     {R : ℝ} (hR : ∀ s t, R ≤ |s| → (ξ : ℝ × ℝ → V) (s, t) = 0)
     (hL2 : ∫ z, ‖(ξ : ℝ × ℝ → V) z‖ ^ 2 ∂stripMeasure ≤
       C' * ∫ z, ‖M z (jet (ξ : ℝ × ℝ → V) z)‖ ^ 2 ∂stripMeasure) :
-    ‖restrictValue T (jetLp 2 S ξ)‖ ≤
+    ‖restrictValue 2 T (jetLp 2 S ξ)‖ ≤
       √(max C' 0) * ‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ := by
   have hint := integrable_norm_sq_of_continuous hξ hR
   have hsub : ∫ z in Icc (-T) T ×ˢ Icc (0 : ℝ) 1, ‖(ξ : ℝ × ℝ → V) z‖ ^ 2 ≤
@@ -184,19 +186,19 @@ theorem norm_restrictValue_jetLp_le {M : ℝ × ℝ → V × V × V →L[ℝ] W}
 extends to `jetClosure 2 S`, with the restricted value as a compact error term. -/
 private theorem norm_le_of_forall_norm_jetLp_le {M : ℝ × ℝ → V × V × V →L[ℝ] W} {c T : ℝ}
     (hest : ∀ ξ : S, ‖jetLp 2 S ξ‖ ≤
-      c * (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue T (jetLp 2 S ξ)‖))
+      c * (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue 2 T (jetLp 2 S ξ)‖))
     (x : jetClosure 2 S) :
     ‖x‖ ≤ c * ‖(jetOperator 2 stripMeasure M).comp (jetClosure 2 S).subtypeL x‖ +
-      ‖(c • (restrictValue T).comp (jetClosure 2 S).subtypeL) x‖ := by
+      ‖(c • (restrictValue 2 T).comp (jetClosure 2 S).subtypeL) x‖ := by
   -- The estimate is a closed condition, and it holds on the jets of the elements of `S`.
   have hx := jetClosure_subset_of_isClosed
-    (s := {f | ‖f‖ ≤ c * (‖jetOperator 2 stripMeasure M f‖ + ‖restrictValue T f‖)})
+    (s := {f | ‖f‖ ≤ c * (‖jetOperator 2 stripMeasure M f‖ + ‖restrictValue 2 T f‖)})
     (isClosed_le continuous_norm (by fun_prop)) (by rintro _ ⟨ξ, rfl⟩; exact hest ξ) x.property
   simp only [mem_ofPred_eq] at hx
   simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, smul_apply, norm_smul,
     Real.norm_eq_abs, ← Submodule.norm_coe]
   nlinarith [mul_le_mul_of_nonneg_right (le_abs_self c)
-    (norm_nonneg (restrictValue T (x : Lp (V × V × V) 2 stripMeasure)))]
+    (norm_nonneg (restrictValue 2 T (x : Lp (V × V × V) 2 stripMeasure)))]
 
 /-- **Peetre's argument: finite-dimensional kernel.** Let `S` be a space of sections with square
 integrable jets such that restriction to `[-T, T] × [0, 1]` is a compact operator on
@@ -206,9 +208,9 @@ jets `f` of the elements of `S`, then its realization on `jetClosure 2 S` has fi
 kernel. -/
 theorem finiteDimensional_ker_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} {c T : ℝ}
-    (hK : IsCompactOperator ((restrictValue (V := V) T).comp (jetClosure 2 S).subtypeL))
+    (hK : IsCompactOperator ((restrictValue (V := V) 2 T).comp (jetClosure 2 S).subtypeL))
     (hest : ∀ ξ : S, ‖jetLp 2 S ξ‖ ≤
-      c * (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue T (jetLp 2 S ξ)‖)) :
+      c * (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue 2 T (jetLp 2 S ξ)‖)) :
     FiniteDimensional ℝ ((jetOperator 2 stripMeasure M).comp (jetClosure 2 S).subtypeL).ker :=
   ContinuousLinearMap.finiteDimensional_ker_of_compact_estimate _ (hK.smul c)
     (norm_le_of_forall_norm_jetLp_le hest)
@@ -218,9 +220,9 @@ theorem finiteDimensional_ker_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le
 the realization on `jetClosure 2 S` of the first-order operator `D` of `M` has closed range. -/
 theorem isClosed_range_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le [CompleteSpace V]
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} {c T : ℝ}
-    (hK : IsCompactOperator ((restrictValue (V := V) T).comp (jetClosure 2 S).subtypeL))
+    (hK : IsCompactOperator ((restrictValue (V := V) 2 T).comp (jetClosure 2 S).subtypeL))
     (hest : ∀ ξ : S, ‖jetLp 2 S ξ‖ ≤
-      c * (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue T (jetLp 2 S ξ)‖)) :
+      c * (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue 2 T (jetLp 2 S ξ)‖)) :
     IsClosed (((jetOperator 2 stripMeasure M).comp (jetClosure 2 S).subtypeL).range :
       Set (Lp W 2 stripMeasure)) :=
   ContinuousLinearMap.isClosed_range_of_compact_estimate _ (hK.smul c)
@@ -233,9 +235,9 @@ Then `‖x‖ ≤ c (1 + c') ‖D x‖` for every `x` in `jetClosure 2 S`. -/
 theorem norm_le_mul_norm_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} {c c' T : ℝ} (hc : 0 ≤ c)
     (hest : ∀ ξ : S, ‖jetLp 2 S ξ‖ ≤
-      c * (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue T (jetLp 2 S ξ)‖))
+      c * (‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖ + ‖restrictValue 2 T (jetLp 2 S ξ)‖))
     (hL2 : ∀ ξ : S,
-      ‖restrictValue T (jetLp 2 S ξ)‖ ≤ c' * ‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖)
+      ‖restrictValue 2 T (jetLp 2 S ξ)‖ ≤ c' * ‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖)
     (x : jetClosure 2 S) :
     ‖x‖ ≤ c * (1 + c') * ‖(jetOperator 2 stripMeasure M).comp (jetClosure 2 S).subtypeL x‖ := by
   -- The estimate is a closed condition, and it holds on the jets of the elements of `S`.
@@ -244,7 +246,7 @@ theorem norm_le_mul_norm_jetOperator_comp_subtypeL_of_forall_norm_jetLp_le
     (isClosed_le continuous_norm (by fun_prop)) ?_ x.property
   rintro _ ⟨ξ, rfl⟩
   set d := ‖jetOperator 2 stripMeasure M (jetLp 2 S ξ)‖
-  calc ‖jetLp 2 S ξ‖ ≤ c * (d + ‖restrictValue T (jetLp 2 S ξ)‖) := hest ξ
+  calc ‖jetLp 2 S ξ‖ ≤ c * (d + ‖restrictValue 2 T (jetLp 2 S ξ)‖) := hest ξ
     _ ≤ c * (d + c' * d) := by
         gcongr; exact hL2 ξ
     _ = c * (1 + c') * d := by ring
@@ -269,6 +271,21 @@ theorem tendsto_eLpNorm_sub_of_forall_dist_lt {X E : Type*} [NormedAddCommGroup 
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
   rw [Pi.sub_apply, ← dist_eq_norm]
   exact (hμ z hz.2).le
+
+/-- **Continuity in `L^∞` from a Lipschitz bound on the strip.** A family of fields `M y` on
+`ℝ × ℝ`, indexed by a real parameter, with `dist (M y z) (M x z) ≤ |y - x| B` on the strip
+`ℝ × [0, 1]` and each `M y - M x` a.e. strongly measurable, tends to `M x` in `L^∞` of the strip
+as `y → x` within any set `s`. -/
+theorem tendsto_eLpNorm_sub_of_dist_le {E : Type*} [NormedAddCommGroup E]
+    {M : ℝ → ℝ × ℝ → E} {x B : ℝ} {s : Set ℝ}
+    (hM : ∀ y, AEStronglyMeasurable (M y - M x) stripMeasure)
+    (h : ∀ y (z : ℝ × ℝ), z.2 ∈ Icc (0 : ℝ) 1 → dist (M y z) (M x z) ≤ |y - x| * B) :
+    Tendsto (fun y ↦ eLpNorm (M y - M x) ∞ stripMeasure) (𝓝[s] x) (𝓝 0) := by
+  have hc : Continuous fun y : ℝ ↦ |y - x| * B := by fun_prop
+  refine tendsto_eLpNorm_sub_of_forall_dist_lt (Eventually.of_forall hM) fun r hr ↦ ?_
+  filter_upwards [nhdsWithin_le_nhds ((hc.tendsto' x 0 (by simp)).eventually (Iio_mem_nhds hr))]
+    with y hy z hz
+  exact (h y z hz).trans_lt hy
 
 section Family
 

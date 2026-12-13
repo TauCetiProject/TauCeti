@@ -104,10 +104,6 @@ section Operator
 variable (T : ℝ) [hT : Fact (0 < T)] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   [FiniteDimensional ℂ F]
 
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceOrbitTwistSobolev : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
-
 /-- **The twisted reference operator is complex linear.** For `S = 0` the operator
 `∂s + J₀ (∂t + π i / T)` on maps periodic in `s` and antiperiodic in `t` commutes with
 multiplication by complex scalars, the complex structure of the Sobolev spaces acting by `J₀`. -/
@@ -124,10 +120,6 @@ section Inner
 
 variable (T : ℝ) [hT : Fact (0 < T)] {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [FiniteDimensional ℂ F] {ℓ : ℝ}
-
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceOrbitTwistSobolevInner : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
 
 /-- **The kernel of the operator twisted along the orbit.** For `ℓ ≠ 0` and an infinitesimally
 symplectic loop `S`, an element `x = (a, y)` of the domain lies in the kernel of

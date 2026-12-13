@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Window
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogUpperBound
@@ -69,8 +69,7 @@ open Complex
 namespace TauCeti
 
 /-- Right of `Re s = 1 + η` with `0 < η ≤ 1`, the Dirichlet-series comparison
-`‖ζ′/ζ(w)‖ ≤ -ζ′/ζ(1 + η)` (the conductor-one case of
-`DirichletCharacter.norm_logDeriv_LFunction_le_of_le_re`) and a pole bound
+`‖ζ′/ζ(w)‖ ≤ -ζ′/ζ(1 + η)` (`norm_logDeriv_riemannZeta_le_of_le_re`) and a pole bound
 `-ζ′/ζ(1 + η) ≤ 1/η + C` give `‖ζ′/ζ(w) + 1/(w - 1)‖ ≤ 2/η + C`. -/
 private lemma norm_logDeriv_add_one_div_le_of_le_re {CN : ℝ}
     (hNear : ∀ {η : ℝ}, 0 < η → η ≤ 1 → -(logDeriv riemannZeta (1 + η)).re ≤ η⁻¹ + CN)
@@ -78,9 +77,7 @@ private lemma norm_logDeriv_add_one_div_le_of_le_re {CN : ℝ}
     ‖deriv riemannZeta w / riemannZeta w + 1 / (w - 1)‖ ≤ 2 * η⁻¹ + CN := by
   have h1 : ‖deriv riemannZeta w / riemannZeta w‖ ≤ η⁻¹ + CN := by
     rw [← logDeriv_apply]
-    have hcmp : ‖logDeriv riemannZeta w‖ ≤ -(logDeriv riemannZeta ((1 + η : ℝ) : ℂ)).re := by
-      simpa [DirichletCharacter.LFunction_modOne_eq] using
-        (1 : DirichletCharacter ℂ 1).norm_logDeriv_LFunction_le_of_le_re (by linarith) hw
+    have hcmp := norm_logDeriv_riemannZeta_le_of_le_re (σ := 1 + η) (by linarith) hw
     refine hcmp.trans ?_
     have := hNear hη hη1
     push_cast

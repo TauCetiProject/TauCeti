@@ -9,10 +9,15 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 public import TauCeti.Analysis.Sobolev.Dilation
 public import TauCeti.Analysis.Sobolev.Wkp.Algebra
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -42,7 +47,8 @@ of the unscaled norm, the Sobolev embedding and the algebra property for `2k > n
 `TauCeti.exists_sum_lpNorm_iteratedFDeriv_mul_le`), hold for the semiclassical norms **with
 constants independent of `h`**:
 
-* `|f(x)| ≤ C ‖f‖_{k,h}` (`TauCeti.exists_norm_le_mul_semiclassicalSobolevNorm`);
+* `‖f(x)‖ ≤ C ‖f‖_{k,h}` (`TauCeti.exists_norm_le_mul_semiclassicalSobolevNorm`), for functions
+  with values in any real normed space;
 * `‖f g‖_{k,h} ≤ C ‖f‖_{k,h} ‖g‖_{k,h}` (`TauCeti.exists_semiclassicalSobolevNorm_mul_le`).
 
 The algebra estimate extends to every continuous bilinear map `L` with finite-dimensional source
@@ -68,10 +74,20 @@ reversed, for a vector-valued `f` with these bounds and a square-integrable scal
 which each derivative is weighted by the power of `h` matching its order
 (`ContDiff.pow_mul_norm_iteratedFDeriv_smul_le_of_le_left`,
 `ContDiff.pow_mul_norm_iteratedFDeriv_smul_le_of_le_right`). Unlike the algebra estimate they need
-no Sobolev embedding, so they hold for every order `k` and in every dimension. The same bound holds
-for an operator-valued multiplier `A : E → F →L[ℝ] G`, such as a change of frame of a vector
-bundle, acting by `y ↦ A y (f y)` (`TauCeti.semiclassicalSobolevNorm_clm_apply_le_of_le_left`,
-from `ContDiff.pow_mul_norm_iteratedFDeriv_clm_apply_le_of_le_left`).
+no Sobolev embedding, so they hold for every order `k` and in every dimension.
+
+When the support of the multiplier `g` of the first bound lies in a set `s`, only the derivatives
+of `f` on `s` enter: `‖g • f‖_{k,h} ≤ (k + 1) 2ᵏ B ‖f‖_{k,h,s}`
+(`TauCeti.semiclassicalSobolevNorm_smul_le_of_le_left_of_tsupport_subset`). Here `‖·‖_{k,h,s}` is
+the semiclassical norm over the set `s`, with the `L²` norms of the derivatives taken over `s`
+(`TauCeti.semiclassicalSobolevNormOn`). When `Dⁱ f` is square integrable for `i ≤ k`, the norm of
+`f` over the complement of the ball of radius `r` about a point tends to zero as `r → ∞`
+(`TauCeti.tendsto_semiclassicalSobolevNormOn_compl_ball`).
+
+The bound `‖g • f‖_{k,h} ≤ (k + 1) 2ᵏ B ‖f‖_{k,h}` also holds for an operator-valued multiplier
+`A : E → F →L[ℝ] G`, such as a change of frame of a vector bundle, acting by `y ↦ A y (f y)`
+(`TauCeti.semiclassicalSobolevNorm_clm_apply_le_of_le_left`, from
+`ContDiff.pow_mul_norm_iteratedFDeriv_clm_apply_le_of_le_left`).
 
 **Square sums.** The norm is a sum of the scaled `L²` norms `hⁱ ‖Dⁱ f‖₂`; the Hilbert-type
 square sum `∑_{i ≤ k} (hⁱ ‖Dⁱ f‖₂)²` lies between `hⁿ ‖f‖_{k,h}² / (k + 1)` and `hⁿ ‖f‖_{k,h}²`
@@ -97,6 +113,7 @@ the semiclassical and unscaled norms satisfy
 ## Main definitions
 
 * `TauCeti.semiclassicalSobolevNorm k h f`: the norm `h^(-n/2) ∑_{i ≤ k} hⁱ ‖Dⁱ f‖₂`.
+* `TauCeti.semiclassicalSobolevNormOn k h s f`: the same norm with the `L²` norms taken over `s`.
 
 ## Main results
 
@@ -111,10 +128,20 @@ the semiclassical and unscaled norms satisfy
 * `TauCeti.semiclassicalSobolevNorm_clm_comp_le`: composition with a continuous linear map.
 * `TauCeti.mul_semiclassicalSobolevNorm_fderiv_le`: `h D` is bounded from order `k + 1` to
   order `k`.
+* `TauCeti.mul_semiclassicalSobolevNorm_clm_comp_fderiv_le`: the same for a first-order operator
+  `T ∘ D` with constant coefficients.
+* `TauCeti.exists_semiclassicalSobolevNorm_sq_smul_clm_comp_fderiv_add_clm_apply_apply_le`:
+  `h² T (D f) + L (g, u)`, for a multiplier `g` with semiclassical `Cᵏ` bounds, is bounded by
+  `h ‖f‖_{k+1,h} + ‖u‖_{k,h}`, uniformly in `h`.
 * `TauCeti.semiclassicalSobolevNorm_smul_le_of_le_left`: multipliers with semiclassical `Cᵏ`
   bounds are bounded, uniformly in `h`.
 * `TauCeti.semiclassicalSobolevNorm_clm_apply_le_of_le_left`: the same for operator-valued
   multipliers.
+* `TauCeti.semiclassicalSobolevNorm_smul_le_of_le_left_of_tsupport_subset`: scalar multipliers
+  with semiclassical `Cᵏ` bounds supported in a set are bounded by the norm of the factor over
+  that set.
+* `TauCeti.tendsto_semiclassicalSobolevNormOn_compl_ball`: the norm over the complement of a
+  ball tends to zero as the radius grows, for square-integrable derivatives.
 * `TauCeti.sum_sq_le_rpow_mul_semiclassicalSobolevNorm_sq`,
   `TauCeti.rpow_mul_semiclassicalSobolevNorm_sq_le`: comparison with the square sums.
 
@@ -207,6 +234,19 @@ theorem semiclassicalSobolevNorm_add_le {k : ℕ} {f g : E → F} (hf : ContDiff
     (hg.of_le (by exact_mod_cast hi))]
   exact mul_le_mul_of_nonneg_left (lpNorm_add_le (hfm i hi) one_le_two) (pow_nonneg hh i)
 
+/-- The triangle inequality for the semiclassical norm with bounds on the summands: for `f` and `g`
+of class `Cᵏ` with square-integrable derivatives through order `k`, `‖f‖_{k,h} ≤ A`,
+`‖g‖_{k,h} ≤ B` and `h ≥ 0`, the sum `f + g` is of class `Cᵏ` with square-integrable derivatives
+through order `k` and `‖f + g‖_{k,h} ≤ A + B`. -/
+theorem semiclassicalSobolevNorm_add_le_of_le {k : ℕ} {h A B : ℝ} {f g : E → F} (hh : 0 ≤ h)
+    (hf : ContDiff ℝ k f) (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2)
+    (hfle : semiclassicalSobolevNorm k h f ≤ A) (hg : ContDiff ℝ k g)
+    (hgm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2) (hgle : semiclassicalSobolevNorm k h g ≤ B) :
+    ContDiff ℝ k (f + g) ∧ (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (f + g)) 2) ∧
+      semiclassicalSobolevNorm k h (f + g) ≤ A + B :=
+  ⟨hf.add hg, fun i hi ↦ ContDiff.memLp_iteratedFDeriv_add (by exact_mod_cast hi) hf hg (hfm i hi)
+    (hgm i hi), (semiclassicalSobolevNorm_add_le hf hg hfm hh).trans (add_le_add hfle hgle)⟩
+
 theorem semiclassicalSobolevNorm_nonneg (k : ℕ) {h : ℝ} (hh : 0 ≤ h) (f : E → F) :
     0 ≤ semiclassicalSobolevNorm k h f :=
   mul_nonneg (Real.rpow_nonneg hh _)
@@ -286,6 +326,27 @@ theorem semiclassicalSobolevNorm_comp_inv_smul_sub {k : ℕ} {g : E → F} (hg :
     rw [smul_sub, inv_smul_smul₀ hh.ne']
   rw [this, semiclassicalSobolevNorm_comp_sub]
 
+/-- **Composition with a fixed continuous linear map.** For `f` of class `Cᵏ` with
+square-integrable derivatives through order `k`, a continuous linear map `L` and `h ≥ 0`, the
+derivatives of `L ∘ f` through order `k` are square integrable and
+`‖L ∘ f‖_{k,h} ≤ ‖L‖ ‖f‖_{k,h}`. -/
+theorem semiclassicalSobolevNorm_clm_comp_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (L : F →L[ℝ] G) {k : ℕ} {f : E → F} (hf : ContDiff ℝ k f)
+    (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) {h : ℝ} (hh : 0 ≤ h) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2) ∧
+      semiclassicalSobolevNorm k h (L ∘ f) ≤ ‖L‖ * semiclassicalSobolevNorm k h f := by
+  refine ⟨fun i hi ↦ L.memLp_iteratedFDeriv_comp_left hf (by exact_mod_cast hi) (hfm i hi), ?_⟩
+  rw [semiclassicalSobolevNorm, semiclassicalSobolevNorm, mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh _)
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  have hi : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  have hL := L.lpNorm_iteratedFDeriv_comp_left_le hf (by exact_mod_cast hi) (hfm i hi)
+  calc h ^ i * lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume
+      ≤ h ^ i * (‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume) :=
+        mul_le_mul_of_nonneg_left hL (pow_nonneg hh i)
+    _ = ‖L‖ * (h ^ i * lpNorm (iteratedFDeriv ℝ i f) 2 volume) := by ring
+
 /-- For `f` of class `Cᵏ` with square-integrable derivatives through order `k`, the dilated
 function `f (h • ·)`, `h ≠ 0`, is of class `Cᵏ` with square-integrable derivatives through
 order `k`. -/
@@ -298,19 +359,32 @@ private theorem contDiff_comp_smul_and_memLp {k : ℕ} {f : E → F} (hf : ContD
 
 /-- **The Sobolev embedding, uniformly in the scale.** If `2k > dim E`, there is a constant `C ≥ 0`
 such that for every `h > 0` and every function `f` of class `Cᵏ` with square-integrable
-derivatives through order `k`, `|f(x)| ≤ C ‖f‖_{k,h}` at every point. -/
+derivatives through order `k`, `‖f(x)‖ ≤ C ‖f‖_{k,h}` at every point. The function may take values
+in any real normed space `F`. -/
 theorem exists_norm_le_mul_semiclassicalSobolevNorm {k : ℕ} (hk : finrank ℝ E < 2 * k) :
-    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ f : E → ℝ, ContDiff ℝ k f →
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ f : E → F, ContDiff ℝ k f →
       (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) →
         ∀ x, ‖f x‖ ≤ C * semiclassicalSobolevNorm k h f := by
   obtain ⟨C, hC⟩ := exists_norm_le_mul_sum_lpNorm_iteratedFDeriv (E := E) hk
   refine ⟨max C 0, le_max_right C 0, fun h hh f hf hm x ↦ ?_⟩
-  obtain ⟨hf', hm'⟩ := contDiff_comp_smul_and_memLp hf hm hh.ne'
-  have := hC _ hf' hm' (h⁻¹ • x)
-  rw [smul_inv_smul₀ hh.ne', ← semiclassicalSobolevNorm_one,
-    ← semiclassicalSobolevNorm_eq_comp_smul hf hh] at this
-  exact this.trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
-    (semiclassicalSobolevNorm_nonneg k hh.le f))
+  -- The real-valued case.
+  have hreal : ∀ g : E → ℝ, ContDiff ℝ k g → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2) →
+      ‖g x‖ ≤ max C 0 * semiclassicalSobolevNorm k h g := fun g hg hgm ↦ by
+    obtain ⟨hg', hm'⟩ := contDiff_comp_smul_and_memLp hg hgm hh.ne'
+    have := hC _ hg' hm' (h⁻¹ • x)
+    rw [smul_inv_smul₀ hh.ne', ← semiclassicalSobolevNorm_one,
+      ← semiclassicalSobolevNorm_eq_comp_smul hg hh] at this
+    exact this.trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
+      (semiclassicalSobolevNorm_nonneg k hh.le g))
+  -- A dual vector `L` of norm at most one with `L (f x) = ‖f x‖`.
+  obtain ⟨L, hL, hLx⟩ := exists_dual_vector'' ℝ (f x)
+  obtain ⟨hLm, hLle⟩ := semiclassicalSobolevNorm_clm_comp_le L hf hm hh.le
+  calc ‖f x‖ = ‖(L ∘ f) x‖ := by simp [hLx]
+    _ ≤ max C 0 * semiclassicalSobolevNorm k h (L ∘ f) := hreal _ (L.contDiff.comp hf) hLm
+    _ ≤ max C 0 * (1 * semiclassicalSobolevNorm k h f) :=
+        mul_le_mul_of_nonneg_left (hLle.trans (mul_le_mul_of_nonneg_right hL
+          (semiclassicalSobolevNorm_nonneg k hh.le f))) (le_max_right C 0)
+    _ = max C 0 * semiclassicalSobolevNorm k h f := by rw [one_mul]
 
 /-- **The algebra estimate, uniformly in the scale.** If `2k > dim E`, there is a constant `C ≥ 0`
 such that for every `h > 0` and all functions `f` and `g` of class `Cᵏ` with square-integrable
@@ -322,7 +396,7 @@ theorem exists_semiclassicalSobolevNorm_mul_le {k : ℕ} (hk : finrank ℝ E < 2
       (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (f * g)) 2) ∧
         semiclassicalSobolevNorm k h (f * g) ≤
           C * semiclassicalSobolevNorm k h f * semiclassicalSobolevNorm k h g := by
-  obtain ⟨C, hC⟩ := exists_sum_lpNorm_iteratedFDeriv_mul_le (E := E) ENNReal.one_lt_two
+  obtain ⟨C, hC⟩ := exists_sum_lpNorm_iteratedFDeriv_mul_le (E := E) (p := 2)
     (by rw [ENNReal.toReal_ofNat, mul_comm]; exact_mod_cast hk)
   refine ⟨max C 0, le_max_right C 0, fun h hh f g hf hg hfm hgm ↦ ?_⟩
   obtain ⟨hf', hfm'⟩ := contDiff_comp_smul_and_memLp hf hfm hh.ne'
@@ -474,7 +548,9 @@ private theorem sq_pow_mul_lpNorm_iteratedFDeriv {g : E → F} {i : ℕ}
     (hm : MemLp (iteratedFDeriv ℝ i g) 2) (h : ℝ) :
     (h ^ i * lpNorm (iteratedFDeriv ℝ i g) 2 volume) ^ 2 =
       ∫ y, (h ^ i * ‖iteratedFDeriv ℝ i g y‖) ^ 2 := by
-  rw [mul_pow, lpNorm_two_sq_eq_integral_norm_sq hm.aestronglyMeasurable, ← integral_const_mul]
+  have h2 := lpNorm_natCast_pow_eq_integral_norm_pow hm.aestronglyMeasurable two_ne_zero
+  rw [Nat.cast_ofNat] at h2
+  rw [mul_pow, h2, ← integral_const_mul]
   simp only [mul_pow]
 
 /-- The weighted pointwise norm of a square-integrable derivative is square integrable. -/
@@ -537,11 +613,139 @@ theorem integral_le_sq_semiclassicalSobolevNorm {k : ℕ} {h : ℝ} {g : E → F
     _ ≤ _ := mul_le_mul_of_nonneg_left (Finset.sum_sq_le_sq_sum_of_nonneg fun i _ ↦
           mul_nonneg (pow_nonneg hh i) lpNorm_nonneg) (by positivity)
 
+/-! ### The semiclassical norm over a set -/
+
+/-- The **semiclassical Sobolev norm over a set** `s` of order `k` at scale `h`,
+`‖f‖_{k,h,s} = h^(-n/2) ∑_{i ≤ k} hⁱ ‖Dⁱ f‖_{L²(s)}` with `n = dim E`: the semiclassical norm
+(`TauCeti.semiclassicalSobolevNorm`) with the `L²` norms of the derivatives taken over `s` only.
+It reads the derivatives of `f` at the points of `s` alone, so it measures a field that is
+controlled on `s`, such as a ball, and arbitrary elsewhere. Over `Set.univ` it is the
+semiclassical norm (`TauCeti.semiclassicalSobolevNormOn_univ`). -/
+def semiclassicalSobolevNormOn (k : ℕ) (h : ℝ) (s : Set E) (f : E → F) : ℝ :=
+  h ^ (-(finrank ℝ E : ℝ) / 2) *
+    ∑ i ∈ Finset.range (k + 1), h ^ i * lpNorm (iteratedFDeriv ℝ i f) 2 (volume.restrict s)
+
+/-- The defining formula of the semiclassical norm over a set,
+`‖f‖_{k,h,s} = h^(-n/2) ∑_{i ≤ k} hⁱ ‖Dⁱ f‖_{L²(s)}`. -/
+theorem semiclassicalSobolevNormOn_def (k : ℕ) (h : ℝ) (s : Set E) (f : E → F) :
+    semiclassicalSobolevNormOn k h s f =
+      h ^ (-(finrank ℝ E : ℝ) / 2) *
+        ∑ i ∈ Finset.range (k + 1), h ^ i * lpNorm (iteratedFDeriv ℝ i f) 2 (volume.restrict s) :=
+  (rfl)
+
+/-- Over the whole space, the semiclassical norm over a set is the semiclassical norm. -/
+@[simp]
+theorem semiclassicalSobolevNormOn_univ (k : ℕ) (h : ℝ) (f : E → F) :
+    semiclassicalSobolevNormOn k h Set.univ f = semiclassicalSobolevNorm k h f := by
+  simp [semiclassicalSobolevNormOn, semiclassicalSobolevNorm]
+
+theorem semiclassicalSobolevNormOn_nonneg (k : ℕ) {h : ℝ} (hh : 0 ≤ h) (s : Set E) (f : E → F) :
+    0 ≤ semiclassicalSobolevNormOn k h s f :=
+  mul_nonneg (Real.rpow_nonneg hh _)
+    (Finset.sum_nonneg fun i _ ↦ mul_nonneg (pow_nonneg hh i) lpNorm_nonneg)
+
+/-- **The semiclassical norm over a set increases with the set.** For `h ≥ 0`, `s ⊆ t` and
+`Dⁱ f ∈ L²(t)` for `i ≤ k`, `‖f‖_{k,h,s} ≤ ‖f‖_{k,h,t}`. -/
+theorem semiclassicalSobolevNormOn_mono_set {k : ℕ} {h : ℝ} (hh : 0 ≤ h) {s t : Set E}
+    (hst : s ⊆ t) {f : E → F} (hf : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2 (volume.restrict t)) :
+    semiclassicalSobolevNormOn k h s f ≤ semiclassicalSobolevNormOn k h t f :=
+  mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left
+    (lpNorm_mono_measure (hf i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)))
+      (Measure.restrict_mono_set volume hst)) (pow_nonneg hh i)) (Real.rpow_nonneg hh _)
+
+/-- The semiclassical norm over a set is at most the semiclassical norm, for `h ≥ 0` and
+`Dⁱ f ∈ L²` for `i ≤ k`. -/
+theorem semiclassicalSobolevNormOn_le_semiclassicalSobolevNorm {k : ℕ} {h : ℝ} (hh : 0 ≤ h)
+    (s : Set E) {f : E → F} (hf : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) :
+    semiclassicalSobolevNormOn k h s f ≤ semiclassicalSobolevNorm k h f := by
+  simpa using semiclassicalSobolevNormOn_mono_set hh (Set.subset_univ s)
+    (by simpa only [Measure.restrict_univ] using hf)
+
+open Filter Topology in
+/-- **The tail of the semiclassical norm.** If `Dⁱ f ∈ L²` for `i ≤ k`, the semiclassical norm of
+`f` outside the ball of radius `r` about `x` tends to zero as `r → ∞`, at every scale `h`. -/
+theorem tendsto_semiclassicalSobolevNormOn_compl_ball {k : ℕ} (h : ℝ) {f : E → F}
+    (hf : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) (x : E) :
+    Tendsto (fun r ↦ semiclassicalSobolevNormOn k h (Metric.ball x r)ᶜ f) atTop (𝓝 0) := by
+  have key (i : ℕ) (hi : i ∈ Finset.range (k + 1)) : Tendsto (fun r ↦ h ^ i *
+      lpNorm (iteratedFDeriv ℝ i f) 2 (volume.restrict (Metric.ball x r)ᶜ)) atTop (𝓝 0) := by
+    have hlim := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+      (tendsto_eLpNorm_restrict_compl_ball ENNReal.ofNat_ne_top
+        (hf i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))) x)
+    simpa only [← toReal_eLpNorm, Function.comp_def, ENNReal.toReal_zero, mul_zero] using
+      hlim.const_mul (h ^ i)
+  simpa [semiclassicalSobolevNormOn] using
+    (tendsto_finsetSum _ key).const_mul (h ^ (-(finrank ℝ E : ℝ) / 2))
+
 /-! ### Multipliers with semiclassical `Cᵏ` bounds -/
 
 section Multiplier
 
 variable {k : ℕ} {h B : ℝ}
+
+/-- If `Dⁿ φ` vanishes off a null measurable set `s` for `n ≤ k`, the pointwise bound
+`hⁿ ‖Dⁿ φ‖ ≤ 2ᵏ B ∑_{j ≤ k} hʲ ‖Dʲ u‖` holds for `n ≤ k`, and `Dʲ u ∈ L²(s)` for `j ≤ k`, then the
+derivatives of `φ` through order `k` are square integrable and
+`‖φ‖_{k,h} ≤ (k + 1) 2ᵏ B ‖u‖_{k,h,s}`. -/
+private theorem memLp_and_semiclassicalSobolevNorm_le_of_le_on {G G' : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup G'] [NormedSpace ℝ G']
+    {u : E → G} {φ : E → G'} {s : Set E} (hs : NullMeasurableSet s) (hφ : ContDiff ℝ k φ)
+    (hum : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i u) 2 (volume.restrict s)) (hh : 0 < h)
+    (hB0 : 0 ≤ B) (hφs : ∀ n ≤ k, ∀ x ∉ s, iteratedFDeriv ℝ n φ x = 0)
+    (hle : ∀ n ≤ k, ∀ x, h ^ n * ‖iteratedFDeriv ℝ n φ x‖ ≤
+      2 ^ k * B * ∑ j ∈ Finset.range (k + 1), h ^ j * ‖iteratedFDeriv ℝ j u x‖) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i φ) 2) ∧
+      semiclassicalSobolevNorm k h φ ≤
+        (k + 1) * 2 ^ k * B * semiclassicalSobolevNormOn k h s u := by
+  have hum' (j : ℕ) (hj : j ∈ Finset.range (k + 1)) :
+      MemLp (fun x ↦ ‖iteratedFDeriv ℝ j u x‖) 2 (volume.restrict s) :=
+    (hum j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))).norm
+  -- The pointwise bound, cut off to `s` and integrated: `Dⁿ φ ∈ L²` with
+  -- `hⁿ ‖Dⁿ φ‖₂ ≤ 2ᵏ B ∑_{j ≤ k} hʲ ‖‖Dʲ u‖‖_{L²(s)}`.
+  set Ψ : E → ℝ := (2 ^ k * B) • ∑ j ∈ Finset.range (k + 1),
+    h ^ j • fun x ↦ ‖iteratedFDeriv ℝ j u x‖ with hΨ
+  have hΨm : MemLp (s.indicator Ψ) 2 := (memLp_indicator_iff_restrict hs).2
+    ((memLp_finsetSum' _ fun j hj ↦ (hum' j hj).const_smul (h ^ j)).const_smul _)
+  have key (n : ℕ) (hn : n ≤ k) :
+      MemLp (iteratedFDeriv ℝ n φ) 2 ∧
+        h ^ n * lpNorm (iteratedFDeriv ℝ n φ) 2 volume ≤
+          2 ^ k * B * ∑ j ∈ Finset.range (k + 1),
+            h ^ j * lpNorm (fun x ↦ ‖iteratedFDeriv ℝ j u x‖) 2 (volume.restrict s) := by
+    have hle' (x : E) : ‖(h ^ n • iteratedFDeriv ℝ n φ) x‖ ≤ s.indicator Ψ x := by
+      by_cases hx : x ∈ s
+      · rw [Set.indicator_of_mem hx, Pi.smul_apply, norm_smul,
+          Real.norm_of_nonneg (pow_nonneg hh.le n)]
+        simpa [hΨ, Finset.sum_apply] using hle n hn x
+      · rw [Set.indicator_of_notMem hx, Pi.smul_apply, hφs n hn x hx, smul_zero, norm_zero]
+    have hm : MemLp (h ^ n • iteratedFDeriv ℝ n φ) 2 :=
+      hΨm.of_le ((hφ.continuous_iteratedFDeriv (by exact_mod_cast hn)).const_smul _
+        |>.aestronglyMeasurable) (.of_forall fun x ↦ (hle' x).trans (le_abs_self _))
+    refine ⟨by simpa [(pow_pos hh n).ne'] using hm.const_smul (h ^ n)⁻¹, ?_⟩
+    rw [← lpNorm_const_smul_of_nonneg (pow_nonneg hh.le n)]
+    refine (lpNorm_mono_real hΨm hle').trans ?_
+    have hind : lpNorm (s.indicator Ψ) 2 volume = lpNorm Ψ 2 (volume.restrict s) := by
+      rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_indicator_eq_eLpNorm_restrict hs]
+    rw [hind, hΨ, lpNorm_const_smul_of_nonneg (by positivity)]
+    refine mul_le_mul_of_nonneg_left ((lpNorm_sum_le (fun j hj ↦ (hum' j hj).const_smul _)
+      one_le_two).trans (Finset.sum_le_sum fun j _ ↦ ?_)) (by positivity)
+    rw [lpNorm_const_smul_of_nonneg (pow_nonneg hh.le j)]
+  refine ⟨fun i hi ↦ (key i hi).1, ?_⟩
+  have hsum : ∑ j ∈ Finset.range (k + 1), h ^ j * lpNorm (fun x ↦ ‖iteratedFDeriv ℝ j u x‖) 2
+      (volume.restrict s) = ∑ j ∈ Finset.range (k + 1),
+        h ^ j * lpNorm (iteratedFDeriv ℝ j u) 2 (volume.restrict s) :=
+    Finset.sum_congr rfl fun j hj ↦ by
+      rw [lpNorm_norm (hum j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))).aestronglyMeasurable]
+  rw [semiclassicalSobolevNorm, semiclassicalSobolevNormOn, mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh.le _)
+  calc ∑ n ∈ Finset.range (k + 1), h ^ n * lpNorm (iteratedFDeriv ℝ n φ) 2 volume
+      ≤ ∑ _n ∈ Finset.range (k + 1), 2 ^ k * B *
+          ∑ j ∈ Finset.range (k + 1),
+            h ^ j * lpNorm (iteratedFDeriv ℝ j u) 2 (volume.restrict s) :=
+        Finset.sum_le_sum fun n hn ↦ hsum ▸ (key n (Nat.lt_succ_iff.1 (Finset.mem_range.1 hn))).2
+    _ = _ := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        push_cast
+        ring
 
 /-- If the pointwise bound `hⁿ ‖Dⁿ φ‖ ≤ 2ᵏ B ∑_{j ≤ k} hʲ ‖Dʲ u‖` holds for `n ≤ k` and
 `Dʲ u ∈ L²` for `j ≤ k`, then the derivatives of `φ` through order `k` are square integrable
@@ -554,51 +758,33 @@ private theorem memLp_and_semiclassicalSobolevNorm_le_of_le {G G' : Type*} [Norm
       2 ^ k * B * ∑ j ∈ Finset.range (k + 1), h ^ j * ‖iteratedFDeriv ℝ j u x‖) :
     (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i φ) 2) ∧
       semiclassicalSobolevNorm k h φ ≤ (k + 1) * 2 ^ k * B * semiclassicalSobolevNorm k h u := by
-  have hum' (j : ℕ) (hj : j ∈ Finset.range (k + 1)) :
-      MemLp (fun x ↦ ‖iteratedFDeriv ℝ j u x‖) 2 :=
-    (hum j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))).norm
-  -- The pointwise bound, integrated: `Dⁿ φ ∈ L²` with
-  -- `hⁿ ‖Dⁿ φ‖₂ ≤ 2ᵏ B ∑_{j ≤ k} hʲ ‖‖Dʲ u‖‖₂`.
-  set Ψ : E → ℝ := (2 ^ k * B) • ∑ j ∈ Finset.range (k + 1),
-    h ^ j • fun x ↦ ‖iteratedFDeriv ℝ j u x‖ with hΨ
-  have hΨm : MemLp Ψ 2 :=
-    (memLp_finsetSum' _ fun j hj ↦ (hum' j hj).const_smul (h ^ j)).const_smul _
-  have key (n : ℕ) (hn : n ≤ k) :
-      MemLp (iteratedFDeriv ℝ n φ) 2 ∧
-        h ^ n * lpNorm (iteratedFDeriv ℝ n φ) 2 volume ≤
-          2 ^ k * B * ∑ j ∈ Finset.range (k + 1),
-            h ^ j * lpNorm (fun x ↦ ‖iteratedFDeriv ℝ j u x‖) 2 volume := by
-    have hle' (x : E) : ‖(h ^ n • iteratedFDeriv ℝ n φ) x‖ ≤ Ψ x := by
-      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (pow_nonneg hh.le n)]
-      simpa [hΨ, Finset.sum_apply] using hle n hn x
-    have hm : MemLp (h ^ n • iteratedFDeriv ℝ n φ) 2 :=
-      hΨm.of_le ((hφ.continuous_iteratedFDeriv (by exact_mod_cast hn)).const_smul _
-        |>.aestronglyMeasurable) (.of_forall fun x ↦ (hle' x).trans (le_abs_self _))
-    refine ⟨by simpa [(pow_pos hh n).ne'] using hm.const_smul (h ^ n)⁻¹, ?_⟩
-    rw [← lpNorm_const_smul_of_nonneg (pow_nonneg hh.le n)]
-    refine (lpNorm_mono_real hΨm hle').trans ?_
-    rw [hΨ, lpNorm_const_smul_of_nonneg (by positivity)]
-    refine mul_le_mul_of_nonneg_left ((lpNorm_sum_le (fun j hj ↦ (hum' j hj).const_smul _)
-      one_le_two).trans (Finset.sum_le_sum fun j _ ↦ ?_)) (by positivity)
-    rw [lpNorm_const_smul_of_nonneg (pow_nonneg hh.le j)]
-  refine ⟨fun i hi ↦ (key i hi).1, ?_⟩
-  have hsum : ∑ j ∈ Finset.range (k + 1), h ^ j * lpNorm (fun x ↦ ‖iteratedFDeriv ℝ j u x‖) 2
-      volume = ∑ j ∈ Finset.range (k + 1), h ^ j * lpNorm (iteratedFDeriv ℝ j u) 2 volume :=
-    Finset.sum_congr rfl fun j hj ↦ by
-      rw [lpNorm_norm (hum j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))).aestronglyMeasurable]
-  rw [semiclassicalSobolevNorm, semiclassicalSobolevNorm, mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh.le _)
-  calc ∑ n ∈ Finset.range (k + 1), h ^ n * lpNorm (iteratedFDeriv ℝ n φ) 2 volume
-      ≤ ∑ _n ∈ Finset.range (k + 1), 2 ^ k * B *
-          ∑ j ∈ Finset.range (k + 1), h ^ j * lpNorm (iteratedFDeriv ℝ j u) 2 volume :=
-        Finset.sum_le_sum fun n hn ↦ hsum ▸ (key n (Nat.lt_succ_iff.1 (Finset.mem_range.1 hn))).2
-    _ = _ := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        push_cast
-        ring
+  simpa using memLp_and_semiclassicalSobolevNorm_le_of_le_on nullMeasurableSet_univ hφ
+    (by simpa only [Measure.restrict_univ] using hum) hh hB0
+    (fun _ _ x hx ↦ absurd (Set.mem_univ x) hx) hle
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F]
   {g : E → 𝕜} {f : E → F}
+
+/-- **Multipliers supported in a set.** Let `g` be a scalar function of class `Cᵏ` with
+`hⁱ ‖Dⁱ g‖ ≤ B` everywhere for `i ≤ k`, whose topological support lies in a null measurable set `s`,
+such as a cutoff equal to zero off a ball. For `h > 0` and `f` of class `Cᵏ` with `Dⁱ f ∈ L²(s)`
+for `i ≤ k`, the derivatives of `g • f` through order `k` are square integrable and
+
+`‖g • f‖_{k,h} ≤ (k + 1) 2ᵏ B ‖f‖_{k,h,s}`.
+
+Only the derivatives of `f` on `s` enter: `f` need not be square integrable off `s`. -/
+theorem semiclassicalSobolevNorm_smul_le_of_le_left_of_tsupport_subset {s : Set E}
+    (hs : NullMeasurableSet s) (hgs : tsupport g ⊆ s) (hg : ContDiff ℝ k g) (hf : ContDiff ℝ k f)
+    (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2 (volume.restrict s)) (hh : 0 < h)
+    (hB : ∀ i ≤ k, ∀ x, h ^ i * ‖iteratedFDeriv ℝ i g x‖ ≤ B) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ g y • f y) 2) ∧
+      semiclassicalSobolevNorm k h (fun y ↦ g y • f y) ≤
+        (k + 1) * 2 ^ k * B * semiclassicalSobolevNormOn k h s f :=
+  memLp_and_semiclassicalSobolevNorm_le_of_le_on hs (hg.smul hf) hfm hh
+    (nonneg_of_forall_pow_mul_norm_iteratedFDeriv_le hB 0)
+    (fun n _ _x hx ↦ Function.notMem_support.1 fun hx' ↦
+      hx (hgs (tsupport_smul_subset_left g f (support_iteratedFDeriv_subset n hx'))))
+    fun _n hn ↦ hg.pow_mul_norm_iteratedFDeriv_smul_le_of_le_left hf hh.le hB hn
 
 /-- **Multipliers with semiclassical `Cᵏ` bounds.** Let `g` be a scalar function of class `Cᵏ`
 with `hⁱ ‖Dⁱ g‖ ≤ B` everywhere for `i ≤ k`, such as a gauge transformation or a cutoff varying on
@@ -613,10 +799,9 @@ theorem semiclassicalSobolevNorm_smul_le_of_le_left (hg : ContDiff ℝ k g) (hf 
     (hB : ∀ i ≤ k, ∀ x, h ^ i * ‖iteratedFDeriv ℝ i g x‖ ≤ B) :
     (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ g y • f y) 2) ∧
       semiclassicalSobolevNorm k h (fun y ↦ g y • f y) ≤
-        (k + 1) * 2 ^ k * B * semiclassicalSobolevNorm k h f :=
-  memLp_and_semiclassicalSobolevNorm_le_of_le (hg.smul hf) hfm hh
-    (nonneg_of_forall_pow_mul_norm_iteratedFDeriv_le hB 0)
-    fun _n hn ↦ hg.pow_mul_norm_iteratedFDeriv_smul_le_of_le_left hf hh.le hB hn
+        (k + 1) * 2 ^ k * B * semiclassicalSobolevNorm k h f := by
+  simpa using semiclassicalSobolevNorm_smul_le_of_le_left_of_tsupport_subset nullMeasurableSet_univ
+    (Set.subset_univ _) hg hf (by simpa only [Measure.restrict_univ] using hfm) hh hB
 
 /-- **Multiplication by a function with semiclassical `Cᵏ` bounds.** Let `f` be of class `Cᵏ` with
 `hⁱ ‖Dⁱ f‖ ≤ B` everywhere for `i ≤ k`. For `h > 0` and a scalar function `g` of class `Cᵏ` with
@@ -652,47 +837,188 @@ theorem semiclassicalSobolevNorm_clm_apply_le_of_le_left {G : Type*} [NormedAddC
     (nonneg_of_forall_pow_mul_norm_iteratedFDeriv_le hB 0)
     fun _n hn ↦ hA.pow_mul_norm_iteratedFDeriv_clm_apply_le_of_le_left hf hh.le hB hn
 
+/-- **Bilinear products with one factor under semiclassical `Cᵏ` bounds.** Let
+`L : F' →L[ℝ] F →L[ℝ] G` be a continuous bilinear map and `g : E → F'` of class `Cᵏ` with
+`hⁱ ‖Dⁱ g‖ ≤ B` everywhere for `i ≤ k`, such as a background field varying on the scale `h`. For
+`h > 0` and `f` of class `Cᵏ` with square-integrable derivatives through order `k`, the
+derivatives of `y ↦ L (g y) (f y)` through order `k` are square integrable and
+
+`‖L (g, f)‖_{k,h} ≤ (k + 1) 2ᵏ ‖L‖ B ‖f‖_{k,h}`.
+
+This is `TauCeti.semiclassicalSobolevNorm_clm_apply_le_of_le_left` for the multiplier
+`y ↦ L (g y)`. -/
+theorem semiclassicalSobolevNorm_clm_apply_apply_le_of_le_left {F' G : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (L : F' →L[ℝ] F →L[ℝ] G) {g : E → F'} {f : E → F} (hg : ContDiff ℝ k g)
+    (hf : ContDiff ℝ k f) (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) (hh : 0 < h)
+    (hB : ∀ i ≤ k, ∀ x, h ^ i * ‖iteratedFDeriv ℝ i g x‖ ≤ B) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ L (g y) (f y)) 2) ∧
+      semiclassicalSobolevNorm k h (fun y ↦ L (g y) (f y)) ≤
+        (k + 1) * 2 ^ k * (‖L‖ * B) * semiclassicalSobolevNorm k h f :=
+  semiclassicalSobolevNorm_clm_apply_le_of_le_left (A := fun y ↦ L (g y)) (L.contDiff.comp hg) hf
+    hfm hh fun i hi x ↦ by
+      calc h ^ i * ‖iteratedFDeriv ℝ i (L ∘ g) x‖
+          ≤ h ^ i * (‖L‖ * ‖iteratedFDeriv ℝ i g x‖) :=
+            mul_le_mul_of_nonneg_left
+              (L.norm_iteratedFDeriv_comp_left hg.contDiffAt (by exact_mod_cast hi))
+              (pow_nonneg hh.le i)
+        _ = ‖L‖ * (h ^ i * ‖iteratedFDeriv ℝ i g x‖) := by ring
+        _ ≤ ‖L‖ * B := mul_le_mul_of_nonneg_left (hB i hi x) (norm_nonneg L)
+
+/-- `TauCeti.semiclassicalSobolevNorm_clm_apply_apply_le_of_le_left` with the constant
+`(k + 1) 2ᵏ ‖L‖` hidden, uniformly in the scale `h`, the bound `B` and the two factors, together
+with the regularity of the product: `‖L (g, f)‖_{k,h} ≤ C B ‖f‖_{k,h}`. -/
+theorem exists_semiclassicalSobolevNorm_clm_apply_apply_le_of_le_left {F' G : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (L : F' →L[ℝ] F →L[ℝ] G) (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ h B : ℝ, 0 < h → ∀ (g : E → F') (f : E → F), ContDiff ℝ k g →
+      ContDiff ℝ k f → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) →
+      (∀ i ≤ k, ∀ x, h ^ i * ‖iteratedFDeriv ℝ i g x‖ ≤ B) →
+      ContDiff ℝ k (fun y ↦ L (g y) (f y)) ∧
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ L (g y) (f y)) 2) ∧
+        semiclassicalSobolevNorm k h (fun y ↦ L (g y) (f y)) ≤
+          C * B * semiclassicalSobolevNorm k h f := by
+  refine ⟨(k + 1) * 2 ^ k * ‖L‖, by positivity, fun h B hh g f hg hf hfm hB ↦ ?_⟩
+  obtain ⟨hm, hle⟩ := semiclassicalSobolevNorm_clm_apply_apply_le_of_le_left L hg hf hfm hh hB
+  exact ⟨(L.contDiff.comp hg).clm_apply hf, hm, hle.trans_eq (by ring)⟩
+
 end Multiplier
 
 /-! ### Bilinear maps -/
 
 section Bilinear
 
-/-- **Composition with a fixed continuous linear map.** For `f` of class `Cᵏ` with
-square-integrable derivatives through order `k`, a continuous linear map `L` and `h ≥ 0`, the
-derivatives of `L ∘ f` through order `k` are square integrable and
-`‖L ∘ f‖_{k,h} ≤ ‖L‖ ‖f‖_{k,h}`. -/
-theorem semiclassicalSobolevNorm_clm_comp_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (L : F →L[ℝ] G) {k : ℕ} {f : E → F} (hf : ContDiff ℝ k f)
-    (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) {h : ℝ} (hh : 0 ≤ h) :
-    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2) ∧
-      semiclassicalSobolevNorm k h (L ∘ f) ≤ ‖L‖ * semiclassicalSobolevNorm k h f := by
-  have hle (i : ℕ) (hi : i ≤ k) (x : E) :
-      ‖iteratedFDeriv ℝ i (L ∘ f) x‖ ≤ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖ :=
-    L.norm_iteratedFDeriv_comp_left hf.contDiffAt (by exact_mod_cast hi)
-  have hbound (i : ℕ) (hi : i ≤ k) : MemLp (fun x ↦ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖) 2 :=
-    (hfm i hi).norm.const_mul ‖L‖
-  have hm (i : ℕ) (hi : i ≤ k) : MemLp (iteratedFDeriv ℝ i (L ∘ f)) 2 :=
-    (hbound i hi).of_le
-      ((L.contDiff.comp hf).continuous_iteratedFDeriv (by exact_mod_cast hi)).aestronglyMeasurable
-      (.of_forall fun x ↦ (hle i hi x).trans (le_abs_self _))
+/-- **First-order operators with constant coefficients.** For a continuous linear map
+`T : (E →L[ℝ] F) →L[ℝ] G`, such as a divergence, an exterior derivative or a Dirac operator with
+constant symbol, `f` of class `Cᵏ⁺¹` with square-integrable derivatives through order `k + 1` and
+`h ≥ 0`, the derivatives of `y ↦ T (D f y)` through order `k` are square integrable and
+
+`h ‖T ∘ Df‖_{k,h} ≤ ‖T‖ ‖f‖_{k+1,h}`:
+
+the operator `h T D` is bounded from order `k + 1` to order `k`, uniformly in `h`
+(`TauCeti.mul_semiclassicalSobolevNorm_fderiv_le`). -/
+theorem mul_semiclassicalSobolevNorm_clm_comp_fderiv_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (T : (E →L[ℝ] F) →L[ℝ] G) {k : ℕ} {f : E → F} (hf : ContDiff ℝ (k + 1) f)
+    (hfm : ∀ i ≤ k + 1, MemLp (iteratedFDeriv ℝ i f) 2) {h : ℝ} (hh : 0 ≤ h) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ T (fderiv ℝ f y)) 2) ∧
+      h * semiclassicalSobolevNorm k h (fun y ↦ T (fderiv ℝ f y)) ≤
+        ‖T‖ * semiclassicalSobolevNorm (k + 1) h f := by
+  have hD : ContDiff ℝ k (fderiv ℝ f) := hf.fderiv_right (by norm_cast)
+  obtain ⟨hm, hle⟩ := semiclassicalSobolevNorm_clm_comp_le T hD
+    (fun i hi ↦ memLp_iteratedFDeriv_fderiv_iff.2 (hfm (i + 1) (by omega))) hh
   refine ⟨hm, ?_⟩
-  rw [semiclassicalSobolevNorm, semiclassicalSobolevNorm, mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh _)
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun i hi ↦ ?_
-  have hi : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-  have hL : lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume ≤
-      ‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume := by
-    refine (lpNorm_mono_real (hbound i hi) (hle i hi)).trans_eq ?_
-    rw [show (fun x ↦ ‖L‖ * ‖iteratedFDeriv ℝ i f x‖) =
-        ‖L‖ • fun x ↦ ‖iteratedFDeriv ℝ i f x‖ by
-          funext x; rw [Pi.smul_apply, smul_eq_mul],
-      lpNorm_const_smul_of_nonneg (norm_nonneg L), lpNorm_norm (hfm i hi).aestronglyMeasurable]
-  calc h ^ i * lpNorm (iteratedFDeriv ℝ i (L ∘ f)) 2 volume
-      ≤ h ^ i * (‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume) :=
-        mul_le_mul_of_nonneg_left hL (pow_nonneg hh i)
-    _ = ‖L‖ * (h ^ i * lpNorm (iteratedFDeriv ℝ i f) 2 volume) := by ring
+  calc h * semiclassicalSobolevNorm k h (T ∘ fderiv ℝ f)
+      ≤ h * (‖T‖ * semiclassicalSobolevNorm k h (fderiv ℝ f)) := mul_le_mul_of_nonneg_left hle hh
+    _ = ‖T‖ * (h * semiclassicalSobolevNorm k h (fderiv ℝ f)) := by ring
+    _ ≤ ‖T‖ * semiclassicalSobolevNorm (k + 1) h f :=
+        mul_le_mul_of_nonneg_left (mul_semiclassicalSobolevNorm_fderiv_le hh) (norm_nonneg T)
+
+/-- `TauCeti.mul_semiclassicalSobolevNorm_clm_comp_fderiv_le` with the constant `‖T‖` hidden,
+uniformly in the scale `h` and the field, together with the regularity of `y ↦ T (D f y)`:
+`h ‖T ∘ Df‖_{k,h} ≤ C ‖f‖_{k+1,h}`. -/
+theorem exists_mul_semiclassicalSobolevNorm_clm_comp_fderiv_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (T : (E →L[ℝ] F) →L[ℝ] G) (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 ≤ h → ∀ f : E → F, ContDiff ℝ (k + 1) f →
+      (∀ i ≤ k + 1, MemLp (iteratedFDeriv ℝ i f) 2) →
+      ContDiff ℝ k (fun y ↦ T (fderiv ℝ f y)) ∧
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ T (fderiv ℝ f y)) 2) ∧
+        h * semiclassicalSobolevNorm k h (fun y ↦ T (fderiv ℝ f y)) ≤
+          C * semiclassicalSobolevNorm (k + 1) h f :=
+  ⟨‖T‖, norm_nonneg T, fun _ hh _ hf hfm ↦
+    have hT := mul_semiclassicalSobolevNorm_clm_comp_fderiv_le T hf hfm hh
+    ⟨T.contDiff.comp (hf.fderiv_right le_rfl), hT.1, hT.2⟩⟩
+
+/-- **A weighted first-order operator plus a multiplication.** Let `T : (E →L[ℝ] F) →L[ℝ] G` be a
+first-order operator with constant coefficients and `L : F' →L[ℝ] F'' →L[ℝ] G` a continuous
+bilinear map. There is `C ≥ 0` such that for `h > 0`, `f` of class `Cᵏ⁺¹` with square-integrable
+derivatives through order `k + 1`, `g` of class `Cᵏ` with `hⁱ ‖Dⁱ g‖ ≤ B` everywhere for `i ≤ k`,
+and `u` of class `Cᵏ` with square-integrable derivatives through order `k`, the field
+`h² T (D f) + L (g, u)` is of class `Cᵏ` with square-integrable derivatives through order `k` and
+
+`‖h² T (D f) + L (g, u)‖_{k,h} ≤ C (h ‖f‖_{k+1,h} + ‖u‖_{k,h})`.
+
+The weight `h²` absorbs the factor `h⁻¹` that the derivative costs
+(`TauCeti.mul_semiclassicalSobolevNorm_clm_comp_fderiv_le`), and the multiplication is bounded by
+`TauCeti.semiclassicalSobolevNorm_clm_apply_apply_le_of_le_left`. -/
+theorem exists_semiclassicalSobolevNorm_sq_smul_clm_comp_fderiv_add_clm_apply_apply_le
+    {F' F'' G : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup F'']
+    [NormedSpace ℝ F''] [NormedAddCommGroup G] [NormedSpace ℝ G] (T : (E →L[ℝ] F) →L[ℝ] G)
+    (L : F' →L[ℝ] F'' →L[ℝ] G) (k : ℕ) (B : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (f : E → F) (g : E → F') (u : E → F''), ContDiff ℝ k g →
+      (∀ i ≤ k, ∀ x, h ^ i * ‖iteratedFDeriv ℝ i g x‖ ≤ B) →
+      ContDiff ℝ (k + 1) f → ContDiff ℝ k u → (∀ i ≤ k + 1, MemLp (iteratedFDeriv ℝ i f) 2) →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i u) 2) →
+      ContDiff ℝ k ((h ^ 2 • fun y ↦ T (fderiv ℝ f y)) + fun y ↦ L (g y) (u y)) ∧
+      (∀ i ≤ k, MemLp
+        (iteratedFDeriv ℝ i ((h ^ 2 • fun y ↦ T (fderiv ℝ f y)) + fun y ↦ L (g y) (u y))) 2) ∧
+        semiclassicalSobolevNorm k h ((h ^ 2 • fun y ↦ T (fderiv ℝ f y)) + fun y ↦ L (g y) (u y)) ≤
+          C * (h * semiclassicalSobolevNorm (k + 1) h f + semiclassicalSobolevNorm k h u) := by
+  obtain ⟨C₁, hC₁, hD⟩ := exists_mul_semiclassicalSobolevNorm_clm_comp_fderiv_le T k
+  obtain ⟨C₂, hC₂, hP⟩ := exists_semiclassicalSobolevNorm_clm_apply_apply_le_of_le_left (E := E) L k
+  refine ⟨C₁ + C₂ * |B|, by positivity, fun h hh f g u hg hgB hf hu hfm hum ↦ ?_⟩
+  have hB := nonneg_of_forall_pow_mul_norm_iteratedFDeriv_le hgB 0
+  obtain ⟨hDc, hDm, hDle⟩ := hD h hh.le f hf hfm
+  obtain ⟨hPc, hPm, hPle⟩ := hP h B hh g u hg hu hum hgB
+  have hDle' : semiclassicalSobolevNorm k h (h ^ 2 • fun y ↦ T (fderiv ℝ f y)) ≤
+      h * (C₁ * semiclassicalSobolevNorm (k + 1) h f) := by
+    rw [semiclassicalSobolevNorm_const_smul, abs_of_nonneg (sq_nonneg h), sq, mul_assoc]
+    exact mul_le_mul_of_nonneg_left hDle hh.le
+  obtain ⟨h₁, h₂, h₃⟩ := semiclassicalSobolevNorm_add_le_of_le hh.le (hDc.const_smul _)
+    (fun i hi ↦ (hDm i hi).iteratedFDeriv_const_smul _) hDle' hPc hPm hPle
+  refine ⟨h₁, h₂, h₃.trans ?_⟩
+  have hf0 := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg (k + 1) hh.le f)
+  have hu0 := semiclassicalSobolevNorm_nonneg k hh.le u
+  rw [abs_of_nonneg hB, add_mul, mul_add, mul_add]
+  calc h * (C₁ * semiclassicalSobolevNorm (k + 1) h f) + C₂ * B * semiclassicalSobolevNorm k h u
+      = C₁ * (h * semiclassicalSobolevNorm (k + 1) h f) +
+          C₂ * B * semiclassicalSobolevNorm k h u := by ring
+    _ ≤ _ := by
+        have := mul_nonneg hC₁ hu0
+        have := mul_nonneg (mul_nonneg hC₂ hB) hf0
+        linarith
+
+/-- **Fields with values in a submodule.** For a field `f` with values in a submodule `p` of `F`,
+of class `Cᵏ` with square-integrable derivatives through order `k`, and `h ≥ 0`, the field read in
+`F` is of class `Cᵏ` with square-integrable derivatives through order `k` and has at most the
+semiclassical norm of `f`. -/
+theorem semiclassicalSobolevNorm_coe_le {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] {p : Submodule 𝕜 F} {k : ℕ}
+    {h : ℝ} {f : E → p} (hf : ContDiff ℝ k f) (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2)
+    (hh : 0 ≤ h) :
+    ContDiff ℝ k (fun y ↦ (f y : F)) ∧ (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ (f y : F)) 2) ∧
+      semiclassicalSobolevNorm k h (fun y ↦ (f y : F)) ≤ semiclassicalSobolevNorm k h f := by
+  set S := p.subtypeL.restrictScalars ℝ
+  obtain ⟨hm, hle⟩ := semiclassicalSobolevNorm_clm_comp_le S hf hfm hh
+  have hS : ‖S‖ ≤ 1 :=
+    (ContinuousLinearMap.norm_restrictScalars _).trans_le (Submodule.norm_subtypeL_le _)
+  exact ⟨S.contDiff.comp hf, hm, hle.trans (mul_le_of_le_one_left
+    (semiclassicalSobolevNorm_nonneg k hh f) hS)⟩
+
+/-- **Pairing two fields.** For `f` and `g` of class `Cᵏ` with square-integrable derivatives
+through order `k` and `h ≥ 0`, the derivatives of `y ↦ (f y, g y)` through order `k` are square
+integrable and `‖(f, g)‖_{k,h} ≤ ‖f‖_{k,h} + ‖g‖_{k,h}`. -/
+theorem semiclassicalSobolevNorm_prodMk_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {k : ℕ} {h : ℝ} {f : E → F} {g : E → G} (hf : ContDiff ℝ k f) (hg : ContDiff ℝ k g)
+    (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) (hgm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2)
+    (hh : 0 ≤ h) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ (f y, g y)) 2) ∧
+      semiclassicalSobolevNorm k h (fun y ↦ (f y, g y)) ≤
+        semiclassicalSobolevNorm k h f + semiclassicalSobolevNorm k h g := by
+  set J₁ := ContinuousLinearMap.inl ℝ F G
+  set J₂ := ContinuousLinearMap.inr ℝ F G
+  have hfun : (fun y ↦ (f y, g y)) = J₁ ∘ f + J₂ ∘ g := by
+    funext y
+    simp [J₁, J₂]
+  obtain ⟨h₁m, h₁⟩ := semiclassicalSobolevNorm_clm_comp_le J₁ hf hfm hh
+  obtain ⟨h₂m, h₂⟩ := semiclassicalSobolevNorm_clm_comp_le J₂ hg hgm hh
+  obtain ⟨-, hm, hle⟩ := semiclassicalSobolevNorm_add_le_of_le hh (J₁.contDiff.comp hf) h₁m
+    (h₁.trans (mul_le_of_le_one_left (semiclassicalSobolevNorm_nonneg k hh f)
+      (ContinuousLinearMap.norm_inl_le_one ℝ F G)))
+    (J₂.contDiff.comp hg) h₂m
+    (h₂.trans (mul_le_of_le_one_left (semiclassicalSobolevNorm_nonneg k hh g)
+      (ContinuousLinearMap.norm_inr_le_one ℝ F G)))
+  rw [hfun]
+  exact ⟨hm, hle⟩
 
 /-- One term of the expansion of a bilinear product in bases: if the scalar algebra estimate
 holds with the constant `C₀`, then `y ↦ (a (f y) b (g y)) • w` for fixed linear functionals `a`
@@ -802,6 +1128,19 @@ theorem exists_semiclassicalSobolevNorm_bilinear_le {k : ℕ} (hk : finrank ℝ 
           semiclassicalSobolevNorm k h f * semiclassicalSobolevNorm k h g := by
         rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
         exact Finset.sum_congr rfl fun p _ ↦ by ring
+
+/-- The algebra estimate `TauCeti.exists_semiclassicalSobolevNorm_bilinear_le` for one fixed
+continuous bilinear map `L`, with its operator norm absorbed into the constant. -/
+theorem exists_semiclassicalSobolevNorm_apply_apply_le {G H : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H] [FiniteDimensional ℝ F]
+    [FiniteDimensional ℝ G] {k : ℕ} (hk : finrank ℝ E < 2 * k) (L : F →L[ℝ] G →L[ℝ] H) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (f : E → F) (g : E → G), ContDiff ℝ k f → ContDiff ℝ k g →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2) →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun x ↦ L (f x) (g x)) 2) ∧
+        semiclassicalSobolevNorm k h (fun x ↦ L (f x) (g x)) ≤
+          C * semiclassicalSobolevNorm k h f * semiclassicalSobolevNorm k h g := by
+  obtain ⟨C, hC, hB⟩ := exists_semiclassicalSobolevNorm_bilinear_le (F := F) hk G H
+  exact ⟨C * ‖L‖, by positivity, fun h hh f g hf hg hfm hgm ↦ hB h hh L f g hf hg hfm hgm⟩
 
 end Bilinear
 

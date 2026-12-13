@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
 import Mathlib.Tactic.NoncommRing
 
@@ -28,8 +28,8 @@ Casimir operators differ by a scalar (`TauCeti.lift_fockColHom_glCasimir`):
 On a common eigenvector the two Casimir eigenvalues therefore differ by `n n' (n - n') / 4`. This
 matches the parameters: if `λ'` is `λ` with the string `σ_t = ((t - 1) / 2, …, -(t - 1) / 2)`
 inserted, then `|λ'|² - |ρ_{n'}|² = |λ|² - |ρ_n|² - n n' (n' - n) / 4`
-(`TauCeti.sum_sq_sub_eq_of_equiv_sum` in `TauCeti/Algebra/Lie/GeneralLinear/Casimir.lean`), and
-`|λ|² - |ρ|²` is the eigenvalue of `TauCeti.glCasimir` on a highest weight vector of weight
+(`TauCeti.sum_sq_sub_eq_of_equiv_sum` in `TauCeti/Algebra/Lie/GeneralLinear/Casimir/Basic.lean`),
+and `|λ|² - |ρ|²` is the eigenvalue of `TauCeti.glCasimir` on a highest weight vector of weight
 `λ - ρ` (`TauCeti.glCasimir_eigenvalue_eq_sum_sq_sub`).
 
 ## Main results

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelPath
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
+import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -62,12 +63,28 @@ empty unless `y` has smaller index than `x`
   critical points of consecutive index, a trajectory space is made of the records of unbroken
   trajectories, has empty boundary, is finite, and, when some level of `c` lies strictly between
   the values at its ends, has as many points as there are unparametrized trajectories.
+* `IsAdaptedPseudoGradient.IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one`,
+  `IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one`:
+  the same finiteness and empty boundary, stated for points of `criticalPoints`; so the unbroken
+  trajectories are open in the trajectory space
+  (`isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one` in the
+  namespace `IsAdaptedPseudoGradient.IsMorseSmale`).
+* `IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem`,
+  `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem`,
+  `IsAdaptedPseudoGradient.exists_homeomorph_morseBrokenTrajectorySpace_of_forall_notMem`: when no
+  critical value lies strictly between the values at its ends, a trajectory space is made of the
+  records of unbroken trajectories, has empty boundary, and is a copy of the level slice
+  `W^u(x) ∩ W^s(y) ∩ {f = c}` on any of its levels `c`.
+* `IsAdaptedPseudoGradient.exists_notMem_morseBrokenTrajectorySpaceBoundary`: every point of a
+  trajectory from `x` to `y` lies on an unbroken trajectory of the trajectory space.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceComp_assoc`,
   `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary`:
   the composition maps of the trajectory spaces are associative and land in the boundary.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpace_eq_empty_of_le`: under
   the Morse–Smale condition, the trajectory space from `x` to `y` is empty when the index of `x` is
   at most that of `y`.
+* `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_empty_of_value_le`: the trajectory
+  space from `x` to `y` is empty when `f x ≤ f y`.
 
 ## References
 
@@ -149,6 +166,12 @@ theorem morseBrokenTrajectorySpace_subset (x y : M) :
 theorem value_lt_of_mem_morseBrokenTrajectorySpace {x y : M} {w : c ⁻¹' Ioo (f y) (f x) → M}
     (hw : w ∈ hX.morseBrokenTrajectorySpace c x y) : f y < f x :=
   hX.value_lt_of_mem_morseBrokenTrajectoryRecords hw.1 hw.2
+
+/-- The trajectory space from `x` to `y` is empty when `f x ≤ f y`, since `f` decreases strictly
+along it. -/
+theorem morseBrokenTrajectorySpace_eq_empty_of_value_le {x y : M} (hxy : f x ≤ f y) :
+    hX.morseBrokenTrajectorySpace c x y = ∅ :=
+  eq_empty_of_forall_notMem fun _ hw ↦ (hX.value_lt_of_mem_morseBrokenTrajectorySpace hw).not_ge hxy
 
 /-- **The index drops along a trajectory space.** Under the Morse–Smale condition, the trajectory
 space from `x` to `y` is empty when the Morse index of `x` is at most that of `y`: a broken
@@ -232,6 +255,110 @@ theorem IsMorseSmale.finite_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
         ((c ⁻¹' Ioo (f y) (f x)).domRestrict c i₀)).to_subtype
       .of_equiv _ Φ.toEquiv.symm
     exact Set.toFinite _
+
+/-- **Between consecutive indices a trajectory space of critical points is finite.** For critical
+points `x` and `z` with `ind x = ind z + 1`, the space `L(x, z)` is finite
+(`IsMorseSmale.finite_morseBrokenTrajectorySpace`). -/
+theorem IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one (h : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f) {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    Finite (hX.morseBrokenTrajectorySpace c x z) :=
+  (h.finite_morseBrokenTrajectorySpace hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz).to_subtype
+
+/-- **Between consecutive indices nothing is broken.** For critical points `x` and `z` with
+`ind x ≤ ind z + 1`, the boundary of `L(x, z)` is empty
+(`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`). -/
+theorem IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    hX.morseBrokenTrajectorySpaceBoundary c x z = ∅ :=
+  h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz
+
+namespace IsMorseSmale
+
+/-- **Between consecutive indices every trajectory is unbroken.** For critical points `x` and `z`
+with `ind x ≤ ind z + 1`, the boundary of `L(x, z)` is empty, so the unbroken trajectories are open
+in `L(x, z)`: their inclusion is an open embedding. -/
+theorem isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    Topology.IsOpenEmbedding (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ →
+      hX.morseBrokenTrajectorySpace c x z) := by
+  refine IsOpen.isOpenEmbedding_subtypeVal ?_
+  rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxz, compl_empty]
+  exact isOpen_univ
+
+end IsMorseSmale
+
+/-- **Without an intermediate critical value a trajectory space is made of unbroken trajectories.**
+If no critical point of `f` takes a value strictly between `f y` and `f x`, the trajectory space
+from `x` to `y` is the set of records of the unbroken trajectories from `x` to `y`
+(`IsAdaptedPseudoGradient.morseBrokenTrajectoryRecords_eq_morseTrajectoryRecords_of_forall_notMem`).
+-/
+theorem morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem {x y : M}
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0) (hxy : x ≠ y)
+    (hcrit : ∀ z, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 → f z ∉ Ioo (f y) (f x)) :
+    hX.morseBrokenTrajectorySpace c x y =
+      hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) := by
+  ext w
+  rw [mem_morseBrokenTrajectorySpace,
+    hX.morseBrokenTrajectoryRecords_eq_morseTrajectoryRecords_of_forall_notMem hx hy hxy hcrit,
+    and_iff_right hxy]
+
+/-- **Without an intermediate critical value a trajectory space has empty boundary.** If no
+critical point of `f` takes a value strictly between `f y` and `f x`, every broken trajectory from
+`x` to `y` is unbroken. -/
+theorem morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem {x y : M}
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0)
+    (hcrit : ∀ z, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 → f z ∉ Ioo (f y) (f x)) :
+    hX.morseBrokenTrajectorySpaceBoundary c x y = ∅ :=
+  eq_empty_of_forall_notMem fun w hw ↦ hw <|
+    (morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem hx hy w.property.1
+      hcrit).subset w.property
+
+/-- **Without an intermediate critical value a trajectory space is a level slice.** If no critical
+point of `f` takes a value strictly between `f y` and `f x`, reading off the point on a level
+`c i₀` of the family identifies the trajectory space from `x` to `y` with the level slice
+`W^u(x) ∩ W^s(y) ∩ {f = c i₀}`. -/
+theorem exists_homeomorph_morseBrokenTrajectorySpace_of_forall_notMem {x y : M}
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0) (hxy : x ≠ y)
+    (hcrit : ∀ z, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 → f z ∉ Ioo (f y) (f x))
+    (i₀ : c ⁻¹' Ioo (f y) (f x)) :
+    ∃ Φ : hX.morseBrokenTrajectorySpace c x y ≃ₜ
+        ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i₀}),
+      ∀ w, (Φ w : M) = (w : c ⁻¹' Ioo (f y) (f x) → M) i₀ := by
+  obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords hxy
+    (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) (fun i ↦ i.property) i₀
+  have hrec := hX.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem (c := c)
+    hx hy hxy hcrit
+  exact ⟨(Homeomorph.setCongr hrec).trans Φ, fun w ↦
+    (hΦ (Homeomorph.setCongr hrec w)).trans (by rw [Homeomorph.setCongr_apply])⟩
+
+/-- **The unbroken trajectory through a point.** For levels dense between `f y` and `f x`, every
+point `m` of a trajectory from `x` to `y` lies on an unbroken trajectory of the trajectory space
+from `x` to `y`, whose point on the level of each point of the orbit of `m` is that point. -/
+theorem exists_notMem_morseBrokenTrajectorySpaceBoundary (hf : IsMorse 𝓘(ℝ, E) f) {x y m : M}
+    (hdense : Ioo (f y) (f x) ⊆ closure (range c)) (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0)
+    (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0) (hxy : x ≠ y)
+    (hm : m ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet y) :
+    ∃ w : hX.morseBrokenTrajectorySpace c x y, w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y ∧
+      ∀ t, hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w (f (hX.flow t m)) =
+        hX.flow t m := by
+  -- The points of the orbit of `m` on the levels.
+  choose τ hτ using fun i : c ⁻¹' Ioo (f y) (f x) ↦
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm i.property.1
+      i.property.2).exists
+  have hrec : (fun i ↦ hX.flow (τ i) m) ∈
+      hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
+    hX.mem_morseTrajectoryRecords.2 ⟨m, hm, fun i ↦ ⟨hτ i, τ i, rfl⟩⟩
+  refine ⟨⟨_, mem_morseBrokenTrajectorySpace.2 ⟨hxy,
+    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hy hxy _ hrec⟩⟩,
+    notMem_morseBrokenTrajectorySpaceBoundary.2 hrec, fun t ↦ ?_⟩
+  exact hX.morseLevelPoint_eq_of_orbit hf (subset_closure_range_domRestrict_preimage isOpen_Ioo
+    hdense) hx hy hxy hm (fun i ↦ ⟨hτ i, τ i, rfl⟩) (Or.inr (Or.inr ⟨t, rfl⟩))
 
 variable {x z y : M}
 

@@ -27,6 +27,8 @@ group (`OnePoint.instContMDiffSMul`) restricted along the analytic inclusion
 
 * `OnePoint.instContMDiffSMulPSL`: the Möbius action of `PSL(2, 𝕜)` on `OnePoint 𝕜` is jointly
   analytic.
+* `OnePoint.instContMDiffSMulPSLReal`: the Möbius action of `PSL(2, ℂ)` on the Riemann sphere is
+  jointly smooth for the underlying real manifolds.
 
 ## References
 
@@ -64,5 +66,15 @@ instance instContMDiffSMulPSL :
           (g := fun p : OnePoint 𝕜 × PSL(2, 𝕜) ↦ p.2 • p.1) QuotientGroup.mk_surjective le_rfl).1
         (hSL.congr fun p ↦ pslMk_smul p.2 p.1)
     exact hPSL.comp (contMDiff_snd.prodMk contMDiff_fst)
+
+/-- **The Möbius action of `PSL(2, ℂ)` on the Riemann sphere is jointly smooth for the underlying
+real structures.** The holomorphic action is in particular real-analytic, for `PSL(2, ℂ)` and the
+Riemann sphere regarded as real manifolds. -/
+instance instContMDiffSMulPSLReal {n : WithTop ℕ∞} :
+    ContMDiffSMul 𝓘(ℝ, SpecialLinearGroup.Model (Fin 2) ℂ) 𝓘(ℝ, ℂ) n PSL(2, ℂ) (OnePoint ℂ) where
+  contMDiff_smul := by
+    simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+      ((contMDiff_smul (I := 𝓘(ℂ, SpecialLinearGroup.Model (Fin 2) ℂ)) (I' := 𝓘(ℂ)) (n := ω)
+        (G := PSL(2, ℂ)) (M := OnePoint ℂ)).restrictScalars ℝ).of_le le_top
 
 end OnePoint

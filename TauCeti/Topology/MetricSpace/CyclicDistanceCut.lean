@@ -14,7 +14,6 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 
 import TauCeti.Data.Fin.Basic
-import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -66,10 +65,11 @@ The sampling of compact families of free Moore loops into these cuts is in
 * `TauCeti.cyclicDistanceCut δ`: the cyclic tuples whose consecutive distances are bounded by `δ`.
 * `TauCeti.cyclicDistanceCutRepeatFirst`: the map between cuts repeating the first vertex.
 * `TauCeti.cyclicDistanceCutRepeatFirstIterate`: the map between cuts repeating the first vertex
-  several times.
+  several times, and `TauCeti.repeatFirstCutoff`, the cut-offs of the repeated tuples.
 * `TauCeti.basedCyclicDistanceCut δ x`: the tuples of the cut with first vertex `x`, and
   `TauCeti.basedCyclicDistanceCutRestrict`, the restriction to them of a map of cuts keeping the
-  first vertex, such as `TauCeti.basedCyclicDistanceCutRepeatFirstIterate`.
+  first vertex, such as `TauCeti.basedCyclicDistanceCutRepeatFirstIterate`, with
+  `TauCeti.basedCyclicDistanceCutRestrictHomotopy` for homotopies keeping the first vertex.
 * `TauCeti.cyclicDistanceCutFunctor`: the sequence of cuts for growing cut-offs.
 * `TauCeti.basedCyclicDistanceCutFunctor`: the sequence of based cuts at `x`.
 
@@ -77,6 +77,12 @@ The sampling of compact families of free Moore loops into these cuts is in
 
 * `TauCeti.isClosed_cyclicDistanceCut`, `TauCeti.isCompact_cyclicDistanceCut`: the cut is closed,
   and compact in a compact space.
+* `TauCeti.cyclicDistanceCut_eq_setOf_sq`: for nonnegative cut-offs, the cut is cut out by the
+  squared inequalities.
+* `TauCeti.dist_sub_one_lt_of_forall_sq_sub_sq_nonneg`: for nonnegative cut-offs below `r`, the
+  tuples satisfying the squared inequalities have all their edges shorter than `r`.
+* `TauCeti.isOpen_setOf_forall_dist_sub_one_lt`: the tuples whose edges are all shorter than `r`
+  form an open set.
 * `TauCeti.dist_cons_self_zero_sub_one`, `TauCeti.dist_cons_self_one_sub_one`,
   `TauCeti.dist_cons_self_succ_succ_sub_one`: the edge lengths after repeating the first vertex.
 * `TauCeti.cons_mem_cyclicDistanceCut`: repeating the first vertex maps one cut into another.
@@ -85,6 +91,10 @@ The sampling of compact families of free Moore loops into these cuts is in
   space is Hausdorff.
 * `TauCeti.cyclicDistanceCutFunctor_map_homOfLE`: the maps of the sequence of cuts repeat the
   first vertex.
+* `TauCeti.isClosedEmbedding_cyclicDistanceCutFunctor_map_succ`: in a Hausdorff space they are
+  closed embeddings.
+* `TauCeti.isClosedEmbedding_basedCyclicDistanceCutFunctor_map_succ`: so are their restrictions to
+  the based distance cuts.
 * `TauCeti.homotopic_basedCyclicDistanceCutRestrict`: homotopies of maps of cuts keeping the
   first vertex restrict to the based distance cuts.
 
@@ -114,6 +124,22 @@ theorem mem_cyclicDistanceCut {δ : Fin (n + 1) → ℝ} {q : Fin (n + 1) → X}
     q ∈ cyclicDistanceCut δ ↔ ∀ i, dist (q i) (q (i - 1)) ≤ δ i :=
   Iff.rfl
 
+/-- For nonnegative cut-offs, the distance cut is cut out by the squared inequalities
+`d(qᵢ, qᵢ₋₁)² ≤ δᵢ²`. -/
+theorem cyclicDistanceCut_eq_setOf_sq {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, 0 ≤ δ i) :
+    cyclicDistanceCut (X := X) δ = {q | ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2} := by
+  ext q
+  simp only [mem_cyclicDistanceCut, mem_ofPred_eq, sub_nonneg]
+  exact forall_congr' fun i ↦ (sq_le_sq₀ dist_nonneg (hδ i)).symm
+
+/-- For nonnegative cut-offs below `r`, the tuples satisfying the squared inequalities
+`d(qᵢ, qᵢ₋₁)² ≤ δᵢ²` have all their edges shorter than `r`. -/
+theorem dist_sub_one_lt_of_forall_sq_sub_sq_nonneg {δ : Fin (n + 1) → ℝ} {r : ℝ}
+    (hδ : ∀ i, 0 ≤ δ i) (hδr : ∀ i, δ i < r) {q : Fin (n + 1) → X}
+    (hq : ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2) (i : Fin (n + 1)) :
+    dist (q i) (q (i - 1)) < r :=
+  ((sq_le_sq₀ dist_nonneg (hδ i)).1 (sub_nonneg.1 (hq i))).trans_lt (hδr i)
+
 /-- The distance cut is closed. -/
 theorem isClosed_cyclicDistanceCut (δ : Fin (n + 1) → ℝ) :
     IsClosed (cyclicDistanceCut (X := X) δ) := by
@@ -124,6 +150,10 @@ theorem isClosed_cyclicDistanceCut (δ : Fin (n + 1) → ℝ) :
 theorem isCompact_cyclicDistanceCut [CompactSpace X] (δ : Fin (n + 1) → ℝ) :
     IsCompact (cyclicDistanceCut (X := X) δ) :=
   (isClosed_cyclicDistanceCut δ).isCompact
+
+/-- In a compact space the distance cut is a compact space. -/
+instance [CompactSpace X] (δ : Fin (n + 1) → ℝ) : CompactSpace (cyclicDistanceCut (X := X) δ) :=
+  isCompact_iff_compactSpace.1 (isCompact_cyclicDistanceCut δ)
 
 /-- The distance cut grows with the cut-offs. -/
 theorem cyclicDistanceCut_mono {δ δ' : Fin (n + 1) → ℝ} (h : δ ≤ δ') :
@@ -145,6 +175,12 @@ distance less than `r` from the next one. -/
 theorem dist_add_one_lt_of_forall_dist_sub_one_lt {r : ℝ} {q : Fin (n + 1) → X}
     (h : ∀ i, dist (q i) (q (i - 1)) < r) (i : Fin (n + 1)) : dist (q i) (q (i + 1)) < r := by
   simpa only [add_sub_cancel_right, dist_comm] using h (i + 1)
+
+/-- The cyclic tuples whose consecutive distances are all less than `r` form an open set. -/
+theorem isOpen_setOf_forall_dist_sub_one_lt (r : ℝ) :
+    IsOpen {q : Fin (n + 1) → X | ∀ i, dist (q i) (q (i - 1)) < r} := by
+  simp only [ofPred_forall]
+  exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
 
 /-- Repeating the first vertex keeps the closing edge `(q₀, qₙ)` at the vertex `0`. -/
 theorem dist_cons_self_zero_sub_one (q : Fin (n + 1) → X) :
@@ -317,6 +353,28 @@ theorem coe_cyclicDistanceCutRepeatFirstIterate_apply (k : ℕ) {δ : Fin (n + 1
     (cyclicDistanceCutRepeatFirstIterate k h q : Fin (n + k + 1) → X) j = q.val ⟨j - k, by omega⟩ :=
   (rfl)
 
+/-- The cut-offs `j ↦ δ (j - k)` of the tuples of the distance cut with cut-offs `δ` with their
+first vertex repeated `k` more times: the image of that cut under
+`TauCeti.cyclicDistanceCutRepeatFirstIterate k` lies in the distance cut with these cut-offs. -/
+def repeatFirstCutoff (k : ℕ) (δ : Fin (n + 1) → ℝ) : Fin (n + k + 1) → ℝ :=
+  fun j ↦ δ ⟨j - k, by omega⟩
+
+@[simp]
+theorem repeatFirstCutoff_apply (k : ℕ) (δ : Fin (n + 1) → ℝ) (j : Fin (n + k + 1)) :
+    repeatFirstCutoff k δ j = δ ⟨j - k, by omega⟩ :=
+  (rfl)
+
+/-- The repeated cut-offs bound the tuples repeating the first vertex: the hypothesis of
+`TauCeti.cyclicDistanceCutRepeatFirstIterate k` for the cut-offs `TauCeti.repeatFirstCutoff k δ`. -/
+theorem le_repeatFirstCutoff (k : ℕ) (δ : Fin (n + 1) → ℝ) (j : Fin (n + k + 1)) :
+    δ ⟨j - k, by omega⟩ ≤ repeatFirstCutoff k δ j :=
+  (repeatFirstCutoff_apply k δ j).ge
+
+/-- Cut-offs below `r` stay below `r` with their first cut-off repeated. -/
+theorem repeatFirstCutoff_lt (k : ℕ) {δ : Fin (n + 1) → ℝ} {r : ℝ} (h : ∀ i, δ i < r)
+    (j : Fin (n + k + 1)) : repeatFirstCutoff k δ j < r :=
+  (repeatFirstCutoff_apply k δ j).trans_lt (h _)
+
 /-- Repeating the first vertex keeps the first vertex. -/
 theorem coe_cyclicDistanceCutRepeatFirstIterate_apply_zero (k : ℕ) {δ : Fin (n + 1) → ℝ}
     {δ' : Fin (n + k + 1) → ℝ} (h : ∀ j : Fin (n + k + 1), δ ⟨j - k, by omega⟩ ≤ δ' j)
@@ -426,6 +484,29 @@ theorem coe_basedCyclicDistanceCutRestrict_apply {m : ℕ} {δ : Fin (n + 1) →
     (basedCyclicDistanceCutRestrict f hf x q : cyclicDistanceCut (X := X) δ') = f q :=
   coe_restrictPreimageMap {x} _ q
 
+/-- **Homotopies keeping the first vertex restrict to based distance cuts.** A homotopy between
+two maps of distance cuts keeping the first vertex, through maps keeping the first vertex, as a
+homotopy between their restrictions to the based distance cuts at `x`: the case `S = {x}` of
+`TauCeti.restrictPreimageHomotopy` for the first vertex. -/
+def basedCyclicDistanceCutRestrictHomotopy {m : ℕ} {δ : Fin (n + 1) → ℝ}
+    {δ' : Fin (m + 1) → ℝ} {f g : C(cyclicDistanceCut (X := X) δ, cyclicDistanceCut (X := X) δ')}
+    {hf : ∀ q, (f q : Fin (m + 1) → X) 0 = q.val 0}
+    {hg : ∀ q, (g q : Fin (m + 1) → X) 0 = q.val 0} (H : f.Homotopy g)
+    (hH : ∀ p, (H p : Fin (m + 1) → X) 0 = p.2.val 0) (x : X) :
+    (basedCyclicDistanceCutRestrict f hf x).Homotopy (basedCyclicDistanceCutRestrict g hg x) :=
+  restrictPreimageHomotopy {x} H (fun t q ↦ hH (t, q)) _ _
+
+@[simp]
+theorem coe_basedCyclicDistanceCutRestrictHomotopy_apply {m : ℕ} {δ : Fin (n + 1) → ℝ}
+    {δ' : Fin (m + 1) → ℝ} {f g : C(cyclicDistanceCut (X := X) δ, cyclicDistanceCut (X := X) δ')}
+    {hf : ∀ q, (f q : Fin (m + 1) → X) 0 = q.val 0}
+    {hg : ∀ q, (g q : Fin (m + 1) → X) 0 = q.val 0} (H : f.Homotopy g)
+    (hH : ∀ p, (H p : Fin (m + 1) → X) 0 = p.2.val 0) (x : X)
+    (p : unitInterval × basedCyclicDistanceCut (X := X) δ x) :
+    (basedCyclicDistanceCutRestrictHomotopy (hf := hf) (hg := hg) H hH x p :
+      cyclicDistanceCut (X := X) δ') = H (p.1, p.2.val) :=
+  coe_restrictPreimageHomotopy_apply {x} H _ _ _ p
+
 /-- **Homotopies keeping the first vertex restrict to based distance cuts.** If two maps of
 distance cuts keeping the first vertex are homotopic through maps keeping the first vertex, their
 restrictions to the based distance cuts at `x` are homotopic. -/
@@ -435,11 +516,7 @@ theorem homotopic_basedCyclicDistanceCutRestrict {m : ℕ} {δ : Fin (n + 1) →
     {hg : ∀ q, (g q : Fin (m + 1) → X) 0 = q.val 0} (H : f.Homotopy g)
     (hH : ∀ p, (H p : Fin (m + 1) → X) 0 = p.2.val 0) (x : X) :
     (basedCyclicDistanceCutRestrict f hf x).Homotopic (basedCyclicDistanceCutRestrict g hg x) :=
-  ContinuousMap.homotopic_of_fiber _ _
-    (H.toContinuousMap.comp ⟨fun z ↦ (z.2, z.1.val), by fun_prop⟩)
-    (fun q ↦ (H.apply_zero q.val).trans (coe_basedCyclicDistanceCutRestrict_apply f hf x q).symm)
-    (fun q ↦ (H.apply_one q.val).trans (coe_basedCyclicDistanceCutRestrict_apply g hg x q).symm)
-    fun q s ↦ (hH (s, q.val)).trans q.property
+  ⟨basedCyclicDistanceCutRestrictHomotopy H hH x⟩
 
 /-- **Repeating the first vertex several times maps based distance cuts into each other**: it
 keeps the first vertex. This is the restriction of
@@ -506,6 +583,17 @@ theorem sum_cutoff_le_mul_cutoff (h0 : 0 ≤ δ 0 0) (hδ : ∀ n i j, δ n i �
     _ = ((n + 1 : ℕ) : ℝ) * δ m j := by simp
     _ ≤ ((m + 1 : ℕ) : ℝ) * δ m j := mul_le_mul_of_nonneg_right (by exact_mod_cast (by omega)) hj
 
+/-- For cut-offs which grow from each stage to the next, the sum of the cut-offs of the tuples of
+the stage `n` with their first vertex repeated `k > 0` more times is at most `n + k + 1` times every
+cut-off of the stage `n + k`. This is the condition under which the vertices of these tuples slide
+along their broken geodesics within the cut of the stage `n + k`. -/
+theorem sum_repeatFirstCutoff_le_mul_cutoff (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n k : ℕ}
+    (hk : 0 < k) (j : Fin (n + k + 0 + 1)) :
+    ∑ l, repeatFirstCutoff k (δ n) l ≤ ((n + k + 0 + 1 : ℕ) : ℝ) * δ (n + k) j :=
+  calc ∑ l, repeatFirstCutoff k (δ n) l ≤ ∑ _l : Fin (n + k + 1), δ (n + k) j :=
+        Finset.sum_le_sum fun _ _ ↦ cutoff_le_of_forall_le_succ_of_lt hδ (by omega) _ _
+    _ = _ := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+
 variable (X)
 
 /-- **The sequence of distance cuts** `𝓛⁰X → 𝓛¹X → 𝓛²X → ⋯`: the distance cut with cut-offs
@@ -527,6 +615,16 @@ theorem cyclicDistanceCutFunctor_map_homOfLE_succ (h0 : 0 ≤ δ 0 0)
     ((cyclicDistanceCutFunctor X h0 hδ).map (homOfLE (Nat.le_add_right n 1))).hom =
       cyclicDistanceCutRepeatFirst h₀ h₁ h := by
   simp only [cyclicDistanceCutFunctor, Functor.ofSequence_map_homOfLE_succ, TopCat.hom_ofHom]
+
+/-- In a Hausdorff space, the maps of the sequence of distance cuts from each stage to the next are
+closed embeddings. -/
+theorem isClosedEmbedding_cyclicDistanceCutFunctor_map_succ [T2Space X] (h0 : 0 ≤ δ 0 0)
+    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (n : ℕ) :
+    Topology.IsClosedEmbedding
+      ((cyclicDistanceCutFunctor X h0 hδ).map (homOfLE n.le_succ)).hom := by
+  rw [cyclicDistanceCutFunctor_map_homOfLE_succ X h0 hδ n (hδ n 0 0)
+    (h0.trans (cutoff_le_of_forall_le_succ_of_lt hδ n.succ_pos 0 1)) fun _ ↦ hδ n _ _]
+  exact isClosedEmbedding_cyclicDistanceCutRepeatFirst _ _ _
 
 /-- **The maps of the sequence of distance cuts.** The map from the stage `n` to the stage `n + k`
 repeats the first vertex `k` more times (`TauCeti.cyclicDistanceCutRepeatFirstIterate`). -/
@@ -612,6 +710,15 @@ theorem basedCyclicDistanceCutFunctor_map_homOfLE (h0 : 0 ≤ δ 0 0)
   rw [coe_basedCyclicDistanceCutFunctor_map_apply,
     cyclicDistanceCutFunctor_map_homOfLE X h0 hδ n k h,
     basedCyclicDistanceCutRepeatFirstIterate_eq_restrict, coe_basedCyclicDistanceCutRestrict_apply]
+
+/-- In a Hausdorff space, the maps of the sequence of based distance cuts from each stage to the
+next are closed embeddings: they are the restrictions to the based distance cuts of the maps of
+the sequence of distance cuts (`TauCeti.isClosedEmbedding_cyclicDistanceCutFunctor_map_succ`). -/
+theorem isClosedEmbedding_basedCyclicDistanceCutFunctor_map_succ [T2Space X] (h0 : 0 ≤ δ 0 0)
+    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (x : X) (n : ℕ) :
+    Topology.IsClosedEmbedding
+      ((basedCyclicDistanceCutFunctor X h0 hδ x).map (homOfLE n.le_succ)).hom :=
+  (isClosedEmbedding_cyclicDistanceCutFunctor_map_succ X h0 hδ n).restrictPreimageMap {x} _
 
 end Sequence
 

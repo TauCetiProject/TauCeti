@@ -56,6 +56,8 @@ norm-nonincreasing operators on `R⟨X⟩`.
   the denominator is a multiplicative unit of norm one.
 * `TauCeti.MvPowerSeries.moebius_mul_moebiusDenom`, `TauCeti.MvPowerSeries.norm_moebius_le`: the
   Möbius series is the quotient `(a Xᵢ + b) / (c Xᵢ + d)` and lies in the closed unit ball.
+* `TauCeti.MvPowerSeries.moebiusDenom_pow_mul_moebius_pow`: clearing the denominators of a power of
+  the Möbius series.
 * `TauCeti.MvPowerSeries.restrictedAnalyticSubst_moebiusDenom_mul_moebiusDenom`,
   `TauCeti.MvPowerSeries.restrictedAnalyticSubst_moebiusNum_mul_moebiusDenom`: the cocycle laws of
   the denominators and numerators.
@@ -255,6 +257,24 @@ theorem moebius_eq_moebiusNum_of_eq_zero_of_eq_one (i : Fin k) {g : Matrix (Fin 
   rw [moebius_def, moebiusDenom_def, hc, hd, zero_smul, zero_add, map_one, Ring.inverse_one,
     mul_one]
 
+/-- The numerator `a Xᵢ + b` is the image of the polynomial `a Xᵢ + b`. -/
+theorem polynomialToRestricted_C_mul_X_add_C_eq_moebiusNum (i : Fin k)
+    (g : Matrix (Fin 2) (Fin 2) R) :
+    polynomialToRestricted (fun _ : Fin k ↦ (1 : ℝ))
+        (MvPolynomial.C (g 0 0) * MvPolynomial.X i + MvPolynomial.C (g 0 1)) =
+      moebiusNum i g := by
+  rw [moebiusNum_def, map_add, map_mul, polynomialToRestricted_X, Algebra.smul_def,
+    ← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes]
+
+/-- The denominator `c Xᵢ + d` is the image of the polynomial `c Xᵢ + d`. -/
+theorem polynomialToRestricted_C_mul_X_add_C_eq_moebiusDenom (i : Fin k)
+    (g : Matrix (Fin 2) (Fin 2) R) :
+    polynomialToRestricted (fun _ : Fin k ↦ (1 : ℝ))
+        (MvPolynomial.C (g 1 0) * MvPolynomial.X i + MvPolynomial.C (g 1 1)) =
+      moebiusDenom i g := by
+  rw [moebiusDenom_def, map_add, map_mul, polynomialToRestricted_X, Algebra.smul_def,
+    ← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes]
+
 variable [CompleteSpace R] [NormOneClass R] {i : Fin k} {g : Matrix (Fin 2) (Fin 2) R}
 
 /-- The denominator differs from its constant term `d` by `c Xᵢ`, of norm less than one. -/
@@ -290,6 +310,15 @@ theorem norm_ringInverse_moebiusDenom (hg : g ∈ moebiusSubmonoid R) :
 theorem moebius_mul_moebiusDenom (hg : g ∈ moebiusSubmonoid R) :
     moebius i g * moebiusDenom i g = moebiusNum i g := by
   rw [moebius_def, Ring.inverse_mul_cancel_right _ _ (isUnit_moebiusDenom hg)]
+
+/-- For `g ∈ moebiusSubmonoid R` and `m ≤ n`, clearing the denominators of `m` factors of the
+Möbius series: `(c Xᵢ + d) ^ n ((a Xᵢ + b) / (c Xᵢ + d)) ^ m = (a Xᵢ + b) ^ m (c Xᵢ + d) ^ (n - m)`.
+-/
+theorem moebiusDenom_pow_mul_moebius_pow (hg : g ∈ moebiusSubmonoid R) {m n : ℕ} (hmn : m ≤ n) :
+    moebiusDenom i g ^ n * moebius i g ^ m = moebiusNum i g ^ m * moebiusDenom i g ^ (n - m) := by
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  rw [Nat.add_sub_cancel_left, ← moebius_mul_moebiusDenom hg, mul_pow, pow_add]
+  ring
 
 /-- For `g ∈ moebiusSubmonoid R` the Möbius series lies in the closed unit ball, so it can be
 substituted into series restricted at radius one. -/

@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.Henselian
+public import TauCeti.RingTheory.Huber.Henselian.Basic
+public import TauCeti.RingTheory.Huber.Henselian.Independence
 public import TauCeti.RingTheory.Huber.Padic.Field
 
 /-!
-# Checks for henselian subrings of complete Huber rings
+# Checks for henselian Huber rings
 
 The power-bounded subring of `ℚ_p` lifts the simple root zero of `X^p - X - p`. A ring of
 definition is henselian along the radical of its ideal of definition. The power-bounded subring
 of `ℤ_p`, which is not a Tate ring, is henselian along its topologically nilpotent elements.
+Every discrete ring is henselian, and so is the complete field `ℚ_p`.
 -/
 
 public section
@@ -70,5 +72,13 @@ example (x : ℤ_[p]) : ¬ IsPseudoUniformizer x := by
   exact PadicInt.not_isTateRing (p := p)
     (IsTateRing.of_isOpen_isBounded P.ringOfDefinition P.isOpen_ringOfDefinition
       P.isBounded_ringOfDefinition hx)
+
+/-- Every discrete ring is henselian. -/
+example {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [DiscreteTopology R] :
+    IsHenselian R :=
+  inferInstance
+
+/-- The complete field `ℚ_p` is henselian. -/
+example : IsHenselian ℚ_[p] := inferInstance
 
 end TauCeti.Huber.HenselianChecks

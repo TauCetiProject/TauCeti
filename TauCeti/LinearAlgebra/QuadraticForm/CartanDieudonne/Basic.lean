@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import Mathlib.LinearAlgebra.Eigenspace.Zero
@@ -373,13 +373,13 @@ private theorem exists_reflectionWord_of_apply_eq_self
   obtain ⟨l, hllen, hlprod⟩ := ih (n - 1) (by omega)
     (by rw [B.finrank_orthogonal hB, finrank_span_singleton hane, hn]) (Q.restrict U) hQU
     (orthogonalGroup.restrict g (map_orthogonal_of_mem_orthogonalGroup g.property
-      (by rw [Submodule.map_span_singleton, LinearEquiv.coe_coe, ha])))
+      (by rw [Submodule.map_span_singleton, LinearEquiv.coe_toLinearMap, ha])))
   refine ⟨l.map (anisotropicVectorOfRestrict Q U), by simp only [List.length_map]; omega,
     Subtype.ext (LinearEquiv.toLinearMap_injective ?_)⟩
   refine LinearMap.ext_on_codisjoint (B.isCompl_span_singleton_orthogonal haa).codisjoint
     (fun x hx ↦ ?_) (fun y hy ↦ ?_)
   · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    simp only [LinearEquiv.coe_coe, map_smul, ha]
+    simp only [LinearEquiv.coe_toLinearMap, map_smul, ha]
     rw [reflectionWord_restrict_apply_of_isOrtho Q U l a fun u hu ↦
       (QuadraticMap.associated_isOrtho.mp (hu a (Submodule.mem_span_singleton_self _))).symm]
   · have happ := reflectionWord_restrict_apply Q U l ⟨y, hy⟩

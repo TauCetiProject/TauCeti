@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Neighborhood
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Union
 public import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Local homology of a compact subset of a manifold
@@ -70,22 +71,13 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 every point has a neighbourhood `U` such that local homology along every compact subset of `U`
 vanishes above degree `n`. Then local homology along every compact set vanishes above degree
 `n`: a compact set is a finite union of compact pieces, each in such a neighbourhood, and the
-intersection of two pieces again lies in one (`TauCeti.isZero_localHomology_biUnion`). -/
+intersection of two pieces again lies in one (`TauCeti.mayerVietoris_induction_isCompact`). -/
 theorem isZero_localHomology_of_isCompact_of_forall_mem_nhds {n : ℕ}
     (h : ∀ x : M, ∃ U ∈ 𝓝 x, ∀ B ⊆ U, IsCompact B → ∀ k, n < k → IsZero (localHomology R B k))
-    {A : Set M} (hA : IsCompact A) {k : ℕ} (hk : n < k) : IsZero (localHomology R A k) := by
-  choose U hU hUz using h
-  obtain ⟨t, -, hAt⟩ := hA.elim_nhds_subcover (fun x ↦ interior (U x))
-    fun x _ ↦ interior_mem_nhds.2 (hU x)
-  obtain ⟨K, hKc, hKU, rfl⟩ :=
-    hA.finite_compact_cover t _ (fun _ _ ↦ isOpen_interior) hAt
-  refine isZero_localHomology_biUnion (𝒢 := {B | IsCompact B ∧ ∃ x, B ⊆ U x})
-    (fun B hB ↦ hB.1.isClosed) (fun B hB B' hB' ↦ ?_) (fun B hB ↦ ?_) t
-    (fun x _ ↦ ⟨hKc x, x, (hKU x).trans interior_subset⟩) hk
-  · obtain ⟨x, hx⟩ := hB.2
-    exact ⟨hB.1.inter_right hB'.1.isClosed, x, inter_subset_left.trans hx⟩
-  · obtain ⟨x, hx⟩ := hB.2
-    exact hUz x B hx hB.1
+    {A : Set M} (hA : IsCompact A) {k : ℕ} (hk : n < k) : IsZero (localHomology R A k) :=
+  mayerVietoris_induction_isCompact (P := fun S k ↦ IsZero (localHomology R S k))
+    (fun k _ ↦ isZero_localHomology_empty R k)
+    (fun _ _ hS hT _ _ ↦ isZero_localHomology_union hS hT) h hA hk
 
 end Abelian
 
@@ -369,25 +361,17 @@ theorem exists_localHomologyRestriction_eq_of_isCompact (hn : finrank ℝ E = n)
     ∃ γ : (localHomology N A n : ModuleCat.{w} Λ),
       ∀ x (hx : x ∈ A), localHomologyRestriction N (singleton_subset_iff.2 hx) n γ = α x := by
   have := ChartedSpace.locallyCompactSpace E M
-  -- Induct over `A`: the part of `A` in `t` lies in a compact `K ⊆ A` along which the family glues.
-  obtain ⟨K, _, hAK, hKA, hglue⟩ : ∃ K, IsCompact K ∧ A ∩ A ⊆ K ∧ K ⊆ A ∧ Glues N α K := by
-    refine hA.induction_on (p := fun t ↦ ∃ K, IsCompact K ∧ t ∩ A ⊆ K ∧ K ⊆ A ∧ Glues N α K)
-      ⟨∅, isCompact_empty, by simp, empty_subset _, 0, fun x hx ↦ hx.elim⟩
-      (fun s t hst ⟨K, hKc, htK, hKA, hK⟩ ↦
-        ⟨K, hKc, (inter_subset_inter_left _ hst).trans htK, hKA, hK⟩)
-      (fun s t ⟨K, hKc, hsK, hKA, hK⟩ ⟨L, hLc, htL, hLA, hL⟩ ↦
-        ⟨K ∪ L, hKc.union hLc, union_inter_distrib_right s t A ▸ union_subset_union hsK htL,
-          union_subset hKA hLA, hK.union N hn hKc hLc hL⟩) fun x hx ↦ ?_
-    obtain ⟨U, hU, β, hβ⟩ := hα x hx
-    obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
-    obtain ⟨K, hK, hKV, hKc⟩ := local_compact_nhds hV
-    have hAK : A ∩ K ⊆ U := fun y hy ↦ hVU ⟨hKV hy.2, hy.1⟩
-    refine ⟨K, mem_nhdsWithin_of_mem_nhds hK, A ∩ K, hA.inter_right hKc.isClosed,
-      fun y hy ↦ ⟨hy.2, hy.1⟩, inter_subset_left, localHomologyRestriction N hAK n β,
-      fun y hy ↦ ?_⟩
-    rw [localHomologyRestriction_comp_apply]
-    exact hβ y (hAK hy) hy.1
-  rwa [subset_antisymm hKA (inter_self A ▸ hAK)] at hglue
+  refine hA.induction_on_isCompact (P := Glues N α) ⟨0, fun x hx ↦ hx.elim⟩
+    (fun S T hS hT ↦ Glues.union N hn hS hT) fun x hx ↦ ?_
+  -- Near `x`, the family consists of the restrictions of a single class `β`.
+  obtain ⟨U, hU, β, hβ⟩ := hα x hx
+  obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
+  obtain ⟨K, hK, hKV, hKc⟩ := local_compact_nhds hV
+  have hAK : A ∩ K ⊆ U := fun y hy ↦ hVU ⟨hKV hy.2, hy.1⟩
+  refine ⟨A ∩ K, inter_mem_nhdsWithin A hK, inter_subset_left, hA.inter_right hKc.isClosed,
+    localHomologyRestriction N hAK n β, fun y hy ↦ ?_⟩
+  rw [localHomologyRestriction_comp_apply]
+  exact hβ y (hAK hy) hy.1
 
 /-- **Local homology classes of a compact set are glued from local data.** Let `A` be a compact
 subset of a Hausdorff space modelled on a real normed space of dimension `n`, and let

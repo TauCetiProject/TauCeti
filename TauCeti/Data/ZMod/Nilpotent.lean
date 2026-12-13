@@ -61,4 +61,8 @@ theorem natCast_self_pow_ne_zero (hp : 1 < p) (hn : 1 < n) : (p : ZMod (p ^ n)) 
   have : n ≤ 1 := (Nat.pow_dvd_pow_iff_le_right hp).mp (by rwa [pow_one])
   omega
 
+/-- In `ℤ/p²ℤ` the class of `p` squares to zero. -/
+theorem natCast_mul_self_eq_zero (p : ℕ) : (p : ZMod (p ^ 2)) * p = 0 := by
+  rw [← sq]; exact natCast_pow_eq_zero_of_le p le_rfl
+
 end ZMod

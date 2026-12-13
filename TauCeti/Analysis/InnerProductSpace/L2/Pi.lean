@@ -37,6 +37,8 @@ tensor, and coordinatewise Hilbert bases multiply to a Hilbert basis `TauCeti.pi
   complement.
 * `TauCeti.piHilbertBasis_apply`, `TauCeti.coeFn_piHilbertBasis` — the `k`-th basis vector is the
   tensor of the `k i`-th coordinate basis vectors, a.e. equal to `∏ i, b i (k i)`.
+* `TauCeti.coeFn_piHilbertBasis_of_ae_eq` — coordinatewise a.e. identifications of the basis
+  vectors transfer to the product basis vector.
 * `TauCeti.piHilbertBasis_repr_L2piMul` — the coordinates of a tensor are the products of its
   coordinatewise coordinates.
 
@@ -328,7 +330,7 @@ theorem orthogonal_span_range_L2piMul_eq_bot {κ : ι → Type*}
     refine inner_L2piMul_eq_zero_of_forall_basis b (fun k => ?_) F
     rw [inner_eq_zero_symm]
     exact hh _ (Submodule.subset_span ⟨k, rfl⟩)
-  have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num) (by norm_num)
+  have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num)
     (fun s _ hs' => integrableOn_Lp_of_measure_ne_top h one_le_two hs'.ne)
     (fun s hs hs' => setIntegral_eq_zero_of_forall_inner_pi hz s hs hs')
   rw [Lp.ext_iff]
@@ -364,5 +366,16 @@ theorem coeFn_piHilbertBasis {κ : ι → Type*}
     ⇑(piHilbertBasis b k) =ᵐ[Measure.pi μ] fun x : ∀ i, α i => ∏ i, b i (k i) (x i) := by
   rw [piHilbertBasis_apply]
   exact coeFn_L2piMul _
+
+/-- If each coordinate basis vector `b i (k i)` is a.e. equal to a function `f i`, then the `k`-th
+vector of `piHilbertBasis` is a.e. the pointwise product `∏ i, f i`, by
+`MeasureTheory.Measure.ae_eq_pi`. -/
+theorem coeFn_piHilbertBasis_of_ae_eq {κ : ι → Type*}
+    (b : ∀ i, HilbertBasis (κ i) 𝕜 (Lp 𝕜 2 (μ i))) {k : ∀ i, κ i} {f : ∀ i, α i → 𝕜}
+    (hf : ∀ i, ⇑(b i (k i)) =ᵐ[μ i] f i) :
+    ⇑(piHilbertBasis b k) =ᵐ[Measure.pi μ] fun x : ∀ i, α i => ∏ i, f i (x i) := by
+  filter_upwards [coeFn_piHilbertBasis b k, Measure.ae_eq_pi hf] with x hx hk
+  rw [hx]
+  exact Finset.prod_congr rfl fun i _ => congrFun hk i
 
 end TauCeti

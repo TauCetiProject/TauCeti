@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
-public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.Prod.Diagonal
+import TauCeti.LinearAlgebra.Prod.Graph
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 
 /-!

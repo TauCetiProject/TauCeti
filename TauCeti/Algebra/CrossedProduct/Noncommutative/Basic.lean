@@ -297,53 +297,6 @@ section Lift
 
 variable {R : Type*} [Semiring R] [_root_.Algebra k R]
 
-/-- A coefficient algebra map and images of the basis elements extend to an algebra map
-exactly when they respect the twisting, multiplication, and identity relations. -/
-noncomputable def lift (f : D →ₐ[k] R) (u : G → R)
-    (hf : ∀ g d, u g * f d = f (c.action g d) * u g)
-    (hu : ∀ g h, u g * u h = f (c.factor g h) * u (g * h)) (hu₁ : u 1 = 1) :
-    Algebra c →ₐ[k] R :=
-  have hsb (g : G) (d : D) : (Finsupp.lsum k fun g ↦
-      LinearMap.mulRight k (u g) ∘ₗ f.toLinearMap) ((basis c).repr (d • basis c g)) =
-      f d * u g := by simp
-  AlgHom.ofLinearMap ((Finsupp.lsum k fun g ↦ LinearMap.mulRight k (u g) ∘ₗ f.toLinearMap) ∘ₗ
-      (basis c).repr.toLinearMap.restrictScalars k)
-    (by
-      rw [LinearMap.comp_apply, one_def, ← one_smul D (basis c 1),
-        LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, hsb, map_one, hu₁, mul_one])
-    fun a b ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
-      induction a using induction_on with
-      | zero => simp
-      | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']
-      | smul_basis g d =>
-        induction b using induction_on with
-        | zero => simp
-        | add b b' hb hb' => simp only [mul_add, map_add, hb, hb']
-        | smul_basis h e =>
-          simp only [smul_basis_mul_smul_basis, hsb, map_mul, mul_assoc]
-          rw [← hu, ← mul_assoc (f (c.action g e)), ← hf]
-          simp only [mul_assoc]
-
-variable (f : D →ₐ[k] R) (u : G → R)
-  (hf : ∀ g d, u g * f d = f (c.action g d) * u g)
-  (hu : ∀ g h, u g * u h = f (c.factor g h) * u (g * h)) (hu₁ : u 1 = 1)
-
-/-- The universal map sends a coefficient multiple of `[g]` to `f(d) u(g)`. -/
-@[simp]
-theorem lift_smul_basis (g : G) (d : D) :
-    lift f u hf hu hu₁ (d • basis c g) = f d * u g := by simp [lift]
-
-/-- The universal map has the specified values on basis elements. -/
-@[simp]
-theorem lift_basis (g : G) : lift f u hf hu hu₁ (basis c g) = u g := by
-  rw [← one_smul D (basis c g), lift_smul_basis, map_one, one_mul]
-
-/-- The universal map restricts to the given coefficient map. -/
-@[simp]
-theorem lift_inc (d : D) : lift f u hf hu hu₁ (inc c d) = f d := by
-  rw [inc_apply, lift_smul_basis, hu₁, mul_one]
-
 /-- An algebra map is determined by the coefficient inclusion and the basis elements. -/
 @[ext]
 theorem algHom_ext {F H : Algebra c →ₐ[k] R}
@@ -355,10 +308,86 @@ theorem algHom_ext {F H : Algebra c →ₐ[k] R}
     | add a b ha hb => simp only [map_add, ha, hb]
     | smul_basis g d => rw [smul_def, map_mul, map_mul, hinc, hbasis]
 
-/-- The universal map is the unique map with the prescribed coefficient and basis values. -/
-theorem lift_unique (F : Algebra c →ₐ[k] R) (hinc : ∀ d, F (inc c d) = f d)
-    (hbasis : ∀ g, F (basis c g) = u g) : F = lift f u hf hu hu₁ :=
-  algHom_ext (fun d ↦ by rw [hinc, lift_inc]) fun g ↦ by rw [hbasis, lift_basis]
+variable (fu : {fu : (D →ₐ[k] R) × (G → R) //
+      (∀ g d, fu.2 g * fu.1 d = fu.1 (c.action g d) * fu.2 g) ∧
+      (∀ g h, fu.2 g * fu.2 h = fu.1 (c.factor g h) * fu.2 (g * h)) ∧
+      fu.2 1 = 1})
+
+/-- The forward map of `CrossedSystem.Algebra.lift`, `d[g] ↦ f(d) u(g)`. -/
+private noncomputable def liftAux : Algebra c →ₐ[k] R :=
+  have hsb (g : G) (d : D) : (Finsupp.lsum k fun g ↦
+      LinearMap.mulRight k (fu.val.2 g) ∘ₗ fu.val.1.toLinearMap)
+      ((basis c).repr (d • basis c g)) = fu.val.1 d * fu.val.2 g := by simp
+  AlgHom.ofLinearMap ((Finsupp.lsum k fun g ↦
+      LinearMap.mulRight k (fu.val.2 g) ∘ₗ fu.val.1.toLinearMap) ∘ₗ
+      (basis c).repr.toLinearMap.restrictScalars k)
+    (by
+      rw [LinearMap.comp_apply, one_def, ← one_smul D (basis c 1),
+        LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, hsb, map_one,
+        fu.property.2.2, mul_one])
+    fun a b ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        LinearEquiv.coe_toLinearMap]
+      induction a using induction_on with
+      | zero => simp
+      | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']
+      | smul_basis g d =>
+        induction b using induction_on with
+        | zero => simp
+        | add b b' hb hb' => simp only [mul_add, map_add, hb, hb']
+        | smul_basis h e =>
+          simp only [smul_basis_mul_smul_basis, hsb, map_mul, mul_assoc]
+          rw [← fu.property.2.1, ← mul_assoc (fu.val.1 (c.action g e)), ← fu.property.1]
+          simp only [mul_assoc]
+
+private theorem liftAux_smul_basis (g : G) (d : D) :
+    liftAux fu (d • basis c g) = fu.val.1 d * fu.val.2 g := by simp [liftAux]
+
+private theorem liftAux_basis (g : G) : liftAux fu (basis c g) = fu.val.2 g := by
+  rw [← one_smul D (basis c g), liftAux_smul_basis, map_one, one_mul]
+
+private theorem liftAux_inc (d : D) : liftAux fu (inc c d) = fu.val.1 d := by
+  rw [inc_apply, liftAux_smul_basis, fu.property.2.2, mul_one]
+
+/-- The **universal property of the crossed-product algebra**: algebra maps out of `Algebra c`
+correspond to a coefficient algebra map `f` and images `u g` of the basis elements respecting
+the twisting, multiplication, and identity relations. The forward map sends `d[g]` to
+`f(d) u(g)`; the inverse restricts to `inc c` and the basis. The shape, a subtype of compatible
+pairs, follows Mathlib's `Algebra.TensorProduct.liftEquiv`. -/
+noncomputable def lift :
+    {fu : (D →ₐ[k] R) × (G → R) //
+      (∀ g d, fu.2 g * fu.1 d = fu.1 (c.action g d) * fu.2 g) ∧
+      (∀ g h, fu.2 g * fu.2 h = fu.1 (c.factor g h) * fu.2 (g * h)) ∧
+      fu.2 1 = 1} ≃ (Algebra c →ₐ[k] R) where
+  toFun := liftAux
+  invFun F := ⟨(F.comp (inc c), F ∘ basis c),
+    fun g d ↦ by simp only [AlgHom.comp_apply, Function.comp_apply, ← map_mul, basis_mul_inc],
+    fun g h ↦ by simp only [AlgHom.comp_apply, Function.comp_apply, ← map_mul, basis_mul_basis],
+    by simp only [Function.comp_apply, ← one_def, map_one]⟩
+  left_inv fu := Subtype.ext <| Prod.ext (AlgHom.ext (liftAux_inc fu)) (funext (liftAux_basis fu))
+  right_inv F := algHom_ext (liftAux_inc _) (liftAux_basis _)
+
+/-- The universal map sends a coefficient multiple of `[g]` to `f(d) u(g)`. -/
+@[simp]
+theorem lift_smul_basis (g : G) (d : D) :
+    lift fu (d • basis c g) = fu.val.1 d * fu.val.2 g :=
+  liftAux_smul_basis fu g d
+
+/-- The universal map has the specified values on basis elements. -/
+@[simp]
+theorem lift_basis (g : G) : lift fu (basis c g) = fu.val.2 g :=
+  liftAux_basis fu g
+
+/-- The universal map restricts to the given coefficient map. -/
+@[simp]
+theorem lift_inc (d : D) : lift fu (inc c d) = fu.val.1 d :=
+  liftAux_inc fu d
+
+/-- The inverse of the universal map restricts to `inc c` and the basis. -/
+@[simp]
+theorem lift_symm_apply_coe (F : Algebra c →ₐ[k] R) :
+    (lift.symm F : (D →ₐ[k] R) × (G → R)) = (F.comp (inc c), F ∘ basis c) :=
+  (rfl)
 
 end Lift
 

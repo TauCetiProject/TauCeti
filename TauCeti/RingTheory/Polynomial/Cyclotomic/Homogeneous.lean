@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Homogenize
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Reflect
 
 /-!

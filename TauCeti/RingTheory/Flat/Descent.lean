@@ -53,8 +53,8 @@ theorem RingHom.FaithfullyFlat.of_lTensor {R S : Type*} (A : Type*) {B D : Type*
   algebraize [f.toRingHom, (Algebra.TensorProduct.lTensor (S := S) A f).toRingHom]
   -- `A ⊗[R] D` is the base change of `D` along `B → A ⊗[R] B`, as in `RingHom.Flat.lTensor`.
   let e : A ⊗[R] D ≃ₐ[A ⊗[R] B] (A ⊗[R] B) ⊗[B] D :=
-    { __ := (Algebra.IsPushout.cancelBaseChangeAlg _ _ _ _ _).symm,
-      commutes' x := congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x) }
+    .ofCommutes (Algebra.IsPushout.cancelBaseChangeAlg _ _ _ _ _).symm.toRingEquiv
+      fun x ↦ congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x)
   have : Module.FaithfullyFlat (A ⊗[R] B) ((A ⊗[R] B) ⊗[B] D) :=
     .of_linearEquiv _ _ e.symm.toLinearEquiv
   have : Module.FaithfullyFlat B (A ⊗[R] B) :=

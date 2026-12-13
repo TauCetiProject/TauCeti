@@ -21,7 +21,7 @@ For models over a discrete valuation ring, taking `a` to be the uniformizer give
 lifting criterion for sections whose reductions land in the centre of a smoothening step.
 
 We use Mathlib's `Scheme.IdealSheafData.ofIdealTop` and the Tau Ceti results
-`Ideal.affineBlowupLift`, `comap_affineBlowupι_eq_ofIdealTop`, and
+`Ideal.affineBlowupLift`, `comap_affineBlowupι_affineBlowupExceptionalIdeal`, and
 `projReesAlgebra_hom_ext`.
 
 ## References
@@ -61,8 +61,13 @@ theorem existsUnique_comp_affineBlowup_eq_iff (ha : a ∈ I) {T : Scheme.{u}}
   refine (⟨?_, ?_⟩ : (∃! g, g ≫ π = f) ↔ J.comap f = D.comap f)
   · rintro ⟨g, hg, -⟩
     rw [← hg, comap_comp, comap_comp, ← hι]
-    exact congrArg (fun K ↦ K.comap g) ((comap_affineBlowupι_eq_ofIdealTop S ha).trans
-      (comap_affineBlowupι_ofIdealTop_span_singleton S ha a).symm)
+    have hE : J.comap (ι ≫ β) =
+        ofIdealTop (Ideal.span
+          {(Scheme.ΓSpecIso (.of _)).inv (algebraMap R (I.affineBlowup a S) a)}) := by
+      rw [comap_comp, ← affineBlowupExceptionalIdeal_eq_comap_toSpecZero]
+      exact comap_affineBlowupι_affineBlowupExceptionalIdeal S ha
+    exact congrArg (fun K ↦ K.comap g)
+      (hE.trans (comap_affineBlowupι_ofIdealTop_span_singleton S ha a).symm)
   intro h
   have hJ : (J.comap f).IsEffectiveCartier := h.symm ▸ hD
   obtain ⟨g, hg, huniq⟩ : ∃! g, g ≫ β = f :=

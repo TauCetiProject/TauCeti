@@ -16,8 +16,9 @@ form `σ`, with linearized return map `P = dφ^d_x` on the tangent plane `V`, an
 complex structures along the orbit, with the seam identity `P K(t + d) = K(t) P`. A *unitary frame*
 is a `C¹` path of isomorphisms `Φ(t) : W → V`, complex linear for `J₀` on the model space `W` and
 `K(t)` on `V`, pulling `σ` back to `⟪J₀ ·, ·⟫`, and compatible with the seam,
-`P Φ(t + d) = Φ(t)`. Unitary frames exist with `W = ℂ` and `J₀` multiplication by `i`
-(`TauCeti.exists_unitary_frame_of_finrank_eq_two`). In such a frame the normal operator
+`P Φ(t + d) = Φ(t)`. Unitary frames exist for every model space `W` with an orthogonal complex
+structure `J₀` of the dimension of `V`, such as `W = ℂ` with `J₀` multiplication by `i`
+(`TauCeti.exists_unitary_frame`). In such a frame the normal operator
 `∂s + K(t) ∂t` of the orbit torus is conjugate to `∂s + J₀ ∂t + S(t)`
 (`TauCeti.orbitTorusVerticalOperator_frame_apply`), with `S` the connection of the frame
 (`TauCeti.frameConnection`). Written as `∂s + J₀ (∂t - M(t))`, the form of
@@ -92,10 +93,6 @@ variable (d : ℝ) [Fact (0 < d)] {F : Type*} [NormedAddCommGroup F] [InnerProdu
   [FiniteDimensional ℂ F] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ℓ : ℝ}
   {J₀ : F →L[ℝ] F} {Φ : ℝ → F →L[ℝ] V} {P : V →L[ℝ] V} {M : ℝ → C(AddCircle d, F →L[ℝ] F)}
   {a b : ℝ}
-
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceFrameOrientation : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
 
 /-- The `L²` space of mode sequences, the target of `TauCeti.torusModeOperator`. -/
 local notation "𝕐[" F "]" => ℓ²(ℕ, WithLp 2 (CircleSobolev 0 F × CircleSobolev 0 F))

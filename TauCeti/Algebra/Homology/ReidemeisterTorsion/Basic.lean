@@ -131,8 +131,9 @@ homomorphisms between them.
   complex, has torsion `1`.
 * `HomologicalComplex.reidemeisterTorsion_eq_mul_finprod_det`: the change of the torsion under a
   change of the chain bases.
-* `HomologicalComplex.reidemeisterTorsion_reindex`: the change of the torsion under a reordering
-  of the chain bases.
+* `HomologicalComplex.reidemeisterTorsion_reindex`,
+  `HomologicalComplex.reidemeisterTorsion_eq_reindex_mul`: the change of the torsion under a
+  reordering of the chain bases, read in either direction.
 * `HomologicalComplex.reidemeisterTorsion_unitsSMul`: the change of the torsion under a rescaling
   of the chain basis vectors by units.
 * `HomologicalComplex.reidemeisterTorsion_map`: the torsion is invariant under isomorphisms of
@@ -358,7 +359,7 @@ private theorem semilinearMap_mem_range_d
     {x : C.X j} (hx : x ∈ LinearMap.range (C.d i j).hom) :
     (c j).semilinearMap φ (e j) x ∈ LinearMap.range (D.d i j).hom := by
   obtain ⟨y, rfl⟩ := hx
-  exact ⟨_, Basis.semilinearMap_comp_apply_of_toMatrix_eq hd y⟩
+  exact ⟨_, LinearMap.toMatrix_eq_map_toMatrix_iff.1 hd y⟩
 
 /-- Let the matrix of the differential `D.d i j` in the bases `e` be the image under a
 homomorphism of fields `φ` of the matrix of `C.d i j` in the bases `c`. The images of a basis `b`
@@ -726,6 +727,17 @@ theorem reidemeisterTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
     simp only [hσ, hi, one_smul, Units.val_one, Int.cast_one, Units.neg_smul,
       Units.val_neg, Int.cast_neg, zpow_neg, zpow_one, inv_neg, inv_one]
 
+/-- The torsion in the bases `c i` is the torsion in the bases reordered by permutations `σ i`,
+times the product of the signs of the `σ i`. -/
+theorem reidemeisterTorsion_eq_reindex_mul (σ : ∀ i, Equiv.Perm (Fin (n i))) :
+    C.reidemeisterTorsion c =
+      C.reidemeisterTorsion (fun i ↦ (c i).reindex (σ i)) *
+        ∏ᶠ i : ℤ, ((Equiv.Perm.sign (σ i) : ℤ) : F) := by
+  have hc : (fun i ↦ ((c i).reindex (σ i)).reindex (σ i).symm) = c :=
+    funext fun i ↦ Basis.eq_of_apply_eq fun x ↦ by simp
+  simpa only [hc, Equiv.Perm.sign_symm] using
+    reidemeisterTorsion_reindex C (fun i ↦ (c i).reindex (σ i)) fun i ↦ (σ i).symm
+
 /-- Rescaling the vectors of the bases `c i` of `C` by units `w i k` multiplies the torsion by
 `∏ᵢ (∏ₖ w i k) ^ ((-1) ^ i)`. -/
 theorem reidemeisterTorsion_unitsSMul (w : ∀ i, Fin (n i) → Fˣ) :
@@ -988,7 +1000,7 @@ theorem map_reidemeisterTorsion : φ (C.reidemeisterTorsion c) = D.reidemeisterT
   have hcomm (j : ℤ) (x : C.X (j + 1)) :
       (D.d (j + 1) j).hom ((c (j + 1)).semilinearMap φ (e (j + 1)) x) =
         (c j).semilinearMap φ (e j) ((C.d (j + 1) j).hom x) :=
-    Basis.semilinearMap_comp_apply_of_toMatrix_eq (hd j) x
+    LinearMap.toMatrix_eq_map_toMatrix_iff.1 (hd j) x
   -- The images of the chosen boundary bases of `C` form boundary bases of `D`, and the images of
   -- the chosen lifts are lifts of them.
   let b (j : ℤ) := boundaryBasisSemilinearMap φ (hd j) (chosenBoundaryBasis C c (j + 1) j)

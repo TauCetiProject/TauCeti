@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import TauCeti.LinearAlgebra.Orientation.Prod
 
 /-!
-# The sign of the matching map of two constraints
+# The matching map of two constraints and its sign
 
 Let `a : U → V` and `b : S → V` be linear maps. The **matching map** of `a` and `b`
 (`LinearMap.matchingMap a b`) is
@@ -18,9 +18,15 @@ Let `a : U → V` and `b : S → V` be linear maps. The **matching map** of `a` 
 
 It compares a point `v` of `V` with a point of `U` and a point of `S` through the two constraints
 `a u = v` and `v = b s`, in this order. Its kernel is the set of triples with `a u = v = b s`
-(`LinearMap.mem_ker_matchingMap_iff`), and it is an isomorphism exactly when `a` and `b` are
-injective and `V` is the direct sum of their images, that is, when `a.coprod b : U × S → V` is an
-isomorphism (`LinearMap.bijective_matchingMap_iff`).
+(`LinearMap.mem_ker_matchingMap_iff`), equivalent to the kernel of `a.coprod b : U × S → V`
+through `(u, v, s) ↦ (u, -s)` (`LinearMap.kerMatchingMapEquiv`), and its range consists of the
+pairs whose sum lies in the range of `a.coprod b` (`LinearMap.mem_range_matchingMap_iff`). So it
+is injective, surjective or an isomorphism exactly when `a.coprod b` is
+(`LinearMap.injective_matchingMap_iff`, `LinearMap.surjective_matchingMap_iff`,
+`LinearMap.bijective_matchingMap_iff`). For the inclusions of two submodules `p` and `q` of `V`,
+the kernel is `p ⊓ q` (`Submodule.kerMatchingMapEquiv`), the range is the pairs whose sum lies in
+`p ⊔ q`, and the matching map is injective, surjective or an isomorphism exactly when `p` and `q`
+are disjoint, codisjoint or complementary (`Submodule.bijective_matchingMap_iff`).
 
 Over a linearly ordered field, for orientations of finite-dimensional `U`, `S` and `V`, of
 dimensions `k`, `l` and `k + l`, the sign of the matching
@@ -34,19 +40,30 @@ Piunikhin–Salamon–Schwarz maps. There a constant map at a critical point `p`
 on a symplectic manifold of dimension `2n` meets the unstable manifold of `p` at one pole and the
 stable manifold of `p` at the other. The linearized constraints are the matching map of the
 inclusions of the unstable tangent space `U = T_p W^u(p)`, of dimension `k = ind(p)`, and the
-stable tangent space `S = T_p W^s(p)` into `V = T_p X`. These are complementary, so when `V` is
-oriented as `[U][S]` the matching map of the constant core has sign `(-1) ^ k`, in every index `k`.
+stable tangent space `S = T_p W^s(p)` into `V = T_p X`. Its kernel is `U ⊓ S`, and it is an
+isomorphism exactly when `U` and `S` are complementary, the transversality of `W^u(p)` and
+`W^s(p)` that makes the constant core an isolated, regular solution. Then, when `V` is
+oriented as `[U][S]`, the matching map of the constant core has sign `(-1) ^ k`, in every index `k`.
 The stable-first orientation `[S][U]` of `V` differs from `[U][S]` by the same sign `(-1) ^ (k l)`
 (`Orientation.map_prodComm_prod`).
 
 ## Main definitions
 
 * `LinearMap.matchingMap a b`: the map `(u, v, s) ↦ (a u - v, v - b s)`.
+* `LinearMap.kerMatchingMapEquiv`: the kernel of the matching map is that of `a.coprod b`.
+* `Submodule.kerMatchingMapEquiv`: for two submodules `p` and `q`, it is `p ⊓ q`.
 
 ## Main results
 
-* `LinearMap.bijective_matchingMap_iff`: the matching map is an isomorphism exactly when
-  `a.coprod b` is.
+* `LinearMap.mem_range_matchingMap_iff`: the range of the matching map is the pairs whose sum lies
+  in the range of `a.coprod b`, and in `p ⊔ q` for two submodules
+  (`Submodule.mem_range_matchingMap_iff`).
+* `LinearMap.injective_matchingMap_iff`, `LinearMap.surjective_matchingMap_iff`,
+  `LinearMap.bijective_matchingMap_iff`: the matching map is injective, surjective or an
+  isomorphism exactly when `a.coprod b` is.
+* `Submodule.injective_matchingMap_iff`, `Submodule.surjective_matchingMap_iff`,
+  `Submodule.bijective_matchingMap_iff`: for two submodules `p` and `q`, exactly when they are
+  disjoint, codisjoint or complementary.
 * `Orientation.map_matchingMap`: if `e : U × S ≃ V` carries `[U][S]` to `[V]`, the matching map
   of the restrictions of `e` to `U` and `S` carries `[U][V][S]` to `(-1) ^ (k l) [V][V]`.
 * `Orientation.linearMapSign_matchingMap`: the sign of the matching map is `(-1) ^ (k l)` times
@@ -88,41 +105,145 @@ theorem mem_ker_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) (x : U �
     x ∈ ker (matchingMap a b) ↔ a x.1 = x.2.1 ∧ x.2.1 = b x.2.2 := by
   simp [sub_eq_zero]
 
+/-- **The kernel of the matching map is that of `a.coprod b`**, through `(u, v, s) ↦ (u, -s)`:
+a matched triple is `(u, a u, s)` with `a u = b s`, so it is determined by `u` and `s`. -/
+def kerMatchingMapEquiv (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
+    ker (matchingMap a b) ≃ₗ[R] ker (a.coprod b) where
+  toFun x := ⟨(x.val.1, -x.val.2.2), by
+    obtain ⟨h₁, h₂⟩ := (mem_ker_matchingMap_iff a b x.val).1 x.property
+    simp [h₁, h₂]⟩
+  invFun y := ⟨(y.val.1, a y.val.1, -y.val.2), by
+    have hy : a y.val.1 + b y.val.2 = 0 := by simpa only [mem_ker, coprod_apply] using y.property
+    rw [mem_ker_matchingMap_iff, map_neg, eq_neg_iff_add_eq_zero]
+    exact ⟨rfl, hy⟩⟩
+  map_add' _ _ := Subtype.ext (Prod.ext rfl (neg_add _ _))
+  map_smul' _ _ := Subtype.ext (Prod.ext rfl (smul_neg _ _).symm)
+  left_inv x := by
+    obtain ⟨h₁, -⟩ := (mem_ker_matchingMap_iff a b x.val).1 x.property
+    exact Subtype.ext (Prod.ext rfl (Prod.ext h₁ (neg_neg _)))
+  right_inv _ := Subtype.ext (Prod.ext rfl (neg_neg _))
+
+@[simp]
+theorem coe_kerMatchingMapEquiv_apply (a : U →ₗ[R] V) (b : S →ₗ[R] V)
+    (x : ker (matchingMap a b)) : (kerMatchingMapEquiv a b x : U × S) = (x.val.1, -x.val.2.2) :=
+  (rfl)
+
+@[simp]
+theorem coe_kerMatchingMapEquiv_symm_apply (a : U →ₗ[R] V) (b : S →ₗ[R] V)
+    (y : ker (a.coprod b)) :
+    ((kerMatchingMapEquiv a b).symm y : U × V × S) = (y.val.1, a y.val.1, -y.val.2) :=
+  (rfl)
+
+/-- **The range of the matching map** consists of the pairs `(y, z)` with `y + z` in the range of
+`a.coprod b`: the sum of `a u - v` and `v - b s` is `a u + b (-s)`, and conversely
+`y + z = a u + b s` is matched by `(u, a u - y, -s)`. -/
+theorem mem_range_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) (y : V × V) :
+    y ∈ range (matchingMap a b) ↔ y.1 + y.2 ∈ range (a.coprod b) := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨(x.1, -x.2.2), by simp only [coprod_apply, map_neg, matchingMap_apply]; abel⟩
+  · rintro ⟨z, hz⟩
+    simp only [coprod_apply] at hz
+    refine ⟨(z.1, a z.1 - y.1, -z.2), Prod.ext ?_ ?_⟩
+    · simp
+    · simp only [matchingMap_apply, map_neg, sub_neg_eq_add]
+      rw [sub_add_eq_add_sub, hz]
+      abel
+
+/-- The matching map of `a` and `b` is injective exactly when `a.coprod b : U × S → V` is. -/
+@[simp]
+theorem injective_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
+    Injective (matchingMap a b) ↔ Injective (a.coprod b) := by
+  rw [injective_iff_map_eq_zero, injective_iff_map_eq_zero, ← ker_eq_bot', ← ker_eq_bot',
+    ← Submodule.subsingleton_iff_eq_bot,
+    ← Submodule.subsingleton_iff_eq_bot, (kerMatchingMapEquiv a b).subsingleton_congr]
+
+/-- The matching map of `a` and `b` is surjective exactly when `a.coprod b : U × S → V` is. -/
+@[simp]
+theorem surjective_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
+    Surjective (matchingMap a b) ↔ Surjective (a.coprod b) := by
+  constructor
+  · intro h w
+    simpa using (mem_range_matchingMap_iff a b (w, 0)).1 (mem_range.2 (h _))
+  · intro h y
+    exact mem_range.1 ((mem_range_matchingMap_iff a b y).2 (mem_range.2 (h _)))
+
 /-- The matching map of `a` and `b` is an isomorphism exactly when `a.coprod b : U × S → V` is:
 when `V` is the direct sum of the images of `a` and `b`, and both are injective. -/
+@[simp]
 theorem bijective_matchingMap_iff (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
-    Bijective (matchingMap a b) ↔ Bijective (a.coprod b) := by
-  constructor
-  · rintro ⟨hinj, hsurj⟩
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun w ↦ ?_⟩
-    · -- A zero `(u, s)` of `a.coprod b` gives the zero `(u, a u, -s)` of the matching map.
-      have h := @hinj (x.1, a x.1, -x.2) 0 (by
-        simp only [coprod_apply] at hx
-        simp [map_neg, eq_neg_of_add_eq_zero_left hx])
-      simp only [Prod.mk_eq_zero, neg_eq_zero] at h
-      exact Prod.ext h.1 h.2.2
-    · -- A preimage `(u, v, s)` of `(0, w)` gives the preimage `(u, -s)` of `w`.
-      obtain ⟨x, hx⟩ := hsurj (0, w)
-      simp only [matchingMap_apply, Prod.mk.injEq, sub_eq_zero] at hx
-      exact ⟨(x.1, -x.2.2), by simp [hx.1, ← hx.2, sub_eq_add_neg]⟩
-  · rintro ⟨hinj, hsurj⟩
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-    · -- A zero `(u, v, s)` of the matching map gives the zero `(u, -s)` of `a.coprod b`.
-      simp only [matchingMap_apply, Prod.mk_eq_zero, sub_eq_zero] at hx
-      have h := @hinj (x.1, -x.2.2) 0 (by simp [hx.1, hx.2])
-      simp only [Prod.mk_eq_zero, neg_eq_zero] at h
-      have hv : x.2.1 = 0 := by rw [← hx.1, h.1, map_zero]
-      exact Prod.ext h.1 (Prod.ext hv h.2)
-    · -- A preimage `(u, s')` of `y.1 + y.2` gives the preimage `(u, a u - y.1, -s')`.
-      obtain ⟨z, hz⟩ := hsurj (y.1 + y.2)
-      simp only [coprod_apply] at hz
-      refine ⟨(z.1, a z.1 - y.1, -z.2), Prod.ext ?_ ?_⟩
-      · simp
-      · simp only [matchingMap_apply, map_neg, sub_neg_eq_add]
-        rw [sub_add_eq_add_sub, hz]
-        abel
+    Bijective (matchingMap a b) ↔ Bijective (a.coprod b) :=
+  and_congr (injective_matchingMap_iff a b) (surjective_matchingMap_iff a b)
 
 end LinearMap
+
+namespace Submodule
+
+variable {R : Type*} [Ring R] [Module R V] (p q : Submodule R V)
+
+/-- **The kernel of the matching map of two submodules is their intersection**: a matched triple
+of the inclusions of `p` and `q` is `(v, v, v)` for a vector `v` of both, read off from its middle
+vector. -/
+def kerMatchingMapEquiv :
+    LinearMap.ker (LinearMap.matchingMap p.subtype q.subtype) ≃ₗ[R] ↥(p ⊓ q) where
+  toFun x := ⟨x.val.2.1, by
+    obtain ⟨h₁, h₂⟩ := (LinearMap.mem_ker_matchingMap_iff _ _ x.val).1 x.property
+    simp only [subtype_apply] at h₁ h₂
+    exact ⟨h₁ ▸ x.val.1.property, h₂ ▸ x.val.2.2.property⟩⟩
+  invFun v := ⟨((⟨v, (mem_inf.mp v.property).1⟩ : p), (v : V),
+      (⟨v, (mem_inf.mp v.property).2⟩ : q)),
+    (LinearMap.mem_ker_matchingMap_iff _ _ _).2 ⟨rfl, rfl⟩⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv x := by
+    obtain ⟨h₁, h₂⟩ := (LinearMap.mem_ker_matchingMap_iff _ _ x.val).1 x.property
+    exact Subtype.ext (Prod.ext (Subtype.ext h₁.symm) (Prod.ext rfl (Subtype.ext h₂)))
+  right_inv _ := rfl
+
+@[simp]
+theorem coe_kerMatchingMapEquiv_apply
+    (x : LinearMap.ker (LinearMap.matchingMap p.subtype q.subtype)) :
+    (p.kerMatchingMapEquiv q x : V) = x.val.2.1 :=
+  (rfl)
+
+@[simp]
+theorem coe_kerMatchingMapEquiv_symm_apply (v : ↥(p ⊓ q)) :
+    ((p.kerMatchingMapEquiv q).symm v : p × V × q) =
+      ((⟨v, (mem_inf.mp v.property).1⟩ : p), (v : V), (⟨v, (mem_inf.mp v.property).2⟩ : q)) :=
+  (rfl)
+
+/-- **The range of the matching map of two submodules** consists of the pairs `(y, z)` with
+`y + z ∈ p ⊔ q`. -/
+theorem mem_range_matchingMap_iff (y : V × V) :
+    y ∈ LinearMap.range (LinearMap.matchingMap p.subtype q.subtype) ↔ y.1 + y.2 ∈ p ⊔ q := by
+  rw [LinearMap.mem_range_matchingMap_iff, sup_eq_range]
+
+-- The three `simp` lemmas below take priority over the general `LinearMap` ones, which would
+-- stop at `p.subtype.coprod q.subtype`.
+
+/-- The matching map of two submodules is injective exactly when they meet only in zero. -/
+@[simp high]
+theorem injective_matchingMap_iff :
+    Injective (LinearMap.matchingMap p.subtype q.subtype) ↔ Disjoint p q := by
+  rw [← LinearMap.ker_eq_bot, disjoint_iff, ← subsingleton_iff_eq_bot (p := p ⊓ q),
+    ← (p.kerMatchingMapEquiv q).subsingleton_congr, subsingleton_iff_eq_bot]
+
+/-- The matching map of two submodules is surjective exactly when they span `V`. -/
+@[simp high]
+theorem surjective_matchingMap_iff :
+    Surjective (LinearMap.matchingMap p.subtype q.subtype) ↔ Codisjoint p q := by
+  rw [LinearMap.surjective_matchingMap_iff, ← LinearMap.range_eq_top, ← sup_eq_range,
+    codisjoint_iff]
+
+/-- **The matching map of two submodules is an isomorphism exactly when they are
+complementary.** For the unstable and stable tangent spaces of a critical point, this is the
+transversality of the unstable and stable manifolds. -/
+@[simp high]
+theorem bijective_matchingMap_iff :
+    Bijective (LinearMap.matchingMap p.subtype q.subtype) ↔ IsCompl p q := by
+  rw [Bijective, injective_matchingMap_iff, surjective_matchingMap_iff, isCompl_iff]
+
+end Submodule
 
 namespace Orientation
 

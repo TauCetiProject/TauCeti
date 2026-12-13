@@ -321,10 +321,8 @@ private theorem bijective_cliffordSelfDual (hkl : 2 + 2 = finrank ℝ V)
       (o.hodgeStar_coe_of_mem_eigenspace_one hkl x)).1
       (congrArg Subtype.val hx)
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
-  have h₃ := o.two_mul_finrank_eigenspace_hodgeStar_one even_two two_pos hkl
-  rw [finrank_traceFreeSelfAdjoint, h₂]
-  norm_num [Nat.choose] at h₃ ⊢
-  omega
+  rw [finrank_traceFreeSelfAdjoint, h₂, o.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four hkl]
+  rfl
 
 /-- **The Clifford isomorphism** `C : iΛ⁺ ≃ {T : W⁺ → W⁺ | T* = T, tr T = 0}`, indexed by real
 self-dual two-forms, on a positive half-spinor space of complex dimension two: it sends `α` to

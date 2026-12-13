@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
@@ -423,6 +423,25 @@ theorem pullback_obj_transitionIso_hom (g : 𝔛 ⟶ 𝔜) (M : CoherentFormalMo
 theorem pullback_map_app (g : 𝔛 ⟶ 𝔜) {M N : CoherentFormalModule 𝔜} (φ : M ⟶ N) (n : ℕ) :
     ((pullback g).map φ).app n = (Scheme.Modules.pullback (g.app n)).map (φ.app n) :=
   (rfl)
+
+/-- The reduction isomorphisms of the pullback of a coherent formal module along `g` carry the
+pullback of a global section of the `(n + 1)`-st level to the pullback of its reduction. -/
+theorem transitionIso_pullbackSections (g : 𝔛 ⟶ 𝔜) (M : CoherentFormalModule 𝔜) (n : ℕ)
+    (x : Γ(M.obj (n + 1), ⊤)) :
+    (((pullback g).obj M).transitionIso n).hom.app ⊤
+      (((Scheme.Modules.pullbackPushforwardAdjunction (𝔛.ι n)).unit.app
+        (((pullback g).obj M).obj (n + 1))).app ⊤ ((g.app (n + 1)).pullbackSections _ ⊤ x)) =
+      (g.app n).pullbackSections _ ⊤ ((M.transitionIso n).hom.app ⊤
+        (((Scheme.Modules.pullbackPushforwardAdjunction (𝔜.ι n)).unit.app (M.obj (n + 1))).app ⊤
+          x)) := by
+  have h := (congrArg (((Scheme.Modules.pullback (g.app n)).map (M.transitionIso n).hom).app ⊤)
+    (Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pullbackSections ⟨g.naturality n⟩
+      (M.obj (n + 1)) x)).trans
+    (Scheme.Hom.pullbackSections_naturality (g.app n) _ ⊤ (M.transitionIso n).hom _)
+  -- The unit components are the section pullbacks along `𝔛.ι n` and `𝔜.ι n`, but their
+  -- source modules are only definitionally the pullback levels, so these are matched with `erw`.
+  erw [Scheme.Hom.pullbackSections_apply (𝔛.ι n), Scheme.Hom.pullbackSections_apply (𝔜.ι n)] at h
+  exact h
 
 /-- Pullback of coherent formal modules is additive, since pullback of modules is additive at
 every level. -/

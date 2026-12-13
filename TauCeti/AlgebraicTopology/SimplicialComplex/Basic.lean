@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialComplex.Basic
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Finset.Union
+import Mathlib.Data.Fintype.Powerset
 
 /-!
 # Basic abstract simplicial complex API
@@ -34,6 +35,11 @@ theorem face_le_iff {ι S : Type*} [_root_.SetLike S (Finset ι)] {K : S} {σ τ
     σ ≤ τ ↔ (σ : Finset ι) ⊆ τ :=
   Iff.rfl
 
+/-- The strict order on bundled faces is strict inclusion of their underlying finite sets. -/
+theorem face_lt_iff {ι S : Type*} [_root_.SetLike S (Finset ι)] {K : S} {σ τ : Face K} :
+    σ < τ ↔ (σ : Finset ι) ⊂ τ :=
+  Iff.rfl
+
 end TauCeti.SetLike
 
 namespace AbstractSimplicialComplex
@@ -51,6 +57,11 @@ end AbstractSimplicialComplex
 namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} {K L : PreAbstractSimplicialComplex ι} {σ : Finset ι} {v : ι}
+
+/-- A complex on a finite vertex type has finitely many faces. -/
+theorem finite_faces [Finite ι] (K : PreAbstractSimplicialComplex ι) : K.faces.Finite := by
+  have := Fintype.ofFinite ι
+  exact Set.toFinite _
 
 /-- A finite set belongs to the underlying face set of a precomplex exactly when it is a face of
 the precomplex. -/
@@ -85,13 +96,6 @@ theorem map_map {κ μ : Type*} [DecidableEq κ] [DecidableEq μ] (f : ι → κ
 theorem map_id [DecidableEq ι] : K.map id = K := by
   refine SetLike.ext fun τ => ?_
   simp [mem_map_iff]
-
-/-- Every precomplex with finitely many faces is supported on a finite set of ambient vertices. -/
-theorem exists_finset_subset_of_finite_faces (hfin : K.faces.Finite) :
-    ∃ V : Finset ι, ∀ σ ∈ K, σ ⊆ V := by
-  classical
-  exact ⟨hfin.toFinset.biUnion id, fun σ hσ _ hx =>
-    Finset.mem_biUnion.mpr ⟨σ, hfin.mem_toFinset.mpr hσ, hx⟩⟩
 
 /-- A finite set is a face of an intersection of two precomplexes exactly when it is a face of
 both. -/
@@ -154,14 +158,24 @@ theorem singleton_mem_map_iff {κ : Type*} [DecidableEq κ] {f : ι → κ} {y :
   · rintro ⟨x, hx, rfl⟩
     exact mem_map_iff.mpr ⟨{x}, hx, Finset.image_singleton f x⟩
 
+/-- Under a vertex map injective on a finite set together with the vertices of a complex, the
+image of the set is a face of the image complex exactly when the set is a face. -/
+theorem image_mem_map_iff_of_injOn {κ : Type*} [DecidableEq κ] {f : ι → κ}
+    (hf : Set.InjOn f (↑σ ∪ {v | ({v} : Finset ι) ∈ K})) : σ.image f ∈ K.map f ↔ σ ∈ K := by
+  refine ⟨fun h => ?_, fun h => mem_map_iff.mpr ⟨σ, h, rfl⟩⟩
+  obtain ⟨ρ, hρ, hρσ⟩ := mem_map_iff.mp h
+  have hcoe : (ρ : Set ι) = σ := by
+    refine (hf.image_eq_image_iff (fun _ hv => Or.inr (singleton_mem_of_mem hρ hv))
+      Set.subset_union_left).1 ?_
+    rw [← Finset.coe_image, ← Finset.coe_image, hρσ]
+  rwa [← Finset.coe_inj.mp hcoe]
+
 /-- Under an injective vertex map, the image of a finite set is a face of the image complex
 exactly when the set is a face. -/
 @[simp]
 theorem image_mem_map_iff {κ : Type*} [DecidableEq κ] {f : ι → κ}
-    (hf : Function.Injective f) : σ.image f ∈ K.map f ↔ σ ∈ K := by
-  refine ⟨fun h => ?_, fun h => mem_map_iff.mpr ⟨σ, h, rfl⟩⟩
-  obtain ⟨ρ, hρ, hρσ⟩ := mem_map_iff.mp h
-  rwa [← Finset.image_injective hf hρσ]
+    (hf : Function.Injective f) : σ.image f ∈ K.map f ↔ σ ∈ K :=
+  image_mem_map_iff_of_injOn hf.injOn
 
 /-- An injective vertex map is injective on complexes. -/
 theorem map_injective {κ : Type*} [DecidableEq κ] {f : ι → κ} (hf : Function.Injective f) :
@@ -218,6 +232,12 @@ theorem mem_faceUnion [DecidableEq ι] (hK : K.faces.Finite) :
 theorem subset_faceUnion [DecidableEq ι] (hK : K.faces.Finite) (hσ : σ ∈ K) :
     σ ⊆ faceUnion hK :=
   Finset.subset_biUnion_of_mem id (hK.mem_toFinset.mpr hσ)
+
+/-- Every precomplex with finitely many faces is supported on a finite set of ambient vertices. -/
+theorem exists_finset_subset_of_finite_faces (hfin : K.faces.Finite) :
+    ∃ V : Finset ι, ∀ σ ∈ K, σ ⊆ V := by
+  classical
+  exact ⟨faceUnion hfin, fun _ => subset_faceUnion hfin⟩
 
 /-- `faceUnion hK` is contained in a finset `s` if and only if every face of `K` is contained
 in `s`. -/
@@ -347,14 +367,30 @@ end TauCeti.AbstractSimplicialComplex
 
 namespace AbstractSimplicialComplex
 
-/-- A complex is bottom if every face is a singleton face. -/
-theorem eq_bot_of_surjective_singleton {ι : Type*} (K : AbstractSimplicialComplex ι)
-    (h : Function.Surjective
-      (fun i : ι => (⟨{i}, K.singleton_mem i⟩ : TauCeti.SetLike.Face K))) : K = ⊥ := by
-  apply le_antisymm ?_ bot_le
-  intro σ hσ
-  obtain ⟨i, hi⟩ := h ⟨σ, hσ⟩
-  exact TauCeti.AbstractSimplicialComplex.mem_bot.mpr
-    ⟨i, (congrArg Subtype.val hi).symm⟩
+/-- A complex is bottom exactly when every face is a singleton face, that is, when the map sending
+a vertex to its singleton face is surjective. -/
+theorem eq_bot_iff_surjective_singleton {ι : Type*} (K : AbstractSimplicialComplex ι) :
+    K = ⊥ ↔ Function.Surjective
+      (fun i : ι => (⟨{i}, K.singleton_mem i⟩ : TauCeti.SetLike.Face K)) := by
+  refine ⟨?_, fun h => le_antisymm (fun σ hσ => ?_) bot_le⟩
+  · rintro rfl ⟨σ, hσ⟩
+    obtain ⟨v, rfl⟩ := TauCeti.AbstractSimplicialComplex.mem_bot.mp hσ
+    exact ⟨v, rfl⟩
+  · obtain ⟨i, hi⟩ := h ⟨σ, hσ⟩
+    exact TauCeti.AbstractSimplicialComplex.mem_bot.mpr ⟨i, (congrArg Subtype.val hi).symm⟩
+
+/-- In a strictly increasing chain of faces, the face of index `i` has at least `i + 1`
+vertices. -/
+theorem add_one_le_card_of_strictMono {ι : Type*} {K : AbstractSimplicialComplex ι} {m : ℕ}
+    {τ : Fin (m + 1) → TauCeti.SetLike.Face K} (hτ : StrictMono τ) (i : Fin (m + 1)) :
+    (i : ℕ) + 1 ≤ (τ i).val.card := by
+  induction i using Fin.induction with
+  | zero => simpa using (K.isRelLowerSet_faces.prop_of_mem (τ 0).property).card_pos
+  | succ i ih =>
+    have h : (τ i.castSucc).val ⊂ (τ i.succ).val :=
+      TauCeti.SetLike.face_lt_iff.mp (hτ Fin.castSucc_lt_succ)
+    have := Finset.card_lt_card h
+    simp only [Fin.val_castSucc, Fin.val_succ] at ih ⊢
+    omega
 
 end AbstractSimplicialComplex

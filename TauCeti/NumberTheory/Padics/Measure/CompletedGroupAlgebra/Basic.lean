@@ -99,10 +99,10 @@ theorem mapDomain_finiteProjectionAlgHom_quotientMk {U V : OpenNormalSubgroup Γ
         (U.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom μ) =
       V.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom μ := by
   -- The quotient map at `V` is the quotient map at `U` followed by the transition map.
-  have hq : (V.toSubgroup.quotientMkContinuousMonoidHom : C(Γ, Γ ⧸ V.toSubgroup)) =
+  have hq : V.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap =
       (⟨QuotientGroup.mapOfLE hUV, continuous_of_discreteTopology⟩ :
         C(Γ ⧸ U.toSubgroup, Γ ⧸ V.toSubgroup)).comp
-        U.toSubgroup.quotientMkContinuousMonoidHom := by
+        U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
     ext
     simp
   apply MonoidAlgebra.coeff_injective
@@ -142,7 +142,8 @@ theorem apply_eq_sum_coeff_proj_toCompletedGroupAlgebra {U : OpenNormalSubgroup 
     [Fintype (Γ ⧸ U.toSubgroup)] (μ : D(Γ, R)) {F : C(Γ, R)} {g : Γ ⧸ U.toSubgroup → R}
     (hF : g ∘ (↑) = ⇑F) :
     μ F = ∑ a, g a * (completedGroupAlgebra.proj R Γ U (toCompletedGroupAlgebra μ)).coeff a := by
-  have hF' : F = (equivFnOfDiscrete.symm g).comp U.toSubgroup.quotientMkContinuousMonoidHom := by
+  have hF' : F = (equivFnOfDiscrete.symm g).comp
+      U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
     ext x
     simp [← hF]
   rw [hF', apply_comp_eq_sum_finiteProjection]
@@ -345,12 +346,13 @@ private theorem ofCompletedGroupAlgebra_apply_comp
     (g : Γ ⧸ U.toSubgroup → ℤ_[p]) :
     ofCompletedGroupAlgebra x
         ((ContinuousMap.equivFnOfDiscrete.symm g).comp
-          U.toSubgroup.quotientMkContinuousMonoidHom) = completedCylinderSum x U g := by
+          U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap) =
+      completedCylinderSum x U g := by
   let φ : LocallyConstant Γ ℤ_[p] :=
     ⟨g ∘ (↑), (IsLocallyConstant.of_discrete g).comp_continuous
       QuotientGroup.continuous_mk⟩
   have hφ : (ContinuousMap.equivFnOfDiscrete.symm g).comp
-      U.toSubgroup.quotientMkContinuousMonoidHom =
+      U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap =
       LocallyConstant.toContinuousMapLinearMap ℤ_[p] φ := by
     ext
     simp [φ]
@@ -369,10 +371,10 @@ private theorem proj_toCompletedGroupAlgebra_ofCompletedGroupAlgebra
   intro a
   rw [proj_toCompletedGroupAlgebra, ContinuousMonoidHom.finiteProjectionAlgHom_coeff,
     finiteProjection_apply]
-  have hfib : (↑U.toSubgroup.quotientMkContinuousMonoidHom :
-      C(Γ, Γ ⧸ U.toSubgroup)).fiberIndicator (R := ℤ_[p]) a =
+  have hfib : U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap.fiberIndicator
+      (R := ℤ_[p]) a =
       (ContinuousMap.equivFnOfDiscrete.symm fun b ↦ if b = a then 1 else 0).comp
-        U.toSubgroup.quotientMkContinuousMonoidHom := by
+        U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
     ext
     simp [fiberIndicator_apply]
   rw [hfib, ofCompletedGroupAlgebra_apply_comp]

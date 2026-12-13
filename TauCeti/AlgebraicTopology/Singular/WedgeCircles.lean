@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroup.WedgeSum
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Basic
-public import TauCeti.GroupTheory.FreeGroup.Abelianization
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 /-!
 # The first homology of a wedge of circles

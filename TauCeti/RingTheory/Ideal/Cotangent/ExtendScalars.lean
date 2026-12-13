@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
+public import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # Extension of scalars of an ideal to its quotient ring
@@ -14,12 +16,15 @@ public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
 For an ideal `J` of a commutative ring `R`, extending scalars of the `R`-module `J` along the
 quotient map `R → R ⧸ J` gives the conormal module `J ⧸ J² = J.Cotangent`
 (`Ideal.extendScalarsMkEquivQuotSMul` for `M = J`): the algebraic form of the fact that pulling
-the ideal sheaf of a closed subscheme back to the subscheme gives its conormal sheaf.
+the ideal sheaf of a closed subscheme back to the subscheme gives its conormal sheaf. In the
+language of `IsBaseChange`, the quotient map `J → J ⧸ J²` is a base change along `R → R ⧸ J`
+(`Ideal.isBaseChange_toCotangent`).
 
 ## Main declarations
 
 * `Ideal.extendScalarsMkEquivCotangent J`: the `R ⧸ J`-linear isomorphism between the extension
   of scalars of `J` along `Ideal.Quotient.mk J` and the conormal module `J.Cotangent`.
+* `Ideal.isBaseChange_toCotangent J`: `J ⧸ J²` is the base change of `J` to `R ⧸ J`.
 -/
 
 public section
@@ -49,5 +54,10 @@ theorem extendScalarsMkEquivCotangent_mk_tmul (r : R) (m : J) :
       J.toCotangent (r • m) := by
   rw [extendScalarsMkEquivCotangent, extendScalarsMkEquivQuotSMul_mk_tmul, Ideal.toCotangent,
     Submodule.mkQ_apply]
+
+/-- **The conormal module is a base change.** The quotient map `J → J ⧸ J²` exhibits `J ⧸ J²` as
+the base change `(R ⧸ J) ⊗[R] J` of `J` along `R → R ⧸ J`. -/
+theorem isBaseChange_toCotangent : IsBaseChange (R ⧸ J) J.toCotangent :=
+  (IsBaseChange.quotient_iff J J.toCotangent).2 ⟨J.toCotangent_surjective, Submodule.ker_mkQ _⟩
 
 end Ideal

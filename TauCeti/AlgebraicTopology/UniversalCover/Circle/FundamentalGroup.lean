@@ -10,10 +10,11 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.AddCircle
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.FundamentalGroup.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.Topology.Homotopy.Monodromy.BasepointChange
 public import TauCeti.Topology.Circle.AddCircle
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
@@ -63,6 +64,14 @@ transformation, so `deck ((↑) : 𝕜 → AddCircle p)` acts transitively on ev
   its basepoint-`0` specialisation.
 * `AddCircle.fundamentalGroupMulEquiv_eq_windingNumberIso`: for positive periods the
   chosen-lift computation agrees with Mathlib, including the sign of the generator.
+* `AddCircle.zpowers_eq_top_iff_isUnit_windingNumber`,
+  `AddCircle.isOfFinOrder_iff_windingNumber_eq_zero`: for a positive period, a loop class generates
+  `π₁(AddCircle p, x)` iff its winding number is `±1`, and has finite order iff it is `0`.
+* `AddCircle.windingNumber_mapOfEq_homeomorphAddCircle`: rescaling the period preserves winding
+  numbers.
+* `AddCircle.windingNumberIso_fundamentalGroupMulEquivOfPath`: changing the basepoint along a
+  path preserves Mathlib's winding number. This is the circle case of
+  `IsAddQuotientCoveringMap.fundamentalGroupEquiv_fundamentalGroupMulEquivOfPath`.
 * `Circle.fundamentalGroupMulEquiv`: `π₁(Circle, x) ≃* Multiplicative ℤ`.
 * `Circle.fundamentalGroupMulEquiv_expLoop`: the loop `Circle.expLoop`, `t ↦ exp(2πit)`, going
   once counterclockwise around the circle, is sent to the generator `ofAdd 1`.
@@ -85,14 +94,18 @@ transformation, so `deck ((↑) : 𝕜 → AddCircle p)` acts transitively on ev
 * `Circle.mem_range_mapOfEq_pow_iff`: its image consists of the classes whose degree is divisible
   by `n`.
 * `Circle.zpowers_fromPath_eq_top_of_degree_map_eq_one`,
-  `Circle.homotopic_trans_of_degree_map_eq`: for a map `d : X → Circle` injective on
-  fundamental groups, the degree of the image of a loop detects generators and conjugate loops.
+  `Circle.fromPath_eq_zpow_of_degree_map_eq_one`, `Circle.homotopic_trans_of_degree_map_eq`: for
+  a map `d : X → Circle` injective on fundamental groups, the degree of the image of a loop detects
+  generators, powers of a generator and conjugate loops.
 
 ## References
 
 It consumes Mathlib's `AddCircle` covering map (`AddCircle.isCoveringMap_coe`, Junyan Xu) and
 the contractibility of a real topological vector space, together with Tau Ceti's
 deck-transformation theory.
+
+* A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 1.3 (path lifting and
+  monodromy of a covering), used for the basepoint independence of the winding number.
 -/
 
 public section
@@ -331,6 +344,80 @@ lemma windingNumberIso_apply_eq_iff [hp : Fact (0 < p)] {x : AddCircle p}
   rw [← fundamentalGroupMulEquiv_eq_windingNumberIso p e]
   exact fundamentalGroupMulEquiv_apply_eq_iff p hp.out.ne' e γ n
 
+/-- The fundamental group of a circle of positive period is torsion-free, being isomorphic to
+`ℤ`. -/
+instance [Fact (0 < p)] (x : AddCircle p) :
+    IsMulTorsionFree (FundamentalGroup (AddCircle p) x) :=
+  (windingNumberIso x).injective.isMulTorsionFree (windingNumberIso x).toMonoidHom
+
+variable {p} in
+/-- Mathlib's winding-number isomorphism sends a loop class to its winding number. -/
+@[simp]
+lemma windingNumberIso_apply [Fact (0 < p)] {x : AddCircle p}
+    (γ : FundamentalGroup (AddCircle p) x) :
+    windingNumberIso x γ = Multiplicative.ofAdd (windingNumber γ) :=
+  (ofAdd_toAdd _).symm
+
+variable {p} in
+/-- **A loop class generates `π₁(AddCircle p)` iff its winding number is `±1`.** -/
+theorem zpowers_eq_top_iff_isUnit_windingNumber [Fact (0 < p)] {x : AddCircle p}
+    (γ : FundamentalGroup (AddCircle p) x) :
+    Subgroup.zpowers γ = ⊤ ↔ IsUnit (windingNumber γ) := by
+  rw [(windingNumberIso x).zpowers_eq_top_iff_isUnit_toAdd, windingNumberIso_apply, toAdd_ofAdd]
+
+variable {p} in
+/-- **A loop class in `π₁(AddCircle p)` has finite order iff its winding number is `0`.** -/
+@[simp]
+theorem isOfFinOrder_iff_windingNumber_eq_zero [Fact (0 < p)] {x : AddCircle p}
+    (γ : FundamentalGroup (AddCircle p) x) : IsOfFinOrder γ ↔ windingNumber γ = 0 := by
+  rw [(windingNumberIso x).isOfFinOrder_iff_toAdd_eq_zero, windingNumberIso_apply, toAdd_ofAdd]
+
+/-- **The winding number does not depend on the basepoint**: changing the basepoint of the
+fundamental group of the circle along any path, by
+`FundamentalGroup.fundamentalGroupMulEquivOfPath`, preserves the winding number. -/
+theorem windingNumberIso_fundamentalGroupMulEquivOfPath [Fact (0 < p)] {a b : AddCircle p}
+    (δ : Path a b) (g : FundamentalGroup (AddCircle p) a) :
+    windingNumberIso b (FundamentalGroup.fundamentalGroupMulEquivOfPath δ g) =
+      windingNumberIso a g := by
+  have hq := isAddQuotientCoveringMap_coe p
+  let ea : ((↑) : ℝ → AddCircle p) ⁻¹' {a} := ⟨(equivIco p 0 a : ℝ), coe_equivIco⟩
+  -- `windingNumberIso` reads loops through a lift of the basepoint; since the group of periods is
+  -- commutative, the lift may be taken to be the transport of `ea` along `δ`.
+  simp only [windingNumberIso, MulEquiv.trans_apply]
+  rw [hq.fundamentalGroupEquiv_eq _ (hq.isCoveringMap.monodromy (.mk δ) ea),
+    hq.fundamentalGroupEquiv_fundamentalGroupMulEquivOfPath]
+
+/-- **Rescaling the circle preserves winding numbers**: the homeomorphism `ℝ ⧸ pℤ ≃ₜ ℝ ⧸ qℤ`,
+`x ↦ x q / p`, of two circles of positive periods induces on fundamental groups a map preserving
+the winding number. -/
+theorem windingNumber_mapOfEq_homeomorphAddCircle {q : ℝ} [hp : Fact (0 < p)] [hq : Fact (0 < q)]
+    {x : AddCircle p} {y : AddCircle q} (h : homeomorphAddCircle p q hp.out.ne' hq.out.ne' x = y)
+    (g : FundamentalGroup (AddCircle p) x) :
+    windingNumber (FundamentalGroup.mapOfEq
+        (homeomorphAddCircle p q hp.out.ne' hq.out.ne').toContinuousMap h g) =
+      windingNumber g := by
+  subst h
+  -- A lift `f` of a loop of `ℝ ⧸ pℤ` rescales to the lift `f q / p` of its image, and the winding
+  -- number is the displacement of the lift divided by the period.
+  obtain ⟨γ, rfl⟩ : ∃ γ : Path x x, FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) = g :=
+    ⟨_, FundamentalGroup.fromPath_mk_out g⟩
+  obtain ⟨e, he⟩ := QuotientAddGroup.mk_surjective x
+  obtain ⟨f, hf, -⟩ := (isAddQuotientCoveringMap_coe p).isCoveringMap.exists_path_lifts
+    γ.toContinuousMap e (by simpa using he.symm)
+  have h₁ := windingNumber_eq_div γ f hf
+  have h₂ := windingNumber_eq_div (γ.map (homeomorphAddCircle p q hp.out.ne' hq.out.ne').continuous)
+    ⟨fun t ↦ f t * (p⁻¹ * q), by fun_prop⟩ (by
+      funext t
+      simp only [Function.comp_apply, ContinuousMap.coe_mk, Path.map_coe]
+      rw [← homeomorphAddCircle_apply_mk]
+      exact congrArg _ (congrFun hf t))
+  rw [← Int.cast_inj (α := ℝ)]
+  erw [FundamentalGroup.mapOfEq_apply]
+  refine (h₂.trans ?_).trans h₁.symm
+  have := hq.out.ne'
+  simp only [ContinuousMap.coe_mk]
+  field_simp
+
 end AddCircle
 
 namespace UnitAddCircle
@@ -414,8 +501,9 @@ private theorem monodromy_homeomorphMulEquivOfEq_fromPath (γ : Path (1 : Circle
       AddCircle.homeomorphCircle_symm_one]
   refine congrArg Subtype.val ((AddCircle.isCoveringMap_coe (2 * Real.pi)).monodromy_eq_of_map_eq
     (ey := ⟨a, ha⟩) (Path.Homotopic.Quotient.mk θ) ?_)
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply,
-    ← Path.Homotopic.Quotient.mk_map]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
+  rw [← Path.Homotopic.Quotient.mk_map]
   -- Casting a path class casts its representative, and `Path.cast` does not change the
   -- underlying function. Both are unfolded definitionally rather than by `mk_cast` and
   -- `Path.cast_coe`, because the endpoint proofs supplied by `monodromy_eq_of_map_eq` are fibre
@@ -469,29 +557,23 @@ theorem fundamentalGroupMulEquiv_expLoop :
 instance (x : Circle) : IsMulTorsionFree (FundamentalGroup Circle x) :=
   (fundamentalGroupMulEquiv x).injective.isMulTorsionFree (fundamentalGroupMulEquiv x).toMonoidHom
 
+/-- The fundamental group of the circle is commutative, being isomorphic to `ℤ`. -/
+instance (x : Circle) : IsMulCommutative (FundamentalGroup Circle x) :=
+  (fundamentalGroupMulEquiv x).isMulCommutative.2 inferInstance
+
 /-- **A loop generates `π₁(S¹)` iff its degree is `±1`.** -/
 theorem zpowers_fromPath_eq_top_iff {x : Circle} (γ : Path x x) :
     Subgroup.zpowers (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = ⊤ ↔
       IsUnit (degree γ) := by
-  refine ⟨fun h ↦ ?_, fun hγ ↦ ?_⟩
-  · obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp
-      (h ▸ Subgroup.mem_top ((fundamentalGroupMulEquiv x).symm (Multiplicative.ofAdd 1)))
-    rw [(fundamentalGroupMulEquiv x).eq_symm_apply, map_zpow, fundamentalGroupMulEquiv_fromPath,
-      ← ofAdd_zsmul, EmbeddingLike.apply_eq_iff_eq, smul_eq_mul] at hk
-    exact .of_mul_eq_one_right _ hk
-  rcases Int.isUnit_iff.mp hγ with hγ | hγ
-  · exact (fundamentalGroupMulEquiv x).zpowers_eq_top_of_apply_eq_ofAdd_one
-      (by rw [fundamentalGroupMulEquiv_fromPath, hγ])
-  · rw [← Subgroup.zpowers_inv]
-    exact (fundamentalGroupMulEquiv x).zpowers_eq_top_of_apply_eq_ofAdd_one
-      (by rw [map_inv, fundamentalGroupMulEquiv_fromPath, hγ, ofAdd_neg, inv_inv])
+  rw [(fundamentalGroupMulEquiv x).zpowers_eq_top_iff_isUnit_toAdd,
+    fundamentalGroupMulEquiv_fromPath, toAdd_ofAdd]
 
 /-- **A loop class in `π₁(S¹)` has finite order iff the loop has degree `0`.** -/
 @[simp]
 theorem isOfFinOrder_fromPath_iff {x : Circle} (γ : Path x x) :
     IsOfFinOrder (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) ↔ degree γ = 0 := by
-  rw [isOfFinOrder_iff_eq_one, ← (fundamentalGroupMulEquiv x).map_eq_one_iff,
-    fundamentalGroupMulEquiv_fromPath, ofAdd_eq_one]
+  rw [(fundamentalGroupMulEquiv x).isOfFinOrder_iff_toAdd_eq_zero,
+    fundamentalGroupMulEquiv_fromPath, toAdd_ofAdd]
 
 /-- **The counterclockwise loop generates `π₁(S¹)`.** Every class in `π₁(Circle, 1)` is a power
 of the class of `t ↦ exp(2πit)`. -/
@@ -645,6 +727,19 @@ theorem zpowers_fromPath_eq_top_of_degree_map_eq_one {x : X}
     ⟨(fundamentalGroupMulEquiv _ (FundamentalGroup.map d x g)).toAdd,
       hd ((fundamentalGroupMulEquiv _).injective ?_)⟩
   rw [map_zpow, map_zpow, h, ← ofAdd_zsmul, zsmul_one, Int.cast_id, ofAdd_toAdd]
+
+/-- **A loop is the power of a loop of degree one given by its degree.** If `d : X → Circle`
+induces an injection of fundamental groups at `x`, and the image under `d` of a loop `γ` at `x`
+has degree `1`, then the class of every loop `ℓ` at `x` is the `k`-th power of the class of `γ`,
+where `k` is the degree of the image of `ℓ` under `d`. -/
+theorem fromPath_eq_zpow_of_degree_map_eq_one {x : X}
+    (hd : Function.Injective (FundamentalGroup.map d x)) {γ : Path x x}
+    (hγ : degree (γ.map d.continuous) = 1) (ℓ : Path x x) :
+    FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk ℓ) =
+      FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) ^ degree (ℓ.map d.continuous) := by
+  rw [← hd.eq_iff, ← (fundamentalGroupMulEquiv _).injective.eq_iff, map_zpow, map_zpow,
+    FundamentalGroup.map_fromPath, FundamentalGroup.map_fromPath, fundamentalGroupMulEquiv_fromPath,
+    fundamentalGroupMulEquiv_fromPath, hγ, ← ofAdd_zsmul, smul_eq_mul, mul_one]
 
 /-- **Loops whose images have the same degree are conjugate.** If `d : X → Circle` induces an
 injection of fundamental groups at `x`, and the images under `d` of a loop `γ` at `x` and a loop

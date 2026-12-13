@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Topology.Perfect
+import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
 # Density of polynomial nonvanishing
@@ -19,7 +20,8 @@ No continuity of the ring operations is needed for density.
 Applied to the first nonzero homogeneous Taylor component, this lets one choose directions
 detecting ambient polynomial order inside any nonempty open set. Applied to `p - C c`, it shows
 that a polynomial whose evaluation is constant near a point is a constant polynomial.
-The algebraic input is Mathlib's `MvPolynomial.funext_set`.
+The algebraic input is Mathlib's `MvPolynomial.funext_set`. In particular, vanishing on a nonempty
+relatively open piece of the diagonal `x i = x j` implies divisibility by `X i - X j`.
 -/
 
 public section
@@ -64,5 +66,27 @@ theorem eq_C_of_eventually_eval_eq {p : MvPolynomial σ R} {a : σ → R} {c : R
     (dense_setOf_eval_ne_zero (p - C c) (sub_ne_zero.2 hp)).inter_nhds_nonempty h
   simp only [mem_ofPred_eq, map_sub, eval_C, sub_ne_zero] at hx hxc
   exact hx hxc
+
+/-- A polynomial that vanishes on a nonempty relatively open subset of the wall `x i = x j` is
+divisible by `X i - X j`. -/
+theorem X_sub_X_dvd_of_vanishesOn (P : MvPolynomial σ R) {i j : σ}
+    {U : Set {x : σ → R // x i = x j}} (hU : IsOpen U) (hne : U.Nonempty)
+    (hzero : ∀ x ∈ U, eval x.val P = 0) : X i - X j ∣ P := by
+  classical
+  obtain ⟨z, hz⟩ := hne
+  apply X_sub_X_dvd_iff.2
+  -- Copy the coordinate at `j` to the coordinate at `i` to map onto the wall.
+  let f (x : σ → R) : {x : σ → R // x i = x j} :=
+    ⟨Function.update x i (x j), by simp [Function.update_apply]⟩
+  have hf : Continuous f := (continuous_id.update i (continuous_apply j)).subtype_mk _
+  have hfz : f z.val = z := Subtype.ext (by simp [f, ← z.property])
+  have hzpre : z.val ∈ f ⁻¹' U := by simpa only [Set.mem_preimage, hfz] using hz
+  have hEval : ∀ᶠ x in 𝓝 z.val, eval x (rename (Function.update id i j) P) = 0 := by
+    filter_upwards [(hU.preimage hf).mem_nhds hzpre] with x hx
+    have hcomp : x ∘ Function.update id i j = (f x).val := by
+      simpa only [f, Function.comp_id] using Function.comp_update x id i j
+    rw [eval_rename, hcomp]
+    exact hzero _ hx
+  simpa only [map_zero] using eq_C_of_eventually_eval_eq hEval
 
 end MvPolynomial

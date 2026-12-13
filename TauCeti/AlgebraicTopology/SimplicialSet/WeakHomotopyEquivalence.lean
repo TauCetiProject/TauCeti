@@ -43,6 +43,8 @@ homotopy equivalence, which is Kerodon's definition of weak contractibility.
 * `SSet.isWeaklyContractible_op_iff`: opposite preserves and reflects weak contractibility.
 * `SSet.isWeaklyContractible_iff_isWeakHomotopyEquivalence`: `K` is weakly contractible exactly
   when `K ⟶ Δ[0]` is a weak homotopy equivalence.
+* `SSet.isWeaklyContractible_iff_of_isWeakHomotopyEquivalence`: weak homotopy equivalences
+  preserve and reflect weak contractibility.
 
 ## References
 
@@ -182,6 +184,17 @@ lemma nonempty [IsWeakHomotopyEquivalence f] [Y.Nonempty] : X.Nonempty := by
 
 end IsWeakHomotopyEquivalence
 
+/-- A section of a weak homotopy equivalence can be cancelled when testing whether a
+composite with an arbitrary target map is a weak homotopy equivalence. -/
+lemma isWeakHomotopyEquivalence_section_comp_iff {A B D : SSet.{u}} {s : A ⟶ B}
+    [IsWeakHomotopyEquivalence s] (t : A ⟶ D) (σ : B ⟶ A) (hσ : σ ≫ s = 𝟙 B) :
+    IsWeakHomotopyEquivalence (σ ≫ t) ↔ IsWeakHomotopyEquivalence t := by
+  have : IsWeakHomotopyEquivalence (σ ≫ s) := by
+    rw [hσ]
+    infer_instance
+  have := IsWeakHomotopyEquivalence.of_postcomp σ s
+  exact ⟨fun _ ↦ IsWeakHomotopyEquivalence.of_precomp σ t, fun _ ↦ inferInstance⟩
+
 /-- A map between Kan complexes is a weak homotopy equivalence exactly when it is a simplicial
 homotopy equivalence. -/
 lemma isWeakHomotopyEquivalence_iff_exists_homotopy_inverse [KanComplex X] [KanComplex Y]
@@ -238,6 +251,15 @@ lemma isWeaklyContractible_iff_isWeakHomotopyEquivalence {K : SSet.{u}} (p : K �
 instance {K : SSet.{u}} [IsWeaklyContractible K] (p : K ⟶ Δ[0]) :
     IsWeakHomotopyEquivalence p :=
   (isWeaklyContractible_iff_isWeakHomotopyEquivalence p).1 ‹_›
+
+/-- Weakly contractible simplicial sets are preserved and reflected by weak homotopy
+equivalences. -/
+lemma isWeaklyContractible_iff_of_isWeakHomotopyEquivalence {X Y : SSet.{u}} (f : X ⟶ Y)
+    [IsWeakHomotopyEquivalence f] : IsWeaklyContractible X ↔ IsWeaklyContractible Y := by
+  let q := stdSimplex.isTerminalObj₀.from Y
+  rw [isWeaklyContractible_iff_isWeakHomotopyEquivalence (f ≫ q),
+    isWeaklyContractible_iff_isWeakHomotopyEquivalence q]
+  exact ⟨fun _ ↦ IsWeakHomotopyEquivalence.of_precomp f q, fun _ ↦ inferInstance⟩
 
 /-- Opposite preserves weak contractibility, by testing homotopy classes of maps into Kan
 complexes and reversing their homotopies. -/

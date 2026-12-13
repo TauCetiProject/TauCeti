@@ -430,6 +430,15 @@ private lemma rootIdx_typeBSimplePair (i : Fin n) :
       show n + (i : ℕ) + 1 - n = (i : ℕ) + 1 by omega]
     abel
 
+/-- In the fundamental-weight basis, the `i`-th simple root of the pinned type `Bₙ` datum is the
+classical `e_i - e_{i+1}`, written `weight n i - weight n (i + 1)`; the second summand vanishes at
+the last node, where the simple root is the short root `e_{n-1}`. -/
+theorem root_typeBSimpleIndex_eq_sub (i : Fin n) :
+    (typeBSimplyConnectedRootDatum n).root (typeBSimpleIndex n i) =
+      weight n (i : ℕ) - weight n ((i : ℕ) + 1) := by
+  rw [root_typeBSimplyConnectedRootDatum, typeBEnum_symm_typeBSimpleIndex,
+    rootIdx_typeBSimplePair]
+
 /-- **The simple roots are the rows of the Cartan matrix.** In the fundamental-weight basis the
 `i`-th simple root of the pinned type `Bₙ` datum is the `i`-th row of `CartanMatrix.B n`, which is
 what pins the character lattice as the weight lattice. -/
@@ -437,8 +446,7 @@ what pins the character lattice as the weight lattice. -/
     (typeBSimplyConnectedRootDatum n).root (typeBSimpleIndex n i) =
       fun k => CartanMatrix.B n i k := by
   have hi := i.isLt
-  rw [root_typeBSimplyConnectedRootDatum, typeBEnum_symm_typeBSimpleIndex,
-    rootIdx_typeBSimplePair]
+  rw [root_typeBSimpleIndex_eq_sub]
   funext k
   have hk := k.isLt
   simp only [weight_apply, Pi.sub_apply, CartanMatrix.B, Matrix.of_apply, Fin.ext_iff]
@@ -527,8 +535,7 @@ private lemma comp_root_typeBSimpleIndex :
     (typeBSimplyConnectedRootDatum n).root ∘ typeBSimpleIndex n =
       fun i : Fin n => weight n (i : ℕ) - weight n ((i : ℕ) + 1) := by
   funext i
-  simp only [comp_apply, root_typeBSimplyConnectedRootDatum, typeBEnum_symm_typeBSimpleIndex,
-    rootIdx_typeBSimplePair]
+  exact root_typeBSimpleIndex_eq_sub i
 
 private lemma image_root_typeBSimpleSupport :
     (typeBSimplyConnectedRootDatum n).root '' (typeBSimpleSupport n : Set (Fin (2 * n ^ 2))) =

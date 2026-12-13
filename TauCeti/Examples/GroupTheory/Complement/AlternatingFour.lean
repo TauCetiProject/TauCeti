@@ -49,10 +49,6 @@ open scoped IsMulCommutative Pointwise
 
 namespace TauCeti.Examples.AlternatingFour
 
-private instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-
-private instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-
 private instance : IsMulCommutative (alternatingGroup.kleinFour (Fin 4)) :=
   isMulCommutative_kleinFour (Nat.card_fin 4).le
 

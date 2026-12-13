@@ -95,7 +95,7 @@ noncomputable def tensorInducedTransitivity (t : (V.subgroupOf U).LeftTransversa
   Representation.Equiv.mk (tensorInducedTransitivityLinearEquiv hVU s) (fun g ↦ by
     apply PiTensorProduct.ext_sigma_tprod
     intro m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       tensorInducedRepresentation_apply_tprod, tensorInducedTransitivityLinearEquiv_tprod]
     simp only [MonoidHom.comp_apply]
     congr 1
@@ -182,12 +182,12 @@ theorem tensorInducedTransitivity_naturality (t : (V.subgroupOf U).LeftTransvers
     apply LinearMap.ext
     intro x
     simp only [tensorInducedTransitivityLinearEquiv, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.trans_apply, PiTensorProduct.prodEquiv_map]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, PiTensorProduct.prodEquiv_map]
     exact (PiTensorProduct.map_reindex
       (fun _ : (G ⧸ U) × (U ⧸ V.subgroupOf U) ↦ f.toLinearMap)
       (quotientEquivProdOfLE' hVU (leftTransversalRep U s)
         (leftTransversalRep_mk U s)).symm (PiTensorProduct.prodEquiv x)).symm
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     tensorInducedTransitivity_apply,
     Representation.IntertwiningMap.tensorInduced_toLinearMap,
     ← Representation.IntertwiningMap.toLinearMap_apply] using LinearMap.congr_fun H z

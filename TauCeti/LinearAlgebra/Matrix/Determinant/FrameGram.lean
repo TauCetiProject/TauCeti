@@ -155,12 +155,10 @@ theorem det_submatrix_castLE_frame_mul_mul {ι : Type*} [Fintype ι] [DecidableE
     (hy : y * F' = F' * U') (x : Matrix ι ι R) (h : l ≤ n) :
     ((Fᴴ * A * ((s : Matrix ι ι R) * x * y * F')).submatrix (castLE h) (castLE h)).det =
       ((Fᴴ * A * (x * F')).submatrix (castLE h) (castLE h)).det := by
-  -- `A s = (s⁻¹)ᴴ A`, since `s` preserves `A`.
+  -- `A s = (s⁻¹)ᴴ A`, since `s⁻¹` preserves `A`.
   have h_form : A * s = (↑s⁻¹ : Matrix ι ι R)ᴴ * A := by
-    have hs' := mem_unitaryGroupOf_iff.1 (inv_mem hs)
-    calc A * s = star (↑s⁻¹ : Matrix ι ι R) * A * (↑(s⁻¹ * s) : Matrix ι ι R) := by
-          rw [Units.val_mul, ← Matrix.mul_assoc, hs']
-      _ = _ := by rw [inv_mul_cancel, Units.val_one, Matrix.mul_one, star_eq_conjTranspose]
+    rw [← star_eq_conjTranspose, ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem hs),
+      inv_inv]
   have h_eq : Fᴴ * A * ((s : Matrix ι ι R) * x * y * F') = (F * U)ᴴ * (A * x) * (F' * U') := by
     calc _ = Fᴴ * (A * (s : Matrix ι ι R)) * x * (y * F') := by
           simp only [Matrix.mul_assoc]

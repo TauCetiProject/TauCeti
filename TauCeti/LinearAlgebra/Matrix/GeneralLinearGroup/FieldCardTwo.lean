@@ -36,7 +36,7 @@ with the general results they specialize rather than here: the order `6` is
 `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Card.lean`, the three conjugacy classes — the
 central class, the unipotent class of the transvections and the elliptic class of the elements of
 order `3` — are counted by `TauCeti.natCard_conjClasses_GL_fin_two_of_card_eq_two` in
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/ConjugacyClasses.lean`, and the triviality of
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Conjugacy/Classes.lean`, and the triviality of
 `Fˣ` is `TauCeti.subsingleton_units_of_natCard_eq_two` in
 `TauCeti/Algebra/GroupWithZero/Units/Basic.lean`. The last is what makes this case of `GL₂` over a
 finite field small: with `Fˣ` a single point there is no pair of distinct eigenvalues, so the

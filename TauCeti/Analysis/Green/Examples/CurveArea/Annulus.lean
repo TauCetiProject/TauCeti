@@ -79,12 +79,12 @@ theorem integral_circulationFun_area_clockwiseCircle (R : ℝ) :
 theorem windingNumber_clockwiseCircle (R : ℝ) {z : ℂ} (hz : z ∉ sphere (0 : ℂ) |R|) :
     Contour.windingNumber (clockwiseCircle R) 0 (2 * Real.pi) z =
       -Contour.windingNumber (circleMap 0 R) 0 (2 * Real.pi) z := by
-  exact AbsolutelyContinuousOnInterval.windingNumber_comp_of_antitoneOn
-    ((lipschitzWith_circleMap 0 R).lipschitzOnWith.absolutelyContinuousOnInterval
-      (a := 0) (b := 2 * Real.pi))
-    absolutelyContinuous_reverseAngle
-    Real.two_pi_pos.le (fun _ _ _ _ h ↦ sub_le_sub_left h _)
-    (by simp) (by simp) (by rwa [Complex.image_circleMap_uIcc])
+  have hγ := (lipschitzWith_circleMap 0 R).lipschitzOnWith.absolutelyContinuousOnInterval
+    (a := 0) (b := 2 * Real.pi)
+  exact hγ.windingNumber_comp_of_antitoneOn absolutelyContinuous_reverseAngle
+    Real.two_pi_pos.le (fun _ _ _ _ h ↦ sub_le_sub_left h _) (by simp) (by simp)
+    (hγ.cauchyPVExistsAt_inv_sub_of_mem_uIcc left_mem_uIcc right_mem_uIcc
+      (by rwa [Complex.image_circleMap_uIcc]))
 
 /-- The prescribed zero-on-trace weights also negate under clockwise reversal. -/
 theorem windingWeight_clockwiseCircle (R : ℝ) (z : ℂ) :

@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Prod
+
+/-!
+# Graphs of linear maps
+
+This file collects properties of the graph `LinearMap.graph f` of a linear map `f : M → M₂` in
+`M × M₂`: its rank (`LinearMap.finrank_graph`), its complementarity with the second axis
+`0 × M₂ = ker fst` (`LinearMap.isCompl_graph_ker_fst`), its image under a product map
+(`LinearMap.map_prodMap_graph`), and its position relative to the first axis `M × 0`.
+
+For a linear map `f : M → M₂`, the graph of `f` and the axis `M × 0` of `M × M₂` meet in
+`ker f × 0`, and their sum is `M × range f`, since the second coordinate of `(x, 0) + (y, f y)` is
+`f y`. So the two submodules meet only in `0` exactly when `f` is injective, span `M × M₂` exactly
+when `f` is surjective, and are complementary exactly when `f` is bijective.
+
+This is the linear model of transversality to a zero section: in the tangent space of a vector
+bundle at a zero vector, the zero section is the axis and the graph of a section through that zero
+vector is the graph of its linearization. The complement on the other side,
+`LinearMap.isCompl_graph_ker_fst`, holds for every `f`.
+
+## Main results
+
+* `LinearMap.finrank_graph`: the graph of a linear map `M → M₂` has the dimension of `M`.
+* `LinearMap.isCompl_graph_ker_fst`: the graph of a linear map `M → M₂` is a complement of
+  `0 × M₂`.
+* `LinearMap.map_prodMap_graph`: a product map `f × g` carries the graph of `φ` onto the graph of
+  `ψ` when `f` is surjective and `g ∘ φ = ψ ∘ f`.
+* `LinearMap.disjoint_range_inl_graph_iff`: `M × 0` and the graph of `f` meet only in `0` exactly
+  when `f` is injective.
+* `LinearMap.codisjoint_range_inl_graph_iff`: they span `M × M₂` exactly when `f` is surjective.
+* `LinearMap.isCompl_range_inl_graph_iff`: they are complementary exactly when `f` is bijective.
+-/
+
+public section
+
+namespace LinearMap
+
+/-- The graph of a linear map `f : M → M₂` has the dimension of `M`. -/
+theorem finrank_graph {R M M₂ : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid M₂] [Module R M₂] (f : M →ₗ[R] M₂) :
+    Module.finrank R (graph f) = Module.finrank R M := by
+  rw [graph_eq_range_prod, finrank_range_of_inj]
+  intro x y h
+  exact congr(($h).1)
+
+/-- The graph of a linear map `f : M → M₂` is a complement of the kernel `0 × M₂` of the first
+projection: every `(x, y)` splits uniquely as `(x, f x) + (0, y - f x)`. -/
+theorem isCompl_graph_ker_fst {R M M₂ : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommGroup M₂] [Module R M₂] (f : M →ₗ[R] M₂) : IsCompl (graph f) (ker (fst R M M₂)) := by
+  refine ⟨Submodule.disjoint_def.2 fun ⟨x, y⟩ hg hk ↦ ?_, codisjoint_iff.2 <| eq_top_iff.2
+    fun ⟨x, y⟩ _ ↦ ?_⟩
+  · simp only [mem_graph_iff, mem_ker, fst_apply] at hg hk
+    simp [hk, hg]
+  · have hxy : ((x, y) : M × M₂) = (x, f x) + (0, y - f x) := by simp
+    rw [hxy]
+    exact Submodule.add_mem_sup ((mem_graph_iff _ _).2 rfl) (by simp)
+
+/-- A product map `f × g` carries the graph of `φ` onto the graph of `ψ` when `f` is surjective
+and `g ∘ φ = ψ ∘ f`. For instance a surjective `f` acting diagonally, as `f × f`, carries the
+diagonal `LinearMap.id.graph` onto the diagonal and the antidiagonal `(-LinearMap.id).graph` onto
+the antidiagonal. -/
+theorem map_prodMap_graph {R M₁ M₂ M₃ M₄ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid M₃] [Module R M₃] [AddCommMonoid M₄]
+    [Module R M₄] {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} {φ : M₁ →ₗ[R] M₂} {ψ : M₃ →ₗ[R] M₄}
+    (hf : Function.Surjective f) (h : g ∘ₗ φ = ψ ∘ₗ f) :
+    (graph φ).map (f.prodMap g) = graph ψ := by
+  ext ⟨a, b⟩
+  simp only [Submodule.mem_map, mem_graph_iff, prodMap_apply, Prod.exists, Prod.mk.injEq]
+  refine ⟨?_, fun hb ↦ ?_⟩
+  · rintro ⟨x, y, rfl, rfl, rfl⟩
+    exact LinearMap.congr_fun h x
+  · obtain ⟨x, rfl⟩ := hf a
+    exact ⟨x, φ x, rfl, rfl, (LinearMap.congr_fun h x).trans hb.symm⟩
+
+variable {R M M₂ : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup M₂] [Module R M₂]
+
+/-- The axis `M × 0` and the graph of a linear map `f : M → M₂` meet only at the origin exactly
+when `f` is injective: their intersection is `ker f × 0`. -/
+theorem disjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
+    Disjoint (range (inl R M M₂)) (graph f) ↔ Function.Injective f := by
+  simp only [range_inl, Submodule.disjoint_def, mem_ker, snd_apply, mem_graph_iff,
+    injective_iff_map_eq_zero, Prod.forall, Prod.mk_eq_zero]
+  exact ⟨fun h x hx ↦ (h x 0 rfl hx.symm).1, fun h x y hy hxy ↦ ⟨h x (hxy ▸ hy), hy⟩⟩
+
+/-- The axis `M × 0` and the graph of a linear map `f : M → M₂` span `M × M₂` exactly when `f` is
+surjective: the second coordinate of `(x, 0) + (y, f y)` is `f y`. -/
+theorem codisjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
+    Codisjoint (range (inl R M M₂)) (graph f) ↔ Function.Surjective f := by
+  rw [Submodule.codisjoint_iff_exists_add_eq]
+  refine ⟨fun h z ↦ ?_, fun h ⟨x, z⟩ ↦ ?_⟩
+  · obtain ⟨_, ⟨y, w⟩, ⟨a, rfl⟩, hw, heq⟩ := h (0, z)
+    rw [mem_graph_iff] at hw
+    exact ⟨y, by simpa [hw] using congrArg Prod.snd heq⟩
+  · obtain ⟨y, rfl⟩ := h z
+    exact ⟨(x - y, 0), (y, f y), ⟨x - y, rfl⟩, (mem_graph_iff _ _).2 rfl, by simp⟩
+
+/-- **The axis `M × 0` and the graph of `f` are complementary exactly when `f` is bijective.** -/
+theorem isCompl_range_inl_graph_iff (f : M →ₗ[R] M₂) :
+    IsCompl (range (inl R M M₂)) (graph f) ↔ Function.Bijective f := by
+  rw [isCompl_iff, disjoint_range_inl_graph_iff, codisjoint_range_inl_graph_iff, Function.Bijective]
+
+end LinearMap

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Order.Partition.Finpartition
 import TauCeti.Topology.LocallyConstant.CompactSupport

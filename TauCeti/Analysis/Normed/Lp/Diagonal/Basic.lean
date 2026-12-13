@@ -313,12 +313,9 @@ theorem isCompactOperator_diagonalCLM [LocallyCompactSpace 𝕜]
     IsCompactOperator (diagonalCLM (p := p) d) := by
   classical
   have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
-  refine isCompactOperator_of_tendsto (tendsto_diagonalTruncation d hd)
-    (Eventually.of_forall fun s ↦ ?_)
-  have : Module.Finite 𝕜 (LinearMap.range (diagonalTruncation (p := p) d s).toLinearMap) :=
-    Module.rank_lt_aleph0_iff.mp
-      ((rank_diagonalTruncation_le (p := p) d s).trans_lt Cardinal.natCast_lt_aleph0)
-  exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+  exact isCompactOperator_of_tendsto (tendsto_diagonalTruncation d hd)
+    (Eventually.of_forall fun s ↦
+      ContinuousLinearMap.isCompactOperator_of_rank_le (rank_diagonalTruncation_le (p := p) d s))
 
 end Multiplier
 

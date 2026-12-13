@@ -31,7 +31,9 @@ Hilbert basis and bound basis-overlap supports in arbitrary Hilbert spaces to pr
 Hilbert-basis cardinality.
 
 The file also records elementary constructions: nonemptiness of `{f : ι → E | Orthonormal 𝕜 f}`
-in finite dimension (`TauCeti.nonempty_setOfPred_orthonormal_iff`), extracting orthonormal pairs
+in finite dimension (`TauCeti.nonempty_setOfPred_orthonormal_iff`), completing a unit vector to an
+orthonormal pair in the plane of a second unit vector
+(`TauCeti.exists_orthonormal_pair_eq_inner_smul_add_sqrt_smul`), extracting orthonormal pairs
 (`Orthonormal.pair`), normalized orthogonal sums from a real orthonormal four-tuple
 (`Orthonormal.inv_sqrt_two_add_pair`), and orthonormal bases from orthonormal families of `dim E`
 vectors (`Orthonormal.exists_orthonormalBasis_coe_eq`).
@@ -61,6 +63,31 @@ theorem nonempty_setOfPred_orthonormal_iff [Fintype ι] [FiniteDimensional 𝕜 
   let emb : ι ↪ Fin (Module.finrank 𝕜 E) := (Fintype.equivFin ι).toEmbedding.trans (Fin.castLEEmb h)
   exact ⟨fun i ↦ stdOrthonormalBasis 𝕜 E (emb i),
     (stdOrthonormalBasis 𝕜 E).orthonormal.comp emb emb.injective⟩
+
+/-- A unit vector `u` completes to an orthonormal pair `u, w` spanning the plane of a second unit
+vector `v ≠ ±u`, with `v = ⟪u, v⟫ • u + √(1 - ⟪u, v⟫ ^ 2) • w`: take
+`w = (v - ⟪u, v⟫ • u) / √(1 - ⟪u, v⟫ ^ 2)`. -/
+theorem exists_orthonormal_pair_eq_inner_smul_add_sqrt_smul {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {u v : F} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (h₁ : ⟪u, v⟫_ℝ ≠ 1)
+    (h₂ : ⟪u, v⟫_ℝ ≠ -1) :
+    ∃ w : F, Orthonormal ℝ ![u, w] ∧ v = ⟪u, v⟫_ℝ • u + √(1 - ⟪u, v⟫_ℝ ^ 2) • w := by
+  set c := ⟪u, v⟫_ℝ with hc_def
+  set s := √(1 - c ^ 2)
+  have hc₁ : -1 < c := (neg_one_le_real_inner_of_norm_eq_one hu hv).lt_of_ne' h₂
+  have hc₂ : c < 1 := (real_inner_le_one_of_norm_eq_one hu hv).lt_of_ne h₁
+  have hs : 0 < s := Real.sqrt_pos.2 (by nlinarith)
+  set w := s⁻¹ • (v - c • u)
+  have huw : ⟪u, w⟫_ℝ = 0 := by
+    simp [w, inner_sub_right, real_inner_smul_right, ← hc_def, hu]
+  have hw : ‖w‖ = 1 := by
+    have hnorm : ‖v - c • u‖ ^ 2 = s ^ 2 := by
+      rw [norm_sub_sq_real, Real.sq_sqrt (by nlinarith)]
+      simp [norm_smul, real_inner_smul_right, hu, hv, real_inner_comm u v, ← hc_def]
+      ring
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg hs.le,
+      (sq_eq_sq₀ (norm_nonneg _) hs.le).1 hnorm, inv_mul_cancel₀ hs.ne']
+  refine ⟨w, orthonormal_iff_ite.2 fun i j ↦ ?_, by simp [w, smul_smul, hs.ne']⟩
+  fin_cases i <;> fin_cases j <;> simp [hu, hw, huw, real_inner_comm u w]
 
 end TauCeti
 

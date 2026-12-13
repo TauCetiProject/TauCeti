@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Basic
+import TauCeti.Analysis.InnerProductSpace.Renorming
 import TauCeti.Analysis.PDE.Parabolic.Existence
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -15,10 +16,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Time regularity of weak solutions of parabolic equations
 
-Let `V ↪ H ↪ V*` be a Gelfand triple of real Hilbert spaces, given by an injective
-`ι : V →L[ℝ] H` (`ContinuousLinearMap.gelfandDual`), and let `A : V →L[ℝ] V*` be a bounded,
-**time-independent, symmetric and coercive** operator: `A v w = A w v` and `α ‖v‖² ≤ A v v` with
-`α > 0`. A weak solution of
+Let `V ↪ H ↪ V*` be a Gelfand triple, given by an injective `ι : V →L[ℝ] H` from a real Banach
+space to a real Hilbert space (`ContinuousLinearMap.gelfandDual`), and let `A : V →L[ℝ] V*` be a
+bounded, **time-independent and symmetric** operator satisfying **Gårding's inequality**:
+`A v w = A w v` and `α ‖v‖² - β ‖ι v‖² ≤ A v v` with `α > 0`. A weak solution of
 
 `u' + A u = f`, `u(a) = u₀`,
 
@@ -35,7 +36,9 @@ with `v₀ ∈ V`, then
 (`TauCeti.HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm`).
 For a parabolic equation `∂ₜu - div(a ∇u) + … = f` this says `∂ₜu ∈ L²(0, T; L²(Ω))` and
 `u ∈ C([0, T]; H¹₀(Ω))` when `f ∈ L²(0, T; L²(Ω))` and `u(0) ∈ H¹₀(Ω)`. Lower-order terms `M u`
-with `M : V →L[ℝ] H`, and a Gårding shift, are absorbed into `g`, since `M ∘ u ∈ L²(a, b; H)`.
+with `M : V →L[ℝ] H` are absorbed into `g`, since `M ∘ u ∈ L²(a, b; H)`. For the Stokes operator,
+`A` is the gradient form `∫ ⟪∇u, ∇v⟫` on solenoidal fields, which satisfies Gårding's inequality
+but is not coercive.
 The energy identity is exact, not only an estimate, so it can be added up over the pieces of a
 partition of `[a, b]` on which the operator is frozen, as for coefficients depending on time.
 
@@ -64,6 +67,12 @@ representative of `u` continuous into `V`, and the energy identity of the shifte
 (`TauCeti.HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_of_gelfandDual`) is the second energy identity
 above, with `‖Q u‖² = A u u` and `z = g - d`.
 
+This argument needs `V` to be a Hilbert space and `A` to be coercive. In general, the operator
+`A + β ι* ι` is coercive, and it makes `V` isomorphic to a Hilbert space, its energy space
+(`IsCoercive.coerciveHermitianForm`), where the argument applies to `u' + (A + β ι* ι) u =
+ι* (g + β ι u)`. The extra term `β ‖ι u‖²` in the second energy identity is removed again by the
+energy identity `‖ι u(t)‖² - ‖ι u(s)‖² = 2 ∫ₛᵗ ⟪d, ι u⟫` in `H`.
+
 ## Main declarations
 
 * `TauCeti.HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm`: the weak
@@ -89,9 +98,15 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
-  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {a b α : ℝ}
+variable {V H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {a b α β : ℝ}
+
+/-! ### The case of a Hilbert space `V` and a coercive operator -/
+
+section Hilbert
+
+variable [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V}
 
 omit [CompleteSpace H] in
 /-- **The shifted embedding.** For an injective `ι` and a symmetric coercive `A`, there are an
@@ -230,13 +245,133 @@ private theorem exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_le
     ext r
     rw [sub_sub_cancel, real_inner_comm]
 
-/-- **Time regularity of weak solutions.** Let `ι : V →L[ℝ] H` be an injective map of real
-Hilbert spaces, `H` separable, and let `A : V →L[ℝ] V*` be symmetric and coercive,
-`α ‖v‖² ≤ A v v` with `α > 0`. Let `u ∈ L²(a, b; V)` be a weak solution of `u' + A u = ι* g` with
-`g ∈ L²(a, b; H)`, whose continuous `H`-valued representative `w` takes the value `w a = ι v₀`
-for some `v₀ ∈ V`. Then `ι ∘ u` has a weak time derivative `d ∈ L²(a, b; H)` on `(a, b)`, with
-`u' = ι* d` almost everywhere, and `u` has a representative `v` continuous on `[a, b]` with
-values in `V` and `v a = v₀`. It satisfies the **second energy identity**
+end Hilbert
+
+/-! ### Banach spaces and Gårding's inequality -/
+
+variable [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V}
+
+omit [CompleteSpace V] in
+/-- `TauCeti.HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm` for
+`a ≤ b`, when `V` is isomorphic to a Hilbert space `W` in which `A` is coercive. The problem is
+carried to `W`, and the conclusions are carried back to `V`. -/
+private theorem exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_continuousLinearEquiv
+    [TopologicalSpace.SeparableSpace H] {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+    [CompleteSpace W] (e : W ≃L[ℝ] V) (hab : a ≤ b) (hι : Function.Injective ι)
+    (hsymm : ∀ v w, A v w = A w v) (hA : ∀ x, ‖x‖ ^ 2 ≤ A (e x) (e x))
+    {g : ℝ → H} (hg : MemLp g 2 (volume.restrict (Ioo a b))) {v₀ : V} {u : ℝ → V}
+    {u' : ℝ → StrongDual ℝ V} {w : ℝ → H}
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ι.gelfandDual (ι (u t))) u' 1)
+    (hu : MemLp u 2 (volume.restrict (Ioo a b))) (hu' : MemLp u' 2 (volume.restrict (Ioo a b)))
+    (heq : ∀ᵐ t ∂volume.restrict (Ioo a b), u' t + A (u t) = ι.gelfandDual (g t))
+    (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
+    (h₀ : w a = ι v₀) :
+    ∃ (d : ℝ → H) (v : ℝ → V), MemLp d 2 (volume.restrict (Ioo a b)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ι (u t)) d 1 ∧
+      (∀ᵐ t ∂volume.restrict (Ioo a b), u' t = ι.gelfandDual (d t)) ∧
+      ContinuousOn v (Icc a b) ∧ u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧
+      ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+        A (v t) (v t) - A (v s) (v s) = 2 * ∫ r in s..t, ⟪g r - d r, d r⟫_ℝ := by
+  set T := (e : W →L[ℝ] V)
+  have hTS (v : V) : T (e.symm v) = v := e.apply_symm_apply v
+  -- The transpose `φ ↦ φ ∘ e` of `e`.
+  set D : StrongDual ℝ V ≃L[ℝ] StrongDual ℝ W := e.symm.arrowCongr (.refl ℝ ℝ)
+  have hD (x : H) : D (ι.gelfandDual x) = (ι.comp T).gelfandDual x := by
+    ext v
+    simp [D, T, ContinuousLinearMap.gelfandDual_apply]
+  obtain ⟨d, v, hd, hdd, hu'd, hv, huv, hva, hid⟩ :=
+    exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_le (ι := ι.comp T)
+      (A := (D : StrongDual ℝ V →L[ℝ] StrongDual ℝ W).comp (A.comp T))
+      (u := fun t ↦ e.symm (u t)) (u' := fun t ↦ D (u' t)) (v₀ := e.symm v₀)
+      hab (hι.comp e.injective) (fun x y ↦ by simpa [D, T] using hsymm (T x) (T y)) one_pos
+      (fun x ↦ by simpa [D, T] using hA x) hg
+      (by simpa [hTS, hD] using h.clm_comp (D : StrongDual ℝ V →L[ℝ] StrongDual ℝ W))
+      ((e.symm : V →L[ℝ] W).comp_memLp' hu)
+      ((D : StrongDual ℝ V →L[ℝ] StrongDual ℝ W).comp_memLp' hu')
+      (by
+        filter_upwards [heq] with t ht
+        rw [← hD, ← ht]
+        simp [D, hTS])
+      hw (by simpa [hTS] using hae) (by simp [hTS, h₀])
+  refine ⟨d, fun t ↦ T (v t), hd, by simpa [hTS] using hdd, ?_, T.continuous.comp_continuousOn hv,
+    ?_, by simp [hva, hTS], fun s hs t ht ↦ by simpa [D, T] using hid s hs t ht⟩
+  · filter_upwards [hu'd] with t ht
+    rw [← D.symm_apply_apply (u' t), ht, ← hD, D.symm_apply_apply]
+  · filter_upwards [huv] with t ht
+    rw [← ht, hTS]
+
+/-- The time regularity theorem for `a ≤ b` and an operator `A` that only satisfies Gårding's
+inequality. The term `β ι* ι u` is moved into the forcing, and the energy identity of `ι u` in `H`
+removes it from the second energy identity again. -/
+private theorem exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_le_of_garding
+    [TopologicalSpace.SeparableSpace H] (hab : a ≤ b) (hι : Function.Injective ι)
+    (hsymm : ∀ v w, A v w = A w v) (hα : 0 < α) (hA : ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A v v)
+    {g : ℝ → H} (hg : MemLp g 2 (volume.restrict (Ioo a b))) {v₀ : V} {u : ℝ → V}
+    {u' : ℝ → StrongDual ℝ V} {w : ℝ → H}
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ι.gelfandDual (ι (u t))) u' 1)
+    (hu : MemLp u 2 (volume.restrict (Ioo a b))) (hu' : MemLp u' 2 (volume.restrict (Ioo a b)))
+    (heq : ∀ᵐ t ∂volume.restrict (Ioo a b), u' t + A (u t) = ι.gelfandDual (g t))
+    (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
+    (h₀ : w a = ι v₀) :
+    ∃ (d : ℝ → H) (v : ℝ → V), MemLp d 2 (volume.restrict (Ioo a b)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ι (u t)) d 1 ∧
+      (∀ᵐ t ∂volume.restrict (Ioo a b), u' t = ι.gelfandDual (d t)) ∧
+      ContinuousOn v (Icc a b) ∧ u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v₀ ∧
+      ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+        A (v t) (v t) - A (v s) (v s) = 2 * ∫ r in s..t, ⟪g r - d r, d r⟫_ℝ := by
+  -- The shifted operator `A + β ι* ι` is coercive, so `V` is isomorphic to its energy space, in
+  -- which the shifted operator is the inner product.
+  set A₁ := A + β • ι.gelfandDual.comp ι
+  have hA₁ (x y : V) : A₁ x y = A x y + β * ⟪ι x, ι y⟫_ℝ := by
+    simp [A₁, ContinuousLinearMap.gelfandDual_apply]
+  have hsymm₁ (x y : V) : A₁ x y = A₁ y x := by rw [hA₁, hA₁, hsymm, real_inner_comm]
+  have hcoer : IsCoercive A₁ := ι.isCoercive_add_smul_gelfandDual_comp hα hA
+  set B := IsCoercive.coerciveHermitianForm hcoer
+  have hB (x : B.EnergySpace) : ‖x‖ ^ 2 ≤ A₁ (B.toEnergySpace.symm x) (B.toEnergySpace.symm x) := by
+    have hx := B.norm_toEnergySpace_sq (B.toEnergySpace.symm x)
+    rw [ContinuousLinearEquiv.apply_symm_apply, IsCoercive.coerciveHermitianForm_form_apply,
+      RCLike.re_to_real] at hx
+    linarith
+  have hg₁ : MemLp (fun t ↦ g t + β • ι (u t)) 2 (volume.restrict (Ioo a b)) :=
+    hg.add ((ι.comp_memLp' hu).const_smul β)
+  obtain ⟨d, v, hd, hdd, hu'd, hv, huv, hva, hid⟩ :=
+    exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_continuousLinearEquiv
+      B.toEnergySpace.symm hab hι hsymm₁ hB hg₁ h hu hu'
+      (by
+        filter_upwards [heq] with t ht
+        rw [map_add, ← ht, add_assoc]
+        congr 1
+        ext x
+        simp [A₁, ContinuousLinearMap.gelfandDual_apply])
+      hw hae h₀
+  refine ⟨d, v, hd, hdd, hu'd, hv, huv, hva, fun s hs t ht ↦ ?_⟩
+  -- The energy identity of `ι u` in `H`, whose time derivative is `d`.
+  have hen := (hdd.clm_comp ι.gelfandDual).norm_sq_sub_norm_sq_eq_of_gelfandDual hu
+    (ι.gelfandDual.comp_memLp' hd) (ι.continuous.comp_continuousOn hv) (huv.fun_comp ι) hs ht
+  have hgd : IntegrableOn (fun r ↦ ⟪g r - d r, d r⟫_ℝ) (Ioo a b) :=
+    memLp_one_iff_integrable.1 ((innerSL ℝ (E := H)).memLp_of_bilin 1 (hg.sub hd) hd)
+  have hud : IntegrableOn (fun r ↦ ⟪d r, ι (u r)⟫_ℝ) (Ioo a b) :=
+    memLp_one_iff_integrable.1 ((innerSL ℝ (E := H)).memLp_of_bilin 1 hd (ι.comp_memLp' hu))
+  have hpt (r : ℝ) : ⟪g r + β • ι (u r) - d r, d r⟫_ℝ =
+      ⟪g r - d r, d r⟫_ℝ + β * ⟪d r, ι (u r)⟫_ℝ := by
+    rw [add_sub_right_comm, inner_add_left, real_inner_smul_left, real_inner_comm (ι (u r))]
+  have hid' := hid s hs t ht
+  simp only [hA₁, real_inner_self_eq_norm_sq, hpt] at hid'
+  rw [intervalIntegral.integral_add (hgd.intervalIntegrable_of_mem_Icc hs ht)
+    ((hud.intervalIntegrable_of_mem_Icc hs ht).const_mul β),
+    intervalIntegral.integral_const_mul] at hid'
+  simp only [Function.comp_apply, ContinuousLinearMap.gelfandDual_apply] at hen
+  linear_combination hid' - β * hen
+
+/-- **Time regularity of weak solutions.** Let `ι : V →L[ℝ] H` be an injective map from a Banach
+space to a separable real Hilbert space, and let `A : V →L[ℝ] V*` be symmetric and satisfy
+**Gårding's inequality** `α ‖v‖² - β ‖ι v‖² ≤ A v v` with `α > 0`. Let `u ∈ L²(a, b; V)` be a weak
+solution of `u' + A u = ι* g` with `g ∈ L²(a, b; H)`, whose continuous `H`-valued representative
+`w` takes the value `w a = ι v₀` for some `v₀ ∈ V`. Then `ι ∘ u` has a weak time derivative
+`d ∈ L²(a, b; H)` on `(a, b)`, with `u' = ι* d` almost everywhere, and `u` has a representative `v`
+continuous on `[a, b]` with values in `V` and `v a = v₀`. It satisfies the **second energy
+identity**
 
 `A v(t) v(t) - A v(s) v(s) = 2 ∫ₛᵗ ⟪g - d, d⟫` for all `s, t ∈ [a, b]`,
 
@@ -244,7 +379,7 @@ the integrated form of `(A u u)' = 2 A u u'`, in which `g - d` represents `A u` 
 energy bound `A v(t) v(t) + ∫ₐᵗ ‖d‖² ≤ A v₀ v₀ + ∫ₐᵗ ‖g‖²` for every `t ∈ [a, b]`. -/
 theorem HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm
     [TopologicalSpace.SeparableSpace H] (hι : Function.Injective ι)
-    (hsymm : ∀ v w, A v w = A w v) (hα : 0 < α) (hA : ∀ v, α * ‖v‖ ^ 2 ≤ A v v)
+    (hsymm : ∀ v w, A v w = A w v) (hα : 0 < α) (hA : ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A v v)
     {g : ℝ → H} (hg : MemLp g 2 (volume.restrict (Ioo a b))) {v₀ : V} {u : ℝ → V}
     {u' : ℝ → StrongDual ℝ V} {w : ℝ → H}
     (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ι.gelfandDual (ι (u t))) u' 1)
@@ -269,8 +404,8 @@ theorem HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_sym
       by simp [hJ]⟩
     simp [hI] at hx
   obtain ⟨d, v, hd, hdd, hu'd, hv, huv, hva, hid⟩ :=
-    exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_le hab hι hsymm hα hA hg h hu hu'
-      heq hw hae h₀
+    exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm_of_le_of_garding hab hι hsymm hα hA hg h
+      hu hu' heq hw hae h₀
   refine ⟨d, v, hd, hdd, hu'd, hv, huv, hva, hid, fun t ht ↦ ?_⟩
   -- The bound follows from the identity on `[a, t]` and `2 ⟪g - d, d⟫ ≤ ‖g‖² - ‖d‖²`.
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab

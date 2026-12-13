@@ -12,7 +12,7 @@ import Mathlib.GroupTheory.IndexNormal
 /-!
 # Inducing a linear character from an inverted subgroup of index two
 
-Let `N` be a subgroup of index two in a finite group `G` -- so `N` is normal -- and suppose a
+Let `N` be a subgroup of index two in a group `G` -- so `N` is normal -- and suppose a
 single element `s` outside `N` conjugates `N` by inversion, `s * x * s⁻¹ = x⁻¹`.  That hypothesis
 already forces every element outside `N` to conjugate by inversion as well
 (`TauCeti.conj_eq_inv_of_notMem_of_index_two`).  It is the shape of a dihedral group over its
@@ -45,16 +45,17 @@ namespace TauCeti
 
 universe u v
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] {N : Subgroup G} [Finite G]
+variable {k : Type u} {G : Type v} [Field k] [Group G] {N : Subgroup G}
 
-omit [Finite G] in
 /-- For a subgroup of index two, the induced character has just two summands: those
 at the identity representative and at any representative outside the subgroup.
 No invertibility assumption on the subgroup order is needed. -/
-theorem character_indFDRep_eq_add_of_index_two [N.FiniteIndex]
+theorem character_indFDRep_eq_add_of_index_two
     (hindex : N.index = 2) {s : G} (hs : s ∉ N) (A : FDRep k N) (g : G) :
+    letI : N.FiniteIndex := ⟨by simp [hindex]⟩
     (indFDRep A).character g =
       Function.indTerm A.character g 1 + Function.indTerm A.character g s := by
+  let : N.FiniteIndex := ⟨by simp [hindex]⟩
   classical
   let := Fintype.ofFinite (G ⧸ N)
   rw [character_indFDRep_sum_quotient]
@@ -72,7 +73,10 @@ hypothesis `N.index = 2` that the formula on `N` below is stated against, rather
 `N.Normal` instance a user holding only that hypothesis cannot synthesize. -/
 @[simp]
 theorem character_indFDRep_eq_zero_of_notMem_of_index_two (hindex : N.index = 2) (A : FDRep k N)
-    {g : G} (hg : g ∉ N) : (indFDRep (k := k) (G := G) A).character g = 0 := by
+    {g : G} (hg : g ∉ N) :
+    letI : N.FiniteIndex := ⟨by simp [hindex]⟩
+    (indFDRep (k := k) (G := G) A).character g = 0 := by
+  let : N.FiniteIndex := ⟨by simp [hindex]⟩
   have := Subgroup.normal_of_index_eq_two hindex
   exact character_indFDRep_eq_zero_of_notMem A hg
 
@@ -84,8 +88,10 @@ order of `N`. -/
 theorem character_indFDRep_ofLinearCharacter_eq_add_inv_of_mem_of_conj_eq_inv
     (hindex : N.index = 2) {s : G} (hs : s ∉ N) (hinv : ∀ x ∈ N, s * x * s⁻¹ = x⁻¹)
     (ψ : N →* kˣ) {g : G} (hg : g ∈ N) :
+    letI : N.FiniteIndex := ⟨by simp [hindex]⟩
     (indFDRep (k := k) (G := G) (FDRep.ofLinearCharacter ψ)).character g =
       (ψ ⟨g, hg⟩ : k) + ((ψ ⟨g, hg⟩)⁻¹ : kˣ) := by
+  let : N.FiniteIndex := ⟨by simp [hindex]⟩
   classical
   have hsinv : s⁻¹ ∉ N := fun h => hs (by simpa using N.inv_mem h)
   have hconj : s⁻¹ * g * s ∈ N := by

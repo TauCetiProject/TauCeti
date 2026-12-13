@@ -14,7 +14,9 @@ import Mathlib.LinearAlgebra.Center
 
 For a group `G` acting `K`-linearly on a module `V` over a division ring `K`, an element sending a
 nonzero vector `x` to a scalar multiple of a nonzero vector `y` sends `[x]` to `[y]`
-(`TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul`).
+(`TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul`, and
+`TauCeti.Projectivization.smul_eq_of_smul_rep_eq_smul` for the chosen representatives of two
+points).
 
 Over a field, an element of a group acting linearly on a vector space fixes every projective point
 iff its linear action is scalar (`TauCeti.Projectivization.forall_smul_eq_iff_exists_smul`). This
@@ -25,7 +27,9 @@ The argument generalizes the scalarity step in Mathlib's `Projectivization.SL_mu
 using `LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent`.
 
 Moving a line by a group element and then by a semilinear equivalence `f` is moving it by the
-composite of the linear action of that element with `f` (`LinearEquiv.mapProjectivization_smul`).
+composite of the linear action of that element with `f` (`LinearEquiv.mapProjectivization_smul`),
+and likewise for the map induced by an injective semilinear map
+(`Projectivization.map_smul_eq_map_comp`).
 -/
 
 public section
@@ -49,6 +53,21 @@ theorem mapProjectivization_smul (f : V ≃ₛₗ[σ] W) (g : G) (x : ℙ K V) :
 
 end LinearEquiv
 
+namespace Projectivization
+
+variable {G K L V W : Type*} [Group G] [DivisionRing K] [DivisionRing L] [AddCommGroup V]
+  [Module K V] [AddCommGroup W] [Module L W] [DistribMulAction G V] [SMulCommClass G K V]
+  {σ : K →+* L}
+
+/-- Moving a line by `g` and then mapping it by an injective semilinear map `f` is mapping it by the
+composite of the linear action of `g` with `f`. -/
+theorem map_smul_eq_map_comp (f : V →ₛₗ[σ] W) (hf : Function.Injective f) (g : G) (x : ℙ K V) :
+    map f hf (g • x) = map (f.comp (DistribMulAction.toLinearEquiv K V g).toLinearMap)
+      (hf.comp (DistribMulAction.toLinearEquiv K V g).injective) x := by
+  induction x using ind with | h v hv => simp [smul_mk, map_mk]
+
+end Projectivization
+
 namespace TauCeti.Projectivization
 
 /-- A linear group element sending `x` to a scalar multiple of `y` sends the projective point of
@@ -60,6 +79,14 @@ theorem smul_mk_eq_mk_of_smul_eq_smul {G K V : Type*} [Group G] [DivisionRing K]
     g • mk K x hx = mk K y hy := by
   rw [smul_mk, mk_eq_mk_iff']
   exact ⟨c, h.symm⟩
+
+/-- A linear group element sending the chosen representative of a point `p` to a scalar multiple
+of the chosen representative of a point `q` sends `p` to `q`. -/
+theorem smul_eq_of_smul_rep_eq_smul {G K V : Type*} [Group G] [DivisionRing K]
+    [AddCommGroup V] [Module K V] [DistribMulAction G V] [SMulCommClass G K V] {g : G}
+    {p q : ℙ K V} {c : K} (h : g • p.rep = c • q.rep) : g • p = q := by
+  rw [← p.mk_rep, ← q.mk_rep]
+  exact smul_mk_eq_mk_of_smul_eq_smul _ _ h
 
 variable {G K V : Type*} [Group G] [Field K] [AddCommGroup V] [Module K V]
   [DistribMulAction G V] [SMulCommClass G K V]

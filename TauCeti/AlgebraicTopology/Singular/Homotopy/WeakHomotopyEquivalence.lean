@@ -135,7 +135,7 @@ theorem quasiIso_normalizedCubicalChainComplex_map (hf : f.IsWeakHomotopyEquival
     (exists_mem_range_incl_joined hf.exists_joined)
     fun k _ ↦ hf.subsingleton_relHomotopyGroup_mappingCylinder (Fin k)).some
   have := D.quasiIso_normalizedCubicalChainComplex_map k
-  have : QuasiIso ((normalizedCubicalChainComplex k).map (TopCat.ofHom (ψ : C(X, A)))) :=
+  have : QuasiIso ((normalizedCubicalChainComplex k).map (TopCat.ofHom ψ.toContinuousMap)) :=
     ψ.toHomotopyEquiv.quasiIso_normalizedCubicalChainComplex_map
   have : QuasiIso ((normalizedCubicalChainComplex k).map (TopCat.ofHom (proj f))) := by
     rw [← MappingCylinder.homotopyEquiv_toFun]

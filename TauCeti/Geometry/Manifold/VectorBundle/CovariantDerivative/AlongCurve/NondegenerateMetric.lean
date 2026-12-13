@@ -82,7 +82,8 @@ theorem IsMetricCompatible.hasDerivWithinAt_apply_alongCurveWithin (h : g.IsMetr
       (g (γ t) (alongCurveWithin cov γ V s t) (W t) +
         g (γ t) (V t) (alongCurveWithin cov γ W s t)) s t :=
   CovariantDerivative.hasDerivWithinAt_apply_alongCurveWithin
-    (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply hY hZ) (fun _ _ hY hZ v ↦ h.mvfderiv_eq hY hZ v)
+    (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply (by simp) hY hZ)
+    (fun _ _ hY hZ v ↦ h.mvfderiv_eq hY hZ v)
     hγ hV hW
 
 /-- The pairing `g(V, W)` of two tangent fields along a differentiable real curve, whose coordinate

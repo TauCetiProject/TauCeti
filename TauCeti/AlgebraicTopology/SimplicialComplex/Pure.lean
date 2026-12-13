@@ -59,7 +59,7 @@ theorem IsPure.dimension_le (h : IsPure K n) : dimension K ≤ (n : WithBot ℕ�
 /-- A nonvoid pure `n`-complex has dimension `n`. -/
 theorem IsPure.dimension_eq (h : IsPure K n) (hK : K ≠ ⊥) :
     dimension K = (n : WithBot ℕ∞) := by
-  obtain ⟨σ, hσ, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hK)
+  obtain ⟨σ, hσ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hK)
   obtain ⟨τ, hτ, -, hcard⟩ := h hσ
   refine le_antisymm h.dimension_le ?_
   simpa [hcard] using le_dimension hτ

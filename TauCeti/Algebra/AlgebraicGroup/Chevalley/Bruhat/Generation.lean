@@ -48,6 +48,16 @@ theorem borelSubgroup_le_extendedElementarySubgroup :
     (D.rootSubgroupPoints_mem_elementarySubgroup A γ u),
     D.torusPoints_mem_extendedElementarySubgroup A⟩
 
+/-- The positive unipotent subgroup lies in the elementary subgroup. -/
+theorem positivePoints_le_elementarySubgroup : D.positivePoints A ≤ D.elementarySubgroup A :=
+  D.positivePoints_le_iff.mpr fun γ _ u => D.rootSubgroupPoints_mem_elementarySubgroup A γ u
+
+/-- The positive unipotent subgroup lies in the extended elementary subgroup. -/
+theorem positivePoints_le_extendedElementarySubgroup :
+    D.positivePoints A ≤ D.extendedElementarySubgroup A :=
+  (D.positivePoints_le_elementarySubgroup A).trans
+    (D.elementarySubgroup_le_extendedElementarySubgroup A)
+
 /-- The negative unipotent subgroup lies in the extended elementary subgroup. -/
 theorem negativePoints_le_extendedElementarySubgroup :
     D.negativePoints A ≤ D.extendedElementarySubgroup A :=
@@ -99,5 +109,17 @@ theorem borelSubgroup_sup_weylSubgroup :
     refine sup_le ?_ ((D.range_torusPoints_le_borelSubgroup A).trans le_sup_left)
     rw [D.elementarySubgroup_eq_closure_simpleRootPair, Subgroup.closure_iUnion]
     exact iSup_le (D.closure_simpleRootPair_le_borelSubgroup_sup_weylSubgroup A)
+
+/-- Every Weyl-group element lifts to a Weyl subgroup element lying in `D.elementarySubgroup K`,
+over every field `K`. -/
+theorem exists_mem_elementarySubgroup_weylProjection_eq (K : Type v) [Field K]
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) :
+    ∃ n : D.weylSubgroup K,
+      (n : D.points K) ∈ D.elementarySubgroup K ∧ D.weylProjection K n = w := by
+  obtain ⟨l, rfl⟩ := t.simplyConnectedWeylWordProd_surjective ht w
+  refine ⟨(l.map (D.simpleWeylLift K)).prod, ?_,
+    D.map_list_prod_simpleWeylLift K (D.weylProjection K) (D.weylProjection_simpleWeylLift K) l⟩
+  rw [D.coe_list_prod_simpleWeylLift K l]
+  exact Subgroup.list_prod_mem _ (by simp [D.weylElement_mem_elementarySubgroup])
 
 end TauCeti.DynkinType.ChevalleyDatum

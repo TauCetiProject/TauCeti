@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Differential.Basic
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.EllipticRegularity
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Microlocality
 import TauCeti.Analysis.Distribution.LineDeriv
 
 /-!
-# Differential systems on distributions and microlocal elliptic regularity
+# Differential systems on distributions and elliptic regularity
 
 Let `V` and `W` be finite-dimensional complex inner product spaces. A differential system on `ℝⁿ`
 from `V`-valued to `W`-valued functions, in the form in which it acts on distributions, is
@@ -47,6 +48,15 @@ coordinates, preserves wave front sets and singular supports
 (`Distribution.vectorWaveFrontSet_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInvertible`,
 `Distribution.singularSupport_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInvertible`).
 
+The same parametrix argument gives **local elliptic regularity for differential systems** on the
+Sobolev scale `H^s`: if `σ_M(P)(x, ξ)` is invertible at every point of an open set `O` and every
+`ξ ≠ 0`, then a `V`-valued distribution `T` is `H^(s + M)` at every point of `O` where `P T` is
+`H^s` (`vectorSobolevSingularSupport_inter_subset_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp` in
+the namespace `Distribution`). The restriction of the classical symbol of `P` to `O` is elliptic,
+and this is the regularity of properly supported elliptic classical systems on an open set
+(`vectorSobolevSingularSupport_inter_subset_vectorSobolevSingularSupport_quantizeDistribution` in
+the namespace `TauCeti.LocalClassicalSymbol.IsElliptic`).
+
 For a system, ellipticity is invertibility of the matrix `σ_M(P)(x, ξ)`, not the nonvanishing of
 some entry: the scalar theorem
 `Distribution.waveFrontSet_subset_waveFrontSet_sum_smul_smulLeftCLM_iteratedLineDerivOp_union`
@@ -63,6 +73,9 @@ does not apply entrywise, since a component of `P T` involves every component of
 * `Distribution.vectorWaveFrontSet_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInvertible`,
   `Distribution.singularSupport_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInvertible`:
   elliptic systems preserve wave front sets and singular supports.
+* `vectorSobolevSingularSupport_inter_subset_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp` in the
+  namespace `Distribution`: local elliptic regularity on `H^s` for differential systems, on an open
+  set where they are elliptic.
 
 ## References
 
@@ -70,7 +83,8 @@ does not apply entrywise, since a component of `P T` involves every component of
   Springer, 1990, Theorem 8.3.1 (microlocal elliptic regularity for scalar operators).
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1
   (pseudodifferential operators between vector bundles).
-* M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I, §7.
+* M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I, §7, and
+  (4.6)–(4.11) (local elliptic regularity).
 -/
 
 public section
@@ -260,5 +274,35 @@ theorem singularSupport_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInvertib
       (smulLeftCLM (hg i) (∂^{m i} T))).singularSupport = T.singularSupport := by
   rw [← fst_image_vectorWaveFrontSet (F := W), ← fst_image_vectorWaveFrontSet T,
     vectorWaveFrontSet_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInvertible hg hk hell]
+
+/-- **Local elliptic regularity for differential systems.** If the principal symbol
+`∑ i ∈ t with k i = M, (∏ l, Complex.I * ⟪ξ, m i l⟫) • g i x • A i` of the system
+`P = ∑ i ∈ t, A i g i ∂^(m i)` of order at most `M`, with constant matrices `A i : V →L[ℂ] W`
+and smooth real coefficients `g i`, is invertible at every point of an open set `O` and every
+nonzero covector, then every `V`-valued distribution `T` is `H^(s + M)` at every point of `O`
+where `P T` is `H^s`. -/
+theorem vectorSobolevSingularSupport_inter_subset_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp
+    (hg : ∀ i, ContDiff ℝ ∞ (g i)) (hk : ∀ i ∈ t, k i ≤ M) {O : Set (CoordinateSpace n)}
+    (hO : IsOpen O)
+    (hell : ∀ x ∈ O, ∀ ξ, ξ ≠ 0 →
+      (differentialSymbol {i ∈ t | k i = M} m (fun i x ↦ g i x • A i) (x, ξ)).IsInvertible)
+    (s : ℝ) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
+    T.vectorSobolevSingularSupport (s + M) ∩ O ⊆
+      (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ)
+        (smulLeftCLM (hg i) (∂^{m i} T))).vectorSobolevSingularSupport s := by
+  have hb : ∀ i ∈ t, ContDiff ℝ ∞ fun x ↦ g i x • A i := fun i _ ↦ (hg i).smul contDiff_const
+  have ha := ClassicalSymbol.hasNearDiagonalKernel_toSymbol_ofDifferentialSymbol M t m _ hb hk
+    one_pos
+  rw [← ClassicalSymbol.quantizeDistribution_ofDifferentialSymbol_smul hg ha]
+  -- The restriction of the classical symbol of `P` to `O` is elliptic.
+  have he : (ClassicalSymbol.restrict ⟨O, hO⟩
+      (ClassicalSymbol.ofDifferentialSymbol M t m _ hb hk)).IsElliptic :=
+    ClassicalSymbol.isElliptic_restrict_iff.2 fun x hx ξ hξ ↦ by
+      rw [ClassicalSymbol.coefficient_principal_ofDifferentialSymbol M t m _ hb hk hξ]
+      exact hell x hx ξ hξ
+  exact
+    he.vectorSobolevSingularSupport_inter_subset_vectorSobolevSingularSupport_quantizeDistribution
+      ha hO le_rfl (fun x hx ξ ↦ by
+        rw [ClassicalSymbol.toLocalSymbol_restrict, Symbol.coefficient_restrict_of_mem _ hx]) s T
 
 end Distribution

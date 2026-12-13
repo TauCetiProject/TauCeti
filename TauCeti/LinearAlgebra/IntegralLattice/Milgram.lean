@@ -106,7 +106,7 @@ omit [NeZero m] in
 private theorem sqrt_two_mul_expCircle_toRatAddCircle_eight_one :
     ((√2 : ℝ) : ℂ) * expCircle (ZMod.toRatAddCircle 8 1) = 1 + I := by
   have h8 : ZMod.toRatAddCircle 8 1 = ((1 / 8 : ℚ) : AddCircle (1 : ℚ)) := by
-    simpa using ZMod.toRatAddCircle_natCast 8 1
+    rw [ZMod.toRatAddCircle_one, Nat.cast_ofNat]
   have hexp : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = (π / 4 : ℝ) * I := by
     push_cast
     ring

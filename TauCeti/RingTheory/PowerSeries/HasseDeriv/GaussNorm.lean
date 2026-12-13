@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.GaussNorm
 public import Mathlib.RingTheory.PowerSeries.Restricted
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.PowerSeries.Restricted
+import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!

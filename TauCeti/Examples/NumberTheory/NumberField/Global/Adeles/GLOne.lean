@@ -37,6 +37,6 @@ example (g : GL (Fin 1) (AdeleRing (𝓞 F) F)) :
     ((Matrix.GeneralLinearGroup.uniqueContinuousMulEquiv _ _).toHomeomorph.toMeasurableEquiv g :
         AdeleRing (𝓞 F) F) =
       (g : Matrix (Fin 1) (Fin 1) (AdeleRing (𝓞 F) F)) 0 0 := by
-  simp [ContinuousMulEquiv.toHomeomorph_eq_coe]
+  simp [ContinuousMulEquiv.toHomeomorph_eq_ofClass]
 
 end TauCeti.Examples

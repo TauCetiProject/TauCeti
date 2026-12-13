@@ -83,7 +83,7 @@ theorem exists_homotopicRel_cellMap (n : ℕ) (f : C(C, Y))
   -- `F` starts at `f`.
   have hF₀ (x : X) (hx : x ∈ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) :
       F (0, ⟨x, hx⟩) = f ⟨x, (skeletonLT C _).subset_complex hx⟩ := by
-    obtain hx' | ⟨j, y, hy, rfl⟩ := mem_skeletonLT_or_exists_map hx
+    obtain hx' | ⟨j, y, hy, rfl⟩ := mem_skeletonLT_succ_iff.1 hx
     · exact hFG 0 x hx'
     · rw [hFH j 0 ⟨y, mem_closedBall_zero_iff.2 hy.le⟩,
         ContinuousMap.HomotopyWith.coe_toContinuousMap, (H j).apply_zero,

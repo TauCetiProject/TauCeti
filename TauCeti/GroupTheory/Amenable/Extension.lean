@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Amenable.Prod
 public import TauCeti.GroupTheory.Amenable.Subgroup
 import TauCeti.GroupTheory.Amenable.Finite
 import TauCeti.GroupTheory.Amenable.Quotient
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Extensions of amenable discrete groups
@@ -255,11 +256,8 @@ theorem Amenable.of_finiteIndex (H : Subgroup G) [H.FiniteIndex] [Amenable H] : 
 
 /-- A discrete group acting with a finite orbit and amenable point stabilizer is amenable. -/
 theorem Amenable.of_finite_orbit {α : Type*} [MulAction G α] (x : α)
-    [Finite (MulAction.orbit G x)] [Amenable (MulAction.stabilizer G x)] : Amenable G := by
-  have : Finite (G ⧸ MulAction.stabilizer G x) :=
-    Finite.of_equiv (MulAction.orbit G x) (MulAction.orbitEquivQuotientStabilizer G x)
-  have : (MulAction.stabilizer G x).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  exact .of_finiteIndex (MulAction.stabilizer G x)
+    [Finite (MulAction.orbit G x)] [Amenable (MulAction.stabilizer G x)] : Amenable G :=
+  .of_finiteIndex (MulAction.stabilizer G x)
 
 end
 

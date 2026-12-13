@@ -86,6 +86,10 @@ theorem isFiberwiseEquiv_piMap
 
 end pi
 
+/-- The diagonal from a stack in groupoids to the product of two copies of itself. -/
+abbrev diagonal (X : StackInGroupoids.{u}) : X.Hom (pi (fun _ : ULift.{u} (Fin 2) ↦ X)) :=
+  Stack.pi.lift (fun _ ↦ 𝟙 X.toSchPseudofunctor)
+
 /-- The **terminal stack in groupoids**, the product of the empty family: its fibre over every
 scheme is the groupoid with one object and one morphism. -/
 @[expose]

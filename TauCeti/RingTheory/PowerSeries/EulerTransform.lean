@@ -7,9 +7,11 @@ module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.PowerSeries.PiTopology
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Binomial
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
@@ -45,6 +47,8 @@ the cyclotomic identity of Metropolis and Rota.
   `expand r _ ↑(invOneSubPow R 1 ^ e)` is `(1 - X ^ r) ^ (-e)`.
 * `PowerSeries.X_pow_dvd_expand_invOneSubPow_zpow_sub`: `(1 - X ^ r) ^ (-k) = 1 + k X ^ r` modulo
   `X ^ (r + 1)`.
+* `PowerSeries.multipliable_expand_invOneSubPow_zpow`: the integral Euler product exists
+  for every exponent sequence.
 * `PowerSeries.hasProd_expand_invOneSubPow_zpow_iff`: an integral Euler product converges to `f`
   exactly when `f` agrees with its first `n` factors modulo `X ^ (n + 1)`, for every `n`.
 * `PowerSeries.exists_hasProd_expand_invOneSubPow_zpow`: every `f ∈ ℤ⟦X⟧` with constant
@@ -54,6 +58,8 @@ the cyclotomic identity of Metropolis and Rota.
   by `f` modulo `X ^ (s + 1)`; in particular they are unique.
 * `PowerSeries.X_mul_derivative_eq_mul_of_hasProd`:
   `X f' = f ∑_{m ≥ 1} (∑_{d ∣ m} d e_d) X ^ m`.
+* `PowerSeries.subst_exp_eq_map_of_hasProd`: the exponential of the weighted divisor sums is
+  the image of the integral Euler product in `ℚ⟦X⟧`.
 * `PowerSeries.natCast_mul_eq_neg_sum_moebius_mul_pow_of_hasProd`: the Möbius formula for the
   exponents of `1 - x X`.
 * `PowerSeries.hasProd_expand_invOneSubPow_zpow_one_sub_C_mul_X`: the cyclotomic identity
@@ -229,13 +235,9 @@ private theorem coeff_toAdd_xLogDeriv_eulerUnit (e : ℕ → ℤ) {m n : ℕ} (h
   · have := Nat.pos_of_dvd_of_pos hi.1 (Nat.pos_of_ne_zero hi.2)
     omega
 
-/-- **Integral Euler products.** The product of the factors `(1 - X ^ r) ^ (-e r)` over the
-positive integers `r` converges to `f` in the coefficientwise topology exactly when `f` agrees
-with the finite product of the first `n` factors modulo `X ^ (n + 1)`, for every `n`. -/
-theorem hasProd_expand_invOneSubPow_zpow_iff {e : ℕ → ℤ} {f : ℤ⟦X⟧} :
-    HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) f ↔
-      ∀ n : ℕ, X ^ (n + 1) ∣
-        f - ∏ i ∈ range n, expand (i + 1) i.succ_ne_zero ↑(invOneSubPow ℤ 1 ^ e (i + 1)) := by
+private theorem hasProd_eulerUnit (e : ℕ → ℤ) :
+    HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r))
+      (mk fun n ↦ coeff n (↑(eulerUnit e n) : ℤ⟦X⟧)) := by
   set g : ℕ+ → ℤ⟦X⟧ := fun r ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)
   have hF (n : ℕ) (r : ℕ+) (hr : r ∉ (range n).map ⟨Nat.succPNat, Nat.succPNat_injective⟩) :
       X ^ (n + 1) ∣ g r - 1 := by
@@ -249,8 +251,22 @@ theorem hasProd_expand_invOneSubPow_zpow_iff {e : ℕ → ℤ} {f : ℤ⟦X⟧} 
       ∏ r ∈ (range n).map ⟨Nat.succPNat, Nat.succPNat_injective⟩, g r = ↑(eulerUnit e n) := by
     simp only [prod_map, val_eulerUnit, Function.Embedding.coeFn_mk, Nat.succPNat_coe,
       Nat.succ_eq_add_one, g]
-  have hL : HasProd g (mk fun n ↦ coeff n (↑(eulerUnit e n) : ℤ⟦X⟧)) := by
-    simpa only [hprod] using WithPiTopology.hasProd_of_X_pow_dvd_sub_one _ hF
+  simpa only [hprod] using WithPiTopology.hasProd_of_X_pow_dvd_sub_one _ hF
+
+/-- The integral Euler factors for any sequence of integer exponents have a product in
+`ℤ⟦X⟧` with the coefficientwise topology. -/
+theorem multipliable_expand_invOneSubPow_zpow (e : ℕ → ℤ) :
+    Multipliable (fun r : ℕ+ ↦ expand r r.ne_zero (↑(invOneSubPow ℤ 1 ^ e r) : ℤ⟦X⟧)) :=
+  ⟨_, hasProd_eulerUnit e⟩
+
+/-- **Integral Euler products.** The product of the factors `(1 - X ^ r) ^ (-e r)` over the
+positive integers `r` converges to `f` in the coefficientwise topology exactly when `f` agrees
+with the finite product of the first `n` factors modulo `X ^ (n + 1)`, for every `n`. -/
+theorem hasProd_expand_invOneSubPow_zpow_iff {e : ℕ → ℤ} {f : ℤ⟦X⟧} :
+    HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) f ↔
+      ∀ n : ℕ, X ^ (n + 1) ∣
+        f - ∏ i ∈ range n, expand (i + 1) i.succ_ne_zero ↑(invOneSubPow ℤ 1 ^ e (i + 1)) := by
+  have hL := hasProd_eulerUnit e
   have hmk (n : ℕ) :
       X ^ (n + 1) ∣ mk (fun n ↦ coeff n (↑(eulerUnit e n) : ℤ⟦X⟧)) - (↑(eulerUnit e n) : ℤ⟦X⟧) := by
     rw [X_pow_dvd_iff]
@@ -404,6 +420,32 @@ theorem X_mul_derivative_eq_mul_of_hasProd {e : ℕ → ℤ} {f : ℤ⟦X⟧}
   convert dvd_add (dvd_sub hd (dvd_mul_of_dvd_right (h n) S)) (dvd_mul_of_dvd_right hSG f)
     using 1
   ring
+
+/-- If `N n = ∑_{d ∣ n} d e_d` for positive `n`, then the formal exponential of
+`∑_{n ≥ 1} N n * X ^ n / n` is the integral Euler product with exponents `e` mapped to `ℚ⟦X⟧`. -/
+theorem subst_exp_eq_map_of_hasProd {e N : ℕ → ℤ} {F : ℤ⟦X⟧}
+    (hprod : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) F)
+    (hN : ∀ n : ℕ, n ≠ 0 → ∑ d ∈ n.divisors, (d : ℤ) * e d = N n) :
+    (exp ℚ).subst (mk fun n : ℕ ↦ (n : ℚ)⁻¹ • (N n : ℚ)) = map (Int.castRingHom ℚ) F := by
+  set Q := map (Int.castRingHom ℚ) F with hQdef
+  let S : ℚ⟦X⟧ := mk fun n : ℕ ↦ (N (n + 1) : ℚ)
+  have hF : constantCoeff F = 1 := by
+    simpa [X_dvd_iff, sub_eq_zero] using hasProd_expand_invOneSubPow_zpow_iff.mp hprod 0
+  have hQ : constantCoeff Q = 1 := by simp [hQdef, hF]
+  have hXS : X * S =
+      map (Int.castRingHom ℚ) (mk fun n : ℕ ↦ ∑ d ∈ n.divisors, (d : ℤ) * e d) := by
+    ext n
+    cases n with
+    | zero => simp [coeff_map]
+    | succ n => simp [coeff_succ_X_mul, S, coeff_map, hN (n + 1) n.succ_ne_zero]
+  have hmap : X * d⁄dX Q = Q * (X * S) := by
+    simpa only [map_mul, map_X, ← derivative_map, ← hXS, ← hQdef] using
+      congrArg (map (Int.castRingHom ℚ)) (X_mul_derivative_eq_mul_of_hasProd hprod)
+  have hdiff : S * Q = d⁄dX Q := mul_left_cancel₀ (X_ne_zero (R := ℚ)) <| calc
+    X * (S * Q) = Q * (X * S) := by ac_rfl
+    _ = X * d⁄dX Q := hmap.symm
+  have hlog := (logOf_eq_mk_iff hQ (fun n ↦ (N n : ℚ))).mpr hdiff
+  rw [← hlog, subst_exp_logOf hQ]
 
 /-- If `1 - x X = ∏_{r ≥ 1} (1 - X ^ r) ^ (-e r)`, then `∑_{d ∣ m} d e_d = -x ^ m` for every
 positive `m`. -/

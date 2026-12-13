@@ -62,7 +62,7 @@ noncomputable def idealSheafOfAffinePoints : X.IdealSheafData where
         rw [resₐ_toRingHom, CommRingCat.ofHom_hom]
         exact U.property.map_fromSpec (X.affineBasicOpen f).property
           (homOfLE (X.basicOpen_le f)).op)).symm
-    rw [← Ideal.map_coe, ← AlgHom.toRingHom_eq_coe, resₐ_toRingHom] at hi
+    rw [← AlgHom.toRingHom_eq_coe, resₐ_toRingHom] at hi
     exact hi
 
 private theorem comap_idealSheafOfAffinePoints_of_range_subset
@@ -118,8 +118,8 @@ theorem idealSheafOfAffinePoints_le_ker_iff {A : Type u} [CommRing A] [Algebra R
       g ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
     π.idealSheafOfAffinePoints I hI ≤ g.val.ker ↔ I g = ⊥ := by
   calc π.idealSheafOfAffinePoints I hI ≤ g.val.ker
-      _ ↔ (π.idealSheafOfAffinePoints I hI).comap g.val = ⊥ := by
-        rw [← Scheme.IdealSheafData.map_bot, le_map_iff_comap_le, le_bot_iff]
+      _ ↔ (π.idealSheafOfAffinePoints I hI).comap g.val = ⊥ :=
+        Scheme.IdealSheafData.le_ker_iff_comap_eq_bot _ _
       _ ↔ (I g).map (Scheme.ΓSpecIso (.of A)).inv.hom = ⊥ := by
         rw [comap_idealSheafOfAffinePoints, ofIdealTop_eq_bot_iff]
       _ ↔ I g = ⊥ := Ideal.map_eq_bot_iff_of_injective

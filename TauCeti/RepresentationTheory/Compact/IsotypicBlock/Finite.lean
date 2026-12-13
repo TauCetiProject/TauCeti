@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Compact.Character.IsotypicProjection
+public import TauCeti.RepresentationTheory.Compact.Character.Isotypic.Basic
 public import TauCeti.RepresentationTheory.Compact.Finite
 public import TauCeti.RepresentationTheory.Compact.IsotypicBlock.Isotypic
 

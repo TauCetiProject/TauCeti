@@ -87,10 +87,16 @@ bounded derivatives `Δu(t, ·)` is the Cauchy potential of `Δg`. If `g` is mor
   bounded data.
 * `TauCeti.hasDerivWithinAt_heatCauchyPotential`: the time derivative within `[0, ∞)`, including
   the one-sided derivative at the initial time, which is `Δg` when `F` is complete.
+* `TauCeti.exists_norm_iteratedFDeriv_heatCauchyPotential_le`: for `β`-Hölder data with constant
+  `H`, the derivatives of order `m ≥ 1` of `u(τ)` are `O(H τ^((β - m) / 2))`.
 * `TauCeti.exists_norm_laplacian_heatCauchyPotential_le`: for Hölder data, the Laplacian at
   time `t > 0`, hence the time derivative, is `O(H t^(α/2 - 1))`.
 * `TauCeti.exists_norm_heatCauchyPotential_sub_heatCauchyPotential_le_mul`: for Hölder data, the
   potential is Lipschitz in time away from `t = 0`, with constant `O(|t|^(α/2 - 1))`.
+* `TauCeti.contDiff_heatCauchyPotential`: for essentially bounded data, every time slice `u(τ)`,
+  `τ > 0`, is smooth.
+* `TauCeti.exists_holderWith_iteratedFDeriv_two_heatCauchyPotential`: for `β`-Hölder data, the
+  Hessian of `u(τ)` is `α`-Hölder with constant `O(H τ^((β - 2 - α) / 2))`, for `α ≤ 1`.
 
 ## References
 
@@ -482,7 +488,21 @@ theorem hasDerivWithinAt_heatCauchyPotential (hg : ContDiff ℝ 2 g)
   exact (hlim.mono_left nhdsWithin_le_nhds).congr' <| eventually_nhdsWithin_of_forall
     fun s hs => (hasDerivAt_heatCauchyPotential hg h₀ h₁ h₂ hs x).deriv.symm
 
-/-! ### The time-Lipschitz bound away from the initial time -/
+/-! ### Derivative bounds and the time-Lipschitz bound away from the initial time -/
+
+/-- **Derivative bounds for the heat flow of a Hölder datum.** For an essentially bounded
+`β`-Hölder datum `g` with constant `H`, every spatial derivative of order `m ≥ 1` of
+`u(τ) = K_τ ⋆ g` satisfies `‖D^m u(τ)‖ ≤ C H τ^((β - m) / 2)`, with `C` depending only on `m`,
+`β` and the dimension. -/
+theorem exists_norm_iteratedFDeriv_heatCauchyPotential_le (β : ℝ≥0) {m : ℕ} (hm : m ≠ 0) :
+    ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H β g →
+      ∀ {τ : ℝ}, 0 < τ → ∀ x,
+        ‖iteratedFDeriv ℝ m (heatCauchyPotential g τ) x‖ ≤ C * H * τ ^ (((β : ℝ) - m) / 2) := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F) hm β
+  refine ⟨C, hC₀, fun {g M H} hM hH {τ} hτ x => ?_⟩
+  rw [heatCauchyPotential_eq_convolution_fun g hτ]
+  exact hC hM hH hτ x
 
 /-- **The Laplacian of the Cauchy potential of Hölder data.** There is a constant `C ≥ 0`,
 depending only on `α` and the dimension, with the following property. If `g` is
@@ -494,21 +514,11 @@ theorem exists_norm_laplacian_heatCauchyPotential_le :
     ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) →
       HolderWith H α g → ∀ {t : ℝ}, 0 < t → ∀ x : E,
         ‖Δ (heatCauchyPotential g t) x‖ ≤ C * H * t ^ ((α : ℝ) / 2 - 1) := by
-  obtain ⟨C₂, hC₂₀, hC₂⟩ :=
-    exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) 2 α.coe_nonneg
-  set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hn : 0 ≤ n := Nat.cast_nonneg _
-  refine ⟨n * C₂, by positivity, fun {g M H} hM hH {t} ht x => ?_⟩
-  have h2 := norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith ht hM hH two_ne_zero x
-  have h3 := mul_le_mul_of_nonneg_left (hC₂ t ht) H.coe_nonneg
-  have hexp : ((α : ℝ) - (2 : ℕ)) / 2 = α / 2 - 1 := by push_cast; ring
-  rw [hexp] at h3
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_laplacian_heatKernel_convolution_le (E := E) (F := F) (α := α)
+  refine ⟨C, hC₀, fun {g M H} hM hH {t} ht x => ?_⟩
   rw [heatCauchyPotential_eq_convolution_fun g ht]
-  refine (norm_laplacian_le_norm_iteratedFDeriv_two _ x).trans ?_
-  calc n * ‖iteratedFDeriv ℝ 2 (heatKernel t ⋆ g) x‖ ≤
-        n * (H * (C₂ * t ^ ((α : ℝ) / 2 - 1))) :=
-        mul_le_mul_of_nonneg_left (h2.trans h3) hn
-    _ = n * C₂ * H * t ^ ((α : ℝ) / 2 - 1) := by ring
+  convert hC hM hH ht x using 3
+  ring
 
 /-- **The time-Lipschitz bound of the Cauchy potential at positive times.** If `g` is essentially
 bounded, `0 ≤ β ≤ 1` and the norm of the Laplacian of `u(r, ·)` at `x` is at most `D r^(β - 1)`
@@ -674,5 +684,70 @@ theorem norm_heatCauchyPotential_sub_heatCauchyPotential_le_of_holderWith_fderiv
     _ ≤ H * heatKernelMoment E (1 + α) * |t - s| ^ ((1 + (α : ℝ)) / 2) := by
         gcongr
         exact abs_sqrt_sub_sqrt_mul_max_rpow_le t s α.coe_nonneg (by exact_mod_cast hα)
+
+/-! ### Positive-time bounds for Hölder data
+
+At a positive time `τ` the heat flow of an essentially bounded `β`-Hölder datum is smooth, and its
+derivatives of order `m ≥ 1` are `O(τ^((β - m) / 2))`, as for the heat kernel against the weight
+`‖z‖^β` (`TauCeti.exists_norm_iteratedFDeriv_heatCauchyPotential_le` above).
+Interpolating the bounds of orders two and three at the parabolic scale `√τ` makes the Hessian
+`α`-Hölder with constant `O(τ^((β - 2 - α) / 2))`. -/
+
+section HolderData
+
+open scoped ContDiff
+
+/-- The heat flow of an essentially bounded datum is smooth at every positive time. -/
+theorem contDiff_heatCauchyPotential {g : E → F} {M : ℝ} (hM : ∀ᵐ y, ‖g y‖ ≤ M) {τ : ℝ}
+    (hτ : 0 < τ) : ContDiff ℝ ∞ (heatCauchyPotential g τ) := by
+  rw [heatCauchyPotential_eq_convolution_fun g hτ]
+  exact contDiff_heatKernel_convolution hτ hM
+
+/-- **The Hessian of the heat flow of a Hölder datum is Hölder.** For an essentially bounded
+`β`-Hölder datum `g` with constant `H` and `α ≤ 1`, the second derivative of `u(τ) = K_τ ⋆ g`
+is `α`-Hölder in space with constant `C H τ^((β - 2 - α) / 2)`, with `C` depending only on `α`,
+`β` and the dimension. -/
+theorem exists_holderWith_iteratedFDeriv_two_heatCauchyPotential (α β : ℝ≥0) (hα : α ≤ 1) :
+    ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H β g →
+      ∀ {τ : ℝ}, 0 < τ → HolderWith (C * H * τ ^ (((β : ℝ) - 2 - α) / 2)).toNNReal α
+        (iteratedFDeriv ℝ 2 (heatCauchyPotential g τ)) := by
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_iteratedFDeriv_heatCauchyPotential_le (E := E) (F := F) β
+    two_ne_zero
+  obtain ⟨C₃, hC₃, h₃⟩ := exists_norm_iteratedFDeriv_heatCauchyPotential_le (E := E) (F := F) β
+    three_ne_zero
+  refine ⟨C₃ + 2 * C₂, by positivity, fun {g M H} hM hH {τ} hτ => ?_⟩
+  have hu := contDiff_heatCauchyPotential hM hτ
+  set N₀ : ℝ := C₂ * H * τ ^ (((β : ℝ) - 2) / 2)
+  set N₁ : ℝ := C₃ * H * τ ^ (((β : ℝ) - 3) / 2)
+  -- The Hessian is `N₁`-Lipschitz, since its derivative is the third derivative.
+  have hL : LipschitzWith N₁.toNNReal (iteratedFDeriv ℝ 2 (heatCauchyPotential g τ)) :=
+    lipschitzWith_of_nnNorm_fderiv_le
+      (hu.differentiable_iteratedFDeriv (WithTop.coe_lt_coe.2 (ENat.natCast_lt_top 2)))
+      fun x => by
+        rw [← NNReal.coe_le_coe, coe_nnNorm, norm_fderiv_iteratedFDeriv]
+        exact (h₃ hM hH hτ x).trans (Real.le_coe_toNNReal _)
+  -- Interpolate between the Lipschitz bound and the bound `N₀` at the parabolic scale `√τ`.
+  have hδ : 0 < (√τ).toNNReal := Real.toNNReal_pos.2 (Real.sqrt_pos.2 hτ)
+  have h := (holderWith_one.2 hL).of_le_of_norm_le (D := N₀.toNNReal)
+    (fun x => (h₂ hM hH hτ x).trans (Real.le_coe_toNNReal _)) hα hδ
+  refine h.mono ?_
+  rw [← NNReal.coe_le_coe]
+  have hN₀ : 0 ≤ N₀ := by positivity
+  have hN₁ : 0 ≤ N₁ := by positivity
+  push_cast [NNReal.coe_rpow, Real.coe_toNNReal _ hN₀, Real.coe_toNNReal _ hN₁,
+    Real.coe_toNNReal _ (Real.sqrt_nonneg τ)]
+  rw [Real.coe_toNNReal _ (by positivity), ← Real.rpow_div_two_eq_sqrt _ hτ.le,
+    ← Real.rpow_div_two_eq_sqrt _ hτ.le]
+  have e₁ : τ ^ (((β : ℝ) - 3) / 2) * τ ^ ((1 - (α : ℝ)) / 2) = τ ^ (((β : ℝ) - 2 - α) / 2) := by
+    rw [← Real.rpow_add hτ]; ring_nf
+  have e₂ : τ ^ (((β : ℝ) - 2) / 2) * τ ^ (-(α : ℝ) / 2) = τ ^ (((β : ℝ) - 2 - α) / 2) := by
+    rw [← Real.rpow_add hτ]; ring_nf
+  refine le_of_eq ?_
+  calc N₁ * τ ^ ((1 - (α : ℝ)) / 2) + 2 * N₀ * τ ^ (-(α : ℝ) / 2)
+      = C₃ * H * (τ ^ (((β : ℝ) - 3) / 2) * τ ^ ((1 - (α : ℝ)) / 2)) +
+          2 * C₂ * H * (τ ^ (((β : ℝ) - 2) / 2) * τ ^ (-(α : ℝ) / 2)) := by ring
+    _ = _ := by rw [e₁, e₂]; ring
+
+end HolderData
 
 end TauCeti

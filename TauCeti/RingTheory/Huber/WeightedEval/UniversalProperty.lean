@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.WeightedEval.Continuous
 public import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 
 /-!
 # The universal property of `A⟨X⟩_T`

@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 
+import Mathlib.LinearAlgebra.Matrix.Dual
+
 /-!
 # The characteristic polynomial of the transpose
 

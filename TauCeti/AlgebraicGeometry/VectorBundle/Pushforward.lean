@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
@@ -43,7 +44,8 @@ spectra of commutative rings:
   for a finitely generated projective `S`-module `M`
   (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finite_projective_moduleSpecΓ`), whose
   restriction of scalars to `R` remains finitely generated and projective
-  (`RingHom.isFG_restrictScalars_of_finite`, `RingHom.projective_restrictScalars_of_projective`);
+  (`RingHom.finite_restrictScalars_iff_of_finite`,
+  `RingHom.projective_restrictScalars_of_projective`);
   its associated sheaf on `Spec R` is finite locally free and agrees with `(Spec φ)_* (M~)`
   (`TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`).
 * Conversely, when `(Spec φ)_* 𝒪_{Spec S} ≅ (S|_R)~` is finite locally free on `Spec R`, `S` is a
@@ -115,8 +117,7 @@ private lemma isFiniteLocallyFree_pushforward_specMap [IsFinite (Spec.map φ)] [
   let N : ModuleCat.{u} S := moduleSpecΓFunctor.obj M
   obtain ⟨hfinN, hprojN⟩ := FiniteLocallyFreeSheaf.finite_projective_moduleSpecΓ ⟨M, hM⟩
   have : _root_.Module.Finite R ((ModuleCat.restrictScalars φ.hom).obj N) :=
-    (ModuleCat.isFG_iff _).mp
-      (φ.hom.isFG_restrictScalars_of_finite hfinRS ((ModuleCat.isFG_iff _).mpr hfinN))
+    (φ.hom.finite_restrictScalars_iff_of_finite hfinRS N).mpr hfinN
   have : _root_.Module.Projective R ((ModuleCat.restrictScalars φ.hom).obj N) :=
     φ.hom.projective_restrictScalars_of_projective hprojRS N
   have hcounit : IsIso (fromTildeΓ M) := isIso_fromTildeΓ_of_isQuasicoherent M
@@ -521,22 +522,15 @@ theorem rank_pushforward_unit_apply (f : X ⟶ Y) [IsFinite f] [Flat f]
   obtain ⟨p, rfl⟩ : y ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
   -- Over the affine open `U ∋ y`, `f` is the spectrum of the finite flat map
   -- `φ : Γ(Y, U) ⟶ Γ(X, f⁻¹ U)`, and the rank of `E` is that of its sections over `U`.
-  have : (f.appLE U (f ⁻¹ᵁ U) le_rfl).hom.Finite := by
-    rw [← f.app_eq_appLE]; exact f.finite_app U hU
-  have : (f.appLE U (f ⁻¹ᵁ U) le_rfl).hom.Flat := f.flat_appLE hU (hU.preimage f) le_rfl
+  have : (f.app U).hom.Finite := f.finite_app U hU
+  have : (f.app U).hom.Flat := by
+    rw [f.app_eq_appLE]
+    exact f.flat_appLE hU (hU.preimage f) le_rfl
   rw [f.finrank_fromSpec_eq_finrank_SpecMap_appLE hU p, ← E.rankAtStalk_sections hU p]
-  algebraize [(f.appLE U (f ⁻¹ᵁ U) le_rfl).hom]
-  -- The sections of `f_* 𝒪_X` over `U` are `Γ(X, f⁻¹ U)`, on which a function `r` on `U` acts
-  -- as multiplication by `f.app U r` (`pushforward_obj_smul`), that is, by `φ r`.
+  rw [← f.app_eq_appLE]
+  algebraize [(f.app U).hom]
   let e : Γ(E.obj, U) ≃ₗ[Γ(Y, U)] Γ(X, f ⁻¹ᵁ U) :=
-    { AddEquiv.refl _ with
-      map_smul' r x := (TauCeti.AlgebraicGeometry.pushforward_obj_smul f _ r x).trans <| by
-        -- Both sides are now the product `φ r * x` in `Γ(X, f⁻¹ U)`: on the left by the
-        -- module structure of `𝒪_X` over itself, on the right by `Algebra.smul_def` for the
-        -- algebra structure defined by `φ`. The two sides are stated over the defeq carriers
-        -- `Γ(E, U)` and `Γ(X, f⁻¹ U)`, so `rw [Algebra.smul_def]` cannot match them.
-        rw [f.app_eq_appLE]
-        rfl }
+    Scheme.Modules.pushforwardUnitSectionsLinearEquiv f U
   rw [Module.rankAtStalk_eq_of_equiv e]
   exact (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).symm
 

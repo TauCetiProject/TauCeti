@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
 public import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 
 /-!
 # Piecewise `C¹` immersions on an interval
@@ -350,18 +350,12 @@ theorem IsPwC1ImmersionOn.exists_deriv_slope_right_limit (h : IsPwC1ImmersionOn 
     ∃ L : ℂ, L ≠ 0 ∧ Tendsto (deriv γ) (𝓝[>] t₀) (𝓝 L) ∧
       Tendsto (slope γ t₀) (𝓝[>] t₀) (𝓝 L) := by
   obtain ⟨d, hlt, _, hC1, hne⟩ := h.exists_Icc_piece_right ht₀
-  refine ⟨derivWithin γ (Icc t₀ d) t₀, hne t₀ (left_mem_Icc.mpr hlt.le), ?_, ?_⟩
-  · have h1 : Tendsto (derivWithin γ (Icc t₀ d)) (𝓝[Ioo t₀ d] t₀)
-        (𝓝 (derivWithin γ (Icc t₀ d) t₀)) :=
-      (((hC1.continuousOn_derivWithin (uniqueDiffOn_Icc hlt) le_rfl) t₀
-        (left_mem_Icc.mpr hlt.le)).tendsto).mono_left (nhdsWithin_mono t₀ Ioo_subset_Icc_self)
-    rw [← nhdsWithin_Ioo_eq_nhdsGT hlt]
-    exact h1.congr' <| eventually_mem_nhdsWithin.mono fun t ht =>
-      derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)
-  · have hd : HasDerivWithinAt γ (derivWithin γ (Icc t₀ d) t₀) (Icc t₀ d) t₀ :=
-      ((hC1.differentiableOn one_ne_zero) t₀ (left_mem_Icc.mpr hlt.le)).hasDerivWithinAt
-    rw [← nhdsWithin_Ioo_eq_nhdsGT hlt]
-    exact (hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 (hd.mono Ioo_subset_Icc_self)
+  refine ⟨derivWithin γ (Icc t₀ d) t₀, hne t₀ (left_mem_Icc.mpr hlt.le),
+    hC1.tendsto_deriv_nhdsGT le_rfl hlt, ?_⟩
+  have hd : HasDerivWithinAt γ (derivWithin γ (Icc t₀ d) t₀) (Icc t₀ d) t₀ :=
+    ((hC1.differentiableOn one_ne_zero) t₀ (left_mem_Icc.mpr hlt.le)).hasDerivWithinAt
+  rw [← nhdsWithin_Ioo_eq_nhdsGT hlt]
+  exact (hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 (hd.mono Ioo_subset_Icc_self)
 
 /-- The tangent-limit half of `IsPwC1ImmersionOn.exists_deriv_slope_right_limit`. -/
 theorem IsPwC1ImmersionOn.exists_deriv_right_limit (h : IsPwC1ImmersionOn γ a b) {t₀ : ℝ}
@@ -379,18 +373,12 @@ theorem IsPwC1ImmersionOn.exists_deriv_slope_left_limit (h : IsPwC1ImmersionOn �
     ∃ L : ℂ, L ≠ 0 ∧ Tendsto (deriv γ) (𝓝[<] t₀) (𝓝 L) ∧
       Tendsto (slope γ t₀) (𝓝[<] t₀) (𝓝 L) := by
   obtain ⟨c, hlt, _, hC1, hne⟩ := h.exists_Icc_piece_left ht₀
-  refine ⟨derivWithin γ (Icc c t₀) t₀, hne t₀ (right_mem_Icc.mpr hlt.le), ?_, ?_⟩
-  · have h1 : Tendsto (derivWithin γ (Icc c t₀)) (𝓝[Ioo c t₀] t₀)
-        (𝓝 (derivWithin γ (Icc c t₀) t₀)) :=
-      (((hC1.continuousOn_derivWithin (uniqueDiffOn_Icc hlt) le_rfl) t₀
-        (right_mem_Icc.mpr hlt.le)).tendsto).mono_left (nhdsWithin_mono t₀ Ioo_subset_Icc_self)
-    rw [← nhdsWithin_Ioo_eq_nhdsLT hlt]
-    exact h1.congr' <| eventually_mem_nhdsWithin.mono fun t ht =>
-      derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)
-  · have hd : HasDerivWithinAt γ (derivWithin γ (Icc c t₀) t₀) (Icc c t₀) t₀ :=
-      ((hC1.differentiableOn one_ne_zero) t₀ (right_mem_Icc.mpr hlt.le)).hasDerivWithinAt
-    rw [← nhdsWithin_Ioo_eq_nhdsLT hlt]
-    exact (hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 (hd.mono Ioo_subset_Icc_self)
+  refine ⟨derivWithin γ (Icc c t₀) t₀, hne t₀ (right_mem_Icc.mpr hlt.le),
+    hC1.tendsto_deriv_nhdsLT le_rfl hlt, ?_⟩
+  have hd : HasDerivWithinAt γ (derivWithin γ (Icc c t₀) t₀) (Icc c t₀) t₀ :=
+    ((hC1.differentiableOn one_ne_zero) t₀ (right_mem_Icc.mpr hlt.le)).hasDerivWithinAt
+  rw [← nhdsWithin_Ioo_eq_nhdsLT hlt]
+  exact (hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 (hd.mono Ioo_subset_Icc_self)
 
 /-- The tangent-limit half of `IsPwC1ImmersionOn.exists_deriv_slope_left_limit`. -/
 theorem IsPwC1ImmersionOn.exists_deriv_left_limit (h : IsPwC1ImmersionOn γ a b) {t₀ : ℝ}

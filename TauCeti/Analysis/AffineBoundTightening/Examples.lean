@@ -31,8 +31,8 @@ iteration, and the scalar linear program of fixed boxes.
   `1 / a ^ k`. Total width `2 / a ^ k` stays strictly positive at every finite `k` and converges to
   `0`, so the iteration does not stabilize in finitely many steps
   (`twoRow_width_tendsto_and_no_stabilization`). At `a = 2`, one simultaneous step yields variable
-  uppers `(1/2, 1/2)` whereas sequential row-by-row updates yield `(1/2, 1/4)`
-  (`twoRow_two_step`).
+  uppers `(1/2, 1/2)` whereas sequential row-by-row updates, each a `down` pass for one row,
+  yield `(1/2, 1/4)` (`twoRow_two_step`).
 * `TauCeti.AffineBoundTightening.Examples.fourRow_feasible_without_graph_point`: three variables
   in `[-1, 1]` with equality rows `x₀ + x₁ + x₂ = 0`, `x₀ + x₁ - x₂ = 0`, `x₀ - x₁ + x₂ = 0` and
   `-x₀ + x₁ + x₂ = 1` form an ordered fixed box with a feasible canonical assignment, although the
@@ -319,32 +319,40 @@ theorem twoRow_width_tendsto_and_no_stabilization {a : ℝ} (ha : 1 < a) :
 
 /-! ### Simultaneous vs sequential updates, contraction, absorption, and fixed points -/
 
-/-- At `a = 2`, one simultaneous step from `[0, 1]²` gives variable uppers `(1/2, 1/2)`, whereas
-updating row `0` immediately before evaluating row `1` yields `(1/2, 1/4)`; moreover `[0, 1/2]²`
-maps to `[0, 1/4]²` inside the step image of `[0, 1]²`. -/
+/-- At `a = 2`, one simultaneous step from `[0, 1]²` gives variable uppers `(1/2, 1/2)`. Visiting
+the rows in order with immediate updates instead gives `(1/2, 1/4)`. Clipping and `up` leave
+`[0, 1]²` unchanged. The pass for row `0` alone is `down` for the matrix whose row `1` is zero,
+since a zero coefficient imposes no inverse restriction; it gives `qMid`. The pass for row `1`
+alone, applied to `qMid`, is `down` for the matrix whose row `0` is zero. Moreover `[0, 1/2]²` maps
+to `[0, 1/4]²` inside the step image of `[0, 1]²`. -/
 theorem twoRow_two_step :
     let A := twoRowMatrix 2
     let q₀ := twoRowBox 1
     let q₁ := step A q₀ q₀
     let qMid : Raw 2 2 := (fun _ => 0, Sum.elim ![1 / 2, 1] ![0, 0])
+    let qSeq : Raw 2 2 := (fun _ => 0, Sum.elim ![1 / 2, 1 / 4] ![0, 0])
     (q₁.2 (.inl 0) = 1 / 2 ∧ q₁.2 (.inl 1) = 1 / 2) ∧
-      (inverseHi A q₀ 0 0 = 1 / 2 ∧ inverseHi A qMid 1 1 = 1 / 4) ∧
+      (up A (clip q₀ q₀) = q₀ ∧ down (A.updateRow 1 0) q₀ = qMid ∧
+        down (A.updateRow 0 0) qMid = qSeq) ∧
       (step A q₀ (twoRowBox (1 / 2)) = twoRowBox (1 / 4) ∧
         Within (step A q₀ (twoRowBox (1 / 2))) q₁) := by
-  intro A q₀ q₁ qMid
+  intro A q₀ q₁ qMid qSeq
   have hstep : q₁ = twoRowBox (1 / 2) := step_twoRowBox (by norm_num) zero_le_one le_rfl
   have hhalf : step A q₀ (twoRowBox (1 / 2)) = twoRowBox (1 / 4) := by
     have := step_twoRowBox (a := 2) (u := 1 / 2) (by norm_num) (by norm_num) (by norm_num)
     norm_num at this
     exact this
-  have hA10 : A 1 0 = 1 := by simp [A, twoRowMatrix]
-  have hA11 : A 1 1 = -2 := by simp [A, twoRowMatrix]
+  have hseq : down (A.updateRow 1 0) q₀ = qMid ∧ down (A.updateRow 0 0) qMid = qSeq := by
+    constructor <;>
+    · refine Prod.ext (funext fun c => ?_) (funext fun c => ?_) <;>
+        rcases c with j | i <;> (first | fin_cases j | fin_cases i)
+      all_goals norm_num [A, q₀, qMid, qSeq, Fin.univ_succ, twoRowMatrix, Matrix.updateRow_apply,
+        inverseLo_of_pos, inverseLo_of_neg, inverseLo_of_zero, inverseHi_of_pos, inverseHi_of_neg,
+        inverseHi_of_zero, restLo_def, restHi_def, zLo_of_nonneg, zLo_of_nonpos, zHi_of_nonneg,
+        zHi_of_nonpos]
   refine ⟨⟨by simp [hstep], by simp [hstep]⟩,
-    ⟨(inverseHi_twoRowBox (a := 2) (u := 1) (by norm_num)).1, ?_⟩,
+    ⟨by rw [clip_self]; exact up_twoRowBox (by norm_num) zero_le_one, hseq⟩,
     ⟨hhalf, (twoRowBox_within (by norm_num)).step A q₀⟩⟩
-  rw [inverseHi_of_neg (by norm_num [hA11]), restHi_def, erase_one_fin2, Finset.sum_singleton,
-    zHi_of_nonneg (by norm_num [hA10])]
-  norm_num [qMid, hA10, hA11]
 
 /-- With `a = -1`, `B = [0, 0]`, and rest interval `[-2, 2]`, sign reversal swaps bounds to give
 inverse interval `[-2, 2]`. -/
@@ -367,12 +375,15 @@ theorem neg_one_inverse_example :
     by rw [inverseHi_of_neg (by norm_num [hA00]), hrHi]; norm_num [q, hA00]⟩
 
 /-- With no rows, `q = [1, 0]` remains invalid after clipping against `q₀ = [0, 2]` and after
-applying `step`; with `A = 0`, `step 0` is continuous and row images are identically zero. -/
+applying `step`; with `A = 0`, every inverse candidate is the incoming variable endpoint, so no
+division occurs, `step 0` is continuous, and row images are identically zero. -/
 theorem invalidity_and_zero_matrix {n m : ℕ} (A₀ : Matrix (Fin 0) (Fin 1) ℝ)
     (r₀ : Raw n m) :
     let q : Raw 1 0 := (fun _ => 1, fun _ => 0)
     let q₀ : Raw 1 0 := (fun _ => 0, fun _ => 2)
     (¬ (clip q q₀).1 ≤ (clip q q₀).2 ∧ ¬ (step A₀ q₀ q).1 ≤ (step A₀ q₀ q).2) ∧
+      (∀ r i j, inverseLo (0 : Matrix (Fin m) (Fin n) ℝ) r i j = r.1 (.inl j) ∧
+        inverseHi (0 : Matrix (Fin m) (Fin n) ℝ) r i j = r.2 (.inl j)) ∧
       Continuous (step (0 : Matrix (Fin m) (Fin n) ℝ) r₀) ∧
       ∀ r i, imageLo (0 : Matrix (Fin m) (Fin n) ℝ) r i = 0 ∧
         imageHi (0 : Matrix (Fin m) (Fin n) ℝ) r i = 0 := by
@@ -381,6 +392,8 @@ theorem invalidity_and_zero_matrix {n m : ℕ} (A₀ : Matrix (Fin 0) (Fin 1) �
     have := h (.inl 0)
     norm_num [q] at this
   exact ⟨⟨fun hc => hq ((clip_within_left q q₀).le_of_le hc), not_le_step_of_not_le hq⟩,
+    fun r i j =>
+      ⟨inverseLo_of_zero (Matrix.zero_apply i j), inverseHi_of_zero (Matrix.zero_apply i j)⟩,
     continuous_step 0 r₀, fun r i => ⟨imageLo_zero r i, imageHi_zero r i⟩⟩
 
 /-- A zero-coefficient row with `B = [1, 1]` becomes invalid in `up`, absorbs into `publicRun = ⊥`

@@ -168,6 +168,11 @@ theorem hasDerivAt_deriv_kepler_potential (κ : ℝ) {r : ℝ} (hr : r ≠ 0) :
   field_simp
   ring
 
+open scoped ContDiff in
+/-- The Kepler potential `-κ / r` is smooth on the positive half-line. -/
+theorem contDiffOn_kepler_potential (κ : ℝ) : ContDiffOn ℝ ∞ (fun r : ℝ ↦ -κ / r) (Set.Ioi 0) :=
+  contDiffOn_const.div contDiffOn_id fun _ hr ↦ (Set.mem_Ioi.1 hr).ne'
+
 variable [InnerProductSpace ℝ V]
 
 /-- Applying a linear isometry to positions and momenta alike preserves every central-force

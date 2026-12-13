@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.Poisson.Quantile
 public import TauCeti.Probability.Distributions.Zero.Truncation
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The zero-truncated Poisson distribution
@@ -49,10 +50,6 @@ variable {r : ℝ≥0}
 private theorem poissonMeasure_singleton_zero_ne_one (hr : r ≠ 0) : Po(r) {0} ≠ 1 :=
   poissonMeasure_singleton_zero_eq_one_iff.not.2 hr
 
-private theorem one_sub_exp_neg_pos (hr : r ≠ 0) : 0 < 1 - exp (-(r : ℝ)) := by
-  rw [sub_pos, exp_lt_one_iff, neg_lt_zero, NNReal.coe_pos]
-  exact pos_iff_ne_zero.2 hr
-
 /-- Zero truncation removes all mass from a Poisson law exactly at rate zero. -/
 theorem poissonMeasure_cond_compl_zero_eq_zero_iff : Po(r)[|{0}ᶜ] = 0 ↔ r = 0 := by
   refine ⟨fun h => by_contra fun hr => poissonMeasure_singleton_zero_ne_one hr
@@ -71,7 +68,7 @@ theorem poissonMeasure_cond_compl_zero_real_singleton {k : ℕ} (hk : k ≠ 0) :
     poissonMeasure_real_singleton_zero]
   rcases eq_or_ne r 0 with rfl | hr
   · simp [hk]
-  have hexp := (one_sub_exp_neg_pos hr).ne'
+  have hexp := (Real.one_sub_exp_neg_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr))).ne'
   rw [exp_neg] at hexp ⊢
   field_simp
 
@@ -131,7 +128,7 @@ theorem quantile_map_cast_poissonMeasure_cond_compl_zero_eq_iff (hr : r ≠ 0) {
     (hu : u ∈ Ioo 0 1) (k : ℕ) :
     ((Po(r)[|{0}ᶜ]).map (Nat.cast : ℕ → ℝ)).quantile u = k ↔
       IsLeast {n : ℕ | regularizedGamma (n + 1) (r : ℝ) ≤ (1 - u) * (1 - exp (-(r : ℝ)))} k := by
-  have hexp := one_sub_exp_neg_pos hr
+  have hexp := Real.one_sub_exp_neg_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr))
   have hv : exp (-(r : ℝ)) + u * (1 - exp (-(r : ℝ))) ∈ Ioo 0 1 :=
     ⟨by nlinarith [exp_pos (-(r : ℝ)), hu.1], by nlinarith [hu.2]⟩
   rw [quantile_map_cast_poissonMeasure_cond_compl_zero hu,

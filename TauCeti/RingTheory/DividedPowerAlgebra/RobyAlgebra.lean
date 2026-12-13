@@ -416,7 +416,7 @@ def gamma : A →ₚₗ[R] RobyAlgebra R A d :=
 theorem ground_gamma_apply (x : A) :
     (gamma R A d).ground x =
       (linearEquiv R A d).symm ⟨dp R d x, dp_mem_homogeneousSubmodule d x⟩ := by
-  rw [gamma, ground_toPolynomialLaw_comp_gamma_apply, LinearEquiv.coe_coe]
+  rw [gamma, ground_toPolynomialLaw_comp_gamma_apply, LinearEquiv.coe_toLinearMap]
 
 /-- After scalar extension to `S`, the universal multiplicative law is the base change of the
 identification with `Γ^d_R(A)` applied to the universal homogeneous law. -/
@@ -437,7 +437,7 @@ Roby algebra, after every scalar extension. -/
 theorem isMultiplicative_gamma : (gamma R A d).IsMultiplicative where
   toFun'_one S _ _ := by
     rw [PolynomialLaw.toFun'_eq_toFun, gamma_toFun, gamma_toFun_one, LinearMap.baseChange_tmul,
-      Algebra.TensorProduct.one_def, LinearEquiv.coe_coe, ← linearEquiv_one,
+      Algebra.TensorProduct.one_def, LinearEquiv.coe_toLinearMap, ← linearEquiv_one,
       LinearEquiv.symm_apply_apply]
   toFun'_mul x y := by
     have h : (homogeneousMul R A d).compr₂ (linearEquiv R A d).symm.toLinearMap =
@@ -445,7 +445,7 @@ theorem isMultiplicative_gamma : (gamma R A d).IsMultiplicative where
           (linearEquiv R A d).symm.toLinearMap :=
       LinearMap.ext₂ fun x y ↦ by
         rw [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
-          LinearEquiv.coe_coe, mul_def, LinearEquiv.apply_symm_apply,
+          LinearEquiv.coe_toLinearMap, mul_def, LinearEquiv.apply_symm_apply,
           LinearEquiv.apply_symm_apply]
     simp only [PolynomialLaw.toFun'_eq_toFun, gamma_toFun]
     rw [← homogeneousMul_baseChange_gamma, ← LinearMap.compr₂_apply,
@@ -474,10 +474,10 @@ private def liftAlgHom (f : {f : A →ₚₗ[R] B // f.IsHomogeneousOfDegree d �
         f.property.1⟩ ∘ₗ
       (linearEquiv R A d).toLinearMap)
     (by
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, linearEquiv_one,
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, linearEquiv_one,
         homogeneousLawEquiv_symm_apply_dp, f.property.2.ground_one])
     (fun x y ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, mul_def,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mul_def,
         LinearEquiv.apply_symm_apply]
       exact homogeneousLawEquiv_symm_homogeneousMul d
         ⟨f.val, PolynomialLaw.mem_homogeneousSubmodule.mpr f.property.1⟩ f.property.2 _ _)
@@ -555,7 +555,7 @@ theorem algHomEquiv_symm_apply_ground_gamma
     rw [Equiv.apply_symm_apply]
   simpa only [coe_algHomEquiv_apply, toPolynomialLaw_comp_gamma, coe_homogeneousLawMap_apply,
     ground_toPolynomialLaw_comp_gamma_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    LinearEquiv.coe_coe, ground_gamma_apply] using h
+    LinearEquiv.coe_toLinearMap, ground_gamma_apply] using h
 
 /-- The classification is natural in the target algebra: postcomposing an algebra map with
 `ψ : B →ₐ[R] C` postcomposes its law with the law of `ψ`. -/

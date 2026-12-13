@@ -34,7 +34,7 @@ this constant as `⟪u, v⟫`, where `v` is the difference of the centroids of `
 (`TauCeti.setIntegral_quantile_map_inner_cond`). Since the quantiles sweep out the heights of
 interior points, `interior L` and `v +ᵥ interior K` have the same heights along every unit
 vector, so by separation of points from open convex sets they coincide
-(`Convex.subset_of_image_inner_subset`). Passing to closures gives
+(`Convex.subset_of_forall_exists_inner_le`). Passing to closures gives
 `L = v +ᵥ K`. The additive equality case reduces to the multiplicative one by rescaling `A` and `B`
 to unit volume.
 
@@ -123,9 +123,11 @@ theorem exists_interior_eq_vadd_interior_of_volume_le (hK : Convex ℝ K)
       ← image_image (· + c), hK.image_quantile_map_inner_cond_Ioo hu hK0 hKb.measure_lt_top.ne,
       ← image_vadd, image_image, image_image]
     simp only [vadd_eq_add, inner_add_right, hcv, add_comm]
-  exact ⟨v, Subset.antisymm ((hK.interior.vadd v).subset_of_image_inner_subset
-    (isOpen_interior.vadd v) hKi.vadd_set fun u hu ↦ (himage u hu).le)
-    (hL.interior.subset_of_image_inner_subset isOpen_interior hLi fun u hu ↦ (himage u hu).ge)⟩
+  exact ⟨v, Subset.antisymm ((hK.interior.vadd v).subset_of_forall_exists_inner_le
+    (isOpen_interior.vadd v) hKi.vadd_set fun u hu x hx ↦
+      ((himage u hu).le (mem_image_of_mem _ hx)).imp fun _ h ↦ ⟨h.1, h.2.ge⟩)
+    (hL.interior.subset_of_forall_exists_inner_le isOpen_interior hLi fun u hu x hx ↦
+      ((himage u hu).ge (mem_image_of_mem _ hx)).imp fun _ h ↦ ⟨h.1, h.2.ge⟩)⟩
 
 /-- **Brunn–Minkowski equality for convex bodies, multiplicative form.** Let `K` and `L` be compact
 convex sets of positive volume and `0 < θ < 1`. If the multiplicative Brunn–Minkowski inequality

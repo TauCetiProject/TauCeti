@@ -55,7 +55,7 @@ public noncomputable section
 
 open CongruenceSubgroup MulOpposite Subgroup.CompactifiedQuotient UpperHalfPlane
 open TauCeti.RiemannSurface TauCeti.RiemannSurface.MeromorphicFunction OnePoint
-open scoped MatrixGroups
+open scoped MatrixGroups ModularForm
 
 namespace TauCeti
 
@@ -85,7 +85,7 @@ private theorem isIntegral_adjoin_jMeromorphicFunction_coeffAction
       rw [hJ]
       exact Algebra.subset_adjoin (Set.mem_singleton J)
     | algebraMap c =>
-      simpa only [ψ, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simpa only [ψ, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         modularFunctionCoeffAction_algebraMap] using
         A.algebraMap_mem (σ c)
     | add a b _ _ ha hb => exact (map_add ψ a b) ▸ A.add_mem ha hb

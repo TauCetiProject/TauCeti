@@ -28,6 +28,7 @@ explicit base argument `K`, follow Mathlib's `IsUnit.natCast_factorial_of_algebr
 
 ## Main results
 
+* `IsUnit.natCast_of_algebra`: if a natural number is a unit in `K` then it is a unit in `L`.
 * `IsUnit.ofNat_of_algebra`: if a numeral is a unit in `K` then it is a unit in `L`.
 * `IsUnit.natCast_ne_zero_of_algebra`: if `(m : K)` is a unit then `(m : L) ≠ 0`.
 * `TauCeti.isUnit_natCast_of_ne_zero`, `TauCeti.isUnit_natCast_add_of_ne_zero`,
@@ -54,6 +55,11 @@ as a scalar.
 -/
 
 public section
+
+/-- A natural number invertible in `K` is invertible in every `K`-algebra `L`. -/
+theorem IsUnit.natCast_of_algebra {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
+    {m : ℕ} (hm : IsUnit (m : K)) : IsUnit (m : L) := by
+  simpa only [map_natCast] using hm.map (algebraMap K L)
 
 /-- A numeral invertible in `K` is invertible in every `K`-algebra `L`; for instance `2` is
 invertible in every real algebra. -/

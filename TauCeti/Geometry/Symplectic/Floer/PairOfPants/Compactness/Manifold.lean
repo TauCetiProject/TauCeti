@@ -25,8 +25,10 @@ namespace `TauCeti.SymplecticForm`.
 
 Two inputs combine.
 
-* **The energy bound.** For a solution `u` with asymptotic loops `x_q` at the ends, and integrable
-  energy and area densities, the energy identity on the pair of pants
+* **The energy bound.** For a solution `u` with asymptotic loops `x_q` at the ends and integrable
+  area density, the energy density is integrable
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation`),
+  and the energy identity on the pair of pants
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation`)
   bounds the energy over `S` by its topological part
   `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B₀ + B₁ + B_∞`. Since the energy density of a
@@ -74,6 +76,17 @@ limit is a `C¹` solution of the Floer equation of the positive end with energy 
 (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_comp_positiveEndChart` in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), by the `C¹` compactness theorem in a symplectic
 chart.
+
+When the image of the whole positive end chart lies in the domain of a smooth solution, its
+reading `u ∘ φ'_q` is a Floer half-cylinder of the datum `H'_q(t) dt` beyond the height where the
+datum and the structures are cylindrical, with energy over the half-strip beyond that height at
+most the energy of `u`
+(`contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`). These are the hypotheses of the breaking of Floer
+half-cylinders, `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`.
+
+For compactness on the whole of `S`, the interiors of the truncations `S_{(Lₖ - 2)/2}` exhaust `S`
+as `Lₖ → ∞` (`TauCeti.Floer.exhaustion_interior_truncation`).
 
 Here the image of `Ω`, or of the translated window, is assumed to stay in one chart. On a closed
 manifold this assumption is removed in
@@ -170,6 +183,30 @@ private theorem contMDiffOn_comp_positiveEndChart_add {n : WithTop ℕ∞} {q : 
   hu.comp ((contDiff_positiveEndChart q n).comp
     (contDiff_id.add contDiff_const)).contMDiff.contMDiffOn fun z hz ↦ haU _ (hΩT z hz).1
 
+/-- **The truncations exhaust the pair of pants.** As `Lₖ → ∞`, the interiors `Uₖ` of the
+truncations `S_{(Lₖ - 2)/2}`, read in real coordinates, exhaust `S`: they are open subsets of the
+truncations, hence of `S`, they eventually contain every compact subset of `S`, and
+`2 * ((Lₖ - 2) / 2) + 2 ≤ Lₖ`. -/
+theorem exhaustion_interior_truncation {L : ℕ → ℝ} (hL : Tendsto L atTop atTop) :
+    (∀ k, IsOpen (equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)))) ∧
+      (∀ k, equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
+        equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2)) ∧
+      (∀ k, equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) ⊆
+        thricePuncturedSphereReal) ∧
+      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∀ᶠ k in atTop,
+        C ⊆ equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2))) ∧
+      ∀ k, 2 * ((L k - 2) / 2) + 2 ≤ L k := by
+  refine ⟨fun _ ↦ isOpen_interior.preimage equivRealProdCLM.symm.continuous,
+    fun _ ↦ preimage_mono interior_subset,
+    fun _ ↦ (preimage_mono interior_subset).trans
+      (preimage_truncation_subset_thricePuncturedSphereReal _),
+    fun C hC hCS ↦ ?_, fun _ ↦ by linarith⟩
+  have hT : Tendsto (fun k ↦ (L k - 2) / 2) atTop atTop :=
+    (tendsto_atTop_add_const_right _ (-2) hL).atTop_div_const two_pos
+  exact (eventually_subset_interior_truncation hT
+    (hC.image equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)).mono
+    fun _ ↦ image_subset_iff.1
+
 end Floer
 
 namespace SmoothTwoForm.IsNondegenerate
@@ -181,12 +218,14 @@ variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [FiniteDimensional 
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {J' : ℝ × ℝ → V → AlmostComplexStructure V}
 
+omit ω [IsManifold I ⊤ M] in
 /-- **The Hamiltonian vector fields of the perturbation are `C²` in every chart.** For period-one
 `C³` Hamiltonians `H_q`, the Hamiltonian vector field of each component `z ↦ K_z(w)` of the
 pair-of-pants perturbation, read in the real coordinates of `S = ℂ ∖ {0, 1}` and in the chart of
 `M` at `α`, is `C²` on `S` times the chart target. -/
 theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
+    (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (w : ℂ) (α : M) :
     ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
         fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x w)
@@ -266,14 +305,14 @@ symplectic form `ω₀` back to `ω` at the points of `C`, and let `J'` be the f
 chart, `dφ_x ∘ J(z, x) = J'(z, φ x) ∘ dφ_x` for `z ∈ D` and `x ∈ C`, and `C²` on an open set
 containing `D × φ(C)`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
 solutions of `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`, whose end loops `t ↦ uₖ(φ_q(±R + i t))`
-converge pointwise to loops `xₖ(q)` as `R → ∞`, with integrable energy and area densities and
-topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, and with `uₖ(Ω) ⊆ C` for an
-open `Ω ⊆ D`. Then there are a subsequence `ψ`, a finite set `Z ⊆ Ω` with
-`#Z * δ ≤ A + B₀ + B₁ + B_∞`, and a map `v`, continuous on `Ω \ Z` with values in `C`, such that
-along `ψ` every disc about a point of `Z` eventually carries energy at least `δ`, the differentials
-of the coordinate maps `φ ∘ u_{ψ n}` are uniformly bounded on every compact subset of `Ω \ Z`, the
-coordinate maps converge to `φ ∘ v` locally uniformly on `Ω \ Z`, and `u_{ψ n} → v` pointwise on
-`Ω \ Z`. -/
+converge pointwise to loops `xₖ(q)` as `R → ∞`, with integrable area density and topological
+energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, and with `uₖ(Ω) ⊆ C` for an open
+`Ω ⊆ D`; finiteness of their energy is not assumed. Then there are a subsequence `ψ`, a finite
+set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞`, and a map `v`, continuous on `Ω \ Z` with values
+in `C`, such that along `ψ` every disc about a point of `Z` eventually carries energy at least
+`δ`, the differentials of the coordinate maps `φ ∘ u_{ψ n}` are uniformly bounded on every compact
+subset of `Ω \ Z`, the coordinate maps converge to `φ ∘ v` locally uniformly on `Ω \ Z`, and
+`u_{ψ n} → v` pointwise on `Ω \ Z`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPantsPerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
@@ -300,10 +339,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPant
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -328,12 +363,17 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPant
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPants_of_setIntegral_le
       φ hH hHs hφ hJJ' hW hJ' hD hDS hC hCφ hDCW fun z hz x _ ↦ hJt z (hDS hz) x
-  refine ⟨δ, hδ, fun Ω u x A hΩ hΩD hu hfl hx hE hA htop huC ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω u x A hΩ hΩD hu hfl hx hA htop huC ↦ ?_⟩
   have hΩS : Ω ⊆ thricePuncturedSphereReal := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
+    (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k)
   -- The energy over `Ω` is at most the energy over `S`, hence at most `A + B₀ + B₁ + B_∞`.
   have hle (k : ℕ) : ∫ z in Ω, ω.floerEnergyDensity Ks Kt (u k) z ≤ A + ∑ q, B q := by
     linarith [htop k, hω.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
-      (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hE k) (hA k)
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
       (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k) hΩS]
   exact hconv hΩ hΩD (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz)) huC
     (fun k ↦ (hE k).mono_set hΩS) hle
@@ -415,7 +455,7 @@ theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
       (uncurry fun (w : ℝ × ℝ) x ↦ positiveEndHamiltonian H q w.2 x) :=
     ((contMDiff_uncurry_positiveEndHamiltonian hHq).comp
       ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).of_le (by norm_num)
-  exact ⟨hvC, hvfl, ω.integrableOn_and_setIntegral_floerEnergyDensity_le hΩ hΩ.measurableSet
+  exact ⟨hvC, hvfl, ω.integrableOn_and_setIntegral_floerEnergyDensity_le hΩ
     subset_rfl (hvC.of_le (by norm_num)) (hX contMDiff_const) (hX hH')
     (fun z hz ↦ floerEnergyDensity_nonneg (u := v) hω (hJt _ _ (huC hz)) (hvfl z hz)) hE0 hlin⟩
 
@@ -583,6 +623,91 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_com
       hJ hJt hΩ hΩD hDT (hR k) isOpen_thricePuncturedSphereReal hSq
       ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k) (huC k)
   exact hconv hΩ hΩD hvC (fun k ↦ (h k).2.1) huC (fun k ↦ (h k).2.2.1) fun k ↦ (h k).2.2.2
+
+end SmoothTwoForm.IsNondegenerate
+
+namespace SmoothTwoForm.IsNondegenerate
+
+open Floer
+
+variable [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
+  {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+/-- **The end of a Floer solution is a Floer half-cylinder.** Let `K` be equal to `H_q(t) dt`
+beyond `a` on the end `q`, for a period-one `C¹` Hamiltonian `H_q`, and let the structures `J` be
+end structures beyond `a` in the positive end chart, `J(φ'_q(s, t), x) = J'_q(t, x)` for `s ≥ a`,
+with every `J'_q(t, x)` tamed by `ω`. Let `u` be a smooth solution of `(du - X_K)^{0,1} = 0` on an
+open set `U` containing the whole image of the positive end chart `φ'_q`, with energy over `U` at
+most `E ≥ 0`. Then the reading `u ∘ φ'_q` is smooth, solves the cylindrical Floer equation
+`∂ₛv + J'_q(t, v) (∂ₜv - X_{H'_q(t)}(v)) = 0` of the positive end beyond `a`, and its energy
+density is integrable over the half-strip `[a, ∞) × [0, 1)`, with integral at most `E`. These are
+the hypotheses of the breaking of Floer half-cylinders, which therefore applies to the readings of
+the ends of any datum that is cylindrical along the end. -/
+theorem contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
+    (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ} {a : ℝ} {q : Puncture}
+    (hKH : ∀ w x, a ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ s t x, a ≤ s → J (positiveEndChart q (s, t)) x = Jq t x)
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hUq : ∀ ζ, positiveEndChart q ζ ∈ U) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u U)
+    (hfl : ∀ z ∈ U,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    {E : ℝ} (hE0 : 0 ≤ E)
+    (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u ∘ positiveEndChart q) ∧
+      (∀ z, a ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jq z.2 ((u ∘ positiveEndChart q) z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+          (u ∘ positiveEndChart q) z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+        (u ∘ positiveEndChart q)) (Ici a ×ˢ Ico 0 1) ∧
+      ∫ z in Ici a ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z ≤ E := by
+  set v : ℝ × ℝ → M := u ∘ positiveEndChart q
+  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
+    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
+  have hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) v :=
+    hu.comp_contMDiff (contDiff_positiveEndChart q _).contMDiff hUq
+  -- Beyond `a` the structure on the end is `J'_q(t)`, so `v` solves the cylindrical equation.
+  have hvfl (z : ℝ × ℝ) (hz : a ≤ z.1) : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (Jq z.2 (v z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) v z).toLinearMap := by
+    have h := hfl _ (hUq z)
+    rw [show J (positiveEndChart q z) = Jq z.2 from funext fun x ↦ hJ z.1 z.2 x hz] at h
+    exact isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd hz
+      ((hu.contMDiffAt (hU.mem_nhds (hUq z))).mdifferentiableAt (by norm_num)) h
+  -- The energy over the open half-band `(a, ∞) × (0, 1)` is at most that of `u`.
+  have hΩ : IsOpen (Ioi a ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
+  have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q
+    hKH hH hHd hU (hu.mdifferentiableOn (by norm_num)) le_rfl (fun ζ _ ↦ hUq ζ)
+    hΩ.measurableSet (t₀ := 0) (by rw [zero_add])).trans hE
+  have hnn (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ioo (0 : ℝ) 1) :=
+    floerEnergyDensity_nonneg (u := v) hω (hJt _ _) (hvfl z hz.1.le)
+  -- The vector fields of the data `0` and `H'_q(t) dt` are continuous.
+  have hX₀ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
+      (uncurry fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) := contMDiff_const
+  have hX₁ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
+      (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) := by
+    rw [zero_add]
+    exact (contMDiff_uncurry_positiveEndHamiltonian hHs).comp
+      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+  obtain ⟨hint, hle⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_le hΩ subset_rfl
+    (hv.of_le (by norm_num)).contMDiffOn
+    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₀).continuous.continuousOn
+    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₁).continuous.continuousOn
+    hnn hE0 hlin
+  -- The half-strip `[a, ∞) × [0, 1)` is the half-band up to a null set.
+  have hae : Ici a ×ˢ Ico (0 : ℝ) 1 =ᵐ[volume] Ioi a ×ˢ Ioo (0 : ℝ) 1 :=
+    Measure.set_prod_ae_eq Ioi_ae_eq_Ici.symm Ioo_ae_eq_Ico.symm
+  exact ⟨hv, hvfl, (integrableOn_congr_set_ae hae).2 hint, (setIntegral_congr_set hae).trans_le hle⟩
 
 end SmoothTwoForm.IsNondegenerate
 

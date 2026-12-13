@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.EssentialFiniteness
 public import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
 public import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.RationalRoot
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Normal.SeparablyGenerated
 import TauCeti.RingTheory.TensorProduct.IsDomain
 import TauCeti.RingTheory.TensorProduct.Reduced
@@ -209,8 +210,7 @@ theorem isNormalScheme_Spec_iff (R : CommRingCat.{u}) [IsDomain R] :
     IsNormalScheme (Spec R) ↔ IsIntegrallyClosed R := by
   rw [isNormalScheme_Spec_iff_forall_localization]
   refine ⟨fun h ↦ .of_localization_maximal fun p _ _ ↦ (h p).2, fun _ p _ ↦ ?_⟩
-  exact ⟨IsLocalization.isDomain_localization p.primeCompl_le_nonZeroDivisors,
-    isIntegrallyClosed_of_isLocalization _ _ p.primeCompl_le_nonZeroDivisors⟩
+  exact forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed R p
 
 /-- The spectrum of an integrally closed domain is normal. -/
 instance isNormalScheme_Spec (R : CommRingCat.{u}) [IsDomain R] [IsIntegrallyClosed R] :

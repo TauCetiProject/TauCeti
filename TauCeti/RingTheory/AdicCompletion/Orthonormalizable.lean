@@ -1,0 +1,181 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.RingTheory.AdicCompletion.Completeness
+public import TauCeti.RingTheory.AdicCompletion.Bijective
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.Ideal.Operations
+
+/-!
+# Orthonormalizable modules
+
+Let `I` be an ideal of a commutative ring `R`. An `R`-module `V` is *orthonormalizable* for `I`
+when it is `I`-adically complete and separated and every reduction `V ⧸ Iⁿ V` is free over
+`R ⧸ Iⁿ`. For a complete local noetherian ring and its maximal ideal `𝔪`, these are the
+underlying modules of Emerton's orthonormalizable admissible representations, the coefficient
+families of the `p`-adic local Langlands correspondence over deformation rings. Over the ring of
+integers `O` of a finite extension of `ℚ_p` they are the unit balls `c₀(ι, O)` of `p`-adic
+Banach spaces with an orthonormal basis.
+
+The main result is that such a module is the completion of the free module on any lift of a basis
+of `V ⧸ I V` over `R ⧸ I` (`TauCeti.IsOrthonormalizable.adicCompletionEquivOfBasis`). The
+reductions modulo `Iⁿ` of the comparison map are bijective because they are bijective modulo `I`
+and the reductions of `V` are projective (`AdicCompletion.map_bijective_of_projective`). For a
+finitely generated ideal this characterizes orthonormalizable modules as the completions of free
+modules (`TauCeti.isOrthonormalizable_iff_exists_linearEquiv`).
+
+## Main definitions
+
+* `TauCeti.IsOrthonormalizable I V`: `V` is `I`-adically complete and every `V ⧸ Iⁿ V` is free
+  over `R ⧸ Iⁿ`.
+* `TauCeti.IsOrthonormalizable.adicCompletionEquivOfBasis`: the linear equivalence from the
+  completion of the free module on a lifted basis.
+
+## Main statements
+
+* `TauCeti.IsOrthonormalizable.of_free`: a complete free module is orthonormalizable, as is a
+  finite free module over a complete ring (`TauCeti.IsOrthonormalizable.of_finite_free`).
+* `TauCeti.IsOrthonormalizable.adicCompletion`: for `I` finitely generated, the completion of a
+  module whose reductions are free, such as a free module, is orthonormalizable.
+* `TauCeti.IsOrthonormalizable.bijective_map_linearCombination`: lifted bases induce a
+  bijection on completions.
+* `TauCeti.isOrthonormalizable_iff_exists_linearEquiv`: for `I` finitely generated, `V` is
+  orthonormalizable exactly when it is isomorphic to the completion of a free module.
+
+## References
+
+* M. Emerton, *Local-global compatibility in the p-adic Langlands programme for GL₂/ℚ*,
+  draft of 23 March 2011, Appendix B, Definition B.1 and Lemma B.2.
+-/
+
+public section
+
+open Module Submodule
+
+universe u v
+
+namespace TauCeti
+
+variable {R : Type u} [CommRing R] {I : Ideal R} {V : Type v} [AddCommGroup V] [Module R V]
+  {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- An `R`-module `V` is *orthonormalizable* for an ideal `I` when it is `I`-adically complete and
+separated and every reduction `V ⧸ Iⁿ V` is free over `R ⧸ Iⁿ`. -/
+@[mk_iff]
+class IsOrthonormalizable (I : Ideal R) (V : Type v) [AddCommGroup V] [Module R V] : Prop where
+  isAdicComplete : IsAdicComplete I V
+  free_quotientSMulTop (n : ℕ) : Module.Free (R ⧸ I ^ n) (V ⧸ (I ^ n • ⊤ : Submodule R V))
+
+namespace IsOrthonormalizable
+
+attribute [instance] isAdicComplete free_quotientSMulTop
+
+/-- The reduction modulo `I` of an orthonormalizable module is free over `R ⧸ I`. -/
+instance free_quotientSMulTop_one [h : IsOrthonormalizable I V] :
+    Module.Free (R ⧸ I) (V ⧸ (I • ⊤ : Submodule R V)) := by
+  rw [← pow_one I]
+  exact h.free_quotientSMulTop 1
+
+/-- An `I`-adically complete free module is orthonormalizable. -/
+theorem of_free [Module.Free R V] [IsAdicComplete I V] : IsOrthonormalizable I V where
+  isAdicComplete := ‹_›
+  free_quotientSMulTop _ := inferInstance
+
+/-- The zero module is orthonormalizable. -/
+instance of_subsingleton [Subsingleton V] : IsOrthonormalizable I V :=
+  of_free
+
+/-- A finite free module over an `I`-adically complete ring is orthonormalizable. In particular
+the ring itself is. -/
+instance of_finite_free [IsAdicComplete I R] [Module.Free R V] [Module.Finite R V] :
+    IsOrthonormalizable I V :=
+  have : IsAdicComplete I V := .of_finite_projective I V
+  of_free
+
+/-- Orthonormalizability is invariant under linear equivalence. -/
+theorem of_linearEquiv [IsOrthonormalizable I V] (e : V ≃ₗ[R] W) : IsOrthonormalizable I W where
+  isAdicComplete := .of_linearEquiv e
+  free_quotientSMulTop n := .of_equiv <|
+    (Submodule.Quotient.equiv _ _ e (by
+      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).extendScalarsOfSurjective
+      Ideal.Quotient.mk_surjective
+
+/-- For a finitely generated ideal `I`, the `I`-adic completion of a module all of whose
+reductions `M ⧸ Iⁿ M` are free over `R ⧸ Iⁿ`, such as a free module, is orthonormalizable: its
+reductions are those of the module. -/
+theorem adicCompletion (hI : I.FG) {M : Type*} [AddCommGroup M] [Module R M]
+    [∀ n, Module.Free (R ⧸ I ^ n) (M ⧸ (I ^ n • ⊤ : Submodule R M))] :
+    IsOrthonormalizable I (AdicCompletion I M) where
+  isAdicComplete := AdicCompletion.isAdicComplete hI
+  free_quotientSMulTop n := .of_equiv <| (((Submodule.quotEquivOfEq _ _
+      (AdicCompletion.pow_smul_top_eq_ker_eval hI)).trans
+      ((AdicCompletion.eval I M n).quotKerEquivOfSurjective
+        (AdicCompletion.eval_surjective I M n))).extendScalarsOfSurjective
+      Ideal.Quotient.mk_surjective).symm
+
+section LiftedBasis
+
+variable [IsOrthonormalizable I V] {ι : Type*}
+  (b : Basis ι (R ⧸ I) (V ⧸ (I • ⊤ : Submodule R V))) (v : ι → V)
+  (hv : ∀ i, Submodule.Quotient.mk (v i) = b i)
+
+include hv in
+/-- **Lifted bases.** Let `v` be a family in an orthonormalizable module `V` whose classes form a
+basis of `V ⧸ I V` over `R ⧸ I`. Then the linear combinations of `v` induce a bijection from the
+`I`-adic completion of the free module on `v` onto the completion of `V`. -/
+theorem bijective_map_linearCombination :
+    Function.Bijective (AdicCompletion.map I (Finsupp.linearCombination R v)) := by
+  refine AdicCompletion.map_bijective_of_projective ?_ ?_
+  · rw [← LinearMap.range_eq_top]
+    simp [LinearMap.range_comp, Finsupp.range_linearCombination,
+      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq]
+  · -- A combination in `I V` has coefficients whose classes vanish, by independence of `b`.
+    intro c hc
+    rw [Submodule.mem_comap, ← Submodule.Quotient.mk_eq_zero,
+      Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange hv] at hc
+    have h0 := b.linearIndependent.finsuppLinearCombination_injective
+      (hc.trans (map_zero _).symm)
+    refine (Finsupp.basisSingleOne (R := R) (ι := ι)).mem_smul_top_iff.mpr fun i ↦ ?_
+    simpa [Ideal.Quotient.eq_zero_iff_mem] using DFunLike.congr_fun h0 i
+
+/-- **An orthonormalizable module is the completion of the free module on a lifted basis.** If
+the classes of `v` form a basis of `V ⧸ I V` over `R ⧸ I`, then linear combinations of `v`
+extend to a linear equivalence from the `I`-adic completion of the free module on `ι` onto
+`V`. -/
+noncomputable def adicCompletionEquivOfBasis : AdicCompletion I (ι →₀ R) ≃ₗ[R] V :=
+  ((LinearEquiv.ofBijective _ (bijective_map_linearCombination b v hv)).restrictScalars R).trans
+    (AdicCompletion.ofLinearEquiv I V).symm
+
+/-- On the free module itself, `TauCeti.IsOrthonormalizable.adicCompletionEquivOfBasis` takes
+linear combinations of the lifted basis. -/
+@[simp]
+theorem adicCompletionEquivOfBasis_of (c : ι →₀ R) :
+    adicCompletionEquivOfBasis b v hv (AdicCompletion.of I _ c) =
+      Finsupp.linearCombination R v c := by
+  simp [adicCompletionEquivOfBasis, AdicCompletion.map_of]
+
+end LiftedBasis
+
+end IsOrthonormalizable
+
+/-- **Orthonormalizable modules are the completions of free modules.** For a finitely generated
+ideal `I`, a module is orthonormalizable exactly when it is isomorphic to the `I`-adic completion
+of a free module. -/
+theorem isOrthonormalizable_iff_exists_linearEquiv (hI : I.FG) :
+    IsOrthonormalizable I V ↔ ∃ ι : Type v, Nonempty (AdicCompletion I (ι →₀ R) ≃ₗ[R] V) := by
+  refine ⟨fun _ ↦ ?_, fun ⟨ι, ⟨e⟩⟩ ↦ ?_⟩
+  · let b := Module.Free.chooseBasis (R ⧸ I) (V ⧸ (I • ⊤ : Submodule R V))
+    choose v hv using fun i ↦ Submodule.Quotient.mk_surjective _ (b i)
+    exact ⟨_, ⟨IsOrthonormalizable.adicCompletionEquivOfBasis b v hv⟩⟩
+  · have := IsOrthonormalizable.adicCompletion (M := ι →₀ R) hI
+    exact .of_linearEquiv e
+
+end TauCeti

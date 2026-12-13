@@ -67,15 +67,6 @@ theorem relativeDensity_le_one (H : Colored3Graph κ V) (c : κ) (P : Polyad3 S)
     H.relativeDensity c P ≤ 1 :=
   H.relDensityOn_le_one c P.support
 
-/-- The relative density on any set of triples and the relative density over a polyad differ
-by at most one, since both lie in `[0, 1]`. -/
-theorem abs_relDensityOn_sub_relativeDensity_le_one (H : Colored3Graph κ V) (c : κ)
-    (s : Finset {x : Fin 3 → V // Function.Injective x}) (P : Polyad3 S) :
-    |(H.relDensityOn c s : ℝ) - H.relativeDensity c P| ≤ 1 :=
-  abs_sub_le_of_nonneg_of_le (mod_cast H.relDensityOn_nonneg c s)
-    (mod_cast H.relDensityOn_le_one c s) (mod_cast H.relativeDensity_nonneg c P)
-    (mod_cast H.relativeDensity_le_one c P)
-
 /-- Every relative density over a polyad with empty support is `0`. -/
 theorem relativeDensity_of_support_eq_empty (H : Colored3Graph κ V) (c : κ) {P : Polyad3 S}
     (hP : P.support = ∅) : H.relativeDensity c P = 0 := by
@@ -117,8 +108,7 @@ private theorem sum_abs_relDensityOn_inter_ne_polyadMap_le {κ₂' : Type*} [Fin
       |((H.relDensityOn c (W ∩ Q.support) : ℝ) - a) * #(W ∩ Q.support)| ≤
         #((M ∩ P.support) ∩ Q.support) := by
     have hd : |(H.relDensityOn c (W ∩ Q.support) : ℝ) - a| ≤ 1 :=
-      abs_sub_le_of_nonneg_of_le (mod_cast H.relDensityOn_nonneg _ _)
-        (mod_cast H.relDensityOn_le_one _ _) ha₀ ha₁
+      H.abs_relDensityOn_sub_le_one c (W ∩ Q.support) ha₀ ha₁
     have hsub : W ∩ Q.support ⊆ (M ∩ P.support) ∩ Q.support :=
       (inter_subset_inter hWP Subset.rfl).trans
         (subset_inter (subset_inter (Polyad3.inter_support_subset_filter_ofTriple_ne hπ)

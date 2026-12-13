@@ -85,7 +85,7 @@ namespace TauCeti
 
 universe u v
 
-open Equiv Equiv.Perm
+open Function Equiv Equiv.Perm
 
 namespace ClosedWeb
 
@@ -128,6 +128,13 @@ theorem rotation_apply (d : W.End) :
   rw [rotation_apply]
   split_ifs <;> simp
 
+/-- Effective rotation never fixes an edge-end occurrence. -/
+@[simp] theorem rotation_ne_self (d : W.End) : W.rotation d ≠ d := by
+  rw [W.rotation_apply]
+  split
+  · exact W.cyclicSucc_ne_self d
+  · exact W.cyclicSucc_symm_ne_self d
+
 /-- The inverse effective rotation is cyclic predecessor at splits and cyclic successor at
 merges. -/
 theorem rotation_symm_apply (d : W.End) :
@@ -150,6 +157,15 @@ def endSwap : Perm W.End :=
 
 @[simp] theorem endSwap_apply (d : W.End) : W.endSwap d = (d.1, !d.2) := (rfl)
 
+/-- A vertex two-colouring that flips across every interval edge rules out loops. -/
+theorem incident_endSwap_ne_of_bipartite (c : W.Vertex → Bool)
+    (hc : ∀ d : W.End, c (W.incident (W.endSwap d)) = !(c (W.incident d)))
+    (d : W.End) : W.incident (W.endSwap d) ≠ W.incident d := by
+  intro h
+  have hb := hc d
+  rw [h] at hb
+  simp at hb
+
 /-- The end swap is an involution. -/
 theorem endSwap_involutive : Function.Involutive W.endSwap := fun d ↦ by simp
 
@@ -168,6 +184,39 @@ theorem facePerm_def : W.facePerm = W.rotation * W.endSwap := (rfl)
 
 theorem facePerm_apply (d : W.End) : W.facePerm d = W.rotation (W.endSwap d) := (rfl)
 
+/-- A face step across a non-loop interval edge changes its incident vertex. -/
+theorem incident_facePerm_ne (d : W.End)
+    (h : W.incident (W.endSwap d) ≠ W.incident d) :
+    W.incident (W.facePerm d) ≠ W.incident d := by
+  simpa only [facePerm_apply, incident_rotation] using h
+
+/-- Consecutive vertices of a face cycle differ when its boundary has no loops. -/
+theorem incident_finRotate_ne_of_face_cycle {n : ℕ} (ds : Fin n → W.End)
+    (hs : ∀ i, W.facePerm (ds i) = ds (finRotate n i))
+    (hloop : ∀ i, W.incident (W.endSwap (ds i)) ≠ W.incident (ds i))
+    (i : Fin n) : W.incident (ds (finRotate n i)) ≠ W.incident (ds i) := by
+  rw [← hs]
+  exact W.incident_facePerm_ne _ (hloop i)
+
+/-- A face boundary visiting distinct vertices uses distinct interval edges. This applies
+at every length, including to multigraphs with parallel edges. -/
+theorem edge_injective_of_face_cycle {n : ℕ} (ds : Fin n → W.End)
+    (hs : ∀ i, W.facePerm (ds i) = ds (finRotate n i))
+    (hv : Injective (W.incident ∘ ds)) : Injective (Prod.fst ∘ ds) := by
+  intro i j hij
+  by_cases he : ds i = ds j
+  · exact hv (congrArg W.incident he)
+  have hswap : ds j = W.endSwap (ds i) := by
+    rw [endSwap_apply]
+    refine Prod.ext (by exact hij.symm) ?_
+    cases hbi : (ds i).2 <;> cases hbj : (ds j).2 <;>
+      simp_all [Prod.ext_iff, comp_apply]
+  have hj : finRotate n i = j := hv (by
+    simp only [comp_apply, ← hs, facePerm_apply, incident_rotation, hswap])
+  have hfix : W.rotation (ds j) = ds j := by
+    simpa only [facePerm_apply, hj, ← hswap] using hs i
+  exact (W.rotation_ne_self (ds j) hfix).elim
+
 /-- The number of faces of the compatible surface, fixed points of the face traversal
 included. -/
 noncomputable def faceCount : ℕ :=
@@ -175,11 +224,21 @@ noncomputable def faceCount : ℕ :=
 
 theorem faceCount_def : W.faceCount = orbitCount W.facePerm := (rfl)
 
+/-- If the face traversal has prime order `p` and fixes no end, then every face has `p` sides, so
+`p` times the number of faces is the number of ends. -/
+theorem mul_faceCount_eq_card_end {p : ℕ} [Fact p.Prime] (h : W.facePerm ^ p = 1)
+    (hfix : ∀ d, W.facePerm d ≠ d) : p * W.faceCount = Nat.card W.End := by
+  classical
+  have := Fintype.ofFinite W.End
+  have h := mul_orbitCount_of_pow_prime_eq_one h
+  rw [Finset.filter_false_of_mem fun d _ ↦ hfix d, Finset.card_empty, mul_zero, add_zero] at h
+  rw [faceCount_def, h, Nat.card_eq_fintype_card]
+
 /-! ### The bipartite ribbon graph -/
 
 /-- The three ends at a vertex are reached from any one of them by at most two effective
 rotations. -/
-private theorem ends_eq_or (v : W.Vertex) (i j : Fin 3) :
+theorem ends_eq_or (v : W.Vertex) (i j : Fin 3) :
     W.ends (v, j) = W.ends (v, i) ∨ W.ends (v, j) = W.rotation (W.ends (v, i)) ∨
       W.ends (v, j) = W.rotation (W.rotation (W.ends (v, i))) := by
   rcases W.isMerge_or_isSplit v with hv | hv
@@ -246,6 +305,15 @@ the interval edges with the end swap. -/
 @[simp] theorem toRibbonGraph_rotB : W.toRibbonGraph.rotB = W.rotation := (rfl)
 
 @[simp] theorem toRibbonGraph_rotW : W.toRibbonGraph.rotW = W.endSwap := (rfl)
+
+/-- The edge permutation in any numbering of the web's ribbon graph is an involution. -/
+theorem involutive_σ1_toPermutationTriple {n : ℕ} (ν : W.End ≃ Fin n) :
+    Function.Involutive (W.toRibbonGraph.toPermutationTriple ν).σ1 := by
+  rw [BipartiteRibbonGraph.toPermutationTriple_σ1 W.toRibbonGraph ν]
+  -- Fix the carrier to `W.End` before simplifying transport across the adapter.
+  change Function.Involutive (ν.permCongr W.endSwap)
+  intro x
+  simp [Equiv.permCongr_apply]
 
 /-- The connected components of the graph of interval edges: the connected components of the
 ribbon graph, that is, the orbits of the group generated by the effective rotation and the end
@@ -321,9 +389,6 @@ theorem orbitCount_rotation : orbitCount W.rotation = Nat.card W.Vertex :=
 /-- The interval edges are the cycles of the end swap. -/
 theorem orbitCount_endSwap : orbitCount W.endSwap = Nat.card W.Edge :=
   W.toRibbonGraph.orbitCount_rotW.trans (Nat.card_eq_fintype_card (α := W.toRibbonGraph.W)).symm
-
-private theorem card_end : Nat.card W.End = 2 * Nat.card W.Edge := by
-  rw [Nat.card_prod, Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool, mul_comm]
 
 /-- The ribbon graph has the faces of the effective rotation system. -/
 @[simp] theorem faceCount_toRibbonGraph : W.toRibbonGraph.faceCount = W.faceCount := by
@@ -621,21 +686,16 @@ end Sum
 
 /-! ### The theta web -/
 
-/-- A web is connected when every end is reached from a fixed end by a power of the effective
-rotation, possibly followed by the end swap. -/
-private theorem card_component_eq_one {X : ClosedWeb.{u}} (x₀ : X.End)
-    (h : ∀ y, ∃ k : ℕ, ∃ b : Bool, (if b then X.endSwap else 1) ((X.rotation ^ k) x₀) = y) :
+/-- A web is connected when every end is reached from a fixed end by an element of the rotation
+group. -/
+theorem card_component_eq_one {X : ClosedWeb.{u}} (x₀ : X.End)
+    (h : ∀ y, ∃ g : Perm X.End, g ∈ X.toRibbonGraph.rotationGroup ∧ g x₀ = y) :
     Fintype.card X.Component = 1 := by
   rw [← Nat.card_eq_fintype_card, Nat.card_eq_one_iff_unique]
   refine ⟨⟨fun p q ↦ ?_⟩, ⟨Quotient.mk'' x₀⟩⟩
   have hx : ∀ y : X.End, (Quotient.mk'' y : X.Component) = Quotient.mk'' x₀ := fun y ↦ by
-    obtain ⟨k, b, rfl⟩ := h y
-    have hg : (if b then X.endSwap else 1) * X.rotation ^ k ∈ X.toRibbonGraph.rotationGroup := by
-      refine mul_mem ?_ (pow_mem X.toRibbonGraph.rotB_mem_rotationGroup _)
-      split_ifs
-      · exact X.toRibbonGraph.rotW_mem_rotationGroup
-      · exact one_mem _
-    exact Quotient.sound ⟨⟨_, hg⟩, rfl⟩
+    obtain ⟨g, hg, rfl⟩ := h y
+    exact Quotient.sound ⟨⟨g, hg⟩, rfl⟩
   induction p using Quotient.inductionOn
   induction q using Quotient.inductionOn
   exact (hx _).trans (hx _).symm
@@ -648,23 +708,29 @@ private theorem card_component_eq_one {X : ClosedWeb.{u}} (x₀ : X.End)
   have hfix : ∀ d, theta.facePerm d ≠ d := by
     rintro ⟨e, b⟩
     fin_cases e <;> cases b <;> simp +decide [facePerm_apply, rotation_apply]
-  have h := Perm.mul_orbitCount_of_pow_prime_eq_one (p := 2) hsq
-  rw [Finset.filter_false_of_mem fun d _ ↦ hfix d, Finset.card_empty] at h
-  simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool] at h
-  rw [faceCount_def]
+  have h := theta.mul_faceCount_eq_card_end (p := 2) hsq hfix
+  simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin,
+    Fintype.card_bool] at h
   omega
 
 /-- The oriented theta web is connected. -/
 @[simp] theorem card_component_theta : Fintype.card theta.Component = 1 := by
-  refine card_component_eq_one ((0 : Fin 3), false) fun ⟨e, b⟩ ↦ ?_
-  fin_cases e <;> cases b <;>
-    first
-    | (refine ⟨0, false, ?_⟩; simp; done)
-    | (refine ⟨1, false, ?_⟩; simp +decide [rotation_apply]; done)
-    | (refine ⟨2, false, ?_⟩; simp +decide [sq, rotation_apply]; done)
-    | (refine ⟨0, true, ?_⟩; simp; done)
-    | (refine ⟨1, true, ?_⟩; simp +decide [rotation_apply]; done)
-    | (refine ⟨2, true, ?_⟩; simp +decide [sq, rotation_apply])
+  refine card_component_eq_one ((0 : Fin 3), false) fun y ↦ ?_
+  obtain ⟨k, b, hy⟩ : ∃ k : ℕ, ∃ b : Bool,
+      (if b then theta.endSwap else 1) ((theta.rotation ^ k) ((0 : Fin 3), false)) = y := by
+    obtain ⟨e, b⟩ := y
+    fin_cases e <;> cases b <;>
+      first
+      | (refine ⟨0, false, ?_⟩; simp; done)
+      | (refine ⟨1, false, ?_⟩; simp +decide [rotation_apply]; done)
+      | (refine ⟨2, false, ?_⟩; simp +decide [sq, rotation_apply]; done)
+      | (refine ⟨0, true, ?_⟩; simp; done)
+      | (refine ⟨1, true, ?_⟩; simp +decide [rotation_apply]; done)
+      | (refine ⟨2, true, ?_⟩; simp +decide [sq, rotation_apply])
+  refine ⟨_, mul_mem ?_ (pow_mem theta.toRibbonGraph.rotB_mem_rotationGroup k), hy⟩
+  split_ifs
+  · exact theta.toRibbonGraph.rotW_mem_rotationGroup
+  · exact one_mem _
 
 /-- **The theta web is compatibly planar**: it has `V - E + F = 2 - 3 + 3 = 2`. -/
 theorem isCompatiblyPlanar_theta : theta.IsCompatiblyPlanar := by

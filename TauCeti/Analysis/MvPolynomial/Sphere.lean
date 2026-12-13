@@ -17,7 +17,7 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.Algebra.Algebra
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.Topology.Sphere.Coord
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -155,7 +155,7 @@ theorem sphereEval_normSq : sphereEval (normSq σ R) = 1 := by
   rw [← map_normSq (σ := σ) (algebraMap ℝ R), sphereEval_map_algebraMap_apply, sphereEval_apply]
   simp only [Algebra.algebraMap_self, RingHom.id_apply, eval_normSq,
     ← EuclideanSpace.real_norm_sq_eq, mem_sphere_zero_iff_norm.1 x.property, one_pow, map_one,
-    ContinuousMap.one_apply]
+    one_apply]
 
 /-- Radial homogeneity reconstructs the value of a degree-`d` homogeneous polynomial on `ℝ^σ \ {0}`
 from its restriction to the unit sphere. -/
@@ -323,7 +323,7 @@ private theorem eq_zero_of_sphereEval_eq_zero_real {p : MvPolynomial σ ℝ} {d 
   · obtain ⟨u, hu⟩ := exists_norm_eq (E := EuclideanSpace ℝ σ) (by norm_num : (0 : ℝ) ≤ 1)
     have hz : eval (fun i ↦ u i) p = 0 := by
       simpa only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply,
-        ContinuousMap.zero_apply] using
+        zero_apply] using
         congrArg (fun f ↦ f ⟨u, mem_sphere_zero_iff_norm.2 hu⟩) h
     have hscale := hp.eval_smul 0 (fun i ↦ u i)
     simpa [hx, hz] using hscale
@@ -351,7 +351,7 @@ theorem IsHomogeneous.eq_zero_of_sphereEval_eq_zero {p : MvPolynomial σ R} {d :
   have hq_eval :
       sphereEval (AddMonoidAlgebra.map φ.toAddMonoidHom p : MvPolynomial σ ℝ) = 0 := by
     ext x
-    simp only [sphereEval_addMonoidAlgebra_map_apply, h, ContinuousMap.zero_apply, map_zero]
+    simp only [sphereEval_addMonoidAlgebra_map_apply, h, zero_apply, map_zero]
   have hq0 := eq_zero_of_sphereEval_eq_zero_real (hp.addMonoidAlgebra_map φ.toAddMonoidHom) hq_eval
   simpa using congrArg (fun f : MvPolynomial σ ℝ ↦ f.coeff m) hq0
 
@@ -362,7 +362,7 @@ theorem IsHomogeneous.sphereEval_inj {p q : MvPolynomial σ R} {d : ℕ}
     sphereEval p = sphereEval q ↔ p = q := by
   refine ⟨fun h ↦ sub_eq_zero.1 <| (hp.sub hq).eq_zero_of_sphereEval_eq_zero ?_, fun h ↦ h ▸ rfl⟩
   ext x
-  rw [ContinuousMap.zero_apply, sphereEval_apply, map_sub, ← sphereEval_apply, ← sphereEval_apply,
+  rw [zero_apply, sphereEval_apply, map_sub, ← sphereEval_apply, ← sphereEval_apply,
     h, sub_self]
 
 /-- Restriction to the unit sphere is injective on harmonic homogeneous polynomials of any
@@ -433,18 +433,9 @@ theorem finrank_range_harmonicSphereRestriction_eq_choose_sub {m : ℕ}
 theorem finrank_range_harmonicSphereRestriction_pos {m : ℕ}
     (hσ : Fintype.card σ = m + 1) (d : ℕ) (hm : 1 ≤ m) :
     0 < Module.finrank K (LinearMap.range (harmonicSphereRestriction (R := K) σ d)) := by
-  rw [finrank_range_harmonicSphereRestriction_eq_choose_sub hσ]
-  split_ifs with hd
-  · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
-    apply Nat.sub_pos_of_lt
-    have hpos : 0 < (m + e + 1).choose (e + 1 + 1) := Nat.choose_pos (by omega)
-    have hpascal : (m + e + 1 + 1).choose (e + 1 + 1) =
-        (m + e).choose e + (m + e).choose (e + 1) + (m + e + 1).choose (e + 1 + 1) := by
-      rw [Nat.choose_succ_succ', Nat.choose_succ_succ']
-    have hlt : (m + e).choose e < (m + e + 1 + 1).choose (e + 1 + 1) := by omega
-    rw [show m + (e + 2) - 2 = m + e by omega, Nat.add_sub_cancel]
-    simpa only [Nat.add_assoc] using hlt
-  · simpa using Nat.choose_pos (show d ≤ m + d by omega)
+  have : Nonempty σ := Fintype.card_pos_iff.1 (by omega)
+  rw [finrank_range_harmonicSphereRestriction]
+  exact finrank_harmonicSubmodule_pos (by omega) d
 
 end Field
 

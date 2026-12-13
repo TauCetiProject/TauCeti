@@ -30,6 +30,8 @@ element.
 * `Representation.charpoly_ofMulAction`, `Representation.reverse_charpoly_ofMulAction`: the
   characteristic polynomial and reversed characteristic polynomial of a permutation representation
   at an element `g` in terms of `MulAction.toPerm g`.
+* `Representation.charpoly_ofMulAction_map`: the characteristic polynomial of a permutation
+  representation commutes with every change of coefficient ring.
 * `Representation.Equiv.fullCycleType_toPerm_eq`: in characteristic zero, equivalent permutation
   representations have equal full cycle types at every group element.
 -/
@@ -68,6 +70,17 @@ theorem charpoly_ofMulAction (g : G) :
     (ofMulAction R G Ω g).charpoly =
       ((MulAction.toPerm g : Equiv.Perm Ω).fullCycleType.map fun d ↦ X ^ d - 1).prod := by
   rw [charpoly_ofMulAction_eq, Equiv.Perm.charpoly_lmapDomain]
+
+omit [Fintype Ω] [DecidableEq Ω] in
+/-- The characteristic polynomial of `g` on the permutation module `R[Ω]`, mapped along a ring
+homomorphism `f : R →+* S`, is its characteristic polynomial on `S[Ω]`: both are `∏ (X ^ d - 1)`
+over the cycle lengths `d` of `g` on `Ω`. -/
+theorem charpoly_ofMulAction_map [Finite Ω] {S : Type*} [CommRing S] (f : R →+* S) (g : G) :
+    (ofMulAction R G Ω g).charpoly.map f = (ofMulAction S G Ω g).charpoly := by
+  classical
+  let := Fintype.ofFinite Ω
+  rw [charpoly_ofMulAction, charpoly_ofMulAction, Polynomial.map_multiset_prod, Multiset.map_map]
+  simp
 
 /-- The reversed characteristic polynomial `det (1 - X g)` of `g` in the permutation
 representation of a finite `G`-set `Ω` is `∏ (1 - X ^ d)`, the product over the full cycle type

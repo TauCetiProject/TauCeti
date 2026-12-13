@@ -36,6 +36,8 @@ divisor are involved.
   the maps `H¹(𝒪_D) → H¹(𝒪_E)` for `D ≤ E`.
 * `TauCeti.RiemannSurface.mittagLefflerConnecting_mapOfLE`: naturality in the divisor, and
   `mittagLefflerConnecting_mapOfLE_add_ofPoint`: its form for a point twist `D ≤ D + x`.
+* `TauCeti.RiemannSurface.mittagLefflerConnecting_meromorphicMul`: naturality under
+  multiplication by a meromorphic function `f` with `ord f ≥ D - D'`.
 
 Forster's Theorem 17.3, the surjectivity of the connecting map, is
 `TauCeti.RiemannSurface.mittagLefflerConnecting_surjective` in
@@ -208,6 +210,29 @@ theorem mittagLefflerConnecting_principalParts (f : MeromorphicFunction X) :
   (exact_principalParts_mittagLefflerConnecting D).apply_apply_eq_zero f
 
 end Exactness
+
+/-- **Naturality of the Mittag-Leffler connecting map under multiplication** by a meromorphic
+function `f` with `ord f ≥ D - D'`: multiplying distributions by `f` corresponds to the map
+`H¹(𝒪_D) → H¹(𝒪_{D'})` induced by multiplication by `f`. -/
+theorem mittagLefflerConnecting_meromorphicMul [ConnectedSpace X] (f : MeromorphicFunction X)
+    (hf : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (μ : PrincipalParts D) :
+    mittagLefflerConnecting D' (meromorphicMul f hf μ) =
+      divisorCechCohomologyMeromorphicMul f hf 1 (mittagLefflerConnecting D μ) := by
+  -- Bound `μ` by `E`, and `f μ` by `E' = D' + (E - D)`, so that `ord f ≥ E - E' = D - D'`.
+  set E := boundingDivisor μ
+  have hDE : D ≤ E := le_boundingDivisor μ
+  have hDE' : D' ≤ D' + (E - D) := le_add_of_nonneg_right (sub_nonneg.2 hDE)
+  have hE : ∀ x, ((E x - (D' + (E - D)) x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f :=
+    fun x ↦ by
+      have hx : E x - (D' + (E - D)) x = D x - D' x := by
+        rw [Finsupp.add_apply, Finsupp.sub_apply]
+        ring
+      exact hx ▸ hf x
+  have hμ : μ ∈ boundedBy D E := mem_boundedBy_boundingDivisor μ
+  rw [mittagLefflerConnecting_eq hDE ⟨μ, hμ⟩,
+    ← principalPartsConnecting_meromorphicMul hDE hDE' hf hE,
+    boundedFamilyMeromorphicMul_toBoundedFamily, ← mittagLefflerConnecting_eq]
 
 end Cohomology
 

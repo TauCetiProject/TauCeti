@@ -110,8 +110,8 @@ def smulRightBaseW1pL {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
   ContinuousLinearMap.codRestrict
     ((WithLp.prodContinuousLinearEquiv 2 ℝ _ _).symm.toContinuousLinearMap.comp
       ((((ContinuousLinearMap.toSpanSingleton ℝ a).compLpL p (mu.restrict Omega)).comp
-          W1p.valueL).prod
-        (((smulRightGradientL (ι a)).compLpL p (mu.restrict Omega)).comp W1p.gradientL)))
+          W1p.value).prod
+        (((smulRightGradientL (ι a)).compLpL p (mu.restrict Omega)).comp W1p.gradient)))
     _ fun w ↦ (mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn _ _).mpr <| by
       have hcomp : ι.comp (ContinuousLinearMap.toSpanSingleton ℝ a) =
           ContinuousLinearMap.toSpanSingleton ℝ (ι a) := by ext; simp

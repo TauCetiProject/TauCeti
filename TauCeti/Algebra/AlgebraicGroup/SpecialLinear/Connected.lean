@@ -191,14 +191,14 @@ private theorem rightTranslationAlgHom_eq_self
               HopfAlgebra.rightTranslationAlgHom (E.symm A * E.symm B) e := by
             rw [map_mul]
           _ = HopfAlgebra.rightTranslationAlgHom (E.symm A)
-              (HopfAlgebra.rightTranslationAlgHom (E.symm B) e) :=
-            DFunLike.congr_fun (HopfAlgebra.rightTranslationAlgHom_mul _ _) e
+              (HopfAlgebra.rightTranslationAlgHom (E.symm B) e) := by
+            rw [map_mul, AlgHom.mul_apply]
           _ = e := by rw [hB, hA]
     simpa [P] using hp
   · let _ : Subsingleton (Fin n) := not_nontrivial_iff_subsingleton.mp h
     have hmatrix : E g = 1 := Subsingleton.elim _ _
     have hg : g = 1 := E.injective (by simpa using hmatrix)
-    rw [hg, HopfAlgebra.rightTranslationAlgHom_one, AlgHom.id_apply]
+    rw [hg, map_one, AlgHom.one_apply]
 
 /-- The coordinate Hopf algebra of `SLₙ` is geometrically connected over every field. -/
 theorem geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra

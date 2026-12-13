@@ -60,6 +60,8 @@ its adelic points.
   or open embedding of coefficient rings.
 * `AlgHom.isClosed_range_mapValue` and `AlgHom.isDiscrete_range_mapValue`: change of
   coefficients along an injective map with closed, respectively discrete, image.
+* `BialgHom.isEmbedding_mapDomain_of_surjective`: a surjection of coordinate bialgebras induces
+  an embedding of point spaces.
 * `BialgHom.isClosedEmbedding_mapDomain_of_surjective`: a closed immersion of affine groups induces
   a closed embedding of groups of points over a T1 ring.
 * `ContinuousAlgEquiv.mapValueContinuousMulEquiv`: change of coefficients along an isomorphism of
@@ -94,8 +96,8 @@ when the coefficients form a topological semiring. -/
 instance instContinuousMulWithConv : ContinuousMul (WithConv (H →ₐ[k] R)) where
   continuous_mul := continuous_withConv_iff.2 fun h ↦ by
     -- Writing `Δ h = ∑ i, h₁ i ⊗ h₂ i`, the value of `f * g` at `h` is `∑ i, f (h₁ i) * g (h₂ i)`.
-    have hsum (p : WithConv (H →ₐ[k] R) × WithConv (H →ₐ[k] R)) : (p.1 * p.2).ofConv h =
-        ∑ i ∈ (ℛ k h).index, p.1.ofConv ((ℛ k h).left i) * p.2.ofConv ((ℛ k h).right i) := by
+    have hsum (p : WithConv (H →ₐ[k] R) × WithConv (H →ₐ[k] R)) : (p.fst * p.snd).ofConv h =
+        ∑ i ∈ (ℛ k h).index, p.fst.ofConv ((ℛ k h).left i) * p.snd.ofConv ((ℛ k h).right i) := by
       rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum]
       simp
     simp_rw [hsum]
@@ -141,6 +143,14 @@ theorem BialgHom.continuous_mapDomain (φ : H₁ →ₐc[k] H₂) :
   continuous_withConv_iff.2 fun h ↦ by
     simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply]
     exact continuous_eval_ofConv _
+
+/-- Precomposition with a surjective bialgebra map embeds the points of its codomain into the
+points of its domain in the evaluation topology. -/
+theorem BialgHom.isEmbedding_mapDomain_of_surjective (φ : H₁ →ₐc[k] H₂)
+    (hφ : Function.Surjective φ) : IsEmbedding (mapDomain (A := R) φ) := by
+  rw [← isHomeomorph_ofConv.isEmbedding.of_comp_iff, ofConv_comp_mapDomain]
+  exact (isEmbedding_comap_of_surjective (φ : H₁ →ₐ[k] H₂) hφ).comp
+    isHomeomorph_ofConv.isEmbedding
 
 /-- Postcomposition with a continuous algebra map `ψ : R → R'` of coefficients is a continuous
 homomorphism from the points with values in `R` to those with values in `R'`. -/
@@ -203,6 +213,32 @@ theorem ContinuousAlgEquiv.mapValueContinuousMulEquiv_symm_apply_apply (e : R �
   obtain ⟨y, rfl⟩ := (e.mapValueContinuousMulEquiv (H₁ := H₁)).surjective x
   simp
 
+/-- Forgetting continuity from `ContinuousAlgEquiv.mapValueContinuousMulEquiv` recovers
+`AlgEquiv.mapValueMulEquiv`. -/
+@[simp]
+theorem ContinuousAlgEquiv.toMulEquiv_mapValueContinuousMulEquiv (e : R ≃A[k] R') :
+    (e.mapValueContinuousMulEquiv (H₁ := H₁) :
+        WithConv (H₁ →ₐ[k] R) ≃* WithConv (H₁ →ₐ[k] R')) =
+      e.toAlgEquiv.mapValueMulEquiv := (rfl)
+
+/-- `ContinuousAlgEquiv.mapValueContinuousMulEquiv` acts by `AlgHom.mapValue` in the forward
+direction. -/
+theorem ContinuousAlgEquiv.mapValueContinuousMulEquiv_apply (e : R ≃A[k] R')
+    (f : WithConv (H₁ →ₐ[k] R)) :
+    e.mapValueContinuousMulEquiv f = AlgHom.mapValue (e : R →ₐ[k] R') f := by
+  have he : (e.toAlgEquiv : R →ₐ[k] R') = (e : R →ₐ[k] R') := AlgHom.ext fun _ ↦ rfl
+  exact (e.toAlgEquiv.mapValueMulEquiv_apply f).trans (by rw [he])
+
+/-- Inverting `ContinuousAlgEquiv.mapValueContinuousMulEquiv` is `mapValueContinuousMulEquiv` of
+the inverse continuous algebra equivalence. -/
+theorem ContinuousAlgEquiv.mapValueContinuousMulEquiv_symm (e : R ≃A[k] R') :
+    (e.mapValueContinuousMulEquiv (H₁ := H₁)).symm = e.symm.mapValueContinuousMulEquiv :=
+  ContinuousMulEquiv.ext fun f ↦ e.mapValueContinuousMulEquiv.symm_apply_eq.2 <| by
+    have hcomp : (e : R →ₐ[k] R').comp (e.symm : R' →ₐ[k] R) = AlgHom.id k R' :=
+      AlgHom.ext fun x ↦ e.apply_symm_apply x
+    simp only [ContinuousAlgEquiv.mapValueContinuousMulEquiv_apply, ← MonoidHom.comp_apply,
+      ← AlgHom.mapValue_comp, hcomp, AlgHom.mapValue_id, MonoidHom.id_apply]
+
 /-- An isomorphism `e : H₁ ≃ₐc[k] H₂` of bialgebras induces, by pre-composition, an isomorphism of
 topological monoids of points `WithConv (H₂ →ₐ[k] R) ≃ₜ* WithConv (H₁ →ₐ[k] R)`; it is
 `BialgEquiv.mapDomainMulEquiv` with its continuity in both directions. -/
@@ -216,14 +252,14 @@ noncomputable def BialgEquiv.mapDomainContinuousMulEquiv (e : H₁ ≃ₐc[k] H�
 
 /-- As a function, `mapDomainContinuousMulEquiv` is the pre-composition map `BialgHom.mapDomain`. -/
 theorem BialgEquiv.coe_mapDomainContinuousMulEquiv (e : H₁ ≃ₐc[k] H₂) :
-    ⇑(e.mapDomainContinuousMulEquiv (R := R)) = BialgHom.mapDomain (A := R) (e : H₁ →ₐc[k] H₂) :=
+    ⇑(e.mapDomainContinuousMulEquiv (R := R)) = BialgHom.mapDomain (A := R) e.toBialgHom :=
   funext e.mapDomainMulEquiv_apply
 
 /-- The forward map of `mapDomainContinuousMulEquiv` is pre-composition with `e`. -/
 @[simp]
 theorem BialgEquiv.mapDomainContinuousMulEquiv_apply (e : H₁ ≃ₐc[k] H₂)
     (x : WithConv (H₂ →ₐ[k] R)) :
-    e.mapDomainContinuousMulEquiv x = BialgHom.mapDomain (e : H₁ →ₐc[k] H₂) x :=
+    e.mapDomainContinuousMulEquiv x = BialgHom.mapDomain e.toBialgHom x :=
   e.mapDomainMulEquiv_apply x
 
 /-- The inverse map of `mapDomainContinuousMulEquiv` is pre-composition with `e.symm`. -/
@@ -231,8 +267,24 @@ theorem BialgEquiv.mapDomainContinuousMulEquiv_apply (e : H₁ ≃ₐc[k] H₂)
 theorem BialgEquiv.mapDomainContinuousMulEquiv_symm_apply (e : H₁ ≃ₐc[k] H₂)
     (x : WithConv (H₁ →ₐ[k] R)) :
     (e.mapDomainContinuousMulEquiv (R := R)).symm x =
-      BialgHom.mapDomain (e.symm : H₂ →ₐc[k] H₁) x :=
+      BialgHom.mapDomain e.symm.toBialgHom x :=
   e.mapDomainMulEquiv_symm_apply x
+
+/-- Forgetting continuity from `BialgEquiv.mapDomainContinuousMulEquiv` recovers
+`BialgEquiv.mapDomainMulEquiv`. -/
+@[simp]
+theorem BialgEquiv.toMulEquiv_mapDomainContinuousMulEquiv (e : H₁ ≃ₐc[k] H₂) :
+    (e.mapDomainContinuousMulEquiv (R := R) :
+        WithConv (H₂ →ₐ[k] R) ≃* WithConv (H₁ →ₐ[k] R)) =
+      e.mapDomainMulEquiv := (rfl)
+
+/-- Inverting `BialgEquiv.mapDomainContinuousMulEquiv` is `mapDomainContinuousMulEquiv` of the
+inverse bialgebra equivalence. -/
+theorem BialgEquiv.mapDomainContinuousMulEquiv_symm (e : H₁ ≃ₐc[k] H₂) :
+    (e.mapDomainContinuousMulEquiv (R := R)).symm = e.symm.mapDomainContinuousMulEquiv :=
+  ContinuousMulEquiv.ext fun f ↦ e.mapDomainContinuousMulEquiv.symm_apply_eq.2 <| by
+    simp only [BialgEquiv.mapDomainContinuousMulEquiv_apply, ← MonoidHom.comp_apply,
+      ← BialgHom.mapDomain_comp, BialgEquiv.symm_comp, BialgHom.mapDomain_id, MonoidHom.id_apply]
 
 end Functoriality
 
@@ -275,11 +327,7 @@ open Topology TauCeti.PointTopology
 that is, a closed immersion of affine groups, is a closed embedding of groups of points. -/
 theorem BialgHom.isClosedEmbedding_mapDomain_of_surjective {φ : H₁ →ₐc[k] H₂}
     (hφ : Function.Surjective φ) : IsClosedEmbedding (mapDomain (A := R) φ) := by
-  have hcomp : ofConv ∘ mapDomain (A := R) φ =
-      (fun x : H₂ →ₐ[k] R ↦ x.comp (φ : H₁ →ₐ[k] H₂)) ∘ ofConv := by
-    funext x
-    simp [BialgHom.mapDomain_apply]
-  rw [← (isHomeomorph_ofConv (k := k) (A := H₁) (R := R)).isClosedEmbedding.of_comp_iff, hcomp]
+  rw [← isHomeomorph_ofConv.isClosedEmbedding.of_comp_iff, ofConv_comp_mapDomain]
   exact (isClosedEmbedding_comap_of_surjective (φ : H₁ →ₐ[k] H₂) hφ).comp
     (isHomeomorph_ofConv (k := k) (A := H₂) (R := R)).isClosedEmbedding
 

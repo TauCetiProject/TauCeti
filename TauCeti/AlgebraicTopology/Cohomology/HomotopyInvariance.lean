@@ -79,6 +79,7 @@ def singularCochainComplexMap :
 chain homotopy it induces on singular chains. -/
 @[simp]
 lemma singularCochainComplexMap_hom_apply (p q : ℕ) (x : (Y.singularCochainComplex R k M).X p) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     ConcreteCategory.hom ((H.singularCochainComplexMap R k M).hom p q) x =
         (H.toSSet.chainComplexMap R).hom q p ≫ x :=
   (H.toSSet.chainComplexMap R).linearYonedaFunctorMap_hom_apply k M p q x
@@ -189,6 +190,7 @@ def singularCochainComplexMap :
 homotopy it induces on relative singular chains. -/
 @[simp]
 lemma singularCochainComplexMap_hom_apply (p q : ℕ) (x : (P'.singularCochainComplex R k M).X p) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     ConcreteCategory.hom ((H.singularCochainComplexMap R k M).hom p q) x =
         (H.singularChainComplexMap R).hom q p ≫ x :=
   (H.singularChainComplexMap R).linearYonedaFunctorMap_hom_apply k M p q x

@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen, Riccardo Brasca
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -57,6 +58,8 @@ defined for all time.
 * `TauCeti.Manifold.isOpen_setOfPred_mem_expDomain` and
   `TauCeti.Manifold.contMDiffOn_riemannianExp_tangentBundle`: on the tangent bundle, the domain of
   the exponential map is open and the exponential map is smooth there.
+* `IsCompact.isCompact_riemannianExp_image_tangentDisc`: closed tangent discs of uniform
+  radius over a compact base have compact exponential image when they lie in the domain.
 * `TauCeti.Manifold.isOpen_expDomain`: the natural domain is open.
 * `TauCeti.Manifold.contMDiffOn_riemannianExp`: the exponential map is smooth on its domain.
 * `TauCeti.Manifold.curveVelocity_riemannianExp_add_smul` and
@@ -322,6 +325,19 @@ theorem continuousOn_riemannianExp_tangentBundle [T2Space M] :
       {z | z.snd ∈ expDomain I M z.proj} :=
   contMDiffOn_riemannianExp_tangentBundle.continuousOn
 
+/-- The exponential image of a closed tangent disc over a compact base set is compact whenever
+the disc lies in the domain of the exponential map. -/
+theorem _root_.IsCompact.isCompact_riemannianExp_image_tangentDisc [T2Space M] {K : Set M}
+    (hK : IsCompact K) {r : ℝ}
+    (hdom : ∀ p ∈ K, ∀ v : TangentSpace I p, ‖v‖ ≤ r → v ∈ expDomain I M p) :
+    IsCompact ((fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) ''
+      {z : TangentBundle I M | z.proj ∈ K ∧ ‖z.snd‖ ≤ r}) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+    (F := E) (V := fun p : M ↦ TangentSpace I p)
+  exact (hK.norm_le_bundle (F := E) (E := (TangentSpace I : M → Type _)) r).image_of_continuousOn
+    ((continuousOn_riemannianExp_tangentBundle (I := I) (M := M)).mono fun z hz ↦
+      hdom z.proj hz.1 z.snd hz.2)
+
 /-- The natural domain of the Riemannian exponential map is open. -/
 theorem isOpen_expDomain [T2Space M] (p : M) :
     IsOpen (expDomain I M p) :=
@@ -459,6 +475,29 @@ theorem hasMFDerivAt_riemannianExp_zero [T2Space M] (p : M) :
   rw [← mfderiv_riemannianExp_zero]
   exact ((contMDiffAt_riemannianExp (zero_mem_expDomain p)).mdifferentiableAt
     (by simp)).hasMFDerivAt
+
+/-- The derivative of a function in exponential coordinates at the origin is its
+manifold derivative at the base point. -/
+theorem hasFDerivAt_comp_riemannianExp_zero [T2Space M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) :
+    HasFDerivAt (f ∘ riemannianExp I M x) (mvfderiv I f x) (0 : TangentSpace I x) := by
+  have hf' : MDifferentiableAt I 𝓘(ℝ, F) f (riemannianExp I M x 0) := by
+    rwa [riemannianExp_zero]
+  have hexp := hasMFDerivAt_riemannianExp_zero (I := I) x
+  have h := (hf'.hasMFDerivAt.comp (0 : TangentSpace I x) hexp).hasFDerivAt
+  have hderiv : fderiv ℝ (f ∘ riemannianExp I M x) (0 : TangentSpace I x) =
+      mvfderiv I f x := by
+    ext v
+    -- The model tangent space at the origin of TₓM is definitionally TₓM.
+    let w : TangentSpace 𝓘(ℝ, TangentSpace I x) (0 : TangentSpace I x) := v
+    have hv := mvfderiv_comp_apply_of_eq (0 : TangentSpace I x) hf hexp.mdifferentiableAt
+      (riemannianExp_zero x) w
+    rw [mfderiv_riemannianExp_apply_zero, mvfderiv_eq_fderiv,
+      ContinuousLinearMap.comp_apply] at hv
+    exact hv
+  rw [← hderiv]
+  exact h.differentiableAt.hasFDerivAt
 
 /-- In extended coordinates, the exponential map has the canonical identification
 `T_p M →L[ℝ] E` as its strict derivative at the origin. -/

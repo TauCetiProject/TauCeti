@@ -217,6 +217,16 @@ theorem fderiv_apply_mem_realSobolevFunctions {p : ℝ≥0∞} [Fact (1 ≤ p)] 
   refine mem_realSobolevFunctions.2 ⟨u', ?_, hu' ▸ hd⟩
   simpa only [Opens.coe_top, Measure.restrict_univ, (hdiff _).lineDeriv_eq_fderiv] using hae
 
+/-- **Classical derivatives of Sobolev functions are `Lᵖ`.** For `1 < p < ∞` and `s ≥ 1`, each
+classical directional derivative of a real `C¹` function in `H^{s,p}` lies in `Lᵖ`. -/
+theorem memLp_fderiv_apply_of_mem_realSobolevFunctions {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
+    (hp_top : p ≠ ∞) {s : ℝ} (hs : 1 ≤ s) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hmem : f ∈ realSobolevFunctions E s p) (v : E) :
+    MemLp (fun x ↦ fderiv ℝ f x v) p volume :=
+  memLp_of_mem_realSobolevFunctions
+    (fderiv_apply_mem_realSobolevFunctions hp hp_top (sub_nonneg.2 hs) hf
+      (by rwa [sub_add_cancel]) v)
+
 /-- **Sobolev regularity from classical derivatives.** For `1 < p < ∞`, a real `C¹` function in
 `H^{s,p}` whose classical directional derivatives all lie in `H^{s,p}` lies in `H^{s+1,p}`: the
 classical derivatives are weak derivatives, hence the distributional ones. This is the converse of

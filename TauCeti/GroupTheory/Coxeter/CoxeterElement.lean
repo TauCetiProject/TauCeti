@@ -69,7 +69,7 @@ elements, the products of all the simple reflections each taken once, are conjug
 theorem isConj_wordProd_of_perm {l l' : List B} (hl : l.Nodup)
     (hM : (M.graph.induce {i | i ∈ l}).IsAcyclic) (h : l.Perm l') :
     IsConj (cs.wordProd l) (cs.wordProd l') := by
-  obtain ⟨S, hS, hel⟩ := List.exists_perm_isOneDegenerateOrder hl hM
+  obtain ⟨S, hS, hel⟩ := List.exists_perm_isOneDegenerateOrder hM
   rw [← ConjClasses.mk_eq_mk_iff_isConj]
   refine List.eq_of_isOneDegenerateOrder (fun _ _ h ↦ h.symm) (hS.nodup_iff.mpr hl) hel
     (fun l ↦ ConjClasses.mk (cs.wordProd l)) (fun l l' _ hce ↦ ?_)

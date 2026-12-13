@@ -28,6 +28,7 @@ algebraic `K₀` have the same objects and morphisms.
 public section
 
 open CategoryTheory MonoidalCategory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -66,6 +67,13 @@ of the underlying modules, by definition. Mathlib's simp normal form is instead 
 product in `ModuleCat R`. -/
 theorem tensorObj_obj (M N : (finiteProjectiveModules R).FullSubcategory) :
     (M ⊗ N).obj = ModuleCat.of R (TensorProduct R M.obj N.obj) :=
+  rfl
+
+/-- The braiding of finite projective modules is the braiding of the underlying modules in
+`ModuleCat R`. -/
+@[simp]
+theorem braiding_hom_hom (M N : (finiteProjectiveModules R).FullSubcategory) :
+    (β_ M N).hom.hom = (β_ M.obj N.obj).hom :=
   rfl
 
 /-- The linear dual of a finite projective module is finite projective. -/

@@ -30,6 +30,8 @@ coordinate, and whose inverse is continuous because the local integers are open.
 * `IsDedekindDomain.FiniteAdeleRing.Away R K S`: the finite adele ring away from `S`.
 * `IsDedekindDomain.FiniteAdeleRing.restrictAway K S`: the continuous `K`-algebra map
   `𝔸_{K,f} → 𝔸_{K,f}^S` forgetting the coordinates at `S`.
+* `IsDedekindDomain.FiniteAdeleRing.Away.integers`: the open subring integral at every place
+  outside `S`.
 * `IsDedekindDomain.FiniteAdeleRing.awayEquiv R K hS`: the isomorphism of topological
   `K`-algebras `𝔸_{K,f} ≃ (∏_{v ∈ S} K_v) × 𝔸_{K,f}^S` for a finite set `S`.
 
@@ -113,6 +115,25 @@ theorem mul_apply (a b : Away R K S) (v : {v : HeightOneSpectrum R // v ∉ S}) 
     (a * b) v = a v * b v :=
   (rfl)
 
+/-- The subring of finite adeles away from `S` integral at every place outside `S`. -/
+def integers : Subring (Away R K S) where
+  carrier := {x | ∀ v : (Sᶜ : Set (HeightOneSpectrum R)), x v ∈ v.val.adicCompletionIntegers K}
+  zero_mem' := fun _ ↦ by simp
+  one_mem' := fun _ ↦ by simp
+  add_mem' hx hy v := by simpa only [add_apply] using add_mem (hx v) (hy v)
+  mul_mem' hx hy v := by simpa only [mul_apply] using mul_mem (hx v) (hy v)
+  neg_mem' hx v := by simpa only [neg_apply] using neg_mem (hx v)
+
+/-- Integrality in the away ring means integrality in each of its local coordinates. -/
+@[simp] theorem mem_integers {x : Away R K S} :
+    x ∈ integers ↔ ∀ v : (Sᶜ : Set (HeightOneSpectrum R)), x v ∈ v.val.adicCompletionIntegers K :=
+  Iff.rfl
+
+/-- Integers in the away ring form an open subring for any omitted set `S`. -/
+theorem isOpen_integers :
+    IsOpen (↑(integers : Subring (Away R K S)) : Set (Away R K S)) :=
+  RestrictedProduct.isOpen_forall_mem (fun _ ↦ Valued.isOpen_valuationSubring _)
+
 end Away
 
 /-- Forgetting the coordinates at `S`, as a ring homomorphism. It is upgraded to the continuous
@@ -154,6 +175,14 @@ theorem restrictAway_apply (x : FiniteAdeleRing R K) (v : {v : HeightOneSpectrum
     restrictAway K S x v = x v :=
   (rfl)
 
+variable {R K S} in
+/-- The restriction of a finite adele to the places outside `S` is integral exactly when the
+original adele is `S`-integral. -/
+theorem restrictAway_mem_integers_iff {x : FiniteAdeleRing R K} :
+    restrictAway K S x ∈ Away.integers ↔ x ∈ sIntegralAdeles R K S := by
+  simp only [Away.mem_integers, restrictAway_apply, mem_sIntegralAdeles, Subtype.forall,
+    Set.mem_compl_iff]
+
 /-! ### The splitting along a finite set of places -/
 
 variable {S}
@@ -182,27 +211,28 @@ topological `K`-algebras. Both directions are coordinatewise the identity: `x` g
 `((x v)_{v ∈ S}, (x v)_{v ∉ S})`. -/
 def awayEquiv (hS : S.Finite) :
     FiniteAdeleRing R K ≃A[K] (∀ v : S, v.val.adicCompletion K) × Away R K S where
-  toFun x := addDecomposition R K hS x
-  invFun y := (addDecomposition R K hS).symm y
-  left_inv := (addDecomposition R K hS).left_inv
-  right_inv := (addDecomposition R K hS).right_inv
-  map_add' := (addDecomposition R K hS).map_add'
-  -- `TauCeti.addAwayDecomposition` is stated for `TauCeti.RestrictedProductAddGroup`, of which
-  -- `FiniteAdeleRing R K` and `Away R K S` are type synonyms, so `change` restates each component
-  -- of the goal at the synonyms, where multiplication is coordinatewise
-  -- (`FiniteAdeleRing.mul_apply`).
-  map_mul' x y := by
-    refine Prod.ext (funext fun v ↦ ?_) (Away.ext fun v ↦ ?_)
-    · change (addDecomposition R K hS (x * y)).1 v =
-        (addDecomposition R K hS x).1 v * (addDecomposition R K hS y).1 v
-      simp only [addDecomposition_fst, FiniteAdeleRing.mul_apply]
-    · change (addDecomposition R K hS (x * y)).2 v =
-        (addDecomposition R K hS x).2 v * (addDecomposition R K hS y).2 v
-      simp only [addDecomposition_snd, FiniteAdeleRing.mul_apply]
-  commutes' c := by
-    refine Prod.ext (funext fun v ↦ ?_) (Away.ext fun v ↦ ?_)
-    · exact addDecomposition_fst R K hS (algebraMap K (FiniteAdeleRing R K) c) v
-    · exact addDecomposition_snd R K hS (algebraMap K (FiniteAdeleRing R K) c) v
+  toAlgEquiv := AlgEquiv.ofCommutes
+    { toFun x := addDecomposition R K hS x
+      invFun y := (addDecomposition R K hS).symm y
+      left_inv := (addDecomposition R K hS).left_inv
+      right_inv := (addDecomposition R K hS).right_inv
+      map_add' := (addDecomposition R K hS).map_add'
+      -- `TauCeti.addAwayDecomposition` is stated for `TauCeti.RestrictedProductAddGroup`, of
+      -- which `FiniteAdeleRing R K` and `Away R K S` are type synonyms, so `change` restates each
+      -- component of the goal at the synonyms, where multiplication is coordinatewise
+      -- (`FiniteAdeleRing.mul_apply`).
+      map_mul' x y := by
+        refine Prod.ext (funext fun v ↦ ?_) (Away.ext fun v ↦ ?_)
+        · change (addDecomposition R K hS (x * y)).1 v =
+            (addDecomposition R K hS x).1 v * (addDecomposition R K hS y).1 v
+          simp only [addDecomposition_fst, FiniteAdeleRing.mul_apply]
+        · change (addDecomposition R K hS (x * y)).2 v =
+            (addDecomposition R K hS x).2 v * (addDecomposition R K hS y).2 v
+          simp only [addDecomposition_snd, FiniteAdeleRing.mul_apply] }
+    fun c ↦ by
+      refine Prod.ext (funext fun v ↦ ?_) (Away.ext fun v ↦ ?_)
+      · exact addDecomposition_fst R K hS (algebraMap K (FiniteAdeleRing R K) c) v
+      · exact addDecomposition_snd R K hS (algebraMap K (FiniteAdeleRing R K) c) v
   continuous_toFun := TauCeti.continuous_addAwayDecomposition S hS (integersAddSubgroup R K)
   continuous_invFun := TauCeti.continuous_addAwayDecomposition_symm S hS
     (integersAddSubgroup R K) fun v _ ↦ Valued.isOpen_valuationSubring _
@@ -233,5 +263,17 @@ theorem awayEquiv_symm_apply_of_notMem (y : (∀ v : S, v.val.adicCompletion K) 
     (awayEquiv R K hS).symm y v = y.2 ⟨v, hv⟩ :=
   TauCeti.addAwayDecomposition_symm_apply_of_notMem S hS (integersAddSubgroup R K) y v
     hv
+
+variable {R K} in
+/-- Extending by zero at the omitted places preserves and reflects integrality. -/
+theorem awayEquiv_symm_zero_mem_integralAdeles_iff (x : Away R K S) :
+    (awayEquiv R K hS).symm (0, x) ∈ integralAdeles R K ↔ x ∈ Away.integers := by
+  rw [mem_integralAdeles, Away.mem_integers]
+  refine ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
+  · rcases v with ⟨v, hv⟩
+    simpa only [awayEquiv_symm_apply_of_notMem _ _ hS _ _ hv] using h v
+  · by_cases hv : v ∈ S
+    · simp [hv]
+    · simpa only [awayEquiv_symm_apply_of_notMem _ _ hS _ _ hv] using h ⟨v, hv⟩
 
 end IsDedekindDomain.FiniteAdeleRing

@@ -13,6 +13,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.PSeries
 import TauCeti.NumberTheory.AbelSummation
 import TauCeti.NumberTheory.ArithmeticFunction.Liouville
 
@@ -112,23 +113,10 @@ theorem abs_liouvilleSum_le (hx : 0 ≤ x) : |liouvilleSum x| ≤ x := by
 
 /-! ### The summatory identities -/
 
-/-- Summing `f * g_□` over `n ≤ x` and grouping by the square divisor `w²`:
-`∑_{n ≤ x} (f * g_□)(n) = ∑_{w ≤ √x} g(w) ∑_{k ≤ x / w²} f(k)`. -/
-private theorem sum_Icc_natFloor_mul_dilateSq (f g : ArithmeticFunction ℤ) (x : ℝ) :
-    ∑ n ∈ Icc 1 ⌊x⌋₊, ((f * g.dilateSq) n : ℝ) =
-      ∑ w ∈ Icc 1 (Nat.sqrt ⌊x⌋₊), (g w : ℝ) * ∑ k ∈ Icc 1 ⌊x / w ^ 2⌋₊, (f k : ℝ) := by
-  have h := congrArg (Int.cast : ℤ → ℝ) (ArithmeticFunction.sum_Ioc_dilateSq_mul f g ⌊x⌋₊)
-  rw [mul_comm g.dilateSq f] at h
-  push_cast at h
-  simp only [← Icc_add_one_left_eq_Ioc, zero_add] at h
-  rw [h]
-  refine sum_congr rfl fun w _ ↦ ?_
-  rw [← Nat.cast_pow, Nat.floor_div_natCast]
-
 /-- `L_λ(x) = ∑_{w ≤ √x} M(x / w²)`, the sum running over the naturals `1 ≤ w ≤ √x`. -/
 theorem liouvilleSum_eq_sum_moebiusSum (x : ℝ) :
     liouvilleSum x = ∑ w ∈ Icc 1 (Nat.sqrt ⌊x⌋₊), moebiusSum (x / w ^ 2) := by
-  have h := sum_Icc_natFloor_mul_dilateSq μ (ζ : ArithmeticFunction ℤ) x
+  have h := ArithmeticFunction.sum_Icc_natFloor_mul_dilateSq μ (ζ : ArithmeticFunction ℤ) x
   rw [← ArithmeticFunction.liouville_eq_moebius_mul_dilateSq] at h
   rw [liouvilleSum_def, h]
   refine sum_congr rfl fun w hw ↦ ?_
@@ -139,7 +127,7 @@ theorem liouvilleSum_eq_sum_moebiusSum (x : ℝ) :
 /-- `M(x) = ∑_{w ≤ √x} μ(w) L_λ(x / w²)`, the sum running over the naturals `1 ≤ w ≤ √x`. -/
 theorem moebiusSum_eq_sum_liouvilleSum (x : ℝ) :
     moebiusSum x = ∑ w ∈ Icc 1 (Nat.sqrt ⌊x⌋₊), (μ w : ℝ) * liouvilleSum (x / w ^ 2) := by
-  have h := sum_Icc_natFloor_mul_dilateSq ArithmeticFunction.liouville μ x
+  have h := ArithmeticFunction.sum_Icc_natFloor_mul_dilateSq ArithmeticFunction.liouville μ x
   rw [ArithmeticFunction.liouville_mul_dilateSq_moebius] at h
   rw [moebiusSum_def, h]
   simp only [liouvilleSum_def]
@@ -208,16 +196,14 @@ private theorem sum_abs_div_sq_le_of_rpow_lt {F : ℝ → ℝ} (hF : ∀ y, 1 �
   · rw [eq_empty_of_forall_notMem fun w hw ↦ (hw₀ w hw).not_ge (hs w hw).2]
     simp
   set k := ⌊x ^ (1 / 4 : ℝ)⌋₊
-  have hsub : s ⊆ Ioo k (s.sup id + 1) := fun w hw ↦
-    mem_Ioo.2 ⟨(hs w hw).1, Nat.lt_succ_of_le (le_sup (f := id) hw)⟩
   calc ∑ w ∈ s, |F (x / w ^ 2)| ≤ ∑ w ∈ s, x * ((w : ℝ) ^ 2)⁻¹ := by
         refine sum_le_sum fun w hw ↦ ?_
         rw [← div_eq_mul_inv]
         exact hF _ ((one_le_div₀ (hw₀ w hw)).2 (hs w hw).2)
     _ = x * ∑ w ∈ s, ((w : ℝ) ^ 2)⁻¹ := (mul_sum _ _ _).symm
-    _ ≤ x * (2 / (k + 1)) := by
-        refine mul_le_mul_of_nonneg_left ((sum_le_sum_of_subset_of_nonneg hsub
-          fun _ _ _ ↦ by positivity).trans (sum_Ioo_inv_sq_le _ _)) hx.le
+    _ ≤ x * (2 / (k + 1)) :=
+        mul_le_mul_of_nonneg_left
+          (TauCeti.sum_inv_sq_le_two_div_of_forall_lt fun w hw ↦ (hs w hw).1) hx.le
     _ ≤ x * (2 / x ^ (1 / 4 : ℝ)) := by
         gcongr
         exact (Nat.lt_floor_add_one _).le

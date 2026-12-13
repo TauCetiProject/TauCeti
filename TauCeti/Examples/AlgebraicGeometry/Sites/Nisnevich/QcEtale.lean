@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.QcEtale.Sheaf
 public import TauCeti.RingTheory.Etale.Field
 
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
+
 /-!
 # Checks for the quasi-compact small Nisnevich site
 
@@ -50,7 +52,7 @@ example : (⊥ : Sieve (emptyObj X)) ∈ X.qcNisnevichTopology (emptyObj X) := b
       -- The underlying scheme of `emptyObj X` is `∅` by definition of `emptyObj`, `QcEtale.mk` and
       -- `Over.mk`, so a point of it is a point of `∅`.
       ⟨fun i ↦ i.elim, fun s ↦ (IsEmpty.false (α := (∅ : Scheme.{u})) s).elim⟩)
-  rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+  rw [Sieve.ofArrows_le_iff]
   exact fun i ↦ i.elim
 
 -- Every representable presheaf on the basis is a sheaf for the quasi-compact Nisnevich topology.

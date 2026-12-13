@@ -62,6 +62,8 @@ Fargues–Fontaine curve `𝒳 = 𝒴 / φ^ℤ`, is assembled from these charts.
   rational subset `R(T/s)`.
 * `TauCeti.FarguesFontaine.range_spaComapLoc_windowNumerators` : the open embedding
   `j : Spa(𝕎 O⟨T/s⟩, A_U⁺) → Spa(𝕎 O, 𝕎 O)` has image the window.
+* `TauCeti.FarguesFontaine.spaYInclusion_mem_range_spaComapLocHom` : a point of `𝒴` in the window
+  lies in the image of `j`.
 * `TauCeti.FarguesFontaine.windowPreAdicSpaceIso` : the restriction of `Spa(𝕎 O, 𝕎 O)` along `j`
   is isomorphic in `𝒱^pre` to `Spa(B^I, B^{I,+})`; on points it is pullback along
   `B^I ≃+* 𝕎 O⟨T/s⟩` (`windowPreAdicSpaceIso_hom_base_apply`).
@@ -156,6 +158,24 @@ theorem range_spaComapLoc_windowNumerators [IsTopologicalRing (WittVector p R)]
         {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} := by
   rw [range_spaComapLoc P ⊤ le_top, ← rationalSubset_windowNumerators hq]
   exact Set.ext fun _ ↦ mem_spaBasicOpen
+
+/-- **Points of `𝒴` in the window lie in the image of `j`**: for `q ≠ 0`, a point of `𝒴` with
+`q ≤ κ ≤ q'` lies in the image of the open embedding `j : Spa(𝕎 R⟨T/s⟩, A_U⁺) → Spa(𝕎 R, 𝕎 R)`
+(`range_spaComapLoc_windowNumerators`). -/
+theorem spaYInclusion_mem_range_spaComapLocHom [IsTopologicalRing (WittVector p R)]
+    (P : PairOfDefinition (WittVector p R)) (S : Type u) [CommRing S] [Algebra (WittVector p R) S]
+    [IsLocalization.Away (windowDenominator p ϖ q q') S]
+    (hden : P.HasDenominatorPower (windowNumerators p ϖ q q') (windowDenominator p ϖ q q') S)
+    (hq : q ≠ 0) {x : spaY p ϖ}
+    (hx : IsRadiusLowerBound p ϖ q x.val ∧ IsRadiusUpperBound p ϖ q' x.val) :
+    letI := P.locUniformSpace (windowNumerators p ϖ q q') (windowDenominator p ϖ q q') S hden
+    letI := P.isUniformAddGroup_locUniformSpace _ _ S hden
+    letI := P.isTopologicalRing_locUniformSpace _ _ S hden
+    spaYInclusion p ϖ x ∈ Set.range (spaComapLocHom P ⊤ (windowNumerators p ϖ q q')
+      (windowDenominator p ϖ q q') S hden) := by
+  rw [coe_spaComapLocHom, range_spaComapLoc_windowNumerators P S hden hq, Set.mem_preimage,
+    spaYInclusion_apply_val]
+  exact ⟨x.property, hx⟩
 
 end Rational
 
@@ -393,14 +413,7 @@ theorem isSheafy_spaYPreAdicSpace_restrict {U : TopCat.{u}}
       (PreAdicSpace.isSheafy_restrict_of_range_subset _ hj ?_ hW))
   · rintro _ ⟨x, rfl⟩
     rw [Opens.set_range_inclusion']
-    have hx : spaYInclusion p ϖ (f x) ∈ Set.range (spaComapLocHom P ⊤
-        (windowNumerators p ϖ q q') (windowDenominator p ϖ q q') _ hden) := by
-      rw [coe_spaComapLocHom, range_spaComapLoc_windowNumerators P _ hden hq]
-      -- `f x` is a point of `𝒴` only after unfolding `spaYPreAdicSpace`, which `simp` and `rw`
-      -- do not see through, so the inclusion is removed by an explicit congruence
-      exact (congrArg (· ∈ {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧
-        IsRadiusUpperBound p ϖ q' v}) (spaYInclusion_apply_val ϖ (f x))).mpr ⟨(f x).property, hfW x⟩
-    exact hx
+    exact spaYInclusion_mem_range_spaComapLocHom P _ hden hq (hfW x)
   · rw [Opens.set_range_inclusion']
     rintro _ ⟨y, hy, rfl⟩
     exact hy

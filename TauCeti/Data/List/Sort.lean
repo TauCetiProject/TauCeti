@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.List.Lex
+public import Mathlib.Data.List.Perm.Subperm
 public import Mathlib.Data.List.Sort
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Interval.Set.Defs
@@ -18,13 +20,22 @@ entry, if any, is at most the new one.
 
 For a linear order, inserting two entries into a list in either order gives the same list
 (`List.orderedInsert_comm`), and two lists which are permutations of each other have the same
-insertion sort (`List.Perm.insertionSort_eq`).
+insertion sort (`List.Perm.insertionSort_eq`). A decreasing list is lexicographically at least
+every subpermutation of itself (`List.SortedGE.lex_le_of_subperm`).
 
 ## Consecutive entries of a sorted list
 
 In a strictly increasing list the next entry is the least entry above the current one
 (`List.SortedLT.isLeast_inter_Ioi_getElem_succ`), and in a weakly increasing list the last
 entry is the greatest (`List.SortedLE.isGreatest_getElem_of_not_succ_lt`).
+
+## Insertion sort for a relation that is not transitive
+
+If any two entries of a list are related in one direction or the other, then the insertion sort
+of the list is a chain (`List.Pairwise.isChain_insertionSort`), so some permutation of the list is
+a chain (`List.Pairwise.exists_perm_isChain`). The construction is Mathlib's `List.orderedInsert`
+and `List.insertionSort` from `Mathlib.Data.List.Sort`, with the permutation
+`List.perm_insertionSort`; no transitivity of the relation is needed.
 -/
 
 public section
@@ -43,6 +54,28 @@ theorem sortedLE_append_singleton {l : List α} {a : α} :
 section LinearOrder
 
 variable {β : Type*} [LinearOrder β]
+
+/-- A decreasing list is lexicographically at least every subpermutation of itself. -/
+theorem SortedGE.lex_le_of_subperm {l s : List β} (hs : s.SortedGE) (h : l <+~ s) :
+    l ≤ s := by
+  induction s generalizing l with
+  | nil =>
+    have hl := subperm_nil.mp h
+    subst l
+    exact le_rfl
+  | cons b s ih =>
+    cases l with
+    | nil =>
+      exact le_of_lt ((lt_iff_lex_lt _ _).mpr .nil)
+    | cons a l =>
+      have hs' := sortedGE_cons.mp hs
+      have hab : a ≤ b := by
+        rcases mem_cons.mp (h.subset mem_cons_self) with rfl | ha
+        · exact le_rfl
+        · exact hs'.1 a ha
+      rcases hab.lt_or_eq with hab | rfl
+      · exact le_of_lt ((lt_iff_lex_lt _ _).mpr (.rel hab))
+      · exact List.cons_le_cons a (ih hs'.2 ((subperm_cons _).mp h))
 
 /-- Inserting two entries into a list in either order gives the same list. -/
 theorem orderedInsert_comm (a b : β) (s : List β) :
@@ -90,5 +123,52 @@ theorem SortedLE.isGreatest_getElem_of_not_succ_lt (hl : l.SortedLE) {i : ℕ} (
   exact hl.getElem_le_getElem_of_le (by omega)
 
 end Entries
+
+section Chain
+
+variable {γ : Type*} {R : γ → γ → Prop}
+
+/-- Inserting `x` with `List.orderedInsert` into a chain whose entries are each related to `x` in
+one direction or the other gives a chain. -/
+theorem IsChain.orderedInsert [DecidableRel R] {x : γ} {l : List γ} (hl : l.IsChain R)
+    (h : ∀ a ∈ l, R x a ∨ R a x) : (l.orderedInsert R x).IsChain R := by
+  induction l with
+  | nil =>
+    rw [orderedInsert_nil]
+    exact isChain_singleton x
+  | cons a t ih =>
+    rw [orderedInsert_cons]
+    split_ifs with hxa
+    · exact hl.cons (by simpa using hxa)
+    · have hax := (h a mem_cons_self).resolve_left hxa
+      refine (ih (List.isChain_cons.1 hl).2 fun b hb => h b (mem_cons_of_mem a hb)).cons ?_
+      cases t with
+      | nil => simpa using hax
+      | cons c t =>
+        rw [orderedInsert_cons]
+        split_ifs
+        · simpa using hax
+        · simpa using (List.isChain_cons.1 hl).1
+
+/-- If any two entries of a list are related by `R` in one direction or the other, then the
+insertion sort of the list for `R` is a chain for `R`. -/
+theorem Pairwise.isChain_insertionSort [DecidableRel R] {l : List γ}
+    (hl : l.Pairwise fun a b => R a b ∨ R b a) : (l.insertionSort R).IsChain R := by
+  induction hl with
+  | nil =>
+    rw [insertionSort_nil]
+    exact isChain_nil
+  | @cons x t hx _ ih =>
+    rw [insertionSort_cons]
+    exact ih.orderedInsert fun a ha => hx a ((perm_insertionSort R t).subset ha)
+
+/-- If any two entries of a list are related by `R` in one direction or the other, then some
+permutation of the list is a chain for `R`. -/
+theorem Pairwise.exists_perm_isChain {l : List γ} (hl : l.Pairwise fun a b => R a b ∨ R b a) :
+    ∃ l', l' ~ l ∧ l'.IsChain R := by
+  classical
+  exact ⟨l.insertionSort R, perm_insertionSort R l, hl.isChain_insertionSort⟩
+
+end Chain
 
 end List

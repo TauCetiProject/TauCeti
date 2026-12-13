@@ -45,10 +45,10 @@ generated projective modules, the right evaluation is the evaluation of the exac
 `TauCeti.exactPairing_swap_evaluation_eq_linearHomComplexRightEvaluation`). Its coevaluation
 `R[0] ⟶ B∨ ⊗ B` is the coevaluation of `B` followed by the interchange
 (`TauCeti.exactPairing_swap_coevaluation_eq_linearHomComplexCoevaluation_comp`), so on a line
-spanned by `e` in degree `p` it is
-`1 ↦ (-1)^p e* ⊗ e`, with the dual factor first. The **sewing** of functionals `F` on `A ⊗ B∨`
-and `G` on `B ⊗ C∨` (`TauCeti.linearHomComplexSewing`) inserts this coevaluation between `A` and
-`C∨`,
+spanned by `e` in degree `p` it is `1 ↦ (-1)^p e* ⊗ e`, with the dual factor first
+(`TauCeti.linearHomComplexCoevaluation_comp_braiding_inv_f_zero_apply`). The **sewing** of
+functionals `F` on `A ⊗ B∨` and `G` on `B ⊗ C∨` (`TauCeti.linearHomComplexSewing`) inserts this
+coevaluation between `A` and `C∨`,
 
 `A ⊗ C∨ ⟶ A ⊗ (B∨ ⊗ B) ⊗ C∨ ≅ (A ⊗ B∨) ⊗ (B ⊗ C∨) ⟶ R[0]`.
 
@@ -71,6 +71,8 @@ functional of the composite operation is the sewing of the functionals of its pi
 
 * `TauCeti.singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply`: the value `(-1)^p φ(a)`
   of the right evaluation.
+* `TauCeti.linearHomComplexCoevaluation_comp_braiding_inv_f_zero_apply`: the value
+  `∑ (-1)^p e* ⊗ e` of the coevaluation of the braided pairing `(B∨, B)` on bases.
 * `TauCeti.linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp`: the functional of
   a chain map.
 * `TauCeti.linearHomComplexTensorDualHomEquiv_linearHomComplexRightEvaluation`: the identity
@@ -133,15 +135,12 @@ theorem singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply
           ((HomologicalComplex.ιTensorObj A (linearDual R A) p (-p) 0
             (add_neg_cancel p)).hom (a ⊗ₜ φ)))) =
       p.negOnePow • linearDualXEquiv A (add_neg_cancel p) φ a := by
-  have hβ := congrArg (fun f => f.hom (a ⊗ₜ φ))
-    (HomologicalComplex.ιTensorObj_tensorBraiding_hom_f A (linearDual R A) p (-p) 0
-      (add_neg_cancel p))
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ComplexShape.σ_up_ℤ, mul_neg,
-    Int.negOnePow_neg, Int.negOnePow_mul_self, Units.smul_def, ModuleCat.hom_zsmul,
-    LinearMap.smul_apply, ModuleCat.MonoidalCategory.braiding_hom_apply] at hβ
   rw [linearHomComplexRightEvaluation_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
-    LinearMap.comp_apply, braiding_eq_tensorBraiding, hβ, Units.smul_def, map_zsmul,
-    map_zsmul, singleObjXSelf_hom_linearHomComplexEvaluation_f_apply]
+    LinearMap.comp_apply, braiding_eq_tensorBraiding,
+    HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul, Units.smul_def, map_zsmul, map_zsmul,
+    singleObjXSelf_hom_linearHomComplexEvaluation_f_apply]
+  -- The Koszul sign `σ p (-p) = (-1)^(p (-p))` simplifies to `(-1)^p`.
+  simp [Units.smul_def]
 
 end RightEvaluation
 
@@ -170,10 +169,8 @@ theorem linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp (T : 
   simp only [Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply]
   have h := singleObjXSelf_hom_linearHomComplexTensorDualHomEquiv_symm_f_apply T a φ
   have h' := singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply B ((T.f p).hom a) φ
-  have hw := congrArg (fun f => f.hom (a ⊗ₜ φ))
-    (HomologicalComplex.ι_whiskerRight T (linearDual R B) p (-p) 0 (add_neg_cancel p))
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.whiskerRight_apply] at hw
+  have hw := HomologicalComplex.whiskerRight_f_ιTensorObj_tmul T (linearDual R B) p (-p) 0
+    (add_neg_cancel p) a φ
   refine h.trans ?_
   rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   exact h'.symm.trans (congrArg (fun x => (HomologicalComplex.singleObjXSelf (.up ℤ) 0
@@ -230,6 +227,30 @@ lemma exactPairing_swap_coevaluation_eq_linearHomComplexCoevaluation_comp :
         (@exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) =
       linearHomComplexCoevaluation R B ≫ (β_ (linearDual R B) B).inv :=
   (rfl)
+
+/-- **The coevaluation of the braided pairing on bases.** Let `B` have a finite basis `b p` of each
+term `Bᵖ`, and vanish outside the finite set of degrees `S`. Then the coevaluation `R[0] ⟶ B∨ ⊗ B`
+of the braided pairing `(B∨, B)`, the coevaluation of `B` followed by the interchange, sends `1` to
+`∑ₚ ∑ᵢ (-1)^p (b p i)* ⊗ b p i`, summed over `p ∈ S`, where `(b p i)*` is the dual basis vector
+`(b p).coord i`. The sign `(-1)^p` is the Koszul sign of interchanging degrees `p` and `-p`, the
+same as that of the right evaluation
+(`TauCeti.singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply`). -/
+theorem linearHomComplexCoevaluation_comp_braiding_inv_f_zero_apply {ι : ℤ → Type*}
+    [∀ p, Fintype (ι p)] (b : ∀ p, Module.Basis (ι p) R (B.X p)) (S : Finset ℤ)
+    (hS : ∀ p ∉ S, IsZero (B.X p)) :
+    ((linearHomComplexCoevaluation R B ≫ (β_ (linearDual R B) B).inv).f 0).hom
+        ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).inv (1 : R)) =
+      ∑ p ∈ S, ∑ i, p.negOnePow • (HomologicalComplex.ιTensorObj (linearDual R B) B (-p) p 0
+        (neg_add_cancel p)).hom
+          ((linearDualXEquiv B (add_neg_cancel p)).symm ((b p).coord i) ⊗ₜ b p i) := by
+  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    linearHomComplexCoevaluation_f_zero_apply b S hS, map_sum]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  -- The Koszul sign of interchanging degrees `p` and `-p` is `(-1)^(p (-p)) = (-1)^p`.
+  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_inv_f_ιTensorObj_tmul]
+  simp
 
 /-- The sewing of functionals on `A ⊗ B∨` and `B ⊗ C∨` is the sewing along the braided exact
 pairing `(B∨, B)`. -/

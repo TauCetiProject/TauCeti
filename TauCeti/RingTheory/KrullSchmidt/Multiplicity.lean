@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Submodule.Map
 public import TauCeti.RingTheory.KrullSchmidt.Existence
 public import TauCeti.RingTheory.KrullSchmidt.Uniqueness
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Krull-Schmidt multiplicities of an indecomposable module
@@ -174,14 +175,13 @@ theorem decompositionMultiplicity_eq_indecomposableMultiplicity {s : Finset (Sub
 
 /-- An independent, spanning finite set of indecomposable submodules computes the multiplicity.
 This is `TauCeti.decompositionMultiplicity_eq_indecomposableMultiplicity` in the packaging that
-`TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq` produces. -/
+`Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq` produces. -/
 theorem decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep
     {s : Finset (Submodule A M)} (hs : ∀ P ∈ s, IsIndecomposableModule A P)
     (hsi : s.SupIndep id) (hsup : s.sup id = ⊤) :
     decompositionMultiplicity s N = indecomposableMultiplicity A M N :=
   decompositionMultiplicity_eq_indecomposableMultiplicity hs <|
-    (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-      ⟨hsi.independent, by simpa only [Finset.sup_eq_iSup, iSup_subtype, id_eq] using hsup⟩
+    (Finset.isInternal_iff_supIndep_and_sup_eq_top s id).mpr ⟨hsi, hsup⟩
 
 /-- **The multiplicity depends on the ambient module only through its isomorphism class.** -/
 theorem indecomposableMultiplicity_eq_of_linearEquiv (f : M ≃ₗ[A] M') :
@@ -191,7 +191,7 @@ theorem indecomposableMultiplicity_eq_of_linearEquiv (f : M ≃ₗ[A] M') :
   let _ : IsNoetherian A M' := isNoetherian_of_linearEquiv f
   let _ : IsArtinian A M' := isArtinian_of_linearEquiv f
   obtain ⟨s, hs, hsi, hsup⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
   rw [← decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep hs hsi hsup,
     ← decompositionMultiplicity_image (N := N) f.injective s,
     decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep ?_
@@ -256,11 +256,8 @@ private theorem indecomposableDecomposition_eq_singleton_top :
   classical
   let s := (exists_isInternal_isIndecomposableModule (A := A) (M := M)).choose
   have hs := (exists_isInternal_isIndecomposableModule (A := A) (M := M)).choose_spec.1
-  have hi := (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mp
+  obtain ⟨hind, hsup⟩ := (Finset.isInternal_iff_supIndep_and_sup_eq_top s id).mp
     (exists_isInternal_isIndecomposableModule (A := A) (M := M)).choose_spec.2
-  have hind : s.SupIndep id := hi.1.supIndep
-  have hsup : s.sup id = (⊤ : Submodule A M) := by
-    simpa only [Finset.sup_eq_iSup, iSup_subtype, id_eq] using hi.2
   have hPtop : ∀ P ∈ s, P = ⊤ := by
     intro P hP
     have hcompl : IsCompl P ((s.erase P).sup id) := hind.isCompl_sup_erase hsup hP
@@ -328,9 +325,9 @@ theorem indecomposableMultiplicity_prod [IsNoetherian A M'] [IsArtinian A M'] :
       indecomposableMultiplicity A M N + indecomposableMultiplicity A M' N := by
   classical
   obtain ⟨s, hs, hsi, hsup⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
   obtain ⟨t, ht, hti, htup⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M')
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M')
   set s' := s.image (Submodule.map (LinearMap.inl A M M')) with hs'
   set t' := t.image (Submodule.map (LinearMap.inr A M M')) with ht'
   have hsup' : s'.sup id = LinearMap.range (LinearMap.inl A M M') :=

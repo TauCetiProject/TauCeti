@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.LocalLogDeriv
 import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 import TauCeti.NumberTheory.LSeries.DirichletEulerLog
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Growth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
@@ -74,7 +75,7 @@ theorem divisor_LFunctionTrivChar₁_one_closedBall_apply (s₀ ρ : ℂ) (r' : 
       rintro rfl
       exact riemannZeta_one_ne_zero hρ.2
     rw [ite_eq_left ⟨hρ.1, by rw [LFunctionTrivChar₁_one_apply_of_ne_one hρ1, hρ.2, mul_zero]⟩,
-      ite_eq_left hρ, analyticOrderNatAt, analyticOrderAt_LFunctionTrivChar₁_one hρ1]
+      ite_eq_left hρ, analyticOrderNatAt, analyticOrderAt_LFunctionTrivChar₁_one]
   · rw [ite_eq_right hρ,
       ite_eq_right fun h ↦ hρ ⟨h.1, by_contra fun hζ ↦ LFunctionTrivChar₁_one_ne_zero hζ h.2⟩]
 

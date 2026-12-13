@@ -11,7 +11,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.MeasureTheory.Integral.Bochner.Subtype
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
@@ -136,15 +136,15 @@ private theorem integral_restrict_mul_eq_of_hasCompactSupport
   calc ∫ x, DU f x * g x ∂μ.comap Subtype.val
       = ∫ x, D₀ F x * G x ∂μ := by
         simp_rw [h₁]
-        refine integral_subtype_comap_of_ae_restrict_compl_eq_zero (f := fun x ↦ D₀ F x * G x) hU
-          (ae_restrict_of_forall_mem hU.compl fun x hx ↦ ?_)
+        refine (integral_eq_subtype_comap_of_ae_eq_zero (f := fun x ↦ D₀ F x * G x) hU
+          (ae_restrict_of_forall_mem hU.compl fun x hx ↦ ?_)).symm
         simp [G, ContMDiffMap.cutoffExtend_apply_of_notMem hσ.contMDiffOn hσU g hx]
     _ = ∫ x, F x * D₀' G x ∂μ :=
         h.integral_mul_eq (.inl (by rw [ContMDiffMap.coe_cutoffExtend]; exact hσc.smul_right))
     _ = ∫ x, f x * DU' g x ∂μ.comap Subtype.val := by
         simp_rw [h₂]
-        refine (integral_subtype_comap_of_ae_restrict_compl_eq_zero (f := fun x ↦ F x * D₀' G x)
-          hU (ae_restrict_of_forall_mem hU.compl fun x hx ↦ ?_)).symm
+        refine integral_eq_subtype_comap_of_ae_eq_zero (f := fun x ↦ F x * D₀' G x) hU
+          (ae_restrict_of_forall_mem hU.compl fun x hx ↦ ?_)
         simp [F, ContMDiffMap.cutoffExtend_apply_of_notMem hσ.contMDiffOn hσU f hx]
 
 /-- **Formal transposes commute with restriction to open subsets.** If the differential operator

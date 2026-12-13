@@ -60,8 +60,10 @@ perimeter has neither defect (`TauCeti.weightedPerimeter_compl`,
   Gaussian weight is invariant under linear isometry equivalences.
 * `TauCeti.weightedVariation_eq_iSup_trace_fderiv`: for a differentiable weight, the weighted
   variation pairs `u` with the divergences of the fields `e^{−W} X`.
-* `TauCeti.integral_divergenceCLM_sub_fderiv_mul_exp_neg_eq_zero`: for a `C¹` weight, the weighted
-  divergence of a test vector field has `μ`-integral zero.
+* `TauCeti.integral_trace_fderiv_sub_fderiv_mul_exp_neg_eq_zero`,
+  `TauCeti.integral_divergenceCLM_sub_fderiv_mul_exp_neg_eq_zero`: for a `C¹` weight, the weighted
+  divergence of a compactly supported `C¹` vector field, and so of a test vector field, has
+  `μ`-integral zero.
 * `TauCeti.weightedDivergence_eq_zero_of_notMem_tsupport`, `TauCeti.continuous_weightedDivergence`:
   the weighted divergence of a test vector field vanishes off its support and, for a weight that
   is `C¹` on `Ω`, is continuous.
@@ -346,24 +348,33 @@ theorem integrable_weightedDivergence_mul (hW : ContDiffOn ℝ 1 W Ω)
   apply hx
   rw [weightedDivergence_eq_zero_of_notMem_tsupport X hxs, zero_mul]
 
-/-- **The weighted divergence theorem.** For a `C¹` weight, `∫ div_μ X dμ = 0` for every test
-vector field `X`: the integral of `(div X − DW X) e^{−W}` vanishes. -/
-theorem integral_divergenceCLM_sub_fderiv_mul_exp_neg_eq_zero (hW : ContDiff ℝ 1 W)
-    (X : 𝓓(Ω, E)) :
-    ∫ x, (divergenceCLM X x - fderiv ℝ W x (X x)) * Real.exp (-W x) = 0 := by
-  have hY : ContDiff ℝ 1 fun y => Real.exp (-W y) • X y :=
-    hW.neg.exp.smul (X.contDiff.of_le (by simp))
-  have hYc : HasCompactSupport fun y => Real.exp (-W y) • X y := X.hasCompactSupport.smul_left
+/-- **The weighted divergence theorem.** For a `C¹` weight, `∫ div_μ X dμ = 0` for every `C¹`
+vector field `X` with compact support: the integral of `(div X − DW X) e^{−W}` vanishes. -/
+theorem integral_trace_fderiv_sub_fderiv_mul_exp_neg_eq_zero (hW : ContDiff ℝ 1 W) {X : E → E}
+    (hX : ContDiff ℝ 1 X) (hXc : HasCompactSupport X) :
+    ∫ x, (LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) - fderiv ℝ W x (X x)) *
+      Real.exp (-W x) = 0 := by
+  have hY : ContDiff ℝ 1 fun y => Real.exp (-W y) • X y := hW.neg.exp.smul hX
+  have hYc : HasCompactSupport fun y => Real.exp (-W y) • X y := hXc.smul_left
   have hint : Integrable (fderiv ℝ fun y => Real.exp (-W y) • X y) :=
     (hY.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hYc.fderiv (𝕜 := ℝ))
-  calc ∫ x, (divergenceCLM X x - fderiv ℝ W x (X x)) * Real.exp (-W x)
+  calc ∫ x, (LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) - fderiv ℝ W x (X x)) *
+        Real.exp (-W x)
       = ∫ x, traceCLM ℝ E (fderiv ℝ (fun y => Real.exp (-W y) • X y) x) := by
         congr 1 with x
         rw [traceCLM_apply, trace_fderiv_exp_neg_smul (hW.differentiable one_ne_zero x)
-          ((X.contDiff.differentiable (by simp)) x), divergenceCLM_apply]
+          (hX.differentiable one_ne_zero x)]
     _ = traceCLM ℝ E (∫ x, fderiv ℝ (fun y => Real.exp (-W y) • X y) x) :=
         (traceCLM ℝ E).integral_comp_comm hint
     _ = 0 := by rw [integral_fderiv_eq_zero_of_hasCompactSupport hY hYc, map_zero]
+
+/-- **The weighted divergence theorem for test vector fields.** For a `C¹` weight,
+`∫ div_μ X dμ = 0` for every test vector field `X`. -/
+theorem integral_divergenceCLM_sub_fderiv_mul_exp_neg_eq_zero (hW : ContDiff ℝ 1 W)
+    (X : 𝓓(Ω, E)) :
+    ∫ x, (divergenceCLM X x - fderiv ℝ W x (X x)) * Real.exp (-W x) = 0 := by
+  simpa only [divergenceCLM_apply] using integral_trace_fderiv_sub_fderiv_mul_exp_neg_eq_zero hW
+    (X.contDiff.of_le (by simp)) X.hasCompactSupport
 
 /-! ### Density-bounded fields -/
 
@@ -386,8 +397,8 @@ theorem ofReal_integral_le_weightedVariation_of_contDiff (hW : ContDiff ℝ 1 W)
         (LinearMap.trace ℝ E (fderiv ℝ Y x : E →ₗ[ℝ] E) - fderiv ℝ W x (Y x)) *
           Real.exp (-W x) :=
     trace_fderiv_exp_neg_smul (hWd x) (hY.differentiable one_ne_zero x)
-  have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup hu (contDiff_exp_neg hW)
-    continuousOn_const (fun _ _ => one_pos) hX hXc hXΩ hX1
+  have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup hu (contDiff_exp_neg hW) hX hXc
+    hXΩ (fun _ _ => ⟨1, one_pos, .of_forall fun _ => le_rfl⟩) hX1
   simp_rw [hdiv hX] at key
   refine key.trans (iSup₂_le fun φ hφ => ?_)
   simp_rw [hdiv (φ.contDiff.of_le (by simp)), ← divergenceCLM_apply]
@@ -427,9 +438,11 @@ theorem weightedVariation_eq_iSup_norm_le_exp_neg (hW : ContDiff ℝ 1 W)
     refine iSup₂_le fun X hX => ?_
     -- The field `e^{−W} X` is only `C¹`; approximate it by test fields bounded by `e^{−W}`.
     have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup (g := fun _ => 1) hu
-      contDiff_const (contDiff_exp_neg hW).continuous.continuousOn (fun _ _ => Real.exp_pos _)
-      ((contDiff_exp_neg hW).fun_smul (X.contDiff.of_le (by simp))) X.hasCompactSupport.smul_left
-      ((tsupport_smul_subset_right _ _).trans X.tsupport_subset) fun x => by
+      contDiff_const ((contDiff_exp_neg hW).fun_smul (X.contDiff.of_le (by simp)))
+      X.hasCompactSupport.smul_left ((tsupport_smul_subset_right _ _).trans X.tsupport_subset)
+      (fun x _ => ⟨_, half_pos (Real.exp_pos (-W x)),
+        ((contDiff_exp_neg hW).continuous.tendsto x).eventually_const_le
+          (half_lt_self (Real.exp_pos _))⟩) fun x => by
         rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
         exact mul_le_of_le_one_right (Real.exp_pos _).le (hX x)
     simp only [one_smul] at key

@@ -63,12 +63,8 @@ variable {O : Type*} [CommRing O] (π : O) (S : Type*) [CommRing S] [Algebra O S
 faithfully flat over `S†`. -/
 instance faithfullyFlat_piAdicCompletion [IsNoetherianRing (weakCompletion π S)] :
     Module.FaithfullyFlat (weakCompletion π S) (piAdicCompletion π S) := by
-  have hJ : Ideal.span {algebraMap O (weakCompletion π S) π} ≤
-      (⊥ : Ideal (weakCompletion π S)).jacobson := by
-    rw [Ideal.jacobson_bot]
-    exact span_algebraMap_le_jacobson π S
   have : Module.FaithfullyFlat (weakCompletion π S) (piAdicCompletion π (weakCompletion π S)) :=
-    AdicCompletion.faithfullyFlat_of_le_jacobson hJ
+    AdicCompletion.faithfullyFlat_of_le_jacobson (span_algebraMap_le_jacobson π S)
   exact Module.FaithfullyFlat.of_linearEquiv (weakCompletion π S)
     (piAdicCompletion π (weakCompletion π S)) (adicCompletionEquiv π S).symm.toLinearEquiv
 

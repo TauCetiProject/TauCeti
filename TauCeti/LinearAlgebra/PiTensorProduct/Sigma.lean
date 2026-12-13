@@ -125,10 +125,10 @@ theorem ext_sigma_tprod [Finite ι] {N : Type*} [AddCommMonoid N] [Module R N]
     apply PiTensorProduct.ext
     ext m
     simpa only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, sigmaEquiv_symm_tprod] using h (fun i j ↦ m ⟨i, j⟩)
+      LinearEquiv.coe_toLinearMap, sigmaEquiv_symm_tprod] using h (fun i j ↦ m ⟨i, j⟩)
   apply LinearMap.ext
   intro z
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
     LinearMap.congr_fun H (sigmaEquiv z)
 
 /-- Sigma regrouping commutes with applying a chosen linear map in each tensor factor. -/
@@ -141,7 +141,7 @@ theorem sigmaEquiv_map [Finite ι] {N : ∀ i, κ i → Type*} [∀ i j, AddComm
       map (fun p : Σ i, κ i ↦ f p.1 p.2) ∘ₗ (sigmaEquiv (R := R) (M := M)).toLinearMap := by
     apply ext_sigma_tprod
     intro m
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_tprod, sigmaEquiv_tprod]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_tprod, sigmaEquiv_tprod]
   exact LinearMap.congr_fun H z
 
 end PiTensorProduct

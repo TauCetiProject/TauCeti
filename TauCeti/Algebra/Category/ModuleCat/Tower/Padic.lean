@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Tower.ProZero
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.Algebra.Category.ModuleCat.Tower.Compact
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!

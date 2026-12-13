@@ -217,7 +217,7 @@ theorem shortRankOneGL_diag2nUnit (i : Fin 2) (u : Aˣ) :
   rw [shortRankOneGL_block]
   ext a b
   simp only [Matrix.submatrix_apply, coe_weightTorusPoints,
-    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe,
+    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, GeneralLinearGroup.coe_diagonal_apply,
     Matrix.diagonal_apply, torusCharacter_mulSingle, weight_block]
   have hinj : Function.Injective (blockIndex i) := (blockEquiv i).injective
   simp only [hinj.eq_iff]

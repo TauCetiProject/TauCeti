@@ -16,8 +16,8 @@ For a morphism `p : E ⟶ B` in `TopCat`, a trivialization `t` of `p` with model
 `x` of the base set of `t`, `Bundle.Trivialization.fiberInclusion t hx : F ⟶ E` is the inclusion
 `f ↦ t⁻¹(x, f)` of the model fibre as the fibre of `p` over `x`: Mathlib's
 `Bundle.Trivialization.preimageSingletonHomeomorph` followed by the fibre inclusion
-`TopCat.Hom.fiberι`. Its composite with `p` is the constant map at
-`x`.
+`TopCat.Hom.fiberι`, the first map being the isomorphism `Bundle.Trivialization.fiberIso t hx`
+between the fibre of `p` over `x` and `F`. Its composite with `p` is the constant map at `x`.
 
 Over a subset `S` of the base set of `t`, `Bundle.Trivialization.preimageIso t hS : S ⊗ F ≅ p⁻¹ S`
 is the homeomorphism `p⁻¹ S ≃ S × F` of `t` as an isomorphism in `TopCat`. It identifies the
@@ -25,6 +25,10 @@ restriction of `p` over `S` with the first projection
 (`Bundle.Trivialization.preimageIso_hom_comp`), and the fibre inclusion
 `TopCat.prodFiberInclusion` of `S × F` at `x` with the fibre inclusion of `t` over `x`
 (`Bundle.Trivialization.prodFiberInclusion_comp_preimageIso_hom`).
+
+For the trivial product `B × F → B` itself, `TauCeti.TopCat.fstFiberHomeomorph` identifies the
+fibre of the first projection over `b` with `F`, through `(b, f) ↦ f`, with inverse the fibre
+inclusion `TopCat.prodFiberInclusion`.
 -/
 
 public section
@@ -37,10 +41,35 @@ namespace Bundle.Trivialization
 
 variable {E B F : TopCat.{u}} {p : E ⟶ B}
 
+/-- The fibre of `p` over a point `x` of the base set of a trivialization `t` of `p` is isomorphic
+to the model fibre `F`, through Mathlib's `Bundle.Trivialization.preimageSingletonHomeomorph`. -/
+def fiberIso (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) : p.fiber x ≅ F :=
+  isoOfHomeo (t.preimageSingletonHomeomorph hx)
+
+/-- The fibre isomorphism of a trivialization `t` sends a point `y` of the fibre to the second
+coordinate of `t y`. -/
+@[simp]
+theorem fiberIso_hom_apply (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet)
+    (y : p.fiber x) : (t.fiberIso hx).hom y = (t y.val).2 :=
+  (rfl)
+
+/-- The inverse of the fibre isomorphism of a trivialization `t` over `x` sends `f` to the point
+`t⁻¹(x, f)` of the fibre. -/
+@[simp]
+theorem coe_fiberIso_inv_apply (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet)
+    (f : F) : ((t.fiberIso hx).inv f).val = t.toOpenPartialHomeomorph.symm (x, f) :=
+  (rfl)
+
 /-- The inclusion `f ↦ t⁻¹(x, f)` of the model fibre `F` into `E` as the fibre of `p` over a point
 `x` of the base set of a trivialization `t` of `p`. -/
 def fiberInclusion (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) : F ⟶ E :=
-  (isoOfHomeo (t.preimageSingletonHomeomorph hx)).inv ≫ p.fiberι x
+  (t.fiberIso hx).inv ≫ p.fiberι x
+
+/-- The fibre inclusion of a trivialization is the inverse of its fibre isomorphism followed by
+the inclusion of the fibre. -/
+theorem fiberInclusion_eq (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) :
+    t.fiberInclusion hx = (t.fiberIso hx).inv ≫ p.fiberι x :=
+  (rfl)
 
 @[simp]
 theorem fiberInclusion_apply (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) (f : F) :
@@ -104,3 +133,39 @@ theorem prodFiberInclusion_comp_preimageIso_hom (t : Bundle.Trivialization F p) 
   simp
 
 end Bundle.Trivialization
+
+namespace TauCeti.TopCat
+
+variable {B F : TopCat.{u}}
+
+/-! ### The fibre of a product projection
+
+The carrier of `B ⊗ F` in `TopCat` is the product `B × F` (Mathlib's `TopCat.prodBinaryFan`), on
+which `fst B F` and `snd B F` are the two coordinate projections. The proofs below use this by `rfl`
+and through `Prod.ext` at the types `B` and `F`, as Mathlib's `TopCat.tensor_apply` does.
+-/
+
+variable (F) in
+/-- The fibre of the projection `B × F → B` over `b` is `F`, through `(b, f) ↦ f`, with inverse
+the slice `f ↦ (b, f)`. -/
+def fstFiberHomeomorph (b : B) : (fst B F).fiber b ≃ₜ F where
+  toFun x := snd B F x.val
+  invFun f := ⟨TopCat.prodFiberInclusion B F b f,
+    ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_fst B F b) f⟩
+  left_inv x := Subtype.ext ((TopCat.prodFiberInclusion_apply B F b _).trans
+    (Prod.ext (α := B) (β := F) x.property.symm rfl))
+  right_inv f := ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_snd B F b) f
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+@[simp]
+theorem fstFiberHomeomorph_apply (b : B) (x : (fst B F).fiber b) :
+    fstFiberHomeomorph F b x = snd B F x.val :=
+  (rfl)
+
+@[simp]
+theorem coe_fstFiberHomeomorph_symm_apply (b : B) (f : F) :
+    ((fstFiberHomeomorph F b).symm f).val = TopCat.prodFiberInclusion B F b f :=
+  (rfl)
+
+end TauCeti.TopCat

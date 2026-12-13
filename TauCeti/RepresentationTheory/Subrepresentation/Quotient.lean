@@ -6,13 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
-# The quotient by a subrepresentation with a complement
+# The quotient by a subrepresentation
 
-Mathlib's `Subrepresentation.quotient` is the representation a subrepresentation `ρ₁` of `ρ`
-induces on the quotient `W ⧸ ρ₁`. When `ρ₁` has a complementary subrepresentation `ρ₂`, that
-quotient is the representation `ρ₂` carries: `Subrepresentation.quotientEquivOfIsCompl` is this
+Mathlib's `Subrepresentation.quotient` is the representation a subrepresentation `W'` of `ρ`
+induces on the quotient `W ⧸ W'`. The quotient map `Subrepresentation.mkQ` is an intertwining map
+from `ρ` onto it, the analogue of `Submodule.mkQ`; it is surjective and, with the inclusion
+`Subrepresentation.subtype`, forms the short exact sequence `0 → W' → W → W ⧸ W' → 0`.
+
+## The quotient by a subrepresentation with a complement
+
+When a subrepresentation `ρ₁` has a complementary subrepresentation `ρ₂`, the quotient `W ⧸ ρ₁`
+is the representation `ρ₂` carries: `Subrepresentation.quotientEquivOfIsCompl` is this
 equivalence of representations. Its linear part is `Submodule.quotientEquivOfIsCompl`, and it is
 equivariant because its inverse, the restriction of the quotient map to `ρ₂`, is.
 
@@ -25,8 +32,12 @@ complement.
 
 ## Main definitions
 
+* `Subrepresentation.mkQ`: the quotient map onto the quotient by a subrepresentation, as an
+  intertwining map.
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
+* `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
+  the same kernel have equivalent targets, by the first isomorphism theorem.
 -/
 
 public section
@@ -35,6 +46,33 @@ namespace Subrepresentation
 
 variable {A G W : Type*} [Ring A] [Monoid G] [AddCommGroup W] [Module A W]
   {ρ : Representation A G W}
+
+/-- **The quotient map onto the quotient by a subrepresentation**, as an intertwining map from `ρ`
+to `ρ'.quotient`: the analogue of `Submodule.mkQ`, which is the linear map underlying it. It is
+equivariant because `ρ'.quotient` acts on the class of a vector by the class of its image
+(`Subrepresentation.quotient_apply_mk`). -/
+def mkQ (ρ' : Subrepresentation ρ) : Representation.IntertwiningMap ρ ρ'.quotient where
+  toLinearMap := ρ'.toSubmodule.mkQ
+  isIntertwining' g := LinearMap.ext fun w ↦ (ρ'.quotient_apply_mk g w).symm
+
+/-- The linear map underlying the quotient map is the submodule quotient map. -/
+@[simp]
+lemma toLinearMap_mkQ (ρ' : Subrepresentation ρ) : ρ'.mkQ.toLinearMap = ρ'.toSubmodule.mkQ := by
+  rfl
+
+/-- The quotient map sends a vector to its class. -/
+@[simp]
+lemma coe_mkQ (ρ' : Subrepresentation ρ) : ⇑ρ'.mkQ = ρ'.toSubmodule.mkQ := by rfl
+
+/-- The quotient map onto the quotient by a subrepresentation is surjective. -/
+theorem mkQ_surjective (ρ' : Subrepresentation ρ) : Function.Surjective ρ'.mkQ := by
+  simpa only [coe_mkQ] using ρ'.toSubmodule.mkQ_surjective
+
+/-- The inclusion of a subrepresentation and the quotient map by it are exact: the kernel of the
+quotient map is the subrepresentation. -/
+theorem exact_subtype_mkQ (ρ' : Subrepresentation ρ) : Function.Exact ρ'.subtype ρ'.mkQ := by
+  rw [coe_subtype, coe_mkQ]
+  exact LinearMap.exact_subtype_mkQ ρ'.toSubmodule
 
 /-- **The quotient by a subrepresentation is equivalent to any complement of it.** If `ρ₁` and
 `ρ₂` are complementary subrepresentations of `ρ`, the representation `ρ₁.quotient` on `W ⧸ ρ₁` is
@@ -82,3 +120,42 @@ theorem sub_quotientEquivOfIsCompl_apply_mk_mem {ρ₁ ρ₂ : Subrepresentation
     Representation.Equiv.symm_apply_apply]
 
 end Subrepresentation
+
+namespace Representation.IntertwiningMap
+
+variable {A G V W W' : Type*} [Ring A] [Monoid G] [AddCommGroup V] [Module A V]
+  [AddCommGroup W] [Module A W] [AddCommGroup W'] [Module A W'] {ρ : Representation A G V}
+  {σ : Representation A G W} {τ : Representation A G W'}
+
+/-- **Surjective intertwining maps with the same kernel have equivalent targets.** For surjective
+`f : ρ → σ` and `g : ρ → τ` with `ker f = ker g`, the map `f v ↦ g v` is an equivalence of
+representations: its linear part is `LinearMap.equivOfSurjectiveOfKerEq`, both targets being the
+quotient of `ρ` by the common kernel. -/
+noncomputable def equivOfSurjectiveOfKerEq (f : ρ.IntertwiningMap σ) (g : ρ.IntertwiningMap τ)
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (h : f.ker = g.ker) : σ.Equiv τ :=
+  Representation.Equiv.mk (f.toLinearMap.equivOfSurjectiveOfKerEq g.toLinearMap hf hg
+      (congrArg Subrepresentation.toSubmodule h)) fun x ↦ LinearMap.ext fun w ↦ by
+    obtain ⟨v, rfl⟩ := hf w
+    have he (v : V) := LinearMap.equivOfSurjectiveOfKerEq_apply f.toLinearMap g.toLinearMap hf hg
+      (congrArg Subrepresentation.toSubmodule h) v
+    simp only [IntertwiningMap.toLinearMap_apply] at he
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    rw [← f.isIntertwining, he, he, g.isIntertwining]
+
+/-- The equivalence `equivOfSurjectiveOfKerEq f g hf hg h` sends `f v` to `g v`. -/
+@[simp]
+theorem equivOfSurjectiveOfKerEq_apply (f : ρ.IntertwiningMap σ) (g : ρ.IntertwiningMap τ)
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (h : f.ker = g.ker) (v : V) :
+    equivOfSurjectiveOfKerEq f g hf hg h (f v) = g v :=
+  -- The underlying linear equivalence is `LinearMap.equivOfSurjectiveOfKerEq`.
+  LinearMap.equivOfSurjectiveOfKerEq_apply f.toLinearMap g.toLinearMap hf hg
+    (congrArg Subrepresentation.toSubmodule h) v
+
+/-- The inverse of `equivOfSurjectiveOfKerEq f g hf hg h` sends `g v` to `f v`. -/
+@[simp]
+theorem equivOfSurjectiveOfKerEq_symm_apply (f : ρ.IntertwiningMap σ) (g : ρ.IntertwiningMap τ)
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (h : f.ker = g.ker) (v : V) :
+    (equivOfSurjectiveOfKerEq f g hf hg h).symm (g v) = f v := by
+  rw [← equivOfSurjectiveOfKerEq_apply f g hf hg h v, Equiv.symm_apply_apply]
+
+end Representation.IntertwiningMap

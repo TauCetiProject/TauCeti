@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
 
 import Mathlib.Basic.Real.Pointwise
@@ -54,7 +55,7 @@ real-valued function `f : α → ℝ`, the outer integral `TauCeti.outerIntegral
 public section
 
 open Filter MeasureTheory Set Topology
-open scoped ENNReal
+open scoped ENNReal BoundedContinuousFunction
 
 namespace TauCeti
 
@@ -385,6 +386,15 @@ theorem outerIntegral_eq_integral_of_aemeasurable {μ : Measure α} [IsFiniteMea
     exact outerIntegral_eq_zero_of_not_bddBelow fun hbdd ↦
       hf_int (integrable_of_aemeasurable_of_bddBelow hf hu_meas hu_int hfu hbdd)
   · exact outerIntegral_eq_zero_of_not_exists hu'
+
+/-- Under a finite measure, the outer integral of `f ∘ Y` for a bounded continuous `f` and an
+almost everywhere measurable `Y` is the integral. -/
+theorem outerIntegral_comp_eq_integral {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure α} [IsFiniteMeasure ν] {Y : α → E}
+    (hY : AEMeasurable Y ν) (f : E →ᵇ ℝ) :
+    outerIntegral ν (fun ω ↦ f (Y ω)) = ∫ ω, f (Y ω) ∂ν :=
+  outerIntegral_eq_integral_of_aemeasurable (f.continuous.measurable.comp_aemeasurable hY)
+    ⟨fun _ ↦ ‖f‖, measurable_const, fun ω ↦ (le_abs_self _).trans (f.norm_coe_le_norm (Y ω))⟩
 
 /-- If `0 ≤ᵐ[μ] f`, then `0 ≤ outerIntegral μ f` (including when the majorant set is empty). -/
 theorem outerIntegral_nonneg {μ : Measure α} {f : α → ℝ} (hf : 0 ≤ᵐ[μ] f) :
@@ -903,6 +913,15 @@ theorem innerIntegral_eq_integral_of_aemeasurable {μ : Measure α} [IsFiniteMea
   rw [innerIntegral_def,
     outerIntegral_eq_integral_of_aemeasurable hf.neg (exists_measurable_ge_neg hl)]
   simp [Pi.neg_apply, integral_neg]
+
+/-- Under a finite measure, the inner integral of `f ∘ Y` for a bounded continuous `f` and an
+almost everywhere measurable `Y` is the integral. -/
+theorem innerIntegral_comp_eq_integral {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure α} [IsFiniteMeasure ν] {Y : α → E}
+    (hY : AEMeasurable Y ν) (f : E →ᵇ ℝ) :
+    innerIntegral ν (fun ω ↦ f (Y ω)) = ∫ ω, f (Y ω) ∂ν :=
+  innerIntegral_eq_integral_of_aemeasurable (f.continuous.measurable.comp_aemeasurable hY)
+    ⟨fun _ ↦ -‖f‖, measurable_const, fun ω ↦ f.neg_norm_le_apply (Y ω)⟩
 
 /-- If `0 ≤ᵐ[μ] f`, then `0 ≤ innerIntegral μ f` (with no majorant or finiteness hypotheses). -/
 theorem innerIntegral_nonneg {μ : Measure α} {f : α → ℝ} (hf : 0 ≤ᵐ[μ] f) :

@@ -16,7 +16,7 @@ The Riesz representation theorem for vector fields
 (`Distribution.massMeasure_eq_of_apply_eq_integral_inner`, `Distribution.ae_eq_polarVector`)
 computes the mass measure `‖L‖` and the polar field `η` of a functional `L` on compactly supported
 vector fields from any representation `L(X) = ∫ ⟪η, X⟫ dμ` with `|η| = 1` almost everywhere.
-Two families of examples:
+Three families of examples:
 
 * `L(X) = ⟪X(a), v⟫` (`evalInner`): `‖L‖ = |v| δ_a` (`massMeasure_evalInner`) and, for `v ≠ 0`,
   `η(a) = v / |v|` (`polarVector_evalInner`). On `ℝ^N` with `v = 2eᵢ` this is `‖L‖ = 2δ₀` and
@@ -29,6 +29,13 @@ Two families of examples:
   and `η = (e₁ + e₂) / √2` (`massMeasure_integralInner_oneOne`,
   `ae_polarVector_integralInner_oneOne_eq`), not the `2 μ` that a coordinatewise total variation
   would give.
+* Cancellation: `L(X) = ∫ ⟪u, X⟫ dμ - ∫ ⟪u, X⟫ dμ` is zero, so `‖L‖ = 0`
+  (`massMeasure_integralInner_sub_self`), while the mass measures of its two terms add up to
+  `2 |u| μ` (`massMeasure_integralInner_add_massMeasure_integralInner_neg`). On `ℝ²`, for
+  `L(X) = ∫₀¹ X¹(t, 0) dt - ∫₀¹ X¹(t, 0) dt` (`integralInner_segmentMeasure_apply`) this is
+  `‖L‖ = 0` (`massMeasure_integralInner_segmentMeasure_sub_self`) against twice the arclength
+  measure of `[0, 1] × {0}`
+  (`massMeasure_integralInner_segmentMeasure_add_massMeasure_integralInner_neg`).
 -/
 
 @[expose] public section
@@ -194,5 +201,74 @@ theorem ae_polarVector_integralInner_oneOne_eq {Ω : Opens (EuclideanSpace ℝ (
     ∀ᵐ x ∂massMeasure (integralInner n μ oneOne),
       polarVector (integralInner n μ oneOne) x = (√2)⁻¹ • oneOne := by
   simpa [norm_oneOne] using ae_polarVector_integralInner_eq (n := n) μ oneOne
+
+/-! ### Cancellation -/
+
+/-- The functional `L(X) = ∫ ⟪u, X⟫ dμ - ∫ ⟪u, X⟫ dμ` is zero, and so is its mass measure, although
+the mass measures of its two terms add up to `2 |u| μ`: the mass measure of a difference is not the
+sum of the mass measures of its terms. -/
+theorem massMeasure_integralInner_sub_self (μ : Measure Ω) [IsFiniteMeasureOnCompacts μ] (u : F) :
+    massMeasure (integralInner n μ u - integralInner n μ u) = 0 := by
+  have h0 : integralInner n μ u - integralInner n μ u = integralInner n μ (0 : F) := by
+    ext φ
+    simp [integralInner_apply]
+  rw [h0, massMeasure_integralInner, nnNorm_zero, zero_smul]
+
+/-- The two terms of `∫ ⟪u, X⟫ dμ - ∫ ⟪u, X⟫ dμ`, the functionals `∫ ⟪u, X⟫ dμ` and
+`-∫ ⟪u, X⟫ dμ = ∫ ⟪-u, X⟫ dμ`, have mass measures adding up to `2 |u| μ`. -/
+theorem massMeasure_integralInner_add_massMeasure_integralInner_neg (μ : Measure Ω)
+    [IsFiniteMeasureOnCompacts μ] (u : F) :
+    massMeasure (integralInner n μ u) + massMeasure (integralInner n μ (-u)) =
+      (2 * ‖u‖₊) • μ := by
+  rw [massMeasure_integralInner, massMeasure_integralInner, nnNorm_neg, ← add_smul, two_mul]
+
+/-- The embedding `t ↦ (t, 0)` of `ℝ` into `ℝ²`, as a map into `⊤ : Opens ℝ²`. -/
+def segmentEmbedding (t : ℝ) : (⊤ : Opens (EuclideanSpace ℝ (Fin 2))) :=
+  ⟨!₂[t, 0], trivial⟩
+
+/-- The embedding `t ↦ (t, 0)` is continuous. -/
+theorem continuous_segmentEmbedding : Continuous segmentEmbedding :=
+  Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (by fun_prop)) _
+
+/-- The arclength measure of the segment `[0, 1] × {0}` of `ℝ²`: the push-forward of Lebesgue
+measure on `[0, 1]` along `t ↦ (t, 0)`. -/
+def segmentMeasure : Measure (⊤ : Opens (EuclideanSpace ℝ (Fin 2))) :=
+  (volume.restrict (Set.Icc (0 : ℝ) 1)).map segmentEmbedding
+
+instance instIsFiniteMeasureSegmentMeasure : IsFiniteMeasure segmentMeasure := by
+  unfold segmentMeasure
+  infer_instance
+
+/-- The segment measure has total mass `1`. -/
+theorem segmentMeasure_univ : segmentMeasure Set.univ = 1 := by
+  rw [segmentMeasure, Measure.map_apply continuous_segmentEmbedding.measurable
+    MeasurableSet.univ]
+  simp
+
+/-- `L(X) = ∫ ⟪e₁, X⟫ d(segment measure)` is `∫₀¹ X¹(t, 0) dt`. -/
+theorem integralInner_segmentMeasure_apply (φ : 𝓓^{n}((⊤ : Opens (EuclideanSpace ℝ (Fin 2))),
+      EuclideanSpace ℝ (Fin 2))) :
+    integralInner n segmentMeasure (EuclideanSpace.single 0 1) φ =
+      ∫ t in Set.Icc (0 : ℝ) 1, φ (segmentEmbedding t) 0 := by
+  rw [integralInner_apply, segmentMeasure, integral_map
+    continuous_segmentEmbedding.measurable.aemeasurable
+    (continuous_const.inner (φ.continuous.comp continuous_subtypeVal)).aestronglyMeasurable]
+  simp [EuclideanSpace.inner_single_left, segmentEmbedding]
+
+/-- **The cancelling pair on `[0, 1] × {0}`.** On `ℝ²`, the functional
+`L(X) = ∫₀¹ X¹(t, 0) dt - ∫₀¹ X¹(t, 0) dt` is zero, so `‖L‖ = 0`. -/
+theorem massMeasure_integralInner_segmentMeasure_sub_self :
+    massMeasure (integralInner n segmentMeasure (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) -
+      integralInner n segmentMeasure (EuclideanSpace.single 0 1)) = 0 :=
+  massMeasure_integralInner_sub_self _ _
+
+/-- Adding the mass measures of the two terms of the cancelling pair on `[0, 1] × {0}` would give
+twice the arclength measure of the segment instead, a nonzero measure. -/
+theorem massMeasure_integralInner_segmentMeasure_add_massMeasure_integralInner_neg :
+    massMeasure (integralInner n segmentMeasure (EuclideanSpace.single (0 : Fin 2) (1 : ℝ))) +
+      massMeasure (integralInner n segmentMeasure (-EuclideanSpace.single (0 : Fin 2) (1 : ℝ))) =
+      (2 : ℝ≥0) • segmentMeasure := by
+  rw [massMeasure_integralInner_add_massMeasure_integralInner_neg]
+  simp
 
 end TauCeti.Examples.PolarVector

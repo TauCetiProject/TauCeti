@@ -128,12 +128,13 @@ private theorem orderedPair_eq_smul_exteriorBasis
   have herase : ({0, 1} : Finset (Fin 2)).erase 0 = {1} := by decide
   simpa [herase] using h
 
-private theorem toMatrix_spinAction_typeDSimpleRootBivector_fin_two_zero
+private theorem toMatrix_spinAction_typeDSimpleRootBivector_fin_two_chain
     (P : SpinPolarizationData Q) (b : Basis (Fin 2) K P.W) :
     LinearMap.toMatrixAlgEquiv (spinFourExteriorBasis P b)
-        (spinAction Q P (P.typeDSimpleRootBivector b (by omega) 0)) =
+        (spinAction Q P (P.typeDSimpleRootBivector b (by omega) 1)) =
       Matrix.single {0} {1} 1 := by
-  rw [P.typeDSimpleRootBivector_def, dite_eq_left (by decide)]
+  rw [show (1 : Fin 2) = Fin.rev 0 from rfl, P.typeDSimpleRootBivector_rev,
+    P.typeDBourbakiRootBivector_def, dite_eq_left (by decide)]
   apply Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis
   intro s
   rcases finsetFinTwo_cases s with rfl | rfl | rfl | rfl
@@ -145,12 +146,13 @@ private theorem toMatrix_spinAction_typeDSimpleRootBivector_fin_two_zero
       TauCeti.ExteriorAlgebra.ι_mul_basis,
       TauCeti.ExteriorAlgebra.contractLeft_coord_basis, Finset.ext_iff]
 
-private theorem toMatrix_spinAction_typeDSimpleRootBivector_fin_two_one
+private theorem toMatrix_spinAction_typeDSimpleRootBivector_fin_two_fork
     (P : SpinPolarizationData Q) (b : Basis (Fin 2) K P.W) :
     LinearMap.toMatrixAlgEquiv (spinFourExteriorBasis P b)
-        (spinAction Q P (P.typeDSimpleRootBivector b (by omega) 1)) =
+        (spinAction Q P (P.typeDSimpleRootBivector b (by omega) 0)) =
       Matrix.single {0, 1} ∅ 1 := by
-  rw [P.typeDSimpleRootBivector_def, dite_eq_right (by decide)]
+  rw [show (0 : Fin 2) = Fin.rev 1 from rfl, P.typeDSimpleRootBivector_rev,
+    P.typeDBourbakiRootBivector_def, dite_eq_right (by decide)]
   apply Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis
   intro s
   rcases finsetFinTwo_cases s with rfl | rfl | rfl | rfl
@@ -165,12 +167,13 @@ private theorem toMatrix_spinAction_typeDSimpleRootBivector_fin_two_one
     simp [map_mul, mul_apply_eq_comp,
       TauCeti.ExteriorAlgebra.ι_mul_basis, Finset.ext_iff]
 
-private theorem toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_zero
+private theorem toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_chain
     (P : SpinPolarizationData Q) (b : Basis (Fin 2) K P.W) :
     LinearMap.toMatrixAlgEquiv (spinFourExteriorBasis P b)
-        (spinAction Q P (P.typeDSimpleNegativeRootBivector b (by omega) 0)) =
+        (spinAction Q P (P.typeDSimpleNegativeRootBivector b (by omega) 1)) =
       Matrix.single {1} {0} 1 := by
-  rw [P.typeDSimpleNegativeRootBivector_def, dite_eq_left (by decide)]
+  rw [show (1 : Fin 2) = Fin.rev 0 from rfl, P.typeDSimpleNegativeRootBivector_rev,
+    P.typeDBourbakiNegativeRootBivector_def, dite_eq_left (by decide)]
   apply Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis
   intro s
   rcases finsetFinTwo_cases s with rfl | rfl | rfl | rfl
@@ -181,12 +184,13 @@ private theorem toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_zero
     simp [map_mul, mul_apply_eq_comp, P.pairingEquiv_dualVector,
       TauCeti.ExteriorAlgebra.contractLeft_coord_basis, Finset.ext_iff]
 
-private theorem toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_one
+private theorem toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_fork
     (P : SpinPolarizationData Q) (b : Basis (Fin 2) K P.W) :
     LinearMap.toMatrixAlgEquiv (spinFourExteriorBasis P b)
-        (spinAction Q P (P.typeDSimpleNegativeRootBivector b (by omega) 1)) =
+        (spinAction Q P (P.typeDSimpleNegativeRootBivector b (by omega) 0)) =
       Matrix.single ∅ {0, 1} 1 := by
-  rw [P.typeDSimpleNegativeRootBivector_def, dite_eq_right (by decide)]
+  rw [show (0 : Fin 2) = Fin.rev 1 from rfl, P.typeDSimpleNegativeRootBivector_rev,
+    P.typeDBourbakiNegativeRootBivector_def, dite_eq_right (by decide)]
   apply Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis
   intro s
   rcases finsetFinTwo_cases s with rfl | rfl | rfl | rfl
@@ -202,36 +206,38 @@ private theorem toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_one
       Finset.mem_singleton, zero_ne_one, or_false, ↓reduceIte, Finset.erase_insert_eq_erase,
       not_false_eq_true, Finset.erase_eq_of_notMem, TauCeti.ExteriorAlgebra.basis_singleton,
       map_zsmul_unit, CliffordAlgebra.contractLeft_ι, Basis.coord_apply, Basis.repr_self,
-      Finsupp.single_eq_same, map_one, spinFourExteriorBasis_empty, one_smul]
+      Finsupp.single_eq_same, map_one, spinFourExteriorBasis_empty]
     obtain _ | _ := Int.units_eq_one_or
       (TauCeti.ExteriorAlgebra.basisEraseSign (0 : Fin 2) {0, 1})
     · simp
     · simp
 
-/-- In the oriented rank-two exterior basis, the two positive type-`D` root bivectors are the
-elementary matrices on the odd and even half-spin blocks, respectively. -/
+/-- In the oriented rank-two exterior basis, the two positive type-`D` root bivectors, numbered as
+in `CartanMatrix.D 2`, are the elementary matrices on the even and odd half-spin blocks,
+respectively. -/
 @[simp]
 theorem toMatrix_spinAction_typeDSimpleRootBivector_fin_two
     (P : SpinPolarizationData Q)
     (b : Basis (Fin 2) K P.W) (i : Fin 2) :
     LinearMap.toMatrixAlgEquiv (spinFourExteriorBasis P b)
         (spinAction Q P (P.typeDSimpleRootBivector b (by omega) i)) =
-      if i = 0 then Matrix.single {0} {1} 1 else Matrix.single {0, 1} ∅ 1 := by
+      if i = 0 then Matrix.single {0, 1} ∅ 1 else Matrix.single {0} {1} 1 := by
   fin_cases i
-  · simpa using toMatrix_spinAction_typeDSimpleRootBivector_fin_two_zero P b
-  · simpa using toMatrix_spinAction_typeDSimpleRootBivector_fin_two_one P b
+  · simpa using toMatrix_spinAction_typeDSimpleRootBivector_fin_two_fork P b
+  · simpa using toMatrix_spinAction_typeDSimpleRootBivector_fin_two_chain P b
 
-/-- In the oriented rank-two exterior basis, the two negative type-`D` root bivectors are the
-reverse elementary matrices on the odd and even half-spin blocks, respectively. -/
+/-- In the oriented rank-two exterior basis, the two negative type-`D` root bivectors, numbered as
+in `CartanMatrix.D 2`, are the reverse elementary matrices on the even and odd half-spin blocks,
+respectively. -/
 @[simp]
 theorem toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two
     (P : SpinPolarizationData Q)
     (b : Basis (Fin 2) K P.W) (i : Fin 2) :
     LinearMap.toMatrixAlgEquiv (spinFourExteriorBasis P b)
         (spinAction Q P (P.typeDSimpleNegativeRootBivector b (by omega) i)) =
-      if i = 0 then Matrix.single {1} {0} 1 else Matrix.single ∅ {0, 1} 1 := by
+      if i = 0 then Matrix.single ∅ {0, 1} 1 else Matrix.single {1} {0} 1 := by
   fin_cases i
-  · simpa using toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_zero P b
-  · simpa using toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_one P b
+  · simpa using toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_fork P b
+  · simpa using toMatrix_spinAction_typeDSimpleNegativeRootBivector_fin_two_chain P b
 
 end TauCeti

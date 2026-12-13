@@ -119,7 +119,7 @@ theorem coneTriangle_distinguished {M N : CurvedDGRightModuleCat.{u, u, u} h}
   apply (rotate_distinguished_triangle (coneTriangle f)).mpr
   refine isomorphic_distinguished _ (coneInclusion_coneProjection_shift_distinguished f) _ ?_
   rw [coneTriangle_rotate]
-  exact Triangle.isoNegThird _ _ _
+  exact (Triangle.mk _ _ _).isoNegThird
 
 /-- A closed morphism belongs to `P.trW` in the curved homotopy category if and only if its
 mapping cone satisfies `P`. -/

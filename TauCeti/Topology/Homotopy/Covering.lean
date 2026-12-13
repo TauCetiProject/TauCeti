@@ -113,7 +113,7 @@ theorem _root_.IsCoveringMap.coe_monodromy_inv_mk (hp : IsCoveringMap p) {y : X}
     (hp.monodromy (CategoryTheory.inv (Path.Homotopic.Quotient.mk γ :
       FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) :
         FundamentalGroupoid.mk y ⟶ FundamentalGroupoid.mk x) e : E) =
-      hp.liftPath γ.symm e (γ.symm.source.trans e.property.symm) 1 := by
+      hp.liftPath γ.symm.toContinuousMap e (γ.symm.source.trans e.property.symm) 1 := by
   rw [← CategoryTheory.Groupoid.inv_eq_inv]
   exact hp.monodromy_eq_apply_one (hp.liftPath_lifts ..) (hp.liftPath_zero ..)
 

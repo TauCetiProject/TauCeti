@@ -212,7 +212,7 @@ theorem exists_nat_weights_wassersteinEDist_le
   -- a denominator large enough that the rounding error is below `ε`
   have hεt : ε ^ p.toReal ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hε) hεtop).ne'
   obtain ⟨M, hM⟩ : ∃ M : ℕ, C / ε ^ p.toReal < M :=
-    ENNReal.exists_nat_gt (by simp [ENNReal.div_eq_top, hC, hεt])
+    ENNReal.exists_nat_gt (by simp [ENNReal.div_eq_top_iff, hC, hεt])
   have hMpos : 0 < M := Nat.pos_of_ne_zero (by rintro rfl; simp at hM)
   have hM0 : (M : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hMpos.ne'
   have hMtop : (M : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top M

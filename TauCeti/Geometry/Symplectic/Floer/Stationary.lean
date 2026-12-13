@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
+public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
@@ -50,6 +52,14 @@ over each of the infinitely many disjoint period rectangles of the strip, so its
 nonstationary finite-energy solution is fixed by no nontrivial translation
 (`SmoothTwoForm.IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`).
 
+For a weakly exact form, the energy of a Floer cylinder over a rectangle `[a, b] × [0, 1]` is the
+drop of the action of its loops
+(`IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub` in
+`SmoothTwoForm`). So a Floer cylinder along which the action is constant has zero energy, and it
+is stationary (`SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`).
+Likewise the limits `L₀` and `L₁` of the action at the two ends of a nonstationary Floer cylinder
+satisfy `L₁ < L₀` (`SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`).
+
 Apart from that totalized equivalence, these are statements about classical solutions; no Sobolev
 completion, compactness or transversality is asserted.
 
@@ -59,12 +69,19 @@ completion, compactness or transversality is asserted.
   Floer equation exactly when its velocity is the Hamiltonian vector field, an identity of
   totalized derivatives; for differentiable curves, stationary solutions are the Hamiltonian
   orbits.
+* `SmoothTwoForm.mem_periodicSolutions_of_forall_apply_eq`: a differentiable Floer cylinder of
+  period one in `t` that does not depend on `s` lies over a one-periodic Hamiltonian orbit; the
+  pointwise step is `SmoothTwoForm.mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq`.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff`: a solution has zero
   energy exactly when it is stationary.
 * `SmoothTwoForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`: a finite-energy map invariant
   under a nontrivial translation has zero energy.
 * `SmoothTwoForm.IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`:
   translations act freely on nonstationary finite-energy solutions.
+* `SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`: for a
+  weakly exact form, a Floer cylinder along which the action is constant is stationary.
+* `SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`: for a weakly exact form,
+  the action drops strictly along a nonstationary Floer cylinder.
 
 ## References
 
@@ -137,6 +154,53 @@ theorem floerEnergyDensity_comp_snd :
     stdComplexLineReal_eq, Manifold.mfderiv_comp_snd_apply_one_zero,
     hamiltonianVectorField_const, Pi.zero_apply, sub_zero, SmoothBundleForm.eval₂_apply]
   exact ContinuousAlternatingMap.map_coord_zero _ 0 rfl
+
+/-- **A Floer cylinder that does not move in `s` moves along the Hamiltonian vector field.** Let
+`v` be differentiable at `(a, t)` and solve the Floer equation
+`∂_s v + J_t(v) (∂_t v - X_{H_t}(v)) = 0` for `K = H_t dt` there. If `v (r, t) = v (a, t)` for every
+`r`, then both components of the perturbed derivative vanish at `(a, t)`: `∂_s v = 0` and
+`∂_t v = X_{H_t}(v)`. -/
+theorem mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {v : ℝ × ℝ → M} {a t : ℝ}
+    (hv : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v (a, t))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J t (v (a, t)))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v (a, t)).toLinearMap)
+    (hst : ∀ r, v (r, t) = v (a, t)) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 ∧
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineImag =
+        ω.hamiltonianVectorField (H t) (v (a, t)) := by
+  have hs0 : mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 := by
+    rw [stdComplexLineReal_eq]
+    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq hv hst
+  refine ⟨hs0, ?_⟩
+  -- The Floer equation `∂_s v + J (∂_t v - X) = 0` with `∂_s v = 0` gives `J (∂_t v - X) = 0`, and
+  -- an almost complex structure is injective, since `J (J w) = -w`.
+  have hF := (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ v (a, t) _).1 hfl
+  rw [hs0, hamiltonianVectorField_const, Pi.zero_apply, sub_zero, zero_add] at hF
+  have h' := congrArg (J t (v (a, t))) hF
+  rw [AlmostComplexStructure.apply_apply, map_zero, neg_eq_zero] at h'
+  exact sub_eq_zero.1 h'
+
+/-- **A stationary Floer cylinder lies over a periodic orbit.** Let `g` be a differentiable map of
+period one in `t` solving the Floer equation `∂ₛ g + J_t(g) (∂ₜ g - X_{H_t}(g)) = 0` everywhere.
+If `g` does not depend on `s`, then `t ↦ g(0, t)` is a one-periodic orbit of the Hamiltonian vector
+field of `H`. -/
+theorem mem_periodicSolutions_of_forall_apply_eq
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {g : ℝ × ℝ → M}
+    (hg : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I g)
+    (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    (hgfl : ∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (g y))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) g y).toLinearMap)
+    (hst : ∀ s t, g (s, t) = g (0, t)) :
+    (fun t ↦ g (0, t)) ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+  refine mem_periodicSolutions.2 ⟨fun t ↦ ?_, fun t ↦ hgper 0 t⟩
+  have hgt := hg (0, t)
+  have hc : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun t ↦ g (0, t)) t :=
+    hgt.comp t ((differentiableAt_const 0).prodMk differentiableAt_id).mdifferentiableAt
+  have h := Manifold.hasMFDerivAt_curveVelocity hc
+  rwa [Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ g (a, b)) hgt,
+    ← stdComplexLineImag_eq, (mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq hgt
+      (hgfl (0, t)) fun r ↦ hst r t).2] at h
 
 end Stationary
 
@@ -335,5 +399,95 @@ theorem IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_period
       hper) s t ht)
 
 end Energy
+
+/-! ### Floer cylinders of constant action -/
+
+section Action
+
+variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
+
+/-- A Floer cylinder of period one in `t` with zero energy over the strip `ℝ × [0, 1]` is
+stationary: every loop `u(s, ·)` is `u(0, ·)`. -/
+private theorem IsNondegenerate.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0) :
+    ∀ s t, u (s, t) = u (0, t) := by
+  have hperₛ (s : ℝ) : Periodic (fun t ↦ u (s, t)) 1 := fun t ↦ hper s t
+  have hst₀ := (hω.lintegral_floerEnergyDensity_eq_zero_iff hH hu hJ hfloer).1 hE
+  -- Every loop of `u` is periodic and agrees with `u(0, ·)` on `[0, 1)`, so everywhere.
+  intro s t
+  refine congrFun ((hperₛ s).eq_of_eqOn_Ico (hperₛ 0) one_pos 0 fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  exact hst₀ s t (Ico_subset_Icc_self ht)
+
+/-- **A Floer cylinder along which the action is constant is stationary.** Let `ω` be a
+nondegenerate weakly exact two-form on a manifold `M`, `H` a jointly `C¹` Hamiltonian, and `u` a
+`C²` cylinder of period one in `t`, one loop of which has a cap, solving the Floer equation
+`∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the strip `ℝ × [0, 1]` for almost complex structures `J z`
+along `u` tamed by `ω` there. If all the loops `u(s, ·)` have the same action, then `u` does not
+depend on `s`: its energy over each rectangle `[a, b] × [0, 1]` is the drop of the action, which
+vanishes. -/
+theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t))
+    (hA : ∀ s, contractibleLoopAction ω.val H (fun t ↦ u (s, t)) =
+      contractibleLoopAction ω.val H (fun t ↦ u (0, t))) :
+    ∀ s t, u (s, t) = u (0, t) := by
+  have hper₂ (z : ℝ × ℝ) : u (z.1, z.2 + 1) = u z := hper z.1 z.2
+  -- The energy over each rectangle `[-n, n] × [0, 1]` is the drop of the action, which vanishes.
+  have hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
+    rw [← iUnion_Icc_neg_prod]
+    refine le_antisymm ((lintegral_iUnion_le _ _).trans_eq (tsum_eq_zero_iff.2 fun n ↦ ?_))
+      zero_le
+    rw [hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper₂
+      (neg_le_self n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper₂ hcap _).choose_spec J
+      (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩), hA (-n),
+      hA n, sub_self, ENNReal.ofReal_zero]
+  exact hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH (hu.of_le one_le_two) hper J
+    hJ hfloer hE
+
+/-- **The action drops strictly along a nonstationary Floer cylinder.** Let `ω`, `H`, `J` and `u`
+be as in `IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`. If the actions of
+the loops `u(s, ·)` tend to `L₀` as `s → -∞` and to `L₁` as `s → ∞`, and `u` depends on `s`, then
+`L₁ < L₀`: the energy `L₀ - L₁` of `u` is positive, since a Floer cylinder of zero energy is
+stationary. -/
+theorem IsNondegenerate.lt_of_tendsto_contractibleLoopAction
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t)) {L₀ L₁ : ℝ}
+    (h₀ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot (𝓝 L₀))
+    (h₁ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L₁))
+    (hns : ∃ s t, u (s, t) ≠ u (0, t)) : L₁ < L₀ := by
+  by_contra! hle
+  -- The energy `L₀ - L₁` of `u` vanishes, so `u` is stationary.
+  obtain ⟨s, t, hst⟩ := hns
+  refine hst (hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH (hu.of_le one_le_two)
+    hper J hJ hfloer ?_ s t)
+  rw [hω.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe hH hu
+    (fun z ↦ hper z.1 z.2) J hJ hfloer hcap h₀ h₁]
+  exact ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle)
+
+end Action
 
 end TauCeti.SmoothTwoForm

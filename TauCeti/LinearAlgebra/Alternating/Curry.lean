@@ -146,6 +146,31 @@ theorem map_add_smul_of_curryLeft_eq_zero {f : M [⋀^Fin (n + 1)]→ₗ[R] N} {
       rw [Finset.sum_eq_single Finset.univ (fun s _ hs ↦ hterm s hs) (by simp)]
       simp
 
+/-- An alternating map in `n + 1` arguments is `A`-homogeneous in every coordinate if and only if
+its first-argument currying `curryLeft` is `A`-homogeneous. -/
+theorem forall_map_update_smul_iff_curryLeft_apply_smul (A : Type*) [SMul A M] [DistribSMul A N]
+    (f : M [⋀^Fin (n + 1)]→ₗ[R] N) :
+    (∀ (v : Fin (n + 1) → M) (i : Fin (n + 1)) (a : A) (m : M),
+        f (Function.update v i (a • m)) = a • f (Function.update v i m)) ↔
+      ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w := by
+  refine ⟨fun h a m w ↦ ?_, fun hf v i a m ↦ ?_⟩
+  · simpa only [curryLeft_apply_apply, Matrix.vecCons, Fin.update_cons_zero] using
+      h (Fin.cons m w) 0 a m
+  · have hzero (u : Fin (n + 1) → M) (b : A) (x : M) :
+        f (Function.update u 0 (b • x)) = b • f (Function.update u 0 x) := by
+      rw [← cons_self_tail u, Fin.update_cons_zero, Fin.update_cons_zero]
+      simpa only [curryLeft_apply_apply, Matrix.vecCons] using hf b x (tail u)
+    by_cases hi : i = 0
+    · subst hi; exact hzero v a m
+    · set u₁ := Function.update v i (a • m); set u₂ := Function.update v i m
+      have hswap : f (u₁ ∘ Equiv.swap 0 i) = a • f (u₂ ∘ Equiv.swap 0 i) := by
+        simp only [u₁, u₂, Function.update_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_right]
+        exact hzero (v ∘ Equiv.swap 0 i) a m
+      have h₁ : f (u₁ ∘ Equiv.swap 0 i) + f u₁ = 0 := f.map_swap_add u₁ (Ne.symm hi)
+      have h₂ : f (u₁ ∘ Equiv.swap 0 i) + a • f u₂ = 0 := by
+        rw [hswap, ← smul_add, f.map_swap_add u₂ (Ne.symm hi), smul_zero]
+      rw [← zero_add (f u₁), ← h₂, add_right_comm _ (a • f u₂), h₁, zero_add]
+
 section CurrySum
 
 variable {ι κ : Type*}

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 public import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
+import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 
 /-!
 # Surface measure in a Lipschitz boundary chart
@@ -39,11 +40,16 @@ almost-everywhere boundary statements about continuous functions into pointwise 
 * `Set.IsLipschitzChartWith.ae_restrict_frontier_inter_iff`: a property of the tangential
   coordinate holds almost everywhere on a frontier patch exactly when it holds for almost every
   tangential parameter in the chart.
-* `Set.IsLipschitzChartWith.euclideanHausdorffMeasure_frontier_inter_ne_zero` and
-  `Set.IsLipschitzDomainAtWith.euclideanHausdorffMeasure_frontier_inter_ne_zero`: surface measure
+* `Set.IsLipschitzChartWith.euclideanHausdorffMeasure_frontier_inter_ne_zero`,
+  `Set.IsLipschitzDomainAtWith.euclideanHausdorffMeasure_frontier_inter_ne_zero` and, at every
+  frontier point of a Lipschitz domain of a finite-dimensional inner product space,
+  `Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_ne_zero`: surface measure
   charges every relatively open piece of the frontier around a point with a boundary chart, since
   its tangential parameters form a nonempty open set.
-* `Set.IsLipschitzDomainWith.eqOn_frontier_of_ae_eq`: on a Lipschitz domain, functions continuous
+* `Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_lt_top` and
+  `Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_lt_top`: the frontier of a Lipschitz
+  domain has finite surface measure on compact sets, and in total when the domain is bounded.
+* `Set.IsLipschitzDomain.eqOn_frontier_of_ae_eq`: on a Lipschitz domain, functions continuous
   on the frontier that agree almost everywhere for surface measure agree at every frontier point.
 
 ## References
@@ -254,26 +260,46 @@ theorem _root_.Set.IsLipschitzDomainAtWith.euclideanHausdorffMeasure_frontier_in
     ⟨x, hxF, mem_interior_iff_mem_nhds.2 hU⟩
     (measure_mono_null (inter_subset_inter_right _ interior_subset) h0)
 
-/-- **Surface-almost-everywhere equality of continuous functions is equality on the frontier.**
-On a Lipschitz domain, two functions continuous on the frontier that agree almost everywhere for
-normalized surface measure on the frontier agree at every frontier point. -/
-theorem _root_.Set.IsLipschitzDomainWith.eqOn_frontier_of_ae_eq
-    {Omega : Set (WithLp 2 (ℝ × E))} (hΩ : Omega.IsLipschitzDomainWith L) {Y : Type*}
-    [TopologicalSpace Y] [T2Space Y] {f g : WithLp 2 (ℝ × E) → Y}
-    (hf : ContinuousOn f (frontier Omega)) (hg : ContinuousOn g (frontier Omega))
-    (hfg : f =ᵐ[(μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict (frontier Omega)] g) :
-    EqOn f g (frontier Omega) := by
-  intro x hx
-  by_contra hne
-  -- The two functions differ on the part of the frontier inside some open `U ∋ x`, a set of
-  -- positive surface measure.
-  obtain ⟨U, hU, hxU, hUs⟩ := mem_nhdsWithin.1
-    (((hf x hx).prodMk (hg x hx)).eventually_mem (isClosed_diagonal.isOpen_compl.mem_nhds hne))
-  have hx' := ((isLipschitzDomainWith_iff Omega L).1 hΩ).2 x hx
-  refine hx'.euclideanHausdorffMeasure_frontier_inter_ne_zero (hU.mem_nhds hxU)
-    (measure_mono_null ?_ (ae_iff.1 ((ae_restrict_iff' isClosed_frontier.measurableSet).1 hfg)))
-  rintro y ⟨hyF, hyU⟩ hy
-  exact hUs ⟨hyU, hyF⟩ (hy hyF)
+/-- **The frontier of a Lipschitz domain has locally finite surface measure.** For a Lipschitz
+domain `Omega` in a space of dimension `n`, `Hⁿ⁻¹(frontier Omega ∩ K) < ∞` for every compact `K`:
+in a chart the frontier is the graph of a Lipschitz function over a ball. -/
+theorem _root_.Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_lt_top
+    (hΩ : Omega.IsLipschitzDomain E) {K : Set F} (hK : IsCompact K) :
+    μHE[finrank ℝ F - 1] (frontier Omega ∩ K) < ∞ := by
+  refine (hK.inter_left isClosed_frontier).measure_lt_top_of_nhdsWithin fun x hx ↦ ?_
+  obtain ⟨L, hL⟩ := isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.1 hΩ x hx.1
+  obtain ⟨e, phi, a, b, hex, hc⟩ := (Omega.isLipschitzDomainAtWith_iff L x).1 hL
+  -- The chart identifies `F` with `ℝ × E`, so `n - 1` is the dimension of `E`.
+  have : FiniteDimensional ℝ F := e.linearIsometryEquiv.toLinearEquiv.symm.finiteDimensional
+  refine ⟨frontier Omega ∩ e ⁻¹' TauCeti.normalCylinder a b, ?_, ?_⟩
+  · refine mem_nhdsWithin.2 ⟨e ⁻¹' TauCeti.normalCylinder a b,
+      (TauCeti.isOpen_normalCylinder a b).preimage e.continuous, ?_, fun y hy ↦ ⟨hy.2.1, hy.1⟩⟩
+    simpa [hex] using TauCeti.zero_mem_normalCylinder (E := E) hc.toIsLipschitzChart.height_pos
+      hc.toIsLipschitzChart.radius_pos
+  · -- The tangential parameters of the chart lie in the ball of radius `b`.
+    rw [← e.linearIsometryEquiv.finrank_snd]
+    refine hc.euclideanHausdorffMeasure_frontier_inter_le.trans_lt
+      (ENNReal.mul_lt_top (by simp) ((measure_mono fun y hy ↦ ?_).trans_lt
+        (measure_ball_lt_top (x := (0 : E)) (r := b))))
+    simp only [mem_preimage, TauCeti.normalGraphEmbedding_apply, TauCeti.mem_normalCylinder,
+      WithLp.toLp_snd] at hy
+    exact mem_ball_zero_iff.2 hy.2.2
+
+/-- A bounded Lipschitz domain in a space of dimension `n` has a frontier of finite
+`Hⁿ⁻¹`-measure. -/
+theorem _root_.Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_lt_top
+    (hΩ : Omega.IsLipschitzDomain E) (hb : Bornology.IsBounded Omega) :
+    μHE[finrank ℝ F - 1] (frontier Omega) < ∞ := by
+  rcases (frontier Omega).eq_empty_or_nonempty with h | ⟨x, hx⟩
+  · simp [h]
+  -- A chart identifies `F` with `ℝ × E`, so `F` is finite-dimensional and its frontier compact.
+  obtain ⟨L, hL⟩ := isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.1 hΩ x hx
+  obtain ⟨e, -, -, -, -, -⟩ := (Omega.isLipschitzDomainAtWith_iff L x).1 hL
+  have : FiniteDimensional ℝ F := e.linearIsometryEquiv.toLinearEquiv.symm.finiteDimensional
+  have : ProperSpace F := FiniteDimensional.proper_real F
+  simpa using hΩ.euclideanHausdorffMeasure_frontier_inter_lt_top
+    (Metric.isCompact_of_isClosed_isBounded isClosed_frontier
+      (hb.closure.subset frontier_subset_closure))
 
 /-- A property of the tangential coordinate holds almost everywhere on the frontier patch of a
 Lipschitz boundary chart, for normalized surface measure, exactly when it holds for almost every
@@ -324,3 +350,49 @@ theorem lintegral_frontier_inter_eq (h : Omega.IsLipschitzChartWith L e phi a b)
 end EuclideanTarget
 
 end Set.IsLipschitzChartWith
+
+namespace Set.IsLipschitzDomain
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] {Omega : Set F}
+
+/-- **Surface measure charges every neighbourhood of a frontier point.** For a Lipschitz domain
+`Omega` in a finite-dimensional real inner product space of dimension `n` and a frontier point
+`x`, every neighbourhood `U` of `x` meets the frontier in a set of positive normalized
+`(n - 1)`-dimensional Hausdorff measure. -/
+theorem euclideanHausdorffMeasure_frontier_inter_ne_zero (hΩ : Omega.IsLipschitzDomain E)
+    {x : F} (hx : x ∈ frontier Omega) {U : Set F} (hU : U ∈ 𝓝 x) :
+    μHE[finrank ℝ F - 1] (frontier Omega ∩ U) ≠ 0 := by
+  obtain ⟨L, hL⟩ := isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.1 hΩ x hx
+  obtain ⟨e, -, -, -, -, -⟩ := (Omega.isLipschitzDomainAtWith_iff L x).1 hL
+  -- The chart embeds `E` isometrically in `F`, which gives it an inner product, finite dimension
+  -- `n - 1` and a Borel structure, so the chart form of the statement applies.
+  let _ : InnerProductSpace ℝ E := .ofLinearIsometry e.linearIsometryEquiv.symmInr
+  have _ : FiniteDimensional ℝ E := e.linearIsometryEquiv.finiteDimensional_snd
+  let _ : MeasurableSpace E := borel E
+  have _ : BorelSpace E := ⟨rfl⟩
+  rw [← e.linearIsometryEquiv.finrank_snd]
+  exact hL.euclideanHausdorffMeasure_frontier_inter_ne_zero hU
+
+/-- **Surface-almost-everywhere equality of continuous functions is equality on the frontier.**
+On a Lipschitz domain of a finite-dimensional real inner product space of dimension `n`, two
+functions continuous on the frontier that agree almost everywhere for normalized
+`(n - 1)`-dimensional Hausdorff measure on the frontier agree at every frontier point. -/
+theorem eqOn_frontier_of_ae_eq (hΩ : Omega.IsLipschitzDomain E) {Y : Type*}
+    [TopologicalSpace Y] [T2Space Y] {f g : F → Y} (hf : ContinuousOn f (frontier Omega))
+    (hg : ContinuousOn g (frontier Omega))
+    (hfg : f =ᵐ[(μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Omega)] g) :
+    EqOn f g (frontier Omega) := by
+  intro x hx
+  by_contra hne
+  -- The two functions differ on the part of the frontier inside some open `U ∋ x`, a set of
+  -- positive surface measure.
+  obtain ⟨U, hU, hxU, hUs⟩ := mem_nhdsWithin.1
+    (((hf x hx).prodMk (hg x hx)).eventually_mem (isClosed_diagonal.isOpen_compl.mem_nhds hne))
+  refine hΩ.euclideanHausdorffMeasure_frontier_inter_ne_zero hx (hU.mem_nhds hxU)
+    (measure_mono_null ?_ (ae_iff.1 ((ae_restrict_iff' isClosed_frontier.measurableSet).1 hfg)))
+  rintro y ⟨hyF, hyU⟩ hy
+  exact hUs ⟨hyU, hyF⟩ (hy hyF)
+
+end Set.IsLipschitzDomain

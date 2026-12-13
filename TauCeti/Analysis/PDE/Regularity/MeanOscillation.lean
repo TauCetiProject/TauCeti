@@ -119,19 +119,8 @@ theorem setIntegral_ball_norm_gradient_sub_setAverage_sq_le_add_of_norm_matrixBi
   have hx₀ : x₀ ∈ ball x₀ r := mem_ball_self hr
   have hB : (⟨ball x₀ r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ Omega := hball
   -- The replacement `w` of `u` on `B_r` for the frozen operator.
-  obtain ⟨w, ⟨hwu, hw⟩, -⟩ :=
-    UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
-      (Omega := ⟨ball x₀ r, isOpen_ball⟩) (b := 0) (c := 0) hA aestronglyMeasurable_const
-      aestronglyMeasurable_const aestronglyMeasurable_const (beta := 0) (fun _ _ => by simp)
-      (gamma := 0) (fun _ _ => by simp) (fun _ _ => le_rfl) subset_rfl (by simpa using hA.pos) 0
-      (W1p.restrictL hB u)
-  have hw0 : ∀ v : W1p0 volume (⟨ball x₀ r, isOpen_ball⟩ : Opens _) 2,
-      energyFormH1 (fun _ => A) 0 0 w (v : W1p volume _ 2) = 0 := fun v => by
-    rw [hw v, zero_apply]
-  have huw : W1p.restrictL hB u - w ∈ w1p0Submodule volume _ 2 := by
-    have h := (ClosedSubmodule.mem_toSubmodule_iff (w - W1p.restrictL hB u)
-      (w1p0Submodule volume _ 2)).2 hwu
-    exact (ClosedSubmodule.mem_toSubmodule_iff _ _).1 (sub_mem_comm_iff.1 h)
+  obtain ⟨w, huw, hw0⟩ := hA.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero
+    (Omega := ⟨ball x₀ r, isOpen_ball⟩) aestronglyMeasurable_const subset_rfl (W1p.restrictL hB u)
   have hAu : ∀ ξ : EuclideanSpace ℝ (Fin (n + 1)), A.toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2 :=
     fun ξ => (le_abs_self _).trans
       (abs_toQuadraticForm'_le_of_abs_dotProduct_mulVec_le (hA.upper_bound hx₀) ξ)

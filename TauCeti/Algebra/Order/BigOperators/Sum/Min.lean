@@ -11,8 +11,11 @@ public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.Sub.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Nat.Find
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Finite sums of pointwise minima and truncations
@@ -31,6 +34,9 @@ the members of the family in a range: for `p < q`, the combination of the trunca
 `p + 1`, `q - 1`, `p` and `q` is the number of members strictly between `p` and `q`. In
 particular the truncated sums determine a finite family of positive natural numbers up to
 reindexing; this is the counting step in the uniqueness of elementary divisors.
+
+For the uniform range `0, …, S - 1`, twice the truncated sum `2 * ∑ s ∈ range S, min k s` is bounded
+below by the quadratic `2 * S * k - k ^ 2 - k` in any ordered ring (with equality for `k ≤ S`).
 
 ## Main results
 
@@ -53,6 +59,10 @@ reindexing; this is the counting step in the uniqueness of elementary divisors.
   distinct members `a j ≤ a i` of `a` keep the inequality strict for all `a j ≤ k ≤ a i`.
   Moving a box between these two rows is the key step in generating dominance of partitions by
   box moves.
+* `Finset.two_mul_sum_range_min_eq`, `Finset.two_mul_sum_range_min_eq_of_le`,
+  `Finset.le_two_mul_sum_range_min`: exact formula `2 * S * m - m ^ 2 - m` with `m = min k S` for
+  `2 * ∑ s ∈ range S, min k s` in any ring, its `k ≤ S` case, and the general quadratic lower bound
+  `2 * S * k - k ^ 2 - k ≤ 2 * ∑ s ∈ range S, min k s` in any ordered ring.
 -/
 
 public section
@@ -190,6 +200,68 @@ theorem exists_ne_forall_sum_min_lt {s : Finset ι} {t : Finset κ} {a : ι → 
   rcases le_total (a y) (a x) with hyx | hxy'
   · exact ⟨x, hx.1, y, hy.1, hxy, hyx, hint x y hx.2 hy.2⟩
   · exact ⟨y, hy.1, x, hx.1, hxy.symm, hxy', hint y x hy.2 hx.2⟩
+
+private theorem two_mul_sum_range_min_int_eq_of_le_right {S k : ℕ} (hSk : S ≤ k) :
+    2 * ∑ s ∈ range S, ((min k s : ℕ) : ℤ) = (S : ℤ) ^ 2 - S := by
+  have h : ∑ s ∈ range S, ((min k s : ℕ) : ℤ) = ∑ s ∈ range S, (s : ℤ) :=
+    sum_congr rfl fun s hs ↦ by rw [min_eq_right ((mem_range.mp hs).le.trans hSk)]
+  rw [h, mul_comm, Finset.sum_range_natCast_mul_two]
+  ring
+
+private theorem two_mul_sum_range_min_int_eq_of_le {S k : ℕ} (hkS : k ≤ S) :
+    2 * ∑ s ∈ range S, ((min k s : ℕ) : ℤ) = 2 * (S : ℤ) * k - (k : ℤ) ^ 2 - k := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hkS
+  rw [sum_range_add, mul_add, two_mul_sum_range_min_int_eq_of_le_right le_rfl]
+  have htail : ∑ s ∈ range m, ((min k (k + s) : ℕ) : ℤ) = (m : ℤ) * k := by
+    simp
+  rw [htail]
+  push_cast
+  ring
+
+private theorem intCast_two_mul_sum_range_min_sub_quad {R : Type*} [Ring R] (S k : ℕ) :
+    ((2 * ∑ s ∈ range S, ((min k s : ℕ) : ℤ) - (2 * (S : ℤ) * k - (k : ℤ) ^ 2 - k) : ℤ) : R) =
+      2 * ∑ s ∈ range S, ((min k s : ℕ) : R) - (2 * (S : R) * k - (k : R) ^ 2 - k) := by
+  simp only [Int.cast_sub, Int.cast_mul, Int.cast_pow, Int.cast_sum, Int.cast_natCast,
+    Int.cast_ofNat]
+
+/-- Exact formula for twice the truncated range sum `2 * ∑ s ∈ range S, min k s` when `k ≤ S`,
+in any ring. -/
+theorem two_mul_sum_range_min_eq_of_le {R : Type*} [Ring R] {S k : ℕ} (hkS : k ≤ S) :
+    2 * ∑ s ∈ range S, ((min k s : ℕ) : R) = 2 * (S : R) * k - (k : R) ^ 2 - k := by
+  have hZ := sub_eq_zero.mpr (two_mul_sum_range_min_int_eq_of_le hkS)
+  have hR := congrArg (Int.cast (R := R)) hZ
+  rw [intCast_two_mul_sum_range_min_sub_quad, Int.cast_zero] at hR
+  exact sub_eq_zero.mp hR
+
+/-- Exact formula for twice the truncated range sum `2 * ∑ s ∈ range S, min k s` for arbitrary
+`k` and `S`, in any ring: with `m = min k S`, it equals `2 * S * m - m ^ 2 - m`. -/
+theorem two_mul_sum_range_min_eq {R : Type*} [Ring R] (S k : ℕ) :
+    2 * ∑ s ∈ range S, ((min k s : ℕ) : R) =
+      2 * (S : R) * (min k S : ℕ) - ((min k S : ℕ) : R) ^ 2 - (min k S : ℕ) := by
+  have hsum : ∑ s ∈ range S, ((min k s : ℕ) : R) =
+      ∑ s ∈ range S, ((min (min k S) s : ℕ) : R) :=
+    sum_congr rfl fun s hs ↦ by rw [min_assoc, min_eq_right (mem_range.mp hs).le]
+  rw [hsum, two_mul_sum_range_min_eq_of_le (min_le_right k S)]
+
+/-- Quadratic lower bound on the truncated range sum:
+`2 * S * k - k ^ 2 - k ≤ 2 * ∑ s ∈ range S, min k s` in any ordered ring
+(with equality whenever `k ≤ S`). -/
+theorem le_two_mul_sum_range_min {R : Type*} [Ring R] [PartialOrder R] [IsOrderedRing R]
+    (S k : ℕ) :
+    2 * (S : R) * k - (k : R) ^ 2 - k ≤ 2 * ∑ s ∈ range S, ((min k s : ℕ) : R) := by
+  rcases le_or_gt k S with hkS | hSk
+  · exact le_of_eq (two_mul_sum_range_min_eq_of_le hkS).symm
+  have hZ : 0 ≤ 2 * ∑ s ∈ range S, ((min k s : ℕ) : ℤ) -
+      (2 * (S : ℤ) * k - (k : ℤ) ^ 2 - k) := by
+    rw [two_mul_sum_range_min_int_eq_of_le_right hSk.le]
+    have hSkZ : (S : ℤ) ≤ k := by exact_mod_cast hSk.le
+    nlinarith [sq_nonneg ((k : ℤ) - S), hSkZ]
+  have hR : (0 : R) ≤
+      ((2 * ∑ s ∈ range S, ((min k s : ℕ) : ℤ) -
+        (2 * (S : ℤ) * k - (k : ℤ) ^ 2 - k) : ℤ) : R) := by
+    simpa only [Int.cast_zero] using Int.cast_mono (R := R) hZ
+  rw [intCast_two_mul_sum_range_min_sub_quad] at hR
+  exact sub_nonneg.mp hR
 
 /-- In a linearly ordered additive commutative group, the sum of `f` and `g` minus twice the sum of
 their pointwise minima equals the `L¹` distance `∑ x ∈ s, |f x - g x|`. -/

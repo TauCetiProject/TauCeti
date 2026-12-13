@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Green.FlatDifferentialForm
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # A family of one-forms on the punctured plane
@@ -114,7 +115,7 @@ theorem eqOn_extDerivWithin_oneForm_puncturedPlane_zero_iff (α : ℝ) :
     have he := h (x := 1) one_ne_zero
     rw [extDerivWithin_oneForm_puncturedPlane α one_ne_zero] at he
     have hc := congrArg (fun (A : ContinuousAlternatingMap ℝ ℂ ℝ (Fin 2)) ↦ A ![1, I]) he
-    simp only [ContinuousAlternatingMap.smul_apply, Complex.orientation_volumeFormL_one_I] at hc
+    simp only [smul_apply, Complex.orientation_volumeFormL_one_I] at hc
     symm
     simpa [sub_eq_zero] using hc
   · rintro rfl z hz

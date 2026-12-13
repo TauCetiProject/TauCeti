@@ -243,7 +243,7 @@ theorem forall_map_eq_iff_forall_eq (e : Fin 3 → ℂ ≃ₗᵢ[ℂ] ℂ) :
       simpa [hj.symm] using congr($hv 0)
     obtain ⟨hr₁, hr₂, -, hle₀, hle₁, -⟩ := (span_image_single_mem_iff {0} {0, j} {0}).2
       (by simp [Finset.card_pair hj.symm])
-    refine eq_of_map_piLpCongrRight_span_singleton_le hj.symm
+    refine eq_of_map_piLpCongrRight_span_singleton_le
       (h _ _ _ hr₁ hr₂ (finrank_span_singleton hv) hle₀ hle₁ ?_).2.2.le
     rw [span_le, singleton_subset_iff]
     exact add_mem (subset_span ⟨0, by simp, rfl⟩) (subset_span ⟨j, by simp, rfl⟩)

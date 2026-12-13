@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 import TauCeti.Analysis.Calculus.FDeriv.CountableLevels
 import TauCeti.Analysis.Calculus.Sard.EqualDimension
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Separation.Basic
@@ -234,17 +235,6 @@ private lemma exists_mem_Ioo_forall_isTransverseCutAt {u : ℂ → M}
 
 variable [FiniteDimensional ℝ E] [T2Space M]
 
-omit [IsManifold I 1 M] in
-/-- The cut of a chart is closed: it is the image of a compact set of the model under the inverse
-of the chart, which is continuous on the target. -/
-private lemma isClosed_extChartAt_symm_image {x₀ : M} {ℓ : E →L[ℝ] ℂ} {C : Set ℂ} (hC : C.Finite)
-    {r : ℝ}
-    (hK : closedBall (extChartAt I x₀ x₀) r ∩ range I ∩ ℓ ⁻¹' C ⊆ (extChartAt I x₀).target) :
-    IsClosed ((extChartAt I x₀).symm '' (closedBall (extChartAt I x₀ x₀) r ∩ range I ∩ ℓ ⁻¹' C)) :=
-  ((((isCompact_closedBall _ _).inter_right I.isClosed_range).inter_right
-    (hC.isClosed.preimage ℓ.continuous)).image_of_continuousOn
-      ((continuousOn_extChartAt_symm x₀).mono hK)).isClosed
-
 /-- **Existence of transverse target cuts.** Let `u : ℂ → M` be a `C¹` map into a
 finite-dimensional Hausdorff manifold, possibly with boundary or corners, whose derivative at
 `z₀` is injective. For every point `y`, every `n` and every `ε > 0` there is a closed set `D ⊆ M`
@@ -293,7 +283,9 @@ theorem exists_isTransverseCutAt_of_injective_mfderiv {u : ℂ → M}
   have hK : closedBall (φ x₀) r ∩ range I ∩ ℓ ⁻¹' C ⊆ φ.target := fun v hv ↦ (hD hv).1
   refine ⟨φ.symm '' (closedBall (φ x₀) r ∩ range I ∩ ℓ ⁻¹' C), ?_, ?_, htr, C.image w, ?_,
     fun z hz ↦ ?_⟩
-  · exact isClosed_extChartAt_symm_image C.finite_toSet hK
+  · -- The cut is the image of a compact set of the model under the inverse chart.
+    exact (((isCompact_closedBall _ _).inter_right I.isClosed_range).inter_right
+      (C.finite_toSet.isClosed.preimage ℓ.continuous)).isClosed_extChartAt_symm_image x₀ hK
   · -- The only point of the chart sent to `x₀` is `φ x₀`, which is off the cut as `f z₀ ∉ C`.
     rintro ⟨v, hv, hvy⟩
     obtain ⟨hvt, hvx₀ | hvy'⟩ := hD hv

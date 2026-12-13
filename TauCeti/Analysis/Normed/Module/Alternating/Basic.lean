@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 
 /-!
 # Bounded scalar actions and derivatives of pullbacks of alternating maps
@@ -25,6 +26,12 @@ For `A` the identity of `F`, the right-hand side pulls back along `g` the action
 `B` of `F` on `f` as a derivation. This is the form in which the derivation action of the
 derivative of a vector field, the second term of the Lie derivative of a differential form,
 appears when a pullback along a flow is differentiated in time.
+
+The pullbacks of `f` along two continuous linear maps `L` and `L'` differ in norm by at most
+`‖f‖ n max (‖L‖, ‖L'‖)^(n - 1) ‖L - L'‖`, where `n` is the number of arguments
+(`ContinuousAlternatingMap.norm_compContinuousLinearMap_sub_compContinuousLinearMap_le`), and the
+pullback of a continuous family of continuous alternating maps along a continuous family of
+continuous linear maps is continuous (`Continuous.compContinuousLinearMap`).
 -/
 
 public section
@@ -63,5 +70,32 @@ theorem fderivCompContinuousLinearMap_comp (f : F [⋀^ι]→L[𝕜] G) (g : E �
     f.fderivCompContinuousLinearMap g (B ∘L g) =
       (f.fderivCompContinuousLinearMap (.id 𝕜 F) B).compContinuousLinearMap g := by
   simpa using f.fderivCompContinuousLinearMap_comp_comp (.id 𝕜 F) B g
+
+omit [DecidableEq ι] in
+/-- The pullbacks of a continuous alternating map in `n` arguments along two continuous linear maps
+`L` and `L'` differ in norm by at most `‖a‖ n max (‖L‖, ‖L'‖)^(n - 1) ‖L - L'‖`. -/
+theorem norm_compContinuousLinearMap_sub_compContinuousLinearMap_le (a : F' [⋀^ι]→L[𝕜] G)
+    (L L' : F →L[𝕜] F') :
+    ‖a.compContinuousLinearMap L - a.compContinuousLinearMap L'‖ ≤
+      ‖a‖ * Fintype.card ι * max ‖L‖ ‖L'‖ ^ (Fintype.card ι - 1) * ‖L - L'‖ := by
+  -- The pullback is the continuous multilinear map `f ↦ a.compContinuousLinearMap f` evaluated at
+  -- the constant families `L` and `L'`.
+  refine ((ContinuousMultilinearMap.compContinuousLinearMapLRight (E := fun _ : ι ↦ F)
+    a.toContinuousMultilinearMap).norm_image_sub_le (fun _ ↦ L) (fun _ ↦ L')).trans ?_
+  gcongr
+  · exact ContinuousMultilinearMap.norm_compContinuousLinearMapLRight_le _ _
+  · exact pi_norm_const_le L
+  · exact pi_norm_const_le L'
+  · exact pi_norm_const_le (L - L')
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The pullback `x ↦ (f x).compContinuousLinearMap (g x)` of a continuous family of continuous
+alternating maps along a continuous family of continuous linear maps is continuous. -/
+@[fun_prop]
+theorem _root_.Continuous.compContinuousLinearMap [Finite ι] {X : Type*} [TopologicalSpace X]
+    {f : X → F' [⋀^ι]→L[𝕜] G} {g : X → F →L[𝕜] F'} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦ (f x).compContinuousLinearMap (g x) := by
+  rcases nonempty_fintype ι
+  exact (continuous_compContinuousLinearMapCLM.comp hg).clm_apply hf
 
 end ContinuousAlternatingMap

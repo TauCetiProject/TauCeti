@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Ricci curvature of a smooth connection
@@ -319,6 +320,25 @@ theorem continuous_ricciTensor_apply_self_tangentBundle :
         (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ) hv hv))
   simpa only [LinearMap.toContinuousBilinearMap_apply] using h
 
+/-- Evaluating Ricci on the within-domain velocity of a C¹ curve twice is continuous
+on a parameter set with unique manifold derivatives. -/
+theorem continuousOn_ricciTensor_curveVelocityWithin {γ : ℝ → M} {s : Set ℝ}
+    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ s) (hs : UniqueMDiffOn 𝓘(ℝ) s) :
+    ContinuousOn (fun t ↦ cov.ricciTensor (γ t) (TauCeti.Manifold.curveVelocityWithin I γ s t)
+      (TauCeti.Manifold.curveVelocityWithin I γ s t)) s := by
+  refine (cov.continuous_ricciTensor_apply_self_tangentBundle.comp_continuousOn
+    (hγ.continuousOn_curveVelocityLiftWithin hs)).congr fun t _ ↦ ?_
+  rw [Function.comp_apply, TauCeti.Manifold.curveVelocityLiftWithin_apply]
+
+/-- The Ricci tensor evaluated twice on the velocity of a C¹ curve is continuous on an
+open set of parameters. -/
+theorem continuousOn_ricciTensor_curveVelocity {γ : ℝ → M} {s : Set ℝ}
+    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ s) (hs : IsOpen s) :
+    ContinuousOn (fun t ↦ cov.ricciTensor (γ t) (TauCeti.Manifold.curveVelocity I γ t)
+      (TauCeti.Manifold.curveVelocity I γ t)) s := by
+  exact (cov.continuousOn_ricciTensor_curveVelocityWithin hγ hs.uniqueMDiffOn).congr fun t ht ↦ by
+    simp only [TauCeti.Manifold.curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht)]
+
 section Prod
 
 open TauCeti.Manifold
@@ -364,3 +384,36 @@ theorem ricciTensor_eq_sum_factor_basis
 end Prod
 
 end CovariantDerivative
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
+  (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+
+/-- The Ricci tensor of a smooth Riemannian metric is that of its Levi-Civita connection. -/
+def ricciTensor (x : M) : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ :=
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  (CovariantDerivative.leviCivitaConnection I M).ricciTensor x
+
+/-- The Ricci tensor of `g` is that of its Levi-Civita connection with `g` installed on the
+tangent fibres. -/
+theorem ricciTensor_def (x : M) :
+    g.ricciTensor x =
+      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x :=
+  (rfl)
+
+/-- With the metric installed on the tangent fibres, its Ricci tensor is computed using the
+canonical Levi-Civita connection. -/
+theorem ricciTensor_eq_ricciTensor_leviCivitaConnection
+    [inst : RiemannianBundle (TangentSpace I : M → Type _)]
+    [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
+    (hg : RiemannianBundle.g = g.toRiemannianMetric) (x : M) :
+    g.ricciTensor x = (CovariantDerivative.leviCivitaConnection I M).ricciTensor x := by
+  obtain ⟨_⟩ := inst
+  subst hg
+  rfl
+
+end Bundle.ContMDiffRiemannianMetric

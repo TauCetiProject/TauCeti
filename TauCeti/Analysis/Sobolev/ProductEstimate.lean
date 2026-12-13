@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
-import TauCeti.Analysis.Sobolev.GagliardoNirenberg
+import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Basic
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
@@ -32,7 +31,7 @@ derivative of order `i ≤ k` of `x ↦ B (u x) (v x)` satisfies
 provided `p ≠ n` or `n = 1` (`TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le_of_ne_finrank`).
 This is the estimate behind the algebra property of `W^{k,p}` for `k p > n`. Unlike the Moser
 product estimate `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le`, which rests on the
-Gagliardo–Nirenberg inequality and needs `p ≥ 2`, it holds for every `p ≥ 1` except `p = n ≥ 2`;
+Gagliardo–Nirenberg inequality and needs `p > 1`, it holds for every `p ≥ 1` except `p = n ≥ 2`;
 the price is the full `W^{k,p}` norm of both factors on the right.
 
 ## The argument
@@ -62,7 +61,7 @@ estimate covers this case, so for `1 ≤ p < ∞` the estimate holds without exc
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le_of_ne_finrank`: the product estimate for
   `1 ≤ p < ∞`, `k p > n` and `p ≠ n` or `n = 1`, with values in finite-dimensional spaces.
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le_of_finrank_lt_mul`: the product estimate for
-  `1 ≤ p < ∞` and `k p > n`, with values in finite-dimensional inner product spaces.
+  `1 ≤ p < ∞` and `k p > n`, with values in finite-dimensional spaces.
 
 ## References
 
@@ -216,7 +215,7 @@ private theorem exists_eLpNorm_iteratedFDeriv_le_of_ne_finrank {p : ℝ≥0} (hp
   have hpq : p ≤ i * p / j := by
     rw [le_div_iff₀ (by exact_mod_cast hj0), mul_comm (i : ℝ≥0)]
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast hji) zero_le
-  rw [ENNReal.inv_natCast_mul_inv_div_eq_coe (by positivity) hj0.ne' hi]
+  rw [ENNReal.inv_natCast_mul_inv_div_eq_coe hj0.ne']
   rcases lt_or_ge (p : ℝ) (finrank ℝ E) with hlt | hge
   · refine exists_eLpNorm_iteratedFDeriv_le_add_sum_of_lt_finrank hp hlt (hji'.trans_le hik).le
       hpq ?_
@@ -286,18 +285,10 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le_of_ne_finrank {p : ℝ≥0} (h
         rw [Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
         exact Finset.sum_congr rfl fun j _ ↦ by ring
 
-end NormedSpace
-
-section InnerProductSpace
-
-variable {F G H : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] [NormedAddCommGroup H]
-  [NormedSpace ℝ H]
-
 /-- **The product estimate for `k p > n`.** Let `1 ≤ p < ∞` with `k p > n`, where `n` is the
 dimension of `E`, and let `i ≤ k`. There is a constant `C` such that for every continuous bilinear
 map `B` and all compactly supported `C^k` functions `u` and `v` with values in finite-dimensional
-inner product spaces,
+real normed spaces,
 
 `‖Dⁱ (B (u, v))‖_{Lᵖ} ≤ C ‖B‖ (‖u‖_∞ + ∑_{l ≤ k} ‖Dˡ u‖_{Lᵖ}) (‖v‖_∞ + ∑_{l ≤ k} ‖Dˡ v‖_{Lᵖ})`.
 
@@ -324,7 +315,7 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le_of_finrank_lt_mul {p : ℝ≥0
     have h2' : (2 : ℝ) ≤ p := hpn ▸ by exact_mod_cast h2
     exact_mod_cast h2'
   obtain ⟨c, hc⟩ := exists_eLpNorm_iteratedFDeriv_bilinear_le (μ := μ) (F := F) (G := G) (H := H)
-    hp2 ENNReal.coe_ne_top i
+    (ENNReal.one_lt_two.trans_le hp2) ENNReal.coe_ne_top i
   refine ⟨2 * c, fun B u v hu hcu hv hcv ↦ (hc B u v (hu.of_le (by exact_mod_cast hik)) hcu
     (hv.of_le (by exact_mod_cast hik)) hcv).trans ?_⟩
   have hu₀ := eLpNorm_iteratedFDeriv_le_eLpNorm_top_add_sum (μ := μ) u p hik
@@ -342,6 +333,6 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le_of_finrank_lt_mul {p : ℝ≥0
         push_cast
         ring
 
-end InnerProductSpace
+end NormedSpace
 
 end TauCeti

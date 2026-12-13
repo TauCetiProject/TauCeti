@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.TensorProduct
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 
 /-!
@@ -28,7 +29,7 @@ The normalization results are adapted from the formalizations in
 public section
 
 open Bundle
-open scoped ContDiff Manifold TensorProduct
+open scoped ContDiff Kronecker Manifold TensorProduct
 
 noncomputable section
 
@@ -79,6 +80,27 @@ theorem riemannCurvatureNorm_sq_eq_sum {ι : Type*} [Fintype ι] (x : M)
   simpa only [riemannCurvatureNorm, Fintype.sum_prod_type, e,
     OrthonormalBasis.tensorProduct_apply, LinearMap.coe_toContinuousLinearMap',
     riemannTensorLinear_tmul] using e.norm_dual (cov.riemannTensorLinear x).toContinuousLinearMap
+
+/-- The squared full curvature norm in an arbitrary tangent basis is the contraction of
+two copies of the lowered curvature tensor with four copies of the inverse Gram matrix. -/
+theorem riemannCurvatureNorm_sq_eq_sum_inv_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (x : M) (b : Module.Basis ι ℝ (TangentSpace I x)) :
+    let G := (Matrix.gram ℝ b)⁻¹
+    let G₄ := (G ⊗ₖ G) ⊗ₖ (G ⊗ₖ G)
+    let R (p : (ι × ι) × (ι × ι)) :=
+      cov.riemannCurvatureTensor x (b p.1.1) (b p.1.2) (b p.2.1) (b p.2.2)
+    cov.riemannCurvatureNorm x ^ 2 = ∑ p, ∑ q, G₄ p q * (R p * R q) := by
+  let e := (b.tensorProduct b).tensorProduct (b.tensorProduct b)
+  have hgram : (Matrix.gram ℝ e)⁻¹ =
+      ((Matrix.gram ℝ b)⁻¹ ⊗ₖ (Matrix.gram ℝ b)⁻¹) ⊗ₖ
+        ((Matrix.gram ℝ b)⁻¹ ⊗ₖ (Matrix.gram ℝ b)⁻¹) := by
+    simp only [e, Module.Basis.gram_tensorProduct, Matrix.inv_kronecker]
+  have h := Module.Basis.norm_dual_sq_eq_sum_inv_gram
+    (V := (TangentSpace I x ⊗[ℝ] TangentSpace I x) ⊗[ℝ] (TangentSpace I x ⊗[ℝ] TangentSpace I x))
+    e (cov.riemannTensorLinear x).toContinuousLinearMap
+  rw [hgram] at h
+  simpa only [riemannCurvatureNorm, e, Module.Basis.tensorProduct_apply',
+    LinearMap.coe_toContinuousLinearMap', riemannTensorLinear_tmul] using h
 
 /-- The full Riemann curvature norm controls every four-vector evaluation. -/
 theorem abs_riemannCurvatureTensor_le (x : M) (u v w z : TangentSpace I x) :

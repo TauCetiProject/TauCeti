@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -21,6 +21,8 @@ with the differentials of the pairings, `TauCeti.Manifold.hasDerivAt_mvfderiv_ap
 
 ## Main results
 
+* `TauCeti.Manifold.hasDerivAt_koszulBilinear_of_hasDerivAt_mvfderiv`: the Koszul expression
+  differentiates termwise from the derivatives of its differential terms and pointwise pairings.
 * `TauCeti.Manifold.differentiableAt_koszulBilinear`: the Koszul expression of a jointly `C²`
   family of fields of bilinear forms is differentiable in the parameter.
 * `TauCeti.Manifold.hasDerivAt_koszulBilinear`: its parameter derivative is the Koszul expression
@@ -29,6 +31,8 @@ with the differentials of the pairings, `TauCeti.Manifold.hasDerivAt_mvfderiv_ap
 ## References
 
 * A. L. Besse, *Einstein Manifolds*, Springer (1987), Section 1.K, Theorem 1.174.
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
@@ -69,6 +73,23 @@ theorem differentiableAt_koszulBilinear
   exact ((((hd X hY hZ).add (hd Y hZ hX)).sub (hd Z hX hY)).add (hp _ _)).sub (hp _ _) |>.sub
     (hp _ _)
 
+omit [IsManifold I ∞ M] in
+/-- The Koszul expression differentiates by combining the parameter derivatives of its
+three spatial derivative terms and its pointwise pairings. -/
+theorem hasDerivAt_koszulBilinear_of_hasDerivAt_mvfderiv
+    {X Y Z : Π y : M, TangentSpace I y}
+    (hX : HasDerivAt (fun s ↦ mvfderiv I (fun y ↦ b s y (Y y) (Z y)) x (X x))
+      (mvfderiv I (fun y ↦ h y (Y y) (Z y)) x (X x)) t)
+    (hY : HasDerivAt (fun s ↦ mvfderiv I (fun y ↦ b s y (Z y) (X y)) x (Y x))
+      (mvfderiv I (fun y ↦ h y (Z y) (X y)) x (Y x)) t)
+    (hZ : HasDerivAt (fun s ↦ mvfderiv I (fun y ↦ b s y (X y) (Y y)) x (Z x))
+      (mvfderiv I (fun y ↦ h y (X y) (Y y)) x (Z x)) t)
+    (hp : ∀ u w, HasDerivAt (fun s ↦ b s x u w) (h x u w) t) :
+    HasDerivAt (fun s ↦ koszulBilinear I (b s) X Y Z x)
+      (koszulBilinear I h X Y Z x) t := by
+  simp only [koszulBilinear_apply]
+  exact ((((hX.add hY).sub hZ).add (hp _ _)).sub (hp _ _)).sub (hp _ _)
+
 /-- **Variation of the Koszul expression.** Let `b_s` be a family of fields of bilinear forms on
 `TM`, jointly `C²` in `(s, y)` at `(t, x)`, with parameter derivative `h = ∂ₛ b` at `s = t` near
 `x`. Then for vector fields `X`, `Y`, `Z` that are `C²` at `x`, the parameter derivative of the
@@ -91,11 +112,7 @@ theorem hasDerivAt_koszulBilinear
         fun y ↦ h y (V y) (W y) :=
       hh.mono fun y hy ↦ (hy (V y) (W y)).deriv
     rwa [heq.mvfderiv_eq] at hderiv
-  -- The bracket terms: the parameter derivative of the pairing at `x`.
-  have hp (u w : TangentSpace I x) : HasDerivAt (fun s ↦ b s x u w) (h x u w) t :=
-    hh.self_of_nhds u w
-  simp only [koszulBilinear_apply]
-  exact ((((hd X hY hZ).add (hd Y hZ hX)).sub (hd Z hX hY)).add (hp _ _)).sub (hp _ _) |>.sub
-    (hp _ _)
+  exact hasDerivAt_koszulBilinear_of_hasDerivAt_mvfderiv
+    (hd X hY hZ) (hd Y hZ hX) (hd Z hX hY) hh.self_of_nhds
 
 end TauCeti.Manifold

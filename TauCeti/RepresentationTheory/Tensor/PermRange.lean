@@ -128,7 +128,7 @@ noncomputable def tensorPowerReindexEquiv (σ : Equiv.Perm (Fin d))
       have h := LinearMap.congr_fun
         (PiTensorProduct.commute_reindexRepresentation_map R M (Fin d) σ (ρ g)) (x : ⨂[R]^d M)
       simpa only [mul_apply_eq_comp, LinearMap.coe_comp, Function.comp_apply,
-        LinearEquiv.coe_coe, LinearEquiv.ofSubmodules_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.ofSubmodules_apply,
         Subrepresentation.toRepresentation_apply, LinearMap.coe_restrict_apply,
         Representation.tensorPower_apply,
         PiTensorProduct.reindexRepresentation_apply, LinearEquiv.coe_toLinearMap] using h

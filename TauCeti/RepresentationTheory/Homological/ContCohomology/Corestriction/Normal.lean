@@ -132,7 +132,6 @@ open TauCeti.ContinuousCohomology
 universe u
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex TopRep.distribMulAction
-  continuousSMul_trivialF2
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G]
@@ -145,7 +144,7 @@ corestriction from `U` is the sum over `x ∈ G ⧸ U` of the pullbacks along th
 theorem trivialF2CorMap_comp_trivialF2ResMap_eq_sum (t : G ⧸ U → G)
     (ht : ∀ x : G ⧸ U, (t x : G ⧸ U) = x) (n : ℕ) :
     trivialF2CorMap G U hU n ≫ trivialF2ResMap G U n =
-      ∑ x, trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom
+      ∑ x, trivialF2Map (ContinuousMonoidHom.ofClass
         (ContinuousAut.conjNormal (t x)⁻¹ : ContinuousAut U)) n := by
   let M := (trivialF2 G).V
   have hM := ofDiscreteModule_subgroup_trivialF2 G U

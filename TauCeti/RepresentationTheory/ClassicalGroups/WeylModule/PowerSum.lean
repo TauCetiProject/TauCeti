@@ -83,13 +83,14 @@ product of power sums over the cycle type of the permutation, evaluated at the d
 the torus, `(x₁ + ⋯ + xₙ)^d`. -/
 theorem trace_permTensorAction_mul_tensorPowerRep_diagGL (σ : Equiv.Perm (Fin d))
     (x : Fin n → kˣ) :
-    LinearMap.trace k _ (permTensorAction k n d σ * tensorPowerRep k n d (diagGL x)) =
+    LinearMap.trace k _ (permTensorAction k n d σ * tensorPowerRep k n d
+        (Matrix.GeneralLinearGroup.diagonal x)) =
       eval (fun i => (x i : k)) (psumPart (Fin n) k σ.partition) := by
   classical
   -- the diagonal entry of `σ ∘ diag x` at `e_f` is `∏ⱼ x_{f j}` exactly when `f ∘ σ⁻¹ = f`
   have hdiag : ∀ f : Fin d → Fin n,
       (tensorPowerBasis k n d).repr
-          ((permTensorAction k n d σ * tensorPowerRep k n d (diagGL x))
+          ((permTensorAction k n d σ * tensorPowerRep k n d (Matrix.GeneralLinearGroup.diagonal x))
             (tensorPowerBasis k n d f)) f =
         if f ∘ σ = f then ∏ j, (x (f j) : k) else 0 := fun f => by
     have hσ : (fun j => f (σ.symm j)) = f ↔ f ∘ σ = f := by
@@ -127,8 +128,12 @@ theorem char_weylRep_eq_sum (t : YoungTableau μ) (g : GL (Fin n) k) :
         ((μ.card.factorial : k) / finrank ℚ (spechtIdeal t)) •
           permTensorActionAlgHom k n μ.card (youngSymmetrizerOver k t) := by
     rw [← map_mul, youngSymmetrizerOver_sq, map_smul, map_div₀, map_natCast, map_natCast]
-  have htrace := LinearMap.trace_mul_eq_mul_trace_restrict_range hc
-    (commute_permTensorActionAlgHom_tensorPowerRep k n μ.card _ g)
+  have hg : ∀ x ∈ LinearMap.range (permTensorActionAlgHom k n μ.card (youngSymmetrizerOver k t)),
+      tensorPowerRep k n μ.card g x ∈
+        LinearMap.range (permTensorActionAlgHom k n μ.card (youngSymmetrizerOver k t)) :=
+    Function.Semiconj.mapsTo_range <| LinearMap.congr_fun
+      (commute_permTensorActionAlgHom_tensorPowerRep k n μ.card _ g).eq
+  have htrace := LinearMap.trace_mul_eq_mul_trace_restrict_range hc hg
   rw [LinearMap.trace_restrict_congr (weylModule_toSubmodule k n t).symm _ _
     ((weylModule k n t).apply_mem_toSubmodule g)] at htrace
   -- the trace of `c_t g^{⊗d}` is linear in `c_t`
@@ -150,7 +155,8 @@ theorem char_weylRep_eq_sum (t : YoungTableau μ) (g : GL (Fin n) k) :
 where `c_t(σ)` is the coefficient of `σ` in the Young symmetrizer, `ρ(σ)` is the cycle type of
 `σ`, and `f^μ` is the dimension of the Specht module `ℚ[S_d] c_t`. -/
 theorem char_weylRep_diagonal (t : YoungTableau μ) (x : Fin n → kˣ) :
-    Representation.character (V := (weylModule k n t).toSubmodule) (weylRep k n t) (diagGL x) =
+    Representation.character (V := (weylModule k n t).toSubmodule) (weylRep k n t)
+        (Matrix.GeneralLinearGroup.diagonal x) =
       ((finrank ℚ (spechtIdeal t) : k) / μ.card.factorial) *
         eval (fun i => (x i : k))
           (∑ σ, (youngSymmetrizerOver k t).coeff σ • psumPart (Fin n) k σ.partition) := by
@@ -166,7 +172,7 @@ expansion of `TauCeti.YoungTableau.char_weylRep_diagonal`, computed with the You
 any tableau `t` of that shape. -/
 theorem char_weylRepOfShape_diagonal (t : YoungTableau μ) (x : Fin n → kˣ) :
     Representation.character (V := (weylModuleOfShape k n μ).toSubmodule)
-        (weylRepOfShape k n μ) (diagGL x) =
+        (weylRepOfShape k n μ) (Matrix.GeneralLinearGroup.diagonal x) =
       ((finrank ℚ (YoungTableau.spechtIdeal t) : k) / μ.card.factorial) *
         eval (fun i => (x i : k)) (∑ σ, (YoungTableau.youngSymmetrizerOver k t).coeff σ •
           psumPart (Fin n) k σ.partition) := by

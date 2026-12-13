@@ -18,6 +18,7 @@ import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
+import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # Fourier series of smooth functions on the torus
@@ -142,7 +143,7 @@ theorem mFourierCoeff_comp_add (f : UnitAddTorus d → E) (v : UnitAddTorus d) (
   rw [← integral_add_right_eq_self (fun z ↦ mFourier n v • mFourier (-n) z • f z) v]
   congr 1 with z
   rw [smul_smul, mFourier_apply_add, mul_left_comm, ← mFourier_add, add_neg_cancel, mFourier_zero,
-    ContinuousMap.one_apply, mul_one]
+    one_apply, mul_one]
 
 end UnitAddTorus
 

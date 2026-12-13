@@ -59,12 +59,13 @@ theorem measureReal_abs_sub_le_le_one_sub_div (h : HasSubgaussianMGF X c μ)
 proxy `c` and second moment at least `1`, the law of `2 X` gives mass at most
 `1 - 9 / (4096 √2 c²)` to every open interval of length `2`. -/
 theorem measureReal_map_two_mul_ball_le (h : HasSubgaussianMGF X c μ)
-    (hvar : 1 ≤ ∫ ω, X ω ^ 2 ∂μ) (v : ℝ) :
-    (μ.map fun ω ↦ 2 * X ω).real (ball v 1) ≤ 1 - 9 / (4096 * √2 * (c : ℝ) ^ 2) := by
-  have hlaw := (hasLaw_map (h.aemeasurable.const_mul 2)).measureReal_eq (p := (· ∈ ball v 1))
-    measurableSet_ball
-  rw [Set.ofPred_mem_eq] at hlaw
-  rw [← hlaw]
+    {ν : Measure ℝ} (hν : HasLaw X ν μ) (hvar : 1 ≤ ∫ ω, X ω ^ 2 ∂μ) (v : ℝ) :
+    (ν.map (2 * ·)).real (ball v 1) ≤ 1 - 9 / (4096 * √2 * (c : ℝ) ^ 2) := by
+  have hscaled : HasLaw (fun ω ↦ 2 * X ω) (ν.map (2 * ·)) μ :=
+    (hasLaw_map (measurable_id.const_mul 2).aemeasurable).fun_comp hν
+  have hball := hscaled.measureReal_eq (p := (· ∈ ball v 1)) measurableSet_ball
+  rw [Set.ofPred_mem_eq] at hball
+  rw [← hball]
   -- `|2 X - v| < 1` forces `|X - v / 2| ≤ 1 / 2`.
   refine (measureReal_mono (fun ω hω ↦ ?_) (measure_ne_top _ _)).trans
     ((h.measureReal_abs_sub_le_le_one_sub_div hvar (v / 2) (r := 1 / 2) (by norm_num)).trans

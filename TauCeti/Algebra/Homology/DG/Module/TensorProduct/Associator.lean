@@ -84,7 +84,7 @@ theorem assoc_comp_differential :
           tmul_mem_grading G H (by simpa only [InternalGrading.ofDecomposition_piece] using
               m.property)
             (by simpa only [InternalGrading.ofDecomposition_piece] using n.property)
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
         rw [differential_tmul_of_mem _ hP hmn,
           differential_tmul_of_mem hM hN.toIsDGLeftModule m.property,
           assoc_tmul, differential_tmul_of_mem hM _ m.property,
@@ -108,7 +108,7 @@ theorem assoc_symm_comp_differential :
   apply LinearMap.ext
   intro x
   apply assoc.injective
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   rw [assoc_differential hM hN hP, LinearEquiv.apply_symm_apply]
 
 /-- Inverse reassociation intertwines differentiation on individual tensors. -/
@@ -185,7 +185,7 @@ private theorem assocDegreeIso_hom_apply (p : ℤ) (x : (GL).piece p) :
   simp only [assocDegreeIso, Iso.trans_hom, eqToIso.hom, Iso.symm_hom, eqToIso.inv,
     ← CategoryTheory.comp_apply, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
     eqToHom_refl, Category.id_comp, Category.comp_id, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe, LinearEquiv.ofSubmodules_apply]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.ofSubmodules_apply]
 
 private theorem assocDegreeIso_inv_apply (p : ℤ) (x : (GR).piece p) :
     (eqToHom (cochainComplex_X (isDGRightModule_tensorProduct hM hN) hP p)
@@ -195,7 +195,7 @@ private theorem assocDegreeIso_inv_apply (p : ℤ) (x : (GR).piece p) :
   simp only [assocDegreeIso, Iso.trans_inv, eqToIso.inv, Iso.symm_inv, eqToIso.hom,
     ← CategoryTheory.comp_apply, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
     eqToHom_refl, Category.id_comp, Category.comp_id, LinearEquiv.toModuleIso_inv,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe, LinearEquiv.ofSubmodules_symm_apply]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.ofSubmodules_symm_apply]
 
 /-- The balanced associator identifies the two parenthesizations of the ordinary DG tensor
 product as cochain complexes. On every degree piece it is the carrier reassociation map. -/
@@ -215,7 +215,7 @@ noncomputable def cochainComplexAssoc : KL ≅ KR :=
     apply Subtype.ext
     simpa only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
       LinearMap.coe_restrict_apply, LinearEquiv.toModuleIso_hom,
-      LinearEquiv.coe_coe, LinearEquiv.ofSubmodules_apply] using
+      LinearEquiv.coe_toLinearMap, LinearEquiv.ofSubmodules_apply] using
         (assoc_differential hM hN hP x).symm)
 
 /-- Under the canonical degree-piece identifications, forward reassociation changes only

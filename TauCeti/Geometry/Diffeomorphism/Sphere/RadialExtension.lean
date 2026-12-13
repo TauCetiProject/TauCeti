@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 public import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Extending a diffeotopy of the unit sphere radially over the ball
@@ -128,22 +129,24 @@ private theorem contDiffAt_radialFun_of_ne_zero {g : I × sphere (0 : E) 1 → s
     (hg : ContMDiff ((𝓡∂ 1).prod (𝓡 n)) (𝓡 n) k g) (hk : k ≤ ∞) {x : E} (hx : x ≠ 0) :
     ContDiffAt ℝ k (radialFun g) x := by
   have hnorm : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) k
-      fun y : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : TopologicalSpace.Opens E) ↦ ‖(y : E)‖ := fun y ↦
-    (contDiffAt_norm ℝ y.property).contMDiffAt.comp y contMDiff_subtypeVal.contMDiffAt
+      fun y : puncturedSpace E ↦ ‖(y : E)‖ := fun y ↦
+    (contDiffAt_norm ℝ (mem_puncturedSpace.mp y.property)).contMDiffAt.comp y
+      contMDiff_subtypeVal.contMDiffAt
   have hdir := contMDiff_normalize_sphere (E := E) (n := n) (m := k)
   have hmotion : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) k
-      fun y : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : TopologicalSpace.Opens E) ↦
+      fun y : puncturedSpace E ↦
         ‖(y : E)‖ • (g (collaredSmoothTransitionUnit ‖(y : E)‖,
         ⟨NormedSpace.normalize (y : E), mem_sphere_zero_iff_norm.2
-          (NormedSpace.norm_normalize_eq_one_iff.2 y.property)⟩) : E) :=
+          (NormedSpace.norm_normalize_eq_one_iff.2 (mem_puncturedSpace.mp y.property))⟩) : E) :=
     hnorm.smul (contMDiff_coe_sphere.comp
       (hg.comp (((contMDiff_collaredSmoothTransitionUnit hk).comp hnorm).prodMk hdir)))
   have hcomp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) k
-      (fun y : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : TopologicalSpace.Opens E) ↦ radialFun g y)
-      ⟨x, hx⟩ := by
+      (fun y : puncturedSpace E ↦ radialFun g y)
+      ⟨x, mem_puncturedSpace.mpr hx⟩ := by
     refine (hmotion _).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
     dsimp only
-    rw [radialFun, sphereCone_eq_norm_smul_sphereExtend, sphereExtend_of_ne_zero _ y.property]
+    rw [radialFun, sphereCone_eq_norm_smul_sphereExtend,
+      sphereExtend_of_ne_zero _ (mem_puncturedSpace.mp y.property)]
   exact contMDiffAt_iff_contDiffAt.1 (contMDiffAt_subtype_iff.1 hcomp)
 
 /-- The radial extension of a `C^k` family starting at the identity is `C^k`, for `k ≤ ∞`. Near
@@ -188,8 +191,7 @@ theorem radialExtension_apply (x : E) :
 /-- On the ray through a unit vector `u`, the radial extension is `r • u ↦ r • Φ (τ r, u)`. -/
 theorem radialExtension_smul_coe {r : ℝ} (hr : 0 ≤ r) (u : sphere (0 : E) 1) :
     Φ.radialExtension hk (r • (u : E)) = r • (Φ (collaredSmoothTransitionUnit r, u) : E) := by
-  rw [radialExtension_apply, sphereCone_smul_coe hr, norm_smul, norm_eq_of_mem_sphere u, mul_one,
-    Real.norm_of_nonneg hr]
+  rw [radialExtension_apply, sphereCone_smul_coe hr, norm_smul_of_mem_sphere hr u]
 
 /-- The inverse of the radial extension of `Φ` is the radial extension of the inverse
 diffeotopy. -/

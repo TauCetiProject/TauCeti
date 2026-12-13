@@ -28,10 +28,14 @@ terminal-object comparison compatible with inverse image on sheaf cohomology.
 
 ## Main declarations
 
+* `TauCeti.CategoryTheory.extFunctorObjIsoFunctorH`: Mathlib's sheaf cohomology functor
+  `Sheaf.functorH` as the functor `Extⁿ(ℤ, -)` out of the constant integral sheaf;
 * `CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoFunctorH`: the comparison as a natural
   isomorphism in the coefficient sheaf;
 * `CategoryTheory.Sheaf.cohomologyPresheafObjIsoH`: its specialization
   `Hⁿ(T, F) ≅ Hⁿ(F)` at a terminal object `T`, as an isomorphism of abelian groups;
+* `CategoryTheory.Sheaf.subsingleton_H_iff_subsingleton_H'`: in particular, the cohomology of
+  the site vanishes in some degree exactly when that of a terminal object does;
 * `CategoryTheory.Sheaf.H.equiv₀_cohomologyPresheafObjIsoH_hom_apply`: in degree `0` the
   comparison is the identity on sections over `T`.
 
@@ -48,23 +52,34 @@ namespace TauCeti
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
 
 noncomputable section
 
 variable [HasSheafify J AddCommGrpCat.{v}] [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
--- Mathlib's `extFunctorObj` and `functorH` use definitionally equal object and map data.
--- Naming that identification here isolates the definitional coincidence used below.
-private def extFunctorObjIsoFunctorH (n : ℕ) :
+/-- Mathlib's sheaf cohomology functor `Sheaf.functorH J n` is the functor `Extⁿ(ℤ, -)` out of
+the constant integral sheaf: the components are identities, and `Sheaf.H.map` is postcomposition
+of `Ext` classes. -/
+def extFunctorObjIsoFunctorH (n : ℕ) :
     (_root_.CategoryTheory.Abelian.extFunctor n).obj
         (op ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))) ≅
       _root_.CategoryTheory.Sheaf.functorH J n :=
-  NatIso.ofComponents (fun _ => Iso.refl _)
-    (by
-      intros
-      ext
-      rfl)
+  NatIso.ofComponents (fun _ => Iso.refl _) (fun f => by
+    ext x
+    exact (_root_.CategoryTheory.Sheaf.H.map_apply f x).symm)
+
+/-- The comparison with `Sheaf.functorH` is the identity on `Ext` classes. -/
+lemma extFunctorObjIsoFunctorH_hom_app_apply (n : ℕ) {F : Sheaf J AddCommGrpCat.{v}}
+    (x : _root_.CategoryTheory.Sheaf.H F n) :
+    (extFunctorObjIsoFunctorH n).hom.app F x = x := by
+  rfl
+
+/-- The inverse comparison with `Sheaf.functorH` is the identity on cohomology classes. -/
+lemma extFunctorObjIsoFunctorH_inv_app_apply (n : ℕ) {F : Sheaf J AddCommGrpCat.{v}}
+    (x : _root_.CategoryTheory.Sheaf.H F n) :
+    (extFunctorObjIsoFunctorH n).inv.app F x = x := by
+  rfl
 
 end
 
@@ -133,6 +148,15 @@ noncomputable abbrev cohomologyPresheafObjIsoH (F : Sheaf J AddCommGrpCat.{v}) (
     {T : C} (hT : IsTerminal T) :
     H' F n T ≅ AddCommGrpCat.of (H F n) :=
   (cohomologyPresheafEvaluationIsoFunctorH J n hT).app F
+
+/-- The cohomology of a sheaf vanishes in some degree exactly when its cohomology at a terminal
+object does. -/
+lemma subsingleton_H_iff_subsingleton_H' (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ)
+    {T : C} (hT : IsTerminal T) :
+    Subsingleton (F.H.{w} n) ↔ Subsingleton (F.H'.{w} n T) := by
+  let e := F.cohomologyPresheafObjIsoH n hT
+  exact ⟨fun _ ↦ (ConcreteCategory.bijective_of_isIso e.hom).injective.subsingleton,
+    fun _ ↦ (ConcreteCategory.bijective_of_isIso e.inv).injective.subsingleton⟩
 
 /-- The terminal-object comparison is precomposition of extensions with the inverse
 of the free-sheaf comparison. -/

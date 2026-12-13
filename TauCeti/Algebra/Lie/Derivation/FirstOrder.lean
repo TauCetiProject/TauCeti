@@ -87,8 +87,8 @@ def firstOrderAlgEquiv (e : K) (he : e * e = 0) (D : derivationLieAlgebra K B) :
   map_add' x y := by
     simp only [map_add, smul_add]
     abel
-  commutes' r := by
-    simp
+  map_smul' r x := by
+    simp [smul_add, smul_comm e r]
 
 variable (e : K) (he : e * e = 0)
 

@@ -28,6 +28,9 @@ with the plane, squaring to `-ab · Q m`; rescaling the form by `(-ab)⁻¹ = -a
 Iterating this over a diagonal form expresses the Clifford algebra of an even-dimensional
 diagonal form as a tensor product of quaternion algebras, which is how the Clifford invariant of
 a quadratic form is computed in terms of quaternion symbols (Lam, Chapter V, §2 and V.3.20).
+Over `ℝ`, the plane `⟨-1, -1⟩` gives the negative-plane recurrence
+`Cliff(Q ⊥ ⟨-1, -1⟩) ≅ Cliff(-Q) ⊗ ℍ` of the real periodicity table
+(`CliffordAlgebra.negativePlaneEquivQuaternion`).
 
 ## Main definitions
 
@@ -45,10 +48,6 @@ a quadratic form is computed in terms of quaternion symbols (Lam, Chapter V, §2
 
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields*, Graduate Studies in Mathematics 67,
   American Mathematical Society (2005), Chapter V, §2.
-* The construction adapts the volume-element argument of
-  `TauCeti.LinearAlgebra.CliffordAlgebra.NegativePlane` (`CliffordAlgebra.negativePlaneEquivTensor`)
-  from the real plane `⟨-1, -1⟩` to an arbitrary plane `⟨a, b⟩`: the same generator lift, inclusions
-  of the two factors, commutation argument, tensor-product lift, and check of the two composites.
 -/
 
 public section

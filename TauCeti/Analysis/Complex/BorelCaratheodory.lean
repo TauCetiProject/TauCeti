@@ -145,12 +145,8 @@ theorem Differentiable.isBigO_of_cexp_isBigO {H : ℂ → ℂ} (hH : Differentia
     linarith
   have hbc := Complex.borelCaratheodory hM hH.differentiableOn hMbound
     (by positivity : 0 < 2 * ‖z‖) hball
-  have hden : 2 * ‖z‖ - ‖z‖ = ‖z‖ := by ring
-  rw [hden, mul_div_cancel_right₀ _ hz0.ne'] at hbc
-  have hlast : ‖H 0‖ * (2 * ‖z‖ + ‖z‖) / ‖z‖ = 3 * ‖H 0‖ := by
-    field_simp
-    ring
-  rw [hlast] at hbc
+  have hlast : ‖H 0‖ * (2 * ‖z‖ + ‖z‖) / ‖z‖ = 3 * ‖H 0‖ := by field_simp; ring
+  rw [show 2 * ‖z‖ - ‖z‖ = ‖z‖ by ring, mul_div_cancel_right₀ _ hz0.ne', hlast] at hbc
   -- With `R = 2 ‖z‖` and `r = ‖z‖`, the estimate reads `‖H z‖ ≤ 2 M + 3 ‖H 0‖`.
   have hM2 : 2 * M + 3 * ‖H 0‖ = A + 2 * 2 ^ p * ‖z‖ ^ p := by
     simp only [M, A, Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (norm_nonneg z)]

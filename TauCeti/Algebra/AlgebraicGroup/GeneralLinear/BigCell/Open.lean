@@ -16,7 +16,9 @@ The regular block LDU coordinates give an open immersion into the actual general
 scheme, not just into matrix space. Its coordinate map sends each generic entry to the
 corresponding entry of the universal block-big-cell matrix. Over every coefficient algebra,
 an algebra map out of the determinant localization `CoordinateRing` factors uniquely through
-`blockBigCellCoordinateMap` exactly when its matrix's leading block minors are units.
+`blockBigCellCoordinateMap` exactly when its matrix's leading block minors are units. Over an
+integral domain the coordinate map is injective (`blockBigCellCoordinateMap_injective`): the
+block big cell is schematically dense in the general linear group.
 
 This realizes the ambient matrix open used to intersect a represented group scheme with the
 block LDU locus. It does not assert that the LDU factors of such an intersection belong to
@@ -78,6 +80,27 @@ theorem map_localizedGenericMatrix_blockBigCellCoordinateMap :
       blockBigCellMatrix R b := by
   ext i j
   simp [blockBigCellMatrix_apply]
+
+/-- **The block big cell is schematically dense in `GLₙ`** over an integral domain: the
+coordinate map of its inclusion is injective. Both coordinate algebras are localizations of the
+polynomial ring in the matrix entries at nonzero elements. -/
+theorem blockBigCellCoordinateMap_injective [IsDomain R] :
+    Function.Injective (blockBigCellCoordinateMap R n b) := by
+  -- The denominator is nonzero: it takes the value `1` at the identity matrix.
+  have hden : blockBigCellDenominator R b ≠ 0 := by
+    intro h
+    have h1 := aeval_blockBigCellDenominator (R := R) (b := b) (1 : Matrix (Fin n) (Fin n) R)
+    rw [h, map_zero] at h1
+    simp [Matrix.toBlock_one_self] at h1
+  have hinj : Function.Injective (algebraMap (MvPolynomial (Fin n × Fin n) R)
+      (BlockBigCellCoordinateAlgebra R b)) :=
+    IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors hden)
+  refine IsLocalization.injective_of_map_algebraMap_zero (S := CoordinateRing R n)
+    (M := Submonoid.powers (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)))
+    (blockBigCellCoordinateMap R n b).toRingHom fun p hp ↦ ?_
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← coordinateRingMap_apply,
+    blockBigCellCoordinateMap_coordinateRingMap] at hp
+  rw [hinj (hp.trans (map_zero _).symm), map_zero]
 
 /-- The block big cell, with its existing regular LDU coordinates, included in the underlying
 scheme of the general linear group. -/
@@ -169,8 +192,8 @@ variable {S : Type v} [CommRing S] [Algebra R S]
 across the block-big-cell coordinate map. -/
 @[simp]
 theorem blockBigCellEval_comp_blockBigCellCoordinateMap (f : CoordinateRing R n →ₐ[R] S)
-    (hf : ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toSquareBlockProp
-      fun j => b j ≤ b i).det)) :
+    (hf : ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toBlock
+      (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)) :
     (blockBigCellEval (R := R) ((localizedGenericMatrix R n).map f) hf).comp
       (blockBigCellCoordinateMap R n b) = f := by
   apply algHom_ext_away
@@ -182,8 +205,8 @@ theorem blockBigCellEval_comp_blockBigCellCoordinateMap (f : CoordinateRing R n 
 determinant localization. -/
 @[simp]
 theorem blockBigCellEval_blockBigCellCoordinateMap (f : CoordinateRing R n →ₐ[R] S)
-    (hf : ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toSquareBlockProp
-      fun j => b j ≤ b i).det)) (p : CoordinateRing R n) :
+    (hf : ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toBlock
+      (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)) (p : CoordinateRing R n) :
     blockBigCellEval (R := R) ((localizedGenericMatrix R n).map f) hf
       (blockBigCellCoordinateMap R n b p) = f p :=
   DFunLike.congr_fun (blockBigCellEval_comp_blockBigCellCoordinateMap R n b f hf) p
@@ -194,8 +217,8 @@ theorem blockBigCellEval_blockBigCellCoordinateMap (f : CoordinateRing R n →�
 theorem existsUnique_comp_blockBigCellCoordinateMap_iff (f : CoordinateRing R n →ₐ[R] S) :
     (∃! g : BlockBigCellCoordinateAlgebra R b →ₐ[R] S,
       g.comp (blockBigCellCoordinateMap R n b) = f) ↔
-      ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toSquareBlockProp
-        fun j => b j ≤ b i).det) := by
+      ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toBlock
+        (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) := by
   constructor
   · rintro ⟨g, rfl, _⟩
     rw [AlgHom.coe_comp, ← Matrix.map_map, map_localizedGenericMatrix_blockBigCellCoordinateMap]
@@ -219,8 +242,8 @@ theorem existsUnique_comp_blockBigCellCoordinateMap_iff_pointsMulEquiv
     (∃! g : BlockBigCellCoordinateAlgebra R b →ₐ[R] S,
       g.comp ((blockBigCellCoordinateMap R n b).comp
         (coordinateHopfAlgebraAlgEquiv R n).symm.toAlgHom) = f.ofConv) ↔
-      ∀ i, IsUnit (((pointsMulEquiv (R := R) n f : Matrix (Fin n) (Fin n) S).toSquareBlockProp
-        fun j => b j ≤ b i).det) := by
+      ∀ i, IsUnit (((pointsMulEquiv (R := R) n f : Matrix (Fin n) (Fin n) S).toBlock
+        (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) := by
   have hmatrix : (localizedGenericMatrix R n).map
       (f.ofConv.comp (coordinateHopfAlgebraAlgEquiv R n).toAlgHom) =
         (pointsMulEquiv (R := R) n f : Matrix (Fin n) (Fin n) S) := by

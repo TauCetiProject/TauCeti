@@ -47,9 +47,9 @@ the inverse.
   its inverse are convolution inverses as linear maps.
 * `AlgHom.mapValue`: post-composition with `φ : A →ₐ[R] B` as a monoid homomorphism of
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
-  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` recording its
-  functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it loses no
-  information when `φ` does not, and `AlgHom.range_mapValue` describing its image.
+  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` and `AlgHom.mapValue_mapValue`
+  recording its functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it
+  loses no information when `φ` does not, and `AlgHom.range_mapValue` describing its image.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
   injective `φ` maps onto the equalizer of `ψ₁` and `ψ₂`, the points coming from the source of `φ`
   are those on which `mapValue ψ₁` and `mapValue ψ₂` agree.
@@ -256,6 +256,11 @@ lemma mapValue_comp (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) :
     mapValue (H := H) (ψ.comp φ) = (mapValue ψ).comp (mapValue φ) := by
   ext f : 1
   simp [AlgHom.comp_assoc]
+
+/-- Mapping a point along `φ` and then along `ψ` maps it along `ψ ∘ φ`. -/
+lemma mapValue_mapValue (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : WithConv (H →ₐ[R] A)) :
+    mapValue ψ (mapValue φ f) = mapValue (ψ.comp φ) f := by
+  rw [mapValue_comp, MonoidHom.comp_apply]
 
 /-- Extending a base-valued point to `A` and then mapping it along `φ : A →ₐ[R] B` extends it to
 `B`. -/

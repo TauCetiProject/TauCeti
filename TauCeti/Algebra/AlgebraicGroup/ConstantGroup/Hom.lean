@@ -99,7 +99,7 @@ theorem mapDomain_comp_bijective
       (Bialgebra.comulAlgHom R C).comp g₀ := by
     ext x
     simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
-    refine Algebra.TensorProduct.eq_of_pi_bijective hp hp fun a b ↦ ?_
+    refine Algebra.TensorProduct.eq_of_pi_injective_of_pi_bijective hp.injective hp fun a b ↦ ?_
     have h₁ := DFunLike.congr_fun (congrArg WithConv.ofConv (map_mul p a b)) (g₀ x)
     have h₂ := DFunLike.congr_fun (congrArg WithConv.ofConv (map_mul φ a b)) x
     rw [WithConv.ofConv_toConv, AlgHom.convMul_apply] at h₁ h₂

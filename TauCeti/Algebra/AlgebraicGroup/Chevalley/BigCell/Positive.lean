@@ -60,8 +60,8 @@ theorem simplyConnectedWeylWordProd_eq_one_of_mem_borelSubgroup [Nontrivial A]
     exact congrArg (fun k => k ≤ a) (orderedWeightBlock_def (t.weightDegree ht) D.weight j).symm
   -- The two leading-block predicates have different decidability and subtype Fintype
   -- instances, so transport their determinants rather than rewriting the subtype itself.
-  rw [Matrix.equiv_block_det _ (q := fun j => orderedWeightBlock
-    (t.weightDegree ht) D.weight j ≤ a) (fun j => iff_of_eq (congrFun hp j).symm)]
+  rw [Matrix.det_toBlock_congr rfl (q := fun j => orderedWeightBlock
+    (t.weightDegree ht) D.weight j ≤ a) (fun j => iff_of_eq (congrFun hp j))]
   have htri := D.blockTriangular_of_mem_borelSubgroup A hl
   exact htri.isUnit_det_toSquareBlockProp (Matrix.isUnits_det_units _)
     (fun _ _ hji hi => hji.trans hi)

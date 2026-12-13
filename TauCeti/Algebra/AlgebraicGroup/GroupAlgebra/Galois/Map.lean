@@ -183,11 +183,11 @@ the ordinary split group-algebra morphism. -/
 @[simp]
 theorem groupAlgebraInvariantsBaseChangeBialgEquiv_naturality
     (f : Representation.IntertwiningMap rho tau) :
-    (groupAlgebraInvariantsBaseChangeBialgEquiv tau : _ →ₐc[L] _).comp
+    (groupAlgebraInvariantsBaseChangeBialgEquiv tau).toBialgHom.comp
         (Bialgebra.TensorProduct.map (BialgHom.id L L) (groupAlgebraInvariantsBialgHom f)) =
       (MonoidAlgebra.mapDomainBialgHom L
         f.toLinearMap.toAddMonoidHom.toMultiplicative).comp
-          ↑(groupAlgebraInvariantsBaseChangeBialgEquiv rho) := by
+          (groupAlgebraInvariantsBaseChangeBialgEquiv rho).toBialgHom := by
   apply BialgHom.coe_toAlgHom_injective
   apply Algebra.TensorProduct.ext'
   intro a x

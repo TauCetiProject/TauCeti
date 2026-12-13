@@ -8,21 +8,24 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.Orientation
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
-public import Mathlib.LinearAlgebra.Alternating.Curry
+public import Mathlib.Analysis.Normed.Module.Alternating.Curry
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 public import TauCeti.LinearAlgebra.Alternating.Derivation
 public import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Algebra.Lie.ExteriorPower
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Alternating.Uncurry.Fin
 
 /-!
 # Continuous oriented volume forms
 
 This file packages Mathlib's oriented volume form as a continuous alternating map.  The
 construction is shared by the manifold Riemannian volume form and the planar complex area form.
+Contraction by a vector has comass equal to its norm (`Orientation.norm_volumeFormL_curryLeft`).
 
 It also evaluates the volume form on an arbitrary, not necessarily orthonormal, family of vectors:
 its absolute value is the square root of the Gram determinant, it vanishes exactly on linearly
@@ -70,12 +73,68 @@ def volumeFormL (o : Orientation ℝ E (Fin n)) : E [⋀^Fin n]→L[ℝ] ℝ :=
 theorem volumeFormL_apply (o : Orientation ℝ E (Fin n)) (v : Fin n → E) :
     o.volumeFormL v = o.volumeForm v := (rfl)
 
+/-- Replacing the head of an orthonormal basis multiplies its oriented volume by the inner
+product with that head. -/
+theorem volumeForm_cons_succ_orthonormalBasis {k : ℕ}
+    [Fact (Module.finrank ℝ E = k + 1)] (o : Orientation ℝ E (Fin (k + 1)))
+    (b : OrthonormalBasis (Fin (k + 1)) ℝ E) (v : E) :
+    o.volumeForm (Fin.cons v (fun i ↦ b i.succ)) = ⟪v, b 0⟫ * o.volumeForm b := by
+  -- This calculation was extracted from the basis evaluation originally used in
+  -- TauCeti.volumeForm_cons_mfderiv_subtypeVal_boundary.
+  have hcons : Fin.cons v (fun i ↦ b i.succ) =
+      Matrix.vecCons v ((0 : Fin (k + 1)).removeNth b.toBasis) := by
+    rw [Fin.removeNth_zero]
+    simp only [Matrix.vecCons, OrthonormalBasis.coe_toBasis, Fin.tail_def]
+  rw [hcons, o.volumeForm.map_vecCons_removeNth_basis b.toBasis v 0,
+    OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
+    real_inner_comm v (b 0)]
+  simp only [Fin.val_zero, pow_zero, one_mul, smul_eq_mul, OrthonormalBasis.coe_toBasis]
+
 /-- `volumeFormL` evaluates to one on a positively oriented orthonormal basis. -/
 theorem volumeFormL_apply_orthonormal (o : Orientation ℝ E (Fin n))
     (b : OrthonormalBasis (Fin n) ℝ E) (hb : b.toBasis.orientation = o) :
     o.volumeFormL b = 1 := by
   rw [volumeFormL_apply, o.volumeForm_robust b hb]
   exact b.toBasis.det_self
+
+open ContinuousAlternatingMap in
+/-- Contraction of the oriented volume form by a vector has comass equal to its norm. -/
+@[simp]
+theorem norm_volumeFormL_curryLeft {k : ℕ} [Fact (Module.finrank ℝ E = k + 1)]
+    (o : Orientation ℝ E (Fin (k + 1))) (v : E) : ‖o.volumeFormL.curryLeft v‖ = ‖v‖ := by
+  have hupper : ‖o.volumeFormL.curryLeft v‖ ≤ ‖v‖ := by
+    apply ContinuousAlternatingMap.opNorm_le_bound _ (norm_nonneg v)
+    intro w
+    simpa only [curryLeft_apply_apply, volumeFormL_apply, Real.norm_eq_abs, Fin.prod_univ_succ,
+      Matrix.cons_val_zero, Matrix.cons_val_succ] using
+      o.abs_volumeForm_apply_le (Matrix.vecCons v w)
+  refine le_antisymm hupper ?_
+  by_cases hv : v = 0
+  · simp [hv]
+  let u := ‖v‖⁻¹ • v
+  have hu : ‖u‖ = 1 := by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
+      inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv)]
+  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_zero_eq
+    (Fact.out : Module.finrank ℝ E = k + 1) hu
+  let w : Fin k → E := Fin.tail b
+  have hbw : Matrix.vecCons u w = (b : Fin (k + 1) → E) := by
+    rw [← hb]
+    simpa only [w, Matrix.vecCons] using Fin.cons_self_tail (b : Fin (k + 1) → E)
+  have hprod : ∏ i, ‖w i‖ = 1 := by simp [w, Fin.tail, b.orthonormal.norm_eq_one]
+  have hval : ‖o.volumeFormL.curryLeft u w‖ = 1 := by
+    rw [curryLeft_apply_apply, hbw, volumeFormL_apply, Real.norm_eq_abs,
+      o.abs_volumeForm_apply_of_orthonormal]
+  have htest := (o.volumeFormL.curryLeft u).le_opNorm w
+  rw [hval, hprod, mul_one] at htest
+  have hscale : v = ‖v‖ • u := by
+    rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hv), one_smul]
+  calc
+    ‖v‖ = ‖v‖ * 1 := by ring
+    _ ≤ ‖v‖ * ‖o.volumeFormL.curryLeft u‖ := mul_le_mul_of_nonneg_left htest (norm_nonneg _)
+    _ = ‖o.volumeFormL.curryLeft v‖ := by
+      conv_rhs => rw [hscale]
+      simp only [map_smul, norm_smul, Real.norm_of_nonneg (norm_nonneg v)]
 
 /-- A top form taking value one on an oriented orthonormal basis is the volume form. -/
 theorem eq_volumeFormL_of_apply_orthonormal (o : Orientation ℝ E (Fin n))

@@ -32,6 +32,13 @@ instance, when `uᵢ` is a multiplicative unit with `‖uᵢ‖ sᵢ = rᵢ`, si
 `‖uᵢ⁻¹‖ = ‖uᵢ‖⁻¹`. These isomorphisms are the changes of coordinates between closed polydiscs,
 of arbitrary positive real radii, centred at points of `R`.
 
+When the `uᵢ` are only non-zero-divisors, for instance `uᵢ = π` with `‖π‖ < 1` and the radii
+`r = s = 1`, affine substitution is still injective
+(`TauCeti.MvPowerSeries.restrictedAffine_injective`): it is translation by `a`, an automorphism,
+followed by the formal rescaling `g ↦ g(u Y)`, which multiplies the coefficient of `Yᵐ` by `uᵐ`.
+So a function on the closed polydisc of radii `r` is determined by its pullback along the affine
+map `Y ↦ a + u Y`, the restriction of the function to the polydisc of radii `‖uᵢ‖ sᵢ` about `a`.
+
 ## Main definitions
 
 * `TauCeti.MvPowerSeries.restrictedAffine`: the substitution `f ↦ f(a + u Y)` as an `R`-algebra
@@ -46,6 +53,10 @@ of arbitrary positive real radii, centred at points of `R`.
 * `TauCeti.MvPowerSeries.restrictedEval₂_restrictedAffine`: the evaluation law.
 * `TauCeti.MvPowerSeries.restrictedAffine_one`: the case `u = 1` is translation.
 * `TauCeti.MvPowerSeries.restrictedAffine_zero`: the case `a = 0` is rescaling.
+* `TauCeti.MvPowerSeries.coe_restrictedAffine_zero`: for arbitrary `u`, the case `a = 0` is
+  Mathlib's formal rescaling.
+* `TauCeti.MvPowerSeries.restrictedAffine_injective`: affine substitution is injective when no
+  `uᵢ` is a zero divisor.
 * `TauCeti.MvPowerSeries.norm_restrictedAffineEquiv`: affine isomorphisms are isometries.
 
 ## References
@@ -257,5 +268,50 @@ theorem isometry_restrictedAffineEquiv : Isometry (restrictedAffineEquiv a u ha 
   AddMonoidHomClass.isometry_iff_norm _ |>.mpr (norm_restrictedAffineEquiv a u ha hu hu')
 
 end AffineEquiv
+
+section Injective
+
+variable [∀ i, Fact (0 < s i)]
+
+/-- **The case `a = 0` is formal rescaling**: the formal power series underlying `f(u Y)` is
+`MvPowerSeries.rescale u f`, whose coefficient of `Yᵐ` is `uᵐ fₘ`. Here the `uᵢ` are arbitrary
+constants with `‖uᵢ‖ sᵢ ≤ rᵢ`, not necessarily units. -/
+theorem coe_restrictedAffine_zero (u : Fin k → R) (h0 : ∀ i, ‖(0 : Fin k → R) i‖ ≤ r i)
+    (hu : ∀ i, ‖u i‖ * s i ≤ r i) (f : IsRestricted.subring (R := R) r) :
+    (restrictedAffine 0 u h0 hu f : MvPowerSeries (Fin k) R) = MvPowerSeries.rescale u f := by
+  -- the substituted series `0 + uᵢ Yᵢ` are the formal series `uᵢ • Yᵢ`
+  have hg : (fun i ↦ ((algebraMap R _ ((0 : Fin k → R) i) + algebraMap R _ (u i) *
+      ⟨X i, isRestricted_monomial s (Finsupp.single i 1) 1⟩ : IsRestricted.subring (R := R) s) :
+        MvPowerSeries (Fin k) R)) = u • X := by
+    funext i
+    simp [smul_eq_C_mul]
+  rw [restrictedAffine_def, coe_restrictedAnalyticSubst_eq_subst _ _ (by
+    rw [hg]; exact HasSubst.smul_X u), hg, rescale_eq_subst]
+
+/-- **Affine substitution by non-zero-divisors is injective**: if no `uᵢ` is a zero divisor of
+`R`, then `f(a + u Y)` determines `f`. Translation by `a` is an automorphism, and the coefficient
+of `Yᵐ` in `g(u Y)` is `uᵐ gₘ`. -/
+theorem restrictedAffine_injective [NormOneClass R] (a u : Fin k → R) (ha : ∀ i, ‖a i‖ ≤ r i)
+    (hu : ∀ i, ‖u i‖ * s i ≤ r i) (hu₀ : ∀ i, u i ∈ nonZeroDivisors R) :
+    Function.Injective (restrictedAffine a u ha hu) := by
+  obtain hR | hR := subsingleton_or_nontrivial R
+  · exact fun f g _ ↦ Subtype.ext <| MvPowerSeries.ext fun _ ↦ Subsingleton.elim _ _
+  -- the radii `r` are positive, since `0 < ‖uᵢ‖ sᵢ ≤ rᵢ`
+  have : ∀ i, Fact (0 < r i) := fun i ↦ ⟨(mul_pos (norm_pos_iff.2 (nonZeroDivisors.ne_zero
+    (hu₀ i))) (Fact.out : 0 < s i)).trans_le (hu i)⟩
+  have h0 : ∀ i, ‖(0 : Fin k → R) i‖ ≤ r i := fun i ↦ by simpa using (Fact.out : 0 < r i).le
+  -- `f(a + u Y)` is the rescaling by `u` of the translate `f(a + X)`
+  have hcomp : restrictedAffine a u ha hu =
+      (restrictedAffine 0 u h0 hu).comp (restrictedTranslate a ha) :=
+    (eq_restrictedAffine a u ha hu ((restrictedAffine 0 u h0 hu).comp (restrictedTranslate a ha))
+      ((continuous_restrictedAffine 0 u h0 hu).comp (continuous_restrictedTranslate a ha))
+      fun i ↦ by simp [add_comm]).symm
+  rw [hcomp, AlgHom.coe_comp]
+  refine Function.Injective.comp ?_
+    (coe_restrictedTranslateEquiv a ha ▸ (restrictedTranslateEquiv a ha).injective)
+  exact fun f g hfg ↦ Subtype.ext <| rescale_injective hu₀ <| by
+    rw [← coe_restrictedAffine_zero u h0 hu, ← coe_restrictedAffine_zero u h0 hu, hfg]
+
+end Injective
 
 end TauCeti.MvPowerSeries
