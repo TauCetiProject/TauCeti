@@ -172,11 +172,8 @@ theorem localOrder_span_range {ι : Type*} (f : ι → R) :
 /-- An ideal of finite order `r` contains an element outside the `(r + 1)`-st power of the
 maximal ideal. -/
 theorem exists_mem_notMem_maximalIdeal_pow_succ {I : Ideal R} {r : ℕ}
-    (h : I.localOrder = r) : ∃ x ∈ I, x ∉ maximalIdeal R ^ (r + 1) := by
-  refine Set.not_subset.mp fun hI ↦ ?_
-  have := (natCast_le_localOrder_iff I (r + 1)).mpr hI
-  rw [h, Nat.cast_le] at this
-  omega
+    (h : I.localOrder = r) : ∃ x ∈ I, x ∉ maximalIdeal R ^ (r + 1) :=
+  Set.not_subset.mp ((localOrder_eq_natCast_iff I r).mp h).2
 
 /-- Local order is superadditive on products. Equality holds in a regular local ring, but not
 in general: in `k[ε] ⧸ (ε²)` the maximal ideal has order one and its square has order `∞`. -/
@@ -207,23 +204,21 @@ is the sum of their orders. -/
 @[simp]
 theorem localOrder_mul [NoZeroDivisors (maximalIdeal R).AssociatedGraded] (I J : Ideal R) :
     (I * J).localOrder = I.localOrder + J.localOrder := by
-  refine le_antisymm ?_ (localOrder_add_le_localOrder_mul I J)
+  have hlower := localOrder_add_le_localOrder_mul I J
   cases hI : I.localOrder with
-  | top => simp
+  | top => simpa [hI] using hlower
   | coe r =>
     cases hJ : J.localOrder with
-    | top => simp
+    | top => simpa [hJ] using hlower
     | coe s =>
       obtain ⟨x, hxI, hx⟩ := exists_mem_notMem_maximalIdeal_pow_succ hI
       obtain ⟨y, hyJ, hy⟩ := exists_mem_notMem_maximalIdeal_pow_succ hJ
       have hxy := AssociatedGraded.mul_notMem_pow_succ
         ((natCast_le_localOrder_iff I r).mp hI.ge hxI) hx
         ((natCast_le_localOrder_iff J s).mp hJ.ge hyJ) hy
-      have hlt : (I * J).localOrder < ((r + s : ℕ) : ℕ∞) + 1 := by
-        refine lt_of_not_ge fun h ↦ hxy ?_
-        rw [← Nat.cast_add_one, natCast_le_localOrder_iff] at h
-        exact h (mul_mem_mul hxI hyJ)
-      rwa [ENat.lt_add_one_iff (ENat.natCast_ne_top _), Nat.cast_add] at hlt
+      rw [← Nat.cast_add, localOrder_eq_natCast_iff]
+      refine ⟨(natCast_le_localOrder_iff _ _).mp ?_, fun h ↦ hxy (h (mul_mem_mul hxI hyJ))⟩
+      simpa only [hI, hJ, Nat.cast_add] using hlower
 
 /-- **Ideal order of a power.** If `gr_𝔪 R` has no zero divisors, as for a regular local ring, the
 `n`-th power of an ideal has exactly `n` times its order. This includes `n = 0`, where both sides

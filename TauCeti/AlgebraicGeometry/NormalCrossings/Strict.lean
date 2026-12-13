@@ -82,6 +82,11 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
+private theorem subschemeMap_apply_subschemeι {X Y : Scheme.{u}} {I : X.IdealSheafData}
+    {J : Y.IdealSheafData} {f : X ⟶ Y} (h : J ≤ I.map f) (y : I.subscheme) :
+    J.subschemeι (IdealSheafData.subschemeMap I J f h y) = f (I.subschemeι y) := by
+  rw [← Scheme.Hom.comp_apply, IdealSheafData.subschemeMap_subschemeι, Scheme.Hom.comp_apply]
+
 /-- A finite family of ideal sheaves on `X`, the components of a strict normal crossings
 divisor. The components carry their scheme structure; transversality (`SNCData.IsTransverse`)
 forces them to be regular, hence reduced. -/
@@ -415,57 +420,45 @@ theorem IsTransverse.comap {C : Y.SNCData} (hC : C.IsTransverse) (f : X ⟶ Y)
   set I := C.stratum J
   obtain ⟨_, hdim⟩ := (isTransverse_iff C).mp hC J hJ
   let g := IdealSheafData.subschemeMap (I.comap f) I f (I.le_map_comap f)
-  -- `g` is the base change of `f` along the stratum, up to the isomorphism `comapIso`.
-  have hgsnd : (I.comapIso f).hom ≫ pullback.snd _ _ = g := IdealSheafData.comapIso_hom_snd I f
-  have : IsOpenImmersion g := by
-    rw [← hgsnd]
-    infer_instance
-  have hg (y : (I.comap f).subscheme) : f ((I.comap f).subschemeι y) = I.subschemeι (g y) := by
-    rw [← Scheme.Hom.comp_apply, ← IdealSheafData.subschemeMap_subschemeι, Scheme.Hom.comp_apply]
+  have : IsOpenImmersion g :=
+    MorphismProperty.of_isPullback (I.isPullback_comap_subschemeι f) inferInstance
   refine ⟨TauCeti.AlgebraicGeometry.IsRegular.of_isOpenImmersion g, fun y ↦ ?_⟩
   -- Open immersions induce isomorphisms of local rings.
   rw [← ringKrullDim_eq_of_ringEquiv (asIso (g.stalkMap y)).commRingCatIsoToRingEquiv,
     ← ringKrullDim_eq_of_ringEquiv
-      (asIso (f.stalkMap ((I.comap f).subschemeι y))).commRingCatIsoToRingEquiv, hg]
+      (asIso (f.stalkMap ((I.comap f).subschemeι y))).commRingCatIsoToRingEquiv,
+    ← subschemeMap_apply_subschemeι (I.le_map_comap f)]
   exact hdim (g y)
 
-/-- **Transversality pulls back along smooth morphisms.** If the target has Noetherian local rings
-along the divisor, the inverse image of a transverse datum along a smooth morphism is
-transverse. -/
+/-- **Transversality pulls back along smooth morphisms.** The target stalks at images of points
+of the inverse image divisor must be Noetherian. -/
 theorem IsTransverse.comap_of_smooth {C : Y.SNCData} (hC : C.IsTransverse) (f : X ⟶ Y)
-    [Smooth f] (hnoeth : ∀ y ∈ C.divisor.support, IsNoetherianRing (Y.presheaf.stalk y)) :
+    [Smooth f]
+    (hnoeth : ∀ x : X, f x ∈ C.divisor.support → IsNoetherianRing (Y.presheaf.stalk (f x))) :
     (C.comap f).IsTransverse := by
   refine (isTransverse_iff _).mpr fun J hJ ↦ ?_
   rw [stratum_comap]
   set I := C.stratum J
-  obtain ⟨_, hdim⟩ := (isTransverse_iff C).mp hC J hJ
+  have := hC.isRegular hJ
   let g := IdealSheafData.subschemeMap (I.comap f) I f (I.le_map_comap f)
-  have hgsnd : (I.comapIso f).hom ≫ pullback.snd _ _ = g := IdealSheafData.comapIso_hom_snd I f
-  have : Smooth g := by
-    rw [← hgsnd]
-    infer_instance
+  have : Smooth g :=
+    MorphismProperty.of_isPullback (I.isPullback_comap_subschemeι f) inferInstance
   refine ⟨TauCeti.AlgebraicGeometry.IsRegular.of_smooth g, fun y ↦ ?_⟩
   set x := (I.comap f).subschemeι y
-  have heq : f x = I.subschemeι (g y) := by
-    rw [← Scheme.Hom.comp_apply, ← IdealSheafData.subschemeMap_subschemeι,
-      Scheme.Hom.comp_apply]
   have hfxI : f x ∈ I.support := by
     rw [← SetLike.mem_coe, ← IdealSheafData.range_subschemeι]
-    exact ⟨g y, heq.symm⟩
+    exact ⟨g y, subschemeMap_apply_subschemeι (I.le_map_comap f) y⟩
   obtain ⟨j, hj⟩ := hJ
   have hfxD : f x ∈ C.divisor.support :=
     C.mem_support_divisor.mpr ⟨j, ((C.support_stratum J).le.trans (biInf_le _ hj)) hfxI⟩
-  have : IsNoetherianRing (Y.presheaf.stalk (f x)) := hnoeth (f x) hfxD
+  have : IsNoetherianRing (Y.presheaf.stalk (f x)) := hnoeth x hfxD
   have : IsNoetherianRing (X.presheaf.stalk x) :=
     (f.isNoetherianRing_stalk_iff_of_flat_of_locallyOfFiniteType x).mp inferInstance
   let := (f.stalkMap x).hom.toAlgebra
   have := f.isLocalHom_stalkMap_toAlgebra x
   have : Module.Flat (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := Flat.stalkMap f x
-  have hY : ringKrullDim (Y.presheaf.stalk (f x)) =
-      ringKrullDim (Y.presheaf.stalk (f x) ⧸ I.stalkIdeal (f x)) + J.card := by
-    rw [heq, ringKrullDim_eq_of_ringEquiv (I.stalkQuotientStalkIdealEquiv (g y))]
-    exact hdim (g y)
-  have hX := TauCeti.ringKrullDim_eq_quotient_add_of_flat (S := X.presheaf.stalk x) hY
+  have hX := TauCeti.ringKrullDim_eq_quotient_add_of_hasGoingDown
+    (S := X.presheaf.stalk x) (hC.ringKrullDim_stalk ⟨j, hj⟩ hfxI)
   rw [RingHom.algebraMap_toAlgebra, ← IdealSheafData.stalkIdeal_comap] at hX
   rw [hX, ringKrullDim_eq_of_ringEquiv ((I.comap f).stalkQuotientStalkIdealEquiv y)]
 
@@ -546,6 +539,19 @@ theorem IsStrictNormalCrossings.exists_stalkIdeal_eq_span_prod {D : X.IdealSheaf
     rw [Finset.univ_eq_empty, Finset.prod_empty, Ideal.span_singleton_one]
     exact D.stalkIdeal_eq_top_of_notMem_support hx
 
+/-- Each stalk ideal of a strict normal crossings divisor is generated by a nonzerodivisor. -/
+theorem IsStrictNormalCrossings.exists_stalkIdeal_eq_span_singleton {D : X.IdealSheafData}
+    (hD : D.IsStrictNormalCrossings) (x : X) :
+    ∃ a : X.presheaf.stalk x, IsSMulRegular (X.presheaf.stalk x) a ∧
+      D.stalkIdeal x = Ideal.span {a} := by
+  by_cases hx : x ∈ D.support
+  · have := (isStrictNormalCrossings_iff.mp hD).choose_spec.2.1 x hx
+    have : IsDomain (X.presheaf.stalk x) := TauCeti.IsRegularLocalRing.isDomain
+    obtain ⟨n, f, hf, hspan⟩ := hD.exists_stalkIdeal_eq_span_prod x
+    refine ⟨_, IsSMulRegular.of_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ hi ↦ ?_), hspan⟩
+    exact hf.ne_zero i (by rw [show f i = 0 from Subtype.ext hi, map_zero])
+  · exact ⟨1, .one _, by rw [Ideal.span_singleton_one, D.stalkIdeal_eq_top_of_notMem_support hx]⟩
+
 /-- **A strict normal crossings divisor is an effective Cartier divisor.** -/
 theorem IsStrictNormalCrossings.isEffectiveCartier [IsLocallyNoetherian X]
     {D : X.IdealSheafData} (hD : D.IsStrictNormalCrossings) : D.IsEffectiveCartier := by
@@ -563,7 +569,7 @@ theorem IsStrictNormalCrossings.comap {D : Y.IdealSheafData} (hD : D.IsStrictNor
     (f : X ⟶ Y) [Smooth f] : (D.comap f).IsStrictNormalCrossings := by
   obtain ⟨C, rfl, hreg, hC⟩ := isStrictNormalCrossings_iff.mp hD
   refine isStrictNormalCrossings_iff.mpr ⟨C.comap f, (C.divisor_comap f).symm, fun x hx ↦ ?_,
-    hC.comap_of_smooth f fun y hy ↦ have := hreg y hy; inferInstance⟩
+    hC.comap_of_smooth f fun x hx ↦ have := hreg (f x) hx; inferInstance⟩
   rw [IdealSheafData.support_comap] at hx
   exact mem_regularLocus.mp (f.mem_regularLocus_of_mem_smoothLocus
     (f.smoothLocus_eq_top.symm ▸ TopologicalSpace.Opens.mem_top x)
@@ -643,36 +649,25 @@ private theorem comap_stratum_sigmaSNCData_of_all_eq {ι : Type u} [Fintype ι]
   conv_lhs => rw [← image_preimage_sigmaMk (C := C) hi, Finset.sup_image]
   exact Finset.sup_congr rfl fun q _ ↦ comap_map_of_isClosedImmersion_comp _ _
 
-private theorem isIso_subschemeMap_sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
-    (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι} {i : ι}
-    (hJ : J.Nonempty) (hmix : ∀ p ∈ J, p.1 = i) (J' : Finset (C i).ι)
-    (hcomap : ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) = (C i).stratum J') :
-    IsIso (subschemeMap ((C i).stratum J') ((sigmaSNCData X C).stratum J) (Sigma.ι X i)
-      (le_map_iff_comap_le.mpr hcomap.le)) := by
-  set I := (sigmaSNCData X C).stratum J
-  have hsupp : (I.support : Set ↥(∐ X)) ⊆ Set.range (Sigma.ι X i) := by
-    intro x hx
-    obtain ⟨j, z, rfl⟩ := (sigmaOpenCover X).exists_eq x
-    by_cases hji : j = i
-    · subst hji; exact ⟨z, rfl⟩
-    · obtain ⟨p, hp⟩ := hJ
-      have htop := comap_stratum_sigmaSNCData_of_ne X C
-        ⟨p, hp, fun h ↦ hji (h.symm.trans (hmix p hp))⟩
-      have hzj : z ∈ (I.comap (Sigma.ι X j)).support := (support_comap I (Sigma.ι X j)).symm ▸ hx
-      rw [htop, support_top] at hzj
-      exact absurd hzj (Set.notMem_empty _)
-  have := I.isIso_pullback_snd_of_support_subset_range (Sigma.ι X i) hsupp
-  have hfac : subschemeMap ((C i).stratum J') I (Sigma.ι X i) (le_map_iff_comap_le.mpr hcomap.le) =
-      eqToHom (congrArg subscheme hcomap.symm) ≫
-        subschemeMap (I.comap (Sigma.ι X i)) I (Sigma.ι X i) (I.le_map_comap _) := by
-    rw [← cancel_mono I.subschemeι, Category.assoc, subschemeMap_subschemeι,
-      subschemeMap_subschemeι, eqToHom_subschemeι_assoc]
-    exact hcomap.symm
-  have : IsIso (subschemeMap (I.comap (Sigma.ι X i)) I (Sigma.ι X i) (I.le_map_comap _)) := by
-    rw [← comapIso_hom_snd I (Sigma.ι X i)]
-    infer_instance
-  rw [hfac]
+private theorem isIso_subschemeMap_of_comap_eq {Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] {I : Y.IdealSheafData} {I' : X.IdealSheafData}
+    (hcomap : I.comap f = I') (hsupp : (I.support : Set Y) ⊆ Set.range f) :
+    IsIso (subschemeMap I' I f (le_map_iff_comap_le.mpr hcomap.le)) := by
+  subst I'
+  have heq : (I.comapSubschemeIso f hsupp).hom =
+      subschemeMap (I.comap f) I f (I.le_map_comap f) := by
+    rw [← cancel_mono I.subschemeι, comapSubschemeIso_hom_subschemeι, subschemeMap_subschemeι]
+  rw [← heq]
   infer_instance
+
+private theorem support_stratum_sigmaSNCData_subset_range {ι : Type u} [Fintype ι]
+    (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι}
+    {p : (sigmaSNCData X C).ι} (hp : p ∈ J) :
+    (((sigmaSNCData X C).stratum J).support : Set ↥(∐ X)) ⊆ Set.range (Sigma.ι X p.1) := by
+  have hcomp : ((sigmaSNCData X C).stratum J).support ≤ ((sigmaSNCData X C).comp p).support :=
+    ((sigmaSNCData X C).support_stratum J).le.trans (biInf_le _ hp)
+  exact Set.Subset.trans hcomp
+    (support_map_subset_range_of_isClosedImmersion_comp ((C p.1).comp p.2) (Sigma.ι X p.1))
 
 private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (hC : ∀ i, (C i).IsTransverse) :
@@ -704,15 +699,16 @@ private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι →
     have hcomap : I.comap (Sigma.ι X p₀.1) = I' :=
       comap_stratum_sigmaSNCData_of_all_eq X C p₀.1 hmix
     let g := subschemeMap I' I (Sigma.ι X p₀.1) (le_map_iff_comap_le.mpr hcomap.le)
-    have : IsIso g := isIso_subschemeMap_sigma X C ⟨p₀, hp₀⟩ hmix J' hcomap
+    have : IsIso g := isIso_subschemeMap_of_comap_eq _ hcomap
+      (support_stratum_sigmaSNCData_subset_range X C hp₀)
     obtain ⟨_, hdim⟩ := (SNCData.isTransverse_iff _).mp (hC p₀.1) J' hJ'
     refine ⟨TauCeti.AlgebraicGeometry.IsRegular.of_isOpenImmersion (inv g), fun y ↦ ?_⟩
     let y' := (inv g) y
     have hy : g y' = y := by
       rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id]
       simp
-    have hxy : I.subschemeι (g y') = Sigma.ι X p₀.1 (I'.subschemeι y') := by
-      rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply]
+    have hxy : I.subschemeι (g y') = Sigma.ι X p₀.1 (I'.subschemeι y') :=
+      subschemeMap_apply_subschemeι (le_map_iff_comap_le.mpr hcomap.le) y'
     calc
       ringKrullDim ((∐ X).presheaf.stalk (I.subschemeι y))
         = ringKrullDim ((∐ X).presheaf.stalk (Sigma.ι X p₀.1 (I'.subschemeι y'))) := by

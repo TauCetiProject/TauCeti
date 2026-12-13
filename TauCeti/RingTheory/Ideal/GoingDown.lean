@@ -25,6 +25,7 @@ holds for every ideal `P` by passing to its minimal primes. Unlike Mathlib's
 
 ## Main results
 
+* `Algebra.HasGoingDown.quotient`: going down survives quotienting by an ideal of the base.
 * `Ideal.under_mem_minimalPrimes_of_mem_minimalPrimes_map`: under going down, minimal primes
   over `I S` contract to minimal primes over `I`.
 * `Ideal.under_mem_minimalPrimes`: under going down, minimal primes contract to minimal primes.
@@ -32,6 +33,40 @@ holds for every ideal `P` by passing to its minimal primes. Unlike Mathlib's
 -/
 
 public section
+
+open Ideal in
+/-- Going down is preserved by quotienting the base by an ideal and the algebra by its extension. -/
+theorem Algebra.HasGoingDown.quotient {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra.HasGoingDown R S] (I : Ideal R) :
+    Algebra.HasGoingDown (R ⧸ I) (S ⧸ I.map (algebraMap R S)) := by
+  let r := Ideal.Quotient.mk I
+  let s := Ideal.Quotient.mk (I.map (algebraMap R S))
+  let f := algebraMap R S
+  let g := algebraMap (R ⧸ I) (S ⧸ I.map f)
+  have hcomm : g.comp r = s.comp f :=
+    RingHom.ext Ideal.Quotient.algebraMap_quotient_map_quotient
+  constructor
+  intro p hp Q hQ hpQ
+  let p₀ := p.comap r
+  let Q₀ := Q.comap s
+  have : p₀.IsPrime := comap_isPrime _ _
+  have : Q₀.IsPrime := comap_isPrime _ _
+  have hle : p₀ ≤ Q₀.under R := by
+    rw [under_def, comap_comap, ← hcomm, ← comap_comap]
+    exact comap_mono hpQ.le
+  obtain ⟨P₀, hP₀Q₀, hP₀, hP₀p₀⟩ :=
+    Ideal.exists_ideal_le_liesOver_of_le (R := R) (S := S) (q := Q₀.under R) Q₀ hle
+  have hI : I ≤ p₀ := by
+    intro x hx
+    have hzero : r x = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hx
+    exact mem_comap.mpr (hzero.symm ▸ p.zero_mem)
+  have hIS : I.map f ≤ P₀ :=
+    map_le_iff_le_comap.mpr (hI.trans_eq hP₀p₀.over)
+  refine ⟨P₀.map s, map_le_iff_le_comap.mpr hP₀Q₀,
+    isPrime_map_quotientMk_of_isPrime hIS, ⟨?_⟩⟩
+  apply comap_injective_of_surjective (f := r) Ideal.Quotient.mk_surjective
+  rw [under_def, comap_comap, hcomm, ← comap_comap, comap_map_mk hIS]
+  exact hP₀p₀.over
 
 namespace Ideal
 

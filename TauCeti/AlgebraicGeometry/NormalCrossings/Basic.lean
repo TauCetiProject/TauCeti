@@ -8,8 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Stalk
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Normal crossings divisors
@@ -19,19 +22,19 @@ becomes a strict normal crossings divisor (`IsStrictNormalCrossings`) after base
 surjective étale morphism `f : X' ⟶ X`. Unlike strict normal crossings, components of `D` may cross
 themselves: a nodal curve on a smooth surface is normal crossings, even when irreducible.
 
-This is a global single-cover formulation applied to arbitrary ideal sheaves (without assuming `X`
-is locally Noetherian or `D` is effective Cartier upfront; on locally Noetherian schemes the
-effective Cartier property is derived in `IsNormalCrossings.isEffectiveCartier`). Because
-`SNCData` has finitely many components, it implies the étale-local, per-point definitions in
-de Jong (1996, 2.4) and Stacks Project Tag 0CBN, and agrees with the étale-local condition on
-quasi-compact schemes (`isNormalCrossings_of_forall_exists_etale`).
+The global cover is the formulation of de Jong (1996, §2.4) for divisors on Noetherian schemes.
+Stacks Project Tag 0CBN defines normal crossings for effective Cartier divisors on locally
+Noetherian schemes using an étale neighbourhood of each point of the divisor. A global witness
+supplies those neighbourhoods. In Lean, `SNCData` has finitely many components, and
+`isNormalCrossings_of_forall_exists_etale` assembles pointwise witnesses when the support is
+quasi-compact.
 
 Because strict normal crossings divisors pull back along smooth morphisms, normal crossings
 divisors pull back along smooth morphisms and satisfy étale descent
-(`IsNormalCrossings.comap`, `IsNormalCrossings.of_etale_of_surjective`). Along a normal crossings
-divisor, the local rings of `X` are regular, so on a locally Noetherian scheme `D` is an effective
-Cartier divisor, and at every point `x` the stalk order `D.stalkOrder x` is bounded above by the
-local Krull dimension `dim 𝒪_{X,x}` (`IsNormalCrossings.stalkOrder_le_ringKrullDim`).
+(`IsNormalCrossings.comap`, `IsNormalCrossings.of_etale_of_support_subset_range`). Along a normal
+crossings divisor the local rings of `X` are regular. With a finitely generated ideal sheaf, `D`
+is an effective Cartier divisor. At every point `x`, its stalk order `D.stalkOrder x` is at most
+the local Krull dimension `dim 𝒪_{X,x}` (`IsNormalCrossings.stalkOrder_le_ringKrullDim`).
 
 ## Main definitions
 
@@ -46,16 +49,16 @@ local Krull dimension `dim 𝒪_{X,x}` (`IsNormalCrossings.stalkOrder_le_ringKru
   crossings.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.isRegularLocalRing_stalk`: the
   ambient scheme has regular local rings at every point of a normal crossings divisor.
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.isEffectiveCartier`: on a locally
-  Noetherian scheme, a normal crossings divisor is an effective Cartier divisor.
+* `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.isEffectiveCartier`: a normal
+  crossings divisor with a finitely generated ideal sheaf is effective Cartier.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.comap` and
-  `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_iff_of_etale_of_surjective`: smooth
-  pullback and étale descent.
+  `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_iff_of_etale_of_support_subset_range`:
+  smooth pullback and étale descent.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_of_finite_family_of_etale`,
   `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_iff_of_finite_family_of_etale`, and
   `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_of_forall_exists_etale`: detection by a
-  finite covering family of étale morphisms (a finite jointly surjective family of étale morphisms)
-  and étale locality on quasi-compact schemes.
+  finite family of étale morphisms whose images cover the support, and étale locality for
+  quasi-compact support.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.stalkOrder_le_ringKrullDim`: the
   multiplicity at any point is at most the Krull dimension of the local ring.
 
@@ -79,9 +82,10 @@ variable {X Y : Scheme.{u}}
 /-- An ideal sheaf `D` on `X` is a *normal crossings divisor* if there is a surjective étale
 morphism `f : X' ⟶ X` such that `D.comap f` is a strict normal crossings divisor.
 
-This global single-cover formulation applies to arbitrary ideal sheaves; it implies the étale-local
-definition of de Jong (1996, 2.4) and Stacks Project Tag 0CBN, and agrees with it on quasi-compact
-schemes (see `isNormalCrossings_of_forall_exists_etale`). -/
+This extends de Jong's single-cover formulation for divisors on Noetherian schemes to arbitrary
+ideal sheaves. For effective Cartier divisors on locally Noetherian schemes, a global witness
+gives the pointwise witnesses of Stacks Project Tag 0CBN. The Lean criterion
+`isNormalCrossings_of_forall_exists_etale` assembles local witnesses on quasi-compact support. -/
 def IsNormalCrossings (D : X.IdealSheafData) : Prop :=
   ∃ (X' : Scheme.{u}) (f : X' ⟶ X), Etale f ∧ Surjective f ∧ (D.comap f).IsStrictNormalCrossings
 
@@ -112,13 +116,21 @@ theorem IsNormalCrossings.isRegularLocalRing_stalk {D : X.IdealSheafData}
   have := hreg x' hx'
   exact f.isRegularLocalRing_stalk_of_flat x'
 
-/-- **On a locally Noetherian scheme, a normal crossings divisor is an effective Cartier
-divisor.** -/
-theorem IsNormalCrossings.isEffectiveCartier [IsLocallyNoetherian X] {D : X.IdealSheafData}
+/-- A normal crossings divisor with a finitely generated ideal sheaf is effective Cartier.
+Finite generation is expressed by the local finite presentation of its closed immersion. -/
+theorem IsNormalCrossings.isEffectiveCartier {D : X.IdealSheafData}
+    [LocallyOfFinitePresentation D.subschemeι]
     (hD : D.IsNormalCrossings) : D.IsEffectiveCartier := by
   obtain ⟨X', f, _, _, hSNC⟩ := hD
-  have := LocallyOfFiniteType.isLocallyNoetherian f
-  exact IsEffectiveCartier.of_comap f hSNC.isEffectiveCartier
+  refine isEffectiveCartier_of_exists_stalkIdeal_eq_span_singleton fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := f.surjective x
+  let _ := (f.stalkMap y).hom.toAlgebra
+  have : Module.FaithfullyFlat (X.presheaf.stalk (f y)) (X'.presheaf.stalk y) :=
+    f.faithfullyFlat_stalkMap y (Flat.stalkMap f y)
+  refine (Module.FaithfullyFlat.exists_isSMulRegular_and_eq_span_singleton_iff
+    (B := X'.presheaf.stalk y)).mpr ?_
+  rw [RingHom.algebraMap_toAlgebra, ← stalkIdeal_comap]
+  exact hSNC.exists_stalkIdeal_eq_span_singleton y
 
 /-- **Normal crossings divisors pull back along smooth morphisms.** -/
 theorem IsNormalCrossings.comap {D : Y.IdealSheafData} (hD : D.IsNormalCrossings)
@@ -128,25 +140,10 @@ theorem IsNormalCrossings.comap {D : Y.IdealSheafData} (hD : D.IsNormalCrossings
   rw [← comap_comp, pullback.condition, comap_comp]
   exact hSNC.comap (pullback.snd f g)
 
-/-- **Étale descent for normal crossings divisors.** If the inverse image of `D` along a
-surjective étale morphism is normal crossings, then `D` is normal crossings. -/
-theorem IsNormalCrossings.of_etale_of_surjective {D : Y.IdealSheafData} (f : X ⟶ Y)
-    [Etale f] [Surjective f] (hD : (D.comap f).IsNormalCrossings) : D.IsNormalCrossings := by
-  obtain ⟨X', g, _, _, hSNC⟩ := hD
-  exact ⟨X', g ≫ f, inferInstance, inferInstance, (comap_comp D g f).symm ▸ hSNC⟩
-
-/-- **Étale invariance of normal crossings divisors.** Along a surjective étale morphism, `D` is
-normal crossings if and only if its inverse image is normal crossings. -/
-theorem isNormalCrossings_iff_of_etale_of_surjective {D : Y.IdealSheafData} (f : X ⟶ Y)
-    [Etale f] [Surjective f] : (D.comap f).IsNormalCrossings ↔ D.IsNormalCrossings :=
-  ⟨IsNormalCrossings.of_etale_of_surjective f, fun h ↦ h.comap f⟩
-
 section Cover
 
-/-- **A finite covering family of étale morphisms detects normal crossings divisors.** If a finite
-jointly surjective family of étale morphisms pulls `D` back to normal crossings divisors, then `D`
-is normal crossings. -/
-theorem isNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι] {U : ι → Scheme.{u}}
+private theorem isNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ
+    {ι : Type*} [Finite ι] {U : ι → Scheme.{u}}
     (f : ∀ i, U i ⟶ X) [∀ i, Etale (f i)] (hcov : ⋃ i, Set.range (f i) = Set.univ)
     {D : X.IdealSheafData} (hD : ∀ i, (D.comap (f i)).IsNormalCrossings) :
     D.IsNormalCrossings := by
@@ -157,42 +154,83 @@ theorem isNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι] {U 
   have hqE : Etale q := IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
   have hqS : Surjective q := by
     refine Surjective.sigmaDesc_of_union_range_eq_univ ?_
-    ext x
-    simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    have hx : x ∈ ⋃ i, Set.range (f i) := hcov.symm ▸ Set.mem_univ x
-    obtain ⟨i, u, rfl⟩ := Set.mem_iUnion.mp hx
-    obtain ⟨v, rfl⟩ := (g i).surjective u
-    exact ⟨i, v, rfl⟩
+    have hrange (i : ι) : Set.range (g i ≫ f i) = Set.range (f i) :=
+      range_eq_range_of_surjective _ _ (g i) rfl
+    simpa only [hrange] using hcov
   refine ⟨∐ V, q, hqE, hqS, isStrictNormalCrossings_sigma V fun i ↦ ?_⟩
   rw [← comap_comp, Sigma.ι_comp_desc, comap_comp]
   exact hgSNC i
 
-/-- **A finite covering family of étale morphisms characterizes normal crossings divisors.** Along a
-finite jointly surjective family of étale morphisms, `D` is normal crossings if and only if each
-inverse image is normal crossings. -/
+/-- A finite family of étale morphisms whose images cover the support detects normal crossings
+divisors. -/
+theorem isNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι] {U : ι → Scheme.{u}}
+    (f : ∀ i, U i ⟶ X) [∀ i, Etale (f i)] {D : X.IdealSheafData}
+    (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (f i))
+    (hD : ∀ i, (D.comap (f i)).IsNormalCrossings) : D.IsNormalCrossings := by
+  -- Adjoin the open complement, where the inverse image of the divisor is empty.
+  let W : X.Opens := D.support.compl
+  let V : Option ι → Scheme.{u} := fun i ↦ i.elim W.toScheme U
+  let g : ∀ i, V i ⟶ X
+    | none => W.ι
+    | some i => f i
+  have : ∀ i, Etale (g i) := by
+    intro i
+    cases i
+    · exact (inferInstance : Etale W.ι)
+    · exact ‹∀ i, Etale (f i)› _
+  refine isNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ g ?_ ?_
+  · apply Set.eq_univ_of_univ_subset
+    have hg₀ : Set.range (g none) = (D.support : Set X)ᶜ := W.range_ι
+    have hgs (i : ι) : Set.range (g (some i)) = Set.range (f i) := rfl
+    rw [Set.iUnion_option, hg₀, ← Set.compl_union_self (D.support : Set X)]
+    simpa only [hgs] using Set.union_subset_union_right (D.support : Set X)ᶜ hcov
+  · intro i
+    cases i with
+    | none =>
+      have htop : D.comap W.ι = ⊤ :=
+        (D.comap_eq_top_iff _).mpr W.ι_preimage_self
+      exact htop.symm ▸ isNormalCrossings_top
+    | some i => exact hD i
+
+/-- A divisor is normal crossings if and only if each inverse image along a finite family of
+étale morphisms whose images cover its support is normal crossings. -/
 theorem isNormalCrossings_iff_of_finite_family_of_etale {ι : Type*} [Finite ι]
     {U : ι → Scheme.{u}} (f : ∀ i, U i ⟶ X) [∀ i, Etale (f i)]
-    (hcov : ⋃ i, Set.range (f i) = Set.univ) {D : X.IdealSheafData} :
+    {D : X.IdealSheafData} (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (f i)) :
     D.IsNormalCrossings ↔ ∀ i, (D.comap (f i)).IsNormalCrossings :=
   ⟨fun h i ↦ h.comap (f i), isNormalCrossings_of_finite_family_of_etale f hcov⟩
 
-/-- **Étale locality on quasi-compact schemes.** On a quasi-compact scheme, an ideal sheaf that is
-étale locally normal crossings around every point is a normal crossings divisor. -/
-theorem isNormalCrossings_of_forall_exists_etale [CompactSpace X] {D : X.IdealSheafData}
-    (hD : ∀ x : X, ∃ (U : Scheme.{u}) (f : U ⟶ X),
-      Etale f ∧ x ∈ Set.range f ∧ (D.comap f).IsNormalCrossings) :
+/-- Normal crossings descends along an étale morphism whose image contains the support. -/
+theorem IsNormalCrossings.of_etale_of_support_subset_range {D : Y.IdealSheafData} (f : X ⟶ Y)
+    [Etale f] (hcov : (D.support : Set Y) ⊆ Set.range f)
+    (hD : (D.comap f).IsNormalCrossings) : D.IsNormalCrossings :=
+  isNormalCrossings_of_finite_family_of_etale (fun _ : Unit ↦ f)
+    (fun _ hx ↦ Set.mem_iUnion.mpr ⟨(), hcov hx⟩) (fun _ ↦ hD)
+
+/-- Normal crossings can be checked after pullback along an étale morphism whose image contains
+the support. -/
+theorem isNormalCrossings_iff_of_etale_of_support_subset_range {D : Y.IdealSheafData} (f : X ⟶ Y)
+    [Etale f] (hcov : (D.support : Set Y) ⊆ Set.range f) :
+    (D.comap f).IsNormalCrossings ↔ D.IsNormalCrossings :=
+  ⟨IsNormalCrossings.of_etale_of_support_subset_range f hcov, fun h ↦ h.comap f⟩
+
+/-- An ideal sheaf with quasi-compact support is normal crossings if it is étale locally normal
+crossings around each point of its support. -/
+theorem isNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData}
+    (hcomp : IsCompact (D.support : Set X))
+    (hD : ∀ x : D.support, ∃ (U : Scheme.{u}) (f : U ⟶ X),
+      Etale f ∧ (x : X) ∈ Set.range f ∧ (D.comap f).IsNormalCrossings) :
     D.IsNormalCrossings := by
   choose U f hfE hxf hfNC using hD
-  have hopen : ∀ x : X, IsOpen (Set.range (f x)) := fun x ↦
+  have hopen : ∀ x, IsOpen (Set.range (f x)) := fun x ↦
     (f x).isOpenMap.isOpen_range
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ Set.range (f x)) hopen
-    fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxf x⟩
+  obtain ⟨s, hs⟩ := hcomp.elim_finite_subcover (fun x ↦ Set.range (f x)) hopen
+    fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxf ⟨x, hx⟩⟩
   refine isNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ f i.val) ?_
     fun i ↦ hfNC i.val
-  ext x
-  simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-  obtain ⟨y, hy, hyx⟩ := Set.mem_iUnion₂.mp (hs (Set.mem_univ x))
-  exact ⟨⟨y, hy⟩, hyx⟩
+  intro x hx
+  obtain ⟨y, hy, hyx⟩ := Set.mem_iUnion₂.mp (hs hx)
+  exact Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hyx⟩
 
 end Cover
 
