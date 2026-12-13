@@ -105,15 +105,15 @@ local notation "χ₋" => fun i j => Units.val ((χ i j)⁻¹)
 local notation "word(" w ")" => List.prod (List.map (ι R) w)
 local notation "signs" => fun _ : I => (-1 : R)
 
-private theorem freeHalfScale_signs_word (w : List I) :
-    freeHalfScale signs (word(w)) = (-1 : R) ^ w.length • word(w) := by
-  simpa only [List.map_const', List.prod_replicate] using freeHalfScale_list_prod signs w
+private theorem diagScale_signs_word (w : List I) :
+    diagScale signs (word(w)) = (-1 : R) ^ w.length • word(w) := by
+  simpa only [List.map_const', List.prod_replicate] using diagScale_list_prod signs w
 
-private theorem freeHalfScale_signs_involutive :
-    Function.Involutive (freeHalfScale (R := R) signs) := by
+private theorem diagScale_signs_involutive :
+    Function.Involutive (diagScale (R := R) signs) := by
   have h : signs * signs = (1 : I → R) := by ext i; simp
   intro x
-  rw [freeHalfScale_freeHalfScale, h, freeHalfScale_one, AlgHom.id_apply]
+  rw [diagScale_diagScale, h, diagScale_one, AlgHom.id_apply]
 
 /-- The free braided reversal with a minus sign on every letter, as a linear equivalence. -/
 def freeHalfBraidedReverse : FreeAlgebra R I ≃ₗ[R] FreeAlgebra R I :=
@@ -163,9 +163,9 @@ include hχ in
 /-- Pairing the braided reversal against the inverse braiding is adjoint to changing the
 sign of each simple generator in the other argument. -/
 theorem freePairing_inv_freeHalfBraidedReverse (x y : FreeAlgebra R I) :
-    freePairing χ₋ (freeHalfBraidedReverse χ x) y = freePairing χ₊ x (freeHalfScale signs y) := by
+    freePairing χ₋ (freeHalfBraidedReverse χ x) y = freePairing χ₊ x (diagScale signs y) := by
   suffices h : LinearMap.comp (freePairing χ₋) (freeHalfBraidedReverse χ).toLinearMap =
-      (freePairing χ₊).compl₂ (freeHalfScale signs).toLinearMap by
+      (freePairing χ₊).compl₂ (diagScale signs).toLinearMap by
     exact LinearMap.congr_fun (LinearMap.congr_fun h x) y
   apply (basisFreeMonoid R I).ext
   intro w
@@ -180,7 +180,7 @@ theorem freePairing_inv_freeHalfBraidedReverse (x y : FreeAlgebra R I) :
       freePairing χ₋ (word(w.toList)) (star y) := by
     simpa using freePairing_star_star χ₋ symm₋ (word(w.toList)) (star y)
   rw [← hstar] at hpair
-  rw [← freePairing_freeHalfScale_left, freeHalfScale_signs_word, LinearMap.map_smul₂,
+  rw [← freePairing_diagScale_left, diagScale_signs_word, LinearMap.map_smul₂,
     smul_eq_mul, hpair, mul_assoc]
   simp [halfWordBraidWeight, star_list_prod, List.map_reverse, Function.comp_def]
 
@@ -192,7 +192,7 @@ theorem freeHalfBraidedReverse_mem_halfRadical_iff {x : FreeAlgebra R I} :
   conv_lhs => rw [← hrad]
   simp only [mem_halfRadical, freePairing_inv_freeHalfBraidedReverse χ hχ]
   refine ⟨fun h y => ?_, fun h y => h _⟩
-  simpa only [freeHalfScale_signs_involutive y] using h (freeHalfScale signs y)
+  simpa only [diagScale_signs_involutive y] using h (diagScale signs y)
 
 private theorem halfIdeal_map_reversal :
     ((halfIdeal χ₊ symm₊).restrictScalars R).map (freeHalfBraidedReverse χ).toLinearMap =

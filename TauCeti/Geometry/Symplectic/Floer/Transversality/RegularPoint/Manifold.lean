@@ -129,7 +129,8 @@ theorem mregularPoints_modelWithCornersSelf {V : Type*} [NormedAddCommGroup V] [
   ext z
   have h : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, V) u z stdComplexLineReal =
       fderiv ℝ u z stdComplexLineReal :=
-    (mvfderiv_apply_eq_mfderiv_apply u z _).symm.trans (mvfderiv_eq_fderiv_apply u z _)
+    (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply u z _).trans
+      (congrArg _ (mvfderiv_eq_fderiv_apply u z _))
   rw [mem_mregularPoints, mem_regularPoints, h]
   -- Only the type of `0` differs: the tangent space of `V` at `u z` is `V` itself.
   exact Iff.rfl

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Combinatorics.Optimization.Qubit.Basic
@@ -16,6 +17,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The transverse-field mixer
@@ -57,7 +59,10 @@ depends on the number `d` of bits in which `x` and `y` differ.
   `∏ k ∈ range (n + 1), (X - (n - 2 k)) ^ n.choose k`.
 * `TauCeti.eigenspace_mixer_card`, `TauCeti.eigenspace_mixer_neg_card`: the top eigenspace is
   spanned by `plusState ι` and the bottom one by `x ↦ ∏ i, spin x i`.
-* `TauCeti.star_plusState_dotProduct_plusState`: `plusState ι` is a unit vector.
+* `TauCeti.star_plusState_dotProduct_plusState`, `TauCeti.norm_plusState`: `plusState ι` is a
+  unit vector; `TauCeti.plusState_re_pos` gives its positive entries.
+* `TauCeti.toMatrix_mixer_mixerEigenbasis`, `TauCeti.spectrum_mixer_complex`: the diagonal
+  matrix in the eigenbasis and the complex spectrum.
 * `TauCeti.exp_smul_mixer`: the entry of `exp (z • mixer)` at `(x, y)` is the product over the
   qubits of `cosh z` where `x` and `y` agree and `sinh z` where they differ.
 * `TauCeti.exp_smul_mixer_apply`, `TauCeti.exp_neg_mul_I_smul_mixer_apply`: the entry of
@@ -216,6 +221,12 @@ theorem mixer_mulVec_mixerEigenbasis (S : Finset ι) :
   simp only [mixer_mulVec, mixerEigenbasis_apply, h, ← sum_mul, Pi.smul_apply, smul_eq_mul]
   rw [sum_ite_mem_neg S 1, mul_one]
 
+/-- The Hermitian inner products of the mixer eigenbasis express its orthogonality. -/
+theorem inner_mixerEigenbasis (S T : Finset ι) :
+    inner ℂ (WithLp.toLp 2 (mixerEigenbasis ι S)) (WithLp.toLp 2 (mixerEigenbasis ι T)) =
+      if S = T then (2 : ℂ) ^ Fintype.card ι else 0 := by
+  rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm, star_mixerEigenbasis_dotProduct]
+
 private theorem mulVecLin_mixer_mixerEigenbasis (S : Finset ι) :
     (mixer ι).mulVecLin (mixerEigenbasis ι S) =
       ((Fintype.card ι : ℂ) - 2 * #S) • mixerEigenbasis ι S := by
@@ -228,6 +239,19 @@ theorem hasEigenvector_mixer (S : Finset ι) :
       (mixerEigenbasis ι S) :=
   End.hasEigenvector_iff.mpr
     ⟨End.mem_eigenspace_iff.mpr (mulVecLin_mixer_mixerEigenbasis S), (mixerEigenbasis ι).ne_zero S⟩
+
+/-- The mixer is diagonal in its spin-product eigenbasis. -/
+theorem toMatrix_mixer_mixerEigenbasis :
+    LinearMap.toMatrix (mixerEigenbasis ι) (mixerEigenbasis ι) (mixer ι).mulVecLin =
+      diagonal (fun S : Finset ι ↦ (Fintype.card ι : ℂ) - 2 * S.card) :=
+  ((mixerEigenbasis ι).toMatrix_eq_diagonal_iff _ _ _).2 mulVecLin_mixer_mixerEigenbasis
+
+/-- The complex spectrum consists of the values `card ι - 2 * card S`. -/
+theorem spectrum_mixer_complex :
+    spectrum ℂ (mixer ι) =
+      Set.range (fun S : Finset ι ↦ (Fintype.card ι : ℂ) - 2 * S.card) := by
+  rw [← spectrum_mulVecLin, ← LinearMap.spectrum_toMatrix _ (mixerEigenbasis ι),
+    toMatrix_mixer_mixerEigenbasis, spectrum_diagonal]
 
 /-! ### Eigenspaces, spectrum and characteristic polynomial -/
 
@@ -259,15 +283,9 @@ theorem finrank_eigenspace_mixer (k : ℕ) :
 qubits. -/
 theorem spectrum_mixer :
     spectrum ℝ (mixer ι) = Set.range fun S : Finset ι ↦ (Fintype.card ι : ℝ) - 2 * #S := by
-  rw [← spectrum.preimage_algebraMap ℂ, ← spectrum_mulVecLin]
-  -- `μ` is an eigenvalue iff its eigenspace contains a (nonzero) eigenbasis vector
-  have hμ (μ : ℂ) : End.HasEigenvalue (mixer ι).mulVecLin μ ↔
-      ∃ S : Finset ι, (Fintype.card ι : ℂ) - 2 * #S = μ := by
-    simp [End.hasEigenvalue_iff, eigenspace_mixer, Submodule.span_eq_bot,
-      (mixerEigenbasis ι).ne_zero]
+  rw [← spectrum.preimage_algebraMap ℂ, spectrum_mixer_complex]
   ext μ
-  rw [Set.mem_preimage, ← End.hasEigenvalue_iff_mem_spectrum, hμ, Set.mem_range,
-    Complex.coe_algebraMap]
+  simp only [Set.mem_preimage, Set.mem_range, Complex.coe_algebraMap]
   exact exists_congr fun S ↦ by norm_cast
 
 /-- The largest eigenvalue of the mixer is the number `n` of qubits. -/
@@ -348,6 +366,35 @@ theorem eigenspace_mixer_neg_card :
   congr 2
   ext x
   simp
+
+omit [DecidableEq ι] in
+/-- The entries of the uniform state are positive real numbers. -/
+theorem plusState_re_pos (x : ι → Bool) : 0 < (plusState ι x).re := by
+  simp only [plusState_apply, ← Complex.ofReal_inv, ← Complex.ofReal_pow, Complex.ofReal_re]
+  positivity
+
+omit [DecidableEq ι] in
+/-- The uniform state is nonzero, including on an empty register. -/
+theorem plusState_ne_zero : plusState ι ≠ 0 := by
+  intro h
+  have := plusState_re_pos (ι := ι) (fun _ ↦ false)
+  rw [h] at this
+  simp at this
+
+/-- The uniform state has Euclidean norm one. -/
+@[simp]
+theorem norm_plusState : ‖WithLp.toLp 2 (plusState ι)‖ = 1 := by
+  have h : inner ℂ (WithLp.toLp 2 (plusState ι)) (WithLp.toLp 2 (plusState ι)) = 1 := by
+    rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm, star_plusState_dotProduct_plusState]
+  rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), h]
+  norm_num
+
+/-- The uniform positive unit state is a top eigenvector. -/
+theorem hasEigenvector_mixer_plusState :
+    End.HasEigenvector (mixer ι).mulVecLin (Fintype.card ι : ℂ) (plusState ι) :=
+  End.hasEigenvector_iff.mpr
+    ⟨End.mem_eigenspace_iff.mpr (by rw [mulVecLin_apply, mixer_mulVec_plusState]),
+      plusState_ne_zero⟩
 
 /-! ### The exponential -/
 

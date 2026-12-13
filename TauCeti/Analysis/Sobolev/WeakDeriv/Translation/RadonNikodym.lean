@@ -267,7 +267,8 @@ theorem HasRNP.exists_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_smul_sub_le
             rw [hx]
             exact mul_le_mul_of_nonneg_right (Real.le_norm_self _) (abs_nonneg _)
   have hg : eLpNorm g p μ ≤ C := (eLpNorm_mono_ae hgm hgb).trans hH
-  exact ⟨g, hg.trans_lt ENNReal.coe_lt_top, hg, hfg⟩
+  exact ⟨g, (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2
+    (hg.trans_lt ENNReal.coe_lt_top), hg, hfg⟩
 
 /-- **Bounded difference quotients along `1 / (n + 1)` are weak derivatives.** Let `X` have the
 Radon–Nikodým property, let `1 < p ≤ ∞`, `f ∈ Lᵖ(μ; X)` and `v ∈ E`. If

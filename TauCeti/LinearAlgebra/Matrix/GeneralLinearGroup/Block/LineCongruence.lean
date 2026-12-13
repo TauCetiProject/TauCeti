@@ -202,11 +202,13 @@ theorem normalizedDet_surjective [Nontrivial n] (i : n) (hI : I ≤ Ring.jacobso
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (u : R ⧸ I)
   have hau : IsUnit a := isUnit_of_map_unit (Ideal.Quotient.mk I) a (ha ▸ u.isUnit)
   let d : n → Rˣ := Function.update 1 j hau.unit
-  have hd : diagGL d ∈ lineCongruenceSubgroup i I := mem_lineCongruenceSubgroup_iff.mpr
+  have hd : GeneralLinearGroup.diagonal d ∈ lineCongruenceSubgroup i I :=
+      mem_lineCongruenceSubgroup_iff.mpr
     fun k hk ↦ by simp [hk]
-  refine ⟨⟨diagGL d, hd⟩, Units.ext ?_⟩
-  have hdi : (diagGL d : GL n R) i i = 1 := by simp [d, hj.symm]
-  rw [val_normalizedDet_of_apply_self_eq_one _ hdi, diagGL_coe, det_diagonal,
+  refine ⟨⟨GeneralLinearGroup.diagonal d, hd⟩, Units.ext ?_⟩
+  have hdi : (GeneralLinearGroup.diagonal d : GL n R) i i = 1 := by simp [d, hj.symm]
+  rw [val_normalizedDet_of_apply_self_eq_one _ hdi, GeneralLinearGroup.coe_diagonal_apply,
+      det_diagonal,
     Finset.prod_eq_single j (fun k _ hk ↦ by simp [d, hk]) (by simp)]
   simp [d, ha]
 
