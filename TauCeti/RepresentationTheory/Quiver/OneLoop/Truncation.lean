@@ -34,15 +34,14 @@ theorem map_oneLoop_arrowIdeal_pow [CommSemiring k] (n : ℕ) :
       Ideal.span ({X ^ n} : Set k[X]) := by
   have he (p : Quiver.TotalPath OneLoop) :
       oneLoopAlgEquiv k (ofPath p) = (X : k[X]) ^ p.2.2.length := by
-    rw [ofPath_eq_single, oneLoopAlgEquiv_single, Polynomial.X_pow_eq_monomial]
-    rfl
+    rw [ofPath_eq_single, oneLoopAlgEquiv_single]
+    exact Polynomial.monomial_one_right_eq_X_pow _
   refine le_antisymm (Ideal.map_le_iff_le_comap.mpr ?_) ((Ideal.span_singleton_le_iff_mem _).mpr ?_)
   · rw [← Submodule.restrictScalars_le k, restrictScalars_arrowIdeal_pow,
       pathSpan_eq_span_image_basis, Submodule.span_le]
     rintro _ ⟨p, hp, rfl⟩
     rw [SetLike.mem_coe, Submodule.restrictScalars_mem, Ideal.mem_comap, coe_pathAlgebraBasis]
-    change oneLoopAlgEquiv k (ofPath p) ∈ Ideal.span ({X ^ n} : Set k[X])
-    rw [he]
+    rw [RingHom.coe_coe, he]
     exact Ideal.mem_span_singleton.mpr (pow_dvd_pow _ hp)
   · let p := Quiver.OneLoop.totalPathEquivNat.symm n
     have hp : (ofPath p : pathAlgebra k OneLoop) ∈ arrowIdeal k OneLoop ^ n :=

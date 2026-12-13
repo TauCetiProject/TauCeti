@@ -88,41 +88,6 @@ structure IsStringPresentation [CommSemiring k] (I : Ideal (pathAlgebra k Q))
   /-- The relations are monomial. -/
   isMonomialIdeal : IsMonomialIdeal I
 
-/-- A quadratic monomial ideal is generated as a two-sided ideal by the paths of length
-two it contains. -/
-structure IsQuadraticMonomial [Ring k] (I : Ideal (pathAlgebra k Q)) : Prop where
-  /-- The length-two paths in the ideal generate it. -/
-  eq_span : I = (TwoSidedIdeal.span ((ofPath : Quiver.TotalPath Q → pathAlgebra k Q) ''
-    {p | p.2.2.length = 2 ∧ ofPath p ∈ I})).asIdeal
-
-/-- Quadratic monomial relations satisfy support closure in the path basis. -/
-theorem IsQuadraticMonomial.isMonomialIdeal [Ring k] {I : Ideal (pathAlgebra k Q)}
-    (h : IsQuadraticMonomial I) : IsMonomialIdeal I := by
-  rw [h.eq_span]
-  exact isMonomialIdeal_span _
-
-/-- A nonzero quadratic monomial ideal kills a path of length two. -/
-theorem IsQuadraticMonomial.exists_ofPath_mem [Ring k] {I : Ideal (pathAlgebra k Q)}
-    (h : IsQuadraticMonomial I) (hne : I ≠ ⊥) :
-    ∃ p : Quiver.TotalPath Q, p.2.2.length = 2 ∧ (ofPath p : pathAlgebra k Q) ∈ I := by
-  by_contra hempty
-  apply hne
-  rw [h.eq_span, TwoSidedIdeal.asIdeal_eq_bot, eq_bot_iff, TwoSidedIdeal.span_le]
-  rintro _ ⟨p, hp, rfl⟩
-  exact (hempty ⟨p, hp⟩).elim
-
-/-- The square of the arrow ideal imposes precisely the length-two monomial relations. -/
-theorem isQuadraticMonomial_arrowIdeal_sq (k : Type w) (Q : Type u) [CommRing k]
-    [Quiver.{v} Q] [Finite Q] : IsQuadraticMonomial (arrowIdeal k Q ^ 2) := by
-  have h : {p : Quiver.TotalPath Q | p.2.2.length = 2 ∧
-      (ofPath p : pathAlgebra k Q) ∈ arrowIdeal k Q ^ 2} = {p | p.2.2.length = 2} := by
-    ext p
-    exact and_iff_left_of_imp fun hp =>
-      mem_arrowIdeal_pow.mpr (ofPath_mem_pathSpan hp.ge)
-  constructor
-  rw [h]
-  exact arrowIdeal_pow_eq_span_ofPath k Q 2
-
 /-- A gentle presentation is special biserial with quadratic monomial relations and at
 most one forbidden continuation on each side of an arrow. -/
 structure IsGentlePresentation [CommRing k] (I : Ideal (pathAlgebra k Q))
