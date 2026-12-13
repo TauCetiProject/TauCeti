@@ -14,13 +14,9 @@ public import TauCeti.NumberTheory.ModularForms.WeakForm
 /-!
 # Negative-weight level-one weak forms
 
-For a negative even integer `k`, this file chooses the unique residue representative
-`k₀ = 4a + 6b` with `a < 3` and `b < 2`, and writes `k = k₀ + 12ℓ`.  Thus `ℓ < 0`.
-The canonical weak form
-
-`sₖ = E₄ ^ a * E₆ ^ b * Δ ^ ℓ`
-
-generates all level-one weak forms of weight `k` freely over `ℂ[j]`.
+For a negative even integer `k`, this file chooses the unique residue representative `k₀ = 4a + 6b`
+with `a < 3` and `b < 2`, and writes `k = k₀ + 12ℓ`, where `ℓ < 0`. The canonical weak form
+`sₖ = E₄ ^ a * E₆ ^ b * Δ ^ ℓ` generates all level-one weak forms of weight `k` freely over `ℂ[j]`.
 -/
 
 public noncomputable section
@@ -49,7 +45,7 @@ theorem isWeakForm_E₆ : IsWeakForm ⊤ 6 E₆ := by
   exact ModularFormClass.isWeakForm (Γ := (⊤ : Subgroup SL(2, ℤ))) E₆
 
 /-- The canonical residue data attached to a negative even weight. -/
-structure NegativeEvenWeightData (k : ℤ) where
+structure NegativeEvenWeightData (k : ℤ) : Type where
   /-- Exponent of `E₄`; it is one of `0, 1, 2`. -/
   a : ℕ
   /-- Exponent of `E₆`; it is one of `0, 1`. -/
@@ -108,8 +104,7 @@ theorem residue_eq (d : NegativeEvenWeightData k) :
 @[expose] def generator (d : NegativeEvenWeightData k) (τ : ℍ) : ℂ :=
   E₄ τ ^ d.a * E₆ τ ^ d.b * discriminant τ ^ d.ell
 
-/-- The canonical generator has no identically introduced denominator: its discriminant factor
-is nonzero everywhere on the upper half-plane. -/
+/-- The discriminant factor of the canonical generator is nonzero on the upper half-plane. -/
 theorem generator_eq (d : NegativeEvenWeightData k) (τ : ℍ) :
     d.generator τ = E₄ τ ^ d.a * E₆ τ ^ d.b * discriminant τ ^ d.ell :=
   rfl
