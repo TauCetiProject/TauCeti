@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.PaleyWalsh.Refinement
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteModel
-import Mathlib.Probability.HasLawExists
+import TauCeti.Probability.Independence.FairBits
 
 /-!
 # Cube bounds on finite binary models and dyadic filtrations
@@ -48,14 +48,10 @@ private theorem CubeBound.eLpNorm_scalarTransform_le_of_probability_binaryModel
     (hC : CubeBound 𝕜 E p C) {N : ℕ} {g : ℕ → Ω → E}
     (hg : BinaryModel μ univ N g) (c : ℕ → 𝕜) (hc : ∀ i ≤ N, ‖c i‖ = 1) :
     eLpNorm (scalarTransform (fun i _ ↦ c i) g N) p μ ≤ C * eLpNorm (g N) p μ := by
-  obtain ⟨Ω', m, ν, r, hr, hlaw, hind, _⟩ :=
-    exists_iid ℕ (uniformOn (univ : Set Bool))
-  have hfair (i : ℕ) (b : Bool) : ν (r i ⁻¹' {b}) = 2⁻¹ := by
-    have h := (hlaw i).measure_eq (measurableSet_singleton b)
-    rw [uniformOn_univ] at h
-    simpa only [Set.preimage, Set.mem_singleton_iff] using h.trans (by simp)
+  obtain ⟨Ω', m, ν, r, hr, hind, hfair, _⟩ := exists_independent_fair_bits ℕ
   obtain ⟨x, v, hnorm⟩ := hg.exists_eLpNorm_transform_eq_eLpNorm_paleyWalshProcess (𝕂 := 𝕜) hr
-    (fun j _ ↦ measure_bitPrefix_preimage_singleton hind hfair j)
+    (fun j _ ↦ measure_bitPrefix_preimage_singleton (hind.precomp Fin.val_injective)
+      (fun i _ ↦ hfair i) (N := j) le_rfl)
   let a (i : ℕ) : 𝕜 := if i ≤ N then c i else 1
   have ha (i : ℕ) : ‖a i‖ = 1 := by
     simp only [a]
