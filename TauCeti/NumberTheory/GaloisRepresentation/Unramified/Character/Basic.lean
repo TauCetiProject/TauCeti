@@ -162,8 +162,8 @@ variable (K) in
 @[simp]
 theorem unramifiedCharacter_one [T2Space M] (h : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = 1) :
     unramifiedCharacter K (1 : M) h = 1 :=
-  (eq_unramifiedCharacter 1 h 1 (fun _ _ ↦ ContinuousMonoidHom.one_toFun ..)
-    (isArithFrobeniusLift_arithFrobLift K) (ContinuousMonoidHom.one_toFun ..)).symm
+  (eq_unramifiedCharacter 1 h 1 (fun _ _ ↦ one_apply ..)
+    (isArithFrobeniusLift_arithFrobLift K) (one_apply ..)).symm
 
 /-- `λ(αβ) = λ(α) λ(β)` for `α` and `β` in a commutative Hausdorff topological monoid. -/
 theorem unramifiedCharacter_mul {N : Type v} [CommMonoid N] [TopologicalSpace N]
@@ -173,7 +173,7 @@ theorem unramifiedCharacter_mul {N : Type v} [CommMonoid N] [TopologicalSpace N]
     unramifiedCharacter K (α * β) hαβ = unramifiedCharacter K α hα * unramifiedCharacter K β hβ :=
   (eq_unramifiedCharacter (α * β) hαβ _
     (fun _ hσ ↦ by
-      rw [ContinuousMonoidHom.mul_apply, unramifiedCharacter_apply_of_mem_inertiaSubgroup α hα hσ,
+      rw [mul_apply, unramifiedCharacter_apply_of_mem_inertiaSubgroup α hα hσ,
         unramifiedCharacter_apply_of_mem_inertiaSubgroup β hβ hσ, one_mul])
     (isArithFrobeniusLift_arithFrobLift K) (by simp)).symm
 

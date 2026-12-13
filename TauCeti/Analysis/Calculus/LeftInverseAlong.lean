@@ -141,7 +141,8 @@ theorem HasFDerivWithinAt.leftInverseAlong (hL : HasFDerivWithinAt L L' s x)
   refine ((hA.comp_hasFDerivWithinAt x (hP.clm_comp hL)).clm_comp hP).congr_fderiv ?_
   ext v f
   simp only [add_apply, sub_apply, neg_apply, coe_comp, Function.comp_apply, compL_apply,
-    flip_apply, id_apply, map_sub, map_add, bilinearRestrictScalars_apply_apply, _root_.id_eq]
+    flip_apply, id_apply, map_sub, map_add, bilinearRestrictScalars_apply, coe_restrictScalars',
+    _root_.id_eq]
   abel
 
 /-- The derivative of the left inverse `K = A⁻¹ P`, `A = P L`, of `L` along `ker P` at a

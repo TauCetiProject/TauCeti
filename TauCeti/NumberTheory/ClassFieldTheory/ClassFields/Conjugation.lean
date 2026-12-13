@@ -136,10 +136,11 @@ private theorem hilbertClassArtinEquiv_conj_classGroupMk
   have := v.isMaximal
   obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 (hilbertClassField K))))
   -- The prime `τ Q` lies over `σ v`, and `Hilbert / K` is unramified there.
-  let Q' := Q.comap (RingOfIntegers.mapRingEquiv τ).symm
-  have hQ' : Q'.LiesOver (v.asIdeal.map (RingOfIntegers.mapRingEquiv σ)) :=
+  let Q' := Q.comap ((RingOfIntegers.mapRingEquiv τ).symm :
+    𝓞 (hilbertClassField K) →+* 𝓞 (hilbertClassField K))
+  have hQ' : Q'.LiesOver (v.asIdeal.map (RingOfIntegers.mapRingEquiv σ : 𝓞 K →+* 𝓞 K)) :=
     ⟨by rw [RingEquiv.under_comap_mapRingEquiv_symm σ τ hτ, ← Ideal.over_def Q v.asIdeal]⟩
-  have hσv : v.asIdeal.map (RingOfIntegers.mapRingEquiv σ) ≠ ⊥ :=
+  have hσv : v.asIdeal.map (RingOfIntegers.mapRingEquiv σ : 𝓞 K →+* 𝓞 K) ≠ ⊥ :=
     (Ideal.map_eq_bot_iff_of_injective (RingEquiv.injective _)).not.2 v.ne_bot
   have : Algebra.IsUnramifiedAt (𝓞 K) Q' :=
     isUnramifiedAt_hilbertClassField K

@@ -251,11 +251,12 @@ theorem eLorentzNorm_self {ε' : Type*} [TopologicalSpace ε'] [ContinuousENorm 
   rw [← eLpNorm_volume_Ioi_eq_eLpNorm_multHaar (μ.decreasingRearrangement (‖f ·‖ₑ)),
     Measure.eLpNorm_decreasingRearrangement μ hf.eNorm, eLpNorm_eNorm _ hf]
 
-/-- On the diagonal `q = p`, membership in `L^{p, p}(μ)` coincides with `MemLp f p μ`. -/
+/-- On the diagonal `q = p`, membership in `L^{p, p}(μ)` coincides with `MemLp f p μ`, for a
+nonzero exponent. -/
 @[simp]
-theorem memLorentz_self {ε' : Type*} [TopologicalSpace ε'] [ContinuousENorm ε'] {f : α → ε'} :
-    MemLorentz f p p μ ↔ MemLp f p μ := by
-  rw [MemLorentz, memLp_iff, eLorentzNorm_self]
+theorem memLorentz_self {ε' : Type*} [TopologicalSpace ε'] [ContinuousENorm ε'] {f : α → ε'}
+    (hp : p ≠ 0) : MemLorentz f p p μ ↔ MemLp f p μ := by
+  rw [MemLorentz, memLp_iff_eLpNorm_of_ne_zero hp, eLorentzNorm_self]
 
 /-- Positive powers of the extended norm rescale both Lorentz exponents:
 `‖‖f ·‖ₑ ^ r‖_{p, q} = ‖f‖_{p r, q r} ^ r`. -/
@@ -571,7 +572,7 @@ lies in `L^{p, ∞}(μ)`. -/
 theorem _root_.MeasureTheory.MemLp.memLorentz_top {ε' : Type*} [TopologicalSpace ε']
     [ContinuousENorm ε'] {f : α → ε'} (hf : MemLp f p μ) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
     MemLorentz f p ∞ μ :=
-  (memLorentz_self.2 hf).mono_exponent hp0 hptop hp0 le_top
+  ((memLorentz_self hp0).2 hf).mono_exponent hp0 hptop hp0 le_top
 
 end Defs
 
@@ -773,7 +774,7 @@ theorem memLorentz_indicator_const {A : Set α} (hA : NullMeasurableSet A μ) (c
     exact ENNReal.mul_lt_top (ENNReal.mul_lt_top hc.lt_top ENNReal.ofReal_lt_top)
       (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hμA)
   · rcases eq_or_ne p ∞ with rfl | hptop
-    · rw [memLorentz_self, memLp_iff]
+    · rw [MemLorentz, eLorentzNorm_self]
       exact (eLpNorm_indicator_const_le c ∞ hA).trans_lt (by simpa using hc.lt_top)
     · rw [MemLorentz, eLorentzNorm_indicator_const_top hA c hp0 hptop]
       exact ENNReal.mul_lt_top hc.lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hμA)

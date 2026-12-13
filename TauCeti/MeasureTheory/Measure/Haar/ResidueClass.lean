@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Subring.ResidueClass
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.RingTheory.Subring.Basic
 
 /-!
 # Haar volume of residue classes over a subring
@@ -119,15 +120,8 @@ theorem cardQuot_span_singleton_eq_inv_distribHaarChar (hR : IsCompact (R : Set 
   borelize A
   let μ : Measure A := Measure.addHaar
   set I : Ideal R := Ideal.span {⟨w, hw⟩}
-  -- the image of `I = R w` in `A` is `w R`, since `w • r = w * r = r * w`
-  have hI_eq : Subtype.val '' (I : Set R) = w • (R : Set A) := by
-    ext x
-    constructor
-    · rintro ⟨c, hc, rfl⟩
-      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hc
-      exact ⟨a, a.property, mul_comm _ _⟩
-    · rintro ⟨r, hr, rfl⟩
-      exact ⟨⟨r, hr⟩ * ⟨w, hw⟩, Ideal.mem_span_singleton'.2 ⟨⟨r, hr⟩, rfl⟩, mul_comm _ _⟩
+  have hI_eq : Subtype.val '' (I : Set R) = w • (R : Set A) :=
+    R.image_span_singleton_eq_smul ⟨w, hw⟩
   have hI_open : IsOpen (I : Set R) := by
     rw [← Set.preimage_image_eq (I : Set R) Subtype.val_injective, hI_eq]
     exact (hRo.smul w).preimage continuous_subtypeVal

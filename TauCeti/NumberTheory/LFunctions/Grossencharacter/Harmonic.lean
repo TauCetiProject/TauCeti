@@ -682,7 +682,7 @@ theorem prod_infiniteComponent_unit_mul_harmonicFactor (χ : Grossencharacter K 
       ← mixedEmbedding.norm_apply, norm_unit, ofReal_one, one_cpow]
   conv_lhs =>
     rw [← χ.toHeckeCharacter.unitaryPart_mul_normPow_shift]
-  simp only [HeckeCharacter.infiniteComponent_mul, ContinuousMonoidHom.mul_apply,
+  simp only [HeckeCharacter.infiniteComponent_mul, mul_apply,
     Units.val_mul, Finset.prod_mul_distrib, hnorm_one, mul_one, ← hx]
   exact χ.prod_unitaryPart_infiniteComponent_mul_harmonicFactor x
 

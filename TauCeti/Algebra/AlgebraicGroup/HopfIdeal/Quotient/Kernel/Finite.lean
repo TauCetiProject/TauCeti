@@ -17,9 +17,10 @@ kernel Hopf ideal is the augmentation ideal. Testing the kernel on all algebras 
 injectivity on field-valued points alone would not detect infinitesimal kernels.
 
 A homomorphism with trivial kernel is injective on points over every algebra, so its coordinate
-map is an epimorphism of commutative rings (`epi_ofHom_of_kernelHopfIdeal_eq_augmentation`).
-The finite case then uses Mathlib's theorem that a finite ring epimorphism is surjective. This
-supplies the trivial-kernel criterion for isogenies without assuming smoothness or a field base.
+map is an epimorphism of commutative rings
+(`CommHopfAlgCat.Hom.epi_ofHom_of_kernelHopfIdeal_eq_augmentation`). The finite case then uses
+Mathlib's theorem that a finite ring epimorphism is surjective. This supplies the trivial-kernel
+criterion for isogenies without assuming smoothness or a field base.
 
 ## References
 
@@ -30,7 +31,9 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.CommHopfAlgCat
+namespace CommHopfAlgCat.Hom
+
+open TauCeti TauCeti.CommHopfAlgCat
 
 universe u v
 
@@ -38,11 +41,11 @@ variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
 
 /-- A finite affine group homomorphism has trivial scheme-theoretic kernel exactly when it is
 a closed immersion, expressed as surjectivity of its coordinate map. -/
-theorem surjective_iff_kernelHopfIdeal_eq_augmentation (f : H ⟶ K)
+theorem surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite (f : H ⟶ K)
     (hf : f.hom.toAlgHom.Finite) :
     Function.Surjective f.hom ↔ kernelHopfIdeal f = HopfIdeal.augmentation R K := by
   refine ⟨kernelHopfIdeal_eq_augmentation_of_surjective f, fun hker ↦ ?_⟩
-  have := epi_ofHom_of_kernelHopfIdeal_eq_augmentation f hker
+  have := f.epi_ofHom_of_kernelHopfIdeal_eq_augmentation hker
   exact RingHom.surjective_of_epi_of_finite (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) hf
 
-end TauCeti.CommHopfAlgCat
+end CommHopfAlgCat.Hom
