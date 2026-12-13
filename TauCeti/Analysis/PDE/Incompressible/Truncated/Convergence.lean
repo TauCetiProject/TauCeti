@@ -16,8 +16,8 @@ Let `s > d / 2 + 1`, `ν ≥ 0` and `b ∈ Hˢ` real solenoidal with `2 C T ‖b
 of the Riccati bound (`TauCeti.exists_isTruncatedNavierStokesSolution`). The solutions `u n` of
 the Fourier-truncated Navier–Stokes equations at the levels `n` with data `P_n b` are a Cauchy
 sequence in `C([0, T]; Hˢ)`
-(`TauCeti.uniformCauchySeqOn_of_isTruncatedNavierStokesSolution`), and the modulus is uniform in
-the data near `b` (`TauCeti.exists_norm_sub_lt_of_isTruncatedNavierStokesSolution`).
+(`TauCeti.exists_uniformCauchySeqOn_of_isTruncatedNavierStokesSolution`), and the modulus is
+uniform in the data near `b` (`TauCeti.exists_norm_sub_lt_of_isTruncatedNavierStokesSolution`).
 
 The `Hˢ` stability estimate loses one derivative, so the argument is that of Bona and Smith. Fix
 `m ≤ n` and compare `u n` with the solution `v` at level `n` with the smoother data `P_m b`.
@@ -39,7 +39,7 @@ the derivative that `v` gains, `‖P_m b‖_{H^{s+1}} ≤ (1 + m²)^{1/2} ‖b�
   data.
 * `TauCeti.exists_norm_sub_le_of_isTruncatedNavierStokesSolution_truncationCLM`: the Bona–Smith
   comparison with the smoother data `P_m b`.
-* `TauCeti.uniformCauchySeqOn_of_isTruncatedNavierStokesSolution`: the Cauchy property.
+* `TauCeti.exists_uniformCauchySeqOn_of_isTruncatedNavierStokesSolution`: the Cauchy property.
 * `TauCeti.exists_norm_sub_lt_of_isTruncatedNavierStokesSolution`: continuity of the truncated
   solution maps, uniformly in the level.
 
@@ -119,7 +119,7 @@ theorem exists_norm_sub_le_rpow_of_isTruncatedNavierStokesSolution
       (mul_le_mul hL (hE CP (by linarith) τ hτ) (by positivity) hL0)
   have hI (τ : ℝ) (hτ : τ ∈ Icc 0 T) : ‖inclusion (by linarith : s - 1 ≤ s) (x τ - y τ)‖ ≤
       (K * Real.exp (C * R * T)) ^ (1 / s) * (2 * R) ^ ((s - 1) / s) := by
-    refine (norm_inclusion_sub_one_le h1 _).trans (mul_le_mul
+    refine (norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow_of_one_le h1 _).trans (mul_le_mul
       (Real.rpow_le_rpow (norm_nonneg _) (hD' τ hτ) (by positivity))
       (Real.rpow_le_rpow (norm_nonneg _) ?_ (div_nonneg (by linarith) (by linarith)))
       (by positivity) (by positivity))
@@ -299,8 +299,8 @@ theorem exists_norm_sub_le_of_isTruncatedNavierStokesSolution_truncationCLM
   set δ := ‖b - truncationCLM m s s b‖
   have ha : 0 < 1 + m ^ 2 := by positivity
   have hL : ‖truncationCLM n (s + 1) s (y 0)‖ ≤ (1 + m ^ 2) ^ (1 / 2 : ℝ) * ‖b‖ := by
-    have h₁ := norm_truncationCLM_apply_le (r := s + 1) (by linarith) m b
-    rwa [add_sub_cancel_left, ← truncationCLM_truncationCLM_of_le hmn, ← hy0] at h₁
+    simpa only [hy0, add_sub_cancel_left] using
+      norm_truncationCLM_truncationCLM_le_of_le hmn (by linarith : s ≤ s + 1) b
   have hK : ‖inclusion h0 (x 0 - y 0)‖ ≤ (1 + m ^ 2) ^ (-s / 2) * δ := by
     have h₁ := norm_inclusion_truncationCLM_sub_truncationCLM_le h0 hm hmn b
     rw [zero_sub] at h₁
@@ -350,6 +350,14 @@ private theorem tendsto_rpow_neg_mul_rpow (hs : 0 < s) (K J : ℝ) :
   rw [zero_mul, Real.zero_rpow (by positivity)] at h₂
   simpa using h₂.mul_const J
 
+/-- **A time-step condition `2 C T b ≤ 1` persists for smaller `C ≥ 0` and `0 ≤ a ≤ b`**, for
+every sign of `T`. -/
+theorem two_mul_mul_mul_le_one_of_le {C C' T a b : ℝ} (hC : 0 ≤ C) (hCC' : C ≤ C') (ha : 0 ≤ a)
+    (hab : a ≤ b) (h : 2 * C' * T * b ≤ 1) : 2 * C * T * a ≤ 1 := by
+  rcases le_or_gt 0 T with hT | hT
+  · nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul hCC' hab ha (hC.trans hCC')) hT]
+  · nlinarith [mul_nonneg hC ha]
+
 /-- The solutions of the truncated equations at every level `n` with the smoother data `P_m b`,
 `m ≤ n`. -/
 private theorem exists_isTruncatedNavierStokesSolution_truncationCLM
@@ -371,15 +379,9 @@ private theorem exists_isTruncatedNavierStokesSolution_truncationCLM
       ‖truncatedSolenoidalRealProjectionCLM n s (truncationCLM m s s b)‖ ≤ ‖b‖ :=
     (norm_truncatedSolenoidalRealProjectionCLM_apply_le _ _).trans
       (norm_truncationCLM_apply_le_of_le le_rfl _ _)
-  have hTd (n m : ℕ) :
-      2 * C * T * ‖truncatedSolenoidalRealProjectionCLM n s (truncationCLM m s s b)‖ ≤ 1 := by
-    rcases le_or_gt 0 T with h | h
-    · exact (mul_le_mul_of_nonneg_left (hd n m) (by positivity)).trans hT
-    · nlinarith [mul_nonneg (mul_nonneg zero_le_two hC)
-        (norm_nonneg (truncatedSolenoidalRealProjectionCLM n s (truncationCLM m s s b)))]
   choose v hv0 hv hvb using fun n m : ℕ ↦ hex hν n
     (truncatedSolenoidalRealProjectionCLM_truncatedSolenoidalRealProjectionCLM n
-      (truncationCLM m s s b)) (hTd n m)
+      (truncationCLM m s s b)) (two_mul_mul_mul_le_one_of_le hC le_rfl (norm_nonneg _) (hd n m) hT)
   refine ⟨v, fun n m hmn ↦ ?_, hv, fun n m t ht ↦ (hvb n m t ht).2.trans (by linarith [hd n m])⟩
   rw [hv0, truncatedSolenoidalRealProjectionCLM_eq_of_le (by exact_mod_cast hmn) (hS m)]
 
@@ -394,7 +396,7 @@ smoother data `P_m b`, uniformly in `n ≥ m`
 (`TauCeti.exists_norm_sub_le_of_isTruncatedNavierStokesSolution_truncationCLM`), and for fixed
 `m` these converge as `n → ∞`
 (`TauCeti.exists_norm_sub_le_rpow_of_isTruncatedNavierStokesSolution_of_le`). -/
-theorem uniformCauchySeqOn_of_isTruncatedNavierStokesSolution
+theorem exists_uniformCauchySeqOn_of_isTruncatedNavierStokesSolution
     (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
     ∃ C, 0 ≤ C ∧ ∀ {ν T : ℝ} {b : H^{s}(E, E_ℂ)} {u : ℕ → ℝ → H^{s}(E, E_ℂ)}, 0 ≤ ν →
       lerayProjectionCLM s b = b → complexConjCLM E s b = b → 2 * C * T * ‖b‖ ≤ 1 →
@@ -410,8 +412,7 @@ theorem uniformCauchySeqOn_of_isTruncatedNavierStokesSolution
     exists_isTruncatedNavierStokesSolution_truncationCLM hs hC₀ hex hν hP hc hT
   rw [Metric.uniformCauchySeqOn_iff]
   intro ε hε
-  have hδ : Tendsto (fun m : ℕ ↦ ‖b - truncationCLM m s s b‖) atTop (𝓝 0) := by
-    simpa [norm_sub_rev] using (tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_truncationCLM_self b))
+  have hδ := tendsto_norm_sub_truncationCLM_self b
   obtain ⟨m₀, hm₀⟩ := ((tendsto_bonaSmith_bound hδ hpos CA T (Real.exp (CA * (2 * ‖b‖) * T))
     ((2 * (2 * ‖b‖)) ^ ((s - 1) / s)) ‖b‖).eventually (gt_mem_nhds (by positivity :
       0 < ε / 3))).exists
@@ -420,9 +421,8 @@ theorem uniformCauchySeqOn_of_isTruncatedNavierStokesSolution
       (fun τ hτ ↦ ⟨hub n τ hτ, hvb n m₀ τ hτ⟩) t ht).trans_lt hm₀
   set L := (1 + (m₀ : ℝ) ^ 2) ^ (1 / 2 : ℝ) * ‖b‖
   have hL (n : ℕ) (hn : m₀ ≤ n) : ‖truncationCLM n (s + 1) s (v n m₀ 0)‖ ≤ L := by
-    have h₁ := norm_truncationCLM_apply_le (r := s + 1) (by linarith) (m₀ : ℝ) b
-    rwa [add_sub_cancel_left, ← truncationCLM_truncationCLM_of_le
-      (by exact_mod_cast hn : (m₀ : ℝ) ≤ n), ← hv0 n m₀ hn] at h₁
+    simpa only [hv0 n m₀ hn, add_sub_cancel_left] using norm_truncationCLM_truncationCLM_le_of_le
+      (by exact_mod_cast hn : (m₀ : ℝ) ≤ n) (by linarith : s ≤ s + 1) b
   obtain ⟨N₁, hN₁⟩ := eventually_atTop.1 ((tendsto_rpow_neg_mul_rpow hpos
     (CB * (2 * ‖b‖) * L * T * Real.exp (CB * (2 * ‖b‖) * T))
     ((2 * L * Real.exp (CB * (2 * ‖b‖) * T)) ^ (s / (s + 1)))).eventually
@@ -494,8 +494,8 @@ private theorem norm_sub_lt_of_bonaSmith (hs : (finrank ℝ E : ℝ) + 2 < 2 * s
   have hT0 : 0 ≤ T := ht.1.trans ht.2
   have hmn : (m : ℝ) ≤ n := by exact_mod_cast hn
   have hLb : ‖truncationCLM n (s + 1) s (v n m 0)‖ ≤ (1 + (m : ℝ) ^ 2) ^ (1 / 2 : ℝ) * ‖b‖ := by
-    have h₁ := norm_truncationCLM_apply_le (r := s + 1) (by linarith) (m : ℝ) b
-    rwa [add_sub_cancel_left, ← truncationCLM_truncationCLM_of_le hmn, ← hv0 n m hn] at h₁
+    simpa only [hv0 n m hn, add_sub_cancel_left] using
+      norm_truncationCLM_truncationCLM_le_of_le hmn (by linarith : s ≤ s + 1) b
   have hd : v' n m 0 - v n m 0 = truncationCLM m s s (b' - b) := by
     rw [hv0 n m hn, hv0' n m hn, map_sub]
   have hd₁ : ‖v' n m 0 - v n m 0‖ ≤ ‖b' - b‖ := by
@@ -540,8 +540,7 @@ theorem exists_norm_sub_lt_of_isTruncatedNavierStokesSolution
   set R := 2 * (‖b‖ + 1)
   obtain ⟨η₁, hη₁, hg⟩ := exists_pos_bonaSmith_bound_lt hpos CA T (Real.exp (CA * R * T))
     ((2 * R) ^ ((s - 1) / s)) (‖b‖ + 1) (by positivity : 0 < ε / 3)
-  have hδ : Tendsto (fun m : ℕ ↦ ‖b - truncationCLM m s s b‖) atTop (𝓝 0) := by
-    simpa [norm_sub_rev] using (tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_truncationCLM_self b))
+  have hδ := tendsto_norm_sub_truncationCLM_self b
   obtain ⟨m, hm⟩ := (hδ.eventually (gt_mem_nhds (half_pos hη₁))).exists
   obtain ⟨η₂, hη₂, hh⟩ := exists_pos_bonaSmith_bound_lt hpos CL T (Real.exp (CL * R * T))
     ((2 * R) ^ ((s - 1) / s)) ((1 + (m : ℝ) ^ 2) ^ (1 / 2 : ℝ) * ‖b‖) (by positivity : 0 < ε / 3)

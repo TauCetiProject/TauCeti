@@ -22,7 +22,8 @@ on each other and on band-limited elements.
 
 * For `M ≤ N`, `P_N P_M = P_M P_N = P_M`
   (`BesselPotentialSpace.truncationCLM_truncationCLM_of_le`,
-  `BesselPotentialSpace.truncationCLM_truncationCLM_of_le'`).
+  `BesselPotentialSpace.truncationCLM_truncationCLM_of_le'`), so `P_N P_M` gains derivatives at the
+  cost of the level `M` (`BesselPotentialSpace.norm_truncationCLM_truncationCLM_le_of_le`).
 * The truncations and the truncated Laplacian commute with the inclusions
   (`BesselPotentialSpace.inclusion_truncationCLM`, `BesselPotentialSpace.truncationCLM_inclusion`,
   `BesselPotentialSpace.inclusion_laplacianTruncationCLM`).
@@ -89,6 +90,14 @@ theorem truncationCLM_truncationCLM_of_le' {M N : ℝ} (h : M ≤ N) (u : H^{t}(
 theorem truncationCLM_eq_of_le {M N : ℝ} (h : M ≤ N) {u : H^{s}(E, F)}
     (hu : truncationCLM M s s u = u) : truncationCLM N s s u = u := by
   rw [← hu, truncationCLM_truncationCLM_of_le h]
+
+/-- **Truncation at two levels gains derivatives at the cost of the lower level**: for `M ≤ N`
+and `t ≤ r`, `‖P_N P_M u‖_{Hʳ} ≤ (1 + M²) ^ ((r - t) / 2) ‖u‖_{Hᵗ}`. -/
+theorem norm_truncationCLM_truncationCLM_le_of_le {M N : ℝ} (h : M ≤ N) (htr : t ≤ r)
+    (u : H^{t}(E, F)) :
+    ‖truncationCLM N r s (truncationCLM M s t u)‖ ≤ (1 + M ^ 2) ^ ((r - t) / 2) * ‖u‖ := by
+  rw [truncationCLM_truncationCLM_of_le h]
+  exact norm_truncationCLM_apply_le htr M u
 
 /-! ### Truncations and inclusions -/
 

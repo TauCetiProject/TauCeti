@@ -409,6 +409,12 @@ theorem tendsto_truncationCLM_self (u : H^{s}(E, F)) :
   rw [Function.comp_apply, toLpₗᵢ_symm_apply_eq_ofLp, toLp_ofLp, truncationCLM_def,
     toLp_fourierMultiplierLinftyCLM]
 
+/-- The high frequencies of `u ∈ Hˢ` tend to `0`: `‖u - P_n u‖_{Hˢ} → 0` as `n → ∞` along the
+integers. -/
+theorem tendsto_norm_sub_truncationCLM_self (u : H^{s}(E, F)) :
+    Tendsto (fun n : ℕ ↦ ‖u - truncationCLM n s s u‖) atTop (𝓝 0) := by
+  simpa [norm_sub_rev] using tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_truncationCLM_self u)
+
 /-- **Continuous representatives of band-limited fields.** For `s, r > dim E / 2`, the lift
 `P_N u ∈ Hʳ` of a band-limited `u ∈ Hˢ`, `P_N u = u`, has the continuous representative of `u`. -/
 theorem toZeroAtInfty_truncationCLM_of_eq {N : ℝ} {u : H^{s}(E, F)}

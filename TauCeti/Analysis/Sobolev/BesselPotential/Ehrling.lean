@@ -45,7 +45,8 @@ subset of `H^s` whose image in `H^r` has no convergent subsequence
 
 * `BesselPotentialSpace.norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow`: the logarithmic
   convexity of the Bessel-potential norms in the order, and its case
-  `BesselPotentialSpace.norm_inclusion_sub_one_le` for `H^{s-1}` between `L²` and `Hˢ`.
+  `BesselPotentialSpace.norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow_of_one_le` for
+  `H^{s-1}` between `L²` and `Hˢ`.
 * `BesselPotentialSpace.exists_norm_inclusion_le_mul_norm_add_mul_norm`: Ehrling's inequality.
 
 ## References
@@ -95,7 +96,8 @@ theorem norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow (hrt : r ≤ t) (hts
 
 /-- **Interpolation of `H^{s-1}` between `L²` and `Hˢ`.** For `s ≥ 1` the `H^{s-1}` norm of
 `u ∈ Hˢ` is at most `‖u‖_{L²} ^ (1 / s) ‖u‖_{Hˢ} ^ ((s - 1) / s)`. -/
-theorem norm_inclusion_sub_one_le (hs : 1 ≤ s) (u : H^{s}(E, F)) :
+theorem norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow_of_one_le (hs : 1 ≤ s)
+    (u : H^{s}(E, F)) :
     ‖inclusion (by linarith : s - 1 ≤ s) u‖ ≤
       ‖inclusion (by linarith : (0 : ℝ) ≤ s) u‖ ^ (1 / s) * ‖u‖ ^ ((s - 1) / s) := by
   have hs0 : 0 < s := by linarith
