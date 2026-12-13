@@ -17,11 +17,13 @@ The equivalence `finProdFinEquiv : Fin a × Fin b ≃ Fin (a * b)`, which sends 
 
 ## Main statements
 
-* `strictMono_finProdFinEquiv_ofLex`: `p ↦ finProdFinEquiv (ofLex p)` is strictly monotone on
-  `Fin a ×ₗ Fin b`.
+* `TauCeti.strictMono_finProdFinEquiv_ofLex`: `p ↦ finProdFinEquiv (ofLex p)` is strictly
+  monotone on `Fin a ×ₗ Fin b`.
 -/
 
 public section
+
+namespace TauCeti
 
 /-- The equivalence `finProdFinEquiv`, which sends `(u, v)` to `v + b * u`, is strictly monotone
 for the lexicographic order on `Fin a × Fin b`. -/
@@ -37,3 +39,5 @@ theorem strictMono_finProdFinEquiv_ofLex {a b : ℕ} :
     have hu : u.val + 1 ≤ u'.val := h
     nlinarith
   · exact Nat.add_lt_add_right h _
+
+end TauCeti

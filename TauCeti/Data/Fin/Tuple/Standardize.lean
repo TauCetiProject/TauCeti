@@ -63,7 +63,9 @@ theorem standardize_lt_standardize_iff (i : Fin n → α) (x y : Fin n) :
 `(i x, x) < (i y, y)` in the lexicographic order. -/
 theorem standardize_eq_iff {i : Fin n → α} {w : Equiv.Perm (Fin n)} :
     standardize i = w ↔ ∀ x y, w x < w y → toLex (i x, x) < toLex (i y, y) := by
-  refine ⟨fun h x y hxy ↦ (standardize_lt_standardize_iff i x y).1 (h ▸ hxy), fun h ↦ ?_⟩
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro rfl x y hxy
+    exact (standardize_lt_standardize_iff i x y).1 hxy
   rw [standardize_def, inv_eq_iff_eq_inv, eq_comm, eq_sort_iff']
   intro r s hrs
   -- `graphEquiv₁ i x` is the pair `toLex (i x, x)` of the graph of `i`.
