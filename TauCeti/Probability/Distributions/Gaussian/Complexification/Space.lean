@@ -14,7 +14,8 @@ public import TauCeti.Probability.Distributions.Gaussian.Complexification.Basic
 space with the Gaussian norm at exponent `1 ≤ p < ∞`. Its coordinate projections are
 contractions, and its real inclusion is an isometry. The bounded coordinate maps
 `reCLM` and `imCLM` are the maps through which the coordinate equivalence for Bochner spaces is
-built. Completeness follows from equivalence with the product norm.
+built. Completeness follows from equivalence with the product norm. Conjugation is a
+norm-preserving conjugate-linear star structure, whose fixed points are exactly the real vectors.
 
 ## References
 

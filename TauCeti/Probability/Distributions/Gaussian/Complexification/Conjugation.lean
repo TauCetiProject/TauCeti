@@ -11,10 +11,13 @@ public import TauCeti.MeasureTheory.Function.Lp.Star
 /-!
 # Real restrictions of operators on Gaussian complexifications
 
-Conjugation on a Gaussian complexification is an isometry, and its fixed vectors are exactly
-the real copy. A complex-linear operator between Gaussian-valued Bochner spaces which preserves
-these real copies restricts to a real operator with the same norm. This lets estimates for real
-operators and their complex realizations be used with identical constants.
+This module lifts the pointwise conjugation API from
+`TauCeti.Probability.Distributions.Gaussian.Complexification.Space` to Gaussian-valued `Lp`.
+`ContinuousLinearMap.norm_eq_of_ofRealLI_compLpₗᵢ_comm` identifies the norm of an operator
+preserving the real copies with that of its real restriction, and
+`ContinuousLinearMap.existsUnique_real_restriction_of_map_star` constructs the unique real
+restriction of an operator commuting with conjugation. This lets estimates for real operators
+and their complex realizations be used with identical constants.
 
 ## References
 
@@ -37,7 +40,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
 variable {S : Type*} [MeasurableSpace S] {μ : Measure S}
 
 /-- Pointwise real inclusion gives a self-adjoint Bochner class. -/
-@[simp] theorem star_compLp_ofRealLI (f : Lp X p μ) :
+@[simp] theorem star_ofRealLI_compLpₗᵢ (f : Lp X p μ) :
     star ((ofRealLI (p := p)).compLpₗᵢ p μ f) = (ofRealLI (p := p)).compLpₗᵢ p μ f := by
   apply Lp.ext
   filter_upwards [Lp.coeFn_star ((ofRealLI (p := p)).compLpₗᵢ p μ f),
@@ -45,7 +48,7 @@ variable {S : Type*} [MeasurableSpace S] {μ : Measure S}
   simp [hs, hf]
 
 /-- A self-adjoint Gaussian-valued Bochner class is the inclusion of its real coordinate. -/
-theorem compLp_ofRealLI_reCLM_of_isSelfAdjoint
+theorem ofRealLI_compLpₗᵢ_reCLM_compLp_of_isSelfAdjoint
     {f : Lp (GaussianComplexification p X) p μ} (hf : IsSelfAdjoint f) :
     (ofRealLI (p := p)).compLpₗᵢ p μ (reCLM.compLp f) = f := by
   have hstar : (star f : Lp (GaussianComplexification p X) p μ) =ᵐ[μ] f := by
@@ -69,7 +72,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
 
 /-- An operator on Gaussian-valued Bochner spaces has the same norm as any real operator
 with which it intertwines the real inclusions. -/
-theorem norm_eq_of_compLp_ofRealLI_comm [SFinite μ] [SFinite ν]
+theorem norm_eq_of_ofRealLI_compLpₗᵢ_comm [SFinite μ] [SFinite ν]
     (T : Lp (GaussianComplexification p X) p μ →L[ℂ]
       Lp (GaussianComplexification p Y) p ν)
     (A : Lp X p μ →L[ℝ] Lp Y p ν)
@@ -108,9 +111,9 @@ theorem existsUnique_real_restriction_of_map_star [SFinite μ] [SFinite ν]
     ((T.restrictScalars ℝ).comp ((gaussianReal (p := p)).compLpₗᵢ p μ).toContinuousLinearMap)
   have hA (f : Lp X p μ) : (gaussianReal (p := p)).compLpₗᵢ p ν (A f) =
       T ((gaussianReal (p := p)).compLpₗᵢ p μ f) := by
-    apply GaussianComplexification.compLp_ofRealLI_reCLM_of_isSelfAdjoint
-    exact (hT _).symm.trans (congrArg T (GaussianComplexification.star_compLp_ofRealLI f))
-  refine ⟨A, ⟨hA, (T.norm_eq_of_compLp_ofRealLI_comm A (fun f ↦ (hA f).symm)).symm⟩, ?_⟩
+    apply GaussianComplexification.ofRealLI_compLpₗᵢ_reCLM_compLp_of_isSelfAdjoint
+    exact (hT _).symm.trans (congrArg T (GaussianComplexification.star_ofRealLI_compLpₗᵢ f))
+  refine ⟨A, ⟨hA, (T.norm_eq_of_ofRealLI_compLpₗᵢ_comm A (fun f ↦ (hA f).symm)).symm⟩, ?_⟩
   intro B hB
   apply ContinuousLinearMap.ext
   intro f
