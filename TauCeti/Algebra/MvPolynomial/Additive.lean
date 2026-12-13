@@ -215,6 +215,7 @@ theorem IsAdditive.sum_aeval_piSingle_X [IsLeftCancelAdd R] {f : MvPolynomial σ
     (hf : f.IsAdditive) : ∑ i ∈ f.vars, aeval (Pi.single i (X i)) f = f := by
   rw [← hf.aeval_sum]
   conv_rhs => rw [← aeval_X_left_apply f]
+  simp only [aeval_eq_eval₂Hom]
   refine eval₂Hom_congr' rfl (fun j hj _ ↦ ?_) rfl
   simp [Finset.sum_apply, Pi.single_apply, hj]
 
