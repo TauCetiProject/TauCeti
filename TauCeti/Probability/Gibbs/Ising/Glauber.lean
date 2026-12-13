@@ -8,7 +8,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
-public import TauCeti.Probability.Distributions.Gibbs.Basic
+public import Mathlib.Analysis.Complex.Trigonometric
+public import TauCeti.Probability.Distributions.Gibbs.Glauber
 
 /-!
 # The Ising law of a finite graph
@@ -29,23 +30,27 @@ so the factor `1 / 2` makes it count each edge once: it is
 ## Main statements
 
 * `SimpleGraph.isingGibbs_singleton_pos`: every configuration has positive mass.
+* `SimpleGraph.isingGibbs_singleton`: the mass of a configuration.
 * `SimpleGraph.neighborSum_update_self`: the sum at `v` does not depend on the spin at `v`.
 * `SimpleGraph.neighborSum_eq_degree_sub`: the sum at `v` is the degree of `v` minus twice the
   number of neighbours with spin `-1`; so it has the parity of the degree.
 * `SimpleGraph.abs_neighborSum_le_degree` and `SimpleGraph.abs_neighborSum_le_maxDegree`.
 * `SimpleGraph.ising_update_true_sub_ising_update_false`: a change of the spin at `v` from `1`
   to `-1` increases the energy by `2 * G.neighborSum x v`.
+* `SimpleGraph.glauber_isingGibbs_apply`: **the heat-bath formula**. The Glauber dynamics of the
+  Ising law picks a uniform vertex `v` and gives it the spin `1` with probability
+  `(1 + tanh (β * G.neighborSum x v)) / 2`, for every real `β`.
 
 ## References
 
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov chains and mixing times*,
-  second edition, American Mathematical Society, 2017, Section 3.3.5.
+  second edition, American Mathematical Society, 2017, Section 3.3.5 and (15.1).
 -/
 
 public section
 
-open Finset MeasureTheory TauCeti
-open scoped Matrix
+open Finset MeasureTheory Real TauCeti
+open scoped ENNReal Matrix
 
 namespace SimpleGraph
 
@@ -103,10 +108,12 @@ theorem neighborSum_eq_degree_sub (x : V → Bool) (v : V) :
   simp only [neighborSum_def, spin_eq_one_sub_two_mul_bit, sum_sub_distrib, ← mul_sum,
     sum_bit_eq_card_filter, sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul, mul_one]
 
+/-- The sum at `v` is at most the degree of `v` in absolute value. -/
 theorem abs_neighborSum_le_degree (x : V → Bool) (v : V) : |G.neighborSum x v| ≤ G.degree v := by
   refine (abs_sum_le_sum_abs _ _).trans_eq ?_
   simp only [abs_spin, sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul, mul_one]
 
+/-- The sum at `v` is at most the maximum degree in absolute value. -/
 theorem abs_neighborSum_le_maxDegree (x : V → Bool) (v : V) :
     |G.neighborSum x v| ≤ G.maxDegree :=
   (G.abs_neighborSum_le_degree x v).trans (Nat.cast_le.2 (G.degree_le_maxDegree v))
@@ -120,6 +127,19 @@ theorem ising_neg_half_adjMatrix (x : V → Bool) :
   simp only [ising_def, neighborSum_eq_adjMatrix_mulVec, Matrix.mulVec, dotProduct,
     Matrix.smul_apply, smul_eq_mul, Pi.zero_apply, zero_mul, sum_const_zero, add_zero, mul_sum]
   exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+
+/-- The mass of a configuration under the Ising law: it is proportional to
+`exp (β * (∑ v, spin x v * G.neighborSum x v) / 2)`, the exponential of `β` times the sum over
+the edges of the products of the spins at their ends. -/
+theorem isingGibbs_singleton [DecidableEq V] [MeasurableSpace (V → Bool)]
+    [MeasurableSingletonClass (V → Bool)] (β : ℝ) (x : V → Bool) :
+    G.isingGibbs β {x} = ENNReal.ofReal (exp (β * (∑ v, spin x v * G.neighborSum x v) / 2) /
+      ∑ y, exp (β * (∑ v, spin y v * G.neighborSum y v) / 2)) := by
+  have h (y : V → Bool) : -(β * ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0 y) =
+      β * (∑ v, spin y v * G.neighborSum y v) / 2 := by
+    rw [ising_neg_half_adjMatrix]
+    ring
+  simp only [isingGibbs_def, gibbs_singleton, h]
 
 /-- A change of the spin at `v` from `1` to `-1` increases the Ising energy of the graph by
 `2 * G.neighborSum x v`. -/
@@ -153,5 +173,35 @@ theorem ising_update_true_sub_ising_update_false [DecidableEq V] (x : V → Bool
     hee]
   simp only [smul_eq_mul]
   ring
+
+/-! ### The heat-bath formula -/
+
+/-- **The heat-bath formula**: the Glauber dynamics of the Ising law picks a uniform vertex `v`
+and gives it the spin `1` (the value `false`) with probability `(1 + tanh (β * S)) / 2` and the
+spin `-1` (the value `true`) with probability `(1 - tanh (β * S)) / 2`, where
+`S = G.neighborSum x v`. Every real `β` is allowed. -/
+theorem glauber_isingGibbs_apply [DecidableEq V] [MeasurableSpace (V → Bool)]
+    [MeasurableSingletonClass (V → Bool)] (β : ℝ) (x : V → Bool) :
+    (G.isingGibbs β).glauber x = (Fintype.card V : ℝ≥0∞)⁻¹ • ∑ v : V,
+      (ENNReal.ofReal ((1 + tanh (β * G.neighborSum x v)) / 2) •
+          Measure.dirac (Function.update x v false) +
+        ENNReal.ofReal ((1 - tanh (β * G.neighborSum x v)) / 2) •
+          Measure.dirac (Function.update x v true)) := by
+  rw [isingGibbs_def, glauber_gibbs_apply]
+  congr 1
+  refine sum_congr rfl fun v _ ↦ ?_
+  have hU := G.ising_update_true_sub_ising_update_false x v
+  set U := ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0
+  set t := β * G.neighborSum x v with ht
+  -- both weights are `E * exp (± t)` for a common factor `E`
+  set E := exp (-(β * U (Function.update x v false)) - t)
+  have hfalse : exp (-(β * U (Function.update x v false))) = E * exp t := by
+    rw [← exp_add, sub_add_cancel]
+  have htrue : exp (-(β * U (Function.update x v true))) = E * exp (-t) := by
+    rw [← exp_add, eq_add_of_sub_eq hU, ht]
+    ring_nf
+  have hE : 0 < E := exp_pos _
+  rw [Fintype.sum_bool, Fintype.sum_bool, hfalse, htrue, add_comm, tanh_eq]
+  congr 3 <;> field_simp <;> ring
 
 end SimpleGraph
