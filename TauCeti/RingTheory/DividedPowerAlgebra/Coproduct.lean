@@ -228,17 +228,16 @@ private theorem coproduct_mem_tensorProduct_piece {d : ℕ} {x : Γ} (hx : x ∈
       ((InternalGrading.ofDecomposition Γₙ).tensorProduct
         (InternalGrading.ofDecomposition Γₙ)).piece d := by
   let G := InternalGrading.ofDecomposition Γₙ
-  have hle : Γₙ d ≤ ((G.tensorProduct G).piece d).comap (coproduct R M).toLinearMap := by
-    refine homogeneousSubmodule_le_iff.mpr fun l hl ↦ ?_
-    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, ← hl, map_list_prod, List.map_map]
-    refine SetLike.list_prod_map_mem_graded (A := (G.tensorProduct G).piece) l Prod.fst
-      (fun nm ↦ coproduct R M (dp R nm.1 nm.2)) fun nm _ ↦ ?_
-    rw [coproduct_dp]
-    refine Submodule.sum_mem _ fun p hp ↦ ?_
-    rw [← mem_antidiagonal.mp hp]
-    exact InternalGrading.tmul_mem_tensorProduct_ofDecomposition Γₙ Γₙ
-      (dp_mem_homogeneousSubmodule _ _) (dp_mem_homogeneousSubmodule _ _)
-  exact hle hx
+  have hword : x ∈ TauCeti.GradedAlgebra.wordSpan R (fun nm : ℕ × M ↦ dp R nm.1 nm.2)
+      Prod.fst d :=
+    homogeneousSubmodule_le_iff.mpr (fun _ hl ↦ TauCeti.GradedAlgebra.prod_mem_wordSpan_of_eq hl) hx
+  refine TauCeti.GradedAlgebra.map_mem_of_mem_wordSpan (coproduct R M) (AddMonoidHom.id ℕ)
+    (ℬ := (G.tensorProduct G).piece) (fun nm ↦ ?_) hword
+  rw [AddMonoidHom.id_apply, coproduct_dp]
+  refine Submodule.sum_mem _ fun p hp ↦ ?_
+  rw [← mem_antidiagonal.mp hp]
+  exact InternalGrading.tmul_mem_tensorProduct_ofDecomposition Γₙ Γₙ
+    (dp_mem_homogeneousSubmodule _ _) (dp_mem_homogeneousSubmodule _ _)
 
 open TauCeti in
 /-- On a homogeneous element of total degree `d`, summing the included bidegree components
