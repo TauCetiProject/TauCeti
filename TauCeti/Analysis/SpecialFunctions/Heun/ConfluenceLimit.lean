@@ -134,8 +134,7 @@ private theorem norm_add_norm_le_confluence {s e m p γ δ : ℂ} {σ L T : ℝ}
       ‖-(s * ((j : ℂ) * (3 + γ) + 2 * (1 + γ))) + (j : ℂ) * (e - (1 - γ - δ) * s) + m‖ ≤
         (j + 2) * (σ * T) := by
   have hσ : 0 ≤ σ := (norm_nonneg s).trans hs
-  have hj1 : ‖(j : ℂ) + 1‖ = j + 1 := by
-    rw [← Nat.cast_add_one, Complex.norm_natCast, Nat.cast_add_one]
+  have hj1 : ‖(j : ℂ) + 1‖ = j + 1 := by exact_mod_cast Complex.norm_natCast (j + 1)
   have hX : ‖-(((j : ℂ) + 1) * (s + 1)) + ((j : ℂ) + 1) * (δ + e) + p‖ ≤
       (j + 1) * (σ + 1) + (j + 1) * (‖δ‖ + L) + L := by
     refine norm_add₃_le.trans ?_
@@ -180,8 +179,8 @@ private theorem norm_confluenceCoeff_add_two_le {s e m p γ δ : ℂ} {σ L : �
       (norm_nonneg e).trans he]
   have hT : 0 < T := pos_of_mul_pos_right hσT hσ
   have hγ : (j : ℂ) + 1 + γ ≠ 0 := norm_ne_zero_iff.1 hT.ne'
-  have hj2 : ‖(j : ℂ) + 2‖ = j + 2 := by
-    rw [← Nat.cast_ofNat, ← Nat.cast_add, Complex.norm_natCast, Nat.cast_add, Nat.cast_ofNat]
+  have hj1 : ‖(j : ℂ) + 1‖ = j + 1 := by exact_mod_cast Complex.norm_natCast (j + 1)
+  have hj2 : ‖(j : ℂ) + 2‖ = j + 2 := by exact_mod_cast Complex.norm_natCast (j + 2)
   have hj2' : (j : ℂ) + 2 ≠ 0 := by exact_mod_cast (j + 1).succ_ne_zero
   set X := -(((j : ℂ) + 1) * (s + 1)) + ((j : ℂ) + 1) * (δ + e) + p
   set Y := -(s * ((j : ℂ) * (3 + γ) + 2 * (1 + γ))) + (j : ℂ) * (e - (1 - γ - δ) * s) + m
@@ -193,8 +192,7 @@ private theorem norm_confluenceCoeff_add_two_le {s e m p γ δ : ℂ} {σ L : �
     field_simp
     ring
   have hA : ‖((j : ℂ) + 1) * (s + 1) / ((j : ℂ) + 2)‖ ≤ σ + 1 := by
-    rw [norm_div, norm_mul, hj2, div_le_iff₀ (by positivity), ← Nat.cast_add_one,
-      Complex.norm_natCast, Nat.cast_add_one]
+    rw [norm_div, norm_mul, hj1, hj2, div_le_iff₀ (by positivity)]
     have : ‖s + 1‖ ≤ σ + 1 := (norm_add_le _ _).trans (by rw [norm_one]; linarith)
     nlinarith
   have hfrac : ‖X / D‖ + ‖Y / D‖ ≤ σ := by
@@ -256,10 +254,10 @@ private theorem exists_majorant_confluenceCoeff {ι : Type*} {l : Filter ι} {s 
     refine ⟨J, fun j hj ↦ ?_⟩
     have h1 : ‖(j : ℂ) + 1‖ ≤ ‖(j : ℂ) + 1 + γ‖ + ‖γ‖ := by
       simpa using norm_sub_le ((j : ℂ) + 1 + γ) γ
-    rw [← Nat.cast_add_one, Complex.norm_natCast, Nat.cast_add_one] at h1
+    have hj1 : ‖(j : ℂ) + 1‖ = j + 1 := by exact_mod_cast Complex.norm_natCast (j + 1)
+    rw [hj1] at h1
     have h2 : (J : ℝ) ≤ j := by exact_mod_cast hj
     rw [← div_le_iff₀' hσ0]
-    push_cast at h1
     linarith
   set M := ∑ k ∈ Finset.range (J + 2), (‖c₀ k‖ + 1)
   have hM : ∀ k ≤ J + 1, ‖c₀ k‖ + 1 ≤ M := fun k hk ↦ Finset.single_le_sum
