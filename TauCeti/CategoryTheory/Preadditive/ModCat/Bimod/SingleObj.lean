@@ -67,9 +67,11 @@ objects, on which `a ⊗ₜ b` acts by `M` applied to
     (moduleCatEquivModCat _).symm
 
 /-- The comparison from bimodules to modules over `A ⊗[R] Bᵐᵒᵖ` is additive on morphisms. -/
-instance singleObjEquiv_additive : (singleObjEquiv.{w} R A B).functor.Additive :=
-  inferInstanceAs ((LinearTensor.singleObjMulOppositeEquiv R A Bᵐᵒᵖ).op.additiveCongrLeft.functor ⋙
-    (moduleCatEquivModCat (A ⊗[R] Bᵐᵒᵖ)).inverse).Additive
+instance singleObjEquiv_additive : (singleObjEquiv.{w} R A B).functor.Additive := by
+  -- The functor is the inverse of restriction followed by the inverse of `moduleCatEquivModCat`;
+  -- both are inverses of additive equivalences, hence additive by `Equivalence.inverse_additive`.
+  dsimp only [singleObjEquiv, Equivalence.trans_functor, Equivalence.symm_functor]
+  infer_instance
 
 /-- **`R`-central bimodules over `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ` are the left
 `A ⊗[R] Bᵐᵒᵖ`-modules.** -/
