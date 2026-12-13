@@ -130,6 +130,17 @@ theorem fixedWeylRepresentative_mul_self :
 theorem inv_fixedWeylRepresentative : d.fixedWeylRepresentative⁻¹ = d.fixedWeylRepresentative :=
   inv_eq_of_mul_eq_one_left d.fixedWeylRepresentative_mul_self
 
+/-- **Left multiplication by the Weyl representative of the Ree group reverses the rows of a
+matrix**, with the sign `(-1) ^ a` at the row `a`. -/
+theorem coe_fixedWeylRepresentative_mul_apply (g : d.FixedPoints) (a b : Fin 7) :
+    ((((d.fixedWeylRepresentative * g : d.FixedPoints) : d.AmbientGroup) :
+        Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+          Matrix (Fin 7) (Fin 7) d.val.Closure) a b =
+      (-1) ^ (a : ℕ) * (((g : d.AmbientGroup) : Matrix.GeneralLinearGroup (Fin 7) d.val.Closure) :
+        Matrix (Fin 7) (Fin 7) d.val.Closure) a.rev b := by
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_fixedWeylRepresentative, coe_longestWeylPoint,
+    G2ShortRoot.IntegralToralClosure.coe_longestWeylPoint_mul_apply]
+
 /-- **The Weyl representative inverts the torus of the Ree group.** -/
 @[simp]
 theorem fixedWeylRepresentative_conj_fixedTorus (t : d.val.fixedFieldˣ) :
