@@ -123,14 +123,16 @@ private lemma numChains_eq_card (k : ℕ) (a b : P) : numChains P k a b = #(chai
 
 /-- A chain from `a` to `x` does not contain an element `b` with `x < b`. -/
 private lemma notMem_of_mem_chainFinset {k : ℕ} {a x b : P} {D : Finset P}
-    (hD : D ∈ chainFinset k a x) (hxb : x < b) : b ∉ D := fun hb ↦
-  lt_irrefl x (hxb.trans_le (mem_Icc.1 ((mem_chainFinset.1 hD).2.2.2.1 hb)).2)
+    (hD : D ∈ chainFinset k a x) (hxb : x < b) : b ∉ D := fun hb ↦ by
+  obtain ⟨-, -, -, hDs, -⟩ := mem_chainFinset.1 hD
+  exact lt_irrefl x (hxb.trans_le (mem_Icc.1 (hDs hb)).2)
 
 /-- Two chains from `a` with the same set of elements have the same top element. -/
 private lemma eq_of_mem_chainFinset {k l : ℕ} {a x y : P} {D : Finset P}
-    (hx : D ∈ chainFinset k a x) (hy : D ∈ chainFinset l a y) : x = y :=
-  le_antisymm (mem_Icc.1 ((mem_chainFinset.1 hy).2.2.2.1 (mem_chainFinset.1 hx).2.2.1)).2
-    (mem_Icc.1 ((mem_chainFinset.1 hx).2.2.2.1 (mem_chainFinset.1 hy).2.2.1)).2
+    (hx : D ∈ chainFinset k a x) (hy : D ∈ chainFinset l a y) : x = y := by
+  obtain ⟨-, -, hxD, hxs, -⟩ := mem_chainFinset.1 hx
+  obtain ⟨-, -, hyD, hys, -⟩ := mem_chainFinset.1 hy
+  exact le_antisymm (mem_Icc.1 (hys hxD)).2 (mem_Icc.1 (hxs hyD)).2
 
 /-- There is one chain of length `0` from `a` to `b` if `a = b`, and none otherwise. -/
 @[simp]
@@ -200,7 +202,8 @@ theorem numChains_succ (k : ℕ) (a b : P) :
     rw [h₂] at hp₂
     exact Sigma.ext (eq_of_mem_chainFinset hp₂ hq₂) (heq_of_eq h₂)
   · obtain ⟨x, hx, hD⟩ := exists_erase_mem_chainFinset hC
-    exact ⟨⟨x, C.erase b⟩, mem_sigma.2 ⟨hx, hD⟩, insert_erase (mem_chainFinset.1 hC).2.2.1⟩
+    obtain ⟨-, -, hbC, -, -⟩ := mem_chainFinset.1 hC
+    exact ⟨⟨x, C.erase b⟩, mem_sigma.2 ⟨hx, hD⟩, insert_erase hbC⟩
 
 /-- `(ζ - 1) ^ k (a, b)` is the number `c_k(a, b)` of chains of length `k` from `a` to `b`. -/
 theorem zeta_sub_one_pow_apply {𝕜 : Type*} [Ring 𝕜] [DecidableLE P] (k : ℕ) (a b : P) :
@@ -227,8 +230,9 @@ theorem zeta_sub_one_pow_card {𝕜 : Type*} [Ring 𝕜] [Fintype P] [DecidableL
   have h : numChains P (Fintype.card P) a b = 0 := by
     rw [numChains_eq_card, card_eq_zero, eq_empty_iff_forall_notMem]
     intro C hC
+    obtain ⟨-, -, -, -, hcard⟩ := mem_chainFinset.1 hC
     have := card_le_univ C
-    rw [(mem_chainFinset.1 hC).2.2.2.2] at this
+    rw [hcard] at this
     omega
   rw [zeta_sub_one_pow_apply, IncidenceAlgebra.zero_apply, h, Nat.cast_zero]
 
@@ -272,7 +276,7 @@ private def multichainIccEquiv [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
   right_inv _ := rfl
 
 /-- There are finitely many `m`-step multichains from `a` to `b`. -/
-private lemma finite_multichains [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
+instance instFiniteMonotoneFinEndpoints [LocallyFiniteOrder P] {m : ℕ} {a b : P} :
     Finite {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
   Finite.of_equiv _ (multichainIccEquiv m a b)
 
@@ -299,7 +303,6 @@ theorem numMultichains_zero [DecidableEq P] [LocallyFiniteOrder P] (a b : P) :
 multichain from `a` to some `x ∈ [a, b]` followed by `b`. -/
 theorem numMultichains_succ [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     numMultichains P (m + 1) a b = ∑ x ∈ Icc a b, numMultichains P m a x := by
-  have (x : Icc a b) := finite_multichains m a x.val
   simp only [numMultichains_eq_natCard]
   rw [Nat.card_congr (multichainSuccEquiv m a b), Nat.card_sigma,
     ← sum_coe_sort (Icc a b)]
@@ -331,8 +334,8 @@ private lemma binomialPow_zeta_apply (r : ℚ) (a b : P) :
   rw [binomialPow_eq_sum zeta_sub_one_pow_card, IncidenceAlgebra.sum_apply, zetaPoly,
     eval_finsetSum]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [constSMul_apply, zeta_sub_one_pow_apply, eval_mul, eval_natCast, hchoose, smul_eq_mul,
-    mul_comm]
+  rw [constSMul_apply, zeta_sub_one_pow_apply]
+  simp [hchoose, mul_comm]
 
 /-- The zeta polynomial evaluates at `m` to the number of `m`-step multichains and to
 `ζ ^ m (a, b)`, and at `-m` to `μ ^ m (a, b)`. The case `m = 1` of the last identity is
@@ -390,8 +393,8 @@ theorem IsEulerian.mu_pow_apply {𝕜 : Type*} [Ring 𝕜] [GradeOrder ℕ P] [D
     have hμ : mu 𝕜 x t = (-1) ^ d := by
       rw [← map_mu (Int.castRingHom 𝕜) (map_one _), hP x t hxt, hd, Nat.add_sub_cancel_left]
       simp
-    rw [ih, hμ, zeta_of_le hxt, hd, pow_add, mul_one]
-    simp only [mul_assoc]
+    rw [ih, hμ, zeta_of_le hxt, hd]
+    simp [pow_add, mul_assoc]
 
 /-- Reciprocity of the zeta polynomial: if `P` is a finite bounded Eulerian poset of rank `n`,
 then `Z(P, -x) = (-1) ^ n Z(P, x)`. -/
