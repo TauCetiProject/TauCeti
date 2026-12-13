@@ -309,23 +309,12 @@ theorem finMultiplier_mul_of_mem_supportedOn_compl {S : Set (HeightOneSpectrum (
     (hy : y ∈ finiteAdelicUnitaryGroup.supportedOn E n Sᶜ) :
     W.finMultiplier ((x : GL n 𝔸ᶠ[E]) * (y : GL n 𝔸ᶠ[E])) =
       W.finMultiplier (x : GL n 𝔸ᶠ[E]) * W.finMultiplier (y : GL n 𝔸ᶠ[E]) := by
-  have he := isIdempotentElem_indicatorOne (K := E) S
-  -- an element supported on `T` is its own cut along `f` when `f` is `1` on `T` and `0` off it
-  have h_cut {T : Set (HeightOneSpectrum (𝓞 E))} {z : finiteAdelicUnitaryGroup E n}
-      (hz : z ∈ finiteAdelicUnitaryGroup.supportedOn E n T) {f : 𝔸ᶠ[E]} (hf : IsIdempotentElem f)
-      (hf₁ : ∀ v ∈ T, f v = 1) (hf₀ : ∀ v ∉ T, f v = 0) : hf.cutGL (z : GL n 𝔸ᶠ[E]) = z := by
-    refine Units.ext <| Matrix.ext fun i j ↦ FiniteAdeleRing.ext E fun v ↦ ?_
-    rw [IsIdempotentElem.val_cutGL]
-    by_cases hv : v ∈ T
-    · simp [hf₁ v hv]
-    · have hzv := congrArg (fun g : GL n (v.adicCompletion E) ↦ g.val i j)
-        ((finiteAdelicUnitaryGroup.mem_supportedOn_iff.1 hz) v hv)
-      simp only [finiteAdelicUnitaryGroup.proj_apply, Units.val_one] at hzv
-      simp [hf₀ v hv, hzv, Matrix.one_apply, apply_ite (fun a : 𝔸ᶠ[E] ↦ a v)]
-  have h := W.finMultiplier_cutGL_mul_cutGL_one_sub he (x : GL n 𝔸ᶠ[E]) (y : GL n 𝔸ᶠ[E])
-  rwa [h_cut hx he (fun _ ↦ indicatorOne_apply_of_mem) (fun _ ↦ indicatorOne_apply_of_notMem),
-    h_cut hy he.one_sub (fun _ hv ↦ by rw [one_sub_indicatorOne, indicatorOne_apply_of_mem hv])
-      (fun _ hv ↦ by rw [one_sub_indicatorOne, indicatorOne_apply_of_notMem hv])] at h
+  have h := W.finMultiplier_cutGL_mul_cutGL_one_sub (isIdempotentElem_indicatorOne S)
+    (x : GL n 𝔸ᶠ[E]) (y : GL n 𝔸ᶠ[E])
+  -- `x` and `y` are their own cuts along `e_S` and `1 - e_S = e_{Sᶜ}`
+  simpa only [one_sub_indicatorOne,
+    finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hx,
+    finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hy] using h
 
 /-- **The finite multiplier of an element supported on `S ∪ conj S`.** Let `S` be a set of finite
 places disjoint from its conjugate `conj S`, and let `g ∈ G_f` be `1` outside `S ∪ conj S`. Then

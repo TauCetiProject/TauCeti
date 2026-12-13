@@ -13,9 +13,9 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
 # Generation of the elements supported at a split place
 
 Let `E` be a CM field, `G_f` its finite adelic unitary group and `w` a split finite place of `E`
-(`conj w ≠ w`). Every `s ∈ G_f` supported on `{w, conj w}` is a product `t⁻¹ (t s)` of two such
-elements whose inverses have integral component at `w`: take `t = ι_w(u_w⁻¹)`
-(`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace`) for a saturating matrix `u` of `s⁻¹`. So a
+(`conj w ≠ w`). Every `s ∈ G_f` supported on `{w, conj w}` equals `t⁻¹ (t s)`, where
+`t = ι_w(u_w⁻¹)` (`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace`) for a saturating matrix `u` of
+`s⁻¹`, and `t` and `t s` are supported on `{w, conj w}` with inverse integral at `w`. So a
 subgroup containing the elements supported on `{w, conj w}` with inverse integral at `w` contains
 all elements supported on `{w, conj w}`.
 
