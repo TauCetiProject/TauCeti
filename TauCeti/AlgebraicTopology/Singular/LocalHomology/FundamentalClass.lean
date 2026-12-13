@@ -92,6 +92,9 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TauCeti.HomologicalOrientation.fundamentalClassOn_eq_sum_localHomologyMap`: the fundamental
   class along a compact set covered by finitely many open sets meeting it in pairwise disjoint sets
   is the sum of the fundamental classes of those open sets along the parts of the set they contain.
+* `TauCeti.HomologicalOrientation.fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding`:
+  the same for finitely many orientation-preserving open self-embeddings with pairwise disjoint
+  images, as the sum of the images of the fundamental classes along the preimages.
 * `TauCeti.HomologicalOrientation.eq_fundamentalClass`: the fundamental class is the only class
   restricting to the orientation at every point.
 * `TauCeti.HomologicalOrientation.fundamentalClass_neg`: the fundamental class of the reversed
@@ -331,6 +334,30 @@ theorem fundamentalClassOn_eq_sum_localHomologyMap [Fintype ι] {A : Set M} (hA 
     · simp
     rintro ⟨z, rfl⟩
     exact disjoint_left.1 (hU hik) ⟨hx, z.property⟩ ⟨hx, hxk⟩
+  · simp
+
+/-- **The fundamental class along a compact set split by open self-embeddings.** Let `e i : M → M`
+be finitely many open embeddings preserving the orientation `o`, with pairwise disjoint images
+covering the compact set `A`, and such that each preimage `e i ⁻¹' A` is compact. Then the
+fundamental class along `A` is the sum over `i` of the images under `e i` of the fundamental classes
+along `e i ⁻¹' A`. -/
+theorem fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding [Fintype ι] {A : Set M}
+    (hA : IsCompact A) {e : ι → C(M, M)} (he : ∀ i, Topology.IsOpenEmbedding (e i))
+    (ho : ∀ i, o.comap (he i) = o) (hdisj : Pairwise fun i k ↦ Disjoint (range (e i)) (range (e k)))
+    (hcov : A ⊆ ⋃ i, range (e i)) (hA' : ∀ i, IsCompact (e i ⁻¹' A)) :
+    o.fundamentalClassOn hn hA = ∑ i, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e i)
+      (subset_refl _) n (o.fundamentalClassOn hn (hA' i)) := by
+  refine (o.eq_fundamentalClassOn hn hA fun x hx ↦ ?_).symm
+  obtain ⟨k, y, rfl⟩ := mem_iUnion.1 (hcov hx)
+  rw [map_sum, Finset.sum_eq_single k]
+  · simpa only [ho k] using o.localHomologyRestriction_localHomologyMap_fundamentalClassOn_comap
+      hn (he k) (hA' k) (subset_refl _) hx
+  · refine fun i _ hik ↦ ?_
+    rw [← ConcreteCategory.comp_apply,
+      localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range _ _ _ hx ?_]
+    · simp
+    rintro ⟨z, hz⟩
+    exact disjoint_left.1 (hdisj hik) ⟨z, hz⟩ ⟨y, rfl⟩
   · simp
 
 end DisjointOpens
