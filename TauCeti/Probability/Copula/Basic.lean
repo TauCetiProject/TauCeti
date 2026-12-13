@@ -1,0 +1,259 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Quantile
+import TauCeti.MeasureTheory.Measure.Real
+
+/-!
+# Copulas and the Fréchet-Hoeffding bounds
+
+A random vector is a probability measure `ν` on `ι → ℝ` for a finite index type `ι`, with the
+coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i ≤ x i}` and
+`ν.real (Set.Iic x)` is the joint distribution function. The `i`-th margin is the image law
+`ν.map (fun y ↦ y i)`, with distribution function `ProbabilityTheory.cdf`.
+
+## Main definitions
+
+* `ProbabilityTheory.IsCopula` — a probability measure on `ι → ℝ` whose margins are all the
+  uniform law on `[0, 1]`;
+* `ProbabilityTheory.IsCopulaOf` — a copula of a law `ν` in the sense of Sklar's identity;
+* `ProbabilityTheory.comonotoneLaw` — the joint law of the quantile functions of the laws `μ i`
+  read off one uniform variable on the open unit interval;
+* `ProbabilityTheory.frechetLower` — the lower Fréchet-Hoeffding bound
+  `max (∑ i, u i - (d - 1)) 0` with `d = Fintype.card ι`.
+
+## Main statements
+
+* `ProbabilityTheory.measureReal_Iic_le_cdf_map`,
+  `ProbabilityTheory.frechetLower_le_measureReal_Iic` and their conjunction
+  `ProbabilityTheory.frechetHoeffding_bounds` — the Fréchet-Hoeffding bounds
+  `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
+* `ProbabilityTheory.map_eval_comonotoneLaw` and
+  `ProbabilityTheory.measureReal_comonotoneLaw_Iic` — the comonotone law has margins `μ i` and
+  joint distribution function `x ↦ min_i cdf (μ i) (x i)`;
+* `ProbabilityTheory.measureReal_map_quantile_one_sub_Iic` — the joint law of the quantiles of
+  `U` and `1 - U` has joint distribution function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`;
+* `ProbabilityTheory.frechetHoeffding_attained` — the conjunction of the three attainment
+  statements.
+
+## References
+
+* P. Embrechts, F. Lindskog and A. McNeil, *Modelling dependence with copulas and applications
+  to risk management*, in *Handbook of Heavy Tailed Distributions in Finance*, Elsevier 2003,
+  Theorem 2.3.
+* P. Embrechts, A. McNeil and D. Straumann, *Correlation and dependence in risk management:
+  properties and pitfalls*, in *Risk Management: Value at Risk and Beyond*, Cambridge University
+  Press 2002, Theorem 2 and Theorem 4.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set
+
+namespace ProbabilityTheory
+
+variable {ι : Type*}
+
+/-! ### Definitions and their basic API -/
+
+/-- A **copula**: a probability measure on `ι → ℝ` every margin of which is the uniform law on
+`[0, 1]`. For nonempty `ι` the first condition follows from the second; for empty `ι` it makes
+the Dirac measure at the unique point the only copula. -/
+def IsCopula (C : Measure (ι → ℝ)) : Prop :=
+  IsProbabilityMeasure C ∧ ∀ i, C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1)
+
+theorem isCopula_iff {C : Measure (ι → ℝ)} :
+    IsCopula C ↔
+      IsProbabilityMeasure C ∧ ∀ i, C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1) :=
+  Iff.rfl
+
+/-- A copula is a probability measure. -/
+theorem IsCopula.isProbabilityMeasure {C : Measure (ι → ℝ)} (hC : IsCopula C) :
+    IsProbabilityMeasure C :=
+  hC.1
+
+/-- Every margin of a copula is the uniform law on `[0, 1]`. -/
+theorem IsCopula.map_eval {C : Measure (ι → ℝ)} (hC : IsCopula C) (i : ι) :
+    C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1) :=
+  hC.2 i
+
+/-- `C` is a **copula of the law** `ν` (Sklar's identity): `C` is a copula and the joint
+distribution function of `ν` at `x` is the distribution function of `C` at the vector of
+marginal distribution function values `cdf (ν.map (fun y ↦ y i)) (x i)`. -/
+def IsCopulaOf (C ν : Measure (ι → ℝ)) : Prop :=
+  IsCopula C ∧ ∀ x : ι → ℝ,
+    ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i))
+
+theorem isCopulaOf_iff {C ν : Measure (ι → ℝ)} :
+    IsCopulaOf C ν ↔ IsCopula C ∧ ∀ x : ι → ℝ,
+      ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) :=
+  Iff.rfl
+
+/-- A copula of a law is a copula. -/
+theorem IsCopulaOf.isCopula {C ν : Measure (ι → ℝ)} (h : IsCopulaOf C ν) : IsCopula C :=
+  h.1
+
+/-- Sklar's identity for a copula of a law. -/
+theorem IsCopulaOf.measureReal_Iic {C ν : Measure (ι → ℝ)} (h : IsCopulaOf C ν) (x : ι → ℝ) :
+    ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) :=
+  h.2 x
+
+/-- The **comonotone law** with margins `μ i`: the joint law of the quantile functions
+`(μ i).quantile` read off one uniform variable on the open unit interval. -/
+def comonotoneLaw (μ : ι → Measure ℝ) : Measure (ι → ℝ) :=
+  (volume.restrict (Ioo (0 : ℝ) 1)).map fun t i ↦ (μ i).quantile t
+
+theorem comonotoneLaw_def (μ : ι → Measure ℝ) :
+    comonotoneLaw μ = (volume.restrict (Ioo (0 : ℝ) 1)).map fun t i ↦ (μ i).quantile t :=
+  (rfl)
+
+/-- The comonotone law of any family of laws on `ℝ` is a probability measure, being a
+pushforward of the uniform law on the open unit interval. -/
+instance isProbabilityMeasure_comonotoneLaw (μ : ι → Measure ℝ) :
+    IsProbabilityMeasure (comonotoneLaw μ) := by
+  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
+  rw [comonotoneLaw_def]
+  exact (Measure.isProbabilityMeasure_map_iff
+    (Measurable.of_eval fun i ↦ (μ i).measurable_quantile).aemeasurable).2 inferInstance
+
+/-- The `i`-th margin of the comonotone law is `μ i`, by inverse transform sampling. -/
+theorem map_eval_comonotoneLaw (μ : ι → Measure ℝ) (i : ι) [IsProbabilityMeasure (μ i)] :
+    (comonotoneLaw μ).map (fun y ↦ y i) = μ i := by
+  rw [comonotoneLaw_def, Measure.map_map (measurable_pi_apply i) (by fun_prop)]
+  exact (μ i).map_quantile_volume_Ioo
+
+/-- The **lower Fréchet-Hoeffding bound** `W(u) = max (∑ i, u i - (d - 1)) 0` with
+`d = Fintype.card ι`, computed in `ℝ`. -/
+def frechetLower [Fintype ι] (u : ι → ℝ) : ℝ :=
+  max (∑ i, u i - ((Fintype.card ι : ℝ) - 1)) 0
+
+theorem frechetLower_def [Fintype ι] (u : ι → ℝ) :
+    frechetLower u = max (∑ i, u i - ((Fintype.card ι : ℝ) - 1)) 0 :=
+  (rfl)
+
+theorem frechetLower_nonneg [Fintype ι] (u : ι → ℝ) : 0 ≤ frechetLower u := by
+  rw [frechetLower_def]
+  exact le_max_right _ _
+
+/-- In two coordinates, `W(u) = max (u 0 + u 1 - 1) 0`. -/
+@[simp]
+theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u 1 - 1) 0 := by
+  rw [frechetLower_def, Fin.sum_univ_two, Fintype.card_fin]
+  norm_num
+
+/-! ### The Fréchet-Hoeffding bounds -/
+
+/-- The distribution function of the `i`-th margin of a law `ν` on `ι → ℝ` is the mass of the
+half-space `{y | y i ≤ a}`. -/
+theorem cdf_map_eval_eq_measureReal (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν] (i : ι)
+    (a : ℝ) : cdf (ν.map fun y ↦ y i) a = ν.real {y | y i ≤ a} := by
+  rw [cdf_eq_real, map_measureReal_apply (measurable_pi_apply i) measurableSet_Iic]
+  rfl
+
+/-- **The upper Fréchet-Hoeffding bound.** The joint distribution function of a law on `ι → ℝ`
+is at most each marginal distribution function. -/
+theorem measureReal_Iic_le_cdf_map (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν] (x : ι → ℝ)
+    (i : ι) : ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) := by
+  rw [cdf_map_eval_eq_measureReal]
+  exact measureReal_mono fun y hy ↦ hy i
+
+variable [Fintype ι]
+
+/-- **The lower Fréchet-Hoeffding bound.** The joint distribution function of a law on `ι → ℝ`
+is at least `W` of the vector of its marginal distribution functions. -/
+theorem frechetLower_le_measureReal_Iic (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν]
+    (x : ι → ℝ) : frechetLower (fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) ≤ ν.real (Iic x) := by
+  refine max_le ?_ measureReal_nonneg
+  have hcompl : (Iic x)ᶜ = ⋃ i, {y : ι → ℝ | y i ≤ x i}ᶜ := by
+    ext y
+    simp [Pi.le_def]
+  have hunion := measureReal_iUnion_fintype_le (μ := ν) fun i ↦ {y : ι → ℝ | y i ≤ x i}ᶜ
+  rw [← hcompl, measureReal_compl measurableSet_Iic, probReal_univ] at hunion
+  simp_rw [cdf_map_eval_eq_measureReal]
+  have hsum : ∑ i, ν.real {y : ι → ℝ | y i ≤ x i}ᶜ
+      = (Fintype.card ι : ℝ) - ∑ i, ν.real {y : ι → ℝ | y i ≤ x i} := by
+    simp_rw [measureReal_compl (measurableSet_le (measurable_pi_apply _) measurable_const),
+      probReal_univ, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_one]
+  linarith
+
+/-- **The Fréchet-Hoeffding bounds.** For every law `ν` on `ι → ℝ` with marginal distribution
+functions `F i` and every `x`, `W(F(x)) ≤ H(x) ≤ F i (x i)` for each `i`. -/
+theorem frechetHoeffding_bounds (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν] (x : ι → ℝ) :
+    frechetLower (fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) ≤ ν.real (Iic x) ∧
+      ∀ i, ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) :=
+  ⟨frechetLower_le_measureReal_Iic ν x, measureReal_Iic_le_cdf_map ν x⟩
+
+/-! ### Attainment of the bounds -/
+
+/-- **The comonotone law attains the upper bound.** For nonempty `ι`, the joint distribution
+function of the comonotone law with margins `μ i` is `x ↦ min_i cdf (μ i) (x i)`. -/
+theorem measureReal_comonotoneLaw_Iic [Nonempty ι] (μ : ι → Measure ℝ) (x : ι → ℝ) :
+    (comonotoneLaw μ).real (Iic x)
+      = Finset.univ.inf' Finset.univ_nonempty fun i ↦ cdf (μ i) (x i) := by
+  set m := Finset.univ.inf' Finset.univ_nonempty fun i ↦ cdf (μ i) (x i) with hm_def
+  have hm0 : 0 ≤ m := Finset.le_inf' _ _ fun i _ ↦ cdf_nonneg _ _
+  have hm1 : m ≤ 1 :=
+    (Finset.inf'_le _ (Finset.mem_univ (Classical.arbitrary ι))).trans (cdf_le_one _ _)
+  have hmeas : Measurable fun t i ↦ (μ i).quantile t := by fun_prop
+  have hset : (fun t i ↦ (μ i).quantile t) ⁻¹' Iic x ∩ Ioo 0 1 = Ioc 0 m ∩ Ioo 0 1 := by
+    ext t
+    simp only [mem_inter_iff, mem_preimage, mem_Iic, mem_Ioc, mem_Ioo, and_congr_left_iff,
+      Pi.le_def]
+    rintro ⟨ht0, ht1⟩
+    simp only [Measure.quantile_le_iff _ ht0 ht1, ht0, true_and, hm_def, Finset.le_inf'_iff,
+      Finset.mem_univ, forall_const]
+  rw [measureReal_def, comonotoneLaw_def, Measure.map_apply hmeas measurableSet_Iic,
+    Measure.restrict_apply (measurableSet_Iic.preimage hmeas), hset,
+    TauCeti.volume_Ioc_inter_Ioo_of_le_of_le le_rfl hm1, sub_zero, ENNReal.toReal_ofReal hm0]
+
+/-- **The countermonotone law attains the lower bound in two coordinates.** The joint law of the
+quantiles of `U` and `1 - U`, for `U` uniform on the open unit interval, has joint distribution
+function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`. -/
+theorem measureReal_map_quantile_one_sub_Iic (μ₁ μ₂ : Measure ℝ) (x : Fin 2 → ℝ) :
+    ((volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]).real
+      (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 := by
+  have hmeas : Measurable fun t : ℝ ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)] := by
+    refine Measurable.of_eval fun i ↦ ?_
+    fin_cases i
+    · exact μ₁.measurable_quantile
+    · exact μ₂.measurable_quantile.comp (measurable_const.sub measurable_id)
+  have hset : (fun t : ℝ ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]) ⁻¹' Iic x ∩ Ioo 0 1
+      = Icc (1 - cdf μ₂ (x 1)) (cdf μ₁ (x 0)) ∩ Ioo 0 1 := by
+    ext t
+    simp only [mem_inter_iff, mem_preimage, mem_Iic, mem_Icc, mem_Ioo, and_congr_left_iff,
+      Pi.le_def, Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+    rintro ⟨ht0, ht1⟩
+    rw [Measure.quantile_le_iff _ ht0 ht1, Measure.quantile_le_iff _ (sub_pos.2 ht1) (by linarith),
+      sub_le_comm, and_comm]
+  have hae : Icc (1 - cdf μ₂ (x 1)) (cdf μ₁ (x 0)) ∩ Ioo 0 1
+      =ᵐ[volume] Ioc (1 - cdf μ₂ (x 1)) (cdf μ₁ (x 0)) ∩ Ioo 0 1 :=
+    Ioc_ae_eq_Icc.symm.inter .rfl
+  rw [measureReal_def, Measure.map_apply hmeas measurableSet_Iic,
+    Measure.restrict_apply (measurableSet_Iic.preimage hmeas), hset, measure_congr hae,
+    TauCeti.volume_Ioc_inter_Ioo_of_le_of_le (by linarith [cdf_le_one μ₂ (x 1)])
+      (cdf_le_one _ _), ENNReal.toReal_ofReal']
+  congr 1
+  ring
+
+/-- **Attainment of the Fréchet-Hoeffding bounds.** The comonotone law with margins `μ i` has
+margins `μ i` and joint distribution function `min_i cdf (μ i) (x i)`; for two coordinates the
+countermonotone law, the joint law of the quantiles of `U` and `1 - U`, has joint distribution
+function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`. -/
+theorem frechetHoeffding_attained [Nonempty ι] (μ : ι → Measure ℝ)
+    [∀ i, IsProbabilityMeasure (μ i)] (μ₁ μ₂ : Measure ℝ) :
+    ((∀ i, (comonotoneLaw μ).map (fun y ↦ y i) = μ i) ∧
+      ∀ x : ι → ℝ, (comonotoneLaw μ).real (Iic x) =
+        Finset.univ.inf' Finset.univ_nonempty fun i ↦ cdf (μ i) (x i)) ∧
+    ∀ x : Fin 2 → ℝ,
+      ((volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]).real
+        (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 :=
+  ⟨⟨fun i ↦ map_eval_comonotoneLaw μ i, measureReal_comonotoneLaw_Iic μ⟩,
+    measureReal_map_quantile_one_sub_Iic μ₁ μ₂⟩
+
+end ProbabilityTheory
