@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Congr
 
 /-!
 # Differentiability criteria
@@ -34,6 +35,8 @@ scalar functions recover both functions as differentiable.
   most `C`, restating Mathlib's `norm_fderiv_le_of_lipschitz` for the extended norm.
 * `TauCeti.norm_fderiv_le_of_forall_norm_sub_le`: a bound `‖f (x + h) - f x‖ ≤ ‖h‖ K` for all
   small `h` bounds the derivative of `f` at `x` by `K`.
+* `TauCeti.fderiv_eq_of_eqOn`: two functions differentiable at a point of a set with unique
+  derivatives there, and agreeing on that set, have the same derivative at that point.
 -/
 
 public section
@@ -99,6 +102,14 @@ theorem norm_fderiv_le_of_forall_norm_sub_le {G : Type*} [NormedAddCommGroup G] 
   have := hf (z - x) (by rw [← dist_eq_norm]; exact (Metric.mem_ball.mp hz).le)
   rw [add_sub_cancel] at this
   linarith
+
+/-- Two functions differentiable at a point `x ∈ s`, where `s` has unique derivatives, and agreeing
+on `s` have the same derivative at `x`. Unlike `Filter.EventuallyEq.fderiv_eq`, the functions need
+only agree on `s`, not on a neighbourhood of `x`. -/
+theorem fderiv_eq_of_eqOn {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f g : E → G}
+    {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s x) (hx : x ∈ s) (hf : DifferentiableAt 𝕜 f x)
+    (hg : DifferentiableAt 𝕜 g x) (hfg : Set.EqOn f g s) : fderiv 𝕜 f x = fderiv 𝕜 g x := by
+  rw [← hf.fderivWithin hs, fderivWithin_congr' hfg hx, hg.fderivWithin hs]
 
 end TauCeti
 

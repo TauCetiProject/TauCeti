@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CompleteLattice
+public import Mathlib.MeasureTheory.Measure.Trim
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
-# Order and positivity of scalar multiples of measures
+# Order, positivity and trims of scalar multiples of measures
 
 If `a μ ≤ b μ` for a nonzero measure `μ` and a positive scalar `a`, then `b` is positive.
+Restricting a measure to a sub-σ-algebra commutes with scalar multiplication.
 
 ## Main results
 
@@ -19,6 +21,7 @@ If `a μ ≤ b μ` for a nonzero measure `μ` and a positive scalar `a`, then `b
   gives domination by the limiting positive scalar.
 * `MeasureTheory.Measure.pos_of_smul_le_smul`: if `a μ ≤ b μ` for a nonzero measure `μ`, with
   `a > 0`, then `b > 0`.
+* `MeasureTheory.Measure.trim_smul`: `(c • μ).trim hm = c • μ.trim hm`.
 -/
 
 public section
@@ -50,6 +53,12 @@ theorem le_smul_of_forall_lt_le_smul {X : Type*} [MeasurableSpace X] {μ ν : Me
   have hle := Measure.le_iff.1 (h d hd) A hA
   rw [smul_apply] at hle
   exact hle
+
+/-- Trimming a measure to a sub-σ-algebra commutes with scalar multiplication. -/
+theorem trim_smul {α R : Type*} {m m0 : MeasurableSpace α} [SMul R ℝ≥0∞]
+    [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R) (μ : Measure[m0] α) (hm : m ≤ m0) :
+    (c • μ).trim hm = c • μ.trim hm :=
+  @Measure.ext _ m _ _ fun s hs ↦ by simp [trim_measurableSet_eq hm hs]
 
 end Measure
 

@@ -39,7 +39,10 @@ capped orbits of grading `j - n` are as many as the critical points of `F` of in
 (`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`). With the
 recapping law `μ(B +ᵥ q) = μ(q) + 2 c₁(B)` (`TauCeti.Floer.CappedOrbit.grading_vadd`) this
 determines the grading of every capped orbit of `ε F`: the generator `⟨p, B +ᵥ const⟩` has
-grading `ind_p(F) - n + 2 c₁(B)`.
+grading `ind_p(F) - n + 2 c₁(B)`, and on a path-connected `M` the capped orbits of grading `i` are
+as many as the pairs `(p, B)` of a critical point and a class of the period group with
+`ind_p(F) - n + 2 c₁(B) = i`
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_eq_encard`).
 
 The grading is Tau Ceti's coordinate-free Conley–Zehnder index, read in bases in which the
 symplectic form has the matrix `J`; this is the opposite sign to the index in the complex
@@ -60,6 +63,9 @@ coordinates of `ℂⁿ`, in which the same grading is written `μ = -CZ`.
   the normalization `μ = ind_p(F) - n` at the constant orbits of a small Morse Hamiltonian.
 * `TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`: the number
   of constant capped orbits of grading `j - n` is the number of critical points of index `j`.
+* `TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_eq_encard`: the number of capped
+  orbits of grading `i`, with all their cap classes, is the number of pairs `(p, B)` with
+  `ind_p(F) - n + 2 c₁(B) = i`.
 
 ## References
 
@@ -246,6 +252,68 @@ theorem exists_pos_forall_encard_grading_const_eq_criticalCount [CompactSpace M]
         hε.ne' hp
     obtain ⟨hx, -, hxind⟩ := hgrε ⟨_, hmem⟩
     exact ⟨⟨_, hmem⟩, ⟨hx, hxind⟩, rfl⟩
+
+variable [PathConnectedSpace M] in
+/-- **The graded count of all capped orbits of a small Morse Hamiltonian.** Let `σ` be a symplectic
+form on a compact connected boundaryless manifold `M` of dimension `2 n`, and `F` a Morse function
+on `M`. There is `ε₀ > 0` such that for `0 < ε ≤ ε₀` and Hamiltonian vector fields `X t` of the
+autonomous Hamiltonian `Ham t = ε F`, for every integer `i`, the capped contractible `1`-periodic
+orbits of `X` of grading `i` are as many as the pairs `(p, B)` of a critical point `p` of `F` and a
+class `B` of the period group with `ind_p(F) - n + 2 c₁(B) = i`. The capped orbit corresponding to
+`(p, B)` is the constant orbit at `p` capped by the constant disc recapped by `B`. -/
+theorem exists_pos_forall_encard_grading_eq_encard [CompactSpace M] {F : M → ℝ}
+    (hF : IsMorse I F) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
+      ∀ {X : ℝ → (x : M) → TangentSpace I x}
+        (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+          (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+        {Ham : ℝ → M → ℝ} (hXH : ∀ t, σ.IsHamiltonianVectorField (Ham t) (X t))
+        (hHam : ∀ t, ContMDiff I 𝓘(ℝ) 2 (Ham t)), (∀ t, Ham t = ε • F) → ∀ i : ℤ,
+        {p : CappedOrbit ω c X | grading hX hσ hXH hHam hc p = i}.encard =
+          {q : M × SphericalPeriodGroup ω c | q.1 ∈ criticalPoints I F ∧
+            (manifoldMorseIndex I F q.1 : ℤ) - (finrank ℝ E / 2 : ℕ) +
+              PeriodGroup.degree _ _ q.2 = i}.encard := by
+  obtain ⟨ε₀, hε₀, hgr⟩ := exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub hσ hc hF
+  refine ⟨ε₀, hε₀, fun ε hε hεle X hX Ham hXH hHam hHamε i ↦ ?_⟩
+  have hgrε := hgr ε hε hεle hX hXH hHam hHamε
+  -- For small `ε` every orbit `x` is constant. Send the capped orbit `⟨x, q⟩` to the point `x 0`
+  -- and the class `q -ᵥ const` by which `q` differs from the constant cap.
+  let φ : CappedOrbit ω c X → M × SphericalPeriodGroup ω c :=
+    fun p ↦ (p.1.val 0, p.2 -ᵥ OrbitCapClass.const ω c (hgrε p.1).fst)
+  have hφ (p : CappedOrbit ω c X) : grading hX hσ hXH hHam hc p =
+      (manifoldMorseIndex I F (φ p).1 : ℤ) - (finrank ℝ E / 2 : ℕ) +
+        PeriodGroup.degree _ _ (φ p).2 := by
+    obtain ⟨x, q⟩ := p
+    -- Write `q` as `(q -ᵥ const) +ᵥ const` and apply the recapping law.
+    conv_lhs => rw [← vsub_vadd q (OrbitCapClass.const ω c (hgrε x).fst)]
+    rw [grading_vadd, (hgrε x).snd.2]
+  have hinj : Function.Injective φ := by
+    rintro ⟨x, q⟩ ⟨y, r⟩ h
+    obtain ⟨h₀, hqr⟩ := Prod.mk.inj h
+    -- Constant orbits with the same starting point are equal.
+    obtain rfl : x = y := Subtype.ext <| funext fun t ↦ by
+      rw [(hgrε x).fst t, (hgrε y).fst t]
+      exact h₀
+    obtain rfl : q = r := vsub_left_cancel hqr
+    rfl
+  rw [← hinj.injOn.encard_image]
+  congr 1
+  ext ⟨m, B⟩
+  constructor
+  · rintro ⟨p, hp, hpq⟩
+    rw [← hpq]
+    exact ⟨(hgrε p.1).snd.1, (hφ p).symm.trans hp⟩
+  · rintro ⟨hm, hmi⟩
+    -- The constant loop at a critical point is a contractible `1`-periodic orbit of `X = X_{ε F}`.
+    have hmem : (fun _ : ℝ ↦ m) ∈ contractiblePeriodicSolutions X 1 := by
+      obtain rfl : Ham = fun _ ↦ ε • F := funext hHamε
+      obtain rfl := hσ.isNondegenerate.forall_isHamiltonianVectorField_iff_eq.1 hXH
+      exact hσ.isNondegenerate.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul
+        hε.ne' hm
+    refine ⟨⟨⟨_, hmem⟩, B +ᵥ OrbitCapClass.const ω c (hgrε ⟨_, hmem⟩).fst⟩, ?_, ?_⟩
+    · rw [mem_ofPred_eq, hφ]
+      simpa [φ, vadd_vsub] using hmi
+    · simp [φ, vadd_vsub]
 
 end CappedOrbit
 

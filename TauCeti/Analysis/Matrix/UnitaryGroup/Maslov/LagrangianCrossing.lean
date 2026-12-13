@@ -27,7 +27,7 @@ crossing form `TauCeti.SymplecticForm.lagrangianCrossingForm` of Robbin and Sala
 
 For the graph `{x + i A x}` of a real matrix `A`, framed by `x ↦ x + i A x` with velocity
 `x ↦ i A' x`, the frame sends exactly the kernel of `A` into the real subspace `ℝⁿ`
-(`Matrix.comap_complexFrame_one_realSubspace`), and the crossing form relative to `ℝⁿ` is the
+(`Matrix.comap_complexFrame_realSubspace`), and the crossing form relative to `ℝⁿ` is the
 form `x ↦ x ⬝ᵥ A' x` on the kernel of `A`, the crossing form `Matrix.crossingForm A A'` of the path
 of matrices (`Matrix.lagrangianCrossingFormComplexFrameIsometryEquiv`). So the crossing form
 formula for the Maslov index of a path of graphs reads in terms of the crossing forms of the path of
@@ -70,7 +70,7 @@ crossing form `x ↦ x ⬝ᵥ A' x` of `A` and `A'` on the kernel of `A`. -/
 def lagrangianCrossingFormComplexFrameIsometryEquiv (A A' : Matrix n n ℝ) :
     ((imInnerSymplecticForm (EuclideanSpace ℂ n)).lagrangianCrossingForm (realSubspace n)
       (complexFrame 1 A) (complexFrame 0 A')).IsometryEquiv (crossingForm A A') where
-  toLinearEquiv := LinearEquiv.ofEq _ _ (comap_complexFrame_one_realSubspace A)
+  toLinearEquiv := LinearEquiv.ofEq _ _ (comap_complexFrame_realSubspace 1 A)
   map_app' u := by
     simp only [SymplecticForm.lagrangianCrossingForm_apply, imInnerSymplecticForm_apply,
       im_inner_complexFrame]

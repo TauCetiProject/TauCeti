@@ -12,6 +12,9 @@ public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Data.Finset.Slice
+import Mathlib.Data.Fintype.Pi
+import TauCeti.Data.Finset.Option
+import TauCeti.Order.SymmetricChainDecomposition.Hansel
 
 /-!
 # Dedekind numbers
@@ -21,7 +24,14 @@ The Dedekind number `dedekind n` counts monotone Boolean functions on the subset
 elements identifies them with antichains. The equivalences here give both counting formulas.
 
 Every subfamily of a fixed cardinality level is an antichain, giving the lower bound
-`2 ^ n.choose (n / 2) ≤ dedekind n` in Hansel's inequality.
+`2 ^ n.choose (n / 2) ≤ dedekind n` in Hansel's inequality. The upper bound
+`dedekind n ≤ 3 ^ n.choose (n / 2)` is Hansel's counting argument applied to the Boolean
+symmetric chain decomposition, whose `n.choose (n / 2)` chains have Hansel's complement property.
+
+Splitting the subsets of `Fin (n + 1)` according to whether they contain the new element shows
+that a monotone Boolean function of `n + 1` variables is a pair `g ≤ h` of monotone Boolean
+functions of `n` variables. The first values `2, 3, 6, 20, 168` are computed by evaluation, the
+last of them through this recursion.
 
 ## References
 
@@ -72,6 +82,26 @@ noncomputable def monotoneBoolEquivAntichain (α : Type*) [Fintype α] :
   classical
   simp [monotoneBoolEquivAntichain]
 
+/-- The Dedekind number `dedekind (Fintype.card α)` counts the monotone Boolean functions on the
+subsets of any finite type `α`. -/
+theorem dedekind_card (α : Type*) [Fintype α] :
+    dedekind (Fintype.card α) = Nat.card {f : Finset α → Bool // Monotone f} := by
+  -- Relabel the subsets along `α ≃ Fin (Fintype.card α)`; this preserves inclusion both ways.
+  let e := Fintype.equivFin α
+  refine (Nat.card_congr (Equiv.subtypeEquiv (e.finsetCongr.arrowCongr (.refl Bool))
+    fun f ↦ ⟨fun hf s t hst ↦ ?_, fun hf s t hst ↦ ?_⟩)).symm
+  · simpa [Equiv.finsetCongr_symm, Equiv.finsetCongr_apply] using hf (map_subset_map.2 hst)
+  · simpa [Equiv.finsetCongr_symm, Equiv.finsetCongr_apply, map_map] using
+      hf (map_subset_map.2 hst : s.map e.toEmbedding ⊆ t.map e.toEmbedding)
+
+/-- **Recursion for Dedekind numbers.** `dedekind (n + 1)` counts the pairs `g ≤ h` of monotone
+Boolean functions of `n` variables: a monotone Boolean function of `n + 1` variables is `g` on the
+subsets not containing the new variable and `h` on those containing it. -/
+theorem dedekind_succ (n : ℕ) :
+    dedekind (n + 1) = Nat.card {p : {g : Finset (Fin n) → Bool // Monotone g} ×
+      {g : Finset (Fin n) → Bool // Monotone g} // p.1 ≤ p.2} := by
+  simpa using (dedekind_card (Option (Fin n))).trans (Nat.card_congr monotoneOptionEquiv)
+
 /-- Dedekind numbers count antichains of subsets. -/
 theorem dedekind_eq_card_antichains (n : ℕ) :
     dedekind n =
@@ -108,6 +138,21 @@ theorem two_pow_choose_le_dedekind (n : ℕ) :
     2 ^ n.choose (n / 2) ≤ dedekind n :=
   two_pow_choose_le_dedekind' n (n / 2)
 
+/-- **Hansel's theorem**, upper bound: there are at most `3 ^ n.choose (n / 2)` monotone Boolean
+functions of `n` variables. -/
+theorem dedekind_le_three_pow_choose (n : ℕ) : dedekind n ≤ 3 ^ n.choose (n / 2) := by
+  have hP := isSymmetricChainDecomposition_booleanDecomposition n
+  rw [dedekind_def, ← card_parts_booleanDecomposition]
+  refine (booleanDecomposition n).natCard_monotone_bool_le_three_pow_card_parts hP.isChain ?_
+  intro c hc A hA B hB C hC hAB hBC hAB' hBC'
+  have hcA := (booleanDecomposition n).part_eq_of_mem hc hA
+  have h₁ := hP.covBy c hc A hA B hB hAB hAB'
+  have h₂ := hP.covBy c hc B hB C hC hBC hBC'
+  refine ⟨A ∪ (C \ B), subset_union_left, union_subset (h₁.le.trans h₂.le) sdiff_subset, ?_⟩
+  have := h₁.card_part_booleanDecomposition_union_sdiff h₂ (hcA ▸ hB) (hcA ▸ hC)
+  rw [hcA] at this
+  omega
+
 /-- The Dedekind number on zero variables is `2`. -/
 @[simp] theorem dedekind_zero : dedekind 0 = 2 := by
   rw [dedekind_eq_card_antichains, Nat.card_eq_fintype_card]
@@ -127,5 +172,10 @@ theorem two_pow_choose_le_dedekind (n : ℕ) :
 @[simp] theorem dedekind_three : dedekind 3 = 20 := by
   rw [dedekind_eq_card_antichains, Nat.card_eq_fintype_card]
   decide
+
+/-- The Dedekind number on four variables is `168`. -/
+theorem dedekind_four : dedekind 4 = 168 := by
+  rw [dedekind_succ, Nat.card_eq_fintype_card]
+  decide +kernel
 
 end TauCeti

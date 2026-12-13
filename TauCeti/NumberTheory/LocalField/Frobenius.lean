@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import Mathlib.RingTheory.Frobenius
-import TauCeti.Algebra.Ring.FrobeniusLift
+import TauCeti.Algebra.Ring.Frobenius.Lift
 
 /-!
 # Frobenius in unramified local fields

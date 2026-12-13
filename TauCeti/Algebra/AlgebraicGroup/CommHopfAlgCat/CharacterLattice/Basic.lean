@@ -50,6 +50,9 @@ and pure tensors.
 * `Field.absoluteGaloisGroup.smul_tmul`: the action on a pure tensor acts on its scalar factor.
 * `AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike`: the action on group-like
   elements of an algebra automorphism viewed as an absolute Galois automorphism.
+* `TauCeti.CommHopfAlgCat.forall_absoluteGaloisGroup_smul_eq_iff`: a geometric character is fixed
+  by the absolute Galois group exactly when it is fixed by every `k`-automorphism of the algebraic
+  closure.
 
 ## References
 
@@ -192,3 +195,20 @@ theorem absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike {A : Type*} [Semiring
     Field.absoluteGaloisGroup.toAlgEquiv.symm σ • x = σ • x := rfl
 
 end AlgEquiv
+
+namespace TauCeti.CommHopfAlgCat
+
+variable {k : Type u} [Field k]
+
+/-- Being fixed by the absolute Galois group is being fixed by every automorphism of the
+algebraic closure, `Field.absoluteGaloisGroup k` being these automorphisms. -/
+theorem forall_absoluteGaloisGroup_smul_eq_iff {A : Type*} [Semiring A] [Bialgebra k A]
+    (χ : GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] A)) :
+    (∀ σ : Field.absoluteGaloisGroup k, σ • χ = χ) ↔
+      ∀ σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k, σ • χ = χ := by
+  refine ⟨fun h σ ↦ ?_, fun h τ ↦ ?_⟩
+  · rw [← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, h]
+  · rw [← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply τ,
+      AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, h]
+
+end TauCeti.CommHopfAlgCat

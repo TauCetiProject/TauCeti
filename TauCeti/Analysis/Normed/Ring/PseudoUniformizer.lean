@@ -9,7 +9,9 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 public import TauCeti.Analysis.Normed.Monoid.MulUnit
 public import TauCeti.Analysis.Normed.Group.Rounding
+public import TauCeti.Analysis.Normed.Unbundled.SmoothingSeminorm
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
 
 /-!
@@ -65,6 +67,8 @@ with integral coefficients, follows from metric completeness.
   `‖ϖ‖ < ‖ϖ ^ n • m‖ ≤ 1` determines `n` uniquely.
 * `TauCeti.NormedRing.PseudoUniformizer.zpowCeil_norm_zpow_smul`: exact scaling survives
   rounding the norm of the module up to `‖ϖ‖ ^ ℤ ∪ {0}` (`TauCeti.zpowCeil`).
+* `TauCeti.NormedRing.PseudoUniformizer.gelfandRadius_zpow_mul`: integer powers of `ϖ` scale
+  the spectral seminorm `gelfandRadius` exactly.
 * `TauCeti.NormedRing.PseudoUniformizer.isPseudoUniformizer`,
   `TauCeti.NormedRing.IsTate.hasZeroSequenceOfUnits`, and
   `TauCeti.NormedRing.IsTate.isTateRing`: comparison with the topological notions.
@@ -328,6 +332,22 @@ noncomputable def ofAlgebraMap {K A : Type*} [NormedField K] [SeminormedRing A]
 theorem coe_unit_ofAlgebraMap {K A : Type*} [NormedField K] [SeminormedRing A]
     [NormedAlgebra K A] [NormOneClass A] {c : K} (hc : c ≠ 0) (hc1 : ‖c‖ < 1) :
     (((ofAlgebraMap hc hc1 : PseudoUniformizer A).unit : Aˣ) : A) = algebraMap K A c := (rfl)
+
+section SpectralSeminorm
+
+variable {R : Type*} [SeminormedCommRing R] (ϖ : PseudoUniformizer R)
+
+/-- **Exact scaling of the spectral seminorm**: multiplication by an integer power `ϖ ^ n` of a
+multiplicative pseudo-uniformiser scales `gelfandRadius` by `‖ϖ‖ ^ n`. -/
+theorem gelfandRadius_zpow_mul (n : ℤ) (x : R) :
+    gelfandRadius (((ϖ.unit ^ n : Rˣ) : R) * x) = ‖(ϖ.unit : R)‖ ^ n * gelfandRadius x := by
+  simp only [← smoothingFun_normRingSeminorm]
+  exact smoothingFun_mul_eq_mul_of_forall (zpow_nonneg ϖ.norm_pos.le n)
+    (fun y ↦ by
+      rw [normRingSeminorm_apply, normRingSeminorm_apply, ← smul_eq_mul]
+      exact ϖ.norm_zpow_smul n y) x
+
+end SpectralSeminorm
 
 section UnitClosedBall
 

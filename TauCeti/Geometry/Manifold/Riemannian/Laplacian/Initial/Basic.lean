@@ -233,8 +233,7 @@ theorem initialNegLaplacian_le_adjoint :
 
 /-- The initial Laplacian is closable; its closure is the minimal Laplacian. -/
 theorem isClosable_initialNegLaplacian : (initialNegLaplacian I M).IsClosable :=
-  LinearPMap.isClosable_iff_exists_closed_extension.2
-    ⟨_, LinearPMap.adjoint_isClosed dense_domain_initialNegLaplacian,
-      initialNegLaplacian_le_adjoint⟩
+  LinearPMap.isClosable_of_dense_adjoint_domain dense_domain_initialNegLaplacian
+    (dense_domain_initialNegLaplacian.mono initialNegLaplacian_le_adjoint.1)
 
 end TauCeti.Manifold

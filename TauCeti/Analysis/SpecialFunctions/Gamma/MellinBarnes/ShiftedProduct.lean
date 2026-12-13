@@ -100,14 +100,6 @@ namespace Complex
 
 /-! ### Regularity and vertical-strip decay -/
 
-/-- For `c ≠ 0`, the Mellin–Barnes integrand `s ↦ c ^ (-s) * (Γ(s) * Γ(s + p))` is meromorphic
-at every point of `ℂ`. -/
-private lemma meromorphicAt_cpow_neg_mul_Gamma_mul_Gamma_add {c p : ℂ} (hc : c ≠ 0) (s : ℂ) :
-    MeromorphicAt (fun z ↦ c ^ (-z) * (Gamma z * Gamma (z + p))) s :=
-  ((differentiable_neg.const_cpow (Or.inl hc)).analyticAt s).meromorphicAt.mul
-    ((Meromorphic.Gamma s).mul ((Meromorphic.Gamma _).comp_analyticAt
-      (g := fun w : ℂ ↦ w + p) (by fun_prop)))
-
 /-- For `c ≠ 0`, the Mellin–Barnes integrand `s ↦ c ^ (-s) * (Γ(s) * Γ(s + p))` is complex
 differentiable at every `s` avoiding `-ℕ` and `-p - ℕ`. -/
 private lemma differentiableAt_cpow_neg_mul_Gamma_mul_Gamma_add {c p s : ℂ} (hc : c ≠ 0)
@@ -390,7 +382,6 @@ theorem integral_cpow_neg_mul_Gamma_mul_Gamma_add_sub_integral_eq_sum_residue
   exact TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue_of_norm_le f hσ P hP
     hdiff_closed.continuousOn
     (hdiff_closed.mono (sdiff_subset_sdiff_left fun _ ⟨h1, h2⟩ ↦ ⟨h1.le, h2.le⟩))
-    (fun s _ ↦ meromorphicAt_cpow_neg_mul_Gamma_mul_Gamma_add hc0 s)
     (integrable_cpow_neg_mul_Gamma_mul_Gamma_add hc hσ₂ hσ₂p)
     (integrable_cpow_neg_mul_Gamma_mul_Gamma_add hc hσ₁ hσ₁p) hB hbound
 

@@ -193,7 +193,7 @@ private theorem translateCLM_one : translateCLM (α := α) (μ := μ) 1 = 1 :=
 private theorem translateCLM_mul (r t : G) :
     translateCLM (α := α) (μ := μ) (r * t) = translateCLM r * translateCLM t :=
   continuousLinearMap_ext fun f => by
-    simp [translateCLM_of, translateLIE_mul, LinearIsometryEquiv.coe_mul]
+    simp [translateCLM_of, map_mul, LinearIsometryEquiv.coe_mul]
 
 private theorem norm_translateCLM_apply (r : G) (x : FullCrossedProduct α μ) :
     ‖translateCLM r x‖ = ‖x‖ := by

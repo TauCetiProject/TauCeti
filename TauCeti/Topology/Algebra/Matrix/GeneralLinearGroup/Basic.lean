@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
@@ -48,6 +49,10 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
 * `Equiv.isClosed_map_reindexGL`: the reindexed image of a closed subgroup is closed.
 * `MonoidHom.continuous_iff_continuous_matrix_elem`: continuity of a homomorphism into `GL n A`
   through its matrix entries.
+* `Continuous.generalLinearGroup_mkOfDetNeZero`: a continuous family of matrices over a field with
+  nonvanishing determinant is a continuous family in `GL n K`.
+* `Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul`: a retract `r` of a
+  continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
@@ -65,6 +70,17 @@ theorem MonoidHom.continuous_iff_continuous_matrix_elem {G n A : Type*} [Group G
     [TopologicalSpace A] (ρ : G →* GL n A) :
     Continuous ρ ↔ ∀ i j, Continuous fun g => (ρ g : Matrix n n A) i j :=
   ρ.continuous_iff_continuous_val.trans ⟨fun h i j => h.matrix_elem i j, continuous_matrix⟩
+
+/-- **A continuous family of matrices with nonzero determinant is continuous into `GL n K`.**
+Over a topological field `K` with continuous inversion, the inverse matrices
+`(A x)⁻¹ = (det A x)⁻¹ • adj (A x)` depend continuously on `x` as well. -/
+theorem Continuous.generalLinearGroup_mkOfDetNeZero {X n K : Type*} [TopologicalSpace X]
+    [Fintype n] [DecidableEq n] [Field K] [TopologicalSpace K] [IsTopologicalRing K]
+    [ContinuousInv₀ K] {A : X → Matrix n n K} (hA : Continuous A) (hdet : ∀ x, (A x).det ≠ 0) :
+    Continuous fun x ↦ Matrix.GeneralLinearGroup.mkOfDetNeZero (A x) (hdet x) := by
+  refine Units.continuous_iff.2 ⟨hA, ?_⟩
+  simp only [Matrix.coe_units_inv, Matrix.inv_def, Ring.inverse_eq_inv']
+  exact (hA.matrix_det.inv₀ hdet).smul hA.matrix_adjugate
 
 /-- **Change of scalars along an open embedding is an open embedding** `GL n R → GL n S`, for a
 ring homomorphism `f : R →+* S` that is an open embedding. It is an embedding as `f` is one, and its
@@ -111,6 +127,32 @@ theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq 
     (Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.snd A B)).toMonoidHom)
       (continuous_id.matrix_map continuous_snd))).congr fun w ↦
     Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
+
+/-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
+`R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,
+`(r x)⁻¹ = Q * (R x)⁻¹ * P`; so `r` is continuous for the units topology when `R` is. -/
+theorem Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul {X m n K : Type*}
+    [TopologicalSpace X] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Semiring K]
+    [TopologicalSpace K] [IsTopologicalSemiring K] {R : X → GL n K} {r : X → GL m K}
+    {P : Matrix n m K} {Q : Matrix m n K} (hQP : Q * P = 1)
+    (hRP : ∀ x, (R x : Matrix n n K) * P = P * (r x : Matrix m m K)) (hR : Continuous R) :
+    Continuous r := by
+  have key {A : X → Matrix n n K} {B : X → Matrix m m K} (h : ∀ x, A x * P = P * B x)
+      (hA : Continuous A) : Continuous B := by
+    have hB : B = fun x ↦ Q * A x * P := funext fun x ↦ by
+      rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, hQP, Matrix.one_mul]
+    rw [hB]
+    exact (continuous_const.matrix_mul hA).matrix_mul continuous_const
+  have hinv (x : X) : (((R x)⁻¹ : GL n K) : Matrix n n K) * P =
+      P * (((r x)⁻¹ : GL m K) : Matrix m m K) :=
+    calc (((R x)⁻¹ : GL n K) : Matrix n n K) * P
+        = (((R x)⁻¹ : GL n K) : Matrix n n K) * (P * (r x : Matrix m m K)) *
+            (((r x)⁻¹ : GL m K) : Matrix m m K) := by
+          rw [Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+      _ = P * (((r x)⁻¹ : GL m K) : Matrix m m K) := by
+          rw [← hRP, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+  exact Units.continuous_iff.2
+    ⟨key hRP (Units.continuous_val.comp hR), key hinv (Units.continuous_coe_inv.comp hR)⟩
 
 namespace Matrix.GeneralLinearGroup
 

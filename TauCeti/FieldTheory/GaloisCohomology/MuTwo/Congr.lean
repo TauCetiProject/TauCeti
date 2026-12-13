@@ -49,7 +49,7 @@ namespace RingEquiv
 
 universe u v
 
-attribute [local instance] TopRep.distribMulAction continuousSMul_trivialF2_mapDegreeTwo
+attribute [local instance] TopRep.distribMulAction
   locallyCompactSpace_absoluteGaloisGroup
 
 section Field

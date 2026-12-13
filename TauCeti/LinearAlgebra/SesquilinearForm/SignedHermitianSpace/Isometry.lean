@@ -28,13 +28,23 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
 * `TauCeti.SignedHermitianSpace.prod H₁ H₂`: the orthogonal sum `H₁ ⊥ H₂` on `V₁ × V₂`.
 * `TauCeti.SignedHermitianSpace.restrict H W hW`: the signed hermitian space carried by a
   submodule `W` on which the restricted form is left-separating.
+* `TauCeti.SignedHermitianSpace.IsometryEquiv.ofSurjective`: a surjective form-preserving linear
+  map, as an isometric equivalence.
+* `TauCeti.SignedHermitianSpace.isometryEquivStandard H b hb`: over a field, an orthonormal basis
+  `b` of a hermitian space `H` gives an isometry with the standard hermitian space.
 
 ## Main statements
 
 * `TauCeti.SignedHermitianSpace.separatingLeft_domRestrict_iff`: the form restricted to `W` is
   left-separating exactly when `W` meets its orthogonal only in `0`.
+* `TauCeti.SignedHermitianSpace.separatingLeft_domRestrict_range_of_form_apply_eq`: the image of
+  an isometric map is a nondegenerate subspace.
 * `TauCeti.SignedHermitianSpace.Equivalent.prod`: orthogonal sums of equivalent spaces are
   equivalent.
+* `TauCeti.SignedHermitianSpace.form_coprod_apply`: isometric maps with orthogonal images give
+  an isometric map from the orthogonal sum.
+* `TauCeti.SignedHermitianSpace.IsometryEquiv.map_orthogonalBilin`: isometric equivalences carry
+  orthogonal complements to orthogonal complements.
 * `TauCeti.signedHermitianHomAdjoint_isometryEquiv`: over a field, the adjoint of an isometric
   equivalence is its inverse.
 * `TauCeti.SignedHermitianSpace.mem_isometryGroup_iff_signedHermitianAdjoint_eq_symm`: an
@@ -297,6 +307,58 @@ theorem injective_of_form_apply_eq {H₁ : SignedHermitianSpace K V₁ σ ε}
   (injective_iff_map_eq_zero f).2 fun x hx ↦ H₁.separatingLeft x fun y ↦ by
     rw [← hf, hx, map_zero, LinearMap.zero_apply]
 
+/-- The image of a linear map carrying the form of a signed hermitian space to the form of another
+is a nondegenerate subspace. -/
+theorem separatingLeft_domRestrict_range_of_form_apply_eq {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} {f : V₁ →ₗ[K] V₂}
+    (hf : ∀ x y, H₂.form (f x) (f y) = H₁.form x y) :
+    (H₂.form.domRestrict₁₂ (LinearMap.range f) (LinearMap.range f)).SeparatingLeft := by
+  rintro ⟨_, u, rfl⟩ hu
+  have : u = 0 := H₁.separatingLeft u fun v ↦ by
+    rw [← hf]
+    exact hu ⟨f v, v, rfl⟩
+  simp [this]
+
+/-- A surjective linear map carrying the form of a signed hermitian space to the form of another
+is an isometric equivalence; it is injective by `injective_of_form_apply_eq`. -/
+noncomputable def IsometryEquiv.ofSurjective {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} (f : V₁ →ₗ[K] V₂)
+    (hf : ∀ x y, H₂.form (f x) (f y) = H₁.form x y) (hs : Function.Surjective f) :
+    IsometryEquiv H₁ H₂ where
+  toLinearEquiv := LinearEquiv.ofBijective f ⟨injective_of_form_apply_eq hf, hs⟩
+  map_app' := hf
+
+@[simp]
+theorem IsometryEquiv.coe_ofSurjective {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} (f : V₁ →ₗ[K] V₂)
+    (hf : ∀ x y, H₂.form (f x) (f y) = H₁.form x y) (hs : Function.Surjective f) :
+    ⇑(IsometryEquiv.ofSurjective f hf hs) = f :=
+  (rfl)
+
+/-- If `f₁ : V₁ → V` and `f₂ : V₂ → V` are isometric with `h (f₁ x) (f₂ y) = 0`, then
+`(x, y) ↦ f₁ x + f₂ y` is isometric from the orthogonal sum `H₁ ⊥ H₂`. -/
+theorem form_coprod_apply {H : SignedHermitianSpace K V σ ε} {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} {f₁ : V₁ →ₗ[K] V} {f₂ : V₂ →ₗ[K] V}
+    (hf₁ : ∀ x y, H.form (f₁ x) (f₁ y) = H₁.form x y)
+    (hf₂ : ∀ x y, H.form (f₂ x) (f₂ y) = H₂.form x y) (h₁₂ : ∀ x y, H.form (f₁ x) (f₂ y) = 0)
+    (x y : V₁ × V₂) : H.form (f₁.coprod f₂ x) (f₁.coprod f₂ y) = (H₁.prod H₂).form x y := by
+  simp [hf₁, hf₂, h₁₂, H.isRefl _ _ (h₁₂ y.1 x.2)]
+
+/-- An isometric equivalence carries the orthogonal `Sᗮ` of a submodule to the orthogonal of the
+image of `S`. -/
+theorem IsometryEquiv.map_orthogonalBilin {H₁ : SignedHermitianSpace K V₁ σ ε}
+    {H₂ : SignedHermitianSpace K V₂ σ ε} (f : IsometryEquiv H₁ H₂) (S : Submodule K V₁) :
+    (S.orthogonalBilin H₁.form).map f.toLinearEquiv.toLinearMap =
+      (S.map f.toLinearEquiv.toLinearMap).orthogonalBilin H₂.form := by
+  refine le_antisymm ?_ fun v hv ↦ ?_
+  · rintro _ ⟨u, hu, rfl⟩
+    refine Submodule.mem_orthogonalBilin.2 ?_
+    rintro _ ⟨s, hs, rfl⟩
+    exact (f.map_app s u).trans (Submodule.mem_orthogonalBilin.1 hu s hs)
+  · refine ⟨f.symm v, Submodule.mem_orthogonalBilin.2 fun s hs ↦ ?_, f.apply_symm_apply v⟩
+    have := Submodule.mem_orthogonalBilin.1 hv (f s) ⟨s, hs, rfl⟩
+    rwa [← f.apply_symm_apply v, f.map_app] at this
+
 /-! ### Nondegenerate subspaces -/
 
 variable (H : SignedHermitianSpace K V σ ε)
@@ -355,5 +417,48 @@ theorem SignedHermitianSpace.mem_isometryGroup_iff_signedHermitianAdjoint_eq_sym
     simpa using h.symm
 
 end Adjoint
+
+/-! ### Orthonormal bases and the standard space -/
+
+namespace SignedHermitianSpace
+
+section Standard
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
+
+variable (H : SignedHermitianSpace K V σ 1) [RingHomInvPair σ σ] {n : Type*} [Fintype n]
+  [DecidableEq n]
+
+/-- An **orthonormal basis** `bᵢ`, `h(bᵢ, bⱼ) = δᵢⱼ`, identifies a hermitian space with the
+standard space `∑ σ (xᵢ) yᵢ` through the coordinates in `b`. -/
+noncomputable def isometryEquivStandard (b : Basis n K V)
+    (hb : ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0) :
+    IsometryEquiv H (standard σ n) where
+  toLinearEquiv := b.equivFun
+  map_app' x y := by
+    have key : H.form x y = ∑ i, σ (b.equivFun x i) * b.equivFun y i := by
+      conv_lhs => rw [← b.sum_equivFun x, ← b.sum_equivFun y]
+      simp only [map_sum, LinearMap.sum_apply, form_smul_smul, hb, mul_ite, mul_one, mul_zero,
+        Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [key]
+    simp
+
+/-- The isometry `isometryEquivStandard` sends a vector to its coordinates in the basis. -/
+@[simp]
+theorem isometryEquivStandard_apply (b : Basis n K V)
+    (hb : ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0) (x : V) :
+    H.isometryEquivStandard b hb x = b.equivFun x := by
+  simp [← IsometryEquiv.coe_toLinearEquiv, isometryEquivStandard]
+
+/-- The inverse of `isometryEquivStandard` sends coordinates `c` to the vector `∑ cᵢ bᵢ`. -/
+@[simp]
+theorem isometryEquivStandard_symm_apply (b : Basis n K V)
+    (hb : ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0) (c : n → K) :
+    (H.isometryEquivStandard b hb).symm c = ∑ i, c i • b i := by
+  simp [← IsometryEquiv.coe_symm_toLinearEquiv, isometryEquivStandard]
+
+end Standard
+
+end SignedHermitianSpace
 
 end TauCeti

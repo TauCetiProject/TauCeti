@@ -138,8 +138,8 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactReso
     {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
     ∃ (κ : Type) (b : HilbertBasis κ ℂ H) (lam : κ → ℝ),
       ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k := by
-  have hp := hA.I_mem_resolventSet
-  have hm := hA.neg_I_mem_resolventSet
+  have hp := hA.I_mem_continuousResolventSet
+  have hm := hA.neg_I_mem_continuousResolventSet
   have hK := hA.isPositive_invOneAddSq.isSymmetric
   have h0 := eigenspace_invOneAddSq_zero_eq_bot hp hm
   have : ∀ μ, FiniteDimensional ℂ (eigenspace (A.invOneAddSq : End ℂ H) μ) := fun μ ↦ by

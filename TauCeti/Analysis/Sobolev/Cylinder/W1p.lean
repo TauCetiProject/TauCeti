@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Cylinder.Morrey
+public import TauCeti.Analysis.Sobolev.Strip.W1p
 import TauCeti.Algebra.Order.Floor.Ring
 
 /-!
@@ -20,8 +21,11 @@ Let `V` be a real normed space. Sections of the trivial bundle with fibre `V` ov
 `(ξ, ∂s ξ, ∂t ξ)` (`TauCeti.CylinderSobolev.W1p`, the construction
 `TauCeti.StripSobolev.jetClosure`); for `p = 2` it is `TauCeti.CylinderSobolev.H1`. This file
 packages the jets of test sections as elements of `W^{1,p}`
-(`TauCeti.CylinderSobolev.toW1p`), which are dense. The jet of a sum, difference or multiple is
-almost everywhere the sum, difference or multiple of the jets
+(`TauCeti.CylinderSobolev.toW1p`), which are dense. A test section of the cylinder is a test
+section of the strip with no boundary condition, so `W^{1,p}` of the cylinder is a closed subspace
+of the strip space `TauCeti.StripSobolev.W1p ⊤ ⊤ p`, with the same norm
+(`TauCeti.CylinderSobolev.W1p_le_stripW1p`, `TauCeti.CylinderSobolev.toStripW1p`). The jet of a
+sum, difference or multiple is almost everywhere the sum, difference or multiple of the jets
 (`TauCeti.CylinderSobolev.coeFn_W1p_add`, `TauCeti.CylinderSobolev.coeFn_W1p_sub`,
 `TauCeti.CylinderSobolev.coeFn_W1p_smul`). The norm is computed on the strip
 `ℝ × [0, 1]`, a fundamental domain of the cylinder, and does not single out a compact piece of
@@ -66,6 +70,8 @@ norms of test sections in `W^{1,p}`
 ## Main definitions
 
 * `TauCeti.CylinderSobolev.toW1p p`: the jet of a test section, as an element of `W1p V p`.
+* `TauCeti.CylinderSobolev.toStripW1p V p`: `W^{1,p}` of the cylinder inside the strip space with
+  free boundary values.
 * `TauCeti.CylinderSobolev.testSectionToBCF`: a test section as a bounded continuous function.
 * `TauCeti.CylinderSobolev.continuousValue p`: the Sobolev embedding `W^{1,p} ⊂ C⁰_b`, `p > 2`.
 
@@ -139,6 +145,27 @@ theorem coeFn_W1p_smul (c : ℝ) (x : W1p V p) :
       c • (x : Lp (V × V × V) p stripMeasure) z := by
   filter_upwards [Lp.coeFn_smul c (x : Lp (V × V × V) p stripMeasure)] with z hz
   rw [Submodule.coe_smul, hz, Pi.smul_apply]
+
+variable (V p) in
+/-- **`W^{1,p}` of the cylinder lies in `W^{1,p}` of the strip with free boundary values**: both
+are closures of jets in `Lᵖ(ℝ × [0, 1], V × V × V)`, of fewer test sections for the cylinder
+(`TauCeti.CylinderSobolev.testSection_le_strip`). For `p = 2` this is
+`TauCeti.CylinderSobolev.H1_le_strip`. -/
+theorem W1p_le_stripW1p : W1p V p ≤ StripSobolev.W1p (⊤ : Submodule ℝ V) ⊤ p :=
+  StripSobolev.jetClosure_mono testSection_le_strip
+
+variable (V p) in
+/-- The inclusion of `W^{1,p}` of the cylinder into `W^{1,p}` of the strip with free boundary
+values (`TauCeti.CylinderSobolev.W1p_le_stripW1p`), as a linear isometry. -/
+def toStripW1p : W1p V p →ₗᵢ[ℝ] StripSobolev.W1p (⊤ : Submodule ℝ V) ⊤ p where
+  toLinearMap := Submodule.inclusion (W1p_le_stripW1p V p)
+  norm_map' _ := rfl
+
+/-- The inclusion into the strip space does not change the `Lᵖ` jet. -/
+@[simp]
+theorem coe_toStripW1p (x : W1p V p) :
+    (toStripW1p V p x : Lp (V × V × V) p stripMeasure) = x :=
+  (rfl)
 
 end W1p
 

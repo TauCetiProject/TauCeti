@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ProP
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!

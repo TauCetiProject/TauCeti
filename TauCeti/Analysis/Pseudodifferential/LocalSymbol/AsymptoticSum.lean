@@ -43,6 +43,13 @@ only finitely many `ζₖ`, so `ψ (b(τ) - ∑_{j < N} aⱼ(τ))` is a finite s
 (`TauCeti.LocalSymbol.continuous_iff_forall_continuous_extend`). Such families arise from
 homotopies of symbols read in a chart.
 
+Such a family `b` is a *continuous asymptotic sum* of the `aⱼ`
+(`TauCeti.LocalSymbol.IsContinuousAsymptoticSum`), and these are unique modulo continuous families
+of smoothing symbols on `U` (`TauCeti.LocalSymbol.IsContinuousSmoothing`): another family `b'` is a
+continuous asymptotic sum of the `aⱼ` exactly when `b' - b` is continuous into every class
+`S^{m'}(U)`
+(`LocalSymbol.IsContinuousAsymptoticSum.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub`).
+
 Asymptotic sums commute with restriction to smaller open sets
 (`TauCeti.LocalSymbol.IsAsymptoticSum.restrict`), with restriction of symbols on `ℝⁿ`
 (`TauCeti.Symbol.IsAsymptoticSum.restrict`), and with the cut-off extension to `ℝⁿ`
@@ -95,26 +102,6 @@ theorem isAsymptoticSum_iff {m : ℕ → ℝ} {b : LocalSymbol U V W (m 0)}
       b.coefficient - ∑ j ∈ Finset.range N, (a j).coefficient = r.coefficient :=
   Iff.rfl
 
-/-- Asymptotic sums on `U` are unique modulo smoothing symbols: if `b` is an asymptotic sum of
-symbols `aⱼ` on `U` whose orders tend to `-∞`, then `b'` is one exactly when `b' - b` is
-smoothing. -/
-theorem IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub {m : ℕ → ℝ}
-    (hm' : Tendsto m atTop atBot) {a : ∀ j, LocalSymbol U V W (m j)}
-    {b b' : LocalSymbol U V W (m 0)} (hb : b.IsAsymptoticSum a) :
-    b'.IsAsymptoticSum a ↔ (b' - b).IsSmoothing := by
-  refine ⟨fun hb' => isSmoothing_iff.2 fun m'' => ?_, fun h N => ?_⟩
-  · obtain ⟨N, hN⟩ := (hm'.eventually (eventually_le_atBot m'')).exists
-    obtain ⟨r, hr⟩ := hb N
-    obtain ⟨r', hr'⟩ := hb' N
-    refine ⟨inclusion hN (r' - r), ?_⟩
-    rw [coefficient_inclusion, coefficient_sub, ← hr, ← hr', coefficient_sub]
-    abel
-  · obtain ⟨r, hr⟩ := hb N
-    obtain ⟨s, hs⟩ := isSmoothing_iff.1 h (m N)
-    refine ⟨s + r, ?_⟩
-    rw [coefficient_add, hs, ← hr, coefficient_sub]
-    abel
-
 /-- Restricting an asymptotic sum on `U` and its terms to a smaller open set gives an asymptotic
 sum there. -/
 theorem IsAsymptoticSum.restrict {m : ℕ → ℝ} {b : LocalSymbol U V W (m 0)}
@@ -136,6 +123,175 @@ theorem IsAsymptoticSum.extend {m : ℕ → ℝ} {b : LocalSymbol U V W (m 0)}
     obtain ⟨r, hr⟩ := hb N
     refine ⟨LocalSymbol.extend ψ hψ hψU r, funext fun p => ?_⟩
     simp [← hr, Finset.sum_apply, smul_sub, Finset.smul_sum]
+
+/-! ### Continuous families of asymptotic sums -/
+
+section Family
+
+variable {T : Type*} [TopologicalSpace T]
+
+/-- A family `c : T → S^m(U)` of symbols on `U` is a *continuous family of smoothing symbols* if
+for every real order `m'` its coefficients are those of a continuous family `T → S^{m'}(U)` of
+symbols of order `m'` on `U`. Each `c τ` is then smoothing
+(`TauCeti.LocalSymbol.IsContinuousSmoothing.isSmoothing`), and `c` is continuous
+(`TauCeti.LocalSymbol.IsContinuousSmoothing.continuous`). -/
+def IsContinuousSmoothing {m : ℝ} (c : T → LocalSymbol U V W m) : Prop :=
+  ∀ m' : ℝ, ∃ s : T → LocalSymbol U V W m', Continuous s ∧
+    ∀ τ, (s τ).coefficient = (c τ).coefficient
+
+theorem isContinuousSmoothing_iff {m : ℝ} {c : T → LocalSymbol U V W m} :
+    IsContinuousSmoothing c ↔ ∀ m' : ℝ, ∃ s : T → LocalSymbol U V W m', Continuous s ∧
+      ∀ τ, (s τ).coefficient = (c τ).coefficient :=
+  Iff.rfl
+
+/-- The members of a continuous family of smoothing symbols on `U` are smoothing. -/
+theorem IsContinuousSmoothing.isSmoothing {m : ℝ} {c : T → LocalSymbol U V W m}
+    (hc : IsContinuousSmoothing c) (τ : T) : (c τ).IsSmoothing :=
+  isSmoothing_iff.2 fun m' => (hc m').elim fun s hs => ⟨s τ, hs.2 τ⟩
+
+/-- A continuous family of smoothing symbols on `U` is continuous. -/
+theorem IsContinuousSmoothing.continuous {m : ℝ} {c : T → LocalSymbol U V W m}
+    (hc : IsContinuousSmoothing c) : Continuous c := by
+  obtain ⟨s, hs, hsc⟩ := hc m
+  rwa [show s = c from funext fun τ => LocalSymbol.ext (hsc τ)] at hs
+
+/-- A constant family is a continuous family of smoothing symbols on `U` exactly when its value
+is smoothing. -/
+@[simp]
+theorem isContinuousSmoothing_const_iff [Nonempty T] {m : ℝ} {a : LocalSymbol U V W m} :
+    IsContinuousSmoothing (fun _ : T => a) ↔ a.IsSmoothing := by
+  refine ⟨fun h => h.isSmoothing (Classical.arbitrary T), fun h m' => ?_⟩
+  obtain ⟨b, hb⟩ := isSmoothing_iff.1 h m'
+  exact ⟨fun _ => b, continuous_const, fun _ => hb⟩
+
+@[simp]
+theorem isContinuousSmoothing_zero {m : ℝ} : IsContinuousSmoothing (0 : T → LocalSymbol U V W m) :=
+  fun _ => ⟨0, continuous_const, fun _ => rfl⟩
+
+theorem IsContinuousSmoothing.add {m : ℝ} {c d : T → LocalSymbol U V W m}
+    (hc : IsContinuousSmoothing c) (hd : IsContinuousSmoothing d) :
+    IsContinuousSmoothing (c + d) := fun m' => by
+  obtain ⟨s, hs, hsc⟩ := hc m'
+  obtain ⟨t, ht, htd⟩ := hd m'
+  exact ⟨s + t, hs.add ht, fun τ => by simp [hsc, htd]⟩
+
+theorem IsContinuousSmoothing.neg {m : ℝ} {c : T → LocalSymbol U V W m}
+    (hc : IsContinuousSmoothing c) : IsContinuousSmoothing (-c) := fun m' => by
+  obtain ⟨s, hs, hsc⟩ := hc m'
+  exact ⟨-s, hs.neg, fun τ => by simp [hsc]⟩
+
+theorem IsContinuousSmoothing.sub {m : ℝ} {c d : T → LocalSymbol U V W m}
+    (hc : IsContinuousSmoothing c) (hd : IsContinuousSmoothing d) :
+    IsContinuousSmoothing (c - d) := by
+  simpa only [sub_eq_add_neg] using hc.add hd.neg
+
+theorem IsContinuousSmoothing.smul {m : ℝ} {c : T → LocalSymbol U V W m}
+    (hc : IsContinuousSmoothing c) (z : ℂ) : IsContinuousSmoothing (z • c) := fun m' => by
+  obtain ⟨s, hs, hsc⟩ := hc m'
+  exact ⟨z • s, hs.const_smul z, fun τ => by simp [hsc]⟩
+
+/-- A family of symbols on `U` is a continuous family of smoothing symbols exactly when its
+negative is. -/
+@[simp]
+theorem isContinuousSmoothing_neg_iff {m : ℝ} {c : T → LocalSymbol U V W m} :
+    IsContinuousSmoothing (-c) ↔ IsContinuousSmoothing c :=
+  ⟨fun hc => neg_neg c ▸ hc.neg, IsContinuousSmoothing.neg⟩
+
+/-- Including a continuous family of smoothing symbols on `U` into a higher order gives a
+continuous family of smoothing symbols. -/
+theorem IsContinuousSmoothing.inclusion {m m' : ℝ} {c : T → LocalSymbol U V W m}
+    (hc : IsContinuousSmoothing c) (h : m ≤ m') :
+    IsContinuousSmoothing fun τ => inclusion h (c τ) :=
+  fun m'' => (hc m'').imp fun _ hs => ⟨hs.1, fun τ => by rw [hs.2, coefficient_inclusion]⟩
+
+/-- Including a family of symbols on `U` into a higher order does not change whether it is a
+continuous family of smoothing symbols. -/
+@[simp]
+theorem isContinuousSmoothing_inclusion_iff {m m' : ℝ} {c : T → LocalSymbol U V W m}
+    {h : m ≤ m'} :
+    (IsContinuousSmoothing fun τ => inclusion h (c τ)) ↔ IsContinuousSmoothing c :=
+  ⟨fun hc m'' => (hc m'').imp fun _ hs => ⟨hs.1, fun τ => by rw [hs.2, coefficient_inclusion]⟩,
+    (·.inclusion h)⟩
+
+/-- A family `b : T → S^{m₀}(U)` of symbols on `U` is a *continuous asymptotic sum* `b ∼ ∑ⱼ aⱼ`
+of families `aⱼ : T → S^{mⱼ}(U)` if for every `N` the remainders `b(τ) - ∑_{j < N} aⱼ(τ)` are the
+coefficients of a continuous family `T → S^{m_N}(U)` of symbols of order `m_N` on `U`. Then `b` is
+continuous (`TauCeti.LocalSymbol.IsContinuousAsymptoticSum.continuous`) and each `b τ` is an
+asymptotic sum of the `aⱼ τ` (`TauCeti.LocalSymbol.IsContinuousAsymptoticSum.isAsymptoticSum`). -/
+def IsContinuousAsymptoticSum {m : ℕ → ℝ} (b : T → LocalSymbol U V W (m 0))
+    (a : ∀ j, T → LocalSymbol U V W (m j)) : Prop :=
+  ∀ N, ∃ r : T → LocalSymbol U V W (m N), Continuous r ∧
+    ∀ τ, (b τ).coefficient - ∑ j ∈ Finset.range N, (a j τ).coefficient = (r τ).coefficient
+
+theorem isContinuousAsymptoticSum_iff {m : ℕ → ℝ} {b : T → LocalSymbol U V W (m 0)}
+    {a : ∀ j, T → LocalSymbol U V W (m j)} :
+    IsContinuousAsymptoticSum b a ↔ ∀ N, ∃ r : T → LocalSymbol U V W (m N), Continuous r ∧
+      ∀ τ, (b τ).coefficient - ∑ j ∈ Finset.range N, (a j τ).coefficient = (r τ).coefficient :=
+  Iff.rfl
+
+/-- A continuous asymptotic sum on `U` is continuous, being its remainder after no terms. -/
+theorem IsContinuousAsymptoticSum.continuous {m : ℕ → ℝ} {b : T → LocalSymbol U V W (m 0)}
+    {a : ∀ j, T → LocalSymbol U V W (m j)} (hb : IsContinuousAsymptoticSum b a) :
+    Continuous b := by
+  obtain ⟨r, hr, hbr⟩ := hb 0
+  rwa [show r = b from funext fun τ => LocalSymbol.ext (by simpa using (hbr τ).symm)] at hr
+
+/-- Each member of a continuous asymptotic sum on `U` is an asymptotic sum. -/
+theorem IsContinuousAsymptoticSum.isAsymptoticSum {m : ℕ → ℝ} {b : T → LocalSymbol U V W (m 0)}
+    {a : ∀ j, T → LocalSymbol U V W (m j)} (hb : IsContinuousAsymptoticSum b a) (τ : T) :
+    (b τ).IsAsymptoticSum fun j => a j τ :=
+  fun N => (hb N).elim fun r hr => ⟨r τ, hr.2 τ⟩
+
+/-- A constant family is a continuous asymptotic sum on `U` of constant families exactly when its
+value is an asymptotic sum of their values. -/
+@[simp]
+theorem isContinuousAsymptoticSum_const_iff [Nonempty T] {m : ℕ → ℝ}
+    {b : LocalSymbol U V W (m 0)} {a : ∀ j, LocalSymbol U V W (m j)} :
+    IsContinuousAsymptoticSum (fun _ : T => b) (fun j _ => a j) ↔ b.IsAsymptoticSum a := by
+  refine ⟨fun h => h.isAsymptoticSum (Classical.arbitrary T), fun h N => ?_⟩
+  obtain ⟨r, hr⟩ := h N
+  exact ⟨fun _ => r, continuous_const, fun _ => hr⟩
+
+/-- **Uniqueness of continuous asymptotic sums on an open set.** Continuous asymptotic sums on `U`
+are unique modulo continuous families of smoothing symbols on `U`: if `b` is a continuous
+asymptotic sum of families `aⱼ` whose orders tend to `-∞`, then `b'` is one exactly when `b' - b`
+is a continuous family of smoothing symbols. This holds over every parameter space `T`, compact or
+not. -/
+theorem IsContinuousAsymptoticSum.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub
+    {m : ℕ → ℝ} (hm' : Tendsto m atTop atBot) {a : ∀ j, T → LocalSymbol U V W (m j)}
+    {b b' : T → LocalSymbol U V W (m 0)} (hb : IsContinuousAsymptoticSum b a) :
+    IsContinuousAsymptoticSum b' a ↔ IsContinuousSmoothing (b' - b) := by
+  refine ⟨fun hb' m'' => ?_, fun h N => ?_⟩
+  · obtain ⟨N, hN⟩ := (hm'.eventually (eventually_le_atBot m'')).exists
+    obtain ⟨r, hrc, hr⟩ := hb N
+    obtain ⟨r', hrc', hr'⟩ := hb' N
+    refine ⟨fun τ => inclusion hN (r' τ - r τ), (continuous_inclusion hN).comp (hrc'.sub hrc),
+      fun τ => ?_⟩
+    rw [coefficient_inclusion, coefficient_sub, ← hr, ← hr', Pi.sub_apply, coefficient_sub]
+    abel
+  · obtain ⟨r, hrc, hr⟩ := hb N
+    obtain ⟨s, hsc, hs⟩ := h (m N)
+    refine ⟨s + r, hsc.add hrc, fun τ => ?_⟩
+    rw [Pi.add_apply, coefficient_add, hs, ← hr, Pi.sub_apply, coefficient_sub]
+    abel
+
+end Family
+
+/-! ### Uniqueness of asymptotic sums -/
+
+/-- Asymptotic sums on `U` are unique modulo smoothing symbols: if `b` is an asymptotic sum of
+symbols `aⱼ` on `U` whose orders tend to `-∞`, then `b'` is one exactly when `b' - b` is
+smoothing. -/
+theorem IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub {m : ℕ → ℝ}
+    (hm' : Tendsto m atTop atBot) {a : ∀ j, LocalSymbol U V W (m j)}
+    {b b' : LocalSymbol U V W (m 0)} (hb : b.IsAsymptoticSum a) :
+    b'.IsAsymptoticSum a ↔ (b' - b).IsSmoothing := by
+  have hb₁ : IsContinuousAsymptoticSum (fun _ : Unit => b) fun j _ => a j :=
+    isContinuousAsymptoticSum_const_iff.2 hb
+  have h := hb₁.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub hm' (b' := fun _ => b')
+  rwa [isContinuousAsymptoticSum_const_iff,
+    show ((fun _ : Unit => b') - fun _ => b) = fun _ => b' - b from rfl,
+    isContinuousSmoothing_const_iff] at h
 
 /-! ### Existence of asymptotic sums -/
 
@@ -236,15 +392,14 @@ private theorem extend_eq_sum_extend {μ : ℝ} {m : ℕ → ℝ} {a : ∀ j, Lo
 
 /-- **Asymptotic summation with parameters on an open set** (Borel). Let `m₀ ≥ m₁ ≥ ⋯` be real
 orders tending to `-∞`, let `T` be a compact space, and let `aⱼ : T → S^{mⱼ}(U)` be continuous
-families of symbols on the open set `U`. Then there is a continuous family `b : T → S^{m₀}(U)` such
-that for every `N` the remainders `b(τ) - ∑_{j < N} aⱼ(τ)` form a continuous family of symbols of
-order `m_N` on `U`. -/
+families of symbols on the open set `U`. Then they have a continuous asymptotic sum: a family
+`b : T → S^{m₀}(U)` such that for every `N` the remainders `b(τ) - ∑_{j < N} aⱼ(τ)` form a
+continuous family of symbols of order `m_N` on `U`. In particular `b` is continuous
+(`TauCeti.LocalSymbol.IsContinuousAsymptoticSum.continuous`). -/
 theorem exists_continuous_asymptoticSum {T : Type*} [TopologicalSpace T] [CompactSpace T]
     {m : ℕ → ℝ} (hm : Antitone m) (hm' : Tendsto m atTop atBot)
     {a : ∀ j, T → LocalSymbol U V W (m j)} (ha : ∀ j, Continuous (a j)) :
-    ∃ b : T → LocalSymbol U V W (m 0), Continuous b ∧ ∀ N, ∃ r : T → LocalSymbol U V W (m N),
-      Continuous r ∧ ∀ τ, (b τ).coefficient - ∑ j ∈ Finset.range N, (a j τ).coefficient =
-        (r τ).coefficient := by
+    ∃ b : T → LocalSymbol U V W (m 0), IsContinuousAsymptoticSum b a := by
   obtain ⟨ζ, χ, hζ, -, -, hχ, hχζ, hloc⟩ := U.isOpen.exists_contDiff_decomposition_cutoff
   have hζχ : ∀ k y, ζ k y * χ k y = ζ k y := fun k y => by
     by_cases hy : y ∈ tsupport (ζ k)
@@ -252,9 +407,10 @@ theorem exists_continuous_asymptoticSum {T : Type*} [TopologicalSpace T] [Compac
     · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
   -- On the `k`-th piece, a continuous asymptotic sum `Bₖ` on `ℝⁿ` of the cut-off families
   -- `χₖ aⱼ`, with continuous remainders `Rₖ,N`.
-  choose B _ R hRc hR using fun k => Symbol.exists_continuous_asymptoticSum hm hm'
+  choose B hB using fun k => Symbol.exists_continuous_asymptoticSum hm hm'
     (a := fun j τ => extend (χ k) (hχ k).1 (hχ k).2.2 (a j τ))
     fun j => (continuous_extend _ _).comp (ha j)
+  choose R hRc hR using fun k => Symbol.isContinuousAsymptoticSum_iff.1 (hB k)
   -- Near every position of `U` only finitely many weights `ζₖ` are nonzero, and they sum to `1`.
   have hfin : ∀ x ∈ U, ∃ M, ∀ᶠ y in 𝓝 x,
       (∀ k, M ≤ k → ζ k y = 0) ∧ ∀ M', M ≤ M' → ∑ k ∈ Finset.range M', ζ k y = 1 :=
@@ -289,7 +445,7 @@ theorem exists_continuous_asymptoticSum {T : Type*} [TopologicalSpace T] [Compac
       simp_rw [heq]
       exact continuous_finsetSum _ fun k _ =>
         (continuous_extend _ _).comp ((Symbol.continuous_restrict U).comp (hRc k N))
-  refine ⟨r 0, hrc 0, fun N => ⟨r N, hrc N, fun τ => ?_⟩⟩
+  refine ⟨r 0, fun N => ⟨r N, hrc N, fun τ => ?_⟩⟩
   simp [r]
 
 /-- **Asymptotic summation on an open set** (Borel). Let `m₀ ≥ m₁ ≥ ⋯` be real orders tending to
@@ -298,11 +454,9 @@ theorem exists_continuous_asymptoticSum {T : Type*} [TopologicalSpace T] [Compac
 `U`. -/
 theorem exists_asymptoticSum {m : ℕ → ℝ} (hm : Antitone m) (hm' : Tendsto m atTop atBot)
     (a : ∀ j, LocalSymbol U V W (m j)) : ∃ b : LocalSymbol U V W (m 0), b.IsAsymptoticSum a := by
-  obtain ⟨b, -, hb⟩ := exists_continuous_asymptoticSum (T := Unit) hm hm' (a := fun j _ => a j)
+  obtain ⟨b, hb⟩ := exists_continuous_asymptoticSum (T := Unit) hm hm' (a := fun j _ => a j)
     fun _ => continuous_const
-  refine ⟨b (), fun N => ?_⟩
-  obtain ⟨r, -, hr⟩ := hb N
-  exact ⟨r (), hr ()⟩
+  exact ⟨b (), hb.isAsymptoticSum ()⟩
 
 end LocalSymbol
 

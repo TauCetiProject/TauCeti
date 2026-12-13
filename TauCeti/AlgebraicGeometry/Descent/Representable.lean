@@ -145,7 +145,6 @@ finite presentation, over which the torsor `P` has a section. -/
 private lemma exists_flat_section (P : Torsor 𝒢) (s : S) :
     ∃ (Y : Scheme.{u}) (f : Y ⟶ S) (y : Y), Flat f ∧ LocallyOfFinitePresentation f ∧ f y = s ∧
       Nonempty (P.sheaf.obj.obj (op (Over.mk f))) := by
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   have h := (GrothendieckTopology.coversTop_iff_of_isTerminal _ _ Over.mkIdTerminal _).1
     P.coversTop
   rw [GrothendieckTopology.mem_over_iff] at h

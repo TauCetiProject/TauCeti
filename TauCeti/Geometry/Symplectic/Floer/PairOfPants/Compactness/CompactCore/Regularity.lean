@@ -61,8 +61,9 @@ limit is a pair of pants with core perturbation `δ_{p₀}`, of finite energy on
 bubbling points, as the breaking of the limit along the three ends and the removal of the
 singularities at the points of `Z` require.
 
-The bubbles at the points of `Z` and the Floer cylinders breaking off along the three ends are not
-treated here.
+The bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactCore.Bubble`; the Floer cylinders
+breaking off along the three ends are not treated here.
 
 ## Main results
 

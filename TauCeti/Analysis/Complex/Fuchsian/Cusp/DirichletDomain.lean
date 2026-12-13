@@ -115,12 +115,14 @@ theorem isBounded_dirichletDomain_inter_iUnion_smul_horodisc_diff (p : ℍ) {A :
       (d := B) hA).isBounded).subset ?_
   rintro x ⟨hx, hxu⟩
   refine ⟨hx, ?_⟩
-  obtain ⟨g, y, ⟨hyA, hyB⟩, rfl⟩ := mem_iUnion.mp hxu
+  obtain ⟨g, hxg⟩ := mem_iUnion.mp hxu
+  obtain ⟨y, ⟨hyA, hyB⟩, rfl⟩ := mem_smul_set.mp hxg
   -- translate `y` by the cusp stabilizer into the strip of width `D.width` about `re = 0`
   obtain ⟨n, hn, -⟩ :=
     exists_int_vadd_re_sub_le_and_dist_le D.width D.width_pos UpperHalfPlane.I (D.scaling • y)
   rw [I_re, zero_sub, abs_neg] at hn
-  refine mem_iUnion.mpr ⟨g * D.generator ^ (-n), D.generator ^ n • y, ⟨?_, ?_⟩, ?_⟩
+  refine mem_iUnion.mpr ⟨g * D.generator ^ (-n),
+    mem_smul_set.mpr ⟨D.generator ^ n • y, ⟨?_, ?_⟩, ?_⟩⟩
   · rw [D.scaling_smul_generator_zpow]
     exact abs_le.mp hn
   · rw [D.scaling_smul_generator_zpow, vadd_im]
@@ -207,7 +209,8 @@ theorem exists_finset_dirichletDomain_inter_iUnion_smul_horodisc_subset (p : ℍ
     (D.scaling • t • p).im ∈ Icc (P.im / 2) M}
   have hT : T.Finite := D.finite_setOf_scaling_smul_mem_rectangle p (by dsimp [P]; positivity)
   refine ⟨hT.toFinset.image (·⁻¹), fun A hA x ⟨hx, hxA⟩ ↦ ?_⟩
-  obtain ⟨g, y, hy, rfl⟩ := mem_iUnion.mp hxA
+  obtain ⟨g, hxg⟩ := mem_iUnion.mp hxA
+  obtain ⟨y, hy, rfl⟩ := mem_smul_set.mp hxg
   let Y := D.scaling • y
   let Q := D.scaling • g⁻¹ • p
   -- the Dirichlet inequalities at `g • y`, in the scaling coordinate of the cusp

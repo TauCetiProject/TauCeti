@@ -704,8 +704,7 @@ theorem dsupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKernel R)
           Metric.cthickening R (tsupport φ) := by
       refine (tsupport_adjointTestFunctionCLM_subset ha _).trans
         (Metric.cthickening_subset_of_subset R ?_)
-      rw [TestFunction.postcompCLM_apply]
-      exact tsupport_comp_subset (map_zero _) _
+      exact TestFunction.tsupport_postcompCLM_subset _ _
     exact (φ.hasCompactSupport.isCompact.disjoint_cthickening_left
       (subset_compl_iff_disjoint_right.1 hφ)).mono_left hψ
   simpa using (h.disjoint_dsupport hU).subset_compl_left

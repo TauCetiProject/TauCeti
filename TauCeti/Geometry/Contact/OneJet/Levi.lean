@@ -106,9 +106,7 @@ theorem liftQ_distributionLeviForm_cartanDistribution
   -- it pulls the kernel of `dz - A dq` back to the Cartan distribution near `j`.
   have hloc : IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
       𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) ∞ κ j :=
-    isLocalDiffeomorphAt_extChartAt (mem_extChartAt_source j) (by
-      rw [(isOpen_extChartAt_target j).interior_eq]
-      exact mem_extChartAt_target j)
+    isLocalDiffeomorphAt_extChartAt_self j
   have hid (w : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j) :
       mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) κ j w = w :=
     (DFunLike.congr_fun (mfderiv_extChartAt_eq_id j) w).trans (ContinuousLinearMap.id_apply w)
@@ -131,7 +129,8 @@ theorem liftQ_distributionLeviForm_cartanDistribution
   -- in the trivialization at `x`.
   have hc := coordCartanForm_mvfderiv_extChartAt (mem_baseSet_self (H := H) ℝ V j.proj)
     (mdifferentiableAt_extChartAt (mem_chart_source _ j)) w
-  rw [coordCartanForm_apply, mvfderiv_apply_eq_mfderiv_apply, ← hκ_def] at hc
+  rw [coordCartanForm_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, ← hκ_def] at hc
   simp only [hid] at hθ hc
   rw [hθ] at hc
   rw [← hw, Submodule.mkQ_apply, Submodule.liftQ_apply, ContinuousLinearMap.coe_coe, hc,

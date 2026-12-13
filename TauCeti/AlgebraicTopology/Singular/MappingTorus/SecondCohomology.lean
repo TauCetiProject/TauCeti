@@ -45,8 +45,11 @@ of chain coefficients `TopCat.singularCohomologyChainCoefficientMap` along `TauC
 
 * `TauCeti.MappingTorus.isOfFinAddOrder_sub_evalFundamentalClass_smul`: if `⟨v, i_*[F]⟩ = 1`, every
   `w ∈ H²(Y_φ; ℤ)` differs from `⟨w, i_*[F]⟩ • v` by an element of finite order.
-* `TauCeti.MappingTorus.isOfFinAddOrder_iff_evalFundamentalClass_eq_zero`: a class of
-  `H²(Y_φ; ℤ)` has finite order exactly when it pairs to zero with the fibre class.
+* `TauCeti.MappingTorus.isOfFinAddOrder_of_evalFundamentalClass_eq_zero`: for every coefficient
+  module `M`, a class of `H²(Y_φ; M)` pairing to zero with the fibre class has finite order.
+* `TauCeti.MappingTorus.isOfFinAddOrder_iff_evalFundamentalClass_eq_zero`: for a torsion-free
+  coefficient module `M`, such as `ℤ`, a class of `H²(Y_φ; M)` has finite order exactly when it
+  pairs to zero with the fibre class.
 * `TauCeti.MappingTorus.isOfFinAddOrder_sub_evalFundamentalClass_chainCoefficientMap_smul`,
   `TauCeti.MappingTorus.eq_zero_of_isOfFinAddOrder_smul_of_evalFundamentalClass_eq_one`: the same
   statements for the second cohomology with chains in `ℤ`, read through the change of chain
@@ -127,6 +130,46 @@ variable {E : Type} [T2Space F] [NormedAddCommGroup E] [NormedSpace ℝ E] [Fini
   [ChartedSpace E F] [CompactSpace F] [ConnectedSpace F]
   (o : HomologicalOrientation F E 2) (hn : finrank ℝ E = 2)
 
+/-- **Classes vanishing on the fibre class have finite order.** Let `φ` be an
+orientation-preserving homeomorphism of a closed connected oriented surface `F` with
+`det (1 - φ_*) ≠ 0` on `H₁(F; ℤ)`. For every coefficient module `M`, a class of `H²(Y_φ; M)` that
+pairs to zero with the fibre class `i_*[F]` has finite order. -/
+theorem isOfFinAddOrder_of_evalFundamentalClass_eq_zero
+    (hφ : o.mapFundamentalClass hn ⟨φ, φ.continuous⟩ = o.fundamentalClass hn)
+    (hdet : (LinearMap.id -
+      (homologyMap (monodromyChainMap φ (ModuleCat.of ℤ ℤ)) 1).hom).det ≠ 0)
+    {M : ModuleCat.{0} ℤ}
+    {w : (TopCat.of (MappingTorus φ)).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M 2}
+    (hw : o.evalFundamentalClass hn M (incl φ) w = 0) : IsOfFinAddOrder w := by
+  have := ChartedSpace.locallyPathConnectedSpace E F
+  have : PathConnectedSpace F := pathConnectedSpace_iff_connectedSpace.2 inferInstance
+  have hz := (singularKronecker_eq_zero_iff_evalFundamentalClass_eq_zero hφ
+    (injective_id_sub_homologyMap_monodromyChainMap_ulift φ hdet) M w).2 hw
+  obtain ⟨f, g, hfg⟩ := exists_comp_eq_natAbs_det_smul_id φ hdet
+  have : Projective (ModuleCat.of ℤ ℤ) := (IsProjective.iff_projective ℤ).1 inferInstance
+  rw [TopCat.singularKronecker_def] at hz
+  -- `f`, `g` and `hz` are stated for `SSet.homology`, which is by definition the homology of the
+  -- chain complex of `TopCat.toSSet.obj _` that `smul_eq_zero_of_kronecker_eq_zero` expects.
+  have hr := TauCeti.ChainComplex.smul_eq_zero_of_kronecker_eq_zero (i := 1 + 1) (j := 1) rfl f g
+    hfg hz
+  rw [Nat.cast_smul_eq_nsmul ℤ] at hr
+  exact isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨_, Int.natAbs_pos.2 hdet, hr⟩
+
+/-- **The torsion of the second cohomology of a surface mapping torus.** Let `φ` be an
+orientation-preserving homeomorphism of a closed connected oriented surface `F` with
+`det (1 - φ_*) ≠ 0` on `H₁(F; ℤ)`. For a torsion-free coefficient module `M`, such as `ℤ`, a class
+of `H²(Y_φ; M)` has finite order exactly when it pairs to zero with the fibre class `i_*[F]`. For
+`M = ℤ`, evaluation on the fibre class thus identifies `H²(Y_φ; ℤ)` modulo torsion with `ℤ`. -/
+theorem isOfFinAddOrder_iff_evalFundamentalClass_eq_zero
+    (hφ : o.mapFundamentalClass hn ⟨φ, φ.continuous⟩ = o.fundamentalClass hn)
+    (hdet : (LinearMap.id -
+      (homologyMap (monodromyChainMap φ (ModuleCat.of ℤ ℤ)) 1).hom).det ≠ 0)
+    (M : ModuleCat.{0} ℤ) [IsAddTorsionFree M]
+    (w : (TopCat.of (MappingTorus φ)).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M 2) :
+    IsOfFinAddOrder w ↔ o.evalFundamentalClass hn M (incl φ) w = 0 :=
+  ⟨fun hw ↦ ((o.evalFundamentalClass hn M (incl φ)).toAddMonoidHom.isOfFinAddOrder hw).eq_zero',
+    isOfFinAddOrder_of_evalFundamentalClass_eq_zero φ o hn hφ hdet⟩
+
 /-- **The second cohomology of a surface mapping torus modulo torsion.** Let `φ` be an
 orientation-preserving homeomorphism of a closed connected oriented surface `F` with
 `det (1 - φ_*) ≠ 0` on `H₁(F; ℤ)`, and let `v ∈ H²(Y_φ; ℤ)` pair to one with the fibre class
@@ -141,38 +184,8 @@ theorem isOfFinAddOrder_sub_evalFundamentalClass_smul
     (hv : o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) (incl φ) v = 1)
     (w : (TopCat.of (MappingTorus φ)).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ ℤ) 2) :
-    IsOfFinAddOrder (w - o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) (incl φ) w • v) := by
-  have := ChartedSpace.locallyPathConnectedSpace E F
-  have : PathConnectedSpace F := pathConnectedSpace_iff_connectedSpace.2 inferInstance
-  have hz := (singularKronecker_eq_zero_iff_evalFundamentalClass_eq_zero hφ
-    (injective_id_sub_homologyMap_monodromyChainMap_ulift φ hdet) (ModuleCat.of ℤ ℤ)
-    (w - o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) (incl φ) w • v)).2 (by simp [hv])
-  obtain ⟨f, g, hfg⟩ := exists_comp_eq_natAbs_det_smul_id φ hdet
-  have : Projective (ModuleCat.of ℤ ℤ) := (IsProjective.iff_projective ℤ).1 inferInstance
-  rw [TopCat.singularKronecker_def] at hz
-  -- `f`, `g` and `hz` are stated for `SSet.homology`, which is by definition the homology of the
-  -- chain complex of `TopCat.toSSet.obj _` that `smul_eq_zero_of_kronecker_eq_zero` expects.
-  have hr := TauCeti.ChainComplex.smul_eq_zero_of_kronecker_eq_zero (i := 1 + 1) (j := 1) rfl f g
-    hfg hz
-  rw [Nat.cast_smul_eq_nsmul ℤ] at hr
-  exact isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨_, Int.natAbs_pos.2 hdet, hr⟩
-
-/-- **The torsion of `H²(Y_φ; ℤ)`** for a surface mapping torus with `det (1 - φ_*) ≠ 0`: a class
-has finite order exactly when it pairs to zero with the fibre class `i_*[F]`. So evaluation on
-the fibre class identifies `H²(Y_φ; ℤ)` modulo torsion with `ℤ`. -/
-theorem isOfFinAddOrder_iff_evalFundamentalClass_eq_zero
-    (hφ : o.mapFundamentalClass hn ⟨φ, φ.continuous⟩ = o.fundamentalClass hn)
-    (hdet : (LinearMap.id -
-      (homologyMap (monodromyChainMap φ (ModuleCat.of ℤ ℤ)) 1).hom).det ≠ 0)
-    (w : (TopCat.of (MappingTorus φ)).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-      (ModuleCat.of ℤ ℤ) 2) :
-    IsOfFinAddOrder w ↔ o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) (incl φ) w = 0 := by
-  refine ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩
-  · exact ((o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) (incl φ)).toAddMonoidHom.isOfFinAddOrder
-      hw).eq_zero'
-  · obtain ⟨v, hv⟩ := surjective_evalFundamentalClass_incl hφ
-      (injective_id_sub_homologyMap_monodromyChainMap_ulift φ hdet) (ModuleCat.of ℤ ℤ) 1
-    simpa [hw] using isOfFinAddOrder_sub_evalFundamentalClass_smul φ o hn hφ hdet hv w
+    IsOfFinAddOrder (w - o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) (incl φ) w • v) :=
+  isOfFinAddOrder_of_evalFundamentalClass_eq_zero φ o hn hφ hdet (by simp [hv])
 
 /-! ### The second cohomology with integral chains -/
 
@@ -223,7 +236,7 @@ theorem eq_zero_of_isOfFinAddOrder_smul_of_evalFundamentalClass_eq_one
     ℤ (ModuleCat.of ℤ ℤ) uliftIntIso.hom 2)
   have hT : IsOfFinAddOrder (T (m • v)) := (AddMonoidHom.ofClass T).isOfFinAddOrder hm
   rw [map_zsmul] at hT
-  have h := (isOfFinAddOrder_iff_evalFundamentalClass_eq_zero φ o hn hφ hdet _).1 hT
+  have h := (isOfFinAddOrder_iff_evalFundamentalClass_eq_zero φ o hn hφ hdet _ _).1 hT
   have h' : o.evalFundamentalClass hn (ModuleCat.of ℤ ℤ) (incl φ) (m • T v) = m := by
     rw [map_zsmul, hv, smul_eq_mul, mul_one]
   exact h'.symm.trans h

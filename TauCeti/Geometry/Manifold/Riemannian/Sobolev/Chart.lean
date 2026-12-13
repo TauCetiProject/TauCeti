@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Geometry.Manifold.Riemannian.ChartCutoff
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
@@ -312,11 +313,11 @@ theorem exists_continuousLinearMap_w1p_extChartAt (p : M) (L : E ≃L[ℝ] F) :
   let T₁ : PreSobolevH1 I M →ₗ[ℝ] W1p volume Ω 2 :=
     { toFun v := T₀ (PreSobolevH1.ofPreSobolevH1 v)
       map_add' v w := W1p.ext_value <| by
-        simp only [← W1p.valueL_apply, map_add]
-        simp only [W1p.valueL_apply, hval, map_add]
+        simp only [map_add]
+        simp only [hval, map_add]
       map_smul' a v := W1p.ext_value <| by
-        simp only [← W1p.valueL_apply, map_smul]
-        simp only [W1p.valueL_apply, hval, map_smul, RingHom.id_apply] }
+        simp only [map_smul]
+        simp only [hval, map_smul, RingHom.id_apply] }
   have hT₁u (u : C^∞⟮I, M; ℝ⟯) : T₁ (PreSobolevH1.toPreSobolevH1 u) = T₀ u := by
     simp only [T₁, LinearMap.coe_mk, AddHom.coe_mk, PreSobolevH1.ofPreSobolevH1_toPreSobolevH1]
   have hT₁ (v : PreSobolevH1 I M) : ‖T₁ v‖ ≤ A * ‖v‖ := by
@@ -328,12 +329,12 @@ theorem exists_continuousLinearMap_w1p_extChartAt (p : M) (L : E ≃L[ℝ] F) :
     rw [ofSmooth_apply, ContinuousLinearMap.fromCompletion_apply_coe,
       LinearMap.mkContinuous_apply, hT₁u]
   -- By density, the value of `T w` is `P` applied to the value of `w`.
-  have hTP : W1p.valueL.comp T = P.comp toLp := by
+  have hTP : W1p.value.comp T = P.comp toLp := by
     ext1 w
     induction w using induction_on with
     | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
     | h u =>
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, W1p.valueL_apply,
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
         hTu, hval]
   refine ⟨Ω, ?_, fun y hy ↦ hrt (hsr hy), T, fun u ↦ ?_, fun w ↦ ?_⟩
   · refine mem_coordBall.2 ?_
@@ -342,7 +343,7 @@ theorem exists_continuousLinearMap_w1p_extChartAt (p : M) (L : E ≃L[ℝ] F) :
   · rw [hTu]
     exact ⟨hT₀v u, hT₀g u⟩
   · have h := congr($hTP w)
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, W1p.valueL_apply] at h
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply] at h
     rw [h]
     exact hP (Filter.EventuallyEq.refl _ _)
 

@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.QDerivative
 import Mathlib.Tactic.Ring
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 import TauCeti.RingTheory.PowerSeries.Rescale
 

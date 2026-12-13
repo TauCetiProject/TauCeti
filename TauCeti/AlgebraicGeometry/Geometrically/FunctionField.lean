@@ -20,7 +20,10 @@ public import TauCeti.RingTheory.TensorProduct.IsDomain
 Let `X` be an integral scheme over a field `k` that is geometrically integral over `k`. Then for
 every field extension `L / k` the ring `k(X) ⊗[k] L` is a domain, and consequently `k` is
 algebraically closed in the function field `k(X)`, that is, `k` is the full field of constants of
-`k(X)`.
+`k(X)`. In particular a non-square `a` of `k` stays a non-square in `k(X)`, so `u ^ 2 = a v ^ 2`
+has only the trivial solution in global functions on `X`. This is what prevents a geometrically
+integral `k`-scheme from mapping onto either line of the cone `x ^ 2 = a w ^ 2`: a morphism over
+`k` to `Spec R` maps into the zero locus of any `x, w ∈ R` with `x ^ 2 = a w ^ 2`.
 
 For the first statement, choose a nonempty affine open `U` of `X`. The base change
 `Spec (Γ(X, U) ⊗[k] L)` of `U` to `L` is a nonempty open subscheme of the integral scheme
@@ -53,6 +56,11 @@ which supplies the integrality of the base change `X ×_k Spec L`.
   `k(X) ⊗[k] L` is a domain for every field extension `L / k`;
 * `TauCeti.AlgebraicGeometry.isIntegrallyClosedIn_functionField_of_geometricallyIntegral`:
   `k` is algebraically closed in `k(X)`;
+* `TauCeti.AlgebraicGeometry.eq_zero_and_eq_zero_of_sq_eq_baseRingToGlobalSections_mul_sq`: for a
+  non-square `a` of `k`, the only global functions with `u ^ 2 = a v ^ 2` are `u = v = 0`;
+* `AlgebraicGeometry.Scheme.Hom.range_subset_zeroLocus_of_sq_eq_algebraMap_mul_sq`: a morphism
+  over `k` from a geometrically integral `k`-scheme to `Spec R` maps into the zero locus of any
+  `x, w ∈ R` with `x ^ 2 = a w ^ 2`, for `a` a non-square of `k`;
 * `TauCeti.AlgebraicGeometry.nonempty_functionField_algEquiv_of_isPullback`: the function field of
   the base change of `X` to an algebraic extension `K / k` is the compositum `k(X) · K`;
 * `TauCeti.AlgebraicGeometry.isIntegrallyClosedIn_of_constantCompositum_eq_top`: `K` is
@@ -108,6 +116,34 @@ theorem isIntegrallyClosedIn_functionField_of_geometricallyIntegral :
   algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mp
     (algebraicClosure_eq_bot_of_isDomain_tensorProduct (AlgebraicClosure k))
 
+omit [IsIntegral X] in
+/-- **A non-square of `k` has no square root among global functions.** If `a` is not a square in
+`k` and `X` is geometrically integral over `k`, then `u ^ 2 = a v ^ 2` has only the trivial solution
+`u = v = 0` in global functions on `X`: otherwise `u / v` would be a square root of `a` in the
+function field `k(X)`, in which `k` is algebraically closed. -/
+theorem eq_zero_and_eq_zero_of_sq_eq_baseRingToGlobalSections_mul_sq {a : k} (ha : ¬IsSquare a)
+    {u v : Γ(X, ⊤)} (h : u ^ 2 = Scheme.Modules.baseRingToGlobalSections k X a * v ^ 2) :
+    u = 0 ∧ v = 0 := by
+  have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
+  have : Nonempty (⊤ : X.Opens) := ⟨⟨Classical.choice inferInstance, trivial⟩⟩
+  have := isIntegrallyClosedIn_functionField_of_geometricallyIntegral (k := k) (X := X)
+  let ι := (X.germToFunctionField ⊤).hom
+  have hι : Function.Injective ι := X.germToFunctionField_injective ⊤
+  have key : ι u ^ 2 = algebraMap k X.functionField a * ι v ^ 2 := by
+    rw [← map_pow, h, map_mul, map_pow, Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+      Scheme.baseRingToFunctionField_apply]
+  have hv : v = 0 := by
+    by_contra hv
+    have hv' : ι v ≠ 0 := (map_ne_zero_iff ι hι).mpr hv
+    refine ha ((IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := X.functionField)).mp
+      ⟨ι u / ι v, ?_⟩)
+    rw [div_mul_div_comm, ← sq, ← sq, key]
+    field_simp
+  refine ⟨hι ?_, hv⟩
+  rw [hv, map_zero, zero_pow two_ne_zero, mul_zero] at key
+  rw [map_zero]
+  exact pow_eq_zero_iff two_ne_zero |>.mp key
+
 /-- **The function field of the base change is the constant field extension.** Let `X` be a
 geometrically integral scheme over `k` and `Y = X ×_k Spec K` its base change to an algebraic
 extension `K / k`. Then the function field of `Y` is, as a `K`-algebra, the compositum
@@ -161,3 +197,52 @@ theorem isIntegrallyClosedIn_of_constantCompositum_eq_top {K : Type u} [Field K]
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+universe u
+
+/-- Let `a` be a non-square in a field `k`, and let `x, w` be elements of a `k`-algebra `R` with
+`x² = a w²`. Then every morphism `g : X ⟶ Spec R` over `Spec k` from a scheme `X` geometrically
+integral over `k` maps `X` into the zero locus of `x` and `w`. -/
+theorem range_subset_zeroLocus_of_sq_eq_algebraMap_mul_sq {k R : Type u} [Field k] [CommRing R]
+    [Algebra k R] {X : Scheme.{u}} (g : X ⟶ Spec (.of R)) (sX : X ⟶ Spec (.of k))
+    [GeometricallyIntegral sX] (hg : g ≫ Spec.map (CommRingCat.ofHom (algebraMap k R)) = sX)
+    {a : k} (ha : ¬IsSquare a) {x w : R} (h : x ^ 2 = algebraMap k R a * w ^ 2) :
+    Set.range g ⊆ PrimeSpectrum.zeroLocus {x, w} := by
+  let : X.Over (Spec (.of k)) := ⟨sX⟩
+  have : GeometricallyIntegral (X ↘ Spec (.of k)) := ‹GeometricallyIntegral sX›
+  -- `φ` pulls functions on `Spec R` back to global functions on `X`.
+  let φ : R →+* Γ(X, ⊤) := g.appTop.hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom
+  have hφ_apply (r : R) : φ r = (g.app ⊤).hom ((Scheme.ΓSpecIso (.of R)).inv r) :=
+    RingHom.comp_apply ..
+  have hφ (c : k) : φ (algebraMap k R c) = Scheme.Modules.baseRingToGlobalSections k X c := by
+    have hs : (X ↘ Spec (.of k)) = g ≫ Spec.map (CommRingCat.ofHom (algebraMap k R)) := hg.symm
+    have hnat := ConcreteCategory.congr_hom
+      (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k R))) c
+    rw [CommRingCat.comp_apply, CommRingCat.comp_apply] at hnat
+    rw [hφ_apply, Scheme.Modules.baseRingToGlobalSections_apply, hs, Scheme.Hom.comp_appTop,
+      CommRingCat.comp_apply, ← hnat, CommRingCat.ofHom_apply]
+    -- The two sides differ only in how `g.app ⊤` is applied: through `CommRingCat.Hom.hom` on the
+    -- left and through the coercion `ConcreteCategory.hom` of the abbreviation `g.appTop` on the
+    -- right; these agree by unfolding the `ConcreteCategory CommRingCat` instance.
+    rfl
+  obtain ⟨hx, hw⟩ :=
+    TauCeti.AlgebraicGeometry.eq_zero_and_eq_zero_of_sq_eq_baseRingToGlobalSections_mul_sq (X := X)
+      ha (u := φ x) (v := φ w) (by rw [← map_pow, h, map_mul, map_pow, hφ])
+  -- Pulling back the zero locus along `g` (`Scheme.preimage_zeroLocus`) reduces the claim to the
+  -- vanishing of the pullbacks of `x` and `w`.
+  rintro _ ⟨p, rfl⟩
+  have hp : p ∈ g ⁻¹' (Spec (.of R)).zeroLocus ((Scheme.ΓSpecIso (.of R)).inv '' {x, w}) := by
+    have hx' : (g.app ⊤).hom ((Scheme.ΓSpecIso (.of R)).inv x) = 0 := (hφ_apply x).symm.trans hx
+    have hw' : (g.app ⊤).hom ((Scheme.ΓSpecIso (.of R)).inv w) = 0 := (hφ_apply w).symm.trans hw
+    rw [Scheme.preimage_zeroLocus, Scheme.mem_zeroLocus_iff, Set.image_image,
+      Set.forall_mem_image]
+    rintro r (rfl | rfl)
+    · rw [hx', Scheme.basicOpen_zero]
+      simp
+    · rw [hw', Scheme.basicOpen_zero]
+      simp
+  rwa [Spec_zeroLocus_eq_zeroLocus] at hp
+
+end AlgebraicGeometry.Scheme.Hom

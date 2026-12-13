@@ -114,6 +114,15 @@ end YoungTableau
 
 namespace StandardYoungTableau
 
+/-- Transporting a standard tableau across a shape equality preserves label contents. -/
+@[simp]
+theorem labelContent_cast {μ ν : YoungDiagram} (h : μ = ν)
+    (T : StandardYoungTableau μ) (i : Fin μ.card) :
+    YoungTableau.labelContent (h ▸ T).toTableau (Fin.cast (congrArg YoungDiagram.card h) i) =
+      YoungTableau.labelContent T.toTableau i := by
+  subst ν
+  rfl
+
 variable {μ : YoungDiagram} (T : StandardYoungTableau μ)
 
 /-- The label `0` of a standard Young tableau has content `0`: it is carried by the cell
@@ -280,6 +289,12 @@ theorem swap_apply (k : ℕ) (hk : k + 1 < μ.card) (h) (c : ↥μ.cells) :
     T.swap k hk h c = Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩ (T c) := by
   rw [← toTableau_apply, toTableau_swap, YoungTableau.relabel_apply, toTableau_apply]
 
+/-- Exchanging the labels `k` and `k + 1` of a standard tableau negates their axial distance. -/
+theorem axialDistance_swap (k : ℕ) (hk : k + 1 < μ.card) (h) :
+    YoungTableau.axialDistance (T.swap k hk h).toTableau k hk =
+      -YoungTableau.axialDistance T.toTableau k hk := by
+  rw [toTableau_swap, YoungTableau.axialDistance_relabel_swap]
+
 /-- The axial distance of the labels `k` and `k + 1` of a standard tableau is nonzero. -/
 theorem axialDistance_ne_zero (k : ℕ) (hk : k + 1 < μ.card) :
     YoungTableau.axialDistance T.toTableau k hk ≠ 0 := by
@@ -321,6 +336,18 @@ theorem swap_ne_self (k : ℕ) (hk : k + 1 < μ.card) (h) : T.swap k hk h ≠ T 
 theorem swap_swap (k : ℕ) (hk : k + 1 < μ.card) (h h') : (T.swap k hk h).swap k hk h' = T :=
   toTableau_injective (by simp)
 
+/-- Transposing commutes with exchanging the labels `k` and `k + 1`; transposition negates the
+axial distance, so the exchange is allowed on both sides. -/
+theorem transpose_swap (k : ℕ) (hk : k + 1 < μ.card) (h) (hk' : k + 1 < μ.transpose.card) (h') :
+    (T.swap k hk h).transpose = T.transpose.swap k hk' h' := by
+  refine toTableau_injective ?_
+  rw [transpose_toTableau, toTableau_swap, toTableau_swap, transpose_toTableau,
+    YoungTableau.transpose_relabel]
+  congr 1
+  ext x
+  simp only [Equiv.permCongr_apply, finCongr_apply, finCongr_symm, Equiv.swap_apply_def]
+  split_ifs <;> simp_all [Fin.ext_iff]
+
 /-! ### Restoring a deleted corner -/
 
 variable {c : ℕ × ℕ}
@@ -339,6 +366,16 @@ theorem labelContent_extend (hc : YoungDiagram.IsCorner μ c)
     Fin.ext (by rw [extend_apply_val_of_ne hc T _ hne]; rfl)
   rw [hd, ← toTableau_apply, ← toTableau_apply, YoungTableau.labelContent_apply,
     YoungTableau.labelContent_apply]
+
+/-- The largest label in a tableau obtained by restoring a corner has that corner's content. -/
+@[simp]
+theorem labelContent_extend_last
+    (hc : YoungDiagram.IsCorner μ c) (T : StandardYoungTableau (μ.erase c))
+    (i : Fin μ.card) (hi : i.val + 1 = μ.card) :
+    YoungTableau.labelContent (extend hc T).toTableau i = YoungDiagram.cellContent c := by
+  have he : i = (extend hc T) ⟨c, hc.mem⟩ :=
+    Fin.ext (by have := extend_apply_self hc T; omega)
+  rw [he, ← toTableau_apply, YoungTableau.labelContent_apply]
 
 /-- Restoring a deleted corner keeps the axial distances of the labels of the smaller tableau. -/
 @[simp]
@@ -382,7 +419,7 @@ theorem swap_mem_range_extend_iff (hc : YoungDiagram.IsCorner μ c) (T : Standar
     rw [extend_swap, toTableau_swap, toTableau_swap, hV]
   refine ⟨fun ⟨V, hV⟩ => ?_, fun ⟨V, hV⟩ => key T V hV h⟩
   have h' : |YoungTableau.axialDistance (T.swap k (by omega) h).toTableau k (by omega)| ≠ 1 := by
-    rwa [toTableau_swap, YoungTableau.axialDistance_relabel_swap, abs_neg]
+    rwa [axialDistance_swap, abs_neg]
   simpa using key _ V hV h'
 
 end StandardYoungTableau

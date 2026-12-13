@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Topology.Homotopy.LocallyContractible
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Topology.Homeomorph.Lemmas
+import Mathlib.Geometry.Manifold.Instances.Sphere
+import TauCeti.Topology.Algebra.Module.LocallyContractible
 
 /-!
 # Local contractibility of manifolds
 
-Every point of a real manifold, possibly with boundary or corners, has a basis of contractible
-neighbourhoods. The model space `H` of a real model with corners `I` is homeomorphic to the convex
-set `range I`, whose intersections with balls are convex and hence contractible
+Every point of a real or complex manifold, possibly with boundary or corners, has a basis of
+contractible neighbourhoods. For any model with corners `I : ModelWithCorners 𝕜 E H` whose ambient
+normed space `E` is also a real normed space, the model space `H` is homeomorphic to the `ℝ`-convex
+set `range I`, hence strongly locally contractible
 (`ModelWithCorners.stronglyLocallyContractibleSpace`), and a charted space inherits this property
 from its model through the inverse charts (`ChartedSpace.stronglyLocallyContractibleSpace`). The
 circle is an instance (`instStronglyLocallyContractibleSpaceCircle`).
@@ -30,23 +31,17 @@ public section
 
 open Set Topology
 
-/-- The model space of a real model with corners is strongly locally contractible: the model
-embeds it onto the convex set `range I`, in which every ball cuts out a convex, hence contractible,
-neighbourhood. -/
-theorem ModelWithCorners.stronglyLocallyContractibleSpace {E H : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) :
+/-- The model space of a model with corners whose ambient normed space is a real normed space
+(in particular any real or complex model with corners) is strongly locally contractible. -/
+theorem ModelWithCorners.stronglyLocallyContractibleSpace {𝕜 E H : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) :
     StronglyLocallyContractibleSpace H :=
-  .of_bases (fun y ↦ I.isClosedEmbedding.isInducing.basis_nhds (Metric.nhds_basis_ball (x := I y)))
-    fun y r hr ↦ by
-      have hconv : Convex ℝ (I '' (I ⁻¹' Metric.ball (I y) r)) := by
-        rw [image_preimage_eq_inter_range]
-        exact (convex_ball _ _).inter I.convex_range
-      exact (I.isClosedEmbedding.isEmbedding.homeomorphImage _).contractibleSpace_iff.mpr
-        (hconv.contractibleSpace ⟨I y, y, Metric.mem_ball_self hr, rfl⟩)
+  have := I.convex_range.stronglyLocallyContractibleSpace
+  I.isClosedEmbedding.isEmbedding.toHomeomorph.isOpenEmbedding.stronglyLocallyContractibleSpace
 
 /-- A charted space modelled on a strongly locally contractible space is strongly locally
-contractible: the inverse chart at a point carries the contractible neighbourhoods of its
-coordinate inside the chart target onto contractible neighbourhoods of the point. -/
+contractible. -/
 theorem ChartedSpace.stronglyLocallyContractibleSpace (H : Type*) [TopologicalSpace H]
     (M : Type*) [TopologicalSpace M] [ChartedSpace H M] [StronglyLocallyContractibleSpace H] :
     StronglyLocallyContractibleSpace M := by
@@ -55,11 +50,10 @@ theorem ChartedSpace.stronglyLocallyContractibleSpace (H : Type*) [TopologicalSp
     (s := fun x s ↦ (chartAt H x).symm '' s) (fun x ↦ ?_) fun x s ⟨_, hs, hst⟩ ↦ ?_
   · rw [← (chartAt H x).symm_map_nhds_eq (mem_chart_source H x)]
     exact (contractible_subset_basis (chartAt H x).open_target (mem_chart_target H x)).map _
-  · exact ((chartAt H x).symm.homeomorphOfImageSubsetSource (by simpa using hst)
+  · exact ((chartAt H x).symm.homeomorphOfImageSubsetSource ((chartAt H x).symm_source ▸ hst)
       rfl).contractibleSpace_iff.mp hs
 
 /-- The circle is strongly locally contractible, as a manifold modelled on
 `EuclideanSpace ℝ (Fin 1)`. -/
 instance instStronglyLocallyContractibleSpaceCircle : StronglyLocallyContractibleSpace Circle :=
-  have := (modelWithCornersSelf ℝ (EuclideanSpace ℝ (Fin 1))).stronglyLocallyContractibleSpace
   ChartedSpace.stronglyLocallyContractibleSpace (EuclideanSpace ℝ (Fin 1)) Circle

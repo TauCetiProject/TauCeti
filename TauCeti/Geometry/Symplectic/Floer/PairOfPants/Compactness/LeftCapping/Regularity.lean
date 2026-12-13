@@ -109,7 +109,7 @@ coordinates), `C²` in every chart jointly in `(c, z, y)` on `W × (chart target
 There is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps from `S₁` to `M`
 solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` there for `J_{cₖ}(z, u)`, with
 `cₖ ∈ C`, whose loops along the input end at `1` and along the output end recentred at `cₖ`
-converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable energy and area densities over
+converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable area densities over
 `S = ℂ ∖ {0, 1}` and topological energy at most `A`. Then there are a subsequence `φ`, a limit
 `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S₁` with
 `#Z * δ ≤ A + (B_0 + (B_0 + B_1 + B_∞))` and a map `v` such that, along `φ`,
@@ -153,10 +153,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedExch
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -198,9 +194,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedExch
     contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL w α
   obtain ⟨δ, hδ, h0⟩ := exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedExchange_ne_one
     hω hH hHs hB hL hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, hZ, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
-    h0 hcC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx₁ hxinf hint harea htop
+    h0 hcC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx₁ hxinf harea htop
   -- Off the bubbling points, the limit is a `C¹` solution for the limit parameter, and the
   -- energy densities are bounded on compact sets along the whole subsequence.
   obtain ⟨hvC1, hdconv, hvfl, hbd'⟩ :=
@@ -226,8 +222,8 @@ points.** Under the hypotheses of
 threshold `δ > 0` with the following property. Let `uₖ` be smooth maps from the capped domain
 `S₁ = ℂ ∖ {1}` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` there for
 `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose loops along the input end at `1` and along the output end
-recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable energy and area
-densities over `S = ℂ ∖ {0, 1}` and topological energy at most `A`. Then there are a subsequence
+recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, with integrable area densities
+over `S = ℂ ∖ {0, 1}` and topological energy at most `A`. Then there are a subsequence
 `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S₁`, a map `v` and masses `m`
 such that, along `φ`,
 
@@ -277,10 +273,6 @@ theorem
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -335,15 +327,21 @@ theorem
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedExchange_ne_one hω hH hHs
       hB hL hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, hZ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ :=
-    h0 hcC hu hfl hx₁ hxinf hint harea htop
+    h0 hcC hu hfl hx₁ hxinf harea htop
   -- The capped domain `S₁` is the pair of pants `S` up to the null set `{0}`, so the energy
   -- densities are integrable over `S₁`, with integrals at most the bound of the energy identity.
   have hSS₁ : thricePuncturedSphereReal ⊆ S₁ := fun z hz ↦
     (mem_thricePuncturedSphereReal_iff.1 hz).2
   have hS₁S : S₁ ≤ᵐ[volume] thricePuncturedSphereReal := by
     filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      (((hu k).mono hSS₁).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k)
+      (J := fun z ↦ J (c k) z (u k z)) (fun z hz ↦ hJt _ (hcC k) z (hSS₁ hz) _)
+      (fun z hz ↦ hfl k z (hSS₁ hz))
   have hE (k : ℕ) := hω.setIntegral_floerEnergyDensity_cappedExchangePerturbation_le hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
     (((hu k).mono hSS₁).of_le (by norm_cast)) (hx₁ k) (hxinf k) (hint k) (harea k)

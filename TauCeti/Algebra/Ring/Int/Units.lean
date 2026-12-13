@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Group.ULift
 public import Mathlib.Data.Int.Cast.Lemmas
@@ -43,6 +44,17 @@ arbitrary universe must lie in that universe.
 * `Int.lt_units_mul_iff`: `(d : ℤ) < w * y` holds iff `(d : ℤ) < |y|` and `w`
   matches the sign of `y`.
 * `TauCeti.uliftIntUnitsSign_apply`: the sign character sends `g` to the image of `g.down` in `k`.
+* `MonoidHom.map_prod_comp_eq_top_of_apply_ne`,
+  `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne`: if `σ, φ σ ∈ H` with `φ (φ σ) = σ` and
+  `s σ ≠ s (φ σ)`, then `(s, s ∘ φ)` maps `H` onto `ℤˣ × ℤˣ`, so every `g ∈ G` has `h ∈ H` such
+  that `g * h` is killed by both `s` and `s ∘ φ`.
+
+## Provenance
+
+* `MonoidHom.map_prod_comp_eq_top_of_apply_ne` and
+  `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne` are adapted from
+  `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean` of
+  `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -140,3 +152,51 @@ theorem uliftIntUnitsSign_apply (g : ULift.{w} ℤˣ) :
   (rfl)
 
 end TauCeti
+
+namespace MonoidHom
+
+/-- If a subgroup `H` of `G` contains `σ` and `φ σ` with `φ (φ σ) = σ`, and a sign character
+`s : G →* ℤˣ` satisfies `s σ ≠ s (φ σ)`, then the pair homomorphism `(s, s ∘ φ) : G →* ℤˣ × ℤˣ`
+maps `H` onto `ℤˣ × ℤˣ`.
+
+Adapted from `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem map_prod_comp_eq_top_of_apply_ne {G : Type*} [Group G] (φ : G →* G) (s : G →* ℤˣ)
+    {H : Subgroup G} {σ : G} (hσ : σ ∈ H) (hφσ : φ σ ∈ H) (hφ_inv : φ (φ σ) = σ)
+    (hne : s σ ≠ s (φ σ)) :
+    H.map (s.prod (s.comp φ)) = ⊤ := by
+  have hgen : ((-1, 1) : ℤˣ × ℤˣ) ∈ H.map (s.prod (s.comp φ)) ∧
+      ((1, -1) : ℤˣ × ℤˣ) ∈ H.map (s.prod (s.comp φ)) := by
+    rcases Int.units_eq_one_or (s σ) with h1 | h1 <;>
+      rcases Int.units_eq_one_or (s (φ σ)) with h2 | h2
+    · exact (hne (h1.trans h2.symm)).elim
+    · exact ⟨⟨φ σ, hφσ, Prod.ext h2 (by simp [hφ_inv, h1])⟩, ⟨σ, hσ, Prod.ext h1 h2⟩⟩
+    · exact ⟨⟨σ, hσ, Prod.ext h1 h2⟩, ⟨φ σ, hφσ, Prod.ext h2 (by simp [hφ_inv, h1])⟩⟩
+    · exact (hne (h1.trans h2.symm)).elim
+  refine eq_top_iff.mpr fun ⟨u, v⟩ _ ↦ ?_
+  have hu : (u, (1 : ℤˣ)) ∈ H.map (s.prod (s.comp φ)) := by
+    rcases Int.units_eq_one_or u with rfl | rfl
+    · exact one_mem _
+    · exact hgen.left
+  have hv : ((1 : ℤˣ), v) ∈ H.map (s.prod (s.comp φ)) := by
+    rcases Int.units_eq_one_or v with rfl | rfl
+    · exact one_mem _
+    · exact hgen.right
+  simpa using mul_mem hu hv
+
+/-- Under the hypotheses of `MonoidHom.map_prod_comp_eq_top_of_apply_ne`, every `g ∈ G` can be
+multiplied on the right by some `h ∈ H` so that both `s (g * h) = 1` and `s (φ (g * h)) = 1`.
+
+Adapted from `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem exists_mul_mem_ker_and_comp_of_apply_ne {G : Type*} [Group G] (φ : G →* G) (s : G →* ℤˣ)
+    {H : Subgroup G} {σ : G} (hσ : σ ∈ H) (hφσ : φ σ ∈ H) (hφ_inv : φ (φ σ) = σ)
+    (hne : s σ ≠ s (φ σ)) (g : G) :
+    ∃ h ∈ H, s (g * h) = 1 ∧ s (φ (g * h)) = 1 := by
+  let Ψ : G →* ℤˣ × ℤˣ := s.prod (s.comp φ)
+  have hsurj : H.map Ψ = ⊤ := φ.map_prod_comp_eq_top_of_apply_ne s hσ hφσ hφ_inv hne
+  obtain ⟨h, hh, hΨ⟩ := Subgroup.mem_map.mp (hsurj.symm ▸ Subgroup.mem_top (Ψ g)⁻¹)
+  have hmul : Ψ (g * h) = 1 := by rw [map_mul, hΨ, mul_inv_cancel]
+  exact ⟨h, hh, congrArg Prod.fst hmul, congrArg Prod.snd hmul⟩
+
+end MonoidHom

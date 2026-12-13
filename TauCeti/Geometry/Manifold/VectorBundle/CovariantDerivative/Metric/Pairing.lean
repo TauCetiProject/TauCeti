@@ -37,11 +37,17 @@ a chart with the inverse Gram matrix of the chart frame.
   where `∇σ` does.
 * `CovariantDerivative.norm_le_sqrt_innerCovariantDerivative`: the operator norm of `∇σ` is at
   most its Hilbert–Schmidt norm.
+* `CovariantDerivative.innerCovariantDerivative_self_le_finrank_mul_norm_sq`: conversely, the
+  squared Hilbert–Schmidt norm of `∇σ` is at most `n` times its squared operator norm, in
+  dimension `n`; `CovariantDerivative.innerCovariantDerivative_self_le_of_norm_le_add` turns
+  an operator-norm bound `‖∇σ‖ ≤ a + b` into `⟪∇σ, ∇σ⟫ ≤ 2 n a² + 2 n b²`.
 * `CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative` and
   `CovariantDerivative.norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative`: the
   covariant derivative of `σ` in a direction is bounded by the Hilbert–Schmidt norm of `∇σ`.
 * `CovariantDerivative.contMDiff_innerCovariantDerivative`: `⟪∇σ, ∇τ⟫` is smooth for smooth
   sections.
+* `CovariantDerivative.exists_norm_sq_le_and_innerCovariantDerivative_self_le`: on a compact
+  manifold, `|σ|²` and `|∇σ|²` are bounded for a smooth section `σ`.
 -/
 
 public section
@@ -94,6 +100,11 @@ theorem innerCovariantDerivative_self_nonneg (σ : Π x : M, V x) (x : M) :
     0 ≤ cov.innerCovariantDerivative σ σ x :=
   (cov σ x).hilbertSchmidtInner_self_nonneg
 
+/-- The Hilbert–Schmidt norm `√⟪∇σ, ∇σ⟫`, as a real number, squares back to `⟪∇σ, ∇σ⟫`. -/
+theorem norm_sqrt_innerCovariantDerivative_self_sq (σ : Π x : M, V x) (x : M) :
+    ‖√(cov.innerCovariantDerivative σ σ x)‖ ^ 2 = cov.innerCovariantDerivative σ σ x := by
+  rw [Real.norm_eq_abs, sq_abs, Real.sq_sqrt (cov.innerCovariantDerivative_self_nonneg σ x)]
+
 /-- `⟪∇σ, ∇σ⟫` vanishes at `x` exactly when the covariant derivative of `σ` vanishes at `x`. -/
 @[simp]
 theorem innerCovariantDerivative_self_eq_zero_iff (σ : Π x : M, V x) (x : M) :
@@ -108,6 +119,39 @@ theorem norm_le_sqrt_innerCovariantDerivative (σ : Π x : M, V x) (x : M) :
   rw [cov.innerCovariantDerivative_eq_sum σ σ x b]
   simpa only [real_inner_self_eq_norm_sq] using
     (cov σ x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b
+
+/-- The squared operator norm of `∇σ` at `x` is at most its squared Hilbert–Schmidt norm
+`⟪∇σ, ∇σ⟫`. -/
+theorem norm_sq_le_innerCovariantDerivative (σ : Π x : M, V x) (x : M) :
+    ‖cov σ x‖ ^ 2 ≤ cov.innerCovariantDerivative σ σ x := by
+  calc ‖cov σ x‖ ^ 2 ≤ √(cov.innerCovariantDerivative σ σ x) ^ 2 := by
+        gcongr
+        exact cov.norm_le_sqrt_innerCovariantDerivative σ x
+    _ = cov.innerCovariantDerivative σ σ x :=
+        Real.sq_sqrt (cov.innerCovariantDerivative_self_nonneg σ x)
+
+/-- Conversely, the squared Hilbert–Schmidt norm `⟪∇σ, ∇σ⟫` of `∇σ` at `x` is at most `n ‖∇σ‖²`,
+for `n` the dimension of the model space `E` and `‖∇σ‖` the operator norm. -/
+theorem innerCovariantDerivative_self_le_finrank_mul_norm_sq (σ : Π x : M, V x) (x : M) :
+    cov.innerCovariantDerivative σ σ x ≤ Module.finrank ℝ E * ‖cov σ x‖ ^ 2 := by
+  -- `⟪∇σ, ∇σ⟫` is the Hilbert–Schmidt inner product (`innerCovariantDerivative_def`), and
+  -- `TangentSpace I x` is `E` by definition, so it has dimension `finrank ℝ E`.
+  have h : |cov.innerCovariantDerivative σ σ x| ≤ Module.finrank ℝ E * ‖cov σ x‖ * ‖cov σ x‖ :=
+    (cov σ x).abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm (cov σ x)
+  linarith [le_abs_self (cov.innerCovariantDerivative σ σ x)]
+
+/-- An operator-norm bound `‖∇σ‖ ≤ a + b` at `x` gives the Hilbert–Schmidt bound
+`⟪∇σ, ∇σ⟫ ≤ 2 n a² + 2 n b²`, for `n` the dimension of the model space `E`. -/
+theorem innerCovariantDerivative_self_le_of_norm_le_add (σ : Π x : M, V x) (x : M) {a b : ℝ}
+    (h : ‖cov σ x‖ ≤ a + b) :
+    cov.innerCovariantDerivative σ σ x ≤
+      2 * Module.finrank ℝ E * a ^ 2 + 2 * Module.finrank ℝ E * b ^ 2 := by
+  have hsq : ‖cov σ x‖ ^ 2 ≤ 2 * a ^ 2 + 2 * b ^ 2 := by
+    nlinarith [pow_le_pow_left₀ (by positivity) h 2, sq_nonneg (a - b)]
+  calc cov.innerCovariantDerivative σ σ x ≤ Module.finrank ℝ E * ‖cov σ x‖ ^ 2 :=
+        cov.innerCovariantDerivative_self_le_finrank_mul_norm_sq σ x
+    _ ≤ Module.finrank ℝ E * (2 * a ^ 2 + 2 * b ^ 2) := by gcongr
+    _ = _ := by ring
 
 /-- The covariant derivative of `σ` in the direction `v` is bounded by the Hilbert–Schmidt norm:
 `‖∇_v σ‖ ≤ √⟪∇σ, ∇σ⟫ ‖v‖`. -/
@@ -175,5 +219,18 @@ theorem contMDiff_innerCovariantDerivative (hσ : CMDiff ∞ (T% σ)) (hτ : CMD
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   exact (cov.contMDiff_covariantDerivative (n := ∞) (by simpa using hσ)).hilbertSchmidtInner_bundle
     (cov.contMDiff_covariantDerivative (n := ∞) (by simpa using hτ))
+
+/-- On a compact manifold, the squared norm `|σ|²` and the squared norm `|∇σ|²` of the covariant
+derivative of a smooth section `σ` are bounded by a common constant. -/
+theorem exists_norm_sq_le_and_innerCovariantDerivative_self_le [CompactSpace M]
+    [IsContinuousRiemannianBundle F V] (hσ : CMDiff ∞ (T% σ)) :
+    ∃ C, 0 ≤ C ∧ ∀ x, ‖σ x‖ ^ 2 ≤ C ∧ cov.innerCovariantDerivative σ σ x ≤ C := by
+  obtain ⟨A, hA⟩ := (isCompact_range (hσ.continuous.inner_bundle hσ.continuous)).bddAbove
+  obtain ⟨B, hB⟩ :=
+    (isCompact_range (cov.contMDiff_innerCovariantDerivative hσ hσ).continuous).bddAbove
+  refine ⟨max (max A B) 0, le_max_right _ _, fun x ↦ ⟨?_, ?_⟩⟩
+  · rw [← real_inner_self_eq_norm_sq]
+    exact (hA (Set.mem_range_self x)).trans ((le_max_left _ _).trans (le_max_left _ _))
+  · exact (hB (Set.mem_range_self x)).trans ((le_max_right _ _).trans (le_max_left _ _))
 
 end CovariantDerivative

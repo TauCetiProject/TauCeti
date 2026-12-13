@@ -39,6 +39,8 @@ ideal of `A₁`. When `f` is surjective, so is `pullbackSnd f g` (Mathlib's
   is the other factor.
 * `RingHom.kerPullbackSndEquiv`, `RingHom.kerPullbackFstEquiv`: the first projection maps the
   kernel of the second projection isomorphically onto `ker f`, and symmetrically.
+* `AlgHom.pullbackLift`, `AlgHom.pullbackMap`: the universal property and cospan functoriality of
+  `AlgHom.pullback`.
 
 ## Main results
 
@@ -49,6 +51,8 @@ ideal of `A₁`. When `f` is surjective, so is `pullbackSnd f g` (Mathlib's
 * `RingHom.map_pullbackFst_ker_pullbackSnd_eq`: the first projection maps `ker (pullbackSnd)`
   onto `ker f`; this is the counterpart of Mathlib's `RingHom.map_pullbackSnd_ker_pullbackFst_eq`.
 * `RingHom.ker_pullbackFst_inf_ker_pullbackSnd`: the two projections are jointly injective.
+* `AlgHom.mem_pullback_iff`, `AlgHom.pullback_hom_ext`, `AlgHom.eq_pullbackLift`: membership,
+  extensionality, and uniqueness for algebra homomorphisms into `AlgHom.pullback`.
 
 ## References
 
@@ -377,3 +381,177 @@ theorem coe_coe_kerPullbackFstEquiv_symm_apply (s : ker g) :
   (rfl)
 
 end RingHom
+
+namespace AlgHom
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+  [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
+  (f : A →ₐ[R] C) (g : B →ₐ[R] C)
+
+variable {f g} in
+/-- Membership in the algebra fibre product `A ×_C B` is equality of images in `C`. -/
+theorem mem_pullback_iff {p : A × B} : p ∈ f.pullback g ↔ f p.1 = g p.2 :=
+  Iff.rfl
+
+theorem pullbackFst_apply (x : f.pullback g) : f.pullbackFst g x = (x : A × B).1 :=
+  (rfl)
+
+theorem pullbackSnd_apply (x : f.pullback g) : f.pullbackSnd g x = (x : A × B).2 :=
+  (rfl)
+
+/-- The two components of an element of the algebra fibre product agree in `C`: the pointwise form
+of Mathlib's `AlgHom.pullback_comm_sq`. -/
+theorem pullback_comm_sq_apply (x : f.pullback g) : f (x : A × B).1 = g (x : A × B).2 :=
+  mem_pullback_iff.1 x.property
+
+variable {f g} in
+/-- Two elements of the fibre product `A ×_C B` are equal when their projections agree. -/
+@[ext]
+theorem pullback_ext {x y : f.pullback g}
+    (h₁ : f.pullbackFst g x = f.pullbackFst g y)
+    (h₂ : f.pullbackSnd g x = f.pullbackSnd g y) : x = y :=
+  Subtype.ext (Prod.ext h₁ h₂)
+
+/-! ## Universal property for algebra homomorphisms -/
+
+section Lift
+
+variable {D : Type*} [Semiring D] [Algebra R D]
+
+/-- The algebra homomorphism into the fibre product `A ×_C B` induced by algebra homomorphisms
+`φ₁ : D →ₐ[R] A` and `φ₂ : D →ₐ[R] B` that agree after composing with `f` and `g`. -/
+def pullbackLift (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ₁ = g.comp φ₂) :
+    D →ₐ[R] f.pullback g :=
+  (φ₁.prod φ₂).codRestrict _ fun x ↦ AlgHom.congr_fun h x
+
+variable {f g}
+
+theorem pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ₁ = g.comp φ₂)
+    (x : D) :
+    f.pullbackLift g φ₁ φ₂ h x = ⟨(φ₁ x, φ₂ x), mem_pullback_iff.2 (AlgHom.congr_fun h x)⟩ :=
+  (rfl)
+
+@[simp]
+theorem coe_pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ₁ = g.comp φ₂)
+    (x : D) : (f.pullbackLift g φ₁ φ₂ h x : A × B) = (φ₁ x, φ₂ x) :=
+  (rfl)
+
+@[simp]
+theorem pullbackFst_comp_pullbackLift (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B)
+    (h : f.comp φ₁ = g.comp φ₂) : (f.pullbackFst g).comp (f.pullbackLift g φ₁ φ₂ h) = φ₁ :=
+  (rfl)
+
+@[simp]
+theorem pullbackSnd_comp_pullbackLift (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B)
+    (h : f.comp φ₁ = g.comp φ₂) : (f.pullbackSnd g).comp (f.pullbackLift g φ₁ φ₂ h) = φ₂ :=
+  (rfl)
+
+@[simp]
+theorem pullbackFst_pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B)
+    (h : f.comp φ₁ = g.comp φ₂) (x : D) :
+    f.pullbackFst g (f.pullbackLift g φ₁ φ₂ h x) = φ₁ x :=
+  (rfl)
+
+@[simp]
+theorem pullbackSnd_pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B)
+    (h : f.comp φ₁ = g.comp φ₂) (x : D) :
+    f.pullbackSnd g (f.pullbackLift g φ₁ φ₂ h x) = φ₂ x :=
+  (rfl)
+
+/-- Two algebra homomorphisms into the fibre product `A ×_C B` are equal when their composites with
+both projections are equal. -/
+@[ext]
+theorem pullback_hom_ext {ψ₁ ψ₂ : D →ₐ[R] f.pullback g}
+    (h₁ : (f.pullbackFst g).comp ψ₁ = (f.pullbackFst g).comp ψ₂)
+    (h₂ : (f.pullbackSnd g).comp ψ₁ = (f.pullbackSnd g).comp ψ₂) : ψ₁ = ψ₂ :=
+  AlgHom.ext fun x ↦ Subtype.ext <| Prod.ext (AlgHom.congr_fun h₁ x) (AlgHom.congr_fun h₂ x)
+
+/-- `AlgHom.pullbackLift` is the unique algebra homomorphism with the prescribed projections. -/
+theorem eq_pullbackLift {φ₁ : D →ₐ[R] A} {φ₂ : D →ₐ[R] B} (h : f.comp φ₁ = g.comp φ₂)
+    {ψ : D →ₐ[R] f.pullback g} (h₁ : (f.pullbackFst g).comp ψ = φ₁)
+    (h₂ : (f.pullbackSnd g).comp ψ = φ₂) : ψ = f.pullbackLift g φ₁ φ₂ h :=
+  pullback_hom_ext h₁ h₂
+
+variable (f g) in
+@[simp]
+theorem pullbackLift_pullbackFst_pullbackSnd :
+    f.pullbackLift g (f.pullbackFst g) (f.pullbackSnd g) (f.pullback_comm_sq g) =
+      AlgHom.id R (f.pullback g) :=
+  (rfl)
+
+theorem pullbackLift_comp {E : Type*} [Semiring E] [Algebra R E] (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B)
+    (h : f.comp φ₁ = g.comp φ₂) (ψ : E →ₐ[R] D) :
+    (f.pullbackLift g φ₁ φ₂ h).comp ψ =
+      f.pullbackLift g (φ₁.comp ψ) (φ₂.comp ψ) (by rw [← comp_assoc, h, comp_assoc]) :=
+  (rfl)
+
+end Lift
+
+/-! ## Maps of cospans for algebra homomorphisms -/
+
+section Map
+
+variable {A' B' C' : Type*} [Semiring A'] [Algebra R A'] [Semiring B'] [Algebra R B']
+  [Semiring C'] [Algebra R C'] (f' : A' →ₐ[R] C') (g' : B' →ₐ[R] C')
+
+/-- The algebra homomorphism of fibre products `A ×_C B →ₐ[R] A' ×_{C'} B'` induced by a commuting
+map of cospans, `(a, b) ↦ (φ a, ψ b)`. -/
+def pullbackMap (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C') (ha : f'.comp a = c.comp f)
+    (hb : g'.comp b = c.comp g) : f.pullback g →ₐ[R] f'.pullback g' :=
+  f'.pullbackLift g' (a.comp (f.pullbackFst g)) (b.comp (f.pullbackSnd g)) (by
+    rw [← comp_assoc, ha, comp_assoc, pullback_comm_sq, ← comp_assoc, ← hb, comp_assoc])
+
+variable {f g f' g'}
+
+@[simp]
+theorem coe_pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (x : f.pullback g) :
+    (f.pullbackMap g f' g' a b c ha hb x : A' × B') = (a (x : A × B).1, b (x : A × B).2) :=
+  (rfl)
+
+@[simp]
+theorem pullbackFst_comp_pullbackMap (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) :
+    (f'.pullbackFst g').comp (f.pullbackMap g f' g' a b c ha hb) = a.comp (f.pullbackFst g) :=
+  (rfl)
+
+@[simp]
+theorem pullbackSnd_comp_pullbackMap (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) :
+    (f'.pullbackSnd g').comp (f.pullbackMap g f' g' a b c ha hb) = b.comp (f.pullbackSnd g) :=
+  (rfl)
+
+@[simp]
+theorem pullbackFst_pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (x : f.pullback g) :
+    f'.pullbackFst g' (f.pullbackMap g f' g' a b c ha hb x) = a (f.pullbackFst g x) :=
+  (rfl)
+
+@[simp]
+theorem pullbackSnd_pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (x : f.pullback g) :
+    f'.pullbackSnd g' (f.pullbackMap g f' g' a b c ha hb x) = b (f.pullbackSnd g x) :=
+  (rfl)
+
+variable (f g) in
+@[simp]
+theorem pullbackMap_id (ha : f.comp (AlgHom.id R A) = (AlgHom.id R C).comp f)
+    (hb : g.comp (AlgHom.id R B) = (AlgHom.id R C).comp g) :
+    f.pullbackMap g f g (AlgHom.id R A) (AlgHom.id R B) (AlgHom.id R C) ha hb =
+      AlgHom.id R (f.pullback g) :=
+  (rfl)
+
+theorem pullbackMap_comp {A'' B'' C'' : Type*} [Semiring A''] [Algebra R A'']
+    [Semiring B''] [Algebra R B''] [Semiring C''] [Algebra R C'']
+    {f'' : A'' →ₐ[R] C''} {g'' : B'' →ₐ[R] C''} (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (a' : A' →ₐ[R] A'')
+    (b' : B' →ₐ[R] B'') (c' : C' →ₐ[R] C'') (ha' : f''.comp a' = c'.comp f')
+    (hb' : g''.comp b' = c'.comp g') (ha'' : f''.comp (a'.comp a) = (c'.comp c).comp f)
+    (hb'' : g''.comp (b'.comp b) = (c'.comp c).comp g) :
+    (f'.pullbackMap g' f'' g'' a' b' c' ha' hb').comp (f.pullbackMap g f' g' a b c ha hb) =
+      f.pullbackMap g f'' g'' (a'.comp a) (b'.comp b) (c'.comp c) ha'' hb'' :=
+  (rfl)
+
+end Map
+
+end AlgHom

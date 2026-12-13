@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Lie.E6.Minuscule.Generated.Positive.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Base change of the generated positive E₆ minuscule subgroup
@@ -52,8 +53,9 @@ integral specialization remains a separate step in constructing a pinned integra
 The construction follows the generated positive Geck comparison in
 `GeckLattice.Positive.Generated.BaseChange` under
 `TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum`,
-using the E₆ generator comparisons in `TauCeti.Algebra.Lie.E6.Minuscule.Generated.Basic` and the
-common-kernel and quotient-transport API in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
+using the E₆ generator comparisons in `TauCeti.Algebra.Lie.E6.Minuscule.Generated.Basic`, the
+common-kernel base-change API in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`, and
+the quotient-transport API in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
 The carrier-level restriction and intrinsic-ideal transport proofs adapt
 `TauCeti.Algebra.Lie.Orthogonal.TypeB.SpinCarrier.Generated.Positive.BaseChange`.
 -/

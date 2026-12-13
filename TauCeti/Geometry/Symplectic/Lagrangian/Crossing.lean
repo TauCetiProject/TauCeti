@@ -73,6 +73,8 @@ symplectic maps relative to the diagonal it is the crossing form of the Conley�
 
 ## Main results
 
+* `TauCeti.SymplecticForm.lagrangianCrossingForm_smul`: scaling the velocity scales the crossing
+  form.
 * `TauCeti.SymplecticForm.lagrangianCrossingForm_congr_velocity`: the velocity of an isotropic
   frame only counts modulo its image.
 * `TauCeti.SymplecticForm.lagrangianCrossingForm_equivalent_of_hasDerivWithinAt`: for a path of
@@ -131,6 +133,14 @@ theorem lagrangianCrossingForm_add_comp {Λ₀ : Submodule ℝ V} {Z : E →ₗ[
     (hZ : ω.IsIsotropic (LinearMap.range Z)) (Z' : E →ₗ[ℝ] V) (G : E →ₗ[ℝ] E) :
     ω.lagrangianCrossingForm Λ₀ Z (Z' + Z ∘ₗ G) = ω.lagrangianCrossingForm Λ₀ Z Z' :=
   ω.lagrangianCrossingForm_congr_velocity hZ fun u ↦ by simp
+
+/-- Scaling the velocity scales the crossing form: reparametrizing a path of frames at speed `c`
+multiplies its crossing forms by `c`. -/
+@[simp]
+theorem lagrangianCrossingForm_smul (Λ₀ : Submodule ℝ V) (Z Z' : E →ₗ[ℝ] V) (c : ℝ) :
+    ω.lagrangianCrossingForm Λ₀ Z (c • Z') = c • ω.lagrangianCrossingForm Λ₀ Z Z' := by
+  ext u
+  simp
 
 /-! ### Change of frame -/
 

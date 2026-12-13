@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 public import Mathlib.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 
 /-!
 # The Schrödinger propagator on tempered distributions

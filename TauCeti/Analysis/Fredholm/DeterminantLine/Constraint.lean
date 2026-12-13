@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.Constraint
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Basic
+public import TauCeti.LinearAlgebra.Determinant.Complex.LinearMap
 public import TauCeti.LinearAlgebra.Determinant.Pi.Basic
 
 /-!
@@ -62,6 +63,17 @@ and the ordered identification does not depend on the order of the points
 constraint map by the equation in the same way
 (`ContinuousLinearMap.detLineProdPiTensorEquiv_detLineCongr`).
 
+When `D` and `L` are complex linear, the determinant lines of `D` and of `D.prod L` and that of the
+complex space `G` carry complex orientations, and the identification respects them
+(`LinearMap.isComplexPositiveDetLine_prod_iff`): it is the six-term isomorphism of the real
+restriction of a complex exact sequence
+(`TauCeti.exists_isComplexPositiveTMulDual_detLineSixTermEquiv_congr_eq_tmul`), and complex spaces
+have even real dimension. In particular, when `D.prod L` is bijective, the comparison of the
+complex orientations of `det D` and of `G` through it has sign `+1`
+(`LinearMap.exists_detLineProdTensorEquiv_detLineEquivOfBijective_symm_one_eq_tmul`): a regular
+complex-linear incidence problem, such as the normal Cauchy–Riemann operator of a holomorphic curve
+in a complex surface constrained by its values at points, counts with sign `+1`.
+
 ## Main definitions
 
 * `ContinuousLinearMap.detLineProdTensorEquiv`: the isomorphism
@@ -80,6 +92,11 @@ constraint map by the equation in the same way
   identification.
 * `ContinuousLinearMap.detLineProdPiTensorEquiv_eq_of_even`: for even-dimensional constraint
   spaces it does not depend on the enumeration.
+* `LinearMap.IsComplexPositiveDetLine.exists_detLineProdTensorEquiv_eq_tmul`,
+  `LinearMap.isComplexPositiveDetLine_prod_iff`: for complex-linear `D` and `L` the identification
+  respects complex orientations.
+* `LinearMap.exists_detLineProdTensorEquiv_detLineEquivOfBijective_symm_one_eq_tmul`: a bijective
+  complex-linear constrained operator compares the complex orientations with sign `+1`.
 
 ## References
 
@@ -414,3 +431,238 @@ theorem detLineProdPiTensorEquiv_detLineCongr {L₃' : E →L[𝕜] (i : κ) →
 end Ordered
 
 end ContinuousLinearMap
+
+/-! ### Complex orientations
+
+For complex-linear `D : E →L[ℂ] F` and constraints `L : E →L[ℂ] G`, the real determinant lines of
+`D` and of `D.prod L` carry complex orientations (`LinearMap.IsComplexPositiveDetLine`), and so
+does the real determinant line of the complex space `G` (`TauCeti.IsComplexPositive`). The
+identification `det (D.prod L) ≃ det D ⊗ (det G)^*` of the underlying real operators respects
+them. -/
+
+namespace LinearMap
+
+open TauCeti ContinuousLinearMap
+
+attribute [local instance] ContinuousLinearMap.finiteDimensional_quotient_range_prod
+
+variable {E F G : Type*}
+  [AddCommGroup E] [Module ℂ E] [Module ℝ E] [IsScalarTower ℝ ℂ E] [TopologicalSpace E]
+  [AddCommGroup F] [Module ℂ F] [Module ℝ F] [IsScalarTower ℝ ℂ F] [TopologicalSpace F]
+  [AddCommGroup G] [Module ℂ G] [Module ℝ G] [IsScalarTower ℝ ℂ G] [TopologicalSpace G]
+  {D : E →L[ℂ] F} {L : E →L[ℂ] G}
+  [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G]
+
+/-! The maps of the real sequence of the constraints commute with the identifications of the real
+and complex kernels and cokernels. -/
+
+-- The kernel and cokernel of the restriction of `D.prod L` agree with those of the product of the
+-- restrictions only up to definitional unfolding, which defeats rewriting, so each square is
+-- checked by an explicit chain of equations, as in
+-- `LinearMap.kerCompToKer_comp_kerRestrictScalarsEquiv`.
+
+omit [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G] in
+/-- The inclusion of kernels commutes with the identifications of real and complex kernels. -/
+private theorem kerProdToKer_comp_kerRestrictScalarsEquiv :
+    kerProdToKer (D.restrictScalars ℝ) (L.restrictScalars ℝ) ∘ₗ
+    (((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).kerRestrictScalarsEquiv ℝ).toLinearMap =
+      ((D : E →ₗ[ℂ] F).kerRestrictScalarsEquiv ℝ).toLinearMap ∘ₗ
+      (kerProdToKer D L).restrictScalars ℝ :=
+  LinearMap.ext fun x ↦ Subtype.ext ((coe_kerProdToKer_apply _ _ _).trans
+    ((((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).coe_kerRestrictScalarsEquiv_apply ℝ x).trans
+      ((coe_kerProdToKer_apply D L x).symm.trans
+        ((D : E →ₗ[ℂ] F).coe_kerRestrictScalarsEquiv_apply ℝ _).symm)))
+
+omit [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G] in
+/-- The constraint map on the kernel commutes with the identification of real and complex
+kernels. -/
+private theorem domRestrict_comp_kerRestrictScalarsEquiv :
+    ((L.restrictScalars ℝ).domRestrict (D.restrictScalars ℝ).ker :
+      (D.restrictScalars ℝ).ker →ₗ[ℝ] G) ∘ₗ
+    ((D : E →ₗ[ℂ] F).kerRestrictScalarsEquiv ℝ).toLinearMap =
+      (LinearEquiv.refl ℝ G).toLinearMap ∘ₗ
+      (L.domRestrict D.ker : D.ker →ₗ[ℂ] G).restrictScalars ℝ :=
+  LinearMap.ext fun x ↦ by
+    simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearMap.domRestrict_apply, LinearMap.restrictScalars_apply,
+      LinearEquiv.refl_apply]
+    exact congrArg L ((D : E →ₗ[ℂ] F).coe_kerRestrictScalarsEquiv_apply ℝ x)
+
+omit [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G] in
+/-- The map from the constraint space to the cokernel commutes with the identification of real
+and complex cokernels. -/
+private theorem constraintToCoker_comp_refl :
+    constraintToCoker (D.restrictScalars ℝ) (L.restrictScalars ℝ) ∘ₗ
+    (LinearEquiv.refl ℝ G).toLinearMap =
+      (((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).cokerRestrictScalarsEquiv ℝ).symm.toLinearMap ∘ₗ
+      (constraintToCoker D L).restrictScalars ℝ :=
+  LinearMap.ext fun g ↦ (constraintToCoker_apply _ _ g).trans
+    ((cokerRestrictScalarsEquiv_symm_mk ℝ ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G) _).symm.trans
+      (congrArg _ (constraintToCoker_apply D L g).symm))
+
+omit [FiniteDimensional ℝ (D.restrictScalars ℝ).ker]
+  [FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)] [FiniteDimensional ℝ G] in
+/-- The map of cokernels commutes with the identifications of real and complex cokernels. -/
+private theorem cokerProdHom_comp_cokerRestrictScalarsEquiv_symm :
+    cokerProdHom (D.restrictScalars ℝ) (L.restrictScalars ℝ) ∘ₗ
+    (((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).cokerRestrictScalarsEquiv ℝ).symm.toLinearMap =
+      ((D : E →ₗ[ℂ] F).cokerRestrictScalarsEquiv ℝ).symm.toLinearMap ∘ₗ
+      (cokerProdHom D L).restrictScalars ℝ :=
+  LinearMap.ext fun q ↦ Submodule.Quotient.induction_on _ q fun y ↦
+    ((congrArg (cokerProdHom (D.restrictScalars ℝ) (L.restrictScalars ℝ))
+      (cokerRestrictScalarsEquiv_symm_mk ℝ ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G) y)).trans
+      (cokerProdHom_mk (D.restrictScalars ℝ) (L.restrictScalars ℝ) y)).trans
+      ((cokerRestrictScalarsEquiv_symm_mk ℝ (D : E →ₗ[ℂ] F) y.1).symm.trans
+        (congrArg _ (cokerProdHom_mk D L y).symm))
+
+/-- The six-term exact sequence of the constraints of `D.restrictScalars ℝ` is the real
+restriction of that of `D`, through the identifications of the real and complex kernels and
+cokernels. So `TauCeti.exists_isComplexPositiveTMulDual_detLineSixTermEquiv_congr_eq_tmul`
+applies: the six-term isomorphism sends a complex positive element of the determinant line of the
+constrained operator to a tensor product of complex positive elements. -/
+private theorem exists_detLineProdSixTermEquiv_eq_tmul
+    {z : (((D.restrictScalars ℝ).prod (L.restrictScalars ℝ) : E →L[ℝ] F × G) :
+      E →ₗ[ℝ] F × G).detLine}
+    (hz : ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).IsComplexPositiveDetLine z) :
+    ∃ (s₁ : TauCeti.detLine ℝ PUnit.{1} ⊗[ℝ] Dual ℝ (TauCeti.detLine ℝ G))
+        (x : ((D.restrictScalars ℝ : E →L[ℝ] F) : E →ₗ[ℝ] F).detLine),
+      IsComplexPositiveTMulDual s₁ ∧ (D : E →ₗ[ℂ] F).IsComplexPositiveDetLine x ∧
+        detLineProdSixTermEquiv (D.restrictScalars ℝ) (L.restrictScalars ℝ) z =
+          TensorProduct.congr (LinearEquiv.refl ℝ PUnit.{1}).detLineCongr
+            (LinearEquiv.refl ℝ G).detLineCongr.symm.dualMap s₁ ⊗ₜ x := by
+  set P : E →ₗ[ℂ] F × G := ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G)
+  -- The first square between the complex sequence and the real one consists of zero maps out of
+  -- the zero space; the other four are the lemmas above.
+  obtain ⟨s₁, s₂, hs₁, hs₂, h⟩ := exists_isComplexPositiveTMulDual_detLineSixTermEquiv_congr_eq_tmul
+    (f₁ := punitToKerProd (D := D) (L := L)) (f₂ := kerProdToKer D L)
+    (f₃ := L.domRestrict D.ker) (f₄ := constraintToCoker D L) (f₅ := cokerProdHom D L)
+    (punitToKerProd_injective (D := D.restrictScalars ℝ) (L := L.restrictScalars ℝ))
+    (exact_punitToKerProd_kerProdToKer (D := D.restrictScalars ℝ) (L := L.restrictScalars ℝ))
+    (exact_kerProdToKer_domRestrict (D.restrictScalars ℝ) (L.restrictScalars ℝ))
+    (exact_domRestrict_constraintToCoker (D.restrictScalars ℝ) (L.restrictScalars ℝ))
+    (exact_constraintToCoker_cokerProdHom (D.restrictScalars ℝ) (L.restrictScalars ℝ))
+    (cokerProdHom_surjective (D.restrictScalars ℝ) (L.restrictScalars ℝ))
+    (LinearEquiv.refl ℝ PUnit.{1}) (P.kerRestrictScalarsEquiv ℝ)
+    ((D : E →ₗ[ℂ] F).kerRestrictScalarsEquiv ℝ) (LinearEquiv.refl ℝ G)
+    (P.cokerRestrictScalarsEquiv ℝ).symm ((D : E →ₗ[ℂ] F).cokerRestrictScalarsEquiv ℝ).symm
+    (LinearMap.ext fun _ ↦ (map_zero (P.kerRestrictScalarsEquiv ℝ)).symm)
+    kerProdToKer_comp_kerRestrictScalarsEquiv domRestrict_comp_kerRestrictScalarsEquiv
+    constraintToCoker_comp_refl cokerProdHom_comp_cokerRestrictScalarsEquiv_symm
+    (isComplexPositiveDetLine_iff.1 hz)
+  have hz' : TensorProduct.congr (P.kerRestrictScalarsEquiv ℝ).detLineCongr
+      (P.cokerRestrictScalarsEquiv ℝ).symm.detLineCongr.symm.dualMap
+        (P.detLineRestrictScalarsEquiv z) = z :=
+    (LinearEquiv.congr_fun (detLineRestrictScalarsEquiv_symm_eq_congr P) _).symm.trans
+      (LinearEquiv.symm_apply_apply _ z)
+  -- `z` is the transport of `P.detLineRestrictScalarsEquiv z` along the identifications of the
+  -- real and complex kernels and cokernels, and `detLineProdSixTermEquiv` is
+  -- `detLineSixTermEquiv` for the real sequence by definition. The second factor is the
+  -- transport of `s₂`, which is `(D : E →ₗ[ℂ] F).detLineRestrictScalarsEquiv.symm s₂`; its
+  -- determinant line is that of `D.restrictScalars ℝ` by definition.
+  refine ⟨s₁, (D : E →ₗ[ℂ] F).detLineRestrictScalarsEquiv.symm s₂, hs₁,
+    by rwa [isComplexPositiveDetLine_iff, LinearEquiv.apply_symm_apply], ?_⟩
+  rw [detLineRestrictScalarsEquiv_symm_eq_congr]
+  exact (congrArg _ hz').symm.trans h
+
+/-- **The identification of a constrained determinant line respects complex orientations.** For
+complex-linear `D` and complex-linear constraints `L` to a finite-dimensional complex space `G`,
+the isomorphism `det (D.prod L) ≃ det D ⊗ (det G)^*` of the underlying real operators
+(`ContinuousLinearMap.detLineProdTensorEquiv`) sends a complex positive element of
+`det (D.prod L)` to `x ⊗ ψ` for a complex positive `x ∈ det D` and a complex positive functional
+`ψ` on `det G`. No sign enters, because complex vector spaces have even real dimension. -/
+theorem IsComplexPositiveDetLine.exists_detLineProdTensorEquiv_eq_tmul
+    {z : (((D.restrictScalars ℝ).prod (L.restrictScalars ℝ) : E →L[ℝ] F × G) :
+      E →ₗ[ℝ] F × G).detLine}
+    (hz : ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).IsComplexPositiveDetLine z) :
+    ∃ (x : ((D.restrictScalars ℝ : E →L[ℝ] F) : E →ₗ[ℝ] F).detLine)
+        (ψ : Dual ℝ (TauCeti.detLine ℝ G)),
+      (D : E →ₗ[ℂ] F).IsComplexPositiveDetLine x ∧ IsComplexPositiveDual ψ ∧
+        (D.restrictScalars ℝ).detLineProdTensorEquiv (L.restrictScalars ℝ) z = x ⊗ₜ ψ := by
+  obtain ⟨s₁, x, hs₁, hx, key⟩ := exists_detLineProdSixTermEquiv_eq_tmul hz
+  -- The first factor is `(c • 1) ⊗ ψ` for the generator `1` of `det 0` and some `c > 0`, which
+  -- the identification `det 0 ⊗ (det G)^* ≃ (det G)^*` sends to `c • ψ`.
+  obtain ⟨a, ψ, ha, hψ, rfl⟩ := isComplexPositiveTMulDual_iff.1 hs₁
+  obtain ⟨c, hc, rfl⟩ := (isComplexPositive_ιMulti_of_subsingleton
+    (fun _ ↦ PUnit.unit : Fin (finrank ℝ PUnit.{1}) → PUnit.{1})).exists_pos_smul_eq ha
+  refine ⟨x, c • ψ, hx, hψ.smul hc, ?_⟩
+  rw [detLineProdTensorEquiv_apply, key]
+  simp only [LinearEquiv.detLineCongr_refl, LinearEquiv.refl_symm, TensorProduct.congr_tmul,
+    LinearEquiv.refl_apply, LinearEquiv.dualMap_refl]
+  rw [← TensorProduct.smul_tmul', LinearEquiv.rTensor_tmul, map_smul,
+    detLinePUnitTensorDualEquiv_tmul, TensorProduct.comm_tmul]
+
+/-- **The complex orientation of a constrained determinant line.** For complex-linear `D` and
+complex-linear constraints `L` to a finite-dimensional complex space `G`, an element of the real
+determinant line of `D.prod L` is complex positive exactly when the isomorphism
+`det (D.prod L) ≃ det D ⊗ (det G)^*` (`ContinuousLinearMap.detLineProdTensorEquiv`) sends it to
+`x ⊗ ψ` for a complex positive `x ∈ det D` and a complex positive functional `ψ` on `det G`. So
+the complex orientation of the constrained problem is the one induced by the complex orientations
+of `det D` and of the constraint space. -/
+theorem isComplexPositiveDetLine_prod_iff
+    {z : (((D.restrictScalars ℝ).prod (L.restrictScalars ℝ) : E →L[ℝ] F × G) :
+      E →ₗ[ℝ] F × G).detLine} :
+    ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G).IsComplexPositiveDetLine z ↔
+      ∃ (x : ((D.restrictScalars ℝ : E →L[ℝ] F) : E →ₗ[ℝ] F).detLine)
+        (ψ : Dual ℝ (TauCeti.detLine ℝ G)),
+        (D : E →ₗ[ℂ] F).IsComplexPositiveDetLine x ∧ IsComplexPositiveDual ψ ∧
+          (D.restrictScalars ℝ).detLineProdTensorEquiv (L.restrictScalars ℝ) z = x ⊗ₜ ψ := by
+  refine ⟨IsComplexPositiveDetLine.exists_detLineProdTensorEquiv_eq_tmul, ?_⟩
+  rintro ⟨x, ψ, hx, hψ, hz⟩
+  set P : E →ₗ[ℂ] F × G := ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G)
+  -- The complex kernels and cokernels are finite dimensional, as the real ones are.
+  have : FiniteDimensional ℝ (LinearMap.ker (P.restrictScalars ℝ)) :=
+    ContinuousLinearMap.finiteDimensional_ker_prod (D := D.restrictScalars ℝ)
+      (L := L.restrictScalars ℝ)
+  have : FiniteDimensional ℂ (LinearMap.ker P) := P.finite_ker_of_restrictScalars ℝ
+  have : Module.Finite ℝ ((F × G) ⧸ LinearMap.range (P.restrictScalars ℝ)) :=
+    ContinuousLinearMap.finiteDimensional_quotient_range_prod (D := D.restrictScalars ℝ)
+      (L := L.restrictScalars ℝ)
+  have : FiniteDimensional ℂ ((F × G) ⧸ LinearMap.range P) :=
+    P.finite_quotient_range_of_restrictScalars ℝ
+  -- `(D.restrictScalars ℝ).range` is `LinearMap.range ((D : E →ₗ[ℂ] F).restrictScalars ℝ)` by
+  -- definition (`ContinuousLinearMap.coe_restrictScalars` is `rfl`), so the instance applies.
+  have : Module.Finite ℝ (F ⧸ LinearMap.range ((D : E →ₗ[ℂ] F).restrictScalars ℝ)) :=
+    ‹FiniteDimensional ℝ (F ⧸ (D.restrictScalars ℝ).range)›
+  have : FiniteDimensional ℂ (F ⧸ LinearMap.range (D : E →ₗ[ℂ] F)) :=
+    (D : E →ₗ[ℂ] F).finite_quotient_range_of_restrictScalars ℝ
+  have : FiniteDimensional ℂ G := Module.Finite.of_restrictScalars_finite ℝ ℂ G
+  -- Compare `z` with a complex positive element `z₀`, whose image is a positive multiple of the
+  -- image of `z`.
+  obtain ⟨z₀, hz₀⟩ : ∃ z₀ : (((D.restrictScalars ℝ).prod (L.restrictScalars ℝ) :
+      E →L[ℝ] F × G) : E →ₗ[ℝ] F × G).detLine, P.IsComplexPositiveDetLine z₀ :=
+    P.exists_isComplexPositiveDetLine
+  obtain ⟨x₀, ψ₀, hx₀, hψ₀, h₀⟩ := hz₀.exists_detLineProdTensorEquiv_eq_tmul
+  obtain ⟨a, ha, hxa⟩ := hx₀.exists_pos_smul_eq hx
+  obtain ⟨b, hb, rfl⟩ := hψ₀.exists_pos_smul_eq hψ
+  -- `hxa` is stated in the determinant line of `(D : E →ₗ[ℂ] F).restrictScalars ℝ`, which is
+  -- that of `D.restrictScalars ℝ` by definition, so the last step is closed up to unfolding.
+  have hzz₀ : z = (a * b) • z₀ := ((D.restrictScalars ℝ).detLineProdTensorEquiv
+    (L.restrictScalars ℝ)).injective (by
+      rw [map_smul, h₀, hz, hxa]
+      exact TensorProduct.smul_tmul_smul _ _ _ _)
+  rw [hzz₀]
+  exact hz₀.smul (mul_pos ha hb)
+
+/-- **A regular complex-linear constrained problem has sign `+1`.** If the underlying real operator
+of `D.prod L` is bijective, for complex-linear `D` and `L`, the isomorphism
+`det (D.prod L) ≃ det D ⊗ (det G)^*` (`ContinuousLinearMap.detLineProdTensorEquiv`) sends the
+generator `1` of `det (D.prod L)` given by bijectivity (`LinearMap.detLineEquivOfBijective`) to
+`x ⊗ ψ` for a complex positive `x ∈ det D` and a complex positive functional `ψ` on `det G`. In
+other words, comparing the complex orientation of `det D` with the complex orientation of `G`
+through the bijective constrained operator gives the sign `+1`, the sign with which a rigid
+solution of a complex-linear problem cut down by complex-linear conditions is counted. -/
+theorem exists_detLineProdTensorEquiv_detLineEquivOfBijective_symm_one_eq_tmul
+    (h : Function.Bijective ((D.restrictScalars ℝ).prod (L.restrictScalars ℝ))) :
+    ∃ (x : ((D.restrictScalars ℝ : E →L[ℝ] F) : E →ₗ[ℝ] F).detLine)
+        (ψ : Dual ℝ (TauCeti.detLine ℝ G)),
+      (D : E →ₗ[ℂ] F).IsComplexPositiveDetLine x ∧ IsComplexPositiveDual ψ ∧
+        (D.restrictScalars ℝ).detLineProdTensorEquiv (L.restrictScalars ℝ)
+          ((detLineEquivOfBijective h).symm 1) = x ⊗ₜ ψ :=
+  (isComplexPositiveDetLine_detLineEquivOfBijective_symm_one
+    (f := ((D.prod L : E →L[ℂ] F × G) : E →ₗ[ℂ] F × G)) h).exists_detLineProdTensorEquiv_eq_tmul
+
+end LinearMap

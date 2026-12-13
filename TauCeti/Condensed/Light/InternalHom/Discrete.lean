@@ -155,7 +155,7 @@ lemma lightCondFreeInternalHomSectionsEquiv_naturality (M : ModuleCat.{u} R)
   -- Comap is on the concrete product, while whiskering is on the monoidal product.
   erw [LocallyConstant.coe_comap_apply] at h
   exact h.trans (congrArg (lightCondFreeInternalHomProductEquiv M S U s)
-    (S.whiskerLeft_apply f x y))
+    (LightProfinite.whiskerLeft_prodMk f x y))
 
 private noncomputable def lightCondFreeInternalHomDiscreteIsoApp (M : ModuleCat.{u} R)
     (S T : LightProfinite.{u}) :

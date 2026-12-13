@@ -68,22 +68,23 @@ carries to `m`. -/
 theorem IsGroebnerBasis.comap_rename (h : m.IsGroebnerBasis G I)
     (hm : ∀ a b : τ →₀ ℕ, a ≼[m'] b ↔ a.mapDomain e ≼[m] b.mapDomain e)
     (helim : ∀ a b : σ →₀ ℕ, a ≼[m] b → ↑b.support ⊆ Set.range e → ↑a.support ⊆ Set.range e) :
-    m'.IsGroebnerBasis (rename e ⁻¹' G) (I.comap (rename e)) := by
+    m'.IsGroebnerBasis (rename e ⁻¹' G) (I.comap (rename (R := R) e)) := by
   classical
   have he := injective_of_forall_toSyn_le_iff hm
   refine .mk (fun g hg ↦ h.subset hg) (le_antisymm ?_ (Ideal.span_mono (Set.image_mono
     fun g hg ↦ h.subset hg)))
   -- Killing the variables outside `e τ` maps the leading term of each `g ∈ G` either to `0` or,
   -- when `g` is a renamed polynomial `rename e g'`, to the leading term of `g'`.
-  have hkill : Ideal.map (killCompl he) (Ideal.span (m.leadingTerm '' G)) ≤
+  have hkill : Ideal.map (killCompl (R := R) he) (Ideal.span (m.leadingTerm '' G)) ≤
       Ideal.span (m'.leadingTerm '' (rename e ⁻¹' G)) := by
     rw [Ideal.map_span, Ideal.span_le, ← Set.image_comp, Set.image_subset_iff]
     intro g hg
     by_cases hdeg : ↑(m.degree g).support ⊆ Set.range e
     · obtain ⟨g', rfl⟩ := exists_rename_eq_of_coe_support_degree_subset helim hdeg
-      rw [Set.mem_preimage, Function.comp_apply, leadingTerm_rename hm, killCompl_rename_app]
+      rw [Set.mem_preimage, Function.comp_apply, leadingTerm_rename hm, RingHom.coe_coe,
+        killCompl_rename_app]
       exact Ideal.subset_span ⟨g', hg, rfl⟩
-    · rw [Set.mem_preimage, Function.comp_apply, leadingTerm,
+    · rw [Set.mem_preimage, Function.comp_apply, leadingTerm, RingHom.coe_coe,
         killCompl_monomial_eq_zero_of_not_subset he _ hdeg]
       exact Ideal.zero_mem _
   -- The leading term of `f` in the elimination ideal is recovered from that of `rename e f`.
@@ -92,7 +93,7 @@ theorem IsGroebnerBasis.comap_rename (h : m.IsGroebnerBasis G I)
   have hmem : m.leadingTerm (rename e f) ∈ Ideal.span (m.leadingTerm '' G) :=
     h.span_leadingTerm_image ▸ Ideal.subset_span ⟨rename e f, hf, rfl⟩
   have := hkill (Ideal.mem_map_of_mem _ hmem)
-  rwa [leadingTerm_rename hm, killCompl_rename_app] at this
+  rwa [leadingTerm_rename hm, RingHom.coe_coe, killCompl_rename_app] at this
 
 /-- In the elimination theorem over a commutative ring, the members of the Gröbner basis in the
 variables `e τ` generate the elimination ideal. -/
@@ -100,7 +101,7 @@ theorem IsGroebnerBasis.comap_rename_eq_span {R : Type*} [CommRing R] {G : Set (
     {I : Ideal (MvPolynomial σ R)} (h : m.IsGroebnerBasis G I)
     (hm : ∀ a b : τ →₀ ℕ, a ≼[m'] b ↔ a.mapDomain e ≼[m] b.mapDomain e)
     (helim : ∀ a b : σ →₀ ℕ, a ≼[m] b → ↑b.support ⊆ Set.range e → ↑a.support ⊆ Set.range e) :
-    I.comap (rename e) = Ideal.span (rename e ⁻¹' G) :=
+    I.comap (rename (R := R) e) = Ideal.span (rename e ⁻¹' G) :=
   (h.comap_rename hm helim).ideal_eq_span
 
 end Elimination
@@ -113,7 +114,7 @@ the variables `e τ` form a lexicographic Gröbner basis of the elimination idea
 theorem IsGroebnerBasis.comap_rename_lex [LinearOrder σ] [WellFoundedGT σ] [LinearOrder τ]
     [WellFoundedGT τ] {G : Set (MvPolynomial σ R)} {I : Ideal (MvPolynomial σ R)}
     (h : lex.IsGroebnerBasis G I) (he : StrictMono e) (hup : IsUpperSet (Set.range e)) :
-    lex.IsGroebnerBasis (rename e ⁻¹' G) (I.comap (rename e)) :=
+    lex.IsGroebnerBasis (rename e ⁻¹' G) (I.comap (rename (R := R) e)) :=
   h.comap_rename
     (fun _ _ ↦ by simp only [lex_le_iff, Finsupp.toLex_mapDomain_le_toLex_mapDomain_iff he])
     fun _ _ hab hb ↦ coe_support_subset_of_lex_le hup hab hb

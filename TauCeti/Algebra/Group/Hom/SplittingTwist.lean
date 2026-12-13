@@ -1,0 +1,137 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Ring.Parity
+import Mathlib.Data.Set.Image
+import Mathlib.Tactic.Group
+
+/-!
+# Twisted base-change identities for homomorphisms into a group
+
+In the theory of splitting characters and Weil representations of unitary groups, characters of a
+rank-`k` space are parametrized by twisting a base-change homomorphism `b : U →* G` by powers of a
+distinguished character `υ : G` whose square lifts to `b u = υ ^ 2`. This file factors out the
+pure group-homomorphism algebra of the rank-`k` twisted image `b ν * υ⁻¹ ^ k`.
+
+When `b` is injective and its range is cut out by `res g = 1` for a homomorphism `res : G →* K`
+with `res υ ^ 2 = 1`, an element `χ : G` admits a unique `ν : U` with `b ν * υ⁻¹ ^ k = χ` if and
+only if `res χ = res υ ^ k` (`MonoidHom.existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow`). When
+`b u = υ ^ 2`, shifting `ν` by `u ^ l` changes the rank by `2 * l`
+(`MonoidHom.map_mul_pow_mul_inv_pow_add_two_mul`), `u ^ m` at rank `n + m` yields
+`υ ^ ((m : ℤ) - n)` (`MonoidHom.map_pow_mul_inv_pow_add`), twisting by `u ^ (n / 2)` reduces rank
+`n` to parity (`MonoidHom.map_mul_pow_div_two_mul_inv_pow_eq_ite`), and in a commutative target `G`
+the twisted images are multiplicative and invert via `ν ↦ ν⁻¹ * u ^ k`
+(`MonoidHom.map_mul_mul_inv_pow_add`, `MonoidHom.map_inv_mul_pow_mul_inv_pow_eq_inv`,
+`MonoidHom.inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite`).
+
+## Provenance
+
+Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), `grh/src/Lib/ClassField/HeckeCharacter/SplittingCharacters.lean`:
+`New.AutChar.spaceChar_eq_iff`, `New.HeckeChar.isSplitting_iff`, `New.AutChar.spaceChar_mul`,
+`New.AutChar.spaceChar_inv_mul_upsilonU1_pow`, `New.AutChar.spaceChar_add_two_mul`,
+`New.AutChar.spaceChar_stdChar`, `New.AutChar.spaceChar_rankTwist_eq_ite`, and
+`New.AutChar.inv_spaceChar_rankTwist_inv`.
+-/
+
+public section
+
+namespace MonoidHom
+
+section GroupTarget
+
+variable {U G : Type*} [MulOneClass U] [Group G] (b : U →* G)
+
+/-- For an injective homomorphism `b : U →* G` into a group, `χ : G` is of the form
+`b ν * υ⁻¹ ^ k` for a unique `ν : U` iff `χ * υ ^ k` lies in `Set.range b`. -/
+theorem existsUnique_mul_inv_pow_eq_iff (hb : Function.Injective b) (υ χ : G) (k : ℕ) :
+    (∃! ν : U, b ν * υ⁻¹ ^ k = χ) ↔ χ * υ ^ k ∈ Set.range b := by
+  have hiff (ν : U) : b ν * υ⁻¹ ^ k = χ ↔ b ν = χ * υ ^ k := by
+    rw [inv_pow, mul_inv_eq_iff_eq_mul]
+  simp only [hiff]
+  exact hb.mem_range_iff_existsUnique.symm
+
+/-- **Splitting-character criterion.** Let `b : U →* G` be injective with range cut out by
+`res g = 1` for a homomorphism `res : G →* K` such that `res υ ^ 2 = 1`. Then `χ : G` equals
+`b ν * υ⁻¹ ^ k` for a unique `ν : U` iff `res χ = res υ ^ k`. -/
+theorem existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow {K : Type*} [Monoid K]
+    (hb : Function.Injective b) (res : G →* K) (hrange : ∀ g : G, g ∈ Set.range b ↔ res g = 1)
+    {υ : G} (hυ : res υ ^ 2 = 1) (χ : G) (k : ℕ) :
+    (∃! ν : U, b ν * υ⁻¹ ^ k = χ) ↔ res χ = res υ ^ k := by
+  rw [existsUnique_mul_inv_pow_eq_iff b hb υ χ k, hrange, map_mul, map_pow]
+  have hsq : res υ ^ k * res υ ^ k = 1 := by
+    rw [← pow_add, ← mul_two, pow_mul', hυ, one_pow]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, hsq]⟩
+  calc
+    res χ = res χ * (res υ ^ k * res υ ^ k) := by rw [hsq, mul_one]
+    _ = (res χ * res υ ^ k) * res υ ^ k := (mul_assoc _ _ _).symm
+    _ = res υ ^ k := by rw [h, one_mul]
+
+end GroupTarget
+
+section MonoidSource
+
+variable {U G : Type*} [Monoid U] [Group G] (b : U →* G)
+
+/-- Adding `2 * l` to the rank while multiplying `ν` by `u ^ l` leaves `b ν * υ⁻¹ ^ k` unchanged
+whenever `b u = υ ^ 2`. -/
+theorem map_mul_pow_mul_inv_pow_add_two_mul {u : U} {υ : G} (hu : b u = υ ^ 2) (ν : U) (k l : ℕ) :
+    b (ν * u ^ l) * υ⁻¹ ^ (k + 2 * l) = b ν * υ⁻¹ ^ k := by
+  simp only [map_mul, map_pow, hu, ← pow_mul, Nat.add_comm k (2 * l), pow_add]
+  group
+
+/-- Evaluating `b (u ^ m) * υ⁻¹ ^ (n + m)` when `b u = υ ^ 2` gives `υ ^ ((m : ℤ) - n)`. -/
+theorem map_pow_mul_inv_pow_add {u : U} {υ : G} (hu : b u = υ ^ 2) (n m : ℕ) :
+    b (u ^ m) * υ⁻¹ ^ (n + m) = υ ^ ((m : ℤ) - n) := by
+  simp only [map_pow, hu, zpow_sub, zpow_natCast]
+  group
+
+/-- Twisting `ν` by `u ^ (n / 2)` reduces the rank-`n` twisted image to its parity: `b ν` when
+`n` is even and `b ν * υ⁻¹` when `n` is odd. -/
+theorem map_mul_pow_div_two_mul_inv_pow_eq_ite {u : U} {υ : G} (hu : b u = υ ^ 2) (ν : U)
+    (n : ℕ) :
+    b (ν * u ^ (n / 2)) * υ⁻¹ ^ n = if Even n then b ν else b ν * υ⁻¹ := by
+  have hmod : b (ν * u ^ (n / 2)) * υ⁻¹ ^ n = b ν * υ⁻¹ ^ (n % 2) := by
+    simpa only [Nat.mod_add_div] using
+      map_mul_pow_mul_inv_pow_add_two_mul b hu ν (n % 2) (n / 2)
+  rw [hmod]
+  split_ifs with hn
+  · rw [Nat.even_iff.mp hn, pow_zero, mul_one]
+  · rw [Nat.not_even_iff.mp hn, pow_one]
+
+end MonoidSource
+
+section CommGroupTarget
+
+/-- Multiplicativity of rank-twisted images: multiplying `ν, ν'` adds the ranks `k, l`. -/
+theorem map_mul_mul_inv_pow_add {U G : Type*} [MulOneClass U] [CommGroup G] (b : U →* G) (υ : G)
+    (ν ν' : U) (k l : ℕ) :
+    b (ν * ν') * υ⁻¹ ^ (k + l) = (b ν * υ⁻¹ ^ k) * (b ν' * υ⁻¹ ^ l) := by
+  rw [map_mul, pow_add, mul_mul_mul_comm]
+
+variable {U G : Type*} [Group U] [CommGroup G] (b : U →* G)
+
+/-- Replacing `ν` by `ν⁻¹ * u ^ k` when `b u = υ ^ 2` inverts the rank-`k` twisted image
+`b ν * υ⁻¹ ^ k`. -/
+theorem map_inv_mul_pow_mul_inv_pow_eq_inv {u : U} {υ : G} (hu : b u = υ ^ 2) (ν : U) (k : ℕ) :
+    b (ν⁻¹ * u ^ k) * υ⁻¹ ^ k = (b ν * υ⁻¹ ^ k)⁻¹ := by
+  simp only [map_mul, map_inv, map_pow, hu, mul_inv]
+  group
+
+/-- Inverting the parity-twisted image of `ν⁻¹` gives `b ν` when `n` is even and `b ν * υ` when
+`n` is odd. -/
+theorem inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite {u : U} {υ : G} (hu : b u = υ ^ 2) (ν : U)
+    (n : ℕ) :
+    (b (ν⁻¹ * u ^ (n / 2)) * υ⁻¹ ^ n)⁻¹ = if Even n then b ν else b ν * υ := by
+  rw [map_mul_pow_div_two_mul_inv_pow_eq_ite b hu ν⁻¹ n, map_inv]
+  split_ifs
+  · rw [inv_inv]
+  · rw [mul_inv, inv_inv, inv_inv]
+
+end CommGroupTarget
+
+end MonoidHom

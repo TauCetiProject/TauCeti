@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Complexification
-public import TauCeti.Analysis.PDE.Incompressible.Vorticity
+public import TauCeti.Analysis.PDE.Incompressible.Vorticity.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
@@ -18,6 +18,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LineDeriv
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LogInterpolation
+import TauCeti.Analysis.InnerProductSpace.Adjoint.SubAdjoint
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
@@ -266,19 +267,6 @@ private theorem entryL_apply (e v : E) (A : E →L[ℝ] E) :
     entryL e v A = ((⟪e, A v⟫_ℝ : ℝ) : ℂ) := by
   simp [entryL, componentL_apply]
 
-/-- If `U ∈ Lʳ`, the distributional derivatives of the components of `u` are the entries of
-`U`. -/
-private theorem lineDerivOp_compLp_componentL (hU : HasWeakFDerivOn volume ⊤ u U)
-    (hUr : MemLp U r volume) (e v : E) :
-    ∂_{v} ((componentL e).compLp u : 𝓢'(E, ℂ)) =
-      ((entryL e v).compLp (hUr.toLp U) : Lp ℂ r (volume : Measure E)) := by
-  refine HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq ?_
-  refine (((hU.hasWeakLineDerivOn v).clm_comp (componentL e)).congr_ae
-    (ae_restrict_of_ae ((componentL e).coeFn_compLp' u).symm)).congr_ae_deriv
-    (ae_restrict_of_ae ?_)
-  filter_upwards [(entryL e v).coeFn_compLp (hUr.toLp U), hUr.coeFn_toLp] with x hx hx'
-  rw [hx, hx', entryL_apply, componentL_apply]
-
 /-- For unit vectors `e` and `v`, the entry `⟪e, U v⟫` has `Lʳ` norm at most that of `U`. -/
 private theorem norm_compLp_entryL_le (hUr : MemLp U r volume) {e v : E} (he : ‖e‖ = 1)
     (hv : ‖v‖ = 1) :
@@ -295,7 +283,8 @@ private theorem norm_compLp_entryL_le (hUr : MemLp U r volume) {e v : E} (he : �
 private theorem sum_lineDerivOp_compLp_componentL (hdiv : IsSolenoidalOn volume ⊤ u)
     (hU : HasWeakFDerivOn volume ⊤ u U) (hUr : MemLp U r volume) (b : OrthonormalBasis ι ℝ E) :
     ∑ i, ∂_{b i} ((componentL (b i)).compLp u : 𝓢'(E, ℂ)) = 0 := by
-  simp_rw [lineDerivOp_compLp_componentL hU hUr, ← Lp.toTemperedDistribution_sum]
+  simp_rw [hU.lineDerivOp_toTemperedDistribution_compLp_eq hUr, ← entryL.eq_1,
+    ← Lp.toTemperedDistribution_sum]
   suffices h : ∑ i, (entryL (b i) (b i)).compLp (hUr.toLp U) = 0 by
     rw [h, Lp.toTemperedDistribution_zero]
   have htr : (fun x ↦ LinearMap.trace ℝ E (U x).toLinearMap) =ᵐ[volume] 0 := by
@@ -318,40 +307,13 @@ private theorem exists_lineDerivOp_sub_eq_and_norm_le (hU : HasWeakFDerivOn volu
       ‖a‖ ≤ lpNorm (fun x ↦ U x - adjoint (U x)) r volume := by
   refine ⟨(entryL (b j) (b k)).compLp (hUr.toLp U) - (entryL (b k) (b j)).compLp (hUr.toLp U),
     ?_, ?_⟩
-  · simp_rw [lineDerivOp_compLp_componentL hU hUr, Lp.toTemperedDistribution_sub]
-  rw [Lp.norm_def, toReal_eLpNorm]
-  refine (lpNorm_le_mul_lpNorm_of_ae_le_mul (c := 1) (Lp.aestronglyMeasurable _)
-    (hUr.sub (adjoint.lipschitzWith.comp_memLp (map_zero _) hUr)) ?_).trans_eq (one_mul _)
-  filter_upwards [Lp.coeFn_sub ((entryL (b j) (b k)).compLp (hUr.toLp U))
-    ((entryL (b k) (b j)).compLp (hUr.toLp U)), (entryL (b j) (b k)).coeFn_compLp (hUr.toLp U),
-    (entryL (b k) (b j)).coeFn_compLp (hUr.toLp U), hUr.coeFn_toLp] with x hsub h₁ h₂ hx
-  have hentry : ⟪b j, U x (b k)⟫_ℝ - ⟪b k, U x (b j)⟫_ℝ =
-      ⟪b j, (U x - adjoint (U x)) (b k)⟫_ℝ := by
-    rw [_root_.sub_apply, inner_sub_right, adjoint_inner_right, real_inner_comm (U x (b j))]
-  rw [hsub, Pi.sub_apply, h₁, h₂, hx, entryL_apply, entryL_apply, ← Complex.ofReal_sub, hentry,
-    Complex.norm_real, one_mul]
-  refine (norm_inner_le_norm _ _).trans ?_
-  simpa using (U x - adjoint (U x)).le_opNorm (b k)
-
-/-- The component along `e` of the complexification of `u` is the complexification of the
-component of `u`. -/
-private theorem toDistr_postcomp_innerSL {s : ℝ}
-    {w : H^{s}(E, WithLp 2 (Complexification E))}
-    (hw : w.toDistr =
-      ((WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp u : Lp _ 2 volume))
-    (e : E) :
-    (BesselPotentialSpace.postcomp E s 2
-      (innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e)) w).toDistr = (componentL e).compLp u := by
-  ext ψ
-  rw [BesselPotentialSpace.toDistr_postcomp_apply, hw, ← Lp.toTemperedDistribution_compLp_apply]
-  congr 2
-  refine Lp.ext ?_
-  filter_upwards [(innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e)).coeFn_compLp
-    ((WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp u),
-    (WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp u,
-    (componentL e).coeFn_compLp u] with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃, innerSL_apply_apply, componentL_apply]
-  exact WithLp.inner_complexificationOfRealₗᵢ e (u x)
+  · simp_rw [hU.lineDerivOp_toTemperedDistribution_compLp_eq hUr, ← entryL.eq_1,
+      Lp.toTemperedDistribution_sub]
+  rw [Lp.norm_def, ← toReal_eLpNorm]
+  unfold entryL componentL
+  exact ENNReal.toReal_mono
+    (hUr.sub (adjoint.lipschitzWith.comp_memLp (map_zero _) hUr)).eLpNorm_ne_top
+    (hUr.eLpNorm_compLp_sub_compLp_le (b.norm_eq_one j) (b.norm_eq_one k) r)
 
 /-- The components of a real `Hˢ` field lie in `B^s_{2,∞}`, with norms bounded by its `Hˢ`
 norm. -/
@@ -365,15 +327,12 @@ private theorem exists_toDistr_eq_compLp_componentL_and_norm_le (φ : ContDiffBu
   set B : H^{s}(E, ℂ) →L[ℂ] BesovSpace ℂ φ s 2 ∞ := BesselPotentialSpace.toBesovSpace φ
   refine ⟨‖B‖, norm_nonneg _, fun {u w} hw e he ↦ ⟨B (BesselPotentialSpace.postcomp E s 2
     (innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e)) w), ?_, ?_⟩⟩
-  · rw [← toDistr_postcomp_innerSL hw]
-    exact BesselPotentialSpace.toDistr_toBesovSpace _
-  · have hpost : ‖BesselPotentialSpace.postcomp E s 2
-        (innerSL ℂ (WithLp.complexificationOfRealₗᵢ E e))‖ ≤ 1 :=
-      (BesselPotentialSpace.norm_postcomp_le _).trans_eq (by
-        rw [innerSL_apply_norm, LinearIsometry.norm_map, he])
-    refine (B.le_opNorm _).trans ?_
+  · exact (BesselPotentialSpace.toDistr_toBesovSpace _).trans
+      (BesselPotentialSpace.toDistr_postcomp_innerSL_complexificationOfRealₗᵢ hw e)
+  · refine (B.le_opNorm _).trans ?_
     gcongr
-    simpa using ContinuousLinearMap.le_of_opNorm_le _ hpost w
+    simpa using ContinuousLinearMap.le_of_opNorm_le _
+      ((BesselPotentialSpace.norm_postcomp_innerSL_complexificationOfRealₗᵢ_le e).trans_eq he) w
 
 /-- For `s > d / 2 + 1`, the weak derivative of a real `Hˢ` field is square integrable and
 essentially bounded. -/
@@ -422,7 +381,8 @@ private theorem exists_lineDerivOp_compLp_componentL_eq_and_norm_le {s : ℝ}
   choose a ha haW using fun k ↦ exists_lineDerivOp_sub_eq_and_norm_le hU hUtop b j k
   set W₂ : ℝ := lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume
   set W : ℝ := lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume
-  have hg := lineDerivOp_compLp_componentL hU hU₂ (b j) (b l)
+  have hg := hU.lineDerivOp_toTemperedDistribution_compLp_eq hU₂ (componentL (b j)) (b l)
+  rw [← entryL.eq_1] at hg
   obtain ⟨h, hh, hhn⟩ := hC T
     (by simpa only [hT] using sum_lineDerivOp_compLp_componentL hdiv hU hU₂ b) j a
     (fun k ↦ by simpa only [hT] using ha k) _ ((congrArg _ (hT j)).trans hg)

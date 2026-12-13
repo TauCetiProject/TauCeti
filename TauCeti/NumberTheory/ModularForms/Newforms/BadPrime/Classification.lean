@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.PrimeToPart
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.AtkinLehner
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Ramified
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Vanishing
+import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Primes
 
 /-!
 # The bad-prime eigenvalues of a newform, by the conductor of its nebentypus
@@ -23,7 +24,8 @@ the Atkin–Lehner–Li theorem `a_p(f)` is the `U_p`-eigenvalue of `f`. Write `
 * if `c = v`, then `|a_p(f)| = p ^ ((k - 1) / 2)`;
 * otherwise, that is if `c < v` and `v ≥ 2`, then `a_p(f) = 0`.
 
-In particular `a_p(f) ≠ 0` if and only if `v = max(1, c)`.
+In particular `a_p(f) ≠ 0` if and only if `v = max(1, c)`. In that case its squared norm
+is an integral power of `p` (`HeckeRing.GL2.Newform.exists_sq_norm_qExpansion_coeff_prime_eq_zpow`).
 
 The three cases are proved in `Newforms/BadPrime/AtkinLehner.lean`,
 `Newforms/BadPrime/Ramified.lean` and `Newforms/BadPrime/Vanishing.lean`, where they are
@@ -42,6 +44,8 @@ the lowered character modulo `N / p` with `χ⁽ᵖ⁾(p)`.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_prime_eq_zero_of_factorization_conductor_lt`: the case
   `c < v`, `v ≥ 2`.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_prime_ne_zero_iff`: `a_p(f) ≠ 0 ↔ v = max(1, c)`.
+* `HeckeRing.GL2.Newform.forall_dvd_qExpansion_coeff_eq_zero_iff`: for any prime `p`, all
+  coefficients at multiples of `p` vanish exactly when `max(1, c) < v`.
 
 ## References
 
@@ -142,5 +146,47 @@ theorem qExpansion_coeff_prime_ne_zero_iff (f : Newform N k) (hp : p.Prime) (hpN
     have hnorm := f.norm_qExpansion_coeff_prime_of_factorization_conductor_eq hp hpN hc
     rw [h0, norm_zero] at hnorm
     exact zpow_ne_zero _ (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr hp.pos)) hnorm.symm
+
+/-- The Fourier coefficients at every multiple of a prime vanish precisely when its level
+exponent exceeds both one and the exponent of the character conductor. -/
+theorem forall_dvd_qExpansion_coeff_eq_zero_iff (f : Newform N k) (hp : p.Prime) :
+    (∀ n, p ∣ n → (qExpansion 1 f.toCuspForm).coeff n = 0) ↔
+      max 1 (f.dirichletLift.conductor.factorization p) < N.factorization p := by
+  constructor
+  · intro h
+    have ha := h p dvd_rfl
+    have hbad := (f.mem_badPrimes_iff (p := p)).mpr
+      ⟨hp, by simp [ha, h (p ^ 2) (dvd_pow_self p two_ne_zero)]⟩
+    have hpN := (f.mem_badPrimes_iff_dvd.mp hbad).2
+    have hv := hp.factorization_pos_of_dvd (NeZero.ne N) hpN
+    have hc := (Nat.factorization_le_iff_dvd f.dirichletLift.conductor_ne_zero (NeZero.ne N)).mpr
+      f.dirichletLift.conductor_dvd_level p
+    have hne := (f.qExpansion_coeff_prime_ne_zero_iff hp hpN).not.mp (not_not.mpr ha)
+    omega
+  · intro h n hn
+    have hpN := Nat.dvd_of_factorization_pos (p := p) (n := N) (by omega)
+    have ha := f.qExpansion_coeff_prime_eq_zero_of_factorization_conductor_lt hp (by omega)
+      (by omega)
+    obtain ⟨m, rfl⟩ := hn
+    have hm := (heckeUCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul k hp hpN _).mp
+      (f.heckeUCuspNat_eq_qExpansion_coeff_smul hp hpN) m
+    simpa [ha] using hm
+
+/-- At a prime dividing the level, the squared norm of a nonzero Fourier coefficient is an
+integer power of the prime. -/
+theorem exists_sq_norm_qExpansion_coeff_prime_eq_zpow (f : Newform N k) (hp : p.Prime) (hN : p ∣ N)
+    (hne : (qExpansion 1 f.toCuspForm).coeff p ≠ 0) :
+    ∃ e : ℤ, ‖(qExpansion 1 f.toCuspForm).coeff p‖ ^ 2 = (p : ℝ) ^ e := by
+  by_cases hχ : f.dirichletLift.FactorsThrough (N / p)
+  · have hc := (DirichletCharacter.factorsThrough_div_iff_factorization_conductor_lt hp hN _).mp hχ
+    have hv := (f.qExpansion_coeff_prime_ne_zero_iff hp hN).mp hne
+    have h := f.qExpansion_coeff_prime_sq_of_factorization_eq_one hp (by omega) (by omega)
+    have hunit : ‖primeToPart p f.dirichletLift p‖ = 1 := by
+      rw [primeToPart_apply_prime hp]
+      exact DirichletCharacter.unit_norm_eq_one _ _
+    refine ⟨k - 2, ?_⟩
+    simpa only [norm_pow, norm_mul, hunit, one_mul, norm_zpow, Complex.norm_natCast] using
+      congrArg norm h
+  · exact ⟨k - 1, f.sq_norm_qExpansion_coeff_prime_of_not_factorsThrough hp hN hχ⟩
 
 end HeckeRing.GL2.Newform

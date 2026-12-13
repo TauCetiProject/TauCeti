@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Valuation subrings of `F^alg` and primes of the algebraic integers
@@ -101,9 +102,8 @@ omit [NumberField F] in
 and is integrally closed. -/
 theorem algebraMap_mem_valuationSubring (A : ValuationSubring (AlgebraicClosure F))
     (b : integralClosure (𝓞 F) (AlgebraicClosure F)) :
-    algebraMap (integralClosure (𝓞 F) (AlgebraicClosure F)) (AlgebraicClosure F) b ∈ A := by
-  have hb : IsIntegral ℤ (b : AlgebraicClosure F) := isIntegral_trans (R := ℤ) _ b.property
-  exact Subring.isIntegrallyClosed_iff.mp inferInstance (hb.tower_top (A := A))
+    algebraMap (integralClosure (𝓞 F) (AlgebraicClosure F)) (AlgebraicClosure F) b ∈ A :=
+  A.mem_of_isIntegral_int (isIntegral_trans (R := ℤ) _ b.property)
 
 /-- **Valuation subrings of `F^alg` are primes of `O`**: sending a valuation subring to its centre
 on `O` is a bijection onto the prime spectrum of `O`, with inverse `Q ↦ O_Q`. -/

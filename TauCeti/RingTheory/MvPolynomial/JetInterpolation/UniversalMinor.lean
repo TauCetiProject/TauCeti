@@ -229,44 +229,45 @@ end CommRing
 
 section IntegerGrid
 
-variable [Fintype ι] [DecidableEq ι] [Fintype σ] [DecidableEq σ] {k : Type*} [Field k] [CharZero k]
+variable [Fintype ι] [DecidableEq ι] [Fintype σ] [DecidableEq σ] {k : Type*} [Field k]
   {d : ℕ} {cols : ι × Option σ → {s : σ →₀ ℕ // s.degree ≤ d}}
 
-/-- **Polynomial parameter pullback.** Let `θ` be a configuration given by integer polynomials in
-finitely many parameters `S`, on which the integer selected minor does not vanish identically, and
-let `B s` bound the degree of the pulled-back minor in the parameter `s`. Some natural parameter
-values `u s ≤ B s` give a configuration at which the minor does not vanish; it consists of distinct
-points and is well poised over every field of characteristic zero. -/
-theorem exists_bounded_wellPoised_of_aeval_selectedMinor_ne_zero {S : Type*} [Finite S]
-    {θ : ι × σ → MvPolynomial S ℤ} (hΔ : aeval θ (selectedMinor ℤ d cols) ≠ 0) {B : S → ℕ}
-    (hB : ∀ s, (aeval θ (selectedMinor ℤ d cols)).degreeOf s ≤ B s) :
+/-- If a selected minor pulled back along a polynomial configuration is nonzero and has
+partial degrees bounded by `B`, natural parameters `u s ≤ B s` give nonzero evaluation,
+distinct points, and a well-poised configuration after mapping into a field along `φ`. -/
+theorem exists_bounded_wellPoised_of_aeval_selectedMinor_ne_zero
+    {R S : Type*} [CommRing R] [IsDomain R] [CharZero R] [Finite S]
+    (φ : R →+* k) (hφ : Function.Injective φ)
+    {θ : ι × σ → MvPolynomial S R} (hΔ : aeval θ (selectedMinor R d cols) ≠ 0) {B : S → ℕ}
+    (hB : ∀ s, (aeval θ (selectedMinor R d cols)).degreeOf s ≤ B s) :
     ∃ u : S → ℕ, (∀ s, u s ≤ B s) ∧
-      eval (fun s ↦ (u s : ℤ)) (aeval θ (selectedMinor ℤ d cols)) ≠ 0 ∧
-      Function.Injective (fun i j ↦ eval (fun s ↦ (u s : ℤ)) (θ (i, j))) ∧
-      WellPoised (fun i j ↦ (eval (fun s ↦ (u s : ℤ)) (θ (i, j)) : k)) d := by
+      eval (fun s ↦ (u s : R)) (aeval θ (selectedMinor R d cols)) ≠ 0 ∧
+      Function.Injective (fun i j ↦ eval (fun s ↦ (u s : R)) (θ (i, j))) ∧
+      WellPoised (fun i j ↦ φ (eval (fun s ↦ (u s : R)) (θ (i, j)))) d := by
   obtain ⟨u, hu, hne⟩ := exists_natCast_eval_ne_zero_of_degreeOf_le hΔ hB
-  set Q : ι → σ → ℤ := fun i j ↦ eval (fun s ↦ (u s : ℤ)) (θ (i, j))
-  have hQ : eval (fun z : ι × σ ↦ Q z.1 z.2) (selectedMinor ℤ d cols) ≠ 0 := by
-    have h := comp_aeval_apply (aeval fun s ↦ (u s : ℤ)) (f := θ) (selectedMinor ℤ d cols)
+  let Q : ι → σ → R := fun i j ↦ eval (fun s ↦ (u s : R)) (θ (i, j))
+  have hQ : eval (fun z : ι × σ ↦ Q z.1 z.2) (selectedMinor R d cols) ≠ 0 := by
+    have h := comp_aeval_apply (aeval fun s ↦ (u s : R)) (f := θ) (selectedMinor R d cols)
     simp only [aeval_eq_eval] at h
     rwa [h] at hne
   rw [eval_selectedMinor] at hQ
-  have hQk := Matrix.isUnit_det_map_intCast (K := k) hQ
-  have hmap := firstJetMatrix_map Q d (Int.castRingHom k)
-  rw [Int.coe_castRingHom] at hmap
-  rw [← Matrix.submatrix_map, hmap] at hQk
+  have hQk : φ ((firstJetMatrix Q d).submatrix id cols).det ≠ 0 :=
+    (map_ne_zero_iff φ hφ).mpr hQ
+  rw [φ.map_det_submatrix, firstJetMatrix_map] at hQk
   exact ⟨u, hu, hne, injective_of_det_submatrix_firstJetMatrix_ne_zero hQ,
-    by simpa using wellPoised_of_isUnit_det_submatrix_firstJetMatrix hQk⟩
+    wellPoised_of_isUnit_det_submatrix_firstJetMatrix (isUnit_iff_ne_zero.mpr hQk)⟩
 
 /-- **Bounded integer specialization.** A nonzero integer selected minor in degree `d` does not
 vanish at some configuration with natural coordinates at most `|ι| (|σ| + 1) d`; this configuration
 consists of distinct points and is well poised over every field of characteristic zero. -/
-theorem exists_bounded_wellPoised_of_selectedMinor_ne_zero (hΔ : selectedMinor ℤ d cols ≠ 0) :
+theorem exists_bounded_wellPoised_of_selectedMinor_ne_zero [CharZero k]
+    (hΔ : selectedMinor ℤ d cols ≠ 0) :
     ∃ P : ι → σ → ℕ, (∀ i j, P i j ≤ Fintype.card ι * (Fintype.card σ + 1) * d) ∧
       eval (fun z : ι × σ ↦ (P z.1 z.2 : ℤ)) (selectedMinor ℤ d cols) ≠ 0 ∧
       Function.Injective P ∧ WellPoised (fun i j ↦ (P i j : k)) d := by
   obtain ⟨u, hu, hne, hinj, hwp⟩ :=
-    exists_bounded_wellPoised_of_aeval_selectedMinor_ne_zero (k := k) (θ := X)
+    exists_bounded_wellPoised_of_aeval_selectedMinor_ne_zero (Int.castRingHom k)
+      Int.cast_injective (θ := X)
       (by rwa [aeval_X_left_apply]) (B := fun _ ↦ Fintype.card ι * (Fintype.card σ + 1) * d)
       (by simpa [aeval_X_left_apply] using degreeOf_selectedMinor_le d cols)
   refine ⟨fun i j ↦ u (i, j), fun i j ↦ hu (i, j), by simpa [aeval_X_left_apply] using hne,

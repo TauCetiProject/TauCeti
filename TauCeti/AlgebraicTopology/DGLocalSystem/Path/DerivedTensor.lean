@@ -54,10 +54,11 @@ two-generator twisted complex `𝓕 e₀ ⊕ 𝓕 e₁` with `D e₁ = ([γ] - [
 ## Implementation notes
 
 The derived tensor product is built from the canonical semi-free resolution, whose generators lie
-in the universe of the loop chains, and a model is compared with it through generators in that
-same universe. The generators `Unit ⊕ Unit` of `TauCeti.loopCellCocycle` lie in `Type`, so the
-circle is treated with coefficients `R : Type`, as in
-`TauCeti.exists_loopCellCocycle_expLoop_differential_eq_and_cycleCellPathComparison_add_eq`.
+in the universe of the loop chains. A Brown model with generators in any universe is homologous
+to it, but their localized functors are compared only for generators in that same universe, where
+the two coefficient complexes lie in one category. The generators `Unit ⊕ Unit` of
+`TauCeti.loopCellCocycle` lie in `Type`, so the circle is treated with coefficients `R : Type`,
+as in `TauCeti.exists_loopCellCocycle_expLoop_differential_eq_and_cycleCellPathComparison_add_eq`.
 
 ## Main definitions
 
@@ -94,7 +95,7 @@ public noncomputable section
 
 open CategoryTheory
 
-universe uB uR uM
+universe uB uR uM uP
 
 namespace TauCeti
 
@@ -256,12 +257,13 @@ theorem exists_differential_eq_and_augmentation_add_eq {P : Type*} {ind : P → 
   exact ⟨u', w', hu', (congrArg (· + _) (hlc u')).symm.trans hw'⟩
 
 /-- **A Brown model is homologous to the semi-free resolution of the ground ring.** For a Brown
-model `M` with generators in the universe of the loop chains, the cocycle of `M` and the canonical
-semi-free resolution (`TauCeti.semifreeResolution`) of `R`, on which the loop chains act through
-their augmentation, are homologous. So the twisted complex `𝓕 ⊗ K_m` is homotopy equivalent to
-`𝓕 ⊗ K`, for the free module `K` of that resolution, with coefficients in every DG right module
-`𝓕` (`TauCeti.RowFiniteHomologous.homotopyEquiv`). -/
-theorem nonempty_rowFiniteHomologous_semifreeResolution {P : Type (max uB uR)} {ind : P → ℤ}
+model `M`, with generators in any universe, the cocycle of `M` and the canonical semi-free
+resolution (`TauCeti.semifreeResolution`) of `R`, on which the loop chains act through their
+augmentation, are homologous. When the generators of `M` lie in the universe of the loop chains,
+the twisted complex `𝓕 ⊗ K_m` is therefore homotopy equivalent to `𝓕 ⊗ K`, for the free module
+`K` of that resolution, with coefficients in every DG right module `𝓕`
+(`TauCeti.RowFiniteHomologous.homotopyEquiv`). -/
+theorem nonempty_rowFiniteHomologous_semifreeResolution {P : Type uP} {ind : P → ℤ}
     (M : BrownModel B b H R P ind) :
     Nonempty (RowFiniteHomologous (loopChain_isDGAlgebra B b R) M.cocycle
       (semifreeResolution (R := R) (A := loopChainAlgebra B b R)

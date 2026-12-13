@@ -38,11 +38,16 @@ universe u
 variable (R : Type u) [CommRing R] {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V]
   [Module ℝ V] {i : N →+ V} (Φ : Fan i)
 
+/-- The zero-cone chart, the split torus over `R`, is a dominant open subscheme of the toric
+scheme. -/
+instance isDominant_affineChartι_bot (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones) :
+    IsDominant (Φ.affineChartι R ⟨⊥, h₀⟩) :=
+  ⟨Φ.denseRange_affineChartι_bot R h₀⟩
+
 /-- A nonempty finite fan over a domain defines an integral scheme. -/
 instance isIntegral_finiteFanScheme [IsDomain R] [hΦ : Nonempty Φ.cones] :
     IsIntegral (Φ.finiteFanScheme R) := by
   have h₀ := Φ.bot_mem hΦ.some.property
-  have : IsDominant (Φ.affineChartι R ⟨⊥, h₀⟩) := ⟨Φ.denseRange_affineChartι_bot R h₀⟩
   refine (isIntegral_iff_irreducibleSpace_and_isReduced _).mpr
     ⟨(Φ.affineChartι R ⟨⊥, h₀⟩).irreducibleSpace_of_isDominant, ?_⟩
   refine (IsReduced.iff_of_openCover _ (Φ.affineChartOpenCover R)).mpr fun (σ : Φ.cones) ↦ ?_

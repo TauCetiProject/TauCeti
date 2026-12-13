@@ -76,8 +76,9 @@ the product over the primes `p` of `n` of `1 - f(p) = (1 - 1 / p)⁻¹`, which i
   `ArithmeticFunction.coe_sigma_zero_mul_coe_moebius_mul_coe_moebius`: `μ * μ` and `σ 0` are
   Dirichlet inverses.
 * `ArithmeticFunction.moebius_mul_moebius_apply_prime_pow`,
-  `ArithmeticFunction.moebius_mul_moebius_apply_prime`: values of `μ * μ` at prime powers and
-  primes.
+  `ArithmeticFunction.moebius_mul_moebius_apply_prime`,
+  `ArithmeticFunction.moebius_mul_moebius_apply_mul_of_prime`: values of `μ * μ` at prime powers,
+  at primes and at products of two distinct primes.
 * `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq`,
   `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq_on`,
   `ArithmeticFunction.sum_card_divisors_mul_eq_iff_sum_moebius_mul_moebius_mul_eq`,
@@ -210,6 +211,15 @@ theorem moebius_mul_moebius_apply_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
 /-- At a prime `p`, `(μ * μ) p = -2`. -/
 theorem moebius_mul_moebius_apply_prime {p : ℕ} (hp : p.Prime) : (μ * μ) p = -2 := by
   simpa using moebius_mul_moebius_apply_prime_pow hp 1
+
+/-- At a product `p * q` of distinct primes, `(μ * μ) (p * q) = 4`: `μ * μ` is multiplicative and
+takes the value `-2` at primes. -/
+theorem moebius_mul_moebius_apply_mul_of_prime {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hpq : p ≠ q) : (μ * μ) (p * q) = 4 := by
+  rw [(isMultiplicative_moebius.mul isMultiplicative_moebius).map_mul_of_coprime
+    ((Nat.coprime_primes hp hq).2 hpq), moebius_mul_moebius_apply_prime hp,
+    moebius_mul_moebius_apply_prime hq]
+  norm_num
 
 /-! ### Möbius inversion for divisor-count convolutions -/
 
@@ -518,5 +528,23 @@ theorem _root_.Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient [DivisionR
         rw [moebiusDivTotient_apply, mul_div_assoc', sq]
 
 end Totient
+
+/-- The Möbius sum over common divisors is the indicator of coprimality. -/
+theorem sum_moebius_divisors_ite_dvd {K : Type*} [Ring K] {N : ℕ} (hN : N ≠ 0) (d : ℤ) :
+    (∑ r ∈ N.divisors, if (r : ℤ) ∣ d then (μ r : K) else 0) =
+      if IsCoprime (N : ℤ) d then 1 else 0 := by
+  have hfilt : (N.divisors.filter fun r : ℕ ↦ (r : ℤ) ∣ d) = (Nat.gcd N d.natAbs).divisors := by
+    ext r
+    simp only [Finset.mem_filter, Nat.mem_divisors, Nat.dvd_gcd_iff, Int.natCast_dvd]
+    have hgcd : Nat.gcd N d.natAbs ≠ 0 := fun h ↦ hN (Nat.gcd_eq_zero_iff.mp h).1
+    tauto
+  rw [← Finset.sum_filter, hfilt]
+  have hmz := congrArg (fun f : ArithmeticFunction K ↦ f (Nat.gcd N d.natAbs))
+    (coe_moebius_mul_coe_zeta (R := K))
+  simp only [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.intCoe_apply,
+    ArithmeticFunction.one_apply] at hmz
+  rw [hmz]
+  simp only [show Nat.gcd N d.natAbs = 1 ↔ IsCoprime (N : ℤ) d by
+    rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd, Int.natAbs_natCast]]
 
 end ArithmeticFunction

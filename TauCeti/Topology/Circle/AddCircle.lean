@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Topology.UnitInterval
 import Mathlib.Analysis.Complex.Isometry
 
 /-!
@@ -38,6 +39,8 @@ Finally, a continuous family `ψ (θ, ·)` of maps of `AddCircle T` starting at 
 at some small time, every point forward by a small continuous amount, and the short secants
 `(q τ, q (τ + w))` of a loop `q` stay near the diagonal.
 A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an integer.
+The quotient map `[0, 1] → ℝ/ℤ` identifies only the two endpoints, and it is an open embedding
+on `(0, 1)`.
 
 ## Main definitions
 
@@ -77,6 +80,9 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
   when its defining function has no zeros off the diagonal.
 * `UnitAddCircle.coe_eq_zero_iff` — a real number vanishes in `ℝ/ℤ` exactly when it is an
   integer.
+* `unitInterval.eq_of_coe_addCircle_eq_of_mem_Ioo`,
+  `unitInterval.isOpenEmbedding_coe_addCircle_Ioo` — the quotient map `[0, 1] → ℝ/ℤ` is injective
+  at the points of `(0, 1)`, and an open embedding on `(0, 1)`.
 * `ContinuousMap.exists_pos_forall_secant_mem` — the short secants `(q τ, q (τ + w))` of a loop
   `q` lie in any given open neighborhood of the diagonal.
 * `TauCeti.circleProdHomeomorphUnitAddTorus_apply`,
@@ -465,3 +471,30 @@ theorem exists_eq_add_zsmul_iff_exists_linearIsometryEquiv {T : ℝ} (hT : T ≠
         simp [hL, toCircle_add, toCircle_neg, Complex.inv_eq_conj]))⟩
 
 end AddCircle
+
+namespace unitInterval
+
+open Set Topology
+
+/-- The quotient map `[0, 1] → ℝ / ℤ` identifies only the two endpoints: a point of `(0, 1)` is
+the only point of `[0, 1]` with its image. -/
+theorem eq_of_coe_addCircle_eq_of_mem_Ioo {s t : I} (ht : t ∈ Ioo (0 : I) 1)
+    (h : ((s : ℝ) : AddCircle (1 : ℝ)) = ((t : ℝ) : AddCircle (1 : ℝ))) : s = t := by
+  have ht' : (t : ℝ) ∈ Ico (0 : ℝ) (0 + 1) := ⟨t.prop.1, (zero_add (1 : ℝ)).symm ▸ ht.2⟩
+  rcases eq_or_ne s 1 with rfl | hs
+  · -- The endpoint `1` has the image `[0]` of `0`, which no point of `(0, 1)` has.
+    refine absurd (AddCircle.injOn_coe_Ico 1 0 (left_mem_Ico.2 (lt_add_one 0)) ht' ?_)
+      (ne_of_lt (show (0 : ℝ) < t from ht.1))
+    rw [← h, Set.Icc.coe_one, QuotientAddGroup.mk_zero, AddCircle.coe_period]
+  · exact Subtype.ext (AddCircle.injOn_coe_Ico 1 0
+      ⟨s.prop.1, (zero_add (1 : ℝ)).symm ▸ lt_of_le_of_ne s.prop.2 fun h ↦ hs (Subtype.ext h)⟩
+      ht' h)
+
+/-- The quotient map `[0, 1] → ℝ / ℤ` is an open embedding on `(0, 1)`. -/
+theorem isOpenEmbedding_coe_addCircle_Ioo :
+    IsOpenEmbedding fun s : Ioo (0 : I) 1 ↦ (((s : I) : ℝ) : AddCircle (1 : ℝ)) :=
+  .of_continuous_injective_isOpenMap (by fun_prop)
+    (fun s s' hss' ↦ Subtype.ext (eq_of_coe_addCircle_eq_of_mem_Ioo s'.prop hss'))
+    (QuotientAddGroup.isOpenMap_coe.comp isOpenEmbedding_coe_Ioo.isOpenMap)
+
+end unitInterval

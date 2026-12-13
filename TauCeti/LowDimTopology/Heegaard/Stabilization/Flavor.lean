@@ -32,7 +32,11 @@ consequence for the hat complex. This file draws it for the other flavors and fo
   `X` acting as `U`, for the stabilized diagram `D'`
   (`TauCeti.HeegaardRegionSystem.minusHomologyStabilizeEquiv`,
   `TauCeti.HeegaardRegionSystem.infinityHomologyStabilizeEquiv`,
-  `TauCeti.HeegaardRegionSystem.plusHomologyStabilizeEquiv`).
+  `TauCeti.HeegaardRegionSystem.plusHomologyStabilizeEquiv`). The identifications of `HF^∞` and
+  `HF⁺` commute with the maps `HF^∞ → HF⁺` of the two diagrams
+  (`TauCeti.HeegaardRegionSystem.infinityToPlus_infinityHomologyStabilizeEquiv`), so the
+  identification of `HF⁺` carries the image of `HF^∞(D)` onto that of `HF^∞(D')`
+  (`TauCeti.HeegaardRegionSystem.plusHomologyStabilizeEquiv_mem_range_infinityToPlus_iff`).
 * **The Maslov gradings.** A grading `gr'` of the generators of the stabilized diagram is a Maslov
   grading, or a Maslov grading modulo a subgroup `Λ` of `ℚ`, exactly when `x ↦ gr'(x ∪ {x₀})` is
   one for the original diagram (`TauCeti.HeegaardRegionSystem.isMaslovGradingMod_stabilize_iff`,
@@ -63,6 +67,8 @@ Floer homology, together with the transported gradings.
   `TauCeti.HeegaardRegionSystem.infinityDifferential_comp_stabilizeChainEquiv`,
   `TauCeti.HeegaardRegionSystem.plusDifferential_comp_stabilizePlusChainEquiv`: the
   identifications intertwine the differentials.
+* `TauCeti.HeegaardRegionSystem.infinityToPlus_infinityHomologyStabilizeEquiv`: the
+  identifications of `HF^∞` and `HF⁺` commute with `HF^∞ → HF⁺`.
 * `TauCeti.HeegaardRegionSystem.isMaslovGradingMod_stabilize_iff`,
   `TauCeti.HeegaardRegionSystem.isMaslovGrading_stabilize_iff`: the Maslov gradings of the
   stabilized diagram.
@@ -127,9 +133,9 @@ variable (r₀ : Region)
 /-- The identification of `CF^∞` carries the chains with polynomial coefficients, `CF⁻`, onto
 those of the stabilized diagram. -/
 theorem map_minusLattice_stabilizeChainEquiv :
-    H.minusLattice.map
+    (H.minusLattice (ZMod 2)).map
         ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).toLinearMap =
-      (H.stabilize r₀).minusLattice := by
+      (H.stabilize r₀).minusLattice (ZMod 2) := by
   ext c
   simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, mem_minusLattice_iff]
   rw [← (H.stabilizeGeneratorEquiv r₀).forall_congr_right]
@@ -138,8 +144,8 @@ theorem map_minusLattice_stabilizeChainEquiv :
 /-- The identification of the chain group of `CF⁺ = CF^∞ ⧸ CF⁻` of the original diagram with that
 of the stabilized diagram, induced by that of `CF^∞`. -/
 noncomputable def stabilizePlusChainEquiv :
-    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) ≃ₗ[(ZMod 2)[X]]
-      ((H.stabilize r₀).Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ (H.stabilize r₀).minusLattice :=
+    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) ≃ₗ[(ZMod 2)[X]]
+      ((H.stabilize r₀).Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ (H.stabilize r₀).minusLattice (ZMod 2) :=
   Submodule.Quotient.equiv _ _
     ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X])
     (H.map_minusLattice_stabilizeChainEquiv r₀)
@@ -216,6 +222,16 @@ noncomputable def minusHomologyStabilizeEquiv
   (H.stabilizeChainEquiv (ZMod 2)[X] r₀).homologyEquiv hd _
     (H.minusDifferential_comp_stabilizeChainEquiv r₀).symm
 
+/-- `TauCeti.HeegaardRegionSystem.minusHomologyStabilizeEquiv` is the map induced on homology by
+`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv`. -/
+theorem minusHomologyStabilizeEquiv_def
+    (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
+    H.minusHomologyStabilizeEquiv r₀ hd =
+      (H.stabilizeChainEquiv (ZMod 2)[X] r₀).homologyEquiv hd
+        (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)
+        (H.minusDifferential_comp_stabilizeChainEquiv r₀).symm :=
+  (rfl)
+
 /-- `TauCeti.HeegaardRegionSystem.minusHomologyStabilizeEquiv` sends the class of a cycle `z` to
 the class of its image `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv (ZMod 2)[X] r₀ z`. -/
 @[simp]
@@ -248,6 +264,18 @@ noncomputable def infinityHomologyStabilizeEquiv
   ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).homologyEquiv _ _
     (H.restrictScalars_infinityDifferential_comp_stabilizeChainEquiv r₀).symm
 
+/-- `TauCeti.HeegaardRegionSystem.infinityHomologyStabilizeEquiv` is the map induced on homology
+by `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv`. -/
+theorem infinityHomologyStabilizeEquiv_def
+    (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
+    H.infinityHomologyStabilizeEquiv r₀ hd =
+      ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).homologyEquiv
+        (restrictScalars_infinityDifferential_comp_self_eq_zero hd)
+        (restrictScalars_infinityDifferential_comp_self_eq_zero
+          (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd))
+        (H.restrictScalars_infinityDifferential_comp_stabilizeChainEquiv r₀).symm :=
+  (rfl)
+
 /-- `TauCeti.HeegaardRegionSystem.infinityHomologyStabilizeEquiv` sends the class of a cycle `z`
 to the class of its image
 `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀ z`. -/
@@ -274,6 +302,16 @@ noncomputable def plusHomologyStabilizeEquiv
   (H.stabilizePlusChainEquiv r₀).homologyEquiv _ _
     (H.plusDifferential_comp_stabilizePlusChainEquiv r₀).symm
 
+/-- `TauCeti.HeegaardRegionSystem.plusHomologyStabilizeEquiv` is the map induced on homology by
+`TauCeti.HeegaardRegionSystem.stabilizePlusChainEquiv`. -/
+theorem plusHomologyStabilizeEquiv_def
+    (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
+    H.plusHomologyStabilizeEquiv r₀ hd =
+      (H.stabilizePlusChainEquiv r₀).homologyEquiv (plusDifferential_comp_self_eq_zero hd)
+        (plusDifferential_comp_self_eq_zero (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd))
+        (H.plusDifferential_comp_stabilizePlusChainEquiv r₀).symm :=
+  (rfl)
+
 /-- `TauCeti.HeegaardRegionSystem.plusHomologyStabilizeEquiv` sends the class of a cycle `z` to
 the class of its image `TauCeti.HeegaardRegionSystem.stabilizePlusChainEquiv r₀ z`. -/
 @[simp]
@@ -284,6 +322,32 @@ theorem plusHomologyStabilizeEquiv_mk (hd : H.minusDifferential χ ∘ₗ H.minu
         LinearMap.map_mem_ker_of_comp_eq (H.stabilizePlusChainEquiv r₀).toLinearMap
           (H.plusDifferential_comp_stabilizePlusChainEquiv r₀).symm z.property⟩ :=
   LinearEquiv.homologyEquiv_mk _ _ _ _ z
+
+/-- **The identifications of `HF^∞` and `HF⁺` by stabilization commute with `HF^∞ → HF⁺`.** -/
+@[simp]
+theorem infinityToPlus_infinityHomologyStabilizeEquiv
+    (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) (b : H.infinityHomology χ hd) :
+    (H.stabilize r₀).infinityToPlus (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)
+        (H.infinityHomologyStabilizeEquiv r₀ hd b) =
+      H.plusHomologyStabilizeEquiv r₀ hd (H.infinityToPlus hd b) := by
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ b
+  rw [infinityHomologyStabilizeEquiv_mk, infinityToPlus_mk, infinityToPlus_mk,
+    plusHomologyStabilizeEquiv_mk]
+  simp only [stabilizePlusChainEquiv_mk]
+
+/-- A class of `HF⁺` lies in the image of `HF^∞` exactly when its image under the identification
+by stabilization lies in the image of `HF^∞` of the stabilized diagram. -/
+@[simp]
+theorem plusHomologyStabilizeEquiv_mem_range_infinityToPlus_iff
+    {hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0} {y : H.plusHomology χ hd} :
+    H.plusHomologyStabilizeEquiv r₀ hd y ∈ LinearMap.range
+        ((H.stabilize r₀).infinityToPlus (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)) ↔
+      y ∈ LinearMap.range (H.infinityToPlus hd) := by
+  refine ⟨fun ⟨b', hb'⟩ => ⟨(H.infinityHomologyStabilizeEquiv r₀ hd).symm b', ?_⟩,
+    fun ⟨b, hb⟩ => ⟨H.infinityHomologyStabilizeEquiv r₀ hd b, by
+      rw [infinityToPlus_infinityHomologyStabilizeEquiv, hb]⟩⟩
+  apply (H.plusHomologyStabilizeEquiv r₀ hd).injective
+  rw [← infinityToPlus_infinityHomologyStabilizeEquiv, LinearEquiv.apply_symm_apply, hb']
 
 end Differential
 
@@ -358,8 +422,8 @@ variable (r₀ : Region) (gr' : (H.stabilize r₀).Generator → ℚ)
 are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_stabilizeChainEquiv_hatGrading :
     LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap
-      (H.hatGrading fun x => gr' (H.stabilizeGenerator r₀ x)).piece
-      ((H.stabilize r₀).hatGrading gr').piece 0 := by
+      (H.hatGrading (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x)).piece
+      ((H.stabilize r₀).hatGrading (ZMod 2) gr').piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [add_zero, InternalGrading.mem_finsupp_piece_iff]
   rw [InternalGrading.mem_finsupp_piece_iff] at hc
@@ -372,8 +436,8 @@ theorem isHomogeneous_stabilizeChainEquiv_hatGrading :
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_stabilizeChainEquiv_minusGradedPiece :
     LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2)[X] r₀).toLinearMap
-      (H.minusGradedPiece fun x => gr' (H.stabilizeGenerator r₀ x))
-      ((H.stabilize r₀).minusGradedPiece gr') 0 := by
+      (H.minusGradedPiece (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x))
+      ((H.stabilize r₀).minusGradedPiece (ZMod 2) gr') 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [add_zero, mem_minusGradedPiece_iff]
   rw [mem_minusGradedPiece_iff] at hc
@@ -386,8 +450,8 @@ theorem isHomogeneous_stabilizeChainEquiv_minusGradedPiece :
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_stabilizeChainEquiv_infinityGradedPiece :
     LinearMap.IsHomogeneous (H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).toLinearMap
-      (H.infinityGradedPiece fun x => gr' (H.stabilizeGenerator r₀ x))
-      ((H.stabilize r₀).infinityGradedPiece gr') 0 := by
+      (H.infinityGradedPiece (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x))
+      ((H.stabilize r₀).infinityGradedPiece (ZMod 2) gr') 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [add_zero, mem_infinityGradedPiece_iff]
   rw [mem_infinityGradedPiece_iff] at hc
@@ -400,8 +464,8 @@ theorem isHomogeneous_stabilizeChainEquiv_infinityGradedPiece :
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_stabilizePlusChainEquiv :
     LinearMap.IsHomogeneous (H.stabilizePlusChainEquiv r₀).toLinearMap
-      (H.plusGrading fun x => gr' (H.stabilizeGenerator r₀ x)).piece
-      ((H.stabilize r₀).plusGrading gr').piece 0 := by
+      (H.plusGrading (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x)).piece
+      ((H.stabilize r₀).plusGrading (ZMod 2) gr').piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q y hy => ?_
   obtain ⟨c, hc, rfl⟩ := mem_plusGrading_piece_iff.mp hy
   rw [LinearEquiv.coe_toLinearMap, stabilizePlusChainEquiv_mk]

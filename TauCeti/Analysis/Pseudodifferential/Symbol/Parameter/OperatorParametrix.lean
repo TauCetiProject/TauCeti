@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.TruncatedParametrix
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
 # The right parametrix of a differential operator with parameter
@@ -265,6 +266,17 @@ section OutputSupport
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W]
 
+/-- A symbol `ψ(x) B(x, ξ, z)` vanishes at the positions outside the support of `ψ`. -/
+theorem coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V W m)
+    {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) (z : ℂ) :
+    ((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)).comp
+      B).coefficient ((x, ξ), z) = 0 := by
+  by_cases hz : z ∈ Λ
+  · rw [coefficient_comp, coefficient_ofSpatial _ _ _ _ hz, image_eq_zero_of_notMem_tsupport hx,
+      zero_smul, ContinuousLinearMap.zero_comp]
+  · rw [coefficient_comp, B.coefficient_of_notMem ((x, ξ), z) hz, ContinuousLinearMap.comp_zero]
+
 /-- The quantization of a symbol `ψ(x) B(x, ξ, z)` vanishes outside the support of `ψ`. -/
 theorem quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero {ψ : CoordinateSpace n → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V W m) (z : ℂ) (f : 𝓢(CoordinateSpace n, V))
@@ -272,10 +284,8 @@ theorem quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero {ψ : CoordinateSp
     quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
       (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f x = 0 := by
   rw [quantizeSchwartzValue_congr_left (b := 0) (fun ξ => ?_), quantizeSchwartzValue_zero_left]
-  by_cases hz : z ∈ Λ
-  · simp [hz, image_eq_zero_of_notMem_tsupport hx]
-  · rw [Pi.zero_apply, coefficient_toSymbol, coefficient_comp,
-      B.coefficient_of_notMem ((x, ξ), z) hz, ContinuousLinearMap.comp_zero]
+  rw [Pi.zero_apply, coefficient_toSymbol]
+  exact coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport hψ B hx ξ z
 
 /-- The output `ψ · Op(B(z)) f` of a cut-off parameter symbol `ψ · B` is supported in the support
 of `ψ`. -/
@@ -556,10 +566,8 @@ theorem exists_norm_quantizeSobolev_ofSpatial_comp_le {N : ℕ} (r : ParameterSy
   obtain ⟨C, hC, hbound⟩ := exists_norm_quantizeSobolev_inclusion_toSymbol_le
     ((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)).comp r)
     (m' := 0) (by simp) le_rfl ⟨tsupport ψ, hψc⟩
-    (fun x hx ξ z => by
-      by_cases hz : z ∈ Λ
-      · simp [hz, image_eq_zero_of_notMem_tsupport hx]
-      · exact coefficient_of_notMem _ _ hz) s
+    (fun _ hx ξ z => coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport hψ r hx ξ z)
+    s
   refine ⟨C, hC, fun z hz hc => ?_⟩
   simpa using hbound z hz
 

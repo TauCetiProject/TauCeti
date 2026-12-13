@@ -290,14 +290,10 @@ of `k` (`AddChar.span_range_dihedralRep_eq_top`). -/
 theorem isIrreducible_ofGL_map_dihedralRep [IsLocalRing R] {i : ZMod n}
     (hi : residue R (ψ i) ≠ residue R (ψ (-i))) {k : Type*} [Field k] (f : R →+* k) :
     (Representation.ofGL (f.toMonoidHom.compAddChar ψ).dihedralRep).IsIrreducible := by
-  have := MonoidHom.isIrreducible_map_of_span_range_eq_top
-    ((Units.coeHom (Matrix (Fin 2) (Fin 2) R)).comp ψ.dihedralRep)
-    (span_range_dihedralRep_eq_top ψ hi) f
-  convert this using 1
+  convert MonoidHom.isIrreducible_ofGL_map_of_span_range_eq_top ψ.dihedralRep
+    (span_range_dihedralRep_eq_top ψ hi) f using 2
   ext g : 1
-  refine LinearMap.ext fun v => ?_
-  rw [Representation.ofGL_apply, ← map_dihedralRep, GeneralLinearGroup.val_map_apply]
-  simp
+  exact (map_dihedralRep ψ f g).symm
 
 /-- **The dihedral type is irreducible when its two characters of the rotations differ.** Over a
 field, if `ψ i ≠ ψ (-i)` for some `i`, then `AddChar.dihedralRep ψ` is absolutely irreducible. -/

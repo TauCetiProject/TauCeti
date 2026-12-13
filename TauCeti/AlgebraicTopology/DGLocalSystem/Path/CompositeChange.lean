@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BasepointChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Concatenation
+public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Comp
 
 /-!
 # Changing the basepoint twice
@@ -54,6 +55,10 @@ of the retractions needs to be linear over the loops at `c`.
 * `TauCeti.pathChainToLoopChain_trans_pathChainConcat`: `ρ_{γ ⋆ δ}(σ ⋆ τ) = ρ_γ(σ · ρ_δ(τ))`.
 * `TauCeti.isQuasiIso_tensorPathChainConcat`: if `a` and `b` are joined by a Moore path, the
   composite change of basepoint is a quasi-isomorphism.
+* `TauCeti.BimoduleContinuationCocycle.continuationHom_map_pathChainConcat_comp`: two continuation
+  cocycles through the path chains from `a` to `b` and from `b` to `c` compose to one through the
+  path chains from `a` to `c`, whose continuation map is the composite of the two followed by
+  `TauCeti.tensorPathChainConcat`.
 
 ## References
 
@@ -69,7 +74,7 @@ namespace TauCeti
 
 open BalancedTensorProduct DGRightModuleCat
 
-universe u w v
+universe u w v uP
 
 variable {B : Type u} [TopologicalSpace B] {R : Type w} [CommRing R]
 
@@ -282,5 +287,50 @@ theorem tensorPathChainConcatNatTrans_app (a b c : B)
   (rfl)
 
 end Naturality
+
+/-! ### Composing continuation cocycles through the path chains -/
+
+section Continuation
+
+variable {a b c : B} {P Q S : Type uP} [Fintype P] [Fintype Q] [Fintype S]
+  {ind : P → ℤ} {indQ : Q → ℤ} {indS : S → ℤ}
+  {mP : TwistingCocycle (R := R) (A := loopChainAlgebra B a R)
+    (cubicalChainGrading (MooreLoopSpace B a) R) (cubicalChainDifferential (MooreLoopSpace B a) R)
+    P ind}
+  {mQ : TwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+    (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
+    Q indQ}
+  {mS : TwistingCocycle (R := R) (A := loopChainAlgebra B c R)
+    (cubicalChainGrading (MooreLoopSpace B c) R) (cubicalChainDifferential (MooreLoopSpace B c) R)
+    S indS}
+
+/-- **Two changes of basepoint by continuation cocycles compose**: for continuation cocycles `ν₁`
+through the chains on the Moore paths from `a` to `b` and `ν₂` through those from `b` to `c`, the
+composite cocycle with the path chains concatenated is a continuation cocycle through the chains on
+the Moore paths from `a` to `c`. Its continuation map is the continuation map of `ν₁`, followed by
+that of `ν₂`, followed by the composite change of basepoint `TauCeti.tensorPathChainConcat` in the
+coefficients. -/
+theorem BimoduleContinuationCocycle.continuationHom_map_pathChainConcat_comp
+    (ν₁ : BimoduleContinuationCocycle mP mQ (pathChainBimodule B a b R))
+    (ν₂ : BimoduleContinuationCocycle mQ mS (pathChainBimodule B b c R))
+    (M : DGRightModuleCat.{w, max u w, max u w v} (loopChain_isDGAlgebra B a R)) :
+    -- The coefficients live in `max u w v`, which unification cannot split as the
+    -- `max uM uN` of `BimoduleContinuationCocycle.continuationHom`: the universes are explicit.
+    BimoduleContinuationCocycle.continuationHom.{w, max u w, max u w, v, max u w, uP} M
+        ((ν₁.comp ν₂).map (pathChainConcat B a b c R)) =
+      BimoduleContinuationCocycle.continuationHom.{w, max u w, max u w, v, max u w, uP} M ν₁ ≫
+        BimoduleContinuationCocycle.continuationHom.{w, max u w, max u w, v, max u w, uP}
+          (tensorBimoduleObj M (pathChainBimodule B a b R)) ν₂ ≫
+        -- The coefficient modules are given by unification, as in
+        -- `BimoduleContinuationCocycle.continuationHom_map_comp`.
+        @TwistingCocycle.twistedCochainComplexMap (m := mS)
+          (hM := (tensorBimoduleObj (tensorBimoduleObj M (pathChainBimodule B a b R))
+            (pathChainBimodule B b c R)).isDGRightModule)
+          (hN := (tensorBimoduleObj M (pathChainBimodule B a c R)).isDGRightModule)
+          (f := tensorPathChainConcat M b c) .. :=
+  BimoduleContinuationCocycle.continuationHom_map_comp.{w, max u w, max u w, max u w, v, max u w,
+    uP} ν₁ ν₂ _ M
+
+end Continuation
 
 end TauCeti

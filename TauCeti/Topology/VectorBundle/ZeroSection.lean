@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Basic
+public import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.Topology.FiberBundle.Countable
+import TauCeti.Topology.FiberBundle.LocallyCompact
 
 /-!
 # The zero section and the zeros of a section
@@ -18,7 +21,11 @@ is used for these.
 
 The nonzero vectors form the complement of the zero section (`TauCeti.zeroSectionCompl`,
 `TauCeti.zeroSectionCompl_eq_compl_range`). In a real topological vector bundle they form an open
-set (`TauCeti.isOpen_zeroSectionCompl`). The base and the fibres may lie in different universes.
+set (`TauCeti.isOpen_zeroSectionCompl`), so a continuous section is nonzero on an open set
+(`Continuous.isOpen_setOf_ne_zero`). The nonzero vectors are σ-compact when the base
+and the model fibre are locally compact and second countable
+(`TauCeti.isSigmaCompact_zeroSectionCompl`). The base and the fibres may lie in different
+universes.
 
 A fibrewise linear equivalence carrying one section to another, over an equivalence of subsets
 containing all zeros of both sections, identifies their zero sets
@@ -103,6 +110,22 @@ theorem isOpen_zeroSectionCompl : IsOpen (zeroSectionCompl F E) := by
     e.continuousOn.isOpen_inter_preimage e.open_source (isOpen_univ.prod isOpen_compl_singleton),
     FiberBundle.mem_trivializationAt_proj_source,
     mem_univ _, (key v FiberBundle.mem_trivializationAt_proj_source).2 (mem_zeroSectionCompl.1 hv)⟩
+
+variable {F E} in
+/-- The points where a continuous section of a real vector bundle does not vanish form an open
+set: they are the preimage of the nonzero vectors. -/
+theorem _root_.Continuous.isOpen_setOf_ne_zero {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) : IsOpen {b | s b ≠ 0} :=
+  (isOpen_zeroSectionCompl F E).preimage hs
+
+/-- The nonzero vectors of a real vector bundle with locally compact second-countable base and
+model fibre form a σ-compact set: they are open in the total space, which is locally compact and
+second countable. -/
+theorem isSigmaCompact_zeroSectionCompl [LocallyCompactSpace B] [SecondCountableTopology B]
+    [LocallyCompactSpace F] [SecondCountableTopology F] :
+    IsSigmaCompact (zeroSectionCompl F E) := by
+  have := (isOpen_zeroSectionCompl F E).locallyCompactSpace
+  exact isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance
 
 section SectionZeros
 

@@ -65,7 +65,8 @@ finite presentation over non-discrete rank-one valuation rings.
   `TauCeti.IsCoherentRing.quotient`: scalar restriction along a surjective finitely presented
   algebra and coherence of quotients by finitely generated ideals.
 * `Module.IsCoherent.quotient_span_singleton_pow`: if `f` is a nonzerodivisor and `R ⧸ (f)` is a
-  coherent `R`-module, then so is `R ⧸ (f ^ n)` for every `n`.
+  coherent `R`-module, then so is `R ⧸ (f ^ n)` for every `n`;
+  `TauCeti.IsCoherentRing.quotient_span_singleton_pow` is the same statement for coherent rings.
 * `Module.IsCoherent.of_isLocalizedModule`, `TauCeti.IsCoherentRing.of_isLocalization`:
   localization preserves coherent modules and coherent commutative rings.
 * `IsNoetherianRing.isCoherentRing`, `Module.isCoherent_iff_finite`: Noetherian rings are coherent,
@@ -635,6 +636,16 @@ theorem Module.IsCoherent.quotient_span_singleton_pow {f : R} (hf : f ∈ nonZer
         simp only [φ, ψ, Submodule.mapQ_apply, LinearMap.mulLeft_apply, LinearMap.id_apply,
           Submodule.Quotient.mk_eq_zero]
         exact Ideal.mul_mem_right x _ (Ideal.mem_span_singleton_self f)
+
+/-- If `f` is a nonzerodivisor of `R` and `R ⧸ (f)` is a coherent ring, then so is `R ⧸ (f ^ n)`
+for every `n`. -/
+theorem TauCeti.IsCoherentRing.quotient_span_singleton_pow {f : R}
+    (hf : f ∈ nonZeroDivisors R) [TauCeti.IsCoherentRing (R ⧸ Ideal.span {f})] (n : ℕ) :
+    TauCeti.IsCoherentRing (R ⧸ Ideal.span {f ^ n}) := by
+  have : Module.IsCoherent R (R ⧸ Ideal.span {f}) :=
+    (Ideal.Quotient.isCoherent_iff (Submodule.fg_span_singleton f)).mp ‹_›
+  exact (Ideal.Quotient.isCoherent_iff (Submodule.fg_span_singleton _)).mpr
+    (Module.IsCoherent.quotient_span_singleton_pow hf n)
 
 /-! ### Localization of coherent modules and rings -/
 

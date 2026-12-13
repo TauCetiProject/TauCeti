@@ -43,6 +43,10 @@ the Grassmannian `G(ℂⁿ⁺¹, 1)` in projection form (`Euclidean.grassmannian
   equivariant, `Π_(A L) = A Π_L A*`.
 * `TauCeti.ComplexProjectiveSpace.coe_homeomorphGrassmannian`: the point of `G(ℂⁿ⁺¹, 1)` of a line
   `L` is the operator of `Π_L`.
+* `TauCeti.ComplexProjectiveSpace.range_homeomorphGrassmannian_mk`: the range of `Π_[x]` is the
+  line `ℂ ∙ x`.
+* `toEuclidean_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm_mk`: the point of
+  `CPⁿ` with homogeneous coordinates `v` is the line `ℂ ∙ v` of Euclidean space.
 * `TauCeti.ComplexProjectiveSpace.homeomorphGrassmannian_smul`: the identification with
   `G(ℂⁿ⁺¹, 1)` is unitarily equivariant.
 -/
@@ -118,6 +122,33 @@ def homeomorphGrassmannian :
     (Euclidean.grassmannian.finiteGrassmannianHomeomorph 1
       (LinearIsometryEquiv.refl ℂ (EuclideanSpace ℂ (Fin (n + 1)))))
 
+/-- The line of the class of a unit vector `x`, read in Euclidean space by
+`TauCeti.finiteGrassmannian.toEuclidean`, is the line `ℂ ∙ x`. -/
+theorem toEuclidean_homeomorphFiniteGrassmannian_mk
+    (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
+    (homeomorphFiniteGrassmannian n (mk n x)).toEuclidean =
+      ℂ ∙ (x : EuclideanSpace ℂ (Fin (n + 1))) := by
+  ext v
+  simp only [finiteGrassmannian.mem_toEuclidean, coe_homeomorphFiniteGrassmannian_mk,
+    Submodule.mem_span_singleton]
+  exact exists_congr fun a ↦ by rw [← ofLp_smul]; exact (ofLp_injective 2).eq_iff
+
+/-- The line of the point `[v]` of `CPⁿ`, given in homogeneous coordinates through
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` and read in Euclidean space by
+`TauCeti.finiteGrassmannian.toEuclidean`, is the line `ℂ ∙ v`. -/
+@[simp]
+theorem toEuclidean_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm_mk
+    (v : Fin (n + 1) → ℂ) (hv : v ≠ 0) :
+    (homeomorphFiniteGrassmannian n
+        ((homeomorphProjectivization n).symm (Projectivization.mk ℂ v hv))).toEuclidean =
+      ℂ ∙ toLp 2 v := by
+  ext w
+  rw [finiteGrassmannian.mem_toEuclidean,
+    coe_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm,
+    Projectivization.submodule_mk, Submodule.mem_span_singleton, Submodule.mem_span_singleton]
+  exact exists_congr fun a ↦ by
+    rw [← toLp_smul, ← (ofLp_injective 2).eq_iff, ofLp_toLp]
+
 /-- **The point of `G(ℂⁿ⁺¹, 1)` of a line is its projector**: `homeomorphGrassmannian n L` is the
 operator of `ℂⁿ⁺¹` with matrix `Π_L`. -/
 @[simp]
@@ -129,13 +160,6 @@ theorem coe_homeomorphGrassmannian (x : ComplexProjectiveSpace n) :
   induction x using ComplexProjectiveSpace.inductionOn with
   | h y =>
     have hy : ‖(y : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1 := norm_eq_of_mem_sphere y
-    -- The line of `y` in coordinates is the line `ℂ ∙ y` of Euclidean space.
-    have hS : (homeomorphFiniteGrassmannian n (mk n y)).toEuclidean =
-        ℂ ∙ (y : EuclideanSpace ℂ (Fin (n + 1))) := by
-      ext v
-      simp only [finiteGrassmannian.mem_toEuclidean, coe_homeomorphFiniteGrassmannian_mk,
-        Submodule.mem_span_singleton]
-      exact exists_congr fun a ↦ by rw [← ofLp_smul]; exact (ofLp_injective 2).eq_iff
     -- The projector of a unit vector `y` is the matrix of `v ↦ ⟪y, v⟫ y`.
     have hP : rankOneHermitianProjector (ofLp (y : EuclideanSpace ℂ (Fin (n + 1)))) =
         toEuclideanLin.symm (InnerProductSpace.rankOne ℂ (y : EuclideanSpace ℂ (Fin (n + 1)))
@@ -144,8 +168,35 @@ theorem coe_homeomorphGrassmannian (x : ComplexProjectiveSpace n) :
         EuclideanSpace.star_dotProduct_self_eq_norm_sq, hy]
       simp
     ext1 v
-    simp [homeomorphGrassmannian, hS, hP, Submodule.starProjection_singleton, hy,
-      ← LinearIsometryEquiv.coe_symm_toLinearEquiv]
+    simp [homeomorphGrassmannian, toEuclidean_homeomorphFiniteGrassmannian_mk, hP,
+      Submodule.starProjection_singleton, hy, ← LinearIsometryEquiv.coe_symm_toLinearEquiv]
+
+/-- The range of the projector `Π_L`, the point of `G(ℂⁿ⁺¹, 1)` of a line `L`, is the line `L`
+itself, read in Euclidean space by `TauCeti.finiteGrassmannian.toEuclidean`. -/
+theorem range_homeomorphGrassmannian (x : ComplexProjectiveSpace n) :
+    (homeomorphGrassmannian n x :
+        EuclideanSpace ℂ (Fin (n + 1)) →L[ℂ] EuclideanSpace ℂ (Fin (n + 1))).range =
+      (homeomorphFiniteGrassmannian n x).toEuclidean := by
+  rw [homeomorphGrassmannian, Homeomorph.trans_apply,
+    Euclidean.grassmannian.coe_finiteGrassmannianHomeomorph_apply,
+    LinearIsometryEquiv.conjStarAlgEquiv_starProjection, Submodule.range_starProjection]
+  simp
+
+/-- The range of the projector `Π_L` of the class `L = [x]` of a unit vector `x` is the line
+`ℂ ∙ x`. -/
+theorem range_homeomorphGrassmannian_mk (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
+    (homeomorphGrassmannian n (mk n x) :
+        EuclideanSpace ℂ (Fin (n + 1)) →L[ℂ] EuclideanSpace ℂ (Fin (n + 1))).range =
+      ℂ ∙ (x : EuclideanSpace ℂ (Fin (n + 1))) := by
+  rw [range_homeomorphGrassmannian, toEuclidean_homeomorphFiniteGrassmannian_mk]
+
+/-- Every line `U` of `ℂⁿ⁺¹` is the line of a point of `CPⁿ`, read in Euclidean space by
+`TauCeti.finiteGrassmannian.toEuclidean`. -/
+theorem exists_homeomorphFiniteGrassmannian_toEuclidean_eq
+    {U : Submodule ℂ (EuclideanSpace ℂ (Fin (n + 1)))} (hU : Module.finrank ℂ U = 1) :
+    ∃ x : ComplexProjectiveSpace n, (homeomorphFiniteGrassmannian n x).toEuclidean = U := by
+  obtain ⟨V, hV⟩ := finiteGrassmannian.exists_toEuclidean_eq hU
+  exact ⟨(homeomorphFiniteGrassmannian n).symm V, by simpa using hV⟩
 
 /-- **The identification with the Grassmannian of lines is unitarily equivariant**: a unitary
 matrix `A` acts on `G(ℂⁿ⁺¹, 1)` by conjugation with its unitary operator of `ℂⁿ⁺¹`. -/

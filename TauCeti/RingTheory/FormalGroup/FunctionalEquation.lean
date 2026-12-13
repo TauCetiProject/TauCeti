@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Expand
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
-import TauCeti.Algebra.Ring.FrobeniusLift
+import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.RingTheory.MvPowerSeries.Order

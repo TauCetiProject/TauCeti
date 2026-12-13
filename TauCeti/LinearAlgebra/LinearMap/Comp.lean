@@ -23,8 +23,10 @@ precomposition with a retraction of a section is a section of precomposition
 map (`LinearMap.comp_neg_eq_neg_comp`), that multiplication by a scalar commutes with every linear
 endomorphism (`LinearMap.lsmul_comp_comm`), and that a composite `P ∘ L` is bijective exactly when
 `L` is injective, `P` is onto, and the kernel of `P` is complementary to the range of `L`
-(`LinearMap.bijective_comp_iff`). It also defines `LinearMap.compUpTo`, the composite
-`L (j - 1) ∘ₗ ⋯ ∘ₗ L 0 : M 0 →ₗ[R] M j` of an initial segment of a chain of linear maps.
+(`LinearMap.bijective_comp_iff`); in particular the range of a linear map and the kernel of a
+linear left inverse of it are complementary (`LinearMap.isCompl_range_ker_of_leftInverse`). It
+also defines `LinearMap.compUpTo`, the composite `L (j - 1) ∘ₗ ⋯ ∘ₗ L 0 : M 0 →ₗ[R] M j` of an
+initial segment of a chain of linear maps.
 
 ## Provenance
 
@@ -116,6 +118,12 @@ theorem bijective_comp_iff {L : E →ₗ[R] F} {P : F →ₗ[R] Y} :
       obtain ⟨_, ⟨x, rfl⟩, w, hw, rfl⟩ := Submodule.mem_sup.mp hf
       exact ⟨x, by simp [mem_ker.mp hw]⟩
 
+/-- A linear map `f` with a linear left inverse `g` splits its codomain: the range of `f` and the
+kernel of `g` are complementary. -/
+theorem isCompl_range_ker_of_leftInverse {f : E →ₗ[R] F} {g : F →ₗ[R] E}
+    (h : Function.LeftInverse g f) : IsCompl (range f) (ker g) :=
+  (bijective_comp_iff.1 (by rw [coe_comp, h.id]; exact Function.bijective_id)).2.1
+
 end Ring
 
 end LinearMap
@@ -154,5 +162,14 @@ theorem compUpTo_zero_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (x : M 0)
 theorem compUpTo_succ_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (j : ℕ) (x : M 0) :
     compUpTo L (j + 1) x = L j (compUpTo L j x) := by
   rw [compUpTo_succ, comp_apply]
+
+/-- The composite through stage `n` depends only on the maps at stages `j < n`. -/
+theorem compUpTo_congr {L L' : ∀ j, M j →ₗ[R] M (j + 1)} {n : ℕ}
+    (h : ∀ j < n, L j = L' j) : compUpTo L n = compUpTo L' n := by
+  induction n with
+  | zero => simp only [compUpTo_zero]
+  | succ n ih =>
+    rw [compUpTo_succ, compUpTo_succ, h n n.lt_succ_self,
+      ih (fun j hj ↦ h j (Nat.lt_succ_of_lt hj))]
 
 end LinearMap

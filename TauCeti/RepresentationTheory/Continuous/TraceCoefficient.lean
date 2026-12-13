@@ -21,7 +21,7 @@ A finite-dimensional continuous representation `π` of `G` on `V` pairs an opera
 
 its **trace coefficient**. The pairing is linear in `T`, lands in `C(G, 𝕜)`, and sends the rank-one
 operator `rankOne 𝕜 w v` to the matrix coefficient `x ↦ ⟪π x v, w⟫` of
-`TauCeti/RepresentationTheory/Continuous/MatrixCoefficient.lean` when `π` is unitary
+`TauCeti/RepresentationTheory/Continuous/MatrixCoefficient/Basic.lean` when `π` is unitary
 (`ContRepresentation.traceCoeff_rankOne`). An operator is the sum of the rank-one operators built
 from an orthonormal basis and its own values on that basis, so a trace coefficient is a sum of
 `dim V` matrix coefficients (`ContRepresentation.traceCoeff_eq_sum`) and the two pairings span the

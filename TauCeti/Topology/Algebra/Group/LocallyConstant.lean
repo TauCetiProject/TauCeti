@@ -16,8 +16,10 @@ import TauCeti.Topology.ContinuousMap.LocallyConstant
 /-!
 # Locally constant functions on topological groups
 
-A homomorphism from a group with separately continuous multiplication whose kernel is open is
-locally constant, even when its codomain is only a `MulOneClass`
+The kernel of a homomorphism from a group with separately continuous multiplication is open
+exactly when the homomorphism is `1` near `1` (`MonoidHom.isOpen_ker_iff_eventually_eq_one`,
+with its additive form). Such a homomorphism whose kernel is open is locally constant, even when
+its codomain is only a `MulOneClass`
 (`MonoidHom.isLocallyConstant_of_isOpen_ker`, with its additive form). Open kernels are preserved
 by taking integer multiples of additive homomorphisms into an additive commutative group. On a
 compact group a homomorphism with open kernel has finite range
@@ -77,6 +79,13 @@ public section
 namespace MonoidHom
 
 variable {G A : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+/-- The kernel of a homomorphism is open exactly when the homomorphism is `1` near `1`. -/
+@[to_additive /-- The kernel of an additive homomorphism is open exactly when the homomorphism is
+`0` near `0`. -/]
+theorem isOpen_ker_iff_eventually_eq_one [MulOneClass A] (χ : G →* A) :
+    IsOpen (χ.ker : Set G) ↔ ∀ᶠ g in nhds (1 : G), χ g = 1 :=
+  ⟨fun h ↦ h.mem_nhds χ.ker.one_mem, χ.ker.isOpen_of_mem_nhds⟩
 
 /-- A homomorphism with open kernel is locally constant. -/
 @[to_additive /-- An additive homomorphism with open kernel is locally constant. -/]
@@ -202,6 +211,14 @@ def rightTranslationStabilizer (f : G → A) : Subgroup G where
 @[to_additive (attr := simp) mem_addRightTranslationStabilizer]
 theorem mem_rightTranslationStabilizer {f : G → A} {g : G} :
     g ∈ rightTranslationStabilizer f ↔ ∀ x : G, f (x * g) = f x := Iff.rfl
+
+/-- Postcomposition can only enlarge the right-translation stabilizer. -/
+@[to_additive addRightTranslationStabilizer_le_comp
+/-- Postcomposition can only enlarge the right-translation stabilizer. -/]
+theorem rightTranslationStabilizer_le_comp {B : Type*} (f : G → A) (a : A → B) :
+    rightTranslationStabilizer f ≤ rightTranslationStabilizer (a ∘ f) :=
+  fun _ hu ↦ mem_rightTranslationStabilizer.2 fun g ↦ by
+    simp only [Function.comp_apply, mem_rightTranslationStabilizer.1 hu g]
 
 /-- A function whose right-translation stabilizer is open is locally constant: it is constant on
 the open neighbourhood `x U` of each point `x`, where `U` is the stabilizer. -/

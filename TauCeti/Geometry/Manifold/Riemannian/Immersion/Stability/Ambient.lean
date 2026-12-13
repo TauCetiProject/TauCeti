@@ -65,6 +65,26 @@ theorem ambientTestWeightedEnergy_def (f : M → N) (μ : Measure M) (w : C(N, �
   unfold ambientTestWeightedEnergy
   rfl
 
+/-- The inverse-square weighted mass `∫ w⁻² ζ²` of a test along the immersion, in `[0, ∞]`. The
+weight may vanish, and its inverse there is infinite. -/
+def ambientTestWeightMass (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0)) (ζ : N → ℝ) : ℝ≥0∞ :=
+  ∫⁻ x, ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 * ENNReal.ofReal (ζ (f x) ^ 2) ∂μ
+
+omit [TopologicalSpace M] [T2Space N] in
+/-- Evaluation of the inverse-square weighted mass. -/
+theorem ambientTestWeightMass_def (f : M → N) (μ : Measure M) (w : C(N, ℝ≥0)) (ζ : N → ℝ) :
+    ambientTestWeightMass f μ w ζ =
+      ∫⁻ x, ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 * ENNReal.ofReal (ζ (f x) ^ 2) ∂μ :=
+  (rfl)
+
+omit [T2Space N] in
+/-- The inverse-square weighted mass is at most the weighted energy. -/
+theorem ambientTestWeightMass_le_ambientTestWeightedEnergy {f : M → N} {μ : Measure M}
+    {w : C(N, ℝ≥0)} {ζ : N → ℝ} :
+    ambientTestWeightMass f μ w ζ ≤ ambientTestWeightedEnergy I f μ w ζ := by
+  rw [ambientTestWeightedEnergy_def, ambientTestWeightMass_def]
+  exact lintegral_mono fun _ ↦ le_add_self
+
 variable {f : M → N} {ζ : N → ℝ}
 
 local notation "G" => (fun x : M ↦ ‖mgradient I (ζ ∘ f) x‖ ^ 2)
@@ -90,6 +110,17 @@ theorem ambientTestWeightedEnergy_eq_ofReal_integral_add {μ : Measure M} {w : C
     ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_inv_of_pos (pow_pos hp 2), ENNReal.ofReal_pow hp.le]
   simp only [ENNReal.ofReal_coe_nnreal, ENNReal.inv_pow]
+
+omit [T2Space N] in
+/-- For an integrable gradient term, the weighted energy is the Dirichlet energy plus the
+inverse-square weighted mass. -/
+theorem ambientTestWeightedEnergy_eq_ofReal_integral_add_weightMass {μ : Measure M}
+    {w : C(N, ℝ≥0)} (hG : Integrable G μ) :
+    ambientTestWeightedEnergy I f μ w ζ =
+      ENNReal.ofReal (∫ x, G x ∂μ) + ambientTestWeightMass f μ w ζ := by
+  rw [ambientTestWeightedEnergy_def, ambientTestWeightMass_def,
+    lintegral_add_left' hG.aestronglyMeasurable.aemeasurable.ennreal_ofReal,
+    ofReal_integral_eq_lintegral_ofReal hG (.of_forall fun _ ↦ sq_nonneg _)]
 
 end TauCeti
 

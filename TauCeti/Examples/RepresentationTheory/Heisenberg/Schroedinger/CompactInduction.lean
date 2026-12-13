@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.ProperSpace
+public import TauCeti.NumberTheory.Padics.StandardAddChar
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.CompactInduction
 public import TauCeti.Topology.Algebra.Group.Heisenberg.Bilinear
 public import TauCeti.Topology.LocallyConstant.CompactSupport
@@ -28,6 +29,11 @@ group (`LinearMap.isTopologicalGroup_extension_halfForm`), so the compact induct
   support modulo `H(Y)`, is a separate assertion: it uses that `ℤ_p` is compact and open.
 * An additive character of `ℚ` taking `1 / 2` to `-1` is nontrivial and trivial at `1`; it does
   not take `1 / 2` to `1`.
+* The conductor data over `ℚ₂` come from the standard character `ψ₂ = TauCeti.padicAddChar 2`:
+  `ψ₂ (1 / 2) = -1`, `ψ₂` is locally constant, and the annihilator of `ℤ₂` under
+  `(x, y) ↦ ψ₂ (x y)` is `ℤ₂`. So the compact induction from `(H(Y), ψ₂)` is defined, and the
+  covariant function attached to `1_{ℤ₂}` takes the value `-1` at the central element
+  `(1 / 2, (0, 0))`.
 -/
 
 public section
@@ -101,6 +107,49 @@ theorem inducedSchroedingerSubgroupEquiv_symm_indicatorZp_mem_compactInduction
     LocallyConstant.mem_compactlySupported.mp (indicatorZp p).property⟩
 
 end TauCeti.SchroedingerPadicExamples
+
+namespace TauCeti.SchroedingerDyadicExamples
+
+open TauCeti.SchroedingerPadicExamples
+
+/-- The standard character `ψ₂` of `ℚ₂` (`TauCeti.padicAddChar 2`), with values in `ℂ`. -/
+def ψ₂ : AddChar ℚ_[2] ℂ :=
+  Circle.coeHom.compAddChar (padicAddChar 2)
+
+/-- `ψ₂` is the coercion of the standard character. -/
+theorem ψ₂_apply (x : ℚ_[2]) : ψ₂ x = padicAddChar 2 x :=
+  (rfl)
+
+/-- **Check: `ψ₂ (1 / 2) = -1`.** -/
+theorem ψ₂_one_div_two : ψ₂ (1 / 2) = -1 := by
+  have h : (1 / 2 : ℚ_[2]) = ((1 : ℤ) : ℚ_[2]) / ((2 : ℕ) : ℚ_[2]) ^ 1 := by norm_num
+  rw [ψ₂_apply, h, padicAddChar_intCast_div_pow, Real.fourierChar_apply]
+  convert Complex.exp_pi_mul_I using 2
+  push_cast
+  ring
+
+/-- **Check: `ψ₂` is locally constant**, being trivial on the open subgroup `ℤ₂`. -/
+theorem isLocallyConstant_ψ₂ : IsLocallyConstant ψ₂ := by
+  rw [show ⇑ψ₂ = (↑) ∘ padicAddChar 2 from funext ψ₂_apply]
+  exact isLocallyConstant_padicAddChar.comp _
+
+/-- **Check: the conductor of `ψ₂` is `ℤ₂`.** For `y ∈ ℚ₂`, `ψ₂ (x y) = 1` for every `x ∈ ℤ₂`
+exactly when `y ∈ ℤ₂`. -/
+theorem forall_ψ₂_mul_eq_one_iff (y : ℚ_[2]) :
+    (∀ x : ℚ_[2], ‖x‖ ≤ 1 → ψ₂ (x * y) = 1) ↔ ‖y‖ ≤ 1 := by
+  simp_rw [ψ₂_apply, Circle.coe_eq_one]
+  exact forall_padicAddChar_mul_eq_one_iff y
+
+/-- **Check: the central character of the compact induction.** The covariant function attached to
+`1_{ℤ₂}` in the compact induction from `(H(Y), ψ₂)` takes the value `ψ₂ (1 / 2) = -1` at the
+central element `(1 / 2, (0, 0))`. -/
+theorem compactInductionSchroedingerEquiv_symm_indicatorZp_central :
+    (((B 2).compactInductionSchroedingerEquiv ψ₂ ℂ isLocallyConstant_ψ₂ continuous_B).symm
+        (indicatorZp 2)).val.val ⟨ofAdd (1 / 2), 1⟩ = -1 := by
+  rw [compactInductionSchroedingerEquiv_symm_indicatorZp_apply]
+  simpa using ψ₂_one_div_two
+
+end TauCeti.SchroedingerDyadicExamples
 
 namespace TauCeti.SchroedingerRationalExamples
 

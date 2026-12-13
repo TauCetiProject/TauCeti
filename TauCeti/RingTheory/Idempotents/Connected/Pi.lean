@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.RingTheory.TotallySplit
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import Mathlib.LinearAlgebra.StdBasis
 
@@ -42,5 +43,24 @@ theorem eq_algebraMap_comp_of_connected {R A ι : Type*} [CommSemiring R] [CommR
   rcases hidempotent.eq_zero_or_eq_one_of_preconnectedSpace with hzero | hone
   · simp [hzero]
   · simp [hone]
+
+/-- An algebra map from a finite product presentation factors through any retraction of
+the unit of a connected target. -/
+theorem eq_algebraMap_comp_of_equiv_fun_of_connected {R S A ι : Type*}
+    [CommSemiring R] [CommSemiring S] [CommRing A] [Algebra R S] [Algebra R A]
+    [_root_.Finite ι] [ConnectedSpace (PrimeSpectrum A)] (f : S →ₐ[R] A) (q : A →ₐ[R] R)
+    (e : S ≃ₐ[R] (ι → R)) : f = (Algebra.ofId R A).comp (q.comp f) := by
+  ext s
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, e.symm_apply_apply] using
+    AlgHom.congr_fun ((f.comp e.symm.toAlgHom).eq_algebraMap_comp_of_connected q) (e s)
+
+/-- Every map from a finite split algebra to an augmented connected algebra factors
+through the base. -/
+theorem eq_algebraMap_comp_of_finiteSplit_of_connected {R S A : Type*}
+    [CommRing R] [CommRing S] [CommRing A] [Algebra R S] [Algebra R A]
+    [Algebra.IsFiniteSplit R S] [ConnectedSpace (PrimeSpectrum A)]
+    (f : S →ₐ[R] A) (q : A →ₐ[R] R) : f = (Algebra.ofId R A).comp (q.comp f) := by
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun R S
+  exact f.eq_algebraMap_comp_of_equiv_fun_of_connected q e
 
 end AlgHom

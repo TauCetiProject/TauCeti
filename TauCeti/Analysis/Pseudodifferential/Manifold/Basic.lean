@@ -15,6 +15,7 @@ import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
 # Classical pseudodifferential operators on a manifold
@@ -235,6 +236,25 @@ theorem IsProperlySupported.comp_mulLeft (hP : IsProperlySupported P)
     exact tsupport_mul_subset_right.trans hf
   · simp [hy]
 
+/-- **Localizing by compactly supported functions gives a properly supported operator.** For
+compactly supported smooth functions `f` and `g`, the operator `u ↦ f · P (g u)` is properly
+supported, for every operator `P`: its outputs are supported in the support of `f`, and it only
+depends on its input on the support of `g`. -/
+theorem isProperlySupported_mulLeft_comp_comp_mulLeft
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) :
+    IsProperlySupported (LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ g) := fun _ _ ↦
+  ⟨tsupport f ∪ tsupport g, hf.isCompact.union hg.isCompact, fun u _ ↦ by
+    rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul]
+    exact tsupport_mul_subset_left.trans subset_union_left, fun u hu x _ ↦ by
+    -- `g u = 0`, since `u` vanishes near the support of `g`.
+    have hgu : g * u = 0 := by
+      ext y
+      by_cases hy : y ∈ tsupport g
+      · simp [hu.self_of_nhdsSet y (subset_union_right hy)]
+      · simp [image_eq_zero_of_notMem_tsupport hy]
+    simp [hgu]⟩
+
 /-- **A properly supported operator only sees its input on a compact set.** For a properly
 supported operator `P` and a compact set `K`, there is a compact set `K'` such that `P f` and
 `P g` agree on `K` whenever `f` and `g` agree on `K'`. -/
@@ -437,20 +457,10 @@ theorem IsProperlySupported.locallyFinite_setOf_mem_union_and_mulLeft_comp_comp_
     (hP : IsProperlySupported P) {B : ι → Set M} (hB : LocallyFinite B)
     (hgB : ∀ i, tsupport (g i) ⊆ B i) (hgc : ∀ i, HasCompactSupport (g i)) :
     LocallyFinite fun p : ι × ι ↦ {x | x ∈ B p.1 ∪ B p.2 ∧
-      LinearMap.mulLeft ℂ (g p.1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g p.2) ≠ 0} := by
-  have hgf : LocallyFinite fun i ↦ tsupport (g i) := hB.subset hgB
-  intro x
-  obtain ⟨U, hU, hUf⟩ := hB x
-  -- A pair whose set meets `U` has a first or second index among the finitely many with `Bᵢ`
-  -- meeting `U`, and then finitely many choices of the other index.
-  refine ⟨U, hU, ((hUf.biUnion fun i _ ↦
-    ((hP.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_left hgf (hgc i)).image
-      fun j ↦ (i, j))).union (hUf.biUnion fun j _ ↦
-    ((hP.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_right hgf (hgc j)).image
-      fun i ↦ (i, j)))).subset ?_⟩
-  rintro ⟨i, j⟩ ⟨y, ⟨hyB | hyB, hT⟩, hyU⟩
-  · exact Or.inl (mem_biUnion ⟨y, hyB, hyU⟩ ⟨j, hT, rfl⟩)
-  · exact Or.inr (mem_biUnion ⟨y, hyB, hyU⟩ ⟨i, hT, rfl⟩)
+      LinearMap.mulLeft ℂ (g p.1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g p.2) ≠ 0} :=
+  hB.setOf_mem_union_and
+    (fun i ↦ hP.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_left (hB.subset hgB) (hgc i))
+    fun j ↦ hP.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_right (hB.subset hgB) (hgc j)
 
 end ProperSupport
 

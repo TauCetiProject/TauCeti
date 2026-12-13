@@ -57,6 +57,10 @@ differential vanishes and the hat chain complex is `𝔽₂²` with zero differe
 * `TauCeti.HeegaardRegionSystem.circleTimesSphere`: the diagram, with its basepoint in a given
   region.
 * `TauCeti.HeegaardRegionSystem.circleTimesSphereGenerator`: its two generators.
+* `TauCeti.HeegaardRegionSystem.circleTimesSpherePeriodicDomain`: with the basepoint in the
+  annulus, the periodic domain `B₁ - B₂`.
+* `TauCeti.HeegaardRegionSystem.circleTimesSphereChainEquiv`: the chains on its two generators,
+  split into their coefficients at `p₀` and at `p₁`.
 
 ## Main results
 
@@ -280,6 +284,24 @@ theorem periodicDomains_circleTimesSphere_zero :
   · rintro ⟨k, rfl⟩
     simp
 
+/-- The periodic domain `B₁ - B₂` of the genus-one diagram of `S¹ × S²` with its basepoint in the
+annulus, the difference of its two bigons. -/
+def circleTimesSpherePeriodicDomain : (circleTimesSphere 0).periodicDomains :=
+  ⟨Pi.single 1 1 - Pi.single 2 1, by
+    rw [periodicDomains_circleTimesSphere_zero]
+    exact AddSubgroup.mem_zmultiples _⟩
+
+@[simp]
+theorem coe_circleTimesSpherePeriodicDomain :
+    (circleTimesSpherePeriodicDomain : Fin 3 → ℤ) = Pi.single 1 1 - Pi.single 2 1 :=
+  (rfl)
+
+/-- The periodic domain `B₁ - B₂` is not zero. -/
+theorem circleTimesSpherePeriodicDomain_ne_zero : circleTimesSpherePeriodicDomain ≠ 0 := by
+  intro h
+  have := congrFun (congrArg Subtype.val h) 1
+  simp at this
+
 /-- With the basepoint in the annulus, the genus-one diagram of `S¹ × S²` is weakly
 admissible. -/
 theorem weaklyAdmissible_circleTimesSphere_zero : (circleTimesSphere 0).WeaklyAdmissible := by
@@ -491,6 +513,21 @@ theorem circleTimesSphereGenerator_bijective (r : Fin 3) :
 theorem circleTimesSphereGenerator_zero_ne_one (r : Fin 3) :
     circleTimesSphereGenerator r 0 ≠ circleTimesSphereGenerator r 1 :=
   (circleTimesSphereGenerator_bijective r).1.ne (by decide)
+
+/-- The chains of `circleTimesSphere r` with coefficients in `X`, split into their coefficients at
+`p₀` and at `p₁`. -/
+noncomputable def circleTimesSphereChainEquiv (r : Fin 3) (S X : Type*) [Semiring S]
+    [AddCommMonoid X] [Module S X] : ((circleTimesSphere r).Generator →₀ X) ≃ₗ[S] X × X :=
+  Finsupp.linearEquivFunOnFinite S X _ ≪≫ₗ
+    LinearEquiv.funCongrLeft S X (Equiv.ofBijective _ (circleTimesSphereGenerator_bijective r)) ≪≫ₗ
+    LinearEquiv.finTwoArrow S X
+
+@[simp]
+theorem circleTimesSphereChainEquiv_apply (r : Fin 3) (S X : Type*) [Semiring S]
+    [AddCommMonoid X] [Module S X] (c : (circleTimesSphere r).Generator →₀ X) :
+    circleTimesSphereChainEquiv r S X c =
+      (c (circleTimesSphereGenerator r 0), c (circleTimesSphereGenerator r 1)) :=
+  (rfl)
 
 /-- With the basepoint in the bigon `B₁`, the generators carry a Maslov grading modulo two, the
 relative `ℤ / 2` grading of this diagram: every generator is joined to `p₀` by a domain, and the

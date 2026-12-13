@@ -33,6 +33,10 @@ allowed, so the result applies both to embeddings and to possibly singular proje
   Gaussian measure.
 * `TauCeti.Probability.map_add_smul_multivariateGaussian`: scaling by a real number followed by
   a translation.
+* `TauCeti.Probability.map_const_add_multivariateGaussian`: a translation alone, for any
+  covariance matrix, and its integral form
+  `TauCeti.Probability.integral_multivariateGaussian_eq_integral_add`, which moves the mean into
+  the integrand.
 * `TauCeti.Probability.map_comp_multivariateGaussian`: reindexing the coordinates along a map of
   index types.
 * `TauCeti.Probability.gaussianReal_map_toLp_const`: copying a scalar Gaussian into every
@@ -187,6 +191,25 @@ theorem map_add_smul_multivariateGaussian (m₀ : EuclideanSpace ℝ ι) {S : Ma
   have hcov : c • (1 : Matrix ι ι ℝ) * S * (c • (1 : Matrix ι ι ℝ)).transpose = c ^ 2 • S := by
     simp [sq, smul_smul]
   simpa only [hL, hcov, add_comm] using h
+
+/-- Translating a multivariate Gaussian vector by `m` gives the multivariate Gaussian with mean
+`m + m₀` and the same covariance. The covariance need not be positive semidefinite: otherwise
+both laws are point masses. -/
+theorem map_const_add_multivariateGaussian (m₀ : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ)
+    (m : EuclideanSpace ℝ ι) :
+    (multivariateGaussian m₀ S).map (m + ·) = multivariateGaussian (m + m₀) S := by
+  by_cases hS : S.PosSemidef
+  · simpa using map_add_smul_multivariateGaussian m₀ hS m 1
+  · simp [multivariateGaussian_of_not_posSemidef _ hS, Measure.map_dirac' (measurable_const_add m)]
+
+/-- The integral of `f` against the multivariate Gaussian with mean `m` is the integral of the
+translate `f (m + ·)` against the centred Gaussian with the same covariance. Neither positive
+semidefiniteness of the covariance nor measurability of `f` is needed. -/
+theorem integral_multivariateGaussian_eq_integral_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (f : EuclideanSpace ℝ ι → E) :
+    ∫ x, f x ∂multivariateGaussian m S = ∫ x, f (m + x) ∂multivariateGaussian 0 S := by
+  simpa [map_const_add_multivariateGaussian] using
+    integral_map_equiv (MeasurableEquiv.addLeft m) f (μ := multivariateGaussian 0 S)
 
 /-- Reading the coordinates of a multivariate Gaussian vector along a map of index types gives the
 multivariate Gaussian with the reindexed mean and covariance. The map need not be injective, so

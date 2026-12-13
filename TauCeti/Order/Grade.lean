@@ -12,6 +12,7 @@ public import Mathlib.Data.Finset.Basic
 public import TauCeti.Order.Pi
 
 import Mathlib.Data.Finset.Max
+import Mathlib.Logic.Embedding.Set
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -30,6 +31,9 @@ maxima as an upper bound for this rank.
 
 ## Main results
 
+* `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
+  element to a cover restricts to an embedding into the next grade.
+
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
@@ -39,6 +43,22 @@ maxima as an upper bound for this rank.
 -/
 
 public section
+
+/-- In an `ℕ`-graded preorder, a cover increases the grade by exactly one. -/
+theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    {a b : α} (h : a ⋖ b) : grade ℕ b = grade ℕ a + 1 :=
+  (Nat.covBy_iff_add_one_eq.mp (h.grade ℕ)).symm
+
+/-- An injective map sending each element of grade `i` to an element covering it restricts
+to an embedding into grade `i + 1` with the same underlying values. -/
+theorem Function.Injective.exists_embedding_grade_add_one_of_covBy {α : Type*}
+    [Preorder α] [GradeOrder ℕ α] {i : ℕ} {f : {x : α // grade ℕ x = i} → α}
+    (hf : Function.Injective f) (hcover : ∀ x, x.val ⋖ f x) :
+    ∃ e : {x : α // grade ℕ x = i} ↪ {y : α // grade ℕ y = i + 1},
+      ∀ x, (e x).val = f x := by
+  have hgrade (x : {x : α // grade ℕ x = i}) : grade ℕ (f x) = i + 1 :=
+    (hcover x).grade_eq_add_one.trans (congrArg (· + 1) x.property)
+  exact ⟨Function.Embedding.codRestrict {y | grade ℕ y = i + 1} ⟨f, hf⟩ hgrade, fun _ ↦ rfl⟩
 
 namespace Finset
 
@@ -62,7 +82,7 @@ theorem exists_mem_grade_eq_of_covBy {α : Type*} [PartialOrder α] [GradeOrder 
   obtain ⟨hbc, hab, hby⟩ := mem_filter.1 hb
   have hcov : a ⋖ b := hc a hac b hbc hab fun z hz haz hzb ↦
     (grade_strictMono hzb).not_ge (hbmin z (mem_filter.2 ⟨hz, haz, hzb.le.trans hby⟩))
-  have hgrade : grade ℕ a + 1 = grade ℕ b := Nat.covBy_iff_add_one_eq.1 (hcov.grade ℕ)
+  have hgrade : grade ℕ a + 1 = grade ℕ b := hcov.grade_eq_add_one.symm
   have := hamax b (mem_filter.2 ⟨hbc, hby, by omega⟩)
   omega
 
@@ -99,7 +119,7 @@ instance gradeOrder [∀ i, GradeOrder ℕ (α i)] : GradeOrder ℕ (∀ i, α i
     classical
     apply Nat.covBy_iff_add_one_eq.mpr
     have hstep : grade ℕ (x i) + 1 = grade ℕ (y i) :=
-      Nat.covBy_iff_add_one_eq.mp (CovBy.grade ℕ hi)
+      hi.grade_eq_add_one.symm
     have hsum : ∑ j ∈ Finset.univ.erase i, grade ℕ (x j) =
         ∑ j ∈ Finset.univ.erase i, grade ℕ (y j) :=
       Finset.sum_congr rfl fun j hj ↦ congrArg (grade ℕ) (heq j (Finset.ne_of_mem_erase hj))
@@ -154,6 +174,13 @@ instance gradeOrder : GradeOrder ℕ (α × β) where
 end Prod
 
 namespace Pi
+
+/-- The grade of a tuple is the grade of its initial coordinates plus that of its last
+coordinate. -/
+theorem grade_eq_init_add_last {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, PartialOrder (α i)] [∀ i, GradeOrder ℕ (α i)] (x : ∀ i, α i) :
+    grade ℕ x = grade ℕ (Fin.init x) + grade ℕ (x (Fin.last n)) := by
+  simp only [Pi.grade_eq_sum, Fin.sum_univ_castSucc, Fin.init]
 
 /-- Appending the last coordinate preserves the coordinate-sum grade. -/
 @[simp 1100] theorem grade_snocOrderIso {n : ℕ} {α : Fin (n + 1) → Type*}

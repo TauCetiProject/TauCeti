@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
+public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
 
 /-!
 # `K₁` of a direct sum of C⋆-algebras
@@ -16,15 +16,10 @@ mutually inverse isomorphisms `K₁(A × B) ≃* K₁(A) × K₁(B)` of the nonu
 
 The composite `K₁(A) → K₁(A × B) → K₁(A)` is the identity and `K₁(B) → K₁(A × B) → K₁(A)` is
 induced by the zero star homomorphism, so trivial (`TauCeti.UnitizationKOne.map_zero_eq_one`).
-The other composite rests on the decomposition of an invertible matrix `u` over `(A × B)⁺`: write
-`u = s + n₁ + n₂`, with `s` its scalar part and `n₁`, `n₂` with entries in `A` and in `B`. Then
-`e₁(u) = s + n₁` and `e₂(u) = s + n₂`, for `e₁(a, b) = (a, 0)` and `e₂(a, b) = (0, b)`, and since
-`n₁ x n₂ = 0` for every scalar matrix `x`,
-
-  `e₁(u) · s⁻¹ · e₂(u) = u`
-
-(`TauCeti.units_map_starMap_mul_inv_mul`). The class of the invertible scalar matrix `s` is
-trivial, because every `GLₙ(ℂ)` is connected, so `[u] = [e₁(u)] · [e₂(u)]` in `K₁`
+For the other composite, the identity of `A × B` is the sum of `e₁(a, b) = (a, 0)` and
+`e₂(a, b) = (0, b)`, and `e₁(a) e₂(b) = 0` for all `a b`. So `K₁` sends this orthogonal sum to
+the product of the induced maps (`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`):
+`x = e₁(x) · e₂(x)` in `K₁(A × B)`
 (`TauCeti.UnitizationKOne.map_inl_comp_fst_mul_map_inr_comp_snd`).
 
 ## Main definitions
@@ -52,16 +47,9 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 theorem map_inl_comp_fst_mul_map_inr_comp_snd (x : UnitizationKOne ℂ (A × B)) :
     map ((NonUnitalStarAlgHom.inl ℂ A B).comp (NonUnitalStarAlgHom.fst ℂ A B)) x *
       map ((NonUnitalStarAlgHom.inr ℂ A B).comp (NonUnitalStarAlgHom.snd ℂ A B)) x = x := by
-  apply Subtype.ext
-  obtain ⟨n, u, hu⟩ :=
-    StableComponentGroup.exists_mk (x : StableComponentGroup (Unitization ℂ (A × B)))
-  have hs : StableComponentGroup.mk _ n
-      (unitizationGLInl ℂ (A × B) (Fin n) (unitizationGLFst ℂ (A × B) (Fin n) u)) = 1 := by
-    rw [← map_inlRingHom_mk, Subsingleton.elim (StableComponentGroup.mk ℂ n _) 1, map_one]
-  rw [Subgroup.coe_mul, coe_map, coe_map, ← hu, StableComponentGroup.map_mk,
-    StableComponentGroup.map_mk]
-  conv_rhs => rw [← units_map_starMap_mul_inv_mul u]
-  rw [map_mul, map_mul, map_inv, hs, inv_one, mul_one]
+  rw [← map_apply_eq_mul_of_mul_eq_zero (σ := NonUnitalStarAlgHom.id ℂ (A × B))
+    (fun _ ↦ Prod.ext (by simp) (by simp)) (fun _ _ ↦ Prod.ext (by simp) (by simp)) x, map_id,
+    MonoidHom.id_apply]
 
 /-- **`K₁` of a direct sum**: the projections induce `K₁(A × B) ≃* K₁(A) × K₁(B)`, with inverse
 `(x, y) ↦ inl_* x · inr_* y`. -/

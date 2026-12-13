@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
-import Mathlib.Logic.Equiv.Pairwise
+import TauCeti.LinearAlgebra.Matrix.Cartan.Basic
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Dynkin types
@@ -72,6 +73,10 @@ same root system; `Valid` keeps only `B 2` of those two names.
 * `TauCeti.HasCartanType.isSimplyLaced_iff` and
   `TauCeti.HasCartanType.isSimplyLaced_iff_of_valid`: both statements transferred to a base of
   Cartan type `t`.
+* `TauCeti.hasCartanType_map_iff` and `TauCeti.HasCartanType.map`: equivalences of root pairings
+  preserve and reflect `TauCeti.HasCartanType` over any commutative ring (transporting Mathlib's
+  chosen integer lifts `RootPairing.pairingIn ℤ`, which uniquely determine the integral Cartan
+  matrix when `ℤ → R` is injective).
 * `TauCeti.HasCartanType.exists_supportEquiv_cartanMatrix_eq`: two bases of the same Cartan type
   are related by a relabelling of their supports that matches their Cartan matrices.
 
@@ -86,19 +91,6 @@ public section
 namespace TauCeti
 
 open Matrix
-
-namespace Matrix
-
-/-- Transporting simple-lacedness of a square matrix along a relabelling of its index type. This is
-a proof helper for `TauCeti.HasCartanType.isSimplyLaced_iff`, so it stays private rather than adding
-generic matrix API to this Dynkin-specific file. -/
-private lemma isSimplyLaced_congr {α β : Type*} {A : Matrix α α ℤ} {B : Matrix β β ℤ} (e : α ≃ β)
-    (he : ∀ i j, A i j = B (e i) (e j)) : A.IsSimplyLaced ↔ B.IsSimplyLaced := by
-  unfold _root_.Matrix.IsSimplyLaced
-  simp only [he]
-  exact EquivLike.pairwise_comp_iff e fun i j ↦ B i j = 0 ∨ B i j = -1
-
-end Matrix
 
 /-- The Dynkin types: the four classical families `Aₙ`, `Bₙ`, `Cₙ`, `Dₙ`, whose constructors accept
 every natural number, together with the five exceptional types. The rank ranges on which these are
@@ -179,12 +171,7 @@ instance : DecidablePred Valid := fun t ↦
 
 /-- A valid Dynkin type has at least one simple root. -/
 lemma rank_pos {t : DynkinType} (ht : t.Valid) : 0 < t.rank := by
-  cases t
-  case A n => rw [rank_A]; exact valid_A.mp ht
-  case B n => rw [rank_B]; have := valid_B.mp ht; omega
-  case C n => rw [rank_C]; have := valid_C.mp ht; omega
-  case D n => rw [rank_D]; have := valid_D.mp ht; omega
-  all_goals simp
+  cases t <;> simp_all <;> omega
 
 /-- The simply-laced Dynkin types are those all of whose edges are single, namely `A`, `D` and the
 exceptional `E` types; equivalently (`isSimplyLaced_cartanMatrix_iff_of_valid`) those valid types
@@ -258,43 +245,36 @@ theorem cartanMatrix_C_two_apply_eq_cartanMatrix_B_two (i j : Fin 2) :
 /-- Every diagonal entry of a standard Cartan matrix is `2`. -/
 @[simp] lemma cartanMatrix_apply_same (t : DynkinType) (i : Fin t.rank) :
     t.cartanMatrix i i = 2 := by
-  -- After splitting on `t`, the dependent index `Fin t.rank` reduces to the rank of the selected
-  -- constructor. The `change` steps make that reduction explicit before applying Mathlib's
-  -- type-specific diagonal lemmas.
   cases t with
-  | A n =>
-      change Fin n at i
-      change CartanMatrix.A n i i = 2
-      exact congrFun (CartanMatrix.A_diag n) i
-  | B n =>
-      change Fin n at i
-      exact CartanMatrix.B_diag n i
-  | C n =>
-      change Fin n at i
-      exact CartanMatrix.C_diag n i
-  | D n =>
-      change Fin n at i
-      exact CartanMatrix.D_diag n i
-  | E6 => exact CartanMatrix.E_diag 6 i
-  | E7 => exact CartanMatrix.E_diag 7 i
-  | E8 => exact CartanMatrix.E_diag 8 i
-  | F4 => exact CartanMatrix.F₄_diag i
-  | G2 => exact CartanMatrix.G₂_diag i  -- `G₂ᵀ i i` is `G₂ i i` definitionally
+  | A n => rw [cartanMatrix_A]; exact congrFun (CartanMatrix.A_diag n) i
+  | B n => simpa only [cartanMatrix_B] using CartanMatrix.B_diag n i
+  | C n => simpa only [cartanMatrix_C] using CartanMatrix.C_diag n i
+  | D n => simpa only [cartanMatrix_D] using CartanMatrix.D_diag n i
+  | E6 => rw [cartanMatrix_E6]; exact CartanMatrix.E_diag 6 i
+  | E7 => rw [cartanMatrix_E7]; exact CartanMatrix.E_diag 7 i
+  | E8 => rw [cartanMatrix_E8]; exact CartanMatrix.E_diag 8 i
+  | F4 => rw [cartanMatrix_F4]; exact CartanMatrix.F₄_diag i
+  | G2 =>
+    dsimp only [rank_G2] at i
+    rw [cartanMatrix_G2, Matrix.transpose_apply]
+    exact CartanMatrix.G₂_diag i
 
 /-- Every off-diagonal entry of a standard Cartan matrix is nonpositive. -/
 lemma cartanMatrix_apply_le_zero_of_ne (t : DynkinType) {i j : Fin t.rank} (h : i ≠ j) :
     t.cartanMatrix i j ≤ 0 := by
-  cases t
-  case A n => exact CartanMatrix.A_apply_le_zero_of_ne n i j h
-  case B n => exact CartanMatrix.B_off_diag_nonpos n i j h
-  case C n => exact CartanMatrix.C_off_diag_nonpos n i j h
-  case D n => exact CartanMatrix.D_off_diag_nonpos n i j h
-  case E6 => exact CartanMatrix.E_off_diag_nonpos 6 i j h
-  case E7 => exact CartanMatrix.E_off_diag_nonpos 7 i j h
-  case E8 => exact CartanMatrix.E_off_diag_nonpos 8 i j h
-  case F4 => exact CartanMatrix.F₄_off_diag_nonpos i j h
-  -- `G₂ᵀ i j` is `G₂ j i` definitionally, so the transposed pair of indices is the one to feed in.
-  case G2 => exact CartanMatrix.G₂_off_diag_nonpos j i h.symm
+  cases t with
+  | A n => simpa only [cartanMatrix_A] using CartanMatrix.A_apply_le_zero_of_ne n i j h
+  | B n => simpa only [cartanMatrix_B] using CartanMatrix.B_off_diag_nonpos n i j h
+  | C n => simpa only [cartanMatrix_C] using CartanMatrix.C_off_diag_nonpos n i j h
+  | D n => simpa only [cartanMatrix_D] using CartanMatrix.D_off_diag_nonpos n i j h
+  | E6 => rw [cartanMatrix_E6]; exact CartanMatrix.E_off_diag_nonpos 6 i j h
+  | E7 => rw [cartanMatrix_E7]; exact CartanMatrix.E_off_diag_nonpos 7 i j h
+  | E8 => rw [cartanMatrix_E8]; exact CartanMatrix.E_off_diag_nonpos 8 i j h
+  | F4 => rw [cartanMatrix_F4]; exact CartanMatrix.F₄_off_diag_nonpos i j h
+  | G2 =>
+    dsimp only [rank_G2] at i j
+    rw [cartanMatrix_G2, Matrix.transpose_apply]
+    exact CartanMatrix.G₂_off_diag_nonpos j i h.symm
 
 /-- The zero pattern of a standard Cartan matrix is symmetric: two simple roots are orthogonal in
 one order exactly when they are in the other. With `cartanMatrix_apply_same` and
@@ -304,83 +284,22 @@ lemma cartanMatrix_apply_eq_zero_iff_symm (t : DynkinType) (i j : Fin t.rank) :
     t.cartanMatrix i j = 0 ↔ t.cartanMatrix j i = 0 := by
   have symm_case {k : ℕ} {X : Matrix (Fin k) (Fin k) ℤ} (hX : X.IsSymm) (i j : Fin k) :
       X i j = 0 ↔ X j i = 0 := by rw [hX.apply]
-  cases t
-  case A n => exact symm_case (CartanMatrix.A_isSymm n) i j
-  case D n => exact symm_case (CartanMatrix.D_isSymm n) i j
-  case E6 => exact symm_case (CartanMatrix.E_isSymm 6) i j
-  case E7 => exact symm_case (CartanMatrix.E_isSymm 7) i j
-  case E8 => exact symm_case (CartanMatrix.E_isSymm 8) i j
-  case B n =>
-    -- Splitting on `t` leaves dependent indices that elaborate as `Fin t.rank`; expose their
-    -- definitional reduction to `Fin n` before unfolding the non-symmetric matrix.
-    change Fin n at i j
-    simp only [cartanMatrix_B]
-    unfold CartanMatrix.B
-    simp only [Matrix.of_apply]
-    split_ifs <;> norm_num at * <;> omega
-  case C n =>
-    -- As in the `B` branch, make the reduced dependent index explicit.
-    change Fin n at i j
-    simp only [cartanMatrix_C]
-    unfold CartanMatrix.C
-    simp only [Matrix.of_apply]
-    split_ifs <;> norm_num at * <;> omega
-  case F4 => fin_cases i <;> fin_cases j <;> decide
-  case G2 => fin_cases i <;> fin_cases j <;> decide
-
-/-- The entry opposite a double- or triple-bond Cartan entry is `-1`. -/
-theorem cartanMatrix_eq_neg_one_of_cartanMatrix_le_neg_two (t : DynkinType)
-    (i j : Fin t.rank) (hji : t.cartanMatrix j i ≤ -2) : t.cartanMatrix i j = -1 := by
-  have hne : j ≠ i := by
-    rintro rfl
-    simp at hji
   cases t with
-  | A n =>
-      rcases CartanMatrix.isSimplyLaced_A n hne with h | h <;> simp_all
-  | D n =>
-      rcases CartanMatrix.isSimplyLaced_D n hne with h | h <;> simp_all
-  | E6 =>
-      rcases CartanMatrix.isSimplyLaced_E 6 hne with h | h <;> simp_all
-  | E7 =>
-      rcases CartanMatrix.isSimplyLaced_E 7 hne with h | h <;> simp_all
-  | E8 =>
-      rcases CartanMatrix.isSimplyLaced_E 8 hne with h | h <;> simp_all
+  | A n => simpa only [cartanMatrix_A] using symm_case (CartanMatrix.A_isSymm n) i j
+  | D n => simpa only [cartanMatrix_D] using symm_case (CartanMatrix.D_isSymm n) i j
+  | E6 => rw [cartanMatrix_E6]; exact symm_case (CartanMatrix.E_isSymm 6) i j
+  | E7 => rw [cartanMatrix_E7]; exact symm_case (CartanMatrix.E_isSymm 7) i j
+  | E8 => rw [cartanMatrix_E8]; exact symm_case (CartanMatrix.E_isSymm 8) i j
   | B n =>
-      -- Expose the constructor's rank so the matrix-entry simplification can fire.
-      change Fin n at i j
-      simp only [cartanMatrix_B, CartanMatrix.B, Matrix.of_apply] at hji ⊢
-      split_ifs at * <;> omega
+    dsimp only [rank_B] at i j
+    rw [cartanMatrix_B]
+    exact CartanMatrix.B_apply_eq_zero_iff_symm i j
   | C n =>
-      -- As in type B, reduce the dependent index before simplifying matrix entries.
-      change Fin n at i j
-      simp only [cartanMatrix_C, CartanMatrix.C, Matrix.of_apply] at hji ⊢
-      split_ifs at * <;> omega
-  | F4 =>
-      -- Reduce the dependent index so the explicit finite matrix can be evaluated.
-      change Fin 4 at i j
-      simp only [cartanMatrix_F4] at hji ⊢
-      fin_cases i <;> fin_cases j <;> norm_num [CartanMatrix.F₄] at *
-  | G2 =>
-      -- The transposed finite matrix likewise needs the concrete index type.
-      change Fin 2 at i j
-      simp only [cartanMatrix_G2, Matrix.transpose_apply] at hji ⊢
-      fin_cases i <;> fin_cases j <;> norm_num [CartanMatrix.G₂] at *
-
-/-- The double edge of type `Bₙ`: with at least two simple roots, the last two are joined by an
-entry `-2`. -/
-private lemma cartanMatrix_B_apply_eq_neg_two {n : ℕ} (hn : 2 ≤ n) (i j : Fin n)
-    (hi : (i : ℕ) = n - 2) (hj : (j : ℕ) = n - 1) : CartanMatrix.B n i j = -2 := by
-  have hij : i ≠ j := by rintro rfl; omega
-  simp only [CartanMatrix.B, Matrix.of_apply, ite_eq_right hij]
-  rw [ite_eq_left (by omega : (i : ℕ) + 1 = (j : ℕ)), ite_eq_left (by omega : (j : ℕ) = n - 1)]
-
-private lemma not_isSimplyLaced_cartanMatrix_B {n : ℕ} (hn : 2 ≤ n) :
-    ¬ (CartanMatrix.B n).IsSimplyLaced := by
-  intro h
-  have hij : (⟨n - 2, by omega⟩ : Fin n) ≠ ⟨n - 1, by omega⟩ := by
-    simp only [ne_eq, Fin.mk.injEq]; omega
-  rcases h hij with h1 | h1 <;>
-    rw [cartanMatrix_B_apply_eq_neg_two hn _ _ rfl rfl] at h1 <;> omega
+    dsimp only [rank_C] at i j
+    rw [cartanMatrix_C, ← CartanMatrix.B_transpose, Matrix.transpose_apply, Matrix.transpose_apply]
+    exact CartanMatrix.B_apply_eq_zero_iff_symm j i
+  | F4 => fin_cases i <;> fin_cases j <;> decide
+  | G2 => fin_cases i <;> fin_cases j <;> decide
 
 /-- **A standard Cartan matrix is simply laced exactly when its type is, or the type has rank at
 most one.** The second alternative is not redundant. Rank at most one holds for `A 0`, `A 1`, `D 0`
@@ -390,60 +309,80 @@ at all and so are vacuously simply laced even though the types are not. Excludin
 that `isSimplyLaced_cartanMatrix_iff_of_valid` needs. -/
 theorem isSimplyLaced_cartanMatrix_iff (t : DynkinType) :
     t.cartanMatrix.IsSimplyLaced ↔ t.IsSimplyLaced ∨ t.rank ≤ 1 := by
-  -- A matrix with at most one index has no off-diagonal entry to constrain.
-  have subsingleton_case : ∀ {m : ℕ}, m ≤ 1 → ∀ X : Matrix (Fin m) (Fin m) ℤ, X.IsSimplyLaced := by
-    intro m hm X i j hij
-    have : Subsingleton (Fin m) := Fin.subsingleton_iff_le_one.mpr hm
-    exact absurd (Subsingleton.elim i j) hij
-  cases t
-  case A n => exact iff_of_true (CartanMatrix.isSimplyLaced_A n) (Or.inl trivial)
-  case D n => exact iff_of_true (CartanMatrix.isSimplyLaced_D n) (Or.inl trivial)
-  case E6 => exact iff_of_true (CartanMatrix.isSimplyLaced_E 6) (Or.inl trivial)
-  case E7 => exact iff_of_true (CartanMatrix.isSimplyLaced_E 7) (Or.inl trivial)
-  case E8 => exact iff_of_true (CartanMatrix.isSimplyLaced_E 8) (Or.inl trivial)
-  case F4 => exact iff_of_false CartanMatrix.not_isSimplyLaced_F₄ (by simp)
-  -- The standard matrix of `G₂` is Bourbaki's, the transpose of Mathlib's `CartanMatrix.G₂`, and
-  -- transposition does not change simple-lacedness.
-  case G2 =>
-    exact iff_of_false
-      (mt (Matrix.isSimplyLaced_transpose CartanMatrix.G₂).mp CartanMatrix.not_isSimplyLaced_G₂)
-      (by simp)
-  case B n =>
-    rcases le_or_gt n 1 with hn | hn
-    · exact iff_of_true (subsingleton_case hn _) (Or.inr (by simpa using hn))
-    · exact iff_of_false (not_isSimplyLaced_cartanMatrix_B hn) (by simp; omega)
-  case C n =>
-    rcases le_or_gt n 1 with hn | hn
-    · exact iff_of_true (subsingleton_case hn _) (Or.inr (by simpa using hn))
-    · have hC : ¬ (CartanMatrix.C n).IsSimplyLaced := by
-        rw [← CartanMatrix.B_transpose, Matrix.isSimplyLaced_transpose]
-        exact not_isSimplyLaced_cartanMatrix_B hn
-      exact iff_of_false hC (by simp; omega)
+  cases t with
+  | A n => simp [CartanMatrix.isSimplyLaced_A]
+  | D n => simp [CartanMatrix.isSimplyLaced_D]
+  | E6 => simp [CartanMatrix.isSimplyLaced_E]
+  | E7 => simp [CartanMatrix.isSimplyLaced_E]
+  | E8 => simp [CartanMatrix.isSimplyLaced_E]
+  | F4 => simp [CartanMatrix.not_isSimplyLaced_F₄]
+  | G2 => simp [CartanMatrix.not_isSimplyLaced_G₂]
+  | B n => simp
+  | C n => simp
+
+/-- **Among valid Dynkin types the simply-laced Cartan matrices are exactly those of types `A`, `D`
+and `E`.** Validity is what rules out `B 1 = A 1`, whose matrix is simply laced. -/
+theorem isSimplyLaced_cartanMatrix_iff_of_valid {t : DynkinType} (ht : t.Valid) :
+    t.cartanMatrix.IsSimplyLaced ↔ t.IsSimplyLaced := by
+  refine (isSimplyLaced_cartanMatrix_iff t).trans (or_iff_left_of_imp fun h ↦ ?_)
+  cases t <;> simp_all <;> omega
+
+/-- A standard Cartan matrix that is simply laced is symmetric: its off-diagonal entries are `0`
+or `-1`, and by `cartanMatrix_apply_eq_zero_iff_symm` which of the two an entry is depends only on
+the unordered pair of indices. By `isSimplyLaced_cartanMatrix_iff` the hypothesis holds for every
+simply-laced type, and for the degenerate `B 0`, `B 1`, `C 0`, `C 1` besides. -/
+lemma cartanMatrix_isSymm_of_isSimplyLaced {t : DynkinType} (ht : t.cartanMatrix.IsSimplyLaced) :
+    t.cartanMatrix.IsSymm :=
+  ht.isSymm_of_eq_zero_imp fun i j ↦ (cartanMatrix_apply_eq_zero_iff_symm t i j).mp
+
+/-- **The Cartan matrix of a simply-laced Dynkin type is symmetric.** -/
+theorem IsSimplyLaced.isSymm_cartanMatrix {t : DynkinType} (ht : t.IsSimplyLaced) :
+    t.cartanMatrix.IsSymm :=
+  cartanMatrix_isSymm_of_isSimplyLaced ((isSimplyLaced_cartanMatrix_iff t).mpr (Or.inl ht))
+
+/-- The entry opposite a double- or triple-bond Cartan entry is `-1`. -/
+theorem cartanMatrix_eq_neg_one_of_cartanMatrix_le_neg_two (t : DynkinType)
+    (i j : Fin t.rank) (hji : t.cartanMatrix j i ≤ -2) : t.cartanMatrix i j = -1 := by
+  have hne : j ≠ i := by
+    rintro rfl
+    simp at hji
+  by_cases hsl : t.IsSimplyLaced
+  · rcases ((isSimplyLaced_cartanMatrix_iff t).mpr (.inl hsl)) hne with h | h <;> omega
+  · cases t with
+    | B n =>
+      rw [cartanMatrix_B] at hji ⊢
+      exact CartanMatrix.B_apply_eq_neg_one_of_le_neg_two hji
+    | C n =>
+      dsimp only [rank_C] at i j
+      rw [cartanMatrix_C, ← CartanMatrix.B_transpose, Matrix.transpose_apply] at hji ⊢
+      exact CartanMatrix.B_apply_eq_neg_one_of_le_neg_two hji
+    | F4 =>
+      revert hji
+      fin_cases i <;> fin_cases j <;> decide
+    | G2 =>
+      revert hji
+      fin_cases i <;> fin_cases j <;> decide
+    | _ => exact (hsl (by simp)).elim
 
 /-- Outside type G₂, an off-diagonal Cartan entry is `0`, `-1` or `-2`. -/
 theorem cartanMatrix_mem_of_ne_G2_of_ne {t : DynkinType}
     (hs : t ≠ .G2) {k l : Fin t.rank} (hkl : k ≠ l) :
     t.cartanMatrix k l ∈ ({0, -1, -2} : Set ℤ) := by
-  have hB (n : ℕ) (i j : Fin n) (hij : i ≠ j) :
-      CartanMatrix.B n i j ∈ ({0, -1, -2} : Set ℤ) := by
-    simp only [CartanMatrix.B, Matrix.of_apply]
-    split_ifs <;> simp_all
   by_cases hsl : t.IsSimplyLaced
-  · rcases ((isSimplyLaced_cartanMatrix_iff t).mpr (Or.inl hsl)) hkl with hk | hk <;>
+  · rcases ((isSimplyLaced_cartanMatrix_iff t).mpr (.inl hsl)) hkl with hk | hk <;>
       simp [hk]
   · cases t with
-    | B n => simpa only [cartanMatrix_B] using hB n k l hkl
+    | B n =>
+      dsimp only [rank_B] at k l
+      rw [cartanMatrix_B]
+      exact CartanMatrix.B_apply_mem_of_ne hkl
     | C n =>
-      -- Expose the reduced index type so the transpose entry lemma can match.
-      change Fin n at k l
-      rw [cartanMatrix_C, ← Matrix.transpose_apply (CartanMatrix.C n) l k,
-        CartanMatrix.C_transpose]
-      exact hB n l k (Ne.symm hkl)
+      dsimp only [rank_C] at k l
+      rw [cartanMatrix_C, ← CartanMatrix.B_transpose, Matrix.transpose_apply]
+      exact CartanMatrix.B_apply_mem_of_ne hkl.symm
     | F4 =>
-      -- Reduce the dependent indices before checking the fixed finite matrix.
-      change Fin 4 at k l
-      rw [cartanMatrix_F4]
-      fin_cases k <;> fin_cases l <;> first | exact (hkl rfl).elim | decide
+      revert hkl
+      fin_cases k <;> fin_cases l <;> decide
     | G2 => exact (hs rfl).elim
     | _ => exact (hsl (by simp)).elim
 
@@ -461,30 +400,6 @@ theorem cartanMatrix_eq_zero_and_eq_zero_or_of_ne_G2_of_ne {t : DynkinType}
   have hj := cartanMatrix_mem_of_ne_G2_of_ne hs (Ne.symm h)
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi hj
   rcases hi with hi | hi | hi <;> rcases hj with hj | hj | hj <;> simp_all
-
-/-- **Among valid Dynkin types the simply-laced Cartan matrices are exactly those of types `A`, `D`
-and `E`.** Validity is what rules out `B 1 = A 1`, whose matrix is simply laced. -/
-theorem isSimplyLaced_cartanMatrix_iff_of_valid {t : DynkinType} (ht : t.Valid) :
-    t.cartanMatrix.IsSimplyLaced ↔ t.IsSimplyLaced := by
-  refine (isSimplyLaced_cartanMatrix_iff t).trans (or_iff_left_of_imp fun h ↦ ?_)
-  cases t <;> simp_all <;> omega
-
-/-- A standard Cartan matrix that is simply laced is symmetric: its off-diagonal entries are `0`
-or `-1`, and by `cartanMatrix_apply_eq_zero_iff_symm` which of the two an entry is depends only on
-the unordered pair of indices. By `isSimplyLaced_cartanMatrix_iff` the hypothesis holds for every
-simply-laced type, and for the degenerate `B 0`, `B 1`, `C 0`, `C 1` besides. -/
-lemma cartanMatrix_isSymm_of_isSimplyLaced {t : DynkinType} (ht : t.cartanMatrix.IsSimplyLaced) :
-    t.cartanMatrix.IsSymm := by
-  refine Matrix.IsSymm.ext fun i j ↦ ?_
-  rcases eq_or_ne j i with rfl | hji
-  · rfl
-  · have hzero := cartanMatrix_apply_eq_zero_iff_symm t j i
-    rcases ht hji with h | h <;> rcases ht hji.symm with h' | h' <;> omega
-
-/-- **The Cartan matrix of a simply-laced Dynkin type is symmetric.** -/
-theorem IsSimplyLaced.isSymm_cartanMatrix {t : DynkinType} (ht : t.IsSimplyLaced) :
-    t.cartanMatrix.IsSymm :=
-  cartanMatrix_isSymm_of_isSimplyLaced ((isSimplyLaced_cartanMatrix_iff t).mpr (Or.inl ht))
 
 end DynkinType
 
@@ -519,10 +434,10 @@ agree because each agrees with the standard matrix of `t`.
 
 This is the hypothesis of Mathlib's `RootPairing.Base.equivOfCartanMatrixEq`, and is pure
 bookkeeping about the labellings: it needs neither finiteness nor reducedness of the two root
-pairings, with the root-system content left to that theorem. -/
-theorem HasCartanType.exists_supportEquiv_cartanMatrix_eq {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂]
-    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂}
-    [P₂.IsCrystallographic]
+pairings, nor a common coefficient ring, with the root-system content left to that theorem. -/
+theorem HasCartanType.exists_supportEquiv_cartanMatrix_eq {ι₂ R₂ M₂ N₂ : Type*} [CommRing R₂]
+    [AddCommGroup M₂] [Module R₂ M₂] [AddCommGroup N₂] [Module R₂ N₂]
+    {P₂ : RootPairing ι₂ R₂ M₂ N₂} [P₂.IsCrystallographic]
     {b : P.Base} {b₂ : P₂.Base} {t : DynkinType}
     (h : HasCartanType P b t) (h₂ : HasCartanType P₂ b₂ t) :
     ∃ e : b.support ≃ b₂.support, ∀ i j, b₂.cartanMatrix (e i) (e j) = b.cartanMatrix i j := by
@@ -546,33 +461,54 @@ lemma HasCartanType.card_support {b : P.Base} {t : DynkinType} (h : HasCartanTyp
   obtain ⟨e, -⟩ := h
   simpa using Fintype.card_congr e
 
-/-- **The Cartan type is transported by an equivalence of root pairings.** The push-forward of a
-base along an equivalence has the same Cartan matrix, up to the induced relabelling of the simple
-roots (`RootPairing.Base.map_equiv_cartanMatrix`). -/
-theorem HasCartanType.map [CharZero R] {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+/-- **An equivalence of root pairings preserves and reflects `TauCeti.HasCartanType`.** No
+characteristic-zero hypothesis is needed because `TauCeti.HasCartanType` is defined using
+Mathlib's chosen integer lifts (`RootPairing.pairingIn ℤ`), which `e` reindexes via
+`RootPairing.Base.map_equiv_cartanMatrixIn`. When `ℤ → R` is not injective, those chosen lifts need
+not recover the usual integral Cartan matrix of a root system; in characteristic zero they do. -/
+@[simp]
+theorem hasCartanType_map_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} [P₂.IsCrystallographic]
+    {b : P.Base} {t : DynkinType} (e : P.Equiv P₂) :
+    HasCartanType P₂ (b.map e) t ↔ HasCartanType P b t := by
+  classical
+  rw [hasCartanType_iff_reindex, hasCartanType_iff_reindex]
+  dsimp only [RootPairing.Base.cartanMatrix]
+  rw [b.map_equiv_cartanMatrixIn ℤ e]
+  refine ⟨fun ⟨f, hf⟩ ↦ ⟨(b.supportMapEquiv e).trans f, ?_⟩,
+    fun ⟨f, hf⟩ ↦ ⟨(b.supportMapEquiv e).symm.trans f, ?_⟩⟩
+  · rwa [← Equiv.trans_apply, Matrix.reindex_trans] at hf
+  · rw [← Equiv.trans_apply, Matrix.reindex_trans, ← Equiv.trans_assoc, Equiv.self_trans_symm,
+      Equiv.refl_trans]
+    exact hf
+
+/-- **An equivalence of root pairings transports `TauCeti.HasCartanType`.** Like
+`TauCeti.hasCartanType_map_iff`, this holds over any commutative ring for the predicate defined via
+Mathlib's chosen integer lifts `RootPairing.pairingIn ℤ`, which uniquely determine the integral
+Cartan matrix when `ℤ → R` is injective. -/
+theorem HasCartanType.map {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} [P₂.IsCrystallographic]
     {b : P.Base} {t : DynkinType} (h : HasCartanType P b t) (e : P.Equiv P₂) :
-    HasCartanType P₂ (b.map e) t := by
-  classical
-  obtain ⟨f, hf⟩ := (hasCartanType_iff b t).mp h
-  refine (hasCartanType_iff _ t).mpr ⟨(b.supportMapEquiv e).symm.trans f, fun i j ↦ ?_⟩
-  simp [b.map_equiv_cartanMatrix e, hf]
+    HasCartanType P₂ (b.map e) t :=
+  (hasCartanType_map_iff e).mpr h
 
 /-- **A base of Cartan type `t` is simply laced exactly when `t` is, or `t` has rank at most one.**
 The second alternative adds only the degenerate types `B 0`, `B 1`, `C 0` and `C 1`: the remaining
 types of rank at most one, namely `A 0`, `A 1`, `D 0` and `D 1`, are simply laced already. -/
 theorem HasCartanType.isSimplyLaced_iff {b : P.Base} {t : DynkinType} (h : HasCartanType P b t) :
     b.cartanMatrix.IsSimplyLaced ↔ t.IsSimplyLaced ∨ t.rank ≤ 1 := by
-  obtain ⟨e, he⟩ := h
-  rw [Matrix.isSimplyLaced_congr e he, DynkinType.isSimplyLaced_cartanMatrix_iff]
+  obtain ⟨e, he⟩ := (hasCartanType_iff_reindex b t).mp h
+  rw [← DynkinType.isSimplyLaced_cartanMatrix_iff, ← he]
+  simp
 
 /-- **A base of valid Cartan type `t` is simply laced exactly when `t` is**, that is, exactly when
 `t` is one of `A`, `D`, `E₆`, `E₇`, `E₈`. -/
 theorem HasCartanType.isSimplyLaced_iff_of_valid {b : P.Base} {t : DynkinType}
     (h : HasCartanType P b t) (ht : t.Valid) :
     b.cartanMatrix.IsSimplyLaced ↔ t.IsSimplyLaced := by
-  obtain ⟨e, he⟩ := h
-  rw [Matrix.isSimplyLaced_congr e he, DynkinType.isSimplyLaced_cartanMatrix_iff_of_valid ht]
+  obtain ⟨e, he⟩ := (hasCartanType_iff_reindex b t).mp h
+  rw [← DynkinType.isSimplyLaced_cartanMatrix_iff_of_valid ht, ← he]
+  simp
 
 end RootPairing
 

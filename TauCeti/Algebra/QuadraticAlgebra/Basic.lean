@@ -23,7 +23,8 @@ The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, a
 
 Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
 determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
-(`QuadraticAlgebra.algHom_apply`).
+(`QuadraticAlgebra.algHom_apply`). The universal lift evaluates on the generator by
+`TauCeti.QuadraticAlgebra.lift_omega`.
 
 Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
 the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
@@ -125,3 +126,17 @@ theorem famCoords_symm_apply {R : Type*} [Semiring R] (a b : R) {κ : Type*}
   simp [famCoords, linearEquivTuple_symm_apply]
 
 end QuadraticAlgebra
+
+namespace TauCeti.QuadraticAlgebra
+
+open _root_.QuadraticAlgebra
+
+/-- The universal map from a quadratic algebra sends `ω` to the chosen root. -/
+@[simp high] -- Prefer the generator formula to the general coordinate formula.
+theorem lift_omega {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {a b : R}
+    (u : {x : A // x * x = a • 1 + b • x}) :
+    lift u (ω : _root_.QuadraticAlgebra R a b) = (u : A) := by
+  rw [lift_apply_apply]
+  simp
+
+end TauCeti.QuadraticAlgebra

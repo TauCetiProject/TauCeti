@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Flat
 public import TauCeti.RingTheory.RegularLocalRing.Descent
 
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Quotient
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 
 /-!
@@ -107,10 +108,8 @@ theorem of_hasGoingDown_of_quotient_map_maximalIdeal [IsRegularLocalRing R] [IsL
     [IsRegularLocalRing (S ⧸ (maximalIdeal R).map (algebraMap R S))] :
     IsRegularLocalRing S := by
   set I := (maximalIdeal R).map (algebraMap R S)
-  -- The closed fibre is nonzero, so `I` is proper, hence contained in the maximal ideal.
-  have hI : I ≠ ⊤ := Ideal.Quotient.nontrivial_iff.mp inferInstance
   have : IsLocalHom (algebraMap R S) :=
-    ((local_hom_tfae (algebraMap R S)).out 1 3).mpr (le_maximalIdeal hI)
+    (algebraMap R S).isLocalHom_of_nontrivial_quotient_map_maximalIdeal
   -- `I = 𝔪_R S` needs at most as many generators as `𝔪_R`, that is `dim R` of them, and by the
   -- dimension formula `dim S ⧸ I + dim R = dim S`.
   refine I.isRegularLocalRing_of_quotient_of_spanFinrank_le
@@ -131,10 +130,10 @@ theorem IsRegularRing.of_flat_of_isRegularRing_fiber [IsRegularRing R] [IsNoethe
   obtain ⟨P, _, _⟩ : ∃ P : Ideal R, P.IsPrime ∧ Q.LiesOver P :=
     ⟨Q.under R, inferInstance, ⟨rfl⟩⟩
   obtain ⟨q, rfl⟩ : ∃ q : PrimeSpectrum (P.Fiber S),
-      q.asIdeal.comap Algebra.TensorProduct.includeRight = Q :=
+      q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight) = Q :=
     ⟨_, congr($((PrimeSpectrum.primesOverOrderIsoFiber R S P).symm_apply_apply
       ⟨Q, ‹_›, ‹_›⟩).val)⟩
-  set Q := q.asIdeal.comap Algebra.TensorProduct.includeRight
+  set Q := q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight)
   let := Localization.AtPrime.algebraOfLiesOver P Q
   -- The closed fibre of `R_P → S_Q` is the local ring of the fibre `κ(P) ⊗[R] S` at `q`.
   have := h P

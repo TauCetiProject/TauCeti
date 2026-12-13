@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Comoment
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
+import TauCeti.Geometry.Symplectic.Manifold.Surface
 
 /-!
 # The two-sphere as a coadjoint orbit of `SO(3)`
@@ -49,13 +51,21 @@ for every `r`,
 
 (`TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`). Since the rotations span every tangent
 plane, this determines `r σ`: it is the KKS form of the sphere of radius `r`, transported to `S²`
-along `x ↦ r x`. Since the unit sphere has area `4π`
+along `x ↦ r x`. The sign is forced: for `r ≠ 0`, `x ↦ ν_{r x}` is a moment map for `r σ` but
+not for the form `-(r σ)` of the opposite sign convention
+(`TauCeti.not_isMomentMap_neg_smul_sphereAreaForm`). Since the unit sphere has area `4π`
 (`Orientation.integralTopForm_sphereOrientation_sphereVolumeForm`), the integral of `r σ` over `S²`
 with its outward-normal orientation is `4π r` (`TauCeti.integralTopForm_smul_sphereAreaForm`). For
 `r > 0` this is the KKS area of the coadjoint sphere of radius `r`, not its Euclidean area `4π r²`:
 read on that sphere, the KKS form is `1 / r` times its Euclidean area form. For `r ≤ 0` the
-integral is a signed value. Since an exact top form integrates to zero over the closed manifold
-`S²`, no nonzero multiple of `σ` is exact (`TauCeti.smul_sphereAreaForm_notMem_exactForms`).
+integral is a signed value; for its own symplectic orientation, the outward-normal orientation of
+`S²` when `r > 0` and its opposite when `r < 0`, the form `r σ`, `r ≠ 0`, integrates to `4π |r|`
+(`TauCeti.integralTopForm_orientation_smul_sphereAreaForm`). By change of variables, a
+nondegenerate two-form pulled back from `r σ` along a diffeomorphism onto `S²` also has area
+`4π |r|` for its own orientation (`integralTopForm_orientation_of_mpullback_smul_sphereAreaForm`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Since an exact top form integrates to
+zero over the closed manifold `S²`, no nonzero multiple of `σ` is exact
+(`TauCeti.smul_sphereAreaForm_notMem_exactForms`).
 The unsigned total Liouville measure `4π |r|` of `r σ` is computed in
 `TauCeti.Geometry.Symplectic.Manifold.Sphere.Area`
 (`Orientation.liouvilleMeasure_smul_sphereVolumeForm_univ`).
@@ -75,8 +85,15 @@ The unsigned total Liouville measure `4π |r|` of `r σ` is computed in
 * `TauCeti.range_soThreeDualEquiv_smul_sphere`: `x ↦ ν_(r x)` maps `S²` onto a coadjoint orbit
   of `SO(3)`.
 * `TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`: `r σ` is the KKS form on generators.
+* `TauCeti.not_isMomentMap_neg_smul_sphereAreaForm`: for `r ≠ 0`, `x ↦ ν_(r x)` is not a moment
+  map for `-(r σ)`.
 * `TauCeti.integralTopForm_smul_sphereAreaForm`: `r σ` integrates to `4π r` over `S²`, the KKS area
   of the coadjoint sphere of radius `r > 0`.
+* `TauCeti.integralTopForm_orientation_smul_sphereAreaForm`: for `r ≠ 0`, `r σ` integrates to
+  `4π |r|` over `S²` for its symplectic orientation.
+* `integralTopForm_orientation_of_mpullback_smul_sphereAreaForm`, in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`: a nondegenerate form pulled back from `r σ` along a
+  diffeomorphism onto `S²` has area `4π |r|` for its symplectic orientation.
 * `TauCeti.smul_sphereAreaForm_notMem_exactForms`: `r σ` is not exact for `r ≠ 0`.
 
 ## References
@@ -267,6 +284,30 @@ theorem orbitTangent_sphereRotationAction (x : S²) : sphereRotationAction.orbit
     cross_cross_eq_smul_sub_smul, hxv]
   simp [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property]
 
+/-- **The opposite sign of the KKS form breaks the moment map equation.** For `r ≠ 0`, the
+parametrization `x ↦ ν_(r x)` of the coadjoint sphere is a moment map of the rotations for `r σ`,
+the KKS form, but not for `-(r σ)`, the form `ν([ξ, η])` with the opposite sign (which
+integrates to `-4π r`, by `TauCeti.integralTopForm_smul_sphereAreaForm`). For the nondegenerate
+form `r σ`, the negative of a moment map is a moment map only of the zero action, while the
+rotations fill every tangent plane. -/
+theorem not_isMomentMap_neg_smul_sphereAreaForm {r : ℝ} (hr : r ≠ 0) :
+    ¬ (-(r • sphereAreaForm)).IsMomentMap sphereRotationAction
+      fun x : S² ↦ soThreeDualEquiv ℝ (r • ofLp (x : ℝ³)) := by
+  have h : (r • sphereAreaForm).IsMomentMap sphereRotationAction
+      fun x : S² ↦ soThreeDualEquiv ℝ (r • ofLp (x : ℝ³)) := by
+    simpa only [map_smul] using isMomentMap_sphereRotationAction.smul r
+  rw [SmoothTwoForm.isMomentMap_neg_iff,
+    h.isMomentMap_neg_iff_forall_eq_zero (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr)]
+  intro h0
+  obtain ⟨x⟩ : Nonempty S² := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  -- A nonzero tangent vector at `x` is a rotation `A x`, which would vanish.
+  have : Nontrivial (TangentSpace (𝓡 2) x) :=
+    inferInstanceAs (Nontrivial (EuclideanSpace ℝ (Fin 2)))
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace (𝓡 2) x)
+  obtain ⟨A, hA⟩ := (sphereRotationAction.mem_orbitTangent_iff (x := x) (v := v)).1
+    (orbitTangent_sphereRotationAction x ▸ Submodule.mem_top)
+  exact hv (hA ▸ h0 A x)
+
 /-- **The scaled sphere is a coadjoint orbit of `SO(3)`.** For every `r` and every `x₀ ∈ S²`, the
 functionals `ν_(r x)` for `x ∈ S²` are exactly the coadjoint orbit of `SO(3)` through
 `ν_(r x₀)`. So `x ↦ ν_(r x)` parametrizes the coadjoint sphere of radius `|r|`, whose KKS form is
@@ -305,6 +346,44 @@ theorem integralTopForm_smul_sphereAreaForm (r : ℝ) :
       (r • sphereAreaForm).val = 4 * Real.pi * r := by
   rw [Submodule.coe_smul, integralTopForm_smul, sphereAreaForm_eq_sphereVolumeForm,
     Orientation.integralTopForm_sphereOrientation_sphereVolumeForm, mul_comm]
+
+/-- **The area of `r σ` for its own orientation is `4π |r|`.** For `r ≠ 0`, the form `r σ` on `S²`
+integrates to `4π |r|` for its symplectic orientation, whatever the sign of `r`. -/
+theorem integralTopForm_orientation_smul_sphereAreaForm {r : ℝ} (hr : r ≠ 0) :
+    integralTopForm ((isSymplectic_sphereAreaForm.isNondegenerate.smul r hr).orientation
+      finrank_euclideanSpace_fin) (r • sphereAreaForm).val = 4 * Real.pi * |r| := by
+  rcases hr.lt_or_gt with hr | hr
+  · rw [orientation_smul_sphereAreaForm_of_neg hr, integralTopForm_neg,
+      integralTopForm_smul_sphereAreaForm, abs_of_neg hr]
+    ring
+  · rw [orientation_smul_sphereAreaForm_of_pos hr, integralTopForm_smul_sphereAreaForm,
+      abs_of_pos hr]
+
+/-- **The area of a symplectic sphere.** If a diffeomorphism `Φ : N ≃ S²` pulls `r σ` back to a
+nondegenerate two-form `τ`, then `τ` integrates to `4π |r|` over `N` for its symplectic
+orientation. Here `r ≠ 0`, since `τ` is nondegenerate. -/
+theorem SmoothTwoForm.IsNondegenerate.integralTopForm_orientation_of_mpullback_smul_sphereAreaForm
+    {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
+    [IsManifold I ∞ N] {τ : SmoothTwoForm I N} (hτ : τ.IsNondegenerate) (h2 : finrank ℝ E = 2)
+    {r : ℝ} (Φ : Diffeomorph I (𝓡 2) N S² ∞)
+    (h : SmoothForm.mpullback Φ Φ.contMDiff (r • sphereAreaForm) = τ) :
+    integralTopForm (hτ.orientation h2) τ.val = 4 * Real.pi * |r| := by
+  subst h
+  obtain rfl | hr := eq_or_ne r 0
+  · -- For `r = 0` the form `τ` is zero, which is degenerate at every point.
+    obtain ⟨y⟩ : Nonempty S² := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+    refine absurd ?_ ((SmoothTwoForm.isNondegenerate_iff_forall_ne_zero_of_finrank_eq_two h2).1 hτ
+      (Φ.symm y))
+    rw [zero_smul, map_zero]
+    exact ContinuousAlternatingMap.ext (SmoothBundleForm.val_zero_apply _)
+  -- Change variables along `Φ`, which preserves the symplectic orientations.
+  rw [SmoothForm.coe_mpullback,
+    Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt (f := Φ)
+      (fun x ↦ hτ.isOrientationPreservingAt_orientation h2
+        (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr) finrank_euclideanSpace_fin
+        Φ.contMDiff rfl x) (by simp),
+    integralTopForm_orientation_smul_sphereAreaForm hr]
 
 /-- **No nonzero multiple of the area form of `S²` is exact.** For `r ≠ 0`, the form `r σ` is not
 exact, so `σ` represents a nonzero class in the second de Rham cohomology of `S²`. -/

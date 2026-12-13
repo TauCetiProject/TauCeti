@@ -71,6 +71,8 @@ No `φ`-invariant structure on `M` is needed, and the prescribed data need not e
   are those of `J` with `σ_v` on the vertical tangent spaces.
 * `TauCeti.SmoothMappingTorus.contMDiffAt_verticalPullback`: the pullback of a smooth family is
   smooth.
+* `TauCeti.SmoothMappingTorus.continuous_verticalPullback_apply`: the pullback of a smooth complex
+  structure carries continuous families of tangent vectors to continuous families.
 * `TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eqOn_verticalPullback`:
   compatible block structures on `X_φ` with vertical part prescribed by complex structures on the
   vertical bundle of `Y_φ` over a closed set.
@@ -324,6 +326,42 @@ theorem contMDiffAt_verticalPullback
     (contMDiff_fst.prodMk (contMDiff_fst.comp contMDiff_snd)).prodMk
       (contMDiff_snd.comp contMDiff_snd)
   exact (contMDiffAt_verticalPullback_prod hJ).comp (l, p) (hre _)
+
+/-- **Continuity of the pullback.** If `J` is a smooth section of the endomorphism bundle of
+`ker dp`, its pullback carries continuous families of tangent vectors to continuous families: along
+a continuous map `g` to `ℝ × M`, if `x ↦ v x ∈ T_(g x).2 M` is continuous into the tangent bundle,
+so is `x ↦ K_(g x) (v x)`. -/
+theorem continuous_verticalPullback_apply
+    (hJ :
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+      letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+      ContMDiff (𝓘(ℝ).prod I)
+        ((𝓘(ℝ).prod I).prod
+          𝓘(ℝ, (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))) ∞
+        (fun y : SmoothMappingTorus φ ↦
+          TotalSpace.mk' ((Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] (Fin (Module.finrank ℝ E) → ℝ))
+            (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
+              (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+            y (J y).toLinearMap.toContinuousLinearMap))
+    {X : Type*} [TopologicalSpace X] {g : X → ℝ × M} {v : ∀ x, TangentSpace I (g x).2}
+    (hg : Continuous g) (hv : Continuous fun x ↦ (⟨(g x).2, v x⟩ : TangentBundle I M)) :
+    Continuous fun x ↦ (⟨(g x).2, verticalPullback J (g x) (v x)⟩ : TangentBundle I M) := by
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+  -- The pullback as a section over `ℝ × M`, smooth with a dummy real parameter.
+  have hK : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun r : ℝ × (ℝ × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) r.2.2
+        (verticalPullback J r.2).toLinearMap.toContinuousLinearMap) :=
+    fun r ↦ contMDiffAt_verticalPullback (IΛ := 𝓘(ℝ)) (J := fun _ ↦ J) ((hJ.comp contMDiff_snd) _)
+  -- Applied to the tangent vectors, it is a continuous map `ℝ × TM → TM`.
+  have hW : ContMDiff (𝓘(ℝ).prod I.tangent) I.tangent 0
+      (fun w : ℝ × TangentBundle I M ↦
+        (⟨w.2.proj, verticalPullback J (w.1, w.2.proj) w.2.snd⟩ : TangentBundle I M)) :=
+    ((hK.of_le (by simp)).comp (contMDiff_fst.prodMk (contMDiff_fst.prodMk
+      ((Bundle.contMDiff_proj (TangentSpace I)).comp contMDiff_snd)))).clm_bundle_apply
+        contMDiff_snd
+  exact (contMDiff_zero_iff.1 hW).comp (hg.fst.prodMk hv)
 
 /-! ### Prescribed vertical structures over closed regions of the mapping torus -/
 

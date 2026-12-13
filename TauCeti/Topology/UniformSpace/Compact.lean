@@ -5,13 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.UniformSpace.Basic
 import Mathlib.Topology.Compactness.Compact
+import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UniformSpace.Separation
 import Mathlib.Topology.UniformSpace.Compact
 
 /-!
 # Compact sets in uniform spaces: separating maps, disjoint images and near retractions
+
+A continuous injection of a compact uniform space into a Hausdorff uniform space is uniformly
+inducing (`Continuous.isUniformInducing_of_injective`).
 
 ## Finite subfamilies of separating maps
 
@@ -46,6 +51,22 @@ Alexander–Spanier cohomology uses.
 -/
 
 public section
+
+open Function Set
+
+/-- A continuous injection from a compact uniform space into a Hausdorff uniform
+space induces the source uniformity. -/
+theorem Continuous.isUniformInducing_of_injective {α : Type*} [UniformSpace α] [CompactSpace α]
+    {β : Type*} [UniformSpace β] [T2Space β] {f : α → β}
+    (hf : Continuous f) (hfi : Injective f) : IsUniformInducing f := by
+  have : CompactSpace (range f) := isCompact_iff_compactSpace.1 (isCompact_range hf)
+  let e := (hf.isClosedEmbedding hfi).isEmbedding.toHomeomorph
+  have hcomp : e.symm ∘ e = id := funext e.symm_apply_apply
+  have he : IsUniformInducing e :=
+    IsUniformInducing.of_comp (CompactSpace.uniformContinuous_of_continuous e.continuous)
+      (CompactSpace.uniformContinuous_of_continuous e.symm.continuous)
+      (hcomp ▸ IsUniformInducing.id)
+  exact (isUniformInducing_val (range f)).comp he
 
 namespace TauCeti
 
