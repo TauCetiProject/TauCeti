@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 
 /-!
