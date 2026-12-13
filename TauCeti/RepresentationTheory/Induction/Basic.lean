@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RepresentationTheory.Induced
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 
 /-!
 # General facts about induced representations
@@ -62,6 +63,16 @@ on the groups or on the representations.
 * `Representation.IntertwiningMap.ind_id`, `Representation.IntertwiningMap.ind_comp`: induction
   of intertwining maps is functorial.
 * `Representation.IntertwiningMap.ind_surjective`: induction preserves surjectivity.
+* `Representation.IntertwiningMap.retract_ind`: `Representation.IndV.retract` is natural in the
+  representation.
+* `Representation.IndV.eq_zero_of_forall_retract_ind_eq_zero`: along an injective homomorphism, an
+  element of an induced representation all of whose translates are killed by
+  `Representation.IndV.retract` is zero.
+* `Representation.IntertwiningMap.ind_injective`: induction along an injective homomorphism
+  preserves injectivity, with no assumption on the index of the range.
+* `Rep.mono_indMap`: induction along an injective homomorphism preserves monomorphisms, and
+  `Rep.indFunctor_preservesMonomorphisms`, `Rep.indFunctor_preservesFiniteLimits`: induction from
+  a subgroup is an exact functor.
 
 ## Implementation notes
 
@@ -287,6 +298,26 @@ theorem ind_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) 
   obtain ⟨s, rfl⟩ := LinearMap.lTensor_surjective _ hf t
   exact ⟨Coinvariants.mk _ s, rfl⟩
 
+/-- `Representation.IndV.retract` is natural in the representation: it intertwines the induction
+of an intertwining map `f` with `f`. -/
+theorem retract_ind {φ : G →* H} (hφ : Function.Injective φ) (f : IntertwiningMap ρ σ)
+    (x : IndV φ ρ) : IndV.retract hφ σ (f.ind φ x) = f (IndV.retract hφ ρ x) := by
+  suffices h : IndV.retract hφ σ ∘ₗ (f.ind φ).toLinearMap = f.toLinearMap ∘ₗ IndV.retract hφ ρ from
+    LinearMap.congr_fun h x
+  refine IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦ ?_
+  -- The generator statement is proved with `IndV.mk` folded, since rewriting the compositions
+  -- would unfold that abbreviation.
+  have key : IndV.retract hφ σ (f.ind φ (IndV.mk φ ρ h a)) =
+      f (IndV.retract hφ ρ (IndV.mk φ ρ h a)) := by
+    rw [ind_mk]
+    by_cases hh : h ∈ φ.range
+    · obtain ⟨g, rfl⟩ := hh
+      rw [IndV.retract_mk, IndV.retract_mk]
+      exact (LinearMap.congr_fun (f.isIntertwining' g⁻¹) a).symm
+    · rw [IndV.retract_mk_of_notMem_range hφ σ hh, IndV.retract_mk_of_notMem_range hφ ρ hh,
+        map_zero]
+  exact key
+
 end IntertwiningMap
 
 namespace Equiv
@@ -394,6 +425,72 @@ theorem le_ker_ind {ρ : Representation k H U} (hNH : N ≤ H)
 
 end Generators
 
+section Injective
+
+variable {k G H A B : Type*} [CommRing k] [Group G] [Group H] {φ : G →* H}
+  [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
+  {ρ : Representation k G A} {σ : Representation k G B}
+
+/-- **An element of an induced representation is determined by its coset components.** Along an
+injective homomorphism `φ : G →* H`, the carrier `(k[H] ⊗ A)_G` of the induced representation is
+the direct sum of the copies `⟦t ⊗ A⟧` of `A`, for `t` running over representatives of the cosets
+`φ(G) t`, and `Representation.IndV.retract hφ ρ (t • x)` is the component of `x` in the copy at
+such a representative `t`. So an element all of whose translates are killed by
+`Representation.IndV.retract` is zero. No assumption is made on the index of the range of `φ`. -/
+theorem IndV.eq_zero_of_forall_retract_ind_eq_zero (hφ : Function.Injective φ)
+    (ρ : Representation k G A) {x : IndV φ ρ}
+    (hx : ∀ h : H, IndV.retract hφ ρ (ind φ ρ h x) = 0) : x = 0 := by
+  -- The map placing a copy of `A` at the inverse of the chosen representative of each left coset
+  -- of the range of `φ`; these inverses represent the cosets `φ(G) t`.
+  let Ψ : (H ⧸ φ.range →₀ A) →ₗ[k] IndV φ ρ :=
+    Finsupp.lsum k fun q : H ⧸ φ.range ↦ IndV.mk φ ρ q.out⁻¹
+  have hΨ_single (q : H ⧸ φ.range) (a : A) :
+      Ψ (Finsupp.single q a) = IndV.mk φ ρ q.out⁻¹ a := by
+    simp [Ψ]
+  -- `Ψ` is surjective: the generator `⟦h ⊗ a⟧` is `⟦q.out⁻¹ ⊗ ρ g⁻¹ a⟧` for `q = h⁻¹ φ(G)`, where
+  -- `q.out = h⁻¹ φ(g)`.
+  have hΨ : Function.Surjective Ψ := by
+    rw [← LinearMap.range_eq_top, eq_top_iff, ← iSup_range_indV_mk_eq_top φ ρ]
+    refine iSup_le fun h ↦ ?_
+    rintro _ ⟨a, rfl⟩
+    obtain ⟨⟨_, g, rfl⟩, hg⟩ := QuotientGroup.mk_out_eq_mul φ.range h⁻¹
+    refine ⟨Finsupp.single ((h⁻¹ : H) : H ⧸ φ.range) (ρ g⁻¹ a), ?_⟩
+    have hmove : IndV.mk φ ρ (φ g * ((φ g)⁻¹ * h)) a = IndV.mk φ ρ ((φ g)⁻¹ * h) (ρ g⁻¹ a) := by
+      simp [ofMulAction_single]
+    rw [hΨ_single, hg, mul_inv_rev, inv_inv, ← hmove, mul_inv_cancel_left]
+  -- The coordinate of `Ψ v` at `q` is recovered by translating by `q.out⁻¹` and retracting.
+  have hcoord (v : H ⧸ φ.range →₀ A) (q : H ⧸ φ.range) :
+      IndV.retract hφ ρ (ind φ ρ q.out⁻¹ (Ψ v)) = v q := by
+    induction v using Finsupp.induction_linear with
+    | zero => simp
+    | add v w hv hw => rw [map_add, map_add, map_add, hv, hw, Finsupp.add_apply]
+    | single q' a =>
+      rw [hΨ_single, ind_mk, inv_inv]
+      by_cases hq : q' = q
+      · subst hq
+        rw [inv_mul_cancel, ← map_one φ, IndV.retract_mk]
+        simp
+      · rw [IndV.retract_mk_of_notMem_range hφ ρ fun hmem ↦ hq (by
+          rw [← QuotientGroup.out_eq' q', ← QuotientGroup.out_eq' q]
+          exact QuotientGroup.eq.2 hmem), Finsupp.single_eq_of_ne' hq]
+  obtain ⟨v, rfl⟩ := hΨ x
+  have hv : v = 0 := Finsupp.ext fun q ↦ (hcoord v q).symm.trans (hx q.out⁻¹)
+  rw [hv, map_zero]
+
+/-- **Induction along an injective homomorphism preserves injectivity** of intertwining maps: the
+group algebra `k[H]` is free over `k[G]`, so an induced map is injective on each coset component.
+No assumption is made on the index of the range of `φ`. -/
+theorem IntertwiningMap.ind_injective (hφ : Function.Injective φ) (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) : Function.Injective (f.ind φ) := by
+  refine (injective_iff_map_eq_zero (f.ind φ).toLinearMap).2 fun x hx ↦
+    IndV.eq_zero_of_forall_retract_ind_eq_zero hφ ρ fun h ↦ hf ?_
+  have hcomm : f.ind φ (Representation.ind φ ρ h x) = Representation.ind φ σ h (f.ind φ x) :=
+    LinearMap.congr_fun ((f.ind φ).isIntertwining' h) x
+  have hx' : f.ind φ x = 0 := hx
+  rw [← retract_ind hφ, hcomm, hx', map_zero, map_zero, map_zero]
+
+end Injective
+
 end Representation
 
 namespace Rep
@@ -413,5 +510,31 @@ theorem indMap_injective {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Gr
 instance indFunctor_faithful {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) :
     (indFunctor k S.subtype : Rep.{w'} k S ⥤ Rep k G).Faithful where
   map_injective h := indMap_injective S.subtype_injective h
+
+/-- Induction along an injective homomorphism of groups preserves monomorphisms of
+representations. -/
+theorem mono_indMap {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G] [Group H]
+    {φ : G →* H} (hφ : Function.Injective φ) {A B : Rep.{w'} k G} (f : A ⟶ B) [Mono f] :
+    Mono (indMap φ f) :=
+  (mono_iff_injective _).2 <| by
+    rw [indMap_hom]
+    exact f.hom.ind_injective hφ ((mono_iff_injective f).1 ‹_›)
+
+/-- Induction from a subgroup preserves monomorphisms, the functorial form of
+`Rep.mono_indMap`. -/
+instance indFunctor_preservesMonomorphisms {k : Type u} {G : Type v} [CommRing k] [Group G]
+    (S : Subgroup G) :
+    (indFunctor k S.subtype : Rep.{w'} k S ⥤ Rep k G).PreservesMonomorphisms where
+  preserves f _ := mono_indMap S.subtype_injective f
+
+/-- **Induction from a subgroup is exact**: it preserves finite limits of representations, as
+well as all colimits by `Rep.indResAdjunction`. No assumption is made on the index of the
+subgroup. -/
+instance indFunctor_preservesFiniteLimits {k : Type u} {G : Type v} [CommRing k] [Group G]
+    (S : Subgroup G) : Limits.PreservesFiniteLimits (indFunctor.{max w u v} k S.subtype) :=
+  have : Limits.PreservesColimits (indFunctor.{max w u v} k S.subtype) :=
+    (indResAdjunction.{w} k S.subtype).leftAdjoint_preservesColimits
+  have := (indFunctor.{max w u v} k S.subtype).preservesHomology_of_preservesMonos_and_cokernels
+  (indFunctor.{max w u v} k S.subtype).preservesFiniteLimits_of_preservesHomology
 
 end Rep
