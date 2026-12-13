@@ -39,9 +39,9 @@ open Multiplicative
 
 namespace SkewMonoidAlgebra
 
-section AddCommMonoid
+section AddMonoid
 
-variable {R : Type*} [AddCommMonoid R]
+variable {R : Type*} [AddMonoid R]
 
 /-- The horizontal span `max supp - min supp` of the support of a skew Laurent operator in `ℤ`.
 For zero or a nonzero monomial, this width is zero. -/
@@ -70,7 +70,7 @@ theorem supportWidth_single (a : Multiplicative ℤ) (c : R) :
 
 /-- The identity operator has support width zero. -/
 @[simp]
-theorem supportWidth_one {S : Type*} [AddCommMonoidWithOne S] :
+theorem supportWidth_one {S : Type*} [AddMonoidWithOne S] :
     (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).supportWidth = 0 := by
   rw [one_def, supportWidth_single]
 
@@ -181,6 +181,12 @@ theorem supportWidth_eq_zero_iff_exists_single {P : SkewMonoidAlgebra R (Multipl
   · rintro ⟨a, c, _, rfl⟩
     exact supportWidth_single a c
 
+end AddMonoid
+
+section AddCommMonoid
+
+variable {R : Type*} [AddCommMonoid R]
+
 /-- A Laurent operator supported in `[0, n)` is the sum of its monomials in that range. -/
 theorem sum_single_coeff_of_window {n : ℕ} (r : SkewMonoidAlgebra R (Multiplicative ℤ))
     (hr : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) :
@@ -286,13 +292,9 @@ theorem supportWidth_eq_zero_of_isUnit {P : SkewMonoidAlgebra R (Multiplicative 
     (hP : IsUnit P) : P.supportWidth = 0 := by
   by_cases h0 : P = 0
   · simp [h0]
+  have := nontrivial_of_ne _ _ h0
   obtain ⟨u, rfl⟩ := hP
-  have huinv : (u⁻¹ : (SkewMonoidAlgebra R (Multiplicative ℤ))ˣ).val ≠ 0 := by
-    intro h
-    have h1 : (1 : SkewMonoidAlgebra R (Multiplicative ℤ)) = 0 := by
-      rw [← Units.val_one, ← mul_inv_cancel u, Units.val_mul, h, mul_zero]
-    exact h0 (by rw [← mul_one (u : SkewMonoidAlgebra R (Multiplicative ℤ)), h1, mul_zero])
-  have hmul := supportWidth_mul h0 huinv
+  have hmul := supportWidth_mul h0 (Units.ne_zero u⁻¹)
   rw [← Units.val_mul, mul_inv_cancel, Units.val_one, supportWidth_one] at hmul
   exact Nat.eq_zero_of_add_eq_zero_right hmul.symm
 

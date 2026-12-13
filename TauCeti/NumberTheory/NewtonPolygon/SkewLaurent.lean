@@ -848,8 +848,8 @@ include hv in
 their Newton slopes when the coefficient action preserves the valuation. -/
 theorem newtonSlopes_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
     (P * Q).newtonSlopes v = P.newtonSlopes v + Q.newtonSlopes v :=
-  Multiset.ext.mpr fun σ ↦ by
-    simp only [count_newtonSlopes, Multiset.count_add, newtonSlopeMultiplicity_mul hv hP hQ]
+  newtonSlopes_mul_of_exists_ne_top hv
+    (exists_valuation_coeff_ne_top hP v) (exists_valuation_coeff_ne_top hQ v)
 
 local notation "D" => SkewMonoidAlgebra L (Multiplicative ℤ)
 

@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Lattice
-import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
+import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Quotients of a ring that are linearly isomorphic to the ring

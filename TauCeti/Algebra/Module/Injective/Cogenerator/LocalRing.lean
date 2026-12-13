@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Injective cogenerators over a commutative local ring

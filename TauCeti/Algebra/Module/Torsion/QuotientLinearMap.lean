@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Linear maps out of quotient-ring modules
@@ -25,9 +26,6 @@ No finiteness, freeness or self-injectivity assumption is needed.
 
 ## Main declarations
 
-* `LinearMap.apply_quotient_mk_eq_smul_apply_one`: a linear map out of `R ⧸ J` for a left ideal `J`
-  is determined by `f (Submodule.Quotient.mk 1)`, taking the value
-  `r • f (Submodule.Quotient.mk 1)` at the class of `r`.
 * `Ideal.quotientLinearMapEquivTorsionBySet`: the linear equivalence
   `((R ⧸ J) →ₗ[R] M) ≃ₗ[R] torsionBySet R M J`, given by evaluation at `1`.
 * `Ideal.linearMapEquivLinearMapTorsionBySet`: the general torsion-valued comparison for
@@ -41,20 +39,6 @@ No finiteness, freeness or self-injectivity assumption is needed.
 public section
 
 noncomputable section
-
-namespace LinearMap
-
-variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
-
-/-- A linear map out of `R ⧸ J` takes the value `r • f (Submodule.Quotient.mk 1)` at the
-class of `r`. -/
-theorem apply_quotient_mk_eq_smul_apply_one (f : (R ⧸ J) →ₗ[R] M) (r : R) :
-    f (Submodule.Quotient.mk r) = r • f (Submodule.Quotient.mk 1) := by
-  have hr : (Submodule.Quotient.mk r : R ⧸ J) = r • Submodule.Quotient.mk 1 := by
-    rw [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one]
-  rw [hr, map_smul]
-
-end LinearMap
 
 namespace Ideal
 

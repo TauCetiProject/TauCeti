@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Span
+import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
-import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Ideal.Quotient.LinearEquiv
 
 /-!

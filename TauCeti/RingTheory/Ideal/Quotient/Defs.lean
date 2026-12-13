@@ -10,7 +10,10 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 
 /-!
-# Quotient maps by two-sided ideals
+# Quotients by left ideals
+
+A linear map from the quotient by a left ideal is determined by its value on the class of
+`1` (`LinearMap.apply_quotient_mk_eq_smul_apply_one`).
 
 For a two-sided ideal `I` of a ring `R` and an element `x ∈ R`, the fibre of the quotient map
 `Ideal.Quotient.mk I : R →+* R ⧸ I` over `Ideal.Quotient.mk I x` is the coset `x + I`
@@ -24,6 +27,20 @@ residue modulo the principal ideal `(a)` if and only if `a ∣ x - y`
 -/
 
 public section
+
+namespace LinearMap
+
+variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
+
+/-- A linear map out of `R ⧸ J` takes the value `r • f (Submodule.Quotient.mk 1)` at the
+class of `r`. -/
+theorem apply_quotient_mk_eq_smul_apply_one (f : (R ⧸ J) →ₗ[R] M) (r : R) :
+    f (Submodule.Quotient.mk r) = r • f (Submodule.Quotient.mk 1) := by
+  have hr : (Submodule.Quotient.mk r : R ⧸ J) = r • Submodule.Quotient.mk 1 := by
+    rw [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one]
+  rw [hr, map_smul]
+
+end LinearMap
 
 namespace Ideal.Quotient
 
