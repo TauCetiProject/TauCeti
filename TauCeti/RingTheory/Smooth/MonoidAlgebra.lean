@@ -66,13 +66,8 @@ theorem AddMonoidAlgebra.prodNatToInt_apply (p : (α →₀ ℕ) × (β →₀ �
 
 /-- The canonical embedding `(α →₀ ℕ) × (β →₀ ℕ) →+ (α →₀ ℕ) × (β →₀ ℤ)` is injective. -/
 theorem AddMonoidAlgebra.prodNatToInt_injective :
-    Function.Injective (AddMonoidAlgebra.prodNatToInt α β) := by
-  intro p q h
-  rcases p with ⟨a₁, b₁⟩
-  rcases q with ⟨a₂, b₂⟩
-  simp only [AddMonoidAlgebra.prodNatToInt_apply, Prod.mk.injEq] at h
-  refine Prod.ext h.1 (Finsupp.ext fun b ↦ Nat.cast_injective (R := ℤ) ?_)
-  exact congrArg (fun f ↦ f b) h.2
+    Function.Injective (AddMonoidAlgebra.prodNatToInt α β) :=
+  Function.injective_id.prodMap (Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective)
 
 variable (R : Type*) [CommSemiring R]
 
@@ -101,12 +96,22 @@ private theorem AddMonoidAlgebra.mvPolynomialToProdInt_eq_comp :
     AddMonoidAlgebra.mvPolynomialToProdInt α β R =
       (mapDomainAlgHom R R (AddMonoidAlgebra.prodNatToInt α β)).comp
         (domCongr R R (Finsupp.sumFinsuppAddEquivProdFinsupp (α := α) (β := β) (M := ℕ))) := by
+  have hX (x : α ⊕ β) :
+      (MvPolynomial.X x : MvPolynomial (α ⊕ β) R) = single (Finsupp.single x 1) 1 := by
+    rw [← pow_one (MvPolynomial.X x), MvPolynomial.X_pow_eq_monomial,
+      MvPolynomial.single_eq_monomial]
   apply MvPolynomial.algHom_ext
-  rintro (a | b)
-  · rw [AlgHom.comp_apply, AddMonoidAlgebra.mvPolynomialToProdInt_X_inl]
-    simp [MvPolynomial.X, MvPolynomial.monomial, Finsupp.sumFinsuppAddEquivProdFinsupp]
-  · rw [AlgHom.comp_apply, AddMonoidAlgebra.mvPolynomialToProdInt_X_inr]
-    simp [MvPolynomial.X, MvPolynomial.monomial, Finsupp.sumFinsuppAddEquivProdFinsupp]
+  intro x
+  conv_rhs =>
+    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hX, domCongr_single, mapDomainAlgHom_apply,
+      mapDomain_single]
+  rcases x with a | b
+  · rw [AddMonoidAlgebra.mvPolynomialToProdInt_X_inl]
+    congr 1
+    ext z <;> simp [AddMonoidAlgebra.prodNatToInt_apply]
+  · rw [AddMonoidAlgebra.mvPolynomialToProdInt_X_inr]
+    congr 1
+    ext z <;> simp [AddMonoidAlgebra.prodNatToInt_apply]
 
 /-- When `β` is finite, `R[(α →₀ ℕ) × (β →₀ ℤ)]` is the localization of `R[(α →₀ ℕ) × (β →₀ ℕ)]`
 away from the monomial `(0, ∑ b, single b 1)`. -/
@@ -127,7 +132,11 @@ theorem AddMonoidAlgebra.isLocalization_away_mapDomainRingHom_prodNatToInt [Fint
     · simp
     · have hn : -y.2 b ≤ n := Int.le_trans (Int.self_le_toNat _)
         (Int.ofNat_le.mpr (Finset.le_sup (f := fun b : β ↦ (-y.2 b).toNat) (Finset.mem_univ b)))
-      simp [AddMonoidAlgebra.prodNatToInt_apply]
+      simp only [AddMonoidAlgebra.prodNatToInt_apply, Finsupp.mapRange_apply,
+        Finsupp.equivFunOnFinite_symm_apply_apply, Int.ofNat_toNat, Prod.smul_mk, nsmul_zero,
+        Prod.snd_add, Finsupp.coe_add, Finsupp.coe_smul, nsmul_eq_mul, Pi.add_apply, Pi.mul_apply,
+        Pi.natCast_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.univ_sum_single_apply',
+        Nat.cast_one, mul_one, sup_eq_left, ge_iff_le]
       omega
 
 end Maps
