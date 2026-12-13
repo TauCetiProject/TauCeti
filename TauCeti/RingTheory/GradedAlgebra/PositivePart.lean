@@ -113,6 +113,9 @@ homogeneous components all have positive degree. -/
 def positivePart : Submodule R A :=
   ⨆ (p : ℤ) (_ : 0 < p), 𝒜 p
 
+/-- The positive part is the supremum of all strictly positive homogeneous pieces. -/
+theorem positivePart_def : positivePart 𝒜 = ⨆ (p : ℤ) (_ : 0 < p), 𝒜 p := (rfl)
+
 variable {𝒜}
 
 /-- A homogeneous element of positive degree lies in the positive part. -/

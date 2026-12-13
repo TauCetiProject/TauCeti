@@ -10,14 +10,15 @@ public import TauCeti.RingTheory.GradedAlgebra.Trivial
 import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Category.GradedModuleCat.Projective
 import TauCeti.LinearAlgebra.Graded.Splitting
+import TauCeti.Algebra.Module.GradedModule.ProjectiveFibre
 
 /-!
 # Extending a projective graded module from its fibre
 
 For a nonnegatively graded augmented algebra `A` whose augmentation removes the positive-degree
-part, a bounded-below projective graded module `M` is extended from its fibre `Q`, provided that
-fibre is projective over the coefficient ring `k`. A homogeneous section of the fibre map
-induces the isomorphism `A ⊗[k] Q ≃ M` by scalar extension.
+part, a bounded-below projective graded module `M` is extended from its fibre `Q`.
+Projectivity of the fibre over `k` follows from projectivity of `M` over `A`. A homogeneous
+section of the fibre map induces the isomorphism `A ⊗[k] Q ≃ M` by scalar extension.
 
 The fibre `Q` is graded over the trivially graded `k`, and `A ⊗[k] Q` carries the total-degree
 grading of `TauCeti.GradedModuleCat.extendScalars`. The comparison is the morphism that the
@@ -31,7 +32,7 @@ field hypothesis is required.
 * `TauCeti.GradedModuleCat.bijective_liftBaseChange_of_fiber`: a homogeneous section of the
   fibre map of a bounded-below projective graded module extends to a bijection
   `A ⊗[k] Q → M`.
-* `TauCeti.GradedModuleCat.exists_tensorProduct_equiv_of_projective_fiber`: a bounded-below
+* `TauCeti.GradedModuleCat.exists_tensorProduct_equiv_of_fiber`: a bounded-below
   projective graded module is isomorphic, preserving degrees, to the scalar extension of its
   projective fibre, compatibly with the fibre map.
 
@@ -57,17 +58,6 @@ variable {k A M Q : Type u} [CommRing k] [CommRing A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A) [GradedAlgebra 𝒜]
   (G : InternalGrading k M ℤ) (H : InternalGrading k Q ℤ)
   [SetLike.GradedSMul 𝒜 G.piece]
-
-omit [GradedAlgebra 𝒜] in
-/-- A fibre map whose kernel is the positive-degree action is compatible with the augmentation:
-`q (a • x) = ε a • q x`. -/
-private theorem fiber_map_smul (ε : A →ₐ[k] k) (q : M →ₗ[k] Q)
-    (hqker : LinearMap.ker q = (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M))
-    (hε : ∀ a, a - algebraMap k A (ε a) ∈ ⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) (a : A) (x : M) :
-    q (a • x) = ε a • q x := by
-  have h : (a - algebraMap k A (ε a)) • x ∈ LinearMap.ker q :=
-    hqker ▸ Submodule.smul_mem_smul (hε a) Submodule.mem_top
-  simpa [LinearMap.mem_ker, sub_smul, sub_eq_zero] using h
 
 omit [GradedAlgebra 𝒜] in
 /-- After removing its constant tensor, an element of the scalar extension belongs to the
@@ -136,7 +126,8 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
     (h𝒜 : ∀ p < 0, 𝒜 p = ⊥) (bM : ℤ) (hM : ∀ p < bM, G.piece p = ⊥) :
     Function.Bijective (σ.liftBaseChange A) := by
   have hqs (x : Q) : q (σ x) = x := LinearMap.congr_fun hqσ x
-  have hqa := fiber_map_smul 𝒜 ε q hqker hε
+  have hqa := q.map_smul_of_ker_eq_positive_smul_top 𝒜 ε
+    (by simpa only [positivePart_def] using hqker) (by simpa only [positivePart_def] using hε)
   let f := fiberComparison 𝒜 G H σ hσ
   have hQ : ∀ p < bM, H.piece p = ⊥ := by
     intro p hp
@@ -175,11 +166,9 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
 /-- A bounded-below projective graded module over a nonnegatively graded algebra is a scalar
 extension of its fibre. The equivalence preserves total degree and induces the identity on the
 fibre. The fibre is specified by a surjective homogeneous map with kernel the positive-degree
-action. Projectivity of the fibre over `k` is assumed, rather than derived from that of `M`,
-because deriving it needs the identification of the fibre with the base change of `M` along
-the augmentation, which this file does not provide. -/
-theorem exists_tensorProduct_equiv_of_projective_fiber
-    [Module.Projective A M] [Module.Projective k Q]
+action. Projectivity of the fibre over `k` follows by reduction along the augmentation. -/
+theorem exists_tensorProduct_equiv_of_fiber
+    [Module.Projective A M]
     (ε : A →ₐ[k] k) (q : M →ₗ[k] Q)
     (hq : LinearMap.IsHomogeneous q G.piece H.piece 0)
     (hsurj : Function.Surjective q)
@@ -192,6 +181,9 @@ theorem exists_tensorProduct_equiv_of_projective_fiber
         (extendScalarsObj (algebraMap_mem_of_mem_trivialGrading 𝒜)
           (ofInternalGrading H)).grading.piece G.piece 0 ∧
       ∀ x, q (e (1 ⊗ₜ[k] x)) = x := by
+  let : Module.Projective k Q :=
+    projective_of_ker_eq_positive_smul_top 𝒜 ε q hsurj
+      (by simpa only [positivePart_def] using hqker) (by simpa only [positivePart_def] using hε)
   obtain ⟨σ, hqσ, hσ⟩ := hq.exists_rightInverse hsurj
   rw [neg_zero] at hσ
   let e := LinearEquiv.ofBijective (σ.liftBaseChange A)
