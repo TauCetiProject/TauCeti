@@ -25,9 +25,7 @@ estimate on a set covered by finitely many pieces
 `eLpNorm f p (μ.restrict (⋃ i ∈ t, s i)) ≤ ∑ i ∈ t, eLpNorm f p (μ.restrict (s i))`.
 No measurability of the sets is needed. The same bound holds on any set covered by finitely many
 pieces (`MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`), so a function in `Lᵖ` on each
-piece is in `Lᵖ` on the covered set (`MeasureTheory.MemLp.restrict_of_subset_iUnion`). At every
-exponent, including `p < 1`, a bound `B` on each of `J` pieces gives the bound `|J|^(1/p) B` on the
-covered set (`MeasureTheory.eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion`). By
+piece is in `Lᵖ` on the covered set (`MeasureTheory.MemLp.restrict_of_subset_iUnion`). By
 compactness, a function in `Lᵖ` on a neighbourhood within a compact set of each of its points is
 in `Lᵖ` on the compact set (`IsCompact.memLp_restrict_of_forall_nhdsWithin`), and local estimates
 `lpNorm f p (μ.restrict (s ∩ V)) ≤ C * N` near each point of a compact set containing `s` glue to
@@ -60,8 +58,6 @@ the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
   norm suffices).
 * `MeasureTheory.eLpNorm_restrict_biUnion_finset_le`: subadditivity over a finite union.
 * `MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`: subadditivity over a finite cover.
-* `MeasureTheory.eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion`: a uniform bound on the
-  pieces of a finite cover, at every exponent.
 * `MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`: the `L^∞` seminorm over a countable union.
 * `MeasureTheory.MemLp.restrict_of_subset_iUnion`: `Lᵖ` on each piece of a finite cover gives
   `Lᵖ` on the covered set.
@@ -235,45 +231,6 @@ theorem eLpNorm_exponent_top_restrict_iUnion {ι : Type*} [Countable ι] (f : α
   · obtain ⟨i, hi⟩ := not_forall.1 (mt aestronglyMeasurable_iUnion_iff.2 hf)
     rw [eLpNorm_of_not_aestronglyMeasurable hf]
     exact le_iSup_of_le i (eLpNorm_of_not_aestronglyMeasurable hi).ge
-
-/-- **The `Lᵖ` seminorm over a finite cover, at every exponent.** If `s` is covered by the sets
-`t i`, `i ∈ J`, and the `Lᵖ` seminorm of `f` on each piece is at most `B`, then its `Lᵖ` seminorm
-on `s` is at most `|J|^(1/p) B`. Unlike `MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`,
-this needs no `1 ≤ p`: it adds up the `p`-th powers of the seminorms
-(`MeasureTheory.eLpNorm_add_measure_rpow_le`). For `p = 0` and `p = ∞` the factor is `1`. The
-sets need not be measurable or disjoint. -/
-theorem eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion {ι : Type*} (f : α → ε) {s : Set α}
-    {J : Finset ι} {t : ι → Set α} (hs : s ⊆ ⋃ i ∈ J, t i) {B : ℝ≥0∞}
-    (hB : ∀ i ∈ J, eLpNorm f p (μ.restrict (t i)) ≤ B) :
-    eLpNorm f p (μ.restrict s) ≤ (J.card : ℝ≥0∞) ^ (1 / p.toReal) * B := by
-  classical
-  refine (eLpNorm_mono_measure f (Measure.restrict_mono_set μ hs)).trans ?_
-  rcases eq_or_ne p 0 with rfl | hp0
-  · by_cases hm : AEStronglyMeasurable f (μ.restrict (⋃ i ∈ J, t i))
-    · simp [eLpNorm_exponent_zero hm]
-    rw [← Finset.set_biUnion_coe, Set.biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff] at hm
-    obtain ⟨i, hi⟩ := not_forall.1 hm
-    have hB' := top_le_iff.1
-      ((eLpNorm_of_not_aestronglyMeasurable hi).symm.trans_le (hB i i.property))
-    simp [hB']
-  rcases eq_or_ne p ∞ with rfl | hp
-  · rw [← Finset.set_biUnion_coe, Set.biUnion_eq_iUnion, eLpNorm_exponent_top_restrict_iUnion]
-    simpa using fun i hi ↦ hB i hi
-  have hr := ENNReal.toReal_pos hp0 hp
-  -- The `p`-th power of the seminorm is subadditive over a finite union.
-  have hsum (J : Finset ι) : eLpNorm f p (μ.restrict (⋃ i ∈ J, t i)) ^ p.toReal ≤
-      ∑ i ∈ J, eLpNorm f p (μ.restrict (t i)) ^ p.toReal := by
-    induction J using Finset.induction_on with
-    | empty => simp [hr]
-    | insert a J ha ih =>
-      rw [Finset.set_biUnion_insert, Finset.sum_insert ha]
-      exact (ENNReal.rpow_le_rpow (eLpNorm_mono_measure f (Measure.restrict_union_le _ _))
-        hr.le).trans ((eLpNorm_add_measure_rpow_le f _ _).trans (by gcongr))
-  rw [← ENNReal.rpow_le_rpow_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
-    one_div_mul_cancel hr.ne', ENNReal.rpow_one]
-  calc _ ≤ ∑ i ∈ J, eLpNorm f p (μ.restrict (t i)) ^ p.toReal := hsum J
-    _ ≤ ∑ _i ∈ J, B ^ p.toReal := Finset.sum_le_sum fun i hi ↦ ENNReal.rpow_le_rpow (hB i hi) hr.le
-    _ = _ := by simp
 
 /-- **Subadditivity of `lpNorm` over a finite cover.** For `1 ≤ p`, the `Lᵖ` norm of `f` on a set
 covered by the sets `s i`, `i ∈ t`, is at most the sum of its `Lᵖ` norms on the pieces, provided
