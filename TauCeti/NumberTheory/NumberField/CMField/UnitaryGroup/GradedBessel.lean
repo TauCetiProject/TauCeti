@@ -111,7 +111,7 @@ theorem besselRationalPoints_def :
 
 /-- `g` lies in `R(𝔸)` exactly when its graded coordinates lie in the Bessel groups of the graded
 Gram matrix over the infinite and over the finite adeles. -/
-theorem mem_besselGroup_iff {g : adelicUnitaryGroup E s} :
+@[simp] theorem mem_besselGroup_iff {g : adelicUnitaryGroup E s} :
     g ∈ V.besselGroup Y ↔ V.infiniteGradedCoords Y g ∈ gradedBesselGroup X m _ ∧
       V.finiteGradedCoords Y g ∈ gradedBesselGroup X m _ :=
   -- `besselGroup` is by definition the intersection of the two preimages.
