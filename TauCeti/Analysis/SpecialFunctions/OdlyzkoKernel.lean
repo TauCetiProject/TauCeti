@@ -233,6 +233,33 @@ is `2 (h ⋆ h)`. -/
 noncomputable def odlyzkoKernelFactor : ℝ → ℝ :=
   (Icc (-(1 / 2)) (1 / 2)).indicator fun x => cos (π * x)
 
+/-- The half cosine arch is `cos (π x)` on `[-1/2, 1/2]`. -/
+theorem odlyzkoKernelFactor_of_abs_le {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    odlyzkoKernelFactor x = cos (π * x) :=
+  indicator_of_mem (mem_Icc.2 (abs_le.1 hx)) _
+
+/-- The half cosine arch vanishes for `|x| > 1/2`. -/
+theorem odlyzkoKernelFactor_of_one_half_lt_abs {x : ℝ} (hx : 1 / 2 < |x|) :
+    odlyzkoKernelFactor x = 0 :=
+  indicator_of_notMem (fun h => hx.not_ge (abs_le.2 h)) _
+
+/-- The half cosine arch is nonzero exactly on `(-1/2, 1/2)`; at `±1/2` the cosine vanishes. -/
+theorem support_odlyzkoKernelFactor :
+    support odlyzkoKernelFactor = Ioo (-(1 / 2)) (1 / 2) := by
+  ext x
+  rw [mem_support, mem_Ioo, ← abs_lt]
+  rcases lt_or_ge (1 / 2) |x| with hx | hx
+  · simpa [odlyzkoKernelFactor_of_one_half_lt_abs hx] using hx.le
+  rw [odlyzkoKernelFactor_of_abs_le hx, ← cos_abs, abs_mul, abs_of_pos pi_pos]
+  refine ⟨fun h => hx.lt_of_ne fun hx' => h ?_, fun h => (cos_pos_of_mem_Ioo ⟨?_, ?_⟩).ne'⟩
+  · rw [hx', mul_one_div, cos_pi_div_two]
+  · nlinarith [abs_nonneg x, pi_pos]
+  · nlinarith [pi_pos]
+
+theorem tsupport_odlyzkoKernelFactor :
+    tsupport odlyzkoKernelFactor = Icc (-(1 / 2)) (1 / 2) := by
+  rw [tsupport, support_odlyzkoKernelFactor, closure_Ioo (by norm_num)]
+
 /-- The half cosine arch is even. -/
 @[simp]
 theorem odlyzkoKernelFactor_neg (x : ℝ) : odlyzkoKernelFactor (-x) = odlyzkoKernelFactor x := by
@@ -306,10 +333,7 @@ theorem isPositiveDefiniteSub_odlyzkoKernel :
   have h := (isPositiveDefiniteSub_convolution_comp_neg
     (memLp_odlyzkoKernelFactor 2)).real_smul zero_le_two
   rw [funext odlyzkoKernelFactor_neg] at h
-  convert h using 2 with x
-  rw [odlyzkoKernel_eq_two_mul_convolution, Complex.real_smul]
-  push_cast
-  rfl
+  simpa [odlyzkoKernel_eq_two_mul_convolution, Complex.real_smul] using h
 
 /-! ### The half-line integral -/
 
@@ -333,7 +357,8 @@ theorem integral_Ioi_odlyzkoKernel : ∫ x in Ioi 0, odlyzkoKernel x = 4 / π ^ 
   rw [intervalIntegral.integral_congr (g := fun x => (1 - x) * cos (π * x) + sin (π * x) / π)
       fun x hx => ?_, intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hderiv x)
       ((by fun_prop : Continuous _).intervalIntegrable _ _)]
-  · simp
+  · simp only [sub_self, mul_one, sin_pi, mul_zero, zero_div, cos_pi, mul_neg, zero_sub, sub_zero,
+      sin_zero, cos_zero, sub_neg_eq_add]
     field_simp
     ring
   · rw [uIcc_of_le zero_le_one] at hx
