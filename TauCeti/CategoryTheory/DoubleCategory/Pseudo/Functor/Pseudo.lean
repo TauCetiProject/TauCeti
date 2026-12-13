@@ -580,39 +580,31 @@ theorem id_toOplax : (id D).toOplax = OplaxDoubleFunctor.id D :=
 /-- The lax unit comparison transformation of `PseudoDoubleFunctor.id D` is the identity. -/
 @[simp]
 theorem id_toLax_mapUnitNatTrans :
-    (id D).toLax.mapUnitNatTrans = 𝟙 (PseudoDoubleCategory.unit D) := by
-  apply NatTrans.ext
-  funext a
-  simp only [LaxDoubleFunctor.mapUnitNatTrans_app, toLax_mapUnit, id_mapUnit, CellIso.refl_hom]
-  rfl
+    (id D).toLax.mapUnitNatTrans = 𝟙 (PseudoDoubleCategory.unit D) :=
+  eq_of_heq ((congr_arg_heq LaxDoubleFunctor.mapUnitNatTrans (id_toLax (D := D))).trans
+    (heq_of_eq (LaxDoubleFunctor.id_mapUnitNatTrans (D := D))))
 
 /-- The lax composition comparison transformation of `PseudoDoubleFunctor.id D` is the identity. -/
 @[simp]
 theorem id_toLax_mapCompNatTrans :
-    (id D).toLax.mapCompNatTrans = 𝟙 (PseudoDoubleCategory.hcompFunctor D) := by
-  apply NatTrans.ext
-  funext X
-  simp only [LaxDoubleFunctor.mapCompNatTrans_app, toLax_mapComp, id_mapComp, CellIso.refl_hom]
-  rfl
+    (id D).toLax.mapCompNatTrans = 𝟙 (PseudoDoubleCategory.hcompFunctor D) :=
+  eq_of_heq ((congr_arg_heq LaxDoubleFunctor.mapCompNatTrans (id_toLax (D := D))).trans
+    (heq_of_eq (LaxDoubleFunctor.id_mapCompNatTrans (D := D))))
 
 /-- The oplax unit comparison transformation of `PseudoDoubleFunctor.id D` is the identity. -/
 @[simp]
 theorem id_toOplax_mapUnitNatTrans :
-    (id D).toOplax.mapUnitNatTrans = 𝟙 (PseudoDoubleCategory.unit D) := by
-  apply NatTrans.ext
-  funext a
-  simp only [OplaxDoubleFunctor.mapUnitNatTrans_app, toOplax_mapUnit, id_mapUnit, CellIso.refl_inv]
-  rfl
+    (id D).toOplax.mapUnitNatTrans = 𝟙 (PseudoDoubleCategory.unit D) :=
+  eq_of_heq ((congr_arg_heq OplaxDoubleFunctor.mapUnitNatTrans (id_toOplax (D := D))).trans
+    (heq_of_eq (OplaxDoubleFunctor.id_mapUnitNatTrans (D := D))))
 
 /-- The oplax composition comparison transformation of `PseudoDoubleFunctor.id D` is the
 identity. -/
 @[simp]
 theorem id_toOplax_mapCompNatTrans :
-    (id D).toOplax.mapCompNatTrans = 𝟙 (PseudoDoubleCategory.hcompFunctor D) := by
-  apply NatTrans.ext
-  funext X
-  simp only [OplaxDoubleFunctor.mapCompNatTrans_app, toOplax_mapComp, id_mapComp, CellIso.refl_inv]
-  rfl
+    (id D).toOplax.mapCompNatTrans = 𝟙 (PseudoDoubleCategory.hcompFunctor D) :=
+  eq_of_heq ((congr_arg_heq OplaxDoubleFunctor.mapCompNatTrans (id_toOplax (D := D))).trans
+    (heq_of_eq (OplaxDoubleFunctor.id_mapCompNatTrans (D := D))))
 
 @[simp]
 theorem id_toPseudofunctor : (id D).toPseudofunctor = Pseudofunctor.id (LooseBicat D) := by

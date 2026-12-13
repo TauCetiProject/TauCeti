@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Adjunction.Doctrinal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Adjunction.Pseudo
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Adjunction
 
 /-!
 # Doctrinal adjunction in `DblCat`
