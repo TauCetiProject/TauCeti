@@ -8,12 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.Geometry.Lie.Exponential.Smoothness
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Block
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
@@ -21,9 +19,10 @@ import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 /-!
 # The Liouville measure in angle coordinates over a parametrized section
 
-Let a commutative Lie group `G` with Lie algebra `𝔤`, such as a torus, with `n = dim G`, act
-smoothly on a manifold `M` of dimension `2 (r + n)`, preserving a two-form `σ`, with moment map
-`μ : M → 𝔤*` (`TauCeti.SmoothTwoForm.HamiltonianTorusData`). Let `s : 𝔤* × ℝ^{2r} → M` be a smooth
+Let a connected commutative Lie group `G` with Lie algebra `𝔤`, such as a torus, with `n = dim G`,
+so that every element of `G` is an exponential `exp ξ`, act smoothly on a manifold `M` of dimension
+`2 (r + n)`, preserving a two-form `σ`, with moment map `μ : M → 𝔤*`
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData`). Let `s : 𝔤* × ℝ^{2r} → M` be a smooth
 *section* of the moment map over an open set `U`: `μ (s (c, b)) = c`, with free orbits through its
 values, meeting every orbit at most once. The extra coordinates `b ∈ ℝ^{2r}` parametrize the section
 within each level, as a chart of the reduced space does.
@@ -34,8 +33,10 @@ Fix vectors `Rᵢ` of the Lie algebra forming a basis of the period lattice
 
 `Φ(θ, a, b) = exp (∑ᵢ θᵢ Rᵢ) • s (∑ⱼ aⱼ Dⱼ, b)`.
 
-It sweeps the section around by the group. This file computes the Liouville measure
-`|σ^(r+n)| / (r+n)!` of the saturation `{g • s p | p ∈ U}` of the section in these coordinates
+It is the angle map `TauCeti.torusAngleMap` of `s` read in the linear coordinates
+`(θ, a, b) ↦ (∑ᵢ θᵢ Rᵢ, ∑ⱼ aⱼ Dⱼ, b)`, and sweeps the section around by the group. This file
+computes the Liouville measure `|σ^(r+n)| / (r+n)!` of the saturation `{g • s p | p ∈ U}` of the
+section in these coordinates
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_eq_map_withDensity`): it is
 the image under `Φ` of Lebesgue measure on
 
@@ -126,7 +127,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 variable (I G) in
 /-- The **angle map** `(θ, a, b) ↦ exp (∑ᵢ θᵢ Rᵢ) • s (∑ⱼ aⱼ Dⱼ, b)` of a map
 `s : 𝔤* × ℝ^{2r} → M`, typically a section of a moment map, for vectors `Rᵢ` of the Lie algebra
-`𝔤 = E` and covectors `Dⱼ` of `𝔤*`. -/
+`𝔤 = E` and covectors `Dⱼ` of `𝔤*`: the angle map `TauCeti.torusAngleMap` of `s` in the linear
+coordinates `(θ, a, b) ↦ (∑ᵢ θᵢ Rᵢ, ∑ⱼ aⱼ Dⱼ, b)`. -/
 def sectionAngleMap (R : Fin n → E) (D : Fin n → StrongDual ℝ E)
     (s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M)
     (w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) : M :=
@@ -144,16 +146,25 @@ theorem sectionAngleMap_apply (R : Fin n → E) (D : Fin n → StrongDual ℝ E)
 variable {R : Fin n → E} {D : Fin n → StrongDual ℝ E}
   {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M} {U : Set (StrongDual ℝ E × (Fin (2 * r) → ℝ))}
 
-/-- The point `(∑ⱼ aⱼ Dⱼ, b)` of the domain of the section at the coordinates `(θ, a, b)`. -/
-private def sectionCoord (D : Fin n → StrongDual ℝ E)
-    (w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) : StrongDual ℝ E × (Fin (2 * r) → ℝ) :=
-  (∑ j, w.2.1 j • D j, w.2.2)
+/-- The linear coordinates `(θ, a, b) ↦ (∑ᵢ θᵢ Rᵢ, ∑ⱼ aⱼ Dⱼ, b)` of `𝔤 × 𝔤* × ℝ^{2r}` given by
+vectors `Rᵢ` of the Lie algebra `𝔤` and covectors `Dⱼ` of `𝔤*`. -/
+private def angleCoord (R : Fin n → E) (D : Fin n → StrongDual ℝ E) :
+    ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) →L[ℝ]
+      E × StrongDual ℝ E × (Fin (2 * r) → ℝ) :=
+  LinearMap.toContinuousLinearMap ((Fintype.linearCombination ℝ R).prodMap
+    ((Fintype.linearCombination ℝ D).prodMap LinearMap.id))
 
 omit [FiniteDimensional ℝ E] in
-private theorem contDiff_sectionCoord :
-    ContDiff ℝ ∞ (sectionCoord (r := r) D) := by
-  unfold sectionCoord
-  fun_prop
+/-- The linear coordinates send `(θ, a, b)` to `(∑ᵢ θᵢ Rᵢ, ∑ⱼ aⱼ Dⱼ, b)`. -/
+private theorem angleCoord_apply (w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) :
+    angleCoord R D w = (∑ i, w.1 i • R i, ∑ j, w.2.1 j • D j, w.2.2) :=
+  rfl
+
+omit [TopologicalSpace M] in
+/-- The angle map is `TauCeti.torusAngleMap` read in the linear coordinates. -/
+private theorem sectionAngleMap_eq_comp :
+    sectionAngleMap I G R D s = torusAngleMap I G s ∘ angleCoord R D :=
+  funext fun _ ↦ (torusAngleMap_apply (I := I) (G := G) s _ _).symm
 
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
 /-- The angle map is smooth wherever the section is. -/
@@ -161,18 +172,9 @@ theorem contMDiffOn_sectionAngleMap
     (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U) :
     ContMDiffOn 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞
       (sectionAngleMap I G R D s) {w | (∑ j, w.2.1 j • D j, w.2.2) ∈ U} := by
-  have hX : ContDiff ℝ ∞ fun w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦
-      (∑ i, w.1 i • R i : E) := by
-    fun_prop
-  have hexp : ContMDiff 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) I ∞
-      fun w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦
-        mulInvariantExp (I := I) (G := G) (∑ i, w.1 i • R i : E) :=
-    contMDiff_mulInvariantExp.comp (contMDiff_iff_contDiff.2 hX)
-  have hsec : ContMDiffOn 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞
-      (fun w ↦ s (sectionCoord D w)) {w | (∑ j, w.2.1 j • D j, w.2.2) ∈ U} :=
-    hs.comp (contMDiff_iff_contDiff.2 contDiff_sectionCoord).contMDiffOn fun _ hw ↦ hw
-  exact (contMDiff_smul (I := I) (I' := 𝓘(ℝ, E')) (n := ∞)).comp_contMDiffOn
-    (hexp.contMDiffOn.prodMk hsec)
+  rw [sectionAngleMap_eq_comp]
+  exact (contMDiffOn_torusAngleMap hs).comp (angleCoord R D).contMDiffOn
+    fun _ hw ↦ ⟨mem_univ _, hw⟩
 
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
 /-- The angle map is differentiable over the open domain of a smooth section. -/
@@ -180,10 +182,26 @@ theorem mdifferentiableAt_sectionAngleMap (hU : IsOpen U)
     (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
     {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)} (hw : (∑ j, w.2.1 j • D j, w.2.2) ∈ U) :
     MDifferentiableAt 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E')
-      (sectionAngleMap I G R D s) w :=
-  ((contMDiffOn_sectionAngleMap hs).contMDiffAt
-    ((hU.preimage (contDiff_sectionCoord (D := D)).continuous).mem_nhds hw)).mdifferentiableAt
-    (by simp)
+      (sectionAngleMap I G R D s) w := by
+  rw [sectionAngleMap_eq_comp]
+  exact (mdifferentiableAt_torusAngleMap hU hs hw _).comp w (angleCoord R D).mdifferentiableAt
+
+omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
+/-- By the chain rule, the differential of the angle map is the differential of
+`TauCeti.torusAngleMap` read in the linear coordinates. -/
+private theorem mfderiv_sectionAngleMap (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
+    {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)} (hw : (∑ j, w.2.1 j • D j, w.2.2) ∈ U)
+    (v : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) :
+    mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E')
+        (sectionAngleMap I G R D s) w v =
+      mfderiv 𝓘(ℝ, E × StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') (torusAngleMap I G s)
+        (angleCoord R D w) (angleCoord R D v) := by
+  rw [sectionAngleMap_eq_comp]
+  exact (mfderiv_comp_apply w (mdifferentiableAt_torusAngleMap hU hs hw _)
+    (angleCoord R D).mdifferentiableAt v).trans
+      (congrArg _ (congrArg (fun L : ((Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) →L[ℝ]
+        E × StrongDual ℝ E × (Fin (2 * r) → ℝ) ↦ L v) ((angleCoord R D).mfderiv_eq (x := w))))
 
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
 /-- **The angle directions.** In a direction `(θ', 0, 0)`, the angle map moves its points along
@@ -196,32 +214,11 @@ theorem mfderiv_sectionAngleMap_angle (hU : IsOpen U)
         (sectionAngleMap I G R D s) w (θ', 0, 0) =
       fundamentalVectorField (I := I) (G := G) 𝓘(ℝ, E') (∑ i, θ' i • R i : E)
         (sectionAngleMap I G R D s w) := by
-  set y := s (∑ j, w.2.1 j • D j, w.2.2)
-  set X : E := ∑ i, w.1 i • R i
-  set Y : E := ∑ i, θ' i • R i
-  set v : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) := (θ', 0, 0)
-  have hd0 : MDifferentiableAt 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E')
-      (sectionAngleMap I G R D s) (w + (0 : ℝ) • v) := by
-    rw [zero_smul, add_zero]
-    exact mdifferentiableAt_sectionAngleMap hU hs hw
-  have hline := hd0.mfderiv_comp_add_smul_apply_one
-  rw [zero_smul, add_zero] at hline
-  -- Along the line, only the angle moves: the curve is `t ↦ exp (X + t Y) • y`.
-  have hF : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E')
-      (fun X' : E ↦ mulInvariantExp (I := I) (G := G) (X' : GroupLieAlgebra I G) • y)
-      (X + (0 : ℝ) • Y) :=
-    ((contMDiff_smul (I := I) (I' := 𝓘(ℝ, E')) (n := ∞)).comp
-      (contMDiff_mulInvariantExp.prodMk contMDiff_const)).mdifferentiableAt (by simp)
-  have hlineF := hF.mfderiv_comp_add_smul_apply_one
-  beta_reduce at hlineF
-  rw [zero_smul, add_zero] at hlineF
-  have hcurve : (fun t : ℝ ↦ sectionAngleMap I G R D s (w + t • v)) =
-      fun t ↦ mulInvariantExp (I := I) (G := G) ((X + t • Y : E) : GroupLieAlgebra I G) • y := by
-    funext t
-    simp [sectionAngleMap, v, X, Y, y, Finset.sum_add_distrib, add_smul, Finset.smul_sum,
-      smul_smul]
-  rw [← hline, hcurve]
-  exact hlineF.trans (mfderiv_mulInvariantExp_smul_const (I := I) (G := G) y X Y)
+  rw [mfderiv_sectionAngleMap hU hs hw, sectionAngleMap_eq_comp, comp_apply, angleCoord_apply,
+    angleCoord_apply]
+  -- The direction `(θ', 0, 0)` reads `(∑ᵢ θ'ᵢ Rᵢ, 0)` in `𝔤 × (𝔤* × ℝ^{2r})`.
+  simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, Prod.mk_zero_zero]
+  exact mfderiv_torusAngleMap_inl hU hs hw _ _
 
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
 /-- **The section directions.** In a direction `(0, a', b')`, the angle map at `(θ, a, b)` is the
@@ -238,38 +235,10 @@ theorem mfderiv_sectionAngleMap_section (hU : IsOpen U)
         (s (∑ j, w.2.1 j • D j, w.2.2))
         (mfderiv 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s
           (∑ j, w.2.1 j • D j, w.2.2) (∑ j, a' j • D j, b')) := by
-  set g := mulInvariantExp (I := I) (G := G) (∑ i, w.1 i • R i : E)
-  set p : StrongDual ℝ E × (Fin (2 * r) → ℝ) := (∑ j, w.2.1 j • D j, w.2.2)
-  set u : StrongDual ℝ E × (Fin (2 * r) → ℝ) := (∑ j, a' j • D j, b')
-  set v : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) := (0, a', b')
-  have hd0 : MDifferentiableAt 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E')
-      (sectionAngleMap I G R D s) (w + (0 : ℝ) • v) := by
-    rw [zero_smul, add_zero]
-    exact mdifferentiableAt_sectionAngleMap hU hs hw
-  have hline := hd0.mfderiv_comp_add_smul_apply_one
-  rw [zero_smul, add_zero] at hline
-  -- Along the line, only the point of the section moves.
-  have hcurve : (fun t : ℝ ↦ sectionAngleMap I G R D s (w + t • v)) =
-      (fun x : M ↦ g • x) ∘ fun t ↦ s (p + t • u) := by
-    funext t
-    simp [sectionAngleMap, v, g, p, u, Finset.sum_add_distrib, add_smul, Finset.smul_sum,
-      smul_smul]
-  have hp0 : p + (0 : ℝ) • u = p := by simp
-  have hsp : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s
-      (p + (0 : ℝ) • u) := by
-    rw [hp0]
-    exact (hs.contMDiffAt (hU.mem_nhds hw)).mdifferentiableAt (by simp)
-  have hg : HasMFDerivAt 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s (p + (0 : ℝ) • u))
-      (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s p)) := by
-    rw [hp0]
-    exact ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt
-      (by simp)).hasMFDerivAt
-  rw [← hline, hcurve, (hg.comp (0 : ℝ) hsp.hasMFDerivAt_comp_add_smul).mfderiv]
-  -- Unfold the composite applied to `1`; `rw` cannot see through the tangent-space types.
-  change mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s p)
-    (mfderiv 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s (p + (0 : ℝ) • u)
-      ((1 : ℝ) • u)) = _
-  rw [one_smul, hp0]
+  rw [mfderiv_sectionAngleMap hU hs hw, angleCoord_apply, angleCoord_apply]
+  -- The direction `(0, a', b')` reads `(0, (∑ⱼ a'ⱼ Dⱼ, b'))` in `𝔤 × (𝔤* × ℝ^{2r})`.
+  simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero]
+  exact mfderiv_torusAngleMap_inr hU hs hw _ _
 
 /-! ### The fibre volume density -/
 
@@ -513,33 +482,6 @@ namespace SmoothTwoForm.HamiltonianTorusData
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 omit [I.Boundaryless] [T2Space G] in
-/-- **The moment map along a section.** If `μ (s p) = p.1` on an open set `U`, then
-`dμ(ds_p u)(ξ) = u.1 ξ` for `p ∈ U`: the differential of `μ ∘ s` is the first projection. -/
-private theorem differential_mfderiv_section (h : σ.HamiltonianTorusData μ) (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
-    (hμs : ∀ p ∈ U, (LinearMap.toContinuousLinearMap (μ (s p)) : StrongDual ℝ E) = p.1)
-    {p : StrongDual ℝ E × (Fin (2 * r) → ℝ)} (hp : p ∈ U)
-    (u : StrongDual ℝ E × (Fin (2 * r) → ℝ)) (ξ : GroupLieAlgebra I G) :
-    h.toIsMomentMap.differential (s p)
-      (mfderiv 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s p u) ξ = u.1 ξ := by
-  set f : M → ℝ := fun x ↦ μ x ξ
-  have hf : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ) ∞ f := h.contMDiff ξ
-  have hsp : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s p :=
-    (hs.contMDiffAt (hU.mem_nhds hp)).mdifferentiableAt (by simp)
-  -- Near `p`, the component `μ_ξ ∘ s` is the evaluation `p' ↦ p'.1 ξ`.
-  have hloc : f ∘ s =ᶠ[𝓝 p] fun p' : StrongDual ℝ E × (Fin (2 * r) → ℝ) ↦ p'.1 ξ :=
-    eventually_of_mem (hU.mem_nhds hp) fun p' hp' ↦
-      congrArg (fun L : StrongDual ℝ E ↦ L ξ) (hμs p' hp')
-  rw [h.toIsMomentMap.differential_apply]
-  refine (mvfderiv_comp_apply p (hf.mdifferentiableAt (by simp)) hsp u).symm.trans ?_
-  rw [hloc.mvfderiv_eq]
-  refine (mvfderiv_eq_fderiv_apply _ p u).trans ?_
-  -- `ξ` lives in `𝔤 = T₁G`, read as a vector of the model space `E` to evaluate covectors.
-  have hev := ((ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).comp
-    (ContinuousLinearMap.fst ℝ (StrongDual ℝ E) (Fin (2 * r) → ℝ))).hasFDerivAt (x := p)
-  exact congrArg (fun L : StrongDual ℝ E × (Fin (2 * r) → ℝ) →L[ℝ] ℝ ↦ L u) hev.fderiv
-
-omit [I.Boundaryless] [T2Space G] in
 /-- **The group acts by symplectic linear maps on tangent spaces**: `σ_{g • y}` pulled back along
 `d(g •)_y` is `σ_y`. -/
 private theorem compContinuousLinearMap_mfderiv_smul (h : σ.HamiltonianTorusData μ) (g : G)
@@ -564,12 +506,7 @@ private theorem apply_frameBasis {V : Type*} [AddCommGroup V] [Module ℝ V]
       (fun l ↦ L (0, 0, Pi.single l 1)) (Fin.cast (by omega) t) := by
   funext t
   rw [frameBasis_apply]
-  have hc : 2 * (r + n) = 2 * n + 2 * r := by omega
-  obtain ⟨u, rfl⟩ : ∃ u, Fin.cast hc.symm u = t := ⟨Fin.cast hc t, by simp⟩
-  rw [Fin.cast_cast, Fin.cast_eq_self]
-  refine Fin.addCases (fun i ↦ ?_) (fun l ↦ ?_) u
-  · rw [Fin.append_left, Fin.append_left]
-  · rw [Fin.append_right, Fin.append_right]
+  exact congrFun (Fin.comp_append_comp_cast L _ _ (by omega)) t
 
 omit [I.Boundaryless] [T2Space G] in
 /-- **The group preserves the symplectic volume of tangent vectors**: the `r`-th wedge power of
@@ -582,6 +519,7 @@ private theorem wedgePow_mfderiv_smul (h : σ.HamiltonianTorusData μ) (g : G) (
   rw [← compContinuousLinearMap_mfderiv_smul h g y,
     ← ContinuousAlternatingMap.wedgePow_compContinuousLinearMap,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
+  -- Both sides evaluate `σ_y ^ r` on the tuple `l ↦ d(g •)_y (v l)`, once written as a composite.
   rfl
 
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
@@ -664,7 +602,7 @@ private theorem volumeForm_sectionAngleMap (h : σ.HamiltonianTorusData μ) (hU 
             A (mfderiv 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s p u)] = u.1 ξ :=
     (SmoothBundleForm.eval₂_apply σ _ _ _).symm.trans
       ((h.eval₂_fundamentalVectorField_mfderiv_smul g (s p) ξ _).trans
-        (differential_mfderiv_section h hU hs hμs hw u ξ))
+        (h.differential_mfderiv_section hU hs (ContinuousLinearMap.fst ℝ _ _) hμs hw u ξ))
   have h₀₀ (i j : Fin n) : σ.val (sectionAngleMap I G R D s w) ![B (i, 0), B (j, 0)] = 0 := by
     rw [hB0, hB0]
     exact (SmoothBundleForm.eval₂_apply σ _ _ _).symm.trans
@@ -843,7 +781,8 @@ end SmoothTwoForm.HamiltonianTorusData
 /-- **The Liouville measure of the saturation of a section in angle coordinates.** Let `s` be a
 smooth section of the moment map over an open set `U ⊆ 𝔤* × ℝ^{2r}`, `μ (s p) = p.1`, landing in
 free orbits and meeting every orbit at most once, on a manifold of dimension `2 N` with
-`N = r + n`, `n = dim G`. Let the `Rᵢ` be a basis of the period lattice `{ξ | exp (2π ξ) = 1}`
+`N = r + n`, `n = dim G`, and suppose that every element of `G` is an exponential. Let the `Rᵢ` be
+a basis of the period lattice `{ξ | exp (2π ξ) = 1}`
 and `B` the dual basis of `𝔤*`. Then
 the Liouville measure `|σ^N| / N!` of the saturation `{g • s p | p ∈ U}` is the image under
 the angle map `(θ, a, b) ↦ exp (∑ᵢ θᵢ Rᵢ) • s (∑ⱼ aⱼ Bⱼ, b)` of Lebesgue measure on the box
@@ -874,9 +813,8 @@ theorem SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_eq_map_with
   set W := {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
     w.1 ∈ univ.pi (fun _ ↦ Ioo 0 (2 * Real.pi)) ∧ (∑ j, w.2.1 j • B j, w.2.2) ∈ U}
   have hWo : IsOpen W := by
-    refine ((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).preimage
-      continuous_fst).inter (hU.preimage ?_)
-    exact (contDiff_sectionCoord (D := ⇑B)).continuous
+    exact ((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).preimage
+      continuous_fst).inter (hU.preimage (by fun_prop))
   rw [map_withDensity_restrict_sectionAngleMap h hU hs hμs hRB hWo (fun _ hw ↦ hw.2)
     (injOn_sectionAngleMap hfree hinj hRB hlat)]
   refine Measure.restrict_congr_set (ae_eq_set.2 ⟨?_, ?_⟩)
@@ -940,7 +878,9 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq
   have hμ : Measurable fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable
   have hW : {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
-      w.1 ∈ box ∧ (∑ j, w.2.1 j • B j, w.2.2) ∈ U} = box ×ˢ V := rfl
+      w.1 ∈ box ∧ (∑ j, w.2.1 j • B j, w.2.2) ∈ U} = box ×ˢ V := by
+    ext w
+    simp only [mem_ofPred_eq, mem_prod, V]
   have hWo : IsOpen (box ×ˢ V) := (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).prod
     (hU.preimage hK)
   -- The weighted Lebesgue measure on the box is a product.

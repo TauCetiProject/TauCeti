@@ -157,14 +157,14 @@ private theorem restrict_duistermaatHeckmanMeasure_eq {s : StrongDual ℝ E → 
     have hL : L = B.equivFunL.symm := funext fun a ↦ (B.equivFun_symm_apply a).symm
     rw [hL, ← Basis.addHaar_basisFun, Module.Basis.map_addHaar, hB]
   have hV : {q : (Fin n → ℝ) × (Fin (2 * 0) → ℝ) | (∑ j, q.1 j • B j, q.2) ∈ U ×ˢ univ} =
-      (L ⁻¹' U) ×ˢ univ := by
-    ext q
-    simp [L]
+      (L ⁻¹' U) ×ˢ univ := Set.ext fun q ↦ by simp [L]
+  -- The map `(a, b) ↦ ∑ⱼ aⱼ Bⱼ` reads only the action coordinates `a`.
+  have hLfst : (fun q : (Fin n → ℝ) × (Fin (2 * 0) → ℝ) ↦ ∑ j, q.1 j • B j) = L ∘ Prod.fst := rfl
   simp_rw [SmoothTwoForm.fiberVolumeDensity_zero, abs_one, ENNReal.ofReal_one]
-  rw [show (fun _ : (Fin n → ℝ) × (Fin (2 * 0) → ℝ) ↦ (1 : ENNReal)) = 1 from rfl, withDensity_one,
-    hV, show (fun q : (Fin n → ℝ) × (Fin (2 * 0) → ℝ) ↦ ∑ j, q.1 j • B j) = L ∘ Prod.fst from rfl,
-    ← Measure.map_map hLc.measurable measurable_fst, Measure.volume_eq_prod,
-    ← Measure.prod_restrict, Measure.map_fst_prod, Measure.restrict_apply_univ]
+  rw [withDensity_const, one_smul, hV, hLfst, ← Measure.map_map hLc.measurable measurable_fst]
+  -- The first marginal of the restricted product measure.
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.map_fst_prod,
+    Measure.restrict_apply_univ]
   -- The parameter space is a point, of volume one.
   rw [show (volume : Measure (Fin (2 * 0) → ℝ)) univ = 1 by
       rw [volume_pi, Measure.pi_univ]
