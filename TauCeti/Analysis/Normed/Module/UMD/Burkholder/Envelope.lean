@@ -329,7 +329,7 @@ theorem CubeBound.burkholderEnvelope_smul {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
   hC.burkholderEnvelope_smul_of_norm_eq hp rfl x y
 
 /-- Separate unimodular phases in the two variables leave the envelope unchanged. -/
-theorem CubeBound.burkholderEnvelope_phase {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
+theorem CubeBound.burkholderEnvelope_smul_smul_of_norm_eq_one {p : ℝ} (hp : 0 < p) {C : ℝ≥0}
     (hC : CubeBound 𝕜 E (.ofReal p) C) {a b : 𝕜} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1)
     (x y : E) : burkholderEnvelope 𝕜 p C (a • x) (b • y) =
       burkholderEnvelope 𝕜 p C x y := by
@@ -347,7 +347,7 @@ theorem burkholder_certificate {p : ℝ} (hp : 0 < p) (C : ℝ≥0) :
   · intro hC
     exact ⟨_, hC.zigzagConcave_burkholderEnvelope hp, hC.burkholderEnvelope_zero hp,
       hC.le_burkholderEnvelope hp, hC.burkholderEnvelope_smul hp,
-      fun _ _ ha hb ↦ hC.burkholderEnvelope_phase hp ha hb⟩
+      fun _ _ ha hb ↦ hC.burkholderEnvelope_smul_smul_of_norm_eq_one hp ha hb⟩
   · rintro ⟨U, hU, hzero, hmajorant, _⟩
     apply hU.cubeBound ENNReal.ofReal_ne_top C _ hzero.le
     simpa only [ENNReal.toReal_ofReal hp.le] using hmajorant
