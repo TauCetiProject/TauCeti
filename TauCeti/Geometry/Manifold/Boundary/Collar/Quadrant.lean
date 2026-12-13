@@ -24,7 +24,7 @@ the face `{0} × ℝ × F`, and the open quadrant onto the open half-space
 (`TauCeti.quadrantFoldHomeomorph`). This file uses it to transfer the two facts of
 `TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall` from half-balls to quadrants.
 
-* **Charts from compactness at a corner.** Let `L` be a compact Hausdorff space, `w ∈ L` and
+* **Charts from local compactness at a corner.** Let `L` be a locally compact space, `w ∈ L` and
   `Ξ : L → ℝ × ℝ × F` a map that is continuous and injective on an open neighbourhood of `w`,
   with both of its first two coordinates nonnegative there. Suppose that the points `s` of the open
   quadrant near `0` are hit, `Ξ (Λ s) = s`, by points `Λ s` that converge to `w` as `s` tends to
@@ -84,13 +84,13 @@ theorem preimage_quadrantFoldHomeomorph_setOf_pos {E : Type*} [TopologicalSpace 
   ext s
   simp [lt_min_iff]
 
-variable {L F : Type*} [TopologicalSpace L] [CompactSpace L] [T2Space L] [NormedAddCommGroup F]
+variable {L F : Type*} [TopologicalSpace L] [LocallyCompactSpace L] [NormedAddCommGroup F]
 
-/-- **A half-ball chart at a corner, from a locally injective map of a compact space.** Let `L` be
-compact Hausdorff and `Ξ : L → ℝ × (ℝ × F)` continuous and injective on an open neighbourhood `O₁`
-of `w`, with nonnegative first two coordinates on `O₁`. If the points `s` of the open quadrant
-`0 < s₁, 0 < s₂` near `0` are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0`
-(so that `Ξ w = 0`), then the folded map
+/-- **A half-ball chart at a corner, from a locally injective map of a locally compact space.**
+Let `L` be locally compact and `Ξ : L → ℝ × (ℝ × F)` continuous and injective on an open
+neighbourhood `O₁` of `w`, with nonnegative first two coordinates on `O₁`. If the points `s` of
+the open quadrant `0 < s₁, 0 < s₂` near `0` are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as
+`s` tends to `0` (so that `Ξ w = 0`), then the folded map
 
 `ρ ↦ (min (Ξ ρ)₁ (Ξ ρ)₂, (Ξ ρ)₁ - (Ξ ρ)₂, (Ξ ρ)₃)`
 
@@ -142,7 +142,7 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn_quadrant {Ξ : L → ℝ × (�
   exact min_eq_iff.trans ⟨Or.imp And.left And.left,
     Or.imp (fun h ↦ ⟨h, h ▸ hb⟩) (fun h ↦ ⟨h, h ▸ ha⟩)⟩
 
-/-- **Local collars at a corner.** Let `L` be compact Hausdorff, `B ⊆ L`, `w` a point of `B`, and
+/-- **Local collars at a corner.** Let `L` be locally compact, `B ⊆ L`, `w` a point of `B`, and
 `Ξ : L → ℝ × (ℝ × F)` continuous and injective on an open neighbourhood `O₁` of `w`, with
 nonnegative first two coordinates on `O₁`, such that a point of `O₁` lies in `B` exactly when one
 of the first two coordinates of `Ξ` vanishes there. If the points `s` of the open
