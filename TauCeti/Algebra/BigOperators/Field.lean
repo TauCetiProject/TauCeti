@@ -17,6 +17,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
@@ -49,6 +50,8 @@ as `w` tends to infinity.
 * `Finset.sum_sum_sum_erase_sub_inv_mul_sub_inv_eq_zero`: cyclic cancellation of off-diagonal
   products `(x i - x j)⁻¹ * (x i - x k)⁻¹` (`k ≠ j`) over an injective family on a finite set in any
   field.
+* `Finset.sum_sum_erase_sub_inv_sq` counts each squared inverse gap twice in the sum over
+  ordered pairs of distinct indices, even when some values coincide.
 * `Finset.sum_sq_div_sub_sq_sum_div`: the deficit in Bergström's inequality
   `(∑ a i) ^ 2 / ∑ b i ≤ ∑ a i ^ 2 / b i` is the weighted sum of squared residuals
   `∑ (a i - c * b i) ^ 2 / b i` with `c = (∑ a i) / ∑ b i`, an identity in any field whenever
@@ -101,6 +104,16 @@ theorem prod_sub_pow_eq_pow_sum_mul_prod_one_sub_mul_inv_pow {ι K : Type*} [Fie
   congr 1
   field_simp
 
+-- The midpoints of the unit intervals below n sum to half the area of the n-by-n square.
+private theorem sum_range_natCast_add_inv_two {K : Type*} [DivisionSemiring K] [NeZero (2 : K)]
+    (n : ℕ) : ∑ k ∈ range n, ((k : K) + 2⁻¹) = (n : K) ^ 2 / 2 := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [sum_range_succ, ih, Nat.cast_succ, (Commute.one_right (k : K)).add_sq]
+    simp only [mul_one, one_pow, two_mul, add_div, add_halves, one_div]
+    rw [add_assoc]
+
 /-- The increments `a * u + (k * a + a / 2) * a * X` of the quadratic
 `t ↦ t * u + t ^ 2 * X / 2` along the grid `k * a` sum, over `k < n`, to the increment
 `n * a * u + (n * a) ^ 2 * X / 2` of the quadratic from `0` to `n * a`, in any division semiring
@@ -110,26 +123,11 @@ theorem sum_range_add_mul_add_div_two {K : Type*} [DivisionSemiring K] [NeZero (
     ∑ k ∈ Finset.range n, (a * u + (k * a + a / 2) * a * X) =
       n * a * u + (n * a) ^ 2 * X / 2 := by
   have htwo (x : K) : Commute (2⁻¹ : K) x := (Nat.commute_cast x 2).symm.inv_left₀
-  have hhalf : ∑ k ∈ range n, ((k : K) + 2⁻¹) = (n : K) ^ 2 / 2 := by
-    induction n with
-    | zero => simp
-    | succ k ih =>
-      rw [sum_range_succ, ih, Nat.cast_succ, (Commute.one_right (k : K)).add_sq]
-      simp only [mul_one, one_pow, two_mul, add_div, add_halves, one_div]
-      rw [add_assoc]
   have hn : Commute (n : K) a := (Nat.commute_cast a n).symm
-  rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul, ← mul_assoc]
-  congr 1
-  calc
-    _ = ∑ k ∈ range n, ((k : K) + 2⁻¹) * (a ^ 2 * X) := by
-      apply sum_congr rfl
-      intro k _
-      rw [div_eq_mul_inv, ← (htwo a).eq, ← add_mul]
-      simp only [sq, mul_assoc]
-    _ = (n : K) ^ 2 / 2 * (a ^ 2 * X) := by rw [← sum_mul, hhalf]
-    _ = (n * a) ^ 2 * X / 2 := by
-      rw [div_eq_mul_inv, (htwo (a ^ 2 * X)).right_comm, hn.mul_pow]
-      simp only [div_eq_mul_inv, mul_assoc]
+  have ha : a / 2 = 2⁻¹ * a := by rw [div_eq_mul_inv, (htwo a).eq]
+  rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul]
+  simp only [ha, ← add_mul, ← sum_mul, sum_range_natCast_add_inv_two, hn.mul_pow]
+  simp only [sq, div_eq_mul_inv, mul_assoc, (htwo _).left_comm, (htwo X).eq]
 
 /-- The sum of the natural numbers below `n`, cast into a division ring where `2 ≠ 0`. -/
 theorem sum_range_natCast {K : Type*} [DivisionRing K] [NeZero (2 : K)] (n : ℕ) :
@@ -185,6 +183,17 @@ theorem sum_sum_sum_erase_sub_inv_mul_sub_inv_eq_zero {ι K : Type*} [DecidableE
     rw [← neg_sub (x a) (x j), ← neg_sub (x a) (x k), ← neg_sub (x j) (x k)]
     field_simp [h_aj, h_ak, h_jk]; ring
 
+/-- Summing squared inverse gaps over ordered pairs counts each unordered pair twice.
+In a division ring a zero gap contributes zero, so the values of `x` need not be distinct. -/
+theorem sum_sum_erase_sub_inv_sq {ι K : Type*} [LinearOrder ι] [Fintype ι]
+    [LocallyFiniteOrderTop ι] [DivisionRing K] (x : ι → K) :
+    ∑ i, ∑ j ∈ univ.erase i, (x i - x j)⁻¹ ^ 2 = 2 * ∑ i, ∑ j ∈ Ioi i, (x i - x j)⁻¹ ^ 2 := by
+  let _ := LocallyFiniteOrderBot.ofIic ι (fun i ↦ univ.filter (· ≤ i)) fun _ _ ↦ by simp
+  rw [sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi (fun i j ↦ (x i - x j)⁻¹ ^ 2),
+    nsmul_eq_mul, Nat.cast_ofNat]
+  intro i j
+  rw [← neg_sub (x j), inv_neg, neg_sq]
+
 /-- The deficit in Bergström's inequality as a weighted sum of squared residuals: in a field, if
 `b i = 0 → a i = 0` for `i ∈ s`, then
 `∑ a i ^ 2 / b i - (∑ a i) ^ 2 / ∑ b i = ∑ (a i - c * b i) ^ 2 / b i`, where
@@ -211,22 +220,22 @@ theorem sum_sq_div_sub_sq_sum_div {ι K : Type*} [Field K] (s : Finset ι) {a b 
   · field_simp
     ring
 
+-- Partial fractions for consecutive nonzero elements in a division ring.
+private theorem inv_mul_add_one_eq_inv_sub_inv {K : Type*} [DivisionRing K] {x : K}
+    (hx : x ≠ 0) (hx' : x + 1 ≠ 0) :
+    (x * (x + 1))⁻¹ = x⁻¹ - (x + 1)⁻¹ := by
+  have hc : Commute x (x + 1) := (Commute.refl x).add_right (Commute.one_right x)
+  rw [hc.inv_sub_inv hx hx', add_sub_cancel_left, one_div]
+
 /-- **A telescoping sum.** In a division ring of characteristic zero, for natural numbers `k ≤ N`,
 `∑_{k ≤ n < N} ((n + 1)(n + 2))⁻¹ = (k + 1)⁻¹ - (N + 1)⁻¹`. -/
 theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [DivisionRing K] [CharZero K] {k N : ℕ}
     (hkN : k ≤ N) :
     ∑ n ∈ Ico k N, (((n : K) + 1) * ((n : K) + 2))⁻¹ = ((k : K) + 1)⁻¹ - ((N : K) + 1)⁻¹ := by
-  have hfrac (x : K) (hx : x ≠ 0) (hx' : x + 1 ≠ 0) :
-      (x * (x + 1))⁻¹ = x⁻¹ - (x + 1)⁻¹ := by
-    have hc : Commute x (x + 1) := (Commute.refl x).add_right (Commute.one_right x)
-    rw [hc.inv_sub_inv hx hx', add_sub_cancel_left, one_div]
-  calc
-    _ = ∑ n ∈ Ico k N, (-(((n + 1 : ℕ) : K) + 1)⁻¹ - -((n : K) + 1)⁻¹) := by
-      apply sum_congr rfl
-      intro n _
-      rw [neg_sub_neg, Nat.cast_succ, ← one_add_one_eq_two, ← add_assoc]
-      exact hfrac _ (Nat.cast_add_one_ne_zero n) (by exact_mod_cast Nat.succ_ne_zero (n + 1))
-    _ = _ := by rw [sum_Ico_sub (fun n ↦ -((n : K) + 1)⁻¹) hkN, neg_sub_neg]
+  have hstep (n : ℕ) := inv_mul_add_one_eq_inv_sub_inv (K := K) (Nat.cast_add_one_ne_zero n)
+    (by simpa using Nat.cast_add_one_ne_zero (R := K) (n + 1))
+  simpa only [neg_sub_neg, Nat.cast_succ, ← one_add_one_eq_two, ← add_assoc, ← hstep] using
+    sum_Ico_sub (fun n ↦ -((n : K) + 1)⁻¹) hkN
 
 /-- **A telescoping product.** In a field of characteristic zero,
 `∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))`, since `1 - m⁻² = (m - 1)(m + 1) / m ^ 2`. -/
