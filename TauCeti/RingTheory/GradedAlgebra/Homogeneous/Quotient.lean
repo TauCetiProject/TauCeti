@@ -85,24 +85,17 @@ images of the graded pieces. -/
 theorem isInternal_map {B : Type*} [Semiring B] [Algebra R B] (f : A →ₐ[R] B)
     (hf : Function.Surjective f) (hker : (RingHom.ker (f : A →+* B)).IsHomogeneous 𝒜) :
     DirectSum.IsInternal (fun i => (𝒜 i).map f.toLinearMap) := by
-  let I := RingHom.ker (f : A →+* B)
-  let e := Ideal.quotientKerAlgEquivOfSurjective hf
-  have hcomp : e.toLinearEquiv.toLinearMap ∘ₗ (Ideal.Quotient.mkₐ R I).toLinearMap =
-      f.toLinearMap := by
-    ext x
-    -- The linear-map wrappers evaluate to the algebra equivalence and quotient map.
-    exact Ideal.quotientKerAlgEquivOfSurjective_mk hf x
-  have hp : (fun i => (quotientPiece 𝒜 I i).map e.toLinearEquiv.toLinearMap) =
-      fun i => (𝒜 i).map f.toLinearMap := by
-    funext i
-    rw [quotientPiece_def, ← Submodule.map_comp, hcomp]
-  rw [← hp]
-  let : DirectSum.Decomposition (quotientPiece 𝒜 I) :=
-    (isInternal_quotientPiece 𝒜 I hker).chooseDecomposition
-  -- Transport via the inverse equivalence, using the existing restriction theorem.
-  refine TauCeti.DirectSum.isInternal_comap (quotientPiece 𝒜 I) _
-    e.symm.toLinearMap e.symm.injective (fun i x => ?_) fun i x => e.symm.surjective _
-  exact Submodule.mem_map_equiv (quotientPiece 𝒜 I i)
+  refine TauCeti.DirectSum.isInternal_map 𝒜 _ f hf (fun _ _ => Submodule.mem_map)
+    fun x y hxy i => ?_
+  -- Representatives with the same image differ by an element of the homogeneous kernel; `B` is
+  -- only a semiring, so subtraction is carried out in `A`.
+  have h0 : x - y ∈ RingHom.ker (f : A →+* B) := by
+    rw [RingHom.mem_ker, RingHom.coe_coe, sub_eq_add_neg, map_add, hxy, ← map_add,
+      add_neg_cancel, map_zero]
+  have hi := RingHom.mem_ker.mp (hker i h0)
+  rw [RingHom.coe_coe] at hi
+  rw [← sub_add_cancel x y, DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
+    map_add, hi, zero_add]
 
 /-- The images of the graded pieces are independent modulo a homogeneous ideal. -/
 theorem iSupIndep_quotientPiece (hI : I.IsHomogeneous 𝒜) : iSupIndep (quotientPiece 𝒜 I) :=

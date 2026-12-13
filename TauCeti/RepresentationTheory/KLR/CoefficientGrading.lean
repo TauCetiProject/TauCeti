@@ -243,6 +243,19 @@ theorem psi_mul_e_mem_totalGradedPiece (r : Fin (n - 1)) (i : Fin n → I) :
       totalGradedPiece P 𝓑 n (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) := by
   simpa using coloredGenerator_mem_totalGradedPiece (P := P) (𝓑 := 𝓑) (.crossing r, i)
 
+/-- A power of a coloured dot has total degree `m • 2d_(iᵣ)`, including exponent zero, where it
+is the sequence idempotent. -/
+theorem y_pow_mul_e_mem_totalGradedPiece (r : Fin n) (i : Fin n → I) (m : ℕ) :
+    y (P := P) r ^ m * e i ∈ totalGradedPiece P 𝓑 n (m • (2 * A.symmetrizer (i r) : ℤ)) := by
+  cases m with
+  | zero => simpa using e_mem_totalGradedPiece (P := P) (𝓑 := 𝓑) i
+  | succ m =>
+    -- The power is the word repeating the coloured dot `m + 1` times.
+    simpa [(commute_y_e r i).mul_pow, (isIdempotentElem_e P n i).pow_succ_eq,
+      List.map_replicate, List.prod_replicate, List.sum_replicate] using
+      smul_prod_mem_totalGradedPiece (P := P) (n := n) (SetLike.one_mem_graded 𝓑)
+        (l := List.replicate (m + 1) (.dot r, i)) rfl
+
 end Pieces
 
 /-! ### The degree coaction -/
