@@ -78,10 +78,18 @@ theorem haarShiftGeneration_zero_right (k : ℝ → ℝ) (a x : ℝ) :
 
 /-- Shifting the translation parameter by an integer leaves a generation unchanged. -/
 @[simp]
-theorem haarShiftGeneration_add_int (k : ℝ → ℝ) (f : ℝ → X) (a x : ℝ) (m : ℤ) :
+theorem haarShiftGeneration_add_intCast (k : ℝ → ℝ) (f : ℝ → X) (a x : ℝ) (m : ℤ) :
     haarShiftGeneration k f (a + m) x = haarShiftGeneration k f a x := by
   simpa only [haarShiftGeneration_def, Equiv.coe_addLeft, Int.cast_add, add_assoc] using
     (Equiv.addLeft m).tsum_eq (fun n : ℤ ↦ haarShiftTerm k f (a + n) x)
+
+private theorem haarShiftGeneration_eq_tsum_op_zmultiples (k : ℝ → ℝ) (f : ℝ → X)
+    (a x : ℝ) :
+    haarShiftGeneration k f a x =
+      ∑' g : (AddSubgroup.zmultiples (1 : ℝ)).op, haarShiftTerm k f (g +ᵥ a) x := by
+  rw [haarShiftGeneration_def, ← (intEquivOpZMultiples
+    (not_isOfFinAddOrder_of_isAddTorsionFree (by norm_num : (1 : ℝ) ≠ 0))).tsum_eq]
+  simp only [intEquivOpZMultiples_vadd, zsmul_eq_mul, mul_one]
 
 private theorem integrable_shiftTerm_pair {k : ℝ → ℝ} {f : ℝ → X} {M : ℝ}
     (hk : Measurable k) (hM : ∀ t, ‖k t‖ ≤ M) (hks : support k ⊆ Ico 0 1)
@@ -138,8 +146,7 @@ private theorem integral_shiftTerm_integrable {k : ℝ → ℝ} {f : ℝ → X} 
   rw [convolution_eq_swap]
   refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
   simp_rw [smul_smul]
-  rw [integral_smul_const, integral_shiftTerm_kernel]
-  rfl
+  rw [integral_smul_const, integral_shiftTerm_kernel, ContinuousLinearMap.lsmul_apply]
 
 /-- The Haar correlation can be convolved with a locally integrable input at every point. -/
 theorem convolutionExistsAt_shiftCorrelation {k : ℝ → ℝ} {f : ℝ → X} {M : ℝ}
@@ -154,7 +161,7 @@ theorem convolutionExistsAt_shiftCorrelation {k : ℝ → ℝ} {f : ℝ → X} {
 omit [CompleteSpace X] in
 /-- At each spatial point the generation is the single term on the cell containing that point.
 The half-open-cell convention includes every endpoint in precisely one cell. -/
-theorem haarShiftGeneration_eq {k : ℝ → ℝ} (hks : support k ⊆ Ico 0 1)
+theorem haarShiftGeneration_eq_haarShiftTerm_floor {k : ℝ → ℝ} (hks : support k ⊆ Ico 0 1)
     (f : ℝ → X) (a x : ℝ) :
     haarShiftGeneration k f a x = haarShiftTerm k f (a + ⌊x - a⌋) x := by
   rw [haarShiftGeneration_def]
@@ -179,9 +186,7 @@ theorem integrableOn_haarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X} {M : 
   obtain ⟨hs, _⟩ := hD.measurePreserving_vadd_prod_count.integral_tsum hi
   apply hs.congr
   filter_upwards with a
-  rw [haarShiftGeneration_def, ← (intEquivOpZMultiples
-    (not_isOfFinAddOrder_of_isAddTorsionFree (by norm_num : (1 : ℝ) ≠ 0))).tsum_eq]
-  simp
+  exact (haarShiftGeneration_eq_tsum_op_zmultiples k f a x).symm
 
 /-- The translation average of a complete Haar-shift generation is convolution with its
 correlation kernel, at every spatial point of a locally integrable input. -/
@@ -195,11 +200,7 @@ theorem integral_haarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X} {M : ℝ}
   apply setIntegral_congr_fun measurableSet_Ico
   intro a _
   dsimp only
-  rw [haarShiftGeneration_def]
-  symm
-  rw [← (intEquivOpZMultiples
-    (not_isOfFinAddOrder_of_isAddTorsionFree (by norm_num : (1 : ℝ) ≠ 0))).tsum_eq]
-  simp
+  exact haarShiftGeneration_eq_tsum_op_zmultiples k f a x
 
 /-- The translation parameter remains Bochner integrable on a cell of any positive length. -/
 theorem integrableOn_haarShiftGeneration_dilate {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ}
@@ -207,10 +208,7 @@ theorem integrableOn_haarShiftGeneration_dilate {k : ℝ → ℝ} {f : ℝ → X
     (hks : support k ⊆ Ico 0 1) (hf : LocallyIntegrable f) (b x : ℝ) :
     IntegrableOn (fun a ↦ haarShiftGeneration k (fun y ↦ f (r * y)) (a / r) (x / r))
       (Ico b (b + r)) := by
-  have hfr : LocallyIntegrable (fun y ↦ f (r * y)) := by
-    simpa only [smul_eq_mul, locallyIntegrableOn_univ] using
-      ((hf.locallyIntegrableOn univ).comp_smul_of_mapsTo hr.ne'
-        (mapsTo_univ _ (univ : Set ℝ)))
+  have hfr : LocallyIntegrable (fun y ↦ f (r * y)) := hf.comp_smul hr.ne'
   have hi : IntervalIntegrable (fun a ↦ haarShiftGeneration k (fun y ↦ f (r * y)) a (x / r))
       volume (b / r) ((b + r) / r) := by
     rw [show (b + r) / r = b / r + 1 by field_simp,
@@ -263,10 +261,7 @@ theorem integral_haarShiftGeneration_dilate {k : ℝ → ℝ} {f : ℝ → X} {M
     (r⁻¹ • ∫ a in Ico b (b + r),
       haarShiftGeneration k (fun y ↦ f (r * y)) (a / r) (x / r)) =
         ((fun t ↦ r⁻¹ * shiftCorrelation k (t / r)) ⋆ f) x := by
-  have hfr : LocallyIntegrable (fun y ↦ f (r * y)) := by
-    simpa only [smul_eq_mul, locallyIntegrableOn_univ] using
-      ((hf.locallyIntegrableOn univ).comp_smul_of_mapsTo hr.ne'
-        (mapsTo_univ _ (univ : Set ℝ)))
+  have hfr : LocallyIntegrable (fun y ↦ f (r * y)) := hf.comp_smul hr.ne'
   have hlen : (b + r) / r = b / r + 1 := by field_simp
   have hI := intervalIntegral.inv_smul_integral_comp_div (a := b) (b := b + r)
     (fun a ↦ haarShiftGeneration k (fun y ↦ f (r * y)) a (x / r)) r

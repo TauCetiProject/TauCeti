@@ -336,6 +336,12 @@ theorem LocallyIntegrableOn.comp_smul_of_mapsTo (hu : LocallyIntegrableOn u Ω �
   hu.comp_continuousLinearEquiv_of_mapsTo
     (LinearEquiv.smulOfNeZero ℝ E R hR).toContinuousLinearEquiv hVΩ
 
+/-- Local integrability for an additive Haar measure is preserved by a nonzero dilation. -/
+theorem LocallyIntegrable.comp_smul (hu : LocallyIntegrable u μ) (hR : R ≠ 0) :
+    LocallyIntegrable (fun x => u (R • x)) μ :=
+  locallyIntegrableOn_univ.1 <|
+    (hu.locallyIntegrableOn univ).comp_smul_of_mapsTo hR (mapsTo_univ _ univ)
+
 end MeasureTheory
 
 namespace MeasureTheory
