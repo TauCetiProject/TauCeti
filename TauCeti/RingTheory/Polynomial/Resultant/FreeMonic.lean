@@ -99,6 +99,7 @@ noncomputable def freeMonicSymmetricEquiv (R : Type*) [CommRing R] (n : ℕ) :
   (renameEquiv R Fin.revPerm).trans (esymmAlgEquiv (Fin n) R (Fintype.card_fin n))
 
 /-- The isomorphism `Polynomial.freeMonicSymmetricEquiv` substitutes `eₙ₋ᵢ` for `cᵢ`. -/
+@[simp]
 theorem coe_freeMonicSymmetricEquiv_apply {n : ℕ} (p : MvPolynomial (Fin n) R) :
     (freeMonicSymmetricEquiv R n p : MvPolynomial (Fin n) R) =
       MvPolynomial.aeval (fun i : Fin n ↦ esymm (Fin n) R (n - i)) p := by
