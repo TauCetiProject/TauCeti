@@ -35,8 +35,10 @@ arbitrary.
 
 * C. Cuchiero, *Mathematical Finance in Discrete Time*, lecture notes, University of Vienna,
   §2.2 (Theorem 2.2.16, with Theorem 2.2.9 and Lemma 2.2.15).
-* M. Grasselli, *Discrete-time finance*, lecture notes, McMaster University, §1.2
-  (Theorem 1.2.7).
+* M. R. Grasselli, *Lectures on the Foundations of Mathematical Finance*, Fields Institute,
+  winter 2010, notes by E. Ha and W. Mnif,
+  https://av.fields.utoronto.ca/programs/scientific/09-10/finance/courses/foundations1.pdf,
+  §1.2 (Theorem 1.2.7).
 * J. M. Harrison, S. R. Pliska, *Martingales and stochastic integrals in the theory of continuous
   trading*, Stochastic Process. Appl. 11 (1981), 215–260.
 * E. Stiemke, *Über positive Lösungen homogener linearer Gleichungen*, Math. Ann. 76 (1915),
@@ -105,16 +107,16 @@ private theorem martingale_sum_dirac [Finite Ω] [Fintype {ω // P {ω} ≠ 0}]
     intro g hg
     rw [hQdef, integral_finsetSum_measure (s := univ)
       (μ := fun c : {ω // P {ω} ≠ 0} ↦ ENNReal.ofReal (q c) • Measure.dirac (c : Ω)) fun c _ ↦
-      (show Integrable g (Measure.dirac (c : Ω)) from ⟨hg.aestronglyMeasurable, .of_finite⟩)
+      (hg.aestronglyMeasurable.integrable_of_finite (μ := Measure.dirac (c : Ω)))
         |>.smul_measure ENNReal.ofReal_ne_top]
     simp [integral_smul_measure, integral_dirac' _ _ hg, ENNReal.toReal_ofReal (hq _)]
   refine martingale_of_setIntegral_eq_succ
     (fun t ↦ (hX _ (min_le_right t T)).mono (ℱ.mono (min_le_left t T)))
-    (fun t ↦ ⟨((hX _ (min_le_right t T)).mono (ℱ.le _)).aestronglyMeasurable, .of_finite⟩)
+    (fun t ↦ ((hX _ (min_le_right t T)).mono (ℱ.le _)).aestronglyMeasurable.integrable_of_finite)
     fun t A hA ↦ ?_
   rcases le_or_gt T t with ht | ht
   · simp only [min_eq_right ht, min_eq_right (ht.trans (Nat.le_succ t))]
-  simp only [min_eq_left ht.le, min_eq_left (show t + 1 ≤ T from ht)]
+  simp only [min_eq_left ht.le, min_eq_left (Nat.add_one_le_of_lt ht)]
   have hA' := ℱ.le t A hA
   rw [← integral_indicator hA', ← integral_indicator hA',
     hQint _ (((hX t ht.le).mono (ℱ.le t)).indicator hA'),
@@ -131,12 +133,12 @@ private theorem martingale_sum_dirac [Finite Ω] [Fintype {ω // P {ω} ≠ 0}]
   have horth := hqK _ ⟨_, hH, rfl⟩
   simp only [dotProduct, gains_ite_indicator_single ht] at horth
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [← sub_eq_zero, ← sum_sub_distrib, ← neg_eq_zero, ← horth, ← sum_neg_distrib]
-  refine sum_congr rfl fun c _ ↦ ?_
-  by_cases hc : (c : Ω) ∈ A
-  · simp only [hc, Set.indicator_of_mem]
-    ring
-  · simp [hc]
+  -- `horth` says that the weighted sums of `X (t + 1)` and `X t` over `A` differ by zero.
+  have hsub : ∀ c : {ω // P {ω} ≠ 0}, A.indicator (fun ω ↦ X (t + 1) ω i - X t ω i) c =
+      A.indicator (X (t + 1)) c i - A.indicator (X t) c i := fun c ↦ by
+    by_cases hc : (c : Ω) ∈ A <;> simp [hc]
+  simp only [hsub, mul_sub, sum_sub_distrib] at horth
+  linarith
 
 /-- **Existence of an equivalent martingale measure.** On a finite sample space, if each price
 `X t` is `ℱ t`-measurable for `t ≤ T` and the market has no arbitrage under the probability

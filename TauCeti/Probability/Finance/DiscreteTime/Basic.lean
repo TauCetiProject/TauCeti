@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.L1Space.Finite
 public import TauCeti.Probability.Finance.Arbitrage
 
 /-!
@@ -40,8 +41,10 @@ filtration is arbitrary.
 * Christa Cuchiero, *Mathematical Finance in discrete time*, lecture notes, University of
   Vienna, June 2016, Definitions 2.2.1 and 2.2.13, the discrete stochastic integral in §2.2,
   Lemma 2.2.14 and Corollary 2.2.18.
-* M. Grasselli, *Discrete-time finance*, lecture notes, McMaster University, §1.2
-  (Corollary 1.2.8).
+* M. R. Grasselli, *Lectures on the Foundations of Mathematical Finance*, Fields Institute,
+  winter 2010, notes by E. Ha and W. Mnif,
+  https://av.fields.utoronto.ca/programs/scientific/09-10/finance/courses/foundations1.pdf,
+  §1.2 (Corollary 1.2.8).
 * H. Föllmer, A. Schied, *Stochastic Finance: An Introduction in Discrete Time*, 4th ed.,
   de Gruyter, 2016, §5.1.
 -/
@@ -194,8 +197,8 @@ integrable under every finite measure. -/
 theorem integrable_gains [Finite Ω] {Q : Measure Ω} [IsFiniteMeasure Q]
     (hX : ∀ s ≤ t, StronglyMeasurable[ℱ s] (X s)) (hH : StronglyAdapted ℱ H) :
     Integrable (gains X H t) Q :=
-  ⟨((stronglyMeasurable_gains hX fun s _ ↦ hH s).mono (ℱ.le t)).aestronglyMeasurable,
-    .of_finite⟩
+  ((stronglyMeasurable_gains hX fun s _ ↦ hH s).mono (ℱ.le t)).aestronglyMeasurable
+    |>.integrable_of_finite
 
 end Measurability
 
@@ -331,9 +334,9 @@ theorem condExp_apply_succ_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasu
     {t : ℕ} (ht : t < T) (i : Fin d) :
     Q[fun ω ↦ X (t + 1) ω i | ℱ t] =ᵐ[Q] fun ω ↦ X t ω i := by
   have hint : Integrable (X (t + 1)) Q := by
-    simpa only [min_eq_left (show t + 1 ≤ T from ht)] using hQ.2.2.integrable (t + 1)
+    simpa only [min_eq_left (Nat.add_one_le_of_lt ht)] using hQ.2.2.integrable (t + 1)
   have hX : Q[X (t + 1) | ℱ t] =ᵐ[Q] X t := by
-    simpa only [min_eq_left (show t + 1 ≤ T from ht), min_eq_left ht.le] using
+    simpa only [min_eq_left (Nat.add_one_le_of_lt ht), min_eq_left ht.le] using
       hQ.2.2.condExp_ae_eq (Nat.le_succ t)
   have hi := (ContinuousLinearMap.proj i : (Fin d → ℝ) →L[ℝ] ℝ).comp_condExp_comm hint (m := ℱ t)
   simp only [Function.comp_def, ContinuousLinearMap.proj_apply] at hi
@@ -363,12 +366,12 @@ theorem condExp_gains_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P
     (continuous_apply i).comp_stronglyMeasurable (hH j)
   have hint : ∀ i, ∀ j < T, Integrable
       ((fun ω ↦ H j ω i) * ((fun ω ↦ X (j + 1) ω i) - fun ω ↦ X j ω i)) Q := fun i j hj ↦
-    ⟨(((hHm i j).mono (ℱ.le j)).mul (((hXm i _ hj).mono (ℱ.le _)).sub
-      ((hXm i _ hj.le).mono (ℱ.le _)))).aestronglyMeasurable, .of_finite⟩
+    (((hHm i j).mono (ℱ.le j)).mul (((hXm i _ hj).mono (ℱ.le _)).sub
+      ((hXm i _ hj.le).mono (ℱ.le _)))).aestronglyMeasurable.integrable_of_finite
   have hcond : ∀ i, Q[simpleGains id T (fun j ω ↦ H j ω i) (fun s ω ↦ X s ω i) T | ℱ t] =ᵐ[Q]
       simpleGains id T (fun j ω ↦ H j ω i) (fun s ω ↦ X s ω i) t := fun i ↦
     condExp_simpleGains (τ := id) (monotone_id.monotoneOn _) (hXm i)
-      (fun j hj ↦ ⟨((hXm i j hj).mono (ℱ.le j)).aestronglyMeasurable, .of_finite⟩)
+      (fun j hj ↦ ((hXm i j hj).mono (ℱ.le j)).aestronglyMeasurable.integrable_of_finite)
       (fun j hj ↦ condExp_apply_succ_of_mem_martingaleMeasures hQ hj i)
       (fun j _ ↦ hHm i j) (hint i) ht le_rfl
   -- Sum over the assets.
