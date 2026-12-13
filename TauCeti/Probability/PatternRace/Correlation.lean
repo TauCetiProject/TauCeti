@@ -120,6 +120,12 @@ theorem correlation_def (μ : Measure α) (u v : List α) :
       if u.rtake k = v.take k then chainPayoff μ (v.take k) else 0 :=
   (rfl)
 
+/-- The correlation written with `u.drop (u.length - k)`, the last `k` letters of `u`. -/
+theorem correlation_eq_sum_drop (μ : Measure α) (u v : List α) :
+    correlation μ u v = ∑ k ∈ Finset.Icc 1 (min u.length v.length),
+      if u.drop (u.length - k) = v.take k then chainPayoff μ (v.take k) else 0 :=
+  (rfl)
+
 /-- The correlation of the empty word with any word is `0`. -/
 @[simp]
 theorem correlation_nil_left (μ : Measure α) (v : List α) : correlation μ [] v = 0 := by
@@ -138,8 +144,8 @@ theorem correlation_singleton_left (μ : Measure α) (a : α) (v : List α) :
   | nil => simp
   | cons b v =>
     obtain rfl | hab := eq_or_ne b a
-    · simp [correlation_def, List.rtake]
-    · simp [correlation_def, List.rtake, hab, hab.symm]
+    · simp [correlation_eq_sum_drop]
+    · simp [correlation_eq_sum_drop, hab, hab.symm]
 
 /-- The correlation of `u` with a one-letter word `[b]` is `(μ.real {b})⁻¹` if `u` ends with
 `b`, and `0` otherwise. -/
@@ -179,8 +185,8 @@ theorem correlation_eq_of_isSuffix (μ : Measure α) {u s v : List α}
     · omega
     · -- The last `k` letters of `s` end with `u`, and they are the first `k` letters of `v`.
       have hsuf : u <:+ s.rtake k :=
-        List.suffix_of_suffix_length_le hus (List.drop_suffix _ _)
-          (by rw [List.rtake, List.length_drop]; omega)
+        List.suffix_of_suffix_length_le hus (List.rtake_suffix _ _)
+          (by rw [List.length_rtake]; omega)
       rw [heq] at hsuf
       exact hv (hsuf.isInfix.trans (List.take_prefix k v).isInfix)
 
