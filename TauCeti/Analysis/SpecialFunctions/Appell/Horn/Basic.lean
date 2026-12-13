@@ -379,21 +379,28 @@ def hornG2Coeff (a a' b b' : ℂ) (p : ℕ × ℕ) : ℂ :=
   (ascPochhammer ℂ p.1).eval a * (ascPochhammer ℂ p.2).eval a' * pochZ b ((p.2 : ℤ) - p.1) *
     pochZ b' ((p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ)
 
+/-- The defining formula of `Complex.hornG2Coeff`. -/
+theorem hornG2Coeff_def (a a' b b' : ℂ) (p : ℕ × ℕ) :
+    hornG2Coeff a a' b b' p =
+      (ascPochhammer ℂ p.1).eval a * (ascPochhammer ℂ p.2).eval a' * pochZ b ((p.2 : ℤ) - p.1) *
+        pochZ b' ((p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ) :=
+  (rfl)
+
 /-- `G₂` as the double power series with coefficients `Complex.hornG2Coeff`. -/
 theorem hornG2_eq_tsum (a a' b b' x y : ℂ) :
     hornG2 a a' b b' x y = ∑' p : ℕ × ℕ, hornG2Coeff a a' b b' p * x ^ p.1 * y ^ p.2 :=
-  (hornG2_def a a' b b' x y).trans (tsum_congr fun p => by rw [hornG2Coeff]; ring)
+  (hornG2_def a a' b b' x y).trans (tsum_congr fun p => by rw [hornG2Coeff_def]; ring)
 
 /-- The double power series of `G₂` converges absolutely on the bidisc. -/
 theorem summable_norm_hornG2Coeff (a a' b b' : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
     Summable fun p : ℕ × ℕ => ‖hornG2Coeff a a' b b' p * x ^ p.1 * y ^ p.2‖ :=
-  (summable_hornG2 h).congr fun p => by rw [hornG2Coeff]; ring_nf
+  (summable_hornG2 h).congr fun p => by rw [hornG2Coeff_def]; ring_nf
 
 /-- The coefficients of `G₂` are symmetric under swapping the two variables together with the
 two pairs of parameters. -/
 theorem hornG2Coeff_swap (a a' b b' : ℂ) (m n : ℕ) :
     hornG2Coeff a a' b b' (m, n) = hornG2Coeff a' a b' b (n, m) := by
-  simp only [hornG2Coeff]
+  simp only [hornG2Coeff_def]
   ring
 
 /-- The first-index recurrence
@@ -409,7 +416,7 @@ theorem hornG2Coeff_recurrence_left (a a' : ℂ) {b b' : ℂ} (hb : ∀ n : ℕ,
   rw [show (m : ℤ) - n + 1 = (m + 1 : ℕ) - n by push_cast; ring] at h₂
   have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
   have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
-  simp only [hornG2Coeff, h₁, h₂, ascPochhammer_succ_eval, Nat.factorial_succ]
+  simp only [hornG2Coeff_def, h₁, h₂, ascPochhammer_succ_eval, Nat.factorial_succ]
   push_cast
   field_simp
   ring
@@ -473,21 +480,27 @@ theorem analyticOnNhd_hornG3 (a a' : ℂ) :
 def hornG3Coeff (a a' : ℂ) (p : ℕ × ℕ) : ℂ :=
   pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ)
 
+/-- The defining formula of `Complex.hornG3Coeff`. -/
+theorem hornG3Coeff_def (a a' : ℂ) (p : ℕ × ℕ) :
+    hornG3Coeff a a' p =
+      pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) / (p.1 ! * p.2 ! : ℂ) :=
+  (rfl)
+
 /-- `G₃` as the double power series with coefficients `Complex.hornG3Coeff`. -/
 theorem hornG3_eq_tsum (a a' x y : ℂ) :
     hornG3 a a' x y = ∑' p : ℕ × ℕ, hornG3Coeff a a' p * x ^ p.1 * y ^ p.2 :=
-  (hornG3_def a a' x y).trans (tsum_congr fun p => by rw [hornG3Coeff]; ring)
+  (hornG3_def a a' x y).trans (tsum_congr fun p => by rw [hornG3Coeff_def]; ring)
 
 /-- The double power series of `G₃` converges absolutely on `‖x‖ + ‖y‖ < 1/4`. -/
 theorem summable_norm_hornG3Coeff (a a' : ℂ) {x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
     Summable fun p : ℕ × ℕ => ‖hornG3Coeff a a' p * x ^ p.1 * y ^ p.2‖ :=
-  (summable_hornG3 h).congr fun p => by rw [hornG3Coeff]; ring_nf
+  (summable_hornG3 h).congr fun p => by rw [hornG3Coeff_def]; ring_nf
 
 /-- The coefficients of `G₃` are symmetric under swapping the two variables together with the
 two parameters. -/
 theorem hornG3Coeff_swap (a a' : ℂ) (m n : ℕ) :
     hornG3Coeff a a' (m, n) = hornG3Coeff a' a (n, m) := by
-  simp only [hornG3Coeff]
+  simp only [hornG3Coeff_def]
   ring
 
 /-- The first-index recurrence
@@ -504,7 +517,7 @@ theorem hornG3Coeff_recurrence_left {a a' : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
   rw [show 2 * (m : ℤ) - n + 1 + 1 = 2 * (m + 1 : ℕ) - n by push_cast; ring, h₂] at h₃
   have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
   have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
-  simp only [hornG3Coeff, h₁, h₃, Nat.factorial_succ]
+  simp only [hornG3Coeff_def, h₁, h₃, Nat.factorial_succ]
   push_cast
   field_simp
   ring
