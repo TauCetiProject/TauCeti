@@ -60,7 +60,8 @@ unit coordinate of the signed point line. -/
 @[simp] theorem signedPointTwistTensorEquiv_symm_apply (x : X) (s : Bool) (z : X)
     (w : (Twist x s).Fiber z) :
     (signedPointTwistTensorEquiv F E x s z).symm w =
-      (trivializationAt F E z).symm z w ⊗ₜ[ℂ] ((1 : ℂ) : (PointLine x s).Fiber z) :=
+      TensorProduct.tmul (N := (PointLine x s).Fiber z) ℂ
+        ((trivializationAt F E z).symm z w) (1 : ℂ) :=
   TensorProduct.rid_symm_apply ((trivializationAt F E z).symm z w)
 
 /-- The inclusion of the negative point twist, under the tensor comparison, contracts the
