@@ -114,8 +114,9 @@ noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω
 
 @[simp]
 theorem cutoffCLM_apply (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) (φ : 𝓓^{n}(Ω, F))
-    (x : E) : cutoffCLM hχ hχU φ x = χ x • φ x :=
-  (rfl)
+    (x : E) : cutoffCLM hχ hχU φ x = χ x • φ x := by
+  -- Unfold the unexported body here to recover the pointwise formula passed to `limitCLM`.
+  exact rfl
 
 /-- Multiplying by a cutoff does not enlarge the support of a test function. -/
 theorem tsupport_cutoffCLM_subset (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U)

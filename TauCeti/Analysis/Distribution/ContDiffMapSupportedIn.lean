@@ -70,8 +70,7 @@ theorem exists_eqOn_one_of_subset_interior [One F] {K' : Compacts E}
       (subset_tsupport _).trans (hψK'.trans interior_subset)
   refine ⟨.of_support_subset ((hψ.of_le (by simp)).smul contDiff_const) hs, fun x hx ↦ ?_⟩
   have hx1 : ψ x = 1 := interior_subset (hψ1 hx)
-  change ψ x • (1 : F) = 1
-  rw [hx1, one_smul]
+  simp [coe_of_support_subset, hx1]
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
