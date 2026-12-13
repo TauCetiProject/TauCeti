@@ -30,9 +30,9 @@ from one component using such a local theorem.
 
 public section
 
-open PrimeSpectrum TauCeti
+open PrimeSpectrum
 
-namespace minimalPrimes
+namespace TauCeti.minimalPrimes
 
 variable {R : Type*} [CommSemiring R] {W W' : Set (PrimeSpectrum R)}
 
@@ -143,4 +143,4 @@ theorem le_nilradical_of_witnessGraph_connected (hc : (witnessGraph W).Connected
     (f := fun A ↦ J ≤ A.val) (fun _ _ hab ↦ propext ⟨step hab, step hab.symm⟩)
   exact he.mp hP
 
-end minimalPrimes
+end TauCeti.minimalPrimes
