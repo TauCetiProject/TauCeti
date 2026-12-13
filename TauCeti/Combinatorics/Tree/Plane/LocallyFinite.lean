@@ -38,7 +38,10 @@ on their degrees at the addresses of length less than `h`.
   `T` of depth at most `h` (`TauCeti.LocallyFiniteTree.mem_vertices_truncate`).
 * `TauCeti.LocallyFiniteTree.truncate_eq_truncate_iff`: two trees have the same truncation at
   height `h` exactly when they have the same degrees at the addresses of length less than `h`;
-  so trees with the same truncations at every height are equal
+  `TauCeti.LocallyFiniteTree.truncate_eq_truncate_of_le` lowers the finite cutoff at which two
+  trees have equal truncations;
+  `TauCeti.LocallyFiniteTree.truncate_eq_of_val_eq_on_isVertex` shows that agreement at the
+  reached vertices suffices. Trees with the same truncations at every height are equal
   (`TauCeti.LocallyFiniteTree.eq_of_forall_truncate_eq`), and
   `TauCeti.LocallyFiniteTree.truncate_eq_iff` describes the trees with a given truncation.
 * `TauCeti.LocallyFiniteTree.truncate_toLocallyFinite`: truncating a finite plane tree at a
@@ -236,6 +239,39 @@ theorem truncate_eq_truncate_iff {h : ℕ} {T T' : LocallyFiniteTree} :
     split_ifs with hu
     · exact heq u hu
     · rfl
+
+/-- If `T.truncate k = S.truncate k` (`he`) and `h ≤ k` (`hk`), then the truncations of `T` and
+`S` also agree at the lower finite cutoff `h`. -/
+theorem truncate_eq_truncate_of_le {T S : LocallyFiniteTree} {h k : ℕ}
+    (hk : h ≤ k) (he : T.truncate k = S.truncate k) : T.truncate h = S.truncate h := by
+  rw [truncate_eq_truncate_iff] at he ⊢
+  exact fun u hu ↦ he u (lt_of_lt_of_le hu hk)
+
+/-- If `T` and `S` assign the same degree to every vertex of `S` of depth less than `h`, then
+their truncations at height `h` agree. Thus only values at reached addresses of depth below the
+cutoff matter; values at unreached addresses are irrelevant. -/
+theorem truncate_eq_of_val_eq_on_isVertex {T S : LocallyFiniteTree} {h : ℕ}
+    (heq : ∀ u, S.IsVertex u → u.length < h → T.val u = S.val u) :
+    T.truncate h = S.truncate h := by
+  rw [truncate_eq_truncate_iff]
+  have hvertex : ∀ u : List ℕ, u.length < h → (T.IsVertex u ↔ S.IsVertex u) := by
+    intro u
+    induction u using List.reverseRecOn with
+    | nil => intro _; simp
+    | append_singleton v j ih =>
+        intro hu
+        have hv : v.length < h := by
+          simp only [List.length_append, List.length_singleton] at hu
+          omega
+        rw [isVertex_append_singleton, isVertex_append_singleton, ih hv]
+        by_cases hSv : S.IsVertex v
+        · rw [heq v hSv hv]
+        · simp [hSv]
+  intro u hu
+  by_cases hSu : S.IsVertex u
+  · exact heq u hSu hu
+  · rw [val_eq_zero_of_not_isVertex hSu,
+      val_eq_zero_of_not_isVertex (fun hTu ↦ hSu ((hvertex u hu).1 hTu))]
 
 /-- Two locally finite trees with the same truncations at every height are equal. -/
 theorem eq_of_forall_truncate_eq {T T' : LocallyFiniteTree}

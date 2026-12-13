@@ -82,6 +82,11 @@ instance : SetLike.GradedMonoid (degreeFiltration P n) where
 instance : IsRingFiltration (degreeFiltration P n) (fun d => degreeFiltration P n (d - 1)) :=
   IsRingFiltration.mk_int _ (degreeFiltration_mono P n)
 
+/-- The unit has filtration degree at most one, so the Rees parameter of the degree filtration
+is defined. -/
+theorem one_mem_degreeFiltration_one : (1 : QuiverHeckeAlgebra P n) ∈ degreeFiltration P n 1 :=
+  degreeFiltration_mono P n zero_le_one (SetLike.one_mem_graded _)
+
 variable {P n}
 
 /-- Sequence idempotents have filtration degree at most zero. -/
@@ -98,6 +103,22 @@ theorem psi_mul_e_mem_degreeFiltration (r : Fin (n - 1)) (i : Fin n → I) :
     psi r * e (P := P) i ∈ degreeFiltration P n
       (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) :=
   (mem_degreeFiltration_iff_degreeBound P n).mpr (.crossing r i)
+
+/-- Adjoining a dot to an element fixed by a sequence idempotent adds its coloured degree bound. -/
+theorem y_mul_mem_degreeFiltration {j : Fin n → I} {f : ℤ} {b : QuiverHeckeAlgebra P n}
+    (hb : e j * b = b) (hbm : b ∈ degreeFiltration P n f) (r : Fin n) :
+    y r * b ∈ degreeFiltration P n (2 * A.symmetrizer (j r) + f) := by
+  rw [← hb, ← mul_assoc]
+  exact SetLike.mul_mem_graded (y_mul_e_mem_degreeFiltration r j) hbm
+
+/-- Adjoining a crossing to an element fixed by a sequence idempotent adds its coloured degree
+bound. -/
+theorem psi_mul_mem_degreeFiltration {j : Fin n → I} {f : ℤ} {b : QuiverHeckeAlgebra P n}
+    (hb : e j * b = b) (hbm : b ∈ degreeFiltration P n f) (r : Fin (n - 1)) :
+    psi r * b ∈ degreeFiltration P n
+      (A.crossingDegree (j ⟨r, by omega⟩) (j ⟨r + 1, by omega⟩) + f) := by
+  rw [← hb, ← mul_assoc]
+  exact SetLike.mul_mem_graded (psi_mul_e_mem_degreeFiltration r j) hbm
 
 section UniversalProperty
 
