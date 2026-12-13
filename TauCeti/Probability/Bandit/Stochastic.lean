@@ -194,36 +194,36 @@ def empMean (a : ι) (t : ℕ) (ω : ℕ → ι × ℝ) : ℝ :=
   phaseSum a 0 t ω / pullCount a t ω
 
 /-- Unfolding `TauCeti.Bandit.empMean`. -/
-theorem empMean_eq (a : ι) (t : ℕ) :
+theorem empMean_def (a : ι) (t : ℕ) :
     empMean a t = fun ω ↦ phaseSum a 0 t ω / pullCount a t ω :=
   (rfl)
 
 /-- The empirical mean before round `0` is `0`. -/
 @[simp]
 theorem empMean_zero : empMean a 0 ω = 0 := by
-  simp only [empMean_eq, pullCount_zero, Nat.cast_zero, div_zero]
+  simp only [empMean_def, pullCount_zero, Nat.cast_zero, div_zero]
 
 /-- The empirical mean times the pull count is the sum of the rewards of the arm, also when the
 arm is not played. -/
 theorem empMean_mul_pullCount : empMean a t ω * pullCount a t ω = phaseSum a 0 t ω := by
   rcases eq_or_ne (pullCount a t ω) 0 with h | h
-  · rw [pullCount_eq_phaseCount, phaseCount_def, card_eq_zero, filter_eq_empty_iff] at h
-    rw [pullCount_eq_phaseCount, phaseCount_def, card_eq_zero.2 (filter_eq_empty_iff.2 h),
-      Nat.cast_zero, mul_zero, phaseSum_def]
+  · rw [h, Nat.cast_zero, mul_zero]
+    rw [pullCount_eq_phaseCount, phaseCount_def, card_eq_zero, filter_eq_empty_iff] at h
+    rw [phaseSum_def]
     exact (sum_eq_zero fun s hs ↦ ite_eq_right (h hs)).symm
-  · rw [empMean_eq, div_mul_cancel₀ _ (Nat.cast_ne_zero.2 h)]
+  · rw [empMean_def, div_mul_cancel₀ _ (Nat.cast_ne_zero.2 h)]
 
 /-- The empirical mean is a measurable function of the trajectory. -/
 @[fun_prop]
 theorem measurable_empMean [MeasurableSpace ι] [MeasurableSingletonClass ι] (a : ι) (t : ℕ) :
     Measurable (empMean a t) := by
-  rw [empMean_eq]
+  rw [empMean_def]
   fun_prop
 
 /-- The empirical mean before round `t` depends only on the rounds before `t`. -/
 theorem dependsOn_empMean (a : ι) (t : ℕ) : DependsOn (empMean a t) (Set.Iio t) := by
   intro ω ω' h
-  simp only [empMean_eq]
+  simp only [empMean_def]
   rw [(dependsOn_phaseSum a 0 t).mono Set.Ico_subset_Iio_self h, dependsOn_pullCount a t h]
 
 /-- Under a finite measure on trajectories, the expected pull count of the arm `a` before round

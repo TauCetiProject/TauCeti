@@ -284,43 +284,56 @@ section Arm
 
 variable [DecidableEq ι] {a : ι}
 
+omit [DecidableEq ι] in
+/-- The fibre of `Prod.fst` over the arm `a` is measurable. -/
+private theorem measurableSet_fst_preimage_singleton {Z : Type*} [MeasurableSpace Z] (a : ι) :
+    MeasurableSet (Prod.fst ⁻¹' {a} : Set (ι × Z)) :=
+  measurable_fst (measurableSet_singleton a)
+
+omit [MeasurableSpace ι] [MeasurableSingletonClass ι] [DecidableEq ι] in
+/-- A function of the second coordinate, restricted to the fibre over `a`, is the function. -/
+private theorem comp_snd_comp_prodMk {Z : Type*} (f : ℝ → Z) (a : ι) :
+    (f ∘ Prod.snd) ∘ Prod.mk a = f :=
+  rfl
+
+omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
+/-- The value `f` of the reward of round `t` on the event that round `t` plays the arm `a` is the
+indicator of the fibre over `a`, evaluated at round `t`. -/
+private theorem ite_arm_eq_indicator_comp (f : ℝ → E) :
+    (fun ω : ℕ → ι × ℝ ↦ if (ω t).1 = a then f (ω t).2 else 0) =
+      (Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd) ∘ (fun ω ↦ ω t) := by
+  ext ω
+  by_cases hω : (ω t).1 = a <;> simp [hω]
+
 /-- If `f` is integrable for the reward law `ρ t a`, then `f` of the reward of round `t`, on the
 event that round `t` plays the arm `a`, is integrable for the law of the interaction. -/
 theorem integrable_ite_arm {f : ℝ → E} (hf : Integrable f (ρ t a)) :
     Integrable (fun ω ↦ if (ω t).1 = a then f (ω t).2 else 0) (envLaw ρ π) := by
-  have hs : MeasurableSet (Prod.fst ⁻¹' {a} : Set (ι × ℝ)) :=
-    measurable_fst (measurableSet_singleton a)
   have h : Integrable ((Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd))
       ((envLaw ρ π).map (fun ω ↦ ω t)) := by
-    rw [integrable_indicator_iff hs, IntegrableOn, restrict_map_eval_envLaw]
+    rw [integrable_indicator_iff (measurableSet_fst_preimage_singleton a), IntegrableOn,
+      restrict_map_eval_envLaw]
     refine Integrable.smul_measure ?_ (measure_ne_top _ _)
-    rwa [(measurableEmbedding_prodMk_left a).integrable_map_iff, Function.comp_assoc,
-      Prod.snd_comp_mk, Function.comp_id]
-  refine (h.comp_measurable (measurable_pi_apply t)).congr (ae_of_all _ fun ω ↦ ?_)
-  by_cases hω : (ω t).1 = a <;> simp [hω]
+    rwa [(measurableEmbedding_prodMk_left a).integrable_map_iff, comp_snd_comp_prodMk]
+  rw [ite_arm_eq_indicator_comp]
+  exact h.comp_measurable (measurable_pi_apply t)
 
 /-- The expectation of `f` of the reward of round `t` on the event that round `t` plays the arm `a`
 is the probability of the event times the integral of `f` for the reward law `ρ t a`. -/
 theorem integral_ite_arm [NormedSpace ℝ E] {f : ℝ → E} (hf : AEStronglyMeasurable f (ρ t a)) :
     ∫ ω, (if (ω t).1 = a then f (ω t).2 else 0) ∂envLaw ρ π =
       (envLaw ρ π).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) • ∫ x, f x ∂ρ t a := by
-  have hs : MeasurableSet (Prod.fst ⁻¹' {a} : Set (ι × ℝ)) :=
-    measurable_fst (measurableSet_singleton a)
+  have hs := measurableSet_fst_preimage_singleton (Z := ℝ) a
   have hm : AEStronglyMeasurable ((Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd))
       ((envLaw ρ π).map (fun ω ↦ ω t)) := by
     rw [aestronglyMeasurable_indicator_iff hs, restrict_map_eval_envLaw]
     refine AEStronglyMeasurable.smul_measure ?_ _
-    rwa [(measurableEmbedding_prodMk_left a).aestronglyMeasurable_map_iff, Function.comp_assoc,
-      Prod.snd_comp_mk, Function.comp_id]
-  calc ∫ ω, (if (ω t).1 = a then f (ω t).2 else 0) ∂envLaw ρ π
-      = ∫ ω, (Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd) (ω t) ∂envLaw ρ π :=
-        integral_congr_ae (ae_of_all _ fun ω ↦ by by_cases hω : (ω t).1 = a <;> simp [hω])
-    _ = ∫ p, (Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd) p ∂(envLaw ρ π).map (fun ω ↦ ω t) :=
-        (integral_map (measurable_pi_apply t).aemeasurable hm).symm
-    _ = _ := by
-        rw [integral_indicator hs, restrict_map_eval_envLaw, integral_smul_measure,
-          (measurableEmbedding_prodMk_left a).integral_map, measureReal_def]
-        simp only [Function.comp_apply]
+    rwa [(measurableEmbedding_prodMk_left a).aestronglyMeasurable_map_iff, comp_snd_comp_prodMk]
+  rw [ite_arm_eq_indicator_comp, Function.comp_def ((Prod.fst ⁻¹' {a}).indicator _),
+    ← integral_map (measurable_pi_apply t).aemeasurable hm,
+    integral_indicator hs, restrict_map_eval_envLaw, integral_smul_measure,
+    (measurableEmbedding_prodMk_left a).integral_map, measureReal_def]
+  rfl
 
 end Arm
 
