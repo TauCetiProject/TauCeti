@@ -429,7 +429,7 @@ theorem hilbertSchmidtNorm_rankOne (x : F) (y : E) :
     Real.sqrt_sq (by positivity)]
 
 /-- In finite dimension the identity has Hilbert–Schmidt norm `√(finrank 𝕜 E)`. (Completeness is
-automatic in finite dimension, `FiniteDimensional.complete`, but is not an instance.) -/
+automatic in finite dimension, `FiniteDimensional.completeSpace`, but is not an instance.) -/
 @[simp]
 theorem hilbertSchmidtNorm_id [FiniteDimensional 𝕜 E] :
     (ContinuousLinearMap.id 𝕜 E).hilbertSchmidtNorm = √(Module.finrank 𝕜 E) := by

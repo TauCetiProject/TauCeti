@@ -45,8 +45,8 @@ example : ¬RadicalRel (X - C Complex.I) (X - C (-Complex.I)) := fun h ↦
 a complex root of `Φ_n` is injective. -/
 example {n : ℕ} [NeZero n] {ζ : ℂ} (hζ : aeval ζ (cyclotomic n ℤ) = 0) :
     Function.Injective (taylorAt (S := {m | 0 < m}) (NeZero.pos n) ζ hζ) :=
-  taylorAt_injective isCycloAdjConnected_int_pos _ (fun _ hp _ _ ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2 (Nat.prime_iff_prime_int.1 hp).not_isUnit) hζ
+  taylorAt_injective isCycloAdjConnected_int_pos _
+    (fun _ hp _ _ ↦ hp.isHausdorff_int_span_singleton) hζ
 
 /-- *test_cyclotomic_four_char_two*: over `𝔽₂` the order `4` is zero and `1` is a root of
 `Φ₄ = (q + 1) ^ 2`. -/
@@ -73,8 +73,7 @@ domain. -/
 example : IsDomain (CycloCompletion ℤ (Nat.divisors 12)) :=
   isDomain_int_of_isCycloAdjConnected
     ((isCycloAdjConnected_divisors_iff (by decide)).2 fun _ hp ↦
-      isHausdorff_span_singleton_iff_not_isUnit.2
-        (Nat.prime_iff_prime_int.1 (Nat.prime_of_mem_primeFactors hp)).not_isUnit)
+      (Nat.prime_of_mem_primeFactors hp).isHausdorff_int_span_singleton)
     (n := 1) (by simp) Nat.one_pos
 
 end TauCeti.Examples
