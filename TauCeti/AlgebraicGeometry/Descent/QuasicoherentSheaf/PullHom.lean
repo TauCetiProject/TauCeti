@@ -108,7 +108,12 @@ lemma pullHom_δ_comp_tensorHom_comp_μ {X X' Y Y' : Scheme.{u}} {M₁ M₂ : X.
             gf' hgf hgf') ≫
         μ (pullback gf') N₁ N₂ := by
   subst hgf hgf'
+  -- `rw` cannot rewrite the left side: its motive is not type-correct, because the tensor product
+  -- `M₁ ⊗ M₂` is formed in `X.Modules` rather than in the fibre of `modulesPseudofunctor`.
   refine (modulesPseudofunctor_pullHom (M₁ := M₁ ⊗ M₂) (M₂ := N₁ ⊗ N₂) _ g _ _ rfl rfl).trans ?_
+  rw [modulesPseudofunctor_pullHom, modulesPseudofunctor_pullHom]
+  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    Category.id_comp, Category.comp_id]
   have key : (pullbackComp g f).inv.app (M₁ ⊗ M₂) ≫
       (pullback g).map (δ (pullback f) M₁ M₂ ≫ (φ₁ ⊗ₘ φ₂) ≫ μ (pullback f') N₁ N₂) ≫
         (pullbackComp g f').hom.app (N₁ ⊗ N₂) =

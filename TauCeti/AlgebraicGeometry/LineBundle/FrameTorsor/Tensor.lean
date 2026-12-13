@@ -76,8 +76,9 @@ section Unitors
 variable {X : Scheme.{u}} {P : X.Modules}
 
 /-- On a module `P` isomorphic to `𝒪_X`, multiplying the factor `𝒪_X` of `𝒪_X ⊗ P` by a global
-function is multiplying `P` by it, through the left unitor. -/
-lemma leftUnitor_inv_comp_whiskerRight_globalSectionsSmul (e : P ≅ 𝟙_ X.Modules)
+function is multiplying `P` by it, through the left unitor. The statement holds for every `P`, by
+bilinearity of the tensor product, but the isomorphism `e` makes the proof purely formal. -/
+private lemma leftUnitor_inv_comp_whiskerRight_globalSectionsSmul (e : P ≅ 𝟙_ X.Modules)
     (r : Γ(X, ⊤)) :
     (λ_ P).inv ≫ globalSectionsSmul (𝟙_ X.Modules) r ▷ P = globalSectionsSmul P r ≫ (λ_ P).inv := by
   have hP : (λ_ P).inv = e.hom ≫ (λ_ (𝟙_ X.Modules)).inv ≫ 𝟙_ X.Modules ◁ e.inv := by
@@ -88,8 +89,9 @@ lemma leftUnitor_inv_comp_whiskerRight_globalSectionsSmul (e : P ≅ 𝟙_ X.Mod
     globalSectionsSmul_naturality_assoc e.hom]
 
 /-- On a module `P` isomorphic to `𝒪_X`, multiplying the factor `𝒪_X` of `P ⊗ 𝒪_X` by a global
-function is multiplying `P` by it, through the right unitor. -/
-lemma rightUnitor_inv_comp_whiskerLeft_globalSectionsSmul (e : P ≅ 𝟙_ X.Modules)
+function is multiplying `P` by it, through the right unitor. Like its left counterpart, it is
+stated for `P ≅ 𝒪_X` only so that the proof is purely formal. -/
+private lemma rightUnitor_inv_comp_whiskerLeft_globalSectionsSmul (e : P ≅ 𝟙_ X.Modules)
     (r : Γ(X, ⊤)) :
     (ρ_ P).inv ≫ P ◁ globalSectionsSmul (𝟙_ X.Modules) r = globalSectionsSmul P r ≫ (ρ_ P).inv := by
   have hP : (ρ_ P).inv = e.hom ≫ (ρ_ (𝟙_ X.Modules)).inv ≫ e.inv ▷ 𝟙_ X.Modules := by
@@ -121,20 +123,6 @@ instance isIso_frameTensor (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullbac
   rw [frameTensor]
   infer_instance
 
-/-- The first step of `frameTensor`, `h^* 𝒪_S ⟶ h^* 𝒪_S ⊗ h^* 𝒪_S`, through the left unitor. -/
-private lemma pullback_map_leftUnitor_inv_comp_δ_eq_leftUnitor :
-    (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ =
-      (λ_ _).inv ≫ ε (pullback h) ▷ (pullback h).obj (𝟙_ S.Modules) := by
-  rw [← left_unitality_inv, Category.assoc, Category.assoc, Functor.Monoidal.μ_δ,
-    Category.comp_id]
-
-/-- The first step of `frameTensor`, `h^* 𝒪_S ⟶ h^* 𝒪_S ⊗ h^* 𝒪_S`, through the right unitor. -/
-private lemma pullback_map_leftUnitor_inv_comp_δ_eq_rightUnitor :
-    (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ =
-      (ρ_ _).inv ≫ (pullback h).obj (𝟙_ S.Modules) ◁ ε (pullback h) := by
-  rw [unitors_inv_equal, ← right_unitality_inv, Category.assoc, Category.assoc,
-    Functor.Monoidal.μ_δ, Category.comp_id]
-
 /-- Multiplying the first frame by a global function multiplies their tensor product by it. -/
 lemma frameTensor_globalSectionsSmul_comp_left (r : Γ(T, ⊤))
     (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj M)
@@ -144,9 +132,9 @@ lemma frameTensor_globalSectionsSmul_comp_left (r : Γ(T, ⊤))
   have key : (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫
       globalSectionsSmul _ r ▷ _ =
         globalSectionsSmul _ r ≫ (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ := by
-    rw [reassoc_of% pullback_map_leftUnitor_inv_comp_δ_eq_leftUnitor,
-      pullback_map_leftUnitor_inv_comp_δ_eq_leftUnitor,
-      ← comp_whiskerRight, ← globalSectionsSmul_naturality, comp_whiskerRight,
+    simp only [Functor.Monoidal.map_leftUnitor_inv, Category.assoc, Functor.Monoidal.μ_δ_assoc,
+      Functor.Monoidal.μ_δ, Category.comp_id]
+    rw [← comp_whiskerRight, ← globalSectionsSmul_naturality, comp_whiskerRight,
       reassoc_of% leftUnitor_inv_comp_whiskerRight_globalSectionsSmul e]
   rw [frameTensor, frameTensor, ← Category.id_comp ψ, ← tensorHom_comp_tensorHom, Category.id_comp,
     tensorHom_id, Category.assoc, reassoc_of% key]
@@ -160,9 +148,9 @@ lemma frameTensor_globalSectionsSmul_comp_right (r : Γ(T, ⊤))
   have key : (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫
       _ ◁ globalSectionsSmul _ r =
         globalSectionsSmul _ r ≫ (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ := by
-    rw [reassoc_of% pullback_map_leftUnitor_inv_comp_δ_eq_rightUnitor,
-      pullback_map_leftUnitor_inv_comp_δ_eq_rightUnitor,
-      ← whiskerLeft_comp, ← globalSectionsSmul_naturality, whiskerLeft_comp,
+    simp only [unitors_inv_equal, Functor.Monoidal.map_rightUnitor_inv, Category.assoc,
+      Functor.Monoidal.μ_δ_assoc, Functor.Monoidal.μ_δ, Category.comp_id]
+    rw [← whiskerLeft_comp, ← globalSectionsSmul_naturality, whiskerLeft_comp,
       reassoc_of% rightUnitor_inv_comp_whiskerLeft_globalSectionsSmul e]
   rw [frameTensor, frameTensor, ← Category.id_comp φ, ← tensorHom_comp_tensorHom, Category.id_comp,
     id_tensorHom, Category.assoc, reassoc_of% key]
@@ -219,7 +207,9 @@ noncomputable def frameSheafTensor :
         ext x
         exact frameSheafTensor_naturality f.unop x.1 x.2 }
 
-/-- The tensor product of frames sends a pair `(φ, ψ)` of frames to `φ ⊗ ψ`. -/
+/-- The tensor product of frames sends a pair `(φ, ψ)` of frames to `φ ⊗ ψ`. Not `@[simp]`: the
+domain of `frameSheafTensor` is a tensor product of sheaves, whose type `simp` unfolds with
+`ObjectProperty.tensorObj_obj`, so its left-hand side is never in simp normal form. -/
 lemma frameSheafObjEquiv_frameSheafTensor_hom_app (T : Over S)
     (x : (frameSheaf M hJ ⊗ frameSheaf N hJ).obj.obj (op T)) :
     frameSheafObjEquiv (M ⊗ N) T ((frameSheafTensor M N hJ).hom.app (op T) x) =
