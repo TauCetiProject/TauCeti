@@ -119,19 +119,14 @@ theorem waldschmidtDerivation_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
   | add F G hF hG => simp_all
   | mul_X F i hF => simp [Derivation.leibniz, hF, hX]
 
-/-- The invariant direction and a grid translation commute as functions. -/
-theorem commute_waldschmidtDerivation_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
-    (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
-    Function.Commute waldschmidtDerivation (waldschmidtTranslate α b s) :=
-  waldschmidtDerivation_waldschmidtTranslate α b s
-
 /-- Iterated invariant derivatives commute with grid translations. -/
 theorem iterate_waldschmidtDerivation_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
     (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) (k : ℕ)
     (F : MvPolynomial (Option (Fin (n + 1))) R) :
     waldschmidtDerivation^[k] (waldschmidtTranslate α b s F) =
       waldschmidtTranslate α b s (waldschmidtDerivation^[k] F) :=
-  (commute_waldschmidtDerivation_waldschmidtTranslate α b s).iterate_left k F
+  Function.Commute.iterate_left (f := waldschmidtDerivation) (g := waldschmidtTranslate α b s)
+    (waldschmidtDerivation_waldschmidtTranslate α b s) k F
 
 /-- Evaluating a translated polynomial at a grid point adds the grid indices. -/
 theorem eval_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
