@@ -37,7 +37,7 @@ logarithmic exterior-power norms of linear cocycles.
 * `TauCeti.subadditiveRate_def`, `TauCeti.subadditiveRate_le_div`,
   `TauCeti.le_subadditiveRate_iff`, `TauCeti.subadditiveRate_lt_iff`,
   `TauCeti.subadditiveRate_lt_top`, `TauCeti.subadditiveRate_ne_top`,
-  `TauCeti.coe_toReal_subadditiveRate`,
+  `TauCeti.coe_toReal_subadditiveRate`, `TauCeti.subadditiveRate_nonneg`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_mul_le_integral`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_ae_mul_le`,
   `TauCeti.subadditiveRate_eq_of_forall_integral_div_eq`,
@@ -478,6 +478,12 @@ theorem IsSubadditiveProcess.subadditiveRate_add (hT : MeasurePreserving T μ μ
     rw [← EReal.coe_add, EReal.coe_eq_coe_iff, integral_add (hf_int n hn) (hg_int n hn), add_div]
   exact tendsto_nhds_unique
     ((hf.add hg).tendsto_integral_div hT fun n hn ↦ (hf_int n hn).add (hg_int n hn)) hsum
+
+/-- The subadditive rate of a process of nonnegative functions is nonnegative. -/
+theorem subadditiveRate_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n x, 0 ≤ f n x) :
+    0 ≤ subadditiveRate μ f :=
+  le_subadditiveRate_iff.2 fun n _ ↦ EReal.coe_nonneg.2
+    (div_nonneg (integral_nonneg (hf n)) n.cast_nonneg)
 
 end SubadditiveProcess
 
