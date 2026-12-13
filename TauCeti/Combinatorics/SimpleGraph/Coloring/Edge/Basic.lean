@@ -227,6 +227,17 @@ theorem chromaticIndex_le_iff_edgeColorable (G : SimpleGraph V) :
     G.chromaticIndex ≤ k ↔ G.EdgeColorable k :=
   chromaticNumber_le_iff_colorable
 
+/-- The chromatic index is at least the degree of every vertex: the edges at `v` are pairwise
+adjacent in the line graph. -/
+theorem degree_le_chromaticIndex (v : V) [Fintype (G.neighborSet v)] :
+    (G.degree v : ℕ∞) ≤ G.chromaticIndex := by
+  refine le_chromaticNumber_of_pairwise_adj (ι := G.neighborSet v) ?_
+    (fun w ↦ ⟨s(v, w), w.property⟩) fun w₁ w₂ hne ↦ ?_
+  · rw [Nat.card_eq_fintype_card, card_neighborSet_eq_degree]
+  · exact lineGraph_adj_iff_exists.2
+      ⟨fun h ↦ hne (Subtype.ext (Sym2.congr_right.1 (congrArg Subtype.val h))), v,
+        Sym2.mem_mk_left _ _, Sym2.mem_mk_left _ _⟩
+
 /-- The chromatic index is at least the maximum degree. This is the lower bound in Vizing's
 theorem. -/
 theorem maxDegree_le_chromaticIndex [Fintype V] [DecidableRel G.Adj] :
@@ -234,13 +245,8 @@ theorem maxDegree_le_chromaticIndex [Fintype V] [DecidableRel G.Adj] :
   cases isEmpty_or_nonempty V with
   | inl => simp [maxDegree_of_subsingleton]
   | inr =>
-    -- The edges at a vertex of maximum degree are pairwise adjacent in the line graph.
     obtain ⟨v, hv⟩ := G.exists_maximal_degree_vertex
-    refine le_chromaticNumber_of_pairwise_adj (ι := G.neighborSet v) ?_
-      (fun w ↦ ⟨s(v, w), w.property⟩) fun w₁ w₂ hne ↦ ?_
-    · rw [hv, Nat.card_eq_fintype_card, card_neighborSet_eq_degree]
-    · exact lineGraph_adj_iff_exists.2
-        ⟨fun h ↦ hne (Subtype.ext (Sym2.congr_right.1 (congrArg Subtype.val h))), v,
-          Sym2.mem_mk_left _ _, Sym2.mem_mk_left _ _⟩
+    rw [hv]
+    exact G.degree_le_chromaticIndex v
 
 end SimpleGraph
