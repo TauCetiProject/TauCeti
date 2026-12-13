@@ -35,7 +35,11 @@ a marked homotopy. When the spaces of the twisting chain system are empty betwee
 equal index, as the trajectory spaces of a Morse–Smale pair are, those chains vanish there, so
 its continuation map is a quasi-isomorphism
 (`TauCeti.TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle`):
-changing the collapse map does not change the twisted cohomology.
+changing the collapse map does not change the twisted cohomology. Under the same condition its
+augmentation is the Kronecker matrix
+(`TauCeti.TwistingChainSystem.MarkedHomotopy.loopChainAugmentation_mooreHomotopyCocycle_ν`): the
+point chain of a track has augmentation `1`, and the other entries either vanish or have nonzero
+degree.
 
 ## Main results
 
@@ -50,6 +54,8 @@ changing the collapse map does not change the twisted cohomology.
   space is empty.
 * `TwistingChainSystem.MarkedHomotopy.isUnit_loopChainToGroupAlgebra_mooreHomotopyCocycle_ν`:
   its diagonal entries are units in the group ring where the space is empty.
+* `TwistingChainSystem.MarkedHomotopy.loopChainAugmentation_mooreHomotopyCocycle_ν`: its
+  augmentation is the Kronecker matrix when the spaces are empty between elements of equal index.
 * `TauCeti.TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle`: the
   continuation map of a homotopy of collapse maps is a quasi-isomorphism when the spaces are
   empty between elements of equal index.
@@ -151,6 +157,26 @@ theorem isUnit_loopChainToGroupAlgebra_mooreHomotopyCocycle_ν
       ((T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x x)) := by
   rw [loopChainToGroupAlgebra_mooreHomotopyCocycle_ν_self hθ₀ hθ₁ H T hM, ← MonoidAlgebra.of_apply]
   exact (Group.isUnit _).map _
+
+/-- **The augmentation of the continuation cocycle of a homotopy of collapse maps is the Kronecker
+matrix**, when the spaces `M x y` of the twisting chain system are empty between elements of equal
+index, as the trajectory spaces of a Morse–Smale pair are. An entry `ν x y` with
+`ind x ≠ ind y` has nonzero degree, so its augmentation vanishes; when `ind x = ind y` the marked
+space is empty, so the entry is the point chain of the track of `H` at `x` on the diagonal, of
+augmentation `1`, and `0` off it. -/
+theorem loopChainAugmentation_mooreHomotopyCocycle_ν
+    (hM : ∀ x y, ind x = ind y → IsEmpty (M x y))
+    (T : S.MarkedHomotopy (length_eq_add_of_eq_trans he₀ he₁ he)) (x y : P) :
+    loopChainAugmentation X x₀ R ((T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x y) =
+      (1 : Matrix P P R) x y := by
+  by_cases hxy : ind x = ind y
+  · have : IsEmpty (markedSpace e x y) := ⟨fun p ↦ (hM x y hxy).elim p.val.1⟩
+    rw [mooreHomotopyCocycle_ν, Subsingleton.elim (T.chain x y) 0, map_zero, add_zero,
+      Matrix.diagonal_apply, Matrix.one_apply]
+    split_ifs <;> simp
+  · rw [Matrix.one_apply_ne fun h ↦ hxy (congrArg ind h)]
+    exact (loopChainAugmentation X x₀ R).map_eq_zero_of_mem_ne_zero
+      ((T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).mem_graded x y) (by omega)
 
 /-- **Changing the collapse map does not change the twisted cohomology.** Let `T` be a marked
 homotopy of a twisting chain system `S` whose spaces `M x y` are empty between elements of equal
