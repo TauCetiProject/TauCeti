@@ -20,7 +20,7 @@ they multiply to it for the pointwise group law
 (`TauCeti.AlgebraicGeometry.AbelianVariety.finset_prod_π_comp_piι`). Hence the coefficient
 category has finite biproducts (`AbelianVariety.WithCoefficients.hasFiniteBiproducts`), and
 Mathlib's matrix calculus for biproducts (`CategoryTheory.Limits.biproduct.matrixEquiv`,
-`CategoryTheory.Limits.biprod.ofComponents`) describes the homomorphisms between products. In
+`CategoryTheory.Biprod.ofComponents`) describes the homomorphisms between products. In
 particular, an endomorphism of `A × B` with coefficients in `R` is the block matrix of its four
 components, coefficient homomorphisms `A ⟶ A`, `B ⟶ A`, `A ⟶ B` and `B ⟶ B`.
 
@@ -66,7 +66,7 @@ abbrev piBicone : Bicone fun j ↦ (⟨f j⟩ : WithCoefficients R K) where
     rw [homLinearEquiv_symm_ofHom_comp]
     split_ifs with h
     · subst h
-      rw [piι_π_self, homLinearEquiv_symm_ofHom_id, eqToHom_refl]
+      rw [piι_π_self, CoefficientHom.ofHom_id, homLinearEquiv_symm_id, eqToHom_refl]
     · rw [piι_π_of_ne f h, CoefficientHom.ofHom_one, map_zero]
 
 /-- The cone point of `AbelianVariety.WithCoefficients.piBicone` is the product. -/
@@ -87,12 +87,12 @@ the composites of the projections with the inclusions sum to the identity of the
 def isBilimitPiBicone : (piBicone R f).IsBilimit :=
   -- `piBicone` unfolds by definitional equality: its projections and inclusions are the images
   -- of the native ones, whose composites and identity are computed by
-  -- `homLinearEquiv_symm_ofHom_comp` and `homLinearEquiv_symm_ofHom_id`.
+  -- `homLinearEquiv_symm_ofHom_comp` and `homLinearEquiv_symm_id`.
   isBilimitOfTotal _ <|
     (Finset.sum_congr rfl fun _ _ ↦ homLinearEquiv_symm_ofHom_comp _ _).trans <|
       (map_sum (homLinearEquiv _ _).symm _ _).symm.trans <| by
-        rw [← CoefficientHom.ofHom_finset_prod, finset_prod_π_comp_piι]
-        exact homLinearEquiv_symm_ofHom_id (R := R) _
+        rw [← CoefficientHom.ofHom_finset_prod, finset_prod_π_comp_piι, CoefficientHom.ofHom_id,
+          homLinearEquiv_symm_id]
 
 end Pi
 
@@ -118,10 +118,12 @@ abbrev prodBinaryBicone : BinaryBicone (⟨A⟩ : WithCoefficients R K) ⟨B⟩ 
   snd := (homLinearEquiv _ _).symm (CoefficientHom.ofHom R (snd A B))
   inl := (homLinearEquiv _ _).symm (CoefficientHom.ofHom R (lift (𝟙 A) 1))
   inr := (homLinearEquiv _ _).symm (CoefficientHom.ofHom R (lift 1 (𝟙 B)))
-  inl_fst := by rw [homLinearEquiv_symm_ofHom_comp, lift_fst, homLinearEquiv_symm_ofHom_id]
+  inl_fst := by rw [homLinearEquiv_symm_ofHom_comp, lift_fst, CoefficientHom.ofHom_id,
+    homLinearEquiv_symm_id]
   inl_snd := by rw [homLinearEquiv_symm_ofHom_comp, lift_snd, CoefficientHom.ofHom_one, map_zero]
   inr_fst := by rw [homLinearEquiv_symm_ofHom_comp, lift_fst, CoefficientHom.ofHom_one, map_zero]
-  inr_snd := by rw [homLinearEquiv_symm_ofHom_comp, lift_snd, homLinearEquiv_symm_ofHom_id]
+  inr_snd := by rw [homLinearEquiv_symm_ofHom_comp, lift_snd, CoefficientHom.ofHom_id,
+    homLinearEquiv_symm_id]
 
 /-- The cone point of `AbelianVariety.WithCoefficients.prodBinaryBicone` is the product. -/
 @[simp] lemma prodBinaryBicone_pt : (prodBinaryBicone R A B).pt = ⟨A.prod B⟩ := (rfl)
@@ -160,8 +162,8 @@ def isBilimitProdBinaryBicone : (prodBinaryBicone R A B).IsBilimit :=
     (congrArg₂ (· + ·) (homLinearEquiv_symm_ofHom_comp _ _)
       (homLinearEquiv_symm_ofHom_comp _ _)).trans <|
       (map_add (homLinearEquiv _ _).symm _ _).symm.trans <| by
-        rw [← CoefficientHom.ofHom_mul, fst_comp_lift_mul_snd_comp_lift]
-        exact homLinearEquiv_symm_ofHom_id (R := R) _
+        rw [← CoefficientHom.ofHom_mul, fst_comp_lift_mul_snd_comp_lift, CoefficientHom.ofHom_id,
+          homLinearEquiv_symm_id]
 
 end Prod
 

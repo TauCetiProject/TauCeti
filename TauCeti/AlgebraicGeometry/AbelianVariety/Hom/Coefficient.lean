@@ -510,14 +510,6 @@ stated for the objects `⟨A⟩` rather than for the images of the functor. -/
     (homLinearEquiv A A).symm (CoefficientHom.id R A.toAbelianVariety) = 𝟙 A :=
   (LinearEquiv.symm_apply_eq _).2 (homLinearEquiv_id A).symm
 
-/-- In the coefficient category, the image of the identity of `A` is the identity of `⟨A⟩`.
-This is not a simp lemma: `AbelianVariety.CoefficientHom.ofHom_id` rewrites its left-hand side,
-and `AbelianVariety.WithCoefficients.homLinearEquiv_symm_id` is the simp lemma for the result. -/
-lemma homLinearEquiv_symm_ofHom_id (A : AbelianVariety K) :
-    (homLinearEquiv ⟨A⟩ ⟨A⟩).symm (CoefficientHom.ofHom R (𝟙 A)) = 𝟙 (⟨A⟩ : WithCoefficients R K) :=
-  (homLinearEquiv _ _).injective (by
-    rw [homLinearEquiv_id, LinearEquiv.apply_symm_apply, CoefficientHom.ofHom_id])
-
 /-- If every homomorphism `A ⟶ B` is zero, then so is every homomorphism `⟨A⟩ ⟶ ⟨B⟩` with
 coefficients: the coefficient hom-set is a subsingleton. -/
 lemma subsingleton_hom_of_forall_eq_one {A B : AbelianVariety K} (h : ∀ g : A ⟶ B, g = 1) :
