@@ -8,8 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-import TauCeti.AlgebraicGeometry.Descent.Contraction
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Section
 
 /-!
 # Rigidity under surjective base change
@@ -20,8 +20,8 @@ by a section of the target. Evaluate the pointwise quotient at `x₀` to recover
 In particular, if the morphisms agree at `x₀`, they are equal over `S`.
 
 Both statements rest on `Scheme.Hom.eq_toUnit_comp_of_factorsThrough`: a morphism out of `X`
-whose map of points is constant on the fibres of `π` is pulled back from its value at `x₀`,
-by `Scheme.Hom.existsUnique_comp_eq_of_isQuotientMap`.
+whose map of points is constant on the fibres of `π` is pulled back from its value at `x₀`
+(`TauCeti.AlgebraicGeometry.Descent.Contraction.Section`).
 
 ## References
 
@@ -38,31 +38,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {S T : Scheme.{u}} {X G : Over S} [GrpObj G]
-
-/-- A morphism over `S` out of `X` whose map of points is constant on the fibres of `X ⟶ S` is
-pulled back from its value at any section `x₀` of `X`, provided the structure map induces an
-isomorphism on the sections of the structure sheaves over affine opens. -/
-theorem eq_toUnit_comp_of_factorsThrough {Y : Over S}
-    (hX : ∀ V : S.affineOpens, IsIso (X.hom.app V))
-    (x₀ : 𝟙_ (Over S) ⟶ X) (φ : X ⟶ Y) (hφ : Function.FactorsThrough φ.left X.hom) :
-    φ = toUnit X ≫ x₀ ≫ φ := by
-  have hx₀ : x₀.left ≫ X.hom = 𝟙 S := by
-    simpa only [Over.tensorUnit_hom] using x₀.w
-  have hq : IsQuotientMap X.hom := by
-    apply IsQuotientMap.of_inverse x₀.left.continuous X.hom.continuous
-    intro s
-    rw [← Scheme.Hom.comp_apply, hx₀]
-    rfl
-  have hBasis : TopologicalSpace.Opens.IsBasis (Set.range ((↑) : S.affineOpens → S.Opens)) := by
-    rw [Subtype.range_coe_subtype]
-    exact S.isBasis_affineOpens
-  obtain ⟨k, hk, -⟩ := X.hom.existsUnique_comp_eq_of_isQuotientMap hq
-    (X.hom.isIso_app_of_isBasis hBasis hX) φ.left hφ
-  have hk₀ : x₀.left ≫ φ.left = k := by
-    rw [← hk, ← Category.assoc, hx₀]
-    exact Category.id_comp k
-  apply Over.OverMorphism.ext
-  simpa only [Over.comp_left, Over.toUnit_left, hk₀] using hk.symm
 
 /-- If two morphisms into a group scheme agree after surjective base change, their pointwise
 quotient is pulled back from its value at any section of the source, provided the structure

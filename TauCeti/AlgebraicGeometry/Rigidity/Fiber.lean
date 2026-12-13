@@ -9,11 +9,11 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Section
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Fibers.Specialization
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.Rigidity.SurjectiveBaseChange
 
 /-!
 # Fibrewise rigidity along a section
