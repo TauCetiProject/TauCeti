@@ -101,8 +101,14 @@ private theorem orderOf_transposition_mul_transposition (i j : Fin (n - 1)) :
     orderOf (transposition i * transposition j) = CoxeterMatrix.A (n - 1) i j := by
   rcases eq_or_ne i j with rfl | hij
   · simp
+  have hinj : Function.Injective (transposition (n := n)) := by
+    cases n with
+    | zero => intro a; exact a.elim0
+    | succ m =>
+      simpa only [← transposition_eq_swap_castSucc_succ] using
+        (Equiv.Perm.swap_castSucc_succ_injective (m := m))
   have hne : transposition i * transposition j ≠ 1 := fun h ↦
-    hij (transposition_injective (mul_eq_one_iff_eq_inv.mp h |>.trans
+    hij (hinj (mul_eq_one_iff_eq_inv.mp h |>.trans
       (inv_eq_of_mul_eq_one_right (transposition_mul_self j))))
   have hv : (i : ℕ) ≠ j := fun hv ↦ hij (Fin.ext hv)
   by_cases hadj : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i

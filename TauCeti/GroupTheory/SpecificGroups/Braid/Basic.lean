@@ -359,14 +359,6 @@ theorem revPerm_mul_transposition_mul_revPerm (i : Fin (n - 1)) :
     Fin.revPerm * transposition i * Fin.revPerm = transposition i.rev := by
   rw [revPerm_mul_transposition, mul_assoc, Fin.revPerm_mul_self, mul_one]
 
-/-- Distinct braid indices have distinct adjacent transpositions. -/
-theorem transposition_injective : Function.Injective (transposition (n := n)) := by
-  intro i j hij
-  have := congrArg (fun σ : Equiv.Perm (Fin n) ↦ (σ (strand i) : ℕ)) hij
-  simp only [val_transposition_apply, val_strand] at this
-  ext
-  split_ifs at this <;> omega
-
 /-- An adjacent transposition preserves the relative order of every pair of strands except the
 two strands it swaps. -/
 theorem eq_strand_of_transposition_lt {i : Fin (n - 1)} {x y : Fin n} (hxy : x < y)

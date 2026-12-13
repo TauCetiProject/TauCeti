@@ -15,7 +15,8 @@ A polynomial presentation `TauCeti.RationalMapPresentation σ τ R` of an affine
 `σ → R` to `τ → R` consists of a common denominator `denom : MvPolynomial σ R` and numerators
 `num : τ → MvPolynomial σ R`. Over a field `K`, `RationalMapPresentation.dom` is the basic
 Zariski-open locus where `denom ≠ 0`, whose complement is Zariski-closed
-(`RationalMapPresentation.isClosed_compl_dom`). Composition uses homogenized substitution via
+(`RationalMapPresentation.isClosed_compl_dom`). A zero denominator gives an empty domain.
+Composition uses homogenized substitution via
 `MvPolynomial.homogenizeEquiv` and scales by `f.denom` so that
 `(g.comp f).dom = {x ∈ f.dom | f.eval x ∈ g.dom}`.
 
@@ -35,7 +36,8 @@ namespace TauCeti
 open MvPolynomial
 
 /-- A presentation of a rational map from `σ`-tuples to `τ`-tuples by a single polynomial
-denominator `denom` and numerator polynomials `num`. -/
+denominator `denom` and numerator polynomials `num`. The denominator may be zero, in which
+case the presentation has empty domain over a field. -/
 @[ext]
 structure RationalMapPresentation (σ τ R : Type*) [CommSemiring R] where
   /-- Common denominator polynomial. -/
@@ -67,7 +69,8 @@ theorem isClosed_compl_dom (f : RationalMapPresentation σ τ K) :
     (MvPolynomial.zariskiClosure K).IsClosed f.domᶜ := by
   rw [compl_dom_eq_zeroLocus]; exact MvPolynomial.zariskiClosure_isClosed_zeroLocus _
 
-/-- Evaluate a rational map presentation at a point `x` as `t ↦ (num t)(x) / denom(x)`. -/
+/-- Evaluate a rational map presentation at a point `x` as `t ↦ (num t)(x) / denom(x)`.
+Division by zero in the field makes this totalized evaluation zero outside `dom`. -/
 noncomputable def eval (f : RationalMapPresentation σ τ K) (x : σ → K) : τ → K :=
   fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom
 
@@ -125,13 +128,14 @@ noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
 theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
     (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) {x : σ → K}
     (hx : x ∈ (g.comp f).dom) : (g.comp f).eval x = g.eval (f.eval x) := by
-  obtain ⟨hxf, hxg⟩ := (mem_dom_comp_iff g f x).1 hx; ext u; dsimp [comp, eval]
+  obtain ⟨hxf, hxg⟩ := (mem_dom_comp_iff g f x).1 hx
+  rw [mem_dom_iff] at hxf hxg
+  ext u; dsimp [comp, eval]
   rw [map_mul, map_mul, eval_aeval_homogenizeEquiv _ _ _ hxf,
     eval_aeval_homogenizeEquiv _ _ _ hxf]
   simp_rw [← f.eval_apply]
   have hpow := pow_ne_zero
     (max g.denom.totalDegree (Finset.univ.sup fun v ↦ (g.num v).totalDegree)) hxf
-  rw [mem_dom_iff] at hxf hxg
   field_simp [hxf, hpow, hxg]
 
 end RationalMapPresentation
