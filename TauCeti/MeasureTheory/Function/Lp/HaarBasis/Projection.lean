@@ -15,7 +15,8 @@ The Haar coefficient maps give continuous linear projections on Banach-valued `L
 the unit interval. Their ranges consist of a scalar Haar function times an arbitrary
 vector, so these projections generally have infinite rank. They form a
 `TauCeti.ProjectionFamily`, and their finite sums of ranges are dense for `1 ≤ p < ∞`.
-The closed span of the cancellative ranges is exactly the space of mean-zero functions.
+For `1 ≤ p < ∞`, the closed span of the cancellative ranges is exactly the space of
+mean-zero functions.
 
 These are the projections to which unconditional decomposition criteria can be applied;
 their construction and ordered convergence require no UMD assumption. The unnormalized
@@ -49,7 +50,6 @@ def haarProjection (n : ℕ) : Lp E p (volume : Measure I) →L[𝕜] Lp E p (vo
 variable {𝕜 E p}
 
 /-- The mean projection is expectation at the initial dyadic level. -/
-@[simp]
 theorem haarProjection_zero : haarProjection 𝕜 E p 0 =
     TauCeti.MeasureTheory.condExpLp 𝕜 (dyadicFiltration 1) p volume := by
   simp [haarProjection]
@@ -70,7 +70,7 @@ theorem haarProjection_ae_eq (n : ℕ) (f : Lp E p (volume : Measure I)) :
     TauCeti.MeasureTheory.condExpLp_ae_eq f |>.trans
       (sum_range_haarFun_smul_haarCoeff_ae_eq_condExp hf hN).symm
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simpa using hs 1 one_pos
+  · simpa [haarProjection_zero] using hs 1 one_pos
   · rw [haarProjection_of_pos hn, sub_apply]
     filter_upwards [Lp.coeFn_sub
       (TauCeti.MeasureTheory.condExpLp 𝕜 (dyadicFiltration (n + 1)) p volume f)
@@ -156,6 +156,7 @@ scalar Haar function by vectors of the fibre. -/
 theorem mem_range_haarProjection_iff (n : ℕ) (f : Lp E p (volume : Measure I)) :
     f ∈ LinearMap.range (haarProjection 𝕜 E p n).toLinearMap ↔
       ∃ z : E, f =ᵐ[volume] fun x ↦ haarFun n x • z := by
+  simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
   constructor
   · rintro ⟨g, rfl⟩
     exact ⟨haarCoeff g n, haarProjection_ae_eq n g⟩
@@ -198,7 +199,8 @@ theorem topologicalClosure_iSup_range_haarProjection_pos (hp : p ≠ ∞) :
     simpa only [ite_eq_right (Nat.ne_of_lt n.pos)] using
       haarProjection_haarProjection (𝕜 := 𝕜) 0 n g
   · intro f hf
-    have hzero : haarProjection 𝕜 E p 0 f = 0 := hf
+    have hzero : haarProjection 𝕜 E p 0 f = 0 := by
+      simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using hf
     apply mem_closure_of_tendsto
       (tendsto_haarProjectionFamily_partialSum_range (𝕜 := 𝕜) hp f)
     apply Filter.Eventually.of_forall
