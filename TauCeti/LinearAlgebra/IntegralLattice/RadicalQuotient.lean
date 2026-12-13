@@ -49,6 +49,8 @@ lattice, while its null index vanishes.
 * `TauCeti.IntegralLattice.sigNeg_radicalQuotient`: preservation of the negative index.
 * `TauCeti.IntegralLattice.signature_radicalQuotient`: the quotient signature is
   `(n₊, 0, n₋)`.
+* `TauCeti.IntegralLattice.Isometry.radicalQuotient`: functorial isometry between radical
+  quotients induced by an integral-lattice isometry.
 -/
 
 public section
@@ -244,6 +246,64 @@ theorem signature_radicalQuotient :
     rw [← L.radicalQuotient.radical_eq_bot_iff_sigNull_eq_zero]
     exact L.radical_radicalQuotient_eq_bot
   simp only [signature, L.sigPos_radicalQuotient, L.sigNeg_radicalQuotient, hnull]
+
+namespace Isometry
+
+universe v
+
+variable {W : Type v} [AddCommGroup W] [Module ℚ W] {L : IntegralLattice V} {M : IntegralLattice W}
+
+/-- The isometry between radical quotients induced by an integral-lattice isometry. -/
+noncomputable def radicalQuotient (e : Isometry L M) :
+    Isometry L.radicalQuotient M.radicalQuotient where
+  toIsometryEquiv :=
+    { toLinearEquiv := Submodule.Quotient.equiv L.radical M.radical (e : V ≃ₗ[ℚ] W) e.map_radical
+      map_app' x y := by
+        induction x using Submodule.Quotient.induction_on with | _ x =>
+        induction y using Submodule.Quotient.induction_on with | _ y =>
+        change M.radicalQuotient.form
+            (Submodule.Quotient.equiv L.radical M.radical (e : V ≃ₗ[ℚ] W) e.map_radical
+              (Submodule.Quotient.mk x))
+            (Submodule.Quotient.equiv L.radical M.radical (e : V ≃ₗ[ℚ] W) e.map_radical
+              (Submodule.Quotient.mk y)) =
+          L.radicalQuotient.form (Submodule.Quotient.mk x) (Submodule.Quotient.mk y)
+        simp [Submodule.Quotient.equiv_apply, e.map_app] }
+  map_carrier := by
+    ext y
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      radicalQuotient_carrier, mem_radicalQuotientCarrier_iff]
+    constructor
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+      exact ⟨e x, (e.apply_mem_carrier_iff x).mpr hx, by simp [Submodule.Quotient.equiv_apply]⟩
+    · rintro ⟨z, hz, rfl⟩
+      refine ⟨Submodule.Quotient.mk (e.symm z),
+        ⟨e.symm z, (e.apply_mem_carrier_iff (e.symm z)).mp (by simpa using hz), rfl⟩, ?_⟩
+      simp [Submodule.Quotient.equiv_apply]
+
+/-- Evaluation of `Isometry.radicalQuotient` on a quotient class. -/
+@[simp]
+theorem radicalQuotient_mk (e : Isometry L M) (x : V) :
+    e.radicalQuotient (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) := by
+  change (Submodule.Quotient.equiv L.radical M.radical (e : V ≃ₗ[ℚ] W) e.map_radical)
+    (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x)
+  simp [Submodule.Quotient.equiv_apply]
+
+/-- Evaluation of the inverse of `Isometry.radicalQuotient` on a quotient class. -/
+@[simp]
+theorem radicalQuotient_symm_mk (e : Isometry L M) (y : W) :
+    e.radicalQuotient.symm (Submodule.Quotient.mk y) = Submodule.Quotient.mk (e.symm y) := by
+  apply e.radicalQuotient.injective
+  simp [radicalQuotient_mk]
+
+/-- `Isometry.radicalQuotient` commutes with `radicalQuotientMap` on carriers. -/
+@[simp]
+theorem radicalQuotient_carrierEquiv_radicalQuotientMap (e : Isometry L M) (x : L) :
+    e.radicalQuotient.carrierEquiv (L.radicalQuotientMap x) =
+      M.radicalQuotientMap (e.carrierEquiv x) := by
+  apply Subtype.ext
+  simp [coe_carrierEquiv_apply, radicalQuotientMap_apply, radicalQuotient_mk]
+
+end Isometry
 
 end IntegralLattice
 
