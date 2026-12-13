@@ -134,15 +134,18 @@ theorem chebyshevProj_cos_eq_integral {f : ℝ → E}
   have hker (θ : ℝ) :
       ∑ k ∈ Finset.range (n + 1), (if k = 0 then 1 else 2) * cos (k * φ) * cos (k * θ) =
         (dirichletKernel n (θ - φ) + dirichletKernel n (θ + φ)) / 2 := by
-    rw [dirichletKernel_sub_add_dirichletKernel_add, Finset.sum_range_succ', add_comm,
-      ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, add_tsub_cancel_right,
-      Finset.mul_sum, add_div, Finset.sum_div]
-    simp only [Nat.add_one_ne_zero, ↓reduceIte, add_comm 1]
-    push_cast
-    simp only [zero_mul, cos_zero]
-    congr 1
-    · norm_num
-    · exact Finset.sum_congr rfl fun k _ ↦ by ring
+    -- Split off the `k = 0` term; the remaining terms, indexed by `Icc 1 n`, have weight `2`.
+    have h (k : ℕ) (hk : k ∈ Finset.Icc 1 n) :
+        (if k = 0 then 1 else 2) * cos (k * φ) * cos (k * θ) =
+          2 * (cos (k * θ) * cos (k * φ)) := by
+      have hk₀ : k ≠ 0 := by grind
+      simp only [hk₀, ↓reduceIte]
+      ring
+    rw [dirichletKernel_sub_add_dirichletKernel_add, Finset.range_eq_Ico,
+      Finset.sum_eq_sum_Ico_succ_bot (by omega), zero_add, Finset.Ico_add_one_right_eq_Icc,
+      Finset.sum_congr rfl h, ← Finset.mul_sum]
+    simp only [↓reduceIte, Nat.cast_zero, zero_mul, cos_zero]
+    ring
   simp_rw [← hker, Finset.sum_smul]
   rw [intervalIntegral.integral_finsetSum fun k _ ↦ hf.continuousOn_smul (by fun_prop),
     Finset.smul_sum, chebyshevProj_def]
