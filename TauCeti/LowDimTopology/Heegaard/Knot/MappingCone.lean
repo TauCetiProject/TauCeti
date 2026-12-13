@@ -33,8 +33,8 @@ This file feeds these knot complexes into the truncation theorem for abstract su
 
 * `TauCeti.HeegaardRegionSystem.knotInfinitySurgeryDifferential` is the differential of `A_s`,
   the restriction of the differential of `CFK^∞`. It squares to zero when the knot differential
-  does (`knotInfinitySurgeryDifferential_comp_self`), as do the minus differentials of the diagrams
-  pointed at `w` and at `z`, the differentials of the `B_s` and of the source of `Φ`
+  does (`knotInfinitySurgeryDifferential_comp_self_eq_zero`), as do the minus differentials of
+  the diagrams pointed at `w` and at `z`, the differentials of the `B_s` and of the source of `Φ`
   (`restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero`, applied to the basepoints
   in either order through `knotDifferential_comp_self_eq_zero_comm`).
 * **Large and small `s`.** When `s` is at least every Alexander grading, `v_s` is an isomorphism
@@ -119,7 +119,7 @@ theorem coe_knotInfinitySurgeryDifferential_apply {s : ℤ}
   (rfl)
 
 /-- **`A_s` squares to zero when the knot differential does.** -/
-theorem knotInfinitySurgeryDifferential_comp_self
+theorem knotInfinitySurgeryDifferential_comp_self_eq_zero
     (hd : H.knotDifferential χ w z ∘ₗ H.knotDifferential χ w z = 0) (s : ℤ) :
     H.knotInfinitySurgeryDifferential χ hA s ∘ₗ H.knotInfinitySurgeryDifferential χ hA s = 0 :=
   LinearMap.ext fun c => Subtype.ext <| Subtype.ext <| by
@@ -172,7 +172,7 @@ every generator, the vertical map `A_s → CF⁻` induces a bijection on homolog
 theorem homologyMap_knotSurgeryVerticalMap_bijective {s : ℤ} (hs : ∀ x, A x ≤ s) :
     Function.Bijective (homologyMap (S := ZMod 2) (T := ZMod 2)
       (M := H.knotInfinitySurgerySubmodule A s) (H.knotSurgeryVerticalMap A s)
-      (H.knotInfinitySurgeryDifferential_comp_self hA hd s)
+      (H.knotInfinitySurgeryDifferential_comp_self_eq_zero hA hd s)
       (restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero hd)
       (H.knotSurgeryVerticalMap_comp_knotInfinitySurgeryDifferential χ hA s)) :=
   -- The vertical map is an isomorphism of complexes.
@@ -202,7 +202,7 @@ every generator, the horizontal map `A_s → CF⁻(Σ, α, β, z)` is an isomorp
 theorem homologyMap_comp_knotSurgeryHorizontalMap_bijective_iff {s : ℤ} (hs : ∀ x, s ≤ A x) :
     Function.Bijective (homologyMap (S := ZMod 2) (T := ZMod 2)
       (M := H.knotInfinitySurgerySubmodule A s) (Φ ∘ₗ H.knotSurgeryHorizontalMap A s)
-      (H.knotInfinitySurgeryDifferential_comp_self hA hd s)
+      (H.knotInfinitySurgeryDifferential_comp_self_eq_zero hA hd s)
       (restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero hd)
       (H.comp_knotSurgeryHorizontalMap_comp_knotInfinitySurgeryDifferential hA Φ hΦ s)) ↔
     Function.Bijective (homologyMap (S := ZMod 2) (T := ZMod 2) Φ
@@ -212,7 +212,7 @@ theorem homologyMap_comp_knotSurgeryHorizontalMap_bijective_iff {s : ℤ} (hs : 
   -- The horizontal map is an isomorphism of complexes.
   have he := homologyMap_bijective_of_bijective (S := ZMod 2) (T := ZMod 2)
     (M := H.knotInfinitySurgerySubmodule A s) _
-    (H.knotInfinitySurgeryDifferential_comp_self hA hd s)
+    (H.knotInfinitySurgeryDifferential_comp_self_eq_zero hA hd s)
     (restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero
       (knotDifferential_comp_self_eq_zero_comm.mpr hd))
     (H.knotSurgeryHorizontalMap_comp_knotInfinitySurgeryDifferential χ hA s)
@@ -253,7 +253,7 @@ theorem toQuotientHomology_knotSurgeryConeTail_bijective
         (fun _ => H.Generator →₀ (ZMod 2)[X]) n p q)
       (mappingCone_surgeryConeMap_comp_self (A := fun s => H.knotInfinitySurgerySubmodule A s)
         (B := fun _ => H.Generator →₀ (ZMod 2)[X]) (n := n)
-        (H.knotInfinitySurgeryDifferential_comp_self hA hd)
+        (H.knotInfinitySurgeryDifferential_comp_self_eq_zero hA hd)
         (fun _ => restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero hd)
         (H.knotSurgeryVerticalMap_comp_knotInfinitySurgeryDifferential χ hA)
         (H.comp_knotSurgeryHorizontalMap_comp_knotInfinitySurgeryDifferential hA Φ hΦ))
@@ -288,7 +288,7 @@ theorem exists_toQuotientHomology_knotSurgeryConeTail_bijective
         (fun _ => H.Generator →₀ (ZMod 2)[X]) n p q)
       (mappingCone_surgeryConeMap_comp_self (A := fun s => H.knotInfinitySurgerySubmodule A s)
         (B := fun _ => H.Generator →₀ (ZMod 2)[X]) (n := n)
-        (H.knotInfinitySurgeryDifferential_comp_self hA hd)
+        (H.knotInfinitySurgeryDifferential_comp_self_eq_zero hA hd)
         (fun _ => restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero hd)
         (H.knotSurgeryVerticalMap_comp_knotInfinitySurgeryDifferential χ hA)
         (H.comp_knotSurgeryHorizontalMap_comp_knotInfinitySurgeryDifferential hA Φ hΦ))
