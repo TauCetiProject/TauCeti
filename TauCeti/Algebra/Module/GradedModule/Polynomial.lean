@@ -37,7 +37,7 @@ when `X` shifts both gradings by the same integer, without a sign condition on t
   on which `X` lowers degree has no nonzero homogeneous elements above some degree.
 * `TauCeti.InternalGrading.coe_decompose_smul_of_mem`: when `X` lowers degree by a nonzero `d`, the
   homogeneous components of `a • x`, for `x` homogeneous, are the terms `a.coeff n • X ^ n • x`.
-* `TauCeti.InternalGrading.coe_decompose_smul_of_mem_eq_sum`: for any `d`, the component of
+* `TauCeti.InternalGrading.coe_decompose_smul_eq_sum_of_mem`: for any `d`, the component of
   `a • x` in degree `q` is the sum of the terms `a.coeff n • X ^ n • x` lying in degree `q`.
 * `TauCeti.InternalGrading.coe_decompose_X_pow_smul`: multiplication by `X ^ n` shifts every
   homogeneous component down by `n * d`.
@@ -132,7 +132,7 @@ theorem bddAbove_setOf_piece_ne_bot [Module.Finite k[X] M]
 degree `p`, is the sum of the terms `a.coeff n • X ^ n • x` with `p - n * d = q`. In particular it
 vanishes unless `q = p - n * d` for some `n`. When `d ≠ 0` at most one term survives
 (`coe_decompose_smul_of_mem`). -/
-theorem coe_decompose_smul_of_mem_eq_sum
+theorem coe_decompose_smul_eq_sum_of_mem
     (hX : ∀ ⦃p : ℤ⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d))
     {p : ℤ} {x : M} (hx : x ∈ G.piece p) (a : k[X]) (q : ℤ) :
     (DirectSum.decompose G.piece (a • x) q : M) =
@@ -159,7 +159,7 @@ theorem coe_decompose_smul_of_mem (hd : d ≠ 0)
     refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
     have : (l : ℤ) * d = n * d := by omega
     exact_mod_cast mul_right_cancel₀ (by exact_mod_cast hd : (d : ℤ) ≠ 0) this
-  rw [coe_decompose_smul_of_mem_eq_sum hX hx, Finset.sum_filter]
+  rw [coe_decompose_smul_eq_sum_of_mem hX hx, Finset.sum_filter]
   simp only [hinj, Finset.sum_ite_eq']
   split_ifs with h
   · rfl

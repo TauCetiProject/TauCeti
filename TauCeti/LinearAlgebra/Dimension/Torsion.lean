@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Module.Torsion.Domain
 
@@ -27,9 +28,8 @@ The structure theorem for finitely generated graded modules over a polynomial ri
 free summands the towers. So the number of towers in any of them is the rank of the module.
 
 The generators with zero annihilator are linearly independent
-(`Ideal.iSupIndep.linearIndependent'`), the sum of the other summands is torsion and has rank
-zero, and the count follows from rank-nullity over a domain
-(`rank_quotient_add_rank_of_isDomain`).
+(`Ideal.iSupIndep.linearIndependent'`), and the sum of the other summands is torsion, so
+quotienting by it does not change the rank (`rank_quotient_eq_of_le_torsion`).
 -/
 
 public section
@@ -57,22 +57,16 @@ theorem lift_rank_eq_lift_mk_of_isInternal_span_singleton
     refine ⟨hind.disjoint_biSup_biSup disjoint_compl_right, codisjoint_iff.2 ?_⟩
     rw [← h.submodule_iSup_eq_top, iSup_split _ (· ∈ T)]
     simp only [P, Q, Set.mem_compl_iff]
-  -- The summands with nonzero annihilator are torsion, so `Q` has rank zero.
-  have hQ : Module.rank R Q = 0 := by
-    refine rank_eq_zero_iff.2 fun x ↦ ?_
-    have hQT : Q ≤ Submodule.torsion R M := iSup₂_le fun a ha ↦
-      (Submodule.span_singleton_le_iff_mem _ _).2 (Ideal.torsionOf_ne_bot_iff_mem_torsion.1 ha)
-    obtain ⟨⟨r, hr⟩, hrx⟩ := (Submodule.mem_torsion_iff _).1 (hQT x.property)
-    exact ⟨r, nonZeroDivisors.ne_zero hr, Subtype.ext hrx⟩
+  -- The summands with nonzero annihilator are torsion, so `Q` is torsion.
+  have hQT : Q ≤ Submodule.torsion R M := iSup₂_le fun a ha ↦
+    (Submodule.span_singleton_le_iff_mem _ _).2 (Ideal.torsionOf_ne_bot_iff_mem_torsion.1 ha)
   -- The generators with zero annihilator are linearly independent and span `P`.
   have hli : LinearIndependent R fun a : T ↦ t a :=
     Ideal.iSupIndep.linearIndependent' (hind.comp Subtype.val_injective) fun a ↦ a.property
   have hP : P = Submodule.span R (Set.range fun a : T ↦ t a) := by
     rw [Submodule.span_range_eq_iSup]
     exact iSup_subtype'
-  have hrank := rank_quotient_add_rank_of_isDomain Q
-  rw [hQ, add_zero, (Q.quotientEquivOfIsCompl P hPQ.symm).rank_eq, hP] at hrank
-  rw [← hrank]
+  rw [← rank_quotient_eq_of_le_torsion hQT, (Q.quotientEquivOfIsCompl P hPQ.symm).rank_eq, hP]
   exact (Module.Basis.span hli).mk_eq_rank.symm
 
 /-- **The rank of a direct sum of cyclic submodules**, as a natural number. Over a domain, if `M`

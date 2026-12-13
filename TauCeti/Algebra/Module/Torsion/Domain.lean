@@ -23,7 +23,7 @@ namespace Ideal
 
 /-- Over a domain, an element is torsion exactly when its annihilator is nonzero: every nonzero
 scalar is a nonzerodivisor. -/
-theorem torsionOf_ne_bot_iff_mem_torsion {R M : Type*} [CommRing R] [IsDomain R]
+theorem torsionOf_ne_bot_iff_mem_torsion {R M : Type*} [CommSemiring R] [IsDomain R]
     [AddCommMonoid M] [Module R M] {x : M} :
     torsionOf R M x ≠ ⊥ ↔ x ∈ Submodule.torsion R M := by
   rw [Submodule.mem_torsion_iff, Submodule.ne_bot_iff]

@@ -90,7 +90,7 @@ theorem mem_nonTorsionDegrees_iff_of_iSup_span_singleton_eq_top
         (motive := fun y ↦ (DirectSum.decompose G.piece y p : M) ∈ Submodule.torsion k[X] M)
         (fun a y hy ↦ ?_) (by simp) fun y z hy hz ↦ by simpa using add_mem hy hz
       obtain ⟨g, rfl⟩ := Submodule.mem_span_singleton.1 hy
-      rw [coe_decompose_smul_of_mem_eq_sum hX (ht a)]
+      rw [coe_decompose_smul_eq_sum_of_mem hX (ht a)]
       by_cases ha : Ideal.torsionOf k[X] M (t a) = ⊥
       · rw [Finset.sum_eq_zero fun n hn ↦ absurd (Finset.mem_filter.1 hn).2 (hp a ha n)]
         exact zero_mem _
