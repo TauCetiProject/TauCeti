@@ -97,6 +97,38 @@ theorem kroneckerFinAlgEquiv_tmul (m n : ℕ) (R : Type*) [CommSemiring R]
     kroneckerFinAlgEquiv m n R (a ⊗ₜ[R] b) = reindex finProdFinEquiv finProdFinEquiv (a ⊗ₖ b) := by
   simp [kroneckerFinAlgEquiv]
 
+section AlgHom
+
+variable {m n R : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [CommSemiring R]
+
+/-- Tensoring a matrix on the right by an identity matrix is an algebra homomorphism. -/
+def kroneckerOneAlgHom : Matrix m m R →ₐ[R] Matrix (m × n) (m × n) R :=
+  (kroneckerAlgEquiv m n R).toAlgHom.comp Algebra.TensorProduct.includeLeft
+
+/-- Tensoring a matrix on the left by an identity matrix is an algebra homomorphism. -/
+def oneKroneckerAlgHom : Matrix n n R →ₐ[R] Matrix (m × n) (m × n) R :=
+  (kroneckerAlgEquiv m n R).toAlgHom.comp Algebra.TensorProduct.includeRight
+
+/-- The right identity tensor map has value `A ⊗ₖ 1`. -/
+@[simp]
+theorem kroneckerOneAlgHom_apply (A : Matrix m m R) :
+    kroneckerOneAlgHom (n := n) A = A ⊗ₖ 1 := by
+  simp [kroneckerOneAlgHom]
+
+/-- The left identity tensor map has value `1 ⊗ₖ B`. -/
+@[simp]
+theorem oneKroneckerAlgHom_apply (B : Matrix n n R) :
+    oneKroneckerAlgHom (m := m) B = 1 ⊗ₖ B := by
+  simp [oneKroneckerAlgHom]
+
+/-- Matrices acting on different tensor factors commute. -/
+theorem commute_kronecker_one_one_kronecker (A : Matrix m m R) (B : Matrix n n R) :
+    Commute (A ⊗ₖ (1 : Matrix n n R)) ((1 : Matrix m m R) ⊗ₖ B) := by
+  rw [commute_iff_eq, ← mul_kronecker_mul, ← mul_kronecker_mul]
+  simp
+
+end AlgHom
+
 section StarAlgHom
 
 variable (R : Type*) {α m : Type*} (n : Type*) [CommSemiring R] [Semiring α] [StarRing α]

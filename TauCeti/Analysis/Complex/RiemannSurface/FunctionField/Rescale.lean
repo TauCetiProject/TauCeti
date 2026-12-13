@@ -113,6 +113,19 @@ theorem rescale_restrictRatFunc (q : ℂˣ) (r : RatFunc ℂ) :
       simp
   exact DFunLike.congr_fun h r
 
+/-- The finite part of the punctured-plane coordinate is the underlying complex number. -/
+@[simp]
+theorem finitePart_restrictRatFunc_X (z : ℂˣ) :
+    (restrictRatFunc RatFunc.X).finitePart z = (z : ℂ) :=
+  finitePart_of_eq_coe (by simp)
+
+/-- Rescaling multiplies the punctured-plane coordinate by the scaling parameter. -/
+theorem rescale_restrictRatFunc_X (c : ℂˣ) :
+    rescale c (restrictRatFunc RatFunc.X) =
+      algebraMap ℂ (MeromorphicFunction ℂˣ) (c : ℂ) * restrictRatFunc RatFunc.X := by
+  rw [rescale_restrictRatFunc, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C,
+    AlgHom.commutes]
+
 /-- The action of nonzero complex scalars on the meromorphic function field is faithful. -/
 theorem rescale_injective : Function.Injective rescale := by
   intro q r h
@@ -169,6 +182,13 @@ every nonzero complex number. -/
 def ofMeromorphicOnUnits {h : ℂ → ℂ} (hh : ∀ z : ℂ, z ≠ 0 → _root_.MeromorphicAt h z) :
     MeromorphicFunction ℂˣ :=
   ofMeromorphic fun z ↦ meromorphicAt_comp_unitsVal_iff.2 (hh z z.ne_zero)
+
+/-- The punctured-plane lift is the meromorphic lift of the function restricted to `ℂˣ`. -/
+theorem ofMeromorphicOnUnits_def {h : ℂ → ℂ}
+    (hh : ∀ z : ℂ, z ≠ 0 → _root_.MeromorphicAt h z) :
+    ofMeromorphicOnUnits hh =
+      ofMeromorphic (fun z : ℂˣ ↦ meromorphicAt_comp_unitsVal_iff.2 (hh z z.ne_zero)) :=
+  (rfl)
 
 /-- The finite part of `ofMeromorphicOnUnits hh` agrees with `h ∘ Units.val` on a punctured
 neighbourhood of every `z : ℂˣ`. -/

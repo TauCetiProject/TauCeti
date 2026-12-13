@@ -9,9 +9,9 @@ public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import TauCeti.LinearAlgebra.Matrix.Transpose
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
@@ -242,24 +242,15 @@ theorem eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top
     (h : ∀ μ : K, ∀ v ∈ maxGenEigenspace A.mulVecLin μ,
       M *ᵥ (algebraMap K R ∘ v) = N *ᵥ (algebraMap K R ∘ v)) : M = N := by
   classical
-  let W : Submodule K (n → K) :=
-    { carrier := {w | M *ᵥ (algebraMap K R ∘ w) = N *ᵥ (algebraMap K R ∘ w)}
-      add_mem' {u v} hu hv := by
-        have hcomp : algebraMap K R ∘ (u + v) = (algebraMap K R ∘ u) + (algebraMap K R ∘ v) := by
-          ext i; simp
-        simp only [Set.mem_ofPred_eq] at hu hv ⊢
-        rw [hcomp, mulVec_add, mulVec_add, hu, hv]
-      zero_mem' := by
-        have hcomp : algebraMap K R ∘ (0 : n → K) = 0 := by ext i; simp
-        simp only [Set.mem_ofPred_eq, hcomp, mulVec_zero]
-      smul_mem' c v hv := by
-        have hcomp : algebraMap K R ∘ (c • v) = (algebraMap K R c) • (algebraMap K R ∘ v) := by
-          ext i; simp [Algebra.smul_def]
-        simp only [Set.mem_ofPred_eq] at hv ⊢
-        rw [hcomp, mulVec_smul, mulVec_smul, hv] }
-  have htop : W = ⊤ := eq_top_iff.mpr (hA ▸ iSup_le fun μ v hv ↦ h μ v hv)
+  let lift := (Algebra.linearMap K R).compLeft n
+  let f := M.mulVecLin.restrictScalars K ∘ₗ lift
+  let g := N.mulVecLin.restrictScalars K ∘ₗ lift
+  have heq : f = g := LinearMap.eqLocus_eq_top.mp
+    (eq_top_iff.mpr (hA ▸ iSup_le fun μ v hv ↦ h μ v hv))
   ext i j
-  have hj : Pi.single j (1 : K) ∈ W := htop ▸ Submodule.mem_top
+  have hj : M *ᵥ (algebraMap K R ∘ Pi.single j (1 : K)) =
+      N *ᵥ (algebraMap K R ∘ Pi.single j (1 : K)) :=
+    LinearMap.congr_fun heq _
   have hsingle : algebraMap K R ∘ Pi.single j (1 : K) = Pi.single j (1 : R) := by
     ext k
     by_cases hk : k = j <;> simp [hk]
@@ -274,24 +265,11 @@ theorem dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose
     {A : Matrix n n K} {μ ν : K} (hμν : μ ≠ ν) {v w : n → K}
     (hv : v ∈ maxGenEigenspace A.mulVecLin μ) (hw : w ∈ maxGenEigenspace Aᵀ.mulVecLin ν) :
     v ⬝ᵥ w = 0 := by
-  classical
-  obtain ⟨k, hk⟩ := (mem_maxGenEigenspace A.mulVecLin μ v).mp hv
-  obtain ⟨l, hl⟩ := (mem_maxGenEigenspace Aᵀ.mulVecLin ν w).mp hw
-  obtain ⟨a, b, hab⟩ := (isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hμν).isUnit).pow
-    (m := k) (n := l)
-  have haeval (B : Matrix n n K) (p : K[X]) : aeval B.mulVecLin p = (aeval B p).mulVecLin := by
-    rw [← toLin'_apply', ← toLin'_apply']
-    exact aeval_algHom_apply (toLinAlgEquiv' (R := K) (n := n)).toAlgHom B p
-  have hdot (p : K[X]) : (aeval A.mulVecLin p v) ⬝ᵥ w = v ⬝ᵥ (aeval Aᵀ.mulVecLin p w) := by
-    rw [haeval, haeval, aeval_transpose, mulVecLin_apply, mulVecLin_apply, dotProduct_mulVec,
-      vecMul_transpose]
-  have hpow (B : Matrix n n K) (c : K) (r : ℕ) :
-      aeval B.mulVecLin ((X - C c) ^ r) = (B.mulVecLin - c • 1) ^ r := by
-    simp only [map_pow, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one]
-  have hsum := congrArg (fun p : K[X] ↦ (aeval A.mulVecLin p v) ⬝ᵥ w) hab
-  simp only [map_one, one_apply_eq_self, map_add, LinearMap.add_apply, add_dotProduct] at hsum
-  rw [← hsum, hdot (b * _), map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hpow,
-    hpow, hk, hl, map_zero, map_zero, zero_dotProduct, dotProduct_zero, add_zero]
+  have hadj : LinearMap.IsAdjointPair (dotProductBilin K K) (dotProductBilin K K)
+      A.mulVecLin Aᵀ.mulVecLin := fun u v ↦ by
+    simp only [dotProductBilin_apply_apply, mulVecLin_apply, mulVec_transpose]
+    rw [dotProduct_comm (A *ᵥ u), dotProduct_mulVec, dotProduct_comm (v ᵥ* A)]
+  exact hadj.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hμν).isUnit hv hw
 
 /-- A generalized `μ`-eigenvector of an invertible matrix `A` is a generalized `μ⁻¹`-eigenvector
 of `A⁻¹`. -/
@@ -326,6 +304,56 @@ theorem mem_maxGenEigenspace_inv_of_mem (A : GL n K) {μ : K} {v : n → K}
     rw [smul_mul_assoc, h1, smul_sub, smul_smul, neg_mul, inv_mul_cancel₀ hμ₀, neg_smul,
       neg_one_smul, sub_neg_eq_add, sub_eq_add_neg, add_comm]
   rw [hfac, hcomm.mul_pow, mul_apply_eq_comp, hk, map_zero]
+
+omit [DecidableEq n] in
+/-- If the generalized eigenspaces of `A` and `B` span, then those of `fromBlocks A 0 0 B` span. -/
+theorem iSup_maxGenEigenspace_fromBlocks_eq_top
+    {A : Matrix m m K} {B : Matrix n n K}
+    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
+    (hB : ⨆ μ, maxGenEigenspace B.mulVecLin μ = ⊤) :
+    ⨆ μ, maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin μ = ⊤ := by
+  classical
+  let inlM := (fromRows (1 : Matrix m m K) (0 : Matrix n m K)).mulVecLin
+  let inrM := (fromRows (0 : Matrix m n K) (1 : Matrix n n K)).mulVecLin
+  have h1 : ∀ μ, (maxGenEigenspace A.mulVecLin μ).map inlM ≤
+      maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin μ := fun μ ↦
+    Module.End.map_genEigenspace_le inlM
+      (LinearMap.ext fun x ↦ by simp [inlM, fromBlocks_mulVec]) μ ⊤
+  have h2 : ∀ μ, (maxGenEigenspace B.mulVecLin μ).map inrM ≤
+      maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin μ := fun μ ↦
+    Module.End.map_genEigenspace_le inrM
+      (LinearMap.ext fun x ↦ by simp [inrM, fromBlocks_mulVec]) μ ⊤
+  rw [eq_top_iff]
+  intro x _
+  have hx : x = Sum.elim (fun i ↦ x (Sum.inl i)) (0 : n → K) +
+      Sum.elim (0 : m → K) (fun j ↦ x (Sum.inr j)) := by
+    ext (i | j) <;> simp
+  have hx1 : Sum.elim (fun i ↦ x (Sum.inl i)) (0 : n → K) ∈
+      ⨆ μ, maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin μ := by
+    have hm : (fun i ↦ x (Sum.inl i)) ∈ ⨆ μ, maxGenEigenspace A.mulVecLin μ :=
+      hA ▸ Submodule.mem_top
+    have him := Submodule.mem_map_of_mem (f := inlM) hm
+    rw [Submodule.map_iSup] at him
+    simpa [inlM] using (iSup_le fun μ ↦ (h1 μ).trans
+      (le_iSup (fun ν ↦ maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin ν) μ)) him
+  have hx2 : Sum.elim (0 : m → K) (fun j ↦ x (Sum.inr j)) ∈
+      ⨆ μ, maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin μ := by
+    have hm : (fun j ↦ x (Sum.inr j)) ∈ ⨆ μ, maxGenEigenspace B.mulVecLin μ :=
+      hB ▸ Submodule.mem_top
+    have him := Submodule.mem_map_of_mem (f := inrM) hm
+    rw [Submodule.map_iSup] at him
+    simpa [inrM] using (iSup_le fun μ ↦ (h2 μ).trans
+      (le_iSup (fun ν ↦ maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin ν) μ)) him
+  exact hx ▸ Submodule.add_mem _ hx1 hx2
+
+/-- If the generalized eigenspaces of `A : GL n K` span, then those of `A⁻¹` span as well. -/
+theorem iSup_maxGenEigenspace_inv_eq_top (A : GL n K)
+    (hA : ⨆ μ, maxGenEigenspace (A : Matrix n n K).mulVecLin μ = ⊤) :
+    ⨆ μ, maxGenEigenspace ((A⁻¹ : GL n K) : Matrix n n K).mulVecLin μ = ⊤ := by
+  rw [eq_top_iff, ← hA, iSup_le_iff]
+  intro μ v hv
+  exact le_iSup (fun ν ↦ maxGenEigenspace ((A⁻¹ : GL n K) : Matrix n n K).mulVecLin ν) μ⁻¹
+    (mem_maxGenEigenspace_inv_of_mem A hv)
 
 end GenEigenspace
 

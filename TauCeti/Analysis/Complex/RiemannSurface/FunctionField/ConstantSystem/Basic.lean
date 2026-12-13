@@ -7,14 +7,12 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.MultiplicativeTheta
 public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
-public import TauCeti.LinearAlgebra.Matrix.ScalarOn
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
-import TauCeti.RingTheory.Nilpotent.Exp.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Fundamental solutions of constant q-difference systems
@@ -82,18 +80,6 @@ private theorem qCharOrOne_of_ne_zero {μ : ℂ} (hμ : μ ≠ 0) :
     qCharOrOne q hq μ = qCharFun q hq (Units.mk0 μ hμ) := by
   simp [qCharOrOne, hμ]
 
-omit hq in
-/-- For any scalar `r`, the matrix `r · log Cᵤ` over `MeromorphicFunction ℂˣ` is nilpotent; this
-is the exponent of `unipotentFundamental`. -/
-theorem isNilpotent_scalar_mul_map_log_unipotentPart {n : Type*} [Fintype n] [DecidableEq n]
-    (r : 𝓜) (C : GL n ℂ) :
-    IsNilpotent (Matrix.scalar n r * (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι) := by
-  obtain ⟨k, hk⟩ := (IsNilpotent.isNilpotent_log
-    (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)).map (algebraMap ℂ 𝓜).mapMatrix
-  simp only [RingHom.mapMatrix_apply] at hk
-  refine ⟨k, ?_⟩
-  rw [(Matrix.scalar_commute r (fun _ ↦ Commute.all _ _) _).mul_pow, hk, mul_zero]
-
 variable {n : Type*} [Fintype n] [DecidableEq n] (C : GL n ℂ)
 
 /-- The semisimple factor `E_{Cₛ}` of the constant fundamental solution: on the generalized
@@ -106,7 +92,8 @@ def semisimpleFundamental : GL n 𝓜 :=
 
 /-- The unipotent factor `E_{Cᵤ} = exp(ℓ_q log Cᵤ)` of the constant fundamental solution. -/
 def unipotentFundamental : GL n 𝓜 :=
-  TauCeti.nilpotentExpUnit (isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C)
+  expSMulHom 𝓜 (GeneralLinearGroup.isNilpotent_map_log_unipotentPart C ι)
+    (Multiplicative.ofAdd (qLogFun q hq))
 
 /-- The fundamental solution `E_C = E_{Cₛ} E_{Cᵤ}` of the constant `q`-difference system
 `σ_q Y = C Y`. -/
@@ -154,7 +141,8 @@ theorem coe_unipotentFundamental :
     (unipotentFundamental q hq C : Matrix n n 𝓜) =
       IsNilpotent.exp (Matrix.scalar n (qLogFun q hq) *
         (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι) :=
-  TauCeti.coe_nilpotentExpUnit _
+  by rw [unipotentFundamental, coe_expSMulHom, toAdd_ofAdd,
+    Matrix.smul_eq_diagonal_mul, Matrix.scalar_apply]
 
 /-- Matrix formula `E_{Cᵤ}⁻¹ = exp(-ℓ_q log Cᵤ)` for the inverse of `unipotentFundamental q hq C`.
 -/
@@ -162,13 +150,14 @@ theorem coe_inv_unipotentFundamental :
     (((unipotentFundamental q hq C)⁻¹ : GL n 𝓜) : Matrix n n 𝓜) =
       IsNilpotent.exp (-(Matrix.scalar n (qLogFun q hq) *
         (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι)) :=
-  TauCeti.coe_inv_nilpotentExpUnit _
+  by rw [unipotentFundamental, expSMulHom_apply, coe_inv_nilpotentExpUnit,
+    toAdd_ofAdd, Matrix.smul_eq_diagonal_mul, Matrix.scalar_apply]
 
 /-- The semisimple and unipotent factors of `constantFundamental` commute. -/
 theorem commute_semisimpleFundamental_unipotentFundamental :
     Commute (semisimpleFundamental q hq C) (unipotentFundamental q hq C) := by
   apply Units.ext
-  have hnil := isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C
+  have hnil := GeneralLinearGroup.isNilpotent_scalar_mul_map_log_unipotentPart C ι (qLogFun q hq)
   obtain ⟨k, hk⟩ := hnil
   rw [Units.val_mul, Units.val_mul, semisimpleFundamental, Matrix.coe_scalarOnGL,
     coe_unipotentFundamental, IsNilpotent.exp_eq_sum hk]
@@ -191,10 +180,9 @@ theorem map_rescale_semisimpleFundamental :
   apply Units.ext
   rw [Units.val_mul, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply,
     semisimpleFundamental, Matrix.coe_scalarOnGL, ← Matrix.scalarOn_semisimplePart]
-  -- `(rescale q).toRingHom` and `(rescale q).toAlgHom` have the same underlying function.
-  change ((semisimplePart C : Matrix n n ℂ).scalarOn (qCharOrOne q hq)).map
-      (rescale q).toAlgHom = _
-  rw [Matrix.map_scalarOn]
+  have hcoe : (⇑(rescale q).toRingHom : 𝓜 → 𝓜) = (rescale q).toAlgHom := by
+    rw [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toAlgHom]
+  rw [hcoe, Matrix.map_scalarOn]
   have hcongr : (semisimplePart C : Matrix n n ℂ).scalarOn
       ((rescale q).toAlgHom ∘ qCharOrOne q hq) =
       (semisimplePart C : Matrix n n ℂ).scalarOn ((ι : ℂ → 𝓜) * qCharOrOne q hq) := by
@@ -215,44 +203,35 @@ theorem map_rescale_semisimpleFundamental :
 theorem map_rescale_unipotentFundamental :
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom (unipotentFundamental q hq C) =
       Matrix.GeneralLinearGroup.map ι (unipotentPart C) * unipotentFundamental q hq C := by
-  apply Units.ext
-  rw [Units.val_mul, GeneralLinearGroup.val_map_apply, coe_unipotentFundamental,
-    GeneralLinearGroup.val_map_apply]
   let L : Matrix n n 𝓜 := (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι
-  have hnilL : IsNilpotent L :=
-    (IsNilpotent.isNilpotent_log (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)).map
-      (algebraMap ℂ 𝓜).mapMatrix
-  have hnil := isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C
-  have hexp := IsNilpotent.map_exp hnil (rescale q).toRingHom.mapMatrix
-  have hqlog : rescale q (qLogFun q hq) = 1 + qLogFun q hq := by rw [rescale_qLogFun, add_comm]
-  have hmap_sc : (Matrix.scalar n (qLogFun q hq) * L).map (rescale q).toRingHom =
-      L + Matrix.scalar n (qLogFun q hq) * L := by
-    refine Matrix.ext fun i j ↦ ?_
-    have hL_ij : L i j = ι (IsNilpotent.log (unipotentPart C : Matrix n n ℂ) i j) := rfl
-    have hsc_ij : (Matrix.scalar n (qLogFun q hq) * L) i j =
-        qLogFun q hq * ι (IsNilpotent.log (unipotentPart C : Matrix n n ℂ) i j) := by
-      simp [Matrix.scalar_apply, hL_ij]
-    rw [Matrix.map_apply, hsc_ij, map_mul]
-    -- `(rescale q).toRingHom` is `rescale q` as a function.
-    change rescale q (qLogFun q hq) *
-        rescale q (ι (IsNilpotent.log (unipotentPart C : Matrix n n ℂ) i j)) =
-      (L + Matrix.scalar n (qLogFun q hq) * L) i j
-    rw [AlgEquiv.commutes, hqlog, add_mul, one_mul, Matrix.add_apply, hsc_ij, hL_ij]
-  have hcomm : Commute L (Matrix.scalar n (qLogFun q hq) * L) :=
-    Commute.mul_right (Matrix.scalar_commute (qLogFun q hq) (fun _ ↦ Commute.all _ _) L).symm
-      (Commute.refl L)
-  have hCu : (unipotentPart C : Matrix n n ℂ).map ι = IsNilpotent.exp L := by
+  let σ := (rescale q).toRingHom
+  have hL : IsNilpotent L := GeneralLinearGroup.isNilpotent_map_log_unipotentPart C ι
+  have hfix : σ.mapMatrix L = L := by
+    ext i j
+    simp [σ, L]
+  have hsmul (r : 𝓜) (M : Matrix n n 𝓜) : σ.mapMatrix (r • M) = σ r • σ.mapMatrix M :=
+    Matrix.map_smul' σ r M (map_mul σ)
+  have hcurve := map_expSMulHom 𝓜 hL σ.mapMatrix σ hsmul
+    (Multiplicative.ofAdd (qLogFun q hq))
+  have hone : expSMulHom 𝓜 hL (Multiplicative.ofAdd 1) =
+      GeneralLinearGroup.map ι (unipotentPart C) := by
+    rw [expSMulHom_ofAdd_one]
+    apply Units.ext
     have hu := GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C
-    rw [← IsNilpotent.exp_log hu, ← RingHom.mapMatrix_apply,
-      IsNilpotent.map_exp (IsNilpotent.isNilpotent_log hu) (algebraMap ℂ 𝓜).mapMatrix]
-    -- Fold the logarithm into the local abbreviation `L`.
-    rfl
-  rw [← RingHom.mapMatrix_apply]
-  -- Fold the exponent into the local abbreviation `L`.
-  change (rescale q).toRingHom.mapMatrix (IsNilpotent.exp (Matrix.scalar n (qLogFun q hq) * L)) =
-    _
-  rw [hexp, RingHom.mapMatrix_apply, hmap_sc,
-    IsNilpotent.exp_add_of_commute hcomm hnilL hnil, hCu]
+    simpa only [coe_nilpotentExpUnit, GeneralLinearGroup.val_map_apply, IsNilpotent.exp_log hu,
+      RingHom.mapMatrix_apply, L] using
+      (IsNilpotent.map_exp (IsNilpotent.isNilpotent_log hu) (ι).mapMatrix).symm
+  have hparam : σ (qLogFun q hq) = 1 + qLogFun q hq := by
+    dsimp only [σ]
+    rw [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, rescale_qLogFun, add_comm]
+  rw [unipotentFundamental, GeneralLinearGroup.map_eq_unitsMap]
+  calc
+    _ = expSMulHom 𝓜 hL (Multiplicative.ofAdd (1 + qLogFun q hq)) := by
+      apply Units.ext
+      simpa only [Units.coe_map, RingHom.coe_toMonoidHom, MonoidHom.coe_ofClass, coe_expSMulHom,
+        toAdd_ofAdd, hfix, hparam] using congrArg Units.val hcurve
+    _ = _ := by
+      rw [ofAdd_add, map_mul, hone]
 
 /-- Fundamental `q`-difference equation: `rescale q (constantFundamental q hq C) =
 map (algebraMap ℂ 𝓜) C * constantFundamental q hq C`. -/
@@ -455,7 +434,7 @@ theorem unipotentFundamental_conj (P C : GL n ℂ) :
           (IsNilpotent.log (unipotentPart C : Matrix n n ℂ)).map ι) := by
     rw [hlog, map_mul, GeneralLinearGroup.innerAut_apply _ (Matrix.scalar n _), hsc]
   rw [hconj_sc, ← IsNilpotent.map_exp
-    (isNilpotent_scalar_mul_map_log_unipotentPart (qLogFun q hq) C),
+    (GeneralLinearGroup.isNilpotent_scalar_mul_map_log_unipotentPart C ι (qLogFun q hq)),
     GeneralLinearGroup.innerAut_apply]
 
 /-- Conjugacy covariance: `E_{P C P⁻¹} = P E_C P⁻¹`. -/

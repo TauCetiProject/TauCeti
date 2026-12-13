@@ -42,26 +42,6 @@ namespace TauCeti.RiemannSurface.MeromorphicFunction
 
 variable (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
 
-private theorem restrictRatFunc_X_ne_zero : restrictRatFunc RatFunc.X ≠ 0 := by
-  intro h
-  have h1 := congrArg (fun f : MeromorphicFunction ℂˣ ↦ f (1 : ℂˣ)) h
-  simp at h1
-
-private theorem restrictRatFunc_X_apply (z : ℂˣ) :
-    restrictRatFunc RatFunc.X z = ((z : ℂ) : OnePoint ℂ) := by
-  simp
-
-@[simp]
-private theorem finitePart_restrictRatFunc_X (z : ℂˣ) :
-    (restrictRatFunc RatFunc.X).finitePart z = (z : ℂ) :=
-  finitePart_of_eq_coe (restrictRatFunc_X_apply z)
-
-private theorem rescale_restrictRatFunc_X (c : ℂˣ) :
-    rescale c (restrictRatFunc RatFunc.X) =
-      algebraMap ℂ (MeromorphicFunction ℂˣ) (c : ℂ) * restrictRatFunc RatFunc.X := by
-  rw [rescale_restrictRatFunc, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C,
-    AlgHom.commutes]
-
 /-! ### Multiplicative theta function -/
 
 /-- The multiplicative theta function `Θ_q` as a meromorphic function on `ℂˣ`. -/
@@ -144,14 +124,18 @@ theorem qCharFun_one : qCharFun q hq 1 = 1 := by
 /-- Identification of `qCharFun` with `ofMeromorphicOnUnits` applied to `TauCeti.qChar`. -/
 theorem qCharFun_eq_ofMeromorphicOnUnits (c : ℂˣ) :
     qCharFun q hq c = ofMeromorphicOnUnits fun z hz ↦ meromorphicOn_qChar hq c.ne_zero z hz := by
-  refine eq_of_eventuallyEq_finitePart fun z ↦ ?_
-  have hmul := finitePart_mul_eventuallyEq (multThetaFun q hq) (rescale c (multThetaFun q hq))⁻¹ z
-  have hinv := finitePart_inv_eventuallyEq (rescale c (multThetaFun q hq)) z
-  have hof := finitePart_ofMeromorphicOnUnits_eventuallyEq
-    (fun w hw ↦ meromorphicOn_qChar hq c.ne_zero w hw) z
-  filter_upwards [hmul, hinv, hof] with w hw1 hw2 hw3
-  rw [qCharFun_def, div_eq_mul_inv, hw1, Pi.mul_apply, hw2, Pi.inv_apply, finitePart_rescale,
-    finitePart_multThetaFun, finitePart_multThetaFun, hw3, qChar_def, div_eq_mul_inv, Units.val_mul]
+  have hθ (z : ℂ) (hz : z ≠ 0) : _root_.MeromorphicAt (multTheta (q : ℂ)) z :=
+    (analyticOnNhd_multTheta hq z hz).meromorphicAt
+  have hθc (z : ℂ) (hz : z ≠ 0) :
+      _root_.MeromorphicAt (fun w : ℂ ↦ multTheta (q : ℂ) (c * w)) z :=
+    ((analyticOnNhd_multTheta hq (c * z) (mul_ne_zero c.ne_zero hz)).comp
+      (analyticAt_const.mul analyticAt_id)).meromorphicAt
+  have hc : rescale c (multThetaFun q hq) = ofMeromorphicOnUnits hθc :=
+    rescale_ofMeromorphicOnUnits c hθ hθc fun _ ↦ Eventually.of_forall fun _ ↦ rfl
+  rw [qCharFun_def, hc, multThetaFun]
+  simp only [ofMeromorphicOnUnits_def, div_eq_mul_inv, ← ofMeromorphic_inv, ← ofMeromorphic_mul]
+  exact ofMeromorphic_congr _ _ fun _ ↦ Eventually.of_forall fun w ↦ by
+    simp [qChar_def, div_eq_mul_inv]
 
 /-- Away from the poles `Θ_q(c z) = 0`, `qCharFun` evaluates to `qChar q c z`. -/
 theorem qCharFun_apply_of_ne_zero (c : ℂˣ) {z : ℂˣ} (hcz : multTheta (q : ℂ) (c * z) ≠ 0) :
@@ -169,7 +153,8 @@ theorem rescale_qCharFun (c : ℂˣ) :
       rescale c (rescale q (multThetaFun q hq)) := by
     rw [← AlgEquiv.mul_apply, ← map_mul, mul_comm q c, map_mul, AlgEquiv.mul_apply]
   have hθ : multThetaFun q hq ≠ 0 := multThetaFun_ne_zero q hq
-  have hX : restrictRatFunc RatFunc.X ≠ 0 := restrictRatFunc_X_ne_zero
+  have hX : restrictRatFunc RatFunc.X ≠ 0 :=
+    (map_ne_zero restrictRatFunc).mpr RatFunc.X_ne_zero
   have hθc : rescale c (multThetaFun q hq) ≠ 0 :=
     (map_ne_zero (rescale c)).mpr hθ
   rw [qCharFun_def, map_div₀, hcomm, rescale_multThetaFun, map_mul, map_inv₀,
@@ -186,7 +171,8 @@ theorem qCharFun_mul_param_left (c : ℂˣ) :
       rescale c (rescale q (multThetaFun q hq)) := by
     rw [mul_comm q c, map_mul, AlgEquiv.mul_apply]
   have hθ : multThetaFun q hq ≠ 0 := multThetaFun_ne_zero q hq
-  have hX : restrictRatFunc RatFunc.X ≠ 0 := restrictRatFunc_X_ne_zero
+  have hX : restrictRatFunc RatFunc.X ≠ 0 :=
+    (map_ne_zero restrictRatFunc).mpr RatFunc.X_ne_zero
   have hθc : rescale c (multThetaFun q hq) ≠ 0 :=
     (map_ne_zero (rescale c)).mpr hθ
   rw [qCharFun_def, hcomp, rescale_multThetaFun, map_mul, map_inv₀, rescale_restrictRatFunc_X,
@@ -245,25 +231,10 @@ theorem qCharEllipticFactorFun_eq_ofMeromorphicOnUnits (c d : ℂˣ) :
     qCharEllipticFactorFun q hq c d =
       ofMeromorphicOnUnits fun z hz ↦
         meromorphicOn_qCharEllipticFactor hq c.ne_zero d.ne_zero z hz := by
-  refine eq_of_eventuallyEq_finitePart fun z ↦ ?_
-  have h1 := finitePart_mul_eventuallyEq (qCharFun q hq c * qCharFun q hq d)
-    (qCharFun q hq (c * d))⁻¹ z
-  have h2 := finitePart_mul_eventuallyEq (qCharFun q hq c) (qCharFun q hq d) z
-  have hinv := finitePart_inv_eventuallyEq (qCharFun q hq (c * d)) z
-  have hc := (qCharFun_eq_ofMeromorphicOnUnits q hq c) ▸
-    finitePart_ofMeromorphicOnUnits_eventuallyEq
-      (fun w hw ↦ meromorphicOn_qChar hq c.ne_zero w hw) z
-  have hd := (qCharFun_eq_ofMeromorphicOnUnits q hq d) ▸
-    finitePart_ofMeromorphicOnUnits_eventuallyEq
-      (fun w hw ↦ meromorphicOn_qChar hq d.ne_zero w hw) z
-  have hcd := (qCharFun_eq_ofMeromorphicOnUnits q hq (c * d)) ▸
-    finitePart_ofMeromorphicOnUnits_eventuallyEq
-      (fun w hw ↦ meromorphicOn_qChar hq (c * d).ne_zero w hw) z
-  have hof := finitePart_ofMeromorphicOnUnits_eventuallyEq
-    (fun w hw ↦ meromorphicOn_qCharEllipticFactor hq c.ne_zero d.ne_zero w hw) z
-  filter_upwards [h1, h2, hinv, hc, hd, hcd, hof] with w hw1 hw2 hwi hwc hwd hwcd hwof
-  rw [qCharEllipticFactorFun_def, div_eq_mul_inv, hw1, Pi.mul_apply, hw2, Pi.mul_apply, hwi,
-    Pi.inv_apply, hwc, hwd, hwcd, hwof, qCharEllipticFactor_def, div_eq_mul_inv, Units.val_mul]
+  simp only [qCharEllipticFactorFun_def, qCharFun_eq_ofMeromorphicOnUnits,
+    ofMeromorphicOnUnits_def, div_eq_mul_inv, ← ofMeromorphic_inv, ← ofMeromorphic_mul]
+  exact ofMeromorphic_congr _ _ fun _ ↦ Eventually.of_forall fun w ↦ by
+    simp [qCharEllipticFactor_def, div_eq_mul_inv]
 
 /-- The elliptic comparison factor is invariant under `rescale q`. -/
 theorem rescale_qCharEllipticFactorFun (c d : ℂˣ) :
@@ -288,6 +259,11 @@ theorem qCharEllipticFactorFun_mem_fieldRange_comapQuotientZPowers
 def qLogFun : MeromorphicFunction ℂˣ :=
   ofMeromorphicOnUnits fun z hz ↦ meromorphicOn_qLog hq z hz
 
+/-- Identification of `qLogFun` with the meromorphic lift of `TauCeti.qLog`. -/
+theorem qLogFun_eq_ofMeromorphicOnUnits :
+    qLogFun q hq = ofMeromorphicOnUnits fun z hz ↦ meromorphicOn_qLog hq z hz :=
+  (rfl)
+
 /-- Away from the zeros of `Θ_q`, `qLogFun` evaluates to `qLog q z`. -/
 theorem qLogFun_apply_of_ne_zero {z : ℂˣ} (hθ : multTheta (q : ℂ) z ≠ 0) :
     qLogFun q hq z = qLog q z :=
@@ -303,13 +279,8 @@ theorem rescale_qLogFun :
     refine rescale_ofMeromorphicOnUnits q (fun z hz ↦ meromorphicOn_qLog hq z hz) hh₂ fun z ↦ ?_
     filter_upwards [eventually_multTheta_ne_zero q hq z] with w hw
     exact qLog_mul_left hq q.ne_zero w.ne_zero hw
-  rw [hres]
-  refine eq_of_eventuallyEq_finitePart fun z ↦ ?_
-  have hadd := finitePart_add_eventuallyEq (qLogFun q hq) 1 z
-  have h1 := finitePart_ofMeromorphicOnUnits_eventuallyEq hh₂ z
-  have h2 : (qLogFun q hq).finitePart =ᶠ[𝓝[≠] z] fun w : ℂˣ ↦ qLog q w :=
-    finitePart_ofMeromorphicOnUnits_eventuallyEq _ z
-  filter_upwards [hadd, h1, h2] with w hwa hw1 hw2
-  rw [hw1, hwa, Pi.add_apply, finitePart_one, Pi.one_apply, hw2]
+  rw [hres, qLogFun_eq_ofMeromorphicOnUnits]
+  simp only [ofMeromorphicOnUnits_def, ← map_one (algebraMap ℂ (MeromorphicFunction ℂˣ)),
+    ← ofMeromorphic_const, ← ofMeromorphic_add]
 
 end TauCeti.RiemannSurface.MeromorphicFunction

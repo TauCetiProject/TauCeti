@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.Data.Matrix.Transition
 
 /-!
 # The function field of the multiplicative elliptic quotient
@@ -26,7 +27,7 @@ Consequently an invertible matrix of meromorphic functions on the punctured plan
 elliptic quotient exactly when it is fixed by the shift
 (`mem_range_map_comapQuotientZPowers_iff`), and two fundamental solutions of the same
 `q`-difference system `σ_q Y = A Y` differ by right multiplication by such a matrix
-(`map_rescale_eq_mul_iff_exists_fixed`, `map_rescale_eq_mul_iff_exists_elliptic`).
+(`map_rescale_eq_mul_iff_existsUnique_fixed`, `map_rescale_eq_mul_iff_existsUnique_elliptic`).
 
 ## References
 
@@ -177,35 +178,52 @@ section Freedom
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 omit [Fact (‖(q : ℂ)‖ < 1)] in
+/-- The ratio `Y⁻¹ * Y'` of two solutions of the same system is fixed by `rescale q`. -/
+theorem map_rescale_inv_mul_of_eq_mul {A Y Y' : GL n (𝓜)}
+    (hY : Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y = A * Y)
+    (hY' : Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y' = A * Y') :
+    Matrix.GeneralLinearGroup.map (rescale q).toRingHom (Y⁻¹ * Y') = Y⁻¹ * Y' := by
+  let σ := (rescale q).toRingHom
+  have h (Z : GL n 𝓜) (hZ : Matrix.GeneralLinearGroup.map σ Z = A * Z) :
+      ((A⁻¹ : GL n 𝓜) : Matrix n n 𝓜) * (Z : Matrix n n 𝓜).map σ = Z := by
+    rw [← Matrix.GeneralLinearGroup.val_map_apply, ← Units.val_mul, hZ, inv_mul_cancel_left]
+  apply Units.ext
+  simpa only [Matrix.GeneralLinearGroup.val_map_apply, Units.val_mul] using
+    σ.map_matrix_inv_mul_eq_self_of_mul_map_eq (h Y hY) (h Y' hY')
+
+omit [Fact (‖(q : ℂ)‖ < 1)] in
 /-- Two fundamental solutions of the same `q`-difference system `σ_q Y = A Y` differ by right
-multiplication by a `rescale q`-invariant invertible matrix. -/
-theorem map_rescale_eq_mul_iff_exists_fixed {A Y Y' : GL n (𝓜)}
+multiplication by a unique `rescale q`-invariant invertible matrix. -/
+theorem map_rescale_eq_mul_iff_existsUnique_fixed {A Y Y' : GL n (𝓜)}
     (hY : Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y = A * Y) :
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y' = A * Y' ↔
-      ∃ P : GL n (𝓜), Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P ∧ Y' = Y * P := by
+      ∃! P : GL n (𝓜), Matrix.GeneralLinearGroup.map (rescale q).toRingHom P = P ∧ Y' = Y * P := by
   constructor
   · intro hY'
-    refine ⟨Y⁻¹ * Y', ?_, by simp⟩
-    rw [map_mul, map_inv, hY, hY', _root_.mul_inv_rev]
-    simp [mul_assoc]
-  · rintro ⟨P, hP, rfl⟩
+    have hmul : Y' = Y * (Y⁻¹ * Y') := by simp
+    exact ⟨Y⁻¹ * Y', ⟨map_rescale_inv_mul_of_eq_mul q hY hY', hmul⟩,
+      fun P hP ↦ mul_left_cancel (hP.2.symm.trans hmul)⟩
+  · rintro ⟨P, ⟨hP, rfl⟩, _⟩
     rw [map_mul, hY, hP, mul_assoc]
 
-/-- Two fundamental solutions of `σ_q Y = A Y` differ by right multiplication by an invertible
-matrix of meromorphic functions on the elliptic quotient `ℂˣ ⧸ Subgroup.zpowers q`. -/
-theorem map_rescale_eq_mul_iff_exists_elliptic {A Y Y' : GL n (𝓜)}
+/-- Two fundamental solutions of `σ_q Y = A Y` differ by right multiplication by a unique
+invertible matrix of meromorphic functions on the elliptic quotient `ℂˣ ⧸ Subgroup.zpowers q`. -/
+theorem map_rescale_eq_mul_iff_existsUnique_elliptic {A Y Y' : GL n (𝓜)}
     (hY : Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y = A * Y) :
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y' = A * Y' ↔
-      ∃ P : GL n (MeromorphicFunction E),
+      ∃! P : GL n (MeromorphicFunction E),
         Y' = Y * Matrix.GeneralLinearGroup.map (comapQuotientZPowers q).toRingHom P := by
-  rw [map_rescale_eq_mul_iff_exists_fixed q hY]
+  rw [map_rescale_eq_mul_iff_existsUnique_fixed q hY]
   constructor
-  · rintro ⟨P, hP, rfl⟩
+  · rintro ⟨P, ⟨hP, hYP⟩, _⟩
     obtain ⟨Q, rfl⟩ := (mem_range_map_comapQuotientZPowers_iff q P).2 hP
-    exact ⟨Q, rfl⟩
-  · rintro ⟨Q, rfl⟩
-    exact ⟨Matrix.GeneralLinearGroup.map (comapQuotientZPowers q).toRingHom Q,
-      (mem_range_map_comapQuotientZPowers_iff q _).1 ⟨Q, rfl⟩, rfl⟩
+    exact ⟨Q, hYP, fun Q' hQ' ↦
+      Matrix.GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective
+        (mul_left_cancel (hQ'.symm.trans hYP))⟩
+  · rintro ⟨Q, hQ, _⟩
+    refine ⟨Matrix.GeneralLinearGroup.map (comapQuotientZPowers q).toRingHom Q, ⟨?_, hQ⟩,
+      fun P hP ↦ mul_left_cancel (hP.2.symm.trans hQ)⟩
+    exact (mem_range_map_comapQuotientZPowers_iff q _).1 ⟨Q, rfl⟩
 
 end Freedom
 
