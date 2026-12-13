@@ -193,7 +193,10 @@ theorem rebracketHorizontalIso_refl {a b : FreeBicategory B} (f : a ⟶ b) :
     rebracketHorizontalIso (B := B) (f := f) rfl = Iso.refl _ := by
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).mapIso_injective
-  simp
+  rw [horizontalEvaluation_rebracketHorizontalIso, Prefunctor.rebracketIso_refl,
+    Functor.mapIso_refl]
+  -- Evaluating a singleton path recovers its generator definitionally
+  -- (`horizontalEvaluation_obj`, `Path.eval_toPath`).
   rfl
 
 /-- Reversing a formal path equality reverses the lifted horizontal rebracketing isomorphism. -/
@@ -601,13 +604,22 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
         (rebracketHorizontalIso hf) (rebracketHorizontalIso hg) ≪≫
       (horizontalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id B) f')
-        (FreeBicategory.liftHom (Prefunctor.id B) g') :=
-  (congrArg _ (leftAdjointDoubleCategory.rebracketHorizontalIso_comp hf hg)).trans
-    ((Functor.mapIso_trans _ _ _).trans
-      (congrArg₂ (· ≪≫ ·) (congrArg Iso.symm (mates_horizontalGlobularFunctor_mapIso_mulIso _ _))
-        ((Functor.mapIso_trans _ _ _).trans
-          (congrArg₂ (· ≪≫ ·) (mates_horizontalGlobularFunctor_mapIso_hCompIso _ _)
-            (mates_horizontalGlobularFunctor_mapIso_mulIso _ _)))))
+        (FreeBicategory.liftHom (Prefunctor.id B) g') := by
+  refine (congrArg _ (leftAdjointDoubleCategory.rebracketHorizontalIso_comp hf hg)).trans ?_
+  -- Align `mapIso`'s implicit endpoints with `mulIso` (`FreeBicategory.liftHom_comp` is `rfl`).
+  change ((matesDoubleIso B).hom.horizontalGlobularFunctor _ _).mapIso
+    (((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso _ _).symm ≪≫
+      (leftAdjointDoubleCategory B).hCompIso _ _ ≪≫
+      (leftAdjointDoubleCategory.horizontalRepresentation B).mulIso _ _) = _
+  rw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_symm,
+    mates_horizontalGlobularFunctor_mapIso_mulIso,
+    mates_horizontalGlobularFunctor_mapIso_hCompIso,
+    mates_horizontalGlobularFunctor_mapIso_mulIso,
+    mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso,
+    mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso]
+  -- `(matesDoubleIso B).hom.horizontalGlobularFunctor` fixes objects and horizontal edges
+  -- definitionally, so the implicit intermediate objects of `≪≫` agree.
+  rfl
 
 private theorem mates_horizontalGlobularFunctor_mapIso_singletonFunctor {a b : B}
     {f g : (⟨a⟩ : (leftAdjointDoubleCategory.horizontalRepresentation B).GeneratorBicategory) ⟶

@@ -586,13 +586,22 @@ theorem rebracketVerticalIso_comp {a b c : FreeBicategory (Adj B)}
         (rebracketVerticalIso hf) (rebracketVerticalIso hg) ≪≫
       (verticalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f')
-        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g') :=
-  (congrArg _ (leftAdjointDoubleCategory.rebracketVerticalIso_comp hf hg)).trans
-    ((Functor.mapIso_trans _ _ _).trans
-      (congrArg₂ (· ≪≫ ·) (congrArg Iso.symm (mates_verticalGlobularFunctor_mapIso_mulIso _ _))
-        ((Functor.mapIso_trans _ _ _).trans
-          (congrArg₂ (· ≪≫ ·) (mates_verticalGlobularFunctor_mapIso_hCompIso B _ _)
-            (mates_verticalGlobularFunctor_mapIso_mulIso _ _)))))
+        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g') := by
+  refine (congrArg _ (leftAdjointDoubleCategory.rebracketVerticalIso_comp hf hg)).trans ?_
+  -- Align `mapIso`'s implicit endpoints with `mulIso` (`FreeBicategory.liftHom_comp` is `rfl`).
+  change ((matesDoubleIso B).hom.verticalGlobularFunctor _ _).mapIso
+    (((leftAdjointDoubleCategory.verticalRepresentation B).mulIso _ _).symm ≪≫
+      (leftAdjointDoubleCategory B).transpose.hCompIso _ _ ≪≫
+      (leftAdjointDoubleCategory.verticalRepresentation B).mulIso _ _) = _
+  rw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_symm,
+    mates_verticalGlobularFunctor_mapIso_mulIso,
+    mates_verticalGlobularFunctor_mapIso_hCompIso,
+    mates_verticalGlobularFunctor_mapIso_mulIso,
+    mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso,
+    mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso]
+  -- `(matesDoubleIso B).hom.verticalGlobularFunctor` fixes objects and vertical edges
+  -- definitionally, so the implicit intermediate objects of `≪≫` agree.
+  rfl
 
 private theorem mates_verticalGlobularFunctor_mapIso_singleton_eq {a b : B}
     {f g : Adj.Hom a b}
