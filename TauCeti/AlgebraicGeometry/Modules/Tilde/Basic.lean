@@ -531,6 +531,11 @@ end Extensionality
 
 section GlobalSections
 
+/-- The section of the unit of an affine ring is the unit over every open. -/
+theorem tilde_toOpen_one (A : CommRingCat.{u}) (U : (Spec A).Opens) :
+    tilde.toOpen (ModuleCat.of A A) U (1 : A) = (1 : Γ(Spec A, U)) :=
+  Subtype.ext (funext fun _ ↦ Localization.mk_one)
+
 variable {R : CommRingCat.{u}}
 
 /-- The global sections of `M~` as an `R`-linear map `M → Γ(M~, ⊤)`: Mathlib's `tilde.toOpen M ⊤`,

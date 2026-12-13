@@ -154,6 +154,28 @@ theorem tildeToPushforward_comp_pushforwardCongr_toOpen {φ : R ⟶ S} {a : Spec
   refine (PresheafOfModules.naturality_apply _ (homOfLE (le_top : U ≤ ⊤)).op _).trans ?_
   exact congrArg _ ((Scheme.Modules.Hom.app_apply _ _ s).symm.trans h1)
 
+/-- The restriction–pushforward transpose of the map induced by `g` sends the section of `x`
+over an image open to the section of `g x` on the original open. -/
+theorem restrictAdjunction_symm_tildeToPushforward_app_toOpen {φ : R ⟶ S}
+    [IsOpenImmersion (Spec.map φ)] (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj N)
+    (U : (Spec S).Opens) (x : M) :
+    (((Scheme.Modules.restrictAdjunction (Spec.map φ)).homEquiv _ _).symm
+      (tildeToPushforward φ g)).app U (tilde.toOpen M (Spec.map φ ''ᵁ U) x) =
+      tilde.toOpen N U (g x) := by
+  have h := tildeToPushforward_comp_pushforwardCongr_toOpen
+    (rfl : Spec.map φ = Spec.map φ) g (Spec.map φ ''ᵁ U) x
+  rw [Adjunction.homEquiv_counit, Scheme.Modules.Hom.comp_app,
+    Scheme.Modules.restrictAdjunction_counit_app_app]
+  -- The source of the counit unfolds to sections on the preimage of the image open.
+  erw [ConcreteCategory.comp_apply]
+  have hId : (Scheme.Modules.pushforwardCongr (rfl : Spec.map φ = Spec.map φ)).hom.app
+      (tilde N) = 𝟙 _ := Scheme.Modules.hom_ext _ _ fun U ↦ by simp
+  rw [hId, Category.comp_id] at h
+  -- The restricted morphism acts over the image open. Then the counit restricts to `U`.
+  exact (congrArg ((tilde N).presheaf.map
+    (eqToHom ((Spec.map φ).preimage_image_eq U).symm).op) h).trans
+    (ConcreteCategory.congr_hom (tilde.toOpen_res N _ _ _) _)
+
 /-- The morphism `M~ ⟶ (Spec φ)_* M~` induced by a linear map acting as the identity, along an
 endomorphism `φ` whose spectrum is the identity, is the identity. -/
 theorem tildeToPushforward_comp_pushforwardCongr_id {φ : R ⟶ R} {a : Spec R ⟶ Spec R}

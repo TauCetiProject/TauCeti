@@ -38,58 +38,40 @@ theorem negRayDivisor_positive (d : ℤ) : negRayDivisor d projectiveLinePositiv
 theorem negRayDivisor_negative (d : ℤ) : negRayDivisor d projectiveLineNegativeRay = d := by
   classical simp [negRayDivisor]
 
-/-- The positive affine chart cone of `ℙ¹`. -/
-abbrev posCone : projectiveLineFan.cones :=
-  ⟨affineRayCone, affineRayCone_mem_projectiveLineFan⟩
-
-/-- The negative affine chart cone of `ℙ¹`. -/
-abbrev negCone : projectiveLineFan.cones :=
-  ⟨negativeRayCone, negativeRayCone_mem_projectiveLineFan⟩
-
-private theorem not_negativeRay_le_posCone :
-    ¬ projectiveLineNegativeRay.toCone ≤ posCone := by
-  intro h
-  have hmem : (-(1 : Fin 1 → ℝ)) ∈ (affineRayCone : PointedCone ℝ (Fin 1 → ℝ)) :=
-    h (by rw [toCone_projectiveLineNegativeRay, mem_negativeRayCone_iff]; norm_num)
-  rw [mem_affineRayCone_iff] at hmem
-  norm_num at hmem
-
-private theorem not_positiveRay_le_negCone :
-    ¬ projectiveLinePositiveRay.toCone ≤ negCone := by
-  intro h
-  have hmem : (1 : Fin 1 → ℝ) ∈ (negativeRayCone : PointedCone ℝ (Fin 1 → ℝ)) :=
-    h (by rw [toCone_projectiveLinePositiveRay, mem_affineRayCone_iff]; norm_num)
-  rw [mem_negativeRayCone_iff] at hmem
-  norm_num at hmem
+private theorem disjoint_projectiveLine_rays :
+    Disjoint projectiveLinePositiveRay.toCone.val projectiveLineNegativeRay.toCone.val := by
+  rw [toCone_projectiveLinePositiveRay, toCone_projectiveLineNegativeRay, disjoint_iff]
+  exact affineRayCone_inf_negativeRayCone
 
 /-- On the positive chart of `ℙ¹`, character weight `0` gives a Cartier frame for `d D₋`. -/
 theorem negRayDivisor_cartier_posCone (d : ℤ) :
-    ∀ ρ : projectiveLineFan.Ray, ρ.toCone ≤ posCone →
+    ∀ ρ : projectiveLineFan.Ray, ρ.toCone ≤ projectiveLinePositiveRay.toCone →
       (0 : (Fin 1 → ℤ) →+ ℤ) ρ.primitiveGenerator = -negRayDivisor d ρ := by
   intro ρ hρ
   rcases projectiveLineFan_ray_eq_or ρ with rfl | rfl
   · simp
-  · exact absurd hρ not_negativeRay_le_posCone
+  · exact (Fan.Ray.toCone_ne_bot _ _ (disjoint_projectiveLine_rays.symm.eq_bot_of_le hρ)).elim
 
 /-- On the negative chart of `ℙ¹`, character weight `d` gives a Cartier frame for `d D₋`. -/
 theorem negRayDivisor_cartier_negCone (d : ℤ) :
-    ∀ ρ : projectiveLineFan.Ray, ρ.toCone ≤ negCone →
+    ∀ ρ : projectiveLineFan.Ray, ρ.toCone ≤ projectiveLineNegativeRay.toCone →
       (d • Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ ℤ) 0) ρ.primitiveGenerator =
         -negRayDivisor d ρ := by
   intro ρ hρ
   rcases projectiveLineFan_ray_eq_or ρ with rfl | rfl
-  · exact absurd hρ not_positiveRay_le_negCone
+  · exact (Fan.Ray.toCone_ne_bot _ _ (disjoint_projectiveLine_rays.eq_bot_of_le hρ)).elim
   · simp
 
-/-- On the overlap `posCone ⊓ negCone` of `ℙ¹`, passing from the positive-chart frame of weight `0`
-to the negative-chart frame of weight `d` is multiplication by `t^(-d)`. -/
+/-- On the overlap of the ray charts of `ℙ¹`, passing from the frame of weight `0` on the
+positive chart to the frame of weight `d` on the negative chart multiplies by `t^(-d)`. -/
 theorem cartierTransitionUnit_projectiveLine_negRayDivisor (R : Type*) [CommSemiring R] (d : ℤ) :
     mapDomain Subtype.val
         (Fan.cartierTransitionUnit R (negRayDivisor_cartier_posCone d)
           (negRayDivisor_cartier_negCone d) :
-          affineChartRing R projectiveLineFan.lattice (posCone ⊓ negCone).val) =
+          affineChartRing R projectiveLineFan.lattice
+            (projectiveLinePositiveRay.toCone ⊓ projectiveLineNegativeRay.toCone).val) =
       single (-(d • Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ ℤ) 0)) (1 : R) := by
-  simp
+  simp [AddMonoidAlgebra.mapDomain_single]
 
 /-- Every integer invariant divisor on `ℙ¹` defines an invertible sheaf over any base ring `R`. -/
 theorem isInvertible_divisorSheaf_projectiveLine (R : Type) [CommRing R]
@@ -104,8 +86,7 @@ def negRayInvertibleSheaf (R : Type) [CommRing R] (d : ℤ) :
   haveI := isInvertible_divisorSheaf_projectiveLine R (negRayDivisor d)
   exact projectiveLineFan.divisorInvertibleSheaf R (negRayDivisor d)
 
-/-- The divisor `D = 0` on `ℙ¹` recovers the trivial line bundle `𝒪_{ℙ¹}`. -/
-def projectiveLineDivisorSheafZeroIso (R : Type) [CommRing R] :
+example (R : Type) [CommRing R] :
     (𝟙_ (projectiveLineFan.finiteFanScheme R).Modules) ≅ projectiveLineFan.divisorSheaf R 0 :=
   projectiveLineFan.divisorSheafZeroIso R
 
