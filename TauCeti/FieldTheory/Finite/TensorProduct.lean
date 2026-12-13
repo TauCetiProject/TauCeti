@@ -22,7 +22,7 @@ Let `k ⊆ k'` be finite fields, `q = |k|`, `l = [k' : k]`, `K` a field containi
 `P ∈ k[X]` irreducible of degree `m`. Let `L` be a field of degree `m` over `k` with a root `α` of
 `P`, and `φ : k' ⊗[k] L →ₐ[k'] K`. Put `x = φ(1 ⊗ α)` and `d = gcd(m, l)`.
 
-For `c : ℕ`, the Frobenius twist `TauCeti.FiniteField.frobeniusTwist φ c` is the `k'`-algebra map
+For `c : ℕ`, the Frobenius twist `AlgHom.frobeniusTwist φ c` is the `k'`-algebra map
 `a ⊗ b ↦ a · φ(1 ⊗ b) ^ q ^ c`; it takes values in `k'(x)`. The `d` twists by `m - i`, `i < d`,
 together give a `k'`-algebra isomorphism
 `TauCeti.FiniteField.tensorProductAlgEquivPi : k' ⊗[k] L ≃ₐ[k'] (Fin d → k'(x))`. It is onto by
@@ -37,7 +37,7 @@ the maps `t ↦ frobeniusTwist φ (m - i) t ^ q ^ (m j + i)`, matched through
 
 ## Main results
 
-* `TauCeti.FiniteField.frobeniusTwist`, `TauCeti.FiniteField.frobeniusTwist_tmul`: the Frobenius
+* `AlgHom.frobeniusTwist`, `AlgHom.frobeniusTwist_tmul`: the Frobenius
   twists of `φ`.
 * `TauCeti.FiniteField.map_prod_map_eq_prod_frobeniusTwist`: the norm through the twists.
 * `TauCeti.FiniteField.tensorProductAlgEquivPi`,
@@ -50,7 +50,7 @@ public section
 open Module Polynomial IntermediateField
 open scoped TensorProduct
 
-namespace TauCeti.FiniteField
+namespace AlgHom
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -73,6 +73,14 @@ theorem frobeniusTwist_tmul [Fintype k] (φ : k' ⊗[k] L →ₐ[k'] K) (c : ℕ
   simp [frobeniusTwist, FiniteField.coe_frobeniusAlgHom, pow_iterate]
 
 end Twists
+
+end AlgHom
+
+namespace TauCeti.FiniteField
+
+open AlgHom
+
+attribute [local instance low] Fintype.ofFinite
 
 section Norm
 
