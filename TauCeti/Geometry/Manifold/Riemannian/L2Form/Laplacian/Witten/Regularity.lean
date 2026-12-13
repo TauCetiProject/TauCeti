@@ -17,10 +17,9 @@ metric, of dimension `m = k + l`, let `f` be a smooth function on `M` and `t` a 
 let `Δ_t` be the self-adjoint Witten Laplacian on the space `L²Ωᵏ(M)` of square-integrable
 `k`-forms (`TauCeti.L2Form.wittenLaplacian`). This file proves that `Δ_t` gains two Sobolev orders,
 locally and in the sense of distributions, that its eigenforms are smooth, and that on a closed
-manifold it has compact resolvent. A self-adjoint operator with compact resolvent has a Hilbert
-basis of eigenvectors, with eigenvalues of finite multiplicity, so in each degree `L²Ωᵏ(M)` has a
-Hilbert basis of smooth eigenforms of `Δ_t`: this is the setting of Witten's count of the
-low-lying eigenvalues of `Δ_t` as `t → ∞`.
+manifold it has compact resolvent. Compact resolvent and smoothness of eigenforms are the inputs
+for a Hilbert basis of `L²Ωᵏ(M)` consisting of smooth eigenforms of `Δ_t`, the setting of Witten's
+count of the low-lying eigenvalues of `Δ_t` as `t → ∞`; that Hilbert basis is not derived here.
 
 An `L²` form `u` acts on test forms through the metric, `β ↦ ⟪u, β⟫`
 (`TauCeti.L2Form.testPairing`). For `u` in the domain of `Δ_t`, the transpose of the Witten
