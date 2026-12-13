@@ -40,7 +40,7 @@ dividends of `v`.
   `∑_{S ⊆ U} d S * unanimity S T = ∑_{S ⊆ T} d S`.
 * `TauCeti.eq_sum_smul_unanimity_iff`: on a finite type, `v = ∑_S d S • unanimity S` if and only
   if `d = dividend v`.
-* `TauCeti.dividend_unanimity`, `TauCeti.dividend_finsetSum`: the dividends of a unanimity game
+* `TauCeti.dividend_unanimity`, `TauCeti.dividend_sum_set`: the dividends of a unanimity game
   and of an additive set function.
 * `TauCeti.isSubmodular_neg_unanimity`: a unanimity game is convex.
 * `TauCeti.isSubmodular_neg_of_dividend_nonneg`: a set function whose dividends are nonnegative
@@ -48,8 +48,10 @@ dividends of `v`.
 
 ## References
 
-* L. S. Shapley, *A value for n-person games*, RAND paper P-295 (1952), Lemma 3 with (7) and
-  (8), for the expansion of a game. The dividend criterion is proved here.
+* L. S. Shapley, *A value for n-person games*, RAND paper P-295, 1952; published in
+  *Contributions to the theory of games II*, Ann. of Math. Stud. **28**, Princeton University
+  Press, 1953, 307-317. Lemma 3 with (7) and (8), for the expansion of a game. The dividend
+  criterion is proved here.
 -/
 
 public noncomputable section
@@ -194,7 +196,7 @@ theorem dividend_unanimity [DecidableEq ι] (S T : Finset ι) :
 
 /-- The dividends of an additive set function `S ↦ ∑ i ∈ S, a i`: the sum over `T` when `T` has
 one player, and `0` otherwise. -/
-theorem dividend_finsetSum (a : ι → ℝ) (T : Finset ι) :
+theorem dividend_sum_set (a : ι → ℝ) (T : Finset ι) :
     dividend (fun S ↦ ∑ i ∈ S, a i) T = if #T = 1 then ∑ i ∈ T, a i else 0 := by
   have h : (fun T : Finset ι ↦ if #T = 1 then ∑ i ∈ T, a i else 0) =
       dividend (fun S ↦ ∑ i ∈ S, a i) :=
@@ -205,9 +207,9 @@ theorem dividend_finsetSum (a : ι → ℝ) (T : Finset ι) :
 
 /-- The dividend of an additive set function `S ↦ ∑ i ∈ S, a i` at `{i}` is `a i`. -/
 @[simp]
-theorem dividend_finsetSum_singleton (a : ι → ℝ) (i : ι) :
+theorem dividend_sum_set_singleton (a : ι → ℝ) (i : ι) :
     dividend (fun S ↦ ∑ j ∈ S, a j) {i} = a i := by
-  rw [dividend_finsetSum, ite_eq_left (card_singleton i), sum_singleton]
+  rw [dividend_sum_set, ite_eq_left (card_singleton i), sum_singleton]
 
 /-- A combination of the unanimity games of the subcoalitions of `U`, at a subcoalition `T` of
 `U`, is the sum of the coefficients of the subcoalitions of `T`. -/
