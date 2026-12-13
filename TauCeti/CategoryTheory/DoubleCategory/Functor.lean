@@ -19,11 +19,12 @@ cells sending a cell with boundary `(p, q, l, r)` to a cell with boundary
 along the functoriality of the edge maps on the boundaries.
 
 Strict double functors have identities and composites satisfying the category laws as equalities
-of double functors. A double isomorphism is a pair of strict double functors whose two composites
-are equal to the identity double functors; its inverse laws are equalities of double functors,
-not equivalences of categories of cells. Applied to an object, an edge or a cell, these inverse
-laws say that a double isomorphism followed by its inverse returns it, up to the equalities of
-boundary objects provided by the same laws.
+of double functors, with `TauCeti.StrictDoubleFunctor.ext` giving extensionality via
+`TauCeti.StrictDoubleCategory.edgeCast` and `TauCeti.DoubleCategoryStruct.Cell.castObj`. A double
+isomorphism is a pair of strict double functors whose two composites are equal to the identity
+double functors; its inverse laws are equalities of double functors, not equivalences of
+categories of cells. Applied to an object, an edge or a cell, these inverse laws say that a
+double isomorphism followed by its inverse returns it after the stated boundary transports.
 
 `TauCeti.StrictDoubleIso.ofCellEquiv` constructs a double isomorphism between two strict double
 categories on the same edge categories, which is the identity on objects and on edges, from a
@@ -114,6 +115,41 @@ theorem map_cast (F : StrictDoubleFunctor D₁ D₂) {a b c d : O₁} {p p' : Ed
   subst hp hq hl hr
   rfl
 
+/-- The map on horizontal edges commutes with endpoint transport. -/
+@[simp]
+theorem hMap_edgeCast (F : StrictDoubleFunctor D₁ D₂) {a b a' b' : O₁} (ha : a = a') (hb : b = b')
+    (f : Edge H₁ a b) :
+    F.hMap (edgeCast H₁ ha hb f) =
+      edgeCast H₂ (congrArg F.obj ha) (congrArg F.obj hb) (F.hMap f) := by
+  subst ha hb
+  rfl
+
+/-- The map on vertical edges commutes with endpoint transport. -/
+@[simp]
+theorem vMap_edgeCast (F : StrictDoubleFunctor D₁ D₂) {a b a' b' : O₁} (ha : a = a') (hb : b = b')
+    (f : Edge V₁ a b) :
+    F.vMap (edgeCast V₁ ha hb f) =
+      edgeCast V₂ (congrArg F.obj ha) (congrArg F.obj hb) (F.vMap f) := by
+  subst ha hb
+  rfl
+
+/-- The map on cells commutes with corner-and-boundary transport. -/
+@[simp]
+theorem map_castObj (F : StrictDoubleFunctor D₁ D₂) {a b c d a' b' c' d' : O₁}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H₁ a b} {p' : Edge H₁ a' b'} {q : Edge H₁ c d} {q' : Edge H₁ c' d'}
+    {l : Edge V₁ a c} {l' : Edge V₁ a' c'} {r : Edge V₁ b d} {r' : Edge V₁ b' d'}
+    (hp : edgeCast H₁ ha hb p = p') (hq : edgeCast H₁ hc hd q = q')
+    (hl : edgeCast V₁ ha hc l = l') (hr : edgeCast V₁ hb hd r = r')
+    (α : D₁.Cell p q l r) :
+    F.map (α.castObj ha hb hc hd hp hq hl hr) =
+      (F.map α).castObj (congrArg F.obj ha) (congrArg F.obj hb)
+        (congrArg F.obj hc) (congrArg F.obj hd)
+        (by subst ha hb hp; rfl) (by subst hc hd hq; rfl)
+        (by subst ha hc hl; rfl) (by subst hb hd hr; rfl) := by
+  subst ha hb hc hd hp hq hl hr
+  rfl
+
 /-- Mapping cells respects identification of their endpoints, boundaries and values. -/
 theorem map_congr_heq
     (F : StrictDoubleFunctor D₁ D₂)
@@ -184,6 +220,28 @@ theorem hext {F G : StrictDoubleFunctor D₁ D₂} (h_obj : ∀ a, F.obj a = G.o
     exact eq_of_heq (h_map α)
   rfl
 
+/-- Two strict double functors are equal when they agree on objects and, after the resulting
+boundary transports, on horizontal edges, vertical edges and cells. -/
+theorem ext {F G : StrictDoubleFunctor D₁ D₂} (h_obj : ∀ a, F.obj a = G.obj a)
+    (h_hMap : ∀ {a b : O₁} (f : Edge H₁ a b),
+      edgeCast H₂ (h_obj a) (h_obj b) (F.hMap f) = G.hMap f)
+    (h_vMap : ∀ {a b : O₁} (f : Edge V₁ a b),
+      edgeCast V₂ (h_obj a) (h_obj b) (F.vMap f) = G.vMap f)
+    (h_map : ∀ {a b c d : O₁} {p : Edge H₁ a b} {q : Edge H₁ c d} {l : Edge V₁ a c}
+      {r : Edge V₁ b d} (α : D₁.Cell p q l r),
+      (F.map α).castObj (h_obj a) (h_obj b) (h_obj c) (h_obj d)
+        (h_hMap p) (h_hMap q) (h_vMap l) (h_vMap r) = G.map α) : F = G := by
+  refine hext h_obj ?_ ?_ ?_
+  · intro a b f
+    let : Category O₂ := H₂
+    exact (Quiver.Hom.cast_eq_iff_heq (h_obj a) (h_obj b) (F.hMap f) (G.hMap f)).1 (h_hMap f)
+  · intro a b f
+    let : Category O₂ := V₂
+    exact (Quiver.Hom.cast_eq_iff_heq (h_obj a) (h_obj b) (F.vMap f) (G.vMap f)).1 (h_vMap f)
+  · intro a b c d p q l r α
+    exact (Cell.castObj_eq_iff_heq (h_obj a) (h_obj b) (h_obj c) (h_obj d)
+      (h_hMap p) (h_hMap q) (h_vMap l) (h_vMap r) (F.map α) (G.map α)).1 (h_map α)
+
 /-- Strict double functors into a double category with subsingleton objects, edges and
 cells are equal. -/
 theorem ext_of_subsingleton [Subsingleton O₂]
@@ -225,6 +283,28 @@ theorem hcongr_map {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) {a b c d : 
     {p : Edge H₁ a b} {q : Edge H₁ c d} {l : Edge V₁ a c} {r : Edge V₁ b d}
     (α : D₁.Cell p q l r) : F.map α ≍ G.map α := by
   rw [h]
+
+/-- Equal strict double functors agree on horizontal edges after endpoint transport. -/
+theorem congr_hMap {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) {a b : O₁}
+    (f : Edge H₁ a b) :
+    edgeCast H₂ (congr_obj h a) (congr_obj h b) (F.hMap f) = G.hMap f := by
+  let : Category O₂ := H₂
+  exact (Quiver.Hom.cast_eq_iff_heq _ _ _ _).2 (hcongr_hMap h f)
+
+/-- Equal strict double functors agree on vertical edges after endpoint transport. -/
+theorem congr_vMap {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) {a b : O₁}
+    (f : Edge V₁ a b) :
+    edgeCast V₂ (congr_obj h a) (congr_obj h b) (F.vMap f) = G.vMap f := by
+  let : Category O₂ := V₂
+  exact (Quiver.Hom.cast_eq_iff_heq _ _ _ _).2 (hcongr_vMap h f)
+
+/-- Equal strict double functors agree on cells after boundary transport. -/
+theorem congr_map {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) {a b c d : O₁}
+    {p : Edge H₁ a b} {q : Edge H₁ c d} {l : Edge V₁ a c} {r : Edge V₁ b d}
+    (α : D₁.Cell p q l r) :
+    (F.map α).castObj (congr_obj h a) (congr_obj h b) (congr_obj h c) (congr_obj h d)
+      (congr_hMap h p) (congr_hMap h q) (congr_vMap h l) (congr_vMap h r) = G.map α :=
+  (Cell.castObj_eq_iff_heq _ _ _ _ _ _ _ _ _ _).2 (hcongr_map h α)
 
 variable (D₁) in
 /-- The identity strict double functor. -/
@@ -488,6 +568,56 @@ theorem self_trans_symm (e : StrictDoubleIso D₁ D₂) : e.trans e.symm = refl 
 theorem symm_trans_self (e : StrictDoubleIso D₁ D₂) : e.symm.trans e = refl D₂ :=
   ext e.inv_hom_id
 
+/-- Transpose a double isomorphism, exchanging the horizontal and vertical edge functors. -/
+@[simps hom inv]
+def transpose (e : StrictDoubleIso D₁ D₂) : StrictDoubleIso D₁.transpose D₂.transpose where
+  hom := e.hom.transpose
+  inv := e.inv.transpose
+  hom_inv_id := by
+    rw [← StrictDoubleFunctor.transpose_comp, e.hom_inv_id, StrictDoubleFunctor.transpose_id]
+  inv_hom_id := by
+    rw [← StrictDoubleFunctor.transpose_comp, e.inv_hom_id, StrictDoubleFunctor.transpose_id]
+
+@[simp]
+theorem transpose_refl : (refl D₁).transpose = refl D₁.transpose := by
+  apply ext
+  exact StrictDoubleFunctor.transpose_id
+
+@[simp]
+theorem transpose_symm (e : StrictDoubleIso D₁ D₂) : e.symm.transpose = e.transpose.symm :=
+  rfl
+
+@[simp]
+theorem transpose_trans (e : StrictDoubleIso D₁ D₂) (e' : StrictDoubleIso D₂ D₃) :
+    (e.trans e').transpose = e.transpose.trans e'.transpose := by
+  apply ext
+  exact StrictDoubleFunctor.transpose_comp e.hom e'.hom
+
+@[simp]
+theorem transpose_transpose (e : StrictDoubleIso D₁ D₂) : e.transpose.transpose = e := by
+  apply ext
+  exact StrictDoubleFunctor.transpose_transpose e.hom
+
+@[simp]
+theorem hom_hFunctor_comp_inv_hFunctor (e : StrictDoubleIso D₁ D₂) :
+    @Functor.comp O₁ H₁ O₂ H₂ O₁ H₁ e.hom.hFunctor e.inv.hFunctor = @Functor.id O₁ H₁ := by
+  rw [← StrictDoubleFunctor.comp_hFunctor, e.hom_inv_id, StrictDoubleFunctor.id_hFunctor]
+
+@[simp]
+theorem inv_hFunctor_comp_hom_hFunctor (e : StrictDoubleIso D₁ D₂) :
+    @Functor.comp O₂ H₂ O₁ H₁ O₂ H₂ e.inv.hFunctor e.hom.hFunctor = @Functor.id O₂ H₂ := by
+  rw [← StrictDoubleFunctor.comp_hFunctor, e.inv_hom_id, StrictDoubleFunctor.id_hFunctor]
+
+@[simp]
+theorem hom_vFunctor_comp_inv_vFunctor (e : StrictDoubleIso D₁ D₂) :
+    @Functor.comp O₁ V₁ O₂ V₂ O₁ V₁ e.hom.vFunctor e.inv.vFunctor = @Functor.id O₁ V₁ := by
+  rw [← StrictDoubleFunctor.comp_vFunctor, e.hom_inv_id, StrictDoubleFunctor.id_vFunctor]
+
+@[simp]
+theorem inv_vFunctor_comp_hom_vFunctor (e : StrictDoubleIso D₁ D₂) :
+    @Functor.comp O₂ V₂ O₁ V₁ O₂ V₂ e.inv.vFunctor e.hom.vFunctor = @Functor.id O₂ V₂ := by
+  rw [← StrictDoubleFunctor.comp_vFunctor, e.inv_hom_id, StrictDoubleFunctor.id_vFunctor]
+
 /-- A double isomorphism followed by its inverse fixes every object. -/
 @[simp]
 theorem inv_obj_hom_obj (e : StrictDoubleIso D₁ D₂) (a : O₁) : e.inv.obj (e.hom.obj a) = a :=
@@ -516,6 +646,32 @@ theorem inv_map_hom_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₁} {p 
     {q : Edge H₁ c d} {l : Edge V₁ a c} {r : Edge V₁ b d} (α : D₁.Cell p q l r) :
     e.inv.map (e.hom.map α) ≍ α :=
   StrictDoubleFunctor.hcongr_map e.hom_inv_id α
+
+/-- A double isomorphism followed by its inverse fixes every horizontal edge after transporting
+its endpoints along `inv_obj_hom_obj`. -/
+@[simp]
+theorem inv_hMap_hom_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge H₁ a b) :
+    edgeCast H₁ (e.inv_obj_hom_obj a) (e.inv_obj_hom_obj b) (e.inv.hMap (e.hom.hMap f)) = f :=
+  StrictDoubleFunctor.congr_hMap e.hom_inv_id f
+
+/-- A double isomorphism followed by its inverse fixes every vertical edge after transporting its
+endpoints along `inv_obj_hom_obj`. -/
+@[simp]
+theorem inv_vMap_hom_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge V₁ a b) :
+    edgeCast V₁ (e.inv_obj_hom_obj a) (e.inv_obj_hom_obj b) (e.inv.vMap (e.hom.vMap f)) = f :=
+  StrictDoubleFunctor.congr_vMap e.hom_inv_id f
+
+/-- A double isomorphism followed by its inverse fixes every cell after transporting its corner
+objects and boundary edges. -/
+@[simp]
+theorem inv_map_hom_map (e : StrictDoubleIso D₁ D₂) {a b c d : O₁} {p : Edge H₁ a b}
+    {q : Edge H₁ c d} {l : Edge V₁ a c} {r : Edge V₁ b d} (α : D₁.Cell p q l r) :
+    (e.inv.map (e.hom.map α)).castObj
+      (e.inv_obj_hom_obj a) (e.inv_obj_hom_obj b)
+      (e.inv_obj_hom_obj c) (e.inv_obj_hom_obj d)
+      (e.inv_hMap_hom_hMap p) (e.inv_hMap_hom_hMap q)
+      (e.inv_vMap_hom_vMap l) (e.inv_vMap_hom_vMap r) = α :=
+  StrictDoubleFunctor.congr_map e.hom_inv_id α
 
 /-- If a strict double isomorphism fixes objects, its inverse fixes objects. -/
 theorem inv_obj_eq {O : Type*} {H₁ : Category O} {V₁ : Category O}
@@ -564,6 +720,32 @@ theorem hom_map_inv_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₂} {p 
     {q : Edge H₂ c d} {l : Edge V₂ a c} {r : Edge V₂ b d} (α : D₂.Cell p q l r) :
     e.hom.map (e.inv.map α) ≍ α :=
   StrictDoubleFunctor.hcongr_map e.inv_hom_id α
+
+/-- The inverse of a double isomorphism followed by the isomorphism fixes every horizontal edge
+after transporting its endpoints along `hom_obj_inv_obj`. -/
+@[simp]
+theorem hom_hMap_inv_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₂} (f : Edge H₂ a b) :
+    edgeCast H₂ (e.hom_obj_inv_obj a) (e.hom_obj_inv_obj b) (e.hom.hMap (e.inv.hMap f)) = f :=
+  StrictDoubleFunctor.congr_hMap e.inv_hom_id f
+
+/-- The inverse of a double isomorphism followed by the isomorphism fixes every vertical edge
+after transporting its endpoints along `hom_obj_inv_obj`. -/
+@[simp]
+theorem hom_vMap_inv_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₂} (f : Edge V₂ a b) :
+    edgeCast V₂ (e.hom_obj_inv_obj a) (e.hom_obj_inv_obj b) (e.hom.vMap (e.inv.vMap f)) = f :=
+  StrictDoubleFunctor.congr_vMap e.inv_hom_id f
+
+/-- The inverse of a double isomorphism followed by the isomorphism fixes every cell after
+transporting its corner objects and boundary edges. -/
+@[simp]
+theorem hom_map_inv_map (e : StrictDoubleIso D₁ D₂) {a b c d : O₂} {p : Edge H₂ a b}
+    {q : Edge H₂ c d} {l : Edge V₂ a c} {r : Edge V₂ b d} (α : D₂.Cell p q l r) :
+    (e.hom.map (e.inv.map α)).castObj
+      (e.hom_obj_inv_obj a) (e.hom_obj_inv_obj b)
+      (e.hom_obj_inv_obj c) (e.hom_obj_inv_obj d)
+      (e.hom_hMap_inv_hMap p) (e.hom_hMap_inv_hMap q)
+      (e.hom_vMap_inv_vMap l) (e.hom_vMap_inv_vMap r) = α :=
+  StrictDoubleFunctor.congr_map e.inv_hom_id α
 
 section OfCellEquiv
 

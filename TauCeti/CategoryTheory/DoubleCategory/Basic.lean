@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Basic
+public import Mathlib.Combinatorics.Quiver.Cast
 
 /-!
 # Strict double categories
@@ -39,10 +40,13 @@ written in diagrammatic order throughout.
 The cell types are indexed by their boundaries, so the unit and associativity laws relate cells
 whose boundaries are only propositionally equal: for instance `𝟙 ≫ p` and `p`. These laws are
 stated with `TauCeti.DoubleCategoryStruct.Cell.cast`, which changes the four boundary edges of a
-cell along equalities, in the manner of `Quiver.Hom.cast`. The file supplies the identity,
-composition and cancellation laws of this transport, its comparison with heterogeneous equality,
-and its interaction with both pastings and both identity cells, so that the laws can be used by
-rewriting without manipulating heterogeneous equalities.
+cell along equalities, in the manner of `Quiver.Hom.cast`. `TauCeti.StrictDoubleCategory.edgeCast`
+and `TauCeti.DoubleCategoryStruct.Cell.castObj` extend this transport to equalities of corner
+objects, so double functors and double isomorphisms can be compared without heterogeneous
+equalities. The file supplies the identity, composition and cancellation laws of both transports,
+their comparisons with heterogeneous equality, and their interaction with both pastings and both
+identity cells, so that the laws can be used by rewriting without manipulating heterogeneous
+equalities.
 
 ## Main declarations
 
@@ -90,6 +94,49 @@ abbrev edgeId {O : Type u} (C : Category.{h} O) (a : O) : Edge C a a :=
 abbrev edgeComp {O : Type u} (C : Category.{h} O) {a b c : O} (f : Edge C a b)
     (g : Edge C b c) : Edge C a c :=
   @CategoryStruct.comp O C.toCategoryStruct a b c f g
+
+/-- Change the endpoints of an edge in an explicitly supplied category `C` along equalities. -/
+abbrev edgeCast {O : Type u} (C : Category.{h} O) {a b a' b' : O} (ha : a = a') (hb : b = b')
+    (f : Edge C a b) : Edge C a' b' :=
+  @Quiver.Hom.cast O C.toCategoryStruct.toQuiver a b a' b' ha hb f
+
+/-- Transporting an identity edge along equalities of its endpoints yields the identity edge. -/
+@[simp]
+theorem edgeCast_edgeId {O : Type u} (C : Category.{h} O) {a a' : O} (ha : a = a') :
+    edgeCast C ha ha (edgeId C a) = edgeId C a' := by
+  subst ha
+  rfl
+
+/-- Transport of edges commutes with edge composition. -/
+@[simp]
+theorem edgeCast_edgeComp {O : Type u} (C : Category.{h} O) {a b c a' b' c' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (f : Edge C a b) (g : Edge C b c) :
+    edgeCast C ha hc (edgeComp C f g) =
+      edgeComp C (edgeCast C ha hb f) (edgeCast C hb hc g) := by
+  subst ha hb hc
+  rfl
+
+/-- Move an endpoint transport of an edge across an equality using its inverse. -/
+theorem edgeCast_eq_iff {O : Type u} (C : Category.{h} O) {a b a' b' : O}
+    (ha : a = a') (hb : b = b') (f : Edge C a b) (g : Edge C a' b') :
+    edgeCast C ha hb f = g ↔ f = edgeCast C ha.symm hb.symm g := by
+  subst ha hb
+  rfl
+
+/-- Symmetric form of `edgeCast_eq_iff`. -/
+theorem eq_edgeCast_iff {O : Type u} (C : Category.{h} O) {a b a' b' : O}
+    (ha : a = a') (hb : b = b') (f : Edge C a b) (g : Edge C a' b') :
+    g = edgeCast C ha hb f ↔ edgeCast C ha.symm hb.symm g = f := by
+  subst ha hb
+  rfl
+
+/-- Transport of edges along equalities of endpoints is injective. -/
+@[simp]
+theorem edgeCast_inj {O : Type u} (C : Category.{h} O) {a b a' b' : O}
+    (ha : a = a') (hb : b = b') {f g : Edge C a b} :
+    edgeCast C ha hb f = edgeCast C ha hb g ↔ f = g := by
+  subst ha hb
+  rfl
 
 end StrictDoubleCategory
 
@@ -192,6 +239,14 @@ theorem _root_.TauCeti.DoubleCategoryStruct.Cell.cast_eq_iff
   subst hp hq hl hr
   rfl
 
+/-- Symmetric form of `Cell.cast_eq_iff`. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.eq_cast_iff
+    (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
+    (α : D.Cell p q l r) (β : D.Cell p' q' l' r') :
+    β = α.cast hp hq hl hr ↔ β.cast hp.symm hq.symm hl.symm hr.symm = α := by
+  subst hp hq hl hr
+  rfl
+
 /-- Transport of cells along equalities of boundaries is injective. -/
 @[simp]
 theorem Cell.cast_inj (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
@@ -204,6 +259,211 @@ theorem Cell.cast_injective (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = 
   fun _ _ ↦ (Cell.cast_inj hp hq hl hr).1
 
 end Cast
+
+section CastObj
+
+/-- Change all four corner objects and all four boundary edges of a cell along equalities. -/
+def _root_.TauCeti.DoubleCategoryStruct.Cell.castObj
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (α : D.Cell p q l r) : D.Cell p' q' l' r' := by
+  subst ha hb hc hd hp hq hl hr
+  exact α
+
+/-- Transporting along reflexive corner equalities reduces to `Cell.cast`. -/
+@[simp]
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_rfl_obj
+    {a b c d : O} {p p' : Edge H a b} {q q' : Edge H c d}
+    {l l' : Edge V a c} {r r' : Edge V b d}
+    (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
+    (α : D.Cell p q l r) :
+    α.castObj (rfl : a = a) (rfl : b = b) (rfl : c = c) (rfl : d = d)
+        (by exact hp) (by exact hq) (by exact hl) (by exact hr) =
+      α.cast hp hq hl hr := by
+  subst hp hq hl hr
+  rfl
+
+/-- Composing two corner-and-boundary transports combines the corner and boundary equalities. -/
+@[simp]
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_castObj
+    {a b c d a' b' c' d' a'' b'' c'' d'' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    (ha' : a' = a'') (hb' : b' = b'') (hc' : c' = c'') (hd' : d' = d'')
+    {p : Edge H a b} {p' : Edge H a' b'} {p'' : Edge H a'' b''}
+    {q : Edge H c d} {q' : Edge H c' d'} {q'' : Edge H c'' d''}
+    {l : Edge V a c} {l' : Edge V a' c'} {l'' : Edge V a'' c''}
+    {r : Edge V b d} {r' : Edge V b' d'} {r'' : Edge V b'' d''}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (hp' : edgeCast H ha' hb' p' = p'') (hq' : edgeCast H hc' hd' q' = q'')
+    (hl' : edgeCast V ha' hc' l' = l'') (hr' : edgeCast V hb' hd' r' = r'')
+    (α : D.Cell p q l r) :
+    (α.castObj ha hb hc hd hp hq hl hr).castObj ha' hb' hc' hd' hp' hq' hl' hr' =
+      α.castObj (ha.trans ha') (hb.trans hb') (hc.trans hc') (hd.trans hd')
+        (by subst ha hb ha' hb' hp hp'; rfl)
+        (by subst hc hd hc' hd' hq hq'; rfl)
+        (by subst ha hc ha' hc' hl hl'; rfl)
+        (by subst hb hd hb' hd' hr hr'; rfl) := by
+  subst ha hb hc hd ha' hb' hc' hd' hp hq hl hr hp' hq' hl' hr'
+  rfl
+
+/-- Fixed-corner transport after corner-and-boundary transport combines the boundary
+equalities. -/
+@[simp]
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.cast_castObj
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' p'' : Edge H a' b'} {q : Edge H c d} {q' q'' : Edge H c' d'}
+    {l : Edge V a c} {l' l'' : Edge V a' c'} {r : Edge V b d} {r' r'' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (hp' : p' = p'') (hq' : q' = q'') (hl' : l' = l'') (hr' : r' = r'')
+    (α : D.Cell p q l r) :
+    (α.castObj ha hb hc hd hp hq hl hr).cast hp' hq' hl' hr' =
+      α.castObj ha hb hc hd (hp.trans hp') (hq.trans hq') (hl.trans hl') (hr.trans hr') := by
+  subst ha hb hc hd hp hq hl hr hp' hq' hl' hr'
+  rfl
+
+/-- Corner-and-boundary transport after fixed-corner transport combines the boundary
+equalities. -/
+@[simp]
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_cast
+    {a b c d a' b' c' d' : O}
+    {p p' : Edge H a b} {p'' : Edge H a' b'} {q q' : Edge H c d} {q'' : Edge H c' d'}
+    {l l' : Edge V a c} {l'' : Edge V a' c'} {r r' : Edge V b d} {r'' : Edge V b' d'}
+    (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    (hp' : edgeCast H ha hb p' = p'') (hq' : edgeCast H hc hd q' = q'')
+    (hl' : edgeCast V ha hc l' = l'') (hr' : edgeCast V hb hd r' = r'')
+    (α : D.Cell p q l r) :
+    (α.cast hp hq hl hr).castObj ha hb hc hd hp' hq' hl' hr' =
+      α.castObj ha hb hc hd (by rw [hp, hp']) (by rw [hq, hq']) (by rw [hl, hl'])
+        (by rw [hr, hr']) := by
+  subst hp hq hl hr ha hb hc hd hp' hq' hl' hr'
+  rfl
+
+/-- Corner-and-boundary transport does not change the underlying cell. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_heq
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (α : D.Cell p q l r) :
+    α.castObj ha hb hc hd hp hq hl hr ≍ α := by
+  subst ha hb hc hd hp hq hl hr
+  rfl
+
+/-- Two corner-and-boundary transports of the same cell are heterogeneously equal. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_heq_castObj
+    {a b c d a' b' c' d' a'' b'' c'' d'' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    (ha' : a = a'') (hb' : b = b'') (hc' : c = c'') (hd' : d = d'')
+    {p : Edge H a b} {p' : Edge H a' b'} {p'' : Edge H a'' b''}
+    {q : Edge H c d} {q' : Edge H c' d'} {q'' : Edge H c'' d''}
+    {l : Edge V a c} {l' : Edge V a' c'} {l'' : Edge V a'' c''}
+    {r : Edge V b d} {r' : Edge V b' d'} {r'' : Edge V b'' d''}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (hp' : edgeCast H ha' hb' p = p'') (hq' : edgeCast H hc' hd' q = q'')
+    (hl' : edgeCast V ha' hc' l = l'') (hr' : edgeCast V hb' hd' r = r'')
+    (α : D.Cell p q l r) :
+    α.castObj ha hb hc hd hp hq hl hr ≍ α.castObj ha' hb' hc' hd' hp' hq' hl' hr' :=
+  (Cell.castObj_heq ha hb hc hd hp hq hl hr α).trans
+    (Cell.castObj_heq ha' hb' hc' hd' hp' hq' hl' hr' α).symm
+
+/-- Equality with a corner-and-boundary transport characterizes heterogeneous equality. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_eq_iff_heq
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (α : D.Cell p q l r) (β : D.Cell p' q' l' r') :
+    α.castObj ha hb hc hd hp hq hl hr = β ↔ α ≍ β := by
+  subst ha hb hc hd hp hq hl hr
+  exact heq_iff_eq.symm
+
+/-- Symmetric form of `Cell.castObj_eq_iff_heq`. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.eq_castObj_iff_heq
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (α : D.Cell p q l r) (β : D.Cell p' q' l' r') :
+    β = α.castObj ha hb hc hd hp hq hl hr ↔ β ≍ α := by
+  subst ha hb hc hd hp hq hl hr
+  exact heq_iff_eq.symm
+
+/-- Move a corner-and-boundary transport across an equality using its inverse. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_eq_iff
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (α : D.Cell p q l r) (β : D.Cell p' q' l' r') :
+    α.castObj ha hb hc hd hp hq hl hr = β ↔
+      α = β.castObj ha.symm hb.symm hc.symm hd.symm
+        ((edgeCast_eq_iff H ha hb p p').1 hp).symm
+        ((edgeCast_eq_iff H hc hd q q').1 hq).symm
+        ((edgeCast_eq_iff V ha hc l l').1 hl).symm
+        ((edgeCast_eq_iff V hb hd r r').1 hr).symm := by
+  subst ha hb hc hd hp hq hl hr
+  rfl
+
+/-- Symmetric form of `Cell.castObj_eq_iff`. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.eq_castObj_iff
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (α : D.Cell p q l r) (β : D.Cell p' q' l' r') :
+    β = α.castObj ha hb hc hd hp hq hl hr ↔
+      β.castObj ha.symm hb.symm hc.symm hd.symm
+        ((edgeCast_eq_iff H ha hb p p').1 hp).symm
+        ((edgeCast_eq_iff H hc hd q q').1 hq).symm
+        ((edgeCast_eq_iff V ha hc l l').1 hl).symm
+        ((edgeCast_eq_iff V hb hd r r').1 hr).symm = α := by
+  subst ha hb hc hd hp hq hl hr
+  rfl
+
+/-- Corner-and-boundary transport of cells is injective. -/
+@[simp]
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_inj
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    {α β : D.Cell p q l r} :
+    α.castObj ha hb hc hd hp hq hl hr = β.castObj ha hb hc hd hp hq hl hr ↔ α = β := by
+  subst ha hb hc hd hp hq hl hr
+  rfl
+
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_injective
+    {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {l : Edge V a c} {l' : Edge V a' c'} {r : Edge V b d} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r') :
+    Function.Injective (Cell.castObj (D := D) ha hb hc hd hp hq hl hr) :=
+  fun _ _ ↦ (Cell.castObj_inj ha hb hc hd hp hq hl hr).1
+
+end CastObj
 
 section Pasting
 
@@ -345,6 +605,66 @@ theorem vId_congr_heq (D : DoubleCategoryStruct.{s} O H V)
   rintro _ _ rfl rfl _ rfl
   rfl
 
+/-- Corner-and-boundary transport commutes with horizontal pasting. -/
+@[simp]
+theorem hComp_castObj_castObj {a b c d e f a' b' c' d' e' f' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H b c} {q' : Edge H b' c'}
+    {r : Edge H d e} {r' : Edge H d' e'} {t : Edge H e f} {t' : Edge H e' f'}
+    {l : Edge V a d} {l' : Edge V a' d'} {m : Edge V b e} {m' : Edge V b' e'}
+    {n : Edge V c f} {n' : Edge V c' f'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hb hc q = q')
+    (hr : edgeCast H hd he r = r') (ht : edgeCast H he hf t = t')
+    (hl : edgeCast V ha hd l = l') (hm : edgeCast V hb he m = m')
+    (hn : edgeCast V hc hf n = n')
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    D.hComp (α.castObj ha hb hd he hp hr hl hm) (β.castObj hb hc he hf hq ht hm hn) =
+      (D.hComp α β).castObj ha hc hd hf
+        (by rw [edgeCast_edgeComp H ha hb hc, hp, hq])
+        (by rw [edgeCast_edgeComp H hd he hf, hr, ht]) hl hn := by
+  subst ha hb hc hd he hf hp hq hr ht hl hm hn
+  rfl
+
+/-- Corner-and-boundary transport commutes with vertical pasting. -/
+@[simp]
+theorem vComp_castObj_castObj {a b c d e f a' b' c' d' e' f' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
+    {p : Edge H a b} {p' : Edge H a' b'} {q : Edge H c d} {q' : Edge H c' d'}
+    {r : Edge H e f} {r' : Edge H e' f'}
+    {l : Edge V a c} {l' : Edge V a' c'} {m : Edge V b d} {m' : Edge V b' d'}
+    {n : Edge V c e} {n' : Edge V c' e'} {t : Edge V d f} {t' : Edge V d' f'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hr : edgeCast H he hf r = r') (hl : edgeCast V ha hc l = l')
+    (hm : edgeCast V hb hd m = m') (hn : edgeCast V hc he n = n')
+    (ht : edgeCast V hd hf t = t')
+    (α : D.Cell p q l m) (β : D.Cell q r n t) :
+    D.vComp (α.castObj ha hb hc hd hp hq hl hm) (β.castObj hc hd he hf hq hr hn ht) =
+      (D.vComp α β).castObj ha hb he hf hp hr
+        (by rw [edgeCast_edgeComp V ha hc he, hl, hn])
+        (by rw [edgeCast_edgeComp V hb hd hf, hm, ht]) := by
+  subst ha hb hc hd he hf hp hq hr hl hm hn ht
+  rfl
+
+/-- Transporting the endpoints of a horizontal identity cell gives the horizontal identity cell
+on the transported vertical edge. -/
+@[simp]
+theorem castObj_hId {a b a' b' : O} (ha : a = a') (hb : b = b')
+    {f : Edge V a b} {f' : Edge V a' b'} (hf : edgeCast V ha hb f = f') :
+    (D.hId f).castObj ha ha hb hb (edgeCast_edgeId H ha) (edgeCast_edgeId H hb) hf hf =
+      D.hId f' := by
+  subst ha hb hf
+  rfl
+
+/-- Transporting the endpoints of a vertical identity cell gives the vertical identity cell
+on the transported horizontal edge. -/
+@[simp]
+theorem castObj_vId {a b a' b' : O} (ha : a = a') (hb : b = b')
+    {f : Edge H a b} {f' : Edge H a' b'} (hf : edgeCast H ha hb f = f') :
+    (D.vId f).castObj ha hb ha hb hf hf (edgeCast_edgeId V ha) (edgeCast_edgeId V hb) =
+      D.vId f' := by
+  subst ha hb hf
+  rfl
+
 end Pasting
 
 end DoubleCategoryStruct
@@ -438,6 +758,24 @@ theorem hComp_vId_edgeId {a b c : O} {p : Edge H a b} {q : Edge H c b} {l : Edge
     D.hComp α (D.vId (edgeId H b)) = α.cast (Category.comp_id (self := H) p).symm
       (Category.comp_id (self := H) q).symm rfl rfl := by
   rw [← hId_id, hComp_hId]
+
+/-- The horizontal identity cell on an identity vertical edge is a left unit for vertical pasting,
+since it is the vertical identity cell on the identity horizontal edge. -/
+@[simp]
+theorem hId_edgeId_vComp {a c d : O} {p : Edge H c d} {l : Edge V a c} {r : Edge V a d}
+    (α : D.Cell (edgeId H a) p l r) :
+    D.vComp (D.hId (edgeId V a)) α = α.cast rfl rfl (Category.id_comp (self := V) l).symm
+      (Category.id_comp (self := V) r).symm := by
+  rw [hId_id, vId_vComp]
+
+/-- The horizontal identity cell on an identity vertical edge is a right unit for vertical
+pasting, since it is the vertical identity cell on the identity horizontal edge. -/
+@[simp]
+theorem vComp_hId_edgeId {a b c : O} {p : Edge H a b} {l : Edge V a c} {r : Edge V b c}
+    (α : D.Cell p (edgeId H c) l r) :
+    D.vComp α (D.hId (edgeId V c)) = α.cast rfl rfl (Category.comp_id (self := V) l).symm
+      (Category.comp_id (self := V) r).symm := by
+  rw [hId_id, vComp_vId]
 
 end StrictDoubleCategory
 

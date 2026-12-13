@@ -98,6 +98,21 @@ theorem transpose_cast {a b c d : O} {p p' : Edge V a b} {q q' : Edge V c d}
   subst hp hq hl hr
   rfl
 
+/-- Corner-and-boundary transport of a cell in the transpose transports the same cell of `D`,
+exchanging the off-diagonal corners and boundary equalities. -/
+@[simp]
+theorem transpose_castObj {a b c d a' b' c' d' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p : Edge V a b} {p' : Edge V a' b'} {q : Edge V c d} {q' : Edge V c' d'}
+    {l : Edge H a c} {l' : Edge H a' c'} {r : Edge H b d} {r' : Edge H b' d'}
+    (hp : edgeCast V ha hb p = p') (hq : edgeCast V hc hd q = q')
+    (hl : edgeCast H ha hc l = l') (hr : edgeCast H hb hd r = r')
+    (α : D.transpose.Cell p q l r) :
+    Cell.castObj (D := D.transpose) ha hb hc hd hp hq hl hr α =
+      Cell.castObj (D := D) ha hc hb hd hl hr hp hq α := by
+  subst ha hb hc hd hp hq hl hr
+  rfl
+
 /-- Transposing the data of a double category twice recovers its original cells, identity
 cells and pastings. -/
 @[simp]
