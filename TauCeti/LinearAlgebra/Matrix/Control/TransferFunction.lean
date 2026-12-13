@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Transfer functions and tangential interpolation by projection
@@ -165,12 +166,10 @@ theorem transferFunction_sub_reducedTransfer_eq_dotProduct
   let z := (s • E - A) *ᵥ (V *ᵥ v)
   have hz : (s • E - A)⁻¹ *ᵥ ((1 : Matrix n n R) *ᵥ z) ∈ LinearMap.range V.mulVecLin := by
     refine ⟨v, ?_⟩
-    rw [mulVecLin_apply, one_mulVec, show z = (s • E - A) *ᵥ (V *ᵥ v) from rfl, mulVec_mulVec,
-      nonsing_inv_mul _ hK, one_mulVec]
+    simp only [mulVecLin_apply, one_mulVec, z, nonsing_inv_mulVec_mulVec hK]
   have he := transferFunction_mulVec_eq_of_mem_range V W E A 1 C hK hKr z hz
-  rw [dotProduct_comm (B *ᵥ b - z), dotProduct_sub, sub_dotProduct, sub_dotProduct,
-    ← dotProduct_mulVec, ← dotProduct_mulVec, ← dotProduct_mulVec, ← dotProduct_mulVec,
-    he, sub_self, sub_zero]
+  rw [dotProduct_comm (B *ᵥ b - z)]
+  simp only [dotProduct_sub, sub_dotProduct, ← dotProduct_mulVec, he, sub_self, sub_zero]
   simp only [reducedTransfer_def, transferFunction_def, Matrix.mul_one, ← mulVec_mulVec]
 
 end Matrix

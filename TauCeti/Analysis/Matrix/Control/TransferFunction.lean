@@ -9,16 +9,21 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Control.TransferFunction
 import Mathlib.Analysis.Calculus.FDeriv.Add
+import Mathlib.Tactic.Set
 import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Topology.Instances.Matrix
 
 /-!
 # First-order interpolation of projected transfer functions
 
-Let `K = s • E - A`. Suppose that at a parameter value `p` the trial space contains the
-solution of `K x = B b`, and the test space contains the transpose of the row `lᵀ C K⁻¹`.
-The full and reduced responses in directions `b` and `l` then agree to first order. Both
-the frequency and the matrices may depend on the parameter.
+Let `K = s • E - A`. At a parameter value `p`, suppose both the full pencil `K` and the
+reduced pencil `Wᵀ K V` are invertible. Assume the trial space contains the solution of
+`K x = B b` and the test space contains the transpose of the row `lᵀ C K⁻¹` at `p`.
+
+The frequency and the system matrices may vary together. If `K` and `B` are entrywise
+differentiable at `p` and `C` is continuous there, the full and reduced scalar responses
+in directions `b` and `l` agree at `p` and their difference has zero differential there.
 
 Choose a trial state that solves the full system at `p` and keep it fixed nearby. The
 transfer error pairs its residual with the error in the dual row. Both factors vanish at
@@ -29,7 +34,7 @@ of the output matrix.
 ## Main results
 
 * `Matrix.hasFDerivAt_sub_bitangential_zero`: the transfer error has zero differential.
-* `Matrix.fderiv_bitangential_eq`: equality of the parameter derivatives.
+* `Matrix.fderiv_bitangential_eq`: equality of the `fderiv` values at `p`.
 * `Matrix.deriv_bitangential_eq`: Hermite interpolation in the frequency variable.
 
 ## References
@@ -106,8 +111,7 @@ theorem hasFDerivAt_sub_bitangential_zero
     l ᵥ* reducedTransfer V W (E t) (A t) 1 (C t) (s t)
   let u := fun t => B t *ᵥ b - K t *ᵥ (V *ᵥ v)
   have hu : u p = 0 := by
-    simp only [u, K, hv, mulVec_mulVec, ← Matrix.mul_assoc, mul_nonsing_inv _ hK,
-      Matrix.one_mul, sub_self]
+    simp only [u, K, hv, mulVec_nonsing_inv_mulVec hK, sub_self]
   have hzero : d p = 0 :=
     sub_eq_zero.mpr (vecMul_transferFunction_eq_of_mem_range V W (E p) (A p) 1 (C p) hK hKr l hW)
   obtain ⟨hcont, he⟩ := continuousAt_dual_error V W E A C s hK hKr hc hC l
@@ -126,9 +130,9 @@ theorem hasFDerivAt_sub_bitangential_zero
   filter_upwards [he] with t ht
   exact transferFunction_sub_reducedTransfer_eq_dotProduct V W _ _ _ _ ht.1 ht.2 b l v
 
-/-- **Bitangential gradient matching.** The full and projected scalar responses have equal
-Fréchet derivatives. Even when neither response is differentiable, their difference has
-zero differential by `hasFDerivAt_sub_bitangential_zero`. -/
+/-- **Bitangential gradient matching.** The full and projected scalar responses have
+equal `fderiv` values at `p`. If either response is differentiable there, both are and their
+Fréchet derivatives agree. Otherwise both `fderiv` values are zero by definition. -/
 theorem fderiv_bitangential_eq
     (V W : Matrix n r 𝕃) (E A : P → Matrix n n 𝕃) (B : P → Matrix n m 𝕃)
     (C : P → Matrix q n 𝕃) (s : P → 𝕃) {p : P}
@@ -140,19 +144,19 @@ theorem fderiv_bitangential_eq
     (hW : l ᵥ* (C p * (s p • E p - A p)⁻¹) ∈ LinearMap.range W.mulVecLin) :
     fderiv 𝕜 (fun t => l ⬝ᵥ (transferFunction (E t) (A t) (B t) (C t) (s t) *ᵥ b)) p =
       fderiv 𝕜 (fun t => l ⬝ᵥ (reducedTransfer V W (E t) (A t) (B t) (C t) (s t) *ᵥ b)) p := by
-  let f := fun t => l ⬝ᵥ (transferFunction (E t) (A t) (B t) (C t) (s t) *ᵥ b)
-  let g := fun t => l ⬝ᵥ (reducedTransfer V W (E t) (A t) (B t) (C t) (s t) *ᵥ b)
+  set f := fun t => l ⬝ᵥ (transferFunction (E t) (A t) (B t) (C t) (s t) *ᵥ b)
+  set g := fun t => l ⬝ᵥ (reducedTransfer V W (E t) (A t) (B t) (C t) (s t) *ᵥ b)
   have h : HasFDerivAt (f - g) (0 : P →L[𝕜] 𝕃) p :=
     hasFDerivAt_sub_bitangential_zero V W E A B C s hd hB hC hK hKr b l hV hW
-  change fderiv 𝕜 f p = fderiv 𝕜 g p
   by_cases hg : DifferentiableAt 𝕜 g p
   · simpa using (h.add hg.hasFDerivAt).fderiv
   · have hf : ¬DifferentiableAt 𝕜 f p := fun hf =>
       hg (by simpa using hf.sub h.differentiableAt)
     rw [fderiv_zero_of_not_differentiableAt hf, fderiv_zero_of_not_differentiableAt hg]
 
-/-- **Bitangential Hermite interpolation in frequency.** When both the right and left
-solves are captured by the trial and test spaces, the frequency derivatives match too. -/
+/-- **Bitangential Hermite interpolation in frequency.** Suppose the full and reduced
+pencils are invertible at `s`. If the trial and test spaces contain the right and left
+solutions, respectively, the frequency derivatives of the scalar responses agree at `s`. -/
 theorem deriv_bitangential_eq (V W : Matrix n r 𝕜) (E A : Matrix n n 𝕜)
     (B : Matrix n m 𝕜) (C : Matrix q n 𝕜) {s : 𝕜} (hK : IsUnit (s • E - A).det)
     (hKr : IsUnit (s • (Wᵀ * E * V) - Wᵀ * A * V).det) (b : m → 𝕜) (l : q → 𝕜)
