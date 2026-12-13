@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
@@ -60,10 +61,8 @@ open scoped NumberField.AdeleRing Pointwise
 
 namespace TauCeti.FramedHermitianSpace
 
-universe u
-
-variable {E : Type u} {ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι]
-  [DecidableEq ι] {s : ι → ℤˣ}
+variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+  {s : ι → ℤˣ}
 
 /-! ### Bounded translates by rational points -/
 
@@ -107,14 +106,13 @@ theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHerm
   have hW := And.intro W.star_mul_gram_mul_fst W.star_mul_gram_mul_snd
   rw [gram_smul] at hW
   -- `T Y ∈ S`: `Y = (x g) M` with `M` bounded, and `x g` pulls `J` back to `diag(s)` and `1_n`
-  have hfac {R : Type u} [CommRing R] (F : GL ι R) (f : E →+* R) : (Y : Matrix ι ι E).map f =
-      (F : Matrix ι ι R) * ((F⁻¹ * GeneralLinearGroup.map f Y : GL ι R) : Matrix ι ι R) := by
-    rw [← Units.val_mul, mul_inv_cancel_left, GeneralLinearGroup.val_map_apply]
   have hTS : T Y ∈ S := by
     refine ⟨⟨_, h₁, ?_⟩, ⟨_, h₂, ?_⟩⟩ <;>
       simp only [T, Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
-    · rw [hfac W.frame.1, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hW.1]
-    · rw [hfac W.frame.2, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hW.2, Matrix.mul_one]
+    · rw [GeneralLinearGroup.map_val_eq_mul_inv_mul W.frame.1,
+        conjTranspose_mul_mul_mul_of_star_mul_mul_eq hW.1]
+    · rw [GeneralLinearGroup.map_val_eq_mul_inv_mul W.frame.2,
+        conjTranspose_mul_mul_mul_of_star_mul_mul_eq hW.2, Matrix.mul_one]
   have hγ : (rep (T Y) : GL ι E) * Y⁻¹ ∈ unitaryGroupOf V.gram := mem_unitaryGroupOf_iff.mpr (by
     simpa only [Units.val_mul, star_eq_conjTranspose, GeneralLinearGroup.coe_inv] using
       conjTranspose_mul_inv_mul_mul_mul_inv (isUnits_det_units _)
@@ -163,15 +161,11 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
     exact hb j
   obtain ⟨γ, -, hγ⟩ := hmem g Y (Subgroup.mem_top Y) (fun i j w _ ↦ by
     -- the entry `(i, j)` of `(x_∞ g_∞)⁻¹ Y` is a coordinate of the column `j` in `V · g`
-    have h := (W.norm_inv_frame_mulVec_apply_le_vectorLength _ i w).trans (hY j).2
-    rw [← col_map, ← GeneralLinearGroup.val_map_apply, ← col_mul_eq_mulVec_col, col_apply] at h
-    rw [Units.val_mul, mem_closedBall_zero_iff]
-    exact h) fun i j ↦ by
+    rw [GeneralLinearGroup.mul_map_apply, mem_closedBall_zero_iff]
+    exact (W.norm_inv_frame_mulVec_apply_le_vectorLength _ i w).trans (hY j).2) fun i j ↦ by
     -- the entry `(i, j)` of `(x_f g_f)⁻¹ Y` is integral, as the column `j` lies in `Λ_{V · g}`
-    have h := (mem_lattice_iff _).1 (hY j).1 i
-    rw [← col_map, ← GeneralLinearGroup.val_map_apply, ← col_mul_eq_mulVec_col, col_apply] at h
-    rw [Units.val_mul, SetLike.mem_coe]
-    exact h
+    rw [GeneralLinearGroup.mul_map_apply, SetLike.mem_coe]
+    exact (mem_lattice_iff _).1 (hY j).1 i
   exact ⟨_, by rw [rationalPoints_def]; exact ⟨γ, rfl⟩, hγ⟩
 
 /-- **Mahler's criterion.** For a space `V` of any signs and every `R` there is a compact set
