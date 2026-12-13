@@ -18,9 +18,10 @@ import TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.Dual
 
 Let `ℱ` be a filtration indexed by a linear order on a measure space whose measure is σ-finite on
 every level, and write `E[· | ℱ i]` for Mathlib's nonnegative conditional expectation
-`MeasureTheory.condLExp`. For `1 < p ≤ q < ∞` and a countable family of nonnegative processes
-dominated by their values at a time `n` in set integrals over the conditioning sets (nonnegative
-submartingales, and the norms of Banach-valued martingales on a cover), this file proves
+`MeasureTheory.condLExp`. For `1 < p ≤ q < ∞` and a countable family of nonnegative processes,
+each `ℱ j`-measurable at every time `j ≤ n` and dominated by its value at the time `n` in set
+integrals over the conditioning sets (nonnegative submartingales, and the norms of Banach-valued
+martingales on a cover), this file proves
 
 `‖(∑ₖ (uₖ★) ^ q) ^ (1 / q)‖ₚ ≤ p / (p - 1) ‖(∑ₖ (uₖ,ₙ) ^ q) ^ (1 / q)‖ₚ`,
 
@@ -285,7 +286,7 @@ private theorem lintegral_rpow_sum_iSup_condLExp_rpow_le {t : Finset κ}
   · simp [ENNReal.zero_rpow_of_pos hq0, ENNReal.zero_rpow_of_pos (inv_pos.2 hq0),
       ENNReal.zero_rpow_of_pos hp0]
   set N : Ω → ℝ≥0∞ := fun ω ↦ (∑ k ∈ t, (⨆ i ∈ s, μ⁻[g k | ℱ i] ω) ^ q) ^ q⁻¹
-  set I := ∫⁻ ω, N ω ^ p ∂μ
+  set I := ∫⁻ ω, N ω ^ p ∂μ with hI_eq
   set J := ∫⁻ ω, ((∑ k ∈ t, g k ω ^ q) ^ q⁻¹) ^ p ∂μ
   have hS : Measurable fun ω ↦ ∑ k ∈ t, (⨆ i ∈ s, μ⁻[g k | ℱ i] ω) ^ q :=
     Finset.measurable_sum _ fun k _ ↦ (Measurable.biSup _ s.countable_toSet fun i _ ↦
@@ -296,8 +297,7 @@ private theorem lintegral_rpow_sum_iSup_condLExp_rpow_le {t : Finset κ}
     exact le_top
   -- Scalar Doob makes `I` finite, so `N` is finite almost everywhere.
   have hI : I ≠ ∞ := by
-    rw [show I = eLpNorm N (ENNReal.ofReal p) μ ^ p from
-      lintegral_rpow_eq_eLpNorm_ofReal_rpow (hS.pow_const _).aemeasurable hp0]
+    rw [hI_eq, lintegral_rpow_eq_eLpNorm_ofReal_rpow (f := N) (hS.pow_const _).aemeasurable hp0]
     refine ENNReal.rpow_ne_top_of_nonneg hp0.le
       (eLpNorm_sum_iSup_condLExp_rpow_rpow_inv_ne_top hg hp (hp.le.trans hpq)
         fun h ↦ hJ ?_)

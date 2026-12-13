@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Filtration
 import TauCeti.Analysis.MeanInequalities.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Probability.Martingale.MaximalInequality.DualDoob
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
@@ -42,10 +43,12 @@ Put `Aₖ = ∑ᵢ E[g k i | ℱ i]`, `Φ = ∑ₖ Aₖ ^ q`, `Ψ = ∑ₖ (∑�
 `1 ≤ r`. Testing Garsia's inequality `TauCeti.setLIntegral_min_sum_condLExp_rpow_mul_le` against
 the weight `Φ ^ (r - 1)` gives `∫ Φ ^ r ≤ q ∫ ∑ₖ (∑ᵢ g k i) Aₖ ^ (q - 1) ⨆ᵢ E[Φ ^ (r - 1) | ℱ i]`.
 Hölder's inequality in the coordinates, Hölder's inequality at the exponents `r` and `r / (r - 1)`,
-and Doob's inequality at the exponent `r / (r - 1)`, whose constant is `r`
-(`TauCeti.lintegral_iSup_mem_condLExp_rpow_le`), bound the right side by
-`q r ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (r - 1 / q)`. At `r = 1` the weight is one and Doob's inequality is not
-needed: the conditional expectations of the unit weight are at most one. To cancel the last factor,
+Doob's inequality at the exponent `r / (r - 1)`, whose constant is `r`
+(`TauCeti.lintegral_iSup_mem_condLExp_rpow_le`), and Hölder's inequality for the geometric mean
+`Ψ ^ (1 / q) Φ ^ (1 - 1 / q)` in `Lʳ` (`TauCeti.lintegral_rpow_mul_rpow_rpow_le`) bound the right
+side by `q r ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (r - 1 / q)`. At `r = 1` the weight is one and Doob's
+inequality is not needed: the conditional expectations of the unit weight are at most one. To
+cancel the last factor,
 each `Aₖ` is truncated at a finite height and the integral is restricted to a set of finite measure
 in the first conditioning σ-algebra; both restrictions are removed by monotone convergence and
 `MeasureTheory.lintegral_le_of_forall_fin_meas_trim_le`. Doob's inequality is applied to the
@@ -147,24 +150,6 @@ private theorem setLIntegral_sum_min_rpow_mul_le {t : Finset κ} {s : Finset ι}
         gcongr with ω
         exact ENNReal.sum_mul_rpow_sub_one_le t _ _ hq
 
-/-- Hölder's inequality at the exponents `q` and `q / (q - 1)`, `1 ≤ q`, inside an `Lʳ` norm on
-`S`: Mathlib's `ENNReal.lintegral_mul_norm_pow_le` for `Ψ ^ r` and `Φ ^ r` with the weights
-`1 / q` and `1 - 1 / q`. -/
-private theorem setLIntegral_rpow_mul_rpow_rpow_le {S : Set Ω} {Ψ Φ : Ω → ℝ≥0∞}
-    (hΨ : AEMeasurable Ψ μ) (hΦ : AEMeasurable Φ μ) {q r : ℝ} (hq : 1 ≤ q) (hr : 0 < r) :
-    (∫⁻ ω in S, (Ψ ω ^ q⁻¹ * Φ ω ^ ((q - 1) / q)) ^ r ∂μ) ^ r⁻¹ ≤
-      (∫⁻ ω in S, Ψ ω ^ r ∂μ) ^ (q * r)⁻¹ * (∫⁻ ω in S, Φ ω ^ r ∂μ) ^ ((q - 1) / (q * r)) := by
-  have hq0 : 0 < q := zero_lt_one.trans_le hq
-  calc _ ≤ ((∫⁻ ω in S, Ψ ω ^ r ∂μ) ^ q⁻¹ * (∫⁻ ω in S, Φ ω ^ r ∂μ) ^ ((q - 1) / q)) ^ r⁻¹ := by
-        gcongr
-        refine le_of_eq_of_le (lintegral_congr fun ω ↦ ?_)
-          (ENNReal.lintegral_mul_norm_pow_le (hΨ.pow_const r).restrict (hΦ.pow_const r).restrict
-            (inv_nonneg.2 hq0.le) (div_nonneg (by linarith) hq0.le) (by field_simp; ring))
-        simp only [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul, mul_comm r]
-    _ = _ := by
-        simp only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le), ← ENNReal.rpow_mul]
-        congr 2 <;> field_simp
-
 /-- The dual Doob inequality in mixed norms for truncated sums, integrated over a set of finite
 measure that is measurable for every conditioning σ-algebra of the family. -/
 private theorem setLIntegral_sum_min_rpow_rpow_le {t : Finset κ} {s : Finset ι}
@@ -212,7 +197,7 @@ private theorem setLIntegral_sum_min_rpow_rpow_le {t : Finset κ} {s : Finset ι
       _ ≤ ENNReal.ofReal q * (ENNReal.ofReal r * ((∫⁻ ω in S, Ψ ω ^ r ∂μ) ^ (q * r)⁻¹ *
           I ^ ((q - 1) / (q * r))) * I ^ ((r - 1) / r)) := by
           gcongr
-          exact setLIntegral_rpow_mul_rpow_rpow_le hΨ hΦ.aemeasurable hq hr0
+          exact lintegral_rpow_mul_rpow_rpow_le hΨ.restrict hΦ.aemeasurable.restrict hq hr0
       _ = _ := by
           rw [hexp, ENNReal.rpow_add_of_nonneg _ _ (div_nonneg (by linarith) hqr.le)
             (div_nonneg (by linarith) hr0.le), ENNReal.ofReal_mul hq0.le]

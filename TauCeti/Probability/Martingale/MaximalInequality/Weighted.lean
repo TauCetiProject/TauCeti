@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.Data.Finset.Max
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShiftedSuperlevel
@@ -418,13 +419,6 @@ theorem eLpNorm_biSup_condLExp_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
   exact h.trans (mul_le_mul_right (MeasureTheory.eLpNorm_condLExp_le (ℱ.le n) hw
     (ENNReal.one_le_ofReal.2 hp.le)) _)
 
-/-- The supremum over a finite set `s`, indexed through the filtration sampled at the times of
-`s` up to the last one, is the supremum over `s`. -/
-private theorem iSup_le_max'_eq {α : Type*} [CompleteLattice α] (s : Finset ι) (hs : s.Nonempty)
-    (f : ι → α) : ⨆ (j : s) (_ : j ≤ ⟨s.max' hs, s.max'_mem hs⟩), f j = ⨆ i ∈ s, f i :=
-  (iSup_congr fun j ↦ iSup_pos (s.le_max' _ j.property)).trans
-    (iSup_subtype' (p := (· ∈ s)) (f := fun i _ ↦ f i)).symm
-
 /-- **Doob's inequality over a finite set of times.** For `1 < p < ∞` and an a.e. measurable
 function `w` with values in `[0, ∞]`, the maximum over a finite set `s` of times of the conditional
 expectations `μ⁻[w | ℱ i]` has `Lᵖ` seminorm at most `p / (p - 1)` times that of `w`, on a
@@ -441,7 +435,7 @@ theorem eLpNorm_iSup_mem_condLExp_le [SigmaFiniteFiltration μ ℱ] (s : Finset 
     (eLpNorm_biSup_condLExp_le (μ := μ) (ℱ := ℱ.comp hτ)
       (n := ⟨s.max' hs, s.max'_mem hs⟩) hw hp)
   simp only [Filtration.comp_apply]
-  exact (iSup_le_max'_eq s hs fun i ↦ μ⁻[w | ℱ i] ω).symm
+  exact (s.iSup_le_max'_eq hs fun i ↦ μ⁻[w | ℱ i] ω).symm
 
 /-- **Doob's inequality at the conjugate exponent.** For `1 < r` and an a.e. measurable `g`, the
 running supremum up to `n` of the conditional expectations of `g ^ (r - 1)` satisfies
@@ -487,7 +481,7 @@ theorem lintegral_iSup_mem_condLExp_rpow_le [SigmaFiniteFiltration μ ℱ] (s : 
     congrArg (· ^ (r / (r - 1))) ?_)) (lintegral_biSup_condLExp_rpow_le (μ := μ)
       (ℱ := ℱ.comp hτ) (n := ⟨s.max' hs, s.max'_mem hs⟩) hr hg)
   simp only [Filtration.comp_apply]
-  exact (iSup_le_max'_eq s hs fun i ↦ μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ i] ω).symm
+  exact (s.iSup_le_max'_eq hs fun i ↦ μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ i] ω).symm
 
 namespace MartingaleOnCover
 

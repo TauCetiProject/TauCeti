@@ -9,7 +9,6 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Adapted
@@ -42,9 +41,9 @@ Hölder's inequality at the exponents `r, r'` and Doob's inequality in `L^{r'}`,
 `g ≤ ∑ᵢ (u i★) ^ q` of finite `Lʳ` seminorm and cancelling gives the bound in `Lʳ` for the sum of
 the `q`-th powers, which is the stated inequality.
 
-The complementary range `1 < p ≤ q` needs a different argument, by duality, and is proved in
-`TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.BelowDiagonal`, which also combines
-the two ranges.
+The remaining range `1 < p < q` needs a different argument, by duality, and is proved in
+`TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.BelowDiagonal`, whose estimate also
+includes the diagonal `p = q` and which combines the two ranges.
 
 ## Main results
 
