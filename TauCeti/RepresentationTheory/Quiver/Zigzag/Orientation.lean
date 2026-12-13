@@ -408,12 +408,11 @@ theorem le_of_path_ofLinearOrder [LinearOrder V]
 /-- Orienting every edge of a graph from the smaller vertex to the larger makes an acyclic
 quiver. -/
 theorem isAcyclic_ofLinearOrder [LinearOrder V] :
-    TauCeti.Quiver.IsAcyclic (OrientedQuiver G (Orientation.ofLinearOrder G)) := by
-  apply TauCeti.Quiver.isAcyclic_def.mpr
-  intro a p
-  rcases Nat.eq_zero_or_pos p.length with h0 | hpos
-  · exact p.eq_nil_of_length_zero h0
-  · exact (lt_irrefl _ (lt_of_path_of_length_pos_ofLinearOrder G p hpos)).elim
+    TauCeti.Quiver.IsAcyclic (OrientedQuiver G (Orientation.ofLinearOrder G)) :=
+  TauCeti.Quiver.isAcyclic_of_forall_hom_lt
+    (f := fun a ↦ OrderDual.toDual ((vertexEquiv G (Orientation.ofLinearOrder G)).symm a))
+    fun _ _ e ↦ OrderDual.toDual_lt_toDual.2
+      (lt_of_path_of_length_pos_ofLinearOrder G e.toPath (by simp))
 
 /-- An orientation has one arrow, in total across the two directions, over each edge. -/
 theorem card_hom_add_card_hom [DecidableRel G.Adj] (i j : V) :
