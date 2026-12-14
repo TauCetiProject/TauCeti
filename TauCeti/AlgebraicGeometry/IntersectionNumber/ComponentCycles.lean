@@ -178,15 +178,9 @@ theorem verticalCycleIntersectionNumber_specialFiberComponentCycle (a : LineBund
         (vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
           isClosed_closure⟩).subschemeι a := by
   classical
-  let : CompactSpace (specialFiber R toBase).left :=
-    QuasiCompact.compactSpace_of_compactSpace
-      ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))
   let hI := toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
     ((Set.Finite.mem_toFinset _).mp i.property)
   let I := vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩
-  let := subschemeOverResidueField hI
-  have : (subschemeToSpecialFiber hI).IsOver (Spec (.of (ResidueField R))) :=
-    ⟨by rw [OverClass.fromOver_over, subschemeOverResidueField_over]⟩
   let x := subschemeToSpecialFiber hI (genericPoint I.subscheme)
   have := isClosedImmersion_subschemeToSpecialFiber hI
   have hx : x ∈ pointsOfDimension (specialFiber R toBase).left 1 := by
@@ -194,15 +188,21 @@ theorem verticalCycleIntersectionNumber_specialFiberComponentCycle (a : LineBund
     rw [(subschemeToSpecialFiber hI).height_apply_eq_height,
       ← WithBot.coe_inj, (genericPoint_spec I.subscheme).height_eq_topologicalKrullDim, hi]
     norm_num
-  have h := LineBundleClass.cycleIntersectionNumber_basis_of_isClosedImmersion
-    (ResidueField R) _ (subschemeToSpecialFiber hI) ⟨x, hx⟩ rfl
-    (LineBundleClass.pullback (specialFiberι R toBase) a)
-  have hcycle : toBase.specialFiberComponentCycle hη i hi =
-      cyclesOfDimensionBasis (specialFiber R toBase).left 1 ⟨x, hx⟩ := by
-    apply Subtype.ext
-    rw [coe_specialFiberComponentCycle, coe_cyclesOfDimensionBasis]
-  rw [verticalCycleIntersectionNumber_apply, hcycle, h,
-    LineBundleClass.intersectionNumber_pullback, subschemeToSpecialFiber_specialFiberι]
+  have hximage : specialFiberι R toBase x = ((i : CodimensionOnePoint X) : X) := by
+    rw [← Scheme.Hom.comp_apply, subschemeToSpecialFiber_specialFiberι,
+      Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton]
+  have h : ∀ hJ : (specialFiberι R toBase).ker ≤
+      vanishingIdeal ⟨closure {specialFiberι R toBase x}, isClosed_closure⟩,
+      letI := subschemeOverResidueField hJ
+      toBase.verticalCycleIntersectionNumber (Additive.ofMul a)
+          (toBase.specialFiberComponentCycle hη i hi) =
+        LineBundleClass.intersectionNumber (ResidueField R)
+          (vanishingIdeal ⟨closure {specialFiberι R toBase x}, isClosed_closure⟩).subschemeι a := by
+    intro hJ
+    simpa only [one_mul, specialFiberComponentCycle] using
+      toBase.verticalCycleIntersectionNumber_single a ⟨x, hx⟩ 1
+  rw [hximage] at h
+  exact h hI
 
 variable [TauCeti.AlgebraicGeometry.IsRegular X]
 
