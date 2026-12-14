@@ -147,10 +147,8 @@ theorem contractibleHZCapacity_univ_le_ofReal_mul_of_forall_norm_le {c : ℝ} (h
   -- `K` lies in `δ(D*M)`: a covector `z` of norm at most `c` is `δ(z / c)`.
   have hKδ : K ⊆ δ '' codiscBundle I M := fun z hz ↦ by
     refine ⟨δ.symm z, ?_, δ.apply_symm_apply z⟩
-    rw [mem_codiscBundle, vectorBundleScalarDiffeomorph_symm,
-      vectorBundleScalarDiffeomorph_apply, norm_smul_snd, Real.norm_of_nonneg (inv_nonneg.2 hc.le),
-      inv_mul_le_one₀ hc]
-    exact hK z hz
+    simpa [δ, vectorBundleScalarDiffeomorph_symm, norm_smul_snd, abs_of_pos hc,
+      inv_mul_le_one₀ hc] using hK z hz
   calc (symplecticForm I M).contractibleHZCapacity univ K
       ≤ (symplecticForm I M).contractibleHZCapacity univ (δ '' codiscBundle I M) :=
         SmoothTwoForm.contractibleHZCapacity_mono subset_rfl hKδ
