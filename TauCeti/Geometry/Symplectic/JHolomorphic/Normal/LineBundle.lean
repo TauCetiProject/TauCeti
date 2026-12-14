@@ -115,7 +115,7 @@ structure IsNormalModelAtlas (q : ι → ℂ × ℂ → N) (W : ι → Set (ℂ 
   contDiff_coeff : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i)
   /-- The charts change by `(z', w') ↦ (φ z', g z' * w')`, and the coefficients by the
   transformation law of the coefficients of a real Cauchy–Riemann operator. -/
-  chartChange : ∀ ⦃i j : ι⦄ ⦃p p' : ℂ × ℂ⦄, p ∈ W i → p' ∈ W j → q i p = q j p' →
+  exists_chart_change : ∀ ⦃i j : ι⦄ ⦃p p' : ℂ × ℂ⦄, p ∈ W i → p' ∈ W j → q i p = q j p' →
     ∃ (φ g : ℂ → ℂ) (φ' : ℂ), HasDerivAt φ φ' p'.1 ∧ DifferentiableAt ℝ g p'.1 ∧
       (φ p'.1, g p'.1 * p'.2) = p ∧
       (fun p'' : ℂ × ℂ ↦ q i (φ p''.1, g p''.1 * p''.2)) =ᶠ[𝓝 p'] q j ∧
@@ -145,7 +145,7 @@ theorem mfderiv_apply_chartStructure_eq ⦃i j : ι⦄ ⦃p p' : ℂ × ℂ⦄ (
       mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (q j) p' v') :
     mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (q i) p (h.chartStructure i p v) =
       mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (q j) p' (h.chartStructure j p' v') := by
-  obtain ⟨φ, g, φ', hφ, hg, rfl, hqT, hν, hμ⟩ := h.chartChange hp hp' hpp'
+  obtain ⟨φ, g, φ', hφ, hg, rfl, hqT, hν, hμ⟩ := h.exists_chart_change hp hp' hpp'
   have hqi := h.isLocalDiffeomorphOn i ⟨_, hp⟩
   -- The change of chart is holomorphic from `J_N(ν_j, μ_j)` to `J_N(ν_i, μ_i)` at `p'`.
   have hT : IsPseudoholomorphicAt (h.chartStructure j) (h.chartStructure i)
@@ -155,7 +155,7 @@ theorem mfderiv_apply_chartStructure_eq ⦃i j : ι⦄ ⦃p p' : ℂ × ℂ⦄ (
     refine (isJHolomorphicAt_prodMk_mul_normalModelStructure_iff hφ hg p'.2).2 ?_
     rw [map_mul]
     linear_combination p'.2 * hν + conj p'.2 * hμ
-  exact SmoothAlmostComplexStructure.mfderiv_apply_eq_of_eventuallyEq_comp (q := q) _ _ hqT hT
+  exact SmoothAlmostComplexStructure.mfderiv_apply_eq_of_eventuallyEq_comp _ _ hqT hT
     (hqi.mdifferentiableAt (by simp)) (hqi.isInvertible_mfderiv (by simp)).injective v v' hvv'
 
 variable [IsManifold 𝓘(ℝ, ℂ × ℂ) ∞ N]
@@ -243,7 +243,7 @@ theorem isNormalModelAtlas_id :
     (Diffeomorph.refl 𝓘(ℝ, ℂ × ℂ) (ℂ × ℂ) ∞).isLocalDiffeomorph.isLocalDiffeomorphOn _
   exists_mem y := ⟨(), y, trivial, rfl⟩
   contDiff_coeff _ := ⟨hν, hμ⟩
-  chartChange _ _ p p' _ _ hpp' := by
+  exists_chart_change _ _ p p' _ _ hpp' := by
     refine ⟨id, fun _ ↦ 1, 1, hasDerivAt_id _, differentiableAt_const _, ?_, ?_, ?_, ?_⟩
     · simpa using hpp'.symm
     · exact .of_forall fun p'' ↦ by simp
