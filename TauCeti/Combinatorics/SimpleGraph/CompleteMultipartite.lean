@@ -84,17 +84,8 @@ theorem degree_completeMultipartiteGraph {ι : Type*} [Fintype ι] (P : ι → T
     [∀ i, Fintype (P i)] [DecidableRel (completeMultipartiteGraph P).Adj] (x : Σ i, P i) :
     (completeMultipartiteGraph P).degree x =
       Fintype.card (Σ i, P i) - Fintype.card (P x.1) := by
-  classical
-  have h : (completeMultipartiteGraph P).neighborFinset x =
-      (Finset.univ.map (Function.Embedding.sigmaMk x.1))ᶜ := by
-    ext ⟨i, a⟩
-    simp only [mem_neighborFinset, comap_adj, top_adj, Finset.mem_compl,
-      Finset.mem_map, Finset.mem_univ, Function.Embedding.sigmaMk_apply, true_and]
-    constructor
-    · rintro hne ⟨b, hb⟩
-      exact hne (congrArg Sigma.fst hb)
-    · rintro hne rfl
-      exact hne ⟨a, rfl⟩
-  rw [← card_neighborFinset_eq_degree, h, Finset.card_compl, Finset.card_map, Finset.card_univ]
+  rw [← ncard_neighborSet, neighborSet_comap, neighborSet_top, Set.preimage_compl,
+    ← Set.range_sigmaMk, Set.ncard_compl, Set.ncard_range_of_injective sigma_mk_injective,
+    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
 
 end SimpleGraph

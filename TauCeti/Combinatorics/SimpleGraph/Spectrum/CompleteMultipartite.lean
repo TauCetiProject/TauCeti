@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Projectivization.Projector
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -39,7 +40,7 @@ idempotents are `J/n`, `B/t - J/n` and `1 - B/t`, of traces `1`, `r - 1` and `r(
 
 public section
 
-open Finset Matrix
+open Finset Matrix TauCeti
 open scoped Kronecker
 
 namespace SimpleGraph
@@ -52,73 +53,56 @@ private theorem rank_eq_of_isIdempotentElem_of_trace_eq {ι : Type*} [Fintype ι
 
 variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
 
-/-- The sign `1` or `-1` that tells the two eigenvectors `√b 𝟙_X ± √a 𝟙_Y` of `K_{a,b}` apart. -/
-private def bipartiteSign (i : Bool) : ℝ := if i then 1 else -1
-
-/-- Products of the signs: `1 + σᵢ σⱼ` is `2` if `i = j` and `0` otherwise. -/
-private theorem one_add_bipartiteSign_mul (i j : Bool) :
-    1 + bipartiteSign i * bipartiteSign j = if i = j then 2 else 0 := by
-  cases i <;> cases j <;> norm_num [bipartiteSign]
-
 omit [DecidableEq V] [DecidableEq W] in
-/-- The eigenvector `√b 𝟙_X + σ √a 𝟙_Y` of `K_{a,b}`, where `a = |V|`, `b = |W|` and `σ = ±1`. -/
+/-- The eigenvector `√b 𝟙_X + √a 𝟙_Y` (for `i = true`) or `√b 𝟙_X - √a 𝟙_Y` (for `i = false`) of
+`K_{a,b}`, where `a = |V|` and `b = |W|`. -/
 private noncomputable def bipartiteVec (i : Bool) : V ⊕ W → ℝ :=
-  Sum.elim (fun _ ↦ √(Fintype.card W)) fun _ ↦ bipartiteSign i * √(Fintype.card V)
+  Sum.elim (fun _ ↦ √(Fintype.card W)) fun _ ↦ if i then √(Fintype.card V) else -√(Fintype.card V)
 
 omit [DecidableEq V] [DecidableEq W] in
-/-- The Gram matrix of the eigenvectors: `uᵢ ⬝ᵥ uⱼ = ab (1 + σᵢ σⱼ)`. -/
+/-- The Gram matrix of the eigenvectors: `uᵢ ⬝ᵥ uⱼ` is `2ab` if `i = j` and `0` otherwise. -/
 private theorem bipartiteVec_dotProduct (i j : Bool) :
     bipartiteVec (V := V) (W := W) i ⬝ᵥ bipartiteVec j =
-      Fintype.card V * Fintype.card W * (1 + bipartiteSign i * bipartiteSign j) := by
+      if i = j then 2 * (Fintype.card V : ℝ) * Fintype.card W else 0 := by
+  have hV := Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) (Fintype.card V))
+  have hW := Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) (Fintype.card W))
   simp only [dotProduct, Fintype.sum_sum_type, bipartiteVec, Sum.elim_inl, Sum.elim_inr,
     sum_const, card_univ, nsmul_eq_mul]
-  rw [Real.mul_self_sqrt (Nat.cast_nonneg _), mul_mul_mul_comm,
-    Real.mul_self_sqrt (Nat.cast_nonneg _)]
-  ring
+  cases i <;> cases j <;> simp only [↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, mul_neg,
+    neg_mul, neg_neg, hV, hW] <;> ring
 
-omit [DecidableEq V] [DecidableEq W] in
-/-- The orthogonal projection onto `bipartiteVec i`. -/
-private noncomputable def bipartiteProj (i : Bool) : Matrix (V ⊕ W) (V ⊕ W) ℝ :=
-  (2 * Fintype.card V * Fintype.card W : ℝ)⁻¹ • vecMulVec (bipartiteVec i) (bipartiteVec i)
-
-/-- The two projections behind the spectrum of `K_{a,b}` are orthogonal idempotents of
+/-- The rank-one projectors onto the two eigenvectors of `K_{a,b}` are orthogonal idempotents of
 trace `1`. -/
 private theorem bipartiteProj_spec [Nonempty V] [Nonempty W] :
-    OrthogonalIdempotents (bipartiteProj (V := V) (W := W)) ∧
-      ∀ i, (bipartiteProj (V := V) (W := W) i).trace = 1 := by
-  have ha : (Fintype.card V : ℝ) ≠ 0 := by positivity
-  have hb : (Fintype.card W : ℝ) ≠ 0 := by positivity
-  refine ⟨OrthogonalIdempotents.iff_mul_eq.mpr fun i j ↦ ?_, fun i ↦ ?_⟩
-  · simp only [bipartiteProj, smul_mul_smul_comm, vecMulVec_mul_vecMulVec,
-      bipartiteVec_dotProduct, one_add_bipartiteSign_mul]
-    split_ifs with h
-    · subst h
-      rw [vecMulVec_smul, smul_smul]
-      congr 1
-      field_simp
-    · simp only [mul_zero, zero_smul, vecMulVec_zero, smul_zero]
-  · simp only [bipartiteProj, trace_smul, trace_vecMulVec, bipartiteVec_dotProduct,
-      one_add_bipartiteSign_mul, ite_true, smul_eq_mul]
-    field_simp
+    OrthogonalIdempotents (fun i ↦ rankOneProjector (bipartiteVec (V := V) (W := W) i)) ∧
+      ∀ i, (rankOneProjector (bipartiteVec (V := V) (W := W) i)).trace = 1 := by
+  have hu (i : Bool) : bipartiteVec (V := V) (W := W) i ⬝ᵥ bipartiteVec i ≠ 0 := by
+    simp only [bipartiteVec_dotProduct, ↓reduceIte]
+    positivity
+  refine ⟨⟨fun i ↦ isIdempotentElem_rankOneProjector _, fun i j hij ↦ ?_⟩, fun i ↦
+    trace_rankOneProjector (hu i)⟩
+  simp only [rankOneProjector_def, smul_mul_smul_comm, vecMulVec_mul_vecMulVec,
+    bipartiteVec_dotProduct i j, hij, ↓reduceIte, zero_smul, vecMulVec_zero, smul_zero]
 
 omit [DecidableEq V] [DecidableEq W] in
-/-- The adjacency matrix of `K_{a,b}` is `√(ab)` times the difference of the two projections. -/
+/-- The adjacency matrix of `K_{a,b}` is `√(ab)` times the difference of the two projectors. -/
 private theorem adjMatrix_completeBipartiteGraph_eq :
     (completeBipartiteGraph V W).adjMatrix ℝ =
-      √(Fintype.card V * Fintype.card W) • bipartiteProj true -
-        √(Fintype.card V * Fintype.card W) • bipartiteProj false := by
-  set a : ℝ := (Fintype.card V : ℝ)
-  set b : ℝ := (Fintype.card W : ℝ)
+      √(Fintype.card V * Fintype.card W) • rankOneProjector (bipartiteVec true) -
+        √(Fintype.card V * Fintype.card W) • rankOneProjector (bipartiteVec false) := by
   -- An off-diagonal entry has a vertex on each side, so both parts are nonempty there.
-  have hab (x : V) (y : W) : (2 * a * b)⁻¹ * (√(a * b) * (√a * √b)) = 2⁻¹ := by
-    have ha : 0 < a := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨x⟩)
-    have hb : 0 < b := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨y⟩)
-    rw [← Real.sqrt_mul ha.le, Real.mul_self_sqrt (by positivity)]
+  have hab (x : V) (y : W) : √(Fintype.card V * Fintype.card W) *
+      (√(Fintype.card W) * √(Fintype.card V)) / (2 * Fintype.card V * Fintype.card W) =
+        (2⁻¹ : ℝ) := by
+    have ha : (0 : ℝ) < Fintype.card V := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨x⟩)
+    have hb : (0 : ℝ) < Fintype.card W := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨y⟩)
+    rw [mul_comm √(Fintype.card W : ℝ), ← Real.sqrt_mul ha.le, Real.mul_self_sqrt (by positivity)]
     field_simp
   -- The diagonal blocks vanish and the off-diagonal blocks reduce to `hab`.
   ext (x | x) (y | y) <;>
-    simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, bipartiteProj, vecMulVec_apply,
-      bipartiteVec, bipartiteSign, Sum.elim_inl, Sum.elim_inr, adjMatrix_apply,
+    simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, rankOneProjector_apply,
+      bipartiteVec_dotProduct, ↓reduceIte] <;>
+    simp only [bipartiteVec, Sum.elim_inl, Sum.elim_inr, adjMatrix_apply,
       completeBipartiteGraph_adj, ite_true, Bool.false_eq_true, ite_false, Sum.isLeft_inl,
       Sum.isRight_inl, Sum.isLeft_inr, Sum.isRight_inr, and_false, false_and, and_self, or_false,
       false_or]
@@ -135,21 +119,19 @@ theorem adjSpectrum_completeBipartiteGraph [Nonempty V] [Nonempty W] :
         (-Real.sqrt (Fintype.card V * Fintype.card W)) ::ₘ
           Multiset.replicate (Fintype.card V + Fintype.card W - 2) 0 := by
   obtain ⟨hE, htr⟩ := bipartiteProj_spec (V := V) (W := W)
-  let θ : Option Bool → ℝ :=
-    fun o ↦ o.elim 0 fun i ↦ bipartiteSign i * √(Fintype.card V * Fintype.card W)
+  set E : Bool → Matrix (V ⊕ W) (V ⊕ W) ℝ := fun i ↦ rankOneProjector (bipartiteVec i)
+  let θ : Option Bool → ℝ := fun o ↦ o.elim 0 fun i ↦
+    if i then √(Fintype.card V * Fintype.card W) else -√(Fintype.card V * Fintype.card W)
   have hA : (completeBipartiteGraph V W).adjMatrix ℝ =
-      ∑ o, θ o • (Option.elim · (1 - ∑ i, bipartiteProj i) bipartiteProj) o := by
+      ∑ o, θ o • (Option.elim · (1 - ∑ i, E i) E) o := by
     simp only [adjMatrix_completeBipartiteGraph_eq, Fintype.sum_option, Fintype.sum_bool,
-      Option.elim_none, Option.elim_some, θ, bipartiteSign, zero_smul, zero_add, ite_true,
-      Bool.false_eq_true, ite_false, one_mul, neg_one_mul, neg_smul, sub_eq_add_neg]
+      Option.elim_none, Option.elim_some, θ, E, zero_smul, zero_add, ite_true,
+      Bool.false_eq_true, ite_false, neg_smul, sub_eq_add_neg]
   have hF := CompleteOrthogonalIdempotents.option hE
-  have hr (i : Bool) : (bipartiteProj (V := V) (W := W) i).rank = 1 := by
-    apply rank_eq_of_isIdempotentElem_of_trace_eq (hE.idem i)
-    simpa using htr i
-  have hr₀ : (1 - (bipartiteProj (V := V) (W := W) true + bipartiteProj false)).rank =
-      Fintype.card V + Fintype.card W - 2 := by
-    have h : IsIdempotentElem (1 - (bipartiteProj (V := V) (W := W) true + bipartiteProj false)) :=
-      by simpa using hF.idem none
+  have hr (i : Bool) : (E i).rank = 1 :=
+    rank_eq_of_isIdempotentElem_of_trace_eq (hE.idem i) (by simpa using htr i)
+  have hr₀ : (1 - (E true + E false)).rank = Fintype.card V + Fintype.card W - 2 := by
+    have h : IsIdempotentElem (1 - (E true + E false)) := by simpa using hF.idem none
     have h2 : 2 ≤ Fintype.card V + Fintype.card W := by
       linarith [Fintype.card_pos (α := V), Fintype.card_pos (α := W)]
     apply rank_eq_of_isIdempotentElem_of_trace_eq h
@@ -157,8 +139,8 @@ theorem adjSpectrum_completeBipartiteGraph [Nonempty V] [Nonempty W] :
     push_cast [Fintype.card_sum, Nat.cast_sub h2]
     ring
   rw [adjSpectrum_eq_sum_replicate_rank hF hA, Fintype.sum_option]
-  simp only [Option.elim_none, Option.elim_some, Fintype.sum_bool, hr, hr₀, bipartiteSign,
-    ite_true, one_mul, Bool.false_eq_true, ite_false, neg_one_mul, Multiset.replicate_one]
+  simp only [Option.elim_none, Option.elim_some, Fintype.sum_bool, hr, hr₀,
+    ite_true, Bool.false_eq_true, ite_false, Multiset.replicate_one]
   rw [add_comm, Multiset.singleton_add, Multiset.cons_add, Multiset.singleton_add]
 
 /-- The normalised all-ones matrix `J / (rt)` on `Fin r × Fin t`. -/
