@@ -85,9 +85,10 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
 * `MvPolynomial.mul_eval_pderiv_eq_sum`: expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of
   `P`.
-* `MvPolynomial.coeff_pderiv_nonneg`, `MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg`: partial
-  derivatives of a polynomial with nonnegative coefficients have nonnegative coefficients and
-  nonnegative values at nonnegative points.
+* `MvPolynomial.coeff_pderiv_nonneg`, `MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg`,
+  `MvPolynomial.mul_eval_pderiv_nonneg`: partial derivatives of a polynomial with nonnegative
+  coefficients have nonnegative coefficients and nonnegative values (and coordinate-weighted values)
+  at nonnegative points.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
 * `MvPolynomial.degreeOf_iterate_pderiv_le`: the `k`-th iterated partial derivative along `Xᵢ` has
@@ -433,6 +434,12 @@ vector yields a nonnegative value. -/
 theorem eval_pderiv_nonneg_of_coeff_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m)
     {x : σ → R} (hx : ∀ k, 0 ≤ x k) (j : σ) : 0 ≤ eval x (pderiv j P) :=
   eval_nonneg_of_coeff_nonneg (coeff_pderiv_nonneg hP j) hx
+
+/-- Multiplying a nonnegative coordinate by the partial derivative of a polynomial with nonnegative
+coefficients at a nonnegative vector yields a nonnegative value. -/
+theorem mul_eval_pderiv_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m)
+    {x : σ → R} (hx : ∀ k, 0 ≤ x k) (j : σ) : 0 ≤ x j * eval x (pderiv j P) :=
+  mul_nonneg (hx j) (eval_pderiv_nonneg_of_coeff_nonneg hP hx j)
 
 end OrderedCommSemiring
 
