@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Matrix.CharPowerSeries.Diagonal
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.BaseChange
 public import TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal
-public import TauCeti.RingTheory.PowerSeries.EvalAt
+public import TauCeti.RingTheory.PowerSeries.TateAlgebra.EvalAt
 public import TauCeti.RingTheory.PowerSeries.TateAlgebra.PseudoUniformizer
 
 /-!

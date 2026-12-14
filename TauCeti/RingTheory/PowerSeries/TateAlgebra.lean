@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
-public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.GaussNorm.Valuation
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius
 
@@ -45,8 +44,6 @@ radius the Krull dimension of the restricted series ring is at least `dim R + 1`
 * `TauCeti.PowerSeries.norm_monomial`, `TauCeti.PowerSeries.norm_C`, `TauCeti.PowerSeries.norm_X`:
   monomials have norm `‖a‖ cⁿ`, constants keep their norm, and the variable has norm `c`;
   `TauCeti.PowerSeries.norm_algebraMap` states the second for `algebraMap`.
-* `PowerSeries.IsRestricted.norm_evalAtHom_le`: evaluation at a point of the closed disc of
-  radius `c` does not increase the norm.
 * `TauCeti.PowerSeries.nnnorm_eq_gaussValuation`: the norm is the Gauss valuation
   `TauCeti.PowerSeries.gaussValuation`.
 * `TauCeti.PowerSeries.ringKrullDim_succ_le_ringKrullDim_isRestricted_subring`: adjoining a
@@ -280,16 +277,6 @@ instance : IsBoundedSMul R (PowerSeries.IsRestricted.subring (R := R) c) :=
   IsBoundedSMul.of_norm_smul_le fun a f ↦ by
     simpa only [Algebra.smul_def, norm_algebraMap] using
       norm_mul_le (algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a) f
-
-variable {c} in
-/-- In a complete ultrametric normed algebra with `‖1‖ = 1`, evaluation at a point of norm at
-most `c` does not increase the norm of a series restricted at `c`. -/
-theorem _root_.PowerSeries.IsRestricted.norm_evalAtHom_le {A : Type*} [NormedRing A]
-    [NormOneClass A] [Algebra R A] [IsBoundedSMul R A] [IsUltrametricDist A] [CompleteSpace A]
-    {b : A} (hb : ‖b‖ ≤ c) (f : PowerSeries.IsRestricted.subring (R := R) c) :
-    ‖PowerSeries.IsRestricted.evalAtHom R hb f‖ ≤ ‖f‖ := by
-  rw [PowerSeries.IsRestricted.evalAtHom_apply, norm_eq_gaussNorm]
-  exact PowerSeries.IsRestricted.norm_evalAt_le_gaussNorm f.property hb
 
 variable {c} in
 /-- In the Gauss norm at a radius `c > 0`, the linear polynomial `a + d X` has weighted norm at
