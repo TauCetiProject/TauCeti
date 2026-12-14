@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Adams.Omega
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.PowerSum
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Plethysm and the involution `ω`
@@ -46,7 +45,8 @@ namespace SymmetricFunction
 
 variable {d : ℕ}
 
-/-- `ω(pₙ[g]) = (-1)^((n - 1) d) pₙ[ω g]` for `g` of degree `d`, since `pₙ[g] = ψ_n(g)`. -/
+/-- `ω(pₙ[g]) = (-1)^((n - 1) d) pₙ[ω g]` for `n ≥ 1` and `g` homogeneous of degree `d`, since
+`pₙ[g] = ψ_n(g)`. -/
 private theorem omega_plethysm_of_stablePsum (x : stableSymmetricSubmodule ℤ d) (n : ℕ)
     [NeZero n] :
     omega ℤ (plethysm ℤ symmetricFunction (of _ d x) (of _ n (stablePsum ℤ (NeZero.ne n)))) =
@@ -54,17 +54,6 @@ private theorem omega_plethysm_of_stablePsum (x : stableSymmetricSubmodule ℤ d
         (of _ n (stablePsum ℤ (NeZero.ne n))) := by
   rw [plethysm_symmetricFunction_of_stablePsum, plethysm_symmetricFunction_of_stablePsum,
     omega_adams_of]
-
-/-- `ωᵈ(pₙ) = ((-1)^(n + 1))ᵈ pₙ` for `n ≥ 1`, iterating `ω(pₙ) = (-1)^(n + 1) pₙ`. -/
-private theorem omega_pow_of_stablePsum (n : ℕ) [NeZero n] (d : ℕ) :
-    (omega ℤ ^ d) (of _ n (stablePsum ℤ (NeZero.ne n))) =
-      ((-1) ^ (n + 1)) ^ d * of _ n (stablePsum ℤ (NeZero.ne n)) := by
-  have h : (omega ℤ).toLinearMap (of _ n (stablePsum ℤ (NeZero.ne n))) =
-      ((-1 : ℤ) ^ (n + 1)) • of _ n (stablePsum ℤ (NeZero.ne n)) := by
-    rw [AlgEquiv.toLinearMap_apply, omega_of_stablePsum, Algebra.smul_def, map_pow, map_neg,
-      map_one]
-  rw [← AlgEquiv.toLinearMap_apply, AlgEquiv.pow_toLinearMap, Module.End.pow_apply_of_eq_smul h,
-    Algebra.smul_def, map_pow, map_pow, map_neg, map_one]
 
 /-- **`ω` and plethysm**: `ω(f[g]) = (ωᵈ f)[ω g]` for symmetric functions `f` and `g` over `ℤ`
 with `g` homogeneous of degree `d`. -/
@@ -76,8 +65,8 @@ theorem omega_plethysm (x : stableSymmetricSubmodule ℤ d) (f : SymmetricFuncti
     algHom_ext_of_stablePsum_of_hasUniqueDiv fun r => by
       -- the sign `(-1)^(r d)` of `ω(p_(r + 1)[g])` is the sign `((-1)^(r + 2))ᵈ` of `ωᵈ(p_(r + 1))`
       have hsign : (-1 : SymmetricFunction ℤ) ^ ((r + 1 - 1) * d) = ((-1) ^ (r + 1 + 1)) ^ d := by
-        rw [Nat.add_sub_cancel, pow_mul, add_assoc, one_add_one_eq_two, ← mul_one 2,
-          neg_one_pow_add_two_mul]
+        rw [show r + 1 + 1 = r + 2 * 1 by omega, neg_one_pow_add_two_mul, Nat.add_sub_cancel,
+          pow_mul]
       simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, omega_plethysm_of_stablePsum, hsign,
         omega_pow_of_stablePsum, map_mul, map_pow, map_neg, map_one]
   exact DFunLike.congr_fun h f

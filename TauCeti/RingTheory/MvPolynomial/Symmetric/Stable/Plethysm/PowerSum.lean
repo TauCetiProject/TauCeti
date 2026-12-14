@@ -128,7 +128,8 @@ theorem eq_plethysm (P : SymmetricFunction ℤ → SymmetricFunction ℤ →+* S
 
 /-- **Plethysm with the negative alphabet is the antipode**: `f[-X] = S f`, for `X = p₁`. Its
 priority lets `simp` apply it before the generic rules for the plethysm of `hₙ` and `pₙ`, and then
-finish with the antipode rules: `hₙ[-X] = (-1)ⁿ eₙ` and `pₙ[-X] = -pₙ` for `n ≥ 1`. -/
+finish with the antipode rules: `hₙ[-X] = (-1)ⁿ eₙ` for every `n`, including `n = 0`, and
+`pₙ[-X] = -pₙ` for `n ≥ 1`. -/
 @[simp high]
 theorem plethysm_neg_stablePsum_one (f : SymmetricFunction ℤ) :
     plethysm ℤ symmetricFunction (-of _ 1 (stablePsum ℤ one_ne_zero)) f =
