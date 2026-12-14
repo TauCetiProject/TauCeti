@@ -269,7 +269,8 @@ theorem rEVariationOn_inv_le_of_holderOnWith {E : Type*} [PseudoEMetricSpace E] 
   refine (rEVariationOn_inv_le_of_controlOn (ControlOn.length (Icc a b)) hα (C := C)
     fun x y hx hxy hy ↦ ?_).trans ?_
   · have h := hX y ⟨hx.trans hxy, hy⟩ x ⟨hx, hxy.trans hy⟩
-    rwa [edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hxy)] at h
+    rw [edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hxy)] at h
+    rwa [ControlOn.length_toFun, ENNReal.ofNNReal_toNNReal]
   · rcases le_or_gt a b with hab | hab
     · rw [ControlOn.length_toFun, ENNReal.ofNNReal_toNNReal,
         ENNReal.ofReal_rpow_of_nonneg (sub_nonneg.2 hab) α.coe_nonneg]
