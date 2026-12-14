@@ -15,14 +15,14 @@ A topological space `X` is **abelian** if it is path-connected and, at every bas
 fundamental group `π₁(X, x)` acts trivially on every positive-dimensional homotopy group
 `πₙ(X, x)` (`TauCeti.IsAbelianSpace`). In dimension one the action is conjugation
 (`TauCeti.pi1MulEquivFundamentalGroup_smul`), so the fundamental group of an abelian space is
-commutative (`TauCeti.IsAbelianSpace.commute`). Commutativity of `π₁` alone does not make a space
-abelian, because `π₁` may still act nontrivially on a higher homotopy group; a space is abelian
-exactly when it is path-connected and its fundamental groups are commutative and act trivially on
-the homotopy groups of dimension at least two
+commutative (`FundamentalGroup.commute_of_isAbelianSpace`). Commutativity of `π₁` alone does not
+make a space abelian, because `π₁` may still act nontrivially on a higher homotopy group; a space
+is abelian exactly when it is path-connected and its fundamental groups are commutative and act
+trivially on the homotopy groups of dimension at least two
 (`TauCeti.isAbelianSpace_iff_isMulCommutative_and_forall_smul_eq_self`).
 
 Base-point change along a path from `x` to `y` carries the action of a loop class at `x` to the
-action of its conjugate at `y` (`TauCeti.homotopyGroupEquivOfPath_smul`). So in a path-connected
+action of its conjugate at `y` (`Path.homotopyGroupEquivOfPath_smul`). So in a path-connected
 space the action is trivial at every base point as soon as it is trivial at one
 (`TauCeti.isAbelianSpace_iff_forall_smul_eq_self`).
 
@@ -44,7 +44,7 @@ Simply connected spaces are abelian (`TauCeti.IsAbelianSpace.of_simplyConnectedS
 * `TauCeti.isAbelianSpace_iff_forall_smul_eq_self`: in a path-connected space it suffices to
   check one base point.
 * `TauCeti.isAbelianSpace_iff_forall_homotopic`: abelian means `n`-simple for every `n ≥ 1`.
-* `TauCeti.IsAbelianSpace.commute`,
+* `FundamentalGroup.commute_of_isAbelianSpace`,
   `TauCeti.isAbelianSpace_iff_isMulCommutative_and_forall_smul_eq_self`: the fundamental group of an
   abelian space is commutative, and an abelian space is a path-connected space whose fundamental
   groups are commutative and act trivially in dimensions at least two.
@@ -69,7 +69,7 @@ variable {X : Type*} [TopologicalSpace X] {x : X}
 /-- A topological space is **abelian** if it is path-connected and, at every base point, its
 fundamental group acts trivially on every positive-dimensional homotopy group. In dimension one
 the action is conjugation, so the fundamental group of an abelian space is commutative
-(`TauCeti.IsAbelianSpace.commute`). -/
+(`FundamentalGroup.commute_of_isAbelianSpace`). -/
 class IsAbelianSpace (X : Type*) [TopologicalSpace X] : Prop extends PathConnectedSpace X where
   /-- The fundamental group acts trivially on every positive-dimensional homotopy group. -/
   smul_eq_self (x : X) (n : ℕ) (γ : FundamentalGroup X x) (a : HomotopyGroup (Fin (n + 1)) X x) :
@@ -83,7 +83,7 @@ theorem isAbelianSpace_iff_forall_smul_eq_self [PathConnectedSpace X] (x : X) :
     IsAbelianSpace X ↔ ∀ (n : ℕ) (γ : FundamentalGroup X x)
       (a : HomotopyGroup (Fin (n + 1)) X x), γ • a = a :=
   ⟨fun _ n ↦ IsAbelianSpace.smul_eq_self x n, fun H ↦
-    { smul_eq_self y n := smul_eq_self_of_joined (PathConnectedSpace.joined x y) (H n) }⟩
+    { smul_eq_self y n := Joined.smul_eq_self (PathConnectedSpace.joined x y) (H n) }⟩
 
 /-- **Abelian spaces are those that are `n`-simple for all `n ≥ 1`.** A space is abelian exactly
 when it is path-connected and any two generalized loops at a point that are connected by a
@@ -109,7 +109,8 @@ namespace IsAbelianSpace
 
 /-- **The fundamental group of an abelian space is commutative**: the action of `π₁(X, x)` on
 `π₁(X, x)` is conjugation, and it is trivial. -/
-theorem commute [IsAbelianSpace X] (γ δ : FundamentalGroup X x) : Commute γ δ := by
+theorem _root_.FundamentalGroup.commute_of_isAbelianSpace [IsAbelianSpace X]
+    (γ δ : FundamentalGroup X x) : Commute γ δ := by
   have h := congrArg HomotopyGroup.pi1MulEquivFundamentalGroup
     (smul_eq_self x 0 γ (HomotopyGroup.pi1MulEquivFundamentalGroup.symm δ))
   rw [pi1MulEquivFundamentalGroup_smul, MulEquiv.apply_symm_apply, MulAut.conj_apply] at h
@@ -117,7 +118,7 @@ theorem commute [IsAbelianSpace X] (γ δ : FundamentalGroup X x) : Commute γ �
 
 instance isMulCommutative [IsAbelianSpace X] (x : X) :
     IsMulCommutative (FundamentalGroup X x) :=
-  ⟨⟨fun γ δ ↦ (commute γ δ).eq⟩⟩
+  ⟨⟨fun γ δ ↦ (FundamentalGroup.commute_of_isAbelianSpace γ δ).eq⟩⟩
 
 /-- **Simply connected spaces are abelian**: their fundamental groups are trivial. -/
 instance (priority := 100) of_simplyConnectedSpace [SimplyConnectedSpace X] :

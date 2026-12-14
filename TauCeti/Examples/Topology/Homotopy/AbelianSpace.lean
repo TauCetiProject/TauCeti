@@ -69,14 +69,15 @@ noncomputable example : FundamentalGroup Circle 1 ≃* Multiplicative ℤ :=
 
 /-- The fundamental group of the circle is commutative, as that of any abelian space. -/
 example (γ δ : FundamentalGroup Circle 1) : γ * δ = δ * γ :=
-  (IsAbelianSpace.commute γ δ).eq
+  (FundamentalGroup.commute_of_isAbelianSpace γ δ).eq
 
 /-- **The wedge of two circles is not an abelian space**: the loops around the two circles do not
 commute in its fundamental group, the free group on them. -/
 theorem not_isAbelianSpace_wedgeTwoCircles :
     ¬ IsAbelianSpace (WedgeSum fun _ : Fin 2 ↦ (1 : Circle)) := by
   intro _
-  have h := (IsAbelianSpace.commute ((circleFundamentalGroupMulEquiv (Fin 2)).symm (.of 0))
+  have h := (FundamentalGroup.commute_of_isAbelianSpace
+    ((circleFundamentalGroupMulEquiv (Fin 2)).symm (.of 0))
     ((circleFundamentalGroupMulEquiv (Fin 2)).symm (.of 1))).map
       (circleFundamentalGroupMulEquiv (Fin 2))
   rw [MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply] at h
