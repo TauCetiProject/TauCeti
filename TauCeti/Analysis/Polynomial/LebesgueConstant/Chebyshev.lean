@@ -49,16 +49,6 @@ namespace TauCeti
 
 open Finset Polynomial Polynomial.Chebyshev Real
 
-/-- For `i < n`, the angle `(2 i + 1) π / (4 n)`, half the angle of the Chebyshev point
-`chebyshevRoot n i`, lies in `(0, π / 2)`. -/
-private theorem two_mul_add_one_mul_pi_div_four_mul_mem_Ioo {n i : ℕ} (hi : i < n) :
-    (2 * i + 1) * π / (4 * n) ∈ Set.Ioo 0 (π / 2) := by
-  have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
-  have hin : (2 * i + 1 : ℝ) < 2 * n := by exact_mod_cast (by omega : 2 * i + 1 < 2 * n)
-  refine ⟨div_pos (by positivity) (by linarith), ?_⟩
-  rw [div_lt_div_iff₀ (by linarith) two_pos]
-  nlinarith [pi_pos]
-
 /-- At the endpoint `1`, the Lagrange basis polynomial `ℓᵢ` of the `n` Chebyshev points
 `chebyshevRoot n j`, `j < n`, takes the value `(-1) ^ i cot ((2 i + 1) π / (4 n)) / n`. -/
 theorem eval_basis_range_chebyshevRoot_one {n i : ℕ} (hi : i < n) :
