@@ -55,6 +55,10 @@ whichever instances a use site has.
   `SimpleGraph.lapSpectrum_eq_sum_connectedComponent`,
   `SimpleGraph.signlessLapSpectrum_eq_sum_connectedComponent`: the spectra are the sums over the
   connected components.
+* `SimpleGraph.lapSpectrum_eq_add_induce_compl`: if no edge joins `s` to `sᶜ`, the Laplacian
+  spectrum is the sum of those of the subgraphs induced on `s` and `sᶜ`; in particular
+  (`SimpleGraph.lapSpectrum_eq_cons_of_forall_not_adj`) deleting an isolated vertex removes one
+  eigenvalue `0`.
 
 ## References
 
@@ -137,5 +141,45 @@ theorem signlessLapSpectrum_eq_sum_connectedComponent :
   rw [charpoly_signlessLapMatrix_eq_prod_connectedComponent, roots_prod_charpoly]
 
 end ConnectedComponent
+
+/-! ### Splitting off a set of vertices -/
+
+section Split
+
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+
+/-- If no edge joins a set `s` of vertices to its complement, the Laplacian spectrum is the sum of
+the Laplacian spectra of the subgraphs induced on `s` and on `sᶜ`. -/
+theorem lapSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· ∈ s)]
+    [DecidableRel (G.induce s).Adj] [DecidableRel (G.induce sᶜ).Adj]
+    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
+    G.lapSpectrum = (G.induce s).lapSpectrum + (G.induce sᶜ).lapSpectrum := by
+  classical
+  let e : G.induce s ⊕g G.induce sᶜ ≃g G :=
+    { toEquiv := Equiv.Set.sumCompl s
+      map_rel_iff' := by
+        rintro (⟨a, ha⟩ | ⟨a, ha⟩) (⟨b, hb⟩ | ⟨b, hb⟩)
+        · simp
+        · simpa using h a ha b hb
+        · simpa using fun hab ↦ h b hb a ha hab.symm
+        · simp }
+  rw [← e.lapSpectrum_eq, lapSpectrum_sum]
+
+/-- Deleting an isolated vertex removes one eigenvalue `0` from the Laplacian spectrum. -/
+theorem lapSpectrum_eq_cons_of_forall_not_adj {x : V} (hx : ∀ y, ¬G.Adj x y) :
+    G.lapSpectrum = 0 ::ₘ (G.induce {x}ᶜ).lapSpectrum := by
+  classical
+  have h1 : (G.induce ({x}ᶜᶜ : Set V)).lapSpectrum = {0} := by
+    have hc : Fintype.card ({x}ᶜᶜ : Set V) = 1 := by simp
+    rw [← Multiset.replicate_one, Multiset.eq_replicate, card_lapSpectrum, hc]
+    refine ⟨rfl, fun b hb ↦ ?_⟩
+    rw [lapSpectrum_eq_map_lapEigenvalues, Multiset.mem_map] at hb
+    obtain ⟨i, -, rfl⟩ := hb
+    exact lapEigenvalues_eq_zero_of_add_one_eq _ (by have := i.isLt; omega)
+  rw [G.lapSpectrum_eq_add_induce_compl {x}ᶜ fun a _ b hb hab ↦
+    hx a ((Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hb)) ▸ hab).symm, h1,
+    add_comm, Multiset.singleton_add]
+
+end Split
 
 end SimpleGraph
