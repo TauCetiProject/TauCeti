@@ -420,20 +420,11 @@ theorem TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le {f : E → ℝ} {U : S
     funext fun t ↦ by rw [AffineMap.lineMap_apply_module', add_comm]
   have hDc : Convex ℝ D := by
     simpa only [D, hA] using hconv.affine_preimage (AffineMap.lineMap x y)
-  have hg' (t : ℝ) (ht : t ∈ D) :
-      HasDerivAt g (deriv (fun s : ℝ ↦ f (x + s • v)) t + c * t) t := by
-    have hl : DifferentiableAt ℝ (fun s : ℝ ↦ f (x + s • v)) t :=
-      (hfx _ ht).comp t (by fun_prop)
-    convert hl.hasDerivAt.add ((hasDerivAt_pow 2 t).const_mul (c / 2)) using 1
-    ring
+  have hg' (t : ℝ) (ht : t ∈ D) : HasDerivAt g (deriv g t) t :=
+    (((hfx _ ht).comp t (by fun_prop : DifferentiableAt ℝ A t)).add (by fun_prop)).hasDerivAt
   have hg'' (t : ℝ) (ht : t ∈ D) :
-      HasDerivAt (fun t ↦ deriv (fun s : ℝ ↦ f (x + s • v)) t + c * t)
-        (fderiv ℝ (fderiv ℝ f) (A t) v v + c) t := by
-    have := ((hd' _ ht).hasDerivAt_deriv_comp_add_smul (hd _ ht)).add
-      ((hasDerivAt_id t).const_mul c)
-    convert this using 1
-    · ext s; simp
-    · simp [A]
+      HasDerivAt (deriv g) (fderiv ℝ (fderiv ℝ f) (A t) v v + c) t :=
+    TauCeti.hasDerivAt_deriv_quadratic_add_line (hd _ ht) (hd' _ ht) c
   have hgc : ConcaveOn ℝ D g := by
     refine concaveOn_of_hasDerivWithinAt2_nonpos hDc
       (fun t ht ↦ (hg' t ht).continuousAt.continuousWithinAt)
