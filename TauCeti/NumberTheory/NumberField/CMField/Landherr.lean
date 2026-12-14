@@ -13,7 +13,8 @@ import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
-import TauCeti.RingTheory.Valuation.Pair
+import TauCeti.RingTheory.Valuation.Pair.Star
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # A Hasse principle for representing `1` by a hermitian form, and Landherr's theorem
@@ -32,7 +33,8 @@ Landherr's theorem in matrix form follows: if `X* J X = diag(s)` for a sign vect
 matrix `X` over `𝔸_∞ × 𝔸_f`, then `A* J A = diag(s)` for a square matrix `A` over `E`. One column
 at a time, the Hasse principle gives a rational `w` with `w* J w = s_j`, and an adelic shear of
 `X`, whose coefficients `a` and `b = 1 + σ a` have the same norm `conj a * a = conj b * b`, frames
-the orthogonal complement of `w`.
+the orthogonal complement of `w`. The equal-norm coefficients come from the valuation pairs of
+both adelic components (`Subring.IsValuationPair.exists_one_add_mul_eq_and_star_mul_self_eq`).
 
 ## Main results
 
@@ -43,9 +45,8 @@ the orthogonal complement of `w`.
 
 ## Provenance
 
-Adapted from `New.Core.exists_form_eq_one`, `New.Core.exists_norm_eq_norm_one_add_mul`,
-`New.Core.conjTranspose_one_add_mul_mul_self`, `New.Core.exists_gram_eq_gram_compl_add_single` and
-`New.Core.exists_rat_frame_of_adelic` in
+Adapted from `New.Core.exists_form_eq_one`, `New.Core.conjTranspose_one_add_mul_mul_self`,
+`New.Core.exists_gram_eq_gram_compl_add_single` and `New.Core.exists_rat_frame_of_adelic` in
 [grh-lean’s Landherr file at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Landherr.lean)
 (Apache 2.0, Copyright 2026 Anthropic, PBC). The strong approximation step and the
 sum-of-two-squares step are `NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one`
@@ -65,31 +66,6 @@ open scoped NumberField.AdeleRing
 section Core
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- In a commutative ring `A` with involution in which `2` is a unit and which has a valuation
-pair `S`, for every `x` there are `a` and `b = 1 + x a` with `conj a * a = conj b * b`. -/
-private theorem exists_one_add_mul_eq_and_star_mul_self_eq {A : Type*} [CommRing A] [StarRing A]
-    {S : Subring A} (hS : S.IsValuationPair) (h2 : IsUnit (2 : A)) (x : A) :
-    ∃ a b : A, 1 + x * a = b ∧ star a * a = star b * b := by
-  -- An idempotent `e` with `d = x (1 - x) - e (x (1 - x) - (1 + x))` dividing both terms.
-  obtain ⟨e, he, hle⟩ := Subring.isValuationPair_iff.1 hS (x * (1 - x)) (1 + x)
-  obtain ⟨p, hp⟩ := Submodule.mem_span_singleton.1
-    (le_sup_left.trans hle (Submodule.mem_span_singleton_self _))
-  obtain ⟨q, hq⟩ := Submodule.mem_span_singleton.1
-    (le_sup_right.trans hle (Submodule.mem_span_singleton_self _))
-  rw [Subring.smul_def, smul_eq_mul] at hp hq
-  have he' : (e : A) * e = e := congrArg Subtype.val he
-  -- As `(2 - x) (1 + x) - x (1 - x) = 2` is a unit, so is `d`, with inverse `z`.
-  obtain ⟨t, ht⟩ := h2.exists_left_inv
-  set z : A := t * ((2 - x) * q - p)
-  have hz : z * (x * (1 - x) - e * (x * (1 - x) - (1 + x))) = 1 := by
-    linear_combination ht + t * (2 - x) * hq - t * hp
-  refine ⟨z * (x * (1 - e) - star (e : A)), z * (x * (1 - star (e : A)) + e), ?_, ?_⟩
-  · linear_combination (-1 : A) * hz
-  · -- Both brackets have norm `x x* (1 - e) (1 - e*) + e e*`, as `e` and `e*` are idempotent.
-    have he_star : star (e : A) * star (e : A) = star (e : A) := by rw [← star_mul, he']
-    simp only [star_mul', star_sub, star_add, star_one, star_star]
-    linear_combination star z * z * (x + star x) * (he_star + he')
 
 /-- If `u* u = 1`, and `u` and `u*` are eigenvectors of `D` with eigenvalue `c`, then shearing by
 `1 + u ρ` adds `c (u ρ + (u ρ)* + ρ* ρ)` to `D`. -/
@@ -256,10 +232,13 @@ private theorem exists_one_add_mul_eq_and_star_mul_self_eq_adele
   have h2 : IsUnit (2 : InfiniteAdeleRing E × 𝔸ᶠ[E]) := by
     simpa only [map_ofNat] using
       (two_ne_zero (α := E)).isUnit.map (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E]))
-  obtain ⟨a₁, b₁, h₁, n₁⟩ := exists_one_add_mul_eq_and_star_mul_self_eq (A := InfiniteAdeleRing E)
-    (Subring.IsValuationPair.pi fun _ ↦ Subring.isValuationPair_top) (h2.map (RingHom.fst _ _)) σ.1
-  obtain ⟨a₂, b₂, h₂, n₂⟩ := exists_one_add_mul_eq_and_star_mul_self_eq
-    (FiniteAdeleRing.isValuationPair_integralAdeles (𝓞 E) E) (h2.map (RingHom.snd _ _)) σ.2
+  obtain ⟨a₁, b₁, h₁, n₁⟩ :=
+    Subring.IsValuationPair.exists_one_add_mul_eq_and_star_mul_self_eq (A := InfiniteAdeleRing E)
+      (Subring.IsValuationPair.pi fun _ ↦ Subring.isValuationPair_top) (h2.map (RingHom.fst _ _))
+      σ.1
+  obtain ⟨a₂, b₂, h₂, n₂⟩ :=
+    Subring.IsValuationPair.exists_one_add_mul_eq_and_star_mul_self_eq
+      (FiniteAdeleRing.isValuationPair_integralAdeles (𝓞 E) E) (h2.map (RingHom.snd _ _)) σ.2
   exact ⟨(a₁, a₂), (b₁, b₂), Prod.ext h₁ h₂, Prod.ext n₁ n₂⟩
 
 /-- **A matrix adelically equivalent to `diag(s)` is rationally equivalent to it.** Let `E` be a
@@ -273,14 +252,13 @@ theorem exists_conjTranspose_mul_mul_eq_diagonal {ζ₄ ζ₇ : E} (h₄ : IsPri
       diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E × 𝔸ᶠ[E])) :
     ∃ A : Matrix n n E, Aᴴ * J * A = diagonal fun i ↦ ((s i : ℤ) : E) := by
   -- `J` is hermitian: `X` is invertible, and `diag(s)` is hermitian.
-  have hu : IsUnit (Xᴴ * J.map (algebraMap E _) * X) :=
-    hX ▸ isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i ↦ (s i).isUnit.map (Int.castRingHom _))
-  have hJ : Jᴴ = J := map_injective (algebraMap E _).injective <|
-    (isUnit_of_mul_isUnit_right hu).mul_right_cancel <|
-      (isUnit_of_mul_isUnit_left (isUnit_of_mul_isUnit_left hu)).mul_left_cancel <| by
-        dsimp only
-        rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hX, conjTranspose_map _ algebraMap_star_comm]
-        simpa [Matrix.mul_assoc, Pi.star_def] using congrArg conjTranspose hX
+  have hXu : IsUnit X := isUnit_of_mul_isUnit_right
+    (hX ▸ TauCeti.isUnit_diagonal_intCast_units (R := InfiniteAdeleRing E × 𝔸ᶠ[E]) s)
+  have hJ : J.IsHermitian := (isHermitian_map_iff (fun x ↦ algebraMap_star_comm x)
+    (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])).injective).1
+    (hXu.isSelfAdjoint_conjugate_iff'.1 (by
+      rw [star_eq_conjTranspose, hX]
+      exact isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ star_intCast _)))
   have hrep (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (InfiniteAdeleRing E × 𝔸ᶠ[E]))
       (hz : zᴴ * K.map (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])) * z = 1) :
       ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
@@ -293,6 +271,5 @@ theorem exists_conjTranspose_mul_mul_eq_diagonal {ζ₄ ζ₇ : E} (h₄ : IsPri
   simpa [← sum_single_eq_diagonal] using exists_conjTranspose_mul_mul_eq_sum_single hrep
     exists_one_add_mul_eq_and_star_mul_self_eq_adele s Finset.univ hJ
     (by simpa [← sum_single_eq_diagonal] using hX)
-
 
 end NumberField.IsCMField
