@@ -185,7 +185,7 @@ theorem spectralRadius_real_eq_of_nonneg (hA : ∀ i j, 0 ≤ A i j) :
   · refine le_iSup₂_of_le r (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨v, hv0, hAv⟩) ?_
     rw [Real.eNorm_eq_ofReal hr]
 
-/-- **Collatz–Wandt bound for nonnegative matrices.** If `t y ≤ A y` entrywise for an entrywise
+/-- **Collatz–Wielandt bound for nonnegative matrices.** If `t y ≤ A y` entrywise for an entrywise
 nonnegative real square matrix `A` and a nonzero vector `y` with nonnegative entries, then `t` is at
 most the spectral radius of `A`, viewed as a complex matrix. -/
 theorem ofReal_le_spectralRadius_of_smul_le_mulVec (hA : ∀ i j, 0 ≤ A i j) {y : n → ℝ} {t : ℝ}
@@ -217,4 +217,3 @@ theorem ofReal_le_spectralRadius_iff_forall_pos_exists_le_mulVec [Nonempty n]
     exact le_of_mul_le_mul_right (hi.trans (hAx i)) (hx i)
 
 end Matrix
-
