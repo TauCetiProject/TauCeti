@@ -30,6 +30,8 @@ K-theory over fields with `[k : k ^ p] = p`.
   field of exponential characteristic `p` lies in `k ^ p`.
 * `TauCeti.isAlgebraic_fieldRange_frobenius`: any field `k` of exponential characteristic `p` is
   algebraic over `k ^ p`.
+* `TauCeti.prime_of_notMem_fieldRange_frobenius`: if some element of `k` is not a `p`-th power,
+  then `p` is prime.
 * `TauCeti.exists_pow_eq_algebraMap_of_mem_adjoin_fieldRange_frobenius`: if `α ^ p = a` in an
   extension of `k`, then every element of `k ^ p(a)` has a `p`-th root in `k⟮α⟯`.
 
@@ -125,6 +127,14 @@ theorem isAlgebraic_fieldRange_frobenius (p : ℕ) (k : Type*) [Field k] [ExpCha
   ⟨fun x ↦ (IsIntegral.of_pow (expChar_pos k p)
     (isIntegral_algebraMap
       (x := (⟨x ^ p, x, frobenius_def ..⟩ : (frobenius k p).fieldRange)))).isAlgebraic⟩
+
+/-- If some `a ∈ k` is not a `p`-th power, then the exponential characteristic `p` of `k` is
+prime. -/
+theorem prime_of_notMem_fieldRange_frobenius (p : ℕ) {k : Type*} [Field k] [ExpChar k p] {a : k}
+    (ha : a ∉ (frobenius k p).fieldRange) : p.Prime :=
+  (expChar_is_prime_or_one k p).resolve_right (by
+    rintro rfl
+    exact ha ⟨a, by rw [frobenius_def, pow_one]⟩)
 
 open scoped IntermediateField in
 /-- **`p`-th roots of `k ^ p(a)` in `k(a ^ (1 / p))`.** Let `k` have exponential characteristic `p`

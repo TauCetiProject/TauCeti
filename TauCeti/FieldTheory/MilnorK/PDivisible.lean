@@ -62,13 +62,6 @@ namespace MilnorK
 
 variable {F : Type*} [Field F]
 
-/-- If some `a ∈ F` is not a `p`-th power, then the exponential characteristic `p` is prime. -/
-private theorem prime_of_notMem_fieldRange_frobenius (p : ℕ) [ExpChar F p] {a : F}
-    (ha : a ∉ (frobenius F p).fieldRange) : p.Prime :=
-  (expChar_is_prime_or_one F p).resolve_right (by
-    rintro rfl
-    exact ha ⟨a, by rw [frobenius_def, pow_one]⟩)
-
 /-- If `a` is a `p`-th power, then `{a, b} = p {c, b}` with `c ^ p = a`. -/
 private theorem exists_nsmul_eq_ofUnit_mul_ofUnit_of_mem_fieldRange (p : ℕ) [ExpChar F p]
     {a : Fˣ} (ha : (a : F) ∈ (frobenius F p).fieldRange) (b : Fˣ) :
