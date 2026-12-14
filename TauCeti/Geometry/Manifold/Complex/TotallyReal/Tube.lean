@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Complex.TotallyReal.Basic
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinates
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.LinearAlgebra.TotallyReal.Frame
-public import TauCeti.LinearAlgebra.TotallyReal.Normal
 
 /-!
 # The `J`-normal exponential tube of a totally real submanifold
@@ -53,7 +52,7 @@ estimates for `J`-holomorphic curves with boundary on `L` are written.
   normal exponential of the embedding read through the fibrewise isomorphism
   `v ↦ [J dι_y v]` from `T_y N` onto the normal space
   (`TauCeti.ContMDiffAlmostComplexStructure.normalExp_eq_smoothEmbedding_normalExp`,
-  `TauCeti.ContMDiffAlmostComplexStructure.bijective_normalClass_apply_mfderiv`).
+  `TauCeti.IsMaximalTotallyRealMap.tangentEquivNormalSpace`).
 
 ## References
 
@@ -302,33 +301,6 @@ end Coordinates
 section Orthogonal
 
 variable {k : ℕ∞ω}
-
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- **`J` identifies the tangent spaces of a totally real submanifold with its normal spaces.** For
-an immersion `f` that is maximal totally real, the map `v ↦ [J df_y v]` from `T_y N` to the normal
-space of `f` at `y`, the quotient of `T_{f y} M` by the tangent image `df_y (T_y N)`, is
-bijective. -/
-theorem bijective_normalClass_apply_mfderiv {f : N → M} (hf : IsImmersion I' I k f) (hk : k ≠ 0)
-    (hJf : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f) (y : N) :
-    Bijective fun v : TangentSpace I' y ↦ hf.normalClass y hk (J (f y) (mfderiv I' I f y v)) := by
-  -- On the tangent image `L = df (T_y N)` the map is the normal identification `L ≃ T M ⧸ L`,
-  -- `w ↦ [J w]`, of a maximal totally real subspace.
-  have hL : IsMaximalTotallyReal (J.toEndomorphism (f y)).toLinearMap (hf.tangentRange y hk) :=
-    hJf.isMaximalTotallyReal_range_mfderiv y
-  have hJ : Injective ((J.toEndomorphism (f y)).toLinearMap.domRestrict (hf.tangentRange y hk)) :=
-    (J.injective (f y)).comp Subtype.val_injective
-  have hcomp : (fun v : TangentSpace I' y ↦ hf.normalClass y hk (J (f y) (mfderiv I' I f y v))) =
-      ⇑((hf.tangentSpaceEquivTangentRange y hk).toLinearEquiv.trans
-        (hL.normalEquiv hJ)) := by
-    funext v
-    rw [LinearEquiv.trans_apply, hL.normalEquiv_apply, hf.normalClass_apply,
-      ContinuousLinearEquiv.coe_toLinearEquiv, hf.coe_tangentSpaceEquivTangentRange_apply]
-    -- `J (f y)` and the linear map of the fibre endomorphism `J.toEndomorphism (f y)` agree by
-    -- definition.
-    rfl
-  rw [hcomp]
-  exact LinearEquiv.bijective _
 
 /-- **The tube is the orthogonal normal exponential.** Suppose the metric of `M` makes `J df (T N)`
 orthogonal to the tangent image `df (T N)` of an embedding `f`, as the metrics of

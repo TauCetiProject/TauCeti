@@ -110,26 +110,11 @@ include hJ hf
 /-- **The tangent space of a Lagrangian embedding is its normal space.** For a Lagrangian
 embedding `f` into a manifold with a two-form taming an almost complex structure `J`, the
 identification `v ↦ [J df_x v]` of the tangent space `T_x M` with the normal space
-`T_{f x} N ⧸ df_x(T_x M)`. -/
+`T_{f x} N ⧸ df_x(T_x M)`: the identification
+`TauCeti.IsMaximalTotallyRealMap.tangentEquivNormalSpace` of the maximal totally real map `f`. -/
 def tangentEquivNormalSpaceOfIsLagrangianMap (x : M) :
     TangentSpace I x ≃L[ℝ] f.isImmersion.NormalSpace x hn :=
-  let e : TangentSpace I x ≃ₗ[ℝ] f.isImmersion.NormalSpace x hn :=
-    (f.isImmersion.tangentSpaceEquivTangentRange x hn).toLinearEquiv.trans
-      (IsMaximalTotallyReal.normalEquiv (L := f.isImmersion.tangentRange x hn)
-        (by exact isMaximalTotallyRealMap_iff.1 (hf.isMaximalTotallyRealMap hJ) x)
-        ((J.almostComplexStructureAt (f x)).injective_domRestrict _))
-  e.toContinuousLinearEquiv
-
-/-- The identification of the tangent and normal spaces is the composite of the differential
-`T_x M ≃ range (df_x)` with the normal identification `range (df_x) ≃ N_x` of the maximal totally
-real subspace `range (df_x)`. -/
-theorem toLinearEquiv_tangentEquivNormalSpaceOfIsLagrangianMap (x : M) :
-    (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).toLinearEquiv =
-      (f.isImmersion.tangentSpaceEquivTangentRange x hn).toLinearEquiv.trans
-        (IsMaximalTotallyReal.normalEquiv (L := f.isImmersion.tangentRange x hn)
-          (by exact isMaximalTotallyRealMap_iff.1 (hf.isMaximalTotallyRealMap hJ) x)
-          ((J.almostComplexStructureAt (f x)).injective_domRestrict _)) :=
-  LinearEquiv.toLinearEquiv_toContinuousLinearEquiv _
+  (hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn x
 
 /-- The identification of the tangent and normal spaces sends `v` to the normal class of
 `J df_x v`. -/
@@ -137,13 +122,9 @@ theorem toLinearEquiv_tangentEquivNormalSpaceOfIsLagrangianMap (x : M) :
 theorem tangentEquivNormalSpaceOfIsLagrangianMap_apply (x : M) (v : TangentSpace I x) :
     f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x v =
       f.isImmersion.normalClass x hn (J (f x) (mfderiv I I' f x v)) := by
-  rw [← ContinuousLinearEquiv.coe_toLinearEquiv,
-    toLinearEquiv_tangentEquivNormalSpaceOfIsLagrangianMap]
-  refine (IsMaximalTotallyReal.normalEquiv_apply _ _ _).trans ?_
-  rw [Manifold.IsImmersion.normalClass_apply, LinearEquiv.coe_toLinearMap,
-    ContinuousLinearEquiv.coe_toLinearEquiv,
-    Manifold.IsImmersion.coe_tangentSpaceEquivTangentRange_apply]
-  exact congrArg Submodule.Quotient.mk (J.almostComplexStructureAt_apply (f x) _)
+  rw [tangentEquivNormalSpaceOfIsLagrangianMap,
+    IsMaximalTotallyRealMap.tangentEquivNormalSpace_apply]
+  exact congrArg _ (J.almostComplexStructureAt_apply (f x) _)
 
 /-- The inverse of the identification of the tangent and normal spaces sends the normal class of
 `J df_x v` back to `v`. -/
@@ -170,7 +151,8 @@ theorem cokerOfExact_eq_units_smul_map_tangentEquivNormalSpaceOfIsLagrangianMap 
       (-1 : ℝˣ) ^ k.choose 2 •
         Orientation.map (Fin k)
           (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).toLinearEquiv o := by
-  rw [toLinearEquiv_tangentEquivNormalSpaceOfIsLagrangianMap]
+  rw [tangentEquivNormalSpaceOfIsLagrangianMap,
+    IsMaximalTotallyRealMap.toLinearEquiv_tangentEquivNormalSpace]
   have hL : IsMaximalTotallyReal _ (f.isImmersion.tangentRange x hn) :=
     isMaximalTotallyRealMap_iff.1 (hf.isMaximalTotallyRealMap hJ) x
   set L := f.isImmersion.tangentRange x hn
