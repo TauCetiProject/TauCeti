@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 public import TauCeti.MeasureTheory.Integral.Pettis.DunfordLp
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -130,30 +131,31 @@ private theorem dunfordLpCLM_indicatorConstLp_one_mem [CompleteSpace X] {f : S �
     exact mem_iUnion.2 ⟨n, hs, hn⟩
   have hlim :=
     tendsto_indicatorConstLp_of_monotone (hu := hA) (hμu := hμA) hq hBm hmono hUnion (1 : 𝕜)
-  -- the canonical image of the Banach space `X` is complete, hence closed in the bidual
-  have hR : IsClosed (range (inclusionInDoubleDual 𝕜 X)) :=
-    (inclusionInDoubleDualLi 𝕜 (E := X)).isometry.isUniformInducing.isComplete_range.isClosed
-  refine hR.mem_of_tendsto
+  refine (isClosed_range_inclusionInDoubleDual 𝕜 X).mem_of_tendsto
     ((dunfordLpCLM f hfp).continuous.tendsto _ |>.comp hlim) (Eventually.of_forall fun n ↦ ?_)
   refine dunfordLpCLM_indicatorConstLp_one_mem_of_bounded hf hfp (hBm n) _ (M := n) ?_
   filter_upwards [ae_restrict_mem (hBm n), ae_restrict_of_ae hf.ae_eq_mk] with s hs hfs
   rw [hfs]
   exact hs.2
 
-/-- The functional of every `φ ∈ L^q(μ)` lies in the image of `X`. -/
+/-- The functional of every `φ ∈ L^q(μ)` lies in the image of `X`: the preimage of this image is
+a closed subspace of `L^q(μ)` containing the indicators of all sets of finite measure. -/
 private theorem dunfordLpCLM_mem [CompleteSpace X] {f : S → X} (hf : AEStronglyMeasurable f μ)
     (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ) (hq : q ≠ ∞) (φ : Lp 𝕜 q μ) :
     dunfordLpCLM f hfp φ ∈ range (NormedSpace.inclusionInDoubleDual 𝕜 X) := by
-  refine Lp.induction hq
-    (fun φ ↦ dunfordLpCLM f hfp φ ∈ range (NormedSpace.inclusionInDoubleDual 𝕜 X)) ?_ ?_ ?_ φ
-  · intro c A hA hμA
-    obtain ⟨x, hx⟩ := dunfordLpCLM_indicatorConstLp_one_mem hf hfp hq hA hμA.ne
-    refine ⟨c • x, ?_⟩
-    rw [Lp.simpleFunc.coe_indicatorConst, indicatorConstLp_eq_smul_one, map_smul, map_smul, hx]
-  · rintro u v _ _ _ ⟨x, hx⟩ ⟨y, hy⟩
-    exact ⟨x + y, by rw [map_add, map_add, hx, hy]⟩
-  · exact ((inclusionInDoubleDualLi 𝕜 (E := X)).isometry.isUniformInducing.isComplete_range
-      |>.isClosed).preimage (dunfordLpCLM f hfp).continuous
+  let L : Lp 𝕜 q μ →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 X) := (dunfordLpCLM f hfp).toLinearMap
+  have hV := Lp.eq_top_of_forall_indicatorConstLp_mem (𝕜 := 𝕜) hq (D := {(1 : 𝕜)})
+    (eq_top_iff.2 <|
+      (Ideal.span_singleton_one (α := 𝕜)).ge.trans (Submodule.le_topologicalClosure _))
+    (V := (LinearMap.range (inclusionInDoubleDual 𝕜 X).toLinearMap).comap L)
+    (by
+      simpa only [Submodule.comap_coe, LinearMap.coe_range, L, ContinuousLinearMap.coe_coe] using
+        (isClosed_range_inclusionInDoubleDual 𝕜 X).preimage (dunfordLpCLM f hfp).continuous)
+    fun A hA hμA c hc ↦ by
+      rw [mem_singleton_iff.1 hc]
+      exact Submodule.mem_comap.2
+        (LinearMap.mem_range.2 (dunfordLpCLM_indicatorConstLp_one_mem hf hfp hq hA hμA))
+  exact LinearMap.mem_range.1 (Submodule.mem_comap.1 (Submodule.eq_top_iff'.1 hV φ))
 
 /-- The Pettis integral `φ ↦ (P)∫ φ • f` as a bounded operator from `L^q(μ)` to `X`, for an almost
 everywhere strongly measurable `f` all of whose scalar tests `x' ∘ f` lie in `Lᵖ(μ)`, where `p` and
@@ -213,9 +215,9 @@ measurable set `A` of finite measure are the set integrals `∫ s in A, x' (f s)
 theorem strongDual_apply_pettisLpCLM_indicatorConstLp {A : Set S} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (x' : StrongDual 𝕜 X) :
     x' (pettisLpCLM f hf hfp hq (indicatorConstLp q hA hμA 1)) = ∫ s in A, x' (f s) ∂μ := by
-  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA
-  exact (strongDual_apply_pettisLpCLM_toLp_indicator hA.nullMeasurableSet (memLp_const (1 : 𝕜))
-    x').trans (by simp)
+  rw [strongDual_apply_pettisLpCLM]
+  simpa only [smul_eq_mul] using
+    integral_indicatorConstLp_one_smul (𝕜 := 𝕜) (p := q) (f := fun s ↦ x' (f s)) hA hμA
 
 /-- The Pettis integral `(P)∫ φ • f` has the norm of the functional `x' ↦ ∫ φ * x' ∘ f`, since the
 canonical embedding of `X` into its bidual is isometric. -/
@@ -294,9 +296,7 @@ theorem pettisIntegrable_smul_of_weak_memLp [p.HolderConjugate q] (hp : 1 < p)
   have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
   have hq : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp).ne
-  refine pettisIntegrable_iff.2 ⟨weaklyIntegrable_smul_of_memLp hfp hφ, fun A hA ↦ ?_⟩
-  exact ⟨pettisLpCLM f hf hfp hq ((hφ.indicator hA.nullMeasurableSet).toLp _),
-    strongDual_apply_pettisLpCLM_toLp_indicator hA.nullMeasurableSet (hφ.restrict A)⟩
+  exact pettisIntegrable_smul_of_dunfordLpCLM_mem_range (dunfordLpCLM_mem hf hfp hq) hφ
 
 /-- **Pettis integrability of scalarly `Lᵖ` functions on a finite measure space.** If `μ` is
 finite, `f` is almost everywhere strongly measurable and every scalar test `x' ∘ f` lies in
@@ -307,14 +307,6 @@ theorem pettisIntegrable_of_weak_memLp [IsFiniteMeasure μ] (hp : 1 < p)
   have : Fact (1 ≤ p) := ⟨hp.le⟩
   simpa using pettisIntegrable_smul_of_weak_memLp hp hf hfp
     (memLp_const (1 : 𝕜) : MemLp (fun _ ↦ (1 : 𝕜)) p.conjExponent μ)
-
-/-- The multiplier criterion with the finite conjugate exponent used by the operator API. -/
-private theorem pettisIntegrable_smul_of_weak_memLp_of_ne_top [p.HolderConjugate q]
-    (hq : q ≠ ∞) (hf : AEStronglyMeasurable f μ)
-    (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ)
-    {φ : S → 𝕜} (hφ : MemLp φ q μ) : PettisIntegrable 𝕜 (φ • f) μ :=
-  pettisIntegrable_smul_of_weak_memLp
-    ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).1 hq.lt_top) hf hfp hφ
 
 section Values
 
@@ -327,7 +319,6 @@ theorem pettisLpCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ q μ) :
     pettisLpCLM f hf hfp hq (hφ.toLp φ) = pettisIntegral 𝕜 μ (φ • f) := by
   rw [pettisLpCLM]
   exact liftDoubleDual_dunfordLpCLM_toLp hφ
-    (pettisIntegrable_smul_of_weak_memLp_of_ne_top hq hf hfp hφ)
 
 /-- A bounded operator `T : X → Y` commutes with the Pettis integral: `(P)∫ φ • (T ∘ f)` is
 `T ((P)∫ φ • f)`. -/
@@ -342,7 +333,7 @@ theorem _root_.ContinuousLinearMap.pettisLpCLM_comp_comm {Y : Type*} [NormedAddC
           congrArg _ (funext fun s ↦ (map_smul T (φ s) (f s)).symm)
     _ = T (pettisLpCLM f hf hfp hq φ) := by
       rw [T.pettisIntegral_comp_comm (f := ⇑φ • f)
-        (pettisIntegrable_smul_of_weak_memLp_of_ne_top hq hf hfp hφ),
+        (pettisIntegrable_smul_of_dunfordLpCLM_mem_range (dunfordLpCLM_mem hf hfp hq) hφ),
         ← pettisLpCLM_toLp (hf := hf) (hfp := hfp) (hq := hq) hφ, Lp.toLp_coeFn]
 
 /-- When `φ • f` is Bochner integrable, its Pettis integral is its Bochner integral. -/
@@ -360,8 +351,6 @@ theorem pettisLpCLM_toLp_indicator {φ : S → 𝕜} {A : Set S} (hA : NullMeasu
       pettisIntegral 𝕜 (μ.restrict A) (φ • f) := by
   rw [pettisLpCLM]
   exact liftDoubleDual_dunfordLpCLM_toLp_indicator hA hφ
-    (pettisIntegrable_smul_of_weak_memLp_of_ne_top hq hf.restrict
-      (fun x' ↦ (hfp x').restrict A) hφ)
 
 /-- The value of the Pettis integration operator at the indicator of a measurable set `A` of
 finite measure is the Pettis integral of `f` over `A`. -/

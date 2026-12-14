@@ -129,16 +129,15 @@ private theorem dunfordLinftyCLM_mem_range [CompleteSpace X] (hP : PettisIntegra
     (g : Lp 𝕜 ∞ μ) : dunfordLinftyCLM f hf g ∈ range (inclusionInDoubleDual 𝕜 X) := by
   -- these functionals form a closed set containing those of the simple functions, which are
   -- dense in `L∞(μ)`; closedness holds because the canonical image of the Banach space `X` is
-  -- complete
-  have hR : IsClosed (range (inclusionInDoubleDual 𝕜 X)) :=
-    (inclusionInDoubleDualLi 𝕜 (E := X)).isometry.isUniformInducing.isComplete_range.isClosed
+  -- closed in the bidual
   -- the functional of the class of a simple function `φ` is `x' ↦ ∫ φ * x' ∘ f`
   have hD (φ : SimpleFunc S 𝕜) (x' : StrongDual 𝕜 X) :
       dunfordLinftyCLM f hf (SimpleFunc.toLpTop μ 𝕜 φ) x' = ∫ s, φ s * x' (f s) ∂μ := by
     rw [← dunfordLinftyCLM_toLp (φ.memLp_top μ), Lp.ext ((SimpleFunc.coeFn_toLpTop (μ := μ)
       (𝕜 := 𝕜) φ).trans (φ.memLp_top μ).coeFn_toLp.symm)]
   refine (SimpleFunc.denseRange_toLpTop (μ := μ) (𝕜 := 𝕜) (E := 𝕜)).induction_on g
-    (hR.preimage (dunfordLinftyCLM f hf).continuous) fun φ ↦ ?_
+    ((isClosed_range_inclusionInDoubleDual 𝕜 X).preimage (dunfordLinftyCLM f hf).continuous)
+    fun φ ↦ ?_
   induction φ using SimpleFunc.induction with
   | @const c A hA =>
     obtain ⟨x, hx⟩ := hP.exists_strongDual_apply_eq_setIntegral hA
@@ -227,19 +226,17 @@ theorem norm_pettisLinftyCLM_le :
 integrable function `f` with values in a Banach space and an essentially bounded scalar function
 `φ` is Pettis integrable. -/
 theorem PettisIntegrable.smul_of_top_right (hf : PettisIntegrable 𝕜 f μ) {φ : S → 𝕜}
-    (hφ : MemLp φ ∞ μ) : PettisIntegrable 𝕜 (φ • f) μ := by
-  refine pettisIntegrable_iff.2 ⟨hf.weaklyIntegrable.smul_of_top_right hφ, fun A hA ↦
-    ⟨pettisLinftyCLM f hf ((hφ.indicator hA.nullMeasurableSet).toLp _), ?_⟩⟩
-  rw [pettisLinftyCLM]
-  exact strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hA.nullMeasurableSet
-    (hφ.restrict A)
+    (hφ : MemLp φ ∞ μ) : PettisIntegrable 𝕜 (φ • f) μ :=
+  pettisIntegrable_smul_of_dunfordLpCLM_mem_range (p := 1)
+    (fun g ↦ ⟨pettisLinftyCLM f hf g, by
+      rw [inclusionInDoubleDual_pettisLinftyCLM, dunfordLinftyCLM_eq_dunfordLpCLM]⟩) hφ
 
 /-- The Pettis integral of `φ • f`, for an essentially bounded scalar function `φ`, is the value of
 the Pettis integration operator of `f` at the class of `φ`. -/
 theorem pettisLinftyCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ ∞ μ) :
     pettisLinftyCLM f hf (hφ.toLp φ) = pettisIntegral 𝕜 μ (φ • f) := by
   rw [pettisLinftyCLM]
-  exact liftDoubleDual_dunfordLpCLM_toLp hφ (hf.smul_of_top_right hφ)
+  exact liftDoubleDual_dunfordLpCLM_toLp hφ
 
 /-- The value of the Pettis integration operator at the class of `𝟙_A` is the Pettis integral of
 `f` over the null-measurable set `A`. -/
@@ -247,9 +244,8 @@ theorem pettisLinftyCLM_toLp_indicator {A : Set S} (hA : NullMeasurableSet A μ)
     pettisLinftyCLM f hf (((memLp_top_const (1 : 𝕜)).indicator hA).toLp _) =
       pettisIntegral 𝕜 (μ.restrict A) f := by
   rw [pettisLinftyCLM]
-  refine (liftDoubleDual_dunfordLpCLM_toLp_indicator hA (memLp_top_const (1 : 𝕜)) ?_).trans
+  exact (liftDoubleDual_dunfordLpCLM_toLp_indicator hA (memLp_top_const (1 : 𝕜))).trans
     (by simp only [← Pi.one_def, one_smul])
-  simpa only [← Pi.one_def, one_smul] using hf.restrict hA
 
 end Pettis
 
