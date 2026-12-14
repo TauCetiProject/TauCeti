@@ -76,6 +76,9 @@ theorem generator_ncoeff_field_apply_eq_sum (A : FormalVertexAxioms 𝕜 V) (a b
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Units.smul_def, map_zsmul]
   rw [LinearMap.map_smul_of_tower, ← Int.cast_smul_eq_zsmul 𝕜]
+  -- The local Module.compHom instances restrict scalars along algebraMap ℚ 𝕜.
+  -- Their rational scalar action is definitionally the displayed 𝕜-action,
+  -- so change exposes the coefficient before generator_translation_pow applies.
   change ((Int.negOnePow ((i : ℤ) + j + 1) : ℤ) : 𝕜) •
     (algebraMap ℚ 𝕜 (j.factorial : ℚ)⁻¹ • generatorₗ A d
       ((A.translation ^ j) (((A.field b)[[(i : ℤ) + j]]) a))) = _

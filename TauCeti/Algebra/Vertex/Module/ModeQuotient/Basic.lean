@@ -155,10 +155,7 @@ theorem generator_translation_pow (A : FormalVertexAxioms R V) (a : V) (n : ℤ)
       omega
     rw [hindex]
     congr 1
-    have hc : ((j : R) + 1) * Ring.choose (n : R) (j + 1) =
-        (n : R) * Ring.choose ((n : R) - 1) j := by
-      simpa [nsmul_eq_mul] using
-        (Ring.choose_smul_choose (n : R) (n := j + 1) (k := 1) (by omega))
+    have hc := TauCeti.Ring.succ_mul_choose_succ (n : R) j
     rw [pow_succ, Nat.factorial_succ]
     push_cast
     linear_combination ((-1 : R) ^ j * (j.factorial : R)) * hc

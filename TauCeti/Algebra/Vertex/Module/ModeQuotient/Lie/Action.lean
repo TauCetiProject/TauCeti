@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Bracket
 import TauCeti.Algebra.Vertex.Module.Identities
 import Mathlib.Algebra.Lie.OfAssociative
-import Mathlib.Algebra.Algebra.Rat
 
 /-!
 # Weak-module actions preserve the mode bracket
@@ -28,11 +27,8 @@ attribute [local instance] LieRing.ofAssociativeRing
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V M : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V M : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
   [AddCommGroup M] [Module 𝕜 M]
-
-/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
-local instance actionModuleNNRat : Module ℚ≥0 𝕜 := Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
 
 /-- The literal module mode action preserves the descended bracket on mode generators. -/
 theorem action_bracket_generator (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModule M)

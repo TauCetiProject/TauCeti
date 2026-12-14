@@ -66,8 +66,8 @@ theorem rawBracket_modeDerivation_single_left_eq_zero (A : FormalVertexAxioms �
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have hc : ((i : 𝕜) + 1) * Ring.choose (m : 𝕜) (i + 1) =
       (m : 𝕜) * Ring.choose ((m - 1 : ℤ) : 𝕜) i := by
-    simpa [nsmul_eq_mul] using
-      (Ring.choose_smul_choose (m : 𝕜) (n := i + 1) (k := 1) (by omega))
+    simpa only [Int.cast_sub, Int.cast_one] using
+      TauCeti.Ring.succ_mul_choose_succ (m : 𝕜) i
   -- Match the loop index of the shifted translation sum before adding the two terms.
   -- rw does not normalize these integer expressions, so the explicit equality aligns them.
   rw [show (m - 1) + k - (i : ℤ) = m + k - i - 1 by ring,

@@ -311,6 +311,13 @@ namespace Ring
 
 variable [Ring R] [BinomialRing R]
 
+/-- The successor binomial coefficient multiplied by its index equals the shifted product. -/
+theorem succ_mul_choose_succ (r : R) (k : ℕ) :
+    ((k : R) + 1) * _root_.Ring.choose r (k + 1) =
+      r * _root_.Ring.choose (r - 1) k := by
+  simpa [nsmul_eq_mul] using
+    (_root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega))
+
 /-- **The second binomial coefficient of a sum**: for commuting `r` and `s`,
 `(r + s).choose 2 = r.choose 2 + s.choose 2 + r * s`, the case `n = 2` of Chu--Vandermonde. -/
 theorem add_choose_two {r s : R} (h : Commute r s) :
