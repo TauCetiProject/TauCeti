@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The weak topology and the canonical bidual map
@@ -23,7 +24,9 @@ surjective, every norm-bounded set has weakly compact closure
 (`TauCeti.isCompact_closure_toWeakSpace_of_isBounded`).
 
 The canonical image of a Banach space is closed in its bidual
-(`NormedSpace.isClosed_range_inclusionInDoubleDual`). Finally, a continuous linear map into the
+(`NormedSpace.isClosed_range_inclusionInDoubleDual`). Over `RCLike` scalars the canonical map of
+a normed space is injective, so its continuous dual is finite-dimensional exactly when the space
+is (`NormedSpace.finiteDimensional_strongDual_iff`). Finally, a continuous linear map into the
 bidual with all its values in the canonical image lifts to a continuous linear map into the space
 (`ContinuousLinearMap.liftDoubleDual`).
 -/
@@ -109,6 +112,22 @@ since the canonical embedding is isometric. -/
 theorem isClosed_range_inclusionInDoubleDual : IsClosed (range (inclusionInDoubleDual 𝕜 E)) :=
   -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry
   (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed
+
+end NormedSpace
+
+namespace NormedSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- Over `RCLike` scalars, the continuous dual of a normed space is finite-dimensional exactly
+when the space is: a normed space embeds injectively in its bidual. -/
+theorem finiteDimensional_strongDual_iff :
+    FiniteDimensional 𝕜 (StrongDual 𝕜 E) ↔ FiniteDimensional 𝕜 E :=
+  ⟨fun _ ↦
+    have : FiniteDimensional 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+    -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry
+    .of_injective (inclusionInDoubleDualLi 𝕜 (E := E)).toLinearMap
+      (inclusionInDoubleDualLi 𝕜 (E := E)).injective, fun _ ↦ inferInstance⟩
 
 end NormedSpace
 
