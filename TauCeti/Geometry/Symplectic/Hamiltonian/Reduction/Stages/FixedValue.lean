@@ -36,14 +36,15 @@ Write `c = -ν` with `ν` coadjoint-fixed. Then `μ + ν` is again a coadjoint-e
 `Q₂ = μ₁⁻¹(0) / (G ⧸ N)` of the shifted map `μ + ν` (with `π₁^* η₁ = i₁^* σ` on the first stage
 `Q₁ = (μ_N + ν|_𝔫)⁻¹(0) / N` and `π₂^* η₂ = i₂^* η₁` on the second stage). It provides a
 diffeomorphism `Φ : Q → Q₂` with `Φ [z] = [[z]]` and `Φ^* η₂ = η`
-(`NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const`).
-The proof composes reduction in stages at zero for `μ + ν` with the diffeomorphism
-`(μ + ν)⁻¹(0) / G_0 ≃ μ⁻¹(c) / G_c` induced by the identity of `M`
-(`IsEquivariantMomentMap.addConstOrbitRelQuotientDiffeomorph`).
+(`NormalFirstStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const`).
+This identifies the direct reduction at `c` with the reduction at zero of `μ + ν` via the
+diffeomorphism `(μ + ν)⁻¹(0) / G_0 ≃ μ⁻¹(c) / G_c` induced by the identity of `M`
+(`IsEquivariantMomentMap.addConstOrbitRelQuotientDiffeomorph`), and compares the latter with the
+two-stage reduction at zero of `μ + ν`.
 
 All declarations are in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap` (specifically its sub-namespace
-`NormalSecondStageData`).
+`NormalFirstStageData`).
 
 ## References
 
@@ -81,28 +82,49 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
 
 /-- **Reduction in stages at a coadjoint-fixed value.** Let `ν ∈ 𝔤*` be coadjoint-fixed with
-`c + ν = 0`, let `S₁` and `S₂` package the two-stage reduction of the shifted moment map `μ + ν`
-at `0` (with first-stage form `S₂.η₁` satisfying `π₁^* S₂.η₁ = i₁^* σ`), and let `D` package the
-direct reduction of `μ` at `c`. Given forms `η₂` on `S₂.ReducedSpace` with `π₂^* η₂ = i₂^* S₂.η₁`
-and `η` on `D.ReducedSpace` with `π^* η = i^* σ`, there is a diffeomorphism
+`c + ν = 0`, let `S₁` package the first-stage reduction of the shifted moment map `μ + ν` at `0`,
+and let `D` package the direct reduction of `μ` at `c` (so `G` acts freely on `(μ + ν)⁻¹(0)` as
+well). Given a first-stage form `η₁` with `π₁^* η₁ = i₁^* σ` and residual moment map `μ₁`
+assembling the second stage `S₂`, together with forms `η₂` on `S₂.ReducedSpace` with
+`π₂^* η₂ = i₂^* η₁` and `η` on `D.ReducedSpace` with `π^* η = i^* σ`, there is a diffeomorphism
 `Φ : D.ReducedSpace → S₂.ReducedSpace` with `Φ [z] = [[z]]` and `Φ^* η₂ = η`. -/
 theorem
-    NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
-    {S₁ : NormalFirstStageData I I' σ (fun x ↦ μ x + ν) N n₁}
-    (S₂ : NormalSecondStageData S₁ n₂ F₂)
+    NormalFirstStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
+    (S₁ : NormalFirstStageData I I' σ (fun x ↦ μ x + ν) N n₁)
     (D : DirectReductionData I I' σ μ c n F)
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) (hc : c + ν = 0)
-    {η₂ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ)) S₂.ReducedSpace}
-    {η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) D.ReducedSpace}
-    (hη₂ : SmoothForm.mpullback S₂.proj S₂.isSubmersion_proj.contMDiff η₂ =
-      SmoothForm.mpullback S₂.incl S₂.isSmoothEmbedding_incl.contMDiff S₂.η₁)
-    (hη : SmoothForm.mpullback D.proj D.isSubmersion_proj.contMDiff η =
-      SmoothForm.mpullback D.incl D.isSmoothEmbedding_incl.contMDiff σ) :
-    ∃ Φ : D.ReducedSpace ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
-            𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ))⟯ S₂.ReducedSpace,
-      (∀ (z : D.Level) (z₁ : S₁.Level) (y : S₂.Level),
-        S₁.incl z₁ = D.incl z → S₂.incl y = S₁.proj z₁ → Φ (D.proj z) = S₂.proj y) ∧
-      SmoothForm.mpullback Φ Φ.contMDiff η₂ = η := by
+    (η₁ : SmoothTwoForm 𝓘(ℝ, S₁.QuotModel) S₁.ReducedSpace)
+    (hη₁ : SmoothForm.mpullback S₁.proj S₁.isSubmersion_proj.contMDiff η₁ =
+      SmoothForm.mpullback S₁.incl S₁.isSmoothEmbedding_incl.contMDiff σ)
+    (μ₁ : S₁.ReducedSpace →
+      Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) S₁.GroupQuot))
+    (h₁ : η₁.IsEquivariantMomentMap μ₁)
+    (hμ₁ :
+      letI : T2Space G := I.t2Space_of_lieGroup ∞
+      letI := Subgroup.quotientChartedSpaceOfIsClosed I S₁.hN
+      haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) S₁.hN
+      ∀ z : S₁.Level, (μ₁ (S₁.proj z)).comp ((QuotientGroup.mk' N).groupLieAlgebraMap I
+        𝓘(ℝ, Subgroup.QuotientModelSpace I N)).toLinearMap = μ (S₁.incl z) + ν)
+    (hn₂ : finrank ℝ S₁.QuotModel -
+      finrank ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I N) S₁.GroupQuot) = n₂)
+    (d₂ : Lie.EmbeddedLieSubgroupData 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+      ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+        S₁.GroupQuot).stabilizer 0) F₂) :
+    let S₂ : NormalSecondStageData S₁ n₂ F₂ :=
+      { hfree := fun x hx ↦ D.hfree x (add_right_cancel (hx.trans hc.symm))
+        η₁, hη₁, μ₁, h₁, hμ₁, hn₂, d₂ }
+    ∀ {η₂ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ)) S₂.ReducedSpace}
+      {η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) D.ReducedSpace},
+      SmoothForm.mpullback S₂.proj S₂.isSubmersion_proj.contMDiff η₂ =
+        SmoothForm.mpullback S₂.incl S₂.isSmoothEmbedding_incl.contMDiff η₁ →
+      SmoothForm.mpullback D.proj D.isSubmersion_proj.contMDiff η =
+        SmoothForm.mpullback D.incl D.isSmoothEmbedding_incl.contMDiff σ →
+      ∃ Φ : D.ReducedSpace ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
+              𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ))⟯ S₂.ReducedSpace,
+        (∀ (z : D.Level) (z₁ : S₁.Level) (y : S₂.Level),
+          S₁.incl z₁ = D.incl z → S₂.incl y = S₁.proj z₁ → Φ (D.proj z) = S₂.proj y) ∧
+        SmoothForm.mpullback Φ Φ.contMDiff η₂ = η := by
+  intro S₂ η₂ η hη₂ hη
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have hstab : (Lie.coadjointRepresentation ℝ I G).stabilizer 0 =

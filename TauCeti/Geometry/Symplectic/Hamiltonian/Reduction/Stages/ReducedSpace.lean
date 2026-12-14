@@ -381,6 +381,7 @@ theorem incl_injective (S : NormalFirstStageData I I' σ μ N n₁) : Injective 
 /-- The orbit projection `S.proj : S.Level → S.ReducedSpace` intertwines the `G`-action on
 `S.Level` with the `G ⧸ N`-action on `S.ReducedSpace`. -/
 @[simp] theorem proj_smul (S : NormalFirstStageData I I' σ μ N n₁) (g : G) (z : S.Level) :
+    -- `S.GroupQuot` is definitionally `G ⧸ N`, so `QuotientGroup.mk' N g` has type `S.GroupQuot`.
     S.proj (g • z) = (show S.GroupQuot from QuotientGroup.mk' N g) • S.proj z := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
