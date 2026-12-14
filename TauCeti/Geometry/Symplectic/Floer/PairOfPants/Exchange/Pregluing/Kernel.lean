@@ -185,9 +185,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
     (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := max 3 a) measurable_cylindricalWeight
     ((positiveEndBandChart inf).contDiff_translate_chart
       (contDiff_positiveEndBandChart_chart inf) _)
-    (fun _ _ hK ↦ by
-      simpa only [ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
-        exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK)
+    (fun _ _ hK ↦ exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem c hK)
     (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le (le_of_max_le_left hζ))
     (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM hN hMG hNG hQu

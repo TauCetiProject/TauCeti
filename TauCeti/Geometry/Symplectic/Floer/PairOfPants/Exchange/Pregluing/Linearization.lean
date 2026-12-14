@@ -56,10 +56,12 @@ the linear gluing estimate and index additivity for a cylinder glued into an end
   estimate and the index additivity for a cylinder glued into an end with a band chart apply to it,
   with the transfer along it cut off below the height `1` of the recentred end
   (`TauCeti.Floer.recenteredFarEndTransfer`). The index additivity also needs that the chart leaves
-  every compact set and that its conformal scale times the square root of the weight is at least
-  `1` far out; both follow from the standard output end, where `‖φ'_∞(s, t)‖ = 2 e^{2πs}` and that
-  product is at least `2π`, since the weight and its translate by `(c, 0)` have a ratio tending to
-  `1`. The kernel of the linearized operator along `w_R` is identified in
+  every compact set
+  (`TauCeti.Floer.exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem`) and that its
+  conformal scale times the square root of the weight is at least `1` far out; both follow from
+  the standard output end, where `‖φ'_∞(s, t)‖ = 2 e^{2πs}` and that product is at least `2π`,
+  since the weight and its translate by `(c, 0)` have a ratio tending to `1`. The kernel of the
+  linearized operator along `w_R` is identified in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Kernel`.
 * **Reading the data in the standard chart.** The cut-off translation `ψ = Φ_c`
   (`TauCeti.Floer.exchangeMap`) maps `S` to itself, is the identity near the punctures `0`, `1` and
@@ -483,6 +485,14 @@ theorem coe_recenteredFarEndTransfer {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 
       ((positiveEndBandChart inf).translate (c, 0)).transfer cylindricalWeight
         (fun z ↦ endCutoff inf 2 (z - (c, 0))) (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
   ConformalBandChart.coe_transferH1 _ _ _ _ _ x
+
+/-- **The band chart of the recentred output end leaves every compact set** of the plane as
+`s → +∞`, since `|φ'_∞(s, t)| = 2 e^{2πs}`. -/
+theorem exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem (c : ℝ)
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → ((positiveEndBandChart inf).translate (c, 0)).chart ζ ∉ K := by
+  simpa only [positiveEndBandChart_translate_chart] using
+    exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK
 
 end Floer
 
@@ -1192,9 +1202,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
     (positiveEndBandChart inf).contDiff_translate_chart (contDiff_positiveEndBandChart_chart inf) _
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
     (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := max 3 a) measurable_cylindricalWeight hφ
-    (fun _ _ hK ↦ by
-      simpa only [Φc, ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
-        exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK)
+    (fun _ _ hK ↦ exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem c hK)
     (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le (le_of_max_le_left hζ))
     (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM
