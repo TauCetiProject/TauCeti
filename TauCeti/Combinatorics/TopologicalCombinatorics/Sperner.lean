@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Parity
-public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
+public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Algebra.Group.Fin.Tuple
 import Mathlib.Data.ZMod.Basic
@@ -78,6 +78,12 @@ def fullyLabelledCells (n N : ℕ) (lab : (Fin (n + 1) → ℤ) → Fin (n + 1))
     c ∈ fullyLabelledCells n N lab ↔
       c ∈ kuhnCells n N ∧ Function.Injective fun t => lab (kuhnVertex c.1 c.2 t) :=
   mem_filter
+
+/-- A pair is a cell exactly when all its staircase vertices lie in the grid. -/
+private lemma mem_kuhnCells_iff_forall_mem {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
+    c ∈ kuhnCells n N ↔ ∀ t, kuhnVertex c.1 c.2 t ∈ simplexGrid n N := by
+  simp only [mem_kuhnCells_iff_kuhnCellVertices_subset, subset_iff, mem_kuhnCellVertices,
+    forall_exists_index, forall_apply_eq_imp_iff]
 
 /-- The step `e_j - e_(j+1)` of a staircase. -/
 private def step (j : Fin n) : Fin (n + 1) → ℤ := Pi.single j.castSucc 1 - Pi.single j.succ 1
@@ -310,7 +316,7 @@ variable {v : Fin (n + 2) → ℤ} {σ : Equiv.Perm (Fin (n + 1))} {i : Fin (n +
 private lemma eq_zero_of_flip_zero (hc : (v, σ) ∈ kuhnCells (n + 1) N)
     (h : kuhnVertex (v + step (σ 0)) (σ * finRotate (n + 1)) (Fin.last _) i < 0) :
     ∀ s ≠ 0, kuhnVertex v σ s i = 0 := by
-  rw [mem_kuhnCells] at hc
+  rw [mem_kuhnCells_iff_forall_mem] at hc
   rw [kuhnVertex_rotate_last, Pi.add_apply] at h
   obtain ⟨hi, hx⟩ := eq_succ_of_add_step_neg ((mem_simplexGrid.1 (hc _)).1 i) h
   intro s hs
@@ -324,7 +330,7 @@ private lemma eq_zero_of_flip_zero (hc : (v, σ) ∈ kuhnCells (n + 1) N)
 private lemma eq_zero_of_flip_last (hc : (v, σ) ∈ kuhnCells (n + 1) N)
     (h : (v - step (σ (Fin.last _))) i < 0) :
     ∀ s ≠ Fin.last _, kuhnVertex v σ s i = 0 := by
-  rw [mem_kuhnCells] at hc
+  rw [mem_kuhnCells_iff_forall_mem] at hc
   have hv := (mem_simplexGrid.1 (hc 0)).1 i
   rw [kuhnVertex_zero] at hv
   obtain ⟨hi, hx⟩ := eq_castSucc_of_sub_step_neg hv h
@@ -349,7 +355,7 @@ private lemma eq_zero_of_flip_swap (hc : (v, σ) ∈ kuhnCells (n + 1) N) {t : F
     have := Fin.pos_iff_ne_zero.2 h0
     omega
   have hq : (q : ℕ) = t := Fin.coe_castPred t hl
-  rw [mem_kuhnCells] at hc
+  rw [mem_kuhnCells_iff_forall_mem] at hc
   have hnn (s) := (mem_simplexGrid.1 (hc s)).1 i
   rw [Pi.add_apply] at h
   obtain ⟨hi, hx⟩ := eq_succ_of_add_step_neg (hnn _) h
@@ -394,8 +400,8 @@ private lemma exists_eq_zero_of_flip_notMem {c : (Fin (n + 2) → ℤ) × Equiv.
     have hgrid (s) (hs : s ≠ (flip c t).2) :
         kuhnVertex (flip c t).1.1 (flip c t).1.2 s ∈ simplexGrid (n + 1) N := by
       obtain ⟨r, -, h⟩ := exists_kuhnVertex_flip_eq c t hs
-      exact h ▸ mem_kuhnCells.1 hc r
-    obtain ⟨s, hs⟩ := not_forall.1 (mt mem_kuhnCells.2 hf)
+      exact h ▸ mem_kuhnCells_iff_forall_mem.1 hc r
+    obtain ⟨s, hs⟩ := not_forall.1 (mt mem_kuhnCells_iff_forall_mem.2 hf)
     obtain rfl : s = (flip c t).2 := by_contra fun h => hs (hgrid s h)
     obtain ⟨s', hs'⟩ : ∃ s', s' ≠ (flip c t).2 :=
       ⟨if (flip c t).2 = 0 then Fin.last _ else 0, by split_ifs with h <;> simp [h, Ne.symm]⟩
@@ -505,7 +511,7 @@ private lemma eq_last_of_forall_ne_eq_zero {v : Fin (n + 2) → ℤ} {σ : Equiv
   have hstep : 1 ≤ kuhnVertex v σ p.succ 0 := by
     rw [kuhnVertex_succ', Pi.add_apply, hp, step_apply, ite_eq_left (Fin.castSucc_zero).symm,
       ite_eq_right (Fin.succ_ne_zero _).symm]
-    have := (mem_simplexGrid.1 (mem_kuhnCells.1 hc p.castSucc)).1 0
+    have := (mem_simplexGrid.1 (mem_kuhnCells_iff_forall_mem.1 hc p.castSucc)).1 0
     dsimp only at this
     omega
   have hlast : 1 ≤ kuhnVertex v σ (Fin.last _) 0 :=
@@ -618,7 +624,8 @@ private lemma eq_last_of_isDoor_of_flip_notMem {lab : (Fin (n + 2) → ℤ) → 
     rw [← hd, mem_image] at this
     obtain ⟨s, hs, hls⟩ := this
     dsimp only at hls
-    exact hlab _ (mem_kuhnCells.1 hc s) (by rw [hls]; exact hi s (ne_of_mem_erase hs))
+    exact hlab _ (mem_kuhnCells_iff_forall_mem.1 hc s)
+      (by rw [hls]; exact hi s (ne_of_mem_erase hs))
   exact ⟨(eq_last_of_forall_ne_eq_zero hc hi).1, (eq_last_of_forall_ne_eq_zero hc hi).2, hi⟩
 
 section Boundary
@@ -633,7 +640,8 @@ private lemma one_le_kuhnVertex_last_zero
     (hc : (u, τ) ∈ fullyLabelledCells n N (lowerLabel lab)) :
     1 ≤ kuhnVertex u τ (Fin.last _) 0 := by
   obtain ⟨hc, hinj⟩ := mem_fullyLabelledCells.1 hc
-  have hy (s : Fin (n + 1)) : kuhnVertex u τ s ∈ simplexGrid n N := mem_kuhnCells.1 hc s
+  have hy (s : Fin (n + 1)) : kuhnVertex u τ s ∈ simplexGrid n N :=
+    mem_kuhnCells_iff_forall_mem.1 hc s
   obtain ⟨s, hs⟩ := Finite.injective_iff_surjective.1 hinj 0
   dsimp only at hs
   have h1 := hlab _ (cons_zero_mem_simplexGrid.2 (hy s))
@@ -650,8 +658,8 @@ private lemma cons_extendPerm_mem_kuhnCells
     (Fin.cons 0 u, extendPerm τ) ∈ kuhnCells (n + 1) N := by
   have hlast := one_le_kuhnVertex_last_zero hlab hc
   have hy (s : Fin (n + 1)) : kuhnVertex u τ s ∈ simplexGrid n N :=
-    mem_kuhnCells.1 (mem_fullyLabelledCells.1 hc).1 s
-  refine mk_mem_kuhnCells_iff.2 ⟨?_, fun t i => ?_⟩
+    mem_kuhnCells_iff_forall_mem.1 (mem_fullyLabelledCells.1 hc).1 s
+  refine mem_kuhnCells.2 (and_comm.1 ⟨?_, fun t i => ?_⟩)
   · have := (mem_simplexGrid.1 (hy 0)).2
     rw [kuhnVertex_zero] at this
     simp [Fin.sum_cons, this]
@@ -680,7 +688,8 @@ labelled. -/
 private lemma isDoor_cons_extendPerm (hc : (u, τ) ∈ fullyLabelledCells n N (lowerLabel lab)) :
     IsDoor lab (Fin.cons 0 u, extendPerm τ) (Fin.last _) := by
   obtain ⟨hc, hinj⟩ := mem_fullyLabelledCells.1 hc
-  have hy (s : Fin (n + 1)) : kuhnVertex u τ s ∈ simplexGrid n N := mem_kuhnCells.1 hc s
+  have hy (s : Fin (n + 1)) : kuhnVertex u τ s ∈ simplexGrid n N :=
+    mem_kuhnCells_iff_forall_mem.1 hc s
   ext z
   simp only [mem_image, mem_erase, mem_univ, and_true, ne_eq]
   constructor
@@ -705,8 +714,8 @@ private lemma tail_restrictPerm_mem_fullyLabelledCells {v : Fin (n + 2) → ℤ}
     conv_lhs => rw [← Fin.cons_self_tail v, hv, ← extendPerm_restrictPerm hσ]
     exact kuhnVertex_cons_extendPerm_castSucc _ _ _
   have hy (s) : kuhnVertex (Fin.tail v) (restrictPerm σ) s ∈ simplexGrid n N :=
-    cons_zero_mem_simplexGrid.1 (hx s ▸ mem_kuhnCells.1 hc s.castSucc)
-  refine mem_fullyLabelledCells.2 ⟨mem_kuhnCells.2 hy, fun a b hab => ?_⟩
+    cons_zero_mem_simplexGrid.1 (hx s ▸ mem_kuhnCells_iff_forall_mem.1 hc s.castSucc)
+  refine mem_fullyLabelledCells.2 ⟨mem_kuhnCells_iff_forall_mem.2 hy, fun a b hab => ?_⟩
   -- a door carries `n + 1` labels on its `n + 1` vertices
   have hinj : Set.InjOn (fun s => lab (kuhnVertex v σ s))
       ((univ.erase (Fin.last (n + 1)) : Finset (Fin (n + 2))) : Set (Fin (n + 2))) := by
@@ -734,7 +743,7 @@ private lemma card_filter_isDoor_filter_flip_notMem :
     simp only [mem_coe, mem_filter, mem_product, mem_univ, and_true]
     refine ⟨⟨cons_extendPerm_mem_kuhnCells hlab hc, isDoor_cons_extendPerm hlab hc⟩, fun hf => ?_⟩
     -- the flipped cell has the base point `cons 0 c.1 - step 0`, with a coordinate `-1`
-    have := (mem_simplexGrid.1 (mem_kuhnCells.1 hf 0)).1 0
+    have := (mem_simplexGrid.1 (mem_kuhnCells_iff_forall_mem.1 hf 0)).1 0
     simp [flip, Fin.last_pos.ne', extendPerm_last, step_apply] at this
   all_goals
     obtain ⟨⟨v, σ⟩, t⟩ := p
@@ -780,7 +789,7 @@ theorem odd_card_fullyLabelledCells {lab : (Fin (n + 1) → ℤ) → Fin (n + 1)
     · exact odd_one
     ext ⟨v, σ⟩
     obtain rfl := Subsingleton.elim σ 1
-    rw [mem_fullyLabelledCells, mem_kuhnCells, mem_singleton, Prod.mk.injEq]
+    rw [mem_fullyLabelledCells, mem_kuhnCells_iff_forall_mem, mem_singleton, Prod.mk.injEq]
     have h0 (t : Fin 1) : t = 0 := Subsingleton.elim t 0
     constructor
     · rintro ⟨h, -⟩

@@ -51,6 +51,9 @@ The sign-normalized charts and their Hamiltonians are developed in
   `‖w‖ ≤ 2` it lies in `S` (`TauCeti.Floer.mem_thricePuncturedSphereReal_of_two_le_norm`). The
   exchange `w ↦ 1 - w` maps `S` onto itself
   (`TauCeti.Floer.const_sub_mem_thricePuncturedSphereReal_iff`).
+* `TauCeti.Floer.isConnected_thricePuncturedSphereReal`,
+  `TauCeti.Floer.finite_compl_thricePuncturedSphereReal`: `S` is connected, and its complement in
+  the plane is finite.
 * `TauCeti.Floer.isCompact_preimage_truncation`,
   `TauCeti.Floer.preimage_truncation_subset_thricePuncturedSphereReal`,
   `TauCeti.Floer.exists_lt_fst_positiveEndCoord_of_notMem_truncation`: in real coordinates the
@@ -149,15 +152,26 @@ theorem isOpen_thricePuncturedSphereReal : IsOpen thricePuncturedSphereReal :=
   (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const).inter
     (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const)
 
+/-- The pair of pants is the complement of its two punctures `0` and `1`, in real coordinates. -/
+private theorem thricePuncturedSphereReal_eq_compl :
+    thricePuncturedSphereReal =
+      ({Complex.equivRealProdCLM 0, Complex.equivRealProdCLM 1} : Set (ℝ × ℝ))ᶜ := by
+  ext z
+  simp [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_eq, Prod.mk_zero_zero]
+
 /-- The pair of pants `S = ℂ ∖ {0, 1}` is connected in real coordinates: it is the complement of
 two points in the plane. -/
 theorem isConnected_thricePuncturedSphereReal : IsConnected thricePuncturedSphereReal := by
-  have hS : thricePuncturedSphereReal =
-      ({Complex.equivRealProdCLM 0, Complex.equivRealProdCLM 1} : Set (ℝ × ℝ))ᶜ := by
-    ext z
-    simp [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_eq, Prod.mk_zero_zero]
-  rw [hS]
+  rw [thricePuncturedSphereReal_eq_compl]
   exact (Set.toFinite _).countable.isConnected_compl_of_one_lt_rank (by simp [one_add_one_eq_two])
+
+/-- The pair of pants `S = ℂ ∖ {0, 1}` is the plane minus finitely many points, its two punctures.
+So the Newton iteration of a conformal metric applies on `S` with the bound on the reference map
+required on `S` only
+(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_finite_compl`). -/
+theorem finite_compl_thricePuncturedSphereReal : thricePuncturedSphereRealᶜ.Finite := by
+  rw [thricePuncturedSphereReal_eq_compl, compl_compl]
+  exact Set.toFinite _
 
 /-- The signed longitudinal coordinate `±s` of the end `q` is continuous in real coordinates away
 from the center of the end. -/
