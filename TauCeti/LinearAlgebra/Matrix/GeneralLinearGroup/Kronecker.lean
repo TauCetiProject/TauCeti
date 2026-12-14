@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+
 /-!
 # Kronecker products of invertible matrices
 
@@ -36,5 +38,14 @@ def kroneckerHom : GL m R × GL n R →* GL (m × n) R :=
 theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
+
+/-- Applying a ring homomorphism entrywise commutes with the Kronecker product. -/
+@[simp]
+theorem map_kroneckerHom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (g : GL m R) (h : GL n R) :
+    map f (kroneckerHom (g, h)) = kroneckerHom (map f g, map f h) := by
+  apply Units.ext
+  rw [val_map_apply, coe_kroneckerHom, coe_kroneckerHom, val_map_apply, val_map_apply,
+    Matrix.map_kronecker]
 
 end Matrix.GeneralLinearGroup

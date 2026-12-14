@@ -13,8 +13,9 @@ public import Mathlib.LinearAlgebra.Matrix.Unique
 # Tensor products of matrix algebras
 
 This file records the finite-index form of the Kronecker equivalence for tensor products of
-matrix algebras, and the unital ⋆-algebra homomorphisms that tensor a matrix by the identity on
-either side.
+matrix algebras, the algebra homomorphisms that tensor a matrix by the identity on either side
+(and their unital ⋆-algebra versions), and the fact that matrices acting on different tensor
+factors commute.
 
 ## Main results
 
@@ -22,6 +23,9 @@ either side.
 * `Matrix.kroneckerTMulFinAlgEquiv`: matrix absorption
   `M_m(A) ⊗[R] M_n(B) ≃ₐ[R] M_(mn)(A ⊗[R] B)`.
 * `Matrix.kroneckerFinAlgEquiv`: its scalar case `M_m(R) ⊗[R] M_n(R) ≃ₐ[R] M_(mn)(R)`.
+* `Matrix.kroneckerOneAlgHom`, `Matrix.oneKroneckerAlgHom`: the `R`-algebra homomorphisms
+  `A ↦ A ⊗ₖ 1` and `B ↦ 1 ⊗ₖ B`, which need no star structure.
+* `Matrix.commute_kronecker_one_one_kronecker`: `A ⊗ₖ 1` and `1 ⊗ₖ B` commute.
 * `Matrix.kroneckerOneStarAlgHom`, `Matrix.oneKroneckerStarAlgHom`: the unital ⋆-algebra
   homomorphisms `A ↦ A ⊗ₖ 1` and `B ↦ 1 ⊗ₖ B`, injective when the identity factor is nonempty
   (`Matrix.kroneckerOneStarAlgHom_injective`, `Matrix.oneKroneckerStarAlgHom_injective`).
@@ -96,6 +100,38 @@ theorem kroneckerFinAlgEquiv_tmul (m n : ℕ) (R : Type*) [CommSemiring R]
     (a : Matrix (Fin m) (Fin m) R) (b : Matrix (Fin n) (Fin n) R) :
     kroneckerFinAlgEquiv m n R (a ⊗ₜ[R] b) = reindex finProdFinEquiv finProdFinEquiv (a ⊗ₖ b) := by
   simp [kroneckerFinAlgEquiv]
+
+section AlgHom
+
+variable {m n R : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [CommSemiring R]
+
+/-- Tensoring a matrix on the right by an identity matrix is an algebra homomorphism. -/
+def kroneckerOneAlgHom : Matrix m m R →ₐ[R] Matrix (m × n) (m × n) R :=
+  (kroneckerAlgEquiv m n R).toAlgHom.comp Algebra.TensorProduct.includeLeft
+
+/-- Tensoring a matrix on the left by an identity matrix is an algebra homomorphism. -/
+def oneKroneckerAlgHom : Matrix n n R →ₐ[R] Matrix (m × n) (m × n) R :=
+  (kroneckerAlgEquiv m n R).toAlgHom.comp Algebra.TensorProduct.includeRight
+
+/-- The right identity tensor map has value `A ⊗ₖ 1`. -/
+@[simp]
+theorem kroneckerOneAlgHom_apply (A : Matrix m m R) :
+    kroneckerOneAlgHom (n := n) A = A ⊗ₖ 1 := by
+  simp [kroneckerOneAlgHom]
+
+/-- The left identity tensor map has value `1 ⊗ₖ B`. -/
+@[simp]
+theorem oneKroneckerAlgHom_apply (B : Matrix n n R) :
+    oneKroneckerAlgHom (m := m) B = 1 ⊗ₖ B := by
+  simp [oneKroneckerAlgHom]
+
+/-- Matrices acting on different tensor factors commute. -/
+theorem commute_kronecker_one_one_kronecker (A : Matrix m m R) (B : Matrix n n R) :
+    Commute (A ⊗ₖ (1 : Matrix n n R)) ((1 : Matrix m m R) ⊗ₖ B) := by
+  rw [commute_iff_eq, ← mul_kronecker_mul, ← mul_kronecker_mul]
+  simp
+
+end AlgHom
 
 section StarAlgHom
 
