@@ -125,7 +125,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {U : Set (ℝ × ℝ)}
 
 /-- **The variation terms lie in every `Lᵖ`.** Let `δK` be a `C¹` variation of `K_s`, of
-compact support and supported over an open set `U` of the cylinder, over which `K_s` is
+compact support and supported over an open set `U` of the plane, over which `K_s` is
 differentiable along the graph of `u` and `u` is continuous. Then the change
 `z ↦ F(J, K_s + δK, K_t)(u)(z) - F(J, K_s, K_t)(u)(z)` of the Floer operator, which is
 `-X_{δK}(u)`, is continuous with compact support, and lies in every `Lᵖ` of the strip. -/
@@ -162,8 +162,9 @@ theorem memLp_floerOperator_add_sub (hU : IsOpen U)
 
 variable (ω J Ks Kt u) in
 /-- The **Hamiltonian variations** of the Floer operator in `W ⊆ (ℝ × ℝ) × V`: the classes in
-`Lᵖ(ℝ × S¹, V)` of the changes `F(J, K_s + δK, K_t)(u) - F(J, K_s, K_t)(u)` of the Floer operator,
-for smooth variations `δK` of `K_s` of compact support, supported in `W`. Where `K_s` is
+`Lᵖ(ℝ × [0, 1], V)` (for the strip measure, shared by the strip and, through its fundamental
+domain, the cylinder) of the changes `F(J, K_s + δK, K_t)(u) - F(J, K_s, K_t)(u)` of the Floer
+operator, for smooth variations `δK` of `K_s` of compact support, supported in `W`. Where `K_s` is
 differentiable along `u`, the change is `-X_{δK}(u)`, the direction in which varying `K_s` moves
 the Floer equation at `u`. -/
 def hamiltonianVariations (p : ℝ≥0∞) (W : Set ((ℝ × ℝ) × V)) : Set (Lp V p stripMeasure) :=
