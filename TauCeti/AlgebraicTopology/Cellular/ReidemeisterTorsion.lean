@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.GroupRing
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # The cellular Reidemeister torsion of an abelian cover
@@ -141,6 +142,16 @@ private theorem det_cellularChainComplexGroupRingBasis_natCast_of_eq_smul
     finprod_eq_prod_of_fintype, map_prod]
   simp only [MonoidHom.coe_toHomUnits]
 
+/-- In negative degrees the cellular bases are empty, so the determinant of one with respect to
+another is `1`, whatever the lifts and numberings. -/
+private theorem det_cellularChainComplexGroupRingBasis_negSucc
+    {s' : ∀ n, cell C n → letI := cwComplexPreimage C hG.isCoveringMap; cell (p ⁻¹' C) n}
+    {hs' : ∀ n i, (cellPreimageEquiv C hG.isCoveringMap n (s' n i)).1 = i}
+    {e' : ∀ n, cell C n ≃ Fin (k n)} (j : ℕ) :
+    (cellularChainComplexGroupRingBasis C hG R s hs e (Int.negSucc j)).det
+        (cellularChainComplexGroupRingBasis C hG R s' hs' e' (Int.negSucc j)) = 1 := by
+  simp [Basis.det_isEmpty]
+
 /-- **Translating the lifts multiplies the cellular torsion by a deck monomial.** If the lifts
 `s'` are the translates `g n i • s n i` of the lifts `s`, then the cellular torsion for `s'` is the
 cellular torsion for `s` times the image under `f` of the deck monomial of
@@ -177,12 +188,8 @@ theorem cellularReidemeisterTorsion_eq_mul_of_eq_smul
     exact Units.ext (det_cellularChainComplexGroupRingBasis_natCast_of_eq_smul hss' n)
   have hF_neg (i : ℤ) (hi : i < 0) : F i = 1 := by
     obtain ⟨j, rfl⟩ := Int.eq_negSucc_of_lt_zero hi
-    have hdet : ((cellularChainComplexGroupRingBasis C hG R s hs e (Int.negSucc j)).isUnit_det
-        (cellularChainComplexGroupRingBasis C hG R s' hs' e (Int.negSucc j))).unit = 1 :=
-      Units.ext <| by
-        rw [IsUnit.unit_spec, Basis.det_isEmpty, AlternatingMap.constOfIsEmpty_apply,
-          Function.const_apply, Units.val_one]
-    simp only [F, hdet, one_zpow]
+    convert one_zpow ((Int.negSucc j).negOnePow : ℤ)
+    exact Units.ext (det_cellularChainComplexGroupRingBasis_negSucc j)
   -- The factors of positive degree are finitely many.
   have hΓ : (Function.mulSupport Γ).Finite := by
     refine (hn.preimage Nat.cast_injective.injOn).subset fun n hΓn ↦ ?_
@@ -190,11 +197,9 @@ theorem cellularReidemeisterTorsion_eq_mul_of_eq_smul
     intro hk
     have : IsEmpty (cell C n) := (e n).isEmpty_congr.mpr (by rw [hk]; infer_instance)
     exact hΓn (by simp [Γ, finprod_of_isEmpty])
-  have hF : ∏ᶠ i : ℤ, F i = ∏ᶠ n : ℕ, F n := by
-    rw [← finprod_mem_univ, ← finprod_mem_range Nat.cast_injective]
-    refine finprod_mem_inter_mulSupport_eq' F _ _ fun i hi ↦ ?_
-    simp only [Set.mem_univ, Set.mem_range, true_iff]
-    exact Int.eq_ofNat_of_zero_le (not_lt.mp fun h ↦ hi (hF_neg i h)) |>.imp fun n h ↦ h.symm
+  have hF : ∏ᶠ i : ℤ, F i = ∏ᶠ n : ℕ, F n :=
+    (finprod_comp_eq_of_injective Nat.cast_injective F fun i hi ↦
+      hF_neg i (not_le.mp fun h ↦ hi ⟨i.toNat, Int.toNat_of_nonneg h⟩)).symm
   rw [hF, finprod_congr hF_nat, ← m.map_finprod hΓ, MonoidHom.coe_toHomUnits]
 
 /-- **The cellular torsion is well defined modulo signs and deck monomials.** For any two choices
@@ -226,8 +231,7 @@ theorem mk_cellularReidemeisterTorsion_eq
       (fun n i ↦ (hg n i).symm) n j
   | negSucc n =>
     -- In negative degrees the bases are empty.
-    exact TorsionClass.mk_det_eq_one_of_eq_smul _ (Equiv.refl _) (u := 1)
-      (fun _ ↦ (mem_signedMonomialSubgroup _ _).2 ⟨1, Or.inl (by simp)⟩) fun j ↦ j.elim0
+    rw [det_cellularChainComplexGroupRingBasis_negSucc, map_one]
 
 end Lifts
 
