@@ -366,12 +366,12 @@ end TauCeti
 
 namespace Matrix
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [Field R]
 
 /-- **Leave-one-out identity.** For a linear smoother `L` with `L i i ≠ 1`, the residual of the
 leave-one-out prediction `∑_{j ≠ i} L i j Y j / (1 - L i i)` is
 `(Y i - (L Y) i) / (1 - L i i)`. -/
-theorem leaveOneOut_eq (L : Matrix ι ι ℝ) (Y : ι → ℝ) {i : ι} (hL : L i i ≠ 1) :
+theorem leaveOneOut_eq (L : Matrix ι ι R) (Y : ι → R) {i : ι} (hL : L i i ≠ 1) :
     Y i - (∑ j ∈ univ.erase i, L i j * Y j) / (1 - L i i) = (Y i - (L *ᵥ Y) i) / (1 - L i i) := by
   have h1 : 1 - L i i ≠ 0 := sub_ne_zero.2 hL.symm
   rw [mulVec, dotProduct, ← add_sum_erase _ _ (mem_univ i)]
@@ -380,7 +380,7 @@ theorem leaveOneOut_eq (L : Matrix ι ι ℝ) (Y : ι → ℝ) {i : ι} (hL : L 
 
 /-- **Leave-one-out cross-validation score.** For a linear smoother `L` with `L i i ≠ 1` for every
 `i`, the sum of the squared leave-one-out residuals is `∑ ((Y i - (L Y) i) / (1 - L i i))²`. -/
-theorem sum_sq_leaveOneOut_eq (L : Matrix ι ι ℝ) (Y : ι → ℝ) (hL : ∀ i, L i i ≠ 1) :
+theorem sum_sq_leaveOneOut_eq (L : Matrix ι ι R) (Y : ι → R) (hL : ∀ i, L i i ≠ 1) :
     ∑ i, (Y i - (∑ j ∈ univ.erase i, L i j * Y j) / (1 - L i i)) ^ 2 =
       ∑ i, ((Y i - (L *ᵥ Y) i) / (1 - L i i)) ^ 2 :=
   sum_congr rfl fun i _ ↦ by rw [leaveOneOut_eq L Y (hL i)]
