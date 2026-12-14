@@ -195,7 +195,7 @@ theorem exists_isotopy_eq_self_near_strip_collars_and_segments {n : ℕ∞} (hn 
       ∀ p ∈ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)),
         p.2 ≤ δ ∨ 1 - δ ≤ p.2 ∨ |p.1 - round p.1| ≤ δ → H 1 p = p := by
   have hn0 : (n : WithTop ℕ∞) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
-  have hn1 : ((n + 1 : ℕ∞) : WithTop ℕ∞) = n + 1 := by push_cast; rfl
+  have hn1 : ((n + 1 : ℕ∞) : WithTop ℕ∞) = n + 1 := by norm_cast
   -- Stage 1: make `h` the identity on collars of the two lines, keeping the segment fixed.
   obtain ⟨A, δ₁, hδ₁, hAc, hA0, hA, hA1⟩ := exists_isotopy_eq_self_on_strip_collars
     (n := n + 1) le_add_self (by rwa [hn1, add_assoc, one_add_one_eq_two]) hper h₀ h₁ hmaps
