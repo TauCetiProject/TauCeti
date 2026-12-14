@@ -27,7 +27,8 @@ the Weil data.
 
 ## Main results
 
-* `Matrix.conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg`: for `2 r² = 1` and `A ∈ GL_p(ℂ)`, the
+* `Matrix.conj_det_conjTranspose_inv_add_mul_det_nonneg`: `0 ≤ conj (det ((A⁻¹)* + A)) det A`.
+* `Matrix.conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg`: for `r² ≥ 0` and `A ∈ GL_p(ℂ)`, the
   lower right block `B` of `r (1 1; −1 1) diag((A⁻¹)*, A) r (1 −1; 1 1)` has
   `0 ≤ conj (det B) det A`.
 * `TauCeti.Fock.det_negBlock_sumElim`: for the signs `(+1, −1)` on `p ⊕ p`, the block on the
@@ -39,8 +40,7 @@ the Weil data.
 * `TauCeti.IsotropicSplitting.weilMultiplier_adelicLevi_hyperbolic_mul_upsilon_nonneg`:
   `0 ≤ Δ(m_H(a, 1)) υ(det a)`.
 * `TauCeti.WeilData.eq_inv_adelicChar_of_norm_sq_of_phase`: a scalar `c` with `|c|² = |d|` and
-  `c J conj m = I > 0` for some `J ≥ 0` and `m` with `m υ(d) ≥ 0` is `χ_𝔸(d)⁻¹`; this is how the
-  sign above determines a scalar of modulus `|d|^{1/2}`.
+  `c conj m > 0` for some `m` with `m υ(d) ≥ 0` is `χ_𝔸(d)⁻¹`.
 
 ## References
 
@@ -62,15 +62,26 @@ namespace Matrix
 
 variable {p : Type*} [Fintype p] [DecidableEq p]
 
-/-- For `r ∈ ℂ` with `2 r² = 1` and `A ∈ GL_p(ℂ)`, let `B` be the lower right block of
+/-- For `A ∈ GL_p(ℂ)`, `conj (det ((A⁻¹)* + A)) · det A` is a nonnegative real number. -/
+theorem conj_det_conjTranspose_inv_add_mul_det_nonneg (A : GL p ℂ) :
+    0 ≤ conj ((↑A⁻¹ : Matrix p p ℂ)ᴴ + A).det * (A : Matrix p p ℂ).det := by
+  -- `conj det((A⁻¹)* + A) · det A = det(1 + A* A)`.
+  have hdet : conj ((↑A⁻¹ : Matrix p p ℂ)ᴴ + A).det * (A : Matrix p p ℂ).det =
+      (1 + (A : Matrix p p ℂ)ᴴ * A).det := by
+    rw [← Complex.star_def, ← det_conjTranspose, ← det_mul, conjTranspose_add,
+      conjTranspose_conjTranspose, Matrix.add_mul, Units.inv_mul]
+  rw [hdet]
+  exact (PosSemidef.one.add (posSemidef_conjTranspose_mul_self _)).det_nonneg
+
+/-- For `r ∈ ℂ` with `r² ≥ 0` and `A ∈ GL_p(ℂ)`, let `B` be the lower right block of
 `r (1 1; −1 1) diag((A⁻¹)*, A) r (1 −1; 1 1)`. Then `conj (det B) · det A` is a nonnegative real
 number. -/
-theorem conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg {r : ℂ} (hr : 2 * r * r = 1)
+theorem conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg {r : ℂ} (hr : 0 ≤ r * r)
     (A : GL p ℂ) :
     0 ≤ conj (((r • fromBlocks 1 1 (-1) 1 : Matrix (p ⊕ p) (p ⊕ p) ℂ) *
       fromBlocks (↑A⁻¹ : Matrix p p ℂ)ᴴ 0 0 (A : Matrix p p ℂ) *
         (r • fromBlocks 1 (-1) 1 1)).toBlocks₂₂.det) * (A : Matrix p p ℂ).det := by
-  -- The block is `r² ((A⁻¹)* + A)`, with `r² = 1/2`.
+  -- The block is `r² ((A⁻¹)* + A)`.
   have hblk : ((r • fromBlocks 1 1 (-1) 1 : Matrix (p ⊕ p) (p ⊕ p) ℂ) *
       fromBlocks (↑A⁻¹ : Matrix p p ℂ)ᴴ 0 0 (A : Matrix p p ℂ) *
         (r • fromBlocks 1 (-1) 1 1)).toBlocks₂₂ = (r * r) • ((↑A⁻¹ : Matrix p p ℂ)ᴴ + A) := by
@@ -78,16 +89,10 @@ theorem conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg {r : ℂ} (hr : 2 * r 
       fromBlocks_smul, toBlocks_fromBlocks₂₂, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
       Matrix.one_mul, Matrix.neg_mul, Matrix.mul_neg]
     rw [smul_neg, smul_neg, smul_neg, neg_neg, smul_smul, smul_add]
-  have hrr : r * r = 2⁻¹ := by
-    linear_combination hr / 2
-  -- `conj det((A⁻¹)* + A) · det A = det(1 + A* A)`.
-  have hdet : conj ((↑A⁻¹ : Matrix p p ℂ)ᴴ + A).det * (A : Matrix p p ℂ).det =
-      (1 + (A : Matrix p p ℂ)ᴴ * A).det := by
-    rw [← Complex.star_def, ← det_conjTranspose, ← det_mul, conjTranspose_add,
-      conjTranspose_conjTranspose, Matrix.add_mul, Units.inv_mul]
-  rw [hblk, hrr, det_smul, map_mul, mul_assoc, hdet]
-  refine mul_nonneg ?_ (PosSemidef.one.add (posSemidef_conjTranspose_mul_self _)).det_nonneg
-  simp [map_ofNat, pow_nonneg]
+  -- `r²` is real, so it is its own conjugate.
+  have hconj : conj (r * r) = r * r := Complex.conj_eq_iff_im.2 (Complex.le_def.1 hr).2.symm
+  rw [hblk, det_smul, map_mul, map_pow, hconj, mul_assoc]
+  exact mul_nonneg (pow_nonneg hr _) (conj_det_conjTranspose_inv_add_mul_det_nonneg A)
 
 end Matrix
 
@@ -117,17 +122,22 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
 
 open GlobalNumberFields in
 /-- **A scalar determined by its modulus and phase.** Let `d` be an idele class and `c`, `m`
-complex numbers with `|c|² = |d|`, `m υ(d) ≥ 0` and `c J conj m = I` for reals `I > 0` and
-`J ≥ 0`. Then `c = χ_𝔸(d)⁻¹`, where `χ_𝔸 = υ |·|^{−1/2}`. -/
-theorem eq_inv_adelicChar_of_norm_sq_of_phase {c m : ℂ} {I J : ℝ} (hI : 0 < I) (hJ : 0 ≤ J)
-    (d : IdeleClassGroup (𝓞 E) E) (h_abs : ‖c‖ ^ 2 = ((ideleClassNorm d : NNReal) : ℝ))
-    (h_phase : c * J * conj m = I) (h_sign : 0 ≤ m * W.υ d) :
+complex numbers with `|c|² = |d|`, `m υ(d) ≥ 0` and `c conj m > 0`. Then `c = χ_𝔸(d)⁻¹`, where
+`χ_𝔸 = υ |·|^{−1/2}`. -/
+theorem eq_inv_adelicChar_of_norm_sq_of_phase {c m : ℂ} (d : IdeleClassGroup (𝓞 E) E)
+    (h_abs : ‖c‖ ^ 2 = ((ideleClassNorm d : NNReal) : ℝ)) (h_phase : 0 < c * conj m)
+    (h_sign : 0 ≤ m * W.υ d) :
     c = (W.adelicChar d : ℂ)⁻¹ := by
   set u : ℂ := (W.υ d : ℂ) with hu_def
   set N : ℝ := ((ideleClassNorm d : NNReal) : ℝ) with hN_def
   have hu_norm : ‖u‖ = 1 := W.isSplitting.norm_apply d
   have hu : conj u * u = 1 := by
     rw [Complex.conj_mul', hu_norm, Complex.ofReal_one, one_pow]
+  -- `c conj m = I` is a positive real.
+  obtain ⟨hPre, hPim⟩ := Complex.lt_def.1 h_phase
+  set I : ℝ := (c * conj m).re
+  have hI : 0 < I := by simpa using hPre
+  have hP : c * conj m = I := Complex.ext (by simp [I]) (by simpa using hPim.symm)
   -- `m u = r` is a nonnegative real, so `conj m = r u`.
   obtain ⟨hre, him⟩ := Complex.le_def.1 h_sign
   set r : ℝ := (m * u).re
@@ -138,17 +148,14 @@ theorem eq_inv_adelicChar_of_norm_sq_of_phase {c m : ℂ} {I J : ℝ} (hI : 0 < 
     calc conj m = conj m * (conj u * u) := by rw [hu, mul_one]
       _ = conj (m * u) * u := by rw [map_mul]; ring
       _ = r * u := by rw [← hr, Complex.conj_ofReal]
-  -- Hence `c u = s` with `s = I / (J r) > 0`.
-  have hJr : 0 < J * r := by
-    refine lt_of_le_of_ne (mul_nonneg hJ hr0) fun h ↦ hI.ne ?_
-    rw [← Complex.ofReal_inj, ← h_phase, hm, Complex.ofReal_zero]
-    have h' : (J : ℂ) * r = 0 := by exact_mod_cast h.symm
-    linear_combination -(c * u) * h'
-  set s : ℝ := I / (J * r)
-  have hs : 0 < s := div_pos hI hJr
+  -- Hence `c u = s` with `s = I / r > 0`.
+  have hr_pos : 0 < r := by
+    refine lt_of_le_of_ne hr0 fun h ↦ hI.ne ?_
+    rw [← Complex.ofReal_inj, ← hP, hm, ← h, Complex.ofReal_zero, zero_mul, mul_zero]
+  set s : ℝ := I / r
+  have hs : 0 < s := div_pos hI hr_pos
   have hcu : c * u = s := by
-    rw [Complex.ofReal_div, eq_div_iff (by exact_mod_cast hJr.ne'), ← h_phase, hm]
-    push_cast
+    rw [Complex.ofReal_div, eq_div_iff (by exact_mod_cast hr_pos.ne'), ← hP, hm]
     ring
   -- `|c| = s`, so `s² = N`.
   have hsN : s ^ 2 = N := by
@@ -195,10 +202,14 @@ theorem conj_det_negBlock_adelicLevi_hyperbolic_mul_nonneg (Φ : CMType E) (w : 
           (a.1 : Matrix p p (InfiniteAdeleRing E)) * X := by
     rw [Matrix.mul_assoc, ← frame_fst_hyperbolic_mul_adelicLevi_fst hc hε U₀ a, ← Matrix.mul_assoc,
       Units.inv_mul, Matrix.one_mul]
-  -- Read through `Φ_w`, `x_H` is `r (1 −1; 1 1)` with `2 r² = 1`, and `a` is `A`.
+  -- Read through `Φ_w`, `x_H` is `r (1 −1; 1 1)` with `r² = 1/2`, and `a` is `A`.
   set A : GL p ℂ := GeneralLinearGroup.map f a.1 with hA
-  have hr : 2 * f (invSqrtTwo E) * f (invSqrtTwo E) = 1 := by
-    rw [← map_ofNat f 2, ← map_mul, ← map_mul, mul_assoc, two_mul_invSqrtTwo_mul_self, map_one]
+  have hr : 0 ≤ f (invSqrtTwo E) * f (invSqrtTwo E) := by
+    have h2 : 2 * f (invSqrtTwo E) * f (invSqrtTwo E) = 1 := by
+      rw [← map_ofNat f 2, ← map_mul, ← map_mul, mul_assoc, two_mul_invSqrtTwo_mul_self, map_one]
+    rw [show f (invSqrtTwo E) * f (invSqrtTwo E) = ((2⁻¹ : ℝ) : ℂ) by
+      push_cast; linear_combination h2 / 2]
+    exact Complex.zero_le_real.2 (by norm_num)
   have hstar : Function.Semiconj f star star := Φ.infiniteAdeleToComplex_star w
   have hM : ((Φ.unitaryAt w _ (adelicUnitaryGroup.infinitePart E _ mH) : GL (p ⊕ p) ℂ) :
       Matrix (p ⊕ p) (p ⊕ p) ℂ) = (f (invSqrtTwo E) • fromBlocks 1 1 (-1) 1) *
@@ -207,11 +218,11 @@ theorem conj_det_negBlock_adelicLevi_hyperbolic_mul_nonneg (Φ : CMType E) (w : 
     rw [CMType.coe_unitaryAt, adelicUnitaryGroup.coe_infinitePart, hm, Matrix.map_mul,
       Matrix.map_mul, FramedHermitianSpace.val_inv_frame_fst_hyperbolic,
       FramedHermitianSpace.val_frame_fst_hyperbolic]
-    rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_smul' _ _ _ (map_mul f), fromBlocks_map,
-      fromBlocks_map, fromBlocks_map, Matrix.map_neg _ (map_neg f),
+    -- Push `f` through the block matrices.
+    rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_smul' _ _ _ (map_mul f)]
+    simp only [← hf, fromBlocks_map, Matrix.map_neg _ (map_neg f),
       Matrix.map_one _ (map_zero f) (map_one f), Matrix.map_zero _ (map_zero f),
-      conjTranspose_map f hstar, hA,
-      ← map_inv, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply, ← hf]
+      conjTranspose_map f hstar, hA, ← map_inv, GeneralLinearGroup.val_map_apply]
   -- The phase of `det a` at `w` is that of `det A`.
   have hd : Φ.completionEmbedding w (w.ideleInfiniteCoord
       (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1))) =
