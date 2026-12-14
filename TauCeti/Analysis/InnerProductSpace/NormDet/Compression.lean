@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import TauCeti.Analysis.InnerProductSpace.Compression
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The Jacobian `normDet` and compressions to a range
@@ -122,7 +123,6 @@ theorem normDet_sq_mul_det_compression_range_of_inner_eq_smul
     intro x
     rw [T.inner_compression_apply u, smul_apply, inner_smul_right]
     exact h x y
-  rw [T.normDet_sq_mul_det_compression_range u, hcomp, det, det]
-  exact LinearMap.det_smul c S.toLinearMap
+  rw [T.normDet_sq_mul_det_compression_range u, hcomp, ContinuousLinearMap.det_smul]
 
 end ContinuousLinearMap
