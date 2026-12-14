@@ -62,6 +62,7 @@ computations over `ℝ`, such as those with de Rham classes, determine `G₀`.
 
 * `Diffeomorph.singularHomologyAction_toHomeomorphHom_eq_one_of_joined`: diffeomorphisms joined
   to the identity in `Diff(M)` act trivially on singular homology.
+* `Diffeomorph.prodComm_mul_prodComm`: the factor swap of `M × M` is an involution.
 * `Diffeomorph.singularHomologyAction_toHomeomorphHom_prodComm_ne_one`,
   `Diffeomorph.not_joined_one_prodComm`: the factor swap of `M × M` acts nontrivially on
   homology, so it is not joined to the identity.
@@ -114,6 +115,11 @@ theorem singularHomologyAction_toHomeomorphHom_apply (φ : M ≃ₘ^n⟮I, I⟯ 
   have hφ : φ.toHomeomorph.toContinuousMap = ⟨φ, φ.continuous⟩ :=
     ContinuousMap.ext fun x ↦ by simp
   rw [Homeomorph.singularHomologyAction_apply, toHomeomorphHom_apply, hφ]
+
+/-- **The factor swap is an involution** in the diffeomorphism group of `M × M`. -/
+@[simp]
+theorem prodComm_mul_prodComm : prodComm I I M M n * prodComm I I M M n = 1 :=
+  Diffeomorph.ext fun _ ↦ rfl
 
 /-- **The factor swap acts nontrivially on homology.** If `M` is nonempty and has nontrivial
 singular homology `Hₘ(M; R)` in a positive degree `m`, the factor swap of `M × M` acts

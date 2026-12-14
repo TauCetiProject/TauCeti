@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.HomologyAction
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Pushforward
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # The diffeomorphisms of `S² × S²` preserving the product structure
@@ -18,14 +16,13 @@ of the two factors of `S² × S²`. This file determines the diffeomorphisms `φ
 `φ^* J₀ = J₀` that act on `H₂(S² × S²; ℤ)` as the identity or as the factor swap: they are the
 product Möbius transformations `(x, y) ↦ (g • x, h • y)` and their composites with the swap.
 
-**The rulings are preserved.** Such a `φ` is a biholomorphism, so it maps the horizontal leaf
-`z ↦ (z, y)` to a `J₀`-holomorphic sphere, whose component degrees are those of the leaf when `φ`
-acts trivially on homology
-(`TauCeti.degree_comp_comp_eq_degree_comp_comp_of_singularHomologyMap_eq`). By the classification
-of the `J₀`-holomorphic spheres of the ruling classes
-(`TauCeti.degree_fst_comp_eq_one_and_degree_snd_comp_eq_zero_iff_exists_smul`), the image is a
-horizontal sphere `z ↦ (g_y • z, c_y)`, and likewise every vertical leaf `w ↦ (x, w)` is mapped to
-a vertical sphere `w ↦ (c'_x, h_x • w)`. So the first coordinate of `φ (x, y)` does not depend on
+**The rulings are preserved.** When `φ` acts trivially on homology, it pushes the incident pair
+of leaves `(z ↦ (z, p), w ↦ (p, w))` of `J₀` forward to an incident pair of ruling spheres for
+`φ_* J₀ = J₀` (`TauCeti.rulingPushforward_mem_rulingIncidence_iff`). By the classification of
+these pairs (`TauCeti.rulingIncidence_prod_eq_range`), the image is a pair of rotated leaves
+`TauCeti.rulingLeafPair p g`: every horizontal leaf `z ↦ (z, y)` is mapped to a horizontal sphere
+`z ↦ (g_y • z, c_y)`, and every vertical leaf `w ↦ (x, w)` to a vertical sphere
+`w ↦ (c'_x, h_x • w)`. So the first coordinate of `φ (x, y)` does not depend on
 `y` and is a Möbius transformation of `x`, and the second does not depend on `x` and is a Möbius
 transformation of `y`: `φ` is a product Möbius transformation
 (`TauCeti.exists_moebiusProdHom_eq_of_pullback_eq`). Composing with the swap, which also preserves
@@ -84,87 +81,36 @@ variable {φ : (OnePoint ℂ × OnePoint ℂ) ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(
 
 /-! ### Diffeomorphisms preserving the product structure -/
 
-/-- A diffeomorphism preserving `J₀` maps `J₀`-holomorphic spheres to `J₀`-holomorphic spheres. -/
-private theorem isPseudoholomorphic_comp_of_pullback_eq
-    (hJ : ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
-        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))).pullback φ =
-      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
-        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
-    {u : OnePoint ℂ → OnePoint ℂ × OnePoint ℂ}
-    (hu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
-      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
-        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))) u) :
-    IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
-      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
-        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))) (φ ∘ u) := by
-  rw [SmoothAlmostComplexStructure.isPseudoholomorphic_comp_iff, hJ]
-  exact hu
-
-/-- Composing with a diffeomorphism acting trivially on `H₂(S² × S²; ℤ)` keeps the degrees of the
-components of a smooth sphere. -/
-private theorem degree_comp_comp_eq_of_singularHomologyAction_eq_one
-    (hφ : Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
-      (Diffeomorph.toHomeomorphHom φ) = 1)
-    {u : OnePoint ℂ → OnePoint ℂ × OnePoint ℂ}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u) {p : OnePoint ℂ × OnePoint ℂ → OnePoint ℂ}
-    (hp : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞ p) :
-    degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-      ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-      (p ∘ φ ∘ u) =
-    degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-      ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-      (p ∘ u) := by
-  -- `φ` induces the same map of `H₂(S² × S²; ℝ)` as the identity.
-  have hH := Diffeomorph.singularHomologyMap_onePoint_prod_eq_of_singularHomologyAction_eq ℝ 2
-    (φ := φ) (ψ := 1) (by rw [hφ, map_one, map_one])
-  rw [degree_comp_comp_eq_degree_comp_comp_of_singularHomologyMap_eq _ _ hp φ.contMDiff
-    (Diffeomorph.contMDiff 1) hH hu, Diffeomorph.coe_one, Function.id_comp]
-
-/-- A diffeomorphism preserving `J₀` and acting trivially on `H₂(S² × S²; ℤ)` maps the horizontal
-leaf `z ↦ (z, y)` onto a horizontal sphere `z ↦ (g • z, c)`. -/
-private theorem exists_comp_prodMk_const_eq
+/-- A diffeomorphism preserving `J₀` and acting trivially on `H₂(S² × S²; ℤ)` maps the pair of
+leaves `(z ↦ (z, p), w ↦ (p, w))` through `(p, p)` to a pair of rotated leaves
+`TauCeti.rulingLeafPair p g`: it pushes the incident pair forward to an incident pair for `J₀`
+(`TauCeti.rulingPushforward_mem_rulingIncidence_iff`), and these are classified by
+`TauCeti.rulingIncidence_prod_eq_range`. -/
+private theorem exists_apply_eq_smul_of_pullback_eq
     (hJ : ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
         (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))).pullback φ =
       (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
         (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
     (hφ : Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
-      (Diffeomorph.toHomeomorphHom φ) = 1) (y : OnePoint ℂ) :
-    ∃ (g : GL (Fin 2) ℂ) (c : OnePoint ℂ), φ ∘ (fun z ↦ (z, y)) = fun z ↦ (g • z, c) := by
-  have hu := isPseudoholomorphic_prodMk_const
-    (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) y
-  have hsm : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun z : OnePoint ℂ ↦ (z, y)) :=
-    contMDiff_id.prodMk contMDiff_const
-  rw [← degree_fst_comp_eq_one_and_degree_snd_comp_eq_zero_iff_exists_smul
-    (isPseudoholomorphic_comp_of_pullback_eq hJ hu),
-    degree_comp_comp_eq_of_singularHomologyAction_eq_one hφ hsm contMDiff_fst,
-    degree_comp_comp_eq_of_singularHomologyAction_eq_one hφ hsm contMDiff_snd]
-  exact (degree_fst_comp_eq_one_and_degree_snd_comp_eq_zero_iff_exists_smul hu).2
-    ⟨1, y, by simp⟩
-
-/-- A diffeomorphism preserving `J₀` and acting trivially on `H₂(S² × S²; ℤ)` maps the vertical
-leaf `w ↦ (x, w)` onto a vertical sphere `w ↦ (c, h • w)`. -/
-private theorem exists_comp_const_prodMk_eq
-    (hJ : ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
-        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))).pullback φ =
+      (Diffeomorph.toHomeomorphHom φ) = 1) (p : OnePoint ℂ) :
+    ∃ g : PSL(2, ℂ) × PSL(2, ℂ), ∀ z,
+      φ (z, p) = (g.1 • z, g.2 • p) ∧ φ (p, z) = (g.1 • p, g.2 • z) := by
+  -- `φ` preserves `J₀` exactly when its inverse does.
+  have hJ' : ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))).pullback φ.symm =
       (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
-        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
-    (hφ : Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
-      (Diffeomorph.toHomeomorphHom φ) = 1) (x : OnePoint ℂ) :
-    ∃ (c : OnePoint ℂ) (h : GL (Fin 2) ℂ), φ ∘ (fun w ↦ (x, w)) = fun w ↦ (c, h • w) := by
-  have hv := isPseudoholomorphic_const_prodMk
-    (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) x
-  have hsm : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun w : OnePoint ℂ ↦ (x, w)) :=
-    contMDiff_const.prodMk contMDiff_id
-  rw [← degree_fst_comp_eq_zero_and_degree_snd_comp_eq_one_iff_exists_smul
-    (isPseudoholomorphic_comp_of_pullback_eq hJ hv),
-    degree_comp_comp_eq_of_singularHomologyAction_eq_one hφ hsm contMDiff_fst,
-    degree_comp_comp_eq_of_singularHomologyAction_eq_one hφ hsm contMDiff_snd]
-  exact (degree_fst_comp_eq_zero_and_degree_snd_comp_eq_one_iff_exists_smul hv).2
-    ⟨x, 1, by simp⟩
+        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) := by
+    conv_lhs => rw [← hJ]
+    exact SmoothAlmostComplexStructure.pullback_symm_pullback _ _
+  have hmem := (rulingPushforward_mem_rulingIncidence_iff hφ (p₀ := p)
+    (x := ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)), rulingLeafPair p 1))).2
+    (rulingLeafPair_mem_rulingIncidence p 1)
+  rw [rulingPushforward_fst, hJ', rulingIncidence_prod_eq_range] at hmem
+  obtain ⟨g, hg⟩ := hmem
+  refine ⟨g, fun z ↦ ⟨?_, ?_⟩⟩
+  · simpa using (DFunLike.congr_fun (congrArg Prod.fst hg) z).symm
+  · simpa using (DFunLike.congr_fun (congrArg Prod.snd hg) z).symm
 
 /-- **Diffeomorphisms preserving the product structure and acting trivially on homology are
 product Möbius transformations.** If a diffeomorphism `φ` of `S² × S²` preserves the product
@@ -180,33 +126,19 @@ theorem exists_moebiusProdHom_eq_of_pullback_eq
       (Diffeomorph.toHomeomorphHom φ) = 1) :
     ∃ g : PSL(2, ℂ) × PSL(2, ℂ), moebiusProdHom g = φ := by
   -- Read off the two Möbius transformations on the leaves through `(∞, ∞)`.
-  obtain ⟨g, c, hg⟩ := exists_comp_prodMk_const_eq hJ hφ OnePoint.infty
-  obtain ⟨c', h, hh⟩ := exists_comp_const_prodMk_eq hJ hφ OnePoint.infty
-  obtain ⟨a, ha⟩ := GeneralLinearGroup.exists_psl_forall_smul_eq_smul g
-  obtain ⟨b, hb⟩ := GeneralLinearGroup.exists_psl_forall_smul_eq_smul h
-  refine ⟨(a, b), Diffeomorph.ext fun p ↦ ?_⟩
+  obtain ⟨g, hg⟩ := exists_apply_eq_smul_of_pullback_eq hJ hφ OnePoint.infty
+  refine ⟨g, Diffeomorph.ext fun p ↦ ?_⟩
   obtain ⟨x, y⟩ := p
   -- Along the vertical leaf through `x` the first coordinate is constant, and along the
   -- horizontal leaf through `y` the second coordinate is constant.
-  obtain ⟨d, k, hk⟩ := exists_comp_const_prodMk_eq hJ hφ x
-  obtain ⟨k', d', hk'⟩ := exists_comp_prodMk_const_eq hJ hφ y
-  have h₁ : (φ (x, y)).1 = (φ (x, OnePoint.infty)).1 := by
-    have e₁ := congrFun hk y
-    have e₂ := congrFun hk OnePoint.infty
-    simp only [Function.comp_apply] at e₁ e₂
-    rw [e₁, e₂]
-  have h₂ : (φ (x, y)).2 = (φ (OnePoint.infty, y)).2 := by
-    have e₁ := congrFun hk' x
-    have e₂ := congrFun hk' OnePoint.infty
-    simp only [Function.comp_apply] at e₁ e₂
-    rw [e₁, e₂]
-  have hx := congrFun hg x
-  have hy := congrFun hh y
-  simp only [Function.comp_apply] at hx hy
+  obtain ⟨k, hk⟩ := exists_apply_eq_smul_of_pullback_eq hJ hφ x
+  obtain ⟨k', hk'⟩ := exists_apply_eq_smul_of_pullback_eq hJ hφ y
   rw [moebiusProdHom_apply_apply]
   refine Prod.ext ?_ ?_
-  · rw [h₁, hx, ha]
-  · rw [h₂, hy, hb]
+  · rw [(hk y).2]
+    exact (congrArg Prod.fst ((hk OnePoint.infty).2.symm.trans (hg x).1)).symm
+  · rw [(hk' x).1]
+    exact (congrArg Prod.snd ((hk' OnePoint.infty).1.symm.trans (hg y).2)).symm
 
 /-- **Diffeomorphisms preserving the product structure and acting on homology as the swap.** If a
 diffeomorphism `φ` of `S² × S²` preserves `J₀ = i × i` and acts on `H₂(S² × S²; ℤ)` as the factor
@@ -226,15 +158,13 @@ theorem exists_prodComm_mul_moebiusProdHom_eq_of_pullback_eq
       Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞ * moebiusProdHom g = φ := by
   -- The swap is an involution preserving `J₀`, so `swap * φ` preserves `J₀` and acts trivially on
   -- homology.
-  have hσ : Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞ *
-      Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞ = 1 :=
-    Diffeomorph.ext fun x ↦ by simp
   obtain ⟨g, hg⟩ := exists_moebiusProdHom_eq_of_pullback_eq
     (φ := Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞ * φ)
     (by rw [SmoothAlmostComplexStructure.pullback_mul,
       SmoothAlmostComplexStructure.pullback_prodComm_prod, hJ])
-    (by rw [map_mul, map_mul, hφ, ← map_mul, ← map_mul, hσ, map_one, map_one])
-  exact ⟨g, by rw [hg, ← mul_assoc, hσ, one_mul]⟩
+    (by rw [map_mul, map_mul, hφ, ← map_mul, ← map_mul, Diffeomorph.prodComm_mul_prodComm,
+      map_one, map_one])
+  exact ⟨g, by rw [hg, ← mul_assoc, Diffeomorph.prodComm_mul_prodComm, one_mul]⟩
 
 /-! ### Stabilizers of the product structure -/
 
@@ -308,9 +238,6 @@ theorem pullback_eq_iff_exists_moebiusProdHom_eq_or_prodComm_mul_moebiusProdHom_
           (moebiusProdHom g = φ ∨
             Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞ *
               moebiusProdHom g = φ) := by
-  have hσ : Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞ *
-      Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞ = 1 :=
-    Diffeomorph.ext fun x ↦ by simp
   have harea : integralTopForm ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
       (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
       (a • OnePoint.fubiniStudyForm).val ≠ 0 := by
@@ -329,7 +256,7 @@ theorem pullback_eq_iff_exists_moebiusProdHom_eq_or_prodComm_mul_moebiusProdHom_
           ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)) := by
         have := mul_mem (SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self
           (a • OnePoint.fubiniStudyForm)) hφ
-        rwa [← mul_assoc, hσ, one_mul] at this
+        rwa [← mul_assoc, Diffeomorph.prodComm_mul_prodComm, one_mul] at this
       obtain ⟨hg₁, hg₂⟩ := (moebiusProdHom_mem_diffeomorphStabilizer_iff ha ha g).1 hg
       exact ⟨g, hg₁, hg₂, .inr rfl⟩
   · rintro ⟨g, -, -, rfl | rfl⟩
