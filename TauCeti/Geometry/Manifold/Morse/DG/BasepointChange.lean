@@ -316,17 +316,12 @@ theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom
         ((DGLocalSystem.basepointChange R y₀ y₁).obj 𝓕).isDGRightModule.Cohomology) =
       tensorPathChainPointCohomologyEquiv 𝓕 (H.mooreTrackPath (hθ₀ xmax) (hθ₁ xmax))
         (hX.dgMorseMaxComponent hf hdense hθ₀ hc S 𝓕 hmax k α) := by
-  have hempty {x : criticalPoints 𝓘(ℝ, E) f}
-      (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f xmax) :
-      IsEmpty (hX.morseBrokenTrajectorySpace c x xmax) := by
-    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hx.le]
-    infer_instance
   -- The diagonal entry at `x_max` is the point chain of the track of `H`.
   have hdiag : (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).ν xmax xmax =
       pathChainPoint R (H.mooreTrackPath (hθ₀ xmax) (hθ₁ xmax)) := by
     rw [barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν]
     exact TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν_self _ _ _ hθ₀ hθ₁ H T
-      (hempty rfl)
+      (hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf rfl)
   -- Compare the two classes in the homology of the differential of `𝓕 ⊗ C_*(P_{y₀→y₁} Y)`, the
   -- form in which the bimodule statement and `tensorPathChainPointCohomologyEquiv` are stated.
   apply (DGRightModuleCat.tensorBimoduleObj 𝓕
@@ -344,7 +339,8 @@ theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom
     (fun x hne ↦ ?_) α).trans ?_
   · rw [barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν]
     refine TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν_eq_zero_of_ne _ _ _
-      hθ₀ hθ₁ H T (hempty ?_) fun h ↦ hne (Subtype.ext h)
+      hθ₀ hθ₁ H T (hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf ?_)
+      fun h ↦ hne (Subtype.ext h)
     have hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = Module.finrank ℝ E :=
       x.property.trans (sub_add_cancel _ _)
     rw [hmax]
