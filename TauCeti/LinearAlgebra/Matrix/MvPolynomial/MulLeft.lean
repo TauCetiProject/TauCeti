@@ -45,9 +45,9 @@ This is the action of matrices on the rows of the polynomial model of the dual W
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`,
   `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det`, and
   `Matrix.det_map_C_mul_of_X_sigma`: a square `g` multiplies a maximal minor by `det g`, a
-  rectangular `g` sends the all-rows minor on columns `c` to the determinant of `g` times the
-  columns `c` of the generic matrix, and the same identity lifts to a single place of a multi-place
-  polynomial ring.
+  rectangular `g` sends the all-rows minor on columns `c` to the determinant of the square product
+  `g.map C * (mvPolynomialX m n R).submatrix id c`, and the same identity lifts to a single place of
+  a multi-place polynomial ring.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
   rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
 * `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`,
@@ -173,8 +173,8 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor {R : Type*} [CommRing R] [Decidabl
   simp [mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
 
 /-- Substituting `g * X` for a rectangular matrix `g : Matrix m' m R` sends the minor of the
-generic `m' × n` matrix on all rows and the columns `c` to the determinant of `g` times the columns
-`c` of the generic `m × n` matrix. -/
+generic `m' × n` matrix on all rows and the columns `c` to the determinant of the square product
+`g.map C * (mvPolynomialX m n R).submatrix id c`. -/
 theorem mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det {R : Type*} [CommRing R]
     [Fintype m'] [DecidableEq m'] (g : Matrix m' m R) (c : m' → n) :
     mvPolynomialMulLeft g (mvPolynomialMinor R id c) =
@@ -182,9 +182,9 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det {R : Type*} [CommRing R]
   rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
     submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
 
-/-- In a multi-place polynomial ring, the determinant of `ξ.map C` times the `τ`-place variable
-columns `c` equals the single-place image under `rename (Sigma.mk τ)` of
-`mvPolynomialMulLeft ξ (mvPolynomialMinor R id c)`. -/
+/-- In a multi-place polynomial ring, the determinant of the square product
+`ξ.map C * Matrix.of (fun i l ↦ X ⟨τ, i, c l⟩)` equals the single-place image under
+`rename (Sigma.mk τ)` of `mvPolynomialMulLeft ξ (mvPolynomialMinor R id c)`. -/
 theorem det_map_C_mul_of_X_sigma {R Φ : Type*} [CommRing R] {m n : Φ → Type*} {k : Type*}
     {τ : Φ} [Fintype (m τ)] [Fintype k] [DecidableEq k]
     (ξ : Matrix k (m τ) R) (c : k → n τ) :
