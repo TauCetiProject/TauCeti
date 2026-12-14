@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSchmidt
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Length
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
-import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -44,11 +43,10 @@ open scoped InnerProductSpace Matrix.Norms.L2Operator
 
 namespace TauCeti
 
-variable {𝕜 X : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X]
-
 /-! ### Operator-norm bound from inverse string columns -/
 
-private theorem norm_col_mul_one_sub_gradedGram_le {s : ℕ}
+private theorem norm_col_mul_one_sub_gradedGram_le {𝕜 X : Type*} [NormedField 𝕜]
+    [Fintype X] [DecidableEq X] {s : ℕ}
     (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) {M : ℝ} {a : Fin s}
     (ha : ‖WithLp.toLp 2 (A.col (.inr a))‖ ≤ M)
     (harev : ‖WithLp.toLp 2 (A.col (.inr a.rev))‖ ≤ M) :
@@ -75,6 +73,10 @@ private theorem norm_col_mul_one_sub_gradedGram_le {s : ℕ}
     _ = ‖WithLp.toLp 2 (A.col (.inr a))‖ + ‖WithLp.toLp 2 (A.col (.inr a.rev))‖ := by
           rw [norm_smul, hJnorm, one_mul]
     _ ≤ 2 * M := by linarith
+
+section RCLike
+
+variable {𝕜 X : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X]
 
 private theorem norm_mul_one_sub_gradedGram_le {s : ℕ}
     (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) {M : ℝ}
@@ -170,40 +172,6 @@ theorem norm_add_one_le_of_norm_col_inv_le {s : ℕ}
 
 /-! ### Two-sided Gram–Schmidt residual bounds from Bessel length -/
 
-private theorem one_le_norm_mul_norm_gramSchmidt_gradedBesselFrameVector {s : ℕ}
-    (z : unitaryGroupOf (gradedGram X s (1 : 𝕜))) (i : Fin ((s + 1) / 2)) :
-    1 ≤ ‖((z : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ *
-      ‖gramSchmidt 𝕜 (gradedBesselFrameVector z) i‖ := by
-  let e := gradedBesselFrameIndex X s
-  let Z : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜 := ((z : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜)
-  let L : EuclideanSpace 𝕜 (X ⊕ Fin s) →ₗ[𝕜] 𝕜 :=
-    { toFun v := (Z *ᵥ v.ofLp) (e i)
-      map_add' u v := by simp [Matrix.mulVec_add]
-      map_smul' c v := by simp [Matrix.mulVec_smul] }
-  have hL_frame (j : Fin ((s + 1) / 2)) :
-      L (gradedBesselFrameVector z j) = if i = j then 1 else 0 := by
-    let Zinv : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜 := ((z⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜)
-    have hmul : Z * Zinv = 1 := by simp [Z, Zinv]
-    have hEntry : (Z *ᵥ (gradedBesselFrameVector z j).ofLp) (e i) = (Z * Zinv) (e i) (e j) := by
-      simp only [Matrix.mulVec, Matrix.mul_apply, dotProduct]
-      exact Finset.sum_congr rfl fun k _ ↦ by rw [gradedBesselFrameVector_apply]
-    simp only [L, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [hEntry, hmul]
-    simp only [Matrix.one_apply, e.injective.eq_iff]
-  have hL_span : Submodule.span 𝕜 (gradedBesselFrameVector z '' Set.Iio i) ≤ LinearMap.ker L := by
-    rw [Submodule.span_le]
-    rintro _ ⟨j, hj, rfl⟩
-    simp [LinearMap.mem_ker, hL_frame, ne_of_gt (Set.mem_Iio.mp hj)]
-  have hL_gs : L (gramSchmidt 𝕜 (gradedBesselFrameVector z) i) = 1 := by
-    have hdiff := hL_span (sub_gramSchmidt_mem_span_Iio (𝕜 := 𝕜) (gradedBesselFrameVector z) i)
-    rw [LinearMap.mem_ker, map_sub, hL_frame, sub_eq_zero] at hdiff
-    simpa using hdiff.symm
-  calc (1 : ℝ) = ‖L (gramSchmidt 𝕜 (gradedBesselFrameVector z) i)‖ := by rw [hL_gs, norm_one]
-    _ ≤ ‖WithLp.toLp 2 (Z *ᵥ (gramSchmidt 𝕜 (gradedBesselFrameVector z) i).ofLp)‖ :=
-        PiLp.norm_apply_le
-          (WithLp.toLp 2 (Z *ᵥ (gramSchmidt 𝕜 (gradedBesselFrameVector z) i).ofLp)) (e i)
-    _ ≤ ‖Z‖ * ‖gramSchmidt 𝕜 (gradedBesselFrameVector z) i‖ := Matrix.l2_opNorm_mulVec _ _
-
 /-- Every Gram–Schmidt residual of the Bessel frame of `y` has Euclidean length in
 `[(besselLength y)⁻¹, besselLength y]`. -/
 theorem norm_gramSchmidt_gradedBesselFrameVector_mem_Icc {s : ℕ}
@@ -212,37 +180,49 @@ theorem norm_gramSchmidt_gradedBesselFrameVector_mem_Icc {s : ℕ}
       Set.Icc (besselLength y)⁻¹ (besselLength y) := by
   obtain ⟨h, hh⟩ := (besselLength_le_iff y).mp le_rfl
   let z : unitaryGroupOf (gradedGram X s (1 : 𝕜)) := h.val * y
-  have hs : 0 < s := by have := i.isLt; omega
-  have : Nonempty (X ⊕ Fin s) := ⟨.inr ⟨0, hs⟩⟩
-  have hlen_pos : 0 < besselLength y := by linarith [two_le_besselLength y]
-  have hz_le : ‖((z : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ ≤ besselLength y := by
-    have h1 : ‖((z : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ + 1 ≤
-        besselLength y := by
-      simpa [z, Subgroup.coe_mul] using hh
+  let e := gradedBesselFrameIndex X s
+  let Z : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜 := ((z : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜)
+  let Zinv : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜 := ((z⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜)
+  have hz_le : ‖Z‖ ≤ besselLength y := by
+    have h1 : ‖Z‖ + 1 ≤ besselLength y := by simpa [Z, z, Subgroup.coe_mul] using hh
     linarith
+  have hcol_le (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) (j : X ⊕ Fin s) :
+      ‖WithLp.toLp 2 (A.col j)‖ ≤ ‖A‖ :=
+    (Matrix.l2_opNorm_replicateCol (ι := Unit) (A.col j)).symm.trans_le
+      (A.l2_opNorm_submatrix_le Function.injective_id (Function.injective_of_subsingleton _))
+  let u : EuclideanSpace 𝕜 (X ⊕ Fin s) := WithLp.toLp 2 (Zᴴ.col (e i))
+  have hinner (j : Fin ((s + 1) / 2)) :
+      inner 𝕜 u (gradedBesselFrameVector z j) = if i = j then 1 else 0 := by
+    have hmul : Z * Zinv = 1 := by simp [Z, Zinv]
+    have hsum : inner 𝕜 u (gradedBesselFrameVector z j) = (Z * Zinv) (e i) (e j) := by
+      rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Matrix.mul_apply]
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      simp [u, Zinv, e, gradedBesselFrameVector_apply, mul_comm]
+    rw [hsum, hmul]
+    simp only [Matrix.one_apply, e.injective.eq_iff]
+  have hu_le : ‖u‖ ≤ besselLength y :=
+    ((hcol_le Zᴴ (e i)).trans_eq (Matrix.l2_opNorm_conjTranspose Z)).trans hz_le
+  have hfi_le : ‖gradedBesselFrameVector z i‖ ≤ besselLength y := by
+    have hvec : gradedBesselFrameVector z i = WithLp.toLp 2 (Zinv.col (e i)) := by
+      ext k; simp [Zinv, e, gradedBesselFrameVector_apply]
+    rw [hvec]
+    exact ((hcol_le Zinv (e i)).trans_eq
+      (norm_val_inv_of_mem_unitaryGroupOf gradedGram_one_mem_unitary z.property)).trans hz_le
+  have hmem := norm_gramSchmidt_mem_Icc_of_inner_eq_zero (𝕜 := 𝕜)
+    (f := gradedBesselFrameVector z) (i := i) (u := u) fun j hj ↦ by
+      rw [hinner, ite_eq_right (ne_of_gt hj)]
   rw [← gramSchmidt_gradedBesselFrameVector_mul_left y h]
-  constructor
-  · have h1 := (one_le_norm_mul_norm_gramSchmidt_gradedBesselFrameVector z i).trans
-      (mul_le_mul_of_nonneg_right hz_le (norm_nonneg _))
-    exact (inv_le_iff_one_le_mul₀' hlen_pos).mpr h1
-  · have hcol : ‖gradedBesselFrameVector z i‖ ≤
-        ‖((z⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ := by
-      have hvec : gradedBesselFrameVector z i =
-          WithLp.toLp 2 ((((z⁻¹ : GL (X ⊕ Fin s) 𝕜) :
-            Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) *ᵥ
-            Pi.single (gradedBesselFrameIndex X s i) (1 : 𝕜))) := by
-        ext a
-        simp [gradedBesselFrameVector_apply, Matrix.mulVec_single]
-      rw [hvec]
-      simpa using Matrix.l2_opNorm_mulVec
-        (((z⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜))
-        (WithLp.toLp 2 (Pi.single (gradedBesselFrameIndex X s i) (1 : 𝕜)))
-    calc ‖gramSchmidt 𝕜 (gradedBesselFrameVector z) i‖
-        ≤ ‖gradedBesselFrameVector z i‖ := norm_gramSchmidt_le_norm
-      _ ≤ ‖((z⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ := hcol
-      _ = ‖((z : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ :=
-          norm_val_inv_of_mem_unitaryGroupOf gradedGram_one_mem_unitary z.property
-      _ ≤ besselLength y := hz_le
+  refine ⟨?_, hmem.2.trans hfi_le⟩
+  have hu_pos : 0 < ‖u‖ := by
+    by_contra h0
+    have hu0 : u = 0 := norm_le_zero_iff.mp (not_lt.mp h0)
+    have h1 := hinner i
+    simp [hu0] at h1
+  calc (besselLength y)⁻¹ = 1 / besselLength y := (one_div _).symm
+    _ ≤ 1 / ‖u‖ := one_div_le_one_div_of_le hu_pos hu_le
+    _ = ‖inner 𝕜 u (gradedBesselFrameVector z i)‖ / ‖u‖ := by
+        rw [hinner, ite_eq_left rfl, norm_one]
+    _ ≤ ‖gramSchmidt 𝕜 (gradedBesselFrameVector z) i‖ := hmem.1
 
 /-- If `besselLength y ≤ M`, then every Gram–Schmidt residual of the Bessel frame of `y` has
 Euclidean length in `[M⁻¹, M]`. -/
@@ -250,10 +230,11 @@ theorem norm_gramSchmidt_gradedBesselFrameVector_mem_Icc_of_besselLength_le {s :
     (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) {M : ℝ} (hM : besselLength y ≤ M)
     (i : Fin ((s + 1) / 2)) :
     ‖gramSchmidt 𝕜 (gradedBesselFrameVector y) i‖ ∈ Set.Icc M⁻¹ M := by
-  have hs : 0 < s := by have := i.isLt; omega
-  have : Nonempty (X ⊕ Fin s) := ⟨.inr ⟨0, hs⟩⟩
+  have : Nonempty (X ⊕ Fin s) := ⟨.inr ⟨0, by have := i.isLt; omega⟩⟩
   have hlen_pos : 0 < besselLength y := by linarith [two_le_besselLength y]
   obtain ⟨hlo, hhi⟩ := norm_gramSchmidt_gradedBesselFrameVector_mem_Icc y i
   exact ⟨(inv_anti₀ hlen_pos hM).trans hlo, hhi.trans hM⟩
+
+end RCLike
 
 end TauCeti
