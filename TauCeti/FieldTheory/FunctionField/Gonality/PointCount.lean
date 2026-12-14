@@ -109,25 +109,6 @@ section ConstantExtension
 variable {k' F' : Type*} [Field k'] [Field F'] [Algebra k k'] [Algebra k F'] [Algebra k' F']
   [Algebra F F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
 
-/-- An automorphism `τ` of the compositum that fixes `F` and maps the constants onto themselves
-fixes every place lying over a rational place of `F`: it preserves the valuation there. -/
-private theorem valuation_apply_eq_of_integers_comap_eq
-    (H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F)
-    (h : constantCompositum F k' F' = ⊤) {σ : k' ≃+* k'} {τ : F' ≃+* F'}
-    (hτ : ∀ c, τ (algebraMap k' F' c) = algebraMap k' F' (σ c))
-    (hτF : ∀ a : F, τ (algebraMap F F' a) = algebraMap F F' a)
-    {P : Place k F} (hP : P.degree = 1) {Q : Place k' F'}
-    (hQ : Q.integers.comap (algebraMap F F') = P.integers) (x : F') :
-    Q.valuation (τ x) = Q.valuation x := by
-  have hQ' : ((Place.equivOfRingEquiv σ τ hτ).symm Q).integers.comap (algebraMap F F') =
-      P.integers := by
-    rw [← hQ]
-    ext a
-    simp only [ValuationSubring.mem_comap, Place.mem_integers_iff,
-      Place.valuation_equivOfRingEquiv_symm, hτF]
-  rw [← Place.valuation_equivOfRingEquiv_symm σ τ hτ,
-    Place.eq_of_degree_eq_one_of_integers_comap_eq H h hP hQ' hQ]
-
 omit [Algebra k k'] [IsScalarTower k k' F'] in
 /-- At a rational place `Q` of `F'` fixed by `τ`, where `τ` raises the constants to the power
 `q = #k`, the function `τ w - w ^ q` vanishes for every `w` regular at `Q`: modulo `Q`, the
@@ -164,8 +145,7 @@ private theorem apply_ne_pow (hF' : IsFunctionField k' F') {σ : k' ≃+* k'} {�
     heq ▸ (mem_riemannRochSpace_domCongr_equivOfRingEquiv_iff σ τ hτ _ w).mpr
       (mem_riemannRochSpace_poles hF' u)
   have hle := Divisor.finrank_adjoin_le_degree_of_mem_riemannRochSpace hF'
-    (by simpa only [Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain] using
-      Finsupp.mapDomain_nonneg (Divisor.poles_nonneg hF' u)) hmem
+    (Divisor.domCongr_nonneg _ (Divisor.poles_nonneg hF' u)) hmem
   have hwq : Transcendental k' ((u ^ q : F'ˣ) : F') := by
     simpa [u] using hw.pow (n := q) (by omega)
   have hpow := Divisor.degree_poles hF' (u ^ q) hwq
@@ -187,9 +167,8 @@ private theorem finrank_adjoin_apply_sub_pow_le (hF' : IsFunctionField k' F') {�
     (Module.finrank k'⟮τ w - w ^ q⟯ F' : ℤ) ≤ Module.finrank k'⟮w⟯ F' * (q + 1) := by
   obtain ⟨u, rfl⟩ : ∃ u : F'ˣ, (u : F') = w := ⟨Units.mk0 w hw.ne_zero, rfl⟩
   have hD := Divisor.poles_nonneg hF' u
-  have hDτ : 0 ≤ Finsupp.domCongr (Place.equivOfRingEquiv σ τ hτ) (Divisor.poles hF' u) := by
-    simpa only [Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain] using
-      Finsupp.mapDomain_nonneg hD
+  have hDτ : 0 ≤ Finsupp.domCongr (Place.equivOfRingEquiv σ τ hτ) (Divisor.poles hF' u) :=
+    Divisor.domCongr_nonneg _ hD
   have hqD : 0 ≤ (q : ℤ) • Divisor.poles hF' u := zsmul_nonneg hD (by positivity)
   have hmem : τ u - (u : F') ^ q ∈ riemannRochSpace
       (Finsupp.domCongr (Place.equivOfRingEquiv σ τ hτ) (Divisor.poles hF' u) +
@@ -225,8 +204,8 @@ theorem card_degree_eq_one_le_of_constantCompositum_eq_top [Finite k] [Algebra.I
   let _ : Fintype k := Fintype.ofFinite k
   have hF' := IsFunctionField.of_constantCompositum_eq_top hF h
   have : IsDomain (F ⊗[k] k') := isDomain_tensorProduct_of_isIntegrallyClosedIn hex k'
-  have H := productMap_injective_iff_linearDisjoint.mp
-    (productMap_bijective_of_constantCompositum_eq_top (k := k) h).injective
+  have H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F :=
+    linearDisjoint_fieldRange_of_isIntegrallyClosedIn hex
   -- The Frobenius automorphism `τ` of `F' / F`, raising the constants to the power `q = #k`.
   let σ := (FiniteField.frobeniusAlgEquivOfAlgebraic k k').toRingEquiv
   obtain ⟨τ, hτF, hτ⟩ := exists_ringEquiv_of_constantCompositum_eq_top h h
@@ -245,9 +224,14 @@ theorem card_degree_eq_one_le_of_constantCompositum_eq_top [Finite k] [Algebra.I
   have hy0 : τ w - w ^ Fintype.card k ≠ 0 :=
     sub_ne_zero.mpr (apply_ne_pow hF' hτσ hw Fintype.one_lt_card)
   have hzero : ∀ P, 0 < (ℓ P).ord (τ w - w ^ Fintype.card k) := fun P ↦ by
+    -- `τ` fixes the place `ℓ P`, so it preserves the valuation there.
+    have hτℓ : ∀ x, (ℓ P).valuation (τ x) = (ℓ P).valuation x := fun x ↦ by
+      rw [← Place.valuation_equivOfRingEquiv_symm σ τ hτσ,
+        (Place.equivOfRingEquiv σ τ hτσ).symm_apply_eq.mpr
+          (Place.equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq H h hτσ hτF
+            P.property (hℓ P)).symm]
     have hlt := valuation_apply_sub_pow_lt_one
-      (Place.degree_eq_one_of_degree_eq_one_of_integers_comap_eq H h P.property (hℓ P))
-      (valuation_apply_eq_of_integers_comap_eq H h hτσ hτF P.property (hℓ P)) hτq
+      (Place.degree_eq_one_of_degree_eq_one_of_integers_comap_eq H h P.property (hℓ P)) hτℓ hτq
       (hreg P (ℓ P) P.property (hℓ P))
     rwa [(ℓ P).valuation_eq_exp_neg_ord hy0, WithZero.exp_lt_one_iff, neg_lt_zero] at hlt
   -- Count the zeros of `y`.
@@ -263,6 +247,24 @@ theorem card_degree_eq_one_le_of_constantCompositum_eq_top [Finite k] [Algebra.I
   have hle := finrank_adjoin_apply_sub_pow_le hF' hτσ hw (Fintype.card k)
   exact_mod_cast (Nat.cast_le.mpr hcard).trans hle
 
+/-- **Finitely many constants are bad.** At the place of `F'` over a rational place of `F`, a
+function `z` agrees to first order with at most one constant, so only finitely many constants `a`
+make `z - a` vanish at a place over a rational place of `F`. -/
+private theorem finite_setOf_valuation_sub_algebraMap_lt_one [Finite k] [Algebra.IsAlgebraic k k']
+    (hF : IsFunctionField k F) (h : constantCompositum F k' F' = ⊤) (z : F') :
+    {a : k' | ∃ P : Place k F, P.degree = 1 ∧ ∃ Q : Place k' F',
+      Q.integers.comap (algebraMap F F') = P.integers ∧
+        Q.valuation (z - algebraMap k' F' a) < 1}.Finite := by
+  refine ((Place.finite_setOf_degree_eq hF 1).biUnion (t := fun P ↦ {a : k' | ∃ Q : Place k' F',
+    Q.integers.comap (algebraMap F F') = P.integers ∧
+      Q.valuation (z - algebraMap k' F' a) < 1}) fun P hP ↦ ?_).subset
+    fun a ⟨P, hP, ha⟩ ↦ Set.mem_biUnion hP ha
+  refine Set.Subsingleton.finite fun a ⟨Q₁, hQ₁, ha⟩ b ⟨Q₂, hQ₂, hb⟩ ↦ ?_
+  have H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F :=
+    linearDisjoint_fieldRange_of_isIntegrallyClosedIn (P.isIntegrallyClosedIn_of_degree_eq_one hP)
+  rw [Place.eq_of_degree_eq_one_of_integers_comap_eq H h hP hQ₁ hQ₂] at ha
+  exact Q₂.eq_of_valuation_sub_lt_one ha hb
+
 /-- **The point-count bound by the geometric gonality.** Over a finite field `k`, an algebraic
 function field has at most `gonality k' F' · (#k + 1)` rational places,
 where `F' = F · k'` for an infinite algebraic extension `k'` of `k`. For `k'` an algebraic closure
@@ -273,26 +275,7 @@ theorem card_degree_eq_one_le_geometric_gonality [Finite k] [Infinite k']
     Nat.card {P : Place k F // P.degree = 1} ≤ gonality k' F' * (Nat.card k + 1) := by
   have hF' := IsFunctionField.of_constantCompositum_eq_top hF h
   obtain ⟨z, hz, hrank⟩ := exists_finrank_adjoin_eq_gonality hF'
-  -- The constants `a` such that `z - a` vanishes at a place over a rational place of `F` are
-  -- finitely many: each such place admits at most one.
-  have hbad : {a : k' | ∃ P : Place k F, P.degree = 1 ∧ ∃ Q : Place k' F',
-      Q.integers.comap (algebraMap F F') = P.integers ∧
-        Q.valuation (z - algebraMap k' F' a) < 1}.Finite := by
-    refine ((Place.finite_setOf_degree_eq hF 1).biUnion (t := fun P ↦ {a : k' | ∃ Q : Place k' F',
-      Q.integers.comap (algebraMap F F') = P.integers ∧
-        Q.valuation (z - algebraMap k' F' a) < 1}) fun P hP ↦ ?_).subset
-      fun a ⟨P, hP, ha⟩ ↦ Set.mem_biUnion hP ha
-    refine Set.Subsingleton.finite fun a ⟨Q₁, hQ₁, ha⟩ b ⟨Q₂, hQ₂, hb⟩ ↦ by_contra fun hab ↦ ?_
-    have : IsDomain (F ⊗[k] k') :=
-      isDomain_tensorProduct_of_isIntegrallyClosedIn (P.isIntegrallyClosedIn_of_degree_eq_one hP) k'
-    have H := productMap_injective_iff_linearDisjoint.mp
-      (productMap_bijective_of_constantCompositum_eq_top (k := k) h).injective
-    rw [Place.eq_of_degree_eq_one_of_integers_comap_eq H h hP hQ₁ hQ₂] at ha
-    have hsub := Valuation.map_sub_lt _ hb ha
-    rw [sub_sub_sub_cancel_left, ← map_sub,
-      Q₂.isTrivialOn.eq_one _ (sub_ne_zero.mpr hab)] at hsub
-    exact hsub.false
-  obtain ⟨a, ha⟩ := hbad.infinite_compl.nonempty
+  obtain ⟨a, ha⟩ := (finite_setOf_valuation_sub_algebraMap_lt_one hF h z).infinite_compl.nonempty
   have hw : Transcendental k' (z - algebraMap k' F' a)⁻¹ := fun halg ↦ hz <| by
     simpa using (halg.inv).add (isAlgebraic_algebraMap a)
   have hrank' : Module.finrank k'⟮(z - algebraMap k' F' a)⁻¹⟯ F' = gonality k' F' := by
