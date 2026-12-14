@@ -430,8 +430,7 @@ theorem orderTop_laurentQExpansion_discriminant_pow (m : ℕ) :
         (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩)
   have h1 : (UpperHalfPlane.laurentQExpansion N discriminant).orderTop = (N : ℤ) := by
     rw [UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, PowerSeries.orderTop_coe,
-      qExpansion_natCast_discriminant_order]
-    rfl
+      qExpansion_natCast_discriminant_order, ENat.map_natCast]
   have hne : UpperHalfPlane.laurentQExpansion N discriminant ≠ 0 := by
     rw [← HahnSeries.orderTop_ne_top, h1]
     exact WithTop.coe_ne_top
