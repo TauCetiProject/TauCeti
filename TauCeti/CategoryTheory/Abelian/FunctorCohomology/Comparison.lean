@@ -558,25 +558,6 @@ lemma extComparison_comp_extClass {φ : C' ⥤ C}
   omega
 
 
-/-- The contravariant long exact sequence in `Ext(-, F)` induced by a short exact sequence `hS` in
-`C ⥤ AddCommGrpCat`. -/
-private noncomputable def _root_.CategoryTheory.ShortComplex.ShortExact.extContravariantLongExactSeq
-    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
-    (hS : S.ShortExact) (F : C ⥤ AddCommGrpCat.{w}) : TauCeti.LongExactSeq where
-  A n := Ext.{t} S.X₃ F n
-  B n := Ext.{t} S.X₂ F n
-  C n := Ext.{t} S.X₁ F n
-  f n := (Ext.mk₀ S.g).precomp F (zero_add n)
-  g n := (Ext.mk₀ S.f).precomp F (zero_add n)
-  δ n := hS.extClass.precomp F (add_comm 1 n)
-  exact_f_g n := (ShortComplex.ab_exact_iff_function_exact _).mp
-    (Ext.contravariant_sequence_exact₂' hS F n)
-  exact_g_delta n := (ShortComplex.ab_exact_iff_function_exact _).mp
-    (Ext.contravariant_sequence_exact₁' hS F n (n + 1) (add_comm 1 n))
-  exact_delta_f n := (ShortComplex.ab_exact_iff_function_exact _).mp
-    (Ext.contravariant_sequence_exact₃' hS F n (n + 1) (add_comm 1 n))
-  injective_f := have := hS.epi_g; Ext.precomp_mk₀_injective_of_epi F S.g
-
 /-- Transporting `TauCeti.BijectiveUpTo` for `extComparison` across isomorphisms `e : M ≅ N` and
 `e' : M' ≅ N'` commuting with the comparison maps `α` and `α'`. -/
 lemma bijectiveUpTo_extComparison_of_iso (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
@@ -626,7 +607,7 @@ theorem bijectiveUpTo_extComparison_X₃_of_shortExact (φ : C' ⥤ C) (β : φ 
     (h₁ : TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α₁ n : _ → _)) r) :
     TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α₃ n : _ → _)) (r + 1) :=
   TauCeti.LongExactSeq.IsHom.four_lemma
-    (L := hS.extContravariantLongExactSeq.{t} F) (L' := hS'.extContravariantLongExactSeq.{t'} F')
+    (L := hS.extContravariantLongExactSeq F) (L' := hS'.extContravariantLongExactSeq F')
     { comm_f_apply := fun n x ↦ (mk₀_comp_extComparison φ β h₂₃ x).symm
       comm_g_apply := fun n x ↦ (mk₀_comp_extComparison φ β h₁₂ x).symm
       comm_delta_apply := fun n x ↦ by
