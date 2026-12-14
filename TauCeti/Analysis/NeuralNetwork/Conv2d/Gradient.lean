@@ -90,6 +90,60 @@ theorem kernelGrad_apply (s p : ℕ) (x : Fin C → Fin h → Fin w → R)
       ∑ i, ∑ j, g o i j * padRead x c ((s : ℤ) * i + a - p) ((s : ℤ) * j + b - p) :=
   (rfl)
 
+variable (s p : ℕ)
+
+/-- The kernel gradient is additive in the image. -/
+@[simp]
+theorem kernelGrad_add_left (x x' : Fin C → Fin h → Fin w → R)
+    (g : Fin O → Fin oh → Fin ow → R) :
+    (kernelGrad s p (x + x') g : Fin O → Fin C → Fin kh → Fin kw → R) =
+      kernelGrad s p x g + kernelGrad s p x' g := by
+  ext o c a b
+  simp only [kernelGrad_apply, padRead_add, Pi.add_apply, mul_add, sum_add_distrib]
+
+/-- The kernel gradient is additive in the cotangent. -/
+@[simp]
+theorem kernelGrad_add_right (x : Fin C → Fin h → Fin w → R)
+    (g g' : Fin O → Fin oh → Fin ow → R) :
+    (kernelGrad s p x (g + g') : Fin O → Fin C → Fin kh → Fin kw → R) =
+      kernelGrad s p x g + kernelGrad s p x g' := by
+  ext o c a b
+  simp only [kernelGrad_apply, Pi.add_apply, add_mul, sum_add_distrib]
+
+/-- The kernel gradient at the zero image is zero. -/
+@[simp]
+theorem kernelGrad_zero_left (g : Fin O → Fin oh → Fin ow → R) :
+    (kernelGrad s p (0 : Fin C → Fin h → Fin w → R) g : Fin O → Fin C → Fin kh → Fin kw → R) =
+      0 := by
+  ext o c a b
+  simp [kernelGrad_apply]
+
+/-- The kernel gradient for the zero cotangent is zero. -/
+@[simp]
+theorem kernelGrad_zero_right (x : Fin C → Fin h → Fin w → R) :
+    (kernelGrad s p x (0 : Fin O → Fin oh → Fin ow → R) : Fin O → Fin C → Fin kh → Fin kw → R) =
+      0 := by
+  ext o c a b
+  simp [kernelGrad_apply]
+
+/-- The kernel gradient commutes with scalar multiplication of the image. -/
+@[simp]
+theorem kernelGrad_smul_left {M : Type*} [DistribSMul M R] [SMulCommClass M R R] (r : M)
+    (x : Fin C → Fin h → Fin w → R) (g : Fin O → Fin oh → Fin ow → R) :
+    (kernelGrad s p (r • x) g : Fin O → Fin C → Fin kh → Fin kw → R) =
+      r • kernelGrad s p x g := by
+  ext o c a b
+  simp only [kernelGrad_apply, padRead_smul, Pi.smul_apply, mul_smul_comm, smul_sum]
+
+/-- The kernel gradient commutes with scalar multiplication of the cotangent. -/
+@[simp]
+theorem kernelGrad_smul_right {M : Type*} [DistribSMul M R] [IsScalarTower M R R] (r : M)
+    (x : Fin C → Fin h → Fin w → R) (g : Fin O → Fin oh → Fin ow → R) :
+    (kernelGrad s p x (r • g) : Fin O → Fin C → Fin kh → Fin kw → R) =
+      r • kernelGrad s p x g := by
+  ext o c a b
+  simp only [kernelGrad_apply, Pi.smul_apply, smul_mul_assoc, smul_sum]
+
 end KernelGrad
 
 /-- **The kernel gradient is the adjoint of the layer in its kernel.** For every stride, padding,
@@ -105,10 +159,6 @@ theorem sum_conv2d_mul_eq_sum_mul_kernelGrad {R : Type*} [NonUnitalCommSemiring 
   simp_rw [sum_comm (s := (univ : Finset (Fin oh))), sum_comm (s := (univ : Finset (Fin ow)))]
 
 /-! ### The derivative of the layer -/
-
-section Deriv
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The zero-extended read of an image is bounded by the sup norm of the image. -/
 theorem norm_padRead_le {E : Type*} [SeminormedAddGroup E] (x : Fin C → Fin h → Fin w → E)
@@ -126,7 +176,7 @@ theorem norm_padRead_le {E : Type*} [SeminormedAddGroup E] (x : Fin C → Fin h 
 
 /-- The convolution layer is a bounded bilinear map of the kernel and the image, for the sup
 norms on arrays. -/
-theorem isBoundedBilinearMap_conv2d (s p : ℕ) :
+theorem isBoundedBilinearMap_conv2d {𝕜 : Type*} [SeminormedCommRing 𝕜] (s p : ℕ) :
     IsBoundedBilinearMap 𝕜 fun θ : (Fin O → Fin C → Fin kh → Fin kw → 𝕜) ×
         (Fin C → Fin h → Fin w → 𝕜) => (conv2d s p θ.1 θ.2 : Fin O → Fin oh → Fin ow → 𝕜) where
   add_left W V x := conv2d_add_left s p W V x
@@ -156,6 +206,10 @@ theorem isBoundedBilinearMap_conv2d (s p : ℕ) :
     have h0 : 0 ≤ (C * kh * kw + 1 : ℝ) * ‖W‖ * ‖x‖ := by positivity
     exact (pi_norm_le_iff_of_nonneg h0).2 fun o => (pi_norm_le_iff_of_nonneg h0).2 fun i =>
       (pi_norm_le_iff_of_nonneg h0).2 fun j => hentry o i j
+
+section Deriv
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- **The gradients of a convolution layer.** Pair the output `conv2d s p W x + β` of the layer
 with bias, the bias `β o` added at every position of output channel `o`, with a cotangent `g`.
