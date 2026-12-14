@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Basic
 
 /-!
 # The distinguished point of the rigidified Picard functor

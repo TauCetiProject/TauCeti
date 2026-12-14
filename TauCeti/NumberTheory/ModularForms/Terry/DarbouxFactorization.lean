@@ -11,7 +11,7 @@ public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
 public import TauCeti.Algebra.BigOperators.Finset.Range
 public import TauCeti.Algebra.BigOperators.Fin
-public import TauCeti.Analysis.Complex.Periodic
+public import TauCeti.Analysis.Complex.Periodic.Basic
 public import TauCeti.Analysis.Contour.Argument.Principle
 public import TauCeti.NumberTheory.ModularForms.WeakForm
 
@@ -47,8 +47,14 @@ theorem serreDerivativeState_iterate_fst (k : ℂ) (f : ℍ → ℂ) : ∀ n,
   | n + 1 => by
       rw [Function.iterate_succ_apply', serreDerivativeState,
         serreDerivativeState_iterate_fst k f n]
-      push_cast
-      ring
+      push_cast; ring
+
+/-- A successor state's function component is one Serre derivative at the shifted weight. -/
+theorem serreDerivativeState_iterate_succ_snd (k : ℂ) (f : ℍ → ℂ) (n : ℕ) :
+    ((serreDerivativeState^[n + 1]) (k, f)).2 =
+      serreDerivative (k + 2 * n) (((serreDerivativeState^[n]) (k, f)).2) := by
+  rw [Function.iterate_succ_apply', serreDerivativeState,
+    serreDerivativeState_iterate_fst]
 
 /-- The native state iteration preserves holomorphy of its function component. -/
 theorem serreDerivativeState_iterate_mdifferentiable (k : ℂ) {f : ℍ → ℂ} (hf : MDiff f) :
@@ -273,8 +279,7 @@ theorem iteratedSerreDerivative_serreDerivative (k : ℂ) (f : ℍ → ℂ) : �
         serreDerivativeState, serreDerivativeState_iterate_fst,
         iteratedSerreDerivative_serreDerivative k f n]
       congr 1
-      push_cast
-      ring
+      push_cast; ring
 
 /-- A scalar Serre differential operator of order `s`, normalized to have leading coefficient
 one.  Coefficient `j` multiplies the `j`-fold Serre derivative. -/
@@ -327,8 +332,7 @@ theorem eval_smul {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s) (c : ℂ) {f 
   rw [Finset.smul_sum]
   apply Finset.sum_congr rfl
   intro j _
-  simp only [smul_eq_mul]
-  ring
+  simp only [smul_eq_mul]; ring
 
 /-- Being a solution means that the actual evaluated function vanishes identically. -/
 def IsSolution {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s) (f : ℍ → ℂ) : Prop :=
@@ -434,8 +438,7 @@ theorem serreFirstOrderFactor_sub (k : ℂ) {q f g : ℍ → ℂ}
       serreFirstOrderFactor k q f - serreFirstOrderFactor k q g := by
   rw [serreFirstOrderFactor, serreFirstOrderFactor, serreFirstOrderFactor,
     serreDerivative_sub k hf hg]
-  funext z
-  simp only [Pi.sub_apply, Pi.mul_apply]
+  funext z; simp only [Pi.sub_apply, Pi.mul_apply]
   ring
 
 /-- Every iterated derivative of the first-order factor is the leading jet minus its explicit
@@ -496,8 +499,7 @@ theorem serreLogDerivative_slash_character {k : ℤ} {F : ℍ → ℂ} (hF : MDi
     subst F
     rw [serreLogDerivative, serreDerivative_zero]
     have hzero : ((0 : ℍ → ℂ) / 0) = 0 := by
-      funext z
-      simp
+      funext z; simp
     rw [hzero]
     exact SlashAction.zero_slash 2 γ
   rw [TauCeti.serreLogDerivative]
@@ -639,8 +641,7 @@ theorem serreFirstOrderFactor_slash_equivariant {k : ℤ} {q f : ℍ → ℂ}
 /-- A nowhere-zero function lies in the kernel of its logarithmic first-order factor. -/
 theorem serreFirstOrderFactor_self (k : ℂ) {F : ℍ → ℂ} (hF : ∀ z, F z ≠ 0) :
     serreFirstOrderFactor k (serreLogDerivative k F) F = 0 := by
-  funext z
-  simp [serreFirstOrderFactor, serreLogDerivative, hF z]
+  funext z; simp [serreFirstOrderFactor, serreLogDerivative, hF z]
 
 /-- Variation of constants: after multiplying by the chosen solution, its logarithmic
 first-order factor is multiplication by the normalized derivative of the new scalar factor. -/
@@ -665,8 +666,7 @@ theorem serreFirstOrderFactor_lift_of_primitive (k : ℂ) {F g z : ℍ → ℂ}
     (hF : MDiff F) (hF0 : ∀ τ, F τ ≠ 0) (hz : MDiff z) (hDz : D z = g / F) :
     serreFirstOrderFactor k (serreLogDerivative k F) (F * z) = g := by
   rw [serreFirstOrderFactor_mul_solution k hF hF0 hz, hDz]
-  funext τ
-  simp only [Pi.mul_apply, Pi.div_apply]
+  funext τ; simp only [Pi.mul_apply, Pi.div_apply]
   simpa only [div_eq_mul_inv, mul_assoc] using mul_div_cancel_left₀ (g τ) (hF0 τ)
 
 /-- A holomorphic first-order factor annihilating `F` forces its Serre derivative to vanish at
@@ -851,8 +851,7 @@ theorem sum_darboux_telescoping {R : Type*} [CommRing R] (s : ℕ) (b d J : ℕ 
     rw [Finset.sum_range_succ]
     simp only [Nat.sub_self]
   rw [hL, hD, hC, hB, hb, hd]
-  simp only [one_mul, sub_mul, Finset.sum_sub_distrib]
-  ring
+  simp only [one_mul, sub_mul, Finset.sum_sub_distrib]; ring
 
 /-- The top-down triangular equations uniquely determine the quotient coefficients. -/
 theorem eq_darbouxDescendingCoeff_iff {s : ℕ} {b : ℕ → ℍ → ℂ} {q : ℍ → ℂ}
@@ -994,8 +993,7 @@ theorem isWeakCoefficient_class (Γ : Subgroup SL(2, ℤ)) :
   mul {a b} {f g} hf hg := by
     rw [IsWeakCoefficient]
     convert hf.mul hg using 1
-    push_cast
-    ring
+    push_cast; ring
   smul {n} c {f} hf := hf.smul c
 
 /-- Starting from weight two, the iterated Serre jets have weights `2(r+1)`. -/
