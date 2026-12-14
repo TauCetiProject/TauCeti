@@ -35,21 +35,23 @@ def postcomp (adj : f ⊣ g) (c : B) :
     CategoryTheory.Adjunction (Bicategory.postcomp c f) (Bicategory.postcomp c g) :=
   CategoryTheory.Adjunction.mkOfHomEquiv {
     homEquiv _ _ := adj.homEquiv₂
-    homEquiv_naturality_left_symm α β := by
+    homEquiv_naturality_left_symm := by
+      intro X' X Y α β
+      simp only [Bicategory.postcomp_obj] at α β ⊢
       -- Match the hom-set transpose across the postcomposition functor object types.
       erw [homEquiv₂_symm_apply, homEquiv₂_symm_apply, comp_whiskerRight]
       simp only [Bicategory.postcomp_map]
       erw [Category.assoc]
-      -- After reassociating, the remaining object projections reduce definitionally:
-      -- (Bicategory.postcomp c f).obj p is p ≫ f, and likewise for g.
+      -- The object wrappers are already normalized; the expanded mate composites now coincide.
       rfl
-    homEquiv_naturality_right α β := by
+    homEquiv_naturality_right := by
+      intro X Y Y' α β
+      simp only [Bicategory.postcomp_obj] at α β ⊢
       -- Match the hom-set transpose across the postcomposition functor object types.
       erw [homEquiv₂_apply, homEquiv₂_apply, comp_whiskerRight]
       simp only [Bicategory.postcomp_map]
       erw [Category.assoc, Category.assoc, Category.assoc]
-      -- After reassociating, the remaining object projections reduce definitionally:
-      -- (Bicategory.postcomp c f).obj p is p ≫ f, and likewise for g.
+      -- The object wrappers are already normalized; the expanded mate composites now coincide.
       rfl }
 
 /-- The hom-category adjunction uses the original bicategorical transpose. -/
