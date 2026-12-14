@@ -252,11 +252,8 @@ theorem
   obtain ⟨y, hyper, hy, κ, hκ, C, hdecay⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_realChart_add_mul_endChart hω
       (q := .zero) ha (T := T')
-      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ hKH z x v (by simpa using hz))
-        (fun hw0 ↦ by
-          rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-          linarith [le_max_right (max T₀ T) 1])
-        (hT₀.trans hw) x)
+      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero hKH
+        (zero_lt_one.trans_le (le_max_right _ 1)) hT₀ hw x)
       hH hHs hU
       (fun ζ hζ ↦ by
         rw [realChart_add_mul_positiveEndChart_zero]
@@ -334,25 +331,18 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_inf
   -- The output end is the end of `∞` read through the identity `w ↦ 0 + 1 w`.
   have hA : (realChart fun w ↦ 0 + 1 * w) ∘ endChart .inf = endChart .inf :=
     funext fun z ↦ realChart_zero_add_one_mul _
-  have hpos (s t : ℝ) : positiveEndChart .inf (s, t) = endChart .inf (-s, -t) := by
-    rw [positiveEndChart_mk, Puncture.endSign_inf, neg_one_mul, neg_one_mul]
   obtain ⟨y, hyper, hy, κ, hκ, C, hdecay⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_realChart_add_mul_endChart hω
       (q := .inf) (c := 0) (a := 1) one_ne_zero (T := T')
-      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-        (fun z x v hz ↦ by
-          simpa using hKH z x v (by simp only [Puncture.endSign_inf] at hz; linarith))
-        (fun hw0 ↦ by
-          rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-          linarith [le_max_right (max T₀ T) 1])
-        (hT₀.trans hw) x)
+      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf hKH
+        (zero_lt_one.trans_le (le_max_right _ 1)) hT₀ hw x)
       hH hHs hU
       (fun ⟨s, t⟩ hζ ↦ by
-        rw [realChart_zero_add_one_mul, hpos]
+        rw [realChart_zero_add_one_mul, positiveEndChart_inf]
         exact hUT _ _ (hT.trans_lt hζ))
       hu hfloer hE hB
       (fun ⟨s, t⟩ hζ ↦ by
-        rw [realChart_zero_add_one_mul, hpos]
+        rw [realChart_zero_add_one_mul, positiveEndChart_inf]
         exact huB _ _ (hT.trans_lt hζ))
       (fun s t hs ↦ by
         rw [realChart_zero_add_one_mul, Puncture.endSign_inf, neg_one_mul]
@@ -474,8 +464,8 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_movingEnds 
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_inf hω hKH' hHout
       hHouts hS (T := max T b')
       (fun s t hs ↦ by
-        simpa only [realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
-          neg_one_mul, neg_neg] using hb' (s, -t) ((le_max_right T b').trans_lt hs))
+        simpa only [realChart_zero_add_one_mul, positiveEndChart_inf, neg_neg] using
+          hb' (s, -t) ((le_max_right T b').trans_lt hs))
       hu hfloer hE (hB none) (fun s t hs ↦ huB' s t ((le_max_left T b').trans_lt hs))
       (fun s t hs ↦ hJ' s t ((le_max_left T b').trans_lt hs)) (hJt none) (φ none) (hBφ none)
       (hφ none) (hHH' none) (hH' none) (hH'per none) (hJJ' none) (hW none) (hJ'' none)
