@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # Ordered eigenvalues of Gram matrices
@@ -56,8 +56,7 @@ singular values `σᵢ` of `A` with `i < card m`. -/
 theorem charpoly_mul_conjTranspose_self (A : Matrix m n 𝕜) :
     (A * Aᴴ).charpoly =
       ∏ i : Fin (Fintype.card m), (X - C (((toEuclideanLin A).singularValues i : 𝕜) ^ 2)) := by
-  rw [(isHermitian_mul_conjTranspose_self A).charpoly_eq,
-    IsHermitian.prod_comp_eigenvalues _ fun x ↦ X - C (x : 𝕜)]
+  rw [(isHermitian_mul_conjTranspose_self A).charpoly_eq_prod_eigenvalues₀]
   simp [eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
 
 open Polynomial in
@@ -67,8 +66,7 @@ singular values `σᵢ` of `A` with `i < card n`. -/
 theorem charpoly_conjTranspose_mul_self (A : Matrix m n 𝕜) :
     (Aᴴ * A).charpoly =
       ∏ i : Fin (Fintype.card n), (X - C (((toEuclideanLin A).singularValues i : 𝕜) ^ 2)) := by
-  rw [(isHermitian_conjTranspose_mul_self A).charpoly_eq,
-    IsHermitian.prod_comp_eigenvalues _ fun x ↦ X - C (x : 𝕜)]
+  rw [(isHermitian_conjTranspose_mul_self A).charpoly_eq_prod_eigenvalues₀]
   simp [eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues]
 
 /-- **Gram eigenvalues.** The squared singular values of `A` are the decreasing eigenvalues of

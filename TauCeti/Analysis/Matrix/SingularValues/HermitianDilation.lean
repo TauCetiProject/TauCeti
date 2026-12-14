@@ -40,9 +40,10 @@ measure of the dilation is `Matrix.spectralMeasure_fromBlocks_zero_conjTranspose
   of a square matrix is `∏ (X - σᵢ)(X + σᵢ)`.
 * `Matrix.eigenvalues₀_fromBlocks_zero_conjTranspose`: the decreasing eigenvalues of the dilation
   of a square matrix.
-* `Matrix.fromBlocks_zero_conjTranspose_mul_fromBlocks_neg`: the block eigenvector equation.
-* `Matrix.inv_sqrt_two_smul_fromBlocks_neg_mem_unitary`: the eigenvector matrix, scaled by
-  `1 / √2`, is unitary.
+* `Matrix.fromBlocks_zero_conjTranspose_mul_fromBlocks_self_self_neg`: the block eigenvector
+  equation.
+* `Matrix.inv_sqrt_two_smul_fromBlocks_self_self_neg_mem_unitary`: the eigenvector matrix, scaled
+  by `1 / √2`, is unitary.
 
 ## References
 
@@ -137,8 +138,8 @@ variable {α l : Type*}
 `W = [[V, V], [U, -U]]` satisfies `[[0, Aᴴ], [A, 0]] W = W diag(Σ, -Σ)`. For a diagonal `Σ` the
 columns `(vᵢ, uᵢ)` and `(vᵢ, -uᵢ)` of `W` are eigenvectors of the dilation for `Σᵢᵢ` and
 `-Σᵢᵢ`. -/
-theorem fromBlocks_zero_conjTranspose_mul_fromBlocks_neg [Fintype l] [NonUnitalNonAssocRing α]
-    [Star α]
+theorem fromBlocks_zero_conjTranspose_mul_fromBlocks_self_self_neg [Fintype l]
+    [NonUnitalNonAssocRing α] [Star α]
     {A : Matrix m n α} {U : Matrix m l α} {V : Matrix n l α} {S : Matrix l l α}
     (hV : A * V = U * S) (hU : Aᴴ * U = V * S) :
     fromBlocks 0 Aᴴ A 0 * fromBlocks V V U (-U) =
@@ -147,7 +148,7 @@ theorem fromBlocks_zero_conjTranspose_mul_fromBlocks_neg [Fintype l] [NonUnitalN
 
 /-- If `U` and `V` have orthonormal columns, then so has `[[V, V], [U, -U]]` up to the factor
 `√2`: its Gram matrix is `2`. -/
-theorem conjTranspose_fromBlocks_neg_mul_self [DecidableEq l] [Ring α] [StarRing α]
+theorem conjTranspose_fromBlocks_self_self_neg_mul_self [DecidableEq l] [Ring α] [StarRing α]
     {U : Matrix m l α} {V : Matrix n l α} (hU : Uᴴ * U = 1) (hV : Vᴴ * V = 1) :
     (fromBlocks V V U (-U))ᴴ * fromBlocks V V U (-U) = 2 := by
   rw [fromBlocks_conjTranspose, fromBlocks_multiply]
@@ -155,26 +156,26 @@ theorem conjTranspose_fromBlocks_neg_mul_self [DecidableEq l] [Ring α] [StarRin
   rw [← one_add_one_eq_two, ← fromBlocks_one, fromBlocks_add, add_zero]
 
 /-- If `U` and `V` are unitary, then so is `[[V, V], [U, -U]] / √2`. -/
-theorem inv_sqrt_two_smul_fromBlocks_neg_mem_unitary [DecidableEq n] {U V : Matrix n n 𝕜}
-    (hU : U ∈ unitary (Matrix n n 𝕜)) (hV : V ∈ unitary (Matrix n n 𝕜)) :
+theorem inv_sqrt_two_smul_fromBlocks_self_self_neg_mem_unitary [DecidableEq n]
+    {U V : Matrix n n 𝕜} (hU : U ∈ unitary (Matrix n n 𝕜)) (hV : V ∈ unitary (Matrix n n 𝕜)) :
     (√2)⁻¹ • fromBlocks V V U (-U) ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) 𝕜) := by
   refine mem_unitaryGroup_iff'.mpr ?_
-  rw [star_eq_conjTranspose, conjTranspose_smul,
-    smul_mul_smul_comm, conjTranspose_fromBlocks_neg_mul_self (Unitary.star_mul_self_of_mem hU)
-      (Unitary.star_mul_self_of_mem hV), star_trivial, ← mul_inv,
-    Real.mul_self_sqrt zero_le_two, inv_smul_eq_iff₀ two_ne_zero, two_smul, one_add_one_eq_two]
+  rw [star_eq_conjTranspose, conjTranspose_smul, smul_mul_smul_comm,
+    conjTranspose_fromBlocks_self_self_neg_mul_self (Unitary.star_mul_self_of_mem hU)
+      (Unitary.star_mul_self_of_mem hV)]
+  simp [← mul_inv, inv_smul_eq_iff₀, two_smul, one_add_one_eq_two]
 
 /-- **Eigenvectors of the Hermitian dilation from a singular value decomposition.** If
 `Uᴴ A V = Σ` with `U`, `V` unitary and `Σ` Hermitian, such as the real diagonal of the singular
 values of `A`, then `[[0, Aᴴ], [A, 0]] W = W diag(Σ, -Σ)` for `W = [[V, V], [U, -U]]`. -/
-theorem fromBlocks_zero_conjTranspose_mul_fromBlocks_neg_of_unitary [DecidableEq n]
+theorem fromBlocks_zero_conjTranspose_mul_fromBlocks_self_self_neg_of_unitary [DecidableEq n]
     {A U V S : Matrix n n 𝕜} (hU : U ∈ unitary (Matrix n n 𝕜))
     (hV : V ∈ unitary (Matrix n n 𝕜)) (hS : Uᴴ * A * V = S) (hSh : S.IsHermitian) :
     fromBlocks 0 Aᴴ A 0 * fromBlocks V V U (-U) =
       fromBlocks V V U (-U) * fromBlocks S 0 0 (-S) := by
   have hU' : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
   have hV' : V * Vᴴ = 1 := Unitary.mul_star_self_of_mem hV
-  refine fromBlocks_zero_conjTranspose_mul_fromBlocks_neg ?_ ?_
+  refine fromBlocks_zero_conjTranspose_mul_fromBlocks_self_self_neg ?_ ?_
   · rw [← hS, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hU', Matrix.one_mul]
   · rw [← hSh.eq, ← hS, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
       ← Matrix.mul_assoc, ← Matrix.mul_assoc, hV', Matrix.one_mul]
