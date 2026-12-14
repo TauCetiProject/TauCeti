@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.RestrictedProduct.Box
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Integral subgroups of restricted products
@@ -251,14 +252,8 @@ theorem exists_finset_forall_mem_of_mem_nhds_one {R : ι → Type*} [∀ i, One 
   have hf : Continuous f := isEmbedding_structureMap.continuous
   have hs' : f ⁻¹' s ∈ 𝓝 (fun i ↦ ⟨1, one_mem (C i)⟩ : ∀ i, (C i : Set (R i))) :=
     hf.continuousAt.preimage_mem_nhds hs
-  rw [nhds_pi, Filter.mem_pi'] at hs'
-  obtain ⟨T, V, hV, hTV⟩ := hs'
-  refine ⟨T, fun z hz hzT ↦ ?_⟩
-  have hmem : (fun i ↦ (⟨z i, hz i⟩ : (C i : Set (R i)))) ∈ f ⁻¹' s := hTV fun i hi ↦ by
-    have hone : (⟨z i, hz i⟩ : (C i : Set (R i))) = ⟨1, one_mem (C i)⟩ := Subtype.ext (hzT i hi)
-    rw [hone]
-    exact mem_of_mem_nhds (hV i)
-  exact hmem
+  obtain ⟨T, hT⟩ := TauCeti.exists_finset_forall_mem_of_mem_nhds hs'
+  exact ⟨T, fun z hz hzT ↦ hT (fun i ↦ ⟨z i, hz i⟩) fun i hi ↦ Subtype.ext (hzT i hi)⟩
 
 /-- A restricted product of discrete groups has arbitrarily small open subgroups: every
 neighbourhood of `1` contains the open subgroup of the elements lying in the reference subgroups
