@@ -31,7 +31,7 @@ maximum mean discrepancy of two finite measures is
 where `m_μ = ∫ x dμ` is the mean and `S_μ = (∫ ⟪bᵢ, x⟫ ⟪bⱼ, x⟫ dμ)ᵢⱼ` the second-moment matrix.
 Consequently two finite measures with the same mass, mean and second moments have the same mean
 embedding, and in a nonzero finite-dimensional space the quadratic kernel is not characteristic:
-its mean embedding does not separate probability measures.
+its mean embedding does not separate probability measures with integrable feature maps.
 
 ## Main definitions
 
@@ -263,13 +263,15 @@ theorem kernelMeanEmbedding_polynomialKernel_two_eq [FiniteDimensional ℝ E] {c
 
 /-- **The quadratic kernel is not characteristic.** On a nonzero finite-dimensional real inner
 product space, the mean embedding of the kernel `(c + ⟪x, y⟫) ^ 2`, `c ≥ 0`, is not injective on
-probability measures: for `x ≠ 0`, the laws `(δ_x + δ_{-x}) / 2` and
+the probability measures whose feature map is integrable: for `x ≠ 0`, the laws
+`(δ_x + δ_{-x}) / 2` and
 `(δ_{2x} + δ_{-2x}) / 8 + 3 δ_0 / 4` are distinct but share their mean `0` and their second
 moments. -/
 theorem not_injOn_kernelMeanEmbedding_polynomialKernel_two [FiniteDimensional ℝ E] [Nontrivial E]
     [BorelSpace E] {c : ℝ} (hc : 0 ≤ c) :
     ¬ Set.InjOn (posSemidef_polynomialKernel (E := E) hc 2).kernelMeanEmbedding
-      {μ : Measure E | IsProbabilityMeasure μ} := by
+      {μ : Measure E | IsProbabilityMeasure μ ∧
+        Integrable (posSemidef_polynomialKernel (E := E) hc 2).kolmogorovFeature μ} := by
   obtain ⟨x, hx⟩ := exists_ne (0 : E)
   set μ : Measure E := (2⁻¹ : ENNReal) • (Measure.dirac x + Measure.dirac (-x)) with hμdef
   set ν : Measure E := (8⁻¹ : ENNReal) • (Measure.dirac ((2 : ℝ) • x) +
@@ -301,7 +303,9 @@ theorem not_injOn_kernelMeanEmbedding_polynomialKernel_two [FiniteDimensional �
       integral_smul_measure, integral_dirac, integral_dirac, integral_dirac]
     simp
   intro hinj
-  have heq := hinj hμprob hνprob (kernelMeanEmbedding_polynomialKernel_two_eq hc hμL hνL
+  have heq := hinj ⟨hμprob, integrable_kolmogorovFeature_polynomialKernel_two hc hμL⟩
+    ⟨hνprob, integrable_kolmogorovFeature_polynomialKernel_two hc hνL⟩
+    (kernelMeanEmbedding_polynomialKernel_two_eq hc hμL hνL
     (by simp)
     (ext_inner_left ℝ fun v ↦ by
       rw [← integral_inner (f := fun y : E ↦ y) (hμL.integrable one_le_two),
