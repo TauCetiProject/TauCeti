@@ -33,7 +33,7 @@ of a group topology on `V`, the *lattice topology* `TauCeti.latticeTopology S f`
 * every continuous `R`-linear map from `M` to a topological `K`-module with an `R`-linear topology
   extends uniquely to a continuous `K`-linear map from `V`, provided `0` is a limit of elements of
   `S` in `K` (`TauCeti.existsUnique_continuous_comp_eq_latticeTopology`). Hence, under the same
-  hypothesis, the lattice topology is coarser than every `R`-linear topological `K`-module topology
+  hypothesis, the lattice topology is finer than every `R`-linear topological `K`-module topology
   on `V` making `f` continuous (`TauCeti.latticeTopology_le`). When moreover `K` is a topological
   ring in which `R` is a neighbourhood of zero (as for `ℤ_ℓ ⊆ ℚ_ℓ`), the lattice topology is itself
   such a topology, hence the finest one.
@@ -62,7 +62,7 @@ is false.
 * `TauCeti.continuous_of_continuous_comp_latticeTopology`: a `K`-linear map out of `V` is
   continuous when its composite with `f` is.
 * `TauCeti.existsUnique_continuous_comp_eq_latticeTopology`: the universal property.
-* `TauCeti.latticeTopology_le`: the lattice topology is coarser than every such topology.
+* `TauCeti.latticeTopology_le`: the lattice topology is finer than every such topology.
 
 ## References
 
@@ -130,14 +130,19 @@ theorem smul (h : IsOpenLattice S f Ω) (t : S) : IsOpenLattice S f ((t : R) •
   isOpen_setOf_mk'_mem s := by
     simpa only [IsLocalizedModule.mk'_mem_smul_submodule_iff] using h.isOpen_setOf_mk'_mem (s * t)
 
+/-- For an open lattice `Ω` and `s ∈ S`, the preimage of `Ω` under `m ↦ f m / s` is open. -/
+theorem isOpen_comap_mk'LinearMap (h : IsOpenLattice S f Ω) (s : S) :
+    IsOpen (Ω.comap (IsLocalizedModule.mk'LinearMap f s) : Set M) := by
+  rw [IsLocalizedModule.coe_comap_mk'LinearMap]
+  exact h.isOpen_setOf_mk'_mem s
+
 /-- An `R`-submodule containing an open lattice is an open lattice. -/
 theorem mono [IsTopologicalAddGroup M] (h : IsOpenLattice S f Ω) (hle : Ω ≤ Ω') :
     IsOpenLattice S f Ω' where
   exists_smul_mem v := (h.exists_smul_mem v).imp fun _ hs ↦ hle hs
-  isOpen_setOf_mk'_mem s :=
-    Submodule.isOpen_mono (U := Ω.comap (IsLocalizedModule.mk'LinearMap f s))
-      (P := Ω'.comap (IsLocalizedModule.mk'LinearMap f s)) (fun _ hm ↦ hle hm)
-      (h.isOpen_setOf_mk'_mem s)
+  isOpen_setOf_mk'_mem s := by
+    rw [← IsLocalizedModule.coe_comap_mk'LinearMap]
+    exact Submodule.isOpen_mono (Submodule.comap_mono hle) (h.isOpen_comap_mk'LinearMap s)
 
 end IsOpenLattice
 
@@ -290,7 +295,7 @@ theorem existsUnique_continuous_comp_eq_latticeTopology
     exact LinearMap.restrictScalars_injective R
       (IsLocalizedModule.ext S f hW (hg'.trans (IsLocalizedModule.lift_comp S f g hW).symm))
 
-/-- **The lattice topology is coarser** than every `R`-linear topology `t` on `V` that makes `V` a
+/-- **The lattice topology is finer** than every `R`-linear topology `t` on `V` that makes `V` a
 topological `K`-module and `f` continuous, when `0` is a limit of elements of `S` in `K`. If
 moreover `K` is a topological ring in which the image of `R` is a neighbourhood of zero, then the
 lattice topology has these properties itself (`TauCeti.isLinearTopology_latticeTopology`,

@@ -20,6 +20,8 @@ For a localization map `f : M → M'` at a submonoid `S` of `R` and a fixed `s �
 
 ## Main results
 
+* `IsLocalizedModule.coe_comap_mk'LinearMap`: the preimage of `N` under `m ↦ f m / s` is the set
+  of `m` with `f m / s ∈ N`.
 * `IsLocalizedModule.mk'_mem_smul_submodule_iff`: for `t ∈ S`, the fraction `f m / s` lies in
   `t • N` exactly when `f m / (s * t)` lies in `N`.
 -/
@@ -43,6 +45,12 @@ variable {R M M' : Type*} [CommSemiring R] {S : Submonoid R} [AddCommMonoid M] [
 @[simp]
 theorem mk'LinearMap_apply (s : S) (m : M) : mk'LinearMap f s m = mk' f m s :=
   rfl
+
+/-- The preimage of a submodule `N` under `m ↦ f m / s` is the set of `m` with `f m / s ∈ N`. -/
+theorem coe_comap_mk'LinearMap (N : Submodule R M') (s : S) :
+    (N.comap (mk'LinearMap f s) : Set M) = {m | mk' f m s ∈ N} := by
+  ext m
+  simp
 
 /-- For `t ∈ S`, the fraction `f m / s` lies in `t • N` exactly when `f m / (s * t)` lies in
 `N`. -/

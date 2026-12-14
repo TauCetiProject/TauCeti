@@ -78,20 +78,25 @@ theorem isOpenLattice_iInf_comap (ρ : ContinuousRep G R M) {Ω : Submodule R V}
   exists_smul_mem v := by
     -- the compact orbit of `m` lies in one of the increasing open sets `f⁻¹(s⁻¹ Ω)`
     obtain ⟨⟨m, t⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f v
-    let U : S → Set M := fun s ↦ f ⁻¹' (Ω.comap (DistribSMul.toLinearMap R V (s : R)))
-    obtain ⟨s, hs⟩ := (isCompact_range (ρ.continuous_orbit m)).elim_directed_cover U
-      (fun s ↦ (hΩ.mono fun w hw ↦ Ω.smul_mem (s : R) hw).isOpen_preimage)
-      (fun a _ ↦ Set.mem_iUnion.2 ((hΩ.exists_smul_mem (f a)).imp fun s hs ↦ by
-        simpa [U, Submonoid.smul_def] using hs))
-      fun s s' ↦ ⟨s * s', fun a ha ↦ by
-          simpa [U, mul_comm (s : R), mul_smul] using Ω.smul_mem (s' : R) ha,
-        fun a ha ↦ by simpa [U, mul_smul] using Ω.smul_mem (s : R) ha⟩
+    let U : S → Set M := fun s ↦ {a | s • f a ∈ Ω}
+    have hU (s : S) : IsOpen (U s) := by
+      -- `U s` is the preimage under `f` of the open lattice `{v | s • v ∈ Ω} ⊇ Ω`
+      have hle : Ω ≤ Ω.comap ((s : R) • LinearMap.id) := fun w hw ↦ Ω.smul_mem (s : R) hw
+      convert (hΩ.mono hle).isOpen_preimage using 1
+      ext a
+      simp [U, Submonoid.smul_def]
+    have hmono {s s' : S} {a : M} (ha : a ∈ U s) : a ∈ U (s' * s) := by
+      change (s' * s) • f a ∈ Ω
+      rw [mul_smul]
+      exact Ω.smul_of_tower_mem s' ha
+    obtain ⟨s, hs⟩ := (isCompact_range (ρ.continuous_orbit m)).elim_directed_cover U hU
+      (fun a _ ↦ Set.mem_iUnion.2 (hΩ.exists_smul_mem (f a)))
+      fun s s' ↦ ⟨s * s', fun _ ha ↦ mul_comm s s' ▸ hmono ha, fun _ ha ↦ hmono ha⟩
     refine ⟨s * t, Submodule.mem_iInf _ |>.2 fun g ↦ ?_⟩
-    have hg : f (ρ g m) ∈ Ω.comap (DistribSMul.toLinearMap R V (s : R)) :=
-      hs ⟨g, rfl⟩
-    have key : (t : R) • IsLocalizedModule.mk' f (ρ g m) t = f (ρ g m) := by
-      rw [← Submonoid.smul_def, IsLocalizedModule.mk'_cancel']
-    simpa [mul_smul, Submonoid.smul_def, key] using hg
+    have hg : s • f (ρ g m) ∈ Ω := hs ⟨g, rfl⟩
+    rw [Function.uncurry_apply_pair, Submodule.mem_comap, LinearMap.map_smul_of_tower,
+      IsLocalizedModule.map_mk', mul_smul, IsLocalizedModule.mk'_cancel']
+    exact hg
   isOpen_setOf_mk'_mem s := by
     -- the `m` whose orbit stays in the open submodule `{m | f m / s ∈ Ω}`
     have hset : {m | IsLocalizedModule.mk' f m s ∈
@@ -101,7 +106,7 @@ theorem isOpenLattice_iInf_comap (ρ : ContinuousRep G R M) {Ω : Submodule R V}
       ext m
       simp [Submodule.mem_iInf]
     rw [hset]
-    exact isOpen_iInf_comap ρ (hΩ.isOpen_setOf_mk'_mem s)
+    exact isOpen_iInf_comap ρ (hΩ.isOpen_comap_mk'LinearMap s)
 
 /-- **The localized action of a compact monoid is jointly continuous.** For a jointly continuous
 representation `ρ` of a compact monoid `G` on `M`, the action map `G × V → V` of the localized
