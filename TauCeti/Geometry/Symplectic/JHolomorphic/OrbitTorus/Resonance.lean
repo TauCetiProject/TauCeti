@@ -52,7 +52,10 @@ determinant one at which `P ^ n` has the eigenvalue `1`, one also expects
 `det (1 + P ^ n) = 2 + trace (P ^ n) = 4`, so that both tori have twist index `0` (not formalized
 here). Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of
 `p₁`, `q` and `q'`, all with the labels that their return maps prescribe
-(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`). For
+(`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`). That
+theorem derives `sgn det (1 + P₁) = sgn det (1 + P₀)` from the index of `φ_τ^[2]`, so it assumes
+`n ≥ 3`; the case `n = 2`, in which this sign follows from the index of `φ_τ^[n]` instead, is only
+a remark in `TauCeti.Dynamics.PeriodicPts.Resonance` and is not covered by the count theorem. For
 instance an elliptic fixed point, of local series `1 / (1 - t)`, stays elliptic and sheds an
 elliptic orbit of period `n`, of series `1 / (1 - tⁿ)` in the class of the torus of the fixed
 point, and a positive hyperbolic one, of series `1 - tⁿ` in that class: their product is `1`.
@@ -69,7 +72,7 @@ operators of the orbit tori is a separate comparison.
 ## Main results
 
 * `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`: invariance
-  of the count under the resonant bifurcation of an orbit torus.
+  of the count under the resonant bifurcation of an orbit torus of order `n ≥ 3`.
 
 ## References
 

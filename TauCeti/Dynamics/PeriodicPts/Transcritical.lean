@@ -330,10 +330,7 @@ theorem sign_det_one_add_eq (hH : H.IsTranscritical U p₀ p₁ q₀ q₁)
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₀')
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₁')
-  rw [ContinuousLinearMap.det_one_sub_comp_self, ContinuousLinearMap.det_one_sub_comp_self,
-    sign_mul, sign_mul, ← h₁'] at h₂
-  exact (mul_left_cancel₀ (sign_ne_zero.2
-    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₁')) h₂).symm
+  exact ContinuousLinearMap.sign_det_one_add_eq_of_comp_self hQ₁' h₂.symm h₁'
 
 end IsTranscritical
 

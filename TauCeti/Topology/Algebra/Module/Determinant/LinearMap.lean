@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 
 import TauCeti.LinearAlgebra.Determinant.IdSub
@@ -19,7 +20,8 @@ determinant identities for linear maps hold for continuous linear maps as well. 
 the factorization `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`, from
 `1 - f ∘L f = (1 - f) ∘L (1 + f)` (`LinearMap.det_one_sub_comp_self`), the nonnegativity of
 `det (1 + f ∘L f)` over the reals (`LinearMap.det_one_add_comp_self_nonneg`), the divisibility of
-`det (1 - f ^ n)` by `det (1 - f)` (`LinearMap.det_one_sub_dvd_det_one_sub_pow`), and reads the
+`det (1 - f ^ n)` by `det (1 - f)` (`LinearMap.det_one_sub_dvd_det_one_sub_pow`) and its analogue
+for `f ∘L f`, and reads the
 determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the matrices
 `1 ∓ LinearMap.toMatrix' f`.
 
@@ -29,8 +31,12 @@ determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the m
 * `ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self`,
   `ContinuousLinearMap.det_one_add_ne_zero_of_comp_self`: if `det (1 - f ∘L f) ≠ 0`, then
   `det (1 - f) ≠ 0` and `det (1 + f) ≠ 0`.
+* `ContinuousLinearMap.sign_det_one_add_eq_of_comp_self`: over the reals, maps with the same signs
+  of `det (1 - f ∘L f)` and `det (1 - f)`, the first nonzero, have the same sign of `det (1 + f)`.
 * `ContinuousLinearMap.det_one_add_comp_self_nonneg`: `0 ≤ det (1 + f ∘L f)` over the reals.
 * `ContinuousLinearMap.det_one_sub_dvd_det_one_sub_pow`: `det (1 - f)` divides `det (1 - f ^ n)`.
+* `ContinuousLinearMap.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow`: `det (1 - f ∘L f)`
+  divides `det (1 - fⁿ ∘L fⁿ)`.
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
   `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
   of the matrix `1 ∓ LinearMap.toMatrix' f`.
@@ -65,6 +71,18 @@ theorem det_one_add_ne_zero_of_comp_self {M : Type*} [TopologicalSpace M] [AddCo
     [IsTopologicalAddGroup M] [Module R M] {f : M →L[R] M} (h : (1 - f ∘L f).det ≠ 0) :
     (1 + f).det ≠ 0 :=
   right_ne_zero_of_mul (det_one_sub_comp_self f ▸ h)
+
+/-- **Sign of `det (1 + f)` from those of `det (1 - f ∘L f)` and `det (1 - f)`**: over the reals,
+if `det (1 - f ∘L f) ≠ 0` and `f` and `g` have the same signs of `det (1 - f ∘L f)` and of
+`det (1 - f)`, then they have the same sign of `det (1 + f)`, by
+`ContinuousLinearMap.det_one_sub_comp_self`. -/
+theorem sign_det_one_add_eq_of_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module ℝ M] {f g : M →L[ℝ] M} (hf : (1 - f ∘L f).det ≠ 0)
+    (h₂ : SignType.sign (1 - f ∘L f).det = SignType.sign (1 - g ∘L g).det)
+    (h₁ : SignType.sign (1 - f).det = SignType.sign (1 - g).det) :
+    SignType.sign (1 + f).det = SignType.sign (1 + g).det := by
+  rw [det_one_sub_comp_self, det_one_sub_comp_self, sign_mul, sign_mul, ← h₁] at h₂
+  exact mul_left_cancel₀ (sign_ne_zero.2 (det_one_sub_ne_zero_of_comp_self hf)) h₂
 
 /-- The determinant of `1 + f ∘L f` is nonnegative for a continuous linear endomorphism `f` of a
 real vector space. This is `LinearMap.det_one_add_comp_self_nonneg` for the underlying linear

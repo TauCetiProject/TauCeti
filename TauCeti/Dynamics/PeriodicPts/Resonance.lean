@@ -506,10 +506,7 @@ theorem sign_det_one_add_eq (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (h
   have h₁' := hH.sign_det_one_sub_eq hP₀ hP₁
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
-  rw [ContinuousLinearMap.det_one_sub_comp_self,
-    ContinuousLinearMap.det_one_sub_comp_self, sign_mul, sign_mul, h₁'] at h₂
-  exact mul_left_cancel₀ (sign_ne_zero.2
-    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')) h₂
+  exact ContinuousLinearMap.sign_det_one_add_eq_of_comp_self hP₁' h₂ h₁'
 
 end IsResonantBifurcation
 
