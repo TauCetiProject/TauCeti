@@ -55,8 +55,8 @@ theorem eq_of_sum_mul_eq_of_sum_sq_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
   intro i
   have hi := (sum_eq_zero_iff_of_nonneg fun i _ =>
     mul_nonneg (ha i).le (sum_nonneg fun j _ => sq_nonneg (v i j - w j))).1 hzero i (mem_univ _)
-  have hs := (sum_eq_zero_iff_of_nonneg fun j _ => sq_nonneg (v i j - w j)).1
+  have hs := (sum_sq_eq_zero_iff univ (fun j => v i j - w j)).1
     ((mul_eq_zero.1 hi).resolve_left (ha i).ne')
-  exact funext fun j => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (hs j (mem_univ _)))
+  exact funext fun j => sub_eq_zero.1 (hs j (mem_univ _))
 
 end TauCeti
