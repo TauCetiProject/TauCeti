@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
-# Orthogonal projections onto approximating subspaces
+# Approximation and expansion by orthogonal projections
 
 Let `U i` be subspaces of an inner product space `E`, indexed along a filter `l`, such that every
 vector is a limit along `l` of vectors `w i ∈ U i`; the subspaces need not be nested, as in a
@@ -18,6 +18,11 @@ sequence of finite-element spaces on refined meshes. By the best-approximation p
 orthogonal projections onto `U i` then converge pointwise to the identity, and since they have
 norm at most `1`, they also map convergent families to convergent families. Mathlib's
 `Submodule.starProjection_tendsto_self` is the case of a monotone family with dense union.
+
+For mutually orthogonal subspaces `V i` that admit orthogonal projections, every vector in the
+closure of `⨆ i, V i` is the unconditional sum of its projections onto the `V i`. This expansion
+requires no completeness assumption on `E` and yields the Wiener chaos expansion when applied
+to the Wiener chaoses.
 
 ## Main results
 
