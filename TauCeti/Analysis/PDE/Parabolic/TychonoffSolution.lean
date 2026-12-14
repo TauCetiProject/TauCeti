@@ -15,9 +15,11 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.PowDivFactorial
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
+import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Tychonoff's example of non-uniqueness for the heat equation
@@ -114,7 +116,7 @@ private def cprofile (z : ℂ) : ℂ :=
 
 private theorem analyticOnNhd_cprofile : AnalyticOnNhd ℂ cprofile {0}ᶜ := by
   refine DifferentiableOn.analyticOnNhd (fun z hz => ?_) isOpen_compl_singleton
-  have hz : z ≠ 0 := hz
+  have hz : z ≠ 0 := Set.mem_compl_singleton_iff.1 hz
   unfold cprofile
   fun_prop (disch := exact pow_ne_zero 2 hz)
 
@@ -133,9 +135,8 @@ private theorem le_re_inv_sq {t : ℝ} (ht : 0 < t) {z : ℂ} (hz : ‖z - t‖ 
     nlinarith [this]
   have hre : t / 2 ≤ z.re := by nlinarith [sq_nonneg z.im, sq_nonneg (z.re - t / 2)]
   have hpos : 0 < z.re ^ 2 + z.im ^ 2 := by nlinarith
-  have h9 : 0 < 9 * t ^ 2 := mul_pos (by norm_num) (pow_pos ht 2)
-  rw [Complex.inv_re, map_pow, Complex.normSq_apply, pow_two z, Complex.mul_re,
-    div_le_div_iff₀ h9 (pow_pos (by nlinarith) 2)]
+  simp only [Complex.inv_re, Complex.normSq_apply, sq, Complex.mul_re, Complex.mul_im]
+  rw [div_le_div_iff₀ (by positivity) (by nlinarith [mul_pos hpos hpos])]
   nlinarith [sq_nonneg (z.re - 3 / 5 * t), mul_pos ht ht]
 
 /-- **Cauchy's estimate** for the holomorphic extension of the profile, on the disc of radius
@@ -165,8 +166,8 @@ private theorem profileDeriv_zero : profileDeriv 0 = tychonoffProfile := by
   ext t
   unfold profileDeriv tychonoffProfile
   split_ifs
-  · rw [iteratedDeriv_zero, cprofile, ← Complex.ofReal_one, ← Complex.ofReal_neg,
-      ← Complex.ofReal_pow, ← Complex.ofReal_div, ← Complex.ofReal_exp, Complex.ofReal_re]
+  · rw [iteratedDeriv_zero, cprofile]
+    norm_cast
   · rfl
 
 /-- The Gaussian factor of the Cauchy estimate absorbs powers:
@@ -179,17 +180,15 @@ private theorem two_mul_abs_pow_mul_exp_le (n : ℕ) (y : ℝ) :
   set E := Real.exp (-(2 / 9 * y ^ 2))
   have he : E ^ 2 * Real.exp (4 / 9 * y ^ 2) = 1 := by
     rw [← Real.exp_natCast_mul, ← Real.exp_add]; ring_nf; exact Real.exp_zero
+  have h4 : (2 * |y|) ^ 2 = 9 * (4 / 9 * y ^ 2) := by rw [mul_pow, sq_abs]; ring
   calc ((2 * |y|) ^ n * E) ^ 2 = 9 ^ n * ((4 / 9 * y ^ 2) ^ n * E ^ 2) := by
-        rw [mul_pow, ← pow_mul, mul_comm n 2, pow_mul,
-          show (2 * |y|) ^ 2 = 9 * (4 / 9 * y ^ 2) by rw [mul_pow, sq_abs]; ring, mul_pow,
-          mul_assoc]
+        rw [mul_pow, ← pow_right_comm, h4, mul_pow, mul_assoc]
     _ ≤ 9 ^ n * (n ! * Real.exp (4 / 9 * y ^ 2) * E ^ 2) := by
         gcongr
         linarith
     _ = (3 ^ n * √(n ! : ℝ)) ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt (by positivity), ← pow_mul, mul_comm n 2, pow_mul,
-          mul_assoc (n ! : ℝ), mul_comm (Real.exp _), he]
-        norm_num
+        rw [mul_pow, Real.sq_sqrt (by positivity), ← pow_right_comm]
+        linear_combination (9 ^ n * n ! : ℝ) * he
 
 private theorem profileDeriv_of_nonpos (n : ℕ) {t : ℝ} (ht : t ≤ 0) : profileDeriv n t = 0 := by
   simp [profileDeriv, ht.not_gt]
@@ -257,18 +256,12 @@ private theorem hasDerivAt_profileDeriv (n : ℕ) (t : ℝ) :
       ((eventually_gt_nhds ht).mono fun s hs => profileDeriv_of_pos n hs)
 
 private theorem iteratedDeriv_tychonoffProfile_eq (n : ℕ) :
-    iteratedDeriv n tychonoffProfile = profileDeriv n := by
-  induction n with
-  | zero => rw [iteratedDeriv_zero, profileDeriv_zero]
-  | succ n ih =>
-    ext t
-    rw [iteratedDeriv_succ, ih, (hasDerivAt_profileDeriv n t).deriv]
+    iteratedDeriv n tychonoffProfile = profileDeriv n :=
+  profileDeriv_zero ▸ iteratedDeriv_eq_of_derivative_tower hasDerivAt_profileDeriv n
 
 /-- Tychonoff's profile is smooth. -/
 theorem contDiff_tychonoffProfile : ContDiff ℝ ∞ tychonoffProfile :=
-  contDiff_of_differentiable_iteratedDeriv fun m _ => by
-    rw [iteratedDeriv_tychonoffProfile_eq]
-    exact fun t => (hasDerivAt_profileDeriv m t).differentiableAt
+  profileDeriv_zero ▸ contDiff_of_derivative_tower profileDeriv hasDerivAt_profileDeriv
 
 /-- All derivatives of Tychonoff's profile vanish on `(-∞, 0]`. -/
 theorem iteratedDeriv_tychonoffProfile_of_nonpos (n : ℕ) {t : ℝ} (ht : t ≤ 0) :
@@ -276,9 +269,7 @@ theorem iteratedDeriv_tychonoffProfile_of_nonpos (n : ℕ) {t : ℝ} (ht : t ≤
   rw [iteratedDeriv_tychonoffProfile_eq, profileDeriv_of_nonpos n ht]
 
 /-- **Cauchy's estimate for Tychonoff's profile**: for `t > 0`,
-`|φ⁽ⁿ⁾(t)| ≤ n! (2/t)ⁿ exp (-2 / (9 t²))`. It comes from the holomorphic extension
-`ζ ↦ exp (-1 / ζ²)` on the disc of radius `t / 2` about `t`, on whose boundary
-`Re ζ⁻² ≥ 2 / (9 t²)`. -/
+`|φ⁽ⁿ⁾(t)| ≤ n! (2/t)ⁿ exp (-2 / (9 t²))`. -/
 theorem abs_iteratedDeriv_tychonoffProfile_le_of_pos (n : ℕ) {t : ℝ} (ht : 0 < t) :
     |iteratedDeriv n tychonoffProfile t| ≤ n ! * (2 / t) ^ n * Real.exp (-2 / (9 * t ^ 2)) := by
   rw [iteratedDeriv_tychonoffProfile_eq]
@@ -313,12 +304,7 @@ private theorem factorial_add_le (k n : ℕ) :
     ((k + n)! : ℝ) ≤ 2 ^ (k + n) * k ! * n ! ∧
       √((k + n)! : ℝ) ≤ 2 ^ (k + n) * √(k ! : ℝ) * √(n ! : ℝ) := by
   have hfac : ((k + n)! : ℝ) ≤ 2 ^ (k + n) * k ! * n ! := by
-    have hc : ((k + n).choose n : ℝ) ≤ 2 ^ (k + n) := by
-      exact_mod_cast Nat.choose_le_two_pow (k + n) n
-    rw [← Nat.add_choose_mul_factorial_mul_factorial k n]
-    push_cast
-    rw [mul_assoc, mul_assoc]
-    exact mul_le_mul_of_nonneg_right hc (by positivity)
+    exact_mod_cast Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial k n
   refine ⟨hfac, ?_⟩
   calc √((k + n)! : ℝ) ≤ √(2 ^ (k + n) * k ! * n !) := Real.sqrt_le_sqrt hfac
     _ = √(2 ^ (k + n)) * √(k ! : ℝ) * √(n ! : ℝ) := by
@@ -392,23 +378,14 @@ private theorem contDiff_iteratedDeriv_tychonoffProfile (k : ℕ) :
   rw [iteratedDeriv_eq_iterate]
   exact contDiff_tychonoffProfile.iterate_deriv k
 
-private theorem abs_iteratedDeriv_pow_div_factorial_le (l n : ℕ) {R y : ℝ} (hR : 1 ≤ R)
-    (hy : |y| ≤ R) :
-    |iteratedDeriv l (fun x : ℝ => x ^ n / n !) y| ≤ ((n : ℝ) + 1) ^ l * R ^ n / n ! := by
-  rw [iteratedDeriv_div_const, iteratedDeriv_pow, abs_div, abs_mul, Nat.abs_cast, abs_pow,
-    Nat.abs_cast]
-  gcongr
-  · exact_mod_cast (Nat.descFactorial_le_pow n l).trans (Nat.pow_le_pow_left n.le_succ l)
-  · calc |y| ^ (n - l) ≤ R ^ (n - l) := pow_le_pow_left₀ (abs_nonneg y) hy _
-      _ ≤ R ^ n := pow_le_pow_right₀ hR (Nat.sub_le n l)
-
 /-- The `l`-th spatial derivatives of the terms of Tychonoff's series, on `|y| ≤ R`. -/
 private theorem abs_term_le (l k : ℕ) (t : ℝ) {R y : ℝ} (hR : 1 ≤ R) (hy : |y| ≤ R) :
     |iteratedDeriv k tychonoffProfile t *
         iteratedDeriv l (fun x : ℝ => x ^ (2 * k) / (2 * k)!) y| ≤
       gevreyBound (k + l) * (2 * k + 1) ^ l * R ^ (2 * k) / (2 * k)! := by
   rw [abs_mul]
-  have h2 := abs_iteratedDeriv_pow_div_factorial_le l (2 * k) hR hy
+  have h2 := norm_iteratedDeriv_pow_div_factorial_le l (2 * k) hR (by rwa [Real.norm_eq_abs])
+  rw [Real.norm_eq_abs] at h2
   push_cast at h2
   calc _ ≤ gevreyBound k * ((2 * k + 1) ^ l * R ^ (2 * k) / (2 * k)!) :=
         mul_le_mul (abs_iteratedDeriv_tychonoffProfile_le k t) h2 (abs_nonneg _)
@@ -476,8 +453,9 @@ private theorem hasDerivAt_tychonoffSolution_time (t x : ℝ) :
       (by simp)).differentiableAt.hasDerivAt.mul_const _
   · have h1 : |iteratedDeriv (k + 1) tychonoffProfile s| ≤ gevreyBound (k + 1) :=
       abs_iteratedDeriv_tychonoffProfile_le (k + 1) s
-    have h2 := abs_iteratedDeriv_pow_div_factorial_le 0 (2 * k) hR (y := x) (by linarith)
-    rw [iteratedDeriv_zero, pow_zero, one_mul] at h2
+    have h2 := norm_iteratedDeriv_pow_div_factorial_le 0 (2 * k) hR (y := x)
+      (by rw [Real.norm_eq_abs]; linarith)
+    rw [iteratedDeriv_zero, pow_zero, one_mul, Real.norm_eq_abs] at h2
     rw [Real.norm_eq_abs, abs_mul]
     calc _ ≤ gevreyBound (k + 1) * ((|x| + 1) ^ (2 * k) / (2 * k)!) :=
           mul_le_mul h1 h2 (abs_nonneg _) (gevreyBound_nonneg _)
@@ -486,15 +464,6 @@ private theorem hasDerivAt_tychonoffSolution_time (t x : ℝ) :
           rw [pow_one, mul_div_assoc]
           exact le_mul_of_one_le_left (by positivity) (by linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)])
       _ = _ := by ring
-
-/-- The second derivative of `x ↦ x ^ (n + 2) / (n + 2)!` is `x ↦ x ^ n / n!`. -/
-private theorem iteratedDeriv_two_pow_div_factorial (n : ℕ) (x : ℝ) :
-    iteratedDeriv 2 (fun y : ℝ => y ^ (n + 2) / (n + 2)!) x = x ^ n / n ! := by
-  have h := Nat.factorial_mul_descFactorial (show 2 ≤ n + 2 by omega)
-  rw [Nat.add_sub_cancel] at h
-  rw [iteratedDeriv_div_const, iteratedDeriv_pow, Nat.add_sub_cancel, ← h]
-  push_cast
-  field_simp
 
 /-- **Tychonoff's series solves the heat equation** `∂ₜu = ∂ₓ²u` on all of `ℝ²`. -/
 theorem hasDerivAt_tychonoffSolution (t x : ℝ) :
@@ -511,7 +480,7 @@ theorem hasDerivAt_tychonoffSolution (t x : ℝ) :
   have hs (k : ℕ) : iteratedDeriv 2 (fun y : ℝ => y ^ (2 * (k + 1)) / (2 * (k + 1))!) x =
       x ^ (2 * k) / (2 * k)! := by
     rw [show 2 * (k + 1) = 2 * k + 2 by ring]
-    exact iteratedDeriv_two_pow_div_factorial (2 * k) x
+    exact iteratedDeriv_pow_add_div_factorial 2 (2 * k) x
   rw [h2, spaceSeries, (summable_term 2 t x).tsum_eq_zero_add, hz, mul_zero, zero_add]
   simp_rw [hs]
   exact hasDerivAt_tychonoffSolution_time t x
@@ -551,7 +520,9 @@ private theorem norm_iteratedFDeriv_term_le (m k : ℕ) {R : ℝ} (hR : 1 ≤ R)
         refine mul_le_mul_of_nonneg_left (mul_le_mul ?_ ?_ (abs_nonneg _)
           (gevreyBound_nonneg _)) (by positivity)
         · exact (abs_iteratedDeriv_tychonoffProfile_le _ _).trans (gevreyBound_mono (by omega))
-        · refine (abs_iteratedDeriv_pow_div_factorial_le (m - i) (2 * k) hR hq).trans ?_
+        · rw [← Real.norm_eq_abs]
+          refine (norm_iteratedDeriv_pow_div_factorial_le (m - i) (2 * k) hR
+            (by rwa [Real.norm_eq_abs])).trans ?_
           push_cast
           gcongr
           · linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
