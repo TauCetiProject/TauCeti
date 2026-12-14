@@ -281,44 +281,6 @@ theorem continuous_plumbedInsertedMap_family (hq : q ≠ inf) (hr : r ≠ inf) (
     fun z ↦ ⟨mem_univ _, realChart_radialClamp_plumbingMap_mem hq hr hrq (hL z.1) z.2⟩).congr
       fun z ↦ (plumbedInsertedMap_apply q (L z.1) (u z.1) z.2).symm
 
-/-- The point of the end `q ≠ ∞` at a positive height lies in the capped cylinder `ℂ ∖ {c_r}`. -/
-private theorem endChart_mem_cappedCylinder (hq : q ≠ inf) {s : ℝ} (hs : 0 < s) (t : ℝ) :
-    endChart q (s, t) ∈ {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ r.endCenter} :=
-  Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1
-    (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hs.le t)) r
-
-/-- **The loops of a continuous family of maps along the middle circles of the necks**,
-`(μ, t) ↦ u μ (φ_q(L μ / 2, t))`, are continuous jointly in the member and the angle. -/
-private theorem continuous_apply_endChart_half_neck_family (hq : q ≠ inf) (hLc : Continuous L)
-    (hL : ∀ μ, 0 < L μ) (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
-      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter})) :
-    Continuous fun w : Λ × ℝ ↦ u w.1 (endChart q (L w.1 / 2, w.2)) :=
-  hU.comp_continuous (continuous_fst.prodMk ((contDiff_endChart q 0).continuous.comp
-    (((hLc.comp continuous_fst).div_const 2).prodMk continuous_snd)))
-    fun w ↦ ⟨mem_univ _, endChart_mem_cappedCylinder hq (half_pos (hL w.1)) w.2⟩
-
-/-- **The neck loops of a continuous family of maps** of the capped cylinder, for neck lengths
-depending continuously on the member, form a continuous family of loops. -/
-private theorem continuous_plumbedNeckLoop_neck_family (hq : q ≠ inf) (hLc : Continuous L)
-    (hL : ∀ μ, 0 < L μ) (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
-      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}))
-    (hu : ∀ μ, ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
-    Continuous fun w : Λ × I ↦
-      plumbedNeckLoop (continuousOn_plumbedSphere q (L w.1) (hu w.1)) hq (hL w.1) w.2 :=
-  ((continuous_apply_endChart_half_neck_family hq hLc hL hU).comp
-    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).congr
-      fun w ↦ (plumbedNeckLoop_apply _ hq (hL w.1) w.2).symm
-
-/-- Near a member `μ` the neck lengths stay below `L μ + 1`, so eventually along
-`𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t)` the height `s` of a point exceeds `L μ' / 2 + a` for its member `μ'`:
-the points lie beyond the middle circles of the necks of all nearby members. -/
-private theorem eventually_half_add_le (hLc : Continuous L) (μ : Λ) (a : ℝ) {t : ℝ} :
-    ∀ᶠ z : Λ × ℝ × ℝ in 𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t), L z.1 / 2 + a ≤ z.2.1 := by
-  filter_upwards [((eventually_ge_atTop ((L μ + 1) / 2 + a)).prod_inl (𝓝 t)).prod_inr (𝓝 μ),
-    (hLc.continuousAt.eventually (gt_mem_nhds (lt_add_one (L μ)))).prod_inl
-      (atTop ×ˢ 𝓝 t)] with z hz hzμ
-  linarith
-
 /-- **The end loops of the inserted halves of a continuous family converge to the neck loops**,
 locally uniformly in the member. Read as maps of the negative plane, the inserted halves of maps
 `u μ` of the capped cylinder `ℂ ∖ {c_r}`, for neck lengths `L μ > 0` depending continuously on the
@@ -334,7 +296,9 @@ theorem tendsto_endLoopMap_negative_plumbedInsertedMap_family (hq : q ≠ inf) (
       (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
       (𝓝 (plumbedNeckLoop (continuousOn_plumbedSphere q (L μ) (hu μ)) hq (hL μ) t)) := by
   rw [plumbedNeckLoop_apply]
-  refine (((continuous_apply_endChart_half_neck_family hq hLc hL hU).tendsto (μ, (t : ℝ))).comp
+  refine (((continuous_apply_endChart_half_family
+    (hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩) hLc hq hL).tendsto
+      (μ, (t : ℝ))).comp
     (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
   filter_upwards [eventually_half_add_le hLc μ (Real.log 2 / (2 * π))] with z hz
   rw [Function.comp_apply, PSSPlane.endLoopMap_negative_eq_comp_endChart_inf]
@@ -368,28 +332,13 @@ theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ in
       (u := fun μ ↦ plumbedInsertedMap q (L μ) (u μ)) hI
       (fun μ ↦ continuous_plumbedInsertedMap hq hr hrq (hL μ) (hu μ))
       (γ := fun μ ↦ plumbedNeckLoop (hSμ μ) hq (hL μ))
-      (continuous_plumbedNeckLoop_neck_family hq hLc hL hU hu)
+      (continuous_plumbedNeckLoop_family
+        (hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩) hSμ hLc hq hL)
       (fun μ ↦ tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq (hL μ))
       (tendsto_endLoopMap_negative_plumbedInsertedMap_family hq hLc hL hU hu))
   refine ⟨e, he.comp (f := fun x : Λ × I × I ↦ ((x.1, x.2.1), x.2.2)) (by fun_prop), fun μ ↦ ?_⟩
   rw [plumbedPlaneCap_def, PSSPlane.rawCap_def]
   exact hE μ
-
-/-- **The receiving halves of a continuous family along the end `q`** converge to the neck loops,
-locally uniformly in the member, for neck lengths depending continuously on the member. -/
-private theorem tendsto_plumbedReceivingMap_endChart_self_neck_family (hq : q ≠ inf)
-    (hLc : Continuous L) (hL : ∀ μ, 0 < L μ) (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
-      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}))
-    (hu : ∀ μ, ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) (μ : Λ)
-    (t : I) :
-    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q (L z.1) (u z.1) (endChart q z.2))
-      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
-      (𝓝 (plumbedNeckLoop (continuousOn_plumbedSphere q (L μ) (hu μ)) hq (hL μ) t)) := by
-  rw [plumbedNeckLoop_apply]
-  refine (((continuous_apply_endChart_half_neck_family hq hLc hL hU).tendsto (μ, (t : ℝ))).comp
-    (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
-  filter_upwards [eventually_half_add_le hLc μ 0] with z hz
-  exact (plumbedReceivingMap_endChart_of_le (u := u z.1) (by linarith) z.2.2).symm
 
 end PlaneFamily
 
@@ -693,8 +642,11 @@ theorem glue_plumbedPlaneHomLeft_eq_of_continuous {u : I → ℝ × ℝ → X} {
   have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   -- The family of receiving halves, cut at the moving middle circles of the necks.
-  have hR := continuousOn_plumbedReceivingMap_family
-    (hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩) hLc hq hL₂
+  have hS : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) {z : I × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ zero.plumbingMap (L z.1) 1} :=
+    hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩
+  have hR := continuousOn_plumbedReceivingMap_family hS hLc hq hL₂
   have hSμ (μ : I) := continuousOn_plumbedSphere zero (L μ) (hu μ)
   have hRμ (μ : I) := continuousOn_plumbedReceivingMap (hSμ μ) hq (hL₂ μ)
   rw [glue_plumbedPlaneHomLeft_eq_transportAlong, glue_plumbedPlaneHomLeft_eq_transportAlong]
@@ -708,23 +660,15 @@ theorem glue_plumbedPlaneHomLeft_eq_of_continuous {u : I → ℝ × ℝ → X} {
   -- Glued with the cap of the remaining input along the receiving halves, they give one cap.
   exact RawCap.transportAlong_pantsGlue_eq_of_continuous
     (u := fun μ ↦ plumbedReceivingMap zero (L μ) (u μ)) hR hRμ
-    (continuous_plumbedNeckLoop_neck_family hq hLc hL₀ hU hu) (γ₁.continuous.comp continuous_snd)
+    (continuous_plumbedNeckLoop_family hS hSμ hLc hq hL₀) (γ₁.continuous.comp continuous_snd)
     (fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (hSμ μ) hq (hL₀ μ))
-    (tendsto_plumbedReceivingMap_endChart_self_neck_family hq hLc hL₀ hU hu)
+    (tendsto_plumbedReceivingMap_endChart_self_family hS hSμ hLc hq hL₀)
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq (hL₂ μ) hr hrq (hγ₁ μ t))
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family hq hL₂ hr hrq (Hγ₁ μ t))
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ μ t))
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (fun μ ↦ (hL₂ μ).le)
       (Hγ μ t))
     eP heP (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
-
-/-- The segment `μ ↦ L + μ (L' - L)` of neck lengths from `L` to `L'` stays above `4` when its
-endpoints do. -/
-private theorem four_lt_add_mul_sub {L L' : ℝ} (hL : 4 < L) (hL' : 4 < L') (μ : I) :
-    4 < L + μ * (L' - L) := by
-  rcases le_total L L' with h | h
-  · nlinarith [unitInterval.nonneg μ]
-  · nlinarith [unitInterval.le_one μ]
 
 /-- **The class of a map capped by a plane at the input `0` does not depend on the neck length.**
 For a map `u` of the cylinder `ℂ ∖ {1}` whose loops along the input `1` and the output converge to
@@ -752,10 +696,11 @@ theorem glue_plumbedPlaneHomLeft_eq_of_four_lt {u : ℝ × ℝ → X} {L L' : �
     subst hab
     rfl
   -- Move the neck length along the segment from `L` to `L'`, keeping the map fixed.
-  have key : G (L + (0 : I) * (L' - L)) (four_lt_add_mul_sub hL hL' 0) =
-      G (L + (1 : I) * (L' - L)) (four_lt_add_mul_sub hL hL' 1) :=
+  have hseg (μ : I) : 4 < L + μ * (L' - L) :=
+    (convex_Ioi (4 : ℝ)).add_smul_sub_mem hL hL' μ.property
+  have key : G (L + (0 : I) * (L' - L)) (hseg 0) = G (L + (1 : I) * (L' - L)) (hseg 1) :=
     glue_plumbedPlaneHomLeft_eq_of_continuous (u := fun _ ↦ u) (by fun_prop)
-      (four_lt_add_mul_sub hL hL') (hu.comp continuousOn_snd fun _ hz ↦ hz.2)
+      hseg (hu.comp continuousOn_snd fun _ hz ↦ hz.2)
       (fun _ t ↦ (hγ₁ t).comp tendsto_snd) (fun _ t ↦ (hγ t).comp tendsto_snd) hu hγ₁ hγ hu hγ₁ hγ
       q₁
   exact (hG _ _ _ _ (by simp)).trans (key.trans (hG _ _ _ _ (by simp)))
@@ -840,8 +785,11 @@ theorem glue_plumbedPlaneHomRight_eq_of_continuous {u : I → ℝ × ℝ → X} 
   have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
   -- The family of receiving halves, cut at the moving middle circles of the necks.
-  have hR := continuousOn_plumbedReceivingMap_family
-    (hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩) hLc hq hL₂
+  have hS : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) {z : I × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ one.plumbingMap (L z.1) 1} :=
+    hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩
+  have hR := continuousOn_plumbedReceivingMap_family hS hLc hq hL₂
   have hSμ (μ : I) := continuousOn_plumbedSphere one (L μ) (hu μ)
   have hRμ (μ : I) := continuousOn_plumbedReceivingMap (hSμ μ) hq (hL₂ μ)
   rw [glue_plumbedPlaneHomRight_eq_transportAlong, glue_plumbedPlaneHomRight_eq_transportAlong]
@@ -855,11 +803,11 @@ theorem glue_plumbedPlaneHomRight_eq_of_continuous {u : I → ℝ × ℝ → X} 
   -- Glued with the cap of the remaining input along the receiving halves, they give one cap.
   exact RawCap.transportAlong_pantsGlue_eq_of_continuous
     (u := fun μ ↦ plumbedReceivingMap one (L μ) (u μ)) hR hRμ
-    (γ₁.continuous.comp continuous_snd) (continuous_plumbedNeckLoop_neck_family hq hLc hL₀ hU hu)
+    (γ₁.continuous.comp continuous_snd) (continuous_plumbedNeckLoop_family hS hSμ hLc hq hL₀)
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq (hL₂ μ) hr hrq (hγ₁ μ t))
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family hq hL₂ hr hrq (Hγ₁ μ t))
     (fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (hSμ μ) hq (hL₀ μ))
-    (tendsto_plumbedReceivingMap_endChart_self_neck_family hq hLc hL₀ hU hu)
+    (tendsto_plumbedReceivingMap_endChart_self_family hS hSμ hLc hq hL₀)
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ μ t))
     (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (fun μ ↦ (hL₂ μ).le)
       (Hγ μ t))
@@ -891,10 +839,11 @@ theorem glue_plumbedPlaneHomRight_eq_of_four_lt {u : ℝ × ℝ → X} {L L' : �
     subst hab
     rfl
   -- Move the neck length along the segment from `L` to `L'`, keeping the map fixed.
-  have key : G (L + (0 : I) * (L' - L)) (four_lt_add_mul_sub hL hL' 0) =
-      G (L + (1 : I) * (L' - L)) (four_lt_add_mul_sub hL hL' 1) :=
+  have hseg (μ : I) : 4 < L + μ * (L' - L) :=
+    (convex_Ioi (4 : ℝ)).add_smul_sub_mem hL hL' μ.property
+  have key : G (L + (0 : I) * (L' - L)) (hseg 0) = G (L + (1 : I) * (L' - L)) (hseg 1) :=
     glue_plumbedPlaneHomRight_eq_of_continuous (u := fun _ ↦ u) (by fun_prop)
-      (four_lt_add_mul_sub hL hL') (hu.comp continuousOn_snd fun _ hz ↦ hz.2)
+      hseg (hu.comp continuousOn_snd fun _ hz ↦ hz.2)
       (fun _ t ↦ (hγ₁ t).comp tendsto_snd) (fun _ t ↦ (hγ t).comp tendsto_snd) hu hγ₁ hγ hu hγ₁ hγ
       q₁
   exact (hG _ _ _ _ (by simp)).trans (key.trans (hG _ _ _ _ (by simp)))

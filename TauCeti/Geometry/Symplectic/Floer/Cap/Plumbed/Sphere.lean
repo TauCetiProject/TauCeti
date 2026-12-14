@@ -74,9 +74,9 @@ on `μ`, the receiving halves form a continuous family of maps of the pair of pa
 (`TauCeti.Floer.continuousOn_plumbedReceivingMap_family`), and along their ends other than `q` they
 converge to the limits of the loops of `u μ`, locally uniformly in `μ`
 (`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_of_ne_family`,
-`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_inf_family`). For a fixed neck length the neck
-loops form a continuous family of loops (`TauCeti.Floer.continuous_plumbedNeckLoop_family`), to
-which the receiving halves converge along the end `q`
+`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_inf_family`). The neck loops form a continuous
+family of loops (`TauCeti.Floer.continuous_plumbedNeckLoop_family`), to which the receiving halves
+converge along the end `q`, locally uniformly in `μ`
 (`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_self_family`). These are the hypotheses under
 which the classes of the members of such a family are constant.
 
@@ -462,43 +462,60 @@ theorem continuousOn_plumbedReceivingMap_family {L : Λ → ℝ}
     fun z hz ↦ mapsTo_realChart_radialClamp_receiving hq (hL z.1) hz.2).congr
       fun _ _ ↦ plumbedReceivingMap_apply _ _ _ _
 
-/-- **The loops of a continuous family of maps along the middle circle of the neck**,
-`(μ, t) ↦ u μ (φ_q(L/2, t))`, are continuous jointly in the member and the angle. -/
-theorem continuous_apply_endChart_half_family
-    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
-    (hq : q ≠ inf) (hL : 0 < L) : Continuous fun w : Λ × ℝ ↦ u w.1 (endChart q (L / 2, w.2)) :=
+/-- **The loops of a continuous family of maps along the middle circles of the necks**,
+`(μ, t) ↦ u μ (φ_q(L μ / 2, t))`, for neck lengths `L μ > 0` depending continuously on the member,
+are continuous jointly in the member and the angle. -/
+theorem continuous_apply_endChart_half_family {L : Λ → ℝ}
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) {z : Λ × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ q.plumbingMap (L z.1) 1})
+    (hLc : Continuous L) (hq : q ≠ inf) (hL : ∀ μ, 0 < L μ) :
+    Continuous fun w : Λ × ℝ ↦ u w.1 (endChart q (L w.1 / 2, w.2)) :=
   hU.comp_continuous (continuous_fst.prodMk ((contDiff_endChart q 0).continuous.comp
-    (by fun_prop))) fun w ↦ ⟨mem_univ _, endChart_mem_plumbedSphere hq hL w.2⟩
+    (((hLc.comp continuous_fst).div_const 2).prodMk continuous_snd)))
+    fun w ↦ endChart_mem_plumbedSphere hq (hL w.1) w.2
 
-/-- **The neck loops of a continuous family of maps** of the plumbed sphere form a continuous
-family of loops. -/
-theorem continuous_plumbedNeckLoop_family
-    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
+/-- **The neck loops of a continuous family of maps** of the plumbed spheres `Σ_{L μ}`, for neck
+lengths `L μ > 0` depending continuously on the member, form a continuous family of loops. -/
+theorem continuous_plumbedNeckLoop_family {L : Λ → ℝ}
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) {z : Λ × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ q.plumbingMap (L z.1) 1})
     (hu : ∀ μ, ContinuousOn (u μ) {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
-    (hq : q ≠ inf) (hL : 0 < L) : Continuous fun w : Λ × I ↦ plumbedNeckLoop (hu w.1) hq hL w.2 :=
-  (continuous_apply_endChart_half_family hU hq hL).comp
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap (L μ) 1})
+    (hLc : Continuous L) (hq : q ≠ inf) (hL : ∀ μ, 0 < L μ) :
+    Continuous fun w : Λ × I ↦ plumbedNeckLoop (hu w.1) hq (hL w.1) w.2 :=
+  (continuous_apply_endChart_half_family hU hLc hq hL).comp
     (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
 
+/-- Near a member `μ` the neck lengths stay below `L μ + 1`, so eventually along
+`𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t)` the height `s` of a point exceeds `L μ' / 2 + a` for its member `μ'`:
+the points lie beyond the middle circles of the necks of all nearby members. -/
+theorem eventually_half_add_le {L : Λ → ℝ} (hLc : Continuous L) (μ : Λ) (a : ℝ) {t : ℝ} :
+    ∀ᶠ z : Λ × ℝ × ℝ in 𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t), L z.1 / 2 + a ≤ z.2.1 := by
+  filter_upwards [((eventually_ge_atTop ((L μ + 1) / 2 + a)).prod_inl (𝓝 t)).prod_inr (𝓝 μ),
+    (hLc.continuousAt.eventually (gt_mem_nhds (lt_add_one (L μ)))).prod_inl
+      (atTop ×ˢ 𝓝 t)] with z hz hzμ
+  linarith
+
 /-- **The receiving halves of a continuous family along the end `q`** converge to the neck loops,
-locally uniformly in the member: beyond the middle circle their loops are the neck loops. -/
-theorem tendsto_plumbedReceivingMap_endChart_self_family
-    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
+locally uniformly in the member, for neck lengths `L μ > 0` depending continuously on the member:
+beyond the middle circles their loops are the neck loops. -/
+theorem tendsto_plumbedReceivingMap_endChart_self_family {L : Λ → ℝ}
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) {z : Λ × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ q.plumbingMap (L z.1) 1})
     (hu : ∀ μ, ContinuousOn (u μ) {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
-    (hq : q ≠ inf) (hL : 0 < L) (μ : Λ) (t : I) :
-    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) (endChart q z.2))
-      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (plumbedNeckLoop (hu μ) hq hL t)) := by
-  refine (((continuous_apply_endChart_half_family hU hq hL).tendsto (μ, (t : ℝ))).comp
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap (L μ) 1})
+    (hLc : Continuous L) (hq : q ≠ inf) (hL : ∀ μ, 0 < L μ) (μ : Λ) (t : I) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q (L z.1) (u z.1) (endChart q z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (plumbedNeckLoop (hu μ) hq (hL μ) t)) := by
+  refine (((continuous_apply_endChart_half_family hU hLc hq hL).tendsto (μ, (t : ℝ))).comp
     (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
-  filter_upwards [((eventually_ge_atTop (L / 2)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)] with z hz
-  exact (plumbedReceivingMap_endChart_of_le (u := u z.1) hz z.2.2).symm
+  filter_upwards [eventually_half_add_le hLc μ 0] with z hz
+  exact (plumbedReceivingMap_endChart_of_le (u := u z.1) (by linarith) z.2.2).symm
 
 omit [TopologicalSpace Λ] in
 /-- **The receiving halves of a family along another input end**, for neck lengths `L μ > 2`: if
