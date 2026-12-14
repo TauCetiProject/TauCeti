@@ -16,15 +16,15 @@ import Mathlib.Algebra.Order.Group.Defs
 
 If a subset `S` of a group `W` contains either `w` or `w⁻¹` for every `w : W`, then two monoid
 homomorphisms `f, g : W →* M` that agree on `S` are equal on all of `W`. In particular, for any
-homomorphism `deg : W →* Γ` into a linearly ordered commutative group `Γ`, two monoid homomorphisms
-out of `W` that agree on all elements with `deg s ≤ 1` are equal on all of `W`.
+homomorphism `deg : W →* Γ` into a left-invariant totally preordered group `Γ`, two monoid
+homomorphisms out of `W` that agree on all elements with `deg s ≤ 1` are equal on all of `W`.
 
 ## Main results
 
 * `MonoidHom.eq_of_eqOn_of_forall_mem_or_inv_mem`: two monoid homomorphisms from a group `W` that
   agree on a subset `S ⊆ W` containing `w` or `w⁻¹` for every `w : W` are equal.
 * `MonoidHom.eq_of_eqOn_le_one`: two monoid homomorphisms from a group `W` with `deg : W →* Γ`
-  into a linearly ordered commutative group `Γ` that agree whenever `deg s ≤ 1` are equal.
+  into a left-invariant totally preordered group `Γ` that agree whenever `deg s ≤ 1` are equal.
 -/
 
 public section
@@ -43,16 +43,19 @@ theorem eq_of_eqOn_of_forall_mem_or_inv_mem {W M : Type*} [Group W] [Monoid M]
   · exact h w hw
   · simpa using eq_on_inv f g (h w⁻¹ hw)
 
-/-- Two monoid homomorphisms from a group `W` with a homomorphism `deg : W →* Γ` into a linearly
-ordered commutative group `Γ` that agree on all `s : W` with `deg s ≤ 1` are equal on all of `W`. -/
+/-- Two monoid homomorphisms from a group `W` with a homomorphism `deg : W →* Γ` into a totally
+preordered group `Γ` with monotone left translations are equal if they agree on all `s : W`
+with `deg s ≤ 1`. -/
 @[to_additive /-- Two additive monoid homomorphisms from an additive group `W` with a homomorphism
-`deg : W →+ Γ` into a linearly ordered additive commutative group `Γ` that agree on all `s : W`
-with `deg s ≤ 0` are equal on all of `W`. -/]
-theorem eq_of_eqOn_le_one {W M Γ : Type*} [Group W] [Monoid M] [CommGroup Γ] [LinearOrder Γ]
-    [IsOrderedMonoid Γ] (deg : W →* Γ) {f g : W →* M}
+`deg : W →+ Γ` into a totally preordered additive group `Γ` with monotone left translations
+are equal if they agree on all `s : W` with `deg s ≤ 0`. -/]
+theorem eq_of_eqOn_le_one {W M Γ : Type*} [Group W] [Monoid M] [Group Γ] [Preorder Γ]
+    [Std.Total (α := Γ) (· ≤ ·)] [MulLeftMono Γ] (deg : W →* Γ) {f g : W →* M}
     (h : ∀ s : W, deg s ≤ 1 → f s = g s) : f = g :=
   eq_of_eqOn_of_forall_mem_or_inv_mem (S := {s | deg s ≤ 1}) (fun w ↦ by
-    simp only [Set.mem_ofPred_eq, map_inv, inv_le_one]
-    exact le_total _ 1) h
+    simp only [Set.mem_ofPred_eq, map_inv]
+    rcases total_of (· ≤ ·) (deg w) 1 with hw | hw
+    · exact .inl hw
+    · exact .inr (by simpa using mul_le_mul_right hw (deg w)⁻¹)) h
 
 end MonoidHom
