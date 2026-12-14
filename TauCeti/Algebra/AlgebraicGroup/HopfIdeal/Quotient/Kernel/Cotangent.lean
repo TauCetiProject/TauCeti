@@ -32,7 +32,7 @@ vanishes. Over a domain of characteristic `p` this fails: `ω_{μ_p}` is free of
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.conormalSubspace_kernelHopfIdeal`: the conormal space of the kernel is
+* `CommHopfAlgCat.Hom.conormalSubspace_kernelHopfIdeal`: the conormal space of the kernel is
   the image of `ω_Q → ω_G`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.exact_cotangentSpaceMap`: exactness of
   `ω_Q → ω_G → ω_N` for a short exact sequence; the second map is surjective by
@@ -57,10 +57,10 @@ variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R}
 
 /-- The conormal space at the identity of the kernel of `G → Q`, cut out by the kernel Hopf ideal
 of `p : O(Q) ⟶ O(G)`, is the image of the cotangent map `ω_Q → ω_G`. -/
-theorem conormalSubspace_kernelHopfIdeal (p : Q ⟶ G) :
+theorem _root_.CommHopfAlgCat.Hom.conormalSubspace_kernelHopfIdeal (p : Q ⟶ G) :
     HopfIdeal.conormalSubspace (kernelHopfIdeal p) =
       LinearMap.range (Bialgebra.cotangentSpaceMap p.hom) := by
-  rw [Bialgebra.range_cotangentSpaceMap]
+  rw [p.hom.range_cotangentSpaceMap]
   ext x
   rw [HopfIdeal.mem_conormalSubspace_iff, Submodule.mem_map, kernelHopfIdeal_toIdeal,
     HopfIdeal.augmentation_toIdeal]
