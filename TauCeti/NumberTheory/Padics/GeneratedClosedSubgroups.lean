@@ -203,9 +203,7 @@ the orientation character of the rank-two Demushkin group with `q = 2` and `α =
 marked value is `-(1 + 0)⁻¹ = -1`. -/
 theorem topologicalClosure_zpowers_neg_one :
     (Subgroup.zpowers (-1 : ℤ_[2]ˣ)).topologicalClosure = Subgroup.zpowers (-1) :=
-  have : Finite (Subgroup.zpowers (-1 : ℤ_[2]ˣ)) :=
-    (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, two_pos, by simp⟩).finite_zpowers
-  (Set.toFinite _).isClosed.subgroup_topologicalClosure_eq
+  isClosed_zpowers_neg_one.subgroup_topologicalClosure_eq
 
 /-- In `ℤ_2ˣ`, if `a` has exact divisibility depth `g ≥ 2`, that is `2 ^ g ∣ a` and
 `2 ^ (g + 1) ∤ a`, the unit `-(1 + a)⁻¹` topologically generates the twisted subgroup `U^[g]`, the
