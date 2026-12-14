@@ -58,12 +58,6 @@ namespace TauCeti.WeilData
 
 open ReproducingModel
 
-/-- The constant signature `1 : n → ℤˣ` pulls back along any splitting `e : n₁ ⊕ n₂ ≃ n` to
-`Sum.elim 1 1`. -/
-theorem one_comp_eq_sumElim_one {n n₁ n₂ : Type*} (e : n₁ ⊕ n₂ ≃ n) :
-    (1 : n → ℤˣ) ∘ e = Sum.elim (1 : n₁ → ℤˣ) (1 : n₂ → ℤˣ) := by
-  rw [Sum.elim_one_one]; rfl
-
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -89,7 +83,7 @@ theorem exists_norm_eq_one_apply_boxProd_standard
     {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
     (hθ : IsThetaFunctional (FramedHermitianSpace.standard E n).rationalVectors ν θ) :
     ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ f₁ f₂,
-      θ (W.boxProd (e := e) (s := 1) (s₁ := 1) (s₂ := 1) (one_comp_eq_sumElim_one e) f₁ f₂) =
+      θ (W.boxProd (e := e) (s := 1) (s₁ := 1) (s₂ := 1) Sum.elim_one_one.symm f₁ f₂) =
         u * θ₁ f₁ * θ₂ f₂ := by
   let ψ : (n₁ → E) × (n₂ → E) ≃ (n → E) :=
     (Equiv.sumArrowEquivProdArrow n₁ n₂ E).symm.trans (Equiv.arrowCongr e (Equiv.refl E))
@@ -104,7 +98,7 @@ theorem exists_norm_eq_one_apply_boxProd_standard
       · obtain ⟨j, rfl⟩ := e.surjective i
         cases j <;> simp [ψ, FramedHermitianSpace.rationalVectors_standard,
           Equiv.sumArrowEquivProdArrow_symm_apply_inl, Equiv.sumArrowEquivProdArrow_symm_apply_inr]
-  exact hθ.exists_norm_eq_one_apply_boxProd (one_comp_eq_sumElim_one e) ψ hψ hθ₁ hθ₂
+  exact hθ.exists_norm_eq_one_apply_boxProd Sum.elim_one_one.symm ψ hψ hθ₁ hθ₂
 
 /-- **Theta functionals of the standard space factor on vacuum translates over any splitting**
 `e : n₁ ⊕ n₂ ≃ n`, with a unit-modulus constant. -/
@@ -132,7 +126,7 @@ theorem exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard_split
           θ₂ (W.dataHeisenbergRep 1 ((adelicSplitEquiv E e).symm y).2 (W.dataVacuum 1)) := by
   obtain ⟨u, hu, hbox⟩ := W.exists_norm_eq_one_apply_boxProd_standard e hθ₁ hθ₂ hθ
   refine ⟨u, hu, fun y ↦ ?_⟩
-  rw [← W.boxProd_dataVacuum (e := e) (s₁ := 1) (s₂ := 1) (hs := one_comp_eq_sumElim_one e),
+  rw [← W.boxProd_dataVacuum (e := e) (s₁ := 1) (s₂ := 1) (hs := Sum.elim_one_one.symm),
     W.dataHeisenbergRep_boxProd, hbox]
 
 /-- Every theta functional `θ` of the standard space `FramedHermitianSpace.standard E n` agrees
