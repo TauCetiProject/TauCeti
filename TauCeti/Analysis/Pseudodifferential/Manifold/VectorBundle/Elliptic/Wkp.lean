@@ -378,10 +378,7 @@ theorem ker_sectionWkpExtension
 /-- **The range of `P_k` is closed.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic
 classical pseudodifferential operator of order `m`, and let `1 < p < ∞`. For natural numbers `k`,
 `l` with `l + m = k`, the range of the extension `P_k : W^{k,p}(E) → W^{l,p}(F)` of `P`
-(`TauCeti.sectionWkpExtension`) is closed: it is the image of the elements orthogonal to the smooth
-kernel of `P`, on which the elliptic estimate holds without lower-order term. No measure on `M` or
-metric on `E` is assumed: the proof chooses a finite measure with a smooth positive density and a
-smooth Hermitian metric on `E`. -/
+(`TauCeti.sectionWkpExtension`) is closed. No measure on `M` or metric on `E` is assumed. -/
 theorem isClosed_range_sectionWkpExtension
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
