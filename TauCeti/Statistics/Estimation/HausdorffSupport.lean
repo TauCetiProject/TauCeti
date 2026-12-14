@@ -20,20 +20,20 @@ the two.
 
 The sampling bound: for `ε > 0`,
 `P(d_H({X₁, …, Xₙ}, S) > ε) ≤ max(1, 4^b / (a ε^b)) · exp(-n min(1, a ε^b / 2^b))`.
-A maximal `ε/2`-separated subset of `S` has at most `max(1, 4^b / (a ε^b))` points, since the
+For `a > 0`, a maximal `ε/2`-separated subset of `S` has at most `max(1, 4^b / (a ε^b))` points. The
 disjoint balls of radius `ε/4` about them each carry mass at least `min(1, a (ε/4)^b)`. If each
 ball of radius `ε/2` about these points contains a sample point, every point of `S` is within `ε`
 of the sample, and the sample lies in `S` almost surely; a union bound and `(1 - u)^n ≤ e^{-nu}`
 give the bound.
 
-The rate: there is `C`, depending only on `a` and `b`, with
+For `a > 0` and `b > 0`, there is a constant `C > 0` depending only on `a` and `b` such that
 `E d_H({X₁, …, Xₙ}, S) ≤ C (log n / n)^{1/b}` for every `(a, b)`-standard law and every `n ≥ 2`.
 The expectation is the lower Lebesgue integral, so no measurability of the Hausdorff distance is
 needed. Two points of `S` are within `2 a^{-1/b}` of each other, since the balls of radius
 `a^{-1/b}` about them both have mass `1`; split the expectation at `ε_n` with
 `a ε_n^b / 2^b = (1 + 1/b) log n / n` and apply the sampling bound.
 
-Neither compactness nor closedness of `S` is used: the standardness condition already makes `S`
+Neither compactness nor closedness of `S` is used. For `a > 0`, standardness implies that `S` is
 totally bounded. The sampling bound holds for every real `a` and `b` (for `a ≤ 0` the right side
 is at least `1`).
 
@@ -75,8 +75,8 @@ private theorem measure_compl_pow_le {s : Set E} (hs : MeasurableSet s) {m : ℝ
 
 variable [PseudoMetricSpace E] [OpensMeasurableSpace E] {S : Set E} {a b : ℝ}
 
-/-- A finite subset of `S` whose points are more than `2 r` apart has at most
-`1 / min(1, a r^b)` points, for a law that is `(a, b)`-standard on `S`. -/
+/-- For an `(a, b)`-standard law on `S` and `r > 0`, any finite subset `T` of `S` whose points
+are more than `2 r` apart satisfies `T.card * min 1 (a * r ^ b) ≤ 1`. -/
 private theorem card_mul_min_le_one
     (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
     {r : ℝ} (hr : 0 < r) {T : Finset E} (hTS : ↑T ⊆ S)
