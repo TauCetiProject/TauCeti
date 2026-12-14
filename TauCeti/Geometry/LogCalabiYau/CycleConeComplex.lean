@@ -16,7 +16,6 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Order
-import TauCeti.Data.ZMod.Basic
 
 /-!
 # The cone complex of a cycle and its integral affine charts
@@ -41,10 +40,10 @@ matrix of `SL(2, ℤ)` (`exists_chart_eq_mulVec_chart`).
 * `TauCeti.LogCalabiYau.CycleConePoint`: points of the cyclic cone complex with its glued
   topology, together with `coneMk`, `coneMkPair`, `cone`, `openCone`, `chartDomain` (the closed
   star) and `openStar`.
-* `TauCeti.LogCalabiYau.chart`, `chartImage`, `chartHomeomorph`: the integral affine chart of a
-  ray, its image, and its restriction to the open star.
-* `TauCeti.LogCalabiYau.transitionMatrix_mulVec_chart_of_mem_inter`,
-  `TauCeti.LogCalabiYau.exists_chart_eq_mulVec_chart`: the chart transitions lie in `SL(2, ℤ)`.
+* `CycleConePoint.chart`, `CycleConePoint.chartImage`, `CycleConePoint.chartHomeomorph`: the
+  integral affine chart of a ray, its image, and its restriction to the open star.
+* `CycleConePoint.transitionMatrix_mulVec_chart_of_mem_inter`,
+  `CycleConePoint.exists_chart_eq_mulVec_chart`: the chart transitions lie in `SL(2, ℤ)`.
 
 ## References
 
@@ -64,8 +63,11 @@ section ConeComplex
 /-- Points of the cone complex of a cycle of `n` rational curves over `R` (`0 < x` coordinates on
 rays and two-dimensional cones). -/
 inductive CycleConePoint (n : ℕ) (R : Type*) [Zero R] [LT R] where
+  /-- The common vertex of all the cones. -/
   | origin : CycleConePoint n R
+  /-- The point `r · v_i` on ray `ρ_i`, with `r > 0`. -/
   | ray : ZMod n → {x : R // 0 < x} → CycleConePoint n R
+  /-- The point `a · v_i + b · v_{i+1}` in the open cone, with `a, b > 0`. -/
   | interior : ZMod n → {x : R // 0 < x} → {x : R // 0 < x} → CycleConePoint n R
 
 namespace CycleConePoint
@@ -105,6 +107,19 @@ theorem coneMk_zero_pos (i : ZMod n) {b : R} (hb : 0 < b) :
 theorem coneMk_pos_pos (i : ZMod n) {a b : R} (ha : 0 < a) (hb : 0 < b) :
     coneMk i a b ha.le hb.le = .interior i ⟨a, ha⟩ ⟨b, hb⟩ := by simp [coneMk, ha, hb]
 
+private theorem coneMk_cases (i : ZMod n) {a b : R} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    {P : R → R → CycleConePoint n R → Prop}
+    (origin : P 0 0 .origin)
+    (ray_left : ∀ a : {x : R // 0 < x}, P a.val 0 (.ray i a))
+    (ray_right : ∀ b : {x : R // 0 < x}, P 0 b.val (.ray (i + 1) b))
+    (interior : ∀ a b : {x : R // 0 < x}, P a.val b.val (.interior i a b)) :
+    P a b (coneMk i a b ha hb) := by
+  rcases lt_or_eq_of_le ha with ha0 | rfl <;> rcases lt_or_eq_of_le hb with hb0 | rfl
+  · rw [coneMk_pos_pos _ ha0 hb0]; exact interior ⟨a, ha0⟩ ⟨b, hb0⟩
+  · rw [coneMk_pos_zero _ ha0]; exact ray_left ⟨a, ha0⟩
+  · rw [coneMk_zero_pos _ hb0]; exact ray_right ⟨b, hb0⟩
+  · rw [coneMk_zero_zero]; exact origin
+
 /-- A point with vanishing first coordinate in `σ_{i, i+1}` is the same point of `σ_{i+1, i+2}`
 with vanishing second coordinate: both lie on the ray `ρ_{i+1}` or at the origin. -/
 theorem coneMk_zero_left (i : ZMod n) {b : R} (hb : 0 ≤ b) :
@@ -113,6 +128,11 @@ theorem coneMk_zero_left (i : ZMod n) {b : R} (hb : 0 ≤ b) :
 
 /-- The `i`-th closed two-dimensional cone `σ_{i, i+1}` in `CycleConePoint n R`. -/
 def cone (i : ZMod n) : Set (CycleConePoint n R) := {p | ∃ a b ha hb, p = coneMk i a b ha hb}
+
+/-- A point built from nonnegative coordinates belongs to its closed cone. -/
+@[simp] theorem coneMk_mem_cone (i : ZMod n) {a b : R} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    coneMk i a b ha hb ∈ cone i :=
+  ⟨a, b, ha, hb, rfl⟩
 
 /-- Membership in `cone i` unfolded to its definition. -/
 theorem mem_cone_iff_exists_coneMk {i : ZMod n} {p : CycleConePoint n R} :
@@ -125,8 +145,11 @@ theorem mem_cone_iff {i : ZMod n} {p : CycleConePoint n R} :
       (∃ r, p = .ray (i + 1) r) ∨ (∃ a b, p = .interior i a b) := by
   constructor
   · rintro ⟨a, b, ha, hb, rfl⟩
-    rcases lt_or_eq_of_le ha with ha0 | rfl <;> rcases lt_or_eq_of_le hb with hb0 | rfl <;>
-      simp [coneMk, *]
+    exact coneMk_cases i ha hb (P := fun _ _ p => p = .origin ∨ (∃ r, p = .ray i r) ∨
+      (∃ r, p = .ray (i + 1) r) ∨ (∃ a b, p = .interior i a b))
+      (Or.inl rfl) (fun r => Or.inr (Or.inl ⟨r, rfl⟩))
+      (fun r => Or.inr (Or.inr (Or.inl ⟨r, rfl⟩)))
+      (fun a b => Or.inr (Or.inr (Or.inr ⟨a, b, rfl⟩)))
   · rintro (rfl | ⟨r, rfl⟩ | ⟨r, rfl⟩ | ⟨a, b, rfl⟩)
     · exact ⟨0, 0, le_rfl, le_rfl, (coneMk_zero_zero i).symm⟩
     · exact ⟨r.val, 0, r.property.le, le_rfl, (coneMk_pos_zero i r.property).symm⟩
@@ -140,7 +163,9 @@ def openCone (i : ZMod n) : Set (CycleConePoint n R) := {p | ∃ a b, p = .inter
     p ∈ openCone i ↔ ∃ a b, p = .interior i a b := Iff.rfl
 /-- The open cone is contained in the closed cone. -/
 theorem openCone_subset_cone (i : ZMod n) : (openCone (R := R) i) ⊆ cone i := by
-  rintro p ⟨a, b, rfl⟩; exact mem_cone_iff.mpr (Or.inr (Or.inr (Or.inr ⟨a, b, rfl⟩)))
+  rintro p ⟨a, b, rfl⟩
+  rw [← coneMk_pos_pos i a.property b.property]
+  exact coneMk_mem_cone i _ _
 
 /-- The closed star `σ_{i-1, i} ∪ σ_{i, i+1}` of ray `ρ_i`. -/
 def chartDomain (i : ZMod n) : Set (CycleConePoint n R) := cone (i - 1) ∪ cone i
@@ -155,6 +180,21 @@ def openStar (i : ZMod n) : Set (CycleConePoint n R) :=
     p ∈ openStar i ↔ (∃ r, p = .ray i r) ∨ (∃ a b, p = .interior (i - 1) a b) ∨
       (∃ a b, p = .interior i a b) := Iff.rfl
 
+/-- A point of a ray belongs to its open star. -/
+theorem ray_mem_openStar (i : ZMod n) (r : {x : R // 0 < x}) :
+    ray i r ∈ openStar i :=
+  Or.inl ⟨r, rfl⟩
+
+/-- An open cone lies in the open star of its first ray. -/
+theorem openCone_subset_openStar (i : ZMod n) : openCone (R := R) i ⊆ openStar i :=
+  fun _ hp => Or.inr (Or.inr hp)
+
+/-- An open cone lies in the open star of its second ray. -/
+theorem openCone_subset_openStar_succ (i : ZMod n) : openCone (R := R) i ⊆ openStar (i + 1) := by
+  intro p hp
+  rw [mem_openStar_iff, add_sub_cancel_right]
+  exact Or.inr (Or.inl hp)
+
 /-- The origin never lies in `openStar i`. -/
 theorem origin_notMem_openStar (i : ZMod n) : (.origin : CycleConePoint n R) ∉ openStar i := by
   rintro (⟨_, h⟩ | ⟨_, _, h⟩ | ⟨_, _, h⟩) <;> cases h
@@ -162,18 +202,20 @@ theorem origin_notMem_openStar (i : ZMod n) : (.origin : CycleConePoint n R) ∉
 /-- Every point of `openStar i` lies in the closed star `chartDomain i`. -/
 theorem openStar_subset_chartDomain (i : ZMod n) :
     (openStar (R := R) i) ⊆ chartDomain i := by
-  rintro p (⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩)
-  · exact Or.inr (mem_cone_iff.mpr (Or.inr (Or.inl ⟨r, rfl⟩)))
-  · exact Or.inl (mem_cone_iff.mpr (Or.inr (Or.inr (Or.inr ⟨a, b, rfl⟩))))
-  · exact Or.inr (mem_cone_iff.mpr (Or.inr (Or.inr (Or.inr ⟨a, b, rfl⟩))))
+  rintro p (⟨r, rfl⟩ | hp | hp)
+  · refine Or.inr ?_
+    rw [← coneMk_pos_zero i r.property]
+    exact coneMk_mem_cone i _ _
+  · exact Or.inl (openCone_subset_cone (i - 1) hp)
+  · exact Or.inr (openCone_subset_cone i hp)
 
 /-- Every nonzero point of `CycleConePoint n R` belongs to some `openStar i`. -/
 theorem mem_openStar_of_ne_origin {p : CycleConePoint n R} (hp : p ≠ .origin) :
     ∃ i : ZMod n, p ∈ openStar i := by
   cases p with
   | origin => exact absurd rfl hp
-  | ray i r => exact ⟨i, Or.inl ⟨r, rfl⟩⟩
-  | interior i a b => exact ⟨i, Or.inr (Or.inr ⟨a, b, rfl⟩)⟩
+  | ray i r => exact ⟨i, ray_mem_openStar i r⟩
+  | interior i a b => exact ⟨i, openCone_subset_openStar i ⟨a, b, rfl⟩⟩
 
 /-- For `n ≥ 3`, adjacent open stars `openStar i` and `openStar (i + 1)` intersect in
 `openCone i`. -/
@@ -192,10 +234,11 @@ theorem openStar_inter_succ (hn : 3 ≤ n) (i : ZMod n) :
       · cases h
       · simp only [add_sub_cancel_right] at h
         exact absurd (CycleConePoint.interior.inj h).1 (pred_ne_self i)
-      · exact absurd (CycleConePoint.interior.inj h).1 (ZMod.sub_one_ne_add_one (by omega) i)
+      · have : Fact (2 < n) := ⟨hn⟩
+        exact False.elim (ZMod.neg_one_ne_one (add_left_cancel (a := i)
+          (by simpa only [sub_eq_add_neg] using (CycleConePoint.interior.inj h).1)))
     · exact ⟨a, b, rfl⟩
-  · rintro ⟨a, b, rfl⟩
-    exact ⟨Or.inr (Or.inr ⟨a, b, rfl⟩), Or.inr (Or.inl ⟨a, b, by simp⟩)⟩
+  · exact fun hp => ⟨openCone_subset_openStar i hp, openCone_subset_openStar_succ i hp⟩
 
 /-- Non-adjacent open stars are disjoint. -/
 theorem openStar_inter_eq_empty {i j : ZMod n}
@@ -205,12 +248,8 @@ theorem openStar_inter_eq_empty {i j : ZMod n}
   simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
   intro hp1 hp2
   rcases hp1 with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩ <;>
-    rcases hp2 with ⟨s, hs⟩ | ⟨c, d, hs⟩ | ⟨c, d, hs⟩ <;> try (cases hs; done)
-  · exact h0.symm (CycleConePoint.ray.inj hs).1
-  · exact h0.symm (sub_left_inj.mp (CycleConePoint.interior.inj hs).1)
-  · exact h2.symm (CycleConePoint.interior.inj hs).1
-  · exact h1.symm (eq_sub_iff_add_eq.mp (CycleConePoint.interior.inj hs).1)
-  · exact h0.symm (CycleConePoint.interior.inj hs).1
+    rcases hp2 with ⟨s, hs⟩ | ⟨c, d, hs⟩ | ⟨c, d, hs⟩ <;>
+    simp_all [eq_sub_iff_add_eq, eq_comm]
 
 section Topology
 
@@ -237,45 +276,28 @@ theorem continuous_iff_coneMkPair {Y : Type*} [TopologicalSpace Y]
   simp only [continuous_iSup_dom, continuous_coinduced_dom]
 
 omit [TopologicalSpace R] in
-private theorem preimage_coneMkPair_openStar (hn : 3 ≤ n) (i j : ZMod n) :
+private theorem preimage_coneMkPair_openStar (i j : ZMod n) :
     coneMkPair j ⁻¹' (openStar (R := R) i) =
-      if j = i - 1 then {x | 0 < x.2.val}
-      else if j = i then {x | 0 < x.1.val}
-      else ∅ := by
-  have : Fact (1 < n) := ⟨by omega⟩
+      {x | (j = i - 1 ∧ 0 < x.2.val) ∨ (j = i ∧ 0 < x.1.val)} := by
   ext ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
-  simp only [Set.mem_preimage, coneMkPair_apply, mem_openStar_iff]
-  split_ifs with hji1 hji
-  · subst hji1
-    rcases lt_or_eq_of_le ha with ha0 | rfl <;> rcases lt_or_eq_of_le hb with hb0 | rfl
-    · rw [coneMk_pos_pos _ ha0 hb0]; simp [hb0]
-    · rw [coneMk_pos_zero _ ha0]; simp [pred_ne_self i]
-    · rw [coneMk_zero_pos _ hb0]; simp [sub_add_cancel, hb0]
-    · rw [coneMk_zero_zero]; simp
-  · subst hji
-    rcases lt_or_eq_of_le ha with ha0 | rfl <;> rcases lt_or_eq_of_le hb with hb0 | rfl
-    · rw [coneMk_pos_pos _ ha0 hb0]; simp [ha0]
-    · rw [coneMk_pos_zero _ ha0]; simp [ha0]
-    · rw [coneMk_zero_pos _ hb0]; simp
-    · rw [coneMk_zero_zero]; simp
-  · simp only [Set.mem_empty_iff_false, iff_false]
-    have hsucc_ne : j + 1 ≠ i := fun h => hji1 (eq_sub_iff_add_eq.mpr h)
-    rcases lt_or_eq_of_le ha with ha0 | rfl <;> rcases lt_or_eq_of_le hb with hb0 | rfl
-    · rw [coneMk_pos_pos _ ha0 hb0]; simp [hji, hji1]
-    · rw [coneMk_pos_zero _ ha0]; simp [hji]
-    · rw [coneMk_zero_pos _ hb0]; simp [hsucc_ne]
-    · rw [coneMk_zero_zero]; simp
+  simp only [Set.mem_preimage, coneMkPair_apply, Set.mem_ofPred_eq]
+  refine coneMk_cases j ha hb
+    (P := fun a b p => p ∈ openStar i ↔ (j = i - 1 ∧ 0 < b) ∨ (j = i ∧ 0 < a))
+    ?_ ?_ ?_ ?_
+  · simp
+  · intro a; simp [a.property]
+  · intro b; simp [b.property, ← eq_sub_iff_add_eq]
+  · intro a b; simp [a.property, b.property]
 
-/-- For `n ≥ 3`, each open star `openStar i` is open in the glued cone complex topology. -/
-theorem isOpen_openStar [OrderClosedTopology R] (hn : 3 ≤ n) (i : ZMod n) :
+/-- Each open star `openStar i` is open in the glued cone complex topology. -/
+theorem isOpen_openStar [OrderClosedTopology R] (i : ZMod n) :
     IsOpen (openStar (R := R) i) := by
   rw [isOpen_iff_coneMkPair]
   intro j
-  rw [preimage_coneMkPair_openStar hn i j]
-  split_ifs
-  · exact isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_snd)
-  · exact isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)
-  · exact isOpen_empty
+  rw [preimage_coneMkPair_openStar i j]
+  exact (isOpen_const.inter (isOpen_lt continuous_const
+    (continuous_subtypeVal.comp continuous_snd))).union
+    (isOpen_const.inter (isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)))
 
 end Topology
 
@@ -284,6 +306,8 @@ end Order
 end CycleConePoint
 
 end ConeComplex
+
+namespace CycleConePoint
 
 section Matrices
 
@@ -303,8 +327,8 @@ section Charts
 `d`, as a total function on `Σ(D)`: it is linear on each of the two cones `σ_{i-1,i}` and
 `σ_{i,i+1}` of the closed star `chartDomain i`, with `v_{i-1} ↦ (1, 0)`, `v_i ↦ (0, 1)` and
 `v_{i+1} ↦ (-1, -d_i)`, and it is `0` off that star. These prescriptions are compatible only when
-the rays `ρ_{i-1}`, `ρ_i`, `ρ_{i+1}` are distinct, that is for `n ≥ 3`, which every lemma about
-`chart` assumes. -/
+the rays `ρ_{i-1}`, `ρ_i`, `ρ_{i+1}` are distinct. Evaluation on `ρ_i`, `ρ_{i+1}` and
+`σ_{i,i+1}` uses the cycle-length bound `n ≥ 3`. -/
 noncomputable def chart {n : ℕ} {R : Type*} [CommRing R] [LT R]
     (d : ZMod n → ℤ) (i : ZMod n) : CycleConePoint n R → (Fin 2 → R)
   | .origin => 0
@@ -341,7 +365,10 @@ variable {n : ℕ} {R : Type*} [CommRing R] [LT R]
 @[simp] theorem chart_ray_succ (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
     (r : {x : R // 0 < x}) : chart d i (.ray (i + 1) r) = ![-r.val, -(d i : R) * r.val] := by
   have : Fact (1 < n) := ⟨by omega⟩
-  simp [chart, (ZMod.sub_one_ne_add_one (by omega) i).symm, succ_ne_self i]
+  have : Fact (2 < n) := ⟨hn⟩
+  have hne : i + 1 ≠ i - 1 := fun h =>
+    ZMod.neg_one_ne_one (add_left_cancel (a := i) (by simpa only [sub_eq_add_neg] using h.symm))
+  simp [chart, hne, succ_ne_self i]
 
 @[simp] theorem chart_interior_pred (d : ZMod n → ℤ) (i : ZMod n) (a b : {x : R // 0 < x}) :
     chart d i (.interior (i - 1) a b) = ![a.val, b.val] := by simp [chart]
@@ -362,43 +389,44 @@ omit [IsStrictOrderedRing R] in
 /-- Value of `chart d i` on the preceding cone `cone (i - 1)`. -/
 theorem chart_coneMk_pred (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) {a b : R}
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    chart d i (CycleConePoint.coneMk (i - 1) a b ha hb) = ![a, b] := by
-  rcases lt_or_eq_of_le ha with ha0 | rfl <;> rcases lt_or_eq_of_le hb with hb0 | rfl
-  · simp [CycleConePoint.coneMk_pos_pos _ ha0 hb0]
-  · simp [CycleConePoint.coneMk_pos_zero _ ha0]
-  · simp [CycleConePoint.coneMk_zero_pos _ hb0, sub_add_cancel, chart_ray_self hn]
+    chart d i (coneMk (i - 1) a b ha hb) = ![a, b] := by
+  refine coneMk_cases (i - 1) ha hb (P := fun a b p => chart d i p = ![a, b]) ?_ ?_ ?_ ?_
   · ext t; fin_cases t <;> simp
+  · intro a; simp
+  · intro b; simp [sub_add_cancel, chart_ray_self hn]
+  · intro a b; simp
 
 omit [IsStrictOrderedRing R] in
 /-- Value of `chart d (i + 1)` on `cone i`. -/
 theorem chart_succ_coneMk (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) {a b : R}
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    chart d (i + 1) (CycleConePoint.coneMk i a b ha hb) = ![a, b] := by
+    chart d (i + 1) (coneMk i a b ha hb) = ![a, b] := by
   simpa only [add_sub_cancel_right] using chart_coneMk_pred hn d (i + 1) ha hb
 
 omit [IsStrictOrderedRing R] in
 /-- Value of `chart d i` on the cone `cone i`. -/
 theorem chart_coneMk_self (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) {a b : R}
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    chart d i (CycleConePoint.coneMk i a b ha hb) = ![-b, a - (d i : R) * b] := by
-  rcases lt_or_eq_of_le ha with ha0 | rfl <;> rcases lt_or_eq_of_le hb with hb0 | rfl
-  · simp [CycleConePoint.coneMk_pos_pos _ ha0 hb0, chart_interior_self hn]
-  · simp [CycleConePoint.coneMk_pos_zero _ ha0, chart_ray_self hn]
-  · simp [CycleConePoint.coneMk_zero_pos _ hb0, chart_ray_succ hn]
+    chart d i (coneMk i a b ha hb) = ![-b, a - (d i : R) * b] := by
+  refine coneMk_cases i ha hb (P := fun a b p => chart d i p = ![-b, a - (d i : R) * b])
+    ?_ ?_ ?_ ?_
   · ext t; fin_cases t <;> simp
+  · intro a; simp [chart_ray_self hn]
+  · intro b; simp [chart_ray_succ hn]
+  · intro a b; simp [chart_interior_self hn]
 
 /-- The wall relation `v_{i-1} + v_{i+1} = -d_i v_i` in the chart `chart d i`. -/
 theorem chart_ray_add_chart_ray (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
-    chart d i (CycleConePoint.ray (i - 1) ⟨1, one_pos⟩ : CycleConePoint n R) +
-        chart d i (CycleConePoint.ray (i + 1) ⟨1, one_pos⟩ : CycleConePoint n R) =
-      (-(d i : R)) • chart d i (CycleConePoint.ray i ⟨1, one_pos⟩ : CycleConePoint n R) := by
+    chart d i (ray (i - 1) ⟨1, one_pos⟩ : CycleConePoint n R) +
+        chart d i (ray (i + 1) ⟨1, one_pos⟩ : CycleConePoint n R) =
+      (-(d i : R)) • chart d i (ray i ⟨1, one_pos⟩ : CycleConePoint n R) := by
   rw [chart_ray_pred, chart_ray_succ hn, chart_ray_self hn]
   ext t; fin_cases t <;> simp
 
 omit [IsStrictOrderedRing R] in
 /-- On overlaps `cone i`, adjacent charts differ by `transitionMatrix (d i) ∈ SL(2, ℤ)`. -/
 theorem transitionMatrix_mulVec_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
-    {p : CycleConePoint n R} (hp : p ∈ CycleConePoint.cone i) :
+    {p : CycleConePoint n R} (hp : p ∈ cone i) :
     ((transitionMatrix (d i) : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ chart d i p =
       chart d (i + 1) p := by
   rcases hp with ⟨a, b, ha, hb, rfl⟩
@@ -410,18 +438,18 @@ omit [IsStrictOrderedRing R] in
 `transitionMatrix (d i)`. -/
 theorem transitionMatrix_mulVec_chart_of_mem_inter (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
     {p : CycleConePoint n R}
-    (hp : p ∈ CycleConePoint.openStar i ∩ CycleConePoint.openStar (i + 1)) :
+    (hp : p ∈ openStar i ∩ openStar (i + 1)) :
     ((transitionMatrix (d i) : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ chart d i p =
       chart d (i + 1) p := by
-  rw [CycleConePoint.openStar_inter_succ hn i] at hp
-  exact transitionMatrix_mulVec_chart hn d i (CycleConePoint.openCone_subset_cone i hp)
+  rw [openStar_inter_succ hn i] at hp
+  exact transitionMatrix_mulVec_chart hn d i (openCone_subset_cone i hp)
 
 omit [IsStrictOrderedRing R] in
 /-- Any two charts differ by a single matrix of `SL(2, ℤ)` on the overlap of the open stars of
 their rays: the identity for equal rays, `transitionMatrix` or its inverse for adjacent rays,
 and the overlap is empty otherwise. -/
 theorem exists_chart_eq_mulVec_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i₁ i₂ : ZMod n) :
-    ∃ g : SL(2, ℤ), ∀ q ∈ CycleConePoint.openStar (R := R) i₁ ∩ CycleConePoint.openStar i₂,
+    ∃ g : SL(2, ℤ), ∀ q ∈ openStar (R := R) i₁ ∩ openStar i₂,
       chart d i₂ q = ((g : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ chart d i₁ q := by
   by_cases h0 : i₂ = i₁
   · subst h0; exact ⟨1, fun q _ => by simp⟩
@@ -435,26 +463,26 @@ theorem exists_chart_eq_mulVec_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i₁ i
     have htr := transitionMatrix_mulVec_chart_of_mem_inter hn d (i₁ - 1) (p := q)
       (by rw [sub_add_cancel]; exact ⟨hq.2, hq.1⟩)
     rw [sub_add_cancel] at htr
-    rw [← htr, Matrix.mulVec_mulVec, ← Matrix.SpecialLinearGroup.coe_mul, ← map_mul,
-      inv_mul_cancel, map_one, Matrix.SpecialLinearGroup.coe_one, Matrix.one_mulVec]
+    rw [← htr, Matrix.mulVec_mulVec, ← Matrix.SpecialLinearGroup.coe_mul, ← map_mul]
+    simp
   · refine ⟨1, fun q hq => absurd hq ?_⟩
-    rw [CycleConePoint.openStar_inter_eq_empty h0 h1 h2]
+    rw [openStar_inter_eq_empty h0 h1 h2]
     exact Set.notMem_empty q
 
 /-- Each chart `chart d i` is injective on the closed star `chartDomain i`. -/
 theorem injOn_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
-    Set.InjOn (chart (R := R) d i) (CycleConePoint.chartDomain i) := by
+    Set.InjOn (chart (R := R) d i) (chartDomain i) := by
   have hcross {a₁ b₁ a₂ b₂ : R} (ha₁ : 0 ≤ a₁) (hb₁ : 0 ≤ b₁) (ha₂ : 0 ≤ a₂) (hb₂ : 0 ≤ b₂)
-      (heq : chart d i (CycleConePoint.coneMk (i - 1) a₁ b₁ ha₁ hb₁) =
-        chart d i (CycleConePoint.coneMk i a₂ b₂ ha₂ hb₂)) :
-      CycleConePoint.coneMk (i - 1) a₁ b₁ ha₁ hb₁ = CycleConePoint.coneMk i a₂ b₂ ha₂ hb₂ := by
+      (heq : chart d i (coneMk (i - 1) a₁ b₁ ha₁ hb₁) =
+        chart d i (coneMk i a₂ b₂ ha₂ hb₂)) :
+      coneMk (i - 1) a₁ b₁ ha₁ hb₁ = coneMk i a₂ b₂ ha₂ hb₂ := by
     rw [chart_coneMk_pred hn d i ha₁ hb₁, chart_coneMk_self hn d i ha₂ hb₂] at heq
     have h0 : a₁ = -b₂ := by simpa using congrFun heq 0
     have ha1 : a₁ = 0 := by linarith
     have hb2 : b₂ = 0 := by linarith
     have h1' : b₁ = a₂ := by simpa [ha1, hb2] using congrFun heq 1
     subst ha1 hb2 h1'
-    exact (CycleConePoint.coneMk_zero_left (i - 1) hb₁).trans (by simp [sub_add_cancel])
+    exact (coneMk_zero_left (i - 1) hb₁).trans (by simp [sub_add_cancel])
   intro p hp q hq heq
   rcases hp with ⟨a₁, b₁, ha₁, hb₁, rfl⟩ | ⟨a₁, b₁, ha₁, hb₁, rfl⟩ <;>
     rcases hq with ⟨a₂, b₂, ha₂, hb₂, rfl⟩ | ⟨a₂, b₂, ha₂, hb₂, rfl⟩
@@ -473,7 +501,7 @@ theorem injOn_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
 
 /-- `chart d i` maps `openStar i` into `chartImage d i`. -/
 theorem chart_mem_chartImage (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
-    {p : CycleConePoint n R} (hp : p ∈ CycleConePoint.openStar i) :
+    {p : CycleConePoint n R} (hp : p ∈ openStar i) :
     chart d i p ∈ chartImage d i := by
   rcases hp with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩
   · simp [chartImage, chart_ray_self hn, r.property]
@@ -512,11 +540,11 @@ private noncomputable def chartInv {n : ℕ} {R : Type*} [CommRing R] [LinearOrd
     .interior i ⟨v.val 1 - (d i : R) * v.val 0, h1⟩ ⟨-v.val 0, hneg⟩
 
 private lemma chartInv_mem_openStar (d : ZMod n → ℤ) (i : ZMod n) (v : chartImage (R := R) d i) :
-    chartInv d i v ∈ CycleConePoint.openStar i := by
+    chartInv d i v ∈ openStar i := by
   dsimp only [chartInv]; split_ifs
   · exact Or.inr (Or.inl ⟨_, _, rfl⟩)
-  · exact Or.inl ⟨_, rfl⟩
-  · exact Or.inr (Or.inr ⟨_, _, rfl⟩)
+  · exact ray_mem_openStar i _
+  · exact openCone_subset_openStar i ⟨_, _, rfl⟩
 
 private lemma chart_chartInv (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
     (v : chartImage (R := R) d i) : chart d i (chartInv d i v) = v.val := by
@@ -526,34 +554,30 @@ private lemma chart_chartInv (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
   · ext t; fin_cases t <;> simp [chart_interior_self hn]
 
 private lemma chartInv_chart (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
-    {p : CycleConePoint n R} (hp : p ∈ CycleConePoint.openStar i) :
+    {p : CycleConePoint n R} (hp : p ∈ openStar i) :
     chartInv d i ⟨chart d i p, chart_mem_chartImage hn d i hp⟩ = p :=
-  injOn_chart hn d i (CycleConePoint.openStar_subset_chartDomain i (chartInv_mem_openStar d i _))
-    (CycleConePoint.openStar_subset_chartDomain i hp) (chart_chartInv hn d i _)
+  injOn_chart hn d i (openStar_subset_chartDomain i (chartInv_mem_openStar d i _))
+    (openStar_subset_chartDomain i hp) (chart_chartInv hn d i _)
 
 private lemma chartInv_eq_ite (d : ZMod n → ℤ) (i : ZMod n) (v : chartImage (R := R) d i) :
     chartInv (R := R) d i v = if 0 ≤ v.val 0 then
-      CycleConePoint.coneMkPair (i - 1)
+      coneMkPair (i - 1)
         (⟨max (v.val 0) 0, le_max_right _ _⟩, ⟨max (v.val 1) 0, le_max_right _ _⟩)
     else
-      CycleConePoint.coneMkPair i
+      coneMkPair i
         (⟨max (v.val 1 - (d i : R) * v.val 0) 0, le_max_right _ _⟩,
          ⟨max (-v.val 0) 0, le_max_right _ _⟩) := by
-  dsimp only [chartInv, CycleConePoint.coneMkPair_apply]
   rcases lt_trichotomy (v.val 0) 0 with hneg | hz | hpos
   · have hv := v.property
     simp only [chartImage, Set.mem_ofPred_eq, min_eq_right hneg.le] at hv
     have h1 : 0 < v.val 1 - (d i : R) * v.val 0 := sub_pos.mpr hv
-    simp only [not_lt.mpr hneg.le, ↓reduceDIte, hneg.ne, not_le.mpr hneg, ↓reduceIte,
-      max_eq_left h1.le, max_eq_left (neg_pos.mpr hneg).le]
-    exact (CycleConePoint.coneMk_pos_pos _ h1 (neg_pos.mpr hneg)).symm
+    have h0 := neg_pos.mpr hneg
+    simp [chartInv, hneg.ne, hneg.not_gt, hneg.not_ge, max_eq_left h1.le, max_eq_left h0.le,
+      coneMk_pos_pos _ h1 h0]
   · have h1 : 0 < v.val 1 := by simpa [chartImage, hz] using v.property
-    simp only [hz, lt_irrefl, ↓reduceDIte, le_refl, ↓reduceIte, max_self, max_eq_left h1.le,
-      CycleConePoint.coneMkPair_apply]
-    rw [CycleConePoint.coneMk_zero_pos _ h1, sub_add_cancel]
+    simp [chartInv, hz, max_eq_left h1.le, coneMk_zero_pos _ h1]
   · have h1 : 0 < v.val 1 := by simpa [chartImage, min_eq_left hpos.le] using v.property
-    simp only [hpos, ↓reduceDIte, hpos.le, ↓reduceIte, max_eq_left hpos.le, max_eq_left h1.le]
-    exact (CycleConePoint.coneMk_pos_pos _ hpos h1).symm
+    simp [chartInv, hpos, hpos.le, max_eq_left h1.le, coneMk_pos_pos _ hpos h1]
 
 private lemma continuous_chartInv_val [TopologicalSpace R] [OrderClosedTopology R]
     [IsTopologicalRing R] (d : ZMod n → ℤ) (i : ZMod n) :
@@ -562,15 +586,15 @@ private lemma continuous_chartInv_val [TopologicalSpace R] [OrderClosedTopology 
     (continuous_apply 0).comp continuous_subtypeVal
   have h1 : Continuous (fun v : chartImage (R := R) d i => v.val 1) :=
     (continuous_apply 1).comp continuous_subtypeVal
-  let f₁ : chartImage (R := R) d i → CycleConePoint n R := fun v => CycleConePoint.coneMkPair
+  let f₁ : chartImage (R := R) d i → CycleConePoint n R := fun v => coneMkPair
     (i - 1) (⟨max (v.val 0) 0, le_max_right _ _⟩, ⟨max (v.val 1) 0, le_max_right _ _⟩)
-  let f₂ : chartImage (R := R) d i → CycleConePoint n R := fun v => CycleConePoint.coneMkPair i
+  let f₂ : chartImage (R := R) d i → CycleConePoint n R := fun v => coneMkPair i
     (⟨max (v.val 1 - (d i : R) * v.val 0) 0, le_max_right _ _⟩,
      ⟨max (-v.val 0) 0, le_max_right _ _⟩)
-  have hf₁ : Continuous f₁ := (CycleConePoint.continuous_coneMkPair (i - 1)).comp
+  have hf₁ : Continuous f₁ := (continuous_coneMkPair (i - 1)).comp
     (Continuous.prodMk ((h0.max continuous_const).subtype_mk _)
       ((h1.max continuous_const).subtype_mk _))
-  have hf₂ : Continuous f₂ := (CycleConePoint.continuous_coneMkPair i).comp
+  have hf₂ : Continuous f₂ := (continuous_coneMkPair i).comp
     (Continuous.prodMk (((h1.sub (continuous_const.mul h0)).max continuous_const).subtype_mk _)
       ((h0.neg.max continuous_const).subtype_mk _))
   rw [show chartInv (R := R) d i = fun v => if 0 ≤ v.val 0 then f₁ v else f₂ v from
@@ -578,13 +602,13 @@ private lemma continuous_chartInv_val [TopologicalSpace R] [OrderClosedTopology 
   refine continuous_if_le continuous_const h0 hf₁.continuousOn hf₂.continuousOn fun v hv => ?_
   have hp1 : 0 < v.val 1 := by simpa [chartImage, hv.symm] using v.property
   simp only [f₁, f₂, hv.symm, mul_zero, sub_zero, neg_zero, max_self, max_eq_left hp1.le,
-    CycleConePoint.coneMkPair_apply]
-  rw [CycleConePoint.coneMk_zero_pos _ hp1, sub_add_cancel, CycleConePoint.coneMk_pos_zero _ hp1]
+    coneMkPair_apply]
+  rw [coneMk_zero_pos _ hp1, sub_add_cancel, coneMk_pos_zero _ hp1]
 
 omit [IsStrictOrderedRing R] in
 private lemma preimage_coneMkPair_chart_preimage (hn : 3 ≤ n) (d : ZMod n → ℤ) (i j : ZMod n)
     (U' : Set (Fin 2 → R)) :
-    CycleConePoint.coneMkPair j ⁻¹' (CycleConePoint.openStar i ∩ chart d i ⁻¹' U') =
+    coneMkPair j ⁻¹' (openStar i ∩ chart d i ⁻¹' U') =
       if j = i - 1 then
         {x : {a : R // 0 ≤ a} × {b : R // 0 ≤ b} | 0 < x.2.val ∧ ![x.1.val, x.2.val] ∈ U'}
       else if j = i then
@@ -593,17 +617,39 @@ private lemma preimage_coneMkPair_chart_preimage (hn : 3 ≤ n) (d : ZMod n → 
       else ∅ := by
   ext x
   rw [Set.mem_preimage, Set.mem_inter_iff, ← Set.mem_preimage,
-    CycleConePoint.preimage_coneMkPair_openStar hn i j]
+    preimage_coneMkPair_openStar i j]
+  have : Fact (1 < n) := ⟨by omega⟩
   split_ifs with hji1 hji
-  · simp [hji1, chart_coneMk_pred hn d i x.1.property x.2.property]
-  · simp [hji, chart_coneMk_self hn d i x.1.property x.2.property]
-  · simp
+  · subst j
+    simp [pred_ne_self i, chart_coneMk_pred hn d i x.1.property x.2.property]
+  · subst j
+    simp [hji1, chart_coneMk_self hn d i x.1.property x.2.property]
+  · simp [hji1, hji]
+
+omit [IsStrictOrderedRing R] in
+/-- The preimage of an open set under a chart is open on its open star. -/
+theorem isOpen_openStar_inter_chart_preimage [TopologicalSpace R] [OrderClosedTopology R]
+    [IsTopologicalRing R] (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
+    {U : Set (Fin 2 → R)} (hU : IsOpen U) : IsOpen (openStar i ∩ chart d i ⁻¹' U) := by
+  rw [isOpen_iff_coneMkPair]; intro j
+  rw [preimage_coneMkPair_chart_preimage hn d i j U]
+  have hfst : Continuous (fun x : {a : R // 0 ≤ a} × {b : R // 0 ≤ b} => x.1.val) :=
+    continuous_subtypeVal.comp continuous_fst
+  have hsnd : Continuous (fun x : {a : R // 0 ≤ a} × {b : R // 0 ≤ b} => x.2.val) :=
+    continuous_subtypeVal.comp continuous_snd
+  split_ifs
+  · exact (isOpen_lt continuous_const hsnd).inter
+      (hU.preimage (continuous_pi fun t => by fin_cases t <;> [exact hfst; exact hsnd]))
+  · exact (isOpen_lt continuous_const hfst).inter (hU.preimage
+      (continuous_pi fun t => by
+        fin_cases t <;> [exact hsnd.neg; exact hfst.sub (continuous_const.mul hsnd)]))
+  · exact isOpen_empty
 
 /-- On the open star `openStar i`, `chart d i` restricts to a homeomorphism onto the open subset
 `chartImage d i ⊆ R^2`. -/
 noncomputable def chartHomeomorph [TopologicalSpace R] [OrderClosedTopology R] [IsTopologicalRing R]
     (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n) :
-    CycleConePoint.openStar (R := R) i ≃ₜ chartImage (R := R) d i where
+    openStar (R := R) i ≃ₜ chartImage (R := R) d i where
   toFun p := ⟨chart d i p.val, chart_mem_chartImage hn d i p.property⟩
   invFun v := ⟨chartInv d i v, chartInv_mem_openStar d i v⟩
   left_inv p := Subtype.ext (chartInv_chart hn d i p.property)
@@ -611,32 +657,33 @@ noncomputable def chartHomeomorph [TopologicalSpace R] [OrderClosedTopology R] [
   continuous_toFun := by
     rw [continuous_def]; intro U hU
     rcases isOpen_induced_iff.mp hU with ⟨U', hU', rfl⟩
-    have hOpen : IsOpen (CycleConePoint.openStar (R := R) i ∩ chart d i ⁻¹' U') := by
-      rw [CycleConePoint.isOpen_iff_coneMkPair]; intro j
-      rw [preimage_coneMkPair_chart_preimage hn d i j U']
-      have hfst : Continuous (fun x : {a : R // 0 ≤ a} × {b : R // 0 ≤ b} => x.1.val) :=
-        continuous_subtypeVal.comp continuous_fst
-      have hsnd : Continuous (fun x : {a : R // 0 ≤ a} × {b : R // 0 ≤ b} => x.2.val) :=
-        continuous_subtypeVal.comp continuous_snd
-      split_ifs
-      · exact (isOpen_lt continuous_const hsnd).inter
-          (hU'.preimage (continuous_pi fun t => by fin_cases t <;> [exact hfst; exact hsnd]))
-      · exact (isOpen_lt continuous_const hfst).inter (hU'.preimage
-          (continuous_pi fun t => by
-            fin_cases t <;> [exact hsnd.neg; exact hfst.sub (continuous_const.mul hsnd)]))
-      · exact isOpen_empty
+    have hOpen := isOpen_openStar_inter_chart_preimage hn d i hU'
     exact isOpen_induced_iff.mpr ⟨_, hOpen, by ext p; simp⟩
   continuous_invFun := Continuous.subtype_mk (continuous_chartInv_val d i) _
 
 @[simp] theorem chartHomeomorph_apply [TopologicalSpace R] [OrderClosedTopology R]
     [IsTopologicalRing R] (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
-    (p : CycleConePoint.openStar (R := R) i) : (chartHomeomorph hn d i p).val = chart d i p.val :=
+    (p : openStar (R := R) i) : (chartHomeomorph hn d i p).val = chart d i p.val :=
   (rfl)
+
+/-- The inverse chart uses coordinates in `cone (i - 1)` when the first chart coordinate is
+nonnegative, and in `cone i` otherwise. -/
+@[simp] theorem chartHomeomorph_symm_apply [TopologicalSpace R] [OrderClosedTopology R]
+    [IsTopologicalRing R] (hn : 3 ≤ n) (d : ZMod n → ℤ) (i : ZMod n)
+    (v : chartImage (R := R) d i) :
+    ((chartHomeomorph hn d i).symm v).val = if 0 ≤ v.val 0 then
+      coneMk (i - 1) (max (v.val 0) 0) (max (v.val 1) 0) (le_max_right _ _) (le_max_right _ _)
+    else
+      coneMk i (max (v.val 1 - (d i : R) * v.val 0) 0) (max (-v.val 0) 0)
+        (le_max_right _ _) (le_max_right _ _) :=
+  chartInv_eq_ite d i v
 
 end Topology
 
 end ChartProps
 
 end Charts
+
+end CycleConePoint
 
 end TauCeti.LogCalabiYau
