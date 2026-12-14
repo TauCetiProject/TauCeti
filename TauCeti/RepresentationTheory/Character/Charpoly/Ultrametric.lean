@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.Analysis.Polynomial.Monic.Ultrametric
