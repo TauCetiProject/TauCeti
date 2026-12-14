@@ -40,7 +40,7 @@ polynomials on a Cartan subalgebra, where `S` is the set of dominant integral we
   coefficient vector `c` lies in the span of those with coefficient vectors in `S` if and only if
   every homogeneous polynomial of degree `n` that vanishes on `S` vanishes at `c`.
 * `TauCeti.MvPolynomial.exists_isHomogeneous_eval_eq`,
-  `TauCeti.MvPolynomial.exists_dual_sum_smul_X_pow_eq`: the duality between linear functionals and
+  `MvPolynomial.exists_dual_sum_smul_X_pow_eq`: the duality between linear functionals and
   homogeneous polynomials behind both.
 
 ## References
@@ -132,7 +132,7 @@ theorem exists_isHomogeneous_eval_eq {R : Type*} [CommSemiring R]
 /-- **Pairing with a homogeneous component.** For every polynomial `q` and every `n`, some linear
 functional takes the value `eval x (homogeneousComponent n q)` at `(∑ i, x i • X i) ^ n` and
 vanishes at every power `(∑ i, x i • X i) ^ j` with `j ≠ n`. -/
-theorem exists_dual_sum_smul_X_pow_eq (q : MvPolynomial σ K) (n : ℕ) :
+theorem _root_.MvPolynomial.exists_dual_sum_smul_X_pow_eq (q : MvPolynomial σ K) (n : ℕ) :
     ∃ Λ : Module.Dual K (MvPolynomial σ K), ∀ (x : σ → K) (j : ℕ),
       Λ ((∑ i, x i • X i : MvPolynomial σ K) ^ j) =
         if j = n then eval x (homogeneousComponent n q) else 0 := by
@@ -169,7 +169,7 @@ theorem sum_smul_X_pow_mem_span_iff (S : Set (σ → K)) (n : ℕ) (c : σ → K
       ∀ q : MvPolynomial σ K, q.IsHomogeneous n → (∀ x ∈ S, eval x q = 0) → eval c q = 0 := by
   constructor
   · intro hc q hq hS
-    obtain ⟨Λ, hΛ⟩ := exists_dual_sum_smul_X_pow_eq q n
+    obtain ⟨Λ, hΛ⟩ := q.exists_dual_sum_smul_X_pow_eq n
     have hle : Submodule.span K ((fun x ↦ (∑ i, x i • X i : MvPolynomial σ K) ^ n) '' S) ≤
         LinearMap.ker Λ := Submodule.span_le.mpr <| by
       rintro _ ⟨x, hx, rfl⟩
