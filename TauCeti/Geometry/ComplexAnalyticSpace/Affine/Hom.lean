@@ -275,9 +275,10 @@ variable (I) in
 theorem toComplexAnalyticSpaceMap_id :
     (AlgHom.id ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).toComplexAnalyticSpaceMap.{u} = 𝟙 _ :=
   ((AlgHom.id ℂ _).eq_toComplexAnalyticSpaceMap (by
-    have : CommRingCat.ofHom (RingHom.id (MvPolynomial (Fin n) ℂ ⧸ I)).ulift.{u} = 𝟙 _ := by
-      ext x
-      simp only [CommRingCat.hom_ofHom, RingHom.ulift_apply, RingHom.id_apply, CommRingCat.hom_id]
+    -- `CommRingCat.uliftFunctor` sends `𝟙 (of A)` to `ofHom (RingHom.id A).ulift` by definition,
+    -- so the universe lift of the identity is the identity by its functor law.
+    have : CommRingCat.ofHom (RingHom.id (MvPolynomial (Fin n) ℂ ⧸ I)).ulift.{u} = 𝟙 _ :=
+      CommRingCat.uliftFunctor.{u}.map_id (.of _)
     simp only [ObjectProperty.FullSubcategory.id_hom, Over.id_left, Category.id_comp,
       AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom, this, Spec.locallyRingedSpaceMap_id]
     exact (Category.comp_id _).symm)).symm
@@ -293,12 +294,13 @@ theorem toComplexAnalyticSpaceMap_comp {k : ℕ} {K : Ideal (MvPolynomial (Fin k
     simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Category.assoc,
       toComplexAnalyticSpaceMap_hom_left_comp_toSpecQuotient,
       toComplexAnalyticSpaceMap_hom_left_comp_toSpecQuotient_assoc]
-    -- The universe lift of `φ.comp ψ` is the composite of the universe lifts.
+    -- `CommRingCat.uliftFunctor` sends `ofHom f` to `ofHom f.ulift` by definition, and
+    -- `(φ.comp ψ).toRingHom` is `φ.toRingHom.comp ψ.toRingHom` by definition, so the universe
+    -- lift of `φ.comp ψ` is the composite of the universe lifts by its functor law.
     have : CommRingCat.ofHom ψ.toRingHom.ulift.{u} ≫ CommRingCat.ofHom φ.toRingHom.ulift.{u} =
-        CommRingCat.ofHom (φ.comp ψ).toRingHom.ulift.{u} := by
-      ext x
-      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
-        RingHom.ulift_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply]
+        CommRingCat.ofHom (φ.comp ψ).toRingHom.ulift.{u} :=
+      (CommRingCat.uliftFunctor.{u}.map_comp (CommRingCat.ofHom ψ.toRingHom)
+        (CommRingCat.ofHom φ.toRingHom)).symm
     rw [← Spec.locallyRingedSpaceMap_comp, this])).symm
 
 end AlgHom

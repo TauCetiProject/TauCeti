@@ -49,8 +49,8 @@ section PolynomialMap
 
 variable (P : Fin m → MvPolynomial (Fin n) ℂ)
 
-/-- The polynomial map `ℂⁿ → ℂᵐ` with coordinate functions `P`, on the top open subsets, the
-carriers of the affine analytic models. -/
+/-- The polynomial map `ℂⁿ → ℂᵐ` with coordinate functions `P`, as a map between the top open
+subsets, the ambient spaces of the affine analytic models. -/
 def polynomialMapTop : (⊤ : Opens (Fin n → ℂ)) → (⊤ : Opens (Fin m → ℂ)) :=
   fun x ↦ ⟨fun j ↦ MvPolynomial.eval x.val (P j), trivial⟩
 
