@@ -81,7 +81,8 @@ theorem pairedWedge_pairedWedge_of_derivation (σ : 𝔨 →L[ℝ] G →L[ℝ] G
   -- The first term on the right is `ev ((α ∧_P₁ φ) ∧ ψ)`.
   have h₁ : pairedWedge μ μ.continuous₂ (pairedWedge σ₁ σ₁.continuous₂ α φ) ψ =
       pairedWedge ev ev.continuous₂ (pairedWedge P₁ P₁.continuous₂ α φ) ψ := by
-    rw [pairedWedge_eq_pairedWedge_id_comp μ μ.continuous₂ ev.continuous₂, ← pairedWedge_postcomp]
+    rw [pairedWedge_eq_pairedWedge_id_compContinuousAlternatingMap μ μ.continuous₂
+      ev.continuous₂, ← pairedWedge_postcomp]
   -- The second term on the right is `ev ((φ ∧_R' α) ∧ ψ)` for the transpose `R'` of `R`.
   have h₂ := pairedWedge_assoc R.flip ev σ₂ μ R.flip.continuous₂ ev.continuous₂ σ₂.continuous₂
     μ.continuous₂ (fun u a w ↦ by simp [R, ev]) φ α ψ (v ∘ Fin.cast (by omega))

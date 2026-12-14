@@ -355,7 +355,8 @@ theorem compContinuousAlternatingMap_pairedWedge {G₁ G₂ G₃ : Type*}
 
 /-- A paired wedge `μ (φ ∧ ψ)` is the wedge of `μ ∘ φ` and `ψ` along the evaluation pairing of
 `F₂ →L[ℝ] F₃` with `F₂`. -/
-theorem pairedWedge_eq_pairedWedge_id_comp {k l : ℕ} (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+theorem pairedWedge_eq_pairedWedge_id_compContinuousAlternatingMap {k l : ℕ}
+    (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
     (hμ : Continuous (Function.uncurry fun x y ↦ μ x y))
     (hev : Continuous (Function.uncurry fun f y ↦ ContinuousLinearMap.id ℝ (F₂ →L[ℝ] F₃) f y))
     (φ : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂) :
