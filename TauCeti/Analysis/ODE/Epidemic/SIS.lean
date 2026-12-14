@@ -35,8 +35,8 @@ solution on `[0, ∞)` with `i 0 > 0` tends to `max 0 (1 - γ / β)`: to the end
 
 * `TauCeti.sisField_eq_logisticField`: for `β ≠ 0` and `β ≠ γ`,
   `sisField β γ = logisticField (β - γ) (1 - γ / β)`.
-* `TauCeti.eqOn_of_isIntegralCurveOn_sisField_self`: for `β i 0 ≥ 0`, a solution of
-  `i' = -β i²` on `[0, ∞)` is `t ↦ i 0 / (1 + β i 0 t)` there.
+* `TauCeti.isIntegralCurveOn_sisField_self_iff`: for `β i 0 ≥ 0`, a curve solves `i' = -β i²`
+  on `[0, ∞)` if and only if it is `t ↦ i 0 / (1 + β i 0 t)` there.
 * `TauCeti.tendsto_sis`: for `β > 0` and `i 0 > 0`, a solution on `[0, ∞)` tends to
   `max 0 (1 - γ / β)`.
 -/
@@ -81,11 +81,12 @@ theorem sisField_eq_logisticField {β γ : ℝ} (hβ : β ≠ 0) (hβγ : β ≠
   field_simp
   ring
 
-/-- **The SIS model at `β = γ`.** If `β i 0 ≥ 0`, a solution of `i' = sisField β β i = -β i²` on
-`[0, ∞)` agrees there with `t ↦ i 0 / (1 + β i 0 t)`. -/
-theorem eqOn_of_isIntegralCurveOn_sisField_self {β : ℝ} {i : ℝ → ℝ}
-    (hi : IsIntegralCurveOn i (fun _ ↦ sisField β β) (Ici 0)) (h : 0 ≤ β * i 0) :
-    EqOn i (fun t ↦ i 0 / (1 + β * i 0 * t)) (Ici 0) := by
+/-- **The SIS model at `β = γ`.** If `β i 0 ≥ 0`, a curve `i` solves
+`i' = sisField β β i = -β i²` on `[0, ∞)` if and only if it agrees there with
+`t ↦ i 0 / (1 + β i 0 t)`. -/
+theorem isIntegralCurveOn_sisField_self_iff {β : ℝ} {i : ℝ → ℝ} (h : 0 ≤ β * i 0) :
+    IsIntegralCurveOn i (fun _ ↦ sisField β β) (Ici 0) ↔
+      EqOn i (fun t ↦ i 0 / (1 + β * i 0 * t)) (Ici 0) := by
   have hsol : IsIntegralCurveOn (fun t ↦ i 0 / (1 + β * i 0 * t)) (fun _ ↦ sisField β β)
       (Ici 0) := by
     intro t ht
@@ -99,8 +100,11 @@ theorem eqOn_of_isIntegralCurveOn_sisField_self {β : ℝ} {i : ℝ → ℝ}
     rw [sisField_def]
     field_simp
     ring
-  exact hi.eqOn_of_contDiffAt hsol isPreconnected_Ici
-    (fun _ _ ↦ (contDiff_sisField β β).contDiffAt) (mem_Ici.2 le_rfl) (by simp)
+  refine ⟨fun hi ↦ ?_, fun h t ht ↦ ?_⟩
+  · exact hi.eqOn_of_contDiffAt hsol isPreconnected_Ici
+      (fun _ _ ↦ (contDiff_sisField β β).contDiffAt) (mem_Ici.2 le_rfl) (by simp)
+  · rw [h ht]
+    exact (hsol t ht).congr h (h ht)
 
 /-- **Limit of the SIS model.** For `β > 0`, a solution of the SIS model on `[0, ∞)` with a
 positive initial value tends to `max 0 (1 - γ / β)`: to the endemic level `1 - γ / β` if
@@ -114,7 +118,7 @@ theorem tendsto_sis {β γ : ℝ} (hβ : 0 < β) {i : ℝ → ℝ}
     rw [sisField_eq_logisticField hβ.ne' hγβ.ne'] at hi
     exact tendsto_atTop_of_isIntegralCurveOn_logisticField (sub_pos.2 hγβ) hK hi h0
   · rw [div_self hβ.ne', sub_self, max_self]
-    have h := eqOn_of_isIntegralCurveOn_sisField_self hi (mul_pos hβ h0).le
+    have h := (isIntegralCurveOn_sisField_self_iff (mul_pos hβ h0).le).1 hi
     refine (Tendsto.const_div_atTop ?_ (i 0)).congr'
       (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
     exact tendsto_atTop_add_const_left _ 1 (tendsto_id.const_mul_atTop (mul_pos hβ h0))
