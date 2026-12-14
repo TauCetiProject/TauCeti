@@ -9,6 +9,7 @@ public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
@@ -33,8 +34,6 @@ has `δ = 1` and `τ = 1`.
 
 ## Main results
 
-* `Matrix.det_sign_smul_fin_two`: scaling a `2 × 2` matrix by the sign of a nonzero element,
-  such as its trace, keeps its determinant.
 * `Matrix.abs_det_one_sub_pow_fin_two`: if `|det A| = 1`, `trace A ≠ 0` and
   `1 + det A ≤ |trace A|`, then `|det (1 - A ^ n)| = σⁿ (tr (A ^ n) - 1 - (det A)ⁿ)` with `σ` the
   sign of `trace A`.
@@ -53,13 +52,6 @@ namespace Matrix
 section Ordered
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-
-omit [IsStrictOrderedRing R] in
-/-- Scaling a `2 × 2` matrix by the sign of a nonzero element does not change its determinant. -/
-theorem det_sign_smul_fin_two {a : R} (ha : a ≠ 0) (A : Matrix (Fin 2) (Fin 2) R) :
-    ((SignType.sign a : R) • A).det = A.det := by
-  rw [det_smul, Fintype.card_fin, sq, ← SignType.coe_mul,
-    SignType.mul_self_eq_one_iff.2 (sign_ne_zero.2 ha), SignType.coe_one, one_mul]
 
 /-- For a `2 × 2` matrix `A` with `|det A| = 1`, `trace A ≠ 0` and `1 + det A ≤ |trace A|`, the
 traces `sₙ = σⁿ tr (A ^ n)` of the powers of `σ A`, where `σ` is the sign of `trace A`, satisfy
