@@ -16,13 +16,13 @@ import Mathlib.Geometry.Manifold.Algebra.Structures
 
 `contMDiff_powPullbackPeriod` preserves `C^n` regularity over `𝓘(ℂ)` under pullback along the
 power map, and the translation sections of the normalized pure translation action are `C^n`
-(`contMDiff_logTranslationSection`). For a `C^n` varying period family,
-`contMDiffAt_torusFamilyLogGauge` proves `C^n`
-regularity of the upstairs map `TauCeti.torusFamilyLogGauge` from
-`(rootsOfUnityBall m r × E)/Λ` to `(Metric.ball 0 (r ^ m) × E)/Λ` off the central fibre
-(`z ≠ 0`), hence holomorphy there when `n ≠ 0`. Although its formula uses the principal
-logarithm, near any nonzero point it agrees modulo periods with a formula using a holomorphic
-branch. No constancy of the period family is needed.
+(`contMDiff_logTranslationSection`). When that action is free, the cyclic quotient therefore
+carries its quotient atlas `TauCeti.torusFamilyCyclicQuotientChartedSpace`. For a `C^n` varying
+period family, `contMDiffAt_torusFamilyLogGauge` proves `C^n` regularity of the upstairs map
+`TauCeti.torusFamilyLogGauge` from `(rootsOfUnityBall m r × E)/Λ` to
+`(Metric.ball 0 (r ^ m) × E)/Λ` off the central fibre (`z ≠ 0`), hence holomorphy there when
+`n ≠ 0`. Although its formula uses the principal logarithm, near any nonzero point it agrees modulo
+periods with a formula using a holomorphic branch. No constancy of the period family is needed.
 
 Both discs carry their inherited open-subset complex atlases. This is the upstairs regularity
 step for descent to the punctured cyclic quotient; the downstairs biholomorphism
@@ -79,6 +79,34 @@ theorem contMDiff_logTranslationSection (l : Λ) (ζ : rootsOfUnity m ℂ) :
     ((contMDiff_const_smul ζ).prodMk
       ((contMDiff_const (I' := 𝓘(ℂ)) (c := log ((ζ : ℂˣ) : ℂ) / (2 * π * I))).smul
         (contMDiff_powPullbackPeriod P (hP l))))
+
+/-- **The atlas of the cyclic quotient.** For a `C^n` family of full lattices `P` over the disc of
+radius `r ^ m` and `l : Λ` whose normalized pure translation action on the pulled-back family `X`
+is free, this is the quotient atlas `TauCeti.torusFamilyAffineQuotientChartedSpace` on the cyclic
+quotient `Q = X / C_m` of `TauCeti.logTranslationMulAction`. It does not depend on the proofs of
+the hypotheses. -/
+@[expose, instance_reducible]
+noncomputable def torusFamilyCyclicQuotientChartedSpace (l : Λ)
+    (hfree : letI := periodAddAction (powPullbackPeriod m r P)
+      letI := logTranslationMulAction P l
+      IsCancelSMul (rootsOfUnity m ℂ)
+        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) :
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := logTranslationMulAction P l
+    ChartedSpace (ModelProd ℂ E)
+      (MulAction.orbitRel.Quotient (rootsOfUnity m ℂ)
+        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) :=
+  letI := periodAddAction (powPullbackPeriod m r P)
+  letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+  torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
+    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
+    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
+    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
 
 /-- The upstairs map `torusFamilyLogGauge` from `(rootsOfUnityBall m r × E)/Λ` to
 `(Metric.ball 0 (r ^ m) × E)/Λ` is `C^n` off the central fibre (`z ≠ 0`), hence holomorphic

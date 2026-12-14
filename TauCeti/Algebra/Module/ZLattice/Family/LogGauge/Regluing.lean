@@ -37,7 +37,6 @@ fibre `F`. The period family keeps varying throughout.
 
 ## Main definitions
 
-* `TauCeti.torusFamilyCyclicQuotientChartedSpace`: the quotient atlas on the cyclic quotient `Q`.
 * `TauCeti.torusFamilyLogTransformPartialDiffeomorph`: the regluing map `Q ⇀ M \ ι(Y₀)`,
   `[[z, e]] ↦ ι [z ^ m, e - (log z / 2πi) • P (z ^ m) l]` on `Q*`; its glue data define the
   logarithmic transform.
@@ -89,30 +88,6 @@ variable {m : ℕ} [NeZero m] {r : ℝ} {Λ : Type*} [AddCommGroup Λ]
     IsLocalDiffeomorph (𝓘(ℂ).prod 𝓘(ℂ, E)) (𝓘(ℂ).prod 𝓘(ℂ, E)) n ι)
   (hιinj : Injective ι)
 
-/-- **The atlas of the cyclic quotient.** For a `C^n` family of full lattices `P` over the disc of
-radius `r ^ m` and `l : Λ` whose normalized pure translation action on the pulled-back family `X`
-is free, this is the quotient atlas `TauCeti.torusFamilyAffineQuotientChartedSpace` on the cyclic
-quotient `Q = X / C_m` of `TauCeti.logTranslationMulAction`. It does not depend on the proofs of
-the hypotheses. -/
-@[expose, instance_reducible]
-noncomputable def torusFamilyCyclicQuotientChartedSpace :
-    letI := periodAddAction (powPullbackPeriod m r P)
-    letI := logTranslationMulAction P l
-    ChartedSpace (ModelProd ℂ E)
-      (orbitRel.Quotient (rootsOfUnity m ℂ)
-        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) :=
-  letI := periodAddAction (powPullbackPeriod m r P)
-  letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-  torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
-    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
-
 omit [FiniteDimensional ℂ E] [∀ t, DiscreteTopology (LinearMap.range (P t))]
   [∀ t, IsZLattice ℝ (LinearMap.range (P t))] in
 include hr in
@@ -150,7 +125,7 @@ noncomputable def torusFamilyLogTransformPartialDiffeomorph :
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
-    letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     PartialDiffeomorph (𝓘(ℂ).prod 𝓘(ℂ, E)) (𝓘(ℂ).prod 𝓘(ℂ, E))
       (orbitRel.Quotient (rootsOfUnity m ℂ)
         (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)))
@@ -163,7 +138,7 @@ noncomputable def torusFamilyLogTransformPartialDiffeomorph :
   letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   letI := periodAddAction (powPullbackPeriod m r P)
   letI := logTranslationMulAction P l
-  letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+  letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   haveI := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
   regluingPartialDiffeomorph
     (V := (⟨{q | torusFamilyCyclicQuotientProjection (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
@@ -191,7 +166,7 @@ theorem torusFamilyLogTransformPartialDiffeomorph_source :
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
-    letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     (torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj).source =
       {q | torusFamilyCyclicQuotientProjection (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
         (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
@@ -202,7 +177,7 @@ theorem torusFamilyLogTransformPartialDiffeomorph_source :
   letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   letI := periodAddAction (powPullbackPeriod m r P)
   letI := logTranslationMulAction P l
-  letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+  letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   haveI := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
   regluingPartialDiffeomorph_source _ _ _ _ _
 
@@ -214,7 +189,7 @@ theorem torusFamilyLogTransformPartialDiffeomorph_target :
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
-    letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     (torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj).target =
       Subtype.val ⁻¹'
         (ι '' {y | ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠ 0}) :=
@@ -222,7 +197,7 @@ theorem torusFamilyLogTransformPartialDiffeomorph_target :
   letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   letI := periodAddAction (powPullbackPeriod m r P)
   letI := logTranslationMulAction P l
-  letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+  letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   haveI := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
   regluingPartialDiffeomorph_target _ _ _ _ _
 
@@ -235,7 +210,7 @@ theorem coe_torusFamilyLogTransformPartialDiffeomorph_mk {z : rootsOfUnityBall m
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
-    letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     (torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj
         (Quotient.mk _ (Quotient.mk _ (z, e))) : M) =
       ι (Quotient.mk _ (rootsOfUnityBall.powMap m r z,
@@ -244,7 +219,7 @@ theorem coe_torusFamilyLogTransformPartialDiffeomorph_mk {z : rootsOfUnityBall m
   let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
-  let _ := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   have := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
   have hq : torusFamilyCyclicQuotientProjection (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
       (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
@@ -268,7 +243,7 @@ theorem coe_torusFamilyLogTransformPartialDiffeomorph_symm_mk {t : Metric.ball (
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
-    letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     ((torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj).toPartialEquiv.symm
         ⟨ι (Quotient.mk _ (t, e)), hy⟩ :
         orbitRel.Quotient (rootsOfUnity m ℂ)
@@ -278,7 +253,7 @@ theorem coe_torusFamilyLogTransformPartialDiffeomorph_symm_mk {t : Metric.ball (
   let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
-  let _ := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   have := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
   have ht : ((torusFamilyProjection P (Quotient.mk _ (t, e)) : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠
       0 := by
@@ -296,7 +271,7 @@ theorem isManifold_torusFamilyLogTransform [IsManifold (𝓘(ℂ).prod 𝓘(ℂ,
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
-    letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     letI := (torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj)
       |>.toOpenPartialHomeomorph.glueData.chartedSpace (ModelProd ℂ E)
     IsManifold (𝓘(ℂ).prod 𝓘(ℂ, E)) n
@@ -306,7 +281,7 @@ theorem isManifold_torusFamilyLogTransform [IsManifold (𝓘(ℂ).prod 𝓘(ℂ,
   let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
-  let _ := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   have := isManifold_torusFamilyAffineQuotient (powPullbackPeriod m r P)
     (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
@@ -325,7 +300,7 @@ theorem t2Space_torusFamilyLogTransform :
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
-    letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     T2Space (torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj
       |>.toOpenPartialHomeomorph.glueData.toGlueData.glued) := by
   let _ := periodAddAction P
@@ -335,7 +310,7 @@ theorem t2Space_torusFamilyLogTransform :
   let _ := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
     (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
     (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-  let _ := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   have := t2Space_torusFamilyAffineQuotient (powPullbackPeriod m r P)
     (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
     (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
@@ -374,7 +349,7 @@ theorem bijOn_glueInr_torusFamilyLogTransform :
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
-    letI := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+    letI := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
     BijOn ((torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj)
         |>.toOpenPartialHomeomorph.glueInr)
       {q | torusFamilyCyclicQuotientProjection (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
@@ -388,7 +363,7 @@ theorem bijOn_glueInr_torusFamilyLogTransform :
   let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
-  let _ := torusFamilyCyclicQuotientChartedSpace P l hP hinj hfree
+  let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
   have h := (torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj)
     |>.toOpenPartialHomeomorph.bijOn_glueInr_compl_source
   convert h using 1
