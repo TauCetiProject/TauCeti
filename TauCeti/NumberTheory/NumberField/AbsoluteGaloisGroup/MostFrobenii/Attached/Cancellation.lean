@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.CharacterCancellation
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly.Cancellation
 import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import TauCeti.Topology.Algebra.Polynomial.Basic
 
