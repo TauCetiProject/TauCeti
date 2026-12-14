@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 import Mathlib.Analysis.Calculus.LogDeriv
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Quadratic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Addition
@@ -239,11 +240,10 @@ theorem hasDerivAt_jacobiEpsilonTau {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 
 
 /-- `Z` has the period `2K`: `Z(u + 2K) = Z(u)`, for all `τ` and `u` (DLMF 22.16.34). -/
 theorem jacobiZetaTau_periodic (τ : ℂ) : Function.Periodic (jacobiZetaTau τ) (2 * jacobiK τ) := by
-  have h (u : ℂ) : nevilleTheta .n τ (u + 2 * jacobiK τ) = nevilleTheta .n τ u := by
-    simpa [JacobiLetter.latticeExponent_n] using nevilleTheta_add_lattice .n τ u 1 0
+  rw [funext (jacobiZetaTau_def τ)]
+  apply Function.Periodic.logDeriv
   intro u
-  rw [jacobiZetaTau_def, logDeriv_apply, ← deriv_comp_add_const, funext h, h]
-  rfl
+  simpa [JacobiLetter.latticeExponent_n] using nevilleTheta_add_lattice .n τ u 1 0
 
 /-- `Z(u + 2τK) = Z(u) - iπ/K` where `θ_n(u|τ) ≠ 0` (DLMF 22.16.34, Lawden (3.6.14)). -/
 theorem jacobiZetaTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
@@ -255,13 +255,14 @@ theorem jacobiZetaTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n
     simpa [JacobiLetter.latticeExponent_n, f, mul_assoc] using nevilleTheta_add_lattice .n τ v 0 1
   have hf : HasDerivAt f (f u * -(2 * I * (1 / jacobiThetaThree 0 τ ^ 2))) u :=
     (((hasDerivAt_id u).div_const _).const_mul (2 * I)).neg.cexp
-  rw [jacobiZetaTau_def, logDeriv_apply, ← deriv_comp_add_const, funext h, h,
-    ← logDeriv_apply (f := fun v ↦ -cexp (-(π * I * τ)) * (f v * nevilleTheta .n τ v)),
+  have hshift : jacobiZetaTau τ (u + 2 * τ * jacobiK τ) =
+      logDeriv (fun v ↦ nevilleTheta .n τ (v + 2 * τ * jacobiK τ)) u := by
+    rw [jacobiZetaTau_def, logDeriv_apply, logDeriv_apply, deriv_comp_add_const]
+  rw [hshift, funext h, jacobiZetaTau_def,
     logDeriv_const_mul _ _ (neg_ne_zero.mpr (exp_ne_zero _)),
     logDeriv_fun_mul (f := f) u (exp_ne_zero _) hu hf.differentiableAt
-      (differentiable_nevilleTheta .n τ u),
-    logDeriv_apply, hf.deriv, mul_div_cancel_left₀ _ (exp_ne_zero _),
-    jacobiZetaTau_def, jacobiK_def]
+      (differentiable_nevilleTheta .n τ u)]
+  rw [logDeriv_apply, hf.deriv, mul_div_cancel_left₀ _ (exp_ne_zero _), jacobiK_def]
   have h3 := jacobiThetaThree_zero_ne_zero hτ
   field_simp
   ring
