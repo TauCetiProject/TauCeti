@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Algebraic.Defs
-public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend
 
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
-import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
@@ -71,10 +69,8 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
   have hmem {E : S} {g : Γ} : g ∈ H E ↔
       ∀ i j, (ρ g : Matrix ι ι L) i j ∈ E.val ∧ (((ρ g)⁻¹ : GL ι L) : Matrix ι ι L) i j ∈ E.val :=
     Subgroup.mem_comap.trans <| (Submonoid.mem_units_iff _ _).trans <| by
-      rw [Subring.mem_toSubmonoid, Subring.mem_toSubmonoid, Subring.mem_matrix,
-        Subring.mem_matrix]
-      simp only [Subring.mem_mk, Subalgebra.mem_toSubsemiring, IntermediateField.mem_toSubalgebra,
-        coe_units_inv, forall_and]
+      simp only [Subring.mem_toSubmonoid, Subring.mem_matrix, Subring.mem_mk,
+        Subalgebra.mem_toSubsemiring, IntermediateField.mem_toSubalgebra, coe_units_inv, forall_and]
   have hHclosed (E : S) : IsClosed (H E : Set Γ) := by
     have hE := hclosed E.val E.property
     have hset : (H E : Set Γ) = {g | ∀ i j, (ρ g : Matrix ι ι L) i j ∈ E.val ∧
@@ -102,9 +98,7 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
   have : FiniteDimensional K E₀.val := E₀.property
   have := hfin T
   let E : IntermediateField K L := E₀.val ⊔ IntermediateField.adjoin K T
-  have hle : entryField K ρ ≤ E := by
-    rw [entryField_le_iff]
-    intro _ hx
+  have hle : entryField K ρ ≤ E := (entryField_le_iff ..).mpr fun _ hx ↦ by
     obtain ⟨g, i, j, rfl⟩ := mem_entries_iff.mp hx
     -- Write `g = r * (r⁻¹ * g)` with `r` the representative of the coset of `g`.
     let r : Γ := Quotient.out (QuotientGroup.mk g : Γ ⧸ H E₀)
