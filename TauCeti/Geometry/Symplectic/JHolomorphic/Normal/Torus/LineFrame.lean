@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.LineFrame
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Coefficient
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LineTrivialization
 
 /-!
 # Normal operators of tori in a frame of the normal line
@@ -164,10 +165,11 @@ theorem torusTwistSign_lineFrameOperator_eq
       torusTwistSign A ((hDs.lineFrameOperator he hes).contMDiff_torusLinearCoeff)
         ((hDs.lineFrameOperator he hes).contMDiff_torusConjCoeff) hp hp_top := by
   -- The coordinate function `g` of `e'` in the frame `e`, with `e' = g e`.
-  set g : ℂ ⧸ Λ → ℂ := fun y ↦ (lineFrameEquiv (e y) (he y)).symm (e' y)
-  have hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g := contMDiff_lineFrameEquiv_symm_apply he hes he's
+  set g : ℂ ⧸ Λ → ℂ := fun y ↦ VectorBundle.lineCoord (Module.finrank_self ℂ) (he y) (e' y)
+  have hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g :=
+    VectorBundle.contMDiff_lineCoord_apply (Module.finrank_self ℂ) hes he he's
   have hg₀ (x : ℂ ⧸ Λ) : g x ≠ 0 := by simpa [g] using he' x
-  have hge (x : ℂ ⧸ Λ) : e' x = g x • e x := (lineFrameEquiv_symm_apply_smul _ _ _).symm
+  have hge (x : ℂ ⧸ Λ) : e' x = g x • e x := (VectorBundle.lineCoord_smul_self _ _ _).symm
   have hesd := hes.mdifferentiable (by simp)
   have hgd := hg.mdifferentiable (by simp)
   exact torusTwistSign_eq_of_frame A _ _ _ _ hg hg₀
