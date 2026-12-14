@@ -88,8 +88,9 @@ private theorem hasseDavenport_two_of_isDomain {R : Type*} [CommRing R] [IsDomai
   rw [← hηdef] at e3
   have hg := gaussSum_ne_zero (AddChar.natCast_card_ne_zero_of_ne_one hψ) χ
     (AddChar.IsPrimitive.of_ne_one hψ)
+  have h4 : (2 : F) ^ 2 = 4 := by norm_num
   refine mul_left_cancel₀ hg ?_
-  rw [← map_pow, sq, show (2 : F) ^ 2 = 4 by norm_num]
+  rw [← map_pow, sq, h4]
   linear_combination (-gaussSum (χ * χ) ψ) * e2 - gaussSum (χ * χ) ψ * gaussSum (χ * η) ψ * e3
     + gaussSum (χ * η) ψ * χ 4 * e1
 
@@ -128,12 +129,13 @@ private lemma sub_eq_sum_dupCoeff {R : Type*} [CommRing R] (χ : MulChar F R) (�
   have hR : χ 2 ^ 2 * (gaussSum χ ψ *
       gaussSum (χ * (quadraticChar F).ringHomComp (Int.castRingHom R)) ψ) =
       ∑ x, ∑ y, ((quadraticChar F y : ℤ) : R) * (χ (4 * x * y) * ψ (x + y)) := by
+    have h4 : (4 : F) = 2 ^ 2 := by norm_num
     rw [gaussSum, gaussSum, sum_mul_sum, mul_sum]
     refine sum_congr rfl fun x _ ↦ ?_
     rw [mul_sum]
     refine sum_congr rfl fun y _ ↦ ?_
     simp only [MulChar.mul_apply, AddChar.map_add_eq_mul, MulChar.ringHomComp_apply,
-      Int.coe_castRingHom, map_mul, show (4 : F) = 2 ^ 2 by norm_num, map_pow]
+      Int.coe_castRingHom, map_mul, h4, map_pow]
     ring
   rw [hL, hR, sum_sum_eq_sum_sum_coeff χ ψ (fun _ y ↦ quadraticChar F y) (fun x _ ↦ x ^ 2),
     sum_sum_eq_sum_sum_coeff χ ψ (fun _ y ↦ quadraticChar F y) (fun x y ↦ 4 * x * y),
@@ -208,8 +210,8 @@ theorem gauss_mul_gauss_mul_quadraticChar (hF : ringChar F ≠ 2) (χ : MulChar 
     χ.gauss * (χ * (quadraticChar F).ringHomComp (Int.castRingHom ℂ)).gauss =
       (χ 4)⁻¹ * ((χ ^ 2).gauss * ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)).gauss) := by
   have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero hF
-  have h4 : χ 4 ≠ 0 :=
-    ((IsUnit.mk0 (4 : F) (by simpa [show (4 : F) = 2 * 2 by norm_num] using h2)).map χ).ne_zero
+  have h4F : (4 : F) = 2 * 2 := by norm_num
+  have h4 : χ 4 ≠ 0 := ((IsUnit.mk0 (4 : F) (by simpa [h4F] using h2)).map χ).ne_zero
   rw [eq_inv_mul_iff_mul_eq₀ h4, gauss_def, gauss_def, gauss_def, gauss_def,
     TauCeti.hasseDavenport_two hF, ← map_pow]
   norm_num
