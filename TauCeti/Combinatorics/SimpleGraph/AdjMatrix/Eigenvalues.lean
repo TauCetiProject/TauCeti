@@ -99,6 +99,7 @@ theorem adjEigenvalues_mem_spectrum (i : Fin (Fintype.card V)) :
 theorem exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul (i : Fin (Fintype.card V)) :
     ∃ x : V → ℝ, x ⬝ᵥ x = 1 ∧ G.adjMatrix ℝ *ᵥ x = G.adjEigenvalues i • x := by
   obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
+  rw [G.adjEigenvalues_def]
   refine ⟨(u i).ofLp, ?_, hu i⟩
   simpa only [dotProduct, pow_two, u.norm_eq_one, one_mul] using
     (EuclideanSpace.real_norm_sq_eq (u i)).symm

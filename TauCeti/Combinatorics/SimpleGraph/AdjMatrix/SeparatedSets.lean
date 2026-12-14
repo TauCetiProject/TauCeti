@@ -67,9 +67,9 @@ private theorem exists_separated_compression
       simpa only [Function.comp_def, Subtype.val_injective.extend_apply, one_apply_eq] using hunit j
     · rw [one_apply_ne hjk]
       refine sum_eq_zero fun v _ ↦ ?_
-      rw [Function.comp_apply, Function.extend_apply' _ _ _ ?_, Pi.zero_apply, mul_zero]
-      rintro ⟨w, hw⟩
-      exact Set.disjoint_left.mp (hdisj hjk) v.property (hw ▸ w.property)
+      rw [Function.comp_apply,
+        Function.extend_val_apply' (Set.disjoint_left.mp (hdisj hjk) v.property),
+        Pi.zero_apply, mul_zero]
   · ext j k
     rw [conjTranspose_mul_mul_apply, star_trivial, hcol, hcol,
       extend_zero_dotProduct Subtype.val_injective, mulVec_extend_zero Subtype.val_injective]
