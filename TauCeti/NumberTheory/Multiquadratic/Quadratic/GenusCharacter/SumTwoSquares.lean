@@ -27,8 +27,9 @@ two-square theorem for fundamental discriminants (`Int.IsFundamentalDiscr.eq_sq_
 
 The criterion says that `J` is a square, not that `J = 1`: for `ℚ(√34)`, `D = 136 = 6² + 10²`,
 yet no unit has norm `-1`, so `J ≠ 1`. If on the other hand some prime `p ≡ 3 (mod 4)` divides `D`,
-then `J` is not a square, so `J ≠ 1`: no unit of `𝓞 K` has norm `-1`, and the narrow class number
-is twice the class number.
+then `J` is not a square. In particular `J ≠ 1`, which already follows from any natural number
+`p ≡ 3 (mod 4)` dividing `D`: no unit of `𝓞 K` has norm `-1`, and the narrow class number is
+twice the class number.
 
 ## Main results
 
@@ -36,9 +37,9 @@ is twice the class number.
   `J` is a square exactly when no prime `p ≡ 3 (mod 4)` divides `D`.
 * `TauCeti.Multiquadratic.isSquare_mkPrincipal_gen_iff_exists_eq_sq_add_sq`: `J` is a square
   exactly when `D` is a sum of two integer squares.
-* `mkPrincipal_gen_ne_one_of_prime_dvd_of_mod_four_eq_three` and
+* `mkPrincipal_gen_ne_one_of_dvd_of_mod_four_eq_three` and
   `card_narrowClassGroup_eq_two_mul_card_classGroup_of_dvd_of_mod_four_eq_three`, both in
-  `TauCeti.Multiquadratic`: a prime `p ≡ 3 (mod 4)` dividing `D` forces `J ≠ 1` and
+  `TauCeti.Multiquadratic`: a natural number `p ≡ 3 (mod 4)` dividing `D` forces `J ≠ 1` and
   `h⁺ = 2 h`. That no unit then has norm `-1` is
   `TauCeti.NumberField.norm_ne_neg_one_of_mod_four_eq_three_of_dvd`.
 
@@ -87,17 +88,22 @@ theorem isSquare_mkPrincipal_gen_iff_exists_eq_sq_add_sq
     (isFundamentalDiscr_fundamentalDiscriminant hsf).eq_sq_add_sq_iff,
     and_iff_right (fundamentalDiscriminant_pos_iff.mpr hd)]
 
-/-- **A prime `p ≡ 3 (mod 4)` dividing the discriminant makes the narrow class of `(√d)`
+/-- **A divisor `p ≡ 3 (mod 4)` of the discriminant makes the narrow class of `(√d)`
 nontrivial.** For a real quadratic field `K = ℚ(√d)`, `d > 0` squarefree, presented by `θ² = d`,
-if such a prime divides the fundamental discriminant then `[θ]⁺` is not even a square, so
-`[θ]⁺ ≠ 1` and `Cl⁺(K) → Cl(K)` is not injective. -/
-theorem mkPrincipal_gen_ne_one_of_prime_dvd_of_mod_four_eq_three
+if some natural number `p ≡ 3 (mod 4)` divides the fundamental discriminant then no unit has norm
+`-1` (`TauCeti.NumberField.norm_ne_neg_one_of_mod_four_eq_three_of_dvd`), so `[θ]⁺ ≠ 1` and
+`Cl⁺(K) → Cl(K)` is not injective. -/
+theorem mkPrincipal_gen_ne_one_of_dvd_of_mod_four_eq_three
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    (hsf : Squarefree d) (hd : 0 < d) {p : ℕ} (hp : p.Prime)
+    (hsf : Squarefree d) (hd : 0 < d) {p : ℕ}
     (hpD : (p : ℤ) ∣ fundamentalDiscriminant d) (hp3 : p % 4 = 3) :
     NarrowClassGroup.mkPrincipal (Units.mk0 (θ : K) (coe_gen_ne_zero hmin)) ≠ 1 := fun h =>
-  (isSquare_mkPrincipal_gen_iff_forall_prime_dvd_mod_four_ne_three hmin hgen hsf hd).mp
-    (h ▸ IsSquare.one) p hp hpD hp3
+  have hcop : IsCoprime (p : ℤ) 2 :=
+    Nat.isCoprime_iff_coprime.mpr (Nat.coprime_two_right.mpr (Nat.odd_iff.mpr (by omega)))
+  have ⟨u, hu⟩ :=
+    (NarrowClassGroup.mkPrincipal_gen_eq_one_iff_exists_norm_eq_neg_one hmin hgen hd).mp h
+  TauCeti.NumberField.norm_ne_neg_one_of_mod_four_eq_three_of_dvd hmin hgen hsf hp3
+    ((dvd_fundamentalDiscriminant_iff hcop).mp hpD) u hu
 
 /-- **A divisor `p ≡ 3 (mod 4)` of the discriminant doubles the class number.** For a real
 quadratic field `K = ℚ(√d)`, `d > 0` squarefree, presented by `θ² = d`, if some natural number
