@@ -25,6 +25,9 @@ induces a splitting of them.
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.kroneckerSource_kCoord`, `kroneckerSource_lCoord`,
+  `kroneckerSource_ιCoord`: the coordinates of `kroneckerSource` are `B ⊗ lᵀ`, `1 ⊗ kᵀ` and
+  `1 ⊗ ιᵀ`.
 * `TauCeti.IsotropicSplitting.conjTranspose_kronecker_mul_kronecker_mul_kronecker`: the Gram matrix
   `B ⊗ (A⁻¹)ᵀ` on Kronecker products `X ⊗ (U A)ᵀ` and `Y ⊗ (W A)ᵀ` is `(Xᴴ B Y) ⊗ (W A Uᴴ)ᵀ`,
   the computation behind the frames of `kroneckerSource`.
@@ -66,6 +69,16 @@ theorem conjTranspose_kronecker_mul_kronecker_mul_kronecker [Fintype n'] (hA : A
     conjTranspose_mul, hA.eq, Matrix.mul_assoc W, ← Matrix.mul_assoc A,
     mul_nonsing_inv _ ((isUnit_iff_isUnit_det A).mp hA'), Matrix.one_mul]
   simp only [Matrix.mul_assoc]
+
+omit [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] in
+/-- The Gram matrix `B ⊗ (A⁻¹)ᵀ` of the maps from an invertible hermitian `A` to `B`, applied on
+the left to the Kronecker product `X ⊗ (U A)ᵀ`, is `(Xᴴ B) ⊗ (Uᴴ)ᵀ`. -/
+theorem conjTranspose_kronecker_mul_kronecker [Fintype n'] (hA : A.IsHermitian)
+    (hA' : IsUnit A) {a m₁ : Type*} (X : Matrix n' a R) (U : Matrix m₁ n R) :
+    (X ⊗ₖ (U * A)ᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) = (Xᴴ * B) ⊗ₖ Uᴴᵀ := by
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul,
+    conjTranspose_transpose_eq_transpose_conjTranspose, ← transpose_mul, conjTranspose_mul, hA.eq,
+    ← Matrix.mul_assoc, nonsing_inv_mul _ ((isUnit_iff_isUnit_det A).mp hA'), Matrix.one_mul]
 
 omit [CommRing R] [StarRing R] [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀]
   [Fintype p] [DecidableEq p] in
@@ -141,6 +154,31 @@ variable (hB : B.IsHermitian) (hB' : IsUnit B)
 
 /-- The core embedding of the splitting of the maps out of `A` is `1 ⊗ ιCoordᵀ`. -/
 @[simp] theorem kroneckerSource_ι : (D.kroneckerSource hB hB').ι = 1 ⊗ₖ D.ιCoordᵀ := (rfl)
+
+/-- The coordinate `kCoord` of the splitting of the maps out of `A` is `B ⊗ lᵀ`. -/
+@[simp] theorem kroneckerSource_kCoord : (D.kroneckerSource hB hB').kCoord = B ⊗ₖ D.lᵀ := by
+  rw [kCoord_def, kroneckerSource_l, kCoord_def,
+    conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit, conjTranspose_one,
+    Matrix.one_mul, conjTranspose_conjTranspose]
+
+/-- The coordinate `lCoord` of the splitting of the maps out of `A` is `1 ⊗ kᵀ`. -/
+@[simp] theorem kroneckerSource_lCoord : (D.kroneckerSource hB hB').lCoord = 1 ⊗ₖ D.kᵀ := by
+  rw [lCoord_def, kroneckerSource_k, lCoord_def,
+    conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit, conjTranspose_nonsing_inv,
+    hB.eq, nonsing_inv_mul _ ((isUnit_iff_isUnit_det B).mp hB'), conjTranspose_conjTranspose]
+
+/-- The coordinate `ιCoord` of the splitting of the maps out of `A` is `1 ⊗ ιᵀ`. -/
+@[simp] theorem kroneckerSource_ιCoord : (D.kroneckerSource hB hB').ιCoord = 1 ⊗ₖ D.ιᵀ := by
+  have h₀ : IsUnit (A₀⁻¹ᵀ).det := by
+    rw [det_transpose]
+    exact isUnit_nonsing_inv_det _ ((isUnit_iff_isUnit_det A₀).mp D.isUnit_core)
+  -- `ιᴴ (B ⊗ (A⁻¹)ᵀ) = B ⊗ (A₀⁻¹)ᵀ ιᵀ`, as `ιCoordᴴ = A ι A₀⁻¹`.
+  rw [ιCoord_def, kroneckerSource_ι, ιCoord_def, Matrix.mul_assoc _ (1 ⊗ₖ _)ᴴ,
+    conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit, conjTranspose_one,
+    Matrix.one_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_nonsing_inv,
+    D.isHermitian_core.eq, transpose_mul, inv_kronecker, ← mul_kronecker_mul,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det B).mp hB'), ← Matrix.mul_assoc,
+    nonsing_inv_mul _ h₀, Matrix.one_mul]
 
 end Source
 

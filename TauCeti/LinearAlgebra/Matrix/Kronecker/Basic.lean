@@ -33,6 +33,8 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute.
   pairings for `A` on its blocks.
 * `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
+* `Matrix.kronecker_mulVec_uncurry`: `M ⊗ₖ N` acts on a matrix `Z`, read as the vector
+  `(i, j) ↦ Z i j`, as `Z ↦ M Z Nᵀ`.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
@@ -104,6 +106,18 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   ext ⟨i, j⟩
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
+
+/-- On a matrix `Z` read as the vector `(i, j) ↦ Z i j`, the Kronecker product `M ⊗ₖ N` acts as
+`Z ↦ M Z Nᵀ`. This is `Matrix.kronecker_mulVec_vec` for the reading `Function.uncurry Z` instead
+of `Matrix.vec` of the transpose. -/
+theorem kronecker_mulVec_uncurry {R l m p q : Type*} [CommSemiring R] [Fintype m] [Fintype q]
+    (M : Matrix l m R) (N : Matrix p q R) (Z : Matrix m q R) :
+    (M ⊗ₖ N) *ᵥ Function.uncurry Z = Function.uncurry (M * Z * Nᵀ) := by
+  ext ⟨i, j⟩
+  -- Unfold `*ᵥ` and the two readings of matrices as vectors at the index `(i, j)`; the `Matrix`
+  -- and function types of `Z` block a rewrite with `Function.uncurry_apply_pair`.
+  change ∑ k : m × q, (M ⊗ₖ N) (i, j) k * Z k.1 k.2 = (M * Z * Nᵀ) i j
+  rw [mul_mul_apply_eq_sum_kronecker_transpose, transpose_transpose]
 
 /-- The sum of the entries of a Kronecker product is the product of the sums of the entries of
 the two factors. -/
