@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
 # Explicit bounds and asymptotic expansion for the logarithmic integral
@@ -26,12 +27,15 @@ the unconditional enclosure `0.96 < li 2 < 1.14`, and under `|γ - 0.5772156649|
 * **Asymptotic expansion**: repeated integration by parts gives
   `li x - (x / log x) * ∑ k ∈ range n, k! / log x ^ k = O(x / log x ^ (n + 1))` as `x → ∞`,
   together with `li ~ Li ~ x / log x`.
-* **Numerical enclosures of `li 2 - γ` and `li 2`**: combining the `y = log 2` series enclosure
-  `∑_{n ≥ 1} (log 2)^n / (n * n!) ∈ [0.8344605, 0.8344615]` (via the partial-sum and
-  geometric-tail bounds in `TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries`) with
+* **Numerical enclosures of `li 2 - γ` and `li` at small integers**: combining the `y = log 2`
+  series enclosure `∑_{n ≥ 1} (log 2)^n / (n * n!) ∈ [0.8344605, 0.8344615]` (via the partial-sum
+  and geometric-tail bounds in `TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries`) with
   `log (log 2) ∈ [-0.366513, -0.366512]` yields `0.4679475 ≤ li 2 - γ ≤ 0.4679495`, the
-  unconditional enclosure `0.96 < li 2 < 1.14`, and conditional enclosures `1.0451 ≤ li 2 ≤ 1.0452`
-  assuming `|γ - 0.5772156649| < 10⁻⁹`.
+  unconditional enclosures `0.96 < li 2 < 1.14` and `1.0451 < li 2 < 1.0452` (via
+  `TauCeti.eulerMascheroniConstant_gt_d5` and `TauCeti.eulerMascheroniConstant_lt_d5`), conditional
+  enclosures assuming `|γ - 0.5772156649| < 10⁻⁹`, the concavity increment bound
+  `(b - a) / log b ≤ li b - li a`, and explicit lower bounds for `li 3`, `li 5`, `li 7`, and
+  `li 10`.
 * **Zero localization and Fiori–Kadiri–Swidinsky lower bound for `Li x - x / log x`**: localization
   of the unique zero in `(6.5797, 6.5798)` and `(1, ∞)`, sign bounds away from `(6.5797, 6.5798)`,
   and Fiori–Kadiri–Swidinsky's lower bound `(x - 6.58) / log x ^ 2 ≤ Li x - x / log x` for
@@ -46,9 +50,13 @@ the unconditional enclosure `0.96 < li 2 < 1.14`, and under `|γ - 0.5772156649|
   `TauCeti.Real.tsum_log_two_pow_div_mul_factorial_le`,
   `TauCeti.Real.le_li_two_sub_eulerMascheroniConstant`,
   `TauCeti.Real.li_two_sub_eulerMascheroniConstant_le`, `TauCeti.Real.lt_li_two`,
-  `TauCeti.Real.li_two_lt`, `TauCeti.Real.le_li_two_of_abs_eulerMascheroniConstant_sub_lt`,
-  `TauCeti.Real.li_two_le_of_abs_eulerMascheroniConstant_sub_lt` — enclosures of the `y = log 2`
-  entire-part series, `li 2 - γ`, and `li 2`.
+  `TauCeti.Real.li_two_lt`, `TauCeti.Real.li_two_gt_d4`, `TauCeti.Real.li_two_lt_d4`,
+  `TauCeti.Real.le_li_two_of_abs_eulerMascheroniConstant_sub_lt`,
+  `TauCeti.Real.li_two_le_of_abs_eulerMascheroniConstant_sub_lt`,
+  `TauCeti.Real.sub_div_log_le_li_sub`, `TauCeti.Real.lt_li_three`, `TauCeti.Real.lt_li_five`,
+  `TauCeti.Real.lt_li_seven`, `TauCeti.Real.lt_li_ten` — enclosures of the `y = log 2`
+  entire-part series, `li 2 - γ`, `li 2`, increment lower bound, and small-integer lower bounds
+  for `li`.
 * `TauCeti.Real.logIntegral_eq_log_div_add_tsum_sub`,
   `TauCeti.Real.existsUnique_logIntegral_sub_div_log_eq_zero_Ioi`,
   `TauCeti.Real.existsUnique_logIntegral_sub_div_log_eq_zero_Ioo`,
@@ -143,6 +151,14 @@ theorem lt_li_two : (0.96 : ℝ) < li 2 := by
 theorem li_two_lt : li 2 < 1.14 := by
   linarith [eulerMascheroniConstant_lt_two_thirds, li_two_sub_eulerMascheroniConstant_le]
 
+/-- Unconditional four-digit lower bound `1.0451 < li 2`. -/
+theorem li_two_gt_d4 : (1.0451 : ℝ) < li 2 := by
+  linarith [TauCeti.eulerMascheroniConstant_gt_d5, le_li_two_sub_eulerMascheroniConstant]
+
+/-- Unconditional four-digit upper bound `li 2 < 1.0452`. -/
+theorem li_two_lt_d4 : li 2 < 1.0452 := by
+  linarith [TauCeti.eulerMascheroniConstant_lt_d5, li_two_sub_eulerMascheroniConstant_le]
+
 /-- Conditional lower bound `1.0451 ≤ li 2` under `|γ - 0.5772156649| < 10⁻⁹`. -/
 theorem le_li_two_of_abs_eulerMascheroniConstant_sub_lt
     (hγ : |eulerMascheroniConstant - 0.5772156649| < 10 ^ (-(9 : ℤ))) :
@@ -158,6 +174,80 @@ theorem li_two_le_of_abs_eulerMascheroniConstant_sub_lt
   rw [abs_lt] at hγ
   norm_num at hγ
   linarith [hγ.2, li_two_sub_eulerMascheroniConstant_le]
+
+/-- Tangent-line lower bound for increments of `li`: for `a, b > 1`,
+`(b - a) / log b ≤ li b - li a` (equivalently `li a ≤ li b + (a - b) / log b`, reflecting
+concavity of `li` on `(1, ∞)`). -/
+theorem sub_div_log_le_li_sub {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    (b - a) / log b ≤ li b - li a := by
+  rcases le_total a b with hab | hba
+  · rw [← integral_inv_log_eq_li_sub_li ha hb]
+    simpa only [pow_one] using le_integral_inv_log_pow 1 ha hab
+  · have h := integral_inv_log_pow_le 1 hb hba
+    simp only [pow_one] at h
+    rw [integral_inv_log_eq_li_sub_li hb ha] at h
+    have hneg : (b - a) / log b = -((a - b) / log b) := by ring
+    linarith
+
+/-- Explicit lower bound `2.04 < li 3`. -/
+theorem lt_li_three : (2.04 : ℝ) < li 3 := by
+  have h1 := sub_div_log_le_li_sub (a := 2) (b := 2.5) (by norm_num) (by norm_num)
+  have h2 := sub_div_log_le_li_sub (a := 2.5) (b := 3) (by norm_num) (by norm_num)
+  have hl25 : log (2.5 : ℝ) < 0.9163 := by
+    have heq : log (2.5 : ℝ) = log 5 - log 2 := by
+      rw [← log_div (by norm_num) (by norm_num)]
+      norm_num
+    linarith [heq, log_five_lt_d9, log_two_gt_d9]
+  have hd1 : (0.5 : ℝ) / 0.9163 ≤ (2.5 - 2) / log 2.5 := by
+    have hsub : (2.5 - 2 : ℝ) = 0.5 := by norm_num
+    rw [hsub]
+    exact div_le_div_of_nonneg_left (by norm_num) (log_pos (by norm_num)) hl25.le
+  have hd2 : (0.5 : ℝ) / 1.0987 ≤ (3 - 2.5) / log 3 := by
+    have hsub : (3 - 2.5 : ℝ) = 0.5 := by norm_num
+    rw [hsub]
+    exact div_le_div_of_nonneg_left (by norm_num) (log_pos (by norm_num))
+      (log_three_lt_d9.trans (by norm_num)).le
+  linarith [li_two_gt_d4]
+
+/-- Explicit lower bound `3.28 < li 5`. -/
+theorem lt_li_five : (3.28 : ℝ) < li 5 := by
+  have h := sub_div_log_le_li_sub (a := 3) (b := 5) (by norm_num) (by norm_num)
+  have hd : (2 : ℝ) / 1.6095 ≤ (5 - 3) / log 5 := by
+    have hsub : (5 - 3 : ℝ) = 2 := by norm_num
+    rw [hsub]
+    exact div_le_div_of_nonneg_left (by norm_num) (log_pos (by norm_num))
+      (log_five_lt_d9.trans (by norm_num)).le
+  linarith [lt_li_three]
+
+/-- Explicit lower bound `4.30 < li 7`. -/
+theorem lt_li_seven : (4.30 : ℝ) < li 7 := by
+  have h := sub_div_log_le_li_sub (a := 5) (b := 7) (by norm_num) (by norm_num)
+  have hd : (2 : ℝ) / 1.946 ≤ (7 - 5) / log 7 := by
+    have hsub : (7 - 5 : ℝ) = 2 := by norm_num
+    rw [hsub]
+    exact div_le_div_of_nonneg_left (by norm_num) (log_pos (by norm_num)) log_seven_lt_d4.le
+  linarith [lt_li_five]
+
+/-- Explicit lower bound `6.15 < li 10`. -/
+theorem lt_li_ten : (6.15 : ℝ) < li 10 := by
+  have hlog10 : (2.3025 : ℝ) ≤ log 10 := le_trans (by norm_num) log_ten_gt_d9.le
+  rw [li_def]
+  have hloglog : (0.83 : ℝ) ≤ log (log 10) := by
+    have h1 : (2.3025 : ℝ) = 2 * (1 - (-3025 / 20000)) := by norm_num
+    have hlo := (abs_le.mp (abs_log_mul_one_sub_sub_le (c := (2 : ℝ))
+      (u := (-3025 / 20000 : ℝ)) (by norm_num) (by norm_num) 4)).1
+    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty] at hlo
+    rw [← h1] at hlo
+    norm_num at hlo
+    linarith [log_le_log (by norm_num) hlog10, log_two_gt_d9]
+  have hser : (4.75 : ℝ) ≤
+      ∑' n : ℕ, log 10 ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) := by
+    refine le_trans ?_ (tsum_pow_div_mul_factorial_mono hlog10)
+    refine le_trans ?_
+      (sum_range_le_tsum_pow_div_mul_factorial (y := (2.3025 : ℝ)) (by norm_num) 9)
+    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]
+    norm_num
+  linarith [TauCeti.eulerMascheroniConstant_gt_d5]
 
 /-! ### Zero localization and Lemma 20 for `Li x - x / log x` -/
 

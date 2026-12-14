@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 public import TauCeti.NumberTheory.Chebyshev.ThetaTransfer
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Convex.Deriv
-import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-import TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries
-import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Convex.HermiteHadamard
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Convexity
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
 
 /-!
@@ -29,12 +30,12 @@ for `a, x > 1`, where `A(a) = π(a) - li a + (a - θ(a)) / log a`.
 From this identity we establish two transfers from Büthe (2018, §6, Lemma 3):
 
 * **The `√x`-normalised transfer**: bounding `(t - θ(t)) / √t` between `c ≤ 0` and `C ≥ 0` on
-  `[a, x]` yields two-sided bounds for `(li x - π(x)) log x / √x` through the explicit integral
-  estimate `∫ t in a..x, (√t log² t)⁻¹ ≤ (2 √x / log² x) (1 + κ / log x)`, proved for `a ≥ 12`
-  with `κ = 8` for `x ≥ 10⁷` and `κ = 5` for `x ≥ 10¹⁵`. Note that the printed form of Büthe's
-  Lemma 3 carries the opposite sign on `A(a) log x / √x` and the factor `1 + 5 / log x` from `10⁷`;
-  here we prove the exact sign `-A(a) log x / √x` and the valid thresholds `1 + 8 / log x` from
-  `10⁷` and `1 + 5 / log x` from `10¹⁵`.
+  `[a, x]` yields two-sided bounds for `(li x - π(x)) log x / √x` through any `κ`-parametric
+  integral majorant `∫ t in a..x, (√t log² t)⁻¹ ≤ (2 √x / log² x) (1 + κ / log x)`, instantiated
+  for `a ≥ 12` with `κ = 8` for `x ≥ 10⁷` and `κ = 5` for `x ≥ 10¹⁵`. Note that the printed form
+  of Büthe's Lemma 3 carries the opposite sign on `A(a) log x / √x` and the factor `1 + 5 / log x`
+  from `10⁷`; here we prove the exact sign `-A(a) log x / √x` and the valid thresholds
+  `1 + 8 / log x` from `10⁷` and `1 + 5 / log x` from `10¹⁵`.
 * **The positivity transfer**: `π(x) < li x` holds for every `x ≥ 3 / 2` such that `θ(t) ≤ t` on
   `(10, x]` (in particular unconditionally for `3 / 2 ≤ x ≤ 10`), because `A(10) < 0`.
 
@@ -45,15 +46,18 @@ From this identity we establish two transfers from Büthe (2018, §6, Lemma 3):
   `Chebyshev.abs_primeCounting_sub_li_le`: the unoffset remainder identity, its difference forms,
   and the two-sided `θ`-to-`π` transfer for `li`.
 * `Chebyshev.integral_inv_sqrt_mul_log_sq_le_of_le`,
-  `Chebyshev.integral_inv_sqrt_mul_log_sq_le_eight`,
-  `Chebyshev.integral_inv_sqrt_mul_log_sq_le_five`: explicit upper bounds for
+  `Chebyshev.integral_inv_sqrt_mul_log_sq_le_of_ten_pow_seven_le`,
+  `Chebyshev.integral_inv_sqrt_mul_log_sq_le_of_ten_pow_fifteen_le`: explicit upper bounds for
   `∫ t in a..x, (√t log² t)⁻¹`.
 * `Chebyshev.le_li_sub_primeCounting_mul_log_div_sqrt`,
   `Chebyshev.li_sub_primeCounting_mul_log_div_sqrt_le`,
-  `Chebyshev.le_li_sub_primeCounting_mul_log_div_sqrt_of_le_eight`,
-  `Chebyshev.li_sub_primeCounting_mul_log_div_sqrt_le_of_le_eight`,
-  `Chebyshev.le_li_sub_primeCounting_mul_log_div_sqrt_of_le_five`,
-  `Chebyshev.li_sub_primeCounting_mul_log_div_sqrt_le_of_le_five`: Büthe's `√x`-normalised transfer.
+  `Chebyshev.le_li_sub_primeCounting_mul_log_div_sqrt_of_integral_le`,
+  `Chebyshev.li_sub_primeCounting_mul_log_div_sqrt_le_of_integral_le`,
+  `Chebyshev.le_li_sub_primeCounting_mul_log_div_sqrt_of_ten_pow_seven_le`,
+  `Chebyshev.li_sub_primeCounting_mul_log_div_sqrt_le_of_ten_pow_seven_le`,
+  `Chebyshev.le_li_sub_primeCounting_mul_log_div_sqrt_of_ten_pow_fifteen_le`,
+  `Chebyshev.li_sub_primeCounting_mul_log_div_sqrt_le_of_ten_pow_fifteen_le`: Büthe's
+  `√x`-normalised transfer in exact-integral, general `κ`-parametric, and explicit threshold forms.
 * `Chebyshev.primeCounting_lt_li_of_theta_le`: Büthe's positivity transfer `π(x) < li x`.
 
 ## References
@@ -74,7 +78,7 @@ open scoped Chebyshev Nat.Prime
 namespace Chebyshev
 
 open TauCeti.Real (li logIntegral li_eq_logIntegral_add_li_two strictMonoOn_li
-  integral_inv_log_eq_li_sub_li intervalIntegrable_div_mul_log_sq)
+  intervalIntegrable_div_mul_log_sq)
 
 /-! ### The unoffset remainder identity for `li` -/
 
@@ -114,8 +118,8 @@ theorem li_sub_primeCounting_eq {a x : ℝ} (ha : 1 < a) (hx : 1 < x) :
   have ha' : (a - θ a) / Real.log a = -((θ a - a) / Real.log a) := by ring
   linarith
 
-/-- **The transfer of a `θ`-bound to `π - li`.** If `|θ(t) - t| ≤ t ε(t)` on `[x₀, x]` with
-`1 < x₀ ≤ x`, then `|π(x) - li x|` is at most
+/-- **The transfer of a `θ`-bound to `π - li`.** If `1 < x₀ ≤ x`, `ε` is interval integrable on
+`[x₀, x]`, and `|θ(t) - t| ≤ t ε(t)` on `[x₀, x]`, then `|π(x) - li x|` is at most
 `|π(x₀) - li x₀| + x ε(x) / log x + x₀ ε(x₀) / log x₀ + ∫ t in x₀..x, ε(t) / log² t`. -/
 theorem abs_primeCounting_sub_li_le {ε : ℝ → ℝ} {x₀ x : ℝ} (hx₀ : 1 < x₀) (hx₀x : x₀ ≤ x)
     (hε : IntervalIntegrable ε volume x₀ x) (h : ∀ t ∈ Icc x₀ x, |θ t - t| ≤ t * ε t) :
@@ -159,11 +163,25 @@ private theorem intervalIntegrable_inv_sqrt_mul_log_sq {a b : ℝ} (ha : 1 < a) 
   ContinuousOn.intervalIntegrable <|
     continuousOn_inv_sqrt_mul_log_sq.mono fun _ (ht : _ ∈ uIcc a b) ↦ (lt_min ha hb).trans_le ht.1
 
+private theorem continuousOn_exp_half_div_sq {s : Set ℝ} (hs : ∀ u ∈ s, u ≠ 0) :
+    ContinuousOn (fun u : ℝ ↦ Real.exp (u / 2) / u ^ 2) s :=
+  (Real.continuous_exp.comp (continuous_id.div_const 2)).continuousOn.div
+    (continuous_pow 2).continuousOn fun u hu ↦ pow_ne_zero 2 (hs u hu)
+
 private theorem intervalIntegrable_exp_half_div_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     IntervalIntegrable (fun u : ℝ ↦ Real.exp (u / 2) / u ^ 2) volume a b :=
   ContinuousOn.intervalIntegrable <|
-    (Real.continuous_exp.comp (continuous_id.div_const 2)).continuousOn.div
-      (continuous_pow 2).continuousOn fun _ hu ↦ pow_ne_zero 2 ((lt_min ha hb).trans_le hu.1).ne'
+    continuousOn_exp_half_div_sq fun _ (hu : _ ∈ uIcc a b) ↦ ((lt_min ha hb).trans_le hu.1).ne'
+
+private theorem continuousOn_exp_half_div_sq_mul_sub {a b c₁ c₂ : ℝ} {k : ℕ} (ha : 0 < a) :
+    ContinuousOn
+      (fun u : ℝ ↦ Real.exp (u / 2) / u ^ 2 * (1 + c₁ / u ^ k - c₂ / u ^ (k + 1))) (Icc a b) := by
+  have hnz : ∀ u ∈ Icc a b, u ≠ 0 := fun _ hu ↦ by linarith [hu.1]
+  refine (continuousOn_exp_half_div_sq hnz).mul ?_
+  exact (continuousOn_const.add (continuousOn_const.div (continuous_pow k).continuousOn
+    fun u hu ↦ pow_ne_zero k (hnz u hu))).sub
+    (continuousOn_const.div (continuous_pow (k + 1)).continuousOn
+      fun u hu ↦ pow_ne_zero (k + 1) (hnz u hu))
 
 private theorem integral_inv_sqrt_mul_log_sq_eq_exp_div_sq {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
     (∫ t in a..b, (√t * Real.log t ^ 2)⁻¹) =
@@ -190,14 +208,8 @@ private theorem hasDerivAt_butheMajorant (κ : ℝ) {x : ℝ} (hx : 1 < x) :
   have hx0 : 0 < x := zero_lt_one.trans hx
   have hl : Real.log x ≠ 0 := (Real.log_pos hx).ne'
   have hs : √x ≠ 0 := (Real.sqrt_pos.mpr hx0).ne'
-  have hsqrt : HasDerivAt Real.sqrt (1 / (2 * √x)) x := by
-    have h := Real.hasDerivAt_rpow_const (x := x) (p := (1 / 2 : ℝ)) (Or.inl hx0.ne')
-    have hcongr : Real.sqrt = fun t : ℝ ↦ t ^ (1 / 2 : ℝ) := funext Real.sqrt_eq_rpow
-    rw [hcongr]
-    refine h.congr_deriv ?_
-    rw [show (1 / 2 : ℝ) - 1 = -(1 / 2 : ℝ) by norm_num, Real.rpow_neg hx0.le]
-    dsimp only; ring
-  have hlog : HasDerivAt Real.log x⁻¹ x := Real.hasDerivAt_log hx0.ne'
+  have hsqrt := Real.hasDerivAt_sqrt hx0.ne'
+  have hlog := Real.hasDerivAt_log hx0.ne'
   have h1 := (hsqrt.const_mul 2).div (hlog.pow 2) (pow_ne_zero 2 hl)
   have h2 := (hasDerivAt_const x (1 : ℝ)).add ((hasDerivAt_const x κ).div hlog hl)
   refine (h1.mul h2).congr_deriv ?_
@@ -221,9 +233,9 @@ private theorem intervalIntegrable_butheMajorant_deriv (κ : ℝ) {x₀ x : ℝ}
       mul_ne_zero (Real.sqrt_pos.mpr (zero_lt_one.trans (hx₀.trans_le ht.1))).ne'
         (pow_ne_zero 2 (hlognz t ht))
 
-/-- **Tail monotonicity for Büthe's integral majorant.** For `κ > 4`, once `x₀ ≥ exp (6κ / (κ - 4))`
-and `∫ t in a..x₀, (√t log² t)⁻¹ ≤ (2 √x₀ / log² x₀) (1 + κ / log x₀)`, the same upper bound holds
-for every `x ≥ x₀`. -/
+/-- **Tail monotonicity for Büthe's integral majorant.** For `κ > 4` and `a > 1`, once
+`x₀ ≥ exp (6κ / (κ - 4))` and `∫ t in a..x₀, (√t log² t)⁻¹ ≤ (2 √x₀ / log² x₀) (1 + κ / log x₀)`,
+the same upper bound holds for every `x ≥ x₀`. -/
 theorem integral_inv_sqrt_mul_log_sq_le_of_le {κ a x₀ x : ℝ} (hκ : 4 < κ) (ha : 1 < a)
     (hx₀x : x₀ ≤ x) (hexp : Real.exp (6 * κ / (κ - 4)) ≤ x₀)
     (h0 : (∫ t in a..x₀, (√t * Real.log t ^ 2)⁻¹) ≤
@@ -259,43 +271,6 @@ theorem integral_inv_sqrt_mul_log_sq_le_of_le {κ a x₀ x : ℝ} (hκ : 4 < κ)
     (intervalIntegrable_inv_sqrt_mul_log_sq ha hx₀) (intervalIntegrable_inv_sqrt_mul_log_sq hx₀ hx)
   linarith
 
-private theorem le_exp_nat (k : ℕ) : (2.7182818283 : ℝ) ^ k ≤ Real.exp k := by
-  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
-  exact pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_d9.le k
-
-private theorem exp_nat_le (k : ℕ) : Real.exp k ≤ (2.7182818286 : ℝ) ^ k := by
-  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
-  exact pow_le_pow_left₀ (Real.exp_nonneg 1) Real.exp_one_lt_d9.le k
-
-private theorem two_point_four_eight_le_log_twelve : (2.48 : ℝ) ≤ Real.log 12 := by
-  have h12 : (12 : ℝ) = 16 * (1 - 1 / 4) := by norm_num
-  have hlog16 : Real.log 16 = 4 * Real.log 2 := by
-    rw [show (16 : ℝ) = 2 ^ 4 by norm_num, Real.log_pow]; norm_num
-  have hlo := (abs_le.mp (TauCeti.abs_log_mul_one_sub_sub_le (c := (16 : ℝ))
-    (u := (1 / 4 : ℝ)) (by norm_num) (by norm_num) 4)).1
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty] at hlo
-  rw [← h12, hlog16] at hlo
-  norm_num at hlo
-  linarith [Real.log_two_gt_d9]
-
-private theorem log_ten_eq : Real.log 10 = 3 * Real.log 2 - Real.log (1 - (5 : ℝ)⁻¹) := by
-  rw [show (3 : ℝ) * Real.log 2 = Real.log 8 by
-    rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]; norm_num]
-  rw [← Real.log_div (by norm_num) (by norm_num)]
-  norm_num
-
-private theorem le_log_ten : (2.3025847 : ℝ) ≤ Real.log 10 := by
-  have h10 := log_ten_eq
-  have hser := Real.neg_log_one_sub_inv_sub_sum_Icc_nonneg (x := (5 : ℝ)) (by norm_num) 7
-  norm_num [Finset.sum_Icc_succ_top] at h10 hser
-  linarith [Real.log_two_gt_d9]
-
-private theorem log_ten_le : Real.log 10 ≤ 2.3025852 := by
-  have h10 := log_ten_eq
-  have hser := Real.neg_log_one_sub_inv_sub_sum_Icc_le (x := (5 : ℝ)) (by norm_num) 10
-  norm_num [Finset.sum_Icc_succ_top] at h10 hser
-  linarith [Real.log_two_lt_d9]
-
 private theorem hasDerivAt_exp_half (u : ℝ) :
     HasDerivAt (fun t : ℝ ↦ Real.exp (t / 2)) (Real.exp (u / 2) / 2) u := by
   have h := (Real.hasDerivAt_exp (u / 2)).comp u ((hasDerivAt_id u).div_const 2)
@@ -307,85 +282,18 @@ private theorem hasDerivAt_exp_half_div_sq {u : ℝ} (hu : u ≠ 0) :
   refine ((hasDerivAt_exp_half u).div (hasDerivAt_pow 2 u) (pow_ne_zero 2 hu)).congr_deriv ?_
   field_simp [hu]; ring
 
-private theorem hasDerivAt_exp_half_div_sq_deriv {u : ℝ} (hu : u ≠ 0) :
-    HasDerivAt (fun t : ℝ ↦ Real.exp (t / 2) * (t - 4) / (2 * t ^ 3))
-      (Real.exp (u / 2) * ((u - 4) ^ 2 + 8) / (4 * u ^ 4)) u := by
-  have hnum := (hasDerivAt_exp_half u).mul ((hasDerivAt_id u).sub_const 4)
-  have hden := (hasDerivAt_pow 3 u).const_mul 2
-  refine (hnum.div hden (mul_ne_zero two_ne_zero (pow_ne_zero 3 hu))).congr_deriv ?_
-  simp only [Pi.mul_apply, id_eq]
-  field_simp [hu]; ring
-
-private theorem convexOn_exp_half_div_sq :
-    ConvexOn ℝ (Ioi (0 : ℝ)) (fun u : ℝ ↦ Real.exp (u / 2) / u ^ 2) := by
-  refine convexOn_of_deriv2_nonneg (convex_Ioi 0) ?_ ?_ ?_ ?_
-  · exact (Real.continuous_exp.comp (continuous_id.div_const 2)).continuousOn.div
-      (continuous_pow 2).continuousOn fun _ hu ↦ pow_ne_zero 2 (ne_of_gt hu)
-  · rw [interior_Ioi]
-    exact fun _ hu ↦
-      (hasDerivAt_exp_half_div_sq (ne_of_gt hu)).differentiableAt.differentiableWithinAt
-  · rw [interior_Ioi]
-    refine DifferentiableOn.congr (fun _ hu ↦
-        (hasDerivAt_exp_half_div_sq_deriv (ne_of_gt hu)).differentiableAt.differentiableWithinAt)
-      (fun _ hu ↦ (hasDerivAt_exp_half_div_sq (ne_of_gt hu)).deriv)
-  · rw [interior_Ioi]
-    intro u hu
-    have heq : deriv (fun t : ℝ ↦ Real.exp (t / 2) / t ^ 2) =ᶠ[nhds u]
-        fun t : ℝ ↦ Real.exp (t / 2) * (t - 4) / (2 * t ^ 3) := by
-      filter_upwards [Ioi_mem_nhds hu] with t ht
-      exact (hasDerivAt_exp_half_div_sq (ne_of_gt ht)).deriv
-    have hd2 := (hasDerivAt_exp_half_div_sq_deriv (ne_of_gt hu)).congr_of_eventuallyEq heq
-    change 0 ≤ deriv (deriv fun t : ℝ ↦ Real.exp (t / 2) / t ^ 2) u
-    rw [hd2.deriv]
-    positivity
-
-private theorem integral_exp_half_div_sq_le_trapezoid {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    (∫ u in a..b, Real.exp (u / 2) / u ^ 2) ≤
-      (b - a) * (Real.exp (a / 2) / a ^ 2 + Real.exp (b / 2) / b ^ 2) / 2 := by
-  rcases eq_or_lt_of_le hab with rfl | hlt
-  · simp
-  have hba : 0 < b - a := sub_pos.mpr hlt
-  let f : ℝ → ℝ := fun u ↦ Real.exp (u / 2) / u ^ 2
-  let L : ℝ → ℝ := fun u ↦ ((b - u) / (b - a)) * f a + ((u - a) / (b - a)) * f b
-  have hcontL : Continuous L :=
-    (((continuous_const.sub continuous_id).div_const (b - a)).mul continuous_const).add
-      (((continuous_id.sub continuous_const).div_const (b - a)).mul continuous_const)
-  have hmono : (∫ u in a..b, f u) ≤ ∫ u in a..b, L u := by
-    refine intervalIntegral.integral_mono_on hab
-      (intervalIntegrable_exp_half_div_sq ha (ha.trans hlt))
-      (hcontL.intervalIntegrable a b) fun u hu ↦ ?_
-    have h1 : 0 ≤ (b - u) / (b - a) := div_nonneg (sub_nonneg.mpr hu.2) hba.le
-    have h2 : 0 ≤ (u - a) / (b - a) := div_nonneg (sub_nonneg.mpr hu.1) hba.le
-    have hsum : (b - u) / (b - a) + (u - a) / (b - a) = 1 := by field_simp [hba.ne']; ring
-    have hpt : ((b - u) / (b - a)) * a + ((u - a) / (b - a)) * b = u := by
-      field_simp [hba.ne']; ring
-    simpa [L, smul_eq_mul, hpt] using convexOn_exp_half_div_sq.2 ha (ha.trans hlt) h1 h2 hsum
-  have hintL : (∫ u in a..b, L u) = (b - a) * (f a + f b) / 2 := by
-    let G : ℝ → ℝ := fun t ↦
-      (-(b - t) ^ 2 / (2 * (b - a))) * f a + ((t - a) ^ 2 / (2 * (b - a))) * f b
-    have hF : ∀ u ∈ uIcc a b, HasDerivAt G (L u) u := fun u _ ↦ by
-      have hd1 : HasDerivAt (fun t : ℝ ↦ -(b - t) ^ 2 / (2 * (b - a))) ((b - u) / (b - a)) u := by
-        refine ((((hasDerivAt_const u b).sub (hasDerivAt_id u)).pow 2).neg.div_const
-          (2 * (b - a))).congr_deriv ?_
-        simp only [Pi.sub_apply, id_eq]; field_simp [hba.ne']; ring
-      have hd2 : HasDerivAt (fun t : ℝ ↦ (t - a) ^ 2 / (2 * (b - a))) ((u - a) / (b - a)) u := by
-        refine ((((hasDerivAt_id u).sub_const a).pow 2).div_const (2 * (b - a))).congr_deriv ?_
-        simp only [id_eq]; field_simp [hba.ne']; ring
-      exact (hd1.mul_const (f a)).add (hd2.mul_const (f b))
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF (hcontL.intervalIntegrable a b)]
-    dsimp only [G]; field_simp [hba.ne']; ring
-  exact hmono.trans_eq hintL
-
 private theorem integral_exp_half_div_sq_log_twelve_four_le :
     (∫ u in Real.log 12..4, Real.exp (u / 2) / u ^ 2) ≤ 0.87 := by
-  have h12 : (2.48 : ℝ) ≤ Real.log 12 := two_point_four_eight_le_log_twelve
-  have h4 : Real.log 12 ≤ 4 := by
-    rw [Real.log_le_iff_le_exp (by norm_num)]
-    have := le_exp_nat 4; norm_num at this ⊢; linarith
+  have hlog12_eq : Real.log (12 : ℝ) = 2 * Real.log 2 + Real.log 3 := by
+    have h12 : (12 : ℝ) = 2 ^ 2 * 3 := by norm_num
+    rw [h12, Real.log_mul (by norm_num) (by norm_num), Real.log_pow]
+    norm_num
+  have h12 : (2.48 : ℝ) ≤ Real.log 12 := by linarith [Real.log_two_gt_d9, Real.log_three_gt_d9]
+  have hlog12_le : Real.log 12 ≤ 5 / 2 := by linarith [Real.log_two_lt_d9, Real.log_three_lt_d9]
+  have h4 : Real.log 12 ≤ 4 := by linarith
   have hanti : AntitoneOn (fun u : ℝ ↦ Real.exp (u / 2) / u ^ 2) (Icc (Real.log 12) 4) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Icc _ _) ?_ ?_ ?_
-    · exact (Real.continuous_exp.comp (continuous_id.div_const 2)).continuousOn.div
-        (continuous_pow 2).continuousOn fun _ hu ↦ pow_ne_zero 2 (by linarith [hu.1])
+    refine antitoneOn_of_deriv_nonpos (convex_Icc _ _)
+      (continuousOn_exp_half_div_sq fun _ hu ↦ by linarith [hu.1]) ?_ ?_
     · exact fun _ hu ↦
         (hasDerivAt_exp_half_div_sq
           (by linarith [(interior_subset hu).1])).differentiableAt.differentiableWithinAt
@@ -398,18 +306,10 @@ private theorem integral_exp_half_div_sq_log_twelve_four_le :
   have hexp125 : Real.exp (5 / 4 : ℝ) ≤ 3.5 := by
     have hpow : Real.exp (5 / 4 : ℝ) ^ 4 ≤ (3.5 : ℝ) ^ 4 := by
       rw [← Real.exp_natCast_mul]
-      have h5 := exp_nat_le 5
+      have h5 := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 5) (y := 5) le_rfl
       norm_num at h5 ⊢
       linarith
     exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) hpow
-  have hlog12_le : Real.log 12 ≤ 5 / 2 := by
-    rw [Real.log_le_iff_le_exp (by norm_num)]
-    have hpow : (12 : ℝ) ^ 2 ≤ Real.exp (5 / 2 : ℝ) ^ 2 := by
-      rw [← Real.exp_natCast_mul]
-      have h5 := le_exp_nat 5
-      norm_num at h5 ⊢
-      linarith
-    exact le_of_pow_le_pow_left₀ (by norm_num) (Real.exp_nonneg _) hpow
   have hf_le : ∀ u ∈ Icc (Real.log 12) 4, Real.exp (u / 2) / u ^ 2 ≤ 3.5 / 2.48 ^ 2 := fun u hu ↦
     (hanti ⟨le_rfl, h4⟩ hu hu.1).trans
       (div_le_div₀ (by norm_num) ((Real.exp_le_exp.mpr (by linarith)).trans hexp125)
@@ -442,15 +342,23 @@ private theorem integral_exp_half_div_sq_log_twelve_twelve_le :
       (intervalIntegrable_exp_half_div_sq hlog12 (by norm_num))
       (intervalIntegrable_exp_half_div_sq (a := 10) (b := 12) (by norm_num) (by norm_num))
     linarith
-  have ht1 := integral_exp_half_div_sq_le_trapezoid (a := 4) (b := 6) (by norm_num) (by norm_num)
-  have ht2 := integral_exp_half_div_sq_le_trapezoid (a := 6) (b := 8) (by norm_num) (by norm_num)
-  have ht3 := integral_exp_half_div_sq_le_trapezoid (a := 8) (b := 10) (by norm_num) (by norm_num)
-  have ht4 := integral_exp_half_div_sq_le_trapezoid (a := 10) (b := 12) (by norm_num) (by norm_num)
-  have he2 := exp_nat_le 2
-  have he3 := exp_nat_le 3
-  have he4 := exp_nat_le 4
-  have he5 := exp_nat_le 5
-  have he6 := exp_nat_le 6
+  have hconv : ConvexOn ℝ (Ioi (0 : ℝ)) (fun u : ℝ ↦ Real.exp (u / 2) / u ^ 2) := by
+    convert TauCeti.convexOn_exp_mul_div_pow (1 / 2) 2 using 1
+    ext u; ring_nf
+  have htrap {u v : ℝ} (hu : 0 < u) (huv : u ≤ v) :
+      (∫ t in u..v, Real.exp (t / 2) / t ^ 2) ≤
+        (v - u) * ((Real.exp (u / 2) / u ^ 2 + Real.exp (v / 2) / v ^ 2) / 2) :=
+    (hconv.subset (fun _ (ht : _ ∈ Icc u v) ↦ hu.trans_le ht.1)
+      (convex_Icc u v)).intervalIntegral_le_sub_mul_add_div_two huv
+  have ht1 := htrap (u := 4) (v := 6) (by norm_num) (by norm_num)
+  have ht2 := htrap (u := 6) (v := 8) (by norm_num) (by norm_num)
+  have ht3 := htrap (u := 8) (v := 10) (by norm_num) (by norm_num)
+  have ht4 := htrap (u := 10) (v := 12) (by norm_num) (by norm_num)
+  have he2 := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 2) (y := 2) le_rfl
+  have he3 := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 3) (y := 3) le_rfl
+  have he4 := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 4) (y := 4) le_rfl
+  have he5 := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 5) (y := 5) le_rfl
+  have he6 := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 6) (y := 6) le_rfl
   norm_num at he2 he3 he4 he5 he6 ht1 ht2 ht3 ht4
   linarith [integral_exp_half_div_sq_log_twelve_four_le]
 
@@ -475,7 +383,7 @@ private theorem integral_exp_half_div_sq_le_sub_f2 {a b : ℝ} (ha : 12 ≤ a) (
   let F : ℝ → ℝ := fun u ↦ (2 * Real.exp (u / 2) / u ^ 2) * (1 + 4 / u + 72 / u ^ 2)
   let F' : ℝ → ℝ := fun u ↦ Real.exp (u / 2) / u ^ 2 * (1 + 48 / u ^ 2 - 576 / u ^ 3)
   refine integral_exp_half_div_sq_le_sub_of_hasDerivAt (F := F) (F' := F') (by linarith) hab
-    (fun u hu ↦ ?_) ?_ (fun u hu ↦ ?_)
+    (fun u hu ↦ ?_) (continuousOn_exp_half_div_sq_mul_sub (k := 2) (by linarith)) (fun u hu ↦ ?_)
   · have hu0 : u ≠ 0 := by linarith [hu.1]
     have h1 := ((hasDerivAt_exp_half u).const_mul 2).div (hasDerivAt_pow 2 u) (pow_ne_zero 2 hu0)
     have h2 := ((hasDerivAt_const u (1 : ℝ)).add
@@ -483,13 +391,6 @@ private theorem integral_exp_half_div_sq_le_sub_f2 {a b : ℝ} (ha : 12 ≤ a) (
       ((hasDerivAt_const u 72).div (hasDerivAt_pow 2 u) (pow_ne_zero 2 hu0))
     refine (h1.mul h2).congr_deriv ?_
     simp only [F', Pi.add_apply, Pi.div_apply, id_eq]; field_simp [hu0]; ring
-  · have hnz : ∀ u ∈ Icc a b, u ≠ 0 := fun _ hu ↦ by linarith [hu.1]
-    exact ((Real.continuous_exp.comp (continuous_id.div_const 2)).continuousOn.div
-      (continuous_pow 2).continuousOn fun u hu ↦ pow_ne_zero 2 (hnz u hu)).mul
-      ((continuousOn_const.add (continuousOn_const.div (continuous_pow 2).continuousOn
-        fun u hu ↦ pow_ne_zero 2 (hnz u hu))).sub
-        (continuousOn_const.div (continuous_pow 3).continuousOn
-          fun u hu ↦ pow_ne_zero 3 (hnz u hu)))
   · have hu12 : 12 ≤ u := ha.trans hu.1
     have hfac : 1 ≤ 1 + 48 / u ^ 2 - 576 / u ^ 3 := by
       have : 576 / u ^ 3 ≤ 48 / u ^ 2 := by
@@ -505,7 +406,7 @@ private theorem integral_exp_half_div_sq_le_sub_f3 {a b : ℝ} (ha : 14 ≤ a) (
     (2 * Real.exp (u / 2) / u ^ 2) * (1 + 4 / u + 24 / u ^ 2 + 672 / u ^ 3)
   let F' : ℝ → ℝ := fun u ↦ Real.exp (u / 2) / u ^ 2 * (1 + 480 / u ^ 3 - 6720 / u ^ 4)
   refine integral_exp_half_div_sq_le_sub_of_hasDerivAt (F := F) (F' := F') (by linarith) hab
-    (fun u hu ↦ ?_) ?_ (fun u hu ↦ ?_)
+    (fun u hu ↦ ?_) (continuousOn_exp_half_div_sq_mul_sub (k := 3) (by linarith)) (fun u hu ↦ ?_)
   · have hu0 : u ≠ 0 := by linarith [hu.1]
     have h1 := ((hasDerivAt_exp_half u).const_mul 2).div (hasDerivAt_pow 2 u) (pow_ne_zero 2 hu0)
     have h2 := (((hasDerivAt_const u (1 : ℝ)).add
@@ -514,13 +415,6 @@ private theorem integral_exp_half_div_sq_le_sub_f3 {a b : ℝ} (ha : 14 ≤ a) (
       ((hasDerivAt_const u 672).div (hasDerivAt_pow 3 u) (pow_ne_zero 3 hu0))
     refine (h1.mul h2).congr_deriv ?_
     simp only [F', Pi.add_apply, Pi.div_apply, id_eq]; field_simp [hu0]; ring
-  · have hnz : ∀ u ∈ Icc a b, u ≠ 0 := fun _ hu ↦ by linarith [hu.1]
-    exact ((Real.continuous_exp.comp (continuous_id.div_const 2)).continuousOn.div
-      (continuous_pow 2).continuousOn fun u hu ↦ pow_ne_zero 2 (hnz u hu)).mul
-      ((continuousOn_const.add (continuousOn_const.div (continuous_pow 3).continuousOn
-        fun u hu ↦ pow_ne_zero 3 (hnz u hu))).sub
-        (continuousOn_const.div (continuous_pow 4).continuousOn
-          fun u hu ↦ pow_ne_zero 4 (hnz u hu)))
   · have hu14 : 14 ≤ u := ha.trans hu.1
     have hfac : 1 ≤ 1 + 480 / u ^ 3 - 6720 / u ^ 4 := by
       have : 6720 / u ^ 4 ≤ 480 / u ^ 3 := by
@@ -539,7 +433,7 @@ private theorem integral_exp_half_div_sq_le_sub_f4 {a b : ℝ} (ha : 22 ≤ a) (
     (2 * Real.exp (u / 2) / u ^ 2) * (1 + 4 / u + 24 / u ^ 2 + 192 / u ^ 3 + 4224 / u ^ 4)
   let F' : ℝ → ℝ := fun u ↦ Real.exp (u / 2) / u ^ 2 * (1 + 2304 / u ^ 4 - 50688 / u ^ 5)
   refine integral_exp_half_div_sq_le_sub_of_hasDerivAt (F := F) (F' := F') (by linarith) hab
-    (fun u hu ↦ ?_) ?_ (fun u hu ↦ ?_)
+    (fun u hu ↦ ?_) (continuousOn_exp_half_div_sq_mul_sub (k := 4) (by linarith)) (fun u hu ↦ ?_)
   · have hu0 : u ≠ 0 := by linarith [hu.1]
     have h1 := ((hasDerivAt_exp_half u).const_mul 2).div (hasDerivAt_pow 2 u) (pow_ne_zero 2 hu0)
     have h2 := ((((hasDerivAt_const u (1 : ℝ)).add
@@ -549,13 +443,6 @@ private theorem integral_exp_half_div_sq_le_sub_f4 {a b : ℝ} (ha : 22 ≤ a) (
       ((hasDerivAt_const u 4224).div (hasDerivAt_pow 4 u) (pow_ne_zero 4 hu0))
     refine (h1.mul h2).congr_deriv ?_
     simp only [F', Pi.add_apply, Pi.div_apply, id_eq]; field_simp [hu0]; ring
-  · have hnz : ∀ u ∈ Icc a b, u ≠ 0 := fun _ hu ↦ by linarith [hu.1]
-    exact ((Real.continuous_exp.comp (continuous_id.div_const 2)).continuousOn.div
-      (continuous_pow 2).continuousOn fun u hu ↦ pow_ne_zero 2 (hnz u hu)).mul
-      ((continuousOn_const.add (continuousOn_const.div (continuous_pow 4).continuousOn
-        fun u hu ↦ pow_ne_zero 4 (hnz u hu))).sub
-        (continuousOn_const.div (continuous_pow 5).continuousOn
-          fun u hu ↦ pow_ne_zero 5 (hnz u hu)))
   · have hu22 : 22 ≤ u := ha.trans hu.1
     have hfac : 1 ≤ 1 + 2304 / u ^ 4 - 50688 / u ^ 5 := by
       have : 50688 / u ^ 5 ≤ 2304 / u ^ 4 := by
@@ -572,8 +459,8 @@ private theorem integral_inv_sqrt_mul_log_sq_twelve_pow_seven_le :
   rw [integral_inv_sqrt_mul_log_sq_eq_exp_div_sq (by norm_num) (by norm_num)]
   set u := Real.log ((10 : ℝ) ^ 7) with hu_def
   have hu_eq : u = 7 * Real.log 10 := by rw [hu_def, Real.log_pow]; norm_num
-  have hu_lo : (16.11809 : ℝ) ≤ u := by linarith [le_log_ten]
-  have hu_hi : u ≤ 16.11810 := by linarith [log_ten_le]
+  have hu_lo : (16.11809 : ℝ) ≤ u := by linarith [Real.log_ten_gt_d9]
+  have hu_hi : u ≤ 16.11810 := by linarith [Real.log_ten_lt_d9]
   have hlog12 : 0 < Real.log 12 := Real.log_pos (by norm_num)
   have h1 := intervalIntegral.integral_add_adjacent_intervals
     (intervalIntegrable_exp_half_div_sq hlog12 (by norm_num))
@@ -589,9 +476,9 @@ private theorem integral_inv_sqrt_mul_log_sq_twelve_pow_seven_le :
   have hs_lo : (3162.277 : ℝ) ≤ √((10 : ℝ) ^ 7) := by
     rw [Real.le_sqrt (by norm_num) (by positivity)]; norm_num
   have hs_hi : √((10 : ℝ) ^ 7) ≤ 3162.278 := by rw [Real.sqrt_le_iff]; norm_num
-  have he6_lo := le_exp_nat 6
-  have he7_lo := le_exp_nat 7
-  have he7_hi := exp_nat_le 7
+  have he6_lo := Real.pow_le_exp_of_le_exp_one (by norm_num) Real.exp_one_gt_d9.le (n := 6) le_rfl
+  have he7_lo := Real.pow_le_exp_of_le_exp_one (by norm_num) Real.exp_one_gt_d9.le (n := 7) le_rfl
+  have he7_hi := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 7) (y := 7) le_rfl
   have hF3_u : (2 * Real.exp (u / 2) / u ^ 2) * (1 + 4 / u + 24 / u ^ 2 + 672 / u ^ 3) ≤
       (2 * 3162.278 / 16.11809 ^ 2) *
         (1 + 4 / 16.11809 + 24 / 16.11809 ^ 2 + 672 / 16.11809 ^ 3) := by rw [hexp_u]; gcongr
@@ -607,8 +494,8 @@ private theorem integral_inv_sqrt_mul_log_sq_twelve_pow_fifteen_le :
   rw [integral_inv_sqrt_mul_log_sq_eq_exp_div_sq (by norm_num) (by norm_num)]
   set u := Real.log ((10 : ℝ) ^ 15) with hu_def
   have hu_eq : u = 15 * Real.log 10 := by rw [hu_def, Real.log_pow]; norm_num
-  have hu_lo : (34.53877 : ℝ) ≤ u := by linarith [le_log_ten]
-  have hu_hi : u ≤ 34.53878 := by linarith [log_ten_le]
+  have hu_lo : (34.53877 : ℝ) ≤ u := by linarith [Real.log_ten_gt_d9]
+  have hu_hi : u ≤ 34.53878 := by linarith [Real.log_ten_lt_d9]
   have hlog12 : 0 < Real.log 12 := Real.log_pos (by norm_num)
   have h1 := intervalIntegral.integral_add_adjacent_intervals
     (intervalIntegrable_exp_half_div_sq hlog12 (by norm_num))
@@ -624,9 +511,10 @@ private theorem integral_inv_sqrt_mul_log_sq_twelve_pow_fifteen_le :
   have hs_lo : (31622770 : ℝ) ≤ √((10 : ℝ) ^ 15) := by
     rw [Real.le_sqrt (by norm_num) (by positivity)]; norm_num
   have hs_hi : √((10 : ℝ) ^ 15) ≤ 31622780 := by rw [Real.sqrt_le_iff]; norm_num
-  have he6_lo := le_exp_nat 6
-  have he11_lo := le_exp_nat 11
-  have he11_hi := exp_nat_le 11
+  have he6_lo := Real.pow_le_exp_of_le_exp_one (by norm_num) Real.exp_one_gt_d9.le (n := 6) le_rfl
+  have he11_lo :=
+    Real.pow_le_exp_of_le_exp_one (by norm_num) Real.exp_one_gt_d9.le (n := 11) le_rfl
+  have he11_hi := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 11) (y := 11) le_rfl
   have hF4_u : (2 * Real.exp (u / 2) / u ^ 2) *
         (1 + 4 / u + 24 / u ^ 2 + 192 / u ^ 3 + 4224 / u ^ 4) ≤
       (2 * 31622780 / 34.53877 ^ 2) *
@@ -649,11 +537,12 @@ private theorem integral_inv_sqrt_mul_log_sq_le_of_le_left {a₁ a₂ x : ℝ} (
 
 /-- For `12 ≤ a` and `10⁷ ≤ x`,
 `∫ t in a..x, (√t * log t ^ 2)⁻¹ ≤ (2 * √x / log x ^ 2) * (1 + 8 / log x)`. -/
-theorem integral_inv_sqrt_mul_log_sq_le_eight {a x : ℝ} (ha : 12 ≤ a) (hx : (10 : ℝ) ^ 7 ≤ x) :
+theorem integral_inv_sqrt_mul_log_sq_le_of_ten_pow_seven_le {a x : ℝ} (ha : 12 ≤ a)
+    (hx : (10 : ℝ) ^ 7 ≤ x) :
     (∫ t in a..x, (√t * Real.log t ^ 2)⁻¹) ≤
       (2 * √x / Real.log x ^ 2) * (1 + 8 / Real.log x) := by
   have hexp : Real.exp (6 * (8 : ℝ) / (8 - 4)) ≤ (10 : ℝ) ^ 7 := by
-    have h12 := exp_nat_le 12
+    have h12 := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 12) (y := 12) le_rfl
     norm_num at h12 ⊢
     linarith
   have h12 := integral_inv_sqrt_mul_log_sq_le_of_le (κ := 8) (a := 12) (x₀ := (10 : ℝ) ^ 7)
@@ -662,11 +551,12 @@ theorem integral_inv_sqrt_mul_log_sq_le_eight {a x : ℝ} (ha : 12 ≤ a) (hx : 
 
 /-- For `12 ≤ a` and `10¹⁵ ≤ x`,
 `∫ t in a..x, (√t * log t ^ 2)⁻¹ ≤ (2 * √x / log x ^ 2) * (1 + 5 / log x)`. -/
-theorem integral_inv_sqrt_mul_log_sq_le_five {a x : ℝ} (ha : 12 ≤ a) (hx : (10 : ℝ) ^ 15 ≤ x) :
+theorem integral_inv_sqrt_mul_log_sq_le_of_ten_pow_fifteen_le {a x : ℝ} (ha : 12 ≤ a)
+    (hx : (10 : ℝ) ^ 15 ≤ x) :
     (∫ t in a..x, (√t * Real.log t ^ 2)⁻¹) ≤
       (2 * √x / Real.log x ^ 2) * (1 + 5 / Real.log x) := by
   have hexp : Real.exp (6 * (5 : ℝ) / (5 - 4)) ≤ (10 : ℝ) ^ 15 := by
-    have h30 := exp_nat_le 30
+    have h30 := Real.exp_le_pow_of_exp_one_le Real.exp_one_lt_d9.le (n := 30) (y := 30) le_rfl
     norm_num at h30 ⊢
     linarith
   have h12 := integral_inv_sqrt_mul_log_sq_le_of_le (κ := 5) (a := 12) (x₀ := (10 : ℝ) ^ 15)
@@ -674,6 +564,15 @@ theorem integral_inv_sqrt_mul_log_sq_le_five {a x : ℝ} (ha : 12 ≤ a) (hx : (
   exact (integral_inv_sqrt_mul_log_sq_le_of_le_left (by norm_num) ha (by linarith)).trans h12
 
 /-! ### Büthe's `√x`-normalised transfer -/
+
+private theorem intervalIntegrable_sub_theta_div_mul_log_sq {a x : ℝ} (ha : 1 < a) (hx : 1 < x) :
+    IntervalIntegrable (fun t : ℝ ↦ (t - θ t) / (t * Real.log t ^ 2)) volume a x :=
+  (intervalIntegrable_div_mul_log_sq ha hx (intervalIntegrable_theta_sub_id a x)).neg.congr
+    fun _ _ ↦ by simp only [Pi.neg_apply]; ring
+
+private theorem div_sqrt_div_sqrt_mul_log_sq {t : ℝ} (ht : 0 ≤ t) :
+    ((t - θ t) / √t) / (√t * Real.log t ^ 2) = (t - θ t) / (t * Real.log t ^ 2) := by
+  rw [div_div, ← mul_assoc, Real.mul_self_sqrt ht]
 
 /-- **Exact lower form of Büthe's `√x`-normalised transfer.** If `1 < a ≤ x` and
 `c ≤ (t - θ(t)) / √t` on `[a, x]`, then `(li x - π(x)) log x / √x` is bounded below by
@@ -689,16 +588,13 @@ theorem le_li_sub_primeCounting_mul_log_div_sqrt {a x c : ℝ} (ha : 1 < a) (hax
       ∫ t in a..x, (t - θ t) / (t * Real.log t ^ 2) := by
     rw [← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_mono_on hax
-      ((intervalIntegrable_inv_sqrt_mul_log_sq ha hx).const_mul c) ?_ fun t ht ↦ ?_
-    · exact (intervalIntegrable_div_mul_log_sq ha hx
-        (intervalIntegrable_theta_sub_id a x)).neg.congr fun _ _ ↦ by simp only [Pi.neg_apply]; ring
-    · have ht0 : 0 < t := zero_lt_one.trans (ha.trans_le ht.1)
-      have h1 : c / (√t * Real.log t ^ 2) ≤ ((t - θ t) / √t) / (√t * Real.log t ^ 2) :=
-        div_le_div_of_nonneg_right (hc t ht) (by positivity)
-      rw [div_eq_mul_inv] at h1
-      refine h1.trans_eq ?_
-      field_simp [(Real.sqrt_pos.mpr ht0).ne', (Real.log_pos (ha.trans_le ht.1)).ne']
-      rw [Real.sq_sqrt ht0.le]; ring
+      ((intervalIntegrable_inv_sqrt_mul_log_sq ha hx).const_mul c)
+      (intervalIntegrable_sub_theta_div_mul_log_sq ha hx) fun t ht ↦ ?_
+    have ht0 : 0 ≤ t := (zero_lt_one.trans (ha.trans_le ht.1)).le
+    have h1 : c / (√t * Real.log t ^ 2) ≤ ((t - θ t) / √t) / (√t * Real.log t ^ 2) :=
+      div_le_div_of_nonneg_right (hc t ht) (by positivity)
+    rw [div_eq_mul_inv] at h1
+    exact h1.trans_eq (div_sqrt_div_sqrt_mul_log_sq ht0)
   have hid := li_sub_primeCounting_eq ha hx
   have hfac : 0 ≤ Real.log x / √x := div_nonneg (Real.log_pos hx).le (Real.sqrt_nonneg x)
   have hmul : ((x - θ x) / Real.log x + c * (∫ t in a..x, (√t * Real.log t ^ 2)⁻¹) -
@@ -721,17 +617,14 @@ theorem li_sub_primeCounting_mul_log_div_sqrt_le {a x C : ℝ} (ha : 1 < a) (hax
   have hint : (∫ t in a..x, (t - θ t) / (t * Real.log t ^ 2)) ≤
       C * (∫ t in a..x, (√t * Real.log t ^ 2)⁻¹) := by
     rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_mono_on hax ?_
+    refine intervalIntegral.integral_mono_on hax
+      (intervalIntegrable_sub_theta_div_mul_log_sq ha hx)
       ((intervalIntegrable_inv_sqrt_mul_log_sq ha hx).const_mul C) fun t ht ↦ ?_
-    · exact (intervalIntegrable_div_mul_log_sq ha hx
-        (intervalIntegrable_theta_sub_id a x)).neg.congr fun _ _ ↦ by simp only [Pi.neg_apply]; ring
-    · have ht0 : 0 < t := zero_lt_one.trans (ha.trans_le ht.1)
-      have h1 : ((t - θ t) / √t) / (√t * Real.log t ^ 2) ≤ C / (√t * Real.log t ^ 2) :=
-        div_le_div_of_nonneg_right (hC t ht) (by positivity)
-      rw [div_eq_mul_inv] at h1
-      refine le_trans (le_of_eq ?_) h1
-      field_simp [(Real.sqrt_pos.mpr ht0).ne', (Real.log_pos (ha.trans_le ht.1)).ne']
-      rw [Real.sq_sqrt ht0.le]; ring
+    have ht0 : 0 ≤ t := (zero_lt_one.trans (ha.trans_le ht.1)).le
+    have h1 : ((t - θ t) / √t) / (√t * Real.log t ^ 2) ≤ C / (√t * Real.log t ^ 2) :=
+      div_le_div_of_nonneg_right (hC t ht) (by positivity)
+    rw [div_eq_mul_inv] at h1
+    exact (div_sqrt_div_sqrt_mul_log_sq ht0).symm.trans_le h1
   have hid := li_sub_primeCounting_eq ha hx
   have hfac : 0 ≤ Real.log x / √x := div_nonneg (Real.log_pos hx).le (Real.sqrt_nonneg x)
   have hmul : (li x - (π ⌊x⌋₊ : ℝ)) * Real.log x / √x ≤
@@ -741,8 +634,13 @@ theorem li_sub_primeCounting_mul_log_div_sqrt_le {a x C : ℝ} (ha : 1 < a) (hax
   refine hmul.trans (le_of_eq ?_)
   field_simp [(Real.log_pos hx).ne', (Real.sqrt_pos.mpr (zero_lt_one.trans hx)).ne']
 
-private theorem le_li_sub_primeCounting_of_integral_le {a x c κ : ℝ} (ha : 1 < a) (hax : a ≤ x)
-    (hc0 : c ≤ 0) (hc : ∀ t ∈ Icc a x, c ≤ (t - θ t) / √t)
+/-- **General `κ`-parametric lower form of Büthe's `√x`-normalised transfer.** For `1 < a ≤ x`,
+`c ≤ 0` with `c ≤ (t - θ(t)) / √t` on `[a, x]`, and any `κ` such that
+`∫ t in a..x, (√t log² t)⁻¹ ≤ (2 √x / log² x) (1 + κ / log x)`, we have
+`(x - θ(x)) / √x + (2 c / log x) (1 + κ / log x) - A(a) log x / √x ≤ (li x - π(x)) log x / √x`,
+where `A(a) = π(a) - li a + (a - θ(a)) / log a`. -/
+theorem le_li_sub_primeCounting_mul_log_div_sqrt_of_integral_le {a x c κ : ℝ} (ha : 1 < a)
+    (hax : a ≤ x) (hc0 : c ≤ 0) (hc : ∀ t ∈ Icc a x, c ≤ (t - θ t) / √t)
     (hJ : (∫ t in a..x, (√t * Real.log t ^ 2)⁻¹) ≤
       (2 * √x / Real.log x ^ 2) * (1 + κ / Real.log x)) :
     (x - θ x) / √x + (2 * c / Real.log x) * (1 + κ / Real.log x) -
@@ -759,8 +657,13 @@ private theorem le_li_sub_primeCounting_of_integral_le {a x c κ : ℝ} (ha : 1 
     field_simp [(Real.log_pos hx1).ne', (Real.sqrt_pos.mpr (zero_lt_one.trans hx1)).ne']
   linarith
 
-private theorem li_sub_primeCounting_le_of_integral_le {a x C κ : ℝ} (ha : 1 < a) (hax : a ≤ x)
-    (hC0 : 0 ≤ C) (hC : ∀ t ∈ Icc a x, (t - θ t) / √t ≤ C)
+/-- **General `κ`-parametric upper form of Büthe's `√x`-normalised transfer.** For `1 < a ≤ x`,
+`0 ≤ C` with `(t - θ(t)) / √t ≤ C` on `[a, x]`, and any `κ` such that
+`∫ t in a..x, (√t log² t)⁻¹ ≤ (2 √x / log² x) (1 + κ / log x)`, we have
+`(li x - π(x)) log x / √x ≤ (x - θ(x)) / √x + (2 C / log x) (1 + κ / log x) - A(a) log x / √x`,
+where `A(a) = π(a) - li a + (a - θ(a)) / log a`. -/
+theorem li_sub_primeCounting_mul_log_div_sqrt_le_of_integral_le {a x C κ : ℝ} (ha : 1 < a)
+    (hax : a ≤ x) (hC0 : 0 ≤ C) (hC : ∀ t ∈ Icc a x, (t - θ t) / √t ≤ C)
     (hJ : (∫ t in a..x, (√t * Real.log t ^ 2)⁻¹) ≤
       (2 * √x / Real.log x ^ 2) * (1 + κ / Real.log x)) :
     (li x - (π ⌊x⌋₊ : ℝ)) * Real.log x / √x ≤
@@ -780,163 +683,74 @@ private theorem li_sub_primeCounting_le_of_integral_le {a x C κ : ℝ} (ha : 1 
 /-- **Büthe's `√x`-normalised lower transfer (`x ≥ 10⁷`).** For `12 ≤ a ≤ x`, `10⁷ ≤ x`, and
 `c ≤ 0` with `c ≤ (t - θ(t)) / √t` on `[a, x]`,
 `(x - θ(x)) / √x + (2 c / log x) (1 + 8 / log x) - A(a) log x / √x ≤ (li x - π(x)) log x / √x`. -/
-theorem le_li_sub_primeCounting_mul_log_div_sqrt_of_le_eight {a x c : ℝ} (ha : 12 ≤ a) (hax : a ≤ x)
-    (hx : (10 : ℝ) ^ 7 ≤ x) (hc0 : c ≤ 0) (hc : ∀ t ∈ Icc a x, c ≤ (t - θ t) / √t) :
+theorem le_li_sub_primeCounting_mul_log_div_sqrt_of_ten_pow_seven_le {a x c : ℝ} (ha : 12 ≤ a)
+    (hax : a ≤ x) (hx : (10 : ℝ) ^ 7 ≤ x) (hc0 : c ≤ 0)
+    (hc : ∀ t ∈ Icc a x, c ≤ (t - θ t) / √t) :
     (x - θ x) / √x + (2 * c / Real.log x) * (1 + 8 / Real.log x) -
         ((π ⌊a⌋₊ : ℝ) - li a + (a - θ a) / Real.log a) * Real.log x / √x ≤
       (li x - (π ⌊x⌋₊ : ℝ)) * Real.log x / √x :=
-  le_li_sub_primeCounting_of_integral_le (by linarith) hax hc0 hc
-    (integral_inv_sqrt_mul_log_sq_le_eight ha hx)
+  le_li_sub_primeCounting_mul_log_div_sqrt_of_integral_le (by linarith) hax hc0 hc
+    (integral_inv_sqrt_mul_log_sq_le_of_ten_pow_seven_le ha hx)
 
 /-- **Büthe's `√x`-normalised upper transfer (`x ≥ 10⁷`).** For `12 ≤ a ≤ x`, `10⁷ ≤ x`, and
 `0 ≤ C` with `(t - θ(t)) / √t ≤ C` on `[a, x]`,
 `(li x - π(x)) log x / √x ≤ (x - θ(x)) / √x + (2 C / log x) (1 + 8 / log x) - A(a) log x / √x`. -/
-theorem li_sub_primeCounting_mul_log_div_sqrt_le_of_le_eight {a x C : ℝ} (ha : 12 ≤ a) (hax : a ≤ x)
-    (hx : (10 : ℝ) ^ 7 ≤ x) (hC0 : 0 ≤ C) (hC : ∀ t ∈ Icc a x, (t - θ t) / √t ≤ C) :
+theorem li_sub_primeCounting_mul_log_div_sqrt_le_of_ten_pow_seven_le {a x C : ℝ} (ha : 12 ≤ a)
+    (hax : a ≤ x) (hx : (10 : ℝ) ^ 7 ≤ x) (hC0 : 0 ≤ C)
+    (hC : ∀ t ∈ Icc a x, (t - θ t) / √t ≤ C) :
     (li x - (π ⌊x⌋₊ : ℝ)) * Real.log x / √x ≤
       (x - θ x) / √x + (2 * C / Real.log x) * (1 + 8 / Real.log x) -
         ((π ⌊a⌋₊ : ℝ) - li a + (a - θ a) / Real.log a) * Real.log x / √x :=
-  li_sub_primeCounting_le_of_integral_le (by linarith) hax hC0 hC
-    (integral_inv_sqrt_mul_log_sq_le_eight ha hx)
+  li_sub_primeCounting_mul_log_div_sqrt_le_of_integral_le (by linarith) hax hC0 hC
+    (integral_inv_sqrt_mul_log_sq_le_of_ten_pow_seven_le ha hx)
 
 /-- **Büthe's `√x`-normalised lower transfer (`x ≥ 10¹⁵`).** For `12 ≤ a ≤ x`, `10¹⁵ ≤ x`, and
 `c ≤ 0` with `c ≤ (t - θ(t)) / √t` on `[a, x]`,
 `(x - θ(x)) / √x + (2 c / log x) (1 + 5 / log x) - A(a) log x / √x ≤ (li x - π(x)) log x / √x`. -/
-theorem le_li_sub_primeCounting_mul_log_div_sqrt_of_le_five {a x c : ℝ} (ha : 12 ≤ a) (hax : a ≤ x)
-    (hx : (10 : ℝ) ^ 15 ≤ x) (hc0 : c ≤ 0) (hc : ∀ t ∈ Icc a x, c ≤ (t - θ t) / √t) :
+theorem le_li_sub_primeCounting_mul_log_div_sqrt_of_ten_pow_fifteen_le {a x c : ℝ} (ha : 12 ≤ a)
+    (hax : a ≤ x) (hx : (10 : ℝ) ^ 15 ≤ x) (hc0 : c ≤ 0)
+    (hc : ∀ t ∈ Icc a x, c ≤ (t - θ t) / √t) :
     (x - θ x) / √x + (2 * c / Real.log x) * (1 + 5 / Real.log x) -
         ((π ⌊a⌋₊ : ℝ) - li a + (a - θ a) / Real.log a) * Real.log x / √x ≤
       (li x - (π ⌊x⌋₊ : ℝ)) * Real.log x / √x :=
-  le_li_sub_primeCounting_of_integral_le (by linarith) hax hc0 hc
-    (integral_inv_sqrt_mul_log_sq_le_five ha hx)
+  le_li_sub_primeCounting_mul_log_div_sqrt_of_integral_le (by linarith) hax hc0 hc
+    (integral_inv_sqrt_mul_log_sq_le_of_ten_pow_fifteen_le ha hx)
 
 /-- **Büthe's `√x`-normalised upper transfer (`x ≥ 10¹⁵`).** For `12 ≤ a ≤ x`, `10¹⁵ ≤ x`, and
 `0 ≤ C` with `(t - θ(t)) / √t ≤ C` on `[a, x]`,
 `(li x - π(x)) log x / √x ≤ (x - θ(x)) / √x + (2 C / log x) (1 + 5 / log x) - A(a) log x / √x`. -/
-theorem li_sub_primeCounting_mul_log_div_sqrt_le_of_le_five {a x C : ℝ} (ha : 12 ≤ a) (hax : a ≤ x)
-    (hx : (10 : ℝ) ^ 15 ≤ x) (hC0 : 0 ≤ C) (hC : ∀ t ∈ Icc a x, (t - θ t) / √t ≤ C) :
+theorem li_sub_primeCounting_mul_log_div_sqrt_le_of_ten_pow_fifteen_le {a x C : ℝ} (ha : 12 ≤ a)
+    (hax : a ≤ x) (hx : (10 : ℝ) ^ 15 ≤ x) (hC0 : 0 ≤ C)
+    (hC : ∀ t ∈ Icc a x, (t - θ t) / √t ≤ C) :
     (li x - (π ⌊x⌋₊ : ℝ)) * Real.log x / √x ≤
       (x - θ x) / √x + (2 * C / Real.log x) * (1 + 5 / Real.log x) -
         ((π ⌊a⌋₊ : ℝ) - li a + (a - θ a) / Real.log a) * Real.log x / √x :=
-  li_sub_primeCounting_le_of_integral_le (by linarith) hax hC0 hC
-    (integral_inv_sqrt_mul_log_sq_le_five ha hx)
+  li_sub_primeCounting_mul_log_div_sqrt_le_of_integral_le (by linarith) hax hC0 hC
+    (integral_inv_sqrt_mul_log_sq_le_of_ten_pow_fifteen_le ha hx)
 
 /-! ### Büthe's positivity transfer -/
 
-private theorem eulerMascheroniConstant_gt : (0.545 : ℝ) < Real.eulerMascheroniConstant := by
-  have h := Real.eulerMascheroniSeq_lt_eulerMascheroniConstant 15
-  rw [Real.eulerMascheroniSeq] at h
-  have hlog16 : Real.log ((15 : ℕ) + 1 : ℝ) = 4 * Real.log 2 := by
-    rw [show ((15 : ℕ) + 1 : ℝ) = 2 ^ 4 by norm_num, Real.log_pow]; norm_num
-  have hq : harmonic 15 = 1195757 / 360360 := by
-    simp only [harmonic, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty]
-    norm_num
-  rw [hlog16, hq] at h
-  norm_num at h
-  linarith [Real.log_two_lt_d9]
-
-private theorem one_lt_li_two : (1.012 : ℝ) < li 2 := by
-  linarith [eulerMascheroniConstant_gt, TauCeti.Real.le_li_two_sub_eulerMascheroniConstant]
-
-private theorem sub_div_log_le_li_sub {a b : ℝ} (ha : 1 < a) (hab : a ≤ b) :
-    (b - a) / Real.log b ≤ li b - li a := by
-  have hb : 1 < b := ha.trans_le hab
-  rw [← integral_inv_log_eq_li_sub_li ha hb]
-  have hint : (∫ _ in a..b, (Real.log b)⁻¹) ≤ ∫ t in a..b, (Real.log t)⁻¹ := by
-    refine intervalIntegral.integral_mono_on hab intervalIntegrable_const ?_ fun t ht ↦ ?_
-    · refine ContinuousOn.intervalIntegrable ?_
-      rw [uIcc_of_le hab]
-      exact (Real.continuousOn_log.mono fun (_ : ℝ) (ht : _ ∈ Icc a b) ↦
-        (zero_lt_one.trans (ha.trans_le ht.1)).ne').inv₀ fun (_ : ℝ) (ht : _ ∈ Icc a b) ↦
-          (Real.log_pos (ha.trans_le ht.1)).ne'
-    · exact inv_anti₀ (Real.log_pos (ha.trans_le ht.1))
-        (Real.log_le_log (zero_lt_one.trans (ha.trans_le ht.1)) ht.2)
-  simpa [intervalIntegral.integral_const, smul_eq_mul, div_eq_mul_inv] using hint
-
-private theorem log_lt_of_lt_sum_exp {x y : ℝ} (hx : 0 < x) (hy : 0 ≤ y) (n : ℕ)
-    (h : x < ∑ k ∈ Finset.range n, y ^ k / (k.factorial : ℝ)) : Real.log x < y := by
-  rw [Real.log_lt_iff_lt_exp hx]
-  exact h.trans_le (Real.sum_le_exp_of_nonneg hy n)
-
-private theorem two_lt_li_three : (2.01 : ℝ) < li 3 := by
-  have h1 := sub_div_log_le_li_sub (a := 2) (b := 2.5) (by norm_num) (by norm_num)
-  have h2 := sub_div_log_le_li_sub (a := 2.5) (b := 3) (by norm_num) (by norm_num)
-  have hl25 : Real.log (2.5 : ℝ) < 0.92 := by
-    refine log_lt_of_lt_sum_exp (by norm_num) (by norm_num) 5 ?_
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]; norm_num
-  have hl3 : Real.log (3 : ℝ) < 1.10 := by
-    refine log_lt_of_lt_sum_exp (by norm_num) (by norm_num) 6 ?_
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]; norm_num
-  have hd1 : (0.5 : ℝ) / 0.92 ≤ (2.5 - 2) / Real.log 2.5 := by
-    rw [show (2.5 - 2 : ℝ) = 0.5 by norm_num]
-    exact div_le_div_of_nonneg_left (by norm_num) (Real.log_pos (by norm_num)) hl25.le
-  have hd2 : (0.5 : ℝ) / 1.10 ≤ (3 - 2.5) / Real.log 3 := by
-    rw [show (3 - 2.5 : ℝ) = 0.5 by norm_num]
-    exact div_le_div_of_nonneg_left (by norm_num) (Real.log_pos (by norm_num)) hl3.le
-  linarith [one_lt_li_two]
-
-private theorem three_lt_li_five : (3.25 : ℝ) < li 5 := by
-  have h := sub_div_log_le_li_sub (a := 3) (b := 5) (by norm_num) (by norm_num)
-  have hl5 : Real.log (5 : ℝ) < 1.61 := by
-    refine log_lt_of_lt_sum_exp (by norm_num) (by norm_num) 8 ?_
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]; norm_num
-  have hd : (2 : ℝ) / 1.61 ≤ (5 - 3) / Real.log 5 := by
-    rw [show (5 - 3 : ℝ) = 2 by norm_num]
-    exact div_le_div_of_nonneg_left (by norm_num) (Real.log_pos (by norm_num)) hl5.le
-  linarith [two_lt_li_three]
-
-private theorem four_lt_li_seven : (4.27 : ℝ) < li 7 := by
-  have h := sub_div_log_le_li_sub (a := 5) (b := 7) (by norm_num) (by norm_num)
-  have hl7 : Real.log (7 : ℝ) < 1.95 := by
-    refine log_lt_of_lt_sum_exp (by norm_num) (by norm_num) 9 ?_
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]; norm_num
-  have hd : (2 : ℝ) / 1.95 ≤ (7 - 5) / Real.log 7 := by
-    rw [show (7 - 5 : ℝ) = 2 by norm_num]
-    exact div_le_div_of_nonneg_left (by norm_num) (Real.log_pos (by norm_num)) hl7.le
-  linarith [three_lt_li_five]
-
-private theorem li_ten_gt : (6.12 : ℝ) < li 10 := by
-  have hlog10 : (2.3025 : ℝ) ≤ Real.log 10 := le_trans (by norm_num) le_log_ten
-  rw [TauCeti.Real.li_def]
-  have hloglog : (0.83 : ℝ) ≤ Real.log (Real.log 10) := by
-    have h1 : (2.3025 : ℝ) = 2 * (1 - (-3025 / 20000)) := by norm_num
-    have hlo := (abs_le.mp (TauCeti.abs_log_mul_one_sub_sub_le (c := (2 : ℝ))
-      (u := (-3025 / 20000 : ℝ)) (by norm_num) (by norm_num) 4)).1
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty] at hlo
-    rw [← h1] at hlo
-    norm_num at hlo
-    linarith [Real.log_le_log (by norm_num) hlog10, Real.log_two_gt_d9]
-  have hser : (4.75 : ℝ) ≤
-      ∑' n : ℕ, Real.log 10 ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1).factorial : ℝ)) := by
-    refine le_trans ?_ (TauCeti.tsum_pow_div_mul_factorial_mono hlog10)
-    refine le_trans ?_
-      (TauCeti.sum_range_le_tsum_pow_div_mul_factorial (y := (2.3025 : ℝ)) (by norm_num) 9)
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]; norm_num
-  linarith [eulerMascheroniConstant_gt]
-
 private theorem theta_ten_eq : θ 10 = Real.log 210 := by
-  rw [theta_eq_log_primorial, show ⌊(10 : ℝ)⌋₊ = 10 by norm_num]
+  have hfl : ⌊(10 : ℝ)⌋₊ = 10 := by norm_num
+  rw [theta_eq_log_primorial, hfl]
   have hp : primorial 10 = 210 := by decide
   rw [hp]; norm_num
 
 private theorem butheConst_ten_neg :
     (π ⌊(10 : ℝ)⌋₊ : ℝ) - li 10 + (10 - θ 10) / Real.log 10 < 0 := by
-  have hπ10 : π ⌊(10 : ℝ)⌋₊ = 4 := by rw [show ⌊(10 : ℝ)⌋₊ = 10 by norm_num]; decide
+  have hfl : ⌊(10 : ℝ)⌋₊ = 10 := by norm_num
+  have hπ10 : π ⌊(10 : ℝ)⌋₊ = 4 := by rw [hfl]; decide
   have hlog210 : (5.34 : ℝ) ≤ Real.log 210 := by
-    have h210 : (210 : ℝ) = 256 * (1 - 23 / 128) := by norm_num
-    have hlog256 : Real.log 256 = 8 * Real.log 2 := by
-      rw [show (256 : ℝ) = 2 ^ 8 by norm_num, Real.log_pow]; norm_num
-    have hlo := (abs_le.mp (TauCeti.abs_log_mul_one_sub_sub_le (c := (256 : ℝ))
-      (u := (23 / 128 : ℝ)) (by norm_num) (by norm_num) 4)).1
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty] at hlo
-    rw [← h210, hlog256] at hlo
-    norm_num at hlo
-    linarith [Real.log_two_gt_d9]
-  have hlog10 : (2.3025 : ℝ) ≤ Real.log 10 := le_trans (by norm_num) le_log_ten
+    have h210 : Real.log (210 : ℝ) = Real.log 2 + Real.log 3 + Real.log 5 + Real.log 7 := by
+      have hm : (210 : ℝ) = 2 * 3 * 5 * 7 := by norm_num
+      rw [hm, Real.log_mul (by norm_num) (by norm_num),
+        Real.log_mul (by norm_num) (by norm_num), Real.log_mul (by norm_num) (by norm_num)]
+    linarith [Real.log_two_gt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9, Real.log_seven_gt_d4]
+  have hlog10 : (2.3025 : ℝ) ≤ Real.log 10 := le_trans (by norm_num) Real.log_ten_gt_d9.le
   have hterm : (10 - θ 10) / Real.log 10 ≤ (10 - 5.34) / 2.3025 := by
     rw [theta_ten_eq]
     exact div_le_div₀ (by norm_num) (by linarith) (by norm_num) hlog10
-  rw [hπ10]; norm_num at hterm; linarith [li_ten_gt]
+  rw [hπ10]; norm_num at hterm; linarith [TauCeti.Real.lt_li_ten]
 
 private theorem primeCounting_lt_li_of_le_ten {x : ℝ} (hx : 3 / 2 ≤ x) (hx10 : x ≤ 10) :
     (π ⌊x⌋₊ : ℝ) < li x := by
@@ -957,23 +771,23 @@ private theorem primeCounting_lt_li_of_le_ten {x : ℝ} (hx : 3 / 2 ≤ x) (hx10
       Nat.le_of_lt_succ ((Nat.floor_lt (by linarith)).mpr (by norm_num; linarith))
     have hπ : π 2 = 1 := by decide
     have := hπ_le hfl; rw [hπ, Nat.cast_one] at this
-    linarith [one_lt_li_two, hmono (a := 2) (by norm_num) h2]
+    linarith [TauCeti.Real.li_two_gt_d4, hmono (a := 2) (by norm_num) h2]
   rcases lt_or_ge x 5 with h5 | h5
   · have hfl : ⌊x⌋₊ ≤ 4 :=
       Nat.le_of_lt_succ ((Nat.floor_lt (by linarith)).mpr (by norm_num; linarith))
     have hπ : π 4 = 2 := by decide
     have := hπ_le hfl; rw [hπ, Nat.cast_ofNat] at this
-    linarith [two_lt_li_three, hmono (a := 3) (by norm_num) h3]
+    linarith [TauCeti.Real.lt_li_three, hmono (a := 3) (by norm_num) h3]
   rcases lt_or_ge x 7 with h7 | h7
   · have hfl : ⌊x⌋₊ ≤ 6 :=
       Nat.le_of_lt_succ ((Nat.floor_lt (by linarith)).mpr (by norm_num; linarith))
     have hπ : π 6 = 3 := by decide
     have := hπ_le hfl; rw [hπ, Nat.cast_ofNat] at this
-    linarith [three_lt_li_five, hmono (a := 5) (by norm_num) h5]
+    linarith [TauCeti.Real.lt_li_five, hmono (a := 5) (by norm_num) h5]
   have hfl : ⌊x⌋₊ ≤ 10 := Nat.floor_le_of_le (by norm_num; linarith)
   have hπ : π 10 = 4 := by decide
   have := hπ_le hfl; rw [hπ, Nat.cast_ofNat] at this
-  linarith [four_lt_li_seven, hmono (a := 7) (by norm_num) h7]
+  linarith [TauCeti.Real.lt_li_seven, hmono (a := 7) (by norm_num) h7]
 
 /-- **Büthe's positivity transfer.** For every `x ≥ 3 / 2`, if `θ(t) ≤ t` on `(10, x]`, then
 `π(x) < li x`. In particular `π(x) < li x` holds unconditionally on `[3 / 2, 10]`. -/
@@ -983,7 +797,10 @@ theorem primeCounting_lt_li_of_theta_le {x : ℝ} (hx : 3 / 2 ≤ x)
   · exact primeCounting_lt_li_of_le_ten hx hx10
   have hθ10 : θ 10 ≤ 10 := by
     rw [theta_ten_eq, Real.log_le_iff_le_exp (by norm_num)]
-    have := le_exp_nat 10; norm_num at this ⊢; linarith
+    have h10 :=
+      Real.pow_le_exp_of_le_exp_one (by norm_num) Real.exp_one_gt_d9.le (n := 10) le_rfl
+    norm_num at h10 ⊢
+    linarith
   have hθ_Icc : ∀ t ∈ Icc (10 : ℝ) x, θ t ≤ t := fun t ht ↦ by
     rcases eq_or_lt_of_le ht.1 with rfl | hlt
     · exact hθ10

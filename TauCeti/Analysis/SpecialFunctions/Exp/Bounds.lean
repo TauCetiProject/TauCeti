@@ -100,6 +100,7 @@ is bounded on `x ≥ 0`.
   `δ ≤ t`.
 * `Real.pow_le_exp_mul`: `x ^ k ≤ exp (k x)` for `0 ≤ x` and every natural `k`.
 * `Real.exp_le_pow_of_exp_one_le`: `exp y ≤ x ^ n` for `exp 1 ≤ x` and `y ≤ n`.
+* `Real.pow_le_exp_of_le_exp_one`: `x ^ n ≤ exp y` for `0 ≤ x ≤ exp 1` and `n ≤ y`.
 * `TauCeti.exp_div_pow_le_exp_div_pow`: `exp t / d ^ k ≤ exp c / s ^ k` for `0 < s`, `0 ≤ d` and
   `k (s / d - 1) + t ≤ c`.
 * `TauCeti.one_add_mul_le_one_add_mul_exp_mul_sub_one`:
@@ -724,6 +725,15 @@ theorem _root_.Real.exp_le_pow_of_exp_one_le {x y : ℝ} {n : ℕ} (hx : exp 1 �
     exp y ≤ exp n := exp_le_exp.mpr hy
     _ = exp 1 ^ n := by rw [← exp_natCast_mul, mul_one]
     _ ≤ x ^ n := pow_le_pow_left₀ (exp_nonneg _) hx _
+
+/-- A natural power with nonnegative base at most `exp 1` bounds `exp y` from below whenever the
+exponent is at most `y`. -/
+theorem _root_.Real.pow_le_exp_of_le_exp_one {x y : ℝ} {n : ℕ} (hx0 : 0 ≤ x)
+    (hx : x ≤ exp 1) (hy : (n : ℝ) ≤ y) : x ^ n ≤ exp y := by
+  calc
+    x ^ n ≤ exp 1 ^ n := pow_le_pow_left₀ hx0 hx n
+    _ = exp n := by rw [← exp_natCast_mul, mul_one]
+    _ ≤ exp y := exp_le_exp.mpr hy
 
 /-- Comparison of two geometric rates against exponential factors: for `0 < s` and `0 ≤ d`, if
 `k (s / d - 1) + t ≤ c` then `exp t / d ^ k ≤ exp c / s ^ k`. For `0 < d` it follows from

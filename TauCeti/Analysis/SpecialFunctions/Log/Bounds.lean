@@ -28,9 +28,8 @@ logarithmic growth linearly with arbitrarily small slope `η`. Conversely, `e < 
 (`Real.two_fifths_lt_log_three_halves`), which locates the zero of the unoffset logarithmic
 integral below `3 / 2`.
 
-This file also records the explicit decimal lower bound `0.4054 < log (3 / 2)` and the numerical
-enclosure `-0.366513 ≤ log (log 2) ≤ -0.366512` for the iterated logarithm at `2`, used in
-logarithmic-integral estimates.
+This file also records explicit decimal enclosures for `log (3 / 2)`, `log 7`, `log 10`, and the
+iterated logarithm `log (log 2)`, used in logarithmic-integral and prime-counting estimates.
 
 Near `1` from below, `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`
 (`Real.abs_log_le_two_mul_one_sub`), which turns exponential decay of `1 - x` into exponential
@@ -78,6 +77,8 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
 * `Real.log_four_le_two`: `log 4 ≤ 2`.
 * `Real.two_fifths_lt_log_three_halves`: `2 / 5 < log (3 / 2)`.
+* `Real.log_seven_gt_d4` and `Real.log_seven_lt_d4`: `1.9459 < log 7 < 1.946`.
+* `Real.log_ten_gt_d9` and `Real.log_ten_lt_d9`: `2.3025850926 < log 10 < 2.3025850934`.
 * `Real.log_div_self_le_half`: `log x / x ≤ 1 / 2` for every nonnegative real `x`.
 * `Real.log_le_mul_sub_log_sub_one`: `log x ≤ η * x - log η - 1` for `x > 0` and `η > 0`.
 * `Real.log_one_add_le_cubic`: `log (1 + x) ≤ x - x² / 2 + x³ / 3` for `x ≥ 0`.
@@ -130,6 +131,36 @@ theorem two_fifths_lt_log_three_halves : (2 / 5 : ℝ) < log (3 / 2) := by
   have h := exp_one_lt_d9
   have h0 := (exp_pos 1).le
   nlinarith
+
+private theorem log_seven_eq : log 7 = 3 * log 2 + log (1 - (1 / 8 : ℝ)) := by
+  have hlog8 : 3 * log 2 = log 8 := by
+    have h8 : (8 : ℝ) = 2 ^ 3 := by norm_num
+    rw [h8, log_pow]
+    norm_num
+  rw [hlog8, ← log_mul (by norm_num) (by norm_num)]
+  norm_num
+
+/-- Four-digit decimal lower bound `1.9459 < log 7`. -/
+theorem log_seven_gt_d4 : (1.9459 : ℝ) < log 7 := by
+  have hrem := (abs_le.mp (abs_log_sub_add_sum_range_le (x := (1 / 8 : ℝ)) (by norm_num) 5)).1
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty] at hrem
+  norm_num at hrem
+  linarith [log_seven_eq, log_two_gt_d9]
+
+/-- Four-digit decimal upper bound `log 7 < 1.946`. -/
+theorem log_seven_lt_d4 : log 7 < 1.946 := by
+  have hrem := (abs_le.mp (abs_log_sub_add_sum_range_le (x := (1 / 8 : ℝ)) (by norm_num) 5)).2
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty] at hrem
+  norm_num at hrem
+  linarith [log_seven_eq, log_two_lt_d9]
+
+/-- Nine-digit decimal lower bound `2.3025850926 < log 10`. -/
+theorem log_ten_gt_d9 : (2.3025850926 : ℝ) < log 10 := by
+  linarith [log_ten_eq, log_two_gt_d9, log_five_gt_d9]
+
+/-- Nine-digit decimal upper bound `log 10 < 2.3025850934`. -/
+theorem log_ten_lt_d9 : log 10 < 2.3025850934 := by
+  linarith [log_ten_eq, log_two_lt_d9, log_five_lt_d9]
 
 /-- For every nonnegative real `x`, `log x / x ≤ 1 / 2` (holding at `x = 0` via `0 / 0 = 0`). -/
 theorem log_div_self_le_half {x : ℝ} (hx : 0 ≤ x) : log x / x ≤ 1 / 2 := by
