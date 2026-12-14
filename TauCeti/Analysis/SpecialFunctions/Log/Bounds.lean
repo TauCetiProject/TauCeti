@@ -188,7 +188,8 @@ cumulant generating function `-(k / 2) log (1 - 2 t)` is `-k (β - 1 - log β) /
 theorem neg_mul_add_neg_mul_log_one_sub_two_mul_eq {k β : ℝ} (hβ : 0 < β) :
     -((1 - β⁻¹) / 2) * (β * k) + -(k / 2) * log (1 - 2 * ((1 - β⁻¹) / 2)) =
       -(k * (β - 1 - log β) / 2) := by
-  rw [show 1 - 2 * ((1 - β⁻¹) / 2) = β⁻¹ by ring, log_inv]
+  have h1 : 1 - 2 * ((1 - β⁻¹) / 2) = β⁻¹ := by ring
+  rw [h1, log_inv]
   field_simp
   ring
 
