@@ -120,6 +120,7 @@ theorem finiteIota_mk (N : ℕ) (g : R[X]) :
   exact congrArg _ (funext (iota_fromPoly_eq_polyTaylor g))
 
 /-- The finite Taylor map sends the class of `q` to the class of `(z_m (1 - u))_m`. -/
+@[simp]
 theorem finiteIota_root (N : ℕ) :
     finiteIota R N (AdjoinRoot.root _) = Ideal.Quotient.mk (weightIdeal R N)
       (fun m ↦ PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) * (1 - PowerSeries.X)) := by
