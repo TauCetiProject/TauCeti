@@ -63,10 +63,19 @@ unipotent matrix with upper-right entry `c`. -/
 def unipotentLattice (c : K) : Submodule R (Fin 2 → K) :=
   span R {![1, 0], ![c, 1]}
 
+/-- Unfolds `TauCeti.unipotentLattice` to its spanning pair. -/
+theorem unipotentLattice_def (c : K) : unipotentLattice R c = span R {![1, 0], ![c, 1]} := (rfl)
+
+variable {R} in
+/-- The elements of the unipotent lattice are the `R`-combinations of `e₀` and `c e₀ + e₁`. -/
+theorem mem_unipotentLattice_iff {c : K} {x : Fin 2 → K} :
+    x ∈ unipotentLattice R c ↔ ∃ a b : R, a • ![1, 0] + b • ![c, 1] = x := by
+  rw [unipotentLattice_def, mem_span_pair]
+
 /-- The unipotent lattice with entry `0` is the standard lattice `R²`. -/
 theorem unipotentLattice_zero :
     unipotentLattice R (0 : K) = span R (Set.range (Pi.basisFun K (Fin 2))) := by
-  rw [unipotentLattice]
+  rw [unipotentLattice_def]
   congr 1
   ext x
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_range, Fin.exists_fin_two,
@@ -76,12 +85,13 @@ theorem unipotentLattice_zero :
       fin_cases i <;> simp
 
 /-- The unipotent lattice meets the line `K e₀` in `R e₀`, whatever the entry `c`. -/
+@[simp]
 theorem comap_single_unipotentLattice (c : K) :
     (unipotentLattice R c).comap ((LinearMap.single K (fun _ : Fin 2 ↦ K) 0).restrictScalars R) =
       span R {1} := by
   ext x
-  simp only [unipotentLattice, mem_comap, LinearMap.coe_restrictScalars, LinearMap.coe_single,
-    mem_span_pair, mem_span_singleton]
+  simp only [mem_unipotentLattice_iff, mem_comap, LinearMap.coe_restrictScalars,
+    LinearMap.coe_single, mem_span_singleton]
   constructor
   · rintro ⟨a, b, h⟩
     have h₀ := congrFun h 0
@@ -90,16 +100,18 @@ theorem comap_single_unipotentLattice (c : K) :
       Pi.single_eq_same, Pi.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), smul_zero,
       zero_add] at h₀ h₁
     refine ⟨a, ?_⟩
-    rw [← h₀, ← one_mul c, ← smul_mul_assoc, h₁, zero_mul, add_zero]
+    simp only [Algebra.smul_def] at h₀ h₁ ⊢
+    linear_combination h₀ - c * h₁
   · rintro ⟨a, rfl⟩
     exact ⟨a, 0, by ext i; fin_cases i <;> simp⟩
 
 /-- The unipotent lattice projects onto `R` in the quotient `K² / K e₀ ≅ K`, whatever the entry
 `c`. -/
+@[simp]
 theorem map_proj_unipotentLattice (c : K) :
     (unipotentLattice R c).map ((LinearMap.proj 1 : (Fin 2 → K) →ₗ[K] K).restrictScalars R) =
       span R {1} := by
-  rw [unipotentLattice, map_span, Set.image_pair]
+  rw [unipotentLattice_def, map_span, Set.image_pair]
   simp
 
 variable [IsFractionRing R K]
@@ -137,34 +149,37 @@ theorem latticeElementaryDivisors_unipotentLattice {t : R} (ht : Irreducible t) 
     fin_cases i <;> fin_cases j <;> simp [hπ]
   rw [latticeElementaryDivisors_eq_of_linearIndependent hv _ ht ![-(n : ℤ), (n : ℤ)]]
   · simp [Multiset.insert_eq_cons, ← Multiset.cons_coe]
-  · rw [hw, unipotentLattice, Matrix.range_cons_cons_empty]
+  · rw [hw, unipotentLattice_def, Matrix.range_cons_cons_empty]
     refine span_eq_span ?_ ?_ <;>
       simp only [Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe, mem_span_pair]
     · refine ⟨⟨0, 1, ?_⟩, ⟨-1, t ^ n, ?_⟩⟩ <;> ext i <;> fin_cases i <;>
         simp [Algebra.smul_def, hπ]
     · refine ⟨⟨t ^ n, -1, ?_⟩, ⟨1, 0, ?_⟩⟩ <;> ext i <;> fin_cases i <;>
         simp [Algebra.smul_def, hπ]
-  · rw [← unipotentLattice_zero, unipotentLattice, Matrix.range_cons_cons_empty]
+  · rw [← unipotentLattice_zero, unipotentLattice_def, Matrix.range_cons_cons_empty]
     refine span_eq_span ?_ ?_ <;>
       simp only [Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe, mem_span_pair]
     · refine ⟨⟨1, t ^ n, ?_⟩, ⟨0, 1, ?_⟩⟩ <;> ext i <;> fin_cases i <;> simp [Algebra.smul_def]
     · refine ⟨⟨1, -t ^ n, ?_⟩, ⟨0, 1, ?_⟩⟩ <;> ext i <;> fin_cases i <;> simp [Algebra.smul_def]
 
+/-- A full lattice in `ι → K` meets each coordinate line in a full lattice. -/
+local instance isFullLattice_comap_single {ι : Type*} [DecidableEq ι] (L : Submodule R (ι → K))
+    [L.IsFullLattice K] (i : ι) :
+    (L.comap ((LinearMap.single K (fun _ : ι ↦ K) i).restrictScalars R)).IsFullLattice K :=
+  isFullLattice_comap L _ (Pi.single_injective (M := fun _ : ι ↦ K) i)
+
+/-- A full lattice in `ι → K` projects onto a full lattice in each coordinate. -/
+local instance isFullLattice_map_proj {ι : Type*} (L : Submodule R (ι → K)) [L.IsFullLattice K]
+    (i : ι) : (L.map ((LinearMap.proj i : (ι → K) →ₗ[K] K).restrictScalars R)).IsFullLattice K :=
+  isFullLattice_map L _ (LinearMap.proj_surjective i)
+
 /-- **The induced bilattice on the line.** The standard lattice `R²` and the unipotent lattice
 induce the same lattice `R e₀` on the line `K e₀`, so the induced bilattice has type `{0}`. -/
 theorem latticeElementaryDivisors_comap_single_unipotentLattice (c : K) :
-    letI := isFullLattice_comap (span R (Set.range (Pi.basisFun K (Fin 2))))
-      (LinearMap.single K (fun _ : Fin 2 ↦ K) 0) (Pi.single_injective (M := fun _ : Fin 2 ↦ K) 0)
-    letI := isFullLattice_comap (unipotentLattice R c)
-      (LinearMap.single K (fun _ : Fin 2 ↦ K) 0) (Pi.single_injective (M := fun _ : Fin 2 ↦ K) 0)
     ((span R (Set.range (Pi.basisFun K (Fin 2)))).comap
         ((LinearMap.single K (fun _ : Fin 2 ↦ K) 0).restrictScalars R)).latticeElementaryDivisors K
       ((unipotentLattice R c).comap
         ((LinearMap.single K (fun _ : Fin 2 ↦ K) 0).restrictScalars R)) = {0} := by
-  have := isFullLattice_comap (span R (Set.range (Pi.basisFun K (Fin 2))))
-    (LinearMap.single K (fun _ : Fin 2 ↦ K) 0) (Pi.single_injective (M := fun _ : Fin 2 ↦ K) 0)
-  have := isFullLattice_comap (unipotentLattice R c)
-    (LinearMap.single K (fun _ : Fin 2 ↦ K) 0) (Pi.single_injective (M := fun _ : Fin 2 ↦ K) 0)
   rw [(latticeElementaryDivisors_eq_replicate_zero_iff _ _).2
     (by rw [← unipotentLattice_zero, comap_single_unipotentLattice, comap_single_unipotentLattice])]
   simp
@@ -172,18 +187,10 @@ theorem latticeElementaryDivisors_comap_single_unipotentLattice (c : K) :
 /-- **The induced bilattice on the quotient.** The standard lattice `R²` and the unipotent lattice
 both project onto `R` in the quotient `K² / K e₀ ≅ K`, so the induced bilattice has type `{0}`. -/
 theorem latticeElementaryDivisors_map_proj_unipotentLattice (c : K) :
-    letI := isFullLattice_map (span R (Set.range (Pi.basisFun K (Fin 2))))
-      (LinearMap.proj 1 : (Fin 2 → K) →ₗ[K] K) (LinearMap.proj_surjective 1)
-    letI := isFullLattice_map (unipotentLattice R c)
-      (LinearMap.proj 1 : (Fin 2 → K) →ₗ[K] K) (LinearMap.proj_surjective 1)
     ((span R (Set.range (Pi.basisFun K (Fin 2)))).map
         ((LinearMap.proj 1 : (Fin 2 → K) →ₗ[K] K).restrictScalars R)).latticeElementaryDivisors K
       ((unipotentLattice R c).map
         ((LinearMap.proj 1 : (Fin 2 → K) →ₗ[K] K).restrictScalars R)) = {0} := by
-  have := isFullLattice_map (span R (Set.range (Pi.basisFun K (Fin 2))))
-    (LinearMap.proj 1 : (Fin 2 → K) →ₗ[K] K) (LinearMap.proj_surjective 1)
-  have := isFullLattice_map (unipotentLattice R c)
-    (LinearMap.proj 1 : (Fin 2 → K) →ₗ[K] K) (LinearMap.proj_surjective 1)
   rw [(latticeElementaryDivisors_eq_replicate_zero_iff _ _).2
     (by rw [← unipotentLattice_zero, map_proj_unipotentLattice, map_proj_unipotentLattice])]
   simp
