@@ -79,7 +79,8 @@ theorem FourierMultiplierBound.regularizedRiesz_prod_fst_of_riesz (hp : p ≠ 0)
 
 /-- The lifted regularized Riesz multiplier norm is bounded by the homogeneous norm in
 one higher dimension. Both norms may be infinite. -/
-theorem fourierMultiplierNorm_regularizedRiesz_prod_fst_le (hp : p ≠ 0) (a : ℝ≥0) (v : V) :
+theorem fourierMultiplierNorm_regularizedRiesz_prod_fst_le_riesz
+    (hp : p ≠ 0) (a : ℝ≥0) (v : V) :
     fourierMultiplierNorm p
       (fun z : WithLp 2 (V × ℝ) ↦ NNReal.regularizedRieszSymbol a v z.fst •
         ContinuousLinearMap.id ℂ X) ≤
