@@ -194,6 +194,14 @@ theorem integrable_exp_mul (h : IsWeaklySelfBounding a b f g)
     Integrable (fun x ↦ exp (t * f x)) (Measure.pi P) :=
   interior_subset (h.mem_interior_integrableExpSet hf t)
 
+/-- Under a product of finite measures, `f exp (t f)` is integrable for every real `t` when `f` is
+weakly self-bounding and almost everywhere measurable. -/
+theorem integrable_mul_exp_mul (h : IsWeaklySelfBounding a b f g)
+    (hf : AEMeasurable f (Measure.pi P)) (t : ℝ) :
+    Integrable (fun x ↦ f x * exp (t * f x)) (Measure.pi P) := by
+  simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet
+    (h.mem_interior_integrableExpSet hf t) 1
+
 /-- An almost everywhere measurable weakly self-bounding function is integrable under a product of
 finite measures. -/
 theorem integrable (h : IsWeaklySelfBounding a b f g)
@@ -214,10 +222,8 @@ theorem entropy_exp_mul_le (h : IsWeaklySelfBounding a b f g) (hle : ∀ i x, g 
     (Measure.pi P).entropy (fun x ↦ exp (t * f x)) ≤
       t ^ 2 / 2 * ∫ x, (a * f x + b) * exp (t * f x) ∂(Measure.pi P) := by
   obtain ⟨f', hf', hff'⟩ := hf
-  have hi := h.mem_interior_integrableExpSet ⟨f', hf', hff'⟩ t
   have hexp := h.integrable_exp_mul ⟨f', hf', hff'⟩ t
-  have hfexp : Integrable (fun x ↦ f x * exp (t * f x)) (Measure.pi P) := by
-    simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hi 1
+  have hfexp := h.integrable_mul_exp_mul ⟨f', hf', hff'⟩ t
   have hV : Integrable (fun x ↦ (a * f x + b) * exp (t * f x)) (Measure.pi P) := by
     refine ((hfexp.const_mul a).add (hexp.const_mul b)).congr (.of_forall fun x ↦ ?_)
     simp only [Pi.add_apply]
@@ -246,11 +252,9 @@ theorem mul_deriv_cgf_sub_cgf_le (h : IsWeaklySelfBounding a b f g) (hle : ∀ i
   -- Divide `Ent (exp (s f)) = s D - M log M ≤ (s² / 2) (a D + b M)` by `M = E exp (s f)`.
   have hsplit : ∫ x, (a * f x + b) * exp (s * f x) ∂(Measure.pi P) =
       a * ∫ x, f x * exp (s * f x) ∂(Measure.pi P) + b * mgf f (Measure.pi P) s := by
-    have hfexp : Integrable (fun x ↦ f x * exp (s * f x)) (Measure.pi P) := by
-      simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hi 1
     simp only [add_mul, mul_assoc]
-    rw [integral_add (hfexp.const_mul _) (hexp.const_mul _), integral_const_mul,
-      integral_const_mul, mgf]
+    rw [integral_add ((h.integrable_mul_exp_mul hf s).const_mul _) (hexp.const_mul _),
+      integral_const_mul, integral_const_mul, mgf]
   have hent := h.entropy_exp_mul_le hle hf hg hs
   rw [hsplit, entropy_exp_mul_eq] at hent
   rw [deriv_cgf hi, cgf]
@@ -281,9 +285,11 @@ theorem cgf_le (h : IsWeaklySelfBounding a b f g) (hle : ∀ i x, g i x ≤ f x)
   set F : ℝ → ℝ := fun s ↦ s / (1 - a / 2 * s)
   set t' := t + (1 - a / 2 * t) / (a / 2 + 1)
   have hD (s : ℝ) (hs : s < t') : 0 < 1 - a / 2 * s := by
-    have h₁ : a / 2 * t' < 1 := by
-      rw [mul_add, mul_div_assoc', ← lt_sub_iff_add_lt', div_lt_iff₀ (by positivity)]
-      nlinarith
+    have h₁ : a / 2 * t' = 1 - (1 - a / 2 * t) / (a / 2 + 1) := by
+      simp only [t']
+      field_simp
+      ring
+    have h₂ : 0 < (1 - a / 2 * t) / (a / 2 + 1) := div_pos (by linarith) (by positivity)
     nlinarith [mul_le_mul_of_nonneg_left hs.le (by positivity : (0 : ℝ) ≤ a / 2)]
   have hψ (s : ℝ) : HasDerivAt ψ (deriv (cgf f (Measure.pi P)) s - m) s :=
     ((analyticAt_cgf (hi s)).differentiableAt.hasDerivAt.sub
@@ -314,13 +320,10 @@ theorem cgf_le (h : IsWeaklySelfBounding a b f g) (hle : ∀ i x, g i x ≤ f x)
     rw [(hψ s).deriv, (hF s hs.2).deriv, div_pow, div_mul_eq_mul_div (s ^ 2),
       le_div_iff₀ (pow_pos (hD s hs.2) 2)]
     dsimp only [F, ψ]
-    have hl : (s / (1 - a / 2 * s) * (deriv (cgf f (Measure.pi P)) s - m) -
-        1 / (1 - a / 2 * s) ^ 2 * (cgf f (Measure.pi P) s - s * m)) * (1 - a / 2 * s) ^ 2 =
-        s * (1 - a / 2 * s) * (deriv (cgf f (Measure.pi P)) s - m) -
-          (cgf f (Measure.pi P) s - s * m) := by
-      field_simp
-      exact mul_div_cancel_left₀ _ (by linarith [hD s hs.2])
-    linarith
+    have hu := (hD s hs.2).ne'
+    generalize 1 - a / 2 * s = u at hu hmain ⊢
+    have hl (X Y : ℝ) : (s / u * X - 1 / u ^ 2 * Y) * u ^ 2 = s * u * X - Y := by field_simp
+    linarith [hl (deriv (cgf f (Measure.pi P)) s - m) (cgf f (Measure.pi P) s - s * m)]
 
 /-- **Weakly self-bounding functions are sub-gamma.** Let `f` be weakly `(a, b)`-self-bounding on
 a finite product of probability spaces, almost everywhere measurable, with measurable witnesses
