@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.LinearAlgebra.DirectSum.Finsupp
 
 /-!
 # Tensor products against projective modules over a quotient ring
@@ -25,7 +26,8 @@ This is the injectivity that Mathlib's `LinearMap.lTensor_injective_of_exact_of_
 flat cokernel, now for a cokernel that is only projective over `A ⧸ I`, at the price of the single
 hypothesis on `N` and `I`. Every flat `N` satisfies that hypothesis, and so does every `N` on
 which `π` is a nonzerodivisor when `I = (π)` is principal
-(`LinearMap.lTensor_subtype_span_singleton_injective`). The motivating case is `A = W(R)` and
+(`IsSMulRegular.span_singleton_subtype_rTensor_injective`, transported to `lTensor` by
+`LinearMap.lTensor_inj_iff_rTensor_inj`). The motivating case is `A = W(R)` and
 `N = W(R')` for perfect rings `R → R'` of characteristic `p`, with `π = p`: `W(R')` is not flat
 over `W(R)` in general, but it has no `p`-torsion. Filtrations of `W(R)`-modules whose graded
 pieces are projective over `R = W(R) ⧸ p` therefore base change along `W(R) → W(R')` piece by
@@ -36,17 +38,13 @@ The proof reduces to a free `A ⧸ I`-module, by adding a complement of `P` in a
 `M`. For `P = ι →₀ A ⧸ I`, choose lifts `e i ∈ M` of the basis vectors; then `M` is the cokernel
 of the map `(ι →₀ I) → K × (ι →₀ A)` sending `b` to `(∑ bᵢ eᵢ, -b)`, and tensoring this
 presentation with `N` exhibits the kernel of `N ⊗ K → N ⊗ M` inside the image of
-`N ⊗ (ι →₀ I) → N ⊗ (ι →₀ A)`, which is injective.
+`N ⊗ (ι →₀ I) → N ⊗ (ι →₀ A)`, which is injective (`LinearMap.lTensor_mapRange_injective`).
 
 ## Main results
 
-* `LinearMap.lTensor_mapRange_injective`: `N ⊗ (ι →₀ P) → N ⊗ (ι →₀ Q)` is injective when
-  `N ⊗ P → N ⊗ Q` is.
 * `LinearMap.lTensor_injective_of_exact_of_projective_quotient`: if `N ⊗ I → N ⊗ A` is injective
   and `0 → K → M → P → 0` is exact with `P` projective over `A ⧸ I`, then `N ⊗ K → N ⊗ M` is
   injective.
-* `LinearMap.lTensor_subtype_span_singleton_injective`: if `π` is a nonzerodivisor on `N`, the
-  map `N ⊗ (π) → N ⊗ A` is injective.
 -/
 
 public section
@@ -56,25 +54,6 @@ open TensorProduct Function
 namespace LinearMap
 
 variable {A : Type*} [CommRing A] {N : Type*} [AddCommGroup N] [Module A N]
-
-/-- Tensoring with `N` commutes with finitely supported families: if `N ⊗ P → N ⊗ Q` is injective,
-then so is `N ⊗ (ι →₀ P) → N ⊗ (ι →₀ Q)`. -/
-theorem lTensor_mapRange_injective {ι P Q : Type*} [AddCommGroup P] [Module A P] [AddCommGroup Q]
-    [Module A Q] {f : P →ₗ[A] Q} (hf : Injective (f.lTensor N)) :
-    Injective ((Finsupp.mapRange.linearMap f : (ι →₀ P) →ₗ[A] ι →₀ Q).lTensor N) := by
-  classical
-  refine (injective_iff_map_eq_zero _).2 fun t ht ↦ (finsuppRight A A N P ι).injective ?_
-  ext i
-  have hcomm : f ∘ₗ Finsupp.lapply i =
-      Finsupp.lapply i ∘ₗ (Finsupp.mapRange.linearMap f : (ι →₀ P) →ₗ[A] ι →₀ Q) := by
-    ext j x
-    simp only [comp_apply, Finsupp.lapply_apply, Finsupp.mapRange.linearMap_apply,
-      Finsupp.mapRange_single, Finsupp.lsingle_apply]
-    rw [Finsupp.single_apply, Finsupp.single_apply]
-    split_ifs <;> simp
-  refine hf ?_
-  rw [map_zero, Finsupp.coe_zero, Pi.zero_apply, map_zero, finsuppRight_apply,
-    ← lTensor_comp_apply, hcomm, lTensor_comp_apply, ht, map_zero]
 
 variable (I : Ideal A)
 
@@ -114,7 +93,7 @@ private theorem exists_presentation {ι K M : Type*} [AddCommGroup K] [Module A 
       rw [← H.linearMap_ker_eq, mem_ker, map_sub, hfc, ha, sub_self]
     exact ⟨(k, a), by simp [hk]⟩
   · rintro ⟨k, a⟩ hka
-    have hka : g k + c a = 0 := hka
+    rw [mem_ker, coprod_apply] at hka
     have ha : ∀ i, a i ∈ I := fun i ↦ by
       have : f (c a) = 0 := by
         rw [eq_neg_of_add_eq_zero_right hka, map_neg, H.apply_apply_eq_zero, neg_zero]
@@ -177,10 +156,11 @@ theorem lTensor_injective_of_exact_of_projective_quotient (hI : Injective (I.sub
   have H' : Exact (inl A M L ∘ₗ g) f' := by
     refine exact_iff.2 (le_antisymm ?_ (range_le_ker_iff.2 ?_))
     · rintro ⟨m, l⟩ hml
-      have hml : s (f m) + l = 0 := hml
+      simp only [f', mem_ker, coprod_apply, comp_apply, coe_restrictScalars,
+        Submodule.coe_subtype] at hml
       have hfm : f m = 0 := by
         have h := congr(r $hml)
-        rwa [map_add, hrs, show r l = 0 from l.property, add_zero, map_zero] at h
+        rwa [map_add, hrs, mem_ker.1 l.property, add_zero, map_zero] at h
       obtain ⟨k, rfl⟩ := (H m).1 hfm
       have hl : l = 0 := Subtype.ext (by simpa [hfm] using hml)
       exact ⟨k, by simp [hl]⟩
@@ -190,28 +170,5 @@ theorem lTensor_injective_of_exact_of_projective_quotient (hI : Injective (I.sub
     (inl A M L ∘ₗ g) (inl_injective.comp hg) H'
   rw [lTensor_comp, coe_comp] at h
   exact h.of_comp
-
-/-- If `π` is a nonzerodivisor on `N`, then `N ⊗[A] (π) → N ⊗[A] A` is injective, so the
-principal ideal `(π)` satisfies the hypothesis of
-`LinearMap.lTensor_injective_of_exact_of_projective_quotient`. -/
-theorem lTensor_subtype_span_singleton_injective {π : A} (hN : IsSMulRegular N π) :
-    Injective ((Ideal.span {π}).subtype.lTensor N) := by
-  -- `a ↦ a π` maps `A` onto `(π)`; followed by the inclusion it is multiplication by `π`.
-  let q : A →ₗ[A] Ideal.span {π} :=
-    toSpanSingleton A (Ideal.span {π}) ⟨π, Submodule.mem_span_singleton_self π⟩
-  have hq : Surjective q := fun ⟨x, hx⟩ ↦
-    let ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hx
-    ⟨a, Subtype.ext (by simpa [q] using ha)⟩
-  have hsq : (Ideal.span {π}).subtype ∘ₗ q = π • LinearMap.id := by
-    ext
-    simp [q]
-  refine (injective_iff_map_eq_zero _).2 fun t ht ↦ ?_
-  obtain ⟨s, rfl⟩ := lTensor_surjective N hq t
-  have hs : π • TensorProduct.rid A N s = 0 := by
-    have h : π • s = (π • LinearMap.id : A →ₗ[A] A).lTensor N s := by
-      rw [lTensor_smul, lTensor_id, LinearMap.smul_apply, id_apply]
-    rw [← map_smul, h, ← hsq, lTensor_comp_apply, ht, map_zero]
-  rw [show s = 0 from (TensorProduct.rid A N).injective (by rw [map_zero]; exact hN (by simpa)),
-    map_zero]
 
 end LinearMap

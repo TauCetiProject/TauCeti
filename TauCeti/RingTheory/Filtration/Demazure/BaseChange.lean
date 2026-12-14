@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Ideal.Over
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.Flat.QuotientIdeal
 
 /-!
@@ -36,7 +36,8 @@ the hypothesis (`Module.Flat.lTensor_preserves_injective_linearMap`).
 
 For the Witt vectors `A = W(R)` of a perfect ring `R` of characteristic `p`, the ideal `I = (p)`
 and a perfect `R`-algebra `R'`, the algebra `A' = W(R')` has no `p`-torsion, so it satisfies the
-hypothesis (`LinearMap.lTensor_subtype_span_singleton_injective`), although it is not flat over
+hypothesis (`IsSMulRegular.span_singleton_subtype_rTensor_injective`, transported to `lTensor` by
+`LinearMap.lTensor_inj_iff_rTensor_inj`), although it is not flat over
 `W(R)` in general. So a Demazure filtration of an isogeny cokernel `Q` over `W(R)` pulls back to
 one of `W(R') ⊗[W(R)] Q`: these are the transition maps of the functor `R' ↦ Dem_μ(Q)(R')`
 of Demazure filtrations of `Q` on perfect `R`-algebras, whose points the Demazure resolution of the
@@ -44,8 +45,10 @@ Witt vector affine Grassmannian classifies.
 
 ## Main definitions
 
-* `Ideal.DemazureFiltration.baseChange A' F hI`: the base change of a Demazure filtration `F` on
+* `Ideal.DemazureFiltration.baseChange F A' hI`: the base change of a Demazure filtration `F` on
   `M` to a Demazure filtration of the same type on `A' ⊗[A] M`.
+* `Ideal.DemazureFiltration.baseChangeGrMap`: the base change `N i A' → A' ⊗[A] (N i ⧸ N (i + 1))`
+  of the projection onto the `i`-th graded piece.
 
 ## Main results
 
@@ -55,6 +58,20 @@ Witt vector affine Grassmannian classifies.
   injective, so `A' ⊗[A] N i` is the `A'`-span of the image of `N i`.
 * `Ideal.DemazureFiltration.baseChange_N`: the steps of the base change are the base changes
   `Submodule.baseChange A' (N i)` of the steps.
+* `Ideal.DemazureFiltration.baseChangeGrMap_surjective`,
+  `Ideal.DemazureFiltration.ker_baseChangeGrMap`: `baseChangeGrMap` is surjective with kernel
+  `N (i + 1) A'`, so the `i`-th graded piece of the base change is the base change of the `i`-th
+  graded piece.
+* `Ideal.DemazureFiltration.baseChangeGrMap_one_tmul`: `baseChangeGrMap` sends `1 ⊗ x` to
+  `1 ⊗ [x]`.
+
+## TODO
+
+The functoriality of `baseChange` is not yet stated: base change along `A` itself recovers `F`
+under `A ⊗[A] M ≃ M`, base change along a composite `A → A' → A''` is the iterated base change
+under `AlgebraTensorModule.cancelBaseChange`, and base change commutes with
+`Ideal.DemazureFiltration.toGrassmannian` and `Ideal.DemazureFiltration.tail`. These are deferred
+to the representability of the functor `R' ↦ Dem_μ(Q)(R')`, which needs them.
 
 ## References
 
@@ -89,10 +106,8 @@ private theorem exact_inclusion_toGr (i : ℕ) :
     Exact (Submodule.inclusion (F.mono i)) (F.toGr i) := by
   refine LinearMap.exact_iff.2 ?_
   ext x
-  rw [LinearMap.mem_ker, Submodule.range_inclusion, toGr, LinearMap.comp_apply,
-    TensorProduct.mk_apply, ← quotTensorEquivQuotSMul_symm_mk, LinearEquiv.map_eq_zero_iff,
-    Submodule.Quotient.mk_eq_zero, F.smul_top_gr_eq_bot i, Submodule.mem_bot,
-    Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  -- `I` kills the graded piece, so `1 ⊗ [x]` vanishes exactly when `[x]` does.
+  simp [toGr, ← quotTensorEquivQuotSMul_symm_mk, F.smul_top_gr_eq_bot i, Submodule.range_inclusion]
 
 variable (hI : Injective (I.subtype.lTensor A'))
 include hI
@@ -120,30 +135,46 @@ theorem lTensor_subtype_N_injective (i : ℕ) : Injective ((F.N i).subtype.lTens
       LinearMap.coe_comp]
     exact ih.comp (F.lTensor_inclusion_injective hI i)
 
-/-- `A' ⊗[A] N i` is the `A'`-span of the image of `N i` in `A' ⊗[A] M`. -/
-private noncomputable def baseChangeNEquiv (i : ℕ) :
-    A' ⊗[A] ↥(F.N i) ≃ₗ[A'] (F.N i).baseChange A' :=
-  LinearEquiv.ofInjective ((F.N i).subtype.baseChange A')
-    (by rw [LinearMap.baseChange_eq_lTensor]; exact F.lTensor_subtype_N_injective hI i)
-
-private theorem coe_baseChangeNEquiv (i : ℕ) (y : A' ⊗[A] ↥(F.N i)) :
-    (F.baseChangeNEquiv hI i y : A' ⊗[A] M) = (F.N i).subtype.lTensor A' y :=
-  -- `LinearEquiv.ofInjective f` sends `y` to `f y`, and `f.baseChange A'` is `f.lTensor A'`.
-  LinearEquiv.ofInjective_apply _ y
-
-/-- The base change of the projection `N i → N i ⧸ N (i + 1)`, as a map on
-`Submodule.baseChange A' (N i)`. -/
-private noncomputable def baseChangeGrMap (i : ℕ) :
+/-- **The graded pieces of the base change**: the base change
+`A' ⊗[A] N i → A' ⊗[A] (N i ⧸ N (i + 1))` of the projection, read on
+`N i A' = Submodule.baseChange A' (N i)` through `Submodule.baseChangeEquivOfInjective`.
+It is surjective with kernel `N (i + 1) A'`
+(`Ideal.DemazureFiltration.baseChangeGrMap_surjective`,
+`Ideal.DemazureFiltration.ker_baseChangeGrMap`), so it identifies the `i`-th graded piece of the
+base change with the base change of the `i`-th graded piece. -/
+noncomputable def baseChangeGrMap (i : ℕ) :
     (F.N i).baseChange A' →ₗ[A'] A' ⊗[A] (↥(F.N i) ⧸ (F.N (i + 1)).comap (F.N i).subtype) :=
-  (Submodule.mkQ _).baseChange A' ∘ₗ (F.baseChangeNEquiv hI i).symm.toLinearMap
+  (Submodule.mkQ _).baseChange A' ∘ₗ
+    ((F.N i).baseChangeEquivOfInjective (F.lTensor_subtype_N_injective hI i)).symm.toLinearMap
 
-private theorem baseChangeGrMap_surjective (i : ℕ) : Surjective (F.baseChangeGrMap hI i) :=
+/-- The base-changed projection `N i A' → A' ⊗[A] (N i ⧸ N (i + 1))` is surjective. -/
+theorem baseChangeGrMap_surjective (i : ℕ) : Surjective (F.baseChangeGrMap hI i) :=
   (LinearMap.baseChange_surjective A' (Submodule.mkQ_surjective _)).comp
-    (F.baseChangeNEquiv hI i).symm.surjective
+    ((F.N i).baseChangeEquivOfInjective (F.lTensor_subtype_N_injective hI i)).symm.surjective
+
+/-- On `A' ⊗[A] N i`, the base-changed projection is `1 ⊗ mkQ`. -/
+theorem baseChangeGrMap_baseChangeEquivOfInjective (i : ℕ) (y : A' ⊗[A] ↥(F.N i)) :
+    F.baseChangeGrMap hI i
+        ((F.N i).baseChangeEquivOfInjective (F.lTensor_subtype_N_injective hI i) y) =
+      (Submodule.mkQ ((F.N (i + 1)).comap (F.N i).subtype)).lTensor A' y := by
+  rw [baseChangeGrMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply, LinearMap.baseChange_eq_lTensor]
+
+/-- The base-changed projection sends `1 ⊗ x` to `1 ⊗ [x]`. -/
+@[simp]
+theorem baseChangeGrMap_one_tmul (i : ℕ) (x : F.N i) :
+    F.baseChangeGrMap hI i
+        ⟨(1 : A') ⊗ₜ[A] (x : M), Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩ =
+      (1 : A') ⊗ₜ[A] Submodule.Quotient.mk x := by
+  have hx : (F.N i).baseChangeEquivOfInjective (F.lTensor_subtype_N_injective hI i) (1 ⊗ₜ x) =
+      ⟨(1 : A') ⊗ₜ[A] (x : M), Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩ :=
+    Subtype.ext (by simp)
+  rw [← hx, baseChangeGrMap_baseChangeEquivOfInjective, LinearMap.lTensor_tmul,
+    Submodule.mkQ_apply]
 
 /-- The kernel of the base-changed projection is `N (i + 1) A'`, so the `i`-th graded piece of
 the base change is `A' ⊗[A] (N i ⧸ N (i + 1))`. -/
-private theorem ker_baseChangeGrMap (i : ℕ) :
+theorem ker_baseChangeGrMap (i : ℕ) :
     LinearMap.ker (F.baseChangeGrMap hI i) =
       ((F.N (i + 1)).baseChange A').comap ((F.N i).baseChange A').subtype := by
   have hex := lTensor_exact A' (LinearMap.exact_iff.2 (by
@@ -151,10 +182,12 @@ private theorem ker_baseChangeGrMap (i : ℕ) :
     Exact (Submodule.inclusion (F.mono i)) (Submodule.mkQ ((F.N (i + 1)).comap (F.N i).subtype)))
     (Submodule.mkQ_surjective _)
   ext x
-  obtain ⟨y, rfl⟩ := (F.baseChangeNEquiv hI i).surjective x
-  rw [LinearMap.mem_ker, baseChangeGrMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply, LinearMap.baseChange_eq_lTensor, hex, Submodule.mem_comap,
-    Submodule.subtype_apply, coe_baseChangeNEquiv]
+  obtain ⟨y, rfl⟩ :=
+    ((F.N i).baseChangeEquivOfInjective (F.lTensor_subtype_N_injective hI i)).surjective x
+  -- The substantive step is `hex`: the kernel of `1 ⊗ mkQ` is the image of `A' ⊗ N (i + 1)`.
+  rw [LinearMap.mem_ker, baseChangeGrMap_baseChangeEquivOfInjective, hex]
+  simp only [Submodule.mem_comap, Submodule.subtype_apply,
+    Submodule.baseChangeEquivOfInjective_apply]
   constructor
   · rintro ⟨w, rfl⟩
     refine ⟨w, ?_⟩
@@ -194,20 +227,19 @@ variable (A') in
 /-- **Base change of a Demazure filtration.** If `A' ⊗[A] I → A' ⊗[A] A` is injective, the
 `A'`-spans `N i A' ⊆ A' ⊗[A] M` of the steps of a Demazure filtration `N` of type `μ` on `M` form
 a Demazure filtration of type `μ` on `A' ⊗[A] M` for the ideal `I A'`. -/
-noncomputable def baseChange : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) where
-  N i := (F.N i).baseChange A'
-  mono i := Submodule.baseChange_mono A' (F.mono i)
-  smul_le i := by
-    rw [← Submodule.baseChange_smul]
-    exact Submodule.baseChange_mono A' (F.smul_le i)
-  N_zero := by simp
-  N_eq_bot_of_forall_le i hi := by simp [F.N_eq_bot_of_forall_le i hi]
-  finite_gr i :=
-    (F.residue_gr i _ (F.baseChangeGrMap_surjective hI i) (F.ker_baseChangeGrMap hI i)).1
-  projective_gr i :=
-    (F.residue_gr i _ (F.baseChangeGrMap_surjective hI i) (F.ker_baseChangeGrMap hI i)).2.1
-  rankAtStalk_gr i :=
-    (F.residue_gr i _ (F.baseChangeGrMap_surjective hI i) (F.ker_baseChangeGrMap hI i)).2.2
+noncomputable def baseChange : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) :=
+  -- The graded pieces are the base changed ones, so they are finite projective of the right rank.
+  have hgr i := F.residue_gr i _ (F.baseChangeGrMap_surjective hI i) (F.ker_baseChangeGrMap hI i)
+  { N i := (F.N i).baseChange A'
+    mono i := Submodule.baseChange_mono A' (F.mono i)
+    smul_le i := by
+      rw [← Submodule.baseChange_smul]
+      exact Submodule.baseChange_mono A' (F.smul_le i)
+    N_zero := by simp
+    N_eq_bot_of_forall_le i hi := by simp [F.N_eq_bot_of_forall_le i hi]
+    finite_gr i := (hgr i).1
+    projective_gr i := (hgr i).2.1
+    rankAtStalk_gr i := (hgr i).2.2 }
 
 /-- The `i`-th step of the base change is the `A'`-span of the image of the `i`-th step. -/
 @[simp]

@@ -25,6 +25,8 @@ products and powers of submodules of an algebra (`Submodule.baseChange_mul`,
 `Submodule.baseChange_pow`). The latter applies, in particular, to the homogeneous pieces of
 tensor and exterior algebras, defined as powers of their generators. It also commutes with
 multiplication of a submodule by an ideal, extended to the algebra (`Submodule.baseChange_smul`).
+When `A ⊗[R] p → A ⊗[R] M` is injective, `A ⊗[R] p` is isomorphic to the base change
+`p.baseChange A` (`Submodule.baseChangeEquivOfInjective`).
 
 For submodules `p` and `q`, every element of `(p ⊔ q) ⊗[R] M` is the sum of images of elements of
 `p ⊗[R] M` and `q ⊗[R] M` under the maps induced by the inclusions
@@ -250,10 +252,11 @@ variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCom
 `I A • p A`, where `I A` is the extension of `I` to `A`. -/
 theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
     (I • p).baseChange A = I.map (algebraMap R A) • p.baseChange A := by
+  -- A scalar `a` of `R` acts on `1 ⊗ x` as its image in `A`.
+  have h (a : R) (x : M) : (1 : A) ⊗ₜ[R] (a • x) = algebraMap R A a • ((1 : A) ⊗ₜ[R] x) := by
+    rw [TensorProduct.tmul_smul, algebraMap_smul]
   refine le_antisymm ?_ (smul_le.2 fun r hr y hy ↦ mem_colon.1 (?_ : r ∈ _) y hy)
   · refine baseChange_le_iff_le_comap.2 (smul_le.2 fun a ha x hx ↦ ?_)
-    have h : (1 : A) ⊗ₜ[R] (a • x) = algebraMap R A a • ((1 : A) ⊗ₜ[R] x) := by
-      rw [algebraMap_smul, TensorProduct.smul_tmul', TensorProduct.smul_tmul]
     rw [mem_comap, restrictScalars_mem, TensorProduct.mk_apply, h]
     exact smul_mem_smul (Ideal.mem_map_of_mem _ ha) (tmul_mem_baseChange_of_mem 1 hx)
   -- Each `a ∈ I` multiplies `p A` into `(I • p) A`.
@@ -263,11 +266,33 @@ theorem baseChange_smul (I : Ideal R) (p : Submodule R M) :
   have hle : p.baseChange A ≤ ((I • p).baseChange A).comap (algebraMap R A a • LinearMap.id) := by
     refine baseChange_le_iff_le_comap.2 fun n hn ↦ ?_
     rw [mem_comap, restrictScalars_mem, mem_comap, TensorProduct.mk_apply, LinearMap.smul_apply,
-      LinearMap.id_apply, algebraMap_smul, TensorProduct.smul_tmul', TensorProduct.smul_tmul]
+      LinearMap.id_apply, ← h]
     exact tmul_mem_baseChange_of_mem 1 (smul_mem_smul ha hn)
   exact hle hy
 
 end Smul
+
+section EquivOfInjective
+
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M]
+  [Module R M]
+
+/-- If `A ⊗[R] p → A ⊗[R] M` is injective, then `A ⊗[R] p` is identified with its image, the
+`A`-span `p.baseChange A` of `p` in `A ⊗[R] M`. -/
+noncomputable def baseChangeEquivOfInjective (p : Submodule R M)
+    (hp : Function.Injective (p.subtype.lTensor A)) : A ⊗[R] p ≃ₗ[A] p.baseChange A :=
+  LinearEquiv.ofInjective (p.subtype.baseChange A)
+    (by rw [LinearMap.baseChange_eq_lTensor]; exact hp)
+
+/-- `Submodule.baseChangeEquivOfInjective` sends `y` to its image in `A ⊗[R] M`. -/
+@[simp]
+theorem baseChangeEquivOfInjective_apply (p : Submodule R M)
+    (hp : Function.Injective (p.subtype.lTensor A)) (y : A ⊗[R] p) :
+    (p.baseChangeEquivOfInjective hp y : A ⊗[R] M) = p.subtype.lTensor A y :=
+  -- `LinearEquiv.ofInjective f` sends `y` to `f y`, and `f.baseChange A` is `f.lTensor A`.
+  LinearEquiv.ofInjective_apply _ y
+
+end EquivOfInjective
 
 end Submodule
 

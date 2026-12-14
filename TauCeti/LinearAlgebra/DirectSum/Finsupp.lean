@@ -51,6 +51,8 @@ which identifies `(α →₀ R) ⊗[R] (β →₀ R)` with `α × β →₀ R`.
   `ι →₀ R`, for `ι ≃ α × β`, whose matrix coefficients split as those of `dA ⊗ 1 + εA ⊗ dB`
   corresponds to `dA ⊗ 1 + εA ⊗ dB` on `(α →₀ R) ⊗ (β →₀ R)`; with `εA = 1`, to
   `dA ⊗ 1 + 1 ⊗ dB`.
+* `LinearMap.lTensor_mapRange_injective`: `N ⊗ (ι →₀ P) → N ⊗ (ι →₀ Q)` is injective when
+  `N ⊗ P → N ⊗ Q` is, since `TensorProduct.finsuppRight` identifies it with `f ⊗ 1` coordinatewise.
 -/
 
 public section
@@ -368,3 +370,35 @@ theorem finsuppTensorFinsupp'_map_signEquiv_apply {β' : Type*} (ε : α → ℤ
   | add t t' ht ht' => simp only [map_add, Finsupp.add_apply, ht, ht', mul_add]
 
 end SignReversal
+
+section MapRange
+
+open TensorProduct
+
+namespace LinearMap
+
+variable {A : Type*} [CommRing A] {N : Type*} [AddCommGroup N] [Module A N]
+
+/-- Tensoring with `N` commutes with finitely supported families: if `N ⊗ P → N ⊗ Q` is injective,
+then so is `N ⊗ (ι →₀ P) → N ⊗ (ι →₀ Q)`. -/
+theorem lTensor_mapRange_injective {ι P Q : Type*} [AddCommGroup P] [Module A P] [AddCommGroup Q]
+    [Module A Q] {f : P →ₗ[A] Q} (hf : Function.Injective (f.lTensor N)) :
+    Function.Injective
+      ((Finsupp.mapRange.linearMap f : (ι →₀ P) →ₗ[A] ι →₀ Q).lTensor N) := by
+  classical
+  refine (injective_iff_map_eq_zero _).2 fun t ht ↦ (finsuppRight A A N P ι).injective ?_
+  ext i
+  have hcomm : f ∘ₗ Finsupp.lapply i =
+      Finsupp.lapply i ∘ₗ (Finsupp.mapRange.linearMap f : (ι →₀ P) →ₗ[A] ι →₀ Q) := by
+    ext j x
+    simp only [comp_apply, Finsupp.lapply_apply, Finsupp.mapRange.linearMap_apply,
+      Finsupp.mapRange_single, Finsupp.lsingle_apply]
+    rw [Finsupp.single_apply, Finsupp.single_apply]
+    split_ifs <;> simp
+  refine hf ?_
+  rw [map_zero, Finsupp.coe_zero, Pi.zero_apply, map_zero, finsuppRight_apply,
+    ← lTensor_comp_apply, hcomm, lTensor_comp_apply, ht, map_zero]
+
+end LinearMap
+
+end MapRange
