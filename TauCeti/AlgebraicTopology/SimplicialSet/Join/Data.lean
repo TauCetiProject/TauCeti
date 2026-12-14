@@ -138,6 +138,18 @@ lemma yonedaEquiv_apply_of_mem_joinFiber {d r : ℕ} {q : Δ[d] ⟶ Δ[r]} {c : 
   rw [← stdSimplex.hom_app_apply]
   exact (mem_joinFiber_iff _ _ _).1 hy t
 
+/-- A simplex map that agrees with `p` on all vertices over `e` is constant with
+value `e` on that entire fibre. -/
+lemma joinFiber_time_eq {d m : ℕ} (p b : Δ[d] ⟶ (Δ[m] : SSet.{u})) (e : Fin (m + 1))
+    (h : ∀ j, yonedaEquiv p j = e → yonedaEquiv b j = e) :
+    (joinFiber p e).ι ≫ b = const (stdSimplex.const m e _) := by
+  apply stdSimplex.hom_ext
+  rintro ⟨y, hy⟩
+  refine stdSimplex.ext _ _ fun j ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, stdSimplex.hom_app_apply,
+    stdSimplex.const_app_apply]
+  exact h _ (yonedaEquiv_apply_of_mem_joinFiber hy j)
+
 /-- A map to `Δ[k]` from the part of `Δ[d]` over a vertex `c` of `Δ[r]` is monotone on the vertices
 over `c`. -/
 lemma joinFiber_hom_vertex_le {d k r : ℕ} {q : Δ[d] ⟶ Δ[r]} {c : Fin (r + 1)}

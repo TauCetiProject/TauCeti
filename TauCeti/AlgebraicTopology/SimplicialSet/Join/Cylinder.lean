@@ -157,27 +157,21 @@ lemma map_id_ι₀_rightCylinder :
   · simp [← map_comp]
   · apply hom_ext_stdSimplex <;> simp
 
-variable {X Y} {Z U V : SSet.{u}}
+variable {X Y} {Z : SSet.{u}}
 
 instance mono_leftCylinder (X Y : SSet.{u}) : Mono (leftCylinder X Y) :=
   mono_of_mono_inl_of_mono_inr _ (fst _ _ ≫ π X Y) (by simp)
     (by rw [inl_leftCylinder]; exact (tensorRight Δ[1]).map_mono _)
-    (mono_of_mono_fac (show _ ≫ fst _ _ = inr X Y by simp))
+    (by
+      have h : (inr _ _ ≫ leftCylinder X Y) ≫ fst _ _ = inr X Y := by simp
+      exact mono_of_mono_fac h)
 
 instance mono_rightCylinder (X Y : SSet.{u}) : Mono (rightCylinder X Y) :=
   mono_of_mono_inl_of_mono_inr _ (fst _ _ ≫ π X Y) (by simp)
-    (mono_of_mono_fac (show _ ≫ fst _ _ = inl X Y by simp))
+    (by
+      have h : (inl _ _ ≫ rightCylinder X Y) ≫ fst _ _ = inl X Y := by simp
+      exact mono_of_mono_fac h)
     (by rw [inr_rightCylinder]; exact (tensorRight Δ[1]).map_mono _)
-
-private lemma time_eq_of_joinData (e : JoinData Z U V) (g : join U V ⟶ Δ[1])
-    (b : Z ⟶ Δ[1]) (hl : e.left ≫ inl U V ≫ g = (joinFiber e.p 0).ι ≫ b)
-    (hr : e.right ≫ inr U V ≫ g = (joinFiber e.p 1).ι ≫ b) :
-    homEquiv.symm e ≫ g = b := by
-  apply hom_ext_joinFiber_stdSimplex e.p
-  intro j
-  fin_cases j
-  · exact (joinFiber_zero_ι_comp_homEquiv_symm_assoc e g).trans hl
-  · exact (joinFiber_one_ι_comp_homEquiv_symm_assoc e g).trans hr
 
 /-- A map into the cylinder factors through the left piece precisely when its time
 coordinate is one over the right end of the join. -/
@@ -187,10 +181,11 @@ lemma exists_comp_leftCylinder_iff (a : Z ⟶ join X Y) (b : Z ⟶ Δ[1]) :
   constructor
   · rintro ⟨f, hf⟩
     let i := (joinFiber (a ≫ π X Y) 1).ι
-    obtain ⟨g, hg⟩ := exists_comp_inr_eq_iff.2 (show (i ≫ f) ≫ π _ _ = _ by
+    have hi : (i ≫ f) ≫ π _ _ = const (stdSimplex.const 1 1 _) := by
       have e : f ≫ π _ _ = a ≫ π X Y := by
         simpa using congrArg (· ≫ fst _ _ ≫ π X Y) hf
-      rw [Category.assoc, e, joinFiber_ι_comp])
+      rw [Category.assoc, e, joinFiber_ι_comp]
+    obtain ⟨g, hg⟩ := exists_comp_inr_eq_iff.2 hi
     have e := congrArg (fun h ↦ i ≫ h ≫ snd _ _) hf
     rw [← Category.assoc, ← Category.assoc, ← hg] at e
     simpa using e.symm
@@ -217,10 +212,11 @@ lemma exists_comp_rightCylinder_iff (a : Z ⟶ join X Y) (b : Z ⟶ Δ[1]) :
   constructor
   · rintro ⟨f, hf⟩
     let i := (joinFiber (a ≫ π X Y) 0).ι
-    obtain ⟨g, hg⟩ := exists_comp_inl_eq_iff.2 (show (i ≫ f) ≫ π _ _ = _ by
+    have hi : (i ≫ f) ≫ π _ _ = const (stdSimplex.const 1 0 _) := by
       have e : f ≫ π _ _ = a ≫ π X Y := by
         simpa using congrArg (· ≫ fst _ _ ≫ π X Y) hf
-      rw [Category.assoc, e, joinFiber_ι_comp])
+      rw [Category.assoc, e, joinFiber_ι_comp]
+    obtain ⟨g, hg⟩ := exists_comp_inl_eq_iff.2 hi
     have e := congrArg (fun h ↦ i ≫ h ≫ snd _ _) hf
     rw [← Category.assoc, ← Category.assoc, ← hg] at e
     simpa using e.symm
@@ -238,16 +234,6 @@ lemma exists_comp_rightCylinder_iff (a : Z ⟶ join X Y) (b : Z ⟶ Δ[1]) :
       · rw [← homEquiv_p] at hb
         simpa [e, d] using hb.symm
       · simp [e]
-
-private lemma joinFiber_time_eq {d : ℕ} (p b : Δ[d] ⟶ (Δ[1] : SSet.{u})) (e : Fin 2)
-    (h : ∀ j, yonedaEquiv p j = e → yonedaEquiv b j = e) :
-    (joinFiber p e).ι ≫ b = const (stdSimplex.const 1 e _) := by
-  apply stdSimplex.hom_ext
-  rintro ⟨y, hy⟩
-  refine stdSimplex.ext _ _ fun j ↦ ?_
-  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, stdSimplex.hom_app_apply,
-    stdSimplex.const_app_apply]
-  exact h _ (yonedaEquiv_apply_of_mem_joinFiber hy j)
 
 /-- Two monotone maps from an ordinal to the interval are comparable. -/
 private lemma time_dichotomy {d : ℕ} (p b : Δ[d] ⟶ (Δ[1] : SSet.{u})) :

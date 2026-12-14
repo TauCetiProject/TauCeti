@@ -550,6 +550,18 @@ lemma comp_homEquiv_symm_right (d : JoinData X K L) {a : Y ⟶ X}
     a ≫ homEquiv.symm d = Subcomplex.lift a ha ≫ d.right ≫ inr K L := by
   rw [← joinFiber_one_ι_comp_homEquiv_symm, Subcomplex.lift_ι_assoc]
 
+/-- A map out of a join to a standard simplex has prescribed composite with the
+map classified by join data if it agrees on the two fibres of the join projection. -/
+lemma time_eq_of_joinData {m : ℕ} (e : JoinData Z K L) (g : join K L ⟶ Δ[m])
+    (b : Z ⟶ Δ[m]) (hl : e.left ≫ inl K L ≫ g = (joinFiber e.p 0).ι ≫ b)
+    (hr : e.right ≫ inr K L ≫ g = (joinFiber e.p 1).ι ≫ b) :
+    homEquiv.symm e ≫ g = b := by
+  apply hom_ext_joinFiber_stdSimplex e.p
+  intro j
+  fin_cases j
+  · exact (joinFiber_zero_ι_comp_homEquiv_symm_assoc e g).trans hl
+  · exact (joinFiber_one_ι_comp_homEquiv_symm_assoc e g).trans hr
+
 /-- The map to `K ⋆ L` given by join data lies over the map to `Δ[1]` of the join data. -/
 @[reassoc (attr := simp)]
 lemma homEquiv_symm_comp_π (d : JoinData X K L) : homEquiv.symm d ≫ π K L = d.p := by
