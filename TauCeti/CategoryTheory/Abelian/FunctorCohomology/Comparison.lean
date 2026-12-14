@@ -271,6 +271,14 @@ lemma extComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : 
     ← Ext.comp_assoc_of_third_deg_zero _ (Ext.mk₀ (whiskerRight η F)), h,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀_assoc]
 
+/-- The comparison along a pure right-whiskered natural transformation `whiskerRight η F` agrees
+with the comparison for `(ψ, 𝟙 (ψ ⋙ F))` along `α ≫ whiskerRight η N`. -/
+lemma extComparison_whiskerRight {φ ψ : C' ⥤ C} (η : φ ⟶ ψ)
+    (α : N' ⟶ φ ⋙ N) (x : Ext.{t} N F n) :
+    extComparison φ (whiskerRight η F) α n x =
+      extComparison ψ (𝟙 (ψ ⋙ F)) (α ≫ whiskerRight η N) n x := by
+  simpa only [Category.comp_id] using extComparison_whiskerRight_comp η (𝟙 (ψ ⋙ F)) α x
+
 /-- In degree `0`, `extComparison` sends `Ext.mk₀ f` to `Ext.mk₀ (α ≫ φ.whiskerLeft f ≫ β)`. -/
 @[simp]
 lemma extComparison_zero_mk₀ (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) (f : N ⟶ F) :

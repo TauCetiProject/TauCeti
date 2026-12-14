@@ -159,12 +159,8 @@ theorem hodgeCohomologyBaseChange_id
     exact h
   apply (ExtWithAction.toExt _).injective
   simp only [toExt_hodgeCohomologyBaseChange, NatTrans.toExt_hodgeCohomologyPullback]
-  have hβ : Functor.whiskerRight ((RingHom.id E).hodgePairRestrictScalarsId rfl).hom
-      (HodgePair.exteriorAddCommGrp (k := E)) ≫ 𝟙 _ =
-      (RingHom.id E).hodgePairRestrictScalarsExteriorAddCommGrpIso.hom := by
-    rw [Category.comp_id,
-      (RingHom.id E).whiskerRight_hodgePairRestrictScalarsId_exteriorAddCommGrp rfl]
-  rw [← hβ, extComparison_whiskerRight_comp, extComparison_id_apply, hα]
+  rw [← (RingHom.id E).whiskerRight_hodgePairRestrictScalarsId_exteriorAddCommGrp rfl,
+    extComparison_whiskerRight, extComparison_id_apply, hα]
   exact congrArg (fun e ↦ (Ext.mk₀ _).comp e (zero_add q))
     (Ext.comp_mk₀_id (ExtWithAction.toExt _ x))
 

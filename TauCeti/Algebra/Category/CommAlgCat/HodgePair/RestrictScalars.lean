@@ -213,15 +213,16 @@ noncomputable def hodgePairRestrictScalarsSqZeroExtIso :
         AlgEquiv.ofCommutes (R := E)
           (A₁ := (f.hodgePairRestrictScalars ⋙ sqZeroExt).obj X)
           (A₂ := (sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars f).obj X)
-          (RingEquiv.refl _) fun r ↦ by
-            suffices algebraMap E (TrivSqZeroExt (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
-                  (X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)) r =
-                algebraMap E (_root_.CommAlgCat.restrictScalarsObj f (sqZeroExt.obj X)) r from this
-            rw [_root_.CommAlgCat.algebraMap_restrictScalarsObj,
-              TrivSqZeroExt.algebraMap_eq_inl' (S := E),
-              _root_.CommAlgCat.algebraMap_restrictScalarsObj]
-            exact (TrivSqZeroExt.algebraMap_eq_inl' (S := k) (R := X.baseAlg)
-              (M := X.Index → X.baseAlg) (f r)).symm)
+          -- Both carriers are definitionally `TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)`,
+          -- so `RingEquiv.refl _` is the identity and we rewrite via `algebraMap_eq_inl'`.
+          (RingEquiv.refl _) fun r ↦
+            (TrivSqZeroExt.algebraMap_eq_inl' (S := E)
+              (R := _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
+              (M := X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg) r).trans <| by
+              rw [_root_.CommAlgCat.algebraMap_restrictScalarsObj]
+              exact ((_root_.CommAlgCat.algebraMap_restrictScalarsObj f (sqZeroExt.obj X) r).trans
+                (TrivSqZeroExt.algebraMap_eq_inl' (S := k) (R := X.baseAlg)
+                  (M := X.Index → X.baseAlg) (f r))).symm)
     fun g ↦ _root_.CommAlgCat.hom_ext (AlgHom.ext fun z ↦ by
       simp only [_root_.CommAlgCat.hom_comp, AlgHom.comp_apply, Functor.comp_map]
       refine (sqZeroExt_map_hom_apply (f.hodgePairRestrictScalars.map g) z).trans ?_
@@ -253,15 +254,16 @@ noncomputable def hodgePairRestrictScalarsExteriorAlgIso :
         ((AlgCat.restrictScalars.{u} f).obj (exteriorAlg.obj X)) _ _ _
         (exteriorAlg.obj (f.hodgePairRestrictScalars.obj X)).isAlgebra
         ((AlgCat.restrictScalars.{u} f).obj (exteriorAlg.obj X)).isAlgebra
-        (RingEquiv.refl _) fun r ↦ by
-          suffices algebraMap E (ExteriorAlgebra (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
-                (X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)) r =
-              algebraMap E ((AlgCat.restrictScalars.{u} f).obj (exteriorAlg.obj X)) r from this
-          rw [f.algCatRestrictScalars_algebraMap,
-            IsScalarTower.algebraMap_apply E (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg),
-            _root_.CommAlgCat.algebraMap_restrictScalarsObj]
-          exact (IsScalarTower.algebraMap_apply k X.baseAlg
-            (ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) (f r)).symm).toAlgebraIso)
+        -- Both carriers are definitionally `ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)`,
+        -- so `RingEquiv.refl _` is the identity and we rewrite via `IsScalarTower`.
+        (RingEquiv.refl _) fun r ↦
+          (IsScalarTower.algebraMap_apply E (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
+            (ExteriorAlgebra (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
+              (X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)) r).trans <| by
+            rw [_root_.CommAlgCat.algebraMap_restrictScalarsObj]
+            exact ((f.algCatRestrictScalars_algebraMap (exteriorAlg.obj X) r).trans
+              (IsScalarTower.algebraMap_apply k X.baseAlg
+                (ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) (f r))).symm).toAlgebraIso)
     fun g ↦ AlgCat.hom_ext _ (AlgHom.ext fun x ↦ by
       simp only [AlgCat.hom_comp, AlgHom.comp_apply, Functor.comp_map, AlgCat.restrictScalars_map]
       refine (exteriorAlg_map_hom_apply (f.hodgePairRestrictScalars.map g) x).trans ?_
@@ -353,13 +355,12 @@ theorem whiskerRight_scaleEnd_hodgePairRestrictScalars (c : E) :
   · simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app, hodgePairRestrictScalars_map_alg,
       scaleEnd_app_alg]
     exact (_root_.CommAlgCat.restrictScalars f).map_id X.baseAlg
-  · simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app, hodgePairRestrictScalars_map_mod]
-    rw [scaleEnd_app_mod_apply c (f.hodgePairRestrictScalars.obj X)]
-    suffices ((scaleEnd (f c)).app X).mod (Pi.single (M := fun _ : X.Index ↦ X.baseAlg) i 1) =
-        algebraMap E (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg) c •
-          Pi.single (M := fun _ : X.Index ↦ X.baseAlg) i 1 from this
-    rw [_root_.CommAlgCat.algebraMap_restrictScalarsObj]
-    exact scaleEnd_app_mod_apply (f c) X (Pi.single i 1)
+  · -- `hodgePairRestrictScalars` preserves `Index` and the carrier of `baseAlg` definitionally,
+    -- so both sides act on `X.Index → X.baseAlg`.
+    refine (scaleEnd_app_mod_apply (f c) X (Pi.single i 1)).trans ?_
+    refine (congrArg (· • Pi.single (M := fun _ : X.Index ↦ X.baseAlg) i 1)
+      (_root_.CommAlgCat.algebraMap_restrictScalarsObj f X.baseAlg c).symm).trans ?_
+    exact (scaleEnd_app_mod_apply c (f.hodgePairRestrictScalars.obj X) (Pi.single i 1)).symm
 
 /-- Coherence of `hodgePairRestrictScalarsExteriorAddCommGrpIso` with
 `hodgePairRestrictScalarsComp`. -/
