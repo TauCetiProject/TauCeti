@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.KalmanFilter.AffineEstimator
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # The innovations of the Kalman filter
@@ -38,12 +38,12 @@ independent Gaussian vectors with known covariances.
 ## Main results
 
 * `TauCeti.StateSpaceModel.exists_affineMap_innovation` and
-  `TauCeti.StateSpaceModel.exists_affineMap_obsWindow_innovation`: the innovations up to time `n`
-  are affine functions of the observations up to time `n`.
+  `TauCeti.StateSpaceModel.exists_affineMap_innovationWindow_obsWindow`: the innovations up to
+  time `n` are affine functions of the observations up to time `n`.
 * `TauCeti.StateSpaceModel.exists_affineMap_obs` and
-  `TauCeti.StateSpaceModel.exists_affineMap_obsWindow`: the observation at time `k` is the
-  innovation at time `k` plus an affine function of the earlier innovations, and the observations
-  up to time `n` are an affine function of the innovations up to time `n`.
+  `TauCeti.StateSpaceModel.exists_affineMap_obsWindow_innovationWindow`: the observation at time
+  `k` is the innovation at time `k` plus an affine function of the earlier innovations, and the
+  observations up to time `n` are an affine function of the innovations up to time `n`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.integral_innovation`,
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_innovation_self` and
   `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_innovation_innovation`: in the
@@ -106,7 +106,7 @@ theorem exists_affineMap_innovation {j n : ℕ} (hjn : j ≤ n) :
   simp [innovation_def, hq, hp]
 
 /-- The innovations up to time `n` are an affine function of the observations up to time `n`. -/
-theorem exists_affineMap_obsWindow_innovation (n : ℕ) :
+theorem exists_affineMap_innovationWindow_obsWindow (n : ℕ) :
     ∃ G : (Fin (n + 1) → EuclideanSpace ℝ κ) →ᵃ[ℝ] (Fin (n + 1) → EuclideanSpace ℝ κ),
       ∀ ω, obsWindow (M.innovation y) n ω = G (obsWindow y n ω) := by
   choose g hg using fun j : Fin (n + 1) ↦
@@ -133,11 +133,10 @@ private theorem exists_affineMap_obs_lt (k : ℕ) :
       fun i ↦ (LinearMap.proj i).toAffineMap.comp (G.comp r)), fun ω j ↦ ?_⟩
     induction j using Fin.lastCases with
     | last =>
-      have hobs : (fun i : Fin k ↦ y i ω) = G fun i : Fin k ↦ M.innovation y i ω :=
-        funext (hG ω)
-      rw [AffineMap.pi_apply, Fin.lastCases_last, FunLike.coe_add, Pi.add_apply,
-        AffineMap.comp_apply, AffineMap.comp_apply, AffineMap.comp_apply, hr, ← hobs,
-        ← hp (fun i ↦ y i ω)]
+      have hpred : p (G (r fun i : Fin (k + 1) ↦ M.innovation y i ω)) =
+          M.predMean (fun i ↦ y i ω) k := by
+        rw [hr, ← funext (hG ω), hp]
+      simp [AffineMap.pi_apply, hpred]
       simp [innovation_def]
     | cast i =>
       simp [AffineMap.pi_apply, hr, ← hG ω i]
@@ -150,12 +149,13 @@ theorem exists_affineMap_obs (k : ℕ) :
   obtain ⟨G, hG⟩ := M.exists_affineMap_obs_lt y k
   obtain ⟨p, hp⟩ := M.exists_affineMap_predMean k
   refine ⟨(M.C k).toEuclideanLin.toAffineMap.comp (p.comp G), fun ω ↦ ?_⟩
-  have hobs : (fun j : Fin k ↦ y j ω) = G fun j : Fin k ↦ M.innovation y j ω := funext (hG ω)
-  rw [AffineMap.comp_apply, AffineMap.comp_apply, ← hobs, ← hp (fun j ↦ y j ω), innovation_def,
-    LinearMap.coe_toAffineMap, sub_add_cancel]
+  have hpred : p (G fun j : Fin k ↦ M.innovation y j ω) = M.predMean (fun j ↦ y j ω) k := by
+    rw [← funext (hG ω), hp]
+  simp [hpred]
+  simp [innovation_def]
 
 /-- The observations up to time `n` are an affine function of the innovations up to time `n`. -/
-theorem exists_affineMap_obsWindow (n : ℕ) :
+theorem exists_affineMap_obsWindow_innovationWindow (n : ℕ) :
     ∃ G : (Fin (n + 1) → EuclideanSpace ℝ κ) →ᵃ[ℝ] (Fin (n + 1) → EuclideanSpace ℝ κ),
       ∀ ω, obsWindow y n ω = G (obsWindow (M.innovation y) n ω) := by
   obtain ⟨G, hG⟩ := M.exists_affineMap_obs_lt y (n + 1)
@@ -184,7 +184,7 @@ private theorem innovation_eq (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
 theorem memLp_innovation [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
     MemLp (M.innovation y k) 2 P := by
   rw [h.innovation_eq k]
-  exact (memLp_toEuclideanLin _ ((h.memLp_state k).sub (h.memLp_predMean k))).add (h.memLp_v k)
+  exact (memLp_toEuclideanLin _ (h.memLp_predError k)).add (h.memLp_v k)
 
 variable [IsProbabilityMeasure P]
 
@@ -192,8 +192,7 @@ variable [IsProbabilityMeasure P]
 time `k` are positive definite, the innovation at time `k` has mean zero. -/
 theorem integral_innovation (h : M.IsSecondOrderModel P x y w v) (k : ℕ)
     (hR : ∀ j < k, (M.R j).PosDef) : ∫ ω, M.innovation y k ω ∂P = 0 := by
-  have hε : MemLp (fun ω ↦ x k ω - M.predMean (fun j ↦ y j ω) k) 2 P :=
-    (h.memLp_state k).sub (h.memLp_predMean k)
+  have hε := h.memLp_predError k
   simp_rw [h.innovation_eq k]
   rw [integral_add ((memLp_toEuclideanLin (M.C k) hε).integrable one_le_two)
     ((h.memLp_v k).integrable one_le_two), integral_toEuclideanLin _ (hε.integrable one_le_two),
@@ -205,8 +204,8 @@ before time `k`. -/
 theorem hasCrossCov_innovation_obs (h : M.IsSecondOrderModel P x y w v) {i k : ℕ} (hik : i < k)
     (hR : ∀ j < k, (M.R j).PosDef) : HasCrossCov P (M.innovation y k) (y i) 0 := by
   rw [h.innovation_eq k]
-  simpa using HasCrossCov.map_add_left (M.C k) ((h.memLp_state k).sub (h.memLp_predMean k))
-    (h.memLp_v k) (h.memLp_obs i) (h.hasCrossCov_predError_obs hik hR)
+  simpa using HasCrossCov.map_add_left (M.C k) (h.memLp_predError k) (h.memLp_v k)
+    (h.memLp_obs i) (h.hasCrossCov_predError_obs hik hR)
     (h.hasCrossCov_obs_v hik).symm
 
 /-- In a second-order model on a probability space whose observation-noise covariances before
@@ -216,8 +215,7 @@ theorem hasCrossCov_innovation_self (h : M.IsSecondOrderModel P x y w v) (k : �
     (hR : ∀ j < k, (M.R j).PosDef) :
     HasCrossCov P (M.innovation y k) (M.innovation y k)
       (innovationCov (M.C k) (M.R k) (M.predCov k)) := by
-  have hε : MemLp (fun ω ↦ x k ω - M.predMean (fun j ↦ y j ω) k) 2 P :=
-    (h.memLp_state k).sub (h.memLp_predMean k)
+  have hε := h.memLp_predError k
   have hv := h.memLp_v k
   have hCε := memLp_toEuclideanLin (M.C k) hε
   have hεε := h.hasCrossCov_predError_self k hR
@@ -266,23 +264,9 @@ variable [MeasurableSpace Ω] {P : Measure Ω} {M} {x w : ℕ → Ω → Euclide
 /-- In a linear Gaussian model the innovations up to time `n` are jointly Gaussian. -/
 theorem hasGaussianLaw_obsWindow_innovation (h : M.IsLinearGaussianModel P x y w v) (n : ℕ) :
     HasGaussianLaw (obsWindow (M.innovation y) n) P := by
-  obtain ⟨G, hG⟩ := M.exists_affineMap_obsWindow_innovation y n
-  have hW := (h.hasGaussianLaw_states_obsWindow n).snd
-  -- The innovations are the linear part of `G` applied to the observations, translated by `G 0`.
-  have hL := hW.map_fun (LinearMap.toContinuousLinearMap G.linear)
-  have := hL.isGaussian_map
-  have hrepr : obsWindow (M.innovation y) n =
-      (fun z ↦ z + G 0) ∘ fun ω ↦ LinearMap.toContinuousLinearMap G.linear (obsWindow y n ω) := by
-    funext ω
-    rw [hG, Function.comp_apply, LinearMap.coe_toContinuousLinearMap']
-    exact congrFun G.decomp _
-  rw [hrepr]
-  have : IsGaussian (P.map ((fun z ↦ z + G 0) ∘
-      fun ω ↦ LinearMap.toContinuousLinearMap G.linear (obsWindow y n ω))) := by
-    rw [← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hL.aemeasurable]
-    infer_instance
-  exact IsGaussian.hasGaussianLaw
-    ((by fun_prop : Measurable fun z ↦ z + G 0).comp_aemeasurable hL.aemeasurable)
+  obtain ⟨G, hG⟩ := M.exists_affineMap_innovationWindow_obsWindow y n
+  rw [show obsWindow (M.innovation y) n = fun ω ↦ G (obsWindow y n ω) from funext hG]
+  exact (h.hasGaussianLaw_states_obsWindow n).snd.map_affineMap G
 
 /-- **The innovations are independent.** In a linear Gaussian model whose observation-noise
 covariances are positive definite, the innovations are mutually independent. -/
