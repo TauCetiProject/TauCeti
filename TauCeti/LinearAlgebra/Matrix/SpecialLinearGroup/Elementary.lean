@@ -161,17 +161,6 @@ theorem map_elementary_of_surjective {f : R →+* S} (hf : Function.Surjective f
 
 /-! ## Relabelling and extension by the identity -/
 
-/-- Relabelling the indices along `e : n ≃ m` sends the transvection `1 + c Eᵢⱼ` to the
-transvection `1 + c E_{e i, e j}`. -/
-@[simp]
-theorem reindex_transvection (e : n ≃ m) {i j : n} (hij : i ≠ j) (c : R) :
-    reindex R e (transvection hij c) = transvection (e.injective.ne hij) c := by
-  ext a b
-  -- Mathlib's `reindex_apply_coe` is generated for the underlying subtype `{A // A.det = 1}`,
-  -- which `SpecialLinearGroup m R` unfolds to, so `rw` cannot match its coercion
-  erw [reindex_apply_coe]
-  simp [transvection_coe, Matrix.one_apply, Matrix.single_apply, Equiv.eq_symm_apply]
-
 /-- Relabelling the indices along `e : n ≃ m` maps the elementary subgroup onto the elementary
 subgroup. -/
 theorem map_reindex_elementary (e : n ≃ m) :
