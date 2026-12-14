@@ -23,6 +23,8 @@ factor `1 / 2` makes it count each edge once: it is `-(1 / 2) * ∑ v, spin x v 
 
 ## Main statements
 
+* `SimpleGraph.neighborSum_update_of_not_adj` and `SimpleGraph.neighborSum_update_of_adj`: the
+  change of the sum at `v` when the spin at an other vertex `w` changes.
 * `SimpleGraph.neighborSum_update_self`: the sum at `v` does not depend on the spin at `v`.
 * `SimpleGraph.neighborSum_eq_degree_sub`: the sum at `v` is the degree of `v` minus twice the
   number of neighbours with spin `-1`; so it has the parity of the degree.
@@ -62,13 +64,32 @@ theorem neighborSum_eq_adjMatrix_mulVec (x : V → Bool) (v : V) :
     G.neighborSum x v = (G.adjMatrix ℝ *ᵥ spin x) v :=
   (G.adjMatrix_mulVec_apply v (spin x)).symm
 
+/-- The sum at `v` does not depend on the spin at a vertex `w` that is not a neighbour of `v`. -/
+theorem neighborSum_update_of_not_adj [DecidableEq V] {v w : V} (h : ¬G.Adj v w) (x : V → Bool)
+    (b : Bool) : G.neighborSum (Function.update x w b) v = G.neighborSum x v := by
+  refine sum_congr rfl fun u hu ↦ ?_
+  have hu : u ≠ w := by
+    rintro rfl
+    exact h ((G.mem_neighborFinset v u).1 hu)
+  rw [spin_def, spin_def, Function.update_of_ne hu]
+
+/-- A change of the spin at a neighbour `w` of `v` changes the sum at `v` by the change of the
+spin at `w`. -/
+theorem neighborSum_update_of_adj [DecidableEq V] {v w : V} (h : G.Adj v w) (x : V → Bool)
+    (b : Bool) : G.neighborSum (Function.update x w b) v =
+      G.neighborSum x v - spin x w + spin (Function.update x w b) w := by
+  have hw : w ∈ G.neighborFinset v := (G.mem_neighborFinset v w).2 h
+  have hrest : ∑ u ∈ (G.neighborFinset v).erase w, spin (Function.update x w b) u =
+      ∑ u ∈ (G.neighborFinset v).erase w, spin x u :=
+    sum_congr rfl fun u hu ↦ by rw [spin_def, spin_def, Function.update_of_ne (ne_of_mem_erase hu)]
+  rw [neighborSum_def, neighborSum_def, ← add_sum_erase _ _ hw, ← add_sum_erase _ _ hw, hrest]
+  ring
+
 /-- The sum at `v` does not depend on the spin at `v`, because a simple graph has no loops. -/
 @[simp]
 theorem neighborSum_update_self [DecidableEq V] (x : V → Bool) (v : V) (b : Bool) :
-    G.neighborSum (Function.update x v b) v = G.neighborSum x v := by
-  refine sum_congr rfl fun w hw ↦ ?_
-  rw [spin_def, spin_def,
-    Function.update_of_ne (G.ne_of_adj ((G.mem_neighborFinset v w).1 hw)).symm]
+    G.neighborSum (Function.update x v b) v = G.neighborSum x v :=
+  G.neighborSum_update_of_not_adj G.irrefl x b
 
 /-- The sum at `v` is the degree of `v` minus twice the number of neighbours with spin `-1`. In
 particular it has the parity of the degree. -/
@@ -120,13 +141,9 @@ theorem ising_update_true_sub_ising_update_false [DecidableEq V] (x : V → Bool
     rw [single_dotProduct, one_mul, adjMatrix_mulVec_apply]
     exact sum_eq_zero fun w hw ↦
       Pi.single_eq_of_ne (G.ne_of_adj ((G.mem_neighborFinset v w).1 hw)).symm 1
-  have hU (y : V → Bool) : ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0 y =
-      -(1 / 2) * (spin y ⬝ᵥ (G.adjMatrix ℝ *ᵥ spin y)) := by
-    rw [ising_neg_half_smul_adjMatrix, dotProduct]
-    simp only [neighborSum_eq_adjMatrix_mulVec]
-  rw [hU, hU, ht]
-  simp only [Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_sub, sub_dotProduct,
-    dotProduct_smul, smul_dotProduct, smul_eq_mul, hfe, hef, hee]
+  rw [ising_zero_eq_dotProduct_mulVec, ising_zero_eq_dotProduct_mulVec, ht]
+  simp only [Matrix.smul_mulVec, Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_sub,
+    sub_dotProduct, dotProduct_smul, smul_dotProduct, smul_eq_mul, hfe, hef, hee]
   ring
 
 end SimpleGraph

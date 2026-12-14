@@ -370,6 +370,13 @@ theorem ising_sub_ising_not (J : Matrix ι ι ℝ) (h : ι → ℝ) (x : ι → 
   simp only [ising_def, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib]
   ring
 
+/-- With no external field, the Ising energy is the quadratic form `spin x ⬝ᵥ (J *ᵥ spin x)`. -/
+theorem ising_zero_eq_dotProduct_mulVec (J : Matrix ι ι ℝ) (x : ι → Bool) :
+    ising J 0 x = spin x ⬝ᵥ (J *ᵥ spin x) := by
+  simp only [ising_def, Pi.zero_apply, zero_mul, sum_const_zero, add_zero, dotProduct, mulVec,
+    mul_sum]
+  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+
 theorem qubo_add_transpose (Q : Matrix ι ι ℝ) (x : ι → Bool) :
     qubo (Q + Qᵀ) x = 2 * qubo Q x := by
   rw [qubo_add, qubo_transpose, two_mul]
