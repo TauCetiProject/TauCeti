@@ -73,7 +73,9 @@ containing `0`, such as a pointed cone, is integrable
 (`MeasureTheory.Integrable.infDist_of_zero_mem`). An `Lᵖ` function with `1 ≤ p` vanishing outside
 a set of finite measure is integrable (`MeasureTheory.MemLp.integrable_of_ae_notMem_eq_zero`), and
 so is a function vanishing outside a measurable set and dominated on it by a function integrable
-there (`MeasureTheory.integrable_of_forall_notMem_eq_zero_of_norm_le`).
+there (`MeasureTheory.integrable_of_forall_notMem_eq_zero_of_norm_le`). For a finite measure, a
+function approximated almost everywhere to within every `ε > 0` by integrable functions is
+integrable (`MeasureTheory.integrable_of_forall_exists_norm_sub_le`).
 Scalar multiplication by a finite product of multiplicative indicators, each constant on a
 null-measurable set and equal to `1` off it, preserves integrability
 (`MeasureTheory.Integrable.prod_mulIndicator_const_smul`). Against an almost everywhere
@@ -402,6 +404,24 @@ theorem integrable_of_forall_notMem_eq_zero_of_norm_le {α E : Type*} [Measurabl
     (hf0 : ∀ x ∉ s, f x = 0) (hfg : ∀ x ∈ s, ‖f x‖ ≤ g x) : Integrable f μ :=
   IntegrableOn.integrable_of_forall_notMem_eq_zero
     (hg.mono' hf (ae_restrict_of_forall_mem hs hfg)) hf0
+
+open Filter Topology in
+/-- For a finite measure, a function that is approximated almost everywhere to within every
+`ε > 0` by integrable functions is integrable. -/
+theorem integrable_of_forall_exists_norm_sub_le {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] {μ : Measure X} [IsFiniteMeasure μ] {f : X → E}
+    (h : ∀ ε > 0, ∃ g : X → E, Integrable g μ ∧ ∀ᵐ t ∂μ, ‖f t - g t‖ ≤ ε) : Integrable f μ := by
+  choose g hg hfg using fun k : ℕ ↦ h (1 / ((k : ℝ) + 1)) Nat.one_div_pos_of_nat
+  have hlim : ∀ᵐ t ∂μ, Tendsto (fun k ↦ g k t) atTop (𝓝 (f t)) := by
+    filter_upwards [ae_all_iff.2 hfg] with t ht
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) tendsto_one_div_add_atTop_nhds_zero_nat
+    rw [norm_sub_rev]
+    exact ht k
+  apply integrable_of_norm_sub_le
+    (aestronglyMeasurable_of_tendsto_ae atTop (fun k ↦ (hg k).aestronglyMeasurable) hlim)
+    (hg 0) (integrable_const (1 : ℝ))
+  simpa [norm_sub_rev] using hfg 0
 
 /-- If `f` is integrable for the measure `μ` weighted by `‖h‖ₑ`, then `f • h` is integrable for
 `μ`. -/

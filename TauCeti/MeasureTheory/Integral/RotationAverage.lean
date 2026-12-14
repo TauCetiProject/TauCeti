@@ -22,11 +22,13 @@ For `m : ℕ` the rotation average `TauCeti.rotationAverage m u` of a function `
 averages the `m` translates of `u` by the multiples of `1 / m`, reduced modulo one:
 `t ↦ m⁻¹ • ∑_{j < m} u (fract (t + j / m))`. On `[0, 1)` this is the Birkhoff average of `u` of
 length `m` under the rotation `t ↦ fract (t + 1 / m)`
-(`TauCeti.rotationAverage_eq_birkhoffAverage`). Jessen's theorem states that these averages
+(`TauCeti.rotationAverage_eq_birkhoffAverage`), and every point of `[0, 1)` has period `m` under
+this rotation (`TauCeti.isPeriodicPt_fract_add_inv`). Jessen's theorem states that these averages
 converge to the mean of `u`. This file proves the convergence in `Lᵖ` for finite `p`, which holds
 along every sequence of orders tending to infinity. Almost everywhere convergence along
 successively divisible orders, where the averages are conditional expectations onto the sets
-invariant under the corresponding rotations, is not treated here.
+invariant under the corresponding rotations, is proved in
+`TauCeti.Probability.Martingale.Convergence.Jessen`.
 
 The main results are:
 
@@ -77,16 +79,18 @@ under the rotation `t ↦ fract (t + m⁻¹)`; in general it is that Birkhoff av
 theorem rotationAverage_eq_birkhoffAverage (m : ℕ) (u : ℝ → E) (t : ℝ) :
     rotationAverage m u t =
       birkhoffAverage ℝ (fun x : ℝ ↦ Int.fract (x + (m : ℝ)⁻¹)) u m (Int.fract t) := by
-  have hit (k : ℕ) : (fun x : ℝ ↦ Int.fract (x + (m : ℝ)⁻¹))^[k] (Int.fract t) =
-      Int.fract (t + k / (m : ℝ)) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [iterate_succ_apply', ih, Int.fract_fract_add]
-      congr 1
-      push_cast
-      ring
-  simp only [rotationAverage_apply, birkhoffAverage, birkhoffSum, hit]
+  simp only [rotationAverage_apply, birkhoffAverage, birkhoffSum, Int.iterate_fract_add_apply_fract,
+    div_eq_mul_inv]
+
+/-- Every point of `[0, 1)` has period `m` under the rotation `t ↦ fract (t + m⁻¹)` of the
+circle. -/
+theorem isPeriodicPt_fract_add_inv (m : ℕ) {t : ℝ} (ht : t ∈ Ico (0 : ℝ) 1) :
+    IsPeriodicPt (fun x : ℝ ↦ Int.fract (x + (m : ℝ)⁻¹)) m t := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · exact isPeriodicPt_zero _ _
+  have h := Int.iterate_fract_add_apply_fract (m : ℝ)⁻¹ t m
+  rwa [Int.fract_eq_self.2 ht, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hm), Int.fract_add_one,
+    Int.fract_eq_self.2 ht] at h
 
 /-- The rotation average of order `0` is the empty average, zero. -/
 @[simp]

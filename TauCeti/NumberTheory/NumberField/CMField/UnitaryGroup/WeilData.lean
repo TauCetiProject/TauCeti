@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.B
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
 # Weil data of a CM field
@@ -68,6 +69,10 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
   extended base inverse different, the Weil lattice times its conjugate is the relative inverse
   different, so its Hermitian trace pairing is integral over `ℤ`.
 * `TauCeti.WeilData.forall_selfDualAddChar_mul_eq_one_iff`: `Ô` is self-dual for `ψ₀`.
+* `TauCeti.WeilData.isUnit_of_forall_selfDualAddChar_mul_eq_one_iff`,
+  `TauCeti.WeilData.isUnit_of_forall_map_selfDualAddChar_eq`: a finite adele `c` with
+  `ψ₀(c z) = 1 ↔ ψ₀(z) = 1` for all `z` is a unit; so is `b` when a ring endomorphism `σ` of `ℂ`
+  satisfies `σ(ψ₀(z)) = ψ₀(b * star b * z)`.
 * `TauCeti.WeilData.exists_selfDualAddChar_mul_ne_one`: `ψ₀` separates the finite adeles: a
   nonzero `x` has a multiple `c x` with `ψ₀(c x) ≠ 1`.
 * `TauCeti.WeilData.forall_selfDualAddChar_star_dotProduct_eq_one_iff`: `Ôⁿ` is self-dual for
@@ -297,6 +302,24 @@ theorem forall_selfDualAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 E) E) :
   rw [forall_finiteAdeleAddChar_mul_eq_one_iff,
     mem_finiteAdelicIdeal_iff W.scaleIdele W.toFractionalIdeal_scaleIdele,
     Units.inv_mul_cancel_left]
+
+/-- **A finite adele preserving the kernel of `ψ₀` is a unit**: if `ψ₀(c z) = 1` exactly when
+`ψ₀(z) = 1`, for every finite adele `z`, then `c` is a unit. -/
+theorem isUnit_of_forall_selfDualAddChar_mul_eq_one_iff {c : FiniteAdeleRing (𝓞 E) E}
+    (h : ∀ z, W.selfDualAddChar (c * z) = 1 ↔ W.selfDualAddChar z = 1) : IsUnit c := by
+  refine FiniteAdeleRing.isUnit_of_forall_mul_mem_integralAdeles_iff fun z ↦ ?_
+  rw [← W.forall_selfDualAddChar_mul_eq_one_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+  simp_rw [mul_assoc c, h]
+
+/-- **The scaling of `ψ₀` forces a unit**: if a ring endomorphism `σ` of `ℂ` satisfies
+`σ(ψ₀(z)) = ψ₀(b * star b * z)` for every finite adele `z`, then `b` is a unit. -/
+theorem isUnit_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : FiniteAdeleRing (𝓞 E) E}
+    (h : ∀ z, σ (W.selfDualAddChar z) = W.selfDualAddChar (b * star b * z)) : IsUnit b :=
+  -- `ψ₀` and `z ↦ ψ₀(b * star b * z)` have the same kernel, as `σ` is injective
+  isUnit_of_mul_isUnit_left (y := star b) <| W.isUnit_of_forall_selfDualAddChar_mul_eq_one_iff
+    fun z ↦ by
+      rw [← Circle.coe_inj, ← h, Circle.coe_one, map_eq_one_iff σ σ.injective,
+        Circle.coe_eq_one]
 
 /-- **`ψ₀` separates the finite adeles.** A nonzero finite adele `x` has a multiple `c x` with
 `ψ₀(c x) ≠ 1`, since `Ô` is self-dual for `ψ₀`. -/

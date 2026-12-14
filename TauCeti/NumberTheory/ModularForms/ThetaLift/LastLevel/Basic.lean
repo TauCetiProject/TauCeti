@@ -17,6 +17,8 @@ block upper triangular reduction at the twist places. The character is the produ
 residue characters of the diagonal block determinants. Only the newly added blocks enter
 this product: supply them as a finite set, omitting the initial block. The character is
 trivial on the principal level of the product of all the chosen and twist primes.
+At a chosen place the last level lies in the residue level of that place with trivial residue
+(`TauCeti.ThetaLift.lastLevel_le_residueLevel_of_mem`).
 
 The level and character follow `New.Data.lastLevel` and `New.Data.lastLevelChar` in
 `grh/src/New/UpperBound/Objects/RowChain.lean` of [lsernau/grh-lean][short-proof].
@@ -71,6 +73,16 @@ theorem mem_lastLevel_iff {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι �
     exact ⟨⟨g, hg₀⟩, rfl, coe_mem_lastLevel_iff.mp hg⟩
   · rintro ⟨h, rfl, hC, hQ⟩
     exact coe_mem_lastLevel_iff.mpr ⟨hC, hQ⟩
+
+/-- At a chosen place `w ∈ C`, the last level lies in the residue level of `w` with trivial
+residue: its points reduce to `1` at `w`. -/
+theorem lastLevel_le_residueLevel_of_mem {C Q : Finset (HeightOneSpectrum (𝓞 E))} (b : ι → β)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ C) :
+    lastLevel C Q b ≤ residueLevel E ι (fun _ : Unit ↦ w) ⊥ := fun g hg ↦ by
+  obtain ⟨h, rfl, hC, -⟩ := mem_lastLevel_iff.1 hg
+  refine coe_mem_residueLevel_iff.2 (Subgroup.mem_bot.2 (funext fun _ ↦ ?_))
+  rw [integralAdelicUnitaryGroup.residuePi_apply, Pi.one_apply]
+  exact hC w hw
 
 /-- Any principal level divisible by each chosen and twist prime is contained in the last level. -/
 theorem principalUnitaryLevel_le_lastLevel {C Q : Finset (HeightOneSpectrum (𝓞 E))}

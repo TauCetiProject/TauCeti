@@ -33,7 +33,9 @@ hypotheses, and then transferred to real sums.
 ## Main statements
 
 * `DiscreteConvolution.addConvolutionExists_of_memℓp`: on a right-cancellative additive monoid,
-  the convolution of a bounded family with a summable one exists.
+  the convolution of a bounded family with a summable one exists; and
+  `DiscreteConvolution.addConvolutionExists_of_memℓp'`: on a left-cancellative one, the
+  convolution of a summable family with a bounded one exists.
 * `DiscreteConvolution.enorm_addConvolution_le`: on an additive monoid,
   `‖(f ⋆ g) x‖ₑ ≤ ‖L‖ₑ (‖f‖ₑ ⋆ ‖g‖ₑ) x`.
 * `DiscreteConvolution.tsum_addRingConvolution_sq_le` and
@@ -70,13 +72,14 @@ namespace DiscreteConvolution
 
 section Existence
 
-variable {𝕜 M E E' F : Type*} [NontriviallyNormedField 𝕜] [AddRightCancelMonoid M]
+variable {𝕜 M E E' F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- On a right-cancellative additive monoid, the convolution of a bounded family with a
 summable family exists. -/
-theorem addConvolutionExists_of_memℓp [CompleteSpace F] (L : E →L[𝕜] E' →L[𝕜] F) {f : M → E}
+theorem addConvolutionExists_of_memℓp [AddRightCancelMonoid M] [CompleteSpace F]
+    (L : E →L[𝕜] E' →L[𝕜] F) {f : M → E}
     {g : M → E'} (hf : Memℓp f ∞) (hg : Memℓp g 1) :
     AddConvolutionExists L.toLinearMap₁₂ f g := by
   intro x
@@ -95,6 +98,29 @@ theorem addConvolutionExists_of_memℓp [CompleteSpace F] (L : E →L[𝕜] E' �
     _ ≤ ‖L‖ * C * ‖g ab.val.2‖ := by
         gcongr
         exact hC ⟨_, rfl⟩
+
+/-- On a left-cancellative additive monoid, the convolution of a summable family with a
+bounded family exists. -/
+theorem addConvolutionExists_of_memℓp' [AddLeftCancelMonoid M] [CompleteSpace F]
+    (L : E →L[𝕜] E' →L[𝕜] F) {f : M → E} {g : M → E'} (hf : Memℓp f 1) (hg : Memℓp g ∞) :
+    AddConvolutionExists L.toLinearMap₁₂ f g := by
+  intro x
+  obtain ⟨C, hC⟩ := memℓp_infty_iff.1 hg
+  have hf' : Summable fun y ↦ ‖f y‖ := by simpa using (memℓp_gen_iff (by simp)).1 hf
+  -- The first coordinate is injective on the fibre at `x`.
+  have hinj : Function.Injective fun ab : addFiber x ↦ ab.val.1 := fun ab ab' h ↦ by
+    have h₁ := mem_addFiber.1 ab.property
+    have h₂ := mem_addFiber.1 ab'.property
+    have h' : ab.val.1 = ab'.val.1 := h
+    refine Subtype.ext <| Prod.ext h (add_left_cancel (a := ab.val.1) ?_)
+    rw [h₁, h', h₂]
+  refine Summable.of_norm_bounded ((hf'.comp_injective hinj).mul_left (‖L‖ * C)) fun ab ↦ ?_
+  calc ‖L.toLinearMap₁₂ (f ab.val.1) (g ab.val.2)‖ ≤ ‖L‖ * ‖f ab.val.1‖ * ‖g ab.val.2‖ :=
+        L.le_opNorm₂ _ _
+    _ ≤ ‖L‖ * ‖f ab.val.1‖ * C := by
+        gcongr
+        exact hC ⟨_, rfl⟩
+    _ = ‖L‖ * C * ‖f ab.val.1‖ := by ring
 
 end Existence
 

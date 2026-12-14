@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.NilHecke.DotConjugation
 import TauCeti.Algebra.Polynomial.Semiconj
 import Mathlib.Algebra.Polynomial.Smeval
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Moving dots across a crossing in a quiver Hecke algebra
@@ -59,6 +60,23 @@ theorem reflection_mul_y {r : Fin (n - 1)} {i : Fin n → I}
   semiconjBy_one_add_sub_mul_mul (commute_y _ _).eq (commute_y_e _ i).eq
     (by rw [y_mul_psi, ite_eq_left h])
 
+/-- Multiplying a reflection by the right dot exchanges it with the left dot. -/
+theorem reflection_mul_y_succ {r : Fin (n - 1)} {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    reflection (P := P) r i * y ⟨r + 1, by omega⟩ =
+      y ⟨r, by omega⟩ * reflection r i := by
+  have hy := psi_mul_y (P := P) r i
+  simp only [h, ↓reduceIte] at hy
+  calc reflection (P := P) r i * y ⟨r + 1, by omega⟩
+      = y ⟨r + 1, by omega⟩ * e i + (y ⟨r, by omega⟩ - y ⟨r + 1, by omega⟩) *
+          (psi r * y ⟨r + 1, by omega⟩ * e i) := by
+        rw [reflection_def]
+        noncomm_ring [(commute_y_e (P := P) ⟨r + 1, by omega⟩ i).symm.eq]
+    _ = y ⟨r, by omega⟩ * reflection r i := by
+        rw [hy, reflection_def]
+        noncomm_ring [(commute_y (P := P) (n := n)
+          ⟨r + 1, by omega⟩ ⟨r, by omega⟩).left_comm]
+
 /-- On an equal-colour sequence, the reflection squares to the sequence idempotent. -/
 @[simp]
 theorem reflection_mul_self {r : Fin (n - 1)} {i : Fin n → I}
@@ -83,6 +101,24 @@ theorem e_mul_reflection {r : Fin (n - 1)} {i : Fin n → I}
       (((commute_y_e _ i).symm.sub_right (commute_y_e _ i).symm).mul_right
         (commute_psi_e_of_eq r h).symm)
   rw [reflection_def, ← mul_assoc, hc.eq, mul_assoc, e_mul_e, ite_eq_left rfl]
+
+/-- On equal colours the reflection permutes every dot by the adjacent transposition. -/
+theorem reflection_mul_y_swap {r : Fin (n - 1)} {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) (t : Fin n) :
+    reflection (P := P) r i * y t =
+      y (Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ t) * reflection r i := by
+  by_cases ht : t = ⟨r, by omega⟩
+  · subst t
+    rw [Equiv.swap_apply_left, reflection_mul_y h]
+  · by_cases ht' : t = ⟨r + 1, by omega⟩
+    · subst t
+      rw [Equiv.swap_apply_right, reflection_mul_y_succ h]
+    · rw [Equiv.swap_apply_of_ne_of_ne ht ht']
+      have hd : Commute (psi (P := P) r) (y t) :=
+        commute_psi_y r t (fun h => ht (Fin.ext h)) (fun h => ht' (Fin.ext h))
+      exact (((Commute.one_left _).add_left
+        (((commute_y _ _).sub_left (commute_y _ _)).mul_left hd)).mul_left
+          (commute_y_e _ i).symm).eq
 
 /-- On an equal-colour sequence, a polynomial in the right dot is the reflection conjugate of
 the same polynomial in the left dot. -/

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The unitary group of a sesquilinear form
@@ -47,7 +48,9 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 
 ## Main results
 
-* `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`.
+* `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`, and
+  `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership is preservation of the form,
+  `⟨g x, g y⟩ = ⟨x, y⟩`.
 * `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
@@ -112,6 +115,21 @@ theorem mem_unitaryGroupOf_iff {g : GL n R} :
 theorem unitaryGroupOf.ext {g h : unitaryGroupOf A}
     (H : ((g : GL n R) : Matrix n n R) = ((h : GL n R) : Matrix n n R)) : g = h :=
   Subtype.ext <| Units.ext H
+
+/-- **`unitaryGroupOf A` is the group of isometries of the form**: `g ∈ unitaryGroupOf A` exactly
+when `⟨g x, g y⟩ = ⟨x, y⟩` for all `x` and `y`, where `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
+theorem mem_unitaryGroupOf_iff_forall_dotProduct {g : GL n R} :
+    g ∈ unitaryGroupOf A ↔ ∀ x y : n → R,
+      star ((g : Matrix n n R) *ᵥ x) ⬝ᵥ A *ᵥ (g *ᵥ y) = star x ⬝ᵥ A *ᵥ y := by
+  -- `⟨g x, g y⟩` is the value at `(x, y)` of the form of `star g * A * g`.
+  have key (x y : n → R) : star ((g : Matrix n n R) *ᵥ x) ⬝ᵥ A *ᵥ ((g : Matrix n n R) *ᵥ y) =
+      star x ⬝ᵥ (star (g : Matrix n n R) * A * (g : Matrix n n R)) *ᵥ y := by
+    rw [star_eq_conjTranspose, star_dotProduct_conjTranspose_mul_mul_mulVec]
+  simp only [key, mem_unitaryGroupOf_iff]
+  refine ⟨fun h x y ↦ by rw [h], fun h ↦ ?_⟩
+  -- Evaluate both forms at pairs of standard basis vectors.
+  ext i j
+  simpa [mulVec_single_one, Pi.star_single] using h (Pi.single i 1) (Pi.single j 1)
 
 /-- For an element `g` of `unitaryGroupOf A`, `A * g⁻¹ = star g * A`; no invertibility of `A` is
 needed. -/

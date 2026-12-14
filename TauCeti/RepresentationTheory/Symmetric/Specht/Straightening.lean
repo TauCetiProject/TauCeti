@@ -13,8 +13,8 @@ import TauCeti.Algebra.Order.BigOperators.Sum.LtSum
 /-!
 # The Garnir element and the straightening algorithm
 
-The Garnir relation of `TauCeti/RepresentationTheory/Symmetric/Specht/Garnir.lean` says that the
-signed sum
+The Garnir relation of `TauCeti/RepresentationTheory/Symmetric/Specht/Garnir.lean` says that over
+any commutative ring the signed sum
 
 `∑_{σ} sgn(σ) e_{σt} = 0`
 
@@ -37,8 +37,9 @@ equal to `e_t` on the nose.  A column permutation `q` scales the polytabloid by 
 
 `N · e_t + ∑_{σ ∉ colSubgroup t} sgn(σ) e_{σt} = 0`,
 
-where `N` counts the permutations supported in `X` that preserve the columns of `t`; `N` is
-positive because the identity is one of them, so `e_t` is `-1/N` times the second sum.  This is the
+where `N` counts the permutations supported in `X` that preserve the columns of `t`.  The identity
+is one of them, so `N` is positive.  Over `ℚ` it is invertible, and `e_t` is `-1/N` times the
+second sum; this division is not available over an arbitrary commutative ring.  This is the
 classical passage from the antisymmetrizer of `X` to the *Garnir element*, a signed sum over a
 transversal of the internal permutations, written here without choosing a transversal: the terms
 are constant on the cosets, so counting them suffices.
@@ -131,8 +132,8 @@ theorem card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero (t 
     ({σ : Equiv.Perm (Fin μ.card) | ∀ k ∉ X, σ k = k} : Finset (Equiv.Perm (Fin μ.card)))
     (fun σ => σ ∈ colSubgroup t)
     (fun σ => ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) (relabel σ t))
-  rw [sum_sign_smul_polytabloid_relabel_eq_zero t hX hcard, Finset.filter_filter,
-    Finset.filter_filter] at hsplit
+  rw [sum_sign_smul_polytabloid_relabel_eq_zero (R := ℚ) t hX hcard,
+    Finset.filter_filter, Finset.filter_filter] at hsplit
   -- an internal permutation scales `e_t` by its sign twice over, so contributes `e_t`
   have hconst : ∀ σ ∈ ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
       Finset (Equiv.Perm (Fin μ.card))),

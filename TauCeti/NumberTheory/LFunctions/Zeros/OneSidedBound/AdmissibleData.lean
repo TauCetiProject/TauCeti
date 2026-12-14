@@ -163,6 +163,25 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
   simpa only [Int.cast_mul, Int.cast_natCast] using
     D.πM.intCast_norm_eq_mul_complexConj.trans D.πM_mul_conj
 
+/-- The conjugate of the stored quadratic norm witness, viewed in the cyclotomic host. -/
+def AdmissibleData.auxiliaryLevelFactor {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : 𝓞 (P.hostField (22 * D.e)) :=
+  algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))
+    (ringOfIntegersComplexConj P.baseField D.πM)
+
+/-- The image of the conjugate norm witness in the host. -/
+theorem AdmissibleData.auxiliaryLevelFactor_def {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.auxiliaryLevelFactor =
+    algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))
+      (ringOfIntegersComplexConj P.baseField D.πM) := (rfl)
+
+/-- The selected integral level factor is nonzero. -/
+theorem AdmissibleData.πN_ne_zero {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.πN ≠ 0 := by
+  apply left_ne_zero_of_mul (b := ringOfIntegersComplexConj _ D.πN)
+  rw [D.πN_mul_conj]
+  exact Nat.cast_ne_zero.mpr D.prime_N.ne_zero
+
 namespace AdmissibleData
 
 /-- Powers of the initial cutoff up to the separation exponent are bounded by the second cutoff. -/
@@ -200,9 +219,14 @@ theorem constantBound_le_log_b (D : AdmissibleData P vacuumBound x) :
     P.constantBound vacuumBound ≤ log (D.b : ℝ) :=
   P.constantBound_le_log vacuumBound D.constant_le
 
+/-- The logarithm of the large cutoff dominates `64` and both arithmetic parameters. -/
+theorem max_le_log_b (D : AdmissibleData P vacuumBound x) :
+    max 64 (max (P.d : ℝ) (P.q₀ : ℝ)) ≤ log (D.b : ℝ) :=
+  (P.max_le_constantBound vacuumBound).trans D.constantBound_le_log_b
+
 /-- The large cutoff of admissible data has logarithm at least `64`. -/
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
-  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans D.constantBound_le_log_b
+  (le_max_left _ _).trans D.max_le_log_b
 
 /-- The logarithm of the large scale is at most the short cutoff. -/
 theorem log_b_le_cutoff (D : AdmissibleData P vacuumBound x) : log (D.b : ℝ) ≤ x :=
@@ -218,9 +242,7 @@ theorem log_N_le (D : AdmissibleData P vacuumBound x) :
   have hL := D.sixty_four_le_log_b
   have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
   have hd : (P.d : ℝ) ≤ D.x₁ := calc
-    _ ≤ P.constantBound vacuumBound :=
-      (le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))
-    _ ≤ log (D.b : ℝ) := D.constantBound_le_log_b
+    _ ≤ log (D.b : ℝ) := (le_max_left _ _).trans ((le_max_right _ _).trans D.max_le_log_b)
     _ ≤ D.x₁ := D.log_b_le_cutoff.trans (Nat.cast_le.mpr hxx₁)
   have hq : (P.q₁ (22 * D.e) : ℝ) * D.x₁ ≤ D.b := by
     exact_mod_cast Nat.le_of_dvd D.b_pos D.order_mul_dvd_b

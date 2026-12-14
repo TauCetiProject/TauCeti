@@ -10,6 +10,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Existence
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
+import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 
 /-!
 # Checks for the even-weight automorphy divisor at level one
@@ -20,14 +21,20 @@ one cusp. The weight-`k` divisor of the automorphy sheaf of `SL(2, ℤ)` therefo
 (`Subgroup.degree_automorphyDivisor_map_sl2zToPSL2R`).
 
 * `automorphySections_two_eq_bot`: in weight `2` the degree is `-2 + 0 + 0 + 1 = -1`, so there are
-  no modular forms of weight `2` and level one, although meromorphic forms of weight `2` exist,
-  such as the coefficient `f` of `π^* ω = f dτ`. Without the floors the degree would be
+  no modular forms of weight `2` and level one. Without the floors the degree would be
   `-2 + 1 / 2 + 2 / 3 + 1 = 1 / 6`.
+* `exists_meromorphic_weight_two`: weight-`2` automorphic functions of level one that are
+  meromorphic on `ℍ` and not identically zero do exist, such as the coefficient `f` of
+  `π^* ω = f dτ` for a meromorphic `1`-form `ω` on `X(1)`. No condition at the cusp is asserted;
+  the vanishing above concerns forms holomorphic on `ℍ` and at the cusp.
 * `automorphySections_three_eq_bot`: in weight `3` the element `-I ∈ SL(2, ℤ)` acts by the
   scalar `(-1) ^ 3 = -1`, so every section vanishes.
 * `finrank_automorphySections_four`: in weight `4`, where `-I` acts by `+1`, the degree is
-  `-4 + 1 + 1 + 2 = 0` and Riemann–Roch on the genus-`0` curve gives a line of forms (classically
-  the line spanned by the Eisenstein series `E₄`, which is not shown here).
+  `-4 + 1 + 1 + 2 = 0` and Riemann–Roch on the genus-`0` curve gives a line of forms.
+* Mathlib's modular forms of weight `4` and level one, also a line
+  (`ModularForm.levelOne_weight_four_rank_one`), are spanned by the Eisenstein series `E₄`
+  (`ModularForm.span_singleton_E₄_eq_top`). Identifying them with the sections above is not
+  shown here.
 
 ## References
 
@@ -111,6 +118,25 @@ theorem automorphySections_two_eq_bot :
   norm_num only at this
   exact Submodule.eq_bot_of_subsingleton
 
+/-- **Weight-`2` automorphic functions of level one that are meromorphic on `ℍ` exist**: for a
+meromorphic `1`-form `ω` on `X(1)` that is not identically zero, the coefficient `f` of the
+pullback `π^* ω = f dτ` satisfies the weight-`2` transformation law of the automorphy sections, is
+meromorphic on `ℍ`, and is not identically zero near any point of `ℍ`. No condition at the cusp
+is asserted. The forms of weight `2` that are holomorphic on `ℍ` and at the cusp vanish
+(`automorphySections_two_eq_bot`). -/
+theorem exists_meromorphic_weight_two :
+    ∃ f : ℍ → ℂ,
+      (∀ g ∈ (⊤ : Subgroup SL(2, ℤ)).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)),
+        ∀ τ : ℍ, f (g • τ) = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ 2 * f τ) ∧
+      ∀ τ : ℍ, RiemannSurface.MeromorphicAt f τ ∧ RiemannSurface.meromorphicOrderAt f τ ≠ ⊤ := by
+  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor
+    (X := ((⊤ : Subgroup SL(2, ℤ)).map sl2zToPSL2R).CompactifiedQuotient)
+  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
+  refine ⟨pullbackCoeff ω, fun g hg τ ↦ pullbackCoeff_smul ω ?_ τ, fun τ ↦
+    ⟨meromorphicAt_pullbackCoeff ω (hω _), meromorphicOrderAt_pullbackCoeff_ne_top ω hω hω₀ τ⟩⟩
+  rw [← map_mk'_map_top]
+  exact Subgroup.mem_map_of_mem _ hg
+
 /-- **In weight `3` the element `-I` forces every section to vanish.** -/
 theorem automorphySections_three_eq_bot :
     automorphySections
@@ -141,5 +167,9 @@ theorem finrank_automorphySections_four :
   refine LinearEquiv.finrank_eq
     (automorphySectionsEquivDivisorSections ω map_mk'_map_top hω hω₀ (n := 2)) |>.trans ?_
   omega
+
+-- In weight `4`, Mathlib's modular forms of level one are the line spanned by `E₄`.
+example : ℂ ∙ ModularForm.E₄ = ⊤ :=
+  ModularForm.span_singleton_E₄_eq_top
 
 end TauCeti.Examples.AutomorphyDivisor

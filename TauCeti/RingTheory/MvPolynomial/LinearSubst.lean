@@ -58,6 +58,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `MvPolynomial.aeval_linearSubst`: `linearSubst M p` evaluated at `x` is `p` evaluated at
   `M *ᵥ x`.
 * `MvPolynomial.linearSubst_mul`: the substitution is a right action.
+* `MvPolynomial.linearSubst_X_add_C_mul_X`: if `a ^ 2 = -1`, substituting along
+  `!![c, s; -s, c]` multiplies `X₀ + a X₁` by `c - a s`.
 * `LinearMap.compMvPolynomial_toAffineMap`: precomposition of polynomials with a linear map, as an
   affine map, is the linear substitution by its matrix.
 * `MvPolynomial.linearSubst_zero`, `MvPolynomial.constantCoeff_linearSubst`,
@@ -120,6 +122,18 @@ theorem linearSubst_eq_aeval (M : Matrix σ σ R) :
 theorem linearSubst_X (M : Matrix σ σ R) (i : σ) :
     linearSubst M (X i) = ∑ j, C (M i j) * X j :=
   aeval_X _ _
+
+/-- For a square root `a` of `-1`, the substitution along `!![c, s; -s, c]` multiplies the
+isotropic linear form `X₀ + a X₁` by `c - a s`. -/
+theorem linearSubst_X_add_C_mul_X {R : Type*} [CommRing R] {a : R}
+    (ha : a ^ 2 = -1) (c s : R) :
+    linearSubst !![c, s; -s, c] (X 0 + C a * X 1 : MvPolynomial (Fin 2) R) =
+      C (c - a * s) * (X 0 + C a * X 1) := by
+  have ha' : (C (a ^ 2) : MvPolynomial (Fin 2) R) = -1 := by rw [ha, map_neg, map_one]
+  simp only [map_add, map_mul, linearSubst_X, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, map_neg, map_sub,
+    map_pow, algHom_C, algebraMap_eq] at ha' ⊢
+  linear_combination (C s * X 1 : MvPolynomial (Fin 2) R) * ha'
 
 /-- Changing the coefficients commutes with substitution, after mapping the matrix entries. -/
 theorem map_linearSubst {S : Type*} [CommSemiring S] (f : R →+* S) (M : Matrix σ σ R)
