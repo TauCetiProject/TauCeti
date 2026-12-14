@@ -50,9 +50,9 @@ the defining predicates.
   of an infinite product (sum).
 * `Multipliable.tprod_Ici_eq_mul`, `Summable.tsum_Ici_eq_add`: split off the least element
   of a closed upper interval in a partial order.
-* `Multipliable.tprod_Ioi_eq_mul`, `Summable.tsum_Ioi_eq_add`: in any `SuccAddOrder` without a
-  maximum (such as `ℕ` or `ℤ`), the tail over `Set.Ioi n` splits off its first factor (term)
-  `f (n + 1)`.
+* `Multipliable.tprod_Ioi_eq_mul`, `Summable.tsum_Ioi_eq_add`: if `n` is not maximal in a
+  `SuccAddOrder`, split off the first factor (term) `f (n + 1)` of the tail over `Set.Ioi n`.
+  This includes every finite cut in `ℕ∞`.
 * `Filter.Tendsto.prod_Ioc_prod_atBot_atTop`, `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: in any
   locally finite linear order, if the partial products (sums) over `Ioc a c` and `Ioc c b`
   converge, then so do the two-sided partial products (sums) over `Ioc a b` as `a → -∞` and
@@ -261,15 +261,15 @@ theorem Multipliable.tprod_Ici_eq_mul {ι α : Type*} [PartialOrder ι] [CommMon
   rw [← Set.insert_Ioi, ← Set.singleton_union, Multipliable.tprod_union_of_disjoint
     (Set.disjoint_singleton_left.2 (lt_irrefl _)) .of_finite hf, tprod_singleton]
 
-/-- The tail `∏_{m > n} f m` splits off its first factor `f (n + 1)`, provided the tail
-`∏_{m > n + 1} f m` is multipliable. -/
-@[to_additive (dont_translate := ι) /-- The tail `∑_{m > n} f m` splits off its first term
-`f (n + 1)`, provided the tail `∑_{m > n + 1} f m` is summable. -/]
+/-- If `n` is not maximal, split off the first factor `f (n + 1)` of the product over
+`Set.Ioi n` whenever the remaining tail is multipliable. -/
+@[to_additive (dont_translate := ι) /-- If `n` is not maximal, split off the first term `f (n + 1)`
+of the sum over `Set.Ioi n` whenever the remaining tail is summable. -/]
 theorem Multipliable.tprod_Ioi_eq_mul {ι α : Type*} [PartialOrder ι] [Add ι] [One ι]
-    [SuccAddOrder ι] [NoMaxOrder ι] [CommMonoid α] [TopologicalSpace α] [ContinuousMul α]
-    [T2Space α] {f : ι → α} {n : ι} (hf : Multipliable fun m : Set.Ioi (n + 1) ↦ f m) :
+    [SuccAddOrder ι] [CommMonoid α] [TopologicalSpace α] [ContinuousMul α] [T2Space α]
+    {f : ι → α} {n : ι} (hf : Multipliable fun m : Set.Ioi (n + 1) ↦ f m) (hn : ¬ IsMax n) :
     ∏' m : Set.Ioi n, f m = f (n + 1) * ∏' m : Set.Ioi (n + 1), f m := by
-  rw [← Order.Ici_succ, Order.succ_eq_add_one, hf.tprod_Ici_eq_mul]
+  rw [← Order.Ici_succ_of_not_isMax hn, Order.succ_eq_add_one, hf.tprod_Ici_eq_mul]
 
 open Filter Topology in
 /-- **Two-sided partial products over a locally finite linear order.** If the partial products
