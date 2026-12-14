@@ -47,7 +47,6 @@ subgroup is a proper subgroup of its isometry group: the hypothesis `8 < n` cann
 
 ## Main results
 
-* `TauCeti.IntegralLattice.smul_mem_checkerboardCarrier_iff`: signed permutations preserve `Dₙ`.
 * `smul_checkerboardSpinor_sub_checkerboardSpinor_mem_checkerboardCarrier_iff`: a signed
   permutation fixes the spinor class exactly when it changes an even number of signs.
 * `TauCeti.IntegralLattice.natCard_isometry_checkerboardPlusLattice`: for `8 ∣ n` and `n > 8`,
@@ -71,21 +70,6 @@ open DynkinType _root_.Matrix
 variable {n : ℕ}
 
 /-! ### Signed permutations of the coordinates -/
-
-/-- Permuting the coordinates preserves the checkerboard lattice. -/
-private theorem comp_perm_mem_checkerboardCarrier_iff (σ : Equiv.Perm (Fin n))
-    (x : Fin n → ℚ) : (fun k ↦ x (σ k)) ∈ checkerboardCarrier n ↔ x ∈ checkerboardCarrier n := by
-  simp only [mem_checkerboardCarrier_iff, Equiv.sum_comp σ x]
-  rw [σ.forall_congr_right (q := fun k ↦ ∃ z : ℤ, x k = z)]
-
-/-- **Signed permutations preserve the checkerboard lattice `Dₙ`**: they keep a vector integral,
-and they change its coordinate sum by an even integer. -/
-theorem smul_mem_checkerboardCarrier_iff (w : WreathProduct ℤˣ (Fin n)) (x : Fin n → ℚ) :
-    w • x ∈ checkerboardCarrier n ↔ x ∈ checkerboardCarrier n := by
-  have h : w • x = signedEquiv w.left (Equiv.refl _) (fun k ↦ x (w.right⁻¹ k)) := by
-    funext k
-    simp [Units.smul_def, zsmul_eq_mul]
-  rw [h, signedEquiv_mem_checkerboardCarrier_iff, comp_perm_mem_checkerboardCarrier_iff]
 
 /-- **The stabilizer of the spinor class is the even-sign subgroup.** A signed permutation `w`
 moves the spinor vector `s` by an element of `Dₙ` exactly when it changes an even number of
@@ -175,24 +159,13 @@ theorem checkerboardPlusSignedIsometry_apply (hn : 8 ∣ n) (w : typeDWeylSubgro
     checkerboardPlusSignedIsometry hn w x = (w : WreathProduct ℤˣ (Fin n)) • x :=
   signedIsometry_apply hn w x
 
-/-- Distinct even-sign permutations give distinct isometries of `Dₙ⁺`: the signed permutation is
-read off the images of the standard basis vectors. -/
+/-- Distinct even-sign permutations give distinct isometries of `Dₙ⁺`, since signed permutations
+act faithfully on `ℚⁿ`. -/
 theorem checkerboardPlusSignedIsometry_injective (hn : 8 ∣ n) :
     Function.Injective (checkerboardPlusSignedIsometry hn) := by
-  refine (injective_iff_map_eq_one _).mpr fun w hw ↦ Subtype.ext ?_
-  have key (i : Fin n) : (w : WreathProduct ℤˣ (Fin n)).right i = i ∧
-      (w : WreathProduct ℤˣ (Fin n)).left i = 1 := by
-    have h := congrArg (fun e ↦ e (Pi.single i 1)) hw
-    simp only [checkerboardPlusSignedIsometry_apply, Isometry.one_apply,
-      WreathProduct.smul_single] at h
-    have hval := congrFun h ((w : WreathProduct ℤˣ (Fin n)).right i)
-    rw [Pi.single_eq_same] at hval
-    by_cases hr : (w : WreathProduct ℤˣ (Fin n)).right i = i
-    · rw [hr, Pi.single_eq_same] at hval
-      exact ⟨hr, by simpa [Units.smul_def] using hval⟩
-    · rw [Pi.single_eq_of_ne hr] at hval
-      simp [Units.smul_def] at hval
-  exact SemidirectProduct.ext (funext fun i ↦ (key i).2) (Equiv.ext fun i ↦ (key i).1)
+  refine (injective_iff_map_eq_one _).mpr fun w hw ↦ Subtype.ext <| eq_of_smul_eq_smul
+    (α := Fin n → ℚ) fun x ↦ by
+      simpa using congrArg (fun e ↦ e x) hw
 
 /-! ### Every isometry of `Dₙ⁺` is a signed permutation beyond rank eight -/
 
