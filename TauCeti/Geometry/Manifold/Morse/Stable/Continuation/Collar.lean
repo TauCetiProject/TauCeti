@@ -972,9 +972,9 @@ theorem exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords [Co
       hX₀.parametrizedPairSlice hX₁ F p r) := by
     by_cases hw : IsUnbroken w
     · exact subset_closure (reading_mem_parametrizedRecords hΦF hw)
-    · exact (h.exists_homeomorph_Ico_of_mem_ends h₀ h₁ hf₀ hf₁ hF.continuous hind j₀.property
+    · exact h.parametrizedEndRecords_subset_closure h₀ h₁ hf₀ hf₁ hF.continuous hind j₀.property
         hgap₀ (lt_apply_of_mem j₁) hgap₁ hF hG hGF hFG p.property r.property hedge
-        (h.reading_mem_parametrizedEndRecords_of_not_and h₀ h₁ hf₀ hΦF hind hgap₀ hgap₁ hw)).1
+        (h.reading_mem_parametrizedEndRecords_of_not_and h₀ h₁ hf₀ hΦF hind hgap₀ hgap₁ hw)
   -- It is a homeomorphism onto that closure, since its range is closed and contains the records.
   obtain ⟨Θ, hΘ⟩ := hπc.exists_homeomorph_closure_of_injective
     (h.injective_reading h₀ h₁ hf₀ hΦF hc₀ hc₁ hind hgap₀ hgap₁) hmem

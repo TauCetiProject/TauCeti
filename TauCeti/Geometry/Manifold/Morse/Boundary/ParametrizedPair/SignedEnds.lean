@@ -197,7 +197,7 @@ private theorem parametrizedRecordClosure_localModels :
     rw [mem_ofPred_eq, hρz]
     exact ⟨hz, hz₁⟩
   have hcpt : CompactSpace (parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁) :=
-    isCompact_iff_compactSpace.1 (hX₀.isCompact_closure_image_parametrizedRecord hX₁ Φ)
+    hX₀.compactSpace_closure_image_parametrizedRecord hX₁ Φ p q c₀ c₁
   have hfin := finite_of_forall_exists_homeomorph_Ico (F := ℝ)
     (B := Subtype.val ⁻¹' hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁) (Module.finrank_self ℝ) hBc hX
   -- The ends are finitely many, so near every point the other points are not ends.

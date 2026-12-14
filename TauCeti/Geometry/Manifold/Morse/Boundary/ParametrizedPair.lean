@@ -342,7 +342,7 @@ theorem isCompact_closure_image_parametrizedRecord :
 
 variable (p q c₀ c₁) in
 /-- The closure of the records of a parametrized intersection is a compact space. -/
-private theorem compactSpace_closure_image_parametrizedRecord :
+theorem compactSpace_closure_image_parametrizedRecord :
     CompactSpace (closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
       hX₀.parametrizedPairSlice hX₁ Φ p q)) :=
   isCompact_iff_compactSpace.1 (hX₀.isCompact_closure_image_parametrizedRecord hX₁ Φ)
