@@ -58,8 +58,8 @@ open Real
 namespace TauCeti
 
 /-- The weight `Γ(τ - n + 1) / Γ(-τ - n)` of the invariant form of the complementary series of
-`SU(1,1)`, meaningful for `-1 < τ < 0`; for integer `τ` it involves the junk values of `Γ` at its
-poles. -/
+`SU(1,1)`, meaningful for `-1 < τ < 0`. For integer `τ`, one or both arguments of `Γ` may be
+poles, depending on `n`. -/
 def complementaryWeight (τ : ℝ) (n : ℤ) : ℝ :=
   Gamma (τ - n + 1) / Gamma (-τ - n)
 
