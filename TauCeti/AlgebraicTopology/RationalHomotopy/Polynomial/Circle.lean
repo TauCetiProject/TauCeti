@@ -60,7 +60,6 @@ section Period
 variable (K : Type*) [Field K]
 
 /-- Integration of a polynomial one-form over the identified interval. -/
-@[expose]
 noncomputable def period : K[X] →ₗ[K] K where
   toFun q := PolynomialInterval.integral 0 1 (inr q)
   map_add' p q := by rw [inr_add, map_add]
@@ -70,7 +69,9 @@ variable {K}
 
 /-- Period is integration of the corresponding one-form over the polynomial interval. -/
 theorem period_apply (q : K[X]) :
-    period K q = PolynomialInterval.integral 0 1 (inr q) := rfl
+    period K q = PolynomialInterval.integral 0 1 (inr q) := by
+  rw [period]
+  rfl
 
 @[simp]
 theorem period_one : period K 1 = 1 := by
@@ -104,7 +105,7 @@ theorem exists_primitive_iff (q : K[X]) :
     obtain ⟨p, hp⟩ := derivative_surjective q
     have he : p.eval 0 = p.eval 1 := by
       have h : p.eval 1 - p.eval 0 = 0 := by
-        rw [← PolynomialInterval.integral_inr_derivative, hp]
+        rw [← PolynomialInterval.integral_inr_derivative, hp, ← period_apply]
         exact hq
       exact (sub_eq_zero.mp h).symm
     exact ⟨⟨p, he⟩, hp⟩
