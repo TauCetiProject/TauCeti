@@ -27,11 +27,13 @@ positive integer. DLMF §16.14(ii) records that Horn's series satisfy pairs of s
 equations; the systems are equivalent to the coefficient recurrences
 `(m + 1)(β + n − m − 1) c_{m+1,n} = (α + m)(β′ + m − n) c_{m,n}` of `G₂` and
 `(m + 1)(α + 2n − m − 1) c_{m+1,n} = (α′ + 2m − n)(α′ + 2m − n + 1) c_{m,n}` of `G₃` (and their
-mirror images in `n`), which follow from `Γ(z + 1) = z Γ(z)`. At a positive integer parameter
-the recurrences fail, and so do the systems in general: for instance at `β = 1` the coefficient
-of `x` is `0` on the left of the first equation and `α β′` on the right (for `β′` not a
-nonpositive integer). At a nonpositive integer parameter the function is identically `0`, by
-Mathlib's convention `Γ = 0` at the poles, and the systems hold trivially.
+mirror images in `n`), which follow from `Γ(z + 1) = z Γ(z)`. The hypotheses concern only the
+parameters entering through Gamma quotients, `β` and `β′` for `G₂` and `α` and `α′` for `G₃`.
+When one of them is a positive integer the recurrences can fail, and so can the systems: for
+instance at `β = 1` the coefficient of `x` is `0` on the left of the first equation and `α β′` on
+the right (for `β′` not a nonpositive integer). When one of them is a nonpositive integer the
+function is identically `0`, by Mathlib's convention `Γ = 0` at the poles, and the systems hold
+trivially.
 
 The proofs apply the termwise Euler operators of
 `TauCeti.Analysis.Complex.DoublePowerSeries` to the coefficient recurrences
