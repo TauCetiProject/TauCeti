@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.RotatingField
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Transverse
 import Mathlib.Analysis.ODE.Gronwall
+import TauCeti.Analysis.Calculus.Morse.CircleContinuation.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Analysis.Convex.Contractible
@@ -100,7 +101,7 @@ local instance circleNonTransverseTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi
 
 section Lifted
 
-variable {w ρ Θ Θ' : ℝ → ℝ} {C C' : ℝ}
+variable {w r : ℝ → ℝ}
 
 /-- On `[1/4, 5/6]` the factor `t (1 - t²)` is at least `1 / 5`. -/
 private theorem one_fifth_le_mul_one_sub_sq {t : ℝ} (ht : t ∈ Icc (1 / 4 : ℝ) (5 / 6)) :
@@ -111,144 +112,89 @@ private theorem one_fifth_le_mul_one_sub_sq {t : ℝ} (ht : t ∈ Icc (1 / 4 : �
 private theorem Icc_subset_Ioo_zero_one : Icc (1 / 4 : ℝ) (5 / 6) ⊆ Ioo 0 1 :=
   Icc_subset_Ioo (by norm_num) (by norm_num)
 
-/-- On `[1/4, 5/6]`, the factor `1 / (C t (1 - t²))` is at most `5 / C`. -/
-private theorem inv_mul_mul_one_sub_sq_le {t : ℝ} (hC : 0 < C) (ht : t ∈ Icc (1 / 4 : ℝ) (5 / 6)) :
-    (C * (t * (1 - t ^ 2)))⁻¹ ≤ 5 / C := by
-  have h := one_fifth_le_mul_one_sub_sq ht
-  rw [inv_le_comm₀ (by positivity) (by positivity), inv_div]
-  nlinarith
-
-variable (hΘ : ∀ t ∈ Ioo (0 : ℝ) 1,
-  HasDerivAt Θ (w (Θ t - π * ρ t) / (C * (t * (1 - t ^ 2)))) t)
-include hΘ
-
-/-- **Trapping.** Let `θ` solve `θ' = w (θ - π ρ(t)) / (C t (1 - t²))` on `(0, 1)`, with
-`θ(1/4) - π ρ(1/4) = π / 2`. If `π ρ' < w (π / 4) / C` on `[1/4, 5/6]`, then the relative angle
-`θ - π ρ` stays at least `π / 4` on `[1/4, 5/6]`: it can only cross `π / 4` upwards. -/
-private theorem pi_div_four_le_sub (hC : 0 < C) (hw : 0 < w (π / 4))
+/-- **Trapping.** Let `ρ(1/4) = 0` and `ρ(5/6) = 1`, and let the rate `C > 0` be so small that
+`π |ρ'| C < w (π / 4)` on `[1/4, 5/6]`. A solution of `θ' = (w (θ - π ρ(t)) / C) / (t (1 - t²))`
+with `θ(1/4) = π / 2` ends beyond `π` at the level `5/6`: its relative angle `θ - π ρ` can only
+cross `π / 4` upwards, so it stays at least `π / 4`. -/
+private theorem pi_lt_apply_five_div_six {ρ Θ : ℝ → ℝ} {C : ℝ}
     (hρ : ∀ t ∈ Icc (1 / 4 : ℝ) (5 / 6), HasDerivAt ρ (deriv ρ t) t)
-    (hρw : ∀ t ∈ Icc (1 / 4 : ℝ) (5 / 6), π * deriv ρ t < w (π / 4) / C)
-    (h₀ : Θ (1 / 4) - π * ρ (1 / 4) = π / 2) :
-    ∀ t ∈ Icc (1 / 4 : ℝ) (5 / 6), π / 4 ≤ Θ t - π * ρ t := by
-  have hd (t : ℝ) (ht : t ∈ Icc (1 / 4 : ℝ) (5 / 6)) :
-      HasDerivAt (fun t ↦ -(Θ t - π * ρ t))
-        (-(w (Θ t - π * ρ t) / (C * (t * (1 - t ^ 2))) - π * deriv ρ t)) t :=
-    ((hΘ t (Icc_subset_Ioo_zero_one ht)).sub ((hρ t ht).const_mul π)).neg
-  intro t ht
-  -- Compare `-(θ - π ρ)` with the constant barrier `-π / 4`, which it can only reach going down.
-  have h := image_le_of_deriv_right_lt_deriv_boundary (a := 1 / 4) (b := 5 / 6)
-    (f := fun t ↦ -(Θ t - π * ρ t)) (B := fun _ ↦ -(π / 4)) (B' := fun _ ↦ 0)
-    (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hd t (Ico_subset_Icc_self ht)).hasDerivWithinAt)
-    (by rw [h₀]; linarith [Real.pi_pos]) (fun _ ↦ hasDerivAt_const _ _) (fun s hs hs' ↦ by
-      have hs₁ := one_fifth_le_mul_one_sub_sq (Ico_subset_Icc_self hs)
-      have hs₂ : s * (1 - s ^ 2) < 1 := by
-        nlinarith [hs.1, hs.2, pow_pos (show (0 : ℝ) < s by linarith [hs.1]) 3]
-      have hψ : Θ s - π * ρ s = π / 4 := by linarith
-      have hle : w (π / 4) / C ≤ w (π / 4) / (C * (s * (1 - s ^ 2))) :=
-        div_le_div_of_nonneg_left hw.le (by positivity) (by nlinarith)
-      have := hρw s (Ico_subset_Icc_self hs)
-      rw [hψ]
-      linarith) ht
-  linarith
+    (hρw : ∀ t ∈ Icc (1 / 4 : ℝ) (5 / 6), π * |deriv ρ t| * C < w (π / 4)) (hC : 0 < C)
+    (hρ₀ : ρ (1 / 4) = 0) (hρ₁ : ρ (5 / 6) = 1) (hΘ₀ : Θ (1 / 4) = π / 2)
+    (hΘ : ∀ t ∈ Ioo (0 : ℝ) 1, HasDerivAt Θ (w (Θ t - π * ρ t) / C / (t * (1 - t ^ 2))) t) :
+    π < Θ (5 / 6) := by
+  have htrap := le_sub_of_hasDerivWithinAt_div_mul_one_sub_sq (w := fun y ↦ w y / C)
+    (r := fun t ↦ π * ρ t) (r' := fun t ↦ π * deriv ρ t) (c := π / 4) (by norm_num)
+    (by norm_num) (fun t ht ↦ (hρ t ht).const_mul π) (fun t ht ↦ by
+      have hm₀ := (one_fifth_le_mul_one_sub_sq ht).trans_lt' (by norm_num : (0 : ℝ) < 1 / 5)
+      have hm₁ : t * (1 - t ^ 2) ≤ 1 := by nlinarith [ht.1, ht.2]
+      calc π * deriv ρ t * (t * (1 - t ^ 2)) ≤ π * |deriv ρ t| * 1 :=
+            mul_le_mul (mul_le_mul_of_nonneg_left (le_abs_self _) Real.pi_pos.le) hm₁ hm₀.le
+              (by positivity)
+        _ < w (π / 4) / C := by rw [mul_one, lt_div_iff₀ hC]; exact hρw t ht)
+    (fun t ht ↦ (hΘ t (Icc_subset_Ioo_zero_one ht)).hasDerivWithinAt)
+    (by simp only [hΘ₀, hρ₀, mul_zero, sub_zero]; linarith [Real.pi_pos]) (5 / 6)
+    ⟨by norm_num, le_rfl⟩
+  simp only [hρ₁, mul_one] at htrap
+  linarith [Real.pi_pos]
 
-/-- **Small drift.** If `|w| ≤ L`, a solution of `θ' = w (θ - π ρ(t)) / (C t (1 - t²))` moves by at
-most `(5 L / C) (5/6 - 1/4)` between the levels `1/4` and `5/6`. -/
-private theorem abs_sub_le_of_hasDerivAt (hC : 0 < C) {L : ℝ} (hL : ∀ y, |w y| ≤ L) :
-    |Θ (5 / 6) - Θ (1 / 4)| ≤ 5 * L / C * (5 / 6 - 1 / 4) := by
-  have h := norm_image_sub_le_of_norm_deriv_le_segment' (a := 1 / 4) (b := 5 / 6) (f := Θ)
-    (C := 5 * L / C)
-    (fun t ht ↦ (hΘ t (Icc_subset_Ioo_zero_one ht)).hasDerivWithinAt) (fun t ht ↦ by
-      have ht' := Ico_subset_Icc_self ht
-      have hpos : 0 < C * (t * (1 - t ^ 2)) := by
-        have := one_fifth_le_mul_one_sub_sq ht'; positivity
-      rw [Real.norm_eq_abs, abs_div, abs_of_pos hpos, div_eq_mul_inv]
-      calc |w (Θ t - π * ρ t)| * (C * (t * (1 - t ^ 2)))⁻¹ ≤ L * (5 / C) :=
-            mul_le_mul (hL _) (inv_mul_mul_one_sub_sq_le hC ht') (by positivity)
-              ((abs_nonneg _).trans (hL 0))
-        _ = 5 * L / C := by ring)
-    (5 / 6) (by norm_num)
-  rwa [Real.norm_eq_abs] at h
-
-omit hΘ
-
-/-- **Grönwall's estimate in the rate.** Two solutions of `θ' = w (θ - π ρ(t)) / (C t (1 - t²))`
-and of the same equation at the rate `C'`, with the same value at the level `1/4`, differ at the
-level `5/6` by at most the Grönwall bound of the difference `5 L |1 / C - 1 / C'|` of the two
-fields, when `w` is `K`-Lipschitz and `|w| ≤ L`. -/
-private theorem abs_sub_le_gronwallBound (hC : 0 < C) (hC' : 0 < C') {K : ℝ≥0}
-    (hK : LipschitzWith K w) {L : ℝ} (hL : ∀ y, |w y| ≤ L)
-    (hΘ : ∀ t ∈ Ioo (0 : ℝ) 1, HasDerivAt Θ (w (Θ t - π * ρ t) / (C * (t * (1 - t ^ 2)))) t)
-    (hΘ' : ∀ t ∈ Ioo (0 : ℝ) 1, HasDerivAt Θ' (w (Θ' t - π * ρ t) / (C' * (t * (1 - t ^ 2)))) t)
-    (h₀ : Θ (1 / 4) = Θ' (1 / 4)) :
-    |Θ (5 / 6) - Θ' (5 / 6)| ≤
-      gronwallBound 0 (K * (5 / C).toNNReal) (5 * L * |1 / C - 1 / C'|) (5 / 6 - 1 / 4) := by
-  have hpos (t : ℝ) (ht : t ∈ Ico (1 / 4 : ℝ) (5 / 6)) : 0 < t * (1 - t ^ 2) := by
-    have := one_fifth_le_mul_one_sub_sq (Ico_subset_Icc_self ht); positivity
-  have h := dist_le_of_approx_trajectories_ODE_of_mem (a := 1 / 4) (b := 5 / 6)
-    (v := fun t y ↦ w (y - π * ρ t) / (C * (t * (1 - t ^ 2)))) (s := fun _ ↦ univ)
-    (K := K * (5 / C).toNNReal) (εf := 0) (εg := 5 * L * |1 / C - 1 / C'|) (δ := 0)
-    (fun t ht ↦ LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ by
-      -- The field at the level `t` is `w` shifted and scaled by at most `5 / C`.
-      rw [Real.dist_eq, ← sub_div, abs_div, abs_of_pos (mul_pos hC (hpos t ht)), div_eq_mul_inv]
-      have h₁ := (hK.dist_le_mul (x - π * ρ t) (y - π * ρ t))
-      rw [Real.dist_eq, Real.dist_eq, sub_sub_sub_cancel_right] at h₁
-      rw [NNReal.coe_mul, Real.coe_toNNReal _ (div_pos (by norm_num) hC).le, Real.dist_eq]
-      calc |w (x - π * ρ t) - w (y - π * ρ t)| * (C * (t * (1 - t ^ 2)))⁻¹
-          ≤ K * |x - y| * (5 / C) :=
-            mul_le_mul h₁ (inv_mul_mul_one_sub_sq_le hC (Ico_subset_Icc_self ht))
-              (inv_pos.2 (mul_pos hC (hpos t ht))).le (by positivity)
-        _ = K * (5 / C) * |x - y| := by ring)
-    (fun t ht ↦ (hΘ t (Icc_subset_Ioo_zero_one ht)).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hΘ t (Icc_subset_Ioo_zero_one (Ico_subset_Icc_self ht))).hasDerivWithinAt)
-    (fun _ _ ↦ by rw [dist_self]) (fun _ _ ↦ mem_univ _)
-    (fun t ht ↦ (hΘ' t (Icc_subset_Ioo_zero_one ht)).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hΘ' t (Icc_subset_Ioo_zero_one (Ico_subset_Icc_self ht))).hasDerivWithinAt)
-    (fun t ht ↦ by
-      -- The two fields differ by `w (θ - π ρ) (1 / C' - 1 / C) / (t (1 - t²))`.
-      have ht' := hpos t ht
-      have heq : w (Θ' t - π * ρ t) / (C' * (t * (1 - t ^ 2))) -
-          w (Θ' t - π * ρ t) / (C * (t * (1 - t ^ 2))) =
-          w (Θ' t - π * ρ t) * (1 / C' - 1 / C) * (t * (1 - t ^ 2))⁻¹ := by
-        field_simp
-      rw [Real.dist_eq, heq, abs_mul, abs_mul, abs_sub_comm (1 / C'), abs_inv,
-        abs_of_pos ht']
-      have h₁ : (t * (1 - t ^ 2))⁻¹ ≤ 5 := by
-        rw [inv_le_comm₀ ht' (by norm_num)]
-        linarith [one_fifth_le_mul_one_sub_sq (Ico_subset_Icc_self ht)]
-      calc |w (Θ' t - π * ρ t)| * |1 / C - 1 / C'| * (t * (1 - t ^ 2))⁻¹
-          ≤ L * |1 / C - 1 / C'| * 5 :=
-            mul_le_mul (mul_le_mul_of_nonneg_right (hL _) (abs_nonneg _)) h₁ (by positivity)
-              (mul_nonneg ((abs_nonneg _).trans (hL 0)) (abs_nonneg _))
-        _ = 5 * L * |1 / C - 1 / C'| := by ring)
-    (fun _ _ ↦ mem_univ _) (by rw [h₀, dist_self]) (5 / 6) (by norm_num)
-  rwa [zero_add, Real.dist_eq] at h
+/-- **Small drift.** If `|w| ≤ L`, a solution of `θ' = (w (θ - r t) / C) / (t (1 - t²))` moves by
+at most `(5 L / C) (5/6 - 1/4)` between the levels `1/4` and `5/6`: by Grönwall's estimate, it
+stays that close to the constant solution of the zero field. -/
+private theorem abs_sub_le_of_hasDerivAt {Θ : ℝ → ℝ} {C L : ℝ} (hC : 0 < C)
+    (hL : ∀ y, |w y| ≤ L)
+    (hΘ : ∀ t ∈ Ioo (0 : ℝ) 1, HasDerivAt Θ (w (Θ t - r t) / C / (t * (1 - t ^ 2))) t) :
+    |Θ (5 / 6) - Θ (1 / 4)| ≤ L / C / (1 / 5) * (5 / 6 - 1 / 4) := by
+  have h := abs_sub_le_gronwallBound_of_hasDerivWithinAt_div_mul_one_sub_sq
+    (w₁ := fun y ↦ w y / C) (w₂ := fun _ ↦ 0) (Θ₂ := fun _ ↦ Θ (1 / 4)) (ε := L / C)
+    (by norm_num) (fun t ht ↦ one_fifth_le_mul_one_sub_sq ht) (LipschitzWith.const 0)
+    (fun y ↦ by
+      rw [sub_zero, abs_div, abs_of_pos hC]
+      exact div_le_div_of_nonneg_right (hL y) hC.le)
+    (fun t ht ↦ (hΘ t (Icc_subset_Ioo_zero_one ht)).hasDerivWithinAt)
+    (fun t _ ↦ (hasDerivWithinAt_const _ _ _).congr_deriv (zero_div _).symm) (5 / 6)
+    ⟨by norm_num, le_rfl⟩
+  rw [sub_self, abs_zero, NNReal.coe_zero, zero_div] at h
+  simpa only [gronwallBound_K0, zero_add] using h
 
 /-- **The angle at the level `5/6` depends continuously on the rate.** For a family of solutions
-`Θ C` of `θ' = w (θ - π ρ(t)) / (C t (1 - t²))`, `C > 0`, all with the same value `π / 2` at the
-level `1/4`, the value at the level `5/6` is continuous in `C`, when `w` is Lipschitz and bounded.
--/
+`Θ C` of `θ' = (w (θ - r t) / C) / (t (1 - t²))`, `C > 0`, all with the same value at the level
+`1/4`, the value at the level `5/6` is continuous in `C`, when `w` is Lipschitz and bounded: by
+Grönwall's estimate, since the fields at the rates `C` and `C'` differ by at most
+`L |1 / C' - 1 / C|`. -/
 private theorem continuousOn_apply_five_div_six {K : ℝ≥0} (hK : LipschitzWith K w) {L : ℝ}
-    (hL : ∀ y, |w y| ≤ L) {Θ : ℝ → ℝ → ℝ} (hΘ₀ : ∀ C, 0 < C → Θ C (1 / 4) = π / 2)
+    (hL : ∀ y, |w y| ≤ L) {Θ : ℝ → ℝ → ℝ} {θ₀ : ℝ} (hΘ₀ : ∀ C, 0 < C → Θ C (1 / 4) = θ₀)
     (hΘ : ∀ C, 0 < C → ∀ t ∈ Ioo (0 : ℝ) 1,
-      HasDerivAt (Θ C) (w (Θ C t - π * ρ t) / (C * (t * (1 - t ^ 2)))) t) :
+      HasDerivAt (Θ C) (w (Θ C t - r t) / C / (t * (1 - t ^ 2))) t) :
     ContinuousOn (fun C ↦ Θ C (5 / 6)) (Ioi 0) := fun C (hC : 0 < C) ↦ by
-  -- The Grönwall bound tends to `0` with the difference `5 L |1 / C - 1 / C'|` of the fields.
-  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall fun _ ↦
-    dist_nonneg) ?_ (g := fun C' ↦ gronwallBound 0 (K * (5 / C).toNNReal)
-      (5 * L * |1 / C - 1 / C'|) (5 / 6 - 1 / 4)) ?_)
-  · filter_upwards [self_mem_nhdsWithin] with C' (hC' : 0 < C')
-    rw [Real.dist_eq, abs_sub_comm]
-    exact abs_sub_le_gronwallBound hC hC' hK hL (hΘ C hC) (hΘ C' hC')
-      ((hΘ₀ C hC).trans (hΘ₀ C' hC').symm)
-  · have h₁ : Tendsto (fun C' : ℝ ↦ 5 * L * |1 / C - 1 / C'|) (𝓝[Ioi 0] C) (𝓝 0) := by
-      have h : ContinuousAt (fun C' : ℝ ↦ 5 * L * |1 / C - 1 / C'|) C :=
-        continuousAt_const.mul ((continuousAt_const.sub
-          (continuousAt_const.div continuousAt_id hC.ne')).abs)
+  have hKC : LipschitzWith (K * (C⁻¹).toNNReal) fun y ↦ w y / C :=
+    LipschitzWith.of_dist_le_mul fun x y ↦ by
+      rw [NNReal.coe_mul, Real.coe_toNNReal _ (inv_nonneg.2 hC.le), Real.dist_eq, ← sub_div,
+        abs_div, abs_of_pos hC, ← Real.dist_eq, div_eq_mul_inv, mul_right_comm]
+      exact mul_le_mul_of_nonneg_right (hK.dist_le_mul x y) (inv_nonneg.2 hC.le)
+  set G : ℝ → ℝ := fun C' ↦ gronwallBound 0 ((K * (C⁻¹).toNNReal : ℝ≥0) / (1 / 5))
+    (L * |1 / C' - 1 / C| / (1 / 5)) (5 / 6 - 1 / 4)
+  have hG (C' : ℝ) (hC' : 0 < C') : dist (Θ C' (5 / 6)) (Θ C (5 / 6)) ≤ G C' := by
+    have hε (y : ℝ) : |w y / C' - w y / C| ≤ L * |1 / C' - 1 / C| := by
+      rw [div_eq_mul_one_div, div_eq_mul_one_div (w y) C, ← mul_sub, abs_mul]
+      exact mul_le_mul_of_nonneg_right (hL y) (abs_nonneg _)
+    have h := abs_sub_le_gronwallBound_of_hasDerivWithinAt_div_mul_one_sub_sq
+      (w₁ := fun y ↦ w y / C') (by norm_num) (fun t ht ↦ one_fifth_le_mul_one_sub_sq ht) hKC hε
+      (fun t ht ↦ (hΘ C' hC' t (Icc_subset_Ioo_zero_one ht)).hasDerivWithinAt)
+      (fun t ht ↦ (hΘ C hC t (Icc_subset_Ioo_zero_one ht)).hasDerivWithinAt) (5 / 6)
+      ⟨by norm_num, le_rfl⟩
+    rwa [hΘ₀ C' hC', hΘ₀ C hC, sub_self, abs_zero, ← Real.dist_eq] at h
+  -- The Grönwall bound tends to `0` with the difference `L |1 / C' - 1 / C|` of the fields.
+  have hG₀ : Tendsto G (𝓝[Ioi 0] C) (𝓝 0) := by
+    have h : ContinuousAt (fun C' : ℝ ↦ L * |1 / C' - 1 / C| / (1 / 5)) C :=
+      (continuousAt_const.mul (((continuousAt_const.div continuousAt_id hC.ne').sub
+        continuousAt_const).abs)).div_const _
+    have hε : Tendsto (fun C' : ℝ ↦ L * |1 / C' - 1 / C| / (1 / 5)) (𝓝[Ioi 0] C) (𝓝 0) := by
       simpa using h.tendsto.mono_left nhdsWithin_le_nhds
-    have h₂ := ((gronwallBound_continuous_ε 0 (K * (5 / C).toNNReal) (5 / 6 - 1 / 4)).tendsto
-      0).comp h₁
-    rwa [gronwallBound_ε0_δ0] at h₂
+    have h₁ := ((gronwallBound_continuous_ε 0 ((K * (C⁻¹).toNNReal : ℝ≥0) / (1 / 5))
+      (5 / 6 - 1 / 4)).tendsto 0).comp hε
+    rwa [gronwallBound_ε0_δ0] at h₁
+  exact tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall fun _ ↦ dist_nonneg)
+    (by filter_upwards [self_mem_nhdsWithin] with C' hC' using hG C' hC') hG₀)
 
 end Lifted
 
@@ -266,14 +212,14 @@ private noncomputable def liftField (X : (θ : AddCircle (2 * π)) → TangentSp
 /-- **The lifted trajectory.** For a smooth field `X` on the circle, a smooth `ρ` and a rate
 `C > 0`, the flow of the space component of the rotating field along `π ρ`, from the level `1/4` to
 the level `t`, applied to `π / 2`, is the class of `θ(t)`, where `θ(1/4) = π / 2` and
-`θ' = X (θ - π ρ(t)) / (C t (1 - t²))` on `(0, 1)`. -/
+`θ' = (X (θ - π ρ(t)) / C) / (t (1 - t²))` on `(0, 1)`. -/
 private theorem exists_lift_timeDependentFlowOf
     (hXs : ContMDiff 𝓘(ℝ) 𝓘(ℝ).tangent ∞
       fun θ ↦ (⟨θ, X θ⟩ : TangentBundle 𝓘(ℝ) (AddCircle (2 * π))))
     (hρ : ContDiff ℝ ∞ ρ) (hC : 0 < C) :
     ∃ Θ : ℝ → ℝ, Θ (1 / 4) = π / 2 ∧
       (∀ t ∈ Ioo (0 : ℝ) 1, HasDerivAt Θ
-        (liftField X (Θ t - π * ρ t) / (C * (t * (1 - t ^ 2)))) t) ∧
+        (liftField X (Θ t - π * ρ t) / C / (t * (1 - t ^ 2))) t) ∧
       ∀ t ∈ Ioo (0 : ℝ) 1, ((Θ t : ℝ) : AddCircle (2 * π)) =
         timeDependentFlowOf
           (continuationSpaceField C (circleRotatingContinuationField X (fun t ↦ π * ρ t) C))
@@ -330,7 +276,10 @@ private theorem pos_liftField_pi_div_four : 0 < liftField X (π / 4) := by
   have h := hX.mvfderiv_apply_lt_zero _ hne
   rw [hd] at h
   -- On the tangent line `ℝ`, the differential `smulRight 1 (-2 δ)` is multiplication by `-2 δ`.
-  have h' : liftField X (π / 4) * (-(2 * δ)) < 0 := h
+  have e (v : ℝ) : ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (-(2 * δ)) v = v * (-(2 * δ)) := by
+    rw [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.one_def,
+      ContinuousLinearMap.id_apply, smul_eq_mul]
+  have h' : liftField X (π / 4) * (-(2 * δ)) < 0 := e (liftField X (π / 4)) ▸ h
   nlinarith
 
 include hX in
@@ -377,24 +326,21 @@ theorem exists_timeDependentFlowOf_circleRotatingContinuationField_eq (hρ : Con
   -- For a small rate the trajectory is trapped beyond `π + π / 4` at the level `5/6`.
   set C₁ := liftField X (π / 4) / (π * |M| + 1)
   have hC₁ : 0 < C₁ := div_pos hw (by positivity)
-  have hg₁ : π < g C₁ := by
-    have htrap := pi_div_four_le_sub (hΘ C₁ hC₁) hC₁ hw hρd (fun t ht ↦ by
-      have h := (Real.norm_eq_abs _ ▸ hM t ht).trans (le_abs_self M)
-      rw [div_div_cancel₀ hw.ne']
-      nlinarith [le_abs_self (deriv ρ t), Real.pi_pos, neg_abs_le (deriv ρ t)])
-      (by rw [hΘ₀ C₁ hC₁, hρ₀, mul_zero, sub_zero]) (5 / 6) (by norm_num)
-    simp only [g]
-    rw [hρ₁, mul_one] at htrap
-    linarith [Real.pi_pos]
+  have hg₁ : π < g C₁ := pi_lt_apply_five_div_six hρd (fun t ht ↦ by
+      have h : |deriv ρ t| ≤ |M| := (Real.norm_eq_abs _ ▸ hM t ht).trans (le_abs_self M)
+      calc π * |deriv ρ t| * C₁ ≤ π * |M| * C₁ := by gcongr
+        _ < (π * |M| + 1) * C₁ := by gcongr; linarith
+        _ = liftField X (π / 4) := mul_div_cancel₀ _ (by positivity))
+    hC₁ hρ₀ hρ₁ (hΘ₀ C₁ hC₁) (hΘ C₁ hC₁)
   -- For a large rate the trajectory ends below `π`.
   set C₂ := C₁ + 6 * |L| + 1
   have hC₂ : 0 < C₂ := by positivity
   have hg₂ : g C₂ < π := by
-    have h := abs_sub_le_of_hasDerivAt (hΘ C₂ hC₂) hC₂ hL
+    have h := abs_sub_le_of_hasDerivAt hC₂ hL (hΘ C₂ hC₂)
     rw [hΘ₀ C₂ hC₂] at h
-    have hL' : 5 * L / C₂ * (5 / 6 - 1 / 4) < π / 2 := by
-      rw [div_mul_eq_mul_div, div_lt_iff₀ hC₂]
-      nlinarith [le_abs_self L, abs_nonneg L, Real.two_le_pi]
+    have hL' : L / C₂ / (1 / 5) * (5 / 6 - 1 / 4) < π / 2 := by
+      rw [div_div, div_mul_eq_mul_div, div_lt_iff₀ (mul_pos hC₂ (by norm_num))]
+      nlinarith [le_abs_self L, abs_nonneg L, Real.two_le_pi, hC₁]
     simp only [g]
     linarith [le_abs_self (Θ C₂ (5 / 6) - π / 2)]
   -- By the intermediate value theorem some rate lands exactly on `π`.
@@ -402,9 +348,27 @@ theorem exists_timeDependentFlowOf_circleRotatingContinuationField_eq (hρ : Con
     (hcont.mono fun C hC ↦ hC₁.trans_le hC.1) ⟨hg₂.le, hg₁.le⟩
   have hC₀ : 0 < C := hC₁.trans_le hC.1
   refine ⟨C, hC₀, ?_⟩
-  rw [circleCosTwoMin_def, circleCosTwoMax_def, Fin.val_zero, Nat.cast_zero, zero_mul, add_zero,
-    zero_add, add_zero, ← hΘc C hC₀ (5 / 6) (by norm_num)]
-  exact congrArg _ hgC
+  have hflow := hΘc C hC₀ (5 / 6) (by norm_num)
+  rw [show Θ C (5 / 6) = π from hgC] at hflow
+  simpa [circleCosTwoMin_def, circleCosTwoMax_def] using hflow.symm
+
+/-- Along the half-turn `π ρ`, with `ρ = 0` for `t ≤ 1/3` and `ρ = 1` for `t ≥ 2/3`, the rotating
+field is a continuation field from the rotation of `X` by `0` to its rotation by `π`. -/
+private theorem isContinuationField_halfTurn (hρ₀ : ∀ t ≤ 1 / 3, ρ t = 0)
+    (hρ₁ : ∀ t ≥ 2 / 3, ρ t = 1) (C : ℝ) :
+    IsContinuationField (circleRotatedField X 0) (circleRotatedField X π) C
+      (circleRotatingContinuationField X (fun t ↦ π * ρ t) C) :=
+  isContinuationField_circleRotatingContinuationField (by norm_num : (0 : ℝ) < 1 / 3)
+    (by norm_num : (2 / 3 : ℝ) < 1) (fun t ht ↦ by rw [hρ₀ t ht, mul_zero])
+    (fun t ht ↦ by rw [hρ₁ t ht, mul_one]) C
+
+include hX in
+/-- For smooth `ρ`, the rotating field along the half-turn `π ρ` is smooth. -/
+private theorem contMDiff_halfTurn (hρ : ContDiff ℝ ∞ ρ) (C : ℝ) :
+    ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)).tangent ∞ fun z ↦
+      (⟨z, circleRotatingContinuationField X (fun t ↦ π * ρ t) C z⟩ :
+        TangentBundle (𝓘(ℝ).prod 𝓘(ℝ)) (AddCircle (2 * π) × ℝ)) :=
+  contMDiff_circleRotatingContinuationField hX.contMDiff ((contDiff_const (c := π)).mul hρ) C
 
 include hδ hX in
 /-- **A continuation trajectory from a minimum to a maximum.** Let `X` be a pseudo-gradient adapted
@@ -422,10 +386,8 @@ theorem exists_nonempty_morseContinuationSlice_circleRotatingContinuationField
   set V := circleRotatingContinuationField X (fun t ↦ π * ρ t) C
   have hr₀ (t : ℝ) (ht : t ≤ 1 / 3) : π * ρ t = 0 := by rw [hρ₀ t ht, mul_zero]
   have hr₁ (t : ℝ) (ht : t ≥ 2 / 3) : π * ρ t = π := by rw [hρ₁ t ht, mul_one]
-  have hV := isContinuationField_circleRotatingContinuationField (X := X) (by norm_num)
-    (by norm_num) hr₀ hr₁ C
-  have hVs :=
-    contMDiff_circleRotatingContinuationField hX.contMDiff ((contDiff_const (c := π)).mul hρ) C
+  have hV := isContinuationField_halfTurn (X := X) hρ₀ hρ₁ C
+  have hVs := contMDiff_halfTurn hX hρ C
   have hY := contMDiff_continuationSpaceField (C := C) (V := V) (hVs.of_le (m := 1) (by simp))
   have hcomp := isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hY
   -- The window `[U(1/4) / C, U(5/6) / C]` contains the times at which the base trajectory crosses
@@ -467,11 +429,8 @@ theorem exists_not_isTransverseContinuation_circleRotatingContinuationField
   obtain ⟨C, hC, hne⟩ :=
     exists_nonempty_morseContinuationSlice_circleRotatingContinuationField hδ hX hρ hρ₀ hρ₁
   refine ⟨C, hC, fun hT ↦ ?_⟩
-  have hV := isContinuationField_circleRotatingContinuationField (X := X)
-    (r := fun t ↦ π * ρ t) (by norm_num : (0 : ℝ) < 1 / 3) (by norm_num : (2 / 3 : ℝ) < 1)
-    (fun t ht ↦ by rw [hρ₀ t ht, mul_zero]) (fun t ht ↦ by rw [hρ₁ t ht, mul_one]) C
-  have h := hT.morseContinuationSlice_eq_empty hV hC
-    (contMDiff_circleRotatingContinuationField hX.contMDiff ((contDiff_const (c := π)).mul hρ) C)
+  have h := hT.morseContinuationSlice_eq_empty (isContinuationField_halfTurn hρ₀ hρ₁ C) hC
+    (contMDiff_halfTurn hX hρ C)
     (isMorse_circleCosTwo hδ.ne' 0) (isMorse_circleCosTwo hδ.ne' π) (circleCosTwoMin 0 0)
     (circleCosTwoMaxCrit δ π 0) (by
       rw [manifoldMorseIndex_circleCosTwoMin hδ, manifoldMorseIndex_circleCosTwoMaxCrit hδ]
