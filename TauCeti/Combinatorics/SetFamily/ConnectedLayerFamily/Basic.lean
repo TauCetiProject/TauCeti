@@ -71,6 +71,7 @@ def layerLink [DecidableEq α] (e : α) (L : ℕ → Finset (Finset α)) : ℕ �
   fun i => ((L i).filter (e ∈ ·)).image (Finset.erase · e)
 
 /-- The members of the link at `e` are the sets `A \ {e}` for the members `A` containing `e`. -/
+@[simp]
 theorem mem_layerLink [DecidableEq α] {e : α} {L : ℕ → Finset (Finset α)} {i : ℕ} {B : Finset α} :
     B ∈ layerLink e L i ↔ ∃ A ∈ L i, e ∈ A ∧ A.erase e = B := by
   simp [layerLink, and_assoc]

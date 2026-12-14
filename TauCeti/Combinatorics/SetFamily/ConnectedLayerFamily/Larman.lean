@@ -31,6 +31,7 @@ bound `2 (N + 1) + 2^d + |U₀| 2^(d - 1) ≤ 2 n 2^(d - 1) + 2`.
 * F. Santos, *Recent progress on the combinatorial diameter of polytopes and simplicial
   complexes*, TOP 21 (2013), arXiv:1307.5900, Lemma 3.13, Theorem 3.14 and §3.4.
 * D. G. Larman, *Paths on polytopes*, Proc. London Math. Soc. 20 (1970).
+* D. Barnette, *An upper bound for the diameter of a polytope*, Discrete Math. 10 (1974), 9–13.
 -/
 
 public section
@@ -46,7 +47,8 @@ namespace IsConnectedLayerFamily
 /-- In a connected layer family of positive rank there is a last layer `L t` meeting the union of
 the members of `L 0`: an element of a member of `L 0` lies in a member of `L t`, and no element of
 a member of `L 0` lies in a member of a later layer. -/
-theorem exists_last_layer_meeting_first [DecidableEq α] (hL : IsConnectedLayerFamily V d N L)
+private theorem exists_last_layer_meeting_first [DecidableEq α]
+    (hL : IsConnectedLayerFamily V d N L)
     (hd : 0 < d) :
     ∃ t ≤ N, (∃ C ∈ L t, ∃ x ∈ C, x ∈ (L 0).biUnion id) ∧
       ∀ j, t < j → j ≤ N → ∀ C ∈ L j, ∀ x ∈ C, x ∉ (L 0).biUnion id := by
@@ -62,6 +64,14 @@ theorem exists_last_layer_meeting_first [DecidableEq α] (hL : IsConnectedLayerF
 
 end IsConnectedLayerFamily
 
+/-- The elements appearing in layers zero through `t`. -/
+private def blockUnion [DecidableEq α] (L : ℕ → Finset (Finset α)) (t : ℕ) : Finset α :=
+  (range (t + 1)).biUnion fun i ↦ (L i).biUnion id
+
+private theorem subset_blockUnion [DecidableEq α] {t : ℕ} (i : ℕ) (hi : i ≤ t)
+    (B : Finset α) (hB : B ∈ L i) : B ⊆ blockUnion L t := fun _ hx ↦
+  mem_biUnion.2 ⟨i, mem_range.2 (Nat.lt_succ_of_le hi), mem_biUnion.2 ⟨B, hB, hx⟩⟩
+
 /-- The first block of a connected layer family of rank `m + 2`, the layers up to `t`, where an
 element `e` lies in a member of `L 0` and in a member of `L t`: the link at `e` bounds its length
 by induction on the rank, `2 t + 2^(m + 2) ≤ |U₁| 2^(m + 1)` for the union `U₁` of its members. -/
@@ -71,21 +81,19 @@ private theorem two_mul_add_le_card_mul [DecidableEq α] {m : ℕ}
     (hL : IsConnectedLayerFamily V (m + 2) N L) {t : ℕ} (ht : t ≤ N) {e : α}
     (he₀ : ∃ A ∈ L 0, e ∈ A) (het : ∃ C ∈ L t, e ∈ C) :
     2 * t + 2 * 2 ^ (m + 1) ≤
-      ((range (t + 1)).biUnion fun i ↦ (L i).biUnion id).card * 2 ^ (m + 1) := by
-  set U₁ := (range (t + 1)).biUnion fun i ↦ (L i).biUnion id
-  have hsub (i : ℕ) (hi : i ≤ t) (B : Finset α) (hB : B ∈ L i) : B ⊆ U₁ := fun x hx ↦
-    mem_biUnion.2 ⟨i, mem_range.2 (Nat.lt_succ_of_le hi), mem_biUnion.2 ⟨B, hB, hx⟩⟩
+      (blockUnion L t).card * 2 ^ (m + 1) := by
+  set U₁ := blockUnion L t
   have he (i : ℕ) (hi : i ≤ t) : ∃ B ∈ L i, e ∈ B :=
     hL.exists_mem_of_le (Nat.zero_le i) hi ht he₀ het
-  have hlink := ih _ _ _ (((hL.of_le ht).of_subset hsub).layerLink he)
+  have hlink := ih _ _ _ (((hL.of_le ht).of_subset subset_blockUnion).layerLink he)
   obtain ⟨A, hA, heA⟩ := he₀
-  have hA₁ := hsub 0 (Nat.zero_le t) A hA
+  have hA₁ := subset_blockUnion 0 (Nat.zero_le t) A hA
   have hcard : m + 2 ≤ U₁.card := (hL.card_eq (Nat.zero_le N) hA) ▸ card_le_card hA₁
   rw [card_erase_of_mem (hA₁ heA)] at hlink
   obtain ⟨c, hc⟩ : ∃ c, U₁.card = c + 2 := ⟨U₁.card - 2, by omega⟩
   rw [hc, show c + 2 - 1 - 1 = c by omega] at hlink
-  rw [hc]
-  nlinarith
+  rw [hc, Nat.add_mul c]
+  exact Nat.add_le_add_right hlink _
 
 /-- The stronger bound behind the Larman–Barnette bound, for rank `m + 2` and assuming it for rank
 `m + 1`: `2 (N + 1) + 2^(m + 2) + |U₀| 2^(m + 1) ≤ 2 n 2^(m + 1) + 2`, where `U₀` is the union of
@@ -105,14 +113,14 @@ private theorem two_mul_length_add_le [DecidableEq α] {m : ℕ}
   have hb := two_mul_add_le_card_mul ih hL ht ⟨A, hA, heA⟩ ⟨C, hC, heC⟩
   set a := 2 ^ (m + 1)
   set U₀ := (L 0).biUnion id
-  set U₁ := (range (t + 1)).biUnion fun i ↦ (L i).biUnion id
+  set U₁ := blockUnion L t
   have hU₁ : U₁ ⊆ V := biUnion_subset.2 fun i hi ↦ biUnion_subset.2 fun B hB ↦
     hL.subset_ground (by have := mem_range.1 hi; omega) hB
-  have hU₀ : U₀ ⊆ U₁ := subset_biUnion_of_mem (fun i ↦ (L i).biUnion id) (by simp)
+  have hU₀ : U₀ ⊆ U₁ := biUnion_subset.2 (subset_blockUnion 0 (Nat.zero_le t))
   have h₀ := card_le_card (hU₀.trans hU₁)
   have h₁ := card_le_card hU₁
   rcases ht.eq_or_lt with rfl | htN
-  · nlinarith
+  · linarith only [hb, Nat.mul_le_mul_right a h₀, Nat.mul_le_mul_right a h₁]
   -- the remaining layers live on the elements outside the first block and those of `L (t + 1)`
   set U₀' := (L (t + 1)).biUnion id
   set V' := (V \ U₁) ∪ (U₀' ∩ U₁)
@@ -142,7 +150,8 @@ private theorem two_mul_length_add_le [DecidableEq α] {m : ℕ}
   have ha : 1 ≤ a := Nat.one_le_two_pow
   have hN : N = t + 1 + (N - (t + 1)) := by omega
   rw [hN]
-  nlinarith [Nat.mul_le_mul_right a hc₁, Nat.mul_le_mul_right a hc₂, Nat.mul_le_mul_right a hc₃]
+  linarith only [hb, hIH, ha, Nat.mul_le_mul_right a hc₁, Nat.mul_le_mul_right a hc₂,
+    Nat.mul_le_mul_right a hc₃]
 
 namespace IsConnectedLayerFamily
 
@@ -161,15 +170,9 @@ theorem two_mul_length_le (hL : IsConnectedLayerFamily V d N L) :
     rw [Nat.choose_one_right] at this
     omega
   · have h := two_mul_length_add_le (fun V N L hL ↦ ih (m + 1) (by omega) hL) N V L hL
-    have ha : 1 ≤ 2 ^ (m + 1) := Nat.one_le_two_pow
-    rw [pow_succ]
-    obtain ⟨v, hv⟩ : ∃ v, V.card = v + 1 := ⟨V.card - 1, by
-      rcases Nat.eq_zero_or_pos V.card with h0 | h0
-      · rw [h0] at h; nlinarith
-      · omega⟩
-    rw [hv] at h
-    rw [hv, Nat.add_sub_cancel]
-    nlinarith
+    rw [pow_succ, Nat.sub_mul, Nat.one_mul, Nat.mul_comm (2 ^ (m + 1)) 2,
+      ← Nat.mul_assoc, Nat.mul_comm V.card 2]
+    omega
 
 end IsConnectedLayerFamily
 
