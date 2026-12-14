@@ -19,9 +19,10 @@ constant `C` if `z1 - a` is invertible for every `|z| > 1` and
 
 `‖(z1 - a)⁻¹‖ ≤ C / |z - 1|` for `|z| > 1`.
 
-The **Tadmor–Ritt theorem** says that such an element is power bounded:
-`‖aⁿ‖ ≤ 3 C²` for every `n` (`TauCeti.norm_pow_le_of_norm_resolvent_le`). For every radius
-`R > 1` the resolvent integrals of the holomorphic calculus give, after an integration by parts,
+The **Tadmor–Ritt theorem**, proved by Lyubich and by Nagy and Zemánek, says that such an element
+is power bounded. Here it comes with the explicit bound `‖aⁿ‖ ≤ 3 C²` for every `n`
+(`TauCeti.norm_pow_le_of_norm_resolvent_le`). For every radius `R > 1` the resolvent integrals of
+the holomorphic calculus give, after an integration by parts,
 
 `aⁿ = (2πi (n + 1))⁻¹ ∮_{|z| = R} zⁿ⁺¹ (z1 - a)⁻² dz`
 
@@ -57,10 +58,16 @@ weaker, and on general Banach spaces does not imply a power bound uniform in `n`
 
 ## References
 
+* Yu. Lyubich, *Spectral localization, power boundedness and invariant subspaces under Ritt's
+  type condition*, Studia Math. **134** (1999), 153–167.
+* B. Nagy and J. Zemánek, *A resolvent condition implying power boundedness*, Studia Math.
+  **134** (1999), 143–151.
+* F. L. Schwenninger, *Functional calculus estimates for Tadmor–Ritt operators*, J. Math. Anal.
+  Appl. **439** (2016), 103–124, arXiv:1507.00049, §1.1 (the history of the theorem and the
+  comparison with the Kreiss condition).
 * E. Tadmor, *The resolvent condition and uniform power boundedness*, Linear Algebra Appl. **80**
-  (1986), 250–252.
-* F. L. Schwenninger, *On functional calculus estimates*, PhD thesis, University of Twente
-  (2015), §1.1.
+  (1986), 250–252 (on the growth of the powers under the Kreiss condition; see Schwenninger,
+  §1.1).
 -/
 
 public section

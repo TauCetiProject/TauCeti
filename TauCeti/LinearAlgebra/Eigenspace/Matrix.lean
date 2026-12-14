@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
@@ -50,6 +52,8 @@ integral over `A`.
   `v ᵥ* A = μ • v`, for some nonzero vector `v`.
 * `Matrix.dotProduct_ne_zero_of_rootMultiplicity_eq_one`: if `μ` is a simple eigenvalue of `A`,
   `A *ᵥ x = μ • x` and `w ᵥ* A = μ • w` with `x` and `w` nonzero, then `w ⬝ᵥ x ≠ 0`.
+* `Matrix.eventually_isUnit_det_smul_one_sub`: the pencil `s • 1 - A` is invertible outside
+  a finite set of scalars.
 * `Matrix.algebraMap_mem_spectrum_map_iff`: `r` lies in the spectrum of `A` over `K` exactly when
   its image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
@@ -128,6 +132,14 @@ theorem isRoot_charpoly_iff_exists_vecMul_eq_smul {A : Matrix n n R} {μ : R} :
   simp only [mulVec_transpose]
 
 end IsDomain
+
+/-- Over a field only finitely many shifts of a square matrix are singular. -/
+theorem eventually_isUnit_det_smul_one_sub (A : Matrix n n K) :
+    ∀ᶠ s : K in Filter.cofinite, IsUnit (s • (1 : Matrix n n K) - A).det := by
+  filter_upwards [A.finite_spectrum.compl_mem_cofinite] with s hs
+  have h : s ∉ spectrum K A := hs
+  rw [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one] at h
+  exact (isUnit_iff_isUnit_det _).mp h
 
 /-- **Left and right eigenvectors of a simple eigenvalue are not orthogonal.** If `μ` is a simple
 eigenvalue of a square matrix `A` over a field, a root of multiplicity one of its characteristic
