@@ -241,13 +241,13 @@ private theorem two_rpow_mul_mul_eq_rpow {θ α β P Q : ℝ} (hθ : θ ∈ Ioo 
     ENNReal.ofReal_ofNat] at h ⊢
   exact h
 
-/-- **The balanced split at one height.** For `t > 0` and `P > 1`, with the prefix integrals
+/-- **The balanced split at one height.** For `t > 0` and `P ≥ 1`, with the prefix integrals
 `a(s) = ∫₀ˢ ‖u(r)‖_{X₀} dr / r`, finite and not all zero, and tail integrals
 `b(s) = ∫ₛ^∞ ‖u(r)‖_{X₁} dr / r` tending to `0`,
 `(t ^ (-θ) K(t, x)) ^ P ≤ 2 ^ P P t ^ (-θ P) ∫ a ^ (P - 1) ‖u(r)‖_{X₀} dr / r`, integrated over the
 `r > 0` with `a(r) < t b(r)`. -/
 private theorem IsMeanRepresentation.eNorm_rpow_neg_mul_kFunctional_rpow_le
-    (hu : C.IsMeanRepresentation u x) {θ P t : ℝ} (hP : 1 < P) (ht : 0 < t)
+    (hu : C.IsMeanRepresentation u x) {θ P t : ℝ} (hP : 1 ≤ P) (ht : 0 < t)
     (hfin : ∀ s, ∫⁻ r in Ioc 0 s, ‖C.interFst (u r)‖ₑ ∂multHaar ≠ ⊤) {s₁ : ℝ}
     (hs₁ : ∫⁻ r in Ioc 0 s₁, ‖C.interFst (u r)‖ₑ ∂multHaar ≠ 0)
     (hb0 : Tendsto (fun s ↦ ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar) atTop (𝓝 0)) :
@@ -274,10 +274,20 @@ private theorem IsMeanRepresentation.eNorm_rpow_neg_mul_kFunctional_rpow_le
   -- Splitting at any `s > 0` with `t b(s) ≤ a(s)` gives `K(t, x) ≤ 2 a(s)`.
   refine mul_le_mul_right (rpow_le_mul_setLIntegral_of_le_two_mul
     (C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable).eNorm
-    (antitone_setLIntegral_Ici _) hP.le
+    (antitone_setLIntegral_Ici _) hP
     ⟨S, hS0, hfin S, hS.le.trans (monotone_setLIntegral_Ioc _ _ hSs₁)⟩ fun s _ hs ↦ ?_) _
   exact (hu.ofReal_kFunctional_le_prefix_add_tail ht s).trans
     ((add_le_add le_rfl hs).trans_eq (two_mul _).symm)
+
+/-- The endpoint case `p₁ = ∞` of the exponents: if `1 / p = (1 - θ) / p₀` with `1 ≤ p₀ < ∞` and
+`θ < 1`, then `(1 - θ) p = p₀ ≥ 1`. -/
+private theorem one_le_one_sub_mul_toReal_of_inv_eq {θ : ℝ} (hθ1 : θ < 1) {p₀ p : ℝ≥0∞}
+    (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) :
+    1 ≤ (1 - θ) * p.toReal := by
+  rw [eq_ofReal_toReal_div_of_inv_eq_mul_inv hp₀top hθ1 hp,
+    ENNReal.toReal_ofReal (div_nonneg ENNReal.toReal_nonneg (sub_pos.2 hθ1).le),
+    mul_div_cancel₀ _ (sub_pos.2 hθ1).ne']
+  simpa using ENNReal.toReal_mono hp₀top hp₀
 
 /-- The exponents of `IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow`: if
 `1 / p = (1 - θ) / p₀ + θ / p₁` and `(1 - θ) p ≥ 1` with `0 < θ < 1`, then `p` is finite,
@@ -350,14 +360,14 @@ private theorem IsMeanRepresentation.kMethodENorm_rpow_le (hu : C.IsMeanRepresen
             (∫⁻ v in Ioc 0 r, ψ₀ v ∂multHaar) ^ (P - 1) * ψ₀ r ∂multHaar) ∂multHaar := by
         refine lintegral_mono_ae ?_
         filter_upwards [ae_pos_multHaar] with t ht
-        exact hu.eNorm_rpow_neg_mul_kFunctional_rpow_le hP1 ht hfin hs₁ hb0
+        exact hu.eNorm_rpow_neg_mul_kFunctional_rpow_le hP1.le ht hfin hs₁ hb0
     _ = 2 ^ P * ENNReal.ofReal P * ∫⁻ t, ENNReal.ofReal (t ^ (-(θ * P))) *
           ∫⁻ r in {r | 0 < r ∧ ∫⁻ v in Ioc 0 r, ψ₀ v ∂multHaar < ENNReal.ofReal t * b r},
             (∫⁻ v in Ioc 0 r, ψ₀ v ∂multHaar) ^ (P - 1) * ψ₀ r ∂multHaar ∂multHaar :=
         lintegral_const_mul' _ _ (ENNReal.mul_ne_top
           (ENNReal.rpow_ne_top_of_nonneg hPpos.le ENNReal.ofNat_ne_top) ENNReal.ofReal_ne_top)
     _ ≤ _ := mul_le_mul_right ((lintegral_rpow_mul_setLIntegral_le hψ₀ hθ0
-          (antitone_setLIntegral_Ici ψ₁).measurable hP1 rfl).trans (mul_le_mul_right
+          (antitone_setLIntegral_Ici ψ₁).measurable hPpos rfl).trans (mul_le_mul_right
             (lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_mul_setLIntegral_Ici_rpow_le hθ0 hθ1'
               hp₀ hp₀top hp₁ hψ₀ hψ₁ hpθ (by positivity) hQP₀) _)) _
 
@@ -424,12 +434,8 @@ theorem IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow (hu : C.IsMeanRep
   · exact hu.kMethodENorm_le_mul_rpow_mul_rpow_of_one_le_mul hθ hp₀ hp₀top hp₁ hp hpθ
   rcases eq_or_ne p₁ ⊤ with rfl | hp₁top
   · have hpexp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ := by simpa using hp
-    have hpθ' : 1 ≤ (1 - θ) * p.toReal := by
-      rw [eq_ofReal_toReal_div_of_inv_eq_mul_inv hp₀top hθ.2 hpexp,
-        ENNReal.toReal_ofReal (div_nonneg ENNReal.toReal_nonneg (sub_pos.2 hθ.2).le),
-        mul_div_cancel₀ _ (sub_pos.2 hθ.2).ne']
-      simpa using ENNReal.toReal_mono hp₀top hp₀
-    exact hu.kMethodENorm_le_mul_rpow_mul_rpow_of_one_le_mul hθ hp₀ hp₀top le_top hp hpθ'
+    exact hu.kMethodENorm_le_mul_rpow_mul_rpow_of_one_le_mul hθ hp₀ hp₀top le_top hp
+      (one_le_one_sub_mul_toReal_of_inv_eq hθ.2 hp₀ hp₀top hpexp)
   have hθ' : 1 - θ ∈ Ioo (0 : ℝ) 1 := ⟨sub_pos.2 hθ.2, by linarith [hθ.1]⟩
   have hp' : p⁻¹ = ENNReal.ofReal (1 - (1 - θ)) * p₁⁻¹ +
       ENNReal.ofReal (1 - θ) * p₀⁻¹ := by simpa only [sub_sub_cancel, add_comm] using hp
@@ -500,11 +506,8 @@ theorem kMethodENorm_le_secondMean_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p
     linarith [le_max_left θ⁻¹ (1 - θ)⁻¹, le_max_right θ⁻¹ (1 - θ)⁻¹]
   -- Otherwise `(1 - θ) p = p₀ ≥ 1`.
   refine kMethodENorm_le_secondMean_of_one_le_mul ⟨hθ0, hθ1⟩ hp₀ hp₀top le_top
-    (by rw [ENNReal.inv_top, mul_zero, add_zero]; exact hp) (Or.inl ?_) x
-  rw [eq_ofReal_toReal_div_of_inv_eq_mul_inv hp₀top hθ1 hp,
-    ENNReal.toReal_ofReal (div_nonneg ENNReal.toReal_nonneg (sub_pos.2 hθ1).le),
-    mul_div_cancel₀ _ (sub_pos.2 hθ1).ne']
-  simpa using ENNReal.toReal_mono hp₀top hp₀
+    (by rw [ENNReal.inv_top, mul_zero, add_zero]; exact hp)
+    (Or.inl (one_le_one_sub_mul_toReal_of_inv_eq hθ1 hp₀ hp₀top hp)) x
 
 /-- For `0 < θ < 1`, `1 ≤ p₀ ≤ ∞` and `1 / p = (1 - θ) / p₀`, an element with finite second
 mean for the exponents `p₀` and `∞` lies in the real interpolation space `(X₀, X₁)_{θ,p}`. -/
