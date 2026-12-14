@@ -27,9 +27,9 @@ entries of a diagonalisation are the characteristic roots of the matrix.
 
 ## Main results
 
-* `Matrix.charpoly_mul_gramians` — an orthogonal factorization of `Uᵀ * L` with diagonal
-  entries `η i` gives the characteristic polynomial of `U * Uᵀ * (L * Lᵀ)` as the product of
-  `X - C (η i ^ 2)`, padded with powers of `X` for a thin factorization.
+* `Matrix.charpoly_mul_transpose_self_mul_mul_transpose_self` — an orthogonal factorization of
+  `Uᵀ * L` with diagonal entries `η i` gives the characteristic polynomial of `U * Uᵀ * (L * Lᵀ)`
+  as the product of `X - C (η i ^ 2)`, padded with powers of `X` for a thin factorization.
 * `Matrix.roots_charpoly_diagonal` — the characteristic roots of a diagonal are its entries.
 * `Matrix.charpoly_eq_prod_of_mul_eq_mul_diagonal`, `Matrix.roots_charpoly_of_mul_eq_mul_diagonal`,
   `Matrix.mem_roots_charpoly_of_mul_eq_mul_diagonal` — the diagonal entries of a diagonalisation
@@ -74,9 +74,10 @@ theorem det_eq_prod_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL ι R} {d
   rw [(Units.eq_mul_inv_iff_mul_eq (c := P)).2 hP, det_units_conj, det_diagonal]
 
 /-- If `Uᵀ * L = Z * diagonal η * Yᵀ` with orthonormal columns in `Z` and `Y`, the
-characteristic polynomial of the Gram matrix product `U * Uᵀ * (L * Lᵀ)` has one factor
-`X - C (η i ^ 2)` per diagonal entry and one factor `X` per remaining state dimension. -/
-theorem charpoly_mul_gramians {u v r : Type*} [Fintype u] [Fintype v] [Fintype r] [DecidableEq r]
+characteristic polynomial of `U * Uᵀ * (L * Lᵀ)` has one factor `X - C (η i ^ 2)` per diagonal
+entry and one factor `X` per remaining dimension. -/
+theorem charpoly_mul_transpose_self_mul_mul_transpose_self
+    {u v r : Type*} [Fintype u] [Fintype v] [Fintype r] [DecidableEq r]
     (U : Matrix ι u R) {L : Matrix ι v R} {Z : Matrix u r R} {Y : Matrix v r R} {η : r → R}
     (hr : Fintype.card r ≤ Fintype.card ι) (hZ : Zᵀ * Z = 1) (hY : Yᵀ * Y = 1)
     (h : Uᵀ * L = Z * diagonal η * Yᵀ) :

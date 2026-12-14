@@ -13,8 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 Let `P = U * Uᵀ` and `Q = L * Lᵀ` solve the controllability and observability Lyapunov
 equations. For a real singular value decomposition `Uᵀ * L = Z * diagonal η * Yᵀ` with square
 factors, the Hankel singular values `η i` are the nonnegative square roots of the eigenvalues
-of `P * Q`, counted with multiplicity. See `Matrix.charpoly_mul_gramians` in
-`TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal` for the characteristic polynomial.
+of `P * Q`, counted with multiplicity. The characteristic polynomial is computed by
+`Matrix.charpoly_mul_transpose_self_mul_mul_transpose_self` in
+`TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal`.
 
 For a controllable and observable system, both Lyapunov solutions have nonzero determinant.
 Thus none of the diagonal entries can vanish, even for arbitrary square outer factors
@@ -48,8 +49,7 @@ theorem IsControllable.diagonal_entry_pos_of_gramian_factorization [Fintype p] {
     (hP : A * (U * Uᵀ) + U * Uᵀ * Aᵀ + B * Bᵀ = 0)
     (hQ : Aᵀ * (L * Lᵀ) + L * Lᵀ * A + Cᵀ * C = 0)
     (h : Uᵀ * L = Z * diagonal η * Yᵀ) (i : n) (hη : 0 ≤ η i) : 0 < η i := by
-  have hU := hc.isObservable_transpose.det_ne_zero_of_lyapunov (isSymm_mul_transpose_self U)
-    (by simpa only [transpose_transpose] using hP)
+  have hU := hc.det_ne_zero_of_lyapunov (isSymm_mul_transpose_self U) hP
   have hL := ho.det_ne_zero_of_lyapunov (isSymm_mul_transpose_self L) hQ
   rw [det_mul, det_transpose] at hU hL
   have hd : (Uᵀ * L).det ≠ 0 := by

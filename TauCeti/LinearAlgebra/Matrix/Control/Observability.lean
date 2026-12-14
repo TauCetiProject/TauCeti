@@ -52,9 +52,9 @@ is controllable.
   controllable if and only if no nonzero row vector annihilates every `A ^ k * B`.
 * `Matrix.IsControllable.isObservable_transpose`: controllability implies observability of the
   transposed pair over any commutative semiring.
-* `Matrix.IsObservable.det_ne_zero_of_lyapunov`: over a linearly ordered commutative ring,
-  a symmetric solution of the observability Lyapunov equation has nonzero determinant for
-  an observable pair.
+* `Matrix.IsObservable.det_ne_zero_of_lyapunov` and `Matrix.IsControllable.det_ne_zero_of_lyapunov`:
+  over a linearly ordered commutative ring, a symmetric solution of either Lyapunov equation
+  has nonzero determinant if the corresponding pair is observable or controllable, respectively.
 * `Matrix.IsObservable.isUnit_of_lyapunov` and `Matrix.IsControllable.isUnit_of_lyapunov`:
   over a linearly ordered field, these solutions and their controllability counterparts are
   invertible under the respective observability and controllability assumptions.
@@ -239,6 +239,15 @@ theorem IsObservable.det_ne_zero_of_lyapunov [LinearOrder R] [IsStrictOrderedRin
   obtain ⟨z, hz, h⟩ := exists_mulVec_eq_zero_iff.mpr hdet
   exact hz ((Submodule.mem_bot R).mp (hker (show z ∈ LinearMap.ker Q.mulVecLin from h)))
 
+/-- Over a linearly ordered commutative ring, a symmetric solution of the controllability
+Lyapunov equation for a controllable pair has nonzero determinant. -/
+theorem IsControllable.det_ne_zero_of_lyapunov [LinearOrder R] [IsStrictOrderedRing R]
+    {m : Type*} [Fintype m] {A : Matrix n n R} {B : Matrix n m R}
+    (hc : IsControllable A B) {P : Matrix n n R}
+    (hs : P.IsSymm) (hP : A * P + P * Aᵀ + B * Bᵀ = 0) : P.det ≠ 0 :=
+  hc.isObservable_transpose.det_ne_zero_of_lyapunov hs
+    (by simpa only [transpose_transpose] using hP)
+
 end CommRing
 
 section Field
@@ -275,7 +284,7 @@ theorem IsControllable.isUnit_of_lyapunov [LinearOrder K] [IsStrictOrderedRing K
     {m : Type*} [Fintype m] {A : Matrix n n K} {B : Matrix n m K}
     (hc : IsControllable A B) {P : Matrix n n K}
     (hs : P.IsSymm) (hP : A * P + P * Aᵀ + B * Bᵀ = 0) : IsUnit P :=
-  hc.isObservable_transpose.isUnit_of_lyapunov hs (by simpa only [transpose_transpose] using hP)
+  (isUnit_iff_isUnit_det P).mpr (isUnit_iff_ne_zero.mpr (hc.det_ne_zero_of_lyapunov hs hP))
 
 end Field
 
