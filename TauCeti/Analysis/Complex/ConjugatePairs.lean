@@ -57,4 +57,23 @@ theorem prod_eq_ofReal_prod_normSq {s : Finset ℂ} (hs : ∀ z ∈ s, conj z �
   rw [h, ← Finset.prod_mul_distrib, ofReal_prod]
   exact Finset.prod_congr rfl fun z _ ↦ mul_conj (f z)
 
+/-- Split off the real points before pairing the nonreal points. The function is
+unrestricted on the real points, whose factors remain in the product. -/
+theorem prod_eq_prod_real_mul_ofReal_prod_normSq {s : Finset ℂ} (hs : ∀ z ∈ s, conj z ∈ s)
+    {f : ℂ → ℂ} (hf : ∀ z ∈ s, z.im ≠ 0 → f (conj z) = conj (f z)) :
+    ∏ z ∈ s, f z = (∏ z ∈ s with z.im = 0, f z) *
+      ((∏ z ∈ s with 0 < z.im, normSq (f z) : ℝ) : ℂ) := by
+  classical
+  rw [← Finset.prod_filter_mul_prod_filter_not s (fun z ↦ z.im = 0)]
+  congr 1
+  have hc : ∀ z ∈ s.filter (fun z ↦ ¬z.im = 0), conj z ∈ s.filter (fun z ↦ ¬z.im = 0) := by
+    intro z hz
+    obtain ⟨hz, hn⟩ := Finset.mem_filter.mp hz
+    exact Finset.mem_filter.mpr ⟨hs z hz, by simpa using hn⟩
+  rw [prod_eq_ofReal_prod_normSq hc (fun _ hz ↦ (Finset.mem_filter.mp hz).2)
+    (fun z hz ↦ hf z (Finset.mem_filter.mp hz).1 (Finset.mem_filter.mp hz).2)]
+  rw [Finset.filter_filter]
+  rw [Finset.filter_congr (q := fun z : ℂ ↦ 0 < z.im)
+    (fun _ _ ↦ and_iff_right_of_imp fun h ↦ h.ne')]
+
 end Complex
