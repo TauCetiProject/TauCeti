@@ -99,7 +99,7 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix (hσ : ∃ z : K, star
     (mulVec_injective_iff_isUnit.mpr isUnit_one) (isUnitaryPosition_besselFrameMatrix K ϱ κ)
     (by rw [h, besselFrameMatrix_selfGram]; simp)
 
-section SplitInclusion
+section CommRing
 
 variable {R : Type*} [CommRing R] [StarRing R]
 
@@ -109,7 +109,30 @@ theorem splitInclusion_mul_besselFrameMatrix (N : R) (h : unitaryGroup κ R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * besselFrameMatrix = besselFrameMatrix := by
   ext (a | (i | ⟨⟩) | a) b <;> induction b using Fin.lastCases <;>
     simp [Matrix.mul_apply, Matrix.one_apply]
-end SplitInclusion
+
+/- `⌜g⌝` is the matrix of an element `g` of `GL (BesselIndex ϱ κ) R`. -/
+local notation "⌜" g "⌝" =>
+  ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+
+variable {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {u : unitaryGroupOf (splitGram ϱ T)}
+
+/-- `u - 1` vanishes at every entry `(i, j)` with `level j ≤ level i`, for `u` in `U`. -/
+private theorem sub_one_apply_eq_zero_of_mem_besselU (hu : u ∈ besselU ϱ T)
+    {i j : BesselIndex ϱ κ} (hij : splitLevel j ≤ splitLevel i) : (⌜u⌝ - 1) i j = 0 :=
+  sub_eq_zero.2 ((mem_besselU_iff_forall_le _ _).1 hu i j hij)
+
+/-- For `u` in the unipotent Bessel group, `u - 1` maps each `x_i` into the span of the `e_a`. -/
+theorem sub_one_mul_besselInclusionMatrix_of_mem_besselU (hu : u ∈ besselU ϱ T) :
+    (⌜u⌝ - 1) * besselInclusionMatrix =
+      (besselFrameMatrix (ϱ := ϱ) (κ := κ)).submatrix id Fin.castSucc *
+        Matrix.of fun a i ↦ (⌜u⌝ - 1) (Sum.inl a) (Sum.inr (Sum.inl (Sum.inl i))) := by
+  ext (a | i) j
+  · simp [Matrix.mul_apply]
+  · simpa [Matrix.mul_apply] using sub_one_apply_eq_zero_of_mem_besselU hu
+      ((splitLevel_middle _).trans_le
+        (le_splitLevel_of_forall_inl le_rfl fun _ h ↦ (Sum.inr_ne_inl h).elim))
+
+end CommRing
 
 section BesselGroup
 
@@ -119,11 +142,6 @@ local notation "⌜" g "⌝" =>
 
 variable {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {u : unitaryGroupOf (splitGram ϱ T)} {N : K}
   {w : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
-
-/-- `u - 1` vanishes at every entry `(i, j)` with `level j ≤ level i`, for `u` in `U`. -/
-private theorem sub_one_apply_eq_zero_of_mem_besselU (hu : u ∈ besselU ϱ T)
-    {i j : BesselIndex ϱ κ} (hij : splitLevel j ≤ splitLevel i) : (⌜u⌝ - 1) i j = 0 :=
-  sub_eq_zero.2 ((mem_besselU_iff_forall_le _ _).1 hu i j hij)
 
 /-- For `u` in the unipotent Bessel group, `u - 1` maps each frame vector `f_b` into the span of
 the `e_a` with `a < b`, with sum `σ = ∑_a u (e_a, f_{a+1})`. -/
@@ -140,17 +158,6 @@ theorem lowersFlag_besselFrameMatrix_of_mem_besselU (hu : u ∈ besselU ϱ T) :
   · refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Matrix.of_apply, Matrix.sub_apply, Matrix.one_apply_ne, sub_zero]
     exact fun h ↦ by simpa using congrArg splitLevel h
-
-/-- For `u` in the unipotent Bessel group, `u - 1` maps each `x_i` into the span of the `e_a`. -/
-theorem sub_one_mul_besselInclusionMatrix_of_mem_besselU (hu : u ∈ besselU ϱ T) :
-    (⌜u⌝ - 1) * besselInclusionMatrix =
-      (besselFrameMatrix (ϱ := ϱ) (κ := κ)).submatrix id Fin.castSucc *
-        Matrix.of fun a i ↦ (⌜u⌝ - 1) (Sum.inl a) (Sum.inr (Sum.inl (Sum.inl i))) := by
-  ext (a | i) j
-  · simp [Matrix.mul_apply]
-  · simpa [Matrix.mul_apply] using sub_one_apply_eq_zero_of_mem_besselU hu
-      ((splitLevel_middle _).trans_le
-        (le_splitLevel_of_forall_inl le_rfl fun _ h ↦ (Sum.inr_ne_inl h).elim))
 
 /-- **The Bessel group lowers the standard flag.** For `w` in the unipotent Bessel group and
 `h ∈ U(κ)`, `w ι(h) - 1` lowers the flag of the standard frame, with sum
