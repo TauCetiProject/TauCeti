@@ -152,10 +152,18 @@ private def crossSubst (n : ℕ) : Fin (n + 1) ⊕ Fin n → MvPolynomial (Fin (
 private def crossEmb {n : ℕ} (j : Fin n) (i : Fin n) : Fin (n + 1) ⊕ Fin n :=
   if i = j then Sum.inr j else Sum.inl i.castSucc
 
+@[simp]
+private theorem crossEmb_self {n : ℕ} (j : Fin n) : crossEmb j j = Sum.inr j :=
+  ite_eq_left rfl
+
+@[simp]
+private theorem crossEmb_of_ne {n : ℕ} {i j : Fin n} (h : i ≠ j) :
+    crossEmb j i = Sum.inl i.castSucc :=
+  ite_eq_right h
+
 private theorem crossEmb_injective {n : ℕ} (j : Fin n) : Function.Injective (crossEmb j) := by
   intro a b h
-  unfold crossEmb at h
-  split_ifs at h with ha hb hb <;> simp_all
+  by_cases ha : a = j <;> by_cases hb : b = j <;> simp_all
 
 private theorem prod_crossSubst_pow {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ ℕ) :
     ∏ b, crossSubst (A := A) n b ^ l b = ∏ u, X u ^ (l (Sum.inl u) +
@@ -184,26 +192,18 @@ private theorem mapDomain_crossEmb_apply {n : ℕ} (j : Fin n) (b : Fin (n + 1) 
     Finsupp.mapDomain_of_notMem_range _ _ fun ⟨i, hi⟩ ↦ hb i hi
   rcases b with u | i
   · induction u using Fin.lastCases with
-    | last => exact (hnot _ fun i ↦ by unfold crossEmb; split_ifs <;> simp).trans (by simp)
+    | last =>
+      exact (hnot _ fun i ↦ by by_cases hij : i = j <;> simp [hij]).trans (by simp)
     | cast i =>
       by_cases hij : i = j
       · subst hij
-        refine (hnot _ fun i' ↦ ?_).trans (by simp)
-        unfold crossEmb
-        split_ifs with h <;> simp [h]
-      · have h1 := happ i
-        rw [show crossEmb j i = Sum.inl i.castSucc by simp [crossEmb, hij]] at h1
-        rw [h1]
-        simp [hij]
+        exact (hnot _ fun i' ↦ by by_cases h : i' = i <;> simp [h]).trans (by simp)
+      · simpa [hij] using happ i
   · by_cases hij : i = j
     · subst hij
-      have h1 := happ i
-      rw [show crossEmb i i = Sum.inr i by simp [crossEmb]] at h1
-      rw [h1]
-      simp
+      simpa using happ i
     · refine (hnot _ fun i' ↦ ?_).trans (by simp [hij])
-      unfold crossEmb
-      split_ifs with h <;> simp [Ne.symm hij]
+      by_cases h : i' = j <;> simp [h, Ne.symm hij]
 
 private theorem eq_mapDomain_inl_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ ℕ) :
     l = (Finsupp.equivFunOnFinite.symm 1).mapDomain Sum.inl ↔
@@ -271,9 +271,8 @@ private theorem coeff_aeval_crossSubst {n : ℕ} (P : MvPolynomial (Fin (n + 1) 
   classical
   induction P using MvPolynomial.induction_on' with
   | add P Q hP hQ =>
-    rw [map_add, ← coeffAddMonoidHom_apply, map_add, coeffAddMonoidHom_apply,
-      coeffAddMonoidHom_apply, hP, hQ]
-    simp only [← coeffAddMonoidHom_apply, map_add, Finset.sum_add_distrib]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hP, hQ,
+      Finset.sum_add_distrib]
     abel
   | monomial l c =>
     rw [aeval_monomial, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, prod_crossSubst_pow,
@@ -316,15 +315,16 @@ private theorem coeff_genericPoly_snoc {n : ℕ} (r : Fin n → R) (y : R) :
     funext i
     by_cases hij : i = j
     · subst hij
-      simp [M, crossEmb]
-    · simp [M, crossEmb, hij]
+      simp [M]
+    · simp [M, hij]
   have hprod : (1 : MvPolynomial (Fin (n + 1)) A ⊗[A] R) + ∑ b, crossSubst n b ⊗ₜ[A] M b =
       (X (Fin.last n) ⊗ₜ[A] y + 1) * (1 + ∑ i, rename Fin.castSucc (X i) ⊗ₜ[A] r i) := by
     simp only [Fintype.sum_sum_type, Fin.sum_univ_castSucc, crossSubst, Sum.elim_inl,
       Sum.elim_inr, M, Fin.snoc_castSucc, Fin.snoc_last, rename_X, add_mul, mul_add, one_mul,
       mul_one, Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul, Finset.sum_add_distrib]
     abel
-  rw [show Fin.snoc r y = M ∘ Sum.inl from rfl, D.coeff_genericPoly_comp M Sum.inl_injective,
+  have hM : M ∘ Sum.inl = Fin.snoc r y := Sum.elim_comp_inl _ _
+  rw [← hM, D.coeff_genericPoly_comp M Sum.inl_injective,
     Finset.sum_congr rfl fun j _ ↦ by
       rw [← hMj j, D.coeff_genericPoly_comp M (crossEmb_injective j)],
     ← coeff_aeval_crossSubst, ← D.rid_toFun_one_add_sum_tmul]

@@ -134,6 +134,28 @@ theorem cycleProduct_comp {R' F : Type*} [Monoid R'] [FunLike F R R'] [MonoidHom
     σ.cycleProduct (f ∘ x) i = f (σ.cycleProduct x i) := by
   simp [cycleProduct_def, map_list_prod, List.map_ofFn, Function.comp_def]
 
+/-- Changing the entries off the orbit of `i` does not change the cycle product at `i`. -/
+theorem cycleProduct_congr {σ : Perm (Fin n)} {x x' : Fin n → R} {i : Fin n}
+    (h : ∀ j : ℕ, x ((σ ^ j) i) = x' ((σ ^ j) i)) : σ.cycleProduct x i = σ.cycleProduct x' i := by
+  simp only [cycleProduct_def, h]
+
+/-- Multiplying the entry at `i` by `a` on the left multiplies the cycle product read from `i` by
+`a` on the left. -/
+theorem cycleProduct_update_mul_self (σ : Perm (Fin n)) (x : Fin n → R) (a : R) (i : Fin n) :
+    σ.cycleProduct (update x i (a * x i)) i = a * σ.cycleProduct x i := by
+  obtain ⟨p, hp⟩ := Nat.exists_eq_add_one_of_ne_zero
+    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts i)).ne'
+  have htail (j : Fin p) :
+      update x i (a * x i) ((σ ^ (j + 1 : ℕ)) i) = x ((σ ^ (j + 1 : ℕ)) i) := by
+    refine update_of_ne (fun h ↦ ?_) _ _
+    refine not_isPeriodicPt_of_pos_of_lt_minimalPeriod (x := i) (n := j + 1)
+      (Nat.succ_ne_zero _) (by rw [hp]; omega) ?_
+    rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
+  rw [cycleProduct_def, cycleProduct_def, List.ofFn_congr hp, List.ofFn_congr hp,
+    List.ofFn_succ, List.ofFn_succ, List.prod_cons, List.prod_cons, ← mul_assoc]
+  simp only [Fin.val_cast, Fin.val_succ, htail, Fin.coe_ofNat_eq_mod, Nat.zero_mod]
+  rw [pow_zero, one_apply, update_self]
+
 end Equiv.Perm
 
 namespace TauCeti
@@ -388,26 +410,6 @@ private theorem filter_isCycleMin_of_fix
     simp [isCycleMin_castSucc_iff fun i j ↦ sameCycle_castSucc_castSucc_iff_of_forall (hf i) j,
       (Fin.castSucc_ne_last i)]
 
-/-- Changing the entries off the orbit of `i` does not change the cycle product at `i`. -/
-private theorem cycleProduct_congr {x x' : Fin n → R} {i : Fin n}
-    (h : ∀ j : ℕ, x ((σ ^ j) i) = x' ((σ ^ j) i)) : σ.cycleProduct x i = σ.cycleProduct x' i := by
-  simp only [Perm.cycleProduct_def, h]
-
-private theorem cycleProduct_update_mul_self (x : Fin n → R) (a : R) (i : Fin n) :
-    σ.cycleProduct (update x i (a * x i)) i = a * σ.cycleProduct x i := by
-  obtain ⟨p, hp⟩ := Nat.exists_eq_add_one_of_ne_zero
-    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts i)).ne'
-  have htail (j : Fin p) :
-      update x i (a * x i) ((σ ^ (j + 1 : ℕ)) i) = x ((σ ^ (j + 1 : ℕ)) i) := by
-    refine update_of_ne (fun h ↦ ?_) _ _
-    refine not_isPeriodicPt_of_pos_of_lt_minimalPeriod (x := i) (n := j + 1)
-      (Nat.succ_ne_zero _) (by rw [hp]; omega) ?_
-    rwa [IsPeriodicPt, IsFixedPt, Perm.iterate_eq_pow]
-  rw [Perm.cycleProduct_def, Perm.cycleProduct_def, List.ofFn_congr hp, List.ofFn_congr hp,
-    List.ofFn_succ, List.ofFn_succ, List.prod_cons, List.prod_cons, ← mul_assoc]
-  simp only [Fin.val_cast, Fin.val_succ, htail, Fin.coe_ofNat_eq_mod, Nat.zero_mod]
-  rw [pow_zero, Perm.one_apply, update_self]
-
 /-- Inserting a new last point into `σ` just before `k`: the cycle term at `Fin.snoc x y`
 is the cycle term of `σ` at the tuple in which `x k` is replaced by `y * x k`. -/
 theorem cycleTerm_snoc_eq_cycleTerm_update {T : R → A} (hT : ∀ a b, T (a * b) = T (b * a))
@@ -421,10 +423,10 @@ theorem cycleTerm_snoc_eq_cycleTerm_update {T : R → A} (hT : ∀ a b, T (a * b
   · rw [Perm.map_cycleProduct_eq_of_sameCycle hT _
       ((sameCycle_last_castSucc_iff_of_insert hc hl i).mpr hki).symm,
       cycleProduct_last_of_insert _ hc hl, Perm.map_cycleProduct_eq_of_sameCycle hT _ hki.symm,
-      cycleProduct_update_mul_self, Fin.snoc_last, Fin.snoc_comp_castSucc]
+      Perm.cycleProduct_update_mul_self, Fin.snoc_last, Fin.snoc_comp_castSucc]
   · rw [cycleProduct_castSucc_of_forall _ (forall_of_not_sameCycle_of_insert hc hki),
       Fin.snoc_comp_castSucc]
-    refine congrArg T (cycleProduct_congr fun j ↦ (update_of_ne (fun h ↦ hki ?_) _ _).symm)
+    refine congrArg T (Perm.cycleProduct_congr fun j ↦ (update_of_ne (fun h ↦ hki ?_) _ _).symm)
     exact Perm.SameCycle.symm ⟨(j : ℤ), by simpa using h⟩
 
 /-- Adding a new fixed last point to `σ`: the cycle term at `Fin.snoc x y` is `T y` times the
