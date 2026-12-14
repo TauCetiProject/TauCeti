@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
 import TauCeti.AlgebraicGeometry.Curves.Lift
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
@@ -33,9 +34,10 @@ closed point `y`, that fibre would contain an integral curve (by
 That curve is contracted by `g`, but the fibre of `Y ×_S Z` over `y` is locally quasi-finite
 over `Z` (`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`), because the
 residue field `κ(y)` of a closed point is finite over that of its image in `S`. So the curve
-would map to finitely many points, which is impossible. Hence `π` is finite. Since `X ⟶ Γ` is
-injective on sections and the composite `X ⟶ Γ ⟶ Y` is `f`, the map `𝒪_Y ⟶ π_* 𝒪_Γ` is an
-isomorphism. So `π` is an affine contraction, hence an isomorphism
+would map to finitely many points, which is impossible
+(`AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`). Hence `π`
+is finite. Since `X ⟶ Γ` is injective on sections and the composite `X ⟶ Γ ⟶ Y` is `f`, the
+map `𝒪_Y ⟶ π_* 𝒪_Γ` is an isomorphism. So `π` is an affine contraction, hence an isomorphism
 (`TauCeti.AlgebraicGeometry.isContraction_iff_isIso`), and the factorization is
 `π⁻¹` followed by the projection to `Z`. Uniqueness holds because a contraction is an
 epimorphism.
@@ -112,7 +114,9 @@ private theorem isFinite_imageι_lift_comp_fst [IsProper f] [LocallyOfFiniteType
   let : C.Over (Spec (.of (Y.residueField y))) := ⟨c ≫ π.fiber y ↘ Spec (.of (Y.residueField y))⟩
   have : C.IsCurveOver (Y.residueField y) := Scheme.isCurveOver_iff.mpr ⟨hC, ‹_›, hdim⟩
   have : Nontrivial C := Scheme.IsCurveOver.nontrivial (k := Y.residueField y) C
-  refine Scheme.Hom.not_subsingleton_range_comp_fiberι_comp_pullbackSnd hy
+  have := Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd p q hy
+  refine Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite
+    ((pullback.fst p q).fiberι y ≫ pullback.snd p q)
     (c ≫ φ.imageι.fiberCompMap (pullback.fst p q) y)
     (c ≫ _).isClosedEmbedding.injective ?_
   have hg' : φ.toImage ≫ φ.imageι ≫ pullback.snd p q = g := by simp [φ]
