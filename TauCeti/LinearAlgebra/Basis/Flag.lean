@@ -397,8 +397,8 @@ theorem flagPivots_span_eq {S : Finset (Fin n)} {v : S → V}
     rw [hv' ⟨s, hs⟩ s hs, Finsupp.single_eq_same]
     exact one_ne_zero
   · rw [card_flagPivots, finrank_span_eq_card (b.linearIndependent_of_repr_eq_single
-        (j := Subtype.val) fun s t ↦ by
-          simpa [Finsupp.single_apply] using hv' s t t.property),
+        (j := Subtype.val) fun s t ↦
+          (hv' s t t.property).trans (Finsupp.single_apply_left Subtype.val_injective s t 1)),
       Fintype.card_coe]
 
 variable (b W) in
@@ -438,8 +438,9 @@ theorem flagEchelon_of_notMem {i : Fin n} (hi : i ∉ b.flagPivots W) : b.flagEc
 variable (b W) in
 theorem linearIndependent_flagEchelon :
     LinearIndependent K fun i : b.flagPivots W ↦ b.flagEchelon W i :=
-  b.linearIndependent_of_repr_eq_single (j := Subtype.val) fun s t ↦ by
-    simp [Finsupp.single_apply]
+  b.linearIndependent_of_repr_eq_single (j := Subtype.val) fun s t ↦
+    (repr_flagEchelon (b := b) (W := W) s t.property).trans
+      (Finsupp.single_apply_left Subtype.val_injective s t 1)
 
 variable (b W) in
 /-- The reduced echelon basis vectors of `W` span `W`. -/

@@ -231,8 +231,7 @@ theorem linearIndependent_of_repr_eq_single {κ : Type*} (b : Basis ι R M) {j :
   let π : M →ₗ[R] (κ → R) := LinearMap.pi fun l ↦ b.coord (j l)
   have hπ : π ∘ v = fun k ↦ Pi.single k 1 := by
     funext k l
-    simp only [Function.comp_apply, π, LinearMap.pi_apply, coord_apply, hv k l,
-      Finsupp.single_apply, Pi.single_apply, eq_comm]
+    exact (hv k l).trans (congrFun (Finsupp.coe_single k (1 : R)) l)
   exact LinearIndependent.of_comp π (hπ ▸ Pi.linearIndependent_single_one κ R)
 
 /-- Let `b` be a basis indexed by `s` and `t` a finset containing the basis index `k`.
@@ -374,14 +373,9 @@ variable [AddCommGroup M] [Module R M] in
 hypothesis is needed: when `2 = 0`, every vector is its own negative. -/
 theorem ne_neg (b : Basis ι R M) (h2 : (2 : R) ≠ 0) (i j : ι) : b i ≠ -b j := by
   intro h
-  have h' := congrArg (b.repr · i) h
-  simp only [repr_self, map_neg, Finsupp.coe_neg, Pi.neg_apply, Finsupp.single_eq_same] at h'
-  by_cases hji : j = i
-  · subst hji
-    rw [Finsupp.single_eq_same] at h'
-    exact h2 (by rw [← one_add_one_eq_two]; nth_rw 1 [h']; exact neg_add_cancel 1)
-  · rw [Finsupp.single_eq_of_ne (Ne.symm hji), neg_zero] at h'
-    exact h2 (by rw [← one_add_one_eq_two, h', add_zero])
+  apply h2
+  simpa only [map_add, sumCoords_self_apply, one_add_one_eq_two, map_zero] using
+    congrArg b.sumCoords (eq_neg_iff_add_eq_zero.mp h)
 
 /-- **Coordinate recovery after eliminating a pivot vector.** If a linear map `f : M → N` sends
 each basis vector `e l` to `b (j l)` up to a scalar multiple of a vector `v` whose coordinate at a
@@ -405,10 +399,7 @@ theorem repr_eq_sub_mul_invOf_mul [AddCommMonoid M] [Module R M] {κ N F : Type*
     have h₀ : b.repr (b (j l)) k₀ = 0 := by
       rw [b.repr_self, Finsupp.single_eq_of_ne' (hk₀ l)]
     have h₁ : b.repr (b (j l)) (j r) = e.repr (e l) r := by
-      by_cases hlr : l = r
-      · subst hlr; simp
-      · rw [b.repr_self, e.repr_self, Finsupp.single_eq_of_ne' (hj.ne hlr),
-          Finsupp.single_eq_of_ne' hlr]
+      rw [b.repr_self, e.repr_self, Finsupp.single_apply_left hj]
     simp only [g, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.coe_ofClass,
       LinearMap.mulRight_apply, Basis.coord_apply, hfe, map_add, map_smul, smul_eq_mul, h₀, h₁,
       zero_add, ← mul_assoc, mul_invOf_cancel_right, add_sub_cancel_right]
