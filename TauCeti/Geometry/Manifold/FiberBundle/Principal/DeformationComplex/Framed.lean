@@ -66,7 +66,7 @@ so `ev(H⁰_A)` is a copy of `H⁰_A`, and the dimension count reads
   `𝔤 → T_fr → H¹_A → 0`.
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.ker_coboundary`: the kernel of the coboundary
   is the set of values at `x₀` of the parallel sections.
-* `TauCeti.PrincipalBundle.adFramedDeformationSpace.injective_coboundaryQuot`: the induced map
+* `TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundaryQuot_injective`: the induced map
   from `𝔤` modulo these values is injective.
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_map_eq`: the dimension
   count.
@@ -158,6 +158,15 @@ theorem mk_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     Submodule.mem_map]
   simp only [LinearMap.mem_ker]
 
+/-- Two closed tensorial one-forms have the same class in the framed deformation space exactly when
+they differ by the covariant derivative `d_A ξ` of a section `ξ` of the adjoint bundle with
+`ξ(x₀) = 0`. -/
+theorem mk_eq_mk_iff (a b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    mk hβ hA x₀ a = mk hβ hA x₀ b ↔
+      ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧
+        adCovariantDeriv hβ hA ξ = (a : adTensorialForms G P IB IG 1) - b := by
+  rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff, Submodule.coe_sub]
+
 /-- The based exact one-forms are among the exact ones: the submodule quotiented out by the framed
 deformation space lies in the one quotiented out by `H¹_A(B; ad P)`. -/
 private theorem comap_map_le_comap_range :
@@ -233,6 +242,7 @@ theorem coboundary_eval (ξ : adTensorialForms G P IB IG 0) :
 
 /-- **The coboundary lands in the kernel of the projection to `H¹_A`**: the class of `d_A ξ` in
 `H¹_A(B; ad P)` vanishes. -/
+@[simp]
 theorem toCohomologyOne_coboundary (v : EG) :
     toCohomologyOne hβ hA x₀ (coboundary hβ hA x₀ hF v) = 0 := by
   obtain ⟨ξ, rfl⟩ := evalAdTensorialForms_surjective (IB := IB) (IG := IG) x₀ v
@@ -281,7 +291,7 @@ theorem ker_coboundary :
 
 /-- The map induced by the coboundary on `𝔤` modulo the values at `x₀` of the parallel sections of
 the adjoint bundle. It is injective
-(`TauCeti.PrincipalBundle.adFramedDeformationSpace.injective_coboundaryQuot`), so with
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundaryQuot_injective`), so with
 `TauCeti.PrincipalBundle.adFramedDeformationSpace.toCohomologyOne` it forms the short exact
 sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0`. -/
 def coboundaryQuot :
@@ -296,7 +306,7 @@ theorem coboundaryQuot_mk (v : EG) :
 
 /-- The map induced by the coboundary on `𝔤` modulo the values of the parallel sections is
 injective. -/
-theorem injective_coboundaryQuot : Injective (coboundaryQuot hβ hA x₀ hF) :=
+theorem coboundaryQuot_injective : Injective (coboundaryQuot hβ hA x₀ hF) :=
   LinearMap.ker_eq_bot.1 <|
     Submodule.ker_liftQ_eq_bot _ _ _ (ker_coboundary hβ hA x₀ hF).le
 

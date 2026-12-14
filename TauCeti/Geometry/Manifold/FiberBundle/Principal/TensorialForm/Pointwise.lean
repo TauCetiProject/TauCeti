@@ -41,8 +41,10 @@ are needed to test tensorial forms against each other.
   with `c(dπ v) = 1`.
 * **Evaluation at a point.** Evaluation of sections of `ad P` at a point `x₀` of the total space
   is a linear map `Ω⁰(B; ad P) → 𝔤` (`TauCeti.PrincipalBundle.evalAdTensorialForms`), surjective
-  by the previous item (`TauCeti.PrincipalBundle.evalAdTensorialForms_surjective`). Its kernel, the
-  sections vanishing at `x₀`, is the Lie algebra of the gauge transformations equal to `1` at `x₀`.
+  because sections of `ad P` take every value
+  (`TauCeti.PrincipalBundle.exists_adTensorialForms_zero_apply_eq`,
+  `TauCeti.PrincipalBundle.evalAdTensorialForms_surjective`). Its kernel, the sections vanishing at
+  `x₀`, is the Lie algebra of the gauge transformations equal to `1` at `x₀`.
 
 ## Main definitions
 
