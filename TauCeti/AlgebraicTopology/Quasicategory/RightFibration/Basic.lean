@@ -98,6 +98,23 @@ lemma exists_edge_of_hasLiftingProperty_horn₁₁ (q : X ⟶ Y) [HasLiftingProp
       sq.fac_left, hc.ι_desc]
   · rw [← yonedaEquiv_symm_comp, hg, sq.fac_right]
 
+/-- Lifting against `Λ[1, 0] ⟶ Δ[1]` lifts edges with prescribed source. -/
+lemma exists_edge_of_hasLiftingProperty_horn₁₀ (q : X ⟶ Y)
+    [h : HasLiftingProperty Λ[1, 0].ι q] (x : X _⦋0⦌) (f : Y _⦋1⦌)
+    (hf : Y.δ 1 f = q.app _ x) :
+    ∃ g : X _⦋1⦌, X.δ 1 g = x ∧ q.app _ g = f := by
+  have h₀ : (0 : Fin 2).rev = 1 := by decide
+  have h₁ : (1 : Fin 2).rev = 0 := by decide
+  have : HasLiftingProperty Λ[1, 1].ι (opFunctor.map q) :=
+    (hasLiftingProperty_horn_ι_opFunctor_map_iff q 1).2 (by rwa [h₁])
+  obtain ⟨g, hg, hqg⟩ := exists_edge_of_hasLiftingProperty_horn₁₁ (opFunctor.map q)
+    (X.opObjEquiv.symm x) (Y.opObjEquiv.symm f) (by
+      rw [op_δ, h₀, Equiv.apply_symm_apply, hf, opFunctor_map, Equiv.apply_symm_apply])
+  refine ⟨X.opObjEquiv g, ?_, ?_⟩
+  · rw [δ_opObjEquiv, h₁, hg, Equiv.apply_symm_apply]
+  · rw [opFunctor_map] at hqg
+    exact Y.opObjEquiv.symm.injective hqg
+
 /-- If `q` lifts `Λ[2, 2]`, an edge `e : x₀ ⟶ x₁` of `X` whose image is an equivalence has a
 right inverse `v` up to a `2`-simplex, with `v ≫ e = id x₁`, whose image is again an
 equivalence. -/

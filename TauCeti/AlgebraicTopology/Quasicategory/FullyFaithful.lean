@@ -144,17 +144,15 @@ lemma exists_slicePullbackMap_app (p : X ⟶ Y) (y : X _⦋0⦌) (z) :
     slice.isIso_π _ (by rintro ⟨⟨_, ⟨⟩⟩⟩)
   let f := yonedaEquiv.symm z
   let x := yonedaEquiv (f ≫ pullback.fst _ _ ≫ slice.π _)
-  have hx : f ≫ pullback.fst _ _ ≫ slice.π _ = const x := by
-    exact yonedaEquiv.injective (yonedaEquiv_const x).symm
+  have hx : f ≫ pullback.fst _ _ ≫ slice.π _ = const x :=
+    yonedaEquiv.injective (yonedaEquiv_const x).symm
   let e : slice (yonedaEquiv.symm y ≫ p) ⟶ slice (yonedaEquiv.symm (p.app _ y)) :=
     slice.map (𝟙 _) (𝟙 Y) (by simp)
   have h : (f ≫ pullback.snd _ _ ≫ e) ≫ slice.π _ = const (p.app _ x) := by
     have hh := (f ≫= pullback.condition) =≫ slice.π _
     simp only [Category.assoc, slice.map_π, Category.comp_id] at hh
-    dsimp only [e]
-    rw [Category.assoc, Category.assoc, slice.map_π,
-      Category.comp_id, ← hh, ← Category.assoc (pullback.fst _ _), ← Category.assoc f,
-      hx, const_comp]
+    simp only [e, Category.assoc, slice.map_π, Category.comp_id, ← hh, reassoc_of% hx,
+      const_comp]
   let t := fiber.lift _ _ _ h ≫ (sliceFiberIso (p.app _ x) (p.app _ y)).hom
   have ht : t ≫ slicePullbackMap p x y = f := by
     apply pullback.hom_ext

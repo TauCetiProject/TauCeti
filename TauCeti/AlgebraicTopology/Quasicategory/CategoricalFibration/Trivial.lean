@@ -117,20 +117,9 @@ theorem QCat.isCategoricalEquivalence_iff_rlp_monomorphisms_of_hasLiftingPropert
   refine ⟨inferInstance, ?_, hp.isWeakHomotopyEquivalence_map⟩
   intro y
   obtain ⟨x, e, he⟩ := hp.exists_isEquivalence y
-  -- The two indices are exchanged by Fin.rev when we pass to the opposite.
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
-  · have : HasLiftingProperty Λ[1, 1].ι (opFunctor.map p.hom) :=
-      (hasLiftingProperty_horn_ι_opFunctor_map_iff p.hom 1).2 (by
-        rw [show (1 : Fin 2).rev = 0 by decide]
-        exact hi)
-    obtain ⟨g, _, hg⟩ := Edge.exists_edge_of_hasLiftingProperty_horn₁₁
-      (opFunctor.map p.hom) (C.obj.opObjEquiv.symm x) e.op.edge e.op.tgt_eq
-    refine ⟨C.obj.opObjEquiv (C.obj.op.δ 1 g), ?_⟩
-    have h : (opFunctor.map p.hom).app _ (C.obj.op.δ 1 g) = D.obj.opObjEquiv.symm y := by
-      rw [δ_naturality_apply, hg, e.op.src_eq]
-    -- opObjEquiv is the identity on the underlying vertices, and the opposite map
-    -- acts on these vertices by the very same function as p.hom.
-    exact congrArg D.obj.opObjEquiv h
+  · obtain ⟨g, _, hg⟩ := Edge.exists_edge_of_hasLiftingProperty_horn₁₀ p.hom x e.edge e.src_eq
+    exact ⟨C.obj.δ 0 g, by rw [δ_naturality_apply, hg, e.tgt_eq]⟩
   · obtain ⟨g, _, hg⟩ := Edge.exists_edge_of_hasLiftingProperty_horn₁₁ p.hom x
       he.invStruct.inv.edge he.invStruct.inv.tgt_eq
     exact ⟨C.obj.δ 1 g, by rw [δ_naturality_apply, hg, he.invStruct.inv.src_eq]⟩
