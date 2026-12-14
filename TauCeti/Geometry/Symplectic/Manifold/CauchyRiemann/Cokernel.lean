@@ -262,22 +262,6 @@ private theorem variationPairing_apply_eq_inner_div
   rw [structureVariationForm_apply, real_inner_smul_right]
   ring
 
-omit [FiniteDimensional ℝ E] [RiemannianBundle fun x : N ↦ TangentSpace I x]
-  [RiemannianBundle fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z] in
-/-- The derivative of a pseudoholomorphic map at a point where it is nonzero vanishes at no
-nonzero tangent vector `j v`: it intertwines `j` with `J`. -/
-private theorem mfderiv_apply_ne_zero {z : S}
-    (hf : IsPseudoholomorphicAt (ofComplexManifold ℂ S) J f z)
-    (hdf : mfderiv 𝓘(ℝ, ℂ) I f z ≠ 0) {v : TangentSpace 𝓘(ℝ, ℂ) z} (hv : v ≠ 0) :
-    mfderiv 𝓘(ℝ, ℂ) I f z (ofComplexManifold ℂ S z v) ≠ 0 := by
-  have hI := hf.mfderiv_apply_commute ((1 : ℂ) : TangentSpace 𝓘(ℝ, ℂ) z)
-  rw [ofComplexManifold_apply, smul_eq_mul, mul_one] at hI
-  rw [ofComplexManifold_apply_tangentSpace]
-  exact fun h₀ ↦ hdf <| ContinuousLinearMap.coe_injective <|
-    (mfderiv 𝓘(ℝ, ℂ) I f z).toLinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero
-      (A := (J.toEndomorphism (f z)).toLinearMap) hI
-      (J.apply_apply (f z)) (smul_ne_zero Complex.I_ne_zero hv) h₀
-
 /-- Near a point `z₀` near which `f` is pseudoholomorphic and `η` is a continuous `(0,1)`-form,
 the pairing of `η` with the variation form of a smooth variation `Y` of `J` is continuous: near
 each point it is `⟪η y (e y), Y (f y) (df (j (e y)))⟫ / ⟪e y, e y⟫` for a tangent field `e`
@@ -353,14 +337,18 @@ theorem eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq
     filter_upwards [t.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' z₀)]
       with z hz
     refine ⟨(contMDiffAt_localFrame_of_mem (I := 𝓘(ℝ, ℂ)) (n := ∞) t _ 0 hz).continuousAt, ?_⟩
-    rw [show e z = _ from t.localFrame_apply_of_mem_baseSet _ hz]
+    simp only [e]
+    rw [t.localFrame_apply_of_mem_baseSet _ hz]
     exact (t.basisAt _ hz).ne_zero 0
   -- At `z₀`: a nonzero value `η z₀ e₀` and a nonzero vector `df (j e₀)`.
   obtain ⟨-, he₀⟩ := he.self_of_nhds
   set e₀ := e z₀
   have hf₀ := hf.self_of_nhds
   have hηe₀ := hη01.self_of_nhds.apply_ne_zero hη₀ he₀
-  have hdf₀ := mfderiv_apply_ne_zero hf₀ hdf he₀
+  have hdf₀ : mfderiv 𝓘(ℝ, ℂ) I f z₀ (ofComplexManifold ℂ S z₀ e₀) ≠ 0 := by
+    rw [ofComplexManifold_apply_tangentSpace]
+    exact (map_ne_zero_iff _ (hf₀.injective_mfderiv_iff_ne_zero.2 hdf)).2
+      (smul_ne_zero (M := ℂ) Complex.I_ne_zero he₀)
   -- A variation `A₀` of `J (f z₀)` sending `df (j e₀)` to `η z₀ e₀` pairs positively with `η`.
   obtain ⟨A₀, hA₀, hA₀e⟩ := (J.almostComplexStructureAt (f z₀)).exists_mem_tangentSpace_apply_eq
     hdf₀ ((Jf).fiberEquiv z₀ (η z₀ e₀))
