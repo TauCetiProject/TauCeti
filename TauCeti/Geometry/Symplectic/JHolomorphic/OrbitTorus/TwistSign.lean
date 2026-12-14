@@ -668,11 +668,13 @@ private theorem cexp_sub_intCast_smul_imCLM {e : ℤ × ℤ ≃+ Λ} {q n : ℕ}
     push_cast
     field_simp
     ring
-  rw [hexp, Complex.exp_add, hc, ← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I,
-    ← Int.cast_negOnePow, Int.negOnePow_neg, ← uzpow_intCast_eq_negOnePow, AddMonoidHom.add_apply,
-    hι, uzpow_add]
-  push_cast
-  rfl
+  -- The rotation contributes the sign `exp (-k n n' π i) = (-1) ^ (k n n')`.
+  have hsign : cexp (((-(k * n * n') : ℤ) : ℂ) * (Real.pi * I)) =
+      (((-1 : ℤˣ) ^ ((k * n * n' : ℤ) : ZMod 2) : ℤˣ) : ℂ) := by
+    rw [← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, uzpow_intCast_eq_negOnePow,
+      ← Int.negOnePow_neg, Int.cast_negOnePow]
+  rw [hexp, Complex.exp_add, hc, hsign, AddMonoidHom.add_apply, hι, uzpow_add, Units.val_mul]
+  exact (Int.cast_mul _ _).symm
 
 /-- **The twisted signs in a rotating frame.** Let `ℂ ⧸ Λ` be the cover with periods
 `e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i` of the orbit torus, and `k` an integer. Read in the
@@ -769,9 +771,8 @@ private theorem orbitTorusTwistSign_pow_add_zsmul_of_eq_cexp_mul {f f' : ℂ →
   have hf' : (f' : ℂ →ₗ[ℝ] ℂ) = ((-1 : ℝ) ^ k) • (f : ℂ →ₗ[ℝ] ℂ) := by
     refine LinearMap.ext fun z ↦ ?_
     rw [ContinuousLinearMap.coe_coe, hf, ← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I,
-      LinearMap.smul_apply, ContinuousLinearMap.coe_coe, Complex.real_smul]
-    push_cast
-    rfl
+      LinearMap.smul_apply, ContinuousLinearMap.coe_coe, Complex.real_smul, Complex.ofReal_zpow,
+      Complex.ofReal_neg, Complex.ofReal_one]
   rw [hf', map_smul, smul_pow, ← zpow_natCast ((-1 : ℝ) ^ k) n, ← zpow_mul, ← Int.cast_negOnePow,
     Int.cast_smul_eq_zsmul, ← Units.smul_def, orbitTorusTwistSign_negOnePow_smul]
 
