@@ -24,7 +24,8 @@ of a curried family `(p, x, y) ↦ H p x y` that is `Cⁿ` on `P × E × G`
 (`TauCeti.contDiff_uncurry_apply`). A map that the slices `f p` of a jointly `Cⁿ` family equal
 eventually along a nontrivial filter is `Cⁿ`
 (`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`). A `Cⁿ` family `(t, x) ↦ f t x` pulled
-back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ` (`ContDiff.uncurry_comp_snd`).
+back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ` (`ContDiff.uncurry_comp_snd`),
+and so is its reflection in time `(t, x) ↦ -f (-t) x` (`ContDiff.uncurry_neg_comp_neg`).
 
 A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` is `C^n` at `x`
 (`ContDiffAt.uncurry_left`), and so is the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
@@ -124,6 +125,13 @@ theorem uncurry_comp_snd {f : T → E → F} (hf : ContDiff 𝕜 n (Function.unc
     ContDiff 𝕜 n (Function.uncurry fun p : S × T ↦ f p.2) :=
   hf.comp (contDiff_fst.snd.prodMk contDiff_snd)
 
+/-- **Reflecting a family in time**: if `(t, x) ↦ f t x` is `Cⁿ`, then so is
+`(t, x) ↦ -f (-t) x`. For instance, the reflected Hamiltonian `H∨(t, y) = -H(-t, y)` of a jointly
+`Cⁿ` time-dependent Hamiltonian is jointly `Cⁿ`. -/
+theorem uncurry_neg_comp_neg {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f)) :
+    ContDiff 𝕜 n (Function.uncurry fun t x ↦ -f (-t) x) :=
+  (hf.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg
+
 end ContDiff
 
 namespace ContDiffAt
@@ -152,6 +160,18 @@ theorem comp_prodMk_add {n : WithTop ℕ∞} {g : P × E → X} {d : P → E}
     (hg : ContDiffAt 𝕜 n g (p, x + d p)) (hd : ContDiffAt 𝕜 n d p) :
     ContDiffAt 𝕜 n (fun q : P × E ↦ g (q.1, q.2 + d q.1)) (p, x) :=
   hg.comp (p, x) (contDiffAt_fst.prodMk (contDiffAt_snd.add (hd.comp (p, x) contDiffAt_fst)))
+
+/-- Composing two changes of bundle coordinates preserves their differentiability order. -/
+theorem fiberComp {E' E'' F G H : Type*}
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {n : WithTop ℕ∞} {y : E''} {v : F} {k : E'' → E'} {g : E' × F → G}
+    {l : E'' × G → H} (hk : ContDiffAt 𝕜 n k y) (hg : ContDiffAt 𝕜 n g (k y, v))
+    (hl : ContDiffAt 𝕜 n l (y, g (k y, v))) :
+    ContDiffAt 𝕜 n (fun p : E'' × F ↦ l (p.1, g (k p.1, p.2))) (y, v) :=
+  hl.comp (y, v) (contDiffAt_fst.prodMk
+    (hg.comp (y, v) ((hk.comp _ contDiffAt_fst).prodMk contDiffAt_snd)))
 
 /-- The spatial differential of a `C^n` family is `C^m` jointly in the parameter and the spatial
 variable, for `m + 1 ≤ n`. -/

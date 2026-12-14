@@ -16,9 +16,7 @@ public import TauCeti.RepresentationTheory.Irreducible
 
 Over a field, stability under every contraction of a coaction is equivalent to being
 a subcomodule. Consequently a simple comodule is irreducible as a representation of
-the multiplicative monoid of the convolution dual. Over an algebraically closed field,
-Burnside's theorem then makes the convolution action surjective onto all endomorphisms
-of a finite-dimensional simple comodule.
+the multiplicative monoid of the convolution dual.
 
 This uses the full linear dual of the coalgebra, rather than only rational points of
 an affine group. It applies to arbitrary coalgebras and includes nonreduced group schemes.
@@ -26,7 +24,6 @@ an affine group. It applies to arbitrary coalgebras and includes nonreduced grou
 ## References
 
 * M. Sweedler, *Hopf Algebras*, Chapter 2.
-* The density step uses `Representation.asAlgebraHom_surjective_of_isIrreducible`.
 -/
 
 public section
@@ -63,24 +60,5 @@ theorem isIrreducible_convolutionAction [IsSimpleOrder (Subcomodule k C M)] :
     apply Subrepresentation.toSubmodule_injective
     simpa only [hW, Subcomodule.top_toSubmodule, Subrepresentation.toSubmodule_top] using
       congrArg Subcomodule.toSubmodule h
-
-/-- Over an algebraically closed field, the convolution dual acts as every endomorphism
-on a simple comodule, which is automatically finite dimensional. -/
-theorem convolutionAction_surjective [IsAlgClosed k] [IsSimpleOrder (Subcomodule k C M)] :
-    Function.Surjective (convolutionAction (R := k) (C := C) (M := M)) := by
-  have : Module.Finite k M := finite_of_isSimpleOrder (C := C)
-  let ρ : Representation k (WithConv (Module.Dual k C)) M :=
-    (convolutionAction (R := k) (C := C) (M := M)).toMonoidHom
-  intro T
-  obtain ⟨a, ha⟩ := ρ.asAlgebraHom_surjective_of_isIrreducible
-    isIrreducible_convolutionAction T
-  have hfactor : ρ.asAlgebraHom =
-      (convolutionAction (R := k) (C := C) (M := M)).comp
-        (MonoidAlgebra.lift k (WithConv (Module.Dual k C))
-          (WithConv (Module.Dual k C)) (MonoidHom.id _)) := by
-    ext f
-    simp [ρ]
-  rw [hfactor, AlgHom.comp_apply] at ha
-  exact ⟨_, ha⟩
 
 end TauCeti.Comodule

@@ -6,37 +6,42 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Topology.Algebra.Module.Equiv.Pi
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 
 /-!
 # Norm comparisons passing to derivatives
 
-If two continuous linear images of the increments of a map near `x` satisfy a norm comparison
-`‖L (φ y - φ x)‖ ≤ A * ‖M (φ y - φ x)‖`, then so do the corresponding images of its derivative at
-`x`. For instance, tangent vectors to a set whose points have heights bounded by `A` times the
-distances of their base points obey the same bound.
+If two differentiable maps `f` and `g` satisfy a local norm comparison
+`‖f y - f x‖ ≤ A * ‖g y - g x‖` near `x` (within a set `s`), then their derivatives at `x`
+satisfy the same comparison `‖f' k‖ ≤ A * ‖g' k‖` on every vector `k` in the tangent cone to `s`
+at `x`. In particular, for Fréchet derivatives at `x`:
 
-`LipschitzWith.norm_fderiv_comp_le` applies this comparison to postcomposition by a Lipschitz
-map, without assuming differentiability of the outer map.
+* `‖f'‖ ≤ A * ‖g'‖`, even without assuming differentiability of `f` when stated with `fderiv`;
+* if `f'` is injective (with `F` a normed space), then so is `g'`;
+* postcomposition by a map `g` that is `C`-Lipschitz on a set visited by `f` near `x` multiplies
+  the norm of the derivative by at most `C`, without assuming differentiability of `g`;
+* local norm preservation of increments passes to the derivative.
+
+Conversely, a continuous linear map `M` within `r` of a derivative `φ'` at `x` approximates the
+increments of `φ` near `x` (away from `x`) to within `r` times their length.
 
 ## Main results
 
-* `HasFDerivAt.norm_apply_le_mul_norm_apply`: a norm comparison of increments passes to the
-  derivative.
-* `HasFDerivAt.norm_apply_eq_of_eventually_norm_sub_eq`,
+* `HasFDerivWithinAt.norm_apply_le_mul_norm_apply`, `HasFDerivAt.norm_apply_le_mul_norm_apply`:
+  a norm comparison of increments passes to the derivatives.
+* `HasFDerivAt.injective_of_eventually_norm_sub_le`: a local norm bound
+  `‖g y - g x‖ ≤ A * ‖f y - f x‖` transfers injectivity from `g'` to `f'`.
+* `HasFDerivWithinAt.norm_apply_eq_of_eventually_norm_sub_eq`,
+  `HasFDerivAt.norm_apply_eq_of_eventually_norm_sub_eq`,
   `DifferentiableAt.norm_fderiv_apply_eq_of_eventually_norm_sub_eq`: local norm preservation of
   increments passes to the derivative.
-* `LipschitzWith.norm_fderiv_comp_le`: postcomposition by a Lipschitz map.
-* `HasFDerivAt.eventually_norm_sub_sub_apply_lt`: conversely, a continuous linear map `M` within
+* `HasFDerivAt.norm_le_mul_norm`, `DifferentiableAt.norm_fderiv_le_mul_norm_fderiv`: a local norm
+  comparison passes to operator norms of derivatives.
+* `LipschitzOnWith.norm_fderiv_comp_le`, `LipschitzWith.norm_fderiv_comp_le`: postcomposition by a
+  Lipschitz map.
+* `HasFDerivWithinAt.eventually_norm_sub_sub_apply_lt`,
+  `HasFDerivAt.eventually_norm_sub_sub_apply_lt`: conversely, a continuous linear map `M` within
   `r` of the derivative approximates the increments of `φ` near `x` to within `r` times their
   length.
-* `DifferentiableAt.injective_fderiv_finTail`: if a differentiable parametrization of a set
-  whose heights are bounded by `A` times the distances of base points has injective derivative, so
-  does its projection to the base.
 -/
 
 public section
@@ -44,62 +49,78 @@ public section
 open Filter Topology
 open scoped NNReal
 
-variable {𝕜 E F G H : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+section TVS
 
-/-- A norm comparison `‖L (φ y - φ x)‖ ≤ A * ‖M (φ y - φ x)‖` between two continuous linear images
-of the increments of `φ` near `x` passes to its derivative `φ'` at `x`. -/
-theorem HasFDerivAt.norm_apply_le_mul_norm_apply {φ : E → F} {φ' : E →L[𝕜] F} {x : E}
-    (hφ : HasFDerivAt φ φ' x) {L : F →L[𝕜] G} {M : F →L[𝕜] H} {A : ℝ}
-    (h : ∀ᶠ y in 𝓝 x, ‖L (φ y - φ x)‖ ≤ A * ‖M (φ y - φ x)‖) (k : E) :
-    ‖L (φ' k)‖ ≤ A * ‖M (φ' k)‖ := by
-  -- Differentiate along the line `s ↦ φ (x + s • k)` and pass to the limit in the slopes.
-  have hline : HasDerivAt (fun s : 𝕜 ↦ x + s • k) k 0 := by
-    simpa using (HasDerivAt.smul_const (hasDerivAt_id (0 : 𝕜)) k).const_add x
-  have hγ : HasDerivAt (fun s : 𝕜 ↦ φ (x + s • k)) (φ' k) 0 := by
-    have : HasFDerivAt φ φ' (x + (0 : 𝕜) • k) := by simpa using hφ
-    exact this.comp_hasDerivAt (0 : 𝕜) hline
-  have hslope := hasDerivAt_iff_tendsto_slope_zero.1 hγ
-  have hmem : ∀ᶠ s in 𝓝[≠] (0 : 𝕜),
-      ‖L (φ (x + s • k) - φ x)‖ ≤ A * ‖M (φ (x + s • k) - φ x)‖ :=
-    nhdsWithin_le_nhds (hline.continuousAt.tendsto.eventually
-      (p := fun y ↦ ‖L (φ y - φ x)‖ ≤ A * ‖M (φ y - φ x)‖) (by simpa using h))
-  refine le_of_tendsto_of_tendsto (((L.continuous.tendsto _).comp hslope).norm)
-    ((((M.continuous.tendsto _).comp hslope).norm).const_mul A) ?_
-  filter_upwards [hmem] with s hs
-  simp only [zero_add, zero_smul, add_zero, Function.comp_apply, map_smul, norm_smul]
-  rw [mul_left_comm]
-  exact mul_le_mul_of_nonneg_left hs (norm_nonneg _)
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
 
-/-- If a continuous linear map `M` is within `r` of the derivative `φ'` of `φ` at `x` in operator
-norm, then near `x`, but not at `x`, it approximates the increments of `φ` to within `r` times
-their length. -/
-theorem HasFDerivAt.eventually_norm_sub_sub_apply_lt {φ : E → F} {φ' : E →L[𝕜] F} {x : E}
-    (hφ : HasFDerivAt φ φ' x) {M : E →L[𝕜] F} {r : ℝ} (h : ‖φ' - M‖ < r) :
-    ∀ᶠ y in 𝓝[≠] x, ‖φ y - φ x - M (y - x)‖ < r * ‖y - x‖ := by
-  have hε : 0 < (r - ‖φ' - M‖) / 2 := half_pos (sub_pos.2 h)
-  filter_upwards [nhdsWithin_le_nhds (hφ.isLittleO.def hε), self_mem_nhdsWithin] with y hy hyx
-  have hy₀ : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hyx)
-  calc ‖φ y - φ x - M (y - x)‖ = ‖(φ y - φ x - φ' (y - x)) + (φ' - M) (y - x)‖ := by
-        rw [sub_apply]; abel_nf
-    _ ≤ (r - ‖φ' - M‖) / 2 * ‖y - x‖ + ‖φ' - M‖ * ‖y - x‖ :=
-        norm_add_le_of_le hy ((φ' - M).le_opNorm _)
-    _ < r * ‖y - x‖ := by nlinarith
+/-- A norm comparison `‖f y - f x‖ ≤ A * ‖g y - g x‖` near `x` within `s` passes to the
+derivatives `f'` and `g'` at `x` along every vector in the tangent cone to `s` at `x`. -/
+theorem HasFDerivWithinAt.norm_apply_le_mul_norm_apply {f : E → F} {f' : E →L[𝕜] F}
+    {g : E → G} {g' : E →L[𝕜] G} {s : Set E} {x : E}
+    (hf : HasFDerivWithinAt f f' s x) (hg : HasFDerivWithinAt g g' s x) {A : ℝ}
+    (h : ∀ᶠ y in 𝓝[s] x, ‖f y - f x‖ ≤ A * ‖g y - g x‖) {k : E}
+    (hk : k ∈ tangentConeAt 𝕜 s x) :
+    ‖f' k‖ ≤ A * ‖g' k‖ := by
+  obtain ⟨ι, l, hl, c, d, hd₀, hds, hcd⟩ := exists_fun_of_mem_tangentConeAt hk
+  have hlim : Tendsto (fun n ↦ x + d n) l (𝓝[s] x) :=
+    tendsto_nhdsWithin_iff.2 ⟨by simpa using tendsto_const_nhds.add hd₀, hds⟩
+  refine le_of_tendsto_of_tendsto (hf.lim hd₀ hds hcd).norm ((hg.lim hd₀ hds hcd).norm.const_mul A)
+    ?_
+  filter_upwards [hlim.eventually h] with n hn
+  rw [norm_smul, norm_smul, mul_left_comm]
+  exact mul_le_mul_of_nonneg_left hn (norm_nonneg _)
+
+/-- A norm comparison `‖f y - f x‖ ≤ A * ‖g y - g x‖` near `x` passes to the derivatives `f'` and
+`g'` at `x`. -/
+theorem HasFDerivAt.norm_apply_le_mul_norm_apply {f : E → F} {f' : E →L[𝕜] F}
+    {g : E → G} {g' : E →L[𝕜] G} {x : E}
+    (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) {A : ℝ}
+    (h : ∀ᶠ y in 𝓝 x, ‖f y - f x‖ ≤ A * ‖g y - g x‖) (k : E) :
+    ‖f' k‖ ≤ A * ‖g' k‖ :=
+  hf.hasFDerivWithinAt.norm_apply_le_mul_norm_apply hg.hasFDerivWithinAt
+    (by rwa [nhdsWithin_univ]) (by simp)
+
+/-- If `‖g y - g x‖ ≤ A * ‖f y - f x‖` near `x` and `g` has injective derivative `g'` at `x`, then
+the derivative `f'` of `f` at `x` is also injective. -/
+theorem HasFDerivAt.injective_of_eventually_norm_sub_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {f : E → F} {f' : E →L[𝕜] F} {g : E → G} {g' : E →L[𝕜] G} {x : E}
+    (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) (hg' : Function.Injective g') {A : ℝ}
+    (h : ∀ᶠ y in 𝓝 x, ‖g y - g x‖ ≤ A * ‖f y - f x‖) :
+    Function.Injective f' := by
+  refine (injective_iff_map_eq_zero _).2 fun k hk ↦ hg' ?_
+  have h0 := hg.norm_apply_le_mul_norm_apply hf h k
+  rw [hk, norm_zero, mul_zero, norm_le_zero_iff] at h0
+  rw [h0, map_zero]
+
+end TVS
+
+section Seminormed
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- If the increments of `φ` from `x` within `s` preserve norms near `x`, so does its derivative
+`φ'` at `x` along every vector in the tangent cone to `s` at `x`. -/
+theorem HasFDerivWithinAt.norm_apply_eq_of_eventually_norm_sub_eq {φ : E → F} {φ' : E →L[𝕜] F}
+    {s : Set E} {x : E} (hφ : HasFDerivWithinAt φ φ' s x)
+    (h : ∀ᶠ y in 𝓝[s] x, ‖φ y - φ x‖ = ‖y - x‖) {k : E} (hk : k ∈ tangentConeAt 𝕜 s x) :
+    ‖φ' k‖ = ‖k‖ := by
+  refine le_antisymm ?_ ?_
+  · simpa using hφ.norm_apply_le_mul_norm_apply (hasFDerivWithinAt_id x s) (A := 1)
+      (h.mono fun y hy ↦ by simp [hy]) hk
+  · simpa using (hasFDerivWithinAt_id x s).norm_apply_le_mul_norm_apply hφ (A := 1)
+      (h.mono fun y hy ↦ by simp [hy]) hk
 
 /-- If the increments of `φ` from `x` preserve norms near `x`, so does its derivative `φ'` at
 `x`. -/
 theorem HasFDerivAt.norm_apply_eq_of_eventually_norm_sub_eq {φ : E → F} {φ' : E →L[𝕜] F} {x : E}
     (hφ : HasFDerivAt φ φ' x) (h : ∀ᶠ y in 𝓝 x, ‖φ y - φ x‖ = ‖y - x‖) (k : E) :
-    ‖φ' k‖ = ‖k‖ := by
-  have hpair := hφ.prodMk (hasFDerivAt_id x)
-  refine le_antisymm ?_ ?_
-  · simpa using hpair.norm_apply_le_mul_norm_apply
-      (L := ContinuousLinearMap.fst 𝕜 F E) (M := ContinuousLinearMap.snd 𝕜 F E)
-      (A := 1) (h.mono fun y hy ↦ by simp [hy]) k
-  · simpa using hpair.norm_apply_le_mul_norm_apply
-      (L := ContinuousLinearMap.snd 𝕜 F E) (M := ContinuousLinearMap.fst 𝕜 F E)
-      (A := 1) (h.mono fun y hy ↦ by simp [hy]) k
+    ‖φ' k‖ = ‖k‖ :=
+  hφ.hasFDerivWithinAt.norm_apply_eq_of_eventually_norm_sub_eq (by rwa [nhdsWithin_univ]) (by simp)
 
 /-- If `φ` is differentiable at `x` and its increments from `x` preserve norms near `x`, its
 Fréchet derivative at `x` preserves norms. -/
@@ -108,46 +129,98 @@ theorem DifferentiableAt.norm_fderiv_apply_eq_of_eventually_norm_sub_eq {φ : E 
     ‖fderiv 𝕜 φ x k‖ = ‖k‖ :=
   hφ.hasFDerivAt.norm_apply_eq_of_eventually_norm_sub_eq h k
 
+/-- A norm comparison `‖f y - f x‖ ≤ A * ‖g y - g x‖` near `x` passes to the operator norms of
+the derivatives `f'` and `g'` at `x`. -/
+theorem HasFDerivAt.norm_le_mul_norm {f : E → F} {f' : E →L[𝕜] F} {g : E → G} {g' : E →L[𝕜] G}
+    {x : E} (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) {A : ℝ}
+    (h : ∀ᶠ y in 𝓝 x, ‖f y - f x‖ ≤ A * ‖g y - g x‖) :
+    ‖f'‖ ≤ A * ‖g'‖ := by
+  rcases le_or_gt 0 A with hA | hA
+  · exact ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hA (norm_nonneg _)) fun v ↦
+      (hf.norm_apply_le_mul_norm_apply hg h v).trans <| by
+        simpa only [mul_assoc] using mul_le_mul_of_nonneg_left (g'.le_opNorm v) hA
+  · have hzero (v : E) : ‖f' v‖ = 0 ∧ ‖g' v‖ = 0 := by
+      have hv := hf.norm_apply_le_mul_norm_apply hg h v
+      have hgv : ‖g' v‖ = 0 := by
+        by_contra hne
+        have hpos : 0 < ‖g' v‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hne)
+        have : A * ‖g' v‖ < 0 := mul_neg_of_neg_of_pos hA hpos
+        exact not_lt_of_ge ((norm_nonneg _).trans hv) this
+      have hfv : ‖f' v‖ = 0 := le_antisymm (by simpa [hgv] using hv) (norm_nonneg _)
+      exact ⟨hfv, hgv⟩
+    have hf'0 : ‖f'‖ = 0 := le_antisymm
+      (ContinuousLinearMap.opNorm_le_bound _ le_rfl fun v ↦ by simp [(hzero v).1]) (norm_nonneg _)
+    have hg'0 : ‖g'‖ = 0 := le_antisymm
+      (ContinuousLinearMap.opNorm_le_bound _ le_rfl fun v ↦ by simp [(hzero v).2]) (norm_nonneg _)
+    simp [hf'0, hg'0]
+
+/-- A norm comparison `‖f y - f x‖ ≤ A * ‖g y - g x‖` near `x` passes to the operator norms of the
+Fréchet derivatives at `x`, without assuming differentiability of `f`. -/
+theorem DifferentiableAt.norm_fderiv_le_mul_norm_fderiv {f : E → F} {g : E → G} {x : E}
+    (hg : DifferentiableAt 𝕜 g x) {A : ℝ}
+    (h : ∀ᶠ y in 𝓝 x, ‖f y - f x‖ ≤ A * ‖g y - g x‖) :
+    ‖fderiv 𝕜 f x‖ ≤ A * ‖fderiv 𝕜 g x‖ := by
+  by_cases hf : DifferentiableAt 𝕜 f x
+  · exact hf.hasFDerivAt.norm_le_mul_norm hg.hasFDerivAt h
+  · rw [fderiv_zero_of_not_differentiableAt hf, norm_zero]
+    rcases le_or_gt 0 A with hA | hA
+    · exact mul_nonneg hA (norm_nonneg _)
+    · have hg0 : ∀ᶠ y in 𝓝 x, ‖g y - g x‖ ≤ 0 * ‖g y - g x‖ := h.mono fun y hy ↦ by
+        simp only [zero_mul]
+        by_contra hlt
+        exact not_lt_of_ge ((norm_nonneg _).trans hy) (mul_neg_of_neg_of_pos hA (lt_of_not_ge hlt))
+      have hng0 : ‖fderiv 𝕜 g x‖ = 0 := le_antisymm
+        (by simpa using hg.hasFDerivAt.norm_le_mul_norm hg.hasFDerivAt hg0) (norm_nonneg _)
+      simp [hng0]
+
+/-- Postcomposition by a map `g` that is `C`-Lipschitz on a set `s` visited by `f` near `x`
+multiplies the norm of the derivative at `x` by at most `C`. The outer map `g` need not be
+differentiable, even at `f x`. -/
+theorem LipschitzOnWith.norm_fderiv_comp_le {f : E → F} {g : F → G} {s : Set F} {C : ℝ≥0}
+    (hg : LipschitzOnWith C g s) {x : E} (hf : DifferentiableAt 𝕜 f x)
+    (hs : ∀ᶠ y in 𝓝 x, f y ∈ s) :
+    ‖fderiv 𝕜 (g ∘ f) x‖ ≤ C * ‖fderiv 𝕜 f x‖ :=
+  hf.norm_fderiv_le_mul_norm_fderiv <| hs.mono fun _ hy ↦ hg.norm_sub_le hy hs.self_of_nhds
+
 /-- Postcomposition by a `C`-Lipschitz map multiplies the norm of the derivative by at most `C`.
 The outer map need not be differentiable, even at the value of the inner map. -/
 theorem LipschitzWith.norm_fderiv_comp_le {f : E → F} {g : F → G} {C : ℝ≥0}
     (hg : LipschitzWith C g) {x : E} (hf : DifferentiableAt 𝕜 f x) :
-    ‖fderiv 𝕜 (g ∘ f) x‖ ≤ C * ‖fderiv 𝕜 f x‖ := by
-  by_cases hgf : DifferentiableAt 𝕜 (g ∘ f) x
-  · have hpair := hgf.hasFDerivAt.prodMk hf.hasFDerivAt
-    have hbound (v : E) : ‖fderiv 𝕜 (g ∘ f) x v‖ ≤ C * ‖fderiv 𝕜 f x v‖ := by
-      simpa using hpair.norm_apply_le_mul_norm_apply
-        (L := ContinuousLinearMap.fst 𝕜 G F) (M := ContinuousLinearMap.snd 𝕜 G F)
-        (.of_forall fun y => hg.norm_sub_le (f y) (f x)) v
-    exact ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg C.coe_nonneg (norm_nonneg _))
-      fun v => (hbound v).trans <| by
-        simpa only [mul_assoc] using
-          mul_le_mul_of_nonneg_left ((fderiv 𝕜 f x).le_opNorm v) C.coe_nonneg
-  · simp [fderiv_zero_of_not_differentiableAt hgf, mul_nonneg C.coe_nonneg (norm_nonneg _)]
+    ‖fderiv 𝕜 (g ∘ f) x‖ ≤ C * ‖fderiv 𝕜 f x‖ :=
+  (lipschitzOnWith_univ.2 hg).norm_fderiv_comp_le hf (.of_forall fun _ ↦ trivial)
 
-/-- If `φ` parametrizes points of `ψ` near `u₀` with injective derivative at `u₀`, and `ψ`
-satisfies the height inequality, then the projection `Fin.tail ∘ φ` also has injective derivative
-at `u₀`: tangent vectors to `ψ` satisfy the height inequality as well. -/
-theorem DifferentiableAt.injective_fderiv_finTail {n : ℕ}
-    {ψ : Set (Fin (n + 1) → 𝕜)} {A : ℝ≥0} {φ : E → Fin (n + 1) → 𝕜} {u₀ : E}
-    (hφ : DifferentiableAt 𝕜 φ u₀) (hDφ : Function.Injective (fderiv 𝕜 φ u₀))
-    (h : ∀ v ∈ ψ, ∀ w ∈ ψ, dist (v 0) (w 0) ≤ A * dist (Fin.tail v) (Fin.tail w))
-    (hφψ : ∀ᶠ u in 𝓝 u₀, φ u ∈ ψ) :
-    Function.Injective (fderiv 𝕜 (fun u ↦ Fin.tail (φ u)) u₀) := by
-  let τ : (Fin (n + 1) → 𝕜) →L[𝕜] Fin n → 𝕜 := Pi.compRightL 𝕜 (fun _ ↦ 𝕜) Fin.succ
-  have hτ (w : Fin (n + 1) → 𝕜) : τ w = Fin.tail w := congrFun Fin.coe_compRightL_succ w
-  have hp' : HasFDerivAt (fun u ↦ Fin.tail (φ u)) (τ.comp (fderiv 𝕜 φ u₀)) u₀ := by
-    simpa only [Function.comp_def, hτ] using τ.hasFDerivAt.comp u₀ hφ.hasFDerivAt
-  rw [hp'.fderiv]
-  refine (injective_iff_map_eq_zero _).2 fun k hk ↦ hDφ ?_
-  rw [ContinuousLinearMap.comp_apply, hτ] at hk
-  have h0 : ‖fderiv 𝕜 φ u₀ k 0‖ ≤ A * ‖τ (fderiv 𝕜 φ u₀ k)‖ := by
-    refine hφ.hasFDerivAt.norm_apply_le_mul_norm_apply
-      (L := ContinuousLinearMap.proj 0) ?_ k
-    filter_upwards [hφψ] with u hu
-    have := h _ hu _ hφψ.self_of_nhds
-    rwa [dist_eq_norm, dist_eq_norm, ← hτ, ← hτ, ← map_sub] at this
-  rw [hτ, hk, norm_zero, mul_zero, norm_le_zero_iff] at h0
-  rw [map_zero]
-  funext i
-  exact Fin.cases h0 (fun j ↦ congrFun hk j) i
+end Seminormed
+
+section NormedDomain
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- If a continuous linear map `M` is within `r` of the derivative `φ'` of `φ` at `x` within `s`
+in operator norm, then near `x` in `s \ {x}` it approximates the increments of `φ` to within `r`
+times their length. -/
+theorem HasFDerivWithinAt.eventually_norm_sub_sub_apply_lt {φ : E → F} {φ' : E →L[𝕜] F}
+    {s : Set E} {x : E} (hφ : HasFDerivWithinAt φ φ' s x) {M : E →L[𝕜] F} {r : ℝ}
+    (h : ‖φ' - M‖ < r) :
+    ∀ᶠ y in 𝓝[s \ {x}] x, ‖φ y - φ x - M (y - x)‖ < r * ‖y - x‖ := by
+  have hε : 0 < (r - ‖φ' - M‖) / 2 := half_pos (sub_pos.2 h)
+  filter_upwards [nhdsWithin_mono x Set.sdiff_subset (hφ.isLittleO.def hε),
+    self_mem_nhdsWithin] with y hy hyx
+  have hy₀ : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hyx.2)
+  calc ‖φ y - φ x - M (y - x)‖ = ‖(φ y - φ x - φ' (y - x)) + (φ' - M) (y - x)‖ := by
+        rw [sub_apply, sub_add_sub_cancel]
+    _ ≤ (r - ‖φ' - M‖) / 2 * ‖y - x‖ + ‖φ' - M‖ * ‖y - x‖ :=
+        norm_add_le_of_le hy ((φ' - M).le_opNorm _)
+    _ = ((r + ‖φ' - M‖) / 2) * ‖y - x‖ := by ring
+    _ < r * ‖y - x‖ := mul_lt_mul_of_pos_right (by linarith) hy₀
+
+/-- If a continuous linear map `M` is within `r` of the derivative `φ'` of `φ` at `x` in operator
+norm, then near `x`, but not at `x`, it approximates the increments of `φ` to within `r` times
+their length. -/
+theorem HasFDerivAt.eventually_norm_sub_sub_apply_lt {φ : E → F} {φ' : E →L[𝕜] F} {x : E}
+    (hφ : HasFDerivAt φ φ' x) {M : E →L[𝕜] F} {r : ℝ} (h : ‖φ' - M‖ < r) :
+    ∀ᶠ y in 𝓝[≠] x, ‖φ y - φ x - M (y - x)‖ < r * ‖y - x‖ := by
+  simpa [Set.compl_eq_univ_sdiff] using hφ.hasFDerivWithinAt.eventually_norm_sub_sub_apply_lt h
+
+end NormedDomain

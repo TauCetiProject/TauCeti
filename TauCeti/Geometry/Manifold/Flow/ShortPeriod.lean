@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import TauCeti.Analysis.ODE.Yorke
-import TauCeti.Geometry.Manifold.Flow.Basic
+import TauCeti.Geometry.Manifold.Flow.RestPoint
+import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
@@ -56,6 +58,10 @@ Hamiltonian that is a small multiple of a fixed function only on a compact regio
   periodic trajectories of period at most some `T₀ > 0` are constant.
 * `TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const`: on a compact manifold, for
   every small `ε > 0` the `1`-periodic solutions of `ε v` are constant.
+* `TauCeti.exists_pos_forall_flowOf_eq_self_iff_of_isCompact`,
+  `TauCeti.exists_pos_forall_flowOf_eq_self_iff`: on a compact set, where the flow is defined, or on
+  a compact manifold, for every small `t ≠ 0` the time-`t` map of the flow fixes exactly the zeros
+  of the field.
 
 ## References
 
@@ -173,6 +179,35 @@ theorem exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact
   funext t
   simpa [hε.ne'] using congrFun hconst (t * ε)
 
+/-- **Short-time fixed points of the flow through a compact set are rest points.** For a `C¹`
+vector field `v` on a boundaryless manifold modelled on a finite-dimensional space and a compact
+set `K`, there is `T₀ > 0` such that for every time `t` with `0 < |t| ≤ T₀` the points `x` of `K`
+at which the flow is defined at time `t` and returns to `x` are exactly the zeros of `v` in `K`.
+The field need not be complete. -/
+theorem exists_pos_forall_flowOf_eq_self_iff_of_isCompact
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K) :
+    ∃ T₀ > (0 : ℝ), ∀ t, t ≠ 0 → |t| ≤ T₀ → ∀ x ∈ K,
+      (t, x) ∈ flowDomain v ∧ flowOf v t x = x ↔ v x = 0 := by
+  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact hv hK
+  refine ⟨T₀, hT₀, fun t ht htT₀ x hx ↦ ⟨fun ⟨hdom, hfix⟩ ↦ ?_,
+    fun h0 ↦ ⟨mem_flowDomain_of_eq_zero h0 t, flowOf_eq_self_of_eq_zero hv h0 t⟩⟩⟩
+  -- The flow line through `x` returns to `x` at time `t ≠ 0`, so it is defined for all time and
+  -- `|t|`-periodic.
+  have hper := periodic_flowOf_of_flowOf_eq hv hdom hfix
+  have hper' : Periodic (fun s ↦ flowOf v s x) |t| := by
+    rcases abs_cases t with ⟨habs, -⟩ | ⟨habs, -⟩ <;> rw [habs]
+    exacts [hper, hper.neg]
+  have hγ : IsMIntegralCurve (fun s ↦ flowOf v s x) v := by
+    have hγ := isMIntegralCurveOn_flowOf hv x
+    rwa [show {s | (s, x) ∈ flowDomain v} = univ from
+        eq_univ_of_forall (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hdom hfix ht),
+      ← isMIntegralCurve_iff_isMIntegralCurveOn] at hγ
+  -- A periodic flow line of period at most `T₀` is constant, so `x` is a rest point.
+  have hconst := h _ hγ (by rwa [flowOf_zero]) |t| (abs_pos.2 ht) htT₀ hper'
+  rw [flowOf_zero] at hconst
+  rw [hconst] at hγ
+  exact isMIntegralCurve_const_iff.1 hγ
+
 variable [CompactSpace M]
 
 /-- **Periodic trajectories of small period are constant.** For a `C¹` vector field `v` on a
@@ -197,5 +232,18 @@ theorem exists_pos_forall_mem_periodicSolutions_smul_eq_const
   obtain ⟨ε₀, hε₀, h⟩ :=
     exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact hv isCompact_univ
   exact ⟨ε₀, hε₀, fun ε hε hεε₀ γ hγ ↦ h ε hε hεε₀ γ hγ (mem_univ _)⟩
+
+/-- **Short-time fixed points of the flow are rest points.** For a `C¹` vector field `v` on a
+compact boundaryless manifold modelled on a finite-dimensional space, there is `T₀ > 0` such that
+for every time `t` with `0 < |t| ≤ T₀` the time-`t` map of the flow fixes exactly the zeros of
+`v`. -/
+theorem exists_pos_forall_flowOf_eq_self_iff
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
+    ∃ T₀ > (0 : ℝ), ∀ t, t ≠ 0 → |t| ≤ T₀ → ∀ x, flowOf v t x = x ↔ v x = 0 := by
+  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_flowOf_eq_self_iff_of_isCompact hv isCompact_univ
+  -- On a compact manifold the field is complete, so the flow is defined at every time.
+  exact ⟨T₀, hT₀, fun t ht htT₀ x ↦ by
+    rw [← h t ht htT₀ x (mem_univ x),
+      and_iff_right ((isCompleteVectorField_of_compactSpace hv).mem_flowDomain t x)]⟩
 
 end TauCeti

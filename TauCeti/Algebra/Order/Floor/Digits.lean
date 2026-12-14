@@ -24,9 +24,14 @@ decomposition of `{(x, y) | x < y}` in `[0, 1)²`.
 ## Main results
 
 * `TauCeti.floor_pow_mul_eq_div`: `⌊bᵐ x⌋₊ = ⌊b^{m + d} x⌋₊ / bᵈ`.
+* `TauCeti.exists_forall_floor_pow_mul_lt`: points `0 ≤ x < y` have distinct base-`b` digits
+  among the first `m`, for every large `m`.
+* `TauCeti.exists_forall_floor_pow_mul_ne`: the same for any two distinct points `x, y ≥ 0`.
 * `TauCeti.exists_floor_two_pow_mul_eq`: points `0 ≤ x < y < 1` lie in sibling dyadic intervals at
   some level.
 * `TauCeti.eq_of_floor_two_pow_mul_eq`: that level and the common parent are unique.
+* `TauCeti.disjoint_or_subset_Icc_dyadic`: an open interval containing none of the points
+  `k / 2 ^ m`, `0 ≤ k ≤ 2 ^ m`, misses `(0, 1)` or lies in one dyadic interval of length `2 ^ (-m)`.
 -/
 
 public section
@@ -74,21 +79,83 @@ theorem eq_of_floor_two_pow_mul_eq {x y : K} {n k n' k' : ℕ}
 
 end Semifield
 
+section Field
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+
+/-- An open interval containing none of the dyadic points `k / 2 ^ m`, `0 ≤ k ≤ 2 ^ m`, either
+misses `(0, 1)` or lies in one dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`:
+that of its midpoint. -/
+theorem disjoint_or_subset_Icc_dyadic {m : ℕ} {a b : K}
+    (hab : ∀ k : ℕ, k ≤ 2 ^ m → (k : K) / 2 ^ m ∉ Set.Ioo a b) :
+    Disjoint (Set.Ioo a b) (Set.Ioo 0 1) ∨
+      ∃ k : ℕ, k < 2 ^ m ∧ Set.Ioo a b ⊆ Set.Icc ((k : K) / 2 ^ m) ((k + 1) / 2 ^ m) := by
+  have h2 : (0 : K) < 2 ^ m := by positivity
+  rcases le_or_gt b a with hba | hab'
+  · exact .inl (by rw [Set.Ioo_eq_empty (not_lt.2 hba)]; exact disjoint_bot_left)
+  set c := (a + b) / 2
+  have hac : a < c := by simp only [c]; linarith
+  have hcb : c < b := by simp only [c]; linarith
+  have h0 : (0 : K) ∉ Set.Ioo a b := by simpa using hab 0 (Nat.zero_le _)
+  have h1 : (1 : K) ∉ Set.Ioo a b := by simpa [h2.ne'] using hab (2 ^ m) le_rfl
+  rcases le_or_gt c 0 with hc0 | hc0
+  · exact .inl (Set.disjoint_left.2 fun x hx hx' => h0 ⟨by linarith, by linarith [hx.2, hx'.1]⟩)
+  rcases le_or_gt 1 c with hc1 | hc1
+  · exact .inl (Set.disjoint_left.2 fun x hx hx' => h1 ⟨by linarith [hx.1, hx'.2], by linarith⟩)
+  -- The dyadic interval containing the midpoint `c` has index `k = ⌊2 ^ m * c⌋`.
+  set k := ⌊2 ^ m * c⌋₊
+  have hk : k < 2 ^ m := by
+    have : 2 ^ m * c < (2 ^ m : ℕ) := by push_cast; nlinarith
+    exact (Nat.floor_lt (by positivity)).2 this
+  have hkc : (k : K) / 2 ^ m ≤ c := by
+    rw [div_le_iff₀ h2, mul_comm]
+    exact Nat.floor_le (by positivity)
+  have hck : c < ((k : K) + 1) / 2 ^ m := by
+    rw [lt_div_iff₀ h2, mul_comm]
+    exact Nat.lt_floor_add_one _
+  have hak : (k : K) / 2 ^ m ≤ a := by
+    by_contra h
+    exact hab k hk.le ⟨not_le.1 h, by linarith⟩
+  have hkb : b ≤ ((k : K) + 1) / 2 ^ m := by
+    by_contra h
+    have := hab (k + 1) hk
+    push_cast at this
+    exact this ⟨by linarith, not_le.1 h⟩
+  exact .inr ⟨k, hk, fun x hx => ⟨hak.trans hx.1.le, hx.2.le.trans hkb⟩⟩
+
+end Field
+
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
   [Archimedean K]
+
+/-- Two points `0 ≤ x < y` lie in distinct base-`b` intervals `[j b^{-m}, (j + 1) b^{-m})` of every
+fine enough level `m`: once `bᵐ (y - x) > 1`, the integer parts of `bᵐ x` and `bᵐ y` differ. -/
+theorem exists_forall_floor_pow_mul_lt {b x y : K} (hb : 1 < b) (hx : 0 ≤ x) (hxy : x < y) :
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ⌊b ^ m * x⌋₊ < ⌊b ^ m * y⌋₊ := by
+  obtain ⟨m₀, hm₀⟩ := pow_unbounded_of_one_lt (y - x)⁻¹ hb
+  refine ⟨m₀, fun m hm ↦ ?_⟩
+  have hgap := (inv_lt_iff_one_lt_mul₀ (sub_pos.2 hxy)).1 hm₀
+  have hpow : b ^ m₀ ≤ b ^ m := pow_le_pow_right₀ hb.le hm
+  rw [Nat.lt_iff_add_one_le, ← Nat.floor_add_one (mul_nonneg (pow_nonneg (by linarith) m) hx)]
+  exact Nat.floor_mono (by nlinarith)
+
+/-- Two distinct points `x, y ≥ 0` lie in distinct base-`b` intervals `[j b^{-m}, (j + 1) b^{-m})`
+of every fine enough level `m`. -/
+theorem exists_forall_floor_pow_mul_ne {b x y : K} (hb : 1 < b) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hxy : x ≠ y) : ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ⌊b ^ m * x⌋₊ ≠ ⌊b ^ m * y⌋₊ := by
+  rcases hxy.lt_or_gt with hlt | hlt
+  · obtain ⟨m₀, hm₀⟩ := exists_forall_floor_pow_mul_lt hb hx hlt
+    exact ⟨m₀, fun m hm ↦ (hm₀ m hm).ne⟩
+  · obtain ⟨m₀, hm₀⟩ := exists_forall_floor_pow_mul_lt hb hy hlt
+    exact ⟨m₀, fun m hm ↦ (hm₀ m hm).ne'⟩
 
 /-- Two points `x < y` of `[0, 1)` lie in sibling dyadic intervals at some level: the first level
 `n + 1` at which their binary digits differ. -/
 theorem exists_floor_two_pow_mul_eq {x y : K} (hx : 0 ≤ x) (hxy : x < y) (hy : y < 1) :
     ∃ n k : ℕ, ⌊2 ^ (n + 1) * x⌋₊ = 2 * k ∧ ⌊2 ^ (n + 1) * y⌋₊ = 2 * k + 1 := by
   have hex : ∃ m : ℕ, ⌊2 ^ m * x⌋₊ ≠ ⌊2 ^ m * y⌋₊ := by
-    obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (y - x)⁻¹ (by norm_num : (1 : K) < 2)
-    have h : ⌊2 ^ m * x⌋₊ + 1 ≤ ⌊2 ^ m * y⌋₊ := by
-      rw [← Nat.floor_add_one (by positivity)]
-      refine Nat.floor_mono ?_
-      have h := (inv_lt_iff_one_lt_mul₀ (sub_pos.2 hxy)).1 hm
-      nlinarith
-    exact ⟨m, by omega⟩
+    obtain ⟨m, hm⟩ := exists_forall_floor_pow_mul_lt one_lt_two hx hxy
+    exact ⟨m, (hm m le_rfl).ne⟩
   classical
   have hzero : ⌊2 ^ 0 * x⌋₊ = ⌊2 ^ 0 * y⌋₊ := by
     rw [pow_zero, one_mul, one_mul, Nat.floor_eq_zero.2 (hxy.trans hy), Nat.floor_eq_zero.2 hy]

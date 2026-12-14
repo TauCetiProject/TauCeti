@@ -150,11 +150,10 @@ theorem baseChangeK0_of (V : FDRep k G) :
 theorem baseChangeK0_id : baseChangeK0 (k := k) k (G := G) = RingHom.id _ :=
   ExactK0.ringHom_ext fun V => by
     rw [baseChangeK0_of, RingHom.id_apply]
-    exact ExactK0.of_congr ((TensorProduct.lid k V).toFDRepIso fun g z => by
-      rw [FDRep.of_ρ', Representation.baseChange_apply]
-      induction z using TensorProduct.inductionOn with
-      | tmul a x => simp
-      | add x y hx hy => simp_all)
+    let e := Representation.baseChangeSelfEquiv V.ρ
+    exact ExactK0.of_congr (e.toLinearEquiv.toFDRepIso fun g x => by
+      rw [FDRep.of_ρ']
+      exact Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x)
 
 /-- **Base change of a permutation class.** The class of `k[X]` goes to the class of
 `k'[X]`: both sides are free on the basis `X`, and the two actions permute that basis in the same

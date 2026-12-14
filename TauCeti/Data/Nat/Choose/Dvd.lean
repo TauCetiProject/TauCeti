@@ -10,15 +10,17 @@ public import Mathlib.Data.Nat.Choose.Dvd
 public import Mathlib.Data.Nat.Choose.Sum
 
 /-!
-# Binomial coefficients of a prime divided by the prime
+# Binomial coefficients divisible by their upper index
 
-For a prime `p` and `0 < i < p`, the prime `p` divides `p.choose i`. Weighting the quotients
-`p.choose i / p` by `i` or by `p - i` gives the binomial coefficients of `p - 1`, so the
-corresponding weighted sums of the terms of `(a + c) ^ p` are binomial expansions of
-`(a + c) ^ (p - 1)` with one endpoint term removed.
+If `n` is coprime to `k`, then `n` divides `n.choose k`. In particular, for a prime `p` and
+`0 < i < p`, the prime `p` divides `p.choose i`. Weighting the quotients `p.choose i / p` by `i` or
+by `p - i` gives the binomial coefficients of `p - 1`, so the corresponding weighted sums of the
+terms of `(a + c) ^ p` are binomial expansions of `(a + c) ^ (p - 1)` with one endpoint term
+removed.
 
 ## Main results
 
+* `Nat.Coprime.dvd_choose_self`: if `n` is coprime to `k`, then `n` divides `n.choose k`.
 * `Nat.Prime.choose_div_mul_eq`: if `p * m = p.choose i * t` with `0 < i < p`, then
   `p.choose i / p * t = m`.
 * `Nat.Prime.sum_choose_div_mul_left`: `∑_{0 < i < p} (p.choose i / p * i) a ^ (i - 1) c ^ (p - i)`
@@ -29,6 +31,16 @@ corresponding weighted sums of the terms of `(a + c) ^ p` are binomial expansion
 -/
 
 public section
+
+/-- If `n` is coprime to `k`, then `n` divides `n.choose k`. This extends
+`Nat.Prime.dvd_choose_self` from primes to every `n`. -/
+theorem Nat.Coprime.dvd_choose_self {n k : ℕ} (h : n.Coprime k) : n ∣ n.choose k := by
+  cases n with
+  | zero => simp_all
+  | succ n =>
+    cases k with
+    | zero => simp_all
+    | succ k => exact h.dvd_of_dvd_mul_right ⟨_, (Nat.add_one_mul_choose_eq n k).symm⟩
 
 namespace Nat.Prime
 

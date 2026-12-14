@@ -55,6 +55,15 @@ entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, th
 element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`,
 and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` telescopes to `u₀ h₀ ⋯ hₙ₋₁ uₙ⁻¹`.
 
+If the two routes through each cell of a rectangular grid give the same product,
+then the two routes along its boundary also give the same product, with labels
+multiplied in reverse traversal order.
+
+The row and column inductions adapt `Mei/GroupTheory/Grid.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex.
+
 ## Main results
 
 * `List.prod_map_mem_of_isChain`: along a nonempty `r`-chain `x :: l`, the product of the `f y`
@@ -87,6 +96,8 @@ and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` teles
 * `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
 * `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
 * `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
+* `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
+  boundary products of a rectangular grid.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 -/
@@ -384,6 +395,55 @@ theorem prod_ofFn_mul_mul_inv {G : Type*} [Group G] {n : ℕ} (u : Fin (n + 1) �
     rw [ofFn_succ, prod_cons, Fin.castSucc_zero, Fin.succ_zero_eq_one, this,
       ofFn_succ (f := h), prod_cons]
     simp only [mul_assoc, inv_mul_cancel_left]
+
+/-- If the two routes through each cell of a rectangular grid give the same product,
+then the two routes along its boundary also give the same product. The first edge of
+each route is the rightmost factor. -/
+theorem prod_reverse_ofFn_grid_eq {G : Type*} [Monoid G] {m n : ℕ}
+    (horizontal : Fin m → Fin (n + 1) → G) (vertical : Fin (m + 1) → Fin n → G)
+    (hcell : ∀ a b, vertical a.succ b * horizontal a b.castSucc =
+      horizontal a b.succ * vertical a.castSucc b) :
+    (ofFn (vertical (Fin.last m))).reverse.prod * (ofFn (horizontal · 0)).reverse.prod =
+      (ofFn (horizontal · (Fin.last n))).reverse.prod * (ofFn (vertical 0)).reverse.prod := by
+  let prefixProd {l : ℕ} (u : Fin l → G) (k : ℕ) (hk : k ≤ l) :=
+    (ofFn (fun a : Fin k => u (Fin.castLE hk a))).reverse.prod
+  have prefixProd_succ {l : ℕ} (u : Fin l → G) (k : ℕ) (hk : k + 1 ≤ l) :
+      prefixProd u (k + 1) hk =
+        u ⟨k, Nat.lt_of_succ_le hk⟩ * prefixProd u k (Nat.le_of_succ_le hk) := by
+    have hlast : Fin.castLE hk (Fin.last k) = (⟨k, Nat.lt_of_succ_le hk⟩ : Fin l) :=
+      Fin.ext (by simp)
+    simp only [prefixProd, ofFn_succ', concat_eq_append, reverse_concat, prod_cons,
+      hlast, Fin.castLE_castSucc]
+  let row (b : Fin (n + 1)) (k : ℕ) (hk : k ≤ m) := prefixProd (horizontal · b) k hk
+  let col (a : Fin (m + 1)) (k : ℕ) (hk : k ≤ n) := prefixProd (vertical a) k hk
+  have row_succ (b) (k) (hk : k + 1 ≤ m) :
+      row b (k + 1) hk = horizontal ⟨k, by omega⟩ b * row b k (by omega) :=
+    prefixProd_succ (horizontal · b) k hk
+  have col_succ (a) (k) (hk : k + 1 ≤ n) :
+      col a (k + 1) hk = vertical a ⟨k, by omega⟩ * col a k (by omega) :=
+    prefixProd_succ (vertical a) k hk
+  -- Slide a vertical edge along a horizontal row.
+  have hrow (b : Fin n) (k : ℕ) (hk : k ≤ m) :
+      vertical ⟨k, by omega⟩ b * row b.castSucc k hk =
+        row b.succ k hk * vertical 0 b := by
+    induction k with
+    | zero => simp [row, prefixProd]
+    | succ k ih =>
+      have hc : vertical ⟨k + 1, by omega⟩ b * horizontal ⟨k, by omega⟩ b.castSucc =
+          horizontal ⟨k, by omega⟩ b.succ * vertical ⟨k, by omega⟩ b := hcell ⟨k, by omega⟩ b
+      rw [row_succ, row_succ, ← mul_assoc, hc, mul_assoc, ih (by omega), mul_assoc]
+  -- Slide the bottom row through successive vertical edges.
+  have hrect (k : ℕ) (hk : k ≤ n) :
+      col (Fin.last m) k hk * row 0 m (Nat.le_refl _) =
+        row ⟨k, by omega⟩ m (Nat.le_refl _) * col 0 k hk := by
+    induction k with
+    | zero => simp [col, prefixProd]
+    | succ k ih =>
+      have hs : vertical (Fin.last m) ⟨k, by omega⟩ * row ⟨k, by omega⟩ m (Nat.le_refl _) =
+          row ⟨k + 1, by omega⟩ m (Nat.le_refl _) * vertical 0 ⟨k, by omega⟩ :=
+        hrow ⟨k, by omega⟩ m (Nat.le_refl _)
+      rw [col_succ, col_succ, mul_assoc, ih (by omega), ← mul_assoc, hs, mul_assoc]
+  simpa [row, col, prefixProd, Fin.last] using hrect n (Nat.le_refl _)
 
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as

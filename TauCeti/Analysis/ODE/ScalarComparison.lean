@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Tactic.Ring
 import TauCeti.Topology.Order.IntermediateValue
+import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Order.Filter.AtTopBot.Field
 
 /-!
@@ -40,6 +42,8 @@ the differential inequality of Herbst's argument in the entropy method, Bouchero
 
 * `TauCeti.mul_exp_neg_integral_le_of_deriv_add_mul_nonneg`: lower endpoint comparison.
 * `TauCeti.le_mul_exp_integral_of_deriv_le_mul`: upper endpoint comparison.
+* `TauCeti.le_mul_exp_integral_of_deriv_sq_le`: upper comparison for `Y ≥ 0` from
+  `(Y²)' ≤ 2 K Y² + 2 c Y`.
 * `TauCeti.mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg`: time-weighted bound.
 * `TauCeti.le_of_frequently_deriv_add_div_nonneg`: comparison from arbitrarily early origins.
 * `TauCeti.eq_zero_on_interval_of_deriv_le_mul`: uniqueness for a nonnegative scalar energy.
@@ -47,6 +51,8 @@ the differential inequality of Herbst's argument in the entropy method, Bouchero
   with continuous coefficient and right derivatives.
 * `TauCeti.le_mul_integral_of_differential_ineq`: comparison for the quotient `G / f` with a
   singular left endpoint.
+* `TauCeti.nonpos_of_exp_sub_one_mul_deriv_le_exp_mul`: `G ≤ 0` on all of `ℝ` from
+  `G(0) = G'(0) = 0` and `(exp t - 1) G' ≤ exp t G`.
 
 Formalization references: https://github.com/frenzymath/lean-eval-submissions and
 https://github.com/frenzymath/PoincareConjecture.
@@ -128,6 +134,79 @@ theorem le_mul_exp_integral_of_deriv_le_mul
     hf.neg hq.neg hqInt.neg (fun t ht ↦ (hf' t ht).neg)
     (fun t ht ↦ by simpa only [neg_mul_neg, neg_add_eq_sub] using sub_nonneg.mpr (hineq t ht))
   simpa only [intervalIntegral.integral_neg, neg_neg, neg_mul, neg_le_neg_iff] using h
+
+/-- Freezing the integrating factor: a continuous comparison function `R` with
+`R' = (c + ε) exp (∫ₐ K) + R K` stays above `Y` as long as `(Y²)' ≤ 2 K Y² + 2 c Y`. -/
+private theorem sq_le_of_deriv_sq_le_aux {a t c ε : ℝ} {Y y' K : ℝ → ℝ} (hε : 0 < ε) (hc : 0 ≤ c)
+    (hK : Continuous K) (hK₀ : ∀ τ ∈ Icc a t, 0 ≤ K τ) (hY₀ : ∀ τ ∈ Icc a t, 0 ≤ Y τ)
+    (hd : ∀ τ ∈ Icc a t, HasDerivWithinAt (fun τ ↦ Y τ ^ 2) (y' τ) (Icc a t) τ)
+    (hle : ∀ τ ∈ Icc a t, y' τ ≤ 2 * K τ * Y τ ^ 2 + 2 * c * Y τ) {τ : ℝ} (hτ : τ ∈ Icc a t) :
+    Y τ ^ 2 ≤ ((Y a + ε + (c + ε) * (τ - a)) * Real.exp (∫ σ in a..τ, K σ)) ^ 2 := by
+  set R : ℝ → ℝ := fun τ ↦ (Y a + ε + (c + ε) * (τ - a)) * Real.exp (∫ σ in a..τ, K σ)
+  have hR (x : ℝ) : HasDerivAt R ((c + ε) * Real.exp (∫ σ in a..x, K σ) + R x * K x) x := by
+    have h := ((((hasDerivAt_id x).sub_const a).const_mul (c + ε)).const_add (Y a + ε)).mul
+      ((hK.integral_hasStrictDerivAt a x).hasDerivAt.exp)
+    convert h using 1 <;> first | rfl | (simp only [R, id]; ring)
+  have hexp (x : ℝ) (hx : x ∈ Icc a t) : 1 ≤ Real.exp (∫ σ in a..x, K σ) :=
+    Real.one_le_exp (intervalIntegral.integral_nonneg hx.1 fun σ hσ ↦
+      hK₀ σ ⟨hσ.1, hσ.2.trans hx.2⟩)
+  have hRpos (x : ℝ) (hx : x ∈ Icc a t) : 0 < R x :=
+    mul_pos (by nlinarith [hY₀ a (left_mem_Icc.2 (hx.1.trans hx.2)), hx.1])
+      (Real.exp_pos _)
+  refine image_le_of_deriv_right_lt_deriv_boundary' (f := fun τ ↦ Y τ ^ 2)
+    (B := fun τ ↦ R τ ^ 2) (fun x hx ↦ (hd x hx).continuousWithinAt)
+    (fun x hx ↦ (hd x (Ico_subset_Icc_self hx)).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE_of_mem hx)) ?_
+    (Continuous.continuousOn (continuous_iff_continuousAt.2 fun x ↦ ((hR x).pow 2).continuousAt))
+    (fun x _ ↦ ((hR x).pow 2).hasDerivWithinAt) (fun x hx hYR ↦ ?_) hτ
+  · have hYa := hY₀ a (left_mem_Icc.2 (hτ.1.trans hτ.2))
+    simp only [R, sub_self, mul_zero, add_zero, intervalIntegral.integral_same, Real.exp_zero,
+      mul_one]
+    nlinarith
+  · have hx := Ico_subset_Icc_self hx
+    have hY : Y x = R x := (sq_eq_sq₀ (hY₀ x hx) (hRpos x hx).le).1 hYR
+    have h1 := hexp x hx
+    have h2 := hRpos x hx
+    have h3 := hle x hx
+    rw [hY] at h3
+    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+    nlinarith [mul_pos h2 (by nlinarith : 0 < (c + ε) * Real.exp (∫ σ in a..x, K σ) - c)]
+
+/-- **Comparison for the square of a nonnegative function.** If `Y ≥ 0` on `[a, t]`, `K ≥ 0` is
+continuous, `c ≥ 0` and `(Y²)' ≤ 2 K Y² + 2 c Y` within `[a, t]`, then
+`Y t ≤ (Y a + c (t - a)) exp (∫ₐᵗ K)`. This is the bound for `Y = ‖w‖` when only the derivative of
+`‖w‖²` is available. -/
+theorem le_mul_exp_integral_of_deriv_sq_le {a t c : ℝ} (hat : a ≤ t) {Y y' K : ℝ → ℝ}
+    (hY₀ : ∀ τ ∈ Icc a t, 0 ≤ Y τ) (hK : ContinuousOn K (Icc a t))
+    (hK₀ : ∀ τ ∈ Icc a t, 0 ≤ K τ) (hc : 0 ≤ c)
+    (hd : ∀ τ ∈ Icc a t, HasDerivWithinAt (fun τ ↦ Y τ ^ 2) (y' τ) (Icc a t) τ)
+    (hle : ∀ τ ∈ Icc a t, y' τ ≤ 2 * K τ * Y τ ^ 2 + 2 * c * Y τ) :
+    Y t ≤ (Y a + c * (t - a)) * Real.exp (∫ τ in a..t, K τ) := by
+  -- Extend `K` continuously to the whole line.
+  obtain ⟨r, hr, hmem, hfix⟩ := exists_continuous_retraction_Icc hat
+  have hK' : Continuous fun τ ↦ K (r τ) := hK.comp_continuous hr hmem
+  have hint : ∫ τ in a..t, K (r τ) = ∫ τ in a..t, K τ := intervalIntegral.integral_congr
+    fun τ hτ ↦ by simp only [hfix (by rwa [uIcc_of_le hat] at hτ)]
+  have ht : t ∈ Icc a t := right_mem_Icc.2 hat
+  have hYa := hY₀ a (left_mem_Icc.2 hat)
+  have hta := sub_nonneg.2 hat
+  set e := Real.exp (∫ τ in a..t, K τ)
+  have he : 0 < e := Real.exp_pos _
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  set ε := δ / ((1 + (t - a)) * e)
+  have hε : 0 < ε := div_pos hδ (mul_pos (by linarith) he)
+  have h := sq_le_of_deriv_sq_le_aux hε hc hK' (fun τ hτ ↦ by simpa only [hfix hτ] using hK₀ τ hτ)
+    hY₀ hd (fun τ hτ ↦ by simpa only [hfix hτ] using hle τ hτ) ht
+  rw [hint] at h
+  have h' := (pow_le_pow_iff_left₀ (hY₀ t ht)
+    (mul_nonneg (by nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ c + ε) hta]) he.le)
+    two_ne_zero).1 h
+  calc Y t ≤ (Y a + ε + (c + ε) * (t - a)) * e := h'
+    _ = (Y a + c * (t - a)) * e + δ := by
+      have h1 : 1 + (t - a) ≠ 0 := by linarith
+      simp only [ε]
+      field_simp
+      ring
 
 /-- The finite-start comparison retains the elapsed-time factors at both endpoints. -/
 theorem mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg
@@ -229,5 +308,54 @@ theorem le_mul_integral_of_differential_ineq {a b : ℝ} {f G g : ℝ → ℝ}
     exact hanti ⟨hy.1, hy.2.trans hx.2⟩ hx hy.2.le
   rw [hρ, sub_nonpos, div_le_iff₀ (hfpos x hx), mul_comm] at hρx
   exact hρx
+
+open Real in
+/-- **A two-sided comparison through `0`.** If `G` is differentiable with `G(0) = G'(0) = 0` and
+`(exp t - 1) G'(t) ≤ exp t G(t)` for every real `t`, then `G ≤ 0`. This solves the differential
+inequality of Herbst's argument for self-bounding functions, Boucheron–Lugosi–Massart,
+*Concentration Inequalities* (2013), Theorem 6.12. -/
+theorem nonpos_of_exp_sub_one_mul_deriv_le_exp_mul {G : ℝ → ℝ} (hG : Differentiable ℝ G)
+    (hG0 : G 0 = 0) (hG'0 : deriv G 0 = 0)
+    (hineq : ∀ t, (exp t - 1) * deriv G t ≤ exp t * G t) (t : ℝ) : G t ≤ 0 := by
+  -- Apply `le_mul_integral_of_differential_ineq` with `f(t) = exp t - 1` for `t > 0`, and with
+  -- `f(u) = 1 - exp (-u)` to `u ↦ G (-u)` for `t < 0`.
+  -- `G s / (exp s - 1) → 0` at `0`, since `G s / s → 0` and `(exp s - 1) / s → 1`.
+  have hlim : Tendsto (fun s ↦ G s / (exp s - 1)) (𝓝[≠] 0) (𝓝 0) := by
+    have h₁ := (hG 0).hasDerivAt.tendsto_slope_zero
+    have h₂ := ((hasDerivAt_exp 0).sub_const 1).tendsto_slope_zero
+    simp only [zero_add, hG0, sub_zero, exp_zero, sub_self, smul_eq_mul, hG'0] at h₁ h₂
+    refine ((h₁.div h₂ one_ne_zero).congr' ?_).trans (by rw [zero_div])
+    filter_upwards [self_mem_nhdsWithin] with s (hs : s ≠ 0)
+    rw [Pi.div_apply, mul_div_mul_left _ _ (inv_ne_zero hs)]
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · have hf (u : ℝ) : HasDerivAt (fun u ↦ 1 - exp (-u)) (exp (-u)) u := by
+      simpa using ((hasDerivAt_neg u).exp).const_sub 1
+    have hlim' : Tendsto (fun u ↦ G (-u) / (1 - exp (-u))) (𝓝[>] 0) (𝓝 0) := by
+      have hneg : Tendsto Neg.neg (𝓝[>] (0 : ℝ)) (𝓝[≠] 0) :=
+        tendsto_nhdsWithin_iff.2 ⟨(continuous_neg.tendsto' 0 0 neg_zero).mono_left
+          nhdsWithin_le_nhds, by
+            filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u) using neg_ne_zero.2 hu.ne'⟩
+      have := (hlim.comp hneg).neg
+      rw [neg_zero] at this
+      refine this.congr fun u ↦ ?_
+      simp only [Function.comp_apply]
+      rw [← neg_sub, div_neg, neg_neg]
+    have := le_mul_integral_of_differential_ineq (b := -t + 1) (G := fun u ↦ G (-u))
+      (g := 0) (fun u _ ↦ (hf u).differentiableAt.differentiableWithinAt)
+      (fun u hu ↦ by simpa using exp_lt_one_iff.2 (neg_lt_zero.2 hu.1))
+      (hG.comp differentiable_neg).differentiableOn continuousOn_const hlim' (fun u _ ↦ by
+          rw [deriv_comp_neg, (hf u).deriv, Pi.zero_apply, mul_zero]
+          linarith [hineq (-u)]) (-t) ⟨neg_pos.2 ht, lt_add_one _⟩
+    simpa using this
+  · exact hG0.le
+  · have := le_mul_integral_of_differential_ineq (b := t + 1) (f := fun s ↦ exp s - 1) (g := 0)
+      (fun u _ ↦ ((hasDerivAt_exp u).sub_const 1).differentiableAt.differentiableWithinAt)
+      (fun u hu ↦ by simpa using one_lt_exp_iff.2 hu.1)
+      hG.differentiableOn continuousOn_const
+      (hlim.mono_left (nhdsWithin_mono _ fun s hs ↦ mem_compl_singleton_iff.2 (mem_Ioi.1 hs).ne'))
+      (fun u _ ↦ by
+        rw [((hasDerivAt_exp u).sub_const 1).deriv, Pi.zero_apply, mul_zero]
+        linarith [hineq u]) t ⟨ht, lt_add_one _⟩
+    simpa using this
 
 end TauCeti
