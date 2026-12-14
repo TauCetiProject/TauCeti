@@ -175,7 +175,7 @@ simple eigenvalues `2 - 2 cos (π j / n)` for `j = 0, …, n - 1`. -/
 theorem lapSpectrum_pathGraph (n : ℕ) :
     (pathGraph n).lapSpectrum =
       (Multiset.range n).map fun j : ℕ ↦ 2 - 2 * cos (π * j / n) := by
-  set g : ℕ → ℝ := fun j ↦ 2 - 2 * cos (π * j / n) with hg
+  set g : ℕ → ℝ := fun j ↦ 2 - 2 * cos (π * j / n) with _hg
   have hmem {j : ℕ} (hj : j < n) : g j ∈ (pathGraph n).lapSpectrum := by
     rw [mem_lapSpectrum_iff]
     exact mem_spectrum_iff_exists_mulVec_eq_smul.2
@@ -290,17 +290,18 @@ private lemma connected_induce_pathGraph_nonpos {n : ℕ} (hn : 0 < n) :
 
 private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 0 < n) :
     IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) {x : Fin n | 2 * (x : ℕ) + 1 ≤ n} := by
-  refine ⟨⟨connected_induce_pathGraph_nonneg hn, ?_⟩, ?_⟩
+  rw [isWeakNodalDomain_iff]
+  refine ⟨connected_induce_pathGraph_nonneg hn, ?_, ?_⟩
   · intro x hx y hy
     exact mul_nonneg (pathCosVec_one_nonneg hx) (pathCosVec_one_nonneg hy)
-  · intro E hE hDE y hy
+  · intro E hEconn hEsign hDE y hy
     simp only [Set.mem_ofPred_eq]
     by_cases hn2 : 2 ≤ n
     · by_contra hc
       push Not at hc
       have h0E : (⟨0, by omega⟩ : Fin n) ∈ E :=
         hDE (by simp only [Set.mem_ofPred_eq]; omega)
-      have h := hE.2 _ h0E _ hy
+      have h := hEsign _ h0E _ hy
       have h0pos : 0 < pathCosVec n 1 ⟨0, by omega⟩ :=
         pathCosVec_one_pos (by dsimp; omega)
       have hyneg : pathCosVec n 1 y < 0 := pathCosVec_one_neg hc
@@ -312,18 +313,19 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 0 < n) :
 
 private lemma isWeakNodalDomain_pathCosVec_one_nonpos {n : ℕ} (hn : 0 < n) :
     IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) {x : Fin n | n ≤ 2 * (x : ℕ) + 1} := by
-  refine ⟨⟨connected_induce_pathGraph_nonpos hn, ?_⟩, ?_⟩
+  rw [isWeakNodalDomain_iff]
+  refine ⟨connected_induce_pathGraph_nonpos hn, ?_, ?_⟩
   · intro x hx y hy
     exact mul_nonneg_of_nonpos_of_nonpos (pathCosVec_one_nonpos hx)
       (pathCosVec_one_nonpos hy)
-  · intro E hE hDE y hy
+  · intro E hEconn hEsign hDE y hy
     simp only [Set.mem_ofPred_eq]
     by_cases hn2 : 2 ≤ n
     · by_contra hc
       push Not at hc
       have htE : (⟨n - 1, by omega⟩ : Fin n) ∈ E :=
         hDE (by simp only [Set.mem_ofPred_eq]; omega)
-      have h := hE.2 _ htE _ hy
+      have h := hEsign _ htE _ hy
       have htneg : pathCosVec n 1 ⟨n - 1, by omega⟩ < 0 :=
         pathCosVec_one_neg (by dsimp; omega)
       have hypos : 0 < pathCosVec n 1 y := pathCosVec_one_pos hc
@@ -407,8 +409,7 @@ private lemma filter_range_lapPathValue_lt {n j : ℕ} (hj : j < n) :
     simp only [Multiset.mem_filter, Multiset.mem_range, Function.comp_apply] at hk
     rw [Multiset.mem_range]
     exact (strictMonoOn_lapPathValue.lt_iff_lt (Set.mem_Iio.2 hk.1) (Set.mem_Iio.2 hj)).1 hk.2
-  · rw [Multiset.card_range]
-    refine Multiset.card_le_card ?_
+  · refine Multiset.card_le_card ?_
     rw [Multiset.le_iff_subset (Multiset.nodup_range j)]
     intro k hk
     rw [Multiset.mem_range] at hk
@@ -447,7 +448,10 @@ private lemma card_filter_lapEigenvalues_ge_add_lt {n : ℕ} (c : ℝ) :
   have h := Finset.card_filter_add_card_filter_not
     (s := (Finset.univ : Finset (Fin (Fintype.card (Fin n)))))
     (p := fun i => c ≤ (pathGraph n).lapEigenvalues i)
-  rw [Finset.card_univ, Fintype.card_fin, Fintype.card_fin] at h
+  rw [Finset.card_univ] at h
+  have hcard : Fintype.card (Fin (Fintype.card (Fin n))) = n := by
+    rw [Fintype.card_fin, Fintype.card_fin]
+  rw [hcard] at h
   have h2 : (Finset.univ.filter (fun i => ¬ c ≤ (pathGraph n).lapEigenvalues i)) =
       Finset.univ.filter (fun i => (pathGraph n).lapEigenvalues i < c) :=
     Finset.filter_congr fun i _ => not_le
