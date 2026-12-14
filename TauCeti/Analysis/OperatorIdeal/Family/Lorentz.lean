@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.Weighted
+public import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.Weighted.Density
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass
 public import TauCeti.Analysis.OperatorIdeal.SymmetricGauge.Lorentz
 
@@ -41,6 +42,10 @@ estimate between the trace norm and the operator norm; it is the Lorentz-gauge e
 `TauCeti.SymmetricGauge.extend_lorentzGauge_le_tsum_rpow_mul_rpow` applied to the antitone
 approximation numbers, whose sum is `‖T‖₁` and whose first term is `‖T‖`.
 
+Since `1 / p - 1 > -1`, the weights are not summable. Hence the members of `L^(p,1)` are compact
+and the finite-rank operators are dense in `L^(p,1)`, as for every weighted ideal with
+non-summable weights (see `TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.Weighted.Density`).
+
 ## Main declarations
 
 * `TauCeti.OperatorIdealFamily.lorentz`: the Lorentz operator-ideal family `L^(p,1)`.
@@ -53,9 +58,15 @@ approximation numbers, whose sum is `‖T‖₁` and whose first term is `‖T�
   ideals increase with `p`.
 * `TauCeti.OperatorIdealFamily.lorentz_one`: `L^(1,1)` is the trace-class family.
 * `TauCeti.OperatorIdealFamily.gauge_lorentz_le_of_rank_le`: `‖T‖_(p,1) ≤ p r^(1/p) ‖T‖` for
-  `rank T ≤ r`.
+  `rank T ≤ r`, and `TauCeti.OperatorIdealFamily.gauge_lorentz_lt_top_of_hasFiniteRange`: every
+  finite-rank operator lies in `L^(p,1)`.
 * `TauCeti.OperatorIdealFamily.gauge_lorentz_le_nuclearENorm_rpow_mul_enorm_rpow`:
   `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`.
+* `TauCeti.OperatorIdealFamily.isCompactOperator_of_mem_finiteSubmodule_lorentz`: members of
+  `L^(p,1)` are compact.
+* `TauCeti.OperatorIdealFamily.exists_rank_le_gauge_lorentz_sub_lt`,
+  `TauCeti.OperatorIdealFamily.dense_setOf_rank_le_lorentz`: finite-rank operators are dense in
+  `L^(p,1)`.
 * `TauCeti.SymmetricOperatorIdealFamily.lorentz`: the adjoint-invariant diagonal family.
 
 ## References
@@ -165,6 +176,15 @@ theorem gauge_lorentz_le_of_rank_le (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F
         gcongr
         exact SymmetricGauge.sum_range_lorentzWeight_le hp r
 
+/-- **Finite-rank operators lie in `L^(p,1)`.** A bounded map of finite rank has finite Lorentz
+gauge. -/
+theorem gauge_lorentz_lt_top_of_hasFiniteRange (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F}
+    (hT : (T : E →ₗ[𝕜] F).HasFiniteRange) : (lorentz 𝕜 p hp).gauge T < ∞ := by
+  have : FiniteDimensional 𝕜 (LinearMap.range (T : E →ₗ[𝕜] F)) := Module.Finite.iff_fg.2 hT
+  exact (gauge_lorentz_le_of_rank_le p hp
+    (Module.finrank_eq_rank (R := 𝕜) (M := LinearMap.range (T : E →ₗ[𝕜] F))).ge).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top)
+
 /-- **Trace-class interpolation estimate.** Every bounded map satisfies
 `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`, with `‖T‖₁` the nuclear (trace-class) gauge. At
 `p = 1` the sharp form is the equality `‖T‖_(1,1) = ‖T‖₁` of `lorentz_one`. -/
@@ -177,6 +197,35 @@ theorem gauge_lorentz_le_nuclearENorm_rpow_mul_enorm_rpow (p : ℝ) (hp : 1 ≤ 
   rw [gauge_lorentz, ← SymmetricGauge.extend_lorentzGauge p hp ha,
     ContinuousLinearMap.nuclearENorm_def, eNorm_eq_nnNorm, ← T.singularValue_zero]
   exact SymmetricGauge.extend_lorentzGauge_le_tsum_rpow_mul_rpow p hp ha
+
+/-- **Members of `L^(p,1)` are compact.** The Lorentz weights are not summable, so the
+approximation numbers of an operator in `L^(p,1)` tend to zero. -/
+theorem isCompactOperator_of_mem_finiteSubmodule_lorentz (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F}
+    (hT : T ∈ ((lorentz 𝕜 p hp).operatorGauge E F).finiteSubmodule) : IsCompactOperator T := by
+  rw [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply, lorentz_def,
+    SymmetricGauge.operatorIdealFamily_gauge, SymmetricGauge.lorentzGauge_def] at hT
+  exact SymmetricGauge.isCompactOperator_of_opGauge_weightedGauge_lt_top _ _
+    (SymmetricGauge.not_summable_lorentzWeight hp) hT
+
+/-- **Finite-rank approximation in `L^(p,1)`.** Every operator in `L^(p,1)` is approximated in
+`‖·‖_(p,1)` by finite-rank operators. -/
+theorem exists_rank_le_gauge_lorentz_sub_lt (p : ℝ) (hp : 1 ≤ p) {X : E →L[𝕜] F}
+    (hX : X ∈ ((lorentz 𝕜 p hp).operatorGauge E F).finiteSubmodule) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ (Y : E →L[𝕜] F) (k : ℕ), Y.rank ≤ k ∧ (lorentz 𝕜 p hp).gauge (X - Y) < ε := by
+  rw [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply] at hX
+  simp only [lorentz_def, SymmetricGauge.operatorIdealFamily_gauge,
+    SymmetricGauge.lorentzGauge_def] at hX ⊢
+  exact SymmetricGauge.exists_rank_le_opGauge_weightedGauge_sub_lt _ _
+    (SymmetricGauge.not_summable_lorentzWeight hp) hX hε
+
+variable (E F) in
+/-- **Finite-rank operators are dense in `L^(p,1)`.** -/
+theorem dense_setOf_rank_le_lorentz (p : ℝ) (hp : 1 ≤ p) :
+    Dense {Y : ((lorentz.{u, v, w} 𝕜 p hp).operatorGauge E F).Carrier |
+      ∃ k : ℕ, Y.toContinuousLinearMap.rank ≤ k} := by
+  rw [lorentz_def, SymmetricGauge.lorentzGauge_def]
+  exact SymmetricGauge.dense_setOf_rank_le_weightedGauge E F _ _
+    (SymmetricGauge.not_summable_lorentzWeight hp)
 
 end OperatorIdealFamily
 

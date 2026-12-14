@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearMap
@@ -58,6 +59,8 @@ with unital domain is `‖φ 1‖`.
   `CompletelyPositiveMapClass.star_map_mul_map_le_of_map_one` and
   `CompletelyPositiveMapClass.opNorm_ofClass_eq_norm_map_one`: the Schwarz inequality for
   completely positive maps, and `‖φ‖ = ‖φ 1‖`.
+* `CompletelyPositiveMapClass.norm_map_le_of_map_one`: a unital completely positive map is
+  contractive.
 * `CompletelyPositiveMap.mapCStarMatrix`: the amplification `φₙ : M_n(A) → M_n(B)` of a completely
   positive map is completely positive, since `M_k(M_n(A))` and `M_{k × n}(A)` are star isomorphic
   (`CStarMatrix.compStarAlgEquiv`).
@@ -483,6 +486,12 @@ theorem star_map_mul_map_le_of_map_one [CStarAlgebra B] [PartialOrder B] [StarOr
     [FunLike F A B] [LinearMapClass F ℂ A B] [CompletelyPositiveMapClass F A B] (φ : F)
     (hφ : φ 1 = 1) (a : A) : star (φ a) * φ a ≤ φ (star a * a) :=
   star_map_mul_map_le_of_map_one_le φ hφ.le a
+
+/-- A unital completely positive map is contractive: `‖φ a‖ ≤ ‖a‖` when `φ 1 = 1`. -/
+theorem norm_map_le_of_map_one [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    [FunLike F A B] [LinearMapClass F ℂ A B] [CompletelyPositiveMapClass F A B] (φ : F)
+    (hφ : φ 1 = 1) (a : A) : ‖φ a‖ ≤ ‖a‖ :=
+  (norm_map_one_le_one_iff φ).1 (hφ ▸ CStarRing.norm_one_le) a
 
 end CompletelyPositiveMapClass
 

@@ -6,10 +6,12 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Instances.Cylinder
+public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Prod
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 public import TauCeti.Geometry.RicciFlow.StandardCap.Metric
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Curvature
 
 /-!
 # The cylindrical end of a standard cap
@@ -60,6 +62,16 @@ theorem standardCapCylinderMetric_def :
         radiusDomain).prodTangentSpace
         (sphereRoundMetricOfRadius (E := V) (Real.sqrt 2) (Real.sqrt_pos.2 two_pos)) := by
   rw [standardCapCylinderMetric]
+
+/-- The full curvature norm of the cap cylinder is the norm of its round sphere factor. -/
+@[simp]
+theorem riemannCurvatureNorm_standardCapCylinderMetric
+    (p : radiusDomain × sphere (0 : V) 1) :
+    (standardCapCylinderMetric (V := V) (n := n)).riemannCurvatureNorm p =
+      (sphereRoundMetricOfRadius (E := V) (n := n) (Real.sqrt 2)
+        (Real.sqrt_pos.2 two_pos)).riemannCurvatureNorm p.2 := by
+  rw [standardCapCylinderMetric_def,
+    ContMDiffRiemannianMetric.riemannCurvatureNorm_real_restrictOpenTangentSpace_prodTangentSpace]
 
 /-- The cap cylinder metric pairs the axial coordinates and twice the round inner product
 of the spherical coordinates. -/
@@ -223,6 +235,34 @@ theorem coe_cylindricalEndIsometry_symm_apply_snd
       ‖(x : V)‖⁻¹ • (x : V) := by
   rw [ofWithMetric_cylindricalEndIsometry_symm_apply (n := n),
     coe_radialCylinderEndDiffeomorph_symm_apply_snd]
+
+/-- Beyond the constant-profile cutoff, the cap's full curvature norm is the curvature
+norm of the round sphere of radius `√2` at the normalized direction. -/
+theorem riemannCurvatureNorm_metric_eq_of_lt
+    (hfR : ∀ r > R, f r = Real.sqrt 2) {x : V} (hx : R < ‖x‖) :
+    letI : FiniteDimensional ℝ V := capFinite
+    (hf.metric V).riemannCurvatureNorm x =
+      (sphereRoundMetricOfRadius (E := V) (n := n) (Real.sqrt 2)
+        (Real.sqrt_pos.2 two_pos)).riemannCurvatureNorm
+        ⟨‖x‖⁻¹ • x, mem_sphere_zero_iff_norm.mpr (by
+          have hnorm := (hf.nonneg_of_forall_gt_eq_sqrt_two hfR).trans_lt hx
+          simp only [norm_smul, norm_inv, Real.norm_of_nonneg hnorm.le,
+            inv_mul_cancel₀ hnorm.ne'])⟩ := by
+  let : FiniteDimensional ℝ V := capFinite
+  let x' : normExterior V R := ⟨x, (mem_normExterior V x).mpr hx⟩
+  let Φ := hf.cylindricalEndIsometry (V := V) (n := n) hfR
+  let q := Φ.symm (WithMetric.toWithMetric exteriorMetric x')
+  -- Compare the restrictions using the inverse cylindrical isometry.
+  have hiso := Φ.symm.isLocalRiemannianIsometry.riemannCurvatureNorm_map
+    (WithMetric.toWithMetric exteriorMetric x')
+  rw [WithMetric.riemannCurvatureNorm_toWithMetric exteriorMetric x'] at hiso
+  have hq := WithMetric.riemannCurvatureNorm_toWithMetric cylinderMetric q.ofWithMetric
+  rw [WithMetric.toWithMetric_ofWithMetric] at hq
+  have hnorm := hiso.symm.trans hq
+  simp only [ContMDiffRiemannianMetric.riemannCurvatureNorm_restrictOpenTangentSpace,
+    riemannCurvatureNorm_standardCapCylinderMetric] at hnorm
+  rw [hnorm]
+  exact congrArg _ (Subtype.ext (hf.coe_cylindricalEndIsometry_symm_apply_snd (n := n) hfR x'))
 
 /-- The cylindrical isometry sends an axial slice of radius `r` onto the sphere of that
 radius in cap coordinates. -/

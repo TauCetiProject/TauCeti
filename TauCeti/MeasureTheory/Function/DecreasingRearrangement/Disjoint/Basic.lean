@@ -17,7 +17,7 @@ to a supporting line at `t / 2` gives the estimate `2 ψ(t / 2)` for a concave g
 
 ## Main declaration
 
-* `MeasureTheory.Measure.lintegral_decreasingRearrangement_add_le_of_disjoint`
+* `MeasureTheory.Measure.integratedDecreasingRearrangement_add_le_of_disjoint`
 
 ## References
 
@@ -39,46 +39,48 @@ variable {α : Type*} [MeasurableSpace α] (μ : Measure α)
 
 /-- For a.e. disjoint functions with the same affine bound on their integrated rearrangements,
 the intercept doubles and the slope is unchanged under addition. -/
-theorem lintegral_decreasingRearrangement_add_le_of_disjoint_of_affine_bound
+theorem integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound
     {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hdis : ∀ᵐ x ∂μ, f x = 0 ∨ g x = 0) {a l t : ℝ} (ha : 0 ≤ a) (hl : 0 ≤ l)
-    (hbf : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
+    (hbf : ∀ s > 0, μ.integratedDecreasingRearrangement f s ≤
       ENNReal.ofReal (a + l * s))
-    (hbg : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement g r) ≤
+    (hbg : ∀ s > 0, μ.integratedDecreasingRearrangement g s ≤
       ENNReal.ofReal (a + l * s)) :
-    ∫⁻ r in Ioc 0 t, μ.decreasingRearrangement (f + g) r ≤ ENNReal.ofReal (2 * a + l * t) := by
+    μ.integratedDecreasingRearrangement (f + g) t ≤ ENNReal.ofReal (2 * a + l * t) := by
   rcases lt_or_ge t 0 with ht | ht
-  · simp [Ioc_eq_empty_of_le ht.le]
+  · simp [integratedDecreasingRearrangement_apply, Ioc_eq_empty_of_le ht.le]
   set c := ENNReal.ofReal l
-  apply (μ.lintegral_decreasingRearrangement_le_lintegral_sub (hf.add hg) t c).trans
+  apply (μ.integratedDecreasingRearrangement_le_lintegral_sub (hf.add hg) t c).trans
   have hsplit : (fun x ↦ (f + g) x - c) =ᵐ[μ] fun x ↦ (f x - c) + (g x - c) :=
     hdis.mono fun x hx ↦ by
       rcases hx with hx | hx <;> simp [hx]
   rw [lintegral_congr_ae hsplit, lintegral_add_left' (hf.sub_const c)]
   calc
     _ ≤ ENNReal.ofReal a + ENNReal.ofReal a + ENNReal.ofReal t * c :=
-      add_le_add_left (add_le_add (μ.lintegral_tsub_le_of_affine_rearrangement_bound hf hl hbf)
-        (μ.lintegral_tsub_le_of_affine_rearrangement_bound hg hl hbg)) _
+      add_le_add_left (add_le_add (μ.lintegral_tsub_le_of_affine_rearrangement_bound hf hl (by
+        simpa only [integratedDecreasingRearrangement_apply] using hbf))
+        (μ.lintegral_tsub_le_of_affine_rearrangement_bound hg hl (by
+          simpa only [integratedDecreasingRearrangement_apply] using hbg))) _
     _ = _ := by
       simp only [two_mul a, ENNReal.ofReal_add (add_nonneg ha ha) (mul_nonneg hl ht),
         ENNReal.ofReal_add ha ha, ENNReal.ofReal_mul hl, c, mul_comm (ENNReal.ofReal l)]
 
 /-- Adapting van den Bosch's Lemma 3.27, a common concave gauge bound gives
 `2 ψ(t / 2)` for the integrated rearrangement of an a.e. disjoint sum. -/
-theorem lintegral_decreasingRearrangement_add_le_of_disjoint
+theorem integratedDecreasingRearrangement_add_le_of_disjoint
     {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hdis : ∀ᵐ x ∂μ, f x = 0 ∨ g x = 0) {ψ : ℝ → ℝ}
     (hc : ConcaveOn ℝ (Ioi 0) ψ) (hψ : ∀ s > 0, 0 ≤ ψ s)
-    (hbf : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤ ENNReal.ofReal (ψ s))
-    (hbg : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement g r) ≤ ENNReal.ofReal (ψ s))
+    (hbf : ∀ s > 0, μ.integratedDecreasingRearrangement f s ≤ ENNReal.ofReal (ψ s))
+    (hbg : ∀ s > 0, μ.integratedDecreasingRearrangement g s ≤ ENNReal.ofReal (ψ s))
     {t : ℝ} (ht : 0 < t) :
-    ∫⁻ r in Ioc 0 t, μ.decreasingRearrangement (f + g) r ≤ ENNReal.ofReal (2 * ψ (t / 2)) := by
+    μ.integratedDecreasingRearrangement (f + g) t ≤ ENNReal.ofReal (2 * ψ (t / 2)) := by
   obtain ⟨l, hl, ha, hsup⟩ := hc.exists_nonneg_supporting_slope hψ (half_pos ht)
   let a := ψ (t / 2) - l * (t / 2)
   have hsupp (s : ℝ) (hs : 0 < s) : ψ s ≤ a + l * s := by
     dsimp only [a]
     linarith [hsup s hs]
-  have h := μ.lintegral_decreasingRearrangement_add_le_of_disjoint_of_affine_bound
+  have h := μ.integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound
     hf hg hdis (t := t) ha hl
     (fun s hs ↦ (hbf s hs).trans (ENNReal.ofReal_le_ofReal (hsupp s hs)))
     (fun s hs ↦ (hbg s hs).trans (ENNReal.ofReal_le_ofReal (hsupp s hs)))

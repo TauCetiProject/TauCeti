@@ -71,7 +71,7 @@ theorem finiteIdelicReflexNorm_mul_finiteIdelicReflexNorm_star (Φ : CMType E)
     IdeleGroup.toFiniteIdele_ofFiniteIdele, toFiniteIdele_ideleExtension] at h
   rw [h]
   ext1
-  simp [IdeleGroup.coe_toFiniteIdele]
+  simp
 
 /-- **The infinite idelic reflex norms of `Φ` and `ιΦ` multiply to the norm.** For an infinite
 idele `a ∈ 𝔸_{k,∞}ˣ`, `N_{k,Φ}(a) · N_{k,ιΦ}(a)` is the infinite adele norm

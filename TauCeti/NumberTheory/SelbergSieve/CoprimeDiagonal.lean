@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Nat.Totient
 public import TauCeti.NumberTheory.SelbergSieve.UpperBound
 
-import TauCeti.NumberTheory.ArithmeticFunction.SquarefreeTotientSum
+import TauCeti.NumberTheory.ArithmeticFunction.SquarefreeTotientSum.Basic
 import TauCeti.NumberTheory.SelbergSieve.Bounds
 
 /-!
