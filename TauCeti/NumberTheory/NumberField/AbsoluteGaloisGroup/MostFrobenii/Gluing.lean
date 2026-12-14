@@ -23,7 +23,7 @@ normal subgroups `N t ≤ G_F` are continuous representations over `K` attached
 inclusions (which automatically implies that `N₀` and each `N t` are open in `G_F`, by
 `TauCeti.ContinuousRep.IsAttached.isOpen_subgroup`).
 
-* `TauCeti.ContinuousRep.IsAttached.exists_equiv_on_inf`: over a Hausdorff topological field `K`,
+* `TauCeti.ContinuousRep.IsAttached.nonempty_equiv_on_inf`: over a Hausdorff topological field `K`,
   two attached representations on normal subgroups `N₀` and `N₁` on finite-dimensional spaces
   carrying the `K`-module topology have equivalent restrictions to `N₀ ⊓ N₁`, by Clifford
   restriction of semisimplicity (`Representation.isSemisimpleRepresentation_comp_inclusion`),
@@ -43,7 +43,7 @@ inclusions (which automatically implies that `N₀` and each `N t` are open in `
 
 ## Main results
 
-* `TauCeti.ContinuousRep.IsAttached.exists_equiv_on_inf`: attached representations on normal
+* `TauCeti.ContinuousRep.IsAttached.nonempty_equiv_on_inf`: attached representations on normal
   subgroups are equivalent on their intersection.
 * `TauCeti.ContinuousRep.IsAttached.of_locally_equiv`: local equivalence on subgroups covering all
   Frobenius data implies attachment on `G_F`.
@@ -110,7 +110,7 @@ variable [IsTopologicalRing K] [T2Space K] [IsModuleTopology K M] [IsModuleTopol
 /-- Two continuous representations on normal subgroups `N₀` and `N₁` of `G_F`, on finite-dimensional
 spaces carrying the `K`-module topology over a Hausdorff topological field `K`, that are attached
 to the same polynomial system `P` have equivalent restrictions to `N₀ ⊓ N₁`. -/
-theorem exists_equiv_on_inf {N₀ N₁ : Subgroup (Field.absoluteGaloisGroup F)}
+theorem nonempty_equiv_on_inf {N₀ N₁ : Subgroup (Field.absoluteGaloisGroup F)}
     [N₀.Normal] [N₁.Normal]
     {ρ₀ : ContinuousRep N₀ K M} {ρ₁ : ContinuousRep N₁ K M'}
     (hρ₀ : ρ₀.IsAttached P N₀.subtype) (hρ₁ : ρ₁.IsAttached P N₁.subtype) :
@@ -153,7 +153,7 @@ theorem exists_isAttached_of_open_subgroups {ι : Type*}
       R.IsAttached P id ∧ R.toRepresentation.comp N₀.subtype = ρ₀.toRepresentation := by
   -- Normal core of the intersection of the kernels, and equivalences on `N₀ ⊓ N t`.
   let Ksub := (⨅ t : ι, (ρ t).toRepresentation.ker.map (N t).subtype).normalCore
-  let e (t : ι) := Classical.choice (hρ₀.exists_equiv_on_inf (hρ t))
+  let e (t : ι) := Classical.choice (hρ₀.nonempty_equiv_on_inf (hρ t))
   have hKsub (t : ι) {x} (hx : x ∈ Ksub) : ∃ h : x ∈ N t, (ρ t) ⟨x, h⟩ = 1 :=
     let ⟨y', hy', h⟩ := mem_map.mp (mem_iInf.mp (normalCore_le _ hx) t)
     h ▸ ⟨y'.property, MonoidHom.mem_ker.mp hy'⟩
