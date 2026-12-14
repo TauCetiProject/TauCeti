@@ -45,11 +45,10 @@ coefficient is the coefficient of that tabloid in the combination, hence zero.
 
 ## Spanning: the straightening algorithm
 
-The second half is the straightening algorithm
-`TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_standard` of
-`TauCeti/RepresentationTheory/Symmetric/Specht/Straightening.lean`, which rewrites an arbitrary
-polytabloid as a linear combination of standard ones over any commutative ring. The polytabloids
-span `S^μ` by definition, so the standard ones already do.
+The second half is `TauCeti.spechtSubrepresentation_eq_span_standard` from
+`TauCeti/RepresentationTheory/Symmetric/Specht/Straightening.lean`: over any commutative ring,
+straightening writes every polytabloid as a linear combination of standard ones, so the standard
+polytabloids span `S^μ`.
 
 ## Main results
 
@@ -58,8 +57,6 @@ span `S^μ` by definition, so the standard ones already do.
   standard tableau lowers its tabloid.
 * `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent over
   any commutative ring.
-* `TauCeti.spechtSubrepresentation_eq_span_standard`: the standard polytabloids span the Specht
-  module over any commutative ring.
 * `TauCeti.standardPolytabloidBasis`: **the standard basis** of the Specht module, with
   `TauCeti.spechtModuleStandardBasis` its partition-indexed form.
 * `TauCeti.finrank_spechtSubrepresentation` and `TauCeti.finrank_spechtModule`: **`dim S^μ = f^μ`.**
@@ -256,21 +253,6 @@ theorem linearIndependent_polytabloid {R : Type*} [CommRing R] (μ : YoungDiagra
 
 open YoungTableau
 
-/-- **The standard polytabloids span the Specht module.**  The polytabloids span `S^μ` by
-definition, and every one of them is a combination of the standard ones by
-`TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_standard`. -/
-theorem spechtSubrepresentation_eq_span_standard {R : Type*} [CommRing R] (μ : YoungDiagram) :
-    (spechtSubrepresentation (R := R) μ).toSubmodule =
-      Submodule.span R (Set.range fun T : StandardYoungTableau μ ↦
-        polytabloid (R := R) T.toTableau) := by
-  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · rw [spechtSubrepresentation_toSubmodule]
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨t, rfl⟩
-    exact polytabloid_mem_span_polytabloid_standard (R := R) t
-  · rintro _ ⟨T, rfl⟩
-    exact polytabloid_mem_spechtSubrepresentation _
-
 /-- **The standard basis theorem.**  The polytabloids of the standard `μ`-tableaux are a basis of
 the Specht module `S^μ`: they are linearly independent by
 `TauCeti.linearIndependent_polytabloid` and they span by
@@ -278,7 +260,7 @@ the Specht module `S^μ`: they are linearly independent by
 noncomputable def standardPolytabloidBasis (μ : YoungDiagram) :
     Module.Basis (StandardYoungTableau μ) ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule :=
   (Module.Basis.span (linearIndependent_polytabloid (R := ℚ) μ)).map
-    (LinearEquiv.ofEq _ _ (spechtSubrepresentation_eq_span_standard (R := ℚ) μ).symm)
+    (LinearEquiv.ofEq _ _ (spechtSubrepresentation_eq_span_standard μ).symm)
 
 -- The `simp` lemmas below state their left-hand sides through `dsimp% only` (#8315): the carrier
 -- `(permutationModule _).V` of the coercion and of the submodule is indexed unreduced, as
