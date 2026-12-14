@@ -120,7 +120,7 @@ theorem qCharFun_eq_ofMeromorphicOnUnits (c : ℂˣ) :
   exact ofMeromorphic_congr _ _ fun _ ↦ Eventually.of_forall fun w ↦ by
     simp [qChar_def, div_eq_mul_inv]
 
-/-- Away from the poles `Θ_q(c z) = 0`, `qCharFun` evaluates to `qChar q c z`. -/
+/-- Where the denominator `Θ_q(c z)` is nonzero, `qCharFun` evaluates to `qChar q c z`. -/
 theorem qCharFun_apply_of_ne_zero (c : ℂˣ) {z : ℂˣ} (hcz : multTheta (q : ℂ) (c * z) ≠ 0) :
     qCharFun q hq c z = qChar (q : ℂ) c z := by
   rw [qCharFun_eq_ofMeromorphicOnUnits]
