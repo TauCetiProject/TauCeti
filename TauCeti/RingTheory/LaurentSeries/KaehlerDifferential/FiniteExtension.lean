@@ -410,6 +410,13 @@ theorem laurentDifferentialEquiv_symm_map (e : L ≃ₐ[K⸨X⸩] Level K d)
   simp
 
 @[simp]
+theorem laurentDifferentialEquiv_smul (e : L ≃ₐ[K⸨X⸩] Level K d) (x : L)
+    (ω : Extension.ContinuousKaehlerDifferential K L) :
+    e.laurentDifferentialEquiv (x • ω) = e x • e.laurentDifferentialEquiv ω := by
+  simp only [laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapAlgHom_smul,
+    AlgEquiv.coe_toAlgHom, map_smul]
+
+@[simp]
 theorem laurentDifferentialEquiv_tensorEquiv (e : L ≃ₐ[K⸨X⸩] Level K d)
     (η : L ⊗[K⸨X⸩] TauCeti.ContinuousKaehlerDifferential K) :
     e.laurentDifferentialEquiv (Extension.ContinuousKaehlerDifferential.tensorEquiv K L η) =
@@ -417,9 +424,7 @@ theorem laurentDifferentialEquiv_tensorEquiv (e : L ≃ₐ[K⸨X⸩] Level K d)
   induction η using TensorProduct.inductionOn with
   | tmul x ω =>
     simp only [Extension.ContinuousKaehlerDifferential.tensorEquiv_tmul,
-      laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapAlgHom_smul,
-      Extension.ContinuousKaehlerDifferential.mapAlgHom_map, AlgEquiv.coe_toAlgHom, map_smul,
-      Extension.ContinuousKaehlerDifferential.equivLevelContinuousKaehlerDifferential_map,
+      laurentDifferentialEquiv_smul, laurentDifferentialEquiv_map,
       laurentDifferentialTensorEquiv_tmul]
   | add x y hx hy => simp [hx, hy]
 
@@ -430,13 +435,6 @@ theorem laurentDifferentialEquiv_symm_laurentDifferentialTensorEquiv
       Extension.ContinuousKaehlerDifferential.tensorEquiv K L η := by
   apply e.laurentDifferentialEquiv.symm_apply_eq.mpr
   simp
-
-@[simp]
-theorem laurentDifferentialEquiv_smul (e : L ≃ₐ[K⸨X⸩] Level K d) (x : L)
-    (ω : Extension.ContinuousKaehlerDifferential K L) :
-    e.laurentDifferentialEquiv (x • ω) = e x • e.laurentDifferentialEquiv ω := by
-  simp only [laurentDifferentialEquiv_apply, Extension.ContinuousKaehlerDifferential.mapAlgHom_smul,
-    AlgEquiv.coe_toAlgHom, map_smul]
 
 @[simp]
 theorem laurentDifferentialEquiv_symm_smul (e : L ≃ₐ[K⸨X⸩] Level K d) (x : Level K d)

@@ -442,30 +442,42 @@ theorem mapAlgHom_injective (φ : M →ₐ[K⸨X⸩] L) (hφ : Function.Injectiv
 
 /-- Pullback along the identity `K⸨X⸩`-algebra homomorphism fixes every continuous one-form. -/
 @[simp]
-theorem mapAlgHom_id (ω : ContinuousKaehlerDifferential K L) :
+theorem mapAlgHom_id_apply (ω : ContinuousKaehlerDifferential K L) :
     mapAlgHom (AlgHom.id K⸨X⸩ L) ω = ω := by
   apply (equivSelf K L).injective
   rw [equivSelf_mapAlgHom, AlgHom.id_apply]
 
+/-- Pullback along the identity `K⸨X⸩`-algebra homomorphism is the identity, as a linear map. -/
+theorem mapAlgHom_id :
+    (mapAlgHom (AlgHom.id K⸨X⸩ L) :
+      ContinuousKaehlerDifferential K L →ₗ[L] ContinuousKaehlerDifferential K L) =
+      LinearMap.id :=
+  LinearMap.ext mapAlgHom_id_apply
+
 /-- Pullback of continuous one-forms is functorial in `K⸨X⸩`-algebra homomorphisms. -/
 @[simp]
-theorem mapAlgHom_comp (ψ : L →ₐ[K⸨X⸩] E) (φ : M →ₐ[K⸨X⸩] L)
+theorem mapAlgHom_comp_apply (ψ : L →ₐ[K⸨X⸩] E) (φ : M →ₐ[K⸨X⸩] L)
     (ω : ContinuousKaehlerDifferential K M) :
     mapAlgHom (ψ.comp φ) ω = mapAlgHom ψ (mapAlgHom φ ω) := by
   apply (equivSelf K E).injective
   rw [equivSelf_mapAlgHom, equivSelf_mapAlgHom, equivSelf_mapAlgHom, AlgHom.comp_apply]
 
+/-- Pullback along a composite is the composite of the pullbacks, as a linear map. -/
+theorem mapAlgHom_comp (ψ : L →ₐ[K⸨X⸩] E) (φ : M →ₐ[K⸨X⸩] L) :
+    mapAlgHom (ψ.comp φ) = (mapAlgHom ψ).comp (mapAlgHom φ) :=
+  LinearMap.ext (mapAlgHom_comp_apply ψ φ)
+
 /-- Pullback along the inverse of an isomorphism undoes pullback along the isomorphism. -/
 @[simp]
 theorem mapAlgHom_symm_apply_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K M) :
     mapAlgHom e.symm.toAlgHom (mapAlgHom e.toAlgHom ω) = ω := by
-  rw [← mapAlgHom_comp, AlgEquiv.symm_comp, mapAlgHom_id]
+  rw [← mapAlgHom_comp_apply, AlgEquiv.symm_comp, mapAlgHom_id_apply]
 
 /-- Pullback along an isomorphism undoes pullback along its inverse. -/
 @[simp]
 theorem mapAlgHom_apply_symm_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K L) :
     mapAlgHom e.toAlgHom (mapAlgHom e.symm.toAlgHom ω) = ω := by
-  rw [← mapAlgHom_comp, AlgEquiv.comp_symm, mapAlgHom_id]
+  rw [← mapAlgHom_comp_apply, AlgEquiv.comp_symm, mapAlgHom_id_apply]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
