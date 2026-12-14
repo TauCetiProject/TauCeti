@@ -41,6 +41,7 @@ theorem marcinkiewicz_eNormOf_eq (u : WeakLp ℝ p μ) :
   rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_comp _ continuous_eNorm _),
     div_eq_mul_inv, ← ENNReal.ofReal_inv_of_pos (Real.rpow_pos_of_pos ht _),
     ← Real.rpow_neg ht.le, neg_sub, mul_comm]
+  simp only [Function.comp_def]
 
 /-- Finite power Marcinkiewicz norm implies the weak Lorentz membership condition. -/
 theorem memLorentz_of_mem_marcinkiewicz (hp : 0 < p)
