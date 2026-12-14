@@ -515,9 +515,7 @@ theorem map_gibbsDistribution_eq [MeasurableSpace S] [MeasurableSingletonClass S
   ext A hA
   rw [Measure.map_apply he hA, gibbsDistribution_apply, gibbsDistribution_apply, hZ]
   refine Finset.sum_equiv e hmem fun x _ ↦ ?_
-  simp only [Set.indicator, Set.mem_preimage, hH]
-  -- Both sides test `e x ∈ A`.
-  rfl
+  by_cases hx : e x ∈ A <;> simp [hx, hH]
 
 variable {Γ : Type*} [Group Γ] [MulAction Γ I]
 

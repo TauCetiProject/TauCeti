@@ -300,4 +300,73 @@ theorem isingKernel_plus_antitone (hβ : 0 ≤ β) (h : ℝ) {Λ₁ Λ₂ : Fins
     (isAbsSummable_isingPotential d β h) (isSubmodular_isingPotential d hβ h) hΛ
     (hf.comp_monotone fun _ _ hab ↦ Subtype.mk_le_mk.mpr hab)
 
+open scoped Pointwise
+
+/-! ### Symmetries of the Ising kernels -/
+
+/-- The Ising kernels are the kernels of the Gibbsian specification of the Ising potential. -/
+theorem isingKernel_eq_kernel (Λ : Finset (Site d)) :
+    isingKernel d β h Λ = (Potential.gibbsSpecification (Multiplicative (Site d))
+      (isAbsSummable_isingPotential d β h)).kernel Λ := by
+  rw [isingKernel_def, Potential.gibbsSpecification_kernel]
+
+/-- The Ising potential is translation invariant. -/
+theorem isingPotential_smul (g : Multiplicative (Site d)) (B : Finset (Site d))
+    (x : Site d → Bool) :
+    isingPotential d β h (g • B) (fun i ↦ x (g⁻¹ • i)) = isingPotential d β h B x := by
+  have hadj (g : Multiplicative (Site d)) {i j : Site d} :
+      (latticeGraph d).Adj (g • i) (g • j) ↔ (latticeGraph d).Adj i j := by
+    simp only [latticeGraph_adj, ← toAdd_vadd, vadd_eq_add, Pi.add_apply, add_sub_add_left_eq_sub]
+  have hpair (g : Multiplicative (Site d)) (i j : Site d) : g • ({i, j} : Finset (Site d)) =
+      {g • i, g • j} := by
+    rw [Finset.smul_finset_insert, Finset.smul_finset_singleton]
+  have hspin (i : Site d) : spin (fun j ↦ x (g⁻¹ • j)) (g • i) = spin x i := by
+    simp only [spin_def, inv_smul_smul]
+  by_cases h₁ : ∃ i j : Site d, B = {i, j} ∧ (latticeGraph d).Adj i j
+  · obtain ⟨i, j, rfl, hij⟩ := h₁
+    rw [hpair, isingPotential_pair ((hadj g).2 hij), isingPotential_pair hij, hspin, hspin]
+  by_cases h₂ : ∃ i : Site d, B = {i}
+  · obtain ⟨i, rfl⟩ := h₂
+    rw [Finset.smul_finset_singleton, isingPotential_singleton, isingPotential_singleton, hspin]
+  -- Otherwise `g • B` is neither a nearest-neighbour pair nor a singleton either.
+  rw [isingPotential_apply, isingPotential_apply, ite_eq_right h₁, ite_eq_right h₂, ite_eq_right,
+    ite_eq_right]
+  · rintro ⟨i, hi⟩
+    exact h₂ ⟨g⁻¹ • i, by rw [← Finset.smul_finset_singleton, ← hi, inv_smul_smul]⟩
+  · rintro ⟨i, j, hB, hij⟩
+    exact h₁ ⟨g⁻¹ • i, g⁻¹ • j, by rw [← hpair, ← hB, inv_smul_smul],
+      (hadj g).1 (by rwa [smul_inv_smul, smul_inv_smul])⟩
+
+/-- The Ising potential at field `-h` of the flipped spins is the Ising potential at field `h`. -/
+theorem isingPotential_neg_not (B : Finset (Site d)) (x : Site d → Bool) :
+    isingPotential d β (-h) B (fun i ↦ !x i) = isingPotential d β h B x := by
+  by_cases h₁ : ∃ i j : Site d, B = {i, j} ∧ (latticeGraph d).Adj i j
+  · obtain ⟨i, j, rfl, hij⟩ := h₁
+    rw [isingPotential_pair hij, isingPotential_pair hij, spin_not, spin_not, neg_mul_neg]
+  by_cases h₂ : ∃ i : Site d, B = {i}
+  · obtain ⟨i, rfl⟩ := h₂
+    rw [isingPotential_singleton, isingPotential_singleton, spin_not]
+    ring
+  rw [isingPotential_apply, isingPotential_apply, ite_eq_right h₁, ite_eq_right h₂, ite_eq_right h₁,
+    ite_eq_right h₂]
+
+/-- **The Ising specification is translation equivariant.** -/
+theorem isEquivariant_isingSpecification :
+    (Potential.gibbsSpecification (Multiplicative (Site d))
+      (isAbsSummable_isingPotential d β h)).IsEquivariant :=
+  Potential.isEquivariant_gibbsSpecification _ isingPotential_smul
+
+/-- Translating the Ising kernel with boundary condition `ω` in the volume `Λ` by `g` gives the
+kernel with boundary condition `g • ω` in the volume `g • Λ`. -/
+theorem isingKernel_map_smul (g : Multiplicative (Site d)) (Λ : Finset (Site d))
+    (ω : IsingConfig d) :
+    (isingKernel d β h Λ ω).map (g • ·) = isingKernel d β h (g • Λ) (g • ω) := by
+  simp only [isingKernel_eq_kernel]
+  exact Specification.isEquivariant_iff.1 isEquivariant_isingSpecification g Λ ω
+
+/-- The translates of the all-plus configuration are the all-plus configuration. -/
+@[simp]
+theorem smul_plusConfig (g : Multiplicative (Site d)) : g • plusConfig d = plusConfig d :=
+  Subtype.ext (funext fun i ↦ by simp [Subshift.smul_apply])
+
 end TauCeti
