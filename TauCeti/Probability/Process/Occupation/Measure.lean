@@ -43,7 +43,8 @@ Peres, Lemma 10.5).
 The definition asks nothing of `τ`: it need not be a stopping time, nor measurable. The value
 `⊤` is allowed and means that every time is counted. A time `n` at which `X n` is not almost
 everywhere measurable on `{n < τ}` contributes the junk value of `MeasureTheory.Measure.map`, so
-the results below assume that every `X n` is almost everywhere measurable.
+the evaluation, integration, total-mass, monotonicity and map results below assume that every
+`X n` is almost everywhere measurable, and each result states the further hypotheses it needs.
 
 ## Main definitions
 
@@ -77,8 +78,9 @@ the results below assume that every `X n` is almost everywhere measurable.
   `MeasureTheory.Measure.map_occupationMeasure` and
   `MeasureTheory.Measure.occupationMeasure_map`: monotonicity in the time and invariance under
   almost sure modifications, and compatibility with maps of the state space and of the sample
-  space (for almost everywhere measurable `X n`, and for the sample space also an almost
-  everywhere measurable map and measurable events `{n < τ}`).
+  space (for almost everywhere measurable `X n`; for the state space also a measurable map `g`,
+  and for the sample space also an almost everywhere measurable map and measurable events
+  `{n < τ}`).
 
 ## References
 
