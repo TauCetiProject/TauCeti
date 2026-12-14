@@ -118,9 +118,12 @@ private theorem injective_mvfderiv_prodMk [DecidableEq ι]
   rw [injective_iff_map_eq_zero]
   intro v hv
   rw [(T.mdifferentiableAt.comp x hg).mvfderiv_prodMk_apply hreg.mdifferentiableAt,
-    T.mvfderiv_comp_apply hg, mvfderiv_apply_eq_mfderiv_apply, Prod.mk_eq_zero] at hv
+    T.mvfderiv_comp_apply hg, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    Prod.mk_eq_zero] at hv
   have hker : v ∈ (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker := by
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← mvfderiv_apply_eq_mfderiv_apply]
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply]
     exact hv.2
   rw [hσ.isNondegenerate.ker_mfderiv_eq_span_hamiltonianVectorField hreg hcommx hdim,
     Submodule.mem_span_range_iff_exists_fun] at hker
@@ -189,7 +192,8 @@ theorem exists_partialDiffeomorph_mvfderiv_hamiltonianVectorField_eq_of_isInteri
   have hyU := hΦU hy
   rw [(eventuallyEq_of_mem (Φ.open_source.mem_nhds hy) fun z hz ↦ (hΦκ hz).symm).mvfderiv_eq,
     (T.mdifferentiableAt.comp y (hed hyU.1)).mvfderiv_prodMk_apply (hFd y),
-    T.mvfderiv_comp_apply (hed hyU.1), mvfderiv_apply_eq_mfderiv_apply, heu y hyU.1, hT]
+    T.mvfderiv_comp_apply (hed hyU.1), mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, heu y hyU.1, hT]
   congr 1
   funext k
   rw [mvfderiv_apply_apply (hFd y), ← σ.poissonBracket_eq_mvfderiv]

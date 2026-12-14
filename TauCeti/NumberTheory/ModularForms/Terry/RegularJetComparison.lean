@@ -204,9 +204,9 @@ private theorem analyticAt_of_solutionMatrix_isUnit {n : ℕ}
       apply LinearMap.ext
       intro x
       funext i
-      simp [B, solutionColumnOperator]
-      change (∑ j, x j * vF j z₀ i) = (Mz *ᵥ x) i
-      simp [Matrix.mulVec, dotProduct, Mz, mul_comm]]
+      have h : (∑ j, x j * vF j z₀ i) = (Mz *ᵥ x) i := by
+        simp [Matrix.mulVec, dotProduct, Mz, mul_comm]
+      simpa [B, solutionColumnOperator] using h]
     exact Matrix.isUnit_mulVecLin_iff.2 ((Matrix.isUnit_iff_isUnit_det _).2 <| by
       simpa [Mz] using hdet)
   have hBinv : AnalyticAt ℂ (fun z ↦ Ring.inverse (B z)) z₀ :=

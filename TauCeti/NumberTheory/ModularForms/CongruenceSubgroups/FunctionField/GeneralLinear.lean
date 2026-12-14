@@ -95,7 +95,7 @@ private theorem glActionAux_frickeModularFunction (γ : GL (Fin 2) (ZMod N))
   rw [glActionAux, RingAut.mul_apply, unop_modularFunctionFieldActionZMod_frickeModularFunction,
     modularFunctionFieldDiagAction_frickeModularFunction]
   conv_rhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
-  rw [Units.val_mul, ← Matrix.vecMul_vecMul, diagGL_coe,
+  rw [Units.val_mul, ← Matrix.vecMul_vecMul, Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
   congr 1
   ext i
@@ -170,7 +170,7 @@ theorem modularFunctionFieldGLAction_toGL (g : SL(2, ZMod N)) :
 `ζ_N ↦ ζ_N^d`. -/
 @[simp]
 theorem unop_modularFunctionFieldGLAction_diagGL (d : (ZMod N)ˣ) :
-    unop (modularFunctionFieldGLAction N (diagGL ![1, d])) =
+    unop (modularFunctionFieldGLAction N (Matrix.GeneralLinearGroup.diagonal ![1, d])) =
       modularFunctionFieldDiagAction N d := by
   rw [unop_modularFunctionFieldGLAction, glActionAux, Matrix.GeneralLinearGroup.slFactor_diagGL,
     map_one, unop_one, mul_one, det_diagGL_one_left]

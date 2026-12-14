@@ -118,6 +118,20 @@ theorem finrank [Nontrivial R] :
     rw [Module.finrank_eq_zero_of_subsingleton, Nat.choose_eq_zero_of_lt (by omega : ℓ < n),
       mul_zero]
 
+/-- Over a nonzero coefficient ring the cyclotomic nilHecke algebra vanishes exactly
+when the number of strands exceeds the level. -/
+theorem subsingleton_iff [Nontrivial R] :
+    Subsingleton (CyclotomicNilHeckeAlgebra R n ℓ) ↔ ℓ < n := by
+  constructor
+  · intro h
+    let := h
+    have hz := Module.finrank_zero_of_subsingleton
+      (R := R) (M := CyclotomicNilHeckeAlgebra R n ℓ)
+    rw [finrank] at hz
+    exact Nat.choose_eq_zero_iff.mp
+      ((mul_eq_zero.mp hz).resolve_left (pow_ne_zero _ (Nat.factorial_ne_zero n)))
+  · exact subsingleton_of_lt
+
 end CyclotomicNilHeckeAlgebra
 
 end TauCeti
