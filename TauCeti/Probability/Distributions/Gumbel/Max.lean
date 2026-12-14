@@ -19,8 +19,7 @@ in both product-measure and random-variable forms. The product-measure identity 
 the nonpositive-scale zero-measure branch.
 
 Maxima are taken over a nonempty finite type using `Finset.sup'`, so there is no arbitrary
-empty-maximum convention. The proof reads off the cdf of the coordinatewise maximum under the
-product measure (`cdf_map_max_pi`) and identifies it with the shifted Gumbel cdf.
+empty-maximum convention.
 
 ## References
 
