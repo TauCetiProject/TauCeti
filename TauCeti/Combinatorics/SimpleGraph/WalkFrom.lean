@@ -211,18 +211,11 @@ theorem sigma_eq_of_getVert_eq {k : ℕ} {u u' : V} {p : G.Walk u u} {q : G.Walk
     (h : ∀ i : Fin (k + 1), p.getVert i = q.getVert i) :
     (⟨u, p⟩ : Σ w, G.Walk w w) = ⟨u', q⟩ := by
   obtain rfl : u = u' := by simpa using h 0
-  refine congrArg (Sigma.mk u) (Walk.ext_support (List.ext_getElem (by simp [hp, hq]) ?_))
-  intro j hj _
-  rw [Walk.support_getElem_eq_getVert, Walk.support_getElem_eq_getVert]
-  simp only [Walk.length_support, hp] at hj
+  refine congrArg (Sigma.mk u) (Walk.ext_getVert_le_length (hp.trans hq.symm) ?_)
+  intro j hj
   by_cases hjk : j < k + 1
   · exact h ⟨j, hjk⟩
-  · have e1 := p.getVert_length
-    have e2 := q.getVert_length
-    have hj' : j = k + 1 := by omega
-    rw [hp] at e1
-    rw [hq] at e2
-    rw [hj', e1, e2]
+  · rw [p.getVert_of_length_le (by omega), q.getVert_of_length_le (by omega)]
 
 end Walk
 

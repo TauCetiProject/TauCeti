@@ -138,9 +138,10 @@ private theorem isCyclicallyReduced_getVert_iff {u : V} {k : ℕ} {p : G.Walk u 
       p.getVert 1 ≠ p.getVert k := by
     have hd (h : ¬p.Nil) : p.firstDart h = (p.lastDart h).symm ↔
         p.getVert 1 = p.getVert k := by
-      rw [Dart.ext_iff, Walk.firstDart_toProd, Dart.symm_toProd, Walk.lastDart_toProd,
-        Walk.snd, Walk.penultimate, hp, Nat.add_sub_cancel]
-      simp only [Prod.swap_prod_mk, Prod.mk.injEq, true_and]
+      have hpen : p.penultimate = p.getVert k :=
+        congrArg p.getVert (show p.length - 1 = k by omega)
+      simp only [Dart.ext_iff, Walk.firstDart_toProd, Dart.symm_toProd, Walk.lastDart_toProd,
+        Prod.swap_prod_mk, Prod.mk.injEq, true_and, hpen]
     simp only [ne_eq, hd]
     exact ⟨fun h ↦ h hnil, fun h _ ↦ h⟩
   rw [Walk.isNonBacktrackingCycle_iff, ← Walk.isChain_ne_edges_iff,
@@ -164,8 +165,7 @@ cyclically reduced sequences of length `m`, so their number is `N_m`. For `m = 0
 fails in general: there is one empty sequence, while `N₀ = Nat.card V`. -/
 theorem cyclicallyReducedCount_eq {m : ℕ} (hm : 0 < m) :
     G.cyclicallyReducedCount m = G.closedNonBacktrackingCount m := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hm
-  rw [zero_add] at *
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm.ne'
   have ha (a : {a : Fin (k + 1) → V // G.IsCyclicallyReduced (k + 1) a}) (i : Fin (k + 1)) :
       G.Adj (a.val i) (a.val (finRotate (k + 1) i)) := (a.property i).1
   let e : {c : Σ u : V, G.Walk u u // c.snd.length = k + 1 ∧ c.snd.IsNonBacktrackingCycle} ≃
