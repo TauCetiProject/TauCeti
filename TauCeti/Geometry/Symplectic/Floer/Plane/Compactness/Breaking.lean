@@ -174,17 +174,14 @@ theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive
   obtain ⟨hfl', hint, hle⟩ :=
     isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add hω hH hHs hJ hJt (R := 0)
       hu hfl hE0 hE
-  rw [sub_zero] at hfl' hint hle
-  -- The translated end at the height `0` is the reading.
-  have hshift : (fun z ↦ u (realChart positive.cylindricalEndLift (z + (0, 0)))) =
-      fun z ↦ u (realChart positive.cylindricalEndLift z) :=
-    funext fun z ↦ by rw [Prod.mk_zero_zero, add_zero]
-  rw [hshift] at hint hle
-  -- In the equation it is substituted as a whole function, since the structures at a point depend
-  -- on the value of the map there.
-  exact ⟨Eq.subst (motive := fun f : ℝ × ℝ → M ↦ ∀ z : ℝ × ℝ, max T₀ 2 + 1 ≤ z.1 →
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend z.2 (f z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) f z).toLinearMap) hshift hfl', hint, hle⟩
+  simp only [sub_zero, Prod.mk_zero_zero, add_zero] at hfl' hint hle
+  -- In the equation `simp` cannot remove the translate, since the structures at a point depend on
+  -- the value of the map there, so it is rewritten by hand, as a whole map and at the point.
+  have hshift : (fun z ↦ u (realChart positive.cylindricalEndLift (z + 0))) =
+      fun z ↦ u (realChart positive.cylindricalEndLift z) := by simp
+  refine ⟨fun z hz ↦ ?_, hint, hle⟩
+  have h := hfl' z hz
+  rwa [hshift, add_zero] at h
 
 /-- **The translated ends of PSS planes in a closed manifold converge in `C¹` to a Floer cylinder
 of finite energy.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `p` be a PSS
