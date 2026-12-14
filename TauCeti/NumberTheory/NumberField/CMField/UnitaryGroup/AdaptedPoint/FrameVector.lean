@@ -22,6 +22,8 @@ the frames of `D` seen from `g` and scaled by `t`
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.projectPlaces_finFrameVector`: projecting a finite frame vector to a
+  set of places projects its three parts.
 * `TauCeti.IsotropicSplitting.conjTranspose_mulVec_finFrameVector`: the adjoint `Fᴴ` recovers the
   three parts, with those along `l` and `k` exchanged.
 * `TauCeti.IsotropicSplitting.star_finFrameVector_dotProduct`: the hermitian product in the frame,
@@ -68,6 +70,14 @@ def finFrameVector : n → 𝔸ᶠ[E] := (D.adelicFramesAt g t).2 *ᵥ Sum.elim 
 theorem finFrameVector_def :
     D.finFrameVector g t a w b = (D.adelicFramesAt g t).2 *ᵥ Sum.elim (Sum.elim a b) w :=
   (rfl)
+
+/-- Projecting a finite frame vector to a set of places projects its three parts. -/
+theorem projectPlaces_finFrameVector (U : Set (HeightOneSpectrum (𝓞 E))) :
+    projectPlaces U (D.finFrameVector g t a w b) =
+      D.finFrameVector g t (projectPlaces U a) (projectPlaces U w) (projectPlaces U b) := by
+  simp only [projectPlaces_eq_smul, finFrameVector_def, ← mulVec_smul]
+  congr 1
+  ext ((i | i) | i) <;> simp only [Pi.smul_apply, Sum.elim_inl, Sum.elim_inr]
 
 /-- The adjoint of the finite frames recovers the three parts of a finite frame vector, with those
 along `l` and `k` exchanged. -/
