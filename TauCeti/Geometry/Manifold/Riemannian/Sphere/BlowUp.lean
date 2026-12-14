@@ -93,13 +93,9 @@ theorem mfderiv_sphereSMulOpens_apply (hρ : ∀ u : sphere (0 : V) 1, ρ • (u
     (u : sphere (0 : V) 1) (ξ : TangentSpace (𝓡 n) u) :
     mfderiv (𝓡 n) 𝓘(ℝ, V) (sphereSMulOpens U ρ hρ) u ξ =
       ρ • mvfderiv (𝓡 n) ((↑) : sphere (0 : V) 1 → V) u ξ := by
-  have hι := (contMDiff_coe_sphere (E := V) (n := n) (m := 1) u).mdifferentiableAt one_ne_zero
-  have key : mvfderiv (𝓡 n) (fun u : sphere (0 : V) 1 ↦ ρ • (u : V)) u =
-      ρ • mvfderiv (𝓡 n) ((↑) : sphere (0 : V) 1 → V) u := by
-    simp [mvfderiv_fun_smul mdifferentiableAt_const hι, mvfderiv_const]
   rw [← TauCeti.Manifold.mfderiv_subtype_val_comp_apply]
   -- `mvfderiv` is `mfderiv` read in `V`, and `Subtype.val ∘ sphereSMulOpens U ρ hρ` is `ρ • ·`.
-  exact DFunLike.congr_fun key ξ
+  exact DFunLike.congr_fun (mvfderiv_const_smul_coe_sphere ρ u) ξ
 
 theorem injective_mfderiv_sphereSMulOpens (hρ0 : ρ ≠ 0)
     (hρ : ∀ u : sphere (0 : V) 1, ρ • (u : V) ∈ U) (u : sphere (0 : V) 1) :
