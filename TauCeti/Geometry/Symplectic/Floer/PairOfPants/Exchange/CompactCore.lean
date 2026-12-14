@@ -29,8 +29,8 @@ vanishes on `U`, and the curvature of `K_c + δ` is that of `K_c` plus that of `
   `|R_δ(u)|`, when `|H_q| ≤ B_q`.
 * `exists_lintegral_enorm_hamiltonianCurvature_exchangePerturbation_add_le`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: for a compact family `δ_p` on a manifold with a
-  nondegenerate two-form, this is at most `B₀ + B₁ + B_∞ + C` for one constant `C ≥ 0`, uniformly
-  in `p ∈ A` and `c ∈ [0, 1]`.
+  nondegenerate two-form, along every map sending `D` into a compact target window `Q`, this is at
+  most `B₀ + B₁ + B_∞ + C` for one constant `C ≥ 0`, uniformly in `p ∈ A` and `c ∈ [0, 1]`.
 
 ## References
 
