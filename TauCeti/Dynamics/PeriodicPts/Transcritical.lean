@@ -304,7 +304,8 @@ theorem sign_det_one_sub_pow_comp_pow_add_mul_eq (hH : H.IsTranscritical U p₀ 
       hH.setOf_left h₀ hP₀ hφ₀ hQ₀ hP₀' hQ₀',
     ← fixedPointIndex_iterate_comp_iterate φ₁ hH.one_lt hH.apply_right hH.minimalPeriod_right
       hH.setOf_right h₁ hP₁ hφ₁ hQ₁ hP₁' hQ₁']
-  exact fixedPointIndex_eq_of_homotopy ((H.comp H).compContinuousMap U.subtypeVal) hK
+  exact fixedPointIndex_eq_of_homotopy ((H.comp H).compContinuousMap U.subtypeVal) (by
+    simpa only [compContinuousMap_apply, comp_apply, Opens.subtypeVal_apply] using hK)
 
 /-- **The orbit keeps the sign of `det (1 + Q)` at a transcritical resonance**, under the
 hypotheses of `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_pow_comp_pow_add_mul_eq`:

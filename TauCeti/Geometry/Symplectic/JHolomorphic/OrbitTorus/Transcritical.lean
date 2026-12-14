@@ -32,8 +32,9 @@ The fixed-point index of the `m`-th iterate gives `sgn det (1 - Q₁) = sgn det 
 return maps `Q₀` and `Q₁` of the orbit before and after the crossing
 (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_eq`). That index does not see the signs
 of `det (1 + Q)`, but the index of the `2 m`-th iterate, which counts the double covers of the tori,
-does: when the fixed points of the `2 m`-th iterates form a compact set along the homotopy and, at
-both ends, every point fixed by the `2 m`-th iterate is fixed by the `m`-th, it gives
+does: when the points `(τ, z)` fixed by the square `z ↦ Φ (τ, Φ (τ, z))` of the homotopy `Φ` of
+`m`-th iterates form a compact set and, at both ends, every point fixed by the `2 m`-th iterate is
+fixed by the `m`-th, it gives
 `sgn det (1 + Q₁) = sgn det (1 + Q₀)`
 (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_add_eq`). This covers `m = 2` as well. So
 the torus of the orbit keeps all four of its labels, and the weighted count is unchanged when it is
