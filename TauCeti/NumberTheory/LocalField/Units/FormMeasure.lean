@@ -45,7 +45,7 @@ and open. It is thus a Haar measure on `Kˣ`, and by uniqueness of Haar measure 
 
 public section
 
-open MeasureTheory Measure TauCeti ValuativeRel
+open MeasureTheory Measure Filter TauCeti ValuativeRel
 open scoped NNReal ENNReal Pointwise
 
 namespace TauCeti
@@ -159,5 +159,35 @@ theorem exists_pos_forall_integral_eq_smul_integral_units (ν : Measure Kˣ) [ν
   set c := haarScalarFactor (unitsFormMeasure K μ) ν
   refine ⟨c, NNReal.coe_pos.2 (haarScalarFactor_pos_of_isHaarMeasure _ _), fun h ↦ ?_⟩
   rw [← integral_unitsFormMeasure μ h, hρ, integral_smul_nnreal_measure, NNReal.smul_def]
+
+section Family
+
+variable {ι : Type*} {F : ι → Type*} [∀ i, Field (F i)] [∀ i, ValuativeRel (F i)]
+  [∀ i, TopologicalSpace (F i)] [∀ i, IsNonarchimedeanLocalField (F i)]
+  [∀ i, MeasurableSpace (F i)] [∀ i, BorelSpace (F i)]
+  (ν : ∀ i, Measure (F i)) [∀ i, (ν i).IsAddHaarMeasure]
+
+/-- For local fields with additive volume one on the integers, rescaled form measures give
+unit mass to the integral units cofinitely exactly when the scalars agree cofinitely with
+`(1 - qᵢ⁻¹)⁻¹`, where `qᵢ` is the residue cardinality. -/
+theorem eventually_smul_unitsFormMeasure_eq_one_iff (hν : ∀ i, ν i 𝒪[F i] = 1)
+    (c : ι → ℝ≥0∞) :
+    (∀ᶠ i in cofinite, (c i • unitsFormMeasure (F i) (ν i)) (unitFiltration (F i) 0) = 1) ↔
+      ∀ᶠ i in cofinite, c i = (1 - (Nat.card 𝓀[F i] : ℝ≥0∞)⁻¹)⁻¹ := by
+  refine eventually_congr (.of_forall fun i ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩)
+  · apply ENNReal.eq_inv_of_mul_eq_one_left
+    simpa only [smul_apply, smul_eq_mul, unitsFormMeasure_unitFiltration_zero, hν, mul_one] using h
+  · rw [h, ← unitsHaar_eq_smul_unitsFormMeasure _ (hν i), unitsHaar_unitFiltration_zero]
+
+/-- On an infinite family of local fields with only finitely many of each residue cardinality,
+no constant rescales the form measures to give the integral units mass one cofinitely, when
+the additive measures give the integers mass one. -/
+theorem not_eventually_smul_unitsFormMeasure_eq_one [Infinite ι] (hν : ∀ i, ν i 𝒪[F i] = 1)
+    (hq : ∀ n, {i | Nat.card 𝓀[F i] = n}.Finite) (c : ℝ≥0∞) :
+    ¬ ∀ᶠ i in cofinite, (c • unitsFormMeasure (F i) (ν i)) (unitFiltration (F i) 0) = 1 := by
+  simpa only [smul_apply, unitsFormMeasure_apply, image_unitFiltration_zero] using
+    not_eventually_smul_withDensity_setOf_valuation_eq_one ν hν hq c
+
+end Family
 
 end TauCeti

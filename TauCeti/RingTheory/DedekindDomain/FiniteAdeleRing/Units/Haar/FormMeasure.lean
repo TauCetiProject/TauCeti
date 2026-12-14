@@ -7,19 +7,20 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Haar.Basic
 public import TauCeti.NumberTheory.LocalField.Units.FormMeasure
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.Basic
 
 /-!
 # Convergence factors for the finite ideles
 
-The restricting subgroup in the finite ideles is the group of units of the completed
-integer ring. With additive volume one on this ring, the form measure `|dx/x|` gives this
-subgroup mass `1 - (N v)⁻¹`. Rescaling these measures satisfies the cofinite unit-mass
+At a place `v` with finite residue field of cardinality `N v`, the restricting subgroup
+in the finite ideles is the group of units of the completed integer ring. With additive
+volume one on this ring, the form measure `|dx/x|` gives this subgroup mass `1 - (N v)⁻¹`.
+When all residue fields are finite, rescaling these measures satisfies the cofinite unit-mass
 condition of `TauCeti.restrictedHaar` exactly when the scalars agree cofinitely with
-`(1 - (N v)⁻¹)⁻¹`.
-In particular no constant family works if there are infinitely many places and the base
-has finite quotients.
+`(1 - (N v)⁻¹)⁻¹`. In particular no constant family works if there are infinitely many places
+and the base has finite quotients. For countably many places, the corrected masses multiply
+to the normalized Haar mass of any box with integral-unit factors outside a finite set, by
+`TauCeti.FiniteAdeleRing.haarMeasure_preimage_box` and `TauCeti.unitsHaar_eq_smul_unitsFormMeasure`.
 
 This applies `TauCeti.unitsFormMeasure_unitFiltration_zero` and the obstruction for densities
 on the additive fields in `TauCeti.not_eventually_smul_withDensity_setOf_valuation_eq_one`
@@ -31,66 +32,89 @@ to the multiplicative groups themselves. For the normalization see Z. Rosengarte
 
 public section
 
-open MeasureTheory Measure Filter TauCeti ValuativeRel
+open MeasureTheory Measure Filter TauCeti IsDedekindDomain
 open scoped ENNReal
-
-namespace IsDedekindDomain
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- The mass of the local restricting subgroup under `|dx/x|` with additive volume one on
-`𝒪_v`. The residue cardinality is the absolute norm of the prime ideal. -/
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)]
+  [MeasurableSpace (v.adicCompletion K)] [BorelSpace (v.adicCompletion K)]
+
+/-- At a place `v` with finite residue field, the mass of the local restricting subgroup under
+`|dx/x|` with additive volume one on `𝒪_v` is `1 - (N v)⁻¹`, where `N v` is the residue-field
+cardinality, the absolute norm of the prime ideal. -/
 @[simp]
-theorem HeightOneSpectrum.unitsFormMeasure_units_adicCompletionIntegers
-    (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)]
-    [MeasurableSpace (v.adicCompletion K)] [BorelSpace (v.adicCompletion K)] :
+theorem unitsFormMeasure_units_adicCompletionIntegers :
     unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K))
       (Submonoid.ofClass (v.adicCompletionIntegers K)).units =
         1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹ := by
-  rw [v.units_adicCompletionIntegers_eq_unitFiltration_zero,
-    unitsFormMeasure_unitFiltration_zero, localAddHaar_integer, mul_one,
-    v.natCard_residueField_adicCompletion_eq_absNorm]
+  simpa [← v.units_adicCompletionIntegers_eq_unitFiltration_zero,
+    v.natCard_residueField_adicCompletion_eq_absNorm] using
+    unitsFormMeasure_unitFiltration_zero (localAddHaar (v.adicCompletion K))
 
-namespace FiniteAdeleRing
+/-- At a place with finite residue field, the normalized Haar measure on `K_vˣ` is `|dx/x|`
+multiplied by the local Euler factor at `s = 1`. -/
+theorem unitsHaar_adicCompletion_eq_smul_unitsFormMeasure :
+    unitsHaar (v.adicCompletion K) = (1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹)⁻¹ •
+      unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K)) := by
+  simpa only [v.natCard_residueField_adicCompletion_eq_absNorm] using
+    unitsHaar_eq_smul_unitsFormMeasure _ (localAddHaar_integer (v.adicCompletion K))
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace TauCeti.FiniteAdeleRing
+
+open IsDedekindDomain.FiniteAdeleRing
 
 variable (R K) [∀ v : HeightOneSpectrum R, MeasurableSpace (v.adicCompletion K)]
   [∀ v : HeightOneSpectrum R, BorelSpace (v.adicCompletion K)]
 
-/-- **The convergence factors are forced outside finitely many places.** A family of
-rescalings of the form measures satisfies the unit-mass hypothesis of `restrictedHaar`
-exactly when the scalars agree cofinitely with the Euler factors at `s = 1`. -/
+/-- **The convergence factors are forced outside finitely many places.** For finite residue
+fields at every place, rescaled form measures satisfy the unit-mass hypothesis of `restrictedHaar`
+exactly when the scalars agree cofinitely with `(1 - (N v)⁻¹)⁻¹`, where `N v` is the
+residue-field cardinality. -/
 theorem eventually_smul_unitsFormMeasure_eq_one_iff
     [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] (c : HeightOneSpectrum R → ℝ≥0∞) :
     (∀ᶠ v in cofinite, (c v • unitsFormMeasure (v.adicCompletion K)
       (localAddHaar (v.adicCompletion K))) (Submonoid.ofClass (v.adicCompletionIntegers K)).units =
         1) ↔ ∀ᶠ v in cofinite, c v = (1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹)⁻¹ := by
-  refine eventually_congr (.of_forall fun v ↦ ?_)
-  rw [smul_apply, smul_eq_mul, v.unitsFormMeasure_units_adicCompletionIntegers]
-  refine ⟨ENNReal.eq_inv_of_mul_eq_one_left, fun h ↦ ?_⟩
-  rw [h, ← v.natCard_residueField_adicCompletion_eq_absNorm (K := K)]
-  exact ENNReal.inv_mul_cancel (one_sub_inv_natCard_residueField_ne_zero _)
-    (ENNReal.sub_ne_top ENNReal.one_ne_top)
+  simpa only [HeightOneSpectrum.units_adicCompletionIntegers_eq_unitFiltration_zero,
+    HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm] using
+    TauCeti.eventually_smul_unitsFormMeasure_eq_one_iff
+      (fun v : HeightOneSpectrum R ↦ localAddHaar (v.adicCompletion K))
+      (fun _ ↦ localAddHaar_integer _) c
 
-/-- No single scalar, in particular not `1`, normalizes the form measures on the local
-multiplicative groups for a restricted Haar product on the finite ideles. -/
+/-- With finite quotients and infinitely many places, no single scalar, in particular not `1`,
+normalizes the form measures for a restricted Haar product on the finite ideles. -/
 theorem not_eventually_smul_unitsFormMeasure_eq_one [Ring.HasFiniteQuotients R]
     [Infinite (HeightOneSpectrum R)] (c : ℝ≥0∞) :
     ¬ ∀ᶠ v : HeightOneSpectrum R in cofinite,
       (c • unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K)))
         (Submonoid.ofClass (v.adicCompletionIntegers K)).units = 1 := by
-  have hq (n : ℕ) : {v : HeightOneSpectrum R | Nat.card 𝓀[v.adicCompletion K] = n}.Finite := by
-    simp only [HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm]
-    exact (Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le n).subset
-      fun _ h ↦ le_of_eq h
-  intro h
-  apply not_eventually_smul_withDensity_setOf_valuation_eq_one
+  simp only [HeightOneSpectrum.units_adicCompletionIntegers_eq_unitFiltration_zero]
+  refine TauCeti.not_eventually_smul_unitsFormMeasure_eq_one
     (fun v : HeightOneSpectrum R ↦ localAddHaar (v.adicCompletion K))
-    (fun _ ↦ localAddHaar_integer _) hq c
-  filter_upwards [h] with v hv
-  simpa only [smul_apply, v.units_adicCompletionIntegers_eq_unitFiltration_zero,
-    unitsFormMeasure_apply, image_unitFiltration_zero] using hv
+    (fun _ ↦ localAddHaar_integer _) (fun n ↦ ?_) c
+  simp only [HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm]
+  exact (Ring.HasFiniteQuotients.finite_absNorm_eq n).preimage
+    HeightOneSpectrum.asIdeal_injective.injOn
 
-end FiniteAdeleRing
+/-- For countably many places with finite residue fields, a box equal to `𝒪_vˣ` outside a
+finite set has normalized Haar mass the product of its corrected form masses. All but finitely
+many corrected factors are one. -/
+theorem haarMeasure_preimage_box_eq_finprod_unitsFormMeasure [Countable (HeightOneSpectrum R)]
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
+    {C : ∀ v : HeightOneSpectrum R, Set (v.adicCompletion K)ˣ}
+    (hC : ∀ᶠ v in cofinite, C v = (Submonoid.ofClass (v.adicCompletionIntegers K)).units) :
+    haarMeasure (integralUnitsPositiveCompacts R K)
+        (unitsContinuousMulEquiv R K ⁻¹' RestrictedProduct.box C) =
+      ∏ᶠ v, (1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹)⁻¹ *
+        unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K)) (C v) := by
+  rw [haarMeasure_preimage_box R K hC]
+  refine finprod_congr fun v ↦ ?_
+  rw [v.unitsHaar_adicCompletion_eq_smul_unitsFormMeasure, smul_apply, smul_eq_mul]
 
-end IsDedekindDomain
+end TauCeti.FiniteAdeleRing

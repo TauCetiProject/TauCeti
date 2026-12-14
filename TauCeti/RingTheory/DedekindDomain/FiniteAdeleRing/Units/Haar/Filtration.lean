@@ -63,11 +63,11 @@ theorem haarMeasure_preimage_box_update [DecidableEq (HeightOneSpectrum R)]
         ((Submonoid.ofClass (w.adicCompletionIntegers K)).units : Set (w.adicCompletion K)ˣ))
         v S)) =
       unitsHaar (v.adicCompletion K) S := by
-  rw [haarMeasure_preimage_box R K ((Filter.eventually_cofinite_ne v).mono fun w hw ↦
-    Function.update_of_ne hw _ _), finprod_eq_single _ v, Function.update_self]
+  rw [TauCeti.FiniteAdeleRing.haarMeasure_preimage_box R K
+    ((Filter.eventually_cofinite_ne v).mono fun w hw ↦ Function.update_of_ne hw _ _),
+    finprod_eq_single _ v, Function.update_self]
   intro w hw
-  rw [Function.update_of_ne hw, units_adicCompletionIntegers_eq_unitFiltration_zero,
-    unitsHaar_unitFiltration_zero]
+  simp [Function.update_of_ne hw]
 
 variable (R K) in
 /-- **The mass of the finite ideles congruent to one at `v`.** The Haar measure on the finite

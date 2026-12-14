@@ -107,19 +107,40 @@ theorem haarMeasure_integralUnits_eq_map_restrictedHaar
     ← Set.preimage_comp]
   simp [hμ]
 
+end IsDedekindDomain.FiniteAdeleRing
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- At a place with finite residue field, the normalized multiplicative Haar measure gives
+mass one to the units of the completed integer ring. -/
+@[simp]
+theorem IsDedekindDomain.HeightOneSpectrum.unitsHaar_units_adicCompletionIntegers
+    (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)]
+    [MeasurableSpace (v.adicCompletion K)] [BorelSpace (v.adicCompletion K)] :
+    unitsHaar (v.adicCompletion K) (Submonoid.ofClass (v.adicCompletionIntegers K)).units = 1 := by
+  rw [v.units_adicCompletionIntegers_eq_unitFiltration_zero, unitsHaar_unitFiltration_zero]
+
+namespace TauCeti.FiniteAdeleRing
+
+variable (R K) [Countable (HeightOneSpectrum R)] [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
+  [∀ v : HeightOneSpectrum R, MeasurableSpace (v.adicCompletion K)]
+  [∀ v : HeightOneSpectrum R, BorelSpace (v.adicCompletion K)]
+
 /-- The Haar measure on the finite ideles giving `Ôˣ` mass one assigns to any box whose
 factors are `𝒪_vˣ` outside a finite set the product of the normalized local masses. -/
 theorem haarMeasure_preimage_box {C : ∀ v : HeightOneSpectrum R, Set (v.adicCompletion K)ˣ}
     (hC : ∀ᶠ v in Filter.cofinite, C v = (Submonoid.ofClass (v.adicCompletionIntegers K)).units) :
     haarMeasure (integralUnitsPositiveCompacts R K) (unitsContinuousMulEquiv R K ⁻¹' box C) =
       ∏ᶠ v, unitsHaar (v.adicCompletion K) (C v) := by
-  have hμ (w : HeightOneSpectrum R) :
-      unitsHaar (w.adicCompletion K) (Submonoid.ofClass (w.adicCompletionIntegers K)).units =
-        1 := by
-    rw [units_adicCompletionIntegers_eq_unitFiltration_zero, unitsHaar_unitFiltration_zero]
   have he : MeasurableEmbedding (unitsContinuousMulEquiv R K).symm :=
     (unitsContinuousMulEquiv R K).symm.toHomeomorph.measurableEmbedding
-  rw [haarMeasure_integralUnits_eq_map_restrictedHaar R K _ hμ, he.map_apply, ← Set.preimage_comp,
-    ContinuousMulEquiv.self_comp_symm, Set.preimage_id, restrictedHaar_box_eq_finprod _ _ _ hC]
+  have hbox : (unitsContinuousMulEquiv R K).symm ⁻¹' (unitsContinuousMulEquiv R K ⁻¹' box C) =
+      box C := (unitsContinuousMulEquiv R K).toEquiv.symm_preimage_preimage (box C)
+  rw [haarMeasure_integralUnits_eq_map_restrictedHaar R K _
+    (fun v ↦ v.unitsHaar_units_adicCompletionIntegers), he.map_apply, hbox,
+    restrictedHaar_box_eq_finprod _ _ _ hC]
 
-end IsDedekindDomain.FiniteAdeleRing
+end TauCeti.FiniteAdeleRing
