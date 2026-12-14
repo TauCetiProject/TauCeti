@@ -9,6 +9,7 @@ public import Mathlib.Probability.BrownianMotion.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.BrownianMotion.Filtered
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Mean-square stability of the stochastic θ-method
@@ -158,21 +159,6 @@ section SecondMoment
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- For `ξ` with mean `0` and second moment `h`, `E ((a + σ ξ) / c)² = (a² + σ² h) / c²`. -/
-private lemma integral_sq_add_mul_div [IsProbabilityMeasure P] {ξ : Ω → ℝ} (hξ : MemLp ξ 2 P)
-    (hmean : ∫ ω, ξ ω ∂P = 0) (hvar : ∫ ω, ξ ω ^ 2 ∂P = h) (a c : ℝ) :
-    ∫ ω, ((a + σ * ξ ω) / c) ^ 2 ∂P = (a ^ 2 + σ ^ 2 * h) / c ^ 2 := by
-  have h1 : Integrable ξ P := hξ.integrable one_le_two
-  have h2 : Integrable (fun ω ↦ ξ ω ^ 2) P := hξ.integrable_sq
-  have hexp : ∀ ω, ((a + σ * ξ ω) / c) ^ 2 =
-      (c ^ 2)⁻¹ * (a ^ 2 + ((2 * a * σ) * ξ ω + σ ^ 2 * ξ ω ^ 2)) := fun ω ↦ by ring
-  have hi : Integrable (fun ω ↦ 2 * a * σ * ξ ω + σ ^ 2 * ξ ω ^ 2) P :=
-    (h1.const_mul _).add (h2.const_mul _)
-  simp only [hexp, integral_const_mul, integral_add (integrable_const _) hi,
-    integral_add (h1.const_mul _) (h2.const_mul _), integral_const, hmean, hvar, probReal_univ,
-    smul_eq_mul, one_mul, mul_zero, zero_add]
-  ring
-
 /-- **Second moments of the θ-method.** Let `ξ` be independent square-integrable increments with
 mean `0` and second moment `h`, and let `U` satisfy
 `(1 - θ r h) U (n + 1) = (1 + (1 - θ) r h + σ ξ n) U n` with `U 0 = x` and `1 - θ r h ≠ 0`.
@@ -199,7 +185,8 @@ theorem integral_sq_theta_eq_of_iIndepFun {ξ : ℕ → Ω → ℝ} (hξ : iInde
   rw [integral_const_mul, (hξ.precomp Fin.val_injective).integral_fun_prod_comp (f := fun _ ↦ g)
     (fun k ↦ (hξL2 k).aestronglyMeasurable.aemeasurable)
     (fun _ ↦ (by fun_prop : Continuous g).aestronglyMeasurable)]
-  simp_rw [hg, integral_sq_add_mul_div (hξL2 _) (hmean _) (hvar _)]
+  simp_rw [hg, div_pow, integral_div, integral_add_mul_sq (hξL2 _), hmean, hvar, mul_zero,
+    add_zero]
   rw [prod_const, card_univ, Fintype.card_fin, thetaAmplification_def, mul_comm]
 
 end SecondMoment

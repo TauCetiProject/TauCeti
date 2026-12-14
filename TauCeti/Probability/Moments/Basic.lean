@@ -36,6 +36,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   random variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
+  random variable, `E (a + b X)² = a² + 2 a b E X + b² E X²`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
   moment-generating function of a nonnegative random variable that is not almost surely zero is
   strictly less than its value `μ.real Set.univ` at zero at every negative argument.
@@ -113,6 +115,19 @@ theorem zero_mem_integrableExpSet_iff : (0 : ℝ) ∈ integrableExpSet X μ ↔ 
 theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ = m) (n : ℕ) :
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
+
+/-- **The second moment of an affine function** of a square-integrable random variable:
+`E (a + b X)² = a² + 2 a b E X + b² E X²`. -/
+theorem integral_add_mul_sq [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) (a b : ℝ) :
+    ∫ ω, (a + b * X ω) ^ 2 ∂μ = a ^ 2 + 2 * a * b * ∫ ω, X ω ∂μ + b ^ 2 * ∫ ω, X ω ^ 2 ∂μ := by
+  have h1 : Integrable X μ := hX.integrable one_le_two
+  have h2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
+  have hexp (ω : Ω) : (a + b * X ω) ^ 2 = a ^ 2 + (2 * a * b * X ω + b ^ 2 * X ω ^ 2) := by ring
+  have hi : Integrable (fun ω ↦ 2 * a * b * X ω + b ^ 2 * X ω ^ 2) μ :=
+    (h1.const_mul _).add (h2.const_mul _)
+  simp only [hexp, integral_add (integrable_const _) hi,
+    integral_add (h1.const_mul _) (h2.const_mul _), integral_const, integral_const_mul,
+    probReal_univ, smul_eq_mul, one_mul, add_assoc]
 
 /-- Under a finite measure, the moment-generating function of an almost surely nonnegative random
 variable that is positive on a set of positive measure is, at every negative argument, strictly

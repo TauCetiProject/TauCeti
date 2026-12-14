@@ -281,16 +281,12 @@ theorem tendsto_integral_sq_geometricBrownianMotion_iff (hB : IsPreBrownianReal 
     Tendsto (fun t ↦ ∫ ω, geometricBrownianMotion s μ σ B t ω ^ 2 ∂P) atTop (𝓝 0) ↔
       μ + σ ^ 2 / 2 < 0 := by
   simp_rw [hB.integral_sq_geometricBrownianMotion]
-  have hs2 : 0 < s ^ 2 := by positivity
-  refine ⟨fun H ↦ ?_, fun hc ↦ ?_⟩
-  · -- Otherwise the exponential factor is at least `1`, so the second moment stays `≥ s²`.
-    by_contra hc
-    have hle (t : ℝ≥0) : s ^ 2 ≤ s ^ 2 * exp ((2 * μ + σ ^ 2) * t) :=
-      le_mul_of_one_le_right hs2.le (one_le_exp (mul_nonneg (by linarith) t.coe_nonneg))
-    exact (ge_of_tendsto' H hle).not_gt hs2
-  · have hlin : Tendsto (fun t : ℝ≥0 ↦ (2 * μ + σ ^ 2) * (t : ℝ)) atTop atBot :=
-      (NNReal.tendsto_coe_atTop.2 tendsto_id).const_mul_atTop_of_neg (by linarith)
-    simpa using (tendsto_exp_atBot.comp hlin).const_mul (s ^ 2)
+  have hmul := tendsto_const_smul_iff₀ (f := fun t : ℝ≥0 ↦ exp ((2 * μ + σ ^ 2) * t))
+    (l := atTop) (a := 0) (pow_ne_zero 2 hs)
+  simp only [smul_eq_mul, mul_zero] at hmul
+  rw [hmul, tendsto_exp_comp_nhds_zero, tendsto_const_mul_atBot_iff_neg
+    (f := fun t : ℝ≥0 ↦ (t : ℝ)) (NNReal.tendsto_coe_atTop.2 tendsto_id)]
+  constructor <;> intro <;> linarith
 
 end ProbabilityTheory.IsPreBrownianReal
 
