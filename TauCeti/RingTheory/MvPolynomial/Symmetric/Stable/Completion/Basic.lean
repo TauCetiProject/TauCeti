@@ -168,7 +168,7 @@ component `xₙ` of `x`. -/
 theorem coeff_toGradedCompletion (x : SymmetricFunction R) (n : ℕ) :
     PowerSeries.coeff n (toGradedCompletion (summand R fun n => stableSymmetricSubmodule R n) x :
       PowerSeries (SymmetricFunction R)) = of _ n (x n) := by
-  rw [coe_toGradedCompletion_apply, coeff_gradedComponentSeries, coe_decompose_summand]
+  rw [TauCeti.coeff_toGradedCompletion, coe_decompose_summand]
 
 /-- **Formal sums multiply by convolution**: if `fₙ = Σ_(i + j = n) gᵢ hⱼ` for every `n`, then
 `Σₙ fₙ = (Σₙ gₙ) · (Σₙ hₙ)`. This lifts an identity of symmetric functions holding in each degree

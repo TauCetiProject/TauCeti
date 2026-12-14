@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LambdaRing.GradedCompletion
+public import TauCeti.RingTheory.LambdaRing.Graded.Completion
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Completion.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LambdaRing
 
@@ -29,7 +29,7 @@ degree `d` of `λᵏ g` only depends on the components of `g` of degree at most 
 
 With this λ-ring structure, the plethysm `f[g]` is defined for every symmetric function `f` in `Λ`
 and every `g` in `Λ̂`. The plethystic exponential `Ω[g] = Σₙ hₙ[g]` is an infinite sum of such
-plethysms, defined only for `g` with zero component of degree `0`.
+plethysms, whose intended domain is the ideal of the `g` with zero component of degree `0`.
 
 ## Main definitions
 

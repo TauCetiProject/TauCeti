@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.RingTheory.LambdaRing.Special
 import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.GradedAlgebra.Completion
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -224,26 +225,25 @@ that of `p`, since `λⁿ (c xˢ) = (c choose n) x^(n s)` and `λⁿ` of a sum i
 `λ^(n₁) (c₁ x^(s₁)) ⋯ λ^(nₖ) (cₖ x^(sₖ))` with `n₁ + ⋯ + nₖ = n`. -/
 theorem totalDegree_mvPolynomial_lambda_le (n : ℕ) (p : MvPolynomial σ ℤ) :
     ((mvPolynomial σ).lambda n p).totalDegree ≤ n * p.totalDegree := by
-  -- The series whose coefficient of `tᵏ` has total degree at most `k` times that of `p` form a
-  -- submonoid, which contains the total operation of every term of `p`.
-  let S : Submonoid (PowerSeries (MvPolynomial σ ℤ)) :=
-    { carrier := {F | ∀ k, (PowerSeries.coeff k F).totalDegree ≤ k * p.totalDegree}
-      one_mem' := fun k => by
-        rcases k with _ | k <;> simp [PowerSeries.coeff_one]
-      mul_mem' := fun {F G} hF hG k => by
-        rw [PowerSeries.coeff_mul]
-        refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun x hx => ?_)
-        refine (totalDegree_mul _ _).trans ?_
-        rw [← Finset.mem_antidiagonal.1 hx, add_mul]
-        exact add_le_add (hF x.1) (hG x.2) }
-  have hS : (mvPolynomial σ).totalSeries p ∈ S :=
-    totalSeries_mem_of_forall_mem_support fun s hs k => by
-      rw [coeff_totalSeries, mvPolynomial_lambda_monomial]
+  -- The series whose coefficient of `tᵏ` has total degree at most `k` times that of `p` form the
+  -- completion along the grading by these total-degree bounds, which contains the total operation
+  -- of every term of `p`.
+  have : SetLike.GradedMonoid fun k => restrictTotalDegree σ ℤ (k * p.totalDegree) :=
+    { one_mem := (mem_restrictTotalDegree σ _ 1).2 (by simp)
+      mul_mem := fun k l F G hF hG => by
+        rw [mem_restrictTotalDegree] at hF hG ⊢
+        refine (totalDegree_mul F G).trans ?_
+        rw [add_mul]
+        exact add_le_add hF hG }
+  have hS := (mem_gradedCompletion_iff _).1 <| totalSeries_mem_of_forall_mem_support
+    (S := (gradedCompletion fun k => restrictTotalDegree σ ℤ (k * p.totalDegree)).toSubmonoid)
+    fun s hs => (mem_gradedCompletion_iff _).2 fun k => by
+      rw [mem_restrictTotalDegree, coeff_totalSeries, mvPolynomial_lambda_monomial]
       refine (totalDegree_monomial_le _ _).trans ?_
       rw [Finsupp.sum_smul_index' fun _ => rfl]
       simp only [id, smul_eq_mul, ← Finsupp.mul_sum]
       exact Nat.mul_le_mul_left k (le_totalDegree hs)
-  simpa using hS n
+  simpa [mem_restrictTotalDegree] using hS n
 
 /-- **`λⁿ` scales weighted degrees by `n`**: if `p` is weighted homogeneous of weighted degree
 `m`, then `λⁿ p` is weighted homogeneous of weighted degree `n • m`, since
@@ -254,21 +254,17 @@ theorem isWeightedHomogeneous_mvPolynomial_lambda {M : Type*} [AddCommMonoid M] 
     (n : ℕ) {p : MvPolynomial σ ℤ} {m : M} (hp : p.IsWeightedHomogeneous w m) :
     ((mvPolynomial σ).lambda n p).IsWeightedHomogeneous w (n • m) := by
   -- The series whose coefficient of `tᵏ` is weighted homogeneous of weighted degree `k • m` form
-  -- a submonoid, which contains the total operation of every term of `p`.
-  let S : Submonoid (PowerSeries (MvPolynomial σ ℤ)) :=
-    { carrier := {F | ∀ k, (PowerSeries.coeff k F).IsWeightedHomogeneous w (k • m)}
-      one_mem' := fun k => by
-        rcases k with _ | k
-        · simpa using isWeightedHomogeneous_one ℤ w
-        · simpa [PowerSeries.coeff_one] using isWeightedHomogeneous_zero ℤ w _
-      mul_mem' := fun {F G} hF hG k => by
-        rw [PowerSeries.coeff_mul]
-        refine IsWeightedHomogeneous.sum _ _ _ fun x hx => ?_
-        rw [← Finset.mem_antidiagonal.1 hx, add_smul]
-        exact (hF x.1).mul (hG x.2) }
-  have hS : (mvPolynomial σ).totalSeries p ∈ S :=
-    totalSeries_mem_of_forall_mem_support fun s hs k => by
-      rw [coeff_totalSeries, mvPolynomial_lambda_monomial]
+  -- the completion along the grading by these weighted degrees, which contains the total
+  -- operation of every term of `p`.
+  have : SetLike.GradedMonoid fun k : ℕ => weightedHomogeneousSubmodule ℤ w (k • m) :=
+    { one_mem := by simpa using isWeightedHomogeneous_one ℤ w
+      mul_mem := fun k l F G hF hG => by
+        rw [add_smul]
+        exact IsWeightedHomogeneous.mul hF hG }
+  have hS := (mem_gradedCompletion_iff _).1 <| totalSeries_mem_of_forall_mem_support
+    (S := (gradedCompletion fun k : ℕ => weightedHomogeneousSubmodule ℤ w (k • m)).toSubmonoid)
+    fun s hs => (mem_gradedCompletion_iff _).2 fun k => by
+      rw [mem_weightedHomogeneousSubmodule, coeff_totalSeries, mvPolynomial_lambda_monomial]
       refine isWeightedHomogeneous_monomial _ _ _ ?_
       rw [map_nsmul, hp (mem_support_iff.1 hs)]
   simpa using hS n

@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.LambdaRing.MvPolynomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Adams.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
-public import TauCeti.RingTheory.LambdaRing.Graded
+public import TauCeti.RingTheory.LambdaRing.Graded.Basic
 
 /-!
 # The λ-operations on the symmetric functions over `ℤ`

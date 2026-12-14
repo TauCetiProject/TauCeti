@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Completion
-public import TauCeti.RingTheory.LambdaRing.Graded
+public import TauCeti.RingTheory.LambdaRing.Graded.Basic
 public import TauCeti.RingTheory.LambdaRing.Special
 import TauCeti.Algebra.MvPolynomial.Eval
 
@@ -92,7 +92,7 @@ private theorem jet_gradedCompletionLambda (hΛ : Λ.IsDegreeLocal 𝒜) {N : �
     {g : gradedCompletion 𝒜} {a : A} (h : jet 𝒜 N (toGradedCompletion 𝒜 a) = jet 𝒜 N g) (k : ℕ) :
     jet 𝒜 N (gradedCompletionLambda Λ k g) = jet 𝒜 N (toGradedCompletion 𝒜 (Λ.lambda k a)) := by
   refine gradedCompletion.jet_eq_jet_iff.2 fun n hn => ?_
-  rw [coeff_gradedCompletionLambda, coe_toGradedCompletion_apply, coeff_gradedComponentSeries]
+  rw [coeff_gradedCompletionLambda, coeff_toGradedCompletion]
   refine congrArg Subtype.val
     (hΛ.decompose_lambda_eq k fun m hm =>
       jet_toGradedCompletion_eq_iff.1 ?_ m (Nat.lt_succ_of_le hm))
@@ -107,11 +107,10 @@ protected def IsDegreeLocal.gradedCompletion (hΛ : Λ.IsDegreeLocal 𝒜) :
     PreLambdaStructure (gradedCompletion 𝒜) where
   lambda := gradedCompletionLambda Λ
   lambda_zero g := Subtype.ext <| PowerSeries.ext fun d => by
-    rw [coeff_gradedCompletionLambda, lambda_zero, ← coeff_gradedComponentSeries,
-      ← coe_toGradedCompletion_apply, map_one]
+    rw [coeff_gradedCompletionLambda, lambda_zero, ← coeff_toGradedCompletion, map_one]
   lambda_one g := Subtype.ext <| PowerSeries.ext fun d => by
-    rw [coeff_gradedCompletionLambda, lambda_one, ← coeff_gradedComponentSeries,
-      ← coe_toGradedCompletion_apply, coeff_toGradedCompletion_truncate 𝒜 d.lt_succ_self]
+    rw [coeff_gradedCompletionLambda, lambda_one, ← coeff_toGradedCompletion,
+      coeff_toGradedCompletion_truncate, ite_eq_left d.lt_succ_self]
   lambda_add k f g := gradedCompletion.eq_of_forall_jet_eq fun N => by
     have h : jet 𝒜 N (toGradedCompletion 𝒜 (truncate N f + truncate N g)) = jet 𝒜 N (f + g) := by
       rw [map_add, map_add, jet_toGradedCompletion_truncate, jet_toGradedCompletion_truncate,
@@ -179,9 +178,10 @@ theorem eq_gradedCompletion {Λ' : PreLambdaStructure (gradedCompletion 𝒜)}
     Λ' = hΛ.gradedCompletion := by
   refine PreLambdaStructure.ext
     (funext₂ fun k g => Subtype.ext <| PowerSeries.ext fun d => ?_)
-  rw [hloc k d g (toGradedCompletion 𝒜 (truncate (d + 1) g))
-      fun m hm => (coeff_toGradedCompletion_truncate 𝒜 (Nat.lt_succ_of_le hm) g).symm,
-    hΛ', coeff_gradedCompletion_lambda, coe_toGradedCompletion_apply, coeff_gradedComponentSeries]
+  rw [hloc k d g (toGradedCompletion 𝒜 (truncate (d + 1) g)) fun m hm =>
+      ((coeff_toGradedCompletion_truncate 𝒜 (d + 1) m g).trans
+        (ite_eq_left (Nat.lt_succ_of_le hm))).symm,
+    hΛ', coeff_gradedCompletion_lambda, coeff_toGradedCompletion]
 
 /-- The `N`-jet of `λᵏ g` is that of `λᵏ` of the image of the truncation `g₀ + ⋯ + g_(N-1)`. -/
 private theorem jet_gradedCompletion_lambda_toGradedCompletion_truncate (N k : ℕ)
