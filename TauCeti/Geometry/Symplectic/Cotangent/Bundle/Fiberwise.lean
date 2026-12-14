@@ -183,6 +183,14 @@ def fiberDilation {c : ℝ} (hc : c ≠ 0) :
     (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ c) (contMDiff_const (n := ∞))
     fun _ ↦ hc
 
+variable (I M) in
+/-- The fibre dilation by `c` is the fibre rescaling by the constant `c`. -/
+theorem fiberDilation_def {c : ℝ} (hc : c ≠ 0) :
+    fiberDilation I M hc = vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
+      (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ c) (contMDiff_const (n := ∞))
+      fun _ ↦ hc :=
+  (rfl)
+
 @[simp]
 theorem fiberDilation_apply {c : ℝ} (hc : c ≠ 0) (p : CotangentBundle I M) :
     fiberDilation I M hc p = ⟨p.proj, c • p.snd⟩ := by
@@ -205,16 +213,11 @@ variable (I M) in
 /-- The fibre negation `(q, p) ↦ (q, -p)` of the cotangent bundle, the fibre dilation by `-1`. -/
 def fiberNeg : CotangentBundle I M ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯
     CotangentBundle I M :=
-  vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
-    (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ (-1 : ℝ)) (contMDiff_const (n := ∞))
-    fun _ ↦ neg_ne_zero.2 one_ne_zero
+  fiberDilation I M (neg_ne_zero.2 one_ne_zero)
 
 variable (I M) in
-/-- The fibre negation is the fibre rescaling by the constant `-1`. -/
-theorem fiberNeg_def :
-    fiberNeg I M = vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
-      (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ (-1 : ℝ)) (contMDiff_const (n := ∞))
-      fun _ ↦ neg_ne_zero.2 one_ne_zero :=
+/-- The fibre negation is the fibre dilation by `-1`. -/
+theorem fiberNeg_def : fiberNeg I M = fiberDilation I M (neg_ne_zero.2 one_ne_zero) :=
   (rfl)
 
 @[simp]
@@ -224,13 +227,13 @@ theorem fiberNeg_apply (p : CotangentBundle I M) : fiberNeg I M p = ⟨p.proj, -
 /-- The fibre negation is an involution. -/
 @[simp]
 theorem fiberNeg_symm : (fiberNeg I M).symm = fiberNeg I M :=
-  Diffeomorph.ext fun p ↦ by simp [fiberNeg, vectorBundleScalarDiffeomorph_symm]
+  Diffeomorph.ext fun p ↦ by simp [fiberNeg]
 
 /-- **The fibre negation is anti-symplectic**: it pulls the canonical symplectic form back to its
 negative, `ν^* ω = -ω`. -/
 theorem mpullback_fiberNeg_symplecticForm :
     SmoothForm.mpullback _ (fiberNeg I M).contMDiff (symplecticForm I M) = -symplecticForm I M := by
-  rw [fiberNeg, mpullback_vectorBundleScalarDiffeomorph_symplecticForm (neg_ne_zero.2 one_ne_zero)]
+  rw [fiberNeg_def, mpullback_fiberDilation_symplecticForm]
   ext x v
   simp
 
