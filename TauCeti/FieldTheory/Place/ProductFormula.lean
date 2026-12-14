@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.FieldTheory.Place.Basic
 
-import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Product formula families
@@ -138,15 +138,10 @@ theorem smul {c : ℝ} (hc : 0 < c) : IsProductFormulaFamily v (c • e) where
   exponent_pos i := mul_pos hc (h.exponent_pos i)
   hasFiniteMulSupport := h.hasFiniteMulSupport
   finprod_rpow_eq_one {x} hx := by
-    have hfin : (mulSupport fun i ↦ v i x ^ e i).Finite := h.hasFiniteMulSupport_rpow hx
-    have hsub : (mulSupport fun i ↦ (v i x ^ e i) ^ c) ⊆ hfin.toFinset := by
-      rw [hfin.coe_toFinset]
-      exact mulSupport_comp_subset (g := fun a : ℝ ↦ a ^ c) (Real.one_rpow c) _
     calc ∏ᶠ i, v i x ^ (c • e) i = ∏ᶠ i, (v i x ^ e i) ^ c := finprod_congr fun i ↦ by
           rw [Pi.smul_apply, smul_eq_mul, mul_comm, Real.rpow_mul ((v i).nonneg x)]
-      _ = (∏ᶠ i, v i x ^ e i) ^ c := by
-          rw [finprod_eq_prod_of_mulSupport_subset _ hsub, finprod_eq_prod _ hfin,
-            Real.finsetProd_rpow _ _ fun i _ ↦ by positivity]
+      _ = (∏ᶠ i, v i x ^ e i) ^ c :=
+          (Real.finprod_rpow (h.hasFiniteMulSupport_rpow hx) (fun i ↦ by positivity) c).symm
       _ = 1 := by rw [h.finprod_rpow_eq_one hx, Real.one_rpow]
 
 /-- Reindexing a product formula family along a bijection gives a product formula family. -/
@@ -333,7 +328,8 @@ theorem exists_isProductFormulaFamily_comap :
   have hinj : Injective fun p : {p : Field.Place K₀ // ∃ i, ((v i).comp σ.injective).IsEquiv
       p.rep} ↦ p.property.choose := fun p q hpq ↦ by
     have hq := q.property.choose_spec
-    rw [← show p.property.choose = q.property.choose from hpq] at hq
+    beta_reduce at hpq
+    rw [← hpq] at hq
     exact Subtype.ext (Field.Place.eq_iff_isEquiv_rep.2 (p.property.choose_spec.symm.trans hq))
   refine ⟨fun p ↦ ∑ᶠ i ∈ F p.val, c p.val i * e i, ⟨fun p ↦ p.val.isNontrivial_rep, ?_, fun p ↦ ?_,
     fun {x} hx ↦ ?_, fun {x} hx ↦ ?_⟩, fun p x ↦ hval p.val x⟩
