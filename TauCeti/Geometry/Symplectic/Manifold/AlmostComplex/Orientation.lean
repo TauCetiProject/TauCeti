@@ -21,6 +21,14 @@ determined by its values `η (e, j e)`: on any basis `b`,
 
 `η b = η (b₀, j b₀) · det_{(b₀, j b₀)} b`,  `b₀ = b 0`.
 
+In particular two top forms agreeing on one such frame are equal
+(`TauCeti.SmoothAlmostComplexStructure.eq_of_apply_frame_eq`). If `e` has coordinates `(a, b)` in
+the frame `(e₀, j e₀)` (`TauCeti.SmoothAlmostComplexStructure.complexFrame_repr_smul_add_smul`),
+then `j e` has coordinates `(-b, a)`
+(`TauCeti.SmoothAlmostComplexStructure.apply_eq_complexFrame_repr_smul_sub_smul`), so
+`det_{(e₀, j e₀)} (e, j e) = a² + b²`
+(`TauCeti.SmoothAlmostComplexStructure.complexFrame_det_apply_frame`).
+
 The determinant is positive when `b` is positively oriented. Hence a top form that is nonnegative
 on every frame `(e, j e)` is nonnegative on every positively oriented basis
 (`TauCeti.SmoothAlmostComplexStructure.apply_basis_nonneg_of_forall_nonneg`). This is the
@@ -77,6 +85,56 @@ omit [FiniteDimensional ℝ E] in
 theorem coe_complexFrame {c : C} {e : TangentSpace I c} (he : e ≠ 0)
     (hc : finrank ℝ (TangentSpace I c) = 2) : ⇑(j.complexFrame he hc) = ![e, j c e] := by
   rw [complexFrame, coe_basisOfLinearIndependentOfCardEqFinrank, almostComplexStructureAt_apply]
+
+omit [FiniteDimensional ℝ E] in
+/-- In the frame `(e₀, j e₀)`, a vector `e` with coordinates `(a, b)` is `a e₀ + b j e₀`. -/
+theorem complexFrame_repr_smul_add_smul {c : C} {e₀ : TangentSpace I c} (he₀ : e₀ ≠ 0)
+    (hc : finrank ℝ (TangentSpace I c) = 2) (e : TangentSpace I c) :
+    (j.complexFrame he₀ hc).repr e 0 • e₀ + (j.complexFrame he₀ hc).repr e 1 • j c e₀ = e := by
+  simpa [Fin.sum_univ_two] using (j.complexFrame he₀ hc).sum_repr e
+
+omit [FiniteDimensional ℝ E] in
+/-- In the frame `(e₀, j e₀)`, if `e` has coordinates `(a, b)` then `j e = a j e₀ - b e₀`, so `j e`
+has coordinates `(-b, a)`. -/
+theorem apply_eq_complexFrame_repr_smul_sub_smul {c : C} {e₀ : TangentSpace I c} (he₀ : e₀ ≠ 0)
+    (hc : finrank ℝ (TangentSpace I c) = 2) (e : TangentSpace I c) :
+    j c e = (j.complexFrame he₀ hc).repr e 0 • j c e₀ - (j.complexFrame he₀ hc).repr e 1 • e₀ := by
+  conv_lhs => rw [← j.complexFrame_repr_smul_add_smul he₀ hc e]
+  simp only [map_add, map_smul, j.apply_apply, smul_neg]
+  abel
+
+omit [FiniteDimensional ℝ E] in
+/-- **The determinant of a complex frame in another.** If `e` has coordinates `(a, b)` in the frame
+`(e₀, j e₀)`, then `det_{(e₀, j e₀)} (e, j e) = a² + b²`. -/
+theorem complexFrame_det_apply_frame {c : C} {e₀ : TangentSpace I c} (he₀ : e₀ ≠ 0)
+    (hc : finrank ℝ (TangentSpace I c) = 2) (e : TangentSpace I c) :
+    (j.complexFrame he₀ hc).det ![e, j c e] =
+      (j.complexFrame he₀ hc).repr e 0 ^ 2 + (j.complexFrame he₀ hc).repr e 1 ^ 2 := by
+  have hje := j.apply_eq_complexFrame_repr_smul_sub_smul he₀ hc e
+  set b₀ := j.complexFrame he₀ hc
+  have hb₀ : ⇑b₀ = ![e₀, j c e₀] := j.coe_complexFrame he₀ hc
+  have hrepr : b₀.repr (j c e) = b₀.repr e 0 • Finsupp.single 1 1 -
+      b₀.repr e 1 • Finsupp.single 0 1 := by
+    rw [hje, show j c e₀ = b₀ 1 by simp [hb₀],
+      show e₀ = b₀ 0 by simp [hb₀], map_sub, map_smul, map_smul, b₀.repr_self, b₀.repr_self]
+  rw [Basis.det_apply, Matrix.det_fin_two]
+  simp only [Basis.toMatrix_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hrepr,
+    Finsupp.coe_sub, Finsupp.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    Finsupp.single_apply]
+  norm_num
+  ring
+
+omit [FiniteDimensional ℝ E] in
+/-- **Top forms are determined by one complex frame.** Two top forms on a two-dimensional tangent
+plane that agree on one frame `(e₀, j e₀)` with `e₀ ≠ 0` are equal. -/
+theorem eq_of_apply_frame_eq {c : C} {e₀ : TangentSpace I c} (he₀ : e₀ ≠ 0)
+    (hc : finrank ℝ (TangentSpace I c) = 2) {η η' : TangentSpace I c [⋀^Fin 2]→L[ℝ] ℝ}
+    (h : η ![e₀, j c e₀] = η' ![e₀, j c e₀]) : η = η' := by
+  -- A top form on the plane is its value on the frame `(e₀, j e₀)` times `det_{(e₀, j e₀)}`.
+  apply ContinuousAlternatingMap.toAlternatingMap_injective
+  rw [η.toAlternatingMap.eq_smul_basis_det (j.complexFrame he₀ hc),
+    η'.toAlternatingMap.eq_smul_basis_det (j.complexFrame he₀ hc)]
+  simp [h]
 
 /-- **Top forms nonnegative on complex frames.** Let `j` be an almost complex structure on a
 surface `C`, oriented at `c` so that every frame `(e, j e)` is positive. A top form `η` on the

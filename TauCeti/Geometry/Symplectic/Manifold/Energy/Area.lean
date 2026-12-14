@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Energy.Surface
 public import TauCeti.Geometry.Symplectic.Wirtinger
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # The metric area of a map from a surface
@@ -159,7 +159,8 @@ theorem Compatible.wedgeNorm_eq (h : form.Compatible J) (v w : TangentSpace I x)
   rw [wedgeNorm_def, SymplecticForm.wedgeNorm_def, h.invariant.eval₂_apply_comm v w]
   simp only [SymplecticForm.associatedBilinForm_apply, IsNondegenerate.symplecticFormAt_apply,
     SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
-  ring_nf
+  congr 1
+  ring
 
 /-- **Area is at most energy, pointwise.** If `form` tames `J`, twice the wedge norm of `v` and
 `w` is at most `|v|² + |w|²`. -/
@@ -268,35 +269,6 @@ private theorem exists_areaForm_apply_eq {c : C} (hc : finrank ℝ (TangentSpace
   simp only [areaForm, hc, ↓reduceDIte, _root_.smul_apply,
     AlternatingMap.coe_toContinuousAlternatingMap, smul_eq_mul]
 
-/-- In the frame `(e₀, j e₀)`, a vector `e` with coordinates `(a, b)` and its rotation `j e` have
-coordinates `(a, b)` and `(-b, a)`, so `det_{(e₀, j e₀)} (e, j e) = a² + b²`. -/
-private theorem complexFrame_det_apply_frame {c : C} {e₀ : TangentSpace I' c} (he₀ : e₀ ≠ 0)
-    (hc : finrank ℝ (TangentSpace I' c) = 2) (e : TangentSpace I' c) :
-    e = (j.complexFrame he₀ hc).repr e 0 • e₀ + (j.complexFrame he₀ hc).repr e 1 • j c e₀ ∧
-      j c e = (j.complexFrame he₀ hc).repr e 0 • j c e₀ -
-        (j.complexFrame he₀ hc).repr e 1 • e₀ ∧
-      (j.complexFrame he₀ hc).det ![e, j c e] =
-        (j.complexFrame he₀ hc).repr e 0 ^ 2 + (j.complexFrame he₀ hc).repr e 1 ^ 2 := by
-  set b₀ := j.complexFrame he₀ hc
-  have hb₀ : ⇑b₀ = ![e₀, j c e₀] := j.coe_complexFrame he₀ hc
-  have he : e = b₀.repr e 0 • e₀ + b₀.repr e 1 • j c e₀ := by
-    simpa [Fin.sum_univ_two, hb₀] using (b₀.sum_repr e).symm
-  have hje : j c e = b₀.repr e 0 • j c e₀ - b₀.repr e 1 • e₀ := by
-    conv_lhs => rw [he]
-    simp only [map_add, map_smul, j.apply_apply, smul_neg]
-    abel
-  refine ⟨he, hje, ?_⟩
-  have hrepr : b₀.repr (j c e) = b₀.repr e 0 • Finsupp.single 1 1 -
-      b₀.repr e 1 • Finsupp.single 0 1 := by
-    rw [hje, show j c e₀ = b₀ 1 by simp [hb₀], show e₀ = b₀ 0 by simp [hb₀], map_sub, map_smul,
-      map_smul, b₀.repr_self, b₀.repr_self]
-  rw [Basis.det_apply, Matrix.det_fin_two]
-  simp only [Basis.toMatrix_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hrepr,
-    Finsupp.coe_sub, Finsupp.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-    Finsupp.single_apply]
-  norm_num
-  ring
-
 /-- **The area form on a frame.** On a two-dimensional tangent plane, the area form of `u` takes
 the value `|du e ∧ du (j e)|_g` on every frame `(e, j e)`. -/
 theorem areaForm_apply_frame {c : C} (hc : finrank ℝ (TangentSpace I' c) = 2)
@@ -304,12 +276,13 @@ theorem areaForm_apply_frame {c : C} (hc : finrank ℝ (TangentSpace I' c) = 2)
     form.areaForm J j u c ![e, j c e] =
       form.wedgeNorm J (u c) (mfderiv I' I u c e) (mfderiv I' I u c (j c e)) := by
   obtain ⟨e₀, he₀, h⟩ := exists_areaForm_apply_eq (form := form) (J := J) (u := u) hc
-  obtain ⟨he, hje, hdet⟩ := complexFrame_det_apply_frame (j := j) he₀ hc e
-  rw [h, hdet]
+  have he := j.complexFrame_repr_smul_add_smul he₀ hc e
+  have hje := j.apply_eq_complexFrame_repr_smul_sub_smul he₀ hc e
+  rw [h, j.complexFrame_det_apply_frame he₀ hc e]
   set a := (j.complexFrame he₀ hc).repr e 0
   set b := (j.complexFrame he₀ hc).repr e 1
   have hdu : mfderiv I' I u c e = a • mfderiv I' I u c e₀ + b • mfderiv I' I u c (j c e₀) := by
-    conv_lhs => rw [he]
+    conv_lhs => rw [← he]
     rw [map_add, map_smul, map_smul]
   have hdju : mfderiv I' I u c (j c e) =
       a • mfderiv I' I u c (j c e₀) - b • mfderiv I' I u c e₀ := by
@@ -327,12 +300,7 @@ theorem areaForm_apply_eq_iff {c : C} (hc : finrank ℝ (TangentSpace I' c) = 2)
   have := Module.nontrivial_of_finrank_eq_succ hc
   obtain ⟨e₀, he₀⟩ := exists_ne (0 : TangentSpace I' c)
   -- Two top forms agreeing on the frame `(e₀, j e₀)` agree.
-  set b₀ := j.complexFrame he₀ hc
-  have hb₀ : ⇑b₀ = ![e₀, j c e₀] := j.coe_complexFrame he₀ hc
-  apply ContinuousAlternatingMap.toAlternatingMap_injective
-  rw [(form.areaForm J j u c).toAlternatingMap.eq_smul_basis_det b₀,
-    η.toAlternatingMap.eq_smul_basis_det b₀]
-  simp [hb₀, areaForm_apply_frame hc, h]
+  exact j.eq_of_apply_frame_eq he₀ hc (by rw [areaForm_apply_frame hc, h])
 
 /-- In a trivialization of the tangent bundle of a surface, the area form is computed through any
 coordinate vector `a` whose field `W` does not vanish: for a basis `bE` of the model plane with
@@ -395,29 +363,14 @@ private theorem contMDiffAt_wedgeNorm_mfderiv (hu : ContMDiff I' I 1 u) {x : C}
     (hQ : ContMDiffAt I' I'.tangent 0 (fun y ↦ (⟨y, Q y⟩ : TangentBundle I' C)) x) :
     ContMDiffAt I' 𝓘(ℝ) 0
       (fun y ↦ form.wedgeNorm J (u y) (mfderiv I' I u y (P y)) (mfderiv I' I u y (Q y))) x := by
-  -- The images of tangent fields under `du`, the images of those under `J`, and the scalar values
-  -- of `form` on them are continuous at `x`.
-  have hdu {W : ∀ y, TangentSpace I' y}
-      (hW : ContMDiffAt I' I'.tangent 0 (fun y ↦ (⟨y, W y⟩ : TangentBundle I' C)) x) :
-      ContMDiffAt I' I.tangent 0
-        (fun y ↦ (⟨u y, mfderiv I' I u y (W y)⟩ : TangentBundle I X)) x :=
-    (hu.contMDiff_tangentMap (by simp)).contMDiffAt.comp x hW
-  have hJdu {W : ∀ y, TangentSpace I' y}
-      (hW : ContMDiffAt I' I'.tangent 0 (fun y ↦ (⟨y, W y⟩ : TangentBundle I' C)) x) :
-      ContMDiffAt I' I.tangent 0
-        (fun y ↦ (⟨u y, J (u y) (mfderiv I' I u y (W y))⟩ : TangentBundle I X)) x :=
-    (((J.toEndomorphism.contMDiff (u x)).of_le (by simp)).comp x
-      ((contMDiff_proj (TangentSpace I)).contMDiffAt.comp x (hdu hW))).clm_bundle_apply (hdu hW)
-  have heval {P Q : ∀ y, TangentSpace I (u y)}
-      (hP : ContMDiffAt I' I.tangent 0 (fun y ↦ (⟨u y, P y⟩ : TangentBundle I X)) x)
-      (hQ : ContMDiffAt I' I.tangent 0 (fun y ↦ (⟨u y, Q y⟩ : TangentBundle I X)) x) :
-      ContMDiffAt I' 𝓘(ℝ) 0 (fun y ↦ SmoothBundleForm.eval₂ form (u y) (P y) (Q y)) x :=
-    (Bundle.Trivial.contMDiffAt_mk_iff.1 (SmoothBundleForm.contMDiffAt_eval₂ form hP hQ)).2
+  -- Each term `form(du P, J du Q)` of the Gram determinant is continuous at `x`.
+  have h {P Q : ∀ y, TangentSpace I' y}
+      (hP : ContMDiffAt I' I'.tangent 0 (fun y ↦ (⟨y, P y⟩ : TangentBundle I' C)) x)
+      (hQ : ContMDiffAt I' I'.tangent 0 (fun y ↦ (⟨y, Q y⟩ : TangentBundle I' C)) x) :=
+    contMDiffAt_eval₂_mfderiv (form := form) (J := J) hu (by simp) hP hQ
   simp only [wedgeNorm_def]
   exact (contMDiff_zero_iff.2 Real.continuous_sqrt).contMDiffAt.comp x
-    (((heval (hdu hP) (hJdu hP)).mul (heval (hdu hQ) (hJdu hQ))).sub
-      ((contMDiffAt_const.mul ((heval (hdu hP) (hJdu hQ)).add
-        (heval (hdu hQ) (hJdu hP)))).pow 2))
+    (((h hP hP).mul (h hQ hQ)).sub ((contMDiffAt_const.mul ((h hP hQ).add (h hQ hP))).pow 2))
 
 /-- **Continuity of the area form.** The area form of a `C¹` map from a surface is continuous. -/
 theorem isSmoothForm_areaForm [FiniteDimensional ℝ E'] (hu : ContMDiff I' I 1 u) :
@@ -435,9 +388,8 @@ theorem isSmoothForm_areaForm [FiniteDimensional ℝ E'] (hu : ContMDiff I' I 1 
   -- The coordinate field of `bE 0` and its image under `j` are continuous at `x`.
   have hV : ContMDiffAt I' I'.tangent 0
       (fun y ↦ (⟨y, T.symmL ℝ y (bE 0)⟩ : TangentBundle I' C)) x :=
-    (T.contMDiffAt_symmL (n := 0)
-      (mem_baseSet_trivializationAt E' (TangentSpace I') x)).clm_bundle_apply
-      (by rw [Bundle.contMDiffAt_section_iff]; exact contMDiffAt_const)
+    (T.contMDiffOn_section_symmL subset_rfl contMDiffOn_const).contMDiffAt
+      (T.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E' (TangentSpace I') x))
   have hjV : ContMDiffAt I' I'.tangent 0
       (fun y ↦ (⟨y, j y (T.symmL ℝ y (bE 0))⟩ : TangentBundle I' C)) x :=
     ((j.toEndomorphism.contMDiff x).of_le (by simp)).clm_bundle_apply hV
@@ -531,7 +483,7 @@ theorem area_nonneg
     0 ≤ form.area J j o u :=
   integralTopForm_nonneg o fun c b hb ↦ j.apply_basis_nonneg_of_forall_nonneg (ho c)
     (fun e ↦ by
-      rw [areaForm_apply_frame (by simpa using o.finrank_tangentSpace_eq c) e]
+      rw [areaForm_apply_frame (o.fact_finrank_tangentSpace c).out e]
       exact wedgeNorm_nonneg _ _) b hb
 
 section Compact
@@ -550,7 +502,7 @@ theorem Tames.area_le_energy (htame : form.Tames J)
     (isSmoothForm_energyForm hu le_rfl) (isClosed_tsupport _).isCompact
     (isClosed_tsupport _).isCompact fun c ↦
       htame.areaForm_apply_frame_le_energyForm_apply_frame
-        (by simpa using o.finrank_tangentSpace_eq c)
+        (o.fact_finrank_tangentSpace c).out
 
 /-- **The equality case of area and energy.** If `form` tames `J`, a `C¹` map from a compact
 surface, oriented so that the frames `(e, j e)` are positive, has area equal to its energy exactly
@@ -565,8 +517,7 @@ theorem Tames.area_eq_energy_iff (htame : form.Tames J)
           form.eval₂ (u c) (mfderiv I' I u c (j c e)) (J (u c) (mfderiv I' I u c (j c e))) ∧
         form.eval₂ (u c) (mfderiv I' I u c e) (J (u c) (mfderiv I' I u c (j c e))) +
           form.eval₂ (u c) (mfderiv I' I u c (j c e)) (J (u c) (mfderiv I' I u c e)) = 0 := by
-  have hc (c : C) : finrank ℝ (TangentSpace I' c) = 2 := by
-    simpa using o.finrank_tangentSpace_eq c
+  have hc (c : C) : finrank ℝ (TangentSpace I' c) = 2 := (o.fact_finrank_tangentSpace c).out
   rw [area_def, energy_def, j.integralTopForm_eq_iff_of_forall_le ho (isSmoothForm_areaForm hu)
     (isSmoothForm_energyForm hu le_rfl) (isClosed_tsupport _).isCompact
     (isClosed_tsupport _).isCompact
@@ -586,7 +537,7 @@ theorem Compatible.integralTopForm_mpullback_le_area (hcompat : form.Compatible 
   exact j.integralTopForm_le_of_forall_le ho (isSmoothForm_mpullback hu) (isSmoothForm_areaForm hu)
     (isClosed_tsupport _).isCompact (isClosed_tsupport _).isCompact fun c ↦
       hcompat.mpullback_apply_frame_le_areaForm_apply_frame
-        (by simpa using o.finrank_tangentSpace_eq c)
+        (o.fact_finrank_tangentSpace c).out
 
 /-- **The equality case of the Wirtinger inequality for metric area.** For a compatible pair, a
 `C¹` map from a compact surface, oriented so that the frames `(e, j e)` are positive, has symplectic
@@ -600,8 +551,7 @@ theorem Compatible.integralTopForm_mpullback_eq_area_iff (hcompat : form.Compati
     integralTopForm o (mpullback I' I u form.val) = form.area J j o u ↔ ∀ c e,
       mfderiv I' I u c e = 0 ∨ ∃ a b : ℝ, 0 ≤ b ∧
         mfderiv I' I u c (j c e) = a • mfderiv I' I u c e + b • J (u c) (mfderiv I' I u c e) := by
-  have hc (c : C) : finrank ℝ (TangentSpace I' c) = 2 := by
-    simpa using o.finrank_tangentSpace_eq c
+  have hc (c : C) : finrank ℝ (TangentSpace I' c) = 2 := (o.fact_finrank_tangentSpace c).out
   rw [area_def, j.integralTopForm_eq_iff_of_forall_le ho (isSmoothForm_mpullback hu)
     (isSmoothForm_areaForm hu) (isClosed_tsupport _).isCompact (isClosed_tsupport _).isCompact
     fun c ↦ hcompat.mpullback_apply_frame_le_areaForm_apply_frame (hc c)]

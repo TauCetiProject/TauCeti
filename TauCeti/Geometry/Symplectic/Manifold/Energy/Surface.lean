@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Manifold.Degree.Global
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+public import TauCeti.Geometry.Manifold.TwoForm.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.Energy
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -56,11 +58,12 @@ surface oriented so that the frames `(e, j e)` are positive, the **energy** of `
   multiplies its energy by the degree (`TauCeti.SmoothTwoForm.energy_comp_eq_degree_mul`).
 
 The energy form of a `Cⁿ` map is `Cᵐ` for `m + 1 ≤ n`
-(`TauCeti.SmoothTwoForm.isSmoothForm_energyForm`). In particular it is continuous for a `C¹`
-map, so it is integrable on a compact surface; the integral statements about compact surfaces
-rest on this. For a smooth map it is smooth, which is what the degree formula needs. The
-comparison of `∫_C u^* form` with the pairing of `[form]` with the homology class of `u` is a de
-Rham comparison not made here.
+(`TauCeti.SmoothTwoForm.isSmoothForm_energyForm`), because each value `form(du P, J du Q)` on two
+`Cᵐ` tangent fields is `Cᵐ` (`TauCeti.SmoothTwoForm.contMDiffAt_eval₂_mfderiv`). In particular it
+is continuous for a `C¹` map, so it is integrable on a compact surface; the integral statements
+about compact surfaces rest on this. For a smooth map it is smooth, which is what the degree
+formula needs. The comparison of `∫_C u^* form` with the pairing of `[form]` with the homology
+class of `u` is a de Rham comparison not made here.
 
 ## References
 
@@ -177,22 +180,14 @@ theorem energyForm_eq_mpullback_of_isPseudoholomorphicAt {c : C}
   have : FiniteDimensional ℝ (TangentSpace I' c) := Module.finite_of_finrank_eq_succ hc
   obtain ⟨e, he⟩ := (finrank_pos_iff_exists_ne_zero (R := ℝ) (M := TangentSpace I' c)).1
     (by omega)
-  -- The frame `(e, j e)` of the tangent plane at `c`.
-  set b₀ := j.complexFrame he hc
-  have hb₀ : ⇑b₀ = ![e, j c e] := j.coe_complexFrame he hc
-  rw [← sub_eq_zero]
-  set η := form.energyForm J j u c - mpullback I' I u form.val c
-  have hη : η b₀ = 0 := by
-    have halt := LinearMap.IsAlt.neg (SmoothForm.isAlt_bilinFormAt form (u c))
-      (J (u c) (mfderiv I' I u c e)) (mfderiv I' I u c e)
-    rw [hb₀, _root_.sub_apply, energyForm_apply_frame, mpullback_apply_pair,
-      hu.mfderiv_apply_commute, J.apply_apply, ← SmoothBundleForm.eval₂_apply]
-    simp only [← SmoothForm.bilinFormAt_apply, map_neg] at halt ⊢
-    linarith
-  -- A top form on the plane is its value on the frame `b₀` times `det_{b₀}`.
-  apply ContinuousAlternatingMap.toAlternatingMap_injective
-  rw [η.toAlternatingMap.eq_smul_basis_det b₀]
-  simp [hη]
+  -- Both top forms on the plane are determined by their values on the frame `(e, j e)`.
+  refine j.eq_of_apply_frame_eq he hc ?_
+  have halt := LinearMap.IsAlt.neg (SmoothForm.isAlt_bilinFormAt form (u c))
+    (J (u c) (mfderiv I' I u c e)) (mfderiv I' I u c e)
+  rw [energyForm_apply_frame, mpullback_apply_pair, hu.mfderiv_apply_commute, J.apply_apply,
+    ← SmoothBundleForm.eval₂_apply]
+  simp only [← SmoothForm.bilinFormAt_apply, map_neg] at halt ⊢
+  linarith
 
 /-- Under tameness, the energy form is nonnegative on every frame `(e, j e)`. -/
 theorem Tames.energyForm_apply_frame_nonneg (htame : form.Tames J) (c : C)
@@ -239,6 +234,27 @@ theorem Compatible.energyForm_apply_frame_eq_mpullback_apply_frame_iff
     ← SmoothBundleForm.eval₂_apply, ← h]
   constructor <;> intro h' <;> linarith
 
+/-- Along a `Cⁿ` map `u`, the function `y ↦ form(du (P y), J du (Q y))` of two tangent fields `P`
+and `Q` that are `Cᵐ` at `x` is `Cᵐ` at `x`, whenever `m + 1 ≤ n`. -/
+theorem contMDiffAt_eval₂_mfderiv {m n : WithTop ℕ∞} [ENat.LEInfty m] (hu : ContMDiff I' I n u)
+    (hmn : m + 1 ≤ n) {x : C} {P Q : ∀ y, TangentSpace I' y}
+    (hP : ContMDiffAt I' I'.tangent m (fun y ↦ (⟨y, P y⟩ : TangentBundle I' C)) x)
+    (hQ : ContMDiffAt I' I'.tangent m (fun y ↦ (⟨y, Q y⟩ : TangentBundle I' C)) x) :
+    ContMDiffAt I' 𝓘(ℝ) m (fun y ↦ SmoothBundleForm.eval₂ form (u y) (mfderiv I' I u y (P y))
+      (J (u y) (mfderiv I' I u y (Q y)))) x := by
+  -- The images of the tangent fields under `du`, and the image of the second under `J`.
+  have hdu {W : ∀ y, TangentSpace I' y}
+      (hW : ContMDiffAt I' I'.tangent m (fun y ↦ (⟨y, W y⟩ : TangentBundle I' C)) x) :
+      ContMDiffAt I' I.tangent m
+        (fun y ↦ (⟨u y, mfderiv I' I u y (W y)⟩ : TangentBundle I X)) x :=
+    (hu.contMDiff_tangentMap hmn).contMDiffAt.comp x hW
+  have hJdu : ContMDiffAt I' I.tangent m
+      (fun y ↦ (⟨u y, J (u y) (mfderiv I' I u y (Q y))⟩ : TangentBundle I X)) x :=
+    (((J.toEndomorphism.contMDiff (u x)).of_le ENat.LEInfty.out).comp x
+      ((contMDiff_proj (TangentSpace I)).contMDiffAt.comp x (hdu hQ))).clm_bundle_apply (hdu hQ)
+  exact (Bundle.Trivial.contMDiffAt_mk_iff.1
+    (SmoothBundleForm.contMDiffAt_eval₂ form (hdu hP) hJdu)).2
+
 /-- **Regularity of the energy form.** The energy form of a `Cⁿ` map is `Cᵐ` whenever
 `m + 1 ≤ n`; in particular it is continuous for a `C¹` map and smooth for a smooth map. -/
 theorem isSmoothForm_energyForm [FiniteDimensional ℝ E'] {m n : WithTop ℕ∞} [ENat.LEInfty m]
@@ -251,44 +267,23 @@ theorem isSmoothForm_energyForm [FiniteDimensional ℝ E'] {m n : WithTop ℕ∞
   have hV (a : E') : ContMDiffAt I' I'.tangent m
       (fun y ↦ (⟨y, (trivializationAt E' (TangentSpace I') x).symmL ℝ y a⟩ :
         TangentBundle I' C)) x :=
-    ((trivializationAt E' (TangentSpace I') x).contMDiffAt_symmL (n := m)
-      (mem_baseSet_trivializationAt E' (TangentSpace I') x)).clm_bundle_apply
-      (by rw [Bundle.contMDiffAt_section_iff]; exact contMDiffAt_const)
+    ((trivializationAt E' (TangentSpace I') x).contMDiffOn_section_symmL subset_rfl
+      contMDiffOn_const).contMDiffAt
+      ((trivializationAt E' (TangentSpace I') x).open_baseSet.mem_nhds
+        (mem_baseSet_trivializationAt E' (TangentSpace I') x))
   have hjV (a : E') : ContMDiffAt I' I'.tangent m
       (fun y ↦ (⟨y, j y ((trivializationAt E' (TangentSpace I') x).symmL ℝ y a)⟩ :
         TangentBundle I' C)) x :=
     ((j.toEndomorphism.contMDiff x).of_le ENat.LEInfty.out).clm_bundle_apply (hV a)
-  -- The images of tangent fields under `du`, and the images of those under `J`.
-  have hdu {W : ∀ y, TangentSpace I' y}
-      (hW : ContMDiffAt I' I'.tangent m (fun y ↦ (⟨y, W y⟩ : TangentBundle I' C)) x) :
-      ContMDiffAt I' I.tangent m
-        (fun y ↦ (⟨u y, mfderiv I' I u y (W y)⟩ : TangentBundle I X)) x :=
-    (hu.contMDiff_tangentMap hmn).contMDiffAt.comp x hW
-  have hJdu {W : ∀ y, TangentSpace I' y}
-      (hW : ContMDiffAt I' I'.tangent m (fun y ↦ (⟨y, W y⟩ : TangentBundle I' C)) x) :
-      ContMDiffAt I' I.tangent m
-        (fun y ↦ (⟨u y, J (u y) (mfderiv I' I u y (W y))⟩ : TangentBundle I X)) x :=
-    (((J.toEndomorphism.contMDiff (u x)).of_le ENat.LEInfty.out).comp x
-      ((contMDiff_proj (TangentSpace I)).contMDiffAt.comp x (hdu hW))).clm_bundle_apply (hdu hW)
   have hfr (y : C) : ⇑((trivializationAt E' (TangentSpace I') x).symmL ℝ y) ∘ v =
       ![(trivializationAt E' (TangentSpace I') x).symmL ℝ y (v 0),
         (trivializationAt E' (TangentSpace I') x).symmL ℝ y (v 1)] := by
     ext i
     fin_cases i <;> rfl
-  -- The scalar values of `form` along `u` on two such fields.
-  have heval {P Q : ∀ y, TangentSpace I (u y)}
-      (hP : ContMDiffAt I' I.tangent m (fun y ↦ (⟨u y, P y⟩ : TangentBundle I X)) x)
-      (hQ : ContMDiffAt I' I.tangent m (fun y ↦ (⟨u y, Q y⟩ : TangentBundle I X)) x) :
-      ContMDiffAt I' 𝓘(ℝ) m (fun y ↦ SmoothBundleForm.eval₂ form (u y) (P y) (Q y)) x :=
-    (Bundle.Trivial.contMDiffAt_mk_iff.1 (SmoothBundleForm.contMDiffAt_eval₂ form hP hQ)).2
   simp only [hfr, energyForm_apply]
   exact ((contDiff_const (c := (2⁻¹ : ℝ))).mul contDiff_id).comp_contMDiffAt
-    ((heval (hdu (hjV (v 0))) (hJdu (hV (v 1)))).sub (heval (hdu (hjV (v 1))) (hJdu (hV (v 0)))))
-
-/-- The pullback `u^* form` along a `C¹` map is continuous. -/
-theorem isSmoothForm_mpullback (hu : ContMDiff I' I 1 u) :
-    IsSmoothForm I' 0 (mpullback I' I u form.val) :=
-  ((SmoothForm.isSmoothForm form).of_le (by simp)).mpullback (by simpa using hu)
+    ((contMDiffAt_eval₂_mfderiv hu hmn (hjV (v 0)) (hV (v 1))).sub
+      (contMDiffAt_eval₂_mfderiv hu hmn (hjV (v 1)) (hV (v 0))))
 
 /-! ### The energy of a map from an oriented surface -/
 
