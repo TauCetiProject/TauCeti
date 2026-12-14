@@ -389,9 +389,11 @@ theorem jacobson_end_pow_eq_bot_of_iso_biproduct {X : C} {ι : Type*} [Finite ι
   rw [End.zero_asHom, ← cancel_mono φ.hom, zero_comp]
   refine biproduct.hom_ext _ _ fun k ↦ ?_
   rw [zero_comp, Category.assoc]
+  -- Apply the bound to the one-object chain `mk₀ (P k)`: its only vertex is `P k` by definition
+  -- (`ComposableArrows.mk₀_obj`), and its arrow is `𝟙 (P k)` (`ComposableArrows.mk₀_map`).
   have := comp_comp_hom_eq_zero_of_mem_jacobson_pow P φ hP' hlen (2 ^ b - 1) 0 (add_zero _) y hy
     (ComposableArrows.mk₀ (P k)) (fun _ ↦ hP' k) (fun _ ↦ hlen k)
     (fun i hi ↦ absurd hi (Nat.not_lt_zero i)) (φ.hom ≫ biproduct.π P k)
-  exact (congrArg (y.asHom ≫ ·) (Category.comp_id _)).symm.trans this
+  simpa only [ComposableArrows.mk₀_map, ComposableArrows.mk₀_obj, Category.comp_id] using this
 
 end TauCeti
