@@ -11,11 +11,11 @@ public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Quadratic
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.CharZero.RatCast
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # The multiplier of a Hirzebruch–Jung period
@@ -155,6 +155,10 @@ theorem IsReduced.isReduced_prod_hjStream (h : IsReduced v₁ v₂ w) (n : ℕ) 
     rw [Finset.prod_range_succ]
     exact ih.mul (isReduced_hjStream h _)
 
+/-- The multiplier of a reduced element is nonzero. -/
+theorem IsReduced.hjMultiplier_ne_zero (h : IsReduced v₁ v₂ w) : hjMultiplier v₁ w ≠ 0 :=
+  Finset.prod_ne_zero_iff.2 fun j _ ↦ (isReduced_hjStream h (j + 1)).ne_zero
+
 /-- The multiplier of a reduced, purely periodic `w` is reduced: `v₁ ε > 1` and `0 < v₂ ε < 1`. -/
 theorem IsReduced.isReduced_hjMultiplier (h : IsReduced v₁ v₂ w)
     (hper : w ∈ periodicPts (hjStep v₁)) : IsReduced v₁ v₂ (hjMultiplier v₁ w) := by
@@ -258,16 +262,6 @@ theorem IsReduced.eq_of_span_eq {w' : F} (h : IsReduced v₁ v₂ w) (h' : IsRed
 
 /-! ### Every positive multiplier is a power of the multiplier -/
 
-/-- If multiplication by `c ≠ 0` preserves membership in `S`, so does multiplication by every
-integer power of `c`: the unit `c` lies in the stabilizer of `S`, a subgroup of `Fˣ`. -/
-private theorem zpow_mul_mem_iff {S : Set F} {c : F} (hc : c ≠ 0)
-    (h : ∀ x, x ∈ S ↔ c * x ∈ S) (n : ℤ) (x : F) : x ∈ S ↔ c ^ n * x ∈ S := by
-  have hU : Units.mk0 c hc ∈ MulAction.stabilizer Fˣ S :=
-    MulAction.mem_stabilizer_set.2 fun b ↦ by
-      rw [Units.smul_def, Units.val_mk0, smul_eq_mul]; exact (h b).symm
-  have := MulAction.mem_stabilizer_set.1 (zpow_mem hU n) x
-  rwa [Units.smul_def, Units.val_zpow_eq_zpow_val, Units.val_mk0, smul_eq_mul, iff_comm] at this
-
 /-- A power of `ε` moves the slope `v₂ u / v₁ u` of a positive `u` into `[1, v₁ ε / v₂ ε)`, when
 `ε` is positive with slope below `1`: there is `k : ℤ` with `v₁ (εᵏ u) ≤ v₂ (εᵏ u)` and
 `v₂ (ε εᵏ u) < v₁ (ε εᵏ u)`. -/
@@ -318,7 +312,7 @@ private theorem IsReduced.eq_one_of_mul_mem_span (h : IsReduced v₁ v₂ w) {X 
     exact_mod_cast this
   have hp : 0 ≤ p := by
     have : (0 : ℝ) ≤ p := nonneg_of_mul_nonneg_left (by
-      nlinarith [mul_le_mul_of_nonneg_right hle (mul_pos (by linarith : 0 < v₁ w) hc₁).le] :
+      nlinarith [mul_le_mul_of_nonneg_right hle (mul_pos h.pos_left hc₁).le] :
         (0 : ℝ) ≤ p * (v₁ w - v₂ w)) hac
     exact_mod_cast this
   -- If `p + q ≥ 2`, then `X w` splits off `1` (when `p ≥ 1`) or `w` (when `p = 0`).
@@ -346,9 +340,35 @@ private theorem IsReduced.eq_one_of_mul_mem_span (h : IsReduced v₁ v₂ w) {X 
     by_contra hq1
     exact hsplit 0 1 0 (q - 1) le_rfl (by norm_num) (by norm_num) le_rfl (by omega) (by omega)
       (by ring) (by ring)
-  have hw0 : w ≠ 0 := fun h₀ ↦ by simp [h₀] at ha₁; linarith
   simp only [Int.cast_zero, Int.cast_one, zero_add, one_mul] at hpq
-  exact (mul_eq_right₀ hw0).1 hpq.symm
+  exact (mul_eq_right₀ h.ne_zero).1 hpq.symm
+
+/-- If `w₁ ⋯ w_{i+1}` moves the slope `v₂ u / v₁ u` of a positive multiplier `u` of `ℤ + ℤ w` from
+at least `1` (for `w₁ ⋯ w_i`) to below `1`, then `w₁ ⋯ w_i u = 1`. Indeed `(w₁ ⋯ w_{i+1}) u` is
+not a sum of two positive elements of `ℤ + ℤ w_{i+1}`, since its inverse carries that lattice
+into `ℤ + ℤ w`, and the cone step applies. -/
+private theorem IsReduced.prod_mul_eq_one_of_slope (h : IsReduced v₁ v₂ w) {u : F}
+    (hu₁ : 0 < v₁ u) (hu₂ : 0 < v₂ u) (hu : ∀ x, x ∈ span ℤ {1, w} ↔ u * x ∈ span ℤ {1, w})
+    {i : ℕ} (hle : v₁ ((∏ j ∈ Finset.range i, hjStream v₁ w (j + 1)) * u) ≤
+      v₂ ((∏ j ∈ Finset.range i, hjStream v₁ w (j + 1)) * u))
+    (hlt : v₂ ((∏ j ∈ Finset.range (i + 1), hjStream v₁ w (j + 1)) * u) <
+      v₁ ((∏ j ∈ Finset.range (i + 1), hjStream v₁ w (j + 1)) * u)) :
+    (∏ j ∈ Finset.range i, hjStream v₁ w (j + 1)) * u = 1 := by
+  have hirr := h.notMem_range_ratCast
+  set Y := (∏ j ∈ Finset.range (i + 1), hjStream v₁ w (j + 1)) * u with hY
+  have hPi := h.isReduced_prod_hjStream i
+  have hY₁ : 0 < v₁ Y := by rw [hY, map_mul]; exact mul_pos hPi.pos_left hu₁
+  have hY₂ : 0 < v₂ Y := by rw [hY, map_mul]; exact mul_pos hPi.pos_right hu₂
+  have hy : Y = (∏ j ∈ Finset.range i, hjStream v₁ w (j + 1)) * u * hjStream v₁ w (i + 1) := by
+    rw [hY, Finset.prod_range_succ]; ring
+  refine (isReduced_hjStream h (i + 1)).eq_one_of_mul_mem_span hle (hy ▸ hlt) ?_
+    fun y hy' z hz' ↦ h.add_ne_of_inv_mul_mem (hy ▸ hY₁) (hy ▸ hY₂) (fun z hz ↦ ?_) hy' hz'
+  · rw [← hy, hY, prod_hjStream_mul_mem_span_iff hirr]
+    simpa using (hu 1).1 (subset_span (by simp))
+  · rw [← hy, hu, ← prod_hjStream_mul_mem_span_iff (v₁ := v₁) hirr (i + 1), ← mul_assoc,
+      ← mul_assoc, ← hY, mul_inv_cancel₀ (ne_of_apply_ne v₁ (by rw [map_zero]; exact hY₁.ne')),
+      one_mul]
+    exact hz
 
 /-- If `w₁ ⋯ w_i u = 1` for a multiplier `u` of `ℤ + ℤ w`, with `i` less than the period of the
 reduced element `w`, then `i = 0`: otherwise `ℤ + ℤ w_i = ℤ + ℤ w` would force `w_i = w`. -/
@@ -373,29 +393,23 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq (h : IsReduced v₁ v₂ w)
     ∃ n : ℤ, hjMultiplier v₁ w ^ n = u := by
   set ε := hjMultiplier v₁ w
   set P : ℕ → F := fun n ↦ ∏ j ∈ Finset.range n, hjStream v₁ w (j + 1) with hP
-  have hirr := h.notMem_range_ratCast
-  obtain ⟨hε₁, hε₂, hε₃⟩ := isReduced_iff.1 (h.isReduced_hjMultiplier hper)
-  have hε₀ : ε ≠ 0 := fun h₀ ↦ by simp [ε, h₀] at hε₂
-  have hred : ∀ j, IsReduced v₁ v₂ (hjStream v₁ w j) := isReduced_hjStream h
+  have hε := h.isReduced_hjMultiplier hper
   -- Step 1: normalise `u` to `u' = εᵏ u`, with slope `v₂ u' / v₁ u'` in `[1, v₁ ε / v₂ ε)`.
-  obtain ⟨k, hslope₀, hslope₁⟩ := exists_zpow_mul_slope (by linarith) hε₂ (by linarith) hu₁ hu₂
+  obtain ⟨k, hslope₀, hslope₁⟩ := exists_zpow_mul_slope hε.pos_left hε.pos_right
+    ((isReduced_iff.1 hε).2.2.trans (isReduced_iff.1 hε).1) hu₁ hu₂
   set u' := ε ^ k * u with hu'
   have hu'₁ : 0 < v₁ u' := by
-    rw [hu', map_mul, map_zpow₀]; exact mul_pos (zpow_pos (by linarith) k) hu₁
-  have hu'₂ : 0 < v₂ u' := by rw [hu', map_mul, map_zpow₀]; exact mul_pos (zpow_pos hε₂ k) hu₂
+    rw [hu', map_mul, map_zpow₀]; exact mul_pos (zpow_pos hε.pos_left k) hu₁
+  have hu'₂ : 0 < v₂ u' := by
+    rw [hu', map_mul, map_zpow₀]; exact mul_pos (zpow_pos hε.pos_right k) hu₂
   have hu'M : ∀ x, x ∈ span ℤ {1, w} ↔ u' * x ∈ span ℤ {1, w} := fun x ↦ by
     rw [hu', mul_assoc]
-    exact (hu x).trans
-      (zpow_mul_mem_iff hε₀ (fun x ↦ (hjMultiplier_mul_mem_span_iff hirr).symm) k _)
+    exact (hu x).trans (mem_iff_zpow_mul_mem h.hjMultiplier_ne_zero
+      (fun x ↦ (hjMultiplier_mul_mem_span_iff h.notMem_range_ratCast).symm) k _)
   -- Step 2: as `P d = ε`, some first partial product `P (i + 1)` moves the slope below `1`.
-  have hPpos : ∀ (v : F →+* ℝ), (∀ j, 0 < v (hjStream v₁ w j)) → ∀ n, 0 < v (P n) :=
-    fun v hv n ↦ by simp only [hP, map_prod]; exact Finset.prod_pos fun j _ ↦ hv (j + 1)
-  have hP₁ := hPpos v₁ fun j ↦ by linarith [(isReduced_iff.1 (hred j)).1]
-  have hP₂ := hPpos v₂ fun j ↦ (isReduced_iff.1 (hred j)).2.1
   classical
-  have hPd : P (minimalPeriod (hjStep v₁) w) = ε := (hjMultiplier_def v₁ w).symm
   have hd : v₂ (P (minimalPeriod (hjStep v₁) w) * u') < v₁ (P (minimalPeriod (hjStep v₁) w) * u') :=
-    by rw [hPd]; exact hslope₁
+    hslope₁
   have hex : ∃ j, v₂ (P j * u') < v₁ (P j * u') := ⟨_, hd⟩
   have hj₀d : Nat.find hex ≤ minimalPeriod (hjStep v₁) w := Nat.find_min' hex hd
   obtain ⟨i, hi⟩ : ∃ i, Nat.find hex = i + 1 := Nat.exists_eq_succ_of_ne_zero fun h₀ ↦ by
@@ -403,30 +417,12 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq (h : IsReduced v₁ v₂ w)
   have hj₀ := Nat.find_spec hex
   rw [hi] at hj₀
   have hi' : v₁ (P i * u') ≤ v₂ (P i * u') := not_lt.1 (Nat.find_min hex (by omega))
-  -- Step 3: `P (i + 1) u' = (P i u') w_{i+1}` is not a sum of two positive elements of
-  -- `ℤ + ℤ w_{i+1}`, because its inverse carries `ℤ + ℤ w_{i+1}` into `ℤ + ℤ w`. The cone step
-  -- then gives `P i u' = 1`.
-  set w' := hjStream v₁ w (i + 1)
-  obtain ⟨ha₁, hc₁, -⟩ := isReduced_iff.1 (hred (i + 1))
-  have hy : (∏ j ∈ Finset.range (i + 1), hjStream v₁ w (j + 1)) * u' = P i * u' * w' := by
-    simp only [hP, Finset.prod_range_succ]; ring
-  have hY₁ : 0 < v₁ (P i * u' * w') := by
-    simp only [map_mul]; exact mul_pos (mul_pos (hP₁ i) hu'₁) (by linarith)
-  have hY₂ : 0 < v₂ (P i * u' * w') := by
-    simp only [map_mul]; exact mul_pos (mul_pos (hP₂ i) hu'₂) hc₁
-  have hY : P i * u' * w' ≠ 0 := fun h₀ ↦ by simp [h₀] at hY₁
-  have hX1 : P i * u' = 1 := by
-    refine (hred (i + 1)).eq_one_of_mul_mem_span hi' (by rw [← hy]; exact hj₀) ?_
-      fun y hy' z hz' ↦ h.add_ne_of_inv_mul_mem hY₁ hY₂ (fun z hz ↦ ?_) hy' hz'
-    · rw [← hy, prod_hjStream_mul_mem_span_iff hirr]
-      simpa using (hu'M 1).1 (subset_span (by simp))
-    · rw [hu'M, ← prod_hjStream_mul_mem_span_iff (v₁ := v₁) hirr (i + 1), ← mul_assoc,
-        ← mul_assoc, hy, mul_inv_cancel₀ hY, one_mul]
-      exact hz
+  -- Step 3: the cone step gives `P i u' = 1`.
+  have hX1 := h.prod_mul_eq_one_of_slope hu'₁ hu'₂ hu'M hi' hj₀
   -- Step 4: minimality of the period forces `i = 0`, so `u' = εᵏ u = 1`.
   obtain rfl := h.eq_zero_of_prod_mul_eq_one hu'M (by omega) hX1
   refine ⟨-k, ?_⟩
-  simp only [hP, Finset.range_zero, Finset.prod_empty, one_mul, hu'] at hX1
+  simp only [Finset.range_zero, Finset.prod_empty, one_mul, hu'] at hX1
   rw [zpow_neg, eq_comm]
   exact eq_inv_of_mul_eq_one_right hX1
 
@@ -439,10 +435,10 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq_iff (h : IsReduced v₁ v₂ w)
       ∃ n : ℤ, hjMultiplier v₁ w ^ n = u := by
   refine ⟨fun ⟨hu₁, hu₂, hu⟩ ↦ h.exists_zpow_hjMultiplier_eq hper hu₁ hu₂ hu, ?_⟩
   rintro ⟨n, rfl⟩
-  obtain ⟨hε₁, hε₂, -⟩ := isReduced_iff.1 (h.isReduced_hjMultiplier hper)
-  have hε₀ : hjMultiplier v₁ w ≠ 0 := fun h₀ ↦ by simp [h₀] at hε₂
-  refine ⟨by rw [map_zpow₀]; exact zpow_pos (by linarith) n,
-    by rw [map_zpow₀]; exact zpow_pos hε₂ n,
-    zpow_mul_mem_iff hε₀ (fun x ↦ (hjMultiplier_mul_mem_span_iff h.notMem_range_ratCast).symm) n⟩
+  have hε := h.isReduced_hjMultiplier hper
+  refine ⟨by rw [map_zpow₀]; exact zpow_pos hε.pos_left n,
+    by rw [map_zpow₀]; exact zpow_pos hε.pos_right n,
+    mem_iff_zpow_mul_mem h.hjMultiplier_ne_zero
+      (fun x ↦ (hjMultiplier_mul_mem_span_iff h.notMem_range_ratCast).symm) n⟩
 
 end TauCeti.HirzebruchJung

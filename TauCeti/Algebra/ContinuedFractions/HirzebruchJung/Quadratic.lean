@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Dynamics.PeriodicPts.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Int.Interval
@@ -21,6 +24,7 @@ import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.CharZero.RatCast
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.FieldTheory.Quadratic
 
 /-!
 # Hirzebruch–Jung continued fractions of quadratic irrationals
@@ -74,6 +78,8 @@ periodic continued fraction attached to a digit cycle is
 * `TauCeti.HirzebruchJung.IsReduced.mem_periodicPts`,
   `TauCeti.HirzebruchJung.IsReduced.hjPeriod_ne_nil`: the stream of a reduced quadratic
   irrational is purely periodic, with a nonempty period.
+* `TauCeti.HirzebruchJung.IsReduced.mem_periodicPts_of_finrank_le_two`: in a field of degree at
+  most two over `ℚ`, every reduced element has a purely periodic stream.
 * `TauCeti.HirzebruchJung.exists_hjStream_mem_periodicPts`: the stream of a quadratic irrational
   with `v₁ w ≠ v₂ w` is eventually periodic.
 
@@ -218,6 +224,18 @@ theorem IsReduced.map_ne (h : IsReduced v₁ v₂ w) : v₁ w ≠ v₂ w :=
 
 theorem IsReduced.notMem_range_ratCast (h : IsReduced v₁ v₂ w) : w ∉ range ((↑) : ℚ → F) :=
   notMem_range_ratCast_of_map_ne h.map_ne
+
+/-- A reduced element is positive at the first embedding. -/
+theorem IsReduced.pos_left (h : IsReduced v₁ v₂ w) : 0 < v₁ w :=
+  zero_lt_one.trans h.1
+
+/-- A reduced element is positive at the second embedding. -/
+theorem IsReduced.pos_right (h : IsReduced v₁ v₂ w) : 0 < v₂ w :=
+  h.2.1
+
+/-- A reduced element is nonzero. -/
+theorem IsReduced.ne_zero (h : IsReduced v₁ v₂ w) : w ≠ 0 :=
+  fun h₀ ↦ h.pos_left.ne' (by rw [h₀, map_zero])
 
 /-- The successor of `w` is reduced exactly when `v₂ w < ⌈v₁ w⌉ - 1`. -/
 theorem isReduced_hjStep_iff : IsReduced v₁ v₂ (hjStep v₁ w) ↔ v₂ w < ⌈v₁ w⌉ - 1 := by
@@ -392,6 +410,13 @@ theorem IsReduced.minimalPeriod_pos {A B C : ℤ} (h : IsReduced v₁ v₂ w) (h
 theorem IsReduced.hjPeriod_ne_nil {A B C : ℤ} (h : IsReduced v₁ v₂ w) (hA : A ≠ 0)
     (hw : (A : F) * w ^ 2 + B * w + C = 0) : hjPeriod v₁ w ≠ [] :=
   hjPeriod_eq_nil_iff.not_left.2 (h.mem_periodicPts hA hw)
+
+/-- In a field of degree at most two over `ℚ`, the Hirzebruch–Jung stream of a reduced element is
+purely periodic. -/
+theorem IsReduced.mem_periodicPts_of_finrank_le_two [CharZero F] [FiniteDimensional ℚ F]
+    (hF : Module.finrank ℚ F ≤ 2) (h : IsReduced v₁ v₂ w) : w ∈ periodicPts (hjStep v₁) := by
+  obtain ⟨A, B, C, hA, hw⟩ := exists_int_quadratic_eq_zero hF w
+  exact h.mem_periodicPts hA hw
 
 /-! ### Eventual reducedness -/
 
