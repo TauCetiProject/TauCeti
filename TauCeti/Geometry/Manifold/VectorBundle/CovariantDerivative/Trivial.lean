@@ -30,7 +30,10 @@ On the trivial line bundle, every connection is `d + ω` for the connection form
 field `Y`; it is compatible with the standard fibre metric only for `Y = 0`
 (`CovariantDerivative.isMetricCompatible_trivialAddInner_iff`), where it is the flat connection
 `d`, which is metric for any inner product on the fibre
-(`CovariantDerivative.isMetricCompatible_trivial`).
+(`CovariantDerivative.isMetricCompatible_trivial`). On the trivial complex line, a connection
+compatible with the real fibre metric and commuting with multiplication by `i` is compatible with
+the standard Hermitian metric, `d⟪σ, τ⟫_ℂ = ⟪∇σ, τ⟫_ℂ + ⟪σ, ∇τ⟫_ℂ`
+(`CovariantDerivative.IsMetricCompatible.mvfderiv_inner_complex`).
 
 ## References
 
@@ -147,6 +150,34 @@ theorem isMetricCompatible_trivial [IsManifold I 1 M] {F : Type*} [NormedAddComm
   rintro x X σ τ - hσ hτ
   simpa only [trivial_apply] using TauCeti.mvfderiv_inner_apply (𝕜 := ℝ)
     (Trivial.mdifferentiableAt_section_iff.1 hσ) (Trivial.mdifferentiableAt_section_iff.1 hτ) (X x)
+
+/-- **Hermitian connections on the trivial complex line.** A connection on the trivial line
+`M × ℂ` which is compatible with the standard real fibre metric `Re (conj z w)` and commutes with
+multiplication by `i` is compatible with the standard Hermitian metric `conj z w`:
+`d⟪σ, τ⟫_ℂ = ⟪∇σ, τ⟫_ℂ + ⟪σ, ∇τ⟫_ℂ`. The real part of this identity is metric compatibility,
+and its imaginary part is metric compatibility for the pair `(i σ, τ)`. -/
+theorem IsMetricCompatible.mvfderiv_inner_complex
+    {cov : CovariantDerivative I ℂ (Bundle.Trivial M ℂ)} (hcov : cov.IsMetricCompatible)
+    (hI : ∀ σ : M → ℂ, cov (Complex.I • σ) = Complex.I • cov σ) {σ τ : M → ℂ} {x : M}
+    (hσ : MDifferentiableAt I 𝓘(ℝ, ℂ) σ x) (hτ : MDifferentiableAt I 𝓘(ℝ, ℂ) τ x)
+    (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ inner ℂ (σ y) (τ y)) x v =
+      inner ℂ (cov σ x v) (τ x) + inner ℂ (σ x) (cov τ x v) := by
+  have hIσ : MDifferentiableAt I 𝓘(ℝ, ℂ) (Complex.I • σ) x :=
+    (mdifferentiableAt_const (c := Complex.I)).mul hσ
+  -- Metric compatibility for the pairs `(σ, τ)` and `(i σ, τ)`, along the constant field `v`.
+  have h₁ := hcov.mvfderiv_inner_eq (fun _ ↦ v)
+    (Trivial.mdifferentiableAt_section_iff.2 hσ) (Trivial.mdifferentiableAt_section_iff.2 hτ)
+  have h₂ := hcov.mvfderiv_inner_eq (fun _ ↦ v)
+    (Trivial.mdifferentiableAt_section_iff.2 hIσ) (Trivial.mdifferentiableAt_section_iff.2 hτ)
+  rw [TauCeti.mvfderiv_inner_apply (𝕜 := ℝ) hσ hτ] at h₁
+  rw [TauCeti.mvfderiv_inner_apply (𝕜 := ℝ) hIσ hτ, hI, TauCeti.mvfderiv_const_smul_field] at h₂
+  rw [TauCeti.mvfderiv_inner_apply (𝕜 := ℂ) hσ hτ]
+  -- Compare real and imaginary parts: `Im ⟪z, w⟫_ℂ = ⟪i z, w⟫_ℝ`.
+  simp only [Complex.inner, smul_eq_mul, Complex.mul_re, Complex.mul_im, Complex.I_re,
+    Complex.I_im, Complex.conj_re, Complex.conj_im, Pi.smul_apply] at h₁ h₂
+  apply Complex.ext <;>
+    simp [RCLike.inner_apply, Complex.mul_re, Complex.mul_im] at h₂ ⊢ <;> linarith
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
