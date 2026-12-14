@@ -183,7 +183,7 @@ theorem cutoffCurrent_connectionForm_apply_one_I_nonneg (hx : ContDiff ℝ 2 x)
   have hs : s ≤ 1 :=
     normSq_le_one_of_tendsto ((contDiff_piLp 2).1 hx 2) ((contDiff_piLp 2).1 hx 3) hsol hlim z
   have hχs : χ s ≤ 1 := (hχm (le_max_left s (c + 1))).trans_eq
-    (hχ₁ (show c < max s (c + 1) by simp))
+    (hχ₁ (Set.mem_Ioi.2 (by simp)))
   rw [cutoffCurrent_connectionForm_apply_one_I hx (hsol z) (hχ _) hχ₀]
   have := hχm.deriv_nonneg (x := s)
   have : 0 ≤ (1 - χ s) * ((1 - s) / 8) := mul_nonneg (by linarith) (by linarith)

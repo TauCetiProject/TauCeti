@@ -716,7 +716,7 @@ theorem contDiff_modulusPotential_of_contDiff {n : ℕ∞} (hχ : ContDiff ℝ n
     refine contDiff_iff_contDiffAt.2 fun t ↦ ?_
     rcases eq_or_ne t 0 with rfl | ht
     · exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
-        (hχ₀.mono fun s hs ↦ by simp [show χ s = 0 from hs])
+        (hχ₀.mono fun s hs ↦ by simp [hs.trans (Pi.zero_apply s)])
     · exact hχ.contDiffAt.div contDiffAt_id ht
   refine contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hH t).differentiableAt, by simp, ?_⟩
   rwa [show deriv (modulusPotential χ) = fun t ↦ χ t / t from funext fun t ↦ (hH t).deriv]
