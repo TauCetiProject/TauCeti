@@ -120,15 +120,9 @@ theorem exists_gradedCoords_eq
   obtain ⟨b, hb⟩ := ((Y.map (algebraMap E 𝔸ᶠ[E])).unitaryGroupEquiv.surjective.comp
     ((unitaryGroupOf.frameEquiv V.star_mul_gram_mul_snd).symm.surjective.comp
       (MulEquiv.subgroupCongr unitaryGroupOf_one.symm).surjective)) u₂
-  have h := (adelicUnitaryGroup.prodEquiv E s).apply_symm_apply (a, b)
-  simp only [adelicUnitaryGroup.prodEquiv_apply, Prod.mk.injEq] at h
   refine ⟨(adelicUnitaryGroup.prodEquiv E s).symm (a, b), ?_, ?_⟩
-  · simp only [infiniteGradedCoords, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom,
-      Function.comp_apply, h.1]
-    exact ha
-  · simp only [finiteGradedCoords, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom,
-      Function.comp_apply, h.2]
-    exact hb
+  · simpa [infiniteGradedCoords, adelicUnitaryGroup.infinitePart_prodEquiv_symm] using ha
+  · simpa [finiteGradedCoords, adelicUnitaryGroup.finitePart_prodEquiv_symm] using hb
 
 /-- The infinite graded coordinates of `x⁻¹ γ x` are those of `γ` mapped to the adeles. -/
 theorem coe_infiniteGradedCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
