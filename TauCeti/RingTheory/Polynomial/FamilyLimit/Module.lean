@@ -35,11 +35,11 @@ the polynomial module, `TauCeti.CycloCompletionModule R S M`.
 
 The limit carries the inverse-limit topology, induced from the product of the discrete quotients
 `N/(g i)N`. For it the limit is a complete Hausdorff topological additive group, the projections are
-locally constant, and the action of the limit ring is continuous. The topology is linear over the
-limit ring, as the finite intersections of the kernels of the projections form a basis of
-neighborhoods of `0`, so the limit is a nonarchimedean group. When the family is directed for
-divisibility, the kernels of the single projections already form such a basis, and the image of `N`
-is dense.
+locally constant, and the action of the limit ring is continuous. The finite intersections of the
+kernels of the projections form a basis of neighborhoods of `0`. As these kernels are submodules
+over `R[X]` and over the limit ring, the topology is linear over both, and the limit is a
+nonarchimedean group. When the family is directed for divisibility, the kernels of the single
+projections already form such a basis, and the image of `N` is dense.
 
 ## Main definitions
 
@@ -71,6 +71,8 @@ is dense.
 * `TauCeti.PolyFamilyLimitModule.isLocallyConstant_proj`,
   `TauCeti.PolyFamilyLimitModule.continuous_iff`: the projections are locally constant, and a map
   into the limit is continuous exactly when its coordinates are locally constant.
+* `TauCeti.PolyFamilyLimitModule.hasBasis_nhds_zero_iInf_ker`: the finite intersections of the
+  kernels of the projections form a basis of neighborhoods of `0`.
 * `TauCeti.PolyFamilyLimitModule.hasBasis_nhds`, `TauCeti.PolyFamilyLimitModule.hasBasis_nhds_zero`:
   for a directed family, the elements that agree with `x` at one index form a basis of
   neighborhoods of `x`.
@@ -333,6 +335,25 @@ instance : CompleteSpace (PolyFamilyLimitModule g N) := by
   exact (AddMonoidHom.isUniformInducing_of_isInducing hind).completeSpace
     (hrange ▸ (isClosed_polyFamilyModuleCompat g N).isComplete)
 
+/-- The finite intersections of the kernels of the projections form a neighborhood basis of `0`. -/
+theorem hasBasis_nhds_zero_iInf_ker :
+    (𝓝 (0 : PolyFamilyLimitModule g N)).HasBasis (fun t : Set ι ↦ t.Finite)
+      fun t ↦ ((⨅ i ∈ t, LinearMap.ker (proj (g := g) (N := N) i) :
+        Submodule R[X] (PolyFamilyLimitModule g N)) : Set (PolyFamilyLimitModule g N)) := by
+  convert hasBasis_iInf_principal_finite fun i ↦ {y : PolyFamilyLimitModule g N | proj i y = 0}
+    using 1
+  · simp only [nhds_eq_iInf, map_zero]
+  · ext t y
+    simp
+
+/-- The topology of `PolyFamilyLimitModule g N` is linear over `R[X]`. -/
+instance : IsLinearTopology R[X] (PolyFamilyLimitModule g N) :=
+  IsLinearTopology.mk_of_hasBasis R[X] hasBasis_nhds_zero_iInf_ker
+
+/-- `PolyFamilyLimitModule g N` is a nonarchimedean additive group. -/
+instance : NonarchimedeanAddGroup (PolyFamilyLimitModule g N) :=
+  IsLinearTopology.nonarchimedeanAddGroup R[X]
+
 /-- For a directed family, the elements with the same coordinate as `x` at one index form a
 neighborhood basis of `x`. -/
 theorem hasBasis_nhds [Nonempty ι] (hg : Directed (· ∣ ·) g) (x : PolyFamilyLimitModule g N) :
@@ -423,20 +444,12 @@ instance : ContinuousSMul (PolyFamilyLimit g) (PolyFamilyLimitModule g N) where
     exact ((PolyFamilyLimit.isLocallyConstant_proj i).comp_continuous continuous_fst).comp₂
       ((isLocallyConstant_proj i).comp_continuous continuous_snd) (· • ·)
 
-/-- The topology of `PolyFamilyLimitModule g N` is linear over the polynomial-family limit: the
-finite intersections of the kernels of the projections form a basis of neighborhoods of `0`. -/
-instance : IsLinearTopology (PolyFamilyLimit g) (PolyFamilyLimitModule g N) := by
-  refine IsLinearTopology.mk_of_hasBasis (PolyFamilyLimit g) (p := fun t : Set ι ↦ t.Finite)
-    (s := fun t ↦ ⨅ i ∈ t, LinearMap.ker (projSemilinearMap (g := g) (N := N) i)) ?_
-  convert hasBasis_iInf_principal_finite fun i ↦ {y : PolyFamilyLimitModule g N | proj i y = 0}
-    using 1
-  · simp only [nhds_eq_iInf, map_zero]
-  · ext t y
-    simp
-
-/-- `PolyFamilyLimitModule g N` is a nonarchimedean additive group. -/
-instance : NonarchimedeanAddGroup (PolyFamilyLimitModule g N) :=
-  IsLinearTopology.nonarchimedeanAddGroup (PolyFamilyLimit g)
+/-- The topology of `PolyFamilyLimitModule g N` is linear over the polynomial-family limit, as the
+kernels of the projections are submodules over it. -/
+instance : IsLinearTopology (PolyFamilyLimit g) (PolyFamilyLimitModule g N) :=
+  IsLinearTopology.mk_of_hasBasis (PolyFamilyLimit g)
+    (s := fun t : Set ι ↦ ⨅ i ∈ t, LinearMap.ker (projSemilinearMap (g := g) (N := N) i))
+    (hasBasis_nhds_zero_iInf_ker.congr (fun _ ↦ Iff.rfl) fun _ _ ↦ by ext; simp)
 
 /-! ### Kernels of the projections -/
 
