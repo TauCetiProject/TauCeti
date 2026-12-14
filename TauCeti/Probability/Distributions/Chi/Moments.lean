@@ -80,6 +80,10 @@ theorem integrable_pow_chiMeasure (k s : ℝ) (n : ℕ) :
           linarith [show (0 : ℝ) ≤ n from Nat.cast_nonneg n])
   · simp [chiMeasure_of_scale_nonpos (le_of_not_gt hs)]
 
+/-- The identity is square-integrable under every chi law. -/
+theorem memLp_two_id_chiMeasure (k s : ℝ) : MemLp id 2 (chiMeasure k s) :=
+  (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
+
 /-- At degree zero and positive scale, the zeroth chi moment is one and all others vanish. -/
 theorem integral_pow_chiMeasure_zero (hs : 0 < s) (n : ℕ) :
     ∫ x, x ^ n ∂chiMeasure 0 s = if n = 0 then 1 else 0 := by
@@ -121,9 +125,7 @@ theorem variance_id_chiMeasure (hk : 0 ≤ k) (hs : 0 < s) :
     variance id (chiMeasure k s) =
       s ^ 2 * (k - 2 * (Real.Gamma ((k + 1) / 2) / Real.Gamma (k / 2)) ^ 2) := by
   let _ := isProbabilityMeasure_chiMeasure hk hs
-  have hLp : MemLp id 2 (chiMeasure k s) :=
-    (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
-  rw [variance_eq_sub hLp]
+  rw [variance_eq_sub (memLp_two_id_chiMeasure k s)]
   simp only [Pi.pow_apply, id_eq, integral_sq_chiMeasure hk hs, integral_id_chiMeasure hk hs]
   rw [div_pow, mul_pow, mul_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   ring
@@ -133,15 +135,13 @@ has a density, so it is not a point mass at its mean. -/
 theorem variance_id_chiMeasure_pos (hk : 0 < k) (hs : 0 < s) :
     0 < variance id (chiMeasure k s) := by
   let _ := isProbabilityMeasure_chiMeasure hk.le hs
-  have hLp : MemLp id 2 (chiMeasure k s) :=
-    (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
   set m := ∫ x, x ∂chiMeasure k s
   have hnull : chiMeasure k s {m} = 0 := by
     rw [chiMeasure_eq_withDensity hk]
     exact withDensity_absolutelyContinuous _ _ Real.volume_singleton
   rw [variance_eq_integral aemeasurable_id]
   refine (integral_pos_iff_support_of_nonneg (fun x ↦ sq_nonneg _) ?_).2 ?_
-  · exact (hLp.sub (memLp_const _)).integrable_sq
+  · exact ((memLp_two_id_chiMeasure k s).sub (memLp_const _)).integrable_sq
   · have hsupp : Function.support (fun x : ℝ ↦ (id x - ∫ y, id y ∂chiMeasure k s) ^ 2) =
         {m}ᶜ := by
       ext x
@@ -176,10 +176,8 @@ theorem integral_id_chiMeasure_le {k s : ℝ} (hs : 0 ≤ s) :
   · simp only [chiMeasure_of_neg hk, integral_zero_measure]
     positivity
   let _ := isProbabilityMeasure_chiMeasure hk hs
-  have hLp : MemLp id 2 (chiMeasure k s) :=
-    (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
   have hvar : 0 ≤ variance id (chiMeasure k s) := variance_nonneg id (chiMeasure k s)
-  rw [variance_eq_sub hLp] at hvar
+  rw [variance_eq_sub (memLp_two_id_chiMeasure k s)] at hvar
   simp only [Pi.pow_apply, id_eq, integral_sq_chiMeasure hk hs] at hvar
   have hsq : (∫ x, x ∂chiMeasure k s) ^ 2 ≤ (s * √k) ^ 2 := by
     rw [mul_pow, sq_sqrt hk]
@@ -195,10 +193,8 @@ of the chi variance. -/
 theorem integral_id_chiMeasure_lt (hk : 0 < k) (hs : 0 < s) :
     ∫ x, x ∂chiMeasure k s < s * √k := by
   let _ := isProbabilityMeasure_chiMeasure hk.le hs
-  have hLp : MemLp id 2 (chiMeasure k s) :=
-    (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
   have hvar := variance_id_chiMeasure_pos hk hs
-  rw [variance_eq_sub hLp] at hvar
+  rw [variance_eq_sub (memLp_two_id_chiMeasure k s)] at hvar
   simp only [Pi.pow_apply, id_eq, integral_sq_chiMeasure hk.le hs] at hvar
   refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
   rw [mul_pow, sq_sqrt hk.le]
