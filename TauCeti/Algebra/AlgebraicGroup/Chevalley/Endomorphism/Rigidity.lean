@@ -80,11 +80,14 @@ universe v
 
 variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} {K : Type v} [Field K]
 
-/-- Root elements of one root multiply by adding parameters. -/
-private theorem rootSubgroupPoints_mul_rootSubgroupPoints (β : Fin t.numRoots) (a b : K) :
-    D.rootSubgroupPoints β K (ofAdd a) * D.rootSubgroupPoints β K (ofAdd b) =
-      D.rootSubgroupPoints β K (ofAdd (a + b)) := by
-  rw [← map_mul, ← ofAdd_add]
+/-- Multiplying `x_β(a) y x_β(a)` by `x_β(-a)` on both sides recovers `y`. -/
+private theorem rootSubgroupPoints_neg_mul_mul_mul_neg (β : Fin t.numRoots) (a : K)
+    (y : D.points K) :
+    D.rootSubgroupPoints β K (ofAdd (-a)) *
+        (D.rootSubgroupPoints β K (ofAdd a) * y * D.rootSubgroupPoints β K (ofAdd a)) *
+      D.rootSubgroupPoints β K (ofAdd (-a)) = y := by
+  simp only [mul_assoc, ← map_mul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, map_one, mul_one]
+  rw [← mul_assoc, ← map_mul, ← ofAdd_add, neg_add_cancel, ofAdd_zero, map_one, one_mul]
 
 /-- The rank-one Bruhat computation behind the sign relation. For a positive root `β` and
 `n ∈ N(K)`, if `x_β(a) n x_β(a) = x_{-β}(-c')`, then `a = -c'⁻¹`. Steinberg's element
@@ -106,10 +109,8 @@ private theorem eq_neg_inv_of_rootSubgroupPoints_mul_mul_eq {β : Fin t.numRoots
     (ofAdd (-(c' : K)))
   have hn : D.rootSubgroupPoints β K (ofAdd (-((c'⁻¹ : Kˣ) : K))) * (n : D.points K) *
       D.rootSubgroupPoints β K (ofAdd (-((c'⁻¹ : Kˣ) : K))) = g := by
-    simp only [n, D.weylElement_def, inv_inv, mul_assoc, rootSubgroupPoints_mul_rootSubgroupPoints,
-      add_neg_cancel, ofAdd_zero, map_one, mul_one]
-    rw [← mul_assoc, rootSubgroupPoints_mul_rootSubgroupPoints, neg_add_cancel, ofAdd_zero,
-      map_one, one_mul]
+    simp only [n, D.weylElement_def, inv_inv]
+    exact rootSubgroupPoints_neg_mul_mul_mul_neg _ _ _
   have hgn : g ∈ D.bruhatCell K (D.weylProjection K n) := by
     rw [D.bruhatCell_weylProjection]
     exact DoubleCoset.mem_doubleCoset.mpr ⟨_, hB _, _, hB _, hn.symm⟩
@@ -174,10 +175,9 @@ private theorem IsStandard.rootUnit_eq_inv_of_isPos (hF : D.IsStandard F) {α : 
     simp [c, c', β]
   have h := eq_neg_inv_of_rootSubgroupPoints_mul_mul_eq hβ
     ⟨_, hF.map_weylElement_mem_weylSubgroup α⟩ (-(c : K)) c' (by
-      simp only [hm, mul_assoc, rootSubgroupPoints_mul_rootSubgroupPoints, add_neg_cancel,
-        ofAdd_zero, map_one, mul_one]
-      rw [← mul_assoc, rootSubgroupPoints_mul_rootSubgroupPoints, neg_add_cancel, ofAdd_zero,
-        map_one, one_mul])
+      dsimp only
+      rw [hm]
+      exact rootSubgroupPoints_neg_mul_mul_mul_neg _ _ _)
   exact Units.ext (neg_inj.mp h)
 
 /-- **The rank-one sign computation.** Over an infinite field with divisible units, the scaling
@@ -250,21 +250,20 @@ theorem IsStandard.exists_torusPoints_conj_of_characterMap_eq (hF : D.IsStandard
     (((MulAut.conj (D.torusPoints K s)).toMonoidHom.comp F').comp
       (D.rootTorusSubgroup K).subtype) (fun i u => ?_) (fun i u => ?_) (fun r => ?_)
   · exact DFunLike.congr_fun key ⟨g, hg⟩
-  · simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
-      MulAut.conj_apply]
-    rw [← ofAdd_toAdd u, hF.map_rootSubgroupPoints, hF'.map_rootSubgroupPoints,
-      D.torusPoints_conj_rootSubgroupPoints, ← hσ, hs, hfield, ← mul_assoc, ← Units.val_mul,
-      inv_mul_cancel_right]
-  · simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
-      MulAut.conj_apply]
-    rw [← ofAdd_toAdd u, hF.map_rootSubgroupPoints, hF'.map_rootSubgroupPoints,
+  all_goals simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply]
+  · rw [← ofAdd_toAdd u, hF.map_rootSubgroupPoints, hF'.map_rootSubgroupPoints,
+      D.torusPoints_conj_rootSubgroupPoints, ← hσ, hs, hfield, ← mul_assoc, ← Units.val_mul]
+    congr 4
+    simp
+  · rw [← ofAdd_toAdd u, hF.map_rootSubgroupPoints, hF'.map_rootSubgroupPoints,
       D.torusPoints_conj_rootSubgroupPoints, ← hσ, hF.rootPerm_reflectionPerm_self,
       D.coordinateRoot_reflectionPerm_self, torusCharacter_neg, hs, hfield,
       hF.rootUnit_reflectionPerm_self, hF'.rootUnit_reflectionPerm_self, ← mul_assoc,
-      ← Units.val_mul, mul_inv_rev, inv_inv, mul_comm (hF'.rootUnit _), mul_inv_cancel_right]
-  · simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
-      MulAut.conj_apply]
-    rw [hF.isCharacterMap.map_apply, hF'.isCharacterMap.map_apply, hφ, ← map_inv, ← map_mul,
+      ← Units.val_mul]
+    congr 4
+    simp
+  · rw [hF.isCharacterMap.map_apply, hF'.isCharacterMap.map_apply, hφ, ← map_inv, ← map_mul,
       ← map_mul, mul_comm s, mul_inv_cancel_right]
 
 /-- **Rigidity up to the torus**, for two standard endomorphisms sharing a character map `φ`:
