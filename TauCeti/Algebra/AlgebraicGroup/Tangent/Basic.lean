@@ -372,6 +372,25 @@ theorem mapLinear_apply (f : B →ₗ[R] C) (b : CounitAlgebra R A B) :
   change (algEquivSelf R A C).symm (f (algEquivSelf R A B b)) = f b
   rw [algEquivSelf_apply, algEquivSelf_symm_apply]
 
+/-- The identity linear map induces the identity coefficient map. -/
+@[simp]
+lemma mapLinear_id :
+    mapLinear (A := A) (LinearMap.id (R := R) (M := B)) =
+      LinearMap.id (R := A) (M := CounitAlgebra R A B) := by
+  ext b
+  apply (algEquivSelf R A B).injective
+  rw [algEquivSelf_mapLinear, LinearMap.id_apply, LinearMap.id_apply]
+
+/-- Linear coefficient maps preserve composition. -/
+@[simp]
+lemma mapLinear_comp {D : Type*} [Semiring D] [Algebra R D]
+    (g : C →ₗ[R] D) (f : B →ₗ[R] C) :
+    mapLinear (A := A) (g ∘ₗ f) = mapLinear g ∘ₗ mapLinear f := by
+  ext b
+  apply (algEquivSelf R A D).injective
+  rw [algEquivSelf_mapLinear, LinearMap.comp_apply, LinearMap.comp_apply,
+    algEquivSelf_mapLinear, algEquivSelf_mapLinear]
+
 /-- An algebra map between coefficient algebras, regarded as a linear map for the
 `A`-module structures induced by the counit: the coefficient map `mapLinear` of its
 underlying linear map. -/
@@ -397,13 +416,7 @@ lemma map_apply (phi : B →ₐ[R] C) (b : CounitAlgebra R A B) :
 lemma map_id :
     map (A := A) (AlgHom.id R B) =
       LinearMap.id (R := A) (M := CounitAlgebra R A B) := by
-  ext b
-  apply (algEquivSelf R A B).injective
-  rw [map_apply, LinearMap.id_apply, algEquivSelf_apply]
-  -- `map_apply` exposes the public pointwise API, after which only the exported
-  -- coefficient synonym prevents `AlgHom.id_apply` from matching directly.
-  change (AlgHom.id R B) (algEquivSelf R A B b) = algEquivSelf R A B b
-  rw [AlgHom.id_apply]
+  rw [← mapLinear_toLinearMap, AlgHom.toLinearMap_id, mapLinear_id]
 
 /-- Coefficient maps preserve composition. -/
 @[simp]
@@ -411,14 +424,8 @@ lemma map_comp {D : Type*} [Semiring D] [Algebra R D]
     (psi : C →ₐ[R] D) (phi : B →ₐ[R] C) :
     map (A := A) (psi.comp phi) =
       (map (A := A) psi).comp (map (A := A) phi) := by
-  ext b
-  apply (algEquivSelf R A D).injective
-  rw [map_apply, LinearMap.comp_apply, map_apply, map_apply]
-  -- The application lemmas reduce both sides to coefficient homomorphisms; the
-  -- remaining conversion only identifies their exported synonym carriers.
-  change (psi.comp phi) (algEquivSelf R A B b) =
-    psi (phi (algEquivSelf R A B b))
-  rw [AlgHom.comp_apply]
+  rw [← mapLinear_toLinearMap, AlgHom.comp_toLinearMap, mapLinear_comp,
+    mapLinear_toLinearMap, mapLinear_toLinearMap]
 
 end CounitAlgebraMap
 
