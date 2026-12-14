@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Rational
-import TauCeti.NumberTheory.DiophantineApproximation.Roth.Theorem
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
 import TauCeti.NumberTheory.Padics.PadicNorm
 
@@ -40,7 +39,7 @@ variable {α : ℝ} (hα : IsAlgebraic ℚ α)
 include hα in
 /-- Roth's theorem at a real algebraic target with one choice per prime in `S`.
 The primes in `T` measure the reduced numerator and the others the denominator. -/
-private theorem finite_setOf_min_one_mul_prod_ite_le (S T : Finset ℕ) (hS : ∀ p ∈ S, p.Prime)
+private theorem finite_setOfPred_min_one_mul_prod_ite_le (S T : Finset ℕ) (hS : ∀ p ∈ S, p.Prime)
     {κ : ℝ} (hκ : 2 < κ) :
     {x : ℚ | min 1 |α - x| * ∏ p ∈ S,
       (if p ∈ T then (padicNorm p x.num : ℝ) else (padicNorm p x.den : ℝ)) ≤
@@ -62,7 +61,7 @@ private theorem finite_setOf_min_one_mul_prod_ite_le (S T : Finset ℕ) (hS : �
   have : Nonempty (AbsoluteValue F ℝ) := ⟨v.val⟩
   choose! w hw using hex
   let b (p : ℕ) : OnePoint F := if p ∈ T then ↑(0 : F) else ∞
-  refine (Rat.finite_setOf_mul_prod_onePointApprox_le S hS v w hw
+  refine (Rat.finite_setOfPred_mul_prod_onePointApprox_le S hS v w hw
     (AdjoinSimple.gen ℚ α) b hκ).subset ?_
   intro x hx
   rw [Set.mem_ofPred_eq, AbsoluteValue.onePointApprox_coe, hv]
@@ -73,20 +72,6 @@ private theorem finite_setOf_min_one_mul_prod_ite_le (S T : Finset ℕ) (hS : �
   · simp [b, ht, hw p hp, padicNorm.num_eq_min_one]
   · rw [ite_eq_right ht, padicNorm.den_eq_inv_max_one]
     simp [b, ht, hw p hp]
-
-include hα in
-/-- At the real place alone Roth's inequality has finitely many rational solutions
-even with the error truncated at one. -/
-theorem finite_setOf_min_one_abs_sub_le_mulHeight₁_rpow_neg {κ : ℝ} (hκ : 2 < κ) :
-    {x : ℚ | min 1 |α - x| ≤ mulHeight₁ x ^ (-κ)}.Finite := by
-  refine ((finite_setOfPred_mulHeight₁_le ℚ 1).union
-    (hα.finite_setOfPred_abs_sub_le_mulHeight₁_rpow_neg hκ)).subset fun x hx ↦ ?_
-  rw [Set.mem_ofPred_eq, min_le_iff] at hx
-  rcases hx with h | h
-  · exact Or.inl (le_of_not_gt fun hx ↦
-      (Real.rpow_lt_one_of_one_lt_of_neg hx (by linarith : -κ < 0)).not_ge h)
-  · rw [abs_sub_comm] at h
-    exact Or.inr h
 
 include hα in
 /-- **Ridout's theorem**. Given finite sets of primes `S₁` and `S₂`, only finitely many
@@ -101,7 +86,7 @@ theorem finite_setOf_ridout (S₁ S₂ : Finset ℕ)
     (mem_union.mp hp).elim (hS₁ p) (hS₂ p)
   -- Only the shared primes require a choice of target.
   refine ((S₁ ∩ S₂).powerset.finite_toSet.biUnion fun U _ ↦
-    hα.finite_setOf_min_one_mul_prod_ite_le S (S₁ \ S₂ ∪ U) hS
+    hα.finite_setOfPred_min_one_mul_prod_ite_le S (S₁ \ S₂ ∪ U) hS
       (κ := 2 + ε) (by linarith)).subset ?_
   intro x hx
   let U := (S₁ ∩ S₂).filter fun p ↦ padicNorm p x.num ≠ 1

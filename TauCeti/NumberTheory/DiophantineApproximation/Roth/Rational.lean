@@ -36,7 +36,7 @@ variable {F : Type*} [Field F] [NumberField F]
 /-- Roth's theorem for rational approximants with one target at the real place and one
 at each prime in `S`. The absolute values on the coefficient field must restrict to the
 usual p-adic norms, and any target may be infinity. -/
-theorem Rat.finite_setOf_mul_prod_onePointApprox_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime)
+theorem Rat.finite_setOfPred_mul_prod_onePointApprox_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime)
     (v : InfinitePlace F) (w : ℕ → AbsoluteValue F ℝ)
     (hw : ∀ p ∈ S, ∀ x : ℚ, w p x = padicNorm p x)
     (a : OnePoint F) (b : ℕ → OnePoint F) {κ : ℝ} (hκ : 2 < κ) :
@@ -77,7 +77,7 @@ theorem Rat.finite_setOf_mul_prod_onePointApprox_le (S : Finset ℕ) (hS : ∀ p
 /-- **p-adic Roth theorem for integers** (Bombieri–Gubler 6.2.6). At any extension
 of the p-adic absolute value, only finitely many integers approximate a fixed algebraic
 target to exponent `1 + ε`. -/
-theorem AbsoluteValue.finite_setOf_apply_sub_intCast_le_rpow (w : AbsoluteValue F ℝ)
+theorem AbsoluteValue.finite_setOfPred_apply_sub_intCast_le_rpow (w : AbsoluteValue F ℝ)
     {p : ℕ} [Fact p.Prime] [w.LiesOver (Rat.AbsoluteValue.padic p)] (a : F)
     {ε : ℝ} (hε : 0 < ε) :
     {n : ℤ | w (a - n) ≤ |(n : ℝ)| ^ (-1 - ε)}.Finite := by
@@ -85,7 +85,7 @@ theorem AbsoluteValue.finite_setOf_apply_sub_intCast_le_rpow (w : AbsoluteValue 
   have hw : ∀ q ∈ ({p} : Finset ℕ), ∀ x : ℚ, w x = padicNorm q x := by
     simp only [mem_singleton, forall_eq]
     exact (w.liesOver_padic_iff p).mp inferInstance
-  have h := Rat.finite_setOf_mul_prod_onePointApprox_le {p} (by simpa using Fact.out)
+  have h := Rat.finite_setOfPred_mul_prod_onePointApprox_le {p} (by simpa using Fact.out)
     v (fun _ ↦ w) hw ∞ (fun _ ↦ a) (κ := 2 + ε) (by linarith)
   refine ((h.preimage (Int.cast_injective (α := ℚ)).injOn).insert 0).subset ?_
   intro n hn
