@@ -38,7 +38,7 @@ with the intrinsic geometry of principal connections on `Bundle.Trivial X G`:
 * `A` determines a smooth `GroupLieAlgebra IG G`-valued one-form
   `ClosedSubgroup.smoothPotentialForm` on `X` (whose pushforward along the differential of the
   matrix inclusion at `1` is `smoothOneFormOfContDiffOn hA`,
-  `ClosedSubgroup.mapCoeff_mvfderiv_smoothPotentialForm`), and hence a principal connection form
+  `ClosedSubgroup.mapCoeff_matrixInclusionDeriv_smoothPotentialForm`), and hence a connection
   `ClosedSubgroup.principalConnectionForm` on `Bundle.Trivial X G`
   (`ClosedSubgroup.isConnectionForm_principalConnectionForm`), defined as
   `PrincipalBundle.unitSectionConnectionForm _ G (G.smoothPotentialForm hA hAmem)`.
@@ -74,7 +74,7 @@ topology is `Matrix.linftyOpTopologicalSpace`, matching the canonical Lie-group 
 
 ## Main results
 
-* `ClosedSubgroup.mapCoeff_mvfderiv_smoothPotentialForm`: pushing `smoothPotentialForm` forward
+* `ClosedSubgroup.mapCoeff_matrixInclusionDeriv_smoothPotentialForm`: mapping `smoothPotentialForm`
   along the differential of the matrix inclusion at `1` recovers `smoothOneFormOfContDiffOn hA`.
 * `ClosedSubgroup.isConnectionForm_principalConnectionForm`: `principalConnectionForm` is a
   principal connection form on `Bundle.Trivial X G`.
@@ -185,7 +185,8 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_smoothPotentialForm {X : Opens 
 
 /-- Pushing `G.smoothPotentialForm hA hAmem` forward along the differential of the matrix inclusion
 at `1` recovers `smoothOneFormOfContDiffOn hA`. -/
-theorem mapCoeff_mvfderiv_smoothPotentialForm {X : Opens E} {A : E → E →L[ℝ] Matrix n n 𝕜}
+theorem mapCoeff_matrixInclusionDeriv_smoothPotentialForm {X : Opens E}
+    {A : E → E →L[ℝ] Matrix n n 𝕜}
     (hA : ContDiffOn ℝ ∞ A X) (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
     SmoothForm.mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv
         (G.smoothPotentialForm hA hAmem) =
@@ -275,15 +276,14 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_mextDeriv_smoothPotentialForm {
       RoughForm.mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv a.val =
         (smoothOneFormOfContDiffOn hA).val :=
     (SmoothForm.coe_mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv a).symm.trans
-      (congrArg Subtype.val (G.mapCoeff_mvfderiv_smoothPotentialForm hA hAmem))
+      (congrArg Subtype.val (G.mapCoeff_matrixInclusionDeriv_smoothPotentialForm hA hAmem))
   have hderiv :=
     (mextDeriv_mapCoeff (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv
       (a.isSmoothForm.of_le (by simp))).symm.trans (congrArg mextDeriv hmap)
-  exact (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply (mextDeriv a.val x ![v, w])).trans <|
-    (RoughForm.mapCoeff_apply (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv
-      (mextDeriv a.val) x ![v, w]).symm.trans <|
-    (congrArg (fun φ : RoughForm 𝓘(ℝ, E) X (Matrix n n 𝕜) 2 ↦ φ x ![v, w]) hderiv).trans <|
-    mextDeriv_smoothOneFormOfContDiffOn_apply hA x v w
+  rw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply,
+    ← RoughForm.mapCoeff_apply (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv,
+    hderiv]
+  exact mextDeriv_smoothOneFormOfContDiffOn_apply hA x v w
 
 /-- **Curvature of the local potential**: under `groupLieAlgebraEquivMatrixLieAlgebra`, the
 principal-bundle curvature formula `da + ½ [a ∧ a]` of `G.smoothPotentialForm hA hAmem` (using the
@@ -313,7 +313,7 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_gaugeCurvature_smoothPotentialF
       (continuousCommutator ℝ (R := Matrix n n 𝕜)) G.matrixInclusionDeriv
       hbracket (G.smoothPotentialForm hA hAmem)).trans
       (congrArg (gaugeCurvature (continuousCommutator ℝ (R := Matrix n n 𝕜)))
-        (G.mapCoeff_mvfderiv_smoothPotentialForm hA hAmem))
+        (G.mapCoeff_matrixInclusionDeriv_smoothPotentialForm hA hAmem))
   -- Fold the bracket and curvature into F so the mapCoeff rewrite below matches hcurv.
   change (G.groupLieAlgebraEquivMatrixLieAlgebra (F.val x ![v, w]) : Matrix n n 𝕜) = _
   rw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply,

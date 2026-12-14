@@ -248,12 +248,8 @@ theorem mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm_a
       (s := unitSection B G) (g := fun y ↦ (O y)⁻¹)
       ((contMDiff_unitSection (n := ∞) (IB := IB) (IF := IG) b).mdifferentiableAt (by simp))
       ((hO.inv b).mdifferentiableAt (by simp)) v
-  have ha : mpullback (F := EG) IB (IB.prod IG) (unitSection B G)
-      (unitSectionConnectionForm IG G a).val b ![v] = a.val b ![v] := by
-    have hm := congrArg (fun φ ↦ φ.val b ![v])
-      (mpullback_unitSection_unitSectionConnectionForm (IB := IB) (IG := IG) (G := G) a)
-    simpa only [SmoothForm.coe_mpullback] using hm
-  rw [inv_inv, ha] at h
+  rw [inv_inv, ← SmoothForm.coe_mpullback _ contMDiff_unitSection,
+    mpullback_unitSection_unitSectionConnectionForm] at h
   rw [SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_congr hf (hcomp ▸ hf) hcomp,
     SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
@@ -288,10 +284,9 @@ theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionC
         ![mfderiv IB (IB.prod IG) (unitSection B G) b v,
           mfderiv IB (IB.prod IG) (unitSection B G) b w] =
       (gaugeCurvature (𝔨 := EG) β a).val b ![v, w] := by
-    have hm := congrArg (fun φ ↦ φ.val b ![v, w])
-      (mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm
-        (IB := IB) (IG := IG) (G := G) β a)
-    simpa only [SmoothForm.coe_mpullback, TauCeti.mpullback_apply_pair] using hm
+    rw [← TauCeti.mpullback_apply_pair (I := IB) (I' := IB.prod IG) (F := EG)
+        (unitSection B G) _ b v w, ← SmoothForm.coe_mpullback _ contMDiff_unitSection,
+      mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm]
   have hu : (((trivialGauge (IB := IB) (IG := IG) hO)⁻¹).val (unitSection B G b))⁻¹ = O b := by
     rw [← trivialGauge_inv hO, trivialGauge_apply_unitSection, inv_inv]
   rw [SmoothForm.coe_mpullback, TauCeti.mpullback_apply_pair, hcurv, hu]

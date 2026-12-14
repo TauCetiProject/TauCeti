@@ -117,6 +117,8 @@ def groupLieAlgebraEquivMatrixLieAlgebra :
       rw [LieHom.coe_range, coe_groupLieAlgebraToMatrix, matrixInclusionDeriv]
       have hrange := congrArg (fun S : Submodule ℝ (Matrix n n 𝕜) ↦ (S : Set (Matrix n n 𝕜)))
         (G.range_mvfderiv_subtypeVal_subtypeVal 1)
+      -- `using!` identifies the Lie homomorphism domain `GroupLieAlgebra` with the
+      -- model space used by the derivative in `hrange`.
       simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe, h1,
         LieSubalgebra.coe_toSubmodule] using! hrange
 

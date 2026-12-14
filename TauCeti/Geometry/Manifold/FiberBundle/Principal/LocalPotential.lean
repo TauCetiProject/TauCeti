@@ -518,10 +518,8 @@ theorem IsConnectionForm.eq_sectionConnectionForm_mpullback
     ((hσ _).mdifferentiableAt (by simp))
     (.of_forall fun y ↦ proj_homeomorph G y (σ y))
     (fun v ↦ by
-      have hm := congrArg (fun φ ↦ φ.val (proj G P x) ![v])
-        (mpullback_sectionConnectionForm hσ
-          (SmoothForm.mpullback (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) hσ A))
-      simpa only [SmoothForm.coe_mpullback] using hm.symm)
+      rw [← SmoothForm.coe_mpullback _ hσ, ← SmoothForm.coe_mpullback _ hσ,
+        mpullback_sectionConnectionForm])
     rfl
   exact congrArg (fun φ ↦ φ ![w]) h
 

@@ -49,6 +49,7 @@ theorem op_trivialFiberCoord_smul_unitSection [Monoid G]
 
 /-- The fibre coordinate `(b, g) ↦ g` of the trivial bundle `B × G` turns the right action into
 right multiplication. -/
+@[simp]
 theorem trivialFiberCoord_op_smul [Monoid G]
     (x : ManifoldTotalSpace G (Bundle.Trivial B G)) (g : G) :
     trivialFiberCoord B G (op g • x) = trivialFiberCoord B G x * g := by
