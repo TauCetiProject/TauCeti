@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Logistic
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.ODE.ExistUnique
 
 /-!
