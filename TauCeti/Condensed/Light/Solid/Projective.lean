@@ -59,9 +59,7 @@ noncomputable def lightSolidPiCorepresentableBy (hR : Function.Surjective (Int.c
   homEquiv {M} := Equiv.ofBijective (fun f : lightSolidPi R ⟶ M ↦ nullSeqToPi R ≫ f.hom)
     ((nullSeqToPi_comp_bijective hR M.property).comp
       ((IsLightSolid (R := R)).fullyFaithfulι.map_bijective (lightSolidPi R) M))
-  homEquiv_comp _ _ := by
-    simp only [Equiv.ofBijective_apply]
-    exact (Category.assoc _ _ _).symm
+  homEquiv_comp _ _ := by simp
 
 /-- The correspondence `lightSolidPiCorepresentableBy` is restriction along the null sequence of
 unit vectors. -/
