@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.ExtendByZero
 public import TauCeti.Analysis.OperatorIdeal.Family.Lorentz
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Analysis.OperatorIdeal.Family.Compression
 
 /-!
 # Voiculescu's quasicentral modulus
@@ -60,9 +61,6 @@ liminf is taken along the order filter, not as an infimum: the infimum over all 
   `P + (1 - P) R_a (1 - P)`, which lies above a given finite-rank projection `P` and differs
   from `R_a` by an operator of gauge at most `2 Φ(P) ‖(1 - R_a) P‖ → 0`.
 * `TauCeti.quasicentralModulus_lorentz_le_liminf_of_tendsto`: the same bound for `k_(p,1)`.
-* `TauCeti.OperatorIdealFamily.gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le`,
-  `TauCeti.OperatorIdealFamily.gauge_extendByZero`: compression to complete subspaces does not
-  increase an operator-ideal gauge, and extension by zero from a complete subspace preserves it.
 * `TauCeti.quasicentralModulus_orthogonalProjectionOnto_comp_comp_subtypeL_le`: if a complete
   subspace `U` reduces every `t_j`, that is, every `t_j` commutes with the orthogonal projection
   onto `U`, then the restrictions `t_j|_U = U.orthogonalProjectionOnto ∘L t_j ∘L U.subtypeL`
@@ -424,39 +422,6 @@ theorem quasicentralModulus_lorentz_le_liminf_of_tendsto (p : ℝ) (hp : 1 ≤ p
   quasicentralModulus_le_liminf_of_tendsto
     (fun _ hT ↦ (OperatorIdealFamily.gauge_lorentz_lt_top_of_hasFiniteRange p hp
       (mem_finiteRankOperators.1 hT)).ne) t hR hRx
-
-namespace OperatorIdealFamily
-
-section Compression
-
-variable {E : Type v} {F : Type w}
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
-
-/-- Compressing a bounded operator `T : E →L[𝕜] F` to complete subspaces `V` of `E` and `W` of
-`F`, that is, passing to `W.orthogonalProjectionOnto ∘L T ∘L V.subtypeL`, does not increase an
-operator-ideal gauge. -/
-theorem gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le
-    (Φ : OperatorIdealFamily.{u, v, w} 𝕜) (W : Submodule 𝕜 F) [CompleteSpace W]
-    (V : Submodule 𝕜 E) [CompleteSpace V] (T : E →L[𝕜] F) :
-    Φ.gauge (W.orthogonalProjectionOnto ∘L T ∘L V.subtypeL) ≤ Φ.gauge T :=
-  (Φ.gauge_comp_left_le_self W.orthogonalProjectionOnto_norm_le _).trans
-    (Φ.gauge_comp_right_le_self _ (Submodule.norm_subtypeL_le V))
-
-end Compression
-
-/-- Extending an operator on a complete subspace `U` by zero on `Uᗮ` does not change its
-operator-ideal gauge: `Φ(U.extendByZero S) = Φ(S)`. -/
-@[simp]
-theorem gauge_extendByZero (Φ : OperatorIdealFamily.{u, v, v} 𝕜) (U : Submodule 𝕜 H)
-    [CompleteSpace U] (S : U →L[𝕜] U) : Φ.gauge (U.extendByZero S) = Φ.gauge S := by
-  refine le_antisymm ?_ ?_
-  · rw [Submodule.extendByZero_def]
-    exact (Φ.gauge_comp_left_le_self (Submodule.norm_subtypeL_le U) _).trans
-      (Φ.gauge_comp_right_le_self S U.orthogonalProjectionOnto_norm_le)
-  · simpa using Φ.gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le U U (U.extendByZero S)
-
-end OperatorIdealFamily
 
 section Reducing
 
