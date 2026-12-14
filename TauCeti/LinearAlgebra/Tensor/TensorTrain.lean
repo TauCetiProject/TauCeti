@@ -16,9 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 
 A tensor of order `d` with dimensions `n : Fin d → ℕ` is a function
 `T : (∀ i, Fin (n i)) → F`. Its unfolding `cutUnfold T k` at the cut `k` is the matrix with rows
-indexed by the modes `0, …, k - 1` and columns by the others. The tensor has a tensor train with
-bond dimensions `r : Fin (d + 1) → ℕ`, `HasTensorTrain T r`, when `r 0 = r d = 1` and there are
-cores `G j : Fin (r j) → Fin (r (j + 1)) → Fin (n j) → F` with
+indexed by the modes `0, …, k - 1` and columns by the others, and `cutApply T k M` applies a
+matrix `M` on its row side. The tensor has a tensor train with bond dimensions
+`r : Fin (d + 1) → ℕ`, `HasTensorTrain T r`, when `r 0 = r d = 1` and there are cores
+`G j : Fin (r j) → Fin (r (j + 1)) → Fin (n j) → F` with
 `T i = ∑ b, ∏ j, G j (b j) (b (j + 1)) (i j)`, the sum running over all bond indices `b`; in
 matrix form, `T i` is the product of the `r j × r (j + 1)` matrices `G j (·) (·) (i j)`.
 
@@ -37,11 +38,16 @@ Frobenius distance `sqDist` (`TauCeti.exists_isMinOn_sqDist_hasTensorTrain`).
 
 * `TauCeti.cutUnfold`: the unfolding of a tensor at the cut between its first `k` modes and the
   others.
+* `TauCeti.cutApply`: the action of a matrix on the row side of the cut `k`.
 * `TauCeti.HasTensorTrain`: the tensor-train format with bond dimensions `r`, trivial at both
   ends.
 
 ## Main results
 
+* `TauCeti.cutUnfold_injective`, `TauCeti.cutUnfold_cutApply`,
+  `TauCeti.sqDist_eq_frobenius_norm_cutUnfold_sub_sq`: a tensor is determined by its unfolding at
+  the cut `k`, on which `cutApply` is matrix multiplication and which preserves squared Frobenius
+  distances.
 * `TauCeti.HasTensorTrain.rank_cutUnfold_le`: the unfolding of a tensor train at the cut `k` has
   rank at most `r k`.
 * `TauCeti.hasTensorTrain_iff_cutRank_le`: tensor-train ranks are cut ranks.
@@ -60,6 +66,7 @@ Frobenius distance `sqDist` (`TauCeti.exists_isMinOn_sqDist_hasTensorTrain`).
 public section
 
 open Finset Matrix
+open scoped Matrix.Norms.Frobenius
 
 namespace TauCeti
 
@@ -76,6 +83,12 @@ def cutUnfold (T : (∀ i, Fin (n i)) → F) (k : ℕ) :
     Matrix (∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
       (∀ j : {j : Fin d // k ≤ j.val}, Fin (n j.val)) F :=
   of fun a b ↦ T fun j ↦ if hj : j.val < k then a ⟨j, hj⟩ else b ⟨j, Nat.le_of_not_gt hj⟩
+
+/-- Unfolding `cutUnfold`. -/
+theorem cutUnfold_def (T : (∀ i, Fin (n i)) → F) (k : ℕ) :
+    cutUnfold T k =
+      of fun a b ↦ T fun j ↦ if hj : j.val < k then a ⟨j, hj⟩ else b ⟨j, Nat.le_of_not_gt hj⟩ :=
+  (rfl)
 
 /-- The entries of the unfolding at the cut `k`. -/
 @[simp]
@@ -118,11 +131,70 @@ theorem cutUnfold_apply_self (T : (∀ i, Fin (n i)) → F) (k : ℕ) (x : ∀ i
     cutUnfold T k (fun j ↦ x j) (fun j ↦ x j) = T x := by
   rw [cutUnfold_eq_cutMerge, cutMerge_self]
 
+/-- The splitting of an index at the cut `k` into its coordinates at the modes `j < k` and at the
+others. -/
+private def cutEquiv (k : ℕ) :
+    (∀ i, Fin (n i)) ≃ (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) ×
+      (∀ j : {j : Fin d // k ≤ j.val}, Fin (n j.val)) where
+  toFun x := (fun j ↦ x j, fun j ↦ x j)
+  invFun p := cutMerge k p.1 p.2
+  left_inv := cutMerge_self k
+  right_inv _ :=
+    Prod.ext (funext fun j ↦ cutMerge_of_lt _ _ j.property)
+      (funext fun j ↦ cutMerge_of_le _ _ j.property)
+
+/-- A tensor is determined by its unfolding at the cut `k`. -/
+theorem cutUnfold_injective (k : ℕ) :
+    Function.Injective fun T : (∀ i, Fin (n i)) → F ↦ cutUnfold T k := by
+  intro T u h
+  funext x
+  rw [← cutUnfold_apply_self T k x, ← cutUnfold_apply_self u k x]
+  exact congrFun₂ h _ _
+
+/-- The squared Frobenius distance of two tensors is the squared Frobenius norm of the difference
+of their unfoldings at the cut `k`, for every `k`. -/
+theorem sqDist_eq_frobenius_norm_cutUnfold_sub_sq [SeminormedAddCommGroup F]
+    (T u : (∀ i, Fin (n i)) → F) (k : ℕ) :
+    sqDist T u = ‖cutUnfold T k - cutUnfold u k‖ ^ 2 := by
+  rw [sqDist_def, frobenius_norm_sq_eq_sum_norm_sq, ← Fintype.sum_prod_type',
+    ← (cutEquiv k).sum_comp]
+  simp only [Matrix.sub_apply, cutEquiv, Equiv.coe_fn_mk, cutUnfold_apply_self]
+
 /-- The unfolding at the cut `k` depends continuously on the tensor. -/
 @[fun_prop]
 theorem continuous_cutUnfold [TopologicalSpace F] (k : ℕ) :
     Continuous fun T : (∀ i, Fin (n i)) → F ↦ cutUnfold T k :=
   continuous_matrix fun _ _ ↦ continuous_apply _
+
+section Semiring
+
+variable [NonUnitalNonAssocSemiring F]
+
+/-- The action of a matrix `M` on the row side of the cut `k`: the tensor whose unfolding at the
+cut `k` is `M * cutUnfold T k`. -/
+def cutApply (T : (∀ i, Fin (n i)) → F) (k : ℕ)
+    (M : Matrix (∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
+      (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) F) : (∀ i, Fin (n i)) → F :=
+  fun x ↦ (M * cutUnfold T k) (fun j ↦ x j.val) (fun j ↦ x j.val)
+
+/-- Unfolding `cutApply`. -/
+theorem cutApply_def (T : (∀ i, Fin (n i)) → F) (k : ℕ)
+    (M : Matrix (∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
+      (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) F) :
+    cutApply T k M = fun x ↦ (M * cutUnfold T k) (fun j ↦ x j.val) (fun j ↦ x j.val) := (rfl)
+
+/-- The unfolding at the cut `k` of `cutApply T k M` is `M * cutUnfold T k`. -/
+@[simp]
+theorem cutUnfold_cutApply (T : (∀ i, Fin (n i)) → F) (k : ℕ)
+    (M : Matrix (∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
+      (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) F) :
+    cutUnfold (cutApply T k M) k = M * cutUnfold T k := by
+  ext a b
+  rw [cutUnfold_eq_cutMerge, cutApply_def]
+  exact congrArg₂ (M * cutUnfold T k) (funext fun j ↦ cutMerge_of_lt _ _ j.property)
+    (funext fun j ↦ cutMerge_of_le _ _ j.property)
+
+end Semiring
 
 end CutUnfold
 
@@ -457,6 +529,7 @@ private theorem hasTensorTrain_of_rank_cutUnfold_le {T : (∀ i, Fin (n i)) → 
   rw [← cutUnfold_apply_self T d x,
     cutUnfold_eq_sum_trainLeft_frameCore x₀ V Z (h0 ⟨0, Nat.zero_lt_succ d⟩ rfl) hVZ x d le_rfl]
   rw [sum_prod_eq_sum_trainLeft]
+  -- `Fin.last d` is by definition `⟨d, _⟩`, the cut at which the unfolding is `T`
   have hZ : ∀ α c, Z ⟨d, Nat.lt_succ_self d⟩ α c = 1 := hlast (Fin.last d) rfl
   exact sum_congr rfl fun α _ ↦ by rw [hZ, mul_one]
 
@@ -501,11 +574,8 @@ theorem exists_isMinOn_sqDist_hasTensorTrain {𝕜 : Type*} [NormedField 𝕜] [
     (r : Fin (d + 1) → ℕ) (h₀ : r 0 = 1) (hd : r (Fin.last d) = 1)
     (T : (∀ i, Fin (n i)) → 𝕜) :
     ∃ u, HasTensorTrain u r ∧ ∀ w, HasTensorTrain w r → sqDist T u ≤ sqDist T w := by
-  obtain ⟨u₀, hu₀⟩ : ∃ u₀ : (∀ i, Fin (n i)) → 𝕜, HasTensorTrain u₀ r :=
+  obtain ⟨u, hu, hmin⟩ := exists_isMinOn_sqDist_of_isClosed T (isClosed_setOf_hasTensorTrain r)
     ⟨_, h₀, hd, 0, fun _ ↦ rfl⟩
-  have hfar := (tendsto_sqDist_cocompact_atTop T).eventually_ge_atTop (sqDist T u₀)
-  obtain ⟨u, hu, hmin⟩ := (continuous_sqDist T).continuousOn.exists_isMinOn'
-    (isClosed_setOf_hasTensorTrain r) hu₀ (hfar.filter_mono inf_le_left)
   exact ⟨u, hu, fun w hw ↦ hmin hw⟩
 
 end TauCeti
