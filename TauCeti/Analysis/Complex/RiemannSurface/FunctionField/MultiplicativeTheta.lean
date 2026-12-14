@@ -61,6 +61,7 @@ theorem finitePart_multThetaFun (z : ℂˣ) :
   finitePart_of_eq_coe (multThetaFun_apply q hq z)
 
 /-- The multiplicative theta function is nonzero in `MeromorphicFunction ℂˣ`. -/
+@[simp]
 theorem multThetaFun_ne_zero : multThetaFun q hq ≠ 0 := by
   intro hz
   have h' := congrArg (fun f : MeromorphicFunction ℂˣ ↦ f (1 : ℂˣ)) hz
@@ -93,6 +94,7 @@ theorem qCharFun_def (c : ℂˣ) :
   (rfl)
 
 /-- For every `c : ℂˣ`, `qCharFun q hq c` is nonzero in `MeromorphicFunction ℂˣ`. -/
+@[simp]
 theorem qCharFun_ne_zero (c : ℂˣ) : qCharFun q hq c ≠ 0 :=
   div_ne_zero (multThetaFun_ne_zero q hq)
     ((map_ne_zero (rescale c)).mpr (multThetaFun_ne_zero q hq))
@@ -100,7 +102,7 @@ theorem qCharFun_ne_zero (c : ℂˣ) : qCharFun q hq c ≠ 0 :=
 /-- At `c = 1`, the `q`-character is `1`. -/
 @[simp]
 theorem qCharFun_one : qCharFun q hq 1 = 1 := by
-  simp [qCharFun, div_self (multThetaFun_ne_zero q hq)]
+  simp [qCharFun]
 
 /-- Identification of `qCharFun` with `ofMeromorphicOnUnits` applied to `TauCeti.qChar`. -/
 theorem qCharFun_eq_ofMeromorphicOnUnits (c : ℂˣ) :
@@ -158,6 +160,7 @@ theorem qCharEllipticFactorFun_def (c d : ℂˣ) :
   (rfl)
 
 /-- Every elliptic comparison factor `qCharEllipticFactorFun` is nonzero. -/
+@[simp]
 theorem qCharEllipticFactorFun_ne_zero (c d : ℂˣ) :
     qCharEllipticFactorFun q hq c d ≠ 0 :=
   div_ne_zero (mul_ne_zero (qCharFun_ne_zero q hq c) (qCharFun_ne_zero q hq d))
@@ -173,13 +176,13 @@ theorem qCharEllipticFactorFun_comm (c d : ℂˣ) :
 @[simp]
 theorem qCharEllipticFactorFun_one_left (d : ℂˣ) :
     qCharEllipticFactorFun q hq 1 d = 1 := by
-  simp [qCharEllipticFactorFun_def, div_self (qCharFun_ne_zero q hq d)]
+  simp [qCharEllipticFactorFun_def]
 
 /-- At `d = 1`, the elliptic comparison factor is `1`. -/
 @[simp]
 theorem qCharEllipticFactorFun_one_right (c : ℂˣ) :
     qCharEllipticFactorFun q hq c 1 = 1 := by
-  simp [qCharEllipticFactorFun_def, div_self (qCharFun_ne_zero q hq c)]
+  simp [qCharEllipticFactorFun_def]
 
 /-- Tensor product comparison for two `q`-characters in `MeromorphicFunction ℂˣ`. -/
 theorem qCharFun_mul_qCharFun (c d : ℂˣ) :

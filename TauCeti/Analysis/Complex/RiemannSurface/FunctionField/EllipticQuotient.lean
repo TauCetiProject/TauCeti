@@ -145,8 +145,9 @@ section EllipticDescent
 `ℂˣ ⧸ Subgroup.zpowers q` if and only if it is fixed by `rescale q`. -/
 theorem mem_range_comapQuotientZPowers_iff (f : 𝓜) :
     f ∈ (comapQuotientZPowers q).toRingHom.range ↔ rescale q f = f := by
-  change f ∈ (comapQuotientZPowers q).fieldRange ↔ rescale q f = f
-  rw [fieldRange_comapQuotientZPowers, IntermediateField.mem_fixedField_zpowers_iff]
+  rw [RingHom.mem_range, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    ← AlgHom.mem_fieldRange (f := comapQuotientZPowers q),
+    fieldRange_comapQuotientZPowers, IntermediateField.mem_fixedField_zpowers_iff]
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
