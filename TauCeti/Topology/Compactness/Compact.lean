@@ -521,8 +521,9 @@ theorem _root_.IsCompact.inter_of_subset_iUnion {ι : Type*} {K : Set X} {U : ι
 /-- If open embeddings `e i` have ranges that cover a compact set `K` and meet it in pairwise
 disjoint sets, then each preimage `e i ⁻¹' K` is compact: it is the preimage of the compact set
 `K ∩ range (e i)` (`IsCompact.inter_of_subset_iUnion`). -/
-theorem _root_.IsCompact.preimage_of_subset_iUnion_range {ι Y : Type*} [TopologicalSpace Y]
-    {K : Set X} {e : ι → Y → X} (hK : IsCompact K) (he : ∀ i, IsOpenEmbedding (e i))
+theorem _root_.IsCompact.preimage_of_subset_iUnion_range {ι : Type*} {Y : ι → Type*}
+    [∀ i, TopologicalSpace (Y i)] {K : Set X} {e : ∀ i, Y i → X} (hK : IsCompact K)
+    (he : ∀ i, IsOpenEmbedding (e i))
     (hdisj : Pairwise fun i j ↦ Disjoint (K ∩ range (e i)) (K ∩ range (e j)))
     (hKe : K ⊆ ⋃ i, range (e i)) (i : ι) :
     IsCompact (e i ⁻¹' K) := by

@@ -44,11 +44,11 @@ a positive cohomology assignment other than positivity:
 **The charge of a relative class.** Pairing with a class `c ∈ H²(Y, Y ∖ Z; ℤ)` turns these laws
 into the laws of an integer assignment: the **charge** `TauCeti.relativeCharge c σ` is the Kronecker
 pairing `⟨c, σ_*[𝔻]_A⟩ = ⟨σ^* c, [𝔻]_A⟩`, the relative Euler degree of `c` along `σ`. It is additive
-in `c` (`TauCeti.relativeCharge_add`, `TauCeti.relativeCharge_zsmul`) and obeys the vacuum,
-homotopy, degree and additivity laws for every `c` (`TauCeti.relativeCharge_eq_zero`,
-`TauCeti.relativeCharge_eq_of_homotopy`, `TauCeti.relativeCharge_comp`,
-`TauCeti.relativeCharge_eq_sum`). When it is positive on the nonconstant pseudoholomorphic
-discs meeting `Z`, the charges form a positive cohomology assignment
+in `c` (`TauCeti.relativeCharge_add`, `TauCeti.relativeCharge_zsmul`, `TauCeti.relativeCharge_sum`)
+and obeys the vacuum, homotopy, degree and additivity laws for every `c`
+(`TauCeti.relativeCharge_eq_zero`, `TauCeti.relativeCharge_eq_of_homotopy`,
+`TauCeti.relativeCharge_comp`, `TauCeti.relativeCharge_eq_sum`). When it is positive on the
+nonconstant pseudoholomorphic discs meeting `Z`, the charges form a positive cohomology assignment
 (`TauCeti.PositiveCohomologyAssignment.ofRelativeClass`).
 
 **Sections of line bundles.** For a continuous map `α` to the total space of a complex line bundle,
@@ -178,7 +178,7 @@ theorem relativeDiscClass_eq_sum_of_isOpenEmbedding {ι : Type} [Fintype ι] {σ
   set O := (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe
   rw [relativeDiscClass, O.fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding _ h he
     (fun i k hik ↦ (hdisj hik).mono inter_subset_right inter_subset_right)
-    (fun z hz ↦ mem_iUnion.2 (hcov z hz)) h', map_sum]
+    (fun z hz ↦ mem_iUnion.2 (hcov z hz)), map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- Each `e i` pulls the orientation of `𝔻` back to itself.
   have hO : O.comap (he i) = O := by rw [HomologicalOrientation.comap_comap]; exact ho i
@@ -286,6 +286,17 @@ theorem relativeCharge_zsmul (m : ℤ)
     relativeCharge (m • c) σ h = m * relativeCharge c σ h := by
   simp [relativeCharge]
 
+/-- The charge of a finite sum of classes is the sum of their charges. -/
+@[simp]
+theorem relativeCharge_sum {ι : Type*} (s : Finset ι)
+    (c : ι → (TopPair.ofSubset (Zᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) :
+    relativeCharge (∑ i ∈ s, c i) σ h = ∑ i ∈ s, relativeCharge (c i) σ h := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => rw [Finset.sum_cons, Finset.sum_cons, relativeCharge_add, ih]
+
 /-! ### The laws of the charge -/
 
 section Laws
@@ -328,11 +339,11 @@ theorem relativeCharge_eq_sum_of_isOpenEmbedding {ι : Type} [Fintype ι] {σ : 
     (hdisj : Pairwise fun i j ↦ Disjoint (range (e i)) (range (e j)))
     (hcov : ∀ z, σ z ∈ Z → ∃ i, z ∈ range (e i)) (h' : ∀ i, IsCompact ((σ.comp (e i)) ⁻¹' Z)) :
     relativeCharge c σ h = ∑ i, relativeCharge c (σ.comp (e i)) (h' i) := by
-  rw [relativeCharge,
-    ContinuousMap.relativeDiscClass_eq_sum_of_isOpenEmbedding h e he ho hdisj hcov h', map_sum]
-  -- `ULift.down` commutes with finite sums, being additive.
-  simpa only [AddMonoidHom.mk'_apply, relativeCharge] using
-    map_sum (AddMonoidHom.mk' (ULift.down : ULift.{0} ℤ → ℤ) fun _ _ ↦ ULift.add_down) _ _
+  -- `ULift.down` is the linear equivalence `ULift.moduleEquiv`, so it commutes with finite sums.
+  rw [relativeCharge_def,
+    ContinuousMap.relativeDiscClass_eq_sum_of_isOpenEmbedding h e he ho hdisj hcov h', map_sum,
+    ← ULift.moduleEquiv_apply (R := ℤ), map_sum]
+  simp only [ULift.moduleEquiv_apply, relativeCharge_def]
 
 /-- **Additivity.** If finitely many disjoint round discs `B(cᵢ, rᵢ) ⊆ 𝔻` contain `σ⁻¹(Z)`, the
 charge of `σ` is the sum of the charges of its restrictions `σ ∘ sᵢ` to them, where
