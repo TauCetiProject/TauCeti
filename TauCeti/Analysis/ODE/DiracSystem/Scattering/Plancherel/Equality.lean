@@ -22,7 +22,7 @@ infinite-time transmission coefficient (`TauCeti.diracScatteringABoundary`) and 
 boundary function of its non-linear Fourier transform (`TauCeti.diracNonlinearFourierBoundary`).
 The non-linear Plancherel inequality `∫ log |a(∞, x)| dx ≤ (π/2) ∫₀^∞ |q|²`
 (`TauCeti.integral_log_norm_diracScatteringABoundary_le`) is an equality, the boundary
-defect `|a(∞, x)|² - |b(∞, x)|²` is identically `1`, and `a(∞, ·)` is an outer function.
+defect `|a(∞, x)|² - |b(∞, x)|²` equals `1` almost everywhere, and `a(∞, ·)` is an outer function.
 
 ## Main results
 
@@ -197,15 +197,12 @@ private theorem ae_le_log_norm_diracScatteringABoundary {s ε : ℝ} (hs : 0 ≤
     ae_norm_diracNonlinearFourierBoundary_lt_one hq₂,
     ae_neg_log_one_sub_norm_diracNonlinearFourierBoundary_sq_le hq₂] with x hfac ha₂ hρ₂ hL₂
   have hA₀ := diracScatteringA_ne_zero_of_im_nonneg hI hs (z := x) (by simp)
+  have hu := norm_exp_mul_conj_diracScatteringA_div_eq_one hI hs x
   set a₁ := diracScatteringA q s x
   set a₂ := diracScatteringABoundary (fun u ↦ q (s + u)) x
   set u := exp (2 * I * (s * x)) * conj a₁ / a₁
   set ρ₂ := diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x
   set ρ₁ := diracScatteringRho q s x
-  have hu : ‖u‖ = 1 := by
-    simp only [u, mul_div_assoc, norm_mul, ← Circle.ofConjDivSelf_coe _ hA₀, Circle.norm_coe,
-      Complex.norm_exp]
-    simp
   -- `|a₁|² (1 - |ρ₁|²) = 1`, so `|ρ₁| < 1` and `-log (1 - |ρ₁|²) = 2 log |a₁|`
   have hD₁ : 0 < 1 - ‖ρ₁‖ ^ 2 := pos_of_mul_pos_right
     ((norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq hI hs x).symm ▸ one_pos)
