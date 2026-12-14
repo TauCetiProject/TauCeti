@@ -79,8 +79,8 @@ theorem exists_pos_mpullback_eq_smul [PreconnectedSpace M] (Φ : M ≃ₘ^n⟮I,
       ext v
       rw [mpullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, he]
       rfl
-    rw [hpb, Ne, ContinuousAlternatingMap.compContinuousLinearMap_continuousLinearEquiv_eq_zero_iff]
-    exact h0' (Φ x)
+    rw [hpb]
+    exact (e.symm.continuousAlternatingMapCongrLeft (ι := Fin k)).map_ne_zero_iff.2 (h0' (Φ x))
   -- Hence it is a nonzero multiple of the top form `φ x`.
   obtain ⟨c, hc⟩ := ContinuousAlternatingMap.exists_eq_smul_of_ne_zero
     (hk.trans (Fintype.card_fin k).symm) (h0 x) (mpullback I I' Φ φ' x)
