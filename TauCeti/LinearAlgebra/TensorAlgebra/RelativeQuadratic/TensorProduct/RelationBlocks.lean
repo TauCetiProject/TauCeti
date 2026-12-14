@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.TensorProduct.Induction
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.TensorProduct.Relations
 
 /-!
 # Four blocks of the product relation bimodule
@@ -26,7 +26,6 @@ public section
 
 noncomputable section
 
-open MulOpposite
 open scoped TensorProduct TauCeti.Algebra.TensorProduct.External TauCeti.RelativeQuadraticAlgebra
 
 namespace TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
@@ -39,38 +38,10 @@ local notation "C" => A ⊗[k] B
 local notation "G" => GeneratorModule k A B V W
 local notation "U" => BalancedTensorProduct k C G G
 local notation "F" => fourBlocks k A B V W
-local notation "mkG" => GeneratorModule.mk k A B V W
 
 local notation "E" => C ⊗[k] Cᵐᵒᵖ
 local notation "L" => BalancedTensorProduct k A V V ⊗[k] B
 local notation "J" => A ⊗[k] BalancedTensorProduct k B W W
-local notation "M" => V ⊗[k] W
-
-section Induction
-
-variable [Ring A] [Algebra k A] [Semiring B] [Algebra k B]
-  [AddCommGroup V] [Module k V] [Module A V] [Module Aᵐᵒᵖ V]
-  [IsScalarTower k A V] [IsScalarTower k Aᵐᵒᵖ V]
-  [AddCommMonoid W] [Module k W] [Module B W] [Module Bᵐᵒᵖ W]
-  [IsScalarTower k B W] [IsScalarTower k Bᵐᵒᵖ W]
-
-/-- To check an additive predicate on the balanced generator square, it suffices to
-check pairs of generators with pure tensors in all four coordinates. -/
-@[elab_as_elim]
-theorem GeneratorModule.square_induction_on {p : U → Prop} (z : U)
-    (ht : ∀ (v : V) (d : B) (c : A) (w : W) (v' : V) (d' : B) (c' : A) (w' : W),
-      p (tmul k C (mkG (v ⊗ₜ[k] d) (c ⊗ₜ[k] w)) (mkG (v' ⊗ₜ[k] d') (c' ⊗ₜ[k] w'))))
-    (ha : ∀ x y, p x → p y → p (x + y)) : p z := by
-  refine BalancedTensorProduct.induction_on k C z ?_ ha
-  intro x y
-  induction x using GeneratorModule.inductionOn_tmul with
-  | ha x x' hx hx' => rw [add_tmul]; exact ha _ _ hx hx'
-  | ht v d c w =>
-    induction y using GeneratorModule.inductionOn_tmul with
-    | ha y y' hy hy' => rw [tmul_add]; exact ha _ _ hy hy'
-    | ht v' d' c' w' => exact ht v d c w v' d' c' w'
-
-end Induction
 
 attribute [local instance 100] leftModule rightModule leftIsScalarTower rightIsScalarTower
   outerSMulCommClass TensorProduct.Algebra.module
@@ -117,51 +88,9 @@ variable [Ring A] [Algebra k A] [Ring B] [Algebra k B]
   [AddCommGroup W] [Module k W] [Module B W] [Module Bᵐᵒᵖ W]
   [IsScalarTower k B W] [IsScalarTower k Bᵐᵒᵖ W]
 
-/-- A tensor satisfying the crossing equation splits as its two pure terms and one
-element of the mixed crossing graph. -/
-theorem sum_fourBlocks_symm_of_mixed_eq (q : k) {z : U}
-    (h : (F z).1.2 = -(q • (F z).2.1)) :
-    (F).symm (((F z).1.1, 0), (0, 0)) + (F).symm ((0, -(q • (F z).2.1)), ((F z).2.1, 0)) +
-      (F).symm ((0, 0), (0, (F z).2.2)) = z := by
-  rw [← map_add, ← map_add, LinearEquiv.symm_apply_eq]
-  ext <;> simp [h]
-
 variable [SMulCommClass A Aᵐᵒᵖ V] [SMulCommClass B Bᵐᵒᵖ W]
 
-/-- The left outer action operates componentwise under the four-block decomposition. -/
-theorem fourBlocks_smul (c : C) (z : U) : F (c • z) = c • F z := by
-  induction c using TensorProduct.inductionOn with
-  | add a b ha hb => rw [add_smul, map_add, ha, hb, add_smul]
-  | tmul a b =>
-    induction z using GeneratorModule.square_induction_on with
-    | ha x y hx hy => rw [smul_add, map_add, map_add, smul_add, hx, hy]
-    | ht v d c w v' d' c' w' =>
-      simp [mul_assoc, mul_smul, smul_comm a (op c') v, smul_comm b (op d') w]
-
-/-- The right outer action operates componentwise under the four-block decomposition. -/
-theorem fourBlocks_op_smul (c : C) (z : U) : F (op c • z) = op c • F z := by
-  induction c using TensorProduct.inductionOn with
-  | add a b ha hb => rw [op_add, add_smul, map_add, ha, hb, add_smul]
-  | tmul a b =>
-    induction z using GeneratorModule.square_induction_on with
-    | ha x y hx hy => rw [smul_add, map_add, map_add, smul_add, hx, hy]
-    | ht v d c w v' d' c' w' =>
-      simp [smul_eq_mul_unop, mul_assoc, op_mul, mul_smul, smul_comm d (op b), smul_comm c (op a)]
-
-/-- The four-block decomposition is linear over the enveloping algebra of the product base. -/
-private def fourBlocksBimodule : U ≃ₗ[E] (L × M) × (M × J) where
-  __ := (F).toAddEquiv
-  map_smul' c z := by
-    change F (c • z) = c • F z
-    let f := Algebra.TensorProduct.linearMapOfFactors (A := C) (B := Cᵐᵒᵖ) U (F).toLinearMap
-      (fun a z ↦ by ext <;> simp [TensorProduct.Algebra.smul_def, fourBlocks_smul])
-      (fun b z ↦ by
-        obtain ⟨b, rfl⟩ := op_surjective b
-        ext <;> simp [TensorProduct.Algebra.smul_def, fourBlocks_op_smul])
-    simpa only [f, Algebra.TensorProduct.linearMapOfFactors_apply, LinearEquiv.coe_toLinearMap]
-      using f.map_smul c z
-
-local notation "D" => fourBlocksBimodule (k := k) (A := A) (B := B) (V := V) (W := W)
+local notation "D" => fourBlocksBimodule k A B V W
 
 variable (R : Relations k A V) (P : Relations k B W) (q : k)
 
@@ -171,20 +100,32 @@ private theorem pure_left {x : L} (hx : x ∈ leftRelationBlock (B := B) R) :
     (F).symm ((x, 0), (0, 0)) ∈ Q := by
   let i : L →ₗ[E] U :=
     (D).symm.toLinearMap ∘ₗ LinearMap.inl E _ _ ∘ₗ LinearMap.inl E _ _
+  have hi (x : L) : i x = (F).symm ((x, 0), (0, 0)) := by
+    simp only [i, LinearMap.comp_apply, LinearMap.inl_apply, LinearEquiv.coe_toLinearMap,
+      fourBlocksBimodule_symm_apply, Prod.mk_zero_zero]
+  rw [← hi]
   suffices leftRelationBlock (B := B) R ≤ (Q).comap i from this hx
   rw [leftRelationBlock_eq_span]
   apply Submodule.span_le.mpr
   rintro _ ⟨z, hz, rfl⟩
+  apply Submodule.mem_comap.mpr
+  rw [hi]
   exact left_mem_productRelations R P q hz
 
 private theorem pure_right {y : J} (hy : y ∈ rightRelationBlock (A := A) P) :
     (F).symm ((0, 0), (0, y)) ∈ Q := by
   let i : J →ₗ[E] U :=
     (D).symm.toLinearMap ∘ₗ LinearMap.inr E _ _ ∘ₗ LinearMap.inr E _ _
+  have hi (y : J) : i y = (F).symm ((0, 0), (0, y)) := by
+    simp only [i, LinearMap.comp_apply, LinearMap.inr_apply, LinearEquiv.coe_toLinearMap,
+      fourBlocksBimodule_symm_apply, Prod.mk_zero_zero]
+  rw [← hi]
   suffices rightRelationBlock (A := A) P ≤ (Q).comap i from this hy
   rw [rightRelationBlock_eq_span]
   apply Submodule.span_le.mpr
   rintro _ ⟨z, hz, rfl⟩
+  apply Submodule.mem_comap.mpr
+  rw [hi]
   exact right_mem_productRelations R P q hz
 
 /-- Membership in the full relation bimodule amounts to two independent pure block conditions
@@ -210,7 +151,7 @@ theorem mem_productRelations_iff {z : U} :
       refine ⟨Submodule.add_mem _ hx.1 hy.1, Submodule.add_mem _ hx.2.1 hy.2.1, ?_⟩
       simp [hx.2.2, hy.2.2, smul_add, add_comm]
     | smul c x _ hx =>
-      rw [show F (c • x) = c • F x from (D).map_smul c x]
+      rw [fourBlocks_enveloping_smul]
       refine ⟨Submodule.smul_mem _ c hx.1, Submodule.smul_mem _ c hx.2.1, ?_⟩
       simp only [Prod.smul_fst, Prod.smul_snd, hx.2.2, smul_neg, neg_inj]
       exact (TensorProduct.Algebra.moduleAux c).map_smul q _

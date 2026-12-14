@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.TensorProduct.Induction
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.TensorProduct.Module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.External
 
 /-!
 # Right dual of the generating bimodule of a tensor product
 
-The generators of the product of the dual presentations identify with the right dual of
-the original product generators. On each summand, the regular module contributes left
-multiplication by the corresponding coefficient. Both actions of the tensor product
-algebra are preserved, so the comparison induces an equivalence of balanced squares.
+The dual generators of the two factors act on product generators by the external
+pairing. The regular coefficients act by left multiplication. This map respects both
+actions, so it induces a map of balanced squares. When `V` and `W` are finitely generated
+projective as right modules over `A` and `B`, respectively, both maps are equivalences.
 
 ## Source
 
@@ -39,8 +39,6 @@ section Generators
 variable (k A B V W : Type*) [CommSemiring k] [Semiring A] [Algebra k A] [Semiring B] [Algebra k B]
   [AddCommMonoid V] [Module k V] [Module Aᵐᵒᵖ V] [IsScalarTower k Aᵐᵒᵖ V]
   [AddCommMonoid W] [Module k W] [Module Bᵐᵒᵖ W] [IsScalarTower k Bᵐᵒᵖ W]
-  [Module.Projective Aᵐᵒᵖ V] [Module.Finite Aᵐᵒᵖ V]
-  [Module.Projective Bᵐᵒᵖ W] [Module.Finite Bᵐᵒᵖ W]
 
 local notation "C" => A ⊗[k] B
 local notation "F" => BimoduleRightDual A V
@@ -52,58 +50,54 @@ local notation "mkD" => GeneratorModule.mk k A B F J
 
 attribute [local instance 100] Algebra.TensorProduct.External.rightAction
 
-/-- The dual generators of the two factors give all right-linear functionals on the product
-generators. Both regular factors act by left multiplication. -/
-def generatorDualEquiv : Gd ≃ₗ[k] BimoduleRightDual C G := by
-  letI : Module.Finite Aᵐᵒᵖ A := .equiv (opLinearEquiv Aᵐᵒᵖ).symm
-  letI : Module.Free Aᵐᵒᵖ A := .of_equiv (opLinearEquiv Aᵐᵒᵖ).symm
-  letI : Module.Finite Bᵐᵒᵖ B := .equiv (opLinearEquiv Bᵐᵒᵖ).symm
-  letI : Module.Free Bᵐᵒᵖ B := .of_equiv (opLinearEquiv Bᵐᵒᵖ).symm
+/-- The product of the two dual generator families maps to the right dual of the
+product generators, using the external pairing on each summand. -/
+def generatorDualMap : Gd →ₗ[k] BimoduleRightDual C G := by
   let e : G ≃ₗ[Cᵐᵒᵖ] (V ⊗[k] B) × (A ⊗[k] W) :=
     { __ := (generatorEquiv k A B V W).toAddEquiv
       map_smul' := generatorEquiv_op_smul k A B V W }
-  let l := (TensorProduct.congr (LinearEquiv.refl k F)
-    (AlgEquiv.moduleEndSelfOp k (A := B)).toLinearEquiv).trans (externalEquiv k A B V B)
-  let r := (TensorProduct.congr (AlgEquiv.moduleEndSelfOp k (A := A)).toLinearEquiv
-    (LinearEquiv.refl k J)).trans (externalEquiv k A B A W)
-  exact (generatorEquiv k A B F J).trans <| (l.prodCongr r).trans <|
-    (LinearMap.coprodEquiv k).trans (LinearEquiv.congrLeft C k e.symm)
+  let l := TensorProduct.congr (LinearEquiv.refl k F)
+    (AlgEquiv.moduleEndSelfOp k (A := B)).toLinearEquiv
+  let r := TensorProduct.congr (AlgEquiv.moduleEndSelfOp k (A := A)).toLinearEquiv
+    (LinearEquiv.refl k J)
+  let source := (generatorEquiv k A B F J).trans (l.prodCongr r)
+  let target := (LinearMap.coprodEquiv k).trans (LinearEquiv.congrLeft C k e.symm)
+  exact target.toLinearMap ∘ₗ
+    (external k A B V B).prodMap (external k A B A W) ∘ₗ source.toLinearMap
 
-local notation "e" => generatorDualEquiv k A B V W
+local notation "e" => generatorDualMap k A B V W
 
 /-- Evaluation on elementary coordinates keeps the order of the coefficients in both bases. -/
-@[simp] theorem generatorDualEquiv_apply (f : F) (g : J) (a c : A) (b d : B) (v : V) (w : W) :
+@[simp] theorem generatorDualMap_apply (f : F) (g : J) (a c : A) (b d : B) (v : V) (w : W) :
     e (mkD (f ⊗ₜ[k] b) (a ⊗ₜ[k] g)) (mkG (v ⊗ₜ[k] d) (c ⊗ₜ[k] w)) =
       (f v ⊗ₜ[k] (b * d)) + ((a * c) ⊗ₜ[k] g w) := by
-  simp [generatorDualEquiv]
+  simp [generatorDualMap]
 
 /-- A functional on the product generators reads only its first summand on a left input. -/
-@[simp] theorem generatorDualEquiv_apply_left (f : F) (g : J) (a : A) (b d : B) (v : V) :
+@[simp] theorem generatorDualMap_apply_left (f : F) (g : J) (a : A) (b d : B) (v : V) :
     e (mkD (f ⊗ₜ[k] b) (a ⊗ₜ[k] g)) (mkG (v ⊗ₜ[k] d) 0) = f v ⊗ₜ[k] (b * d) := by
-  simpa using generatorDualEquiv_apply k A B V W f g a 0 b d v 0
+  simpa using generatorDualMap_apply k A B V W f g a 0 b d v 0
 
 /-- A functional on the product generators reads only its second summand on a right input. -/
-@[simp] theorem generatorDualEquiv_apply_right (f : F) (g : J) (a c : A) (b : B) (w : W) :
+@[simp] theorem generatorDualMap_apply_right (f : F) (g : J) (a c : A) (b : B) (w : W) :
     e (mkD (f ⊗ₜ[k] b) (a ⊗ₜ[k] g)) (mkG 0 (c ⊗ₜ[k] w)) = (a * c) ⊗ₜ[k] g w := by
-  simpa using generatorDualEquiv_apply k A B V W f g a c b 0 0 w
+  simpa using generatorDualMap_apply k A B V W f g a c b 0 0 w
 
-/-- A dual generator from the first factor evaluates just the first coordinate. -/
-@[simp] theorem generatorDualEquiv_leftGenerator (f : F) (v : V) (d : B) (c : A) (w : W) :
-    e (leftGenerator k A B F J f) (mkG (v ⊗ₜ[k] d) (c ⊗ₜ[k] w)) = f v ⊗ₜ[k] d := by
-  rw [leftGenerator_apply]
-  simpa using generatorDualEquiv_apply k A B V W f 0 0 c 1 d v w
+/-- A functional supported on the first summand ignores the second input coordinate. -/
+@[simp] theorem generatorDualMap_left_apply (f : F) (b : B) (v : V) (d : B) (c : A) (w : W) :
+    e (mkD (f ⊗ₜ[k] b) 0) (mkG (v ⊗ₜ[k] d) (c ⊗ₜ[k] w)) = f v ⊗ₜ[k] (b * d) := by
+  simpa using generatorDualMap_apply k A B V W f 0 0 c b d v w
 
-/-- A dual generator from the second factor evaluates just the second coordinate. -/
-@[simp] theorem generatorDualEquiv_rightGenerator (g : J) (v : V) (d : B) (c : A) (w : W) :
-    e (rightGenerator k A B F J g) (mkG (v ⊗ₜ[k] d) (c ⊗ₜ[k] w)) = c ⊗ₜ[k] g w := by
-  rw [rightGenerator_apply]
-  simpa using generatorDualEquiv_apply k A B V W 0 g 1 c 0 d v w
+/-- A functional supported on the second summand ignores the first input coordinate. -/
+@[simp] theorem generatorDualMap_right_apply (a : A) (g : J) (v : V) (d : B) (c : A) (w : W) :
+    e (mkD 0 (a ⊗ₜ[k] g)) (mkG (v ⊗ₜ[k] d) (c ⊗ₜ[k] w)) = (a * c) ⊗ₜ[k] g w := by
+  simpa using generatorDualMap_apply k A B V W 0 g a c 0 d v w
 
 /-- Left scalars multiply values in the product base. -/
-theorem generatorDualEquiv_smul (c : C) (z : Gd) : e (c • z) = c • e z := by
+theorem generatorDualMap_smul (c : C) (z : Gd) : e (c • z) = c • e z := by
   apply LinearMap.ext
   intro x
-  change e (c • z) x = c * e z x
+  rw [LinearMap.smul_apply, smul_eq_mul]
   induction c using TensorProduct.inductionOn with
   | add c d hc hd => simp only [add_smul, map_add, LinearMap.add_apply, add_mul, hc, hd]
   | tmul a b =>
@@ -115,11 +109,37 @@ theorem generatorDualEquiv_smul (c : C) (z : Gd) : e (c • z) = c • e z := by
       | ht v t s w =>
         simp [_root_.Algebra.TensorProduct.tmul_mul_tmul, LinearMap.smul_apply, mul_add, mul_assoc]
 
+section FiniteProjective
+
+variable [Module.Projective Aᵐᵒᵖ V] [Module.Finite Aᵐᵒᵖ V]
+  [Module.Projective Bᵐᵒᵖ W] [Module.Finite Bᵐᵒᵖ W]
+
+/-- For `V` and `W` finitely generated projective as right modules over `A` and `B`,
+respectively, the product of the dual generators identifies with the right dual of
+the product generators. -/
+def generatorDualEquiv : Gd ≃ₗ[k] BimoduleRightDual C G := by
+  refine LinearEquiv.ofBijective e ?_
+  let : Module.Finite Aᵐᵒᵖ A := .equiv (opLinearEquiv Aᵐᵒᵖ).symm
+  let : Module.Free Aᵐᵒᵖ A := .of_equiv (opLinearEquiv Aᵐᵒᵖ).symm
+  let : Module.Finite Bᵐᵒᵖ B := .equiv (opLinearEquiv Bᵐᵒᵖ).symm
+  let : Module.Free Bᵐᵒᵖ B := .of_equiv (opLinearEquiv Bᵐᵒᵖ).symm
+  simp only [generatorDualMap, LinearMap.coe_comp, LinearMap.coe_prodMap,
+    LinearEquiv.coe_toLinearMap]
+  exact (LinearEquiv.bijective _).comp
+    (((external_bijective k A B V B).prodMap (external_bijective k A B A W)).comp
+      (LinearEquiv.bijective _))
+
+/-- The generator equivalence has the external pairing as its forward map. -/
+@[simp] theorem generatorDualEquiv_apply (z : Gd) :
+    generatorDualEquiv k A B V W z = e z := (rfl)
+
+end FiniteProjective
+
 variable [Module A V] [IsScalarTower k A V] [SMulCommClass A Aᵐᵒᵖ V]
   [Module B W] [IsScalarTower k B W] [SMulCommClass B Bᵐᵒᵖ W]
 
 /-- Right scalars act on functionals by precomposition with the left action. -/
-theorem generatorDualEquiv_op_smul (c : C) (z : Gd) : e (op c • z) = op c • e z := by
+theorem generatorDualMap_op_smul (c : C) (z : Gd) : e (op c • z) = op c • e z := by
   apply LinearMap.ext
   intro x
   rw [op_smul_apply]
@@ -142,26 +162,42 @@ variable (k A B V W : Type*) [CommRing k] [Ring A] [Algebra k A] [Semiring B] [A
   [IsScalarTower k A V] [IsScalarTower k Aᵐᵒᵖ V] [SMulCommClass A Aᵐᵒᵖ V]
   [AddCommMonoid W] [Module k W] [Module B W] [Module Bᵐᵒᵖ W]
   [IsScalarTower k B W] [IsScalarTower k Bᵐᵒᵖ W] [SMulCommClass B Bᵐᵒᵖ W]
-  [Module.Projective Aᵐᵒᵖ V] [Module.Finite Aᵐᵒᵖ V]
-  [Module.Projective Bᵐᵒᵖ W] [Module.Finite Bᵐᵒᵖ W]
 
 local notation "C" => A ⊗[k] B
 local notation "G" => GeneratorModule k A B V W
 local notation "Gd" => GeneratorModule k A B (BimoduleRightDual A V) (BimoduleRightDual B W)
-local notation "e" => generatorDualEquiv k A B V W
+local notation "e" => generatorDualMap k A B V W
 local notation "tm" => BalancedTensorProduct.tmul k C
 
-/-- Transport the balanced square of the dual generators to the square of the right dual
-of the original generators. -/
+/-- Apply the generator pairing in both positions of the balanced square. -/
+def dualSquareMap : BalancedTensorProduct k C Gd Gd →ₗ[k]
+    BalancedTensorProduct k C (BimoduleRightDual C G) (BimoduleRightDual C G) :=
+  BalancedTensorProduct.map e e (generatorDualMap_op_smul k A B V W)
+    (generatorDualMap_smul k A B V W)
+
+/-- On a pure tensor the two generator pairings act separately. -/
+@[simp] theorem dualSquareMap_tmul (x y : Gd) :
+    dualSquareMap k A B V W (tm x y) = tm (e x) (e y) := by
+  rw [dualSquareMap, BalancedTensorProduct.map_tmul]
+
+variable [Module.Projective Aᵐᵒᵖ V] [Module.Finite Aᵐᵒᵖ V]
+  [Module.Projective Bᵐᵒᵖ W] [Module.Finite Bᵐᵒᵖ W]
+
+local notation "E" => generatorDualEquiv k A B V W
+
+/-- When both generators are finite projective on the right, the generator equivalence
+identifies the two balanced squares. -/
 def dualSquareEquiv : BalancedTensorProduct k C Gd Gd ≃ₗ[k]
     BalancedTensorProduct k C (BimoduleRightDual C G) (BimoduleRightDual C G) :=
-  BalancedTensorProduct.congr e e (generatorDualEquiv_op_smul k A B V W)
-    (generatorDualEquiv_smul k A B V W)
+  BalancedTensorProduct.congr E E
+    (fun a z ↦ by simp only [generatorDualEquiv_apply, generatorDualMap_op_smul])
+    (fun a z ↦ by simp only [generatorDualEquiv_apply, generatorDualMap_smul])
 
-/-- A pure tensor is transported by applying the generator comparison to both factors. -/
-@[simp] theorem dualSquareEquiv_tmul (x y : Gd) :
-    dualSquareEquiv k A B V W (tm x y) = tm (e x) (e y) := by
-  rw [dualSquareEquiv, BalancedTensorProduct.congr_tmul]
+/-- The square equivalence extends the balanced square map on arbitrary tensors. -/
+@[simp] theorem dualSquareEquiv_apply (z : BalancedTensorProduct k C Gd Gd) :
+    dualSquareEquiv k A B V W z = dualSquareMap k A B V W z := by
+  rw [dualSquareEquiv, BalancedTensorProduct.congr_apply]
+  rfl
 
 end Square
 

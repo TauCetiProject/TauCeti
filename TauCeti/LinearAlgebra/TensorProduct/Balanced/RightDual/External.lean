@@ -82,15 +82,18 @@ def external : D →ₗ[k] BimoduleRightDual C X where
   map_add' z z' := LinearMap.ext fun x ↦ by simp
   map_smul' c z := LinearMap.ext fun x ↦ by simp
 
+private theorem external_apply (z : D) (x : X) :
+    external k A B M N z x = pairValues k A B M N z x := (rfl)
+
 /-- The external functional on elementary tensors takes the tensor of its two values. -/
 @[simp] theorem external_tmul (f : F) (g : G) (m : M) (n : N) :
-    external k A B M N (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n :=
-  pairValues_tmul k A B M N f g m n
+    external k A B M N (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n := by
+  rw [external_apply, pairValues_tmul]
 
 /-- The external dual map intertwines the left action on functional values. -/
 theorem external_smul (c : C) (z : D) (x : X) :
     external k A B M N (c • z) x = c * external k A B M N z x := by
-  change pairValues k A B M N (c • z) x = c * pairValues k A B M N z x
+  simp only [external_apply]
   simpa only [LinearMap.flip_apply, AlgHom.id_apply] using
     ((pairValues k A B M N).flip x).map_external_smul_of_tmul (AlgHom.id k C)
       (by
@@ -102,27 +105,12 @@ theorem external_smul (c : C) (z : D) (x : X) :
           simp only [pairValues_tmul, _root_.Algebra.TensorProduct.tmul_mul_tmul,
             LinearMap.smul_apply, smul_eq_mul]) c z
 
-private theorem value_dual_basis {S V : Type*} [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V]
-    [Module.Finite Sᵐᵒᵖ V] [Module.Projective Sᵐᵒᵖ V] :
-    ∃ (n : ℕ) (v : Fin n → V) (f : Fin n → BimoduleRightDual S V),
-      ∀ x : V, ∑ i, op (f i x) • v i = x := by
-  obtain ⟨n, v, f, h⟩ := exists_sum_dual_smul_eq (R := Sᵐᵒᵖ) (M := V)
-  exact ⟨n, v, fun i ↦ (opDualCodomainEquiv S V).symm (f i), fun x ↦ by simpa using h x⟩
-
-private theorem expand_dual {S V : Type*} [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V]
-    {n : ℕ} (v : Fin n → V) (f : Fin n → BimoduleRightDual S V)
-    (h : ∀ x : V, ∑ i, op (f i x) • v i = x) (g : BimoduleRightDual S V) :
-    ∑ i, g (v i) • f i = g := by
-  ext x
-  simpa only [map_sum, LinearMap.sum_apply, LinearMap.smul_apply, map_smul,
-    smul_eq_mul_unop, unop_op, smul_eq_mul] using congrArg g (h x)
-
 /-- The external right-dual map is bijective for finite projective right modules. -/
 theorem external_bijective [Module.Finite Aᵐᵒᵖ M] [Module.Projective Aᵐᵒᵖ M]
     [Module.Finite Bᵐᵒᵖ N] [Module.Projective Bᵐᵒᵖ N] :
     Function.Bijective (external k A B M N) := by
-  obtain ⟨_, v, f, hv⟩ := value_dual_basis (S := A) (V := M)
-  obtain ⟨_, w, g, hw⟩ := value_dual_basis (S := B) (V := N)
+  obtain ⟨_, v, f, hv⟩ := exists_sum_op_dual_smul_eq (S := A) (V := M)
+  obtain ⟨_, w, g, hw⟩ := exists_sum_op_dual_smul_eq (S := B) (V := N)
   let inv (h : BimoduleRightDual C X) : D :=
     ∑ a, ∑ b, h (v a ⊗ₜ[k] w b) • (f a ⊗ₜ[k] g b)
   have rightInverse (h : BimoduleRightDual C X) : external k A B M N (inv h) = h := by
@@ -149,22 +137,32 @@ theorem external_bijective [Module.Finite Aᵐᵒᵖ M] [Module.Projective Aᵐ�
           rw [TensorProduct.sum_tmul]
           simp only [inv, external_tmul, Algebra.TensorProduct.External.tmul_smul_tmul,
             TensorProduct.tmul_sum]
-        _ = a ⊗ₜ[k] b := by rw [expand_dual v f hv a, expand_dual w g hw b]
+        _ = a ⊗ₜ[k] b := by
+          rw [sum_apply_smul_eq_of_sum_op_smul_eq v f hv a,
+            sum_apply_smul_eq_of_sum_op_smul_eq w g hw b]
   exact ⟨Function.LeftInverse.injective leftInverse,
     Function.RightInverse.surjective rightInverse⟩
 
+section FiniteProjective
+
+variable [Module.Finite Aᵐᵒᵖ M] [Module.Projective Aᵐᵒᵖ M]
+  [Module.Finite Bᵐᵒᵖ N] [Module.Projective Bᵐᵒᵖ N]
+
 /-- The external product of the two right duals identifies with the right dual over the product
 base when both original modules are finite projective on the right. -/
-def externalEquiv [Module.Finite Aᵐᵒᵖ M] [Module.Projective Aᵐᵒᵖ M]
-    [Module.Finite Bᵐᵒᵖ N] [Module.Projective Bᵐᵒᵖ N] :
-    D ≃ₗ[k] BimoduleRightDual C X :=
-  LinearEquiv.ofBijective _ (external_bijective k A B M N)
+def externalEquiv : D ≃ₗ[k] BimoduleRightDual C X :=
+  LinearEquiv.ofBijective (external k A B M N) (external_bijective k A B M N)
+
+/-- The forward map of the external comparison is the external product of functionals. -/
+theorem externalEquiv_apply (z : D) :
+    externalEquiv k A B M N z = external k A B M N z := (rfl)
 
 /-- The external comparison tensors the values of elementary functionals on elementary inputs. -/
-@[simp] theorem externalEquiv_tmul [Module.Finite Aᵐᵒᵖ M] [Module.Projective Aᵐᵒᵖ M]
-    [Module.Finite Bᵐᵒᵖ N] [Module.Projective Bᵐᵒᵖ N] (f : F) (g : G) (m : M) (n : N) :
-    externalEquiv k A B M N (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n :=
-  external_tmul k A B M N f g m n
+@[simp] theorem externalEquiv_tmul (f : F) (g : G) (m : M) (n : N) :
+    externalEquiv k A B M N (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n := by
+  rw [externalEquiv_apply, external_tmul]
+
+end FiniteProjective
 
 section Actions
 
