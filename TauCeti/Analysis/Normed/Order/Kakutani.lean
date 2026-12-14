@@ -89,13 +89,15 @@ private theorem apply_eq_zero_or_apply_eq_zero_of_inf_eq_zero (he : IsOrderUnitN
   have hle (x : E) (hx : 0 ≤ x) : g x ≤ φ x := by
     change (toStrongDual φ).posPartOn hI x ≤ φ x
     rw [StrongDual.posPartOn_apply_of_nonneg _ hI hx]
-    exact AddMonoidHom.posPartSupOn_le (φ := (toStrongDual φ).toAddMonoidHom) hx fun y _ hyx _ ↦ hmono hyx
+    exact AddMonoidHom.posPartSupOn_le (φ := (toStrongDual φ).toAddMonoidHom) hx
+      fun y _ hyx _ ↦ hmono hyx
   have hgp : g p = φ p :=
     le_antisymm (hle p hp) ((toStrongDual φ).le_posPartOn_apply hI hp ⟨1, by simp⟩)
   have hgq : g q = 0 := by
     change (toStrongDual φ).posPartOn hI q = 0
     rw [StrongDual.posPartOn_apply_of_nonneg _ hI hq]
-    refine le_antisymm (AddMonoidHom.posPartSupOn_le (φ := (toStrongDual φ).toAddMonoidHom) hq fun y hy hyq ⟨n, hn⟩ ↦ ?_)
+    refine le_antisymm (AddMonoidHom.posPartSupOn_le (φ := (toStrongDual φ).toAddMonoidHom) hq
+      (fun y hy hyq ⟨n, hn⟩ ↦ ?_))
       (StrongDual.posPartSupOn_nonneg hq)
     rw [eq_zero_of_le_nsmul_of_le_disjoint hp hpq n hy hn hyq, map_zero]
   have hmul (x : E) : g x = g e * φ x :=
