@@ -15,12 +15,11 @@ public import TauCeti.RepresentationTheory.Symmetric.Standard
 Throughout, `N` is the degree of the symmetric group, and `n` the parameter the declarations for
 the concrete partition carry, so that `N = n + 2`.
 
-The third of the named small irreducible representations of `S_N`, beside the trivial
-representation `S^{(N)}` and the sign representation `S^{(1^N)}` of
-`TauCeti.RepresentationTheory.Symmetric.Specht.Extremes`, is the `(N-1)`-dimensional **standard
-representation** `S^{(N-1,1)}`.  Unlike those two it is not a line, and identifying it needs the
-tabloid combinatorics of a shape with two rows.  This file supplies that combinatorics and proves
-the identification.
+Over any commutative ring `R`, the Specht module `S^{(N-1,1)}` is the **standard representation**
+of `S_N`: the kernel of the coefficient sum on `R[Fin N]`.  This includes `N = 2`, when swapping
+the two labels negates their basis difference.  The identification does not require `N` to be a
+unit in `R`.  For instance, over `ZMod 3` the sum-zero plane `S^{(2,1)}` contains the invariant
+line of constant vectors, rather than complementing it.
 
 The shape is pinned by its row lengths: `μ.rowLen 1 = 1` says the second row is a single cell, and
 `μ.rowLen 2 = 0` says there is no third row, so `μ` is a shape `(m, 1)`; the partition `(n+1, 1)`
@@ -31,7 +30,7 @@ at the end.
 Three facts about such a shape drive the whole file, and each is elementary once the two row
 lengths are fixed.  The second row holds a single label, `TauCeti.YoungTableau.secondRowLabel`; the
 first column holds exactly two, that one and `TauCeti.YoungTableau.firstColumnLabel`; and every
-other column holds exactly one.  Hence the column group of a tableau is
+other nonempty column holds exactly one.  Hence the column group of a tableau is
 `{1, (firstColumnLabel secondRowLabel)}` (`TauCeti.YoungTableau.mem_colSubgroup_iff`), so the
 antisymmetrization defining the polytabloid has just two terms and
 
@@ -40,24 +39,23 @@ antisymmetrization defining the polytabloid has just two terms and
 is a **difference of two tabloid basis vectors**
 (`TauCeti.YoungTableau.polytabloid_eq_single_sub_single`).  Differences of basis vectors span
 exactly the vectors whose coefficients sum to zero, which is what
-`TauCeti.augmentationSubrepresentation` is; and conversely *every* such difference is a
-polytabloid, because a tableau can be relabelled, without moving the label of its short row, so
-that the top of its first column carries any prescribed other label.  The Specht module is
-therefore the augmentation subrepresentation of the Young permutation module
+`TauCeti.augmentationSubrepresentation` is; and conversely the difference for any two distinct
+tabloids is a polytabloid, because a tableau can be relabelled, without moving the label of its
+short row, so that the top of its first column carries any prescribed other label.  The Specht
+module is therefore the augmentation subrepresentation of the Young permutation module
 (`TauCeti.spechtSubrepresentation_eq_augmentationSubrepresentation`), which is what
 `TauCeti.standardRepresentation` is by definition.
 
 To read that on the labels rather than on the tabloids, the file also names the tabloids of such a
 shape by the labels: a tabloid splits the labels into the long row and a single short one, so it is
 named by the label of the short row, equivariantly
-(`TauCeti.labelTabloidEquiv`, `TauCeti.labelTabloid_smul`).  Transporting `ℚ[Fin μ.card]` along
+(`TauCeti.labelTabloidEquiv`, `TauCeti.labelTabloid_smul`).  Transporting `R[Fin μ.card]` along
 that naming carries the standard representation of `Fin μ.card` onto the Specht module
-(`TauCeti.standardRepresentationEquivSpechtSubrepresentation`), and the dimension `μ.card - 1`
-follows.  Relabelling the labels of the diagram along `YoungDiagram.card_ofPartition` states both
+(`TauCeti.standardRepresentationEquivSpechtSubrepresentation`).  When `R` is nontrivial, the rank
+is therefore `μ.card - 1`.  Relabelling along `YoungDiagram.card_ofPartition` states both results
 for the partition `(n+1, 1)` itself.
 
-The parallel statement one level up, `M^{(N-1,1)} = triv ⊕ standard`, is proved for the partition
-`(n+1, 1)` itself in
+The splitting `M^{(N-1,1)} = triv ⊕ standard` is proved **over `ℚ`** for the partition `(n+1, 1)` in
 `TauCeti.RepresentationTheory.Symmetric.PermutationModule.SingletonSecondRow`; that file names the
 tabloids by the labels through the Young subgroup, which is the stabilizer of a point, whereas the
 naming here is built from the tableau combinatorics, so that it is available on the diagram the
@@ -85,8 +83,8 @@ polytabloids are indexed by.
 * `TauCeti.spechtSubrepresentation_eq_augmentationSubrepresentation`: **the Specht module of a
   shape `(m, 1)` is the augmentation subrepresentation of `M^μ`**.
 * `TauCeti.finrank_spechtSubrepresentation_of_rowLen` and
-  `TauCeti.finrank_spechtModule_singletonSecondRow`: its dimension is one less than the number of
-  labels, so `S^{(n+1,1)}` has dimension `n+1`.
+  `TauCeti.finrank_spechtModule_singletonSecondRow`: over a nontrivial ring its rank is one less
+  than the number of labels, so `S^{(n+1,1)}` has rank `n+1`.
 
 ## References
 
@@ -99,9 +97,11 @@ public section
 
 namespace TauCeti
 
-namespace YoungTableau
+variable {R : Type*} [CommRing R] {μ : YoungDiagram}
 
-variable {μ : YoungDiagram}
+attribute [local instance] YoungTableau.decidablePredMemColSubgroup
+
+namespace YoungTableau
 
 /-! ## The two cells of the first column -/
 
@@ -296,37 +296,21 @@ theorem swap_smul_tabloid_ne (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0) (t : 
 antisymmetrization of `{t}` has just two terms, with opposite signs. -/
 theorem polytabloid_eq_single_sub_single (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0)
     (t : YoungTableau μ) :
-    polytabloid (R := ℚ) t = MonoidAlgebra.single (tabloid t) (1 : ℚ) -
+    polytabloid (R := R) t = MonoidAlgebra.single (tabloid t) (1 : R) -
       MonoidAlgebra.single
-        (Equiv.swap (firstColumnLabel h1 t) (secondRowLabel h1 t) • tabloid t) (1 : ℚ) := by
-  classical
+        (Equiv.swap (firstColumnLabel h1 t) (secondRowLabel h1 t) • tabloid t) (1 : R) := by
   have hab : firstColumnLabel h1 t ≠ secondRowLabel h1 t :=
     (secondRowLabel_ne_firstColumnLabel h1 t).symm
-  have hswap : Equiv.swap (firstColumnLabel h1 t) (secondRowLabel h1 t) ∈ colSubgroup t :=
-    (mem_colSubgroup_iff h1 h2 t).mpr (Or.inr rfl)
-  have hne := swap_smul_tabloid_ne h1 h2 t
-  rw [← MonoidAlgebra.coeff_inj]
-  ext X
-  rw [MonoidAlgebra.coeff_sub, Finsupp.sub_apply, MonoidAlgebra.coeff_single,
-    MonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-  rcases eq_or_ne X (tabloid t) with rfl | hX
-  · rw [polytabloid_coeff_tabloid]
-    simp [hne]
-  rcases eq_or_ne X (Equiv.swap (firstColumnLabel h1 t) (secondRowLabel h1 t) • tabloid t) with
-    rfl | hX'
-  · have hcoeff : (polytabloid (R := ℚ) t).coeff
-        (Equiv.swap (firstColumnLabel h1 t) (secondRowLabel h1 t) • tabloid t) = -1 := by
-      simpa [hab] using polytabloid_coeff_smul_tabloid t ⟨_, hswap⟩
-    rw [hcoeff]
-    simp [Ne.symm hne]
-  · have hzero : (polytabloid (R := ℚ) t).coeff X = 0 := by
-      refine polytabloid_coeff_eq_zero_of_forall_ne t fun q hq => ?_
-      rcases (mem_colSubgroup_iff h1 h2 t).mp hq with rfl | rfl
-      · simpa using Ne.symm hX
-      · exact Ne.symm hX'
-    rw [hzero]
-    simp [Ne.symm hX, Ne.symm hX']
-
+  let τ : colSubgroup t :=
+    ⟨Equiv.swap (firstColumnLabel h1 t) (secondRowLabel h1 t),
+      (mem_colSubgroup_iff h1 h2 t).mpr (Or.inr rfl)⟩
+  have hne : τ ≠ 1 := fun h => hab (Equiv.swap_eq_one_iff.mp (congrArg Subtype.val h))
+  rw [polytabloid_eq_sum, Fintype.sum_eq_add 1 τ hne.symm ?_]
+  · simp [τ, hab, sub_eq_add_neg]
+  · intro q hq
+    rcases (mem_colSubgroup_iff h1 h2 t).mp q.property with h | h
+    · exact (hq.1 (Subtype.ext h)).elim
+    · exact (hq.2 (Subtype.ext h)).elim
 
 /-- **A tabloid of a shape `(m, 1)` is named by the label of its short row.** -/
 theorem tabloid_eq_iff_secondRowLabel_eq (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0)
@@ -352,25 +336,34 @@ end YoungTableau
 
 open YoungTableau
 
-variable {μ : YoungDiagram}
-
-/-- **A polytabloid of a shape `(m, 1)` has vanishing coefficient sum**: it is a difference of two
-tabloids. -/
-theorem polytabloid_mem_augmentationSubrepresentation (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0)
+/-- If the second row is nonempty, a transposition in the first column pairs the terms of the
+polytabloid with opposite signs, so its coefficient sum vanishes even in characteristic two. -/
+theorem polytabloid_mem_augmentationSubrepresentation (h1 : 0 < μ.rowLen 1)
     (t : YoungTableau μ) :
-    polytabloid (R := ℚ) t ∈ augmentationSubrepresentation ℚ (Equiv.Perm (Fin μ.card))
+    polytabloid (R := R) t ∈ augmentationSubrepresentation R (Equiv.Perm (Fin μ.card))
       (Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) := by
-  rw [polytabloid_eq_single_sub_single h1 h2 t]
-  exact single_sub_single_mem_augmentationSubrepresentation _ _
+  have hcol : Fintype.card Unit < μ.colLen 0 := by
+    simpa using YoungDiagram.rowLen_pos_iff.mp h1
+  obtain ⟨x, y, hx, hy, hxy, -⟩ := exists_ne_and_apply_eq_of_lt_colLen t hcol fun _ => ()
+  have hzero : (Representation.trivial R (Equiv.Perm (Fin μ.card)) R).asAlgebraHom
+      (columnAntisymmetrizer (R := R) t) 1 = 0 := by
+    rw [columnAntisymmetrizer_eq_subgroupCharSum]
+    exact asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two _ _ _
+      (swap_mem_colSubgroup (hx.trans hy.symm)) (Equiv.Perm.IsSwap.orderOf ⟨x, y, hxy, rfl⟩)
+      (by simp [signLinearCharacter_swap hxy]) (by simp)
+  rw [asAlgebraHom_columnAntisymmetrizer_apply] at hzero
+  rw [mem_augmentationSubrepresentation_iff, polytabloid_eq_sum, map_sum]
+  simpa only [map_smul, ← MonoidAlgebra.basis_apply, Module.Basis.sumCoords_self_apply,
+    Representation.trivial_apply] using hzero
 
-/-- **Every difference of two tabloids of a shape `(m, 1)` is a polytabloid**, hence lies in the
-Specht module: a tableau whose short row carries the label naming the first tabloid can be
-relabelled, without moving that label, so that the top of its first column carries the label naming
-the second. -/
+/-- **Every difference of two tabloids of a shape `(m, 1)` lies in the Specht module.**  For
+distinct tabloids the difference is a polytabloid: relabel a tableau for the first tabloid so
+that the top of its first column carries the short-row label of the second tabloid, without moving
+its own short-row label. -/
 theorem single_sub_single_mem_spechtSubrepresentation (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0)
     (X Y : Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) :
-    (MonoidAlgebra.single X (1 : ℚ) - MonoidAlgebra.single Y 1) ∈ spechtSubrepresentation (R :=
-      ℚ) μ := by
+    MonoidAlgebra.single X (1 : R) - MonoidAlgebra.single Y 1 ∈
+      spechtSubrepresentation (R := R) μ := by
   rcases eq_or_ne X Y with rfl | hXY
   · rw [sub_self]
     exact Submodule.zero_mem _
@@ -394,34 +387,32 @@ theorem single_sub_single_mem_spechtSubrepresentation (h1 : μ.rowLen 1 = 1) (h2
     rw [← tabloid_relabel]
     refine (tabloid_eq_iff_secondRowLabel_eq h1 h2).mpr ?_
     rw [secondRowLabel_relabel, Equiv.swap_apply_right]
-  have hpoly := polytabloid_eq_single_sub_single h1 h2 (relabel σ t)
+  have hpoly := polytabloid_eq_single_sub_single (R := R) h1 h2 (relabel σ t)
   rw [hfirst, hsecond, htab, hswaptab] at hpoly
   rw [← hpoly]
   exact polytabloid_mem_spechtSubrepresentation _
 
 /-- **The Specht module of a shape `(m, 1)` is the standard representation of the tabloids.**  The
-polytabloids of such a shape are exactly the differences of two tabloid basis vectors, and those
-span the subrepresentation on which the coefficients sum to zero.
+polytabloids are exactly the differences of basis vectors for distinct tabloids, and those span
+the subrepresentation on which the coefficients sum to zero.
 
 Since `TauCeti.standardRepresentation` is by definition the action carried by the augmentation
 subrepresentation of a permutation module, this is the identification `S^μ = standard`,
 read on the tabloids; `TauCeti.labelTabloidEquiv` names the tabloids by the labels. -/
 theorem spechtSubrepresentation_eq_augmentationSubrepresentation (h1 : μ.rowLen 1 = 1)
     (h2 : μ.rowLen 2 = 0) :
-    spechtSubrepresentation (R := ℚ) μ =
-      augmentationSubrepresentation ℚ (Equiv.Perm (Fin μ.card))
+    spechtSubrepresentation (R := R) μ =
+      augmentationSubrepresentation R (Equiv.Perm (Fin μ.card))
         (Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) := by
   refine Subrepresentation.toSubmodule_injective (le_antisymm ?_ ?_)
   · rw [spechtSubrepresentation_toSubmodule, Submodule.span_le]
     rintro _ ⟨t, rfl⟩
-    exact polytabloid_mem_augmentationSubrepresentation h1 h2 t
+    exact polytabloid_mem_augmentationSubrepresentation (by omega) t
   · obtain ⟨t₀⟩ := YoungTableau.nonempty μ
     rw [toSubmodule_augmentationSubrepresentation,
-      (MonoidAlgebra.basis _ ℚ).ker_sumCoords_eq_span (tabloid t₀), Submodule.span_le]
+      (MonoidAlgebra.basis _ R).ker_sumCoords_eq_span (tabloid t₀), Submodule.span_le]
     rintro _ ⟨X, rfl⟩
     exact single_sub_single_mem_spechtSubrepresentation h1 h2 X (tabloid t₀)
-
-
 
 /-! ## The tabloids of a shape `(m, 1)` are the labels -/
 
@@ -510,61 +501,50 @@ theorem labelTabloidEquiv_symm_tabloid (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 
 
 /-- **The Young permutation module of a shape `(m, 1)` is the permutation module on the labels.** -/
 noncomputable def labelTabloidRepresentationEquiv (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0) :
-    (Representation.ofMulAction ℚ (Equiv.Perm (Fin μ.card)) (Fin μ.card)).Equiv
-      (permutationModule (R := ℚ) (shapePartition μ)).ρ :=
-  ofMulActionEquivCongr ℚ (labelTabloidEquiv h1 h2) fun g k => by
+    (Representation.ofMulAction R (Equiv.Perm (Fin μ.card)) (Fin μ.card)).Equiv
+      (permutationModule (R := R) (shapePartition μ)).ρ :=
+  ofMulActionEquivCongr R (labelTabloidEquiv h1 h2) fun g k => by
     rw [labelTabloidEquiv_apply, labelTabloidEquiv_apply]
     exact labelTabloid_smul h1 h2 g k
 
 @[simp]
 theorem labelTabloidRepresentationEquiv_apply_single (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0)
-    (k : Fin μ.card) (r : ℚ) :
+    (k : Fin μ.card) (r : R) :
     labelTabloidRepresentationEquiv h1 h2 (MonoidAlgebra.single k r) =
       MonoidAlgebra.single (labelTabloid h1 k) r := by
   rw [labelTabloidRepresentationEquiv, ofMulActionEquivCongr_apply_single, labelTabloidEquiv_apply]
 
-/-- The transport of `ℚ[Fin μ.card]` onto the Young permutation module carries the augmentation
+/-- The transport of `R[Fin μ.card]` onto the Young permutation module carries the augmentation
 subrepresentation of the labels onto the Specht module of the shape. -/
 private theorem map_augmentationSubrepresentation (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0) :
-    Submodule.map
-        ((labelTabloidRepresentationEquiv h1 h2).toLinearEquiv :
-          MonoidAlgebra ℚ (Fin μ.card) →ₗ[ℚ] (permutationModule (R := ℚ) (shapePartition μ)).V)
-        (augmentationSubrepresentation ℚ (Equiv.Perm (Fin μ.card)) (Fin μ.card)).toSubmodule =
-      (spechtSubrepresentation (R := ℚ) μ).toSubmodule := by
-  have hsingle : ∀ (k : Fin μ.card) (r : ℚ),
-      ((labelTabloidRepresentationEquiv h1 h2).toLinearEquiv :
-          MonoidAlgebra ℚ (Fin μ.card) →ₗ[ℚ] (permutationModule (R := ℚ) (shapePartition μ)).V)
-        (MonoidAlgebra.single k r) = MonoidAlgebra.single (labelTabloid h1 k) r :=
-    fun k r => labelTabloidRepresentationEquiv_apply_single h1 h2 k r
+    Submodule.map (labelTabloidRepresentationEquiv (R := R) h1 h2).toLinearMap
+        (augmentationSubrepresentation R (Equiv.Perm (Fin μ.card)) (Fin μ.card)).toSubmodule =
+      (spechtSubrepresentation (R := R) μ).toSubmodule := by
   have hsum : (MonoidAlgebra.basis
-        (Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) ℚ).sumCoords ∘ₗ
-        ((labelTabloidRepresentationEquiv h1 h2).toLinearEquiv :
-          MonoidAlgebra ℚ (Fin μ.card) →ₗ[ℚ] (permutationModule (R := ℚ) (shapePartition μ)).V) =
-      (MonoidAlgebra.basis (Fin μ.card) ℚ).sumCoords :=
-    Module.Basis.ext (MonoidAlgebra.basis (Fin μ.card) ℚ) fun k => by
-      rw [LinearMap.comp_apply, MonoidAlgebra.basis_apply, hsingle]
-      simp
+        (Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) R).sumCoords ∘ₗ
+        (labelTabloidRepresentationEquiv (R := R) h1 h2).toLinearMap =
+      (MonoidAlgebra.basis (Fin μ.card) R).sumCoords := by
+    refine (MonoidAlgebra.basis (Fin μ.card) R).ext fun k => ?_
+    rw [LinearMap.comp_apply, Representation.Equiv.coe_toLinearMap, MonoidAlgebra.basis_apply,
+      labelTabloidRepresentationEquiv_apply_single]
+    simp only [← MonoidAlgebra.basis_apply, Module.Basis.sumCoords_self_apply]
   rw [spechtSubrepresentation_eq_augmentationSubrepresentation h1 h2,
     toSubmodule_augmentationSubrepresentation, toSubmodule_augmentationSubrepresentation,
     ← hsum, LinearMap.ker_comp]
   exact Submodule.map_comap_eq_of_surjective
-    (labelTabloidRepresentationEquiv h1 h2).toLinearEquiv.surjective _
+    (labelTabloidRepresentationEquiv (R := R) h1 h2).toLinearEquiv.surjective _
 
 /-- **The Specht module of a shape `(m, 1)` is the standard representation.**  Naming the tabloids
-by the labels of their short rows carries `ℚ[Fin μ.card]` onto the Young permutation module and its
+by the labels of their short rows carries `R[Fin μ.card]` onto the Young permutation module and its
 augmentation subrepresentation -- the standard representation -- onto the Specht module, which
 `TauCeti.spechtSubrepresentation_eq_augmentationSubrepresentation` identifies as the augmentation
-subrepresentation on the tabloids.
-
-This is the third of the named small irreducibles of `Sₙ`, beside the trivial representation
-`S^{(n)}` and the sign representation `S^{(1ⁿ)}` of
-`TauCeti.RepresentationTheory.Symmetric.Specht.Extremes`. -/
+subrepresentation on the tabloids. -/
 noncomputable def standardRepresentationEquivSpechtSubrepresentation (h1 : μ.rowLen 1 = 1)
     (h2 : μ.rowLen 2 = 0) :
-    (standardRepresentation ℚ (Fin μ.card)).Equiv (spechtSubrepresentation (R := ℚ)
-      μ).toRepresentation :=
+    (standardRepresentation R (Fin μ.card)).Equiv
+      (spechtSubrepresentation (R := R) μ).toRepresentation :=
   Representation.Equiv.mk
-    (LinearEquiv.ofSubmodules (labelTabloidRepresentationEquiv h1 h2).toLinearEquiv _ _
+    ((labelTabloidRepresentationEquiv (R := R) h1 h2).toLinearEquiv.ofSubmodules _ _
       (map_augmentationSubrepresentation h1 h2))
     fun g => LinearMap.ext fun v => Subtype.ext <| by
       simp only [← toRepresentation_augmentationSubrepresentation, LinearMap.comp_apply,
@@ -572,16 +552,16 @@ noncomputable def standardRepresentationEquivSpechtSubrepresentation (h1 : μ.ro
         Subrepresentation.toRepresentation_apply, LinearMap.coe_restrict_apply,
         Representation.Equiv.toLinearEquiv_apply]
       exact Representation.IntertwiningMap.isIntertwining _ _
-        (labelTabloidRepresentationEquiv h1 h2).toIntertwiningMap g v
+        (labelTabloidRepresentationEquiv (R := R) h1 h2).toIntertwiningMap g v
 
 /-- The underlying equivalence of the identification is the transport of the tabloids. -/
 @[simp]
 theorem coe_standardRepresentationEquivSpechtSubrepresentation_apply (h1 : μ.rowLen 1 = 1)
     (h2 : μ.rowLen 2 = 0)
-    (v : (augmentationSubrepresentation ℚ (Equiv.Perm (Fin μ.card)) (Fin μ.card)).toSubmodule) :
+    (v : (augmentationSubrepresentation R (Equiv.Perm (Fin μ.card)) (Fin μ.card)).toSubmodule) :
     (standardRepresentationEquivSpechtSubrepresentation h1 h2 v :
-        (permutationModule (R := ℚ) (shapePartition μ)).V) =
-      labelTabloidRepresentationEquiv h1 h2 (v : MonoidAlgebra ℚ (Fin μ.card)) :=
+        (permutationModule (R := R) (shapePartition μ)).V) =
+      labelTabloidRepresentationEquiv h1 h2 (v : MonoidAlgebra R (Fin μ.card)) :=
   -- `(rfl)`, not `rfl`: the body of the equivalence is not `@[expose]`d.
   (rfl)
 
@@ -591,36 +571,36 @@ partition-indexed `TauCeti.spechtModule`, which relabels the symmetric group alo
 `YoungDiagram.card_ofPartition`, consumes it. -/
 private noncomputable def standardRepresentationEquivSpechtSubrepresentationOfCard {N : ℕ}
     (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0) (hN : μ.card = N) :
-    (standardRepresentation ℚ (Fin N)).Equiv
-      ((spechtSubrepresentation (R := ℚ) μ).toRepresentation.comp
+    (standardRepresentation R (Fin N)).Equiv
+      ((spechtSubrepresentation (R := R) μ).toRepresentation.comp
         (finCongr hN.symm).permCongrHom.toMonoidHom) := by
   subst hN
   exact standardRepresentationEquivSpechtSubrepresentation h1 h2
 
 private theorem coe_standardRepresentationEquivSpechtSubrepresentationOfCard_apply {N : ℕ}
     (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0) (hN : μ.card = N)
-    (v : (augmentationSubrepresentation ℚ (Equiv.Perm (Fin N)) (Fin N)).toSubmodule) :
+    (v : (augmentationSubrepresentation R (Equiv.Perm (Fin N)) (Fin N)).toSubmodule) :
     (standardRepresentationEquivSpechtSubrepresentationOfCard h1 h2 hN v :
-        (permutationModule (R := ℚ) (shapePartition μ)).V) =
+        (permutationModule (R := R) (shapePartition μ)).V) =
       labelTabloidRepresentationEquiv h1 h2
-        (MonoidAlgebra.mapDomainLinearEquiv ℚ ℚ (finCongr hN.symm)
-          (v : MonoidAlgebra ℚ (Fin N))) := by
+        (MonoidAlgebra.mapDomainLinearEquiv R R (finCongr hN.symm)
+          (v : MonoidAlgebra R (Fin N))) := by
   subst hN
   -- the relabelling is then the identity, but only propositionally: it maps the support along
   -- `Equiv.refl` rather than leaving it alone
-  have hrefl : (MonoidAlgebra.mapDomainLinearEquiv ℚ ℚ (finCongr (rfl : μ.card = μ.card)))
-      (v : MonoidAlgebra ℚ (Fin μ.card)) = (v : MonoidAlgebra ℚ (Fin μ.card)) := by
+  have hrefl : (MonoidAlgebra.mapDomainLinearEquiv R R (finCongr (rfl : μ.card = μ.card)))
+      (v : MonoidAlgebra R (Fin μ.card)) = (v : MonoidAlgebra R (Fin μ.card)) := by
     simp [MonoidAlgebra.mapDomainLinearEquiv]
   rw [hrefl]
   exact coe_standardRepresentationEquivSpechtSubrepresentation_apply h1 h2 v
 
-/-- **The Specht module of a shape `(m, 1)` has dimension one less than the number of labels**:
-the standard representation of the symmetric group on `μ.card` labels has dimension
-`μ.card - 1`. -/
-theorem finrank_spechtSubrepresentation_of_rowLen (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0) :
-    Module.finrank ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule = μ.card - 1 := by
-  rw [← (standardRepresentationEquivSpechtSubrepresentation h1 h2).toLinearEquiv.finrank_eq,
-    finrank_augmentationSubrepresentation, Fintype.card_fin]
+/-- Over a nontrivial commutative ring the Specht module of a shape `(m, 1)` has rank one less
+than the number of labels. -/
+theorem finrank_spechtSubrepresentation_of_rowLen [Nontrivial R] (h1 : μ.rowLen 1 = 1)
+    (h2 : μ.rowLen 2 = 0) :
+    Module.finrank R (spechtSubrepresentation (R := R) μ).toSubmodule = μ.card - 1 := by
+  let e := standardRepresentationEquivSpechtSubrepresentation (R := R) h1 h2
+  rw [← e.toLinearEquiv.finrank_eq, finrank_augmentationSubrepresentation, Fintype.card_fin]
 
 /-! ## The shape `(n+1, 1)` -/
 
@@ -628,24 +608,22 @@ theorem finrank_spechtSubrepresentation_of_rowLen (h1 : μ.rowLen 1 = 1) (h2 : �
 -- of the Specht subrepresentation by `FGModuleCat.of_carrier`, and then, wherever
 -- `TauCeti.finrank_spechtSubrepresentation` is imported, the dimension to a `standardCount`, so
 -- the plain left-hand side is never looked up. The pattern follows #8642.
-/-- **`S^{(n+1,1)}` has dimension `n + 1`**: the Specht module of the shape `(n+1, 1)` of `n + 2`
-is the `(n+1)`-dimensional standard representation of `S_{n+2}`. -/
+/-- **`S^{(n+1,1)}` has rank `n + 1`** over a nontrivial commutative ring. -/
 @[simp↓]
-theorem finrank_spechtModule_singletonSecondRow (n : ℕ) :
-    Module.finrank ℚ (spechtModule (R := ℚ) (Nat.Partition.singletonSecondRow n)) = n + 1 := by
-  exact (finrank_spechtSubrepresentation_of_rowLen
+theorem finrank_spechtModule_singletonSecondRow [Nontrivial R] (n : ℕ) :
+    Module.finrank R (spechtModule (R := R) (Nat.Partition.singletonSecondRow n)) = n + 1 := by
+  exact (finrank_spechtSubrepresentation_of_rowLen (R := R)
     (YoungDiagram.rowLen_ofPartition_singletonSecondRow_one n)
     (YoungDiagram.rowLen_ofPartition_singletonSecondRow_two n)).trans
       (by rw [YoungDiagram.card_ofPartition]; omega)
 
-/-- **`S^{(n+1,1)}` is the standard representation**, for the partition-indexed Specht module
-`TauCeti.spechtModule` the classification of the irreducibles is stated in.  This is
+/-- **`S^{(n+1,1)}` is the standard representation** over any commutative ring.  This is
 `TauCeti.standardRepresentationEquivSpechtSubrepresentation` for the shape `(n+1, 1)`, with the
 symmetric group on the labels of the diagram identified with `S_{n+2}` along
 `YoungDiagram.card_ofPartition`, the relabelling `TauCeti.spechtModule` is defined by. -/
 noncomputable def standardRepresentationEquivSpechtModuleSingletonSecondRow (n : ℕ) :
-    (standardRepresentation ℚ (Fin (n + 2))).Equiv
-      (spechtModule (R := ℚ) (Nat.Partition.singletonSecondRow n)).ρ :=
+    (standardRepresentation R (Fin (n + 2))).Equiv
+      (spechtModule (R := R) (Nat.Partition.singletonSecondRow n)).ρ :=
   standardRepresentationEquivSpechtSubrepresentationOfCard
     (YoungDiagram.rowLen_ofPartition_singletonSecondRow_one n)
     (YoungDiagram.rowLen_ofPartition_singletonSecondRow_two n)
@@ -655,15 +633,15 @@ noncomputable def standardRepresentationEquivSpechtModuleSingletonSecondRow (n :
 tabloids, read on the labels of the diagram along `YoungDiagram.card_ofPartition`. -/
 @[simp]
 theorem coe_standardRepresentationEquivSpechtModuleSingletonSecondRow_apply (n : ℕ)
-    (v : (augmentationSubrepresentation ℚ (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))).toSubmodule) :
+    (v : (augmentationSubrepresentation R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))).toSubmodule) :
     (standardRepresentationEquivSpechtModuleSingletonSecondRow n v :
-        (permutationModule (R := ℚ)
+        (permutationModule (R := R)
           (shapePartition (YoungDiagram.ofPartition (Nat.Partition.singletonSecondRow n)))).V) =
       labelTabloidRepresentationEquiv (YoungDiagram.rowLen_ofPartition_singletonSecondRow_one n)
         (YoungDiagram.rowLen_ofPartition_singletonSecondRow_two n)
-        (MonoidAlgebra.mapDomainLinearEquiv ℚ ℚ
+        (MonoidAlgebra.mapDomainLinearEquiv R R
           (finCongr (YoungDiagram.card_ofPartition (Nat.Partition.singletonSecondRow n)).symm)
-          (v : MonoidAlgebra ℚ (Fin (n + 2)))) :=
+          (v : MonoidAlgebra R (Fin (n + 2)))) :=
   coe_standardRepresentationEquivSpechtSubrepresentationOfCard_apply _ _ _ v
 
 end TauCeti

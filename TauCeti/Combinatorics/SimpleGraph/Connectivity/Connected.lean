@@ -19,6 +19,8 @@ number is what makes connectedness of the Dynkin diagrams, finite and affine ali
 Graphs with the same reachability relation have canonically equivalent connected components.
 The equivalence does not change the vertex set of a component.
 Every vertex of a connected component with at least two vertices has a neighbour inside it.
+A graph homomorphism maps the support of a component into the support of its image, so an
+injective one takes components with infinite support to components with infinite support.
 For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
 images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
 lies in the same component.
@@ -52,6 +54,8 @@ components.
   of the vertices reachable from `v`.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
+  with infinite support to a component with infinite support.
 * `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
   a component of the subgraph induced on `s` lies in that component.
 * `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
@@ -112,6 +116,22 @@ theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph
 theorem ConnectedComponent.mem_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
     {v w : V} : w ∈ (G.connectedComponentMk v).supp ↔ G.Reachable v w := by
   rw [mem_supp_iff, ConnectedComponent.eq, reachable_comm]
+
+/-! ### Supports of components under graph homomorphisms -/
+
+/-- A graph homomorphism maps the support of a connected component into the support of the
+image component. -/
+theorem ConnectedComponent.mapsTo_supp_map {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+    (φ : G →g G') (C : G.ConnectedComponent) : Set.MapsTo φ C.supp (C.map φ).supp := by
+  rintro v rfl
+  exact ConnectedComponent.map_mk φ v
+
+/-- Under an injective graph homomorphism, the image of a connected component with infinite
+support has infinite support. -/
+theorem ConnectedComponent.infinite_supp_map {V W : Type*} {G : SimpleGraph V}
+    {G' : SimpleGraph W} {φ : G →g G'} (hφ : Function.Injective φ) {C : G.ConnectedComponent}
+    (hC : C.supp.Infinite) : (C.map φ).supp.Infinite :=
+  Set.infinite_of_injOn_mapsTo hφ.injOn (C.mapsTo_supp_map φ) hC
 
 /-! ### Components of a graph on a subset -/
 
