@@ -502,12 +502,12 @@ theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero :
 
 /-- On a boundaryless `C¹` manifold, a point `y` of the source of the extended chart at `x` is a
 critical point of `f` exactly when the coordinate expression of `f` in that chart has zero Fréchet
-derivative at the chart image of `y`. No regularity of `f` is needed. -/
+derivative at the chart image of `y`. No regularity of `f` is needed. This is the `criticalPoints`
+form of `TauCeti.mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero`. -/
 theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source
     [IsManifold I 1 M] {y : M} (hy : y ∈ (extChartAt I x).source) :
     y ∈ criticalPoints I f ↔ fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x y) = 0 :=
-  mem_criticalPoints.trans (mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero
-    (IsManifold.chart_mem_maximalAtlas x) (by rwa [← extChartAt_source (I := I)]))
+  mem_criticalPoints.trans (mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero hy)
 
 /-- **Critical points over a part of a chart target.** On a boundaryless `C¹` manifold, if `U'`
 lies in the target of the extended chart `φ` at `x`, then the critical points of `f` in `φ⁻¹ U'`
