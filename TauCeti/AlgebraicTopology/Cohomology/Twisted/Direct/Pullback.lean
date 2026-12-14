@@ -193,6 +193,7 @@ def subsetCochainComplexPullback (h : A ⊆ B) :
         (TopCat.ofHom (ContinuousMap.subtypeVal B)).hom).inv.app L)
 
 /-- Restricting a cochain from `B` to `A ⊆ B` evaluates it on the image simplex. -/
+@[simp↓]
 lemma subsetCochainComplexPullback_eval (h : A ⊆ B) (n : ℕ)
     (c : ((pullback (X := TopCat.of ↥B) (ContinuousMap.subtypeVal B)).obj L).cochainComplex.X n)
     (σ : (TopCat.toSSet.obj (TopCat.of ↥A)) _⦋n⦌) :

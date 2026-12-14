@@ -325,6 +325,7 @@ def pathChainHomCochain {n : ℕ} (φ : (pathChainComplex.{u, v, w} (R := R) F).
 
 /-- The cochain of a map out of the path-class chains takes the value of the map on the generator
 of each simplex. -/
+@[simp↓]
 lemma cochainComplexEval_pathChainHomCochain {n : ℕ}
     (φ : (pathChainComplex.{u, v, w} (R := R) F).X n ⟶ L) (σ : (TopCat.toSSet.obj Y) _⦋n⦌) :
     cochainComplexEval (F ⋙ L) n σ (pathChainHomCochain F L φ) = φ.app _ (pathChainGen F σ) :=
@@ -351,6 +352,7 @@ def pathChainHomLinearEquiv (n : ℕ) :
       ((map_zsmul _ z _).trans (Int.cast_smul_eq_zsmul R z _).symm)
 
 /-- The degreewise comparison takes a map to its values on generators. -/
+@[simp↓]
 lemma cochainComplexEval_pathChainHomLinearEquiv (n : ℕ)
     (φ : ((pathChainComplex.{u, v, w} (R := R) F).linearYonedaObj ℤ L).X n)
     (σ : (TopCat.toSSet.obj Y) _⦋n⦌) :
