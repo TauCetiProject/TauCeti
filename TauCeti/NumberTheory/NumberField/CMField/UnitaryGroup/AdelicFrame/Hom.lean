@@ -140,6 +140,8 @@ theorem coe_frame_snd_hom :
       (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ ((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [hom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
 
+-- Not `@[simp]`: `simp` first rewrites the left side by `Matrix.coe_units_inv` and
+-- `coe_frame_fst_hom`, so the lemma would never fire.
 /-- The inverse of the infinite component of the frame of `Hom(S, T)` is
 `x_{T,∞}⁻¹ ⊗ x_{S,∞}ᵀ`. -/
 theorem coe_inv_frame_fst_hom :
@@ -150,6 +152,8 @@ theorem coe_inv_frame_fst_hom :
   rw [hom, ← map_inv, Prod.inv_mk, ← map_inv, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose, inv_inv]
 
+-- Not `@[simp]`: `simp` first rewrites the left side by `Matrix.coe_units_inv` and
+-- `coe_frame_snd_hom`, so the lemma would never fire.
 /-- The inverse of the finite component of the frame of `Hom(S, T)` is `x_{T,f}⁻¹ ⊗ x_{S,f}ᵀ`. -/
 theorem coe_inv_frame_snd_hom :
     (((S.hom T).frame.2⁻¹ : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
@@ -308,7 +312,7 @@ theorem smul_onHom_hom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
   refine FramedHermitianSpace.ext (by simp only [hom, gram_smul]) ?_
   rw [frame_smul, MulOpposite.unop_op, adelicUnitaryGroup.coe_onHom]
   simp only [hom, frame_smul, MulOpposite.unop_op, Prod.mk_mul_mk, Prod.fst_mul, Prod.snd_mul,
-    ← map_mul, Prod.mk_mul_mk]
+    ← map_mul]
 
 end FramedHermitianSpace
 

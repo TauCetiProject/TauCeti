@@ -68,30 +68,63 @@ def rankOneMap (u : n' → E) (v : n → E) : n' × n → E :=
   Function.uncurry (vecMulVec u (star v ᵥ* S.gram))
 
 /-- The entry `(i, j)` of `u ⟨v, ·⟩_S` is `u_i (v* J_S)_j`. -/
+@[simp]
 theorem rankOneMap_apply (u : n' → E) (v : n → E) (p : n' × n) :
     S.rankOneMap u v p = u p.1 * (star v ᵥ* S.gram) p.2 := by
   simp only [rankOneMap, Function.uncurry, vecMulVec_apply]
+
+/-- The rank-one map `u ⟨v, ·⟩_S` is the product vector `(i, j) ↦ u_i (v* J_S)_j`. -/
+theorem rankOneMap_eq (u : n' → E) (v : n → E) :
+    S.rankOneMap u v = fun p ↦ u p.1 * (star v ᵥ* S.gram) p.2 :=
+  funext (S.rankOneMap_apply u v)
+
+/-- Over an `E`-algebra `R` with a compatible star, the image of `u ⟨v, ·⟩_S` in `R` is the product
+vector `(i, j) ↦ u_i (v* J_S)_j` computed from the images of `u`, `v` and `J_S`. -/
+theorem algebraMap_comp_rankOneMap {R : Type*} [CommSemiring R] [StarRing R] [Algebra E R]
+    [StarModule E R] (u : n' → E) (v : n → E) :
+    algebraMap E R ∘ S.rankOneMap u v = fun p ↦ (algebraMap E R ∘ u) p.1 *
+      (star (algebraMap E R ∘ v) ᵥ* S.gram.map (algebraMap E R)) p.2 := by
+  have h_star : star (algebraMap E R ∘ v) = algebraMap E R ∘ star v :=
+    funext fun j ↦ (algebraMap_star_comm (v j)).symm
+  rw [rankOneMap_eq, h_star]
+  funext p
+  simp only [Function.comp_apply, map_mul, RingHom.map_vecMul]
 
 /-- The rank-one map is additive in its target vector. -/
 theorem rankOneMap_add_left (u u' : n' → E) (v : n → E) :
     S.rankOneMap (u + u') v = S.rankOneMap u v + S.rankOneMap u' v := by
   funext p
-  simp [rankOneMap_apply, add_mul]
+  simp [add_mul]
 
 /-- The rank-one map is homogeneous in its target vector. -/
 theorem rankOneMap_smul_left (a : E) (u : n' → E) (v : n → E) :
     S.rankOneMap (a • u) v = a • S.rankOneMap u v := by
   funext p
-  simp [rankOneMap_apply, mul_assoc]
+  simp [mul_assoc]
 
 /-- The rank-one map is linear in its target vector: the sum of the `u_j ⟨v, ·⟩_S` is
 `(∑ u_j) ⟨v, ·⟩_S`. -/
 theorem sum_rankOneMap_left {ι : Type*} (t : Finset ι) (u : ι → n' → E) (v : n → E) :
     ∑ j ∈ t, S.rankOneMap (u j) v = S.rankOneMap (∑ j ∈ t, u j) v := by
   funext p
-  simp [rankOneMap_apply, Finset.sum_mul]
+  simp [Finset.sum_mul]
 
 variable [Fintype n'] [DecidableEq n'] {s' : n' → ℤˣ} (T : FramedHermitianSpace E s')
+
+omit [DecidableEq n'] in
+/-- The matrix `A ⊗ Xᵀ` acts on the image of `u ⟨v, ·⟩_S` factorwise, and if `Y* D = J_S X` then
+the second factor is `(Y v)* D`: `(A ⊗ Xᵀ)(u (v* J_S)) = (A u) ((Y v)* D)`. With `X = x_S` and
+`Y = x_S⁻¹` this is the frame-coordinate computation for rank-one maps at the infinite places
+(`D = diag(s)`) and at the finite places (`D = 1`). -/
+private theorem kronecker_transpose_mulVec_algebraMap_comp_rankOneMap {R : Type*}
+    [CommSemiring R] [StarRing R] [Algebra E R] [StarModule E R] (A : Matrix n' n' R)
+    {X Y D : Matrix n n R} (h : star Y * D = S.gram.map (algebraMap E R) * X) (u : n' → E)
+    (v : n → E) :
+    (A ⊗ₖ Xᵀ) *ᵥ (algebraMap E R ∘ S.rankOneMap u v) =
+      fun p ↦ (A *ᵥ (algebraMap E R ∘ u)) p.1 * (star (Y *ᵥ (algebraMap E R ∘ v)) ᵥ* D) p.2 := by
+  -- `Xᵀ (v* J)ᵀ = (v* J X)ᵀ = (v* Y* D)ᵀ = ((Y v)* D)ᵀ`.
+  rw [algebraMap_comp_rankOneMap, kronecker_mulVec_mul, mulVec_transpose, vecMul_vecMul, ← h,
+    ← vecMul_vecMul, star_mulVec, star_eq_conjTranspose]
 
 /-- **Infinite frame coordinates of a rank-one map.** The rational vector of `u ⟨v, ·⟩_S` in
 `Hom(S, T)` has the coordinates `(x_∞⁻¹ u)_i · conj((x_∞⁻¹ v)_j) · s_j` at the infinite places. -/
@@ -99,36 +132,20 @@ theorem rationalVectors_hom_rankOneMap_fst (u : n' → E) (v : n → E) :
     ((S.hom T).rationalVectors (S.rankOneMap u v)).1 =
       fun p ↦ (T.rationalVectors u).1 p.1 *
         (star ((S.rationalVectors v).1 p.2) * ((s p.2 : ℤ) : InfiniteAdeleRing E)) := by
-  -- The vector `u (v* J)` is a product vector, on which `x_T⁻¹ ⊗ x_Sᵀ` acts factorwise, and
-  -- `x_Sᵀ (v* J)ᵀ` is the conjugate of `x_S⁻¹ v` times the signs, by the frame equation.
-  have h_vec : algebraMap E (InfiniteAdeleRing E) ∘ S.rankOneMap u v = fun p ↦
-      (algebraMap E (InfiniteAdeleRing E) ∘ u) p.1 *
-        (star (algebraMap E (InfiniteAdeleRing E) ∘ v) ᵥ*
-          S.gram.map (algebraMap E (InfiniteAdeleRing E))) p.2 := by
-    funext p
-    simp [rankOneMap_apply, vecMul, dotProduct]
-  rw [rationalVectors_apply, rationalVectors_apply, rationalVectors_apply, coe_inv_frame_fst_hom,
-    h_vec, kronecker_mulVec_mul, mulVec_transpose, vecMul_vecMul,
-    ← S.star_inv_frame_fst_mul_diagonal, ← vecMul_vecMul, star_eq_conjTranspose, ← star_mulVec]
-  funext p
-  simp only [vecMul_diagonal, Pi.star_apply]
+  -- The inverse frame of `Hom(S, T)` is `x_T⁻¹ ⊗ x_Sᵀ`, and `(x_S⁻¹)* diag(s) = J_S x_S`.
+  simp only [rationalVectors_apply, coe_inv_frame_fst_hom,
+    S.kronecker_transpose_mulVec_algebraMap_comp_rankOneMap _ S.star_inv_frame_fst_mul_diagonal,
+    vecMul_diagonal, Pi.star_apply]
 
 /-- **Finite frame coordinates of a rank-one map.** The rational vector of `u ⟨v, ·⟩_S` in
 `Hom(S, T)` has the coordinates `(x_f⁻¹ u)_i · conj((x_f⁻¹ v)_j)` at the finite places. -/
 theorem rationalVectors_hom_rankOneMap_snd (u : n' → E) (v : n → E) :
     ((S.hom T).rationalVectors (S.rankOneMap u v)).2 =
       fun p ↦ (T.rationalVectors u).2 p.1 * star ((S.rationalVectors v).2 p.2) := by
-  -- As for the infinite coordinates, with the frame equation `x_f* J x_f = 1`.
-  have h_vec : algebraMap E 𝔸ᶠ[E] ∘ S.rankOneMap u v = fun p ↦
-      (algebraMap E 𝔸ᶠ[E] ∘ u) p.1 *
-        (star (algebraMap E 𝔸ᶠ[E] ∘ v) ᵥ* S.gram.map (algebraMap E 𝔸ᶠ[E])) p.2 := by
-    funext p
-    simp [rankOneMap_apply, vecMul, dotProduct]
-  rw [rationalVectors_apply, rationalVectors_apply, rationalVectors_apply, coe_inv_frame_snd_hom,
-    h_vec, kronecker_mulVec_mul, mulVec_transpose, vecMul_vecMul, ← S.star_inv_frame_snd,
-    star_eq_conjTranspose, ← star_mulVec]
-  funext p
-  simp only [Pi.star_apply]
+  -- As for the infinite coordinates, with `(x_f⁻¹)* = J_S x_f`.
+  simp only [rationalVectors_apply, coe_inv_frame_snd_hom,
+    S.kronecker_transpose_mulVec_algebraMap_comp_rankOneMap _
+      ((Matrix.mul_one _).trans S.star_inv_frame_snd), vecMul_one, Pi.star_apply]
 
 /-- **Rank-one maps of lattice vectors are lattice vectors**: if `u ∈ Λ_T` and `v ∈ Λ_S`, then
 `u ⟨v, ·⟩_S ∈ Λ_{Hom(S, T)}`. -/
@@ -159,31 +176,20 @@ theorem vectorLength_hom_rankOneMap_le (u : n' → E) (v : n → E) :
   -- At each place the squared length is the product of those of `u` and `v`; the sum over places
   -- of these products is at most the product of the sums.
   refine le_of_sq_le_sq ?_ (mul_nonneg (T.vectorLength_nonneg u) (S.vectorLength_nonneg v))
-  have h_place (w : InfinitePlace E) :
-      ∑ j : n, ‖S.archCoords v (j, w)‖ ^ 2 ≤ S.vectorLength v ^ 2 := by
-    rw [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type_right]
-    exact Finset.single_le_sum (f := fun w' ↦ ∑ j : n, ‖S.archCoords v (j, w')‖ ^ 2)
-      (fun _ _ ↦ by positivity) (Finset.mem_univ w)
+  have h_sign (j : n) : ‖((s j : ℤ) : ℂ)‖ = 1 := by
+    rcases Int.units_eq_one_or (s j) with h | h <;> simp [h]
   calc (S.hom T).vectorLength (S.rankOneMap u v) ^ 2
-    _ = ∑ w : InfinitePlace E, ∑ i : n', ‖T.archCoords u (i, w)‖ ^ 2 *
-          ∑ j : n, ‖S.archCoords v (j, w)‖ ^ 2 := by
-      rw [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type_right]
+    _ = ∑ w : InfinitePlace E, ‖T.archCoordsAt w u‖ ^ 2 * ‖S.archCoordsAt w v‖ ^ 2 := by
+      rw [vectorLength_sq_eq_sum_norm_archCoordsAt_sq]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [Fintype.sum_prod_type]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have h_sign : ‖((s j : ℤ) : ℂ)‖ = 1 := by
-        rcases Int.units_eq_one_or (s j) with h | h <;> simp [h]
-      rw [archCoords_hom_rankOneMap, norm_mul, norm_mul, RCLike.norm_conj, h_sign, mul_one,
-        mul_pow]
-    _ ≤ ∑ w : InfinitePlace E, ∑ i : n', ‖T.archCoords u (i, w)‖ ^ 2 * S.vectorLength v ^ 2 := by
-      gcongr with w _ i _
-      exact h_place w
+      simp only [EuclideanSpace.norm_sq_eq, archCoordsAt_apply, Finset.sum_mul_sum,
+        Fintype.sum_prod_type, archCoords_hom_rankOneMap, norm_mul, RCLike.norm_conj, h_sign,
+        mul_one, mul_pow]
+    _ ≤ ∑ w : InfinitePlace E, ‖T.archCoordsAt w u‖ ^ 2 * S.vectorLength v ^ 2 := by
+      gcongr with w
+      exact S.norm_archCoordsAt_le_vectorLength w v
     _ = (T.vectorLength u * S.vectorLength v) ^ 2 := by
-      rw [mul_pow, vectorLength_def T, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type_right,
-        Finset.sum_mul]
-      simp only [Finset.sum_mul]
+      rw [mul_pow, T.vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.sum_mul]
 
 /-- **The form on rank-one maps**:
 `h_{Hom(S, T)}(u ⟨v, ·⟩, u′ ⟨v′, ·⟩) = h_T(u, u′) · h_S(v′, v)`. -/
@@ -198,8 +204,7 @@ theorem gramForm_hom_rankOneMap (u u' : n' → E) (v v' : n → E) :
     rw [mulVec_transpose, vecMul_vecMul, hJ, vecMul_one, star_vecMul, star_star,
       S.isHermitian_gram.eq, dotProduct_comm]
   simp only [gramForm_apply, gram_hom]
-  rw [show S.rankOneMap u' v' = fun p ↦ u' p.1 * (star v' ᵥ* S.gram) p.2 from
-    funext (S.rankOneMap_apply u' v'), kronecker_mulVec_mul, ← h_right]
+  rw [S.rankOneMap_eq u' v', kronecker_mulVec_mul, ← h_right]
   simp only [dotProduct, Fintype.sum_prod_type, rankOneMap_apply, Pi.star_apply, star_mul',
     Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
