@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 public import TauCeti.Analysis.InnerProductSpace.OuterUnitNormal
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Graph.OuterUnitNormal
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
@@ -41,7 +40,6 @@ whose outer unit normal is radial (`TauCeti.outerUnitNormal_ball`).
 * `Set.IsC2Domain.isLipschitzDomainWith`: `C²` domains are Lipschitz domains.
 * `TauCeti.isOuterUnitNormalAt_iff_of_symm_mem_iff`: the outer unit normal in a `C¹` boundary chart.
 * `TauCeti.continuousOn_outerUnitNormal_of_symm_mem_iff`: it is continuous inside the chart.
-* `Continuous.apply_fst_eq_of_symm_mem_iff`: inside the chart, the boundary lies on the graph.
 * `Set.IsC2Domain.isOuterUnitNormalAt`: existence, uniqueness and continuity of the outer unit
   normal of a `C²` domain, also available one fact at a time
   (`Set.IsC2Domain.isOuterUnitNormalAt_outerUnitNormal`,
@@ -100,38 +98,6 @@ namespace TauCeti
 
 /-! ### The outer unit normal in a `C¹` boundary chart -/
 
-section Frontier
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
-
-/-- A frontier point of `Ω` in the chart is a frontier point of its image in chart coordinates. -/
-theorem apply_mem_frontier_symm_preimage {y : F} (hyΩ : y ∈ frontier Ω) :
-    e y ∈ frontier (e.symm ⁻¹' Ω) := by
-  rw [← e.symm.coe_toHomeomorph, ← Homeomorph.preimage_frontier, mem_preimage,
-    AffineIsometryEquiv.coe_toHomeomorph, AffineIsometryEquiv.symm_apply_apply]
-  exact hyΩ
-
-/-- **The boundary lies on the graph.** In a chart `e` in which, inside the normal cylinder of
-radii `a` and `b`, `Ω` is the region above the graph of a continuous `φ`, a frontier point `y` of
-`Ω` in the chart lies on the graph: `(e y).fst = φ (e y).snd`. -/
-theorem _root_.Continuous.apply_fst_eq_of_symm_mem_iff (hφ : Continuous φ)
-    (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) {y : F}
-    (hy : e y ∈ normalCylinder a b) (hyΩ : y ∈ frontier Ω) : (e y).fst = φ (e y).snd := by
-  have hC := isOpen_normalCylinder (E := E) a b
-  have hinter : e.symm ⁻¹' Ω ∩ normalCylinder a b =
-      {z | φ z.snd < z.fst} ∩ normalCylinder a b := by
-    ext z
-    exact and_congr_left (hΩ z)
-  have hy' : e y ∈ frontier (e.symm ⁻¹' Ω) ∩ normalCylinder a b :=
-    ⟨apply_mem_frontier_symm_preimage hyΩ, hy⟩
-  rw [← frontier_inter_open_inter hC, hinter, frontier_inter_open_inter hC,
-    frontier_setOf_lt_fst hφ] at hy'
-  exact hy'.1
-
-end Frontier
-
 section Chart
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -178,7 +144,8 @@ private theorem isOuterUnitNormalAt_symm_preimage_iff (hφ : Continuous φ)
     rw [gradient_comp_snd, ← WithLp.toLp_sub, Prod.mk_sub_mk, zero_sub, sub_zero]
   rw [isOuterUnitNormalAt_iff_of_inter_eq (isOpen_normalCylinder a b) toLp_one_zero_ne_zero
     hγ.continuousOn comp_snd_add_smul (inter_eq_of_symm_mem_iff hΩ) hz hzΩ
-    (hφz.comp _ (WithLp.sndL 2 ℝ ℝ E).differentiableAt), hgrad, norm_toLp_neg_one]
+    (hφz.comp _ (WithLp.sndL 2 ℝ ℝ E).differentiableAt), hgrad]
+  simp [WithLp.prod_norm_eq_of_L2]
 
 /-- **The outer unit normal in a `C¹` boundary chart.** Let `e` be rigid coordinates in which,
 inside the normal cylinder of radii `a` and `b`, `Ω` is the region above the graph of a continuous
@@ -194,7 +161,7 @@ theorem isOuterUnitNormalAt_iff_of_symm_mem_iff (hφ : Continuous φ)
     ext
     simp
   rw [← hpre, AffineIsometryEquiv.isOuterUnitNormalAt_preimage_iff,
-    isOuterUnitNormalAt_symm_preimage_iff hφ hΩ hy (apply_mem_frontier_symm_preimage hyΩ) hφy,
+    isOuterUnitNormalAt_symm_preimage_iff hφ hΩ hy (e.apply_mem_frontier_symm_preimage hyΩ) hφy,
     LinearIsometryEquiv.eq_symm_apply]
 
 /-- **The formula for the outer unit normal in a `C¹` boundary chart**: under the hypotheses of
@@ -223,13 +190,13 @@ theorem continuousOn_outerUnitNormal_of_symm_mem_iff (hφ : ContDiff ℝ 1 φ)
   have hcomp := (e.linearIsometryEquiv.symm.continuous.comp_continuousOn
     (hmodel.comp e.continuous.continuousOn
       fun y (hy : y ∈ e ⁻¹' normalCylinder a b ∩ frontier Ω) ↦
-        ⟨hy.1, apply_mem_frontier_symm_preimage hy.2⟩))
+        ⟨hy.1, e.apply_mem_frontier_symm_preimage hy.2⟩))
   refine hcomp.congr fun y hy ↦ ?_
   rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hΩ hy.1 hy.2 (hφd _), Function.comp_apply,
     Function.comp_apply]
   congr 1
   exact (Set.outerUnitNormal_eq_of_iff fun _ ↦ isOuterUnitNormalAt_symm_preimage_iff
-    hφ.continuous hΩ hy.1 (apply_mem_frontier_symm_preimage hy.2) (hφd _)).symm
+    hφ.continuous hΩ hy.1 (e.apply_mem_frontier_symm_preimage hy.2) (hφd _)).symm
 
 end Chart
 

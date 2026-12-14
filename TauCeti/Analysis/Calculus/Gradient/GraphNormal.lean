@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
-import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Module.Normalize
 
 /-!
@@ -30,13 +29,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- **Taylor's estimate on a graph**: on the graph of `φ` over a convex set `s` on which `Dφ` is
 `K`-Lipschitz, the unit vector in the direction `(-1, ∇φ)` at `p` is orthogonal to the chord
 `p - q` up to `K ‖p - q‖²`. -/
-theorem Convex.abs_inner_graphUnitNormal_sub_le {φ : E → ℝ} {s : Set E} (hs : Convex ℝ s)
+theorem Convex.abs_inner_normalize_toLp_neg_one_gradient_sub_le
+    {φ : E → ℝ} {s : Set E} (hs : Convex ℝ s)
     (hφ : ∀ w ∈ s, DifferentiableAt ℝ φ w) {K : ℝ≥0} (hK : LipschitzOnWith K (fderiv ℝ φ) s)
     {p q : WithLp 2 (ℝ × E)} (hp : p.snd ∈ s) (hq : q.snd ∈ s) (hpφ : p.fst = φ p.snd)
     (hqφ : q.fst = φ q.snd) :
     |⟪normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ p.snd)), p - q⟫| ≤ K * ‖p - q‖ ^ 2 := by
   set u := WithLp.toLp 2 ((-1 : ℝ), ∇ φ p.snd)
   set d := q.snd - p.snd
+  have hu : 1 ≤ ‖u‖ := by simpa [u] using WithLp.norm_fst_le (x := u)
   have htaylor : |φ q.snd - φ p.snd - fderiv ℝ φ p.snd d| ≤ K * ‖d‖ * ‖d‖ := by
     have h := hK.holderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt
       (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) (x := p.snd) (w := d)
@@ -53,23 +54,24 @@ theorem Convex.abs_inner_graphUnitNormal_sub_le {φ : E → ℝ} {s : Set E} (hs
     exact WithLp.norm_snd_le (x := p - q)
   simp only [NormedSpace.normalize, real_inner_smul_left, hinner, abs_mul, abs_inv, abs_norm]
   calc ‖u‖⁻¹ * |φ q.snd - φ p.snd - fderiv ℝ φ p.snd d| ≤ 1 * (K * ‖d‖ * ‖d‖) :=
-        mul_le_mul (inv_le_one_of_one_le₀ (one_le_norm_toLp_neg_one _)) htaylor (abs_nonneg _)
-          zero_le_one
+        mul_le_mul (inv_le_one_of_one_le₀ hu) htaylor (abs_nonneg _) zero_le_one
     _ ≤ K * ‖p - q‖ ^ 2 := by
         rw [one_mul, mul_assoc, ← sq]
         exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hd 2) K.coe_nonneg
 
 /-- On a set where `Dφ` is `K`-Lipschitz, the unit vector in the direction `(-1, ∇φ)` is
 `2 K`-Lipschitz. -/
-theorem LipschitzOnWith.norm_graphUnitNormal_sub_le {φ : E → ℝ} {s : Set E} {K : ℝ≥0}
+theorem LipschitzOnWith.norm_normalize_toLp_neg_one_gradient_sub_le
+    {φ : E → ℝ} {s : Set E} {K : ℝ≥0}
     (hK : LipschitzOnWith K (fderiv ℝ φ) s) {w w' : E} (hw : w ∈ s) (hw' : w' ∈ s) :
     ‖normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ w)) - normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ w'))‖
       ≤ 2 * K * ‖w - w'‖ := by
   set u := WithLp.toLp 2 ((-1 : ℝ), ∇ φ w)
   set v := WithLp.toLp 2 ((-1 : ℝ), ∇ φ w')
-  have hu := one_le_norm_toLp_neg_one (∇ φ w)
+  have hu : 1 ≤ ‖u‖ := by simpa [u] using WithLp.norm_fst_le (x := u)
+  have hv : 1 ≤ ‖v‖ := by simpa [v] using WithLp.norm_fst_le (x := v)
   have hu0 : u ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le hu)
-  have hv0 : v ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le (one_le_norm_toLp_neg_one _))
+  have hv0 : v ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le hv)
   have hvu : ‖v - u‖ = ‖fderiv ℝ φ w' - fderiv ℝ φ w‖ := by
     -- `∇ φ = (toDual ℝ E).symm ∘ fderiv ℝ φ` by definition, and `toDual` is an isometry.
     simp [u, v, WithLp.prod_norm_eq_of_L2, gradient, ← map_sub]

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 import TauCeti.Analysis.Calculus.Gradient.GraphNormal
-import TauCeti.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 
 /-!
@@ -97,7 +96,7 @@ theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le {Ω : Set (WithLp 2 
       Ω.outerUnitNormal x =
         e.linearIsometryEquiv.symm (normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ (e x).snd))) := by
     rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hgraph hxC hx (hφd _)]
-    simp [NormedSpace.normalize, norm_toLp_neg_one]
+    simp [NormedSpace.normalize, WithLp.prod_norm_eq_of_L2]
   intro x hx y hy
   obtain ⟨hxC, hwx⟩ := hnear hx.2
   obtain ⟨hyC, hwy⟩ := hnear hy.2
@@ -107,13 +106,13 @@ theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le {Ω : Set (WithLp 2 
     rw [← dist_eq_norm, e.dist_map, dist_eq_norm]
   constructor
   · rw [hnormal hx.1 hxC, ← hnxy, hxy, LinearIsometryEquiv.inner_map_map]
-    refine ((convex_ball (0 : E) ρ).abs_inner_graphUnitNormal_sub_le
+    refine ((convex_ball (0 : E) ρ).abs_inner_normalize_toLp_neg_one_gradient_sub_le
       (fun w _ ↦ hφd w) hK hwx hwy
       (hφ.continuous.apply_fst_eq_of_symm_mem_iff hgraph hxC hx.1)
       (hφ.continuous.apply_fst_eq_of_symm_mem_iff hgraph hyC hy.1)).trans ?_
     exact mul_le_mul_of_nonneg_right (by linarith [K.coe_nonneg]) (sq_nonneg _)
   · rw [hnormal hx.1 hxC, hnormal hy.1 hyC, ← map_sub, LinearIsometryEquiv.norm_map, ← hnxy]
-    refine (hK.norm_graphUnitNormal_sub_le hwx hwy).trans ?_
+    refine (hK.norm_normalize_toLp_neg_one_gradient_sub_le hwx hwy).trans ?_
     rw [← WithLp.sub_snd]
     exact mul_le_mul_of_nonneg_left (WithLp.norm_snd_le (x := e x - e y)) (by positivity)
 

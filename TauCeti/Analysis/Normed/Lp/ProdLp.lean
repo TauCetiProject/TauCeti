@@ -229,16 +229,6 @@ theorem _root_.WithLp.prod_mul_norm_le_mul_norm {γ δ : Type*} [SeminormedAddGr
         (x := y) (y := x) (by linarith) (by linarith)
       linarith
 
-/-- The Euclidean product norm of `(-1, v)` is `√(1 + ‖v‖²)`. -/
-theorem norm_toLp_neg_one [SeminormedAddCommGroup α] (v : α) :
-    ‖WithLp.toLp 2 ((-1 : ℝ), v)‖ = Real.sqrt (1 + ‖v‖ ^ 2) := by
-  simp [WithLp.prod_norm_eq_of_L2]
-
-/-- The first coordinate of `(-1, v)` gives a lower bound of one for its product norm. -/
-theorem one_le_norm_toLp_neg_one [SeminormedAddCommGroup α] (v : α) :
-    1 ≤ ‖WithLp.toLp 2 ((-1 : ℝ), v)‖ := by
-  simpa using WithLp.norm_fst_le (x := WithLp.toLp 2 ((-1 : ℝ), v))
-
 section Real
 
 variable {E : Type*} [NormedAddCommGroup E]

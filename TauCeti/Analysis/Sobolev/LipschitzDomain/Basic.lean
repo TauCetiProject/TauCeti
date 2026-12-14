@@ -60,6 +60,7 @@ support-containment lemmas provide the shared geometry for chart trace and exten
 * `Set.IsLipschitzDomain.interior_closure`: a Lipschitz domain is regular open.
 * `Set.IsLipschitzDomain.frontier_closure`: the closure of a Lipschitz domain has the same
   frontier.
+* `Continuous.apply_fst_eq_of_symm_mem_iff`: inside the chart, the boundary lies on the graph.
 * `Set.IsLipschitzChartWith`: a Lipschitz boundary chart with given coordinates, graph and radii.
 * `Set.IsLipschitzDomainAtWith`: the existence of a Lipschitz boundary chart centred at one point.
 * `Set.IsLipschitzDomainWith`: an open set with the local graph condition at every frontier point.
@@ -230,6 +231,24 @@ theorem isLipschitzChart_of_forall_mem_iff {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] Wi
     · rintro ⟨x, hx, rfl⟩
       simpa using hx
     · exact fun hx => ⟨_, hx, e.apply_symm_apply z⟩
+
+/-- **The boundary lies on the graph.** In a chart `e` in which, inside the normal cylinder of
+radii `a` and `b`, `Ω` is the region above the graph of a continuous `φ`, a frontier point `y` of
+`Ω` in the chart lies on the graph: `(e y).fst = φ (e y).snd`. -/
+theorem _root_.Continuous.apply_fst_eq_of_symm_mem_iff
+    {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ} (hφ : Continuous φ)
+    (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) {y : F}
+    (hy : e y ∈ normalCylinder a b) (hyΩ : y ∈ frontier Ω) : (e y).fst = φ (e y).snd := by
+  have hC := isOpen_normalCylinder (E := E) a b
+  have hinter : e.symm ⁻¹' Ω ∩ normalCylinder a b =
+      {z | φ z.snd < z.fst} ∩ normalCylinder a b := by
+    ext z
+    exact and_congr_left (hΩ z)
+  have hy' : e y ∈ frontier (e.symm ⁻¹' Ω) ∩ normalCylinder a b :=
+    ⟨e.apply_mem_frontier_symm_preimage hyΩ, hy⟩
+  rw [← frontier_inter_open_inter hC, hinter, frontier_inter_open_inter hC,
+    frontier_setOf_lt_fst hφ] at hy'
+  exact hy'.1
 
 namespace IsLipschitzChart
 
