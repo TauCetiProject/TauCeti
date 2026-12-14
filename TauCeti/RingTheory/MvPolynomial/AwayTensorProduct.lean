@@ -9,21 +9,21 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 /-!
-# The tensor square of a localized polynomial ring
+# The tensor product of two localized polynomial rings
 
-For `c ∈ R[X_σ]`, the ring `R[X_{σ ⊕ σ}][1/(c₁ c₂)]`, where `c₁` and `c₂` are the copies of `c`
-in the two halves of the variables, contains two copies of `R[X_σ][1/c]`, along the renamings
-`Sum.inl` and `Sum.inr` of the variables (`MvPolynomial.awayRenameInl` and
-`MvPolynomial.awayRenameInr`). The induced map from the tensor square
-`R[X_σ][1/c] ⊗[R] R[X_σ][1/c]` is an isomorphism (`MvPolynomial.awayTensorEquiv`), over every
-commutative ring `R` and for every `c`; in particular it is injective
+For `c ∈ R[X_σ]` and `d ∈ R[X_τ]`, the ring `R[X_{σ ⊕ τ}][1/(c₁ d₂)]`, where `c₁` and `d₂` are the
+images of `c` and `d` under the renamings `Sum.inl` and `Sum.inr` of the variables, contains copies
+of `R[X_σ][1/c]` and of `R[X_τ][1/d]`, along these renamings (`MvPolynomial.awayRenameInl` and
+`MvPolynomial.awayRenameInr`). The induced map from the tensor product
+`R[X_σ][1/c] ⊗[R] R[X_τ][1/d]` is an isomorphism (`MvPolynomial.awayTensorEquiv`), over every
+commutative ring `R` and for every `c` and `d`; in particular it is injective
 (`MvPolynomial.injective_lift_awayRenameInl_awayRenameInr`).
 
 Geometrically, `R[X_σ][1/c]` is the coordinate ring of the open subscheme `D(c)` of affine space,
-and this identifies the coordinate ring of `D(c) × D(c)` with that of the open subscheme
-`D(c₁ c₂)` of affine space in two sets of variables. The inverse sends the two halves of the
-variables to the variables of the two factors; it is defined on `R[X_{σ ⊕ σ}]` and extends to the
-localization because `c₁ c₂` goes to the unit `c ⊗ c`.
+and this identifies the coordinate ring of `D(c) × D(d)` with that of the open subscheme
+`D(c₁ d₂)` of affine space in the disjoint union of the two sets of variables. The inverse sends
+the two halves of the variables to the variables of the two factors; it is defined on
+`R[X_{σ ⊕ τ}]` and extends to the localization because `c₁ d₂` goes to the unit `c ⊗ d`.
 -/
 
 public section
@@ -32,113 +32,107 @@ open TensorProduct
 
 namespace MvPolynomial
 
-variable {R : Type*} [CommRing R] {σ : Type*} (c : MvPolynomial σ R)
+variable {R : Type*} [CommRing R] {σ τ : Type*} (c : MvPolynomial σ R) (d : MvPolynomial τ R)
 
-/-- The inclusion of `R[X_σ][1/c]` into `R[X_{σ ⊕ σ}][1/(c₁ c₂)]` along a renaming of the
-variables. -/
-private noncomputable def awayRename (j : σ → σ ⊕ σ)
-    (hj : rename j c ∣ rename Sum.inl c * rename Sum.inr c) :
-    Localization.Away c →ₐ[R]
-      Localization.Away (rename Sum.inl c * rename Sum.inr c : MvPolynomial (σ ⊕ σ) R) :=
-  IsLocalization.Away.liftAlgHom c
-    (f := (IsScalarTower.toAlgHom R (MvPolynomial (σ ⊕ σ) R) _).comp (rename j))
-    (by
-      simpa using isUnit_of_dvd_unit (map_dvd (algebraMap _ _) hj)
-        (IsLocalization.Away.algebraMap_isUnit _))
-
-private theorem awayRename_algebraMap (j : σ → σ ⊕ σ)
-    (hj : rename j c ∣ rename Sum.inl c * rename Sum.inr c) (x : MvPolynomial σ R) :
-    awayRename c j hj (algebraMap _ _ x) = algebraMap _ _ (rename j x) := by
-  rw [awayRename, IsLocalization.Away.coe_liftAlgHom, IsLocalization.Away.lift_eq]
-  rfl
-
-/-- The inclusion of `R[X_σ][1/c]` into `R[X_{σ ⊕ σ}][1/(c₁ c₂)]` as the first factor, renaming the
+/-- The inclusion of `R[X_σ][1/c]` into `R[X_{σ ⊕ τ}][1/(c₁ d₂)]` as the first factor, renaming the
 variables along `Sum.inl`. -/
 noncomputable def awayRenameInl :
     Localization.Away c →ₐ[R]
-      Localization.Away (rename Sum.inl c * rename Sum.inr c : MvPolynomial (σ ⊕ σ) R) :=
-  awayRename c Sum.inl (dvd_mul_right _ _)
+      Localization.Away (rename Sum.inl c * rename Sum.inr d : MvPolynomial (σ ⊕ τ) R) :=
+  IsLocalization.Away.liftAlgHom c
+    (f := (IsScalarTower.toAlgHom R (MvPolynomial (σ ⊕ τ) R) _).comp (rename Sum.inl))
+    (by
+      simpa using isUnit_of_dvd_unit (map_dvd (algebraMap _ _) (dvd_mul_right _ _))
+        (IsLocalization.Away.algebraMap_isUnit (rename Sum.inl c * rename Sum.inr d)))
 
-/-- The inclusion of `R[X_σ][1/c]` into `R[X_{σ ⊕ σ}][1/(c₁ c₂)]` as the second factor, renaming
+/-- The inclusion of `R[X_τ][1/d]` into `R[X_{σ ⊕ τ}][1/(c₁ d₂)]` as the second factor, renaming
 the variables along `Sum.inr`. -/
 noncomputable def awayRenameInr :
-    Localization.Away c →ₐ[R]
-      Localization.Away (rename Sum.inl c * rename Sum.inr c : MvPolynomial (σ ⊕ σ) R) :=
-  awayRename c Sum.inr (dvd_mul_left _ _)
+    Localization.Away d →ₐ[R]
+      Localization.Away (rename Sum.inl c * rename Sum.inr d : MvPolynomial (σ ⊕ τ) R) :=
+  IsLocalization.Away.liftAlgHom d
+    (f := (IsScalarTower.toAlgHom R (MvPolynomial (σ ⊕ τ) R) _).comp (rename Sum.inr))
+    (by
+      simpa using isUnit_of_dvd_unit (map_dvd (algebraMap _ _) (dvd_mul_left _ _))
+        (IsLocalization.Away.algebraMap_isUnit (rename Sum.inl c * rename Sum.inr d)))
 
 @[simp]
 theorem awayRenameInl_algebraMap (x : MvPolynomial σ R) :
-    awayRenameInl c (algebraMap _ _ x) =
-      algebraMap (MvPolynomial (σ ⊕ σ) R) _ (rename Sum.inl x) :=
-  awayRename_algebraMap c _ _ x
+    awayRenameInl c d (algebraMap _ _ x) =
+      algebraMap (MvPolynomial (σ ⊕ τ) R) _ (rename Sum.inl x) := by
+  rw [awayRenameInl, IsLocalization.Away.coe_liftAlgHom, IsLocalization.Away.lift_eq,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
 
 @[simp]
-theorem awayRenameInr_algebraMap (x : MvPolynomial σ R) :
-    awayRenameInr c (algebraMap _ _ x) =
-      algebraMap (MvPolynomial (σ ⊕ σ) R) _ (rename Sum.inr x) :=
-  awayRename_algebraMap c _ _ x
+theorem awayRenameInr_algebraMap (x : MvPolynomial τ R) :
+    awayRenameInr c d (algebraMap _ _ x) =
+      algebraMap (MvPolynomial (σ ⊕ τ) R) _ (rename Sum.inr x) := by
+  rw [awayRenameInr, IsLocalization.Away.coe_liftAlgHom, IsLocalization.Away.lift_eq,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
 
-/-- The map `R[X_{σ ⊕ σ}] → R[X_σ][1/c] ⊗[R] R[X_σ][1/c]` sending the two halves of the variables
+/-- The map `R[X_{σ ⊕ τ}] → R[X_σ][1/c] ⊗[R] R[X_τ][1/d]` sending the two halves of the variables
 to the variables of the two factors. -/
 private noncomputable def toAwayTensor :
-    MvPolynomial (σ ⊕ σ) R →ₐ[R] Localization.Away c ⊗[R] Localization.Away c :=
+    MvPolynomial (σ ⊕ τ) R →ₐ[R] Localization.Away c ⊗[R] Localization.Away d :=
   aeval (Sum.elim (fun i => algebraMap (MvPolynomial σ R) (Localization.Away c) (X i) ⊗ₜ[R] 1)
-    fun i => 1 ⊗ₜ[R] algebraMap (MvPolynomial σ R) (Localization.Away c) (X i))
+    fun i => 1 ⊗ₜ[R] algebraMap (MvPolynomial τ R) (Localization.Away d) (X i))
 
 private theorem toAwayTensor_comp_rename_inl :
-    (toAwayTensor c).comp (rename Sum.inl) =
+    (toAwayTensor c d).comp (rename Sum.inl) =
       Algebra.TensorProduct.includeLeft.comp
         (IsScalarTower.toAlgHom R _ (Localization.Away c)) := by
   ext i
   simp [toAwayTensor]
 
 private theorem toAwayTensor_comp_rename_inr :
-    (toAwayTensor c).comp (rename Sum.inr) =
+    (toAwayTensor c d).comp (rename Sum.inr) =
       Algebra.TensorProduct.includeRight.comp
-        (IsScalarTower.toAlgHom R _ (Localization.Away c)) := by
+        (IsScalarTower.toAlgHom R _ (Localization.Away d)) := by
   ext i
   simp [toAwayTensor]
 
 /-- The inverse of `MvPolynomial.awayTensorEquiv`. -/
 private noncomputable def awayTensorEquivSymm :
-    Localization.Away (rename Sum.inl c * rename Sum.inr c : MvPolynomial (σ ⊕ σ) R) →ₐ[R]
-      Localization.Away c ⊗[R] Localization.Away c :=
-  IsLocalization.Away.liftAlgHom (rename Sum.inl c * rename Sum.inr c) (f := toAwayTensor c) <| by
-    have h := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away c) c
+    Localization.Away (rename Sum.inl c * rename Sum.inr d : MvPolynomial (σ ⊕ τ) R) →ₐ[R]
+      Localization.Away c ⊗[R] Localization.Away d :=
+  IsLocalization.Away.liftAlgHom (rename Sum.inl c * rename Sum.inr d)
+      (f := toAwayTensor c d) <| by
+    have hc := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away c) c
+    have hd := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away d) d
     rw [map_mul, ← AlgHom.comp_apply, toAwayTensor_comp_rename_inl, ← AlgHom.comp_apply,
       toAwayTensor_comp_rename_inr, AlgHom.comp_apply, AlgHom.comp_apply,
-      IsScalarTower.coe_toAlgHom']
-    exact (h.map (Algebra.TensorProduct.includeLeft (S := R))).mul
-      (h.map Algebra.TensorProduct.includeRight)
+      IsScalarTower.coe_toAlgHom', IsScalarTower.coe_toAlgHom']
+    exact (hc.map (Algebra.TensorProduct.includeLeft (S := R))).mul
+      (hd.map Algebra.TensorProduct.includeRight)
 
-/-- **`R[X_σ][1/c] ⊗[R] R[X_σ][1/c] ≃ R[X_{σ ⊕ σ}][1/(c₁ c₂)]`**, through the two renamings of the
-variables, over every commutative ring `R` and for every `c`. -/
+/-- **`R[X_σ][1/c] ⊗[R] R[X_τ][1/d] ≃ R[X_{σ ⊕ τ}][1/(c₁ d₂)]`**, through the two renamings of the
+variables, over every commutative ring `R` and for every `c` and `d`. -/
 noncomputable def awayTensorEquiv :
-    Localization.Away c ⊗[R] Localization.Away c ≃ₐ[R]
-      Localization.Away (rename Sum.inl c * rename Sum.inr c : MvPolynomial (σ ⊕ σ) R) :=
-  AlgEquiv.ofAlgHom (Algebra.TensorProduct.lift (awayRenameInl c) (awayRenameInr c)
-      fun _ _ => .all _ _) (awayTensorEquivSymm c)
+    Localization.Away c ⊗[R] Localization.Away d ≃ₐ[R]
+      Localization.Away (rename Sum.inl c * rename Sum.inr d : MvPolynomial (σ ⊕ τ) R) :=
+  AlgEquiv.ofAlgHom (Algebra.TensorProduct.lift (awayRenameInl c d) (awayRenameInr c d)
+      fun _ _ => .all _ _) (awayTensorEquivSymm c d)
     (by
       ext (i | i) <;> simp [awayTensorEquivSymm, toAwayTensor, Algebra.algHom])
     (by ext i <;> simp [awayTensorEquivSymm, toAwayTensor, Algebra.algHom])
 
 /-- `MvPolynomial.awayTensorEquiv` is the map induced by the two renamings of the variables. -/
 theorem toAlgHom_awayTensorEquiv :
-    (awayTensorEquiv c : Localization.Away c ⊗[R] Localization.Away c →ₐ[R] _) =
-      Algebra.TensorProduct.lift (awayRenameInl c) (awayRenameInr c) fun _ _ => .all _ _ :=
+    (awayTensorEquiv c d : Localization.Away c ⊗[R] Localization.Away d →ₐ[R] _) =
+      Algebra.TensorProduct.lift (awayRenameInl c d) (awayRenameInr c d) fun _ _ => .all _ _ :=
   AlgEquiv.toAlgHom_ofAlgHom _ _ _ _
 
 @[simp]
-theorem awayTensorEquiv_tmul (x y : Localization.Away c) :
-    awayTensorEquiv c (x ⊗ₜ[R] y) = awayRenameInl c x * awayRenameInr c y := by
+theorem awayTensorEquiv_tmul (x : Localization.Away c) (y : Localization.Away d) :
+    awayTensorEquiv c d (x ⊗ₜ[R] y) = awayRenameInl c d x * awayRenameInr c d y := by
   rw [← AlgEquiv.coe_toAlgHom, toAlgHom_awayTensorEquiv, Algebra.TensorProduct.lift_tmul]
 
-/-- **`R[X_σ][1/c] ⊗[R] R[X_σ][1/c]` embeds in `R[X_{σ ⊕ σ}][1/(c₁ c₂)]`** through the two renamings
-of the variables. -/
+/-- **`R[X_σ][1/c] ⊗[R] R[X_τ][1/d]` embeds in `R[X_{σ ⊕ τ}][1/(c₁ d₂)]`** through the two
+renamings of the variables. -/
 theorem injective_lift_awayRenameInl_awayRenameInr :
-    Function.Injective (Algebra.TensorProduct.lift (awayRenameInl c) (awayRenameInr c)
+    Function.Injective (Algebra.TensorProduct.lift (awayRenameInl c d) (awayRenameInr c d)
       fun _ _ => .all _ _) := by
   rw [← toAlgHom_awayTensorEquiv, AlgEquiv.coe_toAlgHom]
-  exact (awayTensorEquiv c).injective
+  exact (awayTensorEquiv c d).injective
 
 end MvPolynomial

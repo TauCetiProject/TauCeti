@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Field
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Negative
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
@@ -65,6 +66,8 @@ the localization of `O(G_D)` at the leading weight-block minors is all of the co
 * `TauCeti.DynkinType.ChevalleyDatum.exists_map_genericBigCellPoint_eq_bigCellMul` and
   `TauCeti.DynkinType.ChevalleyDatum.map_genericBigCellPoint_mem_range_bigCellMul`: the
   specializations of the generic point are exactly the points of the big cell.
+* `TauCeti.DynkinType.ChevalleyDatum.exists_list_prod_eq_genericBigCellPoint`: the generic point
+  and its specializations as ordered products of root subgroup elements and a torus point.
 * `TauCeti.DynkinType.ChevalleyDatum.ker_genericBigCellPoint`: the defining ideal of `G_D` is the
   kernel of evaluation at the generic big-cell point.
 * `TauCeti.DynkinType.ChevalleyDatum.isDomain_coordinateHopfAlgebra`: the coordinate algebra of
@@ -406,15 +409,41 @@ theorem exists_genericBigCellPoint_eq_bigCellMul :
   rw [genericBigCellPoint]
   exact ⟨_, _, D.bigCellPoint_eq_bigCellMul _ _ _⟩
 
-/-- Specializing the root coordinates of the generic big-cell point to zero gives the torus. -/
+/-- **The generic big-cell point as ordered products of root subgroup elements.** For some
+orderings `lₙ` of the negative roots and `lₚ` of the positive roots, each without repetitions, the
+generic big-cell point is `∏_{γ ∈ lₙ} x_γ(X_γ) · T(X) · ∏_{γ ∈ lₚ} x_γ(X_γ)`, and its image under
+every ring homomorphism `f` out of `t.BigCellCoordinateRing` is the same product with the
+coordinates replaced by their images under `f`. -/
+theorem exists_list_prod_eq_genericBigCellPoint :
+    ∃ lₙ lₚ : List (Fin t.numRoots), lₙ.Nodup ∧
+      (∀ γ, γ ∈ lₙ ↔ γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht)) ∧ lₚ.Nodup ∧
+      (∀ γ, γ ∈ lₚ ↔ γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)) ∧
+      D.genericBigCellPoint =
+        (lₙ.map fun γ => D.rootSubgroupPoints γ _ (ofAdd (t.bigCellRootCoordinate γ))).prod *
+          D.torusPoints _ t.bigCellTorusCoordinate *
+          (lₚ.map fun γ => D.rootSubgroupPoints γ _ (ofAdd (t.bigCellRootCoordinate γ))).prod ∧
+      ∀ {A : Type v} [CommRing A] (f : t.BigCellCoordinateRing →+* A),
+        (D.pointsPresentation _).map (D.pointsPresentation A) f D.genericBigCellPoint =
+          (lₙ.map fun γ => D.rootSubgroupPoints γ A (ofAdd (f (t.bigCellRootCoordinate γ)))).prod *
+            D.torusPoints A (fun i => Units.map f.toMonoidHom (t.bigCellTorusCoordinate i)) *
+            (lₚ.map fun γ =>
+              D.rootSubgroupPoints γ A (ofAdd (f (t.bigCellRootCoordinate γ)))).prod := by
+  refine ⟨_, _, nodup_negRootList, fun _ => mem_negRootList, nodup_posRootList,
+    fun _ => mem_posRootList, by rw [genericBigCellPoint, bigCellPoint, rootProd, rootProd],
+    fun f => ?_⟩
+  rw [genericBigCellPoint, map_bigCellPoint, bigCellPoint, rootProd, rootProd]
+  simp only [Function.comp_apply]
+
+/-- Specializing the root coordinates of the generic big-cell point to `0` and its torus
+coordinates to `s` gives the torus point `T(s)`. -/
 theorem map_genericBigCellPoint_bigCellCoordinateRingLift_zero {A : Type v} [CommRing A]
     (s : Fin t.rank → Aˣ) :
     (D.pointsPresentation _).map (D.pointsPresentation A) (bigCellCoordinateRingLift 0 s)
       D.genericBigCellPoint = D.torusPoints A s := by
   rw [map_genericBigCellPoint, bigCellPoint_zero]
 
-/-- Specializing all coordinates of the generic big-cell point but one root coordinate to the
-identity gives the root subgroup of that root. -/
+/-- Specializing the root coordinates of the generic big-cell point to `Pi.single γ u` and its
+torus coordinates to `1` gives the root subgroup element `x_γ(u)`. -/
 theorem map_genericBigCellPoint_bigCellCoordinateRingLift_single {A : Type v} [CommRing A]
     (γ : Fin t.numRoots) (u : A) :
     (D.pointsPresentation _).map (D.pointsPresentation A)
@@ -423,17 +452,6 @@ theorem map_genericBigCellPoint_bigCellCoordinateRingLift_single {A : Type v} [C
   rw [map_genericBigCellPoint, bigCellPoint_single]
 
 /-! ### Evaluation at points -/
-
-/-- A ring homomorphism as a map of `ℤ`-algebras, for arbitrary `ℤ`-algebra structures, which are
-unique. -/
-private def intAlgHom {A : Type*} {B : Type*} [Ring A] [Ring B] [Algebra ℤ A] [Algebra ℤ B]
-    (f : A →+* B) : A →ₐ[ℤ] B :=
-  { f with
-    commutes' := fun n => by rw [eq_intCast (algebraMap ℤ A), eq_intCast (algebraMap ℤ B)]; simp }
-
-private theorem intAlgHom_apply {A : Type*} {B : Type*} [Ring A] [Ring B] [Algebra ℤ A]
-    [Algebra ℤ B] (f : A →+* B) (x : A) : intAlgHom f x = f x :=
-  (rfl)
 
 /-- Evaluation of the regular functions on `GLₙ` at a point of `D`. -/
 private noncomputable abbrev eval {A : Type v} [CommRing A] [Algebra ℤ A] (g : D.points A) :
@@ -445,11 +463,13 @@ private theorem eval_map {A : Type v} {B : Type w} [CommRing A] [CommRing B] [Al
     [Algebra ℤ B] (f : A →+* B)
     (g : D.points A) (x : GeneralLinear.coordinateHopfAlgebra ℤ D.dim) :
     D.eval ((D.pointsPresentation A).map (D.pointsPresentation B) f g) x = f (D.eval g x) := by
-  rw [eval, GeneralLinear.IntegralPointsPresentation.coe_map, ← intAlgHom_apply f]
-  exact (congrArg
+  have h := congrArg
     (fun p : WithConv (GeneralLinear.coordinateHopfAlgebra ℤ D.dim →ₐ[ℤ] B) => p.ofConv x)
-    (GeneralLinear.toConv_comp_generalLinearToPoint_ofConv (R := ℤ) D.dim (intAlgHom f)
-      (g : Matrix.GeneralLinearGroup (Fin D.dim) A))).symm
+    (GeneralLinear.toConv_comp_generalLinearToPoint_ofConv (R := ℤ) D.dim f.toIntAlgHom'
+      (g : Matrix.GeneralLinearGroup (Fin D.dim) A))
+  rw [RingHom.toIntAlgHom'_toRingHom, WithConv.ofConv_toConv, AlgHom.comp_apply,
+    RingHom.toIntAlgHom'_apply] at h
+  rw [eval, GeneralLinear.IntegralPointsPresentation.coe_map, ← h]
 
 private theorem eval_mul {A : Type v} [CommRing A] [Algebra ℤ A] (g h : D.points A)
     (x : GeneralLinear.coordinateHopfAlgebra ℤ D.dim) :
@@ -500,6 +520,29 @@ private theorem eval_eq_zero_of_field {K : Type} [Field K] [Algebra ℤ K] {g : 
   rw [← hf]
   exact D.eval_map_genericBigCellPoint_eq_zero _ hx
 
+/-- A ring homomorphism carries a principal minor of an invertible matrix to the same minor of
+the image of the matrix. -/
+private theorem map_det_toBlock {A B : Type*} [CommRing A] [CommRing B] {n : Type*} [Fintype n]
+    [DecidableEq n] (f : A →+* B) (g : Matrix.GeneralLinearGroup n A) (p : n → Prop)
+    [DecidablePred p] :
+    f ((g : Matrix n n A).toBlock p p).det =
+      ((Matrix.GeneralLinearGroup.map f g : Matrix n n B).toBlock p p).det := by
+  rw [RingHom.map_det]
+  refine congrArg Matrix.det (Matrix.ext fun i j => ?_)
+  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.toBlock_apply, Matrix.toBlock_apply,
+    Matrix.GeneralLinearGroup.map_apply]
+
+/-- A principal minor of an invertible matrix is nonzero when some ring homomorphism to a
+nontrivial ring sends the matrix to the identity. -/
+private theorem det_toBlock_ne_zero_of_map_eq_one {A B : Type*} [CommRing A] [CommRing B]
+    [Nontrivial B] {n : Type*} [Fintype n] [DecidableEq n] (f : A →+* B)
+    (g : Matrix.GeneralLinearGroup n A) (hg : Matrix.GeneralLinearGroup.map f g = 1)
+    (p : n → Prop) [DecidablePred p] : ((g : Matrix n n A).toBlock p p).det ≠ 0 := by
+  intro h
+  have h₁ := map_det_toBlock f g p
+  rw [h, map_zero, hg, Units.val_one, Matrix.toBlock_one_self, Matrix.det_one] at h₁
+  exact zero_ne_one h₁
+
 /-- Over an integral domain, a point that specializes to the identity and lies in `E` over the
 fraction field kills the kernel of evaluation at the generic big-cell point. -/
 private theorem eval_eq_zero_of_isDomain {A : Type} [CommRing A] [IsDomain A] [Algebra ℤ A]
@@ -513,30 +556,12 @@ private theorem eval_eq_zero_of_isDomain {A : Type} [CommRing A] [IsDomain A] [A
   refine IsFractionRing.injective A (FractionRing A) ?_
   rw [map_zero, ← eval_map]
   refine D.eval_eq_zero_of_field hg (fun b h => ?_) hx
-  rw [GeneralLinear.IntegralPointsPresentation.coe_map] at h
-  have hdet : (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A).toBlock
-        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ b)
-        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ b)).det = 0 := by
-    apply IsFractionRing.injective A (FractionRing A)
-    rw [RingHom.map_det, map_zero]
-    exact h
-  have hε' : Matrix.GeneralLinearGroup.map ε (g : Matrix.GeneralLinearGroup (Fin D.dim) A) = 1 := by
-    rw [← GeneralLinear.IntegralPointsPresentation.coe_map (D.pointsPresentation A)
-      (D.pointsPresentation B), hε, OneMemClass.coe_one]
-  have hone := congrArg (fun g : Matrix.GeneralLinearGroup (Fin D.dim) B =>
-    ((g : Matrix (Fin D.dim) (Fin D.dim) B).toBlock
-      (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ b)
-      (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ b)).det) hε'
-  simp only [Units.val_one, Matrix.toBlock_one_self, Matrix.det_one] at hone
-  have hzero : ε (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A).toBlock
-        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ b)
-        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ b)).det = 1 := by
-    rw [RingHom.map_det]
-    exact hone
-  rw [hdet, map_zero] at hzero
-  exact zero_ne_one hzero
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map,
+    ← map_det_toBlock (algebraMap A (FractionRing A)),
+    map_eq_zero_iff _ (IsFractionRing.injective A (FractionRing A))] at h
+  refine det_toBlock_ne_zero_of_map_eq_one ε _ ?_ _ h
+  rw [← GeneralLinear.IntegralPointsPresentation.coe_map (D.pointsPresentation A)
+    (D.pointsPresentation B), hε, OneMemClass.coe_one]
 
 /-! ### The kernel of evaluation at the generic point is a Hopf ideal -/
 
@@ -622,24 +647,24 @@ private theorem comul_mem_genericKer {x : GeneralLinear.coordinateHopfAlgebra �
       ((map_ne_zero_iff _ (rename_injective _ Sum.inr_injective)).mpr
         (prod_torusVariable_ne_zero Sum.inr))))
   refine HopfIdeal.comul_mem_of_convMul_comp_eq_zero (D.eval D.genericBigCellPoint)
-    (awayRenameInl 𝐜) (awayRenameInr 𝐜)
-    (injective_lift_awayRenameInl_awayRenameInr 𝐜) ?_
+    (awayRenameInl 𝐜 𝐜) (awayRenameInr 𝐜 𝐜)
+    (injective_lift_awayRenameInl_awayRenameInr 𝐜 𝐜) ?_
   let g₁ := (D.pointsPresentation t.BigCellCoordinateRing).map (D.pointsPresentation _)
-    (awayRenameInl 𝐜).toRingHom D.genericBigCellPoint
+    (awayRenameInl 𝐜 𝐜).toRingHom D.genericBigCellPoint
   let g₂ := (D.pointsPresentation t.BigCellCoordinateRing).map (D.pointsPresentation _)
-    (awayRenameInr 𝐜).toRingHom D.genericBigCellPoint
+    (awayRenameInr 𝐜 𝐜).toRingHom D.genericBigCellPoint
   have hg : D.eval (g₁ * g₂) x = 0 := by
     refine D.eval_eq_zero_of_isDomain bigCellPairCounit ?_ ?_ hx
     · rw [map_mul]
       exact mul_mem (D.map_map_genericBigCellPoint_mem _ _) (D.map_map_genericBigCellPoint_mem _ _)
     · rw [map_mul, D.map_bigCellPairCounit_map_genericBigCellPoint _ Sum.inl
-          (awayRenameInl_algebraMap 𝐜) fun _ => rfl,
+          (awayRenameInl_algebraMap 𝐜 𝐜) fun _ => rfl,
         D.map_bigCellPairCounit_map_genericBigCellPoint _ Sum.inr
-          (awayRenameInr_algebraMap 𝐜) fun _ => rfl, mul_one]
-  have h₁ : (awayRenameInl 𝐜).comp (D.eval D.genericBigCellPoint) = D.eval g₁ :=
-    AlgHom.ext fun y => (D.eval_map (awayRenameInl 𝐜).toRingHom D.genericBigCellPoint y).symm
-  have h₂ : (awayRenameInr 𝐜).comp (D.eval D.genericBigCellPoint) = D.eval g₂ :=
-    AlgHom.ext fun y => (D.eval_map (awayRenameInr 𝐜).toRingHom D.genericBigCellPoint y).symm
+          (awayRenameInr_algebraMap 𝐜 𝐜) fun _ => rfl, mul_one]
+  have h₁ : (awayRenameInl 𝐜 𝐜).comp (D.eval D.genericBigCellPoint) = D.eval g₁ :=
+    AlgHom.ext fun y => (D.eval_map (awayRenameInl 𝐜 𝐜).toRingHom D.genericBigCellPoint y).symm
+  have h₂ : (awayRenameInr 𝐜 𝐜).comp (D.eval D.genericBigCellPoint) = D.eval g₂ :=
+    AlgHom.ext fun y => (D.eval_map (awayRenameInr 𝐜 𝐜).toRingHom D.genericBigCellPoint y).symm
   rw [h₁, h₂, ← eval_mul]
   exact hg
 
@@ -677,16 +702,16 @@ private theorem genericKer_le_ker {A : Type} [CommRing A] [Algebra ℤ A]
         Matrix (Fin D.dim) (Fin D.dim) A)) :
     D.genericKer ≤ RingHom.ker φ := by
   intro x hx
-  let φ' : GeneralLinear.coordinateHopfAlgebra ℤ D.dim →ₐ[ℤ] A := intAlgHom φ
+  let φ' : GeneralLinear.coordinateHopfAlgebra ℤ D.dim →ₐ[ℤ] A := φ.toIntAlgHom'
   have hpt : WithConv.toConv φ' = GeneralLinear.generalLinearToPoint (R := ℤ) D.dim
       (D.bigCellPoint A a s : Matrix.GeneralLinearGroup (Fin D.dim) A) := by
     rw [← GeneralLinear.generalLinearToPoint_pointToGeneralLinear D.dim
       (WithConv.toConv φ')]
     exact congrArg _ (Units.ext
       ((GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear D.dim φ').symm.trans
-        hφ))
+        (by rw [RingHom.coe_toIntAlgHom', hφ])))
   have h := D.eval_bigCellPoint_eq_zero a s hx
-  rw [eval, ← hpt, WithConv.ofConv_toConv, intAlgHom_apply] at h
+  rw [eval, ← hpt, WithConv.ofConv_toConv, RingHom.toIntAlgHom'_apply] at h
   exact RingHom.mem_ker.mpr h
 
 private theorem genericKer_le_ker_root (i : Fin t.rank ⊕ Fin t.rank) :
