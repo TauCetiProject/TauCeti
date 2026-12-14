@@ -153,13 +153,7 @@ theorem npowRec_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (n : ℕ) :
     npowRec n (∑ i, a i • p i) = ∑ i, a i ^ n • p i := by
   induction n with
   | zero => simp [npowRec, hp.sum_eq_one]
-  | succ n ih =>
-    rw [npowRec, ih, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.mul_sum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
-    · rw [smul_mul_assoc, mul_smul_comm, (hp.isIdempotentElem i).eq, smul_smul, pow_succ]
-    · intro j _ hji
-      rw [smul_mul_assoc, mul_smul_comm, hp.orthogonal hji.symm, smul_zero, smul_zero]
+  | succ n ih => simp only [npowRec, ih, hp.sum_smul_mul_sum_smul, pow_succ]
 
 /-- Evaluating a polynomial with the recursive powers amounts to evaluating it separately
 on each coefficient. Repeated coefficients are allowed. -/
@@ -186,10 +180,8 @@ theorem smeval_lagrangeBasis_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
     (Lagrange.basis s id t).smeval (∑ i, a i • p i) = ∑ i with a i = t, p i := by
   simp only [hp.smeval_sum_smul, Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  split_ifs with h
-  · subst t
-    simpa using congrArg (· • p i) (Lagrange.eval_basis_self (v := id) (Set.injOn_id _) (hs i))
-  · simpa using congrArg (· • p i) (Lagrange.eval_basis_of_ne (v := id) (Ne.symm h) (hs i))
+  rw [Lagrange.eval_basis_id_of_mem (hs i), ite_smul, one_smul, zero_smul]
+  exact if_congr eq_comm rfl rfl
 
 /-- Grouping by equal coefficients gives the same idempotents in any two decompositions
 of the same element. -/
