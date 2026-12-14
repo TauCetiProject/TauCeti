@@ -37,14 +37,7 @@ subbundle spanned by local frames.
 
 Inversion is also continuous along a continuous family of invertible operators between seminormed
 spaces without completeness, even when continuity and invertibility hold only near one point.
-This gives continuity of quotient-range coordinates for families of valid splittings. To apply it
-to a family whose members are invertible only at some points, an invertible member is promoted to
-a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`.
-
-## Main definitions
-
-* `ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv`: an invertible continuous linear
-  map as a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`.
+This gives continuity of quotient-range coordinates for families of valid splittings.
 
 ## Main results
 
@@ -117,38 +110,6 @@ theorem HasLeftInverse.of_injective_of_finiteDimensional_domain [IsRCLikeNormedF
   exact ⟨g, fun v ↦ hf congr($hg v)⟩
 
 end ContinuousLinearMap
-
-namespace ContinuousLinearMap.IsInvertible
-
-variable {R M M₂ : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M] [Module R M]
-  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂] {f : M →L[R] M₂}
-
-/-- An invertible continuous linear map `f` as a continuous linear equivalence, with inverse
-`ContinuousLinearMap.inverse f`. -/
-def toContinuousLinearEquiv (hf : f.IsInvertible) : M ≃L[R] M₂ :=
-  .ofContinuousLinearMap f f.inverse hf.self_comp_inverse hf.inverse_comp_self
-
-@[simp]
-theorem coe_toContinuousLinearEquiv (hf : f.IsInvertible) :
-    (hf.toContinuousLinearEquiv : M →L[R] M₂) = f :=
-  ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap _ _ _ _
-
-@[simp]
-theorem toContinuousLinearEquiv_apply (hf : f.IsInvertible) (x : M) :
-    hf.toContinuousLinearEquiv x = f x :=
-  (rfl)
-
-@[simp]
-theorem coe_toContinuousLinearEquiv_symm (hf : f.IsInvertible) :
-    (hf.toContinuousLinearEquiv.symm : M₂ →L[R] M) = f.inverse := by
-  rw [← inverse_equiv, coe_toContinuousLinearEquiv]
-
-@[simp]
-theorem toContinuousLinearEquiv_symm_apply (hf : f.IsInvertible) (y : M₂) :
-    hf.toContinuousLinearEquiv.symm y = f.inverse y :=
-  DFunLike.congr_fun hf.coe_toContinuousLinearEquiv_symm y
-
-end ContinuousLinearMap.IsInvertible
 
 /-- Inversion preserves continuity within a set at a point of an operator family which is
 invertible at that point and eventually invertible within the set, without completeness of

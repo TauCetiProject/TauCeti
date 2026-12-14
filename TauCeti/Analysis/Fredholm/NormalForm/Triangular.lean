@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fredholm.Prod
 public import TauCeti.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # The triangular normal form of operators near a Fredholm operator
@@ -22,10 +23,11 @@ In the same decompositions every operator `T : E → F` is a block operator
 
 `T = (A B; C D)`,  `A : X₁ → Y₁`, `B : X₀ → Y₁`, `C : X₁ → Y₀`, `D : X₀ → Y₀`
 
-(`ContinuousLinearMap.FredholmPackage.block₁₁` and its three siblings). The blocks depend
-continuously and linearly on `T`, and `A(T₀) = α₀` is invertible, so `A(T)` stays invertible for
-`T` in a neighbourhood of `T₀` (Mathlib's `FredholmPackage.eventually_nhds_isInvertible`). On the
-open set where `A(T)` is invertible, the unitriangular coordinate changes
+(`ContinuousLinearMap.FredholmPackage.block₁₁` and its three siblings). The blocks are continuous
+linear maps in `T`, so they depend continuously and linearly on `T`. Since `A(T₀) = α₀` is
+invertible, `A(T)` stays invertible for `T` in a neighbourhood of `T₀` (Mathlib's
+`FredholmPackage.eventually_nhds_isInvertible`). On the open set where `A(T)` is invertible, the
+unitriangular coordinate changes
 
 `x ↦ (x₁ + A⁻¹ B x₀, x₀)` of `E` and `y ↦ (y₁, y₀ - C A⁻¹ y₁)` of `F`
 
@@ -56,7 +58,7 @@ so for it the reduced operator is `S(T) : ker T₀ → ker T₀†`.
 ## Main definitions
 
 * `ContinuousLinearMap.FredholmPackage.block₁₁`, `block₁₀`, `block₀₁`, `block₀₀`: the blocks of an
-  operator in the decompositions of a Fredholm package.
+  operator in the decompositions of a Fredholm package, as continuous linear maps in the operator.
 * `ContinuousLinearMap.FredholmPackage.schurComplement`: the Schur complement `D - C A⁻¹ B`.
 * `ContinuousLinearMap.FredholmPackage.triangularDomainEquiv`,
   `ContinuousLinearMap.FredholmPackage.triangularCodomainEquiv`: the triangular coordinate changes.
@@ -97,66 +99,50 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
 section Blocks
 
 /-- The upper left block `A(T) : X₁ → Y₁` of an operator `T` in the decompositions
-`E = X₁ ⊕ X₀` and `F = Y₁ ⊕ Y₀` of a Fredholm package. -/
-noncomputable def block₁₁ (T : E →L[𝕜] F) : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁ :=
-  pkg.decCodom.proj ∘L T ∘L pkg.decDom.X₁.subtypeL
+`E = X₁ ⊕ X₀` and `F = Y₁ ⊕ Y₀` of a Fredholm package, as a continuous linear map in `T`. -/
+noncomputable def block₁₁ : (E →L[𝕜] F) →L[𝕜] pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁ :=
+  postcomp _ pkg.decCodom.proj ∘L precomp F pkg.decDom.X₁.subtypeL
 
 /-- The upper right block `B(T) : X₀ → Y₁` of an operator `T` in the decompositions of a Fredholm
-package. -/
-noncomputable def block₁₀ (T : E →L[𝕜] F) : pkg.decDom.X₀ →L[𝕜] pkg.decCodom.X₁ :=
-  pkg.decCodom.proj ∘L T ∘L pkg.decDom.X₀.subtypeL
+package, as a continuous linear map in `T`. -/
+noncomputable def block₁₀ : (E →L[𝕜] F) →L[𝕜] pkg.decDom.X₀ →L[𝕜] pkg.decCodom.X₁ :=
+  postcomp _ pkg.decCodom.proj ∘L precomp F pkg.decDom.X₀.subtypeL
 
 /-- The lower left block `C(T) : X₁ → Y₀` of an operator `T` in the decompositions of a Fredholm
-package. -/
-noncomputable def block₀₁ (T : E →L[𝕜] F) : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₀ :=
-  pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm ∘L T ∘L
-    pkg.decDom.X₁.subtypeL
+package, as a continuous linear map in `T`. -/
+noncomputable def block₀₁ : (E →L[𝕜] F) →L[𝕜] pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₀ :=
+  postcomp _ (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm) ∘L
+    precomp F pkg.decDom.X₁.subtypeL
 
 /-- The lower right block `D(T) : X₀ → Y₀` of an operator `T` in the decompositions of a Fredholm
-package. -/
-noncomputable def block₀₀ (T : E →L[𝕜] F) : pkg.decDom.X₀ →L[𝕜] pkg.decCodom.X₀ :=
-  pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm ∘L T ∘L
-    pkg.decDom.X₀.subtypeL
+package, as a continuous linear map in `T`. -/
+noncomputable def block₀₀ : (E →L[𝕜] F) →L[𝕜] pkg.decDom.X₀ →L[𝕜] pkg.decCodom.X₀ :=
+  postcomp _ (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm) ∘L
+    precomp F pkg.decDom.X₀.subtypeL
 
-@[simp]
 theorem block₁₁_apply (T : E →L[𝕜] F) (x : pkg.decDom.X₁) :
     pkg.block₁₁ T x = pkg.decCodom.proj (T x) :=
   (rfl)
 
-@[simp]
 theorem block₁₀_apply (T : E →L[𝕜] F) (x : pkg.decDom.X₀) :
     pkg.block₁₀ T x = pkg.decCodom.proj (T x) :=
   (rfl)
 
-@[simp]
 theorem block₀₁_apply (T : E →L[𝕜] F) (x : pkg.decDom.X₁) :
     pkg.block₀₁ T x =
       pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm (T x) :=
   (rfl)
 
-@[simp]
 theorem block₀₀_apply (T : E →L[𝕜] F) (x : pkg.decDom.X₀) :
     pkg.block₀₀ T x =
       pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm (T x) :=
   (rfl)
 
-theorem continuous_block₁₁ : Continuous pkg.block₁₁ :=
-  continuous_const.clm_comp (continuous_id.clm_comp continuous_const)
-
-theorem continuous_block₁₀ : Continuous pkg.block₁₀ :=
-  continuous_const.clm_comp (continuous_id.clm_comp continuous_const)
-
-theorem continuous_block₀₁ : Continuous pkg.block₀₁ :=
-  continuous_const.clm_comp (continuous_id.clm_comp continuous_const)
-
-theorem continuous_block₀₀ : Continuous pkg.block₀₀ :=
-  continuous_const.clm_comp (continuous_id.clm_comp continuous_const)
-
 /-- At the base point, the upper left block is the isomorphism `α₀` of the package. -/
 @[simp]
 theorem block₁₁_self : pkg.block₁₁ T₀ = (pkg.equiv : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁) := by
   ext x
-  simp [pkg.eq_equiv]
+  simp [block₁₁_apply, pkg.eq_equiv]
 
 theorem isInvertible_block₁₁_self : (pkg.block₁₁ T₀).IsInvertible :=
   pkg.block₁₁_self ▸ isInvertible_equiv
@@ -164,17 +150,17 @@ theorem isInvertible_block₁₁_self : (pkg.block₁₁ T₀).IsInvertible :=
 @[simp]
 theorem block₁₀_self : pkg.block₁₀ T₀ = 0 := by
   ext x
-  simp [pkg.eq_equiv]
+  simp [block₁₀_apply, pkg.eq_equiv]
 
 @[simp]
 theorem block₀₁_self : pkg.block₀₁ T₀ = 0 := by
   ext x
-  simp [pkg.eq_equiv]
+  simp [block₀₁_apply, pkg.eq_equiv]
 
 @[simp]
 theorem block₀₀_self : pkg.block₀₀ T₀ = 0 := by
   ext x
-  simp [pkg.eq_equiv]
+  simp [block₀₀_apply, pkg.eq_equiv]
 
 /-- In the decompositions `E ≃ X₁ × X₀` and `F ≃ Y₁ × Y₀` of the package, an operator `T` is the
 block operator `(A B; C D)` of its blocks. -/
@@ -183,8 +169,8 @@ theorem prodEquivOfIsTopCompl_symm_comp_eq (T : E →L[𝕜] F) :
       ((pkg.block₁₁ T).coprod (pkg.block₁₀ T)).prod ((pkg.block₀₁ T).coprod (pkg.block₀₀ T)) ∘L
         ((prodEquivOfIsTopCompl _ _ pkg.decDom.isTopCompl).symm : E →L[𝕜] _) := by
   ext x <;>
-  simp [prodEquivOfIsTopCompl_symm_apply, ← map_add,
-    projection_add_projection_eq_self pkg.decDom.isTopCompl.isCompl]
+  simp [prodEquivOfIsTopCompl_symm_apply, block₁₁_apply, block₁₀_apply, block₀₁_apply,
+    block₀₀_apply, ← map_add, projection_add_projection_eq_self pkg.decDom.isTopCompl.isCompl]
 
 end Blocks
 
@@ -224,7 +210,7 @@ theorem isOpen_setOf_isInvertible_block₁₁ :
   have : CompleteSpace pkg.decDom.X₁ :=
     pkg.decDom.isTopCompl.isClosed.isComplete.completeSpace_coe
   exact isOpen_iff_mem_nhds.2 fun T hT ↦
-    pkg.continuous_block₁₁.continuousAt.eventually (hT.eventually_nhds)
+    pkg.block₁₁.continuous.continuousAt.eventually (hT.eventually_nhds)
 
 /-- The upper left block `A(T)` is invertible for every `T` near `T₀`. -/
 theorem eventually_isInvertible_block₁₁ : ∀ᶠ T in 𝓝 T₀, (pkg.block₁₁ T).IsInvertible :=
@@ -234,15 +220,15 @@ theorem eventually_isInvertible_block₁₁ : ∀ᶠ T in 𝓝 T₀, (pkg.block�
 norm, wherever `A(T)` is invertible. -/
 theorem continuousAt_inverse_block₁₁ {T : E →L[𝕜] F} (hT : (pkg.block₁₁ T).IsInvertible) :
     ContinuousAt (fun T ↦ (pkg.block₁₁ T).inverse) T :=
-  pkg.continuous_block₁₁.continuousAt.clm_inverse_of_eventually_isInvertible
+  pkg.block₁₁.continuous.continuousAt.clm_inverse_of_eventually_isInvertible
     (pkg.isOpen_setOf_isInvertible_block₁₁.mem_nhds hT)
 
 /-- The Schur complement depends continuously on `T`, in the operator norm, wherever `A(T)` is
 invertible. -/
 theorem continuousAt_schurComplement {T : E →L[𝕜] F} (hT : (pkg.block₁₁ T).IsInvertible) :
     ContinuousAt pkg.schurComplement T :=
-  pkg.continuous_block₀₀.continuousAt.sub (pkg.continuous_block₀₁.continuousAt.clm_comp
-    ((pkg.continuousAt_inverse_block₁₁ hT).clm_comp pkg.continuous_block₁₀.continuousAt))
+  pkg.block₀₀.continuous.continuousAt.sub (pkg.block₀₁.continuous.continuousAt.clm_comp
+    ((pkg.continuousAt_inverse_block₁₁ hT).clm_comp pkg.block₁₀.continuous.continuousAt))
 
 theorem continuousOn_schurComplement :
     ContinuousOn pkg.schurComplement {T : E →L[𝕜] F | (pkg.block₁₁ T).IsInvertible} :=
@@ -344,15 +330,13 @@ theorem continuousAt_triangularDomainEquiv {T : E →L[𝕜] F}
     (hT : (pkg.block₁₁ T).IsInvertible) :
     ContinuousAt
       (fun T ↦ (pkg.triangularDomainEquiv T : E →L[𝕜] pkg.decDom.X₁ × pkg.decDom.X₀)) T := by
-  -- The shear along `f` is `id + inl ∘ f ∘ snd`, which is continuous in `f`.
-  have h : (fun T ↦ (pkg.triangularDomainEquiv T : E →L[𝕜] pkg.decDom.X₁ × pkg.decDom.X₀)) =
-      fun T ↦ (.id 𝕜 _ + inl 𝕜 _ _ ∘L ((pkg.block₁₁ T).inverse ∘L pkg.block₁₀ T) ∘L snd 𝕜 _ _) ∘L
-        ((prodEquivOfIsTopCompl _ _ pkg.decDom.isTopCompl).symm : E →L[𝕜] _) := by
-    ext T x <;> simp [triangularDomainEquiv]
-  rw [h]
-  exact (continuousAt_const.add (continuousAt_const.clm_comp
-    (((pkg.continuousAt_inverse_block₁₁ hT).clm_comp pkg.continuous_block₁₀.continuousAt).clm_comp
-      continuousAt_const))).clm_comp continuousAt_const
+  have hf : ContinuousOn (fun T ↦ (pkg.block₁₁ T).inverse ∘L pkg.block₁₀ T)
+      {T : E →L[𝕜] F | (pkg.block₁₁ T).IsInvertible} := fun _ hT ↦
+    ((pkg.continuousAt_inverse_block₁₁ hT).clm_comp
+      pkg.block₁₀.continuous.continuousAt).continuousWithinAt
+  simp only [triangularDomainEquiv, ← ContinuousLinearEquiv.comp_coe]
+  exact (hf.clm_shearEquiv.continuousAt
+    (pkg.isOpen_setOf_isInvertible_block₁₁.mem_nhds hT)).clm_comp continuousAt_const
 
 /-- The inverse of the triangular change of coordinates of the domain depends continuously on `T`
 wherever `A(T)` is invertible. -/
@@ -368,16 +352,13 @@ theorem continuousAt_triangularCodomainEquiv {T : E →L[𝕜] F}
     (hT : (pkg.block₁₁ T).IsInvertible) :
     ContinuousAt
       (fun T ↦ (pkg.triangularCodomainEquiv T : F →L[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀)) T := by
-  -- The skew product along `g` is `id + inr ∘ g ∘ fst`, which is continuous in `g`.
-  have h : (fun T ↦ (pkg.triangularCodomainEquiv T : F →L[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀)) =
-      fun T ↦ (.id 𝕜 _ + inr 𝕜 _ _ ∘L (-(pkg.block₀₁ T ∘L (pkg.block₁₁ T).inverse)) ∘L
-        fst 𝕜 _ _) ∘L ((prodEquivOfIsTopCompl _ _ pkg.decCodom.isTopCompl).symm : F →L[𝕜] _) := by
-    ext T x <;> simp [triangularCodomainEquiv]
-  rw [h]
-  exact (continuousAt_const.add (continuousAt_const.clm_comp
-    ((pkg.continuous_block₀₁.continuousAt.clm_comp
-      (pkg.continuousAt_inverse_block₁₁ hT)).neg.clm_comp continuousAt_const))).clm_comp
-    continuousAt_const
+  have hg : ContinuousOn (fun T ↦ -(pkg.block₀₁ T ∘L (pkg.block₁₁ T).inverse))
+      {T : E →L[𝕜] F | (pkg.block₁₁ T).IsInvertible} := fun _ hT ↦
+    (pkg.block₀₁.continuous.continuousAt.clm_comp
+      (pkg.continuousAt_inverse_block₁₁ hT)).neg.continuousWithinAt
+  simp only [triangularCodomainEquiv, ← ContinuousLinearEquiv.comp_coe]
+  exact ((hg.continuousLinearEquiv_skewProd (.refl 𝕜 _) (.refl 𝕜 _)).continuousAt
+    (pkg.isOpen_setOf_isInvertible_block₁₁.mem_nhds hT)).clm_comp continuousAt_const
 
 /-- The inverse of the triangular change of coordinates of the codomain depends continuously on
 `T` wherever `A(T)` is invertible. -/
@@ -428,9 +409,8 @@ theorem coe_kerEquivSchurComplement_apply (hT : (pkg.block₁₁ T).IsInvertible
     (x : (T : E →ₗ[𝕜] F).ker) :
     (pkg.kerEquivSchurComplement hT x : pkg.decDom.X₀) =
       pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm x := by
-  rw [kerEquivSchurComplement, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.coe_ofEq_apply, ContinuousLinearEquiv.coe_kerCoprodProdCoprodEquiv_apply,
-    LinearMap.coe_kerEquivOfComp_apply]
+  simp only [kerEquivSchurComplement, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearMap.coe_kerEquivOfComp_apply, ContinuousLinearEquiv.coe_kerCoprodProdCoprodEquiv_apply]
   simp
 
 @[simp]
@@ -471,10 +451,9 @@ theorem cokerEquivSchurComplement_mk (hT : (pkg.block₁₁ T).IsInvertible) (y 
       Submodule.Quotient.mk
         (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm y -
           pkg.block₀₁ T ((pkg.block₁₁ T).inverse (pkg.decCodom.proj y))) := by
-  rw [cokerEquivSchurComplement, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearMap.cokerEquivOfComp_mk, ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv_mk,
-    Submodule.quotEquivOfEq_mk]
-  simp [-block₀₁_apply]
+  simp only [cokerEquivSchurComplement, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
+    ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv_mk]
+  simp
 
 /-- Where `A(T)` is invertible, `T` has the index of its Schur complement. -/
 theorem index_eq_index_schurComplement (hT : (pkg.block₁₁ T).IsInvertible) :

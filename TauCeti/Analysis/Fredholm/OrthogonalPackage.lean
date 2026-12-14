@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Complement
 
 /-!
 # The orthogonal Fredholm package of a Fredholm operator between Hilbert spaces
@@ -27,6 +28,8 @@ normal form relative to `ker T` and `ker T†` (see
 
 ## Main results
 
+* `ContinuousLinearMap.IsFredholm.hasOrthogonalProjection_range`: the range of a Fredholm operator
+  has an orthogonal projection.
 * `ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage_decCodom_X₀_eq_ker_adjoint`: the
   finite-dimensional codomain summand is the kernel of the adjoint.
 * `ContinuousLinearMap.IsFredholm.coe_orthogonalFredholmPackage_decDom_proj_apply`,
@@ -50,11 +53,19 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F] {T : E →L[𝕜] F}
 
+omit [CompleteSpace E] in
+/-- The range of a Fredholm operator into a Hilbert space is closed, so it has an orthogonal
+projection. -/
+theorem hasOrthogonalProjection_range (hT : T.IsFredholm) :
+    (T : E →ₗ[𝕜] F).range.HasOrthogonalProjection :=
+  have : CompleteSpace (T : E →ₗ[𝕜] F).range := hT.isClosed_range.completeSpace_coe
+  inferInstance
+
 /-- The **orthogonal Fredholm package** of a Fredholm operator `T` between Hilbert spaces: Mathlib's
 `ContinuousLinearMap.IsFredholm.fredholmPackage` for the decompositions `E = (ker T)ᗮ ⊕ ker T` and
 `F = range T ⊕ (range T)ᗮ`, in which `T` is the isomorphism `(ker T)ᗮ ≃ range T` it induces. -/
 noncomputable def orthogonalFredholmPackage (hT : T.IsFredholm) : T.FredholmPackage :=
-  have : CompleteSpace (T : E →ₗ[𝕜] F).range := hT.isClosed_range.completeSpace_coe
+  have := hT.hasOrthogonalProjection_range
   hT.fredholmPackage (T : E →ₗ[𝕜] F).ker.isTopCompl_orthogonal
     (T : E →ₗ[𝕜] F).range.isTopCompl_orthogonal
 
@@ -99,13 +110,8 @@ theorem coe_orthogonalFredholmPackage_equiv_apply
 /-- The domain projection of the orthogonal package is the orthogonal projection onto
 `(ker T)ᗮ`. -/
 theorem coe_orthogonalFredholmPackage_decDom_proj_apply (x : E) :
-    (hT.orthogonalFredholmPackage.decDom.proj x : E) = (T : E →ₗ[𝕜] F).kerᗮ.starProjection x := by
-  have hdec := hT.orthogonalFredholmPackage.decDom.isTopCompl
-  exact (eq_starProjection_of_mem_orthogonal' (K := (T : E →ₗ[𝕜] F).kerᗮ)
-    (hT.orthogonalFredholmPackage.decDom.proj x).property
-    ((T : E →ₗ[𝕜] F).ker.le_orthogonal_orthogonal
-      ((T : E →ₗ[𝕜] F).ker.projectionOntoL (T : E →ₗ[𝕜] F).kerᗮ hdec.symm x).property)
-    (projection_add_projection_eq_self hdec.isCompl x).symm).symm
+    (hT.orthogonalFredholmPackage.decDom.proj x : E) = (T : E →ₗ[𝕜] F).kerᗮ.starProjection x :=
+  coe_projectionOntoL_apply_eq_starProjection _ (le_orthogonal_orthogonal _) x
 
 /-- The projection of the orthogonal package onto its finite-dimensional domain summand `ker T`
 is the orthogonal projection onto `ker T`. -/
@@ -113,38 +119,27 @@ theorem coe_orthogonalFredholmPackage_decDom_projectionOntoL_apply (x : E) :
     (hT.orthogonalFredholmPackage.decDom.X₀.projectionOntoL
         hT.orthogonalFredholmPackage.decDom.X₁
         hT.orthogonalFredholmPackage.decDom.isTopCompl.symm x : E) =
-      (T : E →ₗ[𝕜] F).ker.starProjection x := by
-  have hdec := hT.orthogonalFredholmPackage.decDom.isTopCompl
-  exact (eq_starProjection_of_mem_orthogonal' (K := (T : E →ₗ[𝕜] F).ker)
-    ((T : E →ₗ[𝕜] F).ker.projectionOntoL (T : E →ₗ[𝕜] F).kerᗮ hdec.symm x).property
-    (hT.orthogonalFredholmPackage.decDom.proj x).property
-    ((add_comm _ _).trans (projection_add_projection_eq_self hdec.isCompl x)).symm).symm
+      (T : E →ₗ[𝕜] F).ker.starProjection x :=
+  coe_projectionOntoL_apply_eq_starProjection (K := (T : E →ₗ[𝕜] F).ker) _ le_rfl x
 
 /-- The codomain projection of the orthogonal package is the orthogonal projection onto the range
-of `T`. -/
+of `T`. The instance on the range is `ContinuousLinearMap.IsFredholm.hasOrthogonalProjection_range`.
+-/
 theorem coe_orthogonalFredholmPackage_decCodom_proj_apply
     [(T : E →ₗ[𝕜] F).range.HasOrthogonalProjection] (y : F) :
     (hT.orthogonalFredholmPackage.decCodom.proj y : F) =
-      (T : E →ₗ[𝕜] F).range.starProjection y := by
-  have hdec := hT.orthogonalFredholmPackage.decCodom.isTopCompl
-  exact (eq_starProjection_of_mem_orthogonal' (K := (T : E →ₗ[𝕜] F).range)
-    (hT.orthogonalFredholmPackage.decCodom.proj y).property
-    ((T : E →ₗ[𝕜] F).rangeᗮ.projectionOntoL (T : E →ₗ[𝕜] F).range hdec.symm y).property
-    (projection_add_projection_eq_self hdec.isCompl y).symm).symm
+      (T : E →ₗ[𝕜] F).range.starProjection y :=
+  coe_projectionOntoL_apply_eq_starProjection (K := (T : E →ₗ[𝕜] F).range) _ le_rfl y
 
 /-- The projection of the orthogonal package onto its finite-dimensional codomain summand
-`(range T)ᗮ = ker T†` is the orthogonal projection onto `(range T)ᗮ`. -/
+`(range T)ᗮ = ker T†` is the orthogonal projection onto `(range T)ᗮ`. The instance on the range is
+`ContinuousLinearMap.IsFredholm.hasOrthogonalProjection_range`. -/
 theorem coe_orthogonalFredholmPackage_decCodom_projectionOntoL_apply
     [(T : E →ₗ[𝕜] F).range.HasOrthogonalProjection] (y : F) :
     (hT.orthogonalFredholmPackage.decCodom.X₀.projectionOntoL
         hT.orthogonalFredholmPackage.decCodom.X₁
         hT.orthogonalFredholmPackage.decCodom.isTopCompl.symm y : F) =
-      (T : E →ₗ[𝕜] F).rangeᗮ.starProjection y := by
-  have hdec := hT.orthogonalFredholmPackage.decCodom.isTopCompl
-  exact (eq_starProjection_of_mem_orthogonal' (K := (T : E →ₗ[𝕜] F).rangeᗮ)
-    ((T : E →ₗ[𝕜] F).rangeᗮ.projectionOntoL (T : E →ₗ[𝕜] F).range hdec.symm y).property
-    ((T : E →ₗ[𝕜] F).range.le_orthogonal_orthogonal
-      (hT.orthogonalFredholmPackage.decCodom.proj y).property)
-    ((add_comm _ _).trans (projection_add_projection_eq_self hdec.isCompl y)).symm).symm
+      (T : E →ₗ[𝕜] F).rangeᗮ.starProjection y :=
+  coe_projectionOntoL_apply_eq_starProjection _ (le_orthogonal_orthogonal _) y
 
 end ContinuousLinearMap.IsFredholm
