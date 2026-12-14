@@ -60,7 +60,9 @@ lie in `H`, so `H` is the whole group.
   column and the last row lie in `N` (cases of Lemma 9.4).
 * `Ideal.leftCornerGL_mem_leftMultipliers`, `Ideal.mem_leftMultipliers_of_forall_apply_last`,
   `Ideal.leftCornerGL_mem_leftMultipliers_of_map_eq_one`: the left corner matrices at level `I`
-  are left multipliers (Lemma 9.1 a)).
+  are left multipliers (Lemma 9.1 a)), when every matrix of `GL_{n+1}(A, I)` has a standard form
+  (the first two), or, with no such assumption, when the corner `a` satisfies `κ a = 1` (the
+  third). The second gives the same for the matrices whose last row is the last standard row.
 * `Ideal.mul_mul_inv_mem_leftMultipliers`: `N` normalizes `H` (Lemma 9.1 b)), by
   `OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype`.
 * `Ideal.leftMultipliers_standardFormValueOneHom_eq_top`: if every matrix of `GL_{n+1}(A, I)`
