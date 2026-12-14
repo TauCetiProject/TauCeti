@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Covering
 import TauCeti.Geometry.Manifold.Orientation.Cover.Smooth
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Covering
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 import TauCeti.Topology.VectorBundle.Orientation.Cover.Quotient
