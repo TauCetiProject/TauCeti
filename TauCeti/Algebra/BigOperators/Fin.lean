@@ -794,3 +794,13 @@ theorem prod_card_filter_castSucc_lt_insert_max {M : Type*} [CommMonoid M]
   · rw [j.card_filter_castSucc_lt_insert_max_last]
 
 end Fin
+
+namespace Fin
+
+/-- A sum over subsets of a one-element index set has the empty and singleton terms. -/
+theorem sum_univ_finset_one {A : Type*} [AddCommMonoid A] (f : Finset (Fin 1) → A) :
+    ∑ s, f s = f ∅ + f {0} := by
+  have h : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
+  rw [h, Finset.sum_pair (by simp)]
+
+end Fin

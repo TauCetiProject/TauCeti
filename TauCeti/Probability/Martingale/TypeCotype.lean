@@ -319,6 +319,24 @@ theorem jumpMax_le_jumpNorm (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 <
         ENNReal.rpow_le_rpow
           (single_le_sum (f := fun i ↦ jumpTerm f ω i ^ s) (fun _ _ ↦ zero_le) hj) (by positivity)
 
+/-- Integrability of a positive-exponent jump norm implies integrability of every earlier
+level of an a.e. strongly measurable process. No martingale or filtration is needed. -/
+theorem _root_.MeasureTheory.MemLp.of_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : ℕ → Ω → E} {N j : ℕ} {s : ℝ} {p : ℝ≥0∞}
+    (hf : MemLp (jumpNorm f N s) p μ) (hs : 0 < s)
+    (hm : ∀ k ≤ N, AEStronglyMeasurable (f k) μ) (hj : j ≤ N) : MemLp (f j) p μ := by
+  induction j with
+  | zero =>
+    exact hf.mono'_eNorm (hm 0 (Nat.zero_le N)) (.of_forall fun ω ↦ by
+      simpa only [jumpTerm_zero] using
+        (jumpTerm_le_jumpMax f (Nat.zero_le N) ω).trans (jumpMax_le_jumpNorm f N hs ω))
+  | succ j ih =>
+    have hd : MemLp (f (j + 1) - f j) p μ :=
+      hf.mono'_eNorm ((hm _ hj).sub (hm _ (Nat.le_of_succ_le hj))) (.of_forall fun ω ↦ by
+        simpa only [jumpTerm_succ, Pi.sub_apply] using
+          (jumpTerm_le_jumpMax f hj ω).trans (jumpMax_le_jumpNorm f N hs ω))
+    simpa only [add_sub_cancel] using (ih (Nat.le_of_succ_le hj)).add hd
+
 /-- The maximal jump of a.e. strongly measurable functions is a.e. measurable. -/
 theorem aemeasurable_jumpMax [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}
     (hf : ∀ n ≤ N, AEStronglyMeasurable (f n) μ) : AEMeasurable (jumpMax f N) μ := by
