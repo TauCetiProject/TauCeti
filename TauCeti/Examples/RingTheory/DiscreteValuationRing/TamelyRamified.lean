@@ -75,7 +75,8 @@ private theorem eq_ker_of_omega_sub_mem {A : Type*} [CommRing A] [IsLocalRing A]
     (φ : QuadraticAlgebra A (-1) 0 →ₐ[A] ResidueField A)
     (hφ : φ QuadraticAlgebra.omega = residue A c)
     (M : Ideal (QuadraticAlgebra A (-1) 0)) [M.IsMaximal]
-    (hM : QuadraticAlgebra.omega - algebraMap A _ c ∈ M) : M = RingHom.ker φ := by
+    (hM : QuadraticAlgebra.omega - algebraMap A _ c ∈ M) :
+    M = RingHom.ker (φ : QuadraticAlgebra A (-1) 0 →+* ResidueField A) := by
   refine (φ.ker_isMaximal_residueField.eq_of_le (Ideal.IsMaximal.ne_top ‹_›)
     fun z hz ↦ ?_).symm
   -- Write `z = (re z + c im z) + im z (x - c)`; the first term lies in `𝔪_A`, which `M` contains.
@@ -107,11 +108,15 @@ private theorem ncard_setOf_isMaximal_quadraticAlgebra {A : Type*} [CommRing A] 
   have hφ : φ QuadraticAlgebra.omega = residue A c := by simp [φ]
   have hφ' : φ' QuadraticAlgebra.omega = residue A (-c) := by simp [φ']
   rw [Set.ncard_eq_two]
-  refine ⟨RingHom.ker φ, RingHom.ker φ', fun h ↦ ?_, Set.ext fun M ↦ ⟨fun hM ↦ ?_, ?_⟩⟩
+  refine ⟨RingHom.ker (φ : QuadraticAlgebra A (-1) 0 →+* ResidueField A),
+    RingHom.ker (φ' : QuadraticAlgebra A (-1) 0 →+* ResidueField A), fun h ↦ ?_,
+    Set.ext fun M ↦ ⟨fun hM ↦ ?_, ?_⟩⟩
   · -- `x - c` lies in the first kernel but not in the second, as `2c` is a unit.
-    have hx : QuadraticAlgebra.omega - algebraMap A _ c ∈ RingHom.ker φ := by
+    have hx : QuadraticAlgebra.omega - algebraMap A _ c ∈
+        RingHom.ker (φ : QuadraticAlgebra A (-1) 0 →+* ResidueField A) := by
       simp [apply_eq_residue φ hφ]
-    rw [h, RingHom.mem_ker, apply_eq_residue φ' hφ', residue_eq_zero_iff] at hx
+    rw [h, RingHom.mem_ker, RingHom.coe_coe, apply_eq_residue φ' hφ',
+      residue_eq_zero_iff] at hx
     refine (mem_maximalIdeal _).mp ?_ h2c
     rw [show 2 * c = -(-c + -c) by ring]
     exact neg_mem (by simpa using hx)

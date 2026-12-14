@@ -9,11 +9,16 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.RingTheory.Binomial
 
 /-!
-# The Gauss function `𝐅(a, a + 1/2; c; z²)` at `c = 1/2` and `c = 3/2`
+# Elementary closed forms of the regularized Gauss hypergeometric function
 
-On the open unit disc the Gauss functions `F(a, a + 1/2; 1/2; z²)` and `F(a, a + 1/2; 3/2; z²)`
+On the open unit disc, the equal-parameter identity (DLMF 15.4.6) is
+`𝐅(a, b; b; z) = (1 - z) ^ (-a) / Γ(b)` for all complex parameters `a` and `b`, including
+nonpositive integers `b`, where both sides vanish. It follows directly from the binomial series.
+
+The Gauss functions `F(a, a + 1/2; 1/2; z²)` and `F(a, a + 1/2; 3/2; z²)`
 are the even and odd parts of the binomial series of `(1 + z)^{-2a}` and `(1 + z)^{1 - 2a}`
 (DLMF 15.4.7 and 15.4.9):
 
@@ -31,6 +36,8 @@ With Pfaff's transformation they evaluate the Jacobi functions `φ_λ^{(α,β)}`
 
 ## Main results
 
+* `Complex.regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma`:
+  `𝐅(a, b; b; z) = (1 - z) ^ (-a) / Γ(b)` (DLMF 15.4.6).
 * `Complex.Gamma_one_half_mul_regularizedGaussHGFun_add_one_half_one_half_sq`:
   `Γ(1/2) 𝐅(a, a + 1/2; 1/2; z²) = ((1 + z)^{-2a} + (1 - z)^{-2a}) / 2`.
 * `Complex.Gamma_one_half_mul_mul_regularizedGaussHGFun_add_one_half_three_halves_sq`:
@@ -38,13 +45,28 @@ With Pfaff's transformation they evaluate the Jacobi functions `φ_λ^{(α,β)}`
 
 ## References
 
-* DLMF, *NIST Digital Library of Mathematical Functions*, 15.4.7 and 15.4.9.
+* DLMF, *NIST Digital Library of Mathematical Functions*, 15.4.6, 15.4.7 and 15.4.9.
 * G. E. Andrews, R. Askey and R. Roy, *Special Functions*, §2.1, p. 64.
 -/
 
 public section
 
 namespace Complex
+
+/-- **DLMF 15.4.6** on the open unit disk, in regularized form, for all parameters:
+`𝐅(a, b; b; z) = (1 - z) ^ (-a) / Γ(b)`. At a nonpositive integer `b` both sides vanish. -/
+theorem regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma (a b : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+    regularizedGaussHGFun a b b z = (1 - z) ^ (-a) / Gamma b := by
+  refine (hasSum_regularizedGaussHGFun a b b hz).unique ?_
+  have h := (TauCeti.hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a) hz).div_const
+    (Gamma b)
+  rw [one_div, ← cpow_neg] at h
+  convert h using 1
+  funext n
+  rw [coeff_regularizedGaussHGFunSeries,
+    TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
+    div_eq_mul_inv _ (Gamma b), inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast b n]
+  ring
 
 /-- The leading factor `(k + 1)(c + k)` of the Gauss coefficient recurrence is nonzero when
 `0 < re c`. -/

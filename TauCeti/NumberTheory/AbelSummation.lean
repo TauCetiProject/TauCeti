@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Asymptotics.Integration
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
@@ -566,10 +567,17 @@ theorem tendsto_rpow_inv_mul_sum_Icc_rpow_mul {c : ℕ → ℝ} {κ τ : ℝ} (h
     Tendsto (fun x : ℝ ↦ (x ^ (τ + 1))⁻¹ * ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (n : ℝ) ^ τ * c n) atTop
       (𝓝 (κ / (τ + 1))) := by
   have hτ1 : 0 < τ + 1 := by linarith
-  have hI := (isLittleO_integral_rpow_sub_one_mul hτ
-    (fun x _ ↦ intervalIntegrable_sum_Icc_sub_mul c κ x)
-    ((isLittleO_sub_mul_iff_tendsto_div (eventually_ne_atTop 0)).mpr
-      (by simpa [div_eq_mul_inv, mul_comm] using h))).tendsto_div_nhds_zero
+  have hE : (fun t : ℝ ↦ (∑ n ∈ Finset.Icc 1 ⌊t⌋₊, c n) - κ * t) =o[atTop] id :=
+    (isLittleO_sub_mul_iff_tendsto_div (eventually_ne_atTop 0)).mpr
+      (by simpa [div_eq_mul_inv, mul_comm] using h)
+  have hw := (isBigO_refl (fun t : ℝ ↦ t ^ (τ - 1)) atTop).mul_isLittleO hE
+  have hw' : (fun t : ℝ ↦ t ^ (τ - 1) * ((∑ n ∈ Finset.Icc 1 ⌊t⌋₊, c n) - κ * t))
+      =o[atTop] fun t : ℝ ↦ t ^ τ := by
+    refine hw.congr' EventuallyEq.rfl ?_
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    simp only [id_eq]
+    rw [Real.rpow_sub_one ht.ne', div_mul_cancel₀ _ ht.ne']
+  have hI := (hw'.intervalIntegral_rpow (a := 1) hτ).tendsto_div_nhds_zero
   have hpow : Tendsto (fun x : ℝ ↦ (x ^ (τ + 1))⁻¹) atTop (𝓝 0) :=
     (tendsto_rpow_atTop hτ1).inv_tendsto_atTop
   have hlim := ((h.sub (hI.const_mul τ)).sub_const (τ * κ / (τ + 1))).add

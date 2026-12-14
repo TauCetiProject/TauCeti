@@ -29,7 +29,8 @@ example (S : Profinite) (K : Type*) [Field K] [IsSepClosed K] :
 /-- For a one-point space, evaluation identifies the function ring with `K`, and the conclusion
 agrees with `isFiniteEtaleSplit_iff_isSepClosed`. -/
 example (K : Type) [Field K] : IsFiniteEtaleSplit (LocallyConstant Unit K) ↔ IsSepClosed K := by
-  let e : LocallyConstant Unit K ≃+* K := RingEquiv.ofBijective (LocallyConstant.evalRingHom ())
+  let e : LocallyConstant Unit K ≃+* K := RingEquiv.ofBijective
+    (FunLike.evalRingHom (LocallyConstant Unit K) ())
     ⟨fun f g h ↦ LocallyConstant.ext fun _ ↦ h, fun a ↦ ⟨LocallyConstant.const Unit a, rfl⟩⟩
   rw [← isFiniteEtaleSplit_iff_isSepClosed]
   exact ⟨fun _ ↦ e.isFiniteEtaleSplit, fun _ ↦ e.symm.isFiniteEtaleSplit⟩

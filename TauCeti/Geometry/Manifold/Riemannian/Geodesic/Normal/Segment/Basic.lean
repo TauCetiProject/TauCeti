@@ -97,7 +97,7 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 public section
 
 open Bundle Manifold Set Function
-open scoped ContDiff Manifold Topology
+open scoped ContDiff ENNReal Manifold TauCeti Topology
 
 namespace TauCeti.Manifold
 

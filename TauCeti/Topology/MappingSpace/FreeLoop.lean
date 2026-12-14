@@ -77,6 +77,8 @@ is homotopy equivalent to `S¹`.
   `𝓛₀Q` and basepoint evaluation `𝓛₀Q → Q` at `1 ∈ Circle`.
 * `TauCeti.constContractibleLoop`: the constant loops as a continuous map `Q → 𝓛₀Q`, an
   embedding by `TauCeti.isEmbedding_constContractibleLoop`.
+* `TauCeti.precompContractibleLoops`: precomposition by a continuous circle map on `𝓛₀Q`,
+  with identity and contravariant composition laws.
 * `TauCeti.isPathConnected_contractibleLoops`: `𝓛₀Q` is path connected when `Q` is.
 * `TauCeti.locallyPathConnectedSpace_contractibleLoops`: `𝓛₀Q` is locally path-connected when
   `C(S¹, Q)` is.
@@ -142,6 +144,39 @@ embedding of constant maps. -/
 theorem isEmbedding_constContractibleLoop :
     Topology.IsEmbedding (constContractibleLoop (Q := Q)) :=
   ContinuousMap.isEmbedding_const.codRestrict _ const_mem_contractibleLoops
+
+private theorem precomp_mem_contractibleLoops (reparam : C(Circle, Circle))
+    {γ : C(Circle, Q)} (hγ : γ ∈ contractibleLoops Q) :
+    γ.comp reparam ∈ contractibleLoops Q := by
+  obtain ⟨q, hq⟩ := mem_contractibleLoops_iff.mp hγ
+  refine mem_contractibleLoops_iff.mpr ⟨q, ?_⟩
+  simpa using hq.map (ContinuousMap.continuous_precomp reparam)
+
+/-- Precomposition by a fixed continuous circle map on the contractible free-loop space. -/
+def precompContractibleLoops (reparam : C(Circle, Circle)) :
+    C(contractibleLoops Q, contractibleLoops Q) where
+  toFun γ := ⟨γ.val.comp reparam, precomp_mem_contractibleLoops reparam γ.property⟩
+  continuous_toFun :=
+    ((ContinuousMap.continuous_precomp reparam).comp continuous_subtypeVal).subtype_mk _
+
+/-- The reparametrized loop evaluates the original loop at the new parameter. -/
+@[simp]
+theorem precompContractibleLoops_apply (reparam : C(Circle, Circle))
+    (γ : contractibleLoops Q) (z : Circle) :
+    (precompContractibleLoops reparam γ).val z = γ.val (reparam z) :=
+  (rfl)
+
+/-- Precomposing contractible loops by the identity circle map gives the identity. -/
+@[simp]
+theorem precompContractibleLoops_id :
+    precompContractibleLoops (Q := Q) (ContinuousMap.id Circle) = ContinuousMap.id _ :=
+  ContinuousMap.ext fun _ ↦ Subtype.ext (ContinuousMap.ext fun _ ↦ rfl)
+
+/-- Precomposition on contractible loops reverses composition of circle maps. -/
+theorem precompContractibleLoops_comp (f g : C(Circle, Circle)) :
+    precompContractibleLoops (Q := Q) (f.comp g) =
+      (precompContractibleLoops g).comp (precompContractibleLoops f) :=
+  ContinuousMap.ext fun _ ↦ Subtype.ext (ContinuousMap.ext fun _ ↦ rfl)
 
 /-- Every loop along a path of free loops that starts at a constant loop is contractible: a path
 in `ConstLoopPath Q` is a path in `𝓛₀Q`. -/
