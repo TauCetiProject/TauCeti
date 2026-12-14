@@ -232,7 +232,8 @@ private theorem integrableOn_log_norm_eval_succ {n : ℕ} (P : MvPolynomial (Fin
   set e := fun x : ℝ × (Fin n → ℝ) ↦ (Fin.cons x.1 x.2 : Fin (n + 1) → ℝ)
   set Q : (Fin n → ℝ) → Polynomial ℂ := fun y ↦ (finSuccEquiv ℂ n P).map (eval (torusPoint y))
   have hem : MeasurePreserving e (volume.prod volume) volume := volume_preserving_finCons ℝ n
-  have hemb : MeasurableEmbedding e := measurableEmbedding_finCons (α := fun _ ↦ ℝ)
+  have hemb : MeasurableEmbedding e :=
+    TauCeti.MeasureTheory.measurableEmbedding_finCons (α := fun _ ↦ ℝ)
   rw [← hem.integrableOn_comp_preimage hemb]
   have hpre : e ⁻¹' (Set.univ.pi fun _ : Fin (n + 1) ↦ Set.Icc (0 : ℝ) 1) =
       Set.Icc 0 1 ×ˢ Set.univ.pi fun _ : Fin n ↦ Set.Icc (0 : ℝ) 1 := by

@@ -27,7 +27,7 @@ its length-`n` prefix with the entry at index `n` appended this way
 At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSuccAbove` at `0` is
 `Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`,
 `MeasurableEquiv.coe_piFinSuccAbove_zero_symm`), so `Fin.cons` is a measurable embedding
-(`measurableEmbedding_finCons`), and
+(`TauCeti.MeasureTheory.measurableEmbedding_finCons`), and
 composing a measurable function with `Fin.cons` is measurable on the product of the head and the
 tail (`Measurable.comp_finCons`).
 
@@ -189,7 +189,7 @@ theorem MeasurableEquiv.coe_piFinSuccAbove_zero_symm {n : ℕ} {α : Fin (n + 1)
 
 /-- Prepending a coordinate with `Fin.cons` is a measurable embedding of the product of the head
 and the tail into `∀ i : Fin (n + 1), α i`. -/
-theorem measurableEmbedding_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
+theorem TauCeti.MeasureTheory.measurableEmbedding_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
     [∀ i, MeasurableSpace (α i)] :
     MeasurableEmbedding
       (fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i)) := by
