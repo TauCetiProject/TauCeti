@@ -15,8 +15,8 @@ import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 
 Over `ZMod p` for a prime `p`, write `Π = ∑ₙ p(n) Xⁿ` for the partition series
 (`Nat.Partition.partCountGenFun 1`) and `E` for the Euler product `∏_{n ≥ 1} (1 - Xⁿ)`. Since
-`Π E = 1` (`Nat.Partition.partCountGenFun_mul_formalQPochhammerTail` with
-`TauCeti.formalQPochhammerTail_one`), `Π = Π^p E^{p-1}`, and `Π^p` is a series in `X^p`, so
+`Π E = 1` (`Nat.Partition.partCountGenFun_one_mul_pentagonalSeries`), `Π = Π^p E^{p-1}`,
+and `Π^p` is a series in `X^p`, so
 the Cartier operator extracting the coefficients at `p n + r` sends `Π` to `Π` times the
 extraction from `E^{p-1}` (`PowerSeries.cartier_pow_card_mul`).
 Hence `p` divides every `p(p n + r)` as soon as the coefficients of `E^{p-1}` at `p n + r` vanish
