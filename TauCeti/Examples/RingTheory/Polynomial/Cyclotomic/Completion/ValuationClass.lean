@@ -120,10 +120,18 @@ variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 private theorem two_mul_C_invOf : (2 : R[X]) * C ⅟2 = 1 := by
   rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
 
+private theorem isUnit_two_natCast : IsUnit ((2 : ℕ) : R) := by
+  simpa using isUnit_of_invertible (2 : R)
+
+/-- The valuation tuple of a prime `p`, in the class of `Δ = p`, is not the zero tuple. -/
+private theorem factorization_self_ne_zero {p : ℕ} (hp : p.Prime) :
+    (fun q : p.primeFactors ↦ p.factorization q) ≠ 0 := fun h ↦ by
+  simpa [hp.factorization_self] using congrFun h ⟨p, by simp [hp]⟩
+
 /-- The projector `e_0` onto the odd orders over a ring in which `2` is invertible. -/
 private noncomputable abbrev oddProjector (R : Type*) [CommRing R] [Invertible (2 : R)] :
-    CycloCompletion R {n | 0 < n} := (valuationOrdersEquiv (R := R) (Δ := 2)
-  (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)
+    CycloCompletion R {n | 0 < n} :=
+  (valuationOrdersEquiv (R := R) (Δ := 2) isUnit_two_natCast).symm (Pi.single 0 1)
 
 omit [Invertible (2 : R)] in
 /-- The residues of a representative of an idempotent `e` modulo `P_N` give the divisibility
@@ -157,37 +165,26 @@ private theorem dvd_cyclotomic_two₃ : cyclotomic 2 R ∣
 
 /-- Over a ring in which `2` is invertible, such as `ℤ[1/2]`, the projector `e_0` onto the odd
 orders is `(3 + 2q - q²) / 4` modulo `P_2 = (1 - q)(1 - q²)`. -/
-theorem proj_factorialIndex_two_oddProjector :
-    proj (factorialIndex R 2) ((valuationOrdersEquiv (R := R) (Δ := 2)
-        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
+private theorem proj_factorialIndex_two_oddProjector :
+    proj (factorialIndex R 2) (oddProjector R) =
       AdjoinRoot.mk _ (C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2)) := by
-  have h2 : IsUnit ((2 : ℕ) : R) := by simpa using isUnit_of_invertible (2 : R)
-  have hc : (fun p : (2 : ℕ).primeFactors ↦ (2 : ℕ).factorization p) ≠ 0 := fun h ↦ by
-    simpa [Nat.prime_two.factorization_self] using congrFun h ⟨2, by simp [Nat.prime_two]⟩
   have h1 : (1 : ℕ) ∈ valuationOrders 2 0 := by simp
-  have h2' := mem_valuationOrders_factorization (Δ := 2) two_pos
-  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single h2 hc.symm
-    (cyclotomic_pow_mem_cycloIndex h1 2) (cyclotomic_mem_cycloIndex h2')
-    (isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h1 h2').pow_left
+  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single isUnit_two_natCast
+    (factorization_self_ne_zero Nat.prime_two).symm (cyclotomic_pow_mem_cycloIndex h1 2)
+    (cyclotomic_mem_cycloIndex (mem_valuationOrders_factorization (Δ := 2) two_pos))
     (dvd_of_eq coe_factorialIndex_two) dvd_cyclotomic_one_sq dvd_cyclotomic_two₂
 
 /-- Modulo `P_3`, the odd-order projector `e_0` is `(7 + 2q - q² + q³ - 2q⁴ + q⁵) / 8`. -/
-theorem proj_factorialIndex_three_oddProjector :
-    proj (factorialIndex R 3) ((valuationOrdersEquiv (R := R) (Δ := 2)
-        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
+private theorem proj_factorialIndex_three_oddProjector :
+    proj (factorialIndex R 3) (oddProjector R) =
       AdjoinRoot.mk _ (C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5)) := by
-  have h2 : IsUnit ((2 : ℕ) : R) := by simpa using isUnit_of_invertible (2 : R)
-  have hc : (fun p : (2 : ℕ).primeFactors ↦ (2 : ℕ).factorization p) ≠ 0 := fun h ↦ by
-    simpa [Nat.prime_two.factorization_self] using congrFun h ⟨2, by simp [Nat.prime_two]⟩
   have h1 : (1 : ℕ) ∈ valuationOrders 2 0 := by simp
   have h3 : (3 : ℕ) ∈ valuationOrders 2 0 :=
     (mem_valuationOrders_zero two_ne_zero).2 ⟨by norm_num, by decide⟩
-  have h2' := mem_valuationOrders_factorization (Δ := 2) two_pos
-  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single h2 hc.symm
+  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single isUnit_two_natCast
+    (factorization_self_ne_zero Nat.prime_two).symm
     (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h3))
-    (cyclotomic_mem_cycloIndex h2')
-    (((isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h1 h2').pow_left).mul_left
-      (isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h3 h2'))
+    (cyclotomic_mem_cycloIndex (mem_valuationOrders_factorization (Δ := 2) two_pos))
     (dvd_of_eq (by rw [coe_factorialIndex_three]; ring)) dvd_cyclotomic_one_cube
     dvd_cyclotomic_two₃
 
@@ -215,9 +212,8 @@ example :
       cyclotomic 1 R ^ 3 * cyclotomic 3 R ∣
         C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) - 1 ∧
       cyclotomic 2 R ∣ C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) := by
-  have h2 : IsUnit ((2 : ℕ) : R) := by simpa using isUnit_of_invertible (2 : R)
   have hid : IsIdempotentElem (oddProjector R) :=
-    (orthogonalIdempotents_valuationOrdersEquiv_symm_single h2).idem 0
+    (orthogonalIdempotents_valuationOrdersEquiv_symm_single isUnit_two_natCast).idem 0
   exact ⟨factorialPoly_dvd_sq_sub hid proj_factorialIndex_two_oddProjector,
     factorialPoly_dvd_sq_sub hid proj_factorialIndex_three_oddProjector, dvd_cyclotomic_one_sq,
     dvd_cyclotomic_two₂, dvd_cyclotomic_one_cube, dvd_cyclotomic_two₃⟩
@@ -227,29 +223,27 @@ and the restriction to the order one both kill it. So neither map is injective a
 `2`, while over `ℤ` both are (`TauCeti.CycloCompletion.taylorAt_pos_injective`,
 `TauCeti.CycloCompletion.restrict_int_injective`): inverting `2` disconnects the orders. -/
 example [Nontrivial R] :
-    let e₀ : CycloCompletion R {n | 0 < n} := (valuationOrdersEquiv (R := R) (Δ := 2)
-      (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)
-    evalRoot (S := {n | 0 < n}) (n := 2) (by simp) (-1 : R) (by simp) (1 - e₀) = 1 ∧
-      taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : R) (by simp) (1 - e₀) = 0 ∧
-      restrict R (by simp : ({1} : Set ℕ) ⊆ {n | 0 < n}) (1 - e₀) = 0 ∧
+    evalRoot (S := {n | 0 < n}) (n := 2) (by simp) (-1 : R) (by simp) (1 - oddProjector R) = 1 ∧
+      taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : R) (by simp) (1 - oddProjector R) = 0 ∧
+      restrict R (by simp : ({1} : Set ℕ) ⊆ {n | 0 < n}) (1 - oddProjector R) = 0 ∧
       ¬Function.Injective (taylorAt (R := R) (S := {n | 0 < n}) (n := 1) (by simp) (1 : R)
         (by simp)) ∧
       ¬Function.Injective (restrict R (by simp : ({1} : Set ℕ) ⊆ {n | 0 < n})) := by
-  intro e₀
-  have hc : (fun p : (2 : ℕ).primeFactors ↦ (2 : ℕ).factorization p) ≠ 0 := fun h ↦ by
-    simpa [Nat.prime_two.factorization_self] using congrFun h ⟨2, by simp [Nat.prime_two]⟩
+  have hc := factorization_self_ne_zero Nat.prime_two
   have h1 : (1 : ℕ) ∈ valuationOrders 2 0 := by simp
-  have hv : evalRoot (S := {n | 0 < n}) (n := 2) (by simp) (-1 : R) (by simp) (1 - e₀) = 1 := by
+  have hv : evalRoot (S := {n | 0 < n}) (n := 2) (by simp) (-1 : R) (by simp)
+      (1 - oddProjector R) = 1 := by
     rw [map_sub, map_one, ← evalRoot_restrict (valuationOrders_subset _)
       (mem_valuationOrders_factorization (Δ := 2) two_pos), restrict_valuationOrdersEquiv_symm,
       Pi.single_eq_of_ne hc, map_zero, sub_zero]
-  have ht : taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : R) (by simp) (1 - e₀) = 0 := by
+  have ht : taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : R) (by simp)
+      (1 - oddProjector R) = 0 := by
     rw [map_sub, map_one, ← taylorAt_restrict (valuationOrders_subset 0) h1,
       restrict_valuationOrdersEquiv_symm, Pi.single_eq_same, map_one, sub_self]
-  have hr : restrict R (by simp : ({1} : Set ℕ) ⊆ {n | 0 < n}) (1 - e₀) = 0 := by
+  have hr : restrict R (by simp : ({1} : Set ℕ) ⊆ {n | 0 < n}) (1 - oddProjector R) = 0 := by
     rw [← restrict_restrict (Set.singleton_subset_iff.2 h1) (valuationOrders_subset 0), map_sub,
       map_one, restrict_valuationOrdersEquiv_symm, Pi.single_eq_same, sub_self, map_zero]
-  have hne : 1 - e₀ ≠ 0 := fun h ↦ zero_ne_one (α := R) (by rw [← hv, h, map_zero])
+  have hne : 1 - oddProjector R ≠ 0 := fun h ↦ zero_ne_one (α := R) (by rw [← hv, h, map_zero])
   exact ⟨hv, ht, hr, fun h ↦ hne (h (ht.trans (map_zero _).symm)),
     fun h ↦ hne (h (hr.trans (map_zero _).symm))⟩
 
@@ -272,17 +266,13 @@ theorem proj_factorialIndex_three_zmod_two :
         ((valuationOrdersEquiv (R := ZMod 2) (Δ := 3) (isUnit_iff_ne_zero.2 (by decide))).symm
           (Pi.single 0 1)) = AdjoinRoot.mk _ (X ^ 5 + X + 1) := by
   have h3 : IsUnit ((3 : ℕ) : ZMod 2) := isUnit_iff_ne_zero.2 (by decide)
-  have hc : (fun p : (3 : ℕ).primeFactors ↦ (3 : ℕ).factorization p) ≠ 0 := fun h ↦ by
-    simpa [Nat.prime_three.factorization_self] using congrFun h ⟨3, by simp [Nat.prime_three]⟩
   have h1 : (1 : ℕ) ∈ valuationOrders 3 0 := by simp
   have h2m : (2 : ℕ) ∈ valuationOrders 3 0 :=
     (mem_valuationOrders_zero three_ne_zero).2 ⟨by norm_num, by decide⟩
-  have h3' := mem_valuationOrders_factorization (Δ := 3) (n := 3) (by norm_num)
-  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single h3 hc.symm
+  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single h3
+    (factorization_self_ne_zero Nat.prime_three).symm
     (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h2m))
-    (cyclotomic_mem_cycloIndex h3')
-    (((isCoprime_cyclotomic_of_mem_valuationOrders h3 hc.symm h1 h3').pow_left).mul_left
-      (isCoprime_cyclotomic_of_mem_valuationOrders h3 hc.symm h2m h3'))
+    (cyclotomic_mem_cycloIndex (mem_valuationOrders_factorization (Δ := 3) (n := 3) (by norm_num)))
     (dvd_of_eq (by rw [coe_factorialIndex_three]; ring)) dvd_cyclotomic_one_cube_zmod_two
     dvd_cyclotomic_three_zmod_two
 
