@@ -223,7 +223,8 @@ variable {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace �
   {B : E₂ →L[𝕜] F₂} {s : Set (E₁ × E₂)} {ε : ℝ≥0} {p q : E₁ × E₂}
 
 /-- If `f` approximates `A × B` with constant `ε` on `s`, then the error
-`f p - f q - (A × B) (p - q)` is at most `ε` times the sum of the norms of its two components. -/
+`f p - f q - (A × B) (p - q)` is at most `ε` times the sum of the norms of the two components
+of `p - q`. -/
 theorem norm_sub_sub_prodMap_le (h : ApproximatesLinearOn f (A.prodMap B) s ε) (hp : p ∈ s)
     (hq : q ∈ s) : ‖f p - f q - A.prodMap B (p - q)‖ ≤ ε * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) :=
   (h p hp q hq).trans (mul_le_mul_of_nonneg_left ((Prod.norm_def _).le.trans
