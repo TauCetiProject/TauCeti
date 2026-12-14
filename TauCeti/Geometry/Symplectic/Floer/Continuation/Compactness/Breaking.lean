@@ -380,14 +380,10 @@ theorem
           (univ ×ˢ Ico 0 1) ∧
         ∫ y in univ ×ˢ Ico 0 1,
           ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) v y ≤ E₀ := by
-  obtain ⟨δ, hδ, h⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici
-      (H := fun t x ↦ -H₀ (-t) x) (J := fun t ↦ J (0, -t))
-      (hH₀.comp ((contDiff_neg.contMDiff (n := 3)).prodMap contMDiff_id)).neg
-      (hH₀per.comp_neg.comp Neg.neg) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (0, z.2)) (f := fun t ↦ ((0 : ℝ), -t)) (hJ₀s α)
-        (contDiff_const.prodMk contDiff_neg) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      (fun t x ↦ hJt _ x) hJ₀per.comp_neg he he_inj
+  obtain ⟨hH₀', hH₀per', hJ₀s'⟩ :=
+    contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH₀ hH₀per hJ₀s
+  obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici
+    hH₀' hH₀per' hJ₀s' (fun t x ↦ hJt _ x) hJ₀per.comp_neg he he_inj
   refine ⟨δ, hδ, fun u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- The reflected cylinders are Floer half-cylinders of `-H₀(-t)` and `J(0, -t)` on `s ≥ 0`.
   have hend (k : ℕ) :=
@@ -455,14 +451,10 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_neg_add_co
         ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1,
           TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atTop ∧
             ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
-  obtain ⟨δ, hδ, h⟩ :=
-    hω.exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
-      (H := fun t x ↦ -H₀ (-t) x) (J := fun t ↦ J (0, -t))
-      (hH₀.comp ((contDiff_neg.contMDiff (n := 4)).prodMap contMDiff_id)).neg
-      (hH₀per.comp_neg.comp Neg.neg) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (0, z.2)) (f := fun t ↦ ((0 : ℝ), -t)) (hJ₀s α)
-        (contDiff_const.prodMk contDiff_neg) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      (fun t x ↦ hJt _ x) hJ₀per.comp_neg he he_inj hde hnd
+  obtain ⟨hH₀', hH₀per', hJ₀s'⟩ :=
+    contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH₀ hH₀per hJ₀s
+  obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
+    hH₀' hH₀per' hJ₀s' (fun t x ↦ hJt _ x) hJ₀per.comp_neg he he_inj hde hnd
   refine ⟨δ, hδ, fun u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- The reflected cylinders are Floer half-cylinders of `-H₀(-t)` and `J(0, -t)` on `s ≥ 0`.
   have hend (k : ℕ) :=

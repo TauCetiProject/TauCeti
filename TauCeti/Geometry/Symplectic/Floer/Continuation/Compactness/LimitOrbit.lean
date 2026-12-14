@@ -177,13 +177,15 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_transla
     ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
       TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atBot ∧
         ∀ t, Tendsto (fun s ↦ v (s, t)) atBot (𝓝 (x t)) := by
-  -- The reflected end structures are uniformly tame, by periodicity in `t`.
+  -- The reflected end data, read on the strip; the reflected end structures are uniformly tame,
+  -- by periodicity in `t`.
+  obtain ⟨hH₀', hH₀per', hJ₀s'⟩ :=
+    contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH₀ hH₀per hJ₀s
   have hJ' (α : M) : ContDiffOn ℝ 3
       (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ (fun t ↦ J (0, -t)) z.2)
       (univ ×ˢ (extChartAt I α).target) :=
-    contDiffOn_almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J (0, z.2))
-      (f := fun z : ℝ × ℝ ↦ ((0 : ℝ), -z.2)) (hJ₀s α)
-      (contDiff_const.prodMk contDiff_snd.neg) fun _ hp ↦ ⟨mem_univ _, hp.2⟩
+    contDiffOn_almostComplexInChartAt_comp (J := fun t ↦ J (0, -t)) (hJ₀s' α) contDiff_snd
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩
   obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd one_pos
     (J := fun t ↦ J (0, -t)) hJ₀per.comp_neg isCompact_univ (fun α _ ↦ (hJ' α).continuousOn)
     (fun t _ x _ ↦ hJt _ x) he
@@ -195,8 +197,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_transla
   obtain ⟨x, hx, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_of_ends
       (H := fun t y ↦ -H₀ (-t) y) (J := fun t ↦ J (0, -t))
-      (hH₀.comp ((contDiff_neg.contMDiff (n := 4)).prodMap contMDiff_id)).neg
-      (hH₀per.comp_neg.comp Neg.neg) hJ' he he_inj hde hc (fun t y w ↦ hJc t y (mem_univ y) w)
+      hH₀' hH₀per' hJ' he he_inj hde hc (fun t y w ↦ hJc t y (mem_univ y) w)
       hnd (Ks := fun _ _ ↦ 0) (Kt := fun w y ↦ -continuationHomotopy H₀ H₁ (-w) y)
       (Jz := fun w ↦ J (-w)) (b := 0) (fun _ _ ↦ rfl)
       (fun z hz ↦ funext fun y ↦ by
@@ -206,8 +207,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_transla
         rwa [Prod.mk.eta, Prod.snd_neg] at hJz)
       (Z := Z.image fun z ↦ (-z.1, Int.fract (-z.2))) (v := fun w ↦ v (-w))
       (hv.comp contDiff_neg.contMDiff.contMDiffOn fun _ hy ↦ neg_mem_setOf_fract_snd_notMem hy)
-      (fun s t ↦ by rw [Prod.neg_mk, Prod.neg_mk, ← hvper (-s) (-(t + 1)), neg_add,
-        neg_add_cancel_right])
+      (fun s t ↦ by simpa using (hvper (-s) (-(t + 1))).symm)
       (fun y hy ↦ (ω.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff v y _ hs ht).2
         (hvfl (-y) (neg_mem_setOf_fract_snd_notMem hy)))
       ((ω.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff v hs ht hvper

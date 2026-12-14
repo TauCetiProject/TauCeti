@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Regular
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.LimitOrbit
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Measure.BubblingSet
@@ -262,13 +263,10 @@ theorem exists_pos_forall_exists_strictMono_levels_neg_continuationHomotopy
             ∀ ⦃x : ℝ → M⦄,
             x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ 0 = x := by
+  obtain ⟨hH₀', hH₀per', hJ₀s'⟩ :=
+    contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH₀ hH₀per hJ₀s
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, h⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
-      (H := fun t x ↦ -H₀ (-t) x) (J := fun t ↦ J (0, -t))
-      (hH₀.comp ((contDiff_neg.contMDiff (n := 4)).prodMap contMDiff_id)).neg
-      (hH₀per.comp_neg.comp Neg.neg) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (0, z.2)) (f := fun t ↦ ((0 : ℝ), -t)) (hJ₀s α)
-        (contDiff_const.prodMk contDiff_neg) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+    hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi hH₀' hH₀per' hJ₀s'
       hJ₀per.comp_neg he he_inj hde (fun t x ↦ hJt _ x) hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₀ hx₀ hux₀ ↦ ?_⟩
   -- The reflected cylinders are Floer half-cylinders of `-H₀(-t)` and `J(0, -t)` on `s ≥ 0`.
