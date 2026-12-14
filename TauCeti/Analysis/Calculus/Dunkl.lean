@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import TauCeti.Analysis.Analytic.Hadamard
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.LinearAlgebra.Pi.Swap
@@ -85,12 +86,26 @@ theorem swapDividedDiff_add (i j : ι) (hf : DifferentiableAt 𝕜 f x)
   · simp only [swapDividedDiff_of_ne h, Pi.add_apply, ← add_div, add_sub_add_comm]
 
 /-- Scalar multiplication commutes with the divided difference without regularity assumptions. -/
+@[simp]
 theorem swapDividedDiff_smul (i j : ι) (c : 𝕜) (f : (ι → 𝕜) → 𝕜) :
     swapDividedDiff i j (c • f) = c • swapDividedDiff i j f := by
   funext y
   by_cases h : y i = y j
   · simp [swapDividedDiff_of_eq h, fderiv_const_smul_field]
   · simp [swapDividedDiff_of_ne h, ← mul_div_assoc, mul_sub]
+
+/-- Negation commutes with the divided difference without regularity assumptions. -/
+@[simp]
+theorem swapDividedDiff_neg (i j : ι) (f : (ι → 𝕜) → 𝕜) :
+    swapDividedDiff i j (-f) = -swapDividedDiff i j f := by
+  simpa only [neg_one_smul] using swapDividedDiff_smul i j (-1) f
+
+/-- The divided difference preserves subtraction at points of differentiability. -/
+theorem swapDividedDiff_sub (i j : ι) (hf : DifferentiableAt 𝕜 f x)
+    (hg : DifferentiableAt 𝕜 g x) :
+    swapDividedDiff i j (f - g) x = swapDividedDiff i j f x - swapDividedDiff i j g x := by
+  rw [sub_eq_add_neg, swapDividedDiff_add i j hf hg.neg, swapDividedDiff_neg, Pi.neg_apply,
+    sub_eq_add_neg]
 
 /-- Multiplication by the coordinate difference recovers the reflection numerator everywhere. -/
 theorem sub_mul_swapDividedDiff (i j : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
@@ -139,15 +154,9 @@ theorem swapDividedDiff_mul_of_invariant (hf : DifferentiableAt 𝕜 f x)
       refine swapDividedDiff_eq_of_eventuallyEq (g := fun _ ↦ 0) hij hf continuousAt_const ?_
       filter_upwards [hs] with y hy
       simp [hy]
-    -- Apply the product rule on 𝕜 × 𝕜: the domain ι → 𝕜 need not be normable.
-    have hl := (hasFDerivAt_prodMk_left (f x) (0 : 𝕜)).comp x hf.hasFDerivAt
-    have hr := (hasFDerivAt_prodMk_right (0 : 𝕜) (g x)).comp x hg.hasFDerivAt
-    have hp := (hasFDerivAt_fst.mul hasFDerivAt_snd).comp x (hl.fun_add hr)
-    calc
-      _ = g x * swapDividedDiff i j f x + f x * swapDividedDiff i j g x := by
-        simpa [swapDividedDiff_of_eq h, Function.comp_def, ← Pi.mul_def, -map_sub] using
-          DFunLike.congr_fun hp.fderiv (Pi.single i 1 - Pi.single j 1)
-      _ = _ := by rw [hz, mul_zero, zero_add]
+    rw [swapDividedDiff_of_eq h] at hz
+    simp only [swapDividedDiff_of_eq h, (hf.hasFDerivAt.mul_of_tvs hg.hasFDerivAt).fderiv,
+      add_apply, smul_apply, smul_eq_mul, hz, mul_zero, add_zero]
   · simp only [swapDividedDiff_of_ne h, Pi.mul_apply, hs.eq_of_nhds, ← mul_div_assoc, mul_sub]
 
 variable [Fintype ι]
@@ -234,11 +243,11 @@ theorem dunklFun_add (k : 𝕜) (i : ι) (hf : DifferentiableAt 𝕜 f x)
     Finset.sum_add_distrib, mul_add, add_add_add_comm]
 
 /-- Scalar multiplication commutes with the Dunkl operator, even for the totalized derivative. -/
+@[simp]
 theorem dunklFun_smul (k : 𝕜) (i : ι) (c : 𝕜) (f : (ι → 𝕜) → 𝕜) :
     dunklFun k i (c • f) = c • dunklFun k i f := by
   funext y
-  simp [dunklFun_apply, fderiv_const_smul_field, swapDividedDiff_smul,
-    ← Finset.mul_sum, mul_add, mul_left_comm]
+  simp [dunklFun_apply, fderiv_const_smul_field, ← Finset.mul_sum, mul_add, mul_left_comm]
 
 /-- Negation commutes with the Dunkl operator without regularity assumptions. -/
 @[simp]
@@ -282,7 +291,8 @@ theorem dunklFun_mul_of_invariant (k : 𝕜) (i : ι) (hf : DifferentiableAt �
     (hg : DifferentiableAt 𝕜 g x)
     (hs : ∀ j, (fun y ↦ f (y ∘ Equiv.swap i j)) =ᶠ[𝓝 x] f) :
     dunklFun k i (f * g) x = f x * dunklFun k i g x + g x * fderiv 𝕜 f x (Pi.single i 1) := by
-  simp [dunklFun_apply, fderiv_mul hf hg, fun j ↦ swapDividedDiff_mul_of_invariant hf hg (hs j),
-    ← Finset.mul_sum, mul_add, mul_left_comm, add_right_comm]
+  simp [dunklFun_apply, (hf.hasFDerivAt.mul_of_tvs hg.hasFDerivAt).fderiv,
+    fun j ↦ swapDividedDiff_mul_of_invariant hf hg (hs j), ← Finset.mul_sum, mul_add,
+    mul_left_comm, add_right_comm]
 
 end TauCeti
