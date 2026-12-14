@@ -38,8 +38,8 @@ finite-dimensional target model, a smooth map with injective differential everyw
 immersion (`ContMDiff.isImmersion_of_injective_mfderiv`). A parameter-preserving map
 `(p, x) ↦ (p, G (p, x))` is then an immersion at every point where its slice `x ↦ G (p, x)` is
 one in the sense of differentials, as for the space-time track of a moving embedded submanifold.
-Immersions and smooth embeddings into a boundaryless manifold with finite-dimensional model
-compose
+Immersions and smooth embeddings of class `C^n`, `1 ≤ n`, between manifolds whose source and final
+target are boundaryless, the latter with finite-dimensional model, compose
 (`Manifold.IsImmersion.comp`, `Manifold.IsSmoothEmbedding.comp`).
 Likewise, postcomposing an immersion with a diffeomorphism onto a manifold
 with a different finite-dimensional model gives an immersion (`Diffeomorph.isImmersion_comp`), for

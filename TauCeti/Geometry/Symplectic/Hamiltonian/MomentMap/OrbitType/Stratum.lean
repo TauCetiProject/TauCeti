@@ -37,16 +37,18 @@ the free action of `N_{G_c}(K) / K`. This file makes that orbit space a smooth m
 trivially on `P` and is the whole kernel of the action of `N_{G_c}(K)` when `P` is nonempty
 (`ker_toPermHom_orbitTypeLevelSubMulAction`). The faithful quotient
 `W = N_{G_c}(K) ⧸ ker`, which is `N_{G_c}(K) / K` for nonempty `P`, therefore acts freely on `P`
-(`isCancelSMul_orbitTypeLevelSubMulAction`). Its orbits are those of `N_{G_c}(K)`, and the kernel
-is closed (`isClosed_ker_toPermHom_orbitTypeLevelSubMulAction`), so with the closed-subgroup
-Lie group structure of `N_{G_c}(K)` the quotient `W` is a Lie group
+(`isCancelSMul_quotientKerToPermHom_orbitTypeLevelSubMulAction`). Its orbits are those of
+`N_{G_c}(K)`, and the kernel is closed (`isClosed_ker_toPermHom_orbitTypeLevelSubMulAction`), so
+with the closed-subgroup Lie group structure of `N_{G_c}(K)` the quotient `W` is a Lie group
 (`Subgroup.lieGroup_quotientOfIsClosed`). The action of `N_{G_c}(K)` is proper
 (`properSMul_orbitTypeLevelSubMulAction`), since an element of `G` carrying one point of `P` to
 another normalizes `K` and fixes `c`; hence so is that of `W`
 (`TauCeti.properSMul_quotientKerToPermHom`).
 
-**The piece as a manifold.** When `K` acts by isometries and preserves a nondegenerate form `σ`,
-the piece `P` is an embedded submanifold of `M` whose tangent space at `z` is
+**The piece as a manifold.** Suppose that the models of `G` and `M` are boundaryless, that `G`
+acts properly on `M`, that `K` acts by isometries of a smooth Riemannian metric and preserves a
+nondegenerate form `σ`, and that `d` is the dimension of some subspace of the model space of `M`.
+Then the piece `P` is an embedded submanifold of `M` whose tangent space at `z` is
 `ker dμ_z ∩ (T_z M)^K` (`exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction`), by the
 constant-rank level theorem on the symplectic submanifold of points with stabilizer `K`.
 
@@ -68,7 +70,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 
 * `ker_toPermHom_orbitTypeLevelSubMulAction`: for nonempty `P`, the kernel of the action of
   `N_{G_c}(K)` is `K`.
-* `isCancelSMul_orbitTypeLevelSubMulAction`: `W` acts freely on `P`.
+* `isCancelSMul_quotientKerToPermHom_orbitTypeLevelSubMulAction`: `W` acts freely on `P`.
 * `properSMul_orbitTypeLevelSubMulAction`: `N_{G_c}(K)` acts properly on `P`.
 * `exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction`: `P` is an embedded submanifold of
   `M` with tangent spaces `ker dμ ∩ (T M)^K`.
@@ -124,7 +126,7 @@ theorem ker_toPermHom_orbitTypeLevelSubMulAction
 /-- **The Weyl group acts freely on an orbit-type piece.** The faithful quotient of the action of
 `N_{G_c}(K)` on the orbit-type piece of the level `μ⁻¹(c)`, which is `N_{G_c}(K) / K` when the
 piece is nonempty (`ker_toPermHom_orbitTypeLevelSubMulAction`), acts freely on it. -/
-theorem isCancelSMul_orbitTypeLevelSubMulAction :
+theorem isCancelSMul_quotientKerToPermHom_orbitTypeLevelSubMulAction :
     IsCancelSMul (↥(Subgroup.normalizer (K : Set G) ⊓
         (Lie.coadjointRepresentation ℝ I G).stabilizer c) ⧸
       (toPermHom ↥(Subgroup.normalizer (K : Set G) ⊓
@@ -191,10 +193,12 @@ private theorem coe_coe_orbitTypeLevelHomeomorph (z : h.orbitTypeLevelSubMulActi
   (rfl)
 
 /-- **Orbit-type pieces of a moment level are embedded submanifolds.** Let `G` act properly on
-`M`, with a nondegenerate two-form `σ` and an equivariant moment map `μ`, and let `K` act by
-isometries of a smooth Riemannian metric and preserve `σ`. Then for every value `c`, regular or
-not, the orbit-type piece of the level `μ⁻¹(c)` carries a manifold structure for which its
-inclusion into `M` is a smooth embedding whose tangent space at `z` is `ker dμ_z ∩ (T_z M)^K`. -/
+`M`, both with boundaryless models, with a nondegenerate two-form `σ` and an equivariant moment
+map `μ`, and let `K` act by isometries of a smooth Riemannian metric and preserve `σ`. Let `d` be
+the dimension of some subspace `L` of the model space `E'` of `M`. Then for every value `c`,
+regular or not, the orbit-type piece of the level `μ⁻¹(c)` carries a manifold structure for which
+its inclusion into `M` is a smooth embedding whose tangent space at `z` is `ker dμ_z ∩ (T_z M)^K`.
+-/
 theorem exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction [I.Boundaryless]
     [I'.Boundaryless] [RiemannianBundle (fun x : M ↦ TangentSpace I' x)]
     [IsContMDiffRiemannianBundle I' ∞ E' (fun x : M ↦ TangentSpace I' x)] [ProperSMul G M]
@@ -355,7 +359,8 @@ def orbitTypeStratumChartedSpace :
   haveI := (h.stratum_hypotheses D hP).1
   haveI := (h.stratum_hypotheses D hP).2.1
   haveI := (h.stratum_hypotheses D hP).2.2
-  haveI := h.isCancelSMul_orbitTypeLevelSubMulAction (K := K) (d := d) (c := c)
+  haveI := h.isCancelSMul_quotientKerToPermHom_orbitTypeLevelSubMulAction
+    (K := K) (d := d) (c := c)
   ProperSMul.orbitRelQuotientChartedSpace 𝓘(ℝ, Subgroup.QuotientModelSpace 𝓘(ℝ, F)
       (toPermHom ↥(Subgroup.normalizer (K : Set G) ⊓
         (Lie.coadjointRepresentation ℝ I G).stabilizer c)
@@ -389,7 +394,8 @@ theorem isManifold_orbitTypeStratum :
   let := Subgroup.quotientChartedSpaceOfIsClosed 𝓘(ℝ, F)
     (h.isClosed_ker_toPermHom_orbitTypeLevelSubMulAction (K := K) (d := d) (c := c))
   obtain ⟨_, _, _⟩ := h.stratum_hypotheses D hP
-  have := h.isCancelSMul_orbitTypeLevelSubMulAction (K := K) (d := d) (c := c)
+  have := h.isCancelSMul_quotientKerToPermHom_orbitTypeLevelSubMulAction
+    (K := K) (d := d) (c := c)
   exact ProperSMul.instIsManifoldOrbitRelQuotient
 
 /-- **The projection onto an orbit-type stratum is a submersion.** The map sending a point of the
@@ -416,7 +422,8 @@ theorem isSubmersion_quotientMk_orbitTypeStratum :
   let := Subgroup.quotientChartedSpaceOfIsClosed 𝓘(ℝ, F)
     (h.isClosed_ker_toPermHom_orbitTypeLevelSubMulAction (K := K) (d := d) (c := c))
   obtain ⟨_, _, _⟩ := h.stratum_hypotheses D hP
-  have := h.isCancelSMul_orbitTypeLevelSubMulAction (K := K) (d := d) (c := c)
+  have := h.isCancelSMul_quotientKerToPermHom_orbitTypeLevelSubMulAction
+    (K := K) (d := d) (c := c)
   exact ProperSMul.isSubmersion_quotientMk
 
 end Stratum
