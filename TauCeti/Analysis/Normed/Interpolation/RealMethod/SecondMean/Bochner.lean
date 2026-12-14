@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
-import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Measurable
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -517,36 +516,12 @@ private theorem exists_lpToBochnerMeanSpace_eq_ofInter [T2Space V]
     (u : (C.bochnerCouple p₀ p₁ μ).inter) :
     ∃ f : Lp (C.MeanSpace θ p₀ p₁) p μ,
       C.lpToBochnerMeanSpace hp hp_top f = MeanSpace.ofInter θ p₀ p₁ u := by
-  obtain ⟨v, hv, hvu⟩ := C.exists_stronglyMeasurable_inter
-    (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interFst u))
-    (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interSnd u).val)
-    (by simpa only [interFst_apply, interSnd_apply] using
-      C.mem_bochnerCouple_inter_iff.1 u.property)
-  have h₀ : (fun s ↦ C.interFst (v s)) =ᵐ[μ] (C.bochnerCouple p₀ p₁ μ).interFst u :=
-    hvu.mono fun _ hs ↦ hs.1
-  have h₁ : (fun s ↦ C.interSnd (v s)) =ᵐ[μ] ((C.bochnerCouple p₀ p₁ μ).interSnd u).val :=
-    hvu.mono fun _ hs ↦ hs.2
-  have hle : eLpNorm (fun s ↦ MeanSpace.ofInter θ p₀ p₁ (v s)) p μ ≤
-      (Real.exp θ).toNNReal * eLpNorm (fun s ↦ C.interFst (v s)) p₀ μ ^ (1 - θ) *
-        eLpNorm (fun s ↦ C.interSnd (v s)) p₁ μ ^ θ := by
-    refine eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (Ioo_subset_Icc_self hθ.out)
-      hp ((MeanSpace.ofInter θ p₀ p₁).continuous.comp_aestronglyMeasurable hv.aestronglyMeasurable)
-      (C.interFst.continuous.comp_aestronglyMeasurable hv.aestronglyMeasurable)
-      (C.interSnd.continuous.comp_aestronglyMeasurable hv.aestronglyMeasurable)
-      (ae_of_all _ fun s ↦ ?_)
-    rw [show ((Real.exp θ).toNNReal : ℝ≥0∞) = ENNReal.ofReal (Real.exp θ) from rfl,
-      ← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
-      ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (sub_nonneg.2 hθ.out.2.le),
-      ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hθ.out.1.le,
-      ← ENNReal.ofReal_mul (Real.exp_pos θ).le, ← ENNReal.ofReal_mul (by positivity), mul_assoc]
-    exact ENNReal.ofReal_le_ofReal (MeanSpace.norm_ofInter_le_rpow_mul_rpow (v s))
-  rw [eLpNorm_congr_ae h₀, eLpNorm_congr_ae h₁] at hle
-  have hmem : MemLp (fun s ↦ MeanSpace.ofInter θ p₀ p₁ (v s)) p μ :=
-    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
-      (hle.trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
-        (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.out.2.le) (Lp.eLpNorm_ne_top _)))
-        (ENNReal.rpow_lt_top_of_nonneg hθ.out.1.le (Lp.eLpNorm_ne_top _))))
-  exact ⟨hmem.toLp _, (C.lpToBochnerMeanSpace_eq_ofInter_iff hp hp_top _ u h₀.symm).2
+  obtain ⟨v, hvu, hmem, -⟩ := C.exists_interFst_ae_eq_and_memLp_comp (p := p)
+    (Ioo_subset_Icc_self hθ.out) hp (MeanSpace.ofInter θ p₀ p₁)
+    (c := (Real.exp θ).toNNReal) (fun x ↦ by
+      rw [mul_assoc, ENNReal.ofNNReal_toNNReal]
+      exact MeanSpace.enorm_ofInter_le_rpow_mul_rpow x) u
+  exact ⟨hmem.toLp _, (C.lpToBochnerMeanSpace_eq_ofInter_iff hp hp_top _ u hvu).2
     hmem.coeFn_toLp⟩
 
 /-- The inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` has dense range: its range contains

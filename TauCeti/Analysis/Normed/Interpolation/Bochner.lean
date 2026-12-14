@@ -11,7 +11,10 @@ public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.L1AddLinfty
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Measurable
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
@@ -61,6 +64,13 @@ cells (`TauCeti.CompatibleCouple.bochnerSetAverage_sum_bochnerIndicator`), which
 simple functions in an interpolation space of the Bochner couple are bounded below by the norms of
 their values.
 
+Finally, an element of the intersection of the Bochner couple has a strongly measurable
+representative with values in `X₀ ∩ X₁`. Composing it with a continuous linear map on `X₀ ∩ X₁` that
+satisfies an interpolation inequality `‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` gives a function
+in `Lᵖ` for the interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁`
+(`TauCeti.CompatibleCouple.exists_interFst_ae_eq_and_memLp_comp`), by Hölder's inequality
+(`TauCeti.CompatibleCouple.eLpNorm_comp_inter_le_mul_rpow_mul_rpow`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
@@ -72,7 +82,7 @@ their values.
 public noncomputable section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -320,6 +330,64 @@ theorem bochnerIndicator_eq_zero_of_measure_eq_zero {A : Set α} (hA : Measurabl
   refine ContinuousLinearMap.ext fun u ↦ sumSpace_ext _ ?_
   rw [C.sumSpaceEmbed_bochnerIndicator 1, indicatorConstLp_eq_zero_iff.2 (.inl h), zero_apply,
     map_zero, map_zero]
+
+section InterValued
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {p : ℝ≥0∞} {θ : ℝ}
+
+omit [ContinuousAdd V] [T1Space V] [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] in
+/-- **Hölder's inequality for an interpolation inequality on the intersection.** Let `J` be a
+continuous linear map on `X₀ ∩ X₁` with `‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ`, where
+`0 ≤ θ ≤ 1`, and let `1 / p = (1 - θ) / p₀ + θ / p₁`. For an a.e. strongly measurable function `v`
+with values in `X₀ ∩ X₁`, the `Lᵖ` seminorm of `s ↦ J (v s)` is at most
+`c ‖v‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖v‖_{L^{p₁}(X₁)} ^ θ`. -/
+theorem eLpNorm_comp_inter_le_mul_rpow_mul_rpow (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (J : C.inter →L[𝕜] Y)
+    {c : ℝ≥0} (hJ : ∀ x, ‖J x‖ₑ ≤ c * ‖C.interFst x‖ₑ ^ (1 - θ) * ‖C.interSnd x‖ₑ ^ θ)
+    {v : α → C.inter} (hv : AEStronglyMeasurable v μ) :
+    eLpNorm (fun s ↦ J (v s)) p μ ≤
+      c * eLpNorm (fun s ↦ C.interFst (v s)) p₀ μ ^ (1 - θ) *
+        eLpNorm (fun s ↦ C.interSnd (v s)) p₁ μ ^ θ :=
+  eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp
+    (J.continuous.comp_aestronglyMeasurable hv) (C.interFst.continuous.comp_aestronglyMeasurable hv)
+    (C.interSnd.continuous.comp_aestronglyMeasurable hv) (ae_of_all _ fun s ↦ hJ (v s))
+
+/-- Every element `u` of the intersection of the Bochner couple has a strongly measurable
+representative `v` with values in `X₀ ∩ X₁`. If a continuous linear map `J` on `X₀ ∩ X₁` satisfies
+`‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for some `0 ≤ θ ≤ 1`, then `s ↦ J (v s)` lies in `Lᵖ`
+for `1 / p = (1 - θ) / p₀ + θ / p₁`, with `Lᵖ` seminorm at most
+`c ‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`
+(`TauCeti.CompatibleCouple.eLpNorm_comp_inter_le_mul_rpow_mul_rpow`). -/
+theorem exists_interFst_ae_eq_and_memLp_comp [T2Space V] (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (J : C.inter →L[𝕜] Y)
+    {c : ℝ≥0} (hJ : ∀ x, ‖J x‖ₑ ≤ c * ‖C.interFst x‖ₑ ^ (1 - θ) * ‖C.interSnd x‖ₑ ^ θ)
+    (u : (C.bochnerCouple p₀ p₁ μ).inter) :
+    ∃ v : α → C.inter,
+      ((C.bochnerCouple p₀ p₁ μ).interFst u : α → X₀) =ᵐ[μ] (fun s ↦ C.interFst (v s)) ∧
+      MemLp (fun s ↦ J (v s)) p μ ∧
+      eLpNorm (fun s ↦ J (v s)) p μ ≤
+        c * eLpNorm ((C.bochnerCouple p₀ p₁ μ).interFst u) p₀ μ ^ (1 - θ) *
+          eLpNorm ((C.bochnerCouple p₀ p₁ μ).interSnd u).val p₁ μ ^ θ := by
+  obtain ⟨v, hv, hvu⟩ := C.exists_stronglyMeasurable_inter
+    (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interFst u))
+    (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interSnd u).val)
+    (by simpa only [interFst_apply, interSnd_apply] using
+      C.mem_bochnerCouple_inter_iff.1 u.property)
+  have h₀ : (fun s ↦ C.interFst (v s)) =ᵐ[μ] (C.bochnerCouple p₀ p₁ μ).interFst u :=
+    hvu.mono fun _ hs ↦ hs.1
+  have h₁ : (fun s ↦ C.interSnd (v s)) =ᵐ[μ] ((C.bochnerCouple p₀ p₁ μ).interSnd u).val :=
+    hvu.mono fun _ hs ↦ hs.2
+  have hle := C.eLpNorm_comp_inter_le_mul_rpow_mul_rpow hθ hp J hJ
+    (hv.aestronglyMeasurable (μ := μ))
+  rw [eLpNorm_congr_ae h₀, eLpNorm_congr_ae h₁] at hle
+  refine ⟨v, h₀.symm, (memLp_iff_eLpNorm_of_ne_zero
+    (zero_lt_one.trans_le (one_le_of_inv_eq Fact.out Fact.out hθ hp)).ne').2 (hle.trans_lt ?_),
+    hle⟩
+  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
+    (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) (Lp.eLpNorm_ne_top _)))
+    (ENNReal.rpow_lt_top_of_nonneg hθ.1 (Lp.eLpNorm_ne_top _))
+
+end InterValued
 
 section SetAverage
 
