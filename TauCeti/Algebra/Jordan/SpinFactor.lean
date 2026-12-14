@@ -185,7 +185,8 @@ instance : IsScalarTower R (SpinFactor b) (SpinFactor b) where
     · simp only [smul_eq_mul, snd_mul, fst_smul, snd_smul]
       module
 
-/-- The spin factor of a symmetric bilinear form is commutative. -/
+/-- The spin factor of a symmetric bilinear form is commutative. An instance cannot take a
+hypothesis `b.IsSymm`, so the symmetry of `b` enters as `Fact b.IsSymm`. -/
 instance instNonAssocCommRing [Fact b.IsSymm] : NonAssocCommRing (SpinFactor b) where
   mul_comm x y := by
     ext
@@ -249,12 +250,12 @@ example : ¬ IsFormallyReal (SpinFactor (Matrix.diagonal ![(1 : ℝ), -1]).toBil
   not_isFormallyReal_of_mul_self_add_eq_zero (s := 1) (u := Pi.single 1 1)
     (by simp [Matrix.toBilin'_apply']) (by norm_num)
 
-/-- The dot product on `m → R` is a symmetric bilinear form. -/
-instance fact_isSymm_dotProductBilin {m : Type*} [Fintype m] :
-    Fact (LinearMap.BilinForm.IsSymm (dotProductBilin R R : LinearMap.BilinForm R (m → R))) :=
-  ⟨⟨dotProduct_comm⟩⟩
-
 end SpinFactor
+
+/-- The dot product on `m → S` is a symmetric bilinear form. -/
+instance fact_isSymm_dotProductBilin {S m : Type*} [CommSemiring S] [Fintype m] :
+    Fact (LinearMap.BilinForm.IsSymm (dotProductBilin S S : LinearMap.BilinForm S (m → S))) :=
+  ⟨⟨dotProduct_comm⟩⟩
 
 /-- `J` is isomorphic to the spin factor `ℝ × ℝⁿ` of the dot product: a real linear equivalence
 `f : J ≃ₗ[ℝ] ℝ × (Fin n → ℝ)` carries the product of `J` to
