@@ -690,6 +690,11 @@ theorem algebraMap_self_apply (r : R) :
     algebraMap R (NovikovSeries R H N) r = single 0 r :=
   rfl
 
+/-- Over its own coefficient ring, the algebra map is injective: distinct coefficients give distinct
+constant series. -/
+theorem algebraMap_injective : Injective (algebraMap R (NovikovSeries R H N)) :=
+  single_injective 0
+
 end AlgebraSelf
 
 section AddMonoidAlgebra

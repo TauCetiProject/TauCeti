@@ -265,18 +265,14 @@ theorem exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one {N : �
   obtain ⟨Ψ₀, hΨ₀, hΨ₀e⟩ := exists_map_coefficientComparison_eq_map_algebraMap q hq hN hker
     (ε := 0) (fun i k A hA ↦ by rw [add_zero]; exact hΨ i k A hA)
     fun i k ↦ by rw [add_zero, abs_sub_comm]; exact hlt k i
-  have hinj : Function.Injective (algebraMap R (NovikovRing R ω c)) := fun r s h ↦
-    single_injective (0 : PeriodGroup ω c) <| by
-      rwa [algebraMap_self_apply, algebraMap_self_apply] at h
+  have hinj : Function.Injective (algebraMap R (NovikovRing R ω c)) := algebraMap_injective
   -- The Floer image of the identities `Φ Ψ = 1` and `Ψ Φ = 1` of counts.
   refine ⟨Φ₀, Ψ₀, hΦ₀, hΨ₀, Matrix.map_injective hinj ?_, Matrix.map_injective hinj ?_,
     fun i k h ↦ by simpa using hΦ₀e i k h, fun i k h ↦ by simpa using hΨ₀e i k h⟩
-  · beta_reduce
-    rw [Matrix.map_mul, ← hΦ₀, ← hΨ₀, ← Matrix.map_mul, mul_eq_one_of_modEq hM hΦΨ he,
-      Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_one _ (map_zero _) (map_one _)]
-  · beta_reduce
-    rw [Matrix.map_mul, ← hΨ₀, ← hΦ₀, ← Matrix.map_mul, mul_eq_one_of_modEq' q hD hΨΦ he₁,
-      Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_one _ (map_zero _) (map_one _)]
+  · simpa [Matrix.map_mul, ← hΦ₀, ← hΨ₀] using
+      congrArg (Matrix.map · (coefficientComparison q hq)) (mul_eq_one_of_modEq hM hΦΨ he)
+  · simpa [Matrix.map_mul, ← hΦ₀, ← hΨ₀] using
+      congrArg (Matrix.map · (coefficientComparison q hq)) (mul_eq_one_of_modEq' q hD hΨΦ he₁)
 
 end Cyclic
 

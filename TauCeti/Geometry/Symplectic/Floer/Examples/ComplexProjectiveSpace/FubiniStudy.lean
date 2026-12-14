@@ -320,8 +320,8 @@ area, the hypothesis of the integer coordinates `TauCeti.Floer.PeriodGroup.chern
 theorem ker_chern_le_ker_area_projectiveSpace_fubiniStudyForm :
     (AddMonoidHom.comp c₁_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker ≤
       (AddMonoidHom.comp ω_FS (sphericalClasses (ComplexProjectiveSpace (n + 1)) 1).subtype).ker :=
-  ker_le_ker_of_area_eq_mul_chern
-    fun s ↦ homologySphereIntegralHom_fubiniStudyForm_eq_inv_mul (n := n) s
+  ker_chern_le_ker_area_projectiveSpace_of_firstChernHom
+    (SmoothTwoForm.IsNondegenerate.homologyFirstChernHom_hurewiczIntHom _)
 
 /-- On `CPⁿ⁺¹` the first Chern number does not vanish on spherical classes. -/
 theorem chern_ne_zero_projectiveSpace_fubiniStudyForm :

@@ -21,8 +21,10 @@ Chern number is injective on it
 For a small Morse Hamiltonian `ε f` with `f` a perfect Morse function, such as the moment
 function with pairwise distinct weights, the orbits are the constant orbits at the critical points,
 of Morse indices `0, 2, …, 2 (n + 1)`, and the orbit at a critical point of index `j`, with its
-constant cap, has cochain degree `2 (n + 1) - j`
-(`TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`). So both the orbits and the
+constant cap, has grading `j - (n + 1)`
+(`TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`). The degrees used here are
+the cochain degrees `(n + 1) - μ` of the framework, the gradings `μ` negated and shifted by the
+complex dimension `n + 1`, so this orbit has degree `2 (n + 1) - j`. So both the orbits and the
 critical points have even degrees between `0` and `2 (n + 1)`, a window shorter than `2 (n + 2)`.
 For the PSS counts of such generators, recorded class by class subject to their index conditions
 and to the identities given by the ends of the one-dimensional moduli spaces:
@@ -90,21 +92,16 @@ variable {n : ℕ}
   (hΨΦ : Ψ * Φ - 1 = D * K' + K' * D)
   (he₁ : ∀ i, Even (e₁ i)) (he : ∀ k, Even (e k))
 
-/-- Integers that are all even are congruent modulo `2`. -/
-private theorem modEq_of_even {κ : Type*} {f : κ → ℤ} (hf : ∀ i, Even (f i)) (i j : κ) :
-    f i ≡ f j [ZMOD 2] :=
-  (Int.even_iff.1 (hf i)).trans (Int.even_iff.1 (hf j)).symm
-
 include hc hM hD hΦ hΨ hΦΨ hΨΦ he₁ he in
 /-- **The PSS matrices on `CPⁿ⁺¹` are mutually inverse matrices with entries in `R`.** Let the
-orbits and the critical points have even degrees between `0` and `2 (n + 1)`, as for a small
-Morse Hamiltonian `ε f` with `f` a perfect Morse function, and let the counts satisfy the index
-conditions relative to the reference caps and the identities of
-`TauCeti.Floer.cyclicPSSHomotopyEquiv`. Then the Floer images of the PSS counts `Φ` and `Ψ` are
-matrices `Φ₀` and `Ψ₀` of elements of `R`, read as constant series: no class of nonzero degree,
-hence no recapping, enters, since recapping changes the degree by a multiple of `2 (n + 2)`. They
-are supported on pairs of generators of equal degrees, and they are inverse to each other, the
-Floer and Morse differentials being zero. -/
+orbits and the critical points have even degrees between `0` and `2 (n + 1)`, as for a small Morse
+Hamiltonian `ε f` with `f` a perfect Morse function, whose gradings `j - (n + 1)` give the cochain
+degrees `2 (n + 1) - j`, and let the counts satisfy the index conditions relative to the reference
+caps and the identities of `TauCeti.Floer.cyclicPSSHomotopyEquiv`. Then the Floer images of the PSS
+counts `Φ` and `Ψ` are matrices `Φ₀` and `Ψ₀` of elements of `R`, read as constant series: no class
+of nonzero degree, hence no recapping, enters, since recapping changes the degree by a multiple of
+`2 (n + 2)`. They are supported on pairs of generators of equal degrees, and they are inverse to
+each other, the Floer and Morse differentials being zero. -/
 theorem exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one_projectiveSpace
     (he₁le : ∀ i, 0 ≤ e₁ i ∧ e₁ i ≤ 2 * (n + 1)) (hele : ∀ k, 0 ≤ e k ∧ e k ≤ 2 * (n + 1)) :
     ∃ (Φ₀ : Matrix ι ι₁ R) (Ψ₀ : Matrix ι₁ ι R),
@@ -114,23 +111,26 @@ theorem exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one_projec
       (∀ i k, Φ₀ i k ≠ 0 → e₁ k = e i) ∧ (∀ i k, Ψ₀ i k ≠ 0 → e k = e₁ i) :=
   exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one q hq
     (ker_chern_le_ker_area_projectiveSpace_of_firstChernHom hc) hM hD hΦ hΨ hΦΨ hΨΦ
-    (modEq_of_even he₁) (modEq_of_even he) (dvd_degree_projectiveSpace_of_firstChernHom hc)
+    (fun i j ↦ (Int.even_iff.1 (he₁ i)).trans (Int.even_iff.1 (he₁ j)).symm)
+    (fun i j ↦ (Int.even_iff.1 (he i)).trans (Int.even_iff.1 (he j)).symm)
+    (dvd_degree_projectiveSpace_of_firstChernHom hc)
     fun i k ↦ abs_sub_lt_iff.2 ⟨by push_cast; linarith [hele i, he₁le k],
       by push_cast; linarith [hele i, he₁le k]⟩
 
 include hΦ hΨ hK hK' hΦD hΨD hΦΨ hΨΦ he₁ he in
 /-- **The cyclic PSS equivalence on `CPⁿ⁺¹` is an isomorphism.** Let the orbits and the critical
-points have even degrees, as for a small Morse Hamiltonian `ε f` with `f` a perfect Morse
-function, and let the counts satisfy the hypotheses of `TauCeti.Floer.cyclicPSSHomotopyEquiv`.
-Then the cyclic Floer complex graded modulo `2 (n + 2)` and the Morse complex with its degrees
-read modulo `2 (n + 2)` have zero differentials, and the cyclic PSS equivalence between them, a
-chain homotopy equivalence between complexes with zero differentials, is an isomorphism of
-complexes. -/
+points have even degrees, as for a small Morse Hamiltonian `ε f` with `f` a perfect Morse function,
+whose gradings `j - (n + 1)` give the cochain degrees `2 (n + 1) - j`, and let the counts satisfy
+the hypotheses of `TauCeti.Floer.cyclicPSSHomotopyEquiv`. Then the cyclic Floer complex graded
+modulo `2 (n + 2)` and the Morse complex with its degrees read modulo `2 (n + 2)` have zero
+differentials, and the cyclic PSS equivalence between them, a chain homotopy equivalence between
+complexes with zero differentials, is an isomorphism of complexes. -/
 theorem isIso_cyclicPSSHomotopyEquiv_hom_projectiveSpace :
     IsIso (cyclicPSSHomotopyEquiv q hq (dvd_degree_projectiveSpace_of_firstChernHom hc)
       (ker_chern_le_ker_area_projectiveSpace_of_firstChernHom hc) hM hMM hD hΦ hΨ hK hK' hDD hΦD
       hΨD hΦΨ hΨΦ).hom :=
   isIso_cyclicPSSHomotopyEquiv_hom_of_modEq q hq _ _ hM hMM hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ
-    (modEq_of_even he₁) (modEq_of_even he)
+    (fun i j ↦ (Int.even_iff.1 (he₁ i)).trans (Int.even_iff.1 (he₁ j)).symm)
+    fun i j ↦ (Int.even_iff.1 (he i)).trans (Int.even_iff.1 (he j)).symm
 
 end TauCeti.Floer
