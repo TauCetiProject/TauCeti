@@ -175,21 +175,4 @@ theorem norm_sub_isotropicMean_apply_le [IsProbabilityMeasure ν]
   rw [h_int]
   simpa using norm_integral_le_of_norm_le_const (μ := ν) (.of_forall fun q ↦ hB (Quotient.out q))
 
-end IsFiniteMeasure
-
-/-- For a probability measure on `A ⧸ Γ`, the difference `ℓ - ℓ₀` between an invariant form and
-its mean is bounded at `v` by any bound `B` of the norms `‖ℓ v - ℓ (ϱ (φ a) v)‖`, `a ∈ A`: the
-complex number `(ℓ - ℓ₀) v` is the mean of the complex differences `ℓ v - ℓ (ϱ (φ a) v)`, so its
-norm is at most the mean of their norms. -/
-theorem norm_sub_isotropicMean_apply_le [IsProbabilityMeasure ν]
-    (hφ : ∀ a b, β (φ a) (φ b) = 1) (hℓ : ∀ γ ∈ Γ, ∀ v, ℓ (ϱ (φ γ) v) = ℓ v) (v : X) {B : ℝ}
-    (hB : ∀ a, ‖ℓ v - ℓ (ϱ (φ a) v)‖ ≤ B) :
-    ‖(ℓ - ϱ.isotropicMean ν hφ hℓ) v‖ ≤ B := by
-  have h_int : (ℓ - ϱ.isotropicMean ν hφ hℓ) v =
-      ∫ q, (ℓ v - ℓ (ϱ (φ (Quotient.out q)) v)) ∂ν := by
-    rw [integral_sub (integrable_const _) (ϱ.integrable_apply_map_out ν hφ hℓ v), integral_const,
-      probReal_univ, one_smul, _root_.sub_apply, isotropicMean_apply]
-  rw [h_int]
-  simpa using norm_integral_le_of_norm_le_const (μ := ν) (.of_forall fun q ↦ hB (Quotient.out q))
-
 end TauCeti.HeisenbergDatum.Representation
