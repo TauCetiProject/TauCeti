@@ -54,8 +54,8 @@ theorem biInf_edist_add_add_edist_eq_of_mem {A : Type*} {B : Type*}
     [PseudoEMetricSpace A] [PseudoEMetricSpace B] {C : Set (A × B)} {x : A} {y : B}
     (η : ℝ≥0∞) (hp : (x, y) ∈ C) :
     (⨅ (q : A × B) (_ : q ∈ C), edist x q.1 + η + edist q.2 y) = η := by
-  refine le_antisymm (iInf_le_of_le (x, y) (iInf_le_of_le hp (by simp))) ?_
-  exact le_iInf fun _ ↦ le_iInf fun _ ↦ le_add_right (le_add_left le_rfl)
+  refine le_antisymm (iInf₂_le_of_le (x, y) hp (by simp)) ?_
+  exact le_iInf₂ fun _ _ ↦ le_add_right (le_add_left le_rfl)
 
 end ENNReal
 
@@ -105,10 +105,7 @@ private theorem edist_le_biInfCross_add {C : Set (X × Y)} {η : ℝ≥0∞}
     (x x' : X) (y : Y) :
     edist x x' ≤ biInfCross C η x y + biInfCross C η x' y := by
   simp only [biInfCross]
-  rw [ENNReal.iInf_add]
-  refine le_iInf fun p ↦ ?_
-  rw [ENNReal.add_iInf]
-  refine le_iInf fun q ↦ ?_
+  refine ENNReal.le_iInf_add_iInf fun p q ↦ ?_
   have hpq := (ENNReal.edist_le_iff_le_add_right _ _ _).1
     (h p.val p.property q.val q.property)
   exact edist_le_add_add_of_edist_le_add_two_mul x x' p.val.1 q.val.1 y p.val.2 q.val.2 hpq.1
@@ -119,10 +116,7 @@ private theorem edist_le_biInfCross_add_right {C : Set (X × Y)} {η : ℝ≥0�
     (x : X) (y y' : Y) :
     edist y y' ≤ biInfCross C η x y + biInfCross C η x y' := by
   simp only [biInfCross]
-  rw [ENNReal.iInf_add]
-  refine le_iInf fun p ↦ ?_
-  rw [ENNReal.add_iInf]
-  refine le_iInf fun q ↦ ?_
+  refine ENNReal.le_iInf_add_iInf fun p q ↦ ?_
   have hpq := (ENNReal.edist_le_iff_le_add_right _ _ _).1
     (h p.val p.property q.val q.property)
   calc
