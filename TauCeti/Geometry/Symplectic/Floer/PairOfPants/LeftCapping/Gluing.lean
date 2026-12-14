@@ -52,7 +52,7 @@ field `N(s - 2R, t)` beyond it.
   for every long neck and every right inverse `Q` of a glued operator `D'` of bounded norm, the
   pregluing of the kernels of `D` and `D_N` followed by the projection `p ↦ p - Q (D' p)` is a
   bijection `ker D × ker D_N ≃ ker D'`
-  (`exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_cappedDomain`, in the
+  (`exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappedEndGluing`, in the
   namespace `TauCeti.Floer`).
 * **The index.** If `D` and `D_N` are Fredholm, every operator glued along a long neck is Fredholm
   with `ind D' = ind D + ind D_N`
@@ -78,7 +78,7 @@ PSS plane (`TauCeti.Floer.PSSPlane.exists_forall_ge_exists_rightInverse_jetOpera
   right inverses bounded independently of the neck length.
 * `TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_cappedEndGluing`: the same
   without stabilizers, for pieces with right inverses.
-* `TauCeti.Floer.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_cappedDomain`
+* `TauCeti.Floer.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappedEndGluing`
   : the kernel of an operator glued from onto pieces along a long neck is glued from their kernels.
 * `TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_cappedEndGluing_eq`: an operator
   glued from Fredholm pieces along a long neck is Fredholm, of index `ind D + ind D_N`.
@@ -240,7 +240,7 @@ Then for every bound `B` and every bound `C` there are `δ > 0` and `R₀` such 
 `p = ξ₁ + transfer (β_R ξ₂(· - 2R, ·))` (`TauCeti.ConformalBandChart.endPreglue` along the far-end
 transfer `TauCeti.Floer.cappedFarEndTransfer`, with the zero stabilizers on `Unit`), is a bijection
 onto `ker D'`. -/
-theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_cappedDomain
+theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappedEndGluing
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict cappedDomain))
     {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
     {G : ℝ → V × V × V →L[ℝ] W}

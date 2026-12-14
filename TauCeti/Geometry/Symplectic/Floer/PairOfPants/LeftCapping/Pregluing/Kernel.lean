@@ -44,7 +44,7 @@ namespace `TauCeti.SymplecticForm`). This file computes the kernel, in the same 
   every bound `C₁`, every large `R` and every right inverse of norm at most `C₁`
   (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd_of_cappedDomain`).
   This is the gluing isomorphism of the kernels at the input end of the capped surface
-  (`exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_cappedDomain`, in the
+  (`exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappedEndGluing`, in the
   namespace `TauCeti.Floer`) applied to the coefficient fields of `D_u`, of `D_v` read in the end
   chart and of `D_{w_R}`, which satisfy its hypotheses by
   `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain`. Read in
@@ -285,7 +285,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd_
   -- The gluing isomorphism of the kernels at the input end, for the coefficient fields of `D_u`,
   -- of the cylinder piece and of `D_{w_R}`.
   obtain ⟨δ, hδ, R₀, hbij⟩ :=
-    exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_cappedDomain hM hN hMG
+    exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappedEndGluing hM hN hMG
       hNG hQu (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv hGG' hQv) B C₁
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
   rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
