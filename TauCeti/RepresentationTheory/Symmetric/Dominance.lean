@@ -24,11 +24,11 @@ fibers (`TauCeti.stabilizer_quotientGroup_mk_youngSubgroup`); counting the label
 of those rows recovers the partial sums of `μ` (`TauCeti.card_filter_youngBlock_lt`), which is
 what feeds the counting core `YoungDiagram.card_filter_le_sum_take_rowLens` of
 `TauCeti/Combinatorics/Young/Diagram.lean` and yields dominance from the row/column condition.
-That condition is then supplied by the sign cancellation: if two labels sharing a column of `t`
-lie in a common row of `q`, their transposition is an odd element of the column group fixing `q`,
-which `b_t` absorbs at the cost of its sign while leaving `q` alone, so `b_t · q = 0`.
+That condition follows by cancellation over any commutative ring: if two labels sharing a column
+of `t` lie in a common row of `q`, right multiplication by their transposition pairs the terms of
+`b_t · q` with opposite signs.  The pairs cancel even in characteristic two.
 
-This is the shape-comparison half of the argument that the Specht modules are pairwise
+Over `ℚ` this is the shape-comparison half of the argument that the Specht modules are pairwise
 non-isomorphic: a nonzero map `S^{lam} → M^μ` sends a polytabloid `b_t · {t}` to a combination of
 the vectors `b_t · q`, so one of them survives.  Producing that map from an isomorphism of Specht
 modules, which needs a complement to `S^{lam}` in `M^{lam}`, is a separate step and is not proved
@@ -84,8 +84,7 @@ in a common column of the `lam`-tableau `t` fixes the `μ`-tabloid `q`, then the
 dominates `μ`.
 
 This is the form the Specht-module argument uses: such a transposition is an odd element of the
-column group of `t` fixing `q`, and its presence is exactly what makes the column antisymmetrizer
-of `t` annihilate `q`. -/
+column group of `t` fixing `q`, so the column antisymmetrizer of `t` annihilates `q`. -/
 theorem dominates_of_forall_swap_smul_ne {lam : YoungDiagram} (t : YoungTableau lam)
     (μ : lam.card.Partition) (q : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup μ)
     (h : ∀ x y : Fin lam.card, x ≠ y → colIndex t x = colIndex t y → Equiv.swap x y • q ≠ q) :
@@ -106,23 +105,28 @@ theorem dominates_of_forall_swap_smul_ne {lam : YoungDiagram} (t : YoungTableau 
 
 attribute [local instance] YoungTableau.decidablePredMemColSubgroup
 
+variable {R : Type*} [CommRing R]
+
 /-- **The column antisymmetrizer kills a tabloid fixed by an odd column permutation.**  The
-antisymmetrizer absorbs such a permutation up to its sign, which is `-1`, while the tabloid is
-left alone, so the value is its own negative. -/
+permutation need not be an involution: swapping a moved label with its image preserves both
+its column and its tabloid row, giving an involution that pairs the summands. -/
 theorem asAlgebraHom_columnAntisymmetrizer_single_eq_zero {lam : YoungDiagram}
     (t : YoungTableau lam) (μ : lam.card.Partition)
     (q : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup μ) {p : Equiv.Perm (Fin lam.card)}
     (hp : p ∈ colSubgroup t) (hsign : Equiv.Perm.sign p = -1) (hfix : p • q = q) :
-    (permutationModule (R := ℚ) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := ℚ) t)
+    (permutationModule (R := R) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := R) t)
       (MonoidAlgebra.single q 1) = 0 := by
-  have hfix' : (permutationModule (R := ℚ) μ).ρ p (MonoidAlgebra.single q (1 : ℚ)) =
-      MonoidAlgebra.single q 1 := by
-    rw [Representation.ofMulAction_single, hfix]
-  -- the permutation module is a `ℚ`-vector space, so doubling is injective on it
-  have : HasUniqueDiv (permutationModule (R := ℚ) μ) := .of_module_rat _
+  have hp1 : p ≠ 1 := ne_one_of_map (f := Equiv.Perm.sign) (by rw [hsign]; decide)
+  obtain ⟨x, hx⟩ : ∃ x, p x ≠ x := DFunLike.exists_ne hp1
+  have hswap : Equiv.swap (p x) x • q = q := by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [← MulAction.mem_stabilizer_iff, stabilizer_quotientGroup_mk_youngSubgroup] at hfix ⊢
+    exact swap_mem_fiberSubgroup (mem_fiberSubgroup.mp hfix x)
   rw [columnAntisymmetrizer_eq_subgroupCharSum]
-  exact asAlgebraHom_subgroupCharSum_apply_eq_zero _ _ (nsmul_right_injective two_ne_zero) _ hp
-    (by simp [hsign]) hfix'
+  refine asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two _ _ _
+    (swap_mem_colSubgroup (mem_colSubgroup.mp hp x))
+    (Equiv.Perm.IsSwap.orderOf ⟨p x, x, hx, rfl⟩) (by simp [signLinearCharacter_swap hx]) ?_
+  rw [Representation.ofMulAction_single, hswap]
 
 /-- **James's dominance lemma.**  If the column antisymmetrizer of a `lam`-tableau `t` does not
 annihilate the `μ`-tabloid `q`, then the shape of `t` dominates `μ`.
@@ -133,7 +137,7 @@ vectors `b_t · q`, so one of those is nonzero and the shape of `t` dominates `�
 theorem dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero {lam : YoungDiagram}
     (t : YoungTableau lam) (μ : lam.card.Partition)
     (q : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup μ)
-    (h : (permutationModule (R := ℚ) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := ℚ) t)
+    (h : (permutationModule (R := R) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := R) t)
       (MonoidAlgebra.single q 1) ≠ 0) :
     (shapePartition lam).Dominates μ :=
   dominates_of_forall_swap_smul_ne t μ q fun _ _ hxy hcol hfix =>
@@ -152,26 +156,21 @@ This is to `TauCeti.dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero` wha
 tabloid basis by linearity. -/
 theorem asAlgebraHom_columnAntisymmetrizer_apply_eq_zero_of_not_dominates {lam : YoungDiagram}
     (t : YoungTableau lam) (μ : lam.card.Partition) (h : ¬(shapePartition lam).Dominates μ)
-    (x : (permutationModule (R := ℚ) μ).V) :
-    (permutationModule (R := ℚ) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := ℚ) t) x = 0 := by
-  have hx : x ∈ Submodule.span ℚ (Set.range (permutationModuleBasis (R := ℚ) μ)) := by
-    rw [Module.Basis.span_eq]
-    exact Submodule.mem_top
-  induction hx using Submodule.span_induction with
-  | mem w hw =>
-    obtain ⟨q, rfl⟩ := hw
-    rw [MonoidAlgebra.basis_apply]
-    by_contra hne
-    exact h (dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero t μ q hne)
-  | zero => rw [map_zero]
-  | add u v _ _ hu hv => rw [map_add, hu, hv, add_zero]
-  | smul r u _ hu => rw [map_smul, hu, smul_zero]
+    (x : (permutationModule (R := R) μ).V) :
+    (permutationModule (R := R) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := R) t) x = 0 := by
+  suffices hz : (permutationModule (R := R) μ).ρ.asAlgebraHom
+      (columnAntisymmetrizer (R := R) t) = 0 by
+    rw [hz, LinearMap.zero_apply]
+  refine (permutationModuleBasis (R := R) μ).ext fun q => ?_
+  rw [MonoidAlgebra.basis_apply, LinearMap.zero_apply]
+  by_contra hne
+  exact h (dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero t μ q hne)
 
 /-- **James's dominance lemma for an arbitrary vector.**  If the column antisymmetrizer of a
 `lam`-tableau does not annihilate some vector of `M^μ`, then the shape of `lam` dominates `μ`. -/
 theorem dominates_of_asAlgebraHom_columnAntisymmetrizer_apply_ne_zero {lam : YoungDiagram}
-    (t : YoungTableau lam) (μ : lam.card.Partition) {x : (permutationModule (R := ℚ) μ).V}
-    (hx : (permutationModule (R := ℚ) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := ℚ) t) x ≠ 0) :
+    (t : YoungTableau lam) (μ : lam.card.Partition) {x : (permutationModule (R := R) μ).V}
+    (hx : (permutationModule (R := R) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := R) t) x ≠ 0) :
     (shapePartition lam).Dominates μ := by
   by_contra h
   exact hx (asAlgebraHom_columnAntisymmetrizer_apply_eq_zero_of_not_dominates t μ h x)
