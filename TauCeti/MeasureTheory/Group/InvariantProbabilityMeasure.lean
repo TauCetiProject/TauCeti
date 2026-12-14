@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Group.Prod
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -227,20 +228,15 @@ additive group carries a right-invariant probability measure `μ` of `G` to the 
 probability measure `ν` of `H`. -/]
 theorem map_eq_of_isMulRightInvariant (f : G →* H) (hf : Measurable f)
     (hsurj : Surjective f) : μ.map f = ν := by
-  -- `f (x g) = f x * f g`, so right invariance of `μ` gives right invariance of its image.
-  have : (μ.map f).IsMulRightInvariant := ⟨fun h ↦ by
-    obtain ⟨g, rfl⟩ := hsurj h
-    have hcomp : (· * f g) ∘ f = f ∘ (· * g) := funext fun x ↦ by simp
-    rw [map_map (measurable_mul_const _) hf, hcomp,
-      ← map_map hf (measurable_mul_const g), map_mul_right_eq_self]⟩
+  -- The image of the right-invariant `μ` under the surjective `f` is right invariant.
+  have := isMulRightInvariant_map (μ := μ) f.toMulHom hf hsurj
   -- After inversion both measures are left invariant probability measures, and the inverse of
   -- `ν` is a Haar measure since `H` is compact.
   have : ν.inv.IsHaarMeasure := isHaarMeasure_of_isCompact_nonempty_interior ν.inv univ
-    isCompact_univ (by simp) (by simp [inv_apply]) (by simp [inv_apply])
-  have : IsFiniteMeasure ν.inv := ⟨by simp [inv_apply]⟩
+    isCompact_univ (by simp) (by simp) (by simp)
+  have : IsFiniteMeasure ν.inv := ⟨by simp⟩
   rw [← (μ.map f).inv_inv, ← ν.inv_inv,
-    isMulLeftInvariant_eq_of_measure_univ_eq (μ.map f).inv ν.inv
-      (by simp [inv_apply, map_apply hf .univ])]
+    isMulLeftInvariant_eq_of_measure_univ_eq (μ.map f).inv ν.inv (by simp)]
 
 /-- **Means along a measurable surjective homomorphism**: for right-invariant probability measures
 `μ` on `G` and `ν` on a compact group `H` and a measurable surjective homomorphism `f : G → H`,
