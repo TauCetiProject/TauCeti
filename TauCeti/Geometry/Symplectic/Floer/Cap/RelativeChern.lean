@@ -188,11 +188,9 @@ private theorem IsSmoothBasedCap.firstChernHom_mul_two_pi_eq_neg_sweptAngle
     (hχk : ∀ (t : unitInterval) v, χ (0, t) v = χ' (0, t) (k t v)) :
     (h.firstChernHom x (hu'.homotopyClass -ᵥ hu.homotopyClass) : ℝ) * (2 * Real.pi) =
       -Circle.sweptAngle fun t ↦ (k t).normalizedDet := by
-  obtain ⟨θ, hθ⟩ := Circle.exists_lift
-    (⟨⟨fun t ↦ (k t).normalizedDet, hk.normalizedDet⟩, rfl, rfl⟩ : Path _ _)
-  have hθk (t : unitInterval) : Circle.exp (θ t) = (k t).normalizedDet := hθ t
+  obtain ⟨θ, hθ, hθk, hsw⟩ := Circle.exists_sweptAngle_eq_sub hk.normalizedDet
   rw [hu.firstChernHom_homotopyClass_vsub_homotopyClass_mul_two_pi_eq h hJ hu' hχ hχ' hχJ hχJ'
-    hχ₀ hχ₀' hχk θ.continuous hθk, Circle.sweptAngle_eq_sub hk.normalizedDet θ.continuous hθk]
+    hχ₀ hχ₀' hχk hθ hθk, hsw]
   ring
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
