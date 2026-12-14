@@ -111,9 +111,8 @@ theorem dpow_mem_image_dpowIdeal (hT : T ⊆ J) {n : ℕ} (hn : n ≠ 0) {x : hJ
     (hx : x ∈ hJ.dpowIdeal S T) :
     hJ.dpow n x ∈ Subtype.val '' (hJ.dpowIdeal S T : Set (hJ.dpowSubring S T)) := by
   have hgen : ∀ y ∈ (Subtype.val ⁻¹' Set.image2 hJ.dpow {n | n ≠ 0} T :
-      Set (hJ.dpowSubring S T)), (hJ.dpowSubring S T).subtype y ∈ J := by
-    rintro _ ⟨m, hm, t, ht, h⟩
-    simpa [← h] using hJ.dpow_mem hm (hT ht)
+      Set (hJ.dpowSubring S T)), (hJ.dpowSubring S T).subtype y ∈ J :=
+    fun y hy ↦ map_subtype_dpowIdeal_le hT (mem_map_of_mem _ (subset_span hy))
   have hstab : ∀ k ≠ 0, ∀ y ∈ (Subtype.val ⁻¹' Set.image2 hJ.dpow {n | n ≠ 0} T :
       Set (hJ.dpowSubring S T)), ∃ z ∈ hJ.dpowIdeal S T,
         (hJ.dpowSubring S T).subtype z = hJ.dpow k ((hJ.dpowSubring S T).subtype y) := by
