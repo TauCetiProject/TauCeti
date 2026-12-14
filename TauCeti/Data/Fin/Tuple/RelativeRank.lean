@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Order.Interval.Finset.Fin
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Nat.Factorial.BigOperators
-import Mathlib.Order.WellFounded
+import Mathlib.Order.Preorder.Finite
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Relative ranks of the entries of a tuple
@@ -106,18 +105,7 @@ theorem perm_eq_of_card_filter_Iio_lt_eq {σ τ : Equiv.Perm (Fin n)}
   have hmono : StrictMono fun a ↦ τ (σ.symm a) := fun a b hab ↦ by
     rw [← lt_iff_lt_of_card_filter_Iio_lt_eq σ.injective τ.injective h]
     simpa using hab
-  have hid : (fun a ↦ τ (σ.symm a)) = id :=
-    (hmono.range_inj_of_wellFoundedLT strictMono_id).1 (by
-      rw [Set.range_id]
-      exact Set.range_eq_univ.2 fun a ↦ ⟨σ (τ.symm a), by simp⟩)
-  exact Equiv.ext fun i ↦ by simpa using (congrFun hid (σ i)).symm
-
-/-- There are `n!` vectors `r : Fin n → ℕ` with `r i ≤ i` for every `i`. -/
-private theorem card_piFinset_range_add_one :
-    #(Fintype.piFinset fun i : Fin n ↦ range ((i : ℕ) + 1)) = n.factorial := by
-  rw [Fintype.card_piFinset]
-  simp only [card_range]
-  rw [Fin.prod_univ_eq_prod_range (fun i ↦ i + 1), prod_range_add_one_eq_factorial]
+  exact Equiv.ext fun i ↦ by simpa using (congrFun hmono.eq_id (σ i)).symm
 
 /-- Every vector `r` with `r i ≤ i` for every `i` is the vector of relative ranks of exactly one
 permutation of `Fin n`. -/
@@ -132,7 +120,7 @@ theorem existsUnique_perm_card_filter_Iio_lt_eq {r : Fin n → ℕ} (hr : ∀ i,
       f σ = f τ → σ = τ := fun σ τ _ _ hστ ↦ perm_eq_of_card_filter_Iio_lt_eq (congrFun hστ)
   -- The `n!` permutations inject into the `n!` vectors `r` with `r i ≤ i`, so they hit each one.
   obtain ⟨σ, -, hσ⟩ := surj_on_of_inj_on_of_card_le (fun σ _ ↦ f σ) hf hinj
-    (by rw [card_piFinset_range_add_one, card_univ, Fintype.card_perm, Fintype.card_fin]) r
+    (by rw [Fintype.card_piFinset_range_add_one, card_univ, Fintype.card_perm, Fintype.card_fin]) r
     (Fintype.mem_piFinset.2 fun i ↦ mem_range.2 (Nat.lt_succ_of_le (hr i)))
   exact ⟨σ, fun i ↦ (congrFun hσ i).symm, fun τ hτ ↦
     perm_eq_of_card_filter_Iio_lt_eq fun i ↦ (hτ i).trans (congrFun hσ i)⟩
