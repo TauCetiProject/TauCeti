@@ -41,9 +41,10 @@ For the second map, write `x ∈ (X₀, X₁)_{θ,1}` as `x = a₀(s) + a₁(s)`
 log-convexity `‖d‖_θ ≤ ‖d‖_{X₀} ^ (1 - θ) ‖d‖_{X₁} ^ θ`
 (`ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`) bounds `‖d n‖_θ` by
 `2 ^ (-n θ) (2 K(2 ^ n, x) + 2 K(2 ^ (n + 1), x))`. On `[2 ^ n, 2 ^ (n + 1))` the integrand
-`t ^ (-θ) K(t, x)` of the `K`-method norm is at least `2 ^ (-θ) 2 ^ (-n θ) K(2 ^ n, x)`, so these
-bounds are summable, and the series `∑ₙ d n` converges in `[X₀, X₁]_θ`. Its image in `X₀ + X₁`
-telescopes to `x`, because `a₀(2 ^ n) → 0` as `n → -∞` and `a₁(2 ^ n) → 0` as `n → ∞`.
+`t ^ (-θ) K(t, x)` of the `K`-method norm is at least `2 ^ (-θ) 2 ^ (-n θ) K(2 ^ n, x)`
+(`CompatibleCouple.ofReal_mul_tsum_le_kMethodENorm`), so these bounds are summable, and the
+series `∑ₙ d n` converges in `[X₀, X₁]_θ`. Its image in `X₀ + X₁` telescopes to `x`, because
+`a₀(2 ^ n) → 0` as `n → -∞` and `a₁(2 ^ n) → 0` as `n → ∞`.
 
 ## References
 
@@ -79,8 +80,9 @@ theorem kFunctional_toSum_le {t : ℝ} (ht : 0 < t) (u : C.ComplexMethodSpace θ
   have hnorm : ‖(t : ℂ)‖ = t := by rw [Complex.norm_real, Real.norm_of_nonneg ht.le]
   -- `K(t, ·)` is the sum norm of the couple `(X₀, t X₁)`
   have h := C.kFunctional_rescale one_ne_zero hb zero_le_one (toSum u)
-  rw [kFunctional_one, ← toSum_rescaleEquiv one_ne_zero hb, hnorm, norm_one, one_mul, one_mul,
-    div_one] at h
+  simp only [kFunctional_one, hnorm, norm_one, one_mul, div_one] at h
+  -- the sum-space element of the rescaled couple is the image of the rescaled element
+  rw [← toSum_rescaleEquiv one_ne_zero hb] at h
   rw [← h]
   calc ‖toSum (rescaleEquiv one_ne_zero hb θ u)‖ ≤ ‖rescaleEquiv one_ne_zero hb θ u‖ :=
         norm_toSum_le _
@@ -103,6 +105,12 @@ theorem kMethodENorm_top_toSum_le (u : C.ComplexMethodSpace θ) :
 theorem toSum_mem_kMethod_top (u : C.ComplexMethodSpace θ) : toSum u ∈ C.kMethod θ ∞ :=
   mem_kMethod_iff.2 ((kMethodENorm_top_toSum_le u).trans_lt eNorm_lt_top)
 
+/-- The real form of `ComplexMethodSpace.kMethodENorm_top_toSum_le`: `‖u‖_{θ,∞} ≤ ‖u‖_θ`. -/
+private theorem toReal_kMethodENorm_top_toSum_le (u : C.ComplexMethodSpace θ) :
+    (C.kMethodENorm θ ∞ (toSum u)).toReal ≤ ‖u‖ :=
+  ENNReal.toReal_le_of_le_ofReal (norm_nonneg u)
+    ((kMethodENorm_top_toSum_le u).trans_eq (_root_.ofReal_norm u).symm)
+
 /-- The inclusion `[X₀, X₁]_θ →L[ℂ] (X₀, X₁)_{θ,∞}`, the identity on the underlying elements of the
 sum space (`ComplexMethodSpace.toSumₗ_toKMethodSpaceTop`). It does not increase norms
 (`ComplexMethodSpace.norm_toKMethodSpaceTop_le`). -/
@@ -113,8 +121,7 @@ def toKMethodSpaceTop : C.ComplexMethodSpace θ →L[ℂ] C.KMethodSpace θ ∞ 
       map_smul' c u := KMethodSpace.ext (by simp) }
     1 fun u => by
       rw [one_mul, LinearMap.coe_mk, AddHom.coe_mk, KMethodSpace.norm_mk]
-      exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg u)
-        ((kMethodENorm_top_toSum_le u).trans_eq (_root_.ofReal_norm u).symm)
+      exact toReal_kMethodENorm_top_toSum_le u
 
 /-- The inclusion `[X₀, X₁]_θ → (X₀, X₁)_{θ,∞}` is the identity on the sum space. -/
 @[simp]
@@ -125,8 +132,7 @@ theorem toSumₗ_toKMethodSpaceTop (u : C.ComplexMethodSpace θ) :
 /-- The inclusion `[X₀, X₁]_θ → (X₀, X₁)_{θ,∞}` does not increase norms. -/
 theorem norm_toKMethodSpaceTop_le (u : C.ComplexMethodSpace θ) : ‖toKMethodSpaceTop u‖ ≤ ‖u‖ := by
   rw [KMethodSpace.norm_def, toSumₗ_toKMethodSpaceTop]
-  exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg u)
-    ((kMethodENorm_top_toSum_le u).trans_eq (_root_.ofReal_norm u).symm)
+  exact toReal_kMethodENorm_top_toSum_le u
 
 /-- The inclusion `[X₀, X₁]_θ → (X₀, X₁)_{θ,∞}` has norm at most `1`. -/
 theorem opNorm_toKMethodSpaceTop_le :
@@ -154,58 +160,10 @@ end ComplexMethodSpace
 
 /-! ### From `(X₀, X₁)_{θ,1}` to the complex method -/
 
-omit [T1Space V] in
-/-- Discretization of the `K`-method norm with second exponent `1` at the dyadic points: on
-`[2 ^ n, 2 ^ (n + 1))`, which has `dt / t`-measure `log 2`, the integrand `t ^ (-θ) K(t, x)` is at
-least `2 ^ (-θ) (2 ^ n) ^ (-θ) K(2 ^ n, x)`. -/
-private theorem ofReal_mul_tsum_le_kMethodENorm (hθ : 0 ≤ θ) (x : C.SumSpace) :
-    ENNReal.ofReal (Real.log 2 * 2 ^ (-θ)) *
-        ∑' n : ℤ, ENNReal.ofReal (((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x) ≤
-      C.kMethodENorm θ 1 x := by
-  rw [kMethodENorm_def,
-    eLpNorm_one_eq_lintegral_eNorm (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x),
-    ENNReal.ofReal_mul (Real.log_nonneg one_le_two), mul_assoc, ← ENNReal.tsum_mul_left]
-  have h := ofReal_mul_tsum_int_le_lintegral_multHaar (b := 2) (c := 1) (μ := 1) one_le_two one_pos
-    (f := fun r => ‖r ^ (-θ) * C.kFunctional r x‖ₑ)
-    (g := fun n : ℤ => ENNReal.ofReal (2 ^ (-θ)) *
-      ENNReal.ofReal (((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x)) ?_
-  · simpa using h
-  intro j r hr
-  simp only [one_mul, abs_one] at hr
-  have hs : 0 < (2 : ℝ) ^ (j : ℝ) := Real.rpow_pos_of_pos two_pos _
-  have hr0 : 0 < r := hs.trans_le hr.1
-  have hr2 : r ≤ 2 * 2 ^ (j : ℝ) := by
-    rw [Real.rpow_add_one two_ne_zero, mul_comm] at hr
-    exact hr.2.le
-  rw [← ENNReal.ofReal_mul (Real.rpow_nonneg zero_le_two _),
-    Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg hr0.le _) (kFunctional_nonneg hr0.le)),
-    ← mul_assoc, ← Real.mul_rpow zero_le_two hs.le]
-  exact ENNReal.ofReal_le_ofReal (mul_le_mul
-    (Real.rpow_le_rpow_of_nonpos hr0 hr2 (neg_nonpos.2 hθ)) (kFunctional_mono hs.le hr.1 x)
-    (kFunctional_nonneg hs.le) (Real.rpow_nonneg hr0.le _))
-
-omit [T1Space V] in
-/-- For `x ∈ (X₀, X₁)_{θ,1}`, the dyadic samples `(2 ^ n) ^ (-θ) K(2 ^ n, x)` are summable over
-`n ∈ ℤ`, and `log 2 * 2 ^ (-θ)` times their sum is at most `‖x‖_{θ,1}`. -/
-private theorem summable_rpow_neg_mul_kFunctional (hθ : 0 ≤ θ) {x : C.SumSpace}
-    (hx : x ∈ C.kMethod θ 1) :
-    Summable (fun n : ℤ => ((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x) ∧
-      Real.log 2 * 2 ^ (-θ) *
-          ∑' n : ℤ, ((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x ≤
-        (C.kMethodENorm θ 1 x).toReal := by
-  set w : ℤ → ℝ := fun n => ((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x
-  have hw0 (n : ℤ) : 0 ≤ w n :=
-    mul_nonneg (Real.rpow_nonneg (Real.rpow_nonneg zero_le_two _) _)
-      (kFunctional_nonneg (Real.rpow_nonneg zero_le_two _))
-  have hc : 0 < Real.log 2 * 2 ^ (-θ) := mul_pos (Real.log_pos one_lt_two) (by positivity)
-  have hle := ofReal_mul_tsum_le_kMethodENorm hθ x
-  have hx' : C.kMethodENorm θ 1 x ≠ ∞ := (mem_kMethod_iff.1 hx).ne
-  have hT : ∑' n, ENNReal.ofReal (w n) ≠ ∞ := fun h => by
-    rw [h, ENNReal.mul_top (ENNReal.ofReal_pos.2 hc).ne'] at hle
-    exact hx' (top_le_iff.1 hle)
-  have hw : Summable w := (ENNReal.summable_toReal hT).congr fun n => ENNReal.toReal_ofReal (hw0 n)
-  refine ⟨hw, (ENNReal.ofReal_le_iff_le_toReal hx').1 ?_⟩
-  rwa [ENNReal.ofReal_mul hc.le, ENNReal.ofReal_tsum_of_nonneg hw0 hw]
+variable (C) in
+/-- The dyadic samples `(2 ^ n) ^ (-θ) K(2 ^ n, x)` of the integrand of the `K`-method norm. -/
+private def dyadicSample (θ : ℝ) (x : C.SumSpace) (n : ℤ) : ℝ :=
+  ((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x
 
 /-- The differences of two near-optimal decompositions `x = a₀ + a₁ = b₀ + b₁` at `s` and `2 s`
 give an element `d = b₀ - a₀ = a₁ - b₁` of `X₀ ∩ X₁` with
@@ -249,24 +207,25 @@ differences of `a₀` telescope to `x` in the sum space: `a₀(2 ^ n) → 0` as 
 private theorem hasSum_fstToSum_sub (hθ : θ ∈ Icc 0 1) {x : C.SumSpace} {a₀ : ℝ → X₀}
     {a₁ : ℝ → X₁} (ha : ∀ s, 0 < s → C.fstToSum (a₀ s) + C.sndToSum (a₁ s) = x)
     (hale : ∀ s, 0 < s → ‖a₀ s‖ + s * ‖a₁ s‖ ≤ 2 * C.kFunctional s x)
-    (hw : Summable fun n : ℤ => ((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x)
+    (hw : Summable (C.dyadicSample θ x))
     (hsum : Summable fun n : ℤ =>
       C.fstToSum (a₀ (2 ^ ((n + 1 : ℤ) : ℝ))) - C.fstToSum (a₀ (2 ^ (n : ℝ)))) :
     HasSum (fun n : ℤ =>
       C.fstToSum (a₀ (2 ^ ((n + 1 : ℤ) : ℝ))) - C.fstToSum (a₀ (2 ^ (n : ℝ)))) x := by
-  set w : ℤ → ℝ := fun n => ((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x
   have hs (n : ℤ) : 0 < (2 : ℝ) ^ (n : ℝ) := Real.rpow_pos_of_pos two_pos _
   have hK (n : ℤ) := kFunctional_nonneg (C := C) (u := x) (hs n).le
-  have hw2 : Tendsto (fun n => 2 * w n) cofinite (𝓝 0) := by
+  have hw2 : Tendsto (fun n => 2 * C.dyadicSample θ x n) cofinite (𝓝 0) := by
     simpa using hw.tendsto_cofinite_zero.const_mul 2
-  -- `a₀(2 ^ n) → x` as `n → ∞`: the remainder is `a₁(2 ^ n)`, of norm at most `2 w n` for `n ≥ 0`
+  -- `a₀(2 ^ n) → x` as `n → ∞`: the remainder is `a₁(2 ^ n)`, of norm at most twice the `n`-th
+  -- dyadic sample for `n ≥ 0`
   have htop : Tendsto (fun n : ℤ => C.fstToSum (a₀ (2 ^ (n : ℝ)))) atTop (𝓝 x) := by
     refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
       ?_ (hw2.mono_left (by rw [Int.cofinite_eq]; exact le_sup_right)))
     filter_upwards [eventually_ge_atTop 0] with n hn
     have h1 : 1 ≤ (2 : ℝ) ^ (n : ℝ) := Real.one_le_rpow one_le_two (Int.cast_nonneg hn)
-    rw [← ha _ (hs n), sub_add_cancel_left, norm_neg]
-    calc ‖C.sndToSum (a₁ (2 ^ (n : ℝ)))‖ ≤ ‖a₁ (2 ^ (n : ℝ))‖ := norm_sndToSum_le _ _
+    calc ‖C.fstToSum (a₀ (2 ^ (n : ℝ))) - x‖ = ‖C.sndToSum (a₁ (2 ^ (n : ℝ)))‖ := by
+          rw [← ha _ (hs n), sub_add_cancel_left, norm_neg]
+      _ ≤ ‖a₁ (2 ^ (n : ℝ))‖ := norm_sndToSum_le _ _
       _ = ((2 : ℝ) ^ (n : ℝ)) ^ (-1 : ℝ) * (2 ^ (n : ℝ) * ‖a₁ (2 ^ (n : ℝ))‖) := by
           rw [← mul_assoc, ← Real.rpow_add_one (hs n).ne', neg_add_cancel, Real.rpow_zero,
             one_mul]
@@ -274,8 +233,8 @@ private theorem hasSum_fstToSum_sub (hθ : θ ∈ Icc 0 1) {x : C.SumSpace} {a�
           mul_le_mul (Real.rpow_le_rpow_of_exponent_le h1 (neg_le_neg hθ.2))
             (by linarith [hale _ (hs n), norm_nonneg (a₀ (2 ^ (n : ℝ)))])
             (mul_nonneg (hs n).le (norm_nonneg _)) (Real.rpow_nonneg (hs n).le _)
-      _ = 2 * w n := by ring
-  -- `a₀(2 ^ n) → 0` as `n → -∞`, with norm at most `2 w n` for `n ≤ 0`
+      _ = 2 * C.dyadicSample θ x n := by rw [dyadicSample]; ring
+  -- `a₀(2 ^ n) → 0` as `n → -∞`, with norm at most twice the `n`-th dyadic sample for `n ≤ 0`
   have hbot : Tendsto (fun n : ℤ => C.fstToSum (a₀ (2 ^ (n : ℝ)))) atBot (𝓝 0) := by
     refine tendsto_zero_iff_norm_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
       ?_ (hw2.mono_left (by rw [Int.cofinite_eq]; exact le_sup_left)))
@@ -289,21 +248,20 @@ private theorem hasSum_fstToSum_sub (hθ : θ ∈ Icc 0 1) {x : C.SumSpace} {a�
           mul_le_mul_of_nonneg_right
             (Real.one_le_rpow_of_pos_of_le_one_of_nonpos (hs n) h1 (neg_nonpos.2 hθ.1))
             (by linarith [hK n])
-      _ = 2 * w n := by ring
+      _ = 2 * C.dyadicSample θ x n := by rw [dyadicSample]; ring
   simpa using hsum.hasSum_int_add_one_sub htop hbot
 
 /-- The dyadic differences `a₀(2 ^ (n + 1)) - a₀(2 ^ n) = a₁(2 ^ n) - a₁(2 ^ (n + 1))` of
-near-optimal decompositions `x = a₀(s) + a₁(s)` lie in `X₀ ∩ X₁`, and with
-`w n = (2 ^ n) ^ (-θ) K(2 ^ n, x)` their complex interpolation norm is at most
+near-optimal decompositions `x = a₀(s) + a₁(s)` lie in `X₀ ∩ X₁`, and with the
+dyadic samples `w n = (2 ^ n) ^ (-θ) K(2 ^ n, x)` their complex interpolation norm is at most
 `2 w n + 2 * 2 ^ θ * w (n + 1)`. -/
 private theorem exists_inter_dyadic (hθ : θ ∈ Icc 0 1) {x : C.SumSpace} {a₀ : ℝ → X₀}
     {a₁ : ℝ → X₁} (ha : ∀ s, 0 < s → C.fstToSum (a₀ s) + C.sndToSum (a₁ s) = x)
     (hale : ∀ s, 0 < s → ‖a₀ s‖ + s * ‖a₁ s‖ ≤ 2 * C.kFunctional s x) (n : ℤ) :
     ∃ d : C.inter, C.interFst d = a₀ (2 ^ ((n + 1 : ℤ) : ℝ)) - a₀ (2 ^ (n : ℝ)) ∧
       ‖ComplexMethodSpace.ofInter θ d‖ ≤
-        2 * (((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x) +
-          2 * 2 ^ θ * (((2 : ℝ) ^ ((n + 1 : ℤ) : ℝ)) ^ (-θ) *
-            C.kFunctional (2 ^ ((n + 1 : ℤ) : ℝ)) x) := by
+        2 * C.dyadicSample θ x n + 2 * 2 ^ θ * C.dyadicSample θ x (n + 1) := by
+  simp only [dyadicSample]
   set s : ℝ := (2 : ℝ) ^ (n : ℝ)
   have hs : 0 < s := Real.rpow_pos_of_pos two_pos _
   have hs1 : (2 : ℝ) ^ ((n + 1 : ℤ) : ℝ) = 2 * s := by
@@ -335,9 +293,11 @@ private theorem exists_toSum_eq_and_norm_le [CompleteSpace X₀] [CompleteSpace 
     ∃ v : C.ComplexMethodSpace θ, ComplexMethodSpace.toSum v = x ∧
       ‖v‖ ≤ 2 * (1 + 2 ^ θ) * 2 ^ θ / Real.log 2 * (C.kMethodENorm θ 1 x).toReal := by
   obtain ⟨a₀, a₁, ha, hale⟩ := exists_decomposition_le_mul (C := C) one_lt_two x
-  obtain ⟨hw, hS⟩ := summable_rpow_neg_mul_kFunctional hθ.1 hx
+  set w := C.dyadicSample θ x
+  have hw : Summable w := summable_rpow_neg_mul_kFunctional hθ.1 hx
+  have hS : Real.log 2 * 2 ^ (-θ) * ∑' n, w n ≤ (C.kMethodENorm θ 1 x).toReal :=
+    mul_tsum_rpow_neg_mul_kFunctional_le hθ.1 hx
   choose d hd₀ hg using exists_inter_dyadic hθ ha hale
-  set w : ℤ → ℝ := fun n => ((2 : ℝ) ^ (n : ℝ)) ^ (-θ) * C.kFunctional (2 ^ (n : ℝ)) x
   have hgs : HasSum (fun n => 2 * w n + 2 * 2 ^ θ * w (n + 1))
       (2 * (1 + 2 ^ θ) * ∑' n, w n) := by
     have hw1 : HasSum (fun n => w (n + 1)) (∑' n, w n) :=
