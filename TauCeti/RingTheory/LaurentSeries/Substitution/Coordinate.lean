@@ -134,6 +134,9 @@ noncomputable def substAlgEquiv (φ : FormalCoordinate R) : R⸨X⸩ ≃ₐ[R] R
     (by rw [substOfIsUnitRingHom_comp, inv_mul_cancel, substOfIsUnitRingHom_one])
     (by rw [substOfIsUnitRingHom_comp, mul_inv_cancel, substOfIsUnitRingHom_one])
   map_smul' r x := by
+    -- The forward map of `RingEquiv.ofRingHom` is by definition the ring homomorphism
+    -- `substOfIsUnitRingHom`, which carries no `R`-linearity of its own, so the goal is restated
+    -- for it and linearity is checked by writing `r • x` as `C r * x`.
     change substOfIsUnitRingHom _ φ.hasSubst (r • x) = r • substOfIsUnitRingHom _ φ.hasSubst x
     rw [← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul, map_mul]
     congr 1
@@ -270,12 +273,11 @@ theorem mapRingHom_substAlgEquiv {S : Type*} [CommRing S] (σ : R →+* S) (φ :
     (f : R⸨X⸩) :
     mapRingHom σ (substAlgEquiv φ f) =
       substAlgEquiv (FormalCoordinate.map σ φ) (mapRingHom σ f) := by
-  have h : (mapRingHom σ).comp (substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩) =
-      (substAlgEquiv (FormalCoordinate.map σ φ) : S⸨X⸩ →+* S⸨X⸩).comp (mapRingHom σ) :=
-    ringHom_ext fun p ↦ by
-      simp only [RingHom.comp_apply, RingHom.coe_coe, substAlgEquiv_coe, mapRingHom_apply,
-        map_ofPowerSeries, FormalCoordinate.map_substAlgEquiv]
-  exact congr($h f)
+  rw [← substOfIsUnit_eq_substAlgEquiv φ (isUnit_coe_toPowerSeries φ),
+    ← substOfIsUnit_eq_substAlgEquiv _ (isUnit_coe_toPowerSeries _), mapRingHom_apply,
+    mapRingHom_apply]
+  simp only [FormalCoordinate.toPowerSeries_map]
+  exact map_substOfIsUnit σ _ φ.hasSubst _ f
 
 /-- The substitution automorphism of the homothety `X ↦ a X` by a unit `a` is the rescaling by
 `a`. -/

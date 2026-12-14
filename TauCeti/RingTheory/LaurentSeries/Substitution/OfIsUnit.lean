@@ -144,11 +144,13 @@ theorem substOfIsUnit_single (hf : IsUnit (f : R⸨X⸩)) (hs : HasSubst f) (k :
     substOfIsUnitRingHom_single_one, C_mul_eq_smul]
 
 /-- Substitution into Laurent series is additive. -/
+@[simp]
 theorem substOfIsUnit_add (hf : IsUnit (f : R⸨X⸩)) (hs : HasSubst f) (H₁ H₂ : R⸨X⸩) :
     substOfIsUnit hf (H₁ + H₂) = substOfIsUnit hf H₁ + substOfIsUnit hf H₂ := by
   simp only [← substOfIsUnitRingHom_apply hf hs, map_add]
 
 /-- Substitution into Laurent series is multiplicative. -/
+@[simp]
 theorem substOfIsUnit_mul (hf : IsUnit (f : R⸨X⸩)) (hs : HasSubst f) (H₁ H₂ : R⸨X⸩) :
     substOfIsUnit hf (H₁ * H₂) = substOfIsUnit hf H₁ * substOfIsUnit hf H₂ := by
   simp only [← substOfIsUnitRingHom_apply hf hs, map_mul]
