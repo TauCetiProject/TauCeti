@@ -108,8 +108,9 @@ theorem ofArms_injective : Function.Injective ofArms := by
   apply eq_of_forall_card_filter_le_eq
   intro e
   exact eq_of_forall_lt_iff fun i ↦ by
-    change i < armCount T e ↔ i < armCount T' e
-    rw [← mem_ofArms_add, ← mem_ofArms_add, h]
+    have hcount : i < armCount T e ↔ i < armCount T' e := by
+      rw [← mem_ofArms_add, ← mem_ofArms_add, h]
+    simpa only [armCount] using hcount
 
 /-- The symmetric diagram with no diagonal arms is empty. -/
 @[simp]
