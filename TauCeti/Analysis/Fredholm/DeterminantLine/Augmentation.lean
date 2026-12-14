@@ -36,8 +36,9 @@ the determinant line of the bijective operator `(T t).prod g` and the identifica
 composition law (`TauCeti.detLineOrientationTransport_clm_comp`), carries the trivialization of a
 path of invertible operators to the trivialization at the other end
 (`TauCeti.detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijective_symm_one`) and is the
-identity along the constant path `fst` (`TauCeti.detLineOrientationTransport_const`). The kernel
-and cokernel of `T t` may jump along the path; the normalization sign of the composition law
+identity along the constant path `fst` (`TauCeti.detLineOrientationTransport_const`). Along such
+a path every `T t` is onto and `g` maps its kernel isomorphically onto `V`, so the kernel has
+constant dimension `dim V` and the cokernel is zero; the normalization sign of the composition law
 is `1` because `(T t).prod g` and `fst` are onto. For a general finite-dimensional Hausdorff
 topological vector space `V`, such as a sum of fibres of a vector bundle, the statement is read
 in a normed model of `V` through a linear isomorphism, along which
