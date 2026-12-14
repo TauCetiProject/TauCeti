@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Transpose
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Reverse
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Basic
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Reverse
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
@@ -67,8 +66,6 @@ the chain of the reversed system from `y` to `x` represents `-(-1) ^ (k choose 2
 * `TauCeti.TwistingChainSystem.reverse_reverse_chain`: reversing twice gives back the chains.
 * `TauCeti.TwistingChainSystem.twistingCocycle_reverse`: the twisting cocycle of the reversed
   system is the transposed cocycle, read through an anti-homomorphism.
-* `TauCeti.IsRepresentingChain.cubicalChainSumReverse`: the signed reversal of a chain
-  representing a relative class represents the same class.
 * `TauCeti.TwistingChainSystem.isRepresentingChain_reverse_chain`: a reversed chain represents the
   class of the original chain, times the sign of the reversed system.
 
@@ -211,16 +208,6 @@ section Representing
 universe u
 
 variable {R : Type u} [CommRing R]
-
-/-- **The signed reversal of a representing chain represents the same class.** If an element `a`
-of the algebra of normalized cubical chains of `X` represents the class `μ` of the relative
-homology `Hₙ(X, A)`, so does its signed reversal. -/
-theorem IsRepresentingChain.cubicalChainSumReverse {X : TopCat.{u}} {A : Set X} {n : ℕ}
-    {a : normalizedCubicalChainAlgebra X R}
-    {μ : ((TopPair.ofSubset A).cubicalChainComplex R).homology n} (ha : IsRepresentingChain a μ) :
-    IsRepresentingChain (TauCeti.cubicalChainSumReverse X R a) μ := by
-  obtain ⟨c, rfl, hc⟩ := (isRepresentingChain_iff _ _).1 ha
-  exact (isRepresentingChain_iff _ _).2 ⟨_, (cubicalChainSumReverse_lof c).symm, hc.reverse⟩
 
 /-- **The classes represented by a reversed twisting chain system.** If the chain of `S` from `x`
 to `y` represents the class `μ` of the relative homology of `(M x y, A)`, then the chain of the
