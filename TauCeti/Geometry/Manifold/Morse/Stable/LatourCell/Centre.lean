@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
-public import TauCeti.Geometry.Manifold.Morse.Gluing.Transverse
+public import TauCeti.Geometry.Manifold.Morse.Gluing.EntranceGraph
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -23,8 +23,8 @@ suffices to collar it near each of its points. This file treats the points that 
 trajectory `a` from `x` to a critical point `z` with `ind x = ind z + 1` and stop at `z`: the
 concatenations `w = a ⋆ t` with the trivial half-trajectory `t` at `z`
 (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). Near `w` the boundary consists of the
-concatenations `a ⋆ b` with `b` an unbroken half-trajectory leaving `z` and ending near `z`, on
-either side of `z` along its unstable manifold, and the main theorem
+concatenations `a ⋆ b` with `b` an unbroken half-trajectory leaving `z` and ending on the unstable
+manifold of `z` near `z`, and the main theorem
 (`exists_isCollar_morseLatourCellComp_morseLatourCellBase` in `IsMorseSmale`) collars it there.
 
 The collar is read off a Morse box at `z`, in the split coordinates `(u, v)` of a Morse chart in
@@ -38,15 +38,16 @@ the face of depth `0`.
   `u = 0`.
 * The orbits of `W^u(x)` near `a` enter the box along a graph `v ↦ (g v, v)` of the entrance face
   `‖u‖ = ε`, by the transversality of `W^u(x)` and `W^s(z)`
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_unstableSet_level_param` and
-  `TauCeti.exists_splitQuadraticFlow_splitEntryTime_eq_graph`). An unbroken half-trajectory near
-  `w` ends at a point `(u, v)` with `u ≠ 0` whose orbit entered the box at the point
-  `(g (σ v), σ v)` of the graph, `σ = ‖u‖ / ε`, at the time `-log σ` before: an orbit crosses the
-  entrance face once (`TauCeti.IsAdaptedPseudoGradient.eq_of_flow_eq_of_norm_fst_eq`). So the
-  reading is injective near `w`.
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_entranceFace_graph`). An unbroken
+  half-trajectory near `w` ends at a point `(u, v)` with `u ≠ 0` whose orbit entered the box at
+  the point `(g (σ v), σ v)` of the graph, `σ = ‖u‖ / ε`, at the time `-log σ` before, since an
+  orbit crosses the entrance face once
+  (`TauCeti.IsAdaptedPseudoGradient.fst_ne_zero_and_splitEntryTime_mem_graph`). So the reading is
+  injective near `w` (`TauCeti.MorseChart.eq_of_splitEntryTime_mem_graph`).
 * Conversely, flowing the point of the graph over `σ v` for the time `-log σ` gives, for every
   small `σ > 0` and `v`, an unbroken half-trajectory with reading `(σ, v)`, and these converge to
-  `w` as `(σ, v)` tends to `0`.
+  `w` as `(σ, v)` tends to `0`
+  (`TauCeti.IsAdaptedPseudoGradient.exists_tendsto_toChart_symm_graph`).
 
 Since `Ū(x)` is compact, an injective continuous reading whose image fills the half-ball near `0`
 is a half-ball chart (`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`), and pushing the face
@@ -88,362 +89,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace IsAdaptedPseudoGradient
 
 variable {hX : IsAdaptedPseudoGradient f X}
-
-/-- **The trace of an unstable manifold on the entrance face of a Morse box.** Let `q` be a
-critical point with a Morse chart `φ` in which `X` is linear, `p` a critical point of index
-`ind q + 1`, and `y₁` a point of a trajectory from `p` to `q` on the entrance face `‖u‖ = ε, v = 0`
-of the box of radius `ε`, in the split coordinates `(u, v)` of `φ`. Near `y₁` the orbits of
-`W^u(p)` enter the box along a graph `v ↦ (g v, v)` of the entrance face over a ball of the
-expanding factor: the points of the graph lie on `W^u(p)`, and the entry point of the orbit of every
-point of `W^u(p)` near `y₁` on the level of `y₁` lies on the graph. -/
-private theorem IsMorseSmale.exists_entranceFace_graph (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) {p q y₁ : M}
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
-    (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε : ℝ} (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
-    (hy₁ : y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (hy₁φ : y₁ ∈ φ.toChart.source)
-    (hy₁s : (φ.splitCoord (φ.coord (φ.toChart y₁))).snd = 0)
-    (hy₁f : ‖(φ.splitCoord (φ.coord (φ.toChart y₁))).fst‖ = ε)
-    (hnear₁ : ∀ᶠ w in 𝓝 y₁, w ∈ φ.toChart.source ∧
-      0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < 2 * ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < ε ∧
-      (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0)) :
-    ∃ δ > 0, ∃ (K : NNReal) (g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)),
-      LipschitzOnWith K g (Metric.closedBall 0 δ) ∧
-      g 0 = (φ.splitCoord (φ.coord (φ.toChart y₁))).fst ∧
-      (∀ v ∈ Metric.closedBall 0 δ, ‖g v‖ = ε ∧
-        φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v)))) ∈
-          hX.flow.unstableSet p) ∧
-      ∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.unstableSet p → f w = f y₁ →
-        (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
-          (φ.splitCoord (φ.coord (φ.toChart w)))).fst =
-        g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
-          (φ.splitCoord (φ.coord (φ.toChart w)))).snd := by
-  set Φ : M → WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) :=
-    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))
-  -- The level cut of `W^u(p)` through `y₁`, a disc transverse to the stable set of the model.
-  obtain ⟨F₁, ι₁, ψ', hι₁0, hι₁, hι₁s, hψ, hψ', hexh₁⟩ :=
-    h.exists_unstableSet_level_param hf hpq φ hy₁ hy₁φ (hnear₁.mono fun w hw ↦ hw.2.2.2.2.1)
-  have hψ₀ : Φ (ι₁ 0) = WithLp.toLp 2 ((Φ y₁).fst, 0) := by
-    rw [hι₁0]
-    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simpa using hy₁s))
-  set U₁ : Set F₁ := {z | (ι₁ z ∈ φ.toChart.source ∧ 0 < ‖(Φ (ι₁ z)).fst‖ ∧
-    ‖(Φ (ι₁ z)).fst‖ < 2 * ε ∧ ‖(Φ (ι₁ z)).snd‖ < ε ∧
-    (ι₁ z ∈ hX.flow.stableSet q ↔ (Φ (ι₁ z)).snd = 0)) ∧ ι₁ z ∈ hX.flow.unstableSet p}
-  have hU₁ : U₁ ∈ 𝓝 0 := by
-    have h₁ := hι₁.tendsto.eventually (p := fun w ↦ w ∈ φ.toChart.source ∧
-      0 < ‖(Φ w).fst‖ ∧ ‖(Φ w).fst‖ < 2 * ε ∧ ‖(Φ w).snd‖ < ε ∧
-      (w ∈ hX.flow.stableSet q ↔ (Φ w).snd = 0)) (by rw [hι₁0]; exact hnear₁)
-    filter_upwards [h₁, hι₁s] with z hz hz' using ⟨hz, hz'.1⟩
-  obtain ⟨δ, hδ, K, g, hg, hg₀, hgpts, hgexh⟩ :=
-    exists_splitQuadraticFlow_splitEntryTime_eq_graph hψ hψ' hψ₀ hy₁f hε hU₁
-  refine ⟨δ, hδ, K, g, hg, hg₀, fun v hv ↦ ?_, ?_⟩
-  · -- A point of the graph is the entry point of the orbit of a point of `W^u(p)`.
-    obtain ⟨hgv, z, ⟨⟨hzs, -, hzf, hzn, -⟩, hzu⟩, hz⟩ := hgpts v hv
-    refine ⟨hgv, ?_⟩
-    have h' : φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v)))) =
-        hX.flow (splitEntryTime ε (Φ (ι₁ z))) (ι₁ z) := by
-      rw [← hz]
-      exact (hX.flow_splitEntryTime_of_norm_lt φ hφ hε hε₂ hzs hzf hzn).symm
-    rw [h']
-    exact (Flow.apply_mem_unstableSet_iff _ _).2 hzu
-  · -- A point of `W^u(p)` near `y₁` on its level is a point of the disc of small parameter.
-    filter_upwards [hexh₁ _ hgexh] with w hw hwu hwf
-    obtain ⟨z, hzg, rfl⟩ := hw hwu hwf
-    exact hzg
-
-variable (hX) in
-/-- **The orbit of a point near the centre enters a Morse box on the trace of an unstable
-manifold.** Let `φ` be a Morse chart at `q` in which `X` is linear, and `e` a point of `W^u(p)`,
-`p ≠ q`, in a small cube around `q` and below the level of a point `y₁` of the entrance face. If
-the point `w₁` of the orbit of `e` on the level of `y₁` lies near the entrance face, where the
-entry points of the orbits of `W^u(p)` lie on the graph of `g`, then `e` lies off the unstable set
-of `q`, and its orbit enters the box on the graph of `g`: the model entry point of `e` and that of
-`w₁` are the point where their common orbit crosses the entrance face. -/
-private theorem fst_ne_zero_and_splitEntryTime_mem_graph {p q y₁ e : M} (hpq : p ≠ q)
-    (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε r θ ρ : ℝ} (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
-    (hrε : r < ε) (hr : Module.finrank ℝ E * r ^ 2 < ε ^ 2)
-    (hθε : 2 * θ ≤ ε) (hθ : Module.finrank ℝ E * (2 * θ) ^ 2 < ε ^ 2) (hrρ : r < ρ)
-    (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
-      (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
-    {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
-    (he : e ∈ hX.flow.unstableSet p) (heφ : e ∈ φ.toChart.source)
-    (hef : ‖(φ.splitCoord (φ.coord (φ.toChart e))).fst‖ < r)
-    (hes : ‖(φ.splitCoord (φ.coord (φ.toChart e))).snd‖ < r)
-    (hey : f e < f y₁) (hy₁p : f y₁ < f p)
-    (hw₁ : hX.upperLevelPoint (f y₁) e ∈ φ.toChart.source ∧
-      0 < ‖(φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))).fst‖ ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))).fst‖ < 2 * ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))).snd‖ < θ ∧
-      (hX.upperLevelPoint (f y₁) e ∈ hX.flow.unstableSet p →
-        f (hX.upperLevelPoint (f y₁) e) = f y₁ →
-        (splitQuadraticFlow (splitEntryTime ε
-            (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))))
-          (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e))))).fst =
-        g (splitQuadraticFlow (splitEntryTime ε
-            (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e)))))
-          (φ.splitCoord (φ.coord (φ.toChart (hX.upperLevelPoint (f y₁) e))))).snd)) :
-    (φ.splitCoord (φ.coord (φ.toChart e))).fst ≠ 0 ∧
-      (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
-        (φ.splitCoord (φ.coord (φ.toChart e)))).fst =
-      g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
-        (φ.splitCoord (φ.coord (φ.toChart e)))).snd := by
-  set Φ : M → WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) :=
-    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))
-  set w₁ := hX.upperLevelPoint (f y₁) e
-  obtain ⟨hw₁φ, hw₁f0, hw₁f, hw₁s, hgraph⟩ := hw₁
-  -- Off the unstable set of `q`: `W^u(p)` and `W^u(q)` are disjoint.
-  have hcoord : ‖φ.coord (φ.toChart e)‖ < ρ := by
-    rw [← φ.max_norm_fst_norm_snd_splitCoord]
-    exact max_lt (hef.trans hrρ) (hes.trans hrρ)
-  have hfst : (Φ e).fst ≠ 0 := fun h0 ↦
-    disjoint_left.1 (Flow.disjoint_unstableSet hpq) he ((hloc e heφ hcoord).2 h0)
-  refine ⟨hfst, ?_⟩
-  -- The point `w₁` of the orbit on the level of `y₁`, and the two model entry points.
-  obtain ⟨t₀, ht₀⟩ := hX.exists_flow_upperLevelPoint_eq (f y₁) e
-  have hw₁u : w₁ ∈ hX.flow.unstableSet p := (Flow.apply_mem_unstableSet_iff _ t₀).1 (ht₀ ▸ he)
-  have hw₁v : f w₁ = f y₁ := hX.apply_upperLevelPoint_of_mem_unstableSet he hy₁p hey
-  have hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target := fun z hz ↦ hε₂ z (by linarith)
-  have hθ0 : 0 < θ := (norm_nonneg _).trans_lt hw₁s
-  have hE₁ := hX.flow_splitEntryTime_of_norm_lt φ hφ hε hε₂ hw₁φ hw₁f (by linarith)
-  have hEe := hX.flow_splitEntryTime_of_norm_lt φ hφ hε hε₂ heφ (by linarith) (by linarith)
-  set E₁ := splitQuadraticFlow (splitEntryTime ε (Φ w₁)) (Φ w₁) with hE₁def
-  set Ee := splitQuadraticFlow (splitEntryTime ε (Φ e)) (Φ e) with hEedef
-  -- Both lie on the entrance face, with small expanding coordinate.
-  have hexp₁ : Real.exp (splitEntryTime ε (Φ w₁)) = ‖(Φ w₁).fst‖ / ε := by
-    rw [splitEntryTime_def]; exact Real.exp_log (by positivity)
-  have hexpe : Real.exp (splitEntryTime ε (Φ e)) = ‖(Φ e).fst‖ / ε := by
-    rw [splitEntryTime_def]; exact Real.exp_log (div_pos (norm_pos_iff.2 hfst) hε)
-  have hE₁s : ‖E₁.snd‖ ≤ 2 * θ := by
-    rw [hE₁def, norm_snd_splitQuadraticFlow, hexp₁]
-    have : ‖(Φ w₁).fst‖ / ε ≤ 2 := (div_le_iff₀ hε).2 hw₁f.le
-    nlinarith [norm_nonneg (Φ w₁).snd, div_nonneg (norm_nonneg (Φ w₁).fst) hε.le]
-  have hEes : ‖Ee.snd‖ ≤ r := by
-    rw [hEedef, norm_snd_splitQuadraticFlow, hexpe]
-    have : ‖(Φ e).fst‖ / ε ≤ 1 := (div_le_one hε).2 (by linarith)
-    nlinarith [norm_nonneg (Φ e).snd, div_nonneg (norm_nonneg (Φ e).fst) hε.le]
-  -- `f` strictly decreases along the orbit, which passes through no critical point.
-  have hw₁c : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f w₁ ≠ 0 := fun h0 ↦ by
-    have := hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero h0 hw₁u
-    rw [this] at hw₁v
-    exact hy₁p.ne' hw₁v
-  have hanti : StrictAnti fun t ↦ f (hX.flow t
-      (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm E₁)))) := by
-    rw [← hE₁]
-    intro s t hst
-    simp only [← Flow.map_add]
-    exact hX.strictAnti_flow_of_mfderiv_ne_zero hw₁c (by linarith)
-  have hflow : hX.flow (splitEntryTime ε (Φ e) + t₀ - splitEntryTime ε (Φ w₁))
-      (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm E₁))) =
-      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm Ee)) := by
-    rw [← hE₁, ← hEe, ← Flow.map_add, ← ht₀, ← Flow.map_add]
-    congr 1
-    ring
-  have heq : E₁ = Ee := hX.eq_of_flow_eq_of_norm_fst_eq φ hφ hε₁
-    (norm_fst_splitQuadraticFlow_splitEntryTime hε (norm_pos_iff.1 hw₁f0))
-    (hE₁s.trans hθε) (norm_fst_splitQuadraticFlow_splitEntryTime hε hfst) (hEes.trans hrε.le)
-    ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hE₁s 2)
-      (Nat.cast_nonneg _)).trans_lt hθ)
-    ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hEes 2)
-      (Nat.cast_nonneg _)).trans_lt hr) hanti hflow
-  rw [← heq]
-  exact hgraph hw₁u hw₁v
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- **The reading of a point by its split coordinates in a Morse box is injective on the orbits
-entering on a graph.** Two points `e`, `e'` of a Morse chart off the unstable set of `q`, with
-the same norm of contracting coordinate and the same expanding coordinate, whose orbits enter the
-box on the graph of one map `g`, are equal: both are the image, at the same time, of the same
-point of the graph. -/
-private theorem eq_of_splitEntryTime_mem_graph {q e e' : M} (φ : MorseChart E f q) {ε : ℝ}
-    {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
-    (heφ : e ∈ φ.toChart.source) (he'φ : e' ∈ φ.toChart.source)
-    (he : (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
-        (φ.splitCoord (φ.coord (φ.toChart e)))).fst =
-      g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e))))
-        (φ.splitCoord (φ.coord (φ.toChart e)))).snd)
-    (he' : (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e'))))
-        (φ.splitCoord (φ.coord (φ.toChart e')))).fst =
-      g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart e'))))
-        (φ.splitCoord (φ.coord (φ.toChart e')))).snd)
-    (hfst : ‖(φ.splitCoord (φ.coord (φ.toChart e))).fst‖ =
-      ‖(φ.splitCoord (φ.coord (φ.toChart e'))).fst‖)
-    (hsnd : (φ.splitCoord (φ.coord (φ.toChart e))).snd =
-      (φ.splitCoord (φ.coord (φ.toChart e'))).snd) :
-    e = e' := by
-  set z := φ.splitCoord (φ.coord (φ.toChart e))
-  set z' := φ.splitCoord (φ.coord (φ.toChart e'))
-  -- The entry times agree, and so do the expanding coordinates of the entry points.
-  have hτ : splitEntryTime ε z = splitEntryTime ε z' := by
-    rw [splitEntryTime_def, splitEntryTime_def, hfst]
-  have hs : (splitQuadraticFlow (splitEntryTime ε z) z).snd =
-      (splitQuadraticFlow (splitEntryTime ε z') z').snd := by
-    simp [hτ, hsnd]
-  -- So the entry points agree, and flowing back gives the same split coordinates.
-  have hE : splitQuadraticFlow (splitEntryTime ε z) z =
-      splitQuadraticFlow (splitEntryTime ε z') z' :=
-    WithLp.ofLp_injective 2 (Prod.ext (he.trans ((congrArg g hs).trans he'.symm)) hs)
-  have hzz : z = z' := by
-    rw [← Flow.map_neg_apply_map splitQuadraticFlow (splitEntryTime ε z) z, hE, hτ,
-      Flow.map_neg_apply_map]
-  rw [← φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart heφ,
-    ← φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart he'φ]
-  exact congrArg (fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) hzz
-
-variable (hX) in
-/-- **Flowing out of the entrance face towards the centre.** Let `X` be linear in the Morse chart
-`φ` at `q`, whose coordinate cube of radius `ε` lies in the chart. From the point `(x₀, σ u)` of
-the entrance face `‖x₀‖ = ε`, with `0 < σ ≤ 1` and `‖u‖ ≤ ε`, the flow for the time `-log σ` stays
-in the box and reaches the point `(σ x₀, u)`. -/
-private theorem flow_neg_log_toChart_symm_splitCoord_symm {q : M} (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
-    {σ : ℝ} (hσ : 0 < σ) (hσ₁ : σ ≤ 1) {x₀ : {i // φ.weight i = 1} → ℝ}
-    {u : {i // ¬φ.weight i = 1} → ℝ} (hx₀ : ‖x₀‖ = ε) (hu : ‖u‖ ≤ ε) :
-    hX.flow (-Real.log σ) (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
-        (WithLp.toLp 2 (x₀, σ • u))))) =
-      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (σ • x₀, u)))) := by
-  have hT : 0 ≤ -Real.log σ := neg_nonneg.2 (Real.log_nonpos hσ.le hσ₁)
-  rw [hX.flow_toChart_symm_splitCoord_symm φ hφ hε₁ fun t ht ↦ ?_]
-  · congr 3
-    refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;>
-      simp [Real.exp_neg, Real.exp_log hσ, smul_smul, inv_mul_cancel₀ hσ.ne']
-  -- Along the way the contracting coordinate shrinks and the expanding one grows up to `u`.
-  rw [uIcc_of_le hT] at ht
-  rw [norm_fst_splitQuadraticFlow, norm_snd_splitQuadraticFlow]
-  simp only [WithLp.fst, WithLp.snd, hx₀]
-  refine ⟨mul_le_of_le_one_left hε.le (Real.exp_le_one_iff.2 (by linarith [ht.1])), ?_⟩
-  calc Real.exp t * ‖σ • u‖ ≤ Real.exp (-Real.log σ) * ‖σ • u‖ := by
-        gcongr; exact ht.2
-    _ = ‖u‖ := by
-        rw [norm_smul, Real.norm_of_nonneg hσ.le, Real.exp_neg, Real.exp_log hσ, ← mul_assoc,
-          inv_mul_cancel₀ hσ.ne', one_mul]
-    _ ≤ ε := hu
-
-variable (hX) in
-/-- **Points of an unstable manifold approaching the centre of a Morse box.** Let the orbits of
-`W^u(p)` enter the box of radius `ε` of a Morse chart at `q` along the graph of `g`, through the
-point `y₁` of the graph over `0`. For `σ > 0` and `u` small, flowing the point of the graph over
-`σ u` for the time `-log σ` gives the point `e (σ, u)` of `W^u(p)` with split coordinates
-`(σ g (σ u), u)`. As `(σ, u)` tends to `0` with `σ > 0`, these points tend to `q`, while their
-orbits, at the time `log σ`, pass through points tending to `y₁`. -/
-private theorem exists_tendsto_toChart_symm_graph {p q y₁ : M} (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε δ : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target) (hδ : 0 < δ)
-    {K : NNReal} {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
-    (hg : LipschitzOnWith K g (Metric.closedBall 0 δ))
-    (hgpts : ∀ v ∈ Metric.closedBall 0 δ, ‖g v‖ = ε ∧
-      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v)))) ∈
-        hX.flow.unstableSet p)
-    (hy₁φ : y₁ ∈ φ.toChart.source)
-    (hy₁ : φ.splitCoord (φ.coord (φ.toChart y₁)) = WithLp.toLp 2 (g 0, 0))
-    (hy₁u : y₁ ∈ hX.flow.unstableSet p) :
-    ∃ e : ℝ × ({i // ¬φ.weight i = 1} → ℝ) → M, (∀ s, e s ∈ hX.flow.unstableSet p) ∧
-      Tendsto e (𝓝[{s | 0 < s.1}] 0) (𝓝 q) ∧
-      Tendsto (fun s ↦ hX.flow (Real.log s.1) (e s)) (𝓝[{s | 0 < s.1}] 0) (𝓝 y₁) ∧
-      ∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, e s ∈ φ.toChart.source ∧
-        φ.splitCoord (φ.coord (φ.toChart (e s))) = WithLp.toLp 2 (s.1 • g (s.1 • s.2), s.2) ∧
-        ‖g (s.1 • s.2)‖ = ε := by
-  set Ψ : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) → M :=
-    fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z)) with hΨdef
-  set C : ℝ × ({i // ¬φ.weight i = 1} → ℝ) → Prop :=
-    fun s ↦ 0 < s.1 ∧ s.1 ≤ 1 ∧ ‖s.1 • s.2‖ ≤ δ ∧ ‖s.2‖ ≤ ε
-  have hC : ∀ᶠ s in 𝓝[{s | 0 < s.1}] (0 : ℝ × ({i // ¬φ.weight i = 1} → ℝ)), C s := by
-    have h1 : Tendsto (fun s : ℝ × ({i // ¬φ.weight i = 1} → ℝ) ↦ s.1) (𝓝 0) (𝓝 0) :=
-      continuous_fst.tendsto' _ _ rfl
-    have h2 : Tendsto (fun s : ℝ × ({i // ¬φ.weight i = 1} → ℝ) ↦ ‖s.1 • s.2‖) (𝓝 0) (𝓝 0) :=
-      (continuous_fst.smul continuous_snd).norm.tendsto' _ _ (by simp)
-    have h3 : Tendsto (fun s : ℝ × ({i // ¬φ.weight i = 1} → ℝ) ↦ ‖s.2‖) (𝓝 0) (𝓝 0) :=
-      continuous_snd.norm.tendsto' _ _ (by simp)
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (h1.eventually (ge_mem_nhds one_pos)),
-      nhdsWithin_le_nhds (h2.eventually (ge_mem_nhds hδ)),
-      nhdsWithin_le_nhds (h3.eventually (ge_mem_nhds hε))] with s hs h₁ h₂ h₃
-    exact ⟨hs, h₁, h₂, h₃⟩
-  -- The flow from the graph over `σ u` for the time `-log σ`, in the model.
-  have hflow (s : ℝ × ({i // ¬φ.weight i = 1} → ℝ)) (hs : C s) :
-      hX.flow (-Real.log s.1) (Ψ (WithLp.toLp 2 (g (s.1 • s.2), s.1 • s.2))) =
-        Ψ (WithLp.toLp 2 (s.1 • g (s.1 • s.2), s.2)) :=
-    hX.flow_neg_log_toChart_symm_splitCoord_symm φ hφ hε hε₁ hs.1 hs.2.1
-      (hgpts _ (mem_closedBall_zero_iff.2 hs.2.2.1)).1 hs.2.2.2
-  -- The target point and its split coordinates.
-  have htgt (s : ℝ × ({i // ¬φ.weight i = 1} → ℝ)) (hs : C s) :
-      φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (s.1 • g (s.1 • s.2), s.2))) ∈
-        φ.toChart.target := by
-    obtain ⟨hσ, hσ₁, hv, hu⟩ := hs
-    refine φ.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ ?_ hu
-    have hgv := (hgpts _ (mem_closedBall_zero_iff.2 hv)).1
-    simp only [WithLp.fst, norm_smul, Real.norm_of_nonneg hσ.le, hgv]
-    exact mul_le_of_le_one_left hε.le hσ₁
-  classical
-  refine ⟨fun s ↦ if C s then Ψ (WithLp.toLp 2 (s.1 • g (s.1 • s.2), s.2)) else y₁,
-    fun s ↦ ?_, ?_, ?_, hC.mono fun s hs ↦ ?_⟩
-  · by_cases hs : C s
-    · simp only [hs, ↓reduceIte]
-      rw [← hflow s hs]
-      exact (Flow.apply_mem_unstableSet_iff _ _).2
-        (hgpts _ (mem_closedBall_zero_iff.2 hs.2.2.1)).2
-    · simpa only [hs, ↓reduceIte] using hy₁u
-  · -- The split coordinates tend to `0`, the coordinates of `q`.
-    have hΦq : φ.splitCoord (φ.coord (φ.toChart q)) = 0 := by simp [φ.apply_self]
-    have hΨ0 : φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm 0)) = q := by
-      rw [← hΦq]
-      exact φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart φ.mem_source
-    have hA : Tendsto (fun s : ℝ × ({i // ¬φ.weight i = 1} → ℝ) ↦ s.1 • g (s.1 • s.2))
-        (𝓝[{s | 0 < s.1}] 0) (𝓝 0) := by
-      refine squeeze_zero_norm' (a := fun s ↦ s.1 * ε) (hC.mono fun s hs ↦ ?_) ?_
-      · rw [norm_smul, Real.norm_of_nonneg hs.1.le,
-          (hgpts _ (mem_closedBall_zero_iff.2 hs.2.2.1)).1]
-      · have := (continuous_fst.mul continuous_const).tendsto'
-          (0 : ℝ × ({i // ¬φ.weight i = 1} → ℝ)) (0 : ℝ) (by simp)
-          (f := fun s : ℝ × ({i // ¬φ.weight i = 1} → ℝ) ↦ s.1 * ε)
-        exact this.mono_left nhdsWithin_le_nhds
-    have hB : Tendsto (fun s : ℝ × ({i // ¬φ.weight i = 1} → ℝ) ↦ s.2)
-        (𝓝[{s | 0 < s.1}] 0) (𝓝 0) :=
-      (continuous_snd.tendsto' _ _ rfl).mono_left nhdsWithin_le_nhds
-    have hY := ((WithLp.prod_continuous_toLp 2 _ _).tendsto _).comp (hA.prodMk_nhds hB)
-    have h0 : WithLp.toLp 2 ((0, 0) : ({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) =
-        0 := rfl
-    rw [h0] at hY
-    have hΨc := φ.continuousAt_toChart_symm_coord_symm_splitCoord_symm (z := 0)
-      (φ.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁
-        (by rw [WithLp.zero_fst, norm_zero]; exact hε.le)
-        (by rw [WithLp.zero_snd, norm_zero]; exact hε.le))
-    have hlim := hΨc.tendsto.comp hY
-    rw [hΨ0] at hlim
-    refine hlim.congr' (hC.mono fun s hs ↦ ?_)
-    simp only [Function.comp_apply, hs, ↓reduceIte, hΨdef]
-  · -- Flowed back by `log σ`, the points are the points of the graph over `σ u`.
-    have hv : Tendsto (fun s : ℝ × ({i // ¬φ.weight i = 1} → ℝ) ↦ s.1 • s.2)
-        (𝓝[{s | 0 < s.1}] 0) (𝓝[Metric.closedBall 0 δ] 0) := by
-      refine tendsto_nhdsWithin_iff.2 ⟨((continuous_fst.smul continuous_snd).tendsto' _ _
-        (by simp)).mono_left nhdsWithin_le_nhds, hC.mono fun s hs ↦ ?_⟩
-      exact mem_closedBall_zero_iff.2 hs.2.2.1
-    have hgc := ((hg.continuousOn.continuousWithinAt
-      (Metric.mem_closedBall_self hδ.le)).tendsto.comp hv)
-    have hY := ((WithLp.prod_continuous_toLp 2 _ _).tendsto _).comp
-      (hgc.prodMk_nhds (tendsto_nhdsWithin_iff.1 hv).1)
-    have hΨc := φ.continuousAt_toChart_symm_coord_symm_splitCoord_symm
-      (z := WithLp.toLp 2 (g 0, 0)) (by rw [← hy₁]; simpa using φ.toChart.map_source hy₁φ)
-    have hy₁Ψ :
-        φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g 0, 0)))) = y₁ := by
-      rw [← hy₁]; exact φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hy₁φ
-    have hlim := hΨc.tendsto.comp hY
-    rw [hy₁Ψ] at hlim
-    refine hlim.congr' (hC.mono fun s hs ↦ ?_)
-    simp only [Function.comp_apply, hs, ↓reduceIte]
-    rw [← hflow s hs, ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
-  · simp only [hs, ↓reduceIte]
-    exact ⟨φ.toChart.map_target (htgt s hs),
-      φ.splitCoord_coord_toChart_toChart_symm_coord_symm_splitCoord_symm (htgt s hs),
-      (hgpts _ (mem_closedBall_zero_iff.2 hs.2.2.1)).1⟩
 
 section Cells
 
@@ -625,7 +270,7 @@ private theorem injOn_reading {x z : criticalPoints 𝓘(ℝ, E) f}
       (hint ρ' hρ' hb').1
   · exact absurd (norm_eq_zero.1 (h₁.trans (by rw [(hbd ρ' hρ' hb').1, norm_zero])))
       (hint ρ hρ hb).1
-  · exact hrec hb hb' (eq_of_splitEntryTime_mem_graph φ (hsrc _ hρ) (hsrc _ hρ')
+  · exact hrec hb hb' (φ.eq_of_splitEntryTime_mem_graph (hsrc _ hρ) (hsrc _ hρ')
       (hint ρ hρ hb).2 (hint ρ' hρ' hb').2 h₁ h₂)
 
 include hc in
