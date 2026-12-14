@@ -29,8 +29,6 @@ the two notions of exactness agree on common cycles, also over semimodules.
 
 public section
 
-namespace TauCeti
-
 section AddCommMonoid
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
@@ -38,11 +36,11 @@ variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- The `ddᶜ`-lemma: a common cycle exact for either differential is `ddᶜ`-exact.
 Square-zero and anticommutation conditions are supplied to its consequences separately. -/
-def HasDDcLemma (d dc : M →ₗ[R] M) : Prop :=
+def LinearMap.HasDDcLemma (d dc : M →ₗ[R] M) : Prop :=
   ∀ z, d z = 0 → dc z = 0 →
     (z ∈ LinearMap.range d ∨ z ∈ LinearMap.range dc) → z ∈ LinearMap.range (d ∘ₗ dc)
 
-namespace HasDDcLemma
+namespace LinearMap.HasDDcLemma
 
 /-- Characterization of the `ddᶜ`-lemma in terms of primitives. -/
 theorem iff_forall_exists : HasDDcLemma d dc ↔
@@ -59,7 +57,9 @@ theorem iff_submodule_le : HasDDcLemma d dc ↔
   simp only [HasDDcLemma, le_iff_mem_imp_mem, Submodule.mem_inf, LinearMap.mem_ker,
     and_imp, or_imp, forall_and]
 
-end HasDDcLemma
+end LinearMap.HasDDcLemma
+
+namespace TauCeti
 
 /-- A `d`-cycle admits a common-cycle representative from the range-`dᶜ` half of the
 `ddᶜ` condition. -/
@@ -91,7 +91,9 @@ theorem exists_dc_closed_primitive_of_range_le
   simp only [LinearMap.comp_apply] at he
   exact ⟨dc e, hdc e, he⟩
 
-namespace HasDDcLemma
+end TauCeti
+
+namespace LinearMap.HasDDcLemma
 
 /-- With `dᶜ = 0`, the `ddᶜ`-lemma forces a square-zero `d` to vanish. -/
 @[simp]
@@ -153,9 +155,11 @@ theorem mem_range_iff (h : HasDDcLemma d dc)
   · intro hex
     exact LinearMap.range_comp_le_range dc d (h z hz hcz (Or.inr hex))
 
-end HasDDcLemma
+end LinearMap.HasDDcLemma
 
 end AddCommMonoid
+
+namespace TauCeti
 
 section AddCommGroup
 
