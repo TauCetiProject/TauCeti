@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Adams.Omega
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.PowerSum
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Plethysm and the involution `ω`
@@ -58,11 +59,12 @@ private theorem omega_plethysm_of_stablePsum (x : stableSymmetricSubmodule ℤ d
 private theorem omega_pow_of_stablePsum (n : ℕ) [NeZero n] (d : ℕ) :
     (omega ℤ ^ d) (of _ n (stablePsum ℤ (NeZero.ne n))) =
       ((-1) ^ (n + 1)) ^ d * of _ n (stablePsum ℤ (NeZero.ne n)) := by
-  induction d with
-  | zero => rw [pow_zero, pow_zero, AlgEquiv.one_apply, one_mul]
-  | succ d ih =>
-    rw [pow_succ, AlgEquiv.mul_apply, omega_of_stablePsum, map_mul, ih, map_pow, map_neg, map_one,
-      pow_succ' ((-1 : SymmetricFunction ℤ) ^ (n + 1)) d, mul_assoc]
+  have h : (omega ℤ).toLinearMap (of _ n (stablePsum ℤ (NeZero.ne n))) =
+      ((-1 : ℤ) ^ (n + 1)) • of _ n (stablePsum ℤ (NeZero.ne n)) := by
+    rw [AlgEquiv.toLinearMap_apply, omega_of_stablePsum, Algebra.smul_def, map_pow, map_neg,
+      map_one]
+  rw [← AlgEquiv.toLinearMap_apply, AlgEquiv.pow_toLinearMap, Module.End.pow_apply_of_eq_smul h,
+    Algebra.smul_def, map_pow, map_pow, map_neg, map_one]
 
 /-- **`ω` and plethysm**: `ω(f[g]) = (ωᵈ f)[ω g]` for symmetric functions `f` and `g` over `ℤ`
 with `g` homogeneous of degree `d`. -/
@@ -80,18 +82,13 @@ theorem omega_plethysm (x : stableSymmetricSubmodule ℤ d) (f : SymmetricFuncti
         omega_pow_of_stablePsum, map_mul, map_pow, map_neg, map_one]
   exact DFunLike.congr_fun h f
 
-/-- `ω² = 1` in the group of algebra automorphisms of `Λ`. -/
-private theorem omega_mul_omega : omega ℤ * omega ℤ = 1 :=
-  omega_trans_omega ℤ
-
 /-- **`ω` and plethysm with an element of even degree**: `ω(f[g]) = f[ω g]` for symmetric
 functions `f` and `g` over `ℤ` with `g` homogeneous of even degree. -/
 theorem omega_plethysm_of_even (hd : Even d) (x : stableSymmetricSubmodule ℤ d)
     (f : SymmetricFunction ℤ) :
     omega ℤ (plethysm ℤ symmetricFunction (of _ d x) f) =
       plethysm ℤ symmetricFunction (omega ℤ (of _ d x)) f := by
-  obtain ⟨k, rfl⟩ := hd.two_dvd
-  rw [omega_plethysm, pow_mul, sq, omega_mul_omega, one_pow, AlgEquiv.one_apply]
+  rw [omega_plethysm, AlgEquiv.coe_pow, Function.Involutive.iterate_even (omega_omega ℤ) hd, id]
 
 /-- **`ω` and plethysm with an element of odd degree**: `ω(f[g]) = (ω f)[ω g]` for symmetric
 functions `f` and `g` over `ℤ` with `g` homogeneous of odd degree. -/
@@ -99,8 +96,7 @@ theorem omega_plethysm_of_odd (hd : Odd d) (x : stableSymmetricSubmodule ℤ d)
     (f : SymmetricFunction ℤ) :
     omega ℤ (plethysm ℤ symmetricFunction (of _ d x) f) =
       plethysm ℤ symmetricFunction (omega ℤ (of _ d x)) (omega ℤ f) := by
-  obtain ⟨k, rfl⟩ := hd
-  rw [omega_plethysm, pow_succ, pow_mul, sq, omega_mul_omega, one_pow, one_mul]
+  rw [omega_plethysm, AlgEquiv.coe_pow, Function.Involutive.iterate_odd (omega_omega ℤ) hd]
 
 end SymmetricFunction
 

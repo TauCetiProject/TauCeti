@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LambdaRing
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
+import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
 
 /-!
@@ -145,8 +146,7 @@ theorem plethysm_neg_stablePsum_one_of {n : ℕ} (f : stableSymmetricSubmodule �
 theorem omega_of_eq_smul_plethysm_neg_stablePsum_one {n : ℕ} (f : stableSymmetricSubmodule ℤ n) :
     omega ℤ (of _ n f) = (-1 : ℤ) ^ n •
       plethysm ℤ symmetricFunction (-of _ 1 (stablePsum ℤ one_ne_zero)) (of _ n f) := by
-  rw [plethysm_neg_stablePsum_one_of, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow,
-    one_smul]
+  rw [plethysm_neg_stablePsum_one, antipode_of, neg_one_pow_smul_neg_one_pow_smul]
 
 end SymmetricFunction
 
