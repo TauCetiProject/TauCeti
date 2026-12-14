@@ -34,12 +34,13 @@ in one variable, under addition and composition.
   `f(x + y) = f(x) + f(y)`.
 * `SkewPolynomial.twistedEval_mul`: the product of `R{F}` is composition,
   `(f * g)(x) = f(g(x))`.
-* `SkewPolynomial.twistedEval_X_injective`: the evaluation at the variable of `R[X]` is injective.
-* `SkewPolynomial.range_twistedEval_X`: its image is the span of the powers `X ^ p ^ i`.
-* `SkewPolynomial.twistedEval_mul_X`: the evaluation at the variable sends products to
+* `SkewPolynomial.twistedEval_X_right_injective`: the evaluation at the variable of `R[X]` is
+  injective.
+* `SkewPolynomial.range_twistedEval_X_right`: its image is the span of the powers `X ^ p ^ i`.
+* `SkewPolynomial.twistedEval_mul_X_right`: the evaluation at the variable sends products to
   composition of polynomials.
-* `Polynomial.aeval_C_X_add_Y_eq_iff_exists_twistedEval_X_eq`: when `p = 0` in `R`, the additive
-  polynomials in one variable are the twisted evaluations at the variable.
+* `Polynomial.aeval_C_X_add_Y_eq_iff_exists_twistedEval_X_right_eq`: when `p = 0` in `R`, the
+  additive polynomials in one variable are the twisted evaluations at the variable.
 
 ## References
 
@@ -86,14 +87,17 @@ theorem twistedEval_monomial (n : ℕ) (a : R) :
 
 @[simp]
 theorem twistedEval_add : twistedEval p (f + g) x = twistedEval p f x + twistedEval p g x := by
-  simp only [twistedEval, sum_def', SkewMonoidAlgebra.coeff_add]
-  exact Finsupp.sum_add_index' (by simp) (by simp [add_mul])
+  exact sum_add_index _ _ _ (by simp) (by simp [add_mul])
 
 @[simp]
 theorem twistedEval_smul (c : R) : twistedEval p (c • f) x = c • twistedEval p f x := by
-  simp only [twistedEval, sum_def', SkewMonoidAlgebra.coeff_smul]
-  rw [Finsupp.sum_smul_index' (by simp), Finsupp.smul_sum]
+  rw [twistedEval, twistedEval, sum_smul_index' _ _ _ (by simp), SkewPolynomial.smul_sum]
   simp [Algebra.smul_def, mul_assoc]
+
+@[simp]
+theorem twistedEval_finsetSum {ι : Type*} (s : Finset ι) (f : ι → SkewPolynomial R) :
+    twistedEval p (∑ i ∈ s, f i) x = ∑ i ∈ s, twistedEval p (f i) x := by
+  induction s using Finset.cons_induction <;> simp_all
 
 @[simp]
 theorem twistedEval_C (a : R) : twistedEval p (C a) x = algebraMap R A a * x := by
@@ -120,27 +124,27 @@ theorem twistedEval_algHom_apply (φ : A →ₐ[R] B) :
 /-- The polynomial `∑ aᵢ X ^ p ^ i` obtained by evaluating `f = ∑ aᵢ Fⁱ` at the variable of
 `R[X]` takes the value `∑ aᵢ x ^ p ^ i` at `x`. -/
 @[simp]
-theorem aeval_twistedEval_X (x : A) :
+theorem aeval_twistedEval_X_right (x : A) :
     Polynomial.aeval x (twistedEval p f (Polynomial.X : R[X])) = twistedEval p f x := by
   rw [← twistedEval_algHom_apply, Polynomial.aeval_X]
 
-theorem twistedEval_X_eq_sum :
+theorem twistedEval_X_right_eq_sum :
     twistedEval p f (Polynomial.X : R[X]) =
       ∑ n ∈ f.support, Polynomial.monomial (p ^ n) (f.coeff n) := by
   simp [twistedEval_def, Polynomial.C_mul_X_pow_eq_monomial]
 
 /-- The coefficient of `X ^ m` in `∑ aᵢ X ^ p ^ i` vanishes when `m` is not a power of `p`. -/
-theorem coeff_twistedEval_X_eq_zero {m : ℕ} (hm : ∀ n, p ^ n ≠ m) :
+theorem coeff_twistedEval_X_right_eq_zero {m : ℕ} (hm : ∀ n, p ^ n ≠ m) :
     (twistedEval p f (Polynomial.X : R[X])).coeff m = 0 := by
-  rw [twistedEval_X_eq_sum, Polynomial.finsetSum_coeff]
+  rw [twistedEval_X_right_eq_sum, Polynomial.finsetSum_coeff]
   exact Finset.sum_eq_zero fun n _ ↦ by
     rw [Polynomial.coeff_monomial, Finsupp.single_apply, ite_eq_right_iff]
     exact fun h ↦ absurd h (hm n)
 
 /-- The coefficient of `X ^ p ^ n` in `∑ aᵢ X ^ p ^ i` is `aₙ`. -/
-theorem coeff_twistedEval_X_pow (hp : 1 < p) (n : ℕ) :
+theorem coeff_twistedEval_X_right_pow (hp : 1 < p) (n : ℕ) :
     (twistedEval p f (Polynomial.X : R[X])).coeff (p ^ n) = f.coeff n := by
-  rw [twistedEval_X_eq_sum, Polynomial.finsetSum_coeff]
+  rw [twistedEval_X_right_eq_sum, Polynomial.finsetSum_coeff]
   simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply, (Nat.pow_right_injective hp).eq_iff]
   rw [Finset.sum_ite_eq']
   split_ifs with h
@@ -149,17 +153,17 @@ theorem coeff_twistedEval_X_pow (hp : 1 < p) (n : ℕ) :
 
 /-- **Twisted evaluation at the variable is injective.** For `p > 1`, the skew polynomial
 `∑ aᵢ Fⁱ` is determined by the polynomial `∑ aᵢ X ^ p ^ i`. -/
-theorem twistedEval_X_injective (hp : 1 < p) :
+theorem twistedEval_X_right_injective (hp : 1 < p) :
     Function.Injective fun f : SkewPolynomial R ↦ twistedEval p f (Polynomial.X : R[X]) := by
   intro f g h
   rw [SkewPolynomial.ext_iff]
   intro n
-  rw [← coeff_twistedEval_X_pow p hp, ← coeff_twistedEval_X_pow p hp]
+  rw [← coeff_twistedEval_X_right_pow p hp, ← coeff_twistedEval_X_right_pow p hp]
   exact congrArg (fun q : R[X] ↦ q.coeff (p ^ n)) h
 
 /-- **The image of twisted evaluation at the variable.** The polynomials `∑ aᵢ X ^ p ^ i` are
 exactly the `R`-linear combinations of the powers `X ^ p ^ i`. -/
-theorem range_twistedEval_X :
+theorem range_twistedEval_X_right :
     Set.range (fun f : SkewPolynomial R ↦ twistedEval p f (Polynomial.X : R[X])) =
       Submodule.span R (Set.range fun i ↦ (Polynomial.X : R[X]) ^ p ^ i) := by
   ext q
@@ -207,16 +211,19 @@ theorem twistedEval_mul (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = 
     | succ n ih =>
       rw [Function.iterate_succ_apply', ih, φ_def, MulSemiringAction.toRingHom_apply, hF,
         ← pow_mul, ← pow_succ]
+  -- The case of two monomials, `a b ^ p ^ n x ^ p ^ (n + m) = a (b x ^ p ^ m) ^ p ^ n`.
+  have hmm (n m : ℕ) (a b : R) : twistedEval p (monomial n a * monomial m b) x =
+      twistedEval p (monomial n a) (twistedEval p (monomial m b) x) := by
+    simp only [monomial_mul_monomial, hφ, twistedEval_monomial, map_mul, map_pow, mul_pow,
+      ← pow_mul, pow_add]
+    ring
   -- The monomial case `f = a Fⁿ`, by induction on `g`.
   have hmon (n : ℕ) (a : R) (g : SkewPolynomial R) :
       twistedEval p (monomial n a * g) x = twistedEval p (monomial n a) (twistedEval p g x) := by
     induction g using SkewPolynomial.induction with
     | h0 => simp
     | ha m b g _ _ ihg =>
-      rw [mul_add, twistedEval_add, ihg, twistedEval_add, twistedEval_add_right p hpA,
-        monomial_mul_monomial, hφ]
-      simp only [twistedEval_monomial, map_mul, map_pow, mul_pow, ← pow_mul, ← pow_add]
-      ring_nf
+      rw [mul_add, twistedEval_add, ihg, hmm, twistedEval_add, twistedEval_add_right p hpA]
   induction f using SkewPolynomial.induction with
   | h0 => simp
   | ha n a f _ _ ihf => rw [add_mul, twistedEval_add, twistedEval_add, ihf, hmon]
@@ -224,14 +231,29 @@ theorem twistedEval_mul (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = 
 /-- **Twisted evaluation at the variable sends products to composition.** If `F` acts on `R` by
 `a ↦ a ^ p` and `p = 0` in `R`, the polynomial of `f * g` is the composite of those of `f` and
 `g`. -/
-theorem twistedEval_mul_X (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ p)
+theorem twistedEval_mul_X_right (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ p)
     (hpR : (p : R) = 0) (f g : SkewPolynomial R) :
     twistedEval p (f * g) (Polynomial.X : R[X]) =
       (twistedEval p f Polynomial.X).comp (twistedEval p g Polynomial.X) := by
   rw [twistedEval_mul p hF (by rw [← map_natCast Polynomial.C, hpR, map_zero]),
-    Polynomial.comp_eq_aeval, aeval_twistedEval_X]
+    Polynomial.comp_eq_aeval, aeval_twistedEval_X_right]
 
 end Semiring
+
+section Ring
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (p : ℕ) {f g : SkewPolynomial R}
+  {x : A}
+
+@[simp]
+theorem twistedEval_neg : twistedEval p (-f) x = -twistedEval p f x :=
+  eq_neg_of_add_eq_zero_left <| by rw [← twistedEval_add, neg_add_cancel, twistedEval_zero]
+
+@[simp]
+theorem twistedEval_sub : twistedEval p (f - g) x = twistedEval p f x - twistedEval p g x := by
+  rw [sub_eq_add_neg, twistedEval_add, twistedEval_neg, sub_eq_add_neg]
+
+end Ring
 
 end SkewPolynomial
 
@@ -243,12 +265,13 @@ variable {R : Type*} [CommRing R]
 
 /-- **The additive polynomials are the twisted evaluations.** If `p` is a prime with `p = 0` in
 `R`, a polynomial satisfies `f(X + Y) = f(X) + f(Y)` exactly when it is `∑ aᵢ X ^ p ^ i` for a
-skew polynomial `∑ aᵢ Fⁱ`, which is then unique (`SkewPolynomial.twistedEval_X_injective`). -/
-theorem aeval_C_X_add_Y_eq_iff_exists_twistedEval_X_eq (p : ℕ) [Fact p.Prime]
+skew polynomial `∑ aᵢ Fⁱ`, which is then unique
+(`SkewPolynomial.twistedEval_X_right_injective`). -/
+theorem aeval_C_X_add_Y_eq_iff_exists_twistedEval_X_right_eq (p : ℕ) [Fact p.Prime]
     (hR : (p : R) = 0) {f : R[X]} :
     aeval (C X + Y : R[X][Y]) f = C f + f.map C ↔
       ∃ g : SkewPolynomial R, g.twistedEval p X = f := by
   rw [aeval_C_X_add_Y_eq_iff_mem_span p hR, ← SetLike.mem_coe,
-    ← SkewPolynomial.range_twistedEval_X, Set.mem_range]
+    ← SkewPolynomial.range_twistedEval_X_right, Set.mem_range]
 
 end Polynomial
