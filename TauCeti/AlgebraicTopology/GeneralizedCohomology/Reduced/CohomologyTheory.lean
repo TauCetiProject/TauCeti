@@ -20,8 +20,9 @@ category of pointed CW complexes, together with
 * **exactness**: for every Hausdorff CW complex `X` based at a `0`-cell and every subcomplex `A`
   containing the basepoint, the sequence `Eⁿ(X/A) → Eⁿ(X) → Eⁿ(A)` induced by the cofiber
   sequence `A → X → X/A` is exact;
-* the **wedge axiom**: for every family of pointed CW complexes, the restrictions to the summands
-  exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product of the `Eⁿ(Xᵢ)`.
+* the **wedge axiom**: for every family of pointed CW complexes indexed by a type in the CW
+  carrier universe `u`, the restrictions to the summands exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the
+  product of the `Eⁿ(Xᵢ)`.
 
 Since the functors are defined on the homotopy category, pointed-homotopic maps induce the same
 morphism (`TauCeti.PointedCWHomotopyCat.homMk_eq_homMk_iff`). No dimension axiom is
@@ -79,8 +80,8 @@ structure ReducedCohomologyTheory (C : Type*) [Category* C] [HasZeroMorphisms C]
     (A : CWComplex.Subcomplex (univ : Set X.carrier)) (hA : X.basepoint ∈ A) :
     (ComposableArrows.mk₂ ((E n).map (pairQuotientπ X A hA).op)
       ((E n).map (ofSubcomplexι X A hA).op)).Exact
-  /-- **The wedge axiom.** The restrictions to the summands exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product
-  of the `Eⁿ(Xᵢ)`. -/
+  /-- **The wedge axiom.** For `ι : Type u` in the CW carrier universe, the restrictions to
+  the summands exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product of the `Eⁿ(Xᵢ)`. -/
   wedgeIsLimit (n : ℤ) {ι : Type u} (X : ι → PointedCWHomotopyCat.{u}) :
     IsLimit (Fan.mk ((E n).obj (op (wedge X))) fun i ↦ (E n).map (wedgeι X i).op)
 

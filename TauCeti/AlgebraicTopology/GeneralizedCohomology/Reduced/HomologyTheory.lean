@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
-public import TauCeti.Algebra.Category.Grp.Colimits
+public import TauCeti.Algebra.Category.Grp.Products
 public import TauCeti.Algebra.Category.ModuleCat.Products
 public import TauCeti.AlgebraicTopology.GeneralizedCohomology.Reduced.CohomologyTheory
 
@@ -29,13 +29,18 @@ Using the *inverse* suspension isomorphism then gives a reduced cohomology theor
 same grading. This lets us use the cohomological vanishing results also for homology.
 
 * `TauCeti.ReducedHomologyTheory.opEquiv` gives the equivalence of categories, following
-  the variance conventions of Mathlib's `CategoryTheory.ShortComplex.opEquiv`.
+  the variance conventions of Mathlib's `CategoryTheory.ShortComplex.opEquiv`. Its degreewise
+  equivalence is `CategoryTheory.Functor.opUnopEquiv`.
 * `TauCeti.ReducedHomologyTheory.wedgeIsoDirectSum` and
   `TauCeti.ReducedHomologyTheory.wedgeIsoDirectSumModule` give the direct-sum formula
   for abelian groups and modules, respectively. The group formula uses
   `AddCommGrpCat.directSumCofanIsColimit`. The module formula uses
-  Mathlib's `ModuleCat.coprodIsoDirectSum` and its inclusion formulas
-  `ModuleCat.ι_coprodIsoDirectSum_hom` and `ModuleCat.lof_coprodIsoDirectSum_inv`.
+  Mathlib's `ModuleCat.coprodIsoDirectSum` and `ModuleCat.ι_coprodIsoDirectSum_hom`.
+  The comparison sends each wedge inclusion to the linear inclusion `DirectSum.lof`
+  (`TauCeti.ReducedHomologyTheory.map_wedgeι_wedgeIsoDirectSumModule_hom`).
+  Its inverse sends that linear inclusion back to the map induced by the wedge inclusion
+  (`TauCeti.ReducedHomologyTheory.lof_wedgeIsoDirectSumModule_inv`), mirroring Mathlib's
+  `ModuleCat.lof_coprodIsoDirectSum_inv`.
   Module naturality uses Tau Ceti's `ModuleCat.coprodIsoDirectSum_hom_naturality`.
 
 ## References
@@ -148,7 +153,7 @@ without changing the degree. -/
 @[expose, simps E suspensionIso]
 def op (E : ReducedHomologyTheory.{u} C) : ReducedCohomologyTheory.{u} Cᵒᵖ where
   E n := (E.E n).op
-  suspensionIso n := NatIso.op (E.suspensionIso n).symm
+  suspensionIso n := NatIso.op (E.suspensionIso n).symm ≪≫ Functor.opComp _ _
   exact_pairQuotient n X _ _ _ A hA :=
     ((E.exact_pairQuotient n X A hA).exact 0).op.exact_toComposableArrows
   wedgeIsLimit n _ X := Cofan.IsColimit.op (E.wedgeIsColimit n X)
@@ -163,39 +168,41 @@ variable {C : Type*} [Category* C] [HasZeroMorphisms C]
 @[expose, simps E suspensionIso]
 def unop (E : ReducedCohomologyTheory.{u} Cᵒᵖ) : ReducedHomologyTheory.{u} C where
   E n := (E.E n).unop
-  suspensionIso n := NatIso.unop (E.suspensionIso n).symm
+  suspensionIso n := NatIso.unop (E.suspensionIso n).symm ≪≫
+    Functor.unopComp _ _ ≪≫ Functor.isoWhiskerRight reducedSuspension.opUnopIso _
   exact_pairQuotient n X _ _ _ A hA :=
     ((E.exact_pairQuotient n X A hA).exact 0).unop.exact_toComposableArrows
   wedgeIsColimit n _ X :=
     isColimitOfIsColimitCofanMkObj (opOp C) _ _ (Fan.IsLimit.op (E.wedgeIsLimit n X))
 
-private lemma unopOp_suspensionIso_hom (E : ReducedCohomologyTheory.{u} Cᵒᵖ) (n : ℤ) :
-    (E.unop.op.suspensionIso n).hom = (E.suspensionIso n).hom := by
-  ext
+private lemma unopOp_suspensionIso_comm (E : ReducedCohomologyTheory.{u} Cᵒᵖ) (n : ℤ) :
+    CommSq (E.unop.op.suspensionIso n).hom (E.E n).unopOpIso.hom
+      (Functor.isoWhiskerLeft reducedSuspension.op (E.E (n + 1)).unopOpIso).hom
+      (E.suspensionIso n).hom := by
+  constructor
+  refine NatTrans.ext (funext fun X ↦ ?_)
   simp [ReducedHomologyTheory.op, ReducedCohomologyTheory.unop]
 
 /-- Passing to the opposite target and back preserves each degree and suspension map. -/
 def unopOpIso (E : ReducedCohomologyTheory.{u} Cᵒᵖ) : E.unop.op ≅ E where
   hom :=
-    { hom _ := 𝟙 _
-      comm n := (Category.comp_id _).trans
-        ((unopOp_suspensionIso_hom E n).trans (Category.id_comp _).symm) }
+    { hom n := (E.E n).unopOpIso.hom
+      comm n := (unopOp_suspensionIso_comm E n).w }
   inv :=
-    { hom _ := 𝟙 _
-      comm n := (Category.comp_id _).trans
-        ((unopOp_suspensionIso_hom E n).symm.trans (Category.id_comp _).symm) }
-  hom_inv_id := hom_ext fun _ ↦ Category.id_comp _
-  inv_hom_id := hom_ext fun _ ↦ Category.id_comp _
+    { hom n := (E.E n).unopOpIso.inv
+      comm n := (CommSq.vert_inv (unopOp_suspensionIso_comm E n)).w }
+  hom_inv_id := hom_ext fun n ↦ (E.E n).unopOpIso.hom_inv_id
+  inv_hom_id := hom_ext fun n ↦ (E.E n).unopOpIso.inv_hom_id
 
 @[simp]
 lemma unopOpIso_hom_hom (E : ReducedCohomologyTheory.{u} Cᵒᵖ) (n : ℤ) :
     E.unopOpIso.hom.hom n = 𝟙 (E.E n) :=
-  (rfl)
+  NatTrans.ext (funext fun X ↦ Functor.unopOpIso_hom_app (E.E n) X)
 
 @[simp]
 lemma unopOpIso_inv_hom (E : ReducedCohomologyTheory.{u} Cᵒᵖ) (n : ℤ) :
     E.unopOpIso.inv.hom n = 𝟙 (E.E n) :=
-  (rfl)
+  NatTrans.ext (funext fun X ↦ Functor.unopOpIso_inv_app (E.E n) X)
 
 end ReducedCohomologyTheory
 
@@ -211,7 +218,7 @@ def opFunctor : (ReducedHomologyTheory.{u} C)ᵒᵖ ⥤ ReducedCohomologyTheory.
     { hom n := NatTrans.op (f.unop.hom n)
       comm n := by
         refine NatTrans.ext (funext fun X ↦ ?_)
-        exact (CommSq.op ⟨(f.unop.comm_inv_app n X.unop).symm⟩).w }
+        simpa [op] using (CommSq.op ⟨(f.unop.comm_inv_app n X.unop).symm⟩).w }
   map_id E := by
     refine ReducedCohomologyTheory.hom_ext fun n ↦ ?_
     simp only [unop_id, id_hom, ReducedCohomologyTheory.id_hom]
@@ -234,7 +241,8 @@ def unopFunctor : ReducedCohomologyTheory.{u} Cᵒᵖ ⥤ (ReducedHomologyTheory
     { hom n := NatTrans.unop (f.hom n)
       comm n := by
         refine NatTrans.ext (funext fun X ↦ ?_)
-        exact (CommSq.unop ⟨(f.comm_inv_app n (Opposite.op X)).symm⟩).w }
+        simpa [ReducedCohomologyTheory.unop] using
+          (CommSq.unop ⟨(f.comm_inv_app n (Opposite.op X)).symm⟩).w }
   map_id E := by
     refine Quiver.Hom.unop_inj (hom_ext fun n ↦ ?_)
     simp only [Quiver.Hom.unop_op, unop_id, ReducedCohomologyTheory.id_hom, id_hom]
@@ -251,49 +259,34 @@ lemma unopFunctor_map_unop_hom {E F : ReducedCohomologyTheory.{u} Cᵒᵖ} (f : 
 
 variable {C}
 
-private lemma opUnop_suspensionIso_hom (E : ReducedHomologyTheory.{u} C) (n : ℤ) :
-    (E.op.unop.suspensionIso n).hom = (E.suspensionIso n).hom := by
-  ext
-  simp [ReducedHomologyTheory.op, ReducedCohomologyTheory.unop]
+private lemma opUnop_suspensionIso_comm (E : ReducedHomologyTheory.{u} C) (n : ℤ) :
+    CommSq (E.op.unop.suspensionIso n).hom (E.E n).opUnopIso.hom
+      (Functor.isoWhiskerLeft reducedSuspension (E.E (n + 1)).opUnopIso).hom
+      (E.suspensionIso n).hom := by
+  constructor
+  refine NatTrans.ext (funext fun X ↦ ?_)
+  simp [op, ReducedCohomologyTheory.unop]
 
 /-- Passing to the opposite target and back preserves each degree and suspension map. -/
 def opUnopIso (E : ReducedHomologyTheory.{u} C) : E.op.unop ≅ E where
   hom :=
-    { hom _ := 𝟙 _
-      comm n := (Category.comp_id _).trans
-        ((opUnop_suspensionIso_hom E n).trans (Category.id_comp _).symm) }
+    { hom n := (E.E n).opUnopIso.hom
+      comm n := (opUnop_suspensionIso_comm E n).w }
   inv :=
-    { hom _ := 𝟙 _
-      comm n := (Category.comp_id _).trans
-        ((opUnop_suspensionIso_hom E n).symm.trans (Category.id_comp _).symm) }
-  hom_inv_id := hom_ext fun _ ↦ Category.id_comp _
-  inv_hom_id := hom_ext fun _ ↦ Category.id_comp _
+    { hom n := (E.E n).opUnopIso.inv
+      comm n := (CommSq.vert_inv (opUnop_suspensionIso_comm E n)).w }
+  hom_inv_id := hom_ext fun n ↦ (E.E n).opUnopIso.hom_inv_id
+  inv_hom_id := hom_ext fun n ↦ (E.E n).opUnopIso.inv_hom_id
 
 @[simp]
 lemma opUnopIso_hom_hom (E : ReducedHomologyTheory.{u} C) (n : ℤ) :
     E.opUnopIso.hom.hom n = 𝟙 (E.E n) :=
-  (rfl)
+  NatTrans.ext (funext fun X ↦ Functor.opUnopIso_hom_app (E.E n) X)
 
 @[simp]
 lemma opUnopIso_inv_hom (E : ReducedHomologyTheory.{u} C) (n : ℤ) :
     E.opUnopIso.inv.hom n = 𝟙 (E.E n) :=
-  (rfl)
-
--- The endpoints of the composite maps involve the object projections of both functors.
--- Use `erw` to match these with the corresponding opposite functors in the component laws.
-private lemma unopFunctor_map_opFunctor_map_unop_hom {E F : (ReducedHomologyTheory.{u} C)ᵒᵖ}
-    (f : E ⟶ F) (n : ℤ) :
-    ((unopFunctor C).map ((opFunctor C).map f)).unop.hom n = f.unop.hom n := by
-  rw [unopFunctor_map_unop_hom, opFunctor_map_hom]
-  refine NatTrans.ext (funext fun X ↦ ?_)
-  erw [NatTrans.unop_app, NatTrans.op_app, Quiver.Hom.unop_op]
-
-private lemma opFunctor_map_unopFunctor_map_hom {E F : ReducedCohomologyTheory.{u} Cᵒᵖ}
-    (f : E ⟶ F) (n : ℤ) :
-    ((opFunctor C).map ((unopFunctor C).map f)).hom n = f.hom n := by
-  rw [opFunctor_map_hom, unopFunctor_map_unop_hom]
-  refine NatTrans.ext (funext fun X ↦ ?_)
-  erw [NatTrans.op_app, NatTrans.unop_app, Quiver.Hom.op_unop]
+  NatTrans.ext (funext fun X ↦ Functor.opUnopIso_inv_app (E.E n) X)
 
 variable (C)
 
@@ -304,26 +297,17 @@ def opEquiv : (ReducedHomologyTheory.{u} C)ᵒᵖ ≌ ReducedCohomologyTheory.{u
   inverse := unopFunctor C
   unitIso := NatIso.ofComponents (fun E ↦ E.unop.opUnopIso.op) (by
     intro E F f
-    apply Quiver.Hom.unop_inj
-    simp only [Functor.id_map, Functor.comp_map, Iso.op_hom]
-    erw [unop_comp, unop_comp, Quiver.Hom.unop_op, Quiver.Hom.unop_op]
-    refine hom_ext fun n ↦ ?_
-    erw [comp_hom, comp_hom, opUnopIso_hom_hom, opUnopIso_hom_hom,
-      unopFunctor_map_opFunctor_map_unop_hom]
-    exact (Category.id_comp _).trans (Category.comp_id _).symm)
+    refine Quiver.Hom.unop_inj (hom_ext fun n ↦ ?_)
+    exact congrArg Quiver.Hom.unop
+      ((Functor.opUnopEquiv PointedCWHomotopyCat C).unitIso.hom.naturality (f.unop.hom n).op))
   counitIso := NatIso.ofComponents (fun E ↦ E.unopOpIso) (by
     intro E F f
     refine ReducedCohomologyTheory.hom_ext fun n ↦ ?_
-    simp only [Functor.comp_map, Functor.id_map, ReducedCohomologyTheory.comp_hom,
-      ReducedCohomologyTheory.unopOpIso_hom_hom, opFunctor_map_unopFunctor_map_hom]
-    exact (Category.comp_id _).trans (Category.id_comp _).symm)
-  functor_unitIso_comp _ := by
-    dsimp only [NatIso.ofComponents]
+    exact (Functor.opUnopEquiv PointedCWHomotopyCat C).counitIso.hom.naturality (f.hom n))
+  functor_unitIso_comp E := by
     refine ReducedCohomologyTheory.hom_ext fun n ↦ ?_
-    rw [ReducedCohomologyTheory.comp_hom, ReducedCohomologyTheory.id_hom,
-      ReducedCohomologyTheory.unopOpIso_hom_hom, opFunctor_map_hom]
-    erw [Iso.op_hom, Quiver.Hom.unop_op, opUnopIso_hom_hom, NatTrans.op_id]
-    exact Category.id_comp _
+    exact (Functor.opUnopEquiv PointedCWHomotopyCat C).functor_unitIso_comp
+      (Opposite.op (E.unop.E n))
 
 @[simp]
 lemma opEquiv_functor : (opEquiv.{u} C).functor = opFunctor C :=
