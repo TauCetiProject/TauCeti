@@ -40,6 +40,15 @@ def grading (𝒜 : ι → Submodule R A) (i : ι) : Submodule R he.Corner where
 theorem mem_grading_iff (𝒜 : ι → Submodule R A) (i : ι) (x : he.Corner) :
     x ∈ he.grading 𝒜 i ↔ x.val ∈ 𝒜 i := Iff.rfl
 
+/-- The map on corners induced by a graded algebra map preserves degrees. -/
+theorem cornerAlgHom_mem_grading {B : Type*} [Semiring B] [Algebra R B]
+    {𝒜 : ι → Submodule R A} {ℬ : ι → Submodule R B} {e' : B} (he' : IsIdempotentElem e')
+    (f : A →ₐ[R] B) (hf : ∀ ⦃i : ι⦄ ⦃a : A⦄, a ∈ 𝒜 i → f a ∈ ℬ i)
+    (heq : f e = e') {i : ι} {a : he.Corner} (ha : a ∈ he.grading 𝒜 i) :
+    he.cornerAlgHom he' f heq a ∈ he'.grading ℬ i := by
+  rw [mem_grading_iff, val_cornerAlgHom_apply]
+  exact hf ((he.mem_grading_iff 𝒜 i a).1 ha)
+
 variable [AddMonoid ι] (𝒜 : ι → Submodule R A)
   (he₀ : e ∈ 𝒜 0)
 
