@@ -27,8 +27,9 @@ condition for the pair `(X₀, (Ψ s)^* X₁)` on `M`
 (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_diffeomorph_iff`), so for almost every `s` this
 pair is a Morse–Smale pair
 (`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_not_isMorseSmalePair_mpullback`). With
-`M' = M`, `X₁ = X₀` and `Ψ` a family of diffeomorphisms through the identity, this produces
-Morse–Smale pairs `(X₀, (Ψ s)^* X₀)` arbitrarily close to `(X₀, X₀)`. These are the
+`M' = M`, `X₁ = X₀` and such a family with `Ψ s₀` the identity, the parameters `s` for which
+`(X₀, (Ψ s)^* X₀)` is a Morse–Smale pair are dense (`TauCeti.IsNullSet.dense_compl`), so they
+come arbitrarily close to `s₀`; this file does not construct such a family. These are the
 transversality hypotheses of the spaces of continuation trajectories along a map and of the pair
 maps between Morse complexes.
 

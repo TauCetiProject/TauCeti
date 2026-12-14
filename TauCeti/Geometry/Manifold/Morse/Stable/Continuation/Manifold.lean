@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 public import TauCeti.Geometry.Manifold.Morse.Stable.Diffeomorph
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LinearSlice
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
+import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
 import TauCeti.Geometry.Manifold.TangentCone.Preimage
 
 /-!
@@ -170,51 +170,9 @@ theorem isMorseSmaleMap_diffeomorph_iff {N : Type*} [TopologicalSpace N] [Charte
     {Y : (x : N) → TangentSpace 𝓘(ℝ, E) x} {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
     (hY : IsAdaptedPseudoGradient g Y) (σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N) :
     IsMorseSmaleMap hX₀ hY σ ↔ IsMorseSmalePair hX₀ (hY.mpullback σ) := by
-  -- Pointwise, for a set `A` through `y` and a set `B` through `σ y`, transversality of `dσ (T A)`
-  -- and `T B` at `σ y` is transversality of `T A` and `T (σ⁻¹ B)` at `y`.
-  have key (A : Set M) (B : Set N) (y : M) :
-      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A y)).map
-          ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) σ y).toLinearMap : E →ₗ[ℝ] E) : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B (σ y)) = ⊤ ↔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A y) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (σ ⁻¹' B) y) = ⊤ := by
-    -- The differentials `D` of `σ` at `y` and `D'` of `σ⁻¹` at `σ y` are inverse to each other,
-    -- and carry the tangent spaces of `σ⁻¹ B` at `y` and of `B` at `σ y` into each other.
-    set D : E →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) σ y).toLinearMap
-    set D' : E →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) σ.symm (σ y)).toLinearMap
-    have hD'D (v : E) : D' (D v) = v := σ.mfderiv_symm_apply_mfderiv_apply (by simp) y v
-    have hDD' (v : E) : D (D' v) = v := σ.mfderiv_apply_mfderiv_symm_apply (by simp) y v
-    have hfwd : (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (σ ⁻¹' B) y)).map D ≤
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B (σ y)) :=
-      ((σ.mdifferentiable (by simp) y).hasMFDerivAt.hasMFDerivWithinAt
-        |>.map_span_mtangentConeAt_le).trans
-        (Submodule.span_mono (mtangentConeAt_mono (image_preimage_subset σ B) _))
-    have hbwd : (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B (σ y))).map D' ≤
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (σ ⁻¹' B) y) := by
-      refine Submodule.map_le_iff_le_comap.2 (Submodule.span_le.2 fun t ht ↦ ?_)
-      have h := (σ.symm.mdifferentiable (by simp) (σ y)).hasMFDerivAt.hasMFDerivWithinAt
-        |>.mapsTo_mtangentConeAt ht
-      rw [σ.symm_image_eq_preimage, σ.symm_apply_apply] at h
-      exact Submodule.subset_span h
-    refine ⟨fun h ↦ eq_top_iff.2 fun w _ ↦ ?_, fun h ↦ eq_top_iff.2 fun w _ ↦ ?_⟩
-    · -- Split `D w = D u + t` and apply `D'`: `w = u + D' t`.
-      obtain ⟨_, ⟨u, hu, rfl⟩, t, ht, hw⟩ := Submodule.mem_sup.1 (h ▸ Submodule.mem_top (x := D w))
-      have hw' : D u + t = D w := hw
-      refine Submodule.mem_sup.2 ⟨u, hu, D' t, hbwd (Submodule.mem_map_of_mem ht), ?_⟩
-      have h1 := congrArg D' hw'
-      rw [map_add, hD'D w] at h1
-      rw [← h1, hD'D u]
-    · -- Split `D' w = u + t` and apply `D`: `w = D u + D t`.
-      obtain ⟨u, hu, t, ht, hw⟩ := Submodule.mem_sup.1 (h ▸ Submodule.mem_top (x := D' w))
-      refine Submodule.mem_sup.2 ⟨D u, Submodule.mem_map_of_mem hu, D t,
-        hfwd (Submodule.mem_map_of_mem ht), ?_⟩
-      rw [← map_add, hw, hDD']
-  rw [isMorseSmaleMap_iff, isMorseSmalePair_iff]
-  simp_rw [stableSet_mpullback hY σ]
-  refine ⟨fun h a b y hy ↦ (key _ _ y).1 (h hy), fun h a b y hy ↦ (key _ _ y).2 ?_⟩
-  have h' := @h a (σ.symm b) y
-  rw [σ.apply_symm_apply] at h'
-  exact h' hy
+  rw [isMorseSmaleMap_iff, isMorseSmalePair_mpullback_iff hY]
+  exact forall₃_congr fun a b y ↦ imp_congr_right fun _ ↦
+    σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y
 
 namespace IsMorseSmaleMap
 
