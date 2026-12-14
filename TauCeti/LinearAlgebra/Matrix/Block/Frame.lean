@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Transvection
+public import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # A vector in each of the two blocks of `n ⊕ n`
@@ -108,23 +109,15 @@ theorem blockFrame_mul_transvection_one_zero (h : A *ᵥ w = μ • w) :
 of `A` with eigenvalue `μ`, then `blockFrame w` intertwines `[[1, μ], [0, 1]]ʲ` with
 `[[1, A], [0, 1]]ʲ`. -/
 theorem blockFrame_mul_transvection_zero_one_pow (h : A *ᵥ w = μ • w) (j : ℕ) :
-    blockFrame w * transvection (0 : Fin 2) 1 μ ^ j = fromBlocks 1 A 0 1 ^ j * blockFrame w := by
-  induction j with
-  | zero => rw [pow_zero, pow_zero, Matrix.mul_one, Matrix.one_mul]
-  | succ j ih =>
-    rw [pow_succ, ← Matrix.mul_assoc, ih, Matrix.mul_assoc,
-      blockFrame_mul_transvection_zero_one h, ← Matrix.mul_assoc, ← pow_succ]
+    blockFrame w * transvection (0 : Fin 2) 1 μ ^ j = fromBlocks 1 A 0 1 ^ j * blockFrame w :=
+  (pow_mul_eq_mul_pow_of_mul_eq_mul (blockFrame_mul_transvection_zero_one h).symm j).symm
 
 /-- The power form of `TauCeti.blockFrame_mul_transvection_one_zero`: if `w` is an eigenvector
 of `A` with eigenvalue `μ`, then `blockFrame w` intertwines `[[1, 0], [μ, 1]]ʲ` with
 `[[1, 0], [A, 1]]ʲ`. -/
 theorem blockFrame_mul_transvection_one_zero_pow (h : A *ᵥ w = μ • w) (j : ℕ) :
-    blockFrame w * transvection (1 : Fin 2) 0 μ ^ j = fromBlocks 1 0 A 1 ^ j * blockFrame w := by
-  induction j with
-  | zero => rw [pow_zero, pow_zero, Matrix.mul_one, Matrix.one_mul]
-  | succ j ih =>
-    rw [pow_succ, ← Matrix.mul_assoc, ih, Matrix.mul_assoc,
-      blockFrame_mul_transvection_one_zero h, ← Matrix.mul_assoc, ← pow_succ]
+    blockFrame w * transvection (1 : Fin 2) 0 μ ^ j = fromBlocks 1 0 A 1 ^ j * blockFrame w :=
+  (pow_mul_eq_mul_pow_of_mul_eq_mul (blockFrame_mul_transvection_one_zero h).symm j).symm
 
 end CommRing
 
