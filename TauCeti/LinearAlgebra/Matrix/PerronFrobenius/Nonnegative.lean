@@ -35,8 +35,6 @@ and every `t` as above. The standard simplex is compact, so along a sequence `ε
 
 * `Matrix.exists_mulVec_eq_smul_of_nonneg`: an entrywise nonnegative real square matrix has a
   nonzero nonnegative eigenvector whose eigenvalue is its spectral radius.
-* `Matrix.nonneg_of_mulVec_eq_smul_of_pos`: the eigenvalue of an eigenvector with strictly
-  positive entries of an entrywise nonnegative real square matrix is nonnegative.
 * `Matrix.spectralRadius_real_eq_of_nonneg`: an entrywise nonnegative real square matrix has the
   same spectral radius over `ℝ` as over `ℂ`.
 * `Matrix.ofReal_le_spectralRadius_of_smul_le_mulVec`: if `t y ≤ A y` for a nonzero nonnegative
@@ -159,18 +157,6 @@ theorem exists_mulVec_eq_smul_of_nonneg [Nonempty n] (hA : ∀ i j, 0 ≤ A i j)
   let ⟨r, hr, hρ, hv, _⟩ := exists_spectralRadius_eq_aux hA
   ⟨r, hr, hρ, hv⟩
 
-/-- **Nonnegativity of the eigenvalue of a positive eigenvector.** If an entrywise
-nonnegative real square matrix has an eigenvector with strictly positive entries, then its
-eigenvalue is nonnegative: every row of `A x` is a nonnegative combination of the entries
-of `x`, so `r * x i ≥ 0` at any index `i`. -/
-theorem nonneg_of_mulVec_eq_smul_of_pos [Nonempty n] (hA : ∀ i j, 0 ≤ A i j)
-    {r : ℝ} {x : n → ℝ} (hx : ∀ i, 0 < x i) (hAx : A *ᵥ x = r • x) : 0 ≤ r := by
-  obtain ⟨i⟩ := ‹Nonempty n›
-  have h1 : 0 ≤ r * x i := by
-    have h := mulVec_nonneg hA (fun j ↦ (hx j).le) i
-    rwa [hAx, Pi.smul_apply, smul_eq_mul] at h
-  exact nonneg_of_mul_nonneg_left h1 (hx i)
-
 /-- An entrywise nonnegative real square matrix has the same spectral radius over `ℝ` as over `ℂ`:
 the Perron eigenvalue is a real eigenvalue of largest modulus, and every real eigenvalue is also a
 complex one. -/
@@ -199,7 +185,7 @@ theorem spectralRadius_real_eq_of_nonneg (hA : ∀ i j, 0 ≤ A i j) :
   · refine le_iSup₂_of_le r (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨v, hv0, hAv⟩) ?_
     rw [Real.eNorm_eq_ofReal hr]
 
-/-- **Collatz–Wielandt bound for nonnegative matrices.** If `t y ≤ A y` entrywise for an entrywise
+/-- **Collatz–Wandt bound for nonnegative matrices.** If `t y ≤ A y` entrywise for an entrywise
 nonnegative real square matrix `A` and a nonzero vector `y` with nonnegative entries, then `t` is at
 most the spectral radius of `A`, viewed as a complex matrix. -/
 theorem ofReal_le_spectralRadius_of_smul_le_mulVec (hA : ∀ i j, 0 ≤ A i j) {y : n → ℝ} {t : ℝ}
@@ -231,3 +217,4 @@ theorem ofReal_le_spectralRadius_iff_forall_pos_exists_le_mulVec [Nonempty n]
     exact le_of_mul_le_mul_right (hi.trans (hAx i)) (hx i)
 
 end Matrix
+
