@@ -226,8 +226,7 @@ theorem mul_mul_inv_mem_besselUnipotent {g n : specialOrthogonalGroup Q}
       G ((n : M ≃ₗ[R] M) (G.symm x) - G.symm x) := fun x ↦ by
     simp [G, map_sub]
   have hGorth : ∀ x y, associated Q (G x) (G y) = associated Q x y :=
-    BilinForm.isIsometry_iff.mp <| isIsometry_associated_of_mem_orthogonalGroup
-      (specialOrthogonalGroup_le_orthogonalGroup Q g.prop)
+    associated_apply_of_mem_orthogonalGroup (specialOrthogonalGroup_le_orthogonalGroup Q g.prop)
   refine ⟨fun i ↦ ?_, fun v hv ↦ ?_⟩
   · rw [key]
     exact hG (D.apply_sub_mem_flag_of_mem_besselUnipotent hn
@@ -339,17 +338,17 @@ theorem besselCharacter_apply {A : Type*} [CommMonoid A] (ψ : AddChar R A)
   (rfl)
 
 /-- Conjugation by a special orthogonal transformation fixing every `eᵢ`, every `e₋ᵢ` and `w`
-preserves the Bessel coordinate. Such a transformation normalizes `N_ℓ`
-(`mul_mul_inv_mem_besselUnipotent`). -/
+preserves the Bessel coordinate. Such a transformation stabilizes the flag
+(`map_flag_of_apply_e`), so it normalizes `N_ℓ` (`mul_mul_inv_mem_besselUnipotent`). -/
 theorem besselCoordinate_mul_mul_inv {g n : specialOrthogonalGroup Q}
     (he : ∀ i, (g : M ≃ₗ[R] M) (D.e i) = D.e i) (hf : ∀ i, (g : M ≃ₗ[R] M) (D.f i) = D.f i)
-    (hw : (g : M ≃ₗ[R] M) D.w = D.w) (hn : n ∈ D.besselUnipotent)
-    (hgn : g * n * g⁻¹ ∈ D.besselUnipotent) :
-    D.besselCoordinate ⟨g * n * g⁻¹, hgn⟩ = D.besselCoordinate ⟨n, hn⟩ := by
+    (hw : (g : M ≃ₗ[R] M) D.w = D.w) (hn : n ∈ D.besselUnipotent) :
+    D.besselCoordinate
+        ⟨g * n * g⁻¹, D.mul_mul_inv_mem_besselUnipotent (D.map_flag_of_apply_e he) hn⟩ =
+      D.besselCoordinate ⟨n, hn⟩ := by
   set G : M ≃ₗ[R] M := ↑g
   have hGorth : ∀ x y, associated Q (G x) (G y) = associated Q x y :=
-    BilinForm.isIsometry_iff.mp <| isIsometry_associated_of_mem_orthogonalGroup
-      (specialOrthogonalGroup_le_orthogonalGroup Q g.prop)
+    associated_apply_of_mem_orthogonalGroup (specialOrthogonalGroup_le_orthogonalGroup Q g.prop)
   have hv : ∀ i, G.symm (D.characterVector i) = D.characterVector i := fun i ↦ by
     rw [LinearEquiv.symm_apply_eq]
     unfold characterVector
@@ -391,9 +390,10 @@ theorem besselUnipotent_map_isometryEquiv :
 /-- Transporting a Bessel datum along an isometric equivalence `φ` transports its Bessel
 coordinate: the coordinate of `φ n φ⁻¹` for the transported datum is the coordinate of `n`. -/
 theorem besselCoordinate_map_isometryEquiv {n : specialOrthogonalGroup Q}
-    (hn : n ∈ D.besselUnipotent)
-    (hn' : φ.specialOrthogonalGroupCongr n ∈ (D.map φ.toIsometry).besselUnipotent) :
-    (D.map φ.toIsometry).besselCoordinate ⟨_, hn'⟩ = D.besselCoordinate ⟨n, hn⟩ := by
+    (hn : n ∈ D.besselUnipotent) :
+    (D.map φ.toIsometry).besselCoordinate
+        ⟨_, (D.besselUnipotent_map_isometryEquiv φ).ge (Subgroup.mem_map_of_mem _ hn)⟩ =
+      D.besselCoordinate ⟨n, hn⟩ := by
   refine congrArg Multiplicative.ofAdd (Finset.sum_congr rfl fun i _ ↦ ?_)
   simpa using φ.toIsometry.associated_apply ((n : M ≃ₗ[R] M) (D.characterVector i)) (D.f i)
 
