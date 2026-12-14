@@ -69,7 +69,7 @@ metric this expresses the star through the inverse metric and the volume of the 
   `Orientation.neg_one_pow_smul_formHodgeStar_wedgeCovector_formHodgeStar` absorbs the sign of
   the codifferential, `(-1) ^ (n (k + 2) + 1) ⋆ ε_u ⋆ = -ι_u`.
 * `Orientation.wedgeCovector_formHodgeStar`: conversely `ε_u ⋆α = (-1) ^ k ⋆(ι_u α)` on
-  `(k + 1)`-forms.
+  `(k + 1)`-forms, and `Orientation.formHodgeStar_curryLeftFlipL`: `⋆(ι_u α) = (-1) ^ k ε_u ⋆α`.
 * `Orientation.formHodgeStar_wedgeCovector`: `⋆(ε_u β) = (-1) ^ k ι_u ⋆β` on `k`-forms.
 * `Orientation.formHodgeStar_wedgeCovector_curryLeftFlipL_sub`: `⋆[ε_u, ι_v] = -[ε_v, ι_u] ⋆`, and
   `Orientation.formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub`: the star anticommutes with
@@ -444,6 +444,17 @@ theorem wedgeCovector_formHodgeStar (u : V) {k l : ℕ} (hkl : k + 1 + l = finra
     exact (Nat.even_mul_succ_self k).add (even_two_mul _)
   rw [heven.neg_one_pow, one_smul]
 
+/-- **The star of an interior product is an exterior product of the star**:
+`⋆(ι_u α) = (-1) ^ k ε_u ⋆α` on `(k + 1)`-forms, where `ι_u` is the interior product
+`ContinuousAlternatingMap.curryLeftFlipL u` and `ε_u` is `TauCeti.wedgeCovector u`. This is
+`Orientation.wedgeCovector_formHodgeStar` solved for the star. -/
+theorem formHodgeStar_curryLeftFlipL (u : V) {k l : ℕ} (hkl : k + 1 + l = finrank ℝ V)
+    (hkl' : k + (l + 1) = finrank ℝ V) (α : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    o.formHodgeStar hkl' (curryLeftFlipL (n := k) u α) =
+      (-1 : ℝ) ^ k • wedgeCovector u l (o.formHodgeStar hkl α) := by
+  rw [o.wedgeCovector_formHodgeStar u hkl hkl', smul_smul, ← pow_add, ← two_mul,
+    Even.neg_one_pow ⟨k, two_mul k⟩, one_smul]
+
 /-- **The star of an exterior product is an interior product of the star**:
 `⋆(ε_u β) = (-1) ^ k ι_u ⋆β` on `k`-forms, where `ι_u` is the interior product
 `ContinuousAlternatingMap.curryLeftFlipL u` and `ε_u` is `TauCeti.wedgeCovector u`. This is
@@ -468,15 +479,9 @@ theorem formHodgeStar_wedgeCovector_curryLeftFlipL_sub (u v : V) {k l : ℕ}
         curryLeftFlipL (n := k + 1) v (wedgeCovector u (k + 1) a)) =
       curryLeftFlipL (n := l + 1) u (wedgeCovector v (l + 1) (o.formHodgeStar h a)) -
         wedgeCovector v l (curryLeftFlipL (n := l) u (o.formHodgeStar h a)) := by
-  -- `⋆ι_v = (-1) ^ j ε_v ⋆` on `(j + 1)`-forms, solving `TauCeti.wedgeCovector_formHodgeStar`.
-  have hι {j i : ℕ} (h₁ : j + 1 + i = finrank ℝ V) (h₂ : j + (i + 1) = finrank ℝ V)
-      (α : V [⋀^Fin (j + 1)]→L[ℝ] ℝ) :
-      o.formHodgeStar h₂ (curryLeftFlipL (n := j) v α) =
-        (-1 : ℝ) ^ j • wedgeCovector v i (o.formHodgeStar h₁ α) := by
-    rw [o.wedgeCovector_formHodgeStar v h₁ h₂, smul_smul, ← pow_add, ← two_mul,
-      Even.neg_one_pow ⟨j, two_mul j⟩, one_smul]
   rw [map_sub, o.formHodgeStar_wedgeCovector u (k := k) (l := l + 1) (by omega) h,
-    hι (j := k) (i := l + 1) h (by omega), hι (j := k + 1) (i := l) (by omega) h,
+    o.formHodgeStar_curryLeftFlipL v (k := k) (l := l + 1) h (by omega),
+    o.formHodgeStar_curryLeftFlipL v (k := k + 1) (l := l) (by omega) h,
     o.formHodgeStar_wedgeCovector u (k := k + 1) (l := l) h (by omega)]
   simp only [map_smul, smul_smul, ← pow_add, ← two_mul, Even.neg_one_pow ⟨_, two_mul _⟩,
     one_smul]
