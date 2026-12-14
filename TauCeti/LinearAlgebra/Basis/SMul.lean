@@ -13,7 +13,8 @@ public import TauCeti.LinearAlgebra.Span.UnitsSMul
 # Rescaled basis vectors
 
 Rescaling the vectors of a basis by units, as in `Module.Basis.unitsSMul`, changes no span of a
-subfamily of basis vectors, and conjugates the matrices of linear maps by diagonal matrices.
+subfamily of basis vectors, and multiplies the matrices of linear maps on the left and on the right
+by diagonal matrices.
 
 ## Main results
 

@@ -29,12 +29,11 @@ homotopy of a Laurent homotopy (`TauCeti.NovikovModule.toMatrix_novikovComplexHo
 
 Moving the reference lifts from `r` to `r'` rescales the basis vector of the orbit `i` by the
 monomial unit `e^(r' i -ᵥ r i)` (`TauCeti.NovikovModule.basis_eq_unitsSMul`,
-`TauCeti.NovikovModule.novikovComplexBasis_eq_unitsSMul`). So it conjugates the matrix of every
-Novikov-linear map by diagonal matrices of monomials
+`TauCeti.NovikovModule.novikovComplexBasis_eq_unitsSMul`). So it multiplies the matrix of every
+Novikov-linear map on the left and on the right by diagonal matrices of monomials
 (`TauCeti.NovikovModule.toMatrix_basis_basis_eq_diagonal_mul_mul_diagonal`, and
 `TauCeti.NovikovModule.toMatrix_novikovComplexBasis_eq_diagonal_mul_mul_diagonal` between terms of
-Novikov complexes), as Mathlib's
-`LinearMap.toMatrix` does under any rescaling of bases by units
+Novikov complexes), as the matrix of any linear map does when both bases are rescaled by units
 (`LinearMap.toMatrix_unitsSMul_unitsSMul`). These diagonal monomial maps shift the potential
 filtration by the periods of their exponents
 (`TauCeti.NovikovModule.smul_mem_potentialFiltration_sub`).
