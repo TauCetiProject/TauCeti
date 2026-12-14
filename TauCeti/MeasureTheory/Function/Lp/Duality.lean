@@ -958,6 +958,28 @@ theorem MemLp.exists_simpleFunc_lt_enorm_integral_apply_of_lt_eLpNorm
     _ ≤ a * r := by gcongr
     _ = r * a := mul_comm _ _
 
+/-- Testing `h` against a `Y`-valued simple function `g` on a measurable set `S` is testing `h`
+against `1_S g` on the whole space. -/
+private theorem enorm_setIntegral_apply_le {r : ℝ≥0∞} {h : α → X} {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g r μ)
+    {S : Set α} (hS : MeasurableSet S) {g : SimpleFunc α (StrongDual 𝕜 X)} (hgY : ∀ x, g x ∈ Y)
+    (hg : IntegrableOn g S μ) :
+    ‖∫ x in S, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm (S.indicator g) r μ := by
+  have hgS (x : α) : g.restrict S x (h x) = S.indicator (fun x ↦ g x (h x)) x := by
+    rw [g.restrict_apply hS]
+    by_cases hx : x ∈ S <;> simp [hx]
+  calc ‖∫ x in S, g x (h x) ∂μ‖ₑ = ‖∫ x, g.restrict S x (h x) ∂μ‖ₑ := by
+        simp only [hgS, integral_indicator hS]
+    _ ≤ C * eLpNorm (g.restrict S) r μ := by
+        refine hC _ (fun x ↦ ?_)
+          (by rw [g.coe_restrict hS]; exact (integrable_indicator_iff hS).2 hg)
+        rw [g.restrict_apply hS]
+        by_cases hxS : x ∈ S
+        · simpa [hxS] using hgY x
+        · simp [hxS]
+    _ = C * eLpNorm (S.indicator g) r μ := by rw [g.coe_restrict hS]
+
 /-- Testing the truncation `1_S h'` of a representative `h'` of `h` against a `Y`-valued simple
 function `g` is testing `h` against `1_S g`. -/
 private theorem enorm_integral_apply_indicator_le {r : ℝ≥0∞} {h : α → X}
@@ -967,19 +989,13 @@ private theorem enorm_integral_apply_indicator_le {r : ℝ≥0∞} {h : α → X
     {S : Set α} (hS : MeasurableSet S) {g : SimpleFunc α (StrongDual 𝕜 X)} (hgY : ∀ x, g x ∈ Y)
     (hg : Integrable g μ) :
     ‖∫ x, g x (S.indicator (hh.mk h) x) ∂μ‖ₑ ≤ C * eLpNorm (S.indicator g) r μ := by
-  calc ‖∫ x, g x (S.indicator (hh.mk h) x) ∂μ‖ₑ = ‖∫ x, g.restrict S x (h x) ∂μ‖ₑ := by
+  calc ‖∫ x, g x (S.indicator (hh.mk h) x) ∂μ‖ₑ = ‖∫ x in S, g x (h x) ∂μ‖ₑ := by
+        rw [← integral_indicator hS]
         congr 1
         refine integral_congr_ae ?_
         filter_upwards [hh.ae_eq_mk] with x hx
-        rw [g.restrict_apply hS]
         by_cases hxS : x ∈ S <;> simp [hxS, hx]
-    _ ≤ C * eLpNorm (g.restrict S) r μ := by
-        refine hC _ (fun x ↦ ?_) (by rw [g.coe_restrict hS]; exact hg.indicator hS)
-        rw [g.restrict_apply hS]
-        by_cases hxS : x ∈ S
-        · simpa [hxS] using hgY x
-        · simp [hxS]
-    _ = C * eLpNorm (S.indicator g) r μ := by rw [g.coe_restrict hS]
+    _ ≤ C * eLpNorm (S.indicator g) r μ := enorm_setIntegral_apply_le hC hS hgY hg.integrableOn
 
 /-- **Norming by simple functions with values in a norming subspace, `q = ∞`.** On a σ-finite
 measure space, let `Y` be a linear subspace of `X⋆` that norms `X`. If an almost everywhere
@@ -1088,22 +1104,11 @@ theorem AEFinStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le
   refine hh.aestronglyMeasurable.restrict.eLpNorm_le_of_forall_enorm_integral_apply_le hY
     (q' := q') fun g hgY hg ↦ ?_
   -- Testing `h` against `g` on `t` is testing it against `1_t g` on the whole space.
-  have hgt (x : α) : g.restrict t x (h x) = t.indicator (fun x ↦ g x (h x)) x := by
-    rw [g.restrict_apply ht]
-    by_cases hx : x ∈ t <;> simp [hx]
-  calc ‖∫ x in t, g x (h x) ∂μ‖ₑ = ‖∫ x, g.restrict t x (h x) ∂μ‖ₑ := by
-        simp only [hgt, integral_indicator ht]
-    _ ≤ C * eLpNorm (g.restrict t) q' μ := by
-        refine hC _ (fun x ↦ ?_) ?_
-        · rw [g.restrict_apply ht]
-          by_cases hx : x ∈ t
-          · simpa [hx] using hgY x
-          · simp [hx]
-        · rw [g.coe_restrict ht]
-          exact (integrable_indicator_iff ht).2 hg
+  calc ‖∫ x in t, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm (t.indicator g) q' μ :=
+        enorm_setIntegral_apply_le hC ht hgY hg
     _ = C * eLpNorm g q' (μ.restrict t) := by
-        rw [g.coe_restrict ht, eLpNorm_indicator_eq_eLpNorm_restrict
-          (f := (g : α → StrongDual 𝕜 X)) ht.nullMeasurableSet]
+        rw [eLpNorm_indicator_eq_eLpNorm_restrict (f := (g : α → StrongDual 𝕜 X))
+          ht.nullMeasurableSet]
 
 end NormingSubspace
 
