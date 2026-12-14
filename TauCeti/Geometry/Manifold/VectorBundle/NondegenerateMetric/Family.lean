@@ -172,6 +172,17 @@ def metric (p : P) : ContMDiffNondegenerateMetric (I := I) (M := M) where
 theorem metric_apply (p : P) (x : M) : g.metric p x = g (p, x) :=
   (rfl)
 
+/-- If the metric at parameter `p` is induced by a Riemannian metric, the family evaluates
+at `p` as the inner product of that Riemannian metric. -/
+theorem apply_eq_inner_of_metric_eq {p : P}
+    {r : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+    (hr : g.metric p = r.toNondegenerateMetric) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r.toRiemannianMetric⟩
+    ∀ x (u v : TangentSpace I x), g (p, x) u v = inner ℝ u v := by
+  intro installedMetric x u v
+  rw [← g.metric_apply, hr]
+  exact r.toNondegenerateMetric_apply x u v
+
 /-- A jointly smooth family of Riemannian metrics gives a smooth family of nondegenerate
 metrics with the same metric at each parameter. -/
 theorem exists_metric_eq_toNondegenerateMetric

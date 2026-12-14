@@ -9,19 +9,26 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Characte
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
+import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+
 /-!
-# The cyclotomic character mod `N` at Frobenius elements
+# The cyclotomic characters at Frobenius elements
 
 Let `F` be a number field, `O` the integral closure of `𝓞 F` in `F^alg` and `Q` an ideal of `O`
 not containing `N`. An arithmetic Frobenius `σ ∈ G_F` at `Q` acts on the `N`-th roots of unity,
 which are integral, as `ζ ↦ ζ ^ q` with `q` the norm of `Q ∩ 𝓞 F` (Mathlib's
 `AlgHom.IsArithFrobAt.apply_of_pow_eq_one`). Hence the cyclotomic character mod `N` takes the
-value `q mod N` at `σ`. Over `ℚ` this says `χ_N(Frob_p) = p mod N`.
+value `q mod N` at `σ`. Over `ℚ` this says `χ_N(Frob_p) = p mod N`. In the same way, for a
+prime `ℓ` outside a prime `Q`, the `ℓ`-adic cyclotomic character takes the value `q` at `σ`.
 
 ## Main results
 
+* `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.apply_eq_pow_absNorm_of_pow_eq_one`: `σ ζ = ζ ^ q`
+  for an arithmetic Frobenius `σ` at `Q` and an `n`-th root of unity `ζ` with `n ∉ Q`.
 * `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm`: `χ_N(σ) = N(Q ∩ 𝓞 F) mod N`
   for an arithmetic Frobenius `σ` at `Q` with `N ∉ Q`.
+* `TauCeti.GaloisRep.coe_localCyclotomicCharacter_eq_absNorm`: `χ_ℓ(σ) = N(Q ∩ 𝓞 F)` in `ℤ_ℓ`
+  for an arithmetic Frobenius `σ` at a prime `Q` with `ℓ ∉ Q`.
 -/
 
 public section
@@ -33,6 +40,25 @@ namespace TauCeti.GaloisRep
 variable {F : Type*} [Field F] [NumberField F] (N : ℕ) [NeZero N]
   {σ : Field.absoluteGaloisGroup F} {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))}
 
+/-- An arithmetic Frobenius `σ ∈ G_F` at an ideal `Q` of `O` raises every `n`-th root of unity of
+`F^alg` with `n ∉ Q` to the power `N(Q ∩ 𝓞 F)`: the root is an algebraic integer, on which `σ`
+acts as the Frobenius of `Q` (Mathlib's `AlgHom.IsArithFrobAt.apply_of_pow_eq_one`). -/
+theorem IsArithFrobAtIntegralPrime.apply_eq_pow_absNorm_of_pow_eq_one
+    (hσ : IsArithFrobAtIntegralPrime σ Q) {n : ℕ}
+    (hn : (n : integralClosure (𝓞 F) (AlgebraicClosure F)) ∉ Q) {t : AlgebraicClosure F}
+    (ht : t ^ n = 1) :
+    DFunLike.coe (F := AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F) σ t =
+      t ^ Ideal.absNorm (Q.under (𝓞 F)) := by
+  have hn₀ : 0 < n := Nat.pos_of_ne_zero <| by rintro rfl; exact hn (by simp)
+  let x : integralClosure (𝓞 F) (AlgebraicClosure F) :=
+    ⟨t, IsIntegral.of_pow hn₀ (ht ▸ isIntegral_one)⟩
+  have hx : x ^ n = 1 := Subtype.ext (by simpa using ht)
+  have hσx := congrArg Subtype.val
+    ((isArithFrobAtIntegralPrime_iff.mp hσ).apply_of_pow_eq_one hx hn)
+  have : Infinite (𝓞 F) := .of_injective _ Nat.cast_injective
+  rwa [AlgEquiv.toAlgHom_apply, coe_toIntegralClosure_apply, SubmonoidClass.coe_pow,
+    ← Ideal.absNorm_eq_natCard] at hσx
+
 /-- **The cyclotomic character mod `N` at a Frobenius element.** If `σ ∈ G_F` is an arithmetic
 Frobenius at an ideal `Q` of `O` with `N ∉ Q`, then `χ_N(σ)` is the norm of `Q ∩ 𝓞 F` mod `N`. -/
 theorem localModularCyclotomicCharacter_eq_absNorm (hσ : IsArithFrobAtIntegralPrime σ Q)
@@ -41,16 +67,20 @@ theorem localModularCyclotomicCharacter_eq_absNorm (hσ : IsArithFrobAtIntegralP
   refine (localModularCyclotomicCharacter_unique F N σ fun ζ hζ ↦ ?_).symm
   have hζN : (ζ : AlgebraicClosure F) ^ N = 1 := by
     rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity N ζ).mp hζ, Units.val_one]
-  let x : integralClosure (𝓞 F) (AlgebraicClosure F) :=
-    ⟨ζ, IsIntegral.of_pow (NeZero.pos N) (hζN ▸ isIntegral_one)⟩
-  have hx : x ^ N = 1 := Subtype.ext (by simpa using hζN)
-  have hσx := (isArithFrobAtIntegralPrime_iff.mp hσ).apply_of_pow_eq_one hx hN
-  rw [AlgEquiv.toAlgHom_apply] at hσx
-  have hσζ := congrArg Subtype.val hσx
-  rw [coe_toIntegralClosure_apply, SubmonoidClass.coe_pow] at hσζ
-  have : Infinite (𝓞 F) := .of_injective _ Nat.cast_injective
-  rw [Ideal.absNorm_eq_natCard, ZMod.val_natCast,
-    ← pow_eq_pow_mod _ hζN]
-  exact hσζ
+  rw [ZMod.val_natCast, ← pow_eq_pow_mod _ hζN]
+  exact hσ.apply_eq_pow_absNorm_of_pow_eq_one hN hζN
+
+omit [NeZero N] in
+/-- **The `ℓ`-adic cyclotomic character at a Frobenius element.** If `σ ∈ G_F` is an arithmetic
+Frobenius at a prime `Q` of `O` with `ℓ ∉ Q`, then `χ_ℓ(σ)` is the norm of `Q ∩ 𝓞 F`. -/
+theorem coe_localCyclotomicCharacter_eq_absNorm (ℓ : ℕ) [Fact ℓ.Prime] [Q.IsPrime]
+    (hσ : IsArithFrobAtIntegralPrime σ Q)
+    (hℓ : (ℓ : integralClosure (𝓞 F) (AlgebraicClosure F)) ∉ Q) :
+    (localCyclotomicCharacter ℓ F σ : ℤ_[ℓ]) = Ideal.absNorm (Q.under (𝓞 F)) := by
+  rw [localCyclotomicCharacter_apply]
+  refine coe_cyclotomicCharacter_eq_natCast ℓ fun n t ht ↦
+    hσ.apply_eq_pow_absNorm_of_pow_eq_one ?_ ht
+  rw [Nat.cast_pow]
+  exact fun h ↦ hℓ (‹Q.IsPrime›.mem_of_pow_mem n h)
 
 end TauCeti.GaloisRep

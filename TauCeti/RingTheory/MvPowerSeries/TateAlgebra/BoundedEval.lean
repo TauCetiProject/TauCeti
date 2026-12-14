@@ -24,6 +24,11 @@ constants and variables.
 evaluation, and agrees with that evaluation whenever the coefficient map is contractive.
 The construction commutes with bounded coefficient maps and continuous maps of target rings.
 
+For an `R`-algebra `S` whose structure map is bounded, evaluation along `algebraMap R S` is the
+`R`-algebra homomorphism `TauCeti.MvPowerSeries.restrictedAeval`, the unique continuous
+`R`-algebra homomorphism `R{X/c} → S` with the prescribed values on the variables. On polynomials
+it is `MvPolynomial.aeval`.
+
 More generally, `RingHom.restrictedEval₂OfPowBound` evaluates at arguments whose monomials are
 bounded by a constant multiple of the monomials in the radii,
 `‖∏ i, a i ^ t i‖ ≤ D * ∏ i, c i ^ t i`. Such arguments may have norm larger than the radii, as a
@@ -306,3 +311,86 @@ theorem eq_restrictedEval₂OfPowBound (ψ : IsRestricted.subring (R := R) c →
 end PowerBound
 
 end RingHom
+
+namespace TauCeti.MvPowerSeries
+
+open _root_.MvPowerSeries TauCeti.Huber
+
+section Algebra
+
+variable {k : ℕ} {R S : Type*} [NormedCommRing R] [IsUltrametricDist R]
+  [NormedCommRing S] [IsUltrametricDist S] [CompleteSpace S] [Algebra R S]
+  {c : Fin k → ℝ} (a : Fin k → S) {C : ℝ}
+  (hC : ∀ r, ‖algebraMap R S r‖ ≤ C * ‖r‖) (ha : ∀ i, ‖a i‖ ≤ c i)
+
+/-- **Evaluation as an algebra homomorphism.** For an `R`-algebra `S` whose structure map is
+bounded by `C`, and arguments `a i` with `‖a i‖ ≤ c i`, the `R`-algebra homomorphism
+`R{X/c} → S` sending `f = ∑ₜ fₜ Xᵗ` to `f(a) = ∑ₜ fₜ • aᵗ`. It is bounded evaluation
+`RingHom.restrictedEval₂OfBound` along `algebraMap R S`. -/
+noncomputable def restrictedAeval : IsRestricted.subring (R := R) c →ₐ[R] S where
+  __ := (algebraMap R S).restrictedEval₂OfBound a hC ha
+  commutes' := (algebraMap R S).restrictedEval₂OfBound_algebraMap a hC ha
+
+/-- The underlying ring homomorphism of `restrictedAeval` is bounded evaluation along
+`algebraMap R S`. -/
+@[simp]
+theorem coe_restrictedAeval :
+    (restrictedAeval a hC ha : IsRestricted.subring (R := R) c →+* S) =
+      (algebraMap R S).restrictedEval₂OfBound a hC ha :=
+  (rfl)
+
+/-- The value of `restrictedAeval` is bounded evaluation along `algebraMap R S`. -/
+theorem restrictedAeval_apply (f : IsRestricted.subring (R := R) c) :
+    restrictedAeval a hC ha f = (algebraMap R S).restrictedEval₂OfBound a hC ha f :=
+  (rfl)
+
+/-- The monomial sum `∑ₜ fₜ • aᵗ` converges to the value of `restrictedAeval`. -/
+theorem hasSum_restrictedAeval (f : IsRestricted.subring (R := R) c) :
+    HasSum (weightedEvalTerm (algebraMap R S) a f) (restrictedAeval a hC ha f) :=
+  (algebraMap R S).hasSum_restrictedEval₂OfBound a hC ha f
+
+/-- `restrictedAeval` sends the variable `X i` to `a i`. -/
+@[simp]
+theorem restrictedAeval_X (i : Fin k) :
+    restrictedAeval a hC ha ⟨X i, isRestricted_X c i⟩ = a i :=
+  (algebraMap R S).restrictedEval₂OfBound_X a hC ha i
+
+/-- On polynomials, `restrictedAeval` is the polynomial algebra evaluation `MvPolynomial.aeval`. -/
+@[simp]
+theorem restrictedAeval_polynomial (p : MvPolynomial (Fin k) R) :
+    restrictedAeval a hC ha (polynomialToRestricted c p) = MvPolynomial.aeval a p := by
+  rw [restrictedAeval_apply, RingHom.restrictedEval₂OfBound_polynomial, MvPolynomial.aeval_def]
+
+variable [∀ i, Fact (0 < c i)]
+
+/-- `restrictedAeval` increases the Gauss norm by at most the bound `C` of the structure map. -/
+theorem norm_restrictedAeval_le (f : IsRestricted.subring (R := R) c) :
+    ‖restrictedAeval a hC ha f‖ ≤ C * ‖f‖ :=
+  (algebraMap R S).norm_restrictedEval₂OfBound_le a hC ha f
+
+/-- `restrictedAeval` is continuous for the Gauss norm topology. -/
+@[continuity]
+theorem continuous_restrictedAeval : Continuous (restrictedAeval a hC ha) :=
+  (algebraMap R S).continuous_restrictedEval₂OfBound a hC ha
+
+/-- A continuous `R`-algebra homomorphism `R{X/c} → S` sending each `X i` to `a i` is
+`restrictedAeval`. -/
+theorem eq_restrictedAeval (ψ : IsRestricted.subring (R := R) c →ₐ[R] S) (hψ : Continuous ψ)
+    (hX : ∀ i, ψ ⟨X i, isRestricted_X c i⟩ = a i) :
+    ψ = restrictedAeval a hC ha :=
+  AlgHom.toRingHom_injective <|
+    (algebraMap R S).eq_restrictedEval₂OfBound a hC ha ψ hψ ψ.commutes hX
+
+include hC ha in
+/-- **The universal property of `R{X/c}` among `R`-algebras.** For an `R`-algebra `S` whose
+structure map is bounded and arguments `a i` with `‖a i‖ ≤ c i`, there is exactly one continuous
+`R`-algebra homomorphism `R{X/c} → S` sending each `X i` to `a i`. -/
+theorem existsUnique_continuous_algHom_of_bound :
+    ∃! ψ : IsRestricted.subring (R := R) c →ₐ[R] S,
+      Continuous ψ ∧ ∀ i, ψ ⟨X i, isRestricted_X c i⟩ = a i :=
+  ⟨restrictedAeval a hC ha, ⟨continuous_restrictedAeval a hC ha, restrictedAeval_X a hC ha⟩,
+    fun ψ ⟨hψ, hX⟩ ↦ eq_restrictedAeval a hC ha ψ hψ hX⟩
+
+end Algebra
+
+end TauCeti.MvPowerSeries

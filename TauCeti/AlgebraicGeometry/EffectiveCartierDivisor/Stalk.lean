@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.KrullDimension.Zero
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Ideal
@@ -143,6 +144,18 @@ theorem IsEffectiveCartier.exists_stalkIdeal_eq_span_singleton {I : X.IdealSheaf
   obtain ⟨U, hxU, -⟩ := hI.locallyPrincipal x
   obtain ⟨a, ha, hIa⟩ := hI.exists_map_germ_eq_span_singleton U hxU
   exact ⟨a, ha, (I.stalkIdeal_eq_map U x hxU).trans hIa⟩
+
+/-- The stalk ideal of an effective Cartier divisor at a point of coheight zero is the unit
+ideal, since a nonzerodivisor in a zero-dimensional local ring is a unit. -/
+theorem IsEffectiveCartier.stalkIdeal_eq_top_of_coheight_eq_zero {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) {x : X} (hx : Order.coheight x = 0) : I.stalkIdeal x = ⊤ := by
+  have : Ring.KrullDimLE 0 (X.presheaf.stalk x) := Ring.krullDimLE_iff.mpr (by
+    simp [ringKrullDim_stalk_eq_coheight, hx])
+  obtain ⟨a, ha, hIa⟩ := hI.exists_stalkIdeal_eq_span_singleton x
+  rw [hIa, Ideal.span_singleton_eq_top]
+  by_contra hnu
+  obtain ⟨n, hn⟩ := Ring.KrullDimLE.isNilpotent_iff_mem_nonunits.mpr hnu
+  exact (ha.pow n).isLeftRegular.ne_zero hn
 
 /-- The stalk ideals of an effective Cartier divisor are nonzero. -/
 theorem IsEffectiveCartier.stalkIdeal_ne_bot {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)

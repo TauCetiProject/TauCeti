@@ -102,7 +102,6 @@ lemma subspaceComplPairMap_fst (f : X ⟶ X') (hf : ∀ x, q' (f x) = q x) (hA :
     (W : Submodule ℝ F) : TopPair.Hom.fst (subspaceComplPairMap f hf hA W) = f :=
   TopPair.ofSubsetMap_fst _ _
 
-@[simp]
 lemma subspaceComplPairMap_snd_apply (f : X ⟶ X') (hf : ∀ x, q' (f x) = q x)
     (hA : Set.MapsTo f A A') (W : Submodule ℝ F) (x : (subspaceComplPair q A W).snd) :
     (TopPair.Hom.snd (subspaceComplPairMap f hf hA W) x).val = f x.val :=

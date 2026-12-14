@@ -16,6 +16,9 @@ The symmetrized Cartan matrix with entries `dᵢ aᵢⱼ` gives the integral for
 braiding between homogeneous degrees in Lusztig's half algebra. Its square norms are even,
 and its evaluation on nonnegative degrees is a weighted sum of simple-coroot pairings.
 
+`TauCeti.SymmetrizableDatum.corootPairing` evaluates a simple coroot on `Λ - β`, for a dominant
+weight `Λ` and a positive root-lattice element `β`.
+
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
@@ -69,5 +72,34 @@ theorem finsuppBilinForm_symmetrizedMatrix_mapRange_natCast (μ ν : I →₀ �
       rw [Matrix.finsuppBilinForm_single_single]
       simp [Finsupp.weight_single]
       ring
+
+/-- The value `⟨hᵢ, Λ - β⟩ = Λᵢ - ∑ⱼ aᵢⱼ βⱼ` of the coroot `hᵢ` on the weight `Λ - β`, for a
+dominant weight `Λ : I → ℕ` and `β` in the positive root lattice. -/
+def corootPairing (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) : ℤ :=
+  Λ i - β.sum fun j b ↦ A.cartan i j * b
+
+/-- Unfold `⟨hᵢ, Λ - β⟩`. -/
+theorem corootPairing_def (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) :
+    A.corootPairing Λ β i = Λ i - β.sum fun j b ↦ A.cartan i j * b :=
+  (rfl)
+
+/-- On the highest weight, `⟨hᵢ, Λ⟩ = Λᵢ`. -/
+@[simp]
+theorem corootPairing_zero (Λ : I → ℕ) (i : I) : A.corootPairing Λ 0 i = Λ i := by
+  simp [corootPairing_def]
+
+/-- Removing `β'` from the weight lowers `⟨hᵢ, Λ - β⟩` by `⟨hᵢ, β'⟩`. -/
+theorem corootPairing_add (Λ : I → ℕ) (β β' : I →₀ ℕ) (i : I) :
+    A.corootPairing Λ (β + β') i =
+      A.corootPairing Λ β i - β'.sum fun j b ↦ A.cartan i j * b := by
+  rw [corootPairing_def, corootPairing_def,
+    Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by push_cast; ring]
+  ring
+
+/-- Adding the simple root indexed by `j` lowers `⟨hᵢ, Λ - β⟩` by `aᵢⱼ`. -/
+@[simp]
+theorem corootPairing_add_single (Λ : I → ℕ) (β : I →₀ ℕ) (i j : I) :
+    A.corootPairing Λ (β + Finsupp.single j 1) i = A.corootPairing Λ β i - A.cartan i j := by
+  simp [corootPairing_add]
 
 end TauCeti.SymmetrizableDatum

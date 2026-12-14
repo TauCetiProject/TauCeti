@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -19,6 +21,9 @@ span the module. Unlike Mathlib's `LinearMap.eventually_codisjoint_ker_pow_range
 hypothesis is needed: it only serves to make the chain stop. If the kernel chain has also
 stopped, the endomorphism restricts to a bijection on the stable range, giving the invertible
 part of the Fitting splitting without finite-length assumptions.
+If the stable kernel is finite dimensional and complementary to the stable range, then
+`LinearMap.finrank_quotient_range_eq_finrank_ker_of_isCompl_pow` identifies the kernel and
+cokernel dimensions without requiring the whole space to be finite dimensional.
 
 For linear maps `i : N →ₗ[R] M` and `q : M →ₗ[R] N`, surjectivity of `q.comp i` makes the kernel
 and range of `i.comp q` codisjoint (`LinearMap.codisjoint_ker_range_comp_of_surjective`), and
@@ -144,6 +149,59 @@ theorem bijective_restrict_range_pow_of_stable (f : Module.End R M) (n : ℕ)
     simpa only [LinearMap.restrict_apply, pow_succ', mul_apply_eq_comp] using hy
 
 end Ring
+
+/-- If the kernel and range chains of an endomorphism stop at `n` with complementary values
+and the kernel of `f ^ n` is finite dimensional, then the kernel and cokernel of `f` have equal
+dimensions. The ambient space need not be finite dimensional. -/
+theorem finrank_quotient_range_eq_finrank_ker_of_isCompl_pow {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] (f : Module.End K V) {n : ℕ}
+    [FiniteDimensional K (ker (f ^ n))] (hc : IsCompl (ker (f ^ n)) (range (f ^ n)))
+    (hk : ker (f ^ (n + 1)) = ker (f ^ n)) (hr : range (f ^ (n + 1)) = range (f ^ n)) :
+    Module.finrank K (V ⧸ range f) = Module.finrank K (ker f) := by
+  let S := ker (f ^ n)
+  have hR : range (f ^ n) ≤ range f := by
+    rw [← hr, pow_succ', Module.End.mul_eq_comp]
+    exact range_comp_le_range _ _
+  have hker : ker f ≤ S := by
+    dsimp only [S]
+    rw [← hk]
+    simpa only [iterateKer_coe, pow_one] using
+      f.iterateKer.monotone (Nat.succ_le_succ (Nat.zero_le n))
+  have hmaps : ∀ x ∈ S, f x ∈ S := f.mapsTo_ker_pow n
+  let g : S →ₗ[K] S := f.restrict hmaps
+  let q : S →ₗ[K] V ⧸ range f := (range f).mkQ.domRestrict S
+  -- The stable range lies in range f, so every quotient class has a representative in S.
+  have hq : Function.Surjective q := by
+    intro z
+    obtain ⟨x, rfl⟩ := (range f).mkQ_surjective z
+    obtain ⟨s, r, hs, hr, hsr⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hc.codisjoint x
+    exact ⟨⟨s, hs⟩, (Submodule.Quotient.eq _).mpr
+      (by simpa [← hsr] using (range f).neg_mem (hR hr))⟩
+  -- Invariance and disjointness identify the kernel of this quotient map with range g.
+  have hqker : ker q = range g := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨y, hy⟩ := (Submodule.Quotient.mk_eq_zero _).mp (mem_ker.mp hx)
+      obtain ⟨s, r, hs, hr, hsr⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hc.codisjoint y
+      have heq : f r = (x : V) - f s := by
+        -- The quotient representative x is the underlying vector of the subtype element.
+        have hy' : f y = (x : V) := hy
+        rw [← hy', ← hsr, map_add]; abel
+      have hz : f r = 0 := Submodule.disjoint_def.mp hc.disjoint (f r)
+        (by rw [heq]; exact S.sub_mem x.property (f.mapsTo_ker_pow n hs))
+        (f.mapsTo_range_pow n hr)
+      exact ⟨⟨s, hs⟩, Subtype.ext (sub_eq_zero.mp (heq.symm.trans hz)).symm⟩
+    · rintro ⟨y, rfl⟩
+      exact mem_ker.mpr (Submodule.Quotient.mk_eq_zero _ |>.mpr ⟨y, rfl⟩)
+  -- Rank–nullity for q and g reduces the calculation to their common finite-dimensional domain.
+  have hdim := q.finrank_range_add_finrank_ker
+  rw [range_eq_top.mpr hq, finrank_top, hqker] at hdim
+  have hgdim := g.finrank_range_add_finrank_ker
+  have hgker : Module.finrank K (ker g) = Module.finrank K (ker f) := by
+    dsimp only [g]; rw [ker_restrict]
+    exact (Submodule.comapSubtypeEquivOfLe hker).finrank_eq
+  omega
 
 end LinearMap
 
