@@ -14,8 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.Unique
 
 This file records the finite-index form of the Kronecker equivalence for tensor products of
 matrix algebras, the algebra homomorphisms that tensor a matrix by the identity on either side
-(and their unital ⋆-algebra versions), and the fact that matrices acting on different tensor
-factors commute.
+(and their unital ⋆-algebra versions).
 
 ## Main results
 
@@ -25,7 +24,6 @@ factors commute.
 * `Matrix.kroneckerFinAlgEquiv`: its scalar case `M_m(R) ⊗[R] M_n(R) ≃ₐ[R] M_(mn)(R)`.
 * `Matrix.kroneckerOneAlgHom`, `Matrix.oneKroneckerAlgHom`: the `R`-algebra homomorphisms
   `A ↦ A ⊗ₖ 1` and `B ↦ 1 ⊗ₖ B`, which need no star structure.
-* `Matrix.commute_kronecker_one_one_kronecker`: `A ⊗ₖ 1` and `1 ⊗ₖ B` commute.
 * `Matrix.kroneckerOneStarAlgHom`, `Matrix.oneKroneckerStarAlgHom`: the unital ⋆-algebra
   homomorphisms `A ↦ A ⊗ₖ 1` and `B ↦ 1 ⊗ₖ B`, injective when the identity factor is nonempty
   (`Matrix.kroneckerOneStarAlgHom_injective`, `Matrix.oneKroneckerStarAlgHom_injective`).
@@ -124,12 +122,6 @@ theorem kroneckerOneAlgHom_apply (A : Matrix m m R) :
 theorem oneKroneckerAlgHom_apply (B : Matrix n n R) :
     oneKroneckerAlgHom (m := m) B = 1 ⊗ₖ B := by
   simp [oneKroneckerAlgHom]
-
-/-- Matrices acting on different tensor factors commute. -/
-theorem commute_kronecker_one_one_kronecker (A : Matrix m m R) (B : Matrix n n R) :
-    Commute (A ⊗ₖ (1 : Matrix n n R)) ((1 : Matrix m m R) ⊗ₖ B) := by
-  rw [commute_iff_eq, ← mul_kronecker_mul, ← mul_kronecker_mul]
-  simp
 
 end AlgHom
 
