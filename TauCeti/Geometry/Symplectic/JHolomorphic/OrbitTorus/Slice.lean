@@ -193,29 +193,26 @@ theorem normalCauchyRiemannOperator_prodMkLeft_eq_zero_iff_orbitTorusVerticalOpe
   set Kl : E →ₗ[ℝ] E := (K (z, c)).toLinearMap
   have hK₂ (x : E) : Kl (Kl x) = -x := (K (z, c)).apply_apply x
   have hD (w : ℝ × ℝ) : mvfderiv 𝓘(ℝ, ℝ × ℝ) v z w = D w := mvfderiv_eq_fderiv_apply v z w
-  have hj (w : ℝ × ℝ) : j₀ z w = (-w.2, w.1) := by
-    rw [AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.product_apply]
+  have hj (w : ℝ × ℝ) : j₀ z w = AlmostComplexStructure.product ℝ w :=
+    AlmostComplexStructure.constSmooth_apply _ z w
   -- The tangent vectors of the plane and the vertical vectors at `c` are the model spaces
   -- `ℝ × ℝ` and `E` only by definition, and `K (z, c)` acts on `TangentSpace I c`; restate the
-  -- statement through `D` and the linear map `Kl` of `E`.
+  -- statement through `D` and `Kl`, and read the left side as complex-linearity of `D` from
+  -- `j₀` to `K (z, c)`, which on the plane is the equation on `∂s` and `∂t`.
   change (∀ w : ℝ × ℝ, mvfderiv 𝓘(ℝ, ℝ × ℝ) v z (j₀ z w) = Kl (mvfderiv 𝓘(ℝ, ℝ × ℝ) v z w)) ↔
     D stdComplexLineReal + Kl (D stdComplexLineImag) = 0
   simp only [hD, hj]
+  rw [show (∀ w : ℝ × ℝ, D (AlmostComplexStructure.product ℝ w) = Kl (D w)) ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (K (z, c))
+        ((D : (ℝ × ℝ) →ₗ[ℝ] E) : (ℝ × ℝ) →ₗ[ℝ] TangentSpace I c) from
+    (isComplexLinearMap_iff_apply _ _ _).symm]
+  refine (isComplexLinearMap_stdComplexLine_iff _).trans ?_
+  change D stdComplexLineImag = Kl (D stdComplexLineReal) ↔ _
   constructor
   · intro h
-    have h1 := h stdComplexLineReal
-    rw [stdComplexLineReal_eq, neg_zero, ← stdComplexLineImag_eq, ← stdComplexLineReal_eq] at h1
-    rw [h1, hK₂, add_neg_cancel]
-  · rintro h ⟨a, b⟩
-    -- Write both vectors in the basis `∂s, ∂t`, and use `D ∂s = -K (D ∂t)`.
-    have h' : D stdComplexLineReal = -Kl (D stdComplexLineImag) := eq_neg_of_add_eq_zero_left h
-    have e₁ : ((-b, a) : ℝ × ℝ) = a • stdComplexLineImag - b • stdComplexLineReal := by
-      ext <;> simp [stdComplexLineReal_eq, stdComplexLineImag_eq]
-    have e₂ : ((a, b) : ℝ × ℝ) = a • stdComplexLineReal + b • stdComplexLineImag := by
-      ext <;> simp [stdComplexLineReal_eq, stdComplexLineImag_eq]
-    rw [e₁, e₂]
-    simp only [map_add, map_sub, map_smul, h', map_neg, hK₂, neg_neg, smul_neg]
-    abel
+    rw [h, hK₂, add_neg_cancel]
+  · intro h
+    rw [eq_neg_of_add_eq_zero_left h, map_neg, hK₂, neg_neg]
 
 omit [RiemannianBundle (fun y : (ℝ × ℝ) × M ↦ TangentSpace (𝓘(ℝ, ℝ × ℝ).prod I) y)]
   [IsContMDiffRiemannianBundle (𝓘(ℝ, ℝ × ℝ).prod I) 1 ((ℝ × ℝ) × E)
