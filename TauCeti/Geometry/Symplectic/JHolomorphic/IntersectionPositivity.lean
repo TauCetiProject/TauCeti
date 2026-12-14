@@ -49,8 +49,8 @@ disc meets this piece.
   counted through a normal coordinate that is not the one of an adapted chart, such as the
   coordinate of a tube around `u₀` in a frame of its normal bundle. Let `ν : V → ℂ` vanish on `u₀`
   near `a₀` and be strictly differentiable at `u₀ a₀` with derivative `L` orienting the normal
-  directions like `J`: `Im (conj (L n) L (J n)) > 0` for some `n` off the tangent line of `u₀`. In
-  an adapted chart `e`, `ν ∘ e` vanishes on the zero section, so
+  directions like `J`: `Im (conj (L n) L (J n)) > 0` for some `n` (necessarily off the tangent line
+  of `u₀`). In an adapted chart `e`, `ν ∘ e` vanishes on the zero section, so
   `ν ∘ u = L W b + o(‖b‖)` for the normal frame `W` of the chart
   (`HasStrictFDerivAt.isLittleO_sub_apply_inr`), and `L W` is a real-linear map of `ℂ` of
   positive determinant (`LinearMap.im_conj_apply_mul_apply_I_mul`). So `ν ∘ u` has, at an
@@ -224,10 +224,10 @@ real dimension four, let `u₀` be a `J`-holomorphic disc of class `C^ℓ`, `2 �
 `J`-holomorphic map of class `C¹` on an open `D ∋ z₀` with `u z₀ = u₀ a₀`. Let `ν : V → ℂ` be an
 oriented normal coordinate of `u₀` at `u₀ a₀`: it vanishes on `u₀` near `a₀`, it is strictly
 differentiable at `u₀ a₀` with derivative `L`, and `L` carries `n` and `J n` to a positive basis of
-`ℂ`, `Im (conj (L n) L (J n)) > 0`, for some vector `n` not tangent to `u₀` at `a₀`. If `f` agrees
-with `ν ∘ u` near `z₀` and does not vanish identically near `z₀`, the local index of `f` at `z₀` is
-positive, for the same orientation `o` of `ℂ` on source and target. In particular `z₀` is an
-isolated zero of `f`. -/
+`ℂ`, `Im (conj (L n) L (J n)) > 0`, for some vector `n` (necessarily not tangent to `u₀` at `a₀`,
+since `L` vanishes on that tangent line). If `f` agrees with `ν ∘ u` near `z₀` and does not vanish
+identically near `z₀`, the local index of `f` at `z₀` is positive, for the same orientation `o` of
+`ℂ` on source and target. In particular `z₀` is an isolated zero of `f`. -/
 theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
     (o : HomologicalOrientation ℂ ℂ 2) {U : Set ℂ} {Ω : Set V} {u₀ : ℂ → V} {a₀ : ℂ} {ℓ : ℕ∞ω}
     (hU : IsOpen U) (hΩ : IsOpen Ω) (ha₀ : a₀ ∈ U) (hℓ : 2 ≤ ℓ) (hu₀ : ContDiffOn ℝ ℓ u₀ U)
@@ -237,7 +237,7 @@ theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
     (hdu₀ : fderiv ℝ u₀ a₀ ≠ 0) {D : Set ℂ} {u : ℂ → V} {z₀ : ℂ} (hD : IsOpen D) (hz₀ : z₀ ∈ D)
     (hu : ContDiffOn ℝ 1 u D) (hCR : ∀ z ∈ D, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0)
     (huz₀ : u z₀ = u₀ a₀) {ν : V → ℂ} {L : V →L[ℝ] ℂ} (hν : HasStrictFDerivAt ν L (u₀ a₀))
-    (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0) {n : V} (hn : n ∉ Set.range (fderiv ℝ u₀ a₀))
+    (hν₀ : ∀ᶠ a in 𝓝 a₀, ν (u₀ a) = 0) {n : V}
     (hLn : 0 < (conj (L n) * L (J (u₀ a₀) n)).im) {f : C(ℂ, ℂ)}
     (hf : ∀ᶠ z in 𝓝 z₀, f z = ν (u z)) (hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0) :
     0 < o.localIndex o f z₀ := by
@@ -284,9 +284,9 @@ theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
   have hJW := coprod_holomorphicNormalFrame_apply_I_smul (W := W) (hsq a₀ ha₀) (hCR₀ a₀ ha₀)
   have hA : 0 < (L.comp W).det := by
     rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp]
-    exact LinearMap.det_comp_pos_of_im_conj_mul_pos (fun v ↦ by simpa using hbij.2 v)
-      (fun p ↦ by simpa [hΘ] using hJW p)
-      (by simpa using congr_arg ContinuousLinearMap.toLinearMap hL) hn hLn
+    exact LinearMap.det_comp_pos_of_im_conj_mul_pos (Du := (fderiv ℝ u₀ a₀ : ℂ →ₗ[ℝ] V))
+      (fun v ↦ by simpa using hbij.2 v) (fun p ↦ by simpa [hΘ] using hJW p)
+      (by simpa using congr_arg ContinuousLinearMap.toLinearMap hL) hLn
   exact o.localIndex_pos_of_isLittleO_of_norm_le (b := fun z ↦ (e.symm (u z)).2)
     isOpen_ball ((hcs.of_le hℓ₁).comp hur hmaps).snd hM hle (mem_ball_self hr) (by rw [hb₀]) hA hfo
     hne
